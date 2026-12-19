@@ -1,6 +1,6 @@
 import {isVerifiedOriginalNarutoGuardPack,findOriginalNarutoGuardCell} from "./original-naruto-guard-pack.mjs";
 import * as script from "./stock-training-battle-transfer.mjs";
-import {createStockTrainingWorld,stepStockTrainingWorld} from "./stock-training-world.mjs";
+import {createStockTrainingWorld,stepStockTrainingWorld,isStockTrainingGroundDashReceipt} from "./stock-training-world.mjs";
 import {localStockDrawable} from "./local-duel-actors.mjs";
 import {bindLocalDuelInput} from "./local-duel-input.mjs";
 import {bindSampledTouchControls} from "./touch-controls.mjs";
@@ -21,7 +21,7 @@ import {createLocalRoundAudio} from "./local-round-audio.mjs";
 import {createStockTrainingFightMusic} from "./stock-training-fight-audio.mjs";
 
 const freeze=Object.freeze;
-export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narutoFx,getMusicGain,getSfxGain,pause=null,kon=null,garra=null,assistHud=null,sequentialAssists=false,hitstopPause=false,narutoGuard=false}){
+export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narutoFx,getMusicGain,getSfxGain,pause=null,kon=null,garra=null,assistHud=null,sequentialAssists=false,hitstopPause=false,narutoGuard=false,groundDash=null}){
   const paintHud=createStockMode40HudPainter(hudPack,assistHud?.painter??null);
   if(!controls||!paintHud||!isVerifiedOriginalFirstJFx(ichigoFx)||!isVerifiedOriginalNarutoJ1Fx(narutoFx))return null;
   const music=createStockTrainingFightMusic({getMusicGain});
@@ -36,7 +36,8 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     if(narutoGuard&&!isVerifiedOriginalNarutoGuardPack(guardArt))return false;
     const opening=createStockTrainingWorld({resources,loadingReceipts,
       allowKon:!!konPainter&&!sequentialAssists,allowGarra:!!garraPainter&&!sequentialAssists,
-      allowSequentialAssists:sequentialAssists,allowNarutoGuard:narutoGuard});
+      allowSequentialAssists:sequentialAssists,allowNarutoGuard:narutoGuard,
+      groundDashSeat:groundDash?.seat,dashPack:groundDash?.art});
     if(!opening)return false;
     let {state}=opening;
     let sceneTransfer=script.completeStockTrainingBattleBuild(transfer,buildRequest).state;
@@ -66,9 +67,17 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const konHit=konPainter?createFirstJFx({frames:narutoFx.frames,atlas:narutoFx.atlas,play:()=>{},hitType:2}):null;
     const visible=()=>!disposed&&!document.hidden;
     const enabled=()=>visible()&&sceneTransfer.actionEnabled&&!menu?.state.visible;
+    const dashSeat=groundDash?"p"+groundDash.seat:null;
+    const dashControls=groundDash?.install(controls,dashSeat);
     const touch=bindSampledTouchControls(controls,{enabled,bufferTaps:false});
-    const input=bindLocalDuelInput(window,{touch,enabled,p1Assist:!!konPainter,p2Assist:!!garraPainter});
+    const input=bindLocalDuelInput(window,{touch,enabled,p1Assist:!!konPainter,p2Assist:!!garraPainter,dashSeat});
     const lifecycle=new AbortController();
+    const dashReceipts=new WeakSet();
+    const dashAudio=groundDash?createLocalRoundAudio(groundDash.effects.audio,[18],{getSfxGain}):null;
+    const dashFx=groundDash?.createFx(groundDash.effects,{playSound:id=>dashAudio.play(id),
+      acceptLaunch:event=>dashReceipts.has(event)})??null;
+    if(dashAudio)for(const [target,type] of targets)
+      target.addEventListener(type,event=>{if(event.isTrusted)dashAudio.unlock();},{signal:lifecycle.signal});
     for(const voice of [konVoice,garraVoice])if(voice)for(const [target,type] of targets)
       target.addEventListener(type,voice.unlock,{signal:lifecycle.signal});
     const pauseToggle=pause?document.querySelector("[data-training-pause-toggle]"):null;
@@ -94,7 +103,8 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
           const {id,timeline,visualFrame,childFrame=0,facing}=localStockDrawable(actor);
           const p=byId[id];
           const reciprocal=(id==="naruto"&&timeline==="attack")||(id==="ichigo"&&timeline==="hurt");
-          const [pack,find]=timeline==="guard"?[guardArt,_p=>findOriginalNarutoGuardCell(_p,visualFrame,childFrame)]:
+          const [pack,find]=timeline==="dash"?[groundDash?.art,_p=>groundDash.find(_p,id,visualFrame)]:
+            timeline==="guard"?[guardArt,_p=>findOriginalNarutoGuardCell(_p,visualFrame,childFrame)]:
             timeline==="jump"?[p.jump,(_p)=>findOriginalJumpCell(_p,id,visualFrame,childFrame)]:
             reciprocal?[p.reciprocal,(_p)=>findOriginalLocal2pCell(_p,id,timeline,visualFrame,childFrame)]:
             ["attack","hurt"].includes(timeline)?[p.basic,(_p)=>findOriginalFirstJCell(_p,id,timeline,visualFrame,childFrame)]:
@@ -109,7 +119,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
         }
         konPainter?.draw(world,state.kon);
         garraPainter?.draw(world,garraPaint);
-        fx1.draw(world);fx2.draw(world);konHit?.draw(world);
+        fx1.draw(world);fx2.draw(world);konHit?.draw(world);dashFx?.draw(world);
         }});
         const staminaDrawn=assistHud?.stamina?.drawEnergy(ctx)===true;
         const core=paintHud(ctx,hudState);
@@ -126,6 +136,8 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const mark=(actor,key)=>freeze({id:actor.id,x:actor.x,y:actor.y,hp:actor.hp,qi:actor.qi,fzqi:actor.fzqi,
       frame:actor.frame,admitted:actor.attackEvent,actionState:actor.actionState,facing:actor.facing,
       ...(narutoGuard?{down:key?.down===true,guarding:actor.defenseActive===true,energy:actor.energy,energyCooldown:actor.energyCooldown??0}:{}),
+      ...(groundDash?{dashHeld:key?.dash===true,energy:actor.energy,energyCooldown:actor.energyCooldown??0,
+        energyOverLoad:actor.energyOverLoad===true,active:actor.active,vecX:actor.vecX}:{}),
       left:key?.left===true,right:key?.right===true,j:key?.attack===true,k:key?.jump===true});
     function record(receipt,[p1,p2]=[]){
       const battle=state.battle;
@@ -140,6 +152,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
         actionEnabled:sceneTransfer.actionEnabled&&!menu?.receipt.blockWorld,paused:receipt.paused===true,overlayFrame:sceneTransfer.overlay.attached?sceneTransfer.overlay.frame:null,
         p1:mark(battle.p1,p1),p2:mark(battle.p2,p2),contacts:receipt.contacts,restore:receipt.restore,...(konPainter?{kon:konPaint}:{}),...(garraPainter?{garra:garraPaint}:{}),
         ...(sequentialAssists?{assistAdmission:receipt.assistAdmission??null}:{}),
+        ...(groundDash?{dash:receipt.dash??null}:{}),
         ...(hitstopPause?{hitstop:freeze({...receipt.hitstop,counter:battle.freeze})}:{})}));
       if(rows.length>720)rows=rows.slice(-540);
     }
@@ -163,6 +176,14 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
         resumeHitstop:pendingManualResume&&!blocked});
       if(!blocked)pendingManualResume=false;
       state=next.state;
+      if(!blocked&&dashFx){
+        dashFx.advance(animation);
+        const receipt=next.receipt.dash;
+        if(isStockTrainingGroundDashReceipt(receipt,resources,groundDash.art))
+          for(const event of receipt.events)if(event.type==="dash-launch"){
+            dashReceipts.add(event);dashFx.begin(event);
+          }
+      }
       if(next.receipt.hudRan){
         hudState=stepStockPracticeHudState(hudState,next.receipt.hudBefore);
         assistHud?.painter?.update(next.receipt.hudBefore,{animation});
@@ -185,6 +206,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const guard=controls.querySelector('[data-key="ArrowDown"]'),attack=controls.querySelector('[data-key="Numpad1"]'),
       assist=controls.querySelector('[data-key="KeyO"]'),assist2=controls.querySelector('[data-key="Numpad6"]');
     active={dispose(){lifecycle.abort();input.teardown();touch.teardown();loop.pause();a1.destroy();a2.destroy();
+      dashControls?.dispose();dashFx?.clear();dashAudio?.destroy();
       pauseController?.dispose();if(!returned)pauseAudio?.destroy();konVoice?.dispose({preserveTails:false});garraVoice?.dispose({preserveTails:false});
       if(pauseToggle)pauseToggle.hidden=true;
       controls.removeAttribute("data-training-paused");canvas.removeAttribute("data-practice-pause");
@@ -200,6 +222,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       generation,
       scope:"signed-mode40-native-training",mode:40,combatAdmission:!returned,returnedToTitle:returned,phase:returned?"returned":sceneTransfer.phase,
       transfer:freeze({sourceFrame:26,actionEnabled:true}),mapMusic,hud,
+      ...(groundDash?{groundDash:freeze({seat:groundDash.seat,fx:dashFx?.read()??null})}:{}),
       ...(sequentialAssists?{assistPolicy:state.assistPolicy}:{}),
       ...(konPainter?{kon:konPaint}:{}),...(garraPainter?{garra:garraPaint}:{}),
       ...(pauseController?{pause:freeze({open:menu?.state.visible===true,focus:menu?.state.focus??null,
@@ -213,6 +236,6 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
   }
   return freeze({script,open,unlock:music.unlock,dispose(){
     if(disposed)return;disposed=true;active?.dispose();music.dispose();
-    hudPack.dispose();ichigoFx.dispose();narutoFx.dispose();pause?.dispose();assistHud?.dispose();
+    hudPack.dispose();ichigoFx.dispose();narutoFx.dispose();pause?.dispose();assistHud?.dispose();groundDash?.dispose();
   }});
 }

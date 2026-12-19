@@ -72,6 +72,7 @@ FX_AUDIO = frozenset({
     "stock-rukia-ground-u-audio/rukia-ground-u-77.wav",
     "stock-rukia-ground-u-audio/rukia-ground-u-82.wav",
     "stock-normal-floor-audio/normal-floor.wav",
+    "stock-ground-dash-fx/dash.wav",
 })
 BGM_AUDIO = frozenset({
     "selection-audio/select.mp3",

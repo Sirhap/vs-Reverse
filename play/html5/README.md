@@ -803,3 +803,20 @@ passes through F1021. Another real attack after releasing deals the
 ordinary 40 HP. This route paints the admitted original stamina bars
 from the same authoritative pre-world samples as the rest of the
 HUD, with the signed guard effect and sound on authentic contact.
+
+`training-ground-dash=original-p1` / `original-p2` enables a bounded
+private Mode 40 ground L scenario for first-form Ichigo / Naruto.
+From the warm Xianshi births with a stationary partner and full
+stamina, trusted KeyL / Numpad3 or that seat's touch control spends
+20 on F34. F35 writes the launch vector and admits the original
+`#386` dust and `#18` sound once. Displacement begins on the next
+world sample; the original brake frames are F46 / F44 and F49 returns
+the same fighter to real idle. At birth-facing motion the travel is
+176.25 / 195 stage units. The source-only exporter produces pinned
+actor, dust, and PCM assets under the private art root; the browser
+does not execute the SWF.
+
+This proof reserves the standing partner for one dash, and does not
+cover afterimages, low stamina, held repeats, close contact, walls,
+aerial dashes, or command cancels. Other modes do not expose these
+controls or consume this optional pack.

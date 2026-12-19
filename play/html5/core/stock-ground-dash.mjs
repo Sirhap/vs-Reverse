@@ -1,0 +1,81 @@
+// BVN 3.3 first-form ground 瞬步: a one-seat, main-floor, non-contact proof.
+// FighterMcCtrler.doDash/dash/dashStop/idle, FighterMC.goFrame/renderAnimate,
+// FighterMain.renderEnergy, BaseGameSprite.renderVelocity and signed F34–49.
+import {createStockWalk,advanceStockWalkPosition,STOCK_WALK_PROFILES} from "./stock-walk.mjs";
+import {createJumpPreviewState} from "./jump-preview-state.mjs";
+import {resolveXianshiStage,XIANSHI_STAGE} from "./xianshi-stage.mjs";
+import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
+
+const freeze=Object.freeze,empty=freeze([]);
+export const STOCK_GROUND_DASH=freeze({
+  ichigo:freeze({seat:1,entry:34,launch:35,stop:46,idle:49,speed:STOCK_WALK_PROFILES.ichigo.speed}),
+  naruto:freeze({seat:2,entry:34,launch:35,stop:44,idle:49,speed:STOCK_WALK_PROFILES.naruto.speed}),
+});
+const birth=seat=>seat===1?XIANSHI_STAGE.p1pos:XIANSHI_STAGE.p2pos;
+const near=(a,b)=>Math.abs(a-b)<1e-8;
+const mainFloor=a=>a.alive===true&&a.grounded===true&&a.y===XIANSHI_STAGE.playerBottom&&
+  a.vecY===0&&!a.isTouchSide&&!a.platformContact;
+const warmBirth=(a,seat)=>a.slot===`p${seat}`&&near(a.x,birth(seat).x)&&mainFloor(a)&&
+  a.active==="move"&&a.pose==="idle"&&a.frame===1&&a.cachedBodyFrame===1&&a.actionState===0&&a.vecX===0&&
+  !a.move?.jumpState&&!a.hitGap;
+const direction=(actor,sample)=>Number(sample.right===true)-Number(sample.left===true)||actor.facing;
+const event=(type,frame,a,seat)=>freeze({type,frame,x:a.x,y:a.y,facing:a.facing,seat});
+const phase=(frame,p)=>frame===p.entry?"startup":frame<p.stop?"motion":frame<p.idle?"brake":"idle";
+const stageCamera=c=>({zoom:c.zoom,autoZoomMin:1,screenRect:c.targetRect});
+
+function result(actor,d,events=empty){
+  return freeze({actor,dash:freeze({seat:d.seat,fighter:actor.id,frame:d.frame,phase:d.phase,
+    events:events===empty?empty:freeze(events)})});
+}
+
+function advanceTimeline(a,context,events){
+  const p=STOCK_GROUND_DASH[a.id];
+  if(!context.animation)return result(a,{seat:p.seat,frame:a.frame,phase:phase(a.frame,p)},events);
+  // renderEnergy precedes the fighter timeline (including F49 idle).
+  a=stepStockGuardEnergyAnimation(a);
+  const frame=a.frame+1;
+  if(frame===p.launch){
+    a={...a,frame,cachedBodyFrame:null,vecX:a.facing*p.speed*2.5,dampingX:0,
+      isDashing:true,isCross:true,canBeHit:false,isAllowBeHit:false,gravityEnabled:false,isApplyG:false};
+    events.push(event("dash-launch",frame,a,p.seat));
+  }else if(frame===p.stop){
+    a={...a,frame,cachedBodyFrame:null,dampingX:Math.abs(a.vecX)*.5,actionState:0,
+      isDashing:false,isCross:false,canBeHit:true,isAllowBeHit:true};
+    events.push(event("dash-stop",frame,a,p.seat));
+  }else if(frame===p.idle){
+    // F49 executes idle and returns actual rendered F1 in this same wall.
+    // Build the walk/K projection at the current physical anchor, never birth.
+    const idle={...createStockWalk(a.id,{x:a.x,y:a.y,facing:a.facing}),idleFacingTicks:1};
+    a={...a,...idle,active:"move",move:createJumpPreviewState(idle),cachedBodyFrame:1,idleFrame:3,
+      actionState:0,actionLabel:"站立",grounded:true,isDashing:false,isCross:false,canBeHit:true,isAllowBeHit:true,
+      gravityEnabled:true,isApplyG:true,dampingX:0,dampingY:0,justDefenseFrames:6,attackEvent:null,
+      dashUsed:true};
+    events.push(event("dash-idle",frame,a,p.seat));
+  }else a={...a,frame,cachedBodyFrame:null};
+  return result(a,{seat:p.seat,frame,phase:phase(frame,p)},events);
+}
+
+/** Use only through an authenticated training owner (or explicit unsigned
+ * kernel fixture). Undefined returns control to the original local actor. */
+export function stepStockGroundDash(actor,opponent,sample,context,{seat}={}){
+  const p=STOCK_GROUND_DASH[actor.id];
+  if(!p||p.seat!==seat||actor.slot!==`p${seat}`)return null;
+  if(actor.active==="dash"){
+    // Stage resolution and spending the OLD vector precede damping and the
+    // new frame script. Until the stop frame damping is exactly zero.
+    const fixed=resolveXianshiStage({...actor,isFighter:true},{camera:stageCamera(context.camera)});
+    const moved=advanceStockWalkPosition(fixed);
+    const vecX=Math.sign(moved.vecX)*Math.max(0,Math.abs(moved.vecX)-moved.dampingX);
+    return advanceTimeline({...moved,vecX,grounded:!moved.inAir,swingFrame:null},context,[]);
+  }
+  if(actor.dashUsed||context.actionEnabled===false||sample.dash!==true||sample.down||sample.up||
+     sample.attack||sample.jump||sample.assist||actor.energy!==100||actor.energyCooldown!==0||actor.energyOverLoad||
+     !warmBirth(actor,seat)||!warmBirth(opponent,3-seat))return null;
+  // This proof starts with both seats warm and stationary, so spending the
+  // admission wall's old vector really costs no movement.
+  const a={...actor,active:"dash",pose:"dash",frame:p.entry,cachedBodyFrame:null,
+    facing:direction(actor,sample),actionState:15,actionLabel:"瞬步",attackEvent:null,swingFrame:null,
+    vecX:0,vecY:0,dampingX:0,dampingY:0,isDashing:false,isCross:false,canBeHit:false,isAllowBeHit:false,
+    gravityEnabled:false,isApplyG:false,energy:80,energyCooldown:24,dashUsed:true};
+  return advanceTimeline(a,context,[event("dash-enter",p.entry,a,seat)]);
+}

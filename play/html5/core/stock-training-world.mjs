@@ -11,15 +11,31 @@ import {isVerifiedStockBattleResources,ownsStockBattleLoadingReceipts} from "./s
 import {createStockTrainingRestoreState,stepStockTrainingRestore} from "./stock-training-restore.mjs";
 import {createTrainingKonLane,beginTrainingKonWall} from "./stock-training-kon-lane.mjs";
 import {createTrainingGarraLane,beginTrainingGarraWall} from "./stock-training-garra-lane.mjs";
+import {stepStockGroundDash,STOCK_GROUND_DASH} from "./stock-ground-dash.mjs";
+import {isVerifiedOriginalStockGroundDashArt,findOriginalStockGroundDashCell} from "./stock-ground-dash-art.mjs";
 
 const freeze=Object.freeze;
-const privateState=new WeakMap(),usedStates=new WeakSet(),usedBundles=new WeakSet(),konReceipts=new WeakMap(),garraReceipts=new WeakMap();
+const privateState=new WeakMap(),usedStates=new WeakSet(),usedBundles=new WeakSet(),konReceipts=new WeakMap(),garraReceipts=new WeakMap(),dashReceipts=new WeakMap();
 const capabilities=freeze({
   p1:freeze(["walk","jump","ground-j1"]),
   p2:freeze(["walk","jump","ground-j1"]),
 });
 const hooks=freeze({stepActor:makeLocalStockStep({narutoJ,capabilities}),pushBodies:pushLocalStockBodies,
   resolveContacts:resolveLocalStockContacts,trackQi:true,allowOrdinaryGroundKo:false});
+const dashCapabilities=freeze({
+  1:freeze({...capabilities,p1:freeze([...capabilities.p1,"ground-dash"])}),
+  2:freeze({...capabilities,p2:freeze([...capabilities.p2,"ground-dash"])}),
+});
+const legalDashSeat=seat=>seat===1||seat===2;
+const fighterAtSeat=seat=>seat===1?"ichigo":"naruto";
+const validDashPack=(pack,seat)=>{
+  if(!isVerifiedOriginalStockGroundDashArt(pack))return false;
+  const fighter=fighterAtSeat(seat),profile=STOCK_GROUND_DASH[fighter];
+  for(let frame=profile.entry;frame<profile.idle;frame++){
+    if(!findOriginalStockGroundDashCell(pack,fighter,frame))return false;
+  }
+  return true;
+};
 const guardCapabilities=freeze({...capabilities,p2:freeze([...capabilities.p2,"guard"])});
 const guardStep=makeLocalStockStep({narutoJ,capabilities:guardCapabilities});
 const guardHooks=freeze({...hooks,stepActor(actor,opponent,input,context){
@@ -38,8 +54,9 @@ const busyActor=a=>a?.active===true||a?.visible===true||a?.cinematic===true;
 const konBusy=k=>busyActor(k.actor)||k.visualEffects.length>0||k.powerEffects.length>0||k.buff?.finished===false;
 const garraBusy=g=>busyActor(g.actor)||busyActor(g.child)||g.visualEffects.length>0||
   g.shines.length>0||g.shake!==null||g.stageShiftY!==0;
-const conflictingOptions=(kon,garra,sequential,guard)=>(kon===true&&garra===true)||
-  (sequential===true&&(kon===true||garra===true))||(guard===true&&(kon===true||garra===true||sequential===true));
+const conflictingOptions=(kon,garra,sequential,guard,dash=null)=>(kon===true&&garra===true)||
+  (sequential===true&&(kon===true||garra===true))||(guard===true&&(kon===true||garra===true||sequential===true))||
+  (dash!==null&&(!legalDashSeat(dash)||kon===true||garra===true||sequential===true||guard===true));
 const admission=(reservationSeat=null,deniedSeats=none)=>freeze({
   policy:sequentialPolicy,availability:twoSeats,reservationSeat,deniedSeats:freeze(deniedSeats),
 });
@@ -60,18 +77,20 @@ function install(battle,patches){
 }
 
 function seal(raw,restore,resources,{kon=null,garra=null}={},effectRandom,sequential=false,
-  {manuallyPaused=false,resumingHitstop=false,allowNarutoGuard=false}={}){
+  {manuallyPaused=false,resumingHitstop=false,allowNarutoGuard=false,groundDashSeat=null,dashPack=null,dash=null}={}){
   const snapshot=freeze(raw.clock.snapshot());
   const battle=freeze({...raw,clock:freeze({snapshot:()=>snapshot}),
     p1:freeze(raw.p1),p2:freeze(raw.p2),camera:freeze({...raw.camera,
       rect:freeze(raw.camera.rect),targetRect:freeze(raw.camera.targetRect)})});
-  const state=freeze({mode:40,verified:resources!==null,capabilities:allowNarutoGuard?guardCapabilities:capabilities,allowNarutoGuard,battle,restore,kon,garra,manuallyPaused,resumingHitstop,...(sequential?{assistPolicy:sequentialPolicy}:{})});
-  privateState.set(state,{raw,resources,effectRandom});
+  const state=freeze({mode:40,verified:resources!==null,capabilities:allowNarutoGuard?guardCapabilities:dashCapabilities[groundDashSeat]??capabilities,allowNarutoGuard,groundDashSeat,dash,battle,restore,kon,garra,manuallyPaused,resumingHitstop,...(sequential?{assistPolicy:sequentialPolicy}:{})});
+  privateState.set(state,{raw,resources,effectRandom,dashPack});
   return state;
 }
 
 export function isStockTrainingWorldState(state){
-  return isVerifiedStockBattleResources(privateState.get(state)?.resources);
+  const owner=privateState.get(state);
+  return !!owner&&isVerifiedStockBattleResources(owner.resources)&&
+    (state.groundDashSeat===null||isVerifiedOriginalStockGroundDashArt(owner.dashPack));
 }
 
 export function isStockTrainingKonReceipt(receipt,resources){
@@ -84,66 +103,104 @@ export function isStockTrainingGarraReceipt(receipt,resources){
   return isVerifiedStockBattleResources(owner)&&(resources===undefined||resources===owner);
 }
 
+export function isStockTrainingGroundDashReceipt(receipt,resources,dashPack){
+  const owner=dashReceipts.get(receipt);
+  return !!owner&&isVerifiedStockBattleResources(owner.resources)&&
+    isVerifiedOriginalStockGroundDashArt(owner.dashPack)&&
+    (resources===undefined||resources===owner.resources)&&(dashPack===undefined||dashPack===owner.dashPack);
+}
+function signedDash(evidence,resources,dashPack){
+  if(evidence&&resources&&dashPack)dashReceipts.set(evidence,{resources,dashPack});
+  return evidence;
+}
+
 function signed(map,evidence,resources){
   if(resources)map.set(evidence,resources);
   return evidence;
 }
-function start(resources,{allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,effectRandom=Math.random}){
+function start(resources,{allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,
+  groundDashSeat=null,dashPack=null,effectRandom=Math.random}){
   const guard=allowNarutoGuard===true;
-  const createActor=guard?(id,position)=>{
+  const createActor=(id,position)=>{
     const a=makeActor(id,position);
-    return position.slot==="p2"?{...a,energyMax:100,energyCooldown:0,energyOverLoad:false}:a;
-  }:makeActor;
+    return position.slot===`p${guard?2:groundDashSeat}`?{...a,energyMax:100,energyCooldown:0,energyOverLoad:false}:a;
+  };
   const fresh=createLocalDuel({createActor,fightTime:-1});
   const restore=createStockTrainingRestoreState(stats(fresh));
   const sequential=allowSequentialAssists===true;
   const kon=sequential||allowKon===true?createTrainingKonLane():null;
   const garra=sequential||allowGarra===true?createTrainingGarraLane():null;
-  const state=seal(install(fresh,restore.receipt.patches),restore.state,resources,{kon,garra},effectRandom,sequential,{allowNarutoGuard:guard});
+  const dash=groundDashSeat===null?null:freeze({seat:groundDashSeat,fighter:fighterAtSeat(groundDashSeat),
+    frame:null,phase:"waiting",events:none});
+  const state=seal(install(fresh,restore.receipt.patches),restore.state,resources,{kon,garra},effectRandom,sequential,
+    {allowNarutoGuard:guard,groundDashSeat,dashPack,dash});
   const konEvidence=kon?signed(konReceipts,beginTrainingKonWall(kon).finish(state.battle.p1).evidence,resources):null;
   const garraEvidence=garra?signed(garraReceipts,beginTrainingGarraWall(garra).finish().evidence,resources):null;
   return freeze({state,receipt:freeze({kind:"training-initialize",verified:state.verified,
     worldRan:false,hudRan:false,hudBefore:stats(state.battle),restore:restore.receipt,contacts:none,
-    kon:konEvidence,garra:garraEvidence,...(sequential?{assistAdmission:admission()}:{})})});
+    kon:konEvidence,garra:garraEvidence,dash:signedDash(dash,resources,dashPack),...(sequential?{assistAdmission:admission()}:{})})});
 }
 
 /** Requires six signed assets from the original Mode40 loading owner. */
-export function createStockTrainingWorld({resources,loadingReceipts,allowKon=false,allowGarra=false,allowSequentialAssists=false,allowNarutoGuard=false}={}){
-  if(conflictingOptions(allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard)||!isVerifiedStockBattleResources(resources)||resources.mode!==40||usedBundles.has(resources)||
+export function createStockTrainingWorld({resources,loadingReceipts,allowKon=false,allowGarra=false,allowSequentialAssists=false,allowNarutoGuard=false,groundDashSeat=null,dashPack=null}={}){
+  if(conflictingOptions(allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,groundDashSeat)||!isVerifiedStockBattleResources(resources)||resources.mode!==40||usedBundles.has(resources)||
      !ownsStockBattleLoadingReceipts(resources,loadingReceipts)||
-     (allowNarutoGuard===true&&![1015,1016,1017,1018,1021].every(frame=>findOriginalNarutoGuardCell(resources.p2.guard,frame))))return null;
-  const opened=start(resources,{allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard});
+     (allowNarutoGuard===true&&![1015,1016,1017,1018,1021].every(frame=>findOriginalNarutoGuardCell(resources.p2.guard,frame)))||
+     (groundDashSeat!==null&&!validDashPack(dashPack,groundDashSeat)))return null;
+  const opened=start(resources,{allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,groundDashSeat,dashPack});
   usedBundles.add(resources);
   return opened;
 }
 
 /** Deterministic source-kernel fixture. It cannot produce a verified live
  * state, borrow a resource owner, or admit a browser battle. */
-export function createUnverifiedStockTrainingSimulation({allowKon=false,allowGarra=false,allowSequentialAssists=false,allowNarutoGuard=false,effectRandom}={}){
-  if(conflictingOptions(allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard))
-    throw new TypeError("Mode40 experimental coexistence and independent assist flags are exclusive");
+export function createUnverifiedStockTrainingSimulation({allowKon=false,allowGarra=false,allowSequentialAssists=false,allowNarutoGuard=false,groundDashSeat=null,effectRandom}={}){
+  if(conflictingOptions(allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,groundDashSeat))
+    throw new TypeError("Incompatible Mode40 action scopes");
   if(effectRandom!==undefined&&typeof effectRandom!=="function")throw new TypeError("Expected fixture randomness source");
-  return start(null,{allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,effectRandom});
+  return start(null,{allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,groundDashSeat,effectRandom});
 }
 
 /** One GameCtrl outer callback, including a skipped manual-pause wall. */
 export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,effectAnimation,resumeHitstop=false}={}){
   const owner=privateState.get(prior);
-  if(!owner||usedStates.has(prior)||(owner.resources&&!isVerifiedStockBattleResources(owner.resources)))
+  if(!owner||usedStates.has(prior)||(owner.resources&&(!isVerifiedStockBattleResources(owner.resources)||
+    (prior.groundDashSeat!==null&&!isVerifiedOriginalStockGroundDashArt(owner.dashPack)))))
     throw new TypeError("Expected latest live Mode40 world owner");
   if(!Array.isArray(inputs))throw new TypeError("Expected two ordered human input seats");
   const before=owner.raw;
   const hudBefore=stats(before);
   const manuallyPaused=paused===true;
   const sampled=inputs.slice(0,2).map(sample=>{
-    const fields=["left","right","up","down","jump","attack","assist"];
+    const fields=["left","right","up","down","jump","attack","assist","dash"];
     return freeze(Object.fromEntries(fields.map(key=>[key,sample?.[key]===true])));
   });
   // The existing duel clock is mutable and private. Each state can spend it
   // once so a stale snapshot cannot rewind the 60/30 divider.
   usedStates.add(prior);
   const sequential=prior.assistPolicy===sequentialPolicy;
-  const activeHooks=prior.allowNarutoGuard?guardHooks:hooks;
+  const groundDashSeat=prior.groundDashSeat;
+  let dash=prior.dash?freeze({...prior.dash,events:none}):null;
+  const dashSlot=`p${groundDashSeat}`;
+  let dashWall=groundDashSeat!==null&&before[dashSlot].active==="dash";
+  const partnerHeld=groundDashSeat!==null&&Object.values(sampled[2-groundDashSeat]??{}).some(Boolean);
+  // Validate the standing partner before a new L; reserve them only from an
+  // admitted entry through F49. This is the first proof corridor, not AI or
+  // a claim of arbitrary simultaneous combat near a crossing actor.
+  const dashHooks=groundDashSeat!==null?{...hooks,stepActor(actor,opponent,input,context){
+    if(actor.slot!==dashSlot)return hooks.stepActor(actor,opponent,dashWall?{}:input,context);
+    const d=(dashWall||!partnerHeld)?stepStockGroundDash(actor,opponent,input,context,{seat:groundDashSeat}):null;
+    if(d){
+      dash=d.dash;dashWall=true;
+      return d.actor;
+    }
+    const next=hooks.stepActor(actor,opponent,input,context);
+    if(!context.animation)return next;
+    const actionState=next.active==="move"&&actor.active!=="move"?actor.actionState:next.actionState;
+    const e=stepStockGuardEnergyAnimation({...next,actionState});
+    return {...next,energy:e.energy,energyCooldown:e.energyCooldown,energyOverLoad:e.energyOverLoad};
+  }}:null;
+  const activeHooks=prior.allowNarutoGuard?guardHooks:dashHooks??hooks;
   // A caller only asserts the original manual resume cue; the owner proves
   // the immediately previous stopped wall and the real residual hitstop.
   // Assist cinematics/hits are deliberately excluded from this admission.
@@ -204,12 +261,13 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   const throughResidual=continuing&&before.freeze>1&&worldRan;
   const resumingHitstop=throughResidual&&!restarted&&installed.freeze>0;
   const state=seal(installed,recovery.state,owner.resources,{kon:kon?.state,garra:garra?.state},owner.effectRandom,sequential,
-    {manuallyPaused,resumingHitstop,allowNarutoGuard:prior.allowNarutoGuard});
+    {manuallyPaused,resumingHitstop,allowNarutoGuard:prior.allowNarutoGuard,groundDashSeat,dashPack:owner.dashPack,dash});
   const receipt=freeze({kind:"training-step",verified:state.verified,paused:manuallyPaused,worldRan,
     hudRan:!manuallyPaused,hudBefore,restore:recovery.receipt,contacts:state.battle.contacts,
     ...(hitstopScoped?{hitstop:freeze({before:before.freeze,after:installed.freeze,authorized,throughResidual,restarted})}:{}),
     kon:kon?signed(konReceipts,kon.evidence,owner.resources):null,
     garra:garra?signed(garraReceipts,garra.evidence,owner.resources):null,
+    dash:signedDash(dash,owner.resources,owner.dashPack),
     ...(sequential?{assistAdmission:admission(conflict?null:reservationSeat,deniedSeats)}:{})});
   return freeze({state,receipt});
 }

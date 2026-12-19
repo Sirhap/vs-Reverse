@@ -942,26 +942,46 @@ async function preview({carriedTitleAudio=null}={}) {
         garra={paint:painter.createStockTrainingGarraPainter,voices:sound.createStockTrainingGarraVoices};
       }
       const narutoGuard=params.get("training-guard")==="original",showAssists=params.get("training-fz")==="original";
-      if(narutoGuard||showAssists){
+      const dashMode=params.get("training-ground-dash");
+      const dashSeat=dashMode==="original-p1"?1:dashMode==="original-p2"?2:null;
+      const hitstopPause=params.get("training-hitstop-pause")==="original";
+      if(dashMode!==null&&(!dashSeat||kon||garra||narutoGuard||hitstopPause)){
+        for(const p of [hudPack,ichigoFx,narutoFx,pause])p?.dispose?.();titlePack.dispose();dispose();return notReady();
+      }
+      const showEnergy=narutoGuard||dashSeat!==null;
+      if(showEnergy||showAssists){
         const [asset,painter,energy]=await Promise.all([
           import("./core/original-battle-gauge-companion.mjs"),import("./core/stock-training-assist-hud.mjs"),
           import("./core/stock-battle-gauges.mjs"),
         ]);
         const companion=await asset.loadOriginalBattleGaugeCompanion();
         const art=showAssists?painter.createStockTrainingAssistHud(hudPack,companion):null;
-        const stamina=narutoGuard?energy.createStockBattleGauges(hudPack,companion,{assists:["kon","garra"],comicTypes:[0,1]}):null;
-        if((showAssists&&!art)||(narutoGuard&&!stamina)){
+        const stamina=showEnergy?energy.createStockBattleGauges(hudPack,companion,{assists:["kon","garra"],comicTypes:[0,1]}):null;
+        if((showAssists&&!art)||(showEnergy&&!stamina)){
           for(const p of [hudPack,ichigoFx,narutoFx,pause,companion])p?.dispose?.();titlePack.dispose();dispose();return notReady();
         }
         assistHud={painter:art,stamina,dispose:()=>companion.dispose()};
       }
-      const hitstopPause=params.get("training-hitstop-pause")==="original";
       if(hitstopPause&&(!pause||kon||garra)||narutoGuard&&(kon||garra)){
         for(const p of [hudPack,ichigoFx,narutoFx,pause,assistHud])p?.dispose?.();titlePack.dispose();dispose();return notReady();
       }
+      let groundDash=null;
+      if(dashSeat){
+        const [actor,fx,input]=await Promise.all([
+          import("./core/stock-ground-dash-art.mjs"),import("./core/stock-ground-dash-fx.mjs"),
+          import("./core/stock-training-dash-controls.mjs"),
+        ]);
+        const [art,effects]=await Promise.all([actor.loadOriginalStockGroundDashArt(),fx.loadOriginalStockGroundDashFx()]);
+        if(!actor.isVerifiedOriginalStockGroundDashArt(art)||!effects){
+          for(const p of [hudPack,ichigoFx,narutoFx,pause,assistHud,art,effects])p?.dispose?.();titlePack.dispose();dispose();return notReady();
+        }
+        groundDash={seat:dashSeat,art,effects,find:actor.findOriginalStockGroundDashCell,
+          createFx:fx.createStockGroundDashFx,install:input.installStockTrainingDashControls,
+          dispose(){art.dispose?.();effects.dispose?.();}};
+      }
       training=host.createStockTrainingFightPreview({controls:document.querySelector("#local-duel-controls"),
-        hudPack,ichigoFx,narutoFx,getMusicGain,getSfxGain,pause,kon,garra,assistHud,sequentialAssists,hitstopPause,narutoGuard});
-      if(!training){for(const p of [hudPack,ichigoFx,narutoFx,pause,assistHud])p?.dispose?.();titlePack.dispose();dispose();return notReady();}
+        hudPack,ichigoFx,narutoFx,getMusicGain,getSfxGain,pause,kon,garra,assistHud,sequentialAssists,hitstopPause,narutoGuard,groundDash});
+      if(!training){for(const p of [hudPack,ichigoFx,narutoFx,pause,assistHud,groundDash])p?.dispose?.();titlePack.dispose();dispose();return notReady();}
     }
     const assist={contents:assistants,create:assistState.createStockAssistSelect,update:assistState.updateStockAssistSelect,
       draw:selectPaint.drawStockCharacterSelect};
