@@ -76,6 +76,10 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const dashAudio=groundDash?createLocalRoundAudio(groundDash.effects.audio,[18],{getSfxGain}):null;
     const dashFx=groundDash?.createFx(groundDash.effects,{playSound:id=>dashAudio.play(id),
       acceptLaunch:event=>dashReceipts.has(event)})??null;
+    const signedDash=receipt=>isStockTrainingGroundDashReceipt(receipt,resources,groundDash?.art);
+    const dashShadow=groundDash?.createShadow?.({acceptReceipt:signedDash})??null;
+    const dashShadowPainter=groundDash?.createShadowPainter?.(groundDash.art)??null;
+    let dashEffectDivider=0;
     if(dashAudio)for(const [target,type] of targets)
       target.addEventListener(type,event=>{if(event.isTrusted)dashAudio.unlock();},{signal:lifecycle.signal});
     for(const voice of [konVoice,garraVoice])if(voice)for(const [target,type] of targets)
@@ -99,6 +103,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       try{
         if(garraPaint?.stageShiftY)ctx.translate(0,garraPaint.stageShiftY);
         paintStagePlanes(ctx,{camera:state.battle.camera,layers,mapVisible:!mapHidden,mapBottom:XIANSHI_STAGE.bottom,drawActors(world){
+        if(dashShadowPainter&&dashShadow)dashShadowPainter.draw(world,dashShadow.read());
         for(const actor of [state.battle.p1,state.battle.p2]){
           const {id,timeline,visualFrame,childFrame=0,facing}=localStockDrawable(actor);
           const p=byId[id];
@@ -153,6 +158,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
         p1:mark(battle.p1,p1),p2:mark(battle.p2,p2),contacts:receipt.contacts,restore:receipt.restore,...(konPainter?{kon:konPaint}:{}),...(garraPainter?{garra:garraPaint}:{}),
         ...(sequentialAssists?{assistAdmission:receipt.assistAdmission??null}:{}),
         ...(groundDash?{dash:receipt.dash??null}:{}),
+        ...(dashShadow?{dashShadow:dashShadow.read()}:{}),
         ...(hitstopPause?{hitstop:freeze({...receipt.hitstop,counter:battle.freeze})}:{})}));
       if(rows.length>720)rows=rows.slice(-540);
     }
@@ -172,17 +178,23 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       const blocked=menu?.receipt.blockWorld===true;
       const keys=input.sample();
       const priorBattle=state.battle;
+      if(!blocked&&dashFx){
+        const effectPulse=(++dashEffectDivider)%2===0;
+        dashFx.advance(effectPulse);
+        dashShadow?.advance(effectPulse,priorBattle[dashSeat]);
+      }
       const next=stepStockTrainingWorld(state,keys,{paused:blocked,effectAnimation:animation,
         resumeHitstop:pendingManualResume&&!blocked});
       if(!blocked)pendingManualResume=false;
       state=next.state;
       if(!blocked&&dashFx){
-        dashFx.advance(animation);
         const receipt=next.receipt.dash;
-        if(isStockTrainingGroundDashReceipt(receipt,resources,groundDash.art))
+        if(signedDash(receipt)){
           for(const event of receipt.events)if(event.type==="dash-launch"){
             dashReceipts.add(event);dashFx.begin(event);
           }
+          dashShadow?.consume(receipt);
+        }
       }
       if(next.receipt.hudRan){
         hudState=stepStockPracticeHudState(hudState,next.receipt.hudBefore);
@@ -206,7 +218,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const guard=controls.querySelector('[data-key="ArrowDown"]'),attack=controls.querySelector('[data-key="Numpad1"]'),
       assist=controls.querySelector('[data-key="KeyO"]'),assist2=controls.querySelector('[data-key="Numpad6"]');
     active={dispose(){lifecycle.abort();input.teardown();touch.teardown();loop.pause();a1.destroy();a2.destroy();
-      dashControls?.dispose();dashFx?.clear();dashAudio?.destroy();
+      dashControls?.dispose();dashFx?.clear();dashShadow?.clear();dashShadowPainter?.dispose?.();dashAudio?.destroy();
       pauseController?.dispose();if(!returned)pauseAudio?.destroy();konVoice?.dispose({preserveTails:false});garraVoice?.dispose({preserveTails:false});
       if(pauseToggle)pauseToggle.hidden=true;
       controls.removeAttribute("data-training-paused");canvas.removeAttribute("data-practice-pause");
@@ -222,7 +234,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       generation,
       scope:"signed-mode40-native-training",mode:40,combatAdmission:!returned,returnedToTitle:returned,phase:returned?"returned":sceneTransfer.phase,
       transfer:freeze({sourceFrame:26,actionEnabled:true}),mapMusic,hud,
-      ...(groundDash?{groundDash:freeze({seat:groundDash.seat,fx:dashFx?.read()??null})}:{}),
+      ...(groundDash?{groundDash:freeze({seat:groundDash.seat,fx:dashFx?.read()??null,shadow:dashShadow?.read()??null})}:{}),
       ...(sequentialAssists?{assistPolicy:state.assistPolicy}:{}),
       ...(konPainter?{kon:konPaint}:{}),...(garraPainter?{garra:garraPaint}:{}),
       ...(pauseController?{pause:freeze({open:menu?.state.visible===true,focus:menu?.state.focus??null,

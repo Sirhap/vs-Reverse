@@ -12,6 +12,8 @@ url.searchParams.set("mode","training-fight");
 const seat=process.env.BVN_DASH_SEAT??"p1";
 assert(["p1","p2"].includes(seat));
 url.searchParams.set("training-ground-dash","original-"+seat);
+const shadowMode=process.env.BVN_DASH_SHADOW==="1";
+if(shadowMode)url.searchParams.set("training-dash-shadow","original");
 url.searchParams.set("touch-menu","original");
 const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{
@@ -206,7 +208,15 @@ try{
   assert.deepEqual([dust?.symbol,dust?.sourceFrame,dust?.x,dust?.y],[386,1,origin[seat].x,570],
     "Original #386 dust missing on F35");
   assert.equal(launch.last[seat].x,origin[seat].x,"F35 writes velocity after the world movement");
-  const shot=process.env.BVN_TRAINING_GROUND_DASH_SHOT?await p.screenshot():null;
+  const shadowOrder=row=>row?.dashShadow?.paintOrder??[];
+  const shadowShot=process.env.BVN_TRAINING_DASH_SHADOW_SHOT;
+  let shot=null;
+  if(shadowMode){
+    const rendered=await waitFight((r,e)=>r&&[41,42].includes(r[seat].frame)&&shadowOrder(r).length>=2&&
+      e.groundDash?.shadow?.paintOrder?.length>=2,"Original F41/42 frame never rendered two actual signed shadows");
+    assert.equal(rendered.groundDash.shadow.active,true);
+    if(shadowShot||process.env.BVN_TRAINING_GROUND_DASH_SHOT)shot=await p.screenshot();
+  }else if(process.env.BVN_TRAINING_GROUND_DASH_SHOT)shot=await p.screenshot();
   const stopFrame=seat==="p1"?46:44;
   const stopped=await waitFight(r=>r?.tick>moving.last.tick&&r[seat].frame===stopFrame,
     "Source character-specific grounded dash stop did not occur");
@@ -231,11 +241,48 @@ try{
   assert.equal(finalFrame,48,"Idle did not follow original F49 callback");
   await p.clock.runFor(180);
   assert.equal((await training()).last[seat].frame,1,"Physical released dash automatically repeated");
+  let shadowProof=false;
+  if(shadowMode){
+    const extended=await p.evaluate(t=>window.bvnStockTrainingFightEvidence.rows.filter(r=>r.tick>=t),windup.last.tick);
+    const orderedCaptures=new Map();
+    for(const r of extended){
+      const drawn=shadowOrder(r);
+      assert(drawn.every((stamp,i)=>i===0||drawn[i-1].frame>=stamp.frame),
+        "Signed snapshots did not paint newest first");
+      for(const v of drawn){
+        const before=orderedCaptures.get(v.id);
+        if(!before)orderedCaptures.set(v.id,v);
+        else {
+          assert.deepEqual([v.fighterId,v.frame,v.x,v.y,v.facing],
+            [before.fighterId,before.frame,before.x,before.y,before.facing]);
+          assert(v.alpha<=before.alpha+1e-8);
+        }
+      }
+    }
+    const captured=[...orderedCaptures.values()];
+    assert.deepEqual(captured.map(v=>v.frame),[37,40,43,46]);
+    const expected=seat==="p1"?[411.6,456.6,501.6,546.6]:[587.1,527.1,467.1,442.1];
+    for(const [i,v] of captured.entries()){
+      assert(Math.abs(v.x-expected[i])<1e-6&&v.y===570&&v.facing===direction);
+      assert(Math.abs(v.alpha-.7)<1e-8);
+      assert.equal(v.fighterId,seat==="p1"?"ichigo":"naruto");
+    }
+    const ended=extended.find(r=>r.dash?.frame===49);
+    assert(ended&&ended.dashShadow?.active===false);
+    const old=new Set(extended.filter(r=>r.tick<ended.tick).flatMap(r=>shadowOrder(r).map(v=>v.id)));
+    assert(extended.filter(r=>r.tick>=ended.tick).every(r=>shadowOrder(r).every(v=>old.has(v.id))));
+    const drained=await waitFight((r,e)=>r?.dashShadow?.active===false&&shadowOrder(r).length===0&&
+      e.groundDash?.shadow?.paintOrder?.length===0,"Stopped shadows never fully drained");
+    assert(drained.last.tick>=ended.tick);
+    await p.clock.runFor(180);
+    assert.deepEqual(shadowOrder((await training()).last),[],"Released dash created a residual new shadow");
+    shadowProof=true;
+  }
   assert.deepEqual((await read()).audio.filter(a=>a[1]==="dash-air"),[["start","dash-air","running"]]);
   assert.equal(await p.evaluate(()=>window.__trainingCanvas===document.querySelector("#duel")),true);
   assert.deepEqual(errors,[]);
-  if(shot)await writeFile(process.env.BVN_TRAINING_GROUND_DASH_SHOT,shot,{flag:"wx"});
+  if(shot)await writeFile((shadowMode&&shadowShot)||process.env.BVN_TRAINING_GROUND_DASH_SHOT,shot,{flag:"wx"});
   console.log(JSON.stringify({scope:init.scope,mode:40,seat,sameCanvas:true,spend:20,launch:35,stopFrame,
-    maxPerWorld:speed,distance,sourceDust:386,realAudio:true,recovery:49,
+    maxPerWorld:speed,distance,sourceDust:386,shadowProof,realAudio:true,recovery:49,
     input:seat==="p1"?"trusted physical keyboard KeyL":`Chromium ${portrait?"portrait":"landscape"}-simulated touch Numpad3`}));
 }finally{await b.close();}

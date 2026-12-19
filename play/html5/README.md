@@ -820,3 +820,11 @@ This proof reserves the standing partner for one dash, and does not
 cover afterimages, low stamina, held repeats, close contact, walls,
 aerial dashes, or command cancels. Other modes do not expose these
 controls or consume this optional pack.
+
+Add `training-dash-shadow=original` to that route for source-derived
+afterimages. F35 starts an independent effect clock; every third
+30 Hz effect callback captures the previous displayed actor position
+and cel. The copies keep their original color offsets and sit behind
+both actors. F49 stops capture but leaves the existing copies to fade.
+Browser tests cover both first-form fighters; this does not certify
+Flash bitmap interpolation, collision, or cancellation during dash.

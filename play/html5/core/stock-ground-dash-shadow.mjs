@@ -1,0 +1,99 @@
+// Source ShadowEffectView for one admitted first-form grounded dash.
+// The host provides the original independent EffectCtrl animation pulse.
+const seal=Object.freeze;
+const ownedRead=new WeakSet();
+const specs=seal({
+  ichigo:seal({seat:1,rgbOffset:seal([-200,-200,-200])}),
+  naruto:seal({seat:2,rgbOffset:seal([255,0,0])}),
+});
+const empty=seal([]);
+const initialAlpha=.8,alphaLoss=.1,addGap=1;
+export const isStockGroundDashShadowReadState=value=>ownedRead.has(value);
+
+export function createStockGroundDashShadow({acceptReceipt}={}){
+  if(typeof acceptReceipt!=="function")throw new TypeError("Owned ground dash receipt admission required");
+  let owner=null,active=false,retained=false,entered=false,finished=false;
+  let fxTick=0,addCounter=0,nextId=1,cels=[],events=[];
+  const consumed=new WeakSet();
+  const report=(type,props={})=>events.push(seal({type,fxTick,...props}));
+  function snapshot(actor){
+    if(actor?.id!==owner.fighterId||
+       (actor.slot!==undefined&&actor.slot!==`p${owner.seat}`)||
+       actor.active!=="dash"||actor.pose!=="dash"||
+       !Number.isInteger(actor.frame)||actor.frame<35||actor.frame>=49||
+       (actor.facing!==1&&actor.facing!==-1))return null;
+    const x=Number.isFinite(actor.renderX)?actor.renderX:actor.x;
+    const y=Number.isFinite(actor.renderY)?actor.renderY:actor.y;
+    if(!Number.isFinite(x)||!Number.isFinite(y))return null;
+    return seal({id:nextId++,seat:owner.seat,fighterId:owner.fighterId,frame:actor.frame,
+      x,y,facing:actor.facing,alpha:initialAlpha,rgbOffset:owner.rgbOffset,capturedAtFx:fxTick});
+  }
+  return seal({
+    // Do not call during manual pause. Call with the previous actor BEFORE
+    // applying a new actor/world pose or admitting this wall's source events.
+    advance(animation,previousActor){
+      events=[];
+      if(animation!==true)return;
+      fxTick++;
+      if(!retained)return;
+      if(!active&&cels.length===0){
+        retained=false;
+        report("shadow-view-remove",{seat:owner.seat,fighterId:owner.fighterId});
+        return;
+      }
+      if(active&&addCounter++>addGap){
+        const row=snapshot(previousActor);
+        addCounter=0;
+        if(row){
+          cels.push(row);
+          report("shadow-capture",{id:row.id,seat:row.seat,fighterId:row.fighterId,frame:row.frame});
+        }
+      }
+      // AVM2 source increments its loop index even after a splice. Preserve
+      // that skipped successor and the literal double subtraction.
+      for(let i=0;i<cels.length;i++){
+        const row=cels[i],alpha=row.alpha-alphaLoss;
+        if(alpha<=0){
+          const skippedSuccessor=cels[i+1]?.id??null;
+          cels.splice(i,1);
+          report("shadow-bitmap-remove",{id:row.id,skippedSuccessor});
+        }else cels[i]=seal({...row,alpha});
+      }
+    },
+    consume(receipt){
+      if(!receipt||typeof receipt!=="object"||consumed.has(receipt)||acceptReceipt(receipt)!==true||
+         !Array.isArray(receipt.events)||!Object.hasOwn(specs,receipt.fighter))return false;
+      const p=specs[receipt.fighter];
+      if(receipt.seat!==p.seat)return false;
+      const launch=receipt.frame===35&&receipt.phase==="motion"&&
+        receipt.events.some(e=>e?.type==="dash-launch"&&e.frame===35&&e.seat===p.seat);
+      const idle=receipt.frame===49&&receipt.phase==="idle"&&
+        receipt.events.some(e=>e?.type==="dash-idle"&&e.frame===49&&e.seat===p.seat);
+      if(launch&&!entered){
+        consumed.add(receipt);
+        owner=seal({seat:p.seat,fighterId:receipt.fighter,rgbOffset:p.rgbOffset});
+        entered=active=retained=true;addCounter=0;
+        report("shadow-start",{seat:owner.seat,fighterId:owner.fighterId,frame:35,rgbOffset:owner.rgbOffset});
+        return true;
+      }
+      if(idle&&entered&&!finished&&owner.seat===p.seat&&owner.fighterId===receipt.fighter){
+        consumed.add(receipt);
+        active=false;finished=true;
+        report("shadow-stop",{seat:owner.seat,fighterId:owner.fighterId,frame:49});
+        return true;
+      }
+      return false;
+    },
+    read(){
+      const value=seal({scope:"stock-ground-dash-shadow",owner,active,retained,fxTick,addCounter,
+        oldestFirst:seal([...cels]),paintOrder:seal([...cels].reverse()),events:seal([...events])});
+      ownedRead.add(value);
+      return value;
+    },
+    clear(){
+      owner=null;active=retained=entered=finished=false;
+      fxTick=0;addCounter=0;nextId=1;cels=[];events=[];
+      // Previously consumed source receipts remain stale after reset.
+    },
+  });
+}

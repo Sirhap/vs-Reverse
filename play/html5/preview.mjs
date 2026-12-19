@@ -945,7 +945,8 @@ async function preview({carriedTitleAudio=null}={}) {
       const dashMode=params.get("training-ground-dash");
       const dashSeat=dashMode==="original-p1"?1:dashMode==="original-p2"?2:null;
       const hitstopPause=params.get("training-hitstop-pause")==="original";
-      if(dashMode!==null&&(!dashSeat||kon||garra||narutoGuard||hitstopPause)){
+      const dashShadow=params.get("training-dash-shadow")==="original";
+      if((dashMode!==null&&(!dashSeat||kon||garra||narutoGuard||hitstopPause))||(dashShadow&&!dashSeat)){
         for(const p of [hudPack,ichigoFx,narutoFx,pause])p?.dispose?.();titlePack.dispose();dispose();return notReady();
       }
       const showEnergy=narutoGuard||dashSeat!==null;
@@ -975,7 +976,12 @@ async function preview({carriedTitleAudio=null}={}) {
         if(!actor.isVerifiedOriginalStockGroundDashArt(art)||!effects){
           for(const p of [hudPack,ichigoFx,narutoFx,pause,assistHud,art,effects])p?.dispose?.();titlePack.dispose();dispose();return notReady();
         }
+        const [shadowClock,shadowPaint]=dashShadow?await Promise.all([
+          import("./core/stock-ground-dash-shadow.mjs"),import("./core/stock-ground-dash-shadow-paint.mjs"),
+        ]):[null,null];
         groundDash={seat:dashSeat,art,effects,find:actor.findOriginalStockGroundDashCell,
+          createShadow:shadowClock?.createStockGroundDashShadow,
+          createShadowPainter:shadowPaint?.createStockGroundDashShadowPainter,
           createFx:fx.createStockGroundDashFx,install:input.installStockTrainingDashControls,
           dispose(){art.dispose?.();effects.dispose?.();}};
       }
