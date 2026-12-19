@@ -1,0 +1,234 @@
+// First-form Naruto grounded S versus canonical first-form Ichigo k1/k2.
+// Sources: FighterMcCtrler.render, setDefenseAction, renderDefenseAnimate,
+// checkDefDirect, doDefenseHit, doBreakDefense; FighterMain energy/qi;
+// GameMainLogicCtrler's post-animation strict intersection; binary #737/#642.
+
+const twips = 20;
+const fixed = 65536;
+function marker([a, d, x, y], [oa, od, ox, oy]) {
+  return Object.freeze({
+    x: (ox + oa * x / fixed) / twips,
+    y: (oy + od * y / fixed) / twips,
+    width: (1319 * a * oa) / (fixed * fixed * twips),
+    height: (810 * d * od) / (fixed * fixed * twips),
+  });
+}
+const ICHIGO_OUTER = [65536, 65536, 20, -479];
+const NARUTO_OUTER = [65536, 65582, -13, -478];
+const NARUTO_GUARD_BODY = marker([27927, 84608, -295, -537], NARUTO_OUTER);
+const GUARD_START = 1015;
+const GUARD_LAST = 1018;
+const RECOVER = 1021;
+export const NARUTO_GUARD_ACTOR_SYMBOL = 737;
+export const NARUTO_GUARD_POSES = Object.freeze({
+  1015: 594, 1016: 594, 1017: 596, 1018: 596, 1021: 594,
+});
+export function readStockGuardBody(frame) {
+  return Object.hasOwn(NARUTO_GUARD_POSES, frame) ? NARUTO_GUARD_BODY : null;
+}
+
+const hit = (id, label, frames, power, hitx, hurtTime, matrix) => Object.freeze({
+  id, label, frames: Object.freeze(frames), hitType: 1, power, hitx, hity: 0,
+  hurtTime, hurtType: 0, isBreakDef: false, checkDirect: true,
+  rectangle: marker(matrix, ICHIGO_OUTER),
+});
+export const ICHIGO_GUARD_ATTACKS = Object.freeze({
+  "砍1": hit("k1", "砍1", [131, 132], 40, 3, 300, [62403, 45476, -392, -201]),
+  "砍2": hit("k2", "砍2", [148, 149], 50, 2, 400, [66328, 103888, -46, -968]),
+});
+
+// Naruto's defenseType=1 remaps type1 (not breakDef) to EffectModel defense_2.
+export const STOCK_NARUTO_LIGHT_GUARD_FX = Object.freeze({
+  effectClass: "XG_fyq", symbolId: 571, soundClass: "snd_def", soundId: 14,
+  freezeMs: 50, blendMode: "add", followAttackerFacing: true,
+  randomRotation: false, shake: false, shine: false, sourceFrameCount: 10,
+  firstVisibleSourceFrame: 1, lastVisibleSourceFrame: 8, removeBeforeSourceFrame: 9,
+  sampleRate: 22050, channels: 1, pcmFrames: 13824, seekSamples: 0,
+});
+
+const actorId = (actor) => actor?.fighterId ?? actor?.id;
+const validDirection = (d) => d === -1 || d === 1;
+const isGuardFrame = (f) => Number.isInteger(f) && f >= GUARD_START && f <= GUARD_LAST;
+const expire = (count) => count > 0 ? count - 1 : count;
+
+export function createStockGuard(actor, { freshIdle = false, energy = actor?.energy ?? 100 } = {}) {
+  if (actorId(actor) !== "naruto" || !validDirection(actor.facing) ||
+      !Number.isFinite(actor.x) || !Number.isFinite(actor.y) ||
+      !Number.isFinite(energy) || energy < 0) throw new TypeError("expected grounded first-form Naruto snapshot");
+  return {
+    x: actor.x, y: actor.y, facing: actor.facing,
+    vecX: actor.vecX ?? 0, vecY: actor.vecY ?? 0,
+    dampingX: actor.dampingX ?? 0, dampingY: actor.dampingY ?? 0,
+    actorSymbol: 737, fighterId: "naruto", id: "naruto", grounded: actor.grounded ?? true,
+    alive: actor.alive ?? true, isTouchSide: actor.isTouchSide ?? false,
+    hp: actor.hp ?? 1000, hpMax: actor.hpMax ?? 1000, qi: actor.qi ?? 0,
+    allowLoseHP: actor.allowLoseHP ?? true, defenseRate: 1, flatDefense: 0,
+    energyMax: 100, energy, energyOverLoad: actor.energyOverLoad ?? false,
+    energyCooldown: actor.energyCooldown ?? 0, pose: actor.pose === "walk" ? "walk" : "idle",
+    frame: actor.pose === "walk" ? actor.frame : 1, actionLabel: actor.pose === "walk" ? "走" : "站立",
+    actionState: 0, defenseType: 1, defenseActive: false, isDefensing: false, defenseHiting: false,
+    justDefenseFrames: freshIdle ? 6 : 0, defenseDelay: 0, guardAdvance: 0,
+    recoveryDelay: 0, defenseHold: 0, hitGap: 0, canBeHit: true, defenseHit: null,
+  };
+}
+
+function enterGuard(s, facing, forceActive = false) {
+  return { ...s, facing, pose: "guard", frame: GUARD_START, actionLabel: "防御", actionState: 20,
+    defenseDelay: 1, guardAdvance: 3, isDefensing: forceActive ? s.isDefensing : true,
+    defenseActive: forceActive || s.justDefenseFrames > 0 };
+}
+function enterIdle(s) {
+  return { ...s, pose: "idle", frame: 1, actionState: 0, actionLabel: "站立",
+    vecX: 0, vecY: 0, dampingX: 0, dampingY: 0,
+    justDefenseFrames: 6, defenseDelay: 0, guardAdvance: 0, recoveryDelay: 0,
+    defenseActive: false, isDefensing: false, defenseHiting: false, defenseHit: null };
+}
+
+// One eligible 60 Hz controller poll, after the stage and old velocities.
+// Earlier landed actions must set preempted; this lane does not run them.
+export function pollStockGuard(state, input = {}, {
+  enabled = true, preempted = false, defenseGranted = true, speedPlusDefault = 0.5,
+} = {}) {
+  let s = { ...state, justDefenseFrames: expire(state.justDefenseFrames) };
+  if (!s.alive || !s.grounded || preempted) return s;
+  const facing = Number(Boolean(input.right)) - Number(Boolean(input.left));
+  if (s.defenseHiting) {
+    return facing && facing !== s.facing ? enterGuard(s, facing, true) : s;
+  }
+  if (!enabled) return s.pose === "guard" ? enterIdle(s) : s;
+  if (input.down && defenseGranted && (s.pose === "idle" || s.pose === "walk")) {
+    // doDefense() writes dampingPercent(1,1), not a new velocity. Primary
+    // movement already occurred on this wall, and decays on later walls.
+    const d = 8 * speedPlusDefault * 2;
+    s = enterGuard({ ...s, dampingX: d, dampingY: d }, s.facing);
+  }
+  if (s.isDefensing && facing && s.facing !== facing) s = enterGuard(s, facing);
+  return s;
+}
+
+function spendEnergyAnimation(s) {
+  if (s.energyCooldown > 0) return { ...s, energyCooldown: s.energyCooldown - 1 };
+  if (!(s.energy < s.energyMax)) return s;
+  if (s.energyOverLoad) {
+    const energy = s.energy + 0.6;
+    return { ...s, energy, energyOverLoad: !(energy > 30) };
+  }
+  return { ...s, energy: s.energy + (s.actionState === 20 ? 0.8 : 2) };
+}
+
+// One actual 30 Hz fighter callback, before evaluating pair contacts.
+export function stepStockGuardAnimation(state, input = {}, { enabled = true } = {}) {
+  if (!state.alive) return state;
+  let s = spendEnergyAnimation(state);
+  if (s.hitGap > 0) {
+    const hitGap = s.hitGap - 1;
+    s = { ...s, hitGap, canBeHit: hitGap <= 0 || s.canBeHit };
+  }
+  if (s.pose === "guard-recovery") {
+    if (s.recoveryDelay <= 0) return enterIdle(s);
+    s = { ...s, recoveryDelay: s.recoveryDelay - 1 };
+    if (s.defenseHiting && s.defenseHold > 0) return { ...s, defenseHold: s.defenseHold - 1 };
+    if (s.defenseHiting && s.vecX === 0) return { ...s, defenseHiting: false };
+    return s;
+  }
+  if (s.pose !== "guard") return s;
+  if (s.guardAdvance > 0) s = { ...s, frame: s.frame + 1, guardAdvance: s.guardAdvance - 1 };
+  if (s.defenseHiting) {
+    // Hold is counted on animator, not by absolute world time. Clearing can
+    // happen on callback AFTER the count reaches zero, once raw X is zero.
+    if (s.defenseHold > 0) return { ...s, defenseHold: s.defenseHold - 1 };
+    if (s.vecX !== 0) return s;
+    s = { ...s, defenseHiting: false };
+  }
+  if (!s.isDefensing) return s;
+  const before = s.defenseDelay;
+  s = { ...s, defenseDelay: before - 1 };
+  if (before > 0) return s;
+  if (enabled && input.down) return { ...s, defenseActive: true };
+  if (s.defenseDelay > -5) return s;
+  // _isDefense remains sticky during recovery. Only idle() clears it.
+  return { ...s, pose: "guard-recovery", frame: RECOVER, actionLabel: "防御恢复",
+    guardAdvance: 0, isDefensing: false, recoveryDelay: 1 };
+}
+
+/** True for source's rear-hit exclusion, not simply "different facing". */
+export function stockGuardRearHit(victim, owner) {
+  if (victim.x < owner.x - 5) return victim.facing < 0 && owner.facing < 0;
+  if (victim.x > owner.x + 5) return victim.facing > 0 && owner.facing > 0;
+  return false;
+}
+
+function worldRect(rect, actor) {
+  const x = actor.x + (actor.facing === 1 ? rect.x : -rect.x - rect.width);
+  const y = actor.y + rect.y;
+  return [x, y, x + rect.width, y + rect.height];
+}
+function positiveIntersection(a, b) {
+  const x = Math.max(a[0], b[0]), y = Math.max(a[1], b[1]);
+  const width = Math.min(a[2], b[2]) - x, height = Math.min(a[3], b[3]) - y;
+  return width > 0 && height > 0 ? Object.freeze({ x, y, width, height }) : null;
+}
+
+// Return a pure proven contact receipt. The old normal hit path is not
+// replaced: a guarded pose with an unready/rear defense gets a branch receipt.
+export function resolveStockGuardContact({ animationTick, attacker, victim, speedPlusDefault = 0.5 } = {}) {
+  if (animationTick !== true || actorId(attacker) !== "ichigo" || actorId(victim) !== "naruto" ||
+      attacker.actorSymbol !== 642 || victim.actorSymbol !== 737 ||
+      attacker.actionState !== 10 || victim.actionState !== 20 ||
+      attacker.grounded !== true || victim.grounded !== true || attacker.alive !== true || victim.alive !== true ||
+      attacker.powerRate !== 1 || victim.defenseType !== 1 || victim.canBeHit !== true ||
+      victim.defenseRate !== 1 || victim.flatDefense !== 0 || victim.allowLoseHP !== true ||
+      victim.hpMax !== 1000 || !Number.isFinite(victim.hp) || victim.hp <= 0 || victim.hp > 1000 ||
+      !Number.isFinite(victim.energy) || victim.energy < 0 ||
+      ![attacker.x, attacker.y, victim.x, victim.y].every(Number.isFinite) ||
+      !validDirection(attacker.facing) || !validDirection(victim.facing)) return null;
+  const attack = Object.hasOwn(ICHIGO_GUARD_ATTACKS, attacker.actionLabel)
+    ? ICHIGO_GUARD_ATTACKS[attacker.actionLabel] : null;
+  const body = readStockGuardBody(victim.frame);
+  if (!attack || !attack.frames.includes(attacker.frame) || !body ||
+      !(victim.pose === "guard" && isGuardFrame(victim.frame) && victim.actionLabel === "防御" ||
+        victim.pose === "guard-recovery" && victim.frame === RECOVER && victim.actionLabel === "防御恢复")) return null;
+  const hitRect = positiveIntersection(worldRect(attack.rectangle, attacker), worldRect(body, victim));
+  if (!hitRect) return null;
+  const hitCenter = Object.freeze({ x: hitRect.x + hitRect.width / 2, y: hitRect.y + hitRect.height / 2 });
+  const wallRecoil = victim.isTouchSide && Math.abs(victim.x - attacker.x) < 100 ? Object.freeze({
+    x: Math.max(-20, Math.min(20, -attack.hitx * attacker.facing * 1.4)), y: 0,
+    dampingX: 0.3 * speedPlusDefault * 6,
+  }) : null;
+  const base = { hitVO: attack, hitRect, hitCenter, wallRecoil,
+    attackerQiGain: Math.min(attack.power * 0.17, 15), victimQiGain: Math.min(attack.power * 0.08, 20) };
+  if (victim.defenseActive !== true || stockGuardRearHit(victim, attacker)) {
+    return Object.freeze({ ...base, kind: "unblocked", reason: victim.defenseActive === true ? "rear" : "startup" });
+  }
+  const chip = attack.power * 0.05;
+  if (victim.hp <= chip) return null; // lethal chip branches into DIE + doHurt (outside this lane)
+  const energyCost = Math.min(Math.trunc(attack.power / 5), 50);
+  const breakGuard = victim.energy < energyCost;
+  const extraChip = breakGuard ? attack.power / 10 : 0;
+  if (victim.hp <= chip + extraChip) return null; // keep low-HP outcomes outside this lane
+  return Object.freeze({
+    ...base, kind: breakGuard ? "break" : "block", chip, extraChip, energyCost,
+    hpBefore: victim.hp, hpAfter: victim.hp - chip - extraChip,
+    energyBefore: victim.energy, energyAfter: Math.max(0, victim.energy - energyCost),
+    hitGap: 4, holdAnimation: breakGuard ? 42 : 5,
+    vectorX: (breakGuard ? Math.max(5, Math.min(10, attack.hitx)) : attack.hitx) * attacker.facing,
+    dampingX: (breakGuard ? 0.1 : 1) * speedPlusDefault * 2,
+    guardFx: STOCK_NARUTO_LIGHT_GUARD_FX, effectFacing: attacker.facing,
+    // Separate only on actual guard break; never play the normal hit effect.
+    breakFx: breakGuard ? Object.freeze({ effectClass: "XG_mfdjx", symbolId: 679,
+      soundId: 6, freezeMs: 500, shakeX: 6, shakeMs: 400, facing: victim.facing }) : null,
+  });
+}
+
+/** Apply a routine guard hit only. The break branch needs the hurt host. */
+export function applyStockGuardContact(victim, receipt) {
+  if (receipt?.kind !== "block" || victim.canBeHit !== true || victim.hp !== receipt.hpBefore ||
+      victim.energy !== receipt.energyBefore) return null;
+  return {
+    ...victim, hp: receipt.hpAfter, energy: receipt.energyAfter,
+    qi: Math.min(300, victim.qi + receipt.victimQiGain), energyCooldown: 24,
+    defenseHiting: true, defenseHold: receipt.holdAnimation, defenseHit: receipt.hitVO,
+    canBeHit: false, hitGap: receipt.hitGap,
+    vecX: receipt.vectorX, vecY: 0, dampingX: receipt.dampingX, dampingY: 0,
+  };
+}

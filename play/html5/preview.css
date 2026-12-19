@@ -1,0 +1,81 @@
+:root {
+  color-scheme: dark;
+  background: #111;
+  color: #eee;
+  font: 16px/1.5 system-ui, sans-serif;
+}
+body { margin: 0; }
+.viewport {
+  box-sizing: border-box;
+  min-block-size: 100svh;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  display: grid;
+  place-items: center;
+}
+#duel:not([hidden]) {
+  display: block;
+  width: min(100%, calc((100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 4 / 3));
+  height: auto;
+  aspect-ratio: 4 / 3;
+  image-rendering: pixelated;
+}
+#asset-status { margin: 1rem; text-align: center; }
+
+#walk-controls:not([hidden]), #attack-controls:not([hidden]) {
+  position: fixed;
+  inset: auto auto max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  display: flex;
+  gap: 8px;
+  touch-action: none;
+}
+#walk-controls button, #attack-controls button {
+  color: white;
+  background: rgb(10 12 19 / 82%);
+  border: 1px solid #aaa;
+  border-radius: 0.45rem;
+  width: 48px;
+  height: 48px;
+  font-size: 1.4rem;
+}
+#walk-controls button[aria-pressed="true"], #attack-controls button[aria-pressed="true"] { background: #285892; }
+
+#attack-controls output { padding: .65rem; background: #111; border-radius: .4rem; }
+
+#local-duel-controls:not([hidden]) {
+  position: fixed;
+  inset: auto max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom))
+    max(8px, env(safe-area-inset-left));
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  pointer-events: none;
+}
+#local-duel-controls .seat {
+  display: grid;
+  grid-template-columns: repeat(2, 42px);
+  gap: 5px;
+  touch-action: none;
+  pointer-events: auto;
+}
+#local-duel-controls button {
+  color: white;
+  background: rgb(10 12 19 / 82%);
+  border: 1px solid #aaa;
+  border-radius: .4rem;
+  width: 42px;
+  height: 42px;
+  font-size: 1rem;
+}
+#local-duel-controls button[aria-pressed="true"] { background: #285892; }
+
+.round-start {
+  position: fixed;
+  inset: 50% auto auto 50%;
+  transform: translate(-50%, -50%);
+  color: white;
+  background: #182633;
+  border: 1px solid #ddd;
+  border-radius: .4rem;
+  padding: .7rem 1rem;
+}

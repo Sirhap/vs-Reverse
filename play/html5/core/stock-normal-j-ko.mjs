@@ -1,0 +1,150 @@
+// Evidence-only local mode 21 branch: a single source-verified grounded
+// normal J1/J2 fatal contact, without trades, guard, super, or airborne victims.
+// It does not run movement, the HUD card, the timer, or the existing duel.
+
+const profile = (data) => Object.freeze({ ...data, win: Object.freeze(data.win) });
+const fighters = Object.freeze({
+  ichigo: profile({
+    actorSymbol: 642, hurt: 777, bounce: 805, down: 814, unusedLose: 971,
+    hurtShape: Object.freeze([454, 454, 456, 456, 458, 458, 458, 458]),
+    bounceShape: 474, downShape: 476, deathVoiceId: 4,
+    win: { first: 941, stop: 963, soundFrame: 946, soundId: 535, soundOutPoint: null },
+  }),
+  naruto: profile({
+    actorSymbol: 737, hurt: 1033, bounce: 1061, down: 1070, unusedLose: 1228,
+    hurtShape: Object.freeze([598, 598, 600, 600, 602, 602, 602, 602]),
+    bounceShape: 607, downShape: 609, deathVoiceId: 1,
+    win: { first: 1198, stop: 1220, soundFrame: 1203, soundId: 679, soundOutPoint: 111063 },
+  }),
+});
+const normal = (id, actionLabel, first, last, power, hitType, hitx, hurtTime) =>
+  Object.freeze({ id, actionLabel, first, last, power, hitType, hitx, hity: 0, hurtTime, hurtType: 0, isBreakDef: false });
+const attacks = Object.freeze({
+  ichigo: Object.freeze([
+    normal("k1", "砍1", 131, 132, 40, 1, 3, 300),
+    normal("k2", "砍2", 148, 149, 50, 1, 2, 400),
+  ]),
+  naruto: Object.freeze([normal("k1", "砍1", 132, 133, 20, 2, 2, 300)]),
+});
+const sourceHitKeys = Object.freeze(["id", "power", "hitType", "hitx", "hity", "hurtTime", "hurtType", "isBreakDef"]);
+
+export const STOCK_NORMAL_J_KO_SOURCE = Object.freeze({
+  mode: 21,
+  fighters,
+  // FightUI.playKO/koBack: normal impact vs normal announcer are different
+  // sounds. The 500ms gate is source elapsed time, not 30 guessed wall ticks.
+  presentation: Object.freeze({
+    startCardAfterMs: 500,
+    impactArt: "xg_hitover", impactArtId: 217, impactSound: "snd_over_hit", impactSoundId: 2218,
+    announcer: "snd_ko", announcerSoundId: 2216, enhancedSoundId: 2217,
+    rootSymbol: 194, koCardFirst: 145, koCardComplete: 190,
+    timeOverCardFirst: 220, timeOverCardComplete: 263,
+    oneFighterZoom: 3.5, normalDeadWinnerDelaySeconds: 2,
+  }),
+  landing: Object.freeze({
+    effect: "xg_hitfloor_low", effectId: 261, sound: "snd_hitfloor_low", soundId: 22,
+    shakeY: 2, dampingX: 2, delayField: 2, laterCallbacks: 3,
+  }),
+});
+const field = Object.freeze({ startState: 21, downState: 23, deadState: 30 });
+const owned = new WeakSet();
+
+function actorProfile(actor) {
+  if (!actor || typeof actor.fighterId !== "string" || !Object.hasOwn(fighters, actor.fighterId)) return null;
+  const p = fighters[actor.fighterId];
+  return p.actorSymbol === actor.actorSymbol ? p : null;
+}
+function own(state) {
+  const value = Object.freeze(state);
+  owned.add(value);
+  return value;
+}
+function event(type, body = {}) {
+  return Object.freeze({ type, ...body });
+}
+const result = (state, events = []) => Object.freeze({ state, events: Object.freeze(events) });
+const direction = (value) => value === 1 || value === -1;
+
+/**
+ * Consume a verified source DIE for this narrow lane, not a zero-HP guess.
+ * Feed the pre-contact actor snapshots (DIE dispatch precedes isAlive=false)
+ * and an authored ordinary hit receipt. An earlier timeout, settled result,
+ * ambiguous pair or held HP lock cannot be overridden by this lane.
+ */
+export function beginStockNormalJKo(input) {
+  const {
+    mode, autoEndRoundAble, endLocked, isTimerOver, dieDispatched,
+    singleOpposingNormalContact, allowLoseHPBefore, attacker, victim, hit,
+  } = input ?? {};
+  if (mode !== 21 || autoEndRoundAble !== true || endLocked !== false || isTimerOver !== false ||
+      dieDispatched !== true || singleOpposingNormalContact !== true || allowLoseHPBefore !== true) return null;
+  const a = actorProfile(attacker);
+  const b = actorProfile(victim);
+  if (!a || !b || attacker.fighterId === victim.fighterId ||
+      (attacker.seat !== 1 && attacker.seat !== 2) || victim.seat !== 3 - attacker.seat ||
+      attacker.alive !== true || victim.alive !== true ||
+      attacker.grounded !== true || victim.grounded !== true || !direction(attacker.facing) ||
+      attacker.actionState !== 10 || !Number.isInteger(attacker.frame)) return null;
+  const source = attacks[attacker.fighterId].find((row) =>
+    row.actionLabel === attacker.actionLabel && row.first <= attacker.frame && attacker.frame <= row.last &&
+    sourceHitKeys.every((key) => row[key] === hit?.hitVO?.[key]));
+  if (!source || !Number.isFinite(victim.hp) || victim.hp <= 0 || victim.hp > source.power ||
+      hit.hpBefore !== victim.hp || hit.hpAfter !== 0 || hit.rawDamage !== source.power ||
+      hit.hurtVelocity?.x !== source.hitx * attacker.facing || hit.hurtVelocity?.y !== 0) return null;
+
+  // Controller lost raw HP, dispatched DIE, and then entered normal hurt.
+  // 300ms->12; 400ms->15, with renderHurtAnimate's post-decrement.
+  const initialHold = Math.max(4, Math.round(source.hurtTime / 1000 * 30) + 3);
+  return own({
+    result: Object.freeze({ cause: "ko", winner: attacker.seat, loser: victim.seat, draw: false, isTimerOver: false }),
+    actionEnabled: false, allowLoseHP: false, loserAlive: false, loserHp: 0,
+    loserFighterId: victim.fighterId, winnerFighterId: attacker.fighterId,
+    age: 0, initialHold, landOn: initialHold + 1,
+    phase: "beaten", actionState: field.startState, frame: b.hurt, shape: b.hurtShape[0],
+    hitGapInitial: 4, hurtVelocity: Object.freeze({ ...hit.hurtVelocity }),
+    hurtDamping: Object.freeze({ x: 0.1, y: 0.5 }),
+  });
+}
+
+/**
+ * Advance only when the loser actually receives an animation callback, after
+ * the KO-card thaw and world geometry exactly as source. A midair victim at
+ * the landing branch needs the separate hurtFly/landing/slowdown logic; this
+ * kernel reports the unsupported branch instead of painting dead on the spot.
+ */
+export function advanceStockGroundJDeath(state, { animationTick = false, grounded } = {}) {
+  if (!owned.has(state)) throw new TypeError("expected an admitted normal ground-J KO");
+  if (animationTick !== true || state.phase === "dead" ||
+      state.phase === "needs-hurt-flight" || state.phase === "needs-ground-proof") return result(state);
+  const age = state.age + 1;
+  const p = fighters[state.loserFighterId];
+  if (age < state.landOn) {
+    const step = Math.min(age, 7);
+    return result(own({ ...state, age, frame: p.hurt + step, shape: p.hurtShape[step] }));
+  }
+  if (age === state.landOn) {
+    // It is on this exact callback that renderHurtAnimate() checks isInAir.
+    if (grounded !== true) {
+      const phase = grounded === false ? "needs-hurt-flight" : "needs-ground-proof";
+      return result(own({ ...state, age, phase }), [event("needs-grounded-death-proof", { phase })]);
+    }
+    return result(own({ ...state, age, phase: "bounce", frame: p.bounce, shape: p.bounceShape }), [
+      event("floor-impact", STOCK_NORMAL_J_KO_SOURCE.landing),
+      event("death-voice", { soundId: p.deathVoiceId, voiceType: 2, volume: 1 }),
+    ]);
+  }
+  const downOn = state.landOn + STOCK_NORMAL_J_KO_SOURCE.landing.laterCallbacks;
+  if (age < downOn) return result(own({ ...state, age }));
+  if (age === downOn) return result(own({
+    ...state, age, phase: "down", actionState: field.downState, frame: p.down, shape: p.downShape,
+  }), [event("hurt-down")]);
+  return result(own({ ...state, age, phase: "dead", actionState: field.deadState }), [event("dead")]);
+}
+
+/** Same on KO or timeout once FightUI's finishBack reached GameEndCtrl. */
+export function readStockNormalJWinnerPose(winner, { winnerUiReleased = false } = {}) {
+  const p = actorProfile(winner);
+  if (!p || winnerUiReleased !== true || !Number.isInteger(winner.actionState) ||
+      winner.actionState === 12 || winner.actionState === 13 || winner.actionState === 50) return null;
+  return Object.freeze({ label: "胜利", actionState: 61, ...p.win });
+}

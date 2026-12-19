@@ -1,0 +1,102 @@
+// Original stable top HUD painter: #112 mirrored HP components and #132
+// real timer symbol/digits. No textual or generated art fallback.
+const n = v => Math.max(0, Math.min(1, v));
+const blend = (old, target, fall, rise, threshold) =>
+  Math.abs(target - old) <= threshold ? target : old + (target - old) * (old > target ? fall : rise);
+
+export function createLocalDuelHud(pack) {
+  if (pack?.state !== "verified" || !pack.manifest?.assets || !pack.images) {
+    throw new TypeError("An authenticated original HUD pack is required");
+  }
+  const { layout } = pack.manifest;
+  const assets = new Map(pack.manifest.assets.map(a => [a.id, a]));
+  if (layout?.screen?.width !== 800 || layout?.screen?.height !== 600 || layout.stableHpbarFrame !== 25) {
+    throw new TypeError("Expected steady source 800 × 600 local battle HUD");
+  }
+  const h = layout.health, t = layout.timer;
+  const gauge = [{ live: 1, trailing: 1 }, { live: 1, trailing: 1 }];
+  let lastWorld = 0;
+  // The original #113 alpha mask clips the portrait back and role face.
+  // Build the layer once on a transparent surface, then mirror the result
+  // with the corresponding original frame edge.
+  const portraitLayers = new Map();
+  if (typeof OffscreenCanvas === "function") {
+    for (const id of ["ichigo", "naruto"]) {
+      const canvas = new OffscreenCanvas(110, 70);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Could not compose authentic HUD masks");
+      const margin = 3;
+      for (const idKey of ["portrait-back", "portrait-" + id, "portrait-mask"]) {
+        const a = assets.get(idKey), image = pack.images[idKey];
+        if (!a || !image) throw new Error("Missing HUD portrait layer: " + idKey);
+        ctx.globalCompositeOperation = idKey === "portrait-mask" ? "destination-in" : "source-over";
+        ctx.drawImage(image, a.origin.x + margin, a.origin.y + margin);
+      }
+      portraitLayers.set(id, { canvas, margin });
+    }
+  }
+
+  return function drawHud(ctx, state) {
+    const draws = [];
+    for (let step = lastWorld; step < state.tick; step++) {
+      for (const [seat, a] of [state.p1, state.p2].entries()) {
+        const goal = n(a.hp / 1000);
+        const g = gauge[seat];
+        g.live = blend(g.live, goal, h.liveFallBlend, h.liveRiseBlend, h.snapThreshold);
+        g.trailing = blend(g.trailing, goal, h.trailingFallBlend, h.trailingRiseBlend, h.snapThreshold);
+      }
+    }
+    lastWorld = state.tick;
+    const paint = (id, offset = null, scaleX = 1) => {
+      const asset = assets.get(id), image = pack.images[id];
+      if (!asset || !image) throw new Error("Missing authenticated original HUD asset: " + id);
+      ctx.save();
+      try {
+        if (offset) ctx.translate(offset.x, offset.y);
+        if (scaleX !== 1) ctx.scale(scaleX, 1);
+        ctx.drawImage(image, 0, 0, asset.width, asset.height,
+          asset.origin.x, asset.origin.y, asset.width, asset.height);
+      } finally { ctx.restore(); }
+      draws.push(Object.freeze({ id, atlasWidth: asset.width, atlasHeight: asset.height,
+        sx: 0, sy: 0, sw: asset.width, sh: asset.height }));
+    };
+    const place = (point, fn) => {
+      ctx.save();
+      try {
+        ctx.translate(point.x, point.y);
+        if ((point.scaleX ?? 1) !== 1) ctx.scale(point.scaleX, 1);
+        fn();
+      } finally { ctx.restore(); }
+    };
+
+    for (const [seat, anchor] of h.anchors.entries()) {
+      place(anchor, () => {
+        paint("hp-track");
+        paint("hp-trailing", h.fillOffset, gauge[seat].trailing);
+        paint("hp-live", h.fillOffset, gauge[seat].live);
+        paint("hp-border");
+      });
+    }
+    for (const [seat, point] of layout.portraits.anchors.entries()) {
+      const id = seat === 0 ? state.p1.id : state.p2.id;
+      const layer = portraitLayers.get(id);
+      if (layer) place(point, () => {
+        ctx.drawImage(layer.canvas, -layer.margin, -layer.margin);
+        paint(layout.portraits.unmaskedTopLayer);
+      });
+    }
+    for (const wing of t.wings) place(wing, () => paint("timer-wing"));
+    paint(t.back, t.anchor);
+    const clock = state.clock.snapshot().displayTime;
+    if (clock == null) {
+      paint("timer-infinite", { x: t.anchor.x + t.infiniteOffset.x, y: t.anchor.y + t.infiniteOffset.y });
+    } else {
+      const digits = String(Math.max(0, clock)).padStart(t.minDigits, "0");
+      for (const [i, digit] of [...digits].entries()) {
+        paint(t.digits[Number(digit)], { x: t.firstDigit.x + i * t.advance, y: t.firstDigit.y });
+      }
+    }
+    return Object.freeze({ source: "BVN 3.3", verified: true, frames: Object.freeze([25]),
+      p1Hp: state.p1.hp, p2Hp: state.p2.hp, time: clock, draws: Object.freeze(draws) });
+  };
+}

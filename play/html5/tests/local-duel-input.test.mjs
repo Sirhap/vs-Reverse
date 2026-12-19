@@ -1,0 +1,42 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { bindLocalDuelInput, LOCAL_DUEL_KEYS } from "../core/local-duel-input.mjs";
+
+function keyboard(target, type, code, fields = {}) {
+  const e = Object.assign(new Event(type, { cancelable: true }), { code, ...fields });
+  target.dispatchEvent(e);
+  return e.defaultPrevented;
+}
+test("factory two-player controls are independently held with real physical code names", () => {
+  const root = new EventTarget();
+  assert.deepEqual(LOCAL_DUEL_KEYS.map(keys => [keys.down, keys.attack, keys.jump]),
+    [["KeyS", "KeyJ", "KeyK"], ["ArrowDown", "Numpad1", "Numpad2"]]);
+  const input = bindLocalDuelInput(root);
+  keyboard(root, "keydown", "KeyD");
+  keyboard(root, "keydown", "Numpad1");
+  keyboard(root, "keydown", "ArrowLeft");
+  const [p1, p2] = input.sample();
+  assert.equal(p1.right, true);
+  assert.equal(p1.attack, false);
+  assert.equal(p2.left, true);
+  assert.equal(p2.attack, true);
+  keyboard(root, "keyup", "Numpad1");
+  assert.equal(input.sample()[0].right, true);
+  assert.equal(input.sample()[1].attack, false);
+  assert.equal(keyboard(root, "keydown", "Digit1"), false);
+  assert.equal(keyboard(root, "keydown", "KeyL"), false);
+  input.teardown();
+  assert.equal(keyboard(root, "keydown", "KeyD"), false);
+});
+
+test("touch does not overwrite held keyboard for the other player and blur clears both", () => {
+  const root = new EventTarget();
+  const virtual = new Set(["Numpad2", "KeyA"]);
+  const input = bindLocalDuelInput(root, { touch: { sample: () => virtual, releaseAll: () => virtual.clear() } });
+  keyboard(root, "keydown", "KeyJ");
+  const [p1, p2] = input.sample();
+  assert.equal(p1.left && p1.attack && !p1.jump, true);
+  assert.equal(p2.jump && !p2.attack, true);
+  root.dispatchEvent(new Event("blur"));
+  assert.equal(input.sample().some(player => Object.values(player).some(Boolean)), false);
+});

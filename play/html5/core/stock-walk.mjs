@@ -1,0 +1,99 @@
+// BVN 3.3, stock first forms, classic held-direction walking on the ground.
+// Original order: GameMainLogicCtrler.as:276–298 (clamp/ground, render, animate),
+// BaseGameSprite.as:233–242,250–260,351–390 (spend previous raw velocity),
+// FighterMcCtrler.as:764–777,831–850,1224–1269 (write next velocity/facing).
+// Master clock is normally 60 Hz; GameCtrl.as:523–527,561–581 interleaves the
+// 30 Hz FighterMC.as:138–152 timeline only after that callback's input poll.
+
+export const STOCK_WALK_SPEED_PLUS = 30 / 60;
+const IDLE_ROOT_FRAME = 1;
+const WALK_ROOT_FRAME = 10;
+
+// Pinned canonical CWS DefineSprite #642 (一护全动作_1) / #737 (鸣人全动作_1)
+// FrameLabel tags verify 站立 F1 and 走 F10 for both first forms. Source AS3
+// MainTimeline.frame2 sets the raw speeds below. Each loop-control frame
+// immediately goes back to F10 and must not be selected as a visible cel.
+export const STOCK_WALK_PROFILES = Object.freeze({
+  ichigo: Object.freeze({ speed: 6, sprite: 642, walkStart: WALK_ROOT_FRAME,
+    loopFrame: 26, footstepFrames: Object.freeze([12, 20]) }),
+  naruto: Object.freeze({ speed: 8, sprite: 737, walkStart: WALK_ROOT_FRAME,
+    loopFrame: 24, footstepFrames: Object.freeze([14, 22]) }),
+});
+
+function profile(id) {
+  if (!Object.hasOwn(STOCK_WALK_PROFILES, id)) throw new RangeError("Unsupported stock-walk fighter");
+  return STOCK_WALK_PROFILES[id];
+}
+
+export function createStockWalk(id, { x, y, facing } = {}) {
+  profile(id);
+  if (!Number.isFinite(x) || !Number.isFinite(y) || (facing !== 1 && facing !== -1)) {
+    throw new TypeError("Stock walk needs finite spawn coordinates and source facing");
+  }
+  return {
+    id, x, y, facing, vecX: 0, vecY: 0, pose: "idle", frame: IDLE_ROOT_FRAME,
+    idleFacingTicks: 0, footstepFrame: null,
+  };
+}
+
+/**
+ * Spend the actor's old raw horizontal velocity after stage constraint checks.
+ * Only the walk lane's primary horizontal velocity is covered. Vertical
+ * motion, damping/secondary velocity, and body push live with the world.
+ */
+export function advanceStockWalkPosition(actor, { speedPlus = STOCK_WALK_SPEED_PLUS } = {}) {
+  if (!Number.isFinite(speedPlus) || speedPlus < 0) throw new RangeError("Invalid stock-walk speedPlus");
+  return actor.vecX === 0 || speedPlus === 0 ? actor : { ...actor, x: actor.x + actor.vecX * speedPlus };
+}
+
+/**
+ * Apply this callback's input and optional animation, after old movement.
+ * left/right must be current held flags, not a buffer of performed taps.
+ * Host bypasses this controller for successful earlier actions, air/hurt,
+ * pauses, transformations and other modes it has not implemented.
+ * frame is the physical root frame; nested idle animation, original art and
+ * the footstep's shared RNG/audio side effects are the host's responsibility.
+ */
+export function stepStockWalk(actor, {
+  left = false,
+  right = false,
+  actionEnabled = true,
+  animate = false,
+  targetX,
+} = {}) {
+  const spec = profile(actor.id);
+  if (actor.pose !== "idle" && actor.pose !== "walk") throw new TypeError("Stock walk only supports idle or walk");
+  let { facing, vecX, vecY, pose, frame, idleFacingTicks } = actor;
+  let footstepFrame = null;
+  // FighterKeyCtrl: each direction explicitly rejects its held opposite.
+  const direction = actionEnabled ? Number(Boolean(right)) - Number(Boolean(left)) : 0;
+  if (direction !== 0) {
+    if (pose !== "walk") {
+      pose = "walk";
+      frame = spec.walkStart;
+    }
+    facing = direction;
+    vecX = spec.speed * facing;
+    vecY = 0;
+  } else if (pose === "walk") {
+    // No direction or locked action returns to standing after prior movement.
+    pose = "idle";
+    frame = IDLE_ROOT_FRAME;
+    vecX = 0;
+    vecY = 0;
+    idleFacingTicks = 0;
+  }
+  if (animate) {
+    if (pose === "walk") {
+      const next = frame + 1;
+      // Loop frame script invokes FighterMcCtrler.loop("走") synchronously.
+      frame = next === spec.loopFrame ? spec.walkStart : next;
+      if (spec.footstepFrames.includes(frame)) footstepFrame = frame;
+    } else if (++idleFacingTicks > 5) {
+      // FighterCtrler.setDirectToTarget: equal coordinates face left.
+      if (Number.isFinite(targetX)) facing = actor.x < targetX ? 1 : -1;
+      idleFacingTicks = 0;
+    }
+  }
+  return { ...actor, facing, vecX, vecY, pose, frame, idleFacingTicks, footstepFrame };
+}

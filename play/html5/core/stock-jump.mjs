@@ -1,0 +1,196 @@
+// Original BVN 3.3 first-form Ichigo/Naruto, classic held input.
+// Sources: FighterKeyCtrl, FighterMcCtrler, FighterMC, FighterMain,
+// BaseGameSprite, GameMainLogicCtrler, and the original sprite label tags.
+// This slice owns jump/fall/land only, not combat, FX playback or a game clock.
+import {
+  constrainStagePosition, DEFAULT_STAGE_SPEED_PLUS, resolveStageFloor, XIANSHI_STAGE,
+} from "./xianshi-stage.mjs";
+
+export const STOCK_JUMP_FRAMES = Object.freeze({
+  idle: 1, windup: 54, launch: 59, midair: 64, fall: 69, land: 74, landIdleCallback: 79,
+});
+export const STOCK_JUMP_PROFILES = Object.freeze({
+  ichigo: Object.freeze({ symbolId: 642, speed: 6, jumpPower: 15, jumpCapacity: 2 }),
+  naruto: Object.freeze({ symbolId: 737, speed: 8, jumpPower: 15, jumpCapacity: 2 }),
+});
+const F = STOCK_JUMP_FRAMES;
+
+export function createStockJump(fighter, options = {}) {
+  if (!Object.hasOwn(STOCK_JUMP_PROFILES, fighter)) throw new RangeError("unknown stock jump fighter");
+  const { x = XIANSHI_STAGE.p1pos.x, y = XIANSHI_STAGE.p1pos.y } = options;
+  return {
+    x, y, isAlive: true, isApplyG: true,
+    vecX: 0, vecY: 0, dampingX: 0, dampingY: 0, vec2X: 0, vec2Y: 0, damping2X: 0, damping2Y: 0,
+    gravity: 0, inAir: false, isTouchBottom: false, isTouchSide: false, platformContact: null,
+    // Distinct from BaseGameSprite.isInAir: FighterMcCtrler remembers floor state.
+    controllerOnFloor: true,
+    frame: F.idle, phase: "idle", actionState: 0, frameCallbacks: 0,
+    jumpTimes: STOCK_JUMP_PROFILES[fighter].jumpCapacity,
+    jumpDelay: 0, jumpRegrantDelay: 0, landingAttackDelay: 0,
+    jumpGranted: true, quickJumpGranted: false, dropGranted: true, landingAttackGranted: false,
+    jumping: false, falling: false, horizontalAirGrant: false, landingGrant: false,
+    ...options, fighter, isFighter: true,
+  };
+}
+
+const wakeTowardZero = (n, d) => n > 0 ? Math.max(0, n - d) : n < 0 ? Math.min(0, n + d) : 0;
+
+// One actual outer world callback, stage first then gravity then old vector.
+// BaseGameSprite uses two velocity channels, damping affects the next world
+// callback and does not shrink the displacement already owed by this one.
+export function stepStockJumpPhysics(state, {
+  stage = XIANSHI_STAGE, camera,
+  speedPlusDefault = DEFAULT_STAGE_SPEED_PLUS, speedPlus = speedPlusDefault,
+  actorSpeedPlus = speedPlus,
+} = {}) {
+  const s = resolveStageFloor(stage, constrainStagePosition(stage, state, camera), {
+    speedPlusDefault, speedPlus,
+  });
+  let gravity = s.gravity;
+  if (!s.inAir) gravity = 4; // setInAir(false)
+  else if (!s.isApplyG || s.vecY < 0) gravity = 0;
+  else if (gravity < 12) gravity = Math.min(12, gravity + 1.2 * speedPlus);
+  const dampingScale = actorSpeedPlus / speedPlusDefault;
+  const damp = (n, d) => d > 0 ? wakeTowardZero(n, d * dampingScale) : n;
+  // Keep the two source moves in order rather than summing displacement first.
+  let y = s.y;
+  if (s.inAir && s.isApplyG && s.vecY >= 0 && gravity !== 0) y += gravity * actorSpeedPlus;
+  if (s.vecY + s.vec2Y !== 0) y += (s.vecY + s.vec2Y) * actorSpeedPlus;
+  return {
+    ...s, gravity,
+    x: s.x + (s.vecX + s.vec2X) * actorSpeedPlus, y,
+    vecX: damp(s.vecX, s.dampingX), vecY: damp(s.vecY, s.dampingY),
+    vec2X: damp(s.vec2X, s.damping2X), vec2Y: damp(s.vec2Y, s.damping2Y),
+  };
+}
+
+const goto = (state, phase, frame) => ({ ...state, phase, frame, frameCallbacks: 0 });
+function enterFall(s) {
+  if (s.falling) return s;
+  // fall(): old displacement already happened. Zero only primary X velocity.
+  return goto({
+    ...s, falling: true, jumping: false, controllerOnFloor: false,
+    jumpGranted: true, dropGranted: false, quickJumpGranted: false,
+    horizontalAirGrant: true, landingGrant: true, vecX: 0,
+  }, "fall", F.fall);
+}
+function enterLanding(s) {
+  const { jumpCapacity } = STOCK_JUMP_PROFILES[s.fighter];
+  return goto({
+    ...s, vecX: 0, vecY: 0, dampingX: 0, dampingY: 0,
+    controllerOnFloor: true, falling: false, jumping: false, isApplyG: true,
+    horizontalAirGrant: false, landingGrant: false,
+    jumpGranted: false, dropGranted: false, quickJumpGranted: false,
+    jumpTimes: jumpCapacity, landingAttackDelay: 1, landingAttackGranted: false,
+  }, "landing", F.land);
+}
+
+export function readStockJump(state, { jump = false, attack = false, down = false } = {}, {
+  enabled = true, preempted = false,
+} = {}) {
+  if (!enabled || preempted || !state.isAlive || !jump) return null;
+  if (!state.inAir && down) {
+    // Down+K has its own gate; standing on main floor rejects it, and earlier
+    // defense consumed the ordinary K grant. It does not read the J exclusion.
+    return state.dropGranted && !state.isTouchBottom ? "drop" : null;
+  }
+  if (attack || !state.jumpGranted || state.jumpTimes <= 0) return null;
+  return state.inAir ? "air" : "ground";
+}
+
+// FighterMcCtrler.render() runs after stage/velocity; it observes post-damping
+// stored vectors and the stage contact from earlier in the same callback.
+export function pollStockJump(state, controls = {}, {
+  enabled = true, preempted = false, externalAction = false,
+  speedPlusDefault = DEFAULT_STAGE_SPEED_PLUS,
+  speedPlus = speedPlusDefault, actorSpeedPlus = speedPlus,
+} = {}) {
+  if (!state.isAlive || externalAction) return state;
+  let s = state;
+  if (s.inAir) {
+    if (!s.jumping) s = enterFall(s);
+    if (s.controllerOnFloor) s = { ...s, controllerOnFloor: false };
+  } else if (!s.controllerOnFloor && (s.landingGrant || s.falling)) {
+    s = enterLanding(s);
+  }
+
+  const command = readStockJump(s, controls, { enabled, preempted });
+  if (command === "drop") {
+    return goto({
+      ...s, vecY: 5, dampingX: 0, dampingY: speedPlusDefault * 2, y: s.y + 1,
+      jumpTimes: 0, jumpGranted: false, dropGranted: false, quickJumpGranted: false,
+      horizontalAirGrant: false, landingGrant: true, jumping: false,
+    }, "drop", F.fall);
+  }
+  if (command === "ground" || command === "air") {
+    const requested = {
+      ...s, actionState: 14, jumping: true, jumpDelay: command === "ground" ? 2 : 1,
+      jumpGranted: false, dropGranted: false, quickJumpGranted: false,
+      horizontalAirGrant: false, landingGrant: false,
+    };
+    return command === "ground" ? goto(requested, "windup", F.windup) : requested;
+  }
+
+  if (enabled && !preempted && s.inAir && s.horizontalAirGrant) {
+    const axis = Number(Boolean(controls.right)) - Number(Boolean(controls.left));
+    if (axis) s = { ...s, x: s.x + axis * STOCK_JUMP_PROFILES[s.fighter].speed * actorSpeedPlus };
+  }
+  return s;
+}
+
+// One actual animation callback. BaseGameSprite's animation timeout runs
+// before FighterMC's own update; a grant from here is visible next world poll.
+export function stepStockJumpAnimation(state, {
+  speedPlusDefault = DEFAULT_STAGE_SPEED_PLUS, externalAction = false,
+} = {}) {
+  if (!state.isAlive || externalAction) return state;
+  let s = { ...state, frameCallbacks: state.frameCallbacks + 1 };
+  if (s.jumpRegrantDelay > 0) {
+    s.jumpRegrantDelay--;
+    if (s.jumpRegrantDelay === 0) s.jumpGranted = true;
+  }
+  if (s.phase === "landing") {
+    if (!s.landingAttackGranted) {
+      // FighterMC uses delay-- <= 0 for this land-specific action grant.
+      s.landingAttackGranted = s.landingAttackDelay-- <= 0;
+    }
+    s.frame++;
+    if (s.frame === F.landIdleCallback) {
+      return goto({
+        ...s, actionState: 0, jumpGranted: true, dropGranted: true,
+        landingAttackGranted: false, landingAttackDelay: 0,
+      }, "idle", F.idle);
+    }
+    return s;
+  }
+  if (!s.jumping) return s;
+  if (s.jumpDelay > 0) {
+    if (--s.jumpDelay > 0) return s;
+    const { jumpPower } = STOCK_JUMP_PROFILES[s.fighter];
+    return goto({
+      ...s, actionState: 14, gravity: 0, falling: false,
+      jumpTimes: s.jumpTimes - 1, vecX: 0, vecY: -jumpPower,
+      dampingX: 0, dampingY: speedPlusDefault, horizontalAirGrant: true,
+    }, "rise", F.launch);
+  }
+  if (s.frameCallbacks === 2) s.quickJumpGranted = true; // classic input never reads this
+  if (s.frame !== F.midair && s.vecY > -STOCK_JUMP_PROFILES[s.fighter].jumpPower * 0.35) {
+    s = goto({ ...s, jumpRegrantDelay: 5 }, "midair", F.midair);
+  }
+  if (s.vecY >= 0) {
+    // renderJumpAnimate sets isFalling itself: fall() will early-return
+    // next world. Ordinary descending jumps keep F64 until touchFloor().
+    s.jumping = false;
+    s.falling = true;
+    s.phase = "descent";
+  }
+  return s;
+}
+
+// Convenience for a single eligible actor-world callback. The host owns
+// 60/30 Hz scheduling, pauses, hitstop, body pushing, and higher actions.
+export function stepStockJumpWorld(state, controls = {}, opts = {}) {
+  const p = stepStockJumpPhysics(state, opts);
+  const r = pollStockJump(p, controls, opts);
+  return opts.animate ? stepStockJumpAnimation(r, opts) : r;
+}

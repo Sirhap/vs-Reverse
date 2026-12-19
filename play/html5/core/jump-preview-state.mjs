@@ -1,0 +1,180 @@
+// Pure adapter for the opt-in original walk + one natural ground jump preview.
+// Caller owns camera/world scheduling, input sampling, assets and Canvas/DOM.
+import { createStockWalk, stepStockWalk, STOCK_WALK_PROFILES } from "./stock-walk.mjs";
+import {
+  createStockJump, pollStockJump, readStockJump, stepStockJumpAnimation,
+  stepStockJumpPhysics, STOCK_JUMP_FRAMES, STOCK_JUMP_PROFILES,
+} from "./stock-jump.mjs";
+import { DEFAULT_STAGE_SPEED_PLUS, XIANSHI_STAGE } from "./xianshi-stage.mjs";
+
+// Original root depth 23, verified against the nested placement/tag stream.
+// Naruto keeps symbol #49 from F64 into F69 instead of placing it again.
+// Each listed MovieClip has 4 frames and no "stop" frame label.
+const CHILD_BY_ROOT = Object.freeze({
+  ichigo: Object.freeze({ 59: 57, 69: 64 }),
+  naruto: Object.freeze({ 59: 44, 64: 49, 69: 49 }),
+});
+function advanceVisibleChild(fighter, oldRoot, root, prior) {
+  const source = CHILD_BY_ROOT[fighter];
+  const symbol = source[root];
+  if (symbol === undefined) return 0;
+  const before = source[oldRoot] === symbol && prior >= 1 && prior <= 4 ? prior : 1;
+  return before === 4 ? 1 : before + 1;
+}
+
+function toJumpActor(actor) {
+  // Do not copy a previous jump's transient grants or animation frame counts
+  // from the walk projection. Only carry current physical actor fields.
+  return createStockJump(actor.id, {
+    x: actor.x, y: actor.y, facing: actor.facing, frame: actor.frame,
+    vecX: actor.vecX, vecY: actor.vecY, inAir: actor.inAir ?? false,
+    gravity: actor.gravity ?? 0, isTouchBottom: actor.isTouchBottom ?? false,
+    isTouchSide: actor.isTouchSide ?? false, platformContact: actor.platformContact ?? null,
+  });
+}
+
+function projectWalk(actor, physics) {
+  const { x, y, vecX, vecY, gravity, platformContact, isTouchBottom, isTouchSide, inAir } = physics;
+  return { ...actor, x, y, vecX, vecY, gravity, platformContact, isTouchBottom, isTouchSide, inAir };
+}
+
+function projectJump(actor, jump) {
+  return { ...projectWalk(actor, jump), facing: jump.facing, frame: jump.frame,
+    pose: "jump", footstepFrame: null };
+}
+
+function returnToWalk(actor, jump, animation) {
+  const walk = createStockWalk(actor.id, { x: jump.x, y: jump.y, facing: jump.facing });
+  // FighterMcCtrler.renderAnimate() sees "站立" after F79 invokes idle(),
+  // so the fresh idle-facing counter already receives this callback.
+  return { ...projectWalk(walk, jump), idleFacingTicks: Number(animation) };
+}
+
+function prepareStageCamera(camera) {
+  if (!camera) return undefined;
+  const screenRect = camera.screenRect ?? camera.targetRect;
+  const { zoom, autoZoomMin = 1 } = camera;
+  if (!screenRect || !Number.isFinite(screenRect.x) || !(screenRect.width > 0) ||
+      !Number.isFinite(zoom) || !(zoom > 0)) {
+    throw new TypeError("expected untweened stage camera rectangle and zoom");
+  }
+  return { zoom, autoZoomMin, screenRect };
+}
+
+function seal(actor, jumpState, releaseRequired, row) {
+  return Object.freeze({
+    actor: Object.freeze(actor),
+    jumpState: jumpState ? Object.freeze(jumpState) : null,
+    releaseRequired,
+    evidence: Object.freeze(row),
+  });
+}
+
+export function createJumpPreviewState(actor) {
+  if (!actor || !Object.hasOwn(STOCK_WALK_PROFILES, actor.id) ||
+      !Object.hasOwn(STOCK_JUMP_PROFILES, actor.id) ||
+      ![actor.x, actor.y, actor.vecX, actor.vecY].every(Number.isFinite) ||
+      (actor.facing !== 1 && actor.facing !== -1) ||
+      (actor.pose !== "walk" && actor.pose !== "idle")) {
+    throw new TypeError("expected an initial first-form stock walking actor");
+  }
+  return seal({ ...actor }, null, false, {
+    tick: 0, animation: false, x: actor.x, y: actor.y, vx: actor.vecX * DEFAULT_STAGE_SPEED_PLUS,
+    vy: actor.vecY * DEFAULT_STAGE_SPEED_PLUS, vecX: actor.vecX, vecY: actor.vecY,
+    dx: 0, dy: 0, facing: actor.facing, actor: actor.id, pose: actor.pose,
+    frame: actor.frame, childFrame: 0, jump: false, left: false, right: false, inAir: false,
+    action: 0, phase: actor.pose, jumpTimes: STOCK_JUMP_PROFILES[actor.id].jumpCapacity,
+    event: null,
+  });
+}
+
+// One already-eligible 60 Hz world callback, with an explicit 30 Hz marker.
+// Match pause/hitstop should skip this call, not advance hidden inputs.
+export function stepJumpPreview(state, sample = {}, {
+  world = state.evidence.tick + 1, animation = false, targetX, camera,
+  enabled = true, jumpEnabled = true, stage = XIANSHI_STAGE,
+  speedPlusDefault = DEFAULT_STAGE_SPEED_PLUS, speedPlus = speedPlusDefault,
+  actorSpeedPlus = speedPlus,
+} = {}) {
+  if (!Number.isSafeInteger(world) || world < 1 || world <= state.evidence.tick) {
+    throw new RangeError("world callback must advance monotonically");
+  }
+  const input = { left: Boolean(sample.left), right: Boolean(sample.right),
+    jump: Boolean(sample.jump), attack: Boolean(sample.attack), down: Boolean(sample.down) };
+  const old = state.actor;
+  const active = state.jumpState;
+  const options = { stage, camera: prepareStageCamera(camera), enabled,
+    speedPlusDefault, speedPlus, actorSpeedPlus };
+  const fixed = stepStockJumpPhysics(active ?? toJumpActor(old), options);
+  let releaseRequired = input.jump && state.releaseRequired;
+  let jumpState = null;
+  let actor, childFrame = 0, event = null;
+  let snapshot;
+
+  // In the original ground controller, doMove() may switch timeline before
+  // doJump(), but doesn't write velocity or facing. Accepted doJump() clears
+  // isMoving; renderMoving() therefore never writes either on the K wall.
+  // Only the rejected/not-requested route may run the normal walk controller.
+  const admitGround = !active && !fixed.inAir && jumpEnabled && !releaseRequired &&
+    readStockJump(fixed, input, { enabled }) === "ground";
+  if (active || admitGround || fixed.inAir) {
+    if (admitGround) event = "admit";
+    // The opt-in preview accepts no second jump, early air-buffer, drop input,
+    // or attack. The source jump core may hold a grant internally; not used.
+    const natural = admitGround ? input : { left: input.left, right: input.right };
+    const polled = pollStockJump(fixed, natural, options);
+    const stepped = animation ? stepStockJumpAnimation(polled, options) : polled;
+    childFrame = state.evidence.childFrame;
+    // FighterMC.goFrame() immediately renders visible children. A pole/roof
+    // fall can go to F69 during world input, before this wall's animate pass.
+    if (fixed.frame !== polled.frame) {
+      childFrame = advanceVisibleChild(old.id, fixed.frame, polled.frame, childFrame);
+    }
+    if (animation) {
+      // FighterMC.renderAnimate renders the current visible children before
+      // FighterMcCtrler's launch or midair goto, each of which renders again.
+      childFrame = advanceVisibleChild(old.id, polled.frame, polled.frame, childFrame);
+      if (polled.frame !== stepped.frame) {
+        childFrame = advanceVisibleChild(old.id, polled.frame, stepped.frame, childFrame);
+      }
+    }
+    snapshot = stepped;
+    if (polled.phase === "landing" && active?.phase !== "landing") event = "land";
+    if (polled.jumpDelay > 0 && stepped.jumpDelay === 0 && stepped.frame === STOCK_JUMP_FRAMES.launch) {
+      event = "launch";
+    }
+    if (active && stepped.phase === "idle" && stepped.frame === STOCK_JUMP_FRAMES.idle) {
+      actor = returnToWalk(old, stepped, animation);
+      // Don't turn held-through K into an unsupported buffer or auto-repeat.
+      releaseRequired = input.jump;
+      event = "idle";
+    } else {
+      jumpState = stepped;
+      actor = projectJump(old, stepped);
+    }
+  } else {
+    actor = stepStockWalk(projectWalk(old, fixed), {
+      left: input.left, right: input.right, actionEnabled: enabled, animate: animation, targetX,
+    });
+  }
+
+  const row = {
+    tick: world, animation: Boolean(animation), actor: actor.id,
+    x: actor.x, y: actor.y, dx: actor.x - old.x, dy: actor.y - old.y,
+    vx: actor.vecX * actorSpeedPlus, vy: actor.vecY * actorSpeedPlus,
+    vecX: actor.vecX, vecY: actor.vecY, facing: actor.facing,
+    jump: input.jump, left: input.left, right: input.right, frame: actor.frame, childFrame, pose: actor.pose,
+    inAir: Boolean(actor.inAir), action: snapshot?.actionState ?? 0,
+    phase: snapshot?.phase ?? actor.pose,
+    jumpTimes: snapshot?.jumpTimes ?? STOCK_JUMP_PROFILES[actor.id].jumpCapacity,
+    event,
+  };
+  return seal(actor, jumpState, releaseRequired, row);
+}
+
+export function jumpPreviewDrawable(state, idleFrame = 2) {
+  const actor = state.actor;
+  const timeline = actor.pose === "walk" ? "walk" : actor.pose === "jump" ? "jump" : "stand";
+  return { ...actor, timeline, visualFrame: timeline === "stand" ? idleFrame : actor.frame,
+    childFrame: timeline === "jump" ? state.evidence.childFrame : 0 };
+}

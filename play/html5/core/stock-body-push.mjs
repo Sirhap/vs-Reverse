@@ -1,0 +1,109 @@
+// Canonical first-form BVN 3.3 local pair. GameMainLogicCtrler.as:95–129
+// performs both actor updates before checkBodyHit; its lines 148–273 are
+// translated below. Also FighterCtrler.as:403–454, BaseGameSprite.as:233–259.
+// This phase does not advance timers, recache geometry, or apply attack hits.
+
+export const STOCK_BODY_ACTORS = Object.freeze({ ichigo: 642, naruto: 737 });
+
+function fighter(a) {
+  return a && Object.hasOwn(STOCK_BODY_ACTORS, a.fighterId) &&
+    a.actorSymbol === STOCK_BODY_ACTORS[a.fighterId] && a.destroyed === false &&
+    typeof a.isTouchSide === "boolean" && typeof a.isCross === "boolean" &&
+    Number.isFinite(a.x) && Number.isFinite(a.vecX) &&
+    Number.isFinite(a.heavy) && a.heavy > 0 &&
+    Number.isFinite(a.speedPlus) && a.speedPlus >= 0;
+}
+
+function knownBody(body) {
+  return body && [body.x, body.y, body.width, body.height,
+    body.x + body.width, body.y + body.height].every(Number.isFinite) &&
+    body.width > 0 && body.height > 0;
+}
+
+function intersect(a, b) {
+  if (!knownBody(a) || !knownBody(b)) return null;
+  const x = Math.max(a.x, b.x);
+  const y = Math.max(a.y, b.y);
+  const width = Math.min(a.x + a.width, b.x + b.width) - x;
+  const height = Math.min(a.y + a.height, b.y + b.height) - y;
+  return width > 0 && height > 0 ? { x, y, width, height } : null;
+}
+
+function split(vector, a, b) {
+  // Source heavy values are 3 and 3 at first-form admission. Keep the game's
+  // live heavy ratio/limits; do not silently infer a unit/default weight.
+  const shareA = Math.max(0.1, Math.min(0.9, b.heavy / a.heavy * 0.5));
+  if (a.isTouchSide && b.isTouchSide) return [vector, vector];
+  if (a.isTouchSide) return [0, vector];
+  if (b.isTouchSide) return [vector, 0];
+  return [vector * shareA, vector * (1 - shareA)];
+}
+
+/**
+ * Resolve only the source push phase, in canonical team order A then B.
+ * Both actors must have rendered/animated already. vecX is each actor's
+ * present raw primary velocity at this phase, not a pixel delta or the
+ * previous velocity the actor's physics already spent. body is original
+ * cached bdmn in world space (null if the original cache is absent); never
+ * pass a raster rectangle, camera box or guessed hurtbox. A source flag
+ * must be supplied even when false. No guessed bodies/weights/timing.
+ *
+ * Output changes authoritative physics X only. The original does not
+ * change display anchors until BaseGameSprite.render on its next callback;
+ * sampled hit rectangles in the same world step use the new physical X.
+ */
+export function resolveStockBodyPush(actorA, actorB, {
+  renderHit,
+  gameSpeedPlus,
+} = {}) {
+  if (renderHit !== true || !Number.isFinite(gameSpeedPlus) || gameSpeedPlus < 0 ||
+      actorA === actorB || !fighter(actorA) || !fighter(actorB) ||
+      actorA.isCross || actorB.isCross) return null;
+  const overlap = intersect(actorA.body, actorB.body);
+  if (!overlap) return null;
+
+  const { x: oldA, vecX: va } = actorA;
+  const { x: oldB, vecX: vb } = actorB;
+  const aOnLeft = oldA < oldB; // equal X intentionally takes the else arm
+  if (aOnLeft
+    ? ((va < 0 && va < vb) || (vb > 0 && vb > va))
+    : ((va > 0 && va > vb) || (vb < 0 && vb < va))) return null;
+
+  let xA = oldA;
+  let xB = oldB;
+  let moved = false;
+  // BaseGameSprite.move scales and applies each call separately. Retain the
+  // exact operation order rather than summing coefficients before translating.
+  const moveA = amount => {
+    if (amount !== 0) {
+      xA += amount * actorA.speedPlus;
+      moved = true;
+    }
+  };
+  const moveB = amount => {
+    if (amount !== 0) {
+      xB += amount * actorB.speedPlus;
+      moved = true;
+    }
+  };
+
+  if (overlap.width > 2) {
+    const [a, b] = split(5 * gameSpeedPlus, actorA, actorB);
+    moveA(aOnLeft ? -a : a);
+    moveB(aOnLeft ? b : -b);
+  }
+  if (va !== 0) {
+    const [a, b] = split(va, actorA, actorB);
+    moveB(b);
+    moveA(-a);
+  }
+  if (vb !== 0) {
+    const [a, b] = split(vb, actorA, actorB);
+    moveA(a);
+    moveB(-b);
+  }
+  if (!moved) return null;
+  return Object.freeze({
+    xA, xB, dxA: xA - oldA, dxB: xB - oldB, overlap: Object.freeze(overlap),
+  });
+}

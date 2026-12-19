@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BVN 3.3</title>
+<link rel="stylesheet" href="./preview.css">
+</head>
+<body>
+<main class="viewport">
+  <canvas id="duel" width="800" height="600" data-asset-state="pending"
+    aria-label="BVN 3.3 现世原版画面对照" hidden>
+    此预览需要支持 Canvas 的浏览器。
+  </canvas>
+  <div id="walk-controls" aria-label="走路验证触控" hidden>
+    <button type="button" data-key="KeyA" aria-label="向左走">←</button>
+    <button type="button" data-key="KeyD" aria-label="向右走">→</button>
+    <button type="button" data-key="KeyK" aria-label="跳跃" hidden>跳</button>
+  </div>
+  <div id="attack-controls" aria-label="首段普攻验证触控" hidden>
+    <button type="button" data-key="KeyJ" aria-label="普通攻击">攻</button>
+    <button type="button" data-key="KeyS" aria-label="鸣人防御" hidden>防</button>
+    <output aria-label="鸣人此切片剩余原始血量" id="attack-target-hp"></output>
+  </div>
+  <div id="local-duel-controls" aria-label="本地双人触控" hidden>
+    <div class="seat p1" aria-label="一号玩家">
+      <button type="button" data-key="KeyA" aria-label="一号向左">←</button>
+      <button type="button" data-key="KeyD" aria-label="一号向右">→</button>
+      <button type="button" data-key="KeyK" aria-label="一号跳跃">跳</button>
+      <button type="button" data-key="KeyJ" aria-label="一号普攻">攻</button>
+    </div>
+    <div class="seat p2" aria-label="二号玩家">
+      <button type="button" data-key="ArrowLeft" aria-label="二号向左">←</button>
+      <button type="button" data-key="ArrowRight" aria-label="二号向右">→</button>
+      <button type="button" data-key="Numpad2" aria-label="二号跳跃">跳</button>
+      <button type="button" data-key="ArrowDown" aria-label="二号防御">防</button>
+      <button type="button" data-key="Numpad1" aria-label="二号普攻" hidden>攻</button>
+    </div>
+  </div>
+  <button type="button" class="round-start" data-round-start hidden>开始原版开场对照</button>
+  <p id="asset-status" role="status">正在校验原版 3.3 素材…</p>
+</main>
+<script type="module" src="./preview.mjs"></script>
+</body>
+</html>
