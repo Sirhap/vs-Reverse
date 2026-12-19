@@ -1,0 +1,215 @@
+// Native bounded Mode40 combat. No actor intros, ROUND/FIGHT, result
+// settlement, CPU, or lethal-contact lane. Signed assists remain narrow; sequential coexistence is an experiment.
+import {createLocalDuel,stepLocalDuel} from "./local-duel-state.mjs";
+import {createLocalStockActor,makeLocalStockStep} from "./local-duel-actors.mjs";
+import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
+import {findOriginalNarutoGuardCell} from "./original-naruto-guard-pack.mjs";
+import {pushLocalStockBodies,resolveLocalStockContacts} from "./local-duel-contact.mjs";
+import {stepBattleCamera} from "./game-camera.mjs";
+import * as narutoJ from "./stock-naruto-j.mjs";
+import {isVerifiedStockBattleResources,ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
+import {createStockTrainingRestoreState,stepStockTrainingRestore} from "./stock-training-restore.mjs";
+import {createTrainingKonLane,beginTrainingKonWall} from "./stock-training-kon-lane.mjs";
+import {createTrainingGarraLane,beginTrainingGarraWall} from "./stock-training-garra-lane.mjs";
+
+const freeze=Object.freeze;
+const privateState=new WeakMap(),usedStates=new WeakSet(),usedBundles=new WeakSet(),konReceipts=new WeakMap(),garraReceipts=new WeakMap();
+const capabilities=freeze({
+  p1:freeze(["walk","jump","ground-j1"]),
+  p2:freeze(["walk","jump","ground-j1"]),
+});
+const hooks=freeze({stepActor:makeLocalStockStep({narutoJ,capabilities}),pushBodies:pushLocalStockBodies,
+  resolveContacts:resolveLocalStockContacts,trackQi:true,allowOrdinaryGroundKo:false});
+const guardCapabilities=freeze({...capabilities,p2:freeze([...capabilities.p2,"guard"])});
+const guardStep=makeLocalStockStep({narutoJ,capabilities:guardCapabilities});
+const guardHooks=freeze({...hooks,stepActor(actor,opponent,input,context){
+  const next=guardStep(actor,opponent,input,context);
+  // Native guard's own animator already spent the energy callback. Keep
+  // this branch's real cooldown after release without advancing it twice.
+  if(actor.slot!=="p2"||!context.animation||actor.active==="guard"||next.active==="guard")return next;
+  const actionState=next.active==="move"&&actor.active!=="move"?actor.actionState:next.actionState;
+  const e=stepStockGuardEnergyAnimation({...next,actionState});
+  return e.energy===next.energy&&e.energyCooldown===next.energyCooldown&&e.energyOverLoad===next.energyOverLoad?next:
+    {...next,energy:e.energy,energyCooldown:e.energyCooldown,energyOverLoad:e.energyOverLoad};
+}});
+const none=freeze([]);
+const sequentialPolicy="sequential-drained-experiment",twoSeats=freeze([1,2]);
+const busyActor=a=>a?.active===true||a?.visible===true||a?.cinematic===true;
+const konBusy=k=>busyActor(k.actor)||k.visualEffects.length>0||k.powerEffects.length>0||k.buff?.finished===false;
+const garraBusy=g=>busyActor(g.actor)||busyActor(g.child)||g.visualEffects.length>0||
+  g.shines.length>0||g.shake!==null||g.stageShiftY!==0;
+const conflictingOptions=(kon,garra,sequential,guard)=>(kon===true&&garra===true)||
+  (sequential===true&&(kon===true||garra===true))||(guard===true&&(kon===true||garra===true||sequential===true));
+const admission=(reservationSeat=null,deniedSeats=none)=>freeze({
+  policy:sequentialPolicy,availability:twoSeats,reservationSeat,deniedSeats:freeze(deniedSeats),
+});
+const anchor=actor=>({x:actor.renderX??actor.x,y:actor.renderY??actor.y});
+const stats=({p1,p2})=>{
+  const seat=a=>freeze({hp:a.hp,hpMax:a.hpMax,actionState:a.actionState,qi:a.qi,fzqi:a.fzqi});
+  return freeze({p1:seat(p1),p2:seat(p2)});
+};
+const makeActor=(id,position)=>({...createLocalStockActor(id,position),hpMax:1000,qi:0,fzqi:100});
+
+function install(battle,patches){
+  let {p1,p2}=battle;
+  for(const change of patches){
+    if(change.seat==="p1")p1={...p1,[change.key]:change.after};
+    else p2={...p2,[change.key]:change.after};
+  }
+  return p1===battle.p1&&p2===battle.p2?battle:{...battle,p1,p2};
+}
+
+function seal(raw,restore,resources,{kon=null,garra=null}={},effectRandom,sequential=false,
+  {manuallyPaused=false,resumingHitstop=false,allowNarutoGuard=false}={}){
+  const snapshot=freeze(raw.clock.snapshot());
+  const battle=freeze({...raw,clock:freeze({snapshot:()=>snapshot}),
+    p1:freeze(raw.p1),p2:freeze(raw.p2),camera:freeze({...raw.camera,
+      rect:freeze(raw.camera.rect),targetRect:freeze(raw.camera.targetRect)})});
+  const state=freeze({mode:40,verified:resources!==null,capabilities:allowNarutoGuard?guardCapabilities:capabilities,allowNarutoGuard,battle,restore,kon,garra,manuallyPaused,resumingHitstop,...(sequential?{assistPolicy:sequentialPolicy}:{})});
+  privateState.set(state,{raw,resources,effectRandom});
+  return state;
+}
+
+export function isStockTrainingWorldState(state){
+  return isVerifiedStockBattleResources(privateState.get(state)?.resources);
+}
+
+export function isStockTrainingKonReceipt(receipt,resources){
+  const owner=konReceipts.get(receipt);
+  return isVerifiedStockBattleResources(owner)&&(resources===undefined||resources===owner);
+}
+
+export function isStockTrainingGarraReceipt(receipt,resources){
+  const owner=garraReceipts.get(receipt);
+  return isVerifiedStockBattleResources(owner)&&(resources===undefined||resources===owner);
+}
+
+function signed(map,evidence,resources){
+  if(resources)map.set(evidence,resources);
+  return evidence;
+}
+function start(resources,{allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,effectRandom=Math.random}){
+  const guard=allowNarutoGuard===true;
+  const createActor=guard?(id,position)=>{
+    const a=makeActor(id,position);
+    return position.slot==="p2"?{...a,energyMax:100,energyCooldown:0,energyOverLoad:false}:a;
+  }:makeActor;
+  const fresh=createLocalDuel({createActor,fightTime:-1});
+  const restore=createStockTrainingRestoreState(stats(fresh));
+  const sequential=allowSequentialAssists===true;
+  const kon=sequential||allowKon===true?createTrainingKonLane():null;
+  const garra=sequential||allowGarra===true?createTrainingGarraLane():null;
+  const state=seal(install(fresh,restore.receipt.patches),restore.state,resources,{kon,garra},effectRandom,sequential,{allowNarutoGuard:guard});
+  const konEvidence=kon?signed(konReceipts,beginTrainingKonWall(kon).finish(state.battle.p1).evidence,resources):null;
+  const garraEvidence=garra?signed(garraReceipts,beginTrainingGarraWall(garra).finish().evidence,resources):null;
+  return freeze({state,receipt:freeze({kind:"training-initialize",verified:state.verified,
+    worldRan:false,hudRan:false,hudBefore:stats(state.battle),restore:restore.receipt,contacts:none,
+    kon:konEvidence,garra:garraEvidence,...(sequential?{assistAdmission:admission()}:{})})});
+}
+
+/** Requires six signed assets from the original Mode40 loading owner. */
+export function createStockTrainingWorld({resources,loadingReceipts,allowKon=false,allowGarra=false,allowSequentialAssists=false,allowNarutoGuard=false}={}){
+  if(conflictingOptions(allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard)||!isVerifiedStockBattleResources(resources)||resources.mode!==40||usedBundles.has(resources)||
+     !ownsStockBattleLoadingReceipts(resources,loadingReceipts)||
+     (allowNarutoGuard===true&&![1015,1016,1017,1018,1021].every(frame=>findOriginalNarutoGuardCell(resources.p2.guard,frame))))return null;
+  const opened=start(resources,{allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard});
+  usedBundles.add(resources);
+  return opened;
+}
+
+/** Deterministic source-kernel fixture. It cannot produce a verified live
+ * state, borrow a resource owner, or admit a browser battle. */
+export function createUnverifiedStockTrainingSimulation({allowKon=false,allowGarra=false,allowSequentialAssists=false,allowNarutoGuard=false,effectRandom}={}){
+  if(conflictingOptions(allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard))
+    throw new TypeError("Mode40 experimental coexistence and independent assist flags are exclusive");
+  if(effectRandom!==undefined&&typeof effectRandom!=="function")throw new TypeError("Expected fixture randomness source");
+  return start(null,{allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,effectRandom});
+}
+
+/** One GameCtrl outer callback, including a skipped manual-pause wall. */
+export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,effectAnimation,resumeHitstop=false}={}){
+  const owner=privateState.get(prior);
+  if(!owner||usedStates.has(prior)||(owner.resources&&!isVerifiedStockBattleResources(owner.resources)))
+    throw new TypeError("Expected latest live Mode40 world owner");
+  if(!Array.isArray(inputs))throw new TypeError("Expected two ordered human input seats");
+  const before=owner.raw;
+  const hudBefore=stats(before);
+  const manuallyPaused=paused===true;
+  const sampled=inputs.slice(0,2).map(sample=>{
+    const fields=["left","right","up","down","jump","attack","assist"];
+    return freeze(Object.fromEntries(fields.map(key=>[key,sample?.[key]===true])));
+  });
+  // The existing duel clock is mutable and private. Each state can spend it
+  // once so a stale snapshot cannot rewind the 60/30 divider.
+  usedStates.add(prior);
+  const sequential=prior.assistPolicy===sequentialPolicy;
+  const activeHooks=prior.allowNarutoGuard?guardHooks:hooks;
+  // A caller only asserts the original manual resume cue; the owner proves
+  // the immediately previous stopped wall and the real residual hitstop.
+  // Assist cinematics/hits are deliberately excluded from this admission.
+  const hitstopScoped=!prior.kon&&!prior.garra&&!sequential;
+  const authorized=hitstopScoped&&!manuallyPaused&&resumeHitstop===true&&
+    prior.manuallyPaused===true&&before.freeze>0;
+  const continuing=hitstopScoped&&!manuallyPaused&&before.freeze>0&&
+    (authorized||prior.resumingHitstop===true);
+  let restarted=false;
+  const effect={paused:manuallyPaused,effectAnimation:effectAnimation??((before.outerTick+1)%2===0)};
+  const konLane=prior.kon?beginTrainingKonWall(prior.kon,{...effect,input:sampled[0]}):null;
+  const garraLane=prior.garra?beginTrainingGarraWall(prior.garra,{...effect,input:sampled[1],effectRandom:owner.effectRandom}):null;
+
+  // The reservation is a bounded experiment, not original overlapping
+  // bisha semantics. Reserve at wall entry even on the terminal drain wall.
+  const occupied=sequential?[...(konBusy(prior.kon)?[1]:[]),...(garraBusy(prior.garra)?[2]:[])]:none;
+  const conflict=occupied.length>1;
+  let reservationSeat=occupied[0]??null;
+  const freshPress=seat=>sampled[seat-1]?.assist===true&&!(seat===1?prior.kon:prior.garra)?.held;
+  const deniedSeats=sequential&&occupied.length?twoSeats.filter(freshPress):[];
+
+  const world=(konLane||garraLane)?{...activeHooks,
+    pauseWorld:!!(konLane?.pauseWorld||garraLane?.pauseWorld),
+    stepActor(actor,opponent,input,context){
+      const seat=actor.slot==="p1"?1:2,lane=seat===1?konLane:garraLane;
+      if(!lane)return hooks.stepActor(actor,opponent,input,context);
+      const allowSummon=!sequential||(!conflict&&reservationSeat===null);
+      if(sequential&&!allowSummon&&freshPress(seat)&&!deniedSeats.includes(seat))deniedSeats.push(seat);
+      const prepared=lane.beforeActor(actor,opponent,input,{allowSummon});
+      if(sequential&&lane.spawned)reservationSeat=seat;
+      return lane.afterActor(hooks.stepActor(prepared,opponent,input,context),context.animation);
+    },
+    beforeContacts(pair,context){
+      const kon=konLane?.beforeContacts(pair,context),garra=garraLane?.beforeContacts(pair,context);
+      return {konOwnerBuff:kon?.konOwnerBuff,
+        suppressContacts:conflict||!!(kon?.suppressContacts||garra?.suppressContacts)};
+    },
+    resolveContacts(p1,p2,context){
+      const pair=resolveLocalStockContacts(p1,p2,context);
+      if(conflict)return pair;
+      const lane=sequential?(reservationSeat===1?konLane:reservationSeat===2?garraLane:null):
+        konLane??garraLane;
+      return lane?.afterContacts(pair,context)??pair;
+    },
+  }:hitstopScoped?{...activeHooks,continueResidualHitstop:continuing,
+    onHitstopRestart(){restarted=true;}}:activeHooks;
+  let next=manuallyPaused?{...before,outerTick:before.outerTick+1,animation:false,contacts:none}:
+    stepLocalDuel(before,sampled,world);
+  const worldRan=next.tick>before.tick;
+  if(!manuallyPaused&&!worldRan){
+    // Native GameState.render (camera/HUD/map) still runs on held hitstop
+    // before the _isRenderGame check, even when actors do not advance.
+    next={...next,camera:stepBattleCamera(before.camera,anchor(before.p1),anchor(before.p2))};
+  }
+  const recovery=stepStockTrainingRestore(prior.restore,stats(next),{worldRan,flags});
+  const installed=install(next,recovery.receipt.patches);
+  const kon=konLane?.finish(installed.p1),garra=garraLane?.finish();
+  const throughResidual=continuing&&before.freeze>1&&worldRan;
+  const resumingHitstop=throughResidual&&!restarted&&installed.freeze>0;
+  const state=seal(installed,recovery.state,owner.resources,{kon:kon?.state,garra:garra?.state},owner.effectRandom,sequential,
+    {manuallyPaused,resumingHitstop,allowNarutoGuard:prior.allowNarutoGuard});
+  const receipt=freeze({kind:"training-step",verified:state.verified,paused:manuallyPaused,worldRan,
+    hudRan:!manuallyPaused,hudBefore,restore:recovery.receipt,contacts:state.battle.contacts,
+    ...(hitstopScoped?{hitstop:freeze({before:before.freeze,after:installed.freeze,authorized,throughResidual,restarted})}:{}),
+    kon:kon?signed(konReceipts,kon.evidence,owner.resources):null,
+    garra:garra?signed(garraReceipts,garra.evidence,owner.resources):null,
+    ...(sequential?{assistAdmission:admission(conflict?null:reservationSeat,deniedSeats)}:{})});
+  return freeze({state,receipt});
+}

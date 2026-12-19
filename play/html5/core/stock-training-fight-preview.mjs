@@ -1,0 +1,218 @@
+import {isVerifiedOriginalNarutoGuardPack,findOriginalNarutoGuardCell} from "./original-naruto-guard-pack.mjs";
+import * as script from "./stock-training-battle-transfer.mjs";
+import {createStockTrainingWorld,stepStockTrainingWorld} from "./stock-training-world.mjs";
+import {localStockDrawable} from "./local-duel-actors.mjs";
+import {bindLocalDuelInput} from "./local-duel-input.mjs";
+import {bindSampledTouchControls} from "./touch-controls.mjs";
+import {createNativeLoop} from "./native-loop.mjs";
+import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
+import {paintStagePlanes} from "./stage-paint.mjs";
+import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
+import {findOriginalWalkCell} from "./original-walk-pack.mjs";
+import {findOriginalJumpCell} from "./original-jump-pack.mjs";
+import {findOriginalFirstJCell} from "./original-first-j-pack.mjs";
+import {findOriginalLocal2pCell} from "./original-local-2p-pack.mjs";
+import {createStockPracticeHudState,stepStockPracticeHudState} from "./stock-practice-hud-state.mjs";
+import {createStockMode40HudPainter} from "./stock-practice-hud-paint.mjs";
+import {isVerifiedOriginalFirstJFx} from "./original-first-j-fx.mjs";
+import {isVerifiedOriginalNarutoJ1Fx} from "./original-naruto-j1-fx.mjs";
+import {createFirstJAudio,createFirstJFx} from "./first-j-fx-playback.mjs";
+import {createLocalRoundAudio} from "./local-round-audio.mjs";
+import {createStockTrainingFightMusic} from "./stock-training-fight-audio.mjs";
+
+const freeze=Object.freeze;
+export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narutoFx,getMusicGain,getSfxGain,pause=null,kon=null,garra=null,assistHud=null,sequentialAssists=false,hitstopPause=false,narutoGuard=false}){
+  const paintHud=createStockMode40HudPainter(hudPack,assistHud?.painter??null);
+  if(!controls||!paintHud||!isVerifiedOriginalFirstJFx(ichigoFx)||!isVerifiedOriginalNarutoJ1Fx(narutoFx))return null;
+  const music=createStockTrainingFightMusic({getMusicGain});
+  let active=null, disposed=false;
+  function open({canvas,ctx,resources,loadingReceipts,transfer,buildRequest,paintTransition,onBuilt}){
+    if(disposed||active||buildRequest?.resources!==resources||transfer?.overlay.frame!==26||
+       !script.isStockTrainingBattleBuildRequest(buildRequest))return false;
+    const konPainter=kon?.paint(resources.kon)??null;
+    const garraPainter=garra?.paint(resources.garra)??null;
+    if((kon&&!konPainter)||(garra&&!garraPainter)||sequentialAssists!==Boolean(konPainter&&garraPainter))return false;
+    const guardArt=narutoGuard?resources.p2.guard:null;
+    if(narutoGuard&&!isVerifiedOriginalNarutoGuardPack(guardArt))return false;
+    const opening=createStockTrainingWorld({resources,loadingReceipts,
+      allowKon:!!konPainter&&!sequentialAssists,allowGarra:!!garraPainter&&!sequentialAssists,
+      allowSequentialAssists:sequentialAssists,allowNarutoGuard:narutoGuard});
+    if(!opening)return false;
+    let {state}=opening;
+    let sceneTransfer=script.completeStockTrainingBattleBuild(transfer,buildRequest).state;
+    if(!sceneTransfer.actionEnabled)return false;
+    assistHud?.painter?.update(opening.receipt.hudBefore);
+    let energyTick=-1,energyAnimation=0,energyHud=null;
+    function updateEnergy(battle,animation){
+      if(!assistHud?.stamina)return;
+      const seats=[battle.p1,battle.p2].map(a=>freeze({energy:a.energy,energyMax:a.energyMax??100,energyOverLoad:a.energyOverLoad===true,qi:a.qi,fzqi:a.fzqi}));
+      if(animation)energyAnimation++;
+      if(!assistHud.stamina.update({tick:++energyTick,animation:energyAnimation,seats}))throw new Error("Training stamina sample rejected");
+      energyHud=freeze(seats);
+    }
+    updateEnergy(state.battle,false);
+    let hudState=stepStockPracticeHudState(createStockPracticeHudState(),opening.receipt.hudBefore);
+    let hud=null,mapMusic=null,rows=[],menu=null,pausePaint=null,pauseEvents=[],konPaint=null,garraPaint=null,confirmPaint=null,returned=false,quitRequested=false,pendingManualResume=false;
+    const byId={ichigo:resources.p1,naruto:resources.p2};
+    const layers=resources.map.layers.map(l=>({...l,image:resources.map.images[l.assetId]}));
+    const targets=[[window,"keydown"],[controls,"pointerdown"]];
+    const a1=createFirstJAudio(guardArt?{...ichigoFx.audio,...guardArt.audio}:ichigoFx.audio,targets,["KeyJ"],{getSfxGain});
+    const a2=createFirstJAudio(narutoFx.audio,targets,["Numpad1"],{getSfxGain});
+    const fx1=createFirstJFx({frames:ichigoFx.frames,atlas:ichigoFx.atlas,play:a1.play,
+      guardFrames:guardArt?.layout.contact,guardAtlas:guardArt?.images.contact});
+    const fx2=createFirstJFx({frames:narutoFx.frames,atlas:narutoFx.atlas,play:a2.play,hitType:2});
+    const konVoice=konPainter?kon.voices(resources,{getSfxGain,narutoJ1Fx:narutoFx}):null;
+    const garraVoice=garraPainter?garra.voices(resources,{getSfxGain}):null;
+    const konHit=konPainter?createFirstJFx({frames:narutoFx.frames,atlas:narutoFx.atlas,play:()=>{},hitType:2}):null;
+    const visible=()=>!disposed&&!document.hidden;
+    const enabled=()=>visible()&&sceneTransfer.actionEnabled&&!menu?.state.visible;
+    const touch=bindSampledTouchControls(controls,{enabled,bufferTaps:false});
+    const input=bindLocalDuelInput(window,{touch,enabled,p1Assist:!!konPainter,p2Assist:!!garraPainter});
+    const lifecycle=new AbortController();
+    for(const voice of [konVoice,garraVoice])if(voice)for(const [target,type] of targets)
+      target.addEventListener(type,voice.unlock,{signal:lifecycle.signal});
+    const pauseToggle=pause?document.querySelector("[data-training-pause-toggle]"):null;
+    const pauseAudio=pause?createLocalRoundAudio(pause.voices,[223,224],{getSfxGain}):null;
+    const pauseController=pause?.create({canvas,toggleButton:pauseToggle,isReady:()=>visible()&&sceneTransfer.actionEnabled,
+      resetCombatInput:input.reset,
+      onPaused(open){
+        touch.setEnabled(!open&&visible()&&sceneTransfer.actionEnabled);controls.toggleAttribute("data-training-paused",open);
+        pauseToggle?.setAttribute("aria-label",open?"继续练习":"暂停练习");
+        if(pauseToggle)pauseToggle.textContent=open?"继续":"暂停";
+      },unlockAudio(e){pauseAudio.unlock();pause.confirm?.unlockTitleMusic(e);},playCue:pauseAudio?.play,
+      onReturnTitle:pause.confirm?()=>{quitRequested=true;music.dispose();pause.confirm.startTitleMusic();}:null})??null;
+
+    function draw(){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      const mapHidden=state.kon?.actor?.cinematic===true||garraPaint?.mapHidden===true;
+      if(mapHidden){ctx.save();ctx.fillStyle="#000";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore();}
+      ctx.save();
+      try{
+        if(garraPaint?.stageShiftY)ctx.translate(0,garraPaint.stageShiftY);
+        paintStagePlanes(ctx,{camera:state.battle.camera,layers,mapVisible:!mapHidden,mapBottom:XIANSHI_STAGE.bottom,drawActors(world){
+        for(const actor of [state.battle.p1,state.battle.p2]){
+          const {id,timeline,visualFrame,childFrame=0,facing}=localStockDrawable(actor);
+          const p=byId[id];
+          const reciprocal=(id==="naruto"&&timeline==="attack")||(id==="ichigo"&&timeline==="hurt");
+          const [pack,find]=timeline==="guard"?[guardArt,_p=>findOriginalNarutoGuardCell(_p,visualFrame,childFrame)]:
+            timeline==="jump"?[p.jump,(_p)=>findOriginalJumpCell(_p,id,visualFrame,childFrame)]:
+            reciprocal?[p.reciprocal,(_p)=>findOriginalLocal2pCell(_p,id,timeline,visualFrame,childFrame)]:
+            ["attack","hurt"].includes(timeline)?[p.basic,(_p)=>findOriginalFirstJCell(_p,id,timeline,visualFrame,childFrame)]:
+            [p.walk,(_p)=>findOriginalWalkCell(_p,id,timeline,visualFrame)];
+          const cell=pack?find(pack):null;
+          if(!cell)throw new Error("Missing authenticated Mode40 frame: "+[id,timeline,visualFrame]);
+          world.save();
+          try{
+            world.translate(actor.renderX??actor.x,actor.renderY??actor.y);world.scale(facing,1);
+            world.drawImage(pack.images[id],cell.sx,cell.sy,cell.sw,cell.sh,cell.x,cell.y,cell.width,cell.height);
+          }finally{world.restore();}
+        }
+        konPainter?.draw(world,state.kon);
+        garraPainter?.draw(world,garraPaint);
+        fx1.draw(world);fx2.draw(world);konHit?.draw(world);
+        }});
+        const staminaDrawn=assistHud?.stamina?.drawEnergy(ctx)===true;
+        const core=paintHud(ctx,hudState);
+        hud=staminaDrawn&&core?freeze({...core,omitted:freeze(core.omitted.filter(x=>x!=="energy")),energy:energyHud}):core;
+        garraPainter?.drawShines(ctx,garraPaint);
+      }finally{ctx.restore();}
+      if(sceneTransfer.overlay.attached)paintTransition(sceneTransfer.overlay);
+      pausePaint=pause&&menu?.state.visible?pause.paint(ctx,{pack:pause.pack,moveListPack:pause.moveListPack,state:menu.state,touch:pause.touch}):null;
+      confirmPaint=pause?.confirm&&menu?.state.titleConfirmVisible?pause.confirm.paint(ctx,{
+        pausePack:pause.pack,titleConfirmPack:pause.confirm.pack,state:menu.state,touch:pause.touch,
+      }):null;
+      pauseController?.setPaintedRows((confirmPaint??pausePaint)?.rows??[]);
+    }
+    const mark=(actor,key)=>freeze({id:actor.id,x:actor.x,y:actor.y,hp:actor.hp,qi:actor.qi,fzqi:actor.fzqi,
+      frame:actor.frame,admitted:actor.attackEvent,actionState:actor.actionState,facing:actor.facing,
+      ...(narutoGuard?{down:key?.down===true,guarding:actor.defenseActive===true,energy:actor.energy,energyCooldown:actor.energyCooldown??0}:{}),
+      left:key?.left===true,right:key?.right===true,j:key?.attack===true,k:key?.jump===true});
+    function record(receipt,[p1,p2]=[]){
+      const battle=state.battle;
+      if(konPainter){
+        const actor=state.kon?.actor??null,r=receipt.kon;
+        konPaint=freeze({frame:actor?.frame??null,visible:actor?.visible===true,mapHidden:actor?.cinematic===true,
+          x:actor?.x??null,y:actor?.y??null,buff:state.kon?.buff??null,events:r?.events??freeze([]),hit:r?.contact??null});
+      }
+      if(garraPainter&&receipt.garra)garraPaint=freeze({...receipt.garra,mapHidden:receipt.garra.cinematic===true,
+        hit:receipt.garra.contact??null});
+      rows.push(freeze({tick:battle.outerTick,world:battle.tick,worldRan:receipt.worldRan,clockTime:null,
+        actionEnabled:sceneTransfer.actionEnabled&&!menu?.receipt.blockWorld,paused:receipt.paused===true,overlayFrame:sceneTransfer.overlay.attached?sceneTransfer.overlay.frame:null,
+        p1:mark(battle.p1,p1),p2:mark(battle.p2,p2),contacts:receipt.contacts,restore:receipt.restore,...(konPainter?{kon:konPaint}:{}),...(garraPainter?{garra:garraPaint}:{}),
+        ...(sequentialAssists?{assistAdmission:receipt.assistAdmission??null}:{}),
+        ...(hitstopPause?{hitstop:freeze({...receipt.hitstop,counter:battle.freeze})}:{})}));
+      if(rows.length>720)rows=rows.slice(-540);
+    }
+    const loop=createNativeLoop({onWorldStep({animation}){
+      sceneTransfer=script.advanceStockTrainingBattleTransfer(sceneTransfer,{battleOuter:true}).state;
+      if(pauseController){
+        menu=pauseController.tick({animation,nowMs:performance.now(),active:hitstopPause||state.battle.freeze===0});
+        if(hitstopPause&&menu.receipt.resumed)pendingManualResume=true;
+        if(menu.receipt.events.length)pauseEvents=[...pauseEvents,...menu.receipt.events].slice(-64);
+        if(quitRequested){
+          returned=true;pausePaint=confirmPaint=null;
+          // The original menu confirms after dispatch. Let the accepted #224
+          // finish on its bus; only the exiting fight/map owner is stopped.
+          pauseAudio.retire();pause.confirm.returnToTitle();return;
+        }
+      }
+      const blocked=menu?.receipt.blockWorld===true;
+      const keys=input.sample();
+      const priorBattle=state.battle;
+      const next=stepStockTrainingWorld(state,keys,{paused:blocked,effectAnimation:animation,
+        resumeHitstop:pendingManualResume&&!blocked});
+      if(!blocked)pendingManualResume=false;
+      state=next.state;
+      if(next.receipt.hudRan){
+        hudState=stepStockPracticeHudState(hudState,next.receipt.hudBefore);
+        assistHud?.painter?.update(next.receipt.hudBefore,{animation});
+        updateEnergy(priorBattle,animation);
+      }
+      if(!blocked)for(const [seat,fx,swing] of [["p1",fx1,131],["p2",fx2,132]]){
+        fx.advance({animation,swing:next.receipt.worldRan&&state.battle[seat].swingFrame===swing,
+          contact:next.receipt.contacts.find(c=>c.attacker===seat)});
+      }
+      if(!blocked&&konPainter){
+        const receipt=next.receipt.kon;
+        konHit.advance({animation,contact:receipt?.contact});
+        if(receipt)konVoice.consume(receipt);
+      }
+      if(!blocked&&next.receipt.garra)garraVoice?.consume(next.receipt.garra);
+      record(next.receipt,keys);
+    },onPaint:draw,onResetInput:input.reset});
+    function sync(){const on=visible();touch.setEnabled(enabled());if(on)loop.resume();else{pauseController?.resetInput();loop.pause();}}
+    const oldLabel=canvas.getAttribute("aria-label");
+    const guard=controls.querySelector('[data-key="ArrowDown"]'),attack=controls.querySelector('[data-key="Numpad1"]'),
+      assist=controls.querySelector('[data-key="KeyO"]'),assist2=controls.querySelector('[data-key="Numpad6"]');
+    active={dispose(){lifecycle.abort();input.teardown();touch.teardown();loop.pause();a1.destroy();a2.destroy();
+      pauseController?.dispose();if(!returned)pauseAudio?.destroy();konVoice?.dispose({preserveTails:false});garraVoice?.dispose({preserveTails:false});
+      if(pauseToggle)pauseToggle.hidden=true;
+      controls.removeAttribute("data-training-paused");canvas.removeAttribute("data-practice-pause");
+      resources.dispose();controls.hidden=true;guard.hidden=false;attack.hidden=true;if(assist)assist.hidden=true;if(assist2)assist2.hidden=true;
+      if(oldLabel)canvas.setAttribute("aria-label",oldLabel);}};
+    record(opening.receipt);draw();
+    onBuilt();
+    mapMusic=music.startMap(resources.bgm[2])?"city":null;
+    controls.hidden=false;guard.hidden=!narutoGuard;attack.hidden=false;if(assist)assist.hidden=!konPainter;if(assist2)assist2.hidden=!garraPainter;
+    if(pauseToggle){pauseToggle.hidden=false;canvas.dataset.practicePause="training";}
+    canvas.setAttribute("aria-label","BVN 3.3 原版练习对战");
+    const generation=publishStockEvidenceGeneration(window,"bvnStockTrainingFightEvidence",()=>freeze({
+      generation,
+      scope:"signed-mode40-native-training",mode:40,combatAdmission:!returned,returnedToTitle:returned,phase:returned?"returned":sceneTransfer.phase,
+      transfer:freeze({sourceFrame:26,actionEnabled:true}),mapMusic,hud,
+      ...(sequentialAssists?{assistPolicy:state.assistPolicy}:{}),
+      ...(konPainter?{kon:konPaint}:{}),...(garraPainter?{garra:garraPaint}:{}),
+      ...(pauseController?{pause:freeze({open:menu?.state.visible===true,focus:menu?.state.focus??null,
+        arrowFrame:menu?.state.arrowFrame??null,menuTick:menu?.state.tick??0,paint:pausePaint,events:freeze(pauseEvents.slice()),
+        titleConfirm:freeze({open:menu?.state.titleConfirmVisible===true,focus:menu?.state.titleConfirmFocus??null,
+          tweenProgress:menu?.state.titleConfirmTweenProgress??null,paint:confirmPaint})})}:{}),
+      rows:freeze(rows.slice())}));
+    document.addEventListener("visibilitychange",sync,{signal:lifecycle.signal});
+    sync();
+    return true;
+  }
+  return freeze({script,open,unlock:music.unlock,dispose(){
+    if(disposed)return;disposed=true;active?.dispose();music.dispose();
+    hudPack.dispose();ichigoFx.dispose();narutoFx.dispose();pause?.dispose();assistHud?.dispose();
+  }});
+}

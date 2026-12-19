@@ -106,20 +106,21 @@ export function pollStockGuard(state, input = {}, {
   return s;
 }
 
-function spendEnergyAnimation(s) {
+/** FighterMain.renderEnergy, one actual 30Hz actor callback. */
+export function stepStockGuardEnergyAnimation(s) {
   if (s.energyCooldown > 0) return { ...s, energyCooldown: s.energyCooldown - 1 };
   if (!(s.energy < s.energyMax)) return s;
   if (s.energyOverLoad) {
     const energy = s.energy + 0.6;
     return { ...s, energy, energyOverLoad: !(energy > 30) };
   }
-  return { ...s, energy: s.energy + (s.actionState === 20 ? 0.8 : 2) };
+  return { ...s, energy: s.energy + (s.actionState === 20 ? 0.8 : [10,11,12,13].includes(s.actionState) ? 1.1 : 2) };
 }
 
 // One actual 30 Hz fighter callback, before evaluating pair contacts.
 export function stepStockGuardAnimation(state, input = {}, { enabled = true } = {}) {
   if (!state.alive) return state;
-  let s = spendEnergyAnimation(state);
+  let s = stepStockGuardEnergyAnimation(state);
   if (s.hitGap > 0) {
     const hitGap = s.hitGap - 1;
     s = { ...s, hitGap, canBeHit: hitGap <= 0 || s.canBeHit };

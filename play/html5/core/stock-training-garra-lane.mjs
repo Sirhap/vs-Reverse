@@ -1,0 +1,106 @@
+// One independent Mode40 Garra lane. P2 actor owns FZ, fairly separate from
+// assist, detached child, and effect clocks. No Kon/shared-assist runner.
+import {createStockGarraAssist,advanceStockGarraAssist,
+  createStockGarraDetached,advanceStockGarraDetached} from "./stock-garra-assist-state.mjs";
+import {resolveStockGarraStandingContact} from "./stock-garra-assist-contact.mjs";
+import {applyLocalStockHurt} from "./local-duel-actors.mjs";
+
+const freeze=Object.freeze,empty=freeze([]);
+const ages=freeze({portal:11,flash:16,hit:16});
+export const createTrainingGarraLane=()=>freeze({actor:null,child:null,held:false,contactEligible:false,
+  visualEffects:empty,shines:empty,shake:null,stageShiftY:0});
+const event=(type,details)=>freeze({type,...details});
+const award=(a,q)=>({...a,qi:Math.min(300,a.qi+q)});
+const ownerReady=(a,k)=>a.id==="naruto"&&a.active==="move"&&a.pose==="idle"&&a.frame===1&&
+  a.cachedBodyFrame===1&&a.actionState===0&&a.alive===true&&a.grounded===true&&a.y===570&&a.vecX===0&&
+  !k.left&&!k.right&&!k.up&&!k.down&&!k.attack&&!k.jump;
+
+export function beginTrainingGarraWall(old,{
+  input={},paused=false,effectAnimation=false,effectRandom=Math.random,
+}={}){
+  let {actor,child,shake,stageShiftY,contactEligible}=old;
+  let visualEffects=[...old.visualEffects],shines=[...old.shines];
+  const held=input.assist===true,events=[];
+  let contact=null,spawned=false;
+  const addEffect=(kind,{x,y},rotation=0)=>visualEffects.push(freeze({kind,x,y,rotation,age:0}));
+  const addShine=(color,alpha,blend)=>shines.push(freeze({color,alpha,blend}));
+  function consume(next){
+    actor=next;
+    for(const e of next.events){
+      events.push(e);
+      if(e.type==="garra-portal")addEffect("portal",e);
+      if(e.type==="garra-cinematic-start")addEffect("flash",e);
+      if(e.type==="garra-shine")addShine("#906038",16,"darken");
+      if(e.type==="garra-detach")child=createStockGarraDetached(e);
+    }
+  }
+  if(!paused){
+    // Default medium FPS_SHINE_EFFECT30 loses 2% per 60Hz outer
+    // callback, not per simulation/actor 30Hz tick.
+    shines=shines.map(s=>freeze({...s,alpha:s.alpha-2})).filter(s=>s.alpha>5);
+    if(effectAnimation){
+      visualEffects=visualEffects.map(e=>freeze({...e,age:e.age+1})).filter(e=>e.age<ages[e.kind]);
+      if(shake){
+        stageShiftY=shake.power*shake.dir;
+        const power=shake.power-Number(shake.age%2===0);
+        if(power<1){shake=null;stageShiftY=0;}
+        else shake=freeze({power,dir:-shake.dir,age:shake.age+1});
+      }
+      if(actor?.cinematic)consume(advanceStockGarraAssist(actor,{source:"effect",animation:true}));
+    }
+  }
+  return {
+    pauseWorld:actor?.cinematic===true,
+    get spawned(){return spawned;},
+    beforeActor(owner,opponent,keys,{allowSummon=true}={}){
+      if(!allowSummon||owner.slot!=="p2"||!held||old.held||actor?.active||child?.active||owner.fzqi<100||
+        !ownerReady(owner,keys)||opponent.id!=="ichigo")return owner;
+      spawned=true;
+      contactEligible=true;
+      events.push(event("garra-summon",{frame:2,owner:"p2",fzqiBefore:owner.fzqi,fzqiAfter:0}));
+      consume(createStockGarraAssist({ownerId:"p2",x:owner.x,y:owner.y,direct:owner.facing}));
+      return {...owner,fzqi:0};
+    },
+    afterActor(actor,animation){
+      if(actor.slot!=="p2")return actor;
+      const fzqi=Math.min(100,actor.fzqi),after=fzqi+(animation&&fzqi<100?.2:0);
+      return after===actor.fzqi?actor:{...actor,fzqi:after};
+    },
+    beforeContacts(pair,world){
+      if(actor?.active&&!actor.cinematic&&world.animation){
+        // Appended sprites render after P1/P2 but before body pushes. The
+        // shared duel hook runs after pushes, so take the pre-push live X.
+        const target={x:pair.p1.renderX??pair.p1.x};
+        consume(advanceStockGarraAssist(actor,{source:"world",animation:true,target}));
+      }
+      // GameMainLogicCtrler consumes a live appended child vector: F44
+      // initializes the child at F1 and advances it to F2 on that same wall.
+      if(world.animation&&!actor?.cinematic&&child?.active)
+        child=advanceStockGarraDetached(child,{animation:true});
+      return {suppressContacts:actor?.cinematic===true};
+    },
+    afterContacts(pair,world){
+      if(!world.animation||actor?.cinematic||!child?.hitActive||!contactEligible)return pair;
+      // First signed native F7 only. A dodged F7 does not silently route into
+      // a later window or a conflicting fighter strike in this tranche.
+      contactEligible=false;
+      if(child.frame!==7||pair.contacts?.length)return pair;
+      const hit=resolveStockGarraStandingContact(child,pair.p1,{animation:true});
+      if(!hit)return pair;
+      contact=hit;
+      const draw=effectRandom();
+      if(!Number.isFinite(draw)||draw<0||draw>=1)throw new RangeError("Expected native Garra effect rotation sample");
+      addEffect("hit",hit.hitCenter,Math.floor(draw*360));
+      addShine("#ffffff",20,"lighter");
+      shake=freeze({power:6,dir:1,age:0});
+      return {...pair,p1:award(applyLocalStockHurt(pair.p1,hit),hit.targetQiDelta),
+        p2:award(pair.p2,hit.ownerQiDelta),freeze:hit.freeze,contacts:freeze([hit])};
+    },
+    finish(){
+      const state=freeze({actor,child,held,contactEligible,visualEffects:freeze(visualEffects),shines:freeze(shines),shake,stageShiftY});
+      return freeze({state,evidence:freeze({frame:actor?.frame??null,visible:actor?.visible===true,black:actor?.cinematic===true,
+        cinematic:actor?.cinematic===true,x:actor?.x??null,y:actor?.y??null,direct:actor?.direct??null,child,
+        events:freeze(events),contact,spawned,visualEffects:state.visualEffects,shines:state.shines,stageShiftY})});
+    },
+  };
+}

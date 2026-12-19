@@ -1,0 +1,307 @@
+// Verified noncold title and actual source Mode40 selection; no combat admission.
+// This starts on the acknowledged title, not original cold Logo/UPDATE.
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import {setTimeout as sleep} from "node:timers/promises";
+import {writeFile} from "node:fs/promises";
+
+const {chromium}=createRequire(import.meta.url)("playwright");
+const url=new URL(process.env.BVN_PREVIEW_URL);
+assert(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(url.hostname));
+url.searchParams.set("mode","training-fight");
+url.searchParams.set("training-pause","original");
+url.searchParams.set("training-return","original");
+url.searchParams.set("touch-menu","original");
+const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
+try{
+  const c=await b.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:"block"});
+  await c.route("**/*",r=>new URL(r.request().url()).origin===url.origin?r.continue():r.abort());
+  const p=await c.newPage(), errors=[];
+  p.on("pageerror",e=>errors.push(e.message));
+  await p.addInitScript(()=>{
+    const voices=[],proto=AudioBufferSourceNode.prototype,start=proto.start,stop=proto.stop;
+    const name=n=>{
+      const a=n.buffer;if(!a)return null;
+      if(n.loop&&a.sampleRate===16000&&a.numberOfChannels===2){
+        if(a.length===893952)return "op";
+        if(a.length===929088)return "select";
+        if(a.length===991872)return "loading";
+        if(a.length===479808)return "city-map";
+      }
+      if(a.sampleRate===22050&&a.numberOfChannels===1){
+        return ({37216:"opener",6341:"focus",13750:"confirm"})[a.length]??null;
+      }
+      return null;
+    };
+    proto.start=function(...a){const k=name(this);if(k)voices.push(["start",k,this.context.state]);return Reflect.apply(start,this,a);};
+    proto.stop=function(...a){const k=name(this);if(k)voices.push(["stop",k,this.context.state]);return Reflect.apply(stop,this,a);};
+    Object.defineProperty(window,"__bvnTitleAudioProof",{get:()=>voices.slice()});
+  });
+  const now=Date.UTC(2026,0,1);
+  await p.clock.install({time:now});await p.clock.pauseAt(now+1000);
+  assert((await p.goto(url.href)).ok());
+  const cdp=await c.newCDPSession(p);
+  const read=()=>p.evaluate(()=>({title:window.bvnStockTitleEvidence,select:window.bvnCharacterSelectEvidence,
+    battle:window.bvnStockTrainingFightEvidence?.combatAdmission===true,ready:document.querySelector("#duel")?.dataset.renderer,
+    audio:window.__bvnTitleAudioProof}));
+  const until=async(fn,label)=>{
+    for(let i=0;i<400;i++){
+      const w=await read();if(fn(w))return w;
+      if(errors.length)throw new Error(errors.join("; "));
+      await p.clock.runFor(12);await sleep(8);
+    }
+    throw new Error(label+" "+JSON.stringify(await read()));
+  };
+  const tap=async(x,y,id)=>{
+    const rect=await p.locator("#duel").boundingBox();assert(rect?.height>0);
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{
+      id,x:Math.round(rect.x+x*rect.width/800),y:Math.round(rect.y+y*rect.height/600),
+    }]});
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+  };
+  const start=await until(w=>w.title,"Original title did not build");
+  assert.equal(start.ready,"native-html5");
+  assert(!start.title.titleInput&&!start.select&&!start.battle);
+  assert.deepEqual(start.audio,[]);
+  assert(await p.locator("[data-round-start]").isHidden(),"Artificial second entry button exists");
+  await tap(390,300,1);
+  assert.equal((await read()).title.phase,"title","Early title gesture skipped standby");
+  assert(!(await read()).audio.some(a=>a[1]==="opener"));
+  const idle=await until(w=>w.title.titleInput&&w.title.rootFrame===50&&w.title.drawn?.stage==="title-hold","F50 authored title hold missing");
+  assert(idle.title.rows.length===0&&!idle.select);
+  const titleShot=process.env.BVN_TITLE_WAIT_SCREENSHOT?await p.screenshot():null;
+  await tap(390,300,2);
+  const opening=(await read()).title;
+  assert.equal(opening.phase,"menu-opening");
+  assert.equal(opening.rootFrame,65);
+  const open=await until(w=>w.title.menuInput&&w.title.rootFrame===75&&w.title.drawn?.stage==="menu-hold","Original menu never became active");
+  assert.deepEqual(open.audio.slice(0,2),[["start","op","running"],["start","opener","running"]]);
+  assert.equal(open.title.focus,null);
+  const tapRow=async(key,id)=>{
+    const w=await read(),row=w.title.rows.find(row=>row.key===key);
+    assert(row&&row.y<590,"Original visible row unavailable: "+key);
+    await tap(row.x+row.width/2,row.y+row.height/2,id);
+  };
+  await p.evaluate(()=>Object.defineProperty(window,"__trainingCanvas",{value:document.querySelector("#duel")}));
+  await tapRow("training",3);
+  const focus=(await read()).title;
+  assert(focus.focus===3||focus.focus==="training");
+  assert.equal(focus.phase,"ready");
+  assert(!(await read()).select,"First Training touch must only focus");
+  await p.clock.runFor(210);
+  const menuShot=process.env.BVN_TITLE_MENU_SCREENSHOT?await p.screenshot():null;
+  await tapRow("training",4);
+  assert.equal((await read()).title.phase,"confirm");
+  await p.clock.runFor(780);
+  assert(!(await read()).select,"Mode40 opened before actual source confirmation delay");
+  const boardEntry=await until(w=>w.select?.mode===40&&w.select.stage==="fighter"&&w.select.phase==="enter",
+    "No same-page original Mode40 selector");
+  assert(!boardEntry.select.inputReady&&!boardEntry.battle);
+  assert.equal(await p.evaluate(()=>window.__trainingCanvas===document.querySelector("#duel")),true);
+  assert(await p.locator("[data-round-start]").isHidden());
+  const ready=await until(w=>w.select.mode===40&&w.select.inputReady,"Original Training fighter board never unlocked");
+  assert(ready.select.verified);
+  assert.deepEqual(ready.select.focus,[0,9]);
+  await tap(40,125,5);
+  const p1=await until(w=>w.select.seats[0].frame===13&&!w.select.seats[1].hidden,
+    "Ichigo confirmation did not pass focus on same fighter board");
+  assert.equal(p1.select.seats[0].id,"ichigo");
+  assert.deepEqual([p1.select.seats[1].slot,p1.select.seats[1].frame],[9,null]);
+  await tap(750,125,6);
+  const p2=await until(w=>w.select.seats[1].frame===5,"Real P1 touch did not lock Naruto as training target");
+  assert.equal(p2.select.seats[1].id,"naruto");
+  assert.equal(p2.select.mode,40);
+  await p.clock.runFor(200);
+  assert(!(await read()).select.inputReady&&!((await read()).battle),"Second selection prematurely entered assist/battle");
+  const assist=await until(w=>w.select.mode===40&&w.select.stage==="assist"&&w.select.inputReady,
+    "Mode40 never reached genuine original assist reveal");
+  assert(!assist.battle);
+  assert.deepEqual(assist.select.focus,[0,9]);
+  await tap(40,125,7);
+  const a1=await until(w=>w.select.seats[0].frame===13&&!w.select.seats[1].hidden,"No authored Kon training assist selection");
+  assert.equal(a1.select.seats[0].id,"kon");
+  assert(a1.select.events.some(e=>e.type==="training-assist-turn"&&e.inputSeat===1&&e.mode===40));
+  await tap(750,125,8);
+  const a2=await until(w=>w.select.seats[1].frame===5,"No authored Garra training assist selection");
+  assert.equal(a2.select.seats[1].id,"garra");
+  const map=await until(w=>w.select.mode===40&&w.select.stage==="map"&&w.select.inputReady,
+    "Original Training route never reached selection-only map");
+  assert.deepEqual([map.select.fighters,map.select.assists,map.select.mapId],
+    [["ichigo","naruto"],["kon","garra"],"random"]);
+  const tapZone=(z,id)=>tap(z.x+z.width/2,z.y+z.height/2,id);
+  await tapZone(map.select.mapPaint.hitZones.right,9);
+  const chosen=await until(w=>w.select.mapId==="xianshi","Original right control did not select Xianshi");
+  await tapZone(chosen.select.mapPaint.hitZones.center,10);
+  const covered=await until(w=>w.select.mode===40&&w.select.transfer,"Signed map→loading transfer absent");
+  assert(!covered.battle);
+  const loading=await until(w=>w.select.mode===40&&w.select.stage==="loading"&&w.select.loading,
+    "Original Mode40 loading panel did not build");
+  assert.deepEqual([loading.select.loading.mode,loading.select.loading.completed,loading.select.selectedMap],
+    [40,0,"xianshi"]);
+  assert(!loading.battle);
+  const readyLoading=await until(w=>w.select.loading?.phase==="ready-boundary"&&w.select.loading.completed===6,
+    "Mode40 loading did not report six genuine job callbacks");
+  const jobs=readyLoading.select.events.filter(e=>e.type==="load-complete").map(e=>[e.job.kind,e.job.id]);
+  assert.deepEqual(jobs,[["fighter","ichigo"],["fighter","naruto"],["assist","kon"],["assist","garra"],
+    ["map","xianshi"],["fight-bgm",null]]);
+  assert.equal(readyLoading.select.loading.panelY,80);
+  const training=()=>p.evaluate(()=>{
+    const f=window.bvnStockTrainingFightEvidence;
+    if(!f)return null;
+    const {rows,...meta}=f;return {...meta,last:rows?.at(-1)};
+  });
+  const waitFight=async(fn,label)=>{
+    for(let i=0;i<1000;i++){
+      if(errors.length)throw new Error(errors.join("; "));
+      const f=await training();if(f&&fn(f.last,f))return f;
+      await p.clock.runFor(10);await sleep(4);
+    }
+    throw new Error(label+" "+JSON.stringify(await training()));
+  };
+  const init=await waitFight((r,f)=>f.mode===40&&r&&r.p1?.qi===300&&r.p2?.qi===300,
+    "Source Training battle did not actually build from original loading");
+  const born=init.last;
+  assert.deepEqual([born.p1.hp,born.p2.hp],[1000,1000]);
+  assert.equal(born.clockTime??born.time??init.hud?.time??null,null,"Training requires original infinite time");
+  assert(!born.movie&&!born.roundOpening&&!born.cpu);
+  const transfer=init.transfer??init.receipt??init.boundary;
+  assert.equal(transfer?.sourceFrame,26);
+  assert.equal(born.actionEnabled,true);
+  assert.equal(init.hud?.timer,"infinity");
+  assert.equal(init.mapMusic,"city");
+  assert.equal(await p.evaluate(()=>window.__trainingCanvas===document.querySelector("#duel")),true);
+  assert(await p.locator("[data-round-start]").isHidden(),"Unexpected synthetic battle Start control");
+  const audioAtEntry=(await read()).audio;
+  assert.deepEqual(audioAtEntry.filter(a=>["op","select","loading","city-map"].includes(a[1])),
+    [["start","op","running"],["stop","op","running"],["start","select","running"],["stop","select","running"],
+      ["start","loading","running"],["stop","loading","running"],["start","city-map","running"]]);
+  const city=()=>read().then(e=>e.audio.filter(a=>a[1]==="city-map"));
+  const here=p.url();
+  const initialSelectionGeneration=(await read()).select?.generation??1;
+  const initialTitleGeneration=(await read()).title?.generation??1;
+  await p.keyboard.down("Escape");
+  const pause=await waitFight((r,e)=>e.pause?.open===true,"Trusted Escape did not open Training pause");
+  await p.keyboard.up("Escape");
+  assert.equal(pause.pause.focus??pause.pause.index,2);
+  const frozen=pause.last;
+  const sameBattle=r=>assert.deepEqual([r.p1,r.p2,r.clockTime],[frozen.p1,frozen.p2,frozen.clockTime]);
+  const option=(e,key)=>{
+    const p=e.pause?.titleConfirm?.paint??e.titleConfirm?.paint??e.pause?.paint;
+    return p?.rows?.find(r=>r.key===key||r.action===key);
+  };
+  const touchOption=(option,id)=>tap(option.x+option.width/2,option.y+option.height/2,id);
+  const modal=e=>e.pause?.titleConfirm??e.titleConfirm??e.pause?.confirm;
+  const menuTitle=pause.pause.paint.rows.find(r=>r.key==="game-title");
+  assert(menuTitle);
+  await touchOption(menuTitle,31);
+  const gameFocus=await waitFight((r,e)=>e.pause?.open&&(e.pause.focus??e.pause.index)===0&&!modal(e)?.open,
+    "First actual GAME TITLE touch must only focus");
+  sameBattle(gameFocus.last);
+  const focusTitle=gameFocus.pause.paint.rows.find(r=>r.key==="game-title");
+  await touchOption(focusTitle,32);
+  const modalOpening=await waitFight((r,e)=>modal(e)?.open,"Second GAME TITLE touch did not open original confirmation");
+  const m=modal(modalOpening);
+  assert.equal(m.paint.verified,true);
+  assert.equal(m.paint.focus,"no");
+  assert(m.tweenProgress<1);
+  await p.clock.runFor(115);
+  assert(modal(await training()).tweenProgress<1,"BACK TITLE did not honor original 200ms reveal");
+  const no=await waitFight((r,e)=>modal(e)?.open&&modal(e).tweenProgress===1,"Original title confirmation never settled");
+  assert.equal(modal(no).paint.focus,"no");
+  sameBattle(no.last);
+  const shot=process.env.BVN_TITLE_CONFIRM_SHOT?await p.screenshot():null;
+  await touchOption(option(no,"no"),33);
+  const stayed=await waitFight((r,e)=>e.pause?.open&&!modal(e)?.open&&(e.pause.focus??e.pause.index)===0,
+    "Actual NO did not return to original paused Training");
+  sameBattle(stayed.last);
+  assert.deepEqual(await city(),[["start","city-map","running"]]);
+  await touchOption(stayed.pause.paint.rows.find(r=>r.key==="game-title"),34);
+  const openedAgain=await waitFight((r,e)=>modal(e)?.open&&modal(e).tweenProgress===1,"Did not reopen original BACK TITLE");
+  await touchOption(option(openedAgain,"yes"),35);
+  const focusedYes=await waitFight((r,e)=>modal(e)?.open&&modal(e).paint.focus==="yes",
+    "First real YES touch did not focus affirmative option");
+  sameBattle(focusedYes.last);
+  await touchOption(option(focusedYes,"yes"),36);
+  const title=await until(w=>w.title?.phase==="title"&&w.title.rootFrame<=3&&w.title.rootFrame>=2&&
+    w.title.generation===initialTitleGeneration+1&&w.title.drawn?.stage==="enter"&&w.title.drawn.index===0,"Fresh original title generation did not paint from F2");
+  assert(!title.title.titleInput);
+  assert.equal(p.url(),here);
+  assert.equal(await p.evaluate(()=>window.__trainingCanvas===document.querySelector("#duel")),true);
+  assert(await p.locator("#local-duel-controls").isHidden());
+  const old=await training();
+  assert(old.returnedToTitle===true||old.pause?.returnedToTitle===true,"Prior Training lifetime did not record returned state");
+  assert.deepEqual(await city(),[["start","city-map","running"],["stop","city-map","running"]]);
+
+  const handedOff=(await read()).audio;
+  const stopped=handedOff.findIndex(a=>a[0]==="stop"&&a[1]==="city-map");
+  assert.deepEqual(handedOff.slice(stopped,stopped+3),[["stop","city-map","running"],["start","op","running"],["start","confirm","running"]]);
+  await until(w=>w.title?.rootFrame===50&&w.title.titleInput&&w.title.drawn?.stage==="title-hold","Second original title never unlocked");
+  await tap(400,300,37);
+  const menuAgain=await until(w=>w.title?.rootFrame===75&&w.title.menuInput,"Second original title menu did not unlock");
+  const train=menuAgain.title.rows.find(r=>r.key==="training");
+  await touchOption(train,38);
+  await p.clock.runFor(210);
+  const train2=(await read()).title.rows.find(r=>r.key==="training");
+  await touchOption(train2,39);
+  const newSelect=await until(w=>w.select?.generation===initialSelectionGeneration+1&&
+    w.select.mode===40&&w.select.stage==="fighter"&&w.select.inputReady,"Actual second Training selection never opened");
+  assert.deepEqual(newSelect.select.focus,[0,9]);
+  assert.deepEqual(newSelect.select.seats.map(s=>s.frame),[null,null]);
+  assert.equal(p.url(),here);
+  assert.equal(await p.evaluate(()=>window.__trainingCanvas===document.querySelector("#duel")),true);
+  let secondBattleVerified=false;
+  if(process.env.BVN_VERIFY_SECOND_BATTLE==="1"){
+    const freshBoard=w=>w.select?.generation===initialSelectionGeneration+1&&w.select.mode===40;
+    await tap(40,125,40);
+    const i2=await until(w=>freshBoard(w)&&w.select.seats[0].frame===13&&!w.select.seats[1].hidden,
+      "Second Training did not genuinely confirm Ichigo");
+    assert.equal(i2.select.seats[0].id,"ichigo");
+    await tap(750,125,41);
+    const n2=await until(w=>freshBoard(w)&&w.select.seats[1].frame===5,
+      "Second Training did not genuinely confirm Naruto");
+    assert.equal(n2.select.seats[1].id,"naruto");
+    const assist2=await until(w=>freshBoard(w)&&w.select.stage==="assist"&&w.select.inputReady,
+      "Second Training assists did not unlock");
+    assert.deepEqual(assist2.select.focus,[0,9]);
+    await tap(40,125,42);
+    const k2=await until(w=>freshBoard(w)&&w.select.seats[0].frame===13&&!w.select.seats[1].hidden,
+      "Second Kon selection was not confirmed");
+    assert.equal(k2.select.seats[0].id,"kon");
+    await tap(750,125,43);
+    const g2=await until(w=>freshBoard(w)&&w.select.seats[1].frame===5,
+      "Second Garra selection was not confirmed");
+    assert.equal(g2.select.seats[1].id,"garra");
+    const map2=await until(w=>freshBoard(w)&&w.select.stage==="map"&&w.select.inputReady,"Second map not ready");
+    assert.deepEqual([map2.select.fighters,map2.select.assists,map2.select.mapId],
+      [["ichigo","naruto"],["kon","garra"],"random"]);
+    await touchOption(map2.select.mapPaint.hitZones.right,44);
+    const selected2=await until(w=>freshBoard(w)&&w.select.mapId==="xianshi","Second Xianshi absent");
+    await touchOption(selected2.select.mapPaint.hitZones.center,45);
+    const load2=await until(w=>freshBoard(w)&&w.select.stage==="loading"&&w.select.loading?.completed===0,
+      "Second genuine loading did not start from zero");
+    assert.equal(load2.select.loading.mode,40);
+    assert.deepEqual(await city(),[["start","city-map","running"],["stop","city-map","running"]]);
+    const ready2=await until(w=>freshBoard(w)&&w.select.loading?.phase==="ready-boundary"&&w.select.loading.completed===6,
+      "Second Training did not complete six genuine resource callbacks");
+    assert.deepEqual(ready2.select.events.filter(e=>e.type==="load-complete").map(e=>[e.job.kind,e.job.id]),
+      [["fighter","ichigo"],["fighter","naruto"],["assist","kon"],["assist","garra"],["map","xianshi"],["fight-bgm",null]]);
+    const generation=(init.generation??1)+1;
+    const live2=await waitFight((r,e)=>e.generation===generation&&e.mode===40&&r?.actionEnabled===true,
+      "Second live Training did not acquire an independent actual fight generation");
+    assert.deepEqual([live2.last.p1.hp,live2.last.p2.hp,live2.last.p1.qi,live2.last.p2.qi],[1000,1000,300,300]);
+    assert.deepEqual([live2.last.p1.x,live2.last.p2.x],[374.1,637.1]);
+    assert.equal(live2.hud?.timer,"infinity");
+    assert.equal((live2.transfer??live2.receipt??live2.boundary)?.sourceFrame,26);
+    assert(!live2.returnedToTitle&&!live2.pause?.open&&!live2.last.p1.j&&!live2.last.p2.j);
+    assert(!(live2.last.contacts?.length));
+    assert.equal(p.url(),here);
+    assert.equal(await p.evaluate(()=>window.__trainingCanvas===document.querySelector("#duel")),true);
+    assert.deepEqual(await city(),[["start","city-map","running"],["stop","city-map","running"],["start","city-map","running"]]);
+    secondBattleVerified=true;
+  }
+  assert.deepEqual(errors,[]);
+  if(shot)await writeFile(process.env.BVN_TITLE_CONFIRM_SHOT,shot,{flag:"wx"});
+  console.log(JSON.stringify({scope:init.scope,mode:40,sameCanvas:true,sameURL:true,touchGameTitle:true,
+    noPreservedPausedScene:true,yesReturned:true,titleGeneration:title.title.generation,selectorGeneration:newSelect.select.generation,
+    cityStarts:secondBattleVerified?2:1,cityStops:1,secondBattleVerified}));
+}finally{await b.close();}

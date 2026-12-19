@@ -9,7 +9,7 @@ export function createFirstJFx({ frames, atlas, play, guardFrames, guardAtlas, r
     advance({ animation, swing = false, contact = null }) {
       // Original effect animation runs before the game callback, including
       // frozen world walls. A just-spawned effect begins at source F1.
-      if (current && animation && ++current.age > frames.length) current = null;
+      if (current && animation && ++current.age > (current.source === 571 ? guardFrames.length : frames.length)) current = null;
       if (swing) play("swing");
       if (contact?.kind === "block" && contact.hitCenter) {
         if (guardAtlas && guardFrames?.length === 8) {
@@ -46,45 +46,57 @@ export function createFirstJFx({ frames, atlas, play, guardFrames, guardAtlas, r
   };
 }
 
-export function createFirstJAudio(buffers, inputTargets, keys = ["KeyJ"]) {
+export function createFirstJAudio(buffers, inputTargets, keys = ["KeyJ"], {getSfxGain = () => 0.7} = {}) {
   if (!buffers?.swing || !buffers?.hit) throw new TypeError("Verified first-J AudioBuffers required");
   let context = null;
   const controller = new AbortController();
   const queued = [];
-  let resuming = null;
+  let resuming = null, retired=false;
+  const voices=new Set();
+  function closeWhenDrained() {
+    if(!retired||voices.size||!context)return;
+    const closing=context;context=null;
+    if(closing.state!=="closed")void closing.close().catch(()=>{});
+  }
 
-  function emit(id) {
-    if (!context || context.state !== "running") return;
+  function emit(id, volume) {
+    if(retired||context?.state!=="running")return;
     const source = context.createBufferSource();
     const gain = context.createGain();
     source.buffer = buffers[id];
-    gain.gain.value = 0.7; // Original default sound volume.
+    gain.gain.value = volume;
     source.connect(gain).connect(context.destination);
-    source.onended = () => { source.disconnect(); gain.disconnect(); };
+    voices.add(source);
+    source.onended=()=>{source.disconnect();gain.disconnect();voices.delete(source);closeWhenDrained();};
     source.start();
   }
 
   function unlock(event) {
-    if (!event.isTrusted || (event.type === "keydown" && !keys.includes(event.code))) return;
+    if (retired || !event.isTrusted || (event.type === "keydown" && !keys.includes(event.code))) return;
     const Audio = globalThis.AudioContext ?? globalThis.webkitAudioContext;
     if (!Audio) return;
     context ??= new Audio();
     resuming ??= context.resume().then(() => {
-      for (const id of queued.splice(0)) emit(id);
+      for (const [id, volume] of queued.splice(0)) emit(id, volume);
     }, () => { queued.length = 0; }).finally(() => { resuming = null; });
   }
 
   for (const [target, type] of inputTargets) target.addEventListener(type, unlock, { signal: controller.signal });
   return {
     play(id) {
-      if (!Object.hasOwn(buffers, id)) return;
-      if (context?.state === "running") emit(id);
-      else if (resuming) queued.push(id);
+      if(retired||!Object.hasOwn(buffers,id))return;
+      const running = context?.state === "running";
+      if (!running && !resuming) return;
+      const requested = getSfxGain();
+      const volume = Number.isFinite(requested) && requested >= 0 && requested <= 1 ? requested : 0.7;
+      if (running) emit(id, volume);
+      else queued.push([id, volume]);
+    },
+    retire() {
+      retired=true;controller.abort();queued.length=0;closeWhenDrained();
     },
     destroy() {
-      controller.abort();
-      queued.length = 0;
-      if (context) void context.close();
+      retired=true;controller.abort();queued.length=0;voices.clear();closeWhenDrained();
     },
   };
 }

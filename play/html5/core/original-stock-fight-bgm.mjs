@@ -1,0 +1,35 @@
+import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
+
+const root=new URL("../original-assets/fight-bgm/",import.meta.url);
+const unavailable=Object.freeze({state:"unavailable"}), audio=new WeakMap();
+const rows=Object.freeze({
+  ichigo:Object.freeze({file:"ichigo.mp3",bytes:177087,frames:691200,
+    sha:"82dcb3e4e9daee4ca4ceaeba5aa6460af4ca2665686bda5d2c40da5eca48db36"}),
+  naruto:Object.freeze({file:"minren.mp3",bytes:196985,frames:770688,
+    sha:"e6a96cf53c1a936f7697ef9f2a27581ac5e072f80d65df2590a02e5b7fcdfb34"}),
+  map:Object.freeze({file:"city.mp3",bytes:126247,frames:479808,
+    sha:"18c8cfa46e6fc4501e3121beadeb0304989ce84e43572723fa086c02b31566f4"}),
+});
+const sampleRate=16000, channels=2;
+
+export const isVerifiedOriginalFightBgmTrack=pack=>audio.has(pack);
+export const getOriginalFightBgmBuffer=pack=>audio.get(pack);
+
+// Load one original LoadingState track at a time. Decode performs no
+// playback, consumes no RNG, and does not synthesize a missing sound.
+export async function loadOriginalFightBgmTrack(track){
+  if(!Object.hasOwn(rows,track?.id)||root.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||
+      !globalThis.OfflineAudioContext)return unavailable;
+  const {id,url,rate}=track, source=rows[id];
+  if(url!==`assets/bgm/${source.file}`||rate!==1)return unavailable;
+  try{
+    const data=await readWinnerAssetBytes(new URL(source.file,root),"audio/mpeg",source.bytes);
+    if(data.length!==source.bytes||await winnerDigest(data)!==source.sha)return unavailable;
+    const pc=await new OfflineAudioContext(channels,1,sampleRate).decodeAudioData(data.buffer);
+    if(pc.sampleRate!==sampleRate||pc.numberOfChannels!==channels||pc.length!==source.frames)return unavailable;
+    const pack=Object.freeze({state:"verified",id,url,rate,sampleRate,channels,frames:pc.length,
+      dispose(){audio.delete(pack);}});
+    audio.set(pack,pc);
+    return pack;
+  }catch{return unavailable;}
+}

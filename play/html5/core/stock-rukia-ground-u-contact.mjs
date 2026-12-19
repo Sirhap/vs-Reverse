@@ -1,0 +1,99 @@
+// BVN 3.3 first-form Rukia neutral ground U, bounded to the clean original
+// birth-position opponent. No HP mutation, fly controller, guard or FX owner.
+import {STOCK_RUKIA_GROUND_U,isStockRukiaGroundUState,isStockRukiaGroundUReceipt} from "./stock-rukia-ground-u.mjs";
+import {STOCK_RUKIA_AIR_U_HIT} from "./stock-rukia-air-u-contact.mjs";
+import {readStockFirstJFrame} from "./stock-first-j.mjs";
+import {stockSecondJWorldRect,stockSecondJIntersection} from "./stock-second-j.mjs";
+import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
+import {isStockNarutoAirUHeavyDownState} from "./stock-naruto-air-u-heavy-down.mjs";
+
+export const STOCK_RUKIA_GROUND_U_HIT=Object.freeze({
+  hitVO:Object.freeze({id:"zh1",power:100,hitType:5,hitx:10,hity:0,hurtTime:0,hurtType:1,
+    isBreakDef:false,checkDirect:true}),
+  effect:STOCK_RUKIA_AIR_U_HIT.effect,
+  ownerQiDelta:15,targetQiDelta:8,
+});
+const {p1pos,p2pos,playerBottom}=XIANSHI_STAGE;
+const targetBody=readStockFirstJFrame("naruto",1).body;
+const contacts=new WeakSet();
+export const isStockRukiaGroundUContact=value=>contacts.has(value);
+export const readStockRukiaGroundUMarker=frame=>Number.isInteger(frame)?
+  STOCK_RUKIA_GROUND_U.marker[frame]??null:null;
+
+function matchesBirthPath(a,r){
+  if(a.proof!==r.proof)return false;
+  if(a.proof==="from-spawn")return a.x===p1pos.x;
+  const third=a.proof==="from-spawn-j3";
+  if(!third&&a.proof!=="from-spawn-j1")return false;
+  const origin=a.chainOrigin;
+  return !!origin&&origin===r.chainOrigin&&Object.isFrozen(origin)&&origin.birthX===p1pos.x&&
+    origin.birthY===playerBottom&&origin.birthFacing===1&&origin.grantFrame===a.grantFrame&&
+    (!third||origin.firstOverlapFrame===344)&&a.grantFrame===r.grantFrame&&Number.isInteger(a.grantFrame)&&
+    a.grantFrame>=(third?223:157)&&a.grantFrame<=(third?235:162)&&
+    Number.isFinite(origin.priorX)&&Number.isFinite(origin.postSpendX)&&origin.postSpendX===a.x&&
+    Number.isFinite(origin.chainEntrySpend)&&origin.chainEntrySpend>=0&&
+    origin.chainEntrySpend===a.chainEntrySpend&&a.chainEntrySpend===r.chainEntrySpend&&
+    origin.postSpendX-origin.priorX===origin.chainEntrySpend;
+}
+
+function matchesAirLinksPath(a,r,victim,owner){
+  const origin=a.linkOrigin;
+  return r.proof==="after-air-links"&&!!origin&&Object.isFrozen(origin)&&origin===r.linkOrigin&&
+    origin.attackerX===a.x&&a.x===546.35&&origin.firstOverlapFrame===342&&
+    origin.target===owner&&isStockNarutoAirUHeavyDownState(owner)&&owner.phase==="idle"&&
+    owner.frame===1&&owner.cachedBodyFrame===1&&owner.alive===true&&owner.inAir===false&&
+    owner.justHurtResume===false&&owner.hitGap===0&&owner.canBeHit===true&&owner.vecX===0&&owner.vecY===0&&
+    origin.targetX===owner.x&&owner.x===659.35&&origin.targetY===owner.y&&owner.y===playerBottom&&
+    origin.targetFacing===owner.facing&&owner.facing===-1&&origin.targetHp===owner.hp&&owner.hp===840&&
+    victim?.hp===owner.hp;
+}
+
+function matchesMotion(a,r,victim,owner){
+  return isStockRukiaGroundUState(a)&&isStockRukiaGroundUReceipt(r)&&
+    (a.proof==="after-air-links"?matchesAirLinksPath(a,r,victim,owner):matchesBirthPath(a,r))&&
+    a.targetBirth===r.targetBirth&&
+    a.targetBirth?.x===(a.proof==="after-air-links"?owner.x:p2pos.x)&&
+    a.targetBirth.y===playerBottom&&a.targetBirth.facing===-1&&
+    a.targetBirth.fighterId==="naruto"&&a.targetBirth.actorSymbol===737&&a.targetBirth.frame===1&&
+    a.fighterId==="rukia"&&a.actorSymbol===499&&a.phase==="ground-u"&&a.actionLabel==="招1"&&
+    a.actionState===11&&a.y===playerBottom&&a.facing===1&&a.vecX===0&&a.vecY===0&&
+    r.sourceFrame===a.frame&&["tick","phase","x","y","facing","vecX","vecY","actionState","qi"].every(k=>r[k]===a[k]);
+}
+
+function warmTarget(v,s){
+  return v?.fighterId==="naruto"&&v.actorSymbol===737&&v.alive===true&&v.grounded===true&&
+    v.x===s.targetBirth.x&&v.y===playerBottom&&v.facing===-1&&v.frame===1&&v.cachedBodyFrame===1&&
+    v.actionLabel==="站立"&&v.actionState===0&&v.hitGap===0&&v.canBeHit===true&&v.allowLoseHP===true&&
+    v.defending===false&&v.steel===false&&v.hurtOverride===false&&v.defenseRate===1&&v.flatDefense===0&&
+    v.hp===(s.proof==="after-air-links"?s.linkOrigin.targetHp:1000)&&v.hpMax===1000;
+}
+
+export function readStockRukiaGroundUContact({
+  attacker,receipt,victim,victimOwner,animationTick,opposingPair,counterContact,
+}={}){
+  if(animationTick!==true||opposingPair!==true||counterContact!==false||!matchesMotion(attacker,receipt,victim,victimOwner)||
+     !warmTarget(victim,attacker))return null;
+  const attackRect=stockSecondJWorldRect(readStockRukiaGroundUMarker(attacker.frame),attacker);
+  const bodyRect=stockSecondJWorldRect(targetBody,victim);
+  const hitRect=stockSecondJIntersection(attackRect,bodyRect);
+  const firstContact=attacker.proof==="after-air-links"?342:attacker.proof==="from-spawn-j3"?344:345;
+  if(!hitRect||attacker.frame!==firstContact)return null;
+  const {hitVO,effect,ownerQiDelta,targetQiDelta}=STOCK_RUKIA_GROUND_U_HIT;
+  const snapshot=a=>Object.freeze({
+    fighterId:a.fighterId,actorSymbol:a.actorSymbol,x:a.x,y:a.y,facing:a.facing,frame:a.frame,
+  });
+  const contact=Object.freeze({
+    type:"stock-rukia-ground-u-contact",kind:"hit",tick:attacker.tick,sourceFrame:attacker.frame,
+    victimFrame:victim.frame,attacker:Object.freeze({...snapshot(attacker),tick:attacker.tick}),target:snapshot(victim),
+    attackRect:Object.freeze(attackRect),bodyRect:Object.freeze(bodyRect),hitRect,
+    hitCenter:Object.freeze({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),
+    hitVO,hitType:hitVO.hitType,rawDamage:hitVO.power,
+    hpBefore:victim.hp,hpAfter:victim.hp-hitVO.power,hpLost:hitVO.power,
+    hurtVelocity:Object.freeze({x:hitVO.hitx*attacker.facing,y:hitVO.hity}),
+    ownerQiDelta,targetQiDelta,effect,
+    ...(attacker.chainOrigin?{proof:attacker.proof,chainOrigin:attacker.chainOrigin}:{}),
+    ...(attacker.linkOrigin?{proof:attacker.proof,linkOrigin:attacker.linkOrigin}:{}),
+  });
+  contacts.add(contact);
+  return contact;
+}

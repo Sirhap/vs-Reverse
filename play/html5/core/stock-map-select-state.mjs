@@ -1,0 +1,96 @@
+// BVN 3.3 Mode 21 MapSelectUI. The loading handoff is a boundary, not a fight.
+const actions=Object.freeze(["left","right","confirm"]);
+const targets=new Set(["left","right","center"]);
+const menuIds=Object.freeze(["random","xianshi","liuhunjie","jingyantin","shuangji","shihunjietongdao","jianchang",
+  "zoulang","muyecun","wenquan","pubu","louding","yuzhibocun","senlin","wuyingcun"]);
+const entranceMs=300;
+// Flash retries random indefinitely. Bound bad injected tapes without changing any
+// successful original draw: 32 consecutive random-index draws are vanishingly rare.
+const randomLimit=32;
+const emit=(events,e)=>events.push(Object.freeze(e));
+const mode40Confirmations=new WeakSet();
+const mode40Maps=new WeakSet();
+export const isStockMode40MapConfirmation=cue=>mode40Confirmations.has(cue);
+function finish(state){
+  if(state.mode!==40)return state;
+  state.latch=Object.freeze(state.latch);
+  const owned=Object.freeze(state);mode40Maps.add(owned);return owned;
+}
+
+export function stockMapSelectEntrance(elapsed){
+  if(elapsed<=0)return 0;
+  if(elapsed>=entranceMs)return 1;
+  const t=elapsed/entranceMs-1;
+  const back=1.70158;
+  return t*t*((back+1)*t+back)+1;
+}
+
+const pair=(values,label)=>{
+  if(!Array.isArray(values)||values.length!==2||values.some(id=>typeof id!=="string"||!id))
+    throw new TypeError(`Both mode21 ${label} must have been selected`);
+  return Object.freeze([...values]);
+};
+
+export function createStockMapSelect(maps,{now=0,latches=[],fighters,assists,mode=21}={}){
+  if(![21,22,40].includes(mode))throw new TypeError("Unsupported original map selection mode");
+  if(!Array.isArray(maps)||maps.length!==menuIds.length||
+    !menuIds.every((id,i)=>maps[i]?.id===id&&Boolean(maps[i].random)===(i===0))){
+    throw new TypeError("Original mode21 map order required");
+  }
+  const resolved=mode===40?Object.freeze(maps.map(map=>Object.freeze({...map}))):maps;
+  return finish({maps:resolved,mode,entered:now,phase:"enter",index:0,mapId:maps[0].id,selected:null,events:[],
+    fighters:pair(fighters,"fighters"),assists:pair(assists,"assists"),
+    latch:Object.fromEntries(actions.map(k=>[k,latches[0]?.[k]===true])),
+  });
+}
+
+function navigate(state,direction,events,via){
+  const delta=direction==="left"?-1:1;
+  state.index=(state.index+delta+state.maps.length)%state.maps.length;
+  state.mapId=state.maps[state.index].id;
+  emit(events,{type:"map-change",via,target:direction,index:state.index,mapId:state.mapId,soundId:via==="keyboard"?223:224});
+}
+function confirm(state,events,via,random){
+  let choice=state.maps[state.index],randomDraws=0;
+  while(choice.random){
+    if(randomDraws>=randomLimit)return;
+    const value=random();
+    if(!Number.isFinite(value)||value<0||value>=1)return;
+    randomDraws++;
+    choice=state.maps[Math.floor(value*state.maps.length)];
+  }
+  state.phase="loading-pending";
+  state.selected=choice.id;
+  const confirmed=Object.freeze({type:"map-confirm",via,soundId:224,mapId:choice.id,previewId:state.mapId,
+    fighters:state.fighters,assists:state.assists,randomDraws,...(state.mode!==21?{mode:state.mode}:{})});
+  if(state.mode===40)mode40Confirmations.add(confirmed);
+  events.push(confirmed);
+}
+
+export function updateStockMapSelect(previous,{now,animation=false,inputs=[],pointer,random=Math.random}={}){
+  if(previous.mode===40&&!mode40Maps.has(previous))throw new TypeError("Expected owned Mode40 map selector");
+  const state={...previous,latch:{...previous.latch}},events=[];
+  if(state.phase==="enter"&&now-state.entered>=entranceMs){
+    state.phase="map";
+    emit(events,{type:"map-input-ready",mode:state.mode,seat:1});
+  }
+  if(state.phase==="map"&&pointer&&targets.has(pointer.target)){
+    const {kind,target}=pointer;
+    if(kind==="mouse"){
+      emit(events,{type:"menu-focus",via:kind,target,soundId:223});
+    }else if(kind==="click"||kind==="touch"){
+      if(target==="center")confirm(state,events,kind,random);
+      else navigate(state,target,events,kind);
+    }
+  }
+  if(state.phase==="map"&&animation){
+    for(const action of actions){
+      const pressed=Boolean(inputs[0]?.[action]),edge=pressed&&!state.latch[action];
+      state.latch[action]=pressed;
+      if(!edge)continue;
+      if(action==="confirm")confirm(state,events,"keyboard",random);
+      else navigate(state,action,events,"keyboard");
+    }
+  }
+  return finish({...state,events:Object.freeze(events)});
+}

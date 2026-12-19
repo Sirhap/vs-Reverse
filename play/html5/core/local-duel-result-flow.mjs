@@ -14,7 +14,7 @@ export function createLocalDuelResult() {
 const start = (kind, frame, more = {}) => Object.freeze({ kind, frame, ...more });
 
 export function stepLocalDuelResult(state, {
-  opening, game, uiAnimation, p1, p2, winnerPoseReady = false, transitionDone = false, koCardCompleted = false, renderGame = true,
+  opening, game, uiAnimation, p1, p2, winnerPoseReady = false, transitionDone = false, koCardCompleted = false, renderGame = true, loserActionStateAtUi,
 }) {
   let { core, card, timeOverSeen, koSeen } = state;
   const events = [];
@@ -44,7 +44,7 @@ export function stepLocalDuelResult(state, {
   }
   if (koCardCompleted) update(releaseStockKoCard(core));
   const loser = core.result?.loser === 1 ? p1 : p2;
-  const sawDead = seeStockGroundKoDead(core, loser?.actionState);
+  const sawDead = seeStockGroundKoDead(core, loserActionStateAtUi===undefined?loser?.actionState:loserActionStateAtUi);
   const startedKoDelay = core !== sawDead.state;
   update(sawDead);
   const existingWinner = card?.kind === "winner";

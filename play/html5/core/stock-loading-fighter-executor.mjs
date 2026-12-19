@@ -1,0 +1,330 @@
+// Native resources for the scoped stock Mode21/22/40 Ichigo/Naruto queue.
+// Later-stage behavior and rematch are not admitted.
+import { isVerifiedOriginalWalkPack, findOriginalWalkCell } from "./original-walk-pack.mjs";
+import { isVerifiedOriginalJumpPack, findOriginalJumpCell } from "./original-jump-pack.mjs";
+import { isVerifiedOriginalFirstJPack, findOriginalFirstJCell } from "./original-first-j-pack.mjs";
+import { isVerifiedOriginalSecondJPack, findOriginalSecondJCell } from "./original-second-j-pack.mjs";
+import { isVerifiedOriginalNarutoGuardPack, findOriginalNarutoGuardCell } from "./original-naruto-guard-pack.mjs";
+import { isVerifiedOriginalLocal2pPack, findOriginalLocal2pCell } from "./original-local-2p-pack.mjs";
+import { isVerifiedOriginalKonActor, findOriginalKonActorCell } from "./original-kon-actor.mjs";
+import { isVerifiedOriginalKonAudio, getOriginalKonAudioBuffers, ORIGINAL_KON_AUDIO_IDS } from "./original-kon-audio.mjs";
+import { isVerifiedOriginalKonEffects, readOriginalKonEffectFrame } from "./original-kon-effects.mjs";
+import { isVerifiedOriginalKonOwnerBuffEffects, readOriginalKonOwnerBuffEffectFrame } from "./original-kon-owner-buff-effects.mjs";
+import { isVerifiedOriginalGarraAssist, findOriginalGarraAssistCell } from "./original-garra-assist.mjs";
+import { isVerifiedOriginalGarraAudio, getOriginalGarraAudioBuffers, ORIGINAL_GARRA_AUDIO_IDS } from "./original-garra-audio.mjs";
+import { isVerifiedOriginalGarraHitAudio, getOriginalGarraHitAudioBuffer } from "./original-garra-hit-audio.mjs";
+import { isVerifiedOriginalGarraEffects, readOriginalGarraEffectFrame } from "./original-garra-effects.mjs";
+import { isVerifiedOriginalMode21XianshiPack } from "./original-mode21-xianshi-resources.mjs";
+import { isVerifiedOriginalFightBgmTrack, getOriginalFightBgmBuffer } from "./original-stock-fight-bgm.mjs";
+import { isStockMode40LoadingReady } from "./stock-initial-loading-state.mjs";
+
+const guards=Object.freeze({
+  walk:isVerifiedOriginalWalkPack,jump:isVerifiedOriginalJumpPack,basic:isVerifiedOriginalFirstJPack,
+  chain:isVerifiedOriginalSecondJPack,guard:isVerifiedOriginalNarutoGuardPack,reciprocal:isVerifiedOriginalLocal2pPack,
+  actor:isVerifiedOriginalKonActor,audio:isVerifiedOriginalKonAudio,effects:isVerifiedOriginalKonEffects,buff:isVerifiedOriginalKonOwnerBuffEffects,
+});
+const garraGuards=Object.freeze({
+  actor:isVerifiedOriginalGarraAssist,audio:isVerifiedOriginalGarraAudio,hitAudio:isVerifiedOriginalGarraHitAudio,
+  effects:isVerifiedOriginalGarraEffects,common:isVerifiedOriginalKonEffects,
+});
+const ownedRecords=new WeakSet(),ownedKonRecords=new WeakSet(),ownedGarraRecords=new WeakSet(),ownedMapRecords=new WeakSet(),ownedBgmRecords=new WeakSet();
+const ownedBattleResources=new WeakSet(),bundleReceipts=new WeakMap();
+export function ownsStockBattleLoadingReceipts(resources,receipts){
+  const own=bundleReceipts.get(resources);
+  return ownedBattleResources.has(resources)&&!!own&&Array.isArray(receipts)&&receipts.length===6&&
+    own.every((r,i)=>r===receipts[i]);
+}
+export const isVerifiedStockBattleResources=resources=>ownedBattleResources.has(resources);
+const mapRoles=Object.freeze(["background","stage-geometry","foreground"]);
+const bgmLineup=Object.freeze([
+  Object.freeze({id:"ichigo",url:"assets/bgm/ichigo.mp3",rate:1}),
+  Object.freeze({id:"naruto",url:"assets/bgm/minren.mp3",rate:1}),
+  Object.freeze({id:"map",url:"assets/bgm/city.mp3",rate:1}),
+]);
+const garraRoles=Object.freeze(["actor-timeline","detached-attacker","actor-and-effect-audio","type5-contact-audio","portal-and-hit-effects","common-bisha"]);
+const konRoles=Object.freeze(["actor-timeline","actor-and-effect-audio","portal-and-bisha","owner-power-effects"]);
+const fixedSeatIdentity=Object.freeze({1:"ichigo",2:"naruto"});
+const roleIds=Object.freeze({
+  ichigo:Object.freeze(["idle","walk","jump","first-j","second-j","standing-hurt"]),
+  naruto:Object.freeze(["idle","walk","jump","first-j","ground-guard","standing-hurt"]),
+});
+
+function isDrawable(packed,id){
+  return typeof packed?.images?.[id]==="object"&&packed.images[id]!==null;
+}
+
+function validateFighterPacks(id,packs){
+  if(!Object.hasOwn(roleIds,id)||!packs)return false;
+  for(const key of ["walk","jump","basic","reciprocal"]){
+    if(!guards[key](packs[key])||!isDrawable(packs[key],id))return false;
+  }
+  if(!findOriginalWalkCell(packs.walk,id,"stand",1)||!findOriginalWalkCell(packs.walk,id,"walk",10)||
+    !findOriginalJumpCell(packs.jump,id,54))return false;
+  if(id==="ichigo"){
+    return guards.chain(packs.chain)&&isDrawable(packs.chain,id)&&
+      Boolean(findOriginalFirstJCell(packs.basic,id,"attack",131)&&findOriginalSecondJCell(packs.chain,id,148)&&
+        findOriginalLocal2pCell(packs.reciprocal,id,"hurt",777));
+  }
+  return guards.guard(packs.guard)&&isDrawable(packs.guard,id)&&
+    Boolean(findOriginalLocal2pCell(packs.reciprocal,id,"attack",132)&&findOriginalNarutoGuardCell(packs.guard,1018)&&
+      findOriginalFirstJCell(packs.basic,id,"hurt",1033));
+}
+
+function validateKonPacks(packs){
+  if(!packs||!["actor","audio","effects","buff"].every(name=>guards[name](packs[name])))return false;
+  const {actor,audio,effects,buff}=packs;
+  const sounds=getOriginalKonAudioBuffers(audio);
+  return actor.image.width>0&&actor.image.height>0&&
+    [2,37,62,69,100].every(frame=>findOriginalKonActorCell(actor,frame)?.sw>0)&&
+    ORIGINAL_KON_AUDIO_IDS.every(id=>sounds?.[id]?.length>0)&&
+    Boolean(readOriginalKonEffectFrame(effects,"portal",0)?.cell&&readOriginalKonEffectFrame(effects,"flash",0)?.cell&&
+      readOriginalKonOwnerBuffEffectFrame(buff,"grant",0)?.cell&&readOriginalKonOwnerBuffEffectFrame(buff,"sustain",0)?.cell);
+}
+
+function validateGarraPacks(packs){
+  if(!packs||!Object.entries(garraGuards).every(([name,verify])=>verify(packs[name])))return false;
+  const {actor,audio,hitAudio,effects,common}=packs;
+  const sounds=getOriginalGarraAudioBuffers(audio);
+  return isDrawable(actor,"actor")&&isDrawable(actor,"attacker")&&
+    [2,16,38,44,83].every(frame=>findOriginalGarraAssistCell(actor,"actor",frame)?.sw>0)&&
+    [1,7,9,29].every(frame=>findOriginalGarraAssistCell(actor,"attacker",frame)?.sw>0)&&
+    ORIGINAL_GARRA_AUDIO_IDS.every(id=>sounds?.[id]?.length>0)&&getOriginalGarraHitAudioBuffer(hitAudio)?.length===9216&&
+    Boolean(readOriginalGarraEffectFrame(effects,"naruto-portal",0)?.cell&&readOriginalGarraEffectFrame(effects,"hit-type5",0)?.cell&&
+      readOriginalKonEffectFrame(common,"flash",0)?.cell);
+}
+
+function sameTrack(a,b){
+  return a?.id===b.id&&a.url===b.url&&a.rate===b.rate;
+}
+function canonicalBgmJob(job){
+  return Array.isArray(job.tracks)&&job.tracks.length===bgmLineup.length&&
+    bgmLineup.every((track,i)=>sameTrack(job.tracks[i],track));
+}
+
+export function isVerifiedStockBgmLoadingReceipt(receipt){
+  return ownedBgmRecords.has(receipt);
+}
+
+export function isVerifiedStockMapLoadingReceipt(receipt){
+  return ownedMapRecords.has(receipt);
+}
+
+export function isVerifiedStockGarraLoadingReceipt(receipt){
+  return ownedGarraRecords.has(receipt);
+}
+
+export function isVerifiedStockKonLoadingReceipt(receipt){
+  return ownedKonRecords.has(receipt);
+}
+
+export function isVerifiedStockFighterLoadingReceipt(receipt){
+  return ownedRecords.has(receipt);
+}
+
+// `loadFighterPacks` is a caller-owned factory of fresh native pack instances
+// using audited pins. Promise completion alone is insufficient. The branded
+// results are retained and disposed along with this session; do not pass in
+// pre-existing packs owned by another battle or view.
+export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks,loadGarraPacks,loadMapPack,loadBgmTrack,onCallback,onBoundary,mode=21}={}){
+  if(![21,22,40].includes(mode))throw new TypeError("Original executor mode required");
+  if(typeof loadFighterPacks!=="function"||(loadKonPacks!=null&&typeof loadKonPacks!=="function")||
+      (loadGarraPacks!=null&&typeof loadGarraPacks!=="function")||(loadMapPack!=null&&typeof loadMapPack!=="function")||
+      (loadBgmTrack!=null&&typeof loadBgmTrack!=="function")||typeof onCallback!=="function"||typeof onBoundary!=="function"){
+    throw new TypeError("Original fighter resource loader and lifecycle callbacks required");
+  }
+  const controller=new AbortController(), retained=new Set(), seen=new WeakSet(), receipts=[], handled=[], handledJobs=[];
+  let active=null,stopped=null,queueTotal=null,fighterDispatched=0,assistDispatched=0,mapDispatched=0;
+  let bgmDispatched=0,bgmTracksDispatched=0,claimed=false;
+  function retain(pack,keep){
+    if(keep)retained.add(pack);
+    else if(!retained.has(pack))pack.dispose?.();
+  }
+  function release(packs,{keep=false,isGarra=false,isMap=false}={}){
+    if(isMap){
+      if(isVerifiedOriginalMode21XianshiPack(packs))retain(packs,keep);
+      return;
+    }
+    const visited=new Set();
+    for(const [key,isVerified] of Object.entries(isGarra?garraGuards:guards)){
+      const value=packs?.[key];
+      if(visited.has(value)||!isVerified(value))continue;
+      visited.add(value);
+      retain(value,keep);
+    }
+  }
+  function stop(job,reason){
+    stopped=Object.freeze({type:"loading-resource-boundary",job,reason});
+    onBoundary(stopped);
+  }
+  function failResource(job,reason){
+    active=null;
+    stopped=Object.freeze({type:"loading-resource-error",job,reason});
+    onCallback(Object.freeze({type:"fail",job,error:reason}));
+  }
+  function completeResource(job,receipt,brand,resources){
+    brand.add(receipt);
+    receipts.push(receipt);
+    handled.push(resources);
+    handledJobs.push(job);
+    active=null; // reducer may synchronously dispatch next resource
+    onCallback(Object.freeze({type:"complete",job,receipt}));
+  }
+  function requestBgm(track){
+    if(controller.signal.aborted)return Promise.resolve(null);
+    bgmTracksDispatched++;
+    try{
+      return Promise.resolve(loadBgmTrack({...track,signal:controller.signal})).then(pack=>pack,()=>null);
+    }catch{return Promise.resolve(null);}
+  }
+  async function runBgm(job){
+    let pending=requestBgm(bgmLineup[0]);
+    const sounds=[];
+    for(const [i,track] of bgmLineup.entries()){
+      const pack=await pending;
+      const branded=isVerifiedOriginalFightBgmTrack(pack);
+      if(controller.signal.aborted||job!==active){
+        if(branded)retain(pack,false);
+        return;
+      }
+      if(!branded||!sameTrack(pack,track)||!(getOriginalFightBgmBuffer(pack)?.length>0)){
+        if(branded)retain(pack,false);
+        // Refuse a partial native ready receipt; original SWF logs and
+        // skips failed optional tracks, outside this verified queue scope.
+        failResource(job,"bgm-track-unverified");
+        return;
+      }
+      retain(pack,true);
+      sounds.push(pack);
+      const last=i===bgmLineup.length-1;
+      if(last){
+        const receipt=Object.freeze({id:null,seat:null,scope:"stock-original-fight-bgm",tracks:bgmLineup});
+        completeResource(job,receipt,ownedBgmRecords,Object.freeze([...sounds]));
+      }else{
+        // ZipAssetLoader.loadSound calls back(sound) first; SoundCtrl's
+        // loadBack begins the next native track before process(1) runs.
+        pending=requestBgm(bgmLineup[i+1]);
+      }
+      if(!controller.signal.aborted){
+        // On the final track, this is intentionally late: reducer's active
+        // job is no longer BGM. Preserve callback order, not an invented bar.
+        onCallback(Object.freeze({type:"progress",job,value:1,track,late:last}));
+      }
+    }
+  }
+  function settle(job,packs,loadThrew){
+    const isKon=job.kind==="assist"&&job.id==="kon",isGarra=job.kind==="assist"&&job.id==="garra",isMap=job.kind==="map";
+    if(controller.signal.aborted||job!==active){release(packs,{isGarra,isMap});return;}
+    if(loadThrew||!(isMap?isVerifiedOriginalMode21XianshiPack(packs):isKon?validateKonPacks(packs):
+        isGarra?validateGarraPacks(packs):validateFighterPacks(job.id,packs))){
+      release(packs,{isGarra,isMap});
+      const reason=isMap?"map-pack-unverified":isKon?"kon-packs-unverified":isGarra?"garra-packs-unverified":"fighter-packs-unverified";
+      failResource(job,reason);
+      return;
+    }
+    release(packs,{keep:true,isGarra,isMap});
+    // ZipAssetLoader dispatches exactly progress(1) before the actor success
+    // callback. LoadingState does not pass a progress delegate for the map.
+    if(!isMap)onCallback(Object.freeze({type:"progress",job,value:1}));
+    if(controller.signal.aborted||job!==active)return;
+    const receipt=Object.freeze(isKon?{id:job.id,seat:job.seat,scope:"stock-kon-assist-resources",roles:konRoles}:
+      isGarra?{id:job.id,seat:job.seat,scope:"stock-garra-assist-resources",roles:garraRoles}:
+      isMap?{id:job.id,seat:null,scope:"stock-xianshi-stage-resources",roles:mapRoles}:
+      {id:job.id,seat:job.seat,scope:"stock-native-actor-resources",roles:roleIds[job.id]});
+    completeResource(job,receipt,isKon?ownedKonRecords:isGarra?ownedGarraRecords:isMap?ownedMapRecords:ownedRecords,packs);
+  }
+  function dispatch(event){
+    const job=event?.job;
+    if(controller.signal.aborted||claimed||stopped||active||event?.type!=="load-job"||
+      !job||typeof job!=="object"||seen.has(job)||!Number.isInteger(event.number)||
+      event.number!==receipts.length+1||![5,6].includes(event.total)||
+      (queueTotal!==null&&event.total!==queueTotal))return false;
+    if(event.number>6)return false;
+    const expectedKind=event.number<=2?"fighter":event.number<=4?"assist":event.number===5?"map":"fight-bgm";
+    const expectedSeat=event.number>=5?null:((event.number-1)%2)+1;
+    if(job.kind!==expectedKind||job.seat!==expectedSeat||
+      (expectedKind==="fight-bgm"?job.id!==null:typeof job.id!=="string"||!job.id))return false;
+    seen.add(job);
+    queueTotal=event.total;
+    if(mode===40&&event.total!==6&&job.id===fixedSeatIdentity[job.seat]){
+      stop(job,"training-queue-not-ported");
+      return true;
+    }
+    let load=loadFighterPacks;
+    if(job.kind==="fight-bgm"){
+      if(!loadBgmTrack||!isVerifiedStockMapLoadingReceipt(receipts[4])||!canonicalBgmJob(job)){
+        stop(job,"bgm-not-ported");
+        return true;
+      }
+      bgmDispatched++;
+      active=job;
+      void runBgm(job);
+      return true;
+    }
+    if(job.kind==="map"){
+      if(event.total!==6||job.id!=="xianshi"||!loadMapPack||!isVerifiedStockGarraLoadingReceipt(receipts[3])){
+        stop(job,"map-not-ported");
+        return true;
+      }
+      load=loadMapPack;
+      mapDispatched++;
+    }else if(job.kind==="assist"){
+      if(event.total===6&&event.number===3&&job.id==="kon"&&loadKonPacks)load=loadKonPacks;
+      else if(event.total===6&&event.number===4&&job.id==="garra"&&loadGarraPacks&&
+        isVerifiedStockKonLoadingReceipt(receipts[2]))load=loadGarraPacks;
+      else {
+        stop(job,"assist-not-ported");
+        return true;
+      }
+      assistDispatched++;
+    }else{
+      if(job.id!==fixedSeatIdentity[job.seat]){
+        stop(job,"fighter-not-ported");
+        return true;
+      }
+      fighterDispatched++;
+    }
+    active=job;
+    const params=job.kind==="map"?{id:job.id,signal:controller.signal}:{id:job.id,seat:job.seat,signal:controller.signal};
+    Promise.resolve().then(()=>controller.signal.aborted?null:load(params))
+      .then(packs=>settle(job,packs,false),()=>settle(job,null,true));
+    return true;
+  }
+  // Internal resource custody only. The future battle host must also prove
+  // the real terminal transition, original intros, and newest eligible scene.
+  // Render/read APIs never receive this bundle via public window witnesses.
+  function takeReady(loading){
+    if(claimed||controller.signal.aborted||stopped||active||loading?.phase!=="ready-boundary"||
+      loading.mode!==mode||loading.completed!==6||loading.total!==6||loading.activeJob!==null||
+      loading.fighters?.join(",")!=="ichigo,naruto"||loading.assists?.join(",")!=="kon,garra"||loading.mapId!=="xianshi"||
+      receipts.length!==6||handled.length!==6||!isVerifiedStockFighterLoadingReceipt(receipts[0])||
+      !isVerifiedStockFighterLoadingReceipt(receipts[1])||!isVerifiedStockKonLoadingReceipt(receipts[2])||
+      !isVerifiedStockGarraLoadingReceipt(receipts[3])||!isVerifiedStockMapLoadingReceipt(receipts[4])||
+      !isVerifiedStockBgmLoadingReceipt(receipts[5]))return null;
+    // For the new training queue, require a genuine timed LoadingState
+    // boundary whose completed jobs are the exact same jobs that issued
+    // these six validated resource receipts. A structural lookalike is not
+    // a claim, nor is a genuine ready state from a different loading owner.
+    if(mode===40&&(!isStockMode40LoadingReady(loading)||loading.completedJobs.length!==6||loading.completedReceipts?.length!==6||
+      handledJobs.some((job,i)=>job!==loading.completedJobs[i]||receipts[i]!==loading.completedReceipts[i])))return null;
+    const [p1,p2,kon,garra,map,bgm]=handled;
+    if(p1.walk===p2.walk||p1.jump===p2.jump||!validateFighterPacks("ichigo",p1)||!validateFighterPacks("naruto",p2)||
+      !validateKonPacks(kon)||!validateGarraPacks(garra)||!isVerifiedOriginalMode21XianshiPack(map)||
+      !bgmLineup.every((track,i)=>isVerifiedOriginalFightBgmTrack(bgm[i])&&sameTrack(bgm[i],track)))return null;
+    const ownership=[...retained];
+    const granted=Object.freeze({mode,p1,p2,kon,garra,map,bgm,
+      dispose(){if(ownedBattleResources.delete(granted))for(const pack of ownership)pack.dispose?.();}});
+    ownedBattleResources.add(granted);bundleReceipts.set(granted,Object.freeze(receipts.slice()));
+    claimed=true;retained.clear();
+    return granted;
+  }
+  return Object.freeze({dispatch,takeReady,snapshot:()=>Object.freeze({
+    dispatched:fighterDispatched+assistDispatched+mapDispatched+bgmDispatched,fighterDispatched,assistDispatched,mapDispatched,
+    bgmDispatched,bgmTracksDispatched,active,
+    receipts:Object.freeze([...receipts]),stopped,disposed:controller.signal.aborted,
+  }),dispose(){
+    controller.abort();
+    active=null;
+    for(const pack of retained)pack.dispose?.();
+    retained.clear();
+  }});
+}

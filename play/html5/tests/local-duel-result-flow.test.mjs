@@ -32,3 +32,18 @@ test("winner card advances at original native pace but does not fabricate victor
   assert.equal(rows.at(-1).core.p1Wins,1);
   assert.ok(rows.every(r=>!r.events.some(e=>e.type==="winner-pose"||e.type==="transition-in")));
 });
+
+test("the signed rematch KO winner UI observes death on the next scheduled wall",()=>{
+  let state=createLocalDuelResult();
+  const game={phase:"ko-result",ko:{result:{cause:"ko",winner:1,loser:2},loserAlive:false,loserHp:0}};
+  const input={opening:open,game,uiAnimation:false,p1:{hp:1000,actionState:0},p2:{hp:0,actionState:30}};
+  state=stepLocalDuelResult(state,{...input,koCardCompleted:true,loserActionStateAtUi:23});
+  assert.equal(state.core.presentation,"ko-await-dead");
+  state=stepLocalDuelResult(state,{...input,loserActionStateAtUi:30});
+  assert.equal(state.core.winnerDelay,120);
+  for(let i=0;i<119;i++)state=stepLocalDuelResult(state,{...input,loserActionStateAtUi:30});
+  assert.equal(state.card,null);
+  state=stepLocalDuelResult(state,{...input,loserActionStateAtUi:30});
+  assert.equal(state.card.kind,"winner");
+  assert(state.events.some(e=>e.type==="show-win-marks"&&e.wins===1));
+});

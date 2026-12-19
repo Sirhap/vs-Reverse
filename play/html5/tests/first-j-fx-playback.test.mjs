@@ -48,3 +48,11 @@ test("guard selects original block channel and facing, never normal-hit audio or
     drawImage: image => calls.push(image) });
   assert.deepEqual(calls, [[-1, 1], guardAtlas]);
 });
+
+test("type-2 incoming uses the guard strip's own eight-frame lifespan", () => {
+  const fx=createFirstJFx({frames:Array.from({length:10},()=>({})),atlas:{},hitType:2,
+    guardFrames:Array.from({length:8},()=>({})),guardAtlas:{},play(){}});
+  fx.advance({animation:false,contact:{kind:"block",hitType:2,hitCenter:{x:1,y:2},effectFacing:-1}});
+  for(let i=1;i<=8;i++){fx.advance({animation:true});assert.equal(fx.witness()?.frame,i);}
+  fx.advance({animation:true});assert.equal(fx.witness(),null);
+});

@@ -1,0 +1,54 @@
+// Source-backed Mode40 loading pipeline. This bounded verified fixture has
+// no battle build authority and never substitutes unsupported roster choices.
+import * as assets from "./original-loading-chrome.mjs";
+import * as panels from "./original-loading-selection-panels.mjs";
+import * as catalog from "./original-loading-catalog.mjs";
+import * as audioSource from "./original-loading-audio.mjs";
+import * as motionApi from "./original-loading-motion.mjs";
+import * as transitions from "./original-settlement-transition.mjs";
+import * as state from "./stock-initial-loading-state.mjs";
+import * as transfer from "./stock-selection-loading-transfer.mjs";
+import {createStockLoadingAudio} from "./stock-loading-audio.mjs";
+import {drawStockLoadingEntrance} from "./stock-loading-entrance-paint.mjs";
+import {createStockLoadingFighterExecutor} from "./stock-loading-fighter-executor.mjs";
+import {loadOriginalMode21FighterPacks} from "./original-mode21-fighter-resources.mjs";
+import {loadOriginalMode21KonPacks} from "./original-mode21-kon-resources.mjs";
+import {loadOriginalMode21GarraPacks} from "./original-mode21-garra-resources.mjs";
+import {loadOriginalMode21XianshiPack} from "./original-mode21-xianshi-resources.mjs";
+import {loadOriginalFightBgmTrack} from "./original-stock-fight-bgm.mjs";
+
+function admitChoice(choice){
+  return choice?.mode===40&&choice.mapId==="xianshi"&&choice.fighters?.length===2&&
+    choice.fighters[0]==="ichigo"&&choice.fighters[1]==="naruto"&&choice.assists?.length===2&&
+    choice.assists[0]==="kon"&&choice.assists[1]==="garra";
+}
+export async function loadOriginalTrainingLoadingBoundary(ctx){
+  const [chrome,labels,model,sound,transition]=await Promise.all([
+    assets.loadOriginalLoadingChrome(),panels.loadOriginalLoadingSelectionPanels(),catalog.loadOriginalLoadingCatalog(),
+    audioSource.loadOriginalLoadingAudio(),transitions.loadStockSettlementTransition(transitions.TRANSITION_PIN),
+  ]);
+  let motion=null;
+  const dispose=()=>{
+    for(const o of [chrome,labels,motion])o?.dispose?.();
+    if(!transition?.dispose)for(const b of Object.values(transition?.images??{}))b.close?.();
+    else transition.dispose();
+  };
+  if(!assets.isVerifiedOriginalLoadingChrome(chrome)||!panels.isVerifiedOriginalLoadingSelectionPanels(labels)||
+     !catalog.isVerifiedOriginalLoadingCatalog(model)||!audioSource.isVerifiedOriginalLoadingAudio(sound)||
+     !transitions.isVerifiedStockSettlementTransition(transition)){dispose();return null;}
+  motion=await motionApi.loadOriginalLoadingMotion(chrome);
+  if(!motionApi.isVerifiedOriginalLoadingMotion(motion)){dispose();return null;}
+  const audio=createStockLoadingAudio(sound);
+  return Object.freeze({
+    chrome,panels:labels,catalog:model,state,transfer,motion,audio,admitChoice,
+    resources:Object.freeze({create:createStockLoadingFighterExecutor,load:loadOriginalMode21FighterPacks,loadKon:loadOriginalMode21KonPacks,
+      loadGarra:loadOriginalMode21GarraPacks,loadMap:loadOriginalMode21XianshiPack,loadBgm:loadOriginalFightBgmTrack}),
+    draw:drawStockLoadingEntrance,
+    paintTransition(overlay){
+      const r=transitions.findStockSettlementTransition(transition,overlay.direction,overlay.frame);
+      if(!r||r.blank)return;
+      ctx.drawImage(transition.images[overlay.direction],r.sx,r.sy,r.sw,r.sh,r.x,r.y,r.width,r.height);
+    },
+    dispose(){audio.destroy();dispose();},
+  });
+}

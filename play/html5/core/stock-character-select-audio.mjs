@@ -1,0 +1,129 @@
+// Audio is sourced from the verified original selection contents. Call unlock
+// in the trusted match-start activation, but start only at real select entry.
+function validGain(value) {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 1)
+    throw new RangeError("Audio gain must be a number from 0 to 1");
+  return value;
+}
+
+export function createStockCharacterSelectAudio(buffers,{acceptedCueIds=[223,224],musicGain=.7,sfxGain=.7}={}) {
+  musicGain=validGain(musicGain);
+  sfxGain=validGain(sfxGain);
+  const cueIds=new Set(acceptedCueIds);
+  if (!buffers?.music || !acceptedCueIds.every(id=>buffers[id]))
+    throw new TypeError("Original selection AudioBuffers required");
+
+  let context = null, resuming = null, music = null;
+  let active = false, destroyed = false;
+  const cues = new Set();
+  let queued = [];
+
+  function detach(voice) {
+    voice.source.onended = null;
+    voice.source.disconnect();
+    voice.gain.disconnect();
+  }
+
+  function halt(voice) {
+    if (!voice) return;
+    detach(voice);
+    voice.source.stop();
+  }
+
+  function closeWhenDrained() {
+    if (!destroyed || cues.size || !context) return;
+    if (context.state !== "closed") void context.close().catch(() => {});
+    context = null;
+  }
+
+  function emit(id, level, loop = false) {
+    if (!active || context?.state !== "running") return;
+    const source = context.createBufferSource(), gain = context.createGain();
+    source.buffer = buffers[id];
+    source.loop = loop;
+    gain.gain.value = level;
+    source.connect(gain).connect(context.destination);
+    const voice = {source, gain};
+    source.onended = () => {
+      if (music === voice) music = null;
+      cues.delete(voice);
+      detach(voice);
+      closeWhenDrained();
+    };
+    source.start();
+    return voice;
+  }
+
+  function flush() {
+    if (!active || context?.state !== "running") return;
+    if (!music) music = emit("music", musicGain, true);
+    for (const {id, level} of queued) {
+      const voice = emit(id, level);
+      if (voice) cues.add(voice);
+    }
+    queued = [];
+  }
+
+  function stopMusic() {
+    active = false;
+    queued = [];
+    halt(music);
+    music = null;
+  }
+
+  function stop() {
+    stopMusic();
+    for (const voice of cues) halt(voice);
+    cues.clear();
+    closeWhenDrained();
+  }
+
+  return Object.freeze({
+    unlock() {
+      const Audio = globalThis.AudioContext ?? globalThis.webkitAudioContext;
+      if (destroyed || !Audio) return Promise.resolve(false);
+      try {
+        context ??= new Audio();
+        if (context.state === "running") { flush(); return Promise.resolve(true); }
+        if (resuming) return resuming;
+        resuming = context.resume().then(() => {
+          flush();
+          return !destroyed && context?.state === "running";
+        }).catch(() => false).finally(() => { resuming = null; });
+        return resuming;
+      } catch {
+        return Promise.resolve(false);
+      }
+    },
+    start() {
+      if (destroyed || active) return;
+      active = true;
+      flush();
+    },
+    play(id) {
+      if (!active || !cueIds.has(id)) return;
+      const voice = emit(id, sfxGain);
+      if (voice) cues.add(voice);
+      else if (resuming && queued.length < 16) queued.push({id,level:sfxGain});
+    },
+    setMusicGain(value) {
+      if (destroyed) return;
+      musicGain = validGain(value);
+      if (music) music.gain.gain.value = musicGain;
+    },
+    setSfxGain(value) {
+      if (!destroyed) sfxGain = validGain(value);
+    },
+    stopMusic,
+    stop,
+    destroy({preserveCues=false}={}) {
+      if (destroyed) return;
+      destroyed = true;
+      // SoundCtrl.BGM(null) does not stop channels started by playSwcSound.
+      // Preserve those tails for the normal loading handoff, but stop them on
+      // a full host teardown or interrupted preview.
+      if (preserveCues) { stopMusic(); closeWhenDrained(); }
+      else stop();
+    },
+  });
+}

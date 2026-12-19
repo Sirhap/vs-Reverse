@@ -17,6 +17,38 @@
     <button type="button" data-key="KeyD" aria-label="向右走">→</button>
     <button type="button" data-key="KeyK" aria-label="跳跃" hidden>跳</button>
   </div>
+  <div id="rukia-practice-controls" aria-label="露琪亚练习触控" hidden>
+    <button type="button" data-key="KeyA" aria-label="向左走">←</button>
+    <button type="button" data-key="KeyD" aria-label="向右走">→</button>
+    <button type="button" data-key="KeyK" aria-label="跳跃">跳</button>
+    <button type="button" data-key="KeyJ" aria-label="普通攻击">攻</button>
+    <button type="button" data-key="KeyU" aria-label="露琪亚空中技能" hidden>技</button>
+    <button type="button" data-practice-pause-toggle aria-label="暂停练习" hidden>暂停</button>
+    <button type="button" data-key="KeyS" aria-label="露琪亚格挡" hidden>防</button>
+    <output id="rukia-practice-stamina" aria-label="露琪亚当前体力" hidden></output>
+    <button type="button" data-key="Numpad1" aria-label="鸣人普攻" hidden>2P 攻</button>
+    <output id="rukia-practice-player-hp" aria-label="露琪亚当前血量" hidden></output>
+    <output id="rukia-practice-hp" aria-label="鸣人当前血量"></output>
+  </div>
+  <div id="rukia-air-controls" aria-label="露琪亚空中攻击练习" hidden>
+    <button type="button" data-key="KeyA" aria-label="露琪亚向左" hidden>←</button>
+    <button type="button" data-key="KeyD" aria-label="露琪亚向右" hidden>→</button>
+    <button type="button" data-key="KeyK" aria-label="露琪亚跳跃">跳</button>
+    <button type="button" data-key="KeyJ" aria-label="露琪亚空中普攻">空攻</button>
+    <button type="button" data-key="KeyU" aria-label="露琪亚空中技能" hidden>技</button>
+  </div>
+  <div id="rukia-ground-controls" aria-label="露琪亚地面技能练习" hidden>
+    <button type="button" data-key="KeyA" aria-label="露琪亚向左">←</button>
+    <button type="button" data-key="KeyD" aria-label="露琪亚向右">→</button>
+    <button type="button" data-key="KeyJ" aria-label="露琪亚地面普攻" hidden>攻</button>
+    <button type="button" data-key="KeyU" aria-label="露琪亚地面技能">技</button>
+  </div>
+  <div id="rukia-hurt-controls" aria-label="露琪亚受击验证" hidden>
+    <button type="button" data-key="KeyS" aria-label="露琪亚格挡" hidden>防</button>
+    <button type="button" data-key="Numpad1" aria-label="鸣人首段普攻">攻</button>
+    <output id="rukia-guard-stamina" aria-label="露琪亚当前体力" hidden></output>
+    <output id="rukia-hurt-hp" aria-label="露琪亚当前血量"></output>
+  </div>
   <div id="attack-controls" aria-label="首段普攻验证触控" hidden>
     <button type="button" data-key="KeyJ" aria-label="普通攻击">攻</button>
     <button type="button" data-key="KeyS" aria-label="鸣人防御" hidden>防</button>
@@ -28,6 +60,7 @@
       <button type="button" data-key="KeyD" aria-label="一号向右">→</button>
       <button type="button" data-key="KeyK" aria-label="一号跳跃">跳</button>
       <button type="button" data-key="KeyJ" aria-label="一号普攻">攻</button>
+      <button type="button" data-key="KeyO" aria-label="一号召唤援助" hidden>援</button>
     </div>
     <div class="seat p2" aria-label="二号玩家">
       <button type="button" data-key="ArrowLeft" aria-label="二号向左">←</button>
@@ -35,8 +68,10 @@
       <button type="button" data-key="Numpad2" aria-label="二号跳跃">跳</button>
       <button type="button" data-key="ArrowDown" aria-label="二号防御">防</button>
       <button type="button" data-key="Numpad1" aria-label="二号普攻" hidden>攻</button>
+      <button type="button" data-key="Numpad6" aria-label="二号召唤援助" hidden>援</button>
     </div>
   </div>
+  <button type="button" data-training-pause-toggle aria-label="暂停练习" hidden>暂停</button>
   <button type="button" class="round-start" data-round-start hidden>开始原版开场对照</button>
   <p id="asset-status" role="status">正在校验原版 3.3 素材…</p>
 </main>

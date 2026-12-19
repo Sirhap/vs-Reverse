@@ -5,6 +5,7 @@ import { readIchigoNarutoJ1TargetBody, resolveNarutoJ1Contact } from "./stock-na
 import { readStockGuardBody, resolveStockGuardContact, applyStockGuardContact } from "./stock-guard.mjs";
 import { beginStockNormalJKo } from "./stock-normal-j-ko.mjs";
 import { applyLocalStockHurt } from "./local-duel-actors.mjs";
+import { applyStockKonOwnerPower } from "./stock-kon-owner-power.mjs";
 
 function body(actor) {
   if (actor.cachedBodyFrame !== actor.frame) return null;
@@ -37,32 +38,40 @@ export function pushLocalStockBodies(p1, p2) {
   return push ? { p1: { ...p1, x: push.xA }, p2: { ...p2, x: push.xB } } : { p1, p2 };
 }
 
-export function resolveLocalStockContacts(p1, p2, { animation, allowOrdinaryGroundKo = false }) {
+export function resolveLocalStockContacts(p1, p2, { animation, allowOrdinaryGroundKo = false, konOwnerBuff = null,suppressContacts=false,trackQi=false,timeoutHpLocked=false }) {
   const result = { p1, p2, contacts: [] };
-  if (!animation) return result;
+  if (!animation||suppressContacts) return result;
   const a = sourceActor(p1), b = sourceActor(p2);
   const ichigoActive = (a.actionLabel === "砍1" && a.frame >= 131 && a.frame <= 132) ||
     (a.actionLabel === "砍2" && a.frame >= 148 && a.frame <= 149);
   const narutoActive = b.actionLabel === "砍1" && b.frame >= 132 && b.frame <= 133;
   // Simultaneous active trades are outside this initial dual-session slice.
   if (ichigoActive && narutoActive) return result;
+  if(timeoutHpLocked&&(!ichigoActive||a.frame!==131||a.actionLabel!=="砍1"||b.active!=="move"||
+    b.pose!=="idle"||!a.alive||!b.alive||b.hp<=0||konOwnerBuff))return result;
+  const boosted=ichigoActive&&konOwnerBuff?.finished===false;
   if (ichigoActive && b.active === "guard") {
+    if(boosted)return result;
     const block = resolveStockGuardContact({ animationTick: true, attacker: a, victim: b });
     if (block?.kind === "block") {
       const guarded = applyStockGuardContact(b, block);
-      if (guarded) return { p1, p2: guarded, freeze: 3, contacts: [Object.freeze({
+      if (guarded) return { p1:trackQi?{...p1,qi:Math.min(300,(p1.qi??0)+block.attackerQiGain)}:p1, p2: guarded, freeze: 3, contacts: [Object.freeze({
         ...block, id: block.hitVO.id, attacker: "p1", target: "p2",
         sourceFrame: a.frame, hitType: block.hitVO.hitType,
       })] };
     }
     return result;
   }
-  const hit = ichigoActive ? (a.actionLabel === "砍2" ? resolveStockSecondJContact : resolveStockFirstJContact)({
+  let hit = ichigoActive ? (a.actionLabel === "砍2" ? resolveStockSecondJContact : resolveStockFirstJContact)({
     animationTick: true, attacker: a, victim: b,
   }) : narutoActive ? resolveNarutoJ1Contact({
     animationTick: true, opposingPair: true, counterContact: false, attacker: b, victim: a,
   }) : null;
+  if(boosted)hit=applyStockKonOwnerPower(hit,konOwnerBuff);
   if (!hit) return result;
+  // HP permission is already locked by the real timer receipt. This does
+  // not suppress strict collision, ordinary hurt, freeze, or effects.
+  if(timeoutHpLocked)hit={...hit,hpAfter:hit.hpBefore,hpLost:0,hpLocked:true};
   if (hit.hpAfter <= 0) {
     if (!allowOrdinaryGroundKo) return result;
     const attacker = ichigoActive ? a : b, victim = ichigoActive ? b : a;
@@ -78,9 +87,12 @@ export function resolveLocalStockContacts(p1, p2, { animation, allowOrdinaryGrou
       ko:death, contacts:[Object.freeze({ ...hit, id:hit.hitVO.id, kind:"ko", hitType:hit.hitVO.hitType,
         attacker:ichigoActive?"p1":"p2",target:ichigoActive?"p2":"p1",sourceFrame:attacker.frame })] };
   }
+  const award=(actor,n)=>({...actor,qi:Math.min(300,(actor.qi??0)+n)});
+  const aQi=hit.ownerQiDelta??Math.min(15,hit.hitVO.power*.17),bQi=hit.targetQiDelta??Math.min(20,hit.hitVO.power*.08);
+  const d1=narutoActive?applyLocalStockHurt(p1,hit):p1,d2=ichigoActive?applyLocalStockHurt(p2,hit):p2;
   return {
-    p1: narutoActive ? applyLocalStockHurt(p1, hit) : p1,
-    p2: ichigoActive ? applyLocalStockHurt(p2, hit) : p2,
+    p1:trackQi||boosted||timeoutHpLocked?award(d1,ichigoActive?aQi:bQi):d1,
+    p2:trackQi||boosted||timeoutHpLocked?award(d2,ichigoActive?bQi:aQi):d2,
     freeze: 3,
     contacts: [Object.freeze({ ...hit, id: hit.hitVO.id, kind: "hit",
       attacker: ichigoActive ? "p1" : "p2", target: ichigoActive ? "p2" : "p1",

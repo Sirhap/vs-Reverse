@@ -190,6 +190,7 @@ function browserControls(page, cdp, profile) {
   return {
     async down(...codes) { return (await prepareDown(codes))(); },
     release,
+    advanceReleasedClock(ms) { return page.clock.runFor(ms); },
     async tapJ(beforeTick) {
       const dispatch = await prepareDown([keys.p1.j]);
       await dispatch(); // Keydown must reach Chromium before its keyup is sent.
@@ -326,6 +327,10 @@ async function jumpCase({ controls, until }, seat) {
   } finally {
     await controls.release();
   }
+  // In stepped mode the already released real input needs only native clock
+  // callbacks. Advance the arc in one batch instead of serializing the rolling
+  // witness at every 8 ms, which can exhaust the wall-time polling budget.
+  if (stepClock) await controls.advanceReleasedClock(1200);
   const all = (await until(rows => {
     const start = rows.find(r => r.tick > pressed.tick && r[seat].frame === 59);
     return start && tailNeutral(rows, start.tick + 60);
@@ -461,6 +466,7 @@ async function contactCase(api, guard) {
     assert(!contact.p2.s && contact.p2.frame === 1033, "Unguarded P2 did not display the original hurt entry.");
   }
 
+  if (stepClock) await controls.advanceReleasedClock(900);
   const settled = (await until(rows => tailNeutral(rows, contact.tick + 12),
     "both local seats return to standing after one physical J")).rows;
   const thereafter = settled.filter(r => r.tick >= contact.tick);

@@ -207,3 +207,599 @@ python3 play/html5/tools/export-winner-actor-audio.py "$BASE/originals" \
 python3 play/html5/tools/export-stock-settlement-transition.py "$BASE/bvn33-main.swf" \
   "$BASE/ffdec-26.6.0/ffdec.jar" "$BASE/native-private/settlement-transition"
 ```
+
+## 两胜后返回原版选人
+
+`/html5/?mode=local-duel&opening=original&result=original&select=original`
+只在原版选人素材包通过校验后启用。第二胜的转场走完才清空战斗输入、画面和音频，直接建立双人选人，不经过标题。角色棋盘有 70 格（48 位角色、3 个随机格、19 个空位）；约 500 毫秒后开放输入，双席各自确认。模拟触控先点头像定位，再点同格确认。
+
+```sh
+python3 play/html5/tools/export-stock-character-select.py "$BASE/bvn33-main.swf" \
+  "$BASE/ffdec-26.6.0/ffdec.jar" "$BASE/native-private/character-select"
+python3 play/html5/tools/extract-select-grid.py "$BASE/bvn33-main.swf" \
+  "$BASE/native-private/character-select/grid.json"
+python3 play/html5/tools/export-stock-selection-portraits.py "$BASE/bvn33-main.swf" \
+  "$BASE/native-private/selection-portraits"
+python3 play/html5/tools/export-selection-audio.py "$BASE/bvn33-main.swf" \
+  --output "$BASE/native-private/selection-audio"
+```
+
+私有回环浏览器验收：`play/html5/tests/stock-local-return-select.browser.mjs`。
+角色图和框使用原版素材；浏览器替代字体和文字发光不保证逐像素一致。随机格可见但不能确认。可用角色头像不代表该角色已实现战斗。
+
+另加 `&assist=original` 才继续进入原版双人援助板。用独立校验的 60 格布局，复用同一套原版头像素材和同一个 BGM 播放实例；两个玩家默认是魂和我爱罗。援助确认不启用援助实战。
+
+```sh
+install -d -m700 "$BASE/native-private/assist-select"
+python3 play/html5/tools/extract-assist-grid.py "$BASE/bvn33-main.swf" \
+  "$BASE/native-private/assist-select/grid.json"
+```
+
+再加 `&map=original` 接入原版选图。14 张场景缩略图和随机图均从原版原图读取；仅 P1 可用 A/D/J，鼠标或触控也可操作实际箭头和图框。随机确认在原版 15 项序列中重抽到具体场景。确认后保留角色、援助和地图结果并锁输入；尚未接加载界面或重开对战，不把缩略图冒充实战场景。地图文字仍有浏览器字体差异。
+
+```sh
+python3 play/html5/tools/export-stock-map-select-chrome.py "$BASE/bvn33-main.swf" \
+  "$BASE/ffdec-26.6.0/ffdec.jar" "$BASE/native-private/map-select-chrome"
+python3 play/html5/tools/export-original-map-thumbnails.py "$BASE/bvn33-main.swf" \
+  "$BASE/native-private/map-thumbnails"
+```
+
+再加 `&loading=original` 验证选择地图后进入原版加载画面。保留原版 F10–F26 进场转场，加载画面确实画出后才能切换原版音乐并从 F45 播到 F61。此切片只有加载背景和装饰的已核验首帧、双方已选头像和原版边框；队列只产生待处理记录，不填假进度、不模拟资源加载、不重开对局。
+
+```sh
+python3 play/html5/tools/export-stock-loading-chrome.py "$BASE/bvn33-main.swf" \
+  "$BASE/ffdec-26.6.0/ffdec.jar" "$BASE/native-private/loading-chrome"
+python3 play/html5/tools/export-original-loading-selection-panels.py "$BASE/bvn33-main.swf" \
+  "$BASE/ffdec-26.6.0/ffdec.jar" "$BASE/native-private/loading-selection-panels"
+python3 play/html5/tools/export-loading-audio.py "$BASE/bvn33-main.swf" \
+  --output "$BASE/native-private/loading-audio"
+python3 play/html5/tools/extract-loading-catalog.py "$BASE/bvn33-main.swf" \
+  "$BASE/native-private/loading-model/catalog.json"
+```
+
+再加 `&loading-motion=original`，使用独立核验的原版 30 帧背景和装饰动画。该选项不改变加载队列。
+
+```sh
+python3 play/html5/tools/export-stock-loading-motion.py "$BASE/bvn33-main.swf" \
+  "$BASE/ffdec-26.6.0/ffdec.jar" "$BASE/native-private/loading-motion"
+```
+
+`&loading-resources=original` 额外启用已验证本地双人切片的两项真实角色资源工作：只接收 P1 一护、P2 鸣人。只有浏览器确实重读、校验并解码各自的原版原生素材包后才报一次完成，不显示推算百分比。当前会停在第一项尚未接入的援助资源；角色素材完成不等于全局加载完成，不会进入下一场。选中其他尚未支持的角色也不会用一护或鸣人顶替。
+
+`&loading-kon=original` 在这两项通过后多执行原版队列第 3 项，仅接收 P1 的魂，实际重读并解码经过校验的角色、音效、入退场／闪光和增益素材。此前各入口保持不变，也不推测其余资源已就绪。
+
+继续加 `&loading-garra=original`、`&loading-xianshi=original`、`&loading-bgm=original`，分别接入第 4、5、6 项。第 5 项加载的是实际原版现世图层和舞台资料，不读选图缩略图；第 6 项按原版顺序解码一护、鸣人、现世三首曲子。全部真实完成后只滑动加载面板并等待，不自动进入不受支持的新局。`play/html5/tests/stock-local-return-loading-stage.browser.mjs` 验证实际资源请求、Chromium 原生解码和面板时间。
+
+再加 `&rematch-intro=original`，只在前一场确实以两次超时胜利结束、选定已验证组合、且 6 项资源都真正取得时新建入口。新场保留原版镜头、双方登场和 ROUND／FIGHT，先验证到 F88 边界。加载音乐只在新场建成时切换为鸣人的原版战斗曲。
+
+`&rematch-play=original` 在此基础上启用新局已核验的一护／鸣人基础控制与命中，F88 当拍之后才接收战斗操作。`&rematch-assists=original` 再启用已核验的魂与我爱罗依次召唤；同时召唤不属于已验证范围。此重赛切片没有接入下一次结算和再重赛。`play/html5/tests/stock-local-return-loading-stage.browser.mjs` 的 `BVN_REMATCH_PLAY=1`、`BVN_REMATCH_ASSISTS=1` 分别复核新局实际触控。
+
+```sh
+python3 play/html5/tools/export-stock-fight-bgm.py "$BASE/bvn33-main.swf" \
+  --output "$BASE/native-private/fight-bgm"
+python3 play/html5/tools/export-stock-intro-actors.py "$BASE/originals" \
+  "$BASE/ffdec-26.6.0/ffdec.jar" "$BASE/native-private/intro-actors"
+python3 play/html5/tools/export-stock-intro-actor-audio.py "$BASE/bvn33-main.swf" \
+  --output "$BASE/native-private/intro-actor-audio"
+```
+
+## 魂的实战对照（独立入口）
+
+`/html5/?mode=local-duel&opening=original&kon=original` 只接入本地双人场内的一护援助试验。原版素材都通过校验后，P1 用 O 或「援」在地面召唤，消耗独立的援助槽。验证原版魂角色帧、音效、F15–29 黑场与暂停、F30 恢复、退场及受限的非格挡／非致死站立命中。追加 `&kon-effects=original` 可看原版入退场传送门和黑场加色闪光；`&kon-guard=original` 验证鸣人的稳定正面格挡（原始血量 −0.5、体力 −2，不包含破防、背击、墙边反冲或致死）。此入口不推进加载队列或开始重赛。
+
+`&kon-power=original` 只接入一护 J1/J2 的不格挡、不致死增益伤害：基础招式仍为 40/50，F69 增益生效时为 52/65，原始回气和受击节奏不靠倍率改变。`&kon-power-effects=original` 加载独立校验的原版增益闪光和光环。格挡或致死情况下的增益结算不由此切片覆盖。
+
+```sh
+python3 play/html5/tools/export-stock-kon-actor.py "$BASE/bvn33-main.swf" \
+  "$BASE/ffdec-26.6.0/ffdec.jar" "$BASE/native-private/kon-actor"
+python3 play/html5/tools/export-kon-audio.py "$BASE/bvn33-main.swf" \
+  --output "$BASE/native-private/kon-audio"
+python3 play/html5/tools/export-stock-kon-effects.py "$BASE/originals/effect.swf" \
+  "$BASE/ffdec-26.6.0/ffdec.jar" "$BASE/native-private/kon-effects"
+python3 play/html5/tools/export-stock-kon-owner-buff.py "$BASE/originals/effect.swf" \
+  "$BASE/ffdec-26.6.0/ffdec.jar" "$BASE/native-private/kon-owner-buff"
+```
+
+## 我爱罗援助的实战对照（独立入口）
+
+`/html5/?mode=local-duel&opening=original&garra=original` 仅启用 P2 鸣人的原版我爱罗援助（配置 ID `garra`）。小键盘 6 或触控「援」消耗独立援助槽。已验收黑场停顿、独立沙攻击的实际出生和退场、首个非致死 Type 5 命中（原始伤害 50）及原版音画。没有接入受防、致死或与魂同时催动的战斗逻辑；也不会从这里重开对战。
+
+```sh
+python3 play/html5/tools/export-stock-garra-assist.py "$BASE/bvn33-main.swf" \
+  "$BASE/ffdec-26.6.0/ffdec.jar" "$BASE/native-private/garra-assist"
+python3 play/html5/tools/export-stock-garra-effects.py "$BASE/originals/effect.swf" \
+  "$BASE/ffdec-26.6.0/ffdec.jar" "$BASE/native-private/garra-effects"
+python3 play/html5/tools/export-garra-audio.py "$BASE/bvn33-main.swf" \
+  --output "$BASE/native-private/garra-audio"
+python3 play/html5/tools/export-garra-hit-audio.py "$BASE/bvn33-main.swf" \
+  --output "$BASE/native-private/garra-hit-audio"
+```
+
+The private mode-21 rematch result slice additionally accepts
+`rematch-win-marks=original` with `rematch-results=original`. It requires the
+pinned `battle-win-marks/sprite-123.png` atlas (22 exact source cels), generated
+offline with `tools/export-stock-win-marks.py`. The marker starts at the
+original winner presentation cue, not the instant the score is awarded. It
+holds its terminal cel across the next round in the same bout. This is a
+private preview flag, not a claim that all KO, roster or menu paths are ported.
+
+For the private native rematch, `rematch-ko=original` admits the original
+ordinary grounded J KO branch with verified authored card, effects, poses
+and audio. `rematch-return=original` (also requires original win marks and
+results) admits a new selector after the second win. At its first verified
+paint, it replaces the old battle and changes the BGM. It opens original
+fighter input after the authored delay; it does not authorize a third
+loading sequence or third bout. Run the landscape CDP proof with
+`BVN_REMATCH_RETURN=1` in `tests/stock-local-return-loading-stage.browser.mjs`.
+
+Separately opt in to `rematch-third=original` for one additional native
+battle from that fresh selector. It requires a one-use authenticated series exit
+and six resources issued by the new loading executor, not earlier assets
+that happen to have matching fighter IDs. Add `rematch-third-results=original`
+with the original grounded KO path enabled to create independent result,
+KO, winner audio and marker owners for that third battle; it still does
+not admit a fourth bout. Browser scenarios: `BVN_REMATCH_THIRD=1`,
+`BVN_THIRD_RESULTS=1` and `BVN_THIRD_KO=1`.
+
+For the original local-mode result preview, private `timeout-world=original`
+covers separated ordinary ground movement and a pre-admitted single K
+jump at natural timer zero. Score/HP lock precedes the actor callback;
+old velocity, gravity, child animation and the dual camera continue.
+It deliberately excludes attacks that overlap the zero wall, assists
+and other unverified contact/velocity branches. Optionally add
+`timeout-jump-fx=original` for the two verified ordinary jump cues
+and native dust. Real landscape tests: `BVN_TIMEOUT_EDGE=walk`,
+`BVN_TIMEOUT_EDGE=jump BVN_TIMEOUT_JUMP_FX=1` with
+`tests/stock-local-timeout-draw.browser.mjs`.
+
+`timeout-contact=original` is a separate narrow addition to
+`timeout-world=original`: one already-started, ordinary grounded Ichigo
+J1 may meet neutral Naruto at source F131 on the exact TIME OVER wall.
+The real strict overlap and authored hit reaction are retained, but
+actual HP loss is zero and no KO is admitted. This does not authorize
+new input at zero or cover guard, trade, and other move cases. Compare
+real CDP touch scripts with `BVN_TIMEOUT_EDGE=contact` and
+`BVN_TIMEOUT_EDGE=prior-contact`.
+
+Private CPU evidence is currently split: `mode=cpu-select` renders the
+signed Mode22 fighter panel (one physical P1 controller selects both
+roles, P2 uses the authored PLAYER 2 chrome). Independently,
+`mode=local-duel&opening=original&cpu-opening-trial=original` runs a
+bounded original Level6 stock Naruto walk-to-J1 case with an explicit
+diagnostic tape, authenticated AImain geometry and actual native combat.
+It neither claims original menu/loading integration nor a complete or
+globally seeded equivalent CPU. Browser proofs:
+`stock-mode22-selector.browser.mjs` and
+`stock-cpu-opening-trial.browser.mjs`.
+
+The separate private `mode=cpu-flow` route starts at the validated Mode22
+fighter selector after a trusted preview gesture. The same P1 input
+owns both fighter and assist selections; the real map choice, six
+Mode22-bound source resource receipts and F26 build are preserved.
+Battle uses a new clock (no fabricated prior result) and a P2-only
+controlled Level6 opening that consumes no human P2 input.
+`BVN_CPU_FLOW=1 stock-mode22-selector.browser.mjs` validates the full
+same-page selection/loading/start/first-hit path and actual BGM/CPU cues.
+The original cold title/menu and complete CPU decision history are still
+separate scopes.
+
+Private `mode=cpu-title&touch-menu=original` enters the already
+acknowledged original title. It uses native packed source rasters of
+F2–50, menu F65–75, and the independently animated held phases;
+Chinese labels and highlight state are composed on Canvas. The browser
+unlocks OP/cues on the first trusted gesture. After the confirmed
+Single → VS CPU menu delay it enters the same Mode22 flow without
+a second start button. Original cold logo/UPDATE, unrelated menu
+leaves, and unrestricted timing parity are not claimed. The private
+package is reproducible with `tools/export-stock-title-menu.py`.
+
+Private `mode=cpu-cold&touch-menu=original` adds first-launch common UI
+Logo #26 (F2–65 at 30 Hz; F66 transfers synchronously) and the default
+configuration UPDATE over the already advancing title. The original logo,
+bitmap headings, and selector arrow are offline raster exports, checksum
+pinned; no Flash files are loaded by the browser. The body and footer use
+browser font fallbacks, not pixel-identical system type. Browser audio
+unlocks on a trusted gesture and late modal keyboard ACK is deliberately
+consumed instead of also opening the title. Verified in Chromium landscape
+touch emulation; not evidence of an unrestricted cold startup or real phone.
+
+The private cold route also admits the original OPTION main screen. Its
+background, glyphs, arrows, and back music come from pinned offline packs.
+SOUND and BGM are independently adjustable; APPLY stores those two values
+in the local preview and returns to title F2. In this private Mode22
+flow the two saved gains are passed to selection, loading, and the
+admitted first battle (music, intro, round cues and first-J audio).
+Tests seed the persisted pair separately from the actual APPLY test:
+SOUND 0 still emits signed swing/hit buffers at gain 0 during a real
+CPU hit, while select/loading/battle BGM graph gains are .5. Other
+settings and unserved combat routes are not included in this proof.
+The host renders the Chinese captions with font fallback.
+
+The private cold route also admits Single → 2P 对战. Mode21 keeps the
+human second seat and shares the signed first-fight loading/intro
+resources, but not Mode22 CPU control or a previous-round clock.
+Checked the fixed Ichigo/Naruto, Kon/Garra, Xianshi pair through genuine
+six-job loading, a new 60-second clock and F88, and a human P2 keyboard
+approach and J hit. This validates the fresh first fight, not the entire
+battle roster or the results path through this particular entry.
+
+Adding `local-results=original` to the private cold route enables the
+scoped first local duel's native results. Two actual browser runs
+covered P2's real 20-HP hit followed by natural TIME OVER and P1's
+25 physical J1 hits with 45 seconds left followed by ordinary KO.
+Both advanced to the original Round 2 with full HP, a 60-second timer
+and the F88 input gate. CPU flow, two-win fresh-series reentry, and
+unported actions are separate.
+
+Private `local-series=original` includes local results and returns
+the authored covered transition to a fresh two-player selector after
+two wins. Tested from a positive-time first-round KO and a natural
+second-round TIME OVER, through F26, to separately controllable new
+P1/P2 cursors, with no playable third round. Reopening a match after
+this specific fresh entry is not part of that witness.
+
+Private `local-series-reopen=original` further proves one clean
+Mode21 2:0 series ending in a timed win, through original selector,
+six fresh signed loads, then bout 2. The verified GameCtrl clock
+authority is one-shot and resets to round 1 while retaining the
+source timer phase; both actors and audio owners are newly built.
+Physical P2 movement and J damage (20) were verified after F88.
+Final-KO residue, extended series, arbitrary roster and unlimited
+repeat series are not part of this admission.
+
+Private `local-ko-reopen=original` adds the narrow clean 2:0 ordinary
+final-KO route. The real run used 50 touch J contacts, then fresh
+selector and six loads. On the reused one-shot authentic countdown,
+the final KO retained divider 27; the next series opened at 60 seconds
+and reached 59 on its fourth eligible animation callback (31−27).
+This checks the gameplay countdown, not unrestricted Flash outer
+animation parity, enhanced KOs or extended series.
+
+`mode=rukia-walk` is a separate private locale/ground-movement lab
+for base Rukia (義骸, outer F2, main actor #499) against a static
+signed Naruto reference. The source pose atlas is checksum pinned.
+Real simulated touch confirmed facing, horizontal 3px source steps,
+F10–24 looping with F25 only a control callback, opposite directions
+cancel, and release returns to F1. Footstep timing is observable but
+not played in this slice. No Rukia fight or roster admission is granted.
+
+Private `mode=rukia-j&range=near|far` separately exercises one base
+Rukia grounded first J against the signed first-form Naruto body.
+The authored F151–153 marker and independent F153/#72 swing are
+preserved; near physical touch hits once for 30 (1000→970), shows real
+Naruto hurt and type-2 freeze, while distant touch whiffs and still
+reaches the swing frame and F1 recovery. This lacks reciprocal attacks,
+guard, chains and battle roster admission.
+
+Private `mode=rukia-jump` checks the isolated base Rukia grounded,
+vertical K. Physical keyboard and Chromium touch both admit F48
+before release, launch at F53, reach y453.75 from y570, descend
+naturally in F58 and land at F68; F76 returns directly to idle F1.
+The original shared jump/land media are used at launch and true
+floor contact. Air jump, steering, roofs and fights are separate.
+
+Private `mode=rukia-practice` keeps the same verified Rukia, target,
+Xianshi scene and input loop across walk, neutral grounded K and
+grounded J1. Real Chromium touch walked, jumped and rejected a
+sampled airborne ground-J press without buffering it. After landing,
+a physical walk approached the unchanged Naruto target to a 38px
+gap, and a physical J landed exactly once at F151 (1000→970).
+No teleport, live two-player roster, reciprocal attack, or full moves.
+
+Private `mode=rukia-hurt&range=near|far` verifies the reciprocal
+direction only: trusted P2 Naruto first J vs original standing Rukia.
+A near F132 collision gives one unguarded 20 HP hit, signed Rukia
+F854→861, hitstop, old −1px movement on first resumed world and
+regular F1 recovery. Far physical J swings without contact. No
+Rukia voice is synthesized for the ordinary type-2 hit; this scene
+does not admit Rukia into full battles.
+
+Private `mode=rukia-duet` permits sequential human-controlled first
+ground J strikes in both directions in one practice scene. P1 physically
+walks from the authored birth, then an original Rukia F151 hit changes
+Naruto to 970; after recovery, actual P2 Naruto F132 drops Rukia to
+980 while Naruto stays at 970. Shared media remain signed, no teleport,
+HP reset or opponent AI. Overlapping actions/trades, P2 movement,
+guard, round/results and roster admission are outside this witness.
+
+Private `mode=rukia-guard&range=near` demonstrates warm ordinary
+front guard using signed Rukia F830–833/F836 and a human Naruto J1.
+Trusted keyboard S was held while physical Chromium touch Numpad1
+hit at F132: exactly one chip HP (1000→999), four stamina (100→96),
+signed #571/#14, and a two-wall frozen hold before source recovery.
+Release traverses F836 to F1. This is not a guard-break, directional
+edge, or live roster eligibility check.
+
+Private `mode=rukia-duet-guard` adds an ordinary warmed front guard
+to the same ongoing duet. A real F151 P1 J leaves Naruto at 970;
+after ordinary recovery, held S and independent physical P2 J
+produce the original F132 block, Rukia at 999 HP / 96 stamina and
+Naruto still 970. F836 release and typed #571 block FX are verified
+on the same canvas. It excludes rear hits, guard break, trades and
+roster admission.
+
+The private `mode=rukia-j-chain&range=near|far` keeps the ground
+J1 blade and adds only original held-J J2 after the genuine F157
+grant. F178–199 art, F180 actor cue and F180–182 marker are signed.
+At the near 40px fixture (warm originally standing Naruto), one
+held touch gives F151 and F181 contacts and leaves HP940; F180 is
+a real swing without overlap. Early release leaves HP970 with no
+J2. A held far attack still chains and cues, but never damages.
+J3, live practice chain admission and full-match behavior are out of scope.
+
+Private `mode=rukia-j-third&range=far` is a no-contact visual/audio
+witness. Genuine held J through F184 admits original F204–239 J3;
+F211–215 use source-derived registered FFDec composites (not a SWF
+at runtime). At F211 the original #142 then #143 audio buffers
+actually start, retaining #143's authored left/right envelope.
+Early release after J2 does not queue J3; far held moves and swings
+without HP loss. Near J3 remains unavailable pending genuine heavy
+contact, impact, freeze, and victim response coverage.
+
+Private `mode=rukia-j-third&range=near&impact=original` separately
+checks living unguarded heavy J3. Physical held J at the signed near
+fixture hits F151 −30, F181 −30 and F212 −80, leaving Naruto at 860.
+The third hit uses signed #651/#9, 24-count hitstop (23 held worlds),
+the medium-quality additive flash and screen-space source Y shake.
+The original ordinary victim-voice chance is live, not forced.
+This is not guard, KO, trade, or general battle admission.
+
+Private `mode=rukia-practice-chain` enables the three-hit chain from
+the actual Xianshi births in the continuous practice owner. Real
+touch walks 225px and releases to gap38; one held J hits F151/F181/F211
+to give Naruto 860 HP. Rukia returns to the original idle and walks
+again in the same canvas without resetting positions or health.
+The earlier fixed near gap40 J3 proof hits F212 instead, correctly
+reflecting the geometry. No live roster unlock.
+
+Private far-only `mode=rukia-air-j` proves a real K launch then one
+base #499 Air J, original attached eight-phase slash, actual F87
+#71 and F88 #72 cropped at its authored 5286 OutPoint (first 5286 samples), and real
+F68 ground contact followed by F76→F1. Early grounded J is not queued.
+It leaves the distant Naruto target unchanged and does not yet admit
+damage, the separate blue shadow, or a full roster match.
+
+Private `mode=rukia-air-j-near` validates living unguarded contact
+against signed standing Naruto. Real touch walks Rukia from
+x374.1 to x608.1 including the last residual step (gap29), then
+actual K→J at y548.25 gives F87's single strict contact for 40 HP
+and original #690/#3 type4 effect, 50ms world hitstop, genuine
+F68 floor return and F76→F1. The distant mode still whiffs.
+No shadow layer, air-vs-air, multi-contact, or admitted roster.
+
+Private `mode=rukia-air-j&shadow=original` and `mode=rukia-air-j-near&shadow=original`
+enable the source-derived blue afterimage only if the original projection pack
+verifies. F87 registers the effect; a separate 30 Hz callback takes the prior
+actor-and-slash pose every third tick, including through actor hitstop. New
+stamps paint behind older stamps and both fighters, then fade out after the
+actual landing stops capture. Colors use the authored parent offsets
+`[0,100,255,0]` projected offline with FFDec; this is not a pixel-parity claim
+against Adobe Flash's BitmapData renderer. Without the opt-in, the previous
+far/near proof routes and the default roster are unchanged.
+
+Private `mode=rukia-air-u` verifies one original Rukia Gigai air skill from
+the actual Xianshi births. K must reach real airborne state before fresh U.
+The original attached F111–132 ice sequence, F112 +5 Qi, F114/#77 and
+F116/#82, F116 recoil and teal scene darken, and F133 transfer to ordinary
+fall are reproduced. There is no detached projectile and no hit admission in
+this far-only route. Signed art and audio packs stay private; the route fails
+closed if either is absent or modified.
+
+The separate private `mode=rukia-air-u-near` adds one signed warm grounded
+Naruto contact after walking naturally to gap 101. F116–119 use the two
+source tzatm matrices; only true overlap may emit type 5 (#679/#6),
+120 HP damage and 400 ms freeze. The authentic nonlethal grounded branch
+uses F1033, F1051–52, direct F1070 (30 animation callbacks), F1079–85 and
+F1086→F1, with #280 heavy floor plus #246 lighten smoke. This is not a
+KO, guard, or arbitrary opponent roster path. Both assets remain private.
+
+Private `mode=rukia-ground-u` verifies one settled, neutral `招1` without a
+contact. Use actual A retreat, release and wait for the original idle-facing
+callback, then U: the original birth gap 263 is within F345's final marker,
+so the far test walks to gap 323. F337–367 use the signed attached ice
+projection, F338 adds 5 Qi, F339 #77 is uncut and F341 #82 has an authored
+2800-sample InPoint on the 44.1 kHz reference grid; F341 also triggers the
+teal scene darken. F349 ends the active grants and F368 redirects to F1.
+No projectile, roster, guard, or target HP mutation is admitted in this route.
+
+Private `mode=rukia-ground-u-spawn` retains both authentic birth coordinates.
+The first four grounded ice markers (F341–344) miss, and the expanded F345
+alone overlaps the warm standing target for 100 HP. Type 5 then holds the
+world for 23 outer callbacks before the 24th resumes. Naruto's ordinary
+living fly uses static F1046 with its own #592 cursor, F1061 normal bounce,
+F1070 for 15 animated holds and F1079–1085 to standing. #543/#16 and #261/#22
+are independent true floor callbacks. Do not equate this 0-Y path with
+Air U heavy-down, or play F1047's embedded sound while the actor is on F1046.
+
+Private `mode=rukia-j1-ground-u` uses only the original prior F157–162
+J1 neutral-skill grant. The signed far proof walks to x332.1, naturally
+faces right, and pays the old J1 velocity exactly once before cancelling
+into normal ground U. A U released before the grant does not buffer;
+a simultaneous eligible J+U executes the real J2 branch first. The
+test covers actual two-pointer CDP input and has no contact admission.
+
+Private `mode=rukia-j1-ground-u-spawn` checks the original chain from
+unchanged Xianshi births. J1 itself misses, its own lunge reaches x387.3
+and has no remaining travel at the F157 grant. The separate signed chain
+proof has a 26.610044 px overlap only on F345; it cannot be substituted for
+the direct-from-spawn or far proof. The victim follows the same ordinary
+living fly, normal and low floor sounds, and recovery as the direct path.
+
+Private `mode=rukia-j3-ground-u-spawn` follows the same warm births with
+one held J traversing all three owned timelines. J2 has no neutral U
+grant; after J is released, the committed J3 F223–235 grant can enter U
+from x439.5 without relocation. All three sword swings miss. The chained
+ground U first contacts at F344 (24.082328 px strict overlap), applies
+100 HP once and runs the same living fly; F345 is not a second hit.
+Both signed original F211 cues are preserved in their authored order.
+
+In the private continuous `mode=rukia-practice-air-u`, the same live canvas
+owns walk, K, first-form grounded J and one safely far original Air U per
+jump. Holding U into an eligible airborne world follows the classic held
+command; a released early U is never buffered. Far admission requires a
+true warm standing target and safe authored retreat corridor. The signed
+Air U, K and J art/audio share one owner; F63/F68 lead back to the same walk
+position with +5 Qi. Later grounded J contact preserves state, awards the
+source normal-strike Qi (+5.1/+2.4 for 30 raw power) and leaves the target
+at 970 HP in the verified route. This opt-in does not admit near Air U
+contact, consider it a projectile, or change the normal practice defaults.
+
+Private `mode=rukia-practice-air-u-contact` shares that same continuous
+practice loop. After the first far U, physical D release settles x537.35
+from x360.35, without moving the warm target. A second K with U at the
+audited rise uses the original F116 tzatm and living type-5 reaction:
+Rukia Qi 5→10→25, Naruto 1000→880 and Qi9.6. The signed visual and audio
+owners are reused; F1070 holds 30 callbacks before true F1 recovery.
+Only this warm grounded cohort is admitted; near guards, airborne
+victims, lethal results and a default roster are not part of this route.
+
+Private `mode=rukia-practice-air-j-u` adds original Air J, including the
+signed actor/slash and the independently clocked blue afterimage behind both
+fighters. It supports two natural jumps in the same practice canvas: far
+Air J and its drain, then far Air U and +5 Qi; a later ground J remains
+available. Ground #72 (8064 samples) and Air J #72 (authored OutPoint at
+5286) take distinct playback keys despite their common source sound id.
+Targets stay planted and undamaged for this signed far-only route.
+
+Private `mode=rukia-practice-air-j-contact` keeps the first far Air J,
+then a real ground approach and second K/J on the same canvas. The second
+Air J at x608.1 only hits F87, reducing the untouched warm Naruto to
+960 and awarding the normal-hit Qi (+6.8/+3.2). The original #690 spark
+paints above fighters and the shadow remains behind; #71 precedes #3,
+then the independently cropped #72 plays after the two held walls.
+The subsequent grounded normal hurt uses signed F1033–1040 and true idle
+recovery, not Air U's heavy floor branch.
+
+Private `mode=rukia-practice-air-links` retains both near Air J and near
+Air U on one continuous canvas. A real F87 Air J leaves Naruto at HP960
+with ordinary hurt; only the original normal-hurt recovery can brand the
+later genuinely warmed stationary F1 at x660.35. Rukia physically backs
+to x560.1, turns normally and uses a new K/U. F116 then takes the **same**
+target to 840 with the original heavy-down path. Both QI totals and audio
+carry across (Rukia 26.8, Naruto 12.8), while default and individual
+practice routes do not widen their original admission scope.
+
+Private `mode=rukia-practice-ground-u-links` continues from the same
+recovered actors after both prior air contacts. The true warm positions
+x546.35 versus x659.35 are kept: F341 misses, F342 first overlaps for
+100 damage (840→740); F343–345 cannot consume the contact again.
+F338 adds the original 5 Qi and the hit contributes another 15 (result
+46.8/20.8). This ordinary grounded U launches normal F1061 bounce with
+#16/#22, independent of earlier heavy landing #19. Shared playback keeps
+Air U #82 (12691 samples) distinct from ground U #82 (11291).
+
+Private `mode=rukia-practice-ground-u-hud` adds the original signed stable
+fight-HUD visual template over that continuous practice: mirrored #112 HP
+components, the authenticated Rukia Gigai and Naruto portraits masked by
+#113, original ∞ timer, and signed lower Qi track/fills. The UI reads prior
+combat state once per real outer callback, including hitstop, and paints
+outside camera transforms but before root shine. The live and delayed
+red bars follow their original separate smoothing; touch controls are in
+independent safe-area gutters. This does not admit original Training mode
+auto-refill, energy/stamina, assist portraits, win count, or full-Qi effects.
+
+Private `mode=rukia-practice-pause` retains the continuous practice and
+signed fight HUD, and adds the original PauseDialog blackout (.5), three
+authored bitmap labels, shared #8 animated arrow and selected gold line.
+Desktop Esc toggles, source menu keys select the default CONTINUE, and
+a separate mobile pause adapter plus the signed row's touch coordinates
+allow real touch resume. Opening pauses the active game/HUD/effects while
+the separate menu continues ticking. Resume does not catch up old worlds
+or leak a held menu confirmation as a ground/air attack. First focus #223,
+Continue #224, and silent direct Escape resume are independently verified.
+GAME TITLE remains preview-only here; the original MOVE LIST can be opened and returned from. Chinese device-font rendering
+is a placement approximation and the first proof deliberately does not
+admit pause during transient hitstop.
+
+Original paused MOVE LIST uses raw main #2219 JPEG (800×600, no re-encode).
+Its signed BACK lives in the original translated/scaled child group.
+First construction is already enabled and plays the nested focus before
+outer confirm; an actual reopen waits 100ms and has no duplicate focus cue.
+Fresh keyboard or touch BACK returns to the existing pause focus, never
+advancing combat; Escape safely clears both overlays before resuming.
+The browser proof checks 1.6 million source image channels unchanged
+away from the authored BACK overlay.
+
+Private `mode=rukia-practice-title-return` enables the final authored Pause
+menu action. The signed BACK TITLE / YES / NO bitmap labels, independent
+#8 arrow, .3 scrim and .8 sliding confirm panel use the source default NO.
+NO preserves the paused scene; explicit YES retires the same practice
+owner and rebuilds the already-acknowledged original title on the same
+canvas. The accepted menu cue tail is not cut off. No cold Logo/UPDATE
+restart or direct title switch occurs on NO; Esc safely resumes/clears
+the confirmation without approving it. The source only associates
+release with the new physical press; this browser proof also consumes
+menu key holds so they do not become combat inputs.
+
+Private `mode=training-title&touch-menu=original` opens the acknowledged
+original TRAINING row and actual Mode 40 select UI, not the separate
+zero-Qi practice. The title confirmation lasts the original second.
+A single human first-seat input chooses both fighter slots in sequence
+(the second visual cursor remains P2), then both assists, then the map.
+The original OP→SELECT audio handoff stays in the same canvas. At this
+scope the signed choice stops at the loading handoff; it does not claim
+an executing Mode 40 fight, Training restore, or a new battle roster.
+
+Private `mode=training-load&touch-menu=original` continues the tested
+Ichigo/Naruto, Kon/Garra, Xianshi fixture through six real authenticated
+loading jobs, but doesn't start the fight. Private
+`mode=training-fight&touch-menu=original` also admits that fixture to
+the native training scene on the same canvas, after the incoming source
+transition at F26. It plays the map track, skips character and round
+openings, and shows the original stable HP/Qi HUD with infinite time.
+Two human-controlled seats support walking, jumping, and the first
+grounded normal attack; the source practice recovery counters do not run
+on held hitstop callbacks. This does not admit assist calls, every roster
+choice, pause, full combo sets, or the source's lethal training behavior.
+
+With `training-pause=original` the private Mode 40 fixture uses the
+signed pause screen and Move List; a physical Escape or the optional web
+button opens it, and an authentic Continue hit target resumes. Actors,
+effects, HUD, and training recovery stop while the menu advances; the
+already-playing map music remains uninterrupted. This slice excludes
+manual pause during hitstop, source player-deactivation behavior, and
+the Game Title confirmation route.
+
+Independently opt in to `training-kon=original` (P1) or
+`training-garra=original` (P2). The same signed Mode 40 training roster
+is required, only that seat gets its assist control, and combining the
+switches fails closed. Actual Chromium touch tests verify Kon's F63
+nonlethal hit, F69 buff, F101 exit, and Garra's separate F44 detached
+spawn at the target's current X, F7 nonlethal type-5 contact, and two
+independent exits. Each owner spends its original FZ and restores it
+after 120 eligible world callbacks, excluding frozen callbacks. These
+are scoped first-hit/released-input trials, not full overlapping assist,
+held re-summon, or all target-state behavior. `training-fz=original`
+adds both signed original masked assist gauges and READY animation fed
+from pre-world FZ; it does not grant summon behavior by itself.
+
+With `training-pause=original&training-return=original`, the verified
+return confirmation defaults to NO. NO preserves the paused match;
+YES retires the old Mode40 owner and reopens the acknowledged original
+title at F2 on the same canvas and URL without Logo or UPDATE. The
+prewarmed original OP starts after the old city loop stops, followed
+by the accepted pause confirm audio (kept alive until its tail drains).
+The new title accepts a fresh, actual second Training entry.
+
+`training-assists=sequential&training-fz=original` is an experimental,
+explicitly non-overlapping same-bout trial, not the source concurrency
+policy. Both seats use one fight clock and one map BGM with separate
+FZ owners. Both source moves make their real contact when played
+sequentially; a denied request is not replayed on the next free wall.
+The previous lane must drain its effects and buff before the next call.
+
+`training-pause=original&training-hitstop-pause=original` adds the
+source ordinary-hitstop manual pause edge (assist trials are excluded).
+Actual F131 contact creates the 3-callback freeze; opening Escape
+holds the real remaining counter. A second Escape resumes the world
+on the same wall even while the count is still positive. Real evidence
+tracks 3 held → 2 → 1 → 0 and uninterrupted map music.
+
+`training-guard=original` enables the signed Naruto grounded-defense
+window without combining it with assist branches. Native P2 ArrowDown
+or the dedicated mobile button holds the source F1018 pose. A real
+Ichigo F131 block applies 2 chip HP and spends 8 stamina, then release
+passes through F1021. Another real attack after releasing deals the
+ordinary 40 HP. This route paints the admitted original stamina bars
+from the same authoritative pre-world samples as the rest of the
+HUD, with the signed guard effect and sound on authentic contact.

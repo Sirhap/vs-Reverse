@@ -1,0 +1,32 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {publishStockEvidenceGeneration,readStockEvidenceHistory} from "../core/stock-evidence-generations.mjs";
+
+test("Native witness getter identity stays unchanged across a validated stage replacement",()=>{
+  const page={},name="bvnLocalDuelEvidence";
+  let first=Object.freeze({round:2,tick:500});
+  assert.equal(publishStockEvidenceGeneration(page,name,()=>first),1);
+  const descriptor=Object.getOwnPropertyDescriptor(page,name);
+  assert.equal(descriptor.configurable,false);
+  assert.equal(descriptor.set,undefined);
+  assert.equal(page[name],first);
+  const fresh=Object.freeze({round:1,tick:0});
+  assert.equal(publishStockEvidenceGeneration(page,name,()=>fresh),2);
+  assert.equal(Object.getOwnPropertyDescriptor(page,name).get,descriptor.get);
+  assert.equal(page[name],fresh);
+  assert.deepEqual(readStockEvidenceHistory(page,name),{generation:2,past:[{generation:1,receipt:first}]});
+  first=Object.freeze({round:3,tick:700});
+  assert.deepEqual(readStockEvidenceHistory(page,name).past[0].receipt,{round:2,tick:500});
+});
+
+test("Evidence channels and pages are isolated; history retains only the last two",()=>{
+  const duel="bvnLocalDuelEvidence",select="bvnCharacterSelectEvidence",page={},other={};
+  for(let i=1;i<5;i++)publishStockEvidenceGeneration(page,duel,()=>i);
+  publishStockEvidenceGeneration(page,select,()=>"fighter");
+  publishStockEvidenceGeneration(other,duel,()=>"another");
+  assert.equal(page[duel],4);
+  assert.equal(page[select],"fighter");
+  assert.equal(other[duel],"another");
+  assert.deepEqual(readStockEvidenceHistory(page,duel).past.map(x=>x.generation),[2,3]);
+  assert.throws(()=>publishStockEvidenceGeneration(page,"unexpectedGlobal",()=>null),TypeError);
+});

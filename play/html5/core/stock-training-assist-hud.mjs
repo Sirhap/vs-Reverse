@@ -1,0 +1,70 @@
+import {isVerifiedOriginalBattleHud,ORIGINAL_BATTLE_HUD_MANIFEST_SHA256} from "./original-battle-hud.mjs";
+import {isVerifiedOriginalBattleGaugeCompanion} from "./original-battle-gauge-companion.mjs";
+
+const sourceHashes=Object.freeze({
+  "assist-track":"c661ab1e61f32ea411d198f8d2cf900d1b26b2ba9197a5fc27d9b6be80c59348",
+  "assist-border":"05b405ebaf7cbaf11010b2fa8d1869b9652c86ac2d44f38b5a4dc5f6fc46231a",
+  "assist-face-back":"bfecca6c27afb4cda6ee3dcf49e123db8652ebedf3cb4668bbe94237f4462ece",
+  "assist-face-mask":"67a3eb4a2c16343186b37b437520eda0f3523993fa87d430dffe2031a03a1024",
+  "assist-face-edge":"61ff430a1921eb53f07d425c525b92a14e781d9809e79d9d9f252414b279be5e",
+  "assist-fill":"b706a394da9d0ae23c51e491a1dad4acbff11d4a3c7a32b24a6fcbaa2d84af5c",
+});
+const ids=Object.freeze(["kon","garra"]),freeze=Object.freeze;
+const at=(ctx,p,fn,sx=p.scaleX??1,sy=1)=>{
+  ctx.save();try{ctx.translate(p.x,p.y);ctx.scale(sx,sy);fn();}finally{ctx.restore();}
+};
+
+export function createStockTrainingAssistHud(base,companion){
+  const live=()=>isVerifiedOriginalBattleHud(base)&&
+    isVerifiedOriginalBattleGaugeCompanion(companion);
+  if(!live()||typeof globalThis.OffscreenCanvas!=="function")return null;
+  const {qi}=base.manifest.layout,{ready}=companion.manifest.layout;
+  // The host also admits the exact release base via createStockMode40HudPainter.
+  const assets=new Map([...base.manifest.assets,...companion.manifest.assets].map(a=>[a.id,a]));
+  if(Object.entries(sourceHashes).some(([id,hash])=>assets.get(id)?.sha256!==hash))return null;
+  const image=id=>base.images[id]??companion.images[id];
+  const paint=(ctx,id,p={x:0,y:0},scale=1)=>{
+    const a=assets.get(id),im=image(id);
+    if(!a||!im)throw new Error("Missing original training assist HUD: "+id);
+    at(ctx,p,()=>ctx.drawImage(im,a.origin.x,a.origin.y),scale);
+  };
+  const portraits=ids.map(id=>{
+    const c=new OffscreenCanvas(58,51),ctx=c.getContext("2d");
+    ctx.imageSmoothingEnabled=false;ctx.drawImage(image("assist-face-"+id),0,0,50,50);
+    ctx.globalCompositeOperation="destination-in";paint(ctx,"assist-face-mask");
+    return c;
+  });
+  let uiAnimation=0;
+  const gauges=ids.map(id=>({id,fzqi:100,readySince:0}));
+  function update(seats,{animation=false}={}){
+    if(!live())return;
+    if(animation)uiAnimation++;
+    for(const [i,seat] of [seats.p1,seats.p2].entries()){
+      if(!Number.isFinite(seat.fzqi)||seat.fzqi<0)throw new TypeError("Live training FZ is required");
+      const g=gauges[i];g.fzqi=Math.min(100,seat.fzqi);
+      if(g.fzqi<100)g.readySince=null;
+      else if(g.readySince===null)g.readySince=uiAnimation;
+    }
+  }
+  const read=()=>live()?freeze(gauges.map(g=>freeze({id:g.id,fzqi:g.fzqi,
+    readyFrame:g.readySince===null?null:1+(uiAnimation-g.readySince)%ready.childFrames,
+    readyVisible:g.readySince!==null&&1+(uiAnimation-g.readySince)%ready.childFrames<=ready.visibleThrough}))):null;
+  function drawSeat(ctx,i){
+    const g=read()?.[i];if(!g)return false;
+    at(ctx,qi.anchors[i],()=>{
+      at(ctx,qi.assistGaugeOffset,()=>{
+        paint(ctx,"assist-track",qi.assistGaugeBackOffset);
+        if(g.fzqi>0)at(ctx,{x:qi.assistGaugeFillInitialOffset.x,y:45},()=>{
+          ctx.beginPath();ctx.rect(0,0,64,45*g.fzqi/100);ctx.clip();paint(ctx,"assist-fill");
+        },1,-1);
+        paint(ctx,"assist-border");
+      });
+      at(ctx,qi.assistFaceOffset,()=>{
+        paint(ctx,"assist-face-back");ctx.drawImage(portraits[i],0,0);paint(ctx,"assist-face-edge");
+      });
+      if(g.readyVisible)paint(ctx,"assist-ready",ready.offset,i===0?1:-1);
+    });
+    return true;
+  }
+  return freeze({update,drawSeat,read,manifest:ORIGINAL_BATTLE_HUD_MANIFEST_SHA256});
+}

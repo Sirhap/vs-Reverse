@@ -1,0 +1,46 @@
+import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
+import {getOriginalGarraHitAudioBuffer,loadOriginalGarraHitAudio} from "./original-garra-hit-audio.mjs";
+
+const root=new URL("../original-assets/",import.meta.url);
+const floorPin="c9df7f8d21c46379861fad409b7e836cc2b056b1db9549fac93810c6e9f6b990";
+const voicePin="d979506096c85883c4363277cdefdebcfb417309af5c62f96fa7b56efc1b9c3c";
+const voiceHash="672a664bbc2f5aee68f125f5ba14b686a6fa0114c4f0baf820934a3cef00ea72";
+const floorHash="1ffe89083f3e20cd3a2b4fd3f0f8ae2da2dff98c09dc73ae0d075318c4067139";
+
+async function checked(path,mime,max,hash){
+  const raw=await readWinnerAssetBytes(new URL(path,root),mime,max);
+  if(await winnerDigest(raw)!==hash)throw new Error("Original Air U contact audio digest");
+  return raw;
+}
+const meta=async(dir,hash)=>JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(
+  await checked(dir+"/manifest.json","application/json",16384,hash)));
+async function wav(dir,file,samples,hash){
+  const raw=await checked(dir+"/"+file,"audio/wav",44+samples*2,hash);
+  if(raw.length!==44+samples*2)throw new Error("Original Air U contact WAV length");
+  const audio=await new OfflineAudioContext(1,1,22050).decodeAudioData(raw.buffer);
+  if(audio.numberOfChannels!==1||audio.sampleRate!==22050||audio.length!==samples)throw new Error("Original Air U contact PCM");
+  return audio;
+}
+
+// Common source #6; Rukia contact eligibility is owned by the native drill,
+// not the Gaara source sidecar's original test trigger.
+export async function loadOriginalStockRukiaAirUContactAudio(){
+  if(root.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||!globalThis.OfflineAudioContext)return null;
+  const fd="stock-rukia-air-u-floor-audio",vd="stock-rukia-j3-impact-audio";
+  try {
+    const [floor,voice,hit]=await Promise.all([meta(fd,floorPin),meta(vd,voicePin),loadOriginalGarraHitAudio()]);
+    const hitBuffer=getOriginalGarraHitAudioBuffer(hit);
+    const v=voice.sources?.["naruto-hurt"];
+    if(!hitBuffer||floor.schema!=="bvn33-stock-heavy-floor-audio/v1"||floor.soundId!==19||
+       floor.effectSymbol!==280||floor.secondarySilentEffectSymbol!==246||
+       floor.file!=="heavy-floor.wav"||floor.sha256!==floorHash||floor.swfSeekSamples!==1671||
+       floor.pcmFrames!==33888||floor.channels!==1||floor.rate!==22050||
+       voice.schema!=="bvn33-stock-type3-impact-audio/v1"||voice.voice?.fighter!=="naruto"||
+       voice.voice?.actorId!==737||voice.voice?.outerFrame!==2||v?.soundId!==1||v.file!=="naruto-hurt.wav"||
+       v.pcmFrames!==10944||v.rate!==22050||v.channels!==1||v.sha256!==voiceHash)return null;
+    const [floorBuffer,voiceBuffer]=await Promise.all(
+      [wav(fd,floor.file,33888,floorHash),wav(vd,v.file,10944,voiceHash)]);
+    return Object.freeze({audio:Object.freeze({1:voiceBuffer,6:hitBuffer,19:floorBuffer}),
+      floorManifest:floorPin,voiceManifest:voicePin});
+  }catch{return null;}
+}

@@ -6,19 +6,22 @@ import {resolveXianshiStage,DEFAULT_STAGE_SPEED_PLUS} from "./xianshi-stage.mjs"
  * actor/cue output; normal local play never touches this controller. */
 export function createLocalKoRuntime({ fx, cardArt, audio, schedule = (callback,ms) => setTimeout(callback,ms) }) {
   let ui=null, death=null, impactTick=null, resumed=0, shine=0, effects=[], frames=null;
-  let cue=null, floorShake=0, shiftY=0;
+  let cue=null, floorShake=0, shiftY=0, generation=0;
   const emitFx=(key,at)=>effects.push({key,x:at.x,y:at.y,age:0});
   const playEvent=(e,state)=>{
     if(e.type==="sound")audio.play(e.soundId);
     else if(e.type==="original-effect")emitFx("ko-impact",e);
     else if(e.type==="shine")shine=Math.round(e.alpha*100);
     else if(e.type==="camera-focus-loser")cue={type:"camera-focus-winner",seat:e.seat};
-    else if(e.type==="schedule-ko-card")schedule(()=>{
-      if(ui?.phase!=="delay")return;
-      const next=releaseStockNormalKoDelay(ui);
-      ui=next.state;
-      next.events.forEach(event=>playEvent(event,state));
-    },e.delayMs);
+    else if(e.type==="schedule-ko-card"){
+      const scheduled=generation;
+      schedule(()=>{
+        if(scheduled!==generation||ui?.phase!=="delay")return;
+        const next=releaseStockNormalKoDelay(ui);
+        ui=next.state;
+        next.events.forEach(event=>playEvent(event,state));
+      },e.delayMs);
+    }
   };
   return {
     unlock:audio.unlock,
@@ -95,6 +98,6 @@ export function createLocalKoRuntime({ fx, cardArt, audio, schedule = (callback,
         sourceFrame:ui.frame,actorFrame:death.frame,cause:"ko",impactTick,locked:ui.wallsLocked}):null;
     },
     readPaint(){return frames;},
-    reset(){ui=null;death=null;impactTick=null;resumed=0;shine=0;effects=[];frames=null;cue=null;floorShake=0;shiftY=0;},
+    reset(){generation++;ui=null;death=null;impactTick=null;resumed=0;shine=0;effects=[];frames=null;cue=null;floorShake=0;shiftY=0;},
   };
 }

@@ -1,5 +1,5 @@
-// Signed real 2P idle tie. Playwright runs every browser timer/RAF callback
-// through the 60-count clock; the only game input is a genuine start gesture.
+// Signed real 2P raw-HP tie, idle by default or with real last-second movement.
+// Playwright executes the actual browser timer/RAF callbacks.
 // BVN_PREVIEW_URL=http://127.0.0.1:8765/html5/ CHROMIUM_PATH=/path/to/chromium \
 //   node play/html5/tests/stock-local-timeout-draw.browser.mjs
 // Defaults to landscape simulated touch; BVN_RESULT_VIEWPORT=desktop or portrait.
@@ -27,6 +27,13 @@ for (const [key, value] of [["mode", "local-duel"], ["opening", "original"], ["r
 const deadlineMs = Number(process.env.BVN_RESULT_TIMEOUT_MS || "300000");
 assert(Number.isInteger(deadlineMs) && deadlineMs >= 1000 && deadlineMs <= 600000, "Invalid result timeout.");
 const screenshotBase = process.env.BVN_ROUND_RESULT_SCREENSHOT_DIR ? resolve(process.env.BVN_ROUND_RESULT_SCREENSHOT_DIR) : null;
+const edge=process.env.BVN_TIMEOUT_EDGE??"idle";
+assert(["idle","walk","jump","contact","prior-contact"].includes(edge));
+const contactEdge=["contact","prior-contact"].includes(edge),priorContact=edge==="prior-contact";
+if(contactEdge)target.searchParams.set("timeout-contact","original");
+if(edge!=="idle")target.searchParams.set("timeout-world","original");
+const jumpFx=process.env.BVN_TIMEOUT_JUMP_FX==="1";
+if(jumpFx){assert.equal(edge,"jump");target.searchParams.set("timeout-jump-fx","original");}
 const profileName = process.env.BVN_RESULT_VIEWPORT || "landscape";
 const profiles = {
   desktop: { width: 1280, height: 900, mobile: false },
@@ -35,6 +42,7 @@ const profiles = {
 };
 assert(Object.hasOwn(profiles, profileName), "Invalid result test viewport.");
 const { width, height, mobile } = profiles[profileName];
+assert(edge==="idle"||mobile,"Last-second edges require real CDP touch on a mobile viewport.");
 const { chromium } = createRequire(import.meta.url)("playwright");
 const seq = (first, last) => Array.from({ length: last - first + 1 }, (_, i) => i + first);
 const sha = b => createHash("sha256").update(b).digest("hex");
@@ -55,7 +63,7 @@ function nativeRequest(raw) {
 async function observe(page) {
   await page.addInitScript(() => {
     let lastPaint = [];
-    const voices = [];
+    const voices = [], movementCues=[],combatCues=[];
     const targetCanvas = ctx => ctx.canvas.id === "duel";
     const proto = CanvasRenderingContext2D.prototype;
     const clear = Object.getOwnPropertyDescriptor(proto, "clearRect");
@@ -100,6 +108,14 @@ async function observe(page) {
       value(...args) {
         const result = Reflect.apply(start.value, this, args);
         const buffer = this.buffer;
+        if(buffer?.numberOfChannels===1&&((buffer.sampleRate===11025&&buffer.length===8064)||
+          (buffer.sampleRate===22050&&buffer.length===3990))){
+          movementCues.push({rate:buffer.sampleRate,n:buffer.length,state:this.context.state});
+        }
+        if(buffer?.numberOfChannels===1&&((buffer.sampleRate===44100&&buffer.length===8064)||
+          (buffer.sampleRate===22050&&buffer.length===7423))){
+          combatCues.push({rate:buffer.sampleRate,n:buffer.length,state:this.context.state});
+        }
         if (buffer && buffer.numberOfChannels === 1 && buffer.sampleRate === 11025 && buffer.length === 12960) {
           const row = window.bvnLocalDuelEvidence?.rows?.at(-1);
           const note = { rate: buffer.sampleRate, frames: buffer.length, channels: buffer.numberOfChannels,
@@ -112,7 +128,7 @@ async function observe(page) {
     });
     Object.defineProperty(window, "__bvnTimeoutObservation", {
       configurable: false,
-      get: () => ({ draws: lastPaint.map(row => [...row]), voices: voices.map(note => ({ ...note })) }),
+      get: () => ({ draws: lastPaint.map(row => [...row]), voices: voices.map(note => ({ ...note })), movementCues: movementCues.map(note=>({...note})), combatCues:combatCues.map(note=>({...note})) }),
     });
   });
 }
@@ -159,10 +175,12 @@ async function read(page) {
       scope: v.scope, scene: v.scene, mode: v.mode, hud: v.hud, opening: v.opening, paint: v.result, immutable,
       rows: source.map(r => ({
         tick: r.tick, clockTime: r.clockTime, round: r.round ?? 1, opening: r.opening,
-        result: r.result ?? null, animation: r.animation, contacts: r.contacts?.length,
-        p1: { hp: r.p1.hp, frame: r.p1.frame,
+        result: r.result ?? null, animation: r.animation, contacts: r.contacts?.length, contact:r.contacts?.[0],gamePhase:r.gamePhase,freezeTicks:r.freezeTicks,fx:r.effects?.p1,ordinaryTimeoutWorld:r.ordinaryTimeoutWorld,stockJumpFx:r.stockJumpFx,
+        p1: { hp: r.p1.hp, frame: r.p1.frame, x:r.p1.x,y:r.p1.y,facing:r.p1.facing,vecX:r.p1.vecX,
+          inAir:r.p1.inAir,pose:r.p1.pose,child:r.p1.idleFrame,left:r.p1.left,k:r.p1.k,j:r.p1.j,qi:r.p1.qi,
           input: r.p1.j || r.p1.s || r.p1.k || r.p1.left || r.p1.right, admitted: r.p1.admitted },
-        p2: { hp: r.p2.hp, frame: r.p2.frame,
+        p2: { hp: r.p2.hp, frame: r.p2.frame,x:r.p2.x,y:r.p2.y,facing:r.p2.facing,vecX:r.p2.vecX,
+          inAir:r.p2.inAir,pose:r.p2.pose,child:r.p2.idleFrame,right:r.p2.right,alive:r.p2.alive,qi:r.p2.qi,actionState:r.p2.actionState,
           input: r.p2.j || r.p2.s || r.p2.k || r.p2.left || r.p2.right, admitted: r.p2.admitted },
       })),
     };
@@ -218,7 +236,7 @@ try {
     if (r.status() >= 400 && path !== "/favicon.ico") problems.add("HTTP " + r.status() + " " + path);
     if (/(?:shockwave-flash|futuresplash)/i.test(r.headers()["content-type"] || "")) problems.add("Flash response MIME");
   });
-  page.on("pageerror", e => problems.add("Unhandled page error: " + e.name));
+  page.on("pageerror", e => {problems.add("Unhandled page error: " + e.name);process.stderr.write(e.message+"\n");});
   page.on("websocket", () => problems.add("Unexpected WebSocket"));
 
   const t = Date.UTC(2026, 0, 1);
@@ -292,8 +310,8 @@ try {
   }));
   assert.deepEqual(view.viewport, [width, height]);
   assert(view.native && !view.plugin && view.touch === mobile, "Wrong native result viewport.");
+  const cdp=mobile?await context.newCDPSession(page):null;
   if (mobile) {
-    const cdp = await context.newCDPSession(page);
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ id: 1, ...p }] });
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   } else await page.mouse.click(p.x, p.y);
@@ -304,11 +322,148 @@ try {
 
   // Each chunk runs all callbacks, never fastForward or a timer-specific
   // shortcut. Chunks are far smaller than the host's retained row ring.
-  await nearWorldTick(opened.tick + 60 * 62 - 1);
+  const zeroTick=opened.tick+60*62-1;
+  let edgeProof=null,edgeTimeOver=null,edgeAtlas=null;
+  if(edge==="idle")await nearWorldTick(zeroTick);
+  else{
+    async function exact(tick){
+      await nearWorldTick(tick);
+      const e=await until(r=>r.rows.at(-1).tick>=tick,8,"Exact edge wall "+tick);
+      assert.equal(e.rows.at(-1).tick,tick,"Skipped an exact test input wall");
+      return e.rows.at(-1);
+    }
+    const keyPoint=async(code,id)=>{
+      const b=await page.locator('#local-duel-controls [data-key="'+code+'"]').boundingBox();
+      assert(b&&b.width>=28,"Native touch control missing");
+      return {id,x:Math.round(b.x+b.width/2),y:Math.round(b.y+b.height/2)};
+    };
+    if(contactEdge){
+      await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[await keyPoint("ArrowLeft",20)]});
+      try{
+        await until(e=>{const r=e.rows.at(-1);return r.p2.x-r.p1.x<=43;},8,"Move Naruto into genuine J1 range");
+      }finally{
+        await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+      }
+      const settled=(await advance(80)).rows.at(-1);
+      assert(settled.p2.pose==="idle"&&settled.p2.x-settled.p1.x>=34&&settled.p2.x-settled.p1.x<=43);
+      assert.deepEqual([settled.p1.facing,settled.p2.facing,settled.p1.y,settled.p2.y],[1,-1,570,570]);
+    }
+    const atOne=await exact(zeroTick-62);
+    assert.equal(atOne.clockTime,1);
+    assert.equal(rows.get(atOne.tick-1)?.clockTime,2);
+    if(contactEdge){
+      const beforePress=await exact(zeroTick-(priorContact?9:7));
+      await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[await keyPoint("KeyJ",21)]});
+      try{
+        const press=await exact(beforePress.tick+1);
+        assert(press.p1.j&&press.p1.admitted===127&&press.p1.frame===128);
+      }finally{
+        await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+      }
+      const hitAt=zeroTick-(priorContact?2:0);
+      const prior=await exact(hitAt-1);
+      assert.equal(prior.p1.frame,130);
+      assert(Math.abs(prior.p1.x-beforePress.p1.x-2.25)<1e-7);
+      if(screenshotBase&&!priorContact){
+        const png=await page.screenshot();
+        snapshots.push({file:"contact-before-time-over.png",kind:"contact",frame:130,tick:prior.tick,sha256:sha(png),png});
+      }
+      const hit=await exact(hitAt),c=hit.contact,hp=priorContact?960:1000;
+      assert.deepEqual([hit.p1.frame,hit.p2.frame,hit.p2.actionState,hit.p2.alive,hit.p2.hp,hit.freezeTicks],
+        [131,1033,21,true,hp,3]);
+      assert(Math.abs(hit.p1.x-beforePress.p1.x-3)<1e-7);
+      assert.deepEqual([c.sourceFrame,c.rawDamage,c.hpBefore,c.hpAfter,c.hpLost,c.hpLocked===true],
+        [131,40,1000,hp,1000-hp,!priorContact]);
+      assert(c.hitRect.width>0&&c.hitRect.height>0);
+      assert.deepEqual([Math.round(hit.p1.qi*10),Math.round(hit.p2.qi*10)],[68,32]);
+      assert.equal(hit.fx.source,519);
+      if(priorContact){
+        assert.equal(hit.clockTime,1);
+        assert.equal(hit.gamePhase,"battle");
+        if(screenshotBase){
+          const png=await page.screenshot();
+          snapshots.push({file:"before-zero-real-damage.png",kind:"contact",frame:131,tick:hit.tick,sha256:sha(png),png});
+        }
+      }else{
+        assert.equal(hit.clockTime,0);
+        assert.equal(hit.gamePhase,"time-over");
+        assert.deepEqual(hit.result.outcome,{cause:"time-over",draw:true,winner:null,loser:null});
+      }
+      edgeTimeOver=await until(e=>e.paint?.kind==="timeOver"&&e.paint.frame===222,8,"Actual F222 after timed hit");
+      const media=await page.evaluate(()=>window.__bvnTimeoutObservation);
+      edgeAtlas=priorContact?crop(edgeTimeOver.paint).slice(0,2):await checkRealPaint(page,edgeTimeOver,"timeOver",222);
+      assert(media.draws.some(r=>r.join(",")===crop(edgeTimeOver.paint).join(",")));
+      assert(media.draws.some(r=>r[0]===116&&r[1]===605&&r[4]===114&&r[5]===119),"Live signed #519 did not paint alongside F222");
+      assert.deepEqual(media.combatCues,[{rate:44100,n:8064,state:"running"},{rate:22050,n:7423,state:"running"}]);
+      const held=Array.from({length:3},(_,i)=>rows.get(hitAt+i+1));
+      assert.deepEqual(held.map(r=>r.freezeTicks),[2,1,0]);
+      if(screenshotBase&&!priorContact){
+        const png=await page.screenshot();
+        snapshots.push({file:"contact-at-time-over.png",kind:"timeOver",frame:222,tick:edgeTimeOver.rows.at(-1).tick,sha256:sha(png),png});
+      }
+      edgeProof={case:edge,expectedZeroTick:zeroTick,hitAt,rawHP:[c.hpBefore,c.hpAfter],appliedDamage:c.hpLost,
+        contact:[c.hitRect.width,c.hitRect.height]};
+    }else{
+    await exact(zeroTick-9);
+    const touchPoints=edge==="walk"?[await keyPoint("KeyA",4),await keyPoint("ArrowRight",5)]:[await keyPoint("KeyK",6)];
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints});
+    try{
+      const before=await exact(zeroTick-1);
+      assert.equal(before.clockTime,1);
+      if(edge==="walk"){
+        assert(before.p1.left&&before.p2.right&&before.p1.pose==="walk"&&before.p2.pose==="walk");
+        assert.deepEqual([before.p1.y,before.p2.y,before.p1.facing,before.p2.facing],[570,570,-1,1]);
+      }else assert(before.p1.k&&before.p1.inAir&&before.p1.y<570&&before.p1.pose==="jump");
+      if(screenshotBase){
+        const png=await page.screenshot();
+        snapshots.push({file:edge+"-before-time-over.png",kind:edge,frame:before.p1.frame,tick:before.tick,sha256:sha(png),png});
+      }
+      const zero=await exact(zeroTick);
+      assert(zero.ordinaryTimeoutWorld&&zero.animation&&zero.result.card.kind==="timeOver");
+      assert.equal(zero.clockTime,0);
+      edgeTimeOver=await until(e=>e.paint?.kind==="timeOver"&&e.paint.frame===222,8,"Native TIME OVER F222 with held input");
+      edgeAtlas=await checkRealPaint(page,edgeTimeOver,"timeOver",222);
+      assert(edgeTimeOver.rows.at(-1).tick<=zeroTick+7,"F222 observed outside eight-world edge proof");
+      if(edge==="walk"){
+        const close=(a,b)=>Math.abs(a-b)<1e-7;
+        assert(zero.p1.left&&zero.p2.right&&close(zero.p1.x,before.p1.x-3)&&close(zero.p2.x,before.p2.x+4));
+        assert.deepEqual([zero.p1.frame,zero.p2.frame,zero.p1.vecX,zero.p2.vecX],[1,1,0,0]);
+        await exact(zeroTick+7);
+        const bounded=Array.from({length:8},(_,i)=>rows.get(zeroTick+i));
+        assert(bounded.every(r=>r.p1.left&&r.p2.right&&r.p1.x===zero.p1.x&&r.p2.x===zero.p2.x));
+        assert.deepEqual(bounded.map(r=>r.p1.child),[3,3,4,4,5,5,6,6]);
+        assert.deepEqual(bounded.map(r=>r.p2.child),[3,3,4,4,5,5,6,6]);
+      }else{
+        assert(zero.p1.k&&zero.p1.inAir&&zero.p1.y<before.p1.y);
+        const after=await exact(zeroTick+7);
+        assert(after.p1.k&&after.p1.inAir&&after.p1.y<zero.p1.y,"Airborne world froze at TIME OVER");
+      }
+      edgeProof={case:edge,zeroTick,prior:[before.p1.x,before.p1.y,before.p2.x],zero:[zero.p1.x,zero.p1.y,zero.p2.x]};
+    }finally{
+      await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    }
+    }
+  }
 
-  const timeOver = await until(e => e.paint?.kind === "timeOver" && e.paint.frame === 222,
-    8, "Native TIME OVER F222");
-  const atlas = await checkRealPaint(page, timeOver, "timeOver", 222);
+  if(priorContact){
+    const winner=await until(e=>e.paint?.kind==="winner"&&e.paint.frame===56,16,"Actual earlier-hit timer winner");
+    const w=winner.rows.at(-1);
+    assert.deepEqual([w.result.outcome.winner,w.result.p1Wins,w.result.p2Wins,w.p1.hp,w.p2.hp],[1,1,0,1000,960]);
+    const seenZero=[...rows.values()].find(r=>r.clockTime===0);
+    assert.equal(seenZero.tick,zeroTick+2);
+    assert.deepEqual(seenZero.result.outcome,{cause:"time-over",winner:1,loser:2,draw:false});
+    assert.deepEqual([...problems],[]);
+    if(screenshotBase){
+      const png=await page.screenshot();
+      snapshots.push({file:"earlier-real-hit-time-over-winner.png",kind:"winner",frame:56,tick:w.tick,sha256:sha(png),png});
+    }
+    report={result:"pass",scope:"actual earlier standing J1 damages before a genuine timeout win",
+      viewport:[width,height],edgeProof,actualZeroTick:seenZero.tick,originalWinner:[1,0],
+      screenshots:snapshots.map(({png:_png,...photo})=>photo)};
+  }else{
+  const timeOver=edgeTimeOver??await until(e=>e.paint?.kind==="timeOver"&&e.paint.frame===222,
+    8,"Native TIME OVER F222");
+  const atlas=edgeAtlas??await checkRealPaint(page,timeOver,"timeOver",222);
   async function capture(kind, frame, filename) {
     if (!screenshotBase) return;
     const current = await sample();
@@ -322,7 +477,25 @@ try {
     assert(safe.paint?.kind === kind && safe.paint.frame === frame, "Capture escaped its signed painted card.");
     snapshots.push({ file: filename, kind, frame, tick: safe.rows.at(-1).tick, sha256: sha(png), png });
   }
-  await capture("timeOver", 235, "time-over.png");
+  if(!contactEdge)await capture("timeOver", edge==="jump"?224:235, "time-over.png");
+  if(edge==="jump")assert((await sample()).rows.at(-1).p1.inAir,"TIME OVER capture is not visibly airborne");
+  if(jumpFx){
+    const land=await until(e=>e.rows.at(-1).stockJumpFx?.some(f=>f.key==="land"&&f.sourceFrame===1),
+      8,"The ordinary timeout jump did not spawn original landing #196");
+    const last=land.rows.at(-1);
+    const dust=last.stockJumpFx.find(f=>f.key==="land");
+    assert.deepEqual([last.clockTime,last.p1.y,dust.seat,dust.y],[0,570,1,570]);
+    assert.equal(dust.x,last.p1.x);
+    const media=await page.evaluate(()=>window.__bvnTimeoutObservation);
+    assert(media.draws.some(r=>r.join(",")==="333,17,0,0,37,17"),"Original landing atlas did not paint to Canvas");
+    assert.deepEqual(media.movementCues,[{rate:11025,n:8064,state:"running"},{rate:22050,n:3990,state:"running"}]);
+    if(screenshotBase){
+      const png=await page.screenshot();
+      snapshots.push({file:"original-land-dust.png",kind:"land",tick:last.tick,sha256:sha(png),png});
+    }
+    const landRows=land.rows.filter(r=>r.stockJumpFx?.some(f=>f.key==="launch"));
+    assert(landRows.some(r=>r.clockTime===1&&r.stockJumpFx.some(f=>f.key==="launch"&&f.sourceFrame===1)));
+  }
 
   await nearWorldTick(timeOver.rows.at(-1).tick + (263 - 222) * 2);
   const blank = await until(e => e.paint?.kind === "draw" && e.paint.frame === 267, 8, "Source blank DRAW F267");
@@ -330,8 +503,10 @@ try {
   assert(!(await page.evaluate(() => window.__bvnTimeoutObservation.draws))
     .some(r => r[0] === atlas[0] && r[1] === atlas[1]), "A result atlas was still drawn during authored DRAW blank F267.");
   const draw = await until(e => e.paint?.kind === "draw" && e.paint.frame === 268, 8, "Actual source DRAW F268");
+  if(edge!=="idle")process.stderr.write("DRAW F268 verified; capturing F275\n");
   await checkRealPaint(page, draw, "draw", 268);
   await capture("draw", 275, "draw.png");
+  if(edge!=="idle")process.stderr.write("DRAW capture done; checking round 2\n");
 
   await nearWorldTick(draw.rows.at(-1).tick + (309 - 268) * 2);
   const next = await until(e => e.rows.at(-1)?.round === 2 && e.rows.at(-1)?.opening?.rootFrame === 10,
@@ -352,8 +527,12 @@ try {
   const timeout = activeClock.find(r => r.clockTime === 0);
   assert.equal(timeout.tick, opened.tick + 60 * 62 - 1, "Actual timer elapsed after the wrong number of source callbacks.");
   for (const r of ordered) {
-    assert.deepEqual([r.p1.hp, r.p2.hp, r.contacts], [1000, 1000, 0], "Idle tie was not an untouched raw-HP tie.");
-    assert(!r.p1.input && !r.p2.input && r.p1.admitted === null && r.p2.admitted === null,
+    assert.deepEqual([r.p1.hp,r.p2.hp,r.contacts],[1000,1000,edge==="contact"&&r.tick===zeroTick?1:0],
+      "Unexpected HP or actual contact in the ended round");
+    const approach=edge==="contact"&&r.round===1&&r.clockTime>=57&&r.p2.input;
+    const expectedHeld=edge!=="idle"&&r.tick>=zeroTick-9&&r.tick<=zeroTick+7;
+    assert((approach||expectedHeld||(!r.p1.input&&!r.p2.input))&&
+      (r.p1.admitted===null||edge==="contact"&&r.tick===zeroTick-6&&r.p1.admitted===127)&&r.p2.admitted===null,
       "An unrequested action or input was accepted during the actual idle round.");
     if (r.result) {
       assert.deepEqual([r.result.p1Wins, r.result.p2Wins], [0, 0], "The idle tie incorrectly advanced wins.");
@@ -361,6 +540,8 @@ try {
         { cause: "time-over", winner: null, loser: null, draw: true }, "Not a real tied raw-HP timeout.");
     }
   }
+  if(edge==="jump")assert(ordered.some(r=>r.round===1&&r.tick>timeout.tick&&r.p1.y===570&&
+    (r.p1.frame>=74&&r.p1.frame<=78)),"No ordinary post-timeout landing frame");
   const timeRows = ordered.filter(r => r.result?.card?.kind === "timeOver");
   const drawRows = ordered.filter(r => r.result?.card?.kind === "draw");
   assert.deepEqual([...new Set(timeRows.map(r => r.result.card.frame))], seq(220, 262), "TIME OVER skipped an actual authored visible frame.");
@@ -386,7 +567,7 @@ try {
   assert.deepEqual([...problems], [], "Native result preview made a prohibited or failed resource request.");
 
   report = {
-    result: "pass", scope: "native 2P idle raw-HP tie; original TIME OVER/DRAW and next round intro only",
+    result: "pass", scope: "native 2P raw-HP tie; original TIME OVER/DRAW and next round intro only", edgeProof, jumpFx,
     clock: "stepped real Chromium scheduling, no game-state injection or timer shortcut",
     profile: profileName, viewport: [width, height], start: mobile ? "Chromium simulated touch gesture" : "browser mouse gesture",
     firstOpenTick: opened.tick, zeroClockTick: timeout.tick, timeOverFrameRange: [220, 263],
@@ -397,12 +578,13 @@ try {
       verifiedDecodedPcmSha256: voices[i].hash, sourceFrame: c.frame })),
     screenshots: snapshots.map(({ png: _png, ...photo }) => photo),
   };
+  }
   await context.close();
 } finally {
   await browser.close();
 }
 if (screenshotBase) {
-  assert(snapshots.length === 2, "Only the two real outcome-card captures are accepted.");
+  assert(snapshots.length === (edge==="idle"||priorContact?2:3)+(jumpFx?1:0), "Unexpected number of actual Canvas captures.");
   await mkdir(screenshotBase, { recursive: true });
   const runDir = await mkdtemp(resolve(screenshotBase, "bvn33-idle-timeout-draw-"));
   try {

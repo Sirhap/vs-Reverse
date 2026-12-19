@@ -1,0 +1,129 @@
+import {isVerifiedOriginalKonActor,findOriginalKonActorCell} from "./original-kon-actor.mjs";
+import {isVerifiedOriginalKonAudio} from "./original-kon-audio.mjs";
+import {createStockKonAudio} from "./stock-kon-audio.mjs";
+import {isVerifiedOriginalKonEffects,readOriginalKonEffectFrame} from "./original-kon-effects.mjs";
+import {isVerifiedOriginalKonOwnerBuffEffects,readOriginalKonOwnerBuffEffectFrame} from "./original-kon-owner-buff-effects.mjs";
+import {createStockKonAssist,advanceStockKonAssist,applyStockKonPowerBuff,stepStockKonPowerBuff} from "./stock-kon-assist-state.mjs";
+import * as contactApi from "./stock-kon-assist-contact.mjs";
+import {applyLocalStockHurt} from "./local-duel-actors.mjs";
+import {applyStockGuardContact} from "./stock-guard.mjs";
+
+/** Private first-form P1 Kon trial, not permanent assist selection/rematch. */
+export function createLocalStockKonRuntime(actorPack,audioPack,effectPack=null,{guard=false,power=false,buffPack=null}={}){
+  if(!isVerifiedOriginalKonActor(actorPack)||!isVerifiedOriginalKonAudio(audioPack))
+    throw new TypeError("Original Kon resources must be admitted together");
+  if(effectPack&&!isVerifiedOriginalKonEffects(effectPack))throw new TypeError("Original Kon effect pack required");
+  if(buffPack&&(!power||!isVerifiedOriginalKonOwnerBuffEffects(buffPack)))throw new TypeError("Original Kon owner effect pack required");
+  const audio=createStockKonAudio(audioPack);
+  let kon=null,fzqi=100,buff=null,events=[],lastHit=null,effects=[],ownerEffects=[];
+  function consume(next,owner){
+    kon=next;
+    for(const e of next.events){
+      events.push(e);audio.playEvent(e);
+      if(effectPack&&(e.type==="kon-portal"||e.type==="kon-cinematic-start"))
+        effects.push({kind:e.type==="kon-portal"?"portal":"flash",x:e.x,y:e.y,age:0});
+      if(e.type==="kon-owner-power"){
+        buff=applyStockKonPowerBuff(buff,{ownerId:"p1",attackRate:1});
+        if(buffPack&&owner)ownerEffects.push({kind:"grant",x:owner.x,y:owner.y,direct:1,age:0},
+          {kind:"sustain",x:owner.x,y:owner.y,direct:owner.facing,age:0});
+      }
+    }
+  }
+  function beforeWorld(world,state){
+    events=[];lastHit=null;
+    if(effectPack&&world.animation)effects=effects.filter(e=>++e.age<effectPack.manifest.effects[e.kind].removeAtAnimateCallback);
+    if(buffPack)ownerEffects=ownerEffects.filter(e=>{
+      if(world.animation)e.age++;
+      if(e.kind==="sustain"){
+        if(buff?.finished)return false;
+        e.x=state.p1.x;e.y=state.p1.y;
+      }
+      return readOriginalKonOwnerBuffEffectFrame(buffPack,e.kind,e.age,{buffFinished:!!buff?.finished})!==null;
+    });
+    if(kon?.cinematic&&world.animation)consume(advanceStockKonAssist(kon,{source:"effect",animation:true}));
+    return !!kon?.cinematic;
+  }
+  function driveWorld(state,keys,actionEnabled){
+    const owner=state.p1;
+    buff=stepStockKonPowerBuff(buff,{ownerId:"p1",ownerRendered:true});
+    const ready=actionEnabled&&owner.id==="ichigo"&&owner.alive&&owner.active==="move"&&
+      owner.actionState===0&&owner.grounded&&owner.y===570&&state.p2.id==="naruto"&&
+      !keys.up&&!keys.down&&!keys.attack&&!keys.jump&&!state.contacts?.length;
+    if(!kon?.active&&fzqi>=100&&keys.assist&&ready){
+      fzqi=0;
+      events.push(Object.freeze({type:"kon-summon",fzqiBefore:100,fzqiAfter:0,owner:"p1"}));
+      consume(createStockKonAssist({ownerId:"p1",x:owner.x,y:owner.y,direct:owner.facing}));
+    }
+    fzqi=Math.min(100,fzqi+(state.animation&&fzqi<100?.2:0));
+    if(kon?.active&&!kon.cinematic&&state.animation)consume(advanceStockKonAssist(kon,{source:"world",animation:true}),owner);
+  }
+  function afterWorld(before,state,keys,actionEnabled,p2Keys){
+    if(state.tick===before.tick||state.phase!=="battle")return state;
+    if(!power)driveWorld(state,keys,actionEnabled);
+    const owner=state.p1;
+    // Admit only an independent, originally grounded, nonlethal standing
+    // contact. Do not simulate simultaneous stock contacts or guard paths.
+    if(state.contacts.length||!kon?.active||kon.cinematic)return state;
+    const hit=contactApi.resolveStockKonStandingContact(kon,state.p2,{animation:state.animation})??
+      (guard?contactApi.resolveStockKonGuardContact?.(kon,state.p2,{animation:state.animation,guardHeld:p2Keys?.down===true}):null);
+    if(!hit)return state;
+    const addQi=(a,n)=>Math.min(300,(a.qi??0)+n);
+    const defender=hit.kind==="block"?applyStockGuardContact({...state.p2,qi:state.p2.qi??0},hit):
+      {...applyLocalStockHurt(state.p2,hit),qi:addQi(state.p2,hit.targetQiDelta)};
+    if(!defender)return state;
+    lastHit=hit;
+    return {...state,p1:{...owner,qi:addQi(owner,hit.ownerQiDelta)},
+      p2:defender,
+      freeze:hit.freeze,contacts:Object.freeze([hit])};
+  }
+  return Object.freeze({beforeWorld,afterWorld,unlock:audio.unlock,
+    beforeContacts:power?(pair,world,keys)=>{
+      // An already-running owner renders first; then appended Kon callbacks
+      // (including F69) execute before the team's contact pass, as in AS3.
+      driveWorld({...pair,animation:world.animation},keys,true);
+      return {konOwnerBuff:buff,suppressContacts:!!kon?.cinematic};
+    }:null,
+    draw(world){
+      if(kon?.visible){
+        const c=findOriginalKonActorCell(actorPack,kon.frame);
+        if(!c)throw new Error("Missing original Kon actor cel");
+        world.save();
+        try{world.translate(kon.x,kon.y);world.scale(kon.direct,1);
+          world.drawImage(actorPack.image,c.sx,c.sy,c.sw,c.sh,c.x,c.y,c.sw,c.sh);}
+        finally{world.restore();}
+      }
+      for(const e of effects){
+        const row=readOriginalKonEffectFrame(effectPack,e.kind,e.age);
+        const c=row?.cell;
+        if(!c)continue;
+        world.save();
+        try{
+          world.imageSmoothingEnabled=false;
+          world.globalCompositeOperation=row.blendMode==="add"?"lighter":"source-over";
+          world.drawImage(row.image,c.sx,c.sy,c.sw,c.sh,e.x+c.x,e.y+c.y,c.sw,c.sh);
+        }finally{world.restore();}
+      }
+      for(const e of ownerEffects){
+        const row=readOriginalKonOwnerBuffEffectFrame(buffPack,e.kind,e.age);
+        if(!row?.cell)continue;
+        const c=row.cell;
+        world.save();
+        try{
+          world.translate(e.x,e.y);world.scale(e.direct,1);
+          world.imageSmoothingEnabled=row.smoothing;
+          world.globalCompositeOperation="lighter";
+          world.drawImage(row.image,c.sx,c.sy,c.sw,c.sh,c.x,c.y,c.sw,c.sh);
+        }finally{world.restore();}
+      }
+    },
+    mapVisible:()=>!kon?.cinematic,
+    witness:()=>Object.freeze({verified:true,fzqi,frame:kon?.frame??null,visible:kon?.visible??false,
+      x:kon?.x??null,y:kon?.y??null,direct:kon?.direct??null,black:!!kon?.cinematic,paused:!!kon?.cinematic,
+      hitActive:!!kon?.hitActive,attacking:!!kon?.attacking,hit:lastHit,buff,
+      visualEffects:Object.freeze(effects.map(e=>Object.freeze({kind:e.kind,frame:Math.max(1,e.age),x:e.x,y:e.y}))),
+      powerEffects:Object.freeze(ownerEffects.map(e=>Object.freeze({kind:e.kind,age:e.age,x:e.x,y:e.y}))),
+      events:Object.freeze([...events])}),
+    clearActor(){kon=null;events=[];lastHit=null;effects=[];},
+    destroy(){audio.destroy();actorPack.dispose();effectPack?.dispose?.();buffPack?.dispose?.();},
+  });
+}

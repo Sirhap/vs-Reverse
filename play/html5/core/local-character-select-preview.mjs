@@ -1,0 +1,244 @@
+import {createNativeLoop} from "./native-loop.mjs";
+import {bindLocalDuelInput} from "./local-duel-input.mjs";
+import {isVerifiedOriginalCharacterSelect} from "./original-character-select.mjs";
+import {isVerifiedOriginalSelectionContents} from "./original-selection-contents.mjs";
+import {createStockCharacterSelect,updateStockCharacterSelect} from "./stock-character-select-state.mjs";
+import {drawStockCharacterSelect} from "./stock-character-select-paint.mjs";
+import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
+
+export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assist=null,map=null,loading=null,rematch=null,training=null,onBuiltBeforeAudio=null,onTrustedSelect=null,mode=21}) {
+  if(!isVerifiedOriginalCharacterSelect(chrome)||!isVerifiedOriginalSelectionContents(contents))
+    throw new TypeError("Both original mode21 selection packs are required");
+  const entered=performance.now(), listeners=new AbortController();
+  const {signal}=listeners;
+  let board=createStockCharacterSelect(contents.grid,{now:entered,mode});
+  let sourceEvents=[], paint=null, mouseSlot=-1, touch=null;
+  let stage="fighter", fighterChoices=null, assistChoices=null;
+  let transfer=loading?.transfer.createStockSelectionLoadingTransfer(mode)??null;
+  let loadingState=null, loadingFrame=1, transferRows=[], transferSignature="";
+  let executor=null, resourceBoundary=null;
+  let rematchTransfer=null,rematchRows=[],rematchKey="",rematchReceipts=null;
+  let trainingTransfer=null,trainingResources=null,trainingReceipts=null;
+  const currentAssist=()=>stage==="assist"?assist:null;
+  const inputReady=()=>board.phase===stage&&!document.hidden&&
+    (mode!==40||stage==="map"||board.seats.some(seat=>!seat.hidden&&seat.confirmFrame===null));
+  const input=bindLocalDuelInput(window,{enabled:()=>!document.hidden&&stage!=="loading"&&!["map-pending","assist-pending","loading-pending"].includes(board.phase)});
+  const loadPaint=s=>loading.draw(ctx,{selectionChrome:chrome,contents,assistContents:assist.contents,
+    chrome:loading.chrome,panels:loading.panels,motion:loading.motion,state:s,sourceFrame:loadingFrame,
+    showStatus:!!executor,elapsed:performance.now()-s.entered});
+  function advanceLoading(now,callback){
+    if(stage!=="loading")return;
+    loadingState=loading.state.updateStockInitialLoading(loadingState,{now,callback});
+    if(loadingState.events.length){
+      sourceEvents=[...sourceEvents,...loadingState.events].slice(-64);
+      for(const event of loadingState.events)if(event.type==="load-job")executor?.dispatch(event);
+      if(training&&mode===40&&!trainingTransfer&&loadingState.events.some(e=>e.type==="loading-ready-boundary")){
+        const resources=executor?.takeReady(loadingState);
+        if(resources){
+          const begun=training.script.beginStockTrainingBattleTransfer(loadingState,resources);
+          if(begun){
+            trainingTransfer=begun.state;trainingResources=resources;trainingReceipts=loadingState.completedReceipts;
+          }else resources.dispose();
+        }
+      }
+      if(rematch&&!rematchTransfer&&loadingState.events.some(e=>e.type==="loading-ready-boundary")){
+        rematchReceipts=executor.snapshot().receipts;
+        rematchTransfer=rematch.script.createStockLoadingToBattle({loadingState,receipts:rematchReceipts,mode}).state;
+        rememberRematch();
+      }
+    }
+  }
+  function rememberRematch(){
+    if(!rematchTransfer)return;
+    const {direction,frame,attached}=rematchTransfer.overlay;
+    const key=`${rematchTransfer.phase}/${direction}/${frame}/${attached}`;
+    if(key===rematchKey)return;
+    rematchKey=key;
+    rematchRows=[...rematchRows,Object.freeze({phase:rematchTransfer.phase,direction,frame,attached})];
+  }
+  function rememberTransfer(){
+    if(!transfer||transfer.phase==="map")return;
+    const {direction,frame,attached}=transfer.overlay;
+    const sig=`${transfer.phase}/${direction}/${frame}/${attached}`;
+    if(sig!==transferSignature){
+      transferSignature=sig;transferRows=[...transferRows,Object.freeze({phase:transfer.phase,direction,frame,attached})].slice(-80);
+    }
+  }
+  function paintBoard() {
+    const extra=currentAssist();
+    const elapsed=performance.now()-board.entered;
+    paint=stage==="loading"?loadPaint(loadingState):stage==="map"?map.draw(ctx,{selectionChrome:chrome,chrome:map.chrome,contents:map.contents,snapshot:board,elapsed}):
+      (extra?.draw??drawStockCharacterSelect)(ctx,{chrome,contents:extra?.contents??contents,snapshot:board,elapsed});
+    if(transfer?.overlay.attached)loading.paintTransition(transfer.overlay);
+    if(rematchTransfer?.overlay.attached)loading.paintTransition(rematchTransfer.overlay);
+    if(trainingTransfer?.overlay.attached)loading.paintTransition(trainingTransfer.overlay);
+    rememberTransfer();
+    canvas.dataset.selectorPhase=loadingState?.phase??board.phase;
+    canvas.dataset.selectorStage=stage;
+    canvas.dataset.selectorInputReady=String(inputReady());
+  }
+  function apply(now,animation=false,pointer) {
+    if(stage==="loading"&&trainingTransfer&&animation){
+      const next=training.script.advanceStockTrainingBattleTransfer(trainingTransfer,{uiAnimation:true});
+      trainingTransfer=next.state;
+      const buildRequest=next.events.find(e=>e.type==="build-training");
+      if(buildRequest&&trainingResources){
+        const ok=training.open({canvas,ctx,resources:trainingResources,loadingReceipts:trainingReceipts,
+          transfer:trainingTransfer,buildRequest,paintTransition:loading.paintTransition,onBuilt(){
+            listeners.abort();input.teardown();loop.pause();executor.dispose();loading.audio.destroy();
+          }});
+        if(ok){trainingResources=null;return;}
+        trainingResources.dispose();trainingResources=null;
+      }
+    }
+    if(stage==="loading"&&rematchTransfer&&animation){
+      const next=rematch.script.advanceStockLoadingToBattleTransition(rematchTransfer,{stageCallback:true,stageFps:30});
+      rematchTransfer=next.state;rememberRematch();
+      const build=next.events.find(e=>e.type==="build-game");
+      if(build){
+        const resources=executor.takeReady(loadingState);
+        if(resources){
+          const success=rematch.open({resources,loadingReceipts:rematchReceipts,transfer:rematchTransfer,buildRequest:build,onBuilt(){
+            listeners.abort();input.teardown();loop.pause();executor.dispose();loading.audio.destroy();
+          }});
+          if(success)return;
+          resources.dispose();
+        }
+      }
+    }
+    if(stage==="loading"&&animation)loadingFrame=loadingFrame%30+1;
+    if(transfer&&animation){
+      const step=loading.transfer.advanceStockSelectionLoadingTransfer(transfer,{uiAnimation:true});
+      transfer=step.state;rememberTransfer();
+      const choice=step.events.find(e=>e.type==="load-game")?.choice;
+      if(choice){
+        const next=loading.state.createStockInitialLoading({...choice,fighterModel:loading.catalog.fighterModel,mapModel:loading.catalog.mapModel},
+          {now,barScale:1,panelY:0,mode});
+        if(loadPaint(next)?.verified===true){
+          stage="loading";loadingState=next;touch=null;mouseSlot=-1;
+          input.teardown();
+          if(loading.resources)executor=loading.resources.create({loadFighterPacks:loading.resources.load,
+            loadKonPacks:loading.resources.loadKon,
+            loadGarraPacks:loading.resources.loadGarra,
+            loadMapPack:loading.resources.loadMap,
+            loadBgmTrack:loading.resources.loadBgm,mode,
+            onCallback:callback=>advanceLoading(performance.now(),callback),
+            onBoundary:boundary=>{resourceBoundary=boundary;},
+          });
+          loading.audio.handoffFrom(audio);
+          audio.destroy({preserveCues:true});
+          transfer=loading.transfer.completeStockSelectionLoadingBuild(transfer).state;
+          canvas.setAttribute("aria-label","BVN 3.3 原版加载画面");
+          rememberTransfer();
+        }
+      }
+    }
+    if(stage==="loading"){
+      advanceLoading(now);
+      return;
+    }
+    const inputs=animation?input.sample().map(x=>({...x,confirm:x.attack})):[];
+    const update=stage==="map"?map.update:(currentAssist()?.update??updateStockCharacterSelect);
+    board=update(board,{now,animation,pointer,inputs});
+    if(board.events.length){
+      sourceEvents=[...sourceEvents,...board.events].slice(-64);
+      for(const e of board.events)if(e.soundId)audio.play(e.soundId);
+      const proceed=stage==="fighter"&&assist&&board.events.find(e=>e.type==="init-assist");
+      if(proceed){
+        fighterChoices=proceed.fighters;
+        board=assist.create(assist.contents.grid,{now,fighters:fighterChoices,mode,latches:board.seats.map(s=>s.latch)});
+        stage="assist";
+        touch=null;mouseSlot=-1;
+        canvas.setAttribute("aria-label","BVN 3.3 原版双人援助选择");
+      }
+      const next=stage==="assist"&&map&&board.events.find(e=>e.type==="init-map");
+      if(next){
+        assistChoices=next.assists;
+        board=map.create(map.contents.maps,{now,fighters:next.fighters,assists:next.assists,mode,latches:board.seats.map(s=>s.latch)});
+        stage="map"; touch=null;mouseSlot=-1;
+        canvas.setAttribute("aria-label","BVN 3.3 原版地图选择");
+      }
+      const confirm=stage==="map"&&transfer&&board.events.find(e=>e.type==="map-confirm");
+      if(confirm){
+        if(loading.admitChoice&&!loading.admitChoice(confirm)){
+          resourceBoundary=Object.freeze({type:"loading-resource-boundary",reason:"selection-not-in-verified-training-fixture"});
+        }else{transfer=loading.transfer.beginStockSelectionLoadingTransfer(transfer,confirm).state;rememberTransfer();}
+      }
+    }
+  }
+  function slotOf(event){
+    const r=canvas.getBoundingClientRect();
+    const x=(event.clientX-r.left)*800/r.width,y=(event.clientY-r.top)*600/r.height;
+    if(stage==="loading")return -1;
+    if(stage==="map")return map.hitTest(paint,x,y)??-1;
+    return board.grid.slots.findIndex(s=>s.id&&x>=s.x&&x<s.x+50&&y>=s.y&&y<s.y+50);
+  }
+  function pointer(kind,slot){
+    if(!inputReady()||slot===-1)return;
+    apply(performance.now(),false,stage==="map"?{kind,target:slot}:{kind,slot});paintBoard();
+  }
+  canvas.addEventListener("pointermove",e=>{
+    if(!e.isTrusted||e.pointerType==="touch"||!inputReady())return;
+    const slot=slotOf(e);
+    if(slot!==mouseSlot){mouseSlot=slot;pointer("mouse",slot);}
+  },{signal});
+  canvas.addEventListener("pointerleave",()=>{mouseSlot=-1;},{signal});
+  canvas.addEventListener("click",e=>{
+    if(e.isTrusted&&e.pointerType!=="touch"&&e.sourceCapabilities?.firesTouchEvents!==true&&e.detail>0){
+      const slot=slotOf(e);
+      if(inputReady()&&slot!==-1)onTrustedSelect?.();
+      pointer("click",slot);
+    }
+  },{signal});
+  canvas.addEventListener("pointerdown",e=>{
+    if(!e.isTrusted||e.pointerType!=="touch"||!inputReady()||touch)return;
+    const slot=slotOf(e);
+    if(slot!==-1)touch={id:e.pointerId,slot};
+  },{signal});
+  canvas.addEventListener("pointerup",e=>{
+    if(!e.isTrusted||e.pointerId!==touch?.id)return;
+    const initial=touch.slot;touch=null;
+    if(initial===slotOf(e)){if(inputReady())onTrustedSelect?.();pointer("touch",initial);}
+  },{signal});
+  if(onTrustedSelect)window.addEventListener("keydown",e=>{
+    if(e.isTrusted&&!e.repeat&&inputReady()&&["KeyJ","Numpad1","KeyA","KeyD","ArrowLeft","ArrowRight"].includes(e.code))
+      onTrustedSelect();
+  },{signal});
+  canvas.addEventListener("pointercancel",()=>{touch=null;},{signal});
+  const loop=createNativeLoop({onWorldStep(w){apply(performance.now(),w.animation);},onPaint:paintBoard,onResetInput:input.reset});
+  function visibility(){
+    touch=null;mouseSlot=-1;
+    if(document.hidden)loop.pause();else loop.resume();
+  }
+  ctx.clearRect(0,0,800,600);
+  paintBoard();
+  if(paint!==true)throw new Error("The original selection board could not be painted");
+  canvas.setAttribute("aria-label","BVN 3.3 原版双人选人");
+  delete canvas.dataset.originalMap;
+  const generation=publishStockEvidenceGeneration(window,"bvnCharacterSelectEvidence",()=>Object.freeze({
+    ...(mode===40?{generation}:{}),verified:true,mode,stage,phase:loadingState?.phase??board.phase,inputReady:inputReady(),
+    ...(stage==="map"||stage==="loading"?{mapId:board.mapId,mapIndex:board.index,selectedMap:board.selected,
+      fighters:fighterChoices,assists:assistChoices,...(stage==="map"?{mapPaint:paint}:{loading:Object.freeze({
+        verified:paint?.verified===true,mode:loadingState.mode,phase:loadingState.phase,jobsDispatched:executor?.snapshot().dispatched??0,completed:loadingState.completed,
+        total:loadingState.total,activeJob:loadingState.activeJob,message:loadingState.message,paint,boundary:resourceBoundary,
+        panelY:loadingState.panelY,panelProgress:loadingState.panelProgress,
+      })})}:
+      {focus:Object.freeze(board.seats.map(p=>p.slot)),
+       seats:Object.freeze(board.seats.map(p=>Object.freeze({slot:p.slot,frame:p.confirmFrame,id:p.lockedId,hidden:p.hidden}))),
+       roster:stage==="fighter"?Object.freeze({slots:70,characters:48,random:3,empty:19}):
+         Object.freeze({slots:60,assists:34,random:3,empty:23}),selected:board.selected,fighterChoices}),
+    ...(mode===40&&resourceBoundary&&stage==="map"?{trainingBoundary:resourceBoundary}:{}),
+    ...(mode===40&&executor?{qualifiedLoading:Object.freeze({
+      bgmTracksDispatched:executor.snapshot().bgmTracksDispatched,receipts:executor.snapshot().receipts,
+    })}:{}),
+    ...(transfer?{transfer:Object.freeze({phase:transfer.phase,direction:transfer.overlay.direction,
+      frame:transfer.overlay.frame,attached:transfer.overlay.attached,rows:Object.freeze([...transferRows])})}:{}),
+    ...(rematchTransfer?{rematch:Object.freeze({phase:rematchTransfer.phase,rows:Object.freeze([...rematchRows])})}:{}),
+    events:Object.freeze([...sourceEvents]),paint,
+  }));
+  onBuiltBeforeAudio?.();
+  audio.start();
+  document.addEventListener("visibilitychange",visibility,{signal});
+  visibility();
+  return Object.freeze({dispose(){listeners.abort();input.teardown();loop.pause();executor?.dispose();trainingResources?.dispose();audio.destroy();loading?.audio.destroy();}});
+}

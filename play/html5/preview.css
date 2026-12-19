@@ -21,15 +21,16 @@ body { margin: 0; }
   image-rendering: pixelated;
 }
 #asset-status { margin: 1rem; text-align: center; }
+#duel[data-selector-phase] { touch-action: none; }
 
-#walk-controls:not([hidden]), #attack-controls:not([hidden]) {
+#walk-controls:not([hidden]), #attack-controls:not([hidden]), #rukia-practice-controls:not([hidden]), #rukia-hurt-controls:not([hidden]), #rukia-air-controls:not([hidden]), #rukia-ground-controls:not([hidden]) {
   position: fixed;
   inset: auto auto max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
   display: flex;
   gap: 8px;
   touch-action: none;
 }
-#walk-controls button, #attack-controls button {
+#walk-controls button, #attack-controls button, #rukia-practice-controls button, #rukia-hurt-controls button, #rukia-air-controls button, #rukia-ground-controls button {
   color: white;
   background: rgb(10 12 19 / 82%);
   border: 1px solid #aaa;
@@ -38,9 +39,10 @@ body { margin: 0; }
   height: 48px;
   font-size: 1.4rem;
 }
-#walk-controls button[aria-pressed="true"], #attack-controls button[aria-pressed="true"] { background: #285892; }
+#rukia-air-controls button { padding: 0; white-space: nowrap; }
+#walk-controls button[aria-pressed="true"], #attack-controls button[aria-pressed="true"], #rukia-practice-controls button[aria-pressed="true"], #rukia-hurt-controls button[aria-pressed="true"], #rukia-air-controls button[aria-pressed="true"], #rukia-ground-controls button[aria-pressed="true"] { background: #285892; }
 
-#attack-controls output { padding: .65rem; background: #111; border-radius: .4rem; }
+#attack-controls output, #rukia-practice-controls output, #rukia-hurt-controls output { padding: .65rem; background: #111; border-radius: .4rem; }
 
 #local-duel-controls:not([hidden]) {
   position: fixed;
@@ -79,3 +81,75 @@ body { margin: 0; }
   border-radius: .4rem;
   padding: .7rem 1rem;
 }
+
+#rukia-practice-controls button[data-key="Numpad1"] { width: 60px; font-size: .9rem; }
+
+/* The signed practice HUD lives on the complete 800×600 stage. Only the
+   optional web controls are reflowed; the canvas and camera stay untouched. */
+#rukia-practice-controls[data-practice-hud]:not([hidden]) {
+  inset-inline: max(4px, env(safe-area-inset-left)) max(4px, env(safe-area-inset-right));
+  inset-block-end: max(4px, env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: repeat(2, 48px) minmax(0, 1fr) repeat(2, 48px);
+  grid-template-areas:
+    "left right . jump attack"
+    "guard . . skill p2";
+  grid-auto-rows: 48px;
+  gap: 4px;
+  pointer-events: none;
+}
+#rukia-practice-controls[data-practice-hud] button {
+  box-sizing: border-box;
+  inline-size: 48px;
+  block-size: 48px;
+  padding: 0;
+  pointer-events: auto;
+}
+#rukia-practice-controls[data-practice-hud] [data-key="KeyA"] { grid-area: left; }
+#rukia-practice-controls[data-practice-hud] [data-key="KeyD"] { grid-area: right; }
+#rukia-practice-controls[data-practice-hud] [data-key="KeyK"] { grid-area: jump; }
+#rukia-practice-controls[data-practice-hud] [data-key="KeyJ"] { grid-area: attack; }
+#rukia-practice-controls[data-practice-hud] [data-key="KeyU"] { grid-area: skill; }
+#rukia-practice-controls[data-practice-hud] [data-key="KeyS"] { grid-area: guard; }
+#rukia-practice-controls[data-practice-hud] [data-key="Numpad1"] {
+  grid-area: p2;
+  inline-size: 48px;
+  white-space: nowrap;
+}
+/* These output/status nodes duplicate pixels in the HUD. Keep their existing
+   accessible names and /output semantics when enabled, without taking space. */
+#rukia-practice-controls[data-practice-hud] output:not([hidden]) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  padding: 0;
+  pointer-events: none;
+}
+
+
+#rukia-practice-controls[data-practice-hud] [data-practice-pause-toggle] {
+  grid-area: guard;
+  font-size: 1rem;
+}
+#rukia-practice-controls[data-practice-hud][data-practice-paused] [data-key] {
+  visibility: hidden;
+  pointer-events: none;
+}
+#duel[data-practice-pause] { touch-action: none; }
+
+/* Web-only access to the authentic training pause screen. */
+[data-training-pause-toggle] {
+  position: fixed;
+  inset: max(8px, env(safe-area-inset-top)) auto auto max(8px, env(safe-area-inset-left));
+  min-inline-size: 42px;
+  min-block-size: 42px;
+  color: white;
+  background: rgb(10 12 19 / 82%);
+  border: 1px solid #aaa;
+  border-radius: .4rem;
+  touch-action: none;
+}
+#local-duel-controls[data-training-paused]:not([hidden]) { display: none; }

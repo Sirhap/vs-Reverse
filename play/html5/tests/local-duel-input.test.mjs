@@ -40,3 +40,17 @@ test("touch does not overwrite held keyboard for the other player and blur clear
   root.dispatchEvent(new Event("blur"));
   assert.equal(input.sample().some(player => Object.values(player).some(Boolean)), false);
 });
+
+test("a newly constructed selector does not inherit an earlier scene's held repeat",()=>{
+  const root=new EventTarget(),input=bindLocalDuelInput(root,{allowP2:false});
+  assert.equal(keyboard(root,"keydown","KeyJ",{repeat:true}),false);
+  assert.equal(input.sample()[0].attack,false);
+  assert.equal(keyboard(root,"keydown","Numpad1"),false);
+  assert.deepEqual(input.sample()[1],{});
+  keyboard(root,"keydown","KeyJ");
+  assert.equal(input.sample()[0].attack,true);
+  keyboard(root,"keydown","KeyJ",{repeat:true});
+  assert.equal(input.sample()[0].attack,true);
+  keyboard(root,"keyup","KeyJ");
+  assert.equal(input.sample()[0].attack,false);
+});

@@ -25,32 +25,55 @@ export function createLocalDuel({ createActor, fightTime = 60 }) {
  * opposing contacts. The supplied hooks are trusted source-specific kernels.
  * No witness is written here; the browser publishes only after real paint. */
 export function stepLocalDuel(state, inputs = [], world = {}) {
-  const { stepActor, pushBodies, resolveContacts, starting = false, allowOrdinaryGroundKo = false } = world;
+  const {stepActor,pushBodies,resolveContacts,beforeContacts,starting=false,pauseWorld=false,allowOrdinaryGroundKo=false,trackQi=false,continueOrdinaryTimeout=false,continueTimeoutContact=false,cpuP2CatchVerified=false,continueResidualHitstop=false,onHitstopRestart}=world;
   if (typeof stepActor !== "function" || typeof pushBodies !== "function" ||
       typeof resolveContacts !== "function") throw new TypeError("duel needs all original world phases");
   const outerTick = state.outerTick + 1;
-  if (state.phase !== "battle") return { ...state, outerTick, animation: false, contacts: Object.freeze([]) };
-  const freeze = Math.max(0, state.freeze - 1);
-  if (freeze > 0) return { ...state, outerTick, animation: false, freeze, contacts: Object.freeze([]) };
+  const settledWorld=continueOrdinaryTimeout&&state.phase==="time-over"&&state.ordinaryTimeoutWorld===true;
+  if (state.phase !== "battle"&&!settledWorld) return { ...state, outerTick, animation: false, contacts: Object.freeze([]) };
   const displayed = a => ({ x: a.renderX ?? a.x, y: a.renderY ?? a.y });
+  if(pauseWorld)return {...state,outerTick,animation:false,contacts:Object.freeze([]),
+    camera:stepBattleCamera(state.camera,displayed(state.p1),displayed(state.p2))};
+  const freeze = Math.max(0, state.freeze - 1);
+  // GameCtrl.resume(true) can enable actor rendering while EffectCtrl's
+  // independent counter still ticks. Only a verified caller requests this.
+  if (freeze > 0 && continueResidualHitstop!==true)
+    return { ...state, outerTick, animation: false, freeze, contacts: Object.freeze([]) };
   const camera = stepBattleCamera(state.camera, displayed(state.p1), displayed(state.p2));
-  const result = state.clock.tick({ p1Hp: state.p1.hp, p2Hp: state.p2.hp, starting, actionEnabled: !starting });
-  if (result.timeOver) {
+  const result = state.clock.tick({ p1Hp: state.p1.hp, p2Hp: state.p2.hp, starting,
+    actionEnabled: !starting&&!settledWorld });
+  // The verified initial slice excludes active attacks, hurt, close combat and
+  // wall cases. TIME OVER disables new input, not ordinary actor physics.
+  const ordinaryAtZero=continueOrdinaryTimeout&&result.timeOver&&
+    Math.abs(state.p1.x-state.p2.x)>120&&[state.p1,state.p2].every(a=>
+      a.active==="move"&&a.alive===true&&Number.isFinite(a.x)&&a.x>145&&a.x<855&&
+      (a.inAir===false||a.move?.jumpState&&Math.abs(a.vecX)<=8));
+  const contactAtZero=continueTimeoutContact&&result.timeOver&&state.p1.id==="ichigo"&&state.p2.id==="naruto"&&
+    state.p1.active==="attack"&&state.p1.actionLabel==="砍1"&&state.p1.frame===130&&state.p1.facing===1&&
+    state.p2.active==="move"&&state.p2.pose==="idle"&&state.p2.facing===-1&&
+    [state.p1,state.p2].every(a=>a.alive===true&&a.hp>0&&!a.inAir&&a.y===570&&a.x>145&&a.x<855)&&
+    state.p2.x-state.p1.x>=24&&state.p2.x-state.p1.x<=55;
+  if (result.timeOver&&!ordinaryAtZero&&!contactAtZero) {
     return { ...state, outerTick, camera, animation: false, freeze: 0, phase: "time-over",
       contacts: Object.freeze([]), result: Object.freeze(result.timeOver) };
   }
   const tick = state.tick + 1;
-  const context = Object.freeze({ camera, stage: STAGE, tick, outerTick, allowOrdinaryGroundKo, animation: result.animation });
-  const a = stepActor(state.p1, state.p2, starting ? emptyInput : inputs[0] ?? emptyInput, context);
+  const inputLocked=starting||settledWorld||Boolean(ordinaryAtZero||contactAtZero);
+  const context = Object.freeze({ camera, stage: STAGE, tick, outerTick, allowOrdinaryGroundKo, trackQi,
+    animation: result.animation, actionEnabled:!inputLocked,cpuP2CatchVerified,timeoutHpLocked:Boolean(contactAtZero) });
+  const a = stepActor(state.p1, state.p2, inputLocked ? emptyInput : inputs[0] ?? emptyInput, context);
   const p1 = { ...a, renderX: a.x, renderY: a.y };
   // Original render P1 then P2; pair resolution still waits for both.
-  const b = stepActor(state.p2, p1, starting ? emptyInput : inputs[1] ?? emptyInput, context);
+  const b = stepActor(state.p2, p1, inputLocked ? emptyInput : inputs[1] ?? emptyInput, context);
   const p2 = { ...b, renderX: b.x, renderY: b.y };
   const pushed = starting ? { p1, p2 } : pushBodies(p1, p2, context);
-  const pair = starting ? pushed : resolveContacts(pushed.p1, pushed.p2, context);
+  const extra=!inputLocked?beforeContacts?.(pushed,context):null;
+  const pair = inputLocked&&!contactAtZero ? pushed : resolveContacts(pushed.p1,pushed.p2,extra?{...context,...extra}:context);
+  if(pair.freeze>0)onHitstopRestart?.(pair.freeze);
   return { ...state, tick, outerTick, camera, animation: result.animation, p1: pair.p1, p2: pair.p2,
-    freeze: pair.freeze ?? 0, contacts: Object.freeze(pair.contacts ?? []),
-    ...(pair.ko ? {phase:"ko-result",ko:pair.ko} : {}) };
+    freeze: pair.freeze ?? (continueResidualHitstop===true?freeze:0), contacts: Object.freeze(pair.contacts ?? []),
+    ...(pair.ko ? {phase:"ko-result",ko:pair.ko} : {}),
+    ...((ordinaryAtZero||contactAtZero)?{phase:"time-over",result:Object.freeze(result.timeOver),ordinaryTimeoutWorld:true}:{}) };
 }
 
 /** Source time-over draw back: reset actors at actual stage births while

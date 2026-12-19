@@ -41,7 +41,7 @@ function bodyBounds(actor) {
     y: body.y + actor.y, width: body.width, height: body.height };
 }
 
-function hurtTick(actor, animation) {
+export function stepStockNarutoJ1Hurt(actor, animation) {
   if (actor.pose !== "hurt") return actor;
   const y = actor.y;
   const x = actor.x + actor.vecX * STEP;
@@ -75,7 +75,7 @@ export function stepFirstJPreview(state, j, world, action, stageCamera, chain = 
     if (animation) target = guard.stepStockGuardAnimation(target, { down: s });
   } else {
     const old = target;
-    target = hurtTick(target, animation);
+    target = stepStockNarutoJ1Hurt(target, animation);
     if (guard && old.pose === "hurt" && target.pose === "idle") {
       target = guard.createStockGuard({ ...target, energy: old.energy }, { freshIdle: true });
     }

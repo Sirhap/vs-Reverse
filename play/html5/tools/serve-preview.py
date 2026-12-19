@@ -44,6 +44,43 @@ FX_AUDIO = frozenset({
     "ko-victim-voices/naruto-death.wav",
     "selection-audio/focus.wav",
     "selection-audio/confirm.wav",
+    "kon-audio/kon-root-37.wav",
+    "kon-audio/kon-root-62.wav",
+    "kon-audio/kon-portal.wav",
+    "kon-audio/kon-bisha.wav",
+    "garra-audio/garra-root-43.wav",
+    "garra-audio/garra-root-47.wav",
+    "garra-audio/garra-portal.wav",
+    "garra-audio/garra-bisha.wav",
+    "garra-hit-audio/garra-type5-hit.wav",
+    "intro-actor-audio/ichigo-508.wav",
+    "intro-actor-audio/naruto-75.wav",
+    "intro-actor-audio/naruto-654.wav",
+    "stock-jump-ground-effects/jump.wav",
+    "stock-jump-ground-effects/land.wav",
+    "stock-title-menu/opener.wav",
+    "stock-rukia-j1-audio/rukia-j1-swing.wav",
+    "stock-rukia-j3-audio/rukia-j3-142.wav",
+    "stock-rukia-j3-audio/rukia-j3-143.wav",
+    "stock-rukia-j3-impact-audio/impact.wav",
+    "stock-rukia-j3-impact-audio/naruto-hurt.wav",
+    "stock-rukia-air-j-audio/rukia-air-j-71.wav",
+    "stock-rukia-air-j-audio/rukia-air-j-72.wav",
+    "stock-rukia-air-u-audio/rukia-air-u-77.wav",
+    "stock-rukia-air-u-audio/rukia-air-u-82.wav",
+    "stock-rukia-air-u-floor-audio/heavy-floor.wav",
+    "stock-rukia-ground-u-audio/rukia-ground-u-77.wav",
+    "stock-rukia-ground-u-audio/rukia-ground-u-82.wav",
+    "stock-normal-floor-audio/normal-floor.wav",
+})
+BGM_AUDIO = frozenset({
+    "selection-audio/select.mp3",
+    "stock-title-menu/op.mp3",
+    "stock-settings/back.mp3",
+    "loading-audio/loading.mp3",
+    "fight-bgm/ichigo.mp3",
+    "fight-bgm/minren.mp3",
+    "fight-bgm/city.mp3",
 })
 
 
@@ -54,11 +91,11 @@ def lookup(url_path: str, art_root: Path | None, code_root: Path = HTML5) -> Pat
     if not raw.startswith("/html5/"):
         return None
     entry = raw.removeprefix("/html5/")
-    scoped_audio = False
+    scoped_file = False
     if entry.startswith("original-assets/"):
         entry = entry.removeprefix("original-assets/")
-        scoped_audio = entry in FX_AUDIO or entry == "selection-audio/select.mp3"
-        if art_root is None or (not scoped_audio and not ART.fullmatch(entry)):
+        scoped_file = entry in FX_AUDIO or entry in BGM_AUDIO or entry == "stock-practice-move-list/move-list.jpg"
+        if art_root is None or (not scoped_file and not ART.fullmatch(entry)):
             return None
         base = art_root
     elif CODE.fullmatch(entry):
@@ -69,7 +106,7 @@ def lookup(url_path: str, art_root: Path | None, code_root: Path = HTML5) -> Pat
     # Refuse any link out of the two intended roots.
     requested = base.joinpath(*PurePosixPath(entry).parts)
     path = requested.resolve()
-    if scoped_audio and path != requested:
+    if scoped_file and path != requested:
         return None
     return path if path.is_relative_to(base) and path.is_file() else None
 

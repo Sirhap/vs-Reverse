@@ -1,0 +1,91 @@
+// BVN 3.3 base Gigai #499, neutral held ground J only. Authored action,
+// geometry and clean nonlethal contact are independent of host rendering.
+import {readStockFirstJFrame} from "./stock-first-j.mjs";
+import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
+import {STOCK_NARUTO_J1_CUES} from "./stock-naruto-j.mjs";
+import {STOCK_RUKIA_WALK,readStockRukiaWalkBody} from "./stock-rukia-walk.mjs";
+import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
+
+export const STOCK_RUKIA_J1 = Object.freeze({
+  fighterId:"rukia", actorSymbol:499, label:"砍1", start:149, move:151, firstActive:151, lastActive:153,
+  swingFrame:153, swingSoundId:72, grant:157, end:163, last:168, idleCallback:169,
+  moveFactor:.8, dampingFactor:.08,
+  hitVO:Object.freeze({id:"k1",power:30,hitType:2,hitx:3,hity:0,hurtTime:300,hurtType:0,isBreakDef:false}),
+  attack:Object.freeze({x:-346/20,y:-295/20,width:1319*45112/65536/20,height:810*16467/65536/20}),
+  effect:STOCK_NARUTO_J1_CUES.hit,
+});
+const J=STOCK_RUKIA_J1;
+const own=new WeakSet();
+const fromSpawn=new WeakSet();
+export const isStockRukiaJ1FromSpawn=value=>fromSpawn.has(value);
+const none=Object.freeze({});
+const grants=Object.freeze({attack:"砍2",zhao1:"招1"});
+function state(value,fromBirth=false){
+  const frozen=Object.freeze(value);own.add(frozen);
+  if(fromBirth)fromSpawn.add(frozen);
+  return frozen;
+}
+
+/** Prove exact sampled Xianshi birth independently of the general J1 entry. */
+export function enterStockRukiaJ1FromSpawn(walk,input={},options={}){
+  if(walk?.x!==XIANSHI_STAGE.p1pos.x||walk.y!==XIANSHI_STAGE.playerBottom||
+     walk.facing!==1||walk.pose!=="idle"||walk.frame!==1||walk.vecX!==0||
+     !Number.isInteger(walk.idleFacingTicks)||walk.idleFacingTicks<1||walk.idleFacingTicks>5)return null;
+  const entered=enterStockRukiaJ1(walk,input,options);
+  if(entered)fromSpawn.add(entered);
+  return entered;
+}
+
+/** Spend old movement before calling; unsupported directional/catch/defense
+ * and simultaneous requests fail closed rather than becoming neutral J. */
+export function enterStockRukiaJ1(walk,input={},{
+  enabled=true,grounded=false,alive=false,preempted=false,
+}={}){
+  if(!enabled||!grounded||!alive||preempted||input.attack!==true||
+     ["left","right","up","down","jump","dash","skill","super","assist"].some(key=>input[key]))return null;
+  try{readStockRukiaWalkBody(walk);}catch{return null;}
+  return state({id:J.fighterId,fighterId:J.fighterId,actorSymbol:J.actorSymbol,
+    x:walk.x,y:walk.y,facing:walk.facing,grounded,alive,pose:"attack",frame:J.start,
+    actionLabel:J.label,actionState:10,vecX:0,dampingX:0,actionGrants:none,
+    attackActive:false,swingSoundId:null});
+}
+
+/** After the stage clamp, spends the old primary vector and then applies
+ * damping before the optional source animation callback. */
+export function stepStockRukiaJ1(prior,{animation=false,worldRan=true,constrainedX}={}){
+  if(!own.has(prior)||prior.pose!=="attack")throw new TypeError("Expected owned active Rukia J1");
+  if(constrainedX!==undefined&&!Number.isFinite(constrainedX))throw new TypeError("Invalid constrained X");
+  if(!worldRan)return prior;
+  const sameOrigin=fromSpawn.has(prior)&&(constrainedX===undefined||constrainedX===prior.x);
+  const x=(constrainedX??prior.x)+prior.vecX*STOCK_RUKIA_WALK.speedPlus;
+  let vecX=Math.sign(prior.vecX)*Math.max(0,Math.abs(prior.vecX)-prior.dampingX);
+  if(!animation)return state({...prior,x,vecX,swingSoundId:null},sameOrigin);
+  const frame=prior.frame+1;
+  if(frame===J.idleCallback)return state({...prior,x,pose:"idle",frame:1,actionLabel:"站立",
+    actionState:0,vecX:0,dampingX:0,actionGrants:none,attackActive:false,swingSoundId:null});
+  let dampingX=prior.dampingX,actionGrants=prior.actionGrants;
+  if(frame===J.move){vecX=STOCK_RUKIA_WALK.speed*J.moveFactor*prior.facing;dampingX=STOCK_RUKIA_WALK.speed*J.dampingFactor;}
+  if(frame===J.grant)actionGrants=grants;
+  if(frame===J.end)actionGrants=none;
+  return state({...prior,x,vecX,dampingX,frame,actionState:frame<J.end?10:40,actionGrants,
+    attackActive:frame>=J.firstActive&&frame<=J.lastActive,swingSoundId:frame===J.swingFrame?J.swingSoundId:null},sameOrigin);
+}
+
+const standing=readStockFirstJFrame("naruto",1).body;
+/** Restrict proof to the warm first-form Naruto standing target, no guard or
+ * death. Host owns reverse contact arbitration, HP/pose mutation and freeze. */
+export function resolveStockRukiaJ1Contact({attacker,victim,animationTick,opposingPair,counterContact}={}){
+  if(!own.has(attacker)||!attacker.attackActive||animationTick!==true||opposingPair!==true||counterContact!==false||
+    victim?.fighterId!=="naruto"||victim.actorSymbol!==737||victim.alive!==true||victim.grounded!==true||
+    victim.frame!==1||victim.cachedBodyFrame!==1||victim.actionLabel!=="站立"||victim.actionState!==0||
+    victim.hitGap!==0||victim.canBeHit!==true||victim.allowLoseHP!==true||
+    victim.defending!==false||victim.steel!==false||victim.hurtOverride!==false||
+    victim.defenseRate!==1||victim.flatDefense!==0||victim.hpMax!==1000||
+    !Number.isFinite(victim.hp)||victim.hp<=J.hitVO.power||victim.hp>victim.hpMax)return null;
+  const hitRect=stockSecondJIntersection(stockSecondJWorldRect(J.attack,attacker),stockSecondJWorldRect(standing,victim));
+  if(!hitRect)return null;
+  return Object.freeze({hitVO:J.hitVO,rawDamage:J.hitVO.power,hpBefore:victim.hp,hpAfter:victim.hp-J.hitVO.power,
+    hpLost:J.hitVO.power,hitRect,hitCenter:Object.freeze({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),
+    hurtVelocity:Object.freeze({x:J.hitVO.hitx*attacker.facing,y:J.hitVO.hity}),effect:J.effect,
+    gapBefore:0,victimFrame:1,attackerFrame:attacker.frame});
+}

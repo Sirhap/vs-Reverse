@@ -1,0 +1,310 @@
+import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
+import {createStockTitleMenu,readStockTitleMenu,stepStockTitleMenu,STOCK_TITLE_MENU} from "./stock-title-menu.mjs";
+import {isVerifiedOriginalStockTitleMenu} from "./original-stock-title-menu.mjs";
+
+import {createStockFirstLaunch,readStockFirstLaunch,stepStockFirstLaunch,STOCK_FIRST_LAUNCH} from "./stock-first-launch.mjs";
+
+import {createStockSettings,updateStockSettings} from "./stock-settings-state.mjs";
+import {paintStockSettings,stockSettingsScroll} from "./stock-settings-paint.mjs";
+
+import {loadStockVolumePrefs,saveStockVolumePrefs} from "./stock-volume-prefs.mjs";
+
+const tapConfirm=new Set(["KeyJ","KeyK","KeyL","KeyU","KeyI","KeyO"]);
+const bound=(x,min,max)=>Math.max(min,Math.min(max,x));
+const back=t=>{if(t>=1)return 1;if(t<=0)return 0;const x=t-1;return 1+x*x*(2.70158*x+1.70158);};
+const out=t=>1-(1-bound(t,0,1))**2;
+
+function renderedFrame(v){
+  if(v.menuAt!==null){
+    const n=Math.floor((v.lastAt-v.menuAt)*30/1000);
+    return n<10?["opener",n]:["menu-hold",(n-10)%120];
+  }
+  const n=Math.floor((v.lastAt-v.builtAt)*30/1000);
+  return n<48?["enter",n]:["title-hold",(n-48)%120];
+}
+
+export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,openCpu,touch=false,cold=null,settingsPack=null,volumePrefs=null,allowLocal2P=false,allowTraining=false,allowCpu=true,reentrant=false,initialImage=null,initialMusicStarted=false}){
+  if(!isVerifiedOriginalStockTitleMenu(pack))throw new TypeError("Original title media required");
+  let state=createStockTitleMenu({now:performance.now(),touch,allowSettings:!!settingsPack,allowLocal2P,allowTraining,allowCpu}),raf=null,finished=false,events=[],rows=[],pointer=null;
+  let drawn=null,readyFrame=null,requested=null,image=null,paintRequestedAt=-1,hoverAt=state.builtAt;
+  const lifecycle=new AbortController(),{signal}=lifecycle;
+  const held=new Set();
+  let boot=cold ? createStockFirstLaunch({now:state.builtAt}) : null;
+  let logoDrawn=null,button=null, settings=null, settingsRows=[], settingsEvents=[], focusAt, settingsAt, scroll;
+  let phaseSerial=0, opStarted=initialMusicStarted===true;
+  const storage=()=>globalThis.localStorage;
+  let config=createStockSettings({values:volumePrefs?.read()??loadStockVolumePrefs(storage)}).values;
+  audio.setMusicGain?.(config.bgmVolume);audio.setSfxGain?.(config.soundVolume);
+  function unlock(event) {
+    void audio.unlock(event);
+    if(!opStarted){
+      opStarted=true;
+      if(settingsPack)audio.switchMusic("op");else audio.start();
+    }
+    unlockNext();
+  }
+  function disposeAudio(options){
+    if(settingsPack)audio.dispose();else audio.destroy(options);
+  }
+  function takeSettings(now){
+    settings=createStockSettings({values:config});
+    settingsAt=focusAt=now;settingsEvents=[];settingsRows=[];rows=[];pointer=null;
+    scroll={from:0,to:0,at:now};
+    for(const event of settings.events){settingsEvents.push(event);if(event.soundId)audio.play(event.soundId);}
+    audio.switchMusic("back");
+  }
+  function settingsStep(now,options) {
+    const next=updateStockSettings(settings,options);
+    settings=next;
+    for(const event of next.events){
+      settingsEvents.push(event);
+      if(event.type==="settings-focus"){
+        scroll={from:stockSettingsScroll(scroll,now),to:18*event.index,at:now};focusAt=now;
+      }else if(event.type==="settings-value"){
+        if(event.key==="soundVolume")audio.setSfxGain(event.value);
+        if(event.key==="bgmVolume")audio.setMusicGain(event.value);
+      }else if(event.type==="settings-apply"){
+        config=next.values;
+        if(volumePrefs)volumePrefs.apply(event.values);else saveStockVolumePrefs(storage,event.values);
+        settings=null;pointer=null;phaseSerial++;
+        image=null;readyFrame=null;drawn=null;requested=null;paintRequestedAt=-1;rows=[];
+        state=createStockTitleMenu({now,touch,allowSettings:true,allowLocal2P,allowTraining,allowCpu});hoverAt=now;
+        ctx.fillStyle="#000";ctx.fillRect(0,0,800,600);
+        audio.switchMusic("op");
+      }
+      if(event.soundId)audio.play(event.soundId);
+    }
+  }
+  function settingsHit(e){
+    const {x,y}=coords(e);
+    for(const row of settingsRows){
+      for(const kind of ["prevArrow","nextArrow","row"]){
+        const r=row.targets[kind];
+        if(r&&x>=r.x&&x<r.x+r.width&&y>=r.y&&y<r.y+r.height)return {index:row.index,target:kind};
+      }
+    }
+    return null;
+  }
+  const settingsKeys={KeyW:"up",KeyS:"down",KeyA:"left",KeyD:"right"};
+  const screen=()=>boot?.phase==="logo"||boot?.phase==="notice"?boot.phase:state.phase;
+  const coords=e=>{
+    const r=canvas.getBoundingClientRect();
+    return {x:(e.clientX-r.left)*800/r.width,y:(e.clientY-r.top)*600/r.height};
+  };
+  const isButton=e=>{
+    if(!button)return false;
+    const {x,y}=coords(e);
+    return x>=button.x&&x<button.x+button.width&&y>=button.y&&y<button.y+button.height;
+  };
+  function tickBoot(now,command=null){
+    if(!boot)return;
+    const r=stepStockFirstLaunch(boot,{now:Math.max(now,boot.lastAt),command});boot=r.state;
+    for(const event of r.events){
+      events.push(event);
+      if(event.type==="title-built")state=createStockTitleMenu({now:event.at,touch,allowSettings:!!settingsPack,allowLocal2P,allowTraining,allowCpu});
+      if(event.soundId)audio.play(event.soundId);
+      if(event.type==="notice-closed")button=null;
+    }
+  }
+  function paintNotice(now){
+    const {panelY:y,shownAt}=readStockFirstLaunch(boot);
+    ctx.save();
+    try {
+      ctx.fillStyle="rgba(0,0,0,.3)";ctx.fillRect(0,0,800,600);
+      ctx.fillStyle="rgba(0,0,0,.8)";ctx.fillRect(0,y,800,400);
+      ctx.drawImage(cold.heading,328,y+18);
+      ctx.font='20px SimHei, "黑体", "Noto Sans CJK SC", sans-serif';
+      ctx.textAlign="center";ctx.textBaseline="top";ctx.fillStyle="#fff";
+      STOCK_FIRST_LAUNCH.notice.forEach((line,i)=>ctx.fillText(line,400,y+142+i*30));
+      const scale=touch?1.1:1, x=430-cold.groupWidth*scale/2, top=y+320;
+      ctx.translate(x,top);ctx.scale(scale,scale);
+      ctx.drawImage(cold.ok,0,0);
+      const arrow=cold.arrow?.[Math.floor((now-shownAt)*30/1000)%14];
+      if(arrow)ctx.drawImage(arrow.image,arrow.x-10,arrow.y+15);
+      ctx.fillStyle="#fded65";
+      ctx.fillRect(0,44,60*(.1+.9*out((now-shownAt)/300)),1);
+      ctx.font='20px KaiTi, "楷体", "Noto Sans CJK SC", sans-serif';ctx.textAlign="right";
+      ctx.fillText("知道了",60,48);
+      button=Object.freeze({x,y:top,width:60*scale,height:44*scale});
+    }finally{ctx.restore();}
+  }
+  const obtain=()=>{
+    const [stage,i]=renderedFrame(readStockTitleMenu(state));
+    const key=stage+"-"+i+".png";
+    if(key===requested)return;
+    requested=key;
+    const requestedAt=state.lastAt, serial=phaseSerial;
+    const keep=new Set([key,drawn?.key].filter(Boolean));
+    const periods={"enter":49,"opener":11,"title-hold":120,"menu-hold":120};
+    for(let n=1;n<=5;n++){
+      const nextAt=i+n;
+      const isCycle=stage.endsWith("hold");
+      if(nextAt>=periods[stage]&&!isCycle)break;
+      const ix=nextAt%periods[stage];keep.add(stage+"-"+ix+".png");void pack.request(stage,ix);
+    }
+    void pack.request(stage,i).then(b=>{
+      // A signed frame decoded one world late can still be painted while its
+      // own phase is live. Never let a stale earlier phase overwrite it.
+      if(!finished&&serial===phaseSerial&&b&&stage===renderedFrame(readStockTitleMenu(state))[0]&&requestedAt>=paintRequestedAt){
+        paintRequestedAt=requestedAt;image=b;readyFrame={key,stage,index:i};pack.keep(keep);
+      }
+    });
+  };
+  function commit(s,commands){
+    const res=stepStockTitleMenu(state,{now:s,command:commands});state=res.state;
+    for(const event of res.events){
+      events.push(event);
+      if(event.type==="menu-focus")hoverAt=s;
+      if(event.soundId)audio.play(event.soundId);
+      if(event.type==="open-settings")takeSettings(s);
+      if(event.type==="open-character-select"){
+        finished=true;cancelAnimationFrame(raf);lifecycle.abort();
+        openCpu({requestedMode:event.mode,onBuiltBeforeAudio(){disposeAudio({preserveCues:true});pack.dispose();cold?.dispose();settingsPack?.dispose();}});
+      }
+    }
+  }
+  function render(now){
+    if(finished)return;
+    tickBoot(now);
+    if(boot?.phase==="logo"){
+      logoDrawn=readStockFirstLaunch(boot).logoFrame;
+      ctx.drawImage(cold.logo[logoDrawn-2],0,0);
+      raf=requestAnimationFrame(render);
+      return;
+    }
+    commit(Math.max(now,state.lastAt),null);
+    if(finished)return;
+    if(settings){
+      settingsRows=paintStockSettings(ctx,{pack:settingsPack,state:settings,touch,now,builtAt:settingsAt,focusAt,scroll});
+      raf=requestAnimationFrame(render);return;
+    }
+    obtain();
+    if(image){ctx.drawImage(image,0,0);drawn=readyFrame;}
+    const v=readStockTitleMenu(state);
+    ctx.save();
+    try{
+      ctx.font='18px SimHei, "黑体", sans-serif';ctx.textBaseline="bottom";ctx.textAlign="right";ctx.fillStyle="black";
+      ctx.fillText("V3.3-REV",785,590);
+      rows=[];
+      if(boot?.phase==="notice"){paintNotice(now);return;}
+      if(v.menuAt===null)return;
+      const active=STOCK_TITLE_MENU[v.section];
+      const list=STOCK_TITLE_MENU.main.flatMap((row,i)=>[[...row,"main",i],...(row[0]==="single"&&v.section==="single"?
+        STOCK_TITLE_MENU.single.map((child,c)=>[...child,"single",c]):[])]);
+      const scale=touch?1.3:1, baseY=touch?150:100, focusedMain=v.section==="single"?1:(v.focus??0);
+      const scroll=(490/7-80)*focusedMain;
+      let y=0;
+      for(const [[key,label,section,index],flat] of list.map((r,i)=>[r,i])){
+        const child=section==="single",focused=section===v.section&&index===v.focus;
+        const rise=(now-(child?v.sectionAt:v.menuAt)-.04*index*1000)/200;
+        const sx=.01+.99*back(bound(rise,0,1));
+        const x=470-flat*40*scale, top=baseY+scroll+y*scale;
+        ctx.save();
+        ctx.translate(x,top);ctx.scale(scale*sx,scale);
+        if(v.phase==="confirm"&&focused){
+          const t=bound((now-v.confirmAt)/1000,0,1);
+          ctx.globalAlpha=bound(1-2*2**(-10*t)*Math.cos(t*2*Math.PI/.3),0,1);
+        }
+        if(focused){
+          const asset=child?"submenu-glow":"menu-glow",glow=pack.buttons[asset],o=pack.buttonLayout[asset];
+          const w=(child ? .9 : 1)*(.01+.99*out((now-hoverAt)/200));
+          ctx.save();ctx.scale(w,child ? .75 : 1);ctx.drawImage(glow,o.x,o.y);ctx.restore();
+        }
+        ctx.fillStyle="#fff";ctx.font='28px SimHei, "黑体", "Noto Sans CJK SC", sans-serif';ctx.textAlign="center";ctx.textBaseline="top";
+        ctx.fillText(label,0,10);
+        const w=Math.max(120,ctx.measureText(label).width+16)*scale;
+        ctx.restore();
+        rows.push(Object.freeze({key,label,section,index,focused,x:x-w/2,y:top+2,width:w,height:(child?55:75)*scale}));
+        y+=child?60:80;
+      }
+    }finally{ctx.restore();raf=requestAnimationFrame(render);}
+  }
+  function acquire(command,gesture){
+    if(finished)return;
+    const now=performance.now();
+    // Start OP and prepare the signed downstream owners only from a trusted
+    // gesture, without a synthetic start click or an extra selector gate.
+    if(gesture)unlock(gesture);
+    commit(now,command);
+  }
+  const at=e=>{
+    const {x,y}=coords(e);
+    return rows.find(s=>x>=s.x&&x<s.x+s.width&&y>=s.y&&y<s.y+s.height)??null;
+  };
+  window.addEventListener("keydown",e=>{
+    if(!e.isTrusted||e.repeat||held.has(e.code)||e.altKey||e.ctrlKey||e.metaKey)return;
+    held.add(e.code);
+    if(screen()==="logo")return;
+    if(screen()==="notice"){
+      if(tapConfirm.has(e.code)){e.preventDefault();unlock(e);tickBoot(performance.now(),{type:"notice-key",code:e.code});}
+      return;
+    }
+    if(settings){
+      const action=settingsKeys[e.code]??(tapConfirm.has(e.code)?"confirm":null);
+      if(action){
+        e.preventDefault();
+        settingsStep(performance.now(),{animation:true,inputs:{[action]:true}});
+        if(settings)settings=updateStockSettings(settings,{animation:true});
+      }
+      return;
+    }
+    if(state.phase==="title"){acquire({type:"open"},e);return;}
+    const type=e.code==="KeyW"?"up":e.code==="KeyS"?"down":tapConfirm.has(e.code)?"confirm":e.code==="Escape"?"back":null;
+    if(type){e.preventDefault();acquire({type},e);}
+  },{signal});
+  window.addEventListener("keyup",e=>held.delete(e.code),{signal});
+  canvas.addEventListener("pointerdown",e=>{if(e.isTrusted)pointer={id:e.pointerId,row:at(e),screen:screen(),button:isButton(e),settings:settings&&settingsHit(e)};},{signal});
+  for(const type of ["pointercancel","lostpointercapture"])canvas.addEventListener(type,()=>{pointer=null;},{signal});
+  canvas.addEventListener("pointerup",e=>{
+    if(!e.isTrusted||pointer?.id!==e.pointerId)return;
+    const before=pointer;pointer=null;
+    if(before.screen!==screen()||screen()==="logo")return;
+    if(screen()==="notice"){
+      if(before.button&&isButton(e)){unlock(e);tickBoot(performance.now(),{type:"notice-button"});}
+      return;
+    }
+    if(settings){
+      const match=settingsHit(e);
+      if(match&&match.index===before.settings?.index&&match.target===before.settings?.target)
+        settingsStep(performance.now(),{pointer:{...match,kind:e.pointerType==="touch"?"touch":"click"}});
+      return;
+    }
+    if(state.phase==="title"){acquire({type:"open"},e);return;}
+    const row=at(e);
+    if(!row||row.key!==before.row?.key||row.section!==state.section)return;
+    acquire({type:e.pointerType==="touch"?"tap":"click",index:row.index},e);
+  },{signal});
+  canvas.addEventListener("pointermove",e=>{
+    if(!e.isTrusted||e.pointerType==="touch")return;
+    if(settings){
+      const match=settingsHit(e);
+      if(match)settingsStep(performance.now(),{pointer:{...match,kind:"mouse"}});
+      return;
+    }
+    if(!readStockTitleMenu(state).menuInput)return;
+    const row=at(e);
+    if(row?.section===state.section)acquire({type:"focus",index:row.index},false);
+  },{signal});
+  window.addEventListener("pagehide",e=>{
+    if(e.persisted)return;
+    finished=true;cancelAnimationFrame(raf);lifecycle.abort();disposeAudio();pack.dispose();cold?.dispose();settingsPack?.dispose();
+  },{signal});
+  canvas.dataset.titleMode=touch?"touch":"desktop";
+  if(initialImage&&reentrant&&!cold){
+    image=initialImage;readyFrame=drawn=Object.freeze({key:"enter-0.png",stage:"enter",index:0});
+    ctx.drawImage(initialImage,0,0);
+  }
+  let generation=1;
+  const readTitle=()=>Object.freeze({
+    ...(reentrant?{generation}:{}),
+    scope:allowTraining?"acknowledged-original-title-mode40":cold?"cold-original-title-mode22":"acknowledged-original-title-mode22",
+    boot:boot?Object.freeze({...readStockFirstLaunch(boot),logoDrawn,button}):null,...readStockTitleMenu(state),drawn:drawn?Object.freeze({...drawn}):null,
+    settings:settings?Object.freeze({focus:settings.index,rows:settingsRows,
+      values:Object.freeze({sound:settings.values.soundVolume,bgm:settings.values.bgmVolume}),
+      events:Object.freeze(settingsEvents.slice()),audio:Object.freeze({owner:"back",music:settings.values.bgmVolume,sfx:settings.values.soundVolume})}):null,
+    rows:Object.freeze(rows.slice()),events:Object.freeze(events.slice()),
+  });
+  if(reentrant)generation=publishStockEvidenceGeneration(window,"bvnStockTitleEvidence",readTitle);
+  else Object.defineProperty(window,"bvnStockTitleEvidence",{configurable:false,get:readTitle});
+  raf=requestAnimationFrame(render);
+}

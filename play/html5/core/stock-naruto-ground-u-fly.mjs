@@ -1,0 +1,115 @@
+// Original living #737 ordinary hurt-fly from the signed warm birth-position
+// #499 ground U. It is not heavy-down, fatal KO, or quick-wake.
+import {stepStockJumpPhysics} from "./stock-jump.mjs";
+import {isStockRukiaGroundUContact} from "./stock-rukia-ground-u-contact.mjs";
+import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
+
+export const STOCK_NARUTO_GROUND_U_FLY=Object.freeze({
+  beaten:1033,fly:1046,land:1051,bounce:1061,down:1070,getUp:1079,
+  recoveryMove:1081,idleCallback:1086,flyChildCount:10,flyHold:15,downHold:15,hitGap:4,speed:8,
+  normalFloor:Object.freeze({id:"hit_floor",symbol:543,soundId:16,blendMode:"normal"}),
+  lowFloor:Object.freeze({id:"hit_floor_low",symbol:261,soundId:22,blendMode:"normal"}),
+});
+const F=STOCK_NARUTO_GROUND_U_FLY;
+const states=new WeakSet(),receipts=new WeakSet(),consumed=new WeakSet();
+const event=(type,details={})=>Object.freeze({type,...details});
+const limit=(v,min,max)=>Math.max(min,Math.min(v,max));
+export const isStockNarutoGroundUFlyState=s=>states.has(s);
+export const isStockNarutoGroundUFlyReceipt=r=>receipts.has(r);
+
+function finish(data,events){
+  const state=Object.freeze(data);
+  states.add(state);
+  const receipt=Object.freeze({
+    type:"stock-naruto-ground-u-fly",tick:state.tick,sourceFrame:state.frame,
+    phase:state.phase,frame:state.frame,childFrame:state.childFrame,actionState:state.actionState,
+    x:state.x,y:state.y,facing:state.facing,hp:state.hp,vecX:state.vecX,vecY:state.vecY,inAir:state.inAir,
+    hitGap:state.hitGap,canBeHit:state.canBeHit,cachedBodyFrame:state.cachedBodyFrame,
+    acceptsInput:state.phase==="idle",events:Object.freeze(events),
+  });
+  receipts.add(receipt);
+  return Object.freeze({state,receipt});
+}
+
+export function beginStockNarutoGroundUFly(target,contact){
+  if(!isStockRukiaGroundUContact(contact)||consumed.has(contact)||!target||
+     target.fighterId!=="naruto"||target.actorSymbol!==737||target.frame!==1||
+     target.cachedBodyFrame!==1||target.actionState!==0||target.actionLabel!=="站立"||
+     target.grounded!==true||target.alive!==true||target.hitGap!==0||target.canBeHit!==true||
+     target.y!==XIANSHI_STAGE.playerBottom||target.x!==contact.target.x||target.y!==contact.target.y||
+     target.facing!==contact.target.facing||target.hp!==contact.hpBefore||contact.hpAfter<=0||
+     contact.hpBefore-contact.hpAfter!==100||contact.hurtVelocity.x!==10||contact.hurtVelocity.y!==0)return null;
+  consumed.add(contact);
+  const {x,y}=target;
+  return finish({
+    id:"naruto",fighterId:"naruto",actorSymbol:737,x,y,facing:-1,
+    hp:contact.hpAfter,hpMax:1000,alive:true,isAlive:true,isFighter:true,grounded:true,
+    inAir:false,isTouchBottom:true,platformContact:null,isApplyG:true,gravity:4,
+    vecX:10,vecY:0,vec2X:0,vec2Y:0,dampingX:0,dampingY:.5,damping2X:0,damping2Y:0,
+    yMin:y,phase:"beaten",pose:"hurt",frame:F.beaten,childFrame:null,actionState:22,actionLabel:"被打",
+    hitGap:F.hitGap,canBeHit:false,cachedBodyFrame:null,flyLeft:F.flyHold,frameCallbacks:0,downLeft:0,tick:0,
+    justHurtResume:false,
+  },[event("hurt-fly-voice",{soundId:1,voiceType:1,probability:1,frame:F.beaten})]);
+}
+
+export function stepStockNarutoGroundUFly(prior,{animation=false,worldRan=true,camera}={}){
+  if(!states.has(prior))throw new TypeError("Expected owned Naruto ordinary ground-U fly state");
+  if(!worldRan)return Object.freeze({state:prior,receipt:null});
+  const events=[];
+  let s={...stepStockJumpPhysics(prior,{camera}),tick:prior.tick+1};
+  s.grounded=!s.inAir;
+  if(!animation)return finish(s,events);
+  if(s.hitGap>0&&--s.hitGap===0)s.canBeHit=true;
+  if(s.phase==="beaten"||s.phase==="fly"){
+    s.yMin=Math.min(s.yMin,s.y);
+    if(--s.flyLeft<=0&&!s.inAir){
+      // goFrame("击飞_落") resets the local counter; the same
+      // renderAnimate invocation then increments it to one.
+      Object.assign(s,{phase:"fly-land",frame:F.land,childFrame:null,actionLabel:"击飞_落",frameCallbacks:1});
+      events.push(event("fly-land",{frame:F.land}));
+    }else if(s.phase==="beaten"&&++s.frameCallbacks>=2){
+      // _goFrameDelay.delay-- <= 0: delay 1 fires on callback 2,
+      // and isPlay=false means F1047's timeline StartSound is never reached.
+      Object.assign(s,{phase:"fly",frame:F.fly,childFrame:2,actionLabel:"击飞",frameCallbacks:0});
+      events.push(event("fly",{frame:F.fly,childFrame:s.childFrame}));
+    }else if(s.phase==="fly"){
+      // F1046 is a stopped parent with one ordinary nested MovieClip.
+      // The delayed goFrame starts it at child 2 via renderChildren();
+      // subsequent actual FighterMC animation callbacks step it once.
+      s.childFrame=s.childFrame%F.flyChildCount+1;
+    }
+  }else if(s.phase==="fly-land"){
+    if(s.frameCallbacks<2){
+      s.frame++;s.frameCallbacks++;
+    }else{
+      const bounce=limit((s.y-s.yMin)/25,3,8);
+      Object.assign(s,{phase:"bounce",frame:F.bounce,actionState:24,actionLabel:"击飞_弹",
+        vecY:-bounce,frameCallbacks:1});
+      events.push(event("normal-bounce",{frame:F.bounce,vecY:s.vecY}),
+        event("normal-floor",{frame:F.bounce,x:s.x,y:s.y,shakeY:limit(bounce,.5,3),effects:Object.freeze([F.normalFloor])}));
+    }
+  }else if(s.phase==="bounce"){
+    if(s.frameCallbacks>=2&&!s.inAir){
+      Object.assign(s,{phase:"down",frame:F.down,actionState:23,actionLabel:"击飞_倒",
+        dampingX:2,dampingY:0,downLeft:F.downHold});
+      events.push(event("normal-down",{frame:F.down}),
+        event("low-floor",{frame:F.down,x:s.x,y:s.y,shakeY:1,effects:Object.freeze([F.lowFloor])}));
+    }else s.frameCallbacks++;
+  }else if(s.phase==="down"){
+    if(--s.downLeft<=0){
+      Object.assign(s,{phase:"get-up",frame:F.getUp,actionLabel:"击飞_起"});
+      events.push(event("get-up",{frame:F.getUp}));
+    }
+  }else if(s.phase==="get-up"){
+    const frame=++s.frame;
+    if(frame===F.recoveryMove)Object.assign(s,{vecX:F.speed*.5*s.facing,vecY:0,dampingX:0,dampingY:0});
+    if(frame===F.idleCallback){
+      Object.assign(s,{phase:"idle",pose:"idle",frame:1,actionState:0,actionLabel:"站立",
+        vecX:0,vecY:0,dampingX:0,dampingY:0,cachedBodyFrame:1,canBeHit:false,justHurtResume:true});
+      events.push(event("idle",{frame:1,callbackFrame:F.idleCallback}));
+    }
+  }else if(s.justHurtResume){
+    s.justHurtResume=false;s.canBeHit=true;
+  }
+  return finish(s,events);
+}

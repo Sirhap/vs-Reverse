@@ -96,7 +96,8 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
       const api = actor.id === "ichigo" ? ichigoJ : narutoJ;
       const read = actor.id === "ichigo" ? api?.readStockJAction : api?.readNarutoJ1Action;
       const enter = actor.id === "ichigo" ? api?.enterStockJAction : api?.enterNarutoJ1Action;
-      if (read?.(now, sample, { alive: true, grounded, enabled: true }) === attackLabel) {
+      if (read?.(now, sample, { alive: true, grounded, enabled: true,
+      ...(actor.slot==="p2"&&context.cpuP2CatchVerified?{catchBuffered:false}:{}) }) === attackLabel) {
         const entered = enter(now);
         const next = stockAttack({ actor: entered, sample: {}, animation }, narutoJ);
         return { ...next, active: "attack", cachedBodyFrame: animation ? next.frame : now.cachedBodyFrame,
@@ -119,7 +120,7 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
     const priorMove = { ...actor.move, actor: { ...actor.move.actor, x: actor.x, y: actor.y },
       jumpState: actor.move.jumpState ? { ...actor.move.jumpState, x: actor.x, y: actor.y } : null };
     const next = stepJumpPreview(priorMove, sample, { world: tick, animation, targetX: opponent.x,
-      camera: stageCamera(camera), jumpEnabled: accepted.includes("jump") });
+      camera: stageCamera(camera), enabled:context.actionEnabled!==false, jumpEnabled: accepted.includes("jump") });
     return bakeMove(actor, next, animation);
   };
 }
