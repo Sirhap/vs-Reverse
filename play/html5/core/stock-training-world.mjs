@@ -180,21 +180,20 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   usedStates.add(prior);
   const sequential=prior.assistPolicy===sequentialPolicy;
   const {groundDashSeat,allowGroundDashCross}=prior;
-  let dash=prior.dash?freeze({...prior.dash,events:none,...(allowGroundDashCross?{bodyPair:null}:{})}):null;
+  let dash=prior.dash?freeze({...prior.dash,events:none,...(allowGroundDashCross?{bodyPair:null,wallStep:null}:{})}):null;
   const dashSlot=`p${groundDashSeat}`;
   let dashWall=groundDashSeat!==null&&before[dashSlot].active==="dash";
   const partnerHeld=groundDashSeat!==null&&Object.values(sampled[2-groundDashSeat]??{}).some(Boolean);
-  // Validate the standing partner before a new L; reserve them only from an
-  // admitted entry through F49. This is the first proof corridor, not AI or
-  // a claim of arbitrary simultaneous combat near a crossing actor.
+  // Both actors must settle before entry. The birth-only lane then reserves
+  // its partner; the close-pass lane accepts their walk and grounded J.
   const dashHooks=groundDashSeat!==null?{...hooks,
     ...(allowGroundDashCross?{pushBodies(p1,p2){
       return pushLocalStockBodies(p1,p2,dashWall?{onBodyPair(bodyPair){dash=freeze({...dash,bodyPair});}}:undefined);
     }}:{}),
     stepActor(actor,opponent,input,context){
     if(actor.slot!==dashSlot){
-      // The close-pass lane admits the partner's grounded J, not movement or assists.
-      const partnerInput=dashWall?(allowGroundDashCross?{attack:input.attack}:{}):input;
+      // The close-pass lane admits ordinary approach and J, not partner specials.
+      const partnerInput=dashWall?(allowGroundDashCross?{left:input.left,right:input.right,attack:input.attack}:{}):input;
       return hooks.stepActor(actor,opponent,partnerInput,context);
     }
     const d=(dashWall||!partnerHeld)?stepStockGroundDash(actor,opponent,input,context,{seat:groundDashSeat,cross:allowGroundDashCross}):null;

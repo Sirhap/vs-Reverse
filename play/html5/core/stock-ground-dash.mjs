@@ -1,4 +1,4 @@
-// BVN 3.3 first-form ground 瞬步: a one-seat, main-floor, non-contact proof.
+// BVN 3.3 first-form ground 瞬步: a one-seat, main-floor action.
 // FighterMcCtrler.doDash/dash/dashStop/idle, FighterMC.goFrame/renderAnimate,
 // FighterMain.renderEnergy, BaseGameSprite.renderVelocity and signed F34–49.
 import {createStockWalk,advanceStockWalkPosition,STOCK_WALK_PROFILES} from "./stock-walk.mjs";
@@ -68,12 +68,17 @@ export function stepStockGroundDash(actor,opponent,sample,context,{seat,cross=fa
     const fixed=resolveXianshiStage({...actor,isFighter:true},{camera:stageCamera(context.camera)});
     const moved=advanceStockWalkPosition(fixed);
     const vecX=Math.sign(moved.vecX)*Math.max(0,Math.abs(moved.vecX)-moved.dampingX);
-    return advanceTimeline({...moved,vecX,grounded:!moved.inAir,swingFrame:null},context,[]);
+    const step=advanceTimeline({...moved,vecX,grounded:!moved.inAir,swingFrame:null},context,[]);
+    if(!nearProof)return step;
+    const camera=context.camera;
+    const wallStep=freeze({clampedX:fixed.x,touched:fixed.isTouchSide===true,zoom:camera.zoom,
+      viewLeft:camera.targetRect.x,viewWidth:camera.targetRect.width});
+    return freeze({actor:step.actor,dash:freeze({...step.dash,wallStep})});
   }
   if(actor.dashUsed||context.actionEnabled===false||sample.dash!==true||sample.down||sample.up||
      sample.attack||sample.jump||sample.assist||actor.energy!==100||actor.energyCooldown!==0||actor.energyOverLoad||
-     !warmAnchor(actor,seat)||!warmAnchor(opponent,3-seat,nearProof?null:undefined)||
-     (nearProof&&(seat!==2||opponent.id!=="ichigo"||opponent.x<birth(1).x||opponent.x>=actor.x||opponent.facing!==1||direction(actor,sample)!==-1)))return null;
+     !warmAnchor(actor,seat,nearProof?null:undefined)||!warmAnchor(opponent,3-seat,nearProof?null:undefined)||
+     (nearProof&&(seat!==2||opponent.id!=="ichigo")))return null;
   // This proof starts with both seats warm and stationary, so spending the
   // admission wall's old vector really costs no movement.
   const a={...actor,active:"dash",pose:"dash",frame:p.entry,cachedBodyFrame:null,
