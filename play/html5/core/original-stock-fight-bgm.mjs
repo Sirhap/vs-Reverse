@@ -1,5 +1,6 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
+import {getOriginalMuyecunBgmBuffer} from "./original-mode40-muyecun-resources.mjs";
 import {getOriginalLiuhunjieBgmBuffer} from "./original-mode40-liuhunjie-resources.mjs";
 
 const root=new URL("../assets/fight-bgm/",import.meta.url);
@@ -23,7 +24,7 @@ export const getOriginalFightBgmBuffer=pack=>audio.get(pack);
 // playback, consumes no RNG, and does not synthesize a missing sound.
 export async function loadOriginalFightBgmTrack(track){
   if(track?.id==="map"&&track.url==="assets/bgm/village.mp3"&&track.rate===1){
-    const buffer=getOriginalLiuhunjieBgmBuffer(track.mapPack);
+    const buffer=getOriginalLiuhunjieBgmBuffer(track.mapPack)??getOriginalMuyecunBgmBuffer(track.mapPack);
     if(!buffer||track.signal?.aborted)return unavailable;
     const pack=Object.freeze({state:"verified",id:"map",url:track.url,rate:1,sampleRate:buffer.sampleRate,
       channels:buffer.numberOfChannels,frames:buffer.length,dispose(){audio.delete(pack);}});

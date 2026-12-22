@@ -62,6 +62,9 @@ export async function verifyVillageJourney({p,live,waitFight,touchOption,until,g
     const right=await paint();assert.notDeepEqual(left.camera,right.camera);
     assert.equal(right.alpha,1);
   }
+  await returnMapToTitle({p,waitFight,touchOption,until,generation});
+}
+export async function returnMapToTitle({p,waitFight,touchOption,until,generation}){
   await p.keyboard.down("Escape");
   const m=await waitFight((r,e)=>e.pause?.open,"Village pause did not open");
   await p.keyboard.up("Escape");

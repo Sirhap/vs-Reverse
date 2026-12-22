@@ -20,6 +20,7 @@ import { isVerifiedOriginalGarraAssist, findOriginalGarraAssistCell } from "./or
 import { isVerifiedOriginalGarraAudio, getOriginalGarraAudioBuffers, ORIGINAL_GARRA_AUDIO_IDS } from "./original-garra-audio.mjs";
 import { isVerifiedOriginalGarraHitAudio, getOriginalGarraHitAudioBuffer } from "./original-garra-hit-audio.mjs";
 import { isVerifiedOriginalGarraEffects, readOriginalGarraEffectFrame } from "./original-garra-effects.mjs";
+import {isVerifiedOriginalMode40MuyecunPack} from "./original-mode40-muyecun-resources.mjs";
 import {isVerifiedOriginalMode40LiuhunjiePack} from "./original-mode40-liuhunjie-resources.mjs";
 import { isVerifiedOriginalMode21XianshiPack } from "./original-mode21-xianshi-resources.mjs";
 import { isVerifiedOriginalFightBgmTrack, getOriginalFightBgmBuffer } from "./original-stock-fight-bgm.mjs";
@@ -54,8 +55,9 @@ const cityLineup=Object.freeze([
 const rukiaBgmLineup=Object.freeze([Object.freeze({id:"rukia",url:"assets/bgm/bleach.mp3",rate:.7}),...cityLineup.slice(1)]);
 const villageLineup=Object.freeze([cityLineup[0],cityLineup[1],Object.freeze({id:"map",url:"assets/bgm/village.mp3",rate:1})]);
 // Training Rukia's currently verified host is Xianshi-only; never admit it on the second map until tested.
-const playableMap=(id,mode,p1)=>id==="xianshi"||(mode===40&&p1==="ichigo"&&id==="liuhunjie");
-const mapVerified=p=>isVerifiedOriginalMode21XianshiPack(p)||isVerifiedOriginalMode40LiuhunjiePack(p);
+const villageStage=id=>id==="liuhunjie"||id==="muyecun";
+const playableMap=(id,mode,p1)=>id==="xianshi"||(mode===40&&p1==="ichigo"&&villageStage(id));
+const mapVerified=p=>isVerifiedOriginalMode21XianshiPack(p)||isVerifiedOriginalMode40LiuhunjiePack(p)||isVerifiedOriginalMode40MuyecunPack(p);
 const garraRoles=Object.freeze(["actor-timeline","detached-attacker","actor-and-effect-audio","type5-contact-audio","portal-and-hit-effects","common-bisha"]);
 const konRoles=Object.freeze(["actor-timeline","actor-and-effect-audio","portal-and-bisha","owner-power-effects"]);
 const fixedSeatIdentity=Object.freeze({1:"ichigo",2:"naruto"});
@@ -158,7 +160,7 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
   let active=null,stopped=null,queueTotal=null,fighterDispatched=0,assistDispatched=0,mapDispatched=0;
   let bgmDispatched=0,bgmTracksDispatched=0,claimed=false;
   const admittedFighter=job=>job.id===fixedSeatIdentity[job.seat]||(mode===40&&job.seat===1&&job.id==="rukia");
-  const soundLineup=()=>receipts[0]?.id==="rukia"?rukiaBgmLineup:receipts[4]?.id==="liuhunjie"?villageLineup:cityLineup;
+  const soundLineup=()=>receipts[0]?.id==="rukia"?rukiaBgmLineup:villageStage(receipts[4]?.id)?villageLineup:cityLineup;
   function retain(pack,keep){
     if(keep)retained.add(pack);
     else if(!retained.has(pack))pack.dispose?.();
