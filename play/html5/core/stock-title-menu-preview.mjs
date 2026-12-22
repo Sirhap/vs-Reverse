@@ -6,6 +6,7 @@ import {isVerifiedOriginalStockTitleMenu} from "./original-stock-title-menu.mjs"
 
 import {createStockFirstLaunch,readStockFirstLaunch,stepStockFirstLaunch,STOCK_FIRST_LAUNCH} from "./stock-first-launch.mjs";
 
+import {loadStockQuality,saveStockQuality} from "./stock-effect-quality.mjs";
 import {loadStockFighterLife,saveStockFighterLife} from "./stock-fighter-life.mjs";
 import {createStockSettings,updateStockSettings} from "./stock-settings-state.mjs";
 import {paintStockSettings,stockSettingsScroll} from "./stock-settings-paint.mjs";
@@ -40,7 +41,7 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
   let phaseSerial=0, opStarted=initialMusicStarted===true;
   const storage=()=>globalThis.localStorage;
   let keyPack=null,keyRequest=null,keyView=null,keyLoading=false,players=loadStockPlayerKeys(storage),keysDirty=false;
-  let config=createStockSettings({values:{...(volumePrefs?.read()??loadStockVolumePrefs(storage)),fighterHP:loadStockFighterLife(storage),AI_level:loadStockCpuLevel(storage),fightTime:loadStockFightTime(storage)}}).values;
+  let config=createStockSettings({values:{...(volumePrefs?.read()??loadStockVolumePrefs(storage)),quality:loadStockQuality(storage),fighterHP:loadStockFighterLife(storage),AI_level:loadStockCpuLevel(storage),fightTime:loadStockFightTime(storage)}}).values;
   audio.setMusicGain?.(config.bgmVolume);audio.setSfxGain?.(config.soundVolume);
   function unlock(event) {
     void audio.unlock(event);
@@ -95,7 +96,7 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
         if(event.key==="bgmVolume")audio.setMusicGain(event.value);
       }else if(event.type==="settings-apply"){
         if(keysDirty){saveStockPlayerKeys(storage,players);keysDirty=false;}
-        config=next.values;saveStockFighterLife(storage,config.fighterHP);saveStockCpuLevel(storage,config.AI_level);saveStockFightTime(storage,config.fightTime);
+        config=next.values;saveStockQuality(storage,config.quality);saveStockFighterLife(storage,config.fighterHP);saveStockCpuLevel(storage,config.AI_level);saveStockFightTime(storage,config.fightTime);
         if(volumePrefs)volumePrefs.apply(event.values);else saveStockVolumePrefs(storage,event.values);
         settings=null;pointer=null;phaseSerial++;
         image=null;readyFrame=null;drawn=null;requested=null;paintRequestedAt=-1;rows=[];
@@ -377,7 +378,7 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
     scope:allowTraining?(cold?"cold-original-title-mode40":"acknowledged-original-title-mode40"):cold?"cold-original-title-mode22":"acknowledged-original-title-mode22",
     boot:boot?Object.freeze({...readStockFirstLaunch(boot),logoDrawn,button}):null,...readStockTitleMenu(state),drawn:drawn?Object.freeze({...drawn}):null,
     settings:settings?Object.freeze({focus:settings.index,rows:settingsRows,keys:keyView?.read()??null,
-      values:Object.freeze({AI_level:settings.values.AI_level,sound:settings.values.soundVolume,bgm:settings.values.bgmVolume,fightTime:settings.values.fightTime}),
+      values:Object.freeze({AI_level:settings.values.AI_level,sound:settings.values.soundVolume,bgm:settings.values.bgmVolume,fightTime:settings.values.fightTime,quality:settings.values.quality}),
       events:Object.freeze(settingsEvents.slice()),audio:Object.freeze({owner:"back",music:settings.values.bgmVolume,sfx:settings.values.soundVolume})}):null,
     rows:Object.freeze(rows.slice()),events:Object.freeze(events.slice()),
   });

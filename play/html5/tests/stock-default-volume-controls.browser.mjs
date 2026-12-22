@@ -71,7 +71,7 @@ for(const [sfx,bgm] of [[0,.5],[.3,0]]){
     const boot=await until(s=>s.menu?.boot?.button&&s.menu.frame===50&&Math.abs(s.menu.boot.panelY-100)<.01,"new document UPDATE");
     await middle(boot.menu.boot.button);await until(s=>s.menu?.titleInput,"new title");
     await tap(390,300);await until(s=>s.menu?.menuInput,"new menu");await enter();
-    assert.deepEqual((await settings()).values,{AI_level:1,sound:sfx,bgm,fightTime:60});
+    assert.deepEqual((await settings()).values,{AI_level:1,sound:sfx,bgm,fightTime:60,quality:"medium"});
     await press("w");await press("j");await until(s=>s.menu?.titleInput,"APPLY returned");
     await tap(390,300);await until(s=>s.menu?.menuInput,"return menu");assert((await state()).menu.menuInput);
   }});

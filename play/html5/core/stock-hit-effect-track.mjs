@@ -1,11 +1,12 @@
-// EffectView at 30Hz and the medium-quality 60Hz shine, independent of
+import {loadStockQuality,stockQualityProfile,stockShineLoss} from "./stock-effect-quality.mjs";
+// EffectView at 30Hz and source-quality shine, independent of
 // fighter hitstop. The stage X and Y oscillators keep independent phases.
-function drawSlice(ctx,image,c,marker) {
+function drawSlice(ctx,image,c,marker,smooth) {
   const sw=c.sw??c.width,sh=c.sh??c.height;
   ctx.save();
   try {
     ctx.globalCompositeOperation=marker.add?"lighter":"source-over";
-    ctx.imageSmoothingEnabled=false;
+    ctx.imageSmoothingEnabled=smooth;
     ctx.translate(marker.x,marker.y);
     if(marker.facing===-1)ctx.scale(-1,1);
     if(marker.rotation)ctx.rotate(marker.rotation*Math.PI/180);
@@ -38,7 +39,8 @@ function shakeAxis(){
   };
 }
 
-export function createStockHitEffectTrack(sample,{spliceOnExpiry=false,stackShine=false}={}){
+export function createStockHitEffectTrack(sample,{spliceOnExpiry=false,stackShine=false,quality=loadStockQuality()}={}){
+  const profile=stockQualityProfile(quality);
   let effects=[],white=[],cueIds=[];
   const x=shakeAxis(),y=shakeAxis();
   function reset(){effects=[];white=[];cueIds=[];x.reset();y.reset();}
@@ -58,10 +60,9 @@ export function createStockHitEffectTrack(sample,{spliceOnExpiry=false,stackShin
     },
     cue:id=>{cueIds.push(id);if(cueIds.length>32)cueIds.shift();},
     advance(animation){
-      // ShineEffectView uses the default medium-quality 60/30 gap. It
-      // fades by 2 percentage points each render wall and removes at <=5%.
-      for(let i=0;i<white.length;i++){
-        white[i]-=2;
+      const loss=stockShineLoss(profile,animation);
+      if(loss)for(let i=0;i<white.length;i++){
+        white[i]-=loss;
         if(white[i]<=5)white.splice(i,1);
       }
       if(animation!==true)return;
@@ -76,7 +77,7 @@ export function createStockHitEffectTrack(sample,{spliceOnExpiry=false,stackShin
       }else effects=effects.filter(e=>{e.age++;return sample(e)!=null;});
       x.advance();y.advance();
     },
-    draw(ctx){for(const e of effects){const row=sample(e);if(row?.cell)drawSlice(ctx,row.image,row.cell,e);}},
+    draw(ctx){for(const e of effects){const row=sample(e);if(row?.cell)drawSlice(ctx,row.image,row.cell,e,profile.smooth);}},
     shine(ctx,offsetY=y.shift()){
       if(!white.length)return;
       ctx.save();

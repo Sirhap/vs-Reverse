@@ -1,3 +1,4 @@
+import {loadStockQuality,stockQualityProfile,stockShineLoss} from "./stock-effect-quality.mjs";
 import {isVerifiedOriginalZhao3ContactFx} from "./original-zhao3-contact-fx.mjs";
 import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
 
@@ -6,9 +7,9 @@ const effects={
  XG_fykan:{kind:"block",type:1,symbol:603,sound:2},XG_fyqx:{kind:"block",type:3,symbol:554,sound:26},
 };
 // Host calls advance once per outer wall, including hitstop, and begin only on genuine contact receipts.
-export function createZhao3ContactFx(pack,{playSound,random=Math.random}={}){
+export function createZhao3ContactFx(pack,{playSound,random=Math.random,quality=loadStockQuality()}={}){
   if(!isVerifiedOriginalZhao3ContactFx(pack)||typeof playSound!=="function")throw new TypeError("Verified Z3 contact media required");
-  const views=[],spent=new WeakSet(),stage=createStockHitEffectTrack(()=>null);
+  const views=[],spent=new WeakSet(),stage=createStockHitEffectTrack(()=>null,{quality}),profile=stockQualityProfile(quality);
   let white=0;
   function begin(c){
     const e=c&&Object.hasOwn(effects,c.effectClass)&&effects[c.effectClass];
@@ -29,7 +30,7 @@ export function createZhao3ContactFx(pack,{playSound,random=Math.random}={}){
     return true;
   }
   function advance(animation){
-    stage.advance(animation);white=Math.max(0,white-2);
+    stage.advance(animation);white=Math.max(0,white-stockShineLoss(profile,animation));
     if(animation)for(let i=0;i<views.length;i++){
       const v=views[i];if(++v.age>pack.frames[v.symbol].length)views.splice(i,1);
     }
@@ -38,7 +39,7 @@ export function createZhao3ContactFx(pack,{playSound,random=Math.random}={}){
     for(const v of views){
       const c=pack.frames[v.symbol][Math.max(0,v.age-1)];if(!c)continue;
       ctx.save();
-      try{ctx.globalCompositeOperation="lighter";ctx.imageSmoothingEnabled=false;
+      try{ctx.globalCompositeOperation="lighter";ctx.imageSmoothingEnabled=profile.smooth;
         ctx.translate(v.x,v.y);if(v.rotation)ctx.rotate(v.rotation*Math.PI/180);if(v.facing<0)ctx.scale(-1,1);
         ctx.drawImage(pack.images[v.symbol],c.sx,c.sy,c.sw,c.sh,c.x,c.y,c.width,c.height);
       }finally{ctx.restore();}

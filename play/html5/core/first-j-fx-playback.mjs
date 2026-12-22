@@ -1,13 +1,15 @@
+import {loadStockQuality,stockQualityProfile} from "./stock-effect-quality.mjs";
 import {stockGestureCodes,stockKeyEvent} from "./stock-player-key-config.mjs";
 // EffectCtrl.renderShakeX for the stock break_def cue (x=6, 400 ms).
 const BREAK_SHAKE_X = [0, 6, -5, 5, -4, 4, -3, 3, -2, 2, -1];
 
 // Verified stock first-J type-1 or type-2 receipts only. Assets must already be admitted
 // by a separate owner; this clock never loads or creates a substitute cue.
-export function createFirstJFx({ frames, atlas, play, guardFrames, guardAtlas, guardBreakFrame, random = Math.random, hitType = 1 }) {
+export function createFirstJFx({ frames, atlas, play, guardFrames, guardAtlas, guardBreakFrame, random = Math.random, hitType = 1, quality = loadStockQuality() }) {
   const source = hitType === 1 ? 519 : hitType === 2 ? 662 : null;
   if (!source || !Array.isArray(frames) || frames.length !== (hitType === 1 ? 8 : 10) ||
       !atlas || typeof play !== "function") throw new TypeError("Verified stock hit art and audio are required");
+  const smooth=stockQualityProfile(quality).smooth;
   let current = null, broken = null;
   return {
     advance({ animation, swing = false, contact = null }) {
@@ -48,9 +50,9 @@ export function createFirstJFx({ frames, atlas, play, guardFrames, guardAtlas, g
       if (current) {
         const guard = current.source === 571;
         const c = (guard ? guardFrames : frames)[Math.max(0, current.age - 1)];
-        paint(context, current, guard ? guardAtlas : atlas, c);
+        paint(context, current, guard ? guardAtlas : atlas, c, smooth);
       }
-      if (broken?.row?.cell) paint(context, broken, broken.row.image, broken.row.cell);
+      if (broken?.row?.cell) paint(context, broken, broken.row.image, broken.row.cell, smooth);
     },
 
     shiftX() { return BREAK_SHAKE_X[broken?.beat] ?? 0; },
@@ -61,14 +63,14 @@ export function createFirstJFx({ frames, atlas, play, guardFrames, guardAtlas, g
   };
 }
 
-function paint(ctx, fx, image, c) {
+function paint(ctx, fx, image, c, smooth) {
   ctx.save();
   try {
     ctx.globalCompositeOperation = "lighter";
     ctx.translate(fx.center.x, fx.center.y);
     if (fx.rotation) ctx.rotate(fx.rotation * Math.PI / 180);
     if (fx.facing < 0) ctx.scale(-1, 1);
-    if (fx.row) ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = smooth;
     ctx.drawImage(image, c.sx, c.sy, c.sw, c.sh, c.x, c.y, c.width ?? c.sw, c.height ?? c.sh);
   } finally { ctx.restore(); }
 }

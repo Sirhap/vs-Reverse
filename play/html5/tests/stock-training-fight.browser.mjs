@@ -11,6 +11,8 @@ assert(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(url.hostname));
 const defaultEntry=process.env.BVN_DEFAULT_ENTRY==="1";
 if(defaultEntry)assert.equal(url.search,"");
 else {url.searchParams.set("mode","training-fight");url.searchParams.set("touch-menu","original");}
+const quality=process.env.BVN_TRAINING_QUALITY;
+const qualityProof=quality?await import("./helpers/training-quality.mjs"):null;
 const multiTouch=process.env.BVN_MOB_MULTI==="1";
 const lifecycleTest=process.env.BVN_MOB_LIFECYCLE==="1";
 const viewport=process.env.BVN_MOB_PORTRAIT==="1"?{width:390,height:844}:{width:844,height:390};
@@ -19,6 +21,7 @@ try{
   const c=await b.newContext({viewport,isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:"block"});
   await c.route("**/*",r=>new URL(r.request().url()).origin===url.origin?r.continue():r.abort());
   const p=await c.newPage(), errors=[];
+  if(quality)await qualityProof.observeQuality(p);
   p.on("pageerror",e=>errors.push(e.message));
   await p.addInitScript(()=>{
     const voices=[],proto=AudioBufferSourceNode.prototype,start=proto.start,stop=proto.stop;
@@ -134,6 +137,7 @@ try{
     await tap(row.x+row.width/2,row.y+row.height/2,id);
   };
   const configuredLife=process.env.BVN_TRAINING_LIFE==="1",configuredTime=process.env.BVN_TRAINING_TIME==="1";
+  if(quality){assert(defaultEntry);await qualityProof.setQuality({p,level:quality,tapRow,until,tap});}
   if(configuredLife||configuredTime){
     assert(defaultEntry);
     await tapRow("option",31);await p.clock.runFor(220);await tapRow("option",32);await p.clock.runFor(1150);
@@ -240,7 +244,7 @@ try{
   assert(await p.locator("[data-round-start]").isHidden(),"Unexpected synthetic battle Start control");
   const audioAtEntry=(await read()).audio;
   assert.deepEqual(audioAtEntry.filter(a=>["op","select","loading","city-map"].includes(a[1])),
-    [...((configuredLife||configuredTime)?[["start","op","running"],["stop","op","running"]]:[]),
+    [...(Array((quality?1:0)+(configuredLife||configuredTime?1:0)).fill([["start","op","running"],["stop","op","running"]]).flat()),
       ["start","op","running"],["stop","op","running"],["start","select","running"],["stop","select","running"],
       ["start","loading","running"],["stop","loading","running"],["start","city-map","running"]]);
   if(lifecycleTest){
@@ -266,6 +270,7 @@ try{
   const entry=await waitFight(r=>r&&r.p1.admitted===127,"Physical J did not enter original attack");
   await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
   const hit=await waitFight(r=>r&&r.p2.hp===960,"Actual original Ichigo J did not damage target");
+  if(quality)await qualityProof.assertQualityPixels(p,quality);
   const shot=process.env.BVN_TRAINING_FIGHT_SHOT?await p.screenshot():null;
   if(sourceAudioProof){
     const frames=await p.evaluate(()=>window.__bvnSceneDrawProof);
