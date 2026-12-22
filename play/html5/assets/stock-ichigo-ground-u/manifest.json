@@ -1,0 +1,1021 @@
+{
+  "schema": "bvn33-stock-ichigo-ground-u/v1",
+  "asset": {
+    "path": "stock-ichigo-ground-u/ichigo.png",
+    "width": 121,
+    "height": 629,
+    "byteLength": 6272,
+    "sha256": "f181d6c0db75b17ba082620b61e93eea9346a020c2ff04ea08750d37bb29b240"
+  },
+  "projectileAsset": {
+    "path": "stock-ichigo-ground-u/projectile.png",
+    "width": 56,
+    "height": 507,
+    "byteLength": 15911,
+    "sha256": "db480e174b09ccdc7a33645699a92b809cf57ecf9c5bfa9ecbd48b3fffa47fcc"
+  },
+  "layout": {
+    "groundSkill": [
+      {
+        "frame": 274,
+        "child": 0,
+        "x": -20.5,
+        "y": -52.95,
+        "width": 47,
+        "height": 54,
+        "sx": 1,
+        "sy": 1,
+        "sw": 47,
+        "sh": 54
+      },
+      {
+        "frame": 275,
+        "child": 0,
+        "x": -33.5,
+        "y": -49.95,
+        "width": 53,
+        "height": 51,
+        "sx": 1,
+        "sy": 56,
+        "sw": 53,
+        "sh": 51
+      },
+      {
+        "frame": 276,
+        "child": 0,
+        "x": -28.5,
+        "y": -50.95,
+        "width": 52,
+        "height": 52,
+        "sx": 1,
+        "sy": 108,
+        "sw": 52,
+        "sh": 52
+      },
+      {
+        "frame": 277,
+        "child": 0,
+        "x": -28.5,
+        "y": -50.95,
+        "width": 52,
+        "height": 52,
+        "sx": 1,
+        "sy": 108,
+        "sw": 52,
+        "sh": 52
+      },
+      {
+        "frame": 278,
+        "child": 0,
+        "x": -20.5,
+        "y": -55.95,
+        "width": 80,
+        "height": 57,
+        "sx": 1,
+        "sy": 161,
+        "sw": 80,
+        "sh": 57
+      },
+      {
+        "frame": 279,
+        "child": 0,
+        "x": -20.5,
+        "y": -55.95,
+        "width": 80,
+        "height": 57,
+        "sx": 1,
+        "sy": 161,
+        "sw": 80,
+        "sh": 57
+      },
+      {
+        "frame": 280,
+        "child": 0,
+        "x": -47.5,
+        "y": -63.95,
+        "width": 112,
+        "height": 75,
+        "sx": 1,
+        "sy": 219,
+        "sw": 112,
+        "sh": 75
+      },
+      {
+        "frame": 281,
+        "child": 0,
+        "x": -47.5,
+        "y": -63.95,
+        "width": 119,
+        "height": 75,
+        "sx": 1,
+        "sy": 295,
+        "sw": 119,
+        "sh": 75
+      },
+      {
+        "frame": 282,
+        "child": 0,
+        "x": -47.5,
+        "y": -40.95,
+        "width": 65,
+        "height": 42,
+        "sx": 1,
+        "sy": 371,
+        "sw": 65,
+        "sh": 42
+      },
+      {
+        "frame": 283,
+        "child": 0,
+        "x": -48.5,
+        "y": -40.95,
+        "width": 65,
+        "height": 42,
+        "sx": 1,
+        "sy": 414,
+        "sw": 65,
+        "sh": 42
+      },
+      {
+        "frame": 284,
+        "child": 0,
+        "x": -48.5,
+        "y": -40.95,
+        "width": 65,
+        "height": 42,
+        "sx": 1,
+        "sy": 457,
+        "sw": 65,
+        "sh": 42
+      },
+      {
+        "frame": 285,
+        "child": 0,
+        "x": -48.5,
+        "y": -40.95,
+        "width": 65,
+        "height": 42,
+        "sx": 1,
+        "sy": 500,
+        "sw": 65,
+        "sh": 42
+      },
+      {
+        "frame": 286,
+        "child": 0,
+        "x": -48.5,
+        "y": -40.95,
+        "width": 65,
+        "height": 42,
+        "sx": 1,
+        "sy": 543,
+        "sw": 65,
+        "sh": 42
+      },
+      {
+        "frame": 287,
+        "child": 0,
+        "x": -48.5,
+        "y": -40.95,
+        "width": 65,
+        "height": 42,
+        "sx": 1,
+        "sy": 586,
+        "sw": 65,
+        "sh": 42
+      },
+      {
+        "frame": 288,
+        "child": 0,
+        "x": -48.5,
+        "y": -40.95,
+        "width": 65,
+        "height": 42,
+        "sx": 1,
+        "sy": 586,
+        "sw": 65,
+        "sh": 42
+      },
+      {
+        "frame": 289,
+        "child": 0,
+        "x": -48.5,
+        "y": -40.95,
+        "width": 65,
+        "height": 42,
+        "sx": 1,
+        "sy": 586,
+        "sw": 65,
+        "sh": 42
+      },
+      {
+        "frame": 290,
+        "child": 0,
+        "x": -48.5,
+        "y": -40.95,
+        "width": 65,
+        "height": 42,
+        "sx": 1,
+        "sy": 586,
+        "sw": 65,
+        "sh": 42
+      },
+      {
+        "frame": 291,
+        "child": 0,
+        "x": -48.5,
+        "y": -40.95,
+        "width": 65,
+        "height": 42,
+        "sx": 1,
+        "sy": 586,
+        "sw": 65,
+        "sh": 42
+      },
+      {
+        "frame": 292,
+        "child": 0,
+        "x": -48.5,
+        "y": -40.95,
+        "width": 65,
+        "height": 42,
+        "sx": 1,
+        "sy": 586,
+        "sw": 65,
+        "sh": 42
+      },
+      {
+        "frame": 293,
+        "child": 0,
+        "x": -48.5,
+        "y": -40.95,
+        "width": 65,
+        "height": 42,
+        "sx": 1,
+        "sy": 586,
+        "sw": 65,
+        "sh": 42
+      },
+      {
+        "frame": 294,
+        "child": 0,
+        "x": -48.5,
+        "y": -40.95,
+        "width": 65,
+        "height": 42,
+        "sx": 1,
+        "sy": 586,
+        "sw": 65,
+        "sh": 42
+      },
+      {
+        "frame": 295,
+        "child": 0,
+        "x": -48.5,
+        "y": -40.95,
+        "width": 65,
+        "height": 42,
+        "sx": 1,
+        "sy": 586,
+        "sw": 65,
+        "sh": 42
+      },
+      {
+        "frame": 296,
+        "child": 0,
+        "x": -48.5,
+        "y": -40.95,
+        "width": 65,
+        "height": 42,
+        "sx": 1,
+        "sy": 586,
+        "sw": 65,
+        "sh": 42
+      },
+      {
+        "frame": 297,
+        "child": 0,
+        "x": -48.5,
+        "y": -40.95,
+        "width": 65,
+        "height": 42,
+        "sx": 1,
+        "sy": 586,
+        "sw": 65,
+        "sh": 42
+      },
+      {
+        "frame": 298,
+        "child": 0,
+        "x": -48.5,
+        "y": -40.95,
+        "width": 65,
+        "height": 42,
+        "sx": 1,
+        "sy": 586,
+        "sw": 65,
+        "sh": 42
+      }
+    ],
+    "projectile": [
+      {
+        "frame": 1,
+        "child": 0,
+        "x": -49.1,
+        "y": -36.2,
+        "width": 54,
+        "height": 75,
+        "sx": 1,
+        "sy": 1,
+        "sw": 54,
+        "sh": 75
+      },
+      {
+        "frame": 2,
+        "child": 0,
+        "x": -49.1,
+        "y": -36.2,
+        "width": 54,
+        "height": 75,
+        "sx": 1,
+        "sy": 1,
+        "sw": 54,
+        "sh": 75
+      },
+      {
+        "frame": 3,
+        "child": 0,
+        "x": -49.1,
+        "y": -34.2,
+        "width": 54,
+        "height": 72,
+        "sx": 1,
+        "sy": 77,
+        "sw": 54,
+        "sh": 72
+      },
+      {
+        "frame": 4,
+        "child": 0,
+        "x": -49.1,
+        "y": -34.2,
+        "width": 54,
+        "height": 72,
+        "sx": 1,
+        "sy": 77,
+        "sw": 54,
+        "sh": 72
+      },
+      {
+        "frame": 5,
+        "child": 0,
+        "x": -30.1,
+        "y": -40.2,
+        "width": 38,
+        "height": 81,
+        "sx": 1,
+        "sy": 150,
+        "sw": 38,
+        "sh": 81
+      },
+      {
+        "frame": 6,
+        "child": 0,
+        "x": -38.1,
+        "y": -44.2,
+        "width": 41,
+        "height": 86,
+        "sx": 1,
+        "sy": 232,
+        "sw": 41,
+        "sh": 86
+      },
+      {
+        "frame": 7,
+        "child": 0,
+        "x": -40.1,
+        "y": -47.2,
+        "width": 43,
+        "height": 92,
+        "sx": 1,
+        "sy": 319,
+        "sw": 43,
+        "sh": 92
+      },
+      {
+        "frame": 8,
+        "child": 0,
+        "x": -44.1,
+        "y": -48.2,
+        "width": 48,
+        "height": 94,
+        "sx": 1,
+        "sy": 412,
+        "sw": 48,
+        "sh": 94
+      }
+    ]
+  },
+  "startSounds": [
+    {
+      "actorFrame": 276,
+      "soundId": 84,
+      "path": "stock-ichigo-ground-u/84.wav",
+      "rate": 22050,
+      "channels": 1,
+      "pcmFrames": 15868,
+      "sourcePCMFrames": 15868,
+      "swfSeekSamples": 1633,
+      "startSoundInPoint44": 0,
+      "sourceMp3Sha256": "7f3b0025e3414c37255052ce803cfc301478061dc5707b916d93dda5749c0b14",
+      "byteLength": 31780,
+      "sha256": "8dae9a318848d96f404f49368e10985e45ab0ae6e69b84fa175aea61dcba6adc"
+    },
+    {
+      "actorFrame": 279,
+      "soundId": 87,
+      "path": "stock-ichigo-ground-u/87.wav",
+      "rate": 22050,
+      "channels": 1,
+      "pcmFrames": 11291,
+      "sourcePCMFrames": 12691,
+      "swfSeekSamples": 1633,
+      "startSoundInPoint44": 2800,
+      "sourceMp3Sha256": "f1a6eb58546d7139ad2233080554e483ac91eb99a6d21c617a75bc4a633aa3a6",
+      "byteLength": 22626,
+      "sha256": "9f6dcd62d315028b4e558977da98f9ef6214505b474fe3de069b331b8fefc674"
+    }
+  ],
+  "source": {
+    "sha256": "8c5f966b54c4f666b0faa193754e851079fcc6cc5ae67b332af7de17dfdddcb2",
+    "actorId": 642,
+    "outerMatrix": [
+      65536,
+      0,
+      0,
+      65536,
+      20,
+      -479
+    ],
+    "actorDepth": 23,
+    "actorMatrix": [
+      65536,
+      0,
+      0,
+      65536,
+      -1010,
+      -860
+    ],
+    "projectileId": 107,
+    "projectilePlacementTwips": [
+      1374,
+      -140
+    ],
+    "hiddenMainMatrix": [
+      52412,
+      0,
+      0,
+      119652,
+      -946,
+      -729
+    ],
+    "loopAt": 4,
+    "hitLabel": 5,
+    "removeAt": 8,
+    "idleAt": 299,
+    "fps": 30,
+    "rasterizer": "offline FFDec 26.6.0; not Adobe pixel-parity",
+    "actorFrames": [
+      {
+        "frame": 274,
+        "shapeId": 262,
+        "depth": 23,
+        "origin": [
+          50.5,
+          43.0
+        ],
+        "alphaBounds": [
+          29,
+          14,
+          76,
+          68
+        ],
+        "rgbaSha256": "120fdd21fd02471c29aa19923af02f7f73c61a323eb0a2432d0e4cf95831527b"
+      },
+      {
+        "frame": 275,
+        "shapeId": 264,
+        "depth": 23,
+        "origin": [
+          50.5,
+          43.0
+        ],
+        "alphaBounds": [
+          16,
+          17,
+          69,
+          68
+        ],
+        "rgbaSha256": "7c21546d029975948ad157093196c16cdb4f7f8adcfa53154dd552e56e649283"
+      },
+      {
+        "frame": 276,
+        "shapeId": 266,
+        "depth": 23,
+        "origin": [
+          50.5,
+          43.0
+        ],
+        "alphaBounds": [
+          21,
+          16,
+          73,
+          68
+        ],
+        "rgbaSha256": "8c6e8386bb3b0f53dbfa699f4bfc473cf4d44c13d5b966327111c72abb884a70"
+      },
+      {
+        "frame": 277,
+        "shapeId": 266,
+        "depth": 23,
+        "origin": [
+          50.5,
+          43.0
+        ],
+        "alphaBounds": [
+          21,
+          16,
+          73,
+          68
+        ],
+        "rgbaSha256": "8c6e8386bb3b0f53dbfa699f4bfc473cf4d44c13d5b966327111c72abb884a70"
+      },
+      {
+        "frame": 278,
+        "shapeId": 268,
+        "depth": 23,
+        "origin": [
+          50.5,
+          43.0
+        ],
+        "alphaBounds": [
+          29,
+          11,
+          109,
+          68
+        ],
+        "rgbaSha256": "be4dade417d7afda0f8ef33b1831cee1d9e6ed278e0156ac8b2f7856e8a4a82d"
+      },
+      {
+        "frame": 279,
+        "shapeId": 268,
+        "depth": 23,
+        "origin": [
+          50.5,
+          43.0
+        ],
+        "alphaBounds": [
+          29,
+          11,
+          109,
+          68
+        ],
+        "rgbaSha256": "be4dade417d7afda0f8ef33b1831cee1d9e6ed278e0156ac8b2f7856e8a4a82d"
+      },
+      {
+        "frame": 280,
+        "shapeId": 270,
+        "depth": 23,
+        "origin": [
+          50.5,
+          43.0
+        ],
+        "alphaBounds": [
+          2,
+          3,
+          114,
+          78
+        ],
+        "rgbaSha256": "58abefcb66780ea4bed25cf21b638b3e2d26b19eee94940eea209031f1e557b0"
+      },
+      {
+        "frame": 281,
+        "shapeId": 272,
+        "depth": 23,
+        "origin": [
+          50.5,
+          43.0
+        ],
+        "alphaBounds": [
+          2,
+          3,
+          121,
+          78
+        ],
+        "rgbaSha256": "a2ad77ce7da6035fe326be28c31adbc76d14edb910a4f8ee858f305b1a867d76"
+      },
+      {
+        "frame": 282,
+        "shapeId": 274,
+        "depth": 23,
+        "origin": [
+          50.5,
+          43.0
+        ],
+        "alphaBounds": [
+          2,
+          26,
+          67,
+          68
+        ],
+        "rgbaSha256": "016ebcecdaeb217c37e2575826fa3bfe995cd7c94c6cfedea263a6374b427273"
+      },
+      {
+        "frame": 283,
+        "shapeId": 276,
+        "depth": 23,
+        "origin": [
+          50.5,
+          43.0
+        ],
+        "alphaBounds": [
+          1,
+          26,
+          66,
+          68
+        ],
+        "rgbaSha256": "a15e5c399f32e2c038117ddbf09afc20a507998254b3feeeef0175d7dbfbf780"
+      },
+      {
+        "frame": 284,
+        "shapeId": 278,
+        "depth": 23,
+        "origin": [
+          50.5,
+          43.0
+        ],
+        "alphaBounds": [
+          1,
+          26,
+          66,
+          68
+        ],
+        "rgbaSha256": "a15e5c399f32e2c038117ddbf09afc20a507998254b3feeeef0175d7dbfbf780"
+      },
+      {
+        "frame": 285,
+        "shapeId": 280,
+        "depth": 23,
+        "origin": [
+          50.5,
+          43.0
+        ],
+        "alphaBounds": [
+          1,
+          26,
+          66,
+          68
+        ],
+        "rgbaSha256": "a15e5c399f32e2c038117ddbf09afc20a507998254b3feeeef0175d7dbfbf780"
+      },
+      {
+        "frame": 286,
+        "shapeId": 282,
+        "depth": 23,
+        "origin": [
+          50.5,
+          43.0
+        ],
+        "alphaBounds": [
+          1,
+          26,
+          66,
+          68
+        ],
+        "rgbaSha256": "a15e5c399f32e2c038117ddbf09afc20a507998254b3feeeef0175d7dbfbf780"
+      },
+      {
+        "frame": 287,
+        "shapeId": 283,
+        "depth": 23,
+        "origin": [
+          50.5,
+          43.0
+        ],
+        "alphaBounds": [
+          1,
+          26,
+          66,
+          68
+        ],
+        "rgbaSha256": "a15e5c399f32e2c038117ddbf09afc20a507998254b3feeeef0175d7dbfbf780"
+      },
+      {
+        "frame": 288,
+        "shapeId": 283,
+        "depth": 23,
+        "origin": [
+          50.5,
+          43.0
+        ],
+        "alphaBounds": [
+          1,
+          26,
+          66,
+          68
+        ],
+        "rgbaSha256": "a15e5c399f32e2c038117ddbf09afc20a507998254b3feeeef0175d7dbfbf780"
+      },
+      {
+        "frame": 289,
+        "shapeId": 283,
+        "depth": 23,
+        "origin": [
+          50.5,
+          43.0
+        ],
+        "alphaBounds": [
+          1,
+          26,
+          66,
+          68
+        ],
+        "rgbaSha256": "a15e5c399f32e2c038117ddbf09afc20a507998254b3feeeef0175d7dbfbf780"
+      },
+      {
+        "frame": 290,
+        "shapeId": 283,
+        "depth": 23,
+        "origin": [
+          50.5,
+          43.0
+        ],
+        "alphaBounds": [
+          1,
+          26,
+          66,
+          68
+        ],
+        "rgbaSha256": "a15e5c399f32e2c038117ddbf09afc20a507998254b3feeeef0175d7dbfbf780"
+      },
+      {
+        "frame": 291,
+        "shapeId": 283,
+        "depth": 23,
+        "origin": [
+          50.5,
+          43.0
+        ],
+        "alphaBounds": [
+          1,
+          26,
+          66,
+          68
+        ],
+        "rgbaSha256": "a15e5c399f32e2c038117ddbf09afc20a507998254b3feeeef0175d7dbfbf780"
+      },
+      {
+        "frame": 292,
+        "shapeId": 283,
+        "depth": 23,
+        "origin": [
+          50.5,
+          43.0
+        ],
+        "alphaBounds": [
+          1,
+          26,
+          66,
+          68
+        ],
+        "rgbaSha256": "a15e5c399f32e2c038117ddbf09afc20a507998254b3feeeef0175d7dbfbf780"
+      },
+      {
+        "frame": 293,
+        "shapeId": 283,
+        "depth": 23,
+        "origin": [
+          50.5,
+          43.0
+        ],
+        "alphaBounds": [
+          1,
+          26,
+          66,
+          68
+        ],
+        "rgbaSha256": "a15e5c399f32e2c038117ddbf09afc20a507998254b3feeeef0175d7dbfbf780"
+      },
+      {
+        "frame": 294,
+        "shapeId": 283,
+        "depth": 23,
+        "origin": [
+          50.5,
+          43.0
+        ],
+        "alphaBounds": [
+          1,
+          26,
+          66,
+          68
+        ],
+        "rgbaSha256": "a15e5c399f32e2c038117ddbf09afc20a507998254b3feeeef0175d7dbfbf780"
+      },
+      {
+        "frame": 295,
+        "shapeId": 283,
+        "depth": 23,
+        "origin": [
+          50.5,
+          43.0
+        ],
+        "alphaBounds": [
+          1,
+          26,
+          66,
+          68
+        ],
+        "rgbaSha256": "a15e5c399f32e2c038117ddbf09afc20a507998254b3feeeef0175d7dbfbf780"
+      },
+      {
+        "frame": 296,
+        "shapeId": 283,
+        "depth": 23,
+        "origin": [
+          50.5,
+          43.0
+        ],
+        "alphaBounds": [
+          1,
+          26,
+          66,
+          68
+        ],
+        "rgbaSha256": "a15e5c399f32e2c038117ddbf09afc20a507998254b3feeeef0175d7dbfbf780"
+      },
+      {
+        "frame": 297,
+        "shapeId": 283,
+        "depth": 23,
+        "origin": [
+          50.5,
+          43.0
+        ],
+        "alphaBounds": [
+          1,
+          26,
+          66,
+          68
+        ],
+        "rgbaSha256": "a15e5c399f32e2c038117ddbf09afc20a507998254b3feeeef0175d7dbfbf780"
+      },
+      {
+        "frame": 298,
+        "shapeId": 283,
+        "depth": 23,
+        "origin": [
+          50.5,
+          43.0
+        ],
+        "alphaBounds": [
+          1,
+          26,
+          66,
+          68
+        ],
+        "rgbaSha256": "a15e5c399f32e2c038117ddbf09afc20a507998254b3feeeef0175d7dbfbf780"
+      }
+    ],
+    "projectileFrames": [
+      {
+        "frame": 1,
+        "shapeId": 95,
+        "depth": 1,
+        "origin": [
+          275.1,
+          98.2
+        ],
+        "alphaBounds": [
+          226,
+          62,
+          280,
+          137
+        ],
+        "rgbaSha256": "ca74853a190880a5707acc8d48da795c550dda72b86bc93ec870de7d8fc07d98"
+      },
+      {
+        "frame": 2,
+        "shapeId": 95,
+        "depth": 1,
+        "origin": [
+          275.1,
+          98.2
+        ],
+        "alphaBounds": [
+          226,
+          62,
+          280,
+          137
+        ],
+        "rgbaSha256": "ca74853a190880a5707acc8d48da795c550dda72b86bc93ec870de7d8fc07d98"
+      },
+      {
+        "frame": 3,
+        "shapeId": 96,
+        "depth": 1,
+        "origin": [
+          275.1,
+          98.2
+        ],
+        "alphaBounds": [
+          226,
+          64,
+          280,
+          136
+        ],
+        "rgbaSha256": "65047cb634f4aa505085ade269b247bdcf8b7d22503e9e95c073dd431ff527d5"
+      },
+      {
+        "frame": 4,
+        "shapeId": 96,
+        "depth": 1,
+        "origin": [
+          275.1,
+          98.2
+        ],
+        "alphaBounds": [
+          226,
+          64,
+          280,
+          136
+        ],
+        "rgbaSha256": "65047cb634f4aa505085ade269b247bdcf8b7d22503e9e95c073dd431ff527d5"
+      },
+      {
+        "frame": 5,
+        "shapeId": 98,
+        "depth": 1,
+        "origin": [
+          275.1,
+          98.2
+        ],
+        "alphaBounds": [
+          245,
+          58,
+          283,
+          139
+        ],
+        "rgbaSha256": "496bab4af0c0242313f6a43e315e8247a5106f454530e2b4704d2ec48edd5695"
+      },
+      {
+        "frame": 6,
+        "shapeId": 100,
+        "depth": 1,
+        "origin": [
+          275.1,
+          98.2
+        ],
+        "alphaBounds": [
+          237,
+          54,
+          278,
+          140
+        ],
+        "rgbaSha256": "7f08c55573db339c8a7e1b095910cd8af2fc55fc781f8819ee50cac739dec0f0"
+      },
+      {
+        "frame": 7,
+        "shapeId": 102,
+        "depth": 1,
+        "origin": [
+          275.1,
+          98.2
+        ],
+        "alphaBounds": [
+          235,
+          51,
+          278,
+          143
+        ],
+        "rgbaSha256": "cb5499ad4fe19cfb6ffedbd03ff156cded22b78f2edbd6316e73203e9f2f569e"
+      },
+      {
+        "frame": 8,
+        "shapeId": 104,
+        "depth": 1,
+        "origin": [
+          275.1,
+          98.2
+        ],
+        "alphaBounds": [
+          231,
+          50,
+          279,
+          144
+        ],
+        "rgbaSha256": "9324a37ca263342daa93b6d783c5bda4b66ba543e7f882c78813fd8a866070a7"
+      }
+    ]
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "schema": "bvn33-selection-audio/v1",
+  "source": {
+    "mainSha256": "5ddf9410af93872c2b988af81e2580d466cc0f87d5e885198687f129cc00ba3e",
+    "assetZipSymbol": 222,
+    "assetZipSha256": "ed421440f20cbe3761758ed301fafb8c6f9c5103484bfb1be8e6a85c6c8f5d14",
+    "preloadSha256": "ac0b7253b290e03e2e5be994522fe027f734cda641481547a878059300f918e9"
+  },
+  "settings": {
+    "defaultSoundGain": 0.7,
+    "defaultBgmGain": 0.7
+  },
+  "bgm": {
+    "key": "select",
+    "file": "select.mp3",
+    "mimeType": "audio/mpeg",
+    "archivePath": "assets/bgm/select.mp3",
+    "rate": 16000,
+    "channels": 2,
+    "decodedPcmFrames": 929088,
+    "byteLength": 238591,
+    "sha256": "f499d2d504ed60a424d64f44d22dfc104469e8681305a511190f57a8c993e5f5",
+    "trigger": {
+      "start": "selection-build",
+      "stop": "selection-destroy",
+      "loop": "full-file",
+      "repeatCount": 2147483647,
+      "persistBetweenSelectionSteps": true,
+      "restartSameSound": false
+    }
+  },
+  "cues": [
+    {
+      "key": "focus",
+      "file": "focus.wav",
+      "soundId": 223,
+      "soundClass": "snd_menu1",
+      "mimeType": "audio/wav",
+      "rate": 22050,
+      "channels": 1,
+      "pcmFrames": 6341,
+      "swfSeekSamples": 1671,
+      "sourceMp3Sha256": "5886ff27bf7d1a36ba9dcabbf48c5fa9eb0d2fa903d39f343c22077236970b4d",
+      "byteLength": 12726,
+      "sha256": "2fc458ed237b4945bdc05156028ee430865aad032b144937ed2f642ae4fc9eb0",
+      "trigger": {
+        "track": "selection-call",
+        "event": "selection-focus",
+        "oneShot": true
+      }
+    },
+    {
+      "key": "confirm",
+      "file": "confirm.wav",
+      "soundId": 224,
+      "soundClass": "snd_menu2",
+      "mimeType": "audio/wav",
+      "rate": 22050,
+      "channels": 1,
+      "pcmFrames": 13750,
+      "swfSeekSamples": 1671,
+      "sourceMp3Sha256": "198ba5abb4a05f25d94ffa2f6a6b020d4b0d18ebcd3063e8196c389591136808",
+      "byteLength": 27544,
+      "sha256": "db4e207748972f0c171f00758ca2bafeebebf0cef9300fb2b2c8150055b91694",
+      "trigger": {
+        "track": "selection-call",
+        "event": "selection-confirm",
+        "oneShot": true
+      }
+    }
+  ]
+}

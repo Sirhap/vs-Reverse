@@ -1,0 +1,210 @@
+{
+  "asset": {
+    "path": "stock-ichigo-guard/ichigo.png",
+    "sha256": "1f885da4f3b9632f9b2529eca3fdd5094f49a13420f478f80191e99e9bb4366f",
+    "width": 64,
+    "height": 119
+  },
+  "layout": {
+    "guard": [
+      {
+        "frame": 753,
+        "sx": 1,
+        "sy": 1,
+        "sw": 62,
+        "sh": 58,
+        "x": -26.0,
+        "y": -55.95,
+        "width": 62.0,
+        "height": 58.0
+      },
+      {
+        "frame": 754,
+        "sx": 1,
+        "sy": 1,
+        "sw": 62,
+        "sh": 58,
+        "x": -26.0,
+        "y": -55.95,
+        "width": 62.0,
+        "height": 58.0
+      },
+      {
+        "frame": 755,
+        "sx": 1,
+        "sy": 60,
+        "sw": 62,
+        "sh": 58,
+        "x": -26.0,
+        "y": -55.95,
+        "width": 62.0,
+        "height": 58.0
+      },
+      {
+        "frame": 756,
+        "sx": 1,
+        "sy": 60,
+        "sw": 62,
+        "sh": 58,
+        "x": -26.0,
+        "y": -55.95,
+        "width": 62.0,
+        "height": 58.0
+      },
+      {
+        "frame": 759,
+        "sx": 1,
+        "sy": 1,
+        "sw": 62,
+        "sh": 58,
+        "x": -26.0,
+        "y": -55.95,
+        "width": 62.0,
+        "height": 58.0
+      }
+    ]
+  },
+  "source": {
+    "game": "BVN 3.3",
+    "sha256": "8c5f966b54c4f666b0faa193754e851079fcc6cc5ae67b332af7de17dfdddcb2",
+    "actorId": 642,
+    "outerFrame": 2,
+    "outerMatrix": [
+      65536,
+      0,
+      0,
+      65536,
+      20,
+      -479
+    ],
+    "facing": "right",
+    "fps": 30,
+    "defenseType": 0,
+    "rootLabels": {
+      "753": "防御",
+      "759": "防御恢复"
+    },
+    "entryFrame": 753,
+    "holdFrame": 756,
+    "recoveryFrame": 759,
+    "advanceCount": 3,
+    "body": {
+      "spriteId": 16,
+      "shapeId": 15,
+      "matrix": [
+        23976,
+        0,
+        0,
+        67456,
+        74,
+        -385
+      ],
+      "rectTwips": [
+        0,
+        1319,
+        0,
+        810
+      ],
+      "worldRect": {
+        "x": 4.7,
+        "y": -43.2,
+        "width": 24.127459716796874,
+        "height": 41.6865234375
+      }
+    },
+    "frames": {
+      "guard": [
+        {
+          "frame": 753,
+          "shapeId": 450,
+          "bitmapId": 449,
+          "actorMatrix": [
+            65536,
+            0,
+            0,
+            65536,
+            -540,
+            -640
+          ],
+          "bitmapOffsetTwips": [
+            0,
+            0
+          ],
+          "rgbaSha256": "2c26a21f8e82e3620c23550386d7e442fb666ecf7c13eaa227a456e518cfbb3a"
+        },
+        {
+          "frame": 754,
+          "shapeId": 450,
+          "bitmapId": 449,
+          "actorMatrix": [
+            65536,
+            0,
+            0,
+            65536,
+            -540,
+            -640
+          ],
+          "bitmapOffsetTwips": [
+            0,
+            0
+          ],
+          "rgbaSha256": "2c26a21f8e82e3620c23550386d7e442fb666ecf7c13eaa227a456e518cfbb3a"
+        },
+        {
+          "frame": 755,
+          "shapeId": 452,
+          "bitmapId": 451,
+          "actorMatrix": [
+            65536,
+            0,
+            0,
+            65536,
+            -540,
+            -640
+          ],
+          "bitmapOffsetTwips": [
+            0,
+            0
+          ],
+          "rgbaSha256": "36a001ce5a5b60e1626ad926c0746cc5d77d9f932a49c04eaf1c218e42da372a"
+        },
+        {
+          "frame": 756,
+          "shapeId": 452,
+          "bitmapId": 451,
+          "actorMatrix": [
+            65536,
+            0,
+            0,
+            65536,
+            -540,
+            -640
+          ],
+          "bitmapOffsetTwips": [
+            0,
+            0
+          ],
+          "rgbaSha256": "36a001ce5a5b60e1626ad926c0746cc5d77d9f932a49c04eaf1c218e42da372a"
+        },
+        {
+          "frame": 759,
+          "shapeId": 450,
+          "bitmapId": 449,
+          "actorMatrix": [
+            65536,
+            0,
+            0,
+            65536,
+            -540,
+            -640
+          ],
+          "bitmapOffsetTwips": [
+            0,
+            0
+          ],
+          "rgbaSha256": "2c26a21f8e82e3620c23550386d7e442fb666ecf7c13eaa227a456e518cfbb3a"
+        }
+      ]
+    }
+  }
+}

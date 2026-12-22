@@ -1,0 +1,153 @@
+{
+  "schema": "bvn33-stock-ground-dash-fx/v1",
+  "sourceSha256": "4aadb18ae015df5907876504f6b61c108ea8c401c1c4fb48b3ebe813ba05a2cc",
+  "effect": {
+    "id": 386,
+    "name": "XG_rush",
+    "sourceFrames": 20,
+    "first": 1,
+    "last": 18,
+    "removeBefore": 19,
+    "cache": [
+      0,
+      0,
+      1,
+      1,
+      2,
+      2,
+      3,
+      3,
+      4,
+      4,
+      5,
+      5,
+      6,
+      6,
+      7,
+      7,
+      8,
+      8
+    ],
+    "firstAnimateRepeats": true,
+    "blendMode": "normal"
+  },
+  "art": {
+    "file": "dust.png",
+    "width": 110,
+    "height": 538,
+    "sha256": "729f06ad8fcff1e9d456a88cdd4e4985db8b3d1d2dfe624391bd570f2d134eb9",
+    "byteLength": 65318,
+    "cells": [
+      {
+        "sourceFrame": 1,
+        "shapeId": 367,
+        "sx": 1,
+        "sy": 1,
+        "width": 40,
+        "height": 31,
+        "x": -36.35556335449219,
+        "y": -21.05841979980469,
+        "rgbaSha256": "3c9797a0a94f95da14fae79da6b62b2d7b2ca853b39e182c36406d7a819821dc"
+      },
+      {
+        "sourceFrame": 3,
+        "shapeId": 369,
+        "sx": 1,
+        "sy": 34,
+        "width": 99,
+        "height": 54,
+        "x": -89.54556579589844,
+        "y": -41.9544921875,
+        "rgbaSha256": "ec1dfa455b3299a088abbaff08cbfcf010d10b714aeba4a2c2c251569becefce"
+      },
+      {
+        "sourceFrame": 5,
+        "shapeId": 371,
+        "sx": 1,
+        "sy": 90,
+        "width": 103,
+        "height": 58,
+        "x": -93.34485168457032,
+        "y": -44.1255126953125,
+        "rgbaSha256": "0469cfadadceb967cb6a28fe41e9ebc9154ce3df30221e5621e8f1800d1b13eb"
+      },
+      {
+        "sourceFrame": 7,
+        "shapeId": 373,
+        "sx": 1,
+        "sy": 150,
+        "width": 106,
+        "height": 58,
+        "x": -96.05862731933594,
+        "y": -43.85413513183594,
+        "rgbaSha256": "18576e0ee80d00459b4bfa0c0d94c9e812515ae2a90c6c0601b0cc4320bce67a"
+      },
+      {
+        "sourceFrame": 9,
+        "shapeId": 375,
+        "sx": 1,
+        "sy": 210,
+        "width": 108,
+        "height": 60,
+        "x": -97.95827026367188,
+        "y": -44.93964538574219,
+        "rgbaSha256": "36609435affcfe94b45dce6e9cccfb23f36e67eef1755a31cda6ea2abb4e1007"
+      },
+      {
+        "sourceFrame": 11,
+        "shapeId": 377,
+        "sx": 1,
+        "sy": 272,
+        "width": 99,
+        "height": 68,
+        "x": -98.77240295410157,
+        "y": -52.8095947265625,
+        "rgbaSha256": "ce9f9c5c82306d213f87b8e5ca9b4681c2cb866d1a812781929f9b5a068d289b"
+      },
+      {
+        "sourceFrame": 13,
+        "shapeId": 379,
+        "sx": 1,
+        "sy": 342,
+        "width": 81,
+        "height": 68,
+        "x": -98.77240295410157,
+        "y": -52.8095947265625,
+        "rgbaSha256": "4a9a0192a0cb0f2d683a443e4eccd8541af2f347b02221b9c2938bb8ca46ad74"
+      },
+      {
+        "sourceFrame": 15,
+        "shapeId": 381,
+        "sx": 1,
+        "sy": 412,
+        "width": 83,
+        "height": 69,
+        "x": -99.58653564453125,
+        "y": -51.995462036132814,
+        "rgbaSha256": "7478fe0e3276bd11249832f2571d938e679f2cd9de781f7d3686f1d5aedc01e7"
+      },
+      {
+        "sourceFrame": 17,
+        "shapeId": 383,
+        "sx": 1,
+        "sy": 483,
+        "width": 55,
+        "height": 53,
+        "x": -93.07347412109375,
+        "y": -48.4675537109375,
+        "rgbaSha256": "84fff6b8f723080c9a60d30d0ca28dc1c85bc4bfc5b9a05e2835b267572382b3"
+      }
+    ]
+  },
+  "sound": {
+    "file": "dash.wav",
+    "id": 18,
+    "channels": 1,
+    "sampleRate": 22050,
+    "pcmFrames": 17952,
+    "sourceMp3Sha256": "531dec82a438e9e1311955e360c7afb977ba25e9a69f402246472dedd519e85d",
+    "seekSamples": 1671,
+    "byteLength": 35948,
+    "sha256": "5505d0d645b40478393b9cbe88e4b0479a5fcae63ba1e08c1df097c9184d1766"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "schema": "bvn33-stock-practice-title-confirm-font/v1",
+  "source": {
+    "mainSha256": "5ddf9410af93872c2b988af81e2580d466cc0f87d5e885198687f129cc00ba3e",
+    "fontXmlSha256": "a2ad49c46fcc1537d0da41d1b7c436edf7c567d2196f18e5f4df15d3f9d3e3be",
+    "fontPngSha256": "3f08a98fa30fd9edd4d9840fb479c73f65f5edb8dff0059e4e4e4182ba950668",
+    "charGap": -8,
+    "offsetY": -5,
+    "spaceAdvance": 10
+  },
+  "requestedTitle": "BACK TITLE?",
+  "visibleTitle": "BACK TITLE",
+  "words": {
+    "BACK TITLE": {
+      "name": "back-title.png",
+      "width": 198,
+      "height": 44,
+      "sha256": "e943856e86be3d250bd80850bbd34d050adeb1ffae551b2d1dda89d89f1f371d",
+      "rgbaSha256": "78a8ae0035e357751969adee4edd0df799469c2d8b1863490ed3390b4eb51dfe"
+    },
+    "YES": {
+      "name": "yes.png",
+      "width": 68,
+      "height": 44,
+      "sha256": "d3366edc9bcb623a31f42a60d00ae3b441fcc5875b9e60f7035bd7d0b68fbdb5",
+      "rgbaSha256": "debcc4712b937a1834431525a0104b414649802d5fd33704497614cb626cf471"
+    },
+    "NO": {
+      "name": "no.png",
+      "width": 63,
+      "height": 44,
+      "sha256": "500c196e52196e1c63bb6e8965996f86073279a579f031a1eb28a6604800b3b6",
+      "rgbaSha256": "3d68be13d8f7b6ccf8b7d40c238d48f2d19729690ec625bc980a9b01d678295c"
+    }
+  }
+}

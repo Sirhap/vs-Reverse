@@ -1,0 +1,29 @@
+{
+  "schema": "bvn33-stock-practice-move-list/v1",
+  "source": {
+    "mainSha256": "5ddf9410af93872c2b988af81e2580d466cc0f87d5e885198687f129cc00ba3e",
+    "characterId": 2219,
+    "tag": 21,
+    "symbolClass": "movelist_jpg$3c22acb3cd853a5c0e8a636f154cc1bd-1736392622",
+    "fontXmlSha256": "a2ad49c46fcc1537d0da41d1b7c436edf7c567d2196f18e5f4df15d3f9d3e3be",
+    "fontPngSha256": "3f08a98fa30fd9edd4d9840fb479c73f65f5edb8dff0059e4e4e4182ba950668"
+  },
+  "image": {
+    "name": "move-list.jpg",
+    "byteLength": 350910,
+    "width": 800,
+    "height": 600,
+    "sha256": "03b220462169ce055d61f2fd0c34f0510bf47d9717bce4c1d319e8e3ce3ed58e",
+    "rgbaSha256": "5ae134be76b1c0af7b5c15f681aa379561b205774fef9703bebcb621f649c86f",
+    "x": 0,
+    "y": 0
+  },
+  "back": {
+    "name": "back.png",
+    "label": "BACK",
+    "width": 103,
+    "height": 44,
+    "sha256": "8dd660e7b7cbd0d5387a38632f371594cb70a04eb4a18d9890cb7cc532ba497b",
+    "rgbaSha256": "40f2a1be3c67f66b3681eba11f19bef4db527299eab0b4a872558a7ef33f348b"
+  }
+}

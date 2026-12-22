@@ -1,0 +1,51 @@
+{
+  "schema": "bvn33-stock-fight-bgm/v1",
+  "sourceSha256": "5ddf9410af93872c2b988af81e2580d466cc0f87d5e885198687f129cc00ba3e",
+  "mode": 21,
+  "fighters": [
+    "ichigo",
+    "naruto"
+  ],
+  "map": "xianshi",
+  "actualFirstFightMusic": "naruto",
+  "defaultVolume": 0.7,
+  "loop": "full-file",
+  "tracks": [
+    {
+      "id": "ichigo",
+      "url": "assets/bgm/ichigo.mp3",
+      "file": "ichigo.mp3",
+      "rate": 1,
+      "sampleRate": 16000,
+      "channels": 2,
+      "pcmFrames": 691200,
+      "sha256": "82dcb3e4e9daee4ca4ceaeba5aa6460af4ca2665686bda5d2c40da5eca48db36",
+      "nativePcmSha256": "12db26f3584d83c9972fb095ef4f276a5cc47eee0f1ede8cd716191d99307862",
+      "byteLength": 177087
+    },
+    {
+      "id": "naruto",
+      "url": "assets/bgm/minren.mp3",
+      "file": "minren.mp3",
+      "rate": 1,
+      "sampleRate": 16000,
+      "channels": 2,
+      "pcmFrames": 770688,
+      "sha256": "e6a96cf53c1a936f7697ef9f2a27581ac5e072f80d65df2590a02e5b7fcdfb34",
+      "nativePcmSha256": "23c0b8885ad198d93706b2ffda352bb29530257cbf34a9609b7991a839e48dbe",
+      "byteLength": 196985
+    },
+    {
+      "id": "map",
+      "url": "assets/bgm/city.mp3",
+      "file": "city.mp3",
+      "rate": 1,
+      "sampleRate": 16000,
+      "channels": 2,
+      "pcmFrames": 479808,
+      "sha256": "18c8cfa46e6fc4501e3121beadeb0304989ce84e43572723fa086c02b31566f4",
+      "nativePcmSha256": "01e446a3841fa024eaf45975c2fe11bd364e207597c676a238275317541bc737",
+      "byteLength": 126247
+    }
+  ]
+}

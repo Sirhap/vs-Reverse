@@ -1,0 +1,126 @@
+{
+  "schema": "bvn33-stock-intro-actor-audio/v1",
+  "sourceSha256": "5ddf9410af93872c2b988af81e2580d466cc0f87d5e885198687f129cc00ba3e",
+  "envelopeClock": 44100,
+  "envelopeUnityLevel": 32768,
+  "defaultSoundVolume": 0.7,
+  "actors": {
+    "ichigo": {
+      "symbolId": 642,
+      "outerFrame": 2,
+      "entryLabelFrame": 861,
+      "nextLabelFrame": 941,
+      "silentChildren": [
+        16,
+        17
+      ],
+      "orderedCues": [
+        {
+          "frame": 871,
+          "soundId": 508,
+          "startSoundHex": "fc0100",
+          "envelope": []
+        }
+      ]
+    },
+    "naruto": {
+      "symbolId": 737,
+      "outerFrame": 2,
+      "entryLabelFrame": 1118,
+      "nextLabelFrame": 1198,
+      "silentChildren": [
+        9,
+        10
+      ],
+      "orderedCues": [
+        {
+          "frame": 1121,
+          "soundId": 75,
+          "startSoundHex": "4b0008020000000094401e3d5682000000000000",
+          "envelope": [
+            {
+              "position44100": 0,
+              "leftLevel": 16532,
+              "rightLevel": 15646
+            },
+            {
+              "position44100": 33366,
+              "leftLevel": 0,
+              "rightLevel": 0
+            }
+          ]
+        },
+        {
+          "frame": 1148,
+          "soundId": 654,
+          "startSoundHex": "8e0200",
+          "envelope": []
+        },
+        {
+          "frame": 1148,
+          "soundId": 75,
+          "startSoundHex": "4b0008020000000094401e3d5682000000000000",
+          "envelope": [
+            {
+              "position44100": 0,
+              "leftLevel": 16532,
+              "rightLevel": 15646
+            },
+            {
+              "position44100": 33366,
+              "leftLevel": 0,
+              "rightLevel": 0
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "assets": [
+    {
+      "file": "ichigo-508.wav",
+      "actor": "ichigo",
+      "soundId": 508,
+      "rate": 22050,
+      "channels": 1,
+      "frames": 49737,
+      "seekSamples": 1633,
+      "encodedFramesAfterDecode": 52416,
+      "mp3Sha256": "d41e7e13313867a1340837d2b8dc41f4e744a67ff6ae014094c8854ec211bd5d",
+      "pcmSha256": "9531cf9ad0c51c90616c8ebc5a6861ca23d2032b62098bcd06d38c91662ee875",
+      "sha256": "8cc6147d6d281ff0d8fa484571b3bebd6c1979166b032201405f66c387ad3223",
+      "byteLength": 99518,
+      "nonMpegSuffixHex": ""
+    },
+    {
+      "file": "naruto-75.wav",
+      "actor": "naruto",
+      "soundId": 75,
+      "rate": 11025,
+      "channels": 1,
+      "frames": 9792,
+      "seekSamples": 0,
+      "encodedFramesAfterDecode": 9792,
+      "mp3Sha256": "f06b8d112d96c544b09bf2bbf898832592630e6529b800a33a2efa87a24b38a7",
+      "pcmSha256": "2b9ea27b4b0560ad97700ca1bff4cb36693379ecf08efbe9c220cdecd3167a35",
+      "sha256": "fbb65b486a24f8b920fdc9c5f037c86137780ccab0ad14711137ad71f9fd5f32",
+      "byteLength": 19628,
+      "nonMpegSuffixHex": "ff030c0000002b"
+    },
+    {
+      "file": "naruto-654.wav",
+      "actor": "naruto",
+      "soundId": 654,
+      "rate": 22050,
+      "channels": 2,
+      "frames": 40320,
+      "seekSamples": 0,
+      "encodedFramesAfterDecode": 40320,
+      "mp3Sha256": "652f27c0dd8b40f6ae34182967380f20b2db7fc6fd6c3698a8e17db76f826edb",
+      "pcmSha256": "8f478210f004e5709bd1b351f41219448f4f42f1085082b3e895b2372465564e",
+      "sha256": "a225b44d66d944c7e1a4efc605e48ee91dad266b475e0b550bcae247b9ef0411",
+      "byteLength": 161324,
+      "nonMpegSuffixHex": ""
+    }
+  ]
+}

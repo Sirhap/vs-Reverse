@@ -1,0 +1,59 @@
+{
+  "schema": "bvn33-winner-actor-audio/v1",
+  "timing": {
+    "actorFpsDefault": 30,
+    "defaultSoundGain": 0.7
+  },
+  "cues": [
+    {
+      "key": "ichigo",
+      "file": "ichigo-winner.wav",
+      "soundId": 535,
+      "mimeType": "audio/wav",
+      "rate": 22050,
+      "channels": 1,
+      "pcmFrames": 58204,
+      "swfSeekSamples": 1633,
+      "sourcePcmFrames": 58204,
+      "sourceMp3Sha256": "8ee0c0ea26204751e7313ba4ab42aa7431ebd240806eb3e09add58ff82cbf8f5",
+      "byteLength": 116452,
+      "sha256": "a7bd41c860d557f68c2edefcf04976d9f488156ca83f5fef1481281db7cf8dba",
+      "trigger": {
+        "track": "actor",
+        "actorSymbol": 642,
+        "sourceSha256": "8c5f966b54c4f666b0faa193754e851079fcc6cc5ae67b332af7de17dfdddcb2",
+        "outerFrame": 2,
+        "entryFrame": 941,
+        "sourceFrame": 946,
+        "actorAdvancesFromLabel": 5,
+        "startSoundFlags": 0,
+        "outPoint44100": null
+      }
+    },
+    {
+      "key": "naruto",
+      "file": "naruto-winner.wav",
+      "soundId": 679,
+      "mimeType": "audio/wav",
+      "rate": 22050,
+      "channels": 2,
+      "pcmFrames": 55532,
+      "swfSeekSamples": 0,
+      "sourcePcmFrames": 55872,
+      "sourceMp3Sha256": "19638d0a4011db85ba273c9e30b590f5b88b7b0ec09980da284d2ab30bcc9573",
+      "byteLength": 222172,
+      "sha256": "7d6859fee3061e7cd1ec89db7b72337a54b0fb390b7b141ddc4dc7e9173f2019",
+      "trigger": {
+        "track": "actor",
+        "actorSymbol": 737,
+        "sourceSha256": "73028bffff2e9c13be50da985ee7372e060f0343903356984891b35409bb79ad",
+        "outerFrame": 2,
+        "entryFrame": 1198,
+        "sourceFrame": 1203,
+        "actorAdvancesFromLabel": 5,
+        "startSoundFlags": 2,
+        "outPoint44100": 111063
+      }
+    }
+  ]
+}

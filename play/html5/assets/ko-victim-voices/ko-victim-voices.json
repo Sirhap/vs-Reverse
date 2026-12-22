@@ -1,0 +1,54 @@
+{
+  "schema": "bvn33-ko-victim-voices/v1",
+  "defaultSoundGain": 0.7,
+  "cues": [
+    {
+      "key": "ichigo-death",
+      "file": "ichigo-death.wav",
+      "soundId": 4,
+      "soundClass": "snd_die",
+      "mimeType": "audio/wav",
+      "rate": 22050,
+      "channels": 1,
+      "pcmFrames": 70905,
+      "swfSeekSamples": 1633,
+      "sourceMp3Sha256": "a76aed56af113dc1fea5267ca05b3f434aa731a0504ea407f23ece102c59440a",
+      "byteLength": 141854,
+      "sha256": "b87f982eff652514e779542b46992ca2d0007a14e26e965a5fd3ed1838ba3557",
+      "trigger": {
+        "track": "fighter-voice-controller",
+        "event": "death-voice",
+        "voiceType": 2,
+        "sourceProbability": 1,
+        "blockedWhileOwnVoicePlaying": true,
+        "actorSymbol": 642,
+        "sourceSha256": "8c5f966b54c4f666b0faa193754e851079fcc6cc5ae67b332af7de17dfdddcb2",
+        "outerFrame": 2
+      }
+    },
+    {
+      "key": "naruto-death",
+      "file": "naruto-death.wav",
+      "soundId": 1,
+      "soundClass": "snd_hurt1",
+      "mimeType": "audio/wav",
+      "rate": 22050,
+      "channels": 1,
+      "pcmFrames": 10944,
+      "swfSeekSamples": 0,
+      "sourceMp3Sha256": "4238dc9588cfa0af6d757066dab90602146533cfb8fbd8c021f9be0328e8032d",
+      "byteLength": 21932,
+      "sha256": "672a664bbc2f5aee68f125f5ba14b686a6fa0114c4f0baf820934a3cef00ea72",
+      "trigger": {
+        "track": "fighter-voice-controller",
+        "event": "death-voice",
+        "voiceType": 2,
+        "sourceProbability": 1,
+        "blockedWhileOwnVoicePlaying": true,
+        "actorSymbol": 737,
+        "sourceSha256": "73028bffff2e9c13be50da985ee7372e060f0343903356984891b35409bb79ad",
+        "outerFrame": 2
+      }
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "schema": "bvn33-kon-audio/v1",
+  "sourceMainSha256": "5ddf9410af93872c2b988af81e2580d466cc0f87d5e885198687f129cc00ba3e",
+  "sourceKonSha256": "1bd1f24764606358c1f64037d0881051fd1a2b98e8835c4a2c7f2a71538682fe",
+  "effectSha256": "4aadb18ae015df5907876504f6b61c108ea8c401c1c4fb48b3ebe813ba05a2cc",
+  "settings": {
+    "defaultVolume": 0.7
+  },
+  "excludedGroundRushSoundId": 18,
+  "sourceSilentRootFrames": [
+    30,
+    67,
+    69
+  ],
+  "cues": [
+    {
+      "key": "root-37",
+      "file": "kon-root-37.wav",
+      "definitionMovie": "assets/fighter/fz/kon.swf",
+      "soundId": 19,
+      "rate": 11025,
+      "channels": 1,
+      "definitionSamples": 4130,
+      "decodedSamples": 6912,
+      "seekSamples": 1661,
+      "outPoint44100": null,
+      "pcmFrames": 4130,
+      "byteLength": 8304,
+      "mp3Sha256": "9921dc3bed9749ee0833699fd3db2bab444be494483dd4cbe69ffd78de8a123b",
+      "sha256": "30152c21ca08a40c850923f5f2dd9653654dd6688b4b3181a9c5c7ca71235043",
+      "padSuffixHex": null,
+      "triggers": [
+        {
+          "event": "root-start-sound",
+          "rootFrame": 37,
+          "tag": "130000"
+        }
+      ]
+    },
+    {
+      "key": "root-62",
+      "file": "kon-root-62.wav",
+      "definitionMovie": "assets/fighter/fz/kon.swf",
+      "soundId": 44,
+      "rate": 22050,
+      "channels": 1,
+      "definitionSamples": 83520,
+      "decodedSamples": 83520,
+      "seekSamples": 0,
+      "outPoint44100": 70420,
+      "pcmFrames": 35210,
+      "byteLength": 70464,
+      "mp3Sha256": "980044fdd50cdb7f8d5a82c29cd4efe237ae67f23cd14145aab6916ace08ee59",
+      "sha256": "7d0e052c61acd34d58c0dfbea300416895e2a12d41f4ba7adedec14bb14d5c1e",
+      "padSuffixHex": null,
+      "triggers": [
+        {
+          "event": "root-start-sound",
+          "rootFrame": 62,
+          "tag": "2c000214130100"
+        }
+      ]
+    },
+    {
+      "key": "portal",
+      "file": "kon-portal.wav",
+      "definitionMovie": "assets/effect.swf",
+      "soundId": 20,
+      "rate": 22050,
+      "channels": 1,
+      "definitionSamples": 17952,
+      "decodedSamples": 20736,
+      "seekSamples": 1671,
+      "outPoint44100": null,
+      "pcmFrames": 17952,
+      "byteLength": 35948,
+      "mp3Sha256": "a20f24a9a2dfbc27184453c6a7541608018bd074512dccd794581fe5054e2cb9",
+      "sha256": "c00cb54166c9e36bb4b91946c43868f4f6f27cdeac6c133cc44e275b2499e527",
+      "padSuffixHex": null,
+      "triggers": [
+        {
+          "event": "portal-enter",
+          "rootFrame": 2,
+          "beforeRootPlayback": true,
+          "effectSymbol": 336
+        },
+        {
+          "event": "portal-finish",
+          "rootFrame": 101,
+          "beforeRemoval": true,
+          "effectSymbol": 336
+        }
+      ]
+    },
+    {
+      "key": "bisha",
+      "file": "kon-bisha.wav",
+      "definitionMovie": "assets/effect.swf",
+      "soundId": 8,
+      "rate": 11025,
+      "channels": 1,
+      "definitionSamples": 13248,
+      "decodedSamples": 13248,
+      "seekSamples": 0,
+      "outPoint44100": null,
+      "pcmFrames": 13248,
+      "byteLength": 26540,
+      "mp3Sha256": "e2ccaad9346647210e78085f75becafb114e4271e8d16fc3a4cc92fef6cc963d",
+      "sha256": "3fd08b8a398f8410854e3c17ed530a8afda10b30e484e2ad4e5eaeb18e502740",
+      "padSuffixHex": "ff03140000001e",
+      "triggers": [
+        {
+          "event": "bisha-start",
+          "rootFrame": 15,
+          "super": false,
+          "effectSymbol": 842
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,148 @@
+{
+  "schema": "bvn33-original-naruto-j1-fx/v1",
+  "gameVersion": "3.3",
+  "scene": "xianshi-ichigo-naruto",
+  "sourceSha256": "5ddf9410af93872c2b988af81e2580d466cc0f87d5e885198687f129cc00ba3e",
+  "sources": {
+    "narutoSha256": "73028bffff2e9c13be50da985ee7372e060f0343903356984891b35409bb79ad",
+    "effectSha256": "4aadb18ae015df5907876504f6b61c108ea8c401c1c4fb48b3ebe813ba05a2cc"
+  },
+  "assets": {
+    "atlas": {
+      "path": "effects/naruto-j-hit.png",
+      "sha256": "9618dbbb69d76137c80124a249e1eb4eb0a60e38c2befaa9ee9893a627ade19e",
+      "width": 59,
+      "height": 184
+    },
+    "swing": {
+      "path": "effects/naruto-j-swing.wav",
+      "sha256": "aea0cc09bcad43244dcbcaa9de1776fa149b653f30a98132b05781d72ac92b29",
+      "symbolId": 58,
+      "sampleRate": 44100,
+      "samples": 8064,
+      "channels": 1,
+      "bits": 16
+    },
+    "hit": {
+      "path": "effects/naruto-j-hit.wav",
+      "sha256": "210177879475a8db88161f29e716aa9ec8c39db44a09b64338af7877850e3801",
+      "symbolId": 3,
+      "sampleRate": 22050,
+      "samples": 16128,
+      "channels": 1,
+      "bits": 16
+    }
+  },
+  "frames": [
+    {
+      "frame": 1,
+      "sx": 1,
+      "sy": 1,
+      "sw": 37,
+      "sh": 30,
+      "x": -16.450538635253906,
+      "y": -12.860621643066406,
+      "width": 37,
+      "height": 30
+    },
+    {
+      "frame": 2,
+      "sx": 1,
+      "sy": 1,
+      "sw": 37,
+      "sh": 30,
+      "x": -16.450538635253906,
+      "y": -12.860621643066406,
+      "width": 37,
+      "height": 30
+    },
+    {
+      "frame": 3,
+      "sx": 1,
+      "sy": 33,
+      "sw": 57,
+      "sh": 53,
+      "x": -26.057289123535156,
+      "y": -24.566004943847656,
+      "width": 57,
+      "height": 53
+    },
+    {
+      "frame": 4,
+      "sx": 1,
+      "sy": 33,
+      "sw": 57,
+      "sh": 53,
+      "x": -26.057289123535156,
+      "y": -24.566004943847656,
+      "width": 57,
+      "height": 53
+    },
+    {
+      "frame": 5,
+      "sx": 1,
+      "sy": 88,
+      "sw": 45,
+      "sh": 30,
+      "x": -21.24878692626953,
+      "y": -15.413703918457031,
+      "width": 45,
+      "height": 30
+    },
+    {
+      "frame": 6,
+      "sx": 1,
+      "sy": 88,
+      "sw": 45,
+      "sh": 30,
+      "x": -21.24878692626953,
+      "y": -15.413703918457031,
+      "width": 45,
+      "height": 30
+    },
+    {
+      "frame": 7,
+      "sx": 1,
+      "sy": 120,
+      "sw": 44,
+      "sh": 30,
+      "x": -20.798988342285156,
+      "y": -15.713417053222656,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "frame": 8,
+      "sx": 1,
+      "sy": 120,
+      "sw": 44,
+      "sh": 30,
+      "x": -20.798988342285156,
+      "y": -15.713417053222656,
+      "width": 44,
+      "height": 30
+    },
+    {
+      "frame": 9,
+      "sx": 1,
+      "sy": 152,
+      "sw": 42,
+      "sh": 31,
+      "x": -19.749305725097656,
+      "y": -16.162757873535156,
+      "width": 42,
+      "height": 31
+    },
+    {
+      "frame": 10,
+      "sx": 1,
+      "sy": 152,
+      "sw": 42,
+      "sh": 31,
+      "x": -19.749305725097656,
+      "y": -16.162757873535156,
+      "width": 42,
+      "height": 31
+    }
+  ]
+}

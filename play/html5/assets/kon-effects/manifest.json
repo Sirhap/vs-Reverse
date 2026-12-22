@@ -1,0 +1,281 @@
+{
+  "schema": "bvn33-stock-kon-effects/v1",
+  "source": {
+    "effectSha256": "4aadb18ae015df5907876504f6b61c108ea8c401c1c4fb48b3ebe813ba05a2cc",
+    "ffdecJarSha256": "3f1b1993a8ab34d4910192931236074d2c69db23e23d69cd16848c851b1995c3"
+  },
+  "effectFpsDefault": 30,
+  "effects": {
+    "portal": {
+      "symbolId": 336,
+      "className": "XG_fz_bleach_mc",
+      "sourceFrameCount": 11,
+      "frameCells": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "removeAtAnimateCallback": 10,
+      "firstAnimateRepeatsFirstVisible": true,
+      "lastRenderedSourceFrame": 9,
+      "lastVisibleSourceFrame": 9,
+      "blendMode": "normal",
+      "direction": 1,
+      "anchor": {
+        "x": 0,
+        "y": 0
+      },
+      "sound": {
+        "id": 20,
+        "className": "snd_dash"
+      },
+      "triggers": [
+        "kon-enter",
+        "kon-exit"
+      ],
+      "playerLayer": true,
+      "defaultSmoothing": false,
+      "art": {
+        "path": "portal.png",
+        "sha256": "fe06deab80a605e273a14ffec4aa42cf6cc23e4d402f328f84ec80f3508d6bdd",
+        "width": 435,
+        "height": 268,
+        "cells": [
+          {
+            "sourceFrame": 1,
+            "shapeId": 315,
+            "sw": 41,
+            "sh": 35,
+            "x": -20.45,
+            "y": -25.5,
+            "rgbaSha256": "3e59f6b400cbf1a979672287f0cf7edde239af117724b4a17784d46debd6ff28",
+            "sx": 1,
+            "sy": 1
+          },
+          {
+            "sourceFrame": 2,
+            "shapeId": 317,
+            "sw": 44,
+            "sh": 50,
+            "x": -21.95,
+            "y": -39.8,
+            "rgbaSha256": "891c773a3ef2f9ebcfc3ce54537781a2a9d38567caef6ea529424e884431afef",
+            "sx": 88,
+            "sy": 1
+          },
+          {
+            "sourceFrame": 3,
+            "shapeId": 319,
+            "sw": 64,
+            "sh": 108,
+            "x": -31.9,
+            "y": -98.25,
+            "rgbaSha256": "192cc9101cddc1aed767cf2d01ac33ec6030b690484bc220b769d0ea5a87ea9d",
+            "sx": 175,
+            "sy": 1
+          },
+          {
+            "sourceFrame": 4,
+            "shapeId": 321,
+            "sw": 71,
+            "sh": 119,
+            "x": -35.4,
+            "y": -109.05,
+            "rgbaSha256": "12cbf31d981a07682d44aa62117914acc223972ed00778130ab6687d4c8ff6b7",
+            "sx": 262,
+            "sy": 1
+          },
+          {
+            "sourceFrame": 5,
+            "shapeId": 323,
+            "sw": 77,
+            "sh": 125,
+            "x": -38.4,
+            "y": -115.15,
+            "rgbaSha256": "205d65168ebdffff65d462e8dd5619e45fe5e4b3370880f1aca713f81a396d25",
+            "sx": 349,
+            "sy": 1
+          },
+          {
+            "sourceFrame": 6,
+            "shapeId": 325,
+            "sw": 83,
+            "sh": 129,
+            "x": -41.25,
+            "y": -119.45,
+            "rgbaSha256": "12893e396043dae112cf6efa4ffbdd3530644d9d84b7e522edb60a9372cd0884",
+            "sx": 1,
+            "sy": 135
+          },
+          {
+            "sourceFrame": 7,
+            "shapeId": 327,
+            "sw": 82,
+            "sh": 131,
+            "x": -41.0,
+            "y": -121.2,
+            "rgbaSha256": "93adfdad5a34a1c206b9b7385d5243f315eb3634dc28a4eea69ab08b587f39b8",
+            "sx": 88,
+            "sy": 135
+          },
+          {
+            "sourceFrame": 8,
+            "shapeId": 329,
+            "sw": 84,
+            "sh": 132,
+            "x": -41.9,
+            "y": -121.65,
+            "rgbaSha256": "e11cb7352c16b2f91e2fc70347413831a6fb0c284949f62769ae713bb192c046",
+            "sx": 175,
+            "sy": 135
+          },
+          {
+            "sourceFrame": 9,
+            "shapeId": 331,
+            "sw": 85,
+            "sh": 132,
+            "x": -42.55,
+            "y": -122.5,
+            "rgbaSha256": "1d2b30813e15e5353790ec14e637552174dea37a3ba47cca4bb7861737144268",
+            "sx": 262,
+            "sy": 135
+          },
+          {
+            "sourceFrame": 10,
+            "shapeId": 333,
+            "sw": 85,
+            "sh": 130,
+            "x": -42.55,
+            "y": -120.35,
+            "rgbaSha256": "f4beea84ab74c3e7ea4a74edb16c9764cfccd03789a76e0e0eef8ad6aa8be4f9",
+            "sx": 349,
+            "sy": 135
+          }
+        ]
+      }
+    },
+    "flash": {
+      "symbolId": 842,
+      "className": "XG_bs",
+      "sourceFrameCount": 17,
+      "frameCells": [
+        0,
+        0,
+        1,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        5,
+        5,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "removeAtAnimateCallback": 16,
+      "firstAnimateRepeatsFirstVisible": true,
+      "lastRenderedSourceFrame": 15,
+      "lastVisibleSourceFrame": 11,
+      "blendMode": "add",
+      "direction": 1,
+      "anchor": {
+        "x": 0,
+        "y": -50
+      },
+      "sound": {
+        "id": 8,
+        "className": "snd_bs"
+      },
+      "triggers": [
+        "kon-frame-15-non-super-bisha"
+      ],
+      "playerLayer": true,
+      "defaultSmoothing": false,
+      "art": {
+        "path": "flash.png",
+        "sha256": "ee57bbb066a5637e847dd050141d751f48f5daaf02e9b1d0a301a7dd73d453b5",
+        "width": 738,
+        "height": 424,
+        "cells": [
+          {
+            "sourceFrame": 1,
+            "shapeId": 830,
+            "sw": 244,
+            "sh": 210,
+            "x": -123.05,
+            "y": -101.9,
+            "rgbaSha256": "fc15052d87f522e3777a0f59a32c7b7f8b879fba4ee55ff242eaa2ba71374001",
+            "sx": 1,
+            "sy": 1
+          },
+          {
+            "sourceFrame": 3,
+            "shapeId": 832,
+            "sw": 244,
+            "sh": 210,
+            "x": -123.05,
+            "y": -101.9,
+            "rgbaSha256": "1162f28ea7a7c20414716b5262a3dc10eff67d2edd16f3713e35fbb7eb3753aa",
+            "sx": 247,
+            "sy": 1
+          },
+          {
+            "sourceFrame": 4,
+            "shapeId": 834,
+            "sw": 244,
+            "sh": 210,
+            "x": -123.05,
+            "y": -101.9,
+            "rgbaSha256": "51f4c8daeeaddc3cd408f57f128736f7e04131fb29d586e58037e635a28444d6",
+            "sx": 493,
+            "sy": 1
+          },
+          {
+            "sourceFrame": 6,
+            "shapeId": 836,
+            "sw": 244,
+            "sh": 210,
+            "x": -123.05,
+            "y": -101.9,
+            "rgbaSha256": "7eba0fcdda8fecb41d9fa00d36a622a737ba3ac24b6d22dbab12ee38548df9fc",
+            "sx": 1,
+            "sy": 213
+          },
+          {
+            "sourceFrame": 8,
+            "shapeId": 838,
+            "sw": 244,
+            "sh": 210,
+            "x": -123.05,
+            "y": -101.9,
+            "rgbaSha256": "343f98656127a44eeab61f60fc1145172a417b7a7a7de81053249d376b79d1e3",
+            "sx": 247,
+            "sy": 213
+          },
+          {
+            "sourceFrame": 10,
+            "shapeId": 840,
+            "sw": 244,
+            "sh": 210,
+            "x": -123.05,
+            "y": -101.9,
+            "rgbaSha256": "2e015f72cd253eb12e95560330e7da20891b9631ee6863f64ad3070f20fddabd",
+            "sx": 493,
+            "sy": 213
+          }
+        ]
+      }
+    }
+  }
+}

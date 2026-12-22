@@ -1,0 +1,60 @@
+{
+  "schema": "bvn33-normal-ko-audio/v1",
+  "source": {
+    "mainSha256": "5ddf9410af93872c2b988af81e2580d466cc0f87d5e885198687f129cc00ba3e",
+    "fightUiBinarySymbol": 226,
+    "fightUiRootSymbol": 194
+  },
+  "timing": {
+    "normalKoDelayMs": 500,
+    "koCardEntryFrame": 145,
+    "koCardCompleteFrame": 190,
+    "defaultSoundGain": 0.7,
+    "enhancedAnnouncerExcluded": 2217
+  },
+  "cues": [
+    {
+      "key": "ko-impact",
+      "file": "ko-impact.wav",
+      "soundId": 2218,
+      "soundClass": "snd_over_hit",
+      "mimeType": "audio/wav",
+      "rate": 22050,
+      "channels": 1,
+      "pcmFrames": 57152,
+      "swfSeekSamples": 1671,
+      "sourceMp3Sha256": "de799dc75cda95e5fde8d762ed2b5a6cf8cf09ce32be8dc74d19e261aadbf4d9",
+      "byteLength": 114348,
+      "sha256": "9a36b9bcf74a0f846706d009ca6b2881c553e16bb2c1eabc4a3332ca60aa3b02",
+      "trigger": {
+        "track": "fight-ui-call",
+        "event": "normal-ko-impact",
+        "elapsedMs": 0
+      }
+    },
+    {
+      "key": "ko",
+      "file": "ko.wav",
+      "soundId": 2216,
+      "soundClass": "snd_ko",
+      "mimeType": "audio/wav",
+      "rate": 22050,
+      "channels": 1,
+      "pcmFrames": 19264,
+      "swfSeekSamples": 1671,
+      "sourceMp3Sha256": "c126d0a796f155e765b58acfa249262db72966df2c3a8e456e75d08a198b9bd9",
+      "byteLength": 38572,
+      "sha256": "91c57b7961a3bec2ba9e77033b410d1621ee425933cfd2751bf9bca9af2a5405",
+      "trigger": {
+        "track": "fight-ui-call",
+        "event": "normal-ko-card",
+        "elapsedMs": 500,
+        "rootFrame": 145,
+        "excludedActorActionStates": [
+          12,
+          13
+        ]
+      }
+    }
+  ]
+}

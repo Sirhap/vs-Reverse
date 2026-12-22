@@ -1,0 +1,446 @@
+{
+  "schema": "bvn33-stock-settlement-transition/v1",
+  "view": {
+    "width": 800,
+    "height": 600
+  },
+  "assets": {
+    "incoming": {
+      "path": "incoming.png",
+      "width": 4006,
+      "height": 1804,
+      "sha256": "d2e7da6a4480d288cc369fa642e92891d7c4bc136fdec429208eda8a40558bed"
+    },
+    "outgoing": {
+      "path": "outgoing.png",
+      "width": 4006,
+      "height": 1804,
+      "sha256": "915f250e92378213dcb671964e59855753c6047bf7b21249ee1c8f9e96fb404f"
+    }
+  },
+  "layout": {
+    "incoming": [
+      {
+        "frame": 10,
+        "x": 0,
+        "y": 0,
+        "width": 94,
+        "height": 600,
+        "sx": 1,
+        "sy": 1,
+        "sw": 94,
+        "sh": 600,
+        "rgbaSha256": "72f205534775dbeab33a9065ed056f71f1ee4d292fb2660253fbb52ba542f12e"
+      },
+      {
+        "frame": 11,
+        "x": 0,
+        "y": 0,
+        "width": 224,
+        "height": 600,
+        "sx": 96,
+        "sy": 1,
+        "sw": 224,
+        "sh": 600,
+        "rgbaSha256": "1fc561e18dda560f6b872924a82d482e6336a6f2fdcc623fa93a5148ce6eaf22"
+      },
+      {
+        "frame": 12,
+        "x": 0,
+        "y": 0,
+        "width": 355,
+        "height": 600,
+        "sx": 321,
+        "sy": 1,
+        "sw": 355,
+        "sh": 600,
+        "rgbaSha256": "a4fd98b57fac1df5e4b0907dc44034d0df64bb85ff11fcb7dcc87bf6c64b1d19"
+      },
+      {
+        "frame": 13,
+        "x": 0,
+        "y": 0,
+        "width": 486,
+        "height": 600,
+        "sx": 677,
+        "sy": 1,
+        "sw": 486,
+        "sh": 600,
+        "rgbaSha256": "30963bf9f0df5a27c624bb8e964ee4f3dfc317b2e3b6dcc43cc4b9c9e1185391"
+      },
+      {
+        "frame": 14,
+        "x": 0,
+        "y": 0,
+        "width": 616,
+        "height": 600,
+        "sx": 1164,
+        "sy": 1,
+        "sw": 616,
+        "sh": 600,
+        "rgbaSha256": "c5d50d20bc05f92a68cb6118247488cdd147a63b554f3c9731c24eb12ab37a31"
+      },
+      {
+        "frame": 15,
+        "x": 0,
+        "y": 0,
+        "width": 747,
+        "height": 600,
+        "sx": 1781,
+        "sy": 1,
+        "sw": 747,
+        "sh": 600,
+        "rgbaSha256": "5c68c0d0d271d96e5584cc1ca2afb1a04fab859e6137885249e49b71a9435848"
+      },
+      {
+        "frame": 16,
+        "x": 0,
+        "y": 0,
+        "width": 800,
+        "height": 600,
+        "sx": 2529,
+        "sy": 1,
+        "sw": 800,
+        "sh": 600,
+        "rgbaSha256": "c2515f7641a6dc06d0d5ff51a89788783bb7271322a9cc09614ef6d3937e9740"
+      },
+      {
+        "frame": 17,
+        "x": 0,
+        "y": 0,
+        "width": 800,
+        "height": 600,
+        "sx": 1,
+        "sy": 602,
+        "sw": 800,
+        "sh": 600,
+        "rgbaSha256": "b3f46b87b90a7f2fd2867b1610d363668ef2cc2075f0aa67f542a2f8d96e8978"
+      },
+      {
+        "frame": 18,
+        "x": 0,
+        "y": 0,
+        "width": 800,
+        "height": 600,
+        "sx": 802,
+        "sy": 602,
+        "sw": 800,
+        "sh": 600,
+        "rgbaSha256": "17b46020f2446fa39e733ef8dcf6130d8d6894da28aea7c0bd42d6ee818cf211"
+      },
+      {
+        "frame": 19,
+        "x": 0,
+        "y": 0,
+        "width": 800,
+        "height": 600,
+        "sx": 1603,
+        "sy": 602,
+        "sw": 800,
+        "sh": 600,
+        "rgbaSha256": "a15b17b526318754d224c75f87ea49f67a43093991d3d825351f836582e13d5a"
+      },
+      {
+        "frame": 20,
+        "x": 0,
+        "y": 0,
+        "width": 800,
+        "height": 600,
+        "sx": 2404,
+        "sy": 602,
+        "sw": 800,
+        "sh": 600,
+        "rgbaSha256": "0abb56ce2f32bdb6d5971997f5e9c2963e0513b4d9b4609322a872b4c36b58eb"
+      },
+      {
+        "frame": 21,
+        "x": 0,
+        "y": 0,
+        "width": 800,
+        "height": 600,
+        "sx": 3205,
+        "sy": 602,
+        "sw": 800,
+        "sh": 600,
+        "rgbaSha256": "c822b707cc75bbec5892844205fbf7dbaa07a94321c9ff6564243be2c32de578"
+      },
+      {
+        "frame": 22,
+        "x": 0,
+        "y": 0,
+        "width": 800,
+        "height": 600,
+        "sx": 1,
+        "sy": 1203,
+        "sw": 800,
+        "sh": 600,
+        "rgbaSha256": "c873e926b410350562971b211e1795fc5701ed170a0ce29d088c85a689e1b607"
+      },
+      {
+        "frame": 23,
+        "x": 0,
+        "y": 0,
+        "width": 800,
+        "height": 600,
+        "sx": 802,
+        "sy": 1203,
+        "sw": 800,
+        "sh": 600,
+        "rgbaSha256": "23fd32213787b588006cb038576a02ca7847d58ee57b93aa36224725a33be2f1"
+      },
+      {
+        "frame": 24,
+        "x": 0,
+        "y": 0,
+        "width": 800,
+        "height": 600,
+        "sx": 1603,
+        "sy": 1203,
+        "sw": 800,
+        "sh": 600,
+        "rgbaSha256": "4568cef1767ebf7a86d2e337497a7cc971624e9d1fac56884f2b4c5eaed8bdd7"
+      },
+      {
+        "frame": 25,
+        "x": 0,
+        "y": 0,
+        "width": 800,
+        "height": 600,
+        "sx": 2404,
+        "sy": 1203,
+        "sw": 800,
+        "sh": 600,
+        "rgbaSha256": "7c2440eaded1530a5069c6980bba3958443c2bf910023fff7b1fafa28c142443"
+      },
+      {
+        "frame": 26,
+        "x": 0,
+        "y": 0,
+        "width": 800,
+        "height": 600,
+        "sx": 3205,
+        "sy": 1203,
+        "sw": 800,
+        "sh": 600,
+        "rgbaSha256": "a7aff0f8e3f44663c369e1e75a981b90b66949586d71035771921871d67e334e"
+      }
+    ],
+    "outgoing": [
+      {
+        "frame": 45,
+        "x": 0,
+        "y": 0,
+        "width": 800,
+        "height": 600,
+        "sx": 1,
+        "sy": 1,
+        "sw": 800,
+        "sh": 600,
+        "rgbaSha256": "dbd87e94f77a21c10c0a9a6c8aa06b05655726c66ef956722eecfcc703b885ec"
+      },
+      {
+        "frame": 46,
+        "x": 0,
+        "y": 0,
+        "width": 800,
+        "height": 600,
+        "sx": 802,
+        "sy": 1,
+        "sw": 800,
+        "sh": 600,
+        "rgbaSha256": "853db55d8a73bc50de95375f29a5f0de6919dbd52cb3f08c6aae08595000e68e"
+      },
+      {
+        "frame": 47,
+        "x": 0,
+        "y": 0,
+        "width": 800,
+        "height": 600,
+        "sx": 1603,
+        "sy": 1,
+        "sw": 800,
+        "sh": 600,
+        "rgbaSha256": "3d4a6768fff7e06ab2a952927c9e58d8c2f44ec88d2bca62e9887faab405c3cb"
+      },
+      {
+        "frame": 48,
+        "x": 0,
+        "y": 0,
+        "width": 800,
+        "height": 600,
+        "sx": 2404,
+        "sy": 1,
+        "sw": 800,
+        "sh": 600,
+        "rgbaSha256": "91b73898527448c8082f33353bd3ba694947467e4cd458379bf37fdd586a6cc7"
+      },
+      {
+        "frame": 49,
+        "x": 0,
+        "y": 0,
+        "width": 800,
+        "height": 600,
+        "sx": 3205,
+        "sy": 1,
+        "sw": 800,
+        "sh": 600,
+        "rgbaSha256": "0c4a8b0cdd3fc7e7b837d79b3576bf0048ac99fbd153f7923eed07d1fa9add64"
+      },
+      {
+        "frame": 50,
+        "x": 0,
+        "y": 0,
+        "width": 800,
+        "height": 600,
+        "sx": 1,
+        "sy": 602,
+        "sw": 800,
+        "sh": 600,
+        "rgbaSha256": "5c255e498e11119c3d03db905c245ddd68bb2a966dd594502a95be2c5fbcf5d2"
+      },
+      {
+        "frame": 51,
+        "x": 0,
+        "y": 0,
+        "width": 800,
+        "height": 600,
+        "sx": 802,
+        "sy": 602,
+        "sw": 800,
+        "sh": 600,
+        "rgbaSha256": "924750f5625e408c9b026c94ff65cc02d10a82362582dd3c5cd8eaeafd13aa63"
+      },
+      {
+        "frame": 52,
+        "x": 0,
+        "y": 0,
+        "width": 800,
+        "height": 600,
+        "sx": 1603,
+        "sy": 602,
+        "sw": 800,
+        "sh": 600,
+        "rgbaSha256": "5425711ce2fe9add97c77da29e89b984f7cfbd8797154297711d0f295f8ef01a"
+      },
+      {
+        "frame": 53,
+        "x": 0,
+        "y": 0,
+        "width": 800,
+        "height": 600,
+        "sx": 2404,
+        "sy": 602,
+        "sw": 800,
+        "sh": 600,
+        "rgbaSha256": "df6be8452e2db94284821399b3a6f8280c8a13d798ac27e7624b1adc7249ff8d"
+      },
+      {
+        "frame": 54,
+        "x": 0,
+        "y": 0,
+        "width": 800,
+        "height": 600,
+        "sx": 3205,
+        "sy": 602,
+        "sw": 800,
+        "sh": 600,
+        "rgbaSha256": "c5571dfe6768d56689ffbd1e3159f2f308f1ff87099ec595f7e36e680754d9f2"
+      },
+      {
+        "frame": 55,
+        "x": 0,
+        "y": 0,
+        "width": 800,
+        "height": 600,
+        "sx": 1,
+        "sy": 1203,
+        "sw": 800,
+        "sh": 600,
+        "rgbaSha256": "82adece8846352665e666cceffdbcf91bc5dceed3c0104a9c8b02d817329826d"
+      },
+      {
+        "frame": 56,
+        "x": 89,
+        "y": 0,
+        "width": 711,
+        "height": 600,
+        "sx": 802,
+        "sy": 1203,
+        "sw": 711,
+        "sh": 600,
+        "rgbaSha256": "455b7ddbf31b8be7f3445ba1cfbc5ce447dacfa00423270b45ead9ba11ec2c76"
+      },
+      {
+        "frame": 57,
+        "x": 212,
+        "y": 0,
+        "width": 588,
+        "height": 600,
+        "sx": 1514,
+        "sy": 1203,
+        "sw": 588,
+        "sh": 600,
+        "rgbaSha256": "c096dd2b0903c543e2cef7bb783037975a06dd803b1f973433371c40bf8fefd7"
+      },
+      {
+        "frame": 58,
+        "x": 335,
+        "y": 0,
+        "width": 465,
+        "height": 600,
+        "sx": 2103,
+        "sy": 1203,
+        "sw": 465,
+        "sh": 600,
+        "rgbaSha256": "493cb82ec4a186be64bb0e6598b91937fc0acd9dfb9ef2b01bf04c0eb312a1ec"
+      },
+      {
+        "frame": 59,
+        "x": 457,
+        "y": 0,
+        "width": 343,
+        "height": 600,
+        "sx": 2569,
+        "sy": 1203,
+        "sw": 343,
+        "sh": 600,
+        "rgbaSha256": "9fae13b95c75ed9f954893098ad5b168745eb0c14b7b73c9f62ebd28295d6bef"
+      },
+      {
+        "frame": 60,
+        "x": 580,
+        "y": 0,
+        "width": 220,
+        "height": 600,
+        "sx": 2913,
+        "sy": 1203,
+        "sw": 220,
+        "sh": 600,
+        "rgbaSha256": "f711c4ad7c8aaccb1120159d20e5058479dc8a22a17f66fd95f9bef34fa6d930"
+      },
+      {
+        "frame": 61,
+        "blank": true,
+        "rgbaSha256": "124617c1f65e92d3bc895fbd869e4bb16a30754b198f59e6e973949b9aaa1b01"
+      }
+    ]
+  },
+  "source": {
+    "game": "BVN 3.3",
+    "sha256": "c1f865c30b219b4b9687df32e7933fd1facf0bb8f6565101ba1ee550c260faf7",
+    "mainBinaryId": 225,
+    "symbolId": 5,
+    "labels": {
+      "10": "fadin",
+      "26": "stop",
+      "45": "fadout",
+      "61": "stop"
+    },
+    "fps": 30,
+    "unionRegistration": [
+      3380,
+      0
+    ],
+    "ffdecJarSha256": "3f1b1993a8ab34d4910192931236074d2c69db23e23d69cd16848c851b1995c3"
+  }
+}

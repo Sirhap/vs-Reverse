@@ -1,0 +1,298 @@
+{
+  "schema": "bvn33-stock-garra-effects/v1",
+  "source": {
+    "effectSha256": "4aadb18ae015df5907876504f6b61c108ea8c401c1c4fb48b3ebe813ba05a2cc",
+    "ffdecJarSha256": "3f1b1993a8ab34d4910192931236074d2c69db23e23d69cd16848c851b1995c3"
+  },
+  "effectFpsDefault": 30,
+  "konFlashReuseSymbol": 842,
+  "effects": {
+    "hit-type5": {
+      "symbolId": 679,
+      "className": "XG_mfdjx",
+      "sourceFrameCount": 17,
+      "frameCells": [
+        0,
+        1,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        5,
+        5,
+        6,
+        6,
+        7,
+        7,
+        8,
+        8
+      ],
+      "firstAnimateRepeatsFirstVisible": true,
+      "removeAtAnimateCallback": 16,
+      "lastRenderedSourceFrame": 15,
+      "lastVisibleSourceFrame": 15,
+      "blendMode": "add",
+      "direction": 1,
+      "defaultSmoothing": false,
+      "playerLayer": true,
+      "anchor": "exact-overlap-center",
+      "followTarget": false,
+      "rotation": {
+        "kind": "random-integer-degrees-on-start",
+        "min": 0,
+        "max": 359,
+        "rotateLocalOffset": true
+      },
+      "shine": {
+        "color": 16777215,
+        "alpha": 0.2
+      },
+      "shake": {
+        "x": 0,
+        "y": 6,
+        "ms": 400
+      },
+      "freezeMs": 400,
+      "sound": {
+        "id": 6,
+        "className": "snd_mfdjx"
+      },
+      "art": {
+        "path": "hit-type5.png",
+        "width": 756,
+        "height": 756,
+        "sha256": "d2817054b7e553b95a596311d62bd4f2a9e9eba76b5faa16113b6c2c338f4f95",
+        "cells": [
+          {
+            "sourceFrame": 1,
+            "shapeId": 636,
+            "sw": 195,
+            "sh": 195,
+            "x": -100.25,
+            "y": -99.85,
+            "affineWidth": 195.9991455078125,
+            "affineHeight": 195.9991455078125,
+            "rgbaSha256": "9f6eb1e904554498bb70d3b4c8b834003c79abaf452ae9e50b64926c9850f01b",
+            "sx": 1,
+            "sy": 1
+          },
+          {
+            "sourceFrame": 2,
+            "shapeId": 636,
+            "sw": 250,
+            "sh": 250,
+            "x": -127.25,
+            "y": -126.85,
+            "affineWidth": 250.0372314453125,
+            "affineHeight": 250.0372314453125,
+            "rgbaSha256": "7f57cdc4db068095a9015005836138e094da7569e3f3328d1ec836255f148679",
+            "sx": 253,
+            "sy": 1
+          },
+          {
+            "sourceFrame": 3,
+            "shapeId": 638,
+            "sw": 250,
+            "sh": 250,
+            "x": -127.25,
+            "y": -126.85,
+            "affineWidth": 250.0372314453125,
+            "affineHeight": 250.0372314453125,
+            "rgbaSha256": "04bf0c0d1fbcb30ae0a33e49458215e33378fdc19d3c6b4ecfb01894139b869b",
+            "sx": 505,
+            "sy": 1
+          },
+          {
+            "sourceFrame": 5,
+            "shapeId": 640,
+            "sw": 250,
+            "sh": 250,
+            "x": -127.25,
+            "y": -126.85,
+            "affineWidth": 250.0372314453125,
+            "affineHeight": 250.0372314453125,
+            "rgbaSha256": "ad7a0cac3c36d70427df4954a6776828687fda804ddf16afda2f7067cf5b1abf",
+            "sx": 1,
+            "sy": 253
+          },
+          {
+            "sourceFrame": 7,
+            "shapeId": 642,
+            "sw": 250,
+            "sh": 250,
+            "x": -127.25,
+            "y": -126.85,
+            "affineWidth": 250.0372314453125,
+            "affineHeight": 250.0372314453125,
+            "rgbaSha256": "08b59d63a30bee061a018753ef47a72a0e5a10fce7e845b1637163a016accd29",
+            "sx": 253,
+            "sy": 253
+          },
+          {
+            "sourceFrame": 9,
+            "shapeId": 644,
+            "sw": 250,
+            "sh": 250,
+            "x": -127.25,
+            "y": -126.85,
+            "affineWidth": 250.0372314453125,
+            "affineHeight": 250.0372314453125,
+            "rgbaSha256": "2037faad6d47d666d4dab53619356f110fb5d478af2bb367fca148806d271df2",
+            "sx": 505,
+            "sy": 253
+          },
+          {
+            "sourceFrame": 11,
+            "shapeId": 646,
+            "sw": 250,
+            "sh": 250,
+            "x": -127.25,
+            "y": -126.85,
+            "affineWidth": 250.0372314453125,
+            "affineHeight": 250.0372314453125,
+            "rgbaSha256": "d5a8c1d37998f94ae76a887c38595effa8b2833c7cf28ff4456dcc569e6c89f9",
+            "sx": 1,
+            "sy": 505
+          },
+          {
+            "sourceFrame": 13,
+            "shapeId": 648,
+            "sw": 250,
+            "sh": 250,
+            "x": -127.25,
+            "y": -126.85,
+            "affineWidth": 250.0372314453125,
+            "affineHeight": 250.0372314453125,
+            "rgbaSha256": "e7ab7fd8d97e3f5e885a76bc2aa2bcdde8a26cb20d30ba9db9982b6080ba2f8e",
+            "sx": 253,
+            "sy": 505
+          },
+          {
+            "sourceFrame": 15,
+            "shapeId": 650,
+            "sw": 250,
+            "sh": 250,
+            "x": -127.25,
+            "y": -126.85,
+            "affineWidth": 250.0372314453125,
+            "affineHeight": 250.0372314453125,
+            "rgbaSha256": "8c13daa2a3bb15fa82e76827d71b75c899006b0d58e64ed5c5743f8c6eca3aa4",
+            "sx": 505,
+            "sy": 505
+          }
+        ]
+      }
+    },
+    "naruto-portal": {
+      "symbolId": 776,
+      "className": "XG_fz_naruto_mc",
+      "sourceFrameCount": 12,
+      "frameCells": [
+        0,
+        0,
+        1,
+        1,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        null
+      ],
+      "firstAnimateRepeatsFirstVisible": true,
+      "removeAtAnimateCallback": 11,
+      "lastRenderedSourceFrame": 10,
+      "lastVisibleSourceFrame": 10,
+      "blendMode": "normal",
+      "direction": 1,
+      "defaultSmoothing": false,
+      "playerLayer": true,
+      "anchor": "assist-position-at-entry-or-exit",
+      "followTarget": false,
+      "rotation": null,
+      "shine": null,
+      "shake": null,
+      "freezeMs": 0,
+      "sound": {
+        "id": 10,
+        "className": "snd_fz"
+      },
+      "art": {
+        "path": "naruto-portal.png",
+        "width": 237,
+        "height": 138,
+        "sha256": "5c5c45b5da494080b5d1606ac881bc7a3222acab298ca8f8053b2d105adda5fb",
+        "cells": [
+          {
+            "sourceFrame": 1,
+            "shapeId": 767,
+            "sw": 77,
+            "sh": 67,
+            "x": -40.0,
+            "y": -62.7,
+            "affineWidth": 77.95,
+            "affineHeight": 67.65,
+            "rgbaSha256": "4714083de573c1ac1eabc76d69661ec6ba2ba8e1c36e05d24a47cde73543afab",
+            "sx": 1,
+            "sy": 1
+          },
+          {
+            "sourceFrame": 3,
+            "shapeId": 769,
+            "sw": 77,
+            "sh": 67,
+            "x": -40.0,
+            "y": -62.7,
+            "affineWidth": 77.95,
+            "affineHeight": 67.65,
+            "rgbaSha256": "5142f725caeafddc3a50d5053ffc6e38e100c0d41cb86cd5df43f654a269a07a",
+            "sx": 80,
+            "sy": 1
+          },
+          {
+            "sourceFrame": 5,
+            "shapeId": 771,
+            "sw": 77,
+            "sh": 67,
+            "x": -40.0,
+            "y": -62.7,
+            "affineWidth": 77.95,
+            "affineHeight": 67.65,
+            "rgbaSha256": "59293140a859e0f60adaca3f5b22a5ce8d2ccf5198fa7f23bb106a1aed74d7fd",
+            "sx": 159,
+            "sy": 1
+          },
+          {
+            "sourceFrame": 7,
+            "shapeId": 773,
+            "sw": 77,
+            "sh": 67,
+            "x": -40.0,
+            "y": -62.7,
+            "affineWidth": 77.95,
+            "affineHeight": 67.65,
+            "rgbaSha256": "0eaa43b0abce8b6b6fb663baa1f65b25977103d3ff625c9f421fdcca6cea5f33",
+            "sx": 1,
+            "sy": 70
+          },
+          {
+            "sourceFrame": 9,
+            "shapeId": 775,
+            "sw": 77,
+            "sh": 67,
+            "x": -40.0,
+            "y": -62.7,
+            "affineWidth": 77.95,
+            "affineHeight": 67.65,
+            "rgbaSha256": "23f45c7de017f85070ad4fea5966cb2ceb490f1888d8375c20213dfeb124d166",
+            "sx": 80,
+            "sy": 70
+          }
+        ]
+      }
+    }
+  }
+}

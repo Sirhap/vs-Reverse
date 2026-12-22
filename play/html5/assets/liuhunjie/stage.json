@@ -1,0 +1,161 @@
+{
+  "version": 1,
+  "stage": "liuhunjie",
+  "sourceMember": "assets/map/liuhunjie.swf",
+  "sourceSha256": "3213dfea6c5356c3af10ccd916562f934e35bb629bc6854d345cd4dbc116b42b",
+  "rasterizer": "FFDec 26.6.0; sprite frames at zoom 1",
+  "view": {
+    "width": 800,
+    "height": 600
+  },
+  "mapBottom": 600,
+  "layerOrder": [
+    "bg",
+    "map",
+    "actors",
+    "front_fix",
+    "front"
+  ],
+  "absentPlanes": [
+    "front_fix"
+  ],
+  "frontParallax": 0.1,
+  "assets": [
+    {
+      "id": "stage-bg",
+      "url": "bg.png",
+      "width": 800,
+      "height": 600,
+      "sha256": "f9a037e7b0273b18ae1b5833a070f59d4c1d43214d9053b64d717e33515b667e",
+      "byteLength": 127152,
+      "symbolId": 3,
+      "frame": 1,
+      "cropOriginTwips": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "stage-map",
+      "url": "map.png",
+      "width": 1000,
+      "height": 327,
+      "sha256": "aff8ae7023318524ec7a32a818cd2a51338527c4dab26c84aa407b512d07beac",
+      "byteLength": 37490,
+      "symbolId": 6,
+      "frame": 1,
+      "cropOriginTwips": {
+        "x": 0,
+        "y": 2979
+      }
+    },
+    {
+      "id": "stage-front",
+      "url": "front.png",
+      "width": 1653,
+      "height": 65,
+      "sha256": "4626a17390fd344aed1ecba48777227de58ed7cdba67725cbfcb5ca9500e2164",
+      "byteLength": 7542,
+      "symbolId": 9,
+      "frame": 1,
+      "cropOriginTwips": {
+        "x": -14877,
+        "y": 3280
+      }
+    }
+  ],
+  "layers": [
+    {
+      "id": "bg",
+      "plane": "bg",
+      "space": "screen",
+      "assetId": "stage-bg",
+      "url": "bg.png",
+      "x": 0.0,
+      "y": 0.0,
+      "width": 800,
+      "height": 600,
+      "depth": 1
+    },
+    {
+      "id": "map",
+      "plane": "map",
+      "space": "world",
+      "assetId": "stage-map",
+      "url": "map.png",
+      "x": 0.0,
+      "y": 273.6,
+      "width": 1000.0457763671875,
+      "height": 327,
+      "depth": 3
+    },
+    {
+      "id": "front",
+      "plane": "front",
+      "space": "world",
+      "assetId": "stage-front",
+      "url": "front.png",
+      "x": -313.3840507507324,
+      "y": 535.35,
+      "width": 1653.075668334961,
+      "height": 65,
+      "depth": 5
+    }
+  ],
+  "geometry": {
+    "id": "liuhunjie",
+    "left": 0,
+    "right": 1000,
+    "bottom": 600,
+    "playerBottom": 570.0,
+    "stageWidth": 999.85,
+    "placedStageWidthEstimate": 999.8957695007324,
+    "stageHeight": 600,
+    "p1pos": {
+      "x": 374.1,
+      "y": 569.85
+    },
+    "p2pos": {
+      "x": 637.1,
+      "y": 569.85
+    },
+    "floors": [
+      {
+        "xFrom": 9.35,
+        "xTo": 244.805322265625,
+        "y": 462.55
+      },
+      {
+        "xFrom": 384.7,
+        "xTo": 528.397738647461,
+        "y": 447.05
+      },
+      {
+        "xFrom": 537.4,
+        "xTo": 764.0811370849609,
+        "y": 471.05
+      },
+      {
+        "xFrom": 592.55,
+        "xTo": 726.2147033691406,
+        "y": 398.6
+      },
+      {
+        "xFrom": 842.1,
+        "xTo": 999.8339172363281,
+        "y": 494.35
+      },
+      {
+        "xFrom": 849.6,
+        "xTo": 1002.3236938476563,
+        "y": 422.75
+      }
+    ]
+  },
+  "music": {
+    "url": "village.mp3",
+    "sourceMember": "assets/bgm/village.mp3",
+    "sha256": "83fc6196a56a64a1e142eeb58dcae78c019e6dba4053ba4e3e14944de81b47ad",
+    "byteLength": 155535
+  }
+}

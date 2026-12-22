@@ -1,0 +1,38 @@
+{
+  "schema": "bvn33-garra-type5-hit-audio/v1",
+  "source": "assets/effect.swf",
+  "effectSha256": "4aadb18ae015df5907876504f6b61c108ea8c401c1c4fb48b3ebe813ba05a2cc",
+  "effectClass": "XG_mfdjx",
+  "effectSymbol": 679,
+  "soundId": 6,
+  "soundClass": "snd_mfdjx",
+  "mimeType": "audio/wav",
+  "file": "garra-type5-hit.wav",
+  "rate": 11025,
+  "channels": 1,
+  "pcmFrames": 9216,
+  "seekSamples": 0,
+  "byteLength": 18476,
+  "rawMp3Sha256": "eeb9f32c44fb496becf4eced420414a075d4f6a4a12bdc3797bb00d223f6ae68",
+  "nativePcmSha256": "aed348f154494f8d55a3f135326eadc0696f5cad77b81e8ad0663c0b8ca2e82c",
+  "sha256": "21d190ea86e830bdd1ea6cdce6af6daa9f2f82c2f235c8b65395efee1d6dbb60",
+  "removedNonMpegSuffixHex": "ff031c000000f8",
+  "trigger": {
+    "kind": "successful-nonlethal-standing-hit",
+    "assist": "garra",
+    "attacker": "atmmc",
+    "hitId": "atm1",
+    "hitType": 5,
+    "childFrames": [
+      7,
+      8,
+      9
+    ],
+    "freezeMs": 400,
+    "defaultVolume": 0.7
+  },
+  "excludedGuard": {
+    "effectSymbol": 663,
+    "soundId": 26
+  }
+}

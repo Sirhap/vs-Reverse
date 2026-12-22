@@ -1,0 +1,202 @@
+{
+  "ichigo": {
+    "asset": {
+      "path": "ko-actors/ichigo.png",
+      "width": 101,
+      "height": 145,
+      "sha256": "1373e790f6e4039dea13e317a775f94deab796c45c828f094f26af3373b3e263"
+    },
+    "layout": {
+      "ko": [
+        {
+          "frame": 805,
+          "sx": 1,
+          "sy": 1,
+          "sw": 99,
+          "sh": 71,
+          "x": -44.75,
+          "y": -60.2,
+          "width": 99,
+          "height": 71.0
+        },
+        {
+          "frame": 814,
+          "sx": 1,
+          "sy": 73,
+          "sw": 99,
+          "sh": 71,
+          "x": -45.25,
+          "y": -69.2,
+          "width": 99,
+          "height": 71.0
+        }
+      ]
+    },
+    "source": {
+      "game": "BVN 3.3",
+      "sha256": "8c5f966b54c4f666b0faa193754e851079fcc6cc5ae67b332af7de17dfdddcb2",
+      "actorId": 642,
+      "outerFrame": 2,
+      "outerMatrix": [
+        65536,
+        0,
+        0,
+        65536,
+        20,
+        -479
+      ],
+      "fps": 30,
+      "facing": "right",
+      "bodyless": true,
+      "hurtReuse": [
+        777,
+        784
+      ],
+      "bounceFrame": 805,
+      "downFrame": 814,
+      "retainedTerminalFrame": 814,
+      "frames": {
+        "ko": [
+          {
+            "frame": 805,
+            "label": "击飞_弹",
+            "shapeId": 474,
+            "bitmapId": 473,
+            "actorMatrix": [
+              65536,
+              0,
+              0,
+              65536,
+              -815,
+              -725
+            ],
+            "bitmapOffsetTwips": [
+              -100,
+              0
+            ],
+            "rgbaSha256": "48473f165da08d19a2550a93596470b9ebf81b7ab883f1b2be902a96f9e5a9ce"
+          },
+          {
+            "frame": 814,
+            "label": "击飞_倒",
+            "shapeId": 476,
+            "bitmapId": 475,
+            "actorMatrix": [
+              65536,
+              0,
+              0,
+              65536,
+              -925,
+              -905
+            ],
+            "bitmapOffsetTwips": [
+              0,
+              0
+            ],
+            "rgbaSha256": "254cbecbb57db5368b02c7e0cdd5f3dd800372afb93ce7188ac20e7fe77e529e"
+          }
+        ]
+      }
+    }
+  },
+  "naruto": {
+    "asset": {
+      "path": "ko-actors/naruto.png",
+      "width": 101,
+      "height": 145,
+      "sha256": "6ab842cbf18ffa1ba2efa2ad26ee0834cafa779015d4e8466480344608743365"
+    },
+    "layout": {
+      "ko": [
+        {
+          "frame": 1061,
+          "sx": 1,
+          "sy": 1,
+          "sw": 99,
+          "sh": 71,
+          "x": -55.15,
+          "y": -79.939306640625,
+          "width": 99,
+          "height": 71.04983520507812
+        },
+        {
+          "frame": 1070,
+          "sx": 1,
+          "sy": 73,
+          "sw": 99,
+          "sh": 71,
+          "x": -51.65,
+          "y": -69.93228759765626,
+          "width": 99,
+          "height": 71.04983520507812
+        }
+      ]
+    },
+    "source": {
+      "game": "BVN 3.3",
+      "sha256": "73028bffff2e9c13be50da985ee7372e060f0343903356984891b35409bb79ad",
+      "actorId": 737,
+      "outerFrame": 2,
+      "outerMatrix": [
+        65536,
+        0,
+        0,
+        65582,
+        -13,
+        -478
+      ],
+      "fps": 30,
+      "facing": "right",
+      "bodyless": true,
+      "hurtReuse": [
+        1033,
+        1040
+      ],
+      "bounceFrame": 1061,
+      "downFrame": 1070,
+      "retainedTerminalFrame": 1070,
+      "frames": {
+        "ko": [
+          {
+            "frame": 1061,
+            "label": "击飞_弹",
+            "shapeId": 607,
+            "bitmapId": 606,
+            "actorMatrix": [
+              65536,
+              0,
+              0,
+              65536,
+              -1690,
+              -720
+            ],
+            "bitmapOffsetTwips": [
+              600,
+              -400
+            ],
+            "rgbaSha256": "7a0266b6a55e08bef3605f6cbd3c7526f8056a6321d00538f1245330a4071400"
+          },
+          {
+            "frame": 1070,
+            "label": "击飞_倒",
+            "shapeId": 609,
+            "bitmapId": 608,
+            "actorMatrix": [
+              65536,
+              0,
+              0,
+              65536,
+              -1690,
+              -720
+            ],
+            "bitmapOffsetTwips": [
+              670,
+              -200
+            ],
+            "rgbaSha256": "6b10f859c640e28c1fdfdd86716faf4a2a898554d831da2e1ffcdd44d11265a3"
+          }
+        ]
+      }
+    }
+  }
+}

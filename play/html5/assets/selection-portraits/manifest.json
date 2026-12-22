@@ -1,0 +1,1945 @@
+{
+  "schema": "bvn33-stock-selection-portraits/v1",
+  "assets": {
+    "small": {
+      "path": "selection-portraits/small.png",
+      "sha256": "ce7747ad9e21385277870c150824a41174d4a7da07295a48fd17b91a7fa3f3e9",
+      "width": 817,
+      "height": 251
+    },
+    "big": {
+      "path": "selection-portraits/big.png",
+      "sha256": "c378fbef79408db054709fa907d8ca2a89601ad9dcd534b7eee2b2ae4907a077",
+      "width": 1969,
+      "height": 568
+    }
+  },
+  "layout": {
+    "boards": {
+      "fighter": {
+        "ichigo": {
+          "id": "ichigo",
+          "name": "黑崎·一护",
+          "comicType": 0,
+          "small": "assets/face/ichigo.png",
+          "big": "assets/face/ichigo_b.png"
+        },
+        "rukia": {
+          "id": "rukia",
+          "name": "朽木·露琪亚 义骸",
+          "comicType": 0,
+          "small": "assets/face/rukia.png",
+          "big": "assets/face/rukia_b.png"
+        },
+        "renji": {
+          "id": "renji",
+          "name": "阿散井·恋次",
+          "comicType": 0,
+          "small": "assets/face/renji.png",
+          "big": "assets/face/renji_b.png"
+        },
+        "ichigo_wanjie": {
+          "id": "ichigo_wanjie",
+          "name": "黑崎·一护 卍解",
+          "comicType": 0,
+          "small": "assets/face/ichigo_wj.png",
+          "big": "assets/face/ichigo_wj_b.png"
+        },
+        "rukia_shijie": {
+          "id": "rukia_shijie",
+          "name": "朽木·露琪亚 始解",
+          "comicType": 0,
+          "small": "assets/face/rukia_sj.png",
+          "big": "assets/face/rukia_sj_b.png"
+        },
+        "sasuke_zy": {
+          "id": "sasuke_zy",
+          "name": "宇智波·佐助 咒怨",
+          "comicType": 1,
+          "small": "assets/face/sasuke_zy.png",
+          "big": "assets/face/sasuke_zy_b.png"
+        },
+        "naruto_yw": {
+          "id": "naruto_yw",
+          "name": "漩涡·鸣人 一尾",
+          "comicType": 1,
+          "small": "assets/face/naruto_yw.png",
+          "big": "assets/face/naruto_yw_b.png"
+        },
+        "sasuke": {
+          "id": "sasuke",
+          "name": "宇智波·佐助",
+          "comicType": 1,
+          "small": "assets/face/sasuke.png",
+          "big": "assets/face/sasuke_b.png"
+        },
+        "sakura": {
+          "id": "sakura",
+          "name": "春野·樱",
+          "comicType": 1,
+          "small": "assets/face/sakura.png",
+          "big": "assets/face/sakura_b.png"
+        },
+        "naruto": {
+          "id": "naruto",
+          "name": "漩涡·鸣人",
+          "comicType": 1,
+          "small": "assets/face/naruto.png",
+          "big": "assets/face/naruto_b.png"
+        },
+        "kenpachi": {
+          "id": "kenpachi",
+          "name": "更木·剑八",
+          "comicType": 0,
+          "small": "assets/face/kenpachi.png",
+          "big": "assets/face/kenpachi_b.png"
+        },
+        "ikkaku": {
+          "id": "ikkaku",
+          "name": "斑目·一角",
+          "comicType": 0,
+          "small": "assets/face/ikkaku.png",
+          "big": "assets/face/ikkaku_b.png"
+        },
+        "yin": {
+          "id": "yin",
+          "name": "市丸·银",
+          "comicType": 0,
+          "small": "assets/face/yin.png",
+          "big": "assets/face/yin_b.png"
+        },
+        "chad": {
+          "id": "chad",
+          "name": "茶渡·泰虎",
+          "comicType": 0,
+          "small": "assets/face/chad.png",
+          "big": "assets/face/chad_b.png"
+        },
+        "uryuu": {
+          "id": "uryuu",
+          "name": "石田·雨龙",
+          "comicType": 0,
+          "small": "assets/face/uryuu.png",
+          "big": "assets/face/uryuu_b.png"
+        },
+        "didala": {
+          "id": "didala",
+          "name": "迪达拉",
+          "comicType": 1,
+          "small": "assets/face/didala.png",
+          "big": "assets/face/didala_b.png"
+        },
+        "itachi": {
+          "id": "itachi",
+          "name": "宇智波·鼬",
+          "comicType": 1,
+          "small": "assets/face/itachi.png",
+          "big": "assets/face/itachi_b.png"
+        },
+        "juggo": {
+          "id": "juggo",
+          "name": "天秤·重吾",
+          "comicType": 1,
+          "small": "assets/face/juggo.png",
+          "big": "assets/face/juggo_b.png"
+        },
+        "karin": {
+          "id": "karin",
+          "name": "漩涡·香磷",
+          "comicType": 1,
+          "small": "assets/face/karin.png",
+          "big": "assets/face/karin_b.png"
+        },
+        "sasuke_xz": {
+          "id": "sasuke_xz",
+          "name": "宇智波·佐助 须佐能乎",
+          "comicType": 1,
+          "small": "assets/face/sasuke_xz.png",
+          "big": "assets/face/sasuke_xz_b.png"
+        },
+        "toushirou": {
+          "id": "toushirou",
+          "name": "日番谷·东狮郎",
+          "comicType": 0,
+          "small": "assets/face/toushirou.png",
+          "big": "assets/face/toushirou_b.png"
+        },
+        "byakuya": {
+          "id": "byakuya",
+          "name": "朽木·白哉",
+          "comicType": 0,
+          "small": "assets/face/byakuya.png",
+          "big": "assets/face/byakuya_b.png"
+        },
+        "mayuri": {
+          "id": "mayuri",
+          "name": "涅茧利",
+          "comicType": 0,
+          "small": "assets/face/mayuri.png",
+          "big": "assets/face/mayuri_b.png"
+        },
+        "toushirou_wanjie": {
+          "id": "toushirou_wanjie",
+          "name": "日番谷·东狮郎 卍解",
+          "comicType": 0,
+          "small": "assets/face/toushirou_wj.png",
+          "big": "assets/face/toushirou_wj_b.png"
+        },
+        "byakuya_wanjie": {
+          "id": "byakuya_wanjie",
+          "name": "朽木·白哉 卍解",
+          "comicType": 0,
+          "small": "assets/face/byakuya_wj.png",
+          "big": "assets/face/byakuya_wj_b.png"
+        },
+        "temari": {
+          "id": "temari",
+          "name": "手鞠",
+          "comicType": 1,
+          "small": "assets/face/temari.png",
+          "big": "assets/face/temari_b.png"
+        },
+        "gaara": {
+          "id": "gaara",
+          "name": "我爱罗",
+          "comicType": 1,
+          "small": "assets/face/gaara.png",
+          "big": "assets/face/gaara_b.png"
+        },
+        "neji": {
+          "id": "neji",
+          "name": "日向·宁次",
+          "comicType": 1,
+          "small": "assets/face/neji.png",
+          "big": "assets/face/neji_b.png"
+        },
+        "lee": {
+          "id": "lee",
+          "name": "李·洛克",
+          "comicType": 1,
+          "small": "assets/face/lee.png",
+          "big": "assets/face/lee_b.png"
+        },
+        "kakashi": {
+          "id": "kakashi",
+          "name": "旗木·卡卡西",
+          "comicType": 1,
+          "small": "assets/face/kakashi.png",
+          "big": "assets/face/kakashi_b.png"
+        },
+        "ichigo_zero": {
+          "id": "ichigo_zero",
+          "name": "黑崎·一护 零段",
+          "comicType": 0,
+          "small": "assets/face/ichigo_zero.png",
+          "big": "assets/face/ichigo_zero_b.png"
+        },
+        "orihime": {
+          "id": "orihime",
+          "name": "井上·织姬",
+          "comicType": 0,
+          "small": "assets/face/orihime.png",
+          "big": "assets/face/orihime_b.png"
+        },
+        "soifon": {
+          "id": "soifon",
+          "name": "碎蜂",
+          "comicType": 0,
+          "small": "assets/face/soifon.png",
+          "big": "assets/face/soifon_b.png"
+        },
+        "ichigo_neixu": {
+          "id": "ichigo_neixu",
+          "name": "黑崎·一护 内虚",
+          "comicType": 0,
+          "small": "assets/face/ichigo_white.png",
+          "big": "assets/face/ichigo_white_b.png"
+        },
+        "ichigo_xuhua_half": {
+          "id": "ichigo_xuhua_half",
+          "name": "黑崎·一护 半虚",
+          "comicType": 0,
+          "small": "assets/face/ichigo_xh_half.png",
+          "big": "assets/face/ichigo_xh_half_b.png"
+        },
+        "konan": {
+          "id": "konan",
+          "name": "小南",
+          "comicType": 1,
+          "small": "assets/face/konan.png",
+          "big": "assets/face/konan_b.png"
+        },
+        "pain": {
+          "id": "pain",
+          "name": "佩恩",
+          "comicType": 1,
+          "small": "assets/face/pain.png",
+          "big": "assets/face/pain_b.png"
+        },
+        "killerbee": {
+          "id": "killerbee",
+          "name": "奇拉比",
+          "comicType": 1,
+          "small": "assets/face/killerbee.png",
+          "big": "assets/face/killerbee_b.png"
+        },
+        "orochimaru": {
+          "id": "orochimaru",
+          "name": "大蛇丸",
+          "comicType": 1,
+          "small": "assets/face/orochimaru.png",
+          "big": "assets/face/orochimaru_b.png"
+        },
+        "jiraiya": {
+          "id": "jiraiya",
+          "name": "自来也",
+          "comicType": 1,
+          "small": "assets/face/jiraiya.png",
+          "big": "assets/face/jiraiya_b.png"
+        },
+        "grimmjow": {
+          "id": "grimmjow",
+          "name": "葛力姆乔·贾卡杰克",
+          "comicType": 0,
+          "small": "assets/face/grimmjow.png",
+          "big": "assets/face/grimmjow_b.png"
+        },
+        "ulquiorra": {
+          "id": "ulquiorra",
+          "name": "乌尔奇奥拉",
+          "comicType": 0,
+          "small": "assets/face/ulquiorra.png",
+          "big": "assets/face/ulquiorra_b.png"
+        },
+        "kakashi_sw": {
+          "id": "kakashi_sw",
+          "name": "旗木·卡卡西 神威",
+          "comicType": 1,
+          "small": "assets/face/kakashi_sw.png",
+          "big": "assets/face/kakashi_sw_b.png"
+        },
+        "obito": {
+          "id": "obito",
+          "name": "宇智波·带土",
+          "comicType": 1,
+          "small": "assets/face/obito.png",
+          "big": "assets/face/obito_b.png"
+        },
+        "naruto_xianren": {
+          "id": "naruto_xianren",
+          "name": "漩涡·鸣人 仙人",
+          "comicType": 1,
+          "small": "assets/face/naruto_xr.png",
+          "big": "assets/face/naruto_xr_b.png"
+        },
+        "aizen": {
+          "id": "aizen",
+          "name": "蓝染·惣右介",
+          "comicType": 0,
+          "small": "assets/face/aizen.png",
+          "big": "assets/face/aizen_b.png"
+        },
+        "kenshin": {
+          "id": "kenshin",
+          "name": "绯村·剑心",
+          "comicType": 0,
+          "small": "assets/face/kenshin.png",
+          "big": "assets/face/kenshin_b.png"
+        },
+        "madara": {
+          "id": "madara",
+          "name": "宇智波·斑",
+          "comicType": 1,
+          "small": "assets/face/madara.png",
+          "big": "assets/face/madara_b.png"
+        },
+        "random_bleach": {
+          "id": "random_bleach",
+          "name": "随机死神人物",
+          "comicType": 0,
+          "small": "assets/face/random_bleach.png",
+          "big": null
+        },
+        "random": {
+          "id": "random",
+          "name": "随机人物",
+          "comicType": -1,
+          "small": "assets/face/random.png",
+          "big": null
+        },
+        "random_naruto": {
+          "id": "random_naruto",
+          "name": "随机炎影人物",
+          "comicType": 1,
+          "small": "assets/face/random_naruto.png",
+          "big": null
+        }
+      },
+      "assist": {
+        "kon": {
+          "id": "kon",
+          "name": "魂",
+          "comicType": 0,
+          "small": "assets/face/kon.png",
+          "big": "assets/face/kon_b.png"
+        },
+        "orihime": {
+          "id": "orihime",
+          "name": "井上·织姬",
+          "comicType": 0,
+          "small": "assets/face/orihime.png",
+          "big": "assets/face/orihime_b.png"
+        },
+        "yoruichi": {
+          "id": "yoruichi",
+          "name": "四枫院·夜一",
+          "comicType": 0,
+          "small": "assets/face/yoruichi.png",
+          "big": "assets/face/yoruichi_b.png"
+        },
+        "uryuu": {
+          "id": "uryuu",
+          "name": "石田·雨龙",
+          "comicType": 0,
+          "small": "assets/face/uryuu.png",
+          "big": "assets/face/uryuu_b.png"
+        },
+        "kenpachi": {
+          "id": "kenpachi",
+          "name": "更木·剑八",
+          "comicType": 0,
+          "small": "assets/face/kenpachi.png",
+          "big": "assets/face/kenpachi_b.png"
+        },
+        "itachi": {
+          "id": "itachi",
+          "name": "宇智波·鼬",
+          "comicType": 1,
+          "small": "assets/face/itachi.png",
+          "big": "assets/face/itachi_b.png"
+        },
+        "tenten": {
+          "id": "tenten",
+          "name": "天天",
+          "comicType": 1,
+          "small": "assets/face/tenten.png",
+          "big": "assets/face/tenten_b.png"
+        },
+        "ino": {
+          "id": "ino",
+          "name": "山中·井野",
+          "comicType": 1,
+          "small": "assets/face/ino.png",
+          "big": "assets/face/ino_b.png"
+        },
+        "temari": {
+          "id": "temari",
+          "name": "手鞠",
+          "comicType": 1,
+          "small": "assets/face/temari.png",
+          "big": "assets/face/temari_b.png"
+        },
+        "garra": {
+          "id": "garra",
+          "name": "我爱罗",
+          "comicType": 1,
+          "small": "assets/face/gaara.png",
+          "big": "assets/face/gaara_b.png"
+        },
+        "ichigo_white2": {
+          "id": "ichigo_white2",
+          "name": "一护·虚·二段",
+          "comicType": 0,
+          "small": "assets/face/ichigo_white2.png",
+          "big": "assets/face/ichigo_white2_b.png"
+        },
+        "yachiru": {
+          "id": "yachiru",
+          "name": "草鹿·八千流",
+          "comicType": 0,
+          "small": "assets/face/yachiru.png",
+          "big": "assets/face/yachiru_b.png"
+        },
+        "stake": {
+          "id": "stake",
+          "name": "托尼·斯塔克",
+          "comicType": 0,
+          "small": "assets/face/stake.png",
+          "big": "assets/face/stake_b.png"
+        },
+        "halibel": {
+          "id": "halibel",
+          "name": "蒂雅.赫丽贝尔",
+          "comicType": 0,
+          "small": "assets/face/halibel.png",
+          "big": "assets/face/harribel_b.png"
+        },
+        "grimmjow": {
+          "id": "grimmjow",
+          "name": "葛力姆乔·贾卡杰克",
+          "comicType": 0,
+          "small": "assets/face/grimmjow.png",
+          "big": "assets/face/grimmjow_b.png"
+        },
+        "jiraiya": {
+          "id": "jiraiya",
+          "name": "自来也",
+          "comicType": 1,
+          "small": "assets/face/jiraiya.png",
+          "big": "assets/face/jiraiya_b.png"
+        },
+        "minato": {
+          "id": "minato",
+          "name": "四代火影",
+          "comicType": 1,
+          "small": "assets/face/minato.png",
+          "big": "assets/face/minato_b.png"
+        },
+        "tsuchikage": {
+          "id": "tsuchikage",
+          "name": "土影",
+          "comicType": 1,
+          "small": "assets/face/tsuchikage.png",
+          "big": "assets/face/tsuchikage_b.png"
+        },
+        "tsunate": {
+          "id": "tsunate",
+          "name": "纲手",
+          "comicType": 1,
+          "small": "assets/face/tsunate.png",
+          "big": "assets/face/tsunate_b.png"
+        },
+        "hinata": {
+          "id": "hinata",
+          "name": "日向·雏田",
+          "comicType": 1,
+          "small": "assets/face/hinata.png",
+          "big": "assets/face/hinata_b.png"
+        },
+        "soifon": {
+          "id": "soifon",
+          "name": "碎蜂",
+          "comicType": 0,
+          "small": "assets/face/soifon.png",
+          "big": "assets/face/soifon_b.png"
+        },
+        "nemu": {
+          "id": "nemu",
+          "name": "涅音梦",
+          "comicType": 0,
+          "small": "assets/face/nemu.png",
+          "big": "assets/face/nemu_b.png"
+        },
+        "ichigo_padipata": {
+          "id": "ichigo_padipata",
+          "name": "黑崎·一护·修行",
+          "comicType": 0,
+          "small": "assets/face/ichigo_padipata.png",
+          "big": "assets/face/ichigo_padipata_b.png"
+        },
+        "yin": {
+          "id": "yin",
+          "name": "市丸·银",
+          "comicType": 0,
+          "small": "assets/face/yin.png",
+          "big": "assets/face/yin_b.png"
+        },
+        "rangiku": {
+          "id": "rangiku",
+          "name": "松本·乱菊",
+          "comicType": 0,
+          "small": "assets/face/rangiku.png",
+          "big": "assets/face/rangiku_b.png"
+        },
+        "obito": {
+          "id": "obito",
+          "name": "宇智波·带土",
+          "comicType": 1,
+          "small": "assets/face/obito.png",
+          "big": "assets/face/obito_b.png"
+        },
+        "shikamaru": {
+          "id": "shikamaru",
+          "name": "奈良·鹿丸",
+          "comicType": 1,
+          "small": "assets/face/shikamaru.png",
+          "big": "assets/face/shikamaru_b.png"
+        },
+        "kimimaro": {
+          "id": "kimimaro",
+          "name": "君麻吕",
+          "comicType": 1,
+          "small": "assets/face/kimimaro.png",
+          "big": "assets/face/kimimaro_b.png"
+        },
+        "sai": {
+          "id": "sai",
+          "name": "佐井",
+          "comicType": 1,
+          "small": "assets/face/sai.png",
+          "big": "assets/face/sai_b.png"
+        },
+        "suigetsu": {
+          "id": "suigetsu",
+          "name": "鬼灯·水月",
+          "comicType": 1,
+          "small": "assets/face/suigetsu.png",
+          "big": "assets/face/suigetsu_b.png"
+        },
+        "byakuya": {
+          "id": "byakuya",
+          "name": "朽木·白哉",
+          "comicType": 0,
+          "small": "assets/face/byakuya.png",
+          "big": "assets/face/byakuya_b.png"
+        },
+        "yamamoto": {
+          "id": "yamamoto",
+          "name": "山本元柳斎重国",
+          "comicType": 0,
+          "small": "assets/face/yamamoto.png",
+          "big": "assets/face/yamamoto_b.png"
+        },
+        "shishio": {
+          "id": "shishio",
+          "name": "志志雄·真实",
+          "comicType": 0,
+          "small": "assets/face/shishio.png",
+          "big": "assets/face/shishio_b.png"
+        },
+        "madara": {
+          "id": "madara",
+          "name": "宇智波·斑",
+          "comicType": 1,
+          "small": "assets/face/madara.png",
+          "big": "assets/face/madara_b.png"
+        },
+        "random_bleach": {
+          "id": "random_bleach",
+          "name": "随机死神人物",
+          "comicType": 0,
+          "small": "assets/face/random_bleach.png",
+          "big": null
+        },
+        "random": {
+          "id": "random",
+          "name": "随机人物",
+          "comicType": -1,
+          "small": "assets/face/random.png",
+          "big": null
+        },
+        "random_naruto": {
+          "id": "random_naruto",
+          "name": "随机火影人物",
+          "comicType": 1,
+          "small": "assets/face/random_naruto.png",
+          "big": null
+        }
+      }
+    },
+    "portraits": {
+      "small": {
+        "assets/face/aizen.png": {
+          "sx": 1,
+          "sy": 1,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "3eaa42586036d4922346b94d10d53a0b2572c220322cf7bd52ee7f3a88e72e60",
+          "rgbaSha256": "9192e5a935ad23e3d66e9fa5955f4943718b2baca56a2ff9ed01b49507ccd8f8"
+        },
+        "assets/face/byakuya.png": {
+          "sx": 52,
+          "sy": 1,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "15f12c61d499966715e9e795f258a4d47203db5c05eaaeae21fcb6d08020eea4",
+          "rgbaSha256": "5178dc6db611adcb2ecf1a2eb488bf4976d9ddcb0fce1d4df7181e469f69b3a0"
+        },
+        "assets/face/byakuya_wj.png": {
+          "sx": 103,
+          "sy": 1,
+          "sw": 50,
+          "sh": 48,
+          "format": "JPEG",
+          "sha256": "c3bd1b195d89284492188e74fe4ea851c9a929fffd01cfe8e7bb92a7dc41b586",
+          "rgbaSha256": "662110bfb1186b5d74a3a35e664cc99a6eac5d317296a3ee2e72cdab2016bc88"
+        },
+        "assets/face/chad.png": {
+          "sx": 154,
+          "sy": 1,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "396b50d5537513b751e1c16d0c906617afbf40f72e16a1c400cb9d746851027f",
+          "rgbaSha256": "499f0aa2fa5b3db210fc7b2aa1edeae22bc17d4c61436b73a3ae5162e682d851"
+        },
+        "assets/face/didala.png": {
+          "sx": 205,
+          "sy": 1,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "8aadc791a2bcdc091894234cc7086e0c48b78edfdfdc512710dac58e93b382be",
+          "rgbaSha256": "fc05ef59eb9e7208c75058e30f1ccf8add814d2bdeaf2793364a9f125388b57a"
+        },
+        "assets/face/gaara.png": {
+          "sx": 256,
+          "sy": 1,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "f753311c52ca3e87bbf587eb7c96a64ed499c871c6aa59f8f278d094cec0e885",
+          "rgbaSha256": "fd34059676ee94364cd0bdfdf1dad6537fb73b7c42c9a191fba8ed978b482a93"
+        },
+        "assets/face/grimmjow.png": {
+          "sx": 307,
+          "sy": 1,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "be24b314ef636de91e13718f06a082c69ef580a25a7d442d8b1a65dbcf4e918a",
+          "rgbaSha256": "c08f56c7fa2616be0209e8858e02a73f1afde20dcf4431df6392ef94774323bb"
+        },
+        "assets/face/halibel.png": {
+          "sx": 358,
+          "sy": 1,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "9623811af1d134e219f2a81aac5a642ca5948115b3e42483c7f4de83ba45738c",
+          "rgbaSha256": "4dcd8e9b54620c4e2cd4abfa98cd7bc701fd0218f1ae82f709d61663e42e4203"
+        },
+        "assets/face/hinata.png": {
+          "sx": 409,
+          "sy": 1,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "9af1a088e439ce6669263161a94adbf3863ff52d5f12978fd4599985ac1e73d1",
+          "rgbaSha256": "6ad085fcbae770a00d6fd3e11570e022b3f7e7f20d5eea4b69b57936a32b3950"
+        },
+        "assets/face/ichigo.png": {
+          "sx": 460,
+          "sy": 1,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "06b52abc40bc124890b36f8da671c1ecd23e69fb45161ec6492cbd56fbc83651",
+          "rgbaSha256": "34de4bf7c74c01f9972d95e3f36195200387ec04d9be5ffeb58f5e6fd6d5741d"
+        },
+        "assets/face/ichigo_padipata.png": {
+          "sx": 511,
+          "sy": 1,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "73a911bd455c1354dcdc9e4b44f87ec147b18db4f288fc178770882bcbd7ee6d",
+          "rgbaSha256": "1915ddd570b4fadb46f02f8cc969de15a842b13fec6dac089a5aca0c69f46902"
+        },
+        "assets/face/ichigo_white.png": {
+          "sx": 562,
+          "sy": 1,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "3c5d16930a883448c45277414337c579c81b833a034748cc7bd188a614d856aa",
+          "rgbaSha256": "02e51c112ad64ea0230b79872e2d4bd5e1a2b241e58e46e4aa36067fa4e96840"
+        },
+        "assets/face/ichigo_white2.png": {
+          "sx": 613,
+          "sy": 1,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "082675f5446193000c3f52230373ee93cf927a70d90b9d87b442ae2ce94b7b45",
+          "rgbaSha256": "c8c2742554b191b7fb04a3e700adf4af93571f69dbf1862daa4aaeab52e7e975"
+        },
+        "assets/face/ichigo_wj.png": {
+          "sx": 664,
+          "sy": 1,
+          "sw": 50,
+          "sh": 48,
+          "format": "JPEG",
+          "sha256": "2397db3495566cb5ccc42daa4eae9cacaccf20cdb734ccee1b4382ca2d71edbd",
+          "rgbaSha256": "d7b9e1f7c90bcd53c77157c1363d1a966c4e44fa12d51929a2f3ec058e71f189"
+        },
+        "assets/face/ichigo_xh_half.png": {
+          "sx": 715,
+          "sy": 1,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "d89a74ddc5be745535967b5fa08f741db352623e22598d9a1779cd163e5ac5b3",
+          "rgbaSha256": "43db766b9a34c73c84f87a2c6290aaf3793845b1d53acf3a1e0b20cdda88cca6"
+        },
+        "assets/face/ichigo_zero.png": {
+          "sx": 766,
+          "sy": 1,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "b5e84b5d8c7354dee299449cf0ac447193bd3dc70c5e227629363843946943d3",
+          "rgbaSha256": "1fd14bc1d285db05e43e3160c56d2305e73965b8e275cc1645af23c62a515f94"
+        },
+        "assets/face/ikkaku.png": {
+          "sx": 1,
+          "sy": 51,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "4da869df9776eba072bbbcaddf8a7371db981bc57d489f303d4393f544b0cb74",
+          "rgbaSha256": "5149528eb7b7bb044d0760cbf4af85ce336fcf85e71ba67d0056a7ed7e1e4a4b"
+        },
+        "assets/face/ino.png": {
+          "sx": 52,
+          "sy": 51,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "752c92383a13574573f1aca1345e95b8eef341e677c5e7e58a79960e5ecdae74",
+          "rgbaSha256": "a1f44fad26e181e03550458146b63d0612ea95000fa71bf31a69bde4961ff285"
+        },
+        "assets/face/itachi.png": {
+          "sx": 103,
+          "sy": 51,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "b221cda202c833a016a1b75200fb7f730a09e029dd0978621eb0bab9223d0388",
+          "rgbaSha256": "58e9c01e94b11ea32b75b58c8239cf4940d012c76be901a6e7db07e0555f70ec"
+        },
+        "assets/face/jiraiya.png": {
+          "sx": 154,
+          "sy": 51,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "ef2ecb56cec803317ba1a5ee42401f3184667d51fa67359c8b55341c74a50068",
+          "rgbaSha256": "7de53307274407d1b72923823c349de80307acf3bbe4b7b774b298c6f6bd19f2"
+        },
+        "assets/face/juggo.png": {
+          "sx": 205,
+          "sy": 51,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "0de086033ef6b64c4b4ef1c6ddf9d4c1fc54810aa7a1487a23db7278833307cf",
+          "rgbaSha256": "cb3d1bfc8a269e367204dfbd43b3e551200f0f6ec7aab375cd0684b0ad775f91"
+        },
+        "assets/face/kakashi.png": {
+          "sx": 256,
+          "sy": 51,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "6796ffdc4851316ab416d4cc4e2e075ee21b3ab6708d5e81691097ab0671cad8",
+          "rgbaSha256": "a95a744cbbe9870ada571415f3e67d86257eaac1dee53c5aa6842be326f3a17b"
+        },
+        "assets/face/kakashi_sw.png": {
+          "sx": 307,
+          "sy": 51,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "ecf9b68d4b499d0744a7b22f051d44c7718106682546b34376600daa5d0065fa",
+          "rgbaSha256": "3bac9b49219e7731e2fdb34b4d09820af3819438ffcd770d367d74ed726a1c60"
+        },
+        "assets/face/karin.png": {
+          "sx": 358,
+          "sy": 51,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "f32018dd2c0657f2fc1dcaeb2a597309e0a0035edfff91f2f29cb5f015b8dd2c",
+          "rgbaSha256": "4d35dfc351410cfe8be4868828f6a73dde030c3d50e57f3ba669f9744e46ced2"
+        },
+        "assets/face/kenpachi.png": {
+          "sx": 409,
+          "sy": 51,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "d4e29157970762e25f69cad473dffe5b66b0c136340cd05c1b3280e38d8f8861",
+          "rgbaSha256": "115c72c2abf3c24189f1a61faa1671c1cf92910e963d2baa794371eb3e4d1026"
+        },
+        "assets/face/kenshin.png": {
+          "sx": 460,
+          "sy": 51,
+          "sw": 50,
+          "sh": 48,
+          "format": "JPEG",
+          "sha256": "15eb3c76f6768a1d56457ec702e31fda4b4d2170b0a68e82df1a2d81c662b670",
+          "rgbaSha256": "5a2ce84833e3146339c52e8aa9267c59988b133247a6a2fe40c177b96bd4aa76"
+        },
+        "assets/face/killerbee.png": {
+          "sx": 511,
+          "sy": 51,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "ce6e8e0a8c19ea83b323097de9a57e9130758d16d57d522ffe21dad493ce48f9",
+          "rgbaSha256": "5b2a5a106645505d8a1383c6a17c3eb6a40ea1884a79a2d0465339970299949a"
+        },
+        "assets/face/kimimaro.png": {
+          "sx": 562,
+          "sy": 51,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "3eb89c8bf04aa682db3f1cfab3a7bee1eaa060e7a3f9a308ea537b5aa77864cb",
+          "rgbaSha256": "312b4e7f5f40ef563c380589e2ebf9d1c50a500cbb5041bc7ee05642e26a116d"
+        },
+        "assets/face/kon.png": {
+          "sx": 613,
+          "sy": 51,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "0fdb2b2d1dc94e31f0e96f1b3bea128b5b8d6e3bcaae054e9fc9a8475d7ce7e1",
+          "rgbaSha256": "f752f6d8c3c6edbb5482e18800158bcbcef78d9535d662965373b36c2c974a81"
+        },
+        "assets/face/konan.png": {
+          "sx": 664,
+          "sy": 51,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "02afef7c3092282ff4a41cb84b0706205eed264c28b970546031349d2f1d55ac",
+          "rgbaSha256": "f23cb1a52a1e1abf582328fc8546616a348d8861f088483e05e58ed3a929418b"
+        },
+        "assets/face/lee.png": {
+          "sx": 715,
+          "sy": 51,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "64c6648181f6fc8509bb16a7126dd2eeffe1b1ec1f6a7f085964d005d820c333",
+          "rgbaSha256": "5ecb72b7de75af9cd22e66fd4dea48eb835fe55b79cafb6a258704abd33ad03e"
+        },
+        "assets/face/madara.png": {
+          "sx": 766,
+          "sy": 51,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "e0bed1b54129e557ee223b399c031924e94a39b14af8d63f9f03517464420eae",
+          "rgbaSha256": "a83c55ba9e8c348283ec1e2ccb421d3467aede5a34e2bf1c3cc23e01c62c890f"
+        },
+        "assets/face/mayuri.png": {
+          "sx": 1,
+          "sy": 101,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "910bb87acfc03c3cc80053c5c361652d2151f24db807e0e88bc5de06e0a8f4cb",
+          "rgbaSha256": "297426a8669903d29f33b00fa1129560641acbef6fbad44cfed0d6b94efe7729"
+        },
+        "assets/face/minato.png": {
+          "sx": 52,
+          "sy": 101,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "1d9ae153f49bf0c6d2909d36b39d646d2e0f4b4242c86186c2718ab85964e33f",
+          "rgbaSha256": "0b73a272ce4df46eff2512998682636acc74bf70413b396b085bcf1f885e2297"
+        },
+        "assets/face/naruto.png": {
+          "sx": 103,
+          "sy": 101,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "9a087bfcb3e5bbb84c22406a81cc733679d49a173bd28b2b2e3de04450d7d337",
+          "rgbaSha256": "a952e60c0db4ec778533e068967516a6f25653822273263929a8b1ea3fa7225d"
+        },
+        "assets/face/naruto_xr.png": {
+          "sx": 154,
+          "sy": 101,
+          "sw": 50,
+          "sh": 49,
+          "format": "PNG",
+          "sha256": "9eb4bbabfc2c22135b7b78d93453079f97e5331004781c9a103ff5ca4ed45684",
+          "rgbaSha256": "95f6181e7999c9a61374e9de61dddf787f730eb525cd08aba7557e6c4357c817"
+        },
+        "assets/face/naruto_yw.png": {
+          "sx": 205,
+          "sy": 101,
+          "sw": 50,
+          "sh": 49,
+          "format": "PNG",
+          "sha256": "a62f16010acac39f6571cb5ff60dc947755c34c47fd3a4dfb300f3fa53216791",
+          "rgbaSha256": "0c633a47d1d5c45ba157601f4adb80af03eb8320a490134e0e1f9060a0dbcff0"
+        },
+        "assets/face/neji.png": {
+          "sx": 256,
+          "sy": 101,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "e1599b6dac59af14296092ed88ec3f700964df184026e444b73d572f4207c918",
+          "rgbaSha256": "156ffb3b0234e365a5ace469f20058700f3a5c74a3860c066c603ba28acaa779"
+        },
+        "assets/face/nemu.png": {
+          "sx": 307,
+          "sy": 101,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "01ac5e9b525afdf027914674997d5382a1fdbd799cf8d6a6aebf4df5955213e4",
+          "rgbaSha256": "bf30f9bb87bf4372ee00bf7eb49fbd7667a53994e8d61f635b9b158e417e1396"
+        },
+        "assets/face/obito.png": {
+          "sx": 358,
+          "sy": 101,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "e37266c5661778eb6c021ad396ebbf31114da11e39e2bfbfae1ba24415d0b901",
+          "rgbaSha256": "e89c4dded9549eec01c0bdb244eb1c925e94cddd6a39f2a7e9e75de86bff796e"
+        },
+        "assets/face/orihime.png": {
+          "sx": 409,
+          "sy": 101,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "32873381f8b2275d1107daaae6bdf86026e770cfcb8f1394e946242ca555e565",
+          "rgbaSha256": "6776615e29921d4515cec07768827504bcdb6e283fc4b2433b90adebfa185516"
+        },
+        "assets/face/orochimaru.png": {
+          "sx": 460,
+          "sy": 101,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "c428305339568953026a1d839c7eebea5a2142f4d0c8e3ce4e80eaea9f1d18d9",
+          "rgbaSha256": "2fa0f158eff93734658335bd72b0551aad3ba9438045092dec9ff7771863a95a"
+        },
+        "assets/face/pain.png": {
+          "sx": 511,
+          "sy": 101,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "3e1038e7c215d7164e9d0751320248b8aa3f4891c9f9d8fd12fd8540fd543e58",
+          "rgbaSha256": "a99fb67e049d8e82a06818c70cb1ff1520b8943a94f74283cc8889676ab53713"
+        },
+        "assets/face/random.png": {
+          "sx": 562,
+          "sy": 101,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "0d578ace9e7fe821d92ac30ff943cd9496b82379492925213d5ec2fa3aed3c12",
+          "rgbaSha256": "24817eebf6d759fc35cb5d94ee27c41e8cc35144ba0f9463dc2de77f9f69a566"
+        },
+        "assets/face/random_bleach.png": {
+          "sx": 613,
+          "sy": 101,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "94421172dcdee060531b994f97042db817a159d5d8a87a77b891feabd06c2695",
+          "rgbaSha256": "6bbec4208984774b10c948a73ba0c1a44a0bf9763996e56743158bb8dc3390c4"
+        },
+        "assets/face/random_naruto.png": {
+          "sx": 664,
+          "sy": 101,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "e18f11e1798a02fcc15c3062bc78ba35da0c1c77160414ac7eea8b72125115b7",
+          "rgbaSha256": "719eae212bd80b98d0703adc838958630d730be2cc67939ae5cddeaa2f8c9ee5"
+        },
+        "assets/face/rangiku.png": {
+          "sx": 715,
+          "sy": 101,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "4e3b2d3b1fb9742af445cf6385b9d70ab8b08cb713ddb78ed758695fa38a47cb",
+          "rgbaSha256": "f6aa8f5e184cd38f841d3b71a7b09bcc3d99583cdd3bd783693f5cbf616b7854"
+        },
+        "assets/face/renji.png": {
+          "sx": 766,
+          "sy": 101,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "67ecf45baf05c8a9f74781e1b32b3df6edabde321b5d444d00d76837895c860b",
+          "rgbaSha256": "879dec1ebc1c7b3bf0f71a4246cc798a205a485bd29aa25d2507e079c92bae23"
+        },
+        "assets/face/rukia.png": {
+          "sx": 1,
+          "sy": 151,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "dfa0bd815239a544045942f4a309fad24d627db8987c2a5cca9d8a554b38ccf0",
+          "rgbaSha256": "0e4766f9c59f3c8b932d42ada2bf12dca6529cc9817aa4e7a9ec8ab6c0d451f1"
+        },
+        "assets/face/rukia_sj.png": {
+          "sx": 52,
+          "sy": 151,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "a31b013b1fed128bf1885d17f000505fd7c745c89930163a2aab1db200e68a92",
+          "rgbaSha256": "b2fec49f2efe0dc6771bebb76eb87c8af7546b25933e1a703b046edb498a4d61"
+        },
+        "assets/face/sai.png": {
+          "sx": 103,
+          "sy": 151,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "f055ce8e7403d4c4cd7256e154320783b5f416da8bbca300f6ff0d9c0e060745",
+          "rgbaSha256": "be2a51633f94456a8b05aaf811cb2f93ca703d546cb0ef016e79b5c5024f6813"
+        },
+        "assets/face/sakura.png": {
+          "sx": 154,
+          "sy": 151,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "9635f5937cf0db8597941a4484b7c6b3d7b3cd812abe495cb5e501a1828b9704",
+          "rgbaSha256": "a585af0748b408131c304ddf9ecda335720e4a79ea4359db707f812377723895"
+        },
+        "assets/face/sasuke.png": {
+          "sx": 205,
+          "sy": 151,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "330cb5dd1e6d738af417ab93b8aee0ee69bd7646acfb70a0a4d8e558f329ee6e",
+          "rgbaSha256": "0cff3b93bb46b8ad8ea748b85d51f9726d0612f5c8e299a3fc675b4686d02413"
+        },
+        "assets/face/sasuke_xz.png": {
+          "sx": 256,
+          "sy": 151,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "c1217ffb71e344d316b0a87ab68ae4526f93fc5779ed1a00d9bdf68e3d0b0ffe",
+          "rgbaSha256": "773a4e045e779e38e3391cb0404981adc1b5bc364c09e2fd07a940465f40044d"
+        },
+        "assets/face/sasuke_zy.png": {
+          "sx": 307,
+          "sy": 151,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "d49437d66953e01d23f3ecdeea4b2490a69adf4a07e129a073d32c1f6abeab0a",
+          "rgbaSha256": "1d575b4fecdff1d526dc11ed0349f59377c181c675113783574c0975a04e0733"
+        },
+        "assets/face/shikamaru.png": {
+          "sx": 358,
+          "sy": 151,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "9825eac181e1c1580712f9adff35ce23373787a87b78ba3b4ba87b682e8856c7",
+          "rgbaSha256": "8bad8effc7714ee76ed51e28efce68122990f26809c588c499fb34fc4153bd61"
+        },
+        "assets/face/shishio.png": {
+          "sx": 409,
+          "sy": 151,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "1264ce0c34ea9ba499f4380a92a1dbef17b417668e9b382c47ed5034abeb1947",
+          "rgbaSha256": "9ec6099234e3a1cf23af7b5fbfad30e25472db9ea9d895fe492d37fb0f769b2e"
+        },
+        "assets/face/soifon.png": {
+          "sx": 460,
+          "sy": 151,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "d35814ad10fc474c1d702f87babe53860a34c27288b1541329b8d58592e9ad90",
+          "rgbaSha256": "dc6857e8f73d32896cb1304d621480c87d7ac3013e45aaf04030cba54136ee68"
+        },
+        "assets/face/stake.png": {
+          "sx": 511,
+          "sy": 151,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "a4ff953a4f81ea3022e6435512f3c77d5b8f2c654cb3012c0d64c732d937d585",
+          "rgbaSha256": "ab9b8b11bfc1a5c63c517a9871209840f551f0c94a08bbf2f337641340375ad8"
+        },
+        "assets/face/suigetsu.png": {
+          "sx": 562,
+          "sy": 151,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "7caadbf6ddd61ff9b99c762fffaf0ac0ae0fff512acd653a2cbde5332cdaadea",
+          "rgbaSha256": "a5189927f8e01269c0f5e99ab1a6661d37c3116e4691824dd15011a77c1e4fda"
+        },
+        "assets/face/temari.png": {
+          "sx": 613,
+          "sy": 151,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "1cf8a53a3a021bb3d7120e9dae33b7176515ca8e282fccee48ce82abda91bef9",
+          "rgbaSha256": "fcc8a55288c96ea89f3003edac594610986262f06f73133df44adf066cbab363"
+        },
+        "assets/face/tenten.png": {
+          "sx": 664,
+          "sy": 151,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "eb6ce1f3a27190c54f00943e9fe493d9f40a25f2fb5559e2728c3fd7f53956c8",
+          "rgbaSha256": "34c2955f0f582663146a875145732fc7954c72e4f8651a5dffe5e56c8bafccce"
+        },
+        "assets/face/toushirou.png": {
+          "sx": 715,
+          "sy": 151,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "ae27e55e424c78634885b7f75d29c5d0405aff5ff5babd8b7569f8d7770749e3",
+          "rgbaSha256": "ce48ae9146021dae284c50a5b32f41158e96a3100a7002ae898a2bde2f77cb55"
+        },
+        "assets/face/toushirou_wj.png": {
+          "sx": 766,
+          "sy": 151,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "8dc1b164478fdf92d5131147bb78de5e446ec89216f7a3b5e2ff3e1fc1c33976",
+          "rgbaSha256": "ff2e06f680a5808bf48d730f38563c5b1afa874bce8e91c1a5530e0e022bd0d6"
+        },
+        "assets/face/tsuchikage.png": {
+          "sx": 1,
+          "sy": 201,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "c9c230b4ca50c97cbbfa2b33cc94984b4a33989ab9c9c206096e76089d5f1c48",
+          "rgbaSha256": "6d99fba5b964c8b3609a5c5d4a9b715aafcdcf04b452a04fcaa02ccc4afba9ed"
+        },
+        "assets/face/tsunate.png": {
+          "sx": 52,
+          "sy": 201,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "43198c863e49dfc6c166f9b5e5a4065da86991e1b164009cd28f3fdc5155635a",
+          "rgbaSha256": "0c87fd065c6bd2b2a97874209d0009158dd9e9e2825d80425f4a629903291370"
+        },
+        "assets/face/ulquiorra.png": {
+          "sx": 103,
+          "sy": 201,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "b0c733516baa18e587097ae81829ba68e375b19c48ca21e41b371937c3445438",
+          "rgbaSha256": "bb437708faf51b994d94083808230755bdb939f59955517d3eba59f82479b000"
+        },
+        "assets/face/uryuu.png": {
+          "sx": 154,
+          "sy": 201,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "700f6d6faa0020a5d186979c5fc01cd68d1bcfe615c5c4b30ad0f65dbfae186f",
+          "rgbaSha256": "b1a58a92a7affabd91051cf76c179077ecccdd6c223e60f13e89ea5c6e1fc1a3"
+        },
+        "assets/face/yachiru.png": {
+          "sx": 205,
+          "sy": 201,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "0f72ad2bd32fce94efa4c802dcf3360ab374923266f7b7013d3d6143e027b384",
+          "rgbaSha256": "637ae147e9c0a9e76cae6983370939f31adbbc5ac16b96442f54fb9826a04536"
+        },
+        "assets/face/yamamoto.png": {
+          "sx": 256,
+          "sy": 201,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "20e5b91ac79488c7c00e65ed81bc5d6d46d77c1ead614eee1edd231bdacf7d92",
+          "rgbaSha256": "b3832256db424b2e8ce57c2fdaa8bf35c8bb0c630126063a4be1fabd4aba3423"
+        },
+        "assets/face/yin.png": {
+          "sx": 307,
+          "sy": 201,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "de6df6a8e4faac62db5f017e96c9f04af5b1c86cdcf9dd6c7815e18499281caf",
+          "rgbaSha256": "e9e94d2843c212f49c5352e0f4b8d2c337861f3a63f6eea171831ff9a060fe37"
+        },
+        "assets/face/yoruichi.png": {
+          "sx": 358,
+          "sy": 201,
+          "sw": 50,
+          "sh": 48,
+          "format": "PNG",
+          "sha256": "22f72d0a704a7eb90f12952324c4cf03a621b6e41acad8089d9249d83e4ff3ed",
+          "rgbaSha256": "04320739268aa532845b2dd739fc4a05be611a884648d5df80871f98686786bb"
+        }
+      },
+      "big": {
+        "assets/face/aizen_b.png": {
+          "sx": 1,
+          "sy": 1,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "6058ebcdc688ef2f38d1542bc1fdbdcb6043de32ec9e9105115e82a89392c6df",
+          "rgbaSha256": "c43301c8c164a681f044205dde84a938d14a6a1d1c0c1a539f0c8816a3047ce5"
+        },
+        "assets/face/byakuya_b.png": {
+          "sx": 247,
+          "sy": 1,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "61171b9f7dcd54f1a6b877d2ddd97de9b30904ee7fdd3ffcbed247484bb5c943",
+          "rgbaSha256": "9dfad65f14d21e3aa6459c8e67356efe7c9123a861190c48222241562191203c"
+        },
+        "assets/face/byakuya_wj_b.png": {
+          "sx": 493,
+          "sy": 1,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "5884a980bc2ecffd55694b8722740a940d35e8285d6b7b3213b44ed831dd335e",
+          "rgbaSha256": "891b18c236434802f309d62b9c43d56ad26681fab3b671149e9ffc57da746130"
+        },
+        "assets/face/chad_b.png": {
+          "sx": 739,
+          "sy": 1,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "c8975ffdabb7ab75da04c1093ab4a8e720913bcc11ce755759d6343b559f8083",
+          "rgbaSha256": "54565505fae60a5015ed8bae48718054d2ea66fce4a871fa3b685cc65d8332fc"
+        },
+        "assets/face/didala_b.png": {
+          "sx": 985,
+          "sy": 1,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "5284f5969a56436fce2495a2e4556610bab962cf823cba1e3edd8ba9c82c4b5f",
+          "rgbaSha256": "1f4a6614f35d9579a7871b16f75d8733bc7307f5f7a651c43bb6da7ef5e4d8e7"
+        },
+        "assets/face/gaara_b.png": {
+          "sx": 1231,
+          "sy": 1,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "8d8db919d3f8d85337b3eafd8c18685b50f3c51beba08b234cbec183136bec20",
+          "rgbaSha256": "96c215c8e4d750e7a467b97173e6041a3c3d4dcc094cdefc04a34f8a465b2ac2"
+        },
+        "assets/face/grimmjow_b.png": {
+          "sx": 1477,
+          "sy": 1,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "c3c63dfafecffadd02791bf746e6d88e2dae4ab6bd66be0f43d9219a8eeb5ad9",
+          "rgbaSha256": "4ffb2e9dd3738b5ec0f2998b7a5bad91c85e09b91d876145cb23289448641144"
+        },
+        "assets/face/harribel_b.png": {
+          "sx": 1723,
+          "sy": 1,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "b6eaad12d66a24900947e6086645ba47ff96a6b6900b6085be4a426575868473",
+          "rgbaSha256": "ae0d20183fd3743592a33f872007ee53823f3ba46db5f42ba5cd96c7d9a6a235"
+        },
+        "assets/face/hinata_b.png": {
+          "sx": 1,
+          "sy": 64,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "c69e95ca1721a385c095e8d368dc9f73905fb4a2c6d5d2b2faeafc5e9b6a6b3a",
+          "rgbaSha256": "c641a82578f1d07ec2caa6380be3b2ab9e540b67185cb2f88e2cbdf050c1fae8"
+        },
+        "assets/face/ichigo_b.png": {
+          "sx": 247,
+          "sy": 64,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "2b6a2f83217c9194e1acd8af3885f7adbd4a5d1c2473f7173a51b9ea0a251c97",
+          "rgbaSha256": "57833c8f84c5809b4839148e19e4640139dfea8aa261e865453acacf5ebd847e"
+        },
+        "assets/face/ichigo_padipata_b.png": {
+          "sx": 493,
+          "sy": 64,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "df332c41c71a59ed895ed112d4c342eb19024fccdfc8bc3fbd3e1848f800b7a0",
+          "rgbaSha256": "b645cc6acbd8695b22c7b5c428b2329933797d0acddb5425b27b11e7b738c4f3"
+        },
+        "assets/face/ichigo_white2_b.png": {
+          "sx": 739,
+          "sy": 64,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "053dadcd77d18629dddba406e9c109aecacb0756da1db4a2af61bfcddddb14ba",
+          "rgbaSha256": "25ae9f0db99bb2a5a4866ee1e205997cd06d954642c353dd14b8721dad7ebbf0"
+        },
+        "assets/face/ichigo_white_b.png": {
+          "sx": 985,
+          "sy": 64,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "f65a10e048f2b8215f1d384cb43249ca21f516d22941dfb4832edc91822be293",
+          "rgbaSha256": "d33a04b22a045dfc8d5412a462e4257b66448fbdd25682b37f7c94a6f29b747c"
+        },
+        "assets/face/ichigo_wj_b.png": {
+          "sx": 1231,
+          "sy": 64,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "3d05b573cd22081b924eff83ed82fa25c4b16fef51fb9eaa5b174eb310cd401c",
+          "rgbaSha256": "99f5a632082acbcfe85ab9c2a0728cd430bf4c642e00859c9e856a1fba3a01af"
+        },
+        "assets/face/ichigo_xh_half_b.png": {
+          "sx": 1477,
+          "sy": 64,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "d3888603b070f1d72128bc260f264b4789037f4243f0ff7b2332cd110afa963d",
+          "rgbaSha256": "a30127881df36296fb5140c9de034cbe00130fa691bb1bffefe50b88edef58d7"
+        },
+        "assets/face/ichigo_zero_b.png": {
+          "sx": 1723,
+          "sy": 64,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "1940f6972468d2eb90240f27af104fe10da70805402eff2092013b91db0e272a",
+          "rgbaSha256": "02d957ad0277c8f0463bf97952cd14df57271bb5020f9ecc0656a149c95bfb57"
+        },
+        "assets/face/ikkaku_b.png": {
+          "sx": 1,
+          "sy": 127,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "7f08f94af17f94de24f0d92c7cc25a0b5df6e1df79bbf2ead954d218a6dd0b0c",
+          "rgbaSha256": "43c3135d95e7c7eb8e439187ac80f90a7890dc36d9399814525fb3d910153eb4"
+        },
+        "assets/face/ino_b.png": {
+          "sx": 247,
+          "sy": 127,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "4aa2a80668fc79a2d5f25a1d4ae3327867a6adb98b0c9ab89782e10e63032baf",
+          "rgbaSha256": "61de176cf77213a61c30d15a102bef7df7211f80dd89fd1a510ed7232a8e410d"
+        },
+        "assets/face/itachi_b.png": {
+          "sx": 493,
+          "sy": 127,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "411fa7d4df99529e863988956b9e6cfc3f97ce4f4360828b5d08840853140890",
+          "rgbaSha256": "a40ff95bce7840fdfded2d091451a9083b59dff9643fe801215d458a9bb3c93b"
+        },
+        "assets/face/jiraiya_b.png": {
+          "sx": 739,
+          "sy": 127,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "76200cbc213a7faf7bf8bf32a916a54232310e18276b44a9eadfe5523407f63b",
+          "rgbaSha256": "54426e99190815b49da08944eca066eaf0b1bccddf6d050d3f1daa60269058c9"
+        },
+        "assets/face/juggo_b.png": {
+          "sx": 985,
+          "sy": 127,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "271af469ba4d63ca0cda49a1ea9cd3bebc446169307d2f5057685d43545f1c6f",
+          "rgbaSha256": "574914abdd9dad5d0df85de02b4b3edafa091fd03b849c054b530e714a49afa1"
+        },
+        "assets/face/kakashi_b.png": {
+          "sx": 1231,
+          "sy": 127,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "9a3f367c301da94d7230a52b2dc4921ee2af899eeb495fd17aadfbc514bed6d4",
+          "rgbaSha256": "03839353fbc66fc05da54ffbaf308271e24149f34b93615e662a6e145857bda9"
+        },
+        "assets/face/kakashi_sw_b.png": {
+          "sx": 1477,
+          "sy": 127,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "ad59fe80a7437417d42b6476a535b271ab5ab3aafaa28bc28e0cf309a6e81eb1",
+          "rgbaSha256": "961ee94c5ab4c1e51cef1734346e8783578aee26e5686c5962fe013e3e85b240"
+        },
+        "assets/face/karin_b.png": {
+          "sx": 1723,
+          "sy": 127,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "b14101219180aef060e3aa034be0bd77a1ef697dfa8d231f381854699cff4837",
+          "rgbaSha256": "bf38bef2435fa6d7b89acec81d58cb18b9d5264164ff383349cad43bc5ce10bc"
+        },
+        "assets/face/kenpachi_b.png": {
+          "sx": 1,
+          "sy": 190,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "043504a39ea4242f7adf3399b063df401ddd07f9653597e783b64fee99a45bd5",
+          "rgbaSha256": "aca9fb68f724cc312f0cef2f4a9d83f2e6e55b7eb993f1fef242490d3df2fea8"
+        },
+        "assets/face/kenshin_b.png": {
+          "sx": 247,
+          "sy": 190,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "ee97de9caa1e62bb32661b369f06bce9033135a0c73c4cbe11d5f767dceb418c",
+          "rgbaSha256": "234ec21f928d5912c770326906ce326b35c4c48fe86cca0224e2cfde6ba8dd0b"
+        },
+        "assets/face/killerbee_b.png": {
+          "sx": 493,
+          "sy": 190,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "335ada8d6c4fa72373920af2125a069fadecd4e08359f493c8a2bd040f3356d6",
+          "rgbaSha256": "1f030cd67ecc3e2794b992f0938899053ff70c2539504c7f68e93bbff8042cb3"
+        },
+        "assets/face/kimimaro_b.png": {
+          "sx": 739,
+          "sy": 190,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "030f104cc7614bdf2d0d544c88769f090ac2ef5297ad28730d2ce11589ed6c33",
+          "rgbaSha256": "b3060d8360d169f91ab9e0738eeb5987df68ca860863971ab3ffff9f89de0509"
+        },
+        "assets/face/kon_b.png": {
+          "sx": 985,
+          "sy": 190,
+          "sw": 200,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "bcf0c0f50f498c323a20165c2b845f11b15482694782d982af23713e907fc942",
+          "rgbaSha256": "c77483222cae4cd5fe8cca19d04a25f950e42f98edc02188827ebd27751c4615"
+        },
+        "assets/face/konan_b.png": {
+          "sx": 1231,
+          "sy": 190,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "fb6480e3930e9a036fee0548cfa27845e94be801f6130df4f85a14cd88312f0f",
+          "rgbaSha256": "1bcb869d4975595177f00e737fc2b2ac0c57c2a067fa826d41646e33589bb503"
+        },
+        "assets/face/lee_b.png": {
+          "sx": 1477,
+          "sy": 190,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "9ef757e05253fd24ff5f2051322cc8cf5bfc057fe7918b7f87f19235db748848",
+          "rgbaSha256": "a823c3acc3dce1d7008e686d58cf19cc1f290865c61752f04d58734d9d29d143"
+        },
+        "assets/face/madara_b.png": {
+          "sx": 1723,
+          "sy": 190,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "a5312086f68a10c459ee57d4e9ba6750698b2965257c4410f025ea2afedcc30e",
+          "rgbaSha256": "f1ea5d01838c5a8b070e06f73a82c5a3872ae2006ccda689a304cb4a345baac5"
+        },
+        "assets/face/mayuri_b.png": {
+          "sx": 1,
+          "sy": 253,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "a524557b09b04f385707e477562250803a4e3509159bc109a5c48696019970cc",
+          "rgbaSha256": "ab33d2c3e87cb7265c2c666032f0a036ceff628d840a87c9f23e6d115ada2f14"
+        },
+        "assets/face/minato_b.png": {
+          "sx": 247,
+          "sy": 253,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "cce338879d9a86ffc5073d60c198207bafe18c9b7eef1be33d585ba21fc7ef4d",
+          "rgbaSha256": "a0523b2d5b4ee7d010e7b3e37de39093a9acbfeb675103b8e0e3bc13573655c4"
+        },
+        "assets/face/naruto_b.png": {
+          "sx": 493,
+          "sy": 253,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "b8e59a6f6ba357694f320b9643fff8777d48f36bf8134f9a2de49a31173753d4",
+          "rgbaSha256": "8627f94fb2e794deb81db8aa8067b213116d5202a26d3c086623d4c9fe4c63d7"
+        },
+        "assets/face/naruto_xr_b.png": {
+          "sx": 739,
+          "sy": 253,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "37dac9e8e4deb3403d2124717fcccf324b3e5ae3eea998c9b79f373656fcce1e",
+          "rgbaSha256": "29b92e70c1be551cfcbdfe72e2c96ab82ddf44c82558a1da6a51ce4f44bd71e3"
+        },
+        "assets/face/naruto_yw_b.png": {
+          "sx": 985,
+          "sy": 253,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "4a01feeb9f70173cbb4f175c4db5ad5a0cedfc3f44c91f1d2e25c1d4889e734e",
+          "rgbaSha256": "49b75fa91f83e69eca8c9b224ccb389eab93365434d647a22932a3421287f9f6"
+        },
+        "assets/face/neji_b.png": {
+          "sx": 1231,
+          "sy": 253,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "76215211d54f7a580b05e2b294296caef740e9629a2dd467d1482bb20e6c36ea",
+          "rgbaSha256": "e02a8d432a0742a14f1553486e1e40b0fa751cc18ed11600687e7397b14a5330"
+        },
+        "assets/face/nemu_b.png": {
+          "sx": 1477,
+          "sy": 253,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "f03b2a466a61b1315cffb23dc384413468e4fba9223e219452cd84d9bdde6a9f",
+          "rgbaSha256": "a16e07522bcf6a563225378ce287f1098ecac3a1f2287931d289728ba6f0a984"
+        },
+        "assets/face/obito_b.png": {
+          "sx": 1723,
+          "sy": 253,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "f3631e249163a0c5f0a55bf7090aa1d9714c6a4a5dbea1509ef435561e06a2f8",
+          "rgbaSha256": "273598d68e54cf0a372fbd449c49a0f96b9058dc7b6cebbf15cde3da72b92272"
+        },
+        "assets/face/orihime_b.png": {
+          "sx": 1,
+          "sy": 316,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "ba9ce7a6cc8831e7d0dee1d9d9aaf220a1bd333c76417e2a852ce7ce77e2f0c4",
+          "rgbaSha256": "95115ac93ce1af4dfe58ab1adb10c30bc8590a797367e4d9832ff8c26ac269ef"
+        },
+        "assets/face/orochimaru_b.png": {
+          "sx": 247,
+          "sy": 316,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "91b20517cb7d89eb41d3362a35a38330bf3a3cfd0208f94aadd2544206284278",
+          "rgbaSha256": "997ecd90eb9de45568e23e5b6b6d05557fffcaa35c6a84b76c897f16fe50013b"
+        },
+        "assets/face/pain_b.png": {
+          "sx": 493,
+          "sy": 316,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "da6cd67299396f2a489d97312c26b2c725a506decc50b24c999e82b737075cb7",
+          "rgbaSha256": "66c4747a4c546ddf5e517d8de1b96ce80950606f9589b134f1fc332fa4288bdd"
+        },
+        "assets/face/rangiku_b.png": {
+          "sx": 739,
+          "sy": 316,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "e08ef646ce9dbf8d576582e83aa540246427a8a762eb85fed95a2f44fda5a688",
+          "rgbaSha256": "ba460eccb82bfefeb67355856900831d1aee7afcea5204c02f01d5f6f29f88c9"
+        },
+        "assets/face/renji_b.png": {
+          "sx": 985,
+          "sy": 316,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "f2773031ddcc0b23e7aef33a3346d653a01449c06c1147b798476bca02100284",
+          "rgbaSha256": "ec255cbba1b762d0cd7d44752bdbc7080a3eb47dc7fe0bbdcb8f821baa183584"
+        },
+        "assets/face/rukia_b.png": {
+          "sx": 1231,
+          "sy": 316,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "311daa5e28fd2ae86dde2f50568d5a7cf13d1084c64f8af6f3364f43fe197108",
+          "rgbaSha256": "2a1666526c0ab43f5566129e1a7e30f889ba761ff63d4b10b854db665d05f370"
+        },
+        "assets/face/rukia_sj_b.png": {
+          "sx": 1477,
+          "sy": 316,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "a0943d7e50ed8e8d1f25540589903a19345a1ede9b41e9cc50ab7317bd23570f",
+          "rgbaSha256": "ee24633f224ca655a20388868ca07d842c887ae3144a9ac6f57e67a8df2295b1"
+        },
+        "assets/face/sai_b.png": {
+          "sx": 1723,
+          "sy": 316,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "995389569cc5d7178ae8b39fc430f2c4867ecda0f7d2daa1e0de5a1b25b94754",
+          "rgbaSha256": "bd390de9e24729cec2298114bcf1b49710bc01da2b751afe30432772393a729a"
+        },
+        "assets/face/sakura_b.png": {
+          "sx": 1,
+          "sy": 379,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "69bf5870ca4fb525b2d23fa5e0267b5987e69fa283c98b7f17e7a07129ec0935",
+          "rgbaSha256": "4df81ab90cdfd314629fd251a816fa0d644b207a3632c7cfa0ab9e7353f8a399"
+        },
+        "assets/face/sasuke_b.png": {
+          "sx": 247,
+          "sy": 379,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "c5a03f3d1e93cb67745f21a03e1108063e7cdfd0950959b79b9a616803ecba26",
+          "rgbaSha256": "e92fa8e3b2cc86fa7224eeab9cd4a529c9849a48c183b4f653dd0603c61e19fe"
+        },
+        "assets/face/sasuke_xz_b.png": {
+          "sx": 493,
+          "sy": 379,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "77ecc1c7a87b82706a7e4eae99f80d4ded7ddeb8bc9b16a0e7ff5162403e7b59",
+          "rgbaSha256": "710bcfb42e4cc014df9de811c87f86ba37178c4edfefcde13cae4e312c5559fb"
+        },
+        "assets/face/sasuke_zy_b.png": {
+          "sx": 739,
+          "sy": 379,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "76a81dbbfebfb8fd23d9af9dbf369a5302b8d1fb20cd532b753e9fcb730b4037",
+          "rgbaSha256": "bbb92a17f258d1217f8d03da87e59d424224ed6a4d5676b4f8c5294c5979eb48"
+        },
+        "assets/face/shikamaru_b.png": {
+          "sx": 985,
+          "sy": 379,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "03293e85e7523c3afd802b9cd8e92089dfd51e116d6dc222130694545fd8fb59",
+          "rgbaSha256": "d0cd63a77343a2312fafda9459c1517ac1c86eedc1691894588c27e6165427af"
+        },
+        "assets/face/shishio_b.png": {
+          "sx": 1231,
+          "sy": 379,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "a9612dc07d9c64efbb9a1677b7edf5c36db9b0dd17b8acfe0dcfe2da909c7222",
+          "rgbaSha256": "9fdd7410ec59d10c6c9e921ecb06e4e2d9b5d9db245e4905a457fa3e266d4989"
+        },
+        "assets/face/soifon_b.png": {
+          "sx": 1477,
+          "sy": 379,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "88dc79f3508272fcd496857f833c86d45c8762e5f7ddb09e9b0a0967c7c83cf4",
+          "rgbaSha256": "bcde342e13b6a6e9874a80c17b9b65692e41883e3692d55def7eb6df06fbd023"
+        },
+        "assets/face/stake_b.png": {
+          "sx": 1723,
+          "sy": 379,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "3e86f6cec6f2cd41526a0f11880f54491d6add615c378c082d660f0855cf71ec",
+          "rgbaSha256": "4352d3f489a898f2b607d1a678e10d0fa9e3e8361b851d62cc003596c6974405"
+        },
+        "assets/face/suigetsu_b.png": {
+          "sx": 1,
+          "sy": 442,
+          "sw": 231,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "9b96af187049747f07f9445266406a73346ddee751ec09f2a6e718dabc6fa615",
+          "rgbaSha256": "e18967a9015d6d59132ed7b5cd4f1ee03644930468cbd4b0b8abc8046feea49c"
+        },
+        "assets/face/temari_b.png": {
+          "sx": 247,
+          "sy": 442,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "da48bbd3fe0e3188b7021688bb8e42170e1d3e4b861423b3c9c014e9e3cca4a7",
+          "rgbaSha256": "48278d22b8fa876078e8c90ec9fa0a42465c5b0b9d8c5218c732ae3c99b5dd36"
+        },
+        "assets/face/tenten_b.png": {
+          "sx": 493,
+          "sy": 442,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "a371d5ebea90729e65b692c8a2648e74d1509d38aa7d24a89d283ee94e2f34a5",
+          "rgbaSha256": "2d9318c7da1a12212f42e478d903b478a40c284a3317bcc0a36410743394e15e"
+        },
+        "assets/face/toushirou_b.png": {
+          "sx": 739,
+          "sy": 442,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "5dd5763feaaa0517d9ea203b8bf86416106a1a6a3f471dbab0226597cfb004b3",
+          "rgbaSha256": "948b060e4f11d6b9b4943f7f184a4df3ee163e72fb3fbe2fa4393be0b3e57689"
+        },
+        "assets/face/toushirou_wj_b.png": {
+          "sx": 985,
+          "sy": 442,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "23526b6557df9d72eb1ac5693f9cb28439a30eabae848dcd1a73fbb7c4ebe937",
+          "rgbaSha256": "a1a1ced385c2c159862d1f6f79872cfe3a75a0d27703d50cf61005c90ecdb89c"
+        },
+        "assets/face/tsuchikage_b.png": {
+          "sx": 1231,
+          "sy": 442,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "4f0fc549bad8ee3c4da24084e647af21e3792b67dd2548988acf271b796827bd",
+          "rgbaSha256": "2354f92ddc21ea44138cf0a90004308627841def4856b77921494c2a131542e2"
+        },
+        "assets/face/tsunate_b.png": {
+          "sx": 1477,
+          "sy": 442,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "602aa0e78c3d47de1d376667367f1c71108fa11194866f3dd31453dc2f8be6b6",
+          "rgbaSha256": "bd37009e43b3ceae846ade0b2b1e5ef764f4d91cccaff5cb4523cd92ca812019"
+        },
+        "assets/face/ulquiorra_b.png": {
+          "sx": 1723,
+          "sy": 442,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "ad0cab60e96056a68742686cde4386d668811db2127cbc3b64554f6d6b894493",
+          "rgbaSha256": "8a82363879f63e6e2207b86514ef9632daff40e859872732759587de1f03d196"
+        },
+        "assets/face/uryuu_b.png": {
+          "sx": 1,
+          "sy": 505,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "a35525fd3a80661602e64818b35685507fa097f8a71c021f1afdd67ca62d3260",
+          "rgbaSha256": "67eafe98419189178b21e686938c10085e9e7d9e65ec7367160325215adcdf29"
+        },
+        "assets/face/yachiru_b.png": {
+          "sx": 247,
+          "sy": 505,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "62e39dcd4333015f29f22ca6260c0bd540631baf5cadffd33ae9ca4da3c0cc6a",
+          "rgbaSha256": "1e3477e0dea1d474d9d3e0a0968a5f01f792f7fda92faca1ab9debb6344a389b"
+        },
+        "assets/face/yamamoto_b.png": {
+          "sx": 493,
+          "sy": 505,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "445131e3b83186e6a969d7e25337abbe2c733588ba281f2c41bb82d89b6d99ba",
+          "rgbaSha256": "387c13e7ee5d8dcd629af0a596b020db6a1312590e3649993caa91d9fc4bdf8f"
+        },
+        "assets/face/yin_b.png": {
+          "sx": 739,
+          "sy": 505,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "1ece86c16b158178c9cc038518a2d0326da5029b9aac43883a42c557333f69d9",
+          "rgbaSha256": "010e3e05c06a310d6ae1836d9c9560867d1b3359df5b44f3c622148349077da1"
+        },
+        "assets/face/yoruichi_b.png": {
+          "sx": 985,
+          "sy": 505,
+          "sw": 245,
+          "sh": 62,
+          "format": "PNG",
+          "sha256": "12820f1503906f5659722cfcad771c7edb99731c2300046223041806c1e59ff9",
+          "rgbaSha256": "59ccc232d6b11ee58c74b5fddbd3839fae214aa5461926b85947aade0a248d91"
+        }
+      }
+    },
+    "drawSize": {
+      "small": [
+        50,
+        50
+      ],
+      "big": [
+        245,
+        62
+      ]
+    }
+  },
+  "source": {
+    "game": "BVN 3.3",
+    "mainSha256": "5ddf9410af93872c2b988af81e2580d466cc0f87d5e885198687f129cc00ba3e",
+    "zipSha256": "ed421440f20cbe3761758ed301fafb8c6f9c5103484bfb1be8e6a85c6c8f5d14",
+    "zipBinaryId": 222,
+    "configSha256": {
+      "select": "fa8118962bc072d2dd83dcaa33aee0328b14876e2812c7304e713d0316dcd943",
+      "fighter": "b8efb5cc17d84f3215988b9a0cc689b0cd7401fdeafb0430463633bbe25c2624",
+      "assist": "1a5c697bfac19292ad09e5694e560d5d46913c1be1f50b31f6934aa6dc156c51"
+    },
+    "nonemptyTiles": {
+      "fighter": 51,
+      "assist": 37
+    },
+    "uniqueMedia": {
+      "small": 72,
+      "big": 69
+    }
+  }
+}

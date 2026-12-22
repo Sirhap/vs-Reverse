@@ -1,0 +1,146 @@
+{
+  "schema": 1,
+  "source": {
+    "sourceSha256": "c1f865c30b219b4b9687df32e7933fd1facf0bb8f6565101ba1ee550c260faf7",
+    "ffdecSha256": "3f1b1993a8ab34d4910192931236074d2c69db23e23d69cd16848c851b1995c3"
+  },
+  "symbol": 8,
+  "fps": 30,
+  "group": {
+    "arrowX": -10,
+    "arrowY": 15,
+    "width": 99,
+    "x": 380.5,
+    "y": 320,
+    "touchScale": 1.1,
+    "touchX": 375.55
+  },
+  "frames": [
+    {
+      "frame": 1,
+      "name": "f01.png",
+      "x": -29.0,
+      "y": -17.5,
+      "width": 34,
+      "height": 37,
+      "sha256": "3bd4d1ec63482cece6e58d675433f4ad46c4f1725433b266146576f4690b6c41"
+    },
+    {
+      "frame": 2,
+      "name": "f02.png",
+      "x": -29.0,
+      "y": -17.5,
+      "width": 34,
+      "height": 37,
+      "sha256": "4a4e820936189304e0f0c93cff89c468b2f05434c165cd82fc48765785084a86"
+    },
+    {
+      "frame": 3,
+      "name": "f03.png",
+      "x": -29.0,
+      "y": -17.5,
+      "width": 34,
+      "height": 37,
+      "sha256": "8dd2256a6bedb7ae72e7ea287c2717dd85ad1c06368585355cafd0c061d42897"
+    },
+    {
+      "frame": 4,
+      "name": "f04.png",
+      "x": -29.0,
+      "y": -17.5,
+      "width": 34,
+      "height": 37,
+      "sha256": "f58d21df84b4e498e7313049f9e28e218aa75b8a1658e1c57999def0a2200b9f"
+    },
+    {
+      "frame": 5,
+      "name": "f05.png",
+      "x": -29.0,
+      "y": -17.5,
+      "width": 34,
+      "height": 37,
+      "sha256": "e609b78de61cf4313960f160922babd379fc536ec7fcbd538df7a3d1c23d9745"
+    },
+    {
+      "frame": 6,
+      "name": "f06.png",
+      "x": -29.0,
+      "y": -17.5,
+      "width": 34,
+      "height": 37,
+      "sha256": "c3013c6e56e103460a5ceb0a23438c10883b228f47fb3dba7a2ca53ceb723c22"
+    },
+    {
+      "frame": 7,
+      "name": "f07.png",
+      "x": -29.0,
+      "y": -17.5,
+      "width": 34,
+      "height": 37,
+      "sha256": "3d0d6cdaa18068864db79af436ccad5890e24e255587140d16c6b4d4896a9f61"
+    },
+    {
+      "frame": 8,
+      "name": "f08.png",
+      "x": -29.0,
+      "y": -17.5,
+      "width": 34,
+      "height": 37,
+      "sha256": "3f1b959a64fe980a6cb359e77c4f79727262906b175a6cd25d3a6851ce735eb4"
+    },
+    {
+      "frame": 9,
+      "name": "f09.png",
+      "x": -29.0,
+      "y": -17.5,
+      "width": 34,
+      "height": 37,
+      "sha256": "9cb24d0eecd3cded638f0c0ed005adfeb1a38810f6d34754d98932946e49ec31"
+    },
+    {
+      "frame": 10,
+      "name": "f10.png",
+      "x": -29.0,
+      "y": -17.5,
+      "width": 34,
+      "height": 37,
+      "sha256": "4c13c7ea84c3f41935af9aa1ea26a97d2c59b254e655c76cba11437b6be9dafe"
+    },
+    {
+      "frame": 11,
+      "name": "f11.png",
+      "x": -29.0,
+      "y": -17.5,
+      "width": 34,
+      "height": 37,
+      "sha256": "53d158d4ae664fc91ce36c0e63500e5ff721dc8cd53b30451e402de7167a9eea"
+    },
+    {
+      "frame": 12,
+      "name": "f12.png",
+      "x": -29.0,
+      "y": -17.5,
+      "width": 34,
+      "height": 37,
+      "sha256": "c04247080ce3243ea301c3ead536fff4be4e261a51ff83938a9913e13a52aad2"
+    },
+    {
+      "frame": 13,
+      "name": "f13.png",
+      "x": -29.0,
+      "y": -17.5,
+      "width": 34,
+      "height": 37,
+      "sha256": "ecdef1b7fc272e48a9000a03cc756feffe9588b83aefbb5be66838af88fb6a17"
+    },
+    {
+      "frame": 14,
+      "name": "f14.png",
+      "x": -29.0,
+      "y": -17.5,
+      "width": 34,
+      "height": 37,
+      "sha256": "3bd4d1ec63482cece6e58d675433f4ad46c4f1725433b266146576f4690b6c41"
+    }
+  ]
+}

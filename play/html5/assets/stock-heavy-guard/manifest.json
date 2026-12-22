@@ -1,0 +1,80 @@
+{
+  "schema": "bvn33-heavy-guard/v1",
+  "sourceSha256": "4aadb18ae015df5907876504f6b61c108ea8c401c1c4fb48b3ebe813ba05a2cc",
+  "symbol": 663,
+  "sourceFrames": 20,
+  "cachedFrames": 19,
+  "lastVisible": 10,
+  "removeAt": 19,
+  "art": {
+    "file": "guard.png",
+    "sha256": "d5c0d60a2bcbe830baa0b83dad912d28b1c80ca57abdebb8d40bacb3f835ac2a",
+    "width": 220,
+    "height": 1050,
+    "cells": [
+      {
+        "sourceFrame": 1,
+        "shapeId": 545,
+        "sx": 1,
+        "sy": 1,
+        "x": -165.0,
+        "y": -106.85,
+        "width": 218,
+        "height": 208,
+        "rgbaSha256": "95c080b30564ff31caf4808945a6bc396423a580c7696787091c81468adc1c59"
+      },
+      {
+        "sourceFrame": 3,
+        "shapeId": 547,
+        "sx": 1,
+        "sy": 211,
+        "x": -165.0,
+        "y": -106.85,
+        "width": 218,
+        "height": 208,
+        "rgbaSha256": "62046253214c014141db97c851e564b92eef6263c0ea6d9896485e8d5aa13442"
+      },
+      {
+        "sourceFrame": 5,
+        "shapeId": 549,
+        "sx": 1,
+        "sy": 421,
+        "x": -165.0,
+        "y": -106.85,
+        "width": 218,
+        "height": 208,
+        "rgbaSha256": "1d5762ebe358617a45936b4d4c939337ee6b0f10055938be3b3816dce9f723af"
+      },
+      {
+        "sourceFrame": 7,
+        "shapeId": 551,
+        "sx": 1,
+        "sy": 631,
+        "x": -165.0,
+        "y": -106.85,
+        "width": 218,
+        "height": 208,
+        "rgbaSha256": "a1f394efd5f4a506a6855fd4a67426d39f07d6b5e2c4aa77762527646dfec8f5"
+      },
+      {
+        "sourceFrame": 9,
+        "shapeId": 553,
+        "sx": 1,
+        "sy": 841,
+        "x": -165.0,
+        "y": -106.85,
+        "width": 218,
+        "height": 208,
+        "rgbaSha256": "7c0712120af9ce13ce8955fde33af1c6e288e7952e4b66716086a074afe8df58"
+      }
+    ]
+  },
+  "audio": {
+    "file": "guard.wav",
+    "id": 26,
+    "rate": 22050,
+    "pcmFrames": 14842,
+    "swfSeek": 1671,
+    "sha256": "9e2554ff2c09d43ae2e4ba0d3783e7eaf013c3bf93c9a7f3867a25cab22279b2"
+  }
+}

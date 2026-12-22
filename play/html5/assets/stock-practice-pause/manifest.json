@@ -1,0 +1,34 @@
+{
+  "schema": "bvn33-stock-practice-pause-font/v1",
+  "source": {
+    "mainSha256": "5ddf9410af93872c2b988af81e2580d466cc0f87d5e885198687f129cc00ba3e",
+    "fontXmlSha256": "a2ad49c46fcc1537d0da41d1b7c436edf7c567d2196f18e5f4df15d3f9d3e3be",
+    "fontPngSha256": "3f08a98fa30fd9edd4d9840fb479c73f65f5edb8dff0059e4e4e4182ba950668",
+    "charGap": -8,
+    "offsetY": -5,
+    "spaceAdvance": 10
+  },
+  "words": {
+    "GAME TITLE": {
+      "name": "game-title.png",
+      "width": 206,
+      "height": 44,
+      "sha256": "35723f4dc719546cf861587e94355aefa76dfe4029822e763c3baf0f0c71ee1d",
+      "rgbaSha256": "a139a7a5d150a069ac9b2b0b74c97b896509d20d857046d778fb0ad9d2fc5679"
+    },
+    "MOVE LIST": {
+      "name": "move-list.png",
+      "width": 189,
+      "height": 44,
+      "sha256": "82c82a8ada7aea048afa36dd1fd86d6952d1b756d0f9fcca4443c2fe5510ee99",
+      "rgbaSha256": "a345ab390941d1b94b62fa45c975a698f946a873c461474e063e61a5f4b779be"
+    },
+    "CONTINUE": {
+      "name": "continue.png",
+      "width": 185,
+      "height": 44,
+      "sha256": "86725ca31d8dcda487957c1863d6732c9af4219d46e2e074f6afe9d7c74832d8",
+      "rgbaSha256": "94115e4d8b00dba246bc316eed9c1ba2a7398f9ee727586b2cff6daf74fb8fb7"
+    }
+  }
+}

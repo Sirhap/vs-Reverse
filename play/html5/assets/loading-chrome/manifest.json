@@ -1,0 +1,106 @@
+{
+  "schema": "bvn33-stock-loading-chrome/v1",
+  "view": {
+    "width": 800,
+    "height": 600
+  },
+  "assets": {
+    "loading-bar-track": {
+      "symbolId": 87,
+      "path": "loading-bar-track.png",
+      "width": 764,
+      "height": 15,
+      "sha256": "af2c2ec4a25a6ed84c694ed7ba9faf4eb17e47d4ed022f964fd142f312ea50a6",
+      "rgbaSha256": "c296e4bc87995b010fdfdd3e981d50a0b44d56041dc32a81214741ed5533a3fc"
+    },
+    "loading-bar-fill": {
+      "symbolId": 89,
+      "path": "loading-bar-fill.png",
+      "width": 760,
+      "height": 5,
+      "sha256": "f657b814169037859fabe1df3218bdff42ff83fe831ef859d3ea472ef38a18b9",
+      "rgbaSha256": "4e082bd68b652c27e39936b956f98ba3380873491fce49a08d8b4e0c5ca83bab"
+    },
+    "loading-background": {
+      "symbolId": 103,
+      "path": "loading-background.png",
+      "width": 800,
+      "height": 600,
+      "sha256": "d6143eb743699387763ef7ac17626bcbea850fcd75a992c442957f73a7350eff",
+      "rgbaSha256": "95159c38e9fffabb379a2637c0df2de695c32daae54bd3fc1324ce04f997772b"
+    },
+    "loading-decoration": {
+      "symbolId": 96,
+      "path": "loading-decoration.png",
+      "width": 88,
+      "height": 20,
+      "sha256": "5998435e29907c798a4c04d83909b75834c2a426e70bfce66695762b010928c6",
+      "rgbaSha256": "a863a43368917894d7882506883f3ff44a11305bcb3a195259ae26cec7d15cd1"
+    }
+  },
+  "layout": {
+    "background": {
+      "assetId": "loading-background",
+      "x": 0,
+      "y": 0,
+      "frame": 1
+    },
+    "selectGroup": {
+      "x": 0,
+      "y": 0,
+      "targetY": 80,
+      "slideMs": 1000,
+      "holdMs": 2000
+    },
+    "bar": {
+      "track": {
+        "assetId": "loading-bar-track",
+        "x": 17,
+        "y": 555.1
+      },
+      "fill": {
+        "assetId": "loading-bar-fill",
+        "x": 19,
+        "y": 560.1,
+        "initialScaleX": 1
+      },
+      "decoration": {
+        "assetId": "loading-decoration",
+        "x": 19.1,
+        "y": 532.3,
+        "frame": 1
+      },
+      "text": {
+        "symbolId": 97,
+        "x": 371.1,
+        "y": 573.4,
+        "bounds": [
+          -2,
+          -2,
+          408.6,
+          21.6
+        ],
+        "align": "right",
+        "fontSize": 14,
+        "color": "#daf8ff"
+      }
+    },
+    "sourceLoops": {
+      "fps": 30,
+      "backgroundMovie": 35,
+      "backgroundLength": 30,
+      "spinnerMovie": 95,
+      "spinnerLength": 30,
+      "includedFrames": [
+        1
+      ]
+    }
+  },
+  "source": {
+    "game": "BVN 3.3",
+    "mainBinaryId": 229,
+    "sha256": "969ea5e3d78d78e2e08abd6e9d1df8f89a20a7dde68922f0728509c7024ec4f9",
+    "rootSymbolId": 104,
+    "ffdecJarSha256": "3f1b1993a8ab34d4910192931236074d2c69db23e23d69cd16848c851b1995c3"
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "schema": "bvn33-round-result-audio/v1",
+  "source": {
+    "mainSha256": "5ddf9410af93872c2b988af81e2580d466cc0f87d5e885198687f129cc00ba3e",
+    "fightUiSha256": "5f0f85cb7ef3b7b03864c316e4522a42e14164457e07785ed671c4777239e010",
+    "binarySymbol": 226,
+    "rootSymbol": 194
+  },
+  "timing": {
+    "nativeStageFpsDefault": 60,
+    "rootUiFpsDefault": 30,
+    "timeOverEntry": 220,
+    "timeOverComplete": 263,
+    "drawEntry": 267,
+    "drawComplete": 309,
+    "defaultSoundGain": 0.7
+  },
+  "cues": [
+    {
+      "key": "time-over",
+      "file": "time-over.wav",
+      "soundId": 190,
+      "mimeType": "audio/wav",
+      "rate": 11025,
+      "channels": 1,
+      "pcmFrames": 12960,
+      "swfSeekSamples": 1661,
+      "sourceMp3Sha256": "b1fa9c29acedf1dfb403822ecd04319da241d8db32371c39b0bef64b878ad38a",
+      "byteLength": 25964,
+      "sha256": "861b3d8212b3b0fdf284752c9404b30a3a5c51ded9201f8e943d96fed675dc28",
+      "trigger": {
+        "track": "root",
+        "sourceFrame": 222,
+        "path": "time-over",
+        "uiAdvancesFromLabel": 2
+      }
+    },
+    {
+      "key": "draw",
+      "file": "draw.wav",
+      "soundId": 193,
+      "mimeType": "audio/wav",
+      "rate": 11025,
+      "channels": 1,
+      "pcmFrames": 12960,
+      "swfSeekSamples": 1661,
+      "sourceMp3Sha256": "bd62e15f712f28e96bc7d9502b51fa86286259608c8685ca39d07598614d33fe",
+      "byteLength": 25964,
+      "sha256": "5ad0f5fba9a272acb82c19751b356f4deeedbbebbd443b81f70d738f7ea22807",
+      "trigger": {
+        "track": "root",
+        "sourceFrame": 268,
+        "path": "draw",
+        "uiAdvancesFromLabel": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,174 @@
+{
+  "schema": "bvn33-battle-gauge-companion/v1",
+  "fightUiSha256": "5f0f85cb7ef3b7b03864c316e4522a42e14164457e07785ed671c4777239e010",
+  "layout": {
+    "face": {
+      "width": 50,
+      "height": 50,
+      "container": [
+        0,
+        0
+      ],
+      "maskDepth": 2,
+      "portraitDepth": 3,
+      "edgeDepth": 6
+    },
+    "ready": {
+      "offset": {
+        "x": 18.1,
+        "y": -2.9
+      },
+      "childFrames": 20,
+      "visibleThrough": 14,
+      "symbol": 76
+    },
+    "energyCaptionChildOffsets": [
+      {
+        "x": 0,
+        "y": -6
+      },
+      {
+        "x": -11,
+        "y": -6
+      }
+    ]
+  },
+  "assets": [
+    {
+      "id": "assist-ready",
+      "file": "assist-ready.png",
+      "symbol": 75,
+      "frame": 1,
+      "width": 33,
+      "height": 12,
+      "origin": {
+        "x": -16.5,
+        "y": 0.0
+      },
+      "boundsTwips": [
+        -330,
+        0,
+        330,
+        240
+      ],
+      "byteLength": 359,
+      "sha256": "3d58f6456301596e5a3b07a71afc1acd0bca9c55ad6350fab27891ddd49530cb"
+    },
+    {
+      "id": "energy-bleach-1",
+      "file": "energy-bleach-1.png",
+      "symbol": 84,
+      "frame": 1,
+      "width": 59,
+      "height": 13,
+      "origin": {
+        "x": -29.05,
+        "y": 0.0
+      },
+      "boundsTwips": [
+        -581,
+        0,
+        580,
+        241
+      ],
+      "byteLength": 609,
+      "sha256": "400733ff30c34f1134d7274aa022053b7db9304fad3d4eb5127df16c84abd099"
+    },
+    {
+      "id": "energy-bleach-2",
+      "file": "energy-bleach-2.png",
+      "symbol": 84,
+      "frame": 2,
+      "width": 59,
+      "height": 13,
+      "origin": {
+        "x": -29.05,
+        "y": 0.0
+      },
+      "boundsTwips": [
+        -581,
+        0,
+        580,
+        241
+      ],
+      "byteLength": 689,
+      "sha256": "fc9069fce42ecb306fa02d05ce1e556f41239af6f7d8b00f7e789cc172a61ccc"
+    },
+    {
+      "id": "energy-naruto-1",
+      "file": "energy-naruto-1.png",
+      "symbol": 89,
+      "frame": 1,
+      "width": 41,
+      "height": 13,
+      "origin": {
+        "x": -0.05,
+        "y": 0.0
+      },
+      "boundsTwips": [
+        -1,
+        0,
+        800,
+        241
+      ],
+      "byteLength": 461,
+      "sha256": "87dab9a976a74fd4bb5a656a70bf00205050ec2e74e6e1113cb5fc3b0bdf3cc5"
+    },
+    {
+      "id": "energy-naruto-2",
+      "file": "energy-naruto-2.png",
+      "symbol": 89,
+      "frame": 2,
+      "width": 41,
+      "height": 13,
+      "origin": {
+        "x": -0.05,
+        "y": 0.0
+      },
+      "boundsTwips": [
+        -1,
+        0,
+        800,
+        241
+      ],
+      "byteLength": 533,
+      "sha256": "a0d2210760c7130028ba12d2f2ad5c625a7009029a49b7b763b1b1e044c69665"
+    },
+    {
+      "id": "assist-face-kon",
+      "file": "assist-face-kon.png",
+      "member": "assets/face/kon.png",
+      "width": 50,
+      "height": 48,
+      "origin": {
+        "x": 0,
+        "y": 0
+      },
+      "sha256": "0fdb2b2d1dc94e31f0e96f1b3bea128b5b8d6e3bcaae054e9fc9a8475d7ce7e1"
+    },
+    {
+      "id": "assist-face-garra",
+      "file": "assist-face-garra.png",
+      "member": "assets/face/gaara.png",
+      "width": 50,
+      "height": 48,
+      "origin": {
+        "x": 0,
+        "y": 0
+      },
+      "sha256": "f753311c52ca3e87bbf587eb7c96a64ed499c871c6aa59f8f278d094cec0e885"
+    },
+    {
+      "id": "assist-face-yoruichi",
+      "file": "assist-face-yoruichi.png",
+      "member": "assets/face/yoruichi.png",
+      "width": 50,
+      "height": 48,
+      "origin": {
+        "x": 0,
+        "y": 0
+      },
+      "sha256": "22f72d0a704a7eb90f12952324c4cf03a621b6e41acad8089d9249d83e4ff3ed"
+    }
+  ]
+}

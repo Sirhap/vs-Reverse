@@ -1,0 +1,323 @@
+{
+  "version": 1,
+  "stage": "xianshi",
+  "sourceMember": "assets/map/xianshi.swf",
+  "sourceSha256": "720f18dce91cf6aa588ec058abe68ef54367d04c39c10a88fc7d872e20c32b34",
+  "rasterizer": "FFDec 26.6.0; sprite frames at zoom 1",
+  "view": {
+    "width": 800,
+    "height": 600
+  },
+  "mapBottom": 600,
+  "layerOrder": [
+    "bg",
+    "map",
+    "actors",
+    "front_fix",
+    "front"
+  ],
+  "absentPlanes": [
+    "front_fix"
+  ],
+  "frontParallax": 0.1,
+  "assets": [
+    {
+      "id": "stage-bg",
+      "url": "bg.png",
+      "width": 800,
+      "height": 600,
+      "sha256": "25f3033db8aa51e3267a30bb5b5c4efcbddd349fdd337edcfeaf9a4ebde4d7da",
+      "byteLength": 178049,
+      "symbolId": 3,
+      "frame": 1,
+      "cropOriginTwips": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "stage-map",
+      "url": "map.png",
+      "width": 1000,
+      "height": 397,
+      "sha256": "a44fb404280b6cd4a34355ef805a9889a26fac51f16257aa41900041410672c9",
+      "byteLength": 20439,
+      "symbolId": 9,
+      "frame": 1,
+      "cropOriginTwips": {
+        "x": 0,
+        "y": 1580
+      }
+    },
+    {
+      "id": "stage-front-post",
+      "url": "front-post.png",
+      "width": 30,
+      "height": 229,
+      "sha256": "9a460425e7213f67fb93e0a292297ac680f76685f2acea82df92f64eb4a59bc8",
+      "byteLength": 1739,
+      "symbolId": 12,
+      "frame": 1,
+      "cropOriginTwips": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "stage-front-panel",
+      "url": "front-panel.png",
+      "width": 79,
+      "height": 48,
+      "sha256": "84b5a649b8157994091621660c7fd865b3013f14aae806c6f4f3881d3e7228c6",
+      "byteLength": 978,
+      "symbolId": 14,
+      "frame": 1,
+      "cropOriginTwips": {
+        "x": 0,
+        "y": 0
+      }
+    }
+  ],
+  "layers": [
+    {
+      "id": "bg",
+      "plane": "bg",
+      "space": "screen",
+      "assetId": "stage-bg",
+      "url": "bg.png",
+      "x": 0.0,
+      "y": 0.0,
+      "width": 800,
+      "height": 600,
+      "depth": 1
+    },
+    {
+      "id": "map",
+      "plane": "map",
+      "space": "world",
+      "assetId": "stage-map",
+      "url": "map.png",
+      "x": 0.0,
+      "y": 203.65000000000003,
+      "width": 1000.0457763671875,
+      "height": 397,
+      "depth": 3
+    },
+    {
+      "id": "front-01",
+      "plane": "front",
+      "space": "world",
+      "assetId": "stage-front-post",
+      "url": "front-post.png",
+      "x": 159.53759689331054,
+      "y": 371.35,
+      "width": 30.001373291015625,
+      "height": 229,
+      "depth": 1,
+      "opticalBounds": {
+        "x": 159.55,
+        "y": 371.35,
+        "width": 29.5,
+        "height": 228.95
+      }
+    },
+    {
+      "id": "front-03",
+      "plane": "front",
+      "space": "world",
+      "assetId": "stage-front-post",
+      "url": "front-post.png",
+      "x": 677.6613136291504,
+      "y": 371.35,
+      "width": 30.001373291015625,
+      "height": 229,
+      "depth": 3,
+      "opticalBounds": {
+        "x": 677.65,
+        "y": 371.35,
+        "width": 29.5,
+        "height": 228.95
+      }
+    },
+    {
+      "id": "front-05",
+      "plane": "front",
+      "space": "world",
+      "assetId": "stage-front-panel",
+      "url": "front-panel.png",
+      "x": 291.54363937377934,
+      "y": 552.95,
+      "width": 79.00361633300781,
+      "height": 48,
+      "depth": 5,
+      "opticalBounds": {
+        "x": 291.55,
+        "y": 552.95,
+        "width": 78.05,
+        "height": 47.35
+      }
+    },
+    {
+      "id": "front-07",
+      "plane": "front",
+      "space": "world",
+      "assetId": "stage-front-panel",
+      "url": "front-panel.png",
+      "x": 228.99077606201172,
+      "y": 552.95,
+      "width": 79.00361633300781,
+      "height": 48,
+      "depth": 7,
+      "opticalBounds": {
+        "x": 229.0,
+        "y": 552.95,
+        "width": 78.05,
+        "height": 47.35
+      }
+    },
+    {
+      "id": "front-09",
+      "plane": "front",
+      "space": "world",
+      "assetId": "stage-front-panel",
+      "url": "front-panel.png",
+      "x": 417.0493843078613,
+      "y": 552.95,
+      "width": 79.00361633300781,
+      "height": 48,
+      "depth": 9,
+      "opticalBounds": {
+        "x": 417.05,
+        "y": 552.95,
+        "width": 78.05,
+        "height": 47.35
+      }
+    },
+    {
+      "id": "front-11",
+      "plane": "front",
+      "space": "world",
+      "assetId": "stage-front-panel",
+      "url": "front-panel.png",
+      "x": 354.49652099609375,
+      "y": 552.95,
+      "width": 79.00361633300781,
+      "height": 48,
+      "depth": 11,
+      "opticalBounds": {
+        "x": 354.5,
+        "y": 552.95,
+        "width": 78.05,
+        "height": 47.35
+      }
+    },
+    {
+      "id": "front-13",
+      "plane": "front",
+      "space": "world",
+      "assetId": "stage-front-panel",
+      "url": "front-panel.png",
+      "x": 891.5711051940918,
+      "y": 552.95,
+      "width": 79.00361633300781,
+      "height": 48,
+      "depth": 13,
+      "opticalBounds": {
+        "x": 891.55,
+        "y": 552.95,
+        "width": 78.05,
+        "height": 47.35
+      }
+    },
+    {
+      "id": "front-15",
+      "plane": "front",
+      "space": "world",
+      "assetId": "stage-front-panel",
+      "url": "front-panel.png",
+      "x": 829.0182418823242,
+      "y": 552.95,
+      "width": 79.00361633300781,
+      "height": 48,
+      "depth": 15,
+      "opticalBounds": {
+        "x": 829.0,
+        "y": 552.95,
+        "width": 78.05,
+        "height": 47.35
+      }
+    },
+    {
+      "id": "front-17",
+      "plane": "front",
+      "space": "world",
+      "assetId": "stage-front-panel",
+      "url": "front-panel.png",
+      "x": 1017.0768501281738,
+      "y": 552.95,
+      "width": 79.00361633300781,
+      "height": 48,
+      "depth": 17,
+      "opticalBounds": {
+        "x": 1017.05,
+        "y": 552.95,
+        "width": 78.05,
+        "height": 47.35
+      }
+    },
+    {
+      "id": "front-19",
+      "plane": "front",
+      "space": "world",
+      "assetId": "stage-front-panel",
+      "url": "front-panel.png",
+      "x": 954.5239868164062,
+      "y": 552.95,
+      "width": 79.00361633300781,
+      "height": 48,
+      "depth": 19,
+      "opticalBounds": {
+        "x": 954.5,
+        "y": 552.95,
+        "width": 78.05,
+        "height": 47.35
+      }
+    },
+    {
+      "id": "front-21",
+      "plane": "front",
+      "space": "world",
+      "assetId": "stage-front-panel",
+      "url": "front-panel.png",
+      "x": -42.97167282104493,
+      "y": 552.95,
+      "width": 79.00361633300781,
+      "height": 48,
+      "depth": 21,
+      "opticalBounds": {
+        "x": -42.94999999999999,
+        "y": 552.95,
+        "width": 78.05,
+        "height": 47.35
+      }
+    },
+    {
+      "id": "front-23",
+      "plane": "front",
+      "space": "world",
+      "assetId": "stage-front-panel",
+      "url": "front-panel.png",
+      "x": -105.5245361328125,
+      "y": 552.95,
+      "width": 79.00361633300781,
+      "height": 48,
+      "depth": 23,
+      "opticalBounds": {
+        "x": -105.5,
+        "y": 552.95,
+        "width": 78.05,
+        "height": 47.35
+      }
+    }
+  ]
+}

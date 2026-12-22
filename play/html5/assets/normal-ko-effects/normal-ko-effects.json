@@ -1,0 +1,260 @@
+{
+  "schema": "bvn33-normal-ko-effects/v1",
+  "source": {
+    "effectSha256": "4aadb18ae015df5907876504f6b61c108ea8c401c1c4fb48b3ebe813ba05a2cc",
+    "ffdecJarSha256": "3f1b1993a8ab34d4910192931236074d2c69db23e23d69cd16848c851b1995c3"
+  },
+  "effectFpsDefault": 30,
+  "effects": {
+    "ko-impact": {
+      "symbolId": 217,
+      "className": "xg_hitover",
+      "sourceFrameCount": 24,
+      "frameCells": [
+        0,
+        0,
+        1,
+        1,
+        2,
+        2,
+        2,
+        3,
+        3,
+        3,
+        4,
+        4,
+        4,
+        5,
+        5,
+        6,
+        6,
+        7,
+        7,
+        8,
+        8,
+        9
+      ],
+      "firstVisibleSourceFrame": 1,
+      "lastVisibleSourceFrame": 22,
+      "removeBeforeSourceFrame": 23,
+      "firstAnimateRepeatsFirstVisible": true,
+      "blendMode": "normal",
+      "direction": 1,
+      "playerLayer": true,
+      "anchor": "loser-x-y",
+      "trigger": "normal-ko-impact",
+      "art": {
+        "file": "ko-impact.png",
+        "mimeType": "image/png",
+        "width": 3210,
+        "height": 1444,
+        "byteLength": 240268,
+        "sha256": "bd1ced51d37004819c6266ba77e83bcc9929eb3e66aa923345be4d918cb89d47",
+        "cells": [
+          {
+            "sourceFrame": 1,
+            "sx": 1,
+            "sy": 1,
+            "width": 640,
+            "height": 720,
+            "x": -344.05,
+            "y": -349.45
+          },
+          {
+            "sourceFrame": 3,
+            "sx": 643,
+            "sy": 1,
+            "width": 640,
+            "height": 720,
+            "x": -344.05,
+            "y": -349.45
+          },
+          {
+            "sourceFrame": 5,
+            "sx": 1285,
+            "sy": 1,
+            "width": 640,
+            "height": 720,
+            "x": -344.05,
+            "y": -349.45
+          },
+          {
+            "sourceFrame": 8,
+            "sx": 1927,
+            "sy": 1,
+            "width": 640,
+            "height": 720,
+            "x": -344.05,
+            "y": -349.45
+          },
+          {
+            "sourceFrame": 11,
+            "sx": 2569,
+            "sy": 1,
+            "width": 640,
+            "height": 720,
+            "x": -344.05,
+            "y": -349.45
+          },
+          {
+            "sourceFrame": 14,
+            "sx": 1,
+            "sy": 723,
+            "width": 640,
+            "height": 720,
+            "x": -344.05,
+            "y": -349.45
+          },
+          {
+            "sourceFrame": 16,
+            "sx": 643,
+            "sy": 723,
+            "width": 640,
+            "height": 720,
+            "x": -344.05,
+            "y": -349.45
+          },
+          {
+            "sourceFrame": 18,
+            "sx": 1285,
+            "sy": 723,
+            "width": 640,
+            "height": 720,
+            "x": -344.05,
+            "y": -349.45
+          },
+          {
+            "sourceFrame": 20,
+            "sx": 1927,
+            "sy": 723,
+            "width": 640,
+            "height": 720,
+            "x": -344.05,
+            "y": -349.45
+          },
+          {
+            "sourceFrame": 22,
+            "sx": 2569,
+            "sy": 723,
+            "width": 640,
+            "height": 720,
+            "x": -344.05,
+            "y": -349.45
+          }
+        ]
+      },
+      "sound": null
+    },
+    "ko-floor-low": {
+      "symbolId": 261,
+      "className": "xg_hitfloor_low",
+      "sourceFrameCount": 14,
+      "frameCells": [
+        0,
+        0,
+        1,
+        1,
+        2,
+        2,
+        3,
+        3,
+        4,
+        4,
+        5,
+        5
+      ],
+      "firstVisibleSourceFrame": 1,
+      "lastVisibleSourceFrame": 12,
+      "removeBeforeSourceFrame": 13,
+      "firstAnimateRepeatsFirstVisible": true,
+      "blendMode": "normal",
+      "direction": 1,
+      "playerLayer": true,
+      "anchor": "loser-x-y",
+      "trigger": "floor-impact",
+      "art": {
+        "file": "ko-floor-low.png",
+        "mimeType": "image/png",
+        "width": 582,
+        "height": 300,
+        "byteLength": 14838,
+        "sha256": "aa1bb3b2e3f528111d83f9e65514bd0c891966aa1fe245a4a3906dba787bf860",
+        "cells": [
+          {
+            "sourceFrame": 1,
+            "sx": 1,
+            "sy": 1,
+            "width": 192,
+            "height": 148,
+            "x": -95.0,
+            "y": -116.0
+          },
+          {
+            "sourceFrame": 3,
+            "sx": 195,
+            "sy": 1,
+            "width": 192,
+            "height": 148,
+            "x": -95.0,
+            "y": -116.0
+          },
+          {
+            "sourceFrame": 5,
+            "sx": 389,
+            "sy": 1,
+            "width": 192,
+            "height": 148,
+            "x": -95.0,
+            "y": -116.0
+          },
+          {
+            "sourceFrame": 7,
+            "sx": 1,
+            "sy": 151,
+            "width": 192,
+            "height": 148,
+            "x": -95.0,
+            "y": -116.0
+          },
+          {
+            "sourceFrame": 9,
+            "sx": 195,
+            "sy": 151,
+            "width": 192,
+            "height": 148,
+            "x": -95.0,
+            "y": -116.0
+          },
+          {
+            "sourceFrame": 11,
+            "sx": 389,
+            "sy": 151,
+            "width": 192,
+            "height": 148,
+            "x": -95.0,
+            "y": -116.0
+          }
+        ]
+      },
+      "sound": {
+        "key": "ko-floor-low",
+        "file": "ko-floor-low.wav",
+        "soundId": 22,
+        "soundClass": "snd_hitfloor_low",
+        "mimeType": "audio/wav",
+        "rate": 22050,
+        "channels": 1,
+        "pcmFrames": 15296,
+        "swfSeekSamples": 1671,
+        "sourceMp3Sha256": "4d93bac8ec8f8ed5b693a28dc73e4494d35e37111ef7313440887a1394db9a2f",
+        "byteLength": 30636,
+        "sha256": "671149596cb69a2124df622adad085a81fa92c3e6d00c4beef0f8eb1b5a0715a",
+        "trigger": {
+          "track": "effect-start",
+          "event": "floor-impact",
+          "effectSymbol": 261
+        }
+      }
+    }
+  }
+}

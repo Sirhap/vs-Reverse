@@ -1,0 +1,123 @@
+{
+  "schema": "bvn33-garra-assist-audio/v1",
+  "id": "garra",
+  "rootFrames": 85,
+  "mainSha256": "5ddf9410af93872c2b988af81e2580d466cc0f87d5e885198687f129cc00ba3e",
+  "sourceSha256": "505853112b576cfb3d13c0d49018d4c4ecceb197fda268151adb2ebfc047d3df",
+  "effectSha256": "4aadb18ae015df5907876504f6b61c108ea8c401c1c4fb48b3ebe813ba05a2cc",
+  "nativeRootStartFrames": [
+    43,
+    47
+  ],
+  "silentRootFrames": [
+    38,
+    44
+  ],
+  "defaultVolume": 0.7,
+  "cues": [
+    {
+      "key": "root-43",
+      "file": "garra-root-43.wav",
+      "definitionMovie": "assets/fighter/fz/gaara.swf",
+      "soundId": 27,
+      "rate": 22050,
+      "channels": 1,
+      "pcmFrames": 11520,
+      "decodedFrames": 11520,
+      "seekSamples": 0,
+      "outPoint44100": null,
+      "byteLength": 23084,
+      "sourceMp3Sha256": "2bff255998c7a222b8cfd3ee4020f416b1046a9e95d6a630504ebbc9561e44ad",
+      "nonFrameSuffixHex": "",
+      "pcmSha256": "2375dea9539fd8ee3c3802d8cca30f796947200cf7f69b7a37eeae9b0e3e0678",
+      "sha256": "ae65aa4d608f9a8c50474d70fd0895a6d69f636e0d7eb490cb02585c29858b84",
+      "triggers": [
+        {
+          "event": "root-start-sound",
+          "rootFrame": 43,
+          "startSoundHex": "1b0000"
+        }
+      ]
+    },
+    {
+      "key": "root-47",
+      "file": "garra-root-47.wav",
+      "definitionMovie": "assets/fighter/fz/gaara.swf",
+      "soundId": 53,
+      "rate": 11025,
+      "channels": 1,
+      "pcmFrames": 4130,
+      "decodedFrames": 6912,
+      "seekSamples": 1661,
+      "outPoint44100": null,
+      "byteLength": 8304,
+      "sourceMp3Sha256": "70f2a806345bd1e6145c5c5ef8b9ab49f8ed90a8bb464ccc26a30fadaf29fcd8",
+      "nonFrameSuffixHex": "",
+      "pcmSha256": "753935ff84d69706c969856e60a520110ec191654962a29ebc2f07b176d55c06",
+      "sha256": "7ed74f9a230c074178da260aa2240fa34bf37cf16850c65c2770106d4f16fd2a",
+      "triggers": [
+        {
+          "event": "root-start-sound",
+          "rootFrame": 47,
+          "startSoundHex": "350000"
+        }
+      ]
+    },
+    {
+      "key": "portal",
+      "file": "garra-portal.wav",
+      "definitionMovie": "assets/effect.swf",
+      "soundId": 10,
+      "rate": 22050,
+      "channels": 1,
+      "pcmFrames": 8992,
+      "decodedFrames": 11520,
+      "seekSamples": 1671,
+      "outPoint44100": null,
+      "byteLength": 18028,
+      "sourceMp3Sha256": "8ed79d5bb0561118cfcbf6e3dfd0593f6e9275ea2dd5829f6d490dc0d391e14a",
+      "nonFrameSuffixHex": "",
+      "pcmSha256": "a57b40f1bd729831a77f3ed897b026dfdad4e95e3b45cfabe41a5d8b38420ba1",
+      "sha256": "254a03ae1be2b6c1c87348e16a8a4de71b54316926bd24e8d6e16f9a6f745949",
+      "triggers": [
+        {
+          "event": "portal-enter",
+          "rootFrame": 2,
+          "beforeRootPlayback": true,
+          "effectSymbol": 776
+        },
+        {
+          "event": "portal-finish",
+          "rootFrame": 84,
+          "beforeRemoval": true,
+          "effectSymbol": 776
+        }
+      ]
+    },
+    {
+      "key": "bisha",
+      "file": "garra-bisha.wav",
+      "definitionMovie": "assets/effect.swf",
+      "soundId": 8,
+      "rate": 11025,
+      "channels": 1,
+      "pcmFrames": 13248,
+      "decodedFrames": 13248,
+      "seekSamples": 0,
+      "outPoint44100": null,
+      "byteLength": 26540,
+      "sourceMp3Sha256": "e2ccaad9346647210e78085f75becafb114e4271e8d16fc3a4cc92fef6cc963d",
+      "nonFrameSuffixHex": "ff03140000001e",
+      "pcmSha256": "3aa1a1375d5b795dab14e32fbba4f4ace2da8182835ce495cb92dd9d33f76c94",
+      "sha256": "3fd08b8a398f8410854e3c17ed530a8afda10b30e484e2ad4e5eaeb18e502740",
+      "triggers": [
+        {
+          "event": "bisha-start",
+          "rootFrame": 16,
+          "super": false,
+          "effectSymbol": 842
+        }
+      ]
+    }
+  ]
+}

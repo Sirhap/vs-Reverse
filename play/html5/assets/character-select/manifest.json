@@ -1,0 +1,206 @@
+{
+  "schema": "bvn33-stock-character-select-chrome/v1",
+  "view": {
+    "width": 800,
+    "height": 600
+  },
+  "assets": {
+    "background": {
+      "symbolId": 72,
+      "path": "background.png",
+      "width": 800,
+      "height": 600,
+      "sha256": "fae01b34df53949371af6c24f739cb8e40f42131a3f0d25b8613cced6cee51dc",
+      "rgbaSha256": "61dbba387fa5d299f71242103edae240dafb366f490cb25dffe1391bd4917ad3"
+    },
+    "header": {
+      "symbolId": 74,
+      "path": "header.png",
+      "width": 465,
+      "height": 96,
+      "sha256": "315321d16be8acf4cdb81937e400b33f8cf9ca6c55334bc7aaf0678bdf1725c6",
+      "rgbaSha256": "10f8f026c4d62e5b9d205380785c834770561c8d2313f4a2e52c6de3d0bfb803"
+    },
+    "tile-outline": {
+      "symbolId": 78,
+      "path": "tile-outline.png",
+      "width": 60,
+      "height": 60,
+      "sha256": "8f5c947563b1d78192d3bae13bfe17507fbe6dfcb7303ecdf96749479f171798",
+      "rgbaSha256": "624339965969f252093b307c37db7fc6282333531faaf29756ee60e39a58e461"
+    },
+    "cursor-p1": {
+      "symbolId": 102,
+      "path": "cursor-p1.png",
+      "width": 95,
+      "height": 111,
+      "sha256": "3924b96290fd2b7fadba4c7e9f6e5003cbc03d32038b8b76a98292c8c4ff1052",
+      "rgbaSha256": "95ea918b6c5c65229ae6289ebaabc727d2f4782f1880e3ec5aba2be76616f7ab"
+    },
+    "cursor-p2": {
+      "symbolId": 104,
+      "path": "cursor-p2.png",
+      "width": 101,
+      "height": 111,
+      "sha256": "b5085affeafedca43f8fcfdb08a8b6c4349e7b2c0b80573fb4c05bf373c0b784",
+      "rgbaSha256": "d38f0248b8e622574d3b4079e8db97283959b1c44894973143711ce9e29b4838"
+    },
+    "panel-p1": {
+      "symbolId": 86,
+      "path": "panel-p1.png",
+      "width": 253,
+      "height": 70,
+      "sha256": "0a0dc38c0e1c01eabab2cfed4f91087217009f3fd8fa62eacf0edf1aeb1c2ee8",
+      "rgbaSha256": "e1f19688d4d07e30703958192b9df2de5a49d32ce1a4fcb5e7ce7cc4d39412b7"
+    },
+    "panel-p2": {
+      "symbolId": 83,
+      "path": "panel-p2.png",
+      "width": 253,
+      "height": 70,
+      "sha256": "0bc6fb7de705576afc7033d87d9b0daabe0b87ab3c2326683c6165b0083e4fbc",
+      "rgbaSha256": "073504edc2ae740dcbca9ae8ea3c4e6ecd19199524c504969e671b78f857ed22"
+    }
+  },
+  "layout": {
+    "baseOrder": [
+      {
+        "assetId": "background",
+        "x": 0,
+        "y": 0
+      },
+      {
+        "assetId": "header",
+        "x": 183,
+        "y": 12.95
+      }
+    ],
+    "tile": {
+      "outline": {
+        "assetId": "tile-outline",
+        "x": -4.5,
+        "y": -4.75
+      },
+      "portrait": {
+        "x": 0,
+        "y": 0,
+        "width": 50,
+        "height": 50
+      }
+    },
+    "seatOrder": [
+      1,
+      2
+    ],
+    "seats": {
+      "1": {
+        "cursor": {
+          "assetId": "cursor-p1",
+          "x": -18,
+          "y": -26
+        },
+        "group": {
+          "x": 10,
+          "y": 520,
+          "panelAssetId": "panel-p1",
+          "captionAlign": "right"
+        },
+        "bigFace": {
+          "x": 4.75,
+          "y": 4.75,
+          "scaleX": 1,
+          "width": 245,
+          "height": 62,
+          "clipLocal": [
+            [
+              243.4,
+              60.5
+            ],
+            [
+              0.0,
+              60.5
+            ],
+            [
+              0.0,
+              0.0
+            ],
+            [
+              211.85,
+              0.0
+            ],
+            [
+              243.4,
+              24.55
+            ]
+          ]
+        }
+      },
+      "2": {
+        "cursor": {
+          "assetId": "cursor-p2",
+          "x": -24,
+          "y": -26
+        },
+        "group": {
+          "x": 535,
+          "y": 520,
+          "panelAssetId": "panel-p2",
+          "captionAlign": "left"
+        },
+        "bigFace": {
+          "x": 248.6,
+          "y": 4.75,
+          "scaleX": -1,
+          "width": 245,
+          "height": 62,
+          "clipLocal": [
+            [
+              243.4,
+              60.5
+            ],
+            [
+              0.0,
+              60.5
+            ],
+            [
+              0.0,
+              0.0
+            ],
+            [
+              211.85,
+              0.0
+            ],
+            [
+              243.4,
+              24.55
+            ]
+          ]
+        }
+      }
+    },
+    "cursorConfirm": {
+      "rootId": 106,
+      "start": 5,
+      "finish": 13,
+      "fps": 30,
+      "addRGB": [
+        0,
+        67,
+        133,
+        200,
+        160,
+        120,
+        80,
+        40,
+        0
+      ]
+    }
+  },
+  "source": {
+    "game": "BVN 3.3",
+    "mainBinaryId": 2210,
+    "sha256": "ec01c4f354a074569c97590a21136b069db1ab67e82beba0498ba7639d275749",
+    "rootSymbolId": 75,
+    "ffdecJarSha256": "3f1b1993a8ab34d4910192931236074d2c69db23e23d69cd16848c851b1995c3"
+  }
+}

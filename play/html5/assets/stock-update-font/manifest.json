@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "source": {
+    "fontPngSha256": "3f08a98fa30fd9edd4d9840fb479c73f65f5edb8dff0059e4e4e4182ba950668",
+    "fontXmlSha256": "a2ad49c46fcc1537d0da41d1b7c436edf7c567d2196f18e5f4df15d3f9d3e3be",
+    "mainSha256": "5ddf9410af93872c2b988af81e2580d466cc0f87d5e885198687f129cc00ba3e"
+  },
+  "words": {
+    "OK": {
+      "height": 44,
+      "name": "ok.png",
+      "rgbaSha256": "2df1fbdb7476c0dd3498ee6e706ed374f7cb3ce1af196565914aba27ab7e0d57",
+      "sha256": "e3865b5ec3e9cc82b5b1e8b4f950b1e279ad757be5ce97d16ea84dec71d96066",
+      "width": 60
+    },
+    "UPDATE": {
+      "height": 44,
+      "name": "update.png",
+      "rgbaSha256": "d5b08a0bb1bcf49cee5e3226332d5754f12d737095246009dc946529f5649992",
+      "sha256": "66c3bfba56d0ec6e9899ab0f780be32ef584c6af7b4dbf8b5a5cc82154e6f031",
+      "width": 144
+    }
+  }
+}

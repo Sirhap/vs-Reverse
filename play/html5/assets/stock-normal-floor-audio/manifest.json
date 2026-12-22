@@ -1,0 +1,15 @@
+{
+  "schema": "bvn33-stock-normal-floor-audio/v1",
+  "effectSha256": "4aadb18ae015df5907876504f6b61c108ea8c401c1c4fb48b3ebe813ba05a2cc",
+  "effectSymbol": 543,
+  "soundId": 16,
+  "soundClass": "snd_hitfloor",
+  "file": "normal-floor.wav",
+  "sha256": "079ce997dfc6350c12f5a622f23c3907d159fc0e70d627c61ed7cdefcc6a69a0",
+  "sourceMp3Sha256": "cf158075ad07fb3caf189e48e52db631f7c0cfe7b979c3d9f6159c1c8bbf5030",
+  "byteLength": 52568,
+  "rate": 22050,
+  "channels": 1,
+  "pcmFrames": 26262,
+  "swfSeekSamples": 1671
+}
