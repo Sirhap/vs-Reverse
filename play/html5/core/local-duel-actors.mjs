@@ -161,7 +161,7 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
     const priorMove = { ...actor.move, actor: { ...actor.move.actor, x: actor.x, y: actor.y },
       jumpState: actor.move.jumpState ? { ...actor.move.jumpState, x: actor.x, y: actor.y } : null };
     const next = stepJumpPreview(priorMove, sample, { world: tick, animation, targetX: opponent.x,
-      stage:context.stage, camera: stageCamera(camera), enabled:context.actionEnabled!==false, jumpEnabled: accepted.includes("jump") });
+      stage:context.stage, camera: stageCamera(camera), fighterSpeed:context.fighterSpeed, enabled:context.actionEnabled!==false, jumpEnabled: accepted.includes("jump") });
     return bakeMove(actor, next, animation);
   };
   return (actor,opponent,sample,context)=>
@@ -169,6 +169,8 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
 }
 
 export function localStockDrawable(actor) {
+  if(actor.active==="sai-hurt")return {...actor,timeline:"hurt",visualFrame:actor.frame};
+  if(actor.active==="sai-fall"||actor.active==="sai-land")return {...actor,timeline:"jump",visualFrame:actor.frame};
   if(actor.active==="zhao3-interrupted")return {...actor,timeline:"hurt",visualFrame:actor.frame};
   if(actor.active==="zhao3-hurt"||actor.active==="zhao3-fly"){
     if(actor.frame>=777&&actor.frame<=789)return {...actor,timeline:"hurt",visualFrame:Math.min(784,actor.frame)};

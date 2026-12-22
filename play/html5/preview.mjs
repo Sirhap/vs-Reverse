@@ -52,14 +52,16 @@ const HOME_PREVIEW_LABELS={fighter:["一护","鸣人"],assist:["魂","我爱罗"
 function boundedHomeSelection(modeLabel,mapConfirmLabel,{rukia=false,training=false}={}){
   return {
     enableStockRandom:true,mapConfirmLabel,
-    canConfirmSelection({stage,seat,id,fighters}){
-      if(training&&stage==="map"&&(id==="liuhunjie"||id==="muyecun")&&fighters?.[0]==="ichigo")return true;
+    canConfirmSelection({stage,seat,id,fighters,assists}){
+      if(training&&stage==="assist"&&seat===1&&fighters?.[0]==="ichigo"&&id==="sai")return true;
+      if(training&&stage==="map"&&assists?.[0]!=="sai"&&(id==="liuhunjie"||id==="muyecun")&&fighters?.[0]==="ichigo")return true;
       return typeof id==="string"&&id===HOME_PREVIEW_LINEUP[stage]?.[seat-1]||
         rukia&&stage==="fighter"&&seat===1&&id==="rukia";
     },
-    onUnsupportedSelection({stage,seat,fighters,randomTile,poolHasSupported,previewId,name}){
+    onUnsupportedSelection({stage,seat,fighters,assists,randomTile,poolHasSupported,previewId,name}){
       const required=rukia&&stage==="fighter"&&seat===1?"一护或露琪亚（义骸）":
-        training&&stage==="map"&&fighters?.[0]==="ichigo"?"现世、流魂街或木叶村":HOME_PREVIEW_LABELS[stage]?.[seat-1];
+        training&&stage==="assist"&&seat===1&&fighters?.[0]==="ichigo"?"魂或佐井":
+        training&&stage==="map"&&fighters?.[0]==="ichigo"&&assists?.[0]!=="sai"?"现世、流魂街或木叶村":HOME_PREVIEW_LABELS[stage]?.[seat-1];
       if(stage==="map"&&previewId==="random"){showCpuNotice(`随机抽到「${name}」，此地图在当前对局尚不能入场。可再抽一次，或用箭头选${required}。`);return;}
       if(randomTile&&poolHasSupported===false){showCpuNotice(`这个随机分类没有可入场的${stage==="fighter"?"角色":"援助"}。仍可浏览，${modeLabel}请选择${required}。`);return;}
       showCpuNotice(`该选项暂不可用。${modeLabel}预览请选择${required}，其他选项仍可浏览。`);
@@ -983,7 +985,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
     async function preparePractice(){
       if(mode!=="training-title"){
         const loader=await import("./core/original-training-loading-boundary.mjs");
-        loading=await loader.loadOriginalTrainingLoadingBoundary(ctx,{allowRukia:homeGuard,admitVillage:homeGuard});
+        loading=await loader.loadOriginalTrainingLoadingBoundary(ctx,{allowSai:homeGuard,allowRukia:homeGuard,admitVillage:homeGuard});
         if(!loading){return false;}
       }
       if(mode==="training-fight"){
@@ -1080,7 +1082,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
           if((showAssists&&!art)||(showEnergy&&!stamina)){
             for(const p of [hudPack,ichigoFx,narutoFx,pause,companion])p?.dispose?.();return false;
           }
-          assistHud={painter:art,stamina,dispose:()=>companion.dispose()};
+          assistHud={saiPainter:speed=>painter.createStockTrainingAssistHud(hudPack,companion,speed),painter:art,stamina,dispose:()=>companion.dispose()};
         }
         if(hitstopPause&&(!pause||kon||garra)||narutoGuard&&(kon||garra)){
           for(const p of [hudPack,ichigoFx,narutoFx,pause,assistHud])p?.dispose?.();return false;

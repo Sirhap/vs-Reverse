@@ -9,12 +9,15 @@ const sourceHashes=Object.freeze({
   "assist-face-edge":"61ff430a1921eb53f07d425c525b92a14e781d9809e79d9d9f252414b279be5e",
   "assist-fill":"b706a394da9d0ae23c51e491a1dad4acbff11d4a3c7a32b24a6fcbaa2d84af5c",
 });
-const ids=Object.freeze(["kon","garra"]),freeze=Object.freeze;
+import {isSaiSpeedMedia} from "./original-stock-sai-speed.mjs";
+const freeze=Object.freeze;
 const at=(ctx,p,fn,sx=p.scaleX??1,sy=1)=>{
   ctx.save();try{ctx.translate(p.x,p.y);ctx.scale(sx,sy);fn();}finally{ctx.restore();}
 };
 
-export function createStockTrainingAssistHud(base,companion){
+export function createStockTrainingAssistHud(base,companion,sai=null){
+  if(sai&&!isSaiSpeedMedia(sai))return null;
+  const ids=sai?["sai","garra"]:["kon","garra"];
   const live=()=>isVerifiedOriginalBattleHud(base)&&
     isVerifiedOriginalBattleGaugeCompanion(companion);
   if(!live()||typeof globalThis.OffscreenCanvas!=="function")return null;
@@ -30,7 +33,7 @@ export function createStockTrainingAssistHud(base,companion){
   };
   const portraits=ids.map(id=>{
     const c=new OffscreenCanvas(58,51),ctx=c.getContext("2d");
-    ctx.imageSmoothingEnabled=false;ctx.drawImage(image("assist-face-"+id),0,0,50,50);
+    ctx.imageSmoothingEnabled=false;ctx.drawImage(id==="sai"?sai.face:image("assist-face-"+id),0,0,50,50);
     ctx.globalCompositeOperation="destination-in";paint(ctx,"assist-face-mask");
     return c;
   });

@@ -59,7 +59,7 @@ export function stepStockWalk(actor, {
   right = false,
   actionEnabled = true,
   animate = false,
-  targetX,
+  targetX, fighterSpeed,
 } = {}) {
   const spec = profile(actor.id);
   if (actor.pose !== "idle" && actor.pose !== "walk") throw new TypeError("Stock walk only supports idle or walk");
@@ -73,7 +73,7 @@ export function stepStockWalk(actor, {
       frame = spec.walkStart;
     }
     facing = direction;
-    vecX = spec.speed * facing;
+    vecX = (fighterSpeed??spec.speed) * facing;
     vecY = 0;
   } else if (pose === "walk") {
     // No direction or locked action returns to standing after prior movement.

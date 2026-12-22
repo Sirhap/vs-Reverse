@@ -94,7 +94,7 @@ export function stepJumpPreview(state, sample = {}, {
   world = state.evidence.tick + 1, animation = false, targetX, camera,
   enabled = true, jumpEnabled = true, stage = XIANSHI_STAGE,
   speedPlusDefault = DEFAULT_STAGE_SPEED_PLUS, speedPlus = speedPlusDefault,
-  actorSpeedPlus = speedPlus,
+  actorSpeedPlus = speedPlus, fighterSpeed,
 } = {}) {
   if (!Number.isSafeInteger(world) || world < 1 || world <= state.evidence.tick) {
     throw new RangeError("world callback must advance monotonically");
@@ -104,7 +104,7 @@ export function stepJumpPreview(state, sample = {}, {
   const old = state.actor;
   const active = state.jumpState;
   const options = { stage, camera: prepareStageCamera(camera), enabled,
-    speedPlusDefault, speedPlus, actorSpeedPlus };
+    speedPlusDefault, speedPlus, actorSpeedPlus, fighterSpeed };
   const fixed = stepStockJumpPhysics(active ?? toJumpActor(old), options);
   let releaseRequired = input.jump && state.releaseRequired;
   let jumpState = null;
@@ -154,7 +154,7 @@ export function stepJumpPreview(state, sample = {}, {
     }
   } else {
     actor = stepStockWalk(projectWalk(old, fixed), {
-      left: input.left, right: input.right, actionEnabled: enabled, animate: animation, targetX,
+      left: input.left, right: input.right, actionEnabled: enabled, animate: animation, targetX, fighterSpeed,
     });
   }
 

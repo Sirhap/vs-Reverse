@@ -15,7 +15,7 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
   let sourceEvents=[], paint=null, mouseSlot=-1, touch=null;
   let stage="fighter", fighterChoices=null, assistChoices=null, mapConfirmButton=null, mapConfirmAt=null;
   if(mapConfirmLabel)signal.addEventListener("abort",()=>mapConfirmButton?.remove(),{once:true});
-  const admitChoice=canConfirmSelection?choice=>canConfirmSelection({...choice,stage,fighters:fighterChoices}):undefined;
+  const admitChoice=canConfirmSelection?choice=>canConfirmSelection({...choice,stage,fighters:fighterChoices,assists:assistChoices}):undefined;
   let transfer=loading?.transfer.createStockSelectionLoadingTransfer(mode)??null;
   let mapBeforeConfirm=null,transferBeforeConfirm=null,mapLoadFailed=false;
   let loadingState=null, loadingFrame=1, transferRows=[], transferSignature="";
@@ -161,7 +161,7 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
           stage="loading";loadingState=next;touch=null;mouseSlot=-1;mapBeforeConfirm=null;transferBeforeConfirm=null;
           input.teardown();
           if(loading.resources)executor=loading.resources.create({loadFighterPacks:loading.resources.load,
-            loadKonPacks:loading.resources.loadKon,
+            loadKonPacks:loading.resources.loadKon,loadSaiPacks:loading.resources.loadSai,
             loadGarraPacks:loading.resources.loadGarra,
             loadMapPack:loading.resources.loadMap,
             loadBgmTrack:loading.resources.loadBgm,mode,
@@ -188,7 +188,7 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
       sourceEvents=[...sourceEvents,...board.events].slice(-64);
       for(const e of board.events){
         if(e.soundId)audio.play(e.soundId);
-        if(e.type==="selection-boundary")onUnsupportedSelection?.({...e,stage,fighters:fighterChoices});
+        if(e.type==="selection-boundary")onUnsupportedSelection?.({...e,stage,fighters:fighterChoices,assists:assistChoices});
       }
       const proceed=stage==="fighter"&&assist&&board.events.find(e=>e.type==="init-assist");
       if(proceed){

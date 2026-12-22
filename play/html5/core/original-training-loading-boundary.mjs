@@ -1,3 +1,4 @@
+import {loadTrainingSaiResources} from "./original-training-sai-resources.mjs";
 import {loadOriginalRukiaTrainingResource} from "./original-rukia-training-resources.mjs";
 // Source-backed Mode40 loading pipeline. This bounded verified fixture has
 // no battle build authority and never substitutes unsupported roster choices.
@@ -21,13 +22,13 @@ import {loadOriginalMode40LiuhunjiePack} from "./original-mode40-liuhunjie-resou
 import {loadOriginalFightBgmTrack} from "./original-stock-fight-bgm.mjs";
 
 const trainingMapLoaders=new Map([["xianshi",loadOriginalMode21XianshiPack],["liuhunjie",loadOriginalMode40LiuhunjiePack],["muyecun",loadOriginalMode40MuyecunPack]]);
-function admitChoice(choice,{allowRukia,admitVillage}){
+function admitChoice(choice,{allowRukia,admitVillage,allowSai}){
   return choice?.mode===40&&choice.fighters?.length===2&&
     (choice.fighters[0]==="ichigo"||(allowRukia&&choice.fighters[0]==="rukia"))&&choice.fighters[1]==="naruto"&&
     (choice.mapId==="xianshi"||(admitVillage&&choice.fighters[0]==="ichigo"&&["liuhunjie","muyecun"].includes(choice.mapId)))&&
-    choice.assists?.length===2&&choice.assists[0]==="kon"&&choice.assists[1]==="garra";
+    choice.assists?.length===2&&(choice.assists[0]==="kon"||allowSai&&choice.assists[0]==="sai"&&choice.fighters[0]==="ichigo"&&choice.mapId==="xianshi")&&choice.assists[1]==="garra";
 }
-export async function loadOriginalTrainingLoadingBoundary(ctx,{allowRukia=false,admitVillage=false}={}){
+export async function loadOriginalTrainingLoadingBoundary(ctx,{allowRukia=false,admitVillage=false,allowSai=false}={}){
   const [chrome,labels,model,sound,transition]=await Promise.all([
     assets.loadOriginalLoadingChrome(),panels.loadOriginalLoadingSelectionPanels(),catalog.loadOriginalLoadingCatalog(),
     audioSource.loadOriginalLoadingAudio(),transitions.loadStockSettlementTransition(transitions.TRANSITION_PIN),
@@ -45,8 +46,8 @@ export async function loadOriginalTrainingLoadingBoundary(ctx,{allowRukia=false,
   if(!motionApi.isVerifiedOriginalLoadingMotion(motion)){dispose();return null;}
   const audio=createStockLoadingAudio(sound);
   return Object.freeze({
-    chrome,panels:labels,catalog:model,state,transfer,motion,audio,admitChoice:choice=>admitChoice(choice,{allowRukia,admitVillage}),
-    resources:Object.freeze({create:createStockLoadingFighterExecutor,load:job=>job.id==="rukia"?loadOriginalRukiaTrainingResource(job):loadOriginalMode21FighterPacks(job),loadKon:loadOriginalMode21KonPacks,
+    chrome,panels:labels,catalog:model,state,transfer,motion,audio,admitChoice:choice=>admitChoice(choice,{allowRukia,admitVillage,allowSai}),
+    resources:Object.freeze({create:createStockLoadingFighterExecutor,load:job=>job.id==="rukia"?loadOriginalRukiaTrainingResource(job):loadOriginalMode21FighterPacks(job),loadKon:loadOriginalMode21KonPacks,loadSai:allowSai?loadTrainingSaiResources:null,
       loadGarra:loadOriginalMode21GarraPacks,loadMap:args=>trainingMapLoaders.get(args.id)?.(args),loadBgm:loadOriginalFightBgmTrack}),
     draw:drawStockLoadingEntrance,
     paintTransition(overlay){

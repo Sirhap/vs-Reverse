@@ -103,7 +103,7 @@ export function readStockJump(state, { jump = false, attack = false, down = fals
 export function pollStockJump(state, controls = {}, {
   enabled = true, preempted = false, externalAction = false,
   speedPlusDefault = DEFAULT_STAGE_SPEED_PLUS,
-  speedPlus = speedPlusDefault, actorSpeedPlus = speedPlus,
+  speedPlus = speedPlusDefault, actorSpeedPlus = speedPlus, fighterSpeed,
 } = {}) {
   if (!state.isAlive || externalAction) return state;
   let s = state;
@@ -133,7 +133,7 @@ export function pollStockJump(state, controls = {}, {
 
   if (enabled && !preempted && s.inAir && s.horizontalAirGrant) {
     const axis = Number(Boolean(controls.right)) - Number(Boolean(controls.left));
-    if (axis) s = { ...s, x: s.x + axis * STOCK_JUMP_PROFILES[s.fighter].speed * actorSpeedPlus };
+    if (axis) s = { ...s, x: s.x + axis * (fighterSpeed??STOCK_JUMP_PROFILES[s.fighter].speed) * actorSpeedPlus };
   }
   return s;
 }
