@@ -8,7 +8,7 @@ assert.equal(root.hostname, "127.0.0.1");
 assert.equal(root.pathname, "/html5/");
 assert(!root.username && !root.password);
 const moduleURL = new URL("core/original-loading-selection-panels.mjs", root).href;
-const imageURL = new URL("original-assets/loading-selection-panels/assist-badge.png", root).href;
+const imageURL = new URL("assets/loading-selection-panels/assist-badge.png", root).href;
 const browser = await chromium.launch({
   executablePath:process.env.CHROMIUM_PATH, headless:true, args:["--no-sandbox"],
 });

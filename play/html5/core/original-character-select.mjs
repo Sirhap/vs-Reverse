@@ -1,7 +1,7 @@
 // Original mode-21 SelectFighterStage chrome only. The genuine roster,
 // portrait masks, transition timing and audio are admitted separately.
 import { readWinnerAssetBytes, winnerDigest } from "./original-winner-actors.mjs";
-const root=new URL("../original-assets/character-select/",import.meta.url);
+const root=new URL("../assets/character-select/",import.meta.url);
 const pin="6a4a06f89f2006b39fe80399ff60242e95740b51a959f0face9b207f2b5dc459";
 const expected=Object.freeze({
   background:[800,600],header:[465,96],"tile-outline":[60,60],"cursor-p1":[95,111],

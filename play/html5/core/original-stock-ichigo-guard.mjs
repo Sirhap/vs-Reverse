@@ -1,7 +1,7 @@
 // First-form Ichigo's five source poses. Naruto's ordinary-hit contact FX stays in its own pack.
 import {readWinnerAssetBytes, winnerDigest} from "./original-winner-actors.mjs";
 
-const ROOT = new URL("../original-assets/stock-ichigo-guard/", import.meta.url);
+const ROOT = new URL("../assets/stock-ichigo-guard/", import.meta.url);
 const MANIFEST = "079d54bb73961c7fb92ab67b409a6d2e455ed7ec6cbc9c7174d17fbcb8ec5a20";
 const PNG = "1f885da4f3b9632f9b2529eca3fdd5094f49a13420f478f80191e99e9bb4366f";
 const SOURCE = "8c5f966b54c4f666b0faa193754e851079fcc6cc5ae67b332af7de17dfdddcb2";

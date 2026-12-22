@@ -82,7 +82,7 @@ export const ORIGINAL_BATTLE_HUD_ASSET_SPECS = Object.freeze([
   Object.freeze({ id: "portrait-naruto", width: 102, height: 64, origin: Object.freeze({ x: 0, y: 0 }),
     member: "assets/face/naruto_m.png", comicType: 1 }),
 ]);
-const locationBase = new URL("../original-assets/", import.meta.url);
+const locationBase = new URL("../assets/", import.meta.url);
 const validHash = (value) => typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
 const ownedPacks = new WeakSet();
 const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
@@ -115,7 +115,7 @@ function resourceBase(baseURL, pageURL) {
   }
   require(["https:", "http:"].includes(root.protocol) && root.origin === page.origin &&
     !root.username && !root.password && !root.search && !root.hash &&
-    /^(?:\/[a-zA-Z0-9_-]+)*\/original-assets\/$/.test(root.pathname), "base-origin");
+    /^(?:\/[a-zA-Z0-9_-]+)*\/assets\/$/.test(root.pathname), "base-origin");
   return root;
 }
 async function resourceBytes(base, path, expectedMime, maxBytes, fetchImpl, signal) {

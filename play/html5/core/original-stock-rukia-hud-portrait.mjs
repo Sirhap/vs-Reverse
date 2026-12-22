@@ -1,6 +1,6 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
-const ROOT=new URL("../original-assets/stock-rukia-hud-portrait/",import.meta.url);
+const ROOT=new URL("../assets/stock-rukia-hud-portrait/",import.meta.url);
 const PIN="b28021eadbfc70a5e92363d1b21f59db0d2c23c47bb2aaa73a5971a06ab8b47d";
 const PNG="5111093e2553cc32d62affcc66b831eb07f1a6d482010b7be47342b355896c62";
 const admitted=new WeakSet();

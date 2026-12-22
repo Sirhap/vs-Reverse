@@ -8,7 +8,7 @@ assert.equal(root.hostname, "127.0.0.1");
 assert.equal(root.pathname, "/html5/");
 assert(!root.username && !root.password);
 const moduleURL = new URL("core/original-kon-actor.mjs",root).href;
-const assetURL = name => new URL("original-assets/kon-actor/" + name,root).href;
+const assetURL = name => new URL("assets/kon-actor/" + name,root).href;
 const browser = await chromium.launch({
   executablePath:process.env.CHROMIUM_PATH,headless:true,args:["--no-sandbox"],
 });

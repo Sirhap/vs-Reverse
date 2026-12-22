@@ -159,7 +159,7 @@ const geometry = {
     [56,451,1124,224,208,-0.05,0.3],
   ],
 };
-const baseURL = "https://private.test/html5/original-assets/";
+const baseURL = "https://private.test/html5/assets/";
 const pageURL = "https://private.test/html5/";
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 function imageHeader(width = 1961, height = 1334) {

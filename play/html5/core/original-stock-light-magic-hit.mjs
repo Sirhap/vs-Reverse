@@ -1,5 +1,5 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
-const base=new URL("../original-assets/stock-light-magic-hit-effects/",import.meta.url);
+const base=new URL("../assets/stock-light-magic-hit-effects/",import.meta.url);
 const PIN="92f5d13bbc86217759da9d096572d70d7cc12a206749e87168bd81f091374055";
 export async function loadOriginalStockLightMagicHit(){
   if(base.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle)return null;

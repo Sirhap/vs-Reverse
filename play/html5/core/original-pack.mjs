@@ -12,7 +12,7 @@ export const ORIGINAL_PACK_PATHS = Object.freeze({
   naruto: "fighters/naruto.png",
 });
 
-const base = new URL("../original-assets/", import.meta.url);
+const base = new URL("../assets/", import.meta.url);
 const sha256Pattern = /^[a-f0-9]{64}$/;
 const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
 const verifiedPacks = new WeakSet();
@@ -130,7 +130,7 @@ function trustedBase(baseURL, pageURL) {
   }
   require((root.protocol === "https:" || root.protocol === "http:") && root.origin === page.origin &&
     !root.username && !root.password && !root.search && !root.hash &&
-    /^(?:\/[a-zA-Z0-9_-]+)*\/original-assets\/$/.test(root.pathname), "base-origin");
+    /^(?:\/[a-zA-Z0-9_-]+)*\/assets\/$/.test(root.pathname), "base-origin");
   return root;
 }
 

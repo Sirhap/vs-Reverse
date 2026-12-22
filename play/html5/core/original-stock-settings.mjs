@@ -1,6 +1,6 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 import {stockSettingsRows} from "./stock-settings-state.mjs";
-const root=new URL("../original-assets/",import.meta.url);
+const root=new URL("../assets/",import.meta.url);
 const pins={
   "stock-settings":"b86d55f317eb161e240e3480009df61563de19a8778b4b5afcec8523bd862d86",
   "stock-settings-font":"41af631db4e7b79d980612a5773d36a69e6159d0d860f49bb23c0cadb68a080d",

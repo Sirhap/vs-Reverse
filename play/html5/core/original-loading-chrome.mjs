@@ -2,7 +2,7 @@
 // progress are driven by the host; no placeholder or baked queue appears here.
 import {readWinnerAssetBytes, winnerDigest} from "./original-winner-actors.mjs";
 
-const base = new URL("../original-assets/loading-chrome/", import.meta.url);
+const base = new URL("../assets/loading-chrome/", import.meta.url);
 const pin = "655ff7425c27e5d6f0e01db301dcdf36fb1e12f361e234de5f27bffc4c9e839c";
 const dimensions = Object.freeze({
   "loading-background": [103, 800, 600],

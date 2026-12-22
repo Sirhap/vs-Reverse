@@ -29,7 +29,7 @@ const authoredCuts = {
 };
 const originY = { ichigo: -45.2, naruto: -49.56800384521485 };
 const ids = Object.keys(ORIGINAL_FIRST_J_ASSETS);
-const locationBase = new URL("../original-assets/", import.meta.url);
+const locationBase = new URL("../assets/", import.meta.url);
 const validHash = (value) => typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
 const ownedPacks = new WeakSet();
 const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
@@ -62,7 +62,7 @@ function resourceBase(baseURL, pageURL) {
   }
   require(["https:", "http:"].includes(root.protocol) && root.origin === page.origin &&
     !root.username && !root.password && !root.search && !root.hash &&
-    /^(?:\/[a-zA-Z0-9_-]+)*\/original-assets\/$/.test(root.pathname), "base-origin");
+    /^(?:\/[a-zA-Z0-9_-]+)*\/assets\/$/.test(root.pathname), "base-origin");
   return root;
 }
 async function resourceBytes(base, path, expectedMime, maxBytes, fetchImpl, signal) {

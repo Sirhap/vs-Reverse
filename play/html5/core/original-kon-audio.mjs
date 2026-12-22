@@ -1,6 +1,6 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
-const base=new URL("../original-assets/kon-audio/",import.meta.url), owned=new WeakMap();
+const base=new URL("../assets/kon-audio/",import.meta.url), owned=new WeakMap();
 const unavailable=Object.freeze({state:"unavailable"});
 const manifestSha="857975f1db878269a9bc527e2092254bd582004a7eb75076c1bb313b78b9c9cc";
 export const ORIGINAL_KON_AUDIO_IDS=Object.freeze([19,44,20,8]);

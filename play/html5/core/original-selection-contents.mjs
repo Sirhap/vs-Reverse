@@ -1,7 +1,7 @@
 // Exact source-authorized stock grid, two genuine portrait atlases, and
 // separately preserved MP3/UI cues. Nothing is emitted until all agree.
 import {readWinnerAssetBytes, winnerDigest} from "./original-winner-actors.mjs";
-const base=new URL("../original-assets/",import.meta.url), owned=new WeakSet();
+const base=new URL("../assets/",import.meta.url), owned=new WeakSet();
 const pins=Object.freeze({
   "character-select/grid.json":"84ce6b3ca171ae30b3d0ad4fd00b89d140dff6291d14d2d444c318f49ef3a7a5",
   "selection-portraits/manifest.json":"eea800437c7fa15ebd03e4574848b2bbd549da6cb0a103e59e60ecdbe533289f",

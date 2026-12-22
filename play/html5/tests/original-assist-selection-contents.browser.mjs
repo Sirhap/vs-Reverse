@@ -10,7 +10,7 @@ assert.equal(preview.pathname, "/html5/");
 assert(!preview.username && !preview.password);
 const fighterURL = new URL("core/original-selection-contents.mjs", preview).href;
 const assistURL = new URL("core/original-assist-selection-contents.mjs", preview).href;
-const assetURL = new URL("original-assets/assist-select/grid.json", preview).href;
+const assetURL = new URL("assets/assist-select/grid.json", preview).href;
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH, headless: true, args: ["--no-sandbox"],

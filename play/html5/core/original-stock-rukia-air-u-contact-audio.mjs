@@ -1,7 +1,7 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 import {getOriginalGarraHitAudioBuffer,loadOriginalGarraHitAudio} from "./original-garra-hit-audio.mjs";
 
-const root=new URL("../original-assets/",import.meta.url);
+const root=new URL("../assets/",import.meta.url);
 const floorPin="c9df7f8d21c46379861fad409b7e836cc2b056b1db9549fac93810c6e9f6b990";
 const voicePin="d979506096c85883c4363277cdefdebcfb417309af5c62f96fa7b56efc1b9c3c";
 const voiceHash="672a664bbc2f5aee68f125f5ba14b686a6fa0114c4f0baf820934a3cef00ea72";

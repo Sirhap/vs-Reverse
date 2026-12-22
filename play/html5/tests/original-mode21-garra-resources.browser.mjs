@@ -9,7 +9,7 @@ assert.equal(root.pathname,"/html5/");
 assert(!root.username&&!root.password);
 const url=name=>new URL(name,root).href;
 const adapter=url("core/original-mode21-garra-resources.mjs");
-const asset=name=>url("original-assets/"+name);
+const asset=name=>url("assets/"+name);
 const browser=await chromium.launch({
   executablePath:process.env.CHROMIUM_PATH,headless:true,args:["--no-sandbox"],
 });
@@ -60,7 +60,7 @@ try {
     conditionalHit:[11025,1,9216],effectSymbols:[776,679],flash:842,
     retired:[false,false,false,false,false],imagesRetired:true,
   });
-  const media=requests.filter(value=>value.includes("/original-assets/"));
+  const media=requests.filter(value=>value.includes("/assets/"));
   assert.equal(new Set(media).size,16);
   assert(media.every(value=>new URL(value).origin===root.origin&&/\.(?:png|wav|json)$/.test(value)));
   const before=requests.length;

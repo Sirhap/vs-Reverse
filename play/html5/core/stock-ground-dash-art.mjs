@@ -1,6 +1,6 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
-const root=new URL("../original-assets/stock-ground-dash/",import.meta.url);
+const root=new URL("../assets/stock-ground-dash/",import.meta.url);
 const manifestPin="b60e3affdbbbad28cf27b5312d0e0b30cce0c3aefdeccd76d52d51cbe72254bb";
 const pins=Object.freeze({
   ichigo:Object.freeze([642,76,193,"e121b8ca8856bbd3798d5067f3c3f3e4c52801f4046dcd707ca81f04d0782a53"]),

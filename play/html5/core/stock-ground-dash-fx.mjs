@@ -1,6 +1,6 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
-const root=new URL("../original-assets/stock-ground-dash-fx/",import.meta.url);
+const root=new URL("../assets/stock-ground-dash-fx/",import.meta.url);
 const manifestPin="53eb8fd0868a5b9878abe03b5cf6dd3f820586cacd6522057f3760456ac64a69";
 const pcmHash="5505d0d645b40478393b9cbe88e4b0479a5fcae63ba1e08c1df097c9184d1766";
 const effectSha="4aadb18ae015df5907876504f6b61c108ea8c401c1c4fb48b3ebe813ba05a2cc";

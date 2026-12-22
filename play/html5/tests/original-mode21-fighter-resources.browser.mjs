@@ -9,7 +9,7 @@ assert.equal(root.pathname, "/html5/");
 assert(!root.username && !root.password);
 const adapterURL = new URL("core/original-mode21-fighter-resources.mjs", root).href;
 const executorURL = new URL("core/stock-loading-fighter-executor.mjs", root).href;
-const missing = new URL("original-assets/local-2p/naruto.png", root).href;
+const missing = new URL("assets/local-2p/naruto.png", root).href;
 const browser = await chromium.launch({
   executablePath:process.env.CHROMIUM_PATH, headless:true, args:["--no-sandbox"],
 });
@@ -55,7 +55,7 @@ try {
     ["ichigo",1,["idle","walk","jump","first-j","second-j","standing-hurt"]],
     ["naruto",2,["idle","walk","jump","first-j","ground-guard","standing-hurt"]],
   ]});
-  const media = requests.filter(url => url.includes("original-assets"));
+  const media = requests.filter(url => url.includes("assets"));
   assert(media.length >= 20);
   assert(media.every(url => new URL(url).origin === root.origin && /\.(?:png|json|wav)$/.test(url)));
   const unsupportedBefore = requests.length;

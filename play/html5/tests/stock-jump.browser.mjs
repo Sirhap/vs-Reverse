@@ -128,7 +128,7 @@ async function run(browser, { name, width, height, mobile }) {
     }));
     assert.deepEqual(pageEvidence.viewport, [width, height], name + ": wrong viewport.");
     assert.equal(pageEvidence.touch, mobile, name + ": wrong Chromium input emulation.");
-    assert(pageEvidence.native && !pageEvidence.plugin, name + ": not the original-assets native Xianshi preview.");
+    assert(pageEvidence.native && !pageEvidence.plugin, name + ": not the assets native Xianshi preview.");
 
     const groundedIdle = row => row.action === "idle" && row.frame === F.idle
       && !row.inAir && !row.jump && row.vy === 0 && row.jumpTimes === 2;

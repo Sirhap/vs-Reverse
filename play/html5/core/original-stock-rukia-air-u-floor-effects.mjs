@@ -1,7 +1,7 @@
 // Original heavy-down floor pair; this pack contains art only, not hit or sound authority.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
-const url=new URL("../original-assets/rukia-air-u-floor-effects/",import.meta.url);
+const url=new URL("../assets/rukia-air-u-floor-effects/",import.meta.url);
 const pin="44cb494916ab94d07fb208d71963f45df104eb7f1d8214003cb60f0c72873c23";
 const source="4aadb18ae015df5907876504f6b61c108ea8c401c1c4fb48b3ebe813ba05a2cc";
 const specs=Object.freeze({

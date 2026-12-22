@@ -9,7 +9,7 @@ assert.equal(preview.hostname, "127.0.0.1");
 assert.equal(preview.pathname, "/html5/");
 assert(!preview.username && !preview.password);
 const moduleURL = new URL("core/original-map-selection-contents.mjs", preview).href;
-const assetURL = name => new URL("original-assets/map-thumbnails/" + name, preview).href;
+const assetURL = name => new URL("assets/map-thumbnails/" + name, preview).href;
 const sourceRows = [
   ["random","随机场景"], ["xianshi","现世"], ["liuhunjie","流魂街"], ["jingyantin","静涎亭"],
   ["shuangji","双极"], ["shihunjietongdao","尸魂界通道"], ["jianchang","斩魂刀冢"],

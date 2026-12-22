@@ -7,7 +7,7 @@ import {
   ORIGINAL_FIRST_J_FX_PATHS, ORIGINAL_FIRST_J_FX_SCHEMA, ORIGINAL_FIRST_J_FX_SOURCES,
 } from "../core/original-first-j-fx.mjs";
 
-const root = "https://private.test/html5/original-assets/";
+const root = "https://private.test/html5/assets/";
 const page = "https://private.test/html5/";
 const sha = (data) => createHash("sha256").update(data).digest("hex");
 function pngHeader(width, height) {

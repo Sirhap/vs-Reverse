@@ -219,7 +219,7 @@ const auditedRows = [
   [4,53,346,2403,344,115,180.0,189.1],
   [4,54,346,2403,344,115,180.0,189.1],
 ];
-const baseURL = "https://private.test/html5/original-assets/";
+const baseURL = "https://private.test/html5/assets/";
 const pageURL = "https://private.test/html5/";
 const sha = (data) => createHash("sha256").update(data).digest("hex");
 function mockPng(width = 2047, height = 2519) {

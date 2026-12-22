@@ -1,6 +1,6 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
-const ROOT=new URL("../original-assets/stock-rukia-ground-u/",import.meta.url);
+const ROOT=new URL("../assets/stock-rukia-ground-u/",import.meta.url);
 const SOURCE="2989b595111317dbbb08d9e7c587f9950f6d6a87be6988ca0ea6158fd39fcd0a";
 const PIN="a688d5656104dfa9038bb19d3a28acea27bab4809a6fa8c9bd64ad828f309929";
 const PNG="f568c2de113ea8f9427e3b6a459390672ff6796324cdecc57a8f6f7881306262";

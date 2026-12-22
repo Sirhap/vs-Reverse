@@ -12,7 +12,7 @@ const originalCutIndices = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5
 const groundOffsets = [[-47, -80.2], [-62.5, -80.2], [-64.75, -80.2],
   [-64.75, -80.2], [-64.75, -80.2], [-55.75, -79.7]];
 const ids = Object.keys(ORIGINAL_SECOND_J_ASSETS);
-const locationBase = new URL("../original-assets/", import.meta.url);
+const locationBase = new URL("../assets/", import.meta.url);
 const validHash = (value) => typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
 const ownedPacks = new WeakSet();
 const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
@@ -45,7 +45,7 @@ function resourceBase(baseURL, pageURL) {
   }
   require(["https:", "http:"].includes(root.protocol) && root.origin === page.origin &&
     !root.username && !root.password && !root.search && !root.hash &&
-    /^(?:\/[a-zA-Z0-9_-]+)*\/original-assets\/$/.test(root.pathname), "base-origin");
+    /^(?:\/[a-zA-Z0-9_-]+)*\/assets\/$/.test(root.pathname), "base-origin");
   return root;
 }
 async function resourceBytes(base, path, expectedMime, maxBytes, fetchImpl, signal) {

@@ -126,7 +126,7 @@ try{
   assert.deepEqual(training.mediaDecoded,[true,[true,true,true]]);
   assert.deepEqual(training.mediaAfterDispose,[false,[false,false,false]]);
 
-  const corrupt=new URL("original-assets/fight-bgm/minren.mp3",url).href;
+  const corrupt=new URL("assets/fight-bgm/minren.mp3",url).href;
   await page.route(corrupt,route=>route.fulfill({status:404,body:"missing source track"}));
   const blocked=await run("all");
   assert.deepEqual(blocked.musicTape,[["request","ichigo"],["request","naruto"],["progress","ichigo",false,null],

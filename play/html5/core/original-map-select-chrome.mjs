@@ -2,7 +2,7 @@
 // frames from the three movieclip cadences. No runtime SWF or visual fallback.
 import {readWinnerAssetBytes, winnerDigest} from "./original-winner-actors.mjs";
 
-const base = new URL("../original-assets/map-select-chrome/", import.meta.url);
+const base = new URL("../assets/map-select-chrome/", import.meta.url);
 const pin = "36d91ecb8a17f4d779ec286bbc6c838c77af7541bcbad02778b28652afa4d2b8";
 const originals = Object.freeze({
   "map-label": [89, 183, 32],

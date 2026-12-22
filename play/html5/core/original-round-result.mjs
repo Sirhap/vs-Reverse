@@ -19,7 +19,7 @@ export const ORIGINAL_ROUND_RESULT_SOURCE = Object.freeze({
 });
 const spans = { timeOver: [220, 263], draw: [267, 309], winner: [1, 56] };
 const blank = { timeOver: new Set([263]), draw: new Set([267, 309]), winner: new Set() };
-const locationBase = new URL("../original-assets/", import.meta.url);
+const locationBase = new URL("../assets/", import.meta.url);
 const validHash = (value) => typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
 const ownedPacks = new WeakSet();
 const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
@@ -52,7 +52,7 @@ function resourceBase(baseURL, pageURL) {
   }
   require(["https:", "http:"].includes(root.protocol) && root.origin === page.origin &&
     !root.username && !root.password && !root.search && !root.hash &&
-    /^(?:\/[a-zA-Z0-9_-]+)*\/original-assets\/$/.test(root.pathname), "base-origin");
+    /^(?:\/[a-zA-Z0-9_-]+)*\/assets\/$/.test(root.pathname), "base-origin");
   return root;
 }
 async function resourceBytes(base, path, expectedMime, maxBytes, fetchImpl, signal) {

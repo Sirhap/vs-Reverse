@@ -2,7 +2,7 @@
 // This module only admits art and looks up authored callback-age crops.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
-const url=new URL("../original-assets/garra-effects/",import.meta.url);
+const url=new URL("../assets/garra-effects/",import.meta.url);
 const pin="0a84f4a28629d6b0556a3145ad5eb5feb58544be5cea565cc5f269b670db256e";
 const expectedSource="4aadb18ae015df5907876504f6b61c108ea8c401c1c4fb48b3ebe813ba05a2cc";
 const specifications=Object.freeze({

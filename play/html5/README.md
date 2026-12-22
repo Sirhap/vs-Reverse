@@ -2,26 +2,29 @@
 
 ## 当前发布快照
 
-默认入口、`core/`、样式和离线组件已同步至发布版本 `d3e84e93`。默认首页包含练习和对战电脑，下面的历史验证记录描述各自的独立入口。默认首页仍限制阵容和地图。
+默认入口、`core/`、样式和离线组件以旧试玩发布 `d3e84e93` 为基线，已将运行路径和本地目录统一为项目 `assets/`，并生成独立的本地快照。默认首页包含练习和对战电脑，下面的历史验证记录描述各自的独立入口。默认首页仍限制阵容和地图。
 
 `offline-inventory.json` 记录发布文件的长度和 SHA-256，不含素材内容。当前标题使用 WebP，旧的 PNG 预览包无法替代完整发布资源。未提供匹配资源时，首页会显示加载失败，离线安装也无法完成。预览服务的 `/html5/offline-shell.txt` 以纯文本提供同一份 `index.html`。
 
-修改发布文件后，原离线清单的摘要会失效。检查离线安装时需使用与清单匹配的整套文件。
+修改发布文件后执行 `python3 play/html5/tools/rebuild-offline-inventory.py` 重建本地快照；可用 `--check` 检查摘要。该脚本拒绝缺失或篡改的既有素材；新增素材须先有独立校验的清单记录。
 
 ### 本地恢复与 BASE 基线（2026-12-22）
 
-旧试玩发布 `d3e84e93` 的 229 个发布代码文件和 645 条原版资源（170,968,617 字节）均按 `offline-inventory.json` 逐项核对长度及 SHA-256。素材仅放在本机已忽略的 `play/html5/original-assets/`，不进入 Git，不需要重新复制代码。原始 `main.swf` 尚未找回；基线依赖已校验的发布资源，不是所有原始角色/招式素材的证明。
+旧试玩发布 `d3e84e93` 的 229 个发布代码文件和 645 条原版资源（170,968,617 字节）均按恢复时的旧发布清单逐项核对长度及 SHA-256；当前项目的离线清单保留所有素材的原始摘要。素材仅放在本机已忽略的 `play/html5/assets/`，不进入 Git，不需要重新复制代码。原始 `main.swf` 尚未找回；基线依赖已校验的发布资源，不是所有原始角色/招式素材的证明。
 
 ```sh
-python3 play/html5/tools/serve-preview.py --port 8765 --art-root play/html5/original-assets
+python3 play/html5/tools/serve-preview.py --port 8765
 # 另开终端：安装有 Playwright 的环境中运行
 export BVN_PREVIEW_URL=http://127.0.0.1:8765/html5/
 BVN_DEFAULT_ENTRY=1 node play/html5/tests/stock-training-fight.browser.mjs
 node play/html5/tests/stock-default-asset-failure.browser.mjs
+node play/html5/tests/stock-offline-assets.browser.mjs
 node --test play/html5/tests/*.test.mjs
 ```
 
 从 `f57b572` 的干净 Git 导出、配套上述原版资源验证：550/550 单元测试通过；无参数首页完成更新公告、标题、练习选人、援助、现世、六项加载及实战（一护实际触屏 J 命中、鸣人 HP 1000→960→1000）。模拟缺失/修改标题资源均显示失败，不加载 SWF。另有基础地面冲刺浏览器用例，通过消耗 20 体力和动作恢复检查；这不代表 `DASH-1` 近身穿身与推挤边界已完成。下一独立票：`DASH-1`，继续使用真实输入和几何接触证据。未验收任意阵容、全招式、真机或正式发布。
+
+`assets/` 路径迁移快照 `e2b944e2`：550/550 JavaScript 与 3/3 Python 路由测试通过；默认入口实战、缺失与损坏素材失败路径通过；实际离线安装缓存 874 项（645 素材），关闭网络后重新加载标题画面通过。旧资源 URL 返回 404。
 
 
 目标是按原版 3.3 对齐界面、动作和规则，手机触控只改变输入方式。网页运行时不使用 SWF 或 Ruffle。

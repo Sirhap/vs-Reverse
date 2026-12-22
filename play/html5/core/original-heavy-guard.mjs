@@ -2,7 +2,7 @@
 // never withhold the already-admitted standing/walking-hit presentation.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
-const base=new URL("../original-assets/stock-heavy-guard/",import.meta.url);
+const base=new URL("../assets/stock-heavy-guard/",import.meta.url);
 const manifestPin="c16be1d6e8de6ebab858638602c4cf59a1462509607e1bd5b78f8621043bc4c9";
 async function verified(file,mime,limit,pin,signal){
   const raw=await readWinnerAssetBytes(new URL(file,base),mime,limit,{signal});

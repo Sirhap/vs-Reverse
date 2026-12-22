@@ -33,7 +33,7 @@ try{
       const audio=getOriginalFightBgmBuffer(valid);
       // Independently verify original encoded bytes, then directly decode them
       // with the browser's native offline decoder, not the loader under test.
-      const response=await fetch(`./original-assets/fight-bgm/${ref.file}`), raw=await response.arrayBuffer();
+      const response=await fetch(`./assets/fight-bgm/${ref.file}`), raw=await response.arrayBuffer();
       if(response.status!==200||raw.byteLength!==ref.bytes||await hex(raw)!==ref.sha)throw Error("original MP3 pin differs");
       const reference=await new OfflineAudioContext(2,1,16000).decodeAudioData(raw);
       if(reference.length!==ref.frames||reference.sampleRate!==16000||reference.numberOfChannels!==2)

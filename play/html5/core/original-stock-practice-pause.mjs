@@ -1,6 +1,6 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
-const ROOT=new URL("../original-assets/",import.meta.url);
+const ROOT=new URL("../assets/",import.meta.url);
 const FONT="0667b164298194283b950541017755e2c6c4307df60043a1647bf0f6598fea39";
 const ARROW="f9975002c21f4b41897334fda05d16e8440cc1a3460156f1fe212ab984b8e890";
 const WORDS=Object.freeze([["GAME TITLE","game-title.png",206],["MOVE LIST","move-list.png",189],["CONTINUE","continue.png",185]]);

@@ -1,7 +1,7 @@
 // Private original first-form entrance art. The idle callback is not an atlas pose.
 import { readWinnerAssetBytes, winnerDigest } from "./original-winner-actors.mjs";
 
-const base = new URL("../original-assets/intro-actors/", import.meta.url);
+const base = new URL("../assets/intro-actors/", import.meta.url);
 const MANIFEST = "75d8bbda12ce6f9199815ead173019f95c13f63230e77580edae93214d845d58";
 const actors = Object.freeze({
   ichigo: {start:861, width:131, height:1347, scaleY:1, actor:642,

@@ -2,7 +2,7 @@
 // attacks, effects, and audio are deliberately not part of this art pack.
 import {readWinnerAssetBytes, winnerDigest} from "./original-winner-actors.mjs";
 
-const root = new URL("../original-assets/kon-actor/", import.meta.url);
+const root = new URL("../assets/kon-actor/", import.meta.url);
 const sourceSha = "1bd1f24764606358c1f64037d0881051fd1a2b98e8835c4a2c7f2a71538682fe";
 const manifestPin = "e9ad675d49136bce7bf3926281d91b103fd2df69e3b48a70dbba500a646a312a";
 const marker = /^[a-f0-9]{64}$/;

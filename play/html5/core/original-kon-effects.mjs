@@ -2,7 +2,7 @@
 // frame lookup only; this module cannot spawn effects or start gameplay.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
-const origin = new URL("../original-assets/kon-effects/",import.meta.url);
+const origin = new URL("../assets/kon-effects/",import.meta.url);
 const pin = "2769365a88a5a77683f5286498d9a7deb151863e183d212f623dd5939adcbbec";
 const specs = Object.freeze({
   portal: [336,11,9,10,435,268,"normal",20],

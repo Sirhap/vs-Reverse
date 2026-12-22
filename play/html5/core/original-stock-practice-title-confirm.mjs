@@ -1,6 +1,6 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
-const ROOT=new URL("../original-assets/stock-practice-title-confirm/",import.meta.url);
+const ROOT=new URL("../assets/stock-practice-title-confirm/",import.meta.url);
 const PIN="42c35114a8913f3a4359ad2162def4561692b0cd057af6578d19cbe3d3ad076c";
 const WORDS=Object.freeze([["BACK TITLE","back-title.png",198],["YES","yes.png",68],["NO","no.png",63]]);
 const owners=new WeakSet();

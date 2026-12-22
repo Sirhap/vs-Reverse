@@ -1,7 +1,7 @@
 // Presentation only. The authenticated manifest pins exact crop offsets, registration and PCM hashes.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
-const ROOT=new URL("../original-assets/stock-ichigo-ground-u/",import.meta.url);
+const ROOT=new URL("../assets/stock-ichigo-ground-u/",import.meta.url);
 const PIN="dd501c617c7960913c888edda4703781656410d2b58f9fe9c00dc61e11e4827b";
 const SOURCE="8c5f966b54c4f666b0faa193754e851079fcc6cc5ae67b332af7de17dfdddcb2";
 const owned=new WeakSet();

@@ -2,7 +2,7 @@
 // The type-1 low floor cue continues to use the independently signed KO pack.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
-const base=new URL("../original-assets/stock-ground-u-normal-floor/",import.meta.url);
+const base=new URL("../assets/stock-ground-u-normal-floor/",import.meta.url);
 const pin="d14749b32052fe275ca40ac1fcdaec89e257a2bc27b87a8628c1aa8edd691eee";
 const source="4aadb18ae015df5907876504f6b61c108ea8c401c1c4fb48b3ebe813ba05a2cc";
 const expected=[0,0,1,1,2,2,2,3,3,3,4,4];

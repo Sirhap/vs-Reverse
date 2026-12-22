@@ -14,7 +14,7 @@ try{
   const resources=[];
   page.on("request",r=>{
     const url=new URL(r.url());
-    if(url.pathname.includes("original-assets"))resources.push(url.pathname);
+    if(url.pathname.includes("assets"))resources.push(url.pathname);
   });
   const stage=async(command={})=>page.evaluate(async({direct,command})=>{
     const m=await import(direct);
@@ -51,7 +51,7 @@ try{
   assert.deepEqual(receipt.map,{id:"map",plane:"map",space:"world",assetId:"stage-map",x:0,y:203.65000000000003,
     width:1000.0457763671875,height:397});
   assert.deepEqual(resources,["stage.json","bg.png","map.png","front-post.png","front-panel.png"].map(f=>
-    "/html5/original-assets/xianshi/"+f));
+    "/html5/assets/xianshi/"+f));
   resources.length=0;
   assert.equal(await stage({id:"liuhunjie"}),null);
   assert.equal(await stage({cancel:true}),null);
@@ -59,7 +59,7 @@ try{
 
   // Observe real requests already in flight, then cancel before a payload
   // can decode. The stage adapter must not fetch the remaining two layers.
-  const mapRequest="**/original-assets/xianshi/map.png";
+  const mapRequest="**/assets/xianshi/map.png";
   let reachedMap;
   let releaseMap;
   const intercepted=new Promise(resolve=>{reachedMap=resolve;});
@@ -80,7 +80,7 @@ try{
   assert.equal(await cancelling,null);
   releaseMap();
   await page.unroute(mapRequest);
-  assert.deepEqual(resources,["stage.json","bg.png","map.png"].map(f=>"/html5/original-assets/xianshi/"+f));
+  assert.deepEqual(resources,["stage.json","bg.png","map.png"].map(f=>"/html5/assets/xianshi/"+f));
 
   const painting=await page.evaluate(async direct=>{
     const api=await import(direct);
@@ -130,7 +130,7 @@ try{
   assert.deepEqual(painting.shift,[-10,60]);
   assert.equal(painting.optical[0],0.5);
 
-  const map="**/original-assets/xianshi/map.png",stageManifest="**/original-assets/xianshi/stage.json";
+  const map="**/assets/xianshi/map.png",stageManifest="**/assets/xianshi/stage.json";
   await page.route(map,async route=>{
     const response=await route.fetch(),data=await response.body();
     data[data.length-1]^=1;await route.fulfill({response,body:data});
@@ -141,7 +141,7 @@ try{
     m.layers[1].y+=1;await route.fulfill({response,json:m});
   });
   assert.equal(await stage(),null);await page.unroute(stageManifest);
-  await page.route("**/original-assets/xianshi/front-panel.png",route=>route.fulfill({status:404,body:"missing"}));
+  await page.route("**/assets/xianshi/front-panel.png",route=>route.fulfill({status:404,body:"missing"}));
   assert.equal(await stage(),null);
   console.log(JSON.stringify({receipt,painting,rejected:["other-map","pre-aborted","aborted-active-map","altered-map","changed-plane-placement","missing-front"]}));
 }finally{await b.close();}

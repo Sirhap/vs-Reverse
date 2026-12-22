@@ -2,7 +2,7 @@
 // spawn, combat buff strength, owner position, finish and disposal are external.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
-const base = new URL("../original-assets/kon-owner-buff/",import.meta.url);
+const base = new URL("../assets/kon-owner-buff/",import.meta.url);
 const pin = "8d3c8e60edb736f08997c9917c927c929fda176d1b088abfc51e43f98eef4e0d";
 const effectSha = "4aadb18ae015df5907876504f6b61c108ea8c401c1c4fb48b3ebe813ba05a2cc";
 const fixed = Object.freeze({

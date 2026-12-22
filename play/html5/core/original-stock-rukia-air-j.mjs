@@ -1,5 +1,5 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
-const root=new URL("../original-assets/stock-rukia-air-j/",import.meta.url);
+const root=new URL("../assets/stock-rukia-air-j/",import.meta.url);
 const pin="0ad9b5df777ee99849a742f1c6a9ec585f49c933a07b51d93b6466a83d986237";
 export async function loadOriginalStockRukiaAirJ(){
   if(root.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle)return null;

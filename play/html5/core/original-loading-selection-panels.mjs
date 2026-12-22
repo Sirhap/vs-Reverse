@@ -2,7 +2,7 @@
 // The already-certified selection portrait atlas and chrome remain separate.
 import {readWinnerAssetBytes, winnerDigest} from "./original-winner-actors.mjs";
 
-const base = new URL("../original-assets/loading-selection-panels/", import.meta.url);
+const base = new URL("../assets/loading-selection-panels/", import.meta.url);
 const pin = "a25dcb6dba3ad3ef453296c0e8e28ea8ba1c4751b8a21af06259b6e791e362cd";
 const owned = new WeakSet();
 const unavailable = () => Object.freeze({state:"unavailable"});

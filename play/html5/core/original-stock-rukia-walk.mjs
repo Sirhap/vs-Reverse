@@ -16,7 +16,7 @@ const j2Preset=Object.freeze({dir:"stock-rukia-second-j",pin:"be1f834217bebcd064
   groups:Object.freeze([["chain",178,22]])});
 const j3Preset=Object.freeze({dir:"stock-rukia-third-j",pin:"8d619c5944911f216a3d0d398e16ae7eec4c9c74d11b8b07aef2b7d7255ca04f",
   groups:Object.freeze([["finish",204,36]])});
-const root=new URL("../original-assets/",import.meta.url);
+const root=new URL("../assets/",import.meta.url);
 export const loadOriginalStockRukiaWalk=()=>load(basePreset);
 export const loadOriginalStockRukiaJ1=()=>load(firstJPreset);
 export const loadOriginalStockRukiaJump=()=>load(jumpPreset);

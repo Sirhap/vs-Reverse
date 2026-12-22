@@ -6,7 +6,7 @@ import {
   findOriginalFirstJCell, isVerifiedOriginalFirstJPack, loadOriginalFirstJPack, ORIGINAL_FIRST_J_PACK_SCHEMA,
 } from "../core/original-first-j-pack.mjs";
 
-const baseURL = "https://private.test/html5/original-assets/";
+const baseURL = "https://private.test/html5/assets/";
 const pageURL = "https://private.test/html5/";
 const sha = (data) => createHash("sha256").update(data).digest("hex");
 const specs = {

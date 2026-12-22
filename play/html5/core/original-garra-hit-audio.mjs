@@ -1,6 +1,6 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
-const root=new URL("../original-assets/garra-hit-audio/",import.meta.url);
+const root=new URL("../assets/garra-hit-audio/",import.meta.url);
 const unavailable=Object.freeze({state:"unavailable"}), verified=new WeakMap();
 const manifestSha="42f55ef56531ab6d87ced614b72ae67d24677040b13ed8da04a96ccc12269d33";
 const waveSha="21d190ea86e830bdd1ea6cdce6af6daa9f2f82c2f235c8b65395efee1d6dbb60";

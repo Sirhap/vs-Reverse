@@ -51,10 +51,10 @@ async function readInventory(signal) {
     if (typeof path !== "string" || !digestPattern.test(sha256) ||
         !Number.isSafeInteger(bytes) || bytes < 1 || bytes > 25 * 1024 * 1024) throw Error("Inventory row");
     const [name, query, extra] = path.split("?");
-    if (extra !== undefined || !/^(?:(?:core|original-assets)\/)?[a-zA-Z0-9_-][a-zA-Z0-9_./-]*\.(?:html|css|mjs|json|png|webp|jpe?g|mp3|wav)$/.test(name) ||
+    if (extra !== undefined || !/^(?:(?:core|assets)\/)?[a-zA-Z0-9_-][a-zA-Z0-9_./-]*\.(?:html|css|mjs|json|png|webp|jpe?g|mp3|wav)$/.test(name) ||
         !name.split("/").every(part => part && part !== "." && part !== "..") ||
         name === "offline-worker.mjs" || name === "offline-inventory.json") throw Error("Inventory path");
-    if (query !== undefined && (!/^original-assets\/stock-title-menu\/(?:enter|opener|title-hold|menu-hold)-\d+\.(?:png|webp)$/.test(name) ||
+    if (query !== undefined && (!/^assets\/stock-title-menu\/(?:enter|opener|title-hold|menu-hold)-\d+\.(?:png|webp)$/.test(name) ||
         query !== "sha256=" + sha256)) throw Error("Inventory query");
     const key = keyFor(path);
     if (keys.has(key)) throw Error("Duplicate inventory path");

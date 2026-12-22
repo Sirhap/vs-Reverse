@@ -1,6 +1,6 @@
 import { readWinnerAssetBytes,winnerDigest } from "./original-winner-actors.mjs";
 
-const base=new URL("../original-assets/battle-gauge-companion/",import.meta.url);
+const base=new URL("../assets/battle-gauge-companion/",import.meta.url);
 const MANIFEST="0a8a6d52485be8b8a8e19a6d3a8f70cfdfc8b8a73931816dafa452937d17699e";
 const ids=["assist-ready","energy-bleach-1","energy-bleach-2","energy-naruto-1","energy-naruto-2",
   "assist-face-kon","assist-face-garra","assist-face-yoruichi"];

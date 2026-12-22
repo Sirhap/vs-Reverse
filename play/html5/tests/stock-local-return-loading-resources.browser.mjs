@@ -77,11 +77,11 @@ const result=await runStockLocalReturnLoading({
   const fresh=[],attempted=[];
   page.on("request",request=>{
    const path=new URL(request.url()).pathname;
-   if(request.resourceType()==="fetch"&&/\/original-assets\//.test(path))attempted.push(path);
+   if(request.resourceType()==="fetch"&&/\/assets\//.test(path))attempted.push(path);
   });
   page.on("response",response=>{
    const path=new URL(response.url()).pathname;
-   if(response.request().resourceType()==="fetch"&&/\/original-assets\//.test(path))
+   if(response.request().resourceType()==="fetch"&&/\/assets\//.test(path))
     fresh.push({path,status:response.status(),serviceWorker:response.fromServiceWorker()});
   });
 
@@ -143,7 +143,7 @@ const result=await runStockLocalReturnLoading({
     {id:"kon",seat:1,rate:22050,channels:1,frames:17952},
     {id:"kon",seat:1,rate:11025,channels:1,frames:13248},
    ]);
-   const paths=fresh.map(r=>r.path.split("/original-assets/")[1]).filter(p=>p.startsWith("kon-")).sort();
+   const paths=fresh.map(r=>r.path.split("/assets/")[1]).filter(p=>p.startsWith("kon-")).sort();
    assert.deepEqual(paths,[...konMedia,...(loadingGarra?sharedGarraMedia:[])].sort(),
     "Only the original Kon packs and Garra's already-source-matched shared effect may be fetched.");
    konProof={imageDecodes:dims,audioDecodes:pcm.length,mediaRequests:konMedia.length};
@@ -158,7 +158,7 @@ const result=await runStockLocalReturnLoading({
    assert(pcm.every(e=>e.seat===2&&e.channels===1));
    assert.deepEqual(pcm.map(({rate,frames})=>`${rate}/${frames}`).sort(),
     ["22050/11520","11025/4130","22050/8992","11025/13248","11025/9216"].sort());
-   const paths=fresh.map(r=>r.path.split("/original-assets/")[1]).filter(p=>p.startsWith("garra-")).sort();
+   const paths=fresh.map(r=>r.path.split("/assets/")[1]).filter(p=>p.startsWith("garra-")).sort();
    assert.deepEqual(paths,garraMedia);
    garraProof={imageDecodes:dims,audioDecodes:pcm.length,mediaRequests:paths.length+sharedGarraMedia.length};
   }
@@ -172,9 +172,9 @@ const result=await runStockLocalReturnLoading({
   assert.deepEqual([...attempted].sort(),fresh.map(r=>r.path).sort(),
    "All requested resource URLs should have admitted responses; no hidden failed/unfinished fourth fetch.");
   assert(fresh.every(r=>{
-   const root=r.path.split("/original-assets/")[1].split("/")[0];
-   return expectedManifests.includes(root)||(loadingKon&&konMedia.includes(r.path.split("/original-assets/")[1]))||
-    (loadingGarra&&garraMedia.includes(r.path.split("/original-assets/")[1]));
+   const root=r.path.split("/assets/")[1].split("/")[0];
+   return expectedManifests.includes(root)||(loadingKon&&konMedia.includes(r.path.split("/assets/")[1]))||
+    (loadingGarra&&garraMedia.includes(r.path.split("/assets/")[1]));
   }),"An unexpected resource (including possible fourth job fetch) was executed.");
   await page.clock.runFor(600);
   const still=await read();

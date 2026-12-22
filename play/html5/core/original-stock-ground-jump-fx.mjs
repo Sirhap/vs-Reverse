@@ -1,7 +1,7 @@
 // Original BVN 3.3 effect.swf #181/#196 and linked PCM #7/#17.
 // Clear terminal cells are preserved in the source-sized private atlas.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
-const base=new URL("../original-assets/stock-jump-ground-effects/",import.meta.url);
+const base=new URL("../assets/stock-jump-ground-effects/",import.meta.url);
 export const groundJumpFxSource=Object.freeze({
   launch:Object.freeze({asset:"jump",symbol:181,sound:7,w:38,h:22,x:-19.3,y:-19,
     visible:8,rate:11025,samples:8064,png:"c1e692d973f8be4393c4328be6129447738ed340b2351c091c119e4448e28bc7",

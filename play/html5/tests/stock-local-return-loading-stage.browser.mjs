@@ -91,7 +91,7 @@ const result=await runStockLocalReturnLoading({previewUrl,loadingScreenshot:null
  async afterLoading({page,read,until,detached,fighterMusic,pendingMusic}){
   assert.deepEqual([detached.fighters,detached.assists,detached.selectedMap],[["ichigo","naruto"],["kon","garra"],"xianshi"]);
   const requests=[], responses=[];
-  const filter=event=>new URL(event.url()).pathname.match(/\/original-assets\/(xianshi|fight-bgm|map-thumbnails)\/([^/]+)$/);
+  const filter=event=>new URL(event.url()).pathname.match(/\/assets\/(xianshi|fight-bgm|map-thumbnails)\/([^/]+)$/);
   page.on("request",req=>{const m=filter(req);if(m)requests.push(m.slice(1));});
   page.on("response",res=>{const m=filter(res);if(m)responses.push({key:m[1],file:m[2],status:res.status()});});
   assert.deepEqual(requests,[]);

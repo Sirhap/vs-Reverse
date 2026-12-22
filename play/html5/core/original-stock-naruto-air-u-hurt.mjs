@@ -1,6 +1,6 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
-const ROOT=new URL("../original-assets/stock-naruto-air-u-hurt/",import.meta.url);
+const ROOT=new URL("../assets/stock-naruto-air-u-hurt/",import.meta.url);
 const SOURCE="73028bffff2e9c13be50da985ee7372e060f0343903356984891b35409bb79ad";
 const PIN="405e2f8dd87b83092ce20a13d74822fcccb953dc69b3dd023c71f1e61934c3c7";
 const PNG="12846652b41f0059df185db09802a3063cf2c335d4e195032906367791cd18b7";

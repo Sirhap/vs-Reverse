@@ -2,7 +2,7 @@ import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
 // These offline source-derived composites preserve the original visible
 // actor/slash display-list order and authored affine/CxForm at F211–215.
-const base=new URL("../original-assets/stock-rukia-third-j-proof/",import.meta.url);
+const base=new URL("../assets/stock-rukia-third-j-proof/",import.meta.url);
 const pin="cd3c4618344c5624427e495088e3051a0873af91741d4b37491a787b468ca3bf";
 export async function loadOriginalStockRukiaJ3Slash(){
   if(base.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle)return null;

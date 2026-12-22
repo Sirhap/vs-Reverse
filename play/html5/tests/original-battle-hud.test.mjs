@@ -25,7 +25,7 @@ const auditedLayout = {
   "scoreCaptionAnchor": {"x":531.5,"y":10.1},
   "scope": "steady battle HUD art/registration; no fight/KO cards, win entrance or helper effects"
 };
-const baseURL = "https://private.test/html5/original-assets/";
+const baseURL = "https://private.test/html5/assets/";
 const pageURL = "https://private.test/html5/";
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 

@@ -1,6 +1,6 @@
 import { readWinnerAssetBytes, winnerDigest } from "./original-winner-actors.mjs";
 const manifestSha="569372acf735cd2a298f3a2097d1b2d160929d1682fc932c95018ae8c8f6b992";
-const source=new URL("../original-assets/winner-actor-audio/",import.meta.url);
+const source=new URL("../assets/winner-actor-audio/",import.meta.url);
 const cues={
   ichigo:{id:535,length:58204,channels:1,byteLength:116452,sha:"a7bd41c860d557f68c2edefcf04976d9f488156ca83f5fef1481281db7cf8dba"},
   naruto:{id:679,length:55532,channels:2,byteLength:222172,sha:"7d6859fee3061e7cd1ec89db7b72337a54b0fb390b7b141ddc4dc7e9173f2019"},

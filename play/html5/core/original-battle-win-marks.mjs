@@ -1,7 +1,7 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
 // Private atlas from all 22 FFDec source frames, with full RGBA retained.
-const url=new URL("../original-assets/battle-win-marks/sprite-123.png",import.meta.url);
+const url=new URL("../assets/battle-win-marks/sprite-123.png",import.meta.url);
 const pin="2451fdf084c6119a536539665baa0fa0cd01a54996c7a05777d81c3275d0ac84";
 const verified=new WeakMap();
 

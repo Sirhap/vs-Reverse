@@ -13,9 +13,9 @@ from urllib.parse import unquote, urlsplit
 
 HTML5 = Path(__file__).resolve().parents[1]
 RELEASE_MEDIA = frozenset(
-    urlsplit(item["path"]).path.removeprefix("original-assets/")
+    urlsplit(item["path"]).path.removeprefix("assets/")
     for item in json.loads((HTML5 / "offline-inventory.json").read_bytes())["entries"]
-    if item["path"].startswith("original-assets/")
+    if item["path"].startswith("assets/")
     and urlsplit(item["path"]).path.endswith((".webp", ".wav", ".mp3"))
 )
 CODE = re.compile(r"(?:[a-z][a-z0-9-]*\.(?:html|css|mjs)|core/[a-z][a-z0-9-]*\.mjs)\Z")
@@ -100,8 +100,8 @@ def lookup(url_path: str, art_root: Path | None, code_root: Path = HTML5) -> Pat
         return None
     entry = raw.removeprefix("/html5/")
     scoped_file = False
-    if entry.startswith("original-assets/"):
-        entry = entry.removeprefix("original-assets/")
+    if entry.startswith("assets/"):
+        entry = entry.removeprefix("assets/")
         scoped_file = (entry in RELEASE_MEDIA or entry in FX_AUDIO or entry in BGM_AUDIO
                        or entry == "stock-practice-move-list/move-list.jpg")
         if art_root is None or (not scoped_file and not ART.fullmatch(entry)):
@@ -156,11 +156,11 @@ class PreviewHandler(BaseHTTPRequestHandler):
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", default=8765, type=int)
-    parser.add_argument("--art-root", type=Path)
+    parser.add_argument("--art-root", type=Path, help="Override the local project assets directory")
     args = parser.parse_args()
     if args.art_root is not None and not args.art_root.is_dir():
         parser.error("--art-root must be a directory")
-    PreviewHandler.art_root = args.art_root
+    PreviewHandler.art_root = args.art_root if args.art_root is not None else (HTML5 / "assets" if (HTML5 / "assets").is_dir() else None)
     with ThreadingHTTPServer(("127.0.0.1", args.port), PreviewHandler) as server:
         print(f"http://127.0.0.1:{server.server_port}/html5/", flush=True)
         server.serve_forever()

@@ -5,7 +5,7 @@ import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {STAGE_PLANE_ORDER} from "./stage-paint.mjs";
 import {winnerDigest} from "./original-winner-actors.mjs";
 
-const root = new URL("../original-assets/xianshi/",import.meta.url);
+const root = new URL("../assets/xianshi/",import.meta.url);
 const pin = "e82ba57d79350db2975b4b2383af369e6c6d3a8a578befb062025265036f72ef";
 const originalMember = "assets/map/xianshi.swf";
 const originalSha = "720f18dce91cf6aa588ec058abe68ef54367d04c39c10a88fc7d872e20c32b34";

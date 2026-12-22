@@ -6,7 +6,7 @@ import {
   ORIGINAL_ROUND_AUDIO_SOURCE, ORIGINAL_ROUND_AUDIO_TIMING,
 } from "../core/original-round-audio.mjs";
 
-const baseURL = "https://private.test/html5/original-assets/";
+const baseURL = "https://private.test/html5/assets/";
 const pageURL = "https://private.test/html5/";
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 function silentWave(cue) {

@@ -89,7 +89,7 @@ async function run(mobile) {
    const request=new URL(r.request().url());
    return request.origin===url.origin&&!/(?:\.swf(?:\/|$)|ruffle)/i.test(request.pathname)?r.continue():r.abort();
   });
-  const manifestResponse=await context.request.get(new URL("original-assets/kon-actor/manifest.json",url).href,{maxRedirects:0});
+  const manifestResponse=await context.request.get(new URL("assets/kon-actor/manifest.json",url).href,{maxRedirects:0});
   assert(manifestResponse.ok(),"Original Kon actor manifest not available.");
   const manifestBytes=await manifestResponse.body();
   assert.equal(createHash("sha256").update(manifestBytes).digest("hex"),
@@ -98,7 +98,7 @@ async function run(mobile) {
   let fxManifest=null,narutoGuardManifest=null,ownerManifest=null;
   const probeSources={...sceneObjects};
   if(effectsTrial){
-   const response=await context.request.get(new URL("original-assets/kon-effects/manifest.json",url).href,{maxRedirects:0});
+   const response=await context.request.get(new URL("assets/kon-effects/manifest.json",url).href,{maxRedirects:0});
    assert(response.ok(),"Original Kon effects manifest not available.");
    const bytes=await response.body();
    assert.equal(createHash("sha256").update(bytes).digest("hex"),
@@ -109,7 +109,7 @@ async function run(mobile) {
     probeSources[entry.art.width+"x"+entry.art.height]=[kind,entry.art.sha256];
   }
   if(powerArt){
-   const response=await context.request.get(new URL("original-assets/kon-owner-buff/manifest.json",url).href,{maxRedirects:0});
+   const response=await context.request.get(new URL("assets/kon-owner-buff/manifest.json",url).href,{maxRedirects:0});
    assert(response.ok());
    const bytes=await response.body();
    assert.equal(createHash("sha256").update(bytes).digest("hex"),
@@ -121,7 +121,7 @@ async function run(mobile) {
     probeSources[entry.art.width+"x"+entry.art.height]=[kind,entry.art.sha256];
   }
   if(guardTrial){
-   const response=await context.request.get(new URL("original-assets/guard/manifest.json",url).href,{maxRedirects:0});
+   const response=await context.request.get(new URL("assets/guard/manifest.json",url).href,{maxRedirects:0});
    assert(response.ok());
    const bytes=await response.body();
    assert.equal(createHash("sha256").update(bytes).digest("hex"),
@@ -555,7 +555,7 @@ async function checkUnavailableRoutes(){
    await page.clock.install({time:epoch});
    await page.clock.pauseAt(new Date(+epoch+1000));
    if(missingAsset){
-    const actor=new URL("original-assets/kon-actor/actor.png",url).href;
+    const actor=new URL("assets/kon-actor/actor.png",url).href;
     await page.route(actor,r=>r.fulfill({status:404,body:"fixture intentionally unavailable"}));
     const denied=page.waitForResponse(r=>r.url()===actor&&r.status()===404);
     await page.goto(url.href);

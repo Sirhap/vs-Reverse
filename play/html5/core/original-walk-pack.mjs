@@ -17,7 +17,7 @@ export const ORIGINAL_WALK_FIGHTERS = Object.freeze({
 });
 
 const digestPattern = /^[0-9a-f]{64}$/;
-const initialBase = new URL("../original-assets/", import.meta.url);
+const initialBase = new URL("../assets/", import.meta.url);
 const maxManifestBytes = 64 * 1024;
 const maxAtlasBytes = 8 * 1024 * 1024;
 const pngMagic = [137, 80, 78, 71, 13, 10, 26, 10];
@@ -58,7 +58,7 @@ function canonicalBase(baseURL, pageURL) {
   check((root.protocol === "https:" || root.protocol === "http:") &&
     root.origin === page.origin && !root.username && !root.password &&
     !root.search && !root.hash &&
-    /^(?:\/[a-zA-Z0-9_-]+)*\/original-assets\/$/.test(root.pathname), "base-origin");
+    /^(?:\/[a-zA-Z0-9_-]+)*\/assets\/$/.test(root.pathname), "base-origin");
   return root;
 }
 function checkAbort(signal) {

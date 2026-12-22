@@ -1,6 +1,6 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
-const root=new URL("../original-assets/selection-audio/",import.meta.url);
+const root=new URL("../assets/selection-audio/",import.meta.url);
 const pin="85fc779280840143253508f0ec944af590f2b43edce77fa11523b1209845dba4";
 const rows=Object.freeze([
   [223,"focus.wav",6341,"2fc458ed237b4945bdc05156028ee430865aad032b144937ed2f642ae4fc9eb0"],

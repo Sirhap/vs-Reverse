@@ -1,5 +1,5 @@
 import {readWinnerAssetBytes as readBytes,winnerDigest as sha} from "./original-winner-actors.mjs";
-const root=new URL("../original-assets/",import.meta.url), own=new WeakSet();
+const root=new URL("../assets/",import.meta.url), own=new WeakSet();
 const pins={
   cardManifest:"5c1df46d3854dc365caf3424f65005f4d195128f193fc3a78c3238ed3a35e4a4",
   actorManifest:"8c1ac1a66adf3a1a1bb351b25e1e6dcfd6202ee80a30b070fc184fb41ae26c25",

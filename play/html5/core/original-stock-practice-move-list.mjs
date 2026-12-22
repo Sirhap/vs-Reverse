@@ -1,6 +1,6 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
-const ROOT=new URL("../original-assets/stock-practice-move-list/",import.meta.url);
+const ROOT=new URL("../assets/stock-practice-move-list/",import.meta.url);
 const PIN="d2e05915ef8a627fb2d971b8d117de4cf8743c461ebf837b851f8bfa75614b07";
 const JPEG="03b220462169ce055d61f2fd0c34f0510bf47d9717bce4c1d319e8e3ce3ed58e";
 const BACK="8dd660e7b7cbd0d5387a38632f371594cb70a04eb4a18d9890cb7cc532ba497b";

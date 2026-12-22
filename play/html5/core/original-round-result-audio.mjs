@@ -34,7 +34,7 @@ export const ORIGINAL_ROUND_RESULT_AUDIO_CUES = Object.freeze(
     trigger: Object.freeze(trigger),
   })),
 );
-const locationBase = new URL("../original-assets/", import.meta.url);
+const locationBase = new URL("../assets/", import.meta.url);
 const validHash = (value) => typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
 const ownedPacks = new WeakSet();
 
@@ -66,7 +66,7 @@ function resourceBase(baseURL, pageURL) {
   }
   require(["https:", "http:"].includes(root.protocol) && root.origin === page.origin &&
     !root.username && !root.password && !root.search && !root.hash &&
-    /^(?:\/[a-zA-Z0-9_-]+)*\/original-assets\/$/.test(root.pathname), "base-origin");
+    /^(?:\/[a-zA-Z0-9_-]+)*\/assets\/$/.test(root.pathname), "base-origin");
   return root;
 }
 async function resourceBytes(base, path, expectedMime, maxBytes, fetchImpl, signal) {

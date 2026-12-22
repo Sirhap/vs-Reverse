@@ -1,6 +1,6 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
-const ROOT=new URL("../original-assets/stock-naruto-ground-u-extra/",import.meta.url);
+const ROOT=new URL("../assets/stock-naruto-ground-u-extra/",import.meta.url);
 const SOURCE="73028bffff2e9c13be50da985ee7372e060f0343903356984891b35409bb79ad";
 const PIN="ca293734099287e58a97f725857950f7f6448a3d7167485a2335ba8d3fe0662f";
 const PNG="4d999b9ef05d82f99268a6442a38104a0e4e13c6204c0c257cc4338723c81fcc";

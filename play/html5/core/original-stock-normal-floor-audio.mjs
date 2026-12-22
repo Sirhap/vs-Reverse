@@ -1,6 +1,6 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
-const root=new URL("../original-assets/",import.meta.url);
+const root=new URL("../assets/",import.meta.url);
 const normalManifest="70abec2e6b5b543626c3cba89d6417eb9aff3eb7e5860e95d68723b3d5200537";
 const lowManifest="94778f4c565894e1a0146b9c85930bb37cb3589274b85311fb745457e165ca1b";
 const effectSha="4aadb18ae015df5907876504f6b61c108ea8c401c1c4fb48b3ebe813ba05a2cc";

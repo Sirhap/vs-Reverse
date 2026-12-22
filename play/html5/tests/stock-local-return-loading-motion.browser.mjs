@@ -33,7 +33,7 @@ const result=await runStockLocalReturnLoading({
  },
  async afterLoading({page,detached,fighterMusic,pendingMusic}){
   assert.equal(detached.loading.paint.animated,true);
-  const response=await page.request.get(new URL("original-assets/loading-motion/manifest.json",page.url()).href,
+  const response=await page.request.get(new URL("assets/loading-motion/manifest.json",page.url()).href,
    {maxRedirects:0});
   assert(response.ok());
   const bytes=await response.body();

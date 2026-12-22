@@ -8,7 +8,7 @@ import {
   ORIGINAL_NARUTO_GUARD_SOURCES,
 } from "../core/original-naruto-guard-pack.mjs";
 
-const baseURL = "https://private.test/html5/original-assets/";
+const baseURL = "https://private.test/html5/assets/";
 const pageURL = "https://private.test/html5/";
 const sha = (data) => createHash("sha256").update(data).digest("hex");
 function pngHeader(width, height) {

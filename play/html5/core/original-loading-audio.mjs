@@ -1,6 +1,6 @@
 import {readWinnerAssetBytes, winnerDigest} from "./original-winner-actors.mjs";
 
-const url = new URL("../original-assets/loading-audio/loading.mp3", import.meta.url);
+const url = new URL("../assets/loading-audio/loading.mp3", import.meta.url);
 const admitted = new WeakMap();
 const unavailable = Object.freeze({state:"unavailable"});
 export const ORIGINAL_LOADING_AUDIO_SHA256 = "636012fdf7fd76ade37c9b1fc14be2fcff8a48386d1253f23f4a689a691e4ec9";

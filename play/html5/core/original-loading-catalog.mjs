@@ -1,6 +1,6 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
-const url=new URL("../original-assets/loading-model/catalog.json",import.meta.url);
+const url=new URL("../assets/loading-model/catalog.json",import.meta.url);
 const sha="f1cb81a354b18f1c2bbe7749f211e29e181277e2b79751ad537e5158ba320b78";
 const owned=new WeakSet();
 export function isVerifiedOriginalLoadingCatalog(catalog){return owned.has(catalog);}

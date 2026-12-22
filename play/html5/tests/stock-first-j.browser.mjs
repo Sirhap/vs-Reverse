@@ -250,7 +250,7 @@ async function run(browser, { name, width, height, mobile }, startRange) {
       const path = new URL(response.url()).pathname;
       const status = response.status();
       const allowedOptionalFxMiss = !requireFx && status === 404
-        && /\/original-assets\/effects\/(?:first-j-manifest\.json|ichigo-j-hit\.png|ichigo-j-(?:swing|hit)\.wav)$/.test(path);
+        && /\/assets\/effects\/(?:first-j-manifest\.json|ichigo-j-hit\.png|ichigo-j-(?:swing|hit)\.wav)$/.test(path);
       if (status >= 400 && path !== "/favicon.ico" && !allowedOptionalFxMiss) problems.add("HTTP " + status + " " + path);
     });
     page.on("pageerror", error => problems.add("Unhandled page error: " + error.name));

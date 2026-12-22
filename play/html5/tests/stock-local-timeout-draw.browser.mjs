@@ -136,7 +136,7 @@ async function observe(page) {
 async function verifyReferenceVoiceBuffers(page) {
   const verified = [];
   for (const cue of cues) {
-    const asset = new URL("original-assets/round-result-audio/" + cue.file, target);
+    const asset = new URL("assets/round-result-audio/" + cue.file, target);
     const response = await fetch(asset, { redirect: "error" });
     assert(response.ok, "Could not independently read the pinned original voice " + cue.id);
     const bytes = Buffer.from(await response.arrayBuffer());

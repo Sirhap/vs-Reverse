@@ -10,7 +10,7 @@ assert.equal(preview.hostname, "127.0.0.1");
 assert.equal(preview.pathname, "/html5/");
 assert(!preview.username && !preview.password);
 const loaderUrl = new URL("core/original-selection-contents.mjs", preview);
-const routeUrl = name => new URL("original-assets/" + name, preview).href;
+const routeUrl = name => new URL("assets/" + name, preview).href;
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH,

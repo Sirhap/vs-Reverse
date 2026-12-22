@@ -3,7 +3,7 @@
 import {readWinnerAssetBytes, winnerDigest} from "./original-winner-actors.mjs";
 import {isVerifiedOriginalLoadingChrome} from "./original-loading-chrome.mjs";
 
-const base = new URL("../original-assets/loading-motion/", import.meta.url);
+const base = new URL("../assets/loading-motion/", import.meta.url);
 const pin = "101c6ce953ccff89c175782249c3a85f82f265fb3eddfce6188d2a2670ba80ae";
 const registered = Object.freeze({
   background: [103, 4010, 1806, 800, 600],

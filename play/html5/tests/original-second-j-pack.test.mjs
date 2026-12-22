@@ -6,7 +6,7 @@ import {
   findOriginalSecondJCell, isVerifiedOriginalSecondJPack, loadOriginalSecondJPack, ORIGINAL_SECOND_J_PACK_SCHEMA,
 } from "../core/original-second-j-pack.mjs";
 
-const baseURL = "https://private.test/html5/original-assets/";
+const baseURL = "https://private.test/html5/assets/";
 const pageURL = "https://private.test/html5/";
 const sha = (data) => createHash("sha256").update(data).digest("hex");
 const pathname = "second-j/ichigo.png";

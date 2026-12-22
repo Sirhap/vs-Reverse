@@ -1,6 +1,6 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
-const ROOT=new URL("../original-assets/stock-rukia-air-u/",import.meta.url);
+const ROOT=new URL("../assets/stock-rukia-air-u/",import.meta.url);
 const SOURCE="2989b595111317dbbb08d9e7c587f9950f6d6a87be6988ca0ea6158fd39fcd0a";
 const PIN="64102b021fb3b8e01e46ce9a0f0288c465543982b785f640c849c8d75ae276bc";
 const PNG="1c5f588a4d9e78ddd5e817dcd4df3cbf425f596069c523e6bc46e4527d7921ca";

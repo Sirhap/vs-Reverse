@@ -6,7 +6,7 @@ import {
   findOriginalLocal2pCell, isVerifiedOriginalLocal2pPack, loadOriginalLocal2pPack, ORIGINAL_LOCAL_2P_PACK_SCHEMA,
 } from "../core/original-local-2p-pack.mjs";
 
-const baseURL = "https://private.test/html5/original-assets/";
+const baseURL = "https://private.test/html5/assets/";
 const pageURL = "https://private.test/html5/";
 const sha = (data) => createHash("sha256").update(data).digest("hex");
 function mockPng(width, height) {

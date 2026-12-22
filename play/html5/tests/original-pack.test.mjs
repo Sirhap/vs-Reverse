@@ -6,7 +6,7 @@ import {
   ORIGINAL_PACK_SCENE, ORIGINAL_PACK_SCHEMA, ORIGINAL_PACK_SOURCE_SHA256,
 } from "../core/original-pack.mjs";
 
-const baseURL = "https://private.test/html5/original-assets/";
+const baseURL = "https://private.test/html5/assets/";
 const pageURL = "https://private.test/html5/index.html";
 const sha = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const dims = {
@@ -123,9 +123,9 @@ test("missing or malformed trusted pin, forbidden base URLs, and abort cause no 
     { state: "unavailable", reason: "no-manifest-pin" });
   assert.deepEqual(await loadOriginalAssetPack({ ...options, expectedManifestSha256: "candidate" }),
     { state: "rejected", reason: "manifest-pin" });
-  for (const candidate of ["https://outside.test/html5/original-assets/", "file:///original-assets/",
-    "https://private.test/html5/original-assets/?pin=outside", "https://user@private.test/original-assets/",
-    "https://private.test/assets/", "https://private.test/%2foriginal-assets/"]) {
+  for (const candidate of ["https://outside.test/html5/assets/", "file:///assets/",
+    "https://private.test/html5/assets/?pin=outside", "https://user@private.test/assets/",
+    "https://private.test/other/", "https://private.test/%2fassets/"]) {
     assert.deepEqual(await loadOriginalAssetPack({ ...options, baseURL: candidate }),
       { state: "rejected", reason: "base-origin" });
   }
@@ -158,7 +158,7 @@ test("even a separately pinned manifest must have the exact schema/version/scene
 test("reject old paths, protocol-relative URLs, dot and encoded traversal, redirects disguised as paths, and extra images", async () => {
   for (const path of ["https://outside.test/fighters/naruto.png", "//private.test/fighters/naruto.png",
     "fighters/../fighters/naruto.png", "fighters/%6earuto.png", "fighters\\naruto.png",
-    "fighters/naruto.png?fallback=1", "/html5/original-assets/fighters/naruto.png",
+    "fighters/naruto.png?fallback=1", "/html5/assets/fighters/naruto.png",
     "xianshi/map.png", "fighters/naruto.swf"]) {
     const fixture = buildFixture();
     fixture.data.assets.naruto.path = path;

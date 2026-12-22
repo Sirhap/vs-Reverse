@@ -1,6 +1,6 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
-const base=new URL("../original-assets/intro-actor-audio/",import.meta.url);
+const base=new URL("../assets/intro-actor-audio/",import.meta.url);
 const manifestSha="963553de4f40a60f8d2d19118f2af8becd3bb896e0ffac1956218a8994e50d05";
 const tracks=new WeakMap(), owners=new WeakMap();
 const unavailable=Object.freeze({state:"unavailable"}), empty=Object.freeze([]);

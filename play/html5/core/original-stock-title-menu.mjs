@@ -1,6 +1,6 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
-const base=new URL("../original-assets/stock-title-menu/",import.meta.url);
+const base=new URL("../assets/stock-title-menu/",import.meta.url);
 // The source tree serves the original PNGs. The WebP release projection
 // selects the derivative once at build time, never from browser input.
 const timelineFormat="webp";

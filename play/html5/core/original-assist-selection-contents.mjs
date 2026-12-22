@@ -3,7 +3,7 @@
 import {isVerifiedOriginalSelectionContents} from "./original-selection-contents.mjs";
 import {readWinnerAssetBytes, winnerDigest} from "./original-winner-actors.mjs";
 
-const url = new URL("../original-assets/assist-select/grid.json", import.meta.url);
+const url = new URL("../assets/assist-select/grid.json", import.meta.url);
 const pin = "d408cfea07bb31b179e3257d72878e5ab0ba2c5440c97367ea83235f4dd3ef01";
 const own = new WeakSet();
 const unavailable = () => Object.freeze({state: "unavailable"});

@@ -1,6 +1,6 @@
 import {readWinnerAssetBytes as readBytes,winnerDigest as digest} from "./original-winner-actors.mjs";
 export const TRANSITION_PIN="bb0e7aa30e41c63f28725859674348b421cb107fd5b86812cf21f56c7517c389";
-const base=new URL("../original-assets/settlement-transition/",import.meta.url);
+const base=new URL("../assets/settlement-transition/",import.meta.url);
 const definitions={
   incoming:{start:10,sha:"d2e7da6a4480d288cc369fa642e92891d7c4bc136fdec429208eda8a40558bed"},
   outgoing:{start:45,sha:"915f250e92378213dcb671964e59855753c6047bf7b21249ee1c8f9e96fb404f"},

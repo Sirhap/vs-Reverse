@@ -70,7 +70,7 @@ const result=await runStockLocalReturnMap({
  async afterMap({page,read,until,receipt,fighterMusic,pendingMusic}){
   // Read the signed local source atlas index, not browser-state instrumentation,
   // before comparing actual rendered 8-argument Canvas draw calls.
-  const response=await page.request.get(new URL("original-assets/settlement-transition/manifest.json",page.url()).href,
+  const response=await page.request.get(new URL("assets/settlement-transition/manifest.json",page.url()).href,
    {maxRedirects:0});
   assert(response.ok());
   const bytes=await response.body();

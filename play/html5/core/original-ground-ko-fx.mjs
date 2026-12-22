@@ -1,5 +1,5 @@
 import {readWinnerAssetBytes as bytes,winnerDigest as digest} from "./original-winner-actors.mjs";
-const root = new URL("../original-assets/",import.meta.url);
+const root = new URL("../assets/",import.meta.url);
 const unavailable=()=>Object.freeze({state:"unavailable"});
 const owned=new WeakSet();
 const effectsPin="94778f4c565894e1a0146b9c85930bb37cb3589274b85311fb745457e165ca1b";

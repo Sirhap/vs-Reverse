@@ -1,5 +1,5 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
-const root=new URL("../original-assets/stock-rukia-air-j-audio/",import.meta.url);
+const root=new URL("../assets/stock-rukia-air-j-audio/",import.meta.url);
 const pin="357e51c8207a5208a068d3c4d5a8b60c2bf6f52e17878505c41060ef4d8f327e";
 export async function loadOriginalStockRukiaAirJAudio(){
   if(root.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||!globalThis.OfflineAudioContext)return null;

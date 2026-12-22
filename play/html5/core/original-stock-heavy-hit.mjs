@@ -1,6 +1,6 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
-const base=new URL("../original-assets/",import.meta.url);
+const base=new URL("../assets/",import.meta.url);
 const pins=Object.freeze({
   art:"9a1fcd0f66e05af6fa65474ed0aaf24d14643813119afbcc114a6a2206cc6bdb",
   audio:"d979506096c85883c4363277cdefdebcfb417309af5c62f96fa7b56efc1b9c3c",

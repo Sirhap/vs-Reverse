@@ -7,7 +7,7 @@ const actors = Object.freeze({
   naruto: {width:42,height:628,start:1198,stop:1220,child:4,
     digest:"e8fefa747e6bf42bcb09a5c5f6013b503a776a5fe618c564042889ed15552330"},
 });
-const base = new URL("../original-assets/winner-actors/",import.meta.url);
+const base = new URL("../assets/winner-actors/",import.meta.url);
 const good = new WeakSet();
 const fail = reason => Object.freeze({state:"unavailable",reason});
 

@@ -1,7 +1,7 @@
 // Authored 3.3 map menu thumbnails only, not live stages or stage audio.
 import {readWinnerAssetBytes, winnerDigest} from "./original-winner-actors.mjs";
 
-const base = new URL("../original-assets/", import.meta.url);
+const base = new URL("../assets/", import.meta.url);
 const pin = "8e753b3cf30376cef0d8873fdee0e345d090d8130a69564de3fa955250b00777";
 const owned = new WeakSet();
 const unavailable = () => Object.freeze({state:"unavailable"});

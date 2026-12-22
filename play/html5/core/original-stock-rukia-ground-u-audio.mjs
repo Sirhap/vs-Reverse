@@ -1,6 +1,6 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
-const root=new URL("../original-assets/stock-rukia-ground-u-audio/",import.meta.url);
+const root=new URL("../assets/stock-rukia-ground-u-audio/",import.meta.url);
 const pin="2d045161a30fe6b081f9ea5d8dec1bc906f9fdbab8cbf36088b2ece08b642399";
 const fighter="2989b595111317dbbb08d9e7c587f9950f6d6a87be6988ca0ea6158fd39fcd0a";
 const cues=[

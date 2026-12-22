@@ -92,7 +92,7 @@ try{
   assert.deepEqual(paint.rows.map(r=>[r.key,r.x,r.y,r.action]),[["back",360,525,"move-list-back"]]);
   assert.equal(list.pause.moveList.ready,true,"First original MoveList construction starts enabled");
   const pixels=await page.evaluate(async()=>{
-    const url=new URL("./original-assets/stock-practice-move-list/move-list.jpg",location.href);
+    const url=new URL("./assets/stock-practice-move-list/move-list.jpg",location.href);
     const original=await createImageBitmap(await (await fetch(url)).blob());
     const ref=new OffscreenCanvas(800,600).getContext("2d");
     ref.drawImage(original,0,0);original.close();

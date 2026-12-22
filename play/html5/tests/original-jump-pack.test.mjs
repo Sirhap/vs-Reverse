@@ -6,7 +6,7 @@ import {
   findOriginalJumpCell, isVerifiedOriginalJumpPack, loadOriginalJumpPack, ORIGINAL_JUMP_PACK_SCHEMA,
 } from "../core/original-jump-pack.mjs";
 
-const baseURL = "https://private.test/html5/original-assets/";
+const baseURL = "https://private.test/html5/assets/";
 const pageURL = "https://private.test/html5/";
 const sha = (data) => createHash("sha256").update(data).digest("hex");
 const scaleY = 65582 / 65536;

@@ -1,6 +1,6 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
-const root=new URL("../original-assets/stock-rukia-air-j-shadow/",import.meta.url);
+const root=new URL("../assets/stock-rukia-air-j-shadow/",import.meta.url);
 const pin="46ee074c95fa8b281b71faa9c7ee8446ec01778c0acde54b3dbf57ab7948cc82";
 const imagePin="5e8394d24b7f92d170181aabffa2da5e1500317eea6b155c3b90efb7f210c85d";
 

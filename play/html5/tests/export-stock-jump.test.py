@@ -73,7 +73,7 @@ class StockJumpExportTests(unittest.TestCase):
 
     def test_refuses_repo_output(self):
         proc = subprocess.run(
-            [sys.executable, TOOL, Path("/nonexistent"), REPO / "play/html5/original-assets/test-jump"],
+            [sys.executable, TOOL, Path("/nonexistent"), REPO / "play/html5/assets/test-jump"],
             capture_output=True,
         )
         self.assertIn(b"refusing to put original assets", proc.stderr)

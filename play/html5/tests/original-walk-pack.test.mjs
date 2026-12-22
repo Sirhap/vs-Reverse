@@ -7,7 +7,7 @@ import {
   ORIGINAL_WALK_ASSETS, ORIGINAL_WALK_FIGHTERS, ORIGINAL_WALK_PACK_SCHEMA,
 } from "../core/original-walk-pack.mjs";
 
-const baseURL = "https://private.test/html5/original-assets/";
+const baseURL = "https://private.test/html5/assets/";
 const pageURL = "https://private.test/html5/";
 const sha = (value) => createHash("sha256").update(value).digest("hex");
 const pngHead = (w, h) => {

@@ -2,7 +2,7 @@
 // fighter and the detached strike's movement/physics are distinct.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
-const root = new URL("../original-assets/garra-assist/",import.meta.url);
+const root = new URL("../assets/garra-assist/",import.meta.url);
 const pin = "abf1a73965dcd3fa7990d7fe983c923f3e149666c88677bacd067a529b447147";
 const specs = {
   actor: {first:2,last:83,remove:84,total:85,clip:0,count:27,w:62,h:1513,

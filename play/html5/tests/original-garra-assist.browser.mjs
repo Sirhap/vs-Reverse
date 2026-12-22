@@ -8,7 +8,7 @@ assert.equal(root.hostname,"127.0.0.1");
 assert.equal(root.pathname,"/html5/");
 assert(!root.username&&!root.password);
 const moduleURL=new URL("core/original-garra-assist.mjs",root).href;
-const asset=name=>new URL("original-assets/garra-assist/"+name,root).href;
+const asset=name=>new URL("assets/garra-assist/"+name,root).href;
 const browser=await chromium.launch({
   executablePath:process.env.CHROMIUM_PATH,headless:true,args:["--no-sandbox"],
 });

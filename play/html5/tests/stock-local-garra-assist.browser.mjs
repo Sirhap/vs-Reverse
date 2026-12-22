@@ -25,7 +25,7 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,he
 let screenshot=null;
 
 async function originalManifest(context,path,digest){
- const res=await context.request.get(new URL("original-assets/"+path,url).href,{maxRedirects:0});
+ const res=await context.request.get(new URL("assets/"+path,url).href,{maxRedirects:0});
  assert(res.ok(),"Missing original "+path);
  const bytes=await res.body();
  assert.equal(createHash("sha256").update(bytes).digest("hex"),digest);

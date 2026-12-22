@@ -1,6 +1,6 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
-const root=new URL("../original-assets/",import.meta.url);
+const root=new URL("../assets/",import.meta.url);
 const pins=Object.freeze({
   "stock-first-logo":"7577aafb9aec21edafcae30895c1d51727fde8e34cc706c1e93dfe816c8de27c",
   "stock-update-font":"3195bff55701195242e4aea8c9c5ee39265fc5f97d70a226ee9d5a6dd88a7c9c",
