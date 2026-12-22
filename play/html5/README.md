@@ -49,6 +49,13 @@ node --test play/html5/tests/*.test.mjs
 更新离线快照 `6293248e` 后，真实离线安装缓存 874 项，645 原版资源，断网标题渲染及默认练习真实触屏击中、血量恢复均通过。
 
 
+### 原始档案恢复与第二批验收（2026-12-22）
+
+现已找回 SHA-256 完全匹配的原始 `main.swf`；详见 `work/remake/parity/ORIGINAL-SOURCE-RECOVERY.md`。原始档案保存在本机 `~/Downloads/BVN3.3-reference/`。使用 `python3.13 play/html5/tools/export-stock-practice-ui.py <原版SWF> <仓库外新目录>` 可重导 UI-2 三包，11个文件共420,742字节，清单与 Loader 原 pin 完全一致。默认首页现启用练习暂停、原版出招表、返回标题再开一局。真实回归 `BVN_DEFAULT_ENTRY=1 node play/html5/tests/stock-training-title-return.browser.mjs` 验证首次受击尚待回补时退出，下一场无残留输入或恢复串场。
+
+DASH-2/FIGHT-2/DASH-3 在专项 Mode40 真实输入与原版规则核对通过，CPU-1 在无参 Mode22 固定阵容 Level6 自主走位/跳跃/防御已验证。全量单测558/558；离线快照 `14efcc34` 缓存885项（656原版素材），断网标题及默认练习回归通过。
+
+
 目标是按原版 3.3 对齐界面、动作和规则，手机触控只改变输入方式。网页运行时不使用 SWF 或 Ruffle。
 
 本目录是从既有 AS3 仓库和验收记录重新建立的实现，**不是**早先未能推送的 `26cace8`。基础模块通过测试不代表已经能玩，也不代表原版画面已经恢复。

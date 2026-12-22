@@ -1,5 +1,4 @@
-// Verified noncold title and actual source Mode40 selection; no combat admission.
-// This starts on the acknowledged title, not original cold Logo/UPDATE.
+// Verify the actual Mode40 pause, move list, title return and clean second match.
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {setTimeout as sleep} from "node:timers/promises";
@@ -8,10 +7,14 @@ import {writeFile} from "node:fs/promises";
 const {chromium}=createRequire(import.meta.url)("playwright");
 const url=new URL(process.env.BVN_PREVIEW_URL);
 assert(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(url.hostname));
-url.searchParams.set("mode","training-fight");
-url.searchParams.set("training-pause","original");
-url.searchParams.set("training-return","original");
-url.searchParams.set("touch-menu","original");
+const defaultEntry=process.env.BVN_DEFAULT_ENTRY==="1";
+if(defaultEntry)assert(!url.search&&!url.hash,"Default route must not have switches");
+else {
+  url.searchParams.set("mode","training-fight");
+  url.searchParams.set("training-pause","original");
+  url.searchParams.set("training-return","original");
+  url.searchParams.set("touch-menu","original");
+}
 const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{
   const c=await b.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:"block"});
@@ -59,15 +62,26 @@ try{
     }]});
     await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
   };
-  const start=await until(w=>w.title,"Original title did not build");
-  assert.equal(start.ready,"native-html5");
-  assert(!start.title.titleInput&&!start.select&&!start.battle);
-  assert.deepEqual(start.audio,[]);
+  let idle;
+  if(defaultEntry){
+    const settled=await until(w=>w.title?.boot?.button&&Math.abs(w.title.boot.panelY-100)<.01&&w.title.rootFrame===50,"Default Logo/UPDATE did not settle");
+    const button=settled.title.boot.button;
+    await tap(button.x+(button.width??button.w)/2,button.y+(button.height??button.h)/2,22);
+    idle=await until(w=>w.title?.titleInput&&w.title.rootFrame===50&&w.title.boot?.phase!==settled.title.boot.phase,"Default UPDATE did not dismiss");
+    assert.equal(idle.ready,"native-html5");
+    assert(!idle.select&&!idle.battle);
+    assert(idle.audio.some(a=>a[0]==="start"&&a[1]==="op"),"Cold entry did not start title BGM");
+  }else{
+    const start=await until(w=>w.title,"Original title did not build");
+    assert.equal(start.ready,"native-html5");
+    assert(!start.title.titleInput&&!start.select&&!start.battle);
+    assert.deepEqual(start.audio,[]);
+    await tap(390,300,1);
+    assert.equal((await read()).title.phase,"title","Early title gesture skipped standby");
+    assert(!(await read()).audio.some(a=>a[1]==="opener"));
+    idle=await until(w=>w.title.titleInput&&w.title.rootFrame===50&&w.title.drawn?.stage==="title-hold","F50 authored title hold missing");
+  }
   assert(await p.locator("[data-round-start]").isHidden(),"Artificial second entry button exists");
-  await tap(390,300,1);
-  assert.equal((await read()).title.phase,"title","Early title gesture skipped standby");
-  assert(!(await read()).audio.some(a=>a[1]==="opener"));
-  const idle=await until(w=>w.title.titleInput&&w.title.rootFrame===50&&w.title.drawn?.stage==="title-hold","F50 authored title hold missing");
   assert(idle.title.rows.length===0&&!idle.select);
   const titleShot=process.env.BVN_TITLE_WAIT_SCREENSHOT?await p.screenshot():null;
   await tap(390,300,2);
@@ -75,7 +89,8 @@ try{
   assert.equal(opening.phase,"menu-opening");
   assert.equal(opening.rootFrame,65);
   const open=await until(w=>w.title.menuInput&&w.title.rootFrame===75&&w.title.drawn?.stage==="menu-hold","Original menu never became active");
-  assert.deepEqual(open.audio.slice(0,2),[["start","op","running"],["start","opener","running"]]);
+  if(defaultEntry)assert(open.audio.some(a=>a[0]==="start"&&a[1]==="opener"));
+  else assert.deepEqual(open.audio.slice(0,2),[["start","op","running"],["start","opener","running"]]);
   assert.equal(open.title.focus,null);
   const tapRow=async(key,id)=>{
     const w=await read(),row=w.title.rows.find(row=>row.key===key);
@@ -127,9 +142,9 @@ try{
   const map=await until(w=>w.select.mode===40&&w.select.stage==="map"&&w.select.inputReady,
     "Original Training route never reached selection-only map");
   assert.deepEqual([map.select.fighters,map.select.assists,map.select.mapId],
-    [["ichigo","naruto"],["kon","garra"],"random"]);
+    [["ichigo","naruto"],["kon","garra"],defaultEntry?"xianshi":"random"]);
   const tapZone=(z,id)=>tap(z.x+z.width/2,z.y+z.height/2,id);
-  await tapZone(map.select.mapPaint.hitZones.right,9);
+  if(!defaultEntry)await tapZone(map.select.mapPaint.hitZones.right,9);
   const chosen=await until(w=>w.select.mapId==="xianshi","Original right control did not select Xianshi");
   await tapZone(chosen.select.mapPaint.hitZones.center,10);
   const covered=await until(w=>w.select.mode===40&&w.select.transfer,"Signed map→loading transfer absent");
@@ -179,10 +194,27 @@ try{
   const here=p.url();
   const initialSelectionGeneration=(await read()).select?.generation??1;
   const initialTitleGeneration=(await read()).title?.generation??1;
+  assert(init.pause,"Training must expose the original pause control");
+  if(defaultEntry){
+    // Exit with a genuinely damaged opponent and a live movement input, rather than restarting a pristine bout.
+    await p.keyboard.down("d");await p.keyboard.down("ArrowLeft");
+    await waitFight(r=>r?.p1.x>born.p1.x&&r.p2.x<born.p2.x&&r.p2.x-r.p1.x<=43,"No actual approach");
+    await p.keyboard.up("d");await p.keyboard.up("ArrowLeft");await p.clock.runFor(55);
+    await p.keyboard.down("j");
+    const hit=await waitFight(r=>r?.contacts.some(h=>h.attacker==="p1"&&h.target==="p2"&&h.hpBefore===1000&&h.hpAfter===960),
+      "First practice never acquired a real outstanding HP deficit");
+    await p.keyboard.up("j");await p.keyboard.down("d");
+    await waitFight(r=>r?.tick>hit.last.tick+4&&r.worldRan&&r.p1.right&&r.p2.hp===960,
+      "Did not exit hitstop with actual movement held and recovery pending");
+  }
   await p.keyboard.down("Escape");
   const pause=await waitFight((r,e)=>e.pause?.open===true,"Trusted Escape did not open Training pause");
   await p.keyboard.up("Escape");
   assert.equal(pause.pause.focus??pause.pause.index,2);
+  if(defaultEntry){
+    assert.equal(pause.last.p2.hp,960,"Open the pause before Training returns the lost HP");
+    await p.keyboard.up("d");
+  }
   const frozen=pause.last;
   const sameBattle=r=>assert.deepEqual([r.p1,r.p2,r.clockTime],[frozen.p1,frozen.p2,frozen.clockTime]);
   const option=(e,key)=>{
@@ -191,7 +223,18 @@ try{
   };
   const touchOption=(option,id)=>tap(option.x+option.width/2,option.y+option.height/2,id);
   const modal=e=>e.pause?.titleConfirm??e.titleConfirm??e.pause?.confirm;
-  const menuTitle=pause.pause.paint.rows.find(r=>r.key==="game-title");
+  const moveRow=pause.pause.paint.rows.find(r=>r.key==="move-list");assert(moveRow);
+  await touchOption(moveRow,23);
+  const focusedList=await waitFight((r,e)=>e.pause?.paint?.focus==="move-list","Move list focus missing");
+  await touchOption(focusedList.pause.paint.rows.find(r=>r.key==="move-list"),24);
+  const list=await waitFight((r,e)=>e.pause?.paint?.view==="move-list"&&e.pause.paint.moveListReady,"Signed move list never opened");
+  assert(list.pause.paint.draws.some(d=>d.kind==="move-list-bitmap"&&d.symbol===2219&&d.width===800&&d.height===600));
+  sameBattle(list.last);
+  if(process.env.BVN_MOVELIST_SHOT)await writeFile(process.env.BVN_MOVELIST_SHOT,await p.screenshot(),{flag:"wx"});
+  await touchOption(list.pause.paint.rows.find(r=>r.key==="back"),25);
+  const back=await waitFight((r,e)=>e.pause?.paint?.view==="pause","Move list BACK did not restore pause");
+  sameBattle(back.last);
+  const menuTitle=back.pause.paint.rows.find(r=>r.key==="game-title");
   assert(menuTitle);
   await touchOption(menuTitle,31);
   const gameFocus=await waitFight((r,e)=>e.pause?.open&&(e.pause.focus??e.pause.index)===0&&!modal(e)?.open,
@@ -250,7 +293,7 @@ try{
   assert.equal(p.url(),here);
   assert.equal(await p.evaluate(()=>window.__trainingCanvas===document.querySelector("#duel")),true);
   let secondBattleVerified=false;
-  if(process.env.BVN_VERIFY_SECOND_BATTLE==="1"){
+  if(defaultEntry||process.env.BVN_VERIFY_SECOND_BATTLE==="1"){
     const freshBoard=w=>w.select?.generation===initialSelectionGeneration+1&&w.select.mode===40;
     await tap(40,125,40);
     const i2=await until(w=>freshBoard(w)&&w.select.seats[0].frame===13&&!w.select.seats[1].hidden,
@@ -273,8 +316,8 @@ try{
     assert.equal(g2.select.seats[1].id,"garra");
     const map2=await until(w=>freshBoard(w)&&w.select.stage==="map"&&w.select.inputReady,"Second map not ready");
     assert.deepEqual([map2.select.fighters,map2.select.assists,map2.select.mapId],
-      [["ichigo","naruto"],["kon","garra"],"random"]);
-    await touchOption(map2.select.mapPaint.hitZones.right,44);
+      [["ichigo","naruto"],["kon","garra"],defaultEntry?"xianshi":"random"]);
+    if(!defaultEntry)await touchOption(map2.select.mapPaint.hitZones.right,44);
     const selected2=await until(w=>freshBoard(w)&&w.select.mapId==="xianshi","Second Xianshi absent");
     await touchOption(selected2.select.mapPaint.hitZones.center,45);
     const load2=await until(w=>freshBoard(w)&&w.select.stage==="loading"&&w.select.loading?.completed===0,
@@ -294,6 +337,14 @@ try{
     assert.equal((live2.transfer??live2.receipt??live2.boundary)?.sourceFrame,26);
     assert(!live2.returnedToTitle&&!live2.pause?.open&&!live2.last.p1.j&&!live2.last.p2.j);
     assert(!(live2.last.contacts?.length));
+    if(defaultEntry){
+      // Beyond the original 60/120-world recovery windows, an inherited delay
+      // would produce a spurious HP patch even if fresh actors already started at full HP.
+      await waitFight(r=>r?.world>=live2.last.world+125,"Fresh Training world did not advance");
+      const clean=await p.evaluate(()=>window.bvnStockTrainingFightEvidence.rows);
+      assert(clean.every(r=>r.p1.hp===1000&&r.p2.hp===1000&&!r.p1.j&&!r.p2.j&&!r.p1.right&&!r.contacts.length));
+      assert(!clean.some(r=>r.restore?.patches?.some(p=>p.key==="hp")),"Old HP restoration fired in the new bout");
+    }
     assert.equal(p.url(),here);
     assert.equal(await p.evaluate(()=>window.__trainingCanvas===document.querySelector("#duel")),true);
     assert.deepEqual(await city(),[["start","city-map","running"],["stop","city-map","running"],["start","city-map","running"]]);
@@ -301,7 +352,7 @@ try{
   }
   assert.deepEqual(errors,[]);
   if(shot)await writeFile(process.env.BVN_TITLE_CONFIRM_SHOT,shot,{flag:"wx"});
-  console.log(JSON.stringify({scope:init.scope,mode:40,sameCanvas:true,sameURL:true,touchGameTitle:true,
+  console.log(JSON.stringify({scope:init.scope,defaultEntry,pendingHpCleared:defaultEntry,moveListVerified:true,mode:40,sameCanvas:true,sameURL:true,touchGameTitle:true,
     noPreservedPausedScene:true,yesReturned:true,titleGeneration:title.title.generation,selectorGeneration:newSelect.select.generation,
     cityStarts:secondBattleVerified?2:1,cityStops:1,secondBattleVerified}));
 }finally{await b.close();}

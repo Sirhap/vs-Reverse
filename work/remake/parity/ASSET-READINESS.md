@@ -10,7 +10,7 @@
 
 | 票 | 缺件或现状 |
 | --- | --- |
-| UI-2 | `stock-practice-pause/`、`stock-practice-move-list/`、`stock-practice-title-confirm/` 缺失；其余正常选择与训练入场实测已通过。 |
+| UI-2 | 2026-12-22 晚已从精确原始 SWF 重新导出三包（11项），与原 Loader pin 完全匹配；默认练习暂停和再开实测通过。 |
 | CAT-F | 露琪亚义骸缺站姿和实战动作图集、对应呈现资源；已有原版代码不会替代像素/声音。 |
 | CAT-A | 魂、我爱罗有部分实战资源；默认完整召唤/回收尚未验收。 |
 | CAT-M | 流魂街有缩略图，但无实战场景图层、几何和声音/配置信息的验证。 |
@@ -131,3 +131,7 @@
 ## 后续处理
 
 先完成有原版实战资源且依赖已满足的票；新增资源应从授权且可核验的原始档案导出，并登记到离线清单，再跑正常入口验收。MATRIX 按票记录可复跑的证据，不因本表标记资源存在而自动关闭。
+
+## 进一步导出准备
+
+私有 `~/Downloads/BVN3.3-reference/native-export/` 中，露琪亚 walk、first-J、second-J、third-J、guard、hurt、jump、HUD portrait、air-J、air-J shadow、air-U、ground-U 12份图集清单已与当前 Loader 固定摘要匹配。尚未接入正常选人/加载，不能关闭 CAT-F。J1 音频输出长度一致但 WAV 摘要不同，其他音频包也有清单摘要差异；保留原始料，不能降低 pin 或误称已校验。后续核对历史 FFmpeg 解码版本与像素/音频证据。

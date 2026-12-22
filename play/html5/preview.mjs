@@ -957,7 +957,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
         const volumePrefs=()=>volume.loadStockVolumePrefs(()=>globalThis.localStorage);
         const getMusicGain=()=>volumePrefs().bgmVolume,getSfxGain=()=>volumePrefs().soundVolume;
         let pause=null;
-        if(params.get("training-pause")==="original"){
+        if(homeGuard||params.get("training-pause")==="original"){
           const [loader,audio,moveList,painter,controller]=await Promise.all([
             import("./core/original-stock-practice-pause.mjs"),import("./core/original-stock-practice-pause-audio.mjs"),
             import("./core/original-stock-practice-move-list.mjs"),import("./core/stock-practice-pause-paint.mjs"),
@@ -969,7 +969,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
             for(const p of [hudPack,ichigoFx,narutoFx,pack,moveListPack])p?.dispose?.();return false;
           }
           let confirm=null;
-          if(params.get("training-return")==="original"){
+          if(homeGuard||params.get("training-return")==="original"){
             const [asset,view]=await Promise.all([
               import("./core/original-stock-practice-title-confirm.mjs"),import("./core/stock-practice-title-confirm-paint.mjs"),
             ]);
