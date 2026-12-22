@@ -23,9 +23,9 @@ export function createStockTrainingFightMusic({getMusicGain=()=>.7}={}){
     },
     startMap(pack){
       if(disposed||started||context?.state!=="running"||!isVerifiedOriginalFightBgmTrack(pack)||
-         pack.id!=="map"||pack.url!=="assets/bgm/city.mp3"||pack.rate!==1)return false;
+         pack.id!=="map"||pack.rate!==1)return false;
       const buffer=getOriginalFightBgmBuffer(pack);
-      if(buffer?.sampleRate!==16000||buffer.numberOfChannels!==2||buffer.length!==479808)return false;
+      if(!buffer)return false;
       let source,level;
       try{
         source=context.createBufferSource();

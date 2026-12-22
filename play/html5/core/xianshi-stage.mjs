@@ -109,10 +109,12 @@ export function resolveStageFloor(stage, actor, {
 // GameMainLogicCtrler.renderGameSprite does position fixing and air detection
 // before gravity, velocity integration, and renderAnimate. This does not
 // advance any of those later steps or modify velocity.
-export function resolveXianshiStage(actor, options = {}) {
-  const fixed = constrainStagePosition(XIANSHI_STAGE, actor, options.camera);
-  return resolveStageFloor(XIANSHI_STAGE, fixed, options);
+export function resolveStagePosition(actor, {stage=XIANSHI_STAGE,...options}={}) {
+  const fixed = constrainStagePosition(stage, actor, options.camera);
+  return resolveStageFloor(stage, fixed, options);
 }
+
+export const resolveXianshiStage=resolveStagePosition;
 
 // Separate source predicates used by such callers as Bullet and ghost step.
 // Neither is equivalent to isTouchBottom (the result of isInAir).

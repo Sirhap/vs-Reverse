@@ -16,14 +16,16 @@ import {loadOriginalMode21FighterPacks} from "./original-mode21-fighter-resource
 import {loadOriginalMode21KonPacks} from "./original-mode21-kon-resources.mjs";
 import {loadOriginalMode21GarraPacks} from "./original-mode21-garra-resources.mjs";
 import {loadOriginalMode21XianshiPack} from "./original-mode21-xianshi-resources.mjs";
+import {loadOriginalMode40LiuhunjiePack} from "./original-mode40-liuhunjie-resources.mjs";
 import {loadOriginalFightBgmTrack} from "./original-stock-fight-bgm.mjs";
 
-function admitChoice(choice,allowRukia){
-  return choice?.mode===40&&choice.mapId==="xianshi"&&choice.fighters?.length===2&&
-    (choice.fighters[0]==="ichigo"||(allowRukia&&choice.fighters[0]==="rukia"))&&choice.fighters[1]==="naruto"&&choice.assists?.length===2&&
-    choice.assists[0]==="kon"&&choice.assists[1]==="garra";
+function admitChoice(choice,{allowRukia,admitVillage}){
+  return choice?.mode===40&&choice.fighters?.length===2&&
+    (choice.fighters[0]==="ichigo"||(allowRukia&&choice.fighters[0]==="rukia"))&&choice.fighters[1]==="naruto"&&
+    (choice.mapId==="xianshi"||(admitVillage&&choice.fighters[0]==="ichigo"&&choice.mapId==="liuhunjie"))&&
+    choice.assists?.length===2&&choice.assists[0]==="kon"&&choice.assists[1]==="garra";
 }
-export async function loadOriginalTrainingLoadingBoundary(ctx,{allowRukia=false}={}){
+export async function loadOriginalTrainingLoadingBoundary(ctx,{allowRukia=false,admitVillage=false}={}){
   const [chrome,labels,model,sound,transition]=await Promise.all([
     assets.loadOriginalLoadingChrome(),panels.loadOriginalLoadingSelectionPanels(),catalog.loadOriginalLoadingCatalog(),
     audioSource.loadOriginalLoadingAudio(),transitions.loadStockSettlementTransition(transitions.TRANSITION_PIN),
@@ -41,9 +43,9 @@ export async function loadOriginalTrainingLoadingBoundary(ctx,{allowRukia=false}
   if(!motionApi.isVerifiedOriginalLoadingMotion(motion)){dispose();return null;}
   const audio=createStockLoadingAudio(sound);
   return Object.freeze({
-    chrome,panels:labels,catalog:model,state,transfer,motion,audio,admitChoice:choice=>admitChoice(choice,allowRukia),
+    chrome,panels:labels,catalog:model,state,transfer,motion,audio,admitChoice:choice=>admitChoice(choice,{allowRukia,admitVillage}),
     resources:Object.freeze({create:createStockLoadingFighterExecutor,load:job=>job.id==="rukia"?loadOriginalRukiaTrainingResource(job):loadOriginalMode21FighterPacks(job),loadKon:loadOriginalMode21KonPacks,
-      loadGarra:loadOriginalMode21GarraPacks,loadMap:loadOriginalMode21XianshiPack,loadBgm:loadOriginalFightBgmTrack}),
+      loadGarra:loadOriginalMode21GarraPacks,loadMap:args=>args.id==="liuhunjie"?loadOriginalMode40LiuhunjiePack(args):loadOriginalMode21XianshiPack(args),loadBgm:loadOriginalFightBgmTrack}),
     draw:drawStockLoadingEntrance,
     paintTransition(overlay){
       const r=transitions.findStockSettlementTransition(transition,overlay.direction,overlay.frame);

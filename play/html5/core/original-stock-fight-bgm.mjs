@@ -1,5 +1,7 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
+import {getOriginalLiuhunjieBgmBuffer} from "./original-mode40-liuhunjie-resources.mjs";
+
 const root=new URL("../assets/fight-bgm/",import.meta.url);
 const unavailable=Object.freeze({state:"unavailable"}), audio=new WeakMap();
 const rows=Object.freeze({
@@ -20,6 +22,13 @@ export const getOriginalFightBgmBuffer=pack=>audio.get(pack);
 // Load one original LoadingState track at a time. Decode performs no
 // playback, consumes no RNG, and does not synthesize a missing sound.
 export async function loadOriginalFightBgmTrack(track){
+  if(track?.id==="map"&&track.url==="assets/bgm/village.mp3"&&track.rate===1){
+    const buffer=getOriginalLiuhunjieBgmBuffer(track.mapPack);
+    if(!buffer||track.signal?.aborted)return unavailable;
+    const pack=Object.freeze({state:"verified",id:"map",url:track.url,rate:1,sampleRate:buffer.sampleRate,
+      channels:buffer.numberOfChannels,frames:buffer.length,dispose(){audio.delete(pack);}});
+    audio.set(pack,buffer);return pack;
+  }
   if(!Object.hasOwn(rows,track?.id)||root.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||
       !globalThis.OfflineAudioContext)return unavailable;
   const {id,url,rate}=track, source=rows[id];

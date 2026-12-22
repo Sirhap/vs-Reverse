@@ -6,7 +6,7 @@ import {isStockNarutoGroundUFlyState,stepStockNarutoGroundUFly} from "./stock-na
 import * as guard from "./stock-guard.mjs";
 import { createStockWalk, advanceStockWalkPosition } from "./stock-walk.mjs";
 import { createJumpPreviewState, jumpPreviewDrawable, stepJumpPreview } from "./jump-preview-state.mjs";
-import { DEFAULT_STAGE_SPEED_PLUS, resolveXianshiStage } from "./xianshi-stage.mjs";
+import { DEFAULT_STAGE_SPEED_PLUS, resolveStagePosition } from "./xianshi-stage.mjs";
 
 export {isStockIchigoGroundUAction};
 
@@ -80,7 +80,7 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
       const {groundUFly,groundUFlyEvents,...released}=next;
       return neutralActor(released,animation);
     }
-    const fixed = resolveXianshiStage({ ...actor, isFighter: true }, { camera: stageCamera(camera) });
+    const fixed = resolveStagePosition({ ...actor, isFighter: true }, { stage:context.stage, camera: stageCamera(camera) });
     const moved = advanceStockWalkPosition(fixed);
     const grounded = !moved.inAir;
     let now = { ...moved, grounded, attackEvent: null, swingFrame: null };
@@ -161,7 +161,7 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
     const priorMove = { ...actor.move, actor: { ...actor.move.actor, x: actor.x, y: actor.y },
       jumpState: actor.move.jumpState ? { ...actor.move.jumpState, x: actor.x, y: actor.y } : null };
     const next = stepJumpPreview(priorMove, sample, { world: tick, animation, targetX: opponent.x,
-      camera: stageCamera(camera), enabled:context.actionEnabled!==false, jumpEnabled: accepted.includes("jump") });
+      stage:context.stage, camera: stageCamera(camera), enabled:context.actionEnabled!==false, jumpEnabled: accepted.includes("jump") });
     return bakeMove(actor, next, animation);
   };
   return (actor,opponent,sample,context)=>

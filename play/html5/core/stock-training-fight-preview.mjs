@@ -7,7 +7,6 @@ import {bindSampledTouchControls} from "./touch-controls.mjs";
 import {createNativeLoop} from "./native-loop.mjs";
 import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
 import {paintStagePlanes} from "./stage-paint.mjs";
-import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {findOriginalWalkCell} from "./original-walk-pack.mjs";
 import {findOriginalJumpCell} from "./original-jump-pack.mjs";
 import {findOriginalFirstJCell} from "./original-first-j-pack.mjs";
@@ -106,7 +105,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       ctx.save();
       try{
         if(fx1.shiftX()||garraPaint?.stageShiftY)ctx.translate(fx1.shiftX(),garraPaint?.stageShiftY??0);
-        paintStagePlanes(ctx,{camera:state.battle.camera,layers,mapVisible:!mapHidden,mapBottom:XIANSHI_STAGE.bottom,drawActors(world){
+        paintStagePlanes(ctx,{camera:state.battle.camera,layers,mapVisible:!mapHidden,mapBottom:resources.map.stage.bottom,drawActors(world){
         if(dashShadowPainter&&dashShadow)dashShadowPainter.draw(world,dashShadow.read());
         for(const actor of [state.battle.p1,state.battle.p2]){
           const {id,timeline,visualFrame,childFrame=0,facing}=localStockDrawable(actor);
@@ -234,14 +233,14 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       if(oldLabel)canvas.setAttribute("aria-label",oldLabel);}};
     record(opening.receipt);draw();
     onBuilt();
-    mapMusic=music.startMap(resources.bgm[2])?"city":null;
+    mapMusic=music.startMap(resources.bgm[2])?resources.bgm[2].url.split("/").at(-1).slice(0,-4):null;
     controls.hidden=false;guard.hidden=!narutoGuard;attack.hidden=false;if(assist)assist.hidden=!konPainter;if(assist2)assist2.hidden=!garraPainter;
     if(pauseToggle){pauseToggle.hidden=false;canvas.dataset.practicePause="training";}
     canvas.setAttribute("aria-label","BVN 3.3 原版练习对战");
     const generation=publishStockEvidenceGeneration(window,"bvnStockTrainingFightEvidence",()=>freeze({
       generation,
       scope:"signed-mode40-native-training",mode:40,combatAdmission:!returned,returnedToTitle:returned,phase:returned?"returned":sceneTransfer.phase,
-      transfer:freeze({sourceFrame:26,actionEnabled:true}),mapMusic,hud,
+      transfer:freeze({sourceFrame:26,actionEnabled:true}),mapId:resources.map.scene,mapMusic,hud,
       ...(groundDash?{groundDash:freeze({seat:groundDash.seat,fx:dashFx?.read()??null,shadow:dashShadow?.read()??null})}:{}),
       ...(sequentialAssists?{assistPolicy:state.assistPolicy}:{}),
       ...(konPainter?{kon:konPaint}:{}),...(garraPainter?{garra:garraPaint}:{}),

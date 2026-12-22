@@ -125,7 +125,7 @@ function start(resources,{allowKon,allowGarra,allowSequentialAssists,allowNaruto
     const a=makeActor(id,position);
     return position.slot===`p${guard?2:groundDashSeat}`?{...a,energyMax:100,energyCooldown:0,energyOverLoad:false}:a;
   };
-  const fresh=createLocalDuel({createActor,fightTime:-1,mode:40});
+  const fresh=createLocalDuel({createActor,fightTime:-1,mode:40,stage:resources?.map.stage});
   const restore=createStockTrainingRestoreState(stats(fresh));
   const sequential=allowSequentialAssists===true;
   const kon=sequential||allowKon===true?createTrainingKonLane():null;

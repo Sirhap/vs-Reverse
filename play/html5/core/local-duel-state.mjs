@@ -7,16 +7,15 @@ import { createBattleCamera, stepBattleCamera } from "./game-camera.mjs";
 import { XIANSHI_STAGE } from "./xianshi-stage.mjs";
 import { isIchigoGroundUGuardHit } from "./stock-ichigo-ground-u-guard.mjs";
 
-const STAGE = XIANSHI_STAGE;
 const emptyInput = Object.freeze({ left: false, right: false, up: false, down: false, jump: false, attack: false });
 
-export function createLocalDuel({ createActor, fightTime = 60, mode = 21 }) {
-  const p1 = createActor("ichigo", { ...STAGE.p1pos, facing: 1, slot: "p1" });
-  const p2 = createActor("naruto", { ...STAGE.p2pos, facing: -1, slot: "p2" });
+export function createLocalDuel({ createActor, fightTime = 60, mode = 21, stage = XIANSHI_STAGE }) {
+  const p1 = createActor("ichigo", { ...stage.p1pos, facing: 1, slot: "p1" });
+  const p2 = createActor("naruto", { ...stage.p2pos, facing: -1, slot: "p2" });
   return {
-    p1, p2, mode,
-    camera: createBattleCamera({ stageWidth: STAGE.stageWidth, stageHeight: STAGE.stageHeight,
-      mapBottom: STAGE.bottom, playerBottom: STAGE.playerBottom }),
+    p1, p2, mode, stage,
+    camera: createBattleCamera({ stageWidth: stage.stageWidth, stageHeight: stage.stageHeight,
+      mapBottom: stage.bottom, playerBottom: stage.playerBottom }),
     clock: createBattleClock({ fightTime }),
     tick: 0, outerTick: 0, animation: false, freeze: 0, phase: "battle", contacts: Object.freeze([]), result: null,
   };
@@ -63,7 +62,7 @@ export function stepLocalDuel(state, inputs = [], world = {}) {
   }
   const tick = state.tick + 1;
   const inputLocked=starting||settledWorld||Boolean(ordinaryAtZero||contactAtZero);
-  const context = Object.freeze({ camera, stage: STAGE, tick, outerTick, mode:state.mode, allowOrdinaryGroundKo, trackQi,
+  const context = Object.freeze({ camera, stage: state.stage, tick, outerTick, mode:state.mode, allowOrdinaryGroundKo, trackQi,
     animation: result.animation, actionEnabled:!inputLocked,cpuP2CatchVerified,timeoutHpLocked:Boolean(contactAtZero) });
   const a = stepActor(state.p1, state.p2, inputLocked ? emptyInput : inputs[0] ?? emptyInput, context);
   const p1 = { ...a, renderX: a.x, renderY: a.y };
@@ -95,6 +94,6 @@ export function restartLocalDuelRound(state, { createActor, verifiedDraw = false
     throw new Error("Expected original time-over return event");
   }
   state.clock.nextRound();
-  const reset = createLocalDuel({ createActor, mode:state.mode });
+  const reset = createLocalDuel({ createActor, mode:state.mode, stage:state.stage });
   return { ...reset, clock: state.clock, tick: state.tick, outerTick: state.outerTick };
 }

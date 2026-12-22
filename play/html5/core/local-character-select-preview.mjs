@@ -15,7 +15,7 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
   let sourceEvents=[], paint=null, mouseSlot=-1, touch=null;
   let stage="fighter", fighterChoices=null, assistChoices=null, mapConfirmButton=null, mapConfirmAt=null;
   if(mapConfirmLabel)signal.addEventListener("abort",()=>mapConfirmButton?.remove(),{once:true});
-  const admitChoice=canConfirmSelection?choice=>canConfirmSelection({...choice,stage}):undefined;
+  const admitChoice=canConfirmSelection?choice=>canConfirmSelection({...choice,stage,fighters:fighterChoices}):undefined;
   let transfer=loading?.transfer.createStockSelectionLoadingTransfer(mode)??null;
   let mapBeforeConfirm=null,transferBeforeConfirm=null,mapLoadFailed=false;
   let loadingState=null, loadingFrame=1, transferRows=[], transferSignature="";
@@ -188,7 +188,7 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
       sourceEvents=[...sourceEvents,...board.events].slice(-64);
       for(const e of board.events){
         if(e.soundId)audio.play(e.soundId);
-        if(e.type==="selection-boundary")onUnsupportedSelection?.({stage,seat:e.seat,id:e.id});
+        if(e.type==="selection-boundary")onUnsupportedSelection?.({stage,seat:e.seat,id:e.id,fighters:fighterChoices});
       }
       const proceed=stage==="fighter"&&assist&&board.events.find(e=>e.type==="init-assist");
       if(proceed){

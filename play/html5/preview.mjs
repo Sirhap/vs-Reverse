@@ -44,15 +44,17 @@ const PRACTICE_UNAVAILABLE_NOTICE="暂时无法进入练习，可以返回菜单
 const HOME_PREVIEW_LINEUP={fighter:["ichigo","naruto"],assist:["kon","garra"],map:["xianshi"]};
 const HOME_PREVIEW_LABELS={fighter:["一护","鸣人"],assist:["魂","我爱罗"],map:["现世"]};
 
-function boundedHomeSelection(modeLabel,mapConfirmLabel,{rukia=false}={}){
+function boundedHomeSelection(modeLabel,mapConfirmLabel,{rukia=false,training=false}={}){
   return {
     initialMapId:HOME_PREVIEW_LINEUP.map[0],mapConfirmLabel,
-    canConfirmSelection({stage,seat,id}){
-      return id===HOME_PREVIEW_LINEUP[stage]?.[seat-1]&&typeof id==="string"||
+    canConfirmSelection({stage,seat,id,fighters}){
+      if(training&&stage==="map"&&id==="liuhunjie"&&fighters?.[0]==="ichigo")return true;
+      return typeof id==="string"&&id===HOME_PREVIEW_LINEUP[stage]?.[seat-1]||
         rukia&&stage==="fighter"&&seat===1&&id==="rukia";
     },
-    onUnsupportedSelection({stage,seat}){
-      const required=rukia&&stage==="fighter"&&seat===1?"一护或露琪亚（义骸）":HOME_PREVIEW_LABELS[stage]?.[seat-1];
+    onUnsupportedSelection({stage,seat,fighters}){
+      const required=rukia&&stage==="fighter"&&seat===1?"一护或露琪亚（义骸）":
+        training&&stage==="map"&&fighters?.[0]==="ichigo"?"现世或流魂街":HOME_PREVIEW_LABELS[stage]?.[seat-1];
       showCpuNotice(`该选项暂不可用。${modeLabel}预览请选择${required}，其他选项仍可浏览。`);
     },
   };
@@ -941,7 +943,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
     async function preparePractice(){
       if(mode!=="training-title"){
         const loader=await import("./core/original-training-loading-boundary.mjs");
-        loading=await loader.loadOriginalTrainingLoadingBoundary(ctx,{allowRukia:homeGuard});
+        loading=await loader.loadOriginalTrainingLoadingBoundary(ctx,{allowRukia:homeGuard,admitVillage:homeGuard});
         if(!loading){return false;}
       }
       if(mode==="training-fight"){
@@ -1154,7 +1156,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
         }
         if(requestedMode!==40||(defaultEntry&&!practiceConfirmed))return false;
         board=selector.startStockCharacterSelect({canvas,ctx,chrome,contents,assist,map,loading,audio:selectionAudio,
-          ...(defaultEntry?boundedHomeSelection("练习模式","进入练习",{rukia:homeGuard}):{}),
+          ...(defaultEntry?boundedHomeSelection("练习模式","进入练习",{rukia:homeGuard,training:homeGuard}):{}),
           mode:40,training,onBuiltBeforeAudio,onTrustedSelect:loading?()=>{
             void loading.audio.unlock();void training?.unlock();
             if(defaultEntry){delete status.dataset.cpuNotice;status.hidden=true;}

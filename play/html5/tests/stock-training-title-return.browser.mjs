@@ -1,4 +1,5 @@
 // Verify the actual Mode40 pause, move list, title return and clean second match.
+import {observeVillagePaint,verifyVillageJourney} from "./helpers/training-village-journey.mjs";
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {setTimeout as sleep} from "node:timers/promises";
@@ -7,7 +8,11 @@ import {writeFile} from "node:fs/promises";
 const {chromium}=createRequire(import.meta.url)("playwright");
 const url=new URL(process.env.BVN_PREVIEW_URL);
 assert(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(url.hostname));
+const village=process.env.BVN_VERIFY_VILLAGE==="1",secondMap=village?"liuhunjie":"xianshi";
+const missingVillage=process.env.BVN_MISSING_VILLAGE==="1";
+if(missingVillage)assert(village);
 const defaultEntry=process.env.BVN_DEFAULT_ENTRY==="1";
+if(village)assert(defaultEntry);
 if(defaultEntry)assert(!url.search&&!url.hash,"Default route must not have switches");
 else {
   url.searchParams.set("mode","training-fight");
@@ -19,12 +24,15 @@ const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM
 try{
   const c=await b.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:"block"});
   await c.route("**/*",r=>new URL(r.request().url()).origin===url.origin?r.continue():r.abort());
+  if(missingVillage)await c.route("**/assets/liuhunjie/front.png*",r=>r.abort());
   const p=await c.newPage(), errors=[];
   p.on("pageerror",e=>errors.push(e.message));
+  if(village)await p.addInitScript(observeVillagePaint);
   await p.addInitScript(()=>{
     const voices=[],proto=AudioBufferSourceNode.prototype,start=proto.start,stop=proto.stop;
     const name=n=>{
       const a=n.buffer;if(!a)return null;
+      if(n.loop&&a.sampleRate===22050&&a.numberOfChannels===2&&a.length===661248)return "village-map";
       if(n.loop&&a.sampleRate===16000&&a.numberOfChannels===2){
         if(a.length===893952)return "op";
         if(a.length===929088)return "select";
@@ -47,8 +55,8 @@ try{
   const read=()=>p.evaluate(()=>({title:window.bvnStockTitleEvidence,select:window.bvnCharacterSelectEvidence,
     battle:window.bvnStockTrainingFightEvidence?.combatAdmission===true,ready:document.querySelector("#duel")?.dataset.renderer,
     audio:window.__bvnTitleAudioProof}));
-  const until=async(fn,label)=>{
-    for(let i=0;i<400;i++){
+  const until=async(fn,label,attempts=400)=>{
+    for(let i=0;i<attempts;i++){
       const w=await read();if(fn(w))return w;
       if(errors.length)throw new Error(errors.join("; "));
       await p.clock.runFor(12);await sleep(8);
@@ -155,7 +163,7 @@ try{
     [40,0,"xianshi"]);
   assert(!loading.battle);
   const readyLoading=await until(w=>w.select.loading?.phase==="ready-boundary"&&w.select.loading.completed===6,
-    "Mode40 loading did not report six genuine job callbacks");
+    "Mode40 loading did not report six genuine job callbacks",900);
   const jobs=readyLoading.select.events.filter(e=>e.type==="load-complete").map(e=>[e.job.kind,e.job.id]);
   assert.deepEqual(jobs,[["fighter","ichigo"],["fighter","naruto"],["assist","kon"],["assist","garra"],
     ["map","xianshi"],["fight-bgm",null]]);
@@ -317,42 +325,55 @@ try{
     const map2=await until(w=>freshBoard(w)&&w.select.stage==="map"&&w.select.inputReady,"Second map not ready");
     assert.deepEqual([map2.select.fighters,map2.select.assists,map2.select.mapId],
       [["ichigo","naruto"],["kon","garra"],defaultEntry?"xianshi":"random"]);
-    if(!defaultEntry)await touchOption(map2.select.mapPaint.hitZones.right,44);
-    const selected2=await until(w=>freshBoard(w)&&w.select.mapId==="xianshi","Second Xianshi absent");
+    if(!defaultEntry||village)await touchOption(map2.select.mapPaint.hitZones.right,44);
+    const selected2=await until(w=>freshBoard(w)&&w.select.mapId===secondMap,"Second map absent");
     await touchOption(selected2.select.mapPaint.hitZones.center,45);
     const load2=await until(w=>freshBoard(w)&&w.select.stage==="loading"&&w.select.loading?.completed===0,
       "Second genuine loading did not start from zero");
     assert.equal(load2.select.loading.mode,40);
     assert.deepEqual(await city(),[["start","city-map","running"],["stop","city-map","running"]]);
-    const ready2=await until(w=>freshBoard(w)&&w.select.loading?.phase==="ready-boundary"&&w.select.loading.completed===6,
-      "Second Training did not complete six genuine resource callbacks");
-    assert.deepEqual(ready2.select.events.filter(e=>e.type==="load-complete").map(e=>[e.job.kind,e.job.id]),
-      [["fighter","ichigo"],["fighter","naruto"],["assist","kon"],["assist","garra"],["map","xianshi"],["fight-bgm",null]]);
-    const generation=(init.generation??1)+1;
-    const live2=await waitFight((r,e)=>e.generation===generation&&e.mode===40&&r?.actionEnabled===true,
-      "Second live Training did not acquire an independent actual fight generation");
-    assert.deepEqual([live2.last.p1.hp,live2.last.p2.hp,live2.last.p1.qi,live2.last.p2.qi],[1000,1000,300,300]);
-    assert.deepEqual([live2.last.p1.x,live2.last.p2.x],[374.1,637.1]);
-    assert.equal(live2.hud?.timer,"infinity");
-    assert.equal((live2.transfer??live2.receipt??live2.boundary)?.sourceFrame,26);
-    assert(!live2.returnedToTitle&&!live2.pause?.open&&!live2.last.p1.j&&!live2.last.p2.j);
-    assert(!(live2.last.contacts?.length));
-    if(defaultEntry){
-      // Beyond the original 60/120-world recovery windows, an inherited delay
-      // would produce a spurious HP patch even if fresh actors already started at full HP.
-      await waitFight(r=>r?.world>=live2.last.world+125,"Fresh Training world did not advance");
-      const clean=await p.evaluate(()=>window.bvnStockTrainingFightEvidence.rows);
-      assert(clean.every(r=>r.p1.hp===1000&&r.p2.hp===1000&&!r.p1.j&&!r.p2.j&&!r.p1.right&&!r.contacts.length));
-      assert(!clean.some(r=>r.restore?.patches?.some(p=>p.key==="hp")),"Old HP restoration fired in the new bout");
+    if(missingVillage){
+      const failed=await until(w=>w.select?.loading?.phase==="failed","Missing foreground must reject the actual queue");
+      assert(failed.select.events.some(e=>e.type==="load-failed"&&e.job.id==="liuhunjie"));
+      await p.clock.runFor(3500);
+      assert(!(await read()).battle);
+      assert((await training()).returnedToTitle,"Must not reuse the prior city battle");
+      assert(!(await read()).audio.some(a=>a[1]==="village-map"));
+    }else{
+      const ready2=await until(w=>freshBoard(w)&&w.select.loading?.phase==="ready-boundary"&&w.select.loading.completed===6,
+        "Second Training did not complete six genuine resource callbacks",900);
+      assert.deepEqual(ready2.select.events.filter(e=>e.type==="load-complete").map(e=>[e.job.kind,e.job.id]),
+        [["fighter","ichigo"],["fighter","naruto"],["assist","kon"],["assist","garra"],["map",secondMap],["fight-bgm",null]]);
+      const generation=(init.generation??1)+1;
+      const live2=await waitFight((r,e)=>e.generation===generation&&e.mode===40&&r?.actionEnabled===true,
+        "Second live Training did not acquire an independent actual fight generation");
+      assert.deepEqual([live2.last.p1.hp,live2.last.p2.hp,live2.last.p1.qi,live2.last.p2.qi],[1000,1000,300,300]);
+      assert.deepEqual([live2.last.p1.x,live2.last.p2.x],[374.1,637.1]);
+      assert.equal(live2.hud?.timer,"infinity");
+      assert.equal((live2.transfer??live2.receipt??live2.boundary)?.sourceFrame,26);
+      assert(!live2.returnedToTitle&&!live2.pause?.open&&!live2.last.p1.j&&!live2.last.p2.j);
+      assert(!(live2.last.contacts?.length));
+      if(defaultEntry){
+        // Beyond the original 60/120-world recovery windows, an inherited delay
+        // would produce a spurious HP patch even if fresh actors already started at full HP.
+        await waitFight(r=>r?.world>=live2.last.world+125,"Fresh Training world did not advance");
+        const clean=await p.evaluate(()=>window.bvnStockTrainingFightEvidence.rows);
+        assert(clean.every(r=>r.p1.hp===1000&&r.p2.hp===1000&&!r.p1.j&&!r.p2.j&&!r.p1.right&&!r.contacts.length));
+        assert(!clean.some(r=>r.restore?.patches?.some(p=>p.key==="hp")),"Old HP restoration fired in the new bout");
+      }
+      assert.equal(p.url(),here);
+      assert.equal(await p.evaluate(()=>window.__trainingCanvas===document.querySelector("#duel")),true);
+      if(village){
+        await verifyVillageJourney({p,live:live2,waitFight,touchOption,until,generation:initialTitleGeneration+1});
+        assert.deepEqual(await city(),[["start","city-map","running"],["stop","city-map","running"]]);
+        assert.deepEqual((await read()).audio.filter(a=>a[1]==="village-map"),[["start","village-map","running"],["stop","village-map","running"]]);
+      }else assert.deepEqual(await city(),[["start","city-map","running"],["stop","city-map","running"],["start","city-map","running"]]);
+      secondBattleVerified=true;
     }
-    assert.equal(p.url(),here);
-    assert.equal(await p.evaluate(()=>window.__trainingCanvas===document.querySelector("#duel")),true);
-    assert.deepEqual(await city(),[["start","city-map","running"],["stop","city-map","running"],["start","city-map","running"]]);
-    secondBattleVerified=true;
   }
   assert.deepEqual(errors,[]);
   if(shot)await writeFile(process.env.BVN_TITLE_CONFIRM_SHOT,shot,{flag:"wx"});
   console.log(JSON.stringify({scope:init.scope,defaultEntry,pendingHpCleared:defaultEntry,moveListVerified:true,mode:40,sameCanvas:true,sameURL:true,touchGameTitle:true,
     noPreservedPausedScene:true,yesReturned:true,titleGeneration:title.title.generation,selectorGeneration:newSelect.select.generation,
-    cityStarts:secondBattleVerified?2:1,cityStops:1,secondBattleVerified}));
+    villageVerified:village&&secondBattleVerified,missingVillageRejected:missingVillage,cityStarts:secondBattleVerified&&!village?2:1,cityStops:1,secondBattleVerified}));
 }finally{await b.close();}

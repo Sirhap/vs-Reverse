@@ -45,7 +45,15 @@ try{
   await tap(750,125);await board("assist");await tap(40,125);
   await until(w=>w.s.seats[0].id==="kon"&&w.s.seats[0].frame===13,"Kon chosen");
   await tap(750,125);const m=await board("map");assert.deepEqual(m.s.fighters,["rukia","naruto"]);
-  assert.equal(m.s.map,"xianshi");await middle(m.s.zones.center);
+  assert.equal(m.s.map,"xianshi");
+  // The second map is admitted only for the verified Ichigo/Naruto pair.
+  await middle(m.s.zones.right);
+  const village=await until(w=>w.s?.stage==="map"&&w.s.map==="liuhunjie","Village selectable for browsing");
+  await middle(village.s.zones.center);await p.clock.runFor(150);
+  assert.equal((await state()).s.stage,"map","Unverified Rukia/Village pair must not start loading");
+  await middle(village.s.zones.left);
+  const city=await until(w=>w.s?.stage==="map"&&w.s.map==="xianshi","City re-selected");
+  await middle(city.s.zones.center);
   if(bad){
     await until(w=>failed.length&&(!w.s.loading||w.s.loading.phase==="failed"||w.s.loading.error||w.s.boundary),
       "Invalid Rukia sheet rejected");
