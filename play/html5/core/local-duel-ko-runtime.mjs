@@ -1,17 +1,40 @@
 import {beginStockNormalKoShow, releaseStockNormalKoDelay, advanceStockNormalKoUi} from "./stock-normal-ko-show.mjs";
 import {advanceStockGroundJDeath} from "./stock-normal-j-ko.mjs";
+import {advanceStockGetsugaChipKo,ownsStockGetsugaChipKo} from "./stock-getsuga-chip-ko.mjs";
+import {advanceStockGetsugaChipKoWorld} from "./stock-getsuga-chip-ko-post-world.mjs";
+import {isIchigoGroundUFatalChip} from "./stock-ichigo-ground-u-guard.mjs";
+import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
 import {resolveXianshiStage,DEFAULT_STAGE_SPEED_PLUS} from "./xianshi-stage.mjs";
 
 /** Narrow presentation owner. Reads only admitted lethal contact and original
  * actor/cue output; normal local play never touches this controller. */
-export function createLocalKoRuntime({ fx, cardArt, audio, schedule = (callback,ms) => setTimeout(callback,ms) }) {
+export function createLocalKoRuntime({fx,cardArt,audio,getsuga=null,schedule=(callback,ms)=>setTimeout(callback,ms),now=()=>performance.now(),random=Math.random}) {
   let ui=null, death=null, impactTick=null, resumed=0, shine=0, effects=[], frames=null;
   let cue=null, floorShake=0, shiftY=0, generation=0;
+  let type5=false,fxDivider=0,fallDivider=0,slowMotion=false,flyStarted=null;
+  const type5Gate=typeof getsuga?.contactMedia?.readImpact==="function"&&
+    typeof getsuga?.contactMedia?.readFloor==="function"&&typeof getsuga?.audio?.play==="function";
+  const fatalTrack=type5Gate?createStockHitEffectTrack(marker=>{
+    const {source,age}=marker;
+    if(source===679)return getsuga.contactMedia.readImpact(age);
+    if(source===217){
+      const key="ko-impact",layout=fx.layouts[key];
+      const cell=layout.cells[layout.frameCells[Math.max(1,age)-1]];
+      return cell?{cell,image:fx.images[key]}:null;
+    }
+    return getsuga.contactMedia.readFloor(source===543?"normal-floor":"low-floor",age);
+  },{spliceOnExpiry:true,stackShine:true}):null;
+  function markFatal(source,point,options={}){
+    fatalTrack.mark({source,x:point.x,y:point.y,age:0,...options});
+  }
   const emitFx=(key,at)=>effects.push({key,x:at.x,y:at.y,age:0});
   const playEvent=(e,state)=>{
     if(e.type==="sound")audio.play(e.soundId);
-    else if(e.type==="original-effect")emitFx("ko-impact",e);
-    else if(e.type==="shine")shine=Math.round(e.alpha*100);
+    else if(e.type==="original-effect"){if(type5)markFatal(217,e);else emitFx("ko-impact",e);}
+    else if(e.type==="shine"){if(type5)fatalTrack.flash(e.alpha);else shine=Math.round(e.alpha*100);}
+    // EffectCtrl.shake takes an AS3 int duration. KO's 1.5ms truncates
+    // to 1ms and retimes the already-fired Type5 vertical axis too.
+    else if(e.type==="shake"&&type5)fatalTrack.startShakeX(e.x,Math.trunc(e.decay));
     else if(e.type==="camera-focus-loser")cue={type:"camera-focus-winner",seat:e.seat};
     else if(e.type==="schedule-ko-card"){
       const scheduled=generation;
@@ -24,9 +47,19 @@ export function createLocalKoRuntime({ fx, cardArt, audio, schedule = (callback,
     }
   };
   return {
-    unlock:audio.unlock,
-    begin(state){
+    unlock:audio.unlock,supportsGetsugaChipKo:type5Gate,
+    begin(state,world){
+
       if(ui||!state.ko||state.phase!=="ko-result")return;
+      const fatal=ownsStockGetsugaChipKo(state.ko);
+      if(fatal){
+        const hit=state.contacts?.find(isIchigoGroundUFatalChip);
+        if(!type5Gate||!hit)return;
+        type5=true;fxDivider=world?.animation===false?1:0;
+        if(!getsuga.audio.isPlaying?.(1)&&random()<=1)getsuga.audio.play(1);
+        markFatal(679,hit.hitCenter,{rotation:Math.trunc(random()*360),add:true});
+        getsuga.audio.play(6);fatalTrack.flash(.2);fatalTrack.startShake(6,400);
+      }
       death=state.ko; impactTick=state.outerTick;
       const seat=death.result.loser;
       const loser=seat===1?state.p1:state.p2;
@@ -37,12 +70,19 @@ export function createLocalKoRuntime({ fx, cardArt, audio, schedule = (callback,
     cues(){
       const v=cue;cue=null;return v;
     },
-    advance(state,world){
+    advance(state,world,camera=state.camera){
       if(!ui) return {state,cardCompleted:false,worldRan:false};
       if(shine>0)shine=Math.max(0,shine-2); // Medium source shine cadence.
       if(world.animation) {
         if(floorShake>0){shiftY=floorShake===3?2:floorShake===2?-1:0;floorShake--;}
         effects=effects.filter(e=>++e.age<=fx.layouts[e.key].frameCells.length);
+      }
+      // EffectCtrl animates before GameState: its divider changes the wall
+      // after FightUI sets/restores slowdown, retaining the previous residue.
+      if(type5){
+        const animate=fxDivider++>=(slowMotion?3:1);
+        if(animate)fxDivider=0;
+        fatalTrack.advance(animate);
       }
       const next=advanceStockNormalKoUi(ui,{animation:world.animation});
       ui=next.state;
@@ -51,6 +91,32 @@ export function createLocalKoRuntime({ fx, cardArt, audio, schedule = (callback,
 
       const seat=death.result.loser, slot=seat===1?"p1":"p2";
       const old=state[slot];
+      if(type5){
+        let cameraTween,winnerDelaySeconds;
+        // GameUI.renderEnd sees the preceding actor pose, before its own
+        // F190 animation can resume the world. Slow on the following wall.
+        if(!cardCompleted&&death.actionState===22&&flyStarted===null){
+          flyStarted=now();slowMotion=true;fallDivider=0;cameraTween=5;
+        }else if(death.actionState===30&&slowMotion){
+          winnerDelaySeconds=now()-flyStarted<2000?2:1;
+          slowMotion=false;fallDivider=0;cameraTween=2;
+        }
+        const animationTick=fallDivider++>=(slowMotion?3:1);
+        if(animationTick)fallDivider=0;
+        const source={animationTick,speedPlus:slowMotion?.25:.5,
+          camera:camera?{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect}:undefined};
+        const step=advanceStockGetsugaChipKo(death,source);
+        const worldActors=advanceStockGetsugaChipKoWorld(state,{...source,camera});
+        death=step.state;
+        for(const e of step.events)if(e.type==="floor-impact"){
+          markFatal(e.symbolId,e);getsuga.audio.play(e.soundId);
+          fatalTrack.startShake(e.shakeY,500);
+        }
+        const actor={...old,...death.actor,koDeath:death};
+        const freeze=cardCompleted?state.freeze:Math.max(0,state.freeze-1);
+        return {state:{...state,...worldActors,[slot]:actor,freeze,tick:state.tick+1,animation:animationTick},
+          cardCompleted,worldRan:true,cameraTween,winnerDelaySeconds};
+      }
       const fixed=resolveXianshiStage({...old,isFighter:true});
       const x=fixed.x+fixed.vecX*DEFAULT_STAGE_SPEED_PLUS;
       const y=fixed.y;
@@ -68,8 +134,9 @@ export function createLocalKoRuntime({ fx, cardArt, audio, schedule = (callback,
         alive:false,pose:"ko-hurt",phase:death.phase,hitGap:Math.max(0,4-death.age)};
       return {state:{...state,[slot]:actor},cardCompleted,worldRan:true};
     },
-    shiftY:()=>shiftY,
+    shiftY:()=>type5?fatalTrack.shiftY():shiftY,
     drawWorld(ctx){
+      if(type5){fatalTrack.draw(ctx);return;}
       for(const e of effects){
         const d=fx.layouts[e.key], step=Math.max(0,e.age-1);
         const cell=d.cells[d.frameCells[step]];
@@ -78,6 +145,7 @@ export function createLocalKoRuntime({ fx, cardArt, audio, schedule = (callback,
       }
     },
     drawShine(ctx){
+      if(type5){fatalTrack.shine(ctx,0);return;}
       if(shine<=5)return;
       ctx.save();try{ctx.globalCompositeOperation="lighter";ctx.globalAlpha=shine/100;
         ctx.fillStyle="white";ctx.fillRect(0,0,800,600);}finally{ctx.restore();}
@@ -95,9 +163,12 @@ export function createLocalKoRuntime({ fx, cardArt, audio, schedule = (callback,
     },
     witness(){
       return ui?Object.freeze({phase:death?.phase??ui.phase,uiPhase:ui.phase,seat:death.result.loser,
-        sourceFrame:ui.frame,actorFrame:death.frame,cause:"ko",impactTick,locked:ui.wallsLocked}):null;
+        sourceFrame:ui.frame,actorFrame:death.frame,cause:"ko",impactTick,locked:ui.wallsLocked,
+        ...(type5?{source:"getsuga-first-chip",slowMotion,actorChildFrame:death.actor.childFrame}:{}),
+      }):null;
     },
     readPaint(){return frames;},
-    reset(){generation++;ui=null;death=null;impactTick=null;resumed=0;shine=0;effects=[];frames=null;cue=null;floorShake=0;shiftY=0;},
+    reset(){generation++;ui=null;death=null;impactTick=null;resumed=0;shine=0;effects=[];frames=null;cue=null;floorShake=0;shiftY=0;
+      type5=false;fxDivider=0;fallDivider=0;slowMotion=false;flyStarted=null;fatalTrack?.reset();},
   };
 }

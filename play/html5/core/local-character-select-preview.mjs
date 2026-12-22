@@ -6,15 +6,18 @@ import {createStockCharacterSelect,updateStockCharacterSelect} from "./stock-cha
 import {drawStockCharacterSelect} from "./stock-character-select-paint.mjs";
 import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
 
-export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assist=null,map=null,loading=null,rematch=null,training=null,onBuiltBeforeAudio=null,onTrustedSelect=null,mode=21}) {
+export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assist=null,map=null,loading=null,rematch=null,training=null,onBuiltBeforeAudio=null,onTrustedSelect=null,mode=21,initialMapId,mapConfirmLabel=null,canConfirmSelection=null,onUnsupportedSelection=null}) {
   if(!isVerifiedOriginalCharacterSelect(chrome)||!isVerifiedOriginalSelectionContents(contents))
     throw new TypeError("Both original mode21 selection packs are required");
   const entered=performance.now(), listeners=new AbortController();
   const {signal}=listeners;
   let board=createStockCharacterSelect(contents.grid,{now:entered,mode});
   let sourceEvents=[], paint=null, mouseSlot=-1, touch=null;
-  let stage="fighter", fighterChoices=null, assistChoices=null;
+  let stage="fighter", fighterChoices=null, assistChoices=null, mapConfirmButton=null, mapConfirmAt=null;
+  if(mapConfirmLabel)signal.addEventListener("abort",()=>mapConfirmButton?.remove(),{once:true});
+  const admitChoice=canConfirmSelection?choice=>canConfirmSelection({...choice,stage}):undefined;
   let transfer=loading?.transfer.createStockSelectionLoadingTransfer(mode)??null;
+  let mapBeforeConfirm=null,transferBeforeConfirm=null,mapLoadFailed=false;
   let loadingState=null, loadingFrame=1, transferRows=[], transferSignature="";
   let executor=null, resourceBoundary=null;
   let rematchTransfer=null,rematchRows=[],rematchKey="",rematchReceipts=null;
@@ -64,6 +67,35 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
       transferSignature=sig;transferRows=[...transferRows,Object.freeze({phase:transfer.phase,direction,frame,attached})].slice(-80);
     }
   }
+  function syncMapConfirmButton(){
+    if(!mapConfirmLabel)return;
+    if(stage!=="map"){
+      mapConfirmButton?.remove();mapConfirmButton=null;return;
+    }
+    const pending=board.phase==="loading-pending";
+    if(pending)mapConfirmAt??=performance.now();
+    const retry=mapLoadFailed||(mapConfirmAt!==null&&performance.now()-mapConfirmAt>=8000);
+    if(!mapConfirmButton){
+      mapConfirmButton=canvas.ownerDocument.createElement("button");
+      mapConfirmButton.type="button";
+      mapConfirmButton.className="preview-map-confirm";
+      mapConfirmButton.setAttribute("aria-live","polite");
+      mapConfirmButton.addEventListener("click",e=>{
+        if(!e.isTrusted||stage!=="map")return;
+        if(mapLoadFailed||(board.phase==="loading-pending"&&mapConfirmAt!==null&&performance.now()-mapConfirmAt>=8000)){
+          canvas.ownerDocument.defaultView.location.reload();return;
+        }
+        if(!inputReady()||paint?.scale!==1)return;
+        onTrustedSelect?.();
+        pointer("click","center");
+      },{signal});
+      canvas.after(mapConfirmButton);
+    }
+    const label=mapLoadFailed?"加载失败，重新开始":retry?"加载较慢，重新开始":
+      pending?(mode===40?"正在加载练习…":"正在加载对战…"):mapConfirmLabel;
+    if(mapConfirmButton.textContent!==label)mapConfirmButton.textContent=label;
+    mapConfirmButton.disabled=!retry&&(!inputReady()||paint?.scale!==1);
+  }
   function paintBoard() {
     const extra=currentAssist();
     const elapsed=performance.now()-board.entered;
@@ -76,6 +108,13 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
     canvas.dataset.selectorPhase=loadingState?.phase??board.phase;
     canvas.dataset.selectorStage=stage;
     canvas.dataset.selectorInputReady=String(inputReady());
+    syncMapConfirmButton();
+  }
+  function restoreMapAfterLoadingFailure(){
+    if(!mapBeforeConfirm)return;
+    board=mapBeforeConfirm;transfer=transferBeforeConfirm;
+    mapBeforeConfirm=null;transferBeforeConfirm=null;mapLoadFailed=true;mapConfirmAt=null;
+    transferSignature="";input.reset();
   }
   function apply(now,animation=false,pointer) {
     if(stage==="loading"&&trainingTransfer&&animation){
@@ -112,10 +151,14 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
       transfer=step.state;rememberTransfer();
       const choice=step.events.find(e=>e.type==="load-game")?.choice;
       if(choice){
-        const next=loading.state.createStockInitialLoading({...choice,fighterModel:loading.catalog.fighterModel,mapModel:loading.catalog.mapModel},
-          {now,barScale:1,panelY:0,mode});
-        if(loadPaint(next)?.verified===true){
-          stage="loading";loadingState=next;touch=null;mouseSlot=-1;
+        let next,verified=false;
+        try{
+          next=loading.state.createStockInitialLoading({...choice,fighterModel:loading.catalog.fighterModel,mapModel:loading.catalog.mapModel},
+            {now,barScale:1,panelY:0,mode});
+          verified=loadPaint(next)?.verified===true;
+        }catch(error){if(!mapBeforeConfirm)throw error;}
+        if(verified){
+          stage="loading";loadingState=next;touch=null;mouseSlot=-1;mapBeforeConfirm=null;transferBeforeConfirm=null;
           input.teardown();
           if(loading.resources)executor=loading.resources.create({loadFighterPacks:loading.resources.load,
             loadKonPacks:loading.resources.loadKon,
@@ -130,7 +173,7 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
           transfer=loading.transfer.completeStockSelectionLoadingBuild(transfer).state;
           canvas.setAttribute("aria-label","BVN 3.3 原版加载画面");
           rememberTransfer();
-        }
+        }else restoreMapAfterLoadingFailure();
       }
     }
     if(stage==="loading"){
@@ -139,10 +182,14 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
     }
     const inputs=animation?input.sample().map(x=>({...x,confirm:x.attack})):[];
     const update=stage==="map"?map.update:(currentAssist()?.update??updateStockCharacterSelect);
-    board=update(board,{now,animation,pointer,inputs});
+    const previous=board;
+    board=update(board,{now,animation,pointer,inputs,admitChoice});
     if(board.events.length){
       sourceEvents=[...sourceEvents,...board.events].slice(-64);
-      for(const e of board.events)if(e.soundId)audio.play(e.soundId);
+      for(const e of board.events){
+        if(e.soundId)audio.play(e.soundId);
+        if(e.type==="selection-boundary")onUnsupportedSelection?.({stage,seat:e.seat,id:e.id});
+      }
       const proceed=stage==="fighter"&&assist&&board.events.find(e=>e.type==="init-assist");
       if(proceed){
         fighterChoices=proceed.fighters;
@@ -154,15 +201,21 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
       const next=stage==="assist"&&map&&board.events.find(e=>e.type==="init-map");
       if(next){
         assistChoices=next.assists;
-        board=map.create(map.contents.maps,{now,fighters:next.fighters,assists:next.assists,mode,latches:board.seats.map(s=>s.latch)});
+        board=map.create(map.contents.maps,{now,fighters:next.fighters,assists:next.assists,mode,initialMapId,latches:board.seats.map(s=>s.latch)});
         stage="map"; touch=null;mouseSlot=-1;
         canvas.setAttribute("aria-label","BVN 3.3 原版地图选择");
       }
       const confirm=stage==="map"&&transfer&&board.events.find(e=>e.type==="map-confirm");
       if(confirm){
+        if(mapConfirmLabel){mapBeforeConfirm=previous;transferBeforeConfirm=transfer;mapLoadFailed=false;mapConfirmAt=null;}
         if(loading.admitChoice&&!loading.admitChoice(confirm)){
           resourceBoundary=Object.freeze({type:"loading-resource-boundary",reason:"selection-not-in-verified-training-fixture"});
-        }else{transfer=loading.transfer.beginStockSelectionLoadingTransfer(transfer,confirm).state;rememberTransfer();}
+          restoreMapAfterLoadingFailure();
+        }else{
+          transfer=loading.transfer.beginStockSelectionLoadingTransfer(transfer,confirm).state;
+          if(transfer.phase==="map")restoreMapAfterLoadingFailure();
+          else{resourceBoundary=null;rememberTransfer();}
+        }
       }
     }
   }
@@ -210,9 +263,15 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
     touch=null;mouseSlot=-1;
     if(document.hidden)loop.pause();else loop.resume();
   }
-  ctx.clearRect(0,0,800,600);
-  paintBoard();
-  if(paint!==true)throw new Error("The original selection board could not be painted");
+  try{
+    ctx.clearRect(0,0,800,600);
+    paintBoard();
+    if(paint!==true)throw new Error("The original selection board could not be painted");
+  }catch(error){
+    listeners.abort();input.teardown();loop.pause();
+    delete canvas.dataset.selectorStage;delete canvas.dataset.selectorPhase;delete canvas.dataset.selectorInputReady;
+    throw error;
+  }
   canvas.setAttribute("aria-label","BVN 3.3 原版双人选人");
   delete canvas.dataset.originalMap;
   const generation=publishStockEvidenceGeneration(window,"bvnCharacterSelectEvidence",()=>Object.freeze({

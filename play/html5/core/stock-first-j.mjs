@@ -67,6 +67,11 @@ export function readStockFirstJFrame(fighterId, frame) {
   return profileFor(fighterId)?.frames.get(frame) ?? null;
 }
 
+/** Shared source HitVO, without granting ordinary hurt authority. */
+export function readStockFirstJHitVO(fighterId) {
+  return profileFor(fighterId)?.hitVO ?? null;
+}
+
 function sampledActor(actor) {
   if (!actor || actor.grounded !== true || actor.alive !== true ||
       (actor.facing !== 1 && actor.facing !== -1) ||
@@ -109,7 +114,7 @@ function intersection(a, b) {
  * function does not mutate HP, arbitrate trades, apply hurt, or control hitstop.
  */
 export function resolveStockFirstJContact(input) {
-  const { animationTick, attacker, victim } = input ?? {};
+  const { animationTick, attacker, victim, allowLivingZeroHp = false } = input ?? {};
   if (animationTick !== true || attacker === victim) return null;
   const source = sampledActor(attacker);
   const target = sampledActor(victim);
@@ -117,7 +122,8 @@ export function resolveStockFirstJContact(input) {
       victim.canBeHit !== true || victim.defending !== false ||
       victim.steel !== false || victim.hurtOverride !== false ||
       victim.defenseRate !== 1 || victim.flatDefense !== 0 || victim.hpMax !== 1000 ||
-      !Number.isFinite(victim.hp) || victim.hp <= 0 || victim.hp > victim.hpMax) return null;
+      !Number.isFinite(victim.hp) || victim.hp < 0 || (victim.hp === 0 && allowLivingZeroHp !== true) ||
+      victim.hp > victim.hpMax) return null;
 
   const hitRect = intersection(worldRect(source.frame.attack, attacker), worldRect(target.frame.body, victim));
   if (!hitRect) return null;

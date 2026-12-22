@@ -4,6 +4,7 @@ import { isVerifiedOriginalWalkPack, findOriginalWalkCell } from "./original-wal
 import { isVerifiedOriginalJumpPack, findOriginalJumpCell } from "./original-jump-pack.mjs";
 import { isVerifiedOriginalFirstJPack, findOriginalFirstJCell } from "./original-first-j-pack.mjs";
 import { isVerifiedOriginalSecondJPack, findOriginalSecondJCell } from "./original-second-j-pack.mjs";
+import { isVerifiedOriginalStockIchigoGuard } from "./original-stock-ichigo-guard.mjs";
 import { isVerifiedOriginalNarutoGuardPack, findOriginalNarutoGuardCell } from "./original-naruto-guard-pack.mjs";
 import { isVerifiedOriginalLocal2pPack, findOriginalLocal2pCell } from "./original-local-2p-pack.mjs";
 import { isVerifiedOriginalKonActor, findOriginalKonActorCell } from "./original-kon-actor.mjs";
@@ -18,9 +19,12 @@ import { isVerifiedOriginalMode21XianshiPack } from "./original-mode21-xianshi-r
 import { isVerifiedOriginalFightBgmTrack, getOriginalFightBgmBuffer } from "./original-stock-fight-bgm.mjs";
 import { isStockMode40LoadingReady } from "./stock-initial-loading-state.mjs";
 
+import {isVerifiedOriginalMode22IchigoGroundU} from "./original-mode22-ichigo-ground-u.mjs";
+
 const guards=Object.freeze({
   walk:isVerifiedOriginalWalkPack,jump:isVerifiedOriginalJumpPack,basic:isVerifiedOriginalFirstJPack,
-  chain:isVerifiedOriginalSecondJPack,guard:isVerifiedOriginalNarutoGuardPack,reciprocal:isVerifiedOriginalLocal2pPack,
+  ichigoGroundU:isVerifiedOriginalMode22IchigoGroundU,
+  chain:isVerifiedOriginalSecondJPack,ichigoGuard:isVerifiedOriginalStockIchigoGuard,guard:isVerifiedOriginalNarutoGuardPack,reciprocal:isVerifiedOriginalLocal2pPack,
   actor:isVerifiedOriginalKonActor,audio:isVerifiedOriginalKonAudio,effects:isVerifiedOriginalKonEffects,buff:isVerifiedOriginalKonOwnerBuffEffects,
 });
 const garraGuards=Object.freeze({
@@ -61,7 +65,9 @@ function validateFighterPacks(id,packs){
   if(!findOriginalWalkCell(packs.walk,id,"stand",1)||!findOriginalWalkCell(packs.walk,id,"walk",10)||
     !findOriginalJumpCell(packs.jump,id,54))return false;
   if(id==="ichigo"){
-    return guards.chain(packs.chain)&&isDrawable(packs.chain,id)&&
+    return (packs.ichigoGroundU==null||guards.ichigoGroundU(packs.ichigoGroundU))&&
+      (packs.ichigoGuard==null||guards.ichigoGuard(packs.ichigoGuard))&&
+      guards.chain(packs.chain)&&isDrawable(packs.chain,id)&&
       Boolean(findOriginalFirstJCell(packs.basic,id,"attack",131)&&findOriginalSecondJCell(packs.chain,id,148)&&
         findOriginalLocal2pCell(packs.reciprocal,id,"hurt",777));
   }

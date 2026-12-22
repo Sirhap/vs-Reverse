@@ -1,7 +1,9 @@
 from importlib.util import module_from_spec, spec_from_file_location
+import json
 from pathlib import Path
 import tempfile
 import unittest
+from urllib.parse import urlsplit
 
 SPEC = spec_from_file_location("server", Path(__file__).resolve().parents[1] / "tools" / "serve-preview.py")
 server = module_from_spec(SPEC)
@@ -9,9 +11,29 @@ SPEC.loader.exec_module(server)
 
 
 class Routes(unittest.TestCase):
+    def test_offline_release_routes(self):
+        inventory = server.HTML5 / "offline-inventory.json"
+        self.assertEqual(server.lookup("/html5/offline-inventory.json", None), inventory)
+        self.assertEqual(server.lookup("/html5/offline-shell.txt", None), server.HTML5 / "index.html")
+        with tempfile.TemporaryDirectory() as root:
+            art = Path(root).resolve()
+            for item in json.loads(inventory.read_bytes())["entries"]:
+                route = item["path"]
+                name = urlsplit(route).path
+                if name.startswith("original-assets/"):
+                    expected = art / name.removeprefix("original-assets/")
+                    self.assertTrue(expected.resolve().is_relative_to(art))
+                    expected.parent.mkdir(parents=True, exist_ok=True)
+                    expected.touch()
+                else:
+                    expected = server.HTML5 / name
+                self.assertEqual(server.lookup("/html5/" + route, art), expected, route)
+            (art / "private.webp").touch()
+            self.assertIsNone(server.lookup("/html5/original-assets/private.webp", art))
+
     def test_preview_only_exposes_code_and_generated_art(self):
         with tempfile.TemporaryDirectory() as root:
-            base = Path(root)
+            base = Path(root).resolve()
             code = base / "code"
             art = base / "art"
             code.mkdir()
@@ -29,7 +51,7 @@ class Routes(unittest.TestCase):
 
     def test_generated_sound_routes_are_exact_and_cannot_alias_another_record(self):
         with tempfile.TemporaryDirectory() as root:
-            art = Path(root)
+            art = Path(root).resolve()
             effects = art / "effects"
             effects.mkdir()
             swing = effects / "ichigo-j-swing.wav"

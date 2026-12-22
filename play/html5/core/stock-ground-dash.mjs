@@ -15,7 +15,7 @@ const birth=seat=>seat===1?XIANSHI_STAGE.p1pos:XIANSHI_STAGE.p2pos;
 const near=(a,b)=>Math.abs(a-b)<1e-8;
 const mainFloor=a=>a.alive===true&&a.grounded===true&&a.y===XIANSHI_STAGE.playerBottom&&
   a.vecY===0&&!a.isTouchSide&&!a.platformContact;
-const warmBirth=(a,seat)=>a.slot===`p${seat}`&&near(a.x,birth(seat).x)&&mainFloor(a)&&
+const warmAnchor=(a,seat,x=birth(seat).x)=>a.slot===`p${seat}`&&near(a.x,x)&&mainFloor(a)&&
   a.active==="move"&&a.pose==="idle"&&a.frame===1&&a.cachedBodyFrame===1&&a.actionState===0&&a.vecX===0&&
   !a.move?.jumpState&&!a.hitGap;
 const direction=(actor,sample)=>Number(sample.right===true)-Number(sample.left===true)||actor.facing;
@@ -34,12 +34,13 @@ function advanceTimeline(a,context,events){
   // renderEnergy precedes the fighter timeline (including F49 idle).
   a=stepStockGuardEnergyAnimation(a);
   const frame=a.frame+1;
+  const cachedBodyFrame=a.dashCrossProof?frame:null;
   if(frame===p.launch){
-    a={...a,frame,cachedBodyFrame:null,vecX:a.facing*p.speed*2.5,dampingX:0,
+    a={...a,frame,cachedBodyFrame,vecX:a.facing*p.speed*2.5,dampingX:0,
       isDashing:true,isCross:true,canBeHit:false,isAllowBeHit:false,gravityEnabled:false,isApplyG:false};
     events.push(event("dash-launch",frame,a,p.seat));
   }else if(frame===p.stop){
-    a={...a,frame,cachedBodyFrame:null,dampingX:Math.abs(a.vecX)*.5,actionState:0,
+    a={...a,frame,cachedBodyFrame,dampingX:Math.abs(a.vecX)*.5,actionState:0,
       isDashing:false,isCross:false,canBeHit:true,isAllowBeHit:true};
     events.push(event("dash-stop",frame,a,p.seat));
   }else if(frame===p.idle){
@@ -51,13 +52,14 @@ function advanceTimeline(a,context,events){
       gravityEnabled:true,isApplyG:true,dampingX:0,dampingY:0,justDefenseFrames:6,attackEvent:null,
       dashUsed:true};
     events.push(event("dash-idle",frame,a,p.seat));
-  }else a={...a,frame,cachedBodyFrame:null};
+  }else a={...a,frame,cachedBodyFrame};
   return result(a,{seat:p.seat,frame,phase:phase(frame,p)},events);
 }
 
 /** Use only through an authenticated training owner (or explicit unsigned
- * kernel fixture). Undefined returns control to the original local actor. */
-export function stepStockGroundDash(actor,opponent,sample,context,{seat}={}){
+ * kernel fixture). Null returns control to the original local actor. */
+export function stepStockGroundDash(actor,opponent,sample,context,{seat,cross=false}={}){
+  const nearProof=cross===true;
   const p=STOCK_GROUND_DASH[actor.id];
   if(!p||p.seat!==seat||actor.slot!==`p${seat}`)return null;
   if(actor.active==="dash"){
@@ -70,12 +72,13 @@ export function stepStockGroundDash(actor,opponent,sample,context,{seat}={}){
   }
   if(actor.dashUsed||context.actionEnabled===false||sample.dash!==true||sample.down||sample.up||
      sample.attack||sample.jump||sample.assist||actor.energy!==100||actor.energyCooldown!==0||actor.energyOverLoad||
-     !warmBirth(actor,seat)||!warmBirth(opponent,3-seat))return null;
+     !warmAnchor(actor,seat)||!warmAnchor(opponent,3-seat,nearProof?515.1:undefined)||
+     (nearProof&&(seat!==2||opponent.id!=="ichigo"||opponent.facing!==1||direction(actor,sample)!==-1)))return null;
   // This proof starts with both seats warm and stationary, so spending the
   // admission wall's old vector really costs no movement.
   const a={...actor,active:"dash",pose:"dash",frame:p.entry,cachedBodyFrame:null,
     facing:direction(actor,sample),actionState:15,actionLabel:"瞬步",attackEvent:null,swingFrame:null,
     vecX:0,vecY:0,dampingX:0,dampingY:0,isDashing:false,isCross:false,canBeHit:false,isAllowBeHit:false,
-    gravityEnabled:false,isApplyG:false,energy:80,energyCooldown:24,dashUsed:true};
+    gravityEnabled:false,isApplyG:false,energy:80,energyCooldown:24,dashUsed:true,dashCrossProof:nearProof};
   return advanceTimeline(a,context,[event("dash-enter",p.entry,a,seat)]);
 }

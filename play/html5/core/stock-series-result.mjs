@@ -1,8 +1,12 @@
-// BVN 3.3 single local 2P (mode 21), time-over only. Sources:
+// BVN 3.3 ordinary single 2P and VS CPU time-over flow. Sources:
 // GameMode.as:14,45–53; GameCtrl.as:362–419,471–506,508–553,577–664;
 // GameRunDataVO.as:85–101; GameEndCtrl.as:31–158; FightUI.as:298–310,
 // 363–436; FighterActionState.as:49–52. No KO, art or mode integration here.
+import {ownsStockGetsugaChipKo} from "./stock-getsuga-chip-ko.mjs";
+import { ownsStockNormalJKo } from "./stock-normal-j-ko.mjs";
+
 export const STOCK_LOCAL_SINGLE_MODE = 21;
+export const STOCK_CPU_SINGLE_MODE = 22;
 export const STOCK_SERIES_WIN_COUNT = 2;
 const BLOCKED_WIN_ACTIONS = new Set([12, 13, 50]);
 
@@ -12,7 +16,9 @@ const event = (type, payload) => Object.freeze({ type, ...payload });
 
 /** Initial local single-match state, before the true intro's unlock cue. */
 export function createStockSeriesResult({ mode = STOCK_LOCAL_SINGLE_MODE, gameFps = 60 } = {}) {
-  if (mode !== STOCK_LOCAL_SINGLE_MODE) throw new RangeError("this result slice is local single mode 21 only");
+  if (mode !== STOCK_LOCAL_SINGLE_MODE && mode !== STOCK_CPU_SINGLE_MODE) {
+    throw new RangeError("this result slice requires single mode 21 or 22");
+  }
   if (!Number.isInteger(gameFps) || gameFps <= 0 || gameFps * 10 > 0x7fffffff) {
     throw new RangeError("gameFps must be a positive source integer");
   }
@@ -168,8 +174,15 @@ export function advanceStockResultWorld(state, {
 }
 
 /** A genuine grounded normal-J DIE receipt, already admitted by the KO core. */
-export function settleStockNormalJKoResult(state, death) {
-  if (state.phase !== "round-active" || !state.actionEnabled || state.isTimerOver ||
+export function settleStockNormalJKoResult(state,death){
+  if(state.mode===STOCK_CPU_SINGLE_MODE&&!ownsStockNormalJKo(death,state.mode))return response(state);
+  return settleStockKoResult(state,death);
+}
+export function settleStockGetsugaChipKoResult(state,death){
+  return ownsStockGetsugaChipKo(death,state.mode)?settleStockKoResult(state,death):response(state);
+}
+function settleStockKoResult(state, death) {
+  if ((death?.mode !== undefined && death.mode !== state.mode) || state.phase !== "round-active" || !state.actionEnabled || state.isTimerOver ||
       death?.result?.cause !== "ko" || death.loserAlive !== false || death.loserHp !== 0 ||
       ![1,2].includes(death.result.winner) || death.result.loser !== 3-death.result.winner) return response(state);
   const { winner, loser } = death.result;
@@ -189,7 +202,7 @@ export function releaseStockKoCard(state) {
 
 /** FightUI.renderEnd observes the real dead actor before beginning 120 UI
  * callbacks on the grounded, non-slow-motion route. */
-export function seeStockGroundKoDead(state, loserActionState) {
+export function seeStockGroundKoDead(state, loserActionState, delaySeconds=2) {
   if(state.phase!=="round-result"||state.presentation!=="ko-await-dead"||loserActionState!==30) return response(state);
-  return response(locked(state,{presentation:"winner-delay",winnerDelay:2*state.gameFps}));
+  return response(locked(state,{presentation:"winner-delay",winnerDelay:(delaySeconds===1?1:2)*state.gameFps}));
 }

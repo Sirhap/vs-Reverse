@@ -46,10 +46,15 @@ function nextSlot(grid,slot,action){
   return slot;
 }
 
-function confirm(board,seat,events){
+function confirm(board,seat,events,admitChoice){
   const who=board.seats[seat],tile=board.grid.slots[who.slot];
   // Random slots use a distinct Flash pool/cadence, outside this verified path.
-  if(!tile?.id||tile.random)return;
+  if(!tile?.id)return;
+  if(admitChoice&&admitChoice({seat:seat+1,id:tile.id})!==true){
+    events.push(Object.freeze({type:"selection-boundary",seat:seat+1,id:tile.id}));
+    return;
+  }
+  if(tile.random)return;
   who.confirmFrame=5;
   who.lockedId=tile.id;
   emit(events,{type:"menu-confirm",soundId:224,seat:seat+1,id:tile.id,frame:5});
@@ -60,7 +65,7 @@ function focus(who,slot,seat,events){
   emit(events,{type:"menu-focus",soundId:223,seat:seat+1,slot});
 }
 
-export function updateStockAssistSelect(previous,{now,animation=false,inputs=[],pointer,random=Math.random}={}){
+export function updateStockAssistSelect(previous,{now,animation=false,inputs=[],pointer,random=Math.random,admitChoice}={}){
   const board={...previous,seats:previous.seats.map(who=>({...who,latch:{...who.latch}}))};
   const events=[];
   if(!board.opened&&now-board.entered>=500){
@@ -93,7 +98,8 @@ export function updateStockAssistSelect(previous,{now,animation=false,inputs=[],
     if(seat!==-1&&pointer&&board.grid.slots[pointer.slot]?.id){
       const who=board.seats[seat];
       if(pointer.kind==="click"||(pointer.kind==="touch"&&pointer.slot===who.slot)){
-        confirm(board,seat,events);
+        if(admitChoice&&pointer.kind==="click")who.slot=pointer.slot;
+        confirm(board,seat,events,admitChoice);
       }else if(pointer.slot!==who.slot){
         focus(who,pointer.slot,seat,events);
       }
@@ -105,7 +111,7 @@ export function updateStockAssistSelect(previous,{now,animation=false,inputs=[],
           const pressed=Boolean(inputs[sequential(board.mode)?0:seat]?.[action]),edge=pressed&&!who.latch[action];
           who.latch[action]=pressed;
           if(!edge)continue;
-          if(action==="confirm")confirm(board,seat,events);
+          if(action==="confirm")confirm(board,seat,events,admitChoice);
           else focus(who,nextSlot(board.grid,who.slot,action),seat,events);
         }
       }

@@ -14,10 +14,10 @@ export function konAuthoredAudioId(event){
   return null;
 }
 
-export function createStockKonAudio(pack){
+export function createStockKonAudio(pack,{getSfxGain}={}){
   const buffers=getOriginalKonAudioBuffers(pack);
   if(!buffers)throw new TypeError("Original Kon audio pack required");
-  const transport=createLocalRoundAudio(buffers,ORIGINAL_KON_AUDIO_IDS);
+  const transport=createLocalRoundAudio(buffers,ORIGINAL_KON_AUDIO_IDS,{getSfxGain});
   return Object.freeze({
     unlock:transport.unlock,
     playEvent(event){

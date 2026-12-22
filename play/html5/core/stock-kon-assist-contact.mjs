@@ -1,3 +1,4 @@
+import {readNarutoSecondJTargetBody} from "./stock-second-j.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {STOCK_KON_ASSIST_HIT} from "./stock-kon-assist-state.mjs";
 import {NARUTO_GUARD_ACTOR_SYMBOL,readStockGuardBody,stockGuardRearHit,STOCK_NARUTO_LIGHT_GUARD_FX} from "./stock-guard.mjs";
@@ -19,15 +20,19 @@ const signedRect=(rect,actor,dir)=>({
 });
 
 /** Bounded unguarded, grounded and nonlethal Naruto standing/walk contact.
- * Guard break, steel, KO, cached hurt contacts and trades each need independent
+ * The caller may also admit a source-verified repeat against the same wounded
+ * fighter. Guard break, steel, KO and trades each need independent
  * original proof and intentionally do not fall through to a stock J handler. */
-export function resolveStockKonStandingContact(kon,victim,{animation=false}={}){
+export function resolveStockKonStandingContact(kon,victim,{animation=false,warmedHurt=false}={}){
   if(!animation||kon?.active!==true||![-1,1].includes(kon.direct)||!kon.hitActive||
-      victim?.id!=="naruto"||victim.active!=="move"||victim.grounded!==true||victim.alive!==true||
+      victim?.id!=="naruto"||victim.grounded!==true||victim.alive!==true||
       ![-1,1].includes(victim.facing)||victim.cachedBodyFrame!==victim.frame||(victim.hitGap??0)!==0||
-      victim.canBeHit===false||!(victim.hp>10)||!["idle","walk"].includes(victim.pose))return null;
+      victim.canBeHit===false||!(victim.hp>10))return null;
   const a=readStockKonAttackRect(kon.frame);
-  const b=readStockFirstJFrame("naruto",1)?.body;
+  let b;
+  if(victim.active==="move"&&["idle","walk"].includes(victim.pose))b=readStockFirstJFrame("naruto",1)?.body;
+  else if(warmedHurt&&victim.active==="hurt"&&victim.pose==="hurt"&&victim.actionState===21&&
+    victim.actionLabel==="被打"&&victim.hitGap===0&&victim.frame>=1034)b=readNarutoSecondJTargetBody(victim.frame);
   if(!a||!b||![kon.x,kon.y,victim.x,victim.y].every(Number.isFinite))return null;
   const attack=signedRect(a,kon,kon.direct),target=signedRect(b,victim,victim.facing);
   const x=Math.max(attack.x,target.x),y=Math.max(attack.y,target.y);

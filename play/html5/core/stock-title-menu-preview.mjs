@@ -10,6 +10,7 @@ import {paintStockSettings,stockSettingsScroll} from "./stock-settings-paint.mjs
 import {loadStockVolumePrefs,saveStockVolumePrefs} from "./stock-volume-prefs.mjs";
 
 const tapConfirm=new Set(["KeyJ","KeyK","KeyL","KeyU","KeyI","KeyO"]);
+const selectorModes=Object.freeze({cpu:22,people:21,training:40});
 const bound=(x,min,max)=>Math.max(min,Math.min(max,x));
 const back=t=>{if(t>=1)return 1;if(t<=0)return 0;const x=t-1;return 1+x*x*(2.70158*x+1.70158);};
 const out=t=>1-(1-bound(t,0,1))**2;
@@ -23,7 +24,7 @@ function renderedFrame(v){
   return n<48?["enter",n]:["title-hold",(n-48)%120];
 }
 
-export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,openCpu,touch=false,cold=null,settingsPack=null,volumePrefs=null,allowLocal2P=false,allowTraining=false,allowCpu=true,reentrant=false,initialImage=null,initialMusicStarted=false}){
+export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unlockMode,onMenuNavigation,openCpu,onOpenFailure,touch=false,cold=null,settingsPack=null,volumePrefs=null,allowLocal2P=false,allowTraining=false,allowCpu=true,reentrant=false,initialImage=null,initialMusicStarted=false}){
   if(!isVerifiedOriginalStockTitleMenu(pack))throw new TypeError("Original title media required");
   let state=createStockTitleMenu({now:performance.now(),touch,allowSettings:!!settingsPack,allowLocal2P,allowTraining,allowCpu}),raf=null,finished=false,events=[],rows=[],pointer=null;
   let drawn=null,readyFrame=null,requested=null,image=null,paintRequestedAt=-1,hoverAt=state.builtAt;
@@ -124,8 +125,11 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,ope
       ctx.fillStyle="#fded65";
       ctx.fillRect(0,44,60*(.1+.9*out((now-shownAt)/300)),1);
       ctx.font='20px KaiTi, "楷体", "Noto Sans CJK SC", sans-serif';ctx.textAlign="right";
-      ctx.fillText("知道了",60,48);
-      button=Object.freeze({x,y:top,width:60*scale,height:44*scale});
+      const caption="知道了",captionY=48;
+      ctx.fillText(caption,60,captionY);
+      // The OK bitmap and its translated caption are one confirmation target.
+      const left=Math.min(0,60-ctx.measureText(caption).width);
+      button=Object.freeze({x:x+left*scale,y:top,width:(60-left)*scale,height:(captionY+20)*scale});
     }finally{ctx.restore();}
   }
   const obtain=()=>{
@@ -150,16 +154,32 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,ope
       }
     });
   };
-  function commit(s,commands){
+  function commit(s,commands,gesture=null){
     const res=stepStockTitleMenu(state,{now:s,command:commands});state=res.state;
     for(const event of res.events){
       events.push(event);
+      if(event.type==="menu-focus"||event.type==="menu-section"||event.type==="menu-confirm")onMenuNavigation?.();
       if(event.type==="menu-focus")hoverAt=s;
       if(event.soundId)audio.play(event.soundId);
       if(event.type==="open-settings")takeSettings(s);
+      if(gesture?.isTrusted&&event.type==="menu-confirm"&&selectorModes[event.id])
+        unlockMode?.(selectorModes[event.id]);
       if(event.type==="open-character-select"){
-        finished=true;cancelAnimationFrame(raf);lifecycle.abort();
-        openCpu({requestedMode:event.mode,onBuiltBeforeAudio(){disposeAudio({preserveCues:true});pack.dispose();cold?.dispose();settingsPack?.dispose();}});
+        let error=null;
+        try{
+          openCpu({requestedMode:event.mode,onBuiltBeforeAudio(){
+            if(finished)return;
+            finished=true;cancelAnimationFrame(raf);lifecycle.abort();
+            disposeAudio({preserveCues:true});pack.dispose();cold?.dispose();settingsPack?.dispose();
+          }});
+        }catch(e){
+          if(finished)throw e;
+          error=e;
+        }
+        if(!finished){
+          state=stepStockTitleMenu(state,{now:s,command:{type:"selector-open-failed"}}).state;
+          onOpenFailure?.({requestedMode:event.mode,error});
+        }
       }
     }
   }
@@ -225,7 +245,7 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,ope
     // Start OP and prepare the signed downstream owners only from a trusted
     // gesture, without a synthetic start click or an extra selector gate.
     if(gesture)unlock(gesture);
-    commit(now,command);
+    commit(now,command,gesture);
   }
   const at=e=>{
     const {x,y}=coords(e);
@@ -271,7 +291,12 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,ope
     }
     if(state.phase==="title"){acquire({type:"open"},e);return;}
     const row=at(e);
-    if(!row||row.key!==before.row?.key||row.section!==state.section)return;
+    if(!row||row.key!==before.row?.key)return;
+    // Like MenuBtnGroup.toogleChildren, tapping the open parent closes it.
+    if(e.pointerType==="touch"&&state.section==="single"&&row.key==="single"){
+      acquire({type:"back"},e);return;
+    }
+    if(row.section!==state.section)return;
     acquire({type:e.pointerType==="touch"?"tap":"click",index:row.index},e);
   },{signal});
   canvas.addEventListener("pointermove",e=>{
@@ -297,7 +322,7 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,ope
   let generation=1;
   const readTitle=()=>Object.freeze({
     ...(reentrant?{generation}:{}),
-    scope:allowTraining?"acknowledged-original-title-mode40":cold?"cold-original-title-mode22":"acknowledged-original-title-mode22",
+    scope:allowTraining?(cold?"cold-original-title-mode40":"acknowledged-original-title-mode40"):cold?"cold-original-title-mode22":"acknowledged-original-title-mode22",
     boot:boot?Object.freeze({...readStockFirstLaunch(boot),logoDrawn,button}):null,...readStockTitleMenu(state),drawn:drawn?Object.freeze({...drawn}):null,
     settings:settings?Object.freeze({focus:settings.index,rows:settingsRows,
       values:Object.freeze({sound:settings.values.soundVolume,bgm:settings.values.bgmVolume}),

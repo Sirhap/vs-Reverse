@@ -79,11 +79,11 @@ export function createStockCharacterSelectAudio(buffers,{acceptedCueIds=[223,224
   }
 
   return Object.freeze({
-    unlock() {
+    unlock(options) {
       const Audio = globalThis.AudioContext ?? globalThis.webkitAudioContext;
       if (destroyed || !Audio) return Promise.resolve(false);
       try {
-        context ??= new Audio();
+        context ??= options?.preparedContext ?? new Audio();
         if (context.state === "running") { flush(); return Promise.resolve(true); }
         if (resuming) return resuming;
         resuming = context.resume().then(() => {

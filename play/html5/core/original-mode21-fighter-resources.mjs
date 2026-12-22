@@ -6,6 +6,8 @@ import {loadOriginalJumpPack, isVerifiedOriginalJumpPack} from "./original-jump-
 import {loadOriginalFirstJPack, isVerifiedOriginalFirstJPack} from "./original-first-j-pack.mjs";
 import {loadOriginalSecondJPack, isVerifiedOriginalSecondJPack} from "./original-second-j-pack.mjs";
 import {loadOriginalNarutoGuardPack, isVerifiedOriginalNarutoGuardPack} from "./original-naruto-guard-pack.mjs";
+import {loadOriginalStockIchigoGuard} from "./original-stock-ichigo-guard.mjs";
+import {loadOptionalMode22IchigoGroundU} from "./original-mode22-ichigo-ground-u.mjs";
 import {loadOriginalLocal2pPack, isVerifiedOriginalLocal2pPack} from "./original-local-2p-pack.mjs";
 
 // Exact manifest releases used in preview.mjs. Never take pins, URLs,
@@ -19,17 +21,44 @@ const plans = [
   ["reciprocal", loadOriginalLocal2pPack, isVerifiedOriginalLocal2pPack, "3a4a526a6eade85cbfb061a0b91ef979445b7f9d7213f9b008504820536b57ff"],
 ];
 
-export async function loadOriginalMode21FighterPacks({id,seat,signal} = {}) {
+const ICHIGO_GUARD_LOAD_BUDGET_MS = 2500;
+
+async function loadOptionalIchigoGuard(signal) {
+  if (signal?.aborted) return null;
+  const deadline = new AbortController();
+  const cancel = () => deadline.abort();
+  signal?.addEventListener("abort", cancel, {once:true});
+  const abandoned = new Promise(resolve => {
+    deadline.signal.addEventListener("abort", () => resolve(null), {once:true});
+  });
+  const timer = setTimeout(cancel, ICHIGO_GUARD_LOAD_BUDGET_MS);
+  try {
+    // The remaining required actors must not wait on optional decode, even
+    // if an in-flight createImageBitmap cannot itself be canceled.
+    return await Promise.race([loadOriginalStockIchigoGuard({signal:deadline.signal}), abandoned]);
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", cancel);
+  }
+}
+
+export async function loadOriginalMode21FighterPacks({id,seat,signal,ichigoGuard=false,ichigoGroundU=false,ichigoGroundUContact=false} = {}) {
   if (!((id === "ichigo" && seat === 1) || (id === "naruto" && seat === 2)) || signal?.aborted) return null;
   // Await all results before disposal so that a late successful neighboring
   // request cannot leak bitmaps after a cancellation or a failed admission.
+  const optionalGroundU=ichigoGroundU&&id==="ichigo"?loadOptionalMode22IchigoGroundU(signal,{contact:ichigoGroundUContact}):null;
+  const optionalGuard = ichigoGuard && id === "ichigo" ? loadOptionalIchigoGuard(signal) : null;
   const outcomes = await Promise.allSettled(plans.map(async ([name,load,verify,expectedManifestSha256]) => {
     const pack = await load({expectedManifestSha256,signal});
     if (!verify(pack)) throw new Error("Native fighter pack not admitted");
     return [name,pack];
   }));
   const packs = outcomes.filter(result => result.status === "fulfilled").map(result => result.value);
-  if (packs.length !== plans.length || signal?.aborted) {
+  const guard = await optionalGuard;
+  if (guard) packs.push(["ichigoGuard",guard]);
+  const groundU=await optionalGroundU;
+  if(groundU)packs.push(["ichigoGroundU",groundU]);
+  if (packs.length !== plans.length + Number(guard != null) + Number(groundU != null) || signal?.aborted) {
     for (const [,pack] of packs) pack.dispose();
     return null;
   }

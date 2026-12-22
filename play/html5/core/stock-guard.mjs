@@ -1,7 +1,9 @@
-// First-form Naruto grounded S versus canonical first-form Ichigo k1/k2.
+// First-form grounded guard: Naruto against Ichigo k1/k2, or Ichigo against Naruto k1.
 // Sources: FighterMcCtrler.render, setDefenseAction, renderDefenseAnimate,
 // checkDefDirect, doDefenseHit, doBreakDefense; FighterMain energy/qi;
 // GameMainLogicCtrler's post-animation strict intersection; binary #737/#642.
+
+import { readStockFirstJFrame, readStockFirstJHitVO } from "./stock-first-j.mjs";
 
 const twips = 20;
 const fixed = 65536;
@@ -23,8 +25,20 @@ export const NARUTO_GUARD_ACTOR_SYMBOL = 737;
 export const NARUTO_GUARD_POSES = Object.freeze({
   1015: 594, 1016: 594, 1017: 596, 1018: 596, 1021: 594,
 });
-export function readStockGuardBody(frame) {
-  return Object.hasOwn(NARUTO_GUARD_POSES, frame) ? NARUTO_GUARD_BODY : null;
+const NARUTO_GUARD_PROFILE = Object.freeze({
+  fighterId: "naruto", actorSymbol: NARUTO_GUARD_ACTOR_SYMBOL, defenseType: 1,
+  start: GUARD_START, hold: GUARD_LAST, recovery: RECOVER, body: NARUTO_GUARD_BODY,
+});
+// Canonical #642 F753–F756 and F759 have the same bdmn placement
+// (sprite #16, inner shape #15). Parent F2 "mc" registration is unchanged.
+export const ICHIGO_GUARD_PROFILE = Object.freeze({
+  fighterId: "ichigo", actorSymbol: 642, defenseType: 0, start: 753, hold: 756, recovery: 759,
+  body: marker([23976, 67456, 74, -385], ICHIGO_OUTER),
+});
+const isKnownProfile = profile => profile === NARUTO_GUARD_PROFILE || profile === ICHIGO_GUARD_PROFILE;
+
+export function readStockGuardBody(frame, profile = NARUTO_GUARD_PROFILE) {
+  return isKnownProfile(profile) && (isGuardFrame(frame, profile) || frame === profile.recovery) ? profile.body : null;
 }
 
 const hit = (id, label, frames, power, hitx, hurtTime, matrix) => Object.freeze({
@@ -36,8 +50,16 @@ export const ICHIGO_GUARD_ATTACKS = Object.freeze({
   "砍1": hit("k1", "砍1", [131, 132], 40, 3, 300, [62403, 45476, -392, -201]),
   "砍2": hit("k2", "砍2", [148, 149], 50, 2, 400, [66328, 103888, -46, -968]),
 });
+const NARUTO_GUARD_ATTACKS = Object.freeze({
+  "砍1": Object.freeze({
+    ...readStockFirstJHitVO("naruto"),
+    label: "砍1", frames: Object.freeze([132, 133]), checkDirect: true,
+    rectangle: readStockFirstJFrame("naruto", 132).attack,
+  }),
+});
 
-// Naruto's defenseType=1 remaps type1 (not breakDef) to EffectModel defense_2.
+// Naruto's defenseType=1 remaps type1 to EffectModel defense_2.
+// Naruto's type2 attack already selects defense_2 against Ichigo's type0.
 export const STOCK_NARUTO_LIGHT_GUARD_FX = Object.freeze({
   effectClass: "XG_fyq", symbolId: 571, soundClass: "snd_def", soundId: 14,
   freezeMs: 50, blendMode: "add", followAttackerFacing: true,
@@ -48,32 +70,39 @@ export const STOCK_NARUTO_LIGHT_GUARD_FX = Object.freeze({
 
 const actorId = (actor) => actor?.fighterId ?? actor?.id;
 const validDirection = (d) => d === -1 || d === 1;
-const isGuardFrame = (f) => Number.isInteger(f) && f >= GUARD_START && f <= GUARD_LAST;
+const guardProfileFor = (actor) => actor.guardProfile ?? NARUTO_GUARD_PROFILE;
+const isGuardFrame = (f, profile) => Number.isInteger(f) && f >= profile.start && f <= profile.hold;
 const expire = (count) => count > 0 ? count - 1 : count;
 
-export function createStockGuard(actor, { freshIdle = false, energy = actor?.energy ?? 100 } = {}) {
-  if (actorId(actor) !== "naruto" || !validDirection(actor.facing) ||
-      !Number.isFinite(actor.x) || !Number.isFinite(actor.y) ||
-      !Number.isFinite(energy) || energy < 0) throw new TypeError("expected grounded first-form Naruto snapshot");
+export function createStockGuard(actor, {
+  freshIdle = false, energy = actor?.energy ?? 100, profile = NARUTO_GUARD_PROFILE,
+} = {}) {
+  if (!isKnownProfile(profile) ||
+      actorId(actor) !== profile.fighterId ||
+      (actor.actorSymbol != null && actor.actorSymbol !== profile.actorSymbol) ||
+      !validDirection(actor.facing) || !Number.isFinite(actor.x) || !Number.isFinite(actor.y) ||
+      !Number.isFinite(energy) || energy < 0) throw new TypeError("expected matching first-form guard snapshot and profile");
   return {
     x: actor.x, y: actor.y, facing: actor.facing,
     vecX: actor.vecX ?? 0, vecY: actor.vecY ?? 0,
     dampingX: actor.dampingX ?? 0, dampingY: actor.dampingY ?? 0,
-    actorSymbol: 737, fighterId: "naruto", id: "naruto", grounded: actor.grounded ?? true,
+    ...(profile === NARUTO_GUARD_PROFILE ? {} : { guardProfile: profile }),
+    actorSymbol: profile.actorSymbol, fighterId: profile.fighterId, id: profile.fighterId,
+    grounded: actor.grounded ?? true,
     alive: actor.alive ?? true, isTouchSide: actor.isTouchSide ?? false,
     hp: actor.hp ?? 1000, hpMax: actor.hpMax ?? 1000, qi: actor.qi ?? 0,
     allowLoseHP: actor.allowLoseHP ?? true, defenseRate: 1, flatDefense: 0,
     energyMax: 100, energy, energyOverLoad: actor.energyOverLoad ?? false,
     energyCooldown: actor.energyCooldown ?? 0, pose: actor.pose === "walk" ? "walk" : "idle",
     frame: actor.pose === "walk" ? actor.frame : 1, actionLabel: actor.pose === "walk" ? "走" : "站立",
-    actionState: 0, defenseType: 1, defenseActive: false, isDefensing: false, defenseHiting: false,
+    actionState: 0, defenseType: profile.defenseType, defenseActive: false, isDefensing: false, defenseHiting: false,
     justDefenseFrames: freshIdle ? 6 : 0, defenseDelay: 0, guardAdvance: 0,
     recoveryDelay: 0, defenseHold: 0, hitGap: 0, canBeHit: true, defenseHit: null,
   };
 }
 
 function enterGuard(s, facing, forceActive = false) {
-  return { ...s, facing, pose: "guard", frame: GUARD_START, actionLabel: "防御", actionState: 20,
+  return { ...s, facing, pose: "guard", frame: guardProfileFor(s).start, actionLabel: "防御", actionState: 20,
     defenseDelay: 1, guardAdvance: 3, isDefensing: forceActive ? s.isDefensing : true,
     defenseActive: forceActive || s.justDefenseFrames > 0 };
 }
@@ -148,7 +177,7 @@ export function stepStockGuardAnimation(state, input = {}, { enabled = true } = 
   if (enabled && input.down) return { ...s, defenseActive: true };
   if (s.defenseDelay > -5) return s;
   // _isDefense remains sticky during recovery. Only idle() clears it.
-  return { ...s, pose: "guard-recovery", frame: RECOVER, actionLabel: "防御恢复",
+  return { ...s, pose: "guard-recovery", frame: guardProfileFor(s).recovery, actionLabel: "防御恢复",
     guardAdvance: 0, isDefensing: false, recoveryDelay: 1 };
 }
 
@@ -170,25 +199,37 @@ function positiveIntersection(a, b) {
   return width > 0 && height > 0 ? Object.freeze({ x, y, width, height }) : null;
 }
 
-// Return a pure proven contact receipt. The old normal hit path is not
-// replaced: a guarded pose with an unready/rear defense gets a branch receipt.
-export function resolveStockGuardContact({ animationTick, attacker, victim, speedPlusDefault = 0.5 } = {}) {
-  if (animationTick !== true || actorId(attacker) !== "ichigo" || actorId(victim) !== "naruto" ||
-      attacker.actorSymbol !== 642 || victim.actorSymbol !== 737 ||
+// A zero-HP fighter can remain alive only after the second (break) chip.
+// Immutable actor copies retain their life identity, but a new round cannot reuse its receipt.
+const guardLife = Symbol("Ichigo fighter life");
+export const newIchigoGuardLife = () => ({ [guardLife]: Symbol() });
+const survivingBreaks = new WeakMap();
+export const isZeroHpGuardSurvivor = actor => actor?.alive === true && actor.hp === 0 &&
+  actor.slot === "p1" && actorId(actor) === "ichigo" && actor[guardLife] !== undefined &&
+  survivingBreaks.get(actor.zeroHpGuardBreak) === actor[guardLife];
+
+// A guarded pose with unready/rear defense still takes the existing normal hit path.
+export function resolveStockGuardContact({ animationTick, attacker, victim, speedPlusDefault = 0.5, allowZeroHpBreak = false } = {}) {
+  if (animationTick !== true || !attacker || !victim) return null;
+  const profile = guardProfileFor(victim);
+  const narutoGuard = profile === NARUTO_GUARD_PROFILE;
+  if (!isKnownProfile(profile) ||
+      actorId(attacker) !== (narutoGuard ? "ichigo" : "naruto") || actorId(victim) !== profile.fighterId ||
+      attacker.actorSymbol !== (narutoGuard ? 642 : 737) || victim.actorSymbol !== profile.actorSymbol ||
       attacker.actionState !== 10 || victim.actionState !== 20 ||
       attacker.grounded !== true || victim.grounded !== true || attacker.alive !== true || victim.alive !== true ||
-      attacker.powerRate !== 1 || victim.defenseType !== 1 || victim.canBeHit !== true ||
+      attacker.powerRate !== 1 || victim.defenseType !== profile.defenseType || victim.canBeHit !== true ||
       victim.defenseRate !== 1 || victim.flatDefense !== 0 || victim.allowLoseHP !== true ||
-      victim.hpMax !== 1000 || !Number.isFinite(victim.hp) || victim.hp <= 0 || victim.hp > 1000 ||
+      victim.hpMax !== 1000 || !Number.isFinite(victim.hp) || (victim.hp <= 0 && !isZeroHpGuardSurvivor(victim)) || victim.hp > 1000 ||
       !Number.isFinite(victim.energy) || victim.energy < 0 ||
       ![attacker.x, attacker.y, victim.x, victim.y].every(Number.isFinite) ||
       !validDirection(attacker.facing) || !validDirection(victim.facing)) return null;
-  const attack = Object.hasOwn(ICHIGO_GUARD_ATTACKS, attacker.actionLabel)
-    ? ICHIGO_GUARD_ATTACKS[attacker.actionLabel] : null;
-  const body = readStockGuardBody(victim.frame);
+  const attacks = narutoGuard ? ICHIGO_GUARD_ATTACKS : NARUTO_GUARD_ATTACKS;
+  const attack = Object.hasOwn(attacks, attacker.actionLabel) ? attacks[attacker.actionLabel] : null;
+  const body = readStockGuardBody(victim.frame, profile);
   if (!attack || !attack.frames.includes(attacker.frame) || !body ||
-      !(victim.pose === "guard" && isGuardFrame(victim.frame) && victim.actionLabel === "防御" ||
-        victim.pose === "guard-recovery" && victim.frame === RECOVER && victim.actionLabel === "防御恢复")) return null;
+      !(victim.pose === "guard" && isGuardFrame(victim.frame, profile) && victim.actionLabel === "防御" ||
+        victim.pose === "guard-recovery" && victim.frame === profile.recovery && victim.actionLabel === "防御恢复")) return null;
   const hitRect = positiveIntersection(worldRect(attack.rectangle, attacker), worldRect(body, victim));
   if (!hitRect) return null;
   const hitCenter = Object.freeze({ x: hitRect.x + hitRect.width / 2, y: hitRect.y + hitRect.height / 2 });
@@ -202,14 +243,19 @@ export function resolveStockGuardContact({ animationTick, attacker, victim, spee
     return Object.freeze({ ...base, kind: "unblocked", reason: victim.defenseActive === true ? "rear" : "startup" });
   }
   const chip = attack.power * 0.05;
-  if (victim.hp <= chip) return null; // lethal chip branches into DIE + doHurt (outside this lane)
+  if (victim.hp <= chip) {
+    // Mode22 Ichigo: the chip itself dispatches DIE before spending any
+    // stamina, then doHurt takes the ordinary grounded J1 death timeline.
+    return narutoGuard ? null : Object.freeze({ ...base, kind: "unblocked", reason: "lethal-chip", chip });
+  }
   const energyCost = Math.min(Math.trunc(attack.power / 5), 50);
   const breakGuard = victim.energy < energyCost;
   const extraChip = breakGuard ? attack.power / 10 : 0;
-  if (victim.hp <= chip + extraChip) return null; // keep low-HP outcomes outside this lane
-  return Object.freeze({
+  // Unlike the ordinary chip above, doBreakDefense only clamps HP; it does not dispatch DIE.
+  if (victim.hp <= chip + extraChip && (narutoGuard || !allowZeroHpBreak || victim[guardLife] === undefined)) return null;
+  const contact = Object.freeze({
     ...base, kind: breakGuard ? "break" : "block", chip, extraChip, energyCost,
-    hpBefore: victim.hp, hpAfter: victim.hp - chip - extraChip,
+    hpBefore: victim.hp, hpAfter: Math.max(0, victim.hp - chip - extraChip),
     energyBefore: victim.energy, energyAfter: Math.max(0, victim.energy - energyCost),
     hitGap: 4, holdAnimation: breakGuard ? 42 : 5,
     vectorX: (breakGuard ? Math.max(5, Math.min(10, attack.hitx)) : attack.hitx) * attacker.facing,
@@ -219,6 +265,8 @@ export function resolveStockGuardContact({ animationTick, attacker, victim, spee
     breakFx: breakGuard ? Object.freeze({ effectClass: "XG_mfdjx", symbolId: 679,
       soundId: 6, freezeMs: 500, shakeX: 6, shakeMs: 400, facing: victim.facing }) : null,
   });
+  if (contact.hpAfter === 0) survivingBreaks.set(contact, victim[guardLife]);
+  return contact;
 }
 
 /** Apply a routine guard hit only. The break branch needs the hurt host. */

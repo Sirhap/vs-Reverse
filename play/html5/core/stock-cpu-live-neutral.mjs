@@ -1,0 +1,211 @@
+// Native bounded first-form Mode22 decision loop. Not a full AI port or a
+// reconstruction of the original shared Flash RNG.
+import { stockOrdinaryGroundJThreshold, traceStockLevel6Neutral } from "./stock-level6-neutral.mjs";
+import { readOriginalNarutoNeutralRange } from "./stock-cpu-opening-trial.mjs";
+import { readStockFirstJFrame } from "./stock-first-j.mjs";
+import { intersectStockBodies } from "./stock-body-push.mjs";
+import { ICHIGO_GUARD_PROFILE, readStockGuardBody } from "./stock-guard.mjs";
+import { STOCK_WALK_PROFILES } from "./stock-walk.mjs";
+
+import { isStockIchigoGroundUAction, STOCK_ICHIGO_GROUND_U } from "./stock-ichigo-ground-u.mjs";
+import { XIANSHI_STAGE } from "./xianshi-stage.mjs";
+
+const idle=Object.freeze({left:false,right:false,attack:false});
+const attacks=["attack","skill1","skill2","zhao1","zhao2","zhao3"];
+const idleSkills=attacks.slice(1);
+const walkSkills=["skill2","zhao1","zhao3"];
+const guardSkills=["skill1","zhao2"];
+const ranges=attacks.map(key=>[key,readOriginalNarutoNeutralRange(key)]);
+const breaksDefense=Object.freeze({skill1:true,skill2:false,zhao1:false,zhao2:false,zhao3:false});
+const place=(r,a)=>({...r,x:a.x+(a.facing===1?r.x:-r.x-r.width),y:a.y+r.y});
+const actor=a=>({state:a.actionState,pose:a.pose,alive:a.alive,inAir:!!a.inAir,
+  x:a.x,y:a.y,facing:a.facing,energy:a.energy,qi:a.qi??0});
+const warm=(a,unshifted=true,expectedBodyFrame=a?.frame)=>a?.active==="move"&&a.actionState===0&&a.alive===true&&!a.inAir&&
+  (a.pose==="idle"||a.pose==="walk")&&Number.isFinite(a.x)&&Number.isFinite(a.y)&&
+  a.cachedBodyFrame===expectedBodyFrame&&(!unshifted||a.renderX===a.x)&&!(a.hitGap>0)&&a.canBeHit!==false;
+
+const guarded=a=>a?.active==="guard"&&a.actionState===20&&a.alive===true&&!a.inAir&&
+  a.pose==="guard"&&a.cachedBodyFrame===a.frame;
+const firstJ=a=>a?.active==="attack"&&a.actionState===10&&a.actionLabel==="砍1"&&
+  a.alive===true&&!a.inAir&&a.cachedBodyFrame===a.frame&&
+  readStockFirstJFrame("ichigo",a.frame)?.body!=null;
+const naturalJump=a=>a?.active==="move"&&a.actionState===14&&a.alive===true&&
+  a.inAir===true&&a.grounded===false&&a.canBeHit!==false&&!(a.hitGap>0)&&a.pose==="jump"&&
+  a.cachedBodyFrame===a.frame&&[59,64].includes(a.frame)&&a.move?.jumpState?.jumpTimes===1&&
+  ["rise","midair","descent"].includes(a.move.jumpState.phase);
+
+// Grounded Ichigo J1 pressure and its release, without other live targets.
+// FighterAILogic.render orders action candidates before move/jump/hurt/defense.
+// Its held-defense check can short-circuit the fresh start draw. Native
+// guard is admitted early only: the port doesn't implement late unblocked
+// and guard-break interactions in this cohort.
+function samplePressure({target,cpu,moveFrame,held,rng,groundU=false}){
+  const defensing=guarded(cpu),pressing=firstJ(target);
+  const dx=Math.abs(cpu.x-target.x);
+  const local=readStockFirstJFrame("ichigo",pressing?target.frame:1).body;
+  const body=place(local,target);
+  const draws=[];
+  let valid=true;
+  function sample(id,threshold){
+    const value=rng();
+    if(!(typeof value==="number"&&value>=0&&value<1))valid=false;
+    const passed=valid&&value*10<threshold;
+    draws.push(Object.freeze({id,threshold,value,passed}));
+    return passed;
+  }
+  const canHit=target.canBeHit!==false;
+  const dash=sample("dash",!pressing&&!groundU&&cpu.energy>=40&&dx>200?9:0);
+  const inRange=key=>Boolean(intersectStockBodies(place(readOriginalNarutoNeutralRange(key),cpu),body));
+  const attack=!defensing&&canHit&&sample("attack",stockOrdinaryGroundJThreshold(6,target.actionState))&&inRange("attack");
+  const skills=defensing?guardSkills:cpu.pose==="walk"?walkSkills:idleSkills;
+  const competing=skills.filter(key=>sample(key,groundU?0:pressing?2:breaksDefense[key]?0:.2)&&canHit&&inRange(key));
+  const catch1=sample("catch1",dx<50?1:0)&&canHit;
+  const catch2=sample("catch2",dx<50?1:0)&&canHit;
+  sample("assist",0);
+  const selectedCatch=attack?null:catch1?"catch1":catch2?"catch2":null;
+  const pursue=defensing?sample("move",8):moveFrame<60||sample("move",pressing||groundU?0:10);
+  const keep=defensing?1:selectedCatch?15:40;
+  const left=pursue&&cpu.x>target.x+keep,right=pursue&&cpu.x<target.x-keep;
+  const nextMoveFrame=defensing?moveFrame:left||right?(moveFrame<60?moveFrame+1:0):60;
+  sample("jump",0);sample("jumpDown",0);sample("downJump",groundU?0:5);
+  const stays=held&&sample("defense-hold",pressing||groundU?10:0);
+  const down=stays||sample("defense-start",groundU?10:pressing&&dx<100?9:0);
+  if(!valid)return null;
+  const boundary=dash?"dash":attack?"attack":competing[0]??selectedCatch;
+  const admit=down&&!boundary&&(stays||(!defensing&&(groundU||target.frame<=129)));
+  const reason=boundary?"competing-action":admit?(stays?"hold":"start"):down?"late-start":pressing?
+    (dx>=100?"distance":"roll"):"release";
+  return {nextMoveFrame,boundary,pressure:Object.freeze({reason,draws:Object.freeze(draws)}),
+    commands:admit?Object.freeze({left,right,attack:false,down:true}):idle};
+}
+
+export function createStockCpuLiveNeutral({rng=Math.random,pressureGuard=false,groundedJump=false,meleeEvidence=false,guardTarget=false,groundUGuard=false,groundUGuardBreak=false,groundUGuardZeroHpBreak=false,groundUGuardLethal=false}={}){
+  let moveFrame=0,commands=idle,commandsUsed=idle,lastDecision=null,contacts=0,phase="waiting";
+  let held=false;
+  // Both proofs can share this controller. The pressure branch below owns
+  // any active guard and never hands held defense to the airborne cohort.
+  const trackJump=groundedJump;
+  function reset(){
+    commands=idle;phase="waiting";held=false;
+    if(lastDecision?.pressure||lastDecision?.jump||lastDecision?.attack)lastDecision=null;
+  }
+  return Object.freeze({
+    next({enabled}){
+      if(!enabled){
+        if(pressureGuard||groundUGuard||trackJump||meleeEvidence||guardTarget)reset();
+        else commands=idle;
+      }
+      commandsUsed=commands;
+      return commandsUsed;
+    },
+    afterWorld(state,previous,enabled,groundUUnassisted=true){
+      const ran=enabled&&state.phase==="battle"&&state.tick>previous.tick;
+      if(ran&&state.contacts.some(c=>c.attacker==="p2"&&c.target==="p1"&&c.id==="k1"))contacts++;
+      if(!ran||state.freeze>0){reset();return;}
+      const a=state.p1,b=state.p2;
+      // FighterAILogic.updateDefenseAI starts and holds S at 10/10 against
+      // opponent state 11. This lane covers only early close frontal contact:
+      // from endAct (F284) the state-40 / separate Bullet policy is different.
+      const gap=Math.abs(a.renderX-b.renderX);
+      const groundU=groundUGuard&&groundUUnassisted&&a.slot==="p1"&&b.slot==="p2"&&isStockIchigoGroundUAction(a)&&
+        a.actionState===11&&a.pose==="ground-u"&&a.frame>=STOCK_ICHIGO_GROUND_U.entry&&
+        a.frame<STOCK_ICHIGO_GROUND_U.endAct&&a.cachedBodyFrame===a.frame&&
+        a.alive===true&&!a.inAir&&a.canBeHit!==false&&!(a.hitGap>0)&&gap>=65&&gap<=110&&
+        b.x>XIANSHI_STAGE.floors[0].xTo&&b.x<XIANSHI_STAGE.floors[1].xFrom&&
+        (b.qi??0)+6.4<100;
+      if(groundU||pressureGuard&&(firstJ(a)||held||guarded(b))){
+        // The command can enter F1015 on the intervening world callback.
+        // The genuine body cache still reflects the prior pose until the
+        // animator runs; carry only our previous S, never sample that wall.
+        const coldGuardEntry=!state.animation&&held&&commandsUsed.down===true&&
+          previous.p2?.active==="move"&&b?.active==="guard"&&b.actionState===20&&
+          b.alive===true&&!b.inAir&&b.pose==="guard"&&b.frame===1015&&b.cachedBodyFrame===previous.p2.frame;
+        const fresh=!held&&!guarded(b);
+        // doDefense/renderDefenseAnimate have no stamina or overload gate.
+        // Only admit the insufficient-stamina outcome on the branch whose
+        // native break contact and sound/graphics are installed by the host.
+        const breakLane=groundU&&groundUGuardBreak;
+        const breaks=breakLane&&b.energy<16;
+        // The initial 5% chip may dispatch DIE before doDefenseHit ever
+        // checks stamina. Admit that outcome only when its host can play it.
+        const lethalChip=groundU&&groundUGuardLethal&&b.hp>0&&b.hp<=4;
+        if(state.mode!==22||a?.id!=="ichigo"||b?.id!=="naruto"||
+          !(groundU||firstJ(a)||warm(a,false))||!(warm(b,false)||guarded(b)||coldGuardEntry)||
+          a.grounded!==true||b.grounded!==true||a.y!==570||b.y!==570||
+          ![a.x,a.renderX,b.x,b.renderX].every(Number.isFinite)||
+          !Number.isFinite(b.energy)||b.energy<(breaks||lethalChip?0:groundU?16:18)||
+          (!lethalChip&&!(b.hp>(breaks&&!groundUGuardZeroHpBreak?12:groundU?4:4.5)))||
+          (!breakLane&&!lethalChip&&b.energyOverLoad)||
+          (fresh&&((!groundU&&!(b.hp>40))||a.isTouchSide||b.isTouchSide||
+            a.x<=145||a.x>=855||b.x<=145||b.x>=855||Math.abs(a.x-b.x)<8))||
+          !(Number.isFinite(b.qi??0)&&(b.qi??0)>=0&&(b.qi??0)<100)||
+          a.facing!==-b.facing||b.facing!==Math.sign(a.x-b.x)){
+          reset();return;
+        }
+        if(!state.animation){if(!held)commands=idle;return;}
+        // Source AI sees the fighter pair before body resolution. The clock
+        // adapter records those render positions separately from pushed x.
+        const sampled=samplePressure({target:{...a,x:a.renderX},cpu:{...b,x:b.renderX},moveFrame,held,rng,groundU});
+        if(!sampled){reset();return;}
+        moveFrame=sampled.nextMoveFrame;
+        commands=sampled.commands;held=commands.down===true;
+        phase=sampled.boundary?"unsupported-decision":"pressure";
+        lastDecision=Object.freeze({tick:state.outerTick,boundary:sampled.boundary??null,
+          commands,pressure:sampled.pressure});
+        return;
+      }
+      const airborneTarget=trackJump&&state.mode===22&&naturalJump(a)&&b?.grounded===true&&
+        b.y===570&&a.y<=b.y&&a.renderX===a.x&&Number.isFinite(a.x)&&Number.isFinite(a.y)&&
+        b.move?.jumpState===null&&!b.move?.releaseRequired&&!a.isTouchSide&&!b.isTouchSide;
+      // Held ground S only: native #642 cached hold, not a startup frame,
+      // recovery, airborne, struck, or an unrelated actor with a state20 tag.
+      const warmGuardTarget=guardTarget&&state.mode===22&&a?.slot==="p1"&&b?.slot==="p2"&&
+        a.guardProfile===ICHIGO_GUARD_PROFILE&&guarded(a)&&a.frame===ICHIGO_GUARD_PROFILE.hold&&
+        a.defenseActive===true&&a.canBeHit===true&&a.hitGap===0&&a.grounded===true&&
+        a.y===570&&b.y===a.y&&a.renderX===a.x&&Number.isFinite(a.x)&&!a.isTouchSide&&!b.isTouchSide;
+      // Native F10 entry can precede the animator's body-cache update. Carry
+      // only the previous source pursuit through that one world, never resample.
+      const coldWalkEntry=(airborneTarget&&phase==="higher-target"||warmGuardTarget&&phase==="guard-target")&&
+        !state.animation&&
+        lastDecision?.tick===previous.outerTick&&commandsUsed===commands&&
+        !commands.attack&&!commands.jump&&commands.left!==commands.right&&
+        previous.p2?.pose==="idle"&&warm(previous.p2)&&
+        b.pose==="walk"&&b.frame===STOCK_WALK_PROFILES.naruto.walkStart&&
+        b.vecX===STOCK_WALK_PROFILES.naruto.speed*(commands.left?-1:1);
+      if(a?.id!=="ichigo"||b?.id!=="naruto"||!(airborneTarget||warmGuardTarget||(warm(a)&&a.y===b.y))||
+        !warm(b,true,coldWalkEntry?previous.p2.frame:b?.frame)||
+        !Number.isFinite(b.energy)||b.energy<0||!Number.isFinite(b.qi??0)||(b.qi??0)<0||(b.qi??0)>=100||
+        a.facing!==-b.facing||b.facing!==Math.sign(a.x-b.x)){
+        reset();return;
+      }
+      if(!state.animation)return;
+      // Canonical Ichigo sprite #642 hidden bdmn in launched F59/F64 is
+      // identical to F1: sprite #16, matrix 19817,0,0,72356,-231,-406.
+      const local=warmGuardTarget?readStockGuardBody(a.frame,a.guardProfile):
+        readStockFirstJFrame(a.id,a.frame)?.body??
+        (a.pose==="walk"||airborneTarget?readStockFirstJFrame(a.id,1).body:null);
+      if(!local){reset();return;}
+      const target=place(local,a);
+      const inRange=Object.fromEntries(ranges.map(([key,range])=>
+        [key,Boolean(intersectStockBodies(place(range,b),target))]));
+      const sampled=traceStockLevel6Neutral({cpu:actor(b),target:actor(a),moveFrame,rng,
+        fixture:{level:6,otherTargets:0,defenseWasHeld:false,targetCanBeHit:true,exactAuthoredGeometry:true,
+          inRange,breaksDefense,ordinaryJumpTarget:airborneTarget,ordinaryGuardTarget:warmGuardTarget}});
+      // Against an ordinary airborne target, keep the source pursuit and K.
+      // An earlier J candidate still prevents both without substituting a hit.
+      commands=airborneTarget&&sampled?.commands?.attack?idle:sampled?.commands??idle;
+      phase=sampled?.boundary?"unsupported-decision":sampled?(airborneTarget?"higher-target":warmGuardTarget?"guard-target":"neutral"):"waiting";
+      const height=b.y-a.y;
+      const jump=trackJump&&sampled?Object.freeze({height,draws:sampled.draws,
+        reason:sampled.boundary||sampled.commands?.attack?"competing-action":commands.jump?"accepted":height>50?"roll":"height"}):null;
+      const attackDraw=(meleeEvidence||warmGuardTarget)&&state.mode===22&&!airborneTarget?sampled?.draws.find(d=>d.id==="attack"):null;
+      const attack=attackDraw?Object.freeze({inRange:inRange.attack,rollPassed:attackDraw.passed,
+        threshold:attackDraw.threshold,value:attackDraw.value,accepted:commands.attack===true}):null;
+      lastDecision=sampled?Object.freeze({tick:state.outerTick,boundary:sampled.boundary,commands,
+        ...(jump?{jump}:{}),...(attack?{attack}:{})}):null;
+      if(sampled)moveFrame=sampled.nextMoveFrame;
+    },
+    read:()=>Object.freeze({scope:"bounded-live-neutral",phase,commandsUsed,contacts,lastDecision,
+      sourceLevel:6,controlledTape:false,aiCertified:false}),
+  });
+}

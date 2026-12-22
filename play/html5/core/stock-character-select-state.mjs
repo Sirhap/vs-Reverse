@@ -40,15 +40,20 @@ function move(s,k,seat,events){
     vertical(s.grid,before,k==="up"?-1:1);
   events.push(Object.freeze({type:"menu-focus",soundId:223,seat:seat+1,slot:who.slot}));
 }
-function confirm(s,seat,events){
+function confirm(s,seat,events,admitChoice){
   const who=s.seats[seat], tile=s.grid.slots[who.slot];
-  if(!tile.id||tile.random)return;
+  if(!tile?.id)return;
+  if(admitChoice&&admitChoice({seat:seat+1,id:tile.id})!==true){
+    events.push(Object.freeze({type:"selection-boundary",seat:seat+1,id:tile.id}));
+    return;
+  }
+  if(tile.random)return;
   who.confirmFrame=5;
   who.lockedId=tile.id;
   events.push(Object.freeze({type:"menu-confirm",soundId:224,seat:seat+1,id:tile.id,frame:5}));
 }
 
-export function updateStockCharacterSelect(previous,{now,animation=false,inputs=[],pointer,random=Math.random}={}){
+export function updateStockCharacterSelect(previous,{now,animation=false,inputs=[],pointer,random=Math.random,admitChoice}={}){
   const s={...previous,seats:previous.seats.map(p=>({...p,latch:{...p.latch}}))};
   const events=[];
   if(!s.opened&&now-s.entered>=500){
@@ -82,8 +87,10 @@ export function updateStockCharacterSelect(previous,{now,animation=false,inputs=
     if(activeSeat>=0&&pointer){
       const who=s.seats[activeSeat], tile=s.grid.slots[pointer.slot];
       if(tile?.id){
-        if(pointer.kind==="click"||(pointer.kind==="touch"&&pointer.slot===who.slot))confirm(s,activeSeat,events);
-        else if(pointer.slot!==who.slot){
+        if(pointer.kind==="click"||(pointer.kind==="touch"&&pointer.slot===who.slot)){
+          if(admitChoice&&pointer.kind==="click")who.slot=pointer.slot;
+          confirm(s,activeSeat,events,admitChoice);
+        }else if(pointer.slot!==who.slot){
           who.slot=pointer.slot;
           events.push(Object.freeze({type:"menu-focus",soundId:223,seat:activeSeat+1,slot:who.slot}));
         }
@@ -96,7 +103,7 @@ export function updateStockCharacterSelect(previous,{now,animation=false,inputs=
         const edge=pressed&&!who.latch[d];
         who.latch[d]=pressed;
         if(!edge)continue;
-        if(d==="confirm")confirm(s,seat,events);
+        if(d==="confirm")confirm(s,seat,events,admitChoice);
         else move(s,d,seat,events);
       }
     }

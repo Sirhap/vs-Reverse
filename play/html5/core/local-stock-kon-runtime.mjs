@@ -7,15 +7,29 @@ import {createStockKonAssist,advanceStockKonAssist,applyStockKonPowerBuff,stepSt
 import * as contactApi from "./stock-kon-assist-contact.mjs";
 import {applyLocalStockHurt} from "./local-duel-actors.mjs";
 import {applyStockGuardContact} from "./stock-guard.mjs";
+import {resolveXianshiStage,XIANSHI_STAGE} from "./xianshi-stage.mjs";
+
+const roof=XIANSHI_STAGE.floors[0];
+const onLeftRoof=a=>a.platformContact===roof&&a.inAir===false&&a.y===roof.y&&a.x>roof.xFrom&&a.x<roof.xTo;
+
+function staysOnLeftRoof(owner,summon){
+  if(!onLeftRoof(owner)||owner.pose!=="idle"||owner.frame!==1||
+    owner.vecX!==0||owner.vecY!==0)return false;
+  // Kon has gravity too. An offset birth outside the roof would fall or be
+  // wall-clamped; the current stationary actor does not model those cases.
+  const placed=resolveXianshiStage(summon);
+  return placed.x===summon.x&&placed.platformContact===roof;
+}
 
 /** Private first-form P1 Kon trial, not permanent assist selection/rematch. */
-export function createLocalStockKonRuntime(actorPack,audioPack,effectPack=null,{guard=false,power=false,buffPack=null}={}){
+export function createLocalStockKonRuntime(actorPack,audioPack,effectPack=null,{guard=false,power=false,buffPack=null,getSfxGain,leftRoof=false}={}){
   if(!isVerifiedOriginalKonActor(actorPack)||!isVerifiedOriginalKonAudio(audioPack))
     throw new TypeError("Original Kon resources must be admitted together");
   if(effectPack&&!isVerifiedOriginalKonEffects(effectPack))throw new TypeError("Original Kon effect pack required");
   if(buffPack&&(!power||!isVerifiedOriginalKonOwnerBuffEffects(buffPack)))throw new TypeError("Original Kon owner effect pack required");
-  const audio=createStockKonAudio(audioPack);
+  const audio=createStockKonAudio(audioPack,{getSfxGain});
   let kon=null,fzqi=100,buff=null,events=[],lastHit=null,effects=[],ownerEffects=[];
+  let roofHurt=null; // Follow only the actual defender hit by this instance of Kon.
   function consume(next,owner){
     kon=next;
     for(const e of next.events){
@@ -47,30 +61,44 @@ export function createLocalStockKonRuntime(actorPack,audioPack,effectPack=null,{
     const owner=state.p1;
     buff=stepStockKonPowerBuff(buff,{ownerId:"p1",ownerRendered:true});
     const ready=actionEnabled&&owner.id==="ichigo"&&owner.alive&&owner.active==="move"&&
-      owner.actionState===0&&owner.grounded&&owner.y===570&&state.p2.id==="naruto"&&
+      owner.actionState===0&&owner.grounded&&state.p2.id==="naruto"&&
       !keys.up&&!keys.down&&!keys.attack&&!keys.jump&&!state.contacts?.length;
-    if(!kon?.active&&fzqi>=100&&keys.assist&&ready){
+    const ground=owner.y===XIANSHI_STAGE.playerBottom;
+    if(!kon?.active&&fzqi>=100&&keys.assist&&ready&&(ground||leftRoof)){
+      const summon=createStockKonAssist({ownerId:"p1",x:owner.x,y:owner.y,direct:owner.facing});
+      if(!ground&&!staysOnLeftRoof(owner,summon))return;
       fzqi=0;
       events.push(Object.freeze({type:"kon-summon",fzqiBefore:100,fzqiAfter:0,owner:"p1"}));
-      consume(createStockKonAssist({ownerId:"p1",x:owner.x,y:owner.y,direct:owner.facing}));
+      consume(summon);
     }
     fzqi=Math.min(100,fzqi+(state.animation&&fzqi<100?.2:0));
+    // FighterMain.render ticks the owner's buff before its F281 animation.
+    // An appended Kon may grant a new buff later on this same callback.
+    const projectileOwnerBuff=buff;
     if(kon?.active&&!kon.cinematic&&state.animation)consume(advanceStockKonAssist(kon,{source:"world",animation:true}),owner);
+    return projectileOwnerBuff;
   }
   function afterWorld(before,state,keys,actionEnabled,p2Keys){
     if(state.tick===before.tick||state.phase!=="battle")return state;
     if(!power)driveWorld(state,keys,actionEnabled);
     const owner=state.p1;
-    // Admit only an independent, originally grounded, nonlethal standing
-    // contact. Do not simulate simultaneous stock contacts or guard paths.
-    if(state.contacts.length||!kon?.active||kon.cinematic)return state;
-    const hit=contactApi.resolveStockKonStandingContact(kon,state.p2,{animation:state.animation})??
+    // Keep other attacks independent: only this Kon may continue its own
+    // grounded, nonlethal hurt sequence on the verified left roof.
+    if(state.contacts.length||!kon?.active||kon.cinematic){roofHurt=null;return state;}
+    const rooftop=leftRoof&&kon.y===roof.y&&onLeftRoof(state.p2);
+    const sameHurt=rooftop&&roofHurt===before.p2;
+    roofHurt=sameHurt&&state.p2.active==="hurt"?state.p2:null;
+    // The callback that exits hurt sets justHurtResume: idle is hittable on
+    // the following animation callback, not the transition itself.
+    if(sameHurt&&state.p2.active==="move")return state;
+    const hit=contactApi.resolveStockKonStandingContact(kon,state.p2,{animation:state.animation,warmedHurt:!!roofHurt})??
       (guard?contactApi.resolveStockKonGuardContact?.(kon,state.p2,{animation:state.animation,guardHeld:p2Keys?.down===true}):null);
     if(!hit)return state;
     const addQi=(a,n)=>Math.min(300,(a.qi??0)+n);
     const defender=hit.kind==="block"?applyStockGuardContact({...state.p2,qi:state.p2.qi??0},hit):
       {...applyLocalStockHurt(state.p2,hit),qi:addQi(state.p2,hit.targetQiDelta)};
     if(!defender)return state;
+    roofHurt=rooftop&&hit.kind==="hit"?defender:null;
     lastHit=hit;
     return {...state,p1:{...owner,qi:addQi(owner,hit.ownerQiDelta)},
       p2:defender,
@@ -80,8 +108,8 @@ export function createLocalStockKonRuntime(actorPack,audioPack,effectPack=null,{
     beforeContacts:power?(pair,world,keys)=>{
       // An already-running owner renders first; then appended Kon callbacks
       // (including F69) execute before the team's contact pass, as in AS3.
-      driveWorld({...pair,animation:world.animation},keys,true);
-      return {konOwnerBuff:buff,suppressContacts:!!kon?.cinematic};
+      const projectileOwnerBuff=driveWorld({...pair,animation:world.animation},keys,true);
+      return {projectileOwnerBuff,konOwnerBuff:buff,suppressContacts:!!kon?.cinematic};
     }:null,
     draw(world){
       if(kon?.visible){
@@ -123,7 +151,7 @@ export function createLocalStockKonRuntime(actorPack,audioPack,effectPack=null,{
       visualEffects:Object.freeze(effects.map(e=>Object.freeze({kind:e.kind,frame:Math.max(1,e.age),x:e.x,y:e.y}))),
       powerEffects:Object.freeze(ownerEffects.map(e=>Object.freeze({kind:e.kind,age:e.age,x:e.x,y:e.y}))),
       events:Object.freeze([...events])}),
-    clearActor(){kon=null;events=[];lastHit=null;effects=[];},
+    clearActor(){kon=null;roofHurt=null;events=[];lastHit=null;effects=[];},
     destroy(){audio.destroy();actorPack.dispose();effectPack?.dispose?.();buffPack?.dispose?.();},
   });
 }

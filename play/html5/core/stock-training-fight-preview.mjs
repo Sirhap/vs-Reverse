@@ -37,7 +37,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const opening=createStockTrainingWorld({resources,loadingReceipts,
       allowKon:!!konPainter&&!sequentialAssists,allowGarra:!!garraPainter&&!sequentialAssists,
       allowSequentialAssists:sequentialAssists,allowNarutoGuard:narutoGuard,
-      groundDashSeat:groundDash?.seat,dashPack:groundDash?.art});
+      groundDashSeat:groundDash?.seat,allowGroundDashCross:groundDash?.cross===true,dashPack:groundDash?.art});
     if(!opening)return false;
     let {state}=opening;
     let sceneTransfer=script.completeStockTrainingBattleBuild(transfer,buildRequest).state;

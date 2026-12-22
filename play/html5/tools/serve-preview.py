@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
 import mimetypes
 from pathlib import Path, PurePosixPath
 import re
@@ -11,6 +12,12 @@ import shutil
 from urllib.parse import unquote, urlsplit
 
 HTML5 = Path(__file__).resolve().parents[1]
+RELEASE_MEDIA = frozenset(
+    urlsplit(item["path"]).path.removeprefix("original-assets/")
+    for item in json.loads((HTML5 / "offline-inventory.json").read_bytes())["entries"]
+    if item["path"].startswith("original-assets/")
+    and urlsplit(item["path"]).path.endswith((".webp", ".wav", ".mp3"))
+)
 CODE = re.compile(r"(?:[a-z][a-z0-9-]*\.(?:html|css|mjs)|core/[a-z][a-z0-9-]*\.mjs)\Z")
 ART = re.compile(r"(?:[a-z][a-z0-9-]*/)*[a-z][a-z0-9-]*\.(?:json|png)\Z")
 FX_AUDIO = frozenset({
@@ -87,19 +94,20 @@ BGM_AUDIO = frozenset({
 
 def lookup(url_path: str, art_root: Path | None, code_root: Path = HTML5) -> Path | None:
     raw = unquote(urlsplit(url_path).path, errors="strict")
-    if raw == "/html5/":
-        raw += "index.html"
+    if raw in ("/html5/", "/html5/offline-shell.txt"):
+        raw = "/html5/index.html"
     if not raw.startswith("/html5/"):
         return None
     entry = raw.removeprefix("/html5/")
     scoped_file = False
     if entry.startswith("original-assets/"):
         entry = entry.removeprefix("original-assets/")
-        scoped_file = entry in FX_AUDIO or entry in BGM_AUDIO or entry == "stock-practice-move-list/move-list.jpg"
+        scoped_file = (entry in RELEASE_MEDIA or entry in FX_AUDIO or entry in BGM_AUDIO
+                       or entry == "stock-practice-move-list/move-list.jpg")
         if art_root is None or (not scoped_file and not ART.fullmatch(entry)):
             return None
         base = art_root
-    elif CODE.fullmatch(entry):
+    elif CODE.fullmatch(entry) or entry == "offline-inventory.json":
         base = code_root
     else:
         return None
@@ -130,7 +138,10 @@ class PreviewHandler(BaseHTTPRequestHandler):
         if path is None:
             self.send_error(404)
             return
-        mime = {"mjs": "text/javascript", "json": "application/json", "wav": "audio/wav", "mp3": "audio/mpeg"}.get(path.suffix[1:])
+        mime = {"mjs": "text/javascript", "json": "application/json", "wav": "audio/wav",
+                "mp3": "audio/mpeg", "webp": "image/webp"}.get(path.suffix[1:])
+        if urlsplit(self.path).path == "/html5/offline-shell.txt":
+            mime = "text/plain"
         with path.open("rb") as payload:
             self.send_response(200)
             self.send_header("Content-Type", mime or mimetypes.guess_type(path)[0] or "application/octet-stream")

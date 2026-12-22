@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
+<meta name="bvn-release" content="d3e84e9301a251c18ed563be548ca28b67dd3db5ff74e1c226899924967a73e3">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BVN 3.3</title>
@@ -60,6 +61,8 @@
       <button type="button" data-key="KeyD" aria-label="一号向右">→</button>
       <button type="button" data-key="KeyK" aria-label="一号跳跃">跳</button>
       <button type="button" data-key="KeyJ" aria-label="一号普攻">攻</button>
+      <button type="button" data-key="KeyS" aria-label="一号防御（按住）" hidden>防</button>
+      <button type="button" data-key="KeyU" aria-label="一号地面技能 U" hidden>技</button>
       <button type="button" data-key="KeyO" aria-label="一号召唤援助" hidden>援</button>
       <button type="button" data-key="KeyL" data-training-dash="p1" aria-label="一号冲刺" hidden disabled>冲</button>
     </div>
@@ -78,5 +81,6 @@
   <p id="asset-status" role="status">正在校验原版 3.3 素材…</p>
 </main>
 <script type="module" src="./preview.mjs"></script>
+<script type="module" src="./offline-panel.mjs" data-offline-mb="172"></script>
 </body>
 </html>

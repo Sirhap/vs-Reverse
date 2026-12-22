@@ -27,15 +27,36 @@ function deepFreeze(value){
   return value;
 }
 export function isVerifiedOriginalSelectionContents(pack){return owned.has(pack);}
+async function loadAudio(id,file,mime,rate,channels,frames){
+  const data=await verified("selection-audio/"+file,mime,512000);
+  const buffer=await new OfflineAudioContext(channels,1,rate).decodeAudioData(data.buffer);
+  if(buffer.sampleRate!==rate||buffer.numberOfChannels!==channels||
+    (frames!==null&&buffer.length!==frames)||(frames===null&&(buffer.duration<57||buffer.duration>59)))throw new Error("Select audio bounds");
+  return [id,buffer];
+}
+let cueLoad;
+export function loadOriginalSelectionCues(){
+  if(base.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||!globalThis.OfflineAudioContext)return Promise.resolve(null);
+  return cueLoad??=(async()=>{
+    const source=await json("selection-audio/selection-audio.json");
+    if(source.schema!=="bvn33-selection-audio/v1")throw new Error("Selection cue source mismatch");
+    const cues=await Promise.all([
+      loadAudio(223,"focus.wav","audio/wav",22050,1,6341),
+      loadAudio(224,"confirm.wav","audio/wav",22050,1,13750),
+    ]);
+    return Object.freeze(Object.fromEntries(cues));
+  })().catch(()=>{cueLoad=null;return null;});
+}
 export async function loadOriginalSelectionContents(){
   if(base.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||!globalThis.OfflineAudioContext)return failure();
   const images=Object.create(null);
   try{
-    const [grid,portraits,audioSource]=await Promise.all([
-      json("character-select/grid.json"),json("selection-portraits/manifest.json"),json("selection-audio/selection-audio.json"),
+    const [grid,portraits,cues,[,music]]=await Promise.all([
+      json("character-select/grid.json"),json("selection-portraits/manifest.json"),loadOriginalSelectionCues(),
+      loadAudio("music","select.mp3","audio/mpeg",16000,2,null),
     ]);
     if(grid.schema!=="bvn33-select-grid/v1"||grid.slots.length!==70||
-        portraits.schema!=="bvn33-stock-selection-portraits/v1"||audioSource.schema!=="bvn33-selection-audio/v1")return failure();
+        portraits.schema!=="bvn33-stock-selection-portraits/v1"||!cues)return failure();
     const {boards:{fighter},portraits:tiles}=portraits.layout;
     for(const slot of grid.slots) if(slot.id){
       const face=fighter[slot.id];
@@ -47,20 +68,8 @@ export async function loadOriginalSelectionContents(){
       images[id]=await createImageBitmap(new Blob([data],{type:"image/png"}));
       if(images[id].width!==w||images[id].height!==h)throw new Error("Portrait atlas changed");
     }
-    const audio={};
-    for(const [id,file,mime,rate,channels,frames] of [
-      ["music","select.mp3","audio/mpeg",16000,2,null],
-      [223,"focus.wav","audio/wav",22050,1,6341],
-      [224,"confirm.wav","audio/wav",22050,1,13750],
-    ]){
-      const data=await verified("selection-audio/"+file,mime,512000);
-      const buffer=await new OfflineAudioContext(channels,1,rate).decodeAudioData(data.buffer);
-      if(buffer.sampleRate!==rate||buffer.numberOfChannels!==channels||
-        (frames!==null&&buffer.length!==frames)||(frames===null&&(buffer.duration<57||buffer.duration>59)))throw new Error("Select audio bounds");
-      audio[id]=buffer;
-    }
     const pack=Object.freeze({state:"verified",grid:deepFreeze(grid),portraits:deepFreeze(portraits.layout),
-      images:Object.freeze(images),audio:Object.freeze(audio)});
+      images:Object.freeze(images),audio:Object.freeze({music,...cues})});
     owned.add(pack);return pack;
   }catch{
     for(const img of Object.values(images))img.close();

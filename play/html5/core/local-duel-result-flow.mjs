@@ -4,17 +4,17 @@
 import {
   createStockSeriesResult, openStockSeriesRound, settleStockTimeout,
   receiveStockResultSignal, advanceStockResultUI, advanceStockResultWorld,
-  settleStockNormalJKoResult, releaseStockKoCard, seeStockGroundKoDead,
+  settleStockNormalJKoResult, settleStockGetsugaChipKoResult, releaseStockKoCard, seeStockGroundKoDead,
 } from "./stock-series-result.mjs";
 
-export function createLocalDuelResult() {
-  return { core: createStockSeriesResult(), card: null, events: Object.freeze([]), timeOverSeen: false, koSeen: false };
+export function createLocalDuelResult({mode}={}) {
+  return { core: createStockSeriesResult({mode}), card: null, events: Object.freeze([]), timeOverSeen: false, koSeen: false };
 }
 
 const start = (kind, frame, more = {}) => Object.freeze({ kind, frame, ...more });
 
 export function stepLocalDuelResult(state, {
-  opening, game, uiAnimation, p1, p2, winnerPoseReady = false, transitionDone = false, koCardCompleted = false, renderGame = true, loserActionStateAtUi,
+  opening, game, uiAnimation, p1, p2, winnerPoseReady = false, transitionDone = false, koCardCompleted = false, renderGame = true, loserActionStateAtUi, koWinnerDelaySeconds,
 }) {
   let { core, card, timeOverSeen, koSeen } = state;
   const events = [];
@@ -40,11 +40,13 @@ export function stepLocalDuelResult(state, {
 
   if (!koSeen && game?.phase === "ko-result" && game.ko) {
     update(settleStockNormalJKoResult(core, game.ko));
-    koSeen = true;
+    if(core.result?.cause!=="ko")update(settleStockGetsugaChipKoResult(core,game.ko));
+    koSeen = core.result?.cause==="ko";
   }
   if (koCardCompleted) update(releaseStockKoCard(core));
   const loser = core.result?.loser === 1 ? p1 : p2;
-  const sawDead = seeStockGroundKoDead(core, loserActionStateAtUi===undefined?loser?.actionState:loserActionStateAtUi);
+  const sawDead = seeStockGroundKoDead(core, loserActionStateAtUi===undefined?loser?.actionState:loserActionStateAtUi,
+    koWinnerDelaySeconds);
   const startedKoDelay = core !== sawDead.state;
   update(sawDead);
   const existingWinner = card?.kind === "winner";

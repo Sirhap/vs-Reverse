@@ -44,9 +44,19 @@ test("consumes the genuine 31-animation timeout from pre-contact raw fractional 
   assert.equal(game.p1Wins, 0);
 });
 
-test("mode 21 only; intro, mismatched receipt, absent HP or a fabricated KO cannot settle a round", () => {
+test("CPU mode 22 credits a timeout win once and preserves the match mode", () => {
+  const game = active({ mode: 22 });
+  const timeout = receipt(1, 100, 200);
+  const { state } = settleStockTimeout(game, timeout);
+  assert.equal(state.mode, 22);
+  assert.equal(state.p2Wins, 1);
+  assert.equal(state.p1Wins, 0);
+  assert.equal(settleStockTimeout(state, timeout).state, state);
+});
+
+test("rejects unsupported modes, early results, mismatched receipts, absent HP and fabricated KO", () => {
   assert.equal(STOCK_LOCAL_SINGLE_MODE, 21);
-  for (const mode of [11, 12, 20, 22, 30, 40]) assert.throws(() => createStockSeriesResult({ mode }), /mode 21/);
+  for (const mode of [11, 12, 20, 30, 40]) assert.throws(() => createStockSeriesResult({ mode }), /mode 21 or 22/);
   const intro = createStockSeriesResult();
   assert.equal(intro.phase, "round-intro");
   assert.equal(settleStockTimeout(intro, receipt(1, 200, 100)).state, intro);

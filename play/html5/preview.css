@@ -21,7 +21,35 @@ body { margin: 0; }
   image-rendering: pixelated;
 }
 #asset-status { margin: 1rem; text-align: center; }
+.viewport:has(> #asset-status[data-cpu-notice]:not([hidden])) {
+  grid-template-rows: auto 1fr;
+  --cpu-notice-space: 4rem;
+}
+.viewport:has(> #asset-status[data-cpu-notice]:not([hidden])) > #duel:not([hidden]) {
+  width: min(100%, calc((100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--cpu-notice-space)) * 4 / 3));
+}
+#asset-status[data-cpu-notice]:not([hidden]) {
+  order: -1;
+  margin: .25rem .75rem;
+  font-size: .875rem;
+}
 #duel[data-selector-phase] { touch-action: none; }
+.viewport:has(> .preview-map-confirm) > #duel:not([hidden]) {
+  width: min(100%, calc((100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--cpu-notice-space, 0px) - 3.25rem) * 4 / 3));
+}
+.preview-map-confirm {
+  order: 1;
+  min-block-size: 44px;
+  margin-block-end: .25rem;
+  padding-inline: 1.25rem;
+  color: #fff;
+  background: #19364d;
+  border: 1px solid #acc3d5;
+  border-radius: .45rem;
+  font: inherit;
+  cursor: pointer;
+}
+.preview-map-confirm:disabled { opacity: .55; }
 
 #walk-controls:not([hidden]), #attack-controls:not([hidden]), #rukia-practice-controls:not([hidden]), #rukia-hurt-controls:not([hidden]), #rukia-air-controls:not([hidden]), #rukia-ground-controls:not([hidden]) {
   position: fixed;

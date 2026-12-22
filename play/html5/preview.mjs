@@ -35,29 +35,66 @@ const TRANSFER_SHA256 = "bb0e7aa30e41c63f28725859674348b421cb107fd5b86812cf21f56
 
 const canvas = document.querySelector("#duel");
 const status = document.querySelector("#asset-status");
+const CPU_PREVIEW_NOTICE="当前可用：移动、跳跃、普攻、O 召唤魂。防御、普通技能和爆气暂未接入。";
+const CPU_PREPARING_NOTICE="正在准备对战素材，完成后会自动进入选人。返回或选择其他菜单项可取消。";
+const CPU_UNAVAILABLE_NOTICE="暂时无法进入对战电脑。可以返回菜单进入练习，或刷新后重试。";
+const PRACTICE_PREPARING_NOTICE="正在准备练习素材，请稍后再次选择「练习」。";
+const PRACTICE_READY_NOTICE="练习素材已准备好，请再次选择「练习」。";
+const PRACTICE_UNAVAILABLE_NOTICE="暂时无法进入练习，可以返回菜单或刷新后重试。";
+const HOME_PREVIEW_LINEUP={fighter:["ichigo","naruto"],assist:["kon","garra"],map:["xianshi"]};
+const HOME_PREVIEW_LABELS={fighter:["一护","鸣人"],assist:["魂","我爱罗"],map:["现世"]};
+
+function boundedHomeSelection(modeLabel,mapConfirmLabel){
+  return {
+    initialMapId:HOME_PREVIEW_LINEUP.map[0],mapConfirmLabel,
+    canConfirmSelection({stage,seat,id}){
+      return typeof id==="string"&&id===HOME_PREVIEW_LINEUP[stage]?.[seat-1];
+    },
+    onUnsupportedSelection({stage,seat}){
+      const required=HOME_PREVIEW_LABELS[stage]?.[seat-1];
+      showCpuNotice(`该选项暂不可用。${modeLabel}预览请选择${required}，其他选项仍可浏览。`);
+    },
+  };
+}
+
+function showCpuNotice(message) {
+  status.dataset.cpuNotice="";
+  status.textContent=message;
+  status.hidden=false;
+}
 
 function notReady() {
   canvas.hidden = true;
   canvas.dataset.assetState = "not-ready";
+  delete status.dataset.cpuNotice;
   status.hidden = false;
   status.textContent = "原版现世画面尚未通过校验，暂不显示预览。";
 }
 
-async function preview({carriedTitleAudio=null}={}) {
+async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
   if (!VERIFIED_MANIFEST_SHA256) return notReady();
-  const [{ loadOriginalAssetPack }, { paintStagePlanes }] = await Promise.all([
-    import("./core/original-pack.mjs"), import("./core/stage-paint.mjs"),
-  ]);
-  const pack = await loadOriginalAssetPack({ expectedManifestSha256: VERIFIED_MANIFEST_SHA256 });
-  if (pack.state !== "verified") {carriedTitleAudio?.destroy();return notReady();}
+  const params = new URLSearchParams(location.search);
+  const defaultEntry = !params.has("mode");
+  const homeGuard=defaultEntry&&!location.search;
+  const cpuSelectionNotice=homeGuard?"进入对战后会显示已就绪的操作。":CPU_PREVIEW_NOTICE;
+  const mode = defaultEntry ? "training-fight" : params.get("mode");
+  if (defaultEntry && !params.has("touch-menu")) params.set("touch-menu", "original");
 
+  let pack,layers,paintStagePlanes;
+  async function loadStandingScene(signal){
+    const [assets,painter]=await Promise.all([import("./core/original-pack.mjs"),import("./core/stage-paint.mjs")]);
+    pack=await assets.loadOriginalAssetPack({expectedManifestSha256:VERIFIED_MANIFEST_SHA256,signal});
+    if(pack.state!=="verified")return false;
+    paintStagePlanes=painter.paintStagePlanes;
+    layers=pack.layout.stage.map(layer=>({...layer,image:pack.images[layer.assetId]}));
+    return true;
+  }
+  if(!defaultEntry&&!(await loadStandingScene())){carriedTitleAudio?.destroy();return notReady();}
   const stage = XIANSHI_STAGE;
   const fighters = [
     { id: "ichigo", anchor: stage.p1pos, facing: 1 },
     { id: "naruto", anchor: stage.p2pos, facing: -1 },
   ];
-  const params = new URLSearchParams(location.search);
-  const mode = params.get("mode");
   const seededCamera = createBattleCamera({
     stageWidth: stage.stageWidth, stageHeight: stage.stageHeight,
     mapBottom: stage.bottom, playerBottom: stage.playerBottom,
@@ -68,7 +105,6 @@ async function preview({carriedTitleAudio=null}={}) {
   for (let tick = 0; tick < 120; tick++) {
     camera = stepBattleCamera(camera, fighters[0].anchor, fighters[1].anchor);
   }
-  const layers = pack.layout.stage.map(layer => ({ ...layer, image: pack.images[layer.assetId] }));
   const ctx = canvas.getContext("2d");
   if (!ctx) return notReady();
   function drawScene(camera, roster, atlas = null, findCell = null, jumpArt = null, firstJArt = null, drawEffect = null, shiftY = 0,mapVisible=true,introArt=null,sceneLayers=layers) {
@@ -81,6 +117,7 @@ async function preview({carriedTitleAudio=null}={}) {
       camera,layers:sceneLayers,mapBottom:stage.bottom,mapVisible,
       drawActors(world) {
         for (const fighter of roster) {
+          if(firstJArt?.drawActor?.(world,fighter))continue;
           const { id, facing } = fighter;
           const anchor = fighter.anchor ?? fighter;
           const staticCell = pack.layout.fighters[id];
@@ -822,199 +859,319 @@ async function preview({carriedTitleAudio=null}={}) {
     }});
     return;
   }
-  drawScene(camera, fighters);
+  if(!defaultEntry){
+    drawScene(camera, fighters);
 
-  canvas.dataset.source = "bvn-3.3";
-  canvas.dataset.assetState = "ready";
-  canvas.dataset.renderer = "native-html5";
-  canvas.dataset.originalMap = "xianshi";
-  canvas.dataset.originalAssets = "verified";
-  canvas.dataset.renderReady = "true";
-  if(!Object.hasOwn(window,"bvnPreviewEvidence"))Object.defineProperty(window, "bvnPreviewEvidence", {
-    value: Object.freeze({ renderer: "canvas2d", scene: "xianshi", reference: "BVN 3.3",
-      fighters: Object.freeze(fighters.map(f => f.id)), scope: "standing-scene" }),
-    writable: false, configurable: false,
-  });
-  status.hidden = true;
-  canvas.hidden = false;
+    canvas.dataset.source = "bvn-3.3";
+    canvas.dataset.assetState = "ready";
+    canvas.dataset.renderer = "native-html5";
+    canvas.dataset.originalMap = "xianshi";
+    canvas.dataset.originalAssets = "verified";
+    canvas.dataset.renderReady = "true";
+    if(!Object.hasOwn(window,"bvnPreviewEvidence"))Object.defineProperty(window, "bvnPreviewEvidence", {
+      value: Object.freeze({ renderer: "canvas2d", scene: "xianshi", reference: "BVN 3.3",
+        fighters: Object.freeze(fighters.map(f => f.id)), scope: "standing-scene" }),
+      writable: false, configurable: false,
+    });
+    status.hidden = true;
+    canvas.hidden = false;
+  }
   if(mode==="training-title"||mode==="training-load"||mode==="training-fight"){
-    const [titleMedia,titleHost,selectChrome,selectContents,selector,audioFactory,assistMedia,assistState,selectPaint,
-      mapChrome,mapMedia,mapState,mapPaint]=await Promise.all([
+    const [titleMedia,titleHost,audioFactory,selectContents,boot]=await Promise.all([
       import("./core/original-stock-title-menu.mjs"),import("./core/stock-title-menu-preview.mjs"),
-      import("./core/original-character-select.mjs"),import("./core/original-selection-contents.mjs"),
-      import("./core/local-character-select-preview.mjs"),import("./core/stock-character-select-audio.mjs"),
-      import("./core/original-assist-selection-contents.mjs"),import("./core/stock-assist-select-state.mjs"),
-      import("./core/stock-character-select-paint.mjs"),import("./core/original-map-select-chrome.mjs"),
-      import("./core/original-map-selection-contents.mjs"),import("./core/stock-map-select-state.mjs"),
-      import("./core/stock-map-selection-paint.mjs"),
+      import("./core/stock-character-select-audio.mjs"),import("./core/original-selection-contents.mjs"),
+      defaultEntry&&!returningToTitle?import("./core/original-stock-first-launch.mjs"):null,
     ]);
-    const [titlePack,chrome,contents,mapSkins,maps]=await Promise.all([
-      titleMedia.loadOriginalStockTitleMenu(),selectChrome.loadOriginalCharacterSelect(),
-      selectContents.loadOriginalSelectionContents(),mapChrome.loadOriginalMapSelectChrome(),
-      mapMedia.loadOriginalMapSelectionContents(),
+    const [titlePack,cues,cold]=await Promise.all([
+      titleMedia.loadOriginalStockTitleMenu(),selectContents.loadOriginalSelectionCues(),
+      boot?.loadOriginalStockFirstLaunch()??null,
     ]);
-    const assistants=selectContents.isVerifiedOriginalSelectionContents(contents)?
-      await assistMedia.loadOriginalAssistSelectionContents(contents):null;
-    let loading=null,training=null,preparedReturnAudio=null,titleAudioAdopted=false;
+    const coldMissing=boot&&!boot.isVerifiedStockFirstLaunch(cold);
+    if(!titleMedia.isVerifiedOriginalStockTitleMenu(titlePack)||!cues||coldMissing){
+      titlePack?.dispose();cold?.dispose();carriedTitleAudio?.destroy();notReady();
+      if(coldMissing)
+        status.textContent="原版开场素材未能加载或通过校验，暂时无法进入游戏。";
+      return;
+    }
+    let selector,chrome,contents,mapSkins,maps,assistants,assist,map,selectionAudio;
+    let loading,training,preparedReturnAudio,preparedCpu,board,confirmedCpu=false,pendingCpu=null,cpuAudioContext=null;
+    function cancelCpuEntry(){
+      pendingCpu=null;confirmedCpu=false;
+      if(cpuAudioContext){void cpuAudioContext.close().catch(()=>{});cpuAudioContext=null;}
+      if(status.textContent===CPU_PREPARING_NOTICE){delete status.dataset.cpuNotice;status.hidden=true;}
+    }
+    function enterCpu(onBuiltBeforeAudio){
+      if(!preparedCpu||board||sceneLifecycle.signal.aborted)return false;
+      const context=cpuAudioContext;
+      board=preparedCpu.open({requestedMode:22,onBuiltBeforeAudio,preparedContext:context});
+      if(!board)return false;
+      cpuAudioContext=null; // Selector owns any context unlocked during the original gesture.
+      showCpuNotice(cpuSelectionNotice);
+      return true;
+    }
+    let preparingCpu=defaultEntry,preparingPractice=defaultEntry,practiceReady=false,practiceConfirmed=false;
     const sceneLifecycle=new AbortController();
-    const dispose=()=>{sceneLifecycle.abort();if(!titleAudioAdopted)carriedTitleAudio?.destroy();preparedReturnAudio?.destroy();training?.dispose();loading?.dispose();for(const p of [pack,chrome,contents,mapSkins,maps,assistants])p?.dispose?.();};
-    if(!titleMedia.isVerifiedOriginalStockTitleMenu(titlePack)||!selectChrome.isVerifiedOriginalCharacterSelect(chrome)||
-       !selectContents.isVerifiedOriginalSelectionContents(contents)||!assistMedia.isVerifiedOriginalAssistSelectionContents(assistants)||
-       !mapChrome.isVerifiedOriginalMapSelectChrome(mapSkins)||!mapMedia.isVerifiedOriginalMapSelectionContents(maps)){
-      titlePack?.dispose();dispose();return notReady();
-    }
-    if(mode!=="training-title"){
-      const loader=await import("./core/original-training-loading-boundary.mjs");
-      loading=await loader.loadOriginalTrainingLoadingBoundary(ctx);
-      if(!loading){titlePack.dispose();dispose();return notReady();}
-    }
-    if(mode==="training-fight"){
-      const [host,hud,first,naruto,volume]=await Promise.all([
-        import("./core/stock-training-fight-preview.mjs"),import("./core/original-battle-hud.mjs"),
-        import("./core/original-first-j-fx.mjs"),import("./core/original-naruto-j1-fx.mjs"),
-        import("./core/stock-volume-prefs.mjs"),
+    const dispose=()=>{sceneLifecycle.abort();cancelCpuEntry();preparedReturnAudio?.destroy();preparedCpu?.dispose();selectionAudio?.destroy();
+      training?.dispose();loading?.dispose();for(const p of [pack,chrome,contents,mapSkins,maps,assistants,cold])p?.dispose?.();};
+    async function prepareSelection(){
+      const [selectChrome,selectorApi,assistMedia,assistState,selectPaint,mapChrome,mapMedia,mapState,mapPaint]=await Promise.all([
+        import("./core/original-character-select.mjs"),import("./core/local-character-select-preview.mjs"),
+        import("./core/original-assist-selection-contents.mjs"),import("./core/stock-assist-select-state.mjs"),
+        import("./core/stock-character-select-paint.mjs"),import("./core/original-map-select-chrome.mjs"),
+        import("./core/original-map-selection-contents.mjs"),import("./core/stock-map-select-state.mjs"),
+        import("./core/stock-map-selection-paint.mjs"),
       ]);
-      const [hudPack,ichigoFx,narutoFx]=await Promise.all([
-        hud.loadOriginalBattleHud({expectedManifestSha256:LOCAL_HUD_SHA256}),
-        first.loadOriginalFirstJFx({expectedManifestSha256:FIRST_J_FX_MANIFEST_SHA256}),
-        naruto.loadOriginalNarutoJ1Fx({expectedManifestSha256:NARUTO_J_FX_SHA256}),
+      selector=selectorApi;
+      [chrome,contents,mapSkins,maps]=await Promise.all([
+        selectChrome.loadOriginalCharacterSelect(),selectContents.loadOriginalSelectionContents(),
+        mapChrome.loadOriginalMapSelectChrome(),mapMedia.loadOriginalMapSelectionContents(),
       ]);
-      const volumePrefs=()=>volume.loadStockVolumePrefs(()=>globalThis.localStorage);
-      const getMusicGain=()=>volumePrefs().bgmVolume,getSfxGain=()=>volumePrefs().soundVolume;
-      let pause=null;
-      if(params.get("training-pause")==="original"){
-        const [loader,audio,moveList,painter,controller]=await Promise.all([
-          import("./core/original-stock-practice-pause.mjs"),import("./core/original-stock-practice-pause-audio.mjs"),
-          import("./core/original-stock-practice-move-list.mjs"),import("./core/stock-practice-pause-paint.mjs"),
-          import("./core/stock-training-pause-controller.mjs"),
+      if(!selectChrome.isVerifiedOriginalCharacterSelect(chrome)||!selectContents.isVerifiedOriginalSelectionContents(contents)||
+        !mapChrome.isVerifiedOriginalMapSelectChrome(mapSkins)||!mapMedia.isVerifiedOriginalMapSelectionContents(maps))return false;
+      assistants=await assistMedia.loadOriginalAssistSelectionContents(contents);
+      if(!assistMedia.isVerifiedOriginalAssistSelectionContents(assistants))return false;
+      assist={contents:assistants,create:assistState.createStockAssistSelect,update:assistState.updateStockAssistSelect,
+        draw:selectPaint.drawStockCharacterSelect};
+      map={chrome:mapSkins,contents:maps,create:mapState.createStockMapSelect,update:mapState.updateStockMapSelect,
+        draw:mapPaint.drawStockMapSelection,hitTest:mapPaint.hitTestStockMapSelection};
+      selectionAudio=audioFactory.createStockCharacterSelectAudio(contents.audio);
+      return true;
+    }
+    async function preparePractice(){
+      if(mode!=="training-title"){
+        const loader=await import("./core/original-training-loading-boundary.mjs");
+        loading=await loader.loadOriginalTrainingLoadingBoundary(ctx);
+        if(!loading){return false;}
+      }
+      if(mode==="training-fight"){
+        const [host,hud,first,naruto,volume]=await Promise.all([
+          import("./core/stock-training-fight-preview.mjs"),import("./core/original-battle-hud.mjs"),
+          import("./core/original-first-j-fx.mjs"),import("./core/original-naruto-j1-fx.mjs"),
+          import("./core/stock-volume-prefs.mjs"),
         ]);
-        const [pack,voices,moveListPack]=await Promise.all([loader.loadOriginalStockPracticePause(),
-          audio.loadOriginalStockPracticePauseAudio(),moveList.loadOriginalStockPracticeMoveList()]);
-        if(!loader.isVerifiedOriginalStockPracticePause(pack)||!voices||!moveList.isVerifiedOriginalStockPracticeMoveList(moveListPack)){
-          for(const p of [hudPack,ichigoFx,narutoFx,pack,moveListPack])p?.dispose?.();titlePack.dispose();dispose();return notReady();
-        }
-        let confirm=null;
-        if(params.get("training-return")==="original"){
-          const [asset,view]=await Promise.all([
-            import("./core/original-stock-practice-title-confirm.mjs"),import("./core/stock-practice-title-confirm-paint.mjs"),
+        const [hudPack,ichigoFx,narutoFx]=await Promise.all([
+          hud.loadOriginalBattleHud({expectedManifestSha256:LOCAL_HUD_SHA256}),
+          first.loadOriginalFirstJFx({expectedManifestSha256:FIRST_J_FX_MANIFEST_SHA256}),
+          naruto.loadOriginalNarutoJ1Fx({expectedManifestSha256:NARUTO_J_FX_SHA256}),
+        ]);
+        const volumePrefs=()=>volume.loadStockVolumePrefs(()=>globalThis.localStorage);
+        const getMusicGain=()=>volumePrefs().bgmVolume,getSfxGain=()=>volumePrefs().soundVolume;
+        let pause=null;
+        if(params.get("training-pause")==="original"){
+          const [loader,audio,moveList,painter,controller]=await Promise.all([
+            import("./core/original-stock-practice-pause.mjs"),import("./core/original-stock-practice-pause-audio.mjs"),
+            import("./core/original-stock-practice-move-list.mjs"),import("./core/stock-practice-pause-paint.mjs"),
+            import("./core/stock-training-pause-controller.mjs"),
           ]);
-          const titleConfirmPack=await asset.loadOriginalStockPracticeTitleConfirm();
-          if(!asset.isVerifiedOriginalStockPracticeTitleConfirm(titleConfirmPack)){
-            for(const p of [hudPack,ichigoFx,narutoFx,pack,moveListPack,titleConfirmPack])p?.dispose?.();
-            titlePack.dispose();dispose();return notReady();
+          const [pack,voices,moveListPack]=await Promise.all([loader.loadOriginalStockPracticePause(),
+            audio.loadOriginalStockPracticePauseAudio(),moveList.loadOriginalStockPracticeMoveList()]);
+          if(!loader.isVerifiedOriginalStockPracticePause(pack)||!voices||!moveList.isVerifiedOriginalStockPracticeMoveList(moveListPack)){
+            for(const p of [hudPack,ichigoFx,narutoFx,pack,moveListPack])p?.dispose?.();return false;
           }
-          confirm={pack:titleConfirmPack,paint:view.paintStockPracticeTitleConfirm,
-            unlockTitleMusic(e){if(e?.isTrusted)void preparedReturnAudio?.unlock();},
-            startTitleMusic(){
-              preparedReturnAudio?.setMusicGain(getMusicGain());preparedReturnAudio?.setSfxGain(getSfxGain());
-              preparedReturnAudio?.start();
-            },
-            returnToTitle(){
-              const carriedTitleAudio=preparedReturnAudio;preparedReturnAudio=null;
-              board?.dispose();dispose();
-              ctx.clearRect(0,0,800,600);ctx.fillStyle="#000";ctx.fillRect(0,0,800,600);
-              void preview({carriedTitleAudio}).catch(()=>{carriedTitleAudio?.destroy();notReady();});
-            }};
+          let confirm=null;
+          if(params.get("training-return")==="original"){
+            const [asset,view]=await Promise.all([
+              import("./core/original-stock-practice-title-confirm.mjs"),import("./core/stock-practice-title-confirm-paint.mjs"),
+            ]);
+            const titleConfirmPack=await asset.loadOriginalStockPracticeTitleConfirm();
+            if(!asset.isVerifiedOriginalStockPracticeTitleConfirm(titleConfirmPack)){
+              for(const p of [hudPack,ichigoFx,narutoFx,pack,moveListPack,titleConfirmPack])p?.dispose?.();
+              return false;
+            }
+            confirm={pack:titleConfirmPack,paint:view.paintStockPracticeTitleConfirm,
+              unlockTitleMusic(e){if(e?.isTrusted)void preparedReturnAudio?.unlock();},
+              startTitleMusic(){
+                preparedReturnAudio?.setMusicGain(getMusicGain());preparedReturnAudio?.setSfxGain(getSfxGain());
+                preparedReturnAudio?.start();
+              },
+              returnToTitle(){
+                const carriedTitleAudio=preparedReturnAudio;preparedReturnAudio=null;
+                board?.dispose();dispose();
+                ctx.clearRect(0,0,800,600);ctx.fillStyle="#000";ctx.fillRect(0,0,800,600);
+                void preview({carriedTitleAudio,returningToTitle:true}).catch(()=>{carriedTitleAudio?.destroy();notReady();});
+              }};
+          }
+          pause={pack,voices:voices.audio,moveListPack,confirm,touch:params.get("touch-menu")==="original",
+            paint:painter.paintStockPracticePause,create:controller.createStockTrainingPauseController,
+            dispose(){pack.dispose();moveListPack.dispose();confirm?.pack.dispose();}};
         }
-        pause={pack,voices:voices.audio,moveListPack,confirm,touch:params.get("touch-menu")==="original",
-          paint:painter.paintStockPracticePause,create:controller.createStockTrainingPauseController,
-          dispose(){pack.dispose();moveListPack.dispose();confirm?.pack.dispose();}};
-      }
-      if(pause?.confirm)preparedReturnAudio=audioFactory.createStockCharacterSelectAudio({
-        music:titlePack.voices.music,2214:titlePack.voices.opener,223:contents.audio[223],224:contents.audio[224],
-      },{acceptedCueIds:[2214,223,224]});
-      let kon=null,garra=null,assistHud=null;
-      const sequentialAssists=params.get("training-assists")==="sequential";
-      const wantsKon=params.get("training-kon")==="original",wantsGarra=params.get("training-garra")==="original";
-      if((wantsKon&&wantsGarra)||(sequentialAssists&&(wantsKon||wantsGarra))){
-        for(const p of [hudPack,ichigoFx,narutoFx,pause])p?.dispose?.();titlePack.dispose();dispose();return notReady();
-      }
-      if(wantsKon||sequentialAssists){
-        const [painter,sound]=await Promise.all([
-          import("./core/stock-training-kon-paint.mjs"),import("./core/stock-training-kon-voices.mjs"),
-        ]);
-        kon={paint:painter.createStockTrainingKonPainter,voices:sound.createStockTrainingKonVoices};
-      }
-      if(wantsGarra||sequentialAssists){
-        const [painter,sound]=await Promise.all([
-          import("./core/stock-training-garra-paint.mjs"),import("./core/stock-training-garra-voices.mjs"),
-        ]);
-        garra={paint:painter.createStockTrainingGarraPainter,voices:sound.createStockTrainingGarraVoices};
-      }
-      const narutoGuard=params.get("training-guard")==="original",showAssists=params.get("training-fz")==="original";
-      const dashMode=params.get("training-ground-dash");
-      const dashSeat=dashMode==="original-p1"?1:dashMode==="original-p2"?2:null;
-      const hitstopPause=params.get("training-hitstop-pause")==="original";
-      const dashShadow=params.get("training-dash-shadow")==="original";
-      if((dashMode!==null&&(!dashSeat||kon||garra||narutoGuard||hitstopPause))||(dashShadow&&!dashSeat)){
-        for(const p of [hudPack,ichigoFx,narutoFx,pause])p?.dispose?.();titlePack.dispose();dispose();return notReady();
-      }
-      const showEnergy=narutoGuard||dashSeat!==null;
-      if(showEnergy||showAssists){
-        const [asset,painter,energy]=await Promise.all([
-          import("./core/original-battle-gauge-companion.mjs"),import("./core/stock-training-assist-hud.mjs"),
-          import("./core/stock-battle-gauges.mjs"),
-        ]);
-        const companion=await asset.loadOriginalBattleGaugeCompanion();
-        const art=showAssists?painter.createStockTrainingAssistHud(hudPack,companion):null;
-        const stamina=showEnergy?energy.createStockBattleGauges(hudPack,companion,{assists:["kon","garra"],comicTypes:[0,1]}):null;
-        if((showAssists&&!art)||(showEnergy&&!stamina)){
-          for(const p of [hudPack,ichigoFx,narutoFx,pause,companion])p?.dispose?.();titlePack.dispose();dispose();return notReady();
+        if(pause?.confirm)preparedReturnAudio=audioFactory.createStockCharacterSelectAudio({
+          music:titlePack.voices.music,2214:titlePack.voices.opener,223:contents.audio[223],224:contents.audio[224],
+        },{acceptedCueIds:[2214,223,224]});
+        let kon=null,garra=null,assistHud=null;
+        const sequentialAssists=params.get("training-assists")==="sequential";
+        const wantsKon=params.get("training-kon")==="original",wantsGarra=params.get("training-garra")==="original";
+        if((wantsKon&&wantsGarra)||(sequentialAssists&&(wantsKon||wantsGarra))){
+          for(const p of [hudPack,ichigoFx,narutoFx,pause])p?.dispose?.();return false;
         }
-        assistHud={painter:art,stamina,dispose:()=>companion.dispose()};
-      }
-      if(hitstopPause&&(!pause||kon||garra)||narutoGuard&&(kon||garra)){
-        for(const p of [hudPack,ichigoFx,narutoFx,pause,assistHud])p?.dispose?.();titlePack.dispose();dispose();return notReady();
-      }
-      let groundDash=null;
-      if(dashSeat){
-        const [actor,fx,input]=await Promise.all([
-          import("./core/stock-ground-dash-art.mjs"),import("./core/stock-ground-dash-fx.mjs"),
-          import("./core/stock-training-dash-controls.mjs"),
-        ]);
-        const [art,effects]=await Promise.all([actor.loadOriginalStockGroundDashArt(),fx.loadOriginalStockGroundDashFx()]);
-        if(!actor.isVerifiedOriginalStockGroundDashArt(art)||!effects){
-          for(const p of [hudPack,ichigoFx,narutoFx,pause,assistHud,art,effects])p?.dispose?.();titlePack.dispose();dispose();return notReady();
+        if(wantsKon||sequentialAssists){
+          const [painter,sound]=await Promise.all([
+            import("./core/stock-training-kon-paint.mjs"),import("./core/stock-training-kon-voices.mjs"),
+          ]);
+          kon={paint:painter.createStockTrainingKonPainter,voices:sound.createStockTrainingKonVoices};
         }
-        const [shadowClock,shadowPaint]=dashShadow?await Promise.all([
-          import("./core/stock-ground-dash-shadow.mjs"),import("./core/stock-ground-dash-shadow-paint.mjs"),
-        ]):[null,null];
-        groundDash={seat:dashSeat,art,effects,find:actor.findOriginalStockGroundDashCell,
-          createShadow:shadowClock?.createStockGroundDashShadow,
-          createShadowPainter:shadowPaint?.createStockGroundDashShadowPainter,
-          createFx:fx.createStockGroundDashFx,install:input.installStockTrainingDashControls,
-          dispose(){art.dispose?.();effects.dispose?.();}};
+        if(wantsGarra||sequentialAssists){
+          const [painter,sound]=await Promise.all([
+            import("./core/stock-training-garra-paint.mjs"),import("./core/stock-training-garra-voices.mjs"),
+          ]);
+          garra={paint:painter.createStockTrainingGarraPainter,voices:sound.createStockTrainingGarraVoices};
+        }
+        const narutoGuard=params.get("training-guard")==="original",showAssists=params.get("training-fz")==="original";
+        const dashMode=params.get("training-ground-dash");
+        const dashSeat=dashMode==="original-p1"?1:dashMode==="original-p2"?2:null;
+        const hitstopPause=params.get("training-hitstop-pause")==="original";
+        const dashShadow=params.get("training-dash-shadow")==="original";
+        const dashCross=params.get("training-dash-cross")==="original";
+        if((dashMode!==null&&(!dashSeat||kon||garra||narutoGuard||hitstopPause))||(dashShadow&&!dashSeat)||(dashCross&&dashSeat!==2)){
+          for(const p of [hudPack,ichigoFx,narutoFx,pause])p?.dispose?.();return false;
+        }
+        const showEnergy=narutoGuard||dashSeat!==null;
+        if(showEnergy||showAssists){
+          const [asset,painter,energy]=await Promise.all([
+            import("./core/original-battle-gauge-companion.mjs"),import("./core/stock-training-assist-hud.mjs"),
+            import("./core/stock-battle-gauges.mjs"),
+          ]);
+          const companion=await asset.loadOriginalBattleGaugeCompanion();
+          const art=showAssists?painter.createStockTrainingAssistHud(hudPack,companion):null;
+          const stamina=showEnergy?energy.createStockBattleGauges(hudPack,companion,{assists:["kon","garra"],comicTypes:[0,1]}):null;
+          if((showAssists&&!art)||(showEnergy&&!stamina)){
+            for(const p of [hudPack,ichigoFx,narutoFx,pause,companion])p?.dispose?.();return false;
+          }
+          assistHud={painter:art,stamina,dispose:()=>companion.dispose()};
+        }
+        if(hitstopPause&&(!pause||kon||garra)||narutoGuard&&(kon||garra)){
+          for(const p of [hudPack,ichigoFx,narutoFx,pause,assistHud])p?.dispose?.();return false;
+        }
+        let groundDash=null;
+        if(dashSeat){
+          const [actor,fx,input]=await Promise.all([
+            import("./core/stock-ground-dash-art.mjs"),import("./core/stock-ground-dash-fx.mjs"),
+            import("./core/stock-training-dash-controls.mjs"),
+          ]);
+          const [art,effects]=await Promise.all([actor.loadOriginalStockGroundDashArt(),fx.loadOriginalStockGroundDashFx()]);
+          if(!actor.isVerifiedOriginalStockGroundDashArt(art)||!effects){
+            for(const p of [hudPack,ichigoFx,narutoFx,pause,assistHud,art,effects])p?.dispose?.();return false;
+          }
+          const [shadowClock,shadowPaint]=dashShadow?await Promise.all([
+            import("./core/stock-ground-dash-shadow.mjs"),import("./core/stock-ground-dash-shadow-paint.mjs"),
+          ]):[null,null];
+          groundDash={seat:dashSeat,cross:dashCross,art,effects,find:actor.findOriginalStockGroundDashCell,
+            createShadow:shadowClock?.createStockGroundDashShadow,
+            createShadowPainter:shadowPaint?.createStockGroundDashShadowPainter,
+            createFx:fx.createStockGroundDashFx,install:input.installStockTrainingDashControls,
+            dispose(){art.dispose?.();effects.dispose?.();}};
+        }
+        training=host.createStockTrainingFightPreview({controls:document.querySelector("#local-duel-controls"),
+          hudPack,ichigoFx,narutoFx,getMusicGain,getSfxGain,pause,kon,garra,assistHud,sequentialAssists,hitstopPause,narutoGuard,groundDash});
+        if(!training){for(const p of [hudPack,ichigoFx,narutoFx,pause,assistHud,groundDash])p?.dispose?.();return false;}
       }
-      training=host.createStockTrainingFightPreview({controls:document.querySelector("#local-duel-controls"),
-        hudPack,ichigoFx,narutoFx,getMusicGain,getSfxGain,pause,kon,garra,assistHud,sequentialAssists,hitstopPause,narutoGuard,groundDash});
-      if(!training){for(const p of [hudPack,ichigoFx,narutoFx,pause,assistHud,groundDash])p?.dispose?.();titlePack.dispose();dispose();return notReady();}
+      return true;
     }
-    const assist={contents:assistants,create:assistState.createStockAssistSelect,update:assistState.updateStockAssistSelect,
-      draw:selectPaint.drawStockCharacterSelect};
-    const map={chrome:mapSkins,contents:maps,create:mapState.createStockMapSelect,update:mapState.updateStockMapSelect,
-      draw:mapPaint.drawStockMapSelection,hitTest:mapPaint.hitTestStockMapSelection};
-    const selectionAudio=audioFactory.createStockCharacterSelectAudio(contents.audio);
+    async function prepareDefaultModes(){
+      const selection=await prepareSelection().catch(()=>false);
+      if(sceneLifecycle.signal.aborted){dispose();return;}
+      const finishCpuPreparation=route=>{
+        preparingCpu=false;
+        if(sceneLifecycle.signal.aborted){route?.dispose();dispose();return;}
+        preparedCpu=route;
+        if(!pendingCpu)return;
+        const open=pendingCpu;pendingCpu=null;
+        try{if(route&&enterCpu(open))return;}catch(error){console.error("CPU selector did not open",error);}
+        cancelCpuEntry();showCpuNotice(CPU_UNAVAILABLE_NOTICE);
+      };
+      // Neither preparation may draw on, or take input from, the title.
+      if(selection)void loadStandingScene(sceneLifecycle.signal).then(ok=>ok&&!sceneLifecycle.signal.aborted?loadCombatPreview("cpu-flow",new URLSearchParams(),{
+        prepareCpu:true,sharedSelection:{chrome,contents,assistants,mapSkins,maps},
+      }):null).then(finishCpuPreparation,()=>finishCpuPreparation(null));
+      else finishCpuPreparation(null);
+      practiceReady=selection&&await preparePractice().catch(()=>false);
+      preparingPractice=false;
+      if(sceneLifecycle.signal.aborted){dispose();return;}
+      if(!status.hidden&&status.textContent===PRACTICE_PREPARING_NOTICE)
+        showCpuNotice(practiceReady?PRACTICE_READY_NOTICE:PRACTICE_UNAVAILABLE_NOTICE);
+    }
+    if(!defaultEntry&&!(await prepareSelection()&&await preparePractice())){
+      titlePack.dispose();carriedTitleAudio?.destroy();dispose();return notReady();
+    }
     const titleAudio=carriedTitleAudio??audioFactory.createStockCharacterSelectAudio({music:titlePack.voices.music,2214:titlePack.voices.opener,
-      223:contents.audio[223],224:contents.audio[224]},{acceptedCueIds:[2214,223,224]});
-    let board=null;
+      ...cues},{acceptedCueIds:[2214,223,224]});
     delete canvas.dataset.originalMap;
     const initialImage=await titlePack.request("enter",0);
-    if(!initialImage){titlePack.dispose();selectionAudio.destroy();titleAudio.destroy();dispose();return notReady();}
-    titleHost.startStockTitleMenuPreview({canvas,ctx,pack:titlePack,audio:titleAudio,touch:params.get("touch-menu")==="original",
-      allowTraining:true,allowCpu:false,reentrant:true,initialImage,initialMusicStarted:!!carriedTitleAudio,unlockNext(){void selectionAudio.unlock();void loading?.audio.unlock();void training?.unlock();},openCpu({requestedMode,onBuiltBeforeAudio}){
-        if(requestedMode!==40||board)return false;
+    if(!initialImage){titlePack.dispose();titleAudio.destroy();dispose();return notReady();}
+    canvas.dataset.source="bvn-3.3";
+    canvas.dataset.assetState="ready";
+    canvas.dataset.renderer="native-html5";
+    canvas.dataset.originalAssets="verified";
+    canvas.dataset.renderReady="true";
+    status.hidden = true;
+    canvas.hidden = false;
+    titleHost.startStockTitleMenuPreview({canvas,ctx,pack:titlePack,audio:titleAudio,cold,touch:params.get("touch-menu")==="original",
+      allowTraining:true,allowCpu:defaultEntry,reentrant:true,initialImage,initialMusicStarted:!!carriedTitleAudio,
+      unlockNext(){
+        if(!defaultEntry){void selectionAudio.unlock();void loading?.audio.unlock();void training?.unlock();}
+      },
+      onMenuNavigation:cancelCpuEntry,
+      unlockMode(requestedMode){
+        if(!defaultEntry)return;
+        if(requestedMode===22){
+          confirmedCpu=true;
+          if(preparedCpu)preparedCpu.unlock();
+          else if(preparingCpu){
+            // The route can finish after browser user activation has expired.
+            // Reserve only its selector voice here; later real selections unlock battle audio.
+            const Audio=globalThis.AudioContext??globalThis.webkitAudioContext;
+            try{if(Audio){cpuAudioContext=new Audio();void cpuAudioContext.resume().catch(()=>{});}}catch{}
+          }
+        }
+        else if(requestedMode===40){
+          practiceConfirmed=practiceReady;
+          if(practiceConfirmed){void selectionAudio.unlock();void loading?.audio.unlock();void training?.unlock();}
+        }
+      },
+      onOpenFailure({requestedMode,error}){
+        if(requestedMode===22){
+          if(!pendingCpu)cancelCpuEntry();
+          showCpuNotice(pendingCpu?CPU_PREPARING_NOTICE:CPU_UNAVAILABLE_NOTICE);
+        }
+        else if(requestedMode===40&&defaultEntry)
+          showCpuNotice(preparingPractice?PRACTICE_PREPARING_NOTICE:practiceReady&&!error?PRACTICE_READY_NOTICE:PRACTICE_UNAVAILABLE_NOTICE);
+      },
+      openCpu({requestedMode,onBuiltBeforeAudio}){
+        if(board)return false;
+        if(requestedMode===22){
+          if(!confirmedCpu)return false;
+          confirmedCpu=false;
+          if(preparingCpu){pendingCpu=onBuiltBeforeAudio;return false;}
+          return enterCpu(onBuiltBeforeAudio);
+        }
+        if(requestedMode!==40||(defaultEntry&&!practiceConfirmed))return false;
         board=selector.startStockCharacterSelect({canvas,ctx,chrome,contents,assist,map,loading,audio:selectionAudio,
-          mode:40,training,onBuiltBeforeAudio,onTrustedSelect:loading?()=>{void loading.audio.unlock();void training?.unlock();}:null});
+          ...(defaultEntry?boundedHomeSelection("练习模式","进入练习"):{}),
+          mode:40,training,onBuiltBeforeAudio,onTrustedSelect:loading?()=>{
+            void loading.audio.unlock();void training?.unlock();
+            if(defaultEntry){delete status.dataset.cpuNotice;status.hidden=true;}
+          }:null});
+        delete status.dataset.cpuNotice;status.hidden=true;
         return true;
       }});
-    titleAudioAdopted=true;
     window.addEventListener("pagehide",e=>{
       if(e.persisted)return;
-      if(board)board.dispose();else selectionAudio.destroy();
+      board?.dispose();
       dispose();
     },{signal:sceneLifecycle.signal});
+    if(defaultEntry)void prepareDefaultModes();
     return;
   }
+  return loadCombatPreview(mode,params);
+
+  async function loadCombatPreview(mode,params,{prepareCpu=false,sharedSelection=null}={}){
+  if(prepareCpu)for(const key of ["cpu-continuous","cpu-time-result","cpu-ground-j-ko","cpu-series-reselect"])params.set(key,"original");
+  const publicCpuSelection=prepareCpu?{
+    ...boundedHomeSelection("对战电脑","开始对战"),
+    onTrustedSelect(){
+      if(status.textContent!==cpuSelectionNotice)showCpuNotice(cpuSelectionNotice);
+    },
+  }:null;
   const cpuCold=mode==="cpu-cold";
   const volumeApi=cpuCold?await import("./core/stock-volume-prefs.mjs"):null;
   const storage=()=>globalThis.localStorage;
@@ -1029,6 +1186,14 @@ async function preview({carriedTitleAudio=null}={}) {
   }:null;
   const cpuTitle=mode==="cpu-title"||cpuCold;
   const cpuFlow=mode==="cpu-flow"||cpuTitle;
+  const cpuContinuous=cpuFlow&&params.get("cpu-continuous")==="original";
+  const cpuPlayerKon=cpuFlow&&prepareCpu;
+  const cpuGroundedJump=mode==="cpu-flow"&&cpuContinuous&&(prepareCpu||params.get("cpu-jump")==="original");
+  const cpuTimeResult=cpuContinuous&&params.get("cpu-time-result")==="original";
+  if(cpuTimeResult)params.set("rematch-results","original");
+  const cpuGroundJKo=cpuTimeResult&&params.get("cpu-ground-j-ko")==="original";
+  if(cpuGroundJKo)params.set("rematch-ko","original");
+  const cpuSeriesReselect=cpuTimeResult&&params.get("cpu-series-reselect")==="original";
   const localKoReopen=cpuCold&&params.get("local-ko-reopen")==="original";
   const localSeriesReopen=cpuCold&&(localKoReopen||params.get("local-series-reopen")==="original");
   const freshLocalSeries=cpuCold&&(localSeriesReopen||params.get("local-series")==="original");
@@ -1037,6 +1202,7 @@ async function preview({carriedTitleAudio=null}={}) {
   if(freshLocalResults)for(const key of ["rematch-ko","rematch-results","rematch-win-marks"])params.set(key,"original");
   if(cpuFlow)for(const key of ["opening","result","select","assist","map","loading","loading-resources","loading-kon",
     "loading-garra","loading-xianshi","loading-bgm","rematch-intro","rematch-play"])params.set(key,"original");
+  if(cpuPlayerKon)params.set("rematch-gauges","original");
   if(mode==="cpu-select"){
     const [chromeApi,contentsApi,selector,audioApi]=await Promise.all([
       import("./core/original-character-select.mjs"),import("./core/original-selection-contents.mjs"),
@@ -1087,11 +1253,11 @@ async function preview({carriedTitleAudio=null}={}) {
           j2Module.isVerifiedOriginalSecondJPack(j2) && guardModule.isVerifiedOriginalNarutoGuardPack(guard) &&
           fxModule.isVerifiedOriginalFirstJFx(effect) && hudModule.isVerifiedOriginalBattleHud(hud))) return;
       const controls = document.querySelector("#local-duel-controls");
-      const sounds = player.createFirstJAudio({ ...effect.audio, ...guard.audio },
+      const sounds = !prepareCpu&&player.createFirstJAudio({ ...effect.audio, ...guard.audio },
         [[window, "keydown"], [controls, "pointerdown"]],
         params.get("kon-guard")==="original"?["KeyJ","KeyO"]:["KeyJ"]);
       const fightAudio=[sounds];
-      const fx = player.createFirstJFx({ atlas: effect.atlas, frames: effect.frames,
+      const fx = sounds&&player.createFirstJFx({ atlas: effect.atlas, frames: effect.frames,
         guardFrames: guard.layout.contact, guardAtlas: guard.images.contact, play: sounds.play });
       const [reciprocalModule, narutoFxModule, narutoJ] = await Promise.all([
         import("./core/original-local-2p-pack.mjs"), import("./core/original-naruto-j1-fx.mjs"),
@@ -1102,7 +1268,7 @@ async function preview({carriedTitleAudio=null}={}) {
         narutoFxModule.loadOriginalNarutoJ1Fx({ expectedManifestSha256: NARUTO_J_FX_SHA256 }),
       ]);
       let narutoFx;
-      if (reciprocalModule.isVerifiedOriginalLocal2pPack(reciprocalArt) &&
+      if (!prepareCpu&&reciprocalModule.isVerifiedOriginalLocal2pPack(reciprocalArt) &&
           narutoFxModule.isVerifiedOriginalNarutoJ1Fx(narutoEffect)) {
         const audio = player.createFirstJAudio(narutoEffect.audio,
           [[window, "keydown"], [controls, "pointerdown"]],
@@ -1265,7 +1431,7 @@ async function preview({carriedTitleAudio=null}={}) {
       if(params.get("rematch-intro")==="original"&&params.get("loading-bgm")!=="original")return;
       if(params.get("rematch-play")==="original"&&params.get("rematch-intro")!=="original")return;
       if(params.get("rematch-assists")==="original"&&params.get("rematch-play")!=="original")return;
-      if(params.get("rematch-gauges")==="original"&&params.get("rematch-assists")!=="original")return;
+      if(params.get("rematch-gauges")==="original"&&params.get("rematch-assists")!=="original"&&!cpuPlayerKon)return;
       if(params.get("rematch-third-results")==="original"&&
         (params.get("rematch-third")!=="original"||params.get("rematch-ko")!=="original"))return;
       if(params.get("rematch-third")==="original"&&params.get("rematch-return")!=="original")return;
@@ -1279,7 +1445,8 @@ async function preview({carriedTitleAudio=null}={}) {
           import("./core/original-character-select.mjs"),import("./core/original-selection-contents.mjs"),
           import("./core/local-character-select-preview.mjs"),import("./core/stock-character-select-audio.mjs"),
         ]);
-        const [chrome,contents]=await Promise.all([chromeApi.loadOriginalCharacterSelect(),contentsApi.loadOriginalSelectionContents()]);
+        const [chrome,contents]=sharedSelection?[sharedSelection.chrome,sharedSelection.contents]:
+          await Promise.all([chromeApi.loadOriginalCharacterSelect(),contentsApi.loadOriginalSelectionContents()]);
         if(!chromeApi.isVerifiedOriginalCharacterSelect(chrome)||!contentsApi.isVerifiedOriginalSelectionContents(contents))return;
         let assist=null,map=null,loading=null;
         if(params.get("assist")==="original"){
@@ -1287,7 +1454,7 @@ async function preview({carriedTitleAudio=null}={}) {
             import("./core/original-assist-selection-contents.mjs"),import("./core/stock-assist-select-state.mjs"),
             import("./core/stock-character-select-paint.mjs"),
           ]);
-          const pack=await packApi.loadOriginalAssistSelectionContents(contents);
+          const pack=sharedSelection?.assistants??await packApi.loadOriginalAssistSelectionContents(contents);
           if(!packApi.isVerifiedOriginalAssistSelectionContents(pack))return;
           assist={contents:pack,create:stateApi.createStockAssistSelect,update:stateApi.updateStockAssistSelect,
             draw:paintApi.drawStockCharacterSelect};
@@ -1297,7 +1464,8 @@ async function preview({carriedTitleAudio=null}={}) {
             import("./core/original-map-select-chrome.mjs"),import("./core/original-map-selection-contents.mjs"),
             import("./core/stock-map-select-state.mjs"),import("./core/stock-map-selection-paint.mjs"),
           ]);
-          const [chrome,pack]=await Promise.all([chromeApi.loadOriginalMapSelectChrome(),mapApi.loadOriginalMapSelectionContents()]);
+          const [chrome,pack]=sharedSelection?[sharedSelection.mapSkins,sharedSelection.maps]:
+            await Promise.all([chromeApi.loadOriginalMapSelectChrome(),mapApi.loadOriginalMapSelectionContents()]);
           if(!chromeApi.isVerifiedOriginalMapSelectChrome(chrome)||!mapApi.isVerifiedOriginalMapSelectionContents(pack))return;
           map={chrome,contents:pack,create:stateApi.createStockMapSelect,update:stateApi.updateStockMapSelect,
             draw:paintApi.drawStockMapSelection,hitTest:paintApi.hitTestStockMapSelection};
@@ -1326,7 +1494,8 @@ async function preview({carriedTitleAudio=null}={}) {
           if(params.get("loading-resources")==="original"){
             const [executor,actor]=await Promise.all([import("./core/stock-loading-fighter-executor.mjs"),
               import("./core/original-mode21-fighter-resources.mjs")]);
-            loading.resources={create:executor.createStockLoadingFighterExecutor,load:actor.loadOriginalMode21FighterPacks};
+            loading.resources={create:executor.createStockLoadingFighterExecutor,load:args=>actor.loadOriginalMode21FighterPacks({...args,ichigoGuard:prepareCpu&&homeGuard,
+              ichigoGroundU:prepareCpu&&homeGuard,ichigoGroundUContact:prepareCpu&&homeGuard})};
             if(params.get("loading-kon")==="original"){
               const kon=await import("./core/original-mode21-kon-resources.mjs");
               loading.resources.loadKon=kon.loadOriginalMode21KonPacks;
@@ -1346,6 +1515,12 @@ async function preview({carriedTitleAudio=null}={}) {
           }
         }
         const audio=audioApi.createStockCharacterSelectAudio(contents.audio);
+        const cpuReturnAudio=cpuSeriesReselect?audioApi.createStockCharacterSelectAudio(contents.audio):null;
+        let cpuReturnedBoard=null,disposePendingCpuBout=null;
+        if(cpuReturnAudio)window.addEventListener("pagehide",e=>{
+          if(e.persisted)return;
+          cpuReturnedBoard?.dispose();disposePendingCpuBout?.();cpuReturnAudio.destroy();
+        });
         const returnAudio=params.get("rematch-return")==="original"?
           audioApi.createStockCharacterSelectAudio(contents.audio):null;
         if(returnAudio)window.addEventListener("pagehide",e=>{if(!e.persisted)returnAudio.destroy();});
@@ -1373,10 +1548,11 @@ async function preview({carriedTitleAudio=null}={}) {
             postLocal.loading.audio.destroy();postLocal.introActors.dispose();postLocal.music.dispose();
             postLocal.roundSound.destroy();postLocal.ko?.audio.destroy();postLocal.result?.dispose();
           });
-          const cpuFlowApi=cpuFlow?await import("./core/stock-cpu-opening-trial.mjs"):null;
+          const cpuFlowApi=cpuFlow&&!cpuContinuous?await import("./core/stock-cpu-opening-trial.mjs"):null;
+          const cpuContinuousApi=cpuContinuous?await import("./core/stock-cpu-live-neutral.mjs"):null;
           const cpuFlowAudio=cpuFlow?audioFactory.createLocalRoundAudio({58:narutoEffect.audio.swing,3:narutoEffect.audio.hit},[58,3],volumePrefs?{getSfxGain}:undefined):null;
           const thirdResults=params.get("rematch-third-results")==="original";
-          let stagedResult=null,stagedKo=null;
+          let stagedResult=null,stagedKo=null,assembleResult=null;
           if(params.get("rematch-ko")==="original"){
             const [art,sound,koApi]=await Promise.all([import("./core/original-ground-ko-art.mjs"),
               import("./core/original-ground-ko-fx.mjs"),import("./core/local-duel-ko-runtime.mjs")]);
@@ -1390,6 +1566,14 @@ async function preview({carriedTitleAudio=null}={}) {
           if(params.get("rematch-results")==="original"){
             if(!resultBuffers||!winnerBuffers||!winnerArt)return;
             const api=await import("./core/stock-rematch-time-result-runtime.mjs");
+            assembleResult=(roundOwner,paintWinMarks=null,winMarkPack=null)=>{
+              const r=audioFactory.createLocalRoundAudio(resultBuffers,[190,193],volumePrefs?{getSfxGain}:undefined),w=audioFactory.createLocalRoundAudio(winnerBuffers,[535,679],volumePrefs?{getSfxGain}:undefined);
+              return {...api,unlock(){r.unlock();w.unlock();},dispose({preserveCues=false}={}){
+                if(preserveCues){r.retire();w.retire();}else{r.destroy();w.destroy();}
+                winMarkPack?.dispose();
+              },props:{ending:{...ending,play:r.play},victory:{...victory,play:w.play},transition,
+                paintWinMarks,roundUi:{paint:opening.paint,play:roundOwner.play}}};
+            };
             const makeResult=async roundOwner=>{
               let paintWinMarks=null,winMarkPack=null;
               if(params.get("rematch-win-marks")==="original"){
@@ -1399,12 +1583,7 @@ async function preview({carriedTitleAudio=null}={}) {
                 winMarkPack=pack;
                 paintWinMarks=marks.createOriginalBattleWinMarkPainter(ctx,pack);
               }
-              const r=audioFactory.createLocalRoundAudio(resultBuffers,[190,193],volumePrefs?{getSfxGain}:undefined),w=audioFactory.createLocalRoundAudio(winnerBuffers,[535,679],volumePrefs?{getSfxGain}:undefined);
-              return {...api,unlock(){r.unlock();w.unlock();},dispose({preserveCues=false}={}){
-                if(preserveCues){r.retire();w.retire();}else{r.destroy();w.destroy();}
-                winMarkPack?.dispose();
-              },props:{ending:{...ending,play:r.play},victory:{...victory,play:w.play},transition,
-                paintWinMarks,roundUi:{paint:opening.paint,play:roundOwner.play}}};
+              return assembleResult(roundOwner,paintWinMarks,winMarkPack);
             };
             stagedResult=await makeResult(roundSound);
             if(!stagedResult)return;
@@ -1414,6 +1593,11 @@ async function preview({carriedTitleAudio=null}={}) {
               if(!third.result)return;
             }
           }
+          const groundUPaintApi=prepareCpu&&homeGuard?await import("./core/stock-ichigo-ground-u-paint.mjs"):null;
+          const guardBreakMedia=homeGuard?await Promise.all([
+            import("./core/original-garra-effects.mjs"),import("./core/original-garra-hit-audio.mjs"),
+          ]):null;
+          const stagedKon=cpuPlayerKon?await import("./core/local-stock-kon-runtime.mjs"):null;
           const stagedAssists=params.get("rematch-assists")==="original"?await Promise.all([
             import("./core/local-stock-kon-runtime.mjs"),import("./core/local-stock-garra-runtime.mjs"),
             import("./core/stock-garra-hit-audio.mjs"),import("./core/original-garra-effects.mjs"),import("./core/original-kon-effects.mjs"),
@@ -1426,17 +1610,40 @@ async function preview({carriedTitleAudio=null}={}) {
             if(!asset.isVerifiedOriginalBattleGaugeCompanion(pack))return;
             stagedGauges={pack,create:paint.createStockBattleGauges};
           }
-          rematch={script,unlock(){introActors.unlock();music.unlock();roundSound.unlock();cpuFlowAudio?.unlock();void returnAudio?.unlock();stagedKo?.audio.unlock();stagedResult?.unlock();},withClock(priorClock,thirdExit=null,entryMode=null){return {script,
+          function newCpuBout(bout){
+            const owners={bout,loading:{...loading,audio:loading.newAudio()},
+              returnAudio:audioApi.createStockCharacterSelectAudio(contents.audio),
+              introActors:presenter.createStockLiveIntroActors(poses,takes,{getSfxGain}),
+              music:runtime.createStockRematchMusic({getMusicGain}),
+              roundSound:audioFactory.createLocalRoundAudio(roundBuffers,undefined,{getSfxGain}),
+              cpuAudio:audioFactory.createLocalRoundAudio({58:narutoEffect.audio.swing,3:narutoEffect.audio.hit},[58,3],{getSfxGain})};
+            owners.ko=cpuGroundJKo?{...stagedKo,audio:audioFactory.createLocalRoundAudio(stagedKo.fx.audio,[2218,2216,22,4,1],{getSfxGain})}:null;
+            owners.result=assembleResult(owners.roundSound);
+            owners.unlock=()=>{
+              void owners.returnAudio.unlock();void owners.loading.audio.unlock();owners.introActors.unlock();
+              owners.music.unlock();owners.roundSound.unlock();owners.cpuAudio.unlock();owners.ko?.audio.unlock();owners.result.unlock();
+            };
+            owners.dispose=()=>{
+              owners.returnAudio.destroy();owners.loading.audio.destroy();owners.introActors.dispose();owners.music.dispose();
+              owners.roundSound.destroy();owners.cpuAudio.destroy();owners.ko?.audio.destroy();owners.result.dispose();
+            };
+            return owners;
+          }
+          rematch={script,unlock(){introActors.unlock();music.unlock();roundSound.unlock();cpuFlowAudio?.unlock();void returnAudio?.unlock();void cpuReturnAudio?.unlock();stagedKo?.audio.unlock();stagedResult?.unlock();},
+          dispose(){introActors.dispose();music.dispose();roundSound.destroy();cpuFlowAudio?.destroy();cpuReturnAudio?.destroy();stagedKo?.audio.destroy();stagedResult?.dispose();},
+          withClock(priorClock,thirdExit=null,entryMode=null,cpuBout=null){return {script,
             open(handoff){
               const postLocalSeries=entryMode==="post21",initialLocal=entryMode===21,initialCpu=cpuFlow&&!initialLocal&&!postLocalSeries;
               const completedSeriesExit=thirdExit?.()??null;
               if(thirdExit&&!completedSeriesExit)return false;
-              const primary=thirdExit===null&&!postLocalSeries;
-              const other=postLocalSeries?postLocal:third;
+              const primary=thirdExit===null&&!postLocalSeries&&!cpuBout;
+              const other=cpuBout??(postLocalSeries?postLocal:third);
+              const battleCpuAudio=cpuBout?.cpuAudio??cpuFlowAudio;
+              const nextCpuSelectAudio=initialCpu&&cpuSeriesReselect?(cpuBout?.returnAudio??cpuReturnAudio):null;
               if(!primary&&!other)return false;
               const fightIntro=primary?introActors:other.introActors,fightMusic=primary?music:other.music;
               const fightRoundSound=primary?roundSound:other.roundSound;
-              const fightKo=initialCpu?null:primary?stagedKo:other.ko,fightResult=initialCpu?null:primary?stagedResult:other.result;
+              const fightKo=initialCpu&&!cpuGroundJKo?null:primary?stagedKo:other.ko,fightResult=initialCpu&&!cpuTimeResult?null:primary?stagedResult:other.result;
               const stageArt=handoff.resources.map;
               const admittedLayers=stageArt.layers.map(layer=>({...layer,image:stageArt.images[layer.assetId]}));
               const actors={ichigo:handoff.resources.p1.walk,naruto:handoff.resources.p2.walk};
@@ -1444,31 +1651,57 @@ async function preview({carriedTitleAudio=null}={}) {
               const byId={ichigo:handoff.resources.p1,naruto:handoff.resources.p2};
               const liveJump={pack:{images:{ichigo:byId.ichigo.jump.images.ichigo,naruto:byId.naruto.jump.images.naruto}},
                 find:(_pack,id,frame,child)=>jumpModule.findOriginalJumpCell(byId[id].jump,id,frame,child)};
-              const liveAction={find:(id,label,frame,child)=>label==="ko-actor"?fightKo?.cardArt.actor[id].find(r=>r.frame===frame):
+              const ichigoGuard=initialCpu&&homeGuard?byId.ichigo.ichigoGuard:null;
+              const groundUPack=initialCpu&&groundUPaintApi?byId.ichigo.ichigoGroundU:null;
+              const groundUPainter=groundUPack?groundUPaintApi.createIchigoGroundUPainter(groundUPack):null;
+              const liveAction={drawActor:groundUPainter?.drawActor,find:(id,label,frame,child)=>label==="ko-actor"?fightKo?.cardArt.actor[id].find(r=>r.frame===frame):
                 label==="victory"?winnerArt.find(winnerArt.pack,id,frame,child):
                 label==="chain"?j2Module.findOriginalSecondJCell(byId[id].chain,id,frame):
-                label==="guard"?guardModule.findOriginalNarutoGuardCell(byId[id].guard,frame):
+                label==="guard"?(id==="ichigo"?ichigoGuard?.frame(frame):guardModule.findOriginalNarutoGuardCell(byId[id].guard,frame)):
                 reciprocalRole(id,label)?reciprocalModule.findOriginalLocal2pCell(byId[id].reciprocal,id,label,frame):
                 firstJModule.findOriginalFirstJCell(byId[id].basic,id,label,frame),
-                image:(id,label)=>label==="ko-actor"?fightKo?.cardArt.images[id]:label==="victory"?winnerArt.pack.images[id]:label==="chain"?byId[id].chain.images[id]:label==="guard"?byId[id].guard.images[id]:
+                image:(id,label)=>label==="ko-actor"?fightKo?.cardArt.images[id]:label==="victory"?winnerArt.pack.images[id]:label==="chain"?byId[id].chain.images[id]:label==="guard"?(id==="ichigo"?ichigoGuard?.image:byId[id].guard.images[id]):
                 reciprocalRole(id,label)?byId[id].reciprocal.images[id]:byId[id].basic.images[id]};
               let play=null;
               if(params.get("rematch-play")==="original"){
                 if(!narutoFxModule.isVerifiedOriginalNarutoJ1Fx(narutoEffect))return false;
                 const waitInputs=[[window,"keydown"],[controls,"pointerdown"]];
                 const freshGuard=byId.naruto.guard;
-                const p1=player.createFirstJAudio({...effect.audio,...freshGuard.audio},waitInputs,["KeyJ"],volumePrefs?{getSfxGain}:undefined);
-                const p2=initialCpu&&cpuFlowAudio?{
-                  play(cue){cpuFlowAudio.play(cue==="swing"?58:cue==="hit"?3:-1);},
-                  retire:()=>cpuFlowAudio.retire(),destroy:()=>cpuFlowAudio.destroy(),
+                // Use the two already-verified media objects from this bout's loading handoff.
+                const breakArt=ichigoGuard&&guardBreakMedia?guardBreakMedia[0]:null;
+                const breakAudio=breakArt?{break:guardBreakMedia[1].getOriginalGarraHitAudioBuffer(handoff.resources.garra.hitAudio)}:{};
+                const p1=player.createFirstJAudio({...effect.audio,...freshGuard.audio,...breakAudio},waitInputs,ichigoGuard?["KeyJ","KeyS"]:["KeyJ"],volumePrefs?{getSfxGain}:undefined);
+                const p2=initialCpu&&battleCpuAudio?{
+                  play(cue){battleCpuAudio.play(cue==="swing"?58:cue==="hit"?3:-1);},
+                  retire:()=>battleCpuAudio.retire(),destroy:()=>battleCpuAudio.destroy(),
                 }:player.createFirstJAudio(narutoEffect.audio,waitInputs,["Numpad1"],volumePrefs?{getSfxGain}:undefined);
-                play={controls,fx:player.createFirstJFx({atlas:effect.atlas,frames:effect.frames,
+                play={controls,ichigoGuard:!!ichigoGuard,guardBreak:!!breakArt,fx:player.createFirstJFx({atlas:effect.atlas,frames:effect.frames,
+                  guardBreakFrame:breakArt?age=>breakArt.readOriginalGarraEffectFrame(handoff.resources.garra.effects,"hit-type5",age):null,
                   guardFrames:freshGuard.layout.contact,guardAtlas:freshGuard.images.contact,play:p1.play}),
                   narutoFx:player.createFirstJFx({atlas:narutoEffect.atlas,frames:narutoEffect.frames,play:p2.play,hitType:2}),
                   disposeAudio({preserveCues=false}={}){if(preserveCues){p1.retire();p2.retire();}else{p1.destroy();p2.destroy();}}};
+                if(groundUPainter){
+                  const floor=groundUPack.floor,garra=handoff.resources.garra;
+                  const guardMedia=homeGuard&&typeof floor?.readGuard==="function"&&!!floor.audio[26];
+                  const contactMedia=floor&&guardBreakMedia&&
+                    guardBreakMedia[0].isVerifiedOriginalGarraEffects(garra.effects)&&
+                    guardBreakMedia[1].isVerifiedOriginalGarraHitAudio(garra.hitAudio)?{
+                      readImpact:age=>guardBreakMedia[0].readOriginalGarraEffectFrame(garra.effects,"hit-type5",age),
+                      readFloor:floor.readFloor,...(guardMedia?{readGuard:floor.readGuard}:{}),
+                    }:null;
+                  const guardContact=!!contactMedia&&guardMedia;
+                  const buffers=contactMedia?{...groundUPack.action.audio,...floor.audio,
+                    6:guardBreakMedia[1].getOriginalGarraHitAudioBuffer(garra.hitAudio)}:groundUPack.action.audio;
+                  const guardBreak=guardContact&&!!buffers[6]&&firstJModule.isVerifiedOriginalFirstJPack(byId.naruto.basic);
+                  const guardZeroHpBreak=guardBreak&&!!fightKo&&!!fightResult;
+                  const guardChipKo=guardZeroHpBreak&&[1,6,16,22].every(id=>!!buffers[id]);
+                  play.ichigoGroundU={painter:groundUPainter,mainFloor:homeGuard,contactMedia,guardContact,guardBreak,guardZeroHpBreak,guardChipKo,
+                    audio:audioFactory.createLocalRoundAudio(buffers,contactMedia?[1,6,16,22,...(guardContact?[26]:[]),84,87]:[84,87],{getSfxGain})};
+                }
                 if(initialCpu&&cpuFlowApi)play.cpuTrial=cpuFlowApi.createStockCpuOpeningTrial();
+                if(initialCpu&&cpuContinuousApi)play.cpuController=cpuContinuousApi.createStockCpuLiveNeutral({guardTarget:!!ichigoGuard,groundedJump:cpuGroundedJump,groundUGuard:play.ichigoGroundU?.guardContact===true,groundUGuardBreak:play.ichigoGroundU?.guardBreak===true,groundUGuardZeroHpBreak:play.ichigoGroundU?.guardZeroHpBreak===true,groundUGuardLethal:play.ichigoGroundU?.guardChipKo===true});
                 if(fightKo){
-                  const controller=fightKo.api.createLocalKoRuntime(fightKo);
+                  const controller=fightKo.api.createLocalKoRuntime({...fightKo,getsuga:play.ichigoGroundU?.guardChipKo===true?play.ichigoGroundU:null});
                   play.ko={...controller,drawShine:()=>controller.drawShine(ctx),drawCard:()=>controller.drawCard(ctx)};
                 }
                 if(primary&&returnAudio&&!initialCpu)play.onSeriesReturn=onBuiltBeforeAudio=>{
@@ -1485,14 +1718,50 @@ async function preview({carriedTitleAudio=null}={}) {
                       onTrustedSelect(){third.introActors.unlock();third.music.unlock();third.roundSound.unlock();third.ko?.audio.unlock();third.result?.unlock();void third.loading.audio.unlock();}}:{}),
                   });
                 };
+                let cpuSelectAudioTransferred=false;
+                if(nextCpuSelectAudio)play.onCpuSeriesReturn=onBuiltBeforeAudio=>{
+                  const next=newCpuBout((cpuBout?.bout??1)+1);
+                  nextCpuSelectAudio.setMusicGain(getMusicGain());
+                  nextCpuSelectAudio.setSfxGain(getSfxGain());
+                  next.loading.audio.setMusicGain(getMusicGain());
+                  const nextFight=rematch.withClock(null,null,null,next);
+                  disposePendingCpuBout=next.dispose;
+                  try{cpuReturnedBoard=selector.startStockCharacterSelect({canvas,ctx,chrome,contents,assist,map,...publicCpuSelection,
+                    audio:nextCpuSelectAudio,mode:22,loading:next.loading,onTrustedSelect(){
+                      publicCpuSelection?.onTrustedSelect();next.unlock();
+                    },
+                    rematch:{...nextFight,open(handoff){
+                      return nextFight.open({...handoff,onBuilt(){
+                        handoff.onBuilt();
+                        cpuReturnedBoard=null;disposePendingCpuBout=null;
+                      }});
+                    }},
+                    onBuiltBeforeAudio(){
+                      cpuSelectAudioTransferred=true;
+                      onBuiltBeforeAudio();
+                    }});
+                  }catch(error){
+                    if(!cpuSelectAudioTransferred){
+                      next.dispose();disposePendingCpuBout=null;nextCpuSelectAudio.destroy();
+                    }
+                    throw error;
+                  }
+                  return cpuReturnedBoard;
+                };
                 if(fightResult){
-                  play.result=fightResult.createStockRematchTimeResult({...fightResult.props,ko:play.ko,returnSelector:primary&&!!returnAudio&&!initialCpu,allowLocalKoClockExit:initialLocal&&localKoReopen});
+                  play.result=fightResult.createStockRematchTimeResult({...fightResult.props,mode:initialCpu?22:21,ko:play.ko,allowCpuGroundJKo:initialCpu&&cpuGroundJKo,allowCpuGetsugaChipKo:initialCpu&&play.ichigoGroundU?.guardChipKo===true,allowCpuSeriesReselect:!!nextCpuSelectAudio,returnSelector:primary&&!!returnAudio&&!initialCpu,allowLocalKoClockExit:initialLocal&&localKoReopen});
                   play.disposeResultAudio=({preserveCues=false}={})=>{
                     fightResult.dispose({preserveCues});
+                    if(!cpuSelectAudioTransferred)nextCpuSelectAudio?.destroy();
                     if(preserveCues)fightKo?.audio.retire();else fightKo?.audio.destroy();
                   };
                 }
-                if(primary&&stagedAssists){
+                if(initialCpu&&stagedKon){
+                  const k=handoff.resources.kon;
+                  play.assistants={konRuntime:stagedKon.createLocalStockKonRuntime(k.actor,k.audio,k.effects,
+                    {guard:true,power:true,buffPack:k.buff,getSfxGain,leftRoof:prepareCpu})};
+                  play.assistGaugeOnly=true;
+                }else if(primary&&stagedAssists){
                   const [kon,garra,hitAudio,fx,common]=stagedAssists;
                   const {kon:k,garra:g}=handoff.resources;
                   const konRuntime=kon.createLocalStockKonRuntime(k.actor,k.audio,k.effects,{guard:true,power:true,buffPack:k.buff});
@@ -1503,7 +1772,7 @@ async function preview({carriedTitleAudio=null}={}) {
                     }}});
                   play.assistants={konRuntime,garraRuntime,drawShine:()=>garraRuntime.drawShines(ctx)};
                 }
-                if(primary&&stagedGauges){
+                if((primary||initialCpu&&stagedKon)&&stagedGauges){
                   const gauges=stagedGauges.create(hud,stagedGauges.pack,{assists:["kon","garra"],comicTypes:[0,1]});
                   if(!gauges)return false;
                   play.gauges=gauges;play.drawGauges=hideQi=>{
@@ -1513,7 +1782,18 @@ async function preview({carriedTitleAudio=null}={}) {
                 }
               }
               const freshHud=painter.createLocalDuelHud(hud);
-              return runtime.startStockRematchIntroPreview({...handoff,canvas,priorClock,completedSeriesExit,initialCpu,initialLocal,postLocalSeries,allowLocalKoClockExit:localKoReopen,introActors:fightIntro,music:fightMusic,narutoJ,
+              return runtime.startStockRematchIntroPreview({...handoff,...(initialCpu&&homeGuard?{onBuilt(){
+                handoff.onBuilt();
+                showCpuNotice([
+                  "移动、跳跃、普攻；O 或「援」召唤魂。",
+                  ichigoGuard?"地面长按 S 或「防」可挡正面普攻。":"本场防御素材未就绪。",
+                  groundUPainter?"地面站定按 U 或点「技」释放月牙，可击中主地面中央面向一护、站立或走动的鸣人。":"本场月牙素材未就绪。",
+                  play?.ichigoGroundU?.guardBreak?"鸣人正面挡月牙时，体力不足会破防；击倒命中未接入。":
+                    play?.ichigoGroundU?.guardContact?"近身正面的普通格挡已接入；破防和击倒命中未接入。":
+                    groundUPainter?"防御中和击倒命中未接入。":"",
+                  "爆气暂未接入。",
+                ].join(""));
+              }}:{}),canvas,priorClock,completedSeriesExit,initialCpu,initialLocal,postLocalSeries,allowLocalKoClockExit:localKoReopen,allowCpuTimeResult:initialCpu&&cpuTimeResult,allowCpuGroundJKo:initialCpu&&cpuGroundJKo,cpuBout:cpuBout?.bout??1,introActors:fightIntro,music:fightMusic,narutoJ,
                 roundUi:{paint:opening.paint,play:fightRoundSound.play,destroy:fightRoundSound.destroy,retire:fightRoundSound.retire},drawTransition:transition.paint,play,
                 drawHud:s=>freshHud(ctx,s),
                 draw:(camera,fighters,drawEffects,mapVisible,shiftY)=>drawScene(camera,fighters,freshAtlas,
@@ -1524,14 +1804,18 @@ async function preview({carriedTitleAudio=null}={}) {
           };}};
         }
         selection={contentsAudio:contents.audio,unlock:()=>{void audio.unlock();void loading?.audio.unlock();rematch?.unlock();},
-          open:({priorClock,verifiedSeries,onBuiltBeforeAudio,requestedMode}={})=>{
+          dispose(){audio.destroy();loading?.audio.destroy();rematch?.dispose();},
+          open:({priorClock,verifiedSeries,onBuiltBeforeAudio,requestedMode,preparedContext}={})=>{
             const mode=cpuCold&&requestedMode===21?21:cpuFlow?22:21;
             if(volumePrefs){audio.setMusicGain?.(getMusicGain());audio.setSfxGain?.(getSfxGain());loading?.audio.setMusicGain?.(getMusicGain());}
-            return selector.startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assist,map,loading,onBuiltBeforeAudio,
+            if(preparedContext)void audio.unlock({preparedContext});
+            return selector.startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assist,map,loading,onBuiltBeforeAudio,...publicCpuSelection,
+              ...(preparedContext?{onTrustedSelect(){publicCpuSelection.onTrustedSelect();if(preparedContext){preparedContext=null;selection.unlock();}}}:{}),
               mode,rematch:mode===22?rematch?.withClock(null):cpuCold&&requestedMode===21?rematch?.withClock(null,null,21):verifiedSeries?rematch?.withClock(priorClock):null});
           }};
 
       }
+      if(prepareCpu)return selection;
       if(cpuTitle){
         if(!selection)return notReady();
         const [media,title,audioApi]=await Promise.all([import("./core/original-stock-title-menu.mjs"),
@@ -1670,10 +1954,12 @@ async function preview({carriedTitleAudio=null}={}) {
       draw: (camera, roster) => drawScene(camera, roster, atlas, walkModule.findOriginalWalkCell, jumpArt),
     });
   } catch {
+    if(prepareCpu)return;
     // A missing add-on is not a missing static scene.
     document.querySelector("#walk-controls").hidden = true;
     document.querySelector("#attack-controls").hidden = true;
     document.querySelector("#local-duel-controls").hidden = true;
+  }
   }
 }
 

@@ -40,7 +40,13 @@ export function stepStockTitleMenu(previous,{now,command=null}={}){
     }
     return reply(s,events);
   }
-  if(s.phase==="selector"||s.phase==="settings")return reply(s,events);
+  if(s.phase==="selector"){
+    if(command?.type==="selector-open-failed"){
+      s.phase="ready";s.confirmAt=null;s.confirmTarget=null;
+    }
+    return reply(s,events);
+  }
+  if(s.phase==="settings")return reply(s,events);
   if(s.phase==="title"){
     if(elapsed(now,s.builtAt)>=STOCK_TITLE_MENU.titleGate&&command?.type==="open"){
       s.phase="menu-opening";s.menuAt=now;

@@ -2,7 +2,8 @@ import {createStockRoundFlow,advanceStockRoundNumber,advanceStockRoundUi,finishS
 import {restartLocalDuelRound} from "./local-duel-state.mjs";
 import {createStockWinMarks,stepStockWinMarks} from "./stock-win-marks.mjs";
 import {createLocalStockActor} from "./local-duel-actors.mjs";
-import {advanceStockGroundJDeath} from "./stock-normal-j-ko.mjs";
+import {ownsStockGetsugaChipKo} from "./stock-getsuga-chip-ko.mjs";
+import {advanceStockGroundJDeath,ownsStockNormalJKo} from "./stock-normal-j-ko.mjs";
 
 // A narrow one-shot bridge for a later build. It is not a selector state
 // or a loading receipt. Only this live result owner can register an exit.
@@ -40,11 +41,19 @@ export function claimCompletedStockSeriesClock(receipt){
 
 // Existing signed result/transition controllers, with new mutable instances
 // scoped to the fresh rematch, including an explicit selector handoff.
-export function createStockRematchTimeResult({ending,victory,transition,roundUi,paintWinMarks=null,ko=null,returnSelector=false,allowLocalKoClockExit=false}){
-  let card=ending.core.createLocalDuelResult();
+export function createStockRematchTimeResult({mode=21,ending,victory,transition,roundUi,paintWinMarks=null,ko=null,allowCpuGroundJKo=false,allowCpuGetsugaChipKo=false,allowCpuSeriesReselect=false,returnSelector=false,allowLocalKoClockExit=false}){
+  if(mode===22&&(Boolean(ko)!==(allowCpuGroundJKo||allowCpuGetsugaChipKo)||returnSelector||allowLocalKoClockExit)) {
+    throw new RangeError("Mode22 requires explicit KO admission and its matching runtime");
+  }
+  if(allowCpuGetsugaChipKo&&(mode!==22||!ko?.supportsGetsugaChipKo))
+    throw new RangeError("Valid explicit Mode22 Getsuga KO admission required");
+  if(allowCpuGroundJKo&&mode!==22)throw new RangeError("Valid explicit Mode22 KO admission required");
+  const canReselectCpu=mode===22&&allowCpuSeriesReselect===true;
+  let card=ending.core.createLocalDuelResult({mode});
   let transfer=transition.core.createStockResultTransition(),complete=false;
   let marks=createStockWinMarks();
   let winner=null,camera=null,round=null,parked=false,finalClock=null,finalKo=null,exitIssued=false;
+  let cpuSeriesExit=null;
   const shown=a=>({x:a.renderX??a.x,y:a.renderY??a.y});
   function beforeWorld(world,battle){
     if(camera)camera=victory.camera.stepStockSettlementCamera(camera,{p1:shown(battle.p1),p2:shown(battle.p2)});
@@ -59,15 +68,22 @@ export function createStockRematchTimeResult({ending,victory,transition,roundUi,
     }
     return round?readStockRoundFlow(round):null;
   }
+  const ownsCpuKo=death=>(allowCpuGroundJKo&&ownsStockNormalJKo(death,22))||
+    (allowCpuGetsugaChipKo&&ownsStockGetsugaChipKo(death,22));
   function afterWorld(battle,world,worldRan,previous){
+    if(mode===22&&battle.mode!==22)return battle;
+    if(battle.phase==="ko-result"&&((mode===22&&(!ko||!ownsCpuKo(battle.ko)))||
+        (battle.ko?.mode!==undefined&&battle.ko.mode!==mode)))return battle;
     let koStep=null,loserActionStateAtUi;
     if(ko&&battle.phase==="ko-result"){
       const seat=battle.ko.result.loser;
       loserActionStateAtUi=(seat===1?previous.p1:previous.p2).actionState;
-      if(previous.phase!=="ko-result")ko.begin(battle);
+      if(previous.phase!=="ko-result")ko.begin(battle,world);
       else{
-        koStep=ko.advance(battle,world);
+        koStep=ko.advance(battle,world,camera?.camera??battle.camera);
         battle=koStep.state;
+        if(camera&&koStep.cameraTween!==undefined)camera=Object.freeze({...camera,
+          camera:Object.freeze({...camera.camera,tweenDivisor:koStep.cameraTween})});
       }
       const focus=ko.cues();
       if(focus)camera=victory.camera.applyStockSettlementCameraCue(
@@ -79,7 +95,8 @@ export function createStockRematchTimeResult({ending,victory,transition,roundUi,
     card=ending.core.stepLocalDuelResult(card,{opening,game:battle,p1:battle.p1,p2:battle.p2,
       uiAnimation:world.animation,winnerPoseReady:true,transitionDone:complete,
       koCardCompleted:koStep?.cardCompleted===true,
-      renderGame:battle.phase!=="ko-result"||koStep?.worldRan===true,loserActionStateAtUi});
+      renderGame:battle.phase!=="ko-result"||koStep?.worldRan===true,loserActionStateAtUi,
+      koWinnerDelaySeconds:koStep?.winnerDelaySeconds});
     complete=false;
     if(paintWinMarks)marks=stepStockWinMarks(marks,{events:card.events,p1:battle.p1,p2:battle.p2});
     for(const e of card.events){
@@ -118,6 +135,18 @@ export function createStockRematchTimeResult({ending,victory,transition,roundUi,
                issued.renderTimeFrame===before.renderTimeFrame&&issued.renderAnimateFrame===before.renderAnimateFrame)
               finalKo={clock:battle.clock,issued};
           }
+        } else if(canReselectCpu) {
+          const {round,isTimerOver,displayTime}=battle.clock.snapshot();
+          const timedExit=battle.phase==="time-over"&&isTimerOver&&displayTime===0&&
+            battle.result?.round===round&&battle.result.outcome?.winner===priorResult?.winner&&priorResult?.cause==="time-over";
+          const koExit=ownsCpuKo(battle.ko)&&(matchesOwnedOrdinaryKo(battle,priorResult)||
+            (ownsStockGetsugaChipKo(battle.ko,22)&&battle.phase==="ko-result"&&priorResult?.cause==="ko"&&
+             priorResult.winner===1&&priorResult.loser===2&&battle.p2.alive===false&&battle.p2.hp===0));
+          if(round===card.core.round-1&&(timedExit||koExit)){
+            battle.clock.nextRound();
+            // This exit records the result, never a lease on the old clock.
+            cpuSeriesExit=Object.freeze({completedRound:round,p1Wins:card.core.p1Wins,p2Wins:card.core.p2Wins});
+          }
         }
         parked=true;
       }
@@ -126,7 +155,7 @@ export function createStockRematchTimeResult({ending,victory,transition,roundUi,
     transfer=next.state;complete=next.events.some(e=>e.type==="transition-complete");
     return battle;
   }
-  const selectorReady=()=>parked&&transfer.scene==="awaiting-select-build"&&transfer.direction==="in"&&transfer.frame===26&&transfer.attached&&!transfer.callbackPending;
+  const selectorReady=()=>(returnSelector||cpuSeriesExit!==null)&&parked&&transfer.scene==="awaiting-select-build"&&transfer.direction==="in"&&transfer.frame===26&&transfer.attached&&!transfer.callbackPending;
   return Object.freeze({beforeWorld,afterWorld,
     camera:()=>camera?.camera??null,
     drawable(a,i,fallback){return winner?.seat===i+1?
@@ -152,8 +181,13 @@ export function createStockRematchTimeResult({ending,victory,transition,roundUi,
       }
       return exit;
     },
-    confirmSelectorBuilt(){transfer=transition.core.applyStockResultTransitionCue(transfer,{type:"select-built"}).state;},
-    read(){return Object.freeze({phase:card.core.phase,card:card.card,p1Wins:card.core.p1Wins,p2Wins:card.core.p2Wins,
+    claimCpuSeriesReselect(){
+      if(!selectorReady()||!cpuSeriesExit||exitIssued)return null;
+      exitIssued=true;
+      return cpuSeriesExit;
+    },
+    confirmSelectorBuilt(){if(selectorReady())transfer=transition.core.applyStockResultTransitionCue(transfer,{type:"select-built"}).state;},
+    read(){return Object.freeze({mode:card.core.mode,phase:card.core.phase,card:card.card,p1Wins:card.core.p1Wins,p2Wins:card.core.p2Wins,
       outcome:card.core.result,pose:winner,transitionFrame:transfer.attached?transfer.frame:null,parked,winMarks:marks,
       completedRound:parked?card.core.round-1:null,ko:ko?.witness()??null,nextRound:round?readStockRoundFlow(round):null});},
   });

@@ -1,38 +1,66 @@
 // BVN 3.3 Level 6 FighterAILogic / FighterAILogicBase callbacks.
-// Narrow evidence oracle: same-floor, neutral living target, ordinary grounded
-// CPU idle/walk, opposite facings, no other targets, no hitstop, qi below 100.
+// Narrow evidence oracle: ordinary grounded CPU idle/walk, opposite facings,
+// no other targets, no hitstop, qi below 100. The original same-floor neutral
+// cohort optionally admits an independently verified ordinary K or held S target.
 // No global RNG substitute or claim of complete/default CPU AI.
 const staticSkills=Object.freeze(["skill1","skill2","zhao1","zhao2","zhao3"]);
 const walkingSkills=Object.freeze(["skill2","zhao1","zhao3"]);
+const beforeGroundJ=Object.freeze(["skill2","skill1","zhao3","zhao2"]);
 
-export function traceStockLevel6Neutral({cpu,target,moveFrame,fixture,tape}={}){
+// FighterAILogic.updateAttackAI, non-continuation rows only. These values
+// are thresholds out of ten, not a Settings-to-Mode22 difficulty mapping.
+const ordinaryJDefault=Object.freeze([.5,1,4,6,8,10]);
+const ordinaryJByState=Object.freeze({
+  10:Object.freeze([.5,1,1,0,0,0]),
+  16:Object.freeze([.5,1,1,.5,0,0]),
+  20:Object.freeze([.5,1,3,2,2,1]),
+});
+export function stockOrdinaryGroundJThreshold(level,targetState){
+  if(targetState===11||targetState===12||targetState===13)return 0;
+  const column=level===0||level===1?0:Number.isInteger(level)&&level>=2&&level<=5?level-1:5;
+  return (ordinaryJByState[targetState]??ordinaryJDefault)[column];
+}
+
+export function traceStockLevel6Neutral({cpu,target,moveFrame,fixture,tape,rng}={}){
+  const targetJump=fixture?.ordinaryJumpTarget===true&&
+    target?.state===14&&target?.inAir===true&&target?.pose==="jump";
+  const targetGuard=fixture?.ordinaryGuardTarget===true&&
+    target?.state===20&&target?.inAir===false&&target?.pose==="guard"&&cpu?.y===target.y;
   if(fixture?.level!==6||fixture?.otherTargets!==0||fixture?.defenseWasHeld!==false||
     fixture?.targetCanBeHit!==true||fixture?.exactAuthoredGeometry!==true||
-    cpu?.state!==0||target?.state!==0||cpu?.alive!==true||target?.alive!==true||
-    cpu?.inAir!==false||target?.inAir!==false||!["idle","walk"].includes(cpu.pose)||
-    !["idle","walk"].includes(target.pose)||!Number.isFinite(cpu.x)||!Number.isFinite(target.x)||
-    !Number.isFinite(cpu.y)||cpu.y!==target.y||![1,-1].includes(cpu.facing)||target.facing!==-cpu.facing||
+    cpu?.state!==0||cpu?.alive!==true||target?.alive!==true||
+    cpu?.inAir!==false||!["idle","walk"].includes(cpu.pose)||
+    (!targetJump&&!targetGuard&&(target.state!==0||target.inAir!==false||!["idle","walk"].includes(target.pose)||cpu.y!==target.y))||
+    !Number.isFinite(cpu.x)||!Number.isFinite(target.x)||!Number.isFinite(cpu.y)||!Number.isFinite(target.y)||
+    (targetJump&&target.y>cpu.y)||![1,-1].includes(cpu.facing)||target.facing!==-cpu.facing||
     !Number.isFinite(cpu.energy)||cpu.energy<0||!Number.isFinite(cpu.qi)||cpu.qi<0||cpu.qi>=100||
     !Number.isInteger(moveFrame)||moveFrame<0||moveFrame>60)return null;
   const skills=cpu.pose==="walk"?walkingSkills:staticSkills;
   if(!["attack",...skills].every(key=>typeof fixture.inRange?.[key]==="boolean")||
     !skills.every(key=>typeof fixture.breaksDefense?.[key]==="boolean"))return null;
   const expected=14-(staticSkills.length-skills.length)+Number(moveFrame===60);
-  if(!Array.isArray(tape)||tape.length!==expected||!tape.every(n=>typeof n==="number"&&n>=0&&n<1))return null;
-  let cursor=0;
+  const valid=n=>typeof n==="number"&&n>=0&&n<1;
+  if(rng===undefined){
+    if(!Array.isArray(tape)||tape.length!==expected||!tape.every(valid))return null;
+  }else if(typeof rng!=="function"||tape!==undefined)return null;
+  let cursor=0,invalidDraw=false;
   const draws=[];
   function sample(id,threshold){
-    const value=tape[cursor++],passed=value*10<threshold;
+    const value=rng?rng():tape[cursor++];
+    if(!valid(value))invalidDraw=true;
+    const passed=!invalidDraw&&value*10<threshold;
     draws.push(Object.freeze({id,threshold,value,passed}));
     return passed;
   }
   const dx=Math.abs(cpu.x-target.x);
   const dash=sample("dash",cpu.energy>=40&&dx>200?9:0);
-  const attack=sample("attack",10)&&fixture.inRange.attack;
-  const competingSkills=skills.filter(k=>sample(k,fixture.breaksDefense[k]?0:.2)&&fixture.inRange[k]);
-  const catch1=sample("catch1",dx<50?1:0);
-  const catch2=sample("catch2",dx<50?1:0);
-  sample("assist",0);
+  const attack=sample("attack",stockOrdinaryGroundJThreshold(fixture.level,target.state))&&fixture.inRange.attack;
+  const competingSkills=skills.filter(k=>sample(k,targetGuard?(fixture.breaksDefense[k]?2:0):
+    (fixture.breaksDefense[k]?0:.2))&&fixture.inRange[k]);
+  const catchThreshold=targetGuard?(dx<50?10:2):(dx<50?1:0);
+  const catch1=sample("catch1",catchThreshold);
+  const catch2=sample("catch2",catchThreshold);
+  const assist=sample("assist",targetGuard ? .5 : 0);
   // addContOrder sorts descending. For these positive three-digit priorities
   // the source's default lexicographic sort orders 300, 150, 110 as written.
   const selectedCatch=attack?null:catch1?"catch1":catch2?"catch2":null;
@@ -40,12 +68,25 @@ export function traceStockLevel6Neutral({cpu,target,moveFrame,fixture,tape}={}){
   const keep=selectedCatch?15:40;
   const left=pursue&&cpu.x>target.x+keep,right=pursue&&cpu.x<target.x-keep;
   const nextMoveFrame=left||right?(moveFrame<60?moveFrame+1:0):60;
-  sample("jump",0);sample("jumpDown",0);
+  // Non-conting grounded Naruto, target state 14 uses the default family.
+  const jump=sample("jump",targetJump&&cpu.y>target.y+50?6:0);
+  sample("jumpDown",0);
   const downJump=sample("downJump",5);
   sample("defense",0);
-  const boundary=dash?"dash":competingSkills[0]??selectedCatch;
+  if(invalidDraw)return null;
+  // Candidate sampling above follows updateSkill, not renderFloorAction.
+  // For an admitted same-floor J, only a skill dispatched earlier can
+  // block it. Later grants were still sampled but doAttack clears them.
+  const blockingSkill=attack&&!targetJump
+    ? beforeGroundJ.find(key=>competingSkills.includes(key))
+    : targetGuard?[...beforeGroundJ,"zhao1"].find(key=>competingSkills.includes(key)):competingSkills[0];
+  // Guarded-target floor dispatch: assistance comes first. A surviving
+  // catch (after J at 300 beats catches at 150/110) precedes skills, and
+  // dash is after skills and J. Don't substitute known J for another lane.
+  const boundary=targetGuard?(assist?"assist":selectedCatch??blockingSkill??(dash&&!attack?"dash":null)):
+    (dash?"dash":blockingSkill??selectedCatch);
   // Unsupported competing decisions are detected and reported, never silently
   // interpreted as a legal stock walk/J command.
   return Object.freeze({draws:Object.freeze(draws),nextMoveFrame,downJump,boundary:boundary??null,
-    commands:boundary?null:Object.freeze({left,right,attack})});
+    commands:boundary?null:Object.freeze({left,right,attack,...(jump&&!attack?{jump:true}:{})})});
 }

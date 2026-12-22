@@ -9,6 +9,8 @@ import {ownsCompletedStockSeriesClock,readCompletedStockSeriesClock,claimComplet
 import {isVerifiedStockBattleResources,ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
 import {getOriginalFightBgmBuffer,isVerifiedOriginalFightBgmTrack} from "./original-stock-fight-bgm.mjs";
 import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
+import {createIchigoGroundUHitFx} from "./stock-ichigo-ground-u-paint.mjs";
+import {stepIchigoGroundProjectiles} from "./local-ichigo-ground-u.mjs";
 import {bindLocalDuelInput} from "./local-duel-input.mjs";
 import {bindSampledTouchControls} from "./touch-controls.mjs";
 import {pollStockSharedAssistBeforeWorld,gateStockSharedAssistInput} from "./stock-shared-assist-gate.mjs";
@@ -34,9 +36,12 @@ export function createStockRematchMusic({getMusicGain=()=>0.7}={}){
 
 // Native re-entry builds fresh source actors from an exact six-resource
 // handoff. Only explicitly admitted play/result/return slices run afterward.
-export function startStockRematchIntroPreview({resources,loadingReceipts,completedSeriesExit=null,transfer,buildRequest,canvas,priorClock,introActors,initialCpu=false,initialLocal=false,postLocalSeries=false,allowLocalKoClockExit=false,roundUi,music,
+export function startStockRematchIntroPreview({resources,loadingReceipts,completedSeriesExit=null,transfer,buildRequest,canvas,priorClock,introActors,initialCpu=false,initialLocal=false,postLocalSeries=false,allowLocalKoClockExit=false,allowCpuTimeResult=false,allowCpuGroundJKo=false,cpuBout=1,roundUi,music,
   draw,drawHud,drawTransition,onBuilt,narutoJ,play=null}){
-  if((initialCpu&&initialLocal)||(postLocalSeries&&(initialCpu||initialLocal)))return false;
+  if((allowCpuGroundJKo&&!allowCpuTimeResult)||(allowCpuTimeResult&&!initialCpu)||(initialCpu&&initialLocal)||(postLocalSeries&&(initialCpu||initialLocal)))return false;
+  const cpuTrial=play?.cpuTrial,cpuController=play?.cpuController;
+  if(initialCpu?Boolean(cpuTrial)===Boolean(cpuController):cpuTrial||cpuController)return false;
+  const cpu=cpuController??cpuTrial;
   const initial=initialCpu||initialLocal;
   const mode=initialCpu?22:21;
   if(!isVerifiedStockBattleResources(resources)||resources.mode!==mode||transfer?.mode!==mode||
@@ -52,12 +57,15 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
     }
     if(!ownedClock)return false;
   }else if(initialCpu){
-    if(priorClock!=null||completedSeriesExit||!play?.cpuTrial||play.result)return false;
+    if(priorClock!=null||completedSeriesExit||!cpu)return false;
+    if(allowCpuTimeResult){
+      if(!cpuController||play.result?.read?.()?.mode!==22||Boolean(play.ko)!==allowCpuGroundJKo||play.onSeriesReturn)return false;
+    }else if(play.result||play.ko||play.onSeriesReturn||play.onCpuSeriesReturn)return false;
   }else if(initialLocal){
     if(priorClock!=null||completedSeriesExit||!play?.controls||play.cpuTrial)return false;
   }else if(completedSeriesExit?!ownsCompletedStockSeriesClock(completedSeriesExit,priorClock):
     priorClock?.snapshot().renderTimeFrame!==0||!priorClock.snapshot().isTimerOver)return false;
-  let battle=createLocalDuel({createActor:createLocalStockActor});
+  let battle=createLocalDuel({createActor:createLocalStockActor,mode});
   const current=()=>[battle.p1,battle.p2];
   const point=a=>({x:a.renderX??a.x,y:a.renderY??a.y});
   const start=stepBattleCamera({...battle.camera,tweenDivisor:1},...current().map(point));
@@ -66,42 +74,101 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   let openingPaint=null,transPaint=null,musicStarted=false,activeFight=false;
   let enabled=!!play&&!document.hidden;
   let gaugeTick=0,gaugeAnimation=0,gaugesPainted=false,gaugeSeats=null;
-  let resultPaint=null,returnedToSelect=false;
+  let resultPaint=null,returnedToSelect=false,cpuSeriesHandoff=null,cpuHandoffFrame=null,cpuSeriesHandoffFailed=false;
   const lifecycle=new AbortController();
   const controls=play?.controls;
   const assistants=play?.assistants??null;
-  const touch=controls?bindSampledTouchControls(controls,{enabled:()=>enabled,bufferTaps:false}):null;
-  const input=controls?bindLocalDuelInput(window,{touch,enabled:()=>enabled,p1Assist:!!assistants,p2Assist:!!assistants,allowP2:!initialCpu}):null;
+  const ichigoGuard=initialCpu&&play?.ichigoGuard===true;
+  const groundU=initialCpu?play?.ichigoGroundU:null;
+  const getsugaFx=groundU?.contactMedia?createIchigoGroundUHitFx(groundU.contactMedia,groundU.audio):null;
+  const skillButton=controls?.querySelector('.p1 [data-key="KeyU"]');
+  if(skillButton)skillButton.hidden=true;
+  if(groundU){
+    const unlock=e=>{if(e.isTrusted&&(e.code==="KeyU"||e.currentTarget===skillButton))groundU.audio.unlock();};
+    window.addEventListener("keydown",unlock,{signal:lifecycle.signal});
+    skillButton?.addEventListener("pointerdown",unlock,{signal:lifecycle.signal});
+  }
+  const guardButton=controls?.querySelector('.p1 [data-key="KeyS"]');
+  if(guardButton)guardButton.hidden=true;
+  // Keep movement and ordinary actions held-only. A completed quick tap on「援」
+  // reaches one world callback and still obeys the original Kon action and meter gates.
+  const touch=controls?bindSampledTouchControls(controls,{enabled:()=>enabled,bufferTaps:false,
+    bufferTapCodes:[...(assistants?.konRuntime?["KeyO"]:[]),...(groundU?["KeyU"]:[])]}):null;
+  const input=controls?bindLocalDuelInput(window,{touch,enabled:()=>enabled,p1Assist:!!assistants?.konRuntime,
+    p2Assist:!!assistants?.garraRuntime,p1Skill:!!groundU,allowP2:!initialCpu}):null;
   const handlers={stepActor:makeLocalStockStep({narutoJ,capabilities:{p1:["walk","jump"],p2:["walk","jump"]}}),
     pushBodies:pushLocalStockBodies,resolveContacts:resolveLocalStockContacts,starting:true};
-  const activeHandlers=play?{...handlers,starting:false,allowOrdinaryGroundKo:!!play.ko,trackQi:!!play.gauges,cpuP2CatchVerified:initialCpu,stepActor:makeLocalStockStep({narutoJ,
-    capabilities:{p1:["walk","jump","ground-j1","ground-j2"],p2:["walk","jump","ground-j1","guard"]}})}:null;
+  const activeHandlers=play?{...handlers,starting:false,allowOrdinaryGroundKo:!!play.ko,
+    followGuardBreakCamera:(ichigoGuard&&play.guardBreak===true)||groundU?.guardBreak===true,trackQi:!!play.gauges&&!play.assistGaugeOnly,cpuP2CatchVerified:initialCpu,stepActor:makeLocalStockStep({narutoJ,
+    capabilities:{p1:["walk","jump","ground-j1","ground-j2",...(ichigoGuard?["ichigo-guard"]:[]),...(groundU?["ichigo-ground-u"]:[])],p2:["walk","jump","ground-j1","guard"]}}),
+    ...(groundU?{stepGroundProjectiles:(...args)=>stepIchigoGroundProjectiles(...args,{mainFloor:groundU.mainFloor,guardContact:groundU.guardContact,guardBreak:groundU.guardBreak,guardZeroHpBreak:groundU.guardZeroHpBreak,guardChipKo:groundU.guardChipKo})}:{})}:null;
   const currentActors=()=>current().map((a,i)=>({id:a.id,actionState:introActors.read()?.seat===i+1?60:a.actionState}));
   const movie=()=>introActors.read();
   function disposeBattle({preserveCues=false}={}){
+    if(guardButton)guardButton.hidden=true;
+    if(skillButton)skillButton.hidden=true;
     lifecycle.abort();enabled=false;loop.pause();input?.teardown();touch?.teardown();
+    if(cpuHandoffFrame!==null){cancelAnimationFrame(cpuHandoffFrame);cpuHandoffFrame=null;}
     introActors.dispose();music.dispose();
     if(preserveCues)roundUi.retire?.();else roundUi.destroy?.();
     play?.disposeAudio?.({preserveCues});play?.disposeResultAudio?.({preserveCues});play?.ko?.reset();
-    assistants?.konRuntime.destroy();assistants?.garraRuntime.destroy();resources.dispose();
+    groundU?.audio.destroy();
+    assistants?.konRuntime?.destroy();assistants?.garraRuntime?.destroy();resources.dispose();
   }
   function render(){
+    // The source shakes GameState itself, including the HUD but not touch controls.
+    const x=(play?.fx?.shiftX?.()??0)+(getsugaFx?.shiftX?.()??0),y=getsugaFx?.shiftY()??0;
+    if(!x&&!y)return paintStage();
+    const ctx=canvas.getContext("2d");
+    ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();
+    try {ctx.translate(x,y);paintStage();} finally {ctx.restore();}
+  }
+  function paintStage(){
     const live=movie();
     const kon=assistants?.konRuntime,garra=assistants?.garraRuntime;
     draw(activeFight?(play?.result?.camera()??battle.camera):camera.camera,current().map((a,i)=>live?.seat===i+1?
       {...a,timeline:"intro",visualFrame:live.frame}:play?.result?play.result.drawable(a,i,localStockDrawable):localStockDrawable(a)),
-      world=>{kon?.draw(world);garra?.draw(world);play?.fx?.draw(world);play?.narutoFx?.draw(world);play?.ko?.drawWorld(world);},
+      world=>{groundU?.painter.drawProjectiles(world,battle.ichigoGroundShots);kon?.draw(world);garra?.draw(world);play?.fx?.draw(world);play?.narutoFx?.draw(world);play?.ko?.drawWorld(world);getsugaFx?.draw(world);},
       (kon?.mapVisible()??true)&&(garra?.mapVisible()??true),play?.ko?.shiftY()??garra?.shiftY()??0);
-    assistants?.drawShine();
-    play?.ko?.drawShine();
+    groundU?.painter.shine.draw(canvas.getContext("2d"));
+    assistants?.drawShine?.();
+    const fatalChipShine=play?.ko?.witness()?.source==="getsuga-first-chip";
+    if(!fatalChipShine)play?.ko?.drawShine();
     const now=script.readStockFirstRoundIntro(intro);
     openingPaint=now.opening?roundUi.paint(now.opening):null;
     const cards=play?.result?.paintCards();
     if(showHud){gaugesPainted=play?.drawGauges?.(battle.phase!=="battle")===true;drawHud(battle);}
+    getsugaFx?.shine(canvas.getContext("2d"));
+    if(fatalChipShine)play?.ko?.drawShine();
     const koPaint=play?.ko?.drawCard();
     const winMarks=showHud?play?.result?.paintWinMarks():null;
     transPaint=drawTransition(transition.overlay);
     if(cards)resultPaint=Object.freeze({...cards,winMarks,koPaint,transition:play.result.paintOverlay()});
+    if(!returnedToSelect&&cpuHandoffFrame===null&&play?.onCpuSeriesReturn&&
+       resultPaint?.transition?.direction==="in"&&resultPaint.transition.frame===26&&resultPaint.transition.blank===false){
+      const receipt=play.result.claimCpuSeriesReselect(),painted=resultPaint.transition;
+      // Leave the source F26 cover on the canvas for a browser paint before
+      // the incoming board replaces those pixels on the next frame.
+      if(receipt)cpuHandoffFrame=requestAnimationFrame(()=>{
+        cpuHandoffFrame=null;
+        try{
+          play.onCpuSeriesReturn(()=>{
+            returnedToSelect=true;
+            cpuSeriesHandoff=Object.freeze({...receipt,transition:painted});
+            play.result.confirmSelectorBuilt();
+            disposeBattle({preserveCues:true});
+            controls.hidden=true;
+            canvas.dataset.matchStage="rematch-series-complete";
+          });
+        }catch(error){
+          if(returnedToSelect)throw error;
+          cpuSeriesHandoffFailed=true;
+          canvas.dataset.matchStage="rematch-series-reselect-failed";
+          render(); // Restore the last verified F26 cover; the claim is spent.
+          console.error("Mode22 selection board could not be rebuilt",error);
+        }
+      });
+    }
     if(!returnedToSelect&&play?.onSeriesReturn&&play.result?.selectorReady()){
       play.onSeriesReturn(()=>{
         returnedToSelect=true;
@@ -119,7 +186,8 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
     if(world.animation)gaugeAnimation++;
     const seats=current().map((a,i)=>({
       energy:Math.min(a.energyMax??100,a.energy),energyMax:a.energyMax??100,energyOverLoad:a.energyOverLoad===true,
-      qi:a.qi??0,fzqi:(i===0?assistants?.konRuntime:assistants?.garraRuntime)?.witness().fzqi??100,
+      qi:a.qi??0,fzqi:(i===0?assistants?.konRuntime:assistants?.garraRuntime)?.witness().fzqi??
+        (i===1&&initialCpu&&assistants?.konRuntime?0:100),
     }));
     if(!play.gauges.update({tick:gaugeTick++,animation:gaugeAnimation,seats}))throw new Error("Invalid native battle gauge sample");
     gaugeSeats=Object.freeze(seats.map(s=>Object.freeze(s)));
@@ -139,38 +207,60 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
     if(halted)return;
     if(activeFight){
       const human=input.sample(),previous=battle;
-      const cpuEnabled=activeFight&&battle.phase==="battle";
-      const keys=initialCpu?[human[0],play.cpuTrial.next({enabled:cpuEnabled})]:human;
+      const roundStart=play.result?.beforeWorld(world,battle);
+      const cpuEnabled=activeFight&&battle.phase==="battle"&&roundStart?.starting!==true;
+      const keys=initialCpu?[human[0],cpu.next({enabled:cpuEnabled&&(!cpuController||battle.freeze<=1)})]:human;
       const kon=assistants?.konRuntime,garra=assistants?.garraRuntime;
       const shared=assistants?pollStockSharedAssistBeforeWorld(assistants,world,battle):null;
-      const p1=shared?gateStockSharedAssistInput(shared.wall,{seat:1,input:keys[0]}):keys[0];
-      const roundStart=play.result?.beforeWorld(world,battle);
+      const allowNewAssist=battle.phase==="battle"&&roundStart?.starting!==true;
+      const assistKey=key=>allowNewAssist||!key.assist?key:{...key,assist:false};
+      const p1=shared?gateStockSharedAssistInput(shared.wall,{seat:1,input:assistKey(keys[0])}):keys[0];
       battle=stepLocalDuel(battle,keys,{...activeHandlers,starting:roundStart?.starting===true,pauseWorld:shared?.pauseWorld??false,
         beforeContacts:kon?.beforeContacts?(pair,c)=>kon.beforeContacts(pair,c,p1):null});
-      if(shared){
+      if(kon){
         battle=kon.afterWorld(previous,battle,p1,true,keys[1]);
-        const p2=gateStockSharedAssistInput(shared.wall,{seat:2,input:keys[1],peerNow:kon.witness()});
+      }
+      if(garra){
+        const p2=gateStockSharedAssistInput(shared.wall,{seat:2,input:assistKey(keys[1]),peerNow:kon?.witness()});
         battle=garra.afterWorld(previous,battle,p2,true);
       }
-      if(initialCpu)play.cpuTrial.afterWorld(battle,previous,cpuEnabled);
+      if(initialCpu){
+        const assist=groundU?.guardContact&&battle.p1.active==="ground-u"?kon?.witness():null;
+        const buff=assist?.buff;
+        const unassisted=!assist?.visible&&!assist?.attacking&&
+          !(buff?.ownerId==="p1"&&!buff.finished&&buff.remaining>0&&buff.attackRate!==1);
+        cpu.afterWorld(battle,previous,cpuEnabled,unassisted);
+      }
       const contact=battle.contacts[0]??null;
+      getsugaFx?.step(world.animation,battle,previous);
+      groundU?.painter.shine.step(battle.tick!==previous.tick?battle.p1.cue:null);
+      if(groundU&&battle.tick!==previous.tick&&battle.p1.cue?.type==="sound")
+        groundU.audio.play(battle.p1.cue.id);
+      const playerGuardContact=ichigoGuard&&contact?.target==="p1"&&
+        (contact.kind==="block"||contact.kind==="break") ? (play.guardBreak?contact:{...contact,kind:"block"}) : null;
+      const advanceNarutoFx=()=>play.narutoFx?.advance({animation:world.animation,swing:battle.tick!==previous.tick&&battle.p2.swingFrame===132,
+        contact:["p2","kon"].includes(contact?.attacker)&&!["block","break"].includes(contact.kind)?contact:null});
+      // The original F132 swing sound fires inside actor animation, before
+      // checkHit emits #14 (guard) and #6 (break_def). Keep other paths intact.
+      const cpuSwingFirst=playerGuardContact?.kind==="break";
+      if(cpuSwingFirst)advanceNarutoFx();
       play.fx?.advance({animation:world.animation,swing:battle.tick!==previous.tick&&[131,148].includes(battle.p1.swingFrame),
-        contact:contact?.attacker==="p1"||(contact?.attacker==="kon"&&contact.kind==="block")?contact:null});
-      play.narutoFx?.advance({animation:world.animation,swing:battle.tick!==previous.tick&&battle.p2.swingFrame===132,
-        contact:["p2","kon"].includes(contact?.attacker)&&contact.kind!=="block"?contact:null});
+        contact:playerGuardContact??((contact?.attacker==="p1"&&contact.sourceAction!=="ground-u")||(contact?.attacker==="kon"&&contact.kind==="block")?contact:null)});
+      if(!cpuSwingFirst)advanceNarutoFx();
       if(play.result)battle=play.result.afterWorld(battle,world,battle.tick>previous.tick,previous);
       updateGauges(world);
       const result=play.result?.read();
       const witness=(a,k)=>Object.freeze({id:a.id,x:a.x,y:a.y,facing:a.facing,hp:a.hp,frame:a.frame,pose:a.pose,actionState:a.actionState,inAir:a.inAir===true,alive:a.alive!==false,
-        qi:a.qi??0,j:!!k.attack,k:!!k.jump,o:!!k.assist,left:!!k.left,right:!!k.right,admitted:a.attackEvent});
+        qi:a.qi??0,energy:a.energy??100,down:!!k.down,guarding:a.defenseActive===true,j:!!k.attack,k:!!k.jump,o:!!k.assist,...(groundU?{u:!!k.skill}:{}),left:!!k.left,right:!!k.right,admitted:a.attackEvent});
       rows=Object.freeze([...rows,Object.freeze({tick:battle.outerTick,animation:battle.animation,stage:"active",
         clockTime:battle.clock.snapshot().displayTime,round:battle.clock.snapshot().round,
         ...(usedLocalKoReceipt?{countdownDivider:battle.clock.snapshot().renderTimeFrame}:{}),
         p1:witness(battle.p1,keys[0]),p2:witness(battle.p2,keys[1]),contacts:battle.contacts,
-        ...(initialCpu?{cpu:play.cpuTrial.read(),p2HumanInput:Object.values(human[1]).some(Boolean),
+        ...(initialCpu?{cpu:cpu.read(),p2HumanInput:Object.values(human[1]).some(Boolean),
           effects:Object.freeze({p1:play.fx?.witness()??null,p2:play.narutoFx?.witness()??null})}:{}),
-        ...(shared?{kon:kon.witness(),garra:garra.witness(),assistPauseAtWorldStart:shared.registered,
-          assistPause:Object.freeze([...(kon.witness().paused?[1]:[]),...(garra.witness().paused?[2]:[])])}:{}),
+        ...(groundU?{groundUShots:battle.ichigoGroundShots?.map(s=>({id:s.id,frame:s.frame,phase:s.phase,x:s.x}))??[]}:{}),
+        ...(shared?{...(kon?{kon:kon.witness()}:{}),...(garra?{garra:garra.witness()}:{}),assistPauseAtWorldStart:shared.registered,
+          assistPause:Object.freeze([...(kon?.witness().paused?[1]:[]),...(garra?.witness().paused?[2]:[])])}:{}),
         ...(result?{result,gamePhase:battle.phase}:{}),
         playableRematch:true,frozen:battle.freeze>0,// A result can replace the battle on this callback. It did not
         // run the new round yet; never expose the old round's open gate.
@@ -206,9 +296,11 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
     if(now.opened){
       if(play){
         activeFight=true;enabled=true;controls.hidden=false;
-        for(const b of controls.querySelectorAll('[data-key="KeyO"],[data-key="Numpad6"]'))b.hidden=!assistants;
+        for(const b of controls.querySelectorAll('[data-key="KeyO"]'))b.hidden=!assistants?.konRuntime;
         for(const k of controls.querySelectorAll('[data-key^="Arrow"],[data-key^="Numpad"]'))
-          k.hidden=initialCpu||(k.dataset.key==="Numpad6"&&!assistants);
+          k.hidden=initialCpu||(k.dataset.key==="Numpad6"&&!assistants?.garraRuntime);
+        if(guardButton)guardButton.hidden=!ichigoGuard;
+        if(skillButton)skillButton.hidden=!groundU;
         touch.setEnabled(true);canvas.dataset.matchStage="rematch-active";
         battle={...battle,camera:camera.camera};
       }else halted=true;
@@ -235,13 +327,13 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   delete canvas.dataset.selectorStage;delete canvas.dataset.selectorPhase;delete canvas.dataset.selectorInputReady;
   canvas.setAttribute("aria-label",initialLocal?"BVN 3.3 现世双人首战原版登场":"BVN 3.3 现世重新开战前的原版登场");
   musicStarted=music.startNaruto(resources.bgm[1]);
-  assistants?.konRuntime.unlock();assistants?.garraRuntime.unlock();
+  assistants?.konRuntime?.unlock();assistants?.garraRuntime?.unlock();
   publishStockEvidenceGeneration(window,"bvnLocalDuelEvidence",()=>Object.freeze({
-    scope:postLocalSeries?"stock-mode21-post-series-fight":initialCpu?"stock-mode22-initial-fight":initialLocal?"stock-mode21-initial-fight":"stock-rematch-intro",bout:postLocalSeries?2:initial?1:completedSeriesExit?3:2,mode,scene:"xianshi",musicStarted,playableRematch:activeFight,rows,
+    scope:postLocalSeries?"stock-mode21-post-series-fight":initialCpu?(cpuBout===1?"stock-mode22-initial-fight":"stock-mode22-post-series-fight"):initialLocal?"stock-mode21-initial-fight":"stock-rematch-intro",bout:initialCpu?cpuBout:postLocalSeries?2:initial?1:completedSeriesExit?3:2,mode,scene:"xianshi",musicStarted,playableRematch:activeFight,rows,
     intro:script.readStockFirstRoundIntro(intro),openingPaint,transPaint,resultPaint,
-    sequentialAssists:!!assistants,returnedToSelect,
-    ...(initialCpu?{clockOrigin:"fresh",priorResult:null,player:{seat:1,id:"ichigo"},
-      cpu:{seat:2,id:"naruto",level:6,controlledTape:true},assists:Object.freeze(["kon","garra"])}:{}),
+    sequentialAssists:!!(assistants?.konRuntime&&assistants?.garraRuntime),returnedToSelect,
+    ...(initialCpu?{clockOrigin:"fresh",priorResult:null,...(cpuSeriesHandoff?{cpuSeriesHandoff}:{}),...(cpuSeriesHandoffFailed?{cpuSeriesHandoffFailed}:{}),player:{seat:1,id:"ichigo"},
+      cpu:{seat:2,id:"naruto",level:6,controlledTape:!cpuController},assists:Object.freeze(["kon","garra"])}:{}),
     ...(initialLocal||postLocalSeries?{clockOrigin:postLocalSeries?"completed-series-reused":"fresh",
       priorResult:postLocalSeries?Object.freeze({completedRound:completedSeriesExit.completedRound,
         p1Wins:completedSeriesExit.p1Wins,p2Wins:completedSeriesExit.p2Wins}):null,...(postLocalSeries?{clockHandoff,clockReceiptKind:usedLocalKoReceipt?"ordinary-ko":"timed-win"}:{}),players:Object.freeze([

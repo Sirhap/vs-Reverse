@@ -20,7 +20,7 @@ function knownBody(body) {
     body.width > 0 && body.height > 0;
 }
 
-function intersect(a, b) {
+export function intersectStockBodies(a, b) {
   if (!knownBody(a) || !knownBody(b)) return null;
   const x = Math.max(a.x, b.x);
   const y = Math.max(a.y, b.y);
@@ -59,7 +59,7 @@ export function resolveStockBodyPush(actorA, actorB, {
   if (renderHit !== true || !Number.isFinite(gameSpeedPlus) || gameSpeedPlus < 0 ||
       actorA === actorB || !fighter(actorA) || !fighter(actorB) ||
       actorA.isCross || actorB.isCross) return null;
-  const overlap = intersect(actorA.body, actorB.body);
+  const overlap = intersectStockBodies(actorA.body, actorB.body);
   if (!overlap) return null;
 
   const { x: oldA, vecX: va } = actorA;

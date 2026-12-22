@@ -1,7 +1,8 @@
 // Original living #737 ordinary hurt-fly from the signed warm birth-position
-// #499 ground U. It is not heavy-down, fatal KO, or quick-wake.
+// #499 ground U / #642 neutral U projectile. Not heavy-down, KO or quick-wake.
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
 import {isStockRukiaGroundUContact} from "./stock-rukia-ground-u-contact.mjs";
+import {isIchigoGroundUHit} from "./stock-ichigo-ground-u-hit.mjs";
 import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
 
 export const STOCK_NARUTO_GROUND_U_FLY=Object.freeze({
@@ -32,20 +33,23 @@ function finish(data,events){
 }
 
 export function beginStockNarutoGroundUFly(target,contact){
-  if(!isStockRukiaGroundUContact(contact)||consumed.has(contact)||!target||
-     target.fighterId!=="naruto"||target.actorSymbol!==737||target.frame!==1||
-     target.cachedBodyFrame!==1||target.actionState!==0||target.actionLabel!=="站立"||
+  const ichigo=isIchigoGroundUHit(contact,target);
+  if(!ichigo&&!isStockRukiaGroundUContact(contact))return null;
+  const victim=ichigo?contact.victim:contact.target;
+  if(consumed.has(contact)||!target||
+     target.fighterId!=="naruto"||target.actorSymbol!==737||target.actionState!==0||
+     (!ichigo&&(target.frame!==1||target.cachedBodyFrame!==1||target.actionLabel!=="站立"))||
      target.grounded!==true||target.alive!==true||target.hitGap!==0||target.canBeHit!==true||
-     target.y!==XIANSHI_STAGE.playerBottom||target.x!==contact.target.x||target.y!==contact.target.y||
-     target.facing!==contact.target.facing||target.hp!==contact.hpBefore||contact.hpAfter<=0||
-     contact.hpBefore-contact.hpAfter!==100||contact.hurtVelocity.x!==10||contact.hurtVelocity.y!==0)return null;
+     target.y!==XIANSHI_STAGE.playerBottom||target.x!==victim.x||target.y!==victim.y||
+     target.facing!==victim.facing||target.hp!==contact.hpBefore||contact.hpAfter<=0||
+     contact.hpBefore-contact.hpAfter!==(ichigo?contact.rawDamage:100)||contact.hurtVelocity.x!==(ichigo?-3*victim.facing:10)||contact.hurtVelocity.y!==0)return null;
   consumed.add(contact);
   const {x,y}=target;
   return finish({
-    id:"naruto",fighterId:"naruto",actorSymbol:737,x,y,facing:-1,
+    id:"naruto",fighterId:"naruto",actorSymbol:737,x,y,facing:-Math.sign(contact.hurtVelocity.x),
     hp:contact.hpAfter,hpMax:1000,alive:true,isAlive:true,isFighter:true,grounded:true,
     inAir:false,isTouchBottom:true,platformContact:null,isApplyG:true,gravity:4,
-    vecX:10,vecY:0,vec2X:0,vec2Y:0,dampingX:0,dampingY:.5,damping2X:0,damping2Y:0,
+    vecX:contact.hurtVelocity.x,vecY:0,vec2X:0,vec2Y:0,dampingX:0,dampingY:.5,damping2X:0,damping2Y:0,
     yMin:y,phase:"beaten",pose:"hurt",frame:F.beaten,childFrame:null,actionState:22,actionLabel:"被打",
     hitGap:F.hitGap,canBeHit:false,cachedBodyFrame:null,flyLeft:F.flyHold,frameCallbacks:0,downLeft:0,tick:0,
     justHurtResume:false,

@@ -1,9 +1,14 @@
 import * as ichigoJ from "./stock-j-action.mjs";
 import * as ichigoChain from "./stock-j-chain-action.mjs";
+import {enterLocalIchigoGroundU,advanceStockIchigoGroundU,isStockIchigoGroundUAction} from "./stock-ichigo-ground-u.mjs";
+import {newGetsugaGuardLife,beginIchigoGroundURecoveryCallback,stepIchigoGroundUGuardBreak,stepIchigoGroundUGuardEnergy} from "./stock-ichigo-ground-u-guard.mjs";
+import {isStockNarutoGroundUFlyState,stepStockNarutoGroundUFly} from "./stock-naruto-ground-u-fly.mjs";
 import * as guard from "./stock-guard.mjs";
 import { createStockWalk, advanceStockWalkPosition } from "./stock-walk.mjs";
 import { createJumpPreviewState, jumpPreviewDrawable, stepJumpPreview } from "./jump-preview-state.mjs";
 import { DEFAULT_STAGE_SPEED_PLUS, resolveXianshiStage } from "./xianshi-stage.mjs";
+
+export {isStockIchigoGroundUAction};
 
 const idleLabel = "站立";
 const attackLabel = "砍1";
@@ -12,6 +17,8 @@ const primaryStop = { vecX: 0, vecY: 0 };
 export function createLocalStockActor(id, position) {
   const current = createStockWalk(id, position);
   return { ...current, slot: position.slot, hp: 1000, energy: 100, actionState: 0,
+    ...(id === "ichigo" && position.slot === "p1" ? guard.newIchigoGuardLife() : {}),
+    ...(id === "naruto" && position.slot === "p2" ? newGetsugaGuardLife() : {}),
     cachedBodyFrame: 1, actionLabel: idleLabel, alive: true, grounded: true,
     active: "move", move: createJumpPreviewState(current), idleFrame: 2, justDefenseFrames: 0, attackEvent: null };
 }
@@ -62,14 +69,38 @@ function stockAttack(args, maybeNaruto) {
  * Narrowly supports actual source idle/walk/first jump, grounded J, Naruto
  * block and normal hurt. Never paints a state the asset catalog didn't admit. */
 export function makeLocalStockStep({ narutoJ = null, capabilities }) {
-  return (actor, opponent, sample, context) => {
+  const step = (actor, opponent, sample, context) => {
     const { animation, camera, tick } = context;
+    actor=beginIchigoGroundURecoveryCallback(actor,animation);
     const accepted = capabilities[actor.slot];
+    if(actor.active==="ground-u-fly"&&isStockNarutoGroundUFlyState(actor.groundUFly)){
+      const {state,receipt}=stepStockNarutoGroundUFly(actor.groundUFly,{animation,camera:stageCamera(camera)});
+      const next={...actor,...state,groundUFly:state,groundUFlyEvents:receipt.events};
+      if(state.phase!=="idle"||state.justHurtResume)return next;
+      const {groundUFly,groundUFlyEvents,...released}=next;
+      return neutralActor(released,animation);
+    }
     const fixed = resolveXianshiStage({ ...actor, isFighter: true }, { camera: stageCamera(camera) });
     const moved = advanceStockWalkPosition(fixed);
     const grounded = !moved.inAir;
-    const now = { ...moved, grounded, attackEvent: null };
+    let now = { ...moved, grounded, attackEvent: null };
+    if(isStockIchigoGroundUAction(now)){
+      const next=advanceStockIchigoGroundU(now,{animation});
+      if(next.active==="ground-u")return next;
+      return neutralActor(next,animation);
+    }
+    const ichigoGuard = context.mode === 22 && actor.id === "ichigo" && actor.slot === "p1" &&
+      accepted.includes("ichigo-guard");
+    const enterIchigoGuard = ichigoGuard && context.actionEnabled !== false && actor.alive &&
+      actor.active === "move" && actor.actionState === 0 && !actor.move.jumpState &&
+      grounded && sample.down && !sample.jump;
+    if (animation && ichigoGuard && now.guardProfile === guard.ICHIGO_GUARD_PROFILE &&
+        now.active !== "guard" && !enterIchigoGuard) now = guard.stepStockGuardEnergyAnimation(now);
 
+    if (actor.active === "ground-u-guard-break") {
+      const next=stepIchigoGroundUGuardBreak(now,animation);
+      return next.active==="move"?neutralActor(next,animation):next;
+    }
     if (actor.active === "hurt") {
       const hurtAge = actor.hurtAge + Number(animation);
       if (hurtAge > actor.hurtHold) return neutralActor(now, animation);
@@ -92,6 +123,10 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
     // Only the grounded branch can begin a normal attack/guard. Existing
     // natural K animation, including landing, retains ownership until idle.
     const free = !actor.move.jumpState && grounded;
+    if(free&&accepted.includes("ichigo-ground-u")){
+      const skill=enterLocalIchigoGroundU(now,sample,context);
+      if(skill)return skill;
+    }
     if (free && accepted.includes("ground-j1") && sample.attack && !sample.up && !sample.down && !sample.jump) {
       const api = actor.id === "ichigo" ? ichigoJ : narutoJ;
       const read = actor.id === "ichigo" ? api?.readStockJAction : api?.readNarutoJ1Action;
@@ -105,12 +140,18 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
       }
     }
 
-    if (actor.active === "guard" || (free && actor.id === "naruto" && accepted.includes("guard") && sample.down && !sample.jump)) {
-      const seed = actor.active === "guard" ? now :
-        { ...now, ...guard.createStockGuard(now), justDefenseFrames: now.justDefenseFrames ?? 0 };
+    if (actor.active === "guard" || enterIchigoGuard ||
+        (free && actor.id === "naruto" && accepted.includes("guard") && sample.down && !sample.jump)) {
+      const seed = actor.active === "guard" ? now : {
+        ...now, ...guard.createStockGuard(now, { profile: enterIchigoGuard ? guard.ICHIGO_GUARD_PROFILE : undefined }),
+        justDefenseFrames: now.justDefenseFrames ?? 0,
+      };
       const base = { ...seed, vecX: decay(seed.vecX, seed.dampingX ?? 0), grounded };
-      const polled = guard.pollStockGuard(base, sample);
-      const next = animation ? guard.stepStockGuardAnimation(polled, sample) : polled;
+      // Continue the prior Naruto path unchanged; the explicitly admitted P1
+      // lane follows the original global action enable (round or lock).
+      const options = { enabled: !ichigoGuard || context.actionEnabled !== false };
+      const polled = guard.pollStockGuard(base, sample, options);
+      const next = animation ? guard.stepStockGuardAnimation(polled, sample, options) : polled;
       return next.pose === "idle" ? neutralActor(next, animation) :
         { ...next, active: "guard", cachedBodyFrame: animation ? next.frame : now.cachedBodyFrame };
     }
@@ -123,17 +164,25 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
       camera: stageCamera(camera), enabled:context.actionEnabled!==false, jumpEnabled: accepted.includes("jump") });
     return bakeMove(actor, next, animation);
   };
+  return (actor,opponent,sample,context)=>
+    stepIchigoGroundUGuardEnergy(actor,step(actor,opponent,sample,context),context.animation);
 }
 
 export function localStockDrawable(actor) {
   if (actor.active === "move") return { ...jumpPreviewDrawable(actor.move, actor.idleFrame), x: actor.x, y: actor.y };
+  if(actor.active==="ground-u-guard-break")return {...actor,timeline:"hurt",visualFrame:actor.frame};
+  if(actor.active==="ground-u-fly"&&actor.frame===1)
+    return {...actor,timeline:"stand",visualFrame:1};
   const timeline = actor.active === "attack" && actor.actionLabel === "砍2" ? "chain" : actor.active;
   return { ...actor, timeline, visualFrame: actor.frame };
 }
 
 export function applyLocalStockHurt(actor, hit) {
   const frame = actor.id === "ichigo" ? 777 : 1033;
-  return { ...actor, hp: hit.hpAfter, actionState: 21, actionLabel: "被打", active: "hurt",
+  const clearGuard = actor.active === "guard" && actor.guardProfile === guard.ICHIGO_GUARD_PROFILE ? {
+    defenseActive: false, isDefensing: false, defenseHiting: false, defenseHold: 0, defenseHit: null, canBeHit: true,
+  } : {};
+  return { ...actor, ...clearGuard, hp: hit.hpAfter, actionState: 21, actionLabel: "被打", active: "hurt",
     pose: "hurt", frame, cachedBodyFrame: null, hurtAge: 0, hitGap: 4,
     hurtHold: Math.max(4, Math.round(hit.hitVO.hurtTime / 1000 * 30) + 3),
     vecX: hit.hurtVelocity.x, vecY: hit.hurtVelocity.y };

@@ -5,15 +5,16 @@
 import { createBattleClock } from "./battle-clock.mjs";
 import { createBattleCamera, stepBattleCamera } from "./game-camera.mjs";
 import { XIANSHI_STAGE } from "./xianshi-stage.mjs";
+import { isIchigoGroundUGuardHit } from "./stock-ichigo-ground-u-guard.mjs";
 
 const STAGE = XIANSHI_STAGE;
 const emptyInput = Object.freeze({ left: false, right: false, up: false, down: false, jump: false, attack: false });
 
-export function createLocalDuel({ createActor, fightTime = 60 }) {
+export function createLocalDuel({ createActor, fightTime = 60, mode = 21 }) {
   const p1 = createActor("ichigo", { ...STAGE.p1pos, facing: 1, slot: "p1" });
   const p2 = createActor("naruto", { ...STAGE.p2pos, facing: -1, slot: "p2" });
   return {
-    p1, p2,
+    p1, p2, mode,
     camera: createBattleCamera({ stageWidth: STAGE.stageWidth, stageHeight: STAGE.stageHeight,
       mapBottom: STAGE.bottom, playerBottom: STAGE.playerBottom }),
     clock: createBattleClock({ fightTime }),
@@ -32,14 +33,17 @@ export function stepLocalDuel(state, inputs = [], world = {}) {
   const settledWorld=continueOrdinaryTimeout&&state.phase==="time-over"&&state.ordinaryTimeoutWorld===true;
   if (state.phase !== "battle"&&!settledWorld) return { ...state, outerTick, animation: false, contacts: Object.freeze([]) };
   const displayed = a => ({ x: a.renderX ?? a.x, y: a.renderY ?? a.y });
+  const followCamera = () => stepBattleCamera(state.camera, displayed(state.p1), displayed(state.p2));
   if(pauseWorld)return {...state,outerTick,animation:false,contacts:Object.freeze([]),
-    camera:stepBattleCamera(state.camera,displayed(state.p1),displayed(state.p2))};
+    camera:followCamera()};
   const freeze = Math.max(0, state.freeze - 1);
   // GameCtrl.resume(true) can enable actor rendering while EffectCtrl's
   // independent counter still ticks. Only a verified caller requests this.
   if (freeze > 0 && continueResidualHitstop!==true)
-    return { ...state, outerTick, animation: false, freeze, contacts: Object.freeze([]) };
-  const camera = stepBattleCamera(state.camera, displayed(state.p1), displayed(state.p2));
+    // GameCtrl renders GameState (including the camera) before the stopped-world gate.
+    return { ...state, outerTick, animation: false, freeze, contacts: Object.freeze([]),
+      camera: world.followGuardBreakCamera && state.guardBreakHitstop ? followCamera() : state.camera };
+  const camera = followCamera();
   const result = state.clock.tick({ p1Hp: state.p1.hp, p2Hp: state.p2.hp, starting,
     actionEnabled: !starting&&!settledWorld });
   // The verified initial slice excludes active attacks, hurt, close combat and
@@ -59,7 +63,7 @@ export function stepLocalDuel(state, inputs = [], world = {}) {
   }
   const tick = state.tick + 1;
   const inputLocked=starting||settledWorld||Boolean(ordinaryAtZero||contactAtZero);
-  const context = Object.freeze({ camera, stage: STAGE, tick, outerTick, allowOrdinaryGroundKo, trackQi,
+  const context = Object.freeze({ camera, stage: STAGE, tick, outerTick, mode:state.mode, allowOrdinaryGroundKo, trackQi,
     animation: result.animation, actionEnabled:!inputLocked,cpuP2CatchVerified,timeoutHpLocked:Boolean(contactAtZero) });
   const a = stepActor(state.p1, state.p2, inputLocked ? emptyInput : inputs[0] ?? emptyInput, context);
   const p1 = { ...a, renderX: a.x, renderY: a.y };
@@ -68,9 +72,16 @@ export function stepLocalDuel(state, inputs = [], world = {}) {
   const p2 = { ...b, renderX: b.x, renderY: b.y };
   const pushed = starting ? { p1, p2 } : pushBodies(p1, p2, context);
   const extra=!inputLocked?beforeContacts?.(pushed,context):null;
-  const pair = inputLocked&&!contactAtZero ? pushed : resolveContacts(pushed.p1,pushed.p2,extra?{...context,...extra}:context);
+  const contactContext=extra?{...context,...extra}:context;
+  let pair = inputLocked&&!contactAtZero ? pushed : resolveContacts(pushed.p1,pushed.p2,contactContext);
+  const detached=!inputLocked&&world.stepGroundProjectiles?.(state.ichigoGroundShots,{p1,p2},pushed,pair,contactContext);
+  if(detached)pair={...pair,...detached};
   if(pair.freeze>0)onHitstopRestart?.(pair.freeze);
   return { ...state, tick, outerTick, camera, animation: result.animation, p1: pair.p1, p2: pair.p2,
+    ...(detached?{ichigoGroundShots:detached.ichigoGroundShots}:{}),
+    ...(world.followGuardBreakCamera ? { guardBreakHitstop: pair.contacts?.some(
+      hit => hit.kind === "break" && (isIchigoGroundUGuardHit(hit) ||
+        hit.attacker === "p2" && hit.target === "p1")) === true } : {}),
     freeze: pair.freeze ?? (continueResidualHitstop===true?freeze:0), contacts: Object.freeze(pair.contacts ?? []),
     ...(pair.ko ? {phase:"ko-result",ko:pair.ko} : {}),
     ...((ordinaryAtZero||contactAtZero)?{phase:"time-over",result:Object.freeze(result.timeOver),ordinaryTimeoutWorld:true}:{}) };
@@ -84,6 +95,6 @@ export function restartLocalDuelRound(state, { createActor, verifiedDraw = false
     throw new Error("Expected original time-over return event");
   }
   state.clock.nextRound();
-  const reset = createLocalDuel({ createActor });
+  const reset = createLocalDuel({ createActor, mode:state.mode });
   return { ...reset, clock: state.clock, tick: state.tick, outerTick: state.outerTick };
 }

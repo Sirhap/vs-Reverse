@@ -31,14 +31,16 @@ const pair=(values,label)=>{
   return Object.freeze([...values]);
 };
 
-export function createStockMapSelect(maps,{now=0,latches=[],fighters,assists,mode=21}={}){
+export function createStockMapSelect(maps,{now=0,latches=[],fighters,assists,mode=21,initialMapId="random"}={}){
   if(![21,22,40].includes(mode))throw new TypeError("Unsupported original map selection mode");
   if(!Array.isArray(maps)||maps.length!==menuIds.length||
     !menuIds.every((id,i)=>maps[i]?.id===id&&Boolean(maps[i].random)===(i===0))){
     throw new TypeError("Original mode21 map order required");
   }
+  const index=menuIds.indexOf(initialMapId);
+  if(index===-1)throw new TypeError("Unknown initial map");
   const resolved=mode===40?Object.freeze(maps.map(map=>Object.freeze({...map}))):maps;
-  return finish({maps:resolved,mode,entered:now,phase:"enter",index:0,mapId:maps[0].id,selected:null,events:[],
+  return finish({maps:resolved,mode,entered:now,phase:"enter",index,mapId:maps[index].id,selected:null,events:[],
     fighters:pair(fighters,"fighters"),assists:pair(assists,"assists"),
     latch:Object.fromEntries(actions.map(k=>[k,latches[0]?.[k]===true])),
   });
@@ -50,8 +52,12 @@ function navigate(state,direction,events,via){
   state.mapId=state.maps[state.index].id;
   emit(events,{type:"map-change",via,target:direction,index:state.index,mapId:state.mapId,soundId:via==="keyboard"?223:224});
 }
-function confirm(state,events,via,random){
+function confirm(state,events,via,random,admitChoice){
   let choice=state.maps[state.index],randomDraws=0;
+  if(admitChoice&&admitChoice({seat:1,id:choice.id})!==true){
+    emit(events,{type:"selection-boundary",seat:1,id:choice.id});
+    return;
+  }
   while(choice.random){
     if(randomDraws>=randomLimit)return;
     const value=random();
@@ -67,7 +73,7 @@ function confirm(state,events,via,random){
   events.push(confirmed);
 }
 
-export function updateStockMapSelect(previous,{now,animation=false,inputs=[],pointer,random=Math.random}={}){
+export function updateStockMapSelect(previous,{now,animation=false,inputs=[],pointer,random=Math.random,admitChoice}={}){
   if(previous.mode===40&&!mode40Maps.has(previous))throw new TypeError("Expected owned Mode40 map selector");
   const state={...previous,latch:{...previous.latch}},events=[];
   if(state.phase==="enter"&&now-state.entered>=entranceMs){
@@ -79,7 +85,7 @@ export function updateStockMapSelect(previous,{now,animation=false,inputs=[],poi
     if(kind==="mouse"){
       emit(events,{type:"menu-focus",via:kind,target,soundId:223});
     }else if(kind==="click"||kind==="touch"){
-      if(target==="center")confirm(state,events,kind,random);
+      if(target==="center")confirm(state,events,kind,random,admitChoice);
       else navigate(state,target,events,kind);
     }
   }
@@ -88,7 +94,7 @@ export function updateStockMapSelect(previous,{now,animation=false,inputs=[],poi
       const pressed=Boolean(inputs[0]?.[action]),edge=pressed&&!state.latch[action];
       state.latch[action]=pressed;
       if(!edge)continue;
-      if(action==="confirm")confirm(state,events,"keyboard",random);
+      if(action==="confirm")confirm(state,events,"keyboard",random,admitChoice);
       else navigate(state,action,events,"keyboard");
     }
   }
