@@ -89,6 +89,7 @@ BGM_AUDIO = frozenset({
     "fight-bgm/ichigo.mp3",
     "fight-bgm/minren.mp3",
     "fight-bgm/city.mp3",
+    "liuhunjie/village.mp3",
 })
 
 
