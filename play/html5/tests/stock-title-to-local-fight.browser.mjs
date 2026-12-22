@@ -7,6 +7,7 @@ const url=new URL(process.env.BVN_PREVIEW_URL);
 assert(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(url.hostname));
 url.searchParams.set("mode","cpu-cold");
 url.searchParams.set("touch-menu","original");
+const keyed=process.env.BVN_MODE21_KEY_CONFIG==="1"?await import("./helpers/mode21-key-config.mjs"):null;
 const stage=label=>{if(process.env.BVN_TRACE_STAGE)console.error(label);};
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{
@@ -16,6 +17,7 @@ try{
   const errors=[];p.on("pageerror",e=>errors.push(e.message));
   const fake=Date.UTC(2026,0,1);
   await p.clock.install({time:fake});await p.clock.pauseAt(fake+1000);
+  if(keyed)await keyed.configureMode21Keys({p,coldUrl:url});
   assert((await p.goto(url.href)).ok());
   const cdp=await context.newCDPSession(p);
   const tap=async(x,y,id)=>{
@@ -53,6 +55,7 @@ try{
     (t.focus===1||t.focus==="people"),"First 2P tap did not only focus");
   await p.clock.runFor(210);
   assert.equal(await p.evaluate(()=>window.bvnCharacterSelectEvidence??null),null);
+  if(keyed)await p.keyboard.down("h");
   await menuRow("people",24);
   await titleUntil(t=>t.phase==="confirm","2P did not enter original confirmation animation");
   await p.clock.runFor(750);
@@ -74,6 +77,7 @@ try{
   const initial=await boardUntil(r=>r.verified&&r.inputReady,"Original Mode21 controls never unlocked");
   assert.deepEqual(initial.focus,[0,9]);
   assert.deepEqual(initial.seats.map(seat=>seat.hidden),[false,false]);
+  if(keyed)await keyed.checkMode21Selectors({p,board});
   const hitBeforeSelection=await board();
   assert.deepEqual(hitBeforeSelection.seats.map(s=>s.frame),[null,null]);
   await p.keyboard.down("j");
@@ -139,22 +143,24 @@ try{
   assert.deepEqual([live.r.p1.hp,live.r.p2.hp,live.r.clockTime],[1000,1000,60]);
   assert.notEqual(live.r.p2HumanInput,false);
   assert.equal(live.e.cpu??null,null,"Unexpected CPU/tape in local duel");
-  await p.keyboard.down("ArrowLeft");
+  if(keyed)await keyed.checkOldFightKeys({p,live,readBattle});
+  const move=keyed?"g":"ArrowLeft",attack=keyed?"f":"Numpad1";
+  await p.keyboard.down(move);
   stage("walk");
   const walking=await waitBattle(r=>r.p2.pose==="walk"&&Math.abs(r.p1.x-r.p2.x)<=35&&r.p2.x<live.r.p2.x,
     "Actual P2 arrow did not approach P1");
   assert.equal(walking.r.p1.x,live.r.p1.x);
-  await p.keyboard.up("ArrowLeft");
+  await p.keyboard.up(move);
   await p.clock.runFor(65);
-  await p.keyboard.down("Numpad1");
+  await p.keyboard.down(attack);
   stage("hit");
   const hit=await waitBattle(r=>r.p1.hp===980,"P2 physical J did not hit");
-  await p.keyboard.up("Numpad1");
+  await p.keyboard.up(attack);
   assert.equal(hit.r.p2.hp,1000);
   assert.equal(await p.evaluate(()=>window.__bvnMode21SameDocument),true);
   assert.deepEqual(errors,[]);
   if(process.env.BVN_MODE21_FIGHT_SCREENSHOT)
     await writeFile(process.env.BVN_MODE21_FIGHT_SCREENSHOT,await p.screenshot(),{flag:"wx"});
   console.log(JSON.stringify({scope:"stock-mode21-initial-fight",mode:21,sameDocument:true,viewport:[844,390],
-    controls:"Chromium simulated touch menu, trusted keyboard seats and P2 combat",sixJobs:true,p2HitDamage:20}));
+    controls:"Chromium simulated touch menu, trusted keyboard seats and P2 combat",sixJobs:true,p2HitDamage:20,...(keyed?{p2Move:move,p2Attack:attack,p2ColdRoute:url.search,oldKeysIgnored:true,p2HitAt:hit.r.tick}: {})}));
 }finally{await browser.close();}

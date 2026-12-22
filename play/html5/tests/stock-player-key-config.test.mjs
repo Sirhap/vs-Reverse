@@ -47,3 +47,9 @@ test("live bindings separate editable combat actions, factory confirmation and s
   const s=make("select");s.touch.clear();s.event("keydown","KeyG");assert.equal(s.input.sample()[0].attack,false);
   s.event("keydown","KeyJ");assert.equal(s.input.sample()[0].attack,true);s.input.teardown();
 });
+test("a physical numeric keypad key with NumLock off cannot become the separate HOME/END cluster",async()=>{
+  const {stockKeyEvent}=await import("../core/stock-player-key-config.mjs");
+  assert.deepEqual([stockKeyEvent({location:3,code:"Numpad1",keyCode:35}).id,
+    stockKeyEvent({type:"keyup",location:1,code:"Numpad1",keyCode:35}).id,
+    stockKeyEvent({location:0,code:"End",keyCode:35}).id],[97,97,35]);
+});

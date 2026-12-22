@@ -11,6 +11,9 @@ export const stockKeyInfo=id=>keyIds.get(id)??null;
 export function stockKeyEvent(event){
   // Flash consumes the numeric KeyboardEvent.keyCode. Browser tests or
   // engines without that legacy field can still supply the physical code.
+  // Keep the numeric keyboard seat physical. Chromium reports END (35) for
+  // Numpad1 with NumLock off; the separate six-key navigation cluster stays editable.
+  if(/^Numpad[0-9]$/.test(event.code))return byDom.get(event.code);
   return (event.keyCode?keyIds.get(event.keyCode):byDom.get(event.code))??null;
 }
 const map=values=>Object.freeze(Object.fromEntries(STOCK_KEY_ACTIONS.map((k,i)=>[k,values[i]])));
