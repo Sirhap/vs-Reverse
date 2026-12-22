@@ -15,7 +15,7 @@ import {createBattleCamera} from "./game-camera.mjs";
 import {paintStagePlanes} from "./stage-paint.mjs";
 import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
 
-const usable=new Set(["KeyA","KeyD","KeyJ","KeyK","Numpad1"]);
+const usable=new Set(["KeyA","KeyD","KeyJ","KeyK","KeyU","Numpad1"]);
 const seat=(hp,qi,actionState)=>({hp,hpMax:1000,qi,actionState:actionState??0});
 function drawCell(ctx,actor,image,cell){
   ctx.save();
@@ -32,7 +32,7 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,pause,getMus
        !transferApi.isStockTrainingBattleBuildRequest(buildRequest)||buildRequest.resources!==resources||
        buildRequest.fighters.join(",")!=="rukia,naruto"||buildRequest.mapId!=="xianshi"||
        !ownsStockBattleLoadingReceipts(resources,loadingReceipts)||transfer.overlay.frame!==26)return false;
-    const {walk,attack,secondJ,finisher,jump,hurt,cue,jumpFx,portrait}=resources.p1.rukia;
+    const {walk,attack,secondJ,finisher,groundU,jump,hurt,cue,jumpFx,portrait}=resources.p1.rukia;
     const hudPainter=createStockPracticeHudPainter(hudPack,portrait);
     if(!hudPainter)return false;
     let cover=transferApi.completeStockTrainingBattleBuild(transfer,buildRequest).state;
@@ -66,21 +66,27 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,pause,getMus
         return true;
       },
     };
-    function draw(camera,a,b,cell,image,drawFx,heavy){
+    function draw(camera,a,b,cell,image,drawFx,heavy,victimCell){
       ctx.clearRect(0,0,canvas.width,canvas.height);
       ctx.save();
       try{ctx.translate(0,heavy?.shakeY??0);
       paintStagePlanes(ctx,{layers,camera,mapBottom:stage.bottom,drawActors(world){
         drawCell(world,a,image,cell);
-        const pack=resources.p2;
-        const [source,find,pose]=b.pose==="attack"?[pack.reciprocal,findOriginalLocal2pCell,"attack"]:
-          b.pose==="hurt"?[pack.basic,findOriginalFirstJCell,"hurt"]:[pack.walk,findOriginalWalkCell,"stand"];
-        const enemy=find(source,"naruto",pose,pose==="stand"?1:b.frame);
-        if(!enemy)throw new Error("Missing verified Naruto frame: "+b.frame);
-        drawCell(world,b,source.images.naruto,enemy);drawFx(world);
+        if(victimCell)drawCell(world,b,victimCell.image,victimCell.cell);
+        else{
+          const pack=resources.p2;
+          const [source,find,pose]=b.pose==="attack"?[pack.reciprocal,findOriginalLocal2pCell,"attack"]:
+            b.pose==="hurt"?[pack.basic,findOriginalFirstJCell,"hurt"]:[pack.walk,findOriginalWalkCell,"stand"];
+          const enemy=find(source,"naruto",pose,pose==="stand"?1:b.frame);
+          if(!enemy)throw new Error("Missing verified Naruto frame: "+b.frame);
+          drawCell(world,b,source.images.naruto,enemy);
+        }
+        drawFx(world);
       }});
       }finally{ctx.restore();}
       hud=hudPainter(ctx,hudState);
+      if(heavy?.skillShine){ctx.save();ctx.globalCompositeOperation="darken";ctx.globalAlpha=heavy.skillShine;
+        ctx.fillStyle="#2ab3fb";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore();}
       if(heavy?.shine){ctx.save();ctx.globalCompositeOperation="lighter";ctx.globalAlpha=heavy.shine;
         ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore();}
       if(cover.overlay.attached)paintTransition(cover.overlay);
@@ -95,7 +101,7 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,pause,getMus
       controls.removeAttribute("data-training-paused");canvas.removeAttribute("data-practice-pause");
       if(toggle)toggle.hidden=true;if(oldLabel)canvas.setAttribute("aria-label",oldLabel);
     }
-    const session=startRukiaNarutoPracticePreview({canvas,controls,camera,stand:walk,attack,secondJ,finisher,jump,rukiaHurt:hurt,cue,
+    const session=startRukiaNarutoPracticePreview({canvas,controls,camera,stand:walk,attack,secondJ,finisher,groundU,jump,rukiaHurt:hurt,cue,
       effect:narutoFx,jumpFx,dispose:teardown,draw,training,getSfxGain});
     active=session;
     for(const [button] of buttons)button.hidden=!usable.has(button.dataset.key);

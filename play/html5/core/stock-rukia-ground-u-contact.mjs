@@ -1,6 +1,6 @@
-// BVN 3.3 first-form Rukia neutral ground U, bounded to the clean original
-// birth-position opponent. No HP mutation, fly controller, guard or FX owner.
-import {STOCK_RUKIA_GROUND_U,isStockRukiaGroundUState,isStockRukiaGroundUReceipt} from "./stock-rukia-ground-u.mjs";
+// BVN 3.3 neutral ground U on a warm standing Naruto. Diagnostic positions
+// remain separately pinned; the live match supplies actual positions and HP.
+import {STOCK_RUKIA_GROUND_U,isStockRukiaGroundUState,isStockRukiaGroundUReceipt,isStockRukiaPracticeGroundUMotion} from "./stock-rukia-ground-u.mjs";
 import {STOCK_RUKIA_AIR_U_HIT} from "./stock-rukia-air-u-contact.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {stockSecondJWorldRect,stockSecondJIntersection} from "./stock-second-j.mjs";
@@ -60,24 +60,37 @@ function matchesMotion(a,r,victim,owner){
     r.sourceFrame===a.frame&&["tick","phase","x","y","facing","vecX","vecY","actionState","qi"].every(k=>r[k]===a[k]);
 }
 
-function warmTarget(v,s){
+function warmStanding(v){
   return v?.fighterId==="naruto"&&v.actorSymbol===737&&v.alive===true&&v.grounded===true&&
-    v.x===s.targetBirth.x&&v.y===playerBottom&&v.facing===-1&&v.frame===1&&v.cachedBodyFrame===1&&
+    Number.isFinite(v.x)&&v.y===playerBottom&&(v.facing===1||v.facing===-1)&&v.frame===1&&v.cachedBodyFrame===1&&
     v.actionLabel==="站立"&&v.actionState===0&&v.hitGap===0&&v.canBeHit===true&&v.allowLoseHP===true&&
     v.defending===false&&v.steel===false&&v.hurtOverride===false&&v.defenseRate===1&&v.flatDefense===0&&
-    v.hp===(s.proof==="after-air-links"?s.linkOrigin.targetHp:1000)&&v.hpMax===1000;
+    v.hpMax===1000&&Number.isFinite(v.hp)&&v.hp>STOCK_RUKIA_GROUND_U_HIT.hitVO.power&&v.hp<=v.hpMax;
 }
 
 export function readStockRukiaGroundUContact({
   attacker,receipt,victim,victimOwner,animationTick,opposingPair,counterContact,
 }={}){
   if(animationTick!==true||opposingPair!==true||counterContact!==false||!matchesMotion(attacker,receipt,victim,victimOwner)||
-     !warmTarget(victim,attacker))return null;
+     !warmStanding(victim)||victim.x!==attacker.targetBirth.x||victim.facing!==-1||
+     victim.hp!==(attacker.proof==="after-air-links"?attacker.linkOrigin.targetHp:1000))return null;
+  const firstContact=attacker.proof==="after-air-links"?342:attacker.proof==="from-spawn-j3"?344:345;
+  return attacker.frame===firstContact?intersectContact(attacker,victim):null;
+}
+
+/** Distinct from the tightly bounded reproducibility fixtures above. The
+ * caller supplies its own warm live target, never substitutes a birth state. */
+export function readStockRukiaPracticeGroundUContact({attacker,receipt,victim,animationTick,opposingPair,counterContact}={}){
+  if(animationTick!==true||opposingPair!==true||counterContact!==false||
+     !isStockRukiaPracticeGroundUMotion(attacker,receipt)||!warmStanding(victim))return null;
+  return intersectContact(attacker,victim);
+}
+
+function intersectContact(attacker,victim){
   const attackRect=stockSecondJWorldRect(readStockRukiaGroundUMarker(attacker.frame),attacker);
   const bodyRect=stockSecondJWorldRect(targetBody,victim);
   const hitRect=stockSecondJIntersection(attackRect,bodyRect);
-  const firstContact=attacker.proof==="after-air-links"?342:attacker.proof==="from-spawn-j3"?344:345;
-  if(!hitRect||attacker.frame!==firstContact)return null;
+  if(!hitRect)return null;
   const {hitVO,effect,ownerQiDelta,targetQiDelta}=STOCK_RUKIA_GROUND_U_HIT;
   const snapshot=a=>Object.freeze({
     fighterId:a.fighterId,actorSymbol:a.actorSymbol,x:a.x,y:a.y,facing:a.facing,frame:a.frame,

@@ -1,3 +1,6 @@
+import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
+import {isStockRukiaGroundUContact} from "./stock-rukia-ground-u-contact.mjs";
+import {isOriginalRukiaTrainingSkill} from "./original-rukia-training-skill.mjs";
 import {createStockRukiaHeavyHitFx} from "./stock-rukia-heavy-hit-fx.mjs";
 // Native private two-seat drill. Sequential original J1s only; no
 // simultaneous arbitration, stage loading, series results or live roster.
@@ -11,41 +14,49 @@ import {createFirstJFx} from "./first-j-fx-playback.mjs";
 import {groundJumpFxSource} from "./original-stock-ground-jump-fx.mjs";
 
 export function startRukiaNarutoPracticePreview({
-  canvas,controls,hpOutput,playerHp,camera,stand,attack,secondJ=null,finisher=null,jump,rukiaHurt,cue,effect,jumpFx,dispose,draw,guard=null,guardMedia=null,staminaOutput=null,training=null,getSfxGain,
+  canvas,controls,hpOutput,playerHp,camera,stand,attack,secondJ=null,finisher=null,groundU=null,jump,rukiaHurt,cue,effect,jumpFx,dispose,draw,guard=null,guardMedia=null,staminaOutput=null,training=null,getSfxGain,
 }){
+  if(groundU&&(!training||!isOriginalRukiaTrainingSkill(groundU)))throw new TypeError("Signed training Ground U required");
   const allowGuard=!!guard;
-  let current=createStockRukiaNarutoPractice({idleChildFrame:stand.initialChildFrame,allowGuard,training:!!training,allowChain:!!(training&&secondJ),allowFinisher:!!(training&&finisher)});
+  let current=createStockRukiaNarutoPractice({idleChildFrame:stand.initialChildFrame,allowGuard,training:!!training,allowChain:!!(training&&secondJ),allowFinisher:!!(training&&finisher),allowGroundU:!!groundU});
   let ready=false,pending=[],rows=Object.freeze([]),painted=null,dust=[];
   const lifecycle=new AbortController();
   const enabled=()=>ready&&!training?.paused();
   const touch=bindSampledTouchControls(controls,{enabled,bufferTaps:false});
-  const input=bindLocalDuelInput(window,{touch,enabled});
-  const voices=createLocalRoundAudio({72:cue,58:effect.audio.swing,3:effect.audio.hit,...jumpFx.audio,...finisher?.cues,...finisher?.heavy.audio,...(allowGuard?{14:guardMedia.audio.contact}:{})},[72,58,3,7,17,...(allowGuard?[14]:[]),...(finisher?[142,143,9,1]:[])],{getSfxGain});
-  let heavy=null;
+  const input=bindLocalDuelInput(window,{touch,enabled,p1Skill:!!groundU});
+  const voices=createLocalRoundAudio({72:cue,58:effect.audio.swing,3:effect.audio.hit,...jumpFx.audio,...finisher?.cues,...finisher?.heavy.audio,...groundU?.audio,...(allowGuard?{14:guardMedia.audio.contact}:{})},[72,58,3,7,17,...(allowGuard?[14]:[]),...(finisher?[142,143,9,1]:[]),...(groundU?[77,82,1,6,16,22]:[])],{getSfxGain});
+  let heavy=null,skillShine=0;
+  const groundFx=groundU?createStockHitEffectTrack(e=>e.source===679?groundU.readImpact(e.age):
+    groundU.readFloor(e.source===543?"normal-floor":"low-floor",e.age)):null;
   const hit=createFirstJFx({frames:effect.frames,atlas:effect.atlas,hitType:2,
     guardFrames:guardMedia?.layout.contact,guardAtlas:guardMedia?.images.contact,
     play:id=>{if(id==="hit")voices.play(3);else if(id==="contact"&&allowGuard)voices.play(14);}});
   for(let i=0;i<90;i++)camera=stepBattleCamera(camera,current.p1,current.p2);
-  const keyUnlock=new Set(["KeyJ","KeyK","KeyS","Numpad1"]);
+  const keyUnlock=new Set(["KeyJ","KeyK","KeyS","Numpad1",...(groundU?["KeyU"]:[])]);
   const unlock=e=>{if(e.isTrusted&&(e.type!=="keydown"||keyUnlock.has(e.code)))voices.unlock();};
   window.addEventListener("keydown",unlock,{signal:lifecycle.signal});
   controls.addEventListener("pointerdown",unlock,{signal:lifecycle.signal});
 
   function paint(){
     const {p1:a,p2:b}=current;
-    const kind=a.pose==="hurt"?"hurt":current.p1Mode==="guard"?"guard":current.p1Mode==="jump"&&a.frame!==1?"jump":
+    const kind=current.p1Mode==="ground-u"?"ground-u":a.pose==="hurt"?"hurt":current.p1Mode==="guard"?"guard":current.p1Mode==="jump"&&a.frame!==1?"jump":
       current.p1Mode==="j3"?"finish":current.p1Mode==="j2"?"chain":a.pose==="attack"?"attack":a.pose==="walk"?"walk":"stand";
-    const pack=kind==="hurt"?rukiaHurt:kind==="guard"?guard:kind==="jump"?jump:kind==="finish"?finisher.finish:kind==="chain"?secondJ:kind==="attack"?attack:stand;
+    const pack=kind==="ground-u"?groundU.art:kind==="hurt"?rukiaHurt:kind==="guard"?guard:kind==="jump"?jump:kind==="finish"?finisher.finish:kind==="chain"?secondJ:kind==="attack"?attack:stand;
     const slash=kind==="finish"?finisher.slash.find(a.frame):null;
-    const cell=slash??pack.find(kind,kind==="stand"?a.idleChildFrame??2:a.frame);
+    const cell=slash??(kind==="ground-u"?pack.find(a.frame):pack.find(kind,kind==="stand"?a.idleChildFrame??2:a.frame));
     if(!cell)throw new Error("Missing signed two-seat Rukia pose");
+    const flying=current.p2Mode==="ground-u-fly"&&b.frame!==1;
+    const victimCell=flying?groundU.victimCell(b.frame,b.childFrame??0):null;
+    if(flying&&!victimCell)throw new Error("Missing signed ordinary fly frame "+b.frame);
+    const heavyScreen=heavy?.read(),groundScreen=groundFx?.witness();
     draw(camera,a,b,cell,slash?.image??pack.image,world=>{
       for(const d of dust){
         const p=groundJumpFxSource[d.key],frame=Math.max(1,d.age);
         if(frame<=p.visible)world.drawImage(jumpFx.images[d.key],(frame-1)*p.w,0,p.w,p.h,d.x+p.x,d.y+p.y,p.w,p.h);
       }
-      hit.draw(world);heavy?.draw(world);
-    },heavy?.read());
+      hit.draw(world);heavy?.draw(world);groundFx?.draw(world);
+    },groundFx?{shakeY:(heavyScreen?.shakeY??0)+groundScreen.shakeY,shine:Math.max(heavyScreen?.shine??0,groundScreen.shine),
+      skillShine:skillShine/100}:heavyScreen,victimCell);
     if(hpOutput)hpOutput.value=String(b.hp);if(playerHp)playerHp.value=String(a.hp);if(staminaOutput)staminaOutput.value=String(a.energy);
     painted=Object.freeze({rukiaFrame:a.frame,narutoFrame:b.frame,rukiaX:a.x,narutoX:b.x,rukiaHp:a.hp,narutoHp:b.hp,stamina:a.energy??null});
     if(pending.length){rows=Object.freeze([...rows,...pending].slice(-700));pending=[];}
@@ -55,25 +66,37 @@ export function startRukiaNarutoPracticePreview({
       if(training&&!training.beforeWorld(current,animation))return;
       const [p1,p2]=input.sample();
       if(animation)dust=dust.map(d=>({...d,age:d.age+1})).filter(d=>d.age<9);
-      if(heavy||current.freeze<=1)camera=stepBattleCamera(camera,current.p1,current.p2);
+      if(heavy||current.p2Mode==="ground-u-fly"||current.freeze<=1)camera=stepBattleCamera(camera,current.p1,current.p2);
       const {state,receipt}=stepStockRukiaNarutoPractice(current,{p1,p2:{
         attack:p2.attack,left:p2.left,right:p2.right,up:p2.up,down:p2.down,jump:p2.jump,
       }},{animation,camera:{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect}});
       if(!isStockRukiaNarutoPracticeReceipt(receipt))throw new Error("Two-seat source receipt required");
       current=state;
-      heavy?.advance(animation);
+      heavy?.advance(animation);groundFx?.advance(animation);
+      if(skillShine>0){skillShine-=2;if(skillShine<=5)skillShine=0;}
       let hitUpdated=false;
       for(const e of receipt.events){
         if(Object.hasOwn(groundJumpFxSource,e.type)){
           const d=groundJumpFxSource[e.type];
           if(d.sound!==e.soundId||d.symbol!==e.effectId)throw new Error("Wrong original jump event");
           dust.push({key:e.type,age:0,x:state.p1.x,y:state.p1.y});voices.play(d.sound);
+        }else if(e.type==="ground-u-shine"){
+          if(!groundU||e.color!==0x2ab3fb||e.alpha!==.2)throw new Error("Unexpected Rukia ground U shine");
+          skillShine=16;
+        }else if(e.type==="hurt-fly-voice"){
+          if(!receipt.groundUContact||e.soundId!==1||e.probability!==1)throw new Error("Unexpected ordinary fly voice");
+          if(!voices.isPlaying(1)&&Math.random()<e.probability)voices.play(1);
+        }else if(e.type==="normal-floor"||e.type==="low-floor"){
+          const normal=e.type==="normal-floor",cue=e.effects[0];
+          if(!groundFx||cue?.symbol!==(normal?543:261)||cue.soundId!==(normal?16:22))throw new Error("Unexpected ordinary floor effect");
+          groundFx.mark({source:cue.symbol,x:e.x,y:e.y,age:0,add:false});groundFx.startShake(e.shakeY,500);voices.play(cue.soundId);
         }else if(e.type==="swing"){
-          if(![58,72].includes(e.soundId)&&!(finisher&&e.chain==="j3"&&[142,143].includes(e.soundId)))throw new Error("Wrong original two-seat swing cue");
+          if(!(groundU&&e.chain==="ground-u"&&[77,82].includes(e.soundId))&&![58,72].includes(e.soundId)&&!(finisher&&e.chain==="j3"&&[142,143].includes(e.soundId)))throw new Error("Wrong original two-seat swing cue");
           voices.play(e.soundId);
         }else if(e.type==="contact"||e.type==="block"){
           if(hitUpdated)throw new Error("Unadmitted simultaneous contacts");
-          if(receipt.heavyContact){
+          if(receipt.groundUContact)hit.advance({animation});
+          else if(receipt.heavyContact){
             heavy=createStockRukiaHeavyHitFx(finisher.heavy,voices.play);
             if(!heavy.begin(receipt.heavyContact))throw new Error("Unverified Rukia J3 contact");
             hit.advance({animation});
@@ -81,13 +104,25 @@ export function startRukiaNarutoPracticePreview({
           hitUpdated=true;
         }
       }
+      // Source victim voice is dispatched before the randomized Type-5 spark.
+      const groundHit=receipt.groundUContact;
+      if(groundHit){
+        if(!groundFx||!isStockRukiaGroundUContact(groundHit))throw new Error("Unverified Rukia ground U contact");
+        const effect=groundHit.effect;
+        groundFx.mark({source:effect.symbolId,...groundHit.hitCenter,
+          rotation:Math.trunc(Math.random()*360),age:0,add:true});
+        groundFx.flash(effect.shine.alpha);groundFx.startShake(effect.shake.y,effect.freezeMs);voices.play(effect.soundId);
+      }
       if(!hitUpdated)hit.advance({animation});
+      const skillFx=groundFx?.witness();
       const {p1:a,p2:b}=current;
       pending.push(Object.freeze({world,animation,freeze:state.freeze,p1Mode:state.p1Mode,p2Mode:state.p2Mode,
         p1:Object.freeze({x:a.x,y:a.y,facing:a.facing,frame:a.frame,pose:a.pose,phase:a.phase??null,hp:a.hp,vecX:a.vecX??0,energy:a.energy??null,defenseActive:!!a.defenseActive,defenseHiting:!!a.defenseHiting}),
-        p2:Object.freeze({x:b.x,y:b.y,facing:b.facing,frame:b.frame,pose:b.pose,hp:b.hp,vecX:b.vecX??0}),
-        held:Object.freeze({left:p1.left,right:p1.right,k:p1.jump,j:p1.attack,s:p1.down,p2J:p2.attack}),events:receipt.events,
-        contact:receipt.contact??null,...(training?{restore:receipt.restore}:{}),fx:hit.witness(),...(finisher?{heavyFx:heavy?.read()??null}:{})}));
+        p2:Object.freeze({x:b.x,y:b.y,facing:b.facing,frame:b.frame,pose:b.pose,hp:b.hp,vecX:b.vecX??0,...(groundU?{childFrame:b.childFrame??null,phase:b.phase??null,inAir:b.inAir===true,vecY:b.vecY??0}:{})}),
+        held:Object.freeze({left:p1.left,right:p1.right,k:p1.jump,j:p1.attack,s:p1.down,...(groundU?{u:p1.skill}:{}),p2J:p2.attack}),events:receipt.events,
+        contact:receipt.contact??null,...(training?{restore:receipt.restore}:{}),
+        ...(groundU?{groundUContact:groundHit??null,groundImpactFx:skillFx.effects.find(e=>e.source===679)??null,
+          groundFloorFx:skillFx.effects.filter(e=>e.source!==679),groundShine:skillShine}:{}),fx:hit.witness(),...(finisher?{heavyFx:heavy?.read()??null}:{})}));
     },onPaint:paint,onResetInput:input.reset,
   });
   const read=()=>Object.freeze({

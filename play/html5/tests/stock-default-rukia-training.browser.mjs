@@ -7,6 +7,7 @@ const url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost","[::1]"].includes(url.hostname)&&!url.search&&!url.hash);
 const bad=process.env.BVN_RUKIA_DAMAGED==="1",touchCombat=process.env.BVN_RUKIA_TOUCH==="1";
 const verifyChain=process.env.BVN_RUKIA_J2==="1",verifyFinisher=process.env.BVN_RUKIA_J3==="1";
+const verifyGroundU=process.env.BVN_RUKIA_GROUND_U==="1",badU=process.env.BVN_RUKIA_GROUND_U_DAMAGED==="1";
 const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{
   const c=await b.newContext({hasTouch:true,isMobile:true,viewport:{width:844,height:390},serviceWorkers:"block"});
@@ -21,12 +22,16 @@ try{
     Object.defineProperty(window,"__rukiaHeavyVoices",{get:()=>heavy.slice()});
     Object.defineProperty(window,"__rukiaSwingStarts",{get:()=>count});
   });
+  if(verifyGroundU){
+    const {recordNeutralUVoices}=await import("./helpers/verify-rukia-ground-u.mjs");
+    await c.addInitScript(recordNeutralUVoices);
+  }
   const p=await c.newPage(),errors=[],failed=[],requests=new Set();
   p.on("pageerror",e=>errors.push(e.message));
   await c.route("**/*",route=>{
     const u=new URL(route.request().url());requests.add(u.pathname);
     if(u.origin!==url.origin||u.pathname.endsWith(".swf"))return route.abort();
-    if(bad&&u.pathname.endsWith("/stock-rukia-first-j/manifest.json")){
+    if((bad&&u.pathname.endsWith("/stock-rukia-first-j/manifest.json"))||(badU&&u.pathname.endsWith("/stock-rukia-ground-u-audio/manifest.json"))){
       failed.push(u.pathname);return route.fulfill({status:200,contentType:"application/json",body:"{}"});
     }
     return route.continue();
@@ -67,11 +72,11 @@ try{
   await middle(village.s.zones.left);
   const city=await until(w=>w.s?.stage==="map"&&w.s.map==="xianshi","City re-selected");
   await middle(city.s.zones.center);
-  if(bad){
+  if(bad||badU){
     await until(w=>failed.length&&(!w.s.loading||w.s.loading.phase==="failed"||w.s.loading.error||w.s.boundary),
       "Invalid Rukia sheet rejected");
     await p.clock.runFor(1800);assert(!(await state()).g);
-    console.log(JSON.stringify({rejectedCorruptFirstJ:true,battleCreated:false}));
+    console.log(JSON.stringify({rejectedCorruptAsset:failed[0],battleCreated:false}));
   }else{
     const loaded=await until(w=>w.s.events?.length===6,"Six authentic load callbacks");
     assert.deepEqual(loaded.s.events,["rukia","naruto","kon","garra","xianshi",null]);
@@ -94,6 +99,10 @@ try{
     async function approach(){
       await down("d");const close=await until(w=>w.g.r.held.right&&w.g.r.p2.x-w.g.r.p1.x<=40,"walk into range",{step:5});
       await up("d");await until(idle,"settled");assert(close.g.r.p1.x>ready.g.r.p1.x);
+    }
+    if(verifyGroundU){
+      const {verifyRukiaGroundU}=await import("./helpers/verify-rukia-ground-u.mjs");
+      await verifyRukiaGroundU({p,until,down,up});await until(w=>idle(w)&&w.g.r.p2.hp===1000,"U recovery");
     }
     if(verifyFinisher){
       const {verifyRukiaJ3}=await import("./helpers/verify-rukia-ground-j3.mjs");

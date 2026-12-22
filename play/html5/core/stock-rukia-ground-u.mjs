@@ -1,6 +1,6 @@
 // Canonical #499 neutral ground U 招1, authored stationary motion only.
-// The stationary target is Naruto at the original Xianshi P2 birth. No
-// contact resolver, projectile or directional skill.
+// Diagnostic entries retain their target proofs. The live floor entry needs
+// only a real walk owner. No contact resolver, projectile or directional skill.
 import {readStockRukiaWalkBody} from "./stock-rukia-walk.mjs";
 import {STOCK_RUKIA_J1,isStockRukiaJ1FromSpawn,stepStockRukiaJ1} from "./stock-rukia-j1.mjs";
 import {STOCK_RUKIA_J3,isStockRukiaJ3FromSpawn,stepStockRukiaJ3} from "./stock-rukia-j3.mjs";
@@ -18,7 +18,7 @@ export const STOCK_RUKIA_GROUND_U=Object.freeze({
   marker:Object.freeze({341:marker(71971,541),342:marker(103958,548),343:marker(148775,556),
     344:marker(179240,563),345:marker(238180,574)}),
 });
-const U=STOCK_RUKIA_GROUND_U,owners=new WeakSet(),receipts=new WeakSet();
+const U=STOCK_RUKIA_GROUND_U,owners=new WeakSet(),receipts=new WeakMap();
 const targetBirth=Object.freeze({fighterId:"naruto",actorSymbol:737,frame:1,
   x:XIANSHI_STAGE.p2pos.x,y:XIANSHI_STAGE.playerBottom,facing:-1});
 const fixedNaruto=stockSecondJWorldRect(readStockFirstJFrame("naruto",1).body,targetBirth);
@@ -26,6 +26,7 @@ const unsupported=["left","right","up","down","jump","attack","dash","super","as
 const ev=(type,data={})=>Object.freeze({type,...data});
 export const isStockRukiaGroundUState=s=>owners.has(s);
 export const isStockRukiaGroundUReceipt=r=>receipts.has(r);
+export const isStockRukiaPracticeGroundUMotion=(a,r)=>a?.proof==="practice-floor"&&receipts.get(r)===a;
 
 function far(actor){
   return Object.values(U.marker).every(rect=>!stockSecondJIntersection(stockSecondJWorldRect(rect,actor),fixedNaruto));
@@ -41,7 +42,7 @@ function finish(s,events){
     x:s.x,y:s.y,facing:s.facing,vecX:0,vecY:0,actionState:s.actionState,qi:s.qi,
     ...(s.grantFrame!==undefined?{grantFrame:s.grantFrame,chainEntrySpend:s.chainEntrySpend}:{}),
     ...(s.chainOrigin?{chainOrigin:s.chainOrigin}:{}),...(s.linkOrigin?{linkOrigin:s.linkOrigin}:{}),events:Object.freeze(events)});
-  receipts.add(receipt);
+  receipts.set(receipt,state);
   return Object.freeze({state,receipt});
 }
 
@@ -56,10 +57,10 @@ function enter(walk,held,proof,{
   try{readStockRukiaWalkBody(walk);}catch{return null;}
   if(proof==="far"){
     if(!far(walk))return null;
-  }else if(walk.x!==XIANSHI_STAGE.p1pos.x||walk.facing!==1||!Number.isInteger(walk.idleFacingTicks)||
-           walk.idleFacingTicks<=0||walk.idleFacingTicks>5)return null;
+  }else if(proof==="from-spawn"&&(walk.x!==XIANSHI_STAGE.p1pos.x||walk.facing!==1||!Number.isInteger(walk.idleFacingTicks)||
+           walk.idleFacingTicks<=0||walk.idleFacingTicks>5))return null;
   let s={id:"rukia",fighterId:"rukia",actorSymbol:499,phase:"ground-u",pose:"ground-u",
-    frame:U.entry,actionLabel:U.actionLabel,actionState:11,proof,targetBirth,x:walk.x,y:walk.y,facing:walk.facing,
+    frame:U.entry,actionLabel:U.actionLabel,actionState:11,proof,...(proof!=="practice-floor"?{targetBirth}:{}),x:walk.x,y:walk.y,facing:walk.facing,
     vecX:0,vecY:0,qi,tick:walk.tick+1};
   const events=[ev("ground-u-request",{frame:U.entry})];
   if(animation)s=animate(s,events);
@@ -68,6 +69,12 @@ function enter(walk,held,proof,{
 
 export function enterStockRukiaGroundU(walk,held={},options={}){
   return enter(walk,held,"far",options);
+}
+
+/** Independently owned floor motion for the live two-seat match. No birth
+ * target, assumed overlap frame, or positional proof from a diagnostic. */
+export function enterStockRukiaPracticeGroundU(walk,held={},options={}){
+  return enter(walk,held,"practice-floor",options);
 }
 
 /** Fixed from-spawn motion provenance, not an assertion of impact. A cold

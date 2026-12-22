@@ -19,18 +19,19 @@ function freeze(value){
 
 export function isVerifiedOriginalGarraEffects(pack){return own.has(pack);}
 
-export async function loadOriginalGarraEffects(){
-  if(url.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle)return absent();
+async function loadEffects(keys,signal){
+  if(url.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||signal?.aborted)return null;
   const images=Object.create(null);
   try{
-    const fetch=(file,mime,count)=>readWinnerAssetBytes(new URL(file,url),mime,count);
+    const fetch=(file,mime,count)=>readWinnerAssetBytes(new URL(file,url),mime,count,{signal});
     const raw=await fetch("manifest.json","application/json",20000);
-    if(await winnerDigest(raw)!==pin)return absent();
+    if(await winnerDigest(raw)!==pin)return null;
     const manifest=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(raw));
     if(manifest.schema!=="bvn33-stock-garra-effects/v1"||manifest.effectFpsDefault!==30||
         manifest.source.effectSha256!==expectedSource||manifest.konFlashReuseSymbol!==842||
-        Object.keys(manifest.effects).length!==2)return absent();
-    for(const [key,s] of Object.entries(specifications)){
+        Object.keys(manifest.effects).length!==2)return null;
+    for(const key of keys){
+      const s=specifications[key];
       const fx=manifest.effects[key],art=fx.art;
       if(fx.symbolId!==s.symbol||fx.sourceFrameCount!==s.sourceCount||fx.lastVisibleSourceFrame!==s.visible||
           fx.removeAtAnimateCallback!==s.sourceCount-1||fx.firstAnimateRepeatsFirstVisible!==true||
@@ -48,18 +49,40 @@ export async function loadOriginalGarraEffects(){
       const image=images[key]=await createImageBitmap(new Blob([bytes],{type:"image/png"}));
       if(image.width!==art.width||image.height!==art.height)throw new Error("Unexpected Garra original decoded size");
     }
+    if(signal?.aborted)throw new Error("Cancelled effect selection");
+    let disposed=false;
     const pack=Object.freeze({state:"verified",manifest:freeze(manifest),images:Object.freeze(images),
-      dispose(){if(own.delete(pack))for(const bitmap of Object.values(images))bitmap.close();}});
-    own.add(pack);return pack;
+      dispose(){if(disposed)return;disposed=true;own.delete(pack);for(const bitmap of Object.values(images))bitmap.close();}});
+    return pack;
   }catch{
     for(const bitmap of Object.values(images))bitmap.close();
-    return absent();
+    return null;
   }
+}
+
+export async function loadOriginalGarraEffects(){
+  const pack=await loadEffects(Object.keys(specifications));
+  if(!pack)return absent();
+  own.add(pack);return pack;
+}
+
+// Ordinary fighter Type-5 contact has the same #679 clip, not a #776 portal.
+// Never brand this subset as the full Garra capability.
+export async function loadOriginalType5Impact({signal}={}){
+  const pack=await loadEffects(["hit-type5"],signal);
+  if(!pack)return null;
+  let live=true;
+  return Object.freeze({read:age=>live?sample(pack,"hit-type5",age):null,
+    dispose(){if(live){live=false;pack.dispose();}}});
 }
 
 /** age 0 is start(); age 1 repeats F1, as in stock EffectView.renderAnimate(). */
 export function readOriginalGarraEffectFrame(pack,kind,age){
-  if(!own.has(pack)||!Object.hasOwn(specifications,kind)||!Number.isSafeInteger(age)||age<0)return null;
+  if(!own.has(pack)||!Object.hasOwn(specifications,kind))return null;
+  return sample(pack,kind,age);
+}
+function sample(pack,kind,age){
+  if(!Number.isSafeInteger(age)||age<0)return null;
   const fx=pack.manifest.effects[kind];
   if(age>=fx.removeAtAnimateCallback)return null;
   const frame=Math.max(1,age);

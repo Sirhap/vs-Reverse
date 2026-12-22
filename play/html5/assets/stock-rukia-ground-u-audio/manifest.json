@@ -1,0 +1,40 @@
+{
+  "schema": "bvn33-stock-rukia-ground-u-audio/v1",
+  "source": {
+    "sha256": "2989b595111317dbbb08d9e7c587f9950f6d6a87be6988ca0ea6158fd39fcd0a",
+    "outerFrame": 2,
+    "actorId": 499
+  },
+  "startSounds": [
+    {
+      "file": "rukia-ground-u-77.wav",
+      "actorFrame": 339,
+      "soundId": 77,
+      "rate": 44100,
+      "channels": 2,
+      "pcmFrames": 25344,
+      "sourcePCMFrames": 25344,
+      "startSoundInPoint44": 0,
+      "decodedPCMFrames": 25344,
+      "swfSeekSamples": 0,
+      "sourceMp3Sha256": "7a18b2b947a39a55b6870fd67f943dcdd932351c434e6f1ccd2a92802379f9ca",
+      "byteLength": 101420,
+      "sha256": "55d5953b09834587dd5f2fb739a19ccf546a814341e6763c2e1333a258d6e04f"
+    },
+    {
+      "file": "rukia-ground-u-82.wav",
+      "actorFrame": 341,
+      "soundId": 82,
+      "rate": 22050,
+      "channels": 1,
+      "pcmFrames": 11291,
+      "sourcePCMFrames": 12691,
+      "startSoundInPoint44": 2800,
+      "decodedPCMFrames": 15552,
+      "swfSeekSamples": 1633,
+      "sourceMp3Sha256": "f1a6eb58546d7139ad2233080554e483ac91eb99a6d21c617a75bc4a633aa3a6",
+      "byteLength": 22626,
+      "sha256": "9f6dcd62d315028b4e558977da98f9ef6214505b474fe3de069b331b8fefc674"
+    }
+  ]
+}

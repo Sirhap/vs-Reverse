@@ -42,7 +42,7 @@ export function beginStockNarutoGroundUFly(target,contact){
      target.grounded!==true||target.alive!==true||target.hitGap!==0||target.canBeHit!==true||
      target.y!==XIANSHI_STAGE.playerBottom||target.x!==victim.x||target.y!==victim.y||
      target.facing!==victim.facing||target.hp!==contact.hpBefore||contact.hpAfter<=0||
-     contact.hpBefore-contact.hpAfter!==(ichigo?contact.rawDamage:100)||contact.hurtVelocity.x!==(ichigo?-3*victim.facing:10)||contact.hurtVelocity.y!==0)return null;
+     contact.hpBefore-contact.hpAfter!==(ichigo?contact.rawDamage:100)||contact.hurtVelocity.x!==(ichigo?-3*victim.facing:10*contact.attacker.facing)||contact.hurtVelocity.y!==0)return null;
   consumed.add(contact);
   const {x,y}=target;
   return finish({

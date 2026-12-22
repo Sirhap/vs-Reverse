@@ -57,7 +57,7 @@ const konRoles=Object.freeze(["actor-timeline","actor-and-effect-audio","portal-
 const fixedSeatIdentity=Object.freeze({1:"ichigo",2:"naruto"});
 const roleIds=Object.freeze({
   ichigo:Object.freeze(["idle","walk","jump","first-j","second-j","standing-hurt"]),
-  rukia:Object.freeze(["idle","walk","jump","first-j","second-j","third-j","standing-hurt","hud-portrait"]),
+  rukia:Object.freeze(["idle","walk","jump","first-j","second-j","third-j","ground-u","standing-hurt","hud-portrait"]),
   naruto:Object.freeze(["idle","walk","jump","first-j","ground-guard","standing-hurt"]),
 });
 
