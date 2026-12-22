@@ -1,5 +1,5 @@
-// Verified noncold title and actual source Mode40 selection; no combat admission.
-// This starts on the acknowledged title, not original cold Logo/UPDATE.
+// Verify the native Mode40 route through selection, loading and actual combat.
+// BVN_DEFAULT_ENTRY=1 also verifies the published cold homepage with no query parameters.
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {setTimeout as sleep} from "node:timers/promises";
@@ -8,8 +8,9 @@ import {writeFile} from "node:fs/promises";
 const {chromium}=createRequire(import.meta.url)("playwright");
 const url=new URL(process.env.BVN_PREVIEW_URL);
 assert(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(url.hostname));
-url.searchParams.set("mode","training-fight");
-url.searchParams.set("touch-menu","original");
+const defaultEntry=process.env.BVN_DEFAULT_ENTRY==="1";
+if(defaultEntry)assert.equal(url.search,"");
+else {url.searchParams.set("mode","training-fight");url.searchParams.set("touch-menu","original");}
 const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{
   const c=await b.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:"block"});
@@ -57,15 +58,26 @@ try{
     }]});
     await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
   };
-  const start=await until(w=>w.title,"Original title did not build");
-  assert.equal(start.ready,"native-html5");
-  assert(!start.title.titleInput&&!start.select&&!start.battle);
-  assert.deepEqual(start.audio,[]);
+  let idle;
+  if(defaultEntry){
+    const settled=await until(w=>w.title?.boot?.button&&Math.abs(w.title.boot.panelY-100)<.01&&w.title.rootFrame===50,"Default Logo/UPDATE did not settle");
+    const button=settled.title.boot.button;
+    await tap(button.x+(button.width??button.w)/2,button.y+(button.height??button.h)/2,22);
+    idle=await until(w=>w.title?.titleInput&&w.title.rootFrame===50&&w.title.boot?.phase!==settled.title.boot.phase,"Default UPDATE did not dismiss");
+    assert.equal(idle.ready,"native-html5");
+    assert(!idle.select&&!idle.battle);
+    assert(idle.audio.some(a=>a[0]==="start"&&a[1]==="op"),"Cold entry did not start title BGM");
+  }else{
+    const start=await until(w=>w.title,"Original title did not build");
+    assert.equal(start.ready,"native-html5");
+    assert(!start.title.titleInput&&!start.select&&!start.battle);
+    assert.deepEqual(start.audio,[]);
+    await tap(390,300,1);
+    assert.equal((await read()).title.phase,"title","Early title gesture skipped standby");
+    assert(!(await read()).audio.some(a=>a[1]==="opener"));
+    idle=await until(w=>w.title.titleInput&&w.title.rootFrame===50&&w.title.drawn?.stage==="title-hold","F50 authored title hold missing");
+  }
   assert(await p.locator("[data-round-start]").isHidden(),"Artificial second entry button exists");
-  await tap(390,300,1);
-  assert.equal((await read()).title.phase,"title","Early title gesture skipped standby");
-  assert(!(await read()).audio.some(a=>a[1]==="opener"));
-  const idle=await until(w=>w.title.titleInput&&w.title.rootFrame===50&&w.title.drawn?.stage==="title-hold","F50 authored title hold missing");
   assert(idle.title.rows.length===0&&!idle.select);
   const titleShot=process.env.BVN_TITLE_WAIT_SCREENSHOT?await p.screenshot():null;
   await tap(390,300,2);
@@ -73,7 +85,8 @@ try{
   assert.equal(opening.phase,"menu-opening");
   assert.equal(opening.rootFrame,65);
   const open=await until(w=>w.title.menuInput&&w.title.rootFrame===75&&w.title.drawn?.stage==="menu-hold","Original menu never became active");
-  assert.deepEqual(open.audio.slice(0,2),[["start","op","running"],["start","opener","running"]]);
+  if(defaultEntry)assert(open.audio.some(a=>a[0]==="start"&&a[1]==="opener"),"Menu opener voice missing");
+  else assert.deepEqual(open.audio.slice(0,2),[["start","op","running"],["start","opener","running"]]);
   assert.equal(open.title.focus,null);
   const tapRow=async(key,id)=>{
     const w=await read(),row=w.title.rows.find(row=>row.key===key);
@@ -125,10 +138,10 @@ try{
   const map=await until(w=>w.select.mode===40&&w.select.stage==="map"&&w.select.inputReady,
     "Original Training route never reached selection-only map");
   assert.deepEqual([map.select.fighters,map.select.assists,map.select.mapId],
-    [["ichigo","naruto"],["kon","garra"],"random"]);
+    [["ichigo","naruto"],["kon","garra"],defaultEntry?"xianshi":"random"]);
   const tapZone=(z,id)=>tap(z.x+z.width/2,z.y+z.height/2,id);
-  await tapZone(map.select.mapPaint.hitZones.right,9);
-  const chosen=await until(w=>w.select.mapId==="xianshi","Original right control did not select Xianshi");
+  if(!defaultEntry)await tapZone(map.select.mapPaint.hitZones.right,9);
+  const chosen=defaultEntry?map:await until(w=>w.select.mapId==="xianshi","Original right control did not select Xianshi");
   await tapZone(chosen.select.mapPaint.hitZones.center,10);
   const covered=await until(w=>w.select.mode===40&&w.select.transfer,"Signed map→loading transfer absent");
   assert(!covered.battle);
@@ -209,7 +222,7 @@ try{
   assert.equal(await p.evaluate(()=>window.__trainingCanvas===document.querySelector("#duel")),true);
   assert.deepEqual(errors,[]);
   if(shot)await writeFile(process.env.BVN_TRAINING_FIGHT_SHOT,shot,{flag:"wx"});
-  console.log(JSON.stringify({scope:init.scope,mode:40,sameCanvas:true,bothSeatsMoved:true,actualTouchAttack:true,
+  console.log(JSON.stringify({scope:init.scope,defaultEntry,mode:40,sameCanvas:true,bothSeatsMoved:true,actualTouchAttack:true,
     initialQi:300,trainingTime:"infinity",realHit:hitRow.contacts[0].sourceFrame,damage:40,restoredHp:1000,
     noCpuOrIntro:true,restorationPatchObserved:Boolean(reset)}));
 }finally{await b.close();}

@@ -8,6 +8,22 @@
 
 修改发布文件后，原离线清单的摘要会失效。检查离线安装时需使用与清单匹配的整套文件。
 
+### 本地恢复与 BASE 基线（2026-12-22）
+
+旧试玩发布 `d3e84e93` 的 229 个发布代码文件和 645 条原版资源（170,968,617 字节）均按 `offline-inventory.json` 逐项核对长度及 SHA-256。素材仅放在本机已忽略的 `play/html5/original-assets/`，不进入 Git，不需要重新复制代码。原始 `main.swf` 尚未找回；基线依赖已校验的发布资源，不是所有原始角色/招式素材的证明。
+
+```sh
+python3 play/html5/tools/serve-preview.py --port 8765 --art-root play/html5/original-assets
+# 另开终端：安装有 Playwright 的环境中运行
+export BVN_PREVIEW_URL=http://127.0.0.1:8765/html5/
+BVN_DEFAULT_ENTRY=1 node play/html5/tests/stock-training-fight.browser.mjs
+node play/html5/tests/stock-default-asset-failure.browser.mjs
+node --test play/html5/tests/*.test.mjs
+```
+
+从 `f57b572` 的干净 Git 导出、配套上述原版资源验证：550/550 单元测试通过；无参数首页完成更新公告、标题、练习选人、援助、现世、六项加载及实战（一护实际触屏 J 命中、鸣人 HP 1000→960→1000）。模拟缺失/修改标题资源均显示失败，不加载 SWF。另有基础地面冲刺浏览器用例，通过消耗 20 体力和动作恢复检查；这不代表 `DASH-1` 近身穿身与推挤边界已完成。下一独立票：`DASH-1`，继续使用真实输入和几何接触证据。未验收任意阵容、全招式、真机或正式发布。
+
+
 目标是按原版 3.3 对齐界面、动作和规则，手机触控只改变输入方式。网页运行时不使用 SWF 或 Ruffle。
 
 本目录是从既有 AS3 仓库和验收记录重新建立的实现，**不是**早先未能推送的 `26cace8`。基础模块通过测试不代表已经能玩，也不代表原版画面已经恢复。
