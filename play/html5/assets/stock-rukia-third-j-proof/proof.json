@@ -1,0 +1,148 @@
+{
+  "source": "Offline FFDec 26.6.0; synthetic filtering removes hidden body/AI/hit marker placements, retaining original visible placement tags",
+  "size": [
+    304,
+    323
+  ],
+  "actorOrigin": [
+    163.9,
+    175.5
+  ],
+  "frames": [
+    {
+      "frame": 211,
+      "composite": {
+        "name": "composite-211.png",
+        "sha256": "ff38413aead9f1dd5f662b85c761ddb346a78c0097b2c3f659977be9397c081c",
+        "bbox": [
+          118,
+          132,
+          201,
+          177
+        ],
+        "x": -163.9,
+        "y": -175.5
+      },
+      "slash": {
+        "name": "slash-211.png",
+        "sha256": "061a88f8e55a33ba07a459855eb246b65db379866ee39d26961666edac3f56b0",
+        "bbox": [
+          118,
+          132,
+          201,
+          168
+        ],
+        "x": -163.9,
+        "y": -175.5
+      }
+    },
+    {
+      "frame": 212,
+      "composite": {
+        "name": "composite-212.png",
+        "sha256": "96bf6e5a018cf857dc338c4cd363e235f162aac1c7f0cc4579048a3915c1148e",
+        "bbox": [
+          123,
+          135,
+          202,
+          177
+        ],
+        "x": -163.9,
+        "y": -175.5
+      },
+      "slash": {
+        "name": "slash-212.png",
+        "sha256": "999c927cedf61553929c34371fe545b037b1ceff35405483061883cb4600d64f",
+        "bbox": [
+          123,
+          137,
+          202,
+          163
+        ],
+        "x": -163.9,
+        "y": -175.5
+      }
+    },
+    {
+      "frame": 213,
+      "composite": {
+        "name": "composite-213.png",
+        "sha256": "ec4babdf564dca2e881d5727081e3d5a4a49fa3832bd3b9a4e283f3b7a613257",
+        "bbox": [
+          119,
+          135,
+          202,
+          177
+        ],
+        "x": -163.9,
+        "y": -175.5
+      },
+      "slash": {
+        "name": "slash-213.png",
+        "sha256": "b6d29c5cad888f550a4c1d6b3f956fe6f5a28151fbf2de3433779ffd76290b03",
+        "bbox": [
+          119,
+          137,
+          202,
+          163
+        ],
+        "x": -163.9,
+        "y": -175.5
+      }
+    },
+    {
+      "frame": 214,
+      "composite": {
+        "name": "composite-214.png",
+        "sha256": "68ade08755c6b32cc8a5d91d74bca711a934e41fbe84ab76f3e0e4bb68e36660",
+        "bbox": [
+          122,
+          135,
+          198,
+          177
+        ],
+        "x": -163.9,
+        "y": -175.5
+      },
+      "slash": {
+        "name": "slash-214.png",
+        "sha256": "99f3ac762e6256e0e68403546da813a345b6096adfa79b6c4105b221f46ec185",
+        "bbox": [
+          122,
+          136,
+          195,
+          164
+        ],
+        "x": -163.9,
+        "y": -175.5
+      }
+    },
+    {
+      "frame": 215,
+      "composite": {
+        "name": "composite-215.png",
+        "sha256": "29927b8b38e705ec882e3a18f83da0aae43d8175256277a35a886809080167bc",
+        "bbox": [
+          120,
+          135,
+          198,
+          177
+        ],
+        "x": -163.9,
+        "y": -175.5
+      },
+      "slash": {
+        "name": "slash-215.png",
+        "sha256": "dd7998e555f3e0abc66c0833f1c824a0d81578b2ab54ebf462c920f9e804e79f",
+        "bbox": [
+          120,
+          135,
+          195,
+          166
+        ],
+        "x": -163.9,
+        "y": -175.5
+      }
+    }
+  ]
+}

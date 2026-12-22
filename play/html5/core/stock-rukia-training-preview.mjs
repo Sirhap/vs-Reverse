@@ -32,7 +32,7 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,pause,getMus
        !transferApi.isStockTrainingBattleBuildRequest(buildRequest)||buildRequest.resources!==resources||
        buildRequest.fighters.join(",")!=="rukia,naruto"||buildRequest.mapId!=="xianshi"||
        !ownsStockBattleLoadingReceipts(resources,loadingReceipts)||transfer.overlay.frame!==26)return false;
-    const {walk,attack,secondJ,jump,hurt,cue,jumpFx,portrait}=resources.p1.rukia;
+    const {walk,attack,secondJ,finisher,jump,hurt,cue,jumpFx,portrait}=resources.p1.rukia;
     const hudPainter=createStockPracticeHudPainter(hudPack,portrait);
     if(!hudPainter)return false;
     let cover=transferApi.completeStockTrainingBattleBuild(transfer,buildRequest).state;
@@ -66,8 +66,10 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,pause,getMus
         return true;
       },
     };
-    function draw(camera,a,b,cell,image,drawFx){
+    function draw(camera,a,b,cell,image,drawFx,heavy){
       ctx.clearRect(0,0,canvas.width,canvas.height);
+      ctx.save();
+      try{ctx.translate(0,heavy?.shakeY??0);
       paintStagePlanes(ctx,{layers,camera,mapBottom:stage.bottom,drawActors(world){
         drawCell(world,a,image,cell);
         const pack=resources.p2;
@@ -77,7 +79,10 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,pause,getMus
         if(!enemy)throw new Error("Missing verified Naruto frame: "+b.frame);
         drawCell(world,b,source.images.naruto,enemy);drawFx(world);
       }});
+      }finally{ctx.restore();}
       hud=hudPainter(ctx,hudState);
+      if(heavy?.shine){ctx.save();ctx.globalCompositeOperation="lighter";ctx.globalAlpha=heavy.shine;
+        ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore();}
       if(cover.overlay.attached)paintTransition(cover.overlay);
       menuPaint=menu?.state.visible?pause.paint(ctx,{pack:pause.pack,moveListPack:pause.moveListPack,state:menu.state,touch:pause.touch}):null;
       confirmPaint=menu?.state.titleConfirmVisible?pause.confirm.paint(ctx,{pausePack:pause.pack,titleConfirmPack:pause.confirm.pack,state:menu.state,touch:pause.touch}):null;
@@ -90,7 +95,7 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,pause,getMus
       controls.removeAttribute("data-training-paused");canvas.removeAttribute("data-practice-pause");
       if(toggle)toggle.hidden=true;if(oldLabel)canvas.setAttribute("aria-label",oldLabel);
     }
-    const session=startRukiaNarutoPracticePreview({canvas,controls,camera,stand:walk,attack,secondJ,jump,rukiaHurt:hurt,cue,
+    const session=startRukiaNarutoPracticePreview({canvas,controls,camera,stand:walk,attack,secondJ,finisher,jump,rukiaHurt:hurt,cue,
       effect:narutoFx,jumpFx,dispose:teardown,draw,training,getSfxGain});
     active=session;
     for(const [button] of buttons)button.hidden=!usable.has(button.dataset.key);

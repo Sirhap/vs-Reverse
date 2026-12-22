@@ -6,16 +6,19 @@ const {chromium}=createRequire(import.meta.url)("playwright");
 const url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost","[::1]"].includes(url.hostname)&&!url.search&&!url.hash);
 const bad=process.env.BVN_RUKIA_DAMAGED==="1",touchCombat=process.env.BVN_RUKIA_TOUCH==="1";
-const verifyChain=process.env.BVN_RUKIA_J2==="1";
+const verifyChain=process.env.BVN_RUKIA_J2==="1",verifyFinisher=process.env.BVN_RUKIA_J3==="1";
 const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{
   const c=await b.newContext({hasTouch:true,isMobile:true,viewport:{width:844,height:390},serviceWorkers:"block"});
-  if(verifyChain)await c.addInitScript(()=>{
-    let count=0;const real=AudioBufferSourceNode.prototype.start;
+  if(verifyChain||verifyFinisher)await c.addInitScript(()=>{
+    let count=0;const heavy=[];const real=AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start=function(...args){
       if(!this.loop&&this.buffer?.numberOfChannels===1&&this.buffer.sampleRate===44100&&this.buffer.length===8064)count++;
+      const a=this.buffer;
+      if(a&&!this.loop){const id=({"44100/2/13824":142,"22050/2/8261":143,"11025/1/8064":9})[[a.sampleRate,a.numberOfChannels,a.length].join("/")];if(id)heavy.push(id);}
       return Reflect.apply(real,this,args);
     };
+    Object.defineProperty(window,"__rukiaHeavyVoices",{get:()=>heavy.slice()});
     Object.defineProperty(window,"__rukiaSwingStarts",{get:()=>count});
   });
   const p=await c.newPage(),errors=[],failed=[],requests=new Set();
@@ -91,6 +94,10 @@ try{
     async function approach(){
       await down("d");const close=await until(w=>w.g.r.held.right&&w.g.r.p2.x-w.g.r.p1.x<=40,"walk into range",{step:5});
       await up("d");await until(idle,"settled");assert(close.g.r.p1.x>ready.g.r.p1.x);
+    }
+    if(verifyFinisher){
+      const {verifyRukiaJ3}=await import("./helpers/verify-rukia-ground-j3.mjs");
+      await verifyRukiaJ3({p,until,down,up,approach});await until(w=>idle(w)&&w.g.r.p2.hp===1000,"J3 recovery");
     }
     if(verifyChain){
       const {verifyRukiaJ2}=await import("./helpers/verify-rukia-ground-j2.mjs");

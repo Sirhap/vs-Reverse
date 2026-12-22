@@ -1,0 +1,43 @@
+{
+  "schema": "bvn33-stock-type3-impact-audio/v1",
+  "sources": {
+    "impact": {
+      "file": "impact.wav",
+      "soundId": 9,
+      "soundClass": "snd_hit_heavy",
+      "rate": 11025,
+      "channels": 1,
+      "pcmFrames": 8064,
+      "swfSeekSamples": 0,
+      "sourceSha256": "4aadb18ae015df5907876504f6b61c108ea8c401c1c4fb48b3ebe813ba05a2cc",
+      "sourceMp3Sha256": "3126f97c97fc540fe8f1035a7e6a975b846a1fef1da561815d973690142106dc",
+      "byteLength": 16172,
+      "sha256": "0ee901d8822a0eb4d0d4c57227a6e4ef07f057d8ad301e2e8148fc1eb2d811db"
+    },
+    "naruto-hurt": {
+      "file": "naruto-hurt.wav",
+      "soundId": 1,
+      "soundClass": "snd_hurt1",
+      "rate": 22050,
+      "channels": 1,
+      "pcmFrames": 10944,
+      "swfSeekSamples": 0,
+      "sourceSha256": "73028bffff2e9c13be50da985ee7372e060f0343903356984891b35409bb79ad",
+      "sourceMp3Sha256": "4238dc9588cfa0af6d757066dab90602146533cfb8fbd8c021f9be0328e8032d",
+      "byteLength": 21932,
+      "sha256": "672a664bbc2f5aee68f125f5ba14b686a6fa0114c4f0baf820934a3cef00ea72"
+    }
+  },
+  "voice": {
+    "fighter": "naruto",
+    "outerFrame": 2,
+    "actorId": 737,
+    "type": 0,
+    "hurtType": 0,
+    "requiresLiving": true,
+    "probability": 0.5,
+    "blocksWhileVoicePlaying": true,
+    "drawBeforeEffectRandomRotation": true,
+    "volume": "actor-construction-configured-sound-volume"
+  }
+}

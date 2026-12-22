@@ -1,3 +1,4 @@
+import {loadOriginalRukiaTrainingFinisher} from "./original-rukia-training-finisher.mjs";
 // Each actor sheet is verified against original Rukia F2 / #499, not a portrait or interchangeable skin.
 import {loadOriginalStockRukiaWalk,loadOriginalStockRukiaJ1,loadOriginalStockRukiaJ2,loadOriginalStockRukiaJump,loadOriginalStockRukiaHurt} from "./original-stock-rukia-walk.mjs";
 import {loadOriginalStockRukiaHudPortrait} from "./original-stock-rukia-hud-portrait.mjs";
@@ -7,17 +8,17 @@ const owners=new WeakSet();
 export const isOriginalRukiaTrainingResource=pack=>owners.has(pack);
 export async function loadOriginalRukiaTrainingResource({id,seat,signal}){
   if(id!=="rukia"||seat!==1||signal?.aborted)return null;
-  const [walk,attack,secondJ,jump,hurt,portrait,cue,jumpFx]=await Promise.all([
-    loadOriginalStockRukiaWalk(),loadOriginalStockRukiaJ1(),loadOriginalStockRukiaJ2(),loadOriginalStockRukiaJump(),loadOriginalStockRukiaHurt(),
+  const [walk,attack,secondJ,finisher,jump,hurt,portrait,cue,jumpFx]=await Promise.all([
+    loadOriginalStockRukiaWalk(),loadOriginalStockRukiaJ1(),loadOriginalStockRukiaJ2(),loadOriginalRukiaTrainingFinisher(),loadOriginalStockRukiaJump(),loadOriginalStockRukiaHurt(),
     loadOriginalStockRukiaHudPortrait(),loadOriginalStockRukiaJ1Audio(),loadOriginalStockGroundJumpFx(),
   ]);
   let closed=false;
   function dispose(){
     if(closed)return;closed=true;owners.delete(rukia);
-    for(const x of [walk,attack,secondJ,jump,hurt,portrait])x?.dispose();
+    for(const x of [walk,attack,secondJ,finisher,jump,hurt,portrait])x?.dispose();
     for(const image of Object.values(jumpFx?.images??{}))image.close();
   }
-  const rukia=Object.freeze({walk,attack,secondJ,jump,hurt,portrait,cue,jumpFx,dispose});
-  if(signal?.aborted||![walk,attack,secondJ,jump,hurt,portrait,cue,jumpFx].every(Boolean)){dispose();return null;}
+  const rukia=Object.freeze({walk,attack,secondJ,finisher,jump,hurt,portrait,cue,jumpFx,dispose});
+  if(signal?.aborted||![walk,attack,secondJ,finisher,jump,hurt,portrait,cue,jumpFx].every(Boolean)){dispose();return null;}
   owners.add(rukia);return Object.freeze({rukia});
 }

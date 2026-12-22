@@ -1,0 +1,44 @@
+{
+  "schema": "bvn33-stock-rukia-j3-audio/v1",
+  "source": {
+    "sha256": "2989b595111317dbbb08d9e7c587f9950f6d6a87be6988ca0ea6158fd39fcd0a",
+    "outerFrame": 2,
+    "actorId": 499
+  },
+  "startSounds": [
+    {
+      "file": "rukia-j3-142.wav",
+      "actorFrame": 211,
+      "soundId": 142,
+      "rate": 44100,
+      "channels": 2,
+      "pcmFrames": 13824,
+      "swfSeekSamples": 0,
+      "sourceChannels": 2,
+      "sourceMp3Sha256": "c463629f9ea3e561dc330a91344e093fc7a78f1953f03997f6b6f52e27549da1",
+      "byteLength": 55340,
+      "sha256": "e6b817c9b3f65b1d92408a6471008be7fc5ca0f8753ecdc83acda57ad1176c8d",
+      "envelope": null
+    },
+    {
+      "file": "rukia-j3-143.wav",
+      "actorFrame": 211,
+      "soundId": 143,
+      "rate": 22050,
+      "channels": 2,
+      "pcmFrames": 8261,
+      "swfSeekSamples": 1633,
+      "sourceChannels": 1,
+      "sourceMp3Sha256": "aa640383ff8f8cbe1cf42541a72e6825ffbd731531d7a307f536c7807b7a3302",
+      "byteLength": 33088,
+      "sha256": "422541699a65c583ff8cd5edf6682076e2818aae25a653705640300abfdf0d97",
+      "envelope": {
+        "pos44": 0,
+        "leftLevel": 20369,
+        "rightLevel": 20665,
+        "unity": 32768,
+        "baked": true
+      }
+    }
+  ]
+}

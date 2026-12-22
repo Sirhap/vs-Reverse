@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import {isStockRukiaJ3Contact} from "../core/stock-rukia-j3.mjs";
 import {createStockRukiaNarutoPractice,stepStockRukiaNarutoPractice,isStockRukiaNarutoPracticeReceipt}
   from "../core/stock-rukia-naruto-practice.mjs";
 
@@ -109,16 +110,16 @@ test("Mode40: Rukia recovers HP after hurt ends and sixty running world callback
   assert.equal(state().p1.hp,1000);
 });
 
-function runGroundChain({far=false,releaseAt,allowChain=true}={}){
-  const rig=setup({training:true,allowChain}),{state,step}=rig;
+function runGroundChain({far=false,releaseAt,releaseMode="j1",allowChain=true,allowFinisher=false}={}){
+  const rig=setup({training:true,allowChain,allowFinisher}),{state,step}=rig;
   if(!far){
     for(let i=0;i<100&&state().p1.x<596;i++)step({right:true});
     step();
     assert(Math.abs(state().p2.x-state().p1.x-38)<1e-6);
   }
   let held=true;
-  for(let i=0;i<130;i++){
-    if(state().p1Mode==="j1"&&state().p1.frame===releaseAt)held=false;
+  for(let i=0;i<190;i++){
+    if(state().p1Mode===releaseMode&&state().p1.frame===releaseAt)held=false;
     const row=step({attack:held});
     if(row.events.some(e=>e.type==="attack-idle"&&e.seat===1))break;
   }
@@ -166,4 +167,53 @@ test("holding a direction across the J1 grant cannot stand in for the neutral J2
   for(let i=0;i<100&&state().p1Mode!=="walk";i++)step({attack:true,left:true});
   assert(rows.some(r=>r.p1.frame===157));
   assert(!rows.some(r=>r.p1.mode==="j2"));
+});
+
+test("normal held J at gap 38 enters F204 and lands one authentic heavy J3, not a light-hit alias",()=>{
+  const {rows,state,step}=runGroundChain({allowFinisher:true});
+  const entries=rows.flatMap(r=>r.events).filter(e=>e.type==="attack-request");
+  assert.deepEqual(entries.map(e=>e.frame),[149,178,204]);
+  assert.deepEqual(rows.filter(r=>r.contact).map(r=>[r.contact.hitVO.id,r.contact.sourceFrame,r.p2.hp]),
+    [["k1",151,970],["k2",181,940],["k3",211,860]]);
+  const i=rows.findIndex(r=>r.heavyContact),impact=rows[i];
+  assert(isStockRukiaJ3Contact(impact.heavyContact));assert(!isStockRukiaJ3Contact({...impact.heavyContact}));
+  assert.deepEqual([impact.contact.hitType,impact.contact.effect.symbolId,impact.contact.effect.soundId],[3,651,9]);
+  assert.deepEqual(impact.events.filter(e=>e.type==="swing").map(e=>e.soundId),[142,143]);
+  assert.equal(impact.freeze,24);
+  assert(rows.slice(i+1,i+24).every(r=>!r.worldRan&&r.p1.frame===211&&r.p2.frame===1033&&!r.heavyContact));
+  assert.equal(rows[i+24].worldRan,true);
+  assert.deepEqual([state().p1Mode,state().p1Energy,state().p1Qi],["walk",100,300]);
+  for(let n=0;n<100;n++)step();
+  assert.equal(state().p2Hp,1000,"normal training restoration must still follow genuine hurt recovery");
+});
+test("F184 release declines J3; full held attack at spawn cues twice at F211, but has no heavy contact",()=>{
+  const early=runGroundChain({allowFinisher:true,releaseMode:"j2",releaseAt:184});
+  assert.deepEqual(early.rows.filter(r=>r.contact).map(r=>r.contact.hitVO.id),["k1","k2"]);
+  assert(!early.rows.some(r=>r.p1.mode==="j3"));
+  const far=runGroundChain({allowFinisher:true,far:true});
+  assert.deepEqual(far.rows.flatMap(r=>r.events).filter(e=>e.type==="swing"&&e.frame===211)
+    .map(e=>e.soundId),[142,143]);
+  assert(!far.rows.some(r=>r.heavyContact||r.contact));
+  assert.deepEqual([far.state().p2Hp,far.state().p1Energy,far.state().p1Qi],[1000,100,300]);
+});
+
+test("one more spacing step moves the heavy contact to F212; P2 input during heavy freeze cannot queue",()=>{
+  const {state,rows,step}=setup({training:true,allowChain:true,allowFinisher:true});
+  for(let i=0;i<74;i++)step({right:true});step();
+  assert.equal(state().p2.x-state().p1.x,41);
+  let heavy;
+  for(let i=0;i<120&&!heavy;i++){
+    const r=step({attack:true});if(r.heavyContact)heavy=r;
+  }
+  assert.equal(heavy?.p1.frame,212);
+  assert.deepEqual([heavy.p1.hp,heavy.p2.hp,heavy.freeze],[1000,860,24]);
+  const blocked=step({attack:true},{attack:true});
+  assert(blocked.events.some(e=>e.type==="blocked"&&e.seat===2&&e.reason==="hitstop"));
+  for(let i=0;i<120;i++)step({},{attack:true});
+  assert.equal(state().p1Mode,"walk");
+  assert(!rows.some(r=>r.events.some(e=>e.type==="attack-request"&&e.seat===2)));
+  for(let i=0;i<120&&state().p2.x-state().p1.x>43;i++)step({right:true});
+  step();step({}, {attack:true});
+  for(let i=0;i<50;i++)step();
+  assert(rows.some(r=>r.contact?.attackerSeat===2&&r.contact.sourceFrame===132&&r.p1.hp===980));
 });

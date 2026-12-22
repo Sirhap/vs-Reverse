@@ -1,0 +1,149 @@
+{
+  "schema": "bvn33-stock-heavy-hit-effects/v1",
+  "source": {
+    "effectSha256": "4aadb18ae015df5907876504f6b61c108ea8c401c1c4fb48b3ebe813ba05a2cc",
+    "rasterizer": "FFDec 26.6.0"
+  },
+  "heavyContact": {
+    "hitType": 3,
+    "symbolId": 651,
+    "className": "XG_qdjx",
+    "blendMode": "add",
+    "randRotate": true,
+    "freezeMs": 400,
+    "playerLayer": true,
+    "sourceFrameCount": 17,
+    "firstVisibleSourceFrame": 1,
+    "lastRenderedSourceFrame": 15,
+    "removeBeforeSourceFrame": 16,
+    "blankTerminalSourceFrame": 17,
+    "cachedCells": [
+      0,
+      1,
+      2,
+      2,
+      3,
+      3,
+      4,
+      4,
+      5,
+      5,
+      6,
+      6,
+      7,
+      7,
+      8,
+      8
+    ],
+    "firstAnimateRepeatsFirstVisible": true,
+    "alphaMultiplier": 205,
+    "firstFrameRgbAdd": 150,
+    "art": {
+      "file": "heavy-hit.png",
+      "width": 197,
+      "height": 1773,
+      "sha256": "1d73dc3be1719b5fc45eac31ad66a52b7f47615c0c8c6508f7b31d138ff034d0",
+      "cells": [
+        {
+          "sourceFrame": 1,
+          "shapeId": 636,
+          "sx": 1,
+          "sy": 1,
+          "width": 195,
+          "height": 195,
+          "x": -100.25,
+          "y": -99.85,
+          "rgbaSha256": "8fa0b91be4a29fee6ae5f7498259ed2d2df26b57fcbb3dfafda68787eb574296"
+        },
+        {
+          "sourceFrame": 2,
+          "shapeId": 636,
+          "sx": 1,
+          "sy": 198,
+          "width": 195,
+          "height": 195,
+          "x": -100.25,
+          "y": -99.85,
+          "rgbaSha256": "728b52ac2e2e249032c90231c73568c448968f9cde3ae0316828215125ab8156"
+        },
+        {
+          "sourceFrame": 3,
+          "shapeId": 638,
+          "sx": 1,
+          "sy": 395,
+          "width": 195,
+          "height": 195,
+          "x": -100.25,
+          "y": -99.85,
+          "rgbaSha256": "9c75dfbbae3eb30b27bbc0af26d93b90ba30c27bc8067df3b718e46dbf50126c"
+        },
+        {
+          "sourceFrame": 5,
+          "shapeId": 640,
+          "sx": 1,
+          "sy": 592,
+          "width": 195,
+          "height": 195,
+          "x": -100.25,
+          "y": -99.85,
+          "rgbaSha256": "bb923a06d9149bdd0e7f935bad02173b598b78271ad40dc825b4248ccd840745"
+        },
+        {
+          "sourceFrame": 7,
+          "shapeId": 642,
+          "sx": 1,
+          "sy": 789,
+          "width": 195,
+          "height": 195,
+          "x": -100.25,
+          "y": -99.85,
+          "rgbaSha256": "37fbe2a1f4aa925559d6b85c712f0aeff817b3f7ee5a427e646896713ceebb91"
+        },
+        {
+          "sourceFrame": 9,
+          "shapeId": 644,
+          "sx": 1,
+          "sy": 986,
+          "width": 195,
+          "height": 195,
+          "x": -100.25,
+          "y": -99.85,
+          "rgbaSha256": "eaf309303633c297c41b00bfdcac45319b4c7085164777beefe52773f3b9cb17"
+        },
+        {
+          "sourceFrame": 11,
+          "shapeId": 646,
+          "sx": 1,
+          "sy": 1183,
+          "width": 195,
+          "height": 195,
+          "x": -100.25,
+          "y": -99.85,
+          "rgbaSha256": "43f10e551ae393e8b4343729f3e2735f2c0524c8c0e5d516ecd3e096a8cea2e5"
+        },
+        {
+          "sourceFrame": 13,
+          "shapeId": 648,
+          "sx": 1,
+          "sy": 1380,
+          "width": 195,
+          "height": 195,
+          "x": -100.25,
+          "y": -99.85,
+          "rgbaSha256": "33ac85e706c867e8c4bd5dd25b525e7713f5572cc12e371989145c30ce08a295"
+        },
+        {
+          "sourceFrame": 15,
+          "shapeId": 650,
+          "sx": 1,
+          "sy": 1577,
+          "width": 195,
+          "height": 195,
+          "x": -100.25,
+          "y": -99.85,
+          "rgbaSha256": "93fdfc68d596331e1ad5abf6f5bf69c3a84c4dc29663055e669d4e2796329233"
+        }
+      ]
+    }
+  }
+}
