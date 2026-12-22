@@ -11,6 +11,9 @@ if(home){assert(!url.search&&!url.hash);}else{
   url.searchParams.set("touch-menu","original");
 }
 const keyed=process.env.BVN_MODE21_KEY_CONFIG==="1"?await import("./helpers/mode21-key-config.mjs"):null;
+const randomPair=process.env.BVN_MODE21_RANDOM==="1"?await import("./helpers/mode21-random-seats.mjs"):null;
+if(randomPair)assert(home&&!keyed,"Exercise genuine factory twin cursors on the default homepage");
+const randomLocks=[];
 const stage=label=>{if(process.env.BVN_TRACE_STAGE)console.error(label);};
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{
@@ -91,27 +94,31 @@ try{
   }
   const hitBeforeSelection=await board();
   assert.deepEqual(hitBeforeSelection.seats.map(s=>s.frame),[null,null]);
-  await p.keyboard.down("j");
-  await boardUntil(r=>r.seats[0].frame===5,"P1 did not confirm Ichigo");
-  await p.keyboard.up("j");
-  await p.keyboard.down("Numpad1");
-  const selected=await boardUntil(r=>r.seats[0].frame===13&&r.seats[1].frame===13,"Both independent fighter selections did not lock");
-  assert.deepEqual(selected.seats.map(s=>s.id),["ichigo","naruto"]);
-  stage("assist");
-  const assist=await boardUntil(r=>r.stage==="assist"&&r.inputReady,"Assist selection never unlocked");
-  assert.deepEqual(assist.focus,[0,9]);
-  await p.clock.runFor(80);
-  assert.equal((await board()).seats[1].frame,null,"Held fighter confirmation inherited into assist");
-  await p.keyboard.up("Numpad1");
-  await p.keyboard.down("j");
-  const kon=await boardUntil(r=>r.seats[0].frame===5,"P1 did not confirm Kon");
-  await p.keyboard.up("j");
-  assert.equal(kon.seats[0].id,"kon");
-  assert.equal(kon.seats[1].frame,null);
-  await p.keyboard.down("Numpad1");
-  const garra=await boardUntil(r=>r.seats[1].frame===5,"P2 did not confirm Garra");
-  await p.keyboard.up("Numpad1");
-  assert.equal(garra.seats[1].id,"garra");
+  if(randomPair){
+    for(const stage of ["fighter","assist"])randomLocks.push(await randomPair.confirmConcurrentRandomPair({p,board,boardUntil,stage}));
+  }else{
+    await p.keyboard.down("j");
+    await boardUntil(r=>r.seats[0].frame===5,"P1 did not confirm Ichigo");
+    await p.keyboard.up("j");
+    await p.keyboard.down("Numpad1");
+    const selected=await boardUntil(r=>r.seats[0].frame===13&&r.seats[1].frame===13,"Both independent fighter selections did not lock");
+    assert.deepEqual(selected.seats.map(s=>s.id),["ichigo","naruto"]);
+    stage("assist");
+    const assist=await boardUntil(r=>r.stage==="assist"&&r.inputReady,"Assist selection never unlocked");
+    assert.deepEqual(assist.focus,[0,9]);
+    await p.clock.runFor(80);
+    assert.equal((await board()).seats[1].frame,null,"Held fighter confirmation inherited into assist");
+    await p.keyboard.up("Numpad1");
+    await p.keyboard.down("j");
+    const kon=await boardUntil(r=>r.seats[0].frame===5,"P1 did not confirm Kon");
+    await p.keyboard.up("j");
+    assert.equal(kon.seats[0].id,"kon");
+    assert.equal(kon.seats[1].frame,null);
+    await p.keyboard.down("Numpad1");
+    const garra=await boardUntil(r=>r.seats[1].frame===5,"P2 did not confirm Garra");
+    await p.keyboard.up("Numpad1");
+    assert.equal(garra.seats[1].id,"garra");
+  }
   const map=await boardUntil(r=>r.stage==="map"&&r.inputReady,"Original map selection missing");
   assert.deepEqual([map.mode,map.fighters,map.assists,map.mapId],[21,["ichigo","naruto"],["kon","garra"],home?"xianshi":"random"]);
   await p.keyboard.press("ArrowRight");await p.keyboard.press("Numpad1");
@@ -181,5 +188,5 @@ try{
   if(process.env.BVN_MODE21_FIGHT_SCREENSHOT)
     await writeFile(process.env.BVN_MODE21_FIGHT_SCREENSHOT,await p.screenshot(),{flag:"wx"});
   console.log(JSON.stringify({scope:"stock-mode21-initial-fight",mode:21,sameDocument:true,viewport:[844,390],
-    controls:"Chromium simulated touch menu, trusted keyboard seats and P2 combat",sixJobs:true,p2HitDamage:20,...(keyed?{p2Move:move,p2Attack:attack,p2ColdRoute:url.search,oldKeysIgnored:true,p2HitAt:hit.r.tick}: {})}));
+    controls:"Chromium simulated touch menu, trusted keyboard seats and P2 combat",sixJobs:true,p2HitDamage:20,...(randomPair?{randomLocks}:{}),...(keyed?{p2Move:move,p2Attack:attack,p2ColdRoute:url.search,oldKeysIgnored:true,p2HitAt:hit.r.tick}: {})}));
 }finally{await browser.close();}

@@ -1,3 +1,4 @@
+import {currentStockGridCandidate} from "./stock-random-select.mjs";
 // BVN 3.3's native 800×600 display list: base, all tiles, P1 cursor/group,
 // then P2 cursor/group. The fighter and assist lists share SelectFighterStage
 // chrome, but each active board must have its own verified grid and pack.
@@ -129,7 +130,7 @@ export function drawStockCharacterSelect(ctx, {chrome, contents, snapshot, elaps
       const {start, addRGB} = layout.cursorConfirm;
       const color = seat.confirmFrame === null ? 0 : (addRGB[seat.confirmFrame - start] ?? 0);
       ctx.drawImage(flashCursor(chrome.images[assetId], color), slot.x + x, slot.y + y);
-      drawOriginalSelectedPortraitPanel(ctx, chrome, contents, authored, slot,
+      drawOriginalSelectedPortraitPanel(ctx, chrome, contents, authored, currentStockGridCandidate(snapshot.grid,seat)??slot,
         seat.panelEpoch==null?elapsed:elapsed-(seat.panelEpoch-snapshot.entered)+CONSTRUCT_MS);
     }
     return true;

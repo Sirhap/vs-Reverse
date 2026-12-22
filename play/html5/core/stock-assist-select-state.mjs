@@ -1,3 +1,4 @@
+import {focusStockGridSlot,tickStockGridCandidate,confirmStockGridCandidate} from "./stock-random-select.mjs";
 // Modes 21, 22 and 40, SelectFighterStage.initAssist and nextStep case 3. This ends at
 // initMap; it does not create a map selector or enable any assists in combat.
 const actions=Object.freeze(["up","down","left","right","confirm"]);
@@ -8,7 +9,7 @@ const makeLatch=prior=>Object.fromEntries(actions.map(k=>[k,prior?.[k]===true]))
 const emit=(events,event)=>events.push(Object.freeze(event));
 const sequential=mode=>mode===22||mode===40;
 
-export function createStockAssistSelect(grid,{now=0,random=Math.random,latches=[],fighters,mode=21}={}){
+export function createStockAssistSelect(grid,{now=0,random=Math.random,latches=[],fighters,mode=21,enableStockRandom=false}={}){
   if(grid?.schema!=="bvn33-assist-grid/v1"||grid.mode!==21||grid.columns!==columns||grid.rows!==rows||
     grid.slots?.length!==columns*rows||grid.defaultSlots?.length!==2||grid.defaultSlots[0]!==0||
     grid.defaultSlots[1]!==9||grid.slots[0]?.id!=="kon"||grid.slots[9]?.id!=="garra"){
@@ -19,7 +20,7 @@ export function createStockAssistSelect(grid,{now=0,random=Math.random,latches=[
   }
   if(![21,22,40].includes(mode))throw new TypeError("Unsupported original assist mode");
   return {
-    grid,mode,entered:now,opened:false,phase:"enter",fighters:Object.freeze([...fighters]),selected:null,closeStart:null,events:[],
+    grid,mode,enableStockRandom,entered:now,opened:false,phase:"enter",fighters:Object.freeze([...fighters]),selected:null,closeStart:null,events:[],
     tiles:grid.slots.flatMap((tile,slot)=>tile.id?[{slot,delay:random()*200,exitDelay:null}]:[]),
     seats:grid.defaultSlots.map((slot,seat)=>({slot,latch:makeLatch(latches[seat]),confirmFrame:null,lockedId:null,hidden:sequential(mode)&&seat===1})),
   };
@@ -46,22 +47,10 @@ function nextSlot(grid,slot,action){
   return slot;
 }
 
-function confirm(board,seat,events,admitChoice){
-  const who=board.seats[seat],tile=board.grid.slots[who.slot];
-  // Random slots use a distinct Flash pool/cadence, outside this verified path.
-  if(!tile?.id)return;
-  if(admitChoice&&admitChoice({seat:seat+1,id:tile.id})!==true){
-    events.push(Object.freeze({type:"selection-boundary",seat:seat+1,id:tile.id}));
-    return;
-  }
-  if(tile.random)return;
-  who.confirmFrame=5;
-  who.lockedId=tile.id;
-  emit(events,{type:"menu-confirm",soundId:224,seat:seat+1,id:tile.id,frame:5});
-}
 
-function focus(who,slot,seat,events){
-  who.slot=slot;
+
+function focus(board,who,slot,seat,events,random){
+  focusStockGridSlot(board,who,slot,random);
   emit(events,{type:"menu-focus",soundId:223,seat:seat+1,slot});
 }
 
@@ -98,21 +87,22 @@ export function updateStockAssistSelect(previous,{now,animation=false,inputs=[],
     if(seat!==-1&&pointer&&board.grid.slots[pointer.slot]?.id){
       const who=board.seats[seat];
       if(pointer.kind==="click"||(pointer.kind==="touch"&&pointer.slot===who.slot)){
-        if(admitChoice&&pointer.kind==="click")who.slot=pointer.slot;
-        confirm(board,seat,events,admitChoice);
+        if(admitChoice&&pointer.kind==="click"&&who.slot!==pointer.slot)focusStockGridSlot(board,who,pointer.slot,random);
+        confirmStockGridCandidate(board,seat,admitChoice,events);
       }else if(pointer.slot!==who.slot){
-        focus(who,pointer.slot,seat,events);
+        focus(board,who,pointer.slot,seat,events,random);
       }
     }
     if(animation){
       for(const [seat,who] of board.seats.entries()){
         if(who.hidden||who.confirmFrame!==null)continue;
+        tickStockGridCandidate(who,random);
         for(const action of actions){
           const pressed=Boolean(inputs[sequential(board.mode)?0:seat]?.[action]),edge=pressed&&!who.latch[action];
           who.latch[action]=pressed;
           if(!edge)continue;
-          if(action==="confirm")confirm(board,seat,events,admitChoice);
-          else focus(who,nextSlot(board.grid,who.slot,action),seat,events);
+          if(action==="confirm")confirmStockGridCandidate(board,seat,admitChoice,events);
+          else focus(board,who,nextSlot(board.grid,who.slot,action),seat,events,random);
         }
       }
     }

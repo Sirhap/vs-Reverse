@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright");
-export async function withDefaultCpuFight(run,{beforeSelection=null,confirmFirstFighter=null,expectedHp=1000}={}){
+export async function withDefaultCpuFight(run,{beforeSelection=null,confirmFirstFighter=null,confirmSeat=null,expectedHp=1000}={}){
   const url=new URL(process.env.BVN_PREVIEW_URL);
   assert(["localhost","127.0.0.1","[::1]"].includes(url.hostname)&&!url.search&&!url.hash);
   const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
@@ -46,10 +46,11 @@ export async function withDefaultCpuFight(run,{beforeSelection=null,confirmFirst
     const boardAt=(stage)=>until(s=>s.board?.mode===22&&s.board.stage===stage&&s.board.ready,stage);
     for(const stage of ["fighter","assist"]){
       await boardAt(stage);
-      if(stage==="fighter"&&confirmFirstFighter)await confirmFirstFighter({p,state,until});else await tap(40,125);
+      if(confirmSeat)await confirmSeat({p,tap,state,until,stage,seat:1});
+      else if(stage==="fighter"&&confirmFirstFighter)await confirmFirstFighter({p,state,until});else await tap(40,125);
       const first=await until(s=>s.board?.stage===stage&&s.board.seats[0].frame===13&&!s.board.seats[1].hidden,stage+" P1");
       assert.equal(first.board.seats[0].id,stage==="fighter"?"ichigo":"kon");
-      await tap(750,125);
+      if(confirmSeat)await confirmSeat({p,tap,state,until,stage,seat:2});else await tap(750,125);
       const second=await until(s=>s.board?.stage===stage&&s.board.seats[1].frame===5,stage+" P2");
       assert.equal(second.board.seats[1].id,stage==="fighter"?"naruto":"garra");
     }

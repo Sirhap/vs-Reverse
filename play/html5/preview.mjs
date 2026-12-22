@@ -50,15 +50,16 @@ const HOME_PREVIEW_LABELS={fighter:["一护","鸣人"],assist:["魂","我爱罗"
 
 function boundedHomeSelection(modeLabel,mapConfirmLabel,{rukia=false,training=false}={}){
   return {
-    initialMapId:HOME_PREVIEW_LINEUP.map[0],mapConfirmLabel,
+    enableStockRandom:true,initialMapId:HOME_PREVIEW_LINEUP.map[0],mapConfirmLabel,
     canConfirmSelection({stage,seat,id,fighters}){
       if(training&&stage==="map"&&id==="liuhunjie"&&fighters?.[0]==="ichigo")return true;
       return typeof id==="string"&&id===HOME_PREVIEW_LINEUP[stage]?.[seat-1]||
         rukia&&stage==="fighter"&&seat===1&&id==="rukia";
     },
-    onUnsupportedSelection({stage,seat,fighters}){
+    onUnsupportedSelection({stage,seat,fighters,randomTile,poolHasSupported}){
       const required=rukia&&stage==="fighter"&&seat===1?"一护或露琪亚（义骸）":
         training&&stage==="map"&&fighters?.[0]==="ichigo"?"现世或流魂街":HOME_PREVIEW_LABELS[stage]?.[seat-1];
+      if(randomTile&&poolHasSupported===false){showCpuNotice(`这个随机分类没有可入场的${stage==="fighter"?"角色":"援助"}。仍可浏览，${modeLabel}请选择${required}。`);return;}
       showCpuNotice(`该选项暂不可用。${modeLabel}预览请选择${required}，其他选项仍可浏览。`);
     },
   };

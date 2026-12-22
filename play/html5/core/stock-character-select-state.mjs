@@ -1,3 +1,4 @@
+import {focusStockGridSlot,tickStockGridCandidate,confirmStockGridCandidate} from "./stock-random-select.mjs";
 // SelectFighterStage/GameInputer classic Modes 21, 22 and 40. The verified character
 // grid is the input; no roster IDs are guessed and assist is a separate stage.
 const directions = Object.freeze(["up","down","left","right","confirm"]);
@@ -6,11 +7,11 @@ const pos = (column,row) => row*10+column;
 const wrap = (n,size) => (n+size)%size;
 const sequential=mode=>mode===22||mode===40;
 
-export function createStockCharacterSelect(grid,{now=0,random=Math.random,latches=[latch(),latch()],mode=21}={}) {
+export function createStockCharacterSelect(grid,{now=0,random=Math.random,latches=[latch(),latch()],mode=21,enableStockRandom=false}={}) {
   if(grid?.schema!=="bvn33-select-grid/v1"||grid.mode!==21||grid.slots.length!==70||
       grid.defaultSlots[0]!==0||grid.defaultSlots[1]!==9)throw new TypeError("Verified mode21 grid required");
   if(![21,22,40].includes(mode))throw new TypeError("Unsupported original selector mode");
-  return {grid,mode,entered:now,opened:false,phase:"enter",selected:null,closeStart:null,events:[],
+  return {grid,mode,enableStockRandom,entered:now,opened:false,phase:"enter",selected:null,closeStart:null,events:[],
     tiles:grid.slots.filter(s=>s.id).map(s=>({slot:pos(s.column,s.row),delay:random()*200,exitDelay:null})),
     seats:grid.defaultSlots.map((slot,ix)=>({slot,latch:{...latches[ix]},confirmFrame:null,lockedId:null,hidden:sequential(mode)&&ix===1}))};
 }
@@ -34,24 +35,14 @@ function vertical(grid,slot,direction){
   }
   return slot;
 }
-function move(s,k,seat,events){
+function move(s,k,seat,events,random){
   const who=s.seats[seat], before=who.slot;
-  who.slot=k==="left"||k==="right"?horizontal(s.grid,before,k==="left"?-1:1):
+  const next=k==="left"||k==="right"?horizontal(s.grid,before,k==="left"?-1:1):
     vertical(s.grid,before,k==="up"?-1:1);
+  focusStockGridSlot(s,who,next,random);
   events.push(Object.freeze({type:"menu-focus",soundId:223,seat:seat+1,slot:who.slot}));
 }
-function confirm(s,seat,events,admitChoice){
-  const who=s.seats[seat], tile=s.grid.slots[who.slot];
-  if(!tile?.id)return;
-  if(admitChoice&&admitChoice({seat:seat+1,id:tile.id})!==true){
-    events.push(Object.freeze({type:"selection-boundary",seat:seat+1,id:tile.id}));
-    return;
-  }
-  if(tile.random)return;
-  who.confirmFrame=5;
-  who.lockedId=tile.id;
-  events.push(Object.freeze({type:"menu-confirm",soundId:224,seat:seat+1,id:tile.id,frame:5}));
-}
+
 
 export function updateStockCharacterSelect(previous,{now,animation=false,inputs=[],pointer,random=Math.random,admitChoice}={}){
   const s={...previous,seats:previous.seats.map(p=>({...p,latch:{...p.latch}}))};
@@ -88,23 +79,24 @@ export function updateStockCharacterSelect(previous,{now,animation=false,inputs=
       const who=s.seats[activeSeat], tile=s.grid.slots[pointer.slot];
       if(tile?.id){
         if(pointer.kind==="click"||(pointer.kind==="touch"&&pointer.slot===who.slot)){
-          if(admitChoice&&pointer.kind==="click")who.slot=pointer.slot;
-          confirm(s,activeSeat,events,admitChoice);
+          if(admitChoice&&pointer.kind==="click"&&who.slot!==pointer.slot)focusStockGridSlot(s,who,pointer.slot,random);
+          confirmStockGridCandidate(s,activeSeat,admitChoice,events);
         }else if(pointer.slot!==who.slot){
-          who.slot=pointer.slot;
+          focusStockGridSlot(s,who,pointer.slot,random);
           events.push(Object.freeze({type:"menu-focus",soundId:223,seat:activeSeat+1,slot:who.slot}));
         }
       }
     }
     if(animation) for(const [seat,who] of s.seats.entries()){
       if(who.hidden||who.confirmFrame!==null)continue;
+      tickStockGridCandidate(who,random);
       for(const d of directions){
         const pressed=Boolean(inputs[sequential(s.mode)?0:seat]?.[d]);
         const edge=pressed&&!who.latch[d];
         who.latch[d]=pressed;
         if(!edge)continue;
-        if(d==="confirm")confirm(s,seat,events,admitChoice);
-        else move(s,d,seat,events);
+        if(d==="confirm")confirmStockGridCandidate(s,seat,admitChoice,events);
+        else move(s,d,seat,events,random);
       }
     }
   }

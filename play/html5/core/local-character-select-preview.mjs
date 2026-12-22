@@ -6,12 +6,12 @@ import {createStockCharacterSelect,updateStockCharacterSelect} from "./stock-cha
 import {drawStockCharacterSelect} from "./stock-character-select-paint.mjs";
 import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
 
-export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assist=null,map=null,loading=null,rematch=null,training=null,onBuiltBeforeAudio=null,onTrustedSelect=null,mode=21,initialMapId,mapConfirmLabel=null,canConfirmSelection=null,onUnsupportedSelection=null}) {
+export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assist=null,map=null,loading=null,rematch=null,training=null,onBuiltBeforeAudio=null,onTrustedSelect=null,mode=21,initialMapId,mapConfirmLabel=null,enableStockRandom=false,canConfirmSelection=null,onUnsupportedSelection=null}) {
   if(!isVerifiedOriginalCharacterSelect(chrome)||!isVerifiedOriginalSelectionContents(contents))
     throw new TypeError("Both original mode21 selection packs are required");
   const entered=performance.now(), listeners=new AbortController();
   const {signal}=listeners;
-  let board=createStockCharacterSelect(contents.grid,{now:entered,mode});
+  let board=createStockCharacterSelect(contents.grid,{now:entered,mode,enableStockRandom});
   let sourceEvents=[], paint=null, mouseSlot=-1, touch=null;
   let stage="fighter", fighterChoices=null, assistChoices=null, mapConfirmButton=null, mapConfirmAt=null;
   if(mapConfirmLabel)signal.addEventListener("abort",()=>mapConfirmButton?.remove(),{once:true});
@@ -188,12 +188,12 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
       sourceEvents=[...sourceEvents,...board.events].slice(-64);
       for(const e of board.events){
         if(e.soundId)audio.play(e.soundId);
-        if(e.type==="selection-boundary")onUnsupportedSelection?.({stage,seat:e.seat,id:e.id,fighters:fighterChoices});
+        if(e.type==="selection-boundary")onUnsupportedSelection?.({stage,seat:e.seat,id:e.id,fighters:fighterChoices,randomTile:e.randomTile,poolHasSupported:e.poolHasSupported});
       }
       const proceed=stage==="fighter"&&assist&&board.events.find(e=>e.type==="init-assist");
       if(proceed){
         fighterChoices=proceed.fighters;
-        board=assist.create(assist.contents.grid,{now,fighters:fighterChoices,mode,latches:board.seats.map(s=>s.latch)});
+        board=assist.create(assist.contents.grid,{now,fighters:fighterChoices,mode,enableStockRandom,latches:board.seats.map(s=>s.latch)});
         stage="assist";
         touch=null;mouseSlot=-1;
         canvas.setAttribute("aria-label","BVN 3.3 原版双人援助选择");
@@ -286,7 +286,7 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
         panelY:loadingState.panelY,panelProgress:loadingState.panelProgress,
       })})}:
       {focus:Object.freeze(board.seats.map(p=>p.slot)),
-       seats:Object.freeze(board.seats.map(p=>Object.freeze({slot:p.slot,frame:p.confirmFrame,id:p.lockedId,hidden:p.hidden}))),
+       seats:Object.freeze(board.seats.map(p=>Object.freeze({slot:p.slot,frame:p.confirmFrame,id:p.lockedId,hidden:p.hidden,...(p.randomPick?{random:Object.freeze({candidate:board.grid.slots[p.randomPick.slot]?.id??null,slot:p.randomPick.slot,pool:p.randomPick.pool.length,draws:p.randomPick.draws})}:{})}))),
        roster:stage==="fighter"?Object.freeze({slots:70,characters:48,random:3,empty:19}):
          Object.freeze({slots:60,assists:34,random:3,empty:23}),selected:board.selected,fighterChoices}),
     ...(mode===40&&resourceBoundary&&stage==="map"?{trainingBoundary:resourceBoundary}:{}),
