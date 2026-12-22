@@ -1,3 +1,4 @@
+import {loadOriginalStockRukiaUpJ} from "./original-stock-rukia-up-j.mjs";
 import {loadOriginalRukiaTrainingDownJ} from "./original-rukia-training-down-j.mjs";
 import {loadOriginalRukiaTrainingSkill} from "./original-rukia-training-skill.mjs";
 import {loadOriginalRukiaTrainingFinisher} from "./original-rukia-training-finisher.mjs";
@@ -10,17 +11,17 @@ const owners=new WeakSet();
 export const isOriginalRukiaTrainingResource=pack=>owners.has(pack);
 export async function loadOriginalRukiaTrainingResource({id,seat,signal}){
   if(id!=="rukia"||seat!==1||signal?.aborted)return null;
-  const [walk,guard,attack,secondJ,finisher,groundU,downJ,jump,hurt,portrait,cue,jumpFx]=await Promise.all([
-    loadOriginalStockRukiaWalk(),loadOriginalStockRukiaGuard(),loadOriginalStockRukiaJ1(),loadOriginalStockRukiaJ2(),loadOriginalRukiaTrainingFinisher(),loadOriginalRukiaTrainingSkill({signal}),loadOriginalRukiaTrainingDownJ({signal}),loadOriginalStockRukiaJump(),loadOriginalStockRukiaHurt(),
+  const [walk,guard,attack,secondJ,finisher,groundU,downJ,upJ,jump,hurt,portrait,cue,jumpFx]=await Promise.all([
+    loadOriginalStockRukiaWalk(),loadOriginalStockRukiaGuard(),loadOriginalStockRukiaJ1(),loadOriginalStockRukiaJ2(),loadOriginalRukiaTrainingFinisher(),loadOriginalRukiaTrainingSkill({signal}),loadOriginalRukiaTrainingDownJ({signal}),loadOriginalStockRukiaUpJ({signal}),loadOriginalStockRukiaJump(),loadOriginalStockRukiaHurt(),
     loadOriginalStockRukiaHudPortrait(),loadOriginalStockRukiaJ1Audio(),loadOriginalStockGroundJumpFx(),
   ]);
   let closed=false;
   function dispose(){
     if(closed)return;closed=true;owners.delete(rukia);
-    for(const x of [walk,guard,attack,secondJ,finisher,groundU,downJ,jump,hurt,portrait])x?.dispose();
+    for(const x of [walk,guard,attack,secondJ,finisher,groundU,downJ,upJ,jump,hurt,portrait])x?.dispose();
     for(const image of Object.values(jumpFx?.images??{}))image.close();
   }
-  const rukia=Object.freeze({walk,guard,attack,secondJ,finisher,groundU,downJ,jump,hurt,portrait,cue,jumpFx,dispose});
-  if(signal?.aborted||![walk,guard,attack,secondJ,finisher,groundU,downJ,jump,hurt,portrait,cue,jumpFx].every(Boolean)){dispose();return null;}
+  const rukia=Object.freeze({walk,guard,attack,secondJ,finisher,groundU,downJ,upJ,jump,hurt,portrait,cue,jumpFx,dispose});
+  if(signal?.aborted||![walk,guard,attack,secondJ,finisher,groundU,downJ,upJ,jump,hurt,portrait,cue,jumpFx].every(Boolean)){dispose();return null;}
   owners.add(rukia);return Object.freeze({rukia});
 }

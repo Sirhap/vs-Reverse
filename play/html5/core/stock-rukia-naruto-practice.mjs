@@ -11,6 +11,8 @@ import {readStockRukiaPracticeGroundUContact} from "./stock-rukia-ground-u-conta
 import {beginStockNarutoGroundUFly,stepStockNarutoGroundUFly} from "./stock-naruto-ground-u-fly.mjs";
 import {downJClearOfCatch,enterStockRukiaDownJ,stepStockRukiaDownJ,resolveStockRukiaDownJContact,
   beginStockNarutoDownJHurt,stepStockNarutoDownJHurt,applyStockRukiaDownJWallRecoil} from "./stock-rukia-down-j.mjs";
+import {enterStockRukiaUpJ,stepStockRukiaUpJ,enterStockRukiaPlatformFall,pushStockRukiaUpJPair,resolveStockRukiaUpJContact,
+  beginStockNarutoUpJHurt,stepStockNarutoUpJHurt,applyStockRukiaUpJWallRecoil} from "./stock-rukia-up-j.mjs";
 import {createStockWalk,stepStockWalk} from "./stock-walk.mjs";
 import {stepStockNarutoJ1Hurt} from "./first-j-preview-state.mjs";
 import {enterStockRukiaGuardPose,stepStockRukiaGuardPose,enterStockGuardNarutoJ1,stepStockGuardNarutoJ1,
@@ -30,7 +32,7 @@ const clamp=(a,camera)=>constrainStagePosition(stage,{...a,isFighter:true},camer
 const event=(type,seat,data={})=>Object.freeze({...data,type,seat});
 const freeze=o=>Object.freeze(o);
 const steps=freeze({j1:stepStockRukiaJ1,j2:stepStockRukiaJ2,j3:stepStockRukiaJ3});
-const contacts=freeze({j1:resolveStockRukiaJ1Contact,j2:resolveStockRukiaJ2Contact,j3:resolveStockRukiaJ3Contact,"down-j":resolveStockRukiaDownJContact});
+const contacts=freeze({j1:resolveStockRukiaJ1Contact,j2:resolveStockRukiaJ2Contact,j3:resolveStockRukiaJ3Contact,"down-j":resolveStockRukiaDownJContact,"up-j":resolveStockRukiaUpJContact});
 function own(set,value){freeze(value);set.add(value);return value;}
 function lab(p1,fields){
   // Training can restore HP during Naruto's fly or next attack. Publish the
@@ -42,7 +44,7 @@ function lab(p1,fields){
 }
 
 const trainingSeat=(hp,qi,mode,actionState=mode==="hurt"?21:0)=>({hp,hpMax:1000,qi,fzqi:100,actionState});
-export function createStockRukiaNarutoPractice({idleChildFrame=1,allowGuard=false,training=false,allowChain=false,allowFinisher=false,allowGroundU=false,allowDownJ=false}={}){
+export function createStockRukiaNarutoPractice({idleChildFrame=1,allowGuard=false,training=false,allowChain=false,allowFinisher=false,allowGroundU=false,allowDownJ=false,allowUpJ=false}={}){
   const y=stage.playerBottom;
   const p1=createStockRukiaWalk({x:stage.p1pos.x,y,facing:1,idleChildFrame});
   const p2=freeze({...createStockWalk("naruto",{x:stage.p2pos.x,y,facing:-1}),hp:1000,alive:true,
@@ -50,7 +52,7 @@ export function createStockRukiaNarutoPractice({idleChildFrame=1,allowGuard=fals
   const recovery=training?createStockTrainingRestoreState({p1:trainingSeat(1000,0),p2:trainingSeat(1000,0)}):null;
   return lab(p1,{p2,restore:recovery?.state??null,p1Hp:1000,p2Hp:1000,allowGuard:allowGuard===true,
     allowChain:training&&allowChain===true,allowFinisher:training&&allowChain===true&&allowFinisher===true,
-    allowDownJ:training&&allowDownJ===true,allowGroundU:training&&allowGroundU===true,p2Qi:recovery?.receipt.seats.p2.qi??0,
+    allowUpJ:training&&allowUpJ===true,allowDownJ:training&&allowDownJ===true,allowGroundU:training&&allowGroundU===true,p2Qi:recovery?.receipt.seats.p2.qi??0,
     p1Energy:100,p1Qi:recovery?.receipt.seats.p1.qi??0,p1EnergyCooldown:0,p1GuardGrace:0,p1Mode:"walk",p2Mode:"idle",p1Warm:false,p2Warm:false,
     p1JustResumed:false,p1J:false,p1K:false,p1U:false,p2J:false,freeze:0,tick:0});
 }
@@ -78,19 +80,22 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
   const p1U=in1.skill===true,reqU=old.allowGroundU&&enabled&&p1U&&!old.p1U;
   const p1J=in1.attack===true,p1K=in1.jump===true,p2J=in2.attack===true;
   const req1=enabled&&p1J&&!old.p1J,req2=enabled&&p2J&&!old.p2J,reqK=enabled&&p1K&&!old.p1K;
-  let freezeCount=old.freeze,contact=null,heavyContact=null,downJContact=null,groundUContact=null,motion=null,footstepFrame=null,spend=0;
+  let freezeCount=old.freeze,contact=null,heavyContact=null,upJContact=null,downJContact=null,groundUContact=null,motion=null,footstepFrame=null,spend=0;
   if(worldRan&&freezeCount>0)freezeCount--;
   const running=worldRan&&freezeCount===0, events=[];
   if(running){
+    const p1Wall=old.allowUpJ&&constrainStagePosition(stage,{...p1,isFighter:true},camera).isTouchSide;
     const p2Wall=constrainStagePosition(stage,{...p2,isFighter:true},camera).isTouchSide;
-    const p1Free=p1Mode==="walk", p2Free=p2Mode==="idle";
+    const edge=old.allowUpJ&&p1Mode==="walk"&&p1.y!==stage.playerBottom&&
+      enterStockRukiaPlatformFall(p1,{held:enabled?in1:{},camera,animation,speedPlus});
+    const p1Free=p1Mode==="walk"&&!edge, p2Free=p2Mode==="idle";
     // Classic controls poll J before U. The admitted attack clears both grants;
     // a J held without an attack grant (J3) does not preempt neutral U.
     const jHeld=old.allowGroundU&&old.allowChain&&p1U&&p1J?{...in1,skill:false}:in1;
     const neutral1=!unsupported.some(k=>jHeld[k]),neutral2=!unsupported.some(k=>in2[k])&&!in2.jump;
     const start1=p1Free&&p2Free&&req1&&!req2&&neutral1&&!p1K;
     const start2=(p1Free||old.allowGuard&&p1Mode==="guard")&&p2Free&&req2&&!req1&&!reqU&&neutral2&&!p1K;
-    const startK=p1Free&&p2Free&&reqK&&!p1J&&!req2&&neutral1&&p1.pose==="idle"&&p1.vecX===0&&central(clamp(p1,camera));
+    const startK=p1Free&&p2Free&&reqK&&!p1J&&!req2&&neutral1&&p1.pose==="idle"&&p1.vecX===0&&p1.y===stage.playerBottom&&central(clamp(p1,camera));
     const enterNext=p1Mode==="j1"&&old.allowChain?enterStockRukiaJ2:
       p1Mode==="j2"&&old.allowFinisher?enterStockRukiaJ3:null;
     const chain=enterNext?.(p1,jHeld,{
@@ -98,19 +103,22 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
     const pollU=old.allowGroundU&&enabled&&p1U&&!req2;
     const linkU=pollU&&old.allowChain&&!chain&&(p1Mode==="j1"||p1Mode==="j3")&&
       enterStockRukiaPracticeGroundUFromJ(p1,in1,{qi:p1Qi,animation,constrainedX:clamp(p1,camera),tick:old.tick});
-    const startU=p1Free&&p2Free&&pollU&&!p1JustResumed&&
+    const startU=p1Free&&p1.y===stage.playerBottom&&p2Free&&pollU&&!p1JustResumed&&
       !["left","right","up","down","attack","jump","dash","super","assist"].some(k=>in1[k]);
-    const downThrow=old.allowDownJ&&p1Free&&p2Free&&p1J&&in1.down&&(in1.left||in1.right)&&
+    const floorThrow=(old.allowDownJ&&in1.down||old.allowUpJ&&in1.up)&&p1Free&&p2Free&&p1J&&(in1.left||in1.right)&&
       !downJClearOfCatch(p1,in1,p2,clamp(p1,camera),speedPlus);
-    const enterDown=!downThrow&&old.allowDownJ&&enabled&&p1J&&in1.down&&!req2&&!p1JustResumed&&
+    const enterDown=!floorThrow&&old.allowDownJ&&enabled&&p1J&&in1.down&&!req2&&!p1JustResumed&&
       (p2Free&&(p1Free||p1Mode==="guard")||p1Mode==="j3")&&
-      enterStockRukiaDownJ(p1,in1,{animation,qi:p1Qi,constrainedX:clamp(p1,camera),speedPlus,target:p2});
+      enterStockRukiaDownJ(p1,old.allowUpJ&&(p1Mode==="guard"||p1Mode==="j3")?{...in1,up:false}:in1,{animation,qi:p1Qi,constrainedX:clamp(p1,camera),speedPlus,target:p2});
+    const enterUp=!floorThrow&&old.allowUpJ&&enabled&&p1J&&in1.up&&!req2&&!p1JustResumed&&
+      (p1Free&&p2Free||p1Mode==="j2")&&
+      enterStockRukiaUpJ(p1,in1,{animation,qi:p1Qi,constrainedX:clamp(p1,camera),speedPlus,target:p2});
     // Active walk grants defense and not skill1 (setMoveAction). The old
     // velocity survives doDefense, then damps on the next world's spend.
     const movingGuard=old.allowDownJ&&old.allowGuard&&enabled&&p1Free&&p2Free&&p1.pose==="walk"&&p1J&&in1.down&&
-      !req2&&!["up","skill","jump","dash","super","assist"].some(k=>in1[k])&&!downThrow;
+      !req2&&!["up","skill","jump","dash","super","assist"].some(k=>in1[k])&&!floorThrow;
     if(reqU&&!startU&&!linkU&&!chain&&!start1)events.push(event("blocked",1,{reason:"unsupported-or-busy"}));
-    if(req1&&!start1&&!chain&&!linkU&&!enterDown&&!movingGuard)events.push(event("blocked",1,{reason:req2?"simultaneous-j":"unsupported-or-busy"}));
+    if(req1&&!start1&&!chain&&!linkU&&!enterDown&&!enterUp&&!movingGuard)events.push(event("blocked",1,{reason:req2?"simultaneous-j":"unsupported-or-busy"}));
     if(req2&&!start2)events.push(event("blocked",2,{reason:req1?"simultaneous-j":"unsupported-or-busy"}));
     if(reqK&&!startK)events.push(event("blocked",1,{reason:"not-settled-central-floor-or-busy"}));
 
@@ -124,13 +132,15 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
         else if(p1Energy<100)p1Energy+=(p1.actionState===10||p1.actionState===11)?1.1:2;
       }
     }
-    if(enterDown||p1Mode==="down-j"){
-      motion=enterDown||stepStockRukiaDownJ(p1,{animation,target:p2,constrainedX:clamp(p1,camera),speedPlus});
-      p1=motion.state;p1Mode="down-j";p1Warm=false;
+    if(edge||enterUp||enterDown||p1Mode==="down-j"||p1Mode==="up-j"||p1Mode==="platform-fall"){
+      const falling=edge||p1Mode==="platform-fall",up=falling||enterUp||p1Mode==="up-j";
+      motion=edge||enterUp||enterDown||(up?stepStockRukiaUpJ(p1,{animation,camera,speedPlus,held:enabled?in1:{}}):
+        stepStockRukiaDownJ(p1,{animation,target:p2,constrainedX:clamp(p1,camera),speedPlus}));
+      p1=motion.state;p1Mode=falling?"platform-fall":up?"up-j":"down-j";p1Warm=false;
       for(const e of motion.receipt.events){
         if(e.type==="qi")p1Qi=e.after;
-        if(e.type==="down-j-request")spend=e.spend;
-        events.push(event(e.type,1,{...e,chain:"down-j"}));
+        if(e.type==="down-j-request"||e.type==="up-j-request"||e.type==="platform-fall")spend=e.spend;
+        events.push(event(e.type,1,{...e,chain:p1Mode}));
       }
       if(p1.phase==="idle"){
         p1=createStockRukiaWalk({x:p1.x,y:p1.y,facing:p1.facing});p1Mode="walk";p1GuardGrace=6;
@@ -205,18 +215,18 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
       p1=next.state;p1Mode="jump";p1Warm=false;
       events.push(...next.receipt.events.map(e=>event(e.type,1,e)));
     }else{
-      const next=stepStockRukiaWalk(p1,{left:!downThrow&&in1.left,right:!downThrow&&in1.right,animate:animation,
+      const next=stepStockRukiaWalk(p1,{left:!floorThrow&&in1.left,right:!floorThrow&&in1.right,animate:animation,
         actionEnabled:enabled,constrainedX:clamp(p1,camera),targetX:p2.x});
       p1=next.state;spend=next.receipt.spend;footstepFrame=next.receipt.footstepFrame;
       if(animation)p1JustResumed=false;
       p1Warm=p1.pose==="idle"&&!p1JustResumed&&(animation||p1Warm);
     }
 
-    if(p2Mode==="ground-u-fly"||p2Mode==="down-j-hurt"){
-      const down=p2Mode==="down-j-hurt";
-      const next=(down?stepStockNarutoDownJHurt:stepStockNarutoGroundUFly)(p2,{animation,camera,speedPlus});
+    if(p2Mode==="ground-u-fly"||p2Mode==="down-j-hurt"||p2Mode==="up-j-hurt"){
+      const down=p2Mode==="down-j-hurt",up=p2Mode==="up-j-hurt";
+      const next=(up?stepStockNarutoUpJHurt:down?stepStockNarutoDownJHurt:stepStockNarutoGroundUFly)(p2,{animation,camera,speedPlus});
       p2=next.state;
-      events.push(...next.receipt.events.map(e=>event(e.type,2,{...e,chain:down?"down-j":"ground-u"})));
+      events.push(...next.receipt.events.map(e=>event(e.type,2,{...e,chain:up?"up-j":down?"down-j":"ground-u"})));
       if(p2.phase==="idle"){
         p2Mode="idle";p2Warm=false;
         events.push(event("hurt-resume",2,{frame:1,hp:p2Hp}));
@@ -237,21 +247,26 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
         if(p2.pose==="idle"){p2Mode="idle";events.push(event("attack-idle",2,{frame:1}));}
       }else if(animation){
         p2Warm=true;
-        if(old.allowDownJ)p2=freeze(stepStockWalk({...p2,idleFacingTicks:p2.idleFacingTicks??1},{animate:true,targetX:p1.x}));
+        if(old.allowDownJ||old.allowUpJ)p2=freeze(stepStockWalk({...p2,idleFacingTicks:p2.idleFacingTicks??1},{animate:true,targetX:p1.x}));
       }
     }
 
+    if(p1Mode==="up-j"||p1Mode==="platform-fall"){
+      const pair=pushStockRukiaUpJPair(p1,p2,{p2Mode,p2Warm,p1Wall,p2Wall,speedPlus});
+      if(pair){p1=pair.p1;p2=pair.p2;events.push(event(p1Mode+"-body-push",1,{...pair.push,frame:p1.frame}));}
+    }
     if((p1Mode==="j1"||p1Mode==="j2")&&p1.swingSoundId)
       events.push(event("swing",1,{frame:p1.frame,soundId:p1.swingSoundId,...(p1Mode==="j2"?{chain:"j2"}:{})}));
     if(p1Mode==="j3")for(const soundId of p1.swingSoundIds)
       events.push(event("swing",1,{frame:p1.frame,soundId,chain:"j3"}));
     if(p2Mode==="j1"&&p2.swingSoundId)events.push(event("swing",2,{frame:p2.frame,soundId:p2.swingSoundId}));
     const resolve=contacts[p1Mode],hurtTarget=(p1Mode==="j2"||p1Mode==="j3"||
-      (p1Mode==="ground-u"&&p1.grantFrame!==undefined||p1Mode==="down-j"))&&p2Mode==="hurt";
-    if((resolve||p1Mode==="ground-u")&&(p2Mode==="idle"&&p2Warm||hurtTarget)){
+      (p1Mode==="ground-u"&&p1.grantFrame!==undefined||p1Mode==="down-j"||p1Mode==="up-j"))&&p2Mode==="hurt";
+    const repeat=p1Mode==="up-j"&&p2Mode==="up-j-hurt"&&p2.phase==="hurt"&&p2Hp===p2.hp;
+    if((resolve||p1Mode==="ground-u")&&(p2Mode==="idle"&&p2Warm||hurtTarget||repeat)){
       // Hurt age counts actual animation callbacks (held hitstop never warms the body).
       const hitGap=hurtTarget?Math.max(0,STOCK_RUKIA_J2.narutoHurt.gap-p2.hurtAge):0;
-      const victim={...p2,fighterId:"naruto",actorSymbol:737,grounded:true,alive:true,isTouchSide:p2Wall,
+      const victim=repeat?p2:{...p2,fighterId:"naruto",actorSymbol:737,grounded:true,alive:true,isTouchSide:p2Wall,
         actionState:hurtTarget?21:0,actionLabel:hurtTarget?"被打":"站立",
         cachedBodyFrame:hurtTarget&&p2.hurtAge===0?null:p2.frame,hitGap,canBeHit:hitGap===0,
         allowLoseHP:true,defending:false,steel:false,hurtOverride:false,
@@ -262,12 +277,13 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
         if(p1Mode==="j3")heavyContact=hit; // Preserve the resolver's original identity for the heavy FX owner.
         contact=freeze({...hit,hitType:hit.hitVO.hitType,attackerSeat:1,targetSeat:2,sourceFrame:p1.frame,...(p1Mode!=="j1"?{chain:p1Mode}:{})});
         p2Hp=hit.hpAfter;p2Warm=false;
-        if(p1Mode==="ground-u"||p1Mode==="down-j"){
-          const down=p1Mode==="down-j";
-          if(down){downJContact=hit;p1=applyStockRukiaDownJWallRecoil(p1,hit);}else groundUContact=hit;
+        if(p1Mode==="ground-u"||p1Mode==="down-j"||p1Mode==="up-j"){
+          const down=p1Mode==="down-j",up=p1Mode==="up-j";
+          if(up){upJContact=hit;p1=applyStockRukiaUpJWallRecoil(p1,hit);}
+          else if(down){downJContact=hit;p1=applyStockRukiaDownJWallRecoil(p1,hit);}else groundUContact=hit;
           p1Qi=Math.min(300,p1Qi+hit.ownerQiDelta);p2Qi=Math.min(300,p2Qi+hit.targetQiDelta);
-          const reaction=(down?beginStockNarutoDownJHurt:beginStockNarutoGroundUFly)(victim,hit);
-          p2=reaction.state;p2Mode=down?"down-j-hurt":"ground-u-fly";
+          const reaction=(up?beginStockNarutoUpJHurt:down?beginStockNarutoDownJHurt:beginStockNarutoGroundUFly)(victim,hit);
+          p2=reaction.state;p2Mode=up?"up-j-hurt":down?"down-j-hurt":"ground-u-fly";
           events.push(...reaction.receipt.events.map(e=>event(e.type,2,{...e,chain:p1Mode})));
         }else{
           p2Mode="hurt";
@@ -306,21 +322,21 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
   }
 
   const recovery=old.restore?stepStockTrainingRestore(old.restore,{
-    p1:trainingSeat(p1Hp,p1Qi,p1Mode),p2:trainingSeat(p2Hp,p2Qi,p2Mode,(p2Mode==="ground-u-fly"||p2Mode==="down-j-hurt")?p2.actionState:undefined),
+    p1:trainingSeat(p1Hp,p1Qi,p1Mode),p2:trainingSeat(p2Hp,p2Qi,p2Mode,(p2Mode==="ground-u-fly"||p2Mode==="down-j-hurt"||p2Mode==="up-j-hurt")?p2.actionState:undefined),
   },{worldRan:running}):null;
   if(recovery){
     p1Hp=recovery.receipt.seats.p1.hp;p1Qi=recovery.receipt.seats.p1.qi;
     p2Hp=recovery.receipt.seats.p2.hp;p2Qi=recovery.receipt.seats.p2.qi;
   }
   const s=lab(p1,{p2,restore:recovery?.state??null,p1Hp,p2Hp,p1Mode,p2Mode,p1Warm,p2Warm,p1JustResumed,p1J,p1K,p1U,p2J,p2Qi,
-    allowDownJ:old.allowDownJ,allowGroundU:old.allowGroundU,allowGuard:old.allowGuard,allowChain:old.allowChain,allowFinisher:old.allowFinisher,p1Energy,p1Qi,p1EnergyCooldown,p1GuardGrace,
+    allowUpJ:old.allowUpJ,allowDownJ:old.allowDownJ,allowGroundU:old.allowGroundU,allowGuard:old.allowGuard,allowChain:old.allowChain,allowFinisher:old.allowFinisher,p1Energy,p1Qi,p1EnergyCooldown,p1GuardGrace,
     freeze:freezeCount,tick:old.tick+1});
   const receipt=own(receipts,{type:"stock-rukia-naruto-practice",tick:s.tick,worldRan:running,freeze:s.freeze,
     p1:freeze({x:p1.x,y:p1.y,facing:p1.facing,mode:p1Mode,frame:p1.frame,pose:p1.pose??p1.phase,hp:p1Hp,
-      idleChildFrame:p1.idleChildFrame??null,vecX:p1.vecX,vecY:p1.vecY??0,hitGap:p1.hitGap??0,
+      idleChildFrame:p1.idleChildFrame??null,...(p1Mode==="up-j"||p1Mode==="platform-fall"?{childFrame:p1.childFrame,inAir:p1.inAir}:{}),vecX:p1.vecX,vecY:p1.vecY??0,hitGap:p1.hitGap??0,
       energy:p1Energy,energyCooldown:p1EnergyCooldown,defenseActive:p1.defenseActive===true}),
     p2:freeze({x:p2.x,y:p2.y,facing:p2.facing,mode:p2Mode,frame:p2.frame,pose:p2.pose,hp:p2Hp,vecX:p2.vecX,
       vecY:p2.vecY??0,inAir:p2.inAir===true,phase:p2.phase??p2.pose,childFrame:p2.childFrame??null}),
-    contact,...(downJContact?{downJContact}:{}),...(groundUContact?{groundUContact}:{}),...(heavyContact?{heavyContact}:{}),footstepFrame,spend,...(recovery?{restore:recovery.receipt}:{}),events:freeze(events)});
+    contact,...(upJContact?{upJContact}:{}),...(downJContact?{downJContact}:{}),...(groundUContact?{groundUContact}:{}),...(heavyContact?{heavyContact}:{}),footstepFrame,spend,...(recovery?{restore:recovery.receipt}:{}),events:freeze(events)});
   return freeze({state:s,receipt});
 }

@@ -16,7 +16,7 @@ import {createBattleCamera} from "./game-camera.mjs";
 import {paintStagePlanes} from "./stage-paint.mjs";
 import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
 
-const usable=new Set(["KeyA","KeyD","KeyJ","KeyK","KeyS","KeyU","Numpad1"]);
+const usable=new Set(["KeyA","KeyD","KeyJ","KeyK","KeyW","KeyS","KeyU","Numpad1"]);
 const seat=(hp,qi,actionState)=>({hp,hpMax:1000,qi,actionState:actionState??0});
 function drawCell(ctx,actor,image,cell){
   ctx.save();
@@ -33,7 +33,7 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,pause,getMus
        !transferApi.isStockTrainingBattleBuildRequest(buildRequest)||buildRequest.resources!==resources||
        buildRequest.fighters.join(",")!=="rukia,naruto"||buildRequest.mapId!=="xianshi"||
        !ownsStockBattleLoadingReceipts(resources,loadingReceipts)||transfer.overlay.frame!==26)return false;
-    const {walk,guard,attack,secondJ,finisher,groundU,downJ,jump,hurt,cue,jumpFx,portrait}=resources.p1.rukia;
+    const {walk,guard,attack,secondJ,finisher,groundU,downJ,upJ,jump,hurt,cue,jumpFx,portrait}=resources.p1.rukia;
     const hudPainter=createStockPracticeHudPainter(hudPack,portrait);
     if(!hudPainter)return false;
     let cover=transferApi.completeStockTrainingBattleBuild(transfer,buildRequest).state;
@@ -69,11 +69,12 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,pause,getMus
         return true;
       },
     };
-    function draw(camera,a,b,cell,image,drawFx,heavy,victimCell){
+    function draw(camera,a,b,cell,image,drawFx,heavy,victimCell,drawBehind){
       ctx.clearRect(0,0,canvas.width,canvas.height);
       ctx.save();
       try{ctx.translate(0,heavy?.shakeY??0);
       paintStagePlanes(ctx,{layers,camera,mapBottom:stage.bottom,drawActors(world){
+        drawBehind?.(world);
         if(cell.visible!==false)drawCell(world,a,image,cell);
         if(victimCell)drawCell(world,b,victimCell.image,victimCell.cell);
         else if(b.frame===69||(b.frame>=74&&b.frame<=78)){
@@ -110,7 +111,7 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,pause,getMus
       controls.removeAttribute("data-training-paused");canvas.removeAttribute("data-practice-pause");
       if(toggle)toggle.hidden=true;if(oldLabel)canvas.setAttribute("aria-label",oldLabel);
     }
-    const session=startRukiaNarutoPracticePreview({canvas,controls,camera,stand:walk,guard,guardMedia:resources.p2.guard,attack,secondJ,finisher,groundU,downJ,jump,rukiaHurt:hurt,cue,
+    const session=startRukiaNarutoPracticePreview({canvas,controls,camera,stand:walk,guard,guardMedia:resources.p2.guard,attack,secondJ,finisher,groundU,downJ,upJ,jump,rukiaHurt:hurt,cue,
       effect:narutoFx,jumpFx,dispose:teardown,draw,training,getSfxGain});
     active=session;
     for(const [button] of buttons)button.hidden=!usable.has(button.dataset.key);

@@ -3,7 +3,7 @@
 // translated below. Also FighterCtrler.as:403–454, BaseGameSprite.as:233–259.
 // This phase does not advance timers, recache geometry, or apply attack hits.
 
-export const STOCK_BODY_ACTORS = Object.freeze({ ichigo: 642, naruto: 737 });
+export const STOCK_BODY_ACTORS = Object.freeze({ ichigo: 642, naruto: 737, rukia: 499 });
 
 function fighter(a) {
   return a && Object.hasOwn(STOCK_BODY_ACTORS, a.fighterId) &&

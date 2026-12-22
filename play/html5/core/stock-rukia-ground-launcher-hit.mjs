@@ -1,0 +1,91 @@
+// Shared #737 ordinary hurt (hurtType 0) from the two canonical 60-power
+// Rukia ground launchers. Each move owns its own contact and target receipts.
+import {readStockFirstJFrame} from "./stock-first-j.mjs";
+import {readStockGuardBody} from "./stock-guard.mjs";
+import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
+import {XIANSHI_STAGE as stage} from "./xianshi-stage.mjs";
+import {stepStockJumpPhysics,STOCK_JUMP_FRAMES as F} from "./stock-jump.mjs";
+const freeze=Object.freeze,events=(type,data)=>freeze({type,...data});
+const stand=readStockFirstJFrame("naruto",1).body,hurt=readStockGuardBody(1018);
+function finish(set,data,log){
+  const state=freeze(data);set.add(state);
+  return freeze({state,receipt:freeze({sourceFrame:state.frame,phase:state.phase,events:freeze(log)})});
+}
+export function makeStockRukiaGroundLauncher({type,isActive,sealOwner,attack,hitVO,effect,heavy,allowAirRepeat=false}){
+  const victims=new WeakSet(),contacts=new WeakMap(),received=new WeakSet(),recoils=new WeakMap();
+  const resumeAge=Math.round(hitVO.hurtTime/1000*30)+3+1; // HURT_FRAME_OFFSET=3, post-decrement.
+  function resolve({attacker:a,victim:v,animationTick,opposingPair,counterContact}={}){
+    if(!isActive(a)||animationTick!==true||opposingPair!==true||counterContact!==false||
+      v?.fighterId!=="naruto"||v.actorSymbol!==737||v.alive!==true)return null;
+    const ground=v.grounded===true&&v.y===stage.playerBottom&&v.inAir!==true;
+    const repeat=allowAirRepeat&&victims.has(v)&&v.phase==="hurt"&&v.inAir===true&&v.grounded===false;
+    if(!(ground||repeat)||v.cachedBodyFrame!==v.frame||v.hitGap!==0||v.canBeHit!==true||
+      v.allowLoseHP!==true||v.steel!==false||v.defending!==false||v.hurtOverride!==false||
+      v.defenseRate!==1||v.flatDefense!==0||v.hpMax!==1000||!Number.isFinite(v.hp)||v.hp<=60||v.hp>v.hpMax)return null;
+    const body=v.frame===1&&v.actionState===0&&v.actionLabel==="站立"?stand:
+      Number.isInteger(v.frame)&&v.frame>=1034&&v.frame<=1040&&v.actionState===21&&v.actionLabel==="被打"?hurt:null;
+    const attackRect=stockSecondJWorldRect(attack,a),bodyRect=stockSecondJWorldRect(body,v),hitRect=stockSecondJIntersection(attackRect,bodyRect);
+    if(!hitRect)return null;
+    const c=freeze({type,kind:"hit",sourceFrame:a.frame,victimFrame:v.frame,
+      target:freeze({x:v.x,y:v.y,facing:v.facing,frame:v.frame}),attacker:freeze({x:a.x,y:a.y,facing:a.facing,frame:a.frame}),
+      attackRect:freeze(attackRect),bodyRect:freeze(bodyRect),hitRect,hitCenter:freeze({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),
+      hitVO,hitType:hitVO.hitType,rawDamage:60,hpBefore:v.hp,hpAfter:v.hp-60,hpLost:60,ownerQiDelta:60*.17,targetQiDelta:60*.08,
+      hurtVelocity:freeze({x:hitVO.hitx*a.facing,y:hitVO.hity-(v.inAir?3:6)}),effect});
+    contacts.set(c,v);
+    // FighterMcCtrler.beHit kicks the owner back on the secondary channel only
+    // when the victim's actual stage/camera wall flag was set this world.
+    if(v.isTouchSide===true&&Math.abs(v.x-a.x)<100)recoils.set(c,a);
+    return c;
+  }
+  function wallRecoil(a,c){
+    if(recoils.get(c)!==a)return a;
+    recoils.delete(c);
+    return sealOwner({...a,vec2X:-hitVO.hitx*a.facing*1.4,damping2X:.9});
+  }
+  function begin(v,c){
+    if(!v||!contacts.has(c)||contacts.get(c)!==v||received.has(c))return null;
+    received.add(c);
+    return finish(victims,{...v,id:"naruto",hp:c.hpAfter,phase:"hurt",pose:"hurt",frame:1033,childFrame:null,
+      actionState:21,actionLabel:"被打",hurtAge:0,hitGap:4,canBeHit:false,cachedBodyFrame:null,
+      vecX:c.hurtVelocity.x,vecY:c.hurtVelocity.y,dampingX:.1,dampingY:.5,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,
+      grounded:!v.inAir,inAir:v.inAir===true,isFighter:true,isAlive:true,isApplyG:true,
+      gravity:v.gravity??4,isTouchBottom:v.isTouchBottom??true,platformContact:v.platformContact??null},
+    heavy?[events("hurt-voice",{frame:1033,voiceType:0,probability:.5,soundId:1})]:[]);
+  }
+  function resume(s,log){
+    const fromHurt=s.phase==="hurt";
+    Object.assign(s,{phase:"idle",pose:"idle",frame:1,childFrame:null,actionState:0,actionLabel:"站立",
+      vecX:0,vecY:0,canBeHit:!fromHurt,cachedBodyFrame:null,idleFacingTicks:1});
+    log.push(events("idle",{frame:1}));
+  }
+  function step(prior,{worldRan=true,animation=false,camera,speedPlus=.5}={}){
+    if(!victims.has(prior)||prior.phase==="idle")throw new TypeError("Expected signed Naruto ordinary launched hurt");
+    if(!worldRan)return freeze({state:prior,receipt:null});
+    const s=stepStockJumpPhysics(prior,{camera,speedPlus}),log=[];s.grounded=!s.inAir;
+    if(s.phase==="fall"&&!s.inAir){
+      Object.assign(s,{phase:"landing",pose:"landing",frame:F.land,actionLabel:"落地",vecX:0,vecY:0,childFrame:null});
+      log.push(events("land",{frame:F.land,effectId:196,soundId:17,x:s.x,y:s.y}));
+    }
+    if(animation){
+      if(s.phase==="hurt"){
+        s.hurtAge++;s.frame=1033+Math.min(7,s.hurtAge);s.cachedBodyFrame=s.frame;
+        s.hitGap=Math.max(0,4-s.hurtAge);s.canBeHit=s.hitGap===0;
+        if(s.hurtAge===resumeAge){
+          if(s.inAir){
+            Object.assign(s,{phase:"fall",pose:"fall",frame:F.fall,actionLabel:"落",actionState:0,childFrame:2,
+              cachedBodyFrame:null,canBeHit:false,vecX:0});
+            log.push(events("hurt-fall",{frame:F.fall}));
+          }else resume(s,log);
+        }
+      }else if(s.phase==="fall"){s.childFrame=s.childFrame%4+1;s.canBeHit=true;s.cachedBodyFrame=s.frame;}
+      else if(s.phase==="landing"){s.canBeHit=true;if(++s.frame===F.landIdleCallback)resume(s,log);else s.cachedBodyFrame=s.frame;}
+    }
+    return finish(victims,s,log);
+  }
+  // Only the owner can carry a live reaction through body-push without
+  // forging it. The caller derives new X from the source two-body split.
+  function withPushedX(v,x){
+    const s=freeze({...v,x});if(victims.has(v))victims.add(s);return s;
+  }
+  return freeze({resolve,wallRecoil,begin,step,withPushedX,isContact:h=>contacts.has(h)});
+}

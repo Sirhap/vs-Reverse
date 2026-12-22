@@ -1,0 +1,116 @@
+{
+  "schema": "bvn33-stock-light-magic-hit-effects/v1",
+  "source": {
+    "effectSha256": "4aadb18ae015df5907876504f6b61c108ea8c401c1c4fb48b3ebe813ba05a2cc",
+    "rasterizer": "FFDec 26.6.0"
+  },
+  "lightMagicContact": {
+    "hitType": 4,
+    "symbolId": 690,
+    "className": "XG_mfdj",
+    "blendMode": "add",
+    "randRotate": true,
+    "freezeMs": 50,
+    "soundName": "snd_hit2",
+    "soundId": 3,
+    "playerLayer": true,
+    "sourceFrameCount": 12,
+    "firstVisibleSourceFrame": 1,
+    "lastRenderedSourceFrame": 10,
+    "removeBeforeSourceFrame": 11,
+    "blankTerminalSourceFrames": [
+      11,
+      12
+    ],
+    "cachedCells": [
+      0,
+      0,
+      1,
+      1,
+      2,
+      2,
+      3,
+      3,
+      4,
+      4,
+      null
+    ],
+    "firstAnimateRepeatsFirstVisible": true,
+    "art": {
+      "file": "light-magic-hit.png",
+      "width": 59,
+      "height": 185,
+      "sha256": "2dd39b1b8f294efe6a30d22a0034ed784cb9a5822668bca5ec879a7b5b98bd5c",
+      "cells": [
+        {
+          "sourceFrame": 1,
+          "shapeIds": [
+            681
+          ],
+          "sx": 1,
+          "sy": 1,
+          "width": 37,
+          "height": 30,
+          "x": -18.48271942138672,
+          "y": -15.810127258300781,
+          "rgbaSha256": "80e9652c599d3434d5c9c64235e9ade26b6f45b04ee11b4083c3d7fb2f1ffd6a"
+        },
+        {
+          "sourceFrame": 3,
+          "shapeIds": [
+            683
+          ],
+          "sx": 1,
+          "sy": 33,
+          "width": 57,
+          "height": 53,
+          "x": -27.98467559814453,
+          "y": -27.185459899902344,
+          "rgbaSha256": "1786cf6a032e4ad5fe61458a133911b7d85b6ebf57ef1f9b08885f504559034e"
+        },
+        {
+          "sourceFrame": 5,
+          "shapeIds": [
+            685,
+            685
+          ],
+          "sx": 1,
+          "sy": 88,
+          "width": 47,
+          "height": 30,
+          "x": -24.406269836425782,
+          "y": -17.812348937988283,
+          "rgbaSha256": "6d1bf47ec24e925b7efb58e6bab32a70426d4a276090f7a0201a567b9cd6513e"
+        },
+        {
+          "sourceFrame": 7,
+          "shapeIds": [
+            687,
+            687
+          ],
+          "sx": 1,
+          "sy": 120,
+          "width": 47,
+          "height": 31,
+          "x": -24.421672058105468,
+          "y": -18.472331237792968,
+          "rgbaSha256": "07818cd5de4e2bd6bb16914129ed2c7954efb344542bf231cfc499a5d7679dd9"
+        },
+        {
+          "sourceFrame": 9,
+          "shapeIds": [
+            689,
+            689
+          ],
+          "sx": 1,
+          "sy": 153,
+          "width": 44,
+          "height": 31,
+          "x": -23.08672637939453,
+          "y": -18.471516418457032,
+          "rgbaSha256": "978b646d328cb5daaca2e9e25387c6062ae7c1b6b28ff8ee3002932fd2a87a3e"
+        }
+      ]
+    }
+  }
+}
