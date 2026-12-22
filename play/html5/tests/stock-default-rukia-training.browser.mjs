@@ -5,7 +5,7 @@ import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright");
 const url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost","[::1]"].includes(url.hostname)&&!url.search&&!url.hash);
-const bad=process.env.BVN_RUKIA_DAMAGED==="1";
+const bad=process.env.BVN_RUKIA_DAMAGED==="1",touchCombat=process.env.BVN_RUKIA_TOUCH==="1";
 const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{
   const c=await b.newContext({hasTouch:true,isMobile:true,viewport:{width:844,height:390},serviceWorkers:"block"});
@@ -26,7 +26,7 @@ try{
     return {t:t&&{phase:t.phase,gen:t.generation,boot:t.boot,frame:t.rootFrame,ready:t.titleInput,menu:t.menuInput,rows:t.rows},
       s:s&&{stage:s.stage,fighters:s.fighters,mode:s.mode,ready:s.inputReady,seats:s.seats,map:s.mapId,zones:s.mapPaint?.hitZones,
         boundary:s.trainingBoundary,loading:s.loading,events:s.events?.filter(e=>e.type==="load-complete").map(e=>e.job.id)},
-      g:g&&{actors:g.actors,hud:g.hud&&{timer:g.hud.timer,scope:g.hud.scope},pause:g.pause,returned:g.returnedToTitle,
+      g:g&&{actors:g.actors,hud:g.hud&&{timer:g.hud.timer,portraitManifest:g.hud.portraitManifest,portraits:g.hud.draws.filter(x=>x.id==="portrait-rukia"||x.id==="portrait-naruto").map(x=>[x.seat,x.id])},pause:g.pause,returned:g.returnedToTitle,
         r:g.rows?.at(-1),contacts:g.rows?.flatMap(r=>r.events??[]).filter(e=>e.type==="contact"||e.type==="hurt-resume").map(e=>[e.type,e.seat])}};
   });
   const until=async(fn,label,{step=22,n=850}={})=>{
@@ -41,7 +41,8 @@ try{
   await middle(row);await p.clock.runFor(230);await middle(row);
   const board=stage=>until(w=>w.s?.mode===40&&w.s.ready&&w.s.stage===stage,stage);
   await board("fighter");await tap(116,125);await p.clock.runFor(140);await tap(116,125);
-  await until(w=>w.s.seats[0].id==="rukia"&&w.s.seats[0].frame===13,"Rukia gigai chosen");
+  const picked=await until(w=>w.s.seats[0].id==="rukia"&&w.s.seats[0].frame===13,"Rukia gigai chosen");
+  assert.equal(picked.s.seats[0].slot,1);
   await tap(750,125);await board("assist");await tap(40,125);
   await until(w=>w.s.seats[0].id==="kon"&&w.s.seats[0].frame===13,"Kon chosen");
   await tap(750,125);const m=await board("map");assert.deepEqual(m.s.fighters,["rukia","naruto"]);
@@ -64,15 +65,26 @@ try{
     assert.deepEqual(loaded.s.events,["rukia","naruto","kon","garra","xianshi",null]);
     const ready=await until(w=>w.g?.r?.p1?.hp===1000&&w.g.r.p2?.hp===1000,"Rukia battle");
     assert.deepEqual(ready.g.actors,["rukia","naruto"]);assert.equal(ready.g.hud.timer,"infinity");
-    await p.keyboard.down("k");await until(w=>w.g.r.p1.y<570,"Rukia jumped");await p.keyboard.up("k");
+    // Original fighter.xml and select.xml: Rukia (Gigai) is a distinct roster entry, not Shikai.
+    assert.equal(ready.g.hud.portraitManifest,"b28021eadbfc70a5e92363d1b21f59db0d2c23c47bb2aaa73a5971a06ab8b47d");
+    assert.deepEqual(ready.g.hud.portraits,[["p1","portrait-rukia"],["p2","portrait-naruto"]]);
+    const cdp=touchCombat?await c.newCDPSession(p):null;
+    const down=async key=>{
+      if(!cdp)return p.keyboard.down(key);
+      const control=p.locator('#local-duel-controls [data-key="Key'+key.toUpperCase()+'"]');
+      const r=await control.boundingBox();assert(r?.width>0&&r.height>0,"Missing visible touch control: "+key);
+      await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:1,x:r.x+r.width/2,y:r.y+r.height/2}]});
+    };
+    const up=key=>cdp?cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]}):p.keyboard.up(key);
+    await down("k");await until(w=>w.g.r.held.k&&w.g.r.p1.y<570,"Rukia jumped");await up("k");
     const idle=w=>w.g.r.p1.frame===1&&w.g.r.p2.frame===1&&!w.g.r.freeze;
     await until(w=>idle(w)&&w.g.r.p1.y===570,"landed");
     async function approach(){
-      await p.keyboard.down("d");const close=await until(w=>w.g.r.p2.x-w.g.r.p1.x<=40,"walk into range",{step:5});
-      await p.keyboard.up("d");await until(idle,"settled");assert(close.g.r.p1.x>ready.g.r.p1.x);
+      await down("d");const close=await until(w=>w.g.r.held.right&&w.g.r.p2.x-w.g.r.p1.x<=40,"walk into range",{step:5});
+      await up("d");await until(idle,"settled");assert(close.g.r.p1.x>ready.g.r.p1.x);
     }
     if(process.env.BVN_RUKIA_SHOT)await p.screenshot({path:process.env.BVN_RUKIA_SHOT});
-    await approach();await p.keyboard.down("j");await until(w=>w.g.r.p1.frame>=149&&w.g.r.p1.pose==="attack","own J");await p.keyboard.up("j");
+    await approach();await down("j");await until(w=>w.g.r.held.j&&w.g.r.p1.frame>=149&&w.g.r.p1.pose==="attack","own J");await up("j");
     await until(w=>w.g.r.p2.hp===970,"Rukia hit Naruto");await until(w=>idle(w)&&w.g.r.p2.hp===1000,"Naruto recovered");
     await approach();await p.keyboard.down("Numpad1");await until(w=>w.g.r.p2.pose==="attack","P2 ground J");await p.keyboard.up("Numpad1");
     await until(w=>w.g.r.p1.hp<1000&&w.g.r.p1.pose==="hurt","Rukia received a genuine hit");
@@ -84,7 +96,7 @@ try{
     const yes=confirm.g.pause.titleConfirm.paint.rows.find(r=>r.key==="yes"||r.action==="yes");
     await middle(yes);await p.clock.runFor(80);await middle(yes);await until(w=>w.t.phase==="title"&&w.t.gen>menu.t.gen,"returned to genuine title");
     assert.equal(p.url(),url.href);assert(requests.has("/html5/assets/fight-bgm/bleach.mp3"));
-    console.log(JSON.stringify({mode:40,selected:"rukia",sixVerifiedJobs:true,jumpAndWalk:true,firstJ:true,hurt:true,recovered:true,returnedToTitle:true}));
+    console.log(JSON.stringify({mode:40,selected:"rukia",combatInput:touchCombat?"trusted-touch":"keyboard",portraitVerified:true,sixVerifiedJobs:true,jumpAndWalk:true,firstJ:true,hurt:true,recovered:true,returnedToTitle:true}));
   }
   assert(![...requests].some(path=>path.endsWith(".swf")));assert.deepEqual(errors,[]);
 }finally{await b.close();}
