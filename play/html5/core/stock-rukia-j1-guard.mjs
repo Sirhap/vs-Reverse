@@ -22,6 +22,7 @@ export function stepStockNarutoPracticeGuard(b,held,{enabled=true,animation=fals
   const x=constrainedX+initial.vecX*speedPlus;
   const vecX=Math.sign(initial.vecX)*Math.max(0,Math.abs(initial.vecX)-initial.dampingX*speedPlus/.5);
   let s=pollStockGuard({...initial,x,vecX,hp,qi,energy,energyCooldown,isTouchSide,justDefenseFrames:b.justDefenseFrames??0},held,{enabled});
+  if(b.justGuardHurtResumed)s={...s,justGuardHurtResumed:!animation,canBeHit:animation};
   // FighterMC snapshots bdmn BEFORE its delayed idle callback and before
   // renderDefenseAnimate switches to recovery. Remember earlier warm frames.
   const bit=f=>f===1?1:f===1021?32:f>=1015&&f<=1018?1<<(f-1014):0;
@@ -41,7 +42,7 @@ export function stepStockNarutoPracticeGuard(b,held,{enabled=true,animation=fals
 
 export const isStockRukiaJ1GuardContact=(c,v)=>contacts.has(c)&&(v===undefined||contacts.get(c)===v);
 export const stockRukiaJ1GuardWallRecoil=(a,v,c)=>attackers.get(c)===a&&isStockRukiaJ1GuardContact(c,v)&&v.isTouchSide&&Math.abs(v.x-a.x)<100?-J.hitVO.hitx*a.facing*1.4:null;
-export function resolveStockRukiaJ1GuardContact(a,v,{animation=false,opposingPair=false,counterContact=true,onDeferred}={}){
+export function resolveStockRukiaJ1GuardContact(a,v,{animation=false,opposingPair=false,counterContact=true,allowBreak=false,onDeferred}={}){
   const resumed=isStockNarutoGuardResumed(v);
   if(!isStockRukiaActiveJ1(a)||animation!==true||opposingPair!==true||counterContact!==false||!guards.has(v)||
     (!resumed&&v.actionState!==20)||v.defenseType!==1||!v.grounded||!v.alive||!floor(v.x,v.y)||!v.canBeHit||
@@ -50,26 +51,32 @@ export function resolveStockRukiaJ1GuardContact(a,v,{animation=false,opposingPai
   const attackRect=stockSecondJWorldRect(J.attack,a),bodyRect=stockSecondJWorldRect(resumed?readStockFirstJFrame("naruto",1).body:readStockGuardBody(v.frame),v);
   const hitRect=stockSecondJIntersection(attackRect,bodyRect);if(!hitRect)return null;
   const reason=resumed?"released":!v.defenseActive?"startup":stockGuardRearHit(v,a)?"rear":"front",block=reason==="front";
-  const h=J.hitVO,power=h.power,chip=power*.05,energyCost=Math.min(50,Math.trunc(power/5)),hpLost=block?chip:power;
-  // Defer the original break/death branches rather than inventing a standard block.
-  if(v.hp<=hpLost||block&&v.energy<energyCost){
+  const h=J.hitVO,power=h.power,chip=power*.05,energyCost=Math.min(50,Math.trunc(power/5)),broken=block&&v.energy<energyCost,extraChip=broken?power*.1:0;
+  const hpLost=block?chip+extraChip:power;
+  // Low-HP reactions, including Mode40 zero HP without DIE, are a separate slice.
+  if(v.hp<=hpLost||broken&&!allowBreak){
     onDeferred?.(v.hp<=hpLost?"j1-guard-lethal-outside-slice":"j1-guard-low-energy-break-outside-slice");
     return null;
   }
   const snap=s=>freeze({x:s.x,y:s.y,facing:s.facing,frame:s.frame});
-  const c=freeze({type:"stock-rukia-j1-guard-contact",kind:block?"block":"hit",reason,
+  const c=freeze({type:"stock-rukia-j1-guard-contact",kind:broken?"break":block?"block":"hit",reason,
     attacker:snap(a),target:snap(v),hitVO:h,hitType:h.hitType,sourceFrame:a.frame,victimFrame:v.frame,
     attackRect:freeze(attackRect),bodyRect:freeze(bodyRect),hitRect,hitCenter:freeze({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),
     rawDamage:power,hpBefore:v.hp,hpAfter:v.hp-hpLost,hpLost,attackerQiGain:power*.17,victimQiGain:power*.08,
-    effectFacing:a.facing,effect:block?guardFx:J.effect,...(block?{guardFx,chip,energyCost,energyBefore:v.energy,energyAfter:v.energy-energyCost,
-      holdAnimation:5,hitGap:4,vectorX:h.hitx*a.facing,dampingX:1}:{hurtVelocity:freeze({x:h.hitx*a.facing,y:0})})});
+    effectFacing:a.facing,effect:block?guardFx:J.effect,...(block?{guardFx,chip,energyCost,energyBefore:v.energy,energyAfter:Math.max(0,v.energy-energyCost),
+      holdAnimation:broken?42:5,hitGap:4,vectorX:(broken?Math.max(5,Math.min(10,h.hitx)):h.hitx)*a.facing,dampingX:broken?.1:1,
+      ...(broken?{extraChip,breakFx:freeze({effectClass:"XG_mfdjx",symbolId:679,soundClass:"snd_mfdjx",soundId:6,
+        blendMode:"add",freezeMs:500,shakeX:6,shakeMs:400,facing:v.facing})}:{})}:{hurtVelocity:freeze({x:h.hitx*a.facing,y:0})})});
   contacts.set(c,v);attackers.set(c,a);return c;
 }
 export function applyStockRukiaJ1GuardContact(v,c){
   if(!isStockRukiaJ1GuardContact(c,v)||spent.has(c))return null;
   spent.add(c);
   if(c.kind==="block")return own(guards,applyStockGuardContact(v,c));
-  return freeze({...v,pose:"hurt",frame:1033,actionState:21,actionLabel:"被打",hp:c.hpAfter,hurtAge:0,
-    hurtHold:12,hitGap:4,canBeHit:false,cachedBodyFrame:null,defenseActive:false,defenseHiting:false,isDefensing:false,
-    defenseHit:null,vecX:c.hurtVelocity.x,vecY:0,dampingX:.1,dampingY:.5});
+  const broken=c.kind==="break";
+  // useEnergy may briefly overload on underpayment; doBreakDefense clears it.
+  return freeze({...v,...(broken?{energy:c.energyAfter,energyCooldown:24,energyOverLoad:false}:{}),pose:"hurt",frame:1033,actionState:21,actionLabel:"被打",hp:c.hpAfter,hurtAge:0,
+    hurtHold:broken?c.holdAnimation:12,hitGap:4,canBeHit:false,cachedBodyFrame:null,defenseActive:false,defenseHiting:false,isDefensing:false,
+    defenseHit:broken?c.hitVO:null,defenseHold:0,guardAdvance:0,defenseDelay:0,recoveryDelay:0,
+    vecX:broken?c.vectorX:c.hurtVelocity.x,vecY:0,dampingX:.1,dampingY:broken?0:.5});
 }

@@ -56,3 +56,22 @@ test("type-2 incoming uses the guard strip's own eight-frame lifespan", () => {
   for(let i=1;i<=8;i++){fx.advance({animation:true});assert.equal(fx.witness()?.frame,i);}
   fx.advance({animation:true});assert.equal(fx.witness(),null);
 });
+
+test("two original defense layers face opposite seats; splice skips #679 once without stalling stage shake",()=>{
+  const audio=[],frames=Array.from({length:8},()=>({})),center={x:120,y:80};
+  const fx=createFirstJFx({hitType:2,frames:[...frames,{},{}],atlas:{},guardFrames:frames,guardAtlas:{},play:id=>audio.push(id),
+    guardBreakFrame:age=>age<16?{frame:Math.max(1,age),cell:{},image:{}}:null,random:()=>{throw Error("No break RNG");}});
+  fx.advance({animation:true,contact:{kind:"break",attacker:"p1",target:"p2",hitCenter:center,effectFacing:-1,
+    breakFx:{symbolId:679,soundId:6,facing:1}}});
+  const guard=[],broken=[],shake=[];
+  for(let i=0;i<18;i++){
+    guard.push(fx.witness({placement:true}));
+    broken.push(fx.breakWitness());
+    shake.push(fx.shiftX());fx.advance({animation:true});
+  }
+  assert.deepEqual(audio,["contact","break"]);
+  assert.deepEqual(guard.map(v=>v?.frame??0),[1,1,2,3,4,5,6,7,8,0,0,0,0,0,0,0,0,0]);
+  assert.deepEqual(broken.map(v=>v?.frame??0),[1,1,2,3,4,5,6,7,8,8,9,10,11,12,13,14,15,0]);
+  assert.deepEqual([guard[0].source,guard[0].facing,broken[0].source,broken[0].facing,broken[0].center],[571,-1,679,1,center]);
+  assert.deepEqual(shake,[0,6,-5,5,-4,4,-3,3,-2,2,-1,0,0,0,0,0,0,0]);
+});

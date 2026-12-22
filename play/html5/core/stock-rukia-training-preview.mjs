@@ -72,7 +72,7 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,pause,getMus
     function draw(camera,a,b,cell,image,drawFx,heavy,victimCell,drawBehind){
       ctx.clearRect(0,0,canvas.width,canvas.height);
       ctx.save();
-      try{ctx.translate(0,heavy?.shakeY??0);
+      try{ctx.translate(heavy?.shakeX??0,heavy?.shakeY??0);
       paintStagePlanes(ctx,{layers,camera,mapBottom:stage.bottom,drawActors(world){
         drawBehind?.(world);
         if(cell.visible!==false)drawCell(world,a,image,cell);

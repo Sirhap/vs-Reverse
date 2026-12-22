@@ -56,6 +56,10 @@ export function createFirstJFx({ frames, atlas, play, guardFrames, guardAtlas, g
     },
 
     shiftX() { return BREAK_SHAKE_X[broken?.beat] ?? 0; },
+    breakWitness() {
+      return broken?.row?.cell ? Object.freeze({source:679,frame:broken.row.frame,rotation:0,
+        center:Object.freeze({...broken.center}),facing:broken.facing}) : null;
+    },
 
     witness({placement = false} = {}) {
       return current ? Object.freeze({ source: current.source, frame: Math.max(1, current.age), rotation: current.rotation,
