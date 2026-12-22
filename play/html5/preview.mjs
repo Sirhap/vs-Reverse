@@ -50,15 +50,16 @@ const HOME_PREVIEW_LABELS={fighter:["一护","鸣人"],assist:["魂","我爱罗"
 
 function boundedHomeSelection(modeLabel,mapConfirmLabel,{rukia=false,training=false}={}){
   return {
-    enableStockRandom:true,initialMapId:HOME_PREVIEW_LINEUP.map[0],mapConfirmLabel,
+    enableStockRandom:true,mapConfirmLabel,
     canConfirmSelection({stage,seat,id,fighters}){
       if(training&&stage==="map"&&id==="liuhunjie"&&fighters?.[0]==="ichigo")return true;
       return typeof id==="string"&&id===HOME_PREVIEW_LINEUP[stage]?.[seat-1]||
         rukia&&stage==="fighter"&&seat===1&&id==="rukia";
     },
-    onUnsupportedSelection({stage,seat,fighters,randomTile,poolHasSupported}){
+    onUnsupportedSelection({stage,seat,fighters,randomTile,poolHasSupported,previewId,name}){
       const required=rukia&&stage==="fighter"&&seat===1?"一护或露琪亚（义骸）":
         training&&stage==="map"&&fighters?.[0]==="ichigo"?"现世或流魂街":HOME_PREVIEW_LABELS[stage]?.[seat-1];
+      if(stage==="map"&&previewId==="random"){showCpuNotice(`随机抽到「${name}」，此地图在当前对局尚不能入场。可再抽一次，或用箭头选${required}。`);return;}
       if(randomTile&&poolHasSupported===false){showCpuNotice(`这个随机分类没有可入场的${stage==="fighter"?"角色":"援助"}。仍可浏览，${modeLabel}请选择${required}。`);return;}
       showCpuNotice(`该选项暂不可用。${modeLabel}预览请选择${required}，其他选项仍可浏览。`);
     },

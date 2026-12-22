@@ -100,3 +100,21 @@ test("rejects wrong XML order or missing paired fighter/assist choices",()=>{
   assert.throws(()=>createStockMapSelect(maps.slice().reverse(),{fighters,assists}),TypeError);
   assert.throws(()=>createStockMapSelect(maps,{fighters,assists:["kon"]}),TypeError);
 });
+
+test("home map admission checks the rolled XML member exactly once, never filters the pool or promotes a missing stage",()=>{
+ for(const mode of [21,22,40])for(let n=1;n<maps.length;n++){
+  const {step}=run({mode}),samples=[0,(n+.5)/15],seen=[];step(300);
+  const s=step(301,{...pointer("touch","center"),random:()=>samples.shift(),admitChoice:({id})=>{seen.push(id);return id==="xianshi";}});
+  assert.deepEqual(samples,[]);assert.deepEqual(seen,[maps[n].id]);assert.equal(s.mapId,"random");
+  if(n===1){assert.equal(s.phase,"loading-pending");assert.equal(s.selected,"xianshi");assert.equal(s.events[0].randomDraws,2);}
+  else {assert.equal(s.phase,"map");assert.equal(s.selected,null);
+    assert.deepEqual(s.events,[{type:"selection-boundary",seat:1,id:maps[n].id,name:maps[n].name,previewId:"random",randomDraws:2}]);}
+ }
+});
+
+test("32 random-self picks yield without losing the same click; next update finishes this one lock",()=>{
+ const {step}=run();step(300);let n=0;
+ const rng=()=>++n<=34?0:.1;
+ const pending=step(301,{...pointer("click","center"),random:rng});assert.equal(pending.selected,null);
+ const ready=step(317,{random:rng});assert.equal(ready.selected,"xianshi");assert.equal(ready.events[0].via,"click");assert.equal(ready.events[0].randomDraws,35);
+});

@@ -188,7 +188,7 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
       sourceEvents=[...sourceEvents,...board.events].slice(-64);
       for(const e of board.events){
         if(e.soundId)audio.play(e.soundId);
-        if(e.type==="selection-boundary")onUnsupportedSelection?.({stage,seat:e.seat,id:e.id,fighters:fighterChoices,randomTile:e.randomTile,poolHasSupported:e.poolHasSupported});
+        if(e.type==="selection-boundary")onUnsupportedSelection?.({...e,stage,fighters:fighterChoices});
       }
       const proceed=stage==="fighter"&&assist&&board.events.find(e=>e.type==="init-assist");
       if(proceed){

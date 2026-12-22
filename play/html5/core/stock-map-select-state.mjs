@@ -4,8 +4,8 @@ const targets=new Set(["left","right","center"]);
 const menuIds=Object.freeze(["random","xianshi","liuhunjie","jingyantin","shuangji","shihunjietongdao","jianchang",
   "zoulang","muyecun","wenquan","pubu","louding","yuzhibocun","senlin","wuyingcun"]);
 const entranceMs=300;
-// Flash retries random indefinitely. Bound bad injected tapes without changing any
-// successful original draw: 32 consecutive random-index draws are vanishingly rare.
+// Flash retries index 0 indefinitely. Yield on an abnormally long streak without
+// losing the input, narrowing the XML array, or blocking the browser.
 const randomLimit=32;
 const emit=(events,e)=>events.push(Object.freeze(e));
 const mode40Confirmations=new WeakSet();
@@ -53,17 +53,18 @@ function navigate(state,direction,events,via){
   emit(events,{type:"map-change",via,target:direction,index:state.index,mapId:state.mapId,soundId:via==="keyboard"?223:224});
 }
 function confirm(state,events,via,random,admitChoice){
-  let choice=state.maps[state.index],randomDraws=0;
-  if(admitChoice&&admitChoice({seat:1,id:choice.id})!==true){
-    emit(events,{type:"selection-boundary",seat:1,id:choice.id});
-    return;
-  }
+  let choice=state.maps[state.index],randomDraws=state.pendingMapRoll?.draws??0,remaining=randomLimit;
+  delete state.pendingMapRoll;
   while(choice.random){
-    if(randomDraws>=randomLimit)return;
+    if(remaining--===0){state.pendingMapRoll=Object.freeze({via,draws:randomDraws});return;}
     const value=random();
     if(!Number.isFinite(value)||value<0||value>=1)return;
     randomDraws++;
     choice=state.maps[Math.floor(value*state.maps.length)];
+  }
+  if(admitChoice&&admitChoice({seat:1,id:choice.id})!==true){
+    emit(events,{type:"selection-boundary",seat:1,id:choice.id,...(randomDraws?{name:choice.name,previewId:state.mapId,randomDraws}:{})});
+    return;
   }
   state.phase="loading-pending";
   state.selected=choice.id;
@@ -80,6 +81,10 @@ export function updateStockMapSelect(previous,{now,animation=false,inputs=[],poi
     state.phase="map";
     emit(events,{type:"map-input-ready",mode:state.mode,seat:1});
   }
+  if(state.pendingMapRoll){
+    confirm(state,events,state.pendingMapRoll.via,random,admitChoice);
+    return finish({...state,events:Object.freeze(events)});
+  }
   if(state.phase==="map"&&pointer&&targets.has(pointer.target)){
     const {kind,target}=pointer;
     if(kind==="mouse"){
@@ -89,7 +94,7 @@ export function updateStockMapSelect(previous,{now,animation=false,inputs=[],poi
       else navigate(state,target,events,kind);
     }
   }
-  if(state.phase==="map"&&animation){
+  if(state.phase==="map"&&!state.pendingMapRoll&&animation){
     for(const action of actions){
       const pressed=Boolean(inputs[0]?.[action]),edge=pressed&&!state.latch[action];
       state.latch[action]=pressed;

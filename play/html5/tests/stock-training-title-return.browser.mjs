@@ -152,9 +152,9 @@ try{
   const map=await until(w=>w.select.mode===40&&w.select.stage==="map"&&w.select.inputReady,
     "Original Training route never reached selection-only map");
   assert.deepEqual([map.select.fighters,map.select.assists,map.select.mapId],
-    [["ichigo","naruto"],["kon","garra"],defaultEntry?"xianshi":"random"]);
+    [["ichigo","naruto"],["kon","garra"],"random"]);
   const tapZone=(z,id)=>tap(z.x+z.width/2,z.y+z.height/2,id);
-  if(!defaultEntry)await tapZone(map.select.mapPaint.hitZones.right,9);
+  await tapZone(map.select.mapPaint.hitZones.right,9);
   const chosen=await until(w=>w.select.mapId==="xianshi","Original right control did not select Xianshi");
   await tapZone(chosen.select.mapPaint.hitZones.center,10);
   const covered=await until(w=>w.select.mode===40&&w.select.transfer,"Signed map→loading transfer absent");
@@ -327,8 +327,9 @@ try{
     assert.equal(g2.select.seats[1].id,"garra");
     const map2=await until(w=>freshBoard(w)&&w.select.stage==="map"&&w.select.inputReady,"Second map not ready");
     assert.deepEqual([map2.select.fighters,map2.select.assists,map2.select.mapId],
-      [["ichigo","naruto"],["kon","garra"],defaultEntry?"xianshi":"random"]);
-    if(!defaultEntry||village)await touchOption(map2.select.mapPaint.hitZones.right,44);
+      [["ichigo","naruto"],["kon","garra"],"random"]);
+    await touchOption(map2.select.mapPaint.hitZones.right,44);
+    if(village){const city=await until(w=>freshBoard(w)&&w.select.mapId==="xianshi","City before Village");await touchOption(city.select.mapPaint.hitZones.right,46);}
     const selected2=await until(w=>freshBoard(w)&&w.select.mapId===secondMap,"Second map absent");
     await touchOption(selected2.select.mapPaint.hitZones.center,45);
     const load2=await until(w=>freshBoard(w)&&w.select.stage==="loading"&&w.select.loading?.completed===0,

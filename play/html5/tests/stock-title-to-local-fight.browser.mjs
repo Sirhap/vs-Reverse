@@ -120,11 +120,11 @@ try{
     assert.equal(garra.seats[1].id,"garra");
   }
   const map=await boardUntil(r=>r.stage==="map"&&r.inputReady,"Original map selection missing");
-  assert.deepEqual([map.mode,map.fighters,map.assists,map.mapId],[21,["ichigo","naruto"],["kon","garra"],home?"xianshi":"random"]);
+  assert.deepEqual([map.mode,map.fighters,map.assists,map.mapId],[21,["ichigo","naruto"],["kon","garra"],"random"]);
   await p.keyboard.press("ArrowRight");await p.keyboard.press("Numpad1");
-  assert.equal((await board()).mapId,home?"xianshi":"random","P2 controlled shared map selection");
+  assert.equal((await board()).mapId,"random","P2 controlled shared map selection");
   const zone=async(z,id)=>pick(z.x+z.width/2,z.y+z.height/2,id);
-  if(!home)await zone(map.mapPaint.hitZones.right,25);
+  await zone(map.mapPaint.hitZones.right,25);
   const mapped=await boardUntil(r=>r.mapId==="xianshi","P1 did not choose Xianshi");
   await zone(mapped.mapPaint.hitZones.center,26);
   stage("loading");

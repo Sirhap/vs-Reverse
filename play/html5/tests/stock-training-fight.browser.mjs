@@ -197,10 +197,10 @@ try{
   const map=await until(w=>w.select.mode===40&&w.select.stage==="map"&&w.select.inputReady,
     "Original Training route never reached selection-only map");
   assert.deepEqual([map.select.fighters,map.select.assists,map.select.mapId],
-    [["ichigo","naruto"],["kon","garra"],defaultEntry?"xianshi":"random"]);
+    [["ichigo","naruto"],["kon","garra"],"random"]);
   const tapZone=(z,id)=>tap(z.x+z.width/2,z.y+z.height/2,id);
-  if(!defaultEntry)await tapZone(map.select.mapPaint.hitZones.right,9);
-  const chosen=defaultEntry?map:await until(w=>w.select.mapId==="xianshi","Original right control did not select Xianshi");
+  await tapZone(map.select.mapPaint.hitZones.right,9);
+  const chosen=await until(w=>w.select.mapId==="xianshi","Original right control did not select Xianshi");
   await tapZone(chosen.select.mapPaint.hitZones.center,10);
   const covered=await until(w=>w.select.mode===40&&w.select.transfer,"Signed map→loading transfer absent");
   assert(!covered.battle);
