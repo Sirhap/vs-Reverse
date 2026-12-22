@@ -25,7 +25,7 @@ test("COM LEVEL cycles authored 1–6 values; APPLY preserves chosen level, with
   tap(2,"prevArrow");assert.equal(s.values.AI_level,6);assert.equal(s.applied,null);
   tap(2,"nextArrow");assert.equal(s.values.AI_level,1);
   tap(2,"nextArrow");tap(9);
-  assert.deepEqual(s.applied,{soundVolume:.7,bgmVolume:.7,AI_level:2,fighterHP:1});
+  assert.deepEqual(s.applied,{soundVolume:.7,bgmVolume:.7,AI_level:2,fighterHP:1,fightTime:60});
 });
 
 import {loadStockCpuLevel,saveStockCpuLevel,STOCK_CPU_PREF_KEY} from "../core/stock-cpu-level-pref.mjs";

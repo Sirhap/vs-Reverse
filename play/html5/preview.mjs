@@ -1,5 +1,6 @@
 import { createBattleCamera, stepBattleCamera } from "./core/game-camera.mjs";
 import { XIANSHI_STAGE } from "./core/xianshi-stage.mjs";
+import {loadStockFightTime} from "./core/stock-fight-time-pref.mjs";
 
 // Pin an audited manifest here after checking the concrete original exports.
 // Never accept a manifest hash from the URL or from the downloaded manifest.
@@ -1828,7 +1829,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
                     groundUPainter?"防御中和击倒命中未接入。":"",
                   "爆气暂未接入。",
                 ].join(""));
-              }}:{}),canvas,priorClock,completedSeriesExit,initialCpu,initialLocal,postLocalSeries,allowLocalKoClockExit:localKoReopen,allowCpuTimeResult:initialCpu&&cpuTimeResult,allowCpuGroundJKo:initialCpu&&cpuGroundJKo,cpuBout:cpuBout?.bout??1,introActors:fightIntro,music:fightMusic,narutoJ,
+              }}:{}),canvas,priorClock,completedSeriesExit,initialCpu,initialLocal,postLocalSeries,fightTime:homeGuard&&initialCpu?loadStockFightTime(homeStorage):60,allowLocalKoClockExit:localKoReopen,allowCpuTimeResult:initialCpu&&cpuTimeResult,allowCpuGroundJKo:initialCpu&&cpuGroundJKo,cpuBout:cpuBout?.bout??1,introActors:fightIntro,music:fightMusic,narutoJ,
                 roundUi:{paint:opening.paint,play:fightRoundSound.play,destroy:fightRoundSound.destroy,retire:fightRoundSound.retire},drawTransition:transition.paint,play,
                 drawHud:s=>freshHud(ctx,s),
                 draw:(camera,fighters,drawEffects,mapVisible,shiftY)=>drawScene(camera,fighters,freshAtlas,

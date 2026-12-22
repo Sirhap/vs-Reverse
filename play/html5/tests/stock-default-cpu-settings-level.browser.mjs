@@ -69,14 +69,14 @@ for(const configured of [1,6]){
     for(let i=0;i<4;i++)await p.keyboard.press("s");
     await p.keyboard.press("a");await p.keyboard.press("a");
     await p.keyboard.press("s");await p.keyboard.press("a");
-    assert.deepEqual((await settings()).values,{AI_level:configured,sound:.3,bgm:.5});
+    assert.deepEqual((await settings()).values,{AI_level:configured,sound:.3,bgm:.5,fightTime:60});
     await p.keyboard.press("s");await p.keyboard.press("s");
     await p.keyboard.press("j");await p.clock.runFor(32);
     assert.equal(await p.evaluate(()=>localStorage.getItem("bvn33-native-com-level")),String(configured));
     await until(s=>s.menu?.titleInput,"APPLY returned to title");
     await tap(390,300);await until(s=>s.menu?.menuInput,"Reopened title");
     // Re-enter using the normal menu rather than calling a settings method.
-    await enter();assert.deepEqual((await settings()).values,{AI_level:configured,sound:.3,bgm:.5});
+    await enter();assert.deepEqual((await settings()).values,{AI_level:configured,sound:.3,bgm:.5,fightTime:60});
     await p.keyboard.press("w");await p.keyboard.press("j");
     await until(s=>s.menu?.titleInput,"Second APPLY returned to title");await tap(390,300);
     await until(s=>s.menu?.menuInput,"Returned from persisted OPTION");

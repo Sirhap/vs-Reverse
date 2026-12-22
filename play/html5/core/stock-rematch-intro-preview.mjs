@@ -43,7 +43,7 @@ export function createStockRematchMusic({getMusicGain=()=>0.7}={}){
 
 // Native re-entry builds fresh source actors from an exact six-resource
 // handoff. Only explicitly admitted play/result/return slices run afterward.
-export function startStockRematchIntroPreview({resources,loadingReceipts,completedSeriesExit=null,transfer,buildRequest,canvas,priorClock,introActors,initialCpu=false,initialLocal=false,postLocalSeries=false,allowLocalKoClockExit=false,allowCpuTimeResult=false,allowCpuGroundJKo=false,cpuBout=1,roundUi,music,
+export function startStockRematchIntroPreview({resources,loadingReceipts,completedSeriesExit=null,transfer,buildRequest,canvas,priorClock,introActors,initialCpu=false,initialLocal=false,postLocalSeries=false,allowLocalKoClockExit=false,allowCpuTimeResult=false,allowCpuGroundJKo=false,cpuBout=1,fightTime=60,roundUi,music,
   draw,drawHud,drawTransition,onBuilt,narutoJ,play=null}){
   if((allowCpuGroundJKo&&!allowCpuTimeResult)||(allowCpuTimeResult&&!initialCpu)||(initialCpu&&initialLocal)||(postLocalSeries&&(initialCpu||initialLocal)))return false;
   const cpuTrial=play?.cpuTrial,cpuController=play?.cpuController;
@@ -72,7 +72,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
     if(priorClock!=null||completedSeriesExit||!play?.controls||play.cpuTrial)return false;
   }else if(completedSeriesExit?!ownsCompletedStockSeriesClock(completedSeriesExit,priorClock):
     priorClock?.snapshot().renderTimeFrame!==0||!priorClock.snapshot().isTimerOver)return false;
-  let battle=createLocalDuel({createActor:createLocalStockActor,mode,
+  let battle=createLocalDuel({createActor:createLocalStockActor,mode,fightTime,
     mode22Life:initialCpu?loadStockFighterLife(()=>globalThis.localStorage):undefined});
   const current=()=>[battle.p1,battle.p2];
   const point=a=>({x:a.renderX??a.x,y:a.renderY??a.y});

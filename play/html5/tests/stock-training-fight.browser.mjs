@@ -133,14 +133,19 @@ try{
     assert(row&&row.y<590,"Original visible row unavailable: "+key);
     await tap(row.x+row.width/2,row.y+row.height/2,id);
   };
-  if(process.env.BVN_TRAINING_LIFE==="1"){
+  const configuredLife=process.env.BVN_TRAINING_LIFE==="1",configuredTime=process.env.BVN_TRAINING_TIME==="1";
+  if(configuredLife||configuredTime){
     assert(defaultEntry);
     await tapRow("option",31);await p.clock.runFor(220);await tapRow("option",32);await p.clock.runFor(1150);
-    for(let i=0;i<4;i++)await p.keyboard.press("s");await p.keyboard.press("d");
-    for(let i=0;i<5;i++)await p.keyboard.press("s");await p.keyboard.press("j");
-    await until(w=>w.title.titleInput,"Applied 200% LIFE");
-    assert.equal(await p.evaluate(()=>localStorage.getItem("bvn33-native-fighter-life")),"2");
-    await tap(390,300,33);await until(w=>w.title.menuInput,"Training menu after LIFE");
+    const press=async(code,count=1)=>{for(let i=0;i<count;i++)await p.keyboard.press(code);};
+    await press("s",4);
+    if(configuredLife)await press("d");
+    if(configuredTime){await press("s");await press("a");}
+    await press("s",configuredTime?4:5);await press("j");
+    await until(w=>w.title.titleInput,"Applied ordinary fight preferences");
+    if(configuredLife)assert.equal(await p.evaluate(()=>localStorage.getItem("bvn33-native-fighter-life")),"2");
+    if(configuredTime)assert.equal(await p.evaluate(()=>localStorage.getItem("bvn33-native-fight-time")),"30");
+    await tap(390,300,33);await until(w=>w.title.menuInput,"Training menu after OPTION");
   }
   await p.evaluate(()=>Object.defineProperty(window,"__trainingCanvas",{value:document.querySelector("#duel")}));
   await tapRow("training",3);
@@ -235,7 +240,7 @@ try{
   assert(await p.locator("[data-round-start]").isHidden(),"Unexpected synthetic battle Start control");
   const audioAtEntry=(await read()).audio;
   assert.deepEqual(audioAtEntry.filter(a=>["op","select","loading","city-map"].includes(a[1])),
-    [...(process.env.BVN_TRAINING_LIFE==="1"?[["start","op","running"],["stop","op","running"]]:[]),
+    [...((configuredLife||configuredTime)?[["start","op","running"],["stop","op","running"]]:[]),
       ["start","op","running"],["stop","op","running"],["start","select","running"],["stop","select","running"],
       ["start","loading","running"],["stop","loading","running"],["start","city-map","running"]]);
   if(lifecycleTest){

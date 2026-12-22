@@ -52,7 +52,7 @@ test("browse-only controls fail closed, APPLY emits a single receipt before cue"
   s=pointer(s,"touch",9);
   assert.equal(s.applied,null);
   s=pointer(s,"touch",9);
-  assert.deepEqual(s.applied,{soundVolume:.7,bgmVolume:.7,AI_level:1,fighterHP:1});
+  assert.deepEqual(s.applied,{soundVolume:.7,bgmVolume:.7,AI_level:1,fighterHP:1,fightTime:60});
   assert.deepEqual(types(s),["settings-apply","settings-confirm"]);
   s=pointer(s,"click",9);
   assert.deepEqual(types(s),[]);
