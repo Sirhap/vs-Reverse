@@ -1,3 +1,4 @@
+import {stockGestureCodes,stockKeyEvent} from "./stock-player-key-config.mjs";
 import {isStockRukiaUpJContact} from "./stock-rukia-up-j.mjs";
 import {isOriginalStockRukiaUpJ} from "./original-stock-rukia-up-j.mjs";
 import {createRukiaUpJShadowView} from "./stock-rukia-up-j-shadow-view.mjs";
@@ -42,8 +43,8 @@ export function startRukiaNarutoPracticePreview({
     guardFrames:guardMedia?.layout.contact,guardAtlas:guardMedia?.images.contact,
     play:id=>{if(id==="hit")voices.play(3);else if(id==="contact"&&allowGuard)voices.play(14);}});
   for(let i=0;i<90;i++)camera=stepBattleCamera(camera,current.p1,current.p2);
-  const keyUnlock=new Set(["KeyJ","KeyK","KeyS","Numpad1",...(groundU?["KeyU"]:[])]);
-  const unlock=e=>{if(e.isTrusted&&(e.type!=="keydown"||keyUnlock.has(e.code)))voices.unlock();};
+  const keyUnlock=new Set(stockGestureCodes(["KeyJ","KeyK","KeyS","Numpad1",...(groundU?["KeyU"]:[])]));
+  const unlock=e=>{if(e.isTrusted&&(e.type!=="keydown"||keyUnlock.has(stockKeyEvent(e)?.code)))voices.unlock();};
   window.addEventListener("keydown",unlock,{signal:lifecycle.signal});
   controls.addEventListener("pointerdown",unlock,{signal:lifecycle.signal});
 

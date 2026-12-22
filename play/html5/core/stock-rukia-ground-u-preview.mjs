@@ -41,7 +41,7 @@ export function startRukiaGroundUPreview({camera,controls,canvas,stand,art,audio
   const touch=bindSampledTouchControls(controls,{enabled:()=>ready,bufferTaps:false});
   const input=bindLocalDuelInput(window,{touch,enabled:()=>ready,allowP2:false,p1Skill:true});
   for(let i=0;i<90;i++)camera=stepBattleCamera(camera,actor,target);
-  const unlock=e=>{if(e.isTrusted&&(e.type!=="keydown"||["KeyU","KeyJ","KeyA","KeyD"].includes(e.code)))voices.unlock();};
+  const unlock=e=>{if(e.isTrusted&&(e.type!=="keydown"||input.matches(e,["skill","attack","left","right"])))voices.unlock();};
   window.addEventListener("keydown",unlock,{signal:lifecycle.signal});
   controls.addEventListener("pointerdown",unlock,{signal:lifecycle.signal});
   function paint(){

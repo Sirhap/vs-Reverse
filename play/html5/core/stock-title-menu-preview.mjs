@@ -1,3 +1,5 @@
+import {loadStockPlayerKeys,saveStockPlayerKeys} from "./stock-player-key-config.mjs";
+import {createStockKeySettingsPreview} from "./stock-key-settings-preview.mjs";
 import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
 import {createStockTitleMenu,readStockTitleMenu,stepStockTitleMenu,STOCK_TITLE_MENU} from "./stock-title-menu.mjs";
 import {isVerifiedOriginalStockTitleMenu} from "./original-stock-title-menu.mjs";
@@ -35,6 +37,7 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
   let logoDrawn=null,button=null, settings=null, settingsRows=[], settingsEvents=[], focusAt, settingsAt, scroll;
   let phaseSerial=0, opStarted=initialMusicStarted===true;
   const storage=()=>globalThis.localStorage;
+  let keyPack=null,keyRequest=null,keyView=null,keyLoading=false,players=loadStockPlayerKeys(storage),keysDirty=false;
   let config=createStockSettings({values:{...(volumePrefs?.read()??loadStockVolumePrefs(storage)),AI_level:loadStockCpuLevel(storage)}}).values;
   audio.setMusicGain?.(config.bgmVolume);audio.setSfxGain?.(config.soundVolume);
   function unlock(event) {
@@ -49,23 +52,47 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
     if(audio.destroy)audio.destroy(options);else audio.dispose();
   }
   function takeSettings(now){
-    settings=createStockSettings({values:config});
+    settings=createStockSettings({values:config,keySettings:reentrant});
+    if(reentrant)void preloadKeys();
     settingsAt=focusAt=now;settingsEvents=[];settingsRows=[];rows=[];pointer=null;
     scroll={from:0,to:0,at:now};
     for(const event of settings.events){settingsEvents.push(event);if(event.soundId)audio.play(event.soundId);}
     audio.switchMusic("back");
+  }
+  function preloadKeys(){
+    if(keyPack)return Promise.resolve(keyPack);
+    if(keyRequest)return keyRequest;
+    // Original key art is optional: a stalled transfer must never strand OPTION.
+    const owner=new AbortController(),abort=()=>owner.abort();
+    signal.addEventListener("abort",abort,{once:true});
+    const timer=setTimeout(abort,5000);
+    keyRequest=import("./original-stock-keyset.mjs").then(m=>m.loadOriginalStockKeyset({signal:owner.signal}))
+      .then(b=>{if(finished||owner.signal.aborted)b?.dispose();else keyPack=b;return keyPack;})
+      .catch(()=>null).finally(()=>{clearTimeout(timer);signal.removeEventListener("abort",abort);keyRequest=null;});
+    return keyRequest;
+  }
+  async function openKeys(seat){
+    if(keyView||keyLoading)return;
+    keyLoading=true;
+    try{
+      const media=await preloadKeys();
+      if(!finished&&settings&&media)keyView=createStockKeySettingsPreview({pack:media,outer:settingsPack,players,seat,now:performance.now(),touch,
+        play:id=>audio.play(id),apply:next=>{players=next;keysDirty=true;}});
+    }finally{keyLoading=false;}
   }
   function settingsStep(now,options) {
     const next=updateStockSettings(settings,options);
     settings=next;
     for(const event of next.events){
       settingsEvents.push(event);
+      if(event.type==="settings-keys")void openKeys(event.seat);
       if(event.type==="settings-focus"){
         scroll={from:stockSettingsScroll(scroll,now),to:18*event.index,at:now};focusAt=now;
       }else if(event.type==="settings-value"){
         if(event.key==="soundVolume")audio.setSfxGain(event.value);
         if(event.key==="bgmVolume")audio.setMusicGain(event.value);
       }else if(event.type==="settings-apply"){
+        if(keysDirty){saveStockPlayerKeys(storage,players);keysDirty=false;}
         config=next.values;saveStockCpuLevel(storage,config.AI_level);
         if(volumePrefs)volumePrefs.apply(event.values);else saveStockVolumePrefs(storage,event.values);
         settings=null;pointer=null;phaseSerial++;
@@ -172,7 +199,7 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
             if(finished)return;
             canvas.dataset.offlinePanelScene="game";
             finished=true;cancelAnimationFrame(raf);lifecycle.abort();
-            disposeAudio({preserveCues:true});pack.dispose();cold?.dispose();settingsPack?.dispose();
+            disposeAudio({preserveCues:true});pack.dispose();cold?.dispose();settingsPack?.dispose();keyPack?.dispose();
           }});
         }catch(e){
           if(finished)throw e;
@@ -197,7 +224,11 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
     commit(Math.max(now,state.lastAt),null);
     if(finished)return;
     if(settings){
-      settingsRows=paintStockSettings(ctx,{pack:settingsPack,state:settings,touch,now,builtAt:settingsAt,focusAt,scroll});
+      if(keyView?.ended(now))keyView=null;
+      const off=keyView?.offsets(now);
+      settingsRows=paintStockSettings(ctx,{pack:settingsPack,state:settings,touch,now,builtAt:settingsAt,focusAt,scroll,
+        buttonsY:off?.outerY??0,man:keyPack?c=>keyPack.paintMan(c,off?.man??Math.min(15,1+Math.floor(Math.max(0,now-settingsAt)*.03))):null});
+      keyView?.paint(ctx,now);
       raf=requestAnimationFrame(render);return;
     }
     obtain();
@@ -254,7 +285,13 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
     return rows.find(s=>x>=s.x&&x<s.x+s.width&&y>=s.y&&y<s.y+s.height)??null;
   };
   window.addEventListener("keydown",e=>{
-    if(!e.isTrusted||e.repeat||held.has(e.code)||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(!e.isTrusted||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(e.repeat||held.has(e.code)){
+      // SetCtrlBtnUI listens to actual repeated stage KEY_DOWN events while capturing.
+      // Do not leak the held confirmation that opened SET ALL into its first slot.
+      if(e.repeat&&held.has(e.code)&&keyView?.repeats(e.code))keyView.key(e,null,performance.now());
+      return;
+    }
     held.add(e.code);
     if(screen()==="logo")return;
     if(screen()==="notice"){
@@ -263,6 +300,8 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
     }
     if(settings){
       const action=settingsKeys[e.code]??(tapConfirm.has(e.code)?"confirm":null);
+      if(keyView){keyView.key(e,action,performance.now());return;}
+      if(keyLoading)return;
       if(action){
         e.preventDefault();
         settingsStep(performance.now(),{animation:true,inputs:{[action]:true}});
@@ -279,7 +318,7 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
   window.addEventListener("orientationchange",resetMenuInput,{signal});
   window.addEventListener("blur",resetMenuInput,{signal});
   document.addEventListener("visibilitychange",()=>{if(document.hidden)resetMenuInput();},{signal});
-  canvas.addEventListener("pointerdown",e=>{if(e.isTrusted)pointer={id:e.pointerId,row:at(e),screen:screen(),button:isButton(e),settings:settings&&settingsHit(e)};},{signal});
+  canvas.addEventListener("pointerdown",e=>{if(e.isTrusted)pointer={id:e.pointerId,row:at(e),screen:screen(),button:isButton(e),keyView,keyRow:keyView?.hit(coords(e)),settings:settings&&settingsHit(e)};},{signal});
   for(const type of ["pointercancel","lostpointercapture"])canvas.addEventListener(type,()=>{pointer=null;},{signal});
   canvas.addEventListener("pointerup",e=>{
     if(!e.isTrusted||pointer?.id!==e.pointerId)return;
@@ -290,6 +329,9 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
       return;
     }
     if(settings){
+      if(keyView||keyLoading||before.keyView){
+        if(keyView&&before.keyView===keyView&&keyView.hit(coords(e))===before.keyRow)keyView.pointer(e.pointerType==="touch"?"touch":"click",coords(e),performance.now());return;
+      }
       const match=settingsHit(e);
       if(match&&match.index===before.settings?.index&&match.target===before.settings?.target)
         settingsStep(performance.now(),{pointer:{...match,kind:e.pointerType==="touch"?"touch":"click"}});
@@ -308,6 +350,7 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
   canvas.addEventListener("pointermove",e=>{
     if(!e.isTrusted||e.pointerType==="touch")return;
     if(settings){
+      if(keyView||keyLoading){keyView?.pointer("mouse",coords(e),performance.now());return;}
       const match=settingsHit(e);
       if(match)settingsStep(performance.now(),{pointer:{...match,kind:"mouse"}});
       return;
@@ -318,7 +361,7 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
   },{signal});
   window.addEventListener("pagehide",e=>{
     if(e.persisted)return;
-    finished=true;cancelAnimationFrame(raf);lifecycle.abort();disposeAudio();pack.dispose();cold?.dispose();settingsPack?.dispose();
+    finished=true;cancelAnimationFrame(raf);lifecycle.abort();disposeAudio();pack.dispose();cold?.dispose();settingsPack?.dispose();keyPack?.dispose();
   },{signal});
   canvas.dataset.titleMode=touch?"touch":"desktop";
   canvas.dataset.offlinePanelScene="title";
@@ -331,7 +374,7 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
     ...(reentrant?{generation}:{}),
     scope:allowTraining?(cold?"cold-original-title-mode40":"acknowledged-original-title-mode40"):cold?"cold-original-title-mode22":"acknowledged-original-title-mode22",
     boot:boot?Object.freeze({...readStockFirstLaunch(boot),logoDrawn,button}):null,...readStockTitleMenu(state),drawn:drawn?Object.freeze({...drawn}):null,
-    settings:settings?Object.freeze({focus:settings.index,rows:settingsRows,
+    settings:settings?Object.freeze({focus:settings.index,rows:settingsRows,keys:keyView?.read()??null,
       values:Object.freeze({AI_level:settings.values.AI_level,sound:settings.values.soundVolume,bgm:settings.values.bgmVolume}),
       events:Object.freeze(settingsEvents.slice()),audio:Object.freeze({owner:"back",music:settings.values.bgmVolume,sfx:settings.values.soundVolume})}):null,
     rows:Object.freeze(rows.slice()),events:Object.freeze(events.slice()),

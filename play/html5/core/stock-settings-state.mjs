@@ -1,5 +1,5 @@
 // SettingState / SetBtnGroup / SetBtn / ConfigVO, BVN 3.3.
-// Parity policy: only COM LEVEL/SOUND/BGM/APPLY are operational here. Other rows retain
+// The key submenu requires its optional original media; COM LEVEL/SOUND/BGM/APPLY are operational. Other rows retain
 // authored text and values but must not imply their gameplay/key-set effects exist.
 const options=(...entries)=>Object.freeze(entries.map(([label,cn,value])=>Object.freeze({label,cn,value})));
 const volumes=options(...[0,10,30,50,70,100].map(n=>[`${n}%`,`${n}%`,n/100]));
@@ -23,11 +23,11 @@ export const stockSettingsDefaults=Object.freeze({
 });
 const actions=["up","down","left","right","confirm"];
 const emit=(events,event)=>events.push(Object.freeze(event));
-export function createStockSettings({values={},latch={}}={}){
+export function createStockSettings({values={},latch={},keySettings=false}={}){
   const config={...stockSettingsDefaults};
   for(const {key,options} of stockSettingsRows)
     if(options?.some(o=>o.value===values[key]))config[key]=values[key];
-  return {phase:"settings",index:0,values:Object.freeze(config),applied:null,
+  return {phase:"settings",index:0,keySettings,values:Object.freeze(config),applied:null,
     latch:Object.fromEntries(actions.map(action=>[action,latch[action]===true])),
     events:Object.freeze([{type:"settings-focus",index:0,via:"entry",soundId:223}])};
 }
@@ -52,6 +52,8 @@ function confirm(state,index,events,via){
     state.phase="applied";
     state.applied=Object.freeze({soundVolume:state.values.soundVolume,bgmVolume:state.values.bgmVolume,AI_level:state.values.AI_level});
     emit(events,{type:"settings-apply",index,via,values:state.applied});
+  }else if(index<2&&state.keySettings){
+    emit(events,{type:"settings-keys",index,seat:index+1,via});
   }else if(!item.options){
     emit(events,{type:"settings-unsupported",index,via});
   }

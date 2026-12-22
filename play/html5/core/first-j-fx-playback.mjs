@@ -1,3 +1,4 @@
+import {stockGestureCodes,stockKeyEvent} from "./stock-player-key-config.mjs";
 // EffectCtrl.renderShakeX for the stock break_def cue (x=6, 400 ms).
 const BREAK_SHAKE_X = [0, 6, -5, 5, -4, 4, -3, 3, -2, 2, -1];
 
@@ -73,6 +74,7 @@ function paint(ctx, fx, image, c) {
 }
 
 export function createFirstJAudio(buffers, inputTargets, keys = ["KeyJ"], {getSfxGain = () => 0.7} = {}) {
+  const physical=stockGestureCodes(keys);
   if (!buffers?.swing || !buffers?.hit) throw new TypeError("Verified first-J AudioBuffers required");
   let context = null;
   const controller = new AbortController();
@@ -98,7 +100,7 @@ export function createFirstJAudio(buffers, inputTargets, keys = ["KeyJ"], {getSf
   }
 
   function unlock(event) {
-    if (retired || !event.isTrusted || (event.type === "keydown" && !keys.includes(event.code))) return;
+    if (retired || !event.isTrusted || (event.type === "keydown" && !physical.includes(stockKeyEvent(event)?.code))) return;
     const Audio = globalThis.AudioContext ?? globalThis.webkitAudioContext;
     if (!Audio) return;
     context ??= new Audio();

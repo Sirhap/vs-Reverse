@@ -13,12 +13,13 @@ export function stockSettingsScroll({from,to,at},now){
   return from+(to-from)*easeOut((now-at)/200);
 }
 
-export function paintStockSettings(ctx,{pack,state,touch,now,builtAt,focusAt,scroll}){
+export function paintStockSettings(ctx,{pack,state,touch,now,builtAt,focusAt,scroll,man=null,buttonsY=0}){
   const scale=touch?1.1:1, yShift=stockSettingsScroll(scroll,now), rows=[];
   ctx.drawImage(pack.background.image,pack.background.x,pack.background.y);
+  man?.(ctx);
   ctx.save();
   try{
-    ctx.scale(scale,scale);
+    ctx.translate(0,buttonsY);ctx.scale(scale,scale);
     ctx.beginPath();ctx.rect(0,0,800,600);ctx.clip();
     ctx.translate(100,-yShift);
     for(const [index,row] of stockSettingsRows.entries()){

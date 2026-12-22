@@ -107,7 +107,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   const skillButton=controls?.querySelector('.p1 [data-key="KeyU"]');
   if(skillButton)skillButton.hidden=true;
   if(groundU){
-    const unlock=e=>{if(e.isTrusted&&(e.code==="KeyU"||e.currentTarget===skillButton))groundU.audio.unlock();};
+    const unlock=e=>{if(e.isTrusted&&(input?.matches(e,["skill"])||e.currentTarget===skillButton))groundU.audio.unlock();};
     window.addEventListener("keydown",unlock,{signal:lifecycle.signal});
     skillButton?.addEventListener("pointerdown",unlock,{signal:lifecycle.signal});
   }

@@ -25,7 +25,7 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
   const currentAssist=()=>stage==="assist"?assist:null;
   const inputReady=()=>board.phase===stage&&!document.hidden&&
     (mode!==40||stage==="map"||board.seats.some(seat=>!seat.hidden&&seat.confirmFrame===null));
-  const input=bindLocalDuelInput(window,{enabled:()=>!document.hidden&&stage!=="loading"&&!["map-pending","assist-pending","loading-pending"].includes(board.phase)});
+  const input=bindLocalDuelInput(window,{inputRole:"select",enabled:()=>!document.hidden&&stage!=="loading"&&!["map-pending","assist-pending","loading-pending"].includes(board.phase)});
   const loadPaint=s=>loading.draw(ctx,{selectionChrome:chrome,contents,assistContents:assist.contents,
     chrome:loading.chrome,panels:loading.panels,motion:loading.motion,state:s,sourceFrame:loadingFrame,
     showStatus:!!executor,elapsed:performance.now()-s.entered});
@@ -254,7 +254,7 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
     if(initial===slotOf(e)){if(inputReady())onTrustedSelect?.();pointer("touch",initial);}
   },{signal});
   if(onTrustedSelect)window.addEventListener("keydown",e=>{
-    if(e.isTrusted&&!e.repeat&&inputReady()&&["KeyJ","Numpad1","KeyA","KeyD","ArrowLeft","ArrowRight"].includes(e.code))
+    if(e.isTrusted&&!e.repeat&&inputReady()&&input.matches(e,["attack","left","right"]))
       onTrustedSelect();
   },{signal});
   canvas.addEventListener("pointercancel",()=>{touch=null;},{signal});

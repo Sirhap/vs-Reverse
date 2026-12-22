@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright");
-export async function withDefaultCpuFight(run,{beforeSelection=null}={}){
+export async function withDefaultCpuFight(run,{beforeSelection=null,confirmFirstFighter=null}={}){
   const url=new URL(process.env.BVN_PREVIEW_URL);
   assert(["localhost","127.0.0.1","[::1]"].includes(url.hostname)&&!url.search&&!url.hash);
   const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
@@ -45,7 +45,8 @@ export async function withDefaultCpuFight(run,{beforeSelection=null}={}){
     await menuRow("single");await p.clock.runFor(230);await menuRow("cpu");await p.clock.runFor(220);await menuRow("cpu");
     const boardAt=(stage)=>until(s=>s.board?.mode===22&&s.board.stage===stage&&s.board.ready,stage);
     for(const stage of ["fighter","assist"]){
-      await boardAt(stage);await tap(40,125);
+      await boardAt(stage);
+      if(stage==="fighter"&&confirmFirstFighter)await confirmFirstFighter({p,state,until});else await tap(40,125);
       const first=await until(s=>s.board?.stage===stage&&s.board.seats[0].frame===13&&!s.board.seats[1].hidden,stage+" P1");
       assert.equal(first.board.seats[0].id,stage==="fighter"?"ichigo":"kon");
       await tap(750,125);

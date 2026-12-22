@@ -45,7 +45,7 @@ export function startRukiaPracticePreview({canvas,controls,hpOutput,camera,stand
   const hit=makeHit();
   let chainHits=[],heavy=null;
   for(let i=0;i<90;i++)camera=stepBattleCamera(camera,current.actor,current.target);
-  const unlock=e=>{if(e.isTrusted&&(e.type!=="keydown"||(["KeyJ","KeyK"].includes(e.code)||airU&&e.code==="KeyU")))voices.unlock();};
+  const unlock=e=>{if(e.isTrusted&&(e.type!=="keydown"||keys.matches(e,["attack","jump","skill"])))voices.unlock();};
   window.addEventListener("keydown",unlock,{signal:lifecycle.signal});
   controls.addEventListener("pointerdown",unlock,{signal:lifecycle.signal});
   if(practicePause){

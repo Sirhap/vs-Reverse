@@ -45,7 +45,7 @@ export function startRukiaAirUPreview({camera,controls,canvas,stand,jump,air,aud
   const input=bindLocalDuelInput(window,{touch,enabled:()=>ready,allowP2:false,p1Skill:true});
   const voices=createLocalRoundAudio({...audioPack.audio,...ground.audio,...near?.audio},
     near?[77,82,7,17,6,1,19]:[77,82,7,17]);
-  const unlock=e=>{if(e.isTrusted&&(e.type!=="keydown"||["KeyU","KeyK","KeyA","KeyD"].includes(e.code)))voices.unlock();};
+  const unlock=e=>{if(e.isTrusted&&(e.type!=="keydown"||input.matches(e,["skill","jump","left","right"])))voices.unlock();};
   window.addEventListener("keydown",unlock,{signal:lifecycle.signal});
   controls.addEventListener("pointerdown",unlock,{signal:lifecycle.signal});
 
