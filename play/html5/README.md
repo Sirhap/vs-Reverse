@@ -42,6 +42,13 @@ node --test play/html5/tests/*.test.mjs
 `BVN_DASH_CROSS=1 BVN_DASH_SEAT=p2 node play/html5/tests/stock-training-ground-dash.browser.mjs` 在 Mode40 专用测试练习中以真实键盘输入走位和冲刺：鸣人 F40–42 的身体重叠为正、穿过一护而未推挤/扣血；同一次几何取消穿身标识会推挤，零宽边缘不推挤。另以 `BVN_DASH_SEAT=p2` 验证常规平地触控冲刺（位移 195、F35→F44→F49、原音效）。此为已有行为新增可复跑证据，未将冲刺启用到无参数首页。
 
 
+### FIGHT-1 防守起手/方向修正（2026-12-22）
+
+在 Mode40 专用练习修复鸣人背向防守及过晚正向起手时漏掉一护 J1 首个有效帧的缺陷。`BVN_GUARD_DIRECTION=rear` 与 `BVN_GUARD_DIRECTION=startup` 分别运行 `node play/html5/tests/stock-training-guard.browser.mjs`：真实键盘输入，两例均 F131 命中、F1033 受击、HP 1000→960、体力保持100。旧正面防守回归仍 F1018/F131 扣血2、体力92；F1021 松开后接普通受击40。552/552 JavaScript 单元测试、两个独立审查轴均无阻塞。未扩大到破防或无参数默认首页。
+
+更新离线快照 `6293248e` 后，真实离线安装缓存 874 项，645 原版资源，断网标题渲染及默认练习真实触屏击中、血量恢复均通过。
+
+
 目标是按原版 3.3 对齐界面、动作和规则，手机触控只改变输入方式。网页运行时不使用 SWF 或 Ruffle。
 
 本目录是从既有 AS3 仓库和验收记录重新建立的实现，**不是**早先未能推送的 `26cace8`。基础模块通过测试不代表已经能玩，也不代表原版画面已经恢复。

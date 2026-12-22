@@ -184,6 +184,12 @@ try{
   const pre=await training();
   assert(gap(pre.last)>20&&gap(pre.last)<=47);
   assert.deepEqual([pre.last.p1.hp,pre.last.p2.hp,pre.last.p1.energy,pre.last.p2.energy],[1000,1000,100,100]);
+  const directionCase=process.env.BVN_GUARD_DIRECTION;
+  if(directionCase){
+    const {verifyGuardDirection}=await import("./helpers/verify-guard-direction.mjs");
+    await verifyGuardDirection(p,waitFight,directionCase);
+    assert.deepEqual(errors,[]);
+  }else{
   const dual=process.env.BVN_TRAINING_GUARD_DUAL==="1";
   const target=await p.locator('#local-duel-controls [data-key="ArrowDown"]').boundingBox();
   assert(target?.height>0);
@@ -238,4 +244,5 @@ try{
   console.log(JSON.stringify({scope:init.scope,mode:40,viewport,sameCanvas:true,
     defenseInput:dual?"Chromium simulated touch P2 ArrowDown":"trusted keyboard P2 ArrowDown",attackInput:"Chromium simulated touch P1 J",
     guardFrame:1018,sourceFrame:block.sourceFrame,chip:2,staminaAfter:92,releaseFrame:1021,unblockedDamage:40}));
+  }
 }finally{await b.close();}

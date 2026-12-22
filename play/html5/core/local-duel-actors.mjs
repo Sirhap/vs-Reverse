@@ -179,7 +179,7 @@ export function localStockDrawable(actor) {
 
 export function applyLocalStockHurt(actor, hit) {
   const frame = actor.id === "ichigo" ? 777 : 1033;
-  const clearGuard = actor.active === "guard" && actor.guardProfile === guard.ICHIGO_GUARD_PROFILE ? {
+  const clearGuard = actor.active === "guard" ? {
     defenseActive: false, isDefensing: false, defenseHiting: false, defenseHold: 0, defenseHit: null, canBeHit: true,
   } : {};
   return { ...actor, ...clearGuard, hp: hit.hpAfter, actionState: 21, actionLabel: "被打", active: "hurt",

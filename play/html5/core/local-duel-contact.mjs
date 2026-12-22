@@ -61,6 +61,15 @@ function resolveIchigoGuardJ1(victim, attacker, allowOrdinaryGroundKo) {
     allowZeroHpBreak: allowOrdinaryGroundKo && attacker.y === 570 && victim.y === 570 });
 }
 
+// An unguarded hit uses the current guard body's sampled overlap, not the
+// neutral J target frame; then it follows the ordinary grounded hurt path.
+function unblockedGuardHit(contact, attacker, victim) {
+  const {hitVO}=contact;
+  const hpAfter=Math.max(0,victim.hp-hitVO.power);
+  return {...contact,rawDamage:hitVO.power,hpBefore:victim.hp,hpAfter,hpLost:victim.hp-hpAfter,
+    hurtVelocity:Object.freeze({x:hitVO.hitx*attacker.facing,y:hitVO.hity})};
+}
+
 function applyIchigoGuardJ1(result, contact, attacker, trackQi) {
   const { p1, p2 } = result;
   const broken = contact.kind === "break";
@@ -106,17 +115,13 @@ export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowO
         sourceFrame: a.frame, hitType: block.hitVO.hitType,
       })] };
     }
-    return result;
+    if (mode !== 40 || block?.kind !== "unblocked") return result;
+    hit = unblockedGuardHit(block,a,b);
   } else if (mode === 22 && narutoActive && a.active === "guard" && a.guardProfile === ICHIGO_GUARD_PROFILE) {
     const contact = resolveIchigoGuardJ1(a, b, allowOrdinaryGroundKo);
     if (!contact) return result;
     if (contact.kind === "block" || contact.kind === "break") return applyIchigoGuardJ1(result, contact, b, trackQi);
-    // Startup, rear, and lethal-chip hurt use the current guard body's
-    // cached rectangle, not the narrower neutral J1 target table.
-    const { hitVO } = contact;
-    const hpAfter = Math.max(0, a.hp - hitVO.power);
-    hit = { ...contact, rawDamage: hitVO.power, hpBefore: a.hp, hpAfter, hpLost: a.hp - hpAfter,
-      hurtVelocity: Object.freeze({ x: hitVO.hitx * b.facing, y: hitVO.hity }) };
+    hit = unblockedGuardHit(contact,b,a);
   } else hit = ichigoActive ? (a.actionLabel === "砍2" ? resolveStockSecondJContact : resolveStockFirstJContact)({
     animationTick: true, attacker: a, victim: b,
     allowLivingZeroHp:mode===22&&allowOrdinaryGroundKo&&isGetsugaZeroHpSurvivor(b),
