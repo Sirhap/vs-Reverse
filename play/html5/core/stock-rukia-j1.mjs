@@ -1,3 +1,4 @@
+import {isStockRukiaMode40J1Pair} from "./stock-rukia-naruto-practice.mjs";
 import {stockRukiaJ1GuardWallRecoil} from "./stock-rukia-j1-guard.mjs";
 import {isStockRukiaPushForOwner} from "./stock-rukia-body-pair.mjs";
 // BVN 3.3 base Gigai #499, neutral held ground J only. Authored action,
@@ -17,6 +18,15 @@ export const STOCK_RUKIA_J1 = Object.freeze({
   effect:STOCK_NARUTO_J1_CUES.hit,
 });
 const J=STOCK_RUKIA_J1;
+/** BaseGameSprite.loseHp clamps each debit independently. This is only
+ * arithmetic for #499 k1, not a contact receipt, life proof or mode grant. */
+export function readStockRukiaJ1HpDebit(hp,kind){
+  if(!Number.isFinite(hp)||hp<0||hp>1000||!["hit","block","break"].includes(kind))return null;
+  const first=kind==="hit"?J.hitVO.power:J.hitVO.power*.05;
+  const afterFirst=Math.max(0,hp-first);
+  const hpAfter=kind==="break"?Math.max(0,afterFirst-J.hitVO.power*.1):afterFirst;
+  return Object.freeze({hpBefore:hp,afterFirst,hpAfter,hpLost:hp-hpAfter});
+}
 const own=new WeakSet();
 export const isStockRukiaActiveJ1=s=>own.has(s)&&s.attackActive===true;
 const fromSpawn=new WeakSet();
@@ -86,11 +96,10 @@ export function resolveStockRukiaJ1Contact({attacker,victim,animationTick,opposi
     victim.hitGap!==0||victim.canBeHit!==true||victim.allowLoseHP!==true||
     victim.defending!==false||victim.steel!==false||victim.hurtOverride!==false||
     victim.defenseRate!==1||victim.flatDefense!==0||victim.hpMax!==1000||
-    !Number.isFinite(victim.hp)||victim.hp<=J.hitVO.power||victim.hp>victim.hpMax)return null;
+    !Number.isFinite(victim.hp)||victim.hp<0||victim.hp>victim.hpMax||victim.hp<=J.hitVO.power&&!isStockRukiaMode40J1Pair(attacker,victim))return null;
   const hitRect=stockSecondJIntersection(stockSecondJWorldRect(J.attack,attacker),stockSecondJWorldRect(standing,victim));
   if(!hitRect)return null;
-  return Object.freeze({hitVO:J.hitVO,rawDamage:J.hitVO.power,hpBefore:victim.hp,hpAfter:victim.hp-J.hitVO.power,
-    hpLost:J.hitVO.power,hitRect,hitCenter:Object.freeze({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),
+  return Object.freeze({hitVO:J.hitVO,rawDamage:J.hitVO.power,...readStockRukiaJ1HpDebit(victim.hp,"hit"),hitRect,hitCenter:Object.freeze({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),
     hurtVelocity:Object.freeze({x:J.hitVO.hitx*attacker.facing,y:J.hitVO.hity}),effect:J.effect,
     gapBefore:0,victimFrame:1,attackerFrame:attacker.frame});
 }
