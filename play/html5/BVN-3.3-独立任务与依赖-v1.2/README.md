@@ -1,0 +1,200 @@
+# BVN 3.3 执行任务清单
+
+依据《BVN 3.3 需求与验收说明》v1.2。共 **279 张票**：39 张核心/集成票，48 张角色入场、144 张角色招式族、34 张援助及 14 张地图票。每票独立文件；编号按依赖顺序，编号相邻不表示必须串行。已有实验和实测结果可以复用作证据，不会自动关闭新票。原票 ID、文件编号保留，编号可有空缺。
+
+**范围更新（2026-12-20）：** 本地双人对战（单人和小队）不在总任务和验收范围；已有代码及历史证据保留。单人/小队对电脑、闯关、练习和单个玩家多点触控继续保留。
+
+## 大项与交付方式（2026-12-20 已确认）
+
+按现有任务票归组，**不等于重新排序**。不删减角色、地图、模式，不改变任务票的依赖。每轮对齐要交付的大项和完成条件；涉及增减大项、改变顺序或范围的取舍，由用户确认。
+
+| 大项 | 怎样算交付 | 现有任务票举例 |
+| --- | --- | --- |
+| 正常进入并完成对局 | 从正式首页进入对局，玩家实际能操作，电脑按原版规则应战，打完能结算、再开。 | MODE-22、CPU-1/2、UI-1/2、OPT-3/4 |
+| 角色、招式与援助可用 | 从能选、能进场，做到按键或 AI 真实触发，正确呈现原版动作、时序、规则和命中。 | CAT-F/A、R-*、A-*、FIGHT-*、MULTI-1 |
+| 地图、其他模式与操作适配 | 从正常入口玩到对应地图或模式；鼠标、键盘、模拟触控分别验证，明确是否实测真机。 | CAT-M、S-*、ARC-*、TEAM-*、MOB-* |
+| 交付与发布验收 | 能从干净检出验证，用程序核对发布包，发布后从正式入口实测；GitHub 状态另行核实。 | BASE、EVID-1/2、MATRIX、FINAL |
+
+- **并行做可完整验收的小块。** 依赖满足的工作可以并行，各自把原版资料、输入、动作、判定和浏览器操作串起来。缺原始素材时说明缺件和受阻范围，继续其他已确认事项，不拿近似资源充数。
+- **固定步骤交给程序。** 复用选人、选图、实际输入、截图、日志和发布包核验命令。按改动风险跑相关测试；发布后的真实浏览器验证不能省，也不机械重跑已通过且未受影响的检查。
+- **按大项报结果。** 只报新增哪些能玩的操作、还缺什么、在哪试；正式公开、私有验证、本地提交和远端已推送分开，注明输入设备与未验证项。不用子票数或测试数代替完成比例。
+- **现有授权原样保留。** 依既有权限和流程处理 GitHub 与同一公开试玩站，不扩大发布范围。
+
+## 执行记录（2026-12-22）
+
+- BASE 已验证；UI-1、UI-5、MODE-22 已分别完成默认真实入口与归档边界验证（MODE-22 仅现有阵容与有限 CPU）。
+- DASH-1、FIGHT-1 已在有原版素材的专用练习入口完成当前票的验收，其中 FIGHT-1 修复防守起手和背向漏判；尚未整合为默认入口的并存能力。
+- 第二批 DASH-2、DASH-3、FIGHT-2、CPU-1 已实测验收；范围仍仅目前原版资源的专项/默认固定阵容，不代表所有角色和全部 AI。
+- 找回完整原始 SWF，项目原有校验全部通过；UI-2 三个原版素材包已重新导出并接通，无参数练习从暂停、出招表、返回标题到新一局通过真实输入验证。
+- 下一批依赖解锁：CAT-F/A/M、MOB-1、EVID-1 可独立推进，同时有 DASH/FIGHT 后继票可做。露琪亚多组图集已从准确原包导出，声音摘要差异及流魂街场景仍待逐项导出和实战验证。详见 `work/remake/parity/ORIGINAL-SOURCE-RECOVERY.md` 与 `ASSET-READINESS.md`。
+- 原票数量、范围和依赖保持不变；随票记录 MATRIX 证据，不以素材准入替代完成。
+
+## 云端持续实施（2026-12-22 晚）
+
+- DASH-4、FIGHT-3、CAT-A 完成各自实测场景；CAT-M 已精确导出并加载原版素材、地图几何及地图音乐，尚待正常入口实战链路；CAT-F 原图集和音频原 pin 已全部预导，正常选人流程仍待实施。
+- 项目已迁入云端；按每票文件职责并行实施，完成验收后立即独立提交。维护者已确认授权将正常运行所需、独立验证的 HTML5 `assets/` 一起提交，并向现有 `Sirhap/vs-Reverse` 的 `master` 正常 push；原始 SWF、原始素材 ZIP、工具及私有参考档案不提交。任何 GitHub 身份认证缺失期间保留本地提交，恢复后按已授权分支正常推送，不强推。
+- 云端原始参考目录位于项目的相邻 `BVN3.3-reference/`。用仓库的 `verify-reference.py` 核对其中 `main.swf`；真实浏览器测试应使用独立端口，不能覆盖用户现有试玩。
+- 监督间隔为每30分钟；执行本身不等待定时调度，验收提交后重新计算依赖并立即补位。
+
+## 建议先后与可并行项
+
+1. **第一批并行**：`DASH-1` 近身冲刺不误推、`FIGHT-1` 防守方向与边界、`BASE` 冻结可复测基线、`UI-5` 旧平台与生存入口只读核对。
+2. **最短验收链**：`DASH-1 → DASH-2`（穿身→制动恢复）；`DASH-3` 在 `DASH-1` 后可独立开始。另一条 `BASE → UI-1 → UI-2` 先把经验证练习接进默认流程。
+3. **并行扩充**：`UI-2` 后分别做角色、援助、地图样板 `CAT-F/A/M`、移动双触点 `MOB-1` 和音画回归 `EVID-1`。样板通过即展开相应目录，不等待其他样板。
+4. **正式模式**：当前主链为 `UI-1 → MODE-22 → CPU-1 → CPU-2`；先把鸣人「招3」接入对战电脑。闯关和小队依下表。小队必须用足够数量的合法、已可实战角色，不拿重复角色凑。
+5. **收口**：目录审核 `MATRIX` 和干净检出验收 `EVID-2` 可分别验证，最终由 `FINAL` 合并判断。旧服务核实属于验收记录，不授权建服务或制造数据。
+
+每张功能票要跑相关自动化，并从实际游戏入口演示；画面/声音再留真实浏览器证据。记录输入设备、版本、截图或播放/帧轨迹以及明确未覆盖项。相关检查通过后单独提交；本任务拆分最初不授权创建 Issues、推送、做 Release 或部署；上述维护者 2026-12-22 明确授权的正常 Git push 除外，仍不授权 Release 或部署。
+
+## 核心票索引
+
+| 票 | 交付 | 先完成 |
+| --- | --- | --- |
+| BASE | 固定可复测的版本与原版对照 | 无 |
+| DASH-1 | 近身冲刺穿身，不误触推挤 | 无 |
+| DASH-2 | 制动当帧恢复推挤和受击资格 | DASH-1 |
+| DASH-3 | 有对手的墙边减速 | DASH-1 |
+| DASH-4 | 空中冲刺从按键到落地 | BASE |
+| DASH-5 | 低体力冲刺与过载 | BASE |
+| FIGHT-1 | 防守方向、起手和松开 | 无 |
+| FIGHT-2 | 破防到存活恢复 | FIGHT-1 |
+| FIGHT-3 | 双方同时出招与停顿 | BASE |
+| FIGHT-4 | 击飞、倒地和受身 | FIGHT-3 |
+| FIGHT-5 | 取消窗口和投技首例 | FIGHT-3 |
+| UI-1 | 默认冷启动到菜单 | BASE |
+| UI-2 | 默认练习：选人到再开一场 | UI-1 |
+| UI-3 | 随机选择与未支持项 | UI-1 |
+| UI-4 | 制作组和原焦点返回 | UI-1 |
+| UI-5 | 旧平台入口与生存可达性 | 无 |
+| OPT-1 | 音量设置跨场景保持 | UI-1 |
+| OPT-2 | 玩家改键与取消 | UI-1 |
+| MOB-1 | 两触点在横竖屏各自有效 | UI-2 |
+| MOB-2 | 旋转和切前后台不粘键 | MOB-1 |
+| MODE-22 | 默认单人对电脑走完一场 | UI-1 |
+| CPU-1 | 电脑走位、跳跃与防御 | MODE-22 |
+| CPU-2 | 电脑攻击、反制和难度 | CPU-1、FIGHT-3 |
+| OPT-3 | 血量设定进入普通对战 | MODE-22 |
+| OPT-4 | 回合时间真实影响超时 | MODE-22 |
+| OPT-5 | 画质影响表现、不改判定 | UI-2 |
+| ARC-1 | 单人闯关首关与续关 | MODE-22、CPU-1 |
+| ARC-2 | 单人闯关逐关直到通关 | ARC-1、CPU-2 |
+| MULTI-1 | 原版双援助同场不互相替代 | UI-2 |
+| CAT-F | 角色接入样板：从选中到可操作 | UI-2 |
+| CAT-A | 援助接入样板：从召唤到回收 | UI-2 |
+| CAT-M | 第二地图接入样板 | UI-2 |
+| TEAM-1 | 小队电脑对战：选队与真实换人 | MODE-22、CAT-F |
+| TEAM-2 | 小队对电脑打完一场 | TEAM-1、CPU-2 |
+| TEAM-3 | 小队闯关首关及跨关 | TEAM-1、ARC-1 |
+| EVID-1 | 画面与实播音频对照 | UI-2 |
+| EVID-2 | 干净检出走默认入口验收 | MOB-2、EVID-1、BASE |
+| MATRIX | 原版目录与实际可玩矩阵验收 | 目录中的角色三类招式、每援助、每地图 + UI-3 / MULTI-1 |
+| FINAL | 按新版需求说明验收原版还原范围 | MATRIX、EVID-2、CPU-2、ARC-2、TEAM-2、TEAM-3、OPT-1、OPT-2、OPT-3、OPT-4、OPT-5、UI-4、UI-5、DASH-2、DASH-3、DASH-4、DASH-5、FIGHT-2、FIGHT-4、FIGHT-5 |
+
+## 逐项索引
+
+### 角色（48）
+
+- 黑崎·一护：`R-ichigo`；招式：`R-ichigo-G` 地面、`R-ichigo-A` 空中、`R-ichigo-X` 特殊/必杀
+- 朽木·露琪亚 义骸：`R-rukia`；招式：`R-rukia-G` 地面、`R-rukia-A` 空中、`R-rukia-X` 特殊/必杀
+- 阿散井·恋次：`R-renji`；招式：`R-renji-G` 地面、`R-renji-A` 空中、`R-renji-X` 特殊/必杀
+- 黑崎·一护 卍解：`R-ichigo_wanjie`；招式：`R-ichigo_wanjie-G` 地面、`R-ichigo_wanjie-A` 空中、`R-ichigo_wanjie-X` 特殊/必杀
+- 朽木·露琪亚 始解：`R-rukia_shijie`；招式：`R-rukia_shijie-G` 地面、`R-rukia_shijie-A` 空中、`R-rukia_shijie-X` 特殊/必杀
+- 宇智波·佐助 咒怨：`R-sasuke_zy`；招式：`R-sasuke_zy-G` 地面、`R-sasuke_zy-A` 空中、`R-sasuke_zy-X` 特殊/必杀
+- 漩涡·鸣人 一尾：`R-naruto_yw`；招式：`R-naruto_yw-G` 地面、`R-naruto_yw-A` 空中、`R-naruto_yw-X` 特殊/必杀
+- 宇智波·佐助：`R-sasuke`；招式：`R-sasuke-G` 地面、`R-sasuke-A` 空中、`R-sasuke-X` 特殊/必杀
+- 春野·樱：`R-sakura`；招式：`R-sakura-G` 地面、`R-sakura-A` 空中、`R-sakura-X` 特殊/必杀
+- 漩涡·鸣人：`R-naruto`；招式：`R-naruto-G` 地面、`R-naruto-A` 空中、`R-naruto-X` 特殊/必杀
+- 更木·剑八：`R-kenpachi`；招式：`R-kenpachi-G` 地面、`R-kenpachi-A` 空中、`R-kenpachi-X` 特殊/必杀
+- 斑目·一角：`R-ikkaku`；招式：`R-ikkaku-G` 地面、`R-ikkaku-A` 空中、`R-ikkaku-X` 特殊/必杀
+- 市丸·银：`R-yin`；招式：`R-yin-G` 地面、`R-yin-A` 空中、`R-yin-X` 特殊/必杀
+- 茶渡·泰虎：`R-chad`；招式：`R-chad-G` 地面、`R-chad-A` 空中、`R-chad-X` 特殊/必杀
+- 石田·雨龙：`R-uryuu`；招式：`R-uryuu-G` 地面、`R-uryuu-A` 空中、`R-uryuu-X` 特殊/必杀
+- 迪达拉：`R-didala`；招式：`R-didala-G` 地面、`R-didala-A` 空中、`R-didala-X` 特殊/必杀
+- 宇智波·鼬：`R-itachi`；招式：`R-itachi-G` 地面、`R-itachi-A` 空中、`R-itachi-X` 特殊/必杀
+- 天秤·重吾：`R-juggo`；招式：`R-juggo-G` 地面、`R-juggo-A` 空中、`R-juggo-X` 特殊/必杀
+- 漩涡·香磷：`R-karin`；招式：`R-karin-G` 地面、`R-karin-A` 空中、`R-karin-X` 特殊/必杀
+- 宇智波·佐助 须佐能乎：`R-sasuke_xz`；招式：`R-sasuke_xz-G` 地面、`R-sasuke_xz-A` 空中、`R-sasuke_xz-X` 特殊/必杀
+- 日番谷·东狮郎：`R-toushirou`；招式：`R-toushirou-G` 地面、`R-toushirou-A` 空中、`R-toushirou-X` 特殊/必杀
+- 朽木·白哉：`R-byakuya`；招式：`R-byakuya-G` 地面、`R-byakuya-A` 空中、`R-byakuya-X` 特殊/必杀
+- 涅茧利：`R-mayuri`；招式：`R-mayuri-G` 地面、`R-mayuri-A` 空中、`R-mayuri-X` 特殊/必杀
+- 日番谷·东狮郎 卍解：`R-toushirou_wanjie`；招式：`R-toushirou_wanjie-G` 地面、`R-toushirou_wanjie-A` 空中、`R-toushirou_wanjie-X` 特殊/必杀
+- 朽木·白哉 卍解：`R-byakuya_wanjie`；招式：`R-byakuya_wanjie-G` 地面、`R-byakuya_wanjie-A` 空中、`R-byakuya_wanjie-X` 特殊/必杀
+- 手鞠：`R-temari`；招式：`R-temari-G` 地面、`R-temari-A` 空中、`R-temari-X` 特殊/必杀
+- 我爱罗：`R-gaara`；招式：`R-gaara-G` 地面、`R-gaara-A` 空中、`R-gaara-X` 特殊/必杀
+- 日向·宁次：`R-neji`；招式：`R-neji-G` 地面、`R-neji-A` 空中、`R-neji-X` 特殊/必杀
+- 李·洛克：`R-lee`；招式：`R-lee-G` 地面、`R-lee-A` 空中、`R-lee-X` 特殊/必杀
+- 旗木·卡卡西：`R-kakashi`；招式：`R-kakashi-G` 地面、`R-kakashi-A` 空中、`R-kakashi-X` 特殊/必杀
+- 黑崎·一护 零段：`R-ichigo_zero`；招式：`R-ichigo_zero-G` 地面、`R-ichigo_zero-A` 空中、`R-ichigo_zero-X` 特殊/必杀
+- 井上·织姬：`R-orihime`；招式：`R-orihime-G` 地面、`R-orihime-A` 空中、`R-orihime-X` 特殊/必杀
+- 碎蜂：`R-soifon`；招式：`R-soifon-G` 地面、`R-soifon-A` 空中、`R-soifon-X` 特殊/必杀
+- 黑崎·一护 内虚：`R-ichigo_neixu`；招式：`R-ichigo_neixu-G` 地面、`R-ichigo_neixu-A` 空中、`R-ichigo_neixu-X` 特殊/必杀
+- 黑崎·一护 半虚：`R-ichigo_xuhua_half`；招式：`R-ichigo_xuhua_half-G` 地面、`R-ichigo_xuhua_half-A` 空中、`R-ichigo_xuhua_half-X` 特殊/必杀
+- 小南：`R-konan`；招式：`R-konan-G` 地面、`R-konan-A` 空中、`R-konan-X` 特殊/必杀
+- 佩恩：`R-pain`；招式：`R-pain-G` 地面、`R-pain-A` 空中、`R-pain-X` 特殊/必杀
+- 奇拉比：`R-killerbee`；招式：`R-killerbee-G` 地面、`R-killerbee-A` 空中、`R-killerbee-X` 特殊/必杀
+- 大蛇丸：`R-orochimaru`；招式：`R-orochimaru-G` 地面、`R-orochimaru-A` 空中、`R-orochimaru-X` 特殊/必杀
+- 自来也：`R-jiraiya`；招式：`R-jiraiya-G` 地面、`R-jiraiya-A` 空中、`R-jiraiya-X` 特殊/必杀
+- 葛力姆乔·贾卡杰克：`R-grimmjow`；招式：`R-grimmjow-G` 地面、`R-grimmjow-A` 空中、`R-grimmjow-X` 特殊/必杀
+- 乌尔奇奥拉：`R-ulquiorra`；招式：`R-ulquiorra-G` 地面、`R-ulquiorra-A` 空中、`R-ulquiorra-X` 特殊/必杀
+- 旗木·卡卡西 神威：`R-kakashi_sw`；招式：`R-kakashi_sw-G` 地面、`R-kakashi_sw-A` 空中、`R-kakashi_sw-X` 特殊/必杀
+- 宇智波·带土：`R-obito`；招式：`R-obito-G` 地面、`R-obito-A` 空中、`R-obito-X` 特殊/必杀
+- 漩涡·鸣人 仙人：`R-naruto_xianren`；招式：`R-naruto_xianren-G` 地面、`R-naruto_xianren-A` 空中、`R-naruto_xianren-X` 特殊/必杀
+- 蓝染·惣右介：`R-aizen`；招式：`R-aizen-G` 地面、`R-aizen-A` 空中、`R-aizen-X` 特殊/必杀
+- 绯村·剑心：`R-kenshin`；招式：`R-kenshin-G` 地面、`R-kenshin-A` 空中、`R-kenshin-X` 特殊/必杀
+- 宇智波·斑：`R-madara`；招式：`R-madara-G` 地面、`R-madara-A` 空中、`R-madara-X` 特殊/必杀
+
+### 援助（34）
+
+- 魂：`A-kon`
+- 井上·织姬：`A-orihime`
+- 四枫院·夜一：`A-yoruichi`
+- 石田·雨龙：`A-uryuu`
+- 更木·剑八：`A-kenpachi`
+- 宇智波·鼬：`A-itachi`
+- 天天：`A-tenten`
+- 山中·井野：`A-ino`
+- 手鞠：`A-temari`
+- 我爱罗：`A-garra`
+- 一护·虚·二段：`A-ichigo_white2`
+- 草鹿·八千流：`A-yachiru`
+- 托尼·斯塔克：`A-stake`
+- 蒂雅.赫丽贝尔：`A-halibel`
+- 葛力姆乔·贾卡杰克：`A-grimmjow`
+- 自来也：`A-jiraiya`
+- 四代火影：`A-minato`
+- 土影：`A-tsuchikage`
+- 纲手：`A-tsunate`
+- 日向·雏田：`A-hinata`
+- 碎蜂：`A-soifon`
+- 涅音梦：`A-nemu`
+- 黑崎·一护·修行：`A-ichigo_padipata`
+- 市丸·银：`A-yin`
+- 松本·乱菊：`A-rangiku`
+- 宇智波·带土：`A-obito`
+- 奈良·鹿丸：`A-shikamaru`
+- 君麻吕：`A-kimimaro`
+- 佐井：`A-sai`
+- 鬼灯·水月：`A-suigetsu`
+- 朽木·白哉：`A-byakuya`
+- 山本元柳斎重国：`A-yamamoto`
+- 志志雄·真实：`A-shishio`
+- 宇智波·斑：`A-madara`
+
+### 地图（14）
+
+- 现世：`S-xianshi`
+- 流魂街：`S-liuhunjie`
+- 静涎亭：`S-jingyantin`
+- 双极：`S-shuangji`
+- 尸魂界通道：`S-shihunjietongdao`
+- 斩魂刀冢：`S-jianchang`
+- 十三番队：`S-zoulang`
+- 木叶村：`S-muyecun`
+- 温泉：`S-wenquan`
+- 火影瀑布：`S-pubu`
+- 楼顶：`S-louding`
+- 宇智波村：`S-yuzhibocun`
+- 森林：`S-senlin`
+- 水影村：`S-wuyingcun`
+
+逐项票、完整依赖边和可导入 CSV 均在随附 ZIP 中；**未创建 GitHub Issue**。
