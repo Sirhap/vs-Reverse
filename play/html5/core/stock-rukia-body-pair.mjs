@@ -1,13 +1,15 @@
 // Source checkBodyHit after the two fighters render, before hit geometry.
 import {NARUTO_STOPPED_HURT_BODY,readNarutoSecondJTargetBody} from "./stock-second-j.mjs";
-import {STOCK_RUKIA_WALK as W} from "./stock-rukia-walk.mjs";
+import {STOCK_RUKIA_WALK as W,readStockRukiaWalkBody} from "./stock-rukia-walk.mjs";
 import {readStockGuardBody} from "./stock-guard.mjs";
 import {resolveStockBodyPush} from "./stock-body-push.mjs";
-const freeze=Object.freeze,targetOf=new WeakMap();
+const freeze=Object.freeze,targetOf=new WeakMap(),ownerOf=new WeakMap();
 export const isStockRukiaPushForTarget=(push,b)=>targetOf.has(push)&&targetOf.get(push)===b;
-const ownBody=freeze({x:W.bounds.x,y:W.bounds.y,width:W.bounds.w,height:W.bounds.h});
-export function readStockRukiaPush(a,b,{p2Mode,p2Warm,p1Wall,p2Wall,speedPlus=.5}={}){
-  if(a?.fighterId!=="rukia"||a.actorSymbol!==499||!a.bodyWarm)return null;
+export const isStockRukiaPushForOwner=(push,a)=>ownerOf.has(push)&&ownerOf.get(push)===a;
+export function readStockRukiaPush(a,b,{p2Mode,p2Warm,walkWarm=false,p1Wall,p2Wall,speedPlus=.5}={}){
+  if(walkWarm){try{readStockRukiaWalkBody(a);}catch{return null;}}
+  else if(a?.fighterId!=="rukia"||a.actorSymbol!==499||!a.bodyWarm)return null;
+  const ownBody={x:W.bounds.x,y:W.bounds.y,width:W.bounds.w,height:W.bounds.h};
   let local=null;
   if(p2Mode==="idle"&&p2Warm&&b.frame===1)local=readNarutoSecondJTargetBody(1);
   else if(p2Mode==="guard"&&b.cachedBodyFrame===b.frame)local=readStockGuardBody(b.frame);
@@ -25,5 +27,5 @@ export function readStockRukiaPush(a,b,{p2Mode,p2Warm,p1Wall,p2Wall,speedPlus=.5
     x:p.x,vecX:p.vecX,isTouchSide,heavy,speedPlus,body:{...ls,x:p.x+ls.x*p.facing-(p.facing<0?ls.width:0),y:p.y+ls.y}});
   const push=resolveStockBodyPush(actor(a,ownBody,"rukia",499,1,p1Wall),actor(b,local,"naruto",737,3,p2Wall),
     {renderHit:true,gameSpeedPlus:speedPlus});
-  if(push)targetOf.set(push,b);return push;
+  if(push){targetOf.set(push,b);ownerOf.set(push,a);}return push;
 }

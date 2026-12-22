@@ -1,3 +1,5 @@
+import {stockRukiaJ1GuardWallRecoil} from "./stock-rukia-j1-guard.mjs";
+import {isStockRukiaPushForOwner} from "./stock-rukia-body-pair.mjs";
 // BVN 3.3 base Gigai #499, neutral held ground J only. Authored action,
 // geometry and clean nonlethal contact are independent of host rendering.
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
@@ -16,6 +18,7 @@ export const STOCK_RUKIA_J1 = Object.freeze({
 });
 const J=STOCK_RUKIA_J1;
 const own=new WeakSet();
+export const isStockRukiaActiveJ1=s=>own.has(s)&&s.attackActive===true;
 const fromSpawn=new WeakSet();
 export const isStockRukiaJ1FromSpawn=value=>fromSpawn.has(value);
 const none=Object.freeze({});
@@ -46,7 +49,7 @@ export function enterStockRukiaJ1(walk,input={},{
   try{readStockRukiaWalkBody(walk);}catch{return null;}
   return state({id:J.fighterId,fighterId:J.fighterId,actorSymbol:J.actorSymbol,
     x:walk.x,y:walk.y,facing:walk.facing,grounded,alive,pose:"attack",frame:J.start,
-    actionLabel:J.label,actionState:10,vecX:0,dampingX:0,actionGrants:none,
+    actionLabel:J.label,actionState:10,vecX:0,dampingX:0,actionGrants:none,bodyWarm:false,
     attackActive:false,swingSoundId:null});
 }
 
@@ -57,9 +60,11 @@ export function stepStockRukiaJ1(prior,{animation=false,worldRan=true,constraine
   if(constrainedX!==undefined&&!Number.isFinite(constrainedX))throw new TypeError("Invalid constrained X");
   if(!worldRan)return prior;
   const sameOrigin=fromSpawn.has(prior)&&(constrainedX===undefined||constrainedX===prior.x);
-  const x=(constrainedX??prior.x)+prior.vecX*STOCK_RUKIA_WALK.speedPlus;
+  const secondary=prior.vec2X??0;
+  const x=(constrainedX??prior.x)+(prior.vecX+secondary)*STOCK_RUKIA_WALK.speedPlus;
+  const recoil=secondary?{vec2X:Math.sign(secondary)*Math.max(0,Math.abs(secondary)-.9)}:{};
   let vecX=Math.sign(prior.vecX)*Math.max(0,Math.abs(prior.vecX)-prior.dampingX);
-  if(!animation)return state({...prior,x,vecX,swingSoundId:null},sameOrigin);
+  if(!animation)return state({...prior,...recoil,x,vecX,swingSoundId:null},sameOrigin);
   const frame=prior.frame+1;
   if(frame===J.idleCallback)return state({...prior,x,pose:"idle",frame:1,actionLabel:"站立",
     actionState:0,vecX:0,dampingX:0,actionGrants:none,attackActive:false,swingSoundId:null});
@@ -67,7 +72,7 @@ export function stepStockRukiaJ1(prior,{animation=false,worldRan=true,constraine
   if(frame===J.move){vecX=STOCK_RUKIA_WALK.speed*J.moveFactor*prior.facing;dampingX=STOCK_RUKIA_WALK.speed*J.dampingFactor;}
   if(frame===J.grant)actionGrants=grants;
   if(frame===J.end)actionGrants=none;
-  return state({...prior,x,vecX,dampingX,frame,actionState:frame<J.end?10:40,actionGrants,
+  return state({...prior,...recoil,x,vecX,dampingX,frame,bodyWarm:true,actionState:frame<J.end?10:40,actionGrants,
     attackActive:frame>=J.firstActive&&frame<=J.lastActive,swingSoundId:frame===J.swingFrame?J.swingSoundId:null},sameOrigin);
 }
 
@@ -88,4 +93,13 @@ export function resolveStockRukiaJ1Contact({attacker,victim,animationTick,opposi
     hpLost:J.hitVO.power,hitRect,hitCenter:Object.freeze({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),
     hurtVelocity:Object.freeze({x:J.hitVO.hitx*attacker.facing,y:J.hitVO.hity}),effect:J.effect,
     gapBefore:0,victimFrame:1,attackerFrame:attacker.frame});
+}
+
+export function applyStockRukiaJ1Push(a,push){
+  return own.has(a)&&isStockRukiaPushForOwner(push,a)?state({...a,x:push.xA}):null;
+}
+// FighterMcCtrler.beHit sets vec2 only for an actual nearby wall target.
+export function applyStockRukiaJ1GuardWallRecoil(a,v,c){
+  const vec2X=stockRukiaJ1GuardWallRecoil(a,v,c);
+  return vec2X===null?a:state({...a,vec2X});
 }

@@ -1,0 +1,75 @@
+// Grounded #499 k1 vs the real #737 guard controller. No #642 contact is reused.
+import {XIANSHI_STAGE as stage,stageFloorHitTest} from "./xianshi-stage.mjs";
+import {createStockGuard,pollStockGuard,stepStockGuardAnimation,readStockGuardBody,stockGuardRearHit,
+  applyStockGuardContact,STOCK_NARUTO_LIGHT_GUARD_FX as guardFx} from "./stock-guard.mjs";
+import {STOCK_RUKIA_J1 as J,isStockRukiaActiveJ1} from "./stock-rukia-j1.mjs";
+import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
+import {readStockFirstJFrame} from "./stock-first-j.mjs";
+import {isStockRukiaPushForTarget} from "./stock-rukia-body-pair.mjs";
+const freeze=Object.freeze,guards=new WeakSet(),contacts=new WeakMap(),attackers=new WeakMap(),spent=new WeakSet();
+const floor=(x,y)=>y===stage.playerBottom||stage.floors.some(f=>y===f.y&&stageFloorHitTest(f,x,y,5));
+function own(set,s){freeze(s);set.add(s);return s;}
+export const isStockNarutoPracticeGuard=s=>guards.has(s);
+export const isStockNarutoGuardResumed=s=>guards.has(s)&&s.pose==="idle"&&s.frame===1&&s.actionState===0&&s.hitGap>0;
+export function applyStockNarutoGuardPush(b,push){
+  return guards.has(b)&&isStockRukiaPushForTarget(push,b)?own(guards,{...b,x:push.xB}):null;
+}
+// The P2 guard shown in this two-player match is driven by actual input and
+// the shared #737 poll/animation. A guard image by itself grants nothing.
+export function stepStockNarutoPracticeGuard(b,held,{enabled=true,animation=false,hp=b.hp,qi=0,isTouchSide=false,idleWarm=false,constrainedX=b.x,speedPlus=.5,energy=b.energy??100,energyCooldown=b.energyCooldown??0}={}){
+  if(!guards.has(b)&&(b?.id!=="naruto"||b.pose!=="idle"||b.vecX!==0||!held.down||!enabled||!floor(b.x,b.y)))return null;
+  const initial=guards.has(b)?b:createStockGuard(b,{freshIdle:false});
+  const x=constrainedX+initial.vecX*speedPlus;
+  const vecX=Math.sign(initial.vecX)*Math.max(0,Math.abs(initial.vecX)-initial.dampingX*speedPlus/.5);
+  let s=pollStockGuard({...initial,x,vecX,hp,qi,energy,energyCooldown,isTouchSide,justDefenseFrames:b.justDefenseFrames??0},held,{enabled});
+  // FighterMC snapshots bdmn BEFORE its delayed idle callback and before
+  // renderDefenseAnimate switches to recovery. Remember earlier warm frames.
+  const bit=f=>f===1?1:f===1021?32:f>=1015&&f<=1018?1<<(f-1014):0;
+  let mask=(b.guardBodyMask??0)|(idleWarm?1:0);
+  if(animation){
+    const scanned=s.frame+(s.pose==="guard"&&s.guardAdvance>0?1:0);
+    mask|=bit(scanned);
+    const wasRecovery=s.pose==="guard-recovery";
+    s=stepStockGuardAnimation(s,held,{enabled});
+    // FighterMcCtrler.idle(): a guard isn't hurt. The delayed idle callback
+    // explicitly rearms isAllowBeHit even before the independent gap expires.
+    if(wasRecovery&&s.pose==="idle")s={...s,canBeHit:true,defenseHold:0};
+  }
+  return own(guards,{...s,inAir:false,guardBodyMask:mask,cachedBodyFrame:mask&bit(s.frame)?s.frame:null,
+    steel:false,hurtOverride:false});
+}
+
+export const isStockRukiaJ1GuardContact=(c,v)=>contacts.has(c)&&(v===undefined||contacts.get(c)===v);
+export const stockRukiaJ1GuardWallRecoil=(a,v,c)=>attackers.get(c)===a&&isStockRukiaJ1GuardContact(c,v)&&v.isTouchSide&&Math.abs(v.x-a.x)<100?-J.hitVO.hitx*a.facing*1.4:null;
+export function resolveStockRukiaJ1GuardContact(a,v,{animation=false,opposingPair=false,counterContact=true,onDeferred}={}){
+  const resumed=isStockNarutoGuardResumed(v);
+  if(!isStockRukiaActiveJ1(a)||animation!==true||opposingPair!==true||counterContact!==false||!guards.has(v)||
+    (!resumed&&v.actionState!==20)||v.defenseType!==1||!v.grounded||!v.alive||!floor(v.x,v.y)||!v.canBeHit||
+    v.cachedBodyFrame!==v.frame||!v.allowLoseHP||v.steel!==false||v.hurtOverride!==false||v.flatDefense!==0||
+    v.defenseRate!==1||v.hpMax!==1000||!Number.isFinite(v.hp)||v.hp<=0||v.hp>1000||!Number.isFinite(v.energy)||v.energy<0)return null;
+  const attackRect=stockSecondJWorldRect(J.attack,a),bodyRect=stockSecondJWorldRect(resumed?readStockFirstJFrame("naruto",1).body:readStockGuardBody(v.frame),v);
+  const hitRect=stockSecondJIntersection(attackRect,bodyRect);if(!hitRect)return null;
+  const reason=resumed?"released":!v.defenseActive?"startup":stockGuardRearHit(v,a)?"rear":"front",block=reason==="front";
+  const h=J.hitVO,power=h.power,chip=power*.05,energyCost=Math.min(50,Math.trunc(power/5)),hpLost=block?chip:power;
+  // Defer the original break/death branches rather than inventing a standard block.
+  if(v.hp<=hpLost||block&&v.energy<energyCost){
+    onDeferred?.(v.hp<=hpLost?"j1-guard-lethal-outside-slice":"j1-guard-low-energy-break-outside-slice");
+    return null;
+  }
+  const snap=s=>freeze({x:s.x,y:s.y,facing:s.facing,frame:s.frame});
+  const c=freeze({type:"stock-rukia-j1-guard-contact",kind:block?"block":"hit",reason,
+    attacker:snap(a),target:snap(v),hitVO:h,hitType:h.hitType,sourceFrame:a.frame,victimFrame:v.frame,
+    attackRect:freeze(attackRect),bodyRect:freeze(bodyRect),hitRect,hitCenter:freeze({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),
+    rawDamage:power,hpBefore:v.hp,hpAfter:v.hp-hpLost,hpLost,attackerQiGain:power*.17,victimQiGain:power*.08,
+    effectFacing:a.facing,effect:block?guardFx:J.effect,...(block?{guardFx,chip,energyCost,energyBefore:v.energy,energyAfter:v.energy-energyCost,
+      holdAnimation:5,hitGap:4,vectorX:h.hitx*a.facing,dampingX:1}:{hurtVelocity:freeze({x:h.hitx*a.facing,y:0})})});
+  contacts.set(c,v);attackers.set(c,a);return c;
+}
+export function applyStockRukiaJ1GuardContact(v,c){
+  if(!isStockRukiaJ1GuardContact(c,v)||spent.has(c))return null;
+  spent.add(c);
+  if(c.kind==="block")return own(guards,applyStockGuardContact(v,c));
+  return freeze({...v,pose:"hurt",frame:1033,actionState:21,actionLabel:"被打",hp:c.hpAfter,hurtAge:0,
+    hurtHold:12,hitGap:4,canBeHit:false,cachedBodyFrame:null,defenseActive:false,defenseHiting:false,isDefensing:false,
+    defenseHit:null,vecX:c.hurtVelocity.x,vecY:0,dampingX:.1,dampingY:.5});
+}

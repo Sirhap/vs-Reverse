@@ -1,3 +1,4 @@
+import {isStockRukiaPushForOwner} from "./stock-rukia-body-pair.mjs";
 // Canonical BVN 3.3 Rukia gigai only: source fighter.xml startFrame=1,
 // outer F2 => #499. This bounded lane is level ground, primary horizontal
 // velocity, no push/secondary velocity, attacks, assists or transformations.
@@ -62,4 +63,8 @@ export function stepStockRukiaWalk(state,{
     sourceFrame:frame,idleChildFrame,footstepFrame,looped,facing,vecX:next.vecX,x});
   receipts.add(receipt);
   return Object.freeze({state:next,receipt});
+}
+
+export function applyStockRukiaWalkPush(a,push){
+  return states.has(a)&&isStockRukiaPushForOwner(push,a)?own({...a,x:push.xA}):null;
 }

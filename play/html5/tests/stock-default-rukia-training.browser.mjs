@@ -11,6 +11,7 @@ const verifyGroundU=process.env.BVN_RUKIA_GROUND_U==="1",badU=process.env.BVN_RU
 const verifyLinks=process.env.BVN_RUKIA_U_LINKS==="1";
 const verifyDownJ=process.env.BVN_RUKIA_DOWN_J==="1";
 const verifyUpJ=process.env.BVN_RUKIA_UP_J==="1";
+const verifyJ1Guard=process.env.BVN_RUKIA_J1_GUARD==="1";
 const verifyDownU=process.env.BVN_RUKIA_DOWN_U==="1";
 const verifyUpU=process.env.BVN_RUKIA_UP_U==="1";
 const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
@@ -34,6 +35,9 @@ try{
   if(verifyDownJ){
     const {recordDownJVoices}=await import("./helpers/verify-rukia-down-j.mjs");
     await c.addInitScript(recordDownJVoices);
+  }
+  if(verifyJ1Guard){
+    const {recordGuardVoices}=await import("./helpers/verify-rukia-j1-guard.mjs");await c.addInitScript(recordGuardVoices);
   }
   if(verifyDownU){
     const {recordDownUVoices}=await import("./helpers/verify-rukia-down-u.mjs");
@@ -72,7 +76,9 @@ try{
   const show=await until(w=>w.t?.boot?.button&&Math.abs(w.t.boot.panelY-100)<.01&&w.t.frame===50,"UPDATE");
   await middle(show.t.boot.button);await until(w=>w.t.ready,"title");await tap(390,300);
   const menu=await until(w=>w.t.menu,"menu"),row=menu.t.rows.find(r=>r.key==="training");
-  await middle(row);await p.clock.runFor(230);await middle(row);
+  await middle(row);await p.clock.runFor(230);
+  // Source title focus scrolls the rows; confirm the currently rendered row.
+  await middle((await state()).t.rows.find(r=>r.key==="training"));
   const board=stage=>until(w=>w.s?.mode===40&&w.s.ready&&w.s.stage===stage,stage);
   await board("fighter");await tap(116,125);await p.clock.runFor(140);await tap(116,125);
   const picked=await until(w=>w.s.seats[0].id==="rukia"&&w.s.seats[0].frame===13,"Rukia gigai chosen");
@@ -117,6 +123,10 @@ try{
     async function approach(){
       await down("d");const close=await until(w=>w.g.r.held.right&&w.g.r.p2.x-w.g.r.p1.x<=40,"walk into range",{step:5});
       await up("d");await until(idle,"settled");assert(close.g.r.p1.x>ready.g.r.p1.x);
+    }
+    if(verifyJ1Guard){
+      const {verifyRukiaJ1Guard}=await import("./helpers/verify-rukia-j1-guard.mjs");
+      await verifyRukiaJ1Guard({p,c,down,up,until,approach});await until(w=>idle(w)&&w.g.r.p2.hp===1000,"J1 guard complete");
     }
     if(verifyDownU){
       const {verifyRukiaDownU}=await import("./helpers/verify-rukia-down-u.mjs");

@@ -1,0 +1,110 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createStockRukiaNarutoPractice as create,stepStockRukiaNarutoPractice as step} from "../core/stock-rukia-naruto-practice.mjs";
+import {isStockRukiaJ1GuardContact} from "../core/stock-rukia-j1-guard.mjs";
+const J={attack:true},G={down:true};
+function lab(parity=1,opt=true){
+  let s=create({training:true,allowChain:true,allowDownU:true,allowJ1Guard:opt}),rows=[];
+  return {rows,go(p1={},p2={}){const n=step(s,{p1,p2},{animation:s.tick%2===parity});s=n.state;rows.push(n.receipt);return n.receipt},get s(){return s}};
+}
+test("regular input: front-ready Naruto takes 1.5 chip, 6 energy, 3-wall stop and damped +3 recoil; turning away takes 30",()=>{
+  for(const [held,reason] of [[G,"front"],[{...G,right:true},"rear"]]){
+    const l=lab();for(let i=0;i<82;i++)l.go({right:true},held);
+    l.go({},held);l.go(J,held);
+    for(let i=0;i<55;i++)l.go({},held);
+    const rows=l.rows.filter(r=>r.j1GuardContact);
+    assert.equal(rows.length,1);const r=rows[0],c=r.j1GuardContact,block=reason==="front";
+    assert.ok(isStockRukiaJ1GuardContact(c));assert.ok(!isStockRukiaJ1GuardContact({...c}));
+    assert.deepEqual([c.kind,c.reason,c.hitType,c.hitVO.id,c.sourceFrame,c.victimFrame,r.p2.hp,r.p2.energy,r.freeze],
+      [block?"block":"hit",reason,2,"k1",151,1018,block?998.5:970,block?94:100,3]);
+    assert.deepEqual([c.effect.symbolId,c.effect.soundId,c.effectFacing,r.p2.mode,r.p2.vecX],
+      [block?571:662,block?14:3,1,block?"guard":"hurt",3]);
+    const follow=l.rows.slice(l.rows.indexOf(r)+1);
+    assert.deepEqual(follow.slice(0,3).map(x=>x.worldRan),[false,false,true]);
+    assert.equal(follow[2].p2.x,r.p2.x+1.5);
+    assert.equal(follow[2].p2.vecX,block?2:2.9);
+    if(block){assert.equal(c.energyCost,6);assert.equal(c.holdAnimation,5);assert.equal(c.hitGap,4);}
+  }
+});
+import {createStockRukiaWalk} from "../core/stock-rukia-walk.mjs";
+import {enterStockRukiaJ1,stepStockRukiaJ1,applyStockRukiaJ1GuardWallRecoil} from "../core/stock-rukia-j1.mjs";
+import {createStockWalk} from "../core/stock-walk.mjs";
+import {stepStockNarutoPracticeGuard as guard,resolveStockRukiaJ1GuardContact as hit,
+  applyStockRukiaJ1GuardContact as apply} from "../core/stock-rukia-j1-guard.mjs";
+const yes={animation:true,opposingPair:true,counterContact:false};
+function actor(facing=1,frame=151){
+  let a=enterStockRukiaJ1(createStockRukiaWalk({x:500,y:570,facing}),J,{alive:true,grounded:true});
+  while(a.frame<frame)a=stepStockRukiaJ1(a,{animation:true});return a;
+}
+function target(x,facing,opts={}){
+  let b=createStockWalk("naruto",{x,y:570,facing});
+  for(let i=0;i<4;i++)b=guard(b,G,{animation:true,hp:1000,...opts});
+  return b;
+}
+test("strict original checkDefDirect on both sides: same-facing distance 5 is front, 5.01 rear; never classify by facing alone",()=>{
+  for(const dir of [-1,1])for(const dist of [4.99,5,5.01]){
+    const a=actor(dir),same=target(a.x+dist*dir,dir),facing=target(a.x+dist*dir,-dir);
+    assert.equal(hit(a,same,yes)?.reason,dist>5?"rear":"front");
+    assert.equal(hit(a,facing,yes)?.kind,"block");
+    const r=hit(a,facing,yes),q=apply(facing,r);
+    assert.deepEqual([q.vecX,q.energyCooldown,q.defenseHold,q.hitGap,q.canBeHit],[dir*3,24,5,4,false]);
+    assert.equal(apply(facing,r),null);assert.equal(hit(a,q,yes),null);
+    assert.equal(hit({...a},same,yes),null);assert.equal(hit(a,{...same},yes),null);
+  }
+});
+test("signed positive geometry, active animation and nonlethal energy: insufficient energy isn't a normal block, exact six can pay",()=>{
+  const a=actor(),targetAt=(energy,hp=1000)=>target(a.x+16,-1,{energy,energyCooldown:20,hp});
+  const b=targetAt(6),c=hit(a,b,yes);assert.equal(c.kind,"block");assert.equal(c.energyAfter,0);
+  for(const [energy,hp,reason] of [[5.99,1000,"j1-guard-low-energy-break-outside-slice"],[6,1.5,"j1-guard-lethal-outside-slice"]]){
+    let why;assert.equal(hit(a,targetAt(energy,hp),{...yes,onDeferred:r=>why=r}),null);assert.equal(why,reason);
+  }
+  for(const frame of [150,154])assert.equal(hit(actor(1,frame),b,yes),null);
+  for(const flags of [{animation:false},{opposingPair:false},{counterContact:true}])assert.equal(hit(a,b,{...yes,...flags}),null);
+  const edge=a.x+(-346/20+1319*45112/65536/20)-((13+295)/20-1319*27927/65536/20);
+  assert.equal(hit(a,target(edge+.001,-1),yes),null);assert(hit(a,target(edge-.001,-1),yes));
+  const wall=target(a.x+16,-1,{isTouchSide:true}),r=hit(a,wall,yes);
+  assert.equal(applyStockRukiaJ1GuardWallRecoil(a,b,r),a);
+  const recoiled=applyStockRukiaJ1GuardWallRecoil(a,wall,r);
+  assert.equal(recoiled.vec2X,-3*1.4);
+  const next=stepStockRukiaJ1(recoiled);
+  assert.equal(next.x,a.x+(a.vecX-3*1.4)*.5);
+});
+test("true late down/startup vs one animation earlier; no duplicate on frozen F151, ordinary hurt warms, gap clears and idle resumes",()=>{
+  for(const [offset,kind,vf] of [[1,"hit",1016],[0,"block",1017]]){
+    const l=lab();
+    for(let t=0;t<135;t++)l.go(t<82?{right:true}:t===83?J:{},t>=83+offset?G:{});
+    const rows=l.rows.filter(r=>r.j1GuardContact);assert.equal(rows.length,1);
+    const r=rows[0],c=r.j1GuardContact;assert.deepEqual([c.kind,c.reason,c.victimFrame,c.sourceFrame],[kind,kind==="hit"?"startup":"front",vf,151]);
+    if(kind==="hit"){
+      const follow=l.rows.slice(l.rows.indexOf(r)+1).filter(z=>z.worldRan&&(z.tick-1)%2===1);
+      assert.deepEqual(follow.slice(0,4).map(z=>[z.p2.frame,z.p2.hitGap]),[[1034,3],[1035,2],[1036,1],[1037,0]]);
+      assert.deepEqual([follow[12].p2.frame,follow[12].p2.mode],[1,"idle"]);
+    }
+  }
+});
+test("receipt remains restricted to J1; silent whiff, off-by-default admission and honest J2 response boundary",()=>{
+  const whiff=lab();for(let i=0;i<55;i++)whiff.go(i===9?J:{},G);
+  assert(!whiff.rows.some(r=>r.contact));assert(whiff.rows.some(r=>r.p1.frame===153));
+  const off=lab(1,false);for(let i=0;i<90;i++)off.go(i<82?{right:true}:i===83?J:{},G);
+  assert(!off.rows.some(r=>r.j1GuardContact||r.p1.mode==="j1"));
+  const held=lab();for(let i=0;i<150;i++)held.go(i<82?{right:true}:i>82?J:{},G);
+  assert(held.rows.some(r=>r.p1.mode==="j2"));assert(held.rows.some(r=>r.events.some(e=>e.reason==="p2-guard-response-outside-j2")));
+  assert.equal(held.rows.filter(r=>r.contact).length,1);
+});
+test("walking from actual spawn advances through all three authentic active frames, D71 still whiffs",()=>{
+  for(const [ticks,frame] of [[71,null],[72,153],[73,152],[75,151]]){
+    const l=lab();for(let i=0;i<ticks+40;i++)l.go(i<ticks?{right:true}:i===ticks+1?J:{},G);
+    const hits=l.rows.filter(r=>r.j1GuardContact);assert.equal(hits.length,frame?1:0);
+    if(frame)assert.equal(hits[0].j1GuardContact.sourceFrame,frame);
+  }
+});
+test("timed release: as authored, the delayed guard idle callback reopens a warm body even before the old four-animation gap expires",()=>{
+  for(const [warm,release,next] of [[6,0,152],[0,0,153],[6,1,153],[0,1,null]]){
+    const l=lab();
+    for(let i=0;i<130;i++)l.go(i<82?{right:true}:i===83?J:{},i>=warm&&i<83+release?G:{});
+    const hs=l.rows.filter(r=>r.j1GuardContact).map(r=>r.j1GuardContact);
+    const expected=[[release===0?151:152,1021,"front",998.5]];
+    if(next)expected.push([next,1,"released",968.5]);
+    assert.deepEqual(hs.map(h=>[h.sourceFrame,h.victimFrame,h.reason,h.hpAfter]),expected);
+  }
+});
