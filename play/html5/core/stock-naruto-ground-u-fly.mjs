@@ -2,6 +2,8 @@
 // #499 ground U / #642 neutral U projectile. Not heavy-down, KO or quick-wake.
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
 import {isStockRukiaGroundUContact} from "./stock-rukia-ground-u-contact.mjs";
+import {isStockRukiaPushForTarget} from "./stock-rukia-body-pair.mjs";
+import {isStockRukiaUpUContact} from "./stock-rukia-up-u.mjs";
 import {isIchigoGroundUHit} from "./stock-ichigo-ground-u-hit.mjs";
 import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
 
@@ -44,28 +46,42 @@ export function beginStockNarutoGroundUFly(target,contact){
      target.y!==XIANSHI_STAGE.playerBottom||target.x!==victim.x||target.y!==victim.y||
      target.facing!==victim.facing||target.hp!==contact.hpBefore||contact.hpAfter<=0||
      contact.hpBefore-contact.hpAfter!==(ichigo?contact.rawDamage:100)||contact.hurtVelocity.x!==(ichigo?-3*victim.facing:10*contact.attacker.facing)||contact.hurtVelocity.y!==0)return null;
+  return startOrdinaryFly(target,contact);
+}
+// Separate exact-contact binding; the established zh1/Ichigo gates above
+// still require their original grounded target / raw horizontal vector.
+export function applyStockNarutoFlyBodyPush(v,push){
+  if(!states.has(v)||!isStockRukiaPushForTarget(push,v))return null;
+  const state=Object.freeze({...v,x:push.xB});states.add(state);return state;
+}
+export function beginStockNarutoUpUFly(target,contact){
+  if(!target||!isStockRukiaUpUContact(contact,target)||consumed.has(contact))return null;
+  return startOrdinaryFly(target,contact);
+}
+function startOrdinaryFly(target,contact){
   consumed.add(contact);
   const {x,y}=target;
   return finish({
     id:"naruto",fighterId:"naruto",actorSymbol:737,x,y,facing:-Math.sign(contact.hurtVelocity.x),
-    hp:contact.hpAfter,hpMax:1000,alive:true,isAlive:true,isFighter:true,grounded:true,
-    inAir:false,isTouchBottom:true,platformContact:null,isApplyG:true,gravity:4,
-    vecX:contact.hurtVelocity.x,vecY:0,vec2X:0,vec2Y:0,dampingX:0,dampingY:.5,damping2X:0,damping2Y:0,
+    hp:contact.hpAfter,hpMax:1000,alive:true,isAlive:true,isFighter:true,grounded:!target.inAir,
+    inAir:target.inAir===true,isTouchBottom:target.isTouchBottom??true,platformContact:target.platformContact??null,isApplyG:true,gravity:target.gravity??4,
+    vecX:contact.hurtVelocity.x,vecY:contact.hurtVelocity.y,vec2X:0,vec2Y:0,dampingX:0,dampingY:.5,damping2X:0,damping2Y:0,
     yMin:y,phase:"beaten",pose:"hurt",frame:F.beaten,childFrame:null,actionState:22,actionLabel:"被打",
     hitGap:F.hitGap,canBeHit:false,cachedBodyFrame:null,flyLeft:F.flyHold,frameCallbacks:0,downLeft:0,tick:0,
     justHurtResume:false,
   },[event("hurt-fly-voice",{soundId:1,voiceType:1,probability:1,frame:F.beaten})]);
 }
 
-export function stepStockNarutoGroundUFly(prior,{animation=false,worldRan=true,camera}={}){
+export function stepStockNarutoGroundUFly(prior,{animation=false,worldRan=true,camera,speedPlus=.5}={}){
   if(!states.has(prior))throw new TypeError("Expected owned Naruto ordinary ground-U fly state");
   if(!worldRan)return Object.freeze({state:prior,receipt:null});
   const events=[];
-  let s={...stepStockJumpPhysics(prior,{camera}),tick:prior.tick+1};
+  let s={...stepStockJumpPhysics(prior,{camera,speedPlus}),tick:prior.tick+1};
   s.grounded=!s.inAir;
   if(!animation)return finish(s,events);
   if(s.hitGap>0&&--s.hitGap===0)s.canBeHit=true;
   if(s.phase==="beaten"||s.phase==="fly"){
+    s.cachedBodyFrame=s.phase==="beaten"?F.beaten:null;
     s.yMin=Math.min(s.yMin,s.y);
     if(--s.flyLeft<=0&&!s.inAir){
       // goFrame("击飞_落") resets the local counter; the same

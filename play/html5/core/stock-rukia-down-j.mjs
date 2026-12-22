@@ -88,10 +88,11 @@ export function stepStockRukiaDownJ(prior,{worldRan=true,animation=false,target,
   return finish(owners,s,log);
 }
 
+export const ownsStockRukiaDownJGrant=a=>owners.has(a)&&a.phase==="down-j"&&a.frame>=270&&a.frame<=275&&a.actionGrants.zhao3==="招3";
 const damage=makeStockRukiaGroundLauncher({
   type:"stock-rukia-down-j-contact",attack,hitVO,effect:STOCK_RUKIA_AIR_U_HIT.effect,heavy:true,
   isActive:a=>owners.has(a)&&a.phase==="down-j"&&a.frame>=266&&a.frame<=267,
   sealOwner:s=>{freeze(s);owners.add(s);return s;},
 });
 export const {resolve:resolveStockRukiaDownJContact,wallRecoil:applyStockRukiaDownJWallRecoil,
-  begin:beginStockNarutoDownJHurt,step:stepStockNarutoDownJHurt,isContact:isStockRukiaDownJContact}=damage;
+  begin:beginStockNarutoDownJHurt,step:stepStockNarutoDownJHurt,withBodyPush:applyStockNarutoDownJBodyPush,ownsVictim:ownsStockNarutoDownJHurt,isContact:isStockRukiaDownJContact}=damage;

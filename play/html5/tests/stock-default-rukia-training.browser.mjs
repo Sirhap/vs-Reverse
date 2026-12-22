@@ -11,6 +11,7 @@ const verifyGroundU=process.env.BVN_RUKIA_GROUND_U==="1",badU=process.env.BVN_RU
 const verifyLinks=process.env.BVN_RUKIA_U_LINKS==="1";
 const verifyDownJ=process.env.BVN_RUKIA_DOWN_J==="1";
 const verifyUpJ=process.env.BVN_RUKIA_UP_J==="1";
+const verifyUpU=process.env.BVN_RUKIA_UP_U==="1";
 const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{
   const c=await b.newContext({hasTouch:true,isMobile:true,viewport:{width:844,height:390},serviceWorkers:"block"});
@@ -25,7 +26,7 @@ try{
     Object.defineProperty(window,"__rukiaHeavyVoices",{get:()=>heavy.slice()});
     Object.defineProperty(window,"__rukiaSwingStarts",{get:()=>count});
   });
-  if(verifyLinks||verifyGroundU){
+  if(verifyLinks||verifyGroundU||verifyUpU){
     const {recordNeutralUVoices}=await import("./helpers/verify-rukia-ground-u.mjs");
     await c.addInitScript(recordNeutralUVoices);
   }
@@ -111,6 +112,10 @@ try{
       await down("d");const close=await until(w=>w.g.r.held.right&&w.g.r.p2.x-w.g.r.p1.x<=40,"walk into range",{step:5});
       await up("d");await until(idle,"settled");assert(close.g.r.p1.x>ready.g.r.p1.x);
     }
+    if(verifyUpU){
+      const {verifyRukiaUpU}=await import("./helpers/verify-rukia-up-u.mjs");
+      await verifyRukiaUpU({p,c,until,down,up});await until(w=>idle(w)&&w.g.r.p2.hp===1000,"W+U restored");
+    }
     if(verifyUpJ){
       const {verifyRukiaUpJ}=await import("./helpers/verify-rukia-up-j.mjs");
       await verifyRukiaUpJ({p,c,until,down,up,approach});await until(w=>idle(w)&&w.g.r.p2.hp===1000,"W+J recovery");
@@ -136,11 +141,16 @@ try{
       await verifyRukiaJ2({p,until,down,up,approach});await until(w=>idle(w)&&w.g.r.p2.hp===1000,"J2 recovery");
     }
     if(process.env.BVN_RUKIA_SHOT)await p.screenshot({path:process.env.BVN_RUKIA_SHOT});
-    await approach();await down("j");await until(w=>w.g.r.held.j&&w.g.r.p1.frame>=149&&w.g.r.p1.pose==="attack","own J");await up("j");
-    await until(w=>w.g.r.p2.hp===970,"Rukia hit Naruto");await until(w=>idle(w)&&w.g.r.p2.hp===1000,"Naruto recovered");
-    await approach();await p.keyboard.down("Numpad1");await until(w=>w.g.r.p2.pose==="attack","P2 ground J");await p.keyboard.up("Numpad1");
-    await until(w=>w.g.r.p1.hp<1000&&w.g.r.p1.pose==="hurt","Rukia received a genuine hit");
-    await until(w=>idle(w)&&w.g.r.p1.hp===1000,"Rukia recovered");
+    // Direct Up+U can strand the target on the raised floor: a street-level
+    // neutral jab correctly misses them. Its separate link run covers the old jab/retaliation path.
+    const basicCombat=!(verifyUpU&&(process.env.BVN_RUKIA_UP_U_SCENARIO??"direct")==="direct");
+    if(basicCombat){
+      await approach();await down("j");await until(w=>w.g.r.held.j&&w.g.r.p1.frame>=149&&w.g.r.p1.pose==="attack","own J");await up("j");
+      await until(w=>w.g.r.p2.hp===970,"Rukia hit Naruto");await until(w=>idle(w)&&w.g.r.p2.hp===1000,"Naruto recovered");
+      await approach();await p.keyboard.down("Numpad1");await until(w=>w.g.r.p2.pose==="attack","P2 ground J");await p.keyboard.up("Numpad1");
+      await until(w=>w.g.r.p1.hp<1000&&w.g.r.p1.pose==="hurt","Rukia received a genuine hit");
+      await until(w=>idle(w)&&w.g.r.p1.hp===1000,"Rukia recovered");
+    }
     await p.keyboard.down("Escape");const pause=await until(w=>w.g.pause?.open,"pause");await p.keyboard.up("Escape");
     const titleButton=()=>pause.g.pause.paint.rows.find(r=>r.key==="game-title");
     await middle(titleButton());await p.clock.runFor(80);await middle(titleButton());
@@ -148,7 +158,7 @@ try{
     const yes=confirm.g.pause.titleConfirm.paint.rows.find(r=>r.key==="yes"||r.action==="yes");
     await middle(yes);await p.clock.runFor(80);await middle(yes);await until(w=>w.t.phase==="title"&&w.t.gen>menu.t.gen,"returned to genuine title");
     assert.equal(p.url(),url.href);assert(requests.has("/html5/assets/fight-bgm/bleach.mp3"));
-    console.log(JSON.stringify({mode:40,selected:"rukia",combatInput:touchCombat?"trusted-touch":"keyboard",portraitVerified:true,sixVerifiedJobs:true,jumpAndWalk:true,firstJ:true,hurt:true,recovered:true,returnedToTitle:true}));
+    console.log(JSON.stringify({mode:40,selected:"rukia",combatInput:touchCombat?"trusted-touch":"keyboard",portraitVerified:true,sixVerifiedJobs:true,jumpAndWalk:true,firstJ:basicCombat,hurt:basicCombat,recovered:true,returnedToTitle:true}));
   }
   assert(![...requests].some(path=>path.endsWith(".swf")));assert.deepEqual(errors,[]);
 }finally{await b.close();}

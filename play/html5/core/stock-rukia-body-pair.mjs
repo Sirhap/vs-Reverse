@@ -1,0 +1,26 @@
+// Source checkBodyHit after the two fighters render, before hit geometry.
+import {readNarutoSecondJTargetBody} from "./stock-second-j.mjs";
+import {STOCK_RUKIA_WALK as W} from "./stock-rukia-walk.mjs";
+import {resolveStockBodyPush} from "./stock-body-push.mjs";
+const freeze=Object.freeze,targetOf=new WeakMap();
+export const isStockRukiaPushForTarget=(push,b)=>targetOf.has(push)&&targetOf.get(push)===b;
+const ownBody=freeze({x:W.bounds.x,y:W.bounds.y,width:W.bounds.w,height:W.bounds.h});
+export function readStockRukiaPush(a,b,{p2Mode,p2Warm,p1Wall,p2Wall,speedPlus=.5}={}){
+  if(a?.fighterId!=="rukia"||a.actorSymbol!==499||!a.bodyWarm)return null;
+  let local=null;
+  if(p2Mode==="idle"&&p2Warm&&b.frame===1)local=readNarutoSecondJTargetBody(1);
+  else if(p2Mode==="hurt"&&b.hurtAge>0)local=readNarutoSecondJTargetBody(b.frame);
+  else if((p2Mode==="up-j-hurt"||p2Mode==="down-j-hurt")&&b.cachedBodyFrame===b.frame){
+    local=b.phase==="hurt"?readNarutoSecondJTargetBody(b.frame):
+      b.frame===69||b.frame>=74&&b.frame<=78?readNarutoSecondJTargetBody(1):null;
+  }
+  // #737 F1033 cache may warm on the first fly callback, but there is
+  // no body at all on frames 1046–1085. Do not push a knocked-down drawing.
+  else if(p2Mode==="up-u-fly"&&b.frame===1033&&b.cachedBodyFrame===1033)local=readNarutoSecondJTargetBody(1034);
+  if(!local)return null;
+  const actor=(p,ls,id,symbol,heavy,isTouchSide)=>({fighterId:id,actorSymbol:symbol,destroyed:false,isCross:false,
+    x:p.x,vecX:p.vecX,isTouchSide,heavy,speedPlus,body:{...ls,x:p.x+ls.x*p.facing-(p.facing<0?ls.width:0),y:p.y+ls.y}});
+  const push=resolveStockBodyPush(actor(a,ownBody,"rukia",499,1,p1Wall),actor(b,local,"naruto",737,3,p2Wall),
+    {renderHit:true,gameSpeedPlus:speedPlus});
+  if(push)targetOf.set(push,b);return push;
+}

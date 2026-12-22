@@ -88,7 +88,7 @@ export function createStockHitEffectTrack(sample,{spliceOnExpiry=false,stackShin
     },
     shiftX:x.shift,shiftY:y.shift,
     witness:()=>Object.freeze({effects:Object.freeze(effects.map(e=>Object.freeze({
-      source:e.source,frame:Math.max(1,e.age),x:e.x,y:e.y,rotation:e.rotation,
+      source:e.source,frame:Math.max(1,e.age),x:e.x,y:e.y,rotation:e.rotation,...(e.owner?{owner:e.owner}:{}),
     }))),shine:(white[0]??0)/100,shakeY:y.shift(),cues:Object.freeze(cueIds.slice())}),
   });
 }

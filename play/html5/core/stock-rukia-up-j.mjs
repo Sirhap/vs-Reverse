@@ -1,9 +1,8 @@
 // #499 砍技2; animator owns the source marker, actor world owns gravity/velocity.
 // An admitted ordinary skill is not a jump request; do not spend jump power,
 // show a jump takeoff, or run fall() until F329 idle clears _doingAction.
-import {readNarutoSecondJTargetBody} from "./stock-second-j.mjs";
-import {resolveStockBodyPush} from "./stock-body-push.mjs";
-import {readStockRukiaWalkBody,STOCK_RUKIA_WALK as W} from "./stock-rukia-walk.mjs";
+import {readStockRukiaPush} from "./stock-rukia-body-pair.mjs";
+import {readStockRukiaWalkBody} from "./stock-rukia-walk.mjs";
 import {downJClearOfCatch} from "./stock-rukia-down-j.mjs";
 import {isStockRukiaJ2Action,STOCK_RUKIA_J2} from "./stock-rukia-j2.mjs";
 import {STOCK_RUKIA_JUMP as K} from "./stock-rukia-jump.mjs";
@@ -117,23 +116,8 @@ const damage=makeStockRukiaGroundLauncher({type:"stock-rukia-up-j-contact",attac
 export const {resolve:resolveStockRukiaUpJContact,wallRecoil:applyStockRukiaUpJWallRecoil,
   begin:beginStockNarutoUpJHurt,step:stepStockNarutoUpJHurt,isContact:isStockRukiaUpJContact}=damage;
 
-// checkBodyHit runs before checkHit on every running world. Canonical #499
-// keeps the standing bdmn across this move AND #63/68–75. #737 F69/74–78
-// likewise use its F1 bdmn; F1034–1040 use the separate ordinary-hurt body.
-const ownBody=freeze({x:W.bounds.x,y:W.bounds.y,width:W.bounds.w,height:W.bounds.h});
-export function pushStockRukiaUpJPair(a,b,{p2Mode,p2Warm,p1Wall,p2Wall,speedPlus=.5}={}){
-  if(!owners.has(a)||!a.bodyWarm)return null;
-  let local=null;
-  if(p2Mode==="idle"&&p2Warm&&b.frame===1)local=readNarutoSecondJTargetBody(1);
-  else if(p2Mode==="hurt"&&b.hurtAge>0)local=readNarutoSecondJTargetBody(b.frame);
-  else if(p2Mode==="up-j-hurt"&&b.cachedBodyFrame===b.frame){
-    local=b.phase==="hurt"?readNarutoSecondJTargetBody(b.frame):
-      b.frame===69||b.frame>=74&&b.frame<=78?readNarutoSecondJTargetBody(1):null;
-  }
-  if(!local)return null;
-  const actor=(p,ls,id,symbol,heavy,isTouchSide)=>({fighterId:id,actorSymbol:symbol,destroyed:false,isCross:false,
-    x:p.x,vecX:p.vecX,isTouchSide,heavy,speedPlus,body:{...ls,x:p.x+ls.x*p.facing-(p.facing<0?ls.width:0),y:p.y+ls.y}});
-  const push=resolveStockBodyPush(actor(a,ownBody,"rukia",499,1,p1Wall),actor(b,local,"naruto",737,3,p2Wall),
-    {renderHit:true,gameSpeedPlus:speedPlus});
-  return push?freeze({p1:sealOwner({...a,x:push.xA}),p2:damage.withPushedX(b,push.xB),push}):null;
+export function pushStockRukiaUpJPair(a,b,opts){
+  if(!owners.has(a))return null;
+  const push=readStockRukiaPush(a,b,opts);
+  return push?freeze({p1:sealOwner({...a,x:push.xA}),p2:damage.withBodyPush(b,push),push}):null;
 }

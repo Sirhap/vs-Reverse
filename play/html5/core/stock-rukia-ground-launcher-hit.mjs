@@ -1,5 +1,6 @@
 // Shared #737 ordinary hurt (hurtType 0) from the two canonical 60-power
 // Rukia ground launchers. Each move owns its own contact and target receipts.
+import {isStockRukiaPushForTarget} from "./stock-rukia-body-pair.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {readStockGuardBody} from "./stock-guard.mjs";
 import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
@@ -84,8 +85,9 @@ export function makeStockRukiaGroundLauncher({type,isActive,sealOwner,attack,hit
   }
   // Only the owner can carry a live reaction through body-push without
   // forging it. The caller derives new X from the source two-body split.
-  function withPushedX(v,x){
-    const s=freeze({...v,x});if(victims.has(v))victims.add(s);return s;
+  function withBodyPush(v,push){
+    if(!isStockRukiaPushForTarget(push,v))return null;
+    const s=freeze({...v,x:push.xB});if(victims.has(v))victims.add(s);return s;
   }
-  return freeze({resolve,wallRecoil,begin,step,withPushedX,isContact:h=>contacts.has(h)});
+  return freeze({resolve,wallRecoil,begin,step,withBodyPush,ownsVictim:v=>victims.has(v),isContact:h=>contacts.has(h)});
 }
