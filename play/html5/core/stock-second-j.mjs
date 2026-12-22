@@ -26,6 +26,12 @@ const active = Object.freeze({ body: ichigoBody, attack: k2 });
 const narutoIdle = readStockFirstJFrame("naruto", 1).body;
 const narutoHurt = markerRect([65536, 65582, -13, -478], [27927, 84608, -295, -537]);
 
+// #737 canonical SWF SHA 73028bffff2e9c13be50da985ee7372e060f0343903356984891b35409bb79ad:
+// F1033 bdmn depth24 -> sprite #9, same actual MATRIX (27927,0,0,84608,-295,-537)
+// as F1015–18/1021/1034–40. Cold gotoAndStop entry still has no usable cache.
+// Type11 goFrame("被打",false) can warm this exact stopped frame on later callbacks.
+export const NARUTO_STOPPED_HURT_BODY=narutoHurt;
+
 export const readIchigoSecondJHitVO = () => k2VO;
 
 /** Read actor-local bounds; the F162 callback immediately switches to idle. */

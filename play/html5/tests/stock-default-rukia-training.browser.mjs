@@ -11,6 +11,7 @@ const verifyGroundU=process.env.BVN_RUKIA_GROUND_U==="1",badU=process.env.BVN_RU
 const verifyLinks=process.env.BVN_RUKIA_U_LINKS==="1";
 const verifyDownJ=process.env.BVN_RUKIA_DOWN_J==="1";
 const verifyUpJ=process.env.BVN_RUKIA_UP_J==="1";
+const verifyDownU=process.env.BVN_RUKIA_DOWN_U==="1";
 const verifyUpU=process.env.BVN_RUKIA_UP_U==="1";
 const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{
@@ -33,6 +34,10 @@ try{
   if(verifyDownJ){
     const {recordDownJVoices}=await import("./helpers/verify-rukia-down-j.mjs");
     await c.addInitScript(recordDownJVoices);
+  }
+  if(verifyDownU){
+    const {recordDownUVoices}=await import("./helpers/verify-rukia-down-u.mjs");
+    await c.addInitScript(recordDownUVoices);
   }
   if(verifyUpJ){
     const {recordUpJVoices}=await import("./helpers/verify-rukia-up-j.mjs");
@@ -111,6 +116,11 @@ try{
     async function approach(){
       await down("d");const close=await until(w=>w.g.r.held.right&&w.g.r.p2.x-w.g.r.p1.x<=40,"walk into range",{step:5});
       await up("d");await until(idle,"settled");assert(close.g.r.p1.x>ready.g.r.p1.x);
+    }
+    if(verifyDownU){
+      const {verifyRukiaDownU}=await import("./helpers/verify-rukia-down-u.mjs");
+      await verifyRukiaDownU({p,c,until,down,up,approach});
+      await until(w=>idle(w)&&w.g.r.p2.hp===1000,"S+U and target restored");
     }
     if(verifyUpU){
       const {verifyRukiaUpU}=await import("./helpers/verify-rukia-up-u.mjs");

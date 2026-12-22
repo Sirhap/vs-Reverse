@@ -16,7 +16,7 @@ import {createBattleCamera} from "./game-camera.mjs";
 import {paintStagePlanes} from "./stage-paint.mjs";
 import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
 
-const usable=new Set(["KeyA","KeyD","KeyJ","KeyK","KeyW","KeyS","KeyU","Numpad1"]);
+const usable=new Set(["KeyA","KeyD","KeyJ","KeyK","KeyW","KeyS","KeyU","Numpad1","ArrowDown"]);
 const seat=(hp,qi,actionState)=>({hp,hpMax:1000,qi,actionState:actionState??0});
 function drawCell(ctx,actor,image,cell){
   ctx.save();
@@ -33,7 +33,7 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,pause,getMus
        !transferApi.isStockTrainingBattleBuildRequest(buildRequest)||buildRequest.resources!==resources||
        buildRequest.fighters.join(",")!=="rukia,naruto"||buildRequest.mapId!=="xianshi"||
        !ownsStockBattleLoadingReceipts(resources,loadingReceipts)||transfer.overlay.frame!==26)return false;
-    const {walk,guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,jump,hurt,cue,jumpFx,portrait}=resources.p1.rukia;
+    const {walk,guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,jump,hurt,cue,jumpFx,portrait}=resources.p1.rukia;
     const hudPainter=createStockPracticeHudPainter(hudPack,portrait);
     if(!hudPainter)return false;
     let cover=transferApi.completeStockTrainingBattleBuild(transfer,buildRequest).state;
@@ -96,6 +96,8 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,pause,getMus
       hud=hudPainter(ctx,hudState);
       if(heavy?.skillShine){ctx.save();ctx.globalCompositeOperation="darken";ctx.globalAlpha=heavy.skillShine;
         ctx.fillStyle=heavy.skillColor??"#2ab3fb";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore();}
+      for(const flash of heavy?.catchShines??[]){ctx.save();ctx.globalCompositeOperation="lighter";ctx.globalAlpha=flash.alpha;
+        ctx.fillStyle=flash.color;ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore();}
       if(heavy?.shine){ctx.save();ctx.globalCompositeOperation="lighter";ctx.globalAlpha=heavy.shine;
         ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore();}
       if(cover.overlay.attached)paintTransition(cover.overlay);
@@ -111,11 +113,11 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,pause,getMus
       controls.removeAttribute("data-training-paused");canvas.removeAttribute("data-practice-pause");
       if(toggle)toggle.hidden=true;if(oldLabel)canvas.setAttribute("aria-label",oldLabel);
     }
-    const session=startRukiaNarutoPracticePreview({canvas,controls,camera,stand:walk,guard,guardMedia:resources.p2.guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,jump,rukiaHurt:hurt,cue,
+    const session=startRukiaNarutoPracticePreview({canvas,controls,camera,stand:walk,guard,guardMedia:resources.p2.guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,jump,rukiaHurt:hurt,cue,
       effect:narutoFx,jumpFx,dispose:teardown,draw,training,getSfxGain});
     active=session;
     for(const [button] of buttons)button.hidden=!usable.has(button.dataset.key);
-    downButton.setAttribute("aria-label","一号向下防御，配合普攻发动下加攻");downButton.textContent="↓防";
+    downButton.setAttribute("aria-label","一号向下防御，可配合普攻或技能");downButton.textContent="↓防";
     if(toggle){toggle.hidden=false;canvas.dataset.practicePause="training";}
     canvas.setAttribute("aria-label","露琪亚义骸与鸣人：练习");
     onBuilt();mapMusic=music.startMap(resources.bgm[2])?"city":null;

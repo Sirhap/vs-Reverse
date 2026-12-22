@@ -1,6 +1,7 @@
 // Source checkBodyHit after the two fighters render, before hit geometry.
-import {readNarutoSecondJTargetBody} from "./stock-second-j.mjs";
+import {NARUTO_STOPPED_HURT_BODY,readNarutoSecondJTargetBody} from "./stock-second-j.mjs";
 import {STOCK_RUKIA_WALK as W} from "./stock-rukia-walk.mjs";
+import {readStockGuardBody} from "./stock-guard.mjs";
 import {resolveStockBodyPush} from "./stock-body-push.mjs";
 const freeze=Object.freeze,targetOf=new WeakMap();
 export const isStockRukiaPushForTarget=(push,b)=>targetOf.has(push)&&targetOf.get(push)===b;
@@ -9,6 +10,8 @@ export function readStockRukiaPush(a,b,{p2Mode,p2Warm,p1Wall,p2Wall,speedPlus=.5
   if(a?.fighterId!=="rukia"||a.actorSymbol!==499||!a.bodyWarm)return null;
   let local=null;
   if(p2Mode==="idle"&&p2Warm&&b.frame===1)local=readNarutoSecondJTargetBody(1);
+  else if(p2Mode==="guard"&&b.cachedBodyFrame===b.frame)local=readStockGuardBody(b.frame);
+  else if(p2Mode==="down-u-hurt"&&b.frame===1033&&b.cachedBodyFrame===1033)local=NARUTO_STOPPED_HURT_BODY;
   else if(p2Mode==="hurt"&&b.hurtAge>0)local=readNarutoSecondJTargetBody(b.frame);
   else if((p2Mode==="up-j-hurt"||p2Mode==="down-j-hurt")&&b.cachedBodyFrame===b.frame){
     local=b.phase==="hurt"?readNarutoSecondJTargetBody(b.frame):

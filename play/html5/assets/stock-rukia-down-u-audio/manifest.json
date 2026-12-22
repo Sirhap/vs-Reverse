@@ -1,0 +1,39 @@
+{
+  "schema": "bvn33-stock-rukia-down-u-audio/v1",
+  "actor": 499,
+  "sourceSha256": "2989b595111317dbbb08d9e7c587f9950f6d6a87be6988ca0ea6158fd39fcd0a",
+  "cues": [
+    {
+      "frame": 387,
+      "soundId": 222,
+      "flags": 47,
+      "file": "rukia-down-u-222.wav",
+      "rate": 44100,
+      "channels": 2,
+      "sourceFrames": 28800,
+      "pcmFrames": 28800,
+      "decodedFrames": 28800,
+      "seekSamples": 0,
+      "startSoundInPoint44": 0,
+      "sourceMp3Sha256": "cdd236e5f717c489949f689b841f51885de9f9baa411e33e100d60d7f8e90c06",
+      "bytes": 115244,
+      "sha256": "28138f667a01340cf381f7cffb2cae073671e19893eff821074961f7ba62434f"
+    },
+    {
+      "frame": 402,
+      "soundId": 229,
+      "flags": 42,
+      "file": "rukia-down-u-229.wav",
+      "rate": 22050,
+      "channels": 1,
+      "sourceFrames": 31552,
+      "pcmFrames": 31552,
+      "decodedFrames": 33984,
+      "seekSamples": 1633,
+      "startSoundInPoint44": 0,
+      "sourceMp3Sha256": "2fe4b10b7370ab21f2fce9b2f345d752933a23c145d7ce807a6e3f604bdc3242",
+      "bytes": 63148,
+      "sha256": "041883e07053998946661857d78211979d027f0ae68dc853b485741b656cb29f"
+    }
+  ]
+}
