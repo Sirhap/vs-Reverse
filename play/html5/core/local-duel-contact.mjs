@@ -70,24 +70,25 @@ function unblockedGuardHit(contact, attacker, victim) {
     hurtVelocity:Object.freeze({x:hitVO.hitx*attacker.facing,y:hitVO.hity})};
 }
 
-function applyIchigoGuardJ1(result, contact, attacker, trackQi) {
-  const { p1, p2 } = result;
+function applyGuardStrike(result, contact, attacker, trackQi) {
+  const attackerSeat=attacker.slot, defenderSeat=attackerSeat==="p1"?"p2":"p1";
+  const defender=result[defenderSeat];
   const broken = contact.kind === "break";
   const guarded = broken ? {
-    ...applyLocalStockHurt(p1, { ...contact, hurtVelocity: { x: contact.vectorX, y: 0 } }),
+    ...applyLocalStockHurt(defender, { ...contact, hurtVelocity: { x: contact.vectorX, y: 0 } }),
     ...(contact.hpAfter === 0 ? {zeroHpGuardBreak: contact} : {}),
     energy: contact.energyAfter, energyCooldown: 24, energyOverLoad: false,
-    qi: Math.min(300, (p1.qi ?? 0) + contact.victimQiGain),
+    qi: Math.min(300, (defender.qi ?? 0) + contact.victimQiGain),
     hurtHold: contact.holdAnimation, hitGap: contact.hitGap,
     dampingX: contact.dampingX, dampingY: 0, defenseHit: contact.hitVO,
-  } : applyStockGuardContact(p1, contact);
+  } : applyStockGuardContact(defender, contact);
   if (!guarded) return result;
   return {
-    p1: guarded, p2: trackQi ? awardQi(p2, contact.attackerQiGain) : p2,
+    [defenderSeat]: guarded, [attackerSeat]: trackQi ? awardQi(result[attackerSeat], contact.attackerQiGain) : result[attackerSeat],
     // EffectCtrl.freeze replaces the 50ms guard contact with the 500ms
     // break cue's freeze; counters use the 60Hz outer world clock.
     freeze: broken ? 30 : 3,
-    contacts: [Object.freeze({ ...contact, id: contact.hitVO.id, attacker: "p2", target: "p1",
+    contacts: [Object.freeze({ ...contact, id: contact.hitVO.id, attacker: attackerSeat, target: defenderSeat,
       sourceFrame: attacker.frame, hitType: contact.hitVO.hitType })],
   };
 }
@@ -108,19 +109,14 @@ export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowO
   if (ichigoActive && b.active === "guard") {
     if(boosted)return result;
     const block = resolveStockGuardContact({ animationTick: true, attacker: a, victim: b });
-    if (block?.kind === "block") {
-      const guarded = applyStockGuardContact(b, block);
-      if (guarded) return { p1:trackQi?{...p1,qi:Math.min(300,(p1.qi??0)+block.attackerQiGain)}:p1, p2: guarded, freeze: 3, contacts: [Object.freeze({
-        ...block, id: block.hitVO.id, attacker: "p1", target: "p2",
-        sourceFrame: a.frame, hitType: block.hitVO.hitType,
-      })] };
-    }
+    if (block?.kind === "block" || (mode === 40 && block?.kind === "break"))
+      return applyGuardStrike(result,block,a,trackQi);
     if (mode !== 40 || block?.kind !== "unblocked") return result;
     hit = unblockedGuardHit(block,a,b);
   } else if (mode === 22 && narutoActive && a.active === "guard" && a.guardProfile === ICHIGO_GUARD_PROFILE) {
     const contact = resolveIchigoGuardJ1(a, b, allowOrdinaryGroundKo);
     if (!contact) return result;
-    if (contact.kind === "block" || contact.kind === "break") return applyIchigoGuardJ1(result, contact, b, trackQi);
+    if (contact.kind === "block" || contact.kind === "break") return applyGuardStrike(result, contact, b, trackQi);
     hit = unblockedGuardHit(contact,b,a);
   } else hit = ichigoActive ? (a.actionLabel === "砍2" ? resolveStockSecondJContact : resolveStockFirstJContact)({
     animationTick: true, attacker: a, victim: b,

@@ -22,6 +22,7 @@ try{
     const voices=[],proto=AudioBufferSourceNode.prototype,start=proto.start,stop=proto.stop;
     const name=n=>{
       const a=n.buffer;if(!a)return null;
+      if(a.sampleRate===11025&&a.numberOfChannels===1&&a.length===9216)return "break";
       if(n.loop&&a.sampleRate===16000&&a.numberOfChannels===2){
         if(a.length===893952)return "op";
         if(a.length===929088)return "select";
@@ -185,7 +186,11 @@ try{
   assert(gap(pre.last)>20&&gap(pre.last)<=47);
   assert.deepEqual([pre.last.p1.hp,pre.last.p2.hp,pre.last.p1.energy,pre.last.p2.energy],[1000,1000,100,100]);
   const directionCase=process.env.BVN_GUARD_DIRECTION;
-  if(directionCase){
+  if(process.env.BVN_TRAINING_BREAK==="1"){
+    const {verifyGuardBreak}=await import("./helpers/verify-guard-break.mjs");
+    await verifyGuardBreak(p,waitFight);
+    assert.deepEqual(errors,[]);
+  }else if(directionCase){
     const {verifyGuardDirection}=await import("./helpers/verify-guard-direction.mjs");
     await verifyGuardDirection(p,waitFight,directionCase);
     assert.deepEqual(errors,[]);

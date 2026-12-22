@@ -17,6 +17,8 @@ import {createStockMode40HudPainter} from "./stock-practice-hud-paint.mjs";
 import {isVerifiedOriginalFirstJFx} from "./original-first-j-fx.mjs";
 import {isVerifiedOriginalNarutoJ1Fx} from "./original-naruto-j1-fx.mjs";
 import {createFirstJAudio,createFirstJFx} from "./first-j-fx-playback.mjs";
+import {readOriginalGarraEffectFrame} from "./original-garra-effects.mjs";
+import {getOriginalGarraHitAudioBuffer} from "./original-garra-hit-audio.mjs";
 import {createLocalRoundAudio} from "./local-round-audio.mjs";
 import {createStockTrainingFightMusic} from "./stock-training-fight-audio.mjs";
 
@@ -57,10 +59,12 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const byId={ichigo:resources.p1,naruto:resources.p2};
     const layers=resources.map.layers.map(l=>({...l,image:resources.map.images[l.assetId]}));
     const targets=[[window,"keydown"],[controls,"pointerdown"]];
-    const a1=createFirstJAudio(guardArt?{...ichigoFx.audio,...guardArt.audio}:ichigoFx.audio,targets,["KeyJ"],{getSfxGain});
+    // The loading receipt already authenticates the shared break_def symbol #679 and sound #6.
+    const breakFrame=guardArt?age=>readOriginalGarraEffectFrame(resources.garra.effects,"hit-type5",age):null;
+    const a1=createFirstJAudio(guardArt?{...ichigoFx.audio,...guardArt.audio,break:getOriginalGarraHitAudioBuffer(resources.garra.hitAudio)}:ichigoFx.audio,targets,["KeyJ"],{getSfxGain});
     const a2=createFirstJAudio(narutoFx.audio,targets,["Numpad1"],{getSfxGain});
     const fx1=createFirstJFx({frames:ichigoFx.frames,atlas:ichigoFx.atlas,play:a1.play,
-      guardFrames:guardArt?.layout.contact,guardAtlas:guardArt?.images.contact});
+      guardFrames:guardArt?.layout.contact,guardAtlas:guardArt?.images.contact,guardBreakFrame:breakFrame});
     const fx2=createFirstJFx({frames:narutoFx.frames,atlas:narutoFx.atlas,play:a2.play,hitType:2});
     const konVoice=konPainter?kon.voices(resources,{getSfxGain,narutoJ1Fx:narutoFx}):null;
     const garraVoice=garraPainter?garra.voices(resources,{getSfxGain}):null;
@@ -101,7 +105,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       if(mapHidden){ctx.save();ctx.fillStyle="#000";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore();}
       ctx.save();
       try{
-        if(garraPaint?.stageShiftY)ctx.translate(0,garraPaint.stageShiftY);
+        if(fx1.shiftX()||garraPaint?.stageShiftY)ctx.translate(fx1.shiftX(),garraPaint?.stageShiftY??0);
         paintStagePlanes(ctx,{camera:state.battle.camera,layers,mapVisible:!mapHidden,mapBottom:XIANSHI_STAGE.bottom,drawActors(world){
         if(dashShadowPainter&&dashShadow)dashShadowPainter.draw(world,dashShadow.read());
         for(const actor of [state.battle.p1,state.battle.p2]){

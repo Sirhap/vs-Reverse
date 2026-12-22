@@ -24,8 +24,8 @@ export function createFirstJFx({ frames, atlas, play, guardFrames, guardAtlas, g
         }
       }
       if (swing) play("swing");
-      const breakFx = guardBreakFrame && contact?.kind === "break" && contact.attacker === "p2" &&
-        contact.target === "p1" && contact.breakFx?.symbolId === 679 && contact.breakFx.soundId === 6 ? contact.breakFx : null;
+      const breakFx = guardBreakFrame && contact?.kind === "break" && ((contact.attacker === "p2" && contact.target === "p1") ||
+        (contact.attacker === "p1" && contact.target === "p2")) && contact.breakFx?.symbolId === 679 && contact.breakFx.soundId === 6 ? contact.breakFx : null;
       if ((contact?.kind === "block" || breakFx) && contact.hitCenter) {
         if (guardAtlas && guardFrames?.length === 8) {
           current = { age: 0, center: contact.hitCenter, rotation: 0,
