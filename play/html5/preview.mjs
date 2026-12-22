@@ -1,3 +1,4 @@
+import {createStockFighterOpticalAreas} from "./core/stock-fighter-optical-areas.mjs";
 import { createBattleCamera, stepBattleCamera } from "./core/game-camera.mjs";
 import { XIANSHI_STAGE } from "./core/xianshi-stage.mjs";
 import {loadStockFightTime} from "./core/stock-fight-time-pref.mjs";
@@ -124,6 +125,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
   }
   const ctx = canvas.getContext("2d");
   if (!ctx) return notReady();
+  const opticalAreas=createStockFighterOpticalAreas();
   function drawScene(camera, roster, atlas = null, findCell = null, jumpArt = null, firstJArt = null, drawEffect = null, shiftY = 0,mapVisible=true,introArt=null,sceneLayers=layers) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.save();
@@ -131,7 +133,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
       if(!mapVisible){ctx.fillStyle="#000";ctx.fillRect(0,0,canvas.width,canvas.height);}
       if (shiftY) ctx.translate(0,shiftY);
       paintStagePlanes(ctx, {
-      camera,layers:sceneLayers,mapBottom:stage.bottom,mapVisible,
+      camera,layers:sceneLayers,mapBottom:stage.bottom,mapVisible,actorAreas:opticalAreas(roster),
       drawActors(world) {
         for (const fighter of roster) {
           if(firstJArt?.drawActor?.(world,fighter))continue;

@@ -1,3 +1,4 @@
+import {createStockFighterOpticalAreas} from "./stock-fighter-optical-areas.mjs";
 // Source-backed Mode40 handoff for Rukia (Gigai) against the Naruto training target.
 // Reuses the two-seat actor timelines, rather than starting the private preview URL.
 import * as transferApi from "./stock-training-battle-transfer.mjs";
@@ -69,11 +70,12 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,pause,getMus
         return true;
       },
     };
+    const opticalAreas=createStockFighterOpticalAreas();
     function draw(camera,a,b,cell,image,drawFx,heavy,victimCell,drawBehind){
       ctx.clearRect(0,0,canvas.width,canvas.height);
       ctx.save();
       try{ctx.translate(heavy?.shakeX??0,heavy?.shakeY??0);
-      paintStagePlanes(ctx,{layers,camera,mapBottom:stage.bottom,drawActors(world){
+      paintStagePlanes(ctx,{layers,camera,mapBottom:stage.bottom,actorAreas:opticalAreas([a,b]),drawActors(world){
         drawBehind?.(world);
         if(cell.visible!==false)drawCell(world,a,image,cell);
         if(victimCell)drawCell(world,b,victimCell.image,victimCell.cell);

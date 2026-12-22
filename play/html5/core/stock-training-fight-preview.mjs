@@ -1,3 +1,4 @@
+import {createStockFighterOpticalAreas} from "./stock-fighter-optical-areas.mjs";
 import {isVerifiedOriginalNarutoGuardPack,findOriginalNarutoGuardCell} from "./original-naruto-guard-pack.mjs";
 import * as script from "./stock-training-battle-transfer.mjs";
 import {createStockTrainingWorld,stepStockTrainingWorld,isStockTrainingGroundDashReceipt} from "./stock-training-world.mjs";
@@ -98,6 +99,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       },unlockAudio(e){pauseAudio.unlock();pause.confirm?.unlockTitleMusic(e);},playCue:pauseAudio?.play,
       onReturnTitle:pause.confirm?()=>{quitRequested=true;music.dispose();pause.confirm.startTitleMusic();}:null})??null;
 
+    const opticalAreas=createStockFighterOpticalAreas();
     function draw(){
       ctx.clearRect(0,0,canvas.width,canvas.height);
       const mapHidden=state.kon?.actor?.cinematic===true||garraPaint?.mapHidden===true;
@@ -105,7 +107,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       ctx.save();
       try{
         if(fx1.shiftX()||garraPaint?.stageShiftY)ctx.translate(fx1.shiftX(),garraPaint?.stageShiftY??0);
-        paintStagePlanes(ctx,{camera:state.battle.camera,layers,mapVisible:!mapHidden,mapBottom:resources.map.stage.bottom,drawActors(world){
+        paintStagePlanes(ctx,{camera:state.battle.camera,layers,mapVisible:!mapHidden,mapBottom:resources.map.stage.bottom,actorAreas:opticalAreas([state.battle.p1,state.battle.p2]),drawActors(world){
         if(dashShadowPainter&&dashShadow)dashShadowPainter.draw(world,dashShadow.read());
         for(const actor of [state.battle.p1,state.battle.p2]){
           const {id,timeline,visualFrame,childFrame=0,facing}=localStockDrawable(actor);
