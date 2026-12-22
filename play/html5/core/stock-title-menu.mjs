@@ -11,10 +11,10 @@ const reply=(state,events=[])=>freeze({state:freeze(state),events:freeze(events.
 const elapsed=(now,start)=>now-start;
 const modulo=(n,k)=>(n+k)%k;
 
-export function createStockTitleMenu({now=0,touch=false,allowSettings=false,allowLocal2P=false,allowTraining=false,allowCpu=true}={}){
+export function createStockTitleMenu({now=0,touch=false,allowCredits=false,allowSettings=false,allowLocal2P=false,allowTraining=false,allowCpu=true}={}){
   if(!Number.isFinite(now))throw new TypeError("Title clock required");
   return freeze({phase:"title",builtAt:now,lastAt:now,menuAt:null,sectionAt:null,confirmAt:null,confirmTarget:null,section:"main",
-    focus:touch?null:0,touch:touch===true,allowSettings:allowSettings===true,allowLocal2P:allowLocal2P===true,
+    focus:touch?null:0,touch:touch===true,allowCredits:allowCredits===true,allowSettings:allowSettings===true,allowLocal2P:allowLocal2P===true,
     allowTraining:allowTraining===true,allowCpu:allowCpu!==false});
 }
 
@@ -32,7 +32,9 @@ export function stepStockTitleMenu(previous,{now,command=null}={}){
   const emit=(type,values={})=>events.push({type,...values});
   if(s.phase==="confirm"){
     if(elapsed(now,s.confirmAt)>=STOCK_TITLE_MENU.confirmDelay){
-      if(s.confirmTarget==="option"){
+      if(s.confirmTarget==="credits"){
+        s.phase="credits";emit("open-credits");
+      }else if(s.confirmTarget==="option"){
         s.phase="settings";emit("open-settings");
       }else{
         s.phase="selector";emit("open-character-select",{mode:s.confirmTarget==="training"?40:s.confirmTarget==="people"?21:22});
@@ -44,6 +46,10 @@ export function stepStockTitleMenu(previous,{now,command=null}={}){
     if(command?.type==="selector-open-failed"){
       s.phase="ready";s.confirmAt=null;s.confirmTarget=null;
     }
+    return reply(s,events);
+  }
+  if(s.phase==="credits"){
+    if(command?.type==="credits-unavailable"){s.phase="ready";s.confirmAt=null;s.confirmTarget=null;}
     return reply(s,events);
   }
   if(s.phase==="settings")return reply(s,events);
@@ -67,7 +73,7 @@ export function stepStockTitleMenu(previous,{now,command=null}={}){
     if(id==="single"){
       s.section="single";s.sectionAt=now;emit("menu-section",{section:"single"});focus(0);
     }else if((s.section==="single"&&((id==="cpu"&&s.allowCpu)||(id==="people"&&s.allowLocal2P)))||
-      (s.section==="main"&&((id==="option"&&s.allowSettings)||(id==="training"&&s.allowTraining)))){
+      (s.section==="main"&&((id==="option"&&s.allowSettings)||(id==="credits"&&s.allowCredits)||(id==="training"&&s.allowTraining)))){
       s.phase="confirm";s.confirmAt=now;s.confirmTarget=id;emit("menu-confirm",{soundId:224,id});
     }else if(id)emit("scope-boundary",{id});
   };

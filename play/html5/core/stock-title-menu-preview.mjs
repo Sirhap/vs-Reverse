@@ -1,3 +1,4 @@
+import {loadStockCredits,paintStockCredits} from "./stock-credits.mjs";
 import {loadStockPlayerKeys,saveStockPlayerKeys} from "./stock-player-key-config.mjs";
 import {createStockKeySettingsPreview} from "./stock-key-settings-preview.mjs";
 import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
@@ -32,13 +33,19 @@ function renderedFrame(v){
 
 export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unlockMode,onMenuNavigation,openCpu,onOpenFailure,touch=false,cold=null,settingsPack=null,volumePrefs=null,allowLocal2P=false,allowTraining=false,allowCpu=true,reentrant=false,initialImage=null,initialMusicStarted=false}){
   if(!isVerifiedOriginalStockTitleMenu(pack))throw new TypeError("Original title media required");
-  let state=createStockTitleMenu({now:performance.now(),touch,allowSettings:!!settingsPack,allowLocal2P,allowTraining,allowCpu}),raf=null,finished=false,events=[],rows=[],pointer=null;
+  const allowCredits=reentrant&&!!settingsPack;
+  let state=createStockTitleMenu({now:performance.now(),touch,allowCredits,allowSettings:!!settingsPack,allowLocal2P,allowTraining,allowCpu}),raf=null,finished=false,events=[],rows=[],pointer=null;
   let drawn=null,readyFrame=null,requested=null,image=null,paintRequestedAt=-1,hoverAt=state.builtAt;
   const lifecycle=new AbortController(),{signal}=lifecycle;
   const held=new Set();
   let boot=cold ? createStockFirstLaunch({now:state.builtAt}) : null;
   let logoDrawn=null,button=null, settings=null, settingsRows=[], settingsEvents=[], focusAt, settingsAt, scroll;
+  // MenuBtnGroup.build stores (470,100) before the touch-only +50; moveScroll
+  // always tweens back toward that saved anchor, not the initial touch offset.
+  let menuScroll={from:touch?150:100,to:touch?150:100,at:state.builtAt};
+  const menuY=now=>menuScroll.from+(menuScroll.to-menuScroll.from)*out((now-menuScroll.at)/200);
   let phaseSerial=0, opStarted=initialMusicStarted===true;
+  let creditsPack=null,creditPending=null,credits=null,creditButton=null;
   const storage=()=>globalThis.localStorage;
   let keyPack=null,keyRequest=null,keyView=null,keyLoading=false,players=loadStockPlayerKeys(storage),keysDirty=false;
   let config=createStockSettings({values:{...(volumePrefs?.read()??loadStockVolumePrefs(storage)),quality:loadStockQuality(storage),fighterHP:loadStockFighterLife(storage),AI_level:loadStockCpuLevel(storage),fightTime:loadStockFightTime(storage)}}).values;
@@ -54,6 +61,33 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
   function disposeAudio(options){
     if(audio.destroy)audio.destroy(options);else audio.dispose();
   }
+  function loadCredits(){
+    if(creditsPack)return Promise.resolve(creditsPack);
+    if(creditPending)return creditPending;
+    const owner=new AbortController(),abort=()=>owner.abort();
+    signal.addEventListener("abort",abort,{once:true});const timer=setTimeout(abort,5000);
+    creditPending=loadStockCredits(owner.signal).then(p=>{if(finished||owner.signal.aborted){p?.dispose();return null;}return creditsPack=p;})
+      .finally(()=>{clearTimeout(timer);signal.removeEventListener("abort",abort);creditPending=null;});
+    return creditPending;
+  }
+  function newTitle(now){
+    menuScroll={from:touch?150:100,to:touch?150:100,at:now};
+    phaseSerial++;image=null;readyFrame=null;drawn=null;requested=null;paintRequestedAt=-1;rows=[];pointer=null;
+    state=createStockTitleMenu({now,touch,allowCredits,allowSettings:!!settingsPack,allowLocal2P,allowTraining,allowCpu});hoverAt=now;
+    ctx.fillStyle="#000";ctx.fillRect(0,0,800,600);audio.switchMusic("op");
+  }
+  function leaveCredits(now){credits=null;creditButton=null;newTitle(now);audio.play(224);}
+  async function enterCredits(){
+    const media=await loadCredits();if(finished||state.phase!=="credits")return;
+    if(!media){
+      state=stepStockTitleMenu(state,{now:performance.now(),command:{type:"credits-unavailable"}}).state;
+      const status=document.querySelector("#asset-status");if(status){status.textContent="制作组画面未能加载，请重试。";status.hidden=false;}
+      return;
+    }
+    const status=document.querySelector("#asset-status");if(status?.textContent==="制作组画面未能加载，请重试。"){status.textContent="";status.hidden=true;}
+    const now=performance.now();credits={at:now,focusAt:now};pointer=null;rows=[];audio.switchMusic("back");audio.play(223);
+  }
+  const inCreditButton=e=>{const r=creditButton,p=coords(e);return r&&p.x>=r.x&&p.x<r.x+r.width&&p.y>=r.y&&p.y<r.y+r.height;};
   function takeSettings(now){
     settings=createStockSettings({values:config,keySettings:reentrant});
     if(reentrant)void preloadKeys();
@@ -98,11 +132,7 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
         if(keysDirty){saveStockPlayerKeys(storage,players);keysDirty=false;}
         config=next.values;saveStockQuality(storage,config.quality);saveStockFighterLife(storage,config.fighterHP);saveStockCpuLevel(storage,config.AI_level);saveStockFightTime(storage,config.fightTime);
         if(volumePrefs)volumePrefs.apply(event.values);else saveStockVolumePrefs(storage,event.values);
-        settings=null;pointer=null;phaseSerial++;
-        image=null;readyFrame=null;drawn=null;requested=null;paintRequestedAt=-1;rows=[];
-        state=createStockTitleMenu({now,touch,allowSettings:true,allowLocal2P,allowTraining,allowCpu});hoverAt=now;
-        ctx.fillStyle="#000";ctx.fillRect(0,0,800,600);
-        audio.switchMusic("op");
+        settings=null;newTitle(now);
       }
       if(event.soundId)audio.play(event.soundId);
     }
@@ -133,7 +163,7 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
     const r=stepStockFirstLaunch(boot,{now:Math.max(now,boot.lastAt),command});boot=r.state;
     for(const event of r.events){
       events.push(event);
-      if(event.type==="title-built")state=createStockTitleMenu({now:event.at,touch,allowSettings:!!settingsPack,allowLocal2P,allowTraining,allowCpu});
+      if(event.type==="title-built")state=createStockTitleMenu({now:event.at,touch,allowCredits,allowSettings:!!settingsPack,allowLocal2P,allowTraining,allowCpu});
       if(event.soundId)audio.play(event.soundId);
       if(event.type==="notice-closed")button=null;
     }
@@ -190,8 +220,14 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
     for(const event of res.events){
       events.push(event);
       if(event.type==="menu-focus"||event.type==="menu-section"||event.type==="menu-confirm")onMenuNavigation?.();
-      if(event.type==="menu-focus")hoverAt=s;
+      if(event.type==="menu-focus"){
+        hoverAt=s;
+        if(allowCredits){const mainIndex=state.section==="single"?1:event.index;
+          menuScroll={from:menuY(s),to:100+(490/7-80)*mainIndex,at:s};}
+      }
       if(event.soundId)audio.play(event.soundId);
+      if(event.type==="menu-confirm"&&event.id==="credits")void loadCredits();
+      if(event.type==="open-credits")void enterCredits();
       if(event.type==="open-settings")takeSettings(s);
       if(gesture?.isTrusted&&event.type==="menu-confirm"&&selectorModes[event.id])
         unlockMode?.(selectorModes[event.id]);
@@ -202,7 +238,7 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
             if(finished)return;
             canvas.dataset.offlinePanelScene="game";
             finished=true;cancelAnimationFrame(raf);lifecycle.abort();
-            disposeAudio({preserveCues:true});pack.dispose();cold?.dispose();settingsPack?.dispose();keyPack?.dispose();
+            disposeAudio({preserveCues:true});pack.dispose();cold?.dispose();settingsPack?.dispose();keyPack?.dispose();creditsPack?.dispose();
           }});
         }catch(e){
           if(finished)throw e;
@@ -226,6 +262,10 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
     }
     commit(Math.max(now,state.lastAt),null);
     if(finished)return;
+    if(state.phase==="credits"){
+      if(credits)creditButton=paintStockCredits(ctx,{pack:creditsPack,arrows:settingsPack.arrow,now,...credits,touch});
+      raf=requestAnimationFrame(render);return;
+    }
     if(settings){
       if(keyView?.ended(now))keyView=null;
       const off=keyView?.offsets(now);
@@ -248,13 +288,13 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
       const list=STOCK_TITLE_MENU.main.flatMap((row,i)=>[[...row,"main",i],...(row[0]==="single"&&v.section==="single"?
         STOCK_TITLE_MENU.single.map((child,c)=>[...child,"single",c]):[])]);
       const scale=touch?1.3:1, baseY=touch?150:100, focusedMain=v.section==="single"?1:(v.focus??0);
-      const scroll=(490/7-80)*focusedMain;
+      const groupY=allowCredits?menuY(now):baseY+(490/7-80)*focusedMain;
       let y=0;
       for(const [[key,label,section,index],flat] of list.map((r,i)=>[r,i])){
         const child=section==="single",focused=section===v.section&&index===v.focus;
         const rise=(now-(child?v.sectionAt:v.menuAt)-.04*index*1000)/200;
         const sx=.01+.99*back(bound(rise,0,1));
-        const x=470-flat*40*scale, top=baseY+scroll+y*scale;
+        const x=470-flat*40*scale, top=groupY+y*scale;
         ctx.save();
         ctx.translate(x,top);ctx.scale(scale*sx,scale);
         if(v.phase==="confirm"&&focused){
@@ -301,6 +341,11 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
       if(tapConfirm.has(e.code)){e.preventDefault();unlock(e);tickBoot(performance.now(),{type:"notice-key",code:e.code});}
       return;
     }
+    if(state.phase==="credits"){
+      if(credits&&tapConfirm.has(e.code)){e.preventDefault();leaveCredits(performance.now());}
+      else if(credits&&["KeyW","KeyS"].includes(e.code)){e.preventDefault();credits.focusAt=performance.now();audio.play(223);}
+      return;
+    }
     if(settings){
       const action=settingsKeys[e.code]??(tapConfirm.has(e.code)?"confirm":null);
       if(keyView){keyView.key(e,action,performance.now());return;}
@@ -321,7 +366,7 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
   window.addEventListener("orientationchange",resetMenuInput,{signal});
   window.addEventListener("blur",resetMenuInput,{signal});
   document.addEventListener("visibilitychange",()=>{if(document.hidden)resetMenuInput();},{signal});
-  canvas.addEventListener("pointerdown",e=>{if(e.isTrusted)pointer={id:e.pointerId,row:at(e),screen:screen(),button:isButton(e),keyView,keyRow:keyView?.hit(coords(e)),settings:settings&&settingsHit(e)};},{signal});
+  canvas.addEventListener("pointerdown",e=>{if(e.isTrusted)pointer={id:e.pointerId,row:at(e),screen:screen(),creditBack:credits&&inCreditButton(e),button:isButton(e),keyView,keyRow:keyView?.hit(coords(e)),settings:settings&&settingsHit(e)};},{signal});
   for(const type of ["pointercancel","lostpointercapture"])canvas.addEventListener(type,()=>{pointer=null;},{signal});
   canvas.addEventListener("pointerup",e=>{
     if(!e.isTrusted||pointer?.id!==e.pointerId)return;
@@ -330,6 +375,9 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
     if(screen()==="notice"){
       if(before.button&&isButton(e)){unlock(e);tickBoot(performance.now(),{type:"notice-button"});}
       return;
+    }
+    if(state.phase==="credits"){
+      if(credits&&before.creditBack&&inCreditButton(e))leaveCredits(performance.now());return;
     }
     if(settings){
       if(keyView||keyLoading||before.keyView){
@@ -364,7 +412,7 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
   },{signal});
   window.addEventListener("pagehide",e=>{
     if(e.persisted)return;
-    finished=true;cancelAnimationFrame(raf);lifecycle.abort();disposeAudio();pack.dispose();cold?.dispose();settingsPack?.dispose();keyPack?.dispose();
+    finished=true;cancelAnimationFrame(raf);lifecycle.abort();disposeAudio();pack.dispose();cold?.dispose();settingsPack?.dispose();keyPack?.dispose();creditsPack?.dispose();
   },{signal});
   canvas.dataset.titleMode=touch?"touch":"desktop";
   canvas.dataset.offlinePanelScene="title";
@@ -377,6 +425,7 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
     ...(reentrant?{generation}:{}),
     scope:allowTraining?(cold?"cold-original-title-mode40":"acknowledged-original-title-mode40"):cold?"cold-original-title-mode22":"acknowledged-original-title-mode22",
     boot:boot?Object.freeze({...readStockFirstLaunch(boot),logoDrawn,button}):null,...readStockTitleMenu(state),drawn:drawn?Object.freeze({...drawn}):null,
+    credits:credits?Object.freeze({back:creditButton&&Object.freeze({...creditButton})}):null,
     settings:settings?Object.freeze({focus:settings.index,rows:settingsRows,keys:keyView?.read()??null,
       values:Object.freeze({AI_level:settings.values.AI_level,sound:settings.values.soundVolume,bgm:settings.values.bgmVolume,fightTime:settings.values.fightTime,quality:settings.values.quality}),
       events:Object.freeze(settingsEvents.slice()),audio:Object.freeze({owner:"back",music:settings.values.bgmVolume,sfx:settings.values.soundVolume})}):null,
