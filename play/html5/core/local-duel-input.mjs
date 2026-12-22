@@ -34,6 +34,7 @@ export function bindLocalDuelInput(target, { touch, enabled = () => true, p1Assi
     if (held.delete(e.code)) e.preventDefault();
   }, { signal });
   target.addEventListener("blur", reset, { signal });
+  target.addEventListener("orientationchange", reset, { signal });
   return Object.freeze({
     sample() {
       if (!enabled()) reset();

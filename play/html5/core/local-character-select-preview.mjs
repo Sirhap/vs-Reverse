@@ -258,6 +258,9 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
       onTrustedSelect();
   },{signal});
   canvas.addEventListener("pointercancel",()=>{touch=null;},{signal});
+  const resetSelectionInput=()=>{touch=null;mouseSlot=-1;input.reset();};
+  window.addEventListener("orientationchange",resetSelectionInput,{signal});
+  window.addEventListener("blur",resetSelectionInput,{signal});
   const loop=createNativeLoop({onWorldStep(w){apply(performance.now(),w.animation);},onPaint:paintBoard,onResetInput:input.reset});
   function visibility(){
     touch=null;mouseSlot=-1;

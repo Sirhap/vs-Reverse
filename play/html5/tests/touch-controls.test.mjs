@@ -181,3 +181,11 @@ test("held-only controls can buffer selected short taps without buffering cancel
   check(touch);
   touch.teardown();
 });
+
+test("orientation change drops held controls and does not synthesize a tap on the old release",()=>{
+  const x=arena(),touch=bindSampledTouchControls(x.root);
+  x.down(1,x.a);x.down(2,x.j);check(touch,"KeyA","KeyJ");
+  x.doc.defaultView.dispatchEvent(new Event("orientationchange"));
+  assert.equal(pressed(x.a),"false");assert.equal(pressed(x.j),"false");check(touch);
+  x.up(1,x.a);x.up(2,x.j);check(touch);
+});

@@ -12,6 +12,7 @@ const defaultEntry=process.env.BVN_DEFAULT_ENTRY==="1";
 if(defaultEntry)assert.equal(url.search,"");
 else {url.searchParams.set("mode","training-fight");url.searchParams.set("touch-menu","original");}
 const multiTouch=process.env.BVN_MOB_MULTI==="1";
+const lifecycleTest=process.env.BVN_MOB_LIFECYCLE==="1";
 const viewport=process.env.BVN_MOB_PORTRAIT==="1"?{width:390,height:844}:{width:844,height:390};
 const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{
@@ -90,6 +91,7 @@ try{
   if(defaultEntry)assert(open.audio.some(a=>a[0]==="start"&&a[1]==="opener"),"Menu opener voice missing");
   else assert.deepEqual(open.audio.slice(0,2),[["start","op","running"],["start","opener","running"]]);
   assert.equal(open.title.focus,null);
+  if(lifecycleTest){const {verifyTitleLifecycle}=await import("./helpers/verify-training-lifecycle.mjs");await verifyTitleLifecycle(p,cdp,read);}
   const tapRow=async(key,id)=>{
     const w=await read(),row=w.title.rows.find(row=>row.key===key);
     assert(row&&row.y<590,"Original visible row unavailable: "+key);
@@ -115,6 +117,7 @@ try{
   const ready=await until(w=>w.select.mode===40&&w.select.inputReady,"Original Training fighter board never unlocked");
   assert(ready.select.verified);
   assert.deepEqual(ready.select.focus,[0,9]);
+  if(lifecycleTest){const {verifySelectorLifecycle}=await import("./helpers/verify-training-lifecycle.mjs");await verifySelectorLifecycle(p,cdp,read);}
   await tap(40,125,5);
   const p1=await until(w=>w.select.seats[0].frame===13&&!w.select.seats[1].hidden,
     "Ichigo confirmation did not pass focus on same fighter board");
@@ -188,7 +191,10 @@ try{
   assert.deepEqual(audioAtEntry.filter(a=>["op","select","loading","city-map"].includes(a[1])),
     [["start","op","running"],["stop","op","running"],["start","select","running"],["stop","select","running"],
       ["start","loading","running"],["stop","loading","running"],["start","city-map","running"]]);
-  if(multiTouch){
+  if(lifecycleTest){
+    const {verifyFightLifecycle}=await import("./helpers/verify-training-lifecycle.mjs");
+    await verifyFightLifecycle(p,cdp,waitFight,born);assert.deepEqual(errors,[]);
+  }else if(multiTouch){
     const {verifyTrainingMultitouch}=await import("./helpers/verify-training-multitouch.mjs");
     await verifyTrainingMultitouch(p,cdp,waitFight,born,viewport);
     assert.deepEqual(errors,[]);

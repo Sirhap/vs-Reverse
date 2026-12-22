@@ -126,6 +126,7 @@ export function bindTouchControls(root, { emit, onReset, allowed = () => true } 
   doc.addEventListener("pointercancel", end, { signal, capture: true });
   doc.addEventListener("visibilitychange", () => { if (doc.hidden) reset(); }, { signal });
   view?.addEventListener("blur", reset, { signal });
+  view?.addEventListener("orientationchange", reset, { signal });
   view?.addEventListener("pagehide", reset, { signal });
 
   return {

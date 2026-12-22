@@ -273,6 +273,10 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
     if(type){e.preventDefault();acquire({type},e);}
   },{signal});
   window.addEventListener("keyup",e=>held.delete(e.code),{signal});
+  const resetMenuInput=()=>{pointer=null;held.clear();};
+  window.addEventListener("orientationchange",resetMenuInput,{signal});
+  window.addEventListener("blur",resetMenuInput,{signal});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)resetMenuInput();},{signal});
   canvas.addEventListener("pointerdown",e=>{if(e.isTrusted)pointer={id:e.pointerId,row:at(e),screen:screen(),button:isButton(e),settings:settings&&settingsHit(e)};},{signal});
   for(const type of ["pointercancel","lostpointercapture"])canvas.addEventListener(type,()=>{pointer=null;},{signal});
   canvas.addEventListener("pointerup",e=>{

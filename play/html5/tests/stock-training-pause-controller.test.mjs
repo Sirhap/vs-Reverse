@@ -32,10 +32,11 @@ function host(options={}){
     unlockAudio(e){log.push(["unlock",e.type]);},
     playCue(id){log.push(id);},...options});
   const key=(code,down=true,init={})=>windowTarget.fire(down?"keydown":"keyup",{code,...init});
-  const tap=(x,y,pointerType="touch")=>canvas.fire("pointerup",{clientX:55+x/2,clientY:25+y/2,pointerType,button:0});
+  const pointer=(type,x,y,pointerType="touch",id=1)=>canvas.fire(type,{clientX:55+x/2,clientY:25+y/2,pointerType,button:0,pointerId:id});
+  const tap=(x,y,pointerType="touch")=>{pointer("pointerdown",x,y,pointerType);return pointer("pointerup",x,y,pointerType);};
   let nowMs=0;
   const tick=(params={})=>controller.tick({nowMs:nowMs+=1000/60,...params});
-  return {controller,key,tap,tick,log,canvas,toggleButton,combat};
+  return {controller,key,tap,pointer,tick,log,canvas,windowTarget,toggleButton,combat};
 }
 const cues=log=>log.filter(x=>typeof x==="number");
 
@@ -109,4 +110,15 @@ test("optional return-title confirms exactly once and only after native YES disp
   assert.deepEqual(order,[223,223,223,224,223,"title",224]);
   assert(!press("Escape").receipt.opened);
   assert.equal(order.filter(x=>x==="title").length,1);
+});
+
+test("a release without a matching pause-menu press or after rotation cannot activate a row",()=>{
+  const {controller,key,pointer,tick,windowTarget}=host();
+  key("Escape");tick();key("Escape",false);tick();
+  controller.setPaintedRows([{index:2,x:100,y:200,width:120,height:44}]);
+  pointer("pointerup",120,220);assert(tick().state.visible,"stale combat release must not continue");
+  pointer("pointerdown",120,220);windowTarget.fire("orientationchange");pointer("pointerup",120,220);
+  assert(tick().state.visible,"rotated press must not continue");
+  pointer("pointerdown",120,220);pointer("pointerup",120,220);
+  assert.equal(tick().state.visible,false);
 });

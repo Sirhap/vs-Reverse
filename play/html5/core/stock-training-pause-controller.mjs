@@ -25,10 +25,10 @@ export function createStockTrainingPauseController({
   const lifecycle=new AbortController(),{signal}=lifecycle;
   const held=new Set();
   let state=createStockPracticePauseState({allowReturnTitle:!!onReturnTitle});
-  let pointer=null,paintedRows=[],toggle=false,disposed=false,polling=false;
+  let pointer=null,pressed=null,paintedRows=[],toggle=false,disposed=false,polling=false;
   const canInput=()=>!disposed&&!state.returnedToTitle&&isReady();
   function resetInput(){
-    held.clear();pointer=null;toggle=false;
+    held.clear();pointer=null;pressed=null;toggle=false;
   }
   function clearAndReset(){
     resetInput();resetCombatInput();
@@ -47,6 +47,7 @@ export function createStockTrainingPauseController({
     if(e.isTrusted&&held.delete(e.code))swallow(e);
   },{signal,capture:true});
   windowTarget.addEventListener("blur",clearAndReset,{signal});
+  windowTarget.addEventListener("orientationchange",clearAndReset,{signal});
   toggleButton?.addEventListener("click",e=>{
     if(e.isTrusted&&canInput()){toggle=true;unlockAudio(e);}
   },{signal});
@@ -63,13 +64,20 @@ export function createStockTrainingPauseController({
     const found=hitRow(e);
     pointer=found?{type:"hover",row:found.index}:null;
   },{signal});
-  canvas.addEventListener("pointerup",e=>{
+  canvas.addEventListener("pointerdown",e=>{
     const found=hitRow(e);
-    if(found&&(e.pointerType!=="mouse"||e.button===0)){
+    pressed=found&&(e.pointerType!=="mouse"||e.button===0)?{id:e.pointerId,row:found.index}:null;
+  },{signal});
+  canvas.addEventListener("pointerup",e=>{
+    if(!pressed||pressed.id!==e.pointerId)return;
+    const start=pressed;pressed=null;
+    const found=hitRow(e);
+    if(found&&found.index===start.row&&(e.pointerType!=="mouse"||e.button===0)){
       pointer={type:e.pointerType==="touch"?"touch":"click",row:found.index};
       unlockAudio(e);
     }
   },{signal});
+  for(const type of ["pointercancel","lostpointercapture"])canvas.addEventListener(type,()=>{pressed=null;},{signal});
 
   return Object.freeze({
     read:()=>state,
@@ -93,7 +101,7 @@ export function createStockTrainingPauseController({
         state=next.state;pointer=null;toggle=false;
         const {receipt}=next;
         if(state.visible!==prior.visible||state.titleConfirmVisible!==prior.titleConfirmVisible||
-           state.moveListVisible!==prior.moveListVisible)paintedRows=[];
+           state.moveListVisible!==prior.moveListVisible){paintedRows=[];pressed=null;}
         if(receipt.opened||receipt.resumed||receipt.returnTitle){
           resetCombatInput();
           onPaused(state.visible);
