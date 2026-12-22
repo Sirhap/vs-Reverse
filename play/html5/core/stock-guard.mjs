@@ -1,3 +1,4 @@
+import {stockFighterHpLimit} from "./stock-fighter-life.mjs";
 // First-form grounded guard: Naruto against Ichigo k1/k2, or Ichigo against Naruto k1.
 // Sources: FighterMcCtrler.render, setDefenseAction, renderDefenseAnimate,
 // checkDefDirect, doDefenseHit, doBreakDefense; FighterMain energy/qi;
@@ -220,7 +221,7 @@ export function resolveStockGuardContact({ animationTick, attacker, victim, spee
       attacker.grounded !== true || victim.grounded !== true || attacker.alive !== true || victim.alive !== true ||
       attacker.powerRate !== 1 || victim.defenseType !== profile.defenseType || victim.canBeHit !== true ||
       victim.defenseRate !== 1 || victim.flatDefense !== 0 || victim.allowLoseHP !== true ||
-      victim.hpMax !== 1000 || !Number.isFinite(victim.hp) || (victim.hp <= 0 && !isZeroHpGuardSurvivor(victim)) || victim.hp > 1000 ||
+      victim.hpMax !== stockFighterHpLimit(victim) || !Number.isFinite(victim.hp) || (victim.hp <= 0 && !isZeroHpGuardSurvivor(victim)) || victim.hp > victim.hpMax ||
       !Number.isFinite(victim.energy) || victim.energy < 0 ||
       ![attacker.x, attacker.y, victim.x, victim.y].every(Number.isFinite) ||
       !validDirection(attacker.facing) || !validDirection(victim.facing)) return null;

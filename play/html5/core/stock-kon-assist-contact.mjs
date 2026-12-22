@@ -1,3 +1,4 @@
+import {stockFighterHpLimit} from "./stock-fighter-life.mjs";
 import {readNarutoSecondJTargetBody} from "./stock-second-j.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {STOCK_KON_ASSIST_HIT} from "./stock-kon-assist-state.mjs";
@@ -58,7 +59,7 @@ export function resolveStockKonGuardContact(kon,victim,{animation=false,guardHel
     victim.grounded!==true||victim.alive!==true||victim.defenseActive!==true||victim.isDefensing!==true||
     victim.guardAdvance!==0||victim.defenseHiting!==false||victim.canBeHit!==true||victim.hitGap!==0||
     victim.allowLoseHP!==true||victim.defenseRate!==1||victim.flatDefense!==0||
-    victim.hpMax!==1000||!Number.isFinite(victim.hp)||victim.hp<=.5||victim.hp>1000||
+    victim.hpMax!==stockFighterHpLimit(victim)||!Number.isFinite(victim.hp)||victim.hp<=.5||victim.hp>victim.hpMax||
     !Number.isFinite(victim.energy)||victim.energy<2||
     ![-1,1].includes(victim.facing)||![kon.x,kon.y,victim.x,victim.y].every(Number.isFinite))return null;
   // HitVO.owner is Kon, not the fighter who summoned him.

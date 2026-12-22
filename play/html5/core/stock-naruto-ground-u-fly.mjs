@@ -63,7 +63,7 @@ function startOrdinaryFly(target,contact){
   const {x,y}=target;
   return finish({
     id:"naruto",fighterId:"naruto",actorSymbol:737,x,y,facing:-Math.sign(contact.hurtVelocity.x),
-    hp:contact.hpAfter,hpMax:1000,alive:true,isAlive:true,isFighter:true,grounded:!target.inAir,
+    hp:contact.hpAfter,hpMax:target.hpMax??1000,alive:true,isAlive:true,isFighter:true,grounded:!target.inAir,
     inAir:target.inAir===true,isTouchBottom:target.isTouchBottom??true,platformContact:target.platformContact??null,isApplyG:true,gravity:target.gravity??4,
     vecX:contact.hurtVelocity.x,vecY:contact.hurtVelocity.y,vec2X:0,vec2Y:0,dampingX:0,dampingY:.5,damping2X:0,damping2Y:0,
     yMin:y,phase:"beaten",pose:"hurt",frame:F.beaten,childFrame:null,actionState:22,actionLabel:"被打",

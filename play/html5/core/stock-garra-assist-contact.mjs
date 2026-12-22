@@ -1,3 +1,4 @@
+import {stockFighterHpLimit} from "./stock-fighter-life.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {STOCK_GARRA_ASSIST_MARKER} from "./stock-garra-assist-state.mjs";
 
@@ -18,7 +19,7 @@ export function readStockGarraDetachedRect(actor){
 export function resolveStockGarraStandingContact(attacker,victim,{animation=false}={}){
   if(!animation||victim?.id!=="ichigo"||victim.frame!==1||victim.cachedBodyFrame!==1||victim.pose!=="idle"||
     victim.active!=="move"||victim.grounded!==true||victim.alive!==true||victim.isTouchSide||victim.canBeHit===false||
-    (victim.hitGap??0)>0||!(victim.hp>50)||victim.hp>1000||![-1,1].includes(victim.facing)||
+    (victim.hitGap??0)>0||!(victim.hp>50)||victim.hp>stockFighterHpLimit(victim)||![-1,1].includes(victim.facing)||
     ![victim.x,victim.y].every(Number.isFinite))return null;
   const a=readStockGarraDetachedRect(attacker), l=readStockFirstJFrame("ichigo",1)?.body;
   if(!a||!l)return null;

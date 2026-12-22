@@ -26,7 +26,7 @@ export function stepLocalDuelResult(state, {
       if (e.type === "show-draw") card = start("draw",267);
       if (e.type === "show-winner") {
         const winner = e.seat === 1 ? p1 : p2;
-        card = start("winner",1,{seat:e.seat,perfect:winner?.hp >= 1000});
+        card = start("winner",1,{seat:e.seat,perfect:winner?.hp >= (winner?.hpMax ?? 1000)});
       }
       if (e.type === "clear-start-end") card = null;
     }

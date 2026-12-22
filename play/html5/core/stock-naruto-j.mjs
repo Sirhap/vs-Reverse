@@ -1,3 +1,4 @@
+import {stockFighterHpLimit} from "./stock-fighter-life.mjs";
 // BVN 3.3 first-form Naruto 砍1 / normal Ichigo contact only. The caller owns
 // real opponent pairing, reverse-contact/trade arbitration and world timing.
 import { isZeroHpGuardSurvivor } from "./stock-guard.mjs";
@@ -154,7 +155,7 @@ export function resolveNarutoJ1Contact(input) {
       victim.cachedBodyFrame !== victim.frame || victim.canBeHit !== true || victim.hitGap !== 0 ||
       victim.defending !== false || victim.steel !== false || victim.hurtOverride !== false ||
       victim.allowLoseHP !== true || victim.defenseRate !== 1 || victim.flatDefense !== 0 ||
-      victim.hpMax !== 1000 || !Number.isFinite(victim.hp) || (victim.hp <= 0 && !isZeroHpGuardSurvivor(victim)) || victim.hp > victim.hpMax) return null;
+      victim.hpMax !== stockFighterHpLimit(victim) || !Number.isFinite(victim.hp) || (victim.hp <= 0 && !isZeroHpGuardSurvivor(victim)) || victim.hp > victim.hpMax) return null;
   const target = readIchigoNarutoJ1TargetBody(victim.frame);
   const attack = readStockFirstJFrame("naruto", attacker.frame).attack;
   const hitRect = stockSecondJIntersection(stockSecondJWorldRect(attack, attacker), stockSecondJWorldRect(target, victim));

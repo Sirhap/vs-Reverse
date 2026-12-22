@@ -2,6 +2,7 @@
 // actor controller receives exactly one sampled input and one world callback.
 // Offscreen phase ordering is explicit so a second player's input is not
 // processed as a follow-up to the first player's collision.
+import {resetMode22FighterLife} from "./stock-fighter-life.mjs";
 import { createBattleClock } from "./battle-clock.mjs";
 import { createBattleCamera, stepBattleCamera } from "./game-camera.mjs";
 import { XIANSHI_STAGE } from "./xianshi-stage.mjs";
@@ -9,11 +10,12 @@ import { isIchigoGroundUGuardHit } from "./stock-ichigo-ground-u-guard.mjs";
 
 const emptyInput = Object.freeze({ left: false, right: false, up: false, down: false, jump: false, attack: false });
 
-export function createLocalDuel({ createActor, fightTime = 60, mode = 21, stage = XIANSHI_STAGE }) {
+export function createLocalDuel({ createActor, fightTime = 60, mode = 21, mode22Life, stage = XIANSHI_STAGE }) {
   const p1 = createActor("ichigo", { ...stage.p1pos, facing: 1, slot: "p1" });
   const p2 = createActor("naruto", { ...stage.p2pos, facing: -1, slot: "p2" });
   return {
-    p1, p2, mode, stage,
+    p1, p2, mode,
+    ...(mode===22&&mode22Life!==undefined?{mode22Life,p1:resetMode22FighterLife(p1,mode22Life),p2:resetMode22FighterLife(p2,mode22Life)}:{}), stage,
     camera: createBattleCamera({ stageWidth: stage.stageWidth, stageHeight: stage.stageHeight,
       mapBottom: stage.bottom, playerBottom: stage.playerBottom }),
     clock: createBattleClock({ fightTime }),
@@ -94,6 +96,6 @@ export function restartLocalDuelRound(state, { createActor, verifiedDraw = false
     throw new Error("Expected original time-over return event");
   }
   state.clock.nextRound();
-  const reset = createLocalDuel({ createActor, mode:state.mode, stage:state.stage });
+  const reset = createLocalDuel({ createActor, mode:state.mode, mode22Life:state.mode22Life, stage:state.stage });
   return { ...reset, clock: state.clock, tick: state.tick, outerTick: state.outerTick };
 }

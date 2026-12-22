@@ -1,3 +1,4 @@
+import {stockFighterHpLimit} from "./stock-fighter-life.mjs";
 // One unbuffed #107 against a living #737 already in front ground defense.
 // Rear, airborne and roofs have distinct source branches.
 import {applyStockGuardContact,readStockGuardBody,stepStockGuardEnergyAnimation,stockGuardRearHit} from "./stock-guard.mjs";
@@ -48,7 +49,7 @@ export function guardedNarutoGroundUTarget(actor,stage,{guardBreak=false,guardZe
      (actor.facing!==-1&&actor.facing!==1)||actor.frame<1015||actor.frame>1018||
      !actor.isDefensing||!actor.defenseActive||actor.defenseHiting||actor.defenseType!==1||
      actor.steelBody||actor.hurtOverride||!actor.canBeHit||actor.hitGap!==0||actor.allowLoseHP!==true||
-     actor.defenseRate!==1||actor.flatDefense!==0||actor.hpMax!==1000||!(actor.hp<=1000&&actor.hp>0)||
+     actor.defenseRate!==1||actor.flatDefense!==0||actor.hpMax!==stockFighterHpLimit(actor)||!(actor.hp<=actor.hpMax&&actor.hp>0)||
      !Number.isFinite(actor.energy)||actor.energy<0||
      !(actor.qi>=0&&actor.qi+6.4<100))return null;
   // Initial chip death is tested before stamina, including would-be breaks.

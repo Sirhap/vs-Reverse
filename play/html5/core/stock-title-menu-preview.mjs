@@ -6,6 +6,7 @@ import {isVerifiedOriginalStockTitleMenu} from "./original-stock-title-menu.mjs"
 
 import {createStockFirstLaunch,readStockFirstLaunch,stepStockFirstLaunch,STOCK_FIRST_LAUNCH} from "./stock-first-launch.mjs";
 
+import {loadStockFighterLife,saveStockFighterLife} from "./stock-fighter-life.mjs";
 import {createStockSettings,updateStockSettings} from "./stock-settings-state.mjs";
 import {paintStockSettings,stockSettingsScroll} from "./stock-settings-paint.mjs";
 
@@ -38,7 +39,7 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
   let phaseSerial=0, opStarted=initialMusicStarted===true;
   const storage=()=>globalThis.localStorage;
   let keyPack=null,keyRequest=null,keyView=null,keyLoading=false,players=loadStockPlayerKeys(storage),keysDirty=false;
-  let config=createStockSettings({values:{...(volumePrefs?.read()??loadStockVolumePrefs(storage)),AI_level:loadStockCpuLevel(storage)}}).values;
+  let config=createStockSettings({values:{...(volumePrefs?.read()??loadStockVolumePrefs(storage)),fighterHP:loadStockFighterLife(storage),AI_level:loadStockCpuLevel(storage)}}).values;
   audio.setMusicGain?.(config.bgmVolume);audio.setSfxGain?.(config.soundVolume);
   function unlock(event) {
     void audio.unlock(event);
@@ -93,7 +94,7 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
         if(event.key==="bgmVolume")audio.setMusicGain(event.value);
       }else if(event.type==="settings-apply"){
         if(keysDirty){saveStockPlayerKeys(storage,players);keysDirty=false;}
-        config=next.values;saveStockCpuLevel(storage,config.AI_level);
+        config=next.values;saveStockFighterLife(storage,config.fighterHP);saveStockCpuLevel(storage,config.AI_level);
         if(volumePrefs)volumePrefs.apply(event.values);else saveStockVolumePrefs(storage,event.values);
         settings=null;pointer=null;phaseSerial++;
         image=null;readyFrame=null;drawn=null;requested=null;paintRequestedAt=-1;rows=[];

@@ -1,3 +1,4 @@
+import {stockFighterHpLimit} from "./stock-fighter-life.mjs";
 // Stock #107, standard Type5 impact on one warmed, living first-form CPU
 // on the open Xianshi main floor. Do not adapt grounded HurtType=0 to this hit.
 import {STOCK_WALK_PROFILES} from "./stock-walk.mjs";
@@ -33,7 +34,7 @@ export function groundedNarutoGroundUTarget(actor,stage,mainFloor=false,animatio
     // Current Level-6 neutral controller cannot choose an original super.
     // Do not mint an unsupported 100-Qi hit or silently clamp the meter.
     !Number.isFinite(actor.qi??0)||(actor.qi??0)<0||(actor.qi??0)+targetQiDelta>=100||
-    actor.canBeHit===false||actor.hitGap>0||actor.hp<=80||actor.hp>1000||!Number.isFinite(actor.hp))return null;
+    actor.canBeHit===false||actor.hitGap>0||actor.hp<=80||actor.hp>stockFighterHpLimit(actor)||!Number.isFinite(actor.hp))return null;
   // Canonical naruto.swf (73028bff…79ad), #737: F1 and F10–23 all place
   // depth 32 bdmn #9 with the identical fixed matrix (26443,0,0,72356,-245,-416).
   // The shared rectangle is transformed at this callback's post-push position.

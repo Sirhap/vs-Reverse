@@ -1,3 +1,4 @@
+import {stockFighterHpLimit} from "./stock-fighter-life.mjs";
 // Stock Ichigo #642 砍2 vs Naruto #737 standing or warmed standing hurt.
 // Bounds are composed from original outer F2 and SWF marker matrices, not art.
 import { readStockFirstJFrame } from "./stock-first-j.mjs";
@@ -87,7 +88,7 @@ export function resolveStockSecondJContact(input) {
       victim.cachedBodyFrame !== victim.frame || victim.defending !== false ||
       victim.steel !== false || victim.hurtOverride !== false ||
       victim.defenseRate !== 1 || victim.flatDefense !== 0 ||
-      victim.hpMax !== 1000 || !Number.isFinite(victim.hp) || victim.hp <= 0 || victim.hp > victim.hpMax) return null;
+      victim.hpMax !== stockFighterHpLimit(victim) || !Number.isFinite(victim.hp) || victim.hp <= 0 || victim.hp > victim.hpMax) return null;
 
   if (victim.frame === 1
     ? victim.actionState !== 0 || victim.actionLabel !== "站立"

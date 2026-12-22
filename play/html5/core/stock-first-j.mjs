@@ -1,3 +1,4 @@
+import {stockFighterHpLimit} from "./stock-fighter-life.mjs";
 // First-form BVN 3.3 砍1 only. Verified against canonical ZIP222 SWF display
 // lists and first-form MainTimeline.as. The independent source fixture lives
 // in tests, not in the browser dependency graph.
@@ -127,7 +128,7 @@ export function resolveStockFirstJContact(input) {
   if (!source?.frame.attack || !target || attacker.powerRate !== 1 ||
       victim.canBeHit !== true || victim.defending !== false ||
       victim.steel !== false || victim.hurtOverride !== false ||
-      victim.defenseRate !== 1 || victim.flatDefense !== 0 || victim.hpMax !== 1000 ||
+      victim.defenseRate !== 1 || victim.flatDefense !== 0 || victim.hpMax !== stockFighterHpLimit(victim) ||
       !Number.isFinite(victim.hp) || victim.hp < 0 || (victim.hp === 0 && allowLivingZeroHp !== true) ||
       victim.hp > victim.hpMax) return null;
 

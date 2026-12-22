@@ -40,7 +40,7 @@ export function createLocalDuelHud(pack) {
     const draws = [];
     for (let step = lastWorld; step < state.tick; step++) {
       for (const [seat, a] of [state.p1, state.p2].entries()) {
-        const goal = n(a.hp / 1000);
+        const goal = n(a.hp / (a.hpMax ?? 1000));
         const g = gauge[seat];
         g.live = blend(g.live, goal, h.liveFallBlend, h.liveRiseBlend, h.snapThreshold);
         g.trailing = blend(g.trailing, goal, h.trailingFallBlend, h.trailingRiseBlend, h.snapThreshold);

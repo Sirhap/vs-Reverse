@@ -40,7 +40,7 @@ function sourceActor(actor) {
   const hitGap = actor.hitGap ?? 0;
   return { ...actor, fighterId: actor.id, actorSymbol: actor.id === "ichigo" ? 642 : 737,
     body: worldBody, heavy: 3, speedPlus: 0.5, isCross: actor.dashCrossProof===true&&actor.isCross===true, destroyed: false,
-    isTouchSide: actor.isTouchSide === true, powerRate: 1, defenseRate: 1, flatDefense: 0, hpMax: 1000,
+    isTouchSide: actor.isTouchSide === true, powerRate: 1, defenseRate: 1, flatDefense: 0, hpMax: actor.hpMax ?? 1000,
     hitGap, canBeHit: hitGap === 0 && actor.canBeHit !== false, defending: actor.active === "guard",
     steel: false, hurtOverride: false, allowLoseHP: true };
 }

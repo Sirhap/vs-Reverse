@@ -6,6 +6,7 @@ import {ownsCpuNarutoZhao3} from "./stock-cpu-naruto-zhao3.mjs";
 import {wrapNarutoZhao3Actor} from "./local-naruto-zhao3.mjs";
 import {createNativeLoop} from "./native-loop.mjs";
 import {createLocalDuel,stepLocalDuel} from "./local-duel-state.mjs";
+import {loadStockFighterLife} from "./stock-fighter-life.mjs";
 import {createLocalStockActor,makeLocalStockStep,localStockDrawable} from "./local-duel-actors.mjs";
 import {pushLocalStockBodies,resolveLocalStockContacts} from "./local-duel-contact.mjs";
 import {stepBattleCamera} from "./game-camera.mjs";
@@ -71,7 +72,8 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
     if(priorClock!=null||completedSeriesExit||!play?.controls||play.cpuTrial)return false;
   }else if(completedSeriesExit?!ownsCompletedStockSeriesClock(completedSeriesExit,priorClock):
     priorClock?.snapshot().renderTimeFrame!==0||!priorClock.snapshot().isTimerOver)return false;
-  let battle=createLocalDuel({createActor:createLocalStockActor,mode});
+  let battle=createLocalDuel({createActor:createLocalStockActor,mode,
+    mode22Life:initialCpu?loadStockFighterLife(()=>globalThis.localStorage):undefined});
   const current=()=>[battle.p1,battle.p2];
   const point=a=>({x:a.renderX??a.x,y:a.renderY??a.y});
   const start=stepBattleCamera({...battle.camera,tweenDivisor:1},...current().map(point));

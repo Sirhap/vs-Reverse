@@ -83,7 +83,7 @@ try{
     battle:window.bvnStockTrainingFightEvidence?.combatAdmission===true,ready:document.querySelector("#duel")?.dataset.renderer,
     audio:window.__bvnTitleAudioProof}));
   const until=async(fn,label)=>{
-    for(let i=0;i<400;i++){
+    for(let i=0;i<(defaultEntry?800:400);i++){
       const w=await read();if(fn(w))return w;
       if(errors.length)throw new Error(errors.join("; "));
       await p.clock.runFor(12);await sleep(8);
@@ -133,6 +133,15 @@ try{
     assert(row&&row.y<590,"Original visible row unavailable: "+key);
     await tap(row.x+row.width/2,row.y+row.height/2,id);
   };
+  if(process.env.BVN_TRAINING_LIFE==="1"){
+    assert(defaultEntry);
+    await tapRow("option",31);await p.clock.runFor(220);await tapRow("option",32);await p.clock.runFor(1150);
+    for(let i=0;i<4;i++)await p.keyboard.press("s");await p.keyboard.press("d");
+    for(let i=0;i<5;i++)await p.keyboard.press("s");await p.keyboard.press("j");
+    await until(w=>w.title.titleInput,"Applied 200% LIFE");
+    assert.equal(await p.evaluate(()=>localStorage.getItem("bvn33-native-fighter-life")),"2");
+    await tap(390,300,33);await until(w=>w.title.menuInput,"Training menu after LIFE");
+  }
   await p.evaluate(()=>Object.defineProperty(window,"__trainingCanvas",{value:document.querySelector("#duel")}));
   await tapRow("training",3);
   const focus=(await read()).title;
@@ -226,7 +235,8 @@ try{
   assert(await p.locator("[data-round-start]").isHidden(),"Unexpected synthetic battle Start control");
   const audioAtEntry=(await read()).audio;
   assert.deepEqual(audioAtEntry.filter(a=>["op","select","loading","city-map"].includes(a[1])),
-    [["start","op","running"],["stop","op","running"],["start","select","running"],["stop","select","running"],
+    [...(process.env.BVN_TRAINING_LIFE==="1"?[["start","op","running"],["stop","op","running"]]:[]),
+      ["start","op","running"],["stop","op","running"],["start","select","running"],["stop","select","running"],
       ["start","loading","running"],["stop","loading","running"],["start","city-map","running"]]);
   if(lifecycleTest){
     const {verifyFightLifecycle}=await import("./helpers/verify-training-lifecycle.mjs");

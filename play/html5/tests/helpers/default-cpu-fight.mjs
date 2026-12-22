@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright");
-export async function withDefaultCpuFight(run,{beforeSelection=null,confirmFirstFighter=null}={}){
+export async function withDefaultCpuFight(run,{beforeSelection=null,confirmFirstFighter=null,expectedHp=1000}={}){
   const url=new URL(process.env.BVN_PREVIEW_URL);
   assert(["localhost","127.0.0.1","[::1]"].includes(url.hostname)&&!url.search&&!url.hash);
   const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
@@ -55,7 +55,7 @@ export async function withDefaultCpuFight(run,{beforeSelection=null,confirmFirst
     }
     const map=await boardAt("map");assert.equal(map.board.map,"xianshi");await middle(map.board.zones.center);
     const live=await until(s=>s.fight?.mode===22&&s.fight.active&&s.fight.cpu,"P2 CPU combat",{step:45,limit:1100});
-    assert.deepEqual(live.fight.hp,[1000,1000]);
+    assert.deepEqual(live.fight.hp,[expectedHp,expectedHp]);
     await run({p,url,live,state,until,boardAt,errors});
   }finally{await browser.close();}
 }
