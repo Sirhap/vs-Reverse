@@ -83,6 +83,10 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   let enabled=!!play&&!document.hidden;
   let gaugeTick=0,gaugeAnimation=0,gaugesPainted=false,gaugeSeats=null;
   let resultPaint=null,returnedToSelect=false,cpuSeriesHandoff=null,cpuHandoffFrame=null,cpuSeriesHandoffFailed=false;
+  let pauseOpen=false,menu=null,pausePaint=null,confirmPaint=null,quitRequested=false,returnedToTitle=false;
+  const ordinaryPause=play?.pause??null,pauseToggle=ordinaryPause?document.querySelector("[data-training-pause-toggle]"):null;
+  const pauseAudio=ordinaryPause?.assets.audio(ordinaryPause.getSfxGain);
+  let pauseTitleAudio=ordinaryPause?.title.createAudio()??null;
   const lifecycle=new AbortController();
   const controls=play?.controls;
   const assistants=play?.assistants??null;
@@ -117,10 +121,19 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   if(guardButton)guardButton.hidden=true;
   // Keep movement and ordinary actions held-only. A completed quick tap on「援」
   // reaches one world callback and still obeys the original Kon action and meter gates.
-  const touch=controls?bindSampledTouchControls(controls,{enabled:()=>enabled,bufferTaps:false,
+  const touch=controls?bindSampledTouchControls(controls,{enabled:()=>enabled&&!pauseOpen,bufferTaps:false,
     bufferTapCodes:[...(assistants?.konRuntime?["KeyO"]:[]),...(groundU?["KeyU"]:[])]}):null;
-  const input=controls?bindLocalDuelInput(window,{touch,enabled:()=>enabled,p1Assist:!!assistants?.konRuntime,
+  const input=controls?bindLocalDuelInput(window,{touch,enabled:()=>enabled&&!pauseOpen,p1Assist:!!assistants?.konRuntime,
     p2Assist:!!assistants?.garraRuntime,p1Skill:!!groundU,allowP2:!initialCpu}):null;
+  const pauseController=ordinaryPause?.assets.create({canvas,toggleButton:pauseToggle,
+    isReady:()=>enabled&&activeFight&&!halted&&battle.phase==="battle"&&play.result?.read().nextRound?.starting!==true,
+    resetCombatInput:()=>input?.reset(),onPaused(open){
+      pauseOpen=open;touch?.setEnabled(enabled&&activeFight&&!open);controls?.toggleAttribute("data-training-paused",open);
+      if(pauseToggle){pauseToggle.textContent=open?"继续":"暂停";pauseToggle.setAttribute("aria-label",open?"继续对战":"暂停对战");}
+    },unlockAudio(){pauseAudio.unlock();void pauseTitleAudio?.unlock();},playCue:pauseAudio?.play,
+    onReturnTitle(){quitRequested=true;music.dispose();pauseTitleAudio?.setMusicGain(ordinaryPause.getMusicGain());
+      pauseTitleAudio?.setSfxGain(ordinaryPause.getSfxGain());pauseTitleAudio?.start();},
+  })??null;
   const handlers={stepActor:makeLocalStockStep({narutoJ,capabilities:{p1:["walk","jump"],p2:["walk","jump"]}}),
     pushBodies:pushLocalStockBodies,resolveContacts:resolveLocalStockContacts,starting:true};
   const activeHandlers=play?{...handlers,starting:false,
@@ -140,6 +153,9 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
     if(guardButton)guardButton.hidden=true;
     if(skillButton)skillButton.hidden=true;
     lifecycle.abort();enabled=false;loop.pause();input?.teardown();touch?.teardown();
+    pauseController?.dispose();if(preserveCues)pauseAudio?.retire();else pauseAudio?.destroy();pauseTitleAudio?.destroy();pauseTitleAudio=null;
+    if(pauseToggle){pauseToggle.hidden=true;pauseToggle.textContent="暂停";pauseToggle.setAttribute("aria-label","暂停练习");}
+    controls?.removeAttribute("data-training-paused");
     if(cpuHandoffFrame!==null){cancelAnimationFrame(cpuHandoffFrame);cpuHandoffFrame=null;}
     introActors.dispose();music.dispose();
     if(preserveCues)roundUi.retire?.();else roundUi.destroy?.();
@@ -150,10 +166,18 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   function render(){
     // The source shakes GameState itself, including the HUD but not touch controls.
     const x=(play?.ko?.shiftX?.()??0)+(play?.fx?.shiftX?.()??0)+(getsugaFx?.shiftX?.()??0)+(zhaoFx?.shiftX()??0),y=(getsugaFx?.shiftY()??0)+(zhaoFx?.shiftY()??0)+(zhaoFloor?.shiftY()??0);
-    if(!x&&!y)return paintStage();
+    if(!x&&!y){paintStage();paintPause();return;}
     const ctx=canvas.getContext("2d");
     ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();
     try {ctx.translate(x,y);paintStage();} finally {ctx.restore();}
+    paintPause();
+  }
+  function paintPause(){
+    if(!ordinaryPause)return;
+    const ctx=canvas.getContext("2d"),assets=ordinaryPause.assets;
+    pausePaint=menu?.state.visible?assets.paint(ctx,{pack:assets.pack,moveListPack:assets.moveListPack,state:menu.state,touch:ordinaryPause.touch}):null;
+    confirmPaint=menu?.state.titleConfirmVisible?assets.paintConfirm(ctx,{pausePack:assets.pack,titleConfirmPack:assets.confirmPack,state:menu.state,touch:ordinaryPause.touch}):null;
+    pauseController?.setPaintedRows((confirmPaint??pausePaint)?.rows??[]);
   }
   function paintStage(){
     const live=movie();
@@ -238,6 +262,14 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   const loop=createNativeLoop({onWorldStep(world){
     if(halted)return;
     if(activeFight){
+      if(pauseController){
+        menu=pauseController.tick({animation:world.animation,nowMs:performance.now(),active:true});
+        if(quitRequested){
+          returnedToTitle=true;pausePaint=confirmPaint=null;const carried=pauseTitleAudio;pauseTitleAudio=null;
+          disposeBattle({preserveCues:true});controls.hidden=true;ordinaryPause.title.go(carried);return;
+        }
+        if(menu.receipt.blockWorld)return;
+      }
       const human=input.sample(),previous=battle;
       const roundStart=play.result?.beforeWorld(world,battle);
       const cpuEnabled=activeFight&&battle.phase==="battle"&&roundStart?.starting!==true;
@@ -336,6 +368,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
     if(now.opened){
       if(play){
         activeFight=true;enabled=true;controls.hidden=false;
+        if(pauseToggle){pauseToggle.hidden=false;pauseToggle.textContent="暂停";pauseToggle.setAttribute("aria-label","暂停对战");}
         for(const b of controls.querySelectorAll('[data-key="KeyO"]'))b.hidden=!assistants?.konRuntime;
         for(const k of controls.querySelectorAll('[data-key^="Arrow"],[data-key^="Numpad"]'))
           k.hidden=initialCpu||(k.dataset.key==="Numpad6"&&!assistants?.garraRuntime);
@@ -372,6 +405,9 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
     scope:postLocalSeries?"stock-mode21-post-series-fight":initialCpu?(cpuBout===1?"stock-mode22-initial-fight":"stock-mode22-post-series-fight"):initialLocal?"stock-mode21-initial-fight":"stock-rematch-intro",bout:initialCpu?cpuBout:postLocalSeries?2:initial?1:completedSeriesExit?3:2,mode,scene:"xianshi",musicStarted,playableRematch:activeFight,rows,
     intro:script.readStockFirstRoundIntro(intro),openingPaint,transPaint,resultPaint,
     sequentialAssists:!!(assistants?.konRuntime&&assistants?.garraRuntime),returnedToSelect,
+    ...(pauseController?{returnedToTitle,pause:Object.freeze({open:pauseOpen,focus:menu?.state.focus??null,
+      menuTick:menu?.state.tick??0,paint:pausePaint,confirm:confirmPaint,titleConfirmOpen:menu?.state.titleConfirmVisible===true,
+      moveListOpen:menu?.state.moveListVisible===true})}:{}),
     ...(initialCpu?{clockOrigin:"fresh",priorResult:null,...(cpuSeriesHandoff?{cpuSeriesHandoff}:{}),...(cpuSeriesHandoffFailed?{cpuSeriesHandoffFailed}:{}),player:{seat:1,id:"ichigo"},
       cpu:{seat:2,id:"naruto",level:6,controlledTape:!cpuController},assists:Object.freeze(["kon","garra"])}:{}),
     ...(initialLocal||postLocalSeries?{clockOrigin:postLocalSeries?"completed-series-reused":"fresh",
@@ -385,8 +421,8 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   loop.resume();
   document.addEventListener("visibilitychange",()=>{
     enabled=!!play&&!document.hidden&&!halted;
-    touch?.setEnabled(enabled&&activeFight);
-    if(document.hidden||halted)loop.pause();else loop.resume();
+    touch?.setEnabled(enabled&&activeFight&&!pauseOpen);
+    if(document.hidden||halted){pauseController?.resetInput();loop.pause();}else loop.resume();
   },{signal:lifecycle.signal});
   window.addEventListener("pagehide",e=>{
     if(e.persisted)return;

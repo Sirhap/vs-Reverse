@@ -932,10 +932,15 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
     }
     let preparingCpu=defaultEntry,preparingPractice=defaultEntry,practiceReady=false,practiceConfirmed=false;
     const sceneLifecycle=new AbortController();
+    const ordinaryTitleReturn=homeGuard?{
+      createAudio:()=>audioFactory.createStockCharacterSelectAudio({music:titlePack.voices.music,back:settingsPack?.back,2214:titlePack.voices.opener,...cues},{acceptedCueIds:[2214,223,224]}),
+      go(audio){board?.dispose();dispose();ctx.clearRect(0,0,800,600);ctx.fillStyle="#000";ctx.fillRect(0,0,800,600);
+        void preview({carriedTitleAudio:audio,returningToTitle:true}).catch(()=>{audio?.destroy();notReady();});},
+    }:null;
     const localLane=homeGuard?(await import("./core/stock-home-local-route.mjs")).createHomeLocalRoute({
       alive:()=>!sceneLifecycle.signal.aborted&&!board,
       prepare:async()=>await sharedMatchReady&&!sceneLifecycle.signal.aborted?loadCombatPreview("cpu-cold",new URLSearchParams("local-ko-reopen=original"),{
-        prepareLocal:true,sharedSelection:{chrome,contents,assistants,mapSkins,maps}}):null,
+        prepareLocal:true,ordinaryTitleReturn,sharedSelection:{chrome,contents,assistants,mapSkins,maps}}):null,
       reserve(){const Audio=globalThis.AudioContext??globalThis.webkitAudioContext;
         try{if(Audio){const ctx=new Audio();void ctx.resume().catch(()=>{});return ctx;}}catch{}return null;},
       onNotice:id=>showCpuNotice(id==="preparing"?LOCAL_PREPARING_NOTICE:LOCAL_UNAVAILABLE_NOTICE),
@@ -1124,7 +1129,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
       };
       // Neither preparation may draw on, or take input from, the title.
       if(selection)void sharedMatchReady.then(ok=>ok&&!sceneLifecycle.signal.aborted?loadCombatPreview("cpu-flow",new URLSearchParams(),{
-        prepareCpu:true,sharedSelection:{chrome,contents,assistants,mapSkins,maps},
+        prepareCpu:true,ordinaryTitleReturn,sharedSelection:{chrome,contents,assistants,mapSkins,maps},
       }):null).then(finishCpuPreparation,()=>finishCpuPreparation(null));
       else finishCpuPreparation(null);
       practiceReady=selection&&await preparePractice().catch(()=>false);
@@ -1213,7 +1218,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
   }
   return loadCombatPreview(mode,params);
 
-  async function loadCombatPreview(mode,params,{prepareCpu=false,prepareLocal=false,sharedSelection=null}={}){
+  async function loadCombatPreview(mode,params,{prepareCpu=false,prepareLocal=false,sharedSelection=null,ordinaryTitleReturn=null}={}){
   const preparing=prepareCpu||prepareLocal;
   if(prepareCpu)for(const key of ["cpu-continuous","cpu-time-result","cpu-ground-j-ko","cpu-series-reselect"])params.set(key,"original");
   const publicCpuSelection=prepareCpu?{
@@ -1585,6 +1590,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
           ]);
           const [poses,takes]=await Promise.all([visuals.loadOriginalIntroActors(),voices.loadOriginalIntroActorAudio()]);
           if(!visuals.isVerifiedOriginalIntroActors(poses)||!voices.isVerifiedOriginalIntroActorAudio(takes))return;
+          const ordinaryPause=ordinaryTitleReturn?await import("./core/stock-ordinary-pause.mjs").then(m=>m.loadStockOrdinaryPauseAssets()).catch(()=>null):null;
           const introActors=presenter.createStockLiveIntroActors(poses,takes,volumePrefs?{getSfxGain}:undefined);
           const music=runtime.createStockRematchMusic(volumePrefs?{getMusicGain}:undefined),roundSound=audioFactory.createLocalRoundAudio(roundBuffers,undefined,volumePrefs?{getSfxGain}:undefined);
           const third=params.get("rematch-third")==="original"?{
@@ -1683,7 +1689,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
             return owners;
           }
           rematch={script,unlock(){introActors.unlock();music.unlock();roundSound.unlock();cpuFlowAudio?.unlock();void returnAudio?.unlock();void cpuReturnAudio?.unlock();stagedKo?.audio.unlock();stagedResult?.unlock();},
-          dispose(){introActors.dispose();music.dispose();roundSound.destroy();cpuFlowAudio?.destroy();cpuReturnAudio?.destroy();stagedKo?.audio.destroy();stagedResult?.dispose();},
+          dispose(){introActors.dispose();music.dispose();roundSound.destroy();cpuFlowAudio?.destroy();cpuReturnAudio?.destroy();stagedKo?.audio.destroy();stagedResult?.dispose();ordinaryPause?.dispose();},
           withClock(priorClock,thirdExit=null,entryMode=null,cpuBout=null){return {script,
             open(handoff){
               const postLocalSeries=entryMode==="post21",initialLocal=entryMode===21,initialCpu=cpuFlow&&!initialLocal&&!postLocalSeries;
@@ -1737,6 +1743,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
                   guardFrames:freshGuard.layout.contact,guardAtlas:freshGuard.images.contact,play:p1.play}),
                   narutoFx:player.createFirstJFx({atlas:narutoEffect.atlas,frames:narutoEffect.frames,play:p2.play,hitType:2}),
                   disposeAudio({preserveCues=false}={}){if(preserveCues){p1.retire();p2.retire();}else{p1.destroy();p2.destroy();}}};
+                if(ordinaryPause)play.pause={assets:ordinaryPause,title:ordinaryTitleReturn,getMusicGain,getSfxGain,touch:true};
                 if(groundUPainter){
                   const floor=groundUPack.floor,garra=handoff.resources.garra;
                   const guardMedia=homeGuard&&typeof floor?.readGuard==="function"&&!!floor.audio[26];

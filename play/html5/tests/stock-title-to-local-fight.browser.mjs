@@ -154,6 +154,14 @@ try{
   assert.deepEqual([live.r.p1.hp,live.r.p2.hp,live.r.clockTime],[1000,1000,60]);
   assert.notEqual(live.r.p2HumanInput,false);
   assert.equal(live.e.cpu??null,null,"Unexpected CPU/tape in local duel");
+  if(home&&process.env.BVN_MODE21_PAUSE==="1"){
+    const pause=()=>p.evaluate(()=>{const e=window.bvnLocalDuelEvidence,r=e.rows.at(-1);return {open:e.pause?.open,menuTick:e.pause?.menuTick,view:e.pause?.paint?.view,world:[r.tick,r.clockTime,r.p1.hp,r.p2.hp,r.p1.x,r.p2.x]};});
+    await p.keyboard.down("Escape");await p.clock.runFor(55);await p.keyboard.up("Escape");await p.clock.runFor(70);
+    const frozen=await pause();assert(frozen.open&&frozen.view==="pause");await p.clock.runFor(1800);
+    const held=await pause();assert.deepEqual(held.world,frozen.world);assert(held.menuTick>frozen.menuTick);
+    await p.keyboard.down("Escape");await p.clock.runFor(55);await p.keyboard.up("Escape");await p.clock.runFor(70);
+    assert.equal((await pause()).open,false);console.log(JSON.stringify({mode21Pause:true,worldStopped:true,resumed:true}));
+  }
   if(keyed)await keyed.checkOldFightKeys({p,live,readBattle});
   const move=keyed?"g":"ArrowLeft",attack=keyed?"f":"Numpad1";
   await p.keyboard.down(move);
