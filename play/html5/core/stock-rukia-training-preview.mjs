@@ -1,0 +1,110 @@
+// Source-backed Mode40 handoff for Rukia (Gigai) against the Naruto training target.
+// Reuses the two-seat actor timelines, rather than starting the private preview URL.
+import * as transferApi from "./stock-training-battle-transfer.mjs";
+import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
+import {startRukiaNarutoPracticePreview} from "./stock-rukia-naruto-practice-preview.mjs";
+import {createStockPracticeHudPainter} from "./stock-practice-hud-paint.mjs";
+import {createStockPracticeHudState,stepStockPracticeHudState} from "./stock-practice-hud-state.mjs";
+import {createStockTrainingFightMusic} from "./stock-training-fight-audio.mjs";
+import {createLocalRoundAudio} from "./local-round-audio.mjs";
+import {findOriginalWalkCell} from "./original-walk-pack.mjs";
+import {findOriginalLocal2pCell} from "./original-local-2p-pack.mjs";
+import {findOriginalFirstJCell} from "./original-first-j-pack.mjs";
+import {isVerifiedOriginalNarutoJ1Fx} from "./original-naruto-j1-fx.mjs";
+import {createBattleCamera} from "./game-camera.mjs";
+import {paintStagePlanes} from "./stage-paint.mjs";
+import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
+
+const usable=new Set(["KeyA","KeyD","KeyJ","KeyK","Numpad1"]);
+const seat=(hp,qi,actionState)=>({hp,hpMax:1000,qi,actionState:actionState??0});
+function drawCell(ctx,actor,image,cell){
+  ctx.save();
+  try{
+    ctx.translate(actor.x,actor.y);ctx.scale(actor.facing,1);
+    ctx.drawImage(image,cell.sx,cell.sy,cell.sw,cell.sh,cell.x,cell.y,cell.width,cell.height);
+  }finally{ctx.restore();}
+}
+export function createRukiaTrainingRoute({controls,hudPack,narutoFx,pause,getMusicGain,getSfxGain}){
+  const music=createStockTrainingFightMusic({getMusicGain});
+  let active=null,disposed=false;
+  function open({canvas,ctx,resources,loadingReceipts,transfer,buildRequest,paintTransition,onBuilt}){
+    if(disposed||active||!pause?.confirm||!isVerifiedOriginalNarutoJ1Fx(narutoFx)||
+       !transferApi.isStockTrainingBattleBuildRequest(buildRequest)||buildRequest.resources!==resources||
+       buildRequest.fighters.join(",")!=="rukia,naruto"||buildRequest.mapId!=="xianshi"||
+       !ownsStockBattleLoadingReceipts(resources,loadingReceipts)||transfer.overlay.frame!==26)return false;
+    const {walk,attack,jump,hurt,cue,jumpFx,portrait}=resources.p1.rukia;
+    const hudPainter=createStockPracticeHudPainter(hudPack,portrait);
+    if(!hudPainter)return false;
+    let cover=transferApi.completeStockTrainingBattleBuild(transfer,buildRequest).state;
+    if(!cover.actionEnabled)return false;
+    const {stage,images}=resources.map;
+    const layers=resources.map.layers.map(l=>({...l,image:images[l.assetId]}));
+    const camera=createBattleCamera({stageWidth:stage.stageWidth,stageHeight:stage.stageHeight,
+      mapBottom:stage.bottom,playerBottom:stage.playerBottom});
+    const initial=seat(1000,buildRequest.initialQi,0);
+    let hudState=stepStockPracticeHudState(createStockPracticeHudState(),{p1:initial,p2:initial});
+    let hud=null,menu=null,controller=null,menuPaint=null,confirmPaint=null,returned=false,mapMusic=null;
+    const pauseAudio=createLocalRoundAudio(pause.voices,[223,224],{getSfxGain});
+    const toggle=document.querySelector("[data-training-pause-toggle]");
+    const oldLabel=canvas.getAttribute("aria-label"),buttons=[...controls.querySelectorAll("[data-key]")].map(el=>[el,el.hidden]);
+    const training={
+      paused:()=>menu?.state.visible===true,
+      bind({resetInput,setPaused}){
+        controller=pause.create({canvas,toggleButton:toggle,isReady:()=>!disposed&&!document.hidden&&cover.actionEnabled,
+          resetCombatInput:resetInput,onPaused(open){
+            setPaused(open);controls.toggleAttribute("data-training-paused",open);
+            if(toggle){toggle.textContent=open?"继续":"暂停";toggle.setAttribute("aria-label",open?"继续练习":"暂停练习");}
+          },unlockAudio(e){pauseAudio.unlock();pause.confirm.unlockTitleMusic(e);},playCue:pauseAudio.play,
+          onReturnTitle(){returned=true;music.dispose();pause.confirm.startTitleMusic();}});
+      },
+      beforeWorld(s,animation){
+        cover=transferApi.advanceStockTrainingBattleTransfer(cover,{battleOuter:true}).state;
+        menu=controller.tick({animation,nowMs:performance.now(),active:s.freeze===0});
+        if(returned){pauseAudio.retire();pause.confirm.returnToTitle();return false;}
+        if(menu.receipt.blockWorld)return false;
+        hudState=stepStockPracticeHudState(hudState,{p1:seat(s.p1Hp,s.p1Qi,s.p1.actionState),p2:seat(s.p2Hp,300,s.p2.actionState)});
+        return true;
+      },
+    };
+    function draw(camera,a,b,cell,image,drawFx){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      paintStagePlanes(ctx,{layers,camera,mapBottom:stage.bottom,drawActors(world){
+        drawCell(world,a,image,cell);
+        const pack=resources.p2;
+        const [source,find,pose]=b.pose==="attack"?[pack.reciprocal,findOriginalLocal2pCell,"attack"]:
+          b.pose==="hurt"?[pack.basic,findOriginalFirstJCell,"hurt"]:[pack.walk,findOriginalWalkCell,"stand"];
+        const enemy=find(source,"naruto",pose,pose==="stand"?1:b.frame);
+        if(!enemy)throw new Error("Missing verified Naruto frame: "+b.frame);
+        drawCell(world,b,source.images.naruto,enemy);drawFx(world);
+      }});
+      hud=hudPainter(ctx,hudState);
+      if(cover.overlay.attached)paintTransition(cover.overlay);
+      menuPaint=menu?.state.visible?pause.paint(ctx,{pack:pause.pack,moveListPack:pause.moveListPack,state:menu.state,touch:pause.touch}):null;
+      confirmPaint=menu?.state.titleConfirmVisible?pause.confirm.paint(ctx,{pausePack:pause.pack,titleConfirmPack:pause.confirm.pack,state:menu.state,touch:pause.touch}):null;
+      controller?.setPaintedRows((confirmPaint??menuPaint)?.rows??[]);
+    }
+    function teardown(){
+      controller?.dispose();if(!returned)pauseAudio.destroy();
+      music.dispose();resources.dispose();controls.hidden=true;
+      for(const [button,hidden] of buttons)button.hidden=hidden;
+      controls.removeAttribute("data-training-paused");canvas.removeAttribute("data-practice-pause");
+      if(toggle)toggle.hidden=true;if(oldLabel)canvas.setAttribute("aria-label",oldLabel);
+    }
+    const session=startRukiaNarutoPracticePreview({canvas,controls,camera,stand:walk,attack,jump,rukiaHurt:hurt,cue,
+      effect:narutoFx,jumpFx,dispose:teardown,draw,training,getSfxGain});
+    active=session;
+    for(const [button] of buttons)button.hidden=!usable.has(button.dataset.key);
+    if(toggle){toggle.hidden=false;canvas.dataset.practicePause="training";}
+    canvas.setAttribute("aria-label","露琪亚义骸与鸣人：练习");
+    onBuilt();mapMusic=music.startMap(resources.bgm[2])?"city":null;
+    const generation=publishStockEvidenceGeneration(window,"bvnStockTrainingFightEvidence",()=>Object.freeze({
+      generation,scope:"signed-mode40-rukia-naruto",mode:40,combatAdmission:!returned,returnedToTitle:returned,
+      phase:returned?"returned":cover.phase,transfer:{sourceFrame:26,actionEnabled:true},actors:buildRequest.fighters,
+      mapMusic,hud,rows:session.read().rows,pause:{open:menu?.state.visible??false,focus:menu?.state.focus??null,paint:menuPaint,
+        titleConfirm:{open:menu?.state.titleConfirmVisible??false,focus:menu?.state.titleConfirmFocus??null,tweenProgress:menu?.state.titleConfirmTweenProgress??null,paint:confirmPaint}},
+    }));
+    return true;
+  }
+  // hudPack, narutoFx and pause are borrowed from the default preparation owner.
+  return Object.freeze({open,unlock:music.unlock,dispose(){if(disposed)return;disposed=true;active?.dispose();music.dispose();}});
+}

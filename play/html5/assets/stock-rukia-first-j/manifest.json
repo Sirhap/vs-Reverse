@@ -1,0 +1,622 @@
+{
+  "asset": {
+    "path": "stock-rukia-first-j/rukia.png",
+    "sha256": "c0d8995a8eafbd98b41e5b2227bfbe8e5169ad052ab2fb6092fb4e58e84d82df",
+    "width": 102,
+    "height": 256
+  },
+  "layout": {
+    "attack": [
+      {
+        "frame": 149,
+        "sx": 1,
+        "sy": 1,
+        "sw": 100,
+        "sh": 50,
+        "x": -17.55,
+        "y": -48.05,
+        "width": 100,
+        "height": 50
+      },
+      {
+        "frame": 150,
+        "sx": 1,
+        "sy": 1,
+        "sw": 100,
+        "sh": 50,
+        "x": -17.55,
+        "y": -48.05,
+        "width": 100,
+        "height": 50
+      },
+      {
+        "frame": 151,
+        "sx": 1,
+        "sy": 52,
+        "sw": 100,
+        "sh": 50,
+        "x": -20.3,
+        "y": -48.05,
+        "width": 100,
+        "height": 50
+      },
+      {
+        "frame": 152,
+        "sx": 1,
+        "sy": 52,
+        "sw": 100,
+        "sh": 50,
+        "x": -20.3,
+        "y": -48.05,
+        "width": 100,
+        "height": 50
+      },
+      {
+        "frame": 153,
+        "sx": 1,
+        "sy": 103,
+        "sw": 100,
+        "sh": 50,
+        "x": -29.8,
+        "y": -48.05,
+        "width": 100,
+        "height": 50
+      },
+      {
+        "frame": 154,
+        "sx": 1,
+        "sy": 103,
+        "sw": 100,
+        "sh": 50,
+        "x": -29.8,
+        "y": -48.05,
+        "width": 100,
+        "height": 50
+      },
+      {
+        "frame": 155,
+        "sx": 1,
+        "sy": 154,
+        "sw": 100,
+        "sh": 50,
+        "x": -34.05,
+        "y": -48.05,
+        "width": 100,
+        "height": 50
+      },
+      {
+        "frame": 156,
+        "sx": 1,
+        "sy": 154,
+        "sw": 100,
+        "sh": 50,
+        "x": -34.05,
+        "y": -48.05,
+        "width": 100,
+        "height": 50
+      },
+      {
+        "frame": 157,
+        "sx": 1,
+        "sy": 205,
+        "sw": 100,
+        "sh": 50,
+        "x": -39.05,
+        "y": -48.05,
+        "width": 100,
+        "height": 50
+      },
+      {
+        "frame": 158,
+        "sx": 1,
+        "sy": 205,
+        "sw": 100,
+        "sh": 50,
+        "x": -39.05,
+        "y": -48.05,
+        "width": 100,
+        "height": 50
+      },
+      {
+        "frame": 159,
+        "sx": 1,
+        "sy": 205,
+        "sw": 100,
+        "sh": 50,
+        "x": -39.05,
+        "y": -48.05,
+        "width": 100,
+        "height": 50
+      },
+      {
+        "frame": 160,
+        "sx": 1,
+        "sy": 205,
+        "sw": 100,
+        "sh": 50,
+        "x": -39.05,
+        "y": -48.05,
+        "width": 100,
+        "height": 50
+      },
+      {
+        "frame": 161,
+        "sx": 1,
+        "sy": 205,
+        "sw": 100,
+        "sh": 50,
+        "x": -39.05,
+        "y": -48.05,
+        "width": 100,
+        "height": 50
+      },
+      {
+        "frame": 162,
+        "sx": 1,
+        "sy": 205,
+        "sw": 100,
+        "sh": 50,
+        "x": -39.05,
+        "y": -48.05,
+        "width": 100,
+        "height": 50
+      },
+      {
+        "frame": 163,
+        "sx": 1,
+        "sy": 205,
+        "sw": 100,
+        "sh": 50,
+        "x": -39.05,
+        "y": -48.05,
+        "width": 100,
+        "height": 50
+      },
+      {
+        "frame": 164,
+        "sx": 1,
+        "sy": 205,
+        "sw": 100,
+        "sh": 50,
+        "x": -39.05,
+        "y": -48.05,
+        "width": 100,
+        "height": 50
+      },
+      {
+        "frame": 165,
+        "sx": 1,
+        "sy": 205,
+        "sw": 100,
+        "sh": 50,
+        "x": -39.05,
+        "y": -48.05,
+        "width": 100,
+        "height": 50
+      },
+      {
+        "frame": 166,
+        "sx": 1,
+        "sy": 205,
+        "sw": 100,
+        "sh": 50,
+        "x": -39.05,
+        "y": -48.05,
+        "width": 100,
+        "height": 50
+      },
+      {
+        "frame": 167,
+        "sx": 1,
+        "sy": 205,
+        "sw": 100,
+        "sh": 50,
+        "x": -39.05,
+        "y": -48.05,
+        "width": 100,
+        "height": 50
+      },
+      {
+        "frame": 168,
+        "sx": 1,
+        "sy": 205,
+        "sw": 100,
+        "sh": 50,
+        "x": -39.05,
+        "y": -48.05,
+        "width": 100,
+        "height": 50
+      }
+    ]
+  },
+  "source": {
+    "game": "BVN 3.3",
+    "sha256": "2989b595111317dbbb08d9e7c587f9950f6d6a87be6988ca0ea6158fd39fcd0a",
+    "outerFrame": 2,
+    "outerMatrix": [
+      65536,
+      0,
+      0,
+      65536,
+      -11,
+      -474
+    ],
+    "actorId": 499,
+    "fps": 30,
+    "facing": "right",
+    "idleCallbackFrame": 169,
+    "contactFrames": [
+      151,
+      152,
+      153
+    ],
+    "soundStart": {
+      "frame": 153,
+      "id": 72
+    },
+    "frames": {
+      "attack": [
+        {
+          "frame": 149,
+          "shapeId": 107,
+          "bitmapId": 106,
+          "actorMatrix": [
+            65536,
+            0,
+            0,
+            65536,
+            -340,
+            -487
+          ],
+          "bitmapOffsetTwips": [
+            0,
+            0
+          ],
+          "rgbaSha256": "fa3e51c62db36966438ab45b9d6682e8b445750b372959b3c6c19bd234e0d4f1"
+        },
+        {
+          "frame": 150,
+          "shapeId": 107,
+          "bitmapId": 106,
+          "actorMatrix": [
+            65536,
+            0,
+            0,
+            65536,
+            -340,
+            -487
+          ],
+          "bitmapOffsetTwips": [
+            0,
+            0
+          ],
+          "rgbaSha256": "fa3e51c62db36966438ab45b9d6682e8b445750b372959b3c6c19bd234e0d4f1"
+        },
+        {
+          "frame": 151,
+          "shapeId": 109,
+          "bitmapId": 108,
+          "actorMatrix": [
+            65536,
+            0,
+            0,
+            65536,
+            -340,
+            -487
+          ],
+          "bitmapOffsetTwips": [
+            -55,
+            0
+          ],
+          "rgbaSha256": "8600239bd3b1f94219a3a1396429d21fdc5c9525b25055b5f4d487777793b9c6"
+        },
+        {
+          "frame": 152,
+          "shapeId": 109,
+          "bitmapId": 108,
+          "actorMatrix": [
+            65536,
+            0,
+            0,
+            65536,
+            -340,
+            -487
+          ],
+          "bitmapOffsetTwips": [
+            -55,
+            0
+          ],
+          "rgbaSha256": "8600239bd3b1f94219a3a1396429d21fdc5c9525b25055b5f4d487777793b9c6"
+        },
+        {
+          "frame": 153,
+          "shapeId": 111,
+          "bitmapId": 110,
+          "actorMatrix": [
+            65536,
+            0,
+            0,
+            65536,
+            -340,
+            -487
+          ],
+          "bitmapOffsetTwips": [
+            -245,
+            0
+          ],
+          "rgbaSha256": "bf057b757f8298c7ccf63875af7c493901eb1d8ca945f6a33d4a516ee55b72a3"
+        },
+        {
+          "frame": 154,
+          "shapeId": 111,
+          "bitmapId": 110,
+          "actorMatrix": [
+            65536,
+            0,
+            0,
+            65536,
+            -340,
+            -487
+          ],
+          "bitmapOffsetTwips": [
+            -245,
+            0
+          ],
+          "rgbaSha256": "bf057b757f8298c7ccf63875af7c493901eb1d8ca945f6a33d4a516ee55b72a3"
+        },
+        {
+          "frame": 155,
+          "shapeId": 113,
+          "bitmapId": 112,
+          "actorMatrix": [
+            65536,
+            0,
+            0,
+            65536,
+            -340,
+            -487
+          ],
+          "bitmapOffsetTwips": [
+            -330,
+            0
+          ],
+          "rgbaSha256": "bcdac806a96a1fc2f3c7949f72341166523e7126df593ad3144ca636819ff73a"
+        },
+        {
+          "frame": 156,
+          "shapeId": 113,
+          "bitmapId": 112,
+          "actorMatrix": [
+            65536,
+            0,
+            0,
+            65536,
+            -340,
+            -487
+          ],
+          "bitmapOffsetTwips": [
+            -330,
+            0
+          ],
+          "rgbaSha256": "bcdac806a96a1fc2f3c7949f72341166523e7126df593ad3144ca636819ff73a"
+        },
+        {
+          "frame": 157,
+          "shapeId": 115,
+          "bitmapId": 114,
+          "actorMatrix": [
+            65536,
+            0,
+            0,
+            65536,
+            -340,
+            -487
+          ],
+          "bitmapOffsetTwips": [
+            -430,
+            0
+          ],
+          "rgbaSha256": "816158f46b5d286e962a939fce5fabe41f714e2499587681e016eb4c73d63fbb"
+        },
+        {
+          "frame": 158,
+          "shapeId": 115,
+          "bitmapId": 114,
+          "actorMatrix": [
+            65536,
+            0,
+            0,
+            65536,
+            -340,
+            -487
+          ],
+          "bitmapOffsetTwips": [
+            -430,
+            0
+          ],
+          "rgbaSha256": "816158f46b5d286e962a939fce5fabe41f714e2499587681e016eb4c73d63fbb"
+        },
+        {
+          "frame": 159,
+          "shapeId": 115,
+          "bitmapId": 114,
+          "actorMatrix": [
+            65536,
+            0,
+            0,
+            65536,
+            -340,
+            -487
+          ],
+          "bitmapOffsetTwips": [
+            -430,
+            0
+          ],
+          "rgbaSha256": "816158f46b5d286e962a939fce5fabe41f714e2499587681e016eb4c73d63fbb"
+        },
+        {
+          "frame": 160,
+          "shapeId": 115,
+          "bitmapId": 114,
+          "actorMatrix": [
+            65536,
+            0,
+            0,
+            65536,
+            -340,
+            -487
+          ],
+          "bitmapOffsetTwips": [
+            -430,
+            0
+          ],
+          "rgbaSha256": "816158f46b5d286e962a939fce5fabe41f714e2499587681e016eb4c73d63fbb"
+        },
+        {
+          "frame": 161,
+          "shapeId": 115,
+          "bitmapId": 114,
+          "actorMatrix": [
+            65536,
+            0,
+            0,
+            65536,
+            -340,
+            -487
+          ],
+          "bitmapOffsetTwips": [
+            -430,
+            0
+          ],
+          "rgbaSha256": "816158f46b5d286e962a939fce5fabe41f714e2499587681e016eb4c73d63fbb"
+        },
+        {
+          "frame": 162,
+          "shapeId": 115,
+          "bitmapId": 114,
+          "actorMatrix": [
+            65536,
+            0,
+            0,
+            65536,
+            -340,
+            -487
+          ],
+          "bitmapOffsetTwips": [
+            -430,
+            0
+          ],
+          "rgbaSha256": "816158f46b5d286e962a939fce5fabe41f714e2499587681e016eb4c73d63fbb"
+        },
+        {
+          "frame": 163,
+          "shapeId": 115,
+          "bitmapId": 114,
+          "actorMatrix": [
+            65536,
+            0,
+            0,
+            65536,
+            -340,
+            -487
+          ],
+          "bitmapOffsetTwips": [
+            -430,
+            0
+          ],
+          "rgbaSha256": "816158f46b5d286e962a939fce5fabe41f714e2499587681e016eb4c73d63fbb"
+        },
+        {
+          "frame": 164,
+          "shapeId": 115,
+          "bitmapId": 114,
+          "actorMatrix": [
+            65536,
+            0,
+            0,
+            65536,
+            -340,
+            -487
+          ],
+          "bitmapOffsetTwips": [
+            -430,
+            0
+          ],
+          "rgbaSha256": "816158f46b5d286e962a939fce5fabe41f714e2499587681e016eb4c73d63fbb"
+        },
+        {
+          "frame": 165,
+          "shapeId": 115,
+          "bitmapId": 114,
+          "actorMatrix": [
+            65536,
+            0,
+            0,
+            65536,
+            -340,
+            -487
+          ],
+          "bitmapOffsetTwips": [
+            -430,
+            0
+          ],
+          "rgbaSha256": "816158f46b5d286e962a939fce5fabe41f714e2499587681e016eb4c73d63fbb"
+        },
+        {
+          "frame": 166,
+          "shapeId": 115,
+          "bitmapId": 114,
+          "actorMatrix": [
+            65536,
+            0,
+            0,
+            65536,
+            -340,
+            -487
+          ],
+          "bitmapOffsetTwips": [
+            -430,
+            0
+          ],
+          "rgbaSha256": "816158f46b5d286e962a939fce5fabe41f714e2499587681e016eb4c73d63fbb"
+        },
+        {
+          "frame": 167,
+          "shapeId": 115,
+          "bitmapId": 114,
+          "actorMatrix": [
+            65536,
+            0,
+            0,
+            65536,
+            -340,
+            -487
+          ],
+          "bitmapOffsetTwips": [
+            -430,
+            0
+          ],
+          "rgbaSha256": "816158f46b5d286e962a939fce5fabe41f714e2499587681e016eb4c73d63fbb"
+        },
+        {
+          "frame": 168,
+          "shapeId": 115,
+          "bitmapId": 114,
+          "actorMatrix": [
+            65536,
+            0,
+            0,
+            65536,
+            -340,
+            -487
+          ],
+          "bitmapOffsetTwips": [
+            -430,
+            0
+          ],
+          "rgbaSha256": "816158f46b5d286e962a939fce5fabe41f714e2499587681e016eb4c73d63fbb"
+        }
+      ]
+    }
+  }
+}

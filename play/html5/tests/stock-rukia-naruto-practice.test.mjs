@@ -92,3 +92,19 @@ test("default S does not claim guard, and releasing S on guarded startup denies 
     if(!allowGuard)assert.equal(h.state().p1Hp,980);
   }
 });
+test("Mode40: Rukia recovers HP after hurt ends and sixty running world callbacks, without replacing the fighter",()=>{
+  const {state,step}=setup({training:true});
+  assert.equal(state().p1Qi,300);
+  while(state().p2.x-state().p1.x>42)step({right:true});
+  step();step();step({},{attack:true});
+  let ended=false;
+  for(let i=0;i<130&&!ended;i++){
+    const r=step();
+    if(r.events.some(e=>e.type==="hurt-resume"&&e.seat===1))ended=true;
+  }
+  assert(ended);assert.equal(state().p1Hp,980);
+  for(let i=1;i<59;i++)step();
+  assert.equal(state().p1Hp,980);step();
+  assert.equal(state().p1Hp,1000);
+  assert.equal(state().p1.hp,1000);
+});

@@ -148,13 +148,13 @@ test("map and BGM loader options cannot skip the selected resource queue or mint
   assert.equal(isVerifiedStockBgmLoadingReceipt(Object.freeze({id:null,scope:"stock-original-fight-bgm",tracks})),false);
 });
 
-test("Mode40 fixed fighter lineup fails closed without substituting unsupported Rukia",()=>{
+test("Mode40 fixed fighter lineup fails closed without substituting unsupported Shikai form",()=>{
   const callbacks=[],boundaries=[];
   const runtime=createStockLoadingFighterExecutor({mode:40,
-    loadFighterPacks:()=>assert.fail("unsupported Rukia must not load anything"),
+    loadFighterPacks:()=>assert.fail("unsupported Shikai form must not load anything"),
     onCallback:callback=>callbacks.push(callback),onBoundary:boundary=>boundaries.push(boundary),
   });
-  const job=Object.freeze({kind:"fighter",id:"rukia",seat:1,hasProgress:true});
+  const job=Object.freeze({kind:"fighter",id:"rukia_shijie",seat:1,hasProgress:true});
   assert.equal(runtime.dispatch({type:"load-job",job,number:1,total:6}),true);
   assert.deepEqual(boundaries,[{type:"loading-resource-boundary",job,reason:"fighter-not-ported"}]);
   assert.deepEqual(callbacks,[]);

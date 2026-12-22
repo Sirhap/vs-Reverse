@@ -44,14 +44,15 @@ const PRACTICE_UNAVAILABLE_NOTICE="暂时无法进入练习，可以返回菜单
 const HOME_PREVIEW_LINEUP={fighter:["ichigo","naruto"],assist:["kon","garra"],map:["xianshi"]};
 const HOME_PREVIEW_LABELS={fighter:["一护","鸣人"],assist:["魂","我爱罗"],map:["现世"]};
 
-function boundedHomeSelection(modeLabel,mapConfirmLabel){
+function boundedHomeSelection(modeLabel,mapConfirmLabel,{rukia=false}={}){
   return {
     initialMapId:HOME_PREVIEW_LINEUP.map[0],mapConfirmLabel,
     canConfirmSelection({stage,seat,id}){
-      return typeof id==="string"&&id===HOME_PREVIEW_LINEUP[stage]?.[seat-1];
+      return id===HOME_PREVIEW_LINEUP[stage]?.[seat-1]&&typeof id==="string"||
+        rukia&&stage==="fighter"&&seat===1&&id==="rukia";
     },
     onUnsupportedSelection({stage,seat}){
-      const required=HOME_PREVIEW_LABELS[stage]?.[seat-1];
+      const required=rukia&&stage==="fighter"&&seat===1?"一护或露琪亚（义骸）":HOME_PREVIEW_LABELS[stage]?.[seat-1];
       showCpuNotice(`该选项暂不可用。${modeLabel}预览请选择${required}，其他选项仍可浏览。`);
     },
   };
@@ -940,7 +941,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
     async function preparePractice(){
       if(mode!=="training-title"){
         const loader=await import("./core/original-training-loading-boundary.mjs");
-        loading=await loader.loadOriginalTrainingLoadingBoundary(ctx);
+        loading=await loader.loadOriginalTrainingLoadingBoundary(ctx,{allowRukia:homeGuard});
         if(!loading){return false;}
       }
       if(mode==="training-fight"){
@@ -1064,6 +1065,13 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
         training=host.createStockTrainingFightPreview({controls:document.querySelector("#local-duel-controls"),
           hudPack,ichigoFx,narutoFx,getMusicGain,getSfxGain,pause,kon,garra,assistHud,sequentialAssists,hitstopPause,narutoGuard,groundDash});
         if(!training){for(const p of [hudPack,ichigoFx,narutoFx,pause,assistHud,groundDash])p?.dispose?.();return false;}
+        if(homeGuard){
+          const {createRukiaTrainingRoute}=await import("./core/stock-rukia-training-preview.mjs");
+          const base=training,rukia=createRukiaTrainingRoute({controls:document.querySelector("#local-duel-controls"),
+            hudPack,narutoFx,pause,getMusicGain,getSfxGain});
+          training={script:base.script,open:args=>args.buildRequest?.fighters?.[0]==="rukia"?rukia.open(args):base.open(args),
+            unlock(){void rukia.unlock();return base.unlock();},dispose(){rukia.dispose();base.dispose();}};
+        }
       }
       return true;
     }
@@ -1146,7 +1154,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
         }
         if(requestedMode!==40||(defaultEntry&&!practiceConfirmed))return false;
         board=selector.startStockCharacterSelect({canvas,ctx,chrome,contents,assist,map,loading,audio:selectionAudio,
-          ...(defaultEntry?boundedHomeSelection("练习模式","进入练习"):{}),
+          ...(defaultEntry?boundedHomeSelection("练习模式","进入练习",{rukia:homeGuard}):{}),
           mode:40,training,onBuiltBeforeAudio,onTrustedSelect:loading?()=>{
             void loading.audio.unlock();void training?.unlock();
             if(defaultEntry){delete status.dataset.cpuNotice;status.hidden=true;}

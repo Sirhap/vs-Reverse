@@ -10,15 +10,16 @@ import {createFirstJFx} from "./first-j-fx-playback.mjs";
 import {groundJumpFxSource} from "./original-stock-ground-jump-fx.mjs";
 
 export function startRukiaNarutoPracticePreview({
-  canvas,controls,hpOutput,playerHp,camera,stand,attack,jump,rukiaHurt,cue,effect,jumpFx,dispose,draw,guard=null,guardMedia=null,staminaOutput=null,
+  canvas,controls,hpOutput,playerHp,camera,stand,attack,jump,rukiaHurt,cue,effect,jumpFx,dispose,draw,guard=null,guardMedia=null,staminaOutput=null,training=null,getSfxGain,
 }){
   const allowGuard=!!guard;
-  let current=createStockRukiaNarutoPractice({idleChildFrame:stand.initialChildFrame,allowGuard});
+  let current=createStockRukiaNarutoPractice({idleChildFrame:stand.initialChildFrame,allowGuard,training:!!training});
   let ready=false,pending=[],rows=Object.freeze([]),painted=null,dust=[];
   const lifecycle=new AbortController();
-  const touch=bindSampledTouchControls(controls,{enabled:()=>ready,bufferTaps:false});
-  const input=bindLocalDuelInput(window,{touch,enabled:()=>ready});
-  const voices=createLocalRoundAudio({72:cue,58:effect.audio.swing,3:effect.audio.hit,...jumpFx.audio,...(allowGuard?{14:guardMedia.audio.contact}:{})},allowGuard?[72,58,3,7,17,14]:[72,58,3,7,17]);
+  const enabled=()=>ready&&!training?.paused();
+  const touch=bindSampledTouchControls(controls,{enabled,bufferTaps:false});
+  const input=bindLocalDuelInput(window,{touch,enabled});
+  const voices=createLocalRoundAudio({72:cue,58:effect.audio.swing,3:effect.audio.hit,...jumpFx.audio,...(allowGuard?{14:guardMedia.audio.contact}:{})},allowGuard?[72,58,3,7,17,14]:[72,58,3,7,17],{getSfxGain});
   const hit=createFirstJFx({frames:effect.frames,atlas:effect.atlas,hitType:2,
     guardFrames:guardMedia?.layout.contact,guardAtlas:guardMedia?.images.contact,
     play:id=>{if(id==="hit")voices.play(3);else if(id==="contact"&&allowGuard)voices.play(14);}});
@@ -42,12 +43,13 @@ export function startRukiaNarutoPracticePreview({
       }
       hit.draw(world);
     });
-    hpOutput.value=String(b.hp);playerHp.value=String(a.hp);if(staminaOutput)staminaOutput.value=String(a.energy);
+    if(hpOutput)hpOutput.value=String(b.hp);if(playerHp)playerHp.value=String(a.hp);if(staminaOutput)staminaOutput.value=String(a.energy);
     painted=Object.freeze({rukiaFrame:a.frame,narutoFrame:b.frame,rukiaX:a.x,narutoX:b.x,rukiaHp:a.hp,narutoHp:b.hp,stamina:a.energy??null});
     if(pending.length){rows=Object.freeze([...rows,...pending].slice(-700));pending=[];}
   }
   const loop=createNativeLoop({
     onWorldStep({world,animation}){
+      if(training&&!training.beforeWorld(current,animation))return;
       const [p1,p2]=input.sample();
       if(animation)dust=dust.map(d=>({...d,age:d.age+1})).filter(d=>d.age<9);
       if(current.freeze<=1)camera=stepBattleCamera(camera,current.p1,current.p2);
@@ -77,22 +79,26 @@ export function startRukiaNarutoPracticePreview({
         p1:Object.freeze({x:a.x,y:a.y,facing:a.facing,frame:a.frame,pose:a.pose,phase:a.phase??null,hp:a.hp,vecX:a.vecX??0,energy:a.energy??null,defenseActive:!!a.defenseActive,defenseHiting:!!a.defenseHiting}),
         p2:Object.freeze({x:b.x,y:b.y,facing:b.facing,frame:b.frame,pose:b.pose,hp:b.hp,vecX:b.vecX??0}),
         held:Object.freeze({left:p1.left,right:p1.right,k:p1.jump,j:p1.attack,s:p1.down,p2J:p2.attack}),events:receipt.events,
-        contact:receipt.contact??null,fx:hit.witness()}));
+        contact:receipt.contact??null,...(training?{restore:receipt.restore}:{}),fx:hit.witness()}));
     },onPaint:paint,onResetInput:input.reset,
   });
-  Object.defineProperty(window,"bvnRukiaNarutoPracticeEvidence",{configurable:false,get:()=>Object.freeze({
+  const read=()=>Object.freeze({
     scope:allowGuard?"signed-rukia-naruto-two-seat-guard":"signed-rukia-naruto-two-seat-practice",combatRosterAdmission:false,painted,rows,
     actors:Object.freeze(["rukia","naruto"]),manifests:Object.freeze({stand:stand.manifest,attack:attack.manifest,
       jump:jump.manifest,hurt:rukiaHurt.manifest,...(allowGuard?{guard:guard.manifest}:{})}),
-  })});
-  function sync(){ready=!document.hidden;touch.setEnabled(ready);if(ready)loop.resume();else loop.pause();}
-  controls.querySelector('[data-key="Numpad1"]').hidden=false;controls.hidden=false;playerHp.hidden=false;
+  });
+  if(!training)Object.defineProperty(window,"bvnRukiaNarutoPracticeEvidence",{configurable:false,get:read});
+  training?.bind({resetInput:input.reset,setPaused:open=>touch.setEnabled(ready&&!open)});
+  function sync(){ready=!document.hidden;touch.setEnabled(enabled());if(ready)loop.resume();else loop.pause();}
+  controls.querySelector('[data-key="Numpad1"]').hidden=false;controls.hidden=false;if(playerHp)playerHp.hidden=false;
   if(allowGuard){controls.querySelector('[data-key="KeyS"]').hidden=false;staminaOutput.hidden=false;}
   canvas.setAttribute("aria-label","BVN 3.3 露琪亚义骸与鸣人 双席普攻练习");
   document.addEventListener("visibilitychange",sync,{signal:lifecycle.signal});
-  window.addEventListener("pagehide",e=>{
-    if(e.persisted)return;
-    ready=false;loop.pause();touch.teardown();input.teardown();voices.destroy();dispose();lifecycle.abort();
-  },{signal:lifecycle.signal});
+  function teardown(){
+    if(lifecycle.signal.aborted)return;
+    lifecycle.abort();ready=false;loop.pause();touch.teardown();input.teardown();voices.destroy();dispose();
+  }
+  window.addEventListener("pagehide",e=>{if(!e.persisted)teardown();},{signal:lifecycle.signal});
   paint();sync();
+  return Object.freeze({dispose:teardown,read});
 }

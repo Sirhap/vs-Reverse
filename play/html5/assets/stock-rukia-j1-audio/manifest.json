@@ -1,0 +1,23 @@
+{
+  "schema": "bvn33-stock-rukia-j1-audio/v1",
+  "source": {
+    "sha256": "2989b595111317dbbb08d9e7c587f9950f6d6a87be6988ca0ea6158fd39fcd0a",
+    "outerFrame": 2,
+    "actorId": 499,
+    "frame": 153,
+    "event": "StartSound",
+    "soundId": 72
+  },
+  "swing": {
+    "file": "rukia-j1-swing.wav",
+    "soundId": 72,
+    "mimeType": "audio/wav",
+    "rate": 44100,
+    "channels": 1,
+    "pcmFrames": 8064,
+    "swfSeekSamples": 0,
+    "sourceMp3Sha256": "369de2228ca3bf2d5f1da9b046b106a1f4e994dd9a0e7f69eb4846995b720826",
+    "byteLength": 16172,
+    "sha256": "aea0cc09bcad43244dcbcaa9de1776fa149b653f30a98132b05781d72ac92b29"
+  }
+}

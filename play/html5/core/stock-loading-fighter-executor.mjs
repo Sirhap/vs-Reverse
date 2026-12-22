@@ -1,3 +1,4 @@
+import {isOriginalRukiaTrainingResource} from "./original-rukia-training-resources.mjs";
 // Native resources for the scoped stock Mode21/22/40 Ichigo/Naruto queue.
 // Later-stage behavior and rematch are not admitted.
 import { isVerifiedOriginalWalkPack, findOriginalWalkCell } from "./original-walk-pack.mjs";
@@ -40,16 +41,18 @@ export function ownsStockBattleLoadingReceipts(resources,receipts){
 }
 export const isVerifiedStockBattleResources=resources=>ownedBattleResources.has(resources);
 const mapRoles=Object.freeze(["background","stage-geometry","foreground"]);
-const bgmLineup=Object.freeze([
+const defaultBgmLineup=Object.freeze([
   Object.freeze({id:"ichigo",url:"assets/bgm/ichigo.mp3",rate:1}),
   Object.freeze({id:"naruto",url:"assets/bgm/minren.mp3",rate:1}),
   Object.freeze({id:"map",url:"assets/bgm/city.mp3",rate:1}),
 ]);
+const rukiaBgmLineup=Object.freeze([Object.freeze({id:"rukia",url:"assets/bgm/bleach.mp3",rate:.7}),...defaultBgmLineup.slice(1)]);
 const garraRoles=Object.freeze(["actor-timeline","detached-attacker","actor-and-effect-audio","type5-contact-audio","portal-and-hit-effects","common-bisha"]);
 const konRoles=Object.freeze(["actor-timeline","actor-and-effect-audio","portal-and-bisha","owner-power-effects"]);
 const fixedSeatIdentity=Object.freeze({1:"ichigo",2:"naruto"});
 const roleIds=Object.freeze({
   ichigo:Object.freeze(["idle","walk","jump","first-j","second-j","standing-hurt"]),
+  rukia:Object.freeze(["idle","walk","jump","first-j","standing-hurt","hud-portrait"]),
   naruto:Object.freeze(["idle","walk","jump","first-j","ground-guard","standing-hurt"]),
 });
 
@@ -58,6 +61,7 @@ function isDrawable(packed,id){
 }
 
 function validateFighterPacks(id,packs){
+  if(id==="rukia")return isOriginalRukiaTrainingResource(packs?.rukia);
   if(!Object.hasOwn(roleIds,id)||!packs)return false;
   for(const key of ["walk","jump","basic","reciprocal"]){
     if(!guards[key](packs[key])||!isDrawable(packs[key],id))return false;
@@ -102,7 +106,7 @@ function validateGarraPacks(packs){
 function sameTrack(a,b){
   return a?.id===b.id&&a.url===b.url&&a.rate===b.rate;
 }
-function canonicalBgmJob(job){
+function canonicalBgmJob(job,bgmLineup){
   return Array.isArray(job.tracks)&&job.tracks.length===bgmLineup.length&&
     bgmLineup.every((track,i)=>sameTrack(job.tracks[i],track));
 }
@@ -141,11 +145,14 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
   const controller=new AbortController(), retained=new Set(), seen=new WeakSet(), receipts=[], handled=[], handledJobs=[];
   let active=null,stopped=null,queueTotal=null,fighterDispatched=0,assistDispatched=0,mapDispatched=0;
   let bgmDispatched=0,bgmTracksDispatched=0,claimed=false;
+  const admittedFighter=job=>job.id===fixedSeatIdentity[job.seat]||(mode===40&&job.seat===1&&job.id==="rukia");
+  const soundLineup=()=>receipts[0]?.id==="rukia"?rukiaBgmLineup:defaultBgmLineup;
   function retain(pack,keep){
     if(keep)retained.add(pack);
     else if(!retained.has(pack))pack.dispose?.();
   }
   function release(packs,{keep=false,isGarra=false,isMap=false}={}){
+    if(isOriginalRukiaTrainingResource(packs?.rukia)){retain(packs.rukia,keep);return;}
     if(isMap){
       if(isVerifiedOriginalMode21XianshiPack(packs))retain(packs,keep);
       return;
@@ -183,6 +190,7 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
     }catch{return Promise.resolve(null);}
   }
   async function runBgm(job){
+    const bgmLineup=soundLineup();
     let pending=requestBgm(bgmLineup[0]);
     const sounds=[];
     for(const [i,track] of bgmLineup.entries()){
@@ -251,13 +259,13 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
       (expectedKind==="fight-bgm"?job.id!==null:typeof job.id!=="string"||!job.id))return false;
     seen.add(job);
     queueTotal=event.total;
-    if(mode===40&&event.total!==6&&job.id===fixedSeatIdentity[job.seat]){
+    if(mode===40&&event.total!==6&&admittedFighter(job)){
       stop(job,"training-queue-not-ported");
       return true;
     }
     let load=loadFighterPacks;
     if(job.kind==="fight-bgm"){
-      if(!loadBgmTrack||!isVerifiedStockMapLoadingReceipt(receipts[4])||!canonicalBgmJob(job)){
+      if(!loadBgmTrack||!isVerifiedStockMapLoadingReceipt(receipts[4])||!canonicalBgmJob(job,soundLineup())){
         stop(job,"bgm-not-ported");
         return true;
       }
@@ -283,7 +291,7 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
       }
       assistDispatched++;
     }else{
-      if(job.id!==fixedSeatIdentity[job.seat]){
+      if(!admittedFighter(job)){
         stop(job,"fighter-not-ported");
         return true;
       }
@@ -301,7 +309,7 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
   function takeReady(loading){
     if(claimed||controller.signal.aborted||stopped||active||loading?.phase!=="ready-boundary"||
       loading.mode!==mode||loading.completed!==6||loading.total!==6||loading.activeJob!==null||
-      loading.fighters?.join(",")!=="ichigo,naruto"||loading.assists?.join(",")!=="kon,garra"||loading.mapId!=="xianshi"||
+      (loading.fighters?.length!==2||loading.fighters[0]!==receipts[0]?.id||loading.fighters[1]!=="naruto")||loading.assists?.join(",")!=="kon,garra"||loading.mapId!=="xianshi"||
       receipts.length!==6||handled.length!==6||!isVerifiedStockFighterLoadingReceipt(receipts[0])||
       !isVerifiedStockFighterLoadingReceipt(receipts[1])||!isVerifiedStockKonLoadingReceipt(receipts[2])||
       !isVerifiedStockGarraLoadingReceipt(receipts[3])||!isVerifiedStockMapLoadingReceipt(receipts[4])||
@@ -313,9 +321,9 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
     if(mode===40&&(!isStockMode40LoadingReady(loading)||loading.completedJobs.length!==6||loading.completedReceipts?.length!==6||
       handledJobs.some((job,i)=>job!==loading.completedJobs[i]||receipts[i]!==loading.completedReceipts[i])))return null;
     const [p1,p2,kon,garra,map,bgm]=handled;
-    if(p1.walk===p2.walk||p1.jump===p2.jump||!validateFighterPacks("ichigo",p1)||!validateFighterPacks("naruto",p2)||
+    if(p1.walk===p2.walk||p1.jump===p2.jump||!validateFighterPacks(loading.fighters[0],p1)||!validateFighterPacks("naruto",p2)||
       !validateKonPacks(kon)||!validateGarraPacks(garra)||!isVerifiedOriginalMode21XianshiPack(map)||
-      !bgmLineup.every((track,i)=>isVerifiedOriginalFightBgmTrack(bgm[i])&&sameTrack(bgm[i],track)))return null;
+      !soundLineup().every((track,i)=>isVerifiedOriginalFightBgmTrack(bgm[i])&&sameTrack(bgm[i],track)))return null;
     const ownership=[...retained];
     const granted=Object.freeze({mode,p1,p2,kon,garra,map,bgm,
       dispose(){if(ownedBattleResources.delete(granted))for(const pack of ownership)pack.dispose?.();}});

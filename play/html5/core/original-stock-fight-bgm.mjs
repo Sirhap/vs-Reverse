@@ -5,12 +5,14 @@ const unavailable=Object.freeze({state:"unavailable"}), audio=new WeakMap();
 const rows=Object.freeze({
   ichigo:Object.freeze({file:"ichigo.mp3",bytes:177087,frames:691200,
     sha:"82dcb3e4e9daee4ca4ceaeba5aa6460af4ca2665686bda5d2c40da5eca48db36"}),
+  rukia:Object.freeze({file:"bleach.mp3",bytes:179404,frames:658368,sampleRate:22050,rate:.7,
+    sha:"e89815b745d1a3ee809c88ded5d05fba6376b6ffebdafe52dfba21431de5aae8"}),
   naruto:Object.freeze({file:"minren.mp3",bytes:196985,frames:770688,
     sha:"e6a96cf53c1a936f7697ef9f2a27581ac5e072f80d65df2590a02e5b7fcdfb34"}),
   map:Object.freeze({file:"city.mp3",bytes:126247,frames:479808,
     sha:"18c8cfa46e6fc4501e3121beadeb0304989ce84e43572723fa086c02b31566f4"}),
 });
-const sampleRate=16000, channels=2;
+const channels=2;
 
 export const isVerifiedOriginalFightBgmTrack=pack=>audio.has(pack);
 export const getOriginalFightBgmBuffer=pack=>audio.get(pack);
@@ -21,7 +23,8 @@ export async function loadOriginalFightBgmTrack(track){
   if(!Object.hasOwn(rows,track?.id)||root.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||
       !globalThis.OfflineAudioContext)return unavailable;
   const {id,url,rate}=track, source=rows[id];
-  if(url!==`assets/bgm/${source.file}`||rate!==1)return unavailable;
+  const sampleRate=source.sampleRate??16000;
+  if(url!==`assets/bgm/${source.file}`||rate!==(source.rate??1))return unavailable;
   try{
     const data=await readWinnerAssetBytes(new URL(source.file,root),"audio/mpeg",source.bytes);
     if(data.length!==source.bytes||await winnerDigest(data)!==source.sha)return unavailable;

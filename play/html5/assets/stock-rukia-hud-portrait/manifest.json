@@ -1,0 +1,34 @@
+{
+  "schema": "bvn33-rukia-gigai-fight-portrait/v1",
+  "source": {
+    "mainSha256": "5ddf9410af93872c2b988af81e2580d466cc0f87d5e885198687f129cc00ba3e",
+    "fighterXml": "assets/config/fighter.xml",
+    "fighterXmlSha256": "b8efb5cc17d84f3215988b9a0cc689b0cd7401fdeafb0430463633bbe25c2624",
+    "fighterId": "rukia",
+    "startFrame": 1,
+    "actorId": 499,
+    "comicType": 0
+  },
+  "asset": {
+    "id": "portrait-rukia",
+    "file": "portrait-rukia.png",
+    "member": "assets/face/rukia_m.png",
+    "byteLength": 2498,
+    "sha256": "5111093e2553cc32d62affcc66b831eb07f1a6d482010b7be47342b355896c62",
+    "rgbaSha256": "fee0616920adff606fde28a8f3c8b1020ebd724876cd655b98366d4139efc5c7",
+    "width": 102,
+    "height": 64,
+    "origin": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "hud": {
+    "maskSymbol": 113,
+    "maskedLayers": [
+      "portrait-back",
+      "portrait-rukia"
+    ],
+    "unmaskedTopLayer": "portrait-edge"
+  }
+}

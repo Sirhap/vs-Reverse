@@ -1,3 +1,4 @@
+import {loadOriginalRukiaTrainingResource} from "./original-rukia-training-resources.mjs";
 // Source-backed Mode40 loading pipeline. This bounded verified fixture has
 // no battle build authority and never substitutes unsupported roster choices.
 import * as assets from "./original-loading-chrome.mjs";
@@ -17,12 +18,12 @@ import {loadOriginalMode21GarraPacks} from "./original-mode21-garra-resources.mj
 import {loadOriginalMode21XianshiPack} from "./original-mode21-xianshi-resources.mjs";
 import {loadOriginalFightBgmTrack} from "./original-stock-fight-bgm.mjs";
 
-function admitChoice(choice){
+function admitChoice(choice,allowRukia){
   return choice?.mode===40&&choice.mapId==="xianshi"&&choice.fighters?.length===2&&
-    choice.fighters[0]==="ichigo"&&choice.fighters[1]==="naruto"&&choice.assists?.length===2&&
+    (choice.fighters[0]==="ichigo"||(allowRukia&&choice.fighters[0]==="rukia"))&&choice.fighters[1]==="naruto"&&choice.assists?.length===2&&
     choice.assists[0]==="kon"&&choice.assists[1]==="garra";
 }
-export async function loadOriginalTrainingLoadingBoundary(ctx){
+export async function loadOriginalTrainingLoadingBoundary(ctx,{allowRukia=false}={}){
   const [chrome,labels,model,sound,transition]=await Promise.all([
     assets.loadOriginalLoadingChrome(),panels.loadOriginalLoadingSelectionPanels(),catalog.loadOriginalLoadingCatalog(),
     audioSource.loadOriginalLoadingAudio(),transitions.loadStockSettlementTransition(transitions.TRANSITION_PIN),
@@ -40,8 +41,8 @@ export async function loadOriginalTrainingLoadingBoundary(ctx){
   if(!motionApi.isVerifiedOriginalLoadingMotion(motion)){dispose();return null;}
   const audio=createStockLoadingAudio(sound);
   return Object.freeze({
-    chrome,panels:labels,catalog:model,state,transfer,motion,audio,admitChoice,
-    resources:Object.freeze({create:createStockLoadingFighterExecutor,load:loadOriginalMode21FighterPacks,loadKon:loadOriginalMode21KonPacks,
+    chrome,panels:labels,catalog:model,state,transfer,motion,audio,admitChoice:choice=>admitChoice(choice,allowRukia),
+    resources:Object.freeze({create:createStockLoadingFighterExecutor,load:job=>job.id==="rukia"?loadOriginalRukiaTrainingResource(job):loadOriginalMode21FighterPacks(job),loadKon:loadOriginalMode21KonPacks,
       loadGarra:loadOriginalMode21GarraPacks,loadMap:loadOriginalMode21XianshiPack,loadBgm:loadOriginalFightBgmTrack}),
     draw:drawStockLoadingEntrance,
     paintTransition(overlay){

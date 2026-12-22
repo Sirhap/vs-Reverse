@@ -1,6 +1,7 @@
 // Private sequential two-seat practice, not a battle/roster admission.
 // Rukia walks, jumps in place and uses neutral J1. Naruto is stationary
 // except for original J1 and hurt displacement; collision is stand-only.
+import {createStockTrainingRestoreState,stepStockTrainingRestore} from "./stock-training-restore.mjs";
 import {createStockRukiaWalk,stepStockRukiaWalk} from "./stock-rukia-walk.mjs";
 import {createStockRukiaJump,stepStockRukiaJump} from "./stock-rukia-jump.mjs";
 import {enterStockRukiaJ1,stepStockRukiaJ1,resolveStockRukiaJ1Contact} from "./stock-rukia-j1.mjs";
@@ -31,12 +32,14 @@ function lab(p1,fields){
   return publicState;
 }
 
-export function createStockRukiaNarutoPractice({idleChildFrame=1,allowGuard=false}={}){
+const trainingSeat=(hp,qi,mode)=>({hp,hpMax:1000,qi,fzqi:100,actionState:mode==="hurt"?21:0});
+export function createStockRukiaNarutoPractice({idleChildFrame=1,allowGuard=false,training=false}={}){
   const y=stage.playerBottom;
   const p1=createStockRukiaWalk({x:stage.p1pos.x,y,facing:1,idleChildFrame});
   const p2=freeze({...createStockWalk("naruto",{x:stage.p2pos.x,y,facing:-1}),hp:1000,alive:true,
     inAir:false,actionState:0,actionLabel:"站立"});
-  return lab(p1,{p2,p1Hp:1000,p2Hp:1000,allowGuard:allowGuard===true,p1Energy:100,p1Qi:0,p1EnergyCooldown:0,p1GuardGrace:0,p1Mode:"walk",p2Mode:"idle",p1Warm:false,p2Warm:false,
+  const recovery=training?createStockTrainingRestoreState({p1:trainingSeat(1000,0),p2:trainingSeat(1000,0)}):null;
+  return lab(p1,{p2,restore:recovery?.state??null,p1Hp:1000,p2Hp:1000,allowGuard:allowGuard===true,p1Energy:100,p1Qi:recovery?.receipt.seats.p1.qi??0,p1EnergyCooldown:0,p1GuardGrace:0,p1Mode:"walk",p2Mode:"idle",p1Warm:false,p2Warm:false,
     p1JustResumed:false,p1J:false,p1K:false,p2J:false,freeze:0,tick:0});
 }
 export const isStockRukiaNarutoPracticeReceipt=row=>receipts.has(row);
@@ -197,7 +200,16 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
     if(req2)events.push(event("blocked",2,{reason:worldRan?"hitstop":"world-stopped"}));
   }
 
-  const s=lab(p1,{p2,p1Hp,p2Hp,p1Mode,p2Mode,p1Warm,p2Warm,p1JustResumed,p1J,p1K,p2J,
+  const recovery=old.restore?stepStockTrainingRestore(old.restore,{
+    p1:trainingSeat(p1Hp,p1Qi,p1Mode),p2:trainingSeat(p2Hp,300,p2Mode),
+  },{worldRan:running}):null;
+  if(recovery){
+    p1Hp=recovery.receipt.seats.p1.hp;p1Qi=recovery.receipt.seats.p1.qi;
+    p2Hp=recovery.receipt.seats.p2.hp;
+    // Keep the branded attack state intact; HP restoration lands after the hurt callback.
+    if(p2.hp!==p2Hp){const prev=p2;p2=freeze({...p2,hp:p2Hp});if(narutoAttacks.has(prev))narutoAttacks.add(p2);}
+  }
+  const s=lab(p1,{p2,restore:recovery?.state??null,p1Hp,p2Hp,p1Mode,p2Mode,p1Warm,p2Warm,p1JustResumed,p1J,p1K,p2J,
     allowGuard:old.allowGuard,p1Energy,p1Qi,p1EnergyCooldown,p1GuardGrace,
     freeze:freezeCount,tick:old.tick+1});
   const receipt=own(receipts,{type:"stock-rukia-naruto-practice",tick:s.tick,worldRan:running,freeze:s.freeze,
@@ -205,6 +217,6 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
       idleChildFrame:p1.idleChildFrame??null,vecX:p1.vecX,vecY:p1.vecY??0,hitGap:p1.hitGap??0,
       energy:p1Energy,energyCooldown:p1EnergyCooldown,defenseActive:p1.defenseActive===true}),
     p2:freeze({x:p2.x,y:p2.y,facing:p2.facing,mode:p2Mode,frame:p2.frame,pose:p2.pose,hp:p2Hp,vecX:p2.vecX}),
-    contact,footstepFrame,spend,events:freeze(events)});
+    contact,footstepFrame,spend,...(recovery?{restore:recovery.receipt}:{}),events:freeze(events)});
   return freeze({state:s,receipt});
 }
