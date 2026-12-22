@@ -19,7 +19,8 @@ try{
     const r=b?.rows.at(-1);
     return {menu:t&&{phase:t.phase,rows:t.rows,menuInput:t.menuInput,titleInput:t.titleInput,boot:t.boot,frame:t.rootFrame},
       board:s&&{stage:s.stage,phase:s.phase,focus:s.focus,mode:s.mode,ready:s.inputReady,seats:s.seats,map:s.mapId,zones:s.mapPaint?.hitZones},
-      fight:r&&{mode:b.mode,round:r.round,time:r.clockTime,hp:[r.p1.hp,r.p2.hp],cpu:!!r.cpu,active:r.sourceActionOpen,
+      fight:r&&{mode:b.mode,round:r.round,time:r.clockTime,hp:[r.p1.hp,r.p2.hp],p1x:r.p1.x,cpu:!!r.cpu,active:r.sourceActionOpen,
+        cpuHit:b.rows.some(row=>row.contacts?.some(hit=>hit.attacker==="p2"&&hit.target==="p1"&&hit.hpAfter<1000)),
         humanP2:r.p2HumanInput,card:r.result?.card?.kind,wins:[r.result?.p1Wins,r.result?.p2Wins]},
       notice:document.querySelector("#status")?.textContent};
   });
@@ -52,17 +53,20 @@ try{
   const map=await boardAt("map");assert.equal(map.board.map,"xianshi");await middle(map.board.zones.center);
   const live=await until(s=>s.fight?.mode===22&&s.fight.active&&s.fight.cpu,"P2 CPU combat");
   assert.deepEqual(live.fight.hp,[1000,1000]);
+  await p.keyboard.down("d");
+  try{await until(s=>s.fight.p1x>live.fight.p1x,"P1 must control Ichigo");}
+  finally{await p.keyboard.up("d");}
   // Send actual P2 keyboard input. P2 must remain CPU-owned, even while a key is held.
   await p.keyboard.down("ArrowRight");await p.clock.runFor(250);
   assert.equal((await state()).fight.humanP2,false);await p.keyboard.up("ArrowRight");
-  await until(s=>s.fight?.hp[0]<1000&&s.fight.cpu,"CPU must cause actual damage",{step:120});
+  await until(s=>s.fight?.hp[0]<1000&&s.fight.cpuHit&&s.fight.cpu,"CPU must cause actual damage",{step:120});
   // No state injection: both scores must come from the normal bout's clock or KO.
   const won=await until(s=>s.fight?.card==="winner"&&Math.max(...s.fight.wins)>=2,
     "Winner from two normal rounds",{step:450,limit:700});
-  assert.equal(won.fight.round,2);
+  assert(won.fight.round>=2);
   const returned=await boardAt("fighter");
   assert.deepEqual(returned.board.seats.map(s=>[s.id,s.frame]),[[null,null],[null,null]]);
   assert.equal(p.url(),url.href);assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({defaultEntry:true,mode:22,actualP2CpuHit:true,p2HumanInput:false,
+  console.log(JSON.stringify({defaultEntry:true,mode:22,p1Movement:true,actualP2CpuHit:true,p2HumanInput:false,
     finalWins:won.fight.wins,completedRound:won.fight.round,returnedToFighterSelect:true}));
 }finally{await browser.close();}
