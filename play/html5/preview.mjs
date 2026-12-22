@@ -39,6 +39,9 @@ const status = document.querySelector("#asset-status");
 const CPU_PREVIEW_NOTICE="当前可用：移动、跳跃、普攻、O 召唤魂。防御、普通技能和爆气暂未接入。";
 const CPU_PREPARING_NOTICE="正在准备对战素材，完成后会自动进入选人。返回或选择其他菜单项可取消。";
 const CPU_UNAVAILABLE_NOTICE="暂时无法进入对战电脑。可以返回菜单进入练习，或刷新后重试。";
+const LOCAL_PREPARING_NOTICE="正在准备双人对战素材，完成后进入选人。选择其他菜单项可取消。";
+const LOCAL_UNAVAILABLE_NOTICE="双人对战素材未就绪。可以重新选择双人对战，或进入练习。";
+const LOCAL_SELECTION_NOTICE="双人对战：P1 一护、P2 鸣人，援助为魂和我爱罗，地图为现世。";
 const PRACTICE_PREPARING_NOTICE="正在准备练习素材，请稍后再次选择「练习」。";
 const PRACTICE_READY_NOTICE="练习素材已准备好，请再次选择「练习」。";
 const PRACTICE_UNAVAILABLE_NOTICE="暂时无法进入练习，可以返回菜单或刷新后重试。";
@@ -910,6 +913,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
         status.textContent="原版开场素材未能加载或通过校验，暂时无法进入游戏。";
       return;
     }
+    let sharedMatchReady;
     let selector,chrome,contents,mapSkins,maps,assistants,assist,map,selectionAudio;
     let loading,training,preparedReturnAudio,preparedCpu,board,confirmedCpu=false,pendingCpu=null,cpuAudioContext=null;
     function cancelCpuEntry(){
@@ -928,7 +932,20 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
     }
     let preparingCpu=defaultEntry,preparingPractice=defaultEntry,practiceReady=false,practiceConfirmed=false;
     const sceneLifecycle=new AbortController();
-    const dispose=()=>{sceneLifecycle.abort();cancelCpuEntry();preparedReturnAudio?.destroy();preparedCpu?.dispose();selectionAudio?.destroy();
+    const localLane=homeGuard?(await import("./core/stock-home-local-route.mjs")).createHomeLocalRoute({
+      alive:()=>!sceneLifecycle.signal.aborted&&!board,
+      prepare:async()=>await sharedMatchReady&&!sceneLifecycle.signal.aborted?loadCombatPreview("cpu-cold",new URLSearchParams("local-ko-reopen=original"),{
+        prepareLocal:true,sharedSelection:{chrome,contents,assistants,mapSkins,maps}}):null,
+      reserve(){const Audio=globalThis.AudioContext??globalThis.webkitAudioContext;
+        try{if(Audio){const ctx=new Audio();void ctx.resume().catch(()=>{});return ctx;}}catch{}return null;},
+      onNotice:id=>showCpuNotice(id==="preparing"?LOCAL_PREPARING_NOTICE:LOCAL_UNAVAILABLE_NOTICE),
+      open(route,onBuiltBeforeAudio,preparedContext){
+        board=route.open({requestedMode:21,onBuiltBeforeAudio,preparedContext});
+        if(board)showCpuNotice(LOCAL_SELECTION_NOTICE);
+        return !!board;
+      },
+    }):null;
+    const dispose=()=>{sceneLifecycle.abort();localLane?.dispose();cancelCpuEntry();preparedReturnAudio?.destroy();preparedCpu?.dispose();selectionAudio?.destroy();
       training?.dispose();loading?.dispose();for(const p of [pack,chrome,contents,mapSkins,maps,assistants,cold])p?.dispose?.();};
     async function prepareSelection(){
       const [selectChrome,selectorApi,assistMedia,assistState,selectPaint,mapChrome,mapMedia,mapState,mapPaint]=await Promise.all([
@@ -1092,7 +1109,9 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
       return true;
     }
     async function prepareDefaultModes(){
-      const selection=await prepareSelection().catch(()=>false);
+      const selectionPending=prepareSelection().catch(()=>false);
+      sharedMatchReady=selectionPending.then(ok=>ok&&!sceneLifecycle.signal.aborted?loadStandingScene(sceneLifecycle.signal):false).catch(()=>false);
+      const selection=await selectionPending;
       if(sceneLifecycle.signal.aborted){dispose();return;}
       const finishCpuPreparation=route=>{
         preparingCpu=false;
@@ -1104,7 +1123,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
         cancelCpuEntry();showCpuNotice(CPU_UNAVAILABLE_NOTICE);
       };
       // Neither preparation may draw on, or take input from, the title.
-      if(selection)void loadStandingScene(sceneLifecycle.signal).then(ok=>ok&&!sceneLifecycle.signal.aborted?loadCombatPreview("cpu-flow",new URLSearchParams(),{
+      if(selection)void sharedMatchReady.then(ok=>ok&&!sceneLifecycle.signal.aborted?loadCombatPreview("cpu-flow",new URLSearchParams(),{
         prepareCpu:true,sharedSelection:{chrome,contents,assistants,mapSkins,maps},
       }):null).then(finishCpuPreparation,()=>finishCpuPreparation(null));
       else finishCpuPreparation(null);
@@ -1130,13 +1149,16 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
     status.hidden = true;
     canvas.hidden = false;
     titleHost.startStockTitleMenuPreview({canvas,ctx,pack:titlePack,audio:titleAudio,cold,settingsPack,volumePrefs:homePrefs,touch:params.get("touch-menu")==="original",
-      allowTraining:true,allowCpu:defaultEntry,reentrant:true,initialImage,initialMusicStarted:!!carriedTitleAudio,
+      allowTraining:true,allowCpu:defaultEntry,allowLocal2P:!!localLane,reentrant:true,initialImage,initialMusicStarted:!!carriedTitleAudio,
       unlockNext(){
         if(!defaultEntry){void selectionAudio.unlock();void loading?.audio.unlock();void training?.unlock();}
       },
-      onMenuNavigation:cancelCpuEntry,
+      onMenuNavigation(){cancelCpuEntry();localLane?.cancel();
+        if(status.textContent===LOCAL_PREPARING_NOTICE||status.textContent===LOCAL_UNAVAILABLE_NOTICE){delete status.dataset.cpuNotice;status.hidden=true;}
+      },
       unlockMode(requestedMode){
         if(!defaultEntry)return;
+        if(requestedMode===21){localLane?.confirm();return;}
         if(requestedMode===22){
           confirmedCpu=true;
           if(preparedCpu)preparedCpu.unlock();
@@ -1164,6 +1186,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
       },
       openCpu({requestedMode,onBuiltBeforeAudio}){
         if(board)return false;
+        if(requestedMode===21)return localLane?.open(onBuiltBeforeAudio)??false;
         if(requestedMode===22){
           if(!confirmedCpu)return false;
           confirmedCpu=false;
@@ -1190,7 +1213,8 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
   }
   return loadCombatPreview(mode,params);
 
-  async function loadCombatPreview(mode,params,{prepareCpu=false,sharedSelection=null}={}){
+  async function loadCombatPreview(mode,params,{prepareCpu=false,prepareLocal=false,sharedSelection=null}={}){
+  const preparing=prepareCpu||prepareLocal;
   if(prepareCpu)for(const key of ["cpu-continuous","cpu-time-result","cpu-ground-j-ko","cpu-series-reselect"])params.set(key,"original");
   const publicCpuSelection=prepareCpu?{
     ...boundedHomeSelection("对战电脑","开始对战"),
@@ -1198,13 +1222,14 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
       if(status.textContent!==cpuSelectionNotice)showCpuNotice(cpuSelectionNotice);
     },
   }:null;
+  const publicLocalSelection=prepareLocal?boundedHomeSelection("双人对战","开始双人对战"):null;
   const cpuCold=mode==="cpu-cold";
   const volumeApi=cpuCold?await import("./core/stock-volume-prefs.mjs"):null;
   const storage=()=>globalThis.localStorage;
   let currentVolumes=volumeApi?.loadStockVolumePrefs(storage)??{soundVolume:.7,bgmVolume:.7};
-  const activeVolumes=()=>prepareCpu&&homePrefs?homePrefs.read():currentVolumes;
+  const activeVolumes=()=>preparing&&homePrefs?homePrefs.read():currentVolumes;
   const getSfxGain=()=>activeVolumes().soundVolume,getMusicGain=()=>activeVolumes().bgmVolume;
-  const volumePrefs=prepareCpu&&homePrefs?homePrefs:volumeApi?{
+  const volumePrefs=preparing&&homePrefs?homePrefs:volumeApi?{
     read:()=>currentVolumes,
     apply:values=>{
       currentVolumes=volumeApi.validateStockVolumePrefs(values);
@@ -1280,7 +1305,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
           j2Module.isVerifiedOriginalSecondJPack(j2) && guardModule.isVerifiedOriginalNarutoGuardPack(guard) &&
           fxModule.isVerifiedOriginalFirstJFx(effect) && hudModule.isVerifiedOriginalBattleHud(hud))) return;
       const controls = document.querySelector("#local-duel-controls");
-      const sounds = !prepareCpu&&player.createFirstJAudio({ ...effect.audio, ...guard.audio },
+      const sounds = !preparing&&player.createFirstJAudio({ ...effect.audio, ...guard.audio },
         [[window, "keydown"], [controls, "pointerdown"]],
         params.get("kon-guard")==="original"?["KeyJ","KeyO"]:["KeyJ"]);
       const fightAudio=[sounds];
@@ -1295,7 +1320,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
         narutoFxModule.loadOriginalNarutoJ1Fx({ expectedManifestSha256: NARUTO_J_FX_SHA256 }),
       ]);
       let narutoFx;
-      if (!prepareCpu&&reciprocalModule.isVerifiedOriginalLocal2pPack(reciprocalArt) &&
+      if (!preparing&&reciprocalModule.isVerifiedOriginalLocal2pPack(reciprocalArt) &&
           narutoFxModule.isVerifiedOriginalNarutoJ1Fx(narutoEffect)) {
         const audio = player.createFirstJAudio(narutoEffect.audio,
           [[window, "keydown"], [controls, "pointerdown"]],
@@ -1622,7 +1647,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
           }
           const zhao3PaintApi=prepareCpu&&homeGuard?await import("./core/local-naruto-zhao3.mjs"):null;
           const groundUPaintApi=prepareCpu&&homeGuard?await import("./core/stock-ichigo-ground-u-paint.mjs"):null;
-          const guardBreakMedia=homeGuard?await Promise.all([
+          const guardBreakMedia=homeGuard&&!prepareLocal?await Promise.all([
             import("./core/original-garra-effects.mjs"),import("./core/original-garra-hit-audio.mjs"),
           ]):null;
           const stagedKon=cpuPlayerKon?await import("./core/local-stock-kon-runtime.mjs"):null;
@@ -1745,7 +1770,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
                   if(volumePrefs){returnAudio.setMusicGain(getMusicGain());returnAudio.setSfxGain(getSfxGain());}
                   if(postLocal)postLocal.loading.audio.setMusicGain(getMusicGain());
                   return selector.startStockCharacterSelect({
-                    canvas,ctx,chrome,contents,assist,map,audio:returnAudio,
+                    canvas,ctx,chrome,contents,assist,map,audio:returnAudio,...publicLocalSelection,
                     onBuiltBeforeAudio(){exit=onBuiltBeforeAudio();},
                     ...(postLocal?{loading:postLocal.loading,rematch:rematch.withClock(null,()=>exit,"post21"),
                       onTrustedSelect(){postLocal.introActors.unlock();postLocal.music.unlock();postLocal.roundSound.unlock();
@@ -1818,7 +1843,9 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
                 }
               }
               const freshHud=painter.createLocalDuelHud(hud);
-              return runtime.startStockRematchIntroPreview({...handoff,...(initialCpu&&homeGuard?{onBuilt(){
+              return runtime.startStockRematchIntroPreview({...handoff,...(prepareLocal&&homeGuard?{onBuilt(){
+                handoff.onBuilt();showCpuNotice("双人对战：双方可移动、跳跃和普通攻击，使用已应用的玩家按键。");
+              }}:{}),...(initialCpu&&homeGuard?{onBuilt(){
                 handoff.onBuilt();
                 showCpuNotice([
                   "移动、跳跃、普攻；O 或「援」召唤魂。",
@@ -1845,13 +1872,13 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
             const mode=cpuCold&&requestedMode===21?21:cpuFlow?22:21;
             if(volumePrefs){audio.setMusicGain?.(getMusicGain());audio.setSfxGain?.(getSfxGain());loading?.audio.setMusicGain?.(getMusicGain());}
             if(preparedContext)void audio.unlock({preparedContext});
-            return selector.startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assist,map,loading,onBuiltBeforeAudio,...publicCpuSelection,
-              ...(preparedContext?{onTrustedSelect(){publicCpuSelection.onTrustedSelect();if(preparedContext){preparedContext=null;selection.unlock();}}}:{}),
+            return selector.startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assist,map,loading,onBuiltBeforeAudio,...publicCpuSelection,...publicLocalSelection,
+              ...(preparedContext?{onTrustedSelect(){publicCpuSelection?.onTrustedSelect();if(preparedContext){preparedContext=null;selection.unlock();}}}:{}),
               mode,rematch:mode===22?rematch?.withClock(null):cpuCold&&requestedMode===21?rematch?.withClock(null,null,21):verifiedSeries?rematch?.withClock(priorClock):null});
           }};
 
       }
-      if(prepareCpu)return selection;
+      if(preparing)return selection;
       if(cpuTitle){
         if(!selection)return notReady();
         const [media,title,audioApi]=await Promise.all([import("./core/original-stock-title-menu.mjs"),
@@ -1990,7 +2017,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
       draw: (camera, roster) => drawScene(camera, roster, atlas, walkModule.findOriginalWalkCell, jumpArt),
     });
   } catch {
-    if(prepareCpu)return;
+    if(preparing)return;
     // A missing add-on is not a missing static scene.
     document.querySelector("#walk-controls").hidden = true;
     document.querySelector("#attack-controls").hidden = true;

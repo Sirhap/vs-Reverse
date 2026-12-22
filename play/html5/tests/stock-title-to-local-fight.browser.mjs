@@ -5,8 +5,11 @@ import {writeFile} from "node:fs/promises";
 const {chromium}=createRequire(import.meta.url)("playwright");
 const url=new URL(process.env.BVN_PREVIEW_URL);
 assert(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(url.hostname));
-url.searchParams.set("mode","cpu-cold");
-url.searchParams.set("touch-menu","original");
+const home=process.env.BVN_MODE21_HOME==="1";
+if(home){assert(!url.search&&!url.hash);}else{
+  url.searchParams.set("mode","cpu-cold");
+  url.searchParams.set("touch-menu","original");
+}
 const keyed=process.env.BVN_MODE21_KEY_CONFIG==="1"?await import("./helpers/mode21-key-config.mjs"):null;
 const stage=label=>{if(process.env.BVN_TRACE_STAGE)console.error(label);};
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
@@ -78,6 +81,14 @@ try{
   assert.deepEqual(initial.focus,[0,9]);
   assert.deepEqual(initial.seats.map(seat=>seat.hidden),[false,false]);
   if(keyed)await keyed.checkMode21Selectors({p,board});
+  if(home){
+    await p.keyboard.down("d");await boardUntil(r=>r.focus[0]===1,"P1 could not browse unavailable fighter");
+    await p.keyboard.up("d");await p.clock.runFor(50);await p.keyboard.down("j");
+    const bounded=await boardUntil(r=>r.events.some(e=>e.type==="selection-boundary"&&e.id==="rukia"),"Missing real selection boundary");
+    assert.equal(bounded.seats[0].frame,null);assert.match(await p.locator("#asset-status").textContent(),/双人对战.*一护/);
+    await p.keyboard.up("j");await p.clock.runFor(45);await p.keyboard.down("a");await boardUntil(r=>r.focus[0]===0,"Return to Ichigo");
+    await p.keyboard.up("a");await p.clock.runFor(45);
+  }
   const hitBeforeSelection=await board();
   assert.deepEqual(hitBeforeSelection.seats.map(s=>s.frame),[null,null]);
   await p.keyboard.down("j");
@@ -102,11 +113,11 @@ try{
   await p.keyboard.up("Numpad1");
   assert.equal(garra.seats[1].id,"garra");
   const map=await boardUntil(r=>r.stage==="map"&&r.inputReady,"Original map selection missing");
-  assert.deepEqual([map.mode,map.fighters,map.assists,map.mapId],[21,["ichigo","naruto"],["kon","garra"],"random"]);
+  assert.deepEqual([map.mode,map.fighters,map.assists,map.mapId],[21,["ichigo","naruto"],["kon","garra"],home?"xianshi":"random"]);
   await p.keyboard.press("ArrowRight");await p.keyboard.press("Numpad1");
-  assert.equal((await board()).mapId,"random","P2 controlled shared map selection");
+  assert.equal((await board()).mapId,home?"xianshi":"random","P2 controlled shared map selection");
   const zone=async(z,id)=>pick(z.x+z.width/2,z.y+z.height/2,id);
-  await zone(map.mapPaint.hitZones.right,25);
+  if(!home)await zone(map.mapPaint.hitZones.right,25);
   const mapped=await boardUntil(r=>r.mapId==="xianshi","P1 did not choose Xianshi");
   await zone(mapped.mapPaint.hitZones.center,26);
   stage("loading");
