@@ -14,6 +14,8 @@ assert(["p1","p2"].includes(seat));
 url.searchParams.set("training-ground-dash","original-"+seat);
 const brakeCase=process.env.BVN_DASH_BRAKE;
 if(brakeCase)assert(["hit","miss"].includes(brakeCase)&&seat==="p2");
+const energyCase=process.env.BVN_DASH_ENERGY==="1";
+if(energyCase)assert.equal(seat,"p1");
 const airCase=process.env.BVN_AIR_DASH==="1";
 const wallCase=process.env.BVN_DASH_WALL;
 if(wallCase)assert(["map","camera"].includes(wallCase)&&seat==="p2"&&!brakeCase);
@@ -189,7 +191,11 @@ try{
   const other=seat==="p1"?"p2":"p1";
   const initialDash=await waitFight(r=>r&&r.overlayFrame===null&&r[seat].y===570&&r[other].y===570&&r[seat].frame===1&&r[other].frame===1&&r[seat].energy===100,
     "Source dash-enabled Training never reached normal grounded state");
-  if(airCase){
+  if(energyCase){
+    const {verifyDashEnergy}=await import("./helpers/verify-dash-energy.mjs");
+    await verifyDashEnergy(p,waitFight);
+    assert.deepEqual(errors,[]);
+  }else if(airCase){
     const {verifyAirDash}=await import("./helpers/verify-air-dash.mjs");
     await verifyAirDash(p,waitFight,seat);
     assert.deepEqual(errors,[]);

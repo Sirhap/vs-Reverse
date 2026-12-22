@@ -24,6 +24,14 @@ const event=(type,frame,a,seat)=>freeze({type,frame,x:a.x,y:a.y,facing:a.facing,
 const phase=(frame,p)=>frame===p.entry?"startup":frame<p.stop?"motion":frame<p.idle?"brake":"idle";
 const stageCamera=c=>({zoom:c.zoom,autoZoomMin:1,screenRect:c.targetRect});
 
+// FighterMain.hasEnergy(cost,true) permits one overdraft, not a cooldown lock.
+// A balance of exactly zero after paying is not an overdraft.
+function canSpend(actor,cost){return actor.energy>=cost||!actor.energyOverLoad;}
+function spend(actor,cost){
+  const balance=actor.energy-cost;
+  return {energy:Math.max(0,balance),energyOverLoad:actor.energyOverLoad||balance<0,energyCooldown:24};
+}
+
 function result(actor,d,events=empty){
   return freeze({actor,dash:freeze({seat:d.seat,fighter:actor.id,frame:d.frame,phase:d.phase,
     events:events===empty?empty:freeze(events)})});
@@ -58,8 +66,7 @@ function advanceTimeline(a,context,events){
     const idle={...createStockWalk(a.id,{x:a.x,y:a.y,facing:a.facing}),idleFacingTicks:1};
     a={...a,...idle,active:"move",move:createJumpPreviewState(idle),cachedBodyFrame:1,idleFrame:3,
       actionState:0,actionLabel:"站立",grounded:true,isDashing:false,isCross:false,canBeHit:true,isAllowBeHit:true,
-      gravityEnabled:true,isApplyG:true,dampingX:0,dampingY:0,justDefenseFrames:6,attackEvent:null,
-      dashUsed:true};
+      gravityEnabled:true,isApplyG:true,dampingX:0,dampingY:0,justDefenseFrames:6,attackEvent:null};
     events.push(event("dash-idle",frame,a,p.seat));
   }else a={...a,frame,cachedBodyFrame};
   return result(a,{seat:p.seat,frame,phase:phase(frame,p)},events);
@@ -89,29 +96,27 @@ export function stepStockGroundDash(actor,opponent,sample,context,{seat,cross=fa
   const jump=actor.move?.jumpState;
   if(actor.active==="move"&&jump?.horizontalAirGrant&&jump.jumpTimes>0&&
       context.actionEnabled!==false&&sample.dash&&!sample.down&&!sample.jump&&!sample.attack&&!sample.assist&&
-      (actor.energy>=30||!actor.energyOverLoad)){
+      canSpend(actor,30)){
     const physics=stepStockJumpPhysics({...jump,x:actor.x,y:actor.y},{camera:stageCamera(context.camera)});
     if(physics.inAir){
-      const energy=actor.energy-30;
       const a={...actor,x:physics.x,y:physics.y,inAir:true,grounded:false,isTouchBottom:false,
         platformContact:physics.platformContact,isTouchSide:physics.isTouchSide,airDash:true,
         move:{...actor.move,jumpState:{...physics,jumpTimes:0}},active:"dash",pose:"dash",
         frame:p.entry,cachedBodyFrame:null,actionState:15,actionLabel:"瞬步",attackEvent:null,swingFrame:null,
         vecX:0,vecY:0,dampingX:0,dampingY:0,isDashing:false,isCross:false,canBeHit:false,isAllowBeHit:false,
-        gravityEnabled:false,isApplyG:false,energy:Math.max(0,energy),energyOverLoad:energy<0||actor.energyOverLoad,
-        energyCooldown:24,dashCrossProof:false};
+        gravityEnabled:false,isApplyG:false,...spend(actor,30),dashCrossProof:false};
       return advanceTimeline(a,context,[event("dash-enter",p.entry,a,seat)]);
     }
   }
   if(actor.dashUsed||context.actionEnabled===false||sample.dash!==true||sample.down||sample.up||
-     sample.attack||sample.jump||sample.assist||actor.energy!==100||actor.energyCooldown!==0||actor.energyOverLoad||
-     !warmAnchor(actor,seat,nearProof?null:undefined)||!warmAnchor(opponent,3-seat,nearProof?null:undefined)||
+     sample.attack||sample.jump||sample.assist||!canSpend(actor,20)||
+     !warmAnchor(actor,seat,null)||!warmAnchor(opponent,3-seat,nearProof?null:undefined)||
      (nearProof&&(seat!==2||opponent.id!=="ichigo")))return null;
   // This proof starts with both seats warm and stationary, so spending the
   // admission wall's old vector really costs no movement.
   const a={...actor,active:"dash",pose:"dash",frame:p.entry,cachedBodyFrame:null,
     facing:direction(actor,sample),actionState:15,actionLabel:"瞬步",attackEvent:null,swingFrame:null,
     vecX:0,vecY:0,dampingX:0,dampingY:0,isDashing:false,isCross:false,canBeHit:false,isAllowBeHit:false,
-    gravityEnabled:false,isApplyG:false,energy:80,energyCooldown:24,dashUsed:true,dashCrossProof:nearProof};
+    gravityEnabled:false,isApplyG:false,...spend(actor,20),dashUsed:true,dashCrossProof:nearProof};
   return advanceTimeline(a,context,[event("dash-enter",p.entry,a,seat)]);
 }

@@ -72,3 +72,15 @@ test("held prior actor still gets independent snapshots; manual pause is no call
   assert.deepEqual(before.paintOrder.map(x=>x.frame),[35,35,35]);
   for(let i=0;i<10;i++)assert.deepEqual(clock.read(),before);
 });
+
+test("a renewed dash reuses the fading view's capture cadence rather than resetting its counter",()=>{
+  const {clock,receipt,actor}=fixture();
+  clock.consume(receipt("dash-launch",35,"motion"));
+  for(let i=0;i<5;i++)clock.advance(true,actor(37));
+  assert.equal(clock.read().oldestFirst.length,1); // Two callbacks since the last capture.
+  clock.consume(receipt("dash-idle",49,"idle"));
+  clock.advance(true,actor(1)); // Stopped effects fade without advancing capture cadence.
+  clock.consume(receipt("dash-launch",35,"motion"));
+  clock.advance(true,actor(35));
+  assert.equal(clock.read().oldestFirst.length,2);
+});

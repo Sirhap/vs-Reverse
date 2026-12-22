@@ -69,10 +69,12 @@ export function createStockGroundDashShadow({acceptReceipt}={}){
         receipt.events.some(e=>e?.type==="dash-launch"&&e.frame===35&&e.seat===p.seat);
       const idle=receipt.frame===49&&receipt.phase==="idle"&&
         receipt.events.some(e=>e?.type==="dash-idle"&&e.frame===49&&e.seat===p.seat);
-      if(launch&&!entered){
+      if(launch&&(!entered||finished)){
         consumed.add(receipt);
         owner=seal({seat:p.seat,fighterId:receipt.fighter,rgbOffset:p.rgbOffset});
-        entered=active=retained=true;addCounter=0;
+        // EffectCtrl restarts the retained view without resetting _addBpFrame.
+        if(!retained)addCounter=0;
+        entered=active=retained=true;finished=false;
         report("shadow-start",{seat:owner.seat,fighterId:owner.fighterId,frame:35,rgbOffset:owner.rgbOffset});
         return true;
       }

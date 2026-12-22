@@ -196,6 +196,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
       const partnerInput=dashWall?(allowGroundDashCross?{left:input.left,right:input.right,attack:input.attack}:{}):input;
       return hooks.stepActor(actor,opponent,partnerInput,context);
     }
+    if(actor.dashUsed&&!input.dash)actor={...actor,dashUsed:false};
     const d=(dashWall||!partnerHeld)?stepStockGroundDash(actor,opponent,input,context,{seat:groundDashSeat,cross:allowGroundDashCross}):null;
     if(d){
       dash=d.dash;dashWall=true;
