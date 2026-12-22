@@ -85,6 +85,13 @@ export function traceStockLevel6Neutral({cpu,target,moveFrame,fixture,tape,rng}=
   // dash is after skills and J. Don't substitute known J for another lane.
   const boundary=targetGuard?(assist?"assist":selectedCatch??blockingSkill??(dash&&!attack?"dash":null)):
     (dash?"dash":blockingSkill??selectedCatch);
+  // Ordinary first forms: renderFloorAction tries live catch grants first,
+  // then skill2/skill1, 招3, 招2, J, 招1. Dash does not preempt a skill.
+  // Do not promote another skill, an out-of-range draw or held guard/air.
+  const useZhao3=fixture.ordinaryZhao3===true&&!targetGuard&&!targetJump&&!selectedCatch&&
+    beforeGroundJ.find(key=>competingSkills.includes(key))==="zhao3";
+  if(useZhao3)return Object.freeze({draws:Object.freeze(draws),nextMoveFrame,downJump,boundary:null,
+    commands:Object.freeze({left,right,attack:false,zhao3:true})});
   // Unsupported competing decisions are detected and reported, never silently
   // interpreted as a legal stock walk/J command.
   return Object.freeze({draws:Object.freeze(draws),nextMoveFrame,downJump,boundary:boundary??null,

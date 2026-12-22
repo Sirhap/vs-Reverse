@@ -25,6 +25,8 @@ const active = Object.freeze({ body: ichigoBody, attack: k2 });
 const narutoIdle = readStockFirstJFrame("naruto", 1).body;
 const narutoHurt = markerRect([65536, 65582, -13, -478], [27927, 84608, -295, -537]);
 
+export const readIchigoSecondJHitVO = () => k2VO;
+
 /** Read actor-local bounds; the F162 callback immediately switches to idle. */
 export function readIchigoSecondJFrame(frame) {
   if (!Number.isInteger(frame) || frame < 144 || frame > 161) return null;

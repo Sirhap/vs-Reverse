@@ -1505,7 +1505,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
             const [executor,actor]=await Promise.all([import("./core/stock-loading-fighter-executor.mjs"),
               import("./core/original-mode21-fighter-resources.mjs")]);
             loading.resources={create:executor.createStockLoadingFighterExecutor,load:args=>actor.loadOriginalMode21FighterPacks({...args,ichigoGuard:prepareCpu&&homeGuard,
-              ichigoGroundU:prepareCpu&&homeGuard,ichigoGroundUContact:prepareCpu&&homeGuard})};
+              ichigoGroundU:prepareCpu&&homeGuard,ichigoGroundUContact:prepareCpu&&homeGuard,narutoZhao3:prepareCpu&&homeGuard})};
             if(params.get("loading-kon")==="original"){
               const kon=await import("./core/original-mode21-kon-resources.mjs");
               loading.resources.loadKon=kon.loadOriginalMode21KonPacks;
@@ -1603,6 +1603,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
               if(!third.result)return;
             }
           }
+          const zhao3PaintApi=prepareCpu&&homeGuard?await import("./core/local-naruto-zhao3.mjs"):null;
           const groundUPaintApi=prepareCpu&&homeGuard?await import("./core/stock-ichigo-ground-u-paint.mjs"):null;
           const guardBreakMedia=homeGuard?await Promise.all([
             import("./core/original-garra-effects.mjs"),import("./core/original-garra-hit-audio.mjs"),
@@ -1664,7 +1665,11 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
               const ichigoGuard=initialCpu&&homeGuard?byId.ichigo.ichigoGuard:null;
               const groundUPack=initialCpu&&groundUPaintApi?byId.ichigo.ichigoGroundU:null;
               const groundUPainter=groundUPack?groundUPaintApi.createIchigoGroundUPainter(groundUPack):null;
-              const liveAction={drawActor:groundUPainter?.drawActor,find:(id,label,frame,child)=>label==="ko-actor"?fightKo?.cardArt.actor[id].find(r=>r.frame===frame):
+              const zhao3Hurt=initialCpu&&fightKo?.cardArt?byId.ichigo.zhao3Hurt:null;
+              const skillFx=initialCpu?byId.naruto.zhao3Fx:null;
+              const zhao3Floor=initialCpu?byId.ichigo.zhao3Floor:null;
+              const zhao3Pack=zhao3Hurt&&skillFx&&zhao3Floor&&zhao3PaintApi?byId.naruto.narutoZhao3:null;
+              const liveAction={drawActor:(ctx,a)=>zhao3Pack&&zhao3PaintApi.paintNarutoZhao3(ctx,a,zhao3Pack,zhao3Hurt)||groundUPainter?.drawActor(ctx,a),find:(id,label,frame,child)=>label==="ko-actor"?fightKo?.cardArt.actor[id].find(r=>r.frame===frame):
                 label==="victory"?winnerArt.find(winnerArt.pack,id,frame,child):
                 label==="chain"?j2Module.findOriginalSecondJCell(byId[id].chain,id,frame):
                 label==="guard"?(id==="ichigo"?ichigoGuard?.frame(frame):guardModule.findOriginalNarutoGuardCell(byId[id].guard,frame)):
@@ -1708,8 +1713,12 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
                   play.ichigoGroundU={painter:groundUPainter,mainFloor:homeGuard,contactMedia,guardContact,guardBreak,guardZeroHpBreak,guardChipKo,
                     audio:audioFactory.createLocalRoundAudio(buffers,contactMedia?[1,6,16,22,...(guardContact?[26]:[]),84,87]:[84,87],{getSfxGain})};
                 }
+                if(zhao3Pack){
+                  const ids=[58,84,115],buffers=Object.fromEntries(ids.map(id=>[id,zhao3Pack.sound(id)]));
+                  play.narutoZhao3={pack:zhao3Pack,floorPack:zhao3Floor,floorAudio:audioFactory.createLocalRoundAudio(zhao3Floor.audio,[16,22],{getSfxGain}),fxPack:skillFx,fxAudio:audioFactory.createLocalRoundAudio(skillFx.audio,[2,9,26,27,31],{getSfxGain}),audio:audioFactory.createLocalRoundAudio({...buffers,...zhao3Hurt.audio},[...ids,2],{getSfxGain})};
+                }
                 if(initialCpu&&cpuFlowApi)play.cpuTrial=cpuFlowApi.createStockCpuOpeningTrial();
-                if(initialCpu&&cpuContinuousApi)play.cpuController=cpuContinuousApi.createStockCpuLiveNeutral({guardTarget:!!ichigoGuard,groundedJump:cpuGroundedJump,groundUGuard:play.ichigoGroundU?.guardContact===true,groundUGuardBreak:play.ichigoGroundU?.guardBreak===true,groundUGuardZeroHpBreak:play.ichigoGroundU?.guardZeroHpBreak===true,groundUGuardLethal:play.ichigoGroundU?.guardChipKo===true});
+                if(initialCpu&&cpuContinuousApi)play.cpuController=cpuContinuousApi.createStockCpuLiveNeutral({narutoZhao3:!!zhao3Pack,guardTarget:!!ichigoGuard,groundedJump:cpuGroundedJump,groundUGuard:play.ichigoGroundU?.guardContact===true,groundUGuardBreak:play.ichigoGroundU?.guardBreak===true,groundUGuardZeroHpBreak:play.ichigoGroundU?.guardZeroHpBreak===true,groundUGuardLethal:play.ichigoGroundU?.guardChipKo===true});
                 if(fightKo){
                   const controller=fightKo.api.createLocalKoRuntime({...fightKo,getsuga:play.ichigoGroundU?.guardChipKo===true?play.ichigoGroundU:null});
                   play.ko={...controller,drawShine:()=>controller.drawShine(ctx),drawCard:()=>controller.drawCard(ctx)};

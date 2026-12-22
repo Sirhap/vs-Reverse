@@ -1,6 +1,10 @@
 import {isOriginalRukiaTrainingResource} from "./original-rukia-training-resources.mjs";
 // Native resources for the scoped stock Mode21/22/40 Ichigo/Naruto queue.
 // Later-stage behavior and rematch are not admitted.
+import {isOriginalZhao3Floor} from "./stock-naruto-zhao3-floor.mjs";
+import {isVerifiedOriginalZhao3ContactFx} from "./original-zhao3-contact-fx.mjs";
+import {isVerifiedOriginalIchigoZhao3Hurt} from "./original-ichigo-zhao3-hurt.mjs";
+import {isOriginalNarutoZhao3} from "./original-naruto-zhao3.mjs";
 import { isVerifiedOriginalWalkPack, findOriginalWalkCell } from "./original-walk-pack.mjs";
 import { isVerifiedOriginalJumpPack, findOriginalJumpCell } from "./original-jump-pack.mjs";
 import { isVerifiedOriginalFirstJPack, findOriginalFirstJCell } from "./original-first-j-pack.mjs";
@@ -74,13 +78,16 @@ function validateFighterPacks(id,packs){
   if(!findOriginalWalkCell(packs.walk,id,"stand",1)||!findOriginalWalkCell(packs.walk,id,"walk",10)||
     !findOriginalJumpCell(packs.jump,id,54))return false;
   if(id==="ichigo"){
-    return (packs.ichigoGroundU==null||guards.ichigoGroundU(packs.ichigoGroundU))&&
+    return (packs.zhao3Floor==null||isOriginalZhao3Floor(packs.zhao3Floor))&&
+      (packs.zhao3Hurt==null||isVerifiedOriginalIchigoZhao3Hurt(packs.zhao3Hurt))&&
+      (packs.ichigoGroundU==null||guards.ichigoGroundU(packs.ichigoGroundU))&&
       (packs.ichigoGuard==null||guards.ichigoGuard(packs.ichigoGuard))&&
       guards.chain(packs.chain)&&isDrawable(packs.chain,id)&&
       Boolean(findOriginalFirstJCell(packs.basic,id,"attack",131)&&findOriginalSecondJCell(packs.chain,id,148)&&
         findOriginalLocal2pCell(packs.reciprocal,id,"hurt",777));
   }
-  return guards.guard(packs.guard)&&isDrawable(packs.guard,id)&&
+  return (packs.zhao3Fx==null||isVerifiedOriginalZhao3ContactFx(packs.zhao3Fx))&&
+    (packs.narutoZhao3==null||isOriginalNarutoZhao3(packs.narutoZhao3))&&guards.guard(packs.guard)&&isDrawable(packs.guard,id)&&
     Boolean(findOriginalLocal2pCell(packs.reciprocal,id,"attack",132)&&findOriginalNarutoGuardCell(packs.guard,1018)&&
       findOriginalFirstJCell(packs.basic,id,"hurt",1033));
 }

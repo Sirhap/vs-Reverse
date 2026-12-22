@@ -169,6 +169,12 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
 }
 
 export function localStockDrawable(actor) {
+  if(actor.active==="zhao3-interrupted")return {...actor,timeline:"hurt",visualFrame:actor.frame};
+  if(actor.active==="zhao3-hurt"||actor.active==="zhao3-fly"){
+    if(actor.frame>=777&&actor.frame<=789)return {...actor,timeline:"hurt",visualFrame:Math.min(784,actor.frame)};
+    if(actor.frame>=805&&actor.frame<=822)return {...actor,timeline:"ko-actor",visualFrame:actor.frame<814?805:814};
+  }
+  if(actor.active==="zhao3"&&actor.pose==="jump")return {...actor,timeline:"jump",visualFrame:actor.frame};
   if (actor.active === "move") return { ...jumpPreviewDrawable(actor.move, actor.idleFrame), x: actor.x, y: actor.y };
   if(actor.active==="ground-u-guard-break")return {...actor,timeline:"hurt",visualFrame:actor.frame};
   if(actor.active==="ground-u-fly"&&actor.frame===1)

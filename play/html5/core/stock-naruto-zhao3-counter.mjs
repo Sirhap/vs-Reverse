@@ -1,0 +1,76 @@
+// Ground J1/J2 against first-form Naruto's live 招3. Sample both directions
+// before changing either actor (GameMainLogicCtrler.checkHit).
+import {readStockFirstJFrame,readStockFirstJHitVO} from "./stock-first-j.mjs";
+import {readIchigoSecondJFrame,readIchigoSecondJHitVO,stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
+import {ownsCpuNarutoZhao3} from "./stock-cpu-naruto-zhao3.mjs";
+import {createStockJump,stepStockJumpPhysics} from "./stock-jump.mjs";
+import {createStockWalk} from "./stock-walk.mjs";
+import {createJumpPreviewState,resumeJumpAfterDash} from "./jump-preview-state.mjs";
+import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
+const interrupted=new WeakSet(),steelStamina=Symbol("stamina spent by steel");
+const cap=(a,n)=>({...a,qi:Math.min(300,(a.qi??0)+n)});
+export function sampleZhao3Counter(p1,p2,c){
+  if(c.mode!==22||!c.animation||c.timeoutHpLocked||c.suppressContacts||c.konOwnerBuff?.finished===false||
+     p1.id!=="ichigo"||p1.slot!=="p1"||!p1.alive||!p1.grounded||p1.inAir||p1.active!=="attack"||p1.actionState!==10||
+     p2.isTouchSide||p2.id!=="naruto"||p2.slot!=="p2"||!p2.alive||p2.active!=="zhao3"||p2.actionState!==11||
+     !ownsCpuNarutoZhao3(p2.zhao3State)||p2.zhao3State.frame!==p2.frame||p2.zhao3Cell?.frame!==p2.frame||
+     p1.cachedBodyFrame!==p1.frame||p2.cachedBodyFrame!==p2.frame||p2.hitGap>0||p2.canBeHit===false||p2.isAllowBeHit===false)return null;
+  const first=p1.actionLabel==="砍1",second=p1.actionLabel==="砍2";
+  if(!first&&!second)return null;
+  const attack=(first?readStockFirstJFrame("ichigo",p1.frame):readIchigoSecondJFrame(p1.frame))?.attack;
+  const box=stockSecondJIntersection(stockSecondJWorldRect(attack,p1),stockSecondJWorldRect(p2.zhao3Cell.body,p2));
+  if(!box)return null;
+  const vo=first?readStockFirstJHitVO("ichigo"):readIchigoSecondJHitVO(),power=vo.power;
+  const steel=p2.steel===true&&!p2.energyOverLoad,damage=steel?power*.65:power;
+  if(!(p2.hp>damage))return null; // Lethal variants require a different DIE/KO receipt.
+  const x=vo.hitx*p1.facing,y=vo.hity-(p2.inAir&&vo.hity<=0?3:0);
+  let victim={...p2,hp:p2.hp-damage,hitGap:4,canBeHit:false,isAllowBeHit:false};
+  if(steel){
+    const left=victim.energy-power*.4;
+    victim={...victim,energy:Math.max(0,left),energyMax:100,energyOverLoad:left<0,energyCooldown:24,[steelStamina]:true,
+      steelContactFlash:true,vec2X:x,vec2Y:vo.hity,damping2X:Math.abs(x*.1)*3,damping2Y:Math.abs(vo.hity*.1)*3};
+  }else{
+    const tag={};interrupted.add(tag);
+    victim={...victim,zhao3Counter:tag,zhao3State:null,zhao3Cell:null,steel:false,steelContactFlash:false,
+      active:"zhao3-interrupted",actionState:21,pose:"hurt",actionLabel:"被打",frame:1033,cachedBodyFrame:null,
+      hurtAge:0,hurtHold:Math.max(4,Math.round(vo.hurtTime/1000*30)+3),attackEvent:null,swingFrame:null,
+      isFighter:true,isApplyG:true,vecX:x,vecY:y,dampingX:.1,dampingY:.5,
+      gravity:p2.gravity??4,vec2X:p2.vec2X??0,vec2Y:p2.vec2Y??0,damping2X:p2.damping2X??0,damping2Y:p2.damping2Y??0};
+  }
+  const contact=Object.freeze({id:vo.id,hitVO:vo,sourceAction:"ichigo-j-vs-zhao3",kind:steel?"steel":"hit",
+    attacker:"p1",target:"p2",sourceFrame:p1.frame,hitType:vo.hitType,rawDamage:power,hpLost:damage,
+    hpBefore:p2.hp,hpAfter:victim.hp,hitRect:box,hitCenter:{x:box.x+box.width/2,y:box.y+box.height/2},
+    effectSoundId:steel?31:27});
+  return {p1:c.trackQi?cap(p1,power*.17):p1,p2:c.trackQi?cap(victim,power*.08):victim,contacts:[contact],freeze:steel?24:3};
+}
+export function combineZhao3Contacts(p1,p2,first,second){
+  if(!first||!second)return first??second;
+  return {p1:cap(second.p1,(first.p1.qi??0)-(p1.qi??0)),p2:cap(first.p2,(second.p2.qi??0)-(p2.qi??0)),
+    freeze:second.freeze,contacts:[...first.contacts,...second.contacts]};
+}
+export function stepSteelStamina(before,after,animation){
+  if(!before[steelStamina]||!after.alive||!animation)return after;
+  const alreadyAdvanced=before.energyCooldown!==after.energyCooldown||before.energy!==after.energy;
+  const next=alreadyAdvanced||before.active==="guard"||after.active==="guard"?after:
+    stepStockGuardEnergyAnimation({...after,actionState:before.actionState});
+  return {...next,actionState:after.actionState,[steelStamina]:next.energyCooldown>0||next.energy<next.energyMax};
+}
+export function stepInterruptedZhao3(prior,{animation,camera,tick}={}){
+  if(!interrupted.has(prior.zhao3Counter))return null;
+  const stage=camera?.targetRect?{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect}:camera;
+  const a=stepStockJumpPhysics(prior,{camera:stage});
+  a.grounded=!a.inAir;
+  if(!animation)return a;
+  const age=++a.hurtAge;
+  if(a.hitGap>0&&--a.hitGap===0)a.isAllowBeHit=a.canBeHit=true;
+  if(age<=a.hurtHold){a.frame=1033+Math.min(7,age);a.cachedBodyFrame=a.frame;return a;}
+  let move=createJumpPreviewState(createStockWalk("naruto",{x:a.x,y:a.y,facing:a.facing}));
+  if(a.inAir){
+    move=resumeJumpAfterDash(move,createStockJump("naruto",{x:a.x,y:a.y,facing:a.facing,inAir:true}),tick);
+    const vertical={gravity:a.gravity,vecY:a.vecY,dampingY:a.dampingY};
+    move={...move,actor:{...move.actor,...vertical},jumpState:{...move.jumpState,...vertical},
+      evidence:{...move.evidence,vecY:a.vecY,vy:a.vecY*.5,event:"hurt-resume"}};
+  }
+  return {...a,...move.actor,move,zhao3Counter:null,active:"move",actionLabel:a.inAir?"落":"站立",actionState:0,
+    canBeHit:false,isAllowBeHit:false,zhao3HurtResume:true,idleFrame:3,justDefenseFrames:6,cachedBodyFrame:move.actor.frame,grounded:!a.inAir,attackEvent:null,swingFrame:null};
+}

@@ -1,3 +1,4 @@
+import {ownsCpuNarutoZhao3} from "./stock-cpu-naruto-zhao3.mjs";
 import { intersectStockBodies, resolveStockBodyPush } from "./stock-body-push.mjs";
 import { readStockFirstJFrame, resolveStockFirstJContact } from "./stock-first-j.mjs";
 import { readIchigoSecondJFrame, readNarutoSecondJTargetBody, resolveStockSecondJContact } from "./stock-second-j.mjs";
@@ -10,12 +11,15 @@ import { applyStockKonOwnerPower } from "./stock-kon-owner-power.mjs";
 
 function body(actor) {
   if (actor.cachedBodyFrame !== actor.frame) return null;
+  if(actor.active==="zhao3"&&ownsCpuNarutoZhao3(actor.zhao3State))return actor.zhao3Cell?.body??null;
   if (actor.active === "guard" && (actor.id === "naruto" || actor.guardProfile === ICHIGO_GUARD_PROFILE))
     return readStockGuardBody(actor.frame, actor.guardProfile);
   if (actor.id === "ichigo") {
     // First-form #642 bdmn uses exactly the F1 matrix throughout F274–298.
     if(isStockIchigoGroundUAction(actor)&&actor.frame>=274&&actor.frame<=298)
       return readStockFirstJFrame("ichigo",1).body;
+    if((actor.active==="zhao3-hurt"||actor.active==="zhao3-fly")&&actor.frame>=777&&actor.frame<=789)
+      return readIchigoNarutoJ1TargetBody(778);
     if (actor.active === "hurt") return readIchigoNarutoJ1TargetBody(actor.frame);
     if (actor.actionLabel === "砍2") return readIchigoSecondJFrame(actor.frame)?.body ?? null;
     return readStockFirstJFrame(actor.id, actor.frame)?.body ??
@@ -24,7 +28,7 @@ function body(actor) {
   // For original #737, bdmn placement F35–48 is identical to F1.
   if (actor.dashCrossProof===true&&actor.active==="dash"&&actor.frame>=35&&actor.frame<=48)
     return readStockFirstJFrame(actor.id,1).body;
-  if (actor.active === "hurt" || actor.active === "ground-u-guard-break") return readNarutoSecondJTargetBody(actor.frame);
+  if (actor.active === "hurt" || actor.active === "zhao3-interrupted" || actor.active === "ground-u-guard-break") return readNarutoSecondJTargetBody(actor.frame);
   return readStockFirstJFrame(actor.id, actor.frame)?.body ??
     (actor.pose === "walk" ? readStockFirstJFrame(actor.id, 1).body : null);
 }

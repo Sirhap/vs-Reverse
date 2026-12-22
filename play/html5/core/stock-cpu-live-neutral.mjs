@@ -79,20 +79,24 @@ function samplePressure({target,cpu,moveFrame,held,rng,groundU=false}){
     commands:admit?Object.freeze({left,right,attack:false,down:true}):idle};
 }
 
-export function createStockCpuLiveNeutral({rng=Math.random,pressureGuard=false,groundedJump=false,meleeEvidence=false,guardTarget=false,groundUGuard=false,groundUGuardBreak=false,groundUGuardZeroHpBreak=false,groundUGuardLethal=false}={}){
+export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pressureGuard=false,groundedJump=false,meleeEvidence=false,guardTarget=false,groundUGuard=false,groundUGuardBreak=false,groundUGuardZeroHpBreak=false,groundUGuardLethal=false}={}){
   let moveFrame=0,commands=idle,commandsUsed=idle,lastDecision=null,contacts=0,phase="waiting";
-  let held=false;
+  let held=false,roundSeen=null;
   // Both proofs can share this controller. The pressure branch below owns
   // any active guard and never hands held defense to the airborne cohort.
   const trackJump=groundedJump;
   function reset(){
     commands=idle;phase="waiting";held=false;
-    if(lastDecision?.pressure||lastDecision?.jump||lastDecision?.attack)lastDecision=null;
+    if(narutoZhao3||lastDecision?.pressure||lastDecision?.jump||lastDecision?.attack)lastDecision=null;
   }
   return Object.freeze({
-    next({enabled}){
+    next({enabled,round}){
+      if(narutoZhao3&&Number.isInteger(round)){
+        if(roundSeen!==null&&roundSeen!==round){reset();moveFrame=0;contacts=0;}
+        roundSeen=round;
+      }
       if(!enabled){
-        if(pressureGuard||groundUGuard||trackJump||meleeEvidence||guardTarget)reset();
+        if(narutoZhao3||pressureGuard||groundUGuard||trackJump||meleeEvidence||guardTarget)reset();
         else commands=idle;
       }
       commandsUsed=commands;
@@ -190,7 +194,8 @@ export function createStockCpuLiveNeutral({rng=Math.random,pressureGuard=false,g
         [key,Boolean(intersectStockBodies(place(range,b),target))]));
       const sampled=traceStockLevel6Neutral({cpu:actor(b),target:actor(a),moveFrame,rng,
         fixture:{level:6,otherTargets:0,defenseWasHeld:false,targetCanBeHit:true,exactAuthoredGeometry:true,
-          inRange,breaksDefense,ordinaryJumpTarget:airborneTarget,ordinaryGuardTarget:warmGuardTarget}});
+          inRange,breaksDefense,ordinaryZhao3:narutoZhao3&&state.mode===22&&!airborneTarget&&!warmGuardTarget&&
+            !a.isTouchSide&&!b.isTouchSide&&a.hp>90&&b.hp>50&&groundUUnassisted,ordinaryJumpTarget:airborneTarget,ordinaryGuardTarget:warmGuardTarget}});
       // Against an ordinary airborne target, keep the source pursuit and K.
       // An earlier J candidate still prevents both without substituting a hit.
       commands=airborneTarget&&sampled?.commands?.attack?idle:sampled?.commands??idle;

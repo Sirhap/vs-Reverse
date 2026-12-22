@@ -23,6 +23,10 @@ function observe(p,errors){
 await withDefaultCpuFight(async({p,errors})=>{
   const {advance,rows}=observe(p,errors);
   await advance(16);
+  // Keep the ground-neutral observation separate from random close-range skill
+  // selection. Starting K immediately could skip every preceding neutral roll.
+  for(let i=0;i<95&&!rows().some(r=>r.decision?.jump?.reason==="height"&&!r.decision.commands.jump);i++)
+    await advance(33);
   // Jump from both stand-off and near distances, never force the CPU's random source or decision.
   for(let i=0;i<4;i++){
     await p.keyboard.down("k");await advance(75);await p.keyboard.up("k");await advance(625);
@@ -77,9 +81,21 @@ await withDefaultCpuFight(async({p,errors})=>{
     if(Math.abs(r.cx-r.x)<=37)break;
   }
   await p.keyboard.up("d");await advance(2300);
+  const stoppedAtMelee=r=>Math.abs(r.x-r.cx)<=40&&r.phase==="neutral"&&r.decision&&
+    !r.decision.commands.left&&!r.decision.commands.right;
+  // A legal CPU special may push P1 out of the ordinary J spacing before
+  // the first neutral roll there. Walk back into reach instead of assuming
+  // that a fixed number of wall callbacks includes that independent case.
+  let axis="";
+  for(let i=0;i<360&&!rows().some(stoppedAtMelee);i++){
+    const r=last(),dx=r.cx-r.x;
+    const next=Math.abs(dx)>34?(dx>0?"d":"a"):"";
+    if(axis!==next){if(axis)await p.keyboard.up(axis);if(next)await p.keyboard.down(next);axis=next;}
+    await advance(33);
+  }
+  if(axis)await p.keyboard.up(axis);
   const all=rows();
-  const closeHold=all.some(r=>Math.abs(r.x-r.cx)<=40&&r.phase==="neutral"&&r.decision&&
-    !r.decision.commands.left&&!r.decision.commands.right);
+  const closeHold=all.some(stoppedAtMelee);
   const hit=all.some(r=>r.contacts.some(c=>c.attacker==="p2"&&c.target==="p1"));
   console.log(JSON.stringify({farJWithoutGuard:farJ.length,closeHold,closeCpuHit:hit,nearestGap:Math.min(...all.map(r=>Math.abs(r.x-r.cx)))}));
   assert(closeHold&&hit);
