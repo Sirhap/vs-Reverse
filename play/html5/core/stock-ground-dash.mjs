@@ -15,7 +15,7 @@ const birth=seat=>seat===1?XIANSHI_STAGE.p1pos:XIANSHI_STAGE.p2pos;
 const near=(a,b)=>Math.abs(a-b)<1e-8;
 const mainFloor=a=>a.alive===true&&a.grounded===true&&a.y===XIANSHI_STAGE.playerBottom&&
   a.vecY===0&&!a.isTouchSide&&!a.platformContact;
-const warmAnchor=(a,seat,x=birth(seat).x)=>a.slot===`p${seat}`&&near(a.x,x)&&mainFloor(a)&&
+const warmAnchor=(a,seat,x=birth(seat).x)=>a.slot===`p${seat}`&&(x===null||near(a.x,x))&&mainFloor(a)&&
   a.active==="move"&&a.pose==="idle"&&a.frame===1&&a.cachedBodyFrame===1&&a.actionState===0&&a.vecX===0&&
   !a.move?.jumpState&&!a.hitGap;
 const direction=(actor,sample)=>Number(sample.right===true)-Number(sample.left===true)||actor.facing;
@@ -72,8 +72,8 @@ export function stepStockGroundDash(actor,opponent,sample,context,{seat,cross=fa
   }
   if(actor.dashUsed||context.actionEnabled===false||sample.dash!==true||sample.down||sample.up||
      sample.attack||sample.jump||sample.assist||actor.energy!==100||actor.energyCooldown!==0||actor.energyOverLoad||
-     !warmAnchor(actor,seat)||!warmAnchor(opponent,3-seat,nearProof?515.1:undefined)||
-     (nearProof&&(seat!==2||opponent.id!=="ichigo"||opponent.facing!==1||direction(actor,sample)!==-1)))return null;
+     !warmAnchor(actor,seat)||!warmAnchor(opponent,3-seat,nearProof?null:undefined)||
+     (nearProof&&(seat!==2||opponent.id!=="ichigo"||opponent.x<birth(1).x||opponent.x>=actor.x||opponent.facing!==1||direction(actor,sample)!==-1)))return null;
   // This proof starts with both seats warm and stationary, so spending the
   // admission wall's old vector really costs no movement.
   const a={...actor,active:"dash",pose:"dash",frame:p.entry,cachedBodyFrame:null,

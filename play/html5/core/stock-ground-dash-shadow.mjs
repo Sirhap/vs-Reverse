@@ -76,10 +76,12 @@ export function createStockGroundDashShadow({acceptReceipt}={}){
         report("shadow-start",{seat:owner.seat,fighterId:owner.fighterId,frame:35,rgbOffset:owner.rgbOffset});
         return true;
       }
-      if(idle&&entered&&!finished&&owner.seat===p.seat&&owner.fighterId===receipt.fighter){
+      // FighterMcCtrler.doHurt ends emission immediately, without clearing the retained bitmaps.
+      const hurt=receipt.phase==="hurt"&&receipt.events.some(e=>e.type==="dash-hurt"&&e.frame===receipt.frame&&e.seat===p.seat);
+      if((idle||hurt)&&entered&&!finished&&owner.seat===p.seat&&owner.fighterId===receipt.fighter){
         consumed.add(receipt);
         active=false;finished=true;
-        report("shadow-stop",{seat:owner.seat,fighterId:owner.fighterId,frame:49});
+        report("shadow-stop",{seat:owner.seat,fighterId:owner.fighterId,frame:receipt.frame});
         return true;
       }
       return false;

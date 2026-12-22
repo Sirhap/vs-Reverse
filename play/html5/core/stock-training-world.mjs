@@ -192,7 +192,11 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
       return pushLocalStockBodies(p1,p2,dashWall?{onBodyPair(bodyPair){dash=freeze({...dash,bodyPair});}}:undefined);
     }}:{}),
     stepActor(actor,opponent,input,context){
-    if(actor.slot!==dashSlot)return hooks.stepActor(actor,opponent,dashWall?{}:input,context);
+    if(actor.slot!==dashSlot){
+      // The close-pass lane admits the partner's grounded J, not movement or assists.
+      const partnerInput=dashWall?(allowGroundDashCross?{attack:input.attack}:{}):input;
+      return hooks.stepActor(actor,opponent,partnerInput,context);
+    }
     const d=(dashWall||!partnerHeld)?stepStockGroundDash(actor,opponent,input,context,{seat:groundDashSeat,cross:allowGroundDashCross}):null;
     if(d){
       dash=d.dash;dashWall=true;
@@ -253,6 +257,11 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
     onHitstopRestart(){restarted=true;}}:activeHooks;
   let next=manuallyPaused?{...before,outerTick:before.outerTick+1,animation:false,contacts:none}:
     stepLocalDuel(before,sampled,world);
+  if(allowGroundDashCross&&dashWall&&next[dashSlot].active==="hurt"&&
+      next.contacts.some(contact=>contact.kind==="hit"&&contact.target===dashSlot)){
+    const event=freeze({type:"dash-hurt",frame:dash.frame,seat:groundDashSeat});
+    dash=freeze({...dash,phase:"hurt",events:freeze([...dash.events,event])});
+  }
   const worldRan=next.tick>before.tick;
   if(!manuallyPaused&&!worldRan){
     // Native GameState.render (camera/HUD/map) still runs on held hitstop

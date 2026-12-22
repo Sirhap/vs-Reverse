@@ -78,6 +78,12 @@ function sampledActor(actor) {
       !Number.isFinite(actor.x) || !Number.isFinite(actor.y)) return null;
   const role = profileFor(actor.fighterId);
   if (!role || actor.actorSymbol !== role.actorSymbol) return null;
+  // Naruto #737: F35–48 use the same authored bdmn placement as idle.
+  // Only sample the target after dashStop has restored hurt permission.
+  if (actor.fighterId==="naruto" && actor.dashCrossProof===true && actor.active==="dash" &&
+      actor.frame>=44 && actor.frame<=48 && actor.cachedBodyFrame===actor.frame &&
+      actor.actionState===0 && actor.isCross===false && actor.isAllowBeHit===true)
+    return {role,frame:role.frames.get(1)};
   const frame = role.frames.get(actor.frame);
   if (!frame) return null;
   if (actor.frame === 1

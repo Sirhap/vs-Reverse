@@ -12,9 +12,11 @@ url.searchParams.set("mode","training-fight");
 const seat=process.env.BVN_DASH_SEAT??"p1";
 assert(["p1","p2"].includes(seat));
 url.searchParams.set("training-ground-dash","original-"+seat);
-const crossMode=process.env.BVN_DASH_CROSS==="1";
+const brakeCase=process.env.BVN_DASH_BRAKE;
+if(brakeCase)assert(["hit","miss"].includes(brakeCase)&&seat==="p2");
+const crossMode=process.env.BVN_DASH_CROSS==="1"||!!brakeCase;
 if(crossMode){assert.equal(seat,"p2");url.searchParams.set("training-dash-cross","original");}
-const shadowMode=process.env.BVN_DASH_SHADOW==="1";
+const shadowMode=process.env.BVN_DASH_SHADOW==="1"||!!brakeCase;
 if(shadowMode)url.searchParams.set("training-dash-shadow","original");
 url.searchParams.set("touch-menu","original");
 const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
@@ -35,7 +37,7 @@ try{
         if(a.length===479808)return "city-map";
       }
       if(a.sampleRate===22050&&a.numberOfChannels===1){
-        return ({37216:"opener",6341:"focus",13750:"confirm",17952:"dash-air"})[a.length]??null;
+        return ({37216:"opener",6341:"focus",13750:"confirm",17952:"dash-air",7423:"ichigo-hit"})[a.length]??null;
       }
       return null;
     };
@@ -184,7 +186,11 @@ try{
   const other=seat==="p1"?"p2":"p1";
   const initialDash=await waitFight(r=>r&&r.overlayFrame===null&&r[seat].y===570&&r[other].y===570&&r[seat].frame===1&&r[other].frame===1&&r[seat].energy===100,
     "Source dash-enabled Training never reached normal grounded state");
-  if(crossMode){
+  if(brakeCase){
+    const {verifyDashBrake}=await import("./helpers/verify-dash-brake.mjs");
+    await verifyDashBrake(p,waitFight,initialDash.last,brakeCase);
+    assert.deepEqual(errors,[]);
+  }else if(crossMode){
     const {verifyNearDash}=await import("./helpers/verify-near-dash.mjs");
     await verifyNearDash(p,waitFight,initialDash.last);
     assert.deepEqual(errors,[]);
