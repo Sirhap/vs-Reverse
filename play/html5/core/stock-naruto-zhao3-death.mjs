@@ -1,4 +1,5 @@
-// Non-trade Mode22 ordinary 招3 death. Initial-stage chip/extra-chip deaths are not issued.
+// Non-trade Mode22 招3 death: full impact or the first defense debit.
+import {isZeroHpGuardSurvivor} from "./stock-guard.mjs";
 import {isOriginalNarutoZhao3} from "./original-naruto-zhao3.mjs";
 import {ownsCpuNarutoZhao3} from "./stock-cpu-naruto-zhao3.mjs";
 import {beginNarutoZhao3Victim,stepNarutoZhao3Victim} from "./stock-naruto-zhao3-victim.mjs";
@@ -9,12 +10,12 @@ export const ownsNarutoZhao3Death=x=>deaths.has(x);
 export function makeNarutoZhao3DeathIssuer(pack,ready){
   if(!isOriginalNarutoZhao3(pack)||typeof ready!=="function")return null;
   return (p1,p2,ctx,{hitVO,hitRect,hitCenter,guarded,chip})=>{
-    const mid=hitVO?.id==="zh3"&&[496,497,498].includes(p2.frame)&&!guarded;
+    const mid=hitVO?.id==="zh3"&&[496,497,498].includes(p2.frame);
     const end=hitVO?.id==="zh32"&&[504,505].includes(p2.frame);
     if(ctx.mode!==22||ctx.allowOrdinaryGroundKo!==true||ctx.animation!==true||ctx.timeoutHpLocked||
        !ownsCpuNarutoZhao3(p2.zhao3State)||p2.zhao3State.frame!==p2.frame||p2.zhao3State.phase!=="zhao3"||
        (!mid&&!end)||hitVO!==pack.frame(p2.frame)?.hit||(mid&&(p1.vec2Y??0)>5)||
-       p1.hp<=0||p1.hp>(guarded?chip:hitVO.power)||!p1.alive||!p2.alive||p1.allowLoseHP===false||
+       (!Number.isFinite(p1.hp)||(p1.hp<=0&&!isZeroHpGuardSurvivor(p1)))||p1.hp>(guarded?chip:hitVO.power)||!p1.alive||!p2.alive||p1.allowLoseHP===false||
        !ready(p1,p2,ctx))return null;
     const hit=Object.freeze({kind:"ko",sourceAction:"naruto-zhao3",attacker:"p2",target:"p1",sourceFrame:p2.frame,id:hitVO.id,
       hitVO,hitType:hitVO.hitType,effectClass:mid?"XG_kan2":"XG_qdjx",effectFacing:p2.facing,hitRect:Object.freeze(hitRect),hitCenter,

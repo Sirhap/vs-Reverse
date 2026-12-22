@@ -96,7 +96,7 @@ test("underfunded front defense pays two separate HP deductions, not the full hi
     }
     p=stepNarutoZhao3Victim(p,{animation:true});
     assert.deepEqual([p.active,p.frame,p.canBeHit,p.defenseHit],["move",1,false,null]);
-    // Both chip-lethal and extra-chip-zero survivor belong to separate full-lifecycle slices.
+    // An unverified marker fixture cannot issue a real KO or a surviving-zero receipt.
     for(const hp of [chip,chip+extra])assert.equal(resolve({...a,hp},z(f),id),null);
     assert.equal(resolve({...a,hp:100,facing:-1},z(f),id).contacts[0].kind,"hit");
   }

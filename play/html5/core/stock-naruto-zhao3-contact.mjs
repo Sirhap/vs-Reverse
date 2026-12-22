@@ -1,11 +1,10 @@
-// Mode22 / #737 招3 → #642. Only living, nonlethal ordinary impacts and
-// funded or broken nonlethal front guard. A missing target rectangle is never a hit.
+// Mode22 / #737 招3 → #642. A missing target rectangle is never a hit.
 import {makeNarutoZhao3DeathIssuer} from "./stock-naruto-zhao3-death.mjs";
 import {isStockIchigoGroundUAction} from "./stock-ichigo-ground-u.mjs";
 import {isOriginalNarutoZhao3} from "./original-naruto-zhao3.mjs";
 import {intersectStockBodies} from "./stock-body-push.mjs";
 import {readIchigoNarutoJ1TargetBody} from "./stock-naruto-j.mjs";
-import {readStockGuardBody,ICHIGO_GUARD_PROFILE,stockGuardRearHit,applyStockGuardContact} from "./stock-guard.mjs";
+import {readStockGuardBody,ICHIGO_GUARD_PROFILE,stockGuardRearHit,applyStockGuardContact,isZeroHpGuardSurvivor,recordZhao3ZeroHpBreak} from "./stock-guard.mjs";
 import {beginNarutoZhao3Victim} from "./stock-naruto-zhao3-victim.mjs";
 
 const worldRect=(box,a)=>({...box,x:a.x+(a.facing===1?box.x:-box.x-box.width),y:a.y+box.y});
@@ -27,15 +26,15 @@ export function makeNarutoZhao3ContactResolver(pack,{ownsAction,fatalReady}={}){
   if(!isOriginalNarutoZhao3(pack)||typeof ownsAction!=="function")return null;
   const issue=makeNarutoZhao3DeathIssuer(pack,fatalReady);
   return (p1,p2,context)=>ownsAction(p2.zhao3State)
-    ?resolveNarutoZhao3Sample(p1,p2,context,pack.frame(p2.frame)?.hit,issue):null;
+    ?resolveNarutoZhao3Sample(p1,p2,context,pack.frame(p2.frame)?.hit,issue,pack):null;
 }
 // Kernel for source-frame tests. Production resolves the marker through the verified pack above.
-export function resolveNarutoZhao3Sample(p1,p2,context,hitVO,issue){
+export function resolveNarutoZhao3Sample(p1,p2,context,hitVO,issue,pack){
   if(context?.mode!==22||context.animation!==true||context.timeoutHpLocked||context.suppressContacts||
      !hitVO||p1.id!=="ichigo"||p1.slot!=="p1"||!p1.alive||p2.id!=="naruto"||p2.slot!=="p2"||!p2.alive||
      p2.active!=="zhao3"||p2.actionState!==11||p2.actionLabel!=="招3"||p2.frame!==p2.cachedBodyFrame||
      p1.steel||p1.hurtOverride||p1.canBeHit===false||p1.isAllowBeHit===false||p1.hitGap>0||
-     ![1,-1].includes(p1.facing)||![1,-1].includes(p2.facing)||!(p1.hp>0))return null;
+     ![1,-1].includes(p1.facing)||![1,-1].includes(p2.facing)||p1.allowLoseHP===false||!Number.isFinite(p1.hp)||(p1.hp<=0&&!isZeroHpGuardSurvivor(p1)))return null;
   const mid=hitVO.id==="zh3"&&p2.frame>=496&&p2.frame<=498;
   const end=hitVO.id==="zh32"&&p2.frame>=504&&p2.frame<=505;
   if(!mid&&!end)return null;
@@ -46,13 +45,13 @@ export function resolveNarutoZhao3Sample(p1,p2,context,hitVO,issue){
   const chip=.05*power,cost=Math.min(50,Math.trunc(power/5));
   const guarded=p1.active==="guard"&&p1.defenseActive===true&&!stockGuardRearHit(p1,p2);
   const broken=guarded&&p1.energy<cost,extraChip=broken?power*.1:0;
-  // First deduction checks DIE; second may reach zero without DIE. Neither
-  // lifecycle is a nonlethal break, and neither may be faked by an ordinary hit.
+  // Only the first debit in doDefenseHit checks DIE, before spending energy.
   if(guarded&&(!Number.isFinite(p1.energy)||p1.energy<0))return null;
-  if(guarded?p1.hp<=chip+extraChip:p1.hp<=power){
-    // Only the initial (not extra guard-break) debit checks DIE. The signed
-    // terminal issuer also revalidates the source marker and presenter's capability.
-    return (end||mid&&!guarded)&&(!guarded||p1.hp<=chip)&&issue?issue(p1,p2,context,{hitVO,hitRect,hitCenter,guarded,chip}):null;
+  if(p1.hp<=(guarded?chip:power)){
+    // Both intersections were sampled before either beHit. Never publish just
+    // the return strike when the unimplemented trade also contains a death.
+    if(context.opposingZhao3Strike)return {p1,p2,contacts:[],withheldDeathTrade:true};
+    return issue?issue(p1,p2,context,{hitVO,hitRect,hitCenter,guarded,chip}):null;
   }
   const freeze=broken?30:mid?3:24;
   let contact={sourceAction:"naruto-zhao3",effectFacing:p2.facing,attacker:"p2",target:"p1",sourceFrame:p2.frame,id:hitVO.id,hitType:hitVO.hitType,
@@ -60,11 +59,15 @@ export function resolveNarutoZhao3Sample(p1,p2,context,hitVO,issue){
     victimQiGain:Math.min(20,power*.08),attackerQiGain:Math.min(15,power*.17)};
   let victim;
   if(guarded){
-    contact={...contact,kind:broken?"break":"block",hpAfter:p1.hp-chip-extraChip,chip,energyCost:cost,energyBefore:p1.energy,
+    contact={...contact,kind:broken?"break":"block",hpAfter:Math.max(0,p1.hp-chip-extraChip),chip,energyCost:cost,energyBefore:p1.energy,
       energyAfter:Math.max(0,p1.energy-cost),vectorX:(broken?Math.max(5,Math.min(10,hitVO.hitx)):hitVO.hitx)*p2.facing,
       dampingX:broken?.1:1,holdAnimation:broken?42:mid?5:10,hitGap:mid?4:broken?10:8,
       effectClass:mid?"XG_fykan":"XG_fyqx",
       ...(broken?{extraChip,breakFx:Object.freeze({symbolId:679,soundId:6,facing:p1.facing,shakeX:6,shakeMs:400})}:{})};
+    if(contact.hpAfter===0){
+      if(context.allowOrdinaryGroundKo!==true||!recordZhao3ZeroHpBreak(pack,p2,p1,contact))return null;
+      p1={...p1,zeroHpGuardBreak:Object.freeze(contact)};
+    }
     victim=broken?addQi(beginNarutoZhao3Victim(p1,contact),contact.victimQiGain):applyStockGuardContact(p1,contact);
   }else{
     const y=hitVO.hity+(p1.inAir?(hitVO.hity<=0?-3:0):hitVO.hity<0?-6:0);

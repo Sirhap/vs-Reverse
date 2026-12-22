@@ -1,3 +1,5 @@
+import {isOriginalNarutoZhao3} from "./original-naruto-zhao3.mjs";
+import {ownsCpuNarutoZhao3} from "./stock-cpu-naruto-zhao3.mjs";
 import {stockFighterHpLimit} from "./stock-fighter-life.mjs";
 // First-form grounded guard: Naruto against Ichigo k1/k2, or Ichigo against Naruto k1.
 // Sources: FighterMcCtrler.render, setDefenseAction, renderDefenseAnimate,
@@ -208,6 +210,18 @@ const survivingBreaks = new WeakMap();
 export const isZeroHpGuardSurvivor = actor => actor?.alive === true && actor.hp === 0 &&
   actor.slot === "p1" && actorId(actor) === "ichigo" && actor[guardLife] !== undefined &&
   survivingBreaks.get(actor.zeroHpGuardBreak) === actor[guardLife];
+
+// Bind the real #737 second-debit receipt to this exact single-round life.
+export function recordZhao3ZeroHpBreak(pack,attacker,victim,c){
+  if(!isOriginalNarutoZhao3(pack)||!ownsCpuNarutoZhao3(attacker.zhao3State)||
+     attacker.zhao3State.phase!=="zhao3"||attacker.zhao3State.frame!==attacker.frame||
+     !c.hitVO||pack.frame(attacker.frame)?.hit!==c.hitVO||victim[guardLife]===undefined||
+     victim.slot!=="p1"||victim.id!=="ichigo"||!victim.alive||victim.active!=="guard"||victim.defenseActive!==true||
+     stockGuardRearHit(victim,attacker)||c.kind!=="break"||c.hpAfter!==0||c.hpBefore!==victim.hp||
+     c.chip!==c.hitVO.power*.05||c.extraChip!==c.hitVO.power*.1||!(victim.energy>=0&&victim.energy<c.hitVO.power/5)||
+     !(victim.hp>c.chip&&victim.hp<=c.chip+c.extraChip))return false;
+  survivingBreaks.set(c,victim[guardLife]);return true;
+}
 
 // A guarded pose with unready/rear defense still takes the existing normal hit path.
 export function resolveStockGuardContact({ animationTick, attacker, victim, speedPlusDefault = 0.5, allowZeroHpBreak = false } = {}) {

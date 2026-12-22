@@ -139,9 +139,9 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   const activeHandlers=play?{...handlers,starting:false,
     resolveContacts:(p1,p2,c)=>{
       if(!skillContact||!ownsCpuNarutoZhao3(p2.zhao3State))return resolveLocalStockContacts(p1,p2,c);
-      const counter=sampleZhao3Counter(p1,p2,c);
+      const counter=sampleZhao3Counter(p1,p2,{...c,samplingBoth:true});
       // A simultaneous opposing strike has distinct death/result ordering.
-      const forward=skillContact(p1,p2,counter?{...c,allowOrdinaryGroundKo:false}:c);
+      const forward=skillContact(p1,p2,counter?{...c,allowOrdinaryGroundKo:false,opposingZhao3Strike:true}:c);
       return combineZhao3Contacts(p1,p2,counter,forward)??{p1,p2,contacts:[]};
     },allowOrdinaryGroundKo:!!play.ko,
     followGuardBreakCamera:(ichigoGuard&&play.guardBreak===true)||groundU?.guardBreak===true,trackQi:!!play.gauges&&!play.assistGaugeOnly,cpuP2CatchVerified:initialCpu,stepActor:wrapNarutoZhao3Actor(makeLocalStockStep({narutoJ,
