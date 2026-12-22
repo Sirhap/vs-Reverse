@@ -12,12 +12,12 @@ const verified=new WeakSet();
 
 export const isVerifiedOriginalStockGroundUNormalFloor=pack=>verified.has(pack);
 
-export async function loadOriginalStockGroundUNormalFloor(){
+export async function loadOriginalStockGroundUNormalFloor({signal}={}){
   if(base.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||
      typeof globalThis.createImageBitmap!=="function")return null;
   let image;
   try{
-    const fetch=(name,mime,max)=>readWinnerAssetBytes(new URL(name,base),mime,max);
+    const fetch=(name,mime,max)=>readWinnerAssetBytes(new URL(name,base),mime,max,{signal});
     const raw=await fetch("manifest.json","application/json",8192);
     if(await winnerDigest(raw)!==pin)return null;
     const m=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(raw));

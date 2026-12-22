@@ -9,12 +9,12 @@ const ROWS=11;
 const admitted=new WeakSet();
 export const isVerifiedOriginalStockNarutoGroundUExtra=pack=>admitted.has(pack);
 
-export async function loadOriginalStockNarutoGroundUExtra(){
-  if(ROOT.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||
+export async function loadOriginalStockNarutoGroundUExtra({signal}={}){
+  if(signal?.aborted||ROOT.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||
      typeof globalThis.createImageBitmap!=="function")return null;
   let image;
   try{
-    const bytes=await readWinnerAssetBytes(new URL("manifest.json",ROOT),"application/json",12288);
+    const bytes=await readWinnerAssetBytes(new URL("manifest.json",ROOT),"application/json",12288,{signal});
     if(await winnerDigest(bytes)!==PIN)return null;
     const {asset,layout,source}=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
     if(asset.path!=="stock-naruto-ground-u-extra/naruto.png"||asset.sha256!==PNG||asset.width!==101||
@@ -29,10 +29,10 @@ export async function loadOriginalStockNarutoGroundUExtra(){
          row.sx+row.sw>asset.width||row.sy+row.sh>asset.height)return null;
       cells.set(KEY(row.frame,row.child),Object.freeze({...row}));
     }
-    const pixels=await readWinnerAssetBytes(new URL("naruto.png",ROOT),"image/png",8192);
+    const pixels=await readWinnerAssetBytes(new URL("naruto.png",ROOT),"image/png",8192,{signal});
     if(await winnerDigest(pixels)!==PNG)return null;
     image=await createImageBitmap(new Blob([pixels],{type:"image/png"}));
-    if(image.width!==asset.width||image.height!==asset.height){image.close();return null;}
+    if(signal?.aborted||image.width!==asset.width||image.height!==asset.height){image.close();return null;}
     let disposed=false;
     const owned=Object.freeze({image,manifest:PIN,find(frame,childFrame=0){
       if(disposed||!Number.isSafeInteger(frame)||!Number.isSafeInteger(childFrame)||

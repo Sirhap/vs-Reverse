@@ -1,3 +1,4 @@
+import { matchesOriginalAssetMime } from "./original-asset-mime.mjs";
 // Separate source announcer pack for https/localhost browser use.
 // Loading decodes buffers only; the host owns user gesture and cue playback.
 export const ORIGINAL_ROUND_RESULT_AUDIO_SCHEMA = "bvn33-round-result-audio/v1";
@@ -82,7 +83,7 @@ async function resourceBytes(base, path, expectedMime, maxBytes, fetchImpl, sign
   require(reply?.url === expected && !reply.redirected, "asset-origin");
   if (reply.status === 404) throw new PackError(path.endsWith(".json") ? "manifest-missing" : "asset-missing", "unavailable");
   require(reply.status === 200 && typeof reply.body?.getReader === "function", "asset-response");
-  require(reply.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase() === expectedMime, "asset-type");
+  require(matchesOriginalAssetMime(reply.headers.get("content-type"), expectedMime), "asset-type");
   const length = reply.headers.get("content-length");
   require(length === null || (/^\d+$/.test(length) && Number(length) <= maxBytes), "asset-size");
   const reader = reply.body.getReader();

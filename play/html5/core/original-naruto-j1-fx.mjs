@@ -1,3 +1,4 @@
+import { matchesOriginalAssetMime } from "./original-asset-mime.mjs";
 import { ORIGINAL_PACK_SCENE, ORIGINAL_PACK_SOURCE_SHA256 } from "./original-pack.mjs";
 
 export const ORIGINAL_NARUTO_J1_FX_SCHEMA = "bvn33-original-naruto-j1-fx/v1";
@@ -75,7 +76,7 @@ async function resourceBytes(base, path, expectedMime, maxBytes, fetchImpl, sign
   require(reply?.url === expected && !reply.redirected, "asset-origin");
   if (reply.status === 404) throw new PackError(path.endsWith(".json") ? "manifest-missing" : "asset-missing", "unavailable");
   require(reply.status === 200 && typeof reply.body?.getReader === "function", "asset-response");
-  require(reply.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase() === expectedMime, "asset-type");
+  require(matchesOriginalAssetMime(reply.headers.get("content-type"), expectedMime), "asset-type");
   const length = reply.headers.get("content-length");
   require(length === null || (/^\d+$/.test(length) && Number(length) <= maxBytes), "asset-size");
   const reader = reply.body.getReader();

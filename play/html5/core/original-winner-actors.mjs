@@ -1,3 +1,4 @@
+import { matchesOriginalAssetMime } from "./original-asset-mime.mjs";
 // Original winner actor asset provider, separate from the #187 winner card.
 export const ORIGINAL_WINNER_ACTOR_MANIFEST = "b8d090ef212a66ea42926d458ee5f507c7a1e8bbe6e834b196807ec2ccc29cab";
 const actors = Object.freeze({
@@ -10,10 +11,10 @@ const base = new URL("../original-assets/winner-actors/",import.meta.url);
 const good = new WeakSet();
 const fail = reason => Object.freeze({state:"unavailable",reason});
 
-export async function readWinnerAssetBytes(url, mime, max) {
+export async function readWinnerAssetBytes(url, mime, max, {cache="no-store",signal}={}) {
   if (url.origin !== globalThis.location?.origin) throw new Error("asset origin");
-  const reply = await fetch(url,{credentials:"omit",mode:"same-origin",redirect:"error",cache:"no-store"});
-  if(reply.status!==200||reply.url!==url.href||reply.headers.get("content-type")?.split(";")[0]!==mime) throw new Error("asset route");
+  const reply = await fetch(url,{credentials:"omit",mode:"same-origin",redirect:"error",cache,...(signal?{signal}:{})});
+  if(reply.status!==200||reply.url!==url.href||!matchesOriginalAssetMime(reply.headers.get("content-type"), mime)) throw new Error("asset route");
   const chunks=[]; let len=0;
   const reader=reply.body.getReader();
   try {

@@ -8,12 +8,12 @@ const FRAMES=Object.freeze([1033,1051,1052,1070,1079,1080,1081,1082,1083,1084,10
 const admitted=new WeakSet();
 export const isVerifiedOriginalStockNarutoAirUHurt=pack=>admitted.has(pack);
 
-export async function loadOriginalStockNarutoAirUHurt(){
-  if(ROOT.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||
+export async function loadOriginalStockNarutoAirUHurt({signal}={}){
+  if(signal?.aborted||ROOT.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||
      typeof globalThis.createImageBitmap!=="function")return null;
   let image;
   try{
-    const bytes=await readWinnerAssetBytes(new URL("manifest.json",ROOT),"application/json",12288);
+    const bytes=await readWinnerAssetBytes(new URL("manifest.json",ROOT),"application/json",12288,{signal});
     if(await winnerDigest(bytes)!==PIN)return null;
     const {asset,layout,source}=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
     if(asset.path!=="stock-naruto-air-u-hurt/naruto.png"||asset.sha256!==PNG||asset.width!==101||
@@ -27,10 +27,10 @@ export async function loadOriginalStockNarutoAirUHurt(){
          row.sx+row.sw>asset.width||row.sy+row.sh>asset.height)return null;
       cells.set(row.frame,Object.freeze({...row}));
     }
-    const pixels=await readWinnerAssetBytes(new URL("naruto.png",ROOT),"image/png",8192);
+    const pixels=await readWinnerAssetBytes(new URL("naruto.png",ROOT),"image/png",8192,{signal});
     if(await winnerDigest(pixels)!==PNG)return null;
     image=await createImageBitmap(new Blob([pixels],{type:"image/png"}));
-    if(image.width!==asset.width||image.height!==asset.height){image.close();return null;}
+    if(signal?.aborted||image.width!==asset.width||image.height!==asset.height){image.close();return null;}
     let disposed=false;
     const owned=Object.freeze({image,manifest:PIN,find:frame=>disposed?undefined:cells.get(frame),
       dispose(){if(!disposed){disposed=true;admitted.delete(owned);image.close();}}});
