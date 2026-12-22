@@ -1,23 +1,28 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
 const root=new URL("../assets/stock-ground-dash-fx/",import.meta.url);
+const airRoot=new URL("../assets/stock-air-dash-fx/",import.meta.url);
+const airManifestPin="c815bb116a5655e17f5c54459d998d83275e65afc566d248c024cf1e766b9b7d";
 const manifestPin="53eb8fd0868a5b9878abe03b5cf6dd3f820586cacd6522057f3760456ac64a69";
 const pcmHash="5505d0d645b40478393b9cbe88e4b0479a5fcae63ba1e08c1df097c9184d1766";
 const effectSha="4aadb18ae015df5907876504f6b61c108ea8c401c1c4fb48b3ebe813ba05a2cc";
 const owned=new WeakSet();
 export const STOCK_GROUND_DASH_CUE=Object.freeze({frame:35,effectId:386,soundId:18});
+export const STOCK_AIR_DASH_CUE=Object.freeze({frame:35,effectId:365,soundId:18});
 export const isVerifiedStockGroundDashFx=pack=>owned.has(pack);
 export const stockGroundDashSourceFrame=age=>Number.isSafeInteger(age)&&age>=0&&age<19?Math.max(1,age):null;
 
-async function checked(name,mime,max,hash){
-  const bytes=await readWinnerAssetBytes(new URL(name,root),mime,max);
+export const stockAirDashSourceFrame=age=>Number.isSafeInteger(age)&&age>=0&&age<21?Math.max(1,age):null;
+
+async function checked(name,mime,max,hash,base=root){
+  const bytes=await readWinnerAssetBytes(new URL(name,base),mime,max);
   if(bytes.length>max||await winnerDigest(bytes)!==hash)throw new Error("Original dash asset digest");
   return bytes;
 }
 
 export async function loadOriginalStockGroundDashFx(){
   if(root.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||!globalThis.OfflineAudioContext)return null;
-  let image;
+  let image,airImage;
   try{
     const bytes=await checked("manifest.json","application/json",12000,manifestPin);
     const m=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
@@ -38,12 +43,24 @@ export async function loadOriginalStockGroundDashFx(){
     if(image.width!==a.width||image.height!==a.height)throw new Error("Original dash atlas dimensions");
     const sound=await new OfflineAudioContext(1,1,22050).decodeAudioData(wav.buffer);
     if(sound.sampleRate!==22050||sound.numberOfChannels!==1||sound.length!==17952)throw new Error("Original dash PCM dimensions");
-    const pack=Object.freeze({image,frames:Object.freeze(e.cache.map(i=>Object.freeze(a.cells[i]))),
+    const airBytes=await checked("manifest.json","application/json",4800,airManifestPin,airRoot);
+    const air=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(airBytes));
+    const atlas=air.art;
+    if(air.schema!=="bvn33-stock-air-dash-fx/v1"||air.sourceSha256!==effectSha||air.symbol!==365||
+       air.sound!==18||air.sourceFrames!==22||air.removeBefore!==21||atlas.file!=="air.png"||
+       atlas.cells.length!==13||atlas.cells.some((c,i)=>c.sourceFrame!==(i<7?i+1:i*2-5)||
+         c.shapeId!==338+i*2||c.sx<0||c.sy<0||c.width<=0||c.height<=0||
+         c.sx+c.width>atlas.width||c.sy+c.height>atlas.height))throw new Error("Original air dash frames");
+    const airPng=await checked(atlas.file,"image/png",atlas.byteLength,atlas.sha256,airRoot);
+    airImage=await createImageBitmap(new Blob([airPng],{type:"image/png"}));
+    if(airImage.width!==atlas.width||airImage.height!==atlas.height)throw new Error("Original air dash atlas dimensions");
+    const airFrames=Object.freeze(Array.from({length:20},(_,i)=>Object.freeze(atlas.cells[i<6?i:6+Math.floor((i-6)/2)])));
+    const pack=Object.freeze({image,frames:Object.freeze(e.cache.map(i=>Object.freeze(a.cells[i]))),airImage,airFrames,
       audio:Object.freeze({18:sound}),manifest:manifestPin,
-      dispose(){if(owned.delete(pack))image.close();}});
+      dispose(){if(owned.delete(pack)){image.close();airImage.close();}}});
     owned.add(pack);
     return pack;
-  }catch{image?.close();return null;}
+  }catch{image?.close();airImage?.close();return null;}
 }
 
 // Host admits the authentic F35 receipt and independently owns the gesture
@@ -52,6 +69,7 @@ export async function loadOriginalStockGroundDashFx(){
 export function createStockGroundDashFx(pack,{playSound,acceptLaunch}={}){
   if(!owned.has(pack)||typeof playSound!=="function"||typeof acceptLaunch!=="function")
     throw new TypeError("Original dash pack and launch receipt admission required");
+  const frameOf=e=>e.airborne?stockAirDashSourceFrame(e.age):stockGroundDashSourceFrame(e.age);
   let dust=[];
   const consumed=new WeakSet();
   return Object.freeze({
@@ -60,28 +78,28 @@ export function createStockGroundDashFx(pack,{playSound,acceptLaunch}={}){
          ![event.x,event.y].every(Number.isFinite)||![1,-1].includes(event.facing)||
          consumed.has(event)||acceptLaunch(event)!==true)return false;
       consumed.add(event);
-      dust.push({age:0,x:event.x,y:event.y,facing:event.facing});
+      dust.push({age:0,x:event.x,y:event.y,facing:event.facing,airborne:event.airborne===true});
       playSound(18);
       return true;
     },
     advance(animation){
-      if(animation===true)dust=dust.filter(e=>stockGroundDashSourceFrame(++e.age)!==null);
+      if(animation===true)dust=dust.filter(e=>{e.age++;return frameOf(e)!==null;});
     },
     draw(ctx){
       if(!owned.has(pack))return false;
       for(const e of dust){
-        const f=pack.frames[stockGroundDashSourceFrame(e.age)-1];
+        const f=(e.airborne?pack.airFrames:pack.frames)[frameOf(e)-1];
         ctx.save();
         try{
           ctx.globalCompositeOperation="source-over";
           ctx.imageSmoothingEnabled=false;
           ctx.translate(e.x,e.y);ctx.scale(e.facing,1);
-          ctx.drawImage(pack.image,f.sx,f.sy,f.width,f.height,f.x,f.y,f.width,f.height);
+          ctx.drawImage(e.airborne?pack.airImage:pack.image,f.sx,f.sy,f.width,f.height,f.x,f.y,f.width,f.height);
         }finally{ctx.restore();}
       }
       return true;
     },
-    read:()=>Object.freeze(dust.map(e=>Object.freeze({...e,symbol:386,sourceFrame:stockGroundDashSourceFrame(e.age)}))),
+    read:()=>Object.freeze(dust.map(e=>Object.freeze({...e,symbol:e.airborne?365:386,sourceFrame:frameOf(e)}))),
     clear(){dust=[];},
   });
 }

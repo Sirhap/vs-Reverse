@@ -15,3 +15,11 @@ test("ordinary launch is F35 / XG_rush #386 / shared snd_dash_air #18, never a f
   assert.equal(isVerifiedStockGroundDashFx(fake),false);
   assert.throws(()=>createStockGroundDashFx(fake,{playSound(){},acceptLaunch:()=>true}),TypeError);
 });
+
+test("the air effect uses #365's two extra frames but the same #18 sound",async()=>{
+  const {stockAirDashSourceFrame,STOCK_AIR_DASH_CUE}=await import("../core/stock-ground-dash-fx.mjs");
+  assert.deepEqual(STOCK_AIR_DASH_CUE,{frame:35,effectId:365,soundId:18});
+  assert.deepEqual(Array.from({length:23},(_,age)=>stockAirDashSourceFrame(age)),
+    [1,1,...Array.from({length:19},(_,i)=>i+2),null,null]);
+  for(const invalid of [-1,.5,Infinity,"1",NaN])assert.equal(stockAirDashSourceFrame(invalid),null);
+});

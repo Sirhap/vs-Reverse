@@ -2,7 +2,8 @@
 // FighterMcCtrler.doDash/dash/dashStop/idle, FighterMC.goFrame/renderAnimate,
 // FighterMain.renderEnergy, BaseGameSprite.renderVelocity and signed F34–49.
 import {createStockWalk,advanceStockWalkPosition,STOCK_WALK_PROFILES} from "./stock-walk.mjs";
-import {createJumpPreviewState} from "./jump-preview-state.mjs";
+import {stepStockJumpPhysics} from "./stock-jump.mjs";
+import {createJumpPreviewState,resumeJumpAfterDash} from "./jump-preview-state.mjs";
 import {resolveXianshiStage,XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 
@@ -19,7 +20,7 @@ const warmAnchor=(a,seat,x=birth(seat).x)=>a.slot===`p${seat}`&&(x===null||near(
   a.active==="move"&&a.pose==="idle"&&a.frame===1&&a.cachedBodyFrame===1&&a.actionState===0&&a.vecX===0&&
   !a.move?.jumpState&&!a.hitGap;
 const direction=(actor,sample)=>Number(sample.right===true)-Number(sample.left===true)||actor.facing;
-const event=(type,frame,a,seat)=>freeze({type,frame,x:a.x,y:a.y,facing:a.facing,seat});
+const event=(type,frame,a,seat)=>freeze({type,frame,x:a.x,y:a.y,facing:a.facing,seat,...(a.airDash?{airborne:true}:{})});
 const phase=(frame,p)=>frame===p.entry?"startup":frame<p.stop?"motion":frame<p.idle?"brake":"idle";
 const stageCamera=c=>({zoom:c.zoom,autoZoomMin:1,screenRect:c.targetRect});
 
@@ -43,6 +44,14 @@ function advanceTimeline(a,context,events){
     a={...a,frame,cachedBodyFrame,dampingX:Math.abs(a.vecX)*.5,actionState:0,
       isDashing:false,isCross:false,canBeHit:true,isAllowBeHit:true};
     events.push(event("dash-stop",frame,a,p.seat));
+  }else if(frame===p.idle&&a.airDash){
+    const physics={...a.move.jumpState,x:a.x,y:a.y,inAir:a.inAir,isTouchBottom:a.isTouchBottom,
+      platformContact:a.platformContact, isTouchSide:a.isTouchSide,facing:a.facing};
+    const move=resumeJumpAfterDash(a.move,physics,context.tick);
+    events.push(event("dash-idle",frame,a,p.seat));
+    a={...a,...move.actor,move,airDash:false,active:"move",actionState:0,actionLabel:"落",
+      cachedBodyFrame:move.actor.frame,grounded:!move.actor.inAir,isDashing:false,isCross:false,
+      canBeHit:true,isAllowBeHit:true,isApplyG:true,gravityEnabled:true,attackEvent:null};
   }else if(frame===p.idle){
     // F49 executes idle and returns actual rendered F1 in this same wall.
     // Build the walk/K projection at the current physical anchor, never birth.
@@ -74,6 +83,25 @@ export function stepStockGroundDash(actor,opponent,sample,context,{seat,cross=fa
     const wallStep=freeze({clampedX:fixed.x,touched:fixed.isTouchSide===true,zoom:camera.zoom,
       viewLeft:camera.targetRect.x,viewWidth:camera.targetRect.width});
     return freeze({actor:step.actor,dash:freeze({...step.dash,wallStep})});
+  }
+  // Source renderJumpAnimate enables the same 瞬步 timeline as the ground action.
+  // The world spends the previous jump velocity before doDashAir zeroes it.
+  const jump=actor.move?.jumpState;
+  if(actor.active==="move"&&jump?.horizontalAirGrant&&jump.jumpTimes>0&&
+      context.actionEnabled!==false&&sample.dash&&!sample.down&&!sample.jump&&!sample.attack&&!sample.assist&&
+      (actor.energy>=30||!actor.energyOverLoad)){
+    const physics=stepStockJumpPhysics({...jump,x:actor.x,y:actor.y},{camera:stageCamera(context.camera)});
+    if(physics.inAir){
+      const energy=actor.energy-30;
+      const a={...actor,x:physics.x,y:physics.y,inAir:true,grounded:false,isTouchBottom:false,
+        platformContact:physics.platformContact,isTouchSide:physics.isTouchSide,airDash:true,
+        move:{...actor.move,jumpState:{...physics,jumpTimes:0}},active:"dash",pose:"dash",
+        frame:p.entry,cachedBodyFrame:null,actionState:15,actionLabel:"瞬步",attackEvent:null,swingFrame:null,
+        vecX:0,vecY:0,dampingX:0,dampingY:0,isDashing:false,isCross:false,canBeHit:false,isAllowBeHit:false,
+        gravityEnabled:false,isApplyG:false,energy:Math.max(0,energy),energyOverLoad:energy<0||actor.energyOverLoad,
+        energyCooldown:24,dashCrossProof:false};
+      return advanceTimeline(a,context,[event("dash-enter",p.entry,a,seat)]);
+    }
   }
   if(actor.dashUsed||context.actionEnabled===false||sample.dash!==true||sample.down||sample.up||
      sample.attack||sample.jump||sample.assist||actor.energy!==100||actor.energyCooldown!==0||actor.energyOverLoad||

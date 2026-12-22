@@ -1,0 +1,160 @@
+{
+  "schema": "bvn33-stock-air-dash-fx/v1",
+  "sourceSha256": "4aadb18ae015df5907876504f6b61c108ea8c401c1c4fb48b3ebe813ba05a2cc",
+  "symbol": 365,
+  "sound": 18,
+  "sourceFrames": 22,
+  "removeBefore": 21,
+  "art": {
+    "file": "air.png",
+    "width": 69,
+    "height": 1028,
+    "sha256": "8eed216c5ca5ba0fd402cfbe08530c7b0ea955360d2a54dae48299f5a9b5ede7",
+    "byteLength": 23659,
+    "cells": [
+      {
+        "sourceFrame": 1,
+        "shapeId": 338,
+        "sx": 1,
+        "sy": 1,
+        "width": 67,
+        "height": 77,
+        "x": -44.98777465820312,
+        "y": -62.7,
+        "rgbaSha256": "f87e64be89a029c2fc1a47030f62133705afde0b8ccf52edfcb711158fb54e7a"
+      },
+      {
+        "sourceFrame": 2,
+        "shapeId": 340,
+        "sx": 1,
+        "sy": 80,
+        "width": 67,
+        "height": 77,
+        "x": -44.98777465820312,
+        "y": -62.7,
+        "rgbaSha256": "95b6a0b727d90eb564ba751f7ccd46a64866132de6906bed63e042bac2fbb5cc"
+      },
+      {
+        "sourceFrame": 3,
+        "shapeId": 342,
+        "sx": 1,
+        "sy": 159,
+        "width": 67,
+        "height": 77,
+        "x": -44.98777465820312,
+        "y": -62.7,
+        "rgbaSha256": "c9464da4ccea6f53ca97c5afd1513465df1f16117a49b001619916bb3db03448"
+      },
+      {
+        "sourceFrame": 4,
+        "shapeId": 344,
+        "sx": 1,
+        "sy": 238,
+        "width": 67,
+        "height": 77,
+        "x": -44.98777465820312,
+        "y": -62.7,
+        "rgbaSha256": "7ca4985025a7be628c12eafc71dd966330a64a9e541eefbcfcffc443190b1891"
+      },
+      {
+        "sourceFrame": 5,
+        "shapeId": 346,
+        "sx": 1,
+        "sy": 317,
+        "width": 67,
+        "height": 77,
+        "x": -44.98777465820312,
+        "y": -62.7,
+        "rgbaSha256": "1c074ad5d0fbe2b7c8a2c871296a2b4df13e4c3e9c1cc36e2aed6b15f8ae5220"
+      },
+      {
+        "sourceFrame": 6,
+        "shapeId": 348,
+        "sx": 1,
+        "sy": 396,
+        "width": 67,
+        "height": 77,
+        "x": -44.98777465820312,
+        "y": -62.7,
+        "rgbaSha256": "e648ce8227583b29d3a47c23309b9d7aef60687c9f4275c4a0fcbb058c491575"
+      },
+      {
+        "sourceFrame": 7,
+        "shapeId": 350,
+        "sx": 1,
+        "sy": 475,
+        "width": 67,
+        "height": 77,
+        "x": -44.98777465820312,
+        "y": -62.7,
+        "rgbaSha256": "be09dd5d5daa0ae95834de14ba4900f3ee82660b3cbd1155e1f963e7b38ba576"
+      },
+      {
+        "sourceFrame": 9,
+        "shapeId": 352,
+        "sx": 1,
+        "sy": 554,
+        "width": 67,
+        "height": 77,
+        "x": -44.98777465820312,
+        "y": -62.7,
+        "rgbaSha256": "a96f212c8310d9b5d75234ae32bc2c63c06d294cf6b47de82dc721e8185c115c"
+      },
+      {
+        "sourceFrame": 11,
+        "shapeId": 354,
+        "sx": 1,
+        "sy": 633,
+        "width": 67,
+        "height": 77,
+        "x": -44.98777465820312,
+        "y": -62.7,
+        "rgbaSha256": "0f6a9032f7a2f1afa709cb054d9a2e5664e479ff39f98ac6cedc0d234c615711"
+      },
+      {
+        "sourceFrame": 13,
+        "shapeId": 356,
+        "sx": 1,
+        "sy": 712,
+        "width": 67,
+        "height": 77,
+        "x": -44.98777465820312,
+        "y": -62.7,
+        "rgbaSha256": "fd6d4aa9b56f470b56d93e5a134c92a661f1e973231d4d81e3fe61eb168b36e2"
+      },
+      {
+        "sourceFrame": 15,
+        "shapeId": 358,
+        "sx": 1,
+        "sy": 791,
+        "width": 67,
+        "height": 77,
+        "x": -44.98777465820312,
+        "y": -62.7,
+        "rgbaSha256": "ccf891467ae4e1aaac94f635bc5e6e72f7ef870cfef21734960ecb0576db441a"
+      },
+      {
+        "sourceFrame": 17,
+        "shapeId": 360,
+        "sx": 1,
+        "sy": 870,
+        "width": 67,
+        "height": 77,
+        "x": -44.98777465820312,
+        "y": -62.7,
+        "rgbaSha256": "97a509158bbef8393d13e383ec66043f6cc6c6a6f2b9a92766ea24ebf283e6fb"
+      },
+      {
+        "sourceFrame": 19,
+        "shapeId": 362,
+        "sx": 1,
+        "sy": 949,
+        "width": 67,
+        "height": 77,
+        "x": -44.98777465820312,
+        "y": -62.7,
+        "rgbaSha256": "0f128b4447dd3694bc3c4e6b1f113a4bd15c7cc8bb0fb9aacef870c2101c0648"
+      }
+    ]
+  }
+}

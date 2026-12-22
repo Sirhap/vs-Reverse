@@ -80,19 +80,19 @@ def audio(out, items, ffmpeg):
             "sourceMp3Sha256":MP3,"seekSamples":1671,"byteLength":len(data),"sha256":WAV}
 
 
-def art(tmp, out, raw, body, items, jar, placements, start, end):
+def art(tmp, out, raw, body, items, jar, placements, start, end, *, symbol=ROOT, filename="dust.png"):
     pics, cells = [], []
     height = 1
     for frame, shape, record in placements:
         x,y,w,h = SWF.affine_bounds(items,[record])
         width,cell_h = int(w),int(h)
-        prefix = struct.pack("<HH", ROOT, 1)
+        prefix = struct.pack("<HH", symbol, 1)
         clip = prefix + SWF.raw_tag(26,record) + SWF.raw_tag(1) + SWF.raw_tag(0)
         proj = body[:start] + SWF.raw_tag(39,clip) + body[end:]
         swf = tmp/f"dust-{frame}.swf"
         swf.write_bytes(raw[:4]+struct.pack("<I",len(proj)+8)+zlib.compress(proj))
         png = tmp/f"cel-{frame}"
-        TITLE["ffdec"](jar,swf,png,"386:1","386","sprite","png")
+        TITLE["ffdec"](jar,swf,png,f"{symbol}:1",str(symbol),"sprite","png")
         with Image.open(next(png.rglob("*.png"))) as im:
             check(im.mode=="RGBA" and width<=im.width<=width+1 and cell_h<=im.height<=cell_h+1,
                   f"ground dash F{frame} raster bounds differ")
@@ -105,7 +105,7 @@ def art(tmp, out, raw, body, items, jar, placements, start, end):
     atlas=Image.new("RGBA",(max(p.width for p in pics)+2,height))
     for pic, cell in zip(pics,cells,strict=True):
         atlas.paste(pic,(1,cell["sy"]))
-    png=out/"dust.png"
+    png=out/filename
     atlas.save(png,compress_level=9)
     return {"file":png.name,"width":atlas.width,"height":atlas.height,"sha256":SHA(png.read_bytes()),
             "byteLength":png.stat().st_size,"cells":cells}

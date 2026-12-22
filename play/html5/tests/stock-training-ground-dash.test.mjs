@@ -91,7 +91,7 @@ for(const seat of [1,2])for(const parity of [0,1])test(`seat ${seat} held ground
   assert.equal(f.state.dash.phase,"idle");
 });
 
-test("standing proof rejects extra seat, unauthenticated art, down, airborne, and unavailable grant",()=>{
+test("standing proof rejects extra seat, unauthenticated art, down and a jump that has not left the ground",()=>{
   assert.equal(createStockTrainingWorld({groundDashSeat:1,dashPack:{}}),null);
   assert.throws(()=>createUnverifiedStockTrainingSimulation({groundDashSeat:3}),TypeError);
   assert.throws(()=>createUnverifiedStockTrainingSimulation({groundDashSeat:2,allowKon:true}),TypeError);
@@ -102,8 +102,8 @@ test("standing proof rejects extra seat, unauthenticated art, down, airborne, an
   assert.equal(f.step([{dash:true},{left:true}]).receipt.dash.phase,"waiting");
   assert.equal(f.state.battle.p1.energy,100);
   f.step(key(1,{jump:true}));
-  for(let i=0;i<10;i++)assert.equal(f.step(key(1,{dash:true})).receipt.dash.phase,"waiting");
-  assert(f.state.battle.p1.inAir);
+  assert.equal(f.step(key(1,{dash:true})).receipt.dash.phase,"waiting");
+  assert.equal(f.state.battle.p1.energy,100);
 });
 
 test("paused dash keeps pose and energy; short opposite direction honors classic XOR without restarts",()=>{
