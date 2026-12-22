@@ -16,17 +16,17 @@ export function startCpuNarutoZhao3(actor,input,{mode,actionEnabled}={}){
     frame:490,phase:"zhao3",actionState:11,qi:actor.qi??0,steel:false,soundId:null});
 }
 
-export function stepCpuNarutoZhao3(prior,{worldRan=false,animation=false,camera,actor=null}={}){
+export function stepCpuNarutoZhao3(prior,{worldRan=false,animation=false,camera,actor=null,speedPlus=.5}={}){
   if(!ownsCpuNarutoZhao3(prior))throw new TypeError("Expected first-form CPU 招3");
   if(!worldRan||prior.phase==="idle")return prior.soundId===null?prior:own({...prior,soundId:null});
   // The pair phase may have pushed the host or awarded it qi after our last callback.
   const anchored=actor?{...prior,x:actor.x,y:actor.y,qi:actor.qi??0,
     vec2X:actor.vec2X??prior.vec2X,vec2Y:actor.vec2Y??prior.vec2Y,
     damping2X:actor.damping2X??prior.damping2X,damping2Y:actor.damping2Y??prior.damping2Y}:prior;
-  const s={...stepStockJumpPhysics(anchored,{camera}),soundId:null};
+  const s={...stepStockJumpPhysics(anchored,{camera,speedPlus}),soundId:null};
   if(s.phase!=="zhao3"){
-    const moved=pollStockJump(s);
-    const next=animation?stepStockJumpAnimation(moved):moved;
+    const moved=pollStockJump(s,{}, {speedPlus});
+    const next=animation?stepStockJumpAnimation(moved,{speedPlus}):moved;
     return own({...next,childFrame:next.phase==="fall"?(animation?(prior.childFrame%4)+1:prior.childFrame):0});
   }
   if(!animation)return own(s);

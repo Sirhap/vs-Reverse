@@ -23,7 +23,7 @@ export function wrapNarutoZhao3Actor(base,pack,playSound){
     const camera={zoom:ctx.camera.zoom,autoZoomMin:1,screenRect:ctx.camera.targetRect};
     let s;
     if(actor.active==="zhao3"&&ownsCpuNarutoZhao3(actor.zhao3State)){
-      s=stepCpuNarutoZhao3(actor.zhao3State,{worldRan:true,animation:ctx.animation,camera,actor});
+      s=stepCpuNarutoZhao3(actor.zhao3State,{worldRan:true,animation:ctx.animation,camera,actor,speedPlus:ctx.speedPlus});
     }else{
       const entered=startCpuNarutoZhao3(actor,input,ctx);
       if(!entered)return base(actor,opponent,input,ctx);

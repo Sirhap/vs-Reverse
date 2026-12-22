@@ -1,3 +1,4 @@
+import {ownsNarutoZhao3Death} from "./stock-naruto-zhao3-death.mjs";
 import {createStockRoundFlow,advanceStockRoundNumber,advanceStockRoundUi,finishStockRoundWorld,readStockRoundFlow} from "./stock-round-flow.mjs";
 import {restartLocalDuelRound} from "./local-duel-state.mjs";
 import {createStockWinMarks,stepStockWinMarks} from "./stock-win-marks.mjs";
@@ -68,7 +69,7 @@ export function createStockRematchTimeResult({mode=21,ending,victory,transition,
     }
     return round?readStockRoundFlow(round):null;
   }
-  const ownsCpuKo=death=>(allowCpuGroundJKo&&ownsStockNormalJKo(death,22))||
+  const ownsCpuKo=death=>(allowCpuGroundJKo&&(ownsStockNormalJKo(death,22)||ownsNarutoZhao3Death(death)))||
     (allowCpuGetsugaChipKo&&ownsStockGetsugaChipKo(death,22));
   function afterWorld(battle,world,worldRan,previous){
     if(mode===22&&battle.mode!==22)return battle;
@@ -140,6 +141,7 @@ export function createStockRematchTimeResult({mode=21,ending,victory,transition,
           const timedExit=battle.phase==="time-over"&&isTimerOver&&displayTime===0&&
             battle.result?.round===round&&battle.result.outcome?.winner===priorResult?.winner&&priorResult?.cause==="time-over";
           const koExit=ownsCpuKo(battle.ko)&&(matchesOwnedOrdinaryKo(battle,priorResult)||
+            (ownsNarutoZhao3Death(battle.ko)&&battle.phase==="ko-result"&&priorResult?.cause==="ko"&&priorResult.winner===2&&priorResult.loser===1&&battle.p1.alive===false&&battle.p1.hp===0)||
             (ownsStockGetsugaChipKo(battle.ko,22)&&battle.phase==="ko-result"&&priorResult?.cause==="ko"&&
              priorResult.winner===1&&priorResult.loser===2&&battle.p2.alive===false&&battle.p2.hp===0));
           if(round===card.core.round-1&&(timedExit||koExit)){

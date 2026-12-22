@@ -4,7 +4,7 @@
 import {
   createStockSeriesResult, openStockSeriesRound, settleStockTimeout,
   receiveStockResultSignal, advanceStockResultUI, advanceStockResultWorld,
-  settleStockNormalJKoResult, settleStockGetsugaChipKoResult, releaseStockKoCard, seeStockGroundKoDead,
+  settleStockNormalJKoResult, settleStockGetsugaChipKoResult,settleStockNarutoZhao3KoResult, releaseStockKoCard, seeStockGroundKoDead,
 } from "./stock-series-result.mjs";
 
 export function createLocalDuelResult({mode}={}) {
@@ -41,6 +41,7 @@ export function stepLocalDuelResult(state, {
   if (!koSeen && game?.phase === "ko-result" && game.ko) {
     update(settleStockNormalJKoResult(core, game.ko));
     if(core.result?.cause!=="ko")update(settleStockGetsugaChipKoResult(core,game.ko));
+    if(core.result?.cause!=="ko")update(settleStockNarutoZhao3KoResult(core,game.ko));
     koSeen = core.result?.cause==="ko";
   }
   if (koCardCompleted) update(releaseStockKoCard(core));

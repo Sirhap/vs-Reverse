@@ -2,6 +2,7 @@
 // GameMode.as:14,45–53; GameCtrl.as:362–419,471–506,508–553,577–664;
 // GameRunDataVO.as:85–101; GameEndCtrl.as:31–158; FightUI.as:298–310,
 // 363–436; FighterActionState.as:49–52. No KO, art or mode integration here.
+import {ownsNarutoZhao3Death} from "./stock-naruto-zhao3-death.mjs";
 import {ownsStockGetsugaChipKo} from "./stock-getsuga-chip-ko.mjs";
 import { ownsStockNormalJKo } from "./stock-normal-j-ko.mjs";
 
@@ -180,6 +181,9 @@ export function settleStockNormalJKoResult(state,death){
 }
 export function settleStockGetsugaChipKoResult(state,death){
   return ownsStockGetsugaChipKo(death,state.mode)?settleStockKoResult(state,death):response(state);
+}
+export function settleStockNarutoZhao3KoResult(state,death){
+  return state.mode===22&&ownsNarutoZhao3Death(death)?settleStockKoResult(state,death):response(state);
 }
 function settleStockKoResult(state, death) {
   if ((death?.mode !== undefined && death.mode !== state.mode) || state.phase !== "round-active" || !state.actionEnabled || state.isTimerOver ||

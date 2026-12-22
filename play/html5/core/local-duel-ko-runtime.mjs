@@ -1,3 +1,5 @@
+import {createZhao3KoFx} from "./stock-zhao3-ko-fx.mjs";
+import {ownsNarutoZhao3Death,ownsNarutoZhao3Fatal,advanceNarutoZhao3Death} from "./stock-naruto-zhao3-death.mjs";
 import {beginStockNormalKoShow, releaseStockNormalKoDelay, advanceStockNormalKoUi} from "./stock-normal-ko-show.mjs";
 import {advanceStockGroundJDeath} from "./stock-normal-j-ko.mjs";
 import {advanceStockGetsugaChipKo,ownsStockGetsugaChipKo} from "./stock-getsuga-chip-ko.mjs";
@@ -11,6 +13,7 @@ import {resolveXianshiStage,DEFAULT_STAGE_SPEED_PLUS} from "./xianshi-stage.mjs"
 export function createLocalKoRuntime({fx,cardArt,audio,getsuga=null,schedule=(callback,ms)=>setTimeout(callback,ms),now=()=>performance.now(),random=Math.random}) {
   let ui=null, death=null, impactTick=null, resumed=0, shine=0, effects=[], frames=null;
   let cue=null, floorShake=0, shiftY=0, generation=0;
+  let zhao=false,zhaoFx=null,stepWinner=null;
   let type5=false,fxDivider=0,fallDivider=0,slowMotion=false,flyStarted=null;
   const type5Gate=typeof getsuga?.contactMedia?.readImpact==="function"&&
     typeof getsuga?.contactMedia?.readFloor==="function"&&typeof getsuga?.audio?.play==="function";
@@ -48,9 +51,21 @@ export function createLocalKoRuntime({fx,cardArt,audio,getsuga=null,schedule=(ca
   };
   return {
     unlock:audio.unlock,supportsGetsugaChipKo:type5Gate,
+    attachNarutoZhao3(media,advanceWinner){
+      if(!media||typeof advanceWinner!=="function")return null;
+      zhaoFx=createZhao3KoFx({...media,koPack:fx,playKo:audio.play,ownsFatal:ownsNarutoZhao3Fatal,random});
+      stepWinner=advanceWinner;
+      return zhaoFx?.isReady??null;
+    },
     begin(state,world){
 
       if(ui||!state.ko||state.phase!=="ko-result")return;
+      zhao=ownsNarutoZhao3Death(state.ko);
+      if(zhao){
+        const hit=state.contacts?.find(ownsNarutoZhao3Fatal);
+        if(!zhaoFx?.begin(hit,state.p1))throw Error("Lost signed terminal KO presentation");
+        fxDivider=world?.animation===false?1:0;
+      }
       const fatal=ownsStockGetsugaChipKo(state.ko);
       if(fatal){
         const hit=state.contacts?.find(isIchigoGroundUFatalChip);
@@ -65,7 +80,7 @@ export function createLocalKoRuntime({fx,cardArt,audio,getsuga=null,schedule=(ca
       const loser=seat===1?state.p1:state.p2;
       const initial=beginStockNormalKoShow({seat,x:loser.x,y:loser.y});
       ui=initial.state;
-      initial.events.forEach(e=>playEvent(e,state));
+      initial.events.filter(e=>!zhao||!["original-effect","shine","shake","sound"].includes(e.type)).forEach(e=>playEvent(e,state));
     },
     cues(){
       const v=cue;cue=null;return v;
@@ -79,10 +94,10 @@ export function createLocalKoRuntime({fx,cardArt,audio,getsuga=null,schedule=(ca
       }
       // EffectCtrl animates before GameState: its divider changes the wall
       // after FightUI sets/restores slowdown, retaining the previous residue.
-      if(type5){
+      if(type5||zhao){
         const animate=fxDivider++>=(slowMotion?3:1);
         if(animate)fxDivider=0;
-        fatalTrack.advance(animate);
+        if(zhao)zhaoFx.advance(animate);else fatalTrack.advance(animate);
       }
       const next=advanceStockNormalKoUi(ui,{animation:world.animation});
       ui=next.state;
@@ -91,7 +106,7 @@ export function createLocalKoRuntime({fx,cardArt,audio,getsuga=null,schedule=(ca
 
       const seat=death.result.loser, slot=seat===1?"p1":"p2";
       const old=state[slot];
-      if(type5){
+      if(type5||zhao){
         let cameraTween,winnerDelaySeconds;
         // GameUI.renderEnd sees the preceding actor pose, before its own
         // F190 animation can resume the world. Slow on the following wall.
@@ -105,10 +120,11 @@ export function createLocalKoRuntime({fx,cardArt,audio,getsuga=null,schedule=(ca
         if(animationTick)fallDivider=0;
         const source={animationTick,speedPlus:slowMotion?.25:.5,
           camera:camera?{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect}:undefined};
-        const step=advanceStockGetsugaChipKo(death,source);
-        const worldActors=advanceStockGetsugaChipKoWorld(state,{...source,camera});
+        const step=zhao?advanceNarutoZhao3Death(death,source):advanceStockGetsugaChipKo(death,source);
+        const worldActors=zhao?{p2:stepWinner(state.p2,state.p1,{...source,camera,tick:state.tick+1})}:advanceStockGetsugaChipKoWorld(state,{...source,camera});
         death=step.state;
         for(const e of step.events)if(e.type==="floor-impact"){
+          if(zhao){zhaoFx.floor(e);continue;}
           markFatal(e.symbolId,e);getsuga.audio.play(e.soundId);
           fatalTrack.startShake(e.shakeY,500);
         }
@@ -134,8 +150,10 @@ export function createLocalKoRuntime({fx,cardArt,audio,getsuga=null,schedule=(ca
         alive:false,pose:"ko-hurt",phase:death.phase,hitGap:Math.max(0,4-death.age)};
       return {state:{...state,[slot]:actor},cardCompleted,worldRan:true};
     },
-    shiftY:()=>type5?fatalTrack.shiftY():shiftY,
+    shiftX:()=>zhao?zhaoFx.shiftX():0,
+    shiftY:()=>zhao?zhaoFx.shiftY():type5?fatalTrack.shiftY():shiftY,
     drawWorld(ctx){
+      if(zhao){zhaoFx.drawWorld(ctx);return;}
       if(type5){fatalTrack.draw(ctx);return;}
       for(const e of effects){
         const d=fx.layouts[e.key], step=Math.max(0,e.age-1);
@@ -145,6 +163,7 @@ export function createLocalKoRuntime({fx,cardArt,audio,getsuga=null,schedule=(ca
       }
     },
     drawShine(ctx){
+      if(zhao){zhaoFx.drawShine(ctx);return;}
       if(type5){fatalTrack.shine(ctx,0);return;}
       if(shine<=5)return;
       ctx.save();try{ctx.globalCompositeOperation="lighter";ctx.globalAlpha=shine/100;
@@ -164,11 +183,12 @@ export function createLocalKoRuntime({fx,cardArt,audio,getsuga=null,schedule=(ca
     witness(){
       return ui?Object.freeze({phase:death?.phase??ui.phase,uiPhase:ui.phase,seat:death.result.loser,
         sourceFrame:ui.frame,actorFrame:death.frame,cause:"ko",impactTick,locked:ui.wallsLocked,
+        ...(zhao?{source:"naruto-zhao3-terminal",slowMotion,zhaoFx:zhaoFx.witness(),actorChildFrame:death.actor.childFrame}:{}),
         ...(type5?{source:"getsuga-first-chip",slowMotion,actorChildFrame:death.actor.childFrame}:{}),
       }):null;
     },
     readPaint(){return frames;},
     reset(){generation++;ui=null;death=null;impactTick=null;resumed=0;shine=0;effects=[];frames=null;cue=null;floorShake=0;shiftY=0;
-      type5=false;fxDivider=0;fallDivider=0;slowMotion=false;flyStarted=null;fatalTrack?.reset();},
+      zhao=false;zhaoFx?.reset();type5=false;fxDivider=0;fallDivider=0;slowMotion=false;flyStarted=null;fatalTrack?.reset();},
   };
 }
