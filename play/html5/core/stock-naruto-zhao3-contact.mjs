@@ -52,7 +52,7 @@ export function resolveNarutoZhao3Sample(p1,p2,context,hitVO,issue){
   if(guarded?p1.hp<=chip+extraChip:p1.hp<=power){
     // Only the initial (not extra guard-break) debit checks DIE. The signed
     // terminal issuer also revalidates the source marker and presenter's capability.
-    return end&&(!guarded||p1.hp<=chip)&&issue?issue(p1,p2,context,{hitVO,hitRect,hitCenter,guarded,chip}):null;
+    return (end||mid&&!guarded)&&(!guarded||p1.hp<=chip)&&issue?issue(p1,p2,context,{hitVO,hitRect,hitCenter,guarded,chip}):null;
   }
   const freeze=broken?30:mid?3:24;
   let contact={sourceAction:"naruto-zhao3",effectFacing:p2.facing,attacker:"p2",target:"p1",sourceFrame:p2.frame,id:hitVO.id,hitType:hitVO.hitType,

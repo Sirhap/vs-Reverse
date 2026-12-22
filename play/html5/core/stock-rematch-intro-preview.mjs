@@ -162,7 +162,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
       (kon?.mapVisible()??true)&&(garra?.mapVisible()??true),play?.ko?.shiftY()??garra?.shiftY()??0);
     groundU?.painter.shine.draw(canvas.getContext("2d"));
     assistants?.drawShine?.();
-    const fatalChipShine=["getsuga-first-chip","naruto-zhao3-terminal"].includes(play?.ko?.witness()?.source);
+    const fatalChipShine=["getsuga-first-chip","naruto-zhao3-terminal","naruto-zhao3-mid"].includes(play?.ko?.witness()?.source);
     if(!fatalChipShine)play?.ko?.drawShine();
     const now=script.readStockFirstRoundIntro(intro);
     openingPaint=now.opening?roundUi.paint(now.opening):null;
@@ -294,7 +294,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
         ...(usedLocalKoReceipt?{countdownDivider:battle.clock.snapshot().renderTimeFrame}:{}),
         p1:witness(battle.p1,keys[0]),p2:witness(battle.p2,keys[1]),contacts:battle.contacts,
         ...(initialCpu?{cpu:cpu.read(),p2HumanInput:Object.values(human[1]).some(Boolean),
-          ...(play.ko?.witness()?.source==="naruto-zhao3-terminal"?{zhao3Ko:play.ko.witness()}:{}),
+          ...(["naruto-zhao3-terminal","naruto-zhao3-mid"].includes(play.ko?.witness()?.source)?{zhao3Ko:play.ko.witness()}:{}),
           effects:Object.freeze({p1:play.fx?.witness()??null,p2:play.narutoFx?.witness()??null,...(zhaoFx?{zhao3:zhaoFx.witness(),zhao3Floor:zhaoFloor.read()}:{})})}:{}),
         ...(groundU?{groundUShots:battle.ichigoGroundShots?.map(s=>({id:s.id,frame:s.frame,phase:s.phase,x:s.x}))??[]}:{}),
         ...(shared?{...(kon?{kon:kon.witness()}:{}),...(garra?{garra:garra.witness()}:{}),assistPauseAtWorldStart:shared.registered,

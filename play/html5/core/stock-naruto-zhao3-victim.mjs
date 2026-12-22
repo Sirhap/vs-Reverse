@@ -38,6 +38,18 @@ function resume(a){
 export function releaseNarutoZhao3HurtResume(a,animation){
   return a.zhao3HurtResume&&animation?{...a,zhao3HurtResume:false,canBeHit:true,isAllowBeHit:true}:a;
 }
+// FighterMcCtrler.renderHurtAnimate consumes getVec2(), not getVec(), at
+// expiration. goFrame("击飞",false) advances its visible child immediately.
+export function readExpiredIchigoZhao3Hurt(a){
+  const voice={type:"death-voice",soundId:4};
+  if(a.inAir){
+    const x=a.vec2X*a.facing;
+    return {phase:"fly",frame:F.fly,childFrame:2,actionState:22,actionLabel:"击飞",flyLeft:15,
+      vecX:x,vecY:a.vec2Y,facing:x>0?-1:x<0?1:a.facing,dampingX:0,dampingY:.5,events:[voice]};
+  }
+  return {phase:"direct-down",frame:F.bounce,childFrame:null,actionState:21,actionLabel:"击飞_弹",
+    vecX:a.vecX,vecY:a.vecY,dampingX:2,dampingY:0,events:[{type:"low-floor",symbol:261,soundId:22,x:a.x,y:a.y,shakeY:2},voice]};
+}
 export function stepNarutoZhao3Victim(prior,{animation,worldRan=true,camera,speedPlus=.5}={}){
   if(!owns.has(prior.zhao3Victim))return null;
   if(!worldRan)return prior;
@@ -51,8 +63,12 @@ export function stepNarutoZhao3Victim(prior,{animation,worldRan=true,camera,spee
   if(a.hitGap>0&&--a.hitGap===0)a.canBeHit=a.isAllowBeHit=true;
   if(phase==="dead")return {...a,zhao3Victim:prior.zhao3Victim};
   if(phase==="hurt"||phase==="guard-break"){
-    if(age>(phase==="guard-break"?42:18))return resume(a);
-    a.frame=F.beaten+Math.min(7,age);
+    if(age>(phase==="guard-break"?42:18)){
+      if(a.alive!==false)return resume(a);
+      const {phase:next,events,flyLeft:left,...fields}=readExpiredIchigoZhao3Hurt(a);
+      Object.assign(a,fields,{active:"zhao3-fly",zhao3Events:events});
+      phase=next;age=0;flyLeft=left??0;yMin=a.y;
+    }else a.frame=F.beaten+Math.min(7,age);
   }else if(phase==="beaten"||phase==="fly"){
     yMin=Math.min(yMin,a.y);
     if(--flyLeft<=0&&!a.inAir){
@@ -71,6 +87,9 @@ export function stepNarutoZhao3Victim(prior,{animation,worldRan=true,camera,spee
       phase="down";age=0;a.frame=F.down;a.actionState=23;a.actionLabel="击飞_倒";a.dampingX=2;a.dampingY=0;
       a.zhao3Events=[{type:"low-floor",soundId:22,symbol:261,shakeY:1,x:a.x,y:a.y}];
     }
+  }else if(phase==="direct-down"){
+    // _goFrameDelay.delay-- <= 0 on delay 2 fires on its third real callback.
+    if(age===3){phase="down";age=0;a.frame=F.down;a.actionState=23;a.actionLabel="击飞_倒";}
   }else if(phase==="down"){
     if(a.alive===false){phase="dead";a.actionState=30;}
     else if(age>=15){phase="getup";age=0;a.frame=F.getup;a.actionLabel="击飞_起";}

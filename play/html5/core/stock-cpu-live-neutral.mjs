@@ -195,7 +195,7 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
       const sampled=traceStockLevel6Neutral({cpu:actor(b),target:actor(a),moveFrame,rng,
         fixture:{level:6,otherTargets:0,defenseWasHeld:false,targetCanBeHit:true,exactAuthoredGeometry:true,
           inRange,breaksDefense,ordinaryZhao3:narutoZhao3&&state.mode===22&&!airborneTarget&&!warmGuardTarget&&
-            !a.isTouchSide&&!b.isTouchSide&&a.hp>(terminalReady===true?30:90)&&b.hp>50&&groundUUnassisted,ordinaryJumpTarget:airborneTarget,ordinaryGuardTarget:warmGuardTarget}});
+            !a.isTouchSide&&!b.isTouchSide&&a.hp>(terminalReady===true?10.5:90)&&b.hp>50&&groundUUnassisted,ordinaryJumpTarget:airborneTarget,ordinaryGuardTarget:warmGuardTarget}});
       // Against an ordinary airborne target, keep the source pursuit and K.
       // An earlier J candidate still prevents both without substituting a hit.
       commands=airborneTarget&&sampled?.commands?.attack?idle:sampled?.commands??idle;

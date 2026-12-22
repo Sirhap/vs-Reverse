@@ -123,7 +123,8 @@ export function createLocalKoRuntime({fx,cardArt,audio,getsuga=null,schedule=(ca
         const step=zhao?advanceNarutoZhao3Death(death,source):advanceStockGetsugaChipKo(death,source);
         const worldActors=zhao?{p2:stepWinner(state.p2,state.p1,{...source,camera,tick:state.tick+1})}:advanceStockGetsugaChipKoWorld(state,{...source,camera});
         death=step.state;
-        for(const e of step.events)if(e.type==="floor-impact"){
+        for(const e of step.events)if(zhao&&e.type==="death-voice")zhaoFx.deathVoice(death.actor);
+        else if(e.type==="floor-impact"){
           if(zhao){zhaoFx.floor(e);continue;}
           markFatal(e.symbolId,e);getsuga.audio.play(e.soundId);
           fatalTrack.startShake(e.shakeY,500);
@@ -183,7 +184,7 @@ export function createLocalKoRuntime({fx,cardArt,audio,getsuga=null,schedule=(ca
     witness(){
       return ui?Object.freeze({phase:death?.phase??ui.phase,uiPhase:ui.phase,seat:death.result.loser,
         sourceFrame:ui.frame,actorFrame:death.frame,cause:"ko",impactTick,locked:ui.wallsLocked,
-        ...(zhao?{source:"naruto-zhao3-terminal",slowMotion,zhaoFx:zhaoFx.witness(),actorChildFrame:death.actor.childFrame}:{}),
+        ...(zhao?{source:death.sourceStage==="mid"?"naruto-zhao3-mid":"naruto-zhao3-terminal",slowMotion,zhaoFx:zhaoFx.witness(),actorChildFrame:death.actor.childFrame}:{}),
         ...(type5?{source:"getsuga-first-chip",slowMotion,actorChildFrame:death.actor.childFrame}:{}),
       }):null;
     },
