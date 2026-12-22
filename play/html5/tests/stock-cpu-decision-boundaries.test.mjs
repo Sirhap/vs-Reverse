@@ -1,0 +1,24 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {traceStockLevel6Neutral} from "../core/stock-level6-neutral.mjs";
+
+// CharacterAI Level 6: FighterAILogic.updateJumpAI uses > _jumpKeep (50);
+// FighterAILogicBase.getAIResult compares Math.random()*10 < the Level 6 column (6).
+// These are isolated source boundary cases, not a default game RNG or browser proof.
+const skills=["attack","skill1","skill2","zhao1","zhao2","zhao3"];
+const cpu={pose:"idle",state:0,alive:true,inAir:false,x:615,y:570,facing:-1,energy:100,qi:0};
+const fixture={level:6,otherTargets:0,defenseWasHeld:false,targetCanBeHit:true,exactAuthoredGeometry:true,
+  ordinaryJumpTarget:true,inRange:Object.fromEntries(skills.map(k=>[k,false])),
+  breaksDefense:Object.fromEntries(skills.slice(1).map(k=>[k,k==="skill1"]))};
+function jump(height,value){
+  const target={pose:"jump",state:14,alive:true,inAir:true,x:460,y:570-height,facing:1};
+  const tape=Array(14).fill(.95);tape[10]=value;
+  return traceStockLevel6Neutral({cpu,target,fixture,moveFrame:0,tape});
+}
+test("plain airborne opponent: exactly 50 units is not above the jump gate; exactly .6 does not win",()=>{
+  for(const [h,value,threshold,granted] of [[50,0,0,false],[50.01,.59999,6,true],[50.01,.6,6,false]]){
+    const d=jump(h,value),grant=d.draws.find(x=>x.id==="jump");
+    assert.deepEqual([grant.threshold,grant.passed,Boolean(d.commands.jump)],[threshold,granted,granted]);
+    assert.equal(d.commands.left,true,"pursuit remains independent of the jump draw");
+  }
+});
