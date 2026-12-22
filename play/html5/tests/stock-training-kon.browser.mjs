@@ -1,5 +1,3 @@
-// Verified noncold title and actual source Mode40 selection; no combat admission.
-// This starts on the acknowledged title, not original cold Logo/UPDATE.
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {setTimeout as sleep} from "node:timers/promises";
@@ -8,9 +6,13 @@ import {writeFile} from "node:fs/promises";
 const {chromium}=createRequire(import.meta.url)("playwright");
 const url=new URL(process.env.BVN_PREVIEW_URL);
 assert(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(url.hostname));
-url.searchParams.set("mode","training-fight");
-url.searchParams.set("training-kon","original");
-url.searchParams.set("touch-menu","original");
+const defaultEntry=process.env.BVN_DEFAULT_ENTRY==="1";
+if(defaultEntry)assert(!url.search&&!url.hash,"CAT-A default entry must not use query switches");
+else{
+  url.searchParams.set("mode","training-fight");
+  url.searchParams.set("training-kon","original");
+  url.searchParams.set("touch-menu","original");
+}
 const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{
   const c=await b.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:"block"});
@@ -63,15 +65,26 @@ try{
     }]});
     await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
   };
-  const start=await until(w=>w.title,"Original title did not build");
-  assert.equal(start.ready,"native-html5");
-  assert(!start.title.titleInput&&!start.select&&!start.battle);
-  assert.deepEqual(start.audio,[]);
+  let idle;
+  if(defaultEntry){
+    const settled=await until(w=>w.title?.boot?.button&&Math.abs(w.title.boot.panelY-100)<.01&&w.title.rootFrame===50,"Default Logo/UPDATE did not settle");
+    const button=settled.title.boot.button;
+    await tap(button.x+(button.width??button.w)/2,button.y+(button.height??button.h)/2,22);
+    idle=await until(w=>w.title?.titleInput&&w.title.rootFrame===50&&w.title.boot?.phase!==settled.title.boot.phase,"Default UPDATE did not dismiss");
+    assert.equal(idle.ready,"native-html5");
+    assert(!idle.select&&!idle.battle);
+    assert(idle.audio.some(a=>a[0]==="start"&&a[1]==="op"),"Cold entry did not start title BGM");
+  }else{
+    const start=await until(w=>w.title,"Original title did not build");
+    assert.equal(start.ready,"native-html5");
+    assert(!start.title.titleInput&&!start.select&&!start.battle);
+    assert.deepEqual(start.audio,[]);
+    await tap(390,300,1);
+    assert.equal((await read()).title.phase,"title","Early title gesture skipped standby");
+    assert(!(await read()).audio.some(a=>a[1]==="opener"));
+    idle=await until(w=>w.title.titleInput&&w.title.rootFrame===50&&w.title.drawn?.stage==="title-hold","F50 authored title hold missing");
+  }
   assert(await p.locator("[data-round-start]").isHidden(),"Artificial second entry button exists");
-  await tap(390,300,1);
-  assert.equal((await read()).title.phase,"title","Early title gesture skipped standby");
-  assert(!(await read()).audio.some(a=>a[1]==="opener"));
-  const idle=await until(w=>w.title.titleInput&&w.title.rootFrame===50&&w.title.drawn?.stage==="title-hold","F50 authored title hold missing");
   assert(idle.title.rows.length===0&&!idle.select);
   const titleShot=process.env.BVN_TITLE_WAIT_SCREENSHOT?await p.screenshot():null;
   await tap(390,300,2);
@@ -79,7 +92,8 @@ try{
   assert.equal(opening.phase,"menu-opening");
   assert.equal(opening.rootFrame,65);
   const open=await until(w=>w.title.menuInput&&w.title.rootFrame===75&&w.title.drawn?.stage==="menu-hold","Original menu never became active");
-  assert.deepEqual(open.audio.slice(0,2),[["start","op","running"],["start","opener","running"]]);
+  if(defaultEntry)assert(open.audio.some(a=>a[0]==="start"&&a[1]==="opener"));
+  else assert.deepEqual(open.audio.slice(0,2),[["start","op","running"],["start","opener","running"]]);
   assert.equal(open.title.focus,null);
   const tapRow=async(key,id)=>{
     const w=await read(),row=w.title.rows.find(row=>row.key===key);
@@ -131,9 +145,9 @@ try{
   const map=await until(w=>w.select.mode===40&&w.select.stage==="map"&&w.select.inputReady,
     "Original Training route never reached selection-only map");
   assert.deepEqual([map.select.fighters,map.select.assists,map.select.mapId],
-    [["ichigo","naruto"],["kon","garra"],"random"]);
+    [["ichigo","naruto"],["kon","garra"],defaultEntry?"xianshi":"random"]);
   const tapZone=(z,id)=>tap(z.x+z.width/2,z.y+z.height/2,id);
-  await tapZone(map.select.mapPaint.hitZones.right,9);
+  if(!defaultEntry)await tapZone(map.select.mapPaint.hitZones.right,9);
   const chosen=await until(w=>w.select.mapId==="xianshi","Original right control did not select Xianshi");
   await tapZone(chosen.select.mapPaint.hitZones.center,10);
   const covered=await until(w=>w.select.mode===40&&w.select.transfer,"Signed map→loading transfer absent");
@@ -204,6 +218,12 @@ try{
     "Physical P1 O did not trigger one actual Kon spawn");
   await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
   assert(spawned.last.p1.fzqi>=0&&spawned.last.p1.fzqi<=.2+1e-6);
+  // Make another real request while depleted; it may not rewind F2 or spend.
+  await waitFight(r=>r?.kon.frame>=4,"First summon did not advance");
+  await p.keyboard.down("o");
+  const denied=await waitFight(r=>r?.kon.frame>=7,"Depleted request rewound/stalled the actor");
+  await p.keyboard.up("o");
+  assert(denied.last.p1.fzqi<100);
   const blackout=await waitFight(r=>r?.kon?.frame===15,"Original Kon F15 blackout never occurred");
   const dark=blackout.last;
   const thaw=await waitFight(r=>r?.kon?.frame===30,"Original Kon F30 never restored the world");
@@ -236,8 +256,44 @@ try{
   const konAudio=(await read()).audio.filter(a=>a[0]==="start"&&a[1].startsWith("kon-"));
   assert.deepEqual(konAudio,["kon-portal","kon-blackout","kon-swing1","kon-swing2","kon-type2","kon-portal"]
     .map(cue=>["start",cue,"running"]));
+  if(defaultEntry){
+    assert.equal(p.url(),url.href);
+    // Hold O through a fresh full bar: the existing member restarts F2
+    // without a second key edge, even before reaching its F101 removal.
+    await p.keyboard.down("o");
+    const second=await waitFight(r=>ev(r,"kon-summon"),"Full gauge did not accept the second summon");
+    const again=await waitFight(r=>r?.tick>second.last.tick&&r.restore.patches.some(p=>p.seat==="p1"&&p.key==="fzqi"),
+      "Second assist never regained its gauge");
+    assert(again.last.kon.visible&&again.last.kon.frame<101);
+    const recall=await waitFight(r=>r?.tick>again.last.tick&&ev(r,"kon-summon"),"Held mode-0 O did not recall visible Kon");
+    for(const row of [second.last,recall.last]){
+      const e=ev(row,"kon-summon");assert.deepEqual([e.frame,e.fzqiBefore,e.fzqiAfter],[2,100,0]);
+      assert(row.kon.frame<=3&&row.kon.visible&&row.p1.fzqi<=.2);
+      assert.equal(row.kon.x,row.p1.x-30*row.p1.facing);
+    }
+    await p.keyboard.up("o");
+    await p.keyboard.down("Escape");
+    const paused=await waitFight((r,e)=>e.pause?.open,"Exit did not pause active Kon");
+    await p.keyboard.up("Escape");
+    const row=(e,k)=>e.pause.paint.rows.find(r=>r.key===k);
+    await tapZone(row(paused,"game-title"),31);
+    const focused=await waitFight((r,e)=>e.pause?.paint?.focus==="game-title","Title exit did not focus");
+    await tapZone(row(focused,"game-title"),32);
+    const modal=await waitFight((r,e)=>e.pause?.titleConfirm?.tweenProgress===1,"Title dialog did not open");
+    const yes=e=>e.pause.titleConfirm.paint.rows.find(r=>r.key==="yes");
+    await tapZone(yes(modal),33);
+    const confirmed=await waitFight((r,e)=>e.pause?.titleConfirm?.paint?.focus==="yes","Title YES did not focus");
+    await tapZone(yes(confirmed),34);
+    await until(w=>w.title?.generation===idle.title.generation+1&&!w.battle,"Exit did not retire active assist");
+    assert(await p.locator("#local-duel-controls").isHidden());
+    const retired=await training();assert(retired.returnedToTitle&&!retired.combatAdmission);
+    const starts=()=>p.evaluate(()=>window.__bvnTitleAudioProof.filter(a=>a[0]==="start"&&a[1].startsWith("kon-")).length);
+    const count=await starts();await p.clock.runFor(3500);
+    assert.equal((await training()).last.tick,retired.last.tick);
+    assert.equal(await starts(),count,"Disposed assist emitted sound on the title screen");
+  }
   assert.deepEqual(errors,[]);
   if(shot)await writeFile(process.env.BVN_TRAINING_KON_SHOT,shot,{flag:"wx"});
-  console.log(JSON.stringify({scope:init.scope,mode:40,actualTouch:true,settledGap:99,hitFrame:63,
+  console.log(JSON.stringify({scope:init.scope,mode:40,defaultEntry,verifiedRecallAndExit:defaultEntry,actualTouch:true,settledGap:99,hitFrame:63,
     targetDamage:10,ownerBuffFrame:69,resetAssistCallbacks:120,assistAfter:100}));
 }finally{await b.close();}

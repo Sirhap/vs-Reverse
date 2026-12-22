@@ -85,7 +85,7 @@ for(const lead of [0,1])test(`physical gap99 Kon: real F63 hit, source FZ expiry
   assert.deepEqual([f.state.battle.p1.qi,f.state.battle.p2.qi,f.state.battle.p2.fzqi],[300,300,100]);
 });
 
-test("Kon opt-in, physical P1 only, and unsupported held repeat do not silently spend",()=>{
+test("Kon is P1 only; held mode-0 input recalls the same visible member only after full FZ",()=>{
   const off=fixture(false);
   off.step();assert.equal(off.step([{assist:true},{}]).k,null);
   assert.equal(off.state.battle.p1.fzqi,100);
@@ -99,10 +99,19 @@ test("Kon opt-in, physical P1 only, and unsupported held repeat do not silently 
   assert.equal(paused.k.frame,a.k.frame);
   assert.equal(paused.k.visualEffects[0].age,a.k.visualEffects[0].age);
   assert.equal(paused.b.p1.fzqi,a.b.p1.fzqi);
-  let calls=1;
-  for(let i=0;i<300;i++)if(f.step([{assist:true},{}]).k.spawned)calls++;
-  assert.equal(calls,1);
-  assert.equal(f.state.battle.p1.fzqi,100);
+  let refill;
+  for(let i=0;i<210&&!refill;i++){
+    const row=f.step([{assist:true},{}]);
+    assert(!row.k.spawned,"Insufficient FZ must not restart or spend");
+    if(row.recovery.patches.some(p=>p.seat==="p1"&&p.key==="fzqi"))refill=row;
+  }
+  assert(refill?.k.visible&&refill.k.frame<101);
+  assert.equal(refill.b.tick-a.b.tick,120);
+  const recall=f.step([{assist:true},{}]);
+  assert.deepEqual(recall.k.events.filter(e=>e.type==="kon-summon").map(e=>[e.fzqiBefore,e.fzqiAfter]),[[100,0]]);
+  assert(recall.k.frame===2||recall.k.frame===3);
+  assert.equal(recall.k.x,recall.b.p1.x-30*recall.b.p1.facing);
+  assert(!f.step([{},{}]).k.spawned);
 });
 
 test("F69 buff is attached only to P1 J's source contact and expires after 300 live owner renders",()=>{

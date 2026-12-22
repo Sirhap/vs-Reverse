@@ -234,9 +234,9 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
     stepActor(actor,opponent,input,context){
       const seat=actor.slot==="p1"?1:2,lane=seat===1?konLane:garraLane;
       if(!lane)return hooks.stepActor(actor,opponent,input,context);
-      const allowSummon=!sequential||(!conflict&&reservationSeat===null);
+      const allowSummon=!sequential||(!conflict&&reservationSeat===null&&freshPress(seat));
       if(sequential&&!allowSummon&&freshPress(seat)&&!deniedSeats.includes(seat))deniedSeats.push(seat);
-      const prepared=lane.beforeActor(actor,opponent,input,{allowSummon});
+      const prepared=lane.beforeActor(actor,opponent,input,{allowSummon,sequential});
       if(sequential&&lane.spawned)reservationSeat=seat;
       return lane.afterActor(hooks.stepActor(prepared,opponent,input,context),context.animation);
     },

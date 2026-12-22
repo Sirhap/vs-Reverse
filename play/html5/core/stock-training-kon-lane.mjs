@@ -13,8 +13,9 @@ const event=(type,details)=>freeze({type,...details});
 const award=(actor,q)=>({...actor,qi:Math.min(300,actor.qi+q)});
 const exactFloor=a=>a?.active==="move"&&a.pose==="idle"&&a.frame===1&&a.cachedBodyFrame===1&&
   a.actionState===0&&a.alive===true&&a.grounded===true&&a.y===570&&a.vecX===0;
-const groundedOwner=(a,keys)=>a.id==="ichigo"&&exactFloor(a)&&
-  !keys.left&&!keys.right&&!keys.up&&!keys.down&&!keys.attack&&!keys.jump;
+// FighterMcCtrler.renderFloorAction dispatches the held mode-0 assist
+// before movement and attacks. FighterEventCtrl reuses the team's assister.
+const groundedOwner=a=>a.id==="ichigo"&&a.alive&&a.grounded&&(a.actionState===0||a.actionState===20);
 
 export function beginTrainingKonWall(old,{input={},paused=false,effectAnimation=false}={}){
   let {actor,buff,contactEligible}=old;
@@ -47,11 +48,12 @@ export function beginTrainingKonWall(old,{input={},paused=false,effectAnimation=
   return {
     pauseWorld:actor?.cinematic===true,
     get spawned(){return spawned;},
-    beforeActor(owner,opponent,keys,{allowSummon=true}={}){
+    beforeActor(owner,opponent,keys,{allowSummon=true,sequential=false}={}){
       if(owner.slot!=="p1")return owner;
       buff=stepStockKonPowerBuff(buff,{ownerId:"p1",ownerRendered:true});
       if(buff?.finished)powerEffects=powerEffects.filter(effect=>effect.kind!=="sustain");
-      if(!allowSummon||!held||old.held||actor?.active||owner.fzqi<100||!groundedOwner(owner,keys)||opponent.id!=="naruto")return owner;
+      if(!allowSummon||!held||owner.fzqi<100||!groundedOwner(owner)||opponent.id!=="naruto")return owner;
+      if(sequential&&(!exactFloor(owner)||keys.left||keys.right||keys.up||keys.down||keys.attack||keys.jump))return owner;
       spawned=true;
       contactEligible=true;
       events.push(event("kon-summon",{frame:2,owner:"p1",fzqiBefore:owner.fzqi,fzqiAfter:0}));
