@@ -67,13 +67,13 @@ def sprite_cache(items,spec):
     return cache,list(dict.fromkeys(cache))
 
 
-def project(raw,body,items,frames):
+def project(raw,body,items,frames,specs=ORIGINALS):
     tags=[]
     ids=[]
     tag=fx["raw_tag"]
     for kind,(_,cells) in frames.items():
         for j,p in enumerate(cells):
-            symbol=ORIGINALS[kind]["projection"]+j
+            symbol=specs[kind]["projection"]+j
             require(not any(k==39 and fx["u16"](d)==symbol for k,d,*_ in items),
                     "offline projection Sprite ID collision")
             body1=struct.pack("<HH",symbol,1)+tag(26,p)+tag(1)+tag(0)
@@ -85,8 +85,8 @@ def project(raw,body,items,frames):
     return b"FWS"+raw[3:4]+struct.pack("<I",len(graph)+8)+graph,ids
 
 
-def make_atlas(folder,kind,items,cache,cels):
-    spec=ORIGINALS[kind]
+def make_atlas(folder,kind,items,cache,cels,specs=ORIGINALS):
+    spec=specs[kind]
     digest=sha256()
     all_images=[]
     rows=[]
@@ -127,16 +127,16 @@ def make_atlas(folder,kind,items,cache,cels):
     return atlas,rows
 
 
-def export(effect,ffdec,dest,java):
+def export(effect,ffdec,dest,java,*,specs=ORIGINALS,schema=SCHEMA,trigger=("konSourceTriggerFrame",69)):
     dest=dest.resolve()
     require(not dest.is_relative_to(HERE.parents[3]) and not dest.exists(),
             "use a new private output directory outside source control")
     require(fx["sha"](ffdec.read_bytes())==base["FFDEC"],"use the verified FFDec 26.6.0 jar")
     raw,body,items=fx["unpack_source"](effect)
     names=select["symbol_class"]([(tag,p) for tag,p,*_ in items])
-    require(all(names[spec["class"]]==spec["symbol"] for spec in ORIGINALS.values()),"wrong stock owner buff classes")
-    frames={key:sprite_cache(items,spec) for key,spec in ORIGINALS.items()}
-    graph,ids=project(raw,body,items,frames)
+    require(all(names[spec["class"]]==spec["symbol"] for spec in specs.values()),"wrong stock owner buff classes")
+    frames={key:sprite_cache(items,spec) for key,spec in specs.items()}
+    graph,ids=project(raw,body,items,frames,specs)
     results={}
     with tempfile.TemporaryDirectory(prefix="bvn-kon-owner-buff-") as tmp:
         root=Path(tmp)
@@ -145,11 +145,11 @@ def export(effect,ffdec,dest,java):
         for ext in ("png","svg"):
             base["render"](ffdec,clip,root/ext,ids,ext,java)
         for key,(cache,cels) in frames.items():
-            results[key]=make_atlas(root,key,items,cache,cels)
+            results[key]=make_atlas(root,key,items,cache,cels,specs)
     dest.mkdir(mode=0o700)
     effects={}
     for key,(image,rows) in results.items():
-        spec=ORIGINALS[key]
+        spec=specs[key]
         cache,cels=frames[key]
         sustain=key=="sustain"
         p=dest/(key+".png")
@@ -166,8 +166,8 @@ def export(effect,ffdec,dest,java):
             "art":{"path":p.name,"width":image.width,"height":image.height,"sha256":fx["sha"](p.read_bytes()),
                    "cells":rows},
         }
-    manifest={"schema":SCHEMA,"source":{"effectSha256":fx["EFFECT_SHA"],"ffdecJarSha256":base["FFDEC"]},
-              "konSourceTriggerFrame":69,"effectFpsDefault":30,"effects":effects}
+    manifest={"schema":schema,"source":{"effectSha256":fx["EFFECT_SHA"],"ffdecJarSha256":base["FFDEC"]},
+              trigger[0]:trigger[1],"effectFpsDefault":30,"effects":effects}
     data=(json.dumps(manifest,indent=2)+"\n").encode()
     (dest/"manifest.json").write_bytes(data)
     return fx["sha"](data)
