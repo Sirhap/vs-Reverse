@@ -27,6 +27,11 @@ node --test play/html5/tests/*.test.mjs
 `assets/` 路径迁移快照 `e2b944e2`：550/550 JavaScript 与 3/3 Python 路由测试通过；默认入口实战、缺失与损坏素材失败路径通过；实际离线安装缓存 874 项（645 素材），关闭网络后重新加载标题画面通过。旧资源 URL 返回 404。
 
 
+### UI-1 默认冷启动验收（2026-12-22）
+
+使用无查询参数首页运行 `BVN_DEFAULT_ENTRY=1 node play/html5/tests/stock-first-launch.browser.mjs`；再分别设置 `BVN_COLD_PORTRAIT=1`（390×844 竖屏触控）、`BVN_COLD_KEYBOARD=1`（键盘 J）复跑。横屏 844×390、竖屏模拟触控与键盘均通过。原版 Logo 早按不可跳过、UPDATE 确认不穿透、F75 菜单可操作；缺件与篡改失败测试通过。未验真机。
+
+
 目标是按原版 3.3 对齐界面、动作和规则，手机触控只改变输入方式。网页运行时不使用 SWF 或 Ruffle。
 
 本目录是从既有 AS3 仓库和验收记录重新建立的实现，**不是**早先未能推送的 `26cace8`。基础模块通过测试不代表已经能玩，也不代表原版画面已经恢复。

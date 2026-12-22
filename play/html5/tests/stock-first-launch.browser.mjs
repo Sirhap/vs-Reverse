@@ -7,8 +7,9 @@ import {writeFile} from "node:fs/promises";
 const {chromium}=createRequire(import.meta.url)("playwright");
 const url=new URL(process.env.BVN_PREVIEW_URL);
 assert(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(url.hostname));
-url.searchParams.set("mode","cpu-cold");
-url.searchParams.set("touch-menu","original");
+const defaultEntry=process.env.BVN_DEFAULT_ENTRY==="1";
+if(defaultEntry)assert.equal(url.search,"","Test the same unmodified URL the player opens");
+else {url.searchParams.set("mode","cpu-cold");url.searchParams.set("touch-menu","original");}
 const portrait=process.env.BVN_COLD_PORTRAIT==="1";
 const viewport=portrait?{width:390,height:844}:{width:844,height:390};
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
@@ -65,20 +66,25 @@ try{
   const {button}=shown.boot;
   const w=button.width??button.w,h=button.height??button.h;
   assert([button.x,button.y,w,h].every(Number.isFinite)&&w>0&&h>0,"No actionable UPDATE button bounds");
-  if(portrait)await page.keyboard.press("j");
+  const keyboard=process.env.BVN_COLD_KEYBOARD==="1"||(!defaultEntry&&portrait);
+  if(keyboard)await page.keyboard.press("j");
   else await tap(button.x+w/2,button.y+h/2,3);
   const acknowledged=await until(s=>s.titleInput&&s.rootFrame===50&&s.boot?.phase!==shown.boot.phase,
     "Trusted button tap did not dismiss UPDATE without opening the menu");
   assert.equal(acknowledged.drawn?.stage,"title-hold");
-  await tap(400,300,4);
+  if(keyboard)await page.keyboard.press("j");else await tap(400,300,4);
   await until(s=>s.phase==="menu-opening"&&s.rootFrame===65,
     "Fresh touch after acknowledgement did not open original title menu");
+  const menu=await until(s=>s.menuInput&&s.rootFrame===75&&s.drawn?.stage==="menu-hold",
+    "Menu did not become usable on the default entry");
+  assert.equal(menu.phase,"ready");assert(menu.rows.some(r=>r.key==="training"));
+  assert.equal(page.url(),url.href,"Startup must stay on the user entry");
   assert.deepEqual(flash,[]);
   assert.deepEqual(errors,[]);
   if(logoShot)await writeFile(process.env.BVN_COLD_LOGO_SCREENSHOT,logoShot,{flag:"wx"});
   if(noticeShot)await writeFile(process.env.BVN_COLD_UPDATE_SCREENSHOT,noticeShot,{flag:"wx"});
   console.log(JSON.stringify({scope:"original first-run Logo and UPDATE",
     viewport:portrait?"390x844 Chromium simulated portrait":"844x390 Chromium simulated landscape touch",
-    acknowledgement:portrait?"trusted-keyboard":"trusted-touch",logoLastFrame:65,
-    outsideTapBlocked:true,noticeAcknowledged:true,freshTitleTouch:true,flashRequests:0}));
+    defaultEntry,acknowledgement:keyboard?"trusted-keyboard":"trusted-touch",logoLastFrame:65,
+    outsideTapBlocked:true,noticeAcknowledged:true,freshTitleInput:true,flashRequests:0}));
 }finally{await browser.close();}
