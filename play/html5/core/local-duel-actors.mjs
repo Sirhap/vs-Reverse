@@ -83,7 +83,7 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
     const fixed = resolveXianshiStage({ ...actor, isFighter: true }, { camera: stageCamera(camera) });
     const moved = advanceStockWalkPosition(fixed);
     const grounded = !moved.inAir;
-    let now = { ...moved, grounded, attackEvent: null };
+    let now = { ...moved, grounded, attackEvent: null, swingFrame: null };
     if(isStockIchigoGroundUAction(now)){
       const next=advanceStockIchigoGroundU(now,{animation});
       if(next.active==="ground-u")return next;

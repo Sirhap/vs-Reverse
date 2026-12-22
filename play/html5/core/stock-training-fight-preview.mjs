@@ -205,9 +205,13 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
         assistHud?.painter?.update(next.receipt.hudBefore,{animation});
         updateEnergy(priorBattle,animation);
       }
-      if(!blocked)for(const [seat,fx,swing] of [["p1",fx1,131],["p2",fx2,132]]){
-        fx.advance({animation,swing:next.receipt.worldRan&&state.battle[seat].swingFrame===swing,
-          contact:next.receipt.contacts.find(c=>c.attacker===seat)});
+      if(!blocked){
+        // Both authors' timeline swings run during actor animation, before
+        // GameMainLogicCtrler checks either member of the opposing pair.
+        if(next.receipt.worldRan&&state.battle.p1.swingFrame===131)a1.play("swing");
+        if(next.receipt.worldRan&&state.battle.p2.swingFrame===132)a2.play("swing");
+        fx1.advance({animation,contact:next.receipt.contacts.find(c=>c.attacker==="p1")});
+        fx2.advance({animation,contact:next.receipt.contacts.find(c=>c.attacker==="p2")});
       }
       if(!blocked&&konPainter){
         const receipt=next.receipt.kon;

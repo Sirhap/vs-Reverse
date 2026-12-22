@@ -1,0 +1,46 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createLocalDuel,stepLocalDuel} from "../core/local-duel-state.mjs";
+import {createLocalStockActor,makeLocalStockStep} from "../core/local-duel-actors.mjs";
+import {pushLocalStockBodies,resolveLocalStockContacts} from "../core/local-duel-contact.mjs";
+import * as narutoJ from "../core/stock-naruto-j.mjs";
+
+// Use the live world & normal input. Start below the training HUD's full-qi cap
+// only at this seam so FighterMain.hit/beHit deltas are observable separately.
+function spar({approach=31,late=0,mode=40}={}){
+  const capabilities={p1:["walk","ground-j1"],p2:["walk","ground-j1"]};
+  const hooks={stepActor:makeLocalStockStep({capabilities,narutoJ}),pushBodies:pushLocalStockBodies,
+    resolveContacts:resolveLocalStockContacts,trackQi:true};
+  let b=createLocalDuel({mode,fightTime:-1,createActor:(...args)=>({...createLocalStockActor(...args),qi:0})});
+  const trace=[];
+  const step=(inputs=[])=>{b=stepLocalDuel(b,inputs,hooks);trace.push(b);};
+  for(let i=0;i<approach;i++)step([{right:true},{left:true}]);
+  step();
+  for(let i=0;i<44;i++)step([{attack:i===Math.max(-late,0)},{attack:i===Math.max(late,0)}]);
+  return {hits:trace.flatMap(b=>b.contacts.map(c=>[c.attacker,c.sourceFrame,c.hpLost])),
+    hp:[b.p1.hp,b.p2.hp],qi:[b.p1.qi,b.p2.qi].map(n=>+n.toFixed(4)),trace};
+}
+
+test("Mode40: both strict J1 overlaps are sampled before either hurt invalidates its swing",()=>{
+  const duel=spar(),impact=duel.trace.find(b=>b.contacts.length);
+  assert.deepEqual(duel.hits,[["p1",131,40],["p2",132,20]]);
+  assert.deepEqual(duel.hp,[980,960]);
+  assert.deepEqual(duel.qi,[8.4,6.6]);
+  assert.equal(impact.freeze,3);
+  assert.deepEqual([impact.p1.frame,impact.p2.frame],[777,1033]);
+  assert.deepEqual(duel.trace.filter(b=>b.tick>impact.tick&&[131,132].includes(b.p1.swingFrame)).map(b=>b.tick),[]);
+});
+
+test("simultaneous attacks can reach only one body, or neither; staggering by one 30Hz callback interrupts the later swing",()=>{
+  for(const [settings,hits,hp,qi] of [
+    [{approach:29},[["p1",131,40]],[1000,960],[6.8,3.2]],
+    [{approach:24},[],[1000,1000],[0,0]],
+    [{late:2},[["p1",131,40]],[1000,960],[6.8,3.2]],
+    [{late:-2},[["p2",132,20]],[980,1000],[1.6,3.4]],
+    [{mode:21},[],[1000,1000],[0,0]],
+  ]){
+    const actual=spar(settings);
+    assert.deepEqual(actual.hits,hits,JSON.stringify(settings));
+    assert.deepEqual(actual.hp,hp);assert.deepEqual(actual.qi,qi);
+  }
+});

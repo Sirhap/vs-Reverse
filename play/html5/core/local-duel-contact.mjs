@@ -93,6 +93,22 @@ function applyGuardStrike(result, contact, attacker, trackQi) {
   };
 }
 
+// GameMainLogicCtrler.checkHit obtains both getHitObj results first. Only
+// after that snapshot does each victim's beHit and attacker's hit run.
+function applySurvivingStrike(result, hit, attacker, trackQi) {
+  const owner=attacker.slot, target=owner==="p1"?"p2":"p1";
+  let struck=applyLocalStockHurt(result[target],hit);
+  if(trackQi){
+    struck=awardQi(struck,hit.targetQiDelta??Math.min(20,hit.hitVO.power*.08));
+    result[owner]=awardQi(result[owner],hit.ownerQiDelta??Math.min(15,hit.hitVO.power*.17));
+  }
+  result[target]=struck;
+  result.freeze=3;
+  result.contacts.push(Object.freeze({...hit,id:hit.hitVO.id,kind:"hit",hitType:hit.hitVO.hitType,
+    attacker:owner,target,sourceFrame:attacker.frame}));
+  return result;
+}
+
 export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowOrdinaryGroundKo = false, konOwnerBuff = null,suppressContacts=false,trackQi=false,timeoutHpLocked=false }) {
   const result = { p1, p2, contacts: [] };
   if (!animation||suppressContacts) return result;
@@ -100,8 +116,18 @@ export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowO
   const ichigoActive = (a.actionLabel === "砍1" && a.frame >= 131 && a.frame <= 132) ||
     (a.actionLabel === "砍2" && a.frame >= 148 && a.frame <= 149);
   const narutoActive = b.actionLabel === "砍1" && b.frame >= 132 && b.frame <= 133;
-  // Simultaneous active trades are outside this initial dual-session slice.
-  if (ichigoActive && narutoActive) return result;
+  if (ichigoActive && narutoActive) {
+    // Only the two grounded first J's in the living Mode40 lane. Never
+    // decide a trade from button timing alone, or promote it to a KO/buff.
+    if(mode!==40||a.actionLabel!=="砍1"||konOwnerBuff||timeoutHpLocked||
+       a.isTouchSide||b.isTouchSide||a.cachedBodyFrame!==a.frame||b.cachedBodyFrame!==b.frame)return result;
+    const sample=(attacker,victim)=>resolveStockFirstJContact({animationTick:true,attacker,victim});
+    const forward=sample(a,b), reverse=sample(b,a);
+    if((forward&&forward.hpAfter<=0)||(reverse&&reverse.hpAfter<=0))return result;
+    if(forward)applySurvivingStrike(result,forward,a,trackQi);
+    if(reverse)applySurvivingStrike(result,reverse,b,trackQi);
+    return result;
+  }
   if(timeoutHpLocked&&(!ichigoActive||a.frame!==131||a.actionLabel!=="砍1"||b.active!=="move"||
     b.pose!=="idle"||!a.alive||!b.alive||b.hp<=0||konOwnerBuff))return result;
   const boosted=ichigoActive&&konOwnerBuff?.finished===false;
@@ -144,14 +170,5 @@ export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowO
       ko:death, contacts:[Object.freeze({ ...hit, id:hit.hitVO.id, kind:"ko", hitType:hit.hitVO.hitType,
         attacker:ichigoActive?"p1":"p2",target:ichigoActive?"p2":"p1",sourceFrame:attacker.frame })] };
   }
-  const aQi=hit.ownerQiDelta??Math.min(15,hit.hitVO.power*.17),bQi=hit.targetQiDelta??Math.min(20,hit.hitVO.power*.08);
-  const d1=narutoActive?applyLocalStockHurt(p1,hit):p1,d2=ichigoActive?applyLocalStockHurt(p2,hit):p2;
-  return {
-    p1:trackQi||boosted||timeoutHpLocked?awardQi(d1,ichigoActive?aQi:bQi):d1,
-    p2:trackQi||boosted||timeoutHpLocked?awardQi(d2,ichigoActive?bQi:aQi):d2,
-    freeze: 3,
-    contacts: [Object.freeze({ ...hit, id: hit.hitVO.id, kind: "hit",
-      attacker: ichigoActive ? "p1" : "p2", target: ichigoActive ? "p2" : "p1",
-      sourceFrame: ichigoActive ? a.frame : b.frame, hitType: hit.hitVO.hitType })],
-  };
+  return applySurvivingStrike(result,hit,ichigoActive?a:b,trackQi||boosted||timeoutHpLocked);
 }

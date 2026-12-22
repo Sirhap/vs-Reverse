@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {setTimeout as sleep} from "node:timers/promises";
+import {verifyJ1PairPause} from "./helpers/verify-j1-pair-pause.mjs";
 import {writeFile} from "node:fs/promises";
 
 const {chromium}=createRequire(import.meta.url)("playwright");
@@ -28,8 +29,9 @@ try{
         if(a.length===991872)return "loading";
         if(a.length===479808)return "city-map";
       }
+      if(a.sampleRate===44100&&a.numberOfChannels===1&&a.length===8064)return "j1-swing";
       if(a.sampleRate===22050&&a.numberOfChannels===1){
-        return ({37216:"opener",6341:"focus",13750:"confirm"})[a.length]??null;
+        return ({37216:"opener",6341:"focus",13750:"confirm",7423:"ichigo-hit",16128:"naruto-hit"})[a.length]??null;
       }
       return null;
     };
@@ -183,6 +185,10 @@ try{
   await p.clock.runFor(55);
   const pre=await training();
   assert(gap(pre.last)>20&&gap(pre.last)<=47);
+  if(process.env.BVN_J1_PAIR){
+    await verifyJ1PairPause(p,waitFight,read,process.env.BVN_J1_PAIR);
+    assert.deepEqual(errors,[]);
+  }else{
   const control=await p.locator('#local-duel-controls [data-key="KeyJ"]').boundingBox();
   assert(control?.height>0,"Touch control absent from actual Training fight");
   await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:11,
@@ -238,4 +244,5 @@ try{
   console.log(JSON.stringify({scope:init.scope,mode:40,sameCanvas:true,realContact:131,realEscape:true,
     counterOnHit:3,residual,resumeCounter:resumed.last.hitstop.counter,nativeCountdown:resumedRows.map(r=>r.hitstop.counter),
     firstResumedWorldRan:true,cityStarts:1}));
+  }
 }finally{await b.close();}
