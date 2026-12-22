@@ -12,6 +12,8 @@ url.searchParams.set("mode","training-fight");
 const seat=process.env.BVN_DASH_SEAT??"p1";
 assert(["p1","p2"].includes(seat));
 url.searchParams.set("training-ground-dash","original-"+seat);
+const crossMode=process.env.BVN_DASH_CROSS==="1";
+if(crossMode){assert.equal(seat,"p2");url.searchParams.set("training-dash-cross","original");}
 const shadowMode=process.env.BVN_DASH_SHADOW==="1";
 if(shadowMode)url.searchParams.set("training-dash-shadow","original");
 url.searchParams.set("touch-menu","original");
@@ -182,6 +184,11 @@ try{
   const other=seat==="p1"?"p2":"p1";
   const initialDash=await waitFight(r=>r&&r.overlayFrame===null&&r[seat].y===570&&r[other].y===570&&r[seat].frame===1&&r[other].frame===1&&r[seat].energy===100,
     "Source dash-enabled Training never reached normal grounded state");
+  if(crossMode){
+    const {verifyNearDash}=await import("./helpers/verify-near-dash.mjs");
+    await verifyNearDash(p,waitFight,initialDash.last);
+    assert.deepEqual(errors,[]);
+  }else{
   const origin=initialDash.last;
   assert.deepEqual([origin.p1.x,origin.p1.y,origin.p2.x,origin.p2.y],[374.1,570,637.1,570]);
   const selector='#local-duel-controls [data-key="Numpad3"]';
@@ -285,4 +292,5 @@ try{
   console.log(JSON.stringify({scope:init.scope,mode:40,seat,sameCanvas:true,spend:20,launch:35,stopFrame,
     maxPerWorld:speed,distance,sourceDust:386,shadowProof,realAudio:true,recovery:49,
     input:seat==="p1"?"trusted physical keyboard KeyL":`Chromium ${portrait?"portrait":"landscape"}-simulated touch Numpad3`}));
+  }
 }finally{await b.close();}

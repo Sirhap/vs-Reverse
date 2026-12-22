@@ -37,6 +37,11 @@ node --test play/html5/tests/*.test.mjs
 `node play/html5/tests/stock-default-cpu-series.browser.mjs` 从无查询参数首页操作，验证 P1 顺序选双方、P2 键盘不接管、CPU 真实造成伤害、两回合实际结算（本次 0:2）并回到清空选择的 Mode22 选人画面。未固定随机种子或注入战斗状态。当前仍是固定阵容和有限 CPU，不能称完整 AI。
 
 
+### DASH-1 近身穿身验收（2026-12-22）
+
+`BVN_DASH_CROSS=1 BVN_DASH_SEAT=p2 node play/html5/tests/stock-training-ground-dash.browser.mjs` 在 Mode40 专用测试练习中以真实键盘输入走位和冲刺：鸣人 F40–42 的身体重叠为正、穿过一护而未推挤/扣血；同一次几何取消穿身标识会推挤，零宽边缘不推挤。另以 `BVN_DASH_SEAT=p2` 验证常规平地触控冲刺（位移 195、F35→F44→F49、原音效）。此为已有行为新增可复跑证据，未将冲刺启用到无参数首页。
+
+
 目标是按原版 3.3 对齐界面、动作和规则，手机触控只改变输入方式。网页运行时不使用 SWF 或 Ruffle。
 
 本目录是从既有 AS3 仓库和验收记录重新建立的实现，**不是**早先未能推送的 `26cace8`。基础模块通过测试不代表已经能玩，也不代表原版画面已经恢复。
