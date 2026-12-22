@@ -6,7 +6,7 @@ import {createStockRukiaJump,stepStockRukiaJump} from "./stock-rukia-jump.mjs";
 import {enterStockRukiaJ1,stepStockRukiaJ1,resolveStockRukiaJ1Contact} from "./stock-rukia-j1.mjs";
 import {enterStockRukiaJ2,stepStockRukiaJ2,resolveStockRukiaJ2Contact,STOCK_RUKIA_J2} from "./stock-rukia-j2.mjs";
 import {enterStockRukiaJ3,stepStockRukiaJ3,resolveStockRukiaJ3Contact} from "./stock-rukia-j3.mjs";
-import {enterStockRukiaPracticeGroundU,stepStockRukiaGroundU} from "./stock-rukia-ground-u.mjs";
+import {enterStockRukiaPracticeGroundU,enterStockRukiaPracticeGroundUFromJ,stepStockRukiaGroundU} from "./stock-rukia-ground-u.mjs";
 import {readStockRukiaPracticeGroundUContact} from "./stock-rukia-ground-u-contact.mjs";
 import {beginStockNarutoGroundUFly,stepStockNarutoGroundUFly} from "./stock-naruto-ground-u-fly.mjs";
 import {createStockWalk} from "./stock-walk.mjs";
@@ -81,18 +81,24 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
   const running=worldRan&&freezeCount===0, events=[];
   if(running){
     const p1Free=p1Mode==="walk", p2Free=p2Mode==="idle";
-    const neutral1=!unsupported.some(k=>in1[k]),neutral2=!unsupported.some(k=>in2[k])&&!in2.jump;
+    // Classic controls poll J before U. The admitted attack clears both grants;
+    // a J held without an attack grant (J3) does not preempt neutral U.
+    const jHeld=old.allowGroundU&&old.allowChain&&p1U&&p1J?{...in1,skill:false}:in1;
+    const neutral1=!unsupported.some(k=>jHeld[k]),neutral2=!unsupported.some(k=>in2[k])&&!in2.jump;
     const start1=p1Free&&p2Free&&req1&&!req2&&neutral1&&!p1K;
     const start2=(p1Free||old.allowGuard&&p1Mode==="guard")&&p2Free&&req2&&!req1&&!reqU&&neutral2&&!p1K;
     const startK=p1Free&&p2Free&&reqK&&!p1J&&!req2&&neutral1&&p1.pose==="idle"&&p1.vecX===0&&central(clamp(p1,camera));
     const enterNext=p1Mode==="j1"&&old.allowChain?enterStockRukiaJ2:
       p1Mode==="j2"&&old.allowFinisher?enterStockRukiaJ3:null;
-    const chain=enterNext?.(p1,in1,{
+    const chain=enterNext?.(p1,jHeld,{
       enabled,preempted:req1&&req2,constrainedX:clamp(p1,camera)});
-    const startU=p1Free&&p2Free&&reqU&&!req2&&!p1JustResumed&&
+    const pollU=old.allowGroundU&&enabled&&p1U&&!req2;
+    const linkU=pollU&&old.allowChain&&!chain&&(p1Mode==="j1"||p1Mode==="j3")&&
+      enterStockRukiaPracticeGroundUFromJ(p1,in1,{qi:p1Qi,animation,constrainedX:clamp(p1,camera),tick:old.tick});
+    const startU=p1Free&&p2Free&&pollU&&!p1JustResumed&&
       !["left","right","up","down","attack","jump","dash","super","assist"].some(k=>in1[k]);
-    if(reqU&&!startU)events.push(event("blocked",1,{reason:"unsupported-or-busy"}));
-    if(req1&&!start1&&!chain)events.push(event("blocked",1,{reason:req2?"simultaneous-j":"unsupported-or-busy"}));
+    if(reqU&&!startU&&!linkU&&!chain&&!start1)events.push(event("blocked",1,{reason:"unsupported-or-busy"}));
+    if(req1&&!start1&&!chain&&!linkU)events.push(event("blocked",1,{reason:req2?"simultaneous-j":"unsupported-or-busy"}));
     if(req2&&!start2)events.push(event("blocked",2,{reason:req1?"simultaneous-j":"unsupported-or-busy"}));
     if(reqK&&!startK)events.push(event("blocked",1,{reason:"not-settled-central-floor-or-busy"}));
 
@@ -134,8 +140,10 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
       const next=stepStockRukiaJump(p1,{}, {animation});
       p1=next.state;events.push(...next.receipt.events.map(e=>event(e.type,1,e)));
       if(p1.phase==="idle"){p1=createStockRukiaWalk({x:p1.x,y:p1.y,facing:p1.facing});p1Mode="walk";p1Warm=false;p1GuardGrace=6;}
-    }else if(startU||p1Mode==="ground-u"){
-      if(startU){
+    }else if(linkU||startU||p1Mode==="ground-u"){
+      if(linkU){
+        motion=linkU;spend=linkU.state.chainEntrySpend;p1Mode="ground-u";p1Warm=false;
+      }else if(startU){
         const ready=stepStockRukiaWalk(p1,{constrainedX:clamp(p1,camera)});
         spend=ready.receipt.spend;
         motion=enterStockRukiaPracticeGroundU(ready.state,in1,{qi:p1Qi,animation});
@@ -211,7 +219,8 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
     if(p1Mode==="j3")for(const soundId of p1.swingSoundIds)
       events.push(event("swing",1,{frame:p1.frame,soundId,chain:"j3"}));
     if(p2Mode==="j1"&&p2.swingSoundId)events.push(event("swing",2,{frame:p2.frame,soundId:p2.swingSoundId}));
-    const resolve=contacts[p1Mode],hurtTarget=(p1Mode==="j2"||p1Mode==="j3")&&p2Mode==="hurt";
+    const resolve=contacts[p1Mode],hurtTarget=(p1Mode==="j2"||p1Mode==="j3"||
+      p1Mode==="ground-u"&&p1.grantFrame!==undefined)&&p2Mode==="hurt";
     if((resolve||p1Mode==="ground-u")&&(p2Mode==="idle"&&p2Warm||hurtTarget)){
       // Hurt age counts actual animation callbacks (held hitstop never warms the body).
       const hitGap=hurtTarget?Math.max(0,STOCK_RUKIA_J2.narutoHurt.gap-p2.hurtAge):0;

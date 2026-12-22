@@ -37,8 +37,9 @@ export function beginStockNarutoGroundUFly(target,contact){
   if(!ichigo&&!isStockRukiaGroundUContact(contact))return null;
   const victim=ichigo?contact.victim:contact.target;
   if(consumed.has(contact)||!target||
-     target.fighterId!=="naruto"||target.actorSymbol!==737||target.actionState!==0||
-     (!ichigo&&(target.frame!==1||target.cachedBodyFrame!==1||target.actionLabel!=="站立"))||
+     target.fighterId!=="naruto"||target.actorSymbol!==737||
+     (ichigo?target.actionState!==0:target.frame!==victim.frame||target.cachedBodyFrame!==victim.frame||
+       (victim.frame===1?target.actionState!==0||target.actionLabel!=="站立":target.actionState!==21||target.actionLabel!=="被打"))||
      target.grounded!==true||target.alive!==true||target.hitGap!==0||target.canBeHit!==true||
      target.y!==XIANSHI_STAGE.playerBottom||target.x!==victim.x||target.y!==victim.y||
      target.facing!==victim.facing||target.hp!==contact.hpBefore||contact.hpAfter<=0||

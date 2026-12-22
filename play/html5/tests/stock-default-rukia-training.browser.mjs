@@ -8,6 +8,7 @@ assert(["127.0.0.1","localhost","[::1]"].includes(url.hostname)&&!url.search&&!u
 const bad=process.env.BVN_RUKIA_DAMAGED==="1",touchCombat=process.env.BVN_RUKIA_TOUCH==="1";
 const verifyChain=process.env.BVN_RUKIA_J2==="1",verifyFinisher=process.env.BVN_RUKIA_J3==="1";
 const verifyGroundU=process.env.BVN_RUKIA_GROUND_U==="1",badU=process.env.BVN_RUKIA_GROUND_U_DAMAGED==="1";
+const verifyLinks=process.env.BVN_RUKIA_U_LINKS==="1";
 const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{
   const c=await b.newContext({hasTouch:true,isMobile:true,viewport:{width:844,height:390},serviceWorkers:"block"});
@@ -22,7 +23,7 @@ try{
     Object.defineProperty(window,"__rukiaHeavyVoices",{get:()=>heavy.slice()});
     Object.defineProperty(window,"__rukiaSwingStarts",{get:()=>count});
   });
-  if(verifyGroundU){
+  if(verifyLinks||verifyGroundU){
     const {recordNeutralUVoices}=await import("./helpers/verify-rukia-ground-u.mjs");
     await c.addInitScript(recordNeutralUVoices);
   }
@@ -99,6 +100,10 @@ try{
     async function approach(){
       await down("d");const close=await until(w=>w.g.r.held.right&&w.g.r.p2.x-w.g.r.p1.x<=40,"walk into range",{step:5});
       await up("d");await until(idle,"settled");assert(close.g.r.p1.x>ready.g.r.p1.x);
+    }
+    if(verifyLinks){
+      const {verifyRukiaULinks}=await import("./helpers/verify-rukia-u-links.mjs");
+      await verifyRukiaULinks({p,until,down,up,approach});await until(w=>idle(w)&&w.g.r.p2.hp===1000,"linked U recovery");
     }
     if(verifyGroundU){
       const {verifyRukiaGroundU}=await import("./helpers/verify-rukia-ground-u.mjs");

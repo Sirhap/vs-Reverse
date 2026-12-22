@@ -112,46 +112,54 @@ export function enterStockRukiaGroundUAfterAirLinks(walk,held={},{
   return finish(s,events);
 }
 
-/** Floor action dispatch reads the previously committed J1 grant, after
+/** Floor action dispatch reads the previously committed J1/J3 grant, after
  * spending the old vector. J has priority over U on this same world. */
-function enterAfterJ1(j1,held,proof,{
+function enterAfterJ(prior,held,proof,{
   enabled=true,grounded=true,preempted=false,qi=0,animation=false,constrainedX,tick=0,
 }={}){
-  const third=proof==="from-spawn-j3",spawnChain=third||proof==="from-spawn-j1";
+  const live=proof==="practice-floor",spawnChain=proof==="from-spawn-j3"||proof==="from-spawn-j1";
+  const third=live?prior?.actionLabel===STOCK_RUKIA_J3.label:proof==="from-spawn-j3";
   const {grant,end}=third?{grant:STOCK_RUKIA_J3.grantZhao1,end:STOCK_RUKIA_J3.end}:STOCK_RUKIA_J1;
   if(!enabled||!grounded||preempted||held.skill!==true||unsupported.some(key=>held[key])||
      !Number.isFinite(qi)||qi<0||qi>300||!Number.isSafeInteger(tick)||tick<0||
-     j1?.grounded!==true||j1.alive!==true||j1.y!==XIANSHI_STAGE.playerBottom||
-     j1.frame<grant||j1.frame>=end||
-     j1.actionGrants?.zhao1!==U.actionLabel)return null;
+     prior?.grounded!==true||prior.alive!==true||prior.y!==XIANSHI_STAGE.playerBottom||
+     prior.frame<grant||prior.frame>=end||
+     prior.actionGrants?.zhao1!==U.actionLabel)return null;
   const hasOrigin=third?isStockRukiaJ3FromSpawn:isStockRukiaJ1FromSpawn;
-  if(spawnChain&&(!hasOrigin(j1)||(constrainedX!==undefined&&constrainedX!==j1.x)))return null;
+  if(spawnChain&&(!hasOrigin(prior)||(constrainedX!==undefined&&constrainedX!==prior.x)))return null;
   let spent;
-  try{spent=(third?stepStockRukiaJ3:stepStockRukiaJ1)(j1,{constrainedX});}catch{return null;}
+  try{spent=(third?stepStockRukiaJ3:stepStockRukiaJ1)(prior,{constrainedX});}catch{return null;}
   const firstOverlapFrame=third?344:345;
-  if(!(spawnChain?cleanSpawnChain(spent,firstOverlapFrame):far(spent)))return null;
-  const grantFrame=j1.frame,chainEntrySpend=spent.x-(constrainedX??j1.x);
+  if(!live&&!(spawnChain?cleanSpawnChain(spent,firstOverlapFrame):far(spent)))return null;
+  const grantFrame=prior.frame,chainEntrySpend=spent.x-(constrainedX??prior.x);
   const chainOrigin=spawnChain?Object.freeze({birthX:XIANSHI_STAGE.p1pos.x,birthY:XIANSHI_STAGE.playerBottom,
-    birthFacing:1,grantFrame,priorX:j1.x,postSpendX:spent.x,chainEntrySpend,...(third?{firstOverlapFrame}:{})}):null;
+    birthFacing:1,grantFrame,priorX:prior.x,postSpendX:spent.x,chainEntrySpend,...(third?{firstOverlapFrame}:{})}):null;
   let s={id:"rukia",fighterId:"rukia",actorSymbol:499,phase:"ground-u",pose:"ground-u",
-    frame:U.entry,actionLabel:U.actionLabel,actionState:11,proof,targetBirth,
+    frame:U.entry,actionLabel:U.actionLabel,actionState:11,proof,...(live?{}:{targetBirth}),
     x:spent.x,y:spent.y,facing:spent.facing,vecX:0,vecY:0,dampingX:0,qi,tick:tick+1,
     grantFrame,chainEntrySpend,...(chainOrigin?{chainOrigin}:{})};
-  const events=[ev("ground-u-request",{frame:U.entry,grantFrame,priorFrame:grantFrame,chainEntrySpend})];
+  const events=[ev("ground-u-request",{frame:U.entry,grantFrame,priorFrame:grantFrame,chainEntrySpend,...(live?{fromChain:third?"j3":"j1"}:{})})];
   if(animation)s=animate(s,events);
   return finish(s,events);
 }
 
+/** Poll the committed source grant, then spend the outgoing action's old
+ * vector once. J wins if an attack grant exists; J3 has no such grant. */
+export function enterStockRukiaPracticeGroundUFromJ(prior,held={},options={}){
+  if(held.attack&&prior?.actionGrants?.attack)return null;
+  return enterAfterJ(prior,{...held,attack:false},"practice-floor",options);
+}
+
 export function enterStockRukiaGroundUFromJ1(j1,held={},options={}){
-  return enterAfterJ1(j1,held,"far-j1",options);
+  return enterAfterJ(j1,held,"far-j1",options);
 }
 
 export function enterStockRukiaGroundUFromSpawnJ1(j1,held={},options={}){
-  return enterAfterJ1(j1,held,"from-spawn-j1",options);
+  return enterAfterJ(j1,held,"from-spawn-j1",options);
 }
 
 export function enterStockRukiaGroundUFromSpawnJ3(j3,held={},options={}){
-  return enterAfterJ1(j3,held,"from-spawn-j3",options);
+  return enterAfterJ(j3,held,"from-spawn-j3",options);
 }
 
 function animate(s,events){
