@@ -44,7 +44,7 @@ test("standing front guard uses source chip, spend, hold and effect; rear guard 
   for(const [frame,id,cost,chip,hold,gap] of [[496,"zh3",6,1.5,5,4],[504,"zh32",12,3,10,8]]){
     const r=resolve(guard,z(frame),id);
     assert.deepEqual([r.contacts[0].kind,r.p1.hp,r.p1.energy,r.p1.defenseHold,r.p1.hitGap],["block",1000-chip,100-cost,hold,gap]);
-    assert.equal(resolve({...guard,energy:cost-1},z(frame),id),null);
+    assert.equal(resolve({...guard,energy:cost},z(frame),id).contacts[0].kind,"block");
   }
   assert.equal(resolve({...guard,facing:-1},z(496),"zh3").p1.hp,970);
   assert.equal(resolve({...guard,x:80},z(496),"zh3"),null);
@@ -71,4 +71,33 @@ test("a warm #642 jump body above ground remains a valid air target, not a groun
   assert.equal(resolve(p,{...z(496),y:503},"zh3").p1.vecY,-10);
   assert.equal(resolve(p,{...z(504),y:503},"zh32").p1.vecY,-3);
   assert.equal(resolve({...p,frame:790,cachedBodyFrame:790},{...z(496),y:503},"zh3"),null);
+});
+
+test("underfunded front defense pays two separate HP deductions, not the full hit or a launch",()=>{
+  const base=mk("ichigo",460,1,"p1");
+  const fresh={...base,...createStockGuard(base,{profile:ICHIGO_GUARD_PROFILE}),active:"guard",pose:"guard",
+    actionState:20,actionLabel:"防御",frame:756,cachedBodyFrame:756,defenseActive:true};
+  for(const [f,id,cost,chip,extra,gap,vx] of [[496,"zh3",6,1.5,3,4,-10],[504,"zh32",12,3,6,10,-8]]){
+    const a={...fresh,energy:cost-.01,energyOverLoad:true,hp:chip+extra+.25};
+    const r=resolve(a,z(f),id);assert.equal(r?.contacts[0].kind,"break");
+    const c=r.contacts[0];let p=r.p1;
+    assert.deepEqual([c.chip,c.extraChip,p.hp,p.energy,p.energyOverLoad,p.energyCooldown,p.frame,p.hitGap,
+      p.vecX,p.vecY,p.dampingX,p.dampingY,p.actionState,p.defenseActive,r.freeze],
+      [chip,extra,.25,0,false,24,777,gap,vx,0,.1,0,21,false,30]);
+    assert.deepEqual([c.breakFx.symbolId,c.breakFx.soundId,c.breakFx.facing,c.breakFx.shakeX,c.breakFx.shakeMs],[679,6,1,6,400]);
+    assert(!p.zhao3Events.length);
+    const noHud=resolveNarutoZhao3Sample(a,z(f),{...ctx,trackQi:false},hit(id));
+    assert.equal(noHud.p1.qi,a.qi+hit(id).power*.08);
+    for(let cb=1;cb<=42;cb++){
+      const wall=stepNarutoZhao3Victim(p,{animation:false});p=stepNarutoZhao3Victim(wall,{animation:true});
+      assert.equal(p.active,"zhao3-hurt");assert.equal(p.frame,Math.min(777+cb,784));
+      assert.equal(p.canBeHit,cb>=gap);assert.equal(p.energyCooldown,Math.max(0,24-cb));
+      if(cb===25)assert.equal(p.energy,2);
+    }
+    p=stepNarutoZhao3Victim(p,{animation:true});
+    assert.deepEqual([p.active,p.frame,p.canBeHit,p.defenseHit],["move",1,false,null]);
+    // Both chip-lethal and extra-chip-zero survivor belong to separate full-lifecycle slices.
+    for(const hp of [chip,chip+extra])assert.equal(resolve({...a,hp},z(f),id),null);
+    assert.equal(resolve({...a,hp:100,facing:-1},z(f),id).contacts[0].kind,"hit");
+  }
 });

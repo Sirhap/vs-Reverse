@@ -3,6 +3,8 @@ import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const root=new URL("../assets/",import.meta.url),folder="zhao3-contact-fx/";
 const pins={manifest:"1e5a591d954a8f2fbf7d0ef2cf94f7526e157ed08004b605c3c96b9ed393b586",
   first:"15716c483476b9aecbbe303b477e7b397a3e3de44a90958a181a02c26467b04b",
+  breakManifest:"0a84f4a28629d6b0556a3145ad5eb5feb58544be5cea565cc5f269b670db256e",
+  breakSound:"21d190ea86e830bdd1ea6cdce6af6daa9f2f82c2f235c8b65395efee1d6dbb60",
   guard26:"9e2554ff2c09d43ae2e4ba0d3783e7eaf013c3bf93c9a7f3867a25cab22279b2"};
 const packs=new WeakSet();
 export const isVerifiedOriginalZhao3ContactFx=pack=>packs.has(pack);
@@ -40,6 +42,15 @@ export async function loadOriginalZhao3ContactFx({signal}={}){
         return Object.freeze({...cell,sw:cell.width,sh:cell.height});
       }));
     }
+    // Use only the shared type-5 film, not the unrelated assist portal. Break
+    // takes its facing from the guard; the ordinary hit's rotation does not apply.
+    const shared=await json("garra-effects/manifest.json",pins.breakManifest),br=shared.effects["hit-type5"];
+    images[679]=await bitmap("garra-effects/"+br.art.path,br.art);
+    frames[679]=Object.freeze(br.frameCells.slice(0,br.removeAtAnimateCallback-1).map(index=>{
+      const cell=br.art.cells[index];
+      return Object.freeze({...cell,width:cell.sw,height:cell.sh});
+    }));
+    audio[6]=await decode("garra-hit-audio/garra-type5-hit.wav",{sha256:pins.breakSound,rate:11025,samples:9216});
     images[519]=await bitmap(first.assets.atlas.path,first.assets.atlas);
     frames[519]=Object.freeze(first.frames.map(Object.freeze));
     for(const [id,cue] of Object.entries(m.sound))audio[id]=await decode(folder+cue.file,cue);

@@ -130,7 +130,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   }
   function render(){
     // The source shakes GameState itself, including the HUD but not touch controls.
-    const x=(play?.fx?.shiftX?.()??0)+(getsugaFx?.shiftX?.()??0),y=(getsugaFx?.shiftY()??0)+(zhaoFx?.shiftY()??0)+(zhaoFloor?.shiftY()??0);
+    const x=(play?.fx?.shiftX?.()??0)+(getsugaFx?.shiftX?.()??0)+(zhaoFx?.shiftX()??0),y=(getsugaFx?.shiftY()??0)+(zhaoFx?.shiftY()??0)+(zhaoFloor?.shiftY()??0);
     if(!x&&!y)return paintStage();
     const ctx=canvas.getContext("2d");
     ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();

@@ -1,5 +1,5 @@
 // Mode22 / #737 招3 → #642. Only living, nonlethal ordinary impacts and
-// sufficiently funded front guard. A missing target rectangle is never a hit.
+// funded or broken nonlethal front guard. A missing target rectangle is never a hit.
 import {isStockIchigoGroundUAction} from "./stock-ichigo-ground-u.mjs";
 import {isOriginalNarutoZhao3} from "./original-naruto-zhao3.mjs";
 import {intersectStockBodies} from "./stock-body-push.mjs";
@@ -43,17 +43,22 @@ export function resolveNarutoZhao3Sample(p1,p2,context,hitVO){
   const power=hitVO.power,hitCenter=Object.freeze({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2});
   const chip=.05*power,cost=Math.min(50,Math.trunc(power/5));
   const guarded=p1.active==="guard"&&p1.defenseActive===true&&!stockGuardRearHit(p1,p2);
-  if(guarded?(p1.energy<cost||p1.hp<=chip):p1.hp<=power)return null;
-  const freeze=mid?3:24;
+  const broken=guarded&&p1.energy<cost,extraChip=broken?power*.1:0;
+  // First deduction checks DIE; second may reach zero without DIE. Neither
+  // lifecycle is a nonlethal break, and neither may be faked by an ordinary hit.
+  if(guarded?(!Number.isFinite(p1.energy)||p1.energy<0||p1.hp<=chip+extraChip):p1.hp<=power)return null;
+  const freeze=broken?30:mid?3:24;
   let contact={sourceAction:"naruto-zhao3",effectFacing:p2.facing,attacker:"p2",target:"p1",sourceFrame:p2.frame,id:hitVO.id,hitType:hitVO.hitType,
     hitVO,hitRect:Object.freeze(hitRect),hitCenter,hpBefore:p1.hp,
     victimQiGain:Math.min(20,power*.08),attackerQiGain:Math.min(15,power*.17)};
   let victim;
   if(guarded){
-    contact={...contact,kind:"block",hpAfter:p1.hp-chip,chip,energyCost:cost,energyBefore:p1.energy,
-      energyAfter:p1.energy-cost,vectorX:hitVO.hitx*p2.facing,dampingX:1,holdAnimation:mid?5:10,hitGap:mid?4:8,
-      effectClass:mid?"XG_fykan":"XG_fyqx"};
-    victim=applyStockGuardContact(p1,contact);
+    contact={...contact,kind:broken?"break":"block",hpAfter:p1.hp-chip-extraChip,chip,energyCost:cost,energyBefore:p1.energy,
+      energyAfter:Math.max(0,p1.energy-cost),vectorX:(broken?Math.max(5,Math.min(10,hitVO.hitx)):hitVO.hitx)*p2.facing,
+      dampingX:broken?.1:1,holdAnimation:broken?42:mid?5:10,hitGap:mid?4:broken?10:8,
+      effectClass:mid?"XG_fykan":"XG_fyqx",
+      ...(broken?{extraChip,breakFx:Object.freeze({symbolId:679,soundId:6,facing:p1.facing,shakeX:6,shakeMs:400})}:{})};
+    victim=broken?addQi(beginNarutoZhao3Victim(p1,contact),contact.victimQiGain):applyStockGuardContact(p1,contact);
   }else{
     const y=hitVO.hity+(p1.inAir?(hitVO.hity<=0?-3:0):hitVO.hity<0?-6:0);
     contact={...contact,kind:"hit",hpAfter:p1.hp-power,hpLost:power,rawDamage:power,

@@ -16,7 +16,7 @@ export function createLocalNarutoZhao3Fx(pack,audio){
         steel.flash(.2);audio.play(31);
       }
     }
-  },draw(ctx){steel.draw(ctx);skill.draw(ctx);},shiftY:skill.shiftY,
+  },draw(ctx){steel.draw(ctx);skill.draw(ctx);},shiftX:skill.shiftX,shiftY:skill.shiftY,
   shine(ctx){
     steel.shine(ctx,0);const alpha=skill.shine();
     if(alpha>0){ctx.save();try{ctx.globalCompositeOperation="lighter";ctx.globalAlpha=alpha;ctx.fillStyle="#fff";ctx.fillRect(0,0,800,600);}finally{ctx.restore();}}

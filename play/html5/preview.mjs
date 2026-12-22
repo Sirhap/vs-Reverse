@@ -1715,7 +1715,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
                 }
                 if(zhao3Pack){
                   const ids=[58,84,115],buffers=Object.fromEntries(ids.map(id=>[id,zhao3Pack.sound(id)]));
-                  play.narutoZhao3={pack:zhao3Pack,floorPack:zhao3Floor,floorAudio:audioFactory.createLocalRoundAudio(zhao3Floor.audio,[16,22],{getSfxGain}),fxPack:skillFx,fxAudio:audioFactory.createLocalRoundAudio(skillFx.audio,[2,9,26,27,31],{getSfxGain}),audio:audioFactory.createLocalRoundAudio({...buffers,...zhao3Hurt.audio},[...ids,2],{getSfxGain})};
+                  play.narutoZhao3={pack:zhao3Pack,floorPack:zhao3Floor,floorAudio:audioFactory.createLocalRoundAudio(zhao3Floor.audio,[16,22],{getSfxGain}),fxPack:skillFx,fxAudio:audioFactory.createLocalRoundAudio(skillFx.audio,[2,6,9,26,27,31],{getSfxGain}),audio:audioFactory.createLocalRoundAudio({...buffers,...zhao3Hurt.audio},[...ids,2],{getSfxGain})};
                 }
                 if(initialCpu&&cpuFlowApi)play.cpuTrial=cpuFlowApi.createStockCpuOpeningTrial();
                 if(initialCpu&&cpuContinuousApi)play.cpuController=cpuContinuousApi.createStockCpuLiveNeutral({narutoZhao3:!!zhao3Pack,guardTarget:!!ichigoGuard,groundedJump:cpuGroundedJump,groundUGuard:play.ichigoGroundU?.guardContact===true,groundUGuardBreak:play.ichigoGroundU?.guardBreak===true,groundUGuardZeroHpBreak:play.ichigoGroundU?.guardZeroHpBreak===true,groundUGuardLethal:play.ichigoGroundU?.guardChipKo===true});

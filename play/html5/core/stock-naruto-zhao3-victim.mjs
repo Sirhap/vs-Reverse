@@ -1,22 +1,24 @@
 // FighterMcCtrler.doHurt, FighterMC.playHurtFly/renderHurtFly; first-form #642.
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
-import {stepStockJumpPhysics} from "./stock-jump.mjs";
+import {stepStockJumpPhysics,createStockJump} from "./stock-jump.mjs";
 import {createStockWalk} from "./stock-walk.mjs";
 import {createJumpPreviewState,resumeJumpAfterDash} from "./jump-preview-state.mjs";
-import {createStockJump} from "./stock-jump.mjs";
 const F=Object.freeze({beaten:777,fly:790,land:795,bounce:805,down:814,getup:823,idle:832});
 const owns=new WeakSet(),empty=Object.freeze([]);
 const action=(phase,props={})=>{const s=Object.freeze({phase,...props});owns.add(s);return s;};
 export function beginNarutoZhao3Victim(a,c){
-  const mid=c.id==="zh3",v=c.hurtVelocity;
+  const broken=c.kind==="break",mid=c.id==="zh3"||broken,v=broken?{x:c.vectorX,y:0}:c.hurtVelocity;
   return {...a,active:mid?"zhao3-hurt":"zhao3-fly",pose:"hurt",frame:F.beaten,childFrame:null,
-    zhao3Victim:action(mid?"hurt":"beaten",{age:0,yMin:a.y,flyLeft:15}),
+    zhao3Victim:action(broken?"guard-break":mid?"hurt":"beaten",{age:0,yMin:a.y,flyLeft:15}),
     zhao3Events:mid?empty:[Object.freeze({type:"victim-voice",voiceType:1,soundId:2})],
     hp:c.hpAfter,actionState:mid?21:22,actionLabel:"被打",facing:mid?a.facing:(v.x>0?-1:1),
     vecX:v.x,vecY:v.y,dampingX:mid?.1:0,dampingY:.5,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,
     isApplyG:true,isFighter:true,gravity:a.gravity??4,inAir:a.inAir===true,
-    hitGap:4,canBeHit:false,isAllowBeHit:false,cachedBodyFrame:null,
-    defenseActive:false,isDefensing:false,defenseHiting:false,defenseHit:null,attackEvent:null,swingFrame:null};
+    hitGap:broken?c.hitGap:4,canBeHit:false,isAllowBeHit:false,cachedBodyFrame:null,
+    defenseActive:false,isDefensing:false,defenseHiting:false,defenseHit:broken?c.hitVO:null,attackEvent:null,swingFrame:null,
+    ...(broken?{energy:0,energyOverLoad:false,energyCooldown:24,dampingY:0,defenseHold:0,
+      vec2X:a.vec2X??0,vec2Y:a.vec2Y??0,damping2X:a.damping2X??0,damping2Y:a.damping2Y??0}:{}),
+  };
 }
 function resume(a){
   const walk=createStockWalk(a.id,{x:a.x,y:a.y,facing:a.facing});
@@ -30,7 +32,7 @@ function resume(a){
   }
   return {...a,...move.actor,move,active:"move",frame:move.actor.frame,actionState:0,actionLabel:a.inAir?"落":"站立",
     hitGap:0,canBeHit:false,isAllowBeHit:false,zhao3HurtResume:true,cachedBodyFrame:move.actor.frame,grounded:!a.inAir,
-    idleFrame:3,justDefenseFrames:6,zhao3Victim:null,zhao3Events:empty,childFrame:null};
+    idleFrame:3,justDefenseFrames:6,defenseHit:null,zhao3Victim:null,zhao3Events:empty,childFrame:null};
 }
 // idle() protects the victim until the next 30 Hz fighter callback.
 export function releaseNarutoZhao3HurtResume(a,animation){
@@ -47,8 +49,8 @@ export function stepNarutoZhao3Victim(prior,{animation,worldRan=true,camera}={})
   let {phase,age,yMin,flyLeft}=prior.zhao3Victim;
   age++;
   if(a.hitGap>0&&--a.hitGap===0)a.canBeHit=a.isAllowBeHit=true;
-  if(phase==="hurt"){
-    if(age>18)return resume(a);
+  if(phase==="hurt"||phase==="guard-break"){
+    if(age>(phase==="guard-break"?42:18))return resume(a);
     a.frame=F.beaten+Math.min(7,age);
   }else if(phase==="beaten"||phase==="fly"){
     yMin=Math.min(yMin,a.y);

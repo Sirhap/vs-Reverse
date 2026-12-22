@@ -1,5 +1,5 @@
 import {isVerifiedOriginalZhao3ContactFx} from "./original-zhao3-contact-fx.mjs";
-import {STOCK_HEAVY_SHAKE_Y} from "./stock-rukia-heavy-hit-fx.mjs";
+import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
 
 const effects={
  XG_kan2:{kind:"hit",type:1,symbol:519,sound:27},XG_qdjx:{kind:"hit",type:3,symbol:651,sound:9},
@@ -8,20 +8,28 @@ const effects={
 // Host calls advance once per outer wall, including hitstop, and begin only on genuine contact receipts.
 export function createZhao3ContactFx(pack,{playSound,random=Math.random}={}){
   if(!isVerifiedOriginalZhao3ContactFx(pack)||typeof playSound!=="function")throw new TypeError("Verified Z3 contact media required");
-  const views=[],spent=new WeakSet();let heavy=null;
+  const views=[],spent=new WeakSet(),stage=createStockHitEffectTrack(()=>null);
+  let white=0;
   function begin(c){
     const e=c&&Object.hasOwn(effects,c.effectClass)&&effects[c.effectClass];
-    if(!e||e.kind!==c.kind||e.type!==c.hitType||spent.has(c)||c.attacker!=="p2"||c.target!=="p1"||
+    const broken=c?.kind==="break",br=c?.breakFx;
+    if(broken&&(br?.symbolId!==679||br.soundId!==6||(br.facing!==1&&br.facing!==-1)))return false;
+    if(!e||e.kind!==(broken?"block":c.kind)||e.type!==c.hitType||spent.has(c)||c.attacker!=="p2"||c.target!=="p1"||
        !Number.isFinite(c.hitCenter?.x)||!Number.isFinite(c.hitCenter?.y)||
-       (e.kind==="block"&&Math.abs(c.effectFacing)!==1))return false;
+       (e.kind==="block"&&c.effectFacing!==1&&c.effectFacing!==-1))return false;
     spent.add(c);
     views.push({symbol:e.symbol,age:0,x:c.hitCenter.x,y:c.hitCenter.y,
       rotation:e.kind==="hit"?Math.floor(random()*360):0,facing:e.kind==="hit"?1:c.effectFacing});
-    if(e.type===3)heavy={initial:e.kind==="hit"?20:10,outer:0,pulses:0};
-    playSound(e.sound);return true;
+    if(e.type===3){white=e.kind==="hit"?20:10;stage.startShake(6,400);}
+    playSound(e.sound);
+    if(broken){
+      views.push({symbol:679,age:0,x:c.hitCenter.x,y:c.hitCenter.y,rotation:0,facing:br.facing});
+      playSound(6);stage.startShakeX(6,400);
+    }
+    return true;
   }
   function advance(animation){
-    if(heavy){heavy.outer++;if(animation)heavy.pulses++;if(heavy.pulses>STOCK_HEAVY_SHAKE_Y.length)heavy=null;}
+    stage.advance(animation);white=Math.max(0,white-2);
     if(animation)for(let i=0;i<views.length;i++){
       const v=views[i];if(++v.age>pack.frames[v.symbol].length)views.splice(i,1);
     }
@@ -36,8 +44,7 @@ export function createZhao3ContactFx(pack,{playSound,random=Math.random}={}){
       }finally{ctx.restore();}
     }
   }
-  const shine=()=>{const a=heavy?heavy.initial-heavy.outer*2:0;return a>5?a/100:0;};
-  const shiftY=()=>heavy?STOCK_HEAVY_SHAKE_Y[heavy.pulses-1]??0:0;
-  return Object.freeze({begin,advance,draw,shine,shiftY,shiftX:()=>0,read:()=>Object.freeze(views.map(v=>
+  const shine=()=>white>5?white/100:0;
+  return Object.freeze({begin,advance,draw,shine,shiftY:stage.shiftY,shiftX:stage.shiftX,read:()=>Object.freeze(views.map(v=>
     Object.freeze({...v,sourceFrame:Math.max(1,v.age),visible:!!pack.frames[v.symbol][Math.max(0,v.age-1)]})))});
 }
