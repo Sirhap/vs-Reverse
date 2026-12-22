@@ -9,6 +9,7 @@ const bad=process.env.BVN_RUKIA_DAMAGED==="1",touchCombat=process.env.BVN_RUKIA_
 const verifyChain=process.env.BVN_RUKIA_J2==="1",verifyFinisher=process.env.BVN_RUKIA_J3==="1";
 const verifyGroundU=process.env.BVN_RUKIA_GROUND_U==="1",badU=process.env.BVN_RUKIA_GROUND_U_DAMAGED==="1";
 const verifyLinks=process.env.BVN_RUKIA_U_LINKS==="1";
+const verifyDownJ=process.env.BVN_RUKIA_DOWN_J==="1";
 const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{
   const c=await b.newContext({hasTouch:true,isMobile:true,viewport:{width:844,height:390},serviceWorkers:"block"});
@@ -26,6 +27,10 @@ try{
   if(verifyLinks||verifyGroundU){
     const {recordNeutralUVoices}=await import("./helpers/verify-rukia-ground-u.mjs");
     await c.addInitScript(recordNeutralUVoices);
+  }
+  if(verifyDownJ){
+    const {recordDownJVoices}=await import("./helpers/verify-rukia-down-j.mjs");
+    await c.addInitScript(recordDownJVoices);
   }
   const p=await c.newPage(),errors=[],failed=[],requests=new Set();
   p.on("pageerror",e=>errors.push(e.message));
@@ -100,6 +105,10 @@ try{
     async function approach(){
       await down("d");const close=await until(w=>w.g.r.held.right&&w.g.r.p2.x-w.g.r.p1.x<=40,"walk into range",{step:5});
       await up("d");await until(idle,"settled");assert(close.g.r.p1.x>ready.g.r.p1.x);
+    }
+    if(verifyDownJ){
+      const {verifyRukiaDownJ}=await import("./helpers/verify-rukia-down-j.mjs");
+      await verifyRukiaDownJ({p,c,until,down,up,approach});await until(w=>idle(w)&&w.g.r.p2.hp===1000,"S+J recovery");
     }
     if(verifyLinks){
       const {verifyRukiaULinks}=await import("./helpers/verify-rukia-u-links.mjs");

@@ -41,12 +41,12 @@ function bodyBounds(actor) {
     y: body.y + actor.y, width: body.width, height: body.height };
 }
 
-export function stepStockNarutoJ1Hurt(actor, animation) {
+export function stepStockNarutoJ1Hurt(actor, animation, speedPlus = STEP) {
   if (actor.pose !== "hurt") return actor;
   const y = actor.y;
-  const x = actor.x + actor.vecX * STEP;
+  const x = actor.x + actor.vecX * speedPlus;
   // Source setDamping(0.1, 0.5); dampingRate is 1 at normal speed.
-  const vecX = Math.sign(actor.vecX) * Math.max(0, Math.abs(actor.vecX) - 0.1);
+  const vecX = Math.sign(actor.vecX) * Math.max(0, Math.abs(actor.vecX) - 0.1 * speedPlus / STEP);
   const hurtAge = actor.hurtAge + Number(animation);
   if (hurtAge > actor.hurtHold) {
     return { ...createStockWalk(actor.id, { x, y, facing: actor.facing }), hp: actor.hp };

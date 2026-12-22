@@ -1,0 +1,40 @@
+{
+  "schema": "bvn33-stock-rukia-down-j-audio/v1",
+  "source": {
+    "sha256": "2989b595111317dbbb08d9e7c587f9950f6d6a87be6988ca0ea6158fd39fcd0a",
+    "outerFrame": 2,
+    "actorId": 499
+  },
+  "startSounds": [
+    {
+      "actorFrame": 254,
+      "soundId": 152,
+      "file": "rukia-down-j-152.wav",
+      "rate": 44100,
+      "channels": 2,
+      "sourcePCMFrames": 18432,
+      "pcmFrames": 18432,
+      "decodedPCMFrames": 18432,
+      "swfSeekSamples": 0,
+      "startSoundInPoint44": 0,
+      "sourceMp3Sha256": "cead78d27fb0698b38619724c4270bf357130532003afe7c3c7d59d63edd5762",
+      "sha256": "2905e48ae9739ab54aa2661f284b17e783fcf19343444e1c2c741cb3e934fb03",
+      "byteLength": 73772
+    },
+    {
+      "actorFrame": 262,
+      "soundId": 82,
+      "file": "rukia-down-j-82.wav",
+      "rate": 22050,
+      "channels": 1,
+      "sourcePCMFrames": 12691,
+      "pcmFrames": 12691,
+      "decodedPCMFrames": 15552,
+      "swfSeekSamples": 1633,
+      "startSoundInPoint44": 0,
+      "sourceMp3Sha256": "f1a6eb58546d7139ad2233080554e483ac91eb99a6d21c617a75bc4a633aa3a6",
+      "sha256": "04c146281d79ab47b64e19ef8fd72fd3bdfb4c67712dfadf928e9ed7cb92b19f",
+      "byteLength": 25426
+    }
+  ]
+}

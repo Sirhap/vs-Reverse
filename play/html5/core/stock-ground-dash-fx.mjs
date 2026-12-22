@@ -14,17 +14,19 @@ export const stockGroundDashSourceFrame=age=>Number.isSafeInteger(age)&&age>=0&&
 
 export const stockAirDashSourceFrame=age=>Number.isSafeInteger(age)&&age>=0&&age<21?Math.max(1,age):null;
 
-async function checked(name,mime,max,hash,base=root){
-  const bytes=await readWinnerAssetBytes(new URL(name,base),mime,max);
+async function checked(name,mime,max,hash,base=root,signal){
+  const bytes=await readWinnerAssetBytes(new URL(name,base),mime,max,{signal});
   if(bytes.length>max||await winnerDigest(bytes)!==hash)throw new Error("Original dash asset digest");
   return bytes;
 }
 
-export async function loadOriginalStockGroundDashFx(){
-  if(root.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||!globalThis.OfflineAudioContext)return null;
-  let image,airImage;
+// The fighter-triggered dash effect needs only this ground clip. It is not
+// a full movement or airborne-dash capability.
+export async function loadOriginalGroundDashClip({signal}={}){
+  if(signal?.aborted||root.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||!globalThis.OfflineAudioContext)return null;
+  let image;
   try{
-    const bytes=await checked("manifest.json","application/json",12000,manifestPin);
+    const bytes=await checked("manifest.json","application/json",12000,manifestPin,root,signal);
     const m=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
     const e=m.effect,a=m.art,s=m.sound;
     if(m.schema!=="bvn33-stock-ground-dash-fx/v1"||m.sourceSha256!==effectSha||e.id!==386||
@@ -36,13 +38,31 @@ export async function loadOriginalStockGroundDashFx(){
          c.sx+c.width<=a.width&&c.sy+c.height<=a.height)||
        s.id!==18||s.file!=="dash.wav"||s.channels!==1||s.sampleRate!==22050||s.pcmFrames!==17952||
        s.seekSamples!==1671||s.byteLength!==35948||s.sha256!==pcmHash)return null;
-    const [png,wav]=await Promise.all([checked(a.file,"image/png",a.byteLength,a.sha256),
-      checked(s.file,"audio/wav",s.byteLength,pcmHash)]);
+    const [png,wav]=await Promise.all([checked(a.file,"image/png",a.byteLength,a.sha256,root,signal),
+      checked(s.file,"audio/wav",s.byteLength,pcmHash,root,signal)]);
     if(png.length!==a.byteLength||wav.length!==s.byteLength)return null;
     image=await createImageBitmap(new Blob([png],{type:"image/png"}));
     if(image.width!==a.width||image.height!==a.height)throw new Error("Original dash atlas dimensions");
     const sound=await new OfflineAudioContext(1,1,22050).decodeAudioData(wav.buffer);
     if(sound.sampleRate!==22050||sound.numberOfChannels!==1||sound.length!==17952)throw new Error("Original dash PCM dimensions");
+    if(signal?.aborted)throw new Error("Cancelled dash load");
+    const frames=Object.freeze(e.cache.map(i=>Object.freeze(a.cells[i])));
+    let live=true;
+    return Object.freeze({image,frames,audio:Object.freeze({18:sound}),manifest:manifestPin,
+      read(age){
+        const frame=stockGroundDashSourceFrame(age);
+        return live&&frame?{frame,cell:frames[frame-1],image}:null;
+      },
+      dispose(){if(live){live=false;image.close();}},
+    });
+  }catch{image?.close();return null;}
+}
+
+export async function loadOriginalStockGroundDashFx(){
+  const ground=await loadOriginalGroundDashClip();
+  if(!ground)return null;
+  let airImage;
+  try{
     const airBytes=await checked("manifest.json","application/json",4800,airManifestPin,airRoot);
     const air=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(airBytes));
     const atlas=air.art;
@@ -55,12 +75,12 @@ export async function loadOriginalStockGroundDashFx(){
     airImage=await createImageBitmap(new Blob([airPng],{type:"image/png"}));
     if(airImage.width!==atlas.width||airImage.height!==atlas.height)throw new Error("Original air dash atlas dimensions");
     const airFrames=Object.freeze(Array.from({length:20},(_,i)=>Object.freeze(atlas.cells[i<6?i:6+Math.floor((i-6)/2)])));
-    const pack=Object.freeze({image,frames:Object.freeze(e.cache.map(i=>Object.freeze(a.cells[i]))),airImage,airFrames,
-      audio:Object.freeze({18:sound}),manifest:manifestPin,
-      dispose(){if(owned.delete(pack)){image.close();airImage.close();}}});
+    const pack=Object.freeze({image:ground.image,frames:ground.frames,airImage,airFrames,
+      audio:ground.audio,manifest:manifestPin,
+      dispose(){if(owned.delete(pack)){ground.dispose();airImage.close();}}});
     owned.add(pack);
     return pack;
-  }catch{image?.close();airImage?.close();return null;}
+  }catch{ground.dispose();airImage?.close();return null;}
 }
 
 // Host admits the authentic F35 receipt and independently owns the gesture

@@ -1,0 +1,219 @@
+{
+  "asset": {
+    "path": "stock-rukia-guard/rukia.png",
+    "sha256": "3ec2010948b6bc9d06eca6890fb836486f7359d85a77ccf87216738450587c61",
+    "width": 36,
+    "height": 95
+  },
+  "layout": {
+    "guard": [
+      {
+        "frame": 830,
+        "child": 0,
+        "sx": 1,
+        "sy": 1,
+        "sw": 34,
+        "sh": 46,
+        "x": -18.2,
+        "y": -44.1,
+        "width": 34,
+        "height": 46
+      },
+      {
+        "frame": 831,
+        "child": 0,
+        "sx": 1,
+        "sy": 48,
+        "sw": 34,
+        "sh": 46,
+        "x": -18.2,
+        "y": -44.1,
+        "width": 34,
+        "height": 46
+      },
+      {
+        "frame": 832,
+        "child": 0,
+        "sx": 1,
+        "sy": 48,
+        "sw": 34,
+        "sh": 46,
+        "x": -18.2,
+        "y": -44.1,
+        "width": 34,
+        "height": 46
+      },
+      {
+        "frame": 833,
+        "child": 0,
+        "sx": 1,
+        "sy": 48,
+        "sw": 34,
+        "sh": 46,
+        "x": -18.2,
+        "y": -44.1,
+        "width": 34,
+        "height": 46
+      },
+      {
+        "frame": 836,
+        "child": 0,
+        "sx": 1,
+        "sy": 1,
+        "sw": 34,
+        "sh": 46,
+        "x": -18.2,
+        "y": -44.1,
+        "width": 34,
+        "height": 46
+      }
+    ]
+  },
+  "source": {
+    "game": "BVN 3.3",
+    "sha256": "2989b595111317dbbb08d9e7c587f9950f6d6a87be6988ca0ea6158fd39fcd0a",
+    "outerFrame": 2,
+    "outerMatrix": [
+      65536,
+      0,
+      0,
+      65536,
+      -11,
+      -474
+    ],
+    "actorId": 499,
+    "fps": 30,
+    "facing": "right",
+    "rootLabels": {
+      "830": "防御",
+      "836": "防御恢复"
+    },
+    "heldFrame": 833,
+    "returnFrame": 836,
+    "body": {
+      "spriteId": 5,
+      "shapeId": 4,
+      "matrix": [
+        21528,
+        0,
+        0,
+        72356,
+        -66,
+        -416
+      ],
+      "idleMatrix": [
+        21528,
+        0,
+        0,
+        72356,
+        -216,
+        -416
+      ],
+      "rectTwips": [
+        0,
+        1319,
+        0,
+        810
+      ]
+    },
+    "frames": {
+      "guard": [
+        {
+          "frame": 830,
+          "child": 0,
+          "shapeId": 406,
+          "bitmapId": 405,
+          "actorMatrix": [
+            65536,
+            0,
+            0,
+            65536,
+            -353,
+            -408
+          ],
+          "bitmapOffsetTwips": [
+            0,
+            0
+          ],
+          "rgbaSha256": "dc0e46abaf39c5ef666efc84980098b327fa9ae8e657552fe18b9737ab65d26d"
+        },
+        {
+          "frame": 831,
+          "child": 0,
+          "shapeId": 408,
+          "bitmapId": 407,
+          "actorMatrix": [
+            65536,
+            0,
+            0,
+            65536,
+            -353,
+            -408
+          ],
+          "bitmapOffsetTwips": [
+            0,
+            0
+          ],
+          "rgbaSha256": "ff10d7934c0171a001d64141b3db3136c7c82513a7e20829f612ff3f28071b59"
+        },
+        {
+          "frame": 832,
+          "child": 0,
+          "shapeId": 408,
+          "bitmapId": 407,
+          "actorMatrix": [
+            65536,
+            0,
+            0,
+            65536,
+            -353,
+            -408
+          ],
+          "bitmapOffsetTwips": [
+            0,
+            0
+          ],
+          "rgbaSha256": "ff10d7934c0171a001d64141b3db3136c7c82513a7e20829f612ff3f28071b59"
+        },
+        {
+          "frame": 833,
+          "child": 0,
+          "shapeId": 408,
+          "bitmapId": 407,
+          "actorMatrix": [
+            65536,
+            0,
+            0,
+            65536,
+            -353,
+            -408
+          ],
+          "bitmapOffsetTwips": [
+            0,
+            0
+          ],
+          "rgbaSha256": "ff10d7934c0171a001d64141b3db3136c7c82513a7e20829f612ff3f28071b59"
+        },
+        {
+          "frame": 836,
+          "child": 0,
+          "shapeId": 406,
+          "bitmapId": 405,
+          "actorMatrix": [
+            65536,
+            0,
+            0,
+            65536,
+            -353,
+            -408
+          ],
+          "bitmapOffsetTwips": [
+            0,
+            0
+          ],
+          "rgbaSha256": "dc0e46abaf39c5ef666efc84980098b327fa9ae8e657552fe18b9737ab65d26d"
+        }
+      ]
+    }
+  }
+}

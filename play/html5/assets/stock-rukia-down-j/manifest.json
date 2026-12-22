@@ -1,0 +1,493 @@
+{
+  "schema": "bvn33-stock-rukia-down-j/v1",
+  "source": {
+    "sha256": "2989b595111317dbbb08d9e7c587f9950f6d6a87be6988ca0ea6158fd39fcd0a",
+    "outerFrame": 2,
+    "actorId": 499,
+    "outerMatrix": [
+      65536,
+      0,
+      0,
+      65536,
+      -11,
+      -474
+    ],
+    "label": "砍技1",
+    "start": 251,
+    "last": 280,
+    "idleCallback": 281,
+    "noBody": [
+      257,
+      258,
+      259,
+      260,
+      261
+    ],
+    "marker": {
+      "frames": [
+        266,
+        267
+      ],
+      "name": "kj1atm",
+      "symbol": 5,
+      "depth": 24,
+      "matrix": [
+        57503,
+        0,
+        0,
+        89295,
+        -124,
+        -655
+      ]
+    },
+    "rasterizer": "FFDec 26.6.0 source reconstruction, not Adobe BitmapData parity",
+    "isolatedComparisons": [
+      {
+        "frame": 251,
+        "delta": [
+          -55.0,
+          0.0
+        ],
+        "rgbaSha256": "1bce340da400898c671954218f22f83fb5cb50fb30620f62d1e898dc1f4a9584"
+      },
+      {
+        "frame": 257,
+        "delta": [
+          -3.0,
+          0.0
+        ],
+        "rgbaSha256": "8c3d2edbf887513152ad21393dee91be22c68a80c12e2cbe2e7860ed381829bb"
+      },
+      {
+        "frame": 261,
+        "delta": [
+          -3.0,
+          0.0
+        ],
+        "rgbaSha256": "8c3d2edbf887513152ad21393dee91be22c68a80c12e2cbe2e7860ed381829bb"
+      },
+      {
+        "frame": 266,
+        "delta": [
+          0.0,
+          0.0
+        ],
+        "rgbaSha256": "cf9d99a88eba6577d6b54b89524f145d808f4ca10fd3471fd0b5d0771bb956f4"
+      },
+      {
+        "frame": 267,
+        "delta": [
+          0.0,
+          0.0
+        ],
+        "rgbaSha256": "878e09e4e7bfc7775b2f060be353e5eef194c3b59ca51e27c2cd6be1ed7bcf3b"
+      },
+      {
+        "frame": 280,
+        "delta": [
+          0.0,
+          0.0
+        ],
+        "rgbaSha256": "da059293bce18df7c0588b5da176e2ab3d2748977dc637c0d2571468b74ffced"
+      }
+    ]
+  },
+  "asset": {
+    "path": "stock-rukia-down-j/rukia.png",
+    "sha256": "84ee7edcff740c2f4437d4099c88739af3705a9309e8f8826db5c6f780b60a3f",
+    "width": 247,
+    "height": 1405
+  },
+  "layout": [
+    {
+      "frame": 251,
+      "visible": true,
+      "shape": 149,
+      "depth": 23,
+      "sx": 1,
+      "sy": 1,
+      "sw": 245,
+      "sh": 107,
+      "x": -125.45,
+      "y": -89.85,
+      "width": 245,
+      "height": 107
+    },
+    {
+      "frame": 252,
+      "visible": true,
+      "shape": 149,
+      "depth": 23,
+      "sx": 1,
+      "sy": 1,
+      "sw": 245,
+      "sh": 107,
+      "x": -125.45,
+      "y": -89.85,
+      "width": 245,
+      "height": 107
+    },
+    {
+      "frame": 253,
+      "visible": true,
+      "shape": 151,
+      "depth": 23,
+      "sx": 1,
+      "sy": 109,
+      "sw": 245,
+      "sh": 107,
+      "x": -125.45,
+      "y": -89.85,
+      "width": 245,
+      "height": 107
+    },
+    {
+      "frame": 254,
+      "visible": true,
+      "shape": 151,
+      "depth": 23,
+      "sx": 1,
+      "sy": 109,
+      "sw": 245,
+      "sh": 107,
+      "x": -125.45,
+      "y": -89.85,
+      "width": 245,
+      "height": 107
+    },
+    {
+      "frame": 255,
+      "visible": true,
+      "shape": 151,
+      "depth": 23,
+      "sx": 1,
+      "sy": 109,
+      "sw": 245,
+      "sh": 107,
+      "x": -125.45,
+      "y": -89.85,
+      "width": 245,
+      "height": 107
+    },
+    {
+      "frame": 256,
+      "visible": true,
+      "shape": 151,
+      "depth": 23,
+      "sx": 1,
+      "sy": 109,
+      "sw": 245,
+      "sh": 107,
+      "x": -125.45,
+      "y": -89.85,
+      "width": 245,
+      "height": 107
+    },
+    {
+      "frame": 257,
+      "visible": true,
+      "shape": 154,
+      "depth": 23,
+      "sx": 1,
+      "sy": 217,
+      "sw": 245,
+      "sh": 107,
+      "x": -125.45,
+      "y": -89.85,
+      "width": 245,
+      "height": 107
+    },
+    {
+      "frame": 258,
+      "visible": false
+    },
+    {
+      "frame": 259,
+      "visible": false
+    },
+    {
+      "frame": 260,
+      "visible": false
+    },
+    {
+      "frame": 261,
+      "visible": true,
+      "shape": 154,
+      "depth": 23,
+      "sx": 1,
+      "sy": 217,
+      "sw": 245,
+      "sh": 107,
+      "x": -125.45,
+      "y": -89.85,
+      "width": 245,
+      "height": 107
+    },
+    {
+      "frame": 262,
+      "visible": true,
+      "shape": 156,
+      "depth": 23,
+      "sx": 1,
+      "sy": 325,
+      "sw": 245,
+      "sh": 107,
+      "x": -125.45,
+      "y": -89.85,
+      "width": 245,
+      "height": 107
+    },
+    {
+      "frame": 263,
+      "visible": true,
+      "shape": 158,
+      "depth": 23,
+      "sx": 1,
+      "sy": 433,
+      "sw": 245,
+      "sh": 107,
+      "x": -125.45,
+      "y": -89.85,
+      "width": 245,
+      "height": 107
+    },
+    {
+      "frame": 264,
+      "visible": true,
+      "shape": 158,
+      "depth": 23,
+      "sx": 1,
+      "sy": 433,
+      "sw": 245,
+      "sh": 107,
+      "x": -125.45,
+      "y": -89.85,
+      "width": 245,
+      "height": 107
+    },
+    {
+      "frame": 265,
+      "visible": true,
+      "shape": 160,
+      "depth": 23,
+      "sx": 1,
+      "sy": 541,
+      "sw": 245,
+      "sh": 107,
+      "x": -125.45,
+      "y": -89.85,
+      "width": 245,
+      "height": 107
+    },
+    {
+      "frame": 266,
+      "visible": true,
+      "shape": 160,
+      "depth": 23,
+      "sx": 1,
+      "sy": 541,
+      "sw": 245,
+      "sh": 107,
+      "x": -125.45,
+      "y": -89.85,
+      "width": 245,
+      "height": 107
+    },
+    {
+      "frame": 267,
+      "visible": true,
+      "shape": 162,
+      "depth": 23,
+      "sx": 1,
+      "sy": 649,
+      "sw": 245,
+      "sh": 107,
+      "x": -125.45,
+      "y": -89.85,
+      "width": 245,
+      "height": 107
+    },
+    {
+      "frame": 268,
+      "visible": true,
+      "shape": 162,
+      "depth": 23,
+      "sx": 1,
+      "sy": 649,
+      "sw": 245,
+      "sh": 107,
+      "x": -125.45,
+      "y": -89.85,
+      "width": 245,
+      "height": 107
+    },
+    {
+      "frame": 269,
+      "visible": true,
+      "shape": 164,
+      "depth": 23,
+      "sx": 1,
+      "sy": 757,
+      "sw": 245,
+      "sh": 107,
+      "x": -125.45,
+      "y": -89.85,
+      "width": 245,
+      "height": 107
+    },
+    {
+      "frame": 270,
+      "visible": true,
+      "shape": 164,
+      "depth": 23,
+      "sx": 1,
+      "sy": 757,
+      "sw": 245,
+      "sh": 107,
+      "x": -125.45,
+      "y": -89.85,
+      "width": 245,
+      "height": 107
+    },
+    {
+      "frame": 271,
+      "visible": true,
+      "shape": 166,
+      "depth": 23,
+      "sx": 1,
+      "sy": 865,
+      "sw": 245,
+      "sh": 107,
+      "x": -125.45,
+      "y": -89.85,
+      "width": 245,
+      "height": 107
+    },
+    {
+      "frame": 272,
+      "visible": true,
+      "shape": 166,
+      "depth": 23,
+      "sx": 1,
+      "sy": 865,
+      "sw": 245,
+      "sh": 107,
+      "x": -125.45,
+      "y": -89.85,
+      "width": 245,
+      "height": 107
+    },
+    {
+      "frame": 273,
+      "visible": true,
+      "shape": 168,
+      "depth": 23,
+      "sx": 1,
+      "sy": 973,
+      "sw": 245,
+      "sh": 107,
+      "x": -125.45,
+      "y": -89.85,
+      "width": 245,
+      "height": 107
+    },
+    {
+      "frame": 274,
+      "visible": true,
+      "shape": 168,
+      "depth": 23,
+      "sx": 1,
+      "sy": 973,
+      "sw": 245,
+      "sh": 107,
+      "x": -125.45,
+      "y": -89.85,
+      "width": 245,
+      "height": 107
+    },
+    {
+      "frame": 275,
+      "visible": true,
+      "shape": 170,
+      "depth": 23,
+      "sx": 1,
+      "sy": 1081,
+      "sw": 245,
+      "sh": 107,
+      "x": -125.45,
+      "y": -89.85,
+      "width": 245,
+      "height": 107
+    },
+    {
+      "frame": 276,
+      "visible": true,
+      "shape": 170,
+      "depth": 23,
+      "sx": 1,
+      "sy": 1081,
+      "sw": 245,
+      "sh": 107,
+      "x": -125.45,
+      "y": -89.85,
+      "width": 245,
+      "height": 107
+    },
+    {
+      "frame": 277,
+      "visible": true,
+      "shape": 172,
+      "depth": 23,
+      "sx": 1,
+      "sy": 1189,
+      "sw": 245,
+      "sh": 107,
+      "x": -125.45,
+      "y": -89.85,
+      "width": 245,
+      "height": 107
+    },
+    {
+      "frame": 278,
+      "visible": true,
+      "shape": 172,
+      "depth": 23,
+      "sx": 1,
+      "sy": 1189,
+      "sw": 245,
+      "sh": 107,
+      "x": -125.45,
+      "y": -89.85,
+      "width": 245,
+      "height": 107
+    },
+    {
+      "frame": 279,
+      "visible": true,
+      "shape": 174,
+      "depth": 23,
+      "sx": 1,
+      "sy": 1297,
+      "sw": 245,
+      "sh": 107,
+      "x": -125.45,
+      "y": -89.85,
+      "width": 245,
+      "height": 107
+    },
+    {
+      "frame": 280,
+      "visible": true,
+      "shape": 174,
+      "depth": 23,
+      "sx": 1,
+      "sy": 1297,
+      "sw": 245,
+      "sh": 107,
+      "x": -125.45,
+      "y": -89.85,
+      "width": 245,
+      "height": 107
+    }
+  ]
+}

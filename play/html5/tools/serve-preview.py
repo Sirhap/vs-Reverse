@@ -76,6 +76,8 @@ FX_AUDIO = frozenset({
     "stock-rukia-air-u-audio/rukia-air-u-77.wav",
     "stock-rukia-air-u-audio/rukia-air-u-82.wav",
     "stock-rukia-air-u-floor-audio/heavy-floor.wav",
+    "stock-rukia-down-j-audio/rukia-down-j-152.wav",
+    "stock-rukia-down-j-audio/rukia-down-j-82.wav",
     "stock-rukia-ground-u-audio/rukia-ground-u-77.wav",
     "stock-rukia-ground-u-audio/rukia-ground-u-82.wav",
     "stock-normal-floor-audio/normal-floor.wav",

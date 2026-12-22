@@ -1,7 +1,7 @@
 // Private standing Gigai Guard versus one physical first-form Naruto J1.
 // No rear hit, ordinary hurt fallback, break, counter, KO or roster admission.
 import {createStockWalk} from "./stock-walk.mjs";
-import {readStockRukiaWalkBody} from "./stock-rukia-walk.mjs";
+import {readStockRukiaWalkBody,STOCK_RUKIA_WALK as W} from "./stock-rukia-walk.mjs";
 import {readNarutoJ1Action,enterNarutoJ1Action,advanceNarutoJ1Position,advanceNarutoJ1Action}
   from "./stock-naruto-j.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
@@ -36,6 +36,7 @@ export function createStockRukiaGuard({range="near",idleChildFrame=1,freshIdle=f
 }
 
 export const isStockRukiaGuardReceipt=receipt=>receipts.has(receipt);
+export const isStockRukiaGuardPose=value=>guardPoses.has(value);
 
 function advanceTarget(prior,{animation,down,enabled,camera,events}){
   const x=stageX(prior,camera)+prior.vecX*.5;
@@ -99,11 +100,12 @@ function guardBlock(attacker,target,animation,heldGuard){
 }
 
 // Shared source-authorized bench seam. No arbitrary guard-frame ingestion.
-export function enterStockRukiaGuardPose(walk,{hp,energy,qi=0,energyCooldown=0,justDefenseFrames=0}={}){
+export function enterStockRukiaGuardPose(walk,{hp,energy,qi=0,energyCooldown=0,justDefenseFrames=0,movingDownJ=false,guardFacing=walk.facing}={}){
   readStockRukiaWalkBody(walk);
-  if(walk.pose!=="idle"||walk.vecX!==0||!Number.isFinite(hp)||!Number.isFinite(energy))return null;
-  return own(guardPoses,{...walk,actorSymbol:499,defenseType:1,actionState:0,hp,energy,qi,energyCooldown,
-    justDefenseFrames,vecX:0,dampingX:0,hitGap:0,canBeHit:true,defenseActive:false,defenseHiting:false,
+  const moving=movingDownJ&&walk.pose==="walk"&&Math.abs(walk.vecX)===W.speed;
+  if((!moving&&(walk.pose!=="idle"||walk.vecX!==0))||!Number.isFinite(hp)||!Number.isFinite(energy))return null;
+  return own(guardPoses,{...walk,pose:"idle",facing:moving?guardFacing:walk.facing,actorSymbol:499,defenseType:1,actionState:0,hp,energy,qi,energyCooldown,
+    justDefenseFrames,vecX:moving?walk.vecX:0,dampingX:0,hitGap:0,canBeHit:true,defenseActive:false,defenseHiting:false,
     defenseHold:0,defenseDelay:0,guardAdvance:0,recoveryDelay:0,cachedBodyFrame:1});
 }
 export function stepStockRukiaGuardPose(pose,{animation=false,down=false,enabled=true,camera}={}){
