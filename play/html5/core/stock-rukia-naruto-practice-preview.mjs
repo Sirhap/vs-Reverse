@@ -10,10 +10,10 @@ import {createFirstJFx} from "./first-j-fx-playback.mjs";
 import {groundJumpFxSource} from "./original-stock-ground-jump-fx.mjs";
 
 export function startRukiaNarutoPracticePreview({
-  canvas,controls,hpOutput,playerHp,camera,stand,attack,jump,rukiaHurt,cue,effect,jumpFx,dispose,draw,guard=null,guardMedia=null,staminaOutput=null,training=null,getSfxGain,
+  canvas,controls,hpOutput,playerHp,camera,stand,attack,secondJ=null,jump,rukiaHurt,cue,effect,jumpFx,dispose,draw,guard=null,guardMedia=null,staminaOutput=null,training=null,getSfxGain,
 }){
   const allowGuard=!!guard;
-  let current=createStockRukiaNarutoPractice({idleChildFrame:stand.initialChildFrame,allowGuard,training:!!training});
+  let current=createStockRukiaNarutoPractice({idleChildFrame:stand.initialChildFrame,allowGuard,training:!!training,allowChain:!!(training&&secondJ)});
   let ready=false,pending=[],rows=Object.freeze([]),painted=null,dust=[];
   const lifecycle=new AbortController();
   const enabled=()=>ready&&!training?.paused();
@@ -32,8 +32,8 @@ export function startRukiaNarutoPracticePreview({
   function paint(){
     const {p1:a,p2:b}=current;
     const kind=a.pose==="hurt"?"hurt":current.p1Mode==="guard"?"guard":current.p1Mode==="jump"&&a.frame!==1?"jump":
-      a.pose==="attack"?"attack":a.pose==="walk"?"walk":"stand";
-    const pack=kind==="hurt"?rukiaHurt:kind==="guard"?guard:kind==="jump"?jump:kind==="attack"?attack:stand;
+      current.p1Mode==="j2"?"chain":a.pose==="attack"?"attack":a.pose==="walk"?"walk":"stand";
+    const pack=kind==="hurt"?rukiaHurt:kind==="guard"?guard:kind==="jump"?jump:kind==="chain"?secondJ:kind==="attack"?attack:stand;
     const cell=pack.find(kind,kind==="stand"?a.idleChildFrame??2:a.frame);
     if(!cell)throw new Error("Missing signed two-seat Rukia pose");
     draw(camera,a,b,cell,pack.image,world=>{

@@ -108,3 +108,62 @@ test("Mode40: Rukia recovers HP after hurt ends and sixty running world callback
   assert.equal(state().p1Hp,1000);
   assert.equal(state().p1.hp,1000);
 });
+
+function runGroundChain({far=false,releaseAt,allowChain=true}={}){
+  const rig=setup({training:true,allowChain}),{state,step}=rig;
+  if(!far){
+    for(let i=0;i<100&&state().p1.x<596;i++)step({right:true});
+    step();
+    assert(Math.abs(state().p2.x-state().p1.x-38)<1e-6);
+  }
+  let held=true;
+  for(let i=0;i<130;i++){
+    if(state().p1Mode==="j1"&&state().p1.frame===releaseAt)held=false;
+    const row=step({attack:held});
+    if(row.events.some(e=>e.type==="attack-idle"&&e.seat===1))break;
+  }
+  return rig;
+}
+test("Mode40: a held neutral J chains into the real F178 move, with two independent flat hits at gap 38",()=>{
+  const {state,rows}=runGroundChain();
+  assert.deepEqual(rows.flatMap(r=>r.events).filter(e=>e.type==="attack-request").map(e=>e.frame),[149,178]);
+  assert.deepEqual(rows.filter(r=>r.contact).map(r=>[r.contact.hitVO.id,r.contact.sourceFrame,r.p2.hp]),
+    [["k1",151,970],["k2",181,940]]);
+  assert(rows.some(r=>r.p1.mode==="j2"&&r.p1.frame===180&&!r.contact&&r.events.some(e=>e.type==="swing"&&e.soundId===72)));
+  assert.deepEqual([state().p1Mode,state().p1Qi,state().p1Energy],["walk",300,100]);
+});
+test("Rukia ground chain: release on F157 or opt out keeps just the starter, while far held J2 swings without impact",()=>{
+  for(const opts of [{releaseAt:157},{allowChain:false}]){
+    const {rows}=runGroundChain(opts);
+    assert.deepEqual(rows.filter(r=>r.contact).map(r=>r.contact.hitVO.id),["k1"]);
+    assert(!rows.some(r=>r.p1.mode==="j2"));
+  }
+  const {state,rows}=runGroundChain({far:true});
+  assert(rows.some(r=>r.events.some(e=>e.type==="swing"&&e.frame===180&&e.chain==="j2")));
+  assert(rows.every(r=>!r.contact));
+  assert.deepEqual([state().p2Hp,state().p1Qi,state().p1Energy],[1000,300,100]);
+});
+
+test("P2 cannot enter during J2 or queue the held counter; only a fresh P2 press can hit after recovery",()=>{
+  const {state,rows,step}=setup({training:true,allowChain:true});
+  for(let i=0;i<100&&state().p1.x<596;i++)step({right:true});
+  step();
+  for(let i=0;i<100&&state().p1Mode!=="j2";i++)step({attack:true});
+  assert.equal(state().p1Mode,"j2");
+  const blocked=step({attack:true},{attack:true});
+  assert(blocked.events.some(e=>e.type==="blocked"&&e.seat===2));
+  for(let i=0;i<120;i++)step({},{attack:true});
+  assert(!rows.flatMap(r=>r.events).some(e=>e.type==="attack-request"&&e.seat===2));
+  for(let i=0;i<100&&state().p2.x-state().p1.x>43;i++)step({right:true});
+  step();step({}, {attack:true});
+  for(let i=0;i<50;i++)step();
+  assert(rows.some(r=>r.contact?.attackerSeat===2&&r.contact.sourceFrame===132&&r.p1.hp===980));
+});
+
+test("holding a direction across the J1 grant cannot stand in for the neutral J2",()=>{
+  const {state,rows,step}=setup({training:true,allowChain:true});
+  step({attack:true});
+  for(let i=0;i<100&&state().p1Mode!=="walk";i++)step({attack:true,left:true});
+  assert(rows.some(r=>r.p1.frame===157));
+  assert(!rows.some(r=>r.p1.mode==="j2"));
+});

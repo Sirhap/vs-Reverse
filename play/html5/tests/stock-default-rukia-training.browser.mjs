@@ -6,9 +6,18 @@ const {chromium}=createRequire(import.meta.url)("playwright");
 const url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost","[::1]"].includes(url.hostname)&&!url.search&&!url.hash);
 const bad=process.env.BVN_RUKIA_DAMAGED==="1",touchCombat=process.env.BVN_RUKIA_TOUCH==="1";
+const verifyChain=process.env.BVN_RUKIA_J2==="1";
 const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{
   const c=await b.newContext({hasTouch:true,isMobile:true,viewport:{width:844,height:390},serviceWorkers:"block"});
+  if(verifyChain)await c.addInitScript(()=>{
+    let count=0;const real=AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start=function(...args){
+      if(!this.loop&&this.buffer?.numberOfChannels===1&&this.buffer.sampleRate===44100&&this.buffer.length===8064)count++;
+      return Reflect.apply(real,this,args);
+    };
+    Object.defineProperty(window,"__rukiaSwingStarts",{get:()=>count});
+  });
   const p=await c.newPage(),errors=[],failed=[],requests=new Set();
   p.on("pageerror",e=>errors.push(e.message));
   await c.route("**/*",route=>{
@@ -82,6 +91,10 @@ try{
     async function approach(){
       await down("d");const close=await until(w=>w.g.r.held.right&&w.g.r.p2.x-w.g.r.p1.x<=40,"walk into range",{step:5});
       await up("d");await until(idle,"settled");assert(close.g.r.p1.x>ready.g.r.p1.x);
+    }
+    if(verifyChain){
+      const {verifyRukiaJ2}=await import("./helpers/verify-rukia-ground-j2.mjs");
+      await verifyRukiaJ2({p,until,down,up,approach});await until(w=>idle(w)&&w.g.r.p2.hp===1000,"J2 recovery");
     }
     if(process.env.BVN_RUKIA_SHOT)await p.screenshot({path:process.env.BVN_RUKIA_SHOT});
     await approach();await down("j");await until(w=>w.g.r.held.j&&w.g.r.p1.frame>=149&&w.g.r.p1.pose==="attack","own J");await up("j");
