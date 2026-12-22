@@ -1,3 +1,4 @@
+import {reachRukiaLowHp} from "./reach-rukia-low-hp.mjs";
 import assert from "node:assert/strict";
 export async function verifyRukiaTrainingZero({p,down,up,until,approach}){
   const last=()=>p.evaluate(()=>window.bvnStockTrainingFightEvidence.rows.at(-1));
@@ -8,16 +9,7 @@ export async function verifyRukiaTrainingZero({p,down,up,until,approach}){
   await approach();
   await p.keyboard.down("ArrowRight");await p.keyboard.down("ArrowDown");
   await until(w=>w.g.r.p2.frame===1018&&w.g.r.p2.defenseActive&&w.g.r.p2.facing===1,"turn P2 away with physical input");
-  await p.keyboard.down("s");await p.keyboard.down("u");
-  const catches=new Map();
-  for(let pass=0;pass<85&&catches.size<33;pass++){
-    const start=(await last()).world,remaining=33-catches.size;
-    await p.clock.runFor(remaining>4?3000:remaining>1?1000:100);
-    const hits=await p.evaluate(w=>window.bvnStockTrainingFightEvidence.rows.filter(r=>r.world>w&&r.downUContact).map(r=>[r.world,r.downUContact.hpBefore,r.downUContact.hpAfter]),start);
-    for(const [w,b,a] of hits)catches.set(w,[b,a]);
-  }
-  await p.keyboard.up("s");await p.keyboard.up("u");
-  assert.deepEqual([...catches.values()],Array.from({length:33},(_,i)=>[1000-30*i,970-30*i]));
+  const catchCount=await reachRukiaLowHp(p);
   await until(w=>w.g.r.p1Mode==="walk"&&w.g.r.p2.mode!=="down-u-hurt"&&w.g.r.p2.frame===1018&&w.g.r.p2.defenseActive&&w.g.r.p2.hp===10,"target at 10 HP resumed guarding; not healed");
   let stamp=(await last()).world;
   async function jab(){
@@ -45,5 +37,5 @@ export async function verifyRukiaTrainingZero({p,down,up,until,approach}){
   const timeline=await past(stamp),rest=timeline.find(r=>r.patches.some(x=>x.seat==="p2"&&x.key==="hp"&&x.before===0&&x.after===1000));
   assert(rest);const terminal=timeline.findLast(r=>r.w<rest.w&&r.steps&&r.action===21);
   assert(terminal);assert.equal(timeline.filter(r=>r.w>terminal.w&&r.w<=rest.w&&r.steps).length,60);
-  console.log(JSON.stringify({naturalCatches:catches.size,guardedRear:[10,0],standingAfterZero:[0,0],hurtFrame:1033,restoreActiveTicks:60,restored:1000}));
+  console.log(JSON.stringify({naturalCatches:catchCount,guardedRear:[10,0],standingAfterZero:[0,0],hurtFrame:1033,restoreActiveTicks:60,restored:1000}));
 }

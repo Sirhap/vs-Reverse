@@ -1,3 +1,4 @@
+import {isStockRukiaMode40DownUPair} from "./stock-rukia-naruto-practice.mjs";
 import {isStockNarutoPracticeGuard,applyStockNarutoGuardPush} from "./stock-rukia-j1-guard.mjs";
 // #499 招2 targets a living grounded #737. Type 11 + breakDef calls doHurt
 // directly, even through an active guard; it is NOT doBreakDefense.
@@ -74,7 +75,7 @@ export function resolveStockRukiaDownUContact({attacker:a,victim:v,animationTick
     counterContact!==false||v?.fighterId!=="naruto"||v.actorSymbol!==737||v.grounded!==true||v.inAir===true||!floor(v.x,v.y)||
     v.alive!==true||v.canBeHit!==true||v.hitGap!==0||v.allowLoseHP!==true||v.cachedBodyFrame!==v.frame||
     v.steel!==false||v.hurtOverride!==false||v.flatDefense!==0||v.defenseRate!==1||v.hpMax!==1000||
-    !Number.isFinite(v.hp)||v.hp<=30||v.hp>1000)return null;
+    !Number.isFinite(v.hp)||v.hp<0||v.hp>1000||v.hp<=hitVO.power&&!isStockRukiaMode40DownUPair(a,v))return null;
   let local;
   if(isStockNarutoPracticeGuard(v)&&v.actionState===20)local=readStockGuardBody(v.frame);
   else if(victims.has(v)&&v.actionState===21&&v.frame===1033)local=NARUTO_STOPPED_HURT_BODY;
@@ -84,8 +85,8 @@ export function resolveStockRukiaDownUContact({attacker:a,victim:v,animationTick
   const snap=s=>freeze({x:s.x,y:s.y,facing:s.facing,frame:s.frame});
   const c=freeze({type:"stock-rukia-down-u-contact",kind:"hit",sourceFrame:a.frame,victimFrame:v.frame,
     attacker:snap(a),target:snap(v),attackRect:freeze(ar),bodyRect:freeze(br),hitRect,
-    hitCenter:freeze({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),hitVO,hitType:11,rawDamage:30,hpLost:30,
-    hpBefore:v.hp,hpAfter:v.hp-30,ownerQiDelta:30*.17,targetQiDelta:30*.08,effect,hurtVelocity:freeze({x:0,y:0}),
+    hitCenter:freeze({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),hitVO,hitType:11,rawDamage:hitVO.power,hpLost:Math.min(v.hp,hitVO.power),
+    hpBefore:v.hp,hpAfter:Math.max(0,v.hp-hitVO.power),ownerQiDelta:30*.17,targetQiDelta:30*.08,effect,hurtVelocity:freeze({x:0,y:0}),
     bypassedGuard:isStockNarutoPracticeGuard(v)&&v.defenseActive===true});
   contacts.set(c,v);return c;
 }

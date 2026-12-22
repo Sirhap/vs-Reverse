@@ -11,6 +11,7 @@ const verifyGroundU=process.env.BVN_RUKIA_GROUND_U==="1",badU=process.env.BVN_RU
 const verifyLinks=process.env.BVN_RUKIA_U_LINKS==="1";
 const verifyDownJ=process.env.BVN_RUKIA_DOWN_J==="1";
 const verifyUpJ=process.env.BVN_RUKIA_UP_J==="1";
+const verifyDownUZero=process.env.BVN_RUKIA_DOWN_U_ZERO==="1";
 const verifyTrainingZero=process.env.BVN_RUKIA_TRAINING_ZERO==="1";
 const verifyJ1Break=process.env.BVN_RUKIA_J1_BREAK==="1";
 const verifyJ1Guard=process.env.BVN_RUKIA_J1_GUARD==="1";
@@ -44,7 +45,7 @@ try{
   if(verifyJ1Guard){
     const {recordGuardVoices}=await import("./helpers/verify-rukia-j1-guard.mjs");await c.addInitScript(recordGuardVoices);
   }
-  if(verifyDownU){
+  if(verifyDownU||verifyDownUZero){
     const {recordDownUVoices}=await import("./helpers/verify-rukia-down-u.mjs");
     await c.addInitScript(recordDownUVoices);
   }
@@ -128,6 +129,10 @@ try{
     async function approach(){
       await down("d");const close=await until(w=>w.g.r.held.right&&w.g.r.p2.x-w.g.r.p1.x<=40,"walk into range",{step:5});
       await up("d");await until(idle,"settled");assert(close.g.r.p1.x>ready.g.r.p1.x);
+    }
+    if(verifyDownUZero){
+      const {verifyRukiaDownUZero}=await import("./helpers/verify-rukia-down-u-zero.mjs");
+      await verifyRukiaDownUZero({p,until,approach});
     }
     if(verifyTrainingZero){
       const {verifyRukiaTrainingZero}=await import("./helpers/verify-rukia-training-zero.mjs");
