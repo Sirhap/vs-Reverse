@@ -11,9 +11,11 @@ assert(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(url.hostname));
 const defaultEntry=process.env.BVN_DEFAULT_ENTRY==="1";
 if(defaultEntry)assert.equal(url.search,"");
 else {url.searchParams.set("mode","training-fight");url.searchParams.set("touch-menu","original");}
+const multiTouch=process.env.BVN_MOB_MULTI==="1";
+const viewport=process.env.BVN_MOB_PORTRAIT==="1"?{width:390,height:844}:{width:844,height:390};
 const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{
-  const c=await b.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:"block"});
+  const c=await b.newContext({viewport,isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:"block"});
   await c.route("**/*",r=>new URL(r.request().url()).origin===url.origin?r.continue():r.abort());
   const p=await c.newPage(), errors=[];
   p.on("pageerror",e=>errors.push(e.message));
@@ -186,6 +188,11 @@ try{
   assert.deepEqual(audioAtEntry.filter(a=>["op","select","loading","city-map"].includes(a[1])),
     [["start","op","running"],["stop","op","running"],["start","select","running"],["stop","select","running"],
       ["start","loading","running"],["stop","loading","running"],["start","city-map","running"]]);
+  if(multiTouch){
+    const {verifyTrainingMultitouch}=await import("./helpers/verify-training-multitouch.mjs");
+    await verifyTrainingMultitouch(p,cdp,waitFight,born,viewport);
+    assert.deepEqual(errors,[]);
+  }else {
   const gap=r=>Math.abs(r.p1.x-r.p2.x);
   await p.keyboard.down("d");await p.keyboard.down("ArrowLeft");
   const moved=await waitFight(r=>r&&r.p1.x>born.p1.x&&r.p2.x<born.p2.x&&gap(r)<=43,
@@ -225,4 +232,5 @@ try{
   console.log(JSON.stringify({scope:init.scope,defaultEntry,mode:40,sameCanvas:true,bothSeatsMoved:true,actualTouchAttack:true,
     initialQi:300,trainingTime:"infinity",realHit:hitRow.contacts[0].sourceFrame,damage:40,restoredHp:1000,
     noCpuOrIntro:true,restorationPatchObserved:Boolean(reset)}));
+  }
 }finally{await b.close();}
