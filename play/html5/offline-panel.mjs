@@ -19,6 +19,9 @@ if (window.isSecureContext && "serviceWorker" in navigator && !location.search) 
       inset-inline-end: max(.4rem, env(safe-area-inset-right)); display: grid; justify-items: end;
       gap: .3rem; max-inline-size: min(18rem, calc(100vw - 1rem)); padding: .2rem;
       color: #fff; text-align: end; font: .86rem/1.3 system-ui, sans-serif; }
+    /* The optional web utility must never obscure the original selector,
+       match intro, combat HUD or paused scene. It returns to the title. */
+    body:has(#duel[data-offline-panel-scene="game"]) #offline-panel { display: none; }
     #offline-panel :is(button, [data-offline-status], [data-offline-progress]) {
       border: 1px solid #666; border-radius: .35rem; background: #141414; color: inherit;
       padding: .3rem .55rem; }

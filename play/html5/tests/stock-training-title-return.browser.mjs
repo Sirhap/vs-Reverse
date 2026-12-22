@@ -91,6 +91,7 @@ try{
   }
   assert(await p.locator("[data-round-start]").isHidden(),"Artificial second entry button exists");
   assert(idle.title.rows.length===0&&!idle.select);
+  if(defaultEntry)assert(await p.locator("#offline-panel").isVisible(),"Offline utility must be available at title");
   const titleShot=process.env.BVN_TITLE_WAIT_SCREENSHOT?await p.screenshot():null;
   await tap(390,300,2);
   const opening=(await read()).title;
@@ -120,6 +121,7 @@ try{
   const boardEntry=await until(w=>w.select?.mode===40&&w.select.stage==="fighter"&&w.select.phase==="enter",
     "No same-page original Mode40 selector");
   assert(!boardEntry.select.inputReady&&!boardEntry.battle);
+  if(defaultEntry)assert(await p.locator("#offline-panel").isHidden(),"Offline utility covers selector");
   assert.equal(await p.evaluate(()=>window.__trainingCanvas===document.querySelector("#duel")),true);
   assert(await p.locator("[data-round-start]").isHidden());
   const ready=await until(w=>w.select.mode===40&&w.select.inputReady,"Original Training fighter board never unlocked");
@@ -287,6 +289,7 @@ try{
   const stopped=handedOff.findIndex(a=>a[0]==="stop"&&a[1]==="city-map");
   assert.deepEqual(handedOff.slice(stopped,stopped+3),[["stop","city-map","running"],["start","op","running"],["start","confirm","running"]]);
   await until(w=>w.title?.rootFrame===50&&w.title.titleInput&&w.title.drawn?.stage==="title-hold","Second original title never unlocked");
+  if(defaultEntry)assert(await p.locator("#offline-panel").isVisible(),"Offline utility did not return to title");
   await tap(400,300,37);
   const menuAgain=await until(w=>w.title?.rootFrame===75&&w.title.menuInput,"Second original title menu did not unlock");
   const train=menuAgain.title.rows.find(r=>r.key==="training");

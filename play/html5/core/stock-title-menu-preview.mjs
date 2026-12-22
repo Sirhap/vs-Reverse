@@ -170,6 +170,7 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
         try{
           openCpu({requestedMode:event.mode,onBuiltBeforeAudio(){
             if(finished)return;
+            canvas.dataset.offlinePanelScene="game";
             finished=true;cancelAnimationFrame(raf);lifecycle.abort();
             disposeAudio({preserveCues:true});pack.dispose();cold?.dispose();settingsPack?.dispose();
           }});
@@ -320,6 +321,7 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
     finished=true;cancelAnimationFrame(raf);lifecycle.abort();disposeAudio();pack.dispose();cold?.dispose();settingsPack?.dispose();
   },{signal});
   canvas.dataset.titleMode=touch?"touch":"desktop";
+  canvas.dataset.offlinePanelScene="title";
   if(initialImage&&reentrant&&!cold){
     image=initialImage;readyFrame=drawn=Object.freeze({key:"enter-0.png",stage:"enter",index:0});
     ctx.drawImage(initialImage,0,0);

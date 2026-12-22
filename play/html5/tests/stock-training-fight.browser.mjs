@@ -183,6 +183,7 @@ try{
   const transfer=init.transfer??init.receipt??init.boundary;
   assert.equal(transfer?.sourceFrame,26);
   assert.equal(born.actionEnabled,true);
+  if(defaultEntry)assert(await p.locator("#offline-panel").isHidden(),"Offline download utility covers the battle HUD");
   assert.equal(init.hud?.timer,"infinity");
   assert.equal(init.mapMusic,"city");
   assert.equal(await p.evaluate(()=>window.__trainingCanvas===document.querySelector("#duel")),true);
