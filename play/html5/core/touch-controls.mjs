@@ -145,9 +145,10 @@ export function bindTouchControls(root, { emit, onReset, allowed = () => true } 
  * visible every tick. Only a completed tap that never reached a tick is
  * buffered; cancellation cannot create an attack or erase an earlier tap.
  */
-export function bindSampledTouchControls(root, { enabled = () => true, bufferTaps = true } = {}) {
+export function bindSampledTouchControls(root, { enabled = () => true, bufferTaps = true, bufferTapCodes = [] } = {}) {
   const held = new Map();
   const taps = new Set();
+  const tapCodes = new Set(bufferTapCodes);
   let active = true;
   const allowed = () => active && enabled();
   const raw = bindTouchControls(root, {
@@ -156,7 +157,7 @@ export function bindSampledTouchControls(root, { enabled = () => true, bufferTap
       if (type === "keydown") {
         held.set(code, false);
       } else {
-        if (bufferTaps && !cancelled && held.get(code) === false) taps.add(code);
+        if ((bufferTaps || tapCodes.has(code)) && !cancelled && held.get(code) === false) taps.add(code);
         held.delete(code);
       }
     },

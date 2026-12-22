@@ -169,3 +169,15 @@ test("held-only mode does not trigger movement from a tap between world steps", 
   x.up(2, x.a);
   check(touch);
 });
+
+test("held-only controls can buffer selected short taps without buffering cancelled gestures", () => {
+  const x = arena();
+  const touch = bindSampledTouchControls(x.root, { bufferTaps: false, bufferTapCodes: ["KeyJ"] });
+  x.down(1, x.a); x.down(2, x.j);
+  x.up(1, x.a); x.up(2, x.j);
+  check(touch, "KeyJ");
+  check(touch);
+  x.down(3, x.j); x.cancel(3, x.j);
+  check(touch);
+  touch.teardown();
+});
