@@ -1,10 +1,10 @@
 // SettingState / SetBtnGroup / SetBtn / ConfigVO, BVN 3.3.
-// Parity policy: only SOUND/BGM/APPLY are operational here. Other rows retain
+// Parity policy: only COM LEVEL/SOUND/BGM/APPLY are operational here. Other rows retain
 // authored text and values but must not imply their gameplay/key-set effects exist.
 const options=(...entries)=>Object.freeze(entries.map(([label,cn,value])=>Object.freeze({label,cn,value})));
 const volumes=options(...[0,10,30,50,70,100].map(n=>[`${n}%`,`${n}%`,n/100]));
 const row=(label,cn,key,choices)=>Object.freeze({label,cn,key,options:choices,supported:
-  label==="APPLY"||key==="soundVolume"||key==="bgmVolume"});
+  label==="APPLY"||key==="AI_level"||key==="soundVolume"||key==="bgmVolume"});
 export const stockSettingsRows=Object.freeze([
   row("P1 KEY SET","玩家1 按键设置"),
   row("P2 KEY SET","玩家2 按键设置"),
@@ -50,7 +50,7 @@ function confirm(state,index,events,via){
   const item=stockSettingsRows[index];
   if(item.label==="APPLY"){
     state.phase="applied";
-    state.applied=Object.freeze({soundVolume:state.values.soundVolume,bgmVolume:state.values.bgmVolume});
+    state.applied=Object.freeze({soundVolume:state.values.soundVolume,bgmVolume:state.values.bgmVolume,AI_level:state.values.AI_level});
     emit(events,{type:"settings-apply",index,via,values:state.applied});
   }else if(!item.options){
     emit(events,{type:"settings-unsupported",index,via});

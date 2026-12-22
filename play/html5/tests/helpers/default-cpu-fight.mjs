@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright");
-export async function withDefaultCpuFight(run){
+export async function withDefaultCpuFight(run,{beforeSelection=null}={}){
   const url=new URL(process.env.BVN_PREVIEW_URL);
   assert(["localhost","127.0.0.1","[::1]"].includes(url.hostname)&&!url.search&&!url.hash);
   const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
@@ -41,6 +41,7 @@ export async function withDefaultCpuFight(run){
     await middle(settle.menu.boot.button);await until(s=>s.menu.titleInput,"Acknowledged title");
     await tap(390,300);await until(s=>s.menu.menuInput,"Main menu");
     const menuRow=async key=>middle((await state()).menu.rows.find(r=>r.key===key));
+    if(beforeSelection)await beforeSelection({p,state,until,tap,middle,menuRow,errors});
     await menuRow("single");await p.clock.runFor(230);await menuRow("cpu");await p.clock.runFor(220);await menuRow("cpu");
     const boardAt=(stage)=>until(s=>s.board?.mode===22&&s.board.stage===stage&&s.board.ready,stage);
     for(const stage of ["fighter","assist"]){

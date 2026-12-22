@@ -7,6 +7,7 @@ import {createStockFirstLaunch,readStockFirstLaunch,stepStockFirstLaunch,STOCK_F
 import {createStockSettings,updateStockSettings} from "./stock-settings-state.mjs";
 import {paintStockSettings,stockSettingsScroll} from "./stock-settings-paint.mjs";
 
+import {loadStockCpuLevel,saveStockCpuLevel} from "./stock-cpu-level-pref.mjs";
 import {loadStockVolumePrefs,saveStockVolumePrefs} from "./stock-volume-prefs.mjs";
 
 const tapConfirm=new Set(["KeyJ","KeyK","KeyL","KeyU","KeyI","KeyO"]);
@@ -34,7 +35,7 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
   let logoDrawn=null,button=null, settings=null, settingsRows=[], settingsEvents=[], focusAt, settingsAt, scroll;
   let phaseSerial=0, opStarted=initialMusicStarted===true;
   const storage=()=>globalThis.localStorage;
-  let config=createStockSettings({values:volumePrefs?.read()??loadStockVolumePrefs(storage)}).values;
+  let config=createStockSettings({values:{...(volumePrefs?.read()??loadStockVolumePrefs(storage)),AI_level:loadStockCpuLevel(storage)}}).values;
   audio.setMusicGain?.(config.bgmVolume);audio.setSfxGain?.(config.soundVolume);
   function unlock(event) {
     void audio.unlock(event);
@@ -45,7 +46,7 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
     unlockNext();
   }
   function disposeAudio(options){
-    if(settingsPack)audio.dispose();else audio.destroy(options);
+    if(audio.destroy)audio.destroy(options);else audio.dispose();
   }
   function takeSettings(now){
     settings=createStockSettings({values:config});
@@ -65,7 +66,7 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
         if(event.key==="soundVolume")audio.setSfxGain(event.value);
         if(event.key==="bgmVolume")audio.setMusicGain(event.value);
       }else if(event.type==="settings-apply"){
-        config=next.values;
+        config=next.values;saveStockCpuLevel(storage,config.AI_level);
         if(volumePrefs)volumePrefs.apply(event.values);else saveStockVolumePrefs(storage,event.values);
         settings=null;pointer=null;phaseSerial++;
         image=null;readyFrame=null;drawn=null;requested=null;paintRequestedAt=-1;rows=[];
@@ -329,7 +330,7 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
     scope:allowTraining?(cold?"cold-original-title-mode40":"acknowledged-original-title-mode40"):cold?"cold-original-title-mode22":"acknowledged-original-title-mode22",
     boot:boot?Object.freeze({...readStockFirstLaunch(boot),logoDrawn,button}):null,...readStockTitleMenu(state),drawn:drawn?Object.freeze({...drawn}):null,
     settings:settings?Object.freeze({focus:settings.index,rows:settingsRows,
-      values:Object.freeze({sound:settings.values.soundVolume,bgm:settings.values.bgmVolume}),
+      values:Object.freeze({AI_level:settings.values.AI_level,sound:settings.values.soundVolume,bgm:settings.values.bgmVolume}),
       events:Object.freeze(settingsEvents.slice()),audio:Object.freeze({owner:"back",music:settings.values.bgmVolume,sfx:settings.values.soundVolume})}):null,
     rows:Object.freeze(rows.slice()),events:Object.freeze(events.slice()),
   });

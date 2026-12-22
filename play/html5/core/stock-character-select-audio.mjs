@@ -14,7 +14,7 @@ export function createStockCharacterSelectAudio(buffers,{acceptedCueIds=[223,224
     throw new TypeError("Original selection AudioBuffers required");
 
   let context = null, resuming = null, music = null;
-  let active = false, destroyed = false;
+  let active = false, destroyed = false, musicKey="music";
   const cues = new Set();
   let queued = [];
 
@@ -56,7 +56,7 @@ export function createStockCharacterSelectAudio(buffers,{acceptedCueIds=[223,224
 
   function flush() {
     if (!active || context?.state !== "running") return;
-    if (!music) music = emit("music", musicGain, true);
+    if (!music) music = emit(musicKey, musicGain, true);
     for (const {id, level} of queued) {
       const voice = emit(id, level);
       if (voice) cues.add(voice);
@@ -95,6 +95,15 @@ export function createStockCharacterSelectAudio(buffers,{acceptedCueIds=[223,224
         return Promise.resolve(false);
       }
     },
+    // Optional title-only music: a settings visit changes the loop in this
+    // audio context. Leave the opener and outstanding confirmation cues alone.
+    ...(buffers.back?{switchMusic(id){
+      const key=id==="op"?"music":id==="back"?"back":null;
+      if(!key)throw new TypeError("Unexpected title BGM");
+      if(destroyed)return;
+      if(key!==musicKey){halt(music);music=null;musicKey=key;}
+      active=true;flush();
+    }}:{}),
     start() {
       if (destroyed || active) return;
       active = true;

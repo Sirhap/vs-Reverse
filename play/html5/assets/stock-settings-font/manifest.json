@@ -1,0 +1,248 @@
+{
+  "schema": 1,
+  "source": {
+    "fontPngSha256": "3f08a98fa30fd9edd4d9840fb479c73f65f5edb8dff0059e4e4e4182ba950668",
+    "fontXmlSha256": "a2ad49c46fcc1537d0da41d1b7c436edf7c567d2196f18e5f4df15d3f9d3e3be",
+    "mainSha256": "5ddf9410af93872c2b988af81e2580d466cc0f87d5e885198687f129cc00ba3e"
+  },
+  "words": {
+    "0%": {
+      "height": 44,
+      "name": "word-26.png",
+      "rgbaSha256": "35493f3ce749df8ea97bb704454569ea3de45ccd1819a4745af4325f94b85b41",
+      "sha256": "5521213eeb2c4b3573a9625ec1f7a717a6b8b81a663ec8b3208ac82495ddf74f",
+      "width": 62
+    },
+    "10%": {
+      "height": 44,
+      "name": "word-27.png",
+      "rgbaSha256": "62ead70502c7f4e13a2370b86f26711abd4898c2a23c13f9347fb90833725331",
+      "sha256": "e407d95cd10ded3bcbec13ced82041ad906eded145ed7347b38c4763791985e7",
+      "width": 77
+    },
+    "100%": {
+      "height": 44,
+      "name": "word-18.png",
+      "rgbaSha256": "5684cc1d69e02cd8afa4e87d3d7748d2c7b79a286d1da345448cee53a616cf74",
+      "sha256": "66a41ce62e4e29f7b4f92015591543f63cf28c8dddb7bfc8c5d079a6ae5866e9",
+      "width": 99
+    },
+    "200%": {
+      "height": 44,
+      "name": "word-19.png",
+      "rgbaSha256": "77385d8facf304adba5f1a1ff863eebd24f3dc308f6ce55f9e4549ae7df62eb4",
+      "sha256": "4de13cd8ac8ed29a88d02cadc6c0d579fcdf408c754c533d3205134bf4192fcd",
+      "width": 103
+    },
+    "30%": {
+      "height": 44,
+      "name": "word-28.png",
+      "rgbaSha256": "93a26db25ce2d07ea507075fb64c0f722c36a1c4452fc912f256e5efd13cf818",
+      "sha256": "9404773292ba2b3bae94fedc6b229e3d9f35fe6b8ecdafe8abe4e24fae874574",
+      "width": 81
+    },
+    "300%": {
+      "height": 44,
+      "name": "word-20.png",
+      "rgbaSha256": "1b5bca2db0b9a61148aa2e3a9f0454c716fa67fd8ef33571a8bdc331021aa48e",
+      "sha256": "1b06edd057bc7bd28cc3c90690dc24365c7bf9264874a1ae5dc9c9bb200a4d0a",
+      "width": 103
+    },
+    "30s": {
+      "height": 44,
+      "name": "word-22.png",
+      "rgbaSha256": "250b4b2a930b0c10666b28cc562a793950fab1bb7e4bf9dbb0ae9bc0cfc28e15",
+      "sha256": "d12e002b28cc56431aba600d7d7f17b55a316fa9f084421693c589d73a8e1004",
+      "width": 65
+    },
+    "50%": {
+      "height": 44,
+      "name": "word-17.png",
+      "rgbaSha256": "fec53f298c333a0ae7d465181f4b15b8aaa64bae86e258fc3d36ffb88b6a6835",
+      "sha256": "20059341c415a48a83dc96ef31d1c7296069c59bde6da86df2bc2aa49d05b149",
+      "width": 82
+    },
+    "500%": {
+      "height": 44,
+      "name": "word-21.png",
+      "rgbaSha256": "c2d2c6fdcd8d88504c386083e8e3ae31c0195037fd374a3bd85d930a66964fd8",
+      "sha256": "a96a1cb50274e5e9e222a55beff8d32a8de0d69e55223a5202e0aff50a772e8d",
+      "width": 104
+    },
+    "60s": {
+      "height": 44,
+      "name": "word-23.png",
+      "rgbaSha256": "9452fa67e2e204dfe78eb1fa53ad9985485d17a2cc2614f40bd6a92d7ab424d4",
+      "sha256": "0b32f754c40ad9c527e76e4c13c4fc01024d520504084217d87d46d3338c1e4e",
+      "width": 66
+    },
+    "70%": {
+      "height": 44,
+      "name": "word-29.png",
+      "rgbaSha256": "d128217e185964a4fbeccc97c9f76924fa3688cbb1b1e46b8136cc11d94fffad",
+      "sha256": "df6ae1a05b8e742e6bd3098b5765f21e8c6f3a1d40c8deaaf6e7a7a3d24996e7",
+      "width": 83
+    },
+    "90s": {
+      "height": 44,
+      "name": "word-24.png",
+      "rgbaSha256": "303ac5b688fa3e6c41b567d8b221aeb0e0f45b0a3abc3ac73dffbc736a4f5514",
+      "sha256": "a676d26673ebef53537980e95fcb31d4fb3e2e338d6443548cccce447a99e6aa",
+      "width": 67
+    },
+    "APPLY": {
+      "height": 44,
+      "name": "word-09.png",
+      "rgbaSha256": "d108f7a8ccbd7244b2e7921f02349951767214cd520a8bbf96babe8a2e0eb96c",
+      "sha256": "3f2eb1a811842799a487137f2cc9160063806786625ae55817af3b7323ae3742",
+      "width": 116
+    },
+    "BEST": {
+      "height": 44,
+      "name": "word-33.png",
+      "rgbaSha256": "cdb170c126915a1ff584d94febe957e818884cb959773c47fe4827f93c19a311",
+      "sha256": "7d5838c01eb0d5203185f2f446cd73178d76b77aed2302fb475617e638208375",
+      "width": 86
+    },
+    "BGM": {
+      "height": 44,
+      "name": "word-07.png",
+      "rgbaSha256": "91ec6a86efc0e272d7b6afaa50fedaf7b69e81a33ec5c38266dbe10250d8c325",
+      "sha256": "4c35b6811449bf0e0e067307aa7ef2f9e4536ec0839b22349fc27cf2afed095a",
+      "width": 88
+    },
+    "CLASSIC": {
+      "height": 44,
+      "name": "word-16.png",
+      "rgbaSha256": "243c04c63ca58ad0fdfd7215ffa451de5f993d0f39551cc87da4e8d710c06c5a",
+      "sha256": "246d9953cb7f4ff80a8e622cf81f005ab725d6f5187bba340b86649bc5514e5c",
+      "width": 147
+    },
+    "COM LEVEL": {
+      "height": 44,
+      "name": "word-02.png",
+      "rgbaSha256": "9752c4854866f0cfecb3b7a3a77f32fe62f38ce1e6c77adccffbf551f7fd8da6",
+      "sha256": "2bad95937c9fba232c9e7c91c06163c83be0932522f84d221aad86606d5a765e",
+      "width": 198
+    },
+    "EASY": {
+      "height": 44,
+      "name": "word-11.png",
+      "rgbaSha256": "dfd1adb1b7b949cbcde31b112542fc576c9632f7339be622b2ac67fdf9342385",
+      "sha256": "532519dbe1b3a904851a88596511b72d6c2acb6fdb634ad4196cdca23d23ba90",
+      "width": 95
+    },
+    "HARD": {
+      "height": 44,
+      "name": "word-13.png",
+      "rgbaSha256": "7153ee6bc26ddd8d792011503af3af4a93f2b5f4dcb45256ebb285c9d656c6be",
+      "sha256": "5300bba7b06cb338d1a133033191d9a0e41e5da492cda4545998ce589a23f517",
+      "width": 108
+    },
+    "HELL": {
+      "height": 44,
+      "name": "word-15.png",
+      "rgbaSha256": "b4608d2ab0fac00915e56c1ed8ae180177dc7b9843330a3e92219a196bb7359b",
+      "sha256": "051fdb013cbe1d396d36ca306d1a06541073cf37ba1349e50a2ee5d03094ce08",
+      "width": 85
+    },
+    "HIGH": {
+      "height": 44,
+      "name": "word-32.png",
+      "rgbaSha256": "1c8b3a1e8059c6d07642ca734079b0131f09a07007aed126b9d6a778e11b21ce",
+      "sha256": "4444bdb9dc24a19ec7e8e12e602fd9e32cffa56b5b8ee2382dbb0ee363983b76",
+      "width": 96
+    },
+    "LIFE": {
+      "height": 44,
+      "name": "word-04.png",
+      "rgbaSha256": "f2f856f1c37895f9f8508d58907f84386bda4ecb0130f3677f5aceaf04d934e3",
+      "sha256": "5c69f4029c34eaa19ea6ce15a969d9dd7cf4413741619e69871cb99365c16905",
+      "width": 68
+    },
+    "LOW": {
+      "height": 44,
+      "name": "word-30.png",
+      "rgbaSha256": "ba02166a2678d1a8bc230e4ab328cac9c2eced2f27bd7282b4b11a5cfb37915a",
+      "sha256": "f7b2b304bb1b168e018af78bdd3c71ded4d82df98c9b8a49fc6e8f8d55420a32",
+      "width": 95
+    },
+    "MEDIUM": {
+      "height": 44,
+      "name": "word-31.png",
+      "rgbaSha256": "6ad16bd5b0168c712cf661988d8d27ef71ec729521162641687a1761a1d57322",
+      "sha256": "c8dc7f285f9079f9a9ec0c0fe9375f8cfc339b56789da83e6a1affa53dcbc39c",
+      "width": 149
+    },
+    "NORMAL": {
+      "height": 44,
+      "name": "word-12.png",
+      "rgbaSha256": "308f21986e59ce14f0b3a1e8f9ce043c2ab26abc85cf6577c980708803ebed65",
+      "sha256": "7641734ee7e95288531b104a16512bdfcea878b729528155f451996dcf7f574e",
+      "width": 160
+    },
+    "OPERATE MODE": {
+      "height": 44,
+      "name": "word-03.png",
+      "rgbaSha256": "9a0464c4d7051c3edbcb67e82259f3c0a0a287c3811ddb9db797d6f4710ed2f9",
+      "sha256": "c84dc4f13feca748dce67a23503316ba9505dc3232315f8fea79fcb743302058",
+      "width": 274
+    },
+    "P1 KEY SET": {
+      "height": 44,
+      "name": "word-00.png",
+      "rgbaSha256": "57f213f53f90baa2c6b195d2ef79046abc2629d939f60820c9feab0fe75e44cc",
+      "sha256": "07c0ffefe3e88a6f9bd8e293e168ffcbb8eda770a66e6f49683b7c23a0d8d713",
+      "width": 184
+    },
+    "P2 KEY SET": {
+      "height": 44,
+      "name": "word-01.png",
+      "rgbaSha256": "f289b725d329a73ebfef014e49222db3cbabf9fdbd804c8464e6ed1fb40159c2",
+      "sha256": "940fede177521d5913292a1dce3d2b7d82f063540cb7e2373727a1441ea7fecc",
+      "width": 188
+    },
+    "QUALITY": {
+      "height": 44,
+      "name": "word-08.png",
+      "rgbaSha256": "07ae6392b9992b432e0ee228514c32bac6cd130e37f05a82f75a8806f50303a4",
+      "sha256": "90002736e459d607969b14e85621029e08ab3366b2cae1dfe7ad74ac71da8ed0",
+      "width": 160
+    },
+    "SOUND": {
+      "height": 44,
+      "name": "word-06.png",
+      "rgbaSha256": "d8c90c0dd50cfffbc87572317ee103403125853b2ead8260dae9778e4bbb55ae",
+      "sha256": "46c4bbf53ca802b9718d79762a4910275635d742b37c5503543ec8c0335def30",
+      "width": 133
+    },
+    "TIME": {
+      "height": 44,
+      "name": "word-05.png",
+      "rgbaSha256": "024358f66a1db58ec595b3f5eb398c62bd114a2762537441c794580c80907d4d",
+      "sha256": "a7ff607a7c13ae1cedc9633bc96e1ed5e5320e4409a8e961cca3c22b34e44084",
+      "width": 87
+    },
+    "VERY EASY": {
+      "height": 44,
+      "name": "word-10.png",
+      "rgbaSha256": "f5ddb5e9892250cb540c33715d9060634d896942a9491fd74315a3fdbf787eb0",
+      "sha256": "dfa736638554541de4e5028b5c70a99e9d908ec353602a3d8003e73d4cab7455",
+      "width": 194
+    },
+    "VERY HARD": {
+      "height": 44,
+      "name": "word-14.png",
+      "rgbaSha256": "8d5583a3320381a5163dd72e1940a53ad92d88886e7d5ae4753b4aa01ed1f858",
+      "sha256": "6c3ae1ecda2bcadf5768be7e9416fe57fb8a897b6ecf4bc3952839d97e0e54a9",
+      "width": 207
+    },
+    "∞": {
+      "height": 44,
+      "name": "word-25.png",
+      "rgbaSha256": "409c1468016a3e8b12c4f09b39ef92910ac533ba6fedc85b94373bd3a1c8a0e0",
+      "sha256": "359fa56b9dc9846295bd42c13787fd5748c20863104cfb2dfeef3e883301ebca",
+      "width": 42
+    }
+  }
+}

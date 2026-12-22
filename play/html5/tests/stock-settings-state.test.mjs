@@ -46,12 +46,13 @@ test("click changes arrows only; touch focuses then wraps forward",()=>{
 test("browse-only controls fail closed, APPLY emits a single receipt before cue",()=>{
   let s=pointer(createStockSettings(),"click",0);
   assert.deepEqual(types(s),["settings-unsupported","settings-confirm"]);
-  s=pointer(s,"click",2,"nextArrow");
+  s=pointer(s,"click",4,"nextArrow");
+  assert.equal(s.values.fighterHP,1);
   assert.equal(s.values.AI_level,1);
   s=pointer(s,"touch",9);
   assert.equal(s.applied,null);
   s=pointer(s,"touch",9);
-  assert.deepEqual(s.applied,{soundVolume:.7,bgmVolume:.7});
+  assert.deepEqual(s.applied,{soundVolume:.7,bgmVolume:.7,AI_level:1});
   assert.deepEqual(types(s),["settings-apply","settings-confirm"]);
   s=pointer(s,"click",9);
   assert.deepEqual(types(s),[]);

@@ -79,6 +79,14 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
   const params = new URLSearchParams(location.search);
   const defaultEntry = !params.has("mode");
   const homeGuard=defaultEntry&&!location.search;
+  // One in-memory owner for the title and the asynchronously prepared match:
+  // APPLY may occur after the CPU's selector/audio objects were constructed.
+  const homeVolume=homeGuard?await import("./core/stock-volume-prefs.mjs"):null;
+  const homeStorage=()=>globalThis.localStorage;
+  let homeValues=homeVolume?.loadStockVolumePrefs(homeStorage);
+  const homePrefs=homeVolume?{read:()=>homeValues,apply(values){
+    homeValues=homeVolume.validateStockVolumePrefs(values);homeVolume.saveStockVolumePrefs(homeStorage,homeValues);
+  }}:null;
   const cpuSelectionNotice=homeGuard?"进入对战后会显示已就绪的操作。":CPU_PREVIEW_NOTICE;
   const mode = defaultEntry ? "training-fight" : params.get("mode");
   if (defaultEntry && !params.has("touch-menu")) params.set("touch-menu", "original");
@@ -885,13 +893,18 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
       import("./core/stock-character-select-audio.mjs"),import("./core/original-selection-contents.mjs"),
       defaultEntry&&!returningToTitle?import("./core/original-stock-first-launch.mjs"):null,
     ]);
-    const [titlePack,cues,cold]=await Promise.all([
+    const [titlePack,cues,cold,settingsMedia]=await Promise.all([
       titleMedia.loadOriginalStockTitleMenu(),selectContents.loadOriginalSelectionCues(),
       boot?.loadOriginalStockFirstLaunch()??null,
+      homeGuard?import("./core/original-stock-settings.mjs").then(m=>m.loadOptionalHomeSettings()):null,
     ]);
+    // A returning title owns a continuous OP voice. If its original audio
+    // handoff lacks the signed BACK track, keep that voice and only hide OPTION.
+    const settingsPack=!carriedTitleAudio||carriedTitleAudio.switchMusic?settingsMedia:null;
+    if(!settingsPack)settingsMedia?.dispose();
     const coldMissing=boot&&!boot.isVerifiedStockFirstLaunch(cold);
     if(!titleMedia.isVerifiedOriginalStockTitleMenu(titlePack)||!cues||coldMissing){
-      titlePack?.dispose();cold?.dispose();carriedTitleAudio?.destroy();notReady();
+      titlePack?.dispose();cold?.dispose();settingsPack?.dispose();carriedTitleAudio?.destroy();notReady();
       if(coldMissing)
         status.textContent="原版开场素材未能加载或通过校验，暂时无法进入游戏。";
       return;
@@ -957,7 +970,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
           first.loadOriginalFirstJFx({expectedManifestSha256:FIRST_J_FX_MANIFEST_SHA256}),
           naruto.loadOriginalNarutoJ1Fx({expectedManifestSha256:NARUTO_J_FX_SHA256}),
         ]);
-        const volumePrefs=()=>volume.loadStockVolumePrefs(()=>globalThis.localStorage);
+        const volumePrefs=()=>homePrefs?.read()??volume.loadStockVolumePrefs(()=>globalThis.localStorage);
         const getMusicGain=()=>volumePrefs().bgmVolume,getSfxGain=()=>volumePrefs().soundVolume;
         let pause=null;
         if(homeGuard||params.get("training-pause")==="original"){
@@ -999,7 +1012,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
             dispose(){pack.dispose();moveListPack.dispose();confirm?.pack.dispose();}};
         }
         if(pause?.confirm)preparedReturnAudio=audioFactory.createStockCharacterSelectAudio({
-          music:titlePack.voices.music,2214:titlePack.voices.opener,223:contents.audio[223],224:contents.audio[224],
+          music:titlePack.voices.music,back:settingsPack?.back,2214:titlePack.voices.opener,223:contents.audio[223],224:contents.audio[224],
         },{acceptedCueIds:[2214,223,224]});
         let kon=null,garra=null,assistHud=null;
         const sequentialAssists=params.get("training-assists")==="sequential";
@@ -1103,11 +1116,11 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
     if(!defaultEntry&&!(await prepareSelection()&&await preparePractice())){
       titlePack.dispose();carriedTitleAudio?.destroy();dispose();return notReady();
     }
-    const titleAudio=carriedTitleAudio??audioFactory.createStockCharacterSelectAudio({music:titlePack.voices.music,2214:titlePack.voices.opener,
+    const titleAudio=carriedTitleAudio??audioFactory.createStockCharacterSelectAudio({music:titlePack.voices.music,back:settingsPack?.back,2214:titlePack.voices.opener,
       ...cues},{acceptedCueIds:[2214,223,224]});
     delete canvas.dataset.originalMap;
     const initialImage=await titlePack.request("enter",0);
-    if(!initialImage){titlePack.dispose();titleAudio.destroy();dispose();return notReady();}
+    if(!initialImage){settingsPack?.dispose();titlePack.dispose();titleAudio.destroy();dispose();return notReady();}
     canvas.dataset.source="bvn-3.3";
     canvas.dataset.assetState="ready";
     canvas.dataset.renderer="native-html5";
@@ -1115,7 +1128,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
     canvas.dataset.renderReady="true";
     status.hidden = true;
     canvas.hidden = false;
-    titleHost.startStockTitleMenuPreview({canvas,ctx,pack:titlePack,audio:titleAudio,cold,touch:params.get("touch-menu")==="original",
+    titleHost.startStockTitleMenuPreview({canvas,ctx,pack:titlePack,audio:titleAudio,cold,settingsPack,volumePrefs:homePrefs,touch:params.get("touch-menu")==="original",
       allowTraining:true,allowCpu:defaultEntry,reentrant:true,initialImage,initialMusicStarted:!!carriedTitleAudio,
       unlockNext(){
         if(!defaultEntry){void selectionAudio.unlock();void loading?.audio.unlock();void training?.unlock();}
@@ -1134,6 +1147,8 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
           }
         }
         else if(requestedMode===40){
+          const prefs=homePrefs?.read();
+          if(prefs){selectionAudio?.setMusicGain(prefs.bgmVolume);selectionAudio?.setSfxGain(prefs.soundVolume);loading?.audio.setMusicGain?.(prefs.bgmVolume);}
           practiceConfirmed=practiceReady;
           if(practiceConfirmed){void selectionAudio.unlock();void loading?.audio.unlock();void training?.unlock();}
         }
@@ -1186,8 +1201,9 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
   const volumeApi=cpuCold?await import("./core/stock-volume-prefs.mjs"):null;
   const storage=()=>globalThis.localStorage;
   let currentVolumes=volumeApi?.loadStockVolumePrefs(storage)??{soundVolume:.7,bgmVolume:.7};
-  const getSfxGain=()=>currentVolumes.soundVolume, getMusicGain=()=>currentVolumes.bgmVolume;
-  const volumePrefs=volumeApi?{
+  const activeVolumes=()=>prepareCpu&&homePrefs?homePrefs.read():currentVolumes;
+  const getSfxGain=()=>activeVolumes().soundVolume,getMusicGain=()=>activeVolumes().bgmVolume;
+  const volumePrefs=prepareCpu&&homePrefs?homePrefs:volumeApi?{
     read:()=>currentVolumes,
     apply:values=>{
       currentVolumes=volumeApi.validateStockVolumePrefs(values);

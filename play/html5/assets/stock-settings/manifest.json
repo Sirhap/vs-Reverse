@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "sourceSha256": "408ab3e08dba0137ae2dd710486a44508d5e93bb528a898414be227df5916f35",
+  "fps": 30,
+  "background": {
+    "name": "background.png",
+    "sha256": "4064d768cb4f6a3720e915ae8a8f58b755c914d6af960a1104251742b32d63c3",
+    "symbol": 9,
+    "frame": 1,
+    "width": 800,
+    "height": 600,
+    "x": 0,
+    "y": 0
+  },
+  "arrow": {
+    "name": "arrow.png",
+    "sha256": "feffe870a3ede81eae4027ce8d80848b44b3556364de84796cfd12eea4acb1f1",
+    "symbol": 3,
+    "frame": 1,
+    "width": 34,
+    "height": 36,
+    "x": -29.0,
+    "y": -18.0
+  },
+  "music": {
+    "name": "back.mp3",
+    "sha256": "c1fc7b0e50d0f43f531ae84f2695437df76a03a8aefcd43cbd4921bf75a84d7b",
+    "bytes": 319427,
+    "sampleRate": 16000,
+    "channels": 2,
+    "durationSeconds": 70.124
+  }
+}

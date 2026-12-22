@@ -6,12 +6,20 @@ const pins={
   "stock-settings-font":"41af631db4e7b79d980612a5773d36a69e6159d0d860f49bb23c0cadb68a080d",
   "stock-update-arrow":"f9975002c21f4b41897334fda05d16e8440cc1a3460156f1fe212ab984b8e890",
 };
-export async function loadOriginalStockSettings(){
+// Failing or stalled optional settings media must not strand the default title.
+export async function loadOptionalHomeSettings(){
+  const owner=new AbortController();
+  let timer;
+  const expired=new Promise(resolve=>{timer=setTimeout(()=>{owner.abort();resolve(null);},5000);});
+  try{return await Promise.race([loadOriginalStockSettings({signal:owner.signal}),expired]);}
+  finally{clearTimeout(timer);}
+}
+export async function loadOriginalStockSettings({signal}={}){
   const opened=new Set();
   const dispose=()=>{for(const b of opened)b.close();opened.clear();};
   const asset=async(dir,name,mime,max,pin)=>{
     if(!/^[a-z0-9-]+\.(png|json|mp3)$/.test(name)||!/^[0-9a-f]{64}$/.test(pin))throw new Error("Settings asset record");
-    const bytes=await readWinnerAssetBytes(new URL(dir+"/"+name,root),mime,max);
+    const bytes=await readWinnerAssetBytes(new URL(dir+"/"+name,root),mime,max,{signal});
     if(await winnerDigest(bytes)!==pin)throw new Error("Settings asset digest");
     return bytes;
   };
@@ -41,6 +49,7 @@ export async function loadOriginalStockSettings(){
       })(),
     ]);
     if(fetches.some(r=>r.status!=="fulfilled"))throw new Error("Settings bundle is incomplete");
+    signal?.throwIfAborted();
     const [background,chevron,...rest]=fetches.map(r=>r.value);
     const arrow=Object.freeze(rest.slice(0,14)), words=Object.freeze(Object.fromEntries(labels.map((l,i)=>[l,rest[i+14].image])));
     return Object.freeze({background,chevron,arrow,words,back:rest.at(-1),dispose});
