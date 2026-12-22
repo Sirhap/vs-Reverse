@@ -39,6 +39,42 @@ try{
     proto.stop=function(...a){const k=name(this);if(k)voices.push(["stop",k,this.context.state]);return Reflect.apply(stop,this,a);};
     Object.defineProperty(window,"__bvnTitleAudioProof",{get:()=>voices.slice()});
   });
+  const sourceAudioProof=process.env.BVN_EVID_AUDIO==="1";
+  if(sourceAudioProof)await p.addInitScript(()=>{
+    const active=new WeakMap(),rows=[],proto=AudioBufferSourceNode.prototype,start=proto.start,stop=proto.stop;
+    const signatures={"44100/1/8064":73,"22050/1/7423":27};
+    proto.start=function(...args){
+      const b=this.buffer,id=b&&!this.loop&&signatures[[b.sampleRate,b.numberOfChannels,b.length].join("/")];
+      if(id){
+        const row={id,rate:b.sampleRate,channels:b.numberOfChannels,samples:b.length,duration:b.duration,
+          startedAt:this.context.currentTime,state:this.context.state,explicitStops:0,endedAfter:null};
+        rows.push(row);active.set(this,row);
+        this.addEventListener("ended",()=>{row.endedAfter=this.context.currentTime-row.startedAt;},{once:true});
+      }
+      return Reflect.apply(start,this,args);
+    };
+    proto.stop=function(...args){const row=active.get(this);if(row)row.explicitStops++;return Reflect.apply(stop,this,args);};
+    Object.defineProperty(window,"__bvnFirstJAudioProof",{get:()=>rows.map(r=>({...r}))});
+    const canvasProto=CanvasRenderingContext2D.prototype,clear=canvasProto.clearRect,draw=canvasProto.drawImage;
+    let frame=[],hitFrames=[];
+    const isFirstJ=r=>r[0]==="ichigo-j"&&r[1][1]===97;
+    canvasProto.clearRect=function(...a){
+      if(this.canvas.id==="duel"&&a[0]===0&&a[1]===0&&a[2]===800&&a[3]===600){
+        if(frame.some(isFirstJ))hitFrames.push(frame);
+        hitFrames=hitFrames.slice(-20);frame=[];
+      }
+      return Reflect.apply(clear,this,a);
+    };
+    const dimensions={"800/600":"bg","1000/397":"map","30/229":"front-post","79/48":"front-panel","102/291":"ichigo-j"};
+    canvasProto.drawImage=function(image,...a){
+      if(this.canvas.id==="duel"){
+        const id=dimensions[`${image.width}/${image.height}`];
+        if(id){const m=this.getTransform();frame.push([id,a,[m.a,m.b,m.c,m.d,m.e,m.f]]);}
+      }
+      return Reflect.apply(draw,this,[image,...a]);
+    };
+    Object.defineProperty(window,"__bvnSceneDrawProof",{get:()=>[...hitFrames,...(frame.some(isFirstJ)?[frame]:[])]});
+  });
   const now=Date.UTC(2026,0,1);
   await p.clock.install({time:now});await p.clock.pauseAt(now+1000);
   assert((await p.goto(url.href)).ok());
@@ -216,6 +252,19 @@ try{
   await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
   const hit=await waitFight(r=>r&&r.p2.hp===960,"Actual original Ichigo J did not damage target");
   const shot=process.env.BVN_TRAINING_FIGHT_SHOT?await p.screenshot():null;
+  if(sourceAudioProof){
+    const frames=await p.evaluate(()=>window.__bvnSceneDrawProof);
+    const matching=frames.find(f=>{
+      const actor=f.findIndex(r=>r[0]==="ichigo-j"&&JSON.stringify(r[1])===JSON.stringify([1,97,100,47,-56,-45.2,100,47]));
+      const bg=f.findIndex(r=>r[0]==="bg"&&JSON.stringify(r[1])===JSON.stringify([0,0,800,600]));
+      const map=f.findIndex(r=>r[0]==="map"&&Math.abs(r[1][1]-203.65)<.001&&Math.abs(r[1][2]-1000.0457763671875)<.001);
+      const post=f.findIndex(r=>r[0]==="front-post");
+      return bg>=0&&bg<map&&map<actor&&actor<post&&f[actor][2][0]>0;
+    });
+    assert(matching,"Original registered F131 was not drawn between map and foreground: "+JSON.stringify(frames).slice(-2400));
+    console.log(JSON.stringify({sourceVisual:matching.map(r=>[r[0],r[1]]),layerOrderVerified:true,registrationVerified:true}));
+  }
+
   const restored=await waitFight(r=>r&&r.p2.hp===1000&&r.p1.hp===1000,"Source Training did not restore HP in same bout");
   assert.deepEqual([restored.last.p1.qi,restored.last.p2.qi],[300,300]);
   const trace=await p.evaluate(()=>window.bvnStockTrainingFightEvidence.rows);
@@ -231,6 +280,19 @@ try{
     const hurtEnd=trace.slice(from,to).findLastIndex(r=>[21,22].includes(r.p2.actionState));
     assert(hurtEnd>=0);
     assert.equal(trace.slice(from+hurtEnd+1,to+1).filter(r=>r.worldRan??!r.heldByFreeze).length,60);
+  }
+  if(sourceAudioProof){
+    let proof=[];
+    for(let i=0;i<40;i++){
+      proof=await p.evaluate(()=>window.__bvnFirstJAudioProof);
+      if(proof.length===2&&proof.every(r=>r.endedAfter!==null))break;
+      await sleep(50); // real audio-render time, not the virtual animation clock
+    }
+    assert.deepEqual(proof.map(r=>[r.id,r.rate,r.channels,r.samples,r.state]),
+      [[73,44100,1,8064,"running"],[27,22050,1,7423,"running"]]);
+    assert(proof.every(r=>r.explicitStops===0&&r.endedAfter>=r.duration-.025),"Original one-shot tail was cut");
+    assert.deepEqual((await read()).audio.filter(a=>a[1]==="city-map"),[["start","city-map","running"]]);
+    console.log(JSON.stringify({sourceAudio:proof,oneShotNoReplays:true,musicContinued:true}));
   }
   assert(trace.every(r=>!r.movie&&!r.cpu&&!r.roundOpening&&!r.result));
   assert.equal(await p.evaluate(()=>window.__trainingCanvas===document.querySelector("#duel")),true);
