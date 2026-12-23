@@ -1,17 +1,20 @@
 // Source ShadowEffectView for one admitted first-form grounded dash.
 // The host provides the original independent EffectCtrl animation pulse.
+import {isOriginalArcadeCandidateDash} from "./original-arcade-candidate-dash.mjs";
 const seal=Object.freeze;
 const ownedRead=new WeakSet();
-const specs=seal({
-  ichigo:seal({seat:1,rgbOffset:seal([-200,-200,-200])}),
-  naruto:seal({seat:2,rgbOffset:seal([255,0,0])}),
+const defaults=seal({
+  ichigo:seal({seat:1,launch:35,idle:49,rgbOffset:seal([-200,-200,-200])}),
+  naruto:seal({seat:2,launch:35,idle:49,rgbOffset:seal([255,0,0])}),
 });
 const empty=seal([]);
 const initialAlpha=.8,alphaLoss=.1,addGap=1;
 export const isStockGroundDashShadowReadState=value=>ownedRead.has(value);
 
-export function createStockGroundDashShadow({acceptReceipt}={}){
+export function createStockGroundDashShadow({acceptReceipt,candidatePack}={}){
   if(typeof acceptReceipt!=="function")throw new TypeError("Owned ground dash receipt admission required");
+  if(candidatePack!==undefined&&!isOriginalArcadeCandidateDash(candidatePack))throw TypeError("Verified candidate dash pack required");
+  const specs=candidatePack?{[candidatePack.id]:{seat:2,launch:candidatePack.launch,idle:candidatePack.idle,rgbOffset:candidatePack.offset}}:defaults;
   let owner=null,active=false,retained=false,entered=false,finished=false;
   let fxTick=0,addCounter=0,nextId=1,cels=[],events=[];
   const consumed=new WeakSet();
@@ -20,7 +23,7 @@ export function createStockGroundDashShadow({acceptReceipt}={}){
     if(actor?.id!==owner.fighterId||
        (actor.slot!==undefined&&actor.slot!==`p${owner.seat}`)||
        actor.active!=="dash"||actor.pose!=="dash"||
-       !Number.isInteger(actor.frame)||actor.frame<35||actor.frame>=49||
+       !Number.isInteger(actor.frame)||actor.frame<specs[owner.fighterId].launch||actor.frame>=specs[owner.fighterId].idle||
        (actor.facing!==1&&actor.facing!==-1))return null;
     const x=Number.isFinite(actor.renderX)?actor.renderX:actor.x;
     const y=Number.isFinite(actor.renderY)?actor.renderY:actor.y;
@@ -65,17 +68,17 @@ export function createStockGroundDashShadow({acceptReceipt}={}){
          !Array.isArray(receipt.events)||!Object.hasOwn(specs,receipt.fighter))return false;
       const p=specs[receipt.fighter];
       if(receipt.seat!==p.seat)return false;
-      const launch=receipt.frame===35&&receipt.phase==="motion"&&
-        receipt.events.some(e=>e?.type==="dash-launch"&&e.frame===35&&e.seat===p.seat);
-      const idle=receipt.frame===49&&receipt.phase==="idle"&&
-        receipt.events.some(e=>e?.type==="dash-idle"&&e.frame===49&&e.seat===p.seat);
+      const launch=receipt.frame===p.launch&&receipt.phase==="motion"&&
+        receipt.events.some(e=>e?.type==="dash-launch"&&e.frame===p.launch&&e.seat===p.seat);
+      const idle=receipt.frame===p.idle&&receipt.phase==="idle"&&
+        receipt.events.some(e=>e?.type==="dash-idle"&&e.frame===p.idle&&e.seat===p.seat);
       if(launch&&(!entered||finished)){
         consumed.add(receipt);
         owner=seal({seat:p.seat,fighterId:receipt.fighter,rgbOffset:p.rgbOffset});
         // EffectCtrl restarts the retained view without resetting _addBpFrame.
         if(!retained)addCounter=0;
         entered=active=retained=true;finished=false;
-        report("shadow-start",{seat:owner.seat,fighterId:owner.fighterId,frame:35,rgbOffset:owner.rgbOffset});
+        report("shadow-start",{seat:owner.seat,fighterId:owner.fighterId,frame:p.launch,rgbOffset:owner.rgbOffset});
         return true;
       }
       // FighterMcCtrler.doHurt ends emission immediately, without clearing the retained bitmaps.

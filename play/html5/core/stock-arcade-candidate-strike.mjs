@@ -28,7 +28,8 @@ function liveBody(v,entry){
   if(neutral(v,entry.id)){
     if(v.pose==="idle"&&!(Number.isInteger(v.child)&&v.child>=1&&v.child<=entry.idleFrames))return null;
     raw=sak?entry.movement.body(v):entry.movement.bodyArea(v.frame,v.x,v.y,v.facing);
-  }else if(v.pose==="hurt"&&v.actionState===21)raw=sak?entry.actor.reactions?.body(v):entry.actor.bodyArea(v.frame,v.x,v.y,v.facing);
+  }else if(v.pose==="dash"&&v.actionState===0&&v.frame>=entry.dash?.brake&&v.frame<entry.dash?.idle)raw=entry.dash.body(v);
+  else if(v.pose==="hurt"&&v.actionState===21)raw=sak?entry.actor.reactions?.body(v):entry.actor.bodyArea(v.frame,v.x,v.y,v.facing);
   else if(v.pose==="j1"){const b=v.strike?.body?.();if(!b)return null;const dx=v.x-v.strike.read().x;return {...b,left:b.left+dx,right:b.right+dx};}
   return raw?edges(raw):null;
 }
@@ -65,7 +66,9 @@ export function openArcadeCandidateStrike({mission,entry,seat,attacker,input,ena
     }
     if(!rect||!vo)return null;
     contacted=true;
-    const hit=f({attacker:id,target:v.id,frame:s.frame,rect:f({...rect,x:rect.x+delta}),hitVO:vo,power:vo.power,hpBefore:v.hp,hpAfter:Math.max(0,v.hp-vo.power),
+    // FighterMcCtrler.beHit applies a second velocity to the owner before the ordinary hurt path.
+    const wall=v.isTouchSide===true,recoil=wall&&Math.abs(v.x-attackerX)<100?Math.max(-20,Math.min(20,-vo.hitx*s.facing*1.4)):null;
+    const hit=f({wall,recoil,attacker:id,target:v.id,frame:s.frame,rect:f({...rect,x:rect.x+delta}),hitVO:vo,power:vo.power,hpBefore:v.hp,hpAfter:Math.max(0,v.hp-vo.power),
       pushX:vo.hitx*s.facing,hurtTime:vo.hurtTime});
     contacts.set(hit,{mission,entry,victim:v});return hit;
   },retire:()=>live.delete(strike)});

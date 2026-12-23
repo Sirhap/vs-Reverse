@@ -49,3 +49,11 @@ test("FighterAILogic action order, real super costs and Sakura's unmatched sbsmi
   const i=fixture(id,25);i.cpu.qi=300;assert.equal(sample(i).draws.filter(r=>r.key.startsWith("bisha")).length,3);
  }
 });
+test("authored dash super-only grants end at the real brake; update order remains independent of an attack grant",()=>{
+ for(const [id,first,launch,brake] of [["sakura",28,29,40],["sasuke",32,33,44]]){
+  const f=fixture(id,25,{1:0});Object.assign(f.cpu,{pose:"dash",frame:launch,actionState:15,qi:100});
+  const actual=sample(f);assert.equal(actual.action,"bisha");assert.deepEqual(actual.draws.slice(0,5).map(r=>r.key),["dash","bisha","bishaUp","catch1","catch2"]);
+  for(const [frame,actionState] of [[first,15],[brake,0]]){const q=fixture(id,25,{1:0});Object.assign(q.cpu,{pose:"dash",frame,actionState,qi:100});
+    const r=sample(q);assert.equal(r.action,"dashing");assert(!r.draws.some(v=>v.key.startsWith("bisha")||v.key==="attack"));}
+ }
+});

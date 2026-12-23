@@ -32,8 +32,8 @@ export function sampleArcadeCandidateNeutral({level,cpu,target,moveFrame,otherTa
      !(Number.isFinite(cpu.qi)&&cpu.qi>=0&&cpu.qi<=300&&Number.isFinite(cpu.energy)&&cpu.energy>=0)||
      !Number.isInteger(moveFrame)||moveFrame<0||moveFrame>60||otherTargets!==0||typeof defenseWasHeld!=="boolean"||typeof rng!=="function")return null;
   const cid=cpu.pose==="hurt"?cpu.retainedGrant:cpu.pose;
-  const free=cid==="idle"||cid==="walk",j1=cid==="j1",at=cpu.frame;
-  if(!free&&!j1||cpu.pose==="hurt"&&cpu.actionState!==21||cpu.pose==="idle"&&(at!==1||cpu.actionState!==0)||
+  const free=cid==="idle"||cid==="walk",j1=cid==="j1",dashRole=cid==="dash",at=cpu.frame;
+  if(!free&&!j1&&!dashRole||cpu.pose==="dash"&&(at<(isS?28:32)||at>=(isS?43:47)||cpu.actionState!==(at<(isS?40:44)?15:0))||cpu.pose==="hurt"&&cpu.actionState!==21||cpu.pose==="idle"&&(at!==1||cpu.actionState!==0)||
     cpu.pose==="walk"&&(!(at>=10&&at<=(isS?23:22))||cpu.actionState!==0)||cpu.pose==="j1"&&(at<(isS?158:161)||at>(isS?172:177)||
       cpu.actionState!==(at<(isS?170:175)?10:40)))return null;
   const cache=Object.hasOwn(target,"cachedBodyFrame")?target.cachedBodyFrame:target.frame;
@@ -49,7 +49,7 @@ export function sampleArcadeCandidateNeutral({level,cpu,target,moveFrame,otherTa
   const attack=(free||follow)&&target.isAllowBeHit&&sample("attack",cont&&!targJ?1:.5)&&(cont||inRange.attack),grants=new Set();
   const available=free?(cid==="walk"?moving:stationary):isS&&follow?["zhao1"]:[];
   for(const k of available)if(sample(k,targJ?0:role[k].breaks?(cont?.1:0):(cont?0:.1))&&target.isAllowBeHit&&inRange[k])grants.add(k);
-  const supers=free?["bisha","bishaUp",...(cid==="idle"?["bishaSuper"]:[])]:!isS&&follow?["bisha"]:[];
+  const supers=dashRole&&index>=(isS?29:33)&&index<(isS?40:44)?["bisha","bishaUp","bishaSuper"]:free?["bisha","bishaUp",...(cid==="idle"?["bishaSuper"]:[])]:!isS&&follow?["bisha"]:[];
   for(const k of supers)if(cpu.qi>=(k==="bishaSuper"?300:100)){
     const prob=targJ?0:role[k].breaks?(cont?0:.1):targHurt?.2:(cont?0:.2);
     if(sample(k,prob)&&target.isAllowBeHit&&inRange[k])grants.add(k);
@@ -64,6 +64,6 @@ export function sampleArcadeCandidateNeutral({level,cpu,target,moveFrame,otherTa
   if(cpu.pose==="hurt"&&cpu.qi>=150&&cpu.hp<=cpu.hpMax*.6)sample("specialSkill",0);
   if(cpu.qi>=200&&cpu.actionState===10&&dist<=80)sample("ghostStep",0);
   const action=cpu.pose==="hurt"?"hurt":(["bishaSuper","bishaUp","bisha","skill2","skill1","zhao3","zhao2",...(attack?["attack"]:[]),"zhao1"].find(k=>k==="attack"||grants.has(k))??
-    (j1?"j1":defense?"defense":dash?"dash":jump?"jump":left||right?"walk":"idle"));
+    (dashRole?"dashing":j1?"j1":defense?"defense":dash?"dash":jump?"jump":left||right?"walk":"idle"));
   return f({id:cpu.id,action:action==="attack"&&j1?"follow-j":action,frame:role[action]?.frame??null,nextMoveFrame,left,right,defense,inRange:f(inRange),draws:f(draws)});
 }

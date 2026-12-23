@@ -125,7 +125,7 @@ export function beginArcadeCandidateGroundKo({mission,entry,hit,victim,attacker,
     ![entry.id,"ichigo"].includes(hit.attacker)||![entry.id,"ichigo"].includes(hit.target)||
     victim.alive!==true||victim.hp!==hit.hpBefore||!(victim.hp>0)||hit.hpAfter!==0||hit.power<victim.hp||
     hit.hitVO?.hurtType!==0||hit.hitVO.hity!==0||![1,2].includes(hit.hitVO.hitType)||
-    victim.isTouchBottom!==true||victim.isTouchSide!==false||victim.y!==570||attacker.y!==570||
+    victim.isTouchBottom!==true||victim.isTouchSide!==hit.wall||victim.y!==570||attacker.y!==570||
     attacker.actorSymbol!==(candidateFighters[attacker.id]??fighters.ichigo).actorSymbol||
     (victim.heavy!==undefined&&candidateFighters[victim.id]&&victim.heavy!==candidateFighters[victim.id].heavy)||
     !claimArcadeCandidateHit(hit,mission,entry,victim))return null;

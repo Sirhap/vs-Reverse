@@ -7,7 +7,7 @@ import {stockSecondJWorldRect} from "./stock-second-j.mjs";
 const f=Object.freeze,starts=f({ichigo:777,sakura:932,sasuke:798});
 export function beginArcadeCandidateHurt({hit,victim,entry,mission}={}){
   if(hit?.target!==victim?.id||!(hit?.hpAfter>0)||hit.hpBefore!==victim.hp||hit.hitVO?.hurtType!==0||![1,2].includes(hit.hitVO.hitType)||
-     victim.y!==570||victim.isTouchSide!==false||victim.isTouchBottom!==true||!isOriginalArcadeCandidateEntry(entry)||
+     victim.y!==570||victim.isTouchSide!==hit?.wall||victim.isTouchBottom!==true||!isOriginalArcadeCandidateEntry(entry)||
      victim.id==="sakura"&&!entry.actor.reactions||!claimArcadeCandidateHit(hit,mission,entry,victim))return null;
   const start=starts[victim.id],limit=Math.max(4,Math.round(hit.hurtTime/1000*30)+3);
   let age=0,state=21,justResumed=false,gap=4,x=victim.x,vecX=hit.pushX,child=0,frame=start,cached=null,finished=false,retired=false;
