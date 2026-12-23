@@ -34,12 +34,15 @@ def export(assets,jar,out,group,fighter):
     assert W['frame_states'](W['tags'](get(39,marker_id),4),1)[0][1]=={1:(marker_id-1,W['IDENTITY'],None)}
     assert W['rect'](get(32,marker_id-1),2)[0]==(0,1319,0,810)
     encounter=group=='encounter'
-    if encounter:
+    if encounter and fighter=='kakashi':
+        # Timeline_1 F1215/1235 idle; F1351/1379 stop.
+        wanted=set([*range(1140,1215),*range(1224,1235),*range(1329,1352),*range(1359,1380)])
+    elif encounter:
         assert fighter=='lee'
         # F1038 / F1064 go idle; F1180 and F1208 stop with the final source art visible.
         wanted=set([*range(969,1038),*range(1053,1064),*range(1158,1181),*range(1188,1209)])
     else:wanted=set(motion if group=='motion' else j1)
-    envelope_info={('kakashi',46):'080100000000e433bd32',('lee',1053):'0801000000005d346d32',('lee',1063):'0ab8240000010000000065535555'}
+    envelope_info={('kakashi',46):'080100000000e433bd32',('kakashi',1224):'080100000000e433bd32',('kakashi',1234):'0ab8240000010000000007535555',('lee',1053):'0801000000005d346d32',('lee',1063):'0ab8240000010000000065535555'}
     labels={};cues={};ts=[];f=1
     for k,b in W['tags'](get(39,actor),4):
         if k==70:
@@ -50,8 +53,13 @@ def export(assets,jar,out,group,fighter):
         if f in wanted and k==43:labels[f]=b.rstrip(b'\0').decode()
         ts.append((k,b))
         if k==1:f+=1
-    assert cues==({1053:454,1063:455,1161:471} if encounter else motion_cues if group=='motion' else j1_cues)
-    if encounter:
+    encounter_cues={'kakashi':{1224:40,1234:49},'lee':{1053:454,1063:455,1161:471}}
+    assert cues==(encounter_cues[fighter] if encounter else motion_cues if group=='motion' else j1_cues)
+    if encounter and fighter=='kakashi':
+        # MainTimeline.frame2 does not register any FighterVoiceCtrler slot, unlike Kakashi SW.
+        for tag,data in root:
+            if tag==82:assert not any(name in data for name in (b'defineHurtSound',b'defineHurtFlySound',b'defineDieSound'))
+    elif encounter:
         # frame2 MainTimeline registers snd_hurt1 for normal hurt, fly and death; NOT its outer F3 variant.
         assert sum(k==76 and b'\x01\x00snd_hurt1\x00' in b for k,b in root)==1
         cues['voice']=1
@@ -59,9 +67,10 @@ def export(assets,jar,out,group,fighter):
     for f,(_,slots) in states.items():
         sid,m,name,col=slots[23];assert name is None and col==J['COLOR_IDENTITY'] and m[1:3]==(0,0)
         assert all(n in ['AImain','bdmn','k1atm'] for d,(_,_,n,_) in slots.items() if d!=23)
-        if sid==idle:
-            clip=get(39,idle);assert W['u16'](clip,2)==idle_len;ids=[]
-            for _,layer in W['frame_states'](W['tags'](clip,4),idle_len):
+        child_len=idle_len if sid==idle else {545:10,621:4}.get(sid) if encounter and fighter=='kakashi' else None
+        if child_len:
+            clip=get(39,sid);assert W['u16'](clip,2)==child_len;ids=[]
+            for _,layer in W['frame_states'](W['tags'](clip,4),child_len):
                 leaf,mat,name=W['visual_slot'](layer);assert mat==W['IDENTITY'] and name is None;ids.append(leaf)
         else:ids=[sid]
         marker=lambda n:next((v[1] for v in slots.values() if v[0]==marker_id and v[2]==n),None)
@@ -82,7 +91,7 @@ def export(assets,jar,out,group,fighter):
         d=get(14,i);assert d[2]>>4==2 and not d[2]&1
         hz=[5512,11025,22050,44100][(d[2]>>2)&3];count,seek=struct.unpack_from('<Ih',d,3)
         mp3=d[9:]
-        trailer={('kakashi',40):'ff030c00000026',('lee',454):'ff030c00000026',('lee',455):'3f0e0e00000001'}.get((fighter,i))
+        trailer={('kakashi',40):'ff030c00000026',('kakashi',49):'3f0e0e00000001',('lee',454):'ff030c00000026',('lee',455):'3f0e0e00000001'}.get((fighter,i))
         if trailer:
             stamp=bytes.fromhex(trailer);assert mp3.endswith(stamp);mp3=mp3[:-len(stamp)]
         pcm=subprocess.run(['ffmpeg','-v','error','-xerror','-f','mp3','-i','pipe:0','-f','s16le','pipe:1'],input=mp3,capture_output=True,check=True).stdout

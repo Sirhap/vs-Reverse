@@ -7,4 +7,4 @@ def export(assets,jar,out,group):
 if __name__=='__main__':
     p=argparse.ArgumentParser()
     for name in ('assets','jar','out'):p.add_argument(name,type=Path)
-    p.add_argument('group',choices=['motion','j1']);a=p.parse_args();export(a.assets,a.jar,a.out,a.group)
+    p.add_argument('group',choices=['motion','j1','encounter']);a=p.parse_args();export(a.assets,a.jar,a.out,a.group)
