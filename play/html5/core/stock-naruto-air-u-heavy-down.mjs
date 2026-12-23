@@ -2,6 +2,8 @@
 // main floor. No bounce, quick-wake, KO, or unrelated hurt-fly branch.
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
 import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
+import {isStockRukiaAirBishaHit} from "./stock-rukia-air-bisha-hit.mjs";
+import {isStockRukiaPushForTarget} from "./stock-rukia-body-pair.mjs";
 import {isStockRukiaAirUContact} from "./stock-rukia-air-u-contact.mjs";
 
 export const STOCK_NARUTO_AIR_U_HEAVY_DOWN=Object.freeze({
@@ -38,12 +40,22 @@ export function beginStockNarutoAirUHeavyDown(target,contact){
      target.y!==XIANSHI_STAGE.playerBottom||target.x!==contact.target.x||target.y!==contact.target.y||
      target.facing!==contact.target.facing||target.hp!==contact.hpBefore||contact.hpAfter<=0||
      contact.hpBefore-contact.hpAfter!==120||Math.abs(contact.hurtVelocity.x)!==6||contact.hurtVelocity.y!==6)return null;
+  return startHeavy(target,contact);
+}
+export function beginStockNarutoAirBishaHeavyDown(target,contact){
+  return isStockRukiaAirBishaHit(contact,target)&&!consumed.has(contact)?startHeavy(target,contact):null;
+}
+export function applyStockNarutoHeavyDownPush(s,push){
+  if(!states.has(s)||!isStockRukiaPushForTarget(push,s))return null;
+  const result=Object.freeze({...s,x:push.xB});states.add(result);return result;
+}
+function startHeavy(target,contact){
   consumed.add(contact);
   const {x,y}=target, vector=contact.hurtVelocity;
   return finish({
     id:H.fighterId,fighterId:H.fighterId,actorSymbol:H.actorSymbol,x,y,
     facing:vector.x>0?-1:1,hp:contact.hpAfter,hpMax:1000,alive:true,isAlive:true,isFighter:true,
-    inAir:false,isTouchBottom:true,platformContact:null,isApplyG:true,gravity:4,
+    inAir:target.inAir===true,isTouchBottom:target.isTouchBottom??true,platformContact:target.platformContact??null,isApplyG:true,gravity:target.gravity??4,
     vecX:vector.x,vecY:vector.y,vec2X:0,vec2Y:0,
     dampingX:H.dampingBeforeDown.x,dampingY:H.dampingBeforeDown.y,damping2X:0,damping2Y:0,
     inflictedY:vector.y,yMin:y,phase:"beaten",pose:"hurt",frame:H.beaten,actionState:22,actionLabel:"被打",
@@ -51,21 +63,24 @@ export function beginStockNarutoAirUHeavyDown(target,contact){
   },[ev("hurt-fly-voice",{soundId:1,voiceType:1,probability:1,frame:H.beaten})]);
 }
 
-export function stepStockNarutoAirUHeavyDown(prior,{animation=false,worldRan=true,camera}={}){
+export function stepStockNarutoAirUHeavyDown(prior,{animation=false,worldRan=true,camera,speedPlus=.5}={}){
   if(!states.has(prior))throw new TypeError("Expected owned Naruto heavy-down state");
   if(!worldRan)return Object.freeze({state:prior,receipt:null});
   const events=[];
-  let s={...stepStockJumpPhysics(prior,{camera}),tick:prior.tick+1};
+  let s={...stepStockJumpPhysics(prior,{camera,speedPlus}),tick:prior.tick+1};
   if(!animation)return finish(s,events);
   if(s.hitGap>0&&--s.hitGap===0)s.canBeHit=true;
-  if(s.phase==="beaten"){
+  if(s.phase==="beaten"||s.phase==="fly"){
     s.yMin=Math.min(s.yMin,s.y);
     // Grounded +6 reaches the heavy branch immediately; this cancels the
     // unused delayed F1046 and leaves F1051 on the first resumed callback.
     if(!s.inAir){
       Object.assign(s,{phase:"fly-land",frame:H.land,actionLabel:"击飞_落",landAge:0});
       events.push(ev("heavy-fly-land",{frame:H.land}));
-    }
+    }else if(s.phase==="beaten"){
+      s.cachedBodyFrame=1033;s.flyAge=(s.flyAge??0)+1;
+      if(s.flyAge>=2){Object.assign(s,{phase:"fly",frame:H.unusedFly,childFrame:2,cachedBodyFrame:null,actionLabel:"击飞"});events.push(ev("heavy-fly",{frame:s.frame}));}
+    }else s.childFrame=s.childFrame%10+1;
   }else if(s.phase==="fly-land"){
     if(s.landAge===0){s.frame=H.land+1;s.landAge=1;}
     else{

@@ -1,0 +1,16 @@
+{
+  "schema": "bvn33-stock-heavy-floor-audio/v1",
+  "effectSha256": "4aadb18ae015df5907876504f6b61c108ea8c401c1c4fb48b3ebe813ba05a2cc",
+  "effectSymbol": 280,
+  "secondarySilentEffectSymbol": 246,
+  "soundId": 19,
+  "soundClass": "snd_hitfloor_heavy",
+  "file": "heavy-floor.wav",
+  "sha256": "1ffe89083f3e20cd3a2b4fd3f0f8ae2da2dff98c09dc73ae0d075318c4067139",
+  "sourceMp3Sha256": "e2f5980709dd943920166cdde42c60603341b6b56f570e16243d5ab708e14af2",
+  "byteLength": 67820,
+  "rate": 22050,
+  "channels": 1,
+  "pcmFrames": 33888,
+  "swfSeekSamples": 1671
+}

@@ -116,6 +116,8 @@ const damage=makeStockRukiaGroundLauncher({type:"stock-rukia-up-j-contact",attac
 export const {resolve:resolveStockRukiaUpJContact,wallRecoil:applyStockRukiaUpJWallRecoil,
   begin:beginStockNarutoUpJHurt,step:stepStockNarutoUpJHurt,isContact:isStockRukiaUpJContact}=damage;
 
+export const ownsStockNarutoUpJVictim=damage.ownsVictim;
+export const applyStockNarutoUpJBodyPush=damage.withBodyPush;
 export function pushStockRukiaUpJPair(a,b,opts){
   if(!owners.has(a))return null;
   const push=readStockRukiaPush(a,b,opts);

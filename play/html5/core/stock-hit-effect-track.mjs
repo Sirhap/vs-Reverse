@@ -5,7 +5,7 @@ function drawSlice(ctx,image,c,marker,smooth) {
   const sw=c.sw??c.width,sh=c.sh??c.height;
   ctx.save();
   try {
-    ctx.globalCompositeOperation=marker.add?"lighter":"source-over";
+    ctx.globalCompositeOperation=marker.add?"lighter":marker.blendMode==="lighten"?"lighten":"source-over";
     ctx.imageSmoothingEnabled=smooth;
     ctx.translate(marker.x,marker.y);
     if(marker.facing===-1)ctx.scale(-1,1);

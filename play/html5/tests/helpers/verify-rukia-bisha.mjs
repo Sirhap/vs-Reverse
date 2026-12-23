@@ -4,7 +4,7 @@ export function recordBishaAudio(){
   const trace=[],orig=AudioBufferSourceNode.prototype.start;
   AudioBufferSourceNode.prototype.start=function(...args){
     const played=Reflect.apply(orig,this,args),b=this.buffer;if(!this.loop&&b){
-      const id=({"1/13248":8,"2/55296":284,"2/48288":285,"1/11291":82,"1/9216":6})[b.numberOfChannels+"/"+b.length];
+      const id=({"1/13248":8,"2/55296":284,"2/48288":285,"1/11291":82,"1/9216":6,"1/33888":19})[b.numberOfChannels+"/"+b.length];
       if(id)trace.push(id);
     }return played;
   };Object.defineProperty(window,"__nativeBishaAudio",{get:()=>trace.slice()});
