@@ -11,6 +11,7 @@ import { DEFAULT_STAGE_SPEED_PLUS, XIANSHI_STAGE } from "./xianshi-stage.mjs";
 // Naruto keeps symbol #49 from F64 into F69 instead of placing it again.
 // Each listed MovieClip has 4 frames and no "stop" frame label.
 const CHILD_BY_ROOT = Object.freeze({
+  kakashi: Object.freeze({}), // all jump poses are direct shapes in the base movie
   lee: Object.freeze({}), // jump poses are direct shapes in outer F2/#472
   sakura: Object.freeze({}), // all jump poses are direct shapes, no child clip
   sasuke: Object.freeze({ 57:40, 62:43, 67:43 }),
