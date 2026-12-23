@@ -1622,6 +1622,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
             postLocal.roundSound.destroy();postLocal.ko?.audio.destroy();postLocal.result?.dispose();
           });
           const cpuFlowApi=cpuFlow&&!cpuContinuous?await import("./core/stock-cpu-opening-trial.mjs"):null;
+          const arcadeLevel1=prepareCpu?await import("./core/stock-arcade-level1-neutral.mjs"):null;
           const cpuContinuousApi=cpuContinuous?await import("./core/stock-cpu-live-neutral.mjs"):null;
           const cpuFlowAudio=cpuFlow?audioFactory.createLocalRoundAudio({58:narutoEffect.audio.swing,3:narutoEffect.audio.hit},[58,3],volumePrefs?{getSfxGain}:undefined):null;
           const thirdResults=params.get("rematch-third-results")==="original";
@@ -1717,7 +1718,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
               if(!primary&&!other)return false;
               const fightIntro=primary?introActors:other.introActors,fightMusic=primary?music:other.music;
               const fightRoundSound=primary?roundSound:other.roundSound;
-              const fightKo=initialCpu&&!cpuGroundJKo?null:primary?stagedKo:other.ko,fightResult=initialCpu&&!cpuTimeResult?null:primary?stagedResult:other.result;
+              const fightKo=initialArcade||initialCpu&&!cpuGroundJKo?null:primary?stagedKo:other.ko,fightResult=initialArcade||initialCpu&&!cpuTimeResult?null:primary?stagedResult:other.result;
               const stageArt=handoff.resources.map;
               const admittedLayers=stageArt.layers.map(layer=>({...layer,image:stageArt.images[layer.assetId]}));
               const actors={ichigo:handoff.resources.p1.walk,naruto:handoff.resources.p2.walk};
@@ -1741,7 +1742,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
                 image:(id,label)=>label==="ko-actor"?fightKo?.cardArt.images[id]:label==="victory"?winnerArt.pack.images[id]:label==="chain"?byId[id].chain.images[id]:label==="guard"?(id==="ichigo"?ichigoGuard?.image:byId[id].guard.images[id]):
                 reciprocalRole(id,label)?byId[id].reciprocal.images[id]:byId[id].basic.images[id]};
               let play=null;
-              if(!initialArcade&&params.get("rematch-play")==="original"){
+              if((!initialArcade||handoff.resources.mission.aiLevel===1)&&params.get("rematch-play")==="original"){
                 if(!narutoFxModule.isVerifiedOriginalNarutoJ1Fx(narutoEffect))return false;
                 const waitInputs=[[window,"keydown"],[controls,"pointerdown"]];
                 const freshGuard=byId.naruto.guard;
@@ -1749,7 +1750,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
                 const breakArt=ichigoGuard&&guardBreakMedia?guardBreakMedia[0]:null;
                 const breakAudio=breakArt?{break:guardBreakMedia[1].getOriginalGarraHitAudioBuffer(handoff.resources.garra.hitAudio)}:{};
                 const p1=player.createFirstJAudio({...effect.audio,...freshGuard.audio,...breakAudio},waitInputs,ichigoGuard?["KeyJ","KeyS"]:["KeyJ"],volumePrefs?{getSfxGain}:undefined);
-                const p2=initialCpu&&battleCpuAudio?{
+                const p2=(initialCpu||initialArcade)&&battleCpuAudio?{
                   play(cue){battleCpuAudio.play(cue==="swing"?58:cue==="hit"?3:-1);},
                   retire:()=>battleCpuAudio.retire(),destroy:()=>battleCpuAudio.destroy(),
                 }:player.createFirstJAudio(narutoEffect.audio,waitInputs,["Numpad1"],volumePrefs?{getSfxGain}:undefined);
@@ -1758,7 +1759,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
                   guardFrames:freshGuard.layout.contact,guardAtlas:freshGuard.images.contact,play:p1.play}),
                   narutoFx:player.createFirstJFx({atlas:narutoEffect.atlas,frames:narutoEffect.frames,play:p2.play,hitType:2}),
                   disposeAudio({preserveCues=false}={}){if(preserveCues){p1.retire();p2.retire();}else{p1.destroy();p2.destroy();}}};
-                if(ordinaryPause)play.pause={assets:ordinaryPause,title:ordinaryTitleReturn,getMusicGain,getSfxGain,touch:true};
+                if(ordinaryPause&&!initialArcade)play.pause={assets:ordinaryPause,title:ordinaryTitleReturn,getMusicGain,getSfxGain,touch:true};
                 if(groundUPainter){
                   const floor=groundUPack.floor,garra=handoff.resources.garra;
                   const guardMedia=homeGuard&&typeof floor?.readGuard==="function"&&!!floor.audio[26];
@@ -1781,6 +1782,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
                   const ids=[58,84,115],buffers=Object.fromEntries(ids.map(id=>[id,zhao3Pack.sound(id)]));
                   play.narutoZhao3={pack:zhao3Pack,floorPack:zhao3Floor,floorAudio:audioFactory.createLocalRoundAudio(zhao3Floor.audio,[16,22],{getSfxGain}),fxPack:skillFx,fxAudio:audioFactory.createLocalRoundAudio(skillFx.audio,[2,6,9,26,27,31],{getSfxGain}),audio:audioFactory.createLocalRoundAudio({...buffers,...zhao3Hurt.audio},[...ids,2],{getSfxGain})};
                 }
+                if(initialArcade)play.cpuController=arcadeLevel1.createArcadeLevelOneFirstContact();
                 if(initialCpu&&cpuFlowApi)play.cpuTrial=cpuFlowApi.createStockCpuOpeningTrial();
                 if(initialCpu&&cpuContinuousApi)play.cpuController=cpuContinuousApi.createStockCpuLiveNeutral({narutoZhao3:!!zhao3Pack,guardTarget:!!ichigoGuard,groundedJump:cpuGroundedJump,groundUGuard:play.ichigoGroundU?.guardContact===true,groundUGuardBreak:play.ichigoGroundU?.guardBreak===true,groundUGuardZeroHpBreak:play.ichigoGroundU?.guardZeroHpBreak===true,groundUGuardLethal:play.ichigoGroundU?.guardChipKo===true});
                 if(fightKo){
@@ -1855,7 +1857,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
                     }}});
                   play.assistants={konRuntime,garraRuntime,drawShine:()=>garraRuntime.drawShines(ctx)};
                 }
-                if((primary||initialCpu&&stagedKon)&&stagedGauges){
+                if(!initialArcade&&(primary||initialCpu&&stagedKon)&&stagedGauges){
                   const gauges=stagedGauges.create(hud,stagedGauges.pack,{assists:["kon","garra"],comicTypes:[0,1]});
                   if(!gauges)return false;
                   play.gauges=gauges;play.drawGauges=hideQi=>{

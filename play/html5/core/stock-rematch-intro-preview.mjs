@@ -44,15 +44,15 @@ export function createStockRematchMusic({getMusicGain=()=>0.7}={}){
 
 // Native re-entry builds fresh source actors from an exact six-resource
 // handoff. Only explicitly admitted play/result/return slices run afterward.
-export function startStockRematchIntroPreview({resources,loadingReceipts,completedSeriesExit=null,transfer,buildRequest,canvas,priorClock,introActors,initialCpu=false,initialLocal=false,initialArcade=false,onArcadeStageBuilt,onArcadeRoundOpen,postLocalSeries=false,allowLocalKoClockExit=false,allowCpuTimeResult=false,allowCpuGroundJKo=false,cpuBout=1,fightTime=60,roundUi,music,
+export function startStockRematchIntroPreview({resources,loadingReceipts,completedSeriesExit=null,transfer,buildRequest,canvas,priorClock,introActors,initialCpu=false,initialLocal=false,initialArcade=false,onArcadeStageBuilt,onArcadeRoundOpen,onArcadeCombatBoundary,postLocalSeries=false,allowLocalKoClockExit=false,allowCpuTimeResult=false,allowCpuGroundJKo=false,cpuBout=1,fightTime=60,roundUi,music,
   draw,drawHud,drawTransition,onBuilt,narutoJ,play=null}){
   if((allowCpuGroundJKo&&!allowCpuTimeResult)||(allowCpuTimeResult&&!initialCpu)||(initialCpu&&initialLocal)||(postLocalSeries&&(initialCpu||initialLocal)))return false;
   const cpuTrial=play?.cpuTrial,cpuController=play?.cpuController;
-  if(initialCpu?Boolean(cpuTrial)===Boolean(cpuController):cpuTrial||cpuController)return false;
+  if(initialCpu?Boolean(cpuTrial)===Boolean(cpuController):initialArcade?cpuTrial||Boolean(play)!==Boolean(cpuController):cpuTrial||cpuController)return false;
   const cpu=cpuController??cpuTrial;
   const initial=initialCpu||initialLocal||initialArcade;
   const mode=initialArcade?20:initialCpu?22:21;
-  if(initialArcade&&(initialLocal||initialCpu||play||!isStockArcadeNarutoFirstStage(resources?.mission)||
+  if(initialArcade&&(initialLocal||initialCpu||(play&&resources.mission.aiLevel!==1)||!isStockArcadeNarutoFirstStage(resources?.mission)||
      buildRequest?.mapId!==resources.map.scene||typeof onArcadeStageBuilt!=="function"||typeof onArcadeRoundOpen!=="function"))return false;
   if(!isVerifiedStockBattleResources(resources)||resources.mode!==mode||transfer?.mode!==mode||
      buildRequest?.type!=="build-game"||buildRequest.mode!==mode||
@@ -133,7 +133,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   const touch=controls?bindSampledTouchControls(controls,{enabled:()=>enabled&&!pauseOpen,bufferTaps:false,
     bufferTapCodes:[...(assistants?.konRuntime?["KeyO"]:[]),...(groundU?["KeyU"]:[])]}):null;
   const input=controls?bindLocalDuelInput(window,{touch,enabled:()=>enabled&&!pauseOpen,p1Assist:!!assistants?.konRuntime,
-    p2Assist:!!assistants?.garraRuntime,p1Skill:!!groundU,allowP2:!initialCpu}):null;
+    p2Assist:!!assistants?.garraRuntime,p1Skill:!!groundU,allowP2:!initialCpu&&!initialArcade}):null;
   const pauseController=ordinaryPause?.assets.create({canvas,toggleButton:pauseToggle,
     isReady:()=>enabled&&activeFight&&!halted&&battle.phase==="battle"&&play.result?.read().nextRound?.starting!==true,
     resetCombatInput:()=>input?.reset(),onPaused(open){
@@ -282,7 +282,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
       const human=input.sample(),previous=battle;
       const roundStart=play.result?.beforeWorld(world,battle);
       const cpuEnabled=activeFight&&battle.phase==="battle"&&roundStart?.starting!==true;
-      const keys=initialCpu?[human[0],cpu.next({enabled:cpuEnabled&&(!cpuController||battle.freeze<=1),round:battle.clock.snapshot().round})]:human;
+      const keys=initialCpu||initialArcade?[human[0],cpu.next({enabled:cpuEnabled&&(!cpuController||battle.freeze<=1),round:battle.clock.snapshot().round})]:human;
       const kon=assistants?.konRuntime,garra=assistants?.garraRuntime;
       const shared=assistants?pollStockSharedAssistBeforeWorld(assistants,world,battle):null;
       const allowNewAssist=battle.phase==="battle"&&roundStart?.starting!==true;
@@ -297,7 +297,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
         const p2=gateStockSharedAssistInput(shared.wall,{seat:2,input:assistKey(keys[1]),peerNow:kon?.witness()});
         battle=garra.afterWorld(previous,battle,p2,true);
       }
-      if(initialCpu){
+      if(initialCpu||initialArcade){
         const assist=zhao3||groundU?.guardContact&&battle.p1.active==="ground-u"?kon?.witness():null;
         const otherAssist=zhao3?garra?.witness():null;
         const buff=assist?.buff;
@@ -336,7 +336,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
         clockTime:battle.clock.snapshot().displayTime,round:battle.clock.snapshot().round,
         ...(usedLocalKoReceipt?{countdownDivider:battle.clock.snapshot().renderTimeFrame}:{}),
         p1:witness(battle.p1,keys[0]),p2:witness(battle.p2,keys[1]),contacts:battle.contacts,
-        ...(initialCpu?{cpu:cpu.read(),p2HumanInput:Object.values(human[1]).some(Boolean),
+        ...((initialCpu||initialArcade)?{cpu:cpu.read(),p2HumanInput:Object.values(human[1]).some(Boolean),
           ...(["naruto-zhao3-terminal","naruto-zhao3-mid"].includes(play.ko?.witness()?.source)?{zhao3Ko:play.ko.witness()}:{}),
           effects:Object.freeze({p1:play.fx?.witness()??null,p2:play.narutoFx?.witness()??null,...(zhaoFx?{zhao3:zhaoFx.witness(),zhao3Floor:zhaoFloor.read()}:{})})}:{}),
         ...(groundU?{groundUShots:battle.ichigoGroundShots?.map(s=>({id:s.id,frame:s.frame,phase:s.phase,x:s.x}))??[]}:{}),
@@ -347,6 +347,9 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
         // run the new round yet; never expose the old round's open gate.
         sourceActionOpen:battle.phase==="battle"&&roundStart?.starting!==true&&result?.nextRound?.starting!==true,
       })].slice(-900));
+      if(initialArcade&&(cpu.read().reason||battle.phase!=="battle")){
+        halted=true;enabled=false;touch.setEnabled(false);controls.hidden=true;onArcadeCombatBoundary(cpu.read().reason??"result");
+      }
       if((battle.phase!=="battle"&&!play.result)||play.result?.read().parked){halted=true;enabled=false;touch.setEnabled(false);}
       return;
     }
@@ -376,16 +379,16 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
     })].slice(-900));
     if(now.opened){
       if(play){
-        activeFight=true;enabled=true;controls.hidden=false;
+        activeFight=true;enabled=true;controls.hidden=false;if(initialArcade)onArcadeRoundOpen(true);
         if(pauseToggle){pauseToggle.hidden=false;pauseToggle.textContent="暂停";pauseToggle.setAttribute("aria-label","暂停对战");}
         for(const b of controls.querySelectorAll('[data-key="KeyO"]'))b.hidden=!assistants?.konRuntime;
         for(const k of controls.querySelectorAll('[data-key^="Arrow"],[data-key^="Numpad"]'))
-          k.hidden=initialCpu||(k.dataset.key==="Numpad6"&&!assistants?.garraRuntime);
+          k.hidden=initialCpu||initialArcade||(k.dataset.key==="Numpad6"&&!assistants?.garraRuntime);
         if(guardButton)guardButton.hidden=!ichigoGuard;
         if(skillButton)skillButton.hidden=!groundU;
         touch.setEnabled(true);canvas.dataset.matchStage="rematch-active";
         battle={...battle,camera:camera.camera};
-      }else{halted=true;if(initialArcade)onArcadeRoundOpen();}
+      }else{halted=true;if(initialArcade)onArcadeRoundOpen(false);}
     }
   },onPaint(){render();if(halted)loop.pause();},onResetInput:()=>input?.reset()});
   render(); // Incoming F26 still covers the freshly built true stage.
@@ -411,7 +414,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   musicStarted=music.startNaruto(resources.bgm[1]);zhao3?.audio.unlock();zhao3?.fxAudio.unlock();zhao3?.floorAudio.unlock();
   assistants?.konRuntime?.unlock();assistants?.garraRuntime?.unlock();
   publishStockEvidenceGeneration(window,"bvnLocalDuelEvidence",()=>Object.freeze({
-    scope:initialArcade?"stock-mode20-naruto-first-stage-intro":postLocalSeries?"stock-mode21-post-series-fight":initialCpu?(cpuBout===1?"stock-mode22-initial-fight":"stock-mode22-post-series-fight"):initialLocal?"stock-mode21-initial-fight":"stock-rematch-intro",bout:initialCpu?cpuBout:postLocalSeries?2:initial?1:completedSeriesExit?3:2,mode,scene:resources.map.scene,musicStarted,playableRematch:activeFight,rows,
+    scope:initialArcade?"stock-mode20-naruto-first-stage":postLocalSeries?"stock-mode21-post-series-fight":initialCpu?(cpuBout===1?"stock-mode22-initial-fight":"stock-mode22-post-series-fight"):initialLocal?"stock-mode21-initial-fight":"stock-rematch-intro",bout:initialCpu?cpuBout:postLocalSeries?2:initial?1:completedSeriesExit?3:2,mode,scene:resources.map.scene,musicStarted,playableRematch:activeFight,rows,
     intro:script.readStockFirstRoundIntro(intro),openingPaint,transPaint,resultPaint,
     sequentialAssists:!!(assistants?.konRuntime&&assistants?.garraRuntime),returnedToSelect,
     ...(pauseController?{returnedToTitle,pause:Object.freeze({open:pauseOpen,focus:menu?.state.focus??null,

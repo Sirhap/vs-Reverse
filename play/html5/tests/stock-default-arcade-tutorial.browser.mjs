@@ -4,6 +4,7 @@ import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["localhost","127.0.0.1"].includes(url.hostname)&&!url.search&&!url.hash);
 const sample=process.env.BVN_ARCADE_TEST_DRAW;
+const combat=process.env.BVN_ARCADE_COMBAT??"live";
 const natural=process.env.BVN_ARCADE_NATURAL==="1";
 const bad=process.env.BVN_ARCADE_BAD??"",ninja=process.env.BVN_ARCADE_NINJA==="1",browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{
@@ -42,6 +43,12 @@ try{
    w=await wait(w=>w.s.stage==="assist"&&w.s.inputReady,"only P1 assist");const id=ninja?"naruto":"ichigo";assert.deepEqual(w.s.fighterChoices,[id]);assert(w.s.seats[1].hidden);
    // Optional deterministic draw (test only, not injected into production). All other randomness is untouched.
    if(process.env.BVN_ARCADE_LIFE==="2")await p.evaluate(()=>{localStorage.setItem("bvn33-native-fighter-life","2");localStorage.setItem("bvn33-native-fight-time","30");});
+   if(combat==="high")await p.evaluate(()=>localStorage.setItem("bvn33-native-com-level","3"));
+   if(["cpu","player","dash"].includes(combat))await p.evaluate(c=>{
+     const native=Math.random;Math.random=()=>{if(!Error().stack.includes("stock-arcade-level1-neutral"))return native();
+       if(c==="dash")return 0;if(c==="player")return .9;
+       const r=window.bvnLocalDuelEvidence?.rows.at(-1);return r&&Math.abs(r.p1.x-r.p2.x)<190?.04:.9;};
+   },combat);
    if(sample!=null)await p.evaluate(d=>{const normal=Math.random;Math.random=()=>{if(!Error().stack.includes("initSingle"))return normal();Math.random=normal;return Number(d);};},sample);
    await tap(40,125);w=await wait(w=>w.a?.mission,"true mission");
    const mission=w.a.mission;assert.equal(mission.p1.fighter,id);assert.equal(mission.p1.assister,"kon");assert.equal(mission.index,0);
@@ -60,16 +67,32 @@ try{
         await wait(w=>w.a?.phase==="intro","first stage mounted");for(let n=0;n<160;n++){await p.clock.runFor(34);if(await p.evaluate(()=>window.bvnLocalDuelEvidence?.rows?.at(-1)?.movie?.seat===2))break;}
         await p.screenshot({path:process.env.BVN_ARCADE_INTRO_SHOT});
       }
-      w=await wait(w=>w.a.phase==="round-open-boundary","intro + round one natural end");
+      w=await wait(w=>["active","combat-boundary","round-open-boundary"].includes(w.a.phase),"intro + round one natural end");
       const battle=await p.evaluate(()=>{const e=window.bvnLocalDuelEvidence;return {scope:e.scope,mode:e.mode,map:e.scene,music:e.musicStarted,
-        started:e.rows[0],last:e.rows.at(-1),movies:[...new Set(e.rows.filter(r=>r.movie).map(r=>r.movie.id))],
+        started:e.rows[0],last:e.rows.findLast(r=>r.origin),movies:[...new Set(e.rows.filter(r=>r.movie).map(r=>r.movie.id))],
         idles:e.rows.filter(r=>r.idle).map(r=>[r.idle.id,r.idle.sourceFrame]),frames:e.rows.filter(r=>r.openingPaint).length,
         active:e.playableRematch};});
-      assert.deepEqual([battle.mode,battle.map,battle.music,battle.active],[20,"muyecun",true,false]);
+      assert.deepEqual([battle.mode,battle.map,battle.music,battle.active],[20,"muyecun",true,combat!=="high"]);
       assert.deepEqual(battle.movies,["ichigo","naruto"]);assert.deepEqual(battle.idles,[["ichigo",922],["naruto",1179]]);
       assert.equal(battle.started.p1.x,374.1);assert.equal(battle.started.p2.x,637.1);
       assert.equal(battle.last.clockTime,process.env.BVN_ARCADE_LIFE==="2"?30:60);assert.equal(battle.last.p2.hp,process.env.BVN_ARCADE_LIFE==="2"?2000:1000);
-      assert(battle.last.hudVisible&&battle.last.sourceActionOpen);assert(w.notice.includes("尚未接入"));
+      assert(battle.last.hudVisible&&battle.last.sourceActionOpen);
+      if(combat!=="high"){
+        const row=()=>p.evaluate(()=>window.bvnLocalDuelEvidence.rows.at(-1));
+        if(combat==="player"){
+          await p.keyboard.down("Numpad1");await p.keyboard.down("d");
+          for(let i=0;i<100;i++){await p.clock.runFor(16);let r=await row();if(Math.abs(r.p1.x-r.p2.x)<48)break;}
+          await p.keyboard.up("d");await p.keyboard.up("Numpad1");await p.keyboard.down("j");
+        }
+        w=await wait(w=>w.a.phase==="combat-boundary","real first exchange / explicit action boundary");
+        if(combat==="player")await p.keyboard.up("j");
+        const r=await row();assert.equal(r.cpu.level,1);assert.equal(r.p2HumanInput,false);
+        if(combat==="cpu"||combat==="player"){assert.equal(r.cpu.reason,"contact");assert.equal(r.contacts[0].attacker,combat==="cpu"?"p2":"p1");
+          const life=battle.started.p1.hp;assert.equal(combat==="cpu"?r.p1.hp:r.p2.hp,life-(combat==="cpu"?20:40));}
+        if(combat==="dash")assert.equal(r.cpu.reason,"dash");
+        console.log(JSON.stringify({combat,reason:r.cpu.reason,contacts:r.contacts,hp:[r.p1.hp,r.p2.hp],position:[r.p1.x,r.p2.x]}));
+      }else assert.equal(w.a.phase,"round-open-boundary");
+      assert(w.notice.includes("尚未接入"));
     }
     assert(w.s.transfer.rows.some(r=>r.phase==="awaiting-loading-build"));assert(!w.s.events.some(e=>e.type==="init-map"));
    }else{

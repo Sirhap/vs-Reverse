@@ -39,7 +39,10 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,getBat
           const host=getBattle?.();
           if(host){phase="to-intro";return {...host,open(args){return host.open({...args,onBuilt(){
             args.onBuilt();phase="intro";
-          },onArcadeStageBuilt(dispose){releaseBattle=dispose;},onArcadeRoundOpen(){
+          },onArcadeStageBuilt(dispose){releaseBattle=dispose;},onArcadeCombatBoundary(reason){
+            phase="combat-boundary";boundary(reason==="contact"?"首关已产生真实命中。后续战斗尚未接入。":"首关到达尚未接入的动作，已暂停。");
+          },onArcadeRoundOpen(active){
+            if(active){phase="active";notice("木叶村首关：移动、普通攻击可用。仅已接入第一段交锋。");return;}
             phase="round-open-boundary";boundary("木叶村首关登场结束，尚未接入本关实战操作。");
           }});}};}
           boundary("木叶村首关已载入：黑崎·一护与魂对阵漩涡·鸣人与佐井。该关实战尚未接入。");
