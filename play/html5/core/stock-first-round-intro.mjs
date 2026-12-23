@@ -9,7 +9,8 @@ import {
 } from "./stock-loading-fighter-executor.mjs";
 
 import {isStockReceiptedLoadingReady} from "./stock-initial-loading-state.mjs";
-import {isStockArcadeNarutoFirstStage} from "./stock-arcade-mission.mjs";
+import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
+import {isStockArcadeVillageFirstStage} from "./stock-arcade-mission.mjs";
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
 const frozen=Object.freeze, mk=(type,fields={})=>frozen({type,...fields});
 const record=(s,events=[])=>frozen({state:s,events:frozen(events)});
@@ -44,11 +45,11 @@ function validateReady(state,receipts,mode){
 /** Consume the exact ready-boundary update; a timer or receipt lookalike is insufficient. */
 export function createStockLoadingToBattle({loadingState,receipts,mode=21,resources=null}={}){
   const arcade=mode===20&&isStockReceiptedLoadingReady(loadingState)&&loadingState.mode===20&&
-    resources?.mode===20&&isStockArcadeNarutoFirstStage(resources.mission)&&ownsStockBattleLoadingReceipts(resources,receipts)&&
+    resources?.mode===20&&isStockArcadeVillageFirstStage(resources.mission)&&ownsStockBattleLoadingReceipts(resources,receipts)&&
     receipts.every((r,i)=>r===loadingState.completedReceipts[i])&&loadingState.events.some(e=>e.type==="loading-ready-boundary");
   if(!arcade&&!validateReady(loadingState,receipts,mode))throw new TypeError("The canonical native Mode21 loading sequence is not complete");
   const result=applyStockResultTransitionCue(createStockResultTransition({fps:so.transitionLatchedFps}),{type:"transition-in"});
-  return record(own(transferOwners,{phase:"incoming",mode,mapId:loadingState.mapId,overlay:result.state,stageFps:so.loadingFps,buildRequest:null}),result.events);
+  return record(own(transferOwners,{phase:"incoming",mode,enemyId:loadingState.fighters[1],mapId:loadingState.mapId,overlay:result.state,stageFps:so.loadingFps,buildRequest:null}),result.events);
 }
 
 export function advanceStockLoadingToBattleTransition(state,{stageCallback=false,stageFps}={}){
@@ -72,14 +73,16 @@ export function completeStockLoadingToBattleBuild(state,request,{gameBuilt=false
   if(state.phase!=="awaiting-game-build"||request!==state.buildRequest||gameBuilt!==true)return record(state);
   const {state:overlay}=applyStockResultTransitionCue(state.overlay,{type:"start-next-round"});
   return put(transferOwners,state,{phase:"outgoing",overlay,stageFps:so.stageFps,buildRequest:null},[
-    mk("battle-bgm-request",{id:"naruto",seat:2}),mk("camera-update-now"),mk("intro-controller-start",{sourceFrame:45}),
+    mk("battle-bgm-request",{id:state.enemyId,seat:2}),mk("camera-update-now"),mk("intro-controller-start",{sourceFrame:45}),
   ]);
 }
 
 // This isolated controller is intentionally testable without a stage or
 // resources, but creates no loaded battle or transition authority.
-export function createStockFirstRoundIntroController(){
-  return own(introOwners,{step:-1,hold:0,waitingSeat:null,focusSeat:null,
+export function createStockFirstRoundIntroController({candidate=null}={}){
+  if(candidate!==null&&!isOriginalArcadeCandidateEntry(candidate))throw TypeError("A verified first-stage opponent is required");
+  const profiles=candidate?frozen({1:seatIntro[1],2:frozen({seat:2,id:candidate.id,label:"开场",startFrame:candidate.start,idleFrame:candidate.idle,actionState:60})}):seatIntro;
+  return own(introOwners,{profiles,step:-1,hold:0,waitingSeat:null,focusSeat:null,
     transitionDone:false,skipped:false,roundFlow:null,opened:false});
 }
 
@@ -92,13 +95,13 @@ export function completeStockFirstRoundIntroTransition(state){
   return put(introOwners,state,{step:0,transitionDone:true,skipped:false},[]);
 }
 
-function readActorStates(actors){
+function readActorStates(actors,profiles){
   return Array.isArray(actors)&&actors.length===2&&
-    actors.every((a,i)=>a?.id===seatIntro[i+1].id&&Number.isInteger(a.actionState));
+    actors.every((a,i)=>a?.id===profiles[i+1].id&&Number.isInteger(a.actionState));
 }
 
 function idleReceipt(state,actors,event){
-  const src=seatIntro[state.waitingSeat];
+  const src=state.profiles[state.waitingSeat];
   return event?.type==="intro-idle"&&event.seat===src.seat&&event.id===src.id&&event.sourceFrame===src.idleFrame&&
     event.drained===true&&actors[src.seat-1].actionState===0;
 }
@@ -106,7 +109,7 @@ function idleReceipt(state,actors,event){
 /** One GameStartCtrl.render, after the actual world and actor callbacks. */
 export function advanceStockFirstRoundIntroController(state,{worldRan=false,actors,introIdle}={}){
   if(!introOwners.has(state))throw new TypeError("Original first-round intro controller required");
-  if(worldRan!==true||state.opened||!readActorStates(actors))return record(state);
+  if(worldRan!==true||state.opened||!readActorStates(actors,state.profiles))return record(state);
   if(actors.some(a=>a.actionState===60))return record(state);
   if(state.roundFlow){
     const round=finishStockRoundWorld(state.roundFlow,{worldRan:true,startControllerReady:true});
@@ -131,7 +134,7 @@ export function advanceStockFirstRoundIntroController(state,{worldRan=false,acto
     case 3:{
       const seat=state.step===1?1:2;
       return put(introOwners,state,{...common,step:state.step+1,hold:so.postIntroHold,waitingSeat:seat},
-        [mk("actor-intro",seatIntro[seat])]);
+        [mk("actor-intro",state.profiles[seat])]);
     }
     case 4:
       return put(introOwners,state,{...common,step:5,hold:so.cameraResumeHold,focusSeat:null},[mk("camera-resume-intro")]);

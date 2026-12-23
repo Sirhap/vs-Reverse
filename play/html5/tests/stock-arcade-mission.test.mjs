@@ -40,12 +40,14 @@ test('continue penalty is clamped; accepting reselects at the same index with ac
  const zero=chooseStockArcadeContinue(noteStockArcadeResult(continued,{winner:2,score:2000}),true);assert.equal(zero.score,0);
 });
 
-test('only the actual first-stage Naruto draw can enter the arcade loader, never a map-confirm or copied mission',()=>{
+test('only an actual original first-stage village draw can enter the arcade loader, never a map-confirm or copied mission',()=>{
  const start=createStockSelectionLoadingTransfer(20),vs=createStockSelectionLoadingTransfer(22);
  const naruto=createStockSingleArcade(catalog,first,()=>0);
- for(const run of [{...naruto},createStockSingleArcade(catalog,first,()=>.5),createStockSingleArcade(catalog,first,()=>.99),
+ for(const run of [{...naruto},
      createStockSingleArcade(catalog,{...first,assist:'garra'},()=>0),noteStockArcadeResult(naruto,{winner:1})])
    assert.equal(beginStockArcadeLoadingTransfer(start,run).state,start);
+ for(const r of [.5,.99]){const run=createStockSingleArcade(catalog,first,()=>r),t=beginStockArcadeLoadingTransfer(start,run).state;
+  assert.equal(t.choice.mission,run);assert.equal(t.choice.fighters[1],run.p2.fighter);}
  const correct=beginStockArcadeLoadingTransfer(start,naruto).state;
  assert.equal(correct.choice.mission,naruto);assert.equal(correct.phase,'to-loading');assert.equal(beginStockArcadeLoadingTransfer(vs,naruto).state,vs);
  assert.equal(beginStockSelectionLoadingTransfer(start,{type:'map-confirm',mode:20,...correct.choice}).state,start);

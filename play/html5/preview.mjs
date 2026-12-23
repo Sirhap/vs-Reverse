@@ -1624,6 +1624,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
             postLocal.roundSound.destroy();postLocal.ko?.audio.destroy();postLocal.result?.dispose();
           });
           const cpuFlowApi=cpuFlow&&!cpuContinuous?await import("./core/stock-cpu-opening-trial.mjs"):null;
+          const candidateIntro=prepareCpu?await import("./core/stock-arcade-candidate-intro.mjs"):null;
           const arcadeLevel1=prepareCpu?await import("./core/stock-arcade-level1-neutral.mjs"):null;
           const cpuContinuousApi=cpuContinuous?await import("./core/stock-cpu-live-neutral.mjs"):null;
           const cpuFlowAudio=cpuFlow?audioFactory.createLocalRoundAudio({58:narutoEffect.audio.swing,3:narutoEffect.audio.hit},[58,3],volumePrefs?{getSfxGain}:undefined):null;
@@ -1712,6 +1713,10 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
           withClock(priorClock,thirdExit=null,entryMode=null,cpuBout=null){return {script,
             open(handoff){
               const initialArcade=entryMode===20,postLocalSeries=entryMode==="post21",initialLocal=entryMode===21,initialCpu=cpuFlow&&!initialLocal&&!postLocalSeries&&!initialArcade;
+              if(initialArcade&&handoff.resources?.p2?.candidate)return candidateIntro.mountStockArcadeCandidateIntro({
+                ...handoff,canvas,ctx,poses,takes,hud,opening,roundBuffers,drawTransition:transition.paint,getMusicGain,getSfxGain,
+                fightTime:loadStockFightTime(homeStorage),life:handoff.life,
+              });
               const completedSeriesExit=thirdExit?.()??null;
               if(thirdExit&&!completedSeriesExit)return false;
               const primary=thirdExit===null&&!postLocalSeries&&!cpuBout;

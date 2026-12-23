@@ -10,7 +10,7 @@ const bad=process.env.BVN_ARCADE_BAD??"",ninja=process.env.BVN_ARCADE_NINJA==="1
 try{
  let homeReturned=false,postResult=false;
  const c=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:"block"}),p=await c.newPage(),errors=[];
- p.on("pageerror",e=>errors.push(e.message));if(bad)await c.route("**/assets/"+({chunk:"stock-arcade-tutorial/frames-068.json",manifest:"stock-arcade-tutorial/manifest.json",mission:"stock-arcade/mission.json",village:"muyecun/stage.json",sai:"stock-sai-speed/manifest.json",continue:"stock-arcade-continue/gameover.wav",winner:"stock-arcade-winner/win.mp3"}[bad]),r=>r.abort());
+ p.on("pageerror",e=>errors.push(e.message));if(bad)await c.route("**/assets/"+({chunk:"stock-arcade-tutorial/frames-068.json",manifest:"stock-arcade-tutorial/manifest.json",mission:"stock-arcade/mission.json",village:"muyecun/stage.json",sai:"stock-sai-speed/manifest.json",continue:"stock-arcade-continue/gameover.wav",winner:"stock-arcade-winner/win.mp3",candidate:"*sakura-arcade-actor/manifest.json",candidatebgm:"fight-bgm/sasuke.mp3"}[bad]),r=>r.abort());
  await c.addInitScript(()=>{window.arcSound=[];window.winCues=[];const start=AudioBufferSourceNode.prototype.start,stop=AudioBufferSourceNode.prototype.stop;
   AudioBufferSourceNode.prototype.start=function(...a){if([107712,459072].includes(this.buffer?.length))window.winCues.push([this.buffer.length,this.loop,performance.now()]);if(this.loop)window.arcSound.push(["start",this.buffer.sampleRate,this.buffer.length]);return start.apply(this,a);};
   AudioBufferSourceNode.prototype.stop=function(...a){if(this.loop)window.arcSound.push(["stop",this.buffer.sampleRate,this.buffer.length]);return stop.apply(this,a);};
@@ -51,6 +51,8 @@ try{
        if(c==="dash")return 0;if(c==="player"||c==="time")return .9;
        const r=window.bvnLocalDuelEvidence?.rows.at(-1);return r&&r.p2.actionState===0&&Math.abs(r.p1.x-r.p2.x)<190?.04:.9;};
    },combat);
+   const musicDraw=process.env.BVN_ARCADE_MUSIC_DRAW;
+   if(musicDraw!=null)await p.evaluate(d=>{const normal=Math.random;Math.random=()=>{if(!Error().stack.includes("stock-arcade-candidate-intro"))return normal();Math.random=normal;return Number(d);};},musicDraw);
    if(sample!=null)await p.evaluate(d=>{const normal=Math.random;Math.random=()=>{if(!Error().stack.includes("initSingle"))return normal();Math.random=normal;return Number(d);};},sample);
    await tap(40,125);w=await wait(w=>w.a?.mission,"true mission");
    const mission=w.a.mission;assert.equal(mission.p1.fighter,id);assert.equal(mission.p1.assister,"kon");assert.equal(mission.index,0);
@@ -160,7 +162,7 @@ try{
                 w=await wait(w=>w.a.phase==="active","actual fresh replay opens");
                 const fresh=await p.evaluate(()=>window.bvnLocalDuelEvidence.rows.at(-1));assert.equal(await p.evaluate(()=>window.bvnLocalDuelEvidence.musicStarted),true);assert.equal(fresh.round??fresh.origin?.round??1,1);homeReturned=true;
               }else{
-                w=await wait(w=>w.a.phase==="mission-boundary","whole pool sampled again on reselect");assert.equal(w.a.mission.p2.fighter,"sasuke");
+                w=await wait(w=>w.a.phase==="candidate-intro-boundary","whole pool sampled again on reselect");assert.equal(w.a.mission.p2.fighter,"sasuke");
               }
               assert.equal(w.a.mission.score,0);assert.equal(w.a.mission.index,0);assert.equal(w.a.series,null);
             }
@@ -171,6 +173,29 @@ try{
       if(!postResult)assert(w.notice.includes("尚未接入"));
     }
     if(!postResult)assert(w.s.transfer.rows.some(r=>r.phase==="awaiting-loading-build"));assert(!w.s.events.some(e=>e.type==="init-map"));
+   }else if(!ninja){
+    w=await wait(w=>["candidate-intro","loading-failed"].includes(w.a?.phase),"actual candidate resource loading");
+    const l=w.s.loading,r=w.s.qualifiedLoading.receipts;
+    if(bad==="candidate"||bad==="candidatebgm"){assert.equal(w.a.phase,"loading-failed");assert.equal(l.completed,bad==="candidate"?1:5);assert.equal(w.a.loaded,null);}
+    else{
+      assert.equal(w.a.phase,"candidate-intro");assert.equal(l.completed,6);
+      if(process.env.BVN_ARCADE_CANDIDATE_SHOT){
+        for(let i=0;i<220;i++){const s=await p.evaluate(()=>window.bvnStockCandidateIntro);if(s?.seat===2&&s.cast[1].frame>= (mission.p2.fighter==="sasuke"?897:1025))break;await p.clock.runFor(60);}
+        await p.screenshot({path:process.env.BVN_ARCADE_CANDIDATE_SHOT});
+      }
+      w=await wait(w=>w.a.phase==="candidate-intro-boundary","actual candidate completes its own authored intro");const s=await p.evaluate(()=>window.bvnStockCandidateIntro);
+      assert.deepEqual(s.cast.map(a=>a.id),["ichigo",mission.p2.fighter]);assert(s.finished&&s.hud&&s.opening&&!s.playable);
+      assert.deepEqual(s.events.filter(e=>e.type==="intro-idle").map(e=>[e.id,e.sourceFrame,e.idleChildFrame]),[["ichigo",922,3],[mission.p2.fighter,mission.p2.fighter==="sakura"?1078:950,3]]);
+      assert.deepEqual(s.events.filter(e=>e.type==="intro-sound").map(e=>[e.frame,e.samples]),mission.p2.fighter==="sakura"?[[871,49737],[1022,41472]]:[[871,49737]]);
+      assert.equal(s.clock,60);assert.deepEqual(s.cast.map(a=>a.y),[570,570]);if(mission.p2.fighter==="sasuke")assert.equal(s.music,"sasuke");else if(musicDraw!=null)assert.equal(s.music,Number(musicDraw)>.7?"map":"sakura");
+      console.log(JSON.stringify({id:s.id,events:s.events,music:s.music,hud:s.hud,playable:s.playable}));
+      assert.deepEqual(r.slice(0,5).map(x=>x.id),["ichigo",mission.p2.fighter,"kon","sai","muyecun"]);
+      assert.deepEqual(r[1].roles,["idle","walk","first-j","intro","faces"]);
+      const name=mission.p2.fighter==="sasuke"?"sasuke.mp3":"naruto.mp3";
+      assert.deepEqual(r[5].tracks.map(t=>[t.id,t.url,t.rate]),[["ichigo","assets/bgm/ichigo.mp3",1],[mission.p2.fighter,"assets/bgm/"+name,mission.p2.fighter==="sakura"?.7:1],["map","assets/bgm/village.mp3",1]]);
+      assert.equal(w.a.mission.index,0);assert.equal(w.a.loaded.jobs,6);assert.equal(w.a.series,null);
+    }
+    console.log(JSON.stringify({candidate:mission.p2.fighter,phase:w.a.phase,jobs:l.completed,tracks:r[5]?.tracks,notice:w.notice}));
    }else{
    assert(!w.s.events.some(e=>["init-map","load-game","build-game"].includes(e.type)));assert(w.notice.includes("尚未接入"));assert(!w.s.loading);assert.equal(w.s.phase,"arcade-pending");
    }

@@ -8,7 +8,7 @@ import {
 } from "./stock-settlement-stage.mjs";
 import {isStockMode40MapConfirmation} from "./stock-map-select-state.mjs";
 
-import {isStockArcadeNarutoFirstStage} from "./stock-arcade-mission.mjs";
+import {isStockArcadeVillageFirstStage} from "./stock-arcade-mission.mjs";
 const frozen = Object.freeze;
 const result = (state, events = []) => frozen({ state, events: frozen(events) });
 const change = (state, values) => frozen({ ...state, ...values });
@@ -25,7 +25,7 @@ export function createStockSelectionLoadingTransfer(mode=21) {
 
 // Mode20 has no map-confirm event: it transfers straight from the selected mission.
 export function beginStockArcadeLoadingTransfer(state, mission) {
-  if(state.mode!==20||state.phase!=="map"||!isStockArcadeNarutoFirstStage(mission))return result(state);
+  if(state.mode!==20||state.phase!=="map"||!isStockArcadeVillageFirstStage(mission))return result(state);
   const choice=frozen({mapId:mission.map,fighters:frozen([mission.p1.fighter,mission.p2.fighter]),
     assists:frozen([mission.p1.assister,mission.p2.assister]),mission});
   const {state:overlay}=applyStockResultTransitionCue(state.overlay,{type:"transition-in"});

@@ -27,7 +27,8 @@ import {isVerifiedOriginalMode40JianchangPack} from "./original-mode40-jianchang
 import {isVerifiedOriginalMode40LiuhunjiePack} from "./original-mode40-liuhunjie-resources.mjs";
 import { isVerifiedOriginalMode21XianshiPack } from "./original-mode21-xianshi-resources.mjs";
 import { isVerifiedOriginalFightBgmTrack, getOriginalFightBgmBuffer } from "./original-stock-fight-bgm.mjs";
-import {isStockArcadeNarutoFirstStage} from "./stock-arcade-mission.mjs";
+import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
+import {isStockArcadeVillageFirstStage} from "./stock-arcade-mission.mjs";
 import { isStockReceiptedLoadingReady } from "./stock-initial-loading-state.mjs";
 
 import {isVerifiedOriginalMode22IchigoGroundU} from "./original-mode22-ichigo-ground-u.mjs";
@@ -77,6 +78,7 @@ function isDrawable(packed,id){
 }
 
 function validateFighterPacks(id,packs){
+  if(id==="sakura"||id==="sasuke")return isOriginalArcadeCandidateEntry(packs?.candidate,id);
   if(id==="rukia")return isOriginalRukiaTrainingResource(packs?.rukia);
   if(!Object.hasOwn(roleIds,id)||!packs)return false;
   for(const key of ["walk","jump","basic","reciprocal"]){
@@ -156,7 +158,7 @@ export function isVerifiedStockFighterLoadingReceipt(receipt){
 // pre-existing packs owned by another battle or view.
 export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks,loadSaiPacks,loadGarraPacks,loadMapPack,loadBgmTrack,onCallback,onBoundary,mode=21,mission=null}={}){
   const secondStage=mode===20&&isStockArcadeWinnerNextStage(mission);
-  if(![20,21,22,40].includes(mode)||(mode===20&&!secondStage&&!isStockArcadeNarutoFirstStage(mission)))throw new TypeError("Original executor mode required");
+  if(![20,21,22,40].includes(mode)||(mode===20&&!secondStage&&!isStockArcadeVillageFirstStage(mission)))throw new TypeError("Original executor mode required");
   if(typeof loadFighterPacks!=="function"||(loadKonPacks!=null&&typeof loadKonPacks!=="function")||
       (loadGarraPacks!=null&&typeof loadGarraPacks!=="function")||(loadMapPack!=null&&typeof loadMapPack!=="function")||
       (loadBgmTrack!=null&&typeof loadBgmTrack!=="function")||typeof onCallback!=="function"||typeof onBoundary!=="function"){
@@ -165,13 +167,21 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
   const controller=new AbortController(), retained=new Set(), seen=new WeakSet(), receipts=[], handled=[], handledJobs=[];
   let active=null,stopped=null,queueTotal=null,fighterDispatched=0,assistDispatched=0,mapDispatched=0;
   let bgmDispatched=0,bgmTracksDispatched=0,claimed=false;
-  const admittedFighter=job=>job.id===fixedSeatIdentity[job.seat]||(mode===40&&job.seat===1&&job.id==="rukia");
+  const admittedFighter=job=>mode===20?job.id===(job.seat===1?mission.p1.fighter:mission.p2.fighter):job.id===fixedSeatIdentity[job.seat]||(mode===40&&job.seat===1&&job.id==="rukia");
   const soundLineup=()=>receipts[0]?.id==="rukia"?rukiaBgmLineup:mode===40&&receipts[4]?.id==="jianchang"?windLineup:villageStage(receipts[4]?.id)?villageLineup:cityLineup;
+  // Leave unrelated mode/map sound selection intact; only a signed first-stage candidate differs.
+  const encounterSoundLineup=()=>{
+    const id=receipts[1]?.id;
+    if(mode===20&&!secondStage&&["sakura","sasuke"].includes(id))return Object.freeze([cityLineup[0],
+      Object.freeze({id,url:id==="sakura"?"assets/bgm/naruto.mp3":"assets/bgm/sasuke.mp3",rate:id==="sakura"?.7:1}),villageLineup[2]]);
+    return soundLineup();
+  };
   function retain(pack,keep){
     if(keep)retained.add(pack);
     else if(!retained.has(pack))pack.dispose?.();
   }
   function release(packs,{keep=false,isGarra=false,isMap=false}={}){
+    if(isOriginalArcadeCandidateEntry(packs?.candidate)){retain(packs.candidate,keep);return;}
     if(isTrainingSaiResources(packs)){retain(packs,keep);return;}
     if(isOriginalRukiaTrainingResource(packs?.rukia)){retain(packs.rukia,keep);return;}
     if(isMap){
@@ -264,7 +274,7 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
       isKon?{id:job.id,seat:job.seat,scope:"stock-kon-assist-resources",roles:konRoles}:
       isGarra?{id:job.id,seat:job.seat,scope:"stock-garra-assist-resources",roles:garraRoles}:
       isMap?{id:job.id,seat:null,scope:`stock-${job.id}-stage-resources`,roles:mapRoles}:
-      {id:job.id,seat:job.seat,scope:"stock-native-actor-resources",roles:roleIds[job.id]});
+      {id:job.id,seat:job.seat,scope:"stock-native-actor-resources",roles:isOriginalArcadeCandidateEntry(packs?.candidate,job.id)?Object.freeze(["idle","walk","first-j","intro","faces"]):roleIds[job.id]});
     completeResource(job,receipt,isSai?ownedSaiRecords:isKon?ownedKonRecords:isGarra?ownedGarraRecords:isMap?ownedMapRecords:ownedRecords,packs);
   }
   function dispatch(event){
@@ -291,7 +301,7 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
     }
     let load=loadFighterPacks;
     if(job.kind==="fight-bgm"){
-      const bgmLineup=soundLineup();
+      const bgmLineup=encounterSoundLineup();
       if(!loadBgmTrack||!isVerifiedStockMapLoadingReceipt(receipts[4])||!canonicalBgmJob(job,bgmLineup)){
         stop(job,"bgm-not-ported");
         return true;
@@ -338,7 +348,7 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
   function takeReady(loading){
     if(claimed||controller.signal.aborted||stopped||active||loading?.phase!=="ready-boundary"||
       loading.mode!==mode||loading.completed!==6||loading.total!==6||loading.activeJob!==null||
-      (loading.fighters?.length!==2||loading.fighters[0]!==receipts[0]?.id||loading.fighters[1]!=="naruto")||(loading.assists?.length!==2||loading.assists[0]!==receipts[2]?.id||loading.assists[1]!==receipts[3]?.id)||!playableMap(loading.mapId,mode,loading.fighters?.[0])||loading.mapId!==receipts[4]?.id||
+      (loading.fighters?.length!==2||loading.fighters[0]!==receipts[0]?.id||loading.fighters[1]!==receipts[1]?.id)||(loading.assists?.length!==2||loading.assists[0]!==receipts[2]?.id||loading.assists[1]!==receipts[3]?.id)||!playableMap(loading.mapId,mode,loading.fighters?.[0])||loading.mapId!==receipts[4]?.id||
       receipts.length!==6||handled.length!==6||!isVerifiedStockFighterLoadingReceipt(receipts[0])||
       !isVerifiedStockFighterLoadingReceipt(receipts[1])||!(isVerifiedStockKonLoadingReceipt(receipts[2])||mode===40&&ownedSaiRecords.has(receipts[2]))||
       !(mode===20?ownedSaiRecords.has(receipts[3]):isVerifiedStockGarraLoadingReceipt(receipts[3]))||!isVerifiedStockMapLoadingReceipt(receipts[4])||
@@ -352,9 +362,9 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
     const [p1,p2,assist1,assist2,map,bgm]=handled;
     const garra=mode===20?null:assist2,enemySai=mode===20?assist2:null;
     const sai=ownedSaiRecords.has(receipts[2])?assist1:null,kon=sai?null:assist1;
-    if(p1.walk===p2.walk||p1.jump===p2.jump||!validateFighterPacks(loading.fighters[0],p1)||!validateFighterPacks("naruto",p2)||
+    if(p1.walk===p2.walk||p1.jump===p2.jump||!validateFighterPacks(loading.fighters[0],p1)||!validateFighterPacks(loading.fighters[1],p2)||
       !(sai?isTrainingSaiResources(sai):validateKonPacks(kon))||!(enemySai?isTrainingSaiResources(enemySai):validateGarraPacks(garra))||!mapVerified(map)||
-      !soundLineup().every((track,i)=>isVerifiedOriginalFightBgmTrack(bgm[i])&&sameTrack(bgm[i],track)))return null;
+      !encounterSoundLineup().every((track,i)=>isVerifiedOriginalFightBgmTrack(bgm[i])&&sameTrack(bgm[i],track)))return null;
     const ownership=[...retained];
     const granted=Object.freeze({mode,p1,p2,kon,...(sai?{sai}:{}),...(enemySai?{enemySai,mission}:{garra}),map,bgm,
       dispose(){if(ownedBattleResources.delete(granted))for(const pack of ownership)pack.dispose?.();}});

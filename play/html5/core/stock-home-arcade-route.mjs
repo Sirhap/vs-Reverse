@@ -5,9 +5,10 @@ import {createHomeArcadeContinue} from "./stock-home-arcade-continue.mjs";
 import {createStockCharacterSelectAudio} from "./stock-character-select-audio.mjs";
 import {loadOriginalArcadeTutorial} from "./original-stock-arcade-tutorial.mjs";
 import {createStockArcadeTutorial} from "./stock-arcade-tutorial-preview.mjs";
-import {loadOriginalArcadeMission,createStockSingleArcade,isStockArcadeNarutoFirstStage,noteStockArcadeResult,resumeStockArcadeSelection} from "./stock-arcade-mission.mjs";
+import {loadOriginalArcadeMission,createStockSingleArcade,isStockArcadeNarutoFirstStage,isStockArcadeCandidateFirstStage,noteStockArcadeResult,resumeStockArcadeSelection} from "./stock-arcade-mission.mjs";
 import {isStockArcadeSeriesExit} from "./stock-rematch-time-result-runtime.mjs";
 import {createNativeLoop} from "./native-loop.mjs";
+import {loadStockFighterLife} from "./stock-fighter-life.mjs";
 import {loadStockCpuLevel} from "./stock-cpu-level-pref.mjs";
 import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
 export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,returnLogo,getBattle,getMusicGain,getSfxGain}){
@@ -55,9 +56,10 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
           if(!resources){phase="loading-failed";boundary("首关加载未通过校验，未进入战斗。");return;}
           phase="loaded-boundary";loaded=Object.freeze({jobs:receipts.length,spawn:[resources.map.stage.p1pos,resources.map.stage.p2pos],
             floorCount:resources.map.stage.floors.length,hpRate:mission.hpRate,enemyAttackRate:mission.attackRate});
-          const host=reselect?repeatBattle:getBattle?.();
-          if(host){phase="to-intro";return {...host,open(args){return host.open({...args,onBuilt(){
-            args.onBuilt();phase="intro";
+          const candidate=isStockArcadeCandidateFirstStage(mission),host=reselect?repeatBattle:getBattle?.();
+          if(candidate&&!host){phase="candidate-loaded";boundary("首关角色素材已载入，登场组件未就绪，未进入实战。");return;}
+          if(host){phase="to-intro";return {...host,open(args){return host.open({...args,...(candidate?{life:loadStockFighterLife(()=>globalThis.localStorage),audioContext:post.audioContext}:{}),onBuilt(){
+            args.onBuilt();phase=candidate?"candidate-intro":"intro";if(candidate)notice("木叶村首关：角色登场。");
           },onArcadeStageBuilt(dispose){releaseBattle=dispose;},onArcadeResult(receipt,score){
             if(!isStockArcadeSeriesExit(receipt,mission))return;
             const activeMission=mission;
@@ -88,6 +90,7 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
           },onArcadeCombatBoundary(reason){
             phase="combat-boundary";boundary(reason==="contact"?"首关已产生真实命中。后续战斗尚未接入。":"首关到达尚未接入的动作，已暂停。");
           },onArcadeRoundOpen(active){
+            if(candidate){phase="candidate-intro-boundary";boundary("木叶村首关："+contents.grid.slots.find(r=>r.id===mission.p2.fighter).name+"已登场。原版回合开场已结束，该角色实战尚未接入。");return;}
             if(active){phase="active";notice("木叶村首关：可移动、普通攻击，先赢两回合获胜。");return;}
             phase="round-open-boundary";boundary("木叶村首关登场结束，尚未接入本关实战操作。");
           }});}};}
@@ -95,8 +98,8 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
         },onArcadeChoice(choice){
           const pick={...choice,aiLevel:loadStockCpuLevel(()=>globalThis.localStorage),keyMode:1};
           mission=reselect?resumeStockArcadeSelection(reselect,pick):createStockSingleArcade(catalog,pick);phase="mission-boundary";
-          if(isStockArcadeNarutoFirstStage(mission)){
-            if(laneLoading){post.prepare();winner.prepare();phase="loading";return mission;}
+          if(isStockArcadeNarutoFirstStage(mission)||isStockArcadeCandidateFirstStage(mission)){
+            if(laneLoading){if(isStockArcadeNarutoFirstStage(mission)){post.prepare();winner.prepare();}phase="loading";return mission;}
             phase="loading-failed";boundary("首关加载画面未通过校验，未进入战斗。");return;
           }
           const name=(grid,id)=>grid.slots.find(t=>t.id===id)?.name??id;

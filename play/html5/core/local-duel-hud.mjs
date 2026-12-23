@@ -4,7 +4,9 @@ const n = v => Math.max(0, Math.min(1, v));
 const blend = (old, target, fall, rise, threshold) =>
   Math.abs(target - old) <= threshold ? target : old + (target - old) * (old > target ? fall : rise);
 
-export function createLocalDuelHud(pack) {
+import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
+export function createLocalDuelHud(pack,{candidate=null}={}) {
+  if(candidate!==null&&!isOriginalArcadeCandidateEntry(candidate))throw TypeError("Verified HUD opponent required");
   if (pack?.state !== "verified" || !pack.manifest?.assets || !pack.images) {
     throw new TypeError("An authenticated original HUD pack is required");
   }
@@ -21,13 +23,15 @@ export function createLocalDuelHud(pack) {
   // with the corresponding original frame edge.
   const portraitLayers = new Map();
   if (typeof OffscreenCanvas === "function") {
-    for (const id of ["ichigo", "naruto"]) {
+    for (const id of ["ichigo", candidate?.id??"naruto"]) {
       const canvas = new OffscreenCanvas(110, 70);
       const ctx = canvas.getContext("2d");
       if (!ctx) throw new Error("Could not compose authentic HUD masks");
       const margin = 3;
       for (const idKey of ["portrait-back", "portrait-" + id, "portrait-mask"]) {
-        const a = assets.get(idKey), image = pack.images[idKey];
+        const useCandidate=candidate&&idKey==="portrait-"+candidate.id;
+        // All role faces use the original unshifted facebar slot inside #113.
+        const a=useCandidate?{origin:{x:0,y:0}}:assets.get(idKey),image=useCandidate?candidate.face("bar"):pack.images[idKey];
         if (!a || !image) throw new Error("Missing HUD portrait layer: " + idKey);
         ctx.globalCompositeOperation = idKey === "portrait-mask" ? "destination-in" : "source-over";
         ctx.drawImage(image, a.origin.x + margin, a.origin.y + margin);
