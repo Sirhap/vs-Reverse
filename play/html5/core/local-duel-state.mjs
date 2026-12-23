@@ -1,4 +1,4 @@
-import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
+import {isRoundCandidate} from "./stock-arcade-round-candidate.mjs";
 // Original-order local pair world shared by independent capabilities. Each
 // actor controller receives exactly one sampled input and one world callback.
 // Offscreen phase ordering is explicit so a second player's input is not
@@ -13,7 +13,7 @@ const emptyInput = Object.freeze({ left: false, right: false, up: false, down: f
 
 export function createLocalDuel({ createActor, candidateEntry=null, fightTime = 60, mode = 21, mode22Life, stage = XIANSHI_STAGE }) {
   const p1 = createActor("ichigo", { ...stage.p1pos, facing: 1, slot: "p1" });
-  if(candidateEntry&&(mode!==20||!isOriginalArcadeCandidateEntry(candidateEntry)))throw new TypeError("Signed Arcade opponent required");
+  if(candidateEntry&&(mode!==20||!isRoundCandidate(candidateEntry)))throw new TypeError("Signed Arcade opponent required");
   const p2 = createActor(candidateEntry?.id??"naruto", { ...stage.p2pos, facing: -1, slot: "p2" });
   return {
     p1, p2, mode,

@@ -3,7 +3,7 @@
 // It does not run movement, the HUD card, the timer, or the existing duel.
 
 import {claimArcadeCandidateHit} from "./stock-arcade-candidate-strike.mjs";
-import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
+import {isRoundCandidate,isForestRoundCandidate,isMatchingForestEnrollment} from "./stock-arcade-round-candidate.mjs";
 import {isStockArcadeCandidateFirstStage,isStockArcadeNarutoFirstStage} from "./stock-arcade-mission.mjs";
 import { isZeroHpGuardSurvivor } from "./stock-guard.mjs";
 import { isGetsugaZeroHpSurvivor } from "./stock-ichigo-ground-u-guard.mjs";
@@ -25,6 +25,9 @@ const fighters = Object.freeze({
 });
 // The outer F2 actors are independent; numbers refer to their own SWF namespace.
 const candidateFighters = Object.freeze({
+  lee: profile({actorSymbol:472,heavy:3,hurt:987,hurtShape:Object.freeze([443,443,445,445,445,445,445,445]),bounce:1015,bounceShape:447,down:1024,downShape:451,deathVoiceId:1,win:{first:1158,stop:1180}}),
+  neji: profile({actorSymbol:539,heavy:3,hurt:962,hurtShape:Object.freeze([495,495,497,497,497,497,497,497]),bounce:990,bounceShape:499,down:999,downShape:503,deathVoiceId:null,win:{first:1158,stop:1172}}),
+  kakashi: profile({actorSymbol:642,heavy:3,hurt:1164,hurtShape:Object.freeze([530,530,532,532,534,534,534,534]),bounce:1193,bounceShape:549,down:1200,downShape:551,deathVoiceId:null,win:{first:1329,stop:1351}}),
   sakura: profile({ actorSymbol:629, heavy:2, hurt:932, hurtShape:Object.freeze([538,538,540,540,542,542,542,542]),
     bounce:961,bounceShape:557,down:968,downShape:559,deathVoiceId:null,unusedLose:1127,
     win:{first:1097,stop:1119,soundFrame:1100,soundId:589} }),
@@ -64,7 +67,7 @@ export const STOCK_NORMAL_J_KO_SOURCE = Object.freeze({
 const field = Object.freeze({ startState: 21, downState: 23, deadState: 30 });
 const owned = new WeakSet();
 export const ownsStockNormalJKo = (state,mode,mission,entry) => owned.has(state)&&state.mode===mode&&
-  (!state.candidateEntry||state.mission===mission&&state.candidateEntry===entry&&isOriginalArcadeCandidateEntry(entry));
+  (!state.candidateEntry||state.mission===mission&&state.candidateEntry===entry&&isRoundCandidate(entry));
 
 function actorProfile(actor) {
   if (!actor || typeof actor.fighterId !== "string" || !Object.hasOwn(fighters, actor.fighterId)) return null;
@@ -118,20 +121,36 @@ export function beginStockNormalJKo(input) {
 
 // Candidate admissions are issued ONLY by the matching signed strike; passing a JS hitVO
 // and hp==0, or using another roll, never creates a result for these fighters.
-export function beginArcadeCandidateGroundKo({mission,entry,hit,victim,attacker,autoEndRoundAble,endLocked,isTimerOver,allowLoseHPBefore}={}){
-  if(!isStockArcadeCandidateFirstStage(mission)||!isOriginalArcadeCandidateEntry(entry,mission.p2.fighter)||
+export function beginArcadeCandidateGroundKo({mission,entry,resources,receipts,hit,victim,attacker,autoEndRoundAble,endLocked,isTimerOver,allowLoseHPBefore}={}){
+  const forest=isForestRoundCandidate(entry,mission?.p2?.fighter);
+  const floor=victim?.platformContact;
+  const supported=forest&&isMatchingForestEnrollment(mission,entry,resources,receipts)&&floor&&resources.map.stage.floors.includes(floor)&&
+    [attacker,victim].every(a=>a?.platformContact===floor&&a.grounded===true&&a.isTouchBottom===false&&a.inAir===false&&a.y===floor.y&&a.x>floor.xFrom&&a.x<floor.xTo);
+  if(!(forest?supported:isStockArcadeCandidateFirstStage(mission)&&isRoundCandidate(entry,mission.p2.fighter))||
     entry.id==="sakura"&&!entry.actor.reactions||autoEndRoundAble!==true||endLocked!==false||isTimerOver!==false||allowLoseHPBefore!==true||
     !hit||!attacker||!victim||hit.target!==victim.id||hit.attacker!==attacker.id||hit.attacker===hit.target||
     ![entry.id,"ichigo"].includes(hit.attacker)||![entry.id,"ichigo"].includes(hit.target)||
     victim.alive!==true||victim.hp!==hit.hpBefore||!(victim.hp>0)||hit.hpAfter!==0||hit.power<victim.hp||
     hit.hitVO?.hurtType!==0||hit.hitVO.hity!==0||![1,2].includes(hit.hitVO.hitType)||
-    victim.isTouchBottom!==true||victim.isTouchSide!==hit.wall||victim.y!==570||attacker.y!==570||
+    !forest&&(victim.isTouchBottom!==true||victim.y!==570||attacker.y!==570)||victim.isTouchSide!==hit.wall||
+    forest&&(![attacker,victim].every(a=>a.heavy===3&&a.actorSymbol===(a.id==="ichigo"?642:candidateFighters[a.id]?.actorSymbol))||
+      // This branch verifies a supported platform KO, not flight after a platform edge.
+      !staysOnFloor(victim,hit,floor))||
     attacker.actorSymbol!==(candidateFighters[attacker.id]??fighters.ichigo).actorSymbol||
     (victim.heavy!==undefined&&candidateFighters[victim.id]&&victim.heavy!==candidateFighters[victim.id].heavy)||
     !claimArcadeCandidateHit(hit,mission,entry,victim))return null;
   const seat=attacker.id==="ichigo"?1:2;
   return makeGroundDeath(20,{fighterId:attacker.id,seat},{fighterId:victim.id,seat:3-seat},hit.hitVO,
-    {x:hit.pushX,y:0},candidateFighters[victim.id]??fighters.ichigo,{mission,candidateEntry:entry});
+    {x:hit.pushX,y:0},candidateFighters[victim.id]??fighters.ichigo,{mission,candidateEntry:entry,...(forest?{forestStage:resources.map.stage}:{})});
+}
+function staysOnFloor(victim,hit,floor){
+  const hold=Math.max(4,Math.round(hit.hurtTime/1000*30)+3)+1;
+  let x=victim.x,v=hit.pushX;
+  for(let i=1;i<=2*(hold+4);i++){
+    x+=v*.5;if(x<=floor.xFrom||x>=floor.xTo)return false;
+    v=Math.sign(v)*Math.max(0,Math.abs(v)-(i<=2*hold ? .1 : 2));
+  }
+  return true;
 }
 function makeGroundDeath(mode,attacker,victim,source,velocity,b,extra={}){
   // Controller lost raw HP, dispatched DIE, and then entered normal hurt.

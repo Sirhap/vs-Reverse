@@ -1,6 +1,6 @@
 import {ownsBattleTimeout} from "./battle-clock.mjs";
 import {createCandidateRoundWinner,advanceCandidateRoundWinner} from "./stock-arcade-candidate-round-actors.mjs";
-import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
+import {isRoundCandidate,isForestRoundCandidate,isMatchingForestEnrollment} from "./stock-arcade-round-candidate.mjs";
 import {ownsNarutoZhao3Death} from "./stock-naruto-zhao3-death.mjs";
 import {createStockRoundFlow,advanceStockRoundNumber,advanceStockRoundUi,finishStockRoundWorld,readStockRoundFlow} from "./stock-round-flow.mjs";
 import {restartLocalDuelRound} from "./local-duel-state.mjs";
@@ -48,7 +48,7 @@ export function claimCompletedStockSeriesClock(receipt){
 
 // Existing signed result/transition controllers, with new mutable instances
 // scoped to the fresh rematch, including an explicit selector handoff.
-export function createStockRematchTimeResult({mode=21,mission=null,arcadeActors=null,candidateEntry=null,playCandidateBuffer=null,ending,victory,transition,roundUi,paintWinMarks=null,ko=null,allowCpuGroundJKo=false,allowCpuGetsugaChipKo=false,allowCpuSeriesReselect=false,returnSelector=false,allowLocalKoClockExit=false}){
+export function createStockRematchTimeResult({mode=21,mission=null,resources=null,receipts=null,arcadeActors=null,candidateEntry=null,playCandidateBuffer=null,ending,victory,transition,roundUi,paintWinMarks=null,ko=null,allowCpuGroundJKo=false,allowCpuGetsugaChipKo=false,allowCpuSeriesReselect=false,returnSelector=false,allowLocalKoClockExit=false}){
   if(mode===22&&(Boolean(ko)!==(allowCpuGroundJKo||allowCpuGetsugaChipKo)||returnSelector||allowLocalKoClockExit)) {
     throw new RangeError("Mode22 requires explicit KO admission and its matching runtime");
   }
@@ -56,7 +56,9 @@ export function createStockRematchTimeResult({mode=21,mission=null,arcadeActors=
     throw new RangeError("Valid explicit Mode22 Getsuga KO admission required");
   if(allowCpuGroundJKo&&mode!==22)throw new RangeError("Valid explicit Mode22 KO admission required");
   const canReselectCpu=mode===22&&allowCpuSeriesReselect===true;
-  if(candidateEntry&&(!isOriginalArcadeCandidateEntry(candidateEntry,mission?.p2?.fighter)||mode!==20||
+  const forest=isForestRoundCandidate(candidateEntry);
+  if(forest&&!isMatchingForestEnrollment(mission,candidateEntry,resources,receipts))throw new TypeError("Verified forest round enrollment required");
+  if(candidateEntry&&(!isRoundCandidate(candidateEntry,mission?.p2?.fighter)||mode!==20||
       typeof playCandidateBuffer!=="function"||typeof arcadeActors!=="function"||!ko))throw new TypeError("Verified candidate round playback required");
   let card=ending.core.createLocalDuelResult({mode,mission,candidateEntry});
   let transfer=transition.core.createStockResultTransition(),complete=false;
@@ -87,8 +89,9 @@ export function createStockRematchTimeResult({mode=21,mission=null,arcadeActors=
     (allowCpuGetsugaChipKo&&ownsStockGetsugaChipKo(death,22));
   function afterWorld(battle,world,worldRan,previous){
     if((mode===20||mode===22)&&battle.mode!==mode)return battle;
-    if(candidateEntry&&(!isOriginalArcadeCandidateEntry(candidateEntry,battle.p2?.id)||battle.arcadeMission!==mission||
-      battle.p1?.id!=="ichigo"||battle.phase==="time-over"&&!ownsBattleTimeout(battle.clock,battle.result)||battle.phase==="ko-result"&&battle.ko?.candidateEntry!==candidateEntry))return battle;
+    if(forest&&battle.stage!==resources.map.stage)return battle;
+    if(candidateEntry&&(!isRoundCandidate(candidateEntry,battle.p2?.id)||battle.arcadeMission!==mission||
+      battle.p1?.id!=="ichigo"||battle.phase==="time-over"&&!ownsBattleTimeout(battle.clock,battle.result)||battle.phase==="ko-result"&&(battle.ko?.candidateEntry!==candidateEntry||battle.ko?.forestStage&&battle.stage!==battle.ko.forestStage)))return battle;
     if(battle.phase==="ko-result"&&((mode===22&&(!ko||!ownsCpuKo(battle.ko)))||
         (mode===20&&!ownsStockNormalJKo(battle.ko,20,mission,candidateEntry))||(battle.ko?.mode!==undefined&&battle.ko.mode!==mode)))return battle;
     if(candidateEntry&&battle.phase==="ko-result"){
