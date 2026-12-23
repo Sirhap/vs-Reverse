@@ -1,11 +1,30 @@
 // fighter.xml neji/startFrame 1 → outer F2/#539. Two StartSounds on J1 F124; preserve ordering.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
-const pins=Object.freeze({motion:"ea34890f1e513b47032dff2b14de55e0966e1b07949253bdffbcd2304b11758b",
+const pins=Object.freeze({reactions:"e8ff2b799f5ff7735d181040b3004921db68702e97c92b76b0eb4f7e4ef1fe54",motion:"ea34890f1e513b47032dff2b14de55e0966e1b07949253bdffbcd2304b11758b",
  j1:"ddb758e441e2b9ed1f145075520ba65aeeab14cd4326b286fa3bfde2d4a4e401"}),owned=new WeakMap();
 export const isOriginalNejiMotion=pack=>owned.get(pack)==="motion";
 export const isOriginalNejiFirstJ=pack=>owned.get(pack)==="j1";
 export const loadOriginalNejiMotion=opts=>load("motion",opts);
 export const loadOriginalNejiFirstJ=opts=>load("j1",opts);
+export const loadOriginalNejiReactions=opts=>load("reactions",opts);
+export const isOriginalNejiReactions=pack=>owned.get(pack)==="reactions";
+// Presentation only. The hit controller supplies the current label and elapsed animation steps.
+function reactionPose(action,age){
+ if(!Number.isSafeInteger(age)||age<0)return null;
+ const p=(frame,child=0)=>({frame,child}),idle=age=>p(1,(age+2)%18+1);
+ switch(action){
+ case "hit":return p(962+Math.min(age,7));
+ case "fly":return p(975);
+ case "fall":return age<10?p(980+age):null;
+ case "bounce":return p(990);
+ case "down":return p(999);
+ case "rise":return age<8?p(1008+age):idle(age-8);
+ case "getup":return age<11?p(1030+age):idle(age-11);
+ case "win":return age<14?p(1158+age):p(1172,(age-14+1)%8+1);
+ case "lose":return p(1188+Math.min(age,20));
+ default:return null;
+ }
+}
 async function load(group,{signal}={}){
  const dir=new URL("../assets/stock-neji-"+group+"/",import.meta.url),images=new Map(),sounds=new Map();
  async function bytes(path,type,max,hash){const raw=await readWinnerAssetBytes(new URL(path,dir),type,max,{signal});if(await winnerDigest(raw)!==hash)throw Error("Neji pin");return raw;}
@@ -22,6 +41,13 @@ async function load(group,{signal}={}){
    if(buffer.sampleRate!==p.hz||buffer.length!==p.count||buffer.numberOfChannels!==1)throw Error("Neji cue size");
    sounds.set(+f,buffer);
   }
+  const startSounds=new Map();
+  for(const [frame,e] of Object.entries(m.envelopes??{})){
+   const source=sounds.get(m.cues[frame][0]),n=e.outPoint44===null?source.length:e.outPoint44*source.sampleRate/44100;
+   const buffer=new AudioBuffer({length:n,numberOfChannels:2,sampleRate:source.sampleRate}),raw=source.getChannelData(0);
+   for(const [c,v] of e.level.entries()){const dst=buffer.getChannelData(c);for(let i=0;i<n;i++)dst[i]=raw[i]*v/32768;}
+   startSounds.set(+frame,buffer);
+  }
   if(signal?.aborted)throw Error("cancelled");
   const [a,,,d,tx,ty]=m.outer,ox=tx/20,oy=ty/20,ax=a/65536,ay=d/65536;
   const get=f=>Number.isInteger(f)&&Object.hasOwn(m.rows,f)?m.rows[f]:null;
@@ -33,7 +59,18 @@ async function load(group,{signal}={}){
   }
   const p=Object.freeze({
    face(role){return Object.hasOwn(m.faces,role)?images.get(role)??null:null;},
-   sounds(frame){return owned.has(p)&&Number.isInteger(frame)?(m.cues[frame]??[]).map(id=>sounds.get(id)):[];},
+   ...(group==="reactions"?{
+    pose:(action,age)=>owned.has(p)?reactionPose(action,age):null,
+    // Controller voice channel guards BEFORE any RNG. One draw for the rate,
+    // one for KyoRandom.getRandomInArray. Hurt reaction StartSounds do not use this gate.
+    voice(role,{busy=false,rate=1,random=Math.random}={}){
+     if(!owned.has(p)||!Object.hasOwn(m.voices,role)||busy||!Number.isFinite(rate)||rate<0||rate>1||typeof random!=="function")return null;
+     const chance=random();if(!Number.isFinite(chance)||chance<0||chance>=1||chance>rate)return null;
+     const ids=m.voices[role],choice=random();if(!Number.isFinite(choice)||choice<0||choice>=1)return null;
+     return sounds.get(ids[Math.floor(choice*ids.length)])??null;
+    }
+   }:{}),
+   sounds(frame){if(owned.has(p)&&startSounds.has(frame))return [startSounds.get(frame)];return owned.has(p)&&Number.isInteger(frame)?(m.cues[frame]??[]).map(id=>sounds.get(id)):[];},
    introPose(age){
     if(!owned.has(p)||group!=="motion"||!Number.isSafeInteger(age)||age<0)return null;
     const frame=1050+age;
@@ -48,7 +85,7 @@ async function load(group,{signal}={}){
     ctx.save();ctx.translate(x,y);ctx.scale(face,1);ctx.translate(ox,oy);ctx.scale(ax,ay);ctx.translate(dx,dy);ctx.scale(mx,my);
     ctx.drawImage(im,sx,sy,w,h,l,t,w,h);ctx.restore();return true;
    },
-   dispose(){if(owned.delete(p)){for(const im of images.values())im.close();images.clear();sounds.clear();}}
+   dispose(){if(owned.delete(p)){for(const im of images.values())im.close();images.clear();sounds.clear();startSounds.clear();}}
   });owned.set(p,group);return p;
  }catch{for(const im of images.values())im.close();return null;}
 }
