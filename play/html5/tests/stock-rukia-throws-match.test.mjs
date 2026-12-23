@@ -15,11 +15,22 @@ test("authentic walking two-seat close J/U and buffered priority, 24/24 hitstop;
    assert.equal(h[0].throwContact.bypassedGuard,guarded);assert.equal(h[0].p2.frame,1033);q.until(r=>r.restore.patches.some(p=>p.seat==="p2"&&p.key==="hp"&&p.after===1000));
  }
 });
-test("out of range cannot throw; real 33 S+U throws reach 10 and genuine near horizontal throw clamps and recovers",()=>{
- const q=run();q.go();for(let i=0;i<8;i++)q.go({left:true,skill:true});assert(!q.rows.some(r=>r.p1.mode==="throw"));
+test("failed horizontal throw grant returns to original normal J/U, not a blocked move or fake capture",()=>{
+ for(const [key,mode,frame] of [["attack","j1",149],["skill","ground-u",337]]){
+  const q=run();q.go();q.go();const r=q.go({right:true,[key]:true});
+  assert.equal(r.p1.mode,mode);assert.equal(r.p1.frame,frame);
+  assert(!r.events.some(e=>e.type==="throw-request"||e.type==="blocked"));
+  q.until(v=>v.p1.mode==="walk"&&v.p2.mode==="idle");
+  assert(!q.rows.some(v=>v.throwContact));assert(!q.rows.some(v=>v.p1.mode==="throw"));
+  assert.equal(q.s.p2Hp,key==="attack"?1000:900);
+ }
+});
+test("real 33 S+U throws reach 10 and genuine near horizontal throw clamps and recovers",()=>{
+ const q=run();q.go();
  for(let i=0;i<84;i++)q.go({right:true});q.go();q.go();let n=0;
  q.until(r=>{if(r.downUContact)n++;return n===33;},{down:true,skill:true});q.until(r=>r.p1.mode==="walk"&&r.p2.mode==="idle");
  assert.equal(q.s.p2Hp,10);
+ for(let i=0;i<4;i++)q.go(); // actual standing body must warm before the capture
  q.until(r=>r.p1.mode==="throw",{right:true,attack:true});q.until(r=>r.throwContact?.hitVO.id==="sh12");
  const h=q.rows.filter(r=>r.throwContact);assert.deepEqual(h.map(r=>r.p2.hp),[10,0]);q.until(r=>r.restore.patches.some(p=>p.seat==="p2"&&p.after===1000));
 });

@@ -14,6 +14,23 @@ export async function verifyRukiaThrows({p,until,down,up,approach}){
  const isU=process.env.BVN_THROW_KIND==="u",guard=process.env.BVN_THROW_GUARD==="1",low=process.env.BVN_THROW_LOW==="1",withL=process.env.BVN_THROW_WITH_L==="1";
  const key=isU?"u":"j",first=isU?510:480,open=first+1,final=isU?522:487,name=isU?"sh2":"sh1";
  const rows=()=>p.evaluate(()=>window.bvnStockTrainingFightEvidence.rows);
+ if(process.env.BVN_THROW_FALLBACK==="1"){
+   const cases=[];
+   for(const [key,mode,frame] of [["j","j1",149],["u","ground-u",337]]){
+     const last=(await rows()).at(-1);
+     assert(last.p2.x-last.p1.x>100,"must begin outside source grab distance");
+     await p.keyboard.down("d");await p.keyboard.down(key);
+     const entered=await until(w=>w.g.r.p1Mode===mode,"out-of-distance horizontal "+key+" falls through to "+mode,{step:5});
+     assert(entered.g.r.p1.frame===frame||entered.g.r.p1.frame===frame+1);
+     await p.keyboard.up(key);await p.keyboard.up("d");
+     await until(w=>w.g.r.p1Mode==="walk"&&w.g.r.p2.frame===1&&w.g.r.p2.hp===1000,"ordinary non-grab action and practice recovery");
+     const trace=(await rows()).filter(v=>v.world>last.world);
+     assert(!trace.some(v=>v.throwContact||v.p1Mode==="throw"));
+     cases.push([key,mode,entered.g.r.p1.frame,trace.filter(v=>v.contact||v.groundUContact).length]);
+   }
+   console.log(JSON.stringify({failedCatchFallback:cases}));
+ }
+
  if(low){await approach();await reachRukiaLowHp(p);await until(w=>w.g.r.p1Mode==="walk"&&w.g.r.p2Mode==="idle"&&w.g.r.p2.hp===10,"original 33 throws");}
  if(guard){await p.keyboard.down("ArrowDown");await until(w=>w.g.r.p2.defenseActive,"real front guard");}
  await p.keyboard.down("d");await until(w=>w.g.r.held.right&&w.g.r.p2.x-w.g.r.p1.x<=(guard?26.01:23.7),"approach original throw edge",{step:6});

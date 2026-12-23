@@ -140,7 +140,13 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
     const enterThrow=old.allowThrows&&p1Free&&!req2&&(p2Free||p2Mode==="guard")&&enterStockRukiaThrow(p1,p2,in1,{
       attackBuffer:catchJ,skillBuffer:catchU,enabled,ownerWarm:p1Warm||old.throwWalkWarm,targetWarm:p2Warm||p2Mode==="guard"&&p2.cachedBodyFrame===p2.frame,
       animation,qi:p1Qi,constrainedX:clamp(p1,camera),speedPlus});
-    const start1=!enterThrow&&p1Free&&(p2Free||old.allowJ1Guard&&p2Mode==="guard")&&req1&&!req2&&neutral1&&!p1K;
+    // Original renderFloorAction continues to ordinary attack/zhao1 if doCatch returns
+    // without a catch grant. Horizontal held input does not disqualify those two
+    // keys; the original pose/facing and previously spent vector are retained.
+    const horizontalFallback=old.allowThrows&&!enterThrow&&p1Free&&(in1.left||in1.right);
+    const fallbackJ=horizontalFallback&&!unsupported.some(k=>k!=="left"&&k!=="right"&&jHeld[k]);
+    const floorUInput=horizontalFallback?{...in1,left:false,right:false}:in1;
+    const start1=!enterThrow&&p1Free&&(p2Free||old.allowJ1Guard&&p2Mode==="guard")&&req1&&!req2&&(neutral1||fallbackJ)&&!p1K;
     const start2=(p1Free||old.allowDash&&p1Mode==="dash"||old.allowGuard&&p1Mode==="guard")&&p2Free&&req2&&!req1&&!reqU&&neutral2&&!p1K;
     const startK=p1Free&&p2Free&&reqK&&!p1J&&!req2&&neutral1&&p1.pose==="idle"&&p1.vecX===0&&p1.y===stage.playerBottom&&central(clamp(p1,camera));
     const enterNext=p1Mode==="j1"&&old.allowChain?enterStockRukiaJ2:
@@ -151,7 +157,7 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
     const linkU=pollU&&old.allowChain&&!chain&&(p1Mode==="j1"||p1Mode==="j3")&&
       enterStockRukiaPracticeGroundUFromJ(p1,in1,{qi:p1Qi,animation,constrainedX:clamp(p1,camera),tick:old.tick});
     const startU=p1Free&&p1.y===stage.playerBottom&&p2Free&&pollU&&!p1JustResumed&&
-      !["left","right","up","down","attack","jump","dash","super","assist"].some(k=>in1[k]);
+      !["left","right","up","down","attack","jump","dash","super","assist"].some(k=>floorUInput[k]);
     const downUTarget=p2Free||p2Mode==="guard"||p2Mode==="down-u-hurt"||p2Mode==="hurt";
     const downUThrow=old.allowDownU&&in1.down&&p1U&&p1Free&&downUTarget&&!downUClearOfCatch(p1,in1,p2,clamp(p1,camera),speedPlus);
     const floorThrow=downUThrow||((old.allowDownJ&&in1.down||old.allowUpJ&&in1.up)&&p1J||old.allowUpU&&in1.up&&p1U)&&p1Free&&p2Free&&(in1.left||in1.right)&&
@@ -288,7 +294,7 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
       }else if(startU){
         const ready=stepStockRukiaWalk(p1,{constrainedX:clamp(p1,camera)});
         spend=ready.receipt.spend;
-        motion=enterStockRukiaPracticeGroundU(ready.state,in1,{qi:p1Qi,animation});
+        motion=enterStockRukiaPracticeGroundU(ready.state,floorUInput,{qi:p1Qi,animation});
         p1Mode="ground-u";p1Warm=false;
       }else motion=stepStockRukiaGroundU(p1,{animation});
       p1=motion.state;
