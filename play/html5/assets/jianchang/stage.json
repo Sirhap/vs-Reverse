@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "stage": "jianchang",
+  "sourceMember": "assets/map/jianchang.swf",
+  "sourceSha256": "5b945ef9d6b60e1339c93a5ef8e391d9bf3153591f81f3e8e850ebbd89cd5292",
+  "rasterizer": "FFDec 26.6.0; sprite frames at zoom 1",
+  "view": {
+    "width": 800,
+    "height": 600
+  },
+  "mapBottom": 600,
+  "layerOrder": [
+    "bg",
+    "map",
+    "actors",
+    "front_fix",
+    "front"
+  ],
+  "absentPlanes": [
+    "front_fix"
+  ],
+  "frontParallax": 0.1,
+  "assets": [
+    {
+      "id": "stage-bg",
+      "url": "bg.png",
+      "width": 800,
+      "height": 600,
+      "sha256": "dac224028d903e515e617739510a17a682f7f9f91e885d77865c6db52750ccf9",
+      "byteLength": 524788,
+      "symbolId": 3,
+      "frame": 1,
+      "cropOriginTwips": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "stage-map",
+      "url": "map.png",
+      "width": 2048,
+      "height": 216,
+      "sha256": "b999cca3c0b9cb91568bac5e92d60939f432419a654c009b934bd4db67ae5590",
+      "byteLength": 78713,
+      "symbolId": 9,
+      "frame": 1,
+      "cropOriginTwips": {
+        "x": 0,
+        "y": 7680
+      }
+    },
+    {
+      "id": "stage-front",
+      "url": "front.png",
+      "width": 3051,
+      "height": 64,
+      "sha256": "68d0250b3373685075bdea4099da10770e1c725b85d27050f9a01a3f37a1edd4",
+      "byteLength": 11193,
+      "symbolId": 12,
+      "frame": 1,
+      "cropOriginTwips": {
+        "x": -18500,
+        "y": 7201
+      }
+    }
+  ],
+  "layers": [
+    {
+      "id": "bg",
+      "plane": "bg",
+      "space": "screen",
+      "assetId": "stage-bg",
+      "url": "bg.png",
+      "depth": 1,
+      "x": 0.0,
+      "y": 0.0,
+      "width": 800.0,
+      "height": 600.0
+    },
+    {
+      "id": "map",
+      "plane": "map",
+      "space": "world",
+      "assetId": "stage-map",
+      "url": "map.png",
+      "depth": 3,
+      "x": 0.0,
+      "y": 383.85,
+      "width": 2048.09375,
+      "height": 216.0
+    },
+    {
+      "id": "front",
+      "plane": "front",
+      "space": "world",
+      "assetId": "stage-front",
+      "url": "front.png",
+      "depth": 9,
+      "x": -494.54234313964844,
+      "y": 536.4,
+      "width": 3051.139663696289,
+      "height": 64.0
+    }
+  ],
+  "geometry": {
+    "id": "jianchang",
+    "left": 0.0,
+    "right": 2047.0,
+    "bottom": 600,
+    "playerBottom": 554.0,
+    "stageWidth": 2047.1,
+    "placedStageWidthEstimate": 2047.1937088012694,
+    "stageHeight": 600,
+    "p1pos": {
+      "x": 874.1,
+      "y": 554.85
+    },
+    "p2pos": {
+      "x": 1137.1,
+      "y": 554.85
+    },
+    "floors": []
+  },
+  "music": {
+    "url": "wind.mp3",
+    "sourceMember": "assets/bgm/wind.mp3",
+    "sha256": "608b165a453d429d3a9542411ad81e5954032cc1b0137eb537e5d7af7e31866c",
+    "byteLength": 124234
+  }
+}
