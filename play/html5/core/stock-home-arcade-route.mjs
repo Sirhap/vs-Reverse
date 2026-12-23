@@ -30,11 +30,14 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
     const winner=createHomeArcadeWinner({canvas,ctx,chrome,contents,assist,loading,getContext:()=>post.audioContext,getMusicGain,getSfxGain,notice,boundary,returnTitle,
       onSecondStage(args){
         const {resources,receipts,loadingState}=args;
-        const host=repeatBattle??getBattle?.();if(!host)return false;
+        const host=getBattle?.()?.fresh?.();if(!host)return false;repeatBattle?.dispose();repeatBattle=host;host.unlock?.();
         return host.open({...args,loadingReceipts:receipts,life:loadStockFighterLife(()=>globalThis.localStorage),audioContext:post.audioContext,
           onBuilt(){args.onBuilt();phase="second-stage-intro";loaded=Object.freeze({jobs:receipts.length,spawn:[resources.map.stage.p1pos,resources.map.stage.p2pos],floorCount:resources.map.stage.floors.length,hpRate:mission.hpRate,enemyAttackRate:mission.attackRate});
             notice("森林第二关："+loading.catalog.fighterModel[mission.p2.fighter].name+"登场。");},
-          onArcadeStageBuilt(fn){releaseBattle=fn;},onArcadeRoundOpen(){phase="second-round-open-boundary";boundary("森林第二关：双方已登场，原版 ROUND 1 开场已结束。该关实战尚未接入，未替换对手。");}
+          onArcadeStageBuilt(fn){releaseBattle=fn;},onArcadeRoundOpen(playable){if(playable){phase="forest-active";notice("森林第二关：A、D 移动，J 普攻。");}else{phase="second-round-open-boundary";boundary("森林第二关已登场；当前难度或战斗素材未就绪，未更换对手。");}},
+          onArcadeCombatBoundary(reason){
+            const label=({"player-action":"跳跃、方向技或援助","direction-j-catch":"方向加普通攻击","ichigo-j2":"一护的第二段普通攻击","follow-j":"对手的连击","forest-fatal":"击倒结算","forest-time-over":"时间到结算","forest-platform-edge":"离开平台后的空中动作","trade":"双方同时命中","dash":"冲刺","defense":"防御","jump":"跳跃","jump-down":"跳下平台"})[reason];
+            phase="forest-combat-boundary";boundary("森林第二关："+(label?label:"当前动作")+"尚未接入，已暂停。对手未重抽。");}
         });
       },onPhase(p,m){phase=p;mission=m;if(p==="next-loading")loaded=null;}});
     let selectedAudio=selectionAudio,laneLoading=loading,repeatBattle=null,nextAudio=null;

@@ -21,13 +21,13 @@ export async function loadOriginalStockFootsteps({signal}={}){
   }catch{return null;}
 }
 // Caller supplies an admitted first-form actor's *actual* per-world walk event. No clocks, AI decisions or further random draws.
-const authored={ichigo:[12,20],sakura:[14,22],sasuke:[14,20]};
+const authored={ichigo:[12,20],sakura:[14,22],sasuke:[14,20],lee:[12,18],kakashi:[12,21],neji:[12,18]};
 export function createArcadeFootstepVoice({pack,context,getSfxGain,random=Math.random}={}){
   if(!packs.has(pack)||!context?.createBufferSource||typeof getSfxGain!=="function"||typeof random!=="function")return null;
   const last=[-1,-1],voices=new Set();let disposed=false;
   return Object.freeze({step(a,{seat,world,animation}={}){
     if(disposed||!packs.has(pack)||animation!==true||![1,2].includes(seat)||!Number.isSafeInteger(world)||world<=last[seat-1]||
-      !(seat===1?a?.id==="ichigo":a?.id==="sakura"||a?.id==="sasuke")||a.pose!=="walk"||a.footstepFrame!==a.frame||
+      !(seat===1?a?.id==="ichigo":a?.id!=="ichigo"&&Object.hasOwn(authored,a?.id))||a.pose!=="walk"||a.footstepFrame!==a.frame||
       !authored[a.id].includes(a.frame))return null;
     last[seat-1]=world;
     const roll=random();if(typeof roll!=="number"||!(roll>=0&&roll<1))throw RangeError("Invalid original step RNG");

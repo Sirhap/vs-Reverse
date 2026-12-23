@@ -1,27 +1,38 @@
 // Only a surviving, grounded, non-guarded neutral J1 hit whose target still owns the receipt.
 // Authoritative caller orders world/animation ticks *after* effect freeze, constraint and push.
+import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
+import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {claimArcadeCandidateHit} from "./stock-arcade-candidate-strike.mjs";
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
 import {readIchigoNarutoJ1TargetBody} from "./stock-naruto-j.mjs";
 import {stockSecondJWorldRect} from "./stock-second-j.mjs";
-const f=Object.freeze,starts=f({ichigo:777,sakura:932,sasuke:798});
-export function beginArcadeCandidateHurt({hit,victim,entry,mission}={}){
+const f=Object.freeze,starts=f({ichigo:777,sakura:932,sasuke:798,kakashi:1164,lee:987,neji:962});
+export function beginArcadeCandidateHurt(args={}){return startHurt(args,false);}
+export function beginArcadeForestHurt(args={}){
+ const {resources,receipts,mission,entry,victim}=args,fl=victim?.platformContact;
+ if(!fl||!isOriginalArcadeSecondFighter(entry,mission?.p2?.fighter)||resources?.p2?.stageTwo!==entry||resources.mission!==mission||
+   !ownsStockBattleLoadingReceipts(resources,receipts)||!resources.map.stage.floors.includes(fl)||victim.y!==fl.y||victim.isTouchBottom!==false||victim.inAir!==false)return null;
+ return startHurt(args,true);
+}
+function startHurt({hit,victim,entry,mission},forest){
+  const owns=forest?isOriginalArcadeSecondFighter:isOriginalArcadeCandidateEntry;
   if(hit?.target!==victim?.id||!(hit?.hpAfter>0)||hit.hpBefore!==victim.hp||hit.hitVO?.hurtType!==0||![1,2].includes(hit.hitVO.hitType)||
-     victim.y!==570||victim.isTouchSide!==hit?.wall||victim.isTouchBottom!==true||!isOriginalArcadeCandidateEntry(entry)||
+     (!forest&&(victim.y!==570||victim.isTouchBottom!==true))||victim.isTouchSide!==hit?.wall||!owns(entry)||
      victim.id==="sakura"&&!entry.actor.reactions||!claimArcadeCandidateHit(hit,mission,entry,victim))return null;
   const start=starts[victim.id],limit=Math.max(4,Math.round(hit.hurtTime/1000*30)+3);
   let age=0,state=21,justResumed=false,gap=4,x=victim.x,vecX=hit.pushX,child=0,frame=start,cached=null,finished=false,retired=false;
   const read=()=>f({id:victim.id,x,y:victim.y,vecX,frame,child,age,hp:hit.hpAfter,actionState:state,hitGap:gap,cachedBodyFrame:cached,
     isAllowBeHit:!gap&&!justResumed,justHurtResume:justResumed,finished});
   const body=()=>{
-    if(retired||!isOriginalArcadeCandidateEntry(entry)||state!==21||cached!==frame)return null;
+    if(retired||!owns(entry)||state!==21||cached!==frame)return null;
+    if(forest&&victim.id===entry.id)return entry.reactions.bodyArea(frame,x,victim.y,victim.facing);
     if(victim.id==="sakura")return entry.actor.reactions.body({frame,child,x,y:victim.y,facing:victim.facing});
     if(victim.id==="sasuke")return entry.actor.bodyArea(frame,x,victim.y,victim.facing);
     const r=stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(frame),{x,y:victim.y,facing:victim.facing});
     return r?{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top}:null;
   };
   return f({read,body,step({animation,worldRan,constrainedX=x}={}){
-    if(retired||!isOriginalArcadeCandidateEntry(entry)||typeof animation!=="boolean"||typeof worldRan!=="boolean"||!Number.isFinite(constrainedX))return null;
+    if(retired||!owns(entry)||typeof animation!=="boolean"||typeof worldRan!=="boolean"||!Number.isFinite(constrainedX))return null;
     if(finished||!worldRan)return read();
     x=constrainedX+vecX*.5;vecX=Math.sign(vecX)*Math.max(0,Math.abs(vecX)-.1);
     if(animation){

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reproduce first-form Sakura/Sasuke AI ranges and skill-specific break flags.
+"""Reproduce first-form village or forest AI ranges and skill-specific break flags.
 Arguments: canonical extracted assets/fighter, pinned FFDec jar, output MJS.
 No SWF or external process is needed by the released game.
 """
@@ -10,14 +10,17 @@ W=runpy.run_path(str(Path(__file__).with_name("export-stock-walk.py")))
 FF="3f1b1993a8ab34d4910192931236074d2c69db23e23d69cd16848c851b1995c3"
 roles={"sakura":("8e8c07a5ac4a2fb9ba2f516e792d4993456cd0f66cb52361498da8c8c8a22099",629,5,4,3),
        "sasuke":("381e2c4555b64aba45d3b3bfe2074e3f6799ec984c4eba0a9ac6144f5d23a105",548,7,6,5)}
+forest_roles={"kakashi":("b99c838c6544afaa4edee34c50f8b27036f3cdd683ec6932fc43a8a8c5b8f958",642,6,5,4),
+             "lee":("0eb3cf57729b22d77e52e674e1889c631d992b2e702bf0d33276445e95a2b443",472,31,30,29),
+             "neji":("50712038ac587694436def8c60e9be2bb44c0661b708f9af93be22538583efe9",539,12,11,10)}
 skills={"attack":("砍1","kanmian","k1"),"skill1":("砍技1","kj1mian","kj1"),
         "skill2":("砍技2","kj2mian","kj2"),"zhao1":("招1","zh1mian","zh1"),
         "zhao2":("招2","zh2mian","zh2"),"zhao3":("招3","zh3mian","zh3"),
         "bisha":("必杀","bsmian","bs"),"bishaUp":("上必杀","sbsmian","sbs"),"bishaSuper":("超必杀","cbsmian","cbs")}
-def export(directory,jar):
+def export(directory,jar,group="village"):
     assert W["sha"](jar.read_bytes())==FF
     outputs={}
-    for id,(pin,actor,ai,marker,shape) in roles.items():
+    for id,(pin,actor,ai,marker,shape) in (forest_roles if group=="forest" else roles).items():
         path=directory/(id+".swf");raw=path.read_bytes();assert W["sha"](raw)==pin
         root=W["load_timeline"](raw);get=lambda n:W["definition"](root,39,n)
         frame=lambda n,count:W["frame_states"](W["tags"](get(n),4),count)
@@ -40,14 +43,16 @@ def export(directory,jar):
         hits={k:re.search(r'"isBreakDef":(true|false)',b).group(1)=="true"
               for k,b in re.findall(r'this.defineAction\("([^"]+)",\{(.*?)\}\);',frame2,re.S)}
         assert len(hits)>=20
-        assert {m for _,m,_ in skills.values() if m not in nameToMx}==({"sbsmian"} if id=="sakura" else set())
+        assert {m for _,m,_ in skills.values() if m not in nameToMx}==({"sbsmian"} if id in ("sakura","lee") else set())
         if id=="sakura":assert "absmian" in nameToMx  # author's actual name; do not alias to original sbsmian lookup
+        if id=="lee":assert "kbsmian" in nameToMx and "上必杀" not in labels
         outputs[id]=dict(actor=actor,outer=outer,inner=inner,
                          skills={k:dict(frame=labels[label],matrix=nameToMx.get(m),breaks=any(v for name,v in hits.items() if prefix in name))
-                                 for k,(label,m,prefix) in skills.items()})
+                                 for k,(label,m,prefix) in skills.items() if label in labels})
     return "// Generated from original first-form AImain F2 / MainTimeline F2. Private runtime data.\nconst freeze=o=>{if(o&&typeof o===\"object\"){Object.values(o).forEach(freeze);Object.freeze(o);}return o;};\nexport const source=freeze("+json.dumps(outputs,separators=(",",":"))+");\n"
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     for key in ("directory","jar","output"):p.add_argument(key,type=Path)
-    a=p.parse_args();data=export(a.directory,a.jar);a.output.write_text(data);print(hashlib.sha256(data.encode()).hexdigest())
+    p.add_argument("--group",choices=("village","forest"),default="village")
+    a=p.parse_args();data=export(a.directory,a.jar,a.group);a.output.write_text(data);print(hashlib.sha256(data.encode()).hexdigest())

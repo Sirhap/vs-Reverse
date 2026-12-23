@@ -57,6 +57,12 @@ export function resolveStockVillageBodyPush(a,b,options,entry){
     a.heavy!==3||b.heavy!==(entry.id==="sakura"?2:3))return null;
   return push(a,b,options,b);
 }
+export function resolveStockForestBodyPush(a,b,options,entry){
+  if(!isOriginalArcadeSecondFighter(entry,b?.fighterId)||a?.fighterId!=="ichigo"||b.actorSymbol!==({kakashi:642,lee:472,neji:539})[entry.id]||
+     a.heavy!==3||b.heavy!==3)return null;
+  return push(a,b,options,b);
+}
+import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
 function push(actorA, actorB, {renderHit,gameSpeedPlus}={},extra){
   if (renderHit !== true || !Number.isFinite(gameSpeedPlus) || gameSpeedPlus < 0 ||

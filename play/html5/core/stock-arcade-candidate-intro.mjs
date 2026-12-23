@@ -58,7 +58,7 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
     else if(e.type==="sound")audio(roundBuffers[e.soundId]);
   }}
   function paint(){
-    const areas=second?firstAreas(cast):[];if(second){enemyArea=c.body(cast[1])??enemyArea;areas[1]=enemyArea;}
+    const shown=ground?[ground.state().p1,ground.state().p2]:cast;const areas=second?firstAreas(shown):[];if(second){enemyArea=(ground?ground.opponentArea():c.body(cast[1]))??enemyArea;areas[1]=enemyArea;}
     ctx.clearRect(0,0,800,600);paintStagePlanes(ctx,{camera:ground?.camera()??camera.camera,layers,mapBottom:stage.bottom,actorAreas:areas,drawActors(world){
       if(ground){ground.draw(world);return;}
       for(const a of cast){
@@ -104,14 +104,13 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
     if(flow.readStockFirstRoundIntro(openingState).opened)finished=true;
   },onPaint(){if(disposed)return;paint();if(parked){loop.pause();return;}
     if(finished&&!active){
-      if(second){parked=true;loop.pause();onArcadeRoundOpen(false);return;}
-      ground=createArcadeCandidateGround({resources,cast,camera:camera.camera,clock,controls,context:audioContext,getSfxGain,playBuffer:audio,playCandidateBuffer:candidateBuffer,koPack,resultPack,winnerArt,effect1,effect2,createFx});
+      ground=createArcadeCandidateGround({resources,receipts:loadingReceipts,cast,camera:camera.camera,clock,controls,context:audioContext,getSfxGain,playBuffer:audio,playCandidateBuffer:candidateBuffer,isCandidateVoiceBusy:()=>!!activeVoice,koPack,resultPack,winnerArt,effect1,effect2,createFx});
       if(!ground){parked=true;loop.pause();onArcadeRoundOpen(false);return;}
       active=true;controls.hidden=false;touch=bindSampledTouchControls(controls,{enabled:()=>active,bufferTaps:false});
       input=bindLocalDuelInput(window,{touch,enabled:()=>active,allowP2:false,p1Assist:true,p1Skill:true,dashSeat:"p1"});
       for(const b of controls.querySelectorAll('[data-key^="Arrow"],[data-key^="Numpad"]'))b.hidden=true;
       for(const b of controls.querySelectorAll('.p1 [data-key]'))b.hidden=false;
-      touch.setEnabled(true);canvas.dataset.matchStage="arcade-candidate-active";onArcadeRoundOpen(true);
+      touch.setEnabled(true);canvas.dataset.matchStage=second?"arcade-forest-active":"arcade-candidate-active";onArcadeRoundOpen(true);
     }
   },onResetInput:()=>input?.reset()});
   function dispose(){if(disposed)return;disposed=true;loop.pause();owner.abort();ground?.dispose();input?.teardown();touch?.teardown();if(controls)controls.hidden=true;for(const v of voices){try{v.stop();}catch{}}resources.dispose();}

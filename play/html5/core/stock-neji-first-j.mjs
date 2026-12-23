@@ -7,9 +7,9 @@ const active=new WeakSet(),own=s=>{active.add(s);return Object.freeze(s);};
 const speed=STOCK_WALK_PROFILES.neji.speed;
 const hitVO=Object.freeze({id:"k1",power:20,hitType:2,hitx:2,hity:0,hurtTime:300,hurtType:0,isBreakDef:false});
 const neutralAttack=i=>i?.attack===true&&!i.up&&!i.down&&!i.jump;
-export function enterNejiFirstJ(w,input,{alive,grounded,enabled=true,preempted=false}={}){
+export function enterNejiFirstJ(w,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false}={}){
  if(!enabled||preempted||alive!==true||grounded!==true||w?.id!=="neji"||w.actorSymbol!=null&&w.actorSymbol!==539||
-    w.pose!=="idle"||w.frame!==1||w.vecX!==0||w.vecY!==0||![1,-1].includes(w.facing)||![w.x,w.y].every(Number.isFinite)||
+    !(w.pose==="idle"&&w.frame===1&&w.vecX===0||fromWalk===true&&w.pose==="walk"&&Number.isInteger(w.frame)&&w.frame>=10&&w.frame<=22&&w.vecX===8*w.facing)||w.vecY!==0||![1,-1].includes(w.facing)||![w.x,w.y].every(Number.isFinite)||
     !neutralAttack(input)||["left","right","dash","super","skill","assist","guard","catch"].some(k=>input[k]))return null;
  return own({id:"neji",actorSymbol:539,frame:122,pose:"attack",actionLabel:"砍1",actionState:10,
    x:w.x,y:w.y,facing:w.facing,vecX:0,vecY:0,dampingX:0,soundFrame:null});
@@ -41,3 +41,5 @@ export function sampleNejiFirstJContact(pack,s,target,{animationTick,opposingPai
    stockSecondJWorldRect(readStockFirstJFrame("ichigo",1).body,target));
  return rect?Object.freeze({sourceFrame:s.frame,hitVO,rect}):null;
 }
+
+export function readNejiFirstJHitVO(pack,s){return isOriginalNejiFirstJ(pack)&&active.has(s)?hitVO:null;}
