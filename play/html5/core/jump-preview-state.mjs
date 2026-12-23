@@ -3,7 +3,7 @@
 import { createStockWalk, stepStockWalk, STOCK_WALK_PROFILES } from "./stock-walk.mjs";
 import {
   createStockJump, pollStockJump, readStockJump, stepStockJumpAnimation,
-  stepStockJumpPhysics, STOCK_JUMP_FRAMES, STOCK_JUMP_PROFILES,
+  stepStockJumpPhysics, STOCK_JUMP_PROFILES,
 } from "./stock-jump.mjs";
 import { DEFAULT_STAGE_SPEED_PLUS, XIANSHI_STAGE } from "./xianshi-stage.mjs";
 
@@ -11,6 +11,7 @@ import { DEFAULT_STAGE_SPEED_PLUS, XIANSHI_STAGE } from "./xianshi-stage.mjs";
 // Naruto keeps symbol #49 from F64 into F69 instead of placing it again.
 // Each listed MovieClip has 4 frames and no "stop" frame label.
 const CHILD_BY_ROOT = Object.freeze({
+  sasuke: Object.freeze({ 57:40, 62:43, 67:43 }),
   ichigo: Object.freeze({ 59: 57, 69: 64 }),
   naruto: Object.freeze({ 59: 44, 64: 49, 69: 49 }),
 });
@@ -140,10 +141,10 @@ export function stepJumpPreview(state, sample = {}, {
     }
     snapshot = stepped;
     if (polled.phase === "landing" && active?.phase !== "landing") event = "land";
-    if (polled.jumpDelay > 0 && stepped.jumpDelay === 0 && stepped.frame === STOCK_JUMP_FRAMES.launch) {
+    if (polled.jumpDelay > 0 && stepped.jumpDelay === 0 && stepped.frame === STOCK_JUMP_PROFILES[old.id].frames.launch) {
       event = "launch";
     }
-    if (active && stepped.phase === "idle" && stepped.frame === STOCK_JUMP_FRAMES.idle) {
+    if (active && stepped.phase === "idle" && stepped.frame === STOCK_JUMP_PROFILES[old.id].frames.idle) {
       actor = returnToWalk(old, stepped, animation);
       // Don't turn held-through K into an unsupported buffer or auto-repeat.
       releaseRequired = input.jump;

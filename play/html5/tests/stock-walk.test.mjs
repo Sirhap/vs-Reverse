@@ -108,6 +108,6 @@ test("movement speed multiplier does not alter raw written speed, convert a shor
   next = stepStockWalk(actor("naruto"), { rightTapped: true });
   assert.equal(next.vecX, 0);
   assert.equal(next.pose, "idle");
-  assert.throws(() => actor("sasuke"), /Unsupported stock-walk fighter/);
+  assert.throws(() => actor("sasuke_zy"), /Unsupported stock-walk fighter/);
   assert.throws(() => stepStockWalk({ ...next, pose: "hurt" }), /only supports idle or walk/);
 });

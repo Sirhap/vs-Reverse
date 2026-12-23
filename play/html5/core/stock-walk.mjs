@@ -14,6 +14,8 @@ const WALK_ROOT_FRAME = 10;
 // MainTimeline.frame2 sets the raw speeds below. Each loop-control frame
 // immediately goes back to F10 and must not be selected as a visible cel.
 export const STOCK_WALK_PROFILES = Object.freeze({
+  sasuke: Object.freeze({ speed:8, sprite:548, walkStart:WALK_ROOT_FRAME,
+    loopFrame:23, footstepFrames:Object.freeze([14,20]) }),
   ichigo: Object.freeze({ speed: 6, sprite: 642, walkStart: WALK_ROOT_FRAME,
     loopFrame: 26, footstepFrames: Object.freeze([12, 20]) }),
   naruto: Object.freeze({ speed: 8, sprite: 737, walkStart: WALK_ROOT_FRAME,

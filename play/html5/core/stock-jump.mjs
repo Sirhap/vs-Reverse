@@ -1,4 +1,4 @@
-// Original BVN 3.3 first-form Ichigo/Naruto, classic held input.
+// BVN 3.3 verified first forms, classic held input.
 // Sources: FighterKeyCtrl, FighterMcCtrler, FighterMC, FighterMain,
 // BaseGameSprite, GameMainLogicCtrler, and the original sprite label tags.
 // This slice owns jump/fall/land only, not combat, FX playback or a game clock.
@@ -10,10 +10,12 @@ export const STOCK_JUMP_FRAMES = Object.freeze({
   idle: 1, windup: 54, launch: 59, midair: 64, fall: 69, land: 74, landIdleCallback: 79,
 });
 export const STOCK_JUMP_PROFILES = Object.freeze({
-  ichigo: Object.freeze({ symbolId: 642, speed: 6, jumpPower: 15, jumpCapacity: 2 }),
-  naruto: Object.freeze({ symbolId: 737, speed: 8, jumpPower: 15, jumpCapacity: 2 }),
+  ichigo: Object.freeze({ frames: STOCK_JUMP_FRAMES, symbolId: 642, speed: 6, jumpPower: 15, jumpCapacity: 2 }),
+  naruto: Object.freeze({ frames: STOCK_JUMP_FRAMES, symbolId: 737, speed: 8, jumpPower: 15, jumpCapacity: 2 }),
+  sasuke: Object.freeze({ symbolId:548, speed:8, jumpPower:15, jumpCapacity:2, frames:Object.freeze({
+    idle:1, windup:52, launch:57, midair:62, fall:67, land:72, landIdleCallback:78,
+  }) }),
 });
-const F = STOCK_JUMP_FRAMES;
 
 export function createStockJump(fighter, options = {}) {
   if (!Object.hasOwn(STOCK_JUMP_PROFILES, fighter)) throw new RangeError("unknown stock jump fighter");
@@ -24,7 +26,7 @@ export function createStockJump(fighter, options = {}) {
     gravity: 0, inAir: false, isTouchBottom: false, isTouchSide: false, platformContact: null,
     // Distinct from BaseGameSprite.isInAir: FighterMcCtrler remembers floor state.
     controllerOnFloor: true,
-    frame: F.idle, phase: "idle", actionState: 0, frameCallbacks: 0,
+    frame: STOCK_JUMP_PROFILES[fighter].frames.idle, phase: "idle", actionState: 0, frameCallbacks: 0,
     jumpTimes: STOCK_JUMP_PROFILES[fighter].jumpCapacity,
     jumpDelay: 0, jumpRegrantDelay: 0, landingAttackDelay: 0,
     jumpGranted: true, quickJumpGranted: false, dropGranted: true, landingAttackGranted: false,
@@ -72,17 +74,17 @@ function enterFall(s) {
     ...s, falling: true, jumping: false, controllerOnFloor: false,
     jumpGranted: true, dropGranted: false, quickJumpGranted: false,
     horizontalAirGrant: true, landingGrant: true, vecX: 0,
-  }, "fall", F.fall);
+  }, "fall", STOCK_JUMP_PROFILES[s.fighter].frames.fall);
 }
 function enterLanding(s) {
-  const { jumpCapacity } = STOCK_JUMP_PROFILES[s.fighter];
+  const { jumpCapacity, frames } = STOCK_JUMP_PROFILES[s.fighter];
   return goto({
     ...s, vecX: 0, vecY: 0, dampingX: 0, dampingY: 0,
     controllerOnFloor: true, falling: false, jumping: false, isApplyG: true,
     horizontalAirGrant: false, landingGrant: false,
     jumpGranted: false, dropGranted: false, quickJumpGranted: false,
     jumpTimes: jumpCapacity, landingAttackDelay: 1, landingAttackGranted: false,
-  }, "landing", F.land);
+  }, "landing", frames.land);
 }
 
 export function readStockJump(state, { jump = false, attack = false, down = false } = {}, {
@@ -106,6 +108,7 @@ export function pollStockJump(state, controls = {}, {
   speedPlus = speedPlusDefault, actorSpeedPlus = speedPlus, fighterSpeed,
 } = {}) {
   if (!state.isAlive || externalAction) return state;
+  const F = STOCK_JUMP_PROFILES[state.fighter].frames;
   let s = state;
   if (s.inAir) {
     if (!s.jumping) s = enterFall(s);
@@ -144,6 +147,7 @@ export function stepStockJumpAnimation(state, {
   speedPlusDefault = DEFAULT_STAGE_SPEED_PLUS, externalAction = false,
 } = {}) {
   if (!state.isAlive || externalAction) return state;
+  const F = STOCK_JUMP_PROFILES[state.fighter].frames;
   let s = { ...state, frameCallbacks: state.frameCallbacks + 1 };
   if (s.jumpRegrantDelay > 0) {
     s.jumpRegrantDelay--;

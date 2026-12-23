@@ -19,9 +19,9 @@ const near = (actual, expected) => assert(Math.abs(actual - expected) < 1e-9, ac
 
 test("first-form only: identical authored jump power / labels, distinct air speeds", () => {
   assert.deepEqual(F, { idle: 1, windup: 54, launch: 59, midair: 64, fall: 69, land: 74, landIdleCallback: 79 });
-  assert.deepEqual(STOCK_JUMP_PROFILES, {
-    ichigo: { symbolId: 642, speed: 6, jumpPower: 15, jumpCapacity: 2 },
-    naruto: { symbolId: 737, speed: 8, jumpPower: 15, jumpCapacity: 2 },
+  assert.deepEqual({ichigo:STOCK_JUMP_PROFILES.ichigo,naruto:STOCK_JUMP_PROFILES.naruto}, {
+    ichigo: { frames:F, symbolId: 642, speed: 6, jumpPower: 15, jumpCapacity: 2 },
+    naruto: { frames:F, symbolId: 737, speed: 8, jumpPower: 15, jumpCapacity: 2 },
   });
   assert.throws(() => createStockJump("other"), RangeError);
 });
