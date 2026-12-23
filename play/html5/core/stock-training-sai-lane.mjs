@@ -47,12 +47,15 @@ export function stepSaiFall(v,{camera,animation,stage}){
  if(animation&&a.active==="sai-fall")a.childFrame=a.childFrame%4+1;
  return {...a,grounded:!a.inAir};
 }
-export function beginTrainingSaiWall(old,{input={},paused=false,effectAnimation=false,frames,random=Math.random}){
+export const beginTrainingSaiWall=(old,options)=>beginSaiWall(old,options,"p1",6);
+// Same canonical Assister/ink clocks, applied to the P2 Naruto owner. No P1 hit/hurt reducer.
+export const beginEnemyNarutoSaiWall=(old,options)=>beginSaiWall(old,options,"p2",8);
+function beginSaiWall(old,{input={},paused=false,effectAnimation=false,frames,random=Math.random},ownerSeat,baseSpeed){
  let {actor,ink,buff,shine}=old,effects=[...old.effects],events=[],contact=null;
  const push=(kind,e)=>effects.push(F({kind,age:0,...e}));
  function take(n,owner){actor=n;for(const e of n.events){
   events.push(e);if(e.type==="portal"||e.type==="bisha")push(e.type,e);
-  if(e.type==="speed"&&owner){buff=grantSaiSpeed(buff,"p1",6);
+  if(e.type==="speed"&&owner){buff=grantSaiSpeed(buff,ownerSeat,baseSpeed);
    effects=effects.filter(x=>x.kind!=="sustain");push("grant",{x:owner.x,y:owner.y});push("sustain",{x:owner.x,y:owner.y,direct:owner.facing});}
   if(e.type==="ink")ink=createSaiInk(e);if(e.type==="shine")shine=.16;
  }}
@@ -63,20 +66,20 @@ export function beginTrainingSaiWall(old,{input={},paused=false,effectAnimation=
  }
  return {pauseWorld:actor?.cinematic===true,
   beforeActor(a){
-   buff=stepSaiSpeed(buff,"p1",true);if(buff?.remaining===0)effects=effects.filter(e=>e.kind!=="sustain");
+   buff=stepSaiSpeed(buff,ownerSeat,true);if(buff?.remaining===0)effects=effects.filter(e=>e.kind!=="sustain");
    if(input.assist&&a.fzqi>=100&&!actor?.active&&a.alive&&a.grounded&&[0,20].includes(a.actionState)){
-    take(createSai({ownerId:"p1",x:a.x,y:a.y,direct:a.facing}));events.push({type:"call",frame:2});return {...a,fzqi:0};}
+    take(createSai({ownerId:ownerSeat,x:a.x,y:a.y,direct:a.facing}));events.push({type:"call",frame:2});return {...a,fzqi:0};}
    return a;
   },
-  speed:()=>buff?.value??6,
+  speed:()=>buff?.value??baseSpeed,
   afterActor(a,animation){const prior=Math.min(100,a.fzqi);return {...a,fzqi:prior+(animation&&prior<100?.2:0)};},
   beforeContacts(pair,world){
    if(ink?.active)ink=stepSaiInk(ink,world.animation);
-   if(actor?.active&&!actor.cinematic&&world.animation)take(stepSai(actor,{animation:true,target:pair.p2}),pair.p1);
+   if(actor?.active&&!actor.cinematic&&world.animation)take(stepSai(actor,{animation:true,target:ownerSeat==="p1"?pair.p2:pair.p1}),pair[ownerSeat]);
    return {suppressContacts:actor?.cinematic===true};
   },
   afterContacts(pair,world){
-   if(pair.contacts.length)return pair;
+   if(ownerSeat!=="p1"||pair.contacts.length)return pair;
    const hit=saiContact(ink,frames,pair.p2,world.animation);if(!hit)return pair;contact=hit;
    const turn=Number(random());push("hit",{...hit.hitCenter,rotation:Math.floor(turn*360)});
    return {...pair,p1:{...pair.p1,qi:Math.min(300,pair.p1.qi+hit.ownerQiDelta)},p2:{...beginHurt(pair.p2,hit),qi:Math.min(300,pair.p2.qi+hit.targetQiDelta)},freeze:hit.freeze,contacts:F([hit])};
