@@ -101,3 +101,24 @@ test("underfunded front defense pays two separate HP deductions, not the full hi
     assert.equal(resolve({...a,hp:100,facing:-1},z(f),id).contacts[0].kind,"hit");
   }
 });
+
+test("doHurtDownJump: inclusive 240 damage and 30 stamina; blocked attempts reset counter, no KO tech",()=>{
+  // Kernel boundaries separate from the ordinary-play browser scenarios.
+  const live=resolve(mk("ichigo",460,1,"p1"),z(504),"zh32").p1;
+  let p=live;for(let n=0;n<150&&p.zhao3Victim.phase!=="down";n++)p=stepNarutoZhao3Victim(p,{animation:n%2===0});
+  assert.equal(p.frame,814);assert.equal(p.hurtDownFrame,2);
+  for(const [damage,energy,admit] of [[240,30,true],[241,100,false],[60,29.99,false],[null,100,false]]){
+    const b=stepNarutoZhao3Victim({...p,energy,currentHurtDamage:damage},{animation:false,dashJump:true});
+    assert.deepEqual([b.frame,b.energy,b.hurtDownFrame],[admit?841:814,admit?energy-30:energy,0]);
+    if(admit){
+      assert.equal(b.isAllowBeHit,false);assert.equal(b.dampingX,b.vecX*.1);
+      assert.equal(b.energyCooldown,24);assert.equal(b.zhao3Events[0].soundId,485);
+    }else assert.equal(stepNarutoZhao3Victim(b,{animation:false,dashJump:true}).frame,814);
+  }
+  const dead=stepNarutoZhao3Victim({...p,alive:false,hp:0},{animation:true,dashJump:true});assert.equal(dead.zhao3Victim.phase,"dead");
+  assert.equal(dead.frame,814);assert.equal(dead.energy,100);
+  assert.equal(stepNarutoZhao3Victim(p,{animation:true,worldRan:false,dashJump:true}),p);
+  let b=live;for(let n=0;n<150&&b.zhao3Victim.phase!=="bounce";n++)b=stepNarutoZhao3Victim(b,{animation:n%2===0});
+  const byBounce=stepNarutoZhao3Victim(b,{animation:false,dashJump:true});
+  assert.deepEqual([byBounce.frame,byBounce.breakfallWitness.counter,byBounce.zhao3Events[0].soundId],[841,2,485]);
+});

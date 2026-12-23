@@ -2,7 +2,7 @@
 // jabs (not 招3) while walking within its source range. No seed or state editing.
 import assert from "node:assert/strict";
 import {withDefaultCpuFight} from "./default-cpu-fight.mjs";
-export async function verifyDefaultZhao3Ko({mid=false}={}){
+export async function verifyDefaultZhao3Ko({mid=false,pressBreakfall=false}={}){
 const wanted=mid?"zh3":"zh32";
 let passed=false;
 for(let bout=1;bout<=(mid?6:4)&&!passed;bout++)await withDefaultCpuFight(async({p,errors,boardAt})=>{
@@ -14,6 +14,7 @@ for(let bout=1;bout<=(mid?6:4)&&!passed;bout++)await withDefaultCpuFight(async({
     };
   });
   let after=-1,latest,move=null,s=false,hit=null,minimum=1000,selectedAgain=false,hurtCallbacks=0,branchCallback=0;
+  let pressed=false,heldDeadDown=false;
   const phases=new Set(),cards=new Set(),frames=new Set(),rounds=new Set(),fx=new Set(),cues=new Set(),skills=[];
   for(let n=0;n<(mid?3500:4400);n++){
     const rows=await p.evaluate(after=>window.bvnLocalDuelEvidence.rows.filter(r=>r.stage==="active"&&r.tick>after).map(r=>({
@@ -24,12 +25,17 @@ for(let bout=1;bout<=(mid?6:4)&&!passed;bout++)await withDefaultCpuFight(async({
       if(r.c.length)skills.push([r.t,r.c[0].id,r.c[0].kind,r.a.hp]);
       if(!hit&&r.c.some(c=>c.kind==="ko"&&c.id===wanted)){hit=r;console.log(wanted+"-hit",JSON.stringify([r.t,r.r,r.a.hp,r.b.frame,r.c[0].hpBefore]));}
       if(hit){if(r.ko){
+        if(pressBreakfall&&r.a.hp===0){assert.equal(r.a.alive,false);
+          assert(!(r.a.frame>=823&&r.a.frame<=852),"dead actor entered a living recovery");
+          if(r.a.l===true&&r.ko.phase==="dead"&&r.a.frame===814)heldDeadDown=true;
+        }
         if(mid&&r.anim&&r.ko.uiPhase==="complete"&&!branchCallback){
           if(r.ko.phase==="hurt")hurtCallbacks++;
           else if(["fly","direct-down"].includes(r.ko.phase))branchCallback=hurtCallbacks+1;
         }
         phases.add(r.ko.phase);cards.add(r.ko.uiPhase);frames.add(r.a.frame);for(const f of r.ko.zhaoFx?.effects??[])fx.add(f.source);for(const c of r.ko.zhaoFx?.cues??[])cues.add(c);}rounds.add(r.r);}
     }
+    if(hit&&pressBreakfall&&!pressed){await p.keyboard.down("l");pressed=true;}
     if(hit&&latest.r>hit.r&&latest.a.hp===1000)break;
     // The source increments gameTime.round to 3 while the F26 wipe still
     // covers the old zero-HP actors. That is a selector handoff, not round 3.
@@ -53,6 +59,8 @@ for(let bout=1;bout<=(mid?6:4)&&!passed;bout++)await withDefaultCpuFight(async({
     if(down!==s){if(down)await p.keyboard.down("s");else await p.keyboard.up("s");s=down;}
     await p.clock.runFor(hit?120:mid&&latest?.a.hp<=90?33:55);assert.deepEqual(errors,[]);
   }
+  if(pressed)await p.keyboard.up("l");
+  if(hit&&pressBreakfall)assert(heldDeadDown,"physical L held on dead F814, with no recovery");
   if(move)await p.keyboard.up(move);if(s)await p.keyboard.up("s");
   if(!hit){console.log("No qualifying KO",JSON.stringify({bout,minimum,last:latest&&[latest.t,latest.r,latest.a.hp,latest.a.x,latest.b.x],skills:skills.slice(-11)}));return;}
   assert(hit.a.hp===0&&hit.a.alive===false&&hit.c[0].id===wanted&&hit.c[0].hpBefore>0);
@@ -74,7 +82,7 @@ for(let bout=1;bout<=(mid?6:4)&&!passed;bout++)await withDefaultCpuFight(async({
     const deathVoice=live.find(a=>a[2]===70905),startKo=live.find(a=>a[2]===57152);
     assert(deathVoice&&startKo);if(mid)assert(deathVoice[0]>startKo[0],"mid death voice must follow KO impact");
   }
-  console.log(JSON.stringify({bout,tick:hit.t,before:hit.c[0].hpBefore,rounds:[...rounds],cards:[...cards],phases:[...phases],fx:[...fx],cues:[...cues],selectedAgain,branchCallback,winner:hit.b.id}));passed=true;
+  console.log(JSON.stringify({bout,tick:hit.t,before:hit.c[0].hpBefore,rounds:[...rounds],cards:[...cards],phases:[...phases],fx:[...fx],cues:[...cues],selectedAgain,branchCallback,heldDeadDown,winner:hit.b.id}));passed=true;
 });
 assert(passed,"No naturally selected target KO in the sampled actual fights");
 }

@@ -1789,7 +1789,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
                 }
                 if(zhao3Pack){
                   const ids=[58,84,115],buffers=Object.fromEntries(ids.map(id=>[id,zhao3Pack.sound(id)]));
-                  play.narutoZhao3={pack:zhao3Pack,floorPack:zhao3Floor,floorAudio:audioFactory.createLocalRoundAudio(zhao3Floor.audio,[16,22],{getSfxGain}),fxPack:skillFx,fxAudio:audioFactory.createLocalRoundAudio(skillFx.audio,[2,6,9,26,27,31],{getSfxGain}),audio:audioFactory.createLocalRoundAudio({...buffers,...zhao3Hurt.audio},[...ids,2],{getSfxGain})};
+                  play.narutoZhao3={pack:zhao3Pack,breakfall:zhao3Hurt.breakfall,floorPack:zhao3Floor,floorAudio:audioFactory.createLocalRoundAudio(zhao3Floor.audio,[16,22],{getSfxGain}),fxPack:skillFx,fxAudio:audioFactory.createLocalRoundAudio(skillFx.audio,[2,6,9,26,27,31],{getSfxGain}),audio:audioFactory.createLocalRoundAudio({...buffers,...zhao3Hurt.audio},[...ids,2,...(zhao3Hurt.breakfall?[485,495]:[])],{getSfxGain})};
                 }
                 if(initialArcade)play.cpuController=arcadeLevel1.createArcadeLevelOneFirstContact();
                 if(initialCpu&&cpuFlowApi)play.cpuTrial=cpuFlowApi.createStockCpuOpeningTrial();

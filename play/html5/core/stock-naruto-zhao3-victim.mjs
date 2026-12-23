@@ -6,11 +6,19 @@ import {createJumpPreviewState,resumeJumpAfterDash} from "./jump-preview-state.m
 const F=Object.freeze({beaten:777,fly:790,land:795,bounce:805,down:814,getup:823,idle:832});
 const owns=new WeakSet(),empty=Object.freeze([]);
 const action=(phase,props={})=>{const s=Object.freeze({phase,...props});owns.add(s);return s;};
+// FighterMain.beHit records HitVO.getDamage() while in states 21/22; idle clears the chain.
+// Unknown prior hurt state must not grant a recovery on a guessed damage total.
+export function appendStockHurtDamage(a,hit){
+  const prior=[21,22,23,24].includes(a.actionState)?a.currentHurtDamage:0;
+  const power=hit?.hitVO?.power,rate=hit?.hitVO?.powerRate??1;
+  return Number.isFinite(prior)&&Number.isFinite(power)&&Number.isFinite(rate)?prior+Math.trunc(power*rate):null;
+}
 export function beginNarutoZhao3Victim(a,c){
   const broken=c.kind==="break",mid=c.id==="zh3"||broken,v=broken?{x:c.vectorX,y:0}:c.hurtVelocity;
   return {...a,active:mid?"zhao3-hurt":"zhao3-fly",pose:"hurt",frame:F.beaten,childFrame:null,
     zhao3Victim:action(broken?"guard-break":mid?"hurt":"beaten",{age:0,yMin:a.y,flyLeft:15}),
     zhao3Events:mid||c.kind==="ko"?empty:[Object.freeze({type:"victim-voice",voiceType:1,soundId:2})],
+    currentHurtDamage:appendStockHurtDamage(a,c),hurtDownFrame:0,breakfallWitness:null,
     hp:c.hpAfter,actionState:mid?21:22,actionLabel:"被打",facing:mid?a.facing:(v.x>0?-1:1),
     vecX:v.x,vecY:v.y,dampingX:mid?.1:0,dampingY:.5,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,
     isApplyG:true,isFighter:true,gravity:a.gravity??4,inAir:a.inAir===true,
@@ -32,7 +40,7 @@ function resume(a){
   }
   return {...a,...move.actor,move,active:"move",frame:move.actor.frame,actionState:0,actionLabel:a.inAir?"落":"站立",
     hitGap:0,canBeHit:false,isAllowBeHit:false,zhao3HurtResume:true,cachedBodyFrame:move.actor.frame,grounded:!a.inAir,
-    idleFrame:3,justDefenseFrames:6,defenseHit:null,zhao3Victim:null,zhao3Events:empty,childFrame:null};
+    currentHurtDamage:0,hurtDownFrame:0,breakfallWitness:null,idleFrame:3,justDefenseFrames:6,defenseHit:null,zhao3Victim:null,zhao3Events:empty,childFrame:null};
 }
 // idle() protects the victim until the next 30 Hz fighter callback.
 export function releaseNarutoZhao3HurtResume(a,animation){
@@ -50,17 +58,39 @@ export function readExpiredIchigoZhao3Hurt(a){
   return {phase:"direct-down",frame:F.bounce,childFrame:null,actionState:21,actionLabel:"击飞_弹",
     vecX:a.vecX,vecY:a.vecY,dampingX:2,dampingY:0,events:[{type:"low-floor",symbol:261,soundId:22,x:a.x,y:a.y,shakeY:2},voice]};
 }
-export function stepNarutoZhao3Victim(prior,{animation,worldRan=true,camera,speedPlus=.5}={}){
+export function stepNarutoZhao3Victim(prior,{animation,worldRan=true,camera,speedPlus=.5,dashJump=false}={}){
   if(!owns.has(prior.zhao3Victim))return null;
   if(!worldRan)return prior;
   const sc=camera?.targetRect?{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect}:camera;
   let a={...stepStockJumpPhysics(prior,{camera:sc,speedPlus}),zhao3Events:empty};
   a.grounded=!a.inAir;
+  let {phase,age,yMin,flyLeft}=prior.zhao3Victim;
+  // renderHurtFlying runs after movement at 60 Hz, before animation/energy at 30 Hz.
+  if(prior.alive===true&&a.hp>0&&a.allowLoseHP!==false&&["beaten","fly","fly-land","bounce","down","getup"].includes(phase)){
+    let counter=prior.actionState===24?1:a.hurtDownFrame??0;
+    if(counter>0)counter++;
+    const window=counter>0&&counter<20,attempt=window&&dashJump;
+    const admitted=attempt&&Number.isFinite(a.currentHurtDamage)&&a.currentHurtDamage<=240&&a.energy>=30;
+    a.hurtDownFrame=attempt?0:counter;
+    a.breakfallWitness={counter,window,requested:dashJump,admitted,sourceFrame:prior.frame,
+      damage:a.currentHurtDamage,energyBefore:a.energy};
+    if(admitted){
+      phase="breakfall";age=0;a.frame=841;a.childFrame=null;a.actionLabel="起身";a.hitGap=0;
+      a.canBeHit=a.isAllowBeHit=false;a.vecY=0;a.dampingY=0;a.dampingX=a.vecX*.1;
+      a.energy-=30;a.energyCooldown=24;a.cachedBodyFrame=null;
+      a.zhao3Events=[{type:"breakfall-sound",soundId:485}];
+      a.zhao3Victim=action(phase,{age,yMin,flyLeft});
+    }
+  }
   if(!animation)return a;
   a=stepStockGuardEnergyAnimation({...a,energyMax:a.energyMax??100});
-  let {phase,age,yMin,flyLeft}=prior.zhao3Victim;
   age++;
   if(a.hitGap>0&&--a.hitGap===0)a.canBeHit=a.isAllowBeHit=true;
+  if(phase==="breakfall"){
+    if(++a.frame===852)return resume(a);
+    if(a.frame===851)a.zhao3Events=[{type:"breakfall-sound",soundId:495}];
+    a.zhao3Victim=action(phase,{age,yMin,flyLeft});return a;
+  }
   if(phase==="dead")return {...a,zhao3Victim:prior.zhao3Victim};
   if(phase==="hurt"||phase==="guard-break"){
     if(age>(phase==="guard-break"?42:18)){

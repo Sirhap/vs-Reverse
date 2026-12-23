@@ -1,3 +1,4 @@
+import {installStockTrainingDashControls} from "./stock-training-dash-controls.mjs";
 import {createNarutoZhao3FloorFx} from "./stock-naruto-zhao3-floor.mjs";
 import {createLocalNarutoZhao3Fx} from "./local-naruto-zhao3-fx.mjs";
 import {makeNarutoZhao3ContactResolver} from "./stock-naruto-zhao3-contact.mjs";
@@ -132,6 +133,9 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
     window.addEventListener("keydown",unlock,{signal:lifecycle.signal});
     skillButton?.addEventListener("pointerdown",unlock,{signal:lifecycle.signal});
   }
+  const recoveryButton=initialCpu&&zhao3?.breakfall?controls?.querySelector('.p1 [data-key="KeyL"]'):null;
+  let recoveryControl=null;
+  const priorRecoveryLabel=recoveryButton?.getAttribute("aria-label"),priorRecoveryText=recoveryButton?.textContent;
   const guardButton=controls?.querySelector('.p1 [data-key="KeyS"]');
   if(guardButton)guardButton.hidden=true;
   // Keep movement and ordinary actions held-only. A completed quick tap on「援」
@@ -139,7 +143,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   const touch=controls?bindSampledTouchControls(controls,{enabled:()=>enabled&&!pauseOpen,bufferTaps:false,
     bufferTapCodes:[...(assistants?.konRuntime?["KeyO"]:[]),...(groundU?["KeyU"]:[])]}):null;
   const input=controls?bindLocalDuelInput(window,{touch,enabled:()=>enabled&&!pauseOpen,p1Assist:!!assistants?.konRuntime,
-    p2Assist:!!assistants?.garraRuntime,p1Skill:!!groundU,allowP2:!initialCpu&&!initialArcade}):null;
+    p2Assist:!!assistants?.garraRuntime,p1Skill:!!groundU,dashSeat:zhao3?.breakfall?"p1":null,allowP2:!initialCpu&&!initialArcade}):null;
   const pauseController=ordinaryPause?.assets.create({canvas,toggleButton:pauseToggle,
     isReady:()=>enabled&&activeFight&&!halted&&battle.phase==="battle"&&play.result?.read().nextRound?.starting!==true,
     resetCombatInput:()=>input?.reset(),onPaused(open){
@@ -160,11 +164,13 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
       return combineZhao3Contacts(p1,p2,counter,forward)??{p1,p2,contacts:[]};
     },allowOrdinaryGroundKo:!!play.ko,
     followGuardBreakCamera:(ichigoGuard&&play.guardBreak===true)||groundU?.guardBreak===true,trackQi:initialArcade||!!play.gauges&&!play.assistGaugeOnly,cpuP2CatchVerified:initialCpu||initialArcade,stepActor:wrapNarutoZhao3Actor(makeLocalStockStep({narutoJ,
-    capabilities:{p1:["walk","jump","ground-j1","ground-j2",...(ichigoGuard?["ichigo-guard"]:[]),...(groundU?["ichigo-ground-u"]:[])],p2:["walk","jump","ground-j1","guard"]}}),zhao3?.pack,zhao3?.audio.play),
+    capabilities:{p1:["walk","jump","ground-j1","ground-j2",...(ichigoGuard?["ichigo-guard"]:[]),...(groundU?["ichigo-ground-u"]:[])],p2:["walk","jump","ground-j1","guard"]}}),zhao3?.pack,zhao3?.audio.play,zhao3?.breakfall),
     ...(groundU?{stepGroundProjectiles:(...args)=>stepIchigoGroundProjectiles(...args,{mainFloor:groundU.mainFloor,guardContact:groundU.guardContact,guardBreak:groundU.guardBreak,guardZeroHpBreak:groundU.guardZeroHpBreak,guardChipKo:groundU.guardChipKo})}:{})}:null;
   const currentActors=()=>current().map((a,i)=>({id:a.id,actionState:introActors.read()?.seat===i+1?60:a.actionState}));
   const movie=()=>introActors.read();
   function disposeBattle({preserveCues=false}={}){
+    if(recoveryButton){recoveryControl?.dispose();recoveryButton.textContent=priorRecoveryText;
+      recoveryButton.setAttribute("aria-label",priorRecoveryLabel);}
     if(guardButton)guardButton.hidden=true;
     if(skillButton)skillButton.hidden=true;
     lifecycle.abort();enabled=false;loop.pause();input?.teardown();touch?.teardown();
@@ -347,6 +353,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
       updateGauges(world);
       const result=play.result?.read();
       const witness=(a,k)=>Object.freeze({id:a.id,x:a.x,y:a.y,facing:a.facing,hp:a.hp,frame:a.frame,pose:a.pose,actionState:a.actionState,inAir:a.inAir===true,alive:a.alive!==false,
+        ...(zhao3?.breakfall&&a.id==="ichigo"?{l:!!k.dash,breakfall:a.breakfallWitness??null}:{}),
         qi:a.qi??0,energy:a.energy??100,down:!!k.down,guarding:a.defenseActive===true,j:!!k.attack,k:!!k.jump,o:!!k.assist,...(groundU?{u:!!k.skill}:{}),left:!!k.left,right:!!k.right,admitted:a.attackEvent});
       rows=Object.freeze([...rows,Object.freeze({tick:battle.outerTick,animation:battle.animation,stage:"active",
         clockTime:battle.clock.snapshot().displayTime,round:battle.clock.snapshot().round,
@@ -402,6 +409,8 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
         for(const b of controls.querySelectorAll('[data-key="KeyO"]'))b.hidden=!assistants?.konRuntime;
         for(const k of controls.querySelectorAll('[data-key^="Arrow"],[data-key^="Numpad"]'))
           k.hidden=initialCpu||initialArcade||(k.dataset.key==="Numpad6"&&!assistants?.garraRuntime);
+        if(recoveryButton){recoveryControl=installStockTrainingDashControls(controls,"p1");
+          recoveryButton.textContent="受";recoveryButton.setAttribute("aria-label","一号受身");}
         if(guardButton)guardButton.hidden=!ichigoGuard;
         if(skillButton)skillButton.hidden=!groundU;
         touch.setEnabled(true);canvas.dataset.matchStage="rematch-active";

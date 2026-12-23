@@ -1,3 +1,4 @@
+import {loadOriginalIchigoBreakfall} from "./original-ichigo-breakfall.mjs";
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
 const root=new URL("../assets/ichigo-zhao3-hurt/",import.meta.url);
@@ -6,7 +7,7 @@ const cellsByPack=new WeakMap();
 export const isVerifiedOriginalIchigoZhao3Hurt=pack=>cellsByPack.has(pack);
 
 export async function loadOriginalIchigoZhao3Hurt({signal}={}){
-  let image;
+  let image,breakfall;
   async function read(file,type,size,digest){
     const bytes=await readWinnerAssetBytes(new URL(file,root),type,size,{signal});
     if(bytes.length!==size||await winnerDigest(bytes)!==digest)throw new Error("Ichigo fly asset digest");
@@ -21,13 +22,14 @@ export async function loadOriginalIchigoZhao3Hurt({signal}={}){
     const voice=await new OfflineAudioContext(1,1,m.voice.sampleRate).decodeAudioData(wav.buffer);
     if(voice.numberOfChannels!==1||voice.sampleRate!==m.voice.sampleRate||voice.length!==m.voice.samples)
       throw new Error("Ichigo fly voice format");
+    breakfall=await loadOriginalIchigoBreakfall({signal});
     signal?.throwIfAborted();
-    const pack=Object.freeze({image,audio:Object.freeze({2:voice}),dispose(){
-      if(cellsByPack.delete(pack))image.close();
+    const pack=Object.freeze({image,breakfall,audio:Object.freeze({2:voice,...breakfall?.audio}),dispose(){
+      if(cellsByPack.delete(pack)){image.close();breakfall?.dispose();}
     }});
     cellsByPack.set(pack,new Map(m.cells.map(c=>[c.frame*16+c.childFrame,Object.freeze(c)])));
     return pack;
-  }catch{image?.close();return null;}
+  }catch{image?.close();breakfall?.dispose();return null;}
 }
 
 // Ordinary hurt, bounce and down already have separate signed sheets. F832's

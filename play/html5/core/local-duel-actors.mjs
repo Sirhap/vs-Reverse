@@ -1,3 +1,4 @@
+import {appendStockHurtDamage} from "./stock-naruto-zhao3-victim.mjs";
 import * as ichigoJ from "./stock-j-action.mjs";
 import * as ichigoChain from "./stock-j-chain-action.mjs";
 import {enterLocalIchigoGroundU,advanceStockIchigoGroundU,isStockIchigoGroundUAction} from "./stock-ichigo-ground-u.mjs";
@@ -190,7 +191,7 @@ export function applyLocalStockHurt(actor, hit) {
   const clearGuard = actor.active === "guard" ? {
     defenseActive: false, isDefensing: false, defenseHiting: false, defenseHold: 0, defenseHit: null, canBeHit: true,
   } : {};
-  return { ...actor, ...clearGuard, hp: hit.hpAfter, actionState: 21, actionLabel: "被打", active: "hurt",
+  return { ...actor, ...clearGuard, ...(actor.id==="ichigo"&&actor.slot==="p1"?{currentHurtDamage:appendStockHurtDamage(actor,hit)}:{}), hp: hit.hpAfter, actionState: 21, actionLabel: "被打", active: "hurt",
     pose: "hurt", frame, cachedBodyFrame: null, hurtAge: 0, hitGap: 4,
     hurtHold: Math.max(4, Math.round(hit.hitVO.hurtTime / 1000 * 30) + 3),
     vecX: hit.hurtVelocity.x, vecY: hit.hurtVelocity.y };

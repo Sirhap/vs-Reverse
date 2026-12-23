@@ -1,3 +1,4 @@
+import {isOriginalIchigoBreakfall} from "./original-ichigo-breakfall.mjs";
 // Mode22 host adapter. The actor controller is replaced only during the admitted
 // CPU move; the normal host continues to own input polls, contacts and hitstop.
 import {stepNarutoZhao3Victim,releaseNarutoZhao3HurtResume} from "./stock-naruto-zhao3-victim.mjs";
@@ -9,13 +10,14 @@ import {startCpuNarutoZhao3,stepCpuNarutoZhao3,ownsCpuNarutoZhao3} from "./stock
 import {isOriginalNarutoZhao3} from "./original-naruto-zhao3.mjs";
 import {stepStockJumpPhysics,createStockJump} from "./stock-jump.mjs";
 
-export function wrapNarutoZhao3Actor(base,pack,playSound){
+export function wrapNarutoZhao3Actor(base,pack,playSound,breakfall=null){
   if(!isOriginalNarutoZhao3(pack))return base;
   const step=(actor,opponent,input,ctx)=>{
     if(ctx.mode===22&&actor.active==="move")actor=releaseNarutoZhao3HurtResume(actor,ctx.animation);
     if(actor.id==="ichigo"&&actor.slot==="p1"&&ctx.mode===22){
-      const hurt=stepNarutoZhao3Victim(actor,ctx);
-      if(hurt)return hurt;
+      const recover=isOriginalIchigoBreakfall(breakfall)&&ctx.actionEnabled===true;
+      const hurt=stepNarutoZhao3Victim(actor,{...ctx,dashJump:recover&&input?.dash===true});
+      if(hurt){for(const cue of hurt.zhao3Events??[])if(cue.type==="breakfall-sound")playSound?.(cue.soundId);return hurt;}
     }
     if(actor.id!=="naruto"||actor.slot!=="p2"||ctx.mode!==22)return base(actor,opponent,input,ctx);
     const interrupted=stepInterruptedZhao3(actor,ctx);
@@ -67,6 +69,8 @@ function steelFlashAtlas(pack){
 
 export function paintNarutoZhao3(ctx,actor,pack,hurt){
   if(actor.active==="zhao3-fly"&&actor.id==="ichigo"){
+    if(actor.zhao3Victim?.phase==="breakfall"&&isOriginalIchigoBreakfall(hurt?.breakfall))
+      return hurt.breakfall.draw(ctx,actor.frame,actor.renderX??actor.x,actor.renderY??actor.y,actor.facing);
     const cell=findOriginalIchigoZhao3HurtCell(hurt,actor.frame,actor.childFrame);
     if(cell){
       ctx.save();try{
