@@ -1,0 +1,39 @@
+// WinnerState.build/onUIPlayComplete/goNext and MessionModel.messionComplete.
+// This owns one non-final Mode20 series exit; overlay completion, not a button,
+// increments the stage and issues the new, once-rolled selection.
+import {isStockArcadeSeriesExit} from "./stock-rematch-time-result-runtime.mjs";
+import {isStockArcadeNarutoFirstStage,noteStockArcadeResult,advanceStockArcadeStage} from "./stock-arcade-mission.mjs";
+import {createStockResultTransition,applyStockResultTransitionCue,advanceStockResultTransition} from "./stock-settlement-stage.mjs";
+const spent=new WeakSet(),advanced=new WeakSet(),freeze=Object.freeze;
+export const isStockArcadeWinnerNextStage=m=>advanced.has(m);
+export const isWinnerMenuSelect=code=>["KeyJ","KeyK","KeyL","KeyU","KeyI","KeyO"].includes(code);
+export function createArcadeWinnerFlow({mission,receipt,score,quotes,random=Math.random,readConfig=()=>({aiLevel:mission.aiLevel,keyMode:mission.keyMode})}={}){
+  if(!isStockArcadeNarutoFirstStage(mission)||!isStockArcadeSeriesExit(receipt,mission)||spent.has(receipt)||
+     receipt.winner!==1||receipt.p1Wins!==2||!Number.isSafeInteger(score)||score<0||
+     !Array.isArray(quotes)||!quotes.length||!quotes.every(s=>typeof s==="string")||typeof random!=="function"||typeof readConfig!=="function")return null;
+  const draw=random();if(!Number.isFinite(draw)||draw<0||draw>=1)throw RangeError("Invalid winner quote draw");
+  const quote=quotes[Math.floor(draw*quotes.length)],settled=noteStockArcadeResult(mission,{winner:1,score});
+  let frame=1,age=0,phase="intro",next=null,loopStarted=false,overlay=createStockResultTransition({fps:30});
+  const read=()=>freeze({frame,age,phase,score,quote,loopStarted,overlay,next});
+  function goNext(){
+    if(phase!=="choices")return false;
+    phase="transition";overlay=applyStockResultTransitionCue(overlay,{type:"transition-in"}).state;return true;
+  }
+  spent.add(receipt);
+  return freeze({read,goNext,
+    // Called by the separate real-time 6500ms timer, never a timeline callback.
+    delayedMusic(){if(loopStarted||phase==="loading"||phase==="closed")return false;loopStarted=true;return true;},
+    tick({menuSelect=false}={}){
+      if(phase==="closed"||phase==="loading")return read();
+      age++;frame=Math.min(frame+1,92);
+      if(phase==="intro"&&frame===92)phase="choices";
+      if(phase==="transition"){
+        const t=advanceStockResultTransition(overlay);overlay=t.state;
+        if(t.events.some(e=>e.type==="transition-complete")){
+          // Read the session settings at transition time. No post-pick substitution.
+          next=advanceStockArcadeStage(settled,readConfig(),random);advanced.add(next);phase="loading";
+        }
+      }else if(phase==="choices"&&menuSelect===true)goNext();
+      return read();
+    },dispose(){phase="closed";}});
+}

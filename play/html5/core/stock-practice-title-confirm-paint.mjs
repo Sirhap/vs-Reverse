@@ -16,9 +16,14 @@ const buttons=Object.freeze([
 /** Independent top-level original ConfrimUI. Paint over the paused scene
  * outside GameState's root shake, but inside the host's stage-fit transform. */
 export function paintStockPracticeTitleConfirm(ctx,{pausePack,titleConfirmPack,state,touch=false}={}){
+  if(!isStockPracticePauseState(state)||state.titleConfirmVisible!==true)return null;
+  return paintOriginalBackTitleConfirm(ctx,{pausePack,titleConfirmPack,state,touch});
+}
+
+/** Shared top-level GameUI.confrim painter; callers own their separate input and result gates. */
+export function paintOriginalBackTitleConfirm(ctx,{pausePack,titleConfirmPack,state,touch=false}={}){
   if(!ctx||!isVerifiedOriginalStockPracticePause(pausePack)||
-    !isVerifiedOriginalStockPracticeTitleConfirm(titleConfirmPack)||
-    !isStockPracticePauseState(state)||state.titleConfirmVisible!==true)return null;
+    !isVerifiedOriginalStockPracticeTitleConfirm(titleConfirmPack)||!state)return null;
   const {titleConfirmFocus:focus,titleConfirmArrowFrame:frame,
     titleConfirmUnderlineAge:underlineAge,titleConfirmTweenProgress:progress}=state;
   if(!buttons[focus]||!Number.isFinite(progress)||!Number.isFinite(underlineAge))return null;

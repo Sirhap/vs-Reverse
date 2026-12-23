@@ -1,3 +1,4 @@
+import {isStockArcadeWinnerNextStage} from "./stock-arcade-winner-flow.mjs";
 import {isTrainingSaiResources} from "./original-training-sai-resources.mjs";
 import {isOriginalRukiaTrainingResource} from "./original-rukia-training-resources.mjs";
 // Native resources for the scoped stock Mode21/22/40 Ichigo/Naruto queue.
@@ -152,7 +153,8 @@ export function isVerifiedStockFighterLoadingReceipt(receipt){
 // results are retained and disposed along with this session; do not pass in
 // pre-existing packs owned by another battle or view.
 export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks,loadSaiPacks,loadGarraPacks,loadMapPack,loadBgmTrack,onCallback,onBoundary,mode=21,mission=null}={}){
-  if(![20,21,22,40].includes(mode)||(mode===20&&!isStockArcadeNarutoFirstStage(mission)))throw new TypeError("Original executor mode required");
+  const secondStage=mode===20&&isStockArcadeWinnerNextStage(mission);
+  if(![20,21,22,40].includes(mode)||(mode===20&&!secondStage&&!isStockArcadeNarutoFirstStage(mission)))throw new TypeError("Original executor mode required");
   if(typeof loadFighterPacks!=="function"||(loadKonPacks!=null&&typeof loadKonPacks!=="function")||
       (loadGarraPacks!=null&&typeof loadGarraPacks!=="function")||(loadMapPack!=null&&typeof loadMapPack!=="function")||
       (loadBgmTrack!=null&&typeof loadBgmTrack!=="function")||typeof onCallback!=="function"||typeof onBoundary!=="function"){
@@ -279,6 +281,11 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
     if((mode===20||mode===40)&&event.total!==6&&admittedFighter(job)){
       stop(job,"training-queue-not-ported");
       return true;
+    }
+    // The next real lineup is preserved. Never let first-stage Naruto/Sai or
+    // any fabricated job complete the second-stage P2/assist/map slots.
+    if(secondStage&&(event.number!==1||job.id!==mission.p1.fighter||job.seat!==1)){
+      stop(job,"arcade-next-stage-not-ported");return true;
     }
     let load=loadFighterPacks;
     if(job.kind==="fight-bgm"){

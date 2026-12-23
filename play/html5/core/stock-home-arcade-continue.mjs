@@ -18,7 +18,7 @@ export function createHomeArcadeContinue({canvas,getMusicGain,getSfxGain}){
     const [pack,actor]=await assets;if(signal.aborted)return false;
     ui=mountStockArcadeContinue({canvas,pack,actor,audioContext:context,getMusicGain,getSfxGain,...options});return !!ui;
   }
-  return {prepare,unlock,enter,close,read:()=>ui?.read()??null,dispose(){
+  return {prepare,unlock,enter,close,get audioContext(){return context;},read:()=>ui?.read()??null,dispose(){
     if(signal.aborted)return;owner.abort();close();void assets?.then(([p,a])=>{p?.dispose();a?.dispose();});
     if(context&&context.state!=="closed")void context.close().catch(()=>{});
   }};

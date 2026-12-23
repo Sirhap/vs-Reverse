@@ -8,11 +8,11 @@ const combat=process.env.BVN_ARCADE_COMBAT??"live";
 const natural=process.env.BVN_ARCADE_NATURAL==="1";
 const bad=process.env.BVN_ARCADE_BAD??"",ninja=process.env.BVN_ARCADE_NINJA==="1",browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{
- let homeReturned=false,afterLoss=false;
+ let homeReturned=false,postResult=false;
  const c=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:"block"}),p=await c.newPage(),errors=[];
- p.on("pageerror",e=>errors.push(e.message));if(bad)await c.route("**/assets/"+({chunk:"stock-arcade-tutorial/frames-068.json",manifest:"stock-arcade-tutorial/manifest.json",mission:"stock-arcade/mission.json",village:"muyecun/stage.json",sai:"stock-sai-speed/manifest.json",continue:"stock-arcade-continue/gameover.wav"}[bad]),r=>r.abort());
- await c.addInitScript(()=>{window.arcSound=[];const start=AudioBufferSourceNode.prototype.start,stop=AudioBufferSourceNode.prototype.stop;
-  AudioBufferSourceNode.prototype.start=function(...a){if(this.loop)window.arcSound.push(["start",this.buffer.sampleRate,this.buffer.length]);return start.apply(this,a);};
+ p.on("pageerror",e=>errors.push(e.message));if(bad)await c.route("**/assets/"+({chunk:"stock-arcade-tutorial/frames-068.json",manifest:"stock-arcade-tutorial/manifest.json",mission:"stock-arcade/mission.json",village:"muyecun/stage.json",sai:"stock-sai-speed/manifest.json",continue:"stock-arcade-continue/gameover.wav",winner:"stock-arcade-winner/win.mp3"}[bad]),r=>r.abort());
+ await c.addInitScript(()=>{window.arcSound=[];window.winCues=[];const start=AudioBufferSourceNode.prototype.start,stop=AudioBufferSourceNode.prototype.stop;
+  AudioBufferSourceNode.prototype.start=function(...a){if([107712,459072].includes(this.buffer?.length))window.winCues.push([this.buffer.length,this.loop,performance.now()]);if(this.loop)window.arcSound.push(["start",this.buffer.sampleRate,this.buffer.length]);return start.apply(this,a);};
   AudioBufferSourceNode.prototype.stop=function(...a){if(this.loop)window.arcSound.push(["stop",this.buffer.sampleRate,this.buffer.length]);return stop.apply(this,a);};
  });
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,a:window.bvnStockArcadeEvidence,s:window.bvnCharacterSelectEvidence,notice:document.querySelector("#asset-status").textContent}));
@@ -91,7 +91,7 @@ try{
             ko:hist.filter(x=>x.result?.ko?.cardFrame).map(x=>x.result.ko.cardFrame),
             clocks:hist.map(x=>x.clockTime),human:hist.some(x=>x.p2HumanInput)};});
           const {r,phase}=probe;assert.equal(probe.human,false);for(const h of probe.hits)hits.add(h.join(":"));for(const k of probe.ko)kos.add(k);for(const t of probe.clocks)clocks.add(t);
-          if(phase!=="active"){w=phase==="continue-loading"?await wait(w=>w.a.phase!=="continue-loading","assets for Continue"):await read();console.log(JSON.stringify({combat,phase,series:w.a.series,reason:r.cpu?.reason,
+          if(phase!=="active"){w=phase.endsWith("-loading")?await wait(w=>!w.a.phase.endsWith("-loading"),"assets for result"):await read();console.log(JSON.stringify({combat,phase,series:w.a.series,reason:r.cpu?.reason,
               score:probe.score,hits:[...hits].slice(-4),totalHits:hits.size,last:[r.p1.hp,r.p2.hp],round:r.round,card:r.result?.phase}));break;}
           if((combat==="player"||combat==="time")&&r.stage==="active"){
             if(r.round!==lastRound){lastRound=r.round;if(j){await p.keyboard.up("j");j=false;}}
@@ -106,13 +106,41 @@ try{
         if(held)await p.keyboard.up(held);if(j)await p.keyboard.up("j");
         if(combat==="player"||combat==="time")await p.keyboard.up("Numpad1");
         if(["cpu","player","time"].includes(combat)){
-          assert.equal(w.a.phase,combat==="cpu"?(bad==="continue"?"continue-unavailable":"continue"):"winner");assert.equal(w.a.series.winner,combat==="cpu"?2:1);
+          assert.equal(w.a.phase,combat==="cpu"?(bad==="continue"?"continue-unavailable":"continue"):(bad==="winner"?"winner-unavailable":"winner"));assert.equal(w.a.series.winner,combat==="cpu"?2:1);
           assert.equal(w.a.series.cause,combat==="time"?"time-over":"ko");assert(hits.size>=2&&clocks.size>1);
           assert.equal(w.a.series.completedRound,2);assert.equal(w.a.mission.score,{cpu:0,player:32832,time:64}[combat]);
           const forged=await p.evaluate(async()=>{const {isStockArcadeSeriesExit}=await import("./core/stock-rematch-time-result-runtime.mjs");return isStockArcadeSeriesExit(window.bvnStockArcadeEvidence.series);});assert.equal(forged,false);
-          if(bad==="continue"){assert.equal(w.a.continue,null);assert(w.notice.includes("未通过校验"));afterLoss=true;}
+          if(combat!=="cpu"){
+            postResult=true;
+            if(bad==="winner"){assert.equal(w.a.winner,null);assert.equal(w.a.mission.index,0);assert(w.notice.includes("未通过校验"));}
+            else{
+              const before=w.a.mission.score;w=await wait(w=>w.a.winner?.frame===92,"original Winner F92");
+              assert.equal(w.a.winner.score,before);assert(w.a.winner.quote);await tap(50,556);assert.equal((await read()).a.winner.more,1);
+              await p.clock.runFor(3700);const sounds=await p.evaluate(()=>window.winCues);assert.deepEqual(sounds.map(r=>r.slice(0,2)),[[107712,false],[459072,true]]);assert.equal(sounds[1][2]-sounds[0][2],6500);
+              if(process.env.BVN_ARCADE_WINNER_SHOT)await p.screenshot({path:process.env.BVN_ARCADE_WINNER_SHOT});
+              if(process.env.BVN_ARCADE_WINNER==="exit"){
+                await tap(745,566);w=await wait(w=>w.a.winner?.prompt,"native BACK TITLE confirmation");assert(w.a.winner.modal);
+                await p.clock.runFor(400);await p.keyboard.down("j");await p.clock.runFor(80);await p.keyboard.up("j");w=await wait(w=>!w.a.winner?.modal,"default NO returned to same winner");
+                assert.equal(w.a.winner.phase,"choices");assert.equal(w.a.mission.index,0);assert.equal(w.a.mission.score,before);
+                await tap(745,566);w=await wait(w=>w.a.winner?.prompt,"native EXIT reopened");await p.clock.runFor(400);
+                const yes=(await read()).a.winner.prompt.painted.rows.find(r=>r.key==="yes");await mid(yes);
+                assert.equal((await read()).a.winner.prompt.focus,"yes");await mid(yes);
+                await wait(w=>w.t?.generation>1&&w.t.phase==="title","YES returns to menu without loading stage 2");
+                homeReturned=true;console.log(JSON.stringify({winnerExit:true,advanced:false,score:before}));
+              }else{
+              const sample=process.env.BVN_ARCADE_NEXT_DRAW;
+              if(sample!=null)await p.evaluate(roll=>{const native=Math.random;Math.random=()=>{if(!Error().stack.includes("initSingle"))return native();Math.random=native;return roll;};},Number(sample));
+              await tap(398,550);w=await wait(w=>w.a.phase==="next-stage-boundary","real signed second stage job");
+              const next=w.a.mission;assert.deepEqual(next.enemyPool,["kakashi","lee","neji"]);assert(next.enemyPool.includes(next.p2.fighter));if(sample!=null)assert.equal(next.p2.fighter,next.enemyPool[Math.floor(sample*3)]);
+              assert.equal(next.map,"senlin");assert.equal(next.p2.assister,"tenten");assert.equal(next.index,1);assert.equal(next.score,before+4000);
+              assert.equal(w.a.winner.loading.completed,1);assert.equal(w.a.winner.loading.total,6);assert.equal(w.a.winner.loading.job,next.p2.fighter);
+              assert.equal(w.a.winner.loading.reason,"arcade-next-stage-not-ported");assert.deepEqual(w.a.winner.loading.panels,["ichigo","kon",next.p2.fighter,"tenten"]);
+              console.log(JSON.stringify({next,loading:w.a.winner.loading,music:sounds}));
+              }
+            }
+          }else if(bad==="continue"){assert.equal(w.a.continue,null);assert(w.notice.includes("未通过校验"));postResult=true;}
           else if(combat==="cpu"){
-            afterLoss=true;const branch=process.env.BVN_ARCADE_CONTINUE??"no";
+            postResult=true;const branch=process.env.BVN_ARCADE_CONTINUE??"no";
             w=await wait(w=>w.a.continue?.frame===50,"original F50");
             assert.equal(w.a.continue.arrow,"yes");await p.clock.runFor(2100);assert.equal((await read()).a.continue.frame,50);
             if(branch==="no"){
@@ -140,9 +168,9 @@ try{
           }
         }else if(combat==="dash"){assert.equal((await row()).cpu.reason,"dash");assert.equal(w.a.phase,"combat-boundary");}
       }else assert.equal(w.a.phase,"round-open-boundary");
-      if(!afterLoss)assert(w.notice.includes("尚未接入"));
+      if(!postResult)assert(w.notice.includes("尚未接入"));
     }
-    if(!afterLoss)assert(w.s.transfer.rows.some(r=>r.phase==="awaiting-loading-build"));assert(!w.s.events.some(e=>e.type==="init-map"));
+    if(!postResult)assert(w.s.transfer.rows.some(r=>r.phase==="awaiting-loading-build"));assert(!w.s.events.some(e=>e.type==="init-map"));
    }else{
    assert(!w.s.events.some(e=>["init-map","load-game","build-game"].includes(e.type)));assert(w.notice.includes("尚未接入"));assert(!w.s.loading);assert.equal(w.s.phase,"arcade-pending");
    }

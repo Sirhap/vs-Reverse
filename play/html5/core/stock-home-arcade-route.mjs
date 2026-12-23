@@ -1,5 +1,6 @@
 // SINGLE ACRADE resets the mission, shows #450, and only then constructs P1's selector.
 // The mission itself is initialized by P1's assist-F13 callback, never by a menu tap.
+import {createHomeArcadeWinner} from "./stock-home-arcade-winner.mjs";
 import {createHomeArcadeContinue} from "./stock-home-arcade-continue.mjs";
 import {createStockCharacterSelectAudio} from "./stock-character-select-audio.mjs";
 import {loadOriginalArcadeTutorial} from "./original-stock-arcade-tutorial.mjs";
@@ -25,6 +26,8 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
     const {pack,catalog}=prepared;prepared=null;
     const owner=new AbortController(),{signal}=owner,held=new Set();let releaseBattle=null,board=null,mission=null,loaded=null,series=null,button=null,phase="tutorial",skipPointer=null;
     const tutorial=createStockArcadeTutorial(pack,{audio:titleAudio}),post=createHomeArcadeContinue({canvas,getMusicGain,getSfxGain});
+    const winner=createHomeArcadeWinner({canvas,ctx,chrome,contents,assist,loading,getContext:()=>post.audioContext,getMusicGain,getSfxGain,notice,boundary,returnTitle,
+      onPhase(p,m){phase=p;mission=m;if(p==="next-loading")loaded=null;}});
     let selectedAudio=selectionAudio,laneLoading=loading,repeatBattle=null,nextAudio=null;
     function unlockAudio(){post.unlock();void selectedAudio.unlock();void laneLoading?.audio.unlock();(repeatBattle??getBattle?.())?.unlock();}
     // Original UI gestures precede the F124 reselect callback. Reserve the new selector voice here.
@@ -59,7 +62,16 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
             if(!isStockArcadeSeriesExit(receipt,mission))return;
             const activeMission=mission;
             mission=noteStockArcadeResult(mission,{winner:receipt.winner,score});series=Object.freeze({...receipt});phase=mission.phase;
-            if(receipt.winner===1){boundary("首关已获两胜，原版胜利画面尚未接入。");return;}
+            if(receipt.winner===1){
+              phase="winner-loading";notice("正在载入胜利画面。");
+              queueMicrotask(async()=>{
+                if(signal.aborted)return;
+                const stopPreviousBgm=()=>{releaseBattle?.();releaseBattle=null;};
+                const shown=await winner.enter({receipt,mission:activeMission,score,stopPreviousBgm});
+                if(signal.aborted)return;
+                if(shown){phase="winner";notice("首关胜利。");}else{stopPreviousBgm();phase="winner-unavailable";boundary("胜利画面未通过校验，未进入下一关。");}
+              });return;
+            }
             nextAudio=createStockCharacterSelectAudio(contents.audio);
             nextAudio.setMusicGain(getMusicGain());nextAudio.setSfxGain(getSfxGain());
             phase="continue-loading";notice("正在载入续关画面。");
@@ -84,7 +96,7 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
           const pick={...choice,aiLevel:loadStockCpuLevel(()=>globalThis.localStorage),keyMode:1};
           mission=reselect?resumeStockArcadeSelection(reselect,pick):createStockSingleArcade(catalog,pick);phase="mission-boundary";
           if(isStockArcadeNarutoFirstStage(mission)){
-            if(laneLoading){post.prepare();phase="loading";return mission;}
+            if(laneLoading){post.prepare();winner.prepare();phase="loading";return mission;}
             phase="loading-failed";boundary("首关加载画面未通过校验，未进入战斗。");return;
           }
           const name=(grid,id)=>grid.slots.find(t=>t.id===id)?.name??id;
@@ -107,10 +119,10 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
     window.addEventListener("blur",()=>{held.clear();skipPointer=null;},{signal});
     document.addEventListener("visibilitychange",()=>{if(phase==="tutorial"){if(document.hidden)loop.pause();else loop.resume();}},{signal});
     tutorial.draw(ctx);onBuiltBeforeAudio();canvas.setAttribute("aria-label","BVN 3.3 闯关操作教程");
-    publishStockEvidenceGeneration(window,"bvnStockArcadeEvidence",()=>Object.freeze({mode:20,phase,frame:tutorial.state.frame,skipping:tutorial.state.skipping,loaded,series,continue:post.read(),
+    publishStockEvidenceGeneration(window,"bvnStockArcadeEvidence",()=>Object.freeze({mode:20,phase,frame:tutorial.state.frame,skipping:tutorial.state.skipping,loaded,series,continue:post.read(),winner:winner.read(),
       mission:mission?Object.freeze({p1:mission.p1,p2:mission.p2,map:mission.map,enemyPool:mission.enemyPool,index:mission.index,aiLevel:mission.aiLevel,score:mission.score}):null}));
     if(!document.hidden)loop.resume();
-    return Object.freeze({dispose(){owner.abort();post.dispose();nextAudio?.destroy();button?.remove();releaseBattle?.();repeatBattle?.dispose();loop.pause();tutorial.dispose();board?.dispose();titleAudio.destroy();}});
+    return Object.freeze({dispose(){owner.abort();winner.dispose();post.dispose();nextAudio?.destroy();button?.remove();releaseBattle?.();repeatBattle?.dispose();loop.pause();tutorial.dispose();board?.dispose();titleAudio.destroy();}});
   }
   return Object.freeze({prepare,open,get loading(){return !!pending;},dispose(){closed=true;prepared?.pack.dispose();prepared=null;loading?.dispose();loading=null;}});
 }
