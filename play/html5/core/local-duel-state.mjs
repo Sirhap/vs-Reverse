@@ -1,3 +1,4 @@
+import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
 // Original-order local pair world shared by independent capabilities. Each
 // actor controller receives exactly one sampled input and one world callback.
 // Offscreen phase ordering is explicit so a second player's input is not
@@ -10,9 +11,10 @@ import { isIchigoGroundUGuardHit } from "./stock-ichigo-ground-u-guard.mjs";
 
 const emptyInput = Object.freeze({ left: false, right: false, up: false, down: false, jump: false, attack: false });
 
-export function createLocalDuel({ createActor, fightTime = 60, mode = 21, mode22Life, stage = XIANSHI_STAGE }) {
+export function createLocalDuel({ createActor, candidateEntry=null, fightTime = 60, mode = 21, mode22Life, stage = XIANSHI_STAGE }) {
   const p1 = createActor("ichigo", { ...stage.p1pos, facing: 1, slot: "p1" });
-  const p2 = createActor("naruto", { ...stage.p2pos, facing: -1, slot: "p2" });
+  if(candidateEntry&&(mode!==20||!isOriginalArcadeCandidateEntry(candidateEntry)))throw new TypeError("Signed Arcade opponent required");
+  const p2 = createActor(candidateEntry?.id??"naruto", { ...stage.p2pos, facing: -1, slot: "p2" });
   return {
     p1, p2, mode,
     ...(mode===22&&mode22Life!==undefined?{mode22Life,p1:resetMode22FighterLife(p1,mode22Life),p2:resetMode22FighterLife(p2,mode22Life)}:{}), stage,
@@ -90,12 +92,12 @@ export function stepLocalDuel(state, inputs = [], world = {}) {
 
 /** Source time-over draw back: reset actors at actual stage births while
  * preserving the same GameCtrl clock divider and its residue. */
-export function restartLocalDuelRound(state, { createActor, verifiedDraw = false, verifiedWinnerTransfer = false }) {
+export function restartLocalDuelRound(state, { createActor, candidateEntry, verifiedDraw = false, verifiedWinnerTransfer = false }) {
   if (!(state.phase === "time-over" || state.phase === "ko-result") ||
       (state.result?.outcome?.draw === true ? !verifiedDraw : !verifiedWinnerTransfer)) {
     throw new Error("Expected original time-over return event");
   }
   state.clock.nextRound();
-  const reset = createLocalDuel({ createActor, mode:state.mode, mode22Life:state.mode22Life, stage:state.stage });
+  const reset = createLocalDuel({ createActor, candidateEntry, mode:state.mode, mode22Life:state.mode22Life, stage:state.stage });
   return { ...reset, clock: state.clock, tick: state.tick, outerTick: state.outerTick };
 }

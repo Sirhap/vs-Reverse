@@ -1,3 +1,4 @@
+import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
 import {createZhao3KoFx} from "./stock-zhao3-ko-fx.mjs";
 import {ownsNarutoZhao3Death,ownsNarutoZhao3Fatal,advanceNarutoZhao3Death} from "./stock-naruto-zhao3-death.mjs";
 import {beginStockNormalKoShow, releaseStockNormalKoDelay, advanceStockNormalKoUi} from "./stock-normal-ko-show.mjs";
@@ -10,7 +11,7 @@ import {resolveXianshiStage,DEFAULT_STAGE_SPEED_PLUS} from "./xianshi-stage.mjs"
 
 /** Narrow presentation owner. Reads only admitted lethal contact and original
  * actor/cue output; normal local play never touches this controller. */
-export function createLocalKoRuntime({fx,cardArt,audio,getsuga=null,schedule=(callback,ms)=>setTimeout(callback,ms),now=()=>performance.now(),random=Math.random}) {
+export function createLocalKoRuntime({fx,cardArt,audio,candidateEntry=null,playCandidateBuffer=null,getsuga=null,schedule=(callback,ms)=>setTimeout(callback,ms),now=()=>performance.now(),random=Math.random}) {
   let ui=null, death=null, impactTick=null, resumed=0, shine=0, effects=[], frames=null;
   let cue=null, floorShake=0, shiftY=0, generation=0;
   let zhao=false,zhaoFx=null,stepWinner=null;
@@ -60,6 +61,8 @@ export function createLocalKoRuntime({fx,cardArt,audio,getsuga=null,schedule=(ca
     begin(state,world){
 
       if(ui||!state.ko||state.phase!=="ko-result")return;
+      if(state.ko.candidateEntry&&(!isOriginalArcadeCandidateEntry(candidateEntry,state.p2?.id)||state.ko.candidateEntry!==candidateEntry||
+          typeof playCandidateBuffer!=="function"||state.ko.mission!==state.arcadeMission))return;
       zhao=ownsNarutoZhao3Death(state.ko);
       if(zhao){
         const hit=state.contacts?.find(ownsNarutoZhao3Fatal);
@@ -145,7 +148,12 @@ export function createLocalKoRuntime({fx,cardArt,audio,getsuga=null,schedule=(ca
       if(nextDeath.events.some(e=>e.type==="floor-impact")){
         emitFx("ko-floor-low",{x,y});audio.play(22);floorShake=3;
       }
-      for(const e of nextDeath.events)if(e.type==="death-voice"){ Math.random(); audio.play(e.soundId); }
+      for(const e of nextDeath.events)if(e.type==="death-voice"){
+        random(); // FighterVoiceCtrler checks its one rate draw even if no array is registered.
+        if(death.candidateEntry&&death.loserFighterId===candidateEntry.id){
+          const buffer=candidateEntry.actor.voice?.("die");if(buffer)playCandidateBuffer(buffer,"die");
+        }else audio.play(e.soundId);
+      }
       if(death.phase==="dead")vecX=0;
       const actor={...fixed,x,y,renderX:x,renderY:y,vecX,frame:death.frame,actionState:death.actionState,
         alive:false,pose:"ko-hurt",phase:death.phase,hitGap:Math.max(0,4-death.age)};

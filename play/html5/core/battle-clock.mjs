@@ -2,6 +2,9 @@ export const DEFAULT_FIGHT_TIME = 60;
 export const UNLIMITED_FIGHT_TIME = -1;
 export const COUNTDOWN_TICKS = 31;
 
+const timeouts = new WeakMap();
+export const ownsBattleTimeout=(clock,receipt)=>timeouts.get(clock)===receipt&&receipt!=null;
+
 const cut = (animation, decremented = false, timeOver = null) => ({ animation, decremented, timeOver });
 
 function validateFightTime(value) {
@@ -78,10 +81,12 @@ export function createBattleClock({
     if (--gameTime > 0) return cut(true, true);
     isTimerOver = true;
     const outcome = p1Hp === undefined && p2Hp === undefined ? null : resolveTimeout(p1Hp, p2Hp);
-    return cut(true, true, { cause: "time-over", round, outcome });
+    const receipt=Object.freeze({cause:"time-over",round,outcome:outcome&&Object.freeze(outcome)});
+    timeouts.set(clock,receipt);return cut(true,true,receipt);
   }
 
   function nextRound() {
+    timeouts.delete(clock);
     ++round;
     gameTime = gameTimeMax;
     isTimerOver = false;
@@ -89,6 +94,7 @@ export function createBattleClock({
   }
 
   function reset({ fightTime = configuredTime, training = trainingMode } = {}) {
+    timeouts.delete(clock);
     configuredTime = validateFightTime(fightTime);
     trainingMode = Boolean(training);
     gameTime = configuredTime;
@@ -118,5 +124,6 @@ export function createBattleClock({
     };
   }
 
-  return Object.freeze({ tick, nextRound, reset, setAnimateFps, snapshot });
+  const clock=Object.freeze({ tick, nextRound, reset, setAnimateFps, snapshot });
+  return clock;
 }

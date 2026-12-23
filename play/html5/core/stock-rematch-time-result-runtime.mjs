@@ -1,3 +1,6 @@
+import {ownsBattleTimeout} from "./battle-clock.mjs";
+import {createCandidateRoundWinner,advanceCandidateRoundWinner} from "./stock-arcade-candidate-round-actors.mjs";
+import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
 import {ownsNarutoZhao3Death} from "./stock-naruto-zhao3-death.mjs";
 import {createStockRoundFlow,advanceStockRoundNumber,advanceStockRoundUi,finishStockRoundWorld,readStockRoundFlow} from "./stock-round-flow.mjs";
 import {restartLocalDuelRound} from "./local-duel-state.mjs";
@@ -45,7 +48,7 @@ export function claimCompletedStockSeriesClock(receipt){
 
 // Existing signed result/transition controllers, with new mutable instances
 // scoped to the fresh rematch, including an explicit selector handoff.
-export function createStockRematchTimeResult({mode=21,mission=null,arcadeActors=null,ending,victory,transition,roundUi,paintWinMarks=null,ko=null,allowCpuGroundJKo=false,allowCpuGetsugaChipKo=false,allowCpuSeriesReselect=false,returnSelector=false,allowLocalKoClockExit=false}){
+export function createStockRematchTimeResult({mode=21,mission=null,arcadeActors=null,candidateEntry=null,playCandidateBuffer=null,ending,victory,transition,roundUi,paintWinMarks=null,ko=null,allowCpuGroundJKo=false,allowCpuGetsugaChipKo=false,allowCpuSeriesReselect=false,returnSelector=false,allowLocalKoClockExit=false}){
   if(mode===22&&(Boolean(ko)!==(allowCpuGroundJKo||allowCpuGetsugaChipKo)||returnSelector||allowLocalKoClockExit)) {
     throw new RangeError("Mode22 requires explicit KO admission and its matching runtime");
   }
@@ -53,17 +56,25 @@ export function createStockRematchTimeResult({mode=21,mission=null,arcadeActors=
     throw new RangeError("Valid explicit Mode22 Getsuga KO admission required");
   if(allowCpuGroundJKo&&mode!==22)throw new RangeError("Valid explicit Mode22 KO admission required");
   const canReselectCpu=mode===22&&allowCpuSeriesReselect===true;
-  let card=ending.core.createLocalDuelResult({mode,mission});
+  if(candidateEntry&&(!isOriginalArcadeCandidateEntry(candidateEntry,mission?.p2?.fighter)||mode!==20||
+      typeof playCandidateBuffer!=="function"||typeof arcadeActors!=="function"||!ko))throw new TypeError("Verified candidate round playback required");
+  let card=ending.core.createLocalDuelResult({mode,mission,candidateEntry});
   let transfer=transition.core.createStockResultTransition(),complete=false;
   let marks=createStockWinMarks();
   let winner=null,camera=null,round=null,parked=false,finalClock=null,finalKo=null,exitIssued=false;
   let cpuSeriesExit=null,arcadeExit=null;
+  const candidateSettlements=new WeakSet();let activeCandidateKo=null;
   const shown=a=>({x:a.renderX??a.x,y:a.renderY??a.y});
   function beforeWorld(world,battle){
     if(camera)camera=victory.camera.stepStockSettlementCamera(camera,{p1:shown(battle.p1),p2:shown(battle.p2)});
     if(winner){
-      winner=victory.pose.advanceStockWinnerPose(winner,world.animation);
-      if(winner.soundId)victory.play(winner.soundId);
+      if(candidateEntry&&winner.id===candidateEntry.id){
+        winner=advanceCandidateRoundWinner(candidateEntry,winner,world.animation);
+        if(winner?.sound)playCandidateBuffer(winner.sound);
+      }else{
+        winner=victory.pose.advanceStockWinnerPose(winner,world.animation);
+        if(winner.soundId)victory.play(winner.soundId);
+      }
     }
     if(round){
       const child=advanceStockRoundNumber(round),ui=advanceStockRoundUi(child.state,{uiAnimation:world.animation});
@@ -76,8 +87,19 @@ export function createStockRematchTimeResult({mode=21,mission=null,arcadeActors=
     (allowCpuGetsugaChipKo&&ownsStockGetsugaChipKo(death,22));
   function afterWorld(battle,world,worldRan,previous){
     if((mode===20||mode===22)&&battle.mode!==mode)return battle;
+    if(candidateEntry&&(!isOriginalArcadeCandidateEntry(candidateEntry,battle.p2?.id)||battle.arcadeMission!==mission||
+      battle.p1?.id!=="ichigo"||battle.phase==="time-over"&&!ownsBattleTimeout(battle.clock,battle.result)||battle.phase==="ko-result"&&battle.ko?.candidateEntry!==candidateEntry))return battle;
     if(battle.phase==="ko-result"&&((mode===22&&(!ko||!ownsCpuKo(battle.ko)))||
-        (mode===20&&!ownsStockNormalJKo(battle.ko,20))||(battle.ko?.mode!==undefined&&battle.ko.mode!==mode)))return battle;
+        (mode===20&&!ownsStockNormalJKo(battle.ko,20,mission,candidateEntry))||(battle.ko?.mode!==undefined&&battle.ko.mode!==mode)))return battle;
+    if(candidateEntry&&battle.phase==="ko-result"){
+      const loser=battle.ko.result.loser===1?battle.p1:battle.p2;
+      if(loser.alive!==false||loser.hp!==0||loser.id!==battle.ko.loserFighterId)return battle;
+      if(previous.phase!=="ko-result"){
+        if(previous.phase!=="battle"||previous.clock!==battle.clock||battle.clock.snapshot().isTimerOver||
+          candidateSettlements.has(battle.ko)||round&&!readStockRoundFlow(round).actionEnabled)return battle;
+        candidateSettlements.add(battle.ko);activeCandidateKo=battle.ko;
+      }else if(battle.ko!==activeCandidateKo)return battle;
+    }
     let koStep=null,loserActionStateAtUi;
     if(ko&&battle.phase==="ko-result"){
       const seat=battle.ko.result.loser;
@@ -102,27 +124,27 @@ export function createStockRematchTimeResult({mode=21,mission=null,arcadeActors=
       renderGame:battle.phase!=="ko-result"||koStep?.worldRan===true,loserActionStateAtUi,
       koWinnerDelaySeconds:koStep?.winnerDelaySeconds});
     complete=false;
-    if(paintWinMarks)marks=stepStockWinMarks(marks,{events:card.events,p1:battle.p1,p2:battle.p2});
+    if(paintWinMarks)marks=stepStockWinMarks(marks,{events:card.events,p1:battle.p1,p2:battle.p2,candidateEntry});
     for(const e of card.events){
       if(e.type==="sound")ending.play(e.soundId);
       else if(e.type==="camera-focus-winner")camera=victory.camera.applyStockSettlementCameraCue(
         victory.camera.createStockSettlementCamera(battle.camera),e);
-      else if(e.type==="winner-pose")winner=victory.pose.createStockWinnerPose(e.seat===1?battle.p1.id:battle.p2.id,e.seat);
+      else if(e.type==="winner-pose")winner=candidateEntry&&e.seat===2?createCandidateRoundWinner(candidateEntry):victory.pose.createStockWinnerPose(e.seat===1?battle.p1.id:battle.p2.id,e.seat);
       if(["transition-in","start-next-round","return-select"].includes(e.type))
         transfer=transition.core.applyStockResultTransitionCue(transfer,e).state;
       if(e.type==="start-next-round"){
         const previous=battle;
-        battle=restartLocalDuelRound(battle,{createActor:mode===20?arcadeActors:createLocalStockActor,
+        battle=restartLocalDuelRound(battle,{createActor:mode===20?arcadeActors:createLocalStockActor,candidateEntry,
           verifiedDraw:previous.result?.outcome?.draw===true,verifiedWinnerTransfer:transfer.direction==="out"});
         // The original resetFight retains existing fighter resources and gauges.
         const keep=(fresh,old)=>({...fresh,qi:old.qi??0,energy:old.energy,energyCooldown:old.energyCooldown??0,
           energyOverLoad:old.energyOverLoad===true});
         battle={...battle,...(mode===20?{arcadeMission:mission}:{}),p1:keep(battle.p1,previous.p1),p2:keep(battle.p2,previous.p2),camera:camera?.camera??previous.camera};
-        round=createStockRoundFlow({round:e.round});winner=null;camera=null;ko?.reset();
+        round=createStockRoundFlow({round:e.round});winner=null;camera=null;activeCandidateKo=null;ko?.reset();
       }
       if(e.type==="arcade-series-finish"){
         const outcome=priorResult,clock=battle.clock.snapshot();
-        const genuine=outcome?.cause==="ko"?ownsStockNormalJKo(battle.ko,20)&&matchesOwnedOrdinaryKo(battle,outcome):
+        const genuine=outcome?.cause==="ko"?ownsStockNormalJKo(battle.ko,20,mission,candidateEntry)&&matchesOwnedOrdinaryKo(battle,outcome):
           outcome?.cause==="time-over"&&battle.phase==="time-over"&&clock.isTimerOver&&clock.displayTime===0&&battle.result?.outcome?.winner===e.winner;
         if(mode===20&&genuine&&outcome.winner===e.winner&&e.round===clock.round&&
             (e.winner===1?card.core.p1Wins:card.core.p2Wins)===2&&transfer.direction==="in"&&transfer.frame===26&&!transfer.callbackPending){
