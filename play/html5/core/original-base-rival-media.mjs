@@ -17,12 +17,13 @@ export function createBaseRivalMedia(fighter,actor,pins){
    const raw=await bytes(p.path,"audio/wav",44+p.count*2,p.sha256);
    const buffer=await new OfflineAudioContext(1,1,p.hz).decodeAudioData(raw.buffer);
    if(buffer.sampleRate!==p.hz||buffer.length!==p.count||buffer.numberOfChannels!==1)throw Error("Rival cue size");
+   const key=f==="voice"?f:+f;
    if(p.envelope){
-    const stereo=new AudioBuffer({numberOfChannels:2,sampleRate:p.hz,length:p.count}),raw=buffer.getChannelData(0);
+    const stereo=new AudioBuffer({numberOfChannels:2,sampleRate:p.hz,length:p.out44===undefined?p.count:p.out44*p.hz/44100}),raw=buffer.getChannelData(0);
     for(const [i,level] of p.envelope.entries()){
      const dest=stereo.getChannelData(i);for(let n=0;n<dest.length;n++)dest[n]=raw[n]*level/32768;
-    }sounds.set(+f,stereo);
-   }else sounds.set(+f,buffer);
+    }sounds.set(key,stereo);
+   }else sounds.set(key,buffer);
   }
   if(signal?.aborted)throw Error("cancelled");
   const [a,,,d,tx,ty]=m.outer,ox=tx/20,oy=ty/20,ax=a/65536,ay=d/65536;
@@ -35,7 +36,8 @@ export function createBaseRivalMedia(fighter,actor,pins){
   }
   const p=Object.freeze({
    face(role){return Object.hasOwn(m.faces,role)?images.get(role)??null:null;},
-   sound(frame){return sounds.get(frame)??null;},
+   sound(frame){return Number.isInteger(frame)?sounds.get(frame)??null:null;},
+   voice(role){return ["hurt","hurtFly","die"].includes(role)?sounds.get("voice")??null:null;},
    bodyArea:(f,x,y,face)=>box(5,f,x,y,face),attackArea:(f,x,y,face)=>box(6,f,x,y,face),
    draw(ctx,f,x,y,face,childTick=0){
     const r=get(f),im=images.get("actor");

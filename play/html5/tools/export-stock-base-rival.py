@@ -33,18 +33,28 @@ def export(assets,jar,out,group,fighter):
     assert outer[1][1]=={1:(actor,outer_mat,'mc')} and (outer[2][1][1][0]==second if second else sum(k==1 for k,_ in root)==2)
     assert W['frame_states'](W['tags'](get(39,marker_id),4),1)[0][1]=={1:(marker_id-1,W['IDENTITY'],None)}
     assert W['rect'](get(32,marker_id-1),2)[0]==(0,1319,0,810)
-    wanted=set(motion if group=='motion' else j1)
+    encounter=group=='encounter'
+    if encounter:
+        assert fighter=='lee'
+        # F1038 / F1064 go idle; F1180 and F1208 stop with the final source art visible.
+        wanted=set([*range(969,1038),*range(1053,1064),*range(1158,1181),*range(1188,1209)])
+    else:wanted=set(motion if group=='motion' else j1)
+    envelope_info={('kakashi',46):'080100000000e433bd32',('lee',1053):'0801000000005d346d32',('lee',1063):'0ab8240000010000000065535555'}
     labels={};cues={};ts=[];f=1
     for k,b in W['tags'](get(39,actor),4):
         if k==70:
             # Three unselected blend-mode placements, all on effect depth 24, later removed.
             assert fighter=='lee' and f in [275,472,542] and b[1:4]==bytes.fromhex('021800') and b[-1]==4
             k,b=26,b[:1]+b[2:-1]
-        if f in wanted and k in (15,89):assert k==15 and b[2:]==(bytes.fromhex('080100000000e433bd32') if fighter=='kakashi' and f==46 else b'\0');cues[f]=W['u16'](b)
+        if f in wanted and k in (15,89):assert k==15 and b[2:]==bytes.fromhex(envelope_info.get((fighter,f),'00'));cues[f]=W['u16'](b)
         if f in wanted and k==43:labels[f]=b.rstrip(b'\0').decode()
         ts.append((k,b))
         if k==1:f+=1
-    assert cues==(motion_cues if group=='motion' else j1_cues)
+    assert cues==({1053:454,1063:455,1161:471} if encounter else motion_cues if group=='motion' else j1_cues)
+    if encounter:
+        # frame2 MainTimeline registers snd_hurt1 for normal hurt, fly and death; NOT its outer F3 variant.
+        assert sum(k==76 and b'\x01\x00snd_hurt1\x00' in b for k,b in root)==1
+        cues['voice']=1
     states=J['tracked_frames'](ts,wanted);leaves={};rows={}
     for f,(_,slots) in states.items():
         sid,m,name,col=slots[23];assert name is None and col==J['COLOR_IDENTITY'] and m[1:3]==(0,0)
@@ -72,15 +82,21 @@ def export(assets,jar,out,group,fighter):
         d=get(14,i);assert d[2]>>4==2 and not d[2]&1
         hz=[5512,11025,22050,44100][(d[2]>>2)&3];count,seek=struct.unpack_from('<Ih',d,3)
         mp3=d[9:]
-        if fighter=='kakashi' and i==40:
-            stamp=bytes.fromhex('ff030c00000026');assert mp3.endswith(stamp);mp3=mp3[:-len(stamp)]
+        trailer={('kakashi',40):'ff030c00000026',('lee',454):'ff030c00000026',('lee',455):'3f0e0e00000001'}.get((fighter,i))
+        if trailer:
+            stamp=bytes.fromhex(trailer);assert mp3.endswith(stamp);mp3=mp3[:-len(stamp)]
         pcm=subprocess.run(['ffmpeg','-v','error','-xerror','-f','mp3','-i','pipe:0','-f','s16le','pipe:1'],input=mp3,capture_output=True,check=True).stdout
         assert 0<=seek and (count+seek)*2<=len(pcm)
         path=out/f'sound-{i}.wav'
         with wave.open(str(path),'wb') as wav:
             wav.setparams((1,2,hz,0,'NONE','not compressed'));wav.writeframes(pcm[seek*2:(seek+count)*2])
         audio[f]=dict(id=i,path=path.name,hz=hz,count=count,seek=seek,source=W['sha'](d[9:]),sha256=W['sha'](path.read_bytes()))
-        if fighter=='kakashi' and f==46:audio[f]['envelope']=[0x33e4,0x32bd]
+        info=envelope_info.get((fighter,f))
+        if info:
+            tag=bytes.fromhex(info)
+            assert tag[-9:-4]==bytes.fromhex('0100000000')
+            audio[f]['envelope']=list(struct.unpack('<HH',tag[-4:]))
+            if tag[0]&2:audio[f]['out44']=struct.unpack_from('<I',tag,1)[0]
     doc=(json.dumps(dict(schema=fighter+'-'+group+'/v1',actor=actor,source=digest,outer=outer_mat,rows=rows,labels=labels,cells=cells,faces=faces,audio=audio,
                          atlas=dict(path='actor.png',width=w,height=h,sha256=W['sha'](png))),separators=(',',':'),ensure_ascii=False)+'\n').encode()
     (out/'manifest.json').write_bytes(doc);print(group,W['sha'](doc),len(rows),len(cells),audio)
