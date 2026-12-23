@@ -2,6 +2,7 @@
 // GameMode.as:14,45–53; GameCtrl.as:362–419,471–506,508–553,577–664;
 // GameRunDataVO.as:85–101; GameEndCtrl.as:31–158; FightUI.as:298–310,
 // 363–436; FighterActionState.as:49–52. No KO, art or mode integration here.
+import {isStockArcadeNarutoFirstStage} from "./stock-arcade-mission.mjs";
 import {ownsNarutoZhao3Death} from "./stock-naruto-zhao3-death.mjs";
 import {ownsStockGetsugaChipKo} from "./stock-getsuga-chip-ko.mjs";
 import { ownsStockNormalJKo } from "./stock-normal-j-ko.mjs";
@@ -16,8 +17,8 @@ const response = (state, events = []) => Object.freeze({ state, events: Object.f
 const event = (type, payload) => Object.freeze({ type, ...payload });
 
 /** Initial local single-match state, before the true intro's unlock cue. */
-export function createStockSeriesResult({ mode = STOCK_LOCAL_SINGLE_MODE, gameFps = 60 } = {}) {
-  if (mode !== STOCK_LOCAL_SINGLE_MODE && mode !== STOCK_CPU_SINGLE_MODE) {
+export function createStockSeriesResult({ mode = STOCK_LOCAL_SINGLE_MODE, mission=null, gameFps = 60 } = {}) {
+  if (mode === 20 ? !isStockArcadeNarutoFirstStage(mission) : mode !== STOCK_LOCAL_SINGLE_MODE && mode !== STOCK_CPU_SINGLE_MODE) {
     throw new RangeError("this result slice requires single mode 21 or 22");
   }
   if (!Number.isInteger(gameFps) || gameFps <= 0 || gameFps * 10 > 0x7fffffff) {
@@ -136,6 +137,11 @@ function finish(state, events) {
       ...reset, phase: "round-intro", isDrawGame: false, lastWinnerSeat: null,
     }), [...events, event("start-next-round", { round }), event("round-start", { round })]);
   }
+  if(state.mode===20){
+    const winner=state.lastWinnerTeam;
+    return response(locked(state,{...reset,phase:winner===1?"arcade-winner":"arcade-continue",fightFinished:true}),
+      [...events,event("arcade-series-finish",{winner,round:state.round})]);
+  }
   return response(locked(state, { ...reset, phase: "character-select", fightFinished: true }),
     [...events, event("game-end", { winningTeam: state.lastWinnerTeam }), event("return-select")]);
 }
@@ -176,7 +182,7 @@ export function advanceStockResultWorld(state, {
 
 /** A genuine grounded normal-J DIE receipt, already admitted by the KO core. */
 export function settleStockNormalJKoResult(state,death){
-  if(state.mode===STOCK_CPU_SINGLE_MODE&&!ownsStockNormalJKo(death,state.mode))return response(state);
+  if((state.mode===20||state.mode===STOCK_CPU_SINGLE_MODE)&&!ownsStockNormalJKo(death,state.mode))return response(state);
   return settleStockKoResult(state,death);
 }
 export function settleStockGetsugaChipKoResult(state,death){

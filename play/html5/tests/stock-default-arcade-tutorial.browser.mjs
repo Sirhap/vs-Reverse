@@ -43,11 +43,12 @@ try{
    w=await wait(w=>w.s.stage==="assist"&&w.s.inputReady,"only P1 assist");const id=ninja?"naruto":"ichigo";assert.deepEqual(w.s.fighterChoices,[id]);assert(w.s.seats[1].hidden);
    // Optional deterministic draw (test only, not injected into production). All other randomness is untouched.
    if(process.env.BVN_ARCADE_LIFE==="2")await p.evaluate(()=>{localStorage.setItem("bvn33-native-fighter-life","2");localStorage.setItem("bvn33-native-fight-time","30");});
+   if(["cpu","player","time"].includes(combat))await p.evaluate(()=>{localStorage.setItem("bvn33-native-fighter-life","0.5");localStorage.setItem("bvn33-native-fight-time","30");});
    if(combat==="high")await p.evaluate(()=>localStorage.setItem("bvn33-native-com-level","3"));
-   if(["cpu","player","dash"].includes(combat))await p.evaluate(c=>{
+   if(["cpu","player","dash","time"].includes(combat))await p.evaluate(c=>{
      const native=Math.random;Math.random=()=>{if(!Error().stack.includes("stock-arcade-level1-neutral"))return native();
-       if(c==="dash")return 0;if(c==="player")return .9;
-       const r=window.bvnLocalDuelEvidence?.rows.at(-1);return r&&Math.abs(r.p1.x-r.p2.x)<190?.04:.9;};
+       if(c==="dash")return 0;if(c==="player"||c==="time")return .9;
+       const r=window.bvnLocalDuelEvidence?.rows.at(-1);return r&&r.p2.actionState===0&&Math.abs(r.p1.x-r.p2.x)<190?.04:.9;};
    },combat);
    if(sample!=null)await p.evaluate(d=>{const normal=Math.random;Math.random=()=>{if(!Error().stack.includes("initSingle"))return normal();Math.random=normal;return Number(d);};},sample);
    await tap(40,125);w=await wait(w=>w.a?.mission,"true mission");
@@ -75,22 +76,39 @@ try{
       assert.deepEqual([battle.mode,battle.map,battle.music,battle.active],[20,"muyecun",true,combat!=="high"]);
       assert.deepEqual(battle.movies,["ichigo","naruto"]);assert.deepEqual(battle.idles,[["ichigo",922],["naruto",1179]]);
       assert.equal(battle.started.p1.x,374.1);assert.equal(battle.started.p2.x,637.1);
-      assert.equal(battle.last.clockTime,process.env.BVN_ARCADE_LIFE==="2"?30:60);assert.equal(battle.last.p2.hp,process.env.BVN_ARCADE_LIFE==="2"?2000:1000);
+      assert.equal(battle.last.clockTime,["cpu","player","time"].includes(combat)||process.env.BVN_ARCADE_LIFE==="2"?30:60);assert.equal(battle.last.p2.hp,["cpu","player","time"].includes(combat)?500:process.env.BVN_ARCADE_LIFE==="2"?2000:1000);
       assert(battle.last.hudVisible&&battle.last.sourceActionOpen);
       if(combat!=="high"){
         const row=()=>p.evaluate(()=>window.bvnLocalDuelEvidence.rows.at(-1));
-        if(combat==="player"){
-          await p.keyboard.down("Numpad1");await p.keyboard.down("d");
-          for(let i=0;i<100;i++){await p.clock.runFor(16);let r=await row();if(Math.abs(r.p1.x-r.p2.x)<48)break;}
-          await p.keyboard.up("d");await p.keyboard.up("Numpad1");await p.keyboard.down("j");
+        const hits=new Set(),kos=new Set(),clocks=new Set();let held="",j=false,lastRound=0;
+        if(combat==="player"||combat==="time")await p.keyboard.down("Numpad1"); // human P2 never owns CPU
+        for(let n=0;n<1300;n++){
+          if(errors.length)throw Error(errors.join(";"));
+          const probe=await p.evaluate(()=>{const b=window.bvnLocalDuelEvidence,r=b.rows.at(-1),hist=b.rows.filter(x=>x.stage==="active").slice(-36);return {
+            phase:window.bvnStockArcadeEvidence.phase,r,score:b.score,
+            hits:hist.filter(x=>x.contacts?.length).map(x=>[x.tick,x.contacts[0].kind,x.contacts[0].attacker,x.contacts[0].sourceFrame,x.contacts[0].hpAfter]),
+            ko:hist.filter(x=>x.result?.ko?.cardFrame).map(x=>x.result.ko.cardFrame),
+            clocks:hist.map(x=>x.clockTime),human:hist.some(x=>x.p2HumanInput)};});
+          const {r,phase}=probe;assert.equal(probe.human,false);for(const h of probe.hits)hits.add(h.join(":"));for(const k of probe.ko)kos.add(k);for(const t of probe.clocks)clocks.add(t);
+          if(phase!=="active"){w=await read();console.log(JSON.stringify({combat,phase,series:w.a.series,reason:r.cpu?.reason,
+              score:probe.score,hits:[...hits].slice(-4),totalHits:hits.size,last:[r.p1.hp,r.p2.hp],round:r.round,card:r.result?.phase}));break;}
+          if((combat==="player"||combat==="time")&&r.stage==="active"){
+            if(r.round!==lastRound){lastRound=r.round;if(j){await p.keyboard.up("j");j=false;}}
+            const dx=r.p2.x-r.p1.x,needHit=combat==="player"||r.p2.hp===r.p1.hp;
+            const walk=r.sourceActionOpen&&needHit&&Math.abs(dx)>44?(dx>0?"d":"a"):"";
+            if(walk!==held){if(held)await p.keyboard.up(held);if(walk)await p.keyboard.down(walk);held=walk;}
+            const press=r.sourceActionOpen&&needHit&&Math.abs(dx)<=50&&r.p1.actionState===0;
+            if(press!==j){j=press;await p.keyboard[j?"down":"up"]("j");}
+          }
+          await p.clock.runFor(180);
         }
-        w=await wait(w=>w.a.phase==="combat-boundary","real first exchange / explicit action boundary");
-        if(combat==="player")await p.keyboard.up("j");
-        const r=await row();assert.equal(r.cpu.level,1);assert.equal(r.p2HumanInput,false);
-        if(combat==="cpu"||combat==="player"){assert.equal(r.cpu.reason,"contact");assert.equal(r.contacts[0].attacker,combat==="cpu"?"p2":"p1");
-          const life=battle.started.p1.hp;assert.equal(combat==="cpu"?r.p1.hp:r.p2.hp,life-(combat==="cpu"?20:40));}
-        if(combat==="dash")assert.equal(r.cpu.reason,"dash");
-        console.log(JSON.stringify({combat,reason:r.cpu.reason,contacts:r.contacts,hp:[r.p1.hp,r.p2.hp],position:[r.p1.x,r.p2.x]}));
+        if(held)await p.keyboard.up(held);if(j)await p.keyboard.up("j");
+        if(combat==="player"||combat==="time")await p.keyboard.up("Numpad1");
+        if(["cpu","player","time"].includes(combat)){
+          assert.equal(w.a.phase,combat==="cpu"?"continue":"winner");assert.equal(w.a.series.winner,combat==="cpu"?2:1);
+          assert.equal(w.a.series.cause,combat==="time"?"time-over":"ko");assert(hits.size>=2&&clocks.size>1);
+          assert.equal(w.a.series.completedRound,2);assert.equal(w.a.mission.score,combat==="cpu"?0:w.a.mission.score);if(combat!=="cpu")assert(w.a.mission.score>0);
+        }else if(combat==="dash"){assert.equal((await row()).cpu.reason,"dash");assert.equal(w.a.phase,"combat-boundary");}
       }else assert.equal(w.a.phase,"round-open-boundary");
       assert(w.notice.includes("尚未接入"));
     }

@@ -7,8 +7,8 @@ import {
   settleStockNormalJKoResult, settleStockGetsugaChipKoResult,settleStockNarutoZhao3KoResult, releaseStockKoCard, seeStockGroundKoDead,
 } from "./stock-series-result.mjs";
 
-export function createLocalDuelResult({mode}={}) {
-  return { core: createStockSeriesResult({mode}), card: null, events: Object.freeze([]), timeOverSeen: false, koSeen: false };
+export function createLocalDuelResult({mode,mission}={}) {
+  return { core: createStockSeriesResult({mode,mission}), card: null, events: Object.freeze([]), timeOverSeen: false, koSeen: false };
 }
 
 const start = (kind, frame, more = {}) => Object.freeze({ kind, frame, ...more });

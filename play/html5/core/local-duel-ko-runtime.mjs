@@ -134,7 +134,7 @@ export function createLocalKoRuntime({fx,cardArt,audio,getsuga=null,schedule=(ca
         return {state:{...state,...worldActors,[slot]:actor,freeze,tick:state.tick+1,animation:animationTick},
           cardCompleted,worldRan:true,cameraTween,winnerDelaySeconds};
       }
-      const fixed=resolveXianshiStage({...old,isFighter:true});
+      const fixed=resolveXianshiStage({...old,isFighter:true},{stage:state.stage});
       const x=fixed.x+fixed.vecX*DEFAULT_STAGE_SPEED_PLUS;
       const y=fixed.y;
       const damp=death.phase==="beaten"?.1:2;

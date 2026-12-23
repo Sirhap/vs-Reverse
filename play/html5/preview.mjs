@@ -1718,7 +1718,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
               if(!primary&&!other)return false;
               const fightIntro=primary?introActors:other.introActors,fightMusic=primary?music:other.music;
               const fightRoundSound=primary?roundSound:other.roundSound;
-              const fightKo=initialArcade||initialCpu&&!cpuGroundJKo?null:primary?stagedKo:other.ko,fightResult=initialArcade||initialCpu&&!cpuTimeResult?null:primary?stagedResult:other.result;
+              const fightKo=initialCpu&&!cpuGroundJKo?null:primary?stagedKo:other.ko,fightResult=initialCpu&&!cpuTimeResult?null:primary?stagedResult:other.result;
               const stageArt=handoff.resources.map;
               const admittedLayers=stageArt.layers.map(layer=>({...layer,image:stageArt.images[layer.assetId]}));
               const actors={ichigo:handoff.resources.p1.walk,naruto:handoff.resources.p2.walk};
@@ -1834,7 +1834,9 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
                   return cpuReturnedBoard;
                 };
                 if(fightResult){
-                  play.result=fightResult.createStockRematchTimeResult({...fightResult.props,mode:initialCpu?22:21,ko:play.ko,allowCpuGroundJKo:initialCpu&&cpuGroundJKo,allowCpuGetsugaChipKo:initialCpu&&play.ichigoGroundU?.guardChipKo===true,allowCpuSeriesReselect:!!nextCpuSelectAudio,returnSelector:primary&&!!returnAudio&&!initialCpu,allowLocalKoClockExit:initialLocal&&localKoReopen});
+                  const cpuArcadeActor=initialArcade?runtime.createArcadeFirstStageActor(handoff.resources.mission):null;
+                  play.result=fightResult.createStockRematchTimeResult({...fightResult.props,mode:initialArcade?20:initialCpu?22:21,mission:initialArcade?handoff.resources.mission:null,
+                    arcadeActors:initialArcade?(id,pos)=>cpuArcadeActor(id,pos):null,ko:play.ko,allowCpuGroundJKo:initialCpu&&cpuGroundJKo,allowCpuGetsugaChipKo:initialCpu&&play.ichigoGroundU?.guardChipKo===true,allowCpuSeriesReselect:!!nextCpuSelectAudio,returnSelector:primary&&!!returnAudio&&!initialCpu,allowLocalKoClockExit:initialLocal&&localKoReopen});
                   play.disposeResultAudio=({preserveCues=false}={})=>{
                     fightResult.dispose({preserveCues});
                     if(!cpuSelectAudioTransferred)nextCpuSelectAudio?.destroy();

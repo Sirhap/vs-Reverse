@@ -64,7 +64,7 @@ export function stepLocalDuel(state, inputs = [], world = {}) {
   }
   const tick = state.tick + 1;
   const inputLocked=starting||settledWorld||Boolean(ordinaryAtZero||contactAtZero);
-  const context = Object.freeze({ camera, stage: state.stage, tick, outerTick, mode:state.mode, allowOrdinaryGroundKo, trackQi,
+  const context = Object.freeze({ camera, stage: state.stage, tick, outerTick, mode:state.mode, ...(state.arcadeMission?{arcadeMission:state.arcadeMission}:{}), allowOrdinaryGroundKo, trackQi,
     animation: result.animation, actionEnabled:!inputLocked,cpuP2CatchVerified,timeoutHpLocked:Boolean(contactAtZero) });
   const a = stepActor(state.p1, state.p2, inputLocked ? emptyInput : inputs[0] ?? emptyInput, context);
   const p1 = { ...a, renderX: a.x, renderY: a.y };

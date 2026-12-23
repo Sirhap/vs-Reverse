@@ -23,6 +23,13 @@ import {bindLocalDuelInput} from "./local-duel-input.mjs";
 import {bindSampledTouchControls} from "./touch-controls.mjs";
 import {pollStockSharedAssistBeforeWorld,gateStockSharedAssistInput} from "./stock-shared-assist-gate.mjs";
 
+export function createArcadeFirstStageActor(mission){
+  if(!isStockArcadeNarutoFirstStage(mission))throw TypeError("Expected first Arcade mission");
+  return (id,pos)=>{
+    const a=resetMode22FighterLife(createLocalStockActor(id,pos),loadStockFighterLife(()=>globalThis.localStorage));
+    return {...a,hp:a.hp*mission.hpRate,hpMax:a.hpMax*mission.hpRate,...(pos.slot==="p2"?{attackRate:mission.attackRate}:{})};
+  };
+}
 export function createStockRematchMusic({getMusicGain=()=>0.7}={}){
   let audio=null,voice=null,gain=null,closed=false;
   return Object.freeze({unlock(){
@@ -44,7 +51,7 @@ export function createStockRematchMusic({getMusicGain=()=>0.7}={}){
 
 // Native re-entry builds fresh source actors from an exact six-resource
 // handoff. Only explicitly admitted play/result/return slices run afterward.
-export function startStockRematchIntroPreview({resources,loadingReceipts,completedSeriesExit=null,transfer,buildRequest,canvas,priorClock,introActors,initialCpu=false,initialLocal=false,initialArcade=false,onArcadeStageBuilt,onArcadeRoundOpen,onArcadeCombatBoundary,postLocalSeries=false,allowLocalKoClockExit=false,allowCpuTimeResult=false,allowCpuGroundJKo=false,cpuBout=1,fightTime=60,roundUi,music,
+export function startStockRematchIntroPreview({resources,loadingReceipts,completedSeriesExit=null,transfer,buildRequest,canvas,priorClock,introActors,initialCpu=false,initialLocal=false,initialArcade=false,onArcadeResult,onArcadeStageBuilt,onArcadeRoundOpen,onArcadeCombatBoundary,postLocalSeries=false,allowLocalKoClockExit=false,allowCpuTimeResult=false,allowCpuGroundJKo=false,cpuBout=1,fightTime=60,roundUi,music,
   draw,drawHud,drawTransition,onBuilt,narutoJ,play=null}){
   if((allowCpuGroundJKo&&!allowCpuTimeResult)||(allowCpuTimeResult&&!initialCpu)||(initialCpu&&initialLocal)||(postLocalSeries&&(initialCpu||initialLocal)))return false;
   const cpuTrial=play?.cpuTrial,cpuController=play?.cpuController;
@@ -77,12 +84,11 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
     if(priorClock!=null||completedSeriesExit||!play?.controls||play.cpuTrial)return false;
   }else if(completedSeriesExit?!ownsCompletedStockSeriesClock(completedSeriesExit,priorClock):
     priorClock?.snapshot().renderTimeFrame!==0||!priorClock.snapshot().isTimerOver)return false;
-  const resetActor=initialArcade?(id,pos)=>{
-    const m=resources.mission,actor=resetMode22FighterLife(createLocalStockActor(id,pos),loadStockFighterLife(()=>globalThis.localStorage));
-    return {...actor,hp:actor.hp*m.hpRate,hpMax:actor.hpMax*m.hpRate,...(pos.slot==="p2"?{attackRate:m.attackRate}:{})};
-  }:createLocalStockActor;
+  const resetActor=initialArcade?createArcadeFirstStageActor(resources.mission):createLocalStockActor;
   let battle=createLocalDuel({createActor:resetActor,mode,fightTime,...(initialArcade?{stage:resources.map.stage}:{}),
     mode22Life:initialCpu?loadStockFighterLife(()=>globalThis.localStorage):undefined});
+  if(initialArcade)battle={...battle,arcadeMission:resources.mission};
+  let arcadeScore=resources.mission?.score??0;
   const current=()=>[battle.p1,battle.p2];
   const point=a=>({x:a.renderX??a.x,y:a.renderY??a.y});
   const start=stepBattleCamera({...battle.camera,tweenDivisor:1},...current().map(point));
@@ -153,7 +159,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
       const forward=skillContact(p1,p2,counter?{...c,allowOrdinaryGroundKo:false,opposingZhao3Strike:true}:c);
       return combineZhao3Contacts(p1,p2,counter,forward)??{p1,p2,contacts:[]};
     },allowOrdinaryGroundKo:!!play.ko,
-    followGuardBreakCamera:(ichigoGuard&&play.guardBreak===true)||groundU?.guardBreak===true,trackQi:!!play.gauges&&!play.assistGaugeOnly,cpuP2CatchVerified:initialCpu,stepActor:wrapNarutoZhao3Actor(makeLocalStockStep({narutoJ,
+    followGuardBreakCamera:(ichigoGuard&&play.guardBreak===true)||groundU?.guardBreak===true,trackQi:initialArcade||!!play.gauges&&!play.assistGaugeOnly,cpuP2CatchVerified:initialCpu||initialArcade,stepActor:wrapNarutoZhao3Actor(makeLocalStockStep({narutoJ,
     capabilities:{p1:["walk","jump","ground-j1","ground-j2",...(ichigoGuard?["ichigo-guard"]:[]),...(groundU?["ichigo-ground-u"]:[])],p2:["walk","jump","ground-j1","guard"]}}),zhao3?.pack,zhao3?.audio.play),
     ...(groundU?{stepGroundProjectiles:(...args)=>stepIchigoGroundProjectiles(...args,{mainFloor:groundU.mainFloor,guardContact:groundU.guardContact,guardBreak:groundU.guardBreak,guardZeroHpBreak:groundU.guardZeroHpBreak,guardChipKo:groundU.guardChipKo})}:{})}:null;
   const currentActors=()=>current().map((a,i)=>({id:a.id,actionState:introActors.read()?.seat===i+1?60:a.actionState}));
@@ -327,6 +333,12 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
         contact:playerGuardContact??((contact?.attacker==="p1"&&contact.sourceAction!=="ground-u")||(contact?.attacker==="kon"&&contact.kind==="block")?contact:null)});
       if(!cpuSwingFirst)advanceNarutoFx();
       zhaoFx?.advance(world.animation,battle.contacts.filter(c=>c.kind!=="ko"));
+      if(initialArcade&&battle.tick!==previous.tick)for(const h of battle.contacts){
+        // Hit ledger is keyed by UUID; GameLogic.getHitsObj(1) is empty in the source.
+        const rate=resources.mission.keyMode===0?1:.8;
+        if(h.attacker==="p1"&&h.hitVO){arcadeScore+=h.hitVO.power*rate;
+          if(h.kind==="ko")arcadeScore+=(battle.p1.hp===battle.p1.hpMax?20000:3000)*rate;}
+      }
       if(play.result)battle=play.result.afterWorld(battle,world,battle.tick>previous.tick,previous);
       updateGauges(world);
       const result=play.result?.read();
@@ -347,7 +359,9 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
         // run the new round yet; never expose the old round's open gate.
         sourceActionOpen:battle.phase==="battle"&&roundStart?.starting!==true&&result?.nextRound?.starting!==true,
       })].slice(-900));
-      if(initialArcade&&(cpu.read().reason||battle.phase!=="battle")){
+      const arcadeExit=initialArcade?play.result?.claimArcadeSeries():null;
+      if(arcadeExit){halted=true;enabled=false;touch.setEnabled(false);controls.hidden=true;onArcadeResult(arcadeExit,arcadeScore);}
+      if(initialArcade&&!arcadeExit&&cpu.read().reason){
         halted=true;enabled=false;touch.setEnabled(false);controls.hidden=true;onArcadeCombatBoundary(cpu.read().reason??"result");
       }
       if((battle.phase!=="battle"&&!play.result)||play.result?.read().parked){halted=true;enabled=false;touch.setEnabled(false);}
@@ -414,7 +428,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   musicStarted=music.startNaruto(resources.bgm[1]);zhao3?.audio.unlock();zhao3?.fxAudio.unlock();zhao3?.floorAudio.unlock();
   assistants?.konRuntime?.unlock();assistants?.garraRuntime?.unlock();
   publishStockEvidenceGeneration(window,"bvnLocalDuelEvidence",()=>Object.freeze({
-    scope:initialArcade?"stock-mode20-naruto-first-stage":postLocalSeries?"stock-mode21-post-series-fight":initialCpu?(cpuBout===1?"stock-mode22-initial-fight":"stock-mode22-post-series-fight"):initialLocal?"stock-mode21-initial-fight":"stock-rematch-intro",bout:initialCpu?cpuBout:postLocalSeries?2:initial?1:completedSeriesExit?3:2,mode,scene:resources.map.scene,musicStarted,playableRematch:activeFight,rows,
+    scope:initialArcade?"stock-mode20-naruto-first-stage":postLocalSeries?"stock-mode21-post-series-fight":initialCpu?(cpuBout===1?"stock-mode22-initial-fight":"stock-mode22-post-series-fight"):initialLocal?"stock-mode21-initial-fight":"stock-rematch-intro",bout:initialCpu?cpuBout:postLocalSeries?2:initial?1:completedSeriesExit?3:2,mode,scene:resources.map.scene,musicStarted,playableRematch:activeFight,rows,...(initialArcade?{score:arcadeScore}:{}),
     intro:script.readStockFirstRoundIntro(intro),openingPaint,transPaint,resultPaint,
     sequentialAssists:!!(assistants?.konRuntime&&assistants?.garraRuntime),returnedToSelect,
     ...(pauseController?{returnedToTitle,pause:Object.freeze({open:pauseOpen,focus:menu?.state.focus??null,

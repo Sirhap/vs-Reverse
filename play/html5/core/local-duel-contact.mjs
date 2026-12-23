@@ -113,7 +113,7 @@ function applySurvivingStrike(result, hit, attacker, trackQi) {
   return result;
 }
 
-export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowOrdinaryGroundKo = false, konOwnerBuff = null,suppressContacts=false,trackQi=false,timeoutHpLocked=false }) {
+export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowOrdinaryGroundKo = false, arcadeMission=null, konOwnerBuff = null,suppressContacts=false,trackQi=false,timeoutHpLocked=false }) {
   const result = { p1, p2, contacts: [] };
   if (!animation||suppressContacts) return result;
   const a = sourceActor(p1), b = sourceActor(p2);
@@ -165,7 +165,7 @@ export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowO
     // In ordinary single modes a real lethal HP receipt during the active
     // world dispatches DIE before marking the actor as no longer alive.
     const ka = {...attacker, seat:ichigoActive?1:2}, kv={...victim, seat:ichigoActive?2:1};
-    const death = beginStockNormalJKo({ mode, autoEndRoundAble:true, endLocked:false,
+    const death = beginStockNormalJKo({ mode,mission:arcadeMission, autoEndRoundAble:true, endLocked:false,
       isTimerOver:false, dieDispatched:true, singleOpposingNormalContact:true,
       allowLoseHPBefore:true, attacker:ka, victim:kv, hit });
     if (!death) return result;

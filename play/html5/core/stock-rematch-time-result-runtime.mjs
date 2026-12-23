@@ -8,7 +8,10 @@ import {advanceStockGroundJDeath,ownsStockNormalJKo} from "./stock-normal-j-ko.m
 
 // A narrow one-shot bridge for a later build. It is not a selector state
 // or a loading receipt. Only this live result owner can register an exit.
-const completedSeries=new WeakMap();
+const completedSeries=new WeakMap(),arcadeResults=new WeakMap();
+// Only emitted after two actual wins and a completed original F26 transition.
+export const isStockArcadeSeriesExit=(receipt,mission)=>arcadeResults.has(receipt)&&
+  (mission===undefined||arcadeResults.get(receipt)===mission);
 const completedLocalKoSeries=new WeakMap();
 const clockFields=["round","gameTime","gameTimeMax","displayTime","isTimerOver","renderTimeFrame","renderAnimateFrame","renderAnimateGap"];
 const sameClockSnapshot=(actual,expected)=>clockFields.every(key=>actual[key]===expected[key]);
@@ -42,7 +45,7 @@ export function claimCompletedStockSeriesClock(receipt){
 
 // Existing signed result/transition controllers, with new mutable instances
 // scoped to the fresh rematch, including an explicit selector handoff.
-export function createStockRematchTimeResult({mode=21,ending,victory,transition,roundUi,paintWinMarks=null,ko=null,allowCpuGroundJKo=false,allowCpuGetsugaChipKo=false,allowCpuSeriesReselect=false,returnSelector=false,allowLocalKoClockExit=false}){
+export function createStockRematchTimeResult({mode=21,mission=null,arcadeActors=null,ending,victory,transition,roundUi,paintWinMarks=null,ko=null,allowCpuGroundJKo=false,allowCpuGetsugaChipKo=false,allowCpuSeriesReselect=false,returnSelector=false,allowLocalKoClockExit=false}){
   if(mode===22&&(Boolean(ko)!==(allowCpuGroundJKo||allowCpuGetsugaChipKo)||returnSelector||allowLocalKoClockExit)) {
     throw new RangeError("Mode22 requires explicit KO admission and its matching runtime");
   }
@@ -50,11 +53,11 @@ export function createStockRematchTimeResult({mode=21,ending,victory,transition,
     throw new RangeError("Valid explicit Mode22 Getsuga KO admission required");
   if(allowCpuGroundJKo&&mode!==22)throw new RangeError("Valid explicit Mode22 KO admission required");
   const canReselectCpu=mode===22&&allowCpuSeriesReselect===true;
-  let card=ending.core.createLocalDuelResult({mode});
+  let card=ending.core.createLocalDuelResult({mode,mission});
   let transfer=transition.core.createStockResultTransition(),complete=false;
   let marks=createStockWinMarks();
   let winner=null,camera=null,round=null,parked=false,finalClock=null,finalKo=null,exitIssued=false;
-  let cpuSeriesExit=null;
+  let cpuSeriesExit=null,arcadeExit=null;
   const shown=a=>({x:a.renderX??a.x,y:a.renderY??a.y});
   function beforeWorld(world,battle){
     if(camera)camera=victory.camera.stepStockSettlementCamera(camera,{p1:shown(battle.p1),p2:shown(battle.p2)});
@@ -72,9 +75,9 @@ export function createStockRematchTimeResult({mode=21,ending,victory,transition,
   const ownsCpuKo=death=>(allowCpuGroundJKo&&(ownsStockNormalJKo(death,22)||ownsNarutoZhao3Death(death)))||
     (allowCpuGetsugaChipKo&&ownsStockGetsugaChipKo(death,22));
   function afterWorld(battle,world,worldRan,previous){
-    if(mode===22&&battle.mode!==22)return battle;
+    if((mode===20||mode===22)&&battle.mode!==mode)return battle;
     if(battle.phase==="ko-result"&&((mode===22&&(!ko||!ownsCpuKo(battle.ko)))||
-        (battle.ko?.mode!==undefined&&battle.ko.mode!==mode)))return battle;
+        (mode===20&&!ownsStockNormalJKo(battle.ko,20))||(battle.ko?.mode!==undefined&&battle.ko.mode!==mode)))return battle;
     let koStep=null,loserActionStateAtUi;
     if(ko&&battle.phase==="ko-result"){
       const seat=battle.ko.result.loser;
@@ -109,13 +112,23 @@ export function createStockRematchTimeResult({mode=21,ending,victory,transition,
         transfer=transition.core.applyStockResultTransitionCue(transfer,e).state;
       if(e.type==="start-next-round"){
         const previous=battle;
-        battle=restartLocalDuelRound(battle,{createActor:createLocalStockActor,
+        battle=restartLocalDuelRound(battle,{createActor:mode===20?arcadeActors:createLocalStockActor,
           verifiedDraw:previous.result?.outcome?.draw===true,verifiedWinnerTransfer:transfer.direction==="out"});
         // The original resetFight retains existing fighter resources and gauges.
         const keep=(fresh,old)=>({...fresh,qi:old.qi??0,energy:old.energy,energyCooldown:old.energyCooldown??0,
           energyOverLoad:old.energyOverLoad===true});
-        battle={...battle,p1:keep(battle.p1,previous.p1),p2:keep(battle.p2,previous.p2),camera:camera?.camera??previous.camera};
+        battle={...battle,...(mode===20?{arcadeMission:mission}:{}),p1:keep(battle.p1,previous.p1),p2:keep(battle.p2,previous.p2),camera:camera?.camera??previous.camera};
         round=createStockRoundFlow({round:e.round});winner=null;camera=null;ko?.reset();
+      }
+      if(e.type==="arcade-series-finish"){
+        const outcome=priorResult,clock=battle.clock.snapshot();
+        const genuine=outcome?.cause==="ko"?ownsStockNormalJKo(battle.ko,20)&&matchesOwnedOrdinaryKo(battle,outcome):
+          outcome?.cause==="time-over"&&battle.phase==="time-over"&&clock.isTimerOver&&clock.displayTime===0&&battle.result?.outcome?.winner===e.winner;
+        if(mode===20&&genuine&&outcome.winner===e.winner&&e.round===clock.round&&
+            (e.winner===1?card.core.p1Wins:card.core.p2Wins)===2&&transfer.direction==="in"&&transfer.frame===26&&!transfer.callbackPending){
+          battle.clock.nextRound();arcadeExit=Object.freeze({winner:e.winner,completedRound:e.round,cause:outcome.cause,p1Wins:card.core.p1Wins,p2Wins:card.core.p2Wins});arcadeResults.set(arcadeExit,mission);
+        }
+        parked=true;
       }
       if(e.type==="return-select"){
         // GameCtrl.runNext updates the source round counter even when the
@@ -183,6 +196,7 @@ export function createStockRematchTimeResult({mode=21,ending,victory,transition,
       }
       return exit;
     },
+    claimArcadeSeries(){if(!arcadeExit||exitIssued)return null;exitIssued=true;return arcadeExit;},
     claimCpuSeriesReselect(){
       if(!selectorReady()||!cpuSeriesExit||exitIssued)return null;
       exitIssued=true;

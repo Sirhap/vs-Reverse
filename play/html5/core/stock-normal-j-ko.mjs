@@ -2,6 +2,7 @@
 // normal J1/J2 fatal contact, without trades, guard, super, or airborne victims.
 // It does not run movement, the HUD card, the timer, or the existing duel.
 
+import {isStockArcadeNarutoFirstStage} from "./stock-arcade-mission.mjs";
 import { isZeroHpGuardSurvivor } from "./stock-guard.mjs";
 import { isGetsugaZeroHpSurvivor } from "./stock-ichigo-ground-u-guard.mjs";
 
@@ -80,7 +81,7 @@ export function beginStockNormalJKo(input) {
     mode, autoEndRoundAble, endLocked, isTimerOver, dieDispatched,
     singleOpposingNormalContact, allowLoseHPBefore, attacker, victim, hit,
   } = input ?? {};
-  if ((mode !== 21 && mode !== 22) || autoEndRoundAble !== true || endLocked !== false || isTimerOver !== false ||
+  if ((mode === 20 ? !isStockArcadeNarutoFirstStage(input.mission) : mode !== 21 && mode !== 22) || autoEndRoundAble !== true || endLocked !== false || isTimerOver !== false ||
       dieDispatched !== true || singleOpposingNormalContact !== true || allowLoseHPBefore !== true) return null;
   const a = actorProfile(attacker);
   const b = actorProfile(victim);
@@ -90,7 +91,7 @@ export function beginStockNormalJKo(input) {
       attacker.grounded !== true || victim.grounded !== true || !direction(attacker.facing) ||
       attacker.actionState !== 10 || !Number.isInteger(attacker.frame)) return null;
   // The Mode22 branch proves the main Xianshi floor, not platform/air deaths.
-  if (mode === 22 && (attacker.y !== 570 || victim.y !== 570 ||
+  if ((mode === 22 || mode === 20) && (attacker.y !== 570 || victim.y !== 570 ||
       !Number.isFinite(attacker.x) || !Number.isFinite(victim.x))) return null;
   const source = attacks[attacker.fighterId].find((row) =>
     row.actionLabel === attacker.actionLabel && row.first <= attacker.frame && attacker.frame <= row.last &&
