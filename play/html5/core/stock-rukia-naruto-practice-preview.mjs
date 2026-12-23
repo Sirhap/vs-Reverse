@@ -1,3 +1,4 @@
+import {isOriginalAirDashClip} from "./stock-ground-dash-fx.mjs";
 import {isOriginalStockRukiaDash} from "./original-stock-rukia-dash.mjs";
 import {loadStockQuality,stockQualityProfile,stockShineLoss} from "./stock-effect-quality.mjs";
 import {createStockRukiaSuperPlayback} from "./stock-rukia-super-playback.mjs";
@@ -38,7 +39,7 @@ import {createFirstJFx} from "./first-j-fx-playback.mjs";
 import {groundJumpFxSource} from "./original-stock-ground-jump-fx.mjs";
 
 export function startRukiaNarutoPracticePreview({
-  canvas,controls,hpOutput,playerHp,camera,stand,attack,secondJ=null,finisher=null,groundU=null,downJ=null,upJ=null,upU=null,downU=null,dash=null,bisha=null,airBisha=null,superArt=null,superAudio=null,superEffects=null,heavyAudio=null,heavyFloor=null,cutIn=null,commonEffects=null,jump,rukiaHurt,cue,effect,jumpFx,dispose,draw,guard=null,guardMedia=null,staminaOutput=null,training=null,getSfxGain,
+  canvas,controls,hpOutput,playerHp,camera,stand,attack,secondJ=null,finisher=null,groundU=null,downJ=null,upJ=null,upU=null,downU=null,dash=null,airDash=null,bisha=null,airBisha=null,superArt=null,superAudio=null,superEffects=null,heavyAudio=null,heavyFloor=null,cutIn=null,commonEffects=null,jump,rukiaHurt,cue,effect,jumpFx,dispose,draw,guard=null,guardMedia=null,staminaOutput=null,training=null,getSfxGain,
 }){
   if(groundU&&(!training||!isOriginalRukiaTrainingSkill(groundU)))throw new TypeError("Signed training Ground U required");
   if(downJ&&(!groundU||!isOriginalRukiaTrainingDownJ(downJ)))throw new TypeError("Signed training Down+J required");
@@ -55,8 +56,9 @@ export function startRukiaNarutoPracticePreview({
   const fallFx=airBisha?createStockHitEffectTrack(e=>readOriginalRukiaAirUFloorEffectFrame(heavyFloor,e.source===280?"heavy-floor":"floor-smoke",e.age)):null;
   const catchFx=downU?createStockHitEffectTrack(e=>downU.readImpact(e.age)):null;
   if(dash&&(!training||!downJ||!isOriginalStockRukiaDash(dash)))throw new TypeError("Signed main-floor Rukia dash required");
+  if(airDash&&(!dash||!airBisha||!isOriginalAirDashClip(airDash)))throw new TypeError("Signed airborne Rukia dash required");
   const dashShadow=dash?createRukiaShadowView({image:dash.shadowImage,find:dash.find,start:e=>e.type==="dash-launch"&&e.frame===29,
-    end:e=>e.type==="dash-hurt"||e.type==="dash-idle"||e.from==="dash"&&(e.type==="bisha-request"||e.type==="super-bisha-request")}):null;
+    end:e=>e.type==="dash-fall"||e.type==="dash-hurt"||e.type==="dash-idle"||e.from==="dash"&&(e.type==="bisha-request"||e.type==="super-bisha-request")}):null;
   const catchShines=[],shineQuality=stockQualityProfile(loadStockQuality());
   const upShadow=upJ?createRukiaUpJShadowView(upJ):null;
   const allowGuard=!!guard,allowJ1Guard=!!training&&isVerifiedOriginalNarutoGuardPack(guardMedia);
@@ -64,7 +66,7 @@ export function startRukiaNarutoPracticePreview({
   // Borrow its media, not the ground-U contact, spin, flash or vertical shake.
   const allowJ1GuardBreak=allowJ1Guard&&isOriginalRukiaTrainingSkill(groundU);
   const guardAudio=allowGuard||allowJ1Guard;
-  let current=createStockRukiaNarutoPractice({idleChildFrame:stand.initialChildFrame,allowDash:!!dash,allowSuperBisha:!!superView,allowAirBisha:!!airBisha,allowGroundBisha:!!cinema,allowGuard,allowJ1Guard,allowJ1GuardBreak,allowMode40J1Hp:!!training,allowMode40DownUHp:!!(training&&downU),training:!!training,allowChain:!!(training&&secondJ),allowFinisher:!!(training&&finisher),allowGroundU:!!groundU,allowDownJ:!!downJ,allowUpJ:!!upJ,allowUpU:!!upU,allowDownU:!!downU});
+  let current=createStockRukiaNarutoPractice({idleChildFrame:stand.initialChildFrame,allowDash:!!dash,allowAirDash:!!airDash,allowSuperBisha:!!superView,allowAirBisha:!!airBisha,allowGroundBisha:!!cinema,allowGuard,allowJ1Guard,allowJ1GuardBreak,allowMode40J1Hp:!!training,allowMode40DownUHp:!!(training&&downU),training:!!training,allowChain:!!(training&&secondJ),allowFinisher:!!(training&&finisher),allowGroundU:!!groundU,allowDownJ:!!downJ,allowUpJ:!!upJ,allowUpU:!!upU,allowDownU:!!downU});
   let ready=false,pending=[],rows=Object.freeze([]),painted=null,dust=[];
   const lifecycle=new AbortController();
   const enabled=()=>ready&&!training?.paused();
@@ -73,7 +75,7 @@ export function startRukiaNarutoPracticePreview({
   const voices=createLocalRoundAudio({72:cue,58:effect.audio.swing,3:effect.audio.hit,...jumpFx.audio,...(airBisha?{19:heavyAudio}:{}),...superView?.buffers,...cinema?.audio,...finisher?.cues,...finisher?.heavy.audio,...groundU?.audio,...downU?.audio,
     ...(downJ?{18:downJ.dash.audio[18],"down-j-152":downJ.actor.audio[152],"down-j-82":downJ.actor.audio[82]}:{}),...(guardAudio?{14:guardMedia.audio.contact}:{})},[72,58,3,7,17,...(superView?.ids??[]),...(airBisha?[19]:[]),...(cinema?["bs8","bs284","bs285","bs82"]:[]),...(guardAudio?[14]:[]),...(finisher?[142,143,9,1]:[]),...(groundU?[77,82,1,6,16,22]:[]),...(downU?[222,229,25]:[]),...(downJ?[18,"down-j-152","down-j-82"]:[])],{getSfxGain,segments:superView?.segments});
   let heavy=null,skillShine=0,skillColor="#2ab3fb",shineOwner=null;
-  const groundFx=groundU?createStockHitEffectTrack(e=>e.source===690?upJ.readImpact(e.age):e.source===386?downJ.dash.read(e.age):e.source===679?groundU.readImpact(e.age):
+  const groundFx=groundU?createStockHitEffectTrack(e=>e.source===690?upJ.readImpact(e.age):e.source===365?airDash.read(e.age):e.source===386?downJ.dash.read(e.age):e.source===679?groundU.readImpact(e.age):
     groundU.readFloor(e.source===543?"normal-floor":"low-floor",e.age)):null;
   const hit=createFirstJFx({frames:effect.frames,atlas:effect.atlas,hitType:2,
     guardFrames:guardMedia?.layout.contact,guardAtlas:guardMedia?.images.contact,guardBreakFrame:allowJ1GuardBreak?groundU.readImpact:null,
@@ -86,7 +88,7 @@ export function startRukiaNarutoPracticePreview({
 
   const skills={"ground-u":groundU?.art,"down-j":downJ?.actor,"up-u":upU,"down-u":downU};
   function rukiaPose(a,mode){
-    if(mode==="dash")return {image:dash.image,cell:dash.find(a.frame)};
+    if(mode==="dash"||mode==="air-dash"&&a.phase==="air-dash")return {image:dash.image,cell:dash.find(a.frame)};
     if(mode==="super-bisha")return {image:superArt.image,cell:superArt.find(a.frame)};
     if(mode==="air-bisha"&&a.phase==="air-bisha")return {image:airBisha.image,cell:airBisha.find(a.frame)};
     if(mode==="ground-bisha"){const c=bisha.find(a.frame);return {image:bisha.image,cell:{...c,width:c.sw,height:c.sh}};}
@@ -94,7 +96,7 @@ export function startRukiaNarutoPracticePreview({
       const art=skills[mode];return {cell:art?.find(a.frame),image:art?.image};
     }
     if(mode==="up-j"&&a.frame>=302&&a.frame<=328)return {cell:upJ.actor.find(a.frame,a.childFrame),image:upJ.actor.image};
-    const aerial=mode==="air-bisha"||mode==="platform-fall"||mode==="up-j"||mode==="jump";
+    const aerial=mode==="air-dash"||mode==="air-bisha"||mode==="platform-fall"||mode==="up-j"||mode==="jump";
     const kind=a.pose==="hurt"?"hurt":mode==="guard"?"guard":aerial&&a.frame!==1?"jump":
       mode==="j3"?"finish":mode==="j2"?"chain":a.pose==="attack"?"attack":a.pose==="walk"?"walk":"stand";
     const art={hurt:rukiaHurt,guard,jump,finish:finisher?.finish,chain:secondJ,attack,walk:stand,stand}[kind];
@@ -177,8 +179,8 @@ export function startRukiaNarutoPracticePreview({
           const foot=e.seat===2?state.p2:state.p1;
           dust.push({key:e.type,age:0,x:e.x??foot.x,y:e.y??foot.y});voices.play(d.sound);
         }else if(e.type==="dash-launch"){
-          if(!dash||e.frame!==29||e.effect!==386||e.sound!==18)throw Error("Unexpected ground shunpo effect");
-          groundFx.mark({source:386,owner:"dash",x:e.x,y:e.y,facing:e.facing,age:0,add:false});voices.play(18);
+          if(!dash||e.frame!==29||!(e.effect===386||airDash&&e.chain==="air-dash"&&e.effect===365)||e.sound!==18)throw Error("Unexpected ground shunpo effect");
+          groundFx.mark({source:e.effect,owner:"dash",x:e.x,y:e.y,facing:e.facing,age:0,add:false});voices.play(18);
         }else if(e.type==="down-j-dash"){
           if(!downJ||e.frame!==257||e.chain!=="down-j"||![1,-1].includes(e.facing))throw new Error("Unexpected ground dash cue");
           groundFx.mark({source:386,x:e.x,y:e.y,facing:e.facing,age:0,add:false});voices.play(18);

@@ -6,7 +6,8 @@ const airManifestPin="c815bb116a5655e17f5c54459d998d83275e65afc566d248c024cf1e76
 const manifestPin="53eb8fd0868a5b9878abe03b5cf6dd3f820586cacd6522057f3760456ac64a69";
 const pcmHash="5505d0d645b40478393b9cbe88e4b0479a5fcae63ba1e08c1df097c9184d1766";
 const effectSha="4aadb18ae015df5907876504f6b61c108ea8c401c1c4fb48b3ebe813ba05a2cc";
-const owned=new WeakSet();
+const owned=new WeakSet(),airFramesByPack=new WeakMap();
+export const isOriginalAirDashClip=pack=>airFramesByPack.has(pack);
 export const STOCK_GROUND_DASH_CUE=Object.freeze({frame:35,effectId:386,soundId:18});
 export const STOCK_AIR_DASH_CUE=Object.freeze({frame:35,effectId:365,soundId:18});
 export const isVerifiedStockGroundDashFx=pack=>owned.has(pack);
@@ -58,12 +59,13 @@ export async function loadOriginalGroundDashClip({signal}={}){
   }catch{image?.close();return null;}
 }
 
-export async function loadOriginalStockGroundDashFx(){
-  const ground=await loadOriginalGroundDashClip();
-  if(!ground)return null;
+// Standalone #365 art. The fighter already owns #18 via the ground clip;
+// never fetch or decode the sound again for an airborne launch.
+export async function loadOriginalAirDashClip({signal}={}){
+  if(signal?.aborted||airRoot.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||!globalThis.createImageBitmap)return null;
   let airImage;
   try{
-    const airBytes=await checked("manifest.json","application/json",4800,airManifestPin,airRoot);
+    const airBytes=await checked("manifest.json","application/json",4800,airManifestPin,airRoot,signal);
     const air=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(airBytes));
     const atlas=air.art;
     if(air.schema!=="bvn33-stock-air-dash-fx/v1"||air.sourceSha256!==effectSha||air.symbol!==365||
@@ -71,16 +73,26 @@ export async function loadOriginalStockGroundDashFx(){
        atlas.cells.length!==13||atlas.cells.some((c,i)=>c.sourceFrame!==(i<7?i+1:i*2-5)||
          c.shapeId!==338+i*2||c.sx<0||c.sy<0||c.width<=0||c.height<=0||
          c.sx+c.width>atlas.width||c.sy+c.height>atlas.height))throw new Error("Original air dash frames");
-    const airPng=await checked(atlas.file,"image/png",atlas.byteLength,atlas.sha256,airRoot);
+    const airPng=await checked(atlas.file,"image/png",atlas.byteLength,atlas.sha256,airRoot,signal);
     airImage=await createImageBitmap(new Blob([airPng],{type:"image/png"}));
-    if(airImage.width!==atlas.width||airImage.height!==atlas.height)throw new Error("Original air dash atlas dimensions");
+    if(signal?.aborted||airImage.width!==atlas.width||airImage.height!==atlas.height)throw new Error("Original air dash atlas dimensions");
     const airFrames=Object.freeze(Array.from({length:20},(_,i)=>Object.freeze(atlas.cells[i<6?i:6+Math.floor((i-6)/2)])));
-    const pack=Object.freeze({image:ground.image,frames:ground.frames,airImage,airFrames,
-      audio:ground.audio,manifest:manifestPin,
-      dispose(){if(owned.delete(pack)){ground.dispose();airImage.close();}}});
-    owned.add(pack);
-    return pack;
-  }catch{ground.dispose();airImage?.close();return null;}
+    const clip=Object.freeze({image:airImage,
+      read(age){const frame=stockAirDashSourceFrame(age);return frame&&airFramesByPack.has(clip)?{frame,cell:airFrames[frame-1],image:airImage}:null;},
+      dispose(){if(airFramesByPack.delete(clip))airImage.close();}});
+    airFramesByPack.set(clip,airFrames);return clip;
+  }catch{airImage?.close();return null;}
+}
+
+export async function loadOriginalStockGroundDashFx(){
+  const ground=await loadOriginalGroundDashClip();
+  if(!ground)return null;
+  const air=await loadOriginalAirDashClip();
+  if(!air){ground.dispose();return null;}
+  const pack=Object.freeze({image:ground.image,frames:ground.frames,airImage:air.image,airFrames:airFramesByPack.get(air),
+    audio:ground.audio,manifest:manifestPin,
+    dispose(){if(owned.delete(pack)){ground.dispose();air.dispose();}}});
+  owned.add(pack);return pack;
 }
 
 // Host admits the authentic F35 receipt and independently owns the gesture

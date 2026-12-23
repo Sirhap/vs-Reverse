@@ -1,3 +1,4 @@
+import {isStockRukiaAirDashFall} from "./stock-rukia-dash.mjs";
 // Independent #499 sbs, not grounded bs. Engine gives a jumping fighter one air
 // attack; the live W+J grants F317–323 are a separate _doingAction admission.
 import {getStockRukiaAirBishaWallKick} from "./stock-rukia-air-bisha-hit.mjs";
@@ -47,12 +48,14 @@ export function enterStockRukiaAirBisha(prior,held={}, {qi=0,enabled=true,preemp
    // F317 grants skillAIR and bishaAIR, not attackAIR. Air skill polls first.
    if(held.skill)return null;
    try{stepStockRukiaUpJ(prior,{worldRan:false});}catch{return null;}from="up-j";
+ }else if(isStockRukiaAirDashFall(prior)){
+   if(held.skill||held.attack)return null;from="air-dash-fall";
  }else if(["rise","midair","descent"].includes(prior.phase)){
    if(held.skill||held.attack)return null;
    try{stepStockRukiaJump(prior,{},{worldRan:false});}catch{return null;}from="jump";
  }else return null;
  const physical=stepStockJumpPhysics(prior,{camera,speedPlus});
- if(from==="jump"&&!physical.inAir)return null; // F53's launch itself is still grounded until the next outer callback.
+ if((from==="jump"||from==="air-dash-fall")&&!physical.inAir)return null; // F53's launch itself is still grounded until the next outer callback.
  const s={...physical,id:"rukia",fighterId:"rukia",actorSymbol:499,from,phase:"air-bisha",pose:"air-bisha",actionLabel:"空中必杀",
    frame:635,actionState:12,vecX:0,vecY:0,dampingX:0,dampingY:0,airHitTimes:0,jumpTimes:0,bodyWarm:false,casterOnly:false,qi:qi-100};
  const e=[event("air-bisha-request",635,{from,grantFrame:prior.frame,qiBefore:qi,qiAfter:s.qi})];if(animation)animate(s,e);return finish(s,e);
