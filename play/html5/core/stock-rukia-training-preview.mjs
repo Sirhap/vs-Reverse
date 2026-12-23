@@ -1,3 +1,4 @@
+import {installStockTrainingDashControls} from "./stock-training-dash-controls.mjs";
 import {createStockFighterOpticalAreas} from "./stock-fighter-optical-areas.mjs";
 // Source-backed Mode40 handoff for Rukia (Gigai) against the Naruto training target.
 // Reuses the two-seat actor timelines, rather than starting the private preview URL.
@@ -17,7 +18,7 @@ import {createBattleCamera} from "./game-camera.mjs";
 import {paintStagePlanes} from "./stage-paint.mjs";
 import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
 
-const usable=new Set(["KeyA","KeyD","KeyJ","KeyK","KeyW","KeyS","KeyU","KeyI","Numpad1","ArrowDown"]);
+const usable=new Set(["KeyA","KeyD","KeyJ","KeyK","KeyW","KeyS","KeyU","KeyI","KeyL","Numpad1","ArrowDown"]);
 const seat=(hp,qi,actionState)=>({hp,hpMax:1000,qi,actionState:actionState??0});
 function drawCell(ctx,actor,image,cell){
   ctx.save();
@@ -34,7 +35,7 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,pause,getMus
        !transferApi.isStockTrainingBattleBuildRequest(buildRequest)||buildRequest.resources!==resources||
        buildRequest.fighters.join(",")!=="rukia,naruto"||buildRequest.mapId!=="xianshi"||
        !ownsStockBattleLoadingReceipts(resources,loadingReceipts)||transfer.overlay.frame!==26)return false;
-    const {walk,guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,heavyAudio,cutIn,jump,hurt,cue,jumpFx,portrait}=resources.p1.rukia;
+    const {walk,guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,heavyAudio,cutIn,jump,hurt,cue,jumpFx,portrait}=resources.p1.rukia;
     const hudPainter=createStockPracticeHudPainter(hudPack,portrait);
     if(!hudPainter)return false;
     let cover=transferApi.completeStockTrainingBattleBuild(transfer,buildRequest).state;
@@ -52,6 +53,7 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,pause,getMus
     superButton.textContent="必杀";superButton.setAttribute("aria-label","一号地面或空中必杀 I，↓ 加 I 为超必杀");
     controls.querySelector('[data-key="KeyU"]').after(superButton);
     const oldLabel=canvas.getAttribute("aria-label"),buttons=[...controls.querySelectorAll("[data-key]")].map(el=>[el,el.hidden]);
+    const dashControls=installStockTrainingDashControls(controls,"p1");
     const downButton=controls.querySelector('[data-key="KeyS"]');
     const downLabel=downButton.getAttribute("aria-label"),downText=downButton.textContent;
     const training={
@@ -112,14 +114,14 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,pause,getMus
       controller?.setPaintedRows((confirmPaint??menuPaint)?.rows??[]);
     }
     function teardown(){
-      controller?.dispose();if(!returned)pauseAudio.destroy();
+      dashControls.dispose();controller?.dispose();if(!returned)pauseAudio.destroy();
       music.dispose();resources.dispose();controls.hidden=true;superButton.remove();
       for(const [button,hidden] of buttons)button.hidden=hidden;
       downButton.setAttribute("aria-label",downLabel);downButton.textContent=downText;
       controls.removeAttribute("data-training-paused");canvas.removeAttribute("data-practice-pause");
       if(toggle)toggle.hidden=true;if(oldLabel)canvas.setAttribute("aria-label",oldLabel);
     }
-    const session=startRukiaNarutoPracticePreview({canvas,controls,camera,stand:walk,guard,guardMedia:resources.p2.guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,heavyAudio,cutIn,commonEffects:resources.garra.common,jump,rukiaHurt:hurt,cue,
+    const session=startRukiaNarutoPracticePreview({canvas,controls,camera,stand:walk,guard,guardMedia:resources.p2.guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,heavyAudio,cutIn,commonEffects:resources.garra.common,jump,rukiaHurt:hurt,cue,
       effect:narutoFx,jumpFx,dispose:teardown,draw,training,getSfxGain});
     active=session;
     for(const [button] of buttons)button.hidden=!usable.has(button.dataset.key);

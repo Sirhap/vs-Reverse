@@ -1,4 +1,5 @@
 import {readStockRukiaPush} from "./stock-rukia-body-pair.mjs";
+import {ownsStockRukiaDashBisha} from "./stock-rukia-dash.mjs";
 import {superBishaWallKick} from "./stock-rukia-super-bisha-hit.mjs";
 // Gigai #499 S+I. Floor, guard and J3 have distinct grants; walking has
 // bisha and bishaUP only. No bankai, debug grant, or air-super fallback.
@@ -44,6 +45,7 @@ export function enterStockRukiaSuperBisha(p,held={}, {qi=0,enabled=true,preempte
  // consume the super in the same world. Up+Down still polls super first.
  let from;
  if(isStockRukiaJ3Action(p)&&p.actionGrants.bishaSuper==="超必杀"&&p.frame>=220&&p.frame<236)from="j3";
+ else if(ownsStockRukiaDashBisha(p))from="dash";
  else if(isStockRukiaGuardPose(p)&&(p.pose==="guard"||p.pose==="guard-recovery")&&!p.defenseHiting)from="guard";
  else{
    try{readStockRukiaWalkBody(p);}catch{return null;}if(p.pose!=="idle")return null;from="stand";

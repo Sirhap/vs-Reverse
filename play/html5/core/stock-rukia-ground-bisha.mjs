@@ -1,5 +1,6 @@
 // First-form #499 ground 必杀. Input priority and the actual stage pause live in
 // the owning Mode40 encounter; this reducer never advances the victim clock.
+import {ownsStockRukiaDashBisha} from "./stock-rukia-dash.mjs";
 import {readStockRukiaBishaWallKick} from "./stock-rukia-ground-bisha-hit.mjs";
 import {readStockRukiaPush} from "./stock-rukia-body-pair.mjs";
 import {readStockRukiaWalkBody} from "./stock-rukia-walk.mjs";
@@ -35,6 +36,7 @@ export function enterStockRukiaGroundBisha(prior,held={},{
   if(!Number.isFinite(x)||!floor(x,prior.y))return null;
   let from;
   if(isStockRukiaJ3Action(prior)&&prior.frame>=220&&prior.frame<236&&prior.actionGrants.bisha==="必杀")from="j3";
+  else if(ownsStockRukiaDashBisha(prior))from="dash";
   else if(ownsStockRukiaDownJGrant(prior)&&prior.actionGrants.bisha==="必杀")from="down-j";
   else{
     try{readStockRukiaWalkBody(prior);}catch{return null;}

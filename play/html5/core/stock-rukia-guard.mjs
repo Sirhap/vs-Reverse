@@ -1,3 +1,5 @@
+import {isStockRukiaPushForTarget} from "./stock-rukia-body-pair.mjs";
+import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 // Private standing Gigai Guard versus one physical first-form Naruto J1.
 // No rear hit, ordinary hurt fallback, break, counter, KO or roster admission.
 import {createStockWalk} from "./stock-walk.mjs";
@@ -49,8 +51,7 @@ function advanceTarget(prior,{animation,down,enabled,camera,events}){
     if(a.defenseActive)events.push(ev("guard-active",{frame:G.start,immediate:true}));
   }
   if(!animation)return frozen(a);
-  if(a.energyCooldown>0)a.energyCooldown--;
-  else if(a.energy<100)a.energy+=a.actionState===20?.8:2;
+  a=stepStockGuardEnergyAnimation({...a,energyMax:100});
   if(a.hitGap>0&&--a.hitGap===0)a.canBeHit=true;
   if(a.pose==="idle"){
     a.idleChildFrame=a.idleChildFrame%16+1;a.cachedBodyFrame=1;
@@ -100,11 +101,11 @@ function guardBlock(attacker,target,animation,heldGuard){
 }
 
 // Shared source-authorized bench seam. No arbitrary guard-frame ingestion.
-export function enterStockRukiaGuardPose(walk,{hp,energy,qi=0,energyCooldown=0,justDefenseFrames=0,movingDownJ=false,guardFacing=walk.facing}={}){
+export function enterStockRukiaGuardPose(walk,{hp,energy,qi=0,energyCooldown=0,energyOverLoad=false,justDefenseFrames=0,movingDownJ=false,guardFacing=walk.facing}={}){
   readStockRukiaWalkBody(walk);
   const moving=movingDownJ&&walk.pose==="walk"&&Math.abs(walk.vecX)===W.speed;
   if((!moving&&(walk.pose!=="idle"||walk.vecX!==0))||!Number.isFinite(hp)||!Number.isFinite(energy))return null;
-  return own(guardPoses,{...walk,pose:"idle",facing:moving?guardFacing:walk.facing,actorSymbol:499,defenseType:1,actionState:0,hp,energy,qi,energyCooldown,
+  return own(guardPoses,{...walk,pose:"idle",facing:moving?guardFacing:walk.facing,actorSymbol:499,defenseType:1,actionState:0,hp,energy,qi,energyCooldown,energyOverLoad,
     justDefenseFrames,vecX:moving?walk.vecX:0,dampingX:0,hitGap:0,canBeHit:true,defenseActive:false,defenseHiting:false,
     defenseHold:0,defenseDelay:0,guardAdvance:0,recoveryDelay:0,cachedBodyFrame:1});
 }
@@ -118,6 +119,10 @@ export function stepStockRukiaGuardPose(pose,{animation=false,down=false,enabled
 export function enterStockGuardNarutoJ1(actor,{enabled=true}={}){
   if(readNarutoJ1Action(actor,{attack:true},{enabled,grounded:true,alive:true})!=="砍1")return null;
   return own(ownedAttack,enterNarutoJ1Action(actor));
+}
+export function pushStockGuardNarutoJ1(action,push){
+  if(!ownedAttack.has(action)||!isStockRukiaPushForTarget(push,action))throw TypeError("Expected a signed body push");
+  return own(ownedAttack,{...action,x:push.xB});
 }
 export function stepStockGuardNarutoJ1(action,{animation=false,camera}={}){
   if(!ownedAttack.has(action))throw new TypeError("Expected admitted Naruto ground J");

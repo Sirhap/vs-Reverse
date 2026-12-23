@@ -6,6 +6,7 @@ const {chromium}=createRequire(import.meta.url)("playwright");
 const url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost","[::1]"].includes(url.hostname)&&!url.search&&!url.hash);
 const bad=process.env.BVN_RUKIA_DAMAGED==="1",touchCombat=process.env.BVN_RUKIA_TOUCH==="1";
+const verifyDash=process.env.BVN_RUKIA_DASH==="1",badDash=process.env.BVN_RUKIA_DASH_DAMAGED==="1";
 const verifySuper=process.env.BVN_RUKIA_SUPER_BISHA==="1",badSuper=process.env.BVN_RUKIA_SUPER_DAMAGED==="1";
 const verifyAirBisha=process.env.BVN_RUKIA_AIR_BISHA==="1",badAirBisha=process.env.BVN_RUKIA_AIR_BISHA_DAMAGED==="1";
 const verifyBisha=process.env.BVN_RUKIA_BISHA==="1",badBisha=process.env.BVN_RUKIA_BISHA_DAMAGED==="1";
@@ -23,6 +24,7 @@ const verifyUpU=process.env.BVN_RUKIA_UP_U==="1";
 const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{
   const c=await b.newContext({hasTouch:true,isMobile:true,viewport:{width:844,height:390},serviceWorkers:"block"});
+  if(verifyDash){const {recordRukiaDash}=await import("./helpers/verify-rukia-dash.mjs");await c.addInitScript(recordRukiaDash);}
   if(verifySuper){const {recordSuperBisha}=await import("./helpers/verify-rukia-super-bisha.mjs");await c.addInitScript(recordSuperBisha);}
   if(verifyAirBisha){const {recordAirBishaDraws}=await import("./helpers/verify-rukia-air-bisha.mjs");await c.addInitScript(recordAirBishaDraws);}
   if(verifyBisha||verifyAirBisha){const {recordBishaAudio}=await import("./helpers/verify-rukia-bisha.mjs");await c.addInitScript(recordBishaAudio);}
@@ -64,7 +66,7 @@ try{
   await c.route("**/*",route=>{
     const u=new URL(route.request().url());requests.add(u.pathname);
     if(u.origin!==url.origin||u.pathname.endsWith(".swf"))return route.abort();
-    if((badSuper&&u.pathname.endsWith("/stock-rukia-super-bisha/manifest.json"))||(badAirBisha&&u.pathname.endsWith("/stock-rukia-air-bisha/manifest.json"))||(badBisha&&u.pathname.endsWith("/stock-bisha-cut-in/manifest.json"))||(bad&&u.pathname.endsWith("/stock-rukia-first-j/manifest.json"))||(badU&&u.pathname.endsWith("/stock-rukia-ground-u-audio/manifest.json"))){
+    if((badDash&&u.pathname.endsWith("/stock-rukia-dash/manifest.json"))||(badSuper&&u.pathname.endsWith("/stock-rukia-super-bisha/manifest.json"))||(badAirBisha&&u.pathname.endsWith("/stock-rukia-air-bisha/manifest.json"))||(badBisha&&u.pathname.endsWith("/stock-bisha-cut-in/manifest.json"))||(bad&&u.pathname.endsWith("/stock-rukia-first-j/manifest.json"))||(badU&&u.pathname.endsWith("/stock-rukia-ground-u-audio/manifest.json"))){
       failed.push(u.pathname);return route.fulfill({status:200,contentType:"application/json",body:"{}"});
     }
     return route.continue();
@@ -108,7 +110,7 @@ try{
   await middle(village.s.zones.left);
   const city=await until(w=>w.s?.stage==="map"&&w.s.map==="xianshi","City re-selected");
   await middle(city.s.zones.center);
-  if(bad||badU||badBisha||badAirBisha||badSuper){
+  if(bad||badU||badBisha||badAirBisha||badSuper||badDash){
     await until(w=>failed.length&&(!w.s.loading||w.s.loading.phase==="failed"||w.s.loading.error||w.s.boundary),
       "Invalid Rukia sheet rejected");
     await p.clock.runFor(1800);assert(!(await state()).g);
@@ -136,6 +138,7 @@ try{
       await down("d");const close=await until(w=>w.g.r.held.right&&w.g.r.p2.x-w.g.r.p1.x<=40,"walk into range",{step:5});
       await up("d");await until(idle,"settled");assert(close.g.r.p1.x>ready.g.r.p1.x);
     }
+    if(verifyDash){const {verifyRukiaDash}=await import("./helpers/verify-rukia-dash.mjs");await verifyRukiaDash({p,until,down,up,approach});}
     if(verifySuper){const {verifyRukiaSuperBisha}=await import("./helpers/verify-rukia-super-bisha.mjs");await verifyRukiaSuperBisha({p,until,down,up,approach});}
     if(verifyAirBisha){const {verifyRukiaAirBisha}=await import("./helpers/verify-rukia-air-bisha.mjs");await verifyRukiaAirBisha({p,until,down,up,approach});}
     if(verifyBisha){const {verifyRukiaBisha}=await import("./helpers/verify-rukia-bisha.mjs");await verifyRukiaBisha({p,until,down,up,approach});}
@@ -192,7 +195,7 @@ try{
     // neutral jab correctly misses them. Its separate link run covers the old jab/retaliation path.
     // The super ice launch can land P2 on the original raised right platform.
     // A subsequent real street-level jab must miss, not teleport them back.
-    const here=(await state()).g.r,splitFloor=verifySuper&&here.p1.y-here.p2.y>60;
+    const here=(await state()).g.r,splitFloor=(verifyDash||verifySuper)&&here.p1.y-here.p2.y>60;
     if(splitFloor){
       await approach();await down("j");await until(w=>w.g.r.p1Mode==="j1","lower street jab");await up("j");
       await until(idle,"street jab recovered");assert.equal((await state()).g.r.p2.hp,1000);

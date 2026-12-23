@@ -1,3 +1,4 @@
+import {readStockFirstJFrame} from "./stock-first-j.mjs";
 // Source checkBodyHit after the two fighters render, before hit geometry.
 import {NARUTO_STOPPED_HURT_BODY,readNarutoSecondJTargetBody} from "./stock-second-j.mjs";
 import {STOCK_RUKIA_WALK as W,readStockRukiaWalkBody} from "./stock-rukia-walk.mjs";
@@ -13,6 +14,7 @@ export function readStockRukiaPush(a,b,{p2Mode,p2Warm,walkWarm=false,p1Wall,p2Wa
   const ownBody={x:W.bounds.x+(shift?-5:a.phase==="super-bisha"&&a.frame>=768?7.5:0),y:W.bounds.y+(shift?3.25:a.phase==="air-bisha"||a.phase==="super-bisha"&&a.frame<728?-5:0),width:W.bounds.w,height:W.bounds.h};
   let local=null;
   if(p2Mode==="idle"&&p2Warm&&b.frame===1)local=readNarutoSecondJTargetBody(1);
+  else if(a.phase==="dash"&&p2Mode==="j1"&&b.frame>128)local=readStockFirstJFrame("naruto",b.frame)?.body;
   else if(p2Mode==="guard"&&b.cachedBodyFrame===b.frame)local=readStockGuardBody(b.frame);
   else if(p2Mode==="down-u-hurt"&&b.frame===1033&&b.cachedBodyFrame===1033)local=NARUTO_STOPPED_HURT_BODY;
   else if(p2Mode==="hurt"&&b.hurtAge>0)local=readNarutoSecondJTargetBody(b.frame);
