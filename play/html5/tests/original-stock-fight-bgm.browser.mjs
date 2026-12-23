@@ -7,6 +7,8 @@ url.search="";url.hash="";
 const stock=[
   {id:"ichigo",file:"ichigo.mp3",bytes:177087,frames:691200,sha:"82dcb3e4e9daee4ca4ceaeba5aa6460af4ca2665686bda5d2c40da5eca48db36"},
   {id:"naruto",file:"minren.mp3",bytes:196985,frames:770688,sha:"e6a96cf53c1a936f7697ef9f2a27581ac5e072f80d65df2590a02e5b7fcdfb34"},
+  {id:"sakura",file:"naruto.mp3",rate:.7,bytes:199758,frames:732096,sha:"6ae6358f662ab8c12b88ffa9887a01584a6e8296eba0190d68a6afd482641f22"},
+  {id:"sasuke",file:"sasuke.mp3",bytes:191335,frames:740160,sha:"3edd302c787427dcb5a48221e45cfc3a06c4c6e688a68e78713cc2c020746866"},
   {id:"map",file:"city.mp3",bytes:126247,frames:479808,sha:"18c8cfa46e6fc4501e3121beadeb0304989ce84e43572723fa086c02b31566f4"},
 ];
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true,args:["--no-sandbox"]});
@@ -27,7 +29,7 @@ try{
       .map(x=>x.toString(16).padStart(2,"0")).join("");
     const evidence=[];
     for(const ref of refs){
-      const track={id:ref.id,url:`assets/bgm/${ref.file}`,rate:1};
+      const track={id:ref.id,url:`assets/bgm/${ref.file}`,rate:ref.rate??1};
       const valid=await loadOriginalFightBgmTrack(track);
       if(!isVerifiedOriginalFightBgmTrack(valid)||isVerifiedOriginalFightBgmTrack({...valid}))throw Error("invalid admission brand");
       const audio=getOriginalFightBgmBuffer(valid);
@@ -68,7 +70,8 @@ try{
     const prepare=(id,file,rate=1)=>loadOriginalFightBgmTrack({id,url:`assets/bgm/${file}.mp3`,rate});
     return [(await prepare("ichigo","ichigo")).state,(await prepare("naruto","minren")).state,
       (await prepare("map","city")).state,(await prepare("naruto","ichigo")).state,
-      (await prepare("ichigo","ichigo",.5)).state];
-  }),["verified","unavailable","unavailable","unavailable","unavailable"]);
+      (await prepare("ichigo","ichigo",.5)).state,(await prepare("sakura","minren",.7)).state,
+      (await prepare("sakura","naruto",1)).state,(await prepare("sasuke","naruto",1)).state];
+  }),["verified","unavailable","unavailable","unavailable","unavailable","unavailable","unavailable","unavailable"]);
   console.log(JSON.stringify({result:"pass",...positive,tamper404AndSubstitution:"refused"}));
 }finally{await b.close();}

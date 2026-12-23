@@ -13,6 +13,10 @@ const rows=Object.freeze({
     sha:"e89815b745d1a3ee809c88ded5d05fba6376b6ffebdafe52dfba21431de5aae8"}),
   naruto:Object.freeze({file:"minren.mp3",bytes:196985,frames:770688,
     sha:"e6a96cf53c1a936f7697ef9f2a27581ac5e072f80d65df2590a02e5b7fcdfb34"}),
+  sakura:Object.freeze({file:"naruto.mp3",bytes:199758,frames:732096,rate:.7,
+    sha:"6ae6358f662ab8c12b88ffa9887a01584a6e8296eba0190d68a6afd482641f22"}),
+  sasuke:Object.freeze({file:"sasuke.mp3",bytes:191335,frames:740160,
+    sha:"3edd302c787427dcb5a48221e45cfc3a06c4c6e688a68e78713cc2c020746866"}),
   map:Object.freeze({file:"city.mp3",bytes:126247,frames:479808,
     sha:"18c8cfa46e6fc4501e3121beadeb0304989ce84e43572723fa086c02b31566f4"}),
 });
@@ -40,7 +44,7 @@ export async function loadOriginalFightBgmTrack(track){
     const data=await readWinnerAssetBytes(new URL(source.file,root),"audio/mpeg",source.bytes);
     if(data.length!==source.bytes||await winnerDigest(data)!==source.sha)return unavailable;
     const pc=await new OfflineAudioContext(channels,1,sampleRate).decodeAudioData(data.buffer);
-    if(pc.sampleRate!==sampleRate||pc.numberOfChannels!==channels||pc.length!==source.frames)return unavailable;
+    if(track.signal?.aborted||pc.sampleRate!==sampleRate||pc.numberOfChannels!==channels||pc.length!==source.frames)return unavailable;
     const pack=Object.freeze({state:"verified",id,url,rate,sampleRate,channels,frames:pc.length,
       dispose(){audio.delete(pack);}});
     audio.set(pack,pc);

@@ -1,0 +1,30 @@
+{
+  "schema": "bvn33-first-stage-candidate-bgm/v1",
+  "sourceSha256": "5ddf9410af93872c2b988af81e2580d466cc0f87d5e885198687f129cc00ba3e",
+  "tracks": [
+    {
+      "id": "sakura",
+      "url": "assets/bgm/naruto.mp3",
+      "file": "naruto.mp3",
+      "rate": 0.7,
+      "sampleRate": 16000,
+      "channels": 2,
+      "pcmFrames": 732096,
+      "sha256": "6ae6358f662ab8c12b88ffa9887a01584a6e8296eba0190d68a6afd482641f22",
+      "nativePcmSha256": "d96afeca9f5661032978eb677132e762966e95377c06b3fc6f7465ef7c30cbed",
+      "byteLength": 199758
+    },
+    {
+      "id": "sasuke",
+      "url": "assets/bgm/sasuke.mp3",
+      "file": "sasuke.mp3",
+      "rate": 1,
+      "sampleRate": 16000,
+      "channels": 2,
+      "pcmFrames": 740160,
+      "sha256": "3edd302c787427dcb5a48221e45cfc3a06c4c6e688a68e78713cc2c020746866",
+      "nativePcmSha256": "4a7c18ee49de92be1337dccfa8f9b59f0d7af2bb62c3d005583a49509097c58f",
+      "byteLength": 191335
+    }
+  ]
+}
