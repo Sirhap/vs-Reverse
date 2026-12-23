@@ -1,7 +1,7 @@
 // Prepare native scene re-entry without redefining nonconfigurable witnesses.
 // No public setters, test-fixture access, or battle state ownership.
 const owned=new WeakMap();
-const channels=new Set(["bvnStockTitleEvidence","bvnStockTrainingFightEvidence","bvnLocalDuelEvidence","bvnCharacterSelectEvidence"]);
+const channels=new Set(["bvnStockTitleEvidence","bvnStockTrainingFightEvidence","bvnLocalDuelEvidence","bvnCharacterSelectEvidence","bvnStockArcadeEvidence"]);
 const limit=2;
 
 export function publishStockEvidenceGeneration(target,name,read){

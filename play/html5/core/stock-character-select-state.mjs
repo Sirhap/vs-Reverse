@@ -10,10 +10,10 @@ const sequential=mode=>mode===22||mode===40;
 export function createStockCharacterSelect(grid,{now=0,random=Math.random,latches=[latch(),latch()],mode=21,enableStockRandom=false}={}) {
   if(grid?.schema!=="bvn33-select-grid/v1"||grid.mode!==21||grid.slots.length!==70||
       grid.defaultSlots[0]!==0||grid.defaultSlots[1]!==9)throw new TypeError("Verified mode21 grid required");
-  if(![21,22,40].includes(mode))throw new TypeError("Unsupported original selector mode");
+  if(![20,21,22,40].includes(mode))throw new TypeError("Unsupported original selector mode");
   return {grid,mode,enableStockRandom,entered:now,opened:false,phase:"enter",selected:null,closeStart:null,events:[],
     tiles:grid.slots.filter(s=>s.id).map(s=>({slot:pos(s.column,s.row),delay:random()*200,exitDelay:null})),
-    seats:grid.defaultSlots.map((slot,ix)=>({slot,latch:{...latches[ix]},confirmFrame:null,lockedId:null,hidden:sequential(mode)&&ix===1}))};
+    seats:grid.defaultSlots.map((slot,ix)=>({slot,latch:{...latches[ix]},confirmFrame:null,lockedId:null,hidden:(mode===20||sequential(mode))&&ix===1}))};
 }
 function horizontal(grid,slot,direction){
   const row=(slot/10)|0,c=slot%10;
@@ -67,7 +67,7 @@ export function updateStockCharacterSelect(previous,{now,animation=false,inputs=
         events.push(Object.freeze({type:s.mode===40?"training-select-turn":"cpu-select-turn",seat:2,inputSeat:1,slot:cpu.slot,
           ...(s.mode===40?{mode:40}:{})}));
       }
-      if(s.phase==="fighter"&&s.seats.every(p=>p.confirmFrame!==null)){
+      if(s.phase==="fighter"&&(s.mode===20||s.seats.every(p=>p.confirmFrame!==null))){
         s.phase="close";s.closeStart=now;
         s.tiles=s.tiles.map(t=>({...t,exitDelay:random()*100}));
       }
@@ -102,7 +102,7 @@ export function updateStockCharacterSelect(previous,{now,animation=false,inputs=
   }
   if(s.phase==="close"&&now-s.closeStart>=300){
     s.phase="assist-pending";
-    s.selected=Object.freeze(s.seats.map(p=>p.lockedId));
+    s.selected=Object.freeze((s.mode===20?s.seats.slice(0,1):s.seats).map(p=>p.lockedId));
     events.push(Object.freeze({type:"init-assist",fighters:s.selected,...(s.mode===40?{mode:40}:{})}));
   }
   return {...s,events:Object.freeze(events)};

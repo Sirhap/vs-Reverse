@@ -17,7 +17,7 @@ import {loadStockFightTime,saveStockFightTime} from "./stock-fight-time-pref.mjs
 import {loadStockVolumePrefs,saveStockVolumePrefs} from "./stock-volume-prefs.mjs";
 
 const tapConfirm=new Set(["KeyJ","KeyK","KeyL","KeyU","KeyI","KeyO"]);
-const selectorModes=Object.freeze({cpu:22,people:21,training:40});
+const selectorModes=Object.freeze({cpu:22,people:21,training:40,arcade:20});
 const bound=(x,min,max)=>Math.max(min,Math.min(max,x));
 const back=t=>{if(t>=1)return 1;if(t<=0)return 0;const x=t-1;return 1+x*x*(2.70158*x+1.70158);};
 const out=t=>1-(1-bound(t,0,1))**2;
@@ -31,10 +31,10 @@ function renderedFrame(v){
   return n<48?["enter",n]:["title-hold",(n-48)%120];
 }
 
-export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unlockMode,onMenuNavigation,openCpu,onOpenFailure,touch=false,cold=null,settingsPack=null,volumePrefs=null,allowLocal2P=false,allowTraining=false,allowCpu=true,reentrant=false,initialImage=null,initialMusicStarted=false}){
+export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unlockMode,onMenuNavigation,openCpu,onOpenFailure,touch=false,cold=null,settingsPack=null,volumePrefs=null,allowArcade=false,allowLocal2P=false,allowTraining=false,allowCpu=true,reentrant=false,initialImage=null,initialMusicStarted=false}){
   if(!isVerifiedOriginalStockTitleMenu(pack))throw new TypeError("Original title media required");
   const allowCredits=reentrant&&!!settingsPack;
-  let state=createStockTitleMenu({now:performance.now(),touch,allowCredits,allowSettings:!!settingsPack,allowLocal2P,allowTraining,allowCpu}),raf=null,finished=false,events=[],rows=[],pointer=null;
+  let state=createStockTitleMenu({now:performance.now(),touch,allowArcade,allowCredits,allowSettings:!!settingsPack,allowLocal2P,allowTraining,allowCpu}),raf=null,finished=false,events=[],rows=[],pointer=null;
   let drawn=null,readyFrame=null,requested=null,image=null,paintRequestedAt=-1,hoverAt=state.builtAt;
   const lifecycle=new AbortController(),{signal}=lifecycle;
   const held=new Set();
@@ -73,7 +73,7 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
   function newTitle(now){
     menuScroll={from:touch?150:100,to:touch?150:100,at:now};
     phaseSerial++;image=null;readyFrame=null;drawn=null;requested=null;paintRequestedAt=-1;rows=[];pointer=null;
-    state=createStockTitleMenu({now,touch,allowCredits,allowSettings:!!settingsPack,allowLocal2P,allowTraining,allowCpu});hoverAt=now;
+    state=createStockTitleMenu({now,touch,allowArcade,allowCredits,allowSettings:!!settingsPack,allowLocal2P,allowTraining,allowCpu});hoverAt=now;
     ctx.fillStyle="#000";ctx.fillRect(0,0,800,600);audio.switchMusic("op");
   }
   function leaveCredits(now){credits=null;creditButton=null;newTitle(now);audio.play(224);}
@@ -163,7 +163,7 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
     const r=stepStockFirstLaunch(boot,{now:Math.max(now,boot.lastAt),command});boot=r.state;
     for(const event of r.events){
       events.push(event);
-      if(event.type==="title-built")state=createStockTitleMenu({now:event.at,touch,allowCredits,allowSettings:!!settingsPack,allowLocal2P,allowTraining,allowCpu});
+      if(event.type==="title-built")state=createStockTitleMenu({now:event.at,touch,allowArcade,allowCredits,allowSettings:!!settingsPack,allowLocal2P,allowTraining,allowCpu});
       if(event.soundId)audio.play(event.soundId);
       if(event.type==="notice-closed")button=null;
     }
@@ -231,14 +231,15 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
       if(event.type==="open-settings")takeSettings(s);
       if(gesture?.isTrusted&&event.type==="menu-confirm"&&selectorModes[event.id])
         unlockMode?.(selectorModes[event.id]);
-      if(event.type==="open-character-select"){
+      if(event.type==="open-character-select"||event.type==="open-arcade-tutorial"){
         let error=null;
         try{
           openCpu({requestedMode:event.mode,onBuiltBeforeAudio(){
             if(finished)return;
             canvas.dataset.offlinePanelScene="game";
             finished=true;cancelAnimationFrame(raf);lifecycle.abort();
-            disposeAudio({preserveCues:true});pack.dispose();cold?.dispose();settingsPack?.dispose();keyPack?.dispose();creditsPack?.dispose();
+            if(event.mode!==20)disposeAudio({preserveCues:true});
+            pack.dispose();cold?.dispose();settingsPack?.dispose();keyPack?.dispose();creditsPack?.dispose();
           }});
         }catch(e){
           if(finished)throw e;

@@ -956,7 +956,10 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
         return !!board;
       },
     }):null;
-    const dispose=()=>{sceneLifecycle.abort();localLane?.dispose();cancelCpuEntry();preparedReturnAudio?.destroy();preparedCpu?.dispose();selectionAudio?.destroy();
+    const arcade=homeGuard&&settingsPack?(await import("./core/stock-home-arcade-route.mjs")).createStockHomeArcadeRoute({
+      canvas,ctx,notice:showCpuNotice,returnTitle:()=>ordinaryTitleReturn.go(null),
+    }):null;
+    const dispose=()=>{sceneLifecycle.abort();arcade?.dispose();localLane?.dispose();cancelCpuEntry();preparedReturnAudio?.destroy();preparedCpu?.dispose();selectionAudio?.destroy();
       training?.dispose();loading?.dispose();for(const p of [pack,chrome,contents,mapSkins,maps,assistants,cold])p?.dispose?.();};
     async function prepareSelection(){
       const [selectChrome,selectorApi,assistMedia,assistState,selectPaint,mapChrome,mapMedia,mapState,mapPaint]=await Promise.all([
@@ -1160,7 +1163,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
     status.hidden = true;
     canvas.hidden = false;
     titleHost.startStockTitleMenuPreview({canvas,ctx,pack:titlePack,audio:titleAudio,cold,settingsPack,volumePrefs:homePrefs,touch:params.get("touch-menu")==="original",
-      allowTraining:true,allowCpu:defaultEntry,allowLocal2P:!!localLane,reentrant:true,initialImage,initialMusicStarted:!!carriedTitleAudio,
+      allowArcade:!!arcade,allowTraining:true,allowCpu:defaultEntry,allowLocal2P:!!localLane,reentrant:true,initialImage,initialMusicStarted:!!carriedTitleAudio,
       unlockNext(){
         if(!defaultEntry){void selectionAudio.unlock();void loading?.audio.unlock();void training?.unlock();}
       },
@@ -1169,6 +1172,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
       },
       unlockMode(requestedMode){
         if(!defaultEntry)return;
+        if(requestedMode===20){arcade?.prepare();void selectionAudio?.unlock();return;}
         if(requestedMode===21){localLane?.confirm();return;}
         if(requestedMode===22){
           confirmedCpu=true;
@@ -1188,6 +1192,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
         }
       },
       onOpenFailure({requestedMode,error}){
+        if(requestedMode===20){showCpuNotice(arcade?.loading?"正在准备闯关教程，请稍后再选一次。":"闯关教程或选人素材未就绪，未进入游戏。");return;}
         if(requestedMode===22){
           if(!pendingCpu)cancelCpuEntry();
           showCpuNotice(pendingCpu?CPU_PREPARING_NOTICE:CPU_UNAVAILABLE_NOTICE);
@@ -1197,6 +1202,10 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
       },
       openCpu({requestedMode,onBuiltBeforeAudio}){
         if(board)return false;
+        if(requestedMode===20){
+          board=arcade?.open({titleAudio,selectionAudio,selector,chrome,contents,assist,maps,onBuiltBeforeAudio});
+          if(board){delete status.dataset.cpuNotice;status.hidden=true;}return !!board;
+        }
         if(requestedMode===21)return localLane?.open(onBuiltBeforeAudio)??false;
         if(requestedMode===22){
           if(!confirmedCpu)return false;

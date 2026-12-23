@@ -6,7 +6,7 @@ import {createStockCharacterSelect,updateStockCharacterSelect} from "./stock-cha
 import {drawStockCharacterSelect} from "./stock-character-select-paint.mjs";
 import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
 
-export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assist=null,map=null,loading=null,rematch=null,training=null,onBuiltBeforeAudio=null,onTrustedSelect=null,mode=21,initialMapId,mapConfirmLabel=null,enableStockRandom=false,canConfirmSelection=null,onUnsupportedSelection=null}) {
+export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assist=null,map=null,loading=null,rematch=null,training=null,onBuiltBeforeAudio=null,onTrustedSelect=null,onArcadeChoice=null,mode=21,initialMapId,mapConfirmLabel=null,enableStockRandom=false,canConfirmSelection=null,onUnsupportedSelection=null}) {
   if(!isVerifiedOriginalCharacterSelect(chrome)||!isVerifiedOriginalSelectionContents(contents))
     throw new TypeError("Both original mode21 selection packs are required");
   const entered=performance.now(), listeners=new AbortController();
@@ -25,7 +25,7 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
   const currentAssist=()=>stage==="assist"?assist:null;
   const inputReady=()=>board.phase===stage&&!document.hidden&&
     (mode!==40||stage==="map"||board.seats.some(seat=>!seat.hidden&&seat.confirmFrame===null));
-  const input=bindLocalDuelInput(window,{inputRole:"select",enabled:()=>!document.hidden&&stage!=="loading"&&!["map-pending","assist-pending","loading-pending"].includes(board.phase)});
+  const input=bindLocalDuelInput(window,{inputRole:"select",enabled:()=>!document.hidden&&stage!=="loading"&&!["map-pending","assist-pending","loading-pending","arcade-pending"].includes(board.phase)});
   const loadPaint=s=>loading.draw(ctx,{selectionChrome:chrome,contents,assistContents:assist.contents,
     chrome:loading.chrome,panels:loading.panels,motion:loading.motion,state:s,sourceFrame:loadingFrame,
     showStatus:!!executor,elapsed:performance.now()-s.entered});
@@ -180,6 +180,7 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
       advanceLoading(now);
       return;
     }
+    if(board.phase==="arcade-pending")return;
     const inputs=animation?input.sample().map(x=>({...x,confirm:x.attack})):[];
     const update=stage==="map"?map.update:(currentAssist()?.update??updateStockCharacterSelect);
     const previous=board;
@@ -196,7 +197,12 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
         board=assist.create(assist.contents.grid,{now,fighters:fighterChoices,mode,enableStockRandom,latches:board.seats.map(s=>s.latch)});
         stage="assist";
         touch=null;mouseSlot=-1;
-        canvas.setAttribute("aria-label","BVN 3.3 原版双人援助选择");
+        canvas.setAttribute("aria-label",mode===20?"BVN 3.3 闯关援助选择":"BVN 3.3 原版双人援助选择");
+      }
+      const mission=mode===20&&stage==="assist"&&board.events.find(e=>e.type==="init-arcade");
+      if(mission){
+        const slot=contents.grid.slots.find(s=>s.id===mission.fighters[0]&&!s.random);
+        onArcadeChoice?.({p1:slot.id,comicType:slot.comicType,assist:mission.assists[0]});
       }
       const next=stage==="assist"&&map&&board.events.find(e=>e.type==="init-map");
       if(next){
@@ -275,7 +281,7 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
     delete canvas.dataset.selectorStage;delete canvas.dataset.selectorPhase;delete canvas.dataset.selectorInputReady;
     throw error;
   }
-  canvas.setAttribute("aria-label","BVN 3.3 原版双人选人");
+  canvas.setAttribute("aria-label",mode===20?"BVN 3.3 闯关选人":"BVN 3.3 原版双人选人");
   delete canvas.dataset.originalMap;
   const generation=publishStockEvidenceGeneration(window,"bvnCharacterSelectEvidence",()=>Object.freeze({
     ...(mode===40?{generation}:{}),verified:true,mode,stage,phase:loadingState?.phase??board.phase,inputReady:inputReady(),

@@ -15,14 +15,14 @@ export function createStockAssistSelect(grid,{now=0,random=Math.random,latches=[
     grid.defaultSlots[1]!==9||grid.slots[0]?.id!=="kon"||grid.slots[9]?.id!=="garra"){
     throw new TypeError("Verified mode21 assist grid required");
   }
-  if(!Array.isArray(fighters)||fighters.length!==2||fighters.some(id=>typeof id!=="string"||!id)){
-    throw new TypeError("Both mode21 fighters must have been selected");
+  if(!Array.isArray(fighters)||fighters.length!==(mode===20?1:2)||fighters.some(id=>typeof id!=="string"||!id)){
+    throw new TypeError("Original player selections required");
   }
-  if(![21,22,40].includes(mode))throw new TypeError("Unsupported original assist mode");
+  if(![20,21,22,40].includes(mode))throw new TypeError("Unsupported original assist mode");
   return {
     grid,mode,enableStockRandom,entered:now,opened:false,phase:"enter",fighters:Object.freeze([...fighters]),selected:null,closeStart:null,events:[],
     tiles:grid.slots.flatMap((tile,slot)=>tile.id?[{slot,delay:random()*200,exitDelay:null}]:[]),
-    seats:grid.defaultSlots.map((slot,seat)=>({slot,latch:makeLatch(latches[seat]),confirmFrame:null,lockedId:null,hidden:sequential(mode)&&seat===1})),
+    seats:grid.defaultSlots.map((slot,seat)=>({slot,latch:makeLatch(latches[seat]),confirmFrame:null,lockedId:null,hidden:(mode===20||sequential(mode))&&seat===1})),
   };
 }
 
@@ -68,6 +68,11 @@ export function updateStockAssistSelect(previous,{now,animation=false,inputs=[],
       who.hidden=true;
       // Source event's historical name is unchanged; assist payload has 1 value.
       emit(events,{type:"select-fighter-step",seat:seat+1,frame:13,fighters:Object.freeze([who.lockedId])});
+      if(board.mode===20){
+        // Source nextStep case 3 calls startAcradeGame immediately: no second seat, tile collapse or map.
+        board.phase="arcade-pending";board.selected=Object.freeze([who.lockedId]);
+        emit(events,{type:"init-arcade",mode:20,fighters:board.fighters,assists:board.selected});continue;
+      }
       if(sequential(board.mode)&&seat===0){
         const cpu=board.seats[1];
         cpu.hidden=false;cpu.panelEpoch=now;
