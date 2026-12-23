@@ -2,6 +2,7 @@ import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
 import {getOriginalMuyecunBgmBuffer} from "./original-mode40-muyecun-resources.mjs";
 import {getOriginalLiuhunjieBgmBuffer} from "./original-mode40-liuhunjie-resources.mjs";
+import {getOriginalJianchangBgmBuffer} from "./original-mode40-jianchang-resources.mjs";
 
 const root=new URL("../assets/fight-bgm/",import.meta.url);
 const unavailable=Object.freeze({state:"unavailable"}), audio=new WeakMap();
@@ -23,8 +24,8 @@ export const getOriginalFightBgmBuffer=pack=>audio.get(pack);
 // Load one original LoadingState track at a time. Decode performs no
 // playback, consumes no RNG, and does not synthesize a missing sound.
 export async function loadOriginalFightBgmTrack(track){
-  if(track?.id==="map"&&track.url==="assets/bgm/village.mp3"&&track.rate===1){
-    const buffer=getOriginalLiuhunjieBgmBuffer(track.mapPack)??getOriginalMuyecunBgmBuffer(track.mapPack);
+  if(track?.id==="map"&&["assets/bgm/village.mp3","assets/bgm/wind.mp3"].includes(track.url)&&track.rate===1){
+    const buffer=track.url==="assets/bgm/wind.mp3"?getOriginalJianchangBgmBuffer(track.mapPack):getOriginalLiuhunjieBgmBuffer(track.mapPack)??getOriginalMuyecunBgmBuffer(track.mapPack);
     if(!buffer||track.signal?.aborted)return unavailable;
     const pack=Object.freeze({state:"verified",id:"map",url:track.url,rate:1,sampleRate:buffer.sampleRate,
       channels:buffer.numberOfChannels,frames:buffer.length,dispose(){audio.delete(pack);}});
