@@ -106,8 +106,8 @@ const results=await page.evaluate(async root=>{
      ok(wf.goNext(),"next input");while(wf.read().phase==="transition")wf.tick();const next=wf.read().next;
      ok(next.p2.fighter==="lee"&&next.map==="senlin"&&next.index===1&&score===33600&&next.score===37600,"exact next");
      let now=0;const loader=loadApi.createArcadeWinnerLoading({mission:next,catalog:loadingCatalog,now:()=>now});
-     for(let i=0;i<1000&&!loader.read().boundary;i++){now+=125;loader.tick();await new Promise(r=>setTimeout(r,10));}
-     const out=loader.read();ok(out.state.completed===1&&out.boundary&&out.state.activeJob.id==="lee","real stage 2 boundary");
+     for(let i=0;i<1000&&loader.read().state.phase!=="ready-boundary"&&!loader.read().boundary;i++){now+=125;loader.tick();await new Promise(r=>setTimeout(r,10));}
+     const out=loader.read();ok(out.state.completed===6&&!out.boundary&&out.state.completedReceipts[1].id==="lee","real stage 2 boundary");
      loader.dispose();wf.dispose();pack.dispose();
    }
    rows.push({id,seat,wins,receipt,marks:flags.winMarks.map(m=>m.start),ko:need,victoryChildren:[...children],sounds:sounds.filter(v=>v[0]!=="global")});

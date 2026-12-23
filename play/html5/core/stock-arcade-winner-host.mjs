@@ -1,5 +1,6 @@
 // Presentation owner; the menu route supplies its authenticated receipt, old BGM
 // stop, MORE callback and real back-title prompt. Nothing here opens external URLs.
+import {createStockLoadingToBattle,advanceStockLoadingToBattleTransition} from "./stock-first-round-intro.mjs";
 import {createArcadeWinnerFlow,isWinnerMenuSelect} from "./stock-arcade-winner-flow.mjs";
 import {createArcadeWinnerLoading} from "./stock-arcade-winner-loading.mjs";
 import {isOriginalArcadeWinner} from "./original-arcade-winner.mjs";
@@ -7,14 +8,14 @@ import {isVerifiedOriginalLoadingCatalog} from "./original-loading-catalog.mjs";
 import {isVerifiedStockSettlementTransition,findStockSettlementTransition} from "./original-settlement-transition.mjs";
 const freeze=Object.freeze;
 export function mountStockArcadeWinner({canvas,pack,transition,catalog,cues,receipt,mission,score,audioContext,
-  getMusicGain=()=>.7,getSfxGain=()=>.7,stopPreviousBgm,onLoading,onMore,onExitRequest,random,readConfig}={}){
+  getMusicGain=()=>.7,getSfxGain=()=>.7,stopPreviousBgm,onLoading,onStageReady,onMore,onExitRequest,random,readConfig}={}){
   const win=canvas?.ownerDocument?.defaultView;
   if(!win||!canvas.getContext||!isOriginalArcadeWinner(pack)||!isVerifiedStockSettlementTransition(transition)||
      !isVerifiedOriginalLoadingCatalog(catalog)||!audioContext?.createBufferSource||!cues?.[223]||!cues?.[224]||
      ![onLoading,stopPreviousBgm,onMore,onExitRequest,getMusicGain,getSfxGain].every(fn=>typeof fn==="function"))return null;
   const flow=createArcadeWinnerFlow({mission,receipt,score,quotes:pack.quotes,random,readConfig});if(!flow)return null;
   const ctx=canvas.getContext("2d"),abort=new AbortController(),{signal}=abort,held=new Set(),voices=new Set();
-  let closed=false,last=null,carry=0,raf=0,timer=0,hover=null,down=null,modal=false,lane=null,switched=false;
+  let closed=false,last=null,carry=0,raf=0,timer=0,hover=null,down=null,modal=false,lane=null,switched=false,claim=null,transfer=null,stageOpened=false;
   const read=()=>freeze({...flow.read(),modal,hover,down,loading:lane?.read()??null});
   function sound(buffer,loop=false){
     const node=audioContext.createBufferSource(),g=audioContext.createGain();node.buffer=buffer;node.loop=loop;
@@ -26,7 +27,7 @@ export function mountStockArcadeWinner({canvas,pack,transition,catalog,cues,rece
     for(const n of voices){try{n.stop();}catch{}}
   }
   function dispose(){
-    if(closed)return;closed=true;win.cancelAnimationFrame(raf);releasePresentation();lane?.dispose();flow.dispose();
+    if(closed)return;closed=true;win.cancelAnimationFrame(raf);releasePresentation();if(!stageOpened)claim?.resources?.dispose();lane?.dispose();flow.dispose();
   }
   function paint(s=flow.read()){
     if(switched||closed)return;
@@ -45,7 +46,20 @@ export function mountStockArcadeWinner({canvas,pack,transition,catalog,cues,rece
   }
   function tick(time){
     if(closed)return;
-    if(switched){lane.tick();if(!closed&&!lane.read().boundary&&lane.read().state.phase!=="failed")raf=win.requestAnimationFrame(tick);return;}
+    if(switched){
+      lane.tick();const s=lane.read();if(closed||s.boundary||s.state.phase==="failed"||stageOpened)return;
+      if(s.state.phase==="ready-boundary"){
+        if(!onStageReady)return;
+        if(!transfer){claim=lane.takeReady();if(!claim){onLoading({...s,unavailable:true});return;}
+          transfer=createStockLoadingToBattle({...claim,mode:20}).state;last=time;carry=0;}
+        else{if(last!==null&&!win.document.hidden)carry+=Math.max(0,time-last);last=time;while(carry>=1000/30&&transfer.phase==="incoming"){
+          carry-=1000/30;transfer=advanceStockLoadingToBattleTransition(transfer,{stageCallback:true,stageFps:30}).state;}}
+        onLoading({...s,overlay:transfer.overlay});
+        if(transfer.buildRequest){stageOpened=onStageReady({...claim,transfer,buildRequest:transfer.buildRequest})===true;
+          if(!stageOpened){claim.resources.dispose();onLoading({...s,unavailable:true});}return;}
+      }
+      raf=win.requestAnimationFrame(tick);return;
+    }
     if(last!==null&&!win.document.hidden){
       carry+=Math.max(0,time-last);
       while(carry>=1000/30&&!closed&&!switched){

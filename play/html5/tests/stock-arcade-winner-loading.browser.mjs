@@ -9,7 +9,8 @@ try{
  const p=await b.newPage({serviceWorkers:"block"});const errs=[];p.on("pageerror",e=>errs.push(e.message));
  await p.goto(new URL("core/stock-arcade-winner-loading.mjs",root).href);
  await p.evaluate("globalThis.runRealWinnerSeries = "+playWinnerSeries.toString());
- const result=await p.evaluate(async()=>{
+ const roll=Number(process.env.BVN_STAGE2_DRAW??.34),bad=process.env.BVN_STAGE2_BAD??"";if(bad){const pat={tenten:"stock-tenten/manifest.json",forest:"senlin/stage.json",bgm:"fight-bgm/naruto.mp3",opponent:"stock-lee-motion/manifest.json"}[bad];await p.route("**/assets/"+pat,r=>r.abort());}
+ const result=await p.evaluate(async({roll,bad})=>{
   const {loadOriginalArcadeMission,createStockSingleArcade}=await import("./stock-arcade-mission.mjs");
   const {createArcadeWinnerFlow}=await import("./stock-arcade-winner-flow.mjs");
   const {loadOriginalLoadingCatalog}=await import("./original-loading-catalog.mjs");
@@ -18,20 +19,23 @@ try{
   const [catalog,loads,stage]=await Promise.all([loadOriginalArcadeMission(),loadOriginalLoadingCatalog(),fetch("../assets/muyecun/stage.json").then(r=>r.json())]);
   const m=createStockSingleArcade(catalog,{comicType:0,p1:"ichigo",assist:"kon",aiLevel:1,keyMode:1},()=>0);
   const win=await window.runRealWinnerSeries(m,stage.geometry,new URL("./",location.href));
-  const h=createArcadeWinnerFlow({...win,mission:m,quotes:["test"],random:()=>.34});
+  const h=createArcadeWinnerFlow({...win,mission:m,quotes:["test"],random:()=>roll});
   for(let i=0;i<91;i++)h.tick();h.goNext();for(let i=0;i<17;i++)h.tick();const n=h.read().next;
   if(createArcadeWinnerLoading({mission:{...n},catalog:loads})||createArcadeWinnerLoading({mission:n,catalog:{...loads}}))throw Error("Forged next stage admitted");
   let time=0;const lane=createArcadeWinnerLoading({mission:n,catalog:loads,now:()=>time});
   time=999;lane.tick();if(lane.read().state.phase!=="delay")throw Error("early job");
   time=1000;lane.tick();
-  const started=performance.now();while(!lane.read().boundary&&performance.now()-started<20000)await new Promise(r=>setTimeout(r,25));
-  const {state,boundary}=lane.read();const ok=isVerifiedStockFighterLoadingReceipt(state.completedReceipts[0]);
-  lane.dispose();h.dispose();
-  return {id:n.p2.fighter,index:n.index,score:n.score,initial:win.score,queue:state.queue.map(j=>[j.kind,j.id]),completed:state.completed,
-    verified:ok,cause:win.receipt.cause,msg:state.message,boundary:boundary?.reason,key:boundary?.job.id};
- });
- assert.deepEqual(result.queue,[["fighter","ichigo"],["fighter","lee"],["assist","kon"],["assist","tenten"],["map","senlin"],["fight-bgm",null]]);
- assert.equal(result.index,1);assert.equal(result.id,"lee");assert.equal(result.verified,true);assert.equal(result.completed,1);
- assert.equal(result.score,result.initial+4000);assert.equal(result.cause,"time-over");assert.equal(result.key,"lee");
- assert.equal(result.boundary,"arcade-next-stage-not-ported");assert.deepEqual(errs,[]);console.log(JSON.stringify(result));
+  const started=performance.now();while(!["ready-boundary","failed"].includes(lane.read().state.phase)&&!lane.read().boundary&&performance.now()-started<45000){time+=100;lane.tick();await new Promise(r=>setTimeout(r,10));}
+  const {state,boundary}=lane.read();const q=lane.takeReady(),once=lane.takeReady(),v=q?.resources;
+  const {ownsStockBattleLoadingReceipts}=await import("./stock-loading-fighter-executor.mjs");
+  const ids=state.completedReceipts.map(r=>r.id),has=v&&ownsStockBattleLoadingReceipts(v,q.receipts)&&!ownsStockBattleLoadingReceipts(v,[...q.receipts.slice(0,5),{...q.receipts[5]}]);
+  const ready=v&&[v.p2.stageTwo.id,v.enemyTenten.face("big").width,v.map.scene,v.bgm.map(b=>[b.id,b.url,b.rate]),q.loadingState.lastNow-q.loadingState.panelStarted];
+  const observed={bad,id:n.p2.fighter,pool:n.enemyPool,index:n.index,score:n.score,initial:win.score,ids,completed:state.completed,phase:state.phase,has,once:!!once,ready,reason:boundary?.reason};
+  v?.dispose();lane.dispose();h.dispose();return observed;
+ },{roll,bad});
+ console.log(JSON.stringify(result));assert.deepEqual(result.pool,["kakashi","lee","neji"]);assert.equal(result.id,result.pool[Math.floor(roll*3)]);
+ assert.equal(result.index,1);assert.equal(result.score,result.initial+4000);assert.equal(result.once,false);
+ if(bad){assert.equal(result.completed,{opponent:1,tenten:3,forest:4,bgm:5}[bad]);assert.equal(result.phase,"failed");assert(!result.ready);}
+ else{assert.equal(result.completed,6);assert.deepEqual(result.ids,["ichigo",result.id,"kon","tenten","senlin",null]);assert.equal(result.has,true);assert.deepEqual(result.ready.slice(0,3),[result.id,245,"senlin"]);assert.deepEqual(result.ready[3],[["ichigo","assets/bgm/ichigo.mp3",1],[result.id,"assets/bgm/naruto.mp3",.7],["map","assets/bgm/wind.mp3",1]]);assert(result.ready[4]>=3000);}
+ assert.deepEqual(errs,[]);
 }finally{await b.close();}

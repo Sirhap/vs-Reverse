@@ -7,18 +7,33 @@ const sample=process.env.BVN_ARCADE_TEST_DRAW;
 const seriesTrial=process.env.BVN_CANDIDATE_SERIES;
 const combat=process.env.BVN_ARCADE_COMBAT??"live";
 const natural=process.env.BVN_ARCADE_NATURAL==="1";
+const badForest=process.env.BVN_STAGE2_DEFAULT_BAD==="forest";
 const bad=process.env.BVN_ARCADE_BAD??"",ninja=process.env.BVN_ARCADE_NINJA==="1",browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{
  let homeReturned=false,postResult=false;
  const c=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:"block"}),p=await c.newPage(),errors=[];
- p.on("pageerror",e=>errors.push(e.message));if(bad)await c.route("**/assets/"+({chunk:"stock-arcade-tutorial/frames-068.json",manifest:"stock-arcade-tutorial/manifest.json",mission:"stock-arcade/mission.json",village:"muyecun/stage.json",sai:"stock-sai-speed/manifest.json",continue:"stock-arcade-continue/gameover.wav",winner:"stock-arcade-winner/win.mp3",candidate:"*sakura-arcade-actor/manifest.json",candidatebgm:"fight-bgm/sasuke.mp3",candidatefoot:"footsteps/step3.mp3",candidatedash:"candidate-dash/sasuke/shadow.png"}[bad]),r=>r.abort());
+ p.on("pageerror",e=>errors.push(e.message));if(badForest)await c.route("**/assets/senlin/stage.json",r=>r.abort());if(bad)await c.route("**/assets/"+({chunk:"stock-arcade-tutorial/frames-068.json",manifest:"stock-arcade-tutorial/manifest.json",mission:"stock-arcade/mission.json",village:"muyecun/stage.json",sai:"stock-sai-speed/manifest.json",continue:"stock-arcade-continue/gameover.wav",winner:"stock-arcade-winner/win.mp3",candidate:"*sakura-arcade-actor/manifest.json",candidatebgm:"fight-bgm/sasuke.mp3",candidatefoot:"footsteps/step3.mp3",candidatedash:"candidate-dash/sasuke/shadow.png"}[bad]),r=>r.abort());
  await c.addInitScript(()=>{window.arcSound=[];window.winCues=[];const start=AudioBufferSourceNode.prototype.start,stop=AudioBufferSourceNode.prototype.stop;
   AudioBufferSourceNode.prototype.start=function(...a){if([107712,459072].includes(this.buffer?.length))window.winCues.push([this.buffer.length,this.loop,performance.now()]);if(this.loop)window.arcSound.push(["start",this.buffer.sampleRate,this.buffer.length]);return start.apply(this,a);};
   AudioBufferSourceNode.prototype.stop=function(...a){if(this.loop)window.arcSound.push(["stop",this.buffer.sampleRate,this.buffer.length]);return stop.apply(this,a);};
  });
+ if(process.env.BVN_ARCADE_NEXT_DRAW!=null)await c.addInitScript(roll=>{const random=Math.random;Math.random=()=>Error().stack.includes("advanceStockArcadeStage")&&Error().stack.includes("initSingle")?roll:random();},Number(process.env.BVN_ARCADE_NEXT_DRAW));
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,a:window.bvnStockArcadeEvidence,s:window.bvnCharacterSelectEvidence,notice:document.querySelector("#asset-status").textContent}));
  async function wait(f,why){for(let i=0;i<1000;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(f(w))return w;await p.clock.runFor(20);await sleep(3);}const w=await read();throw Error(why+" "+JSON.stringify({t:w.t?.phase,a:w.a,s:w.s?.phase,notice:w.notice}));}
  const tap=async(x,y)=>{const r=await p.locator("#duel").boundingBox();await p.touchscreen.tap(r.x+x*r.width/800,r.y+y*r.height/600);};const mid=z=>tap(z.x+z.width/2,z.y+z.height/2);
+ async function forest(){
+  const result=await wait(w=>["second-round-open-boundary","next-stage-boundary"].includes(w.a.phase),"real second-stage forest intro and Round 1");
+  const arc=result.a;if(badForest){assert.equal(arc.phase,"next-stage-boundary");assert.equal(arc.winner.loading.completed,4);assert.equal(arc.winner.loading.total,6);assert(result.notice.includes("校验失败"));assert(!(await p.evaluate(()=>window.bvnStockForestIntro)));console.log(JSON.stringify({corruptForest:true,fighter:arc.mission.p2.fighter,finished:arc.winner.loading.completed}));return result;}
+  assert.equal(arc.phase,"second-round-open-boundary",JSON.stringify(arc.winner?.loading));const s=await p.evaluate(()=>window.bvnStockForestIntro),m=arc.mission,id=m.p2.fighter;
+  const def={lee:[1078,1139,1083],kakashi:[1249,1310,1297],neji:[1050,1139,1052]}[id];
+  assert.equal(s.id,id);assert.equal(s.map,"senlin");assert.equal(s.index,1);assert.equal(s.hud,true);assert.equal(s.opening,true);assert(s.finished&&!s.playable&&!s.ground);
+  assert.equal(s.attackRate,1);assert.equal(s.hpRate,1);assert.deepEqual(s.cast.map(a=>[a.x,a.y,a.hpMax]),[[528.1,315.05,500],[791.1,315.05,500]]);
+  assert.deepEqual(s.events.filter(e=>e.type==="actor-intro").map(e=>[e.id,e.startFrame,e.idleFrame]),[["ichigo",861,922],[id,def[0],def[1]]]);
+  assert.deepEqual(s.events.filter(e=>e.type==="intro-idle").map(e=>[e.id,e.sourceFrame,e.idleChildFrame]),[["ichigo",922,3],[id,def[1],3]]);
+  assert.deepEqual(s.events.filter(e=>e.type==="intro-sound").map(e=>e.frame),[871,def[2]]);assert.equal(arc.winner.loading.completed,6);assert.equal(arc.winner.loading.total,6);assert.equal(arc.winner.loading.reason,null);assert.equal(arc.winner.loading.overlay,26);
+  assert.deepEqual(arc.winner.loading.panels,["ichigo","kon",id,"tenten"]);assert.equal(arc.loaded.floorCount,3);assert(m.enemyPool.includes(id));if(process.env.BVN_ARCADE_NEXT_DRAW!=null)assert.equal(id,m.enemyPool[Math.floor(+process.env.BVN_ARCADE_NEXT_DRAW*3)]);
+  assert([id,"map"].includes(s.music));console.log(JSON.stringify({forest:id,score:m.score,music:s.music,actors:s.cast,voices:s.events.filter(e=>e.type==="intro-sound"),loading:arc.winner.loading}));return result;
+ }
  const now=Date.UTC(2026,0,1);await p.clock.install({time:now});await p.clock.pauseAt(now+1000);await p.goto(url.href);
  let w=await wait(w=>w.t?.boot?.button&&Math.abs(w.t.boot.panelY-100)<.001,"UPDATE");await mid(w.t.boot.button);await wait(w=>w.t.titleInput,"title");await tap(396,300);
  w=await wait(w=>w.t.menuInput,"menu");await mid(w.t.rows.find(r=>r.key==="single"));w=await wait(w=>w.t.section==="single"&&w.t.rows.some(r=>r.key==="arcade"),"single menu");
@@ -135,12 +150,12 @@ try{
                 homeReturned=true;console.log(JSON.stringify({winnerExit:true,advanced:false,score:before}));
               }else{
               const sample=process.env.BVN_ARCADE_NEXT_DRAW;
-              if(sample!=null)await p.evaluate(roll=>{const native=Math.random;Math.random=()=>{if(!Error().stack.includes("initSingle"))return native();Math.random=native;return roll;};},Number(sample));
-              await tap(398,550);w=await wait(w=>w.a.phase==="next-stage-boundary","real signed second stage job");
+
+              await tap(398,550);w=await forest();
               const next=w.a.mission;assert.deepEqual(next.enemyPool,["kakashi","lee","neji"]);assert(next.enemyPool.includes(next.p2.fighter));if(sample!=null)assert.equal(next.p2.fighter,next.enemyPool[Math.floor(sample*3)]);
               assert.equal(next.map,"senlin");assert.equal(next.p2.assister,"tenten");assert.equal(next.index,1);assert.equal(next.score,before+4000);
-              assert.equal(w.a.winner.loading.completed,1);assert.equal(w.a.winner.loading.total,6);assert.equal(w.a.winner.loading.job,next.p2.fighter);
-              assert.equal(w.a.winner.loading.reason,"arcade-next-stage-not-ported");assert.deepEqual(w.a.winner.loading.panels,["ichigo","kon",next.p2.fighter,"tenten"]);
+              assert.equal(w.a.winner.loading.completed,badForest?4:6);assert.equal(w.a.winner.loading.total,6);
+              assert.equal(w.a.winner.loading.reason,null);assert.deepEqual(w.a.winner.loading.panels,["ichigo","kon",next.p2.fighter,"tenten"]);
               console.log(JSON.stringify({next,loading:w.a.winner.loading,music:sounds}));
               }
             }
@@ -259,7 +274,7 @@ try{
         if(bad){assert(w.notice.includes("校验"));assert.equal(w.a.mission.index,0);}
         else if(won){
          assert.equal(w.a.mission.score,32832);await wait(r=>r.a.winner?.frame===92,"true candidate Winner F92");await tap(398,550);
-         w=await wait(r=>r.a.phase==="next-stage-boundary","unreplaced stage 2");assert.equal(w.a.mission.score,36832);assert.deepEqual(w.a.mission.enemyPool,["kakashi","lee","neji"]);assert(w.a.mission.enemyPool.includes(w.a.mission.p2.fighter));assert.equal(w.a.winner.loading.completed,1);assert.equal(w.a.winner.loading.job,w.a.mission.p2.fighter);
+         w=await forest();assert.equal(w.a.mission.score,36832);assert.deepEqual(w.a.mission.enemyPool,["kakashi","lee","neji"]);assert(w.a.mission.enemyPool.includes(w.a.mission.p2.fighter));assert.equal(w.a.winner.loading.completed,badForest?4:6);
         }else{await wait(r=>r.a.continue?.frame===50,"true candidate loss F50");await p.keyboard.press("j");w=await wait(r=>r.a.phase==="reselect"&&r.s.stage==="fighter"&&r.s.inputReady,"original F124 reselect");assert.equal(w.a.mission.score,0);}
 
       }

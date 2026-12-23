@@ -5,11 +5,11 @@ import {loadOriginalStockPracticePause} from "./original-stock-practice-pause.mj
 import {loadOriginalStockPracticeTitleConfirm} from "./original-stock-practice-title-confirm.mjs";
 import {loadStockCpuLevel} from "./stock-cpu-level-pref.mjs";
 
-export function createHomeArcadeWinner({canvas,ctx,chrome,contents,assist,loading,getContext,getMusicGain,getSfxGain,notice,boundary,onPhase,returnTitle}){
+export function createHomeArcadeWinner({canvas,ctx,chrome,contents,assist,loading,getContext,getMusicGain,getSfxGain,notice,boundary,onPhase,onSecondStage,returnTitle}){
   const owner=new AbortController(),{signal}=owner;
   let assets=null,ui=null,loadingVoice=null,loadWitness=null,more=0,prompt=null,promptAssets=null;
   function prepare(){if(!assets&&!signal.aborted)assets=loadOriginalArcadeWinner({signal});}
-  function paintNext({mission,state,boundary:stop}){
+  function paintNext({mission,state,boundary:stop,overlay,unavailable}){
     if(signal.aborted)return;
     if(!loadWitness){
       const ac=getContext(),voice=ac.createBufferSource(),gain=ac.createGain();
@@ -22,10 +22,10 @@ export function createHomeArcadeWinner({canvas,ctx,chrome,contents,assist,loadin
       selectionChrome:chrome,contents,assistContents:assist.contents,chrome:loading.chrome,panels:loading.panels,motion:loading.motion,
       state,sourceFrame:frame%30+1,showStatus:true,elapsed});
     // LoadingState.afterBuild calls StateCtrl.transOut, same #5 F45–61 at 30Hz.
-    if(frame<=16)loading.paintTransition({direction:"outgoing",frame:45+frame});
+    if(overlay?.attached)loading.paintTransition(overlay);else if(frame<=16)loading.paintTransition({direction:"outgoing",frame:45+frame});
     loadWitness=Object.freeze({completed:state.completed,total:state.total,job:state.activeJob?.id,reason:stop?.reason??null,
-      frame:art?.backgroundFrame,panels:art?.panels?.map(p=>p.id)??[],overlay:frame<=16?45+frame:null});
-    if(stop||state.phase==="failed"){
+      frame:art?.backgroundFrame,panels:art?.panels?.map(p=>p.id)??[],overlay:overlay?.attached?overlay.frame:frame<=16?45+frame:null});
+    if(unavailable||stop||state.phase==="failed"){
       onPhase("next-stage-boundary",mission);
       const id=state.activeJob?.id,name=loading.catalog.fighterModel[id]?.name??id;
       boundary(stop?"第二关已抽到"+name+"，其战斗素材尚未接入。已加载 "+state.completed+"/"+state.total+"，未替换角色。":"第二关素材校验失败，未进入战斗。");
@@ -50,7 +50,9 @@ export function createHomeArcadeWinner({canvas,ctx,chrome,contents,assist,loadin
     ui=mountStockArcadeWinner({canvas,pack,transition:loading?.arcadeTransition,catalog:loading?.catalog,cues:contents.audio,
       receipt,mission,score,audioContext:getContext(),getMusicGain,getSfxGain,stopPreviousBgm,
       readConfig:()=>({aiLevel:loadStockCpuLevel(()=>globalThis.localStorage),keyMode:mission.keyMode}),
-      onLoading:paintNext,onMore(){
+      onLoading:paintNext,onStageReady(args){
+        return onSecondStage?.({...args,onBuilt(){loadingVoice?.();loadingVoice=null;}})===true;
+      },onMore(){
         // GameInterfaceManager.moreGames: no embedded serviceHold exists on the native host.
         more++;canvas.ownerDocument.defaultView.dispatchEvent(new CustomEvent("5d_message",{detail:'["more_games"]'}));
       },onExitRequest:e=>{void openPrompt(e);}});

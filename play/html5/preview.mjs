@@ -1713,7 +1713,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
           withClock(priorClock,thirdExit=null,entryMode=null,cpuBout=null){return {script,
             open(handoff){
               const initialArcade=entryMode===20,postLocalSeries=entryMode==="post21",initialLocal=entryMode===21,initialCpu=cpuFlow&&!initialLocal&&!postLocalSeries&&!initialArcade;
-              if(initialArcade&&handoff.resources?.p2?.candidate)return candidateIntro.mountStockArcadeCandidateIntro({
+              if(initialArcade&&(handoff.resources?.p2?.candidate||handoff.resources?.p2?.stageTwo))return candidateIntro.mountStockArcadeCandidateIntro({
                 koPack:cpuBout?cpuBout.ko:stagedKo,resultPack:cpuBout?cpuBout.result:stagedResult,winnerArt,
                 ...handoff,canvas,ctx,poses,takes,hud,opening,roundBuffers,controls,effect1:effect,effect2:narutoFxModule.isVerifiedOriginalNarutoJ1Fx(narutoEffect)?narutoEffect:null,createFx:player.createFirstJFx,drawTransition:transition.paint,getMusicGain,getSfxGain,
                 fightTime:loadStockFightTime(homeStorage),life:handoff.life,

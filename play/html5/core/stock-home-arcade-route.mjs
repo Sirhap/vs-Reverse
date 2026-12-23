@@ -28,7 +28,15 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
     const owner=new AbortController(),{signal}=owner,held=new Set();let releaseBattle=null,board=null,mission=null,loaded=null,series=null,button=null,phase="tutorial",skipPointer=null;
     const tutorial=createStockArcadeTutorial(pack,{audio:titleAudio}),post=createHomeArcadeContinue({canvas,getMusicGain,getSfxGain});
     const winner=createHomeArcadeWinner({canvas,ctx,chrome,contents,assist,loading,getContext:()=>post.audioContext,getMusicGain,getSfxGain,notice,boundary,returnTitle,
-      onPhase(p,m){phase=p;mission=m;if(p==="next-loading")loaded=null;}});
+      onSecondStage(args){
+        const {resources,receipts,loadingState}=args;
+        const host=repeatBattle??getBattle?.();if(!host)return false;
+        return host.open({...args,loadingReceipts:receipts,life:loadStockFighterLife(()=>globalThis.localStorage),audioContext:post.audioContext,
+          onBuilt(){args.onBuilt();phase="second-stage-intro";loaded=Object.freeze({jobs:receipts.length,spawn:[resources.map.stage.p1pos,resources.map.stage.p2pos],floorCount:resources.map.stage.floors.length,hpRate:mission.hpRate,enemyAttackRate:mission.attackRate});
+            notice("森林第二关："+loading.catalog.fighterModel[mission.p2.fighter].name+"登场。");},
+          onArcadeStageBuilt(fn){releaseBattle=fn;},onArcadeRoundOpen(){phase="second-round-open-boundary";boundary("森林第二关：双方已登场，原版 ROUND 1 开场已结束。该关实战尚未接入，未替换对手。");}
+        });
+      },onPhase(p,m){phase=p;mission=m;if(p==="next-loading")loaded=null;}});
     let selectedAudio=selectionAudio,laneLoading=loading,repeatBattle=null,nextAudio=null;
     function unlockAudio(){post.unlock();void selectedAudio.unlock();void laneLoading?.audio.unlock();(repeatBattle??getBattle?.())?.unlock();}
     // Original UI gestures precede the F124 reselect callback. Reserve the new selector voice here.

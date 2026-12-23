@@ -4,9 +4,10 @@ const n = v => Math.max(0, Math.min(1, v));
 const blend = (old, target, fall, rise, threshold) =>
   Math.abs(target - old) <= threshold ? target : old + (target - old) * (old > target ? fall : rise);
 
+import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
 export function createLocalDuelHud(pack,{candidate=null}={}) {
-  if(candidate!==null&&!isOriginalArcadeCandidateEntry(candidate))throw TypeError("Verified HUD opponent required");
+  if(candidate!==null&&!isOriginalArcadeCandidateEntry(candidate)&&!isOriginalArcadeSecondFighter(candidate))throw TypeError("Verified HUD opponent required");
   if (pack?.state !== "verified" || !pack.manifest?.assets || !pack.images) {
     throw new TypeError("An authenticated original HUD pack is required");
   }

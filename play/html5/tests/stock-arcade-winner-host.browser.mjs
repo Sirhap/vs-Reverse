@@ -32,7 +32,7 @@ try{
    };
    window.witness=()=>{const s=h.read(),d=canvas.getContext("2d").getImageData(0,0,800,600).data;
     return {frame:s.frame,age:s.age,phase:s.phase,quote:s.quote,score:s.score,loop:s.loopStarted,overlay:s.overlay?.frame,
-      loading:s.loading?.state?.activeJob?.id,completed:s.loading?.state?.completed,boundary:s.loading?.boundary?.reason,
+      loadingPhase:s.loading?.state?.phase,loading:s.loading?.state?.activeJob?.id,completed:s.loading?.state?.completed,boundary:s.loading?.boundary?.reason,
       modal:s.modal,voices,more,exit,rows,oldStopped,opaque:d.some((v,i)=>i%4===3&&v)};};
    window.cancelPrompt=()=>closePrompt();window.closeHost=()=>{h.dispose();pack.dispose();};
   });
@@ -53,8 +53,8 @@ try{
     assert.equal((await read()).phase,"transition");
   }
   await p.clock.runFor(1700);
-  for(let i=0;i<200&&(s=await read()).boundary==null;i++){await p.clock.runFor(60);await new Promise(r=>setTimeout(r,5));}
-  assert.equal(s.phase,"loading");assert.equal(s.boundary,"arcade-next-stage-not-ported");assert.equal(s.loading,"lee");assert.equal(s.completed,1);
+  for(let i=0;i<450&&(s=await read()).loadingPhase!=="ready-boundary"&&!s.boundary;i++){await p.clock.runFor(60);await new Promise(r=>setTimeout(r,5));}
+  assert.equal(s.phase,"loading");assert.equal(s.loadingPhase,"ready-boundary");assert(!s.boundary&&!s.loading);assert.equal(s.completed,6);
   if(!touch){await p.clock.runFor(7000);s=await read();assert(!s.voices.some(x=>x[0]===459072||x[0]===13750));}
   assert.deepEqual(errors,[]);console.log(JSON.stringify({touch,frame:s.frame,music:s.voices,score:s.score,next:s.loading,completed:s.completed,more:s.more,exit:s.exit}));
   await p.evaluate(()=>closeHost());await p.close();

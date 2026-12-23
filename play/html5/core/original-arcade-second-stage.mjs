@@ -1,0 +1,21 @@
+// Authenticated opening and normal-J media for the three original SINGLE forest opponents.
+// This identity proves neither damage/KO coverage nor a battle outcome.
+import {loadOriginalLeeMotion,loadOriginalLeeFirstJ,isOriginalLeeMotion,isOriginalLeeFirstJ} from "./original-stock-lee.mjs";
+import {loadOriginalKakashiMotion,loadOriginalKakashiFirstJ,isOriginalKakashiMotion,isOriginalKakashiFirstJ} from "./original-stock-kakashi.mjs";
+import {loadOriginalNejiMotion,loadOriginalNejiFirstJ,isOriginalNejiMotion,isOriginalNejiFirstJ} from "./original-stock-neji.mjs";
+const defs={lee:[1078,1139,24,loadOriginalLeeMotion,loadOriginalLeeFirstJ,isOriginalLeeMotion,isOriginalLeeFirstJ],
+ kakashi:[1249,1310,12,loadOriginalKakashiMotion,loadOriginalKakashiFirstJ,isOriginalKakashiMotion,isOriginalKakashiFirstJ],
+ neji:[1050,1139,18,loadOriginalNejiMotion,loadOriginalNejiFirstJ,isOriginalNejiMotion,isOriginalNejiFirstJ]};
+const owned=new WeakSet();
+export const isOriginalArcadeSecondFighter=(p,id)=>owned.has(p)&&(id===undefined||p.id===id);
+export async function loadOriginalArcadeSecondFighter({id,seat,signal}={}){
+ if(seat!==2||signal?.aborted||!Object.hasOwn(defs,id))return null;
+ const [start,idle,idleFrames,getM,getJ,isM,isJ]=defs[id],[move,j]=await Promise.all([getM({signal}),getJ({signal})]);
+ const dispose=()=>{move?.dispose();j?.dispose();};
+ if(signal?.aborted||!isM(move)||!isJ(j)||![["small",50,48],["big",245,62],["bar",102,64],["win",300,250]].every(([r,w,h])=>move.face(r)?.width===w&&move.face(r).height===h)){dispose();return null;}
+ const p=Object.freeze({id,start,idle,idleFrames,face:r=>move.face(r),body:a=>move.bodyArea(a.frame,a.x,a.y,a.facing),
+   sounds:frame=>id==="neji"?move.sounds(frame):[move.sound(frame)].filter(Boolean),
+   draw(ctx,a){if(!owned.has(p))return false;const infant=a.frame===1?a.child:id==="neji"?move.introPose(a.frame-start)?.child:0;
+     return move.draw(ctx,a.frame,a.x,a.y,a.facing,id==="neji"?infant:Math.max(0,infant-1));},
+   dispose(){if(owned.delete(p))dispose();}});owned.add(p);return p;
+}

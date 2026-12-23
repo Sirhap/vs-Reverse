@@ -21,6 +21,7 @@ const rows=Object.freeze({
   map:Object.freeze({file:"city.mp3",bytes:126247,frames:479808,
     sha:"18c8cfa46e6fc4501e3121beadeb0304989ce84e43572723fa086c02b31566f4"}),
 });
+const forestRivals=new Set(["kakashi","lee","neji"]); // fighter.xml: all three explicitly select naruto.mp3 at rate 70.
 const channels=2;
 
 export const isVerifiedOriginalFightBgmTrack=pack=>audio.has(pack);
@@ -36,9 +37,9 @@ export async function loadOriginalFightBgmTrack(track){
       channels:buffer.numberOfChannels,frames:buffer.length,dispose(){audio.delete(pack);}});
     audio.set(pack,buffer);return pack;
   }
-  if(!Object.hasOwn(rows,track?.id)||root.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||
+  if(!(Object.hasOwn(rows,track?.id)||forestRivals.has(track?.id))||root.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||
       !globalThis.OfflineAudioContext)return unavailable;
-  const {id,url,rate}=track, source=rows[id];
+  const {id,url,rate}=track, source=forestRivals.has(id)?rows.sakura:rows[id];
   const sampleRate=source.sampleRate??16000;
   if(url!==`assets/bgm/${source.file}`||rate!==(source.rate??1))return unavailable;
   try{

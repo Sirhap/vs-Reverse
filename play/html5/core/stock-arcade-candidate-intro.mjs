@@ -1,4 +1,7 @@
-// Only the real six-job village handoff may own this opening. No candidate combat kernels here.
+// A signed six-job handoff owns this opening; only the recovered village combat may start afterward.
+import {createStockFighterOpticalAreas} from "./stock-fighter-optical-areas.mjs";
+import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
+import {isStockArcadeWinnerNextStage} from "./stock-arcade-winner-flow.mjs";
 import {createArcadeCandidateGround} from "./stock-arcade-candidate-ground.mjs";
 import {bindLocalDuelInput} from "./local-duel-input.mjs";
 import {bindSampledTouchControls} from "./touch-controls.mjs";
@@ -20,19 +23,20 @@ import {createLocalDuelHud} from "./local-duel-hud.mjs";
 import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
 export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transfer,buildRequest,onBuilt,onArcadeStageBuilt,onArcadeRoundOpen,onArcadeCombatBoundary,onArcadeResult,koPack,resultPack,winnerArt,controls,effect1,effect2,createFx,
   canvas,ctx,audioContext,poses,takes,hud,opening,roundBuffers,drawTransition,getMusicGain,getSfxGain,fightTime,life}){
-  const {mission,p2,map,bgm}=resources??{},c=p2?.candidate;
-  if(!isStockArcadeCandidateFirstStage(mission)||!isOriginalArcadeCandidateEntry(c,mission.p2.fighter)||resources.mode!==20||
+  const {mission,p2,map,bgm}=resources??{},second=isStockArcadeWinnerNextStage(mission),c=second?p2?.stageTwo:p2?.candidate;
+  if(!(second?isOriginalArcadeSecondFighter(c,mission.p2.fighter)&&map?.scene==="senlin":isStockArcadeCandidateFirstStage(mission)&&isOriginalArcadeCandidateEntry(c,mission.p2.fighter))||resources.mode!==20||
     !ownsStockBattleLoadingReceipts(resources,loadingReceipts)||transfer?.buildRequest!==buildRequest||transfer.enemyId!==c.id||
     !isVerifiedOriginalIntroActors(poses)||!isVerifiedOriginalIntroActorAudio(takes)||!audioContext?.createBufferSource||
     !opening||!roundBuffers||!map?.stage||bgm?.[1]?.id!==c.id||bgm?.[2]?.id!=="map")return false;
   const stage=map.stage,cast=[{id:"ichigo",...stage.p1pos,facing:1,limit:12},{id:c.id,...stage.p2pos,facing:-1,limit:c.idleFrames}]
-    .map(a=>({...a,hp:1000*life,hpMax:1000*life,frame:1,child:2,actionState:0,isFighter:true,vecX:0,vecY:0}));
+    .map((a,i)=>({...a,hp:1000*life*(i?mission.hpRate:1),hpMax:1000*life*(i?mission.hpRate:1),attackRate:i?mission.attackRate:1,frame:1,child:2,actionState:0,isFighter:true,vecX:0,vecY:0}));
   const start=stepBattleCamera({...createBattleCamera({stageWidth:stage.stageWidth,stageHeight:stage.stageHeight,
     mapBottom:stage.bottom,playerBottom:stage.playerBottom}),tweenDivisor:1},...cast);
   let camera=createStockSettlementCamera({...start,tweenDivisor:5}),openingState=flow.createStockFirstRoundIntroController({candidate:c});
   let transition=transfer,tick=0,showHud=false,finished=false,disposed=false,nowSeat=null,chosen=null,hudProof=null,openingPaint=null;
   const clock=createBattleClock({fightTime}),drawHud=createLocalDuelHud(hud,{candidate:c}),events=[],voices=new Set(),owner=new AbortController();
   let ground=null,input=null,touch=null,active=false,parked=false;
+  const firstAreas=createStockFighterOpticalAreas();let enemyArea=null;
   const layers=map.layers.map(l=>({...l,image:map.images[l.assetId]}));
   let activeVoice=null;
   function candidateBuffer(buffer,role){if(role==="die"&&activeVoice)return;const n=audio(buffer);if(role==="die"&&n){activeVoice=n;n.addEventListener("ended",()=>{if(activeVoice===n)activeVoice=null;},{once:true});}}
@@ -43,7 +47,7 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
     node.onended=()=>{voices.delete(node);node.disconnect();g.disconnect();};node.start();return node;
   }
   function actorSound(a){
-    const sounds=a.id==="ichigo"?readOriginalIntroActorAudioFrame(takes,a.id,a.frame).map(c=>c.buffer):[c.sound(a.frame)].filter(Boolean);
+    const sounds=a.id==="ichigo"?readOriginalIntroActorAudioFrame(takes,a.id,a.frame).map(c=>c.buffer):second?c.sounds(a.frame):[c.sound(a.frame)].filter(Boolean);
     for(const s of sounds){audio(s);events.push({type:"intro-sound",id:a.id,frame:a.frame,samples:s.length});}
   }
   function apply(r){openingState=r.state;for(const e of r.events){
@@ -54,7 +58,8 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
     else if(e.type==="sound")audio(roundBuffers[e.soundId]);
   }}
   function paint(){
-    ctx.clearRect(0,0,800,600);paintStagePlanes(ctx,{camera:ground?.camera()??camera.camera,layers,mapBottom:stage.bottom,drawActors(world){
+    const areas=second?firstAreas(cast):[];if(second){enemyArea=c.body(cast[1])??enemyArea;areas[1]=enemyArea;}
+    ctx.clearRect(0,0,800,600);paintStagePlanes(ctx,{camera:ground?.camera()??camera.camera,layers,mapBottom:stage.bottom,actorAreas:areas,drawActors(world){
       if(ground){ground.draw(world);return;}
       for(const a of cast){
         if(a.id===c.id){if(!c.draw(world,{...a,child:a.actionState===60?0:a.child}))throw Error("Missing candidate root frame");continue;}
@@ -99,6 +104,7 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
     if(flow.readStockFirstRoundIntro(openingState).opened)finished=true;
   },onPaint(){if(disposed)return;paint();if(parked){loop.pause();return;}
     if(finished&&!active){
+      if(second){parked=true;loop.pause();onArcadeRoundOpen(false);return;}
       ground=createArcadeCandidateGround({resources,cast,camera:camera.camera,clock,controls,context:audioContext,getSfxGain,playBuffer:audio,playCandidateBuffer:candidateBuffer,koPack,resultPack,winnerArt,effect1,effect2,createFx});
       if(!ground){parked=true;loop.pause();onArcadeRoundOpen(false);return;}
       active=true;controls.hidden=false;touch=bindSampledTouchControls(controls,{enabled:()=>active,bufferTaps:false});
@@ -112,9 +118,9 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
   paint();const t=flow.completeStockLoadingToBattleBuild(transfer,buildRequest,{gameBuilt:true});if(t.state===transfer)return false;
   transition=t.state;onBuilt();
   chosen=Math.random()>bgm[1].rate?bgm[2]:bgm[1];audio(getOriginalFightBgmBuffer(chosen),true);
-  const read=()=>Object.freeze({id:c.id,cast:cast.map(a=>({id:a.id,x:a.x,y:a.y,frame:a.frame,child:a.child,actionState:a.actionState})),events:events.map(e=>({...e})),
+  const read=()=>Object.freeze({id:c.id,map:map.scene,index:mission.index,attackRate:mission.attackRate,hpRate:mission.hpRate,cast:cast.map(a=>({hp:a.hp,hpMax:a.hpMax,id:a.id,x:a.x,y:a.y,frame:a.frame,child:a.child,actionState:a.actionState})),events:events.map(e=>({...e})),
     seat:nowSeat,clock:clock.snapshot().displayTime,music:chosen.id,focus:openingState.focusSeat,hud:!!hudProof,opening:!!openingPaint,finished,playable:active,ground:ground?.read()??null});
-  publishStockEvidenceGeneration(window,"bvnStockCandidateIntro",read);onArcadeStageBuilt(dispose);paint();loop.resume();
+  publishStockEvidenceGeneration(window,second?"bvnStockForestIntro":"bvnStockCandidateIntro",read);onArcadeStageBuilt(dispose);paint();loop.resume();
   document.addEventListener("visibilitychange",()=>{if(!disposed&&!parked){if(document.hidden)loop.pause();else loop.resume();}},{signal:owner.signal});
   return true;
 }
