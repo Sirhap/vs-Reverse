@@ -83,7 +83,7 @@ function notReady() {
   status.textContent = "原版现世画面尚未通过校验，暂不显示预览。";
 }
 
-async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
+async function preview({carriedTitleAudio=null, returningToTitle=false,returningToLogo=false}={}) {
   if (!VERIFIED_MANIFEST_SHA256) return notReady();
   const params = new URLSearchParams(location.search);
   const defaultEntry = !params.has("mode");
@@ -958,6 +958,8 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
     }):null;
     const arcade=homeGuard&&settingsPack?(await import("./core/stock-home-arcade-route.mjs")).createStockHomeArcadeRoute({
       canvas,ctx,notice:showCpuNotice,returnTitle:()=>ordinaryTitleReturn.go(null),getBattle:()=>preparedCpu?.arcadeIntro,
+      getMusicGain:()=>homePrefs.read().bgmVolume,getSfxGain:()=>homePrefs.read().soundVolume,
+      returnLogo(){board?.dispose();dispose();void preview({returningToLogo:true}).catch(notReady);},
     }):null;
     const dispose=()=>{sceneLifecycle.abort();arcade?.dispose();localLane?.dispose();cancelCpuEntry();preparedReturnAudio?.destroy();preparedCpu?.dispose();selectionAudio?.destroy();
       training?.dispose();loading?.dispose();for(const p of [pack,chrome,contents,mapSkins,maps,assistants,cold])p?.dispose?.();};
@@ -1162,7 +1164,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
     canvas.dataset.renderReady="true";
     status.hidden = true;
     canvas.hidden = false;
-    titleHost.startStockTitleMenuPreview({canvas,ctx,pack:titlePack,audio:titleAudio,cold,settingsPack,volumePrefs:homePrefs,touch:params.get("touch-menu")==="original",
+    titleHost.startStockTitleMenuPreview({canvas,ctx,pack:titlePack,audio:titleAudio,cold,firstRun:!returningToLogo,settingsPack,volumePrefs:homePrefs,touch:params.get("touch-menu")==="original",
       allowArcade:!!arcade,allowTraining:true,allowCpu:defaultEntry,allowLocal2P:!!localLane,reentrant:true,initialImage,initialMusicStarted:!!carriedTitleAudio,
       unlockNext(){
         if(!defaultEntry){void selectionAudio.unlock();void loading?.audio.unlock();void training?.unlock();}
@@ -1685,9 +1687,9 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
             if(!asset.isVerifiedOriginalBattleGaugeCompanion(pack))return;
             stagedGauges={pack,create:paint.createStockBattleGauges};
           }
-          function newCpuBout(bout){
-            const owners={bout,loading:{...loading,audio:loading.newAudio()},
-              returnAudio:audioApi.createStockCharacterSelectAudio(contents.audio),
+          function newCpuBout(bout,{arcade=false}={}){
+            const owners={bout,...(arcade?{}:{loading:{...loading,audio:loading.newAudio()},
+              returnAudio:audioApi.createStockCharacterSelectAudio(contents.audio)}),
               introActors:presenter.createStockLiveIntroActors(poses,takes,{getSfxGain}),
               music:runtime.createStockRematchMusic({getMusicGain}),
               roundSound:audioFactory.createLocalRoundAudio(roundBuffers,undefined,{getSfxGain}),
@@ -1695,16 +1697,17 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
             owners.ko=cpuGroundJKo?{...stagedKo,audio:audioFactory.createLocalRoundAudio(stagedKo.fx.audio,[2218,2216,22,4,1],{getSfxGain})}:null;
             owners.result=assembleResult(owners.roundSound);
             owners.unlock=()=>{
-              void owners.returnAudio.unlock();void owners.loading.audio.unlock();owners.introActors.unlock();
+              void owners.returnAudio?.unlock();void owners.loading?.audio.unlock();owners.introActors.unlock();
               owners.music.unlock();owners.roundSound.unlock();owners.cpuAudio.unlock();owners.ko?.audio.unlock();owners.result.unlock();
             };
             owners.dispose=()=>{
-              owners.returnAudio.destroy();owners.loading.audio.destroy();owners.introActors.dispose();owners.music.dispose();
+              owners.returnAudio?.destroy();owners.loading?.audio.destroy();owners.introActors.dispose();owners.music.dispose();
               owners.roundSound.destroy();owners.cpuAudio.destroy();owners.ko?.audio.destroy();owners.result.dispose();
             };
             return owners;
           }
-          rematch={script,unlock(){introActors.unlock();music.unlock();roundSound.unlock();cpuFlowAudio?.unlock();void returnAudio?.unlock();void cpuReturnAudio?.unlock();stagedKo?.audio.unlock();stagedResult?.unlock();},
+          rematch={script,freshArcade(){const fresh=newCpuBout(1,{arcade:true});return {...rematch.withClock(null,null,20,fresh),unlock:fresh.unlock,dispose:fresh.dispose};},
+          unlock(){introActors.unlock();music.unlock();roundSound.unlock();cpuFlowAudio?.unlock();void returnAudio?.unlock();void cpuReturnAudio?.unlock();stagedKo?.audio.unlock();stagedResult?.unlock();},
           dispose(){introActors.dispose();music.dispose();roundSound.destroy();cpuFlowAudio?.destroy();cpuReturnAudio?.destroy();stagedKo?.audio.destroy();stagedResult?.dispose();ordinaryPause?.dispose();},
           withClock(priorClock,thirdExit=null,entryMode=null,cpuBout=null){return {script,
             open(handoff){
@@ -1893,7 +1896,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
           };}};
         }
         selection={contentsAudio:contents.audio,...(prepareCpu&&rematch?{arcadeIntro:{...rematch.withClock(null,null,20),
-          unlock:()=>rematch.unlock()}}:{}),unlock:()=>{void audio.unlock();void loading?.audio.unlock();rematch?.unlock();},
+          unlock:()=>rematch.unlock(),fresh:()=>rematch.freshArcade()}}:{}),unlock:()=>{void audio.unlock();void loading?.audio.unlock();rematch?.unlock();},
           dispose(){audio.destroy();loading?.audio.destroy();rematch?.dispose();},
           open:({priorClock,verifiedSeries,onBuiltBeforeAudio,requestedMode,preparedContext}={})=>{
             const mode=cpuCold&&requestedMode===21?21:cpuFlow?22:21;

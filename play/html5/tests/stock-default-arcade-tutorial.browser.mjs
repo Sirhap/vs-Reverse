@@ -8,8 +8,9 @@ const combat=process.env.BVN_ARCADE_COMBAT??"live";
 const natural=process.env.BVN_ARCADE_NATURAL==="1";
 const bad=process.env.BVN_ARCADE_BAD??"",ninja=process.env.BVN_ARCADE_NINJA==="1",browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{
+ let homeReturned=false,afterLoss=false;
  const c=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:"block"}),p=await c.newPage(),errors=[];
- p.on("pageerror",e=>errors.push(e.message));if(bad)await c.route("**/assets/"+({chunk:"stock-arcade-tutorial/frames-068.json",manifest:"stock-arcade-tutorial/manifest.json",mission:"stock-arcade/mission.json",village:"muyecun/stage.json",sai:"stock-sai-speed/manifest.json"}[bad]),r=>r.abort());
+ p.on("pageerror",e=>errors.push(e.message));if(bad)await c.route("**/assets/"+({chunk:"stock-arcade-tutorial/frames-068.json",manifest:"stock-arcade-tutorial/manifest.json",mission:"stock-arcade/mission.json",village:"muyecun/stage.json",sai:"stock-sai-speed/manifest.json",continue:"stock-arcade-continue/gameover.wav"}[bad]),r=>r.abort());
  await c.addInitScript(()=>{window.arcSound=[];const start=AudioBufferSourceNode.prototype.start,stop=AudioBufferSourceNode.prototype.stop;
   AudioBufferSourceNode.prototype.start=function(...a){if(this.loop)window.arcSound.push(["start",this.buffer.sampleRate,this.buffer.length]);return start.apply(this,a);};
   AudioBufferSourceNode.prototype.stop=function(...a){if(this.loop)window.arcSound.push(["stop",this.buffer.sampleRate,this.buffer.length]);return stop.apply(this,a);};
@@ -90,7 +91,7 @@ try{
             ko:hist.filter(x=>x.result?.ko?.cardFrame).map(x=>x.result.ko.cardFrame),
             clocks:hist.map(x=>x.clockTime),human:hist.some(x=>x.p2HumanInput)};});
           const {r,phase}=probe;assert.equal(probe.human,false);for(const h of probe.hits)hits.add(h.join(":"));for(const k of probe.ko)kos.add(k);for(const t of probe.clocks)clocks.add(t);
-          if(phase!=="active"){w=await read();console.log(JSON.stringify({combat,phase,series:w.a.series,reason:r.cpu?.reason,
+          if(phase!=="active"){w=phase==="continue-loading"?await wait(w=>w.a.phase!=="continue-loading","assets for Continue"):await read();console.log(JSON.stringify({combat,phase,series:w.a.series,reason:r.cpu?.reason,
               score:probe.score,hits:[...hits].slice(-4),totalHits:hits.size,last:[r.p1.hp,r.p2.hp],round:r.round,card:r.result?.phase}));break;}
           if((combat==="player"||combat==="time")&&r.stage==="active"){
             if(r.round!==lastRound){lastRound=r.round;if(j){await p.keyboard.up("j");j=false;}}
@@ -105,15 +106,43 @@ try{
         if(held)await p.keyboard.up(held);if(j)await p.keyboard.up("j");
         if(combat==="player"||combat==="time")await p.keyboard.up("Numpad1");
         if(["cpu","player","time"].includes(combat)){
-          assert.equal(w.a.phase,combat==="cpu"?"continue":"winner");assert.equal(w.a.series.winner,combat==="cpu"?2:1);
+          assert.equal(w.a.phase,combat==="cpu"?(bad==="continue"?"continue-unavailable":"continue"):"winner");assert.equal(w.a.series.winner,combat==="cpu"?2:1);
           assert.equal(w.a.series.cause,combat==="time"?"time-over":"ko");assert(hits.size>=2&&clocks.size>1);
           assert.equal(w.a.series.completedRound,2);assert.equal(w.a.mission.score,{cpu:0,player:32832,time:64}[combat]);
           const forged=await p.evaluate(async()=>{const {isStockArcadeSeriesExit}=await import("./core/stock-rematch-time-result-runtime.mjs");return isStockArcadeSeriesExit(window.bvnStockArcadeEvidence.series);});assert.equal(forged,false);
+          if(bad==="continue"){assert.equal(w.a.continue,null);assert(w.notice.includes("未通过校验"));afterLoss=true;}
+          else if(combat==="cpu"){
+            afterLoss=true;const branch=process.env.BVN_ARCADE_CONTINUE??"no";
+            w=await wait(w=>w.a.continue?.frame===50,"original F50");
+            assert.equal(w.a.continue.arrow,"yes");await p.clock.runFor(2100);assert.equal((await read()).a.continue.frame,50);
+            if(branch==="no"){
+              await p.keyboard.press("d");await p.keyboard.press("j");assert.equal((await read()).a.continue.frame,55);
+              w=await wait(w=>w.a.phase==="game-over"&&w.a.continue.frame===238,"NO -> exact F238");assert.equal(w.a.mission.index,0);
+              await tap(395,523);await wait(w=>w.t?.generation>1&&w.t.boot?.phase==="logo","BACK to original logo");
+              await wait(w=>w.t?.generation>1&&w.t.phase==="title"&&w.t.boot.phase==="title","logo -> title without repeated update");
+              homeReturned=true;
+            }else{
+              await p.keyboard.press("j");assert.equal((await read()).a.continue.frame,92);
+              w=await wait(w=>w.a.phase==="reselect"&&w.s.stage==="fighter"&&w.s.inputReady,"YES F124 -> same mission reselect");assert.equal(w.a.mission.score,0);assert.equal(w.a.mission.index,0);
+              await tap(40,125);await wait(w=>w.s.stage==="assist"&&w.s.inputReady,"reselect P1 assist");
+              await p.evaluate(roll=>{const native=Math.random;Math.random=()=>{if(!Error().stack.includes("initSingle"))return native();Math.random=native;return roll;};},branch==="replay"?.1:.9);
+              await tap(40,125);
+              if(branch==="replay"){
+                w=await wait(w=>w.a.phase==="intro","same stage fresh loading+intro");assert.equal(w.a.mission.p2.fighter,"naruto");
+                w=await wait(w=>w.a.phase==="active","actual fresh replay opens");
+                const fresh=await p.evaluate(()=>window.bvnLocalDuelEvidence.rows.at(-1));assert.equal(await p.evaluate(()=>window.bvnLocalDuelEvidence.musicStarted),true);assert.equal(fresh.round??fresh.origin?.round??1,1);homeReturned=true;
+              }else{
+                w=await wait(w=>w.a.phase==="mission-boundary","whole pool sampled again on reselect");assert.equal(w.a.mission.p2.fighter,"sasuke");
+              }
+              assert.equal(w.a.mission.score,0);assert.equal(w.a.mission.index,0);assert.equal(w.a.series,null);
+            }
+            console.log(JSON.stringify({continueBranch:branch,after:w.a.phase,fighter:w.a.mission.p2.fighter,homeReturned}));
+          }
         }else if(combat==="dash"){assert.equal((await row()).cpu.reason,"dash");assert.equal(w.a.phase,"combat-boundary");}
       }else assert.equal(w.a.phase,"round-open-boundary");
-      assert(w.notice.includes("尚未接入"));
+      if(!afterLoss)assert(w.notice.includes("尚未接入"));
     }
-    assert(w.s.transfer.rows.some(r=>r.phase==="awaiting-loading-build"));assert(!w.s.events.some(e=>e.type==="init-map"));
+    if(!afterLoss)assert(w.s.transfer.rows.some(r=>r.phase==="awaiting-loading-build"));assert(!w.s.events.some(e=>e.type==="init-map"));
    }else{
    assert(!w.s.events.some(e=>["init-map","load-game","build-game"].includes(e.type)));assert(w.notice.includes("尚未接入"));assert(!w.s.loading);assert.equal(w.s.phase,"arcade-pending");
    }
@@ -123,7 +152,7 @@ try{
   assert.deepEqual(sounds.slice(0,4),[["start",16000,893952],["stop",16000,893952],["start",16000,1121472],["stop",16000,1121472]]);
   if(!bad)assert.deepEqual(sounds[4],["start",16000,929088]);
   console.log(JSON.stringify({bad,arcade:w.a,stage:w.s?.stage,notice:w.notice,sound:await p.evaluate(()=>window.arcSound)}));
-  await p.getByRole("button",{name:"返回标题"}).click();await wait(v=>v.t?.generation>1&&v.t.phase==="title","return title");
+  if(!homeReturned){await p.getByRole("button",{name:"返回标题"}).click();await wait(v=>v.t?.generation>1&&v.t.phase==="title","return title");}
  }
  assert.equal(p.url(),url.href);assert.deepEqual(errors,[]);
 }finally{await browser.close();}

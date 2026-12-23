@@ -31,14 +31,14 @@ function renderedFrame(v){
   return n<48?["enter",n]:["title-hold",(n-48)%120];
 }
 
-export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unlockMode,onMenuNavigation,openCpu,onOpenFailure,touch=false,cold=null,settingsPack=null,volumePrefs=null,allowArcade=false,allowLocal2P=false,allowTraining=false,allowCpu=true,reentrant=false,initialImage=null,initialMusicStarted=false}){
+export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unlockMode,onMenuNavigation,openCpu,onOpenFailure,touch=false,cold=null,firstRun=true,settingsPack=null,volumePrefs=null,allowArcade=false,allowLocal2P=false,allowTraining=false,allowCpu=true,reentrant=false,initialImage=null,initialMusicStarted=false}){
   if(!isVerifiedOriginalStockTitleMenu(pack))throw new TypeError("Original title media required");
   const allowCredits=reentrant&&!!settingsPack;
   let state=createStockTitleMenu({now:performance.now(),touch,allowArcade,allowCredits,allowSettings:!!settingsPack,allowLocal2P,allowTraining,allowCpu}),raf=null,finished=false,events=[],rows=[],pointer=null;
   let drawn=null,readyFrame=null,requested=null,image=null,paintRequestedAt=-1,hoverAt=state.builtAt;
   const lifecycle=new AbortController(),{signal}=lifecycle;
   const held=new Set();
-  let boot=cold ? createStockFirstLaunch({now:state.builtAt}) : null;
+  let boot=cold ? createStockFirstLaunch({now:state.builtAt,firstRun}) : null;
   let logoDrawn=null,button=null, settings=null, settingsRows=[], settingsEvents=[], focusAt, settingsAt, scroll;
   // MenuBtnGroup.build stores (470,100) before the touch-only +50; moveScroll
   // always tweens back toward that saved anchor, not the initial touch offset.

@@ -46,7 +46,7 @@ export async function loadOriginalTrainingLoadingBoundary(ctx,{allowRukia=false,
   if(!motionApi.isVerifiedOriginalLoadingMotion(motion)){dispose();return null;}
   const audio=createStockLoadingAudio(sound);
   return Object.freeze({
-    chrome,panels:labels,catalog:model,state,transfer,motion,audio,admitChoice:choice=>admitChoice(choice,{allowRukia,admitVillage,allowSai}),
+    chrome,panels:labels,catalog:model,state,transfer,motion,audio,...(arcade?{freshAudio:()=>createStockLoadingAudio(sound)}:{}),admitChoice:choice=>admitChoice(choice,{allowRukia,admitVillage,allowSai}),
     resources:Object.freeze({create:createStockLoadingFighterExecutor,load:job=>job.id==="rukia"?loadOriginalRukiaTrainingResource(job):loadOriginalMode21FighterPacks(job),loadKon:loadOriginalMode21KonPacks,loadSai:arcade?loadArcadeEnemySaiResources:allowSai?loadTrainingSaiResources:null,
       loadGarra:loadOriginalMode21GarraPacks,loadMap:args=>trainingMapLoaders.get(args.id)?.(args),loadBgm:loadOriginalFightBgmTrack}),
     draw:drawStockLoadingEntrance,

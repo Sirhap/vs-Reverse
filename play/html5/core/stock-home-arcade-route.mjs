@@ -1,13 +1,15 @@
 // SINGLE ACRADE resets the mission, shows #450, and only then constructs P1's selector.
 // The mission itself is initialized by P1's assist-F13 callback, never by a menu tap.
+import {createHomeArcadeContinue} from "./stock-home-arcade-continue.mjs";
+import {createStockCharacterSelectAudio} from "./stock-character-select-audio.mjs";
 import {loadOriginalArcadeTutorial} from "./original-stock-arcade-tutorial.mjs";
 import {createStockArcadeTutorial} from "./stock-arcade-tutorial-preview.mjs";
-import {loadOriginalArcadeMission,createStockSingleArcade,isStockArcadeNarutoFirstStage,noteStockArcadeResult} from "./stock-arcade-mission.mjs";
+import {loadOriginalArcadeMission,createStockSingleArcade,isStockArcadeNarutoFirstStage,noteStockArcadeResult,resumeStockArcadeSelection} from "./stock-arcade-mission.mjs";
 import {isStockArcadeSeriesExit} from "./stock-rematch-time-result-runtime.mjs";
 import {createNativeLoop} from "./native-loop.mjs";
 import {loadStockCpuLevel} from "./stock-cpu-level-pref.mjs";
 import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
-export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,getBattle}){
+export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,returnLogo,getBattle,getMusicGain,getSfxGain}){
   let pending=null,prepared=null,closed=false,loading=null,loadingPending=null;
   function prepare(){
     if(prepared||pending||closed)return;
@@ -22,7 +24,13 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,getBat
     if(!prepared||closed||!selectionAudio||!assist)return null;
     const {pack,catalog}=prepared;prepared=null;
     const owner=new AbortController(),{signal}=owner,held=new Set();let releaseBattle=null,board=null,mission=null,loaded=null,series=null,button=null,phase="tutorial",skipPointer=null;
-    const tutorial=createStockArcadeTutorial(pack,{audio:titleAudio});
+    const tutorial=createStockArcadeTutorial(pack,{audio:titleAudio}),post=createHomeArcadeContinue({canvas,getMusicGain,getSfxGain});
+    let selectedAudio=selectionAudio,laneLoading=loading,repeatBattle=null,nextAudio=null;
+    function unlockAudio(){post.unlock();void selectedAudio.unlock();void laneLoading?.audio.unlock();(repeatBattle??getBattle?.())?.unlock();}
+    // Original UI gestures precede the F124 reselect callback. Reserve the new selector voice here.
+    const wakeNext=e=>{if(e.isTrusted&&phase==="continue")void nextAudio?.unlock();};
+    window.addEventListener("keydown",wakeNext,{signal,capture:true});
+    canvas.addEventListener("pointerdown",wakeNext,{signal,capture:true});
     function boundary(text){
       notice(text);button=document.createElement("button");button.type="button";button.className="preview-map-confirm";button.textContent="返回标题";
       button.addEventListener("click",e=>{if(e.isTrusted)returnTitle();},{signal});document.getElementById("asset-status").insertAdjacentElement("afterend",button);
@@ -30,20 +38,41 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,getBat
     function finish(){
       loop.pause();tutorial.dispose();titleAudio.destroy();
       if(tutorial.state.failed){phase="unavailable";boundary("闯关教程素材未通过校验，未进入选人。");return;}
-      phase="select";
-      board=selector.startStockCharacterSelect({canvas,ctx,chrome,contents,assist,audio:selectionAudio,mode:20,enableStockRandom:true,
-        loading,canConfirmSelection:()=>true,onTrustedSelect(){void selectionAudio.unlock();void loading?.audio.unlock();getBattle?.()?.unlock();},
+      startSelect(null);
+    }
+    function startSelect(reselect){
+      if(reselect){
+        post.close();board?.dispose();selectedAudio=nextAudio;nextAudio=null;laneLoading=loading?{...loading,audio:loading.freshAudio()}:null;
+        repeatBattle?.dispose();repeatBattle=getBattle?.()?.fresh?.()??null;mission=reselect;series=null;loaded=null;
+      }
+      phase=reselect?"reselect":"select";notice(reselect?"续关：重新选择角色与援助。":"请选择角色与援助。");
+      board=selector.startStockCharacterSelect({canvas,ctx,chrome,contents,assist,audio:selectedAudio,mode:20,enableStockRandom:true,
+        loading:laneLoading,canConfirmSelection:()=>true,onTrustedSelect:unlockAudio,
         onArcadeLoading(resources,receipts){
           if(!resources){phase="loading-failed";boundary("首关加载未通过校验，未进入战斗。");return;}
           phase="loaded-boundary";loaded=Object.freeze({jobs:receipts.length,spawn:[resources.map.stage.p1pos,resources.map.stage.p2pos],
             floorCount:resources.map.stage.floors.length,hpRate:mission.hpRate,enemyAttackRate:mission.attackRate});
-          const host=getBattle?.();
+          const host=reselect?repeatBattle:getBattle?.();
           if(host){phase="to-intro";return {...host,open(args){return host.open({...args,onBuilt(){
             args.onBuilt();phase="intro";
           },onArcadeStageBuilt(dispose){releaseBattle=dispose;},onArcadeResult(receipt,score){
             if(!isStockArcadeSeriesExit(receipt,mission))return;
+            const activeMission=mission;
             mission=noteStockArcadeResult(mission,{winner:receipt.winner,score});series=Object.freeze({...receipt});phase=mission.phase;
-            boundary(receipt.winner===1?"首关已获两胜，原版胜利画面尚未接入。":"首关已输两回合，原版续关画面尚未接入。");
+            if(receipt.winner===1){boundary("首关已获两胜，原版胜利画面尚未接入。");return;}
+            nextAudio=createStockCharacterSelectAudio(contents.audio);
+            nextAudio.setMusicGain(getMusicGain());nextAudio.setSfxGain(getSfxGain());
+            phase="continue-loading";notice("正在载入续关画面。");
+            // Let the last original F26 paint finish before retiring its textures/music.
+            queueMicrotask(async()=>{
+              if(signal.aborted)return;releaseBattle?.();releaseBattle=null;
+              const shown=await post.enter({receipt,mission:activeMission,score,onSelect:startSelect,
+                onGameOver(s){mission=s;phase="game-over";notice("游戏结束。");},
+                onLogo(){if(!signal.aborted)returnLogo();}});
+              if(signal.aborted)return;
+              if(shown){phase="continue";notice("是否续关？选择 YES 或 NO。");}
+              else{phase="continue-unavailable";boundary("续关画面未通过校验，未进入重选。");}
+            });
           },onArcadeCombatBoundary(reason){
             phase="combat-boundary";boundary(reason==="contact"?"首关已产生真实命中。后续战斗尚未接入。":"首关到达尚未接入的动作，已暂停。");
           },onArcadeRoundOpen(active){
@@ -52,9 +81,10 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,getBat
           }});}};}
           boundary("木叶村首关已载入：黑崎·一护与魂对阵漩涡·鸣人与佐井。该关实战尚未接入。");
         },onArcadeChoice(choice){
-          mission=createStockSingleArcade(catalog,{...choice,aiLevel:loadStockCpuLevel(()=>globalThis.localStorage),keyMode:1});phase="mission-boundary";
+          const pick={...choice,aiLevel:loadStockCpuLevel(()=>globalThis.localStorage),keyMode:1};
+          mission=reselect?resumeStockArcadeSelection(reselect,pick):createStockSingleArcade(catalog,pick);phase="mission-boundary";
           if(isStockArcadeNarutoFirstStage(mission)){
-            if(loading){phase="loading";return mission;}
+            if(laneLoading){post.prepare();phase="loading";return mission;}
             phase="loading-failed";boundary("首关加载画面未通过校验，未进入战斗。");return;
           }
           const name=(grid,id)=>grid.slots.find(t=>t.id===id)?.name??id;
@@ -77,10 +107,10 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,getBat
     window.addEventListener("blur",()=>{held.clear();skipPointer=null;},{signal});
     document.addEventListener("visibilitychange",()=>{if(phase==="tutorial"){if(document.hidden)loop.pause();else loop.resume();}},{signal});
     tutorial.draw(ctx);onBuiltBeforeAudio();canvas.setAttribute("aria-label","BVN 3.3 闯关操作教程");
-    publishStockEvidenceGeneration(window,"bvnStockArcadeEvidence",()=>Object.freeze({mode:20,phase,frame:tutorial.state.frame,skipping:tutorial.state.skipping,loaded,series,
+    publishStockEvidenceGeneration(window,"bvnStockArcadeEvidence",()=>Object.freeze({mode:20,phase,frame:tutorial.state.frame,skipping:tutorial.state.skipping,loaded,series,continue:post.read(),
       mission:mission?Object.freeze({p1:mission.p1,p2:mission.p2,map:mission.map,enemyPool:mission.enemyPool,index:mission.index,aiLevel:mission.aiLevel,score:mission.score}):null}));
     if(!document.hidden)loop.resume();
-    return Object.freeze({dispose(){owner.abort();button?.remove();releaseBattle?.();loop.pause();tutorial.dispose();board?.dispose();titleAudio.destroy();}});
+    return Object.freeze({dispose(){owner.abort();post.dispose();nextAudio?.destroy();button?.remove();releaseBattle?.();repeatBattle?.dispose();loop.pause();tutorial.dispose();board?.dispose();titleAudio.destroy();}});
   }
   return Object.freeze({prepare,open,get loading(){return !!pending;},dispose(){closed=true;prepared?.pack.dispose();prepared=null;loading?.dispose();loading=null;}});
 }
