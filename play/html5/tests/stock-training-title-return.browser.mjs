@@ -8,16 +8,18 @@ import {writeFile} from "node:fs/promises";
 const {chromium}=createRequire(import.meta.url)("playwright");
 const url=new URL(process.env.BVN_PREVIEW_URL);
 assert(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(url.hostname));
+const forest=process.env.BVN_SENLIN_ROUTE,missingForest=!!forest&&process.env.BVN_MISSING_SENLIN==="1";
+const forestTest=forest?await import("./helpers/training-senlin-journey.mjs"):null;
 const jian=process.env.BVN_JIANCHANG_ROUTE,missingJian=!!jian&&process.env.BVN_MISSING_JIANCHANG==="1";
-const jianTest=jian?await import("./helpers/training-jianchang-journey.mjs"):null;
+const jianTest=jian||forest?await import("./helpers/training-jianchang-journey.mjs"):null;
 const konoha=process.env.BVN_KONOHA_ROUTE;
 const konohaTest=konoha?await import("./helpers/training-konoha-journey.mjs"):null;
-const village=process.env.BVN_VERIFY_VILLAGE==="1",secondMap=jian?"jianchang":konoha?"muyecun":village?"liuhunjie":"xianshi";
+const village=process.env.BVN_VERIFY_VILLAGE==="1",secondMap=forest?"senlin":jian?"jianchang":konoha?"muyecun":village?"liuhunjie":"xianshi";
 const missingVillage=process.env.BVN_MISSING_VILLAGE==="1";
 const missingKonoha=!!konoha&&process.env.BVN_MISSING_KONOHA==="1";
 if(missingVillage)assert(village);
 const defaultEntry=process.env.BVN_DEFAULT_ENTRY==="1";
-if(village||konoha||jian)assert(defaultEntry);
+if(village||konoha||jian||forest)assert(defaultEntry);
 if(defaultEntry)assert(!url.search&&!url.hash,"Default route must not have switches");
 else {
   url.searchParams.set("mode","training-fight");
@@ -29,13 +31,15 @@ const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM
 try{
   const c=await b.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:"block"});
   await c.route("**/*",r=>new URL(r.request().url()).origin===url.origin?r.continue():r.abort());
+  if(missingForest)await c.route("**/assets/senlin/tree.png*",r=>r.abort());
   if(missingJian)await c.route("**/assets/jianchang/wind.mp3*",r=>r.abort());
   if(missingKonoha)await c.route("**/assets/muyecun/map.png*",r=>r.abort());
   if(missingVillage)await c.route("**/assets/liuhunjie/front.png*",r=>r.abort());
   const p=await c.newPage(), errors=[];
   p.on("pageerror",e=>errors.push(e.message));
   if(village)await p.addInitScript(observeVillagePaint);
-  if(jian)await p.addInitScript(jianTest.observeJianchang);
+  if(jian||forest)await p.addInitScript(jianTest.observeJianchang);
+  if(forest)await p.addInitScript(forestTest.observeSenlinPaint);
   if(konoha)await p.addInitScript(konohaTest.observeKonohaPaint);
   await p.addInitScript(()=>{
     const voices=[],proto=AudioBufferSourceNode.prototype,start=proto.start,stop=proto.stop;
@@ -338,7 +342,7 @@ try{
     assert.deepEqual([map2.select.fighters,map2.select.assists,map2.select.mapId],
       [["ichigo","naruto"],["kon","garra"],"random"]);
     await touchOption(map2.select.mapPaint.hitZones.right,44);
-    const extra=jian?["xianshi","liuhunjie","jingyantin","shuangji","shihunjietongdao"]:konoha?["xianshi","liuhunjie","jingyantin","shuangji","shihunjietongdao","jianchang","zoulang"]:village?["xianshi"]:[];
+    const extra=forest?["xianshi","liuhunjie","jingyantin","shuangji","shihunjietongdao","jianchang","zoulang","muyecun","wenquan","pubu","louding","yuzhibocun"]:jian?["xianshi","liuhunjie","jingyantin","shuangji","shihunjietongdao"]:konoha?["xianshi","liuhunjie","jingyantin","shuangji","shihunjietongdao","jianchang","zoulang"]:village?["xianshi"]:[];
     for(const [i,id] of extra.entries()){const m=await until(w=>freshBoard(w)&&w.select.mapId===id,"Original map "+id);await touchOption(m.select.mapPaint.hitZones.right,46+i); }
     const selected2=await until(w=>freshBoard(w)&&w.select.mapId===secondMap,"Second map absent");
     await touchOption(selected2.select.mapPaint.hitZones.center,45);
@@ -346,13 +350,13 @@ try{
       "Second genuine loading did not start from zero");
     assert.equal(load2.select.loading.mode,40);
     assert.deepEqual(await city(),[["start","city-map","running"],["stop","city-map","running"]]);
-    if(missingVillage||missingKonoha||missingJian){
+    if(missingVillage||missingKonoha||missingJian||missingForest){
       const failed=await until(w=>w.select?.loading?.phase==="failed","Missing foreground must reject the actual queue");
       assert(failed.select.events.some(e=>e.type==="load-failed"&&e.job.id===secondMap));
       await p.clock.runFor(3500);
       assert(!(await read()).battle);
       assert((await training()).returnedToTitle,"Must not reuse the prior city battle");
-      assert(!(await read()).audio.some(a=>a[1]===(jian?"wind-map":"village-map")));
+      assert(!(await read()).audio.some(a=>a[1]===(jian||forest?"wind-map":"village-map")));
     }else{
       const ready2=await until(w=>freshBoard(w)&&w.select.loading?.phase==="ready-boundary"&&w.select.loading.completed===6,
         "Second Training did not complete six genuine resource callbacks",900);
@@ -362,7 +366,7 @@ try{
       const live2=await waitFight((r,e)=>e.generation===generation&&e.mode===40&&r?.actionEnabled===true,
         "Second live Training did not acquire an independent actual fight generation");
       assert.deepEqual([live2.last.p1.hp,live2.last.p2.hp,live2.last.p1.qi,live2.last.p2.qi],[1000,1000,300,300]);
-      assert.deepEqual([live2.last.p1.x,live2.last.p2.x],jian?[874.1,1137.1]:[374.1,637.1]);
+      assert.deepEqual([live2.last.p1.x,live2.last.p2.x],forest?[528.1,791.1]:jian?[874.1,1137.1]:[374.1,637.1]);
       assert.equal(live2.hud?.timer,"infinity");
       assert.equal((live2.transfer??live2.receipt??live2.boundary)?.sourceFrame,26);
       assert(!live2.returnedToTitle&&!live2.pause?.open&&!live2.last.p1.j&&!live2.last.p2.j);
@@ -377,11 +381,11 @@ try{
       }
       assert.equal(p.url(),here);
       assert.equal(await p.evaluate(()=>window.__trainingCanvas===document.querySelector("#duel")),true);
-      if(village||konoha||jian){
-        const journey=jian?jianTest.verifyJianchangJourney:konoha?konohaTest.verifyKonohaJourney:verifyVillageJourney;
-        await journey({p,live:live2,waitFight,touchOption,until,generation:initialTitleGeneration+1,route:jian||konoha});
+      if(village||konoha||jian||forest){
+        const journey=forest?forestTest.verifySenlinJourney:jian?jianTest.verifyJianchangJourney:konoha?konohaTest.verifyKonohaJourney:verifyVillageJourney;
+        await journey({p,live:live2,waitFight,touchOption,until,generation:initialTitleGeneration+1,route:forest||jian||konoha});
         assert.deepEqual(await city(),[["start","city-map","running"],["stop","city-map","running"]]);
-        const bgm=jian?"wind-map":"village-map";
+        const bgm=jian||forest?"wind-map":"village-map";
         assert.deepEqual((await read()).audio.filter(a=>a[1]===bgm),[["start",bgm,"running"],["stop",bgm,"running"]]);
       }else assert.deepEqual(await city(),[["start","city-map","running"],["stop","city-map","running"],["start","city-map","running"]]);
       secondBattleVerified=true;
@@ -391,5 +395,5 @@ try{
   if(shot)await writeFile(process.env.BVN_TITLE_CONFIRM_SHOT,shot,{flag:"wx"});
   console.log(JSON.stringify({scope:init.scope,defaultEntry,pendingHpCleared:defaultEntry,moveListVerified:true,mode:40,sameCanvas:true,sameURL:true,touchGameTitle:true,
     noPreservedPausedScene:true,yesReturned:true,titleGeneration:title.title.generation,selectorGeneration:newSelect.select.generation,
-    villageVerified:village&&secondBattleVerified,missingVillageRejected:missingVillage,...(konoha?{konoha,missingKonoha,secondMap}:{}),...(jian?{jian,missingJian,secondMap}:{}),cityStarts:secondBattleVerified&&!village&&!konoha&&!jian?2:1,cityStops:1,secondBattleVerified}));
+    villageVerified:village&&secondBattleVerified,missingVillageRejected:missingVillage,...(konoha?{konoha,missingKonoha,secondMap}:{}),...(jian?{jian,missingJian,secondMap}:{}),...(forest?{forest,missingForest,secondMap}:{}),cityStarts:secondBattleVerified&&!village&&!konoha&&!jian&&!forest?2:1,cityStops:1,secondBattleVerified}));
 }finally{await b.close();}

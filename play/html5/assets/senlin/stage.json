@@ -1,0 +1,214 @@
+{
+  "version": 1,
+  "stage": "senlin",
+  "sourceMember": "assets/map/senlin.swf",
+  "sourceSha256": "5424be81f910ff4c50fc785081ad37be6a6bdbff9934b3de1bd71bd8b8cb1d2f",
+  "rasterizer": "FFDec 26.6.0; sprite frames at zoom 1",
+  "view": {
+    "width": 800,
+    "height": 600
+  },
+  "mapBottom": 600,
+  "layerOrder": [
+    "bg",
+    "map",
+    "actors",
+    "front_fix",
+    "front"
+  ],
+  "absentPlanes": [
+    "front_fix"
+  ],
+  "frontParallax": 0.1,
+  "assets": [
+    {
+      "id": "stage-bg",
+      "url": "bg.png",
+      "width": 800,
+      "height": 600,
+      "sha256": "6f7e88992b11d85868891c99ca9ef1efa7cbe4c21dab6dd19d660a5570cf96ef",
+      "byteLength": 585948,
+      "symbolId": 3,
+      "frame": 1,
+      "cropOriginTwips": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "stage-map",
+      "url": "map.png",
+      "width": 1620,
+      "height": 718,
+      "sha256": "675caee59274d2ed0ae77e43e9646c85eb80681558eb64589bc0c13a30dc86d2",
+      "byteLength": 299000,
+      "symbolId": 9,
+      "frame": 1,
+      "cropOriginTwips": {
+        "x": 0,
+        "y": 5638
+      }
+    },
+    {
+      "id": "stage-tree",
+      "url": "tree.png",
+      "width": 240,
+      "height": 882,
+      "sha256": "fa826032c850b58006248f569077de2a034f58a52538487e7ebf15e09b013fc2",
+      "byteLength": 66051,
+      "symbolId": 12,
+      "frame": 1,
+      "cropOriginTwips": {
+        "x": 0,
+        "y": 0
+      }
+    }
+  ],
+  "layers": [
+    {
+      "id": "bg",
+      "plane": "bg",
+      "space": "screen",
+      "assetId": "stage-bg",
+      "url": "bg.png",
+      "depth": 1,
+      "x": 0.0,
+      "y": 0.0,
+      "width": 800.0,
+      "height": 600
+    },
+    {
+      "id": "map",
+      "plane": "map",
+      "space": "world",
+      "assetId": "stage-map",
+      "url": "map.png",
+      "depth": 3,
+      "x": 0.0,
+      "y": -53.24999999999997,
+      "width": 1620.0741577148438,
+      "height": 718
+    },
+    {
+      "id": "front-1",
+      "plane": "front",
+      "space": "world",
+      "assetId": "stage-tree",
+      "url": "tree.png",
+      "depth": 6,
+      "spriteDepth": 1,
+      "symbolId": 12,
+      "x": 316.01995849609375,
+      "y": -180.75,
+      "width": 240.010986328125,
+      "height": 882,
+      "opticalBounds": {
+        "x": 316.0,
+        "y": -180.75,
+        "width": 240,
+        "height": 882
+      }
+    },
+    {
+      "id": "front-3",
+      "plane": "front",
+      "space": "world",
+      "assetId": "stage-tree",
+      "url": "tree.png",
+      "depth": 6,
+      "spriteDepth": 3,
+      "symbolId": 13,
+      "x": 1040.253109741211,
+      "y": -184.75,
+      "width": 240.010986328125,
+      "height": 882,
+      "opticalBounds": {
+        "x": 1040.2,
+        "y": -184.75,
+        "width": 240,
+        "height": 882
+      }
+    },
+    {
+      "id": "front-5",
+      "plane": "front",
+      "space": "world",
+      "assetId": "stage-tree",
+      "url": "tree.png",
+      "depth": 6,
+      "spriteDepth": 5,
+      "symbolId": 12,
+      "x": -324.00933837890625,
+      "y": -180.75,
+      "width": 240.010986328125,
+      "height": 882,
+      "opticalBounds": {
+        "x": -324.0,
+        "y": -180.75,
+        "width": 240,
+        "height": 882
+      }
+    },
+    {
+      "id": "front-7",
+      "plane": "front",
+      "space": "world",
+      "assetId": "stage-tree",
+      "url": "tree.png",
+      "depth": 6,
+      "spriteDepth": 7,
+      "symbolId": 13,
+      "x": 1720.2842376708984,
+      "y": -184.75,
+      "width": 240.010986328125,
+      "height": 882,
+      "opticalBounds": {
+        "x": 1720.2,
+        "y": -184.75,
+        "width": 240,
+        "height": 882
+      }
+    }
+  ],
+  "geometry": {
+    "id": "senlin",
+    "left": 8.0,
+    "right": 1607.0,
+    "bottom": 600,
+    "playerBottom": 556.0,
+    "stageWidth": 1620,
+    "placedStageWidthEstimate": 1620.0741577148438,
+    "stageHeight": 600,
+    "p1pos": {
+      "x": 528.1,
+      "y": 317.85
+    },
+    "p2pos": {
+      "x": 791.1,
+      "y": 317.85
+    },
+    "floors": [
+      {
+        "xFrom": 117.25,
+        "xTo": 1490.705810546875,
+        "y": 440.1
+      },
+      {
+        "xFrom": 202.25,
+        "xTo": 1415.1143035888672,
+        "y": 315.05
+      },
+      {
+        "xFrom": 880.4,
+        "xTo": 1073.0040649414063,
+        "y": 266.5
+      }
+    ]
+  },
+  "music": {
+    "url": "../jianchang/wind.mp3",
+    "sourceMember": "assets/bgm/wind.mp3",
+    "sha256": "608b165a453d429d3a9542411ad81e5954032cc1b0137eb537e5d7af7e31866c",
+    "byteLength": 124234
+  }
+}

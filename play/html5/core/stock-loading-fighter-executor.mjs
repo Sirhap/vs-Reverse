@@ -23,6 +23,7 @@ import { isVerifiedOriginalGarraAudio, getOriginalGarraAudioBuffers, ORIGINAL_GA
 import { isVerifiedOriginalGarraHitAudio, getOriginalGarraHitAudioBuffer } from "./original-garra-hit-audio.mjs";
 import { isVerifiedOriginalGarraEffects, readOriginalGarraEffectFrame } from "./original-garra-effects.mjs";
 import {isVerifiedOriginalMode40MuyecunPack} from "./original-mode40-muyecun-resources.mjs";
+import {isVerifiedOriginalMode40SenlinPack} from "./original-mode40-senlin-resources.mjs";
 import {isVerifiedOriginalMode40JianchangPack} from "./original-mode40-jianchang-resources.mjs";
 import {isVerifiedOriginalMode40LiuhunjiePack} from "./original-mode40-liuhunjie-resources.mjs";
 import { isVerifiedOriginalMode21XianshiPack } from "./original-mode21-xianshi-resources.mjs";
@@ -61,9 +62,10 @@ const rukiaBgmLineup=Object.freeze([Object.freeze({id:"rukia",url:"assets/bgm/bl
 const stageLineup=file=>Object.freeze([...cityLineup.slice(0,2),Object.freeze({id:"map",url:"assets/bgm/"+file+".mp3",rate:1})]);
 const villageLineup=stageLineup("village"),windLineup=stageLineup("wind");
 // Training Rukia's currently verified host is Xianshi-only; never admit it on the second map until tested.
+const windStage=id=>id==="jianchang"||id==="senlin";
 const villageStage=id=>id==="liuhunjie"||id==="muyecun";
-const playableMap=(id,mode,p1)=>mode===20?id==="muyecun":id==="xianshi"||(mode===40&&p1==="ichigo"&&(villageStage(id)||id==="jianchang"));
-const mapVerified=p=>isVerifiedOriginalMode40JianchangPack(p)||isVerifiedOriginalMode21XianshiPack(p)||isVerifiedOriginalMode40LiuhunjiePack(p)||isVerifiedOriginalMode40MuyecunPack(p);
+const playableMap=(id,mode,p1)=>mode===20?id==="muyecun":id==="xianshi"||(mode===40&&p1==="ichigo"&&(villageStage(id)||windStage(id)));
+const mapVerified=p=>isVerifiedOriginalMode40SenlinPack(p)||isVerifiedOriginalMode40JianchangPack(p)||isVerifiedOriginalMode21XianshiPack(p)||isVerifiedOriginalMode40LiuhunjiePack(p)||isVerifiedOriginalMode40MuyecunPack(p);
 const garraRoles=Object.freeze(["actor-timeline","detached-attacker","actor-and-effect-audio","type5-contact-audio","portal-and-hit-effects","common-bisha"]);
 const konRoles=Object.freeze(["actor-timeline","actor-and-effect-audio","portal-and-bisha","owner-power-effects"]);
 const fixedSeatIdentity=Object.freeze({1:"ichigo",2:"naruto"});
@@ -168,7 +170,7 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
   let active=null,stopped=null,queueTotal=null,fighterDispatched=0,assistDispatched=0,mapDispatched=0;
   let bgmDispatched=0,bgmTracksDispatched=0,claimed=false;
   const admittedFighter=job=>mode===20?job.id===(job.seat===1?mission.p1.fighter:mission.p2.fighter):job.id===fixedSeatIdentity[job.seat]||(mode===40&&job.seat===1&&job.id==="rukia");
-  const soundLineup=()=>receipts[0]?.id==="rukia"?rukiaBgmLineup:mode===40&&receipts[4]?.id==="jianchang"?windLineup:villageStage(receipts[4]?.id)?villageLineup:cityLineup;
+  const soundLineup=()=>receipts[0]?.id==="rukia"?rukiaBgmLineup:mode===40&&windStage(receipts[4]?.id)?windLineup:villageStage(receipts[4]?.id)?villageLineup:cityLineup;
   // Leave unrelated mode/map sound selection intact; only a signed first-stage candidate differs.
   const encounterSoundLineup=()=>{
     const id=receipts[1]?.id;
