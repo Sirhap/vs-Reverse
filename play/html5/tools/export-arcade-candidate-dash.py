@@ -1,17 +1,18 @@
-"""Extract the two original first-form ground dash timelines, body markers and tinted shadow cells."""
+"""Extract original first-form ground dash timelines, body markers and tinted shadow cells."""
 import json, math, runpy, sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from PIL import Image
 T=runpy.run_path(str(Path(__file__).with_name("export-stock-title-menu.py")))
 J=T["_SPRITES"];W=runpy.run_path(str(Path(__file__).with_name("export-stock-walk.py")))
-cfg={"sakura":("8e8c07a5ac4a2fb9ba2f516e792d4993456cd0f66cb52361498da8c8c8a22099",629,28,29,40,43,(150,0,150),14,13,-464),
-     "sasuke":("381e2c4555b64aba45d3b3bfe2074e3f6799ec984c4eba0a9ac6144f5d23a105",548,32,33,44,47,(28,99,207),6,5,-454)}
+cfg={"sakura":("8e8c07a5ac4a2fb9ba2f516e792d4993456cd0f66cb52361498da8c8c8a22099",629,28,29,40,43,(150,0,150),14,13,(65536,0,0,65582,-11,-464)),
+     "sasuke":("381e2c4555b64aba45d3b3bfe2074e3f6799ec984c4eba0a9ac6144f5d23a105",548,32,33,44,47,(28,99,207),6,5,(65536,0,0,65582,-11,-454)),
+     "lee":("0eb3cf57729b22d77e52e674e1889c631d992b2e702bf0d33276445e95a2b443",472,27,28,35,38,(0,200,0),42,41,(57943,0,0,56692,18,-401)),
+     "kakashi":("b99c838c6544afaa4edee34c50f8b27036f3cdd683ec6932fc43a8a8c5b8f958",642,28,29,36,39,(50,50,255),5,4,(65536,0,0,65536,-11,-464))}
 def run(raw,src,jar,id,dest):
-    pin,actor,start,launch,brake,end,color,marker,shape,oy=cfg[id]
+    pin,actor,start,launch,brake,end,color,marker,shape,outer=cfg[id]
     assert W["sha"](raw)==pin and W["sha"](jar.read_bytes())==T["FFDEC_SHA"]
     root=W["load_timeline"](raw);get=lambda kind,s:W["definition"](root,kind,s)
-    outer=(65536,0,0,65582,-11,oy)
     assert W["frame_states"](root,2)[1][1]=={1:(actor,outer,"mc")}
     states=J["tracked_frames"](W["tags"](get(39,actor),4),set(range(start,end)))
     keys=[];body=None;bm=[]
@@ -46,13 +47,13 @@ def run(raw,src,jar,id,dest):
         return bytes(c)
     sh,sw,shh,srs=W["build_atlas"]({s:(iw,ih,tint(p),index,off) for s,(iw,ih,p,index,off) in clips.items()})
     assert (sw,shh,srs)==(w,h,rs)
-    def pos(m,l,t):return [(outer[4]+m[4]+l)/20,(outer[5]+outer[3]/65536*(m[5]+t))/20]
+    def pos(m,l,t):return [(outer[4]+outer[0]/65536*(m[4]+l))/20,(outer[5]+outer[3]/65536*(m[5]+t))/20]
     rows=[]
     for sid,m in keys:
-        iw,ih,px,i,(l,t)=clips[sid];rows.append(dict(shape=sid,src=rs[sid],dest=[*pos(m,l,t),iw,ih*outer[3]/65536],pixels=W["sha"](px)))
+        iw,ih,px,i,(l,t)=clips[sid];rows.append(dict(shape=sid,src=rs[sid],dest=[*pos(m,l,t),iw if outer[0]==65536 else iw*outer[0]/65536,ih*outer[3]/65536],pixels=W["sha"](px)))
     files={"dash.png":png,"shadow.png":sh}
     manifest=dict(schema="bvn33-ground-dash/1",id=id,source=pin,actor=actor,first=start,launch=launch,brake=brake,idle=end,offset=color,
-        width=w,height=h,cells=rows,frames=bm,body=[*pos(body,0,0),1319*body[0]/65536/20,810*body[3]*outer[3]/65536**2/20],files={k:W["sha"](v) for k,v in files.items()})
+        width=w,height=h,cells=rows,frames=bm,body=[*pos(body,0,0),1319*body[0]*outer[0]/65536**2/20,810*body[3]*outer[3]/65536**2/20],files={k:W["sha"](v) for k,v in files.items()})
     dest.mkdir(parents=True,exist_ok=True)
     for n,b in files.items():(dest/n).write_bytes(b)
     b=(json.dumps(manifest,separators=(",",":"))+"\n").encode();(dest/"manifest.json").write_bytes(b);print(id,W["sha"](b),len(bm),len(rows))
