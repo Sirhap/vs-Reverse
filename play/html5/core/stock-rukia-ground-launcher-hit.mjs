@@ -13,13 +13,14 @@ function finish(set,data,log){
   return freeze({state,receipt:freeze({sourceFrame:state.frame,phase:state.phase,events:freeze(log)})});
 }
 export function makeStockRukiaGroundLauncher({type,isActive,sealOwner,attack,hitVO,effect,heavy,allowAirRepeat=false}){
-  const victims=new WeakSet(),contacts=new WeakMap(),received=new WeakSet(),recoils=new WeakMap();
-  const resumeAge=Math.round(hitVO.hurtTime/1000*30)+3+1; // HURT_FRAME_OFFSET=3, post-decrement.
+  const contacts=new WeakMap(),recoils=new WeakMap();
+  const matches=(c,v)=>contacts.has(c)&&(v===undefined||contacts.get(c)===v);
+  const reaction=makeStockNarutoLaunchedHurt({matches,hurtTime:hitVO.hurtTime,heavy});
   function resolve({attacker:a,victim:v,animationTick,opposingPair,counterContact}={}){
     if(!isActive(a)||animationTick!==true||opposingPair!==true||counterContact!==false||
       v?.fighterId!=="naruto"||v.actorSymbol!==737||v.alive!==true)return null;
     const ground=v.grounded===true&&v.y===stage.playerBottom&&v.inAir!==true;
-    const repeat=allowAirRepeat&&victims.has(v)&&v.phase==="hurt"&&v.inAir===true&&v.grounded===false;
+    const repeat=allowAirRepeat&&reaction.ownsVictim(v)&&v.phase==="hurt"&&v.inAir===true&&v.grounded===false;
     if(!(ground||repeat)||v.cachedBodyFrame!==v.frame||v.hitGap!==0||v.canBeHit!==true||
       v.allowLoseHP!==true||v.steel!==false||v.defending!==false||v.hurtOverride!==false||
       v.defenseRate!==1||v.flatDefense!==0||v.hpMax!==1000||!Number.isFinite(v.hp)||v.hp<=60||v.hp>v.hpMax)return null;
@@ -43,8 +44,13 @@ export function makeStockRukiaGroundLauncher({type,isActive,sealOwner,attack,hit
     recoils.delete(c);
     return sealOwner({...a,vec2X:-hitVO.hitx*a.facing*1.4,damping2X:.9});
   }
+  return freeze({resolve,wallRecoil,...reaction,isContact:matches});
+}
+// Each signed move binds its own receipts; #737 reaction physics is shared.
+export function makeStockNarutoLaunchedHurt({matches,hurtTime,heavy}){
+  const received=new WeakSet(),victims=new WeakSet(),resumeAge=Math.round(hurtTime/1000*30)+3+1;
   function begin(v,c){
-    if(!v||!contacts.has(c)||contacts.get(c)!==v||received.has(c))return null;
+    if(!v||!matches(c,v)||received.has(c))return null;
     received.add(c);
     return finish(victims,{...v,id:"naruto",hp:c.hpAfter,phase:"hurt",pose:"hurt",frame:1033,childFrame:null,
       actionState:21,actionLabel:"被打",hurtAge:0,hitGap:4,canBeHit:false,cachedBodyFrame:null,
@@ -89,5 +95,5 @@ export function makeStockRukiaGroundLauncher({type,isActive,sealOwner,attack,hit
     if(!isStockRukiaPushForTarget(push,v))return null;
     const s=freeze({...v,x:push.xB});if(victims.has(v))victims.add(s);return s;
   }
-  return freeze({resolve,wallRecoil,begin,step,withBodyPush,ownsVictim:v=>victims.has(v),isContact:h=>contacts.has(h)});
+  return freeze({begin,step,withBodyPush,ownsVictim:v=>victims.has(v)});
 }
