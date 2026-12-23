@@ -12,6 +12,9 @@ export const STOCK_JUMP_FRAMES = Object.freeze({
 export const STOCK_JUMP_PROFILES = Object.freeze({
   ichigo: Object.freeze({ frames: STOCK_JUMP_FRAMES, symbolId: 642, speed: 6, jumpPower: 15, jumpCapacity: 2 }),
   naruto: Object.freeze({ frames: STOCK_JUMP_FRAMES, symbolId: 737, speed: 8, jumpPower: 15, jumpCapacity: 2 }),
+  sakura: Object.freeze({ symbolId:629, speed:6, jumpPower:15, jumpCapacity:2, frames:Object.freeze({
+    idle:1, windup:48, launch:53, midair:58, fall:63, land:68, landIdleCallback:74,
+  }) }),
   sasuke: Object.freeze({ symbolId:548, speed:8, jumpPower:15, jumpCapacity:2, frames:Object.freeze({
     idle:1, windup:52, launch:57, midair:62, fall:67, land:72, landIdleCallback:78,
   }) }),
