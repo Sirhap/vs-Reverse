@@ -10,6 +10,9 @@ export const STOCK_JUMP_FRAMES = Object.freeze({
   idle: 1, windup: 54, launch: 59, midair: 64, fall: 69, land: 74, landIdleCallback: 79,
 });
 export const STOCK_JUMP_PROFILES = Object.freeze({
+  neji:Object.freeze({symbolId:539,speed:8,jumpPower:15,jumpCapacity:2,frames:Object.freeze({
+    idle:1,windup:45,launch:50,midair:55,fall:60,land:65,landIdleCallback:70,
+  })}),
   ichigo: Object.freeze({ frames: STOCK_JUMP_FRAMES, symbolId: 642, speed: 6, jumpPower: 15, jumpCapacity: 2 }),
   naruto: Object.freeze({ frames: STOCK_JUMP_FRAMES, symbolId: 737, speed: 8, jumpPower: 15, jumpCapacity: 2 }),
   kakashi: Object.freeze({symbolId:642,speed:10,jumpPower:16,jumpCapacity:2,frames:Object.freeze({
