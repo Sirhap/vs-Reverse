@@ -2,6 +2,8 @@
 // The authored SWF is not loaded or executed. All transforms refer to the signed trace.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 import {isOriginalStockRukiaGroundBisha} from "./original-stock-rukia-ground-bisha.mjs";
+import {isOriginalStockRukiaSuperBisha} from "./original-stock-rukia-super-bisha.mjs";
+const validFace=media=>isOriginalStockRukiaGroundBisha(media)||isOriginalStockRukiaSuperBisha(media);
 const dir=new URL("../assets/stock-bisha-cut-in/",import.meta.url);
 const manifestPin="88175024c36a35c8346f2743e07202a090cade2b4a092253e5f0029c8bef1ace";
 const assets=new WeakMap(),states=new WeakSet(),freeze=Object.freeze;
@@ -39,7 +41,7 @@ export function advanceStockBishaCutIn(s){
 function canvas(w,h){const c=new OffscreenCanvas(w,h);return c.getContext("2d",{willReadFrequently:true});}
 // Black on its own is intentional from terminal face frame 71 until endBisha.
 export function createStockBishaCutInPainter(pack,media){
-  if(!assets.has(pack)||!isOriginalStockRukiaGroundBisha(media))return null;
+  if(!assets.has(pack)||!validFace(media))return null;
   const raw=canvas(169,120),tint=canvas(169,120);raw.drawImage(media.face,0,0);
   const pixels=raw.getImageData(0,0,169,120),scratch=tint.createImageData(169,120);
   let key;
@@ -54,7 +56,7 @@ export function createStockBishaCutInPainter(pack,media){
     return tint.canvas;
   }
   return freeze({draw(ctx,s){
-    const a=assets.get(pack);if(!a||!isOriginalStockRukiaGroundBisha(media)||!states.has(s))return false;
+    const a=assets.get(pack);if(!a||!validFace(media)||!states.has(s))return false;
     ctx.save();try{
       ctx.globalCompositeOperation="source-over";ctx.globalAlpha=1;ctx.fillStyle="black";ctx.fillRect(0,0,800,600);
       if(s.frame===71)return true;

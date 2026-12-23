@@ -1,5 +1,5 @@
 // Playback of independently admitted original UI cues, not synthesized speech.
-export function createLocalRoundAudio(buffers, acceptedIds = [143, 150, 153, 156, 159, 165, 172], {getSfxGain} = {}) {
+export function createLocalRoundAudio(buffers, acceptedIds = [143, 150, 153, 156, 159, 165, 172], {getSfxGain,segments} = {}) {
   if (!buffers || !acceptedIds.every(id => buffers[id])) throw new TypeError("Original round AudioBuffers required");
   let context = null;
   let resuming = false;
@@ -18,7 +18,8 @@ export function createLocalRoundAudio(buffers, acceptedIds = [143, 150, 153, 156
     source.connect(gain).connect(context.destination);
     voices.set(source,id);
     source.onended=()=>{source.disconnect();gain.disconnect();voices.delete(source);closeWhenDrained();};
-    source.start();
+    const clip=segments?.[id];
+    if(clip)source.start(0,clip.offset,clip.duration);else source.start();
   }
   return {
     unlock() {

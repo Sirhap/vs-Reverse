@@ -1,3 +1,4 @@
+import {isStockRukiaSuperBishaHit} from "./stock-rukia-super-bisha-hit.mjs";
 import {isStockRukiaMode40J1Pair} from "./stock-rukia-naruto-practice.mjs";
 // Grounded #499 k1 vs the real #737 guard controller. No #642 contact is reused.
 import {XIANSHI_STAGE as stage,stageFloorHitTest} from "./xianshi-stage.mjs";
@@ -83,4 +84,10 @@ export function applyStockRukiaJ1GuardContact(v,c){
     hurtHold:broken?c.holdAnimation:12,hitGap:4,canBeHit:false,cachedBodyFrame:null,defenseActive:false,defenseHiting:false,isDefensing:false,
     defenseHit:broken?c.hitVO:null,defenseHold:0,guardAdvance:0,defenseDelay:0,recoveryDelay:0,
     vecX:broken?c.vectorX:c.hurtVelocity.x,vecY:0,dampingX:.1,dampingY:broken?0:.5});
+}
+
+// Reuse only the signed P2 controller, never a J1 receipt for a different hit.
+export function applyStockNarutoSuperBishaGuard(v,c){
+  if(!guards.has(v)||!isStockRukiaSuperBishaHit(c,v)||c.kind!=="block"||spent.has(c))return null;
+  const s=applyStockGuardContact(v,c);if(!s)return null;spent.add(c);return own(guards,s);
 }

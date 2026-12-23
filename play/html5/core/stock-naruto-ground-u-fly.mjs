@@ -1,3 +1,4 @@
+import {isStockRukiaSuperBishaHit} from "./stock-rukia-super-bisha-hit.mjs";
 // Original living #737 ordinary hurt-fly from the signed warm birth-position
 // #499 ground U / #642 neutral U projectile. Not heavy-down, KO or quick-wake.
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
@@ -61,6 +62,10 @@ export function beginStockNarutoUpUFly(target,contact){
 }
 export function beginStockNarutoGroundBishaFly(target,contact){
   if(!target||!isStockRukiaGroundBishaHit(contact,target)||consumed.has(contact))return null;
+  return startOrdinaryFly(target,contact);
+}
+export function beginStockNarutoSuperBishaFly(target,contact){
+  if(!isStockRukiaSuperBishaHit(contact,target)||contact.kind!=="hit"||contact.hitVO.id!=="cbs"||consumed.has(contact))return null;
   return startOrdinaryFly(target,contact);
 }
 function startOrdinaryFly(target,contact){

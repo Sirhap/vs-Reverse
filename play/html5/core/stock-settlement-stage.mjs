@@ -62,11 +62,7 @@ export function applyStockSettlementCameraCue(state, cue) {
   }
   if (state.scene !== "battle") return state;
   if (cue?.type === "camera-focus-winner" && (cue.seat === 1 || cue.seat === 2)) {
-    const zoom = STOCK_WINNER_CAMERA_ZOOM;
-    const camera = record(state.camera, {
-      zoom, tweenDivisor: div(state.fps),
-      targetRect: record(state.camera.targetRect, { width: SCREEN_W / zoom, height: SCREEN_H / zoom }),
-    });
+    const camera=beginStockSingleFocus(state.camera,state.fps);
     return record(state, { camera, focusSeat: cue.seat });
   }
   if (cue?.type === "start-next-round") {
@@ -82,6 +78,14 @@ export function applyStockSettlementCameraCue(state, cue) {
   return state;
 }
 
+export function beginStockSingleFocus(camera,fps=60){
+    const zoom = STOCK_WINNER_CAMERA_ZOOM;
+    return record(camera, {
+      zoom, tweenDivisor: div(gameFps(fps)),
+      targetRect: record(camera.targetRect, { width: SCREEN_W / zoom, height: SCREEN_H / zoom }),
+    });
+}
+
 const clamp = (value, lower, upper) => Math.min(Math.max(value, lower), upper);
 const toward = (old, next, divisor) => divisor > 1 ? old + (next - old) / divisor : next;
 
@@ -95,6 +99,10 @@ export function stepStockSettlementCamera(state, { p1, p2, paused = false } = {}
   const camera = state.camera;
   if (state.focusSeat === null) return record(state, { camera: stepBattleCamera(camera, p1, p2) });
   const point = state.focusSeat === 1 ? p1 : p2;
+  return record(state,{camera:stepStockSingleFocus(camera,point)});
+}
+
+export function stepStockSingleFocus(camera,point){
   if (!finitePoint(point)) throw new TypeError("winner's actual display anchor is required");
 
   const { zoom, offsetY, stageWidth, stageHeight, tweenDivisor } = camera;
@@ -111,9 +119,9 @@ export function stepStockSettlementCamera(state, { p1, p2, paused = false } = {}
     width: changed ? (SCREEN_W / scale + 1) >> 0 : camera.rect.width,
     height: changed ? (SCREEN_H / scale + 1) >> 0 : camera.rect.height,
   });
-  return record(state, { camera: record(camera, {
+  return record(camera, {
     targetRect: Object.freeze({ x, y, width, height }), rect, scale, applied: true,
-  }) });
+  });
 }
 
 export function createStockResultTransition({ fps = 60, enabled = true } = {}) {
