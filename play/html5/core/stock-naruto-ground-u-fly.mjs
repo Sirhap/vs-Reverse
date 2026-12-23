@@ -3,6 +3,7 @@
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
 import {isStockRukiaGroundUContact} from "./stock-rukia-ground-u-contact.mjs";
 import {isStockRukiaPushForTarget} from "./stock-rukia-body-pair.mjs";
+import {isStockRukiaGroundBishaHit} from "./stock-rukia-ground-bisha-hit.mjs";
 import {isStockRukiaUpUContact} from "./stock-rukia-up-u.mjs";
 import {isIchigoGroundUHit} from "./stock-ichigo-ground-u-hit.mjs";
 import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
@@ -56,6 +57,10 @@ export function applyStockNarutoFlyBodyPush(v,push){
 }
 export function beginStockNarutoUpUFly(target,contact){
   if(!target||!isStockRukiaUpUContact(contact,target)||consumed.has(contact))return null;
+  return startOrdinaryFly(target,contact);
+}
+export function beginStockNarutoGroundBishaFly(target,contact){
+  if(!target||!isStockRukiaGroundBishaHit(contact,target)||consumed.has(contact))return null;
   return startOrdinaryFly(target,contact);
 }
 function startOrdinaryFly(target,contact){

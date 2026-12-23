@@ -17,7 +17,7 @@ import {createBattleCamera} from "./game-camera.mjs";
 import {paintStagePlanes} from "./stage-paint.mjs";
 import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
 
-const usable=new Set(["KeyA","KeyD","KeyJ","KeyK","KeyW","KeyS","KeyU","Numpad1","ArrowDown"]);
+const usable=new Set(["KeyA","KeyD","KeyJ","KeyK","KeyW","KeyS","KeyU","KeyI","Numpad1","ArrowDown"]);
 const seat=(hp,qi,actionState)=>({hp,hpMax:1000,qi,actionState:actionState??0});
 function drawCell(ctx,actor,image,cell){
   ctx.save();
@@ -34,7 +34,7 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,pause,getMus
        !transferApi.isStockTrainingBattleBuildRequest(buildRequest)||buildRequest.resources!==resources||
        buildRequest.fighters.join(",")!=="rukia,naruto"||buildRequest.mapId!=="xianshi"||
        !ownsStockBattleLoadingReceipts(resources,loadingReceipts)||transfer.overlay.frame!==26)return false;
-    const {walk,guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,jump,hurt,cue,jumpFx,portrait}=resources.p1.rukia;
+    const {walk,guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,bisha,cutIn,jump,hurt,cue,jumpFx,portrait}=resources.p1.rukia;
     const hudPainter=createStockPracticeHudPainter(hudPack,portrait);
     if(!hudPainter)return false;
     let cover=transferApi.completeStockTrainingBattleBuild(transfer,buildRequest).state;
@@ -48,6 +48,9 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,pause,getMus
     let hud=null,menu=null,controller=null,menuPaint=null,confirmPaint=null,returned=false,mapMusic=null;
     const pauseAudio=createLocalRoundAudio(pause.voices,[223,224],{getSfxGain});
     const toggle=document.querySelector("[data-training-pause-toggle]");
+    const superButton=document.createElement("button");superButton.type="button";superButton.dataset.key="KeyI";
+    superButton.textContent="必杀";superButton.setAttribute("aria-label","一号地面必杀 I");
+    controls.querySelector('[data-key="KeyU"]').after(superButton);
     const oldLabel=canvas.getAttribute("aria-label"),buttons=[...controls.querySelectorAll("[data-key]")].map(el=>[el,el.hidden]);
     const downButton=controls.querySelector('[data-key="KeyS"]');
     const downLabel=downButton.getAttribute("aria-label"),downText=downButton.textContent;
@@ -71,11 +74,12 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,pause,getMus
       },
     };
     const opticalAreas=createStockFighterOpticalAreas();
-    function draw(camera,a,b,cell,image,drawFx,heavy,victimCell,drawBehind){
+    function draw(camera,a,b,cell,image,drawFx,heavy,victimCell,drawBehind,cinematic){
       ctx.clearRect(0,0,canvas.width,canvas.height);
       ctx.save();
       try{ctx.translate(heavy?.shakeX??0,heavy?.shakeY??0);
-      paintStagePlanes(ctx,{layers,camera,mapBottom:stage.bottom,actorAreas:opticalAreas([a,b]),drawActors(world){
+      cinematic?.drawBack(ctx);
+      paintStagePlanes(ctx,{mapVisible:!cinematic,layers,camera,mapBottom:stage.bottom,actorAreas:opticalAreas([a,b]),drawActors(world){
         drawBehind?.(world);
         if(cell.visible!==false)drawCell(world,a,image,cell);
         if(victimCell)drawCell(world,b,victimCell.image,victimCell.cell);
@@ -109,13 +113,13 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,pause,getMus
     }
     function teardown(){
       controller?.dispose();if(!returned)pauseAudio.destroy();
-      music.dispose();resources.dispose();controls.hidden=true;
+      music.dispose();resources.dispose();controls.hidden=true;superButton.remove();
       for(const [button,hidden] of buttons)button.hidden=hidden;
       downButton.setAttribute("aria-label",downLabel);downButton.textContent=downText;
       controls.removeAttribute("data-training-paused");canvas.removeAttribute("data-practice-pause");
       if(toggle)toggle.hidden=true;if(oldLabel)canvas.setAttribute("aria-label",oldLabel);
     }
-    const session=startRukiaNarutoPracticePreview({canvas,controls,camera,stand:walk,guard,guardMedia:resources.p2.guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,jump,rukiaHurt:hurt,cue,
+    const session=startRukiaNarutoPracticePreview({canvas,controls,camera,stand:walk,guard,guardMedia:resources.p2.guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,bisha,cutIn,commonEffects:resources.garra.common,jump,rukiaHurt:hurt,cue,
       effect:narutoFx,jumpFx,dispose:teardown,draw,training,getSfxGain});
     active=session;
     for(const [button] of buttons)button.hidden=!usable.has(button.dataset.key);

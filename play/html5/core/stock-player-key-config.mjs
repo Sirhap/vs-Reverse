@@ -58,7 +58,7 @@ export function stockControlBindings(players,seat,allowed,role="battle"){
   return Object.fromEntries(Object.keys(allowed).map(k=>{
     // KeyConfigVO.setKeys initializes selects to the factory attack once.
     // SET ALL changes ten scalar values but never changes selects.
-    const action=k==="assist"?"beckons":k;
+    const action=k==="assist"?"beckons":k==="super"?"superKill":k;
     const id=role==="select"&&k==="attack"?factory[seat].attack:config[action];
     const info=stockKeyInfo(id);if(!info)throw new TypeError("Unknown action "+k);
     return [k,info.code];

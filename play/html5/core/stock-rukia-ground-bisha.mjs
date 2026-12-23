@@ -1,5 +1,7 @@
-// Isolated first-form #499 ground 必杀 ('I') state. No default input binding:
-// the stage still needs the native #926 cut-in, hit arbitration and victim.
+// First-form #499 ground 必杀. Input priority and the actual stage pause live in
+// the owning Mode40 encounter; this reducer never advances the victim clock.
+import {readStockRukiaBishaWallKick} from "./stock-rukia-ground-bisha-hit.mjs";
+import {readStockRukiaPush} from "./stock-rukia-body-pair.mjs";
 import {readStockRukiaWalkBody} from "./stock-rukia-walk.mjs";
 import {isStockRukiaJ3Action} from "./stock-rukia-j3.mjs";
 import {ownsStockRukiaDownJGrant} from "./stock-rukia-down-j.mjs";
@@ -16,7 +18,7 @@ const emit=(s,events)=>freeze({state:own(s),receipt:freeze({sourceFrame:s.frame,
 const floor=(x,y)=>y===stage.playerBottom||stage.floors.some(f=>f.y===y&&stageFloorHitTest(f,x,y,5));
 const damp=(v,rate)=>Math.sign(v)*Math.max(0,Math.abs(v)-rate);
 function animate(s,e){
-  const f=++s.frame;
+  const f=++s.frame;s.bodyWarm=(f<546||f>=592)&&f<626;
   if(f===547){s.casterOnly=true;e.push(event("bisha-start",f,{sound:8,face:"bsface1",focusOne:false}));}
   if(f===554)e.push(event("swing",f,{sound:284}));
   if(f===592){s.casterOnly=false;e.push(event("bisha-end",f),event("swing",f,{sound:285}));}
@@ -40,10 +42,17 @@ export function enterStockRukiaGroundBisha(prior,held={},{
   }
   const v2=prior.vec2X??0;
   const s={id:"rukia",fighterId:"rukia",actorSymbol:499,x:x+(prior.vecX+v2)*speedPlus,y:prior.y,facing:prior.facing,
-    vecX:0,vec2X:damp(v2,.9*speedPlus/.5),dampingX:0,phase:"ground-bisha",pose:"ground-bisha",frame:543,
+    vecX:0,bodyWarm:false,vec2X:damp(v2,.9*speedPlus/.5),dampingX:0,phase:"ground-bisha",pose:"ground-bisha",frame:543,
     actionLabel:"必杀",actionState:12,from,qi:qi-100,casterOnly:false};
   const events=[event("bisha-request",543,{from,grantFrame:prior.frame,qiBefore:qi,qiAfter:s.qi})];
   if(animation)animate(s,events);return emit(s,events);
+}
+export function applyStockRukiaBishaWallKick(a,c){
+  const kick=readStockRukiaBishaWallKick(c,a);return kick===null?a:own({...a,vec2X:kick});
+}
+export function pushStockRukiaBishaPair(a,b,options){
+  if(!owned.has(a)||!a.bodyWarm)return null;
+  const push=readStockRukiaPush(a,b,options);return push?freeze({p1:own({...a,x:push.xA}),push}):null;
 }
 export function readStockRukiaBishaMarker(s){
   return owned.has(s)&&s.phase==="ground-bisha"&&!s.casterOnly?markers.get(s.frame)??null:null;

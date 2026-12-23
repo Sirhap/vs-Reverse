@@ -7,7 +7,7 @@ export const LOCAL_DUEL_KEYS = Object.freeze([
   Object.freeze({ up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight",
     attack: "Numpad1", jump: "Numpad2" }),
 ]);
-export function bindLocalDuelInput(target, { touch, enabled = () => true, p1Assist = false, p2Assist = false,allowP2 = true,p1Skill = false,dashSeat = null,keyPlayers=loadStockPlayerKeys(),inputRole="battle" } = {}) {
+export function bindLocalDuelInput(target, { touch, enabled = () => true, p1Assist = false, p2Assist = false,allowP2 = true,p1Skill = false,p1Super = false,dashSeat = null,keyPlayers=loadStockPlayerKeys(),inputRole="battle" } = {}) {
   const virtual=[p1Assist||p1Skill?{...LOCAL_DUEL_KEYS[0],...(p1Assist?{assist:"KeyO"}:{}),
     ...(p1Skill?{skill:"KeyU"}:{})}:LOCAL_DUEL_KEYS[0],
     allowP2?(p2Assist?{...LOCAL_DUEL_KEYS[1],assist:"Numpad6"}:LOCAL_DUEL_KEYS[1]):{}];
@@ -18,6 +18,7 @@ export function bindLocalDuelInput(target, { touch, enabled = () => true, p1Assi
     const i=dashSeat==="p1"?0:1;
     virtual[i]={...virtual[i],dash:virtualDash};
   }
+  if(p1Super)virtual[0]={...virtual[0],super:"KeyI"};
   const mappings=virtual.map((m,i)=>stockControlBindings(keyPlayers,i+1,m,inputRole));
   const dashCode=virtualDash?mappings[dashSeat==="p1"?0:1].dash:null;
   const activeCodes=new Set(mappings.flatMap(Object.values));
