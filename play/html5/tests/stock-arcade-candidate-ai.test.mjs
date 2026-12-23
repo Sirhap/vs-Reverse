@@ -34,8 +34,18 @@ test("walking grants, stage-bottom and unsupported inputs: no RNG is consumed ou
   const a=fixture("sakura",220,{0:0});Object.assign(a.cpu,{pose:"walk",frame:23});a.moveFrame=60;
   const r=sample(a);assert.equal(r.action,"dash");assert.equal(r.draws.length,13);assert.equal(r.nextMoveFrame,60);
   assert.deepEqual(r.draws.map(d=>d.key),["dash","attack","skill2","zhao1","zhao3","catch1","catch2","assist","move","jump","jumpDown","downJump","defense"]);
-  for(const edit of [f=>f.level=2,f=>f.otherTargets=1,f=>f.cpu.qi=100,f=>f.target.pose="hurt",f=>f.cpu.isTouchBottom=false,
+  for(const edit of [f=>f.level=2,f=>f.otherTargets=1,f=>f.cpu.qi=301,f=>f.target.pose="hurt",f=>f.cpu.isTouchBottom=false,
     f=>Object.assign(f.cpu,{id:"sasuke",actorSymbol:629}),f=>Object.assign(f.cpu,{pose:"walk",frame:24})]){
     const f=fixture("sakura",50);f.rng=()=>assert.fail("must not consume RNG");edit(f);assert.equal(sample(f),null);
   }
+});
+
+test("FighterAILogic action order, real super costs and Sakura's unmatched sbsmian",()=>{
+ for(const id of ["sasuke","sakura"]){
+  const f=fixture(id,25,{7:0,8:0});f.cpu.qi=100;const result=sample(f);
+  assert.deepEqual(result.draws.slice(7,9).map(r=>r.key),["bisha","bishaUp"]);
+  assert.equal(result.inRange.bishaUp,id==="sasuke");assert.equal(result.action,id==="sasuke"?"bishaUp":"bisha");
+  const g=fixture(id,25);g.cpu.qi=99.999;assert(!sample(g).draws.some(r=>r.key.startsWith("bisha")));
+  const i=fixture(id,25);i.cpu.qi=300;assert.equal(sample(i).draws.filter(r=>r.key.startsWith("bisha")).length,3);
+ }
 });

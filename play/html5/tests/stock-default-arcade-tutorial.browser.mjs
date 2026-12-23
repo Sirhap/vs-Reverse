@@ -4,6 +4,7 @@ import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["localhost","127.0.0.1"].includes(url.hostname)&&!url.search&&!url.hash);
 const sample=process.env.BVN_ARCADE_TEST_DRAW;
+const seriesTrial=process.env.BVN_CANDIDATE_SERIES;
 const combat=process.env.BVN_ARCADE_COMBAT??"live";
 const natural=process.env.BVN_ARCADE_NATURAL==="1";
 const bad=process.env.BVN_ARCADE_BAD??"",ninja=process.env.BVN_ARCADE_NINJA==="1",browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
@@ -44,7 +45,7 @@ try{
    w=await wait(w=>w.s.stage==="assist"&&w.s.inputReady,"only P1 assist");const id=ninja?"naruto":"ichigo";assert.deepEqual(w.s.fighterChoices,[id]);assert(w.s.seats[1].hidden);
    // Optional deterministic draw (test only, not injected into production). All other randomness is untouched.
    if(process.env.BVN_ARCADE_LIFE==="2")await p.evaluate(()=>{localStorage.setItem("bvn33-native-fighter-life","2");localStorage.setItem("bvn33-native-fight-time","30");});
-   if(["cpu","player","time"].includes(combat))await p.evaluate(()=>{localStorage.setItem("bvn33-native-fighter-life","0.5");localStorage.setItem("bvn33-native-fight-time","30");});
+   if(seriesTrial||["cpu","player","time"].includes(combat))await p.evaluate(()=>{localStorage.setItem("bvn33-native-fighter-life","0.5");localStorage.setItem("bvn33-native-fight-time","30");});
    if(combat==="high")await p.evaluate(()=>localStorage.setItem("bvn33-native-com-level","3"));
    if(["cpu","player","dash","time"].includes(combat))await p.evaluate(c=>{
      const native=Math.random;Math.random=()=>{if(!Error().stack.includes("stock-arcade-level1-neutral"))return native();
@@ -52,8 +53,8 @@ try{
        const r=window.bvnLocalDuelEvidence?.rows.at(-1);return r&&r.p2.actionState===0&&Math.abs(r.p1.x-r.p2.x)<190?.04:.9;};
    },combat);
    const trial=process.env.BVN_CANDIDATE_TRIAL;
-   if(trial)await p.evaluate(t=>{const normal=Math.random;Math.random=()=>{if(!Error().stack.includes("stock-arcade-candidate-ai"))return normal();
-     const g=window.bvnStockCandidateIntro?.ground;return t==="cpu"&&g&&["walk","idle"].includes(g.p2.pose)&&Math.abs(g.p1.x-g.p2.x)<115?.04:.95;};},trial);
+   if(trial||seriesTrial)await p.evaluate(t=>{const normal=Math.random;Math.random=()=>{if(!Error().stack.includes("stock-arcade-candidate-ai"))return normal();
+     const g=window.bvnStockCandidateIntro?.ground;return (t==="cpu"||t==="lose-time"&&(!g?.contacts?.some(h=>h.round===g.round)))&&g&&["walk","idle"].includes(g.p2.pose)&&Math.abs(g.p1.x-g.p2.x)<115?.04:.95;};},trial??seriesTrial);
    const musicDraw=process.env.BVN_ARCADE_MUSIC_DRAW;
    if(musicDraw!=null)await p.evaluate(d=>{const normal=Math.random;Math.random=()=>{if(!Error().stack.includes("stock-arcade-candidate-intro"))return normal();Math.random=normal;return Number(d);};},musicDraw);
    if(sample!=null)await p.evaluate(d=>{const normal=Math.random;Math.random=()=>{if(!Error().stack.includes("initSingle"))return normal();Math.random=normal;return Number(d);};},sample);
@@ -191,7 +192,7 @@ try{
       assert.deepEqual(s.cast.map(a=>a.id),["ichigo",mission.p2.fighter]);assert(s.finished&&s.hud&&s.opening&&(combat==="high"?!s.playable:s.ground));
       assert.deepEqual(s.events.filter(e=>e.type==="intro-idle").map(e=>[e.id,e.sourceFrame,e.idleChildFrame]),[["ichigo",922,3],[mission.p2.fighter,mission.p2.fighter==="sakura"?1078:950,3]]);
       assert.deepEqual(s.events.filter(e=>e.type==="intro-sound").map(e=>[e.frame,e.samples]),mission.p2.fighter==="sakura"?[[871,49737],[1022,41472]]:[[871,49737]]);
-      assert.equal(s.clock,60);assert.deepEqual(s.cast.map(a=>a.y),[570,570]);if(mission.p2.fighter==="sasuke")assert.equal(s.music,"sasuke");else if(musicDraw!=null)assert.equal(s.music,Number(musicDraw)>.7?"map":"sakura");
+      assert.equal(s.clock,seriesTrial?30:60);assert.deepEqual(s.cast.map(a=>a.y),[570,570]);if(mission.p2.fighter==="sasuke")assert.equal(s.music,"sasuke");else if(musicDraw!=null)assert.equal(s.music,Number(musicDraw)>.7?"map":"sakura");
       console.log(JSON.stringify({id:s.id,events:s.events,music:s.music,hud:s.hud,playable:s.playable}));
       assert.deepEqual(r.slice(0,5).map(x=>x.id),["ichigo",mission.p2.fighter,"kon","sai","muyecun"]);
       assert.deepEqual(r[1].roles,["idle","walk","first-j","intro","faces"]);
@@ -217,6 +218,31 @@ try{
         assert(g.contacts.length>=2&&g.steps.length&&g.time<60);const side=trial==="player"?"p1":"p2";assert(g.contacts.every(h=>h.attacker===side));
         assert.equal(g[trial==="player"?"p2":"p1"].hp,1000-g.contacts.length*(trial==="player"?40:mission.p2.fighter==="sakura"?30:20));
         assert.equal(g.score,trial==="player"?g.contacts.length*32:0);console.log(JSON.stringify({trial,enemy:g.id,hits:g.contacts,steps:g.steps,time:g.time,score:g.score}));
+      }
+      if(seriesTrial){
+        assert(s.playable);let hold=false,dir=false,round=0;const phases=new Set(),rounds=new Set();
+        for(let i=0;i<8500;i++){
+          const a=(await read()).a;if(a.phase==="candidate-combat-boundary")throw Error("unexpected live boundary "+JSON.stringify(await p.evaluate(()=>window.bvnStockCandidateIntro.ground)));
+          if(["winner","continue","winner-unavailable","continue-unavailable"].includes(a.phase))break;
+          if(a.phase!=="candidate-active"){await p.clock.runFor(160);await sleep(3);continue;}
+          const g=await p.evaluate(()=>window.bvnStockCandidateIntro.ground);
+          if(!g)throw Error("missing live ground");rounds.add(g.round);phases.add(g.settle.phase+":"+g.phase);
+          if(seriesTrial==="player"&&g.phase==="battle"&&!g.settle.nextRound?.starting){
+            const dx=Math.abs(g.p1.x-g.p2.x),walk=g.p1.pose!=="attack"&&dx>=47;
+            if(walk&&!dir){await p.keyboard.down("d");dir=true;}else if(!walk&&dir){await p.keyboard.up("d");dir=false;}
+            const press=!walk&&g.p1.pose==="idle"&&g.p2.pose==="idle"&&dx<47;
+            if(press&&!hold){await p.keyboard.down("j");hold=true;}else if(!press&&hold){await p.keyboard.up("j");hold=false;}
+          }else{if(hold){await p.keyboard.up("j");hold=false;}if(dir){await p.keyboard.up("d");dir=false;}}
+          await p.clock.runFor(g.phase==="battle"&&seriesTrial==="player"?34:200);
+        }
+        w=await read();const won=seriesTrial==="player";assert.equal(w.a.phase,won?(bad==="winner"?"winner-unavailable":"winner"):(bad==="continue"?"continue-unavailable":"continue"),JSON.stringify(w.a));assert.deepEqual([w.a.series.winner,w.a.series[won?"p1Wins":"p2Wins"]],[won?1:2,2]);assert.equal(w.a.series.cause,seriesTrial==="lose-time"?"time-over":"ko");assert(rounds.has(1)&&rounds.has(2));assert.equal(w.a.mission.p2.fighter,mission.p2.fighter);
+        console.log(JSON.stringify({seriesTrial,enemy:mission.p2.fighter,phase:w.a.phase,receipt:w.a.series,score:w.a.mission.score,phases:[...phases]}));homeReturned=true;
+        if(bad){assert(w.notice.includes("校验"));assert.equal(w.a.mission.index,0);}
+        else if(won){
+         assert.equal(w.a.mission.score,32832);await wait(r=>r.a.winner?.frame===92,"true candidate Winner F92");await tap(398,550);
+         w=await wait(r=>r.a.phase==="next-stage-boundary","unreplaced stage 2");assert.equal(w.a.mission.score,36832);assert.deepEqual(w.a.mission.enemyPool,["kakashi","lee","neji"]);assert(w.a.mission.enemyPool.includes(w.a.mission.p2.fighter));assert.equal(w.a.winner.loading.completed,1);assert.equal(w.a.winner.loading.job,w.a.mission.p2.fighter);
+        }else{await wait(r=>r.a.continue?.frame===50,"true candidate loss F50");await p.keyboard.press("j");w=await wait(r=>r.a.phase==="reselect"&&r.s.stage==="fighter"&&r.s.inputReady,"original F124 reselect");assert.equal(w.a.mission.score,0);}
+
       }
       if((await read()).a.phase==="candidate-active"){
         await p.keyboard.down("k");w=await wait(w=>w.a.phase==="candidate-combat-boundary","real unported floor input refuses");await p.keyboard.up("k");

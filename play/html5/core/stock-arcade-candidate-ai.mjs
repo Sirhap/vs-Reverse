@@ -1,4 +1,4 @@
-// Grounded neutral first-form CPU vs standing base Ichigo, zero-to-subsuper Qi.
+// Grounded neutral first-form CPU vs standing base Ichigo, on the original Level 1 and signed first-form ranges.
 // Reports an original command or an explicit unsupported action. Does not start a game.
 import {source} from "./original-arcade-candidate-ai-data.mjs";
 import {readIchigoNarutoJ1TargetBody} from "./stock-naruto-j.mjs";
@@ -8,6 +8,7 @@ const point=([a,b,c,d,tx,ty],[x,y])=>[tx+(a*x+c*y)/65536,ty+(b*x+d*y)/65536];
 for(const [id,role] of Object.entries(source)){
   const all={};
   for(const [key,g] of Object.entries(role.skills)){
+    if(g.matrix===null){all[key]=f({frame:g.frame,breaks:g.breaks,body:null});continue;}
     // MovieClip.getBounds(_fighterDisplay): child marker -> AImain -> F2 mc.
     const pts=[[0,0],[1319,0],[1319,810],[0,810]].map(p=>point(role.outer,point(role.inner,point(g.matrix,p))).map(q=>q/20));
     const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);const x=Math.min(...xs),y=Math.min(...ys);
@@ -28,7 +29,7 @@ export function sampleArcadeCandidateNeutral({level,cpu,target,moveFrame,otherTa
   const role=roles.get(cpu?.id),isS=cpu?.id==="sakura";
   if(level!==1||!role||cpu.actorSymbol!==source[cpu.id].actor||!base(cpu)||!base(target)||target.id!=="ichigo"||target.actorSymbol!==642||
      !targetBodyFrame(target)||typeof target.isAllowBeHit!=="boolean"||cpu.isTouchBottom!==true||cpu.y!==target.y||
-     !(Number.isFinite(cpu.qi)&&cpu.qi>=0&&cpu.qi<100&&Number.isFinite(cpu.energy)&&cpu.energy>=0)||
+     !(Number.isFinite(cpu.qi)&&cpu.qi>=0&&cpu.qi<=300&&Number.isFinite(cpu.energy)&&cpu.energy>=0)||
      !Number.isInteger(moveFrame)||moveFrame<0||moveFrame>60||otherTargets!==0||typeof defenseWasHeld!=="boolean"||typeof rng!=="function")return null;
   const cid=cpu.pose==="hurt"?cpu.retainedGrant:cpu.pose;
   const free=cid==="idle"||cid==="walk",j1=cid==="j1",at=cpu.frame;
@@ -38,7 +39,7 @@ export function sampleArcadeCandidateNeutral({level,cpu,target,moveFrame,otherTa
   const cache=Object.hasOwn(target,"cachedBodyFrame")?target.cachedBodyFrame:target.frame;
   const local=cache===target.frame?readIchigoNarutoJ1TargetBody(target.frame):null;
   const targetBody=local?world(local,target):null,draws=[],inRange={};
-  for(const [k,g] of Object.entries(role))inRange[k]=!!intersectStockBodies(world(g.body,cpu),targetBody);
+  for(const [k,g] of Object.entries(role))inRange[k]=!!g.body&&!!intersectStockBodies(world(g.body,cpu),targetBody);
   const sample=(key,threshold)=>{const roll=rng();if(typeof roll!=="number"||!(roll>=0&&roll<1))throw RangeError("Unexpected AI draw");
     const pass=roll*10<threshold;draws.push(f({key,threshold,roll,pass}));return pass;};
   const targJ=target.actionState===10,targHurt=target.actionState===21,cont=cpu.actionState===10;
@@ -48,6 +49,11 @@ export function sampleArcadeCandidateNeutral({level,cpu,target,moveFrame,otherTa
   const attack=(free||follow)&&target.isAllowBeHit&&sample("attack",cont&&!targJ?1:.5)&&(cont||inRange.attack),grants=new Set();
   const available=free?(cid==="walk"?moving:stationary):isS&&follow?["zhao1"]:[];
   for(const k of available)if(sample(k,targJ?0:role[k].breaks?(cont?.1:0):(cont?0:.1))&&target.isAllowBeHit&&inRange[k])grants.add(k);
+  const supers=free?["bisha","bishaUp",...(cid==="idle"?["bishaSuper"]:[])]:!isS&&follow?["bisha"]:[];
+  for(const k of supers)if(cpu.qi>=(k==="bishaSuper"?300:100)){
+    const prob=targJ?0:role[k].breaks?(cont?0:.1):targHurt?.2:(cont?0:.2);
+    if(sample(k,prob)&&target.isAllowBeHit&&inRange[k])grants.add(k);
+  }
   if(!targHurt){sample("catch1",0);sample("catch2",0);}sample("assist",0);
   const pursue=moveFrame<60||sample("move",targJ?2:3);
   let left=pursue&&cpu.x>target.x+40,right=pursue&&cpu.x<target.x-40;
@@ -55,7 +61,9 @@ export function sampleArcadeCandidateNeutral({level,cpu,target,moveFrame,otherTa
   if(!left&&!right&&cpu.facing===target.facing){left=cpu.x>target.x;right=!left;}
   const jump=sample("jump",cont?(targHurt?0:1):.01);sample("jumpDown",.01);sample("downJump",0);
   const defense=(defenseWasHeld&&sample("heldDefense",targHurt?0:targJ?10:2))||sample("defense",targJ?.5:0);
-  const action=cpu.pose==="hurt"?"hurt":(["skill2","skill1","zhao3","zhao2",...(attack?["attack"]:[]),"zhao1"].find(k=>k==="attack"||grants.has(k))??
+  if(cpu.pose==="hurt"&&cpu.qi>=150&&cpu.hp<=cpu.hpMax*.6)sample("specialSkill",0);
+  if(cpu.qi>=200&&cpu.actionState===10&&dist<=80)sample("ghostStep",0);
+  const action=cpu.pose==="hurt"?"hurt":(["bishaSuper","bishaUp","bisha","skill2","skill1","zhao3","zhao2",...(attack?["attack"]:[]),"zhao1"].find(k=>k==="attack"||grants.has(k))??
     (j1?"j1":defense?"defense":dash?"dash":jump?"jump":left||right?"walk":"idle"));
   return f({id:cpu.id,action:action==="attack"&&j1?"follow-j":action,frame:role[action]?.frame??null,nextMoveFrame,left,right,defense,inRange:f(inRange),draws:f(draws)});
 }

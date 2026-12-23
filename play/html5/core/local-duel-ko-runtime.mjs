@@ -11,7 +11,7 @@ import {resolveXianshiStage,DEFAULT_STAGE_SPEED_PLUS} from "./xianshi-stage.mjs"
 
 /** Narrow presentation owner. Reads only admitted lethal contact and original
  * actor/cue output; normal local play never touches this controller. */
-export function createLocalKoRuntime({fx,cardArt,audio,candidateEntry=null,playCandidateBuffer=null,getsuga=null,schedule=(callback,ms)=>setTimeout(callback,ms),now=()=>performance.now(),random=Math.random}) {
+export function createLocalKoRuntime({fx,cardArt,audio,candidateEntry=null,playCandidateBuffer=null,advanceCandidateWinner=null,getsuga=null,schedule=(callback,ms)=>setTimeout(callback,ms),now=()=>performance.now(),random=Math.random}) {
   let ui=null, death=null, impactTick=null, resumed=0, shine=0, effects=[], frames=null;
   let cue=null, floorShake=0, shiftY=0, generation=0;
   let zhao=false,zhaoFx=null,stepWinner=null;
@@ -157,7 +157,8 @@ export function createLocalKoRuntime({fx,cardArt,audio,candidateEntry=null,playC
       if(death.phase==="dead")vecX=0;
       const actor={...fixed,x,y,renderX:x,renderY:y,vecX,frame:death.frame,actionState:death.actionState,
         alive:false,pose:"ko-hurt",phase:death.phase,hitGap:Math.max(0,4-death.age)};
-      return {state:{...state,[slot]:actor},cardCompleted,worldRan:true};
+      const winnerSlot=seat===1?"p2":"p1",winner=death.candidateEntry&&advanceCandidateWinner?advanceCandidateWinner(state[winnerSlot],actor,{animation:ownAnimation,camera,outerTick:state.outerTick,actionEnabled:false}):null;
+      return {state:{...state,...(winner?{[winnerSlot]:winner}:{}),[slot]:actor},cardCompleted,worldRan:true};
     },
     shiftX:()=>zhao?zhaoFx.shiftX():0,
     shiftY:()=>zhao?zhaoFx.shiftY():type5?fatalTrack.shiftY():shiftY,

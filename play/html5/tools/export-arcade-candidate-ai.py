@@ -12,7 +12,8 @@ roles={"sakura":("8e8c07a5ac4a2fb9ba2f516e792d4993456cd0f66cb52361498da8c8c8a220
        "sasuke":("381e2c4555b64aba45d3b3bfe2074e3f6799ec984c4eba0a9ac6144f5d23a105",548,7,6,5)}
 skills={"attack":("砍1","kanmian","k1"),"skill1":("砍技1","kj1mian","kj1"),
         "skill2":("砍技2","kj2mian","kj2"),"zhao1":("招1","zh1mian","zh1"),
-        "zhao2":("招2","zh2mian","zh2"),"zhao3":("招3","zh3mian","zh3")}
+        "zhao2":("招2","zh2mian","zh2"),"zhao3":("招3","zh3mian","zh3"),
+        "bisha":("必杀","bsmian","bs"),"bishaUp":("上必杀","sbsmian","sbs"),"bishaSuper":("超必杀","cbsmian","cbs")}
 def export(directory,jar):
     assert W["sha"](jar.read_bytes())==FF
     outputs={}
@@ -39,8 +40,10 @@ def export(directory,jar):
         hits={k:re.search(r'"isBreakDef":(true|false)',b).group(1)=="true"
               for k,b in re.findall(r'this.defineAction\("([^"]+)",\{(.*?)\}\);',frame2,re.S)}
         assert len(hits)>=20
+        assert {m for _,m,_ in skills.values() if m not in nameToMx}==({"sbsmian"} if id=="sakura" else set())
+        if id=="sakura":assert "absmian" in nameToMx  # author's actual name; do not alias to original sbsmian lookup
         outputs[id]=dict(actor=actor,outer=outer,inner=inner,
-                         skills={k:dict(frame=labels[label],matrix=nameToMx[m],breaks=any(v for name,v in hits.items() if prefix in name))
+                         skills={k:dict(frame=labels[label],matrix=nameToMx.get(m),breaks=any(v for name,v in hits.items() if prefix in name))
                                  for k,(label,m,prefix) in skills.items()})
     return "// Generated from original first-form AImain F2 / MainTimeline F2. Private runtime data.\nconst freeze=o=>{if(o&&typeof o===\"object\"){Object.values(o).forEach(freeze);Object.freeze(o);}return o;};\nexport const source=freeze("+json.dumps(outputs,separators=(",",":"))+");\n"
 

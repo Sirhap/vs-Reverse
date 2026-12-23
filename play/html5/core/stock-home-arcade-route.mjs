@@ -101,7 +101,7 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
           const pick={...choice,aiLevel:loadStockCpuLevel(()=>globalThis.localStorage),keyMode:1};
           mission=reselect?resumeStockArcadeSelection(reselect,pick):createStockSingleArcade(catalog,pick);phase="mission-boundary";
           if(isStockArcadeNarutoFirstStage(mission)||isStockArcadeCandidateFirstStage(mission)){
-            if(laneLoading){if(isStockArcadeNarutoFirstStage(mission)){post.prepare();winner.prepare();}phase="loading";return mission;}
+            if(laneLoading){post.prepare();winner.prepare();phase="loading";return mission;}
             phase="loading-failed";boundary("首关加载画面未通过校验，未进入战斗。");return;
           }
           const name=(grid,id)=>grid.slots.find(t=>t.id===id)?.name??id;
