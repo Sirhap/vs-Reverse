@@ -107,7 +107,8 @@ try{
         if(["cpu","player","time"].includes(combat)){
           assert.equal(w.a.phase,combat==="cpu"?"continue":"winner");assert.equal(w.a.series.winner,combat==="cpu"?2:1);
           assert.equal(w.a.series.cause,combat==="time"?"time-over":"ko");assert(hits.size>=2&&clocks.size>1);
-          assert.equal(w.a.series.completedRound,2);assert.equal(w.a.mission.score,combat==="cpu"?0:w.a.mission.score);if(combat!=="cpu")assert(w.a.mission.score>0);
+          assert.equal(w.a.series.completedRound,2);assert.equal(w.a.mission.score,{cpu:0,player:32832,time:64}[combat]);
+          const forged=await p.evaluate(async()=>{const {isStockArcadeSeriesExit}=await import("./core/stock-rematch-time-result-runtime.mjs");return isStockArcadeSeriesExit(window.bvnStockArcadeEvidence.series);});assert.equal(forged,false);
         }else if(combat==="dash"){assert.equal((await row()).cpu.reason,"dash");assert.equal(w.a.phase,"combat-boundary");}
       }else assert.equal(w.a.phase,"round-open-boundary");
       assert(w.notice.includes("尚未接入"));

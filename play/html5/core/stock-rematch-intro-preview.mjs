@@ -288,6 +288,10 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
       const human=input.sample(),previous=battle;
       const roundStart=play.result?.beforeWorld(world,battle);
       const cpuEnabled=activeFight&&battle.phase==="battle"&&roundStart?.starting!==true;
+      if(initialArcade&&cpuEnabled&&battle.freeze<=1&&battle.p1.actionGrants?.attack==="砍3"&&
+         human[0].attack&&!human[0].up&&!human[0].down&&!human[0].jump){
+        halted=true;enabled=false;touch.setEnabled(false);controls.hidden=true;onArcadeCombatBoundary("ichigo-j3");return;
+      }
       const keys=initialCpu||initialArcade?[human[0],cpu.next({enabled:cpuEnabled&&(!cpuController||battle.freeze<=1),round:battle.clock.snapshot().round})]:human;
       const kon=assistants?.konRuntime,garra=assistants?.garraRuntime;
       const shared=assistants?pollStockSharedAssistBeforeWorld(assistants,world,battle):null;

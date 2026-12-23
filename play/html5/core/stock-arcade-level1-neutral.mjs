@@ -47,10 +47,11 @@ export function createArcadeLevelOneFirstContact({rng=Math.random}={}){
     let left=pursue&&b.renderX>a.renderX+40,right=pursue&&b.renderX<a.renderX-40;
     moveFrame=left||right?(moveFrame<60?moveFrame+1:0):60;
     if(!left&&!right&&a.facing===b.facing){left=b.x>a.x;right=!left;}
-    const jump=sample("jump",attacking?(targetHurt?0:1):.01),jumpDown=sample("jump-down",.01);sample("down-jump",0);
+    const jump=sample("jump",attacking?(targetHurt?0:1):.01);sample("jump-down",.01);sample("down-jump",0);
+    // Original doJumpDown returns at the map bottom even if its AI lottery won.
     const defense=sample("defense",attack?.5:0);
     const competing=["skill2","skill1","zhao3","zhao2",...(j?[]:["zhao1"])].find(k=>skills.includes(k));
-    const blocked=supers.at(-1)??(follow&&j?"naruto-j2":competing??(ready&&!j&&defense?"defense":ready&&!j&&dash?"dash":ready&&!j&&jump?"jump":ready&&!j&&jumpDown?"jump-down":null));
+    const blocked=supers.at(-1)??(follow&&j?"naruto-j2":competing??(ready&&!j&&defense?"defense":ready&&!j&&dash?"dash":ready&&!j&&jump?"jump":null));
     decision=Object.freeze({tick:s.outerTick,moveFrame,inAttackRange:inRange("attack"),draws:Object.freeze(draws)});
     if(blocked){stop(blocked);return;}
     phase=hurt?"hurt":attacking?"first-j":"neutral";commands=ready?Object.freeze({left,right,attack:!!j}):still;

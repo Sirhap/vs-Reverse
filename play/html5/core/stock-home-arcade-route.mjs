@@ -42,7 +42,7 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,getBat
             args.onBuilt();phase="intro";
           },onArcadeStageBuilt(dispose){releaseBattle=dispose;},onArcadeResult(receipt,score){
             if(!isStockArcadeSeriesExit(receipt,mission))return;
-            mission=noteStockArcadeResult(mission,{winner:receipt.winner,score});series=receipt;phase=mission.phase;
+            mission=noteStockArcadeResult(mission,{winner:receipt.winner,score});series=Object.freeze({...receipt});phase=mission.phase;
             boundary(receipt.winner===1?"首关已获两胜，原版胜利画面尚未接入。":"首关已输两回合，原版续关画面尚未接入。");
           },onArcadeCombatBoundary(reason){
             phase="combat-boundary";boundary(reason==="contact"?"首关已产生真实命中。后续战斗尚未接入。":"首关到达尚未接入的动作，已暂停。");
