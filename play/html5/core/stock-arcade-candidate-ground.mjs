@@ -33,11 +33,12 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
    isTouchSide:false,isAllowBeHit:true,hitGap:0,cachedBodyFrame:1,energy:100,energyMax:100,energyCooldown:0,energyOverLoad:false,qi:0,defending:false,steel:false,hurtOverride:false,defenseRate:1,flatDefense:0,idleFacingTicks:0});
  let [p1,p2]=cast.map(make),battle={mode:20,stage:resources.map.stage,arcadeMission:m,clock,camera,p1,p2,tick:0,outerTick:0,freeze:0,phase:"battle",contacts:[],result:null};
  let command=f({action:"idle",left:false,right:false}),moveFrame=0,defense=false,reason=null,score=m.score,closed=false;
- const spawn=(id,pos)=>{const i=id==="ichigo"?0:id===e.id?1:-1;if(i<0)throw Error("Unqualified candidate");return make({...cast[i],...pos,child:2},i);};
- const ko=forest?null:koPack.api.createLocalKoRuntime({...koPack,candidateEntry:e,playCandidateBuffer,isCandidateVoiceBusy,random:rng,advanceCandidateWinner(a,b,t){
+ const spawn=(id,pos)=>{const i=id==="ichigo"?0:id===e.id?1:-1;if(i<0)throw Error("Unqualified candidate");
+   const actor={...cast[i],...pos,child:2};return make(forest?resolveStagePosition({...actor,platformContact:null},{stage:resources.map.stage}):actor,i);};
+ const ko=koPack.api.createLocalKoRuntime({...koPack,candidateEntry:e,playCandidateBuffer,isCandidateVoiceBusy,random:rng,advanceCandidateWinner(a,b,t){
     if(!a.alive||a.pose==="hurt")return null;const next=stepActor(a,b,{},t);return {...next,renderX:next.x,renderY:next.y};
   }});
- const result=forest?null:resultPack.createStockRematchTimeResult({...resultPack.props,mode:20,mission:m,candidateEntry:e,arcadeActors:spawn,playCandidateBuffer,ko});
+ const result=resultPack.createStockRematchTimeResult({...resultPack.props,mode:20,mission:m,resources,receipts,candidateEntry:e,arcadeActors:spawn,playCandidateBuffer,ko});
  const dash=forest?null:createArcadeCandidateDash({mission:m,pack:e.dash,play:playBuffer});if(!forest&&!dash)return null;
  const contacts=[],steps=[],decisions=[],record=(log,a,n)=>{log.push(f({...a}));if(log.length>n)log.shift();};
  function body(a){if(a.cachedBodyFrame!==a.frame)return null;
@@ -113,7 +114,6 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
    const owner=one?a:b,victim=one?b:a,where=one?"p2":"p1";
    if(victim.pose==="dash")dash.interrupt(victim);
    if(hit.hpAfter===0){
-     if(forest){reason="forest-fatal";return {p1:a,p2:b};}
      const d=beginArcadeCandidateGroundKo({resources,receipts,mission:m,entry:e,hit,victim,attacker:owner,autoEndRoundAble:t.actionEnabled,endLocked:battle.phase!=="battle",isTimerOver:clock.snapshot().isTimerOver,allowLoseHPBefore:!t.timeoutHpLocked});if(!d){reason="ground-ko";return {p1:a,p2:b};}
      victim.hurt?.retire();victim.strike?.retire();
      const dead={...victim,hp:0,alive:false,actionState:21,pose:"ko-hurt",frame:d.frame,phase:d.phase,vecX:d.hurtVelocity.x,vecY:0,strike:null,hurt:null,qi:Math.min(300,victim.qi+Math.min(20,hit.power*.08))};
@@ -162,7 +162,6 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
    battle=stepLocalDuel(battle,[keys,{}],{stepActor,pushBodies,resolveContacts,starting:round?.starting===true});
    const hit=battle.contacts[0];for(let i=0;i<2;i++)fx[i].advance({animation:world.animation,contact:hit?.attacker===(i?"p2":"p1")?hit:null});
    if(battle.phase==="time-over"){
-     if(forest){reason="forest-time-over";return;}
      // Only a stationary ground pair has no pending action/velocity to resolve at expiry.
      if(![battle.p1,battle.p2].every(a=>a.alive&&a.pose==="idle"&&!a.strike&&!a.hurt&&a.vecX===0&&!a.inAir)){reason="time-over";return;}
      if(prev.phase==="time-over"&&world.animation){const idle=(a,limit)=>({...a,child:a.child%limit+1});battle={...battle,p1:idle(battle.p1,12),p2:idle(battle.p2,e.idleFrames)};}

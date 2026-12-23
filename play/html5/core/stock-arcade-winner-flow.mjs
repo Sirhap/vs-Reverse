@@ -4,8 +4,9 @@
 import {isStockArcadeSeriesExit} from "./stock-rematch-time-result-runtime.mjs";
 import {isStockArcadeVillageFirstStage,noteStockArcadeResult,advanceStockArcadeStage} from "./stock-arcade-mission.mjs";
 import {createStockResultTransition,applyStockResultTransitionCue,advanceStockResultTransition} from "./stock-settlement-stage.mjs";
+import {isContinuedStockForest} from "./stock-arcade-continue-host.mjs";
 const spent=new WeakSet(),advanced=new WeakSet(),freeze=Object.freeze;
-export const isStockArcadeWinnerNextStage=m=>advanced.has(m)&&m.index===1;
+export const isStockArcadeWinnerNextStage=m=>(advanced.has(m)&&m.index===1)||isContinuedStockForest(m);
 export const isStockArcadeWinnerThirdStage=m=>advanced.has(m)&&m.index===2;
 export const isWinnerMenuSelect=code=>["KeyJ","KeyK","KeyL","KeyU","KeyI","KeyO"].includes(code);
 export function createArcadeWinnerFlow({mission,receipt,score,quotes,random=Math.random,readConfig=()=>({aiLevel:mission.aiLevel,keyMode:mission.keyMode})}={}){

@@ -11,12 +11,13 @@ export function createHomeArcadeWinner({canvas,ctx,chrome,contents,assist,loadin
   function prepare(){if(!assets&&!signal.aborted)assets=loadOriginalArcadeWinner({signal});}
   function paintNext({mission,state,boundary:stop,overlay,unavailable}){
     if(signal.aborted)return;
+    const stageName=mission.index===2?"第三关":"第二关";
     if(!loadWitness){
       const ac=getContext(),voice=ac.createBufferSource(),gain=ac.createGain();
       voice.buffer=loading.arcadeMusic;voice.loop=true;gain.gain.value=getMusicGain();
       voice.connect(gain);gain.connect(ac.destination);voice.start();
       loadingVoice=()=>{voice.stop();voice.disconnect();gain.disconnect();};
-      onPhase("next-loading",mission);notice("正在加载第二关。");
+      onPhase("next-loading",mission);notice("正在加载"+stageName+"。");
     }
     const elapsed=state.lastNow-state.entered,frame=Math.floor(elapsed*30/1000),art=loading.draw(ctx,{
       selectionChrome:chrome,contents,assistContents:assist.contents,chrome:loading.chrome,panels:loading.panels,motion:loading.motion,
@@ -27,8 +28,8 @@ export function createHomeArcadeWinner({canvas,ctx,chrome,contents,assist,loadin
       frame:art?.backgroundFrame,panels:art?.panels?.map(p=>p.id)??[],overlay:overlay?.attached?overlay.frame:frame<=16?45+frame:null});
     if(unavailable||stop||state.phase==="failed"){
       onPhase("next-stage-boundary",mission);
-      const id=state.activeJob?.id,name=loading.catalog.fighterModel[id]?.name??id;
-      boundary(stop?"第二关已抽到"+name+"，其战斗素材尚未接入。已加载 "+state.completed+"/"+state.total+"，未替换角色。":"第二关素材校验失败，未进入战斗。");
+      const id=stop?.id??state.activeJob?.id??mission.p2.fighter,name=loading.catalog.fighterModel[id]?.name??id;
+      boundary(stop?stageName+"已抽到"+name+"，其战斗素材尚未接入。已加载 "+state.completed+"/"+state.total+"，未替换角色。":stageName+"素材校验失败，未进入战斗。");
     }
   }
   function armPrompt(){
@@ -39,13 +40,14 @@ export function createHomeArcadeWinner({canvas,ctx,chrome,contents,assist,loadin
     const [api,pack,confirmPack]=await promptAssets;if(signal.aborted)return;
     const close=()=>{prompt?.dispose();prompt=null;};
     prompt=api?.mountWinnerExitPrompt({canvas,pack,confirmPack,cues:contents.audio,audioContext:getContext(),getSfxGain,
-      onNo(){close();e.cancel();notice("首关胜利。");},onYes(){close();e.confirm();returnTitle();}})??null;
+      onNo(){close();e.cancel();notice("胜利画面。");},onYes(){close();e.confirm();returnTitle();}})??null;
     if(!prompt){e.cancel();notice("返回标题确认画面未通过校验，仍停留在胜利画面。");return;}
     notice("是否返回标题？");
   }
   async function enter({receipt,mission,score,stopPreviousBgm}){
     if(!assets||signal.aborted)return false;
     const pack=await assets;if(signal.aborted)return false;
+    if(ui){ui.dispose();ui=null;prompt?.dispose();prompt=null;loadingVoice?.();loadingVoice=null;loadWitness=null;more=0;}
     armPrompt();
     ui=mountStockArcadeWinner({canvas,pack,transition:loading?.arcadeTransition,catalog:loading?.catalog,cues:contents.audio,
       receipt,mission,score,audioContext:getContext(),getMusicGain,getSfxGain,stopPreviousBgm,

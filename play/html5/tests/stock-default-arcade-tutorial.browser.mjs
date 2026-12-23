@@ -10,7 +10,7 @@ const natural=process.env.BVN_ARCADE_NATURAL==="1";
 const badForest=process.env.BVN_STAGE2_DEFAULT_BAD==="forest";
 const bad=process.env.BVN_ARCADE_BAD??"",ninja=process.env.BVN_ARCADE_NINJA==="1",browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{
- let homeReturned=false,postResult=false;
+ let homeReturned=false,postResult=false,forestTrialCompleted=false;
  const c=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:"block"}),p=await c.newPage(),errors=[];
  p.on("pageerror",e=>errors.push(e.message));if(badForest)await c.route("**/assets/senlin/stage.json",r=>r.abort());if(bad)await c.route("**/assets/"+({chunk:"stock-arcade-tutorial/frames-068.json",manifest:"stock-arcade-tutorial/manifest.json",mission:"stock-arcade/mission.json",village:"muyecun/stage.json",sai:"stock-sai-speed/manifest.json",continue:"stock-arcade-continue/gameover.wav",winner:"stock-arcade-winner/win.mp3",candidate:"*sakura-arcade-actor/manifest.json",candidatebgm:"fight-bgm/sasuke.mp3",candidatefoot:"footsteps/step3.mp3",candidatedash:"candidate-dash/sasuke/shadow.png"}[bad]),r=>r.abort());
  await c.addInitScript(()=>{window.arcSound=[];window.winCues=[];const start=AudioBufferSourceNode.prototype.start,stop=AudioBufferSourceNode.prototype.stop;
@@ -38,17 +38,35 @@ try{
   const forestTrial=process.env.BVN_FOREST_TRIAL;if(forestTrial){
    assert(["p1","cpu","natural"].includes(forestTrial));
 
-   let hold=false,dir=false;let g;for(let t=0;t<480;t++){
-    g=await p.evaluate(()=>window.bvnStockForestIntro.ground);if(g.reason||g.contacts.length>=2)break;
+   const series=process.env.BVN_FOREST_SERIES==="1",rounds=new Set(),kills=new Set();let postPhase=null;
+   let hold=false,dir=false;let g;for(let t=0;t<(series?3100:480);t++){
+    const w=await read();if(series&&["winner","continue","winner-unavailable","continue-unavailable","forest-combat-boundary"].includes(w.a.phase)){postPhase=w.a.phase;break;}
+    g=await p.evaluate(()=>window.bvnStockForestIntro.ground);rounds.add(g.round);for(const h of g.contacts)if(h.kind==="ko")kills.add(h.round);
+    if(g.reason||!series&&g.contacts.length>=2)break;
     if(forestTrial==="p1"){
-     const dx=g.p2.x-g.p1.x,w=dx>58,press=!w&&g.p1.pose==="idle"&&dx>=0&&dx<47;
+     const dx=g.p2.x-g.p1.x,w=g.phase==="battle"&&dx>45,press=g.phase==="battle"&&!w&&g.p1.pose==="idle"&&dx>=0;
      if(w&&!dir){await p.keyboard.down("d");dir=true;}else if(!w&&dir){await p.keyboard.up("d");dir=false;}
      if(press&&!hold){await p.keyboard.down("j");hold=true;}else if(!press&&hold){await p.keyboard.up("j");hold=false;}
+    }else if(forestTrial==="cpu"&&series){
+     // Fight toward the center first. Holding still from P1 birth lets a real repeated knockback walk P1 off this platform.
+     // No HP, opponent action or contact point is altered; the test only sends the normal P1 right key.
+     const w=g.phase==="battle"&&!g.contacts.some(h=>h.round===g.round)&&g.p2.x>g.p1.x;
+     if(w&&!dir){await p.keyboard.down("d");dir=true;}else if(!w&&dir){await p.keyboard.up("d");dir=false;}
     }
-    await p.clock.runFor(34);
+    await p.clock.runFor(!series||forestTrial==="p1"&&g.phase==="battle"?34:166);
    }
    if(hold)await p.keyboard.up("j");if(dir)await p.keyboard.up("d");
-   if(forestTrial!=="natural"){assert.equal(g.reason,null,JSON.stringify(g));assert(g.contacts.length>=2);assert(g.contacts.every(h=>h.attacker===(forestTrial==="p1"?"p1":"p2")));assert(g.steps.some(x=>x.seat===2));assert(g.effects[forestTrial==="p1"?0:1]?.frame>=1);}
+   if(series){let w=await read();const won=forestTrial==="p1";console.log(JSON.stringify({forestActualReceipt:w.a.series,forestScore:w.a.mission.score,rounds:[...rounds],kills:[...kills],contacts:g.contacts,positions:[g.p1,g.p2]}));assert.equal(postPhase,won?"winner":"continue",JSON.stringify({a:w.a,g}));assert.deepEqual([...rounds],[1,2]);assert.deepEqual([...kills],[1,2]);assert.equal(w.a.series.winner,won?1:2);assert.equal(w.a.series.cause,"ko");assert.equal(w.a.mission.index,1);const score=w.a.mission.score;
+    if(won){await wait(r=>r.a.winner?.frame===92,"forest victory F92");await tap(398,550);w=await wait(r=>r.a.phase==="next-stage-boundary","third stage signed/loading boundary");assert.equal(w.a.mission.index,2);assert.equal(w.a.mission.score,score+4000);assert.equal(w.a.winner.loading.completed,0);assert.equal(w.a.winner.loading.reason,"arcade-third-stage-not-ported");assert(w.notice.includes("第三关"));assert(w.a.mission.enemyPool.includes(w.a.mission.p2.fighter));}
+    else{await wait(r=>r.a.continue?.frame===50,"forest Continue F50");await p.keyboard.press("j");w=await wait(r=>r.a.phase==="reselect"&&r.s.stage==="fighter"&&r.s.inputReady,"same-stage F124 selection");assert.equal(w.a.mission.index,1);assert.equal(w.a.mission.score,Math.max(0,score-10000));if(process.env.BVN_FOREST_RESELECT==="1"){
+      await tap(40,125);await wait(r=>r.s.stage==="assist"&&r.s.inputReady,"forest retry assist");
+      await p.evaluate(()=>{const previous=Math.random;Math.random=()=>{if(!Error().stack.includes("resumeStockArcadeSelection")||!Error().stack.includes("initSingle"))return previous();Math.random=previous;return .95;};});
+      await tap(40,125);w=await wait(r=>r.a.phase==="forest-active"||r.a.phase==="loading-failed"||r.a.phase==="mission-boundary","reselect loads a genuine same-stage opponent and opens the forest");
+      assert.equal(w.a.phase,"forest-active",JSON.stringify(w.a));assert.equal(w.a.mission.index,1);assert.equal(w.a.mission.p2.fighter,"neji");assert.equal(w.a.loaded.jobs,6);
+      const g=await p.evaluate(()=>window.bvnStockForestIntro.ground);assert.equal(g.id,"neji");assert.equal(g.round,1);assert.equal(g.p1.hp,500);assert.equal(g.p2.hp,500);
+    }}
+    forestTrialCompleted=true;console.log(JSON.stringify({forestSeries:true,enemy:id,score,won,receipt:{rounds:[...rounds],kills:[...kills]},next:w.a.mission,notice:w.notice}));}
+   else if(forestTrial!=="natural"){assert.equal(g.reason,null,JSON.stringify(g));assert(g.contacts.length>=2);assert(g.contacts.every(h=>h.attacker===(forestTrial==="p1"?"p1":"p2")));assert(g.steps.some(x=>x.seat===2));assert(g.effects[forestTrial==="p1"?0:1]?.frame>=1);}
    console.log(JSON.stringify({forestTrial,id,reason:g.reason,steps:g.steps,contacts:g.contacts,actors:[g.p1,g.p2],clock:g.time,fx:g.effects}));
   }
   console.log(JSON.stringify({forest:id,score:m.score,music:s.music,actors:s.cast,voices:s.events.filter(e=>e.type==="intro-sound"),loading:arc.winner.loading}));return result;
@@ -312,7 +330,7 @@ try{
   assert.deepEqual(sounds.slice(0,4),[["start",16000,893952],["stop",16000,893952],["start",16000,1121472],["stop",16000,1121472]]);
   if(!bad)assert.deepEqual(sounds[4],["start",16000,929088]);
   console.log(JSON.stringify({bad,arcade:w.a,stage:w.s?.stage,notice:w.notice,sound:await p.evaluate(()=>window.arcSound)}));
-  if(!homeReturned){await p.getByRole("button",{name:"返回标题"}).click();await wait(v=>v.t?.generation>1&&v.t.phase==="title","return title");}
+  if(!homeReturned&&!forestTrialCompleted){await p.getByRole("button",{name:"返回标题"}).click();await wait(v=>v.t?.generation>1&&v.t.phase==="title","return title");}
  }
  assert.equal(p.url(),url.href);assert.deepEqual(errors,[]);
 }finally{await browser.close();}

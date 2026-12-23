@@ -1,3 +1,4 @@
+import {isContinuedStockForest,resumeConfirmedForestChoice} from "./stock-arcade-continue-host.mjs";
 // SINGLE ACRADE resets the mission, shows #450, and only then constructs P1's selector.
 // The mission itself is initialized by P1's assist-F13 callback, never by a menu tap.
 import {createHomeArcadeWinner} from "./stock-home-arcade-winner.mjs";
@@ -29,18 +30,21 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
     const tutorial=createStockArcadeTutorial(pack,{audio:titleAudio}),post=createHomeArcadeContinue({canvas,getMusicGain,getSfxGain});
     const winner=createHomeArcadeWinner({canvas,ctx,chrome,contents,assist,loading,getContext:()=>post.audioContext,getMusicGain,getSfxGain,notice,boundary,returnTitle,
       onSecondStage(args){
-        const {resources,receipts,loadingState}=args;
         const host=getBattle?.()?.fresh?.();if(!host)return false;repeatBattle?.dispose();repeatBattle=host;host.unlock?.();
-        return host.open({...args,loadingReceipts:receipts,life:loadStockFighterLife(()=>globalThis.localStorage),audioContext:post.audioContext,
+        return openForest(args,host);
+      },onPhase(p,m){phase=p;mission=m;if(p==="next-loading")loaded=null;}});
+    let selectedAudio=selectionAudio,laneLoading=loading,repeatBattle=null,nextAudio=null;
+    function openForest(args,host){
+      const {resources}=args,receipts=args.receipts??args.loadingReceipts;
+      return host.open({...args,loadingReceipts:receipts,life:loadStockFighterLife(()=>globalThis.localStorage),audioContext:post.audioContext,
           onBuilt(){args.onBuilt();phase="second-stage-intro";loaded=Object.freeze({jobs:receipts.length,spawn:[resources.map.stage.p1pos,resources.map.stage.p2pos],floorCount:resources.map.stage.floors.length,hpRate:mission.hpRate,enemyAttackRate:mission.attackRate});
             notice("森林第二关："+loading.catalog.fighterModel[mission.p2.fighter].name+"登场。");},
-          onArcadeStageBuilt(fn){releaseBattle=fn;},onArcadeRoundOpen(playable){if(playable){phase="forest-active";notice("森林第二关：A、D 移动，J 普攻。");}else{phase="second-round-open-boundary";boundary("森林第二关已登场；当前难度或战斗素材未就绪，未更换对手。");}},
+          onArcadeStageBuilt(fn){releaseBattle=fn;},onArcadeResult,onArcadeRoundOpen(playable){if(playable){phase="forest-active";notice("森林第二关：A、D 移动，J 普攻。");}else{phase="second-round-open-boundary";boundary("森林第二关已登场；当前难度或战斗素材未就绪，未更换对手。");}},
           onArcadeCombatBoundary(reason){
             const label=({"player-action":"跳跃、方向技或援助","direction-j-catch":"方向加普通攻击","ichigo-j2":"一护的第二段普通攻击","follow-j":"对手的连击","forest-fatal":"击倒结算","forest-time-over":"时间到结算","forest-platform-edge":"离开平台后的空中动作","trade":"双方同时命中","dash":"冲刺","defense":"防御","jump":"跳跃","jump-down":"跳下平台"})[reason];
             phase="forest-combat-boundary";boundary("森林第二关："+(label?label:"当前动作")+"尚未接入，已暂停。对手未重抽。");}
         });
-      },onPhase(p,m){phase=p;mission=m;if(p==="next-loading")loaded=null;}});
-    let selectedAudio=selectionAudio,laneLoading=loading,repeatBattle=null,nextAudio=null;
+    }
     function unlockAudio(){post.unlock();void selectedAudio.unlock();void laneLoading?.audio.unlock();(repeatBattle??getBattle?.())?.unlock();}
     // Original UI gestures precede the F124 reselect callback. Reserve the new selector voice here.
     const wakeNext=e=>{if(e.isTrusted&&phase==="continue")void nextAudio?.unlock();};
@@ -55,23 +59,7 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
       if(tutorial.state.failed){phase="unavailable";boundary("闯关教程素材未通过校验，未进入选人。");return;}
       startSelect(null);
     }
-    function startSelect(reselect){
-      if(reselect){
-        post.close();board?.dispose();selectedAudio=nextAudio;nextAudio=null;laneLoading=loading?{...loading,audio:loading.freshAudio()}:null;
-        repeatBattle?.dispose();repeatBattle=getBattle?.()?.fresh?.()??null;mission=reselect;series=null;loaded=null;
-      }
-      phase=reselect?"reselect":"select";notice(reselect?"续关：重新选择角色与援助。":"请选择角色与援助。");
-      board=selector.startStockCharacterSelect({canvas,ctx,chrome,contents,assist,audio:selectedAudio,mode:20,enableStockRandom:true,
-        loading:laneLoading,canConfirmSelection:()=>true,onTrustedSelect:unlockAudio,
-        onArcadeLoading(resources,receipts){
-          if(!resources){phase="loading-failed";boundary("首关加载未通过校验，未进入战斗。");return;}
-          phase="loaded-boundary";loaded=Object.freeze({jobs:receipts.length,spawn:[resources.map.stage.p1pos,resources.map.stage.p2pos],
-            floorCount:resources.map.stage.floors.length,hpRate:mission.hpRate,enemyAttackRate:mission.attackRate});
-          const candidate=isStockArcadeCandidateFirstStage(mission),host=reselect?repeatBattle:getBattle?.();
-          if(candidate&&!host){phase="candidate-loaded";boundary("首关角色素材已载入，登场组件未就绪，未进入实战。");return;}
-          if(host){phase="to-intro";return {...host,open(args){return host.open({...args,...(candidate?{life:loadStockFighterLife(()=>globalThis.localStorage),audioContext:post.audioContext}:{}),onBuilt(){
-            args.onBuilt();phase=candidate?"candidate-intro":"intro";if(candidate)notice("木叶村首关：角色登场。");
-          },onArcadeStageBuilt(dispose){releaseBattle=dispose;},onArcadeResult(receipt,score){
+    function onArcadeResult(receipt,score){
             if(!isStockArcadeSeriesExit(receipt,mission))return;
             const activeMission=mission;
             mission=noteStockArcadeResult(mission,{winner:receipt.winner,score});series=Object.freeze({...receipt});phase=mission.phase;
@@ -82,7 +70,7 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
                 const stopPreviousBgm=()=>{releaseBattle?.();releaseBattle=null;};
                 const shown=await winner.enter({receipt,mission:activeMission,score,stopPreviousBgm});
                 if(signal.aborted)return;
-                if(shown){phase="winner";notice("首关胜利。");}else{stopPreviousBgm();phase="winner-unavailable";boundary("胜利画面未通过校验，未进入下一关。");}
+                if(shown){phase="winner";notice(activeMission.index===1?"森林第二关胜利。":"首关胜利。");}else{stopPreviousBgm();phase="winner-unavailable";boundary("胜利画面未通过校验，未进入下一关。");}
               });return;
             }
             nextAudio=createStockCharacterSelectAudio(contents.audio);
@@ -98,7 +86,25 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
               if(shown){phase="continue";notice("是否续关？选择 YES 或 NO。");}
               else{phase="continue-unavailable";boundary("续关画面未通过校验，未进入重选。");}
             });
-          },onArcadeCombatBoundary(reason){
+          }
+    function startSelect(reselect){
+      if(reselect){
+        post.close();board?.dispose();selectedAudio=nextAudio;nextAudio=null;laneLoading=loading?{...loading,audio:loading.freshAudio()}:null;
+        repeatBattle?.dispose();repeatBattle=getBattle?.()?.fresh?.()??null;mission=reselect;series=null;loaded=null;
+      }
+      phase=reselect?"reselect":"select";notice(reselect?"续关：重新选择角色与援助。":"请选择角色与援助。");
+      board=selector.startStockCharacterSelect({canvas,ctx,chrome,contents,assist,audio:selectedAudio,mode:20,enableStockRandom:true,
+        loading:laneLoading,canConfirmSelection:()=>true,onTrustedSelect:unlockAudio,
+        onArcadeLoading(resources,receipts){
+          if(!resources){phase="loading-failed";boundary("首关加载未通过校验，未进入战斗。");return;}
+          phase="loaded-boundary";loaded=Object.freeze({jobs:receipts.length,spawn:[resources.map.stage.p1pos,resources.map.stage.p2pos],
+            floorCount:resources.map.stage.floors.length,hpRate:mission.hpRate,enemyAttackRate:mission.attackRate});
+          const candidate=isStockArcadeCandidateFirstStage(mission),host=reselect?repeatBattle:getBattle?.();
+          if(isContinuedStockForest(mission)&&host)return {...host,open:args=>openForest(args,host)};
+          if(candidate&&!host){phase="candidate-loaded";boundary("首关角色素材已载入，登场组件未就绪，未进入实战。");return;}
+          if(host){phase="to-intro";return {...host,open(args){return host.open({...args,...(candidate?{life:loadStockFighterLife(()=>globalThis.localStorage),audioContext:post.audioContext}:{}),onBuilt(){
+            args.onBuilt();phase=candidate?"candidate-intro":"intro";if(candidate)notice("木叶村首关：角色登场。");
+          },onArcadeStageBuilt(dispose){releaseBattle=dispose;},onArcadeResult,onArcadeCombatBoundary(reason){
             if(candidate){const name=({"player-action":"跳跃、方向技或援助","direction-j-catch":"方向加普通攻击","ichigo-j2":"一护的第二段普通攻击","ground-ko":"击倒结算","time-over":"时间到结算","trade":"双方同时命中","dash":"冲刺","defense":"防御"})[reason];phase="candidate-combat-boundary";boundary("木叶村首关："+(name?"尚未接入"+name:"当前动作尚未接入")+"，已暂停。对手未重抽。");return;}
             phase="combat-boundary";boundary(reason==="contact"?"首关已产生真实命中。后续战斗尚未接入。":"首关到达尚未接入的动作，已暂停。");
           },onArcadeRoundOpen(active){
@@ -110,13 +116,14 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
           boundary("木叶村首关已载入：黑崎·一护与魂对阵漩涡·鸣人与佐井。该关实战尚未接入。");
         },onArcadeChoice(choice){
           const pick={...choice,aiLevel:loadStockCpuLevel(()=>globalThis.localStorage),keyMode:1};
-          mission=reselect?resumeStockArcadeSelection(reselect,pick):createStockSingleArcade(catalog,pick);phase="mission-boundary";
-          if(isStockArcadeNarutoFirstStage(mission)||isStockArcadeCandidateFirstStage(mission)){
+          mission=reselect?(reselect.index===1?resumeConfirmedForestChoice(reselect,pick):resumeStockArcadeSelection(reselect,pick)):createStockSingleArcade(catalog,pick);phase="mission-boundary";
+          if(!mission){phase="loading-failed";boundary("续关选人无效，未重新抽取。");return;}
+          if(isContinuedStockForest(mission)||isStockArcadeNarutoFirstStage(mission)||isStockArcadeCandidateFirstStage(mission)){
             if(laneLoading){post.prepare();winner.prepare();phase="loading";return mission;}
             phase="loading-failed";boundary("首关加载画面未通过校验，未进入战斗。");return;
           }
           const name=(grid,id)=>grid.slots.find(t=>t.id===id)?.name??id;
-          boundary("首关已按原版抽取："+name(contents.grid,mission.p2.fighter)+"，援助"+name(assist.contents.grid,mission.p2.assister)+"，地图"+(maps.maps.find(m=>m.id===mission.map)?.name??mission.map)+"。该关实战尚未接入。");
+          boundary((mission.index===0?"首关":"第"+(mission.index+1)+"关")+"已按原版抽取："+name(contents.grid,mission.p2.fighter)+"，援助"+name(assist.contents.grid,mission.p2.assister)+"，地图"+(maps.maps.find(m=>m.id===mission.map)?.name??mission.map)+"。该关实战尚未接入。");
         }});
     }
     const loop=createNativeLoop({onWorldStep({animation}){
