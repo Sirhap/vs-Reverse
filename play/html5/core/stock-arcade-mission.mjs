@@ -34,6 +34,9 @@ export function originalArcadeDesign(catalog,comicType,gameMode){
   if(!catalogs.has(catalog)||!validComic(comicType)||![0,1].includes(gameMode))return null;
   return catalog.designs.find(d=>d.comicType===comicType&&d.gameMode===gameMode)??null;
 }
+// No alternate pick or reroll is allowed when the currently drawable branch is not selected.
+export const isStockArcadeNarutoFirstStage=s=>runs.has(s)&&s.phase==="ready"&&s.index===0&&s.comicType===0&&
+  s.p1.fighter==="ichigo"&&s.p1.assister==="kon"&&s.p2.fighter==="naruto"&&s.p2.assister==="sai"&&s.map==="muyecun";
 function initSingle(catalog,{comicType,p1,assist,aiLevel,keyMode,index,score},random){
   const mission=originalArcadeDesign(catalog,comicType,1);
   if(!mission||!validId(p1)||!validId(assist)||!validLevel(aiLevel)||![0,1].includes(keyMode)||!validScore(score)||!Number.isInteger(index)||!mission.stages[index])throw new TypeError("Original Single Arcade selection required");

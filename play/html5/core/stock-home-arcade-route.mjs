@@ -2,22 +2,25 @@
 // The mission itself is initialized by P1's assist-F13 callback, never by a menu tap.
 import {loadOriginalArcadeTutorial} from "./original-stock-arcade-tutorial.mjs";
 import {createStockArcadeTutorial} from "./stock-arcade-tutorial-preview.mjs";
-import {loadOriginalArcadeMission,createStockSingleArcade} from "./stock-arcade-mission.mjs";
+import {loadOriginalArcadeMission,createStockSingleArcade,isStockArcadeNarutoFirstStage} from "./stock-arcade-mission.mjs";
 import {createNativeLoop} from "./native-loop.mjs";
 import {loadStockCpuLevel} from "./stock-cpu-level-pref.mjs";
 import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
 export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle}){
-  let pending=null,prepared=null,closed=false;
+  let pending=null,prepared=null,closed=false,loading=null,loadingPending=null;
   function prepare(){
     if(prepared||pending||closed)return;
-    pending=Promise.all([loadOriginalArcadeTutorial(),loadOriginalArcadeMission()]).then(([pack,catalog])=>{
+    if(!loading&&!loadingPending)loadingPending=import("./original-training-loading-boundary.mjs").then(m=>m.loadOriginalTrainingLoadingBoundary(ctx,{arcade:true})).then(l=>{
+      if(closed)l?.dispose();else loading=l;
+    }).catch(()=>{}).finally(()=>loadingPending=null);
+    pending=Promise.all([loadOriginalArcadeTutorial(),loadOriginalArcadeMission(),loadingPending]).then(([pack,catalog])=>{
       if(pack&&catalog&&!closed)prepared={pack,catalog};else pack?.dispose();
     }).finally(()=>pending=null);
   }
   function open({titleAudio,selectionAudio,selector,chrome,contents,assist,maps,onBuiltBeforeAudio}){
     if(!prepared||closed||!selectionAudio||!assist)return null;
     const {pack,catalog}=prepared;prepared=null;
-    const owner=new AbortController(),{signal}=owner,held=new Set();let board=null,mission=null,button=null,phase="tutorial",skipPointer=null;
+    const owner=new AbortController(),{signal}=owner,held=new Set();let board=null,mission=null,loaded=null,button=null,phase="tutorial",skipPointer=null;
     const tutorial=createStockArcadeTutorial(pack,{audio:titleAudio});
     function boundary(text){
       notice(text);button=document.createElement("button");button.type="button";button.className="preview-map-confirm";button.textContent="返回标题";
@@ -28,8 +31,18 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle}){
       if(tutorial.state.failed){phase="unavailable";boundary("闯关教程素材未通过校验，未进入选人。");return;}
       phase="select";
       board=selector.startStockCharacterSelect({canvas,ctx,chrome,contents,assist,audio:selectionAudio,mode:20,enableStockRandom:true,
-        canConfirmSelection:()=>true,onTrustedSelect:()=>void selectionAudio.unlock(),onArcadeChoice(choice){
+        loading,canConfirmSelection:()=>true,onTrustedSelect(){void selectionAudio.unlock();void loading?.audio.unlock();},
+        onArcadeLoading(resources,receipts){
+          if(!resources){phase="loading-failed";boundary("首关加载未通过校验，未进入战斗。");return;}
+          phase="loaded-boundary";loaded=Object.freeze({jobs:receipts.length,spawn:[resources.map.stage.p1pos,resources.map.stage.p2pos],
+            floorCount:resources.map.stage.floors.length,hpRate:mission.hpRate,enemyAttackRate:mission.attackRate});
+          boundary("木叶村首关已载入：黑崎·一护与魂对阵漩涡·鸣人与佐井。该关实战尚未接入。");
+        },onArcadeChoice(choice){
           mission=createStockSingleArcade(catalog,{...choice,aiLevel:loadStockCpuLevel(()=>globalThis.localStorage),keyMode:1});phase="mission-boundary";
+          if(isStockArcadeNarutoFirstStage(mission)){
+            if(loading){phase="loading";return mission;}
+            phase="loading-failed";boundary("首关加载画面未通过校验，未进入战斗。");return;
+          }
           const name=(grid,id)=>grid.slots.find(t=>t.id===id)?.name??id;
           boundary("首关已按原版抽取："+name(contents.grid,mission.p2.fighter)+"，援助"+name(assist.contents.grid,mission.p2.assister)+"，地图"+(maps.maps.find(m=>m.id===mission.map)?.name??mission.map)+"。该关实战尚未接入。");
         }});
@@ -50,10 +63,10 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle}){
     window.addEventListener("blur",()=>{held.clear();skipPointer=null;},{signal});
     document.addEventListener("visibilitychange",()=>{if(phase==="tutorial"){if(document.hidden)loop.pause();else loop.resume();}},{signal});
     tutorial.draw(ctx);onBuiltBeforeAudio();canvas.setAttribute("aria-label","BVN 3.3 闯关操作教程");
-    publishStockEvidenceGeneration(window,"bvnStockArcadeEvidence",()=>Object.freeze({mode:20,phase,frame:tutorial.state.frame,skipping:tutorial.state.skipping,
+    publishStockEvidenceGeneration(window,"bvnStockArcadeEvidence",()=>Object.freeze({mode:20,phase,frame:tutorial.state.frame,skipping:tutorial.state.skipping,loaded,
       mission:mission?Object.freeze({p1:mission.p1,p2:mission.p2,map:mission.map,enemyPool:mission.enemyPool,index:mission.index,aiLevel:mission.aiLevel}):null}));
     if(!document.hidden)loop.resume();
     return Object.freeze({dispose(){owner.abort();button?.remove();loop.pause();tutorial.dispose();board?.dispose();titleAudio.destroy();}});
   }
-  return Object.freeze({prepare,open,get loading(){return !!pending;},dispose(){closed=true;prepared?.pack.dispose();prepared=null;}});
+  return Object.freeze({prepare,open,get loading(){return !!pending;},dispose(){closed=true;prepared?.pack.dispose();prepared=null;loading?.dispose();loading=null;}});
 }

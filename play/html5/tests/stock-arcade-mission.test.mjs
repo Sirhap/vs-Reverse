@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {decodeOriginalArcadeMission,originalArcadeDesign,createStockSingleArcade,noteStockArcadeResult,advanceStockArcadeStage,chooseStockArcadeContinue,resumeStockArcadeSelection} from '../core/stock-arcade-mission.mjs';
+import {beginStockArcadeLoadingTransfer,createStockSelectionLoadingTransfer,beginStockSelectionLoadingTransfer} from '../core/stock-selection-loading-transfer.mjs';
 const bytes=await readFile(new URL('../assets/stock-arcade/mission.json',import.meta.url)),catalog=await decodeOriginalArcadeMission(bytes);
 assert(catalog);
 const first={comicType:0,p1:'ichigo',assist:'kon',aiLevel:1,keyMode:1};
@@ -37,4 +38,15 @@ test('continue penalty is clamped; accepting reselects at the same index with ac
  const continued=resumeStockArcadeSelection(yes,{comicType:1,p1:'naruto',assist:'garra',aiLevel:2,keyMode:0},()=>.9);
  assert.deepEqual([continued.index,continued.p2.fighter,continued.p2.assister,continued.map,continued.score,continued.aiLevel],[1,'renji','kon','xianshi',2000,2]);
  const zero=chooseStockArcadeContinue(noteStockArcadeResult(continued,{winner:2,score:2000}),true);assert.equal(zero.score,0);
+});
+
+test('only the actual first-stage Naruto draw can enter the arcade loader, never a map-confirm or copied mission',()=>{
+ const start=createStockSelectionLoadingTransfer(20),vs=createStockSelectionLoadingTransfer(22);
+ const naruto=createStockSingleArcade(catalog,first,()=>0);
+ for(const run of [{...naruto},createStockSingleArcade(catalog,first,()=>.5),createStockSingleArcade(catalog,first,()=>.99),
+     createStockSingleArcade(catalog,{...first,assist:'garra'},()=>0),noteStockArcadeResult(naruto,{winner:1})])
+   assert.equal(beginStockArcadeLoadingTransfer(start,run).state,start);
+ const correct=beginStockArcadeLoadingTransfer(start,naruto).state;
+ assert.equal(correct.choice.mission,naruto);assert.equal(correct.phase,'to-loading');assert.equal(beginStockArcadeLoadingTransfer(vs,naruto).state,vs);
+ assert.equal(beginStockSelectionLoadingTransfer(start,{type:'map-confirm',mode:20,...correct.choice}).state,start);
 });

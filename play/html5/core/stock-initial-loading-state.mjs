@@ -9,14 +9,18 @@ const job=(kind,id,seat,label,hasProgress)=>Object.freeze({kind,id,seat,label,ha
 const readonly=arr=>Object.freeze(arr);
 const unit=value=>Math.max(0,Math.min(1,value));
 const identity=value=>Number.isFinite(value)?value:null;
-const mode40States=new WeakSet();
+const ownedStates=new WeakSet();
+const receiptMode=mode=>mode===40||mode===20;
 function completeState(state){
-  if(state.mode!==40)return state;
-  const owned=Object.freeze(state);mode40States.add(owned);return owned;
+  if(!receiptMode(state.mode))return state;
+  const owned=Object.freeze(state);ownedStates.add(owned);return owned;
 }
-export const isStockMode40InitialLoadingState=state=>mode40States.has(state);
+export const isStockMode40InitialLoadingState=state=>state?.mode===40&&ownedStates.has(state);
 export function isStockMode40LoadingReady(state){
-  return mode40States.has(state)&&state.phase==="ready-boundary"&&state.completed===6&&state.total===6&&
+  return state?.mode===40&&isStockReceiptedLoadingReady(state);
+}
+export function isStockReceiptedLoadingReady(state){
+  return ownedStates.has(state)&&state.phase==="ready-boundary"&&state.completed===6&&state.total===6&&
     state.completedJobs.length===6&&state.completedJobs.slice(0,5).every((job,i)=>job===state.queue[i])&&
     state.completedJobs[5].kind==="fight-bgm"&&state.completedJobs[5].tracks===state.bgmTracks;
 }
@@ -29,7 +33,7 @@ function pair(ids,label){
 }
 
 export function createStockInitialLoading({fighters,assists,mapId,fighterModel,mapModel},{now=0,barScale=null,panelY=null,mode=21}={}){
-  if(![21,22,40].includes(mode))throw new TypeError("Original loading scene mode required");
+  if(![20,21,22,40].includes(mode))throw new TypeError("Original loading scene mode required");
   fighters=pair(fighters,"fighters");
   assists=pair(assists,"assists");
   if(!concreteId(mapId))throw new TypeError("A concrete map must have been selected");
@@ -51,7 +55,7 @@ export function createStockInitialLoading({fighters,assists,mapId,fighterModel,m
   return completeState({mode,phase:"delay",entered:now,lastNow:now,fighters,assists,mapId,queue:readonly(jobs),
     index:-1,total:jobs.length,completed:0,bgmTracks:readonly(bgmTracks),mapBgm,activeJob:null,message:null,
     barScale:identity(barScale),panelStartY:identity(panelY),panelY:identity(panelY),panelProgress:0,panelStarted:null,
-    ...(mode===40?{completedJobs:readonly([]),completedReceipts:readonly([])}:{}),error:null,events:readonly([])});
+    ...(receiptMode(mode)?{completedJobs:readonly([]),completedReceipts:readonly([])}:{}),error:null,events:readonly([])});
 }
 
 function next(s,now,events){
@@ -80,7 +84,7 @@ function onCallback(s,now,cb,events){
       s.bgmTracks=readonly([...s.bgmTracks,Object.freeze({id:"map",url:s.mapBgm,rate:1})]);
     }
     s.completed++;
-    if(s.mode===40){
+    if(receiptMode(s.mode)){
       s.completedJobs=readonly([...s.completedJobs,resultJob]);
       // Resource verification belongs to the signed executor. Preserve
       // the actual evidence object identity; do not manufacture a token.
@@ -97,7 +101,7 @@ function onCallback(s,now,cb,events){
 }
 
 export function updateStockInitialLoading(previous,{now,callback,cancel=false}={}){
-  if(previous.mode===40&&!mode40States.has(previous))throw new TypeError("Expected owned Mode40 loading state");
+  if(receiptMode(previous.mode)&&!ownedStates.has(previous))throw new TypeError("Expected owned Mode40 loading state");
   if(!Number.isFinite(now)||now<previous.lastNow)throw new TypeError("Nondecreasing loading clock required");
   const s={...previous,lastNow:now},events=[];
   // Ignore disposed or out-of-order callbacks even if a mirrored ID is equal.

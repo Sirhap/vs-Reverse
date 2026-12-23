@@ -25,7 +25,8 @@ import {isVerifiedOriginalMode40MuyecunPack} from "./original-mode40-muyecun-res
 import {isVerifiedOriginalMode40LiuhunjiePack} from "./original-mode40-liuhunjie-resources.mjs";
 import { isVerifiedOriginalMode21XianshiPack } from "./original-mode21-xianshi-resources.mjs";
 import { isVerifiedOriginalFightBgmTrack, getOriginalFightBgmBuffer } from "./original-stock-fight-bgm.mjs";
-import { isStockMode40LoadingReady } from "./stock-initial-loading-state.mjs";
+import {isStockArcadeNarutoFirstStage} from "./stock-arcade-mission.mjs";
+import { isStockReceiptedLoadingReady } from "./stock-initial-loading-state.mjs";
 
 import {isVerifiedOriginalMode22IchigoGroundU} from "./original-mode22-ichigo-ground-u.mjs";
 
@@ -57,7 +58,7 @@ const rukiaBgmLineup=Object.freeze([Object.freeze({id:"rukia",url:"assets/bgm/bl
 const villageLineup=Object.freeze([cityLineup[0],cityLineup[1],Object.freeze({id:"map",url:"assets/bgm/village.mp3",rate:1})]);
 // Training Rukia's currently verified host is Xianshi-only; never admit it on the second map until tested.
 const villageStage=id=>id==="liuhunjie"||id==="muyecun";
-const playableMap=(id,mode,p1)=>id==="xianshi"||(mode===40&&p1==="ichigo"&&villageStage(id));
+const playableMap=(id,mode,p1)=>mode===20?id==="muyecun":id==="xianshi"||(mode===40&&p1==="ichigo"&&villageStage(id));
 const mapVerified=p=>isVerifiedOriginalMode21XianshiPack(p)||isVerifiedOriginalMode40LiuhunjiePack(p)||isVerifiedOriginalMode40MuyecunPack(p);
 const garraRoles=Object.freeze(["actor-timeline","detached-attacker","actor-and-effect-audio","type5-contact-audio","portal-and-hit-effects","common-bisha"]);
 const konRoles=Object.freeze(["actor-timeline","actor-and-effect-audio","portal-and-bisha","owner-power-effects"]);
@@ -150,8 +151,8 @@ export function isVerifiedStockFighterLoadingReceipt(receipt){
 // using audited pins. Promise completion alone is insufficient. The branded
 // results are retained and disposed along with this session; do not pass in
 // pre-existing packs owned by another battle or view.
-export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks,loadSaiPacks,loadGarraPacks,loadMapPack,loadBgmTrack,onCallback,onBoundary,mode=21}={}){
-  if(![21,22,40].includes(mode))throw new TypeError("Original executor mode required");
+export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks,loadSaiPacks,loadGarraPacks,loadMapPack,loadBgmTrack,onCallback,onBoundary,mode=21,mission=null}={}){
+  if(![20,21,22,40].includes(mode)||(mode===20&&!isStockArcadeNarutoFirstStage(mission)))throw new TypeError("Original executor mode required");
   if(typeof loadFighterPacks!=="function"||(loadKonPacks!=null&&typeof loadKonPacks!=="function")||
       (loadGarraPacks!=null&&typeof loadGarraPacks!=="function")||(loadMapPack!=null&&typeof loadMapPack!=="function")||
       (loadBgmTrack!=null&&typeof loadBgmTrack!=="function")||typeof onCallback!=="function"||typeof onBoundary!=="function"){
@@ -243,7 +244,7 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
   function settle(job,packs,loadThrew){
     const isKon=job.kind==="assist"&&job.id==="kon",isGarra=job.kind==="assist"&&job.id==="garra",isSai=job.kind==="assist"&&job.id==="sai",isMap=job.kind==="map";
     if(controller.signal.aborted||job!==active){release(packs,{isGarra,isMap});return;}
-    if(loadThrew||!(isMap?mapVerified(packs)&&packs.scene===job.id:isSai?isTrainingSaiResources(packs):isKon?validateKonPacks(packs):
+    if(loadThrew||!(isMap?mapVerified(packs)&&packs.scene===job.id:isSai?isTrainingSaiResources(packs)&&packs.seat===job.seat:isKon?validateKonPacks(packs):
         isGarra?validateGarraPacks(packs):validateFighterPacks(job.id,packs))){
       release(packs,{isGarra,isMap});
       const reason=isMap?"map-pack-unverified":isSai?"sai-packs-unverified":isKon?"kon-packs-unverified":isGarra?"garra-packs-unverified":"fighter-packs-unverified";
@@ -255,7 +256,7 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
     // callback. LoadingState does not pass a progress delegate for the map.
     if(!isMap)onCallback(Object.freeze({type:"progress",job,value:1}));
     if(controller.signal.aborted||job!==active)return;
-    const receipt=Object.freeze(isSai?{id:"sai",seat:1,scope:"stock-sai-training-resources",roles:Object.freeze(["actor","ink","speed","sound","hit"])}:
+    const receipt=Object.freeze(isSai?{id:"sai",seat:job.seat,scope:mode===20?"stock-sai-arcade-enemy-resources":"stock-sai-training-resources",roles:Object.freeze(["actor","ink","speed","sound","hit"])}:
       isKon?{id:job.id,seat:job.seat,scope:"stock-kon-assist-resources",roles:konRoles}:
       isGarra?{id:job.id,seat:job.seat,scope:"stock-garra-assist-resources",roles:garraRoles}:
       isMap?{id:job.id,seat:null,scope:`stock-${job.id}-stage-resources`,roles:mapRoles}:
@@ -275,7 +276,7 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
       (expectedKind==="fight-bgm"?job.id!==null:typeof job.id!=="string"||!job.id))return false;
     seen.add(job);
     queueTotal=event.total;
-    if(mode===40&&event.total!==6&&admittedFighter(job)){
+    if((mode===20||mode===40)&&event.total!==6&&admittedFighter(job)){
       stop(job,"training-queue-not-ported");
       return true;
     }
@@ -292,7 +293,7 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
       return true;
     }
     if(job.kind==="map"){
-      if(event.total!==6||!playableMap(job.id,mode,receipts[0]?.id)||!loadMapPack||!isVerifiedStockGarraLoadingReceipt(receipts[3])){
+      if(event.total!==6||!playableMap(job.id,mode,receipts[0]?.id)||!loadMapPack||!(mode===20?ownedSaiRecords.has(receipts[3]):isVerifiedStockGarraLoadingReceipt(receipts[3]))){
         stop(job,"map-not-ported");
         return true;
       }
@@ -301,7 +302,8 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
     }else if(job.kind==="assist"){
       if(event.total===6&&event.number===3&&job.id==="kon"&&loadKonPacks)load=loadKonPacks;
       else if(mode===40&&event.total===6&&event.number===3&&job.seat===1&&job.id==="sai"&&receipts[0]?.id==="ichigo"&&typeof loadSaiPacks==="function")load=loadSaiPacks;
-      else if(event.total===6&&event.number===4&&job.id==="garra"&&loadGarraPacks&&
+      else if(mode===20&&event.total===6&&event.number===4&&job.id==="sai"&&isVerifiedStockKonLoadingReceipt(receipts[2])&&typeof loadSaiPacks==="function")load=loadSaiPacks;
+      else if(mode!==20&&event.total===6&&event.number===4&&job.id==="garra"&&loadGarraPacks&&
         (isVerifiedStockKonLoadingReceipt(receipts[2])||mode===40&&ownedSaiRecords.has(receipts[2])))load=loadGarraPacks;
       else {
         stop(job,"assist-not-ported");
@@ -327,24 +329,25 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
   function takeReady(loading){
     if(claimed||controller.signal.aborted||stopped||active||loading?.phase!=="ready-boundary"||
       loading.mode!==mode||loading.completed!==6||loading.total!==6||loading.activeJob!==null||
-      (loading.fighters?.length!==2||loading.fighters[0]!==receipts[0]?.id||loading.fighters[1]!=="naruto")||(loading.assists?.length!==2||loading.assists[0]!==receipts[2]?.id||loading.assists[1]!=="garra")||!playableMap(loading.mapId,mode,loading.fighters?.[0])||loading.mapId!==receipts[4]?.id||
+      (loading.fighters?.length!==2||loading.fighters[0]!==receipts[0]?.id||loading.fighters[1]!=="naruto")||(loading.assists?.length!==2||loading.assists[0]!==receipts[2]?.id||loading.assists[1]!==receipts[3]?.id)||!playableMap(loading.mapId,mode,loading.fighters?.[0])||loading.mapId!==receipts[4]?.id||
       receipts.length!==6||handled.length!==6||!isVerifiedStockFighterLoadingReceipt(receipts[0])||
       !isVerifiedStockFighterLoadingReceipt(receipts[1])||!(isVerifiedStockKonLoadingReceipt(receipts[2])||mode===40&&ownedSaiRecords.has(receipts[2]))||
-      !isVerifiedStockGarraLoadingReceipt(receipts[3])||!isVerifiedStockMapLoadingReceipt(receipts[4])||
+      !(mode===20?ownedSaiRecords.has(receipts[3]):isVerifiedStockGarraLoadingReceipt(receipts[3]))||!isVerifiedStockMapLoadingReceipt(receipts[4])||
       !isVerifiedStockBgmLoadingReceipt(receipts[5]))return null;
     // For the new training queue, require a genuine timed LoadingState
     // boundary whose completed jobs are the exact same jobs that issued
     // these six validated resource receipts. A structural lookalike is not
     // a claim, nor is a genuine ready state from a different loading owner.
-    if(mode===40&&(!isStockMode40LoadingReady(loading)||loading.completedJobs.length!==6||loading.completedReceipts?.length!==6||
+    if((mode===20||mode===40)&&(!isStockReceiptedLoadingReady(loading)||loading.completedJobs.length!==6||loading.completedReceipts?.length!==6||
       handledJobs.some((job,i)=>job!==loading.completedJobs[i]||receipts[i]!==loading.completedReceipts[i])))return null;
-    const [p1,p2,assist1,garra,map,bgm]=handled;
+    const [p1,p2,assist1,assist2,map,bgm]=handled;
+    const garra=mode===20?null:assist2,enemySai=mode===20?assist2:null;
     const sai=ownedSaiRecords.has(receipts[2])?assist1:null,kon=sai?null:assist1;
     if(p1.walk===p2.walk||p1.jump===p2.jump||!validateFighterPacks(loading.fighters[0],p1)||!validateFighterPacks("naruto",p2)||
-      !(sai?isTrainingSaiResources(sai):validateKonPacks(kon))||!validateGarraPacks(garra)||!mapVerified(map)||
+      !(sai?isTrainingSaiResources(sai):validateKonPacks(kon))||!(enemySai?isTrainingSaiResources(enemySai):validateGarraPacks(garra))||!mapVerified(map)||
       !soundLineup().every((track,i)=>isVerifiedOriginalFightBgmTrack(bgm[i])&&sameTrack(bgm[i],track)))return null;
     const ownership=[...retained];
-    const granted=Object.freeze({mode,p1,p2,kon,...(sai?{sai}:{}),garra,map,bgm,
+    const granted=Object.freeze({mode,p1,p2,kon,...(sai?{sai}:{}),...(enemySai?{enemySai,mission}:{garra}),map,bgm,
       dispose(){if(ownedBattleResources.delete(granted))for(const pack of ownership)pack.dispose?.();}});
     ownedBattleResources.add(granted);bundleReceipts.set(granted,Object.freeze(receipts.slice()));
     claimed=true;retained.clear();

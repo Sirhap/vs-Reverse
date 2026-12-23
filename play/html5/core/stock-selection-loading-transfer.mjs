@@ -8,6 +8,7 @@ import {
 } from "./stock-settlement-stage.mjs";
 import {isStockMode40MapConfirmation} from "./stock-map-select-state.mjs";
 
+import {isStockArcadeNarutoFirstStage} from "./stock-arcade-mission.mjs";
 const frozen = Object.freeze;
 const result = (state, events = []) => frozen({ state, events: frozen(events) });
 const change = (state, values) => frozen({ ...state, ...values });
@@ -18,12 +19,20 @@ const mode40Choices=new WeakSet();
 export const isStockMode40LoadingChoice=value=>mode40Choices.has(value);
 
 export function createStockSelectionLoadingTransfer(mode=21) {
-  if(![21,22,40].includes(mode))throw new TypeError("Original loading transfer mode required");
+  if(![20,21,22,40].includes(mode))throw new TypeError("Original loading transfer mode required");
   return frozen({ phase: "map", mode, choice: null, overlay: createStockResultTransition({ fps: 30 }) });
 }
 
+// Mode20 has no map-confirm event: it transfers straight from the selected mission.
+export function beginStockArcadeLoadingTransfer(state, mission) {
+  if(state.mode!==20||state.phase!=="map"||!isStockArcadeNarutoFirstStage(mission))return result(state);
+  const choice=frozen({mapId:mission.map,fighters:frozen([mission.p1.fighter,mission.p2.fighter]),
+    assists:frozen([mission.p1.assister,mission.p2.assister]),mission});
+  const {state:overlay}=applyStockResultTransitionCue(state.overlay,{type:"transition-in"});
+  return result(change(state,{phase:"to-loading",choice,overlay}));
+}
 export function beginStockSelectionLoadingTransfer(state, cue) {
-  if (state.phase !== "map" || cue?.type !== "map-confirm" || (cue.mode??21)!==state.mode ||
+  if (state.mode===20 || state.phase !== "map" || cue?.type !== "map-confirm" || (cue.mode??21)!==state.mode ||
       !id(cue.mapId) || cue.mapId === "random" || !pair(cue.fighters) || !pair(cue.assists) ||
       (state.mode===40&&!isStockMode40MapConfirmation(cue))) return result(state);
   const choice = frozen({ mapId: cue.mapId, fighters: frozen([...cue.fighters]), assists: frozen([...cue.assists]) });
