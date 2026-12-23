@@ -1,0 +1,51 @@
+{
+  "schema": "bvn33-stock-rukia-ground-bisha-audio/v1",
+  "source": "2989b595111317dbbb08d9e7c587f9950f6d6a87be6988ca0ea6158fd39fcd0a",
+  "actor": 499,
+  "outerFrame": 2,
+  "events": [
+    [
+      554,
+      15,
+      "1c0100"
+    ],
+    [
+      592,
+      15,
+      "1d0102a0bc0000"
+    ],
+    [
+      593,
+      15,
+      "520001f00a0000"
+    ]
+  ],
+  "rows": [
+    {
+      "frame": 554,
+      "sound": 284,
+      "name": "rukia-ground-bisha-284.wav",
+      "rate": 44100,
+      "channels": 2,
+      "count": 55296,
+      "sourceSamples": 55296,
+      "outPoint44": null,
+      "bytes": 221228,
+      "sha256": "5008dad5a47d00eb72a6939f9ffacdc9243cf0c3f4dfe577559a93a88b335edd",
+      "sourceMp3": "e9e66da4155a26963796c4f944d7a45550850a1f8794cbd67806028e664f1ffa"
+    },
+    {
+      "frame": 592,
+      "sound": 285,
+      "name": "rukia-ground-bisha-285.wav",
+      "rate": 44100,
+      "channels": 2,
+      "count": 48288,
+      "sourceSamples": 48384,
+      "outPoint44": 48288,
+      "bytes": 193196,
+      "sha256": "90bfd1dfaf64f53a95f61ec46f6607033aa2a921310658ba2faffa3d94a19ba7",
+      "sourceMp3": "2e6c6eda29abfd5a4fb849924824ba89d46f6b25078d493b3cdcb10126415061"
+    }
+  ]
+}
