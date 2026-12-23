@@ -6,7 +6,7 @@ import {loadOriginalArcadeMission,createStockSingleArcade,isStockArcadeNarutoFir
 import {createNativeLoop} from "./native-loop.mjs";
 import {loadStockCpuLevel} from "./stock-cpu-level-pref.mjs";
 import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
-export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle}){
+export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,getBattle}){
   let pending=null,prepared=null,closed=false,loading=null,loadingPending=null;
   function prepare(){
     if(prepared||pending||closed)return;
@@ -20,7 +20,7 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle}){
   function open({titleAudio,selectionAudio,selector,chrome,contents,assist,maps,onBuiltBeforeAudio}){
     if(!prepared||closed||!selectionAudio||!assist)return null;
     const {pack,catalog}=prepared;prepared=null;
-    const owner=new AbortController(),{signal}=owner,held=new Set();let board=null,mission=null,loaded=null,button=null,phase="tutorial",skipPointer=null;
+    const owner=new AbortController(),{signal}=owner,held=new Set();let releaseBattle=null,board=null,mission=null,loaded=null,button=null,phase="tutorial",skipPointer=null;
     const tutorial=createStockArcadeTutorial(pack,{audio:titleAudio});
     function boundary(text){
       notice(text);button=document.createElement("button");button.type="button";button.className="preview-map-confirm";button.textContent="返回标题";
@@ -31,11 +31,17 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle}){
       if(tutorial.state.failed){phase="unavailable";boundary("闯关教程素材未通过校验，未进入选人。");return;}
       phase="select";
       board=selector.startStockCharacterSelect({canvas,ctx,chrome,contents,assist,audio:selectionAudio,mode:20,enableStockRandom:true,
-        loading,canConfirmSelection:()=>true,onTrustedSelect(){void selectionAudio.unlock();void loading?.audio.unlock();},
+        loading,canConfirmSelection:()=>true,onTrustedSelect(){void selectionAudio.unlock();void loading?.audio.unlock();getBattle?.()?.unlock();},
         onArcadeLoading(resources,receipts){
           if(!resources){phase="loading-failed";boundary("首关加载未通过校验，未进入战斗。");return;}
           phase="loaded-boundary";loaded=Object.freeze({jobs:receipts.length,spawn:[resources.map.stage.p1pos,resources.map.stage.p2pos],
             floorCount:resources.map.stage.floors.length,hpRate:mission.hpRate,enemyAttackRate:mission.attackRate});
+          const host=getBattle?.();
+          if(host){phase="to-intro";return {...host,open(args){return host.open({...args,onBuilt(){
+            args.onBuilt();phase="intro";
+          },onArcadeStageBuilt(dispose){releaseBattle=dispose;},onArcadeRoundOpen(){
+            phase="round-open-boundary";boundary("木叶村首关登场结束，尚未接入本关实战操作。");
+          }});}};}
           boundary("木叶村首关已载入：黑崎·一护与魂对阵漩涡·鸣人与佐井。该关实战尚未接入。");
         },onArcadeChoice(choice){
           mission=createStockSingleArcade(catalog,{...choice,aiLevel:loadStockCpuLevel(()=>globalThis.localStorage),keyMode:1});phase="mission-boundary";
@@ -66,7 +72,7 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle}){
     publishStockEvidenceGeneration(window,"bvnStockArcadeEvidence",()=>Object.freeze({mode:20,phase,frame:tutorial.state.frame,skipping:tutorial.state.skipping,loaded,
       mission:mission?Object.freeze({p1:mission.p1,p2:mission.p2,map:mission.map,enemyPool:mission.enemyPool,index:mission.index,aiLevel:mission.aiLevel}):null}));
     if(!document.hidden)loop.resume();
-    return Object.freeze({dispose(){owner.abort();button?.remove();loop.pause();tutorial.dispose();board?.dispose();titleAudio.destroy();}});
+    return Object.freeze({dispose(){owner.abort();button?.remove();releaseBattle?.();loop.pause();tutorial.dispose();board?.dispose();titleAudio.destroy();}});
   }
   return Object.freeze({prepare,open,get loading(){return !!pending;},dispose(){closed=true;prepared?.pack.dispose();prepared=null;loading?.dispose();loading=null;}});
 }

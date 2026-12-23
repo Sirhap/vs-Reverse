@@ -38,7 +38,12 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
       if(mode===20&&loadingState.events.some(e=>e.type==="load-failed"))onArcadeLoading?.(null);
       if(mode===20&&loadingState.events.some(e=>e.type==="loading-ready-boundary")){
         arcadeResources=executor?.takeReady(loadingState);
-        onArcadeLoading?.(arcadeResources,loadingState.completedReceipts);
+        const host=onArcadeLoading?.(arcadeResources,loadingState.completedReceipts);
+        if(host&&arcadeResources){
+          rematch=host;rematchReceipts=loadingState.completedReceipts;
+          rematchTransfer=host.script.createStockLoadingToBattle({loadingState,receipts:rematchReceipts,mode,resources:arcadeResources}).state;
+          rememberRematch();
+        }
       }
       if(training&&mode===40&&!trainingTransfer&&loadingState.events.some(e=>e.type==="loading-ready-boundary")){
         const resources=executor?.takeReady(loadingState);
@@ -140,13 +145,13 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
       rematchTransfer=next.state;rememberRematch();
       const build=next.events.find(e=>e.type==="build-game");
       if(build){
-        const resources=executor.takeReady(loadingState);
+        const resources=mode===20?arcadeResources:executor.takeReady(loadingState);
         if(resources){
           const success=rematch.open({resources,loadingReceipts:rematchReceipts,transfer:rematchTransfer,buildRequest:build,onBuilt(){
             listeners.abort();input.teardown();loop.pause();executor.dispose();loading.audio.destroy();
           }});
-          if(success)return;
-          resources.dispose();
+          if(success){if(mode===20)arcadeResources=null;return;}
+          resources.dispose();if(mode===20){arcadeResources=null;onArcadeLoading?.(null);}
         }
       }
     }

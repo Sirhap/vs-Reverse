@@ -41,20 +41,35 @@ try{
    const x=ninja?750:40;await tap(x,125);if(ninja)await tap(x,125);
    w=await wait(w=>w.s.stage==="assist"&&w.s.inputReady,"only P1 assist");const id=ninja?"naruto":"ichigo";assert.deepEqual(w.s.fighterChoices,[id]);assert(w.s.seats[1].hidden);
    // Optional deterministic draw (test only, not injected into production). All other randomness is untouched.
+   if(process.env.BVN_ARCADE_LIFE==="2")await p.evaluate(()=>{localStorage.setItem("bvn33-native-fighter-life","2");localStorage.setItem("bvn33-native-fight-time","30");});
    if(sample!=null)await p.evaluate(d=>{const normal=Math.random;Math.random=()=>{if(!Error().stack.includes("initSingle"))return normal();Math.random=normal;return Number(d);};},sample);
    await tap(40,125);w=await wait(w=>w.a?.mission,"true mission");
    const mission=w.a.mission;assert.equal(mission.p1.fighter,id);assert.equal(mission.p1.assister,"kon");assert.equal(mission.index,0);
    assert.deepEqual(mission.enemyPool,ninja?["uryuu","chad","ichigo_zero"]:["naruto","sakura","sasuke"]);assert(mission.enemyPool.includes(mission.p2.fighter));assert.equal(mission.p2.assister,ninja?"orihime":"sai");assert.equal(mission.map,ninja?"jianchang":"muyecun");
    if(!ninja&&mission.p2.fighter==="naruto"){
-    w=await wait(w=>w.a.phase==="loaded-boundary"||w.a.phase==="loading-failed","original six resource queue");
+    w=await wait(w=>["to-intro","intro","round-open-boundary","loaded-boundary","loading-failed"].includes(w.a.phase),"original six resource queue");
     const snap=w.s.loading,receipts=w.s.qualifiedLoading.receipts;
     if(bad==="village"||bad==="sai"){assert.equal(w.a.phase,"loading-failed");assert(!w.a.loaded);assert.equal(snap.phase,"failed");assert.equal(snap.completed,bad==="sai"?3:4);}
     else{
-      assert.equal(w.a.phase,"loaded-boundary");assert.equal(snap.completed,6);assert.equal(snap.phase,"ready-boundary");assert.equal(snap.panelY,80);
+      assert.notEqual(w.a.phase,"loaded-boundary","stock first-stage intro did not prepare");assert.equal(snap.completed,6);assert.equal(snap.phase,"ready-boundary");assert.equal(snap.panelY,80);
       assert.deepEqual(receipts.map(x=>[x.id,x.seat]),[["ichigo",1],["naruto",2],["kon",1],["sai",2],["muyecun",null],[null,null]]);
       assert.deepEqual(receipts[5].tracks.map(t=>t.url),["assets/bgm/ichigo.mp3","assets/bgm/minren.mp3","assets/bgm/village.mp3"]);
       assert.deepEqual(w.a.loaded,{jobs:6,spawn:[{x:374.1,y:569.85},{x:637.1,y:569.85}],floorCount:9,hpRate:1,enemyAttackRate:1});
-      assert.equal(snap.paint.panels.length,4);assert(w.notice.includes("尚未接入"));
+      assert.equal(snap.paint.panels.length,4);
+      if(process.env.BVN_ARCADE_INTRO_SHOT){
+        await wait(w=>w.a?.phase==="intro","first stage mounted");for(let n=0;n<160;n++){await p.clock.runFor(34);if(await p.evaluate(()=>window.bvnLocalDuelEvidence?.rows?.at(-1)?.movie?.seat===2))break;}
+        await p.screenshot({path:process.env.BVN_ARCADE_INTRO_SHOT});
+      }
+      w=await wait(w=>w.a.phase==="round-open-boundary","intro + round one natural end");
+      const battle=await p.evaluate(()=>{const e=window.bvnLocalDuelEvidence;return {scope:e.scope,mode:e.mode,map:e.scene,music:e.musicStarted,
+        started:e.rows[0],last:e.rows.at(-1),movies:[...new Set(e.rows.filter(r=>r.movie).map(r=>r.movie.id))],
+        idles:e.rows.filter(r=>r.idle).map(r=>[r.idle.id,r.idle.sourceFrame]),frames:e.rows.filter(r=>r.openingPaint).length,
+        active:e.playableRematch};});
+      assert.deepEqual([battle.mode,battle.map,battle.music,battle.active],[20,"muyecun",true,false]);
+      assert.deepEqual(battle.movies,["ichigo","naruto"]);assert.deepEqual(battle.idles,[["ichigo",922],["naruto",1179]]);
+      assert.equal(battle.started.p1.x,374.1);assert.equal(battle.started.p2.x,637.1);
+      assert.equal(battle.last.clockTime,process.env.BVN_ARCADE_LIFE==="2"?30:60);assert.equal(battle.last.p2.hp,process.env.BVN_ARCADE_LIFE==="2"?2000:1000);
+      assert(battle.last.hudVisible&&battle.last.sourceActionOpen);assert(w.notice.includes("尚未接入"));
     }
     assert(w.s.transfer.rows.some(r=>r.phase==="awaiting-loading-build"));assert(!w.s.events.some(e=>e.type==="init-map"));
    }else{

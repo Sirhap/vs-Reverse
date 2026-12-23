@@ -8,6 +8,9 @@ import {
   isVerifiedStockMapLoadingReceipt,isVerifiedStockBgmLoadingReceipt,
 } from "./stock-loading-fighter-executor.mjs";
 
+import {isStockReceiptedLoadingReady} from "./stock-initial-loading-state.mjs";
+import {isStockArcadeNarutoFirstStage} from "./stock-arcade-mission.mjs";
+import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
 const frozen=Object.freeze, mk=(type,fields={})=>frozen({type,...fields});
 const record=(s,events=[])=>frozen({state:s,events:frozen(events)});
 const transferOwners=new WeakSet(),introOwners=new WeakSet();
@@ -39,10 +42,13 @@ function validateReady(state,receipts,mode){
 }
 
 /** Consume the exact ready-boundary update; a timer or receipt lookalike is insufficient. */
-export function createStockLoadingToBattle({loadingState,receipts,mode=21}={}){
-  if(!validateReady(loadingState,receipts,mode))throw new TypeError("The canonical native Mode21 loading sequence is not complete");
+export function createStockLoadingToBattle({loadingState,receipts,mode=21,resources=null}={}){
+  const arcade=mode===20&&isStockReceiptedLoadingReady(loadingState)&&loadingState.mode===20&&
+    resources?.mode===20&&isStockArcadeNarutoFirstStage(resources.mission)&&ownsStockBattleLoadingReceipts(resources,receipts)&&
+    receipts.every((r,i)=>r===loadingState.completedReceipts[i])&&loadingState.events.some(e=>e.type==="loading-ready-boundary");
+  if(!arcade&&!validateReady(loadingState,receipts,mode))throw new TypeError("The canonical native Mode21 loading sequence is not complete");
   const result=applyStockResultTransitionCue(createStockResultTransition({fps:so.transitionLatchedFps}),{type:"transition-in"});
-  return record(own(transferOwners,{phase:"incoming",mode,overlay:result.state,stageFps:so.loadingFps,buildRequest:null}),result.events);
+  return record(own(transferOwners,{phase:"incoming",mode,mapId:loadingState.mapId,overlay:result.state,stageFps:so.loadingFps,buildRequest:null}),result.events);
 }
 
 export function advanceStockLoadingToBattleTransition(state,{stageCallback=false,stageFps}={}){
@@ -50,7 +56,7 @@ export function advanceStockLoadingToBattleTransition(state,{stageCallback=false
   if(stageCallback!==true||stageFps!==state.stageFps||!state.overlay.running||state.phase==="awaiting-game-build")return record(state);
   const {state:overlay,events}=advanceStockResultTransition(state.overlay);
   if(state.phase==="incoming"&&events.some(e=>e.type==="transition-complete")){
-    const buildRequest=mk("build-game",{symbolId:5,sourceFrame:26,mode:state.mode,mapId:"xianshi"});
+    const buildRequest=mk("build-game",{symbolId:5,sourceFrame:26,mode:state.mode,mapId:state.mapId});
     return put(transferOwners,state,{phase:"awaiting-game-build",overlay,buildRequest},[buildRequest]);
   }
   if(state.phase==="outgoing"&&events.some(e=>e.type==="detach-transition")){

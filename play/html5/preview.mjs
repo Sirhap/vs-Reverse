@@ -957,7 +957,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
       },
     }):null;
     const arcade=homeGuard&&settingsPack?(await import("./core/stock-home-arcade-route.mjs")).createStockHomeArcadeRoute({
-      canvas,ctx,notice:showCpuNotice,returnTitle:()=>ordinaryTitleReturn.go(null),
+      canvas,ctx,notice:showCpuNotice,returnTitle:()=>ordinaryTitleReturn.go(null),getBattle:()=>preparedCpu?.arcadeIntro,
     }):null;
     const dispose=()=>{sceneLifecycle.abort();arcade?.dispose();localLane?.dispose();cancelCpuEntry();preparedReturnAudio?.destroy();preparedCpu?.dispose();selectionAudio?.destroy();
       training?.dispose();loading?.dispose();for(const p of [pack,chrome,contents,mapSkins,maps,assistants,cold])p?.dispose?.();};
@@ -1707,7 +1707,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
           dispose(){introActors.dispose();music.dispose();roundSound.destroy();cpuFlowAudio?.destroy();cpuReturnAudio?.destroy();stagedKo?.audio.destroy();stagedResult?.dispose();ordinaryPause?.dispose();},
           withClock(priorClock,thirdExit=null,entryMode=null,cpuBout=null){return {script,
             open(handoff){
-              const postLocalSeries=entryMode==="post21",initialLocal=entryMode===21,initialCpu=cpuFlow&&!initialLocal&&!postLocalSeries;
+              const initialArcade=entryMode===20,postLocalSeries=entryMode==="post21",initialLocal=entryMode===21,initialCpu=cpuFlow&&!initialLocal&&!postLocalSeries&&!initialArcade;
               const completedSeriesExit=thirdExit?.()??null;
               if(thirdExit&&!completedSeriesExit)return false;
               const primary=thirdExit===null&&!postLocalSeries&&!cpuBout;
@@ -1741,7 +1741,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
                 image:(id,label)=>label==="ko-actor"?fightKo?.cardArt.images[id]:label==="victory"?winnerArt.pack.images[id]:label==="chain"?byId[id].chain.images[id]:label==="guard"?(id==="ichigo"?ichigoGuard?.image:byId[id].guard.images[id]):
                 reciprocalRole(id,label)?byId[id].reciprocal.images[id]:byId[id].basic.images[id]};
               let play=null;
-              if(params.get("rematch-play")==="original"){
+              if(!initialArcade&&params.get("rematch-play")==="original"){
                 if(!narutoFxModule.isVerifiedOriginalNarutoJ1Fx(narutoEffect))return false;
                 const waitInputs=[[window,"keydown"],[controls,"pointerdown"]];
                 const freshGuard=byId.naruto.guard;
@@ -1878,7 +1878,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
                     groundUPainter?"防御中和击倒命中未接入。":"",
                   "爆气暂未接入。",
                 ].join(""));
-              }}:{}),canvas,priorClock,completedSeriesExit,initialCpu,initialLocal,postLocalSeries,fightTime:homeGuard&&initialCpu?loadStockFightTime(homeStorage):60,allowLocalKoClockExit:localKoReopen,allowCpuTimeResult:initialCpu&&cpuTimeResult,allowCpuGroundJKo:initialCpu&&cpuGroundJKo,cpuBout:cpuBout?.bout??1,introActors:fightIntro,music:fightMusic,narutoJ,
+              }}:{}),canvas,priorClock,completedSeriesExit,initialCpu,initialLocal,initialArcade,postLocalSeries,fightTime:homeGuard&&(initialArcade||initialCpu)?loadStockFightTime(homeStorage):60,allowLocalKoClockExit:localKoReopen,allowCpuTimeResult:initialCpu&&cpuTimeResult,allowCpuGroundJKo:initialCpu&&cpuGroundJKo,cpuBout:cpuBout?.bout??1,introActors:fightIntro,music:fightMusic,narutoJ,
                 roundUi:{paint:opening.paint,play:fightRoundSound.play,destroy:fightRoundSound.destroy,retire:fightRoundSound.retire},drawTransition:transition.paint,play,
                 drawHud:s=>freshHud(ctx,s),
                 draw:(camera,fighters,drawEffects,mapVisible,shiftY)=>drawScene(camera,fighters,freshAtlas,
@@ -1888,7 +1888,8 @@ async function preview({carriedTitleAudio=null, returningToTitle=false}={}) {
             },
           };}};
         }
-        selection={contentsAudio:contents.audio,unlock:()=>{void audio.unlock();void loading?.audio.unlock();rematch?.unlock();},
+        selection={contentsAudio:contents.audio,...(prepareCpu&&rematch?{arcadeIntro:{...rematch.withClock(null,null,20),
+          unlock:()=>rematch.unlock()}}:{}),unlock:()=>{void audio.unlock();void loading?.audio.unlock();rematch?.unlock();},
           dispose(){audio.destroy();loading?.audio.destroy();rematch?.dispose();},
           open:({priorClock,verifiedSeries,onBuiltBeforeAudio,requestedMode,preparedContext}={})=>{
             const mode=cpuCold&&requestedMode===21?21:cpuFlow?22:21;
