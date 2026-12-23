@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""Reproduce first-form Sakura/Sasuke AI ranges and skill-specific break flags.
+Arguments: canonical extracted assets/fighter, pinned FFDec jar, output MJS.
+No SWF or external process is needed by the released game.
+"""
+import argparse, hashlib, json, re, runpy, subprocess, tempfile
+from pathlib import Path
+
+W=runpy.run_path(str(Path(__file__).with_name("export-stock-walk.py")))
+FF="3f1b1993a8ab34d4910192931236074d2c69db23e23d69cd16848c851b1995c3"
+roles={"sakura":("8e8c07a5ac4a2fb9ba2f516e792d4993456cd0f66cb52361498da8c8c8a22099",629,5,4,3),
+       "sasuke":("381e2c4555b64aba45d3b3bfe2074e3f6799ec984c4eba0a9ac6144f5d23a105",548,7,6,5)}
+skills={"attack":("砍1","kanmian","k1"),"skill1":("砍技1","kj1mian","kj1"),
+        "skill2":("砍技2","kj2mian","kj2"),"zhao1":("招1","zh1mian","zh1"),
+        "zhao2":("招2","zh2mian","zh2"),"zhao3":("招3","zh3mian","zh3")}
+def export(directory,jar):
+    assert W["sha"](jar.read_bytes())==FF
+    outputs={}
+    for id,(pin,actor,ai,marker,shape) in roles.items():
+        path=directory/(id+".swf");raw=path.read_bytes();assert W["sha"](raw)==pin
+        root=W["load_timeline"](raw);get=lambda n:W["definition"](root,39,n)
+        frame=lambda n,count:W["frame_states"](W["tags"](get(n),4),count)
+        sid,outer,slot=W["frame_states"](root,2)[1][1][1]
+        assert (sid,slot)==(actor,"mc")
+        sid,inner,slot=frame(actor,1)[0][1][1]
+        assert (sid,slot)==(ai,"AImain") and W["u16"](get(ai),2)==2
+        assert frame(marker,1)[0][1]=={1:(shape,W["IDENTITY"],None)}
+        bounds=W["rect"](W["definition"](root,32,shape),2)[0];assert bounds==(0,1319,0,810)
+        nameToMx={name:mx for sid,mx,name in frame(ai,2)[1][1].values() if sid==marker}
+        labels={};num=1
+        for kind,b in W["tags"](get(actor),4):
+            if kind==1:num+=1
+            if kind==43:labels[b.rstrip(b"\0").decode()]=num
+        with tempfile.TemporaryDirectory() as td:
+            subprocess.run(["java","-jar",str(jar),"-selectclass",id+"_fla.MainTimeline","-export","script",td,str(path.resolve())],
+                           check=True,capture_output=True)
+            script=(Path(td)/"scripts"/(id+"_fla")/"MainTimeline.as").read_text()
+        frame2=script.split("internal function frame2()",1)[1].split("internal function frame3()",1)[0]
+        hits={k:re.search(r'"isBreakDef":(true|false)',b).group(1)=="true"
+              for k,b in re.findall(r'this.defineAction\("([^"]+)",\{(.*?)\}\);',frame2,re.S)}
+        assert len(hits)>=20
+        outputs[id]=dict(actor=actor,outer=outer,inner=inner,
+                         skills={k:dict(frame=labels[label],matrix=nameToMx[m],breaks=any(v for name,v in hits.items() if prefix in name))
+                                 for k,(label,m,prefix) in skills.items()})
+    return "// Generated from original first-form AImain F2 / MainTimeline F2. Private runtime data.\nconst freeze=o=>{if(o&&typeof o===\"object\"){Object.values(o).forEach(freeze);Object.freeze(o);}return o;};\nexport const source=freeze("+json.dumps(outputs,separators=(",",":"))+");\n"
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser(description=__doc__)
+    for key in ("directory","jar","output"):p.add_argument(key,type=Path)
+    a=p.parse_args();data=export(a.directory,a.jar);a.output.write_text(data);print(hashlib.sha256(data.encode()).hexdigest())

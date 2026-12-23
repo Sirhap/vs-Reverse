@@ -5,10 +5,10 @@ import {loadOriginalSasukeMovement} from "./original-stock-sasuke-movement.mjs";
 import {loadOriginalSasukeFirstJ} from "./original-stock-sasuke-first-j.mjs";
 const live=new WeakSet();
 export const isOriginalArcadeCandidateEntry=(pack,id)=>live.has(pack)&&(id===undefined||pack.id===id);
-export async function loadOriginalArcadeCandidateEntry({id,seat,signal}={}){
+export async function loadOriginalArcadeCandidateEntry({id,seat,signal,includeReactions=false}={}){
   if(seat!==2||!["sakura","sasuke"].includes(id)||signal?.aborted)return null;
   const sakura=id==="sakura";
-  const [actor,base,j1]=sakura?[await loadOriginalSakuraArcadeActor({signal})]:await Promise.all([
+  const [actor,base,j1]=sakura?[await loadOriginalSakuraArcadeActor({signal,includeReactions})]:await Promise.all([
     loadOriginalSasukeEncounter({signal}),loadOriginalSasukeMovement(),loadOriginalSasukeFirstJ(),
   ]);
   const release=()=>{actor?.dispose();base?.dispose();j1?.dispose();};
