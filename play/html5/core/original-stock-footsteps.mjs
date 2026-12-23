@@ -7,6 +7,7 @@ const tracks=[
   [5332,13824,"d1191cc03302d5cd0f82b82821e6dabb44228e2f555899663694cfab546060b8"],
 ];
 export const isOriginalStockFootsteps=p=>packs.has(p);
+export const getOriginalStockFootstepBuffers=p=>packs.has(p)?Object.freeze([...packs.get(p)]):null;
 export async function loadOriginalStockFootsteps({signal}={}){
   try{
     const decoder=new OfflineAudioContext(2,1,44100);

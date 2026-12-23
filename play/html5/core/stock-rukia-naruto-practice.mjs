@@ -140,6 +140,7 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
     for(const e of next.receipt?.events??[]){
       events.push(event(e.type,1,{...e,chain}));
       if(e.type==="wankai-request")p1Qi=e.qiAfter;
+      if(e.type==="shikai-step")footstepFrame=e.frame;
     }
     if(isStockRukiaWanKaiHandoff(p1))applyFormMotion(acceptStockRukiaShikaiHandoff(p1),"shikai");
   }

@@ -6,7 +6,7 @@ const {chromium}=createRequire(import.meta.url)("playwright");
 const url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost","[::1]"].includes(url.hostname)&&!url.search&&!url.hash);
 const bad=process.env.BVN_RUKIA_DAMAGED==="1",touchCombat=process.env.BVN_RUKIA_TOUCH==="1";
-const verifyWanKai=process.env.BVN_RUKIA_WANKAI==="1",badWanKai=process.env.BVN_WANKAI_DAMAGED,wanKaiBadPath=badWanKai==="data"?"/stock-rukia-shikai/definition.json":"/stock-rukia-wankai/forms.png";
+const verifyWanKai=process.env.BVN_RUKIA_WANKAI==="1",badWanKai=process.env.BVN_WANKAI_DAMAGED,wanKaiBadPath=badWanKai==="step"?"/footsteps/step2.mp3":badWanKai==="walk"?"/stock-rukia-shikai/walk.png":badWanKai==="data"?"/stock-rukia-shikai/definition.json":"/stock-rukia-wankai/forms.png";
 const verifyAirDash=process.env.BVN_RUKIA_AIR_DASH==="1",badAirDash=process.env.BVN_RUKIA_AIR_DASH_DAMAGED==="1";
 const verifyDash=process.env.BVN_RUKIA_DASH==="1",badDash=process.env.BVN_RUKIA_DASH_DAMAGED==="1";
 const verifyThrows=process.env.BVN_RUKIA_THROW==="1",badThrow=process.env.BVN_THROW_DAMAGED==="1";

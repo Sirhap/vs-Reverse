@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 export function recordWanKai(){
- const draws=new Set(),voices=[],paint=CanvasRenderingContext2D.prototype.drawImage,start=AudioBufferSourceNode.prototype.start;
+ const draws=new Set(),voices=[],walkSounds=[],paint=CanvasRenderingContext2D.prototype.drawImage,start=AudioBufferSourceNode.prototype.start;
  CanvasRenderingContext2D.prototype.drawImage=function(im,...rect){const out=Reflect.apply(paint,this,[im,...rect]);
  if(this.canvas.id==="duel"&&im instanceof ImageBitmap&&rect.length===8){const dir=Math.sign(this.getTransform().a);
- if(im.width===253&&im.height===1509)draws.add(dir+"/"+rect[1]);if(im.width===800&&im.height===669)draws.add("cut-in");}return out;};
- AudioBufferSourceNode.prototype.start=function(...args){const out=Reflect.apply(start,this,args),b=this.buffer,id=({29952:4,107893:330,13205:651})[b?.length];if(!this.loop&&id)voices.push([id,...args]);return out;};
- Object.defineProperty(window,"__wanKaiNative",{get:()=>({draws:[...draws],voices:[...voices]})});
+ if(im.width===65&&im.height===326)draws.add("walk/"+dir+"/"+rect[1]);if(im.width===253&&im.height===1509)draws.add(dir+"/"+rect[1]);if(im.width===800&&im.height===669)draws.add("cut-in");}return out;};
+ AudioBufferSourceNode.prototype.start=function(...args){const out=Reflect.apply(start,this,args),b=this.buffer,id=({29952:4,107893:330,13205:651})[b?.length];if(!this.loop&&b?.numberOfChannels===2&&b.sampleRate===44100)walkSounds.push(b.length);if(!this.loop&&id)voices.push([id,...args]);return out;};
+ Object.defineProperty(window,"__wanKaiNative",{get:()=>({draws:[...draws],voices:[...voices],walkSounds:[...walkSounds]})});
 }
 export async function verifyWanKai({p,c,until,approach,touchCombat}){
  const wait=(fn,label)=>until(fn,label,{step:8,n:950});const rows=()=>p.evaluate(()=>bvnStockTrainingFightEvidence.rows);
@@ -35,5 +35,19 @@ export async function verifyWanKai({p,c,until,approach,touchCombat}){
  const snd=genuine.voices.slice(-3);assert.deepEqual(snd.map(a=>[a[0],a[1],Math.round(a[2]*44100),Math.round(a[3]*44100)]),[[4,0,0,59904],[330,0,32192,97079],[651,0,0,52820]]);
  const end=await wait(w=>w.g.r.p1Mode==="shikai"&&w.g.r.restore.seats.p1.qi===300,"training qi replenishes only after unfreeze");
  assert.deepEqual(end.g.hud.portraits,[["p1","portrait-rukia"],["p2","portrait-naruto"]]);
- console.log(JSON.stringify({realWanKai:true,input:touchCombat?"trusted-multitouch":"keyboard",from:critical[0].from,low,slot:cut[0].superScreen.face.slot,oldLast:1096,newOpening:1035,release:1085,newIdle:1,draws:genuine.draws.length,voices:snd.map(v=>v[0])}));
+ if(process.env.BVN_WANKAI_WALK==="1"){
+  // Independently decode the three canonical MP3s: match real node lengths,
+  // not input receipts alone. Counts must equal the F12/F20 callbacks.
+  const lengths=await p.evaluate(async()=>{const ctx=new OfflineAudioContext(2,1,44100);return Promise.all([1,2,3].map(async n=>{const r=await fetch(new URL("assets/footsteps/step"+n+".mp3",location.href));return (await ctx.decodeAudioData(await r.arrayBuffer())).length;}));});
+  for(const [key,dir] of [["a",-1],["d",1]]){
+   const base=(await rows()).at(-1),count=await p.evaluate(()=>__wanKaiNative.walkSounds.length);await p.keyboard.down(key);
+   await wait(w=>w.g.r.p1.actorSymbol===952&&w.g.r.p1.phase==="walk"&&w.g.r.p1.frame>=24,"real shikai walking range");
+   await p.keyboard.up(key);await wait(w=>w.g.r.p1.actorSymbol===952&&w.g.r.p1.phase==="idle","real shikai released");
+   const rr=(await rows()).filter(z=>z.world>base.world),e=rr.flatMap(z=>z.events).filter(e=>e.type==="shikai-step");
+   assert(rr.some(z=>z.p1.vecX===9*dir&&z.p1.actorSymbol===952));assert.deepEqual(e.map(e=>e.frame),[12,20]);
+   const native=await p.evaluate(()=>__wanKaiNative);assert(native.draws.filter(x=>x.startsWith("walk/"+dir+"/")).length>=8);
+   const sounds=native.walkSounds.slice(count);assert.equal(sounds.length,e.length);assert(sounds.every(n=>lengths.includes(n)));
+  }
+ }
+ console.log(JSON.stringify({walk:process.env.BVN_WANKAI_WALK==="1",realWanKai:true,input:touchCombat?"trusted-multitouch":"keyboard",from:critical[0].from,low,slot:cut[0].superScreen.face.slot,oldLast:1096,newOpening:1035,release:1085,newIdle:1,draws:genuine.draws.length,voices:snd.map(v=>v[0])}));
 }

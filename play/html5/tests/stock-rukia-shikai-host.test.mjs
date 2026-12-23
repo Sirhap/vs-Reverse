@@ -29,3 +29,27 @@ test("F1097 relinks same roster and anchor to native #952 opening, not to a fres
   assert.deepEqual(phases,[4,5,6,7,8,9,10,11,12,1,2,3]);assert.equal(s.facing,-1);
  }
 });
+test("source moving at speed nine; prior velocity spent before poll, F12/20 cue and F27 callback, release or opposed input restores #509",()=>{
+ for(const facing of [1,-1]){
+  let {state:s}=enter(facing);const dir={right:facing===1,left:facing===-1};
+  // Live formation, blocked except animation until the F1085 end effect.
+  while(s.frame<1085){s=step(s,{animation:true,worldRan:false,...dir}).state;assert.equal(s.phase,"opening");}
+  let q=step(s,{...dir,constrainedX:231});s=q.state;
+  assert.deepEqual(q.receipt.events.map(e=>e.type),["shikai-walk"]);
+  assert.deepEqual([s.phase,s.frame,s.x,s.vecX,s.bodyWarm],["walk",10,231,9*facing,false]);
+  const got=[],poses=[];
+  for(let i=0;i<17;i++){
+   q=step(s,{...dir,animation:true});s=q.state;poses.push(s.frame);
+   assert(s.bodyWarm&&body(s));got.push(...q.receipt.events);
+  }
+  assert.deepEqual(poses,[11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,10]);
+  assert.equal(s.x,231+17*4.5*facing);assert.deepEqual(got.map(e=>[e.type,e.frame]),[["shikai-step",12],["shikai-step",20]]);
+  const old=s;s=step(s,{left:!dir.left,right:!dir.right}).state;
+  assert.deepEqual([s.x,s.vecX,s.facing,s.frame],[old.x+4.5*facing,-9*facing,-facing,10]);
+  q=step(s,{left:true,right:true});s=q.state;assert.deepEqual([s.frame,s.x,s.vecX,s.idleChildFrame,s.bodyWarm],[1,old.x,0,2,false]);
+  assert.equal(q.receipt.events[0].type,"shikai-stand");s=step(s,{animation:true}).state;assert.equal(s.idleChildFrame,3);assert(s.bodyWarm);
+  assert.equal(step(s,{...dir,actionEnabled:false}).state.phase,"idle");
+  s=step(s,{...dir}).state;assert(s.bodyWarm);s=step(s,{...dir,animation:true}).state;assert.equal(s.frame,11);
+  s=step(s,{animation:true}).state;assert.deepEqual([s.phase,s.idleChildFrame,s.bodyWarm],["idle",3,true]);
+ }
+});
