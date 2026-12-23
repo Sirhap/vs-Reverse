@@ -1,3 +1,5 @@
+import {STOCK_NARUTO_J1_CUES} from "./stock-naruto-j1-cues.mjs";
+export {STOCK_NARUTO_J1_CUES};
 import {stockFighterHpLimit} from "./stock-fighter-life.mjs";
 // BVN 3.3 first-form Naruto 砍1 / normal Ichigo contact only. The caller owns
 // real opponent pairing, reverse-contact/trade arbitration and world timing.
@@ -95,15 +97,6 @@ export function advanceNarutoJ1Action(actor, { animation = false } = {}) {
   };
 }
 
-export const STOCK_NARUTO_J1_CUES = Object.freeze({
-  swing: Object.freeze({ actorFrame: 132, soundId: 58, sampleRate: 44100, channels: 1, swfSamples: 8064, seekSamples: 0 }),
-  hit: Object.freeze({
-    effectClass: "XG_qdj", symbolId: 662, soundClass: "snd_hit2", soundId: 3,
-    sampleRate: 22050, channels: 1, swfSamples: 16128, seekSamples: 1671,
-    blendMode: "add", randRotate: true, followFacing: false, shake: false,
-    sourceFrames: 12, visibleFrames: 10, freezeMs: 50, defaultFreezeCounter: 3,
-  }),
-});
 export const STOCK_NARUTO_J1_ICHIGO_HURT = Object.freeze({
   actionState: 21, label: "被打", entryFrame: 777, firstWarmFrame: 778, lastFrame: 784,
   advanceCount: 7, initialHold: 12, resumeCallback: 13, initialHitGap: 4,

@@ -3,7 +3,7 @@ export function recordWanKai(){
  const draws=new Set(),voices=[],walkSounds=[],paint=CanvasRenderingContext2D.prototype.drawImage,start=AudioBufferSourceNode.prototype.start;
  CanvasRenderingContext2D.prototype.drawImage=function(im,...rect){const out=Reflect.apply(paint,this,[im,...rect]);
  if(this.canvas.id==="duel"&&im instanceof ImageBitmap&&rect.length===8){const dir=Math.sign(this.getTransform().a);
- if(im.width===65&&im.height===326)draws.add("walk/"+dir+"/"+rect[1]);if(im.width===253&&im.height===1509)draws.add(dir+"/"+rect[1]);if(im.width===800&&im.height===669)draws.add("cut-in");}return out;};
+ if(im.width===54&&im.height===124)draws.add("received/"+dir+"/"+rect[1]);if(im.width===65&&im.height===326)draws.add("walk/"+dir+"/"+rect[1]);if(im.width===253&&im.height===1509)draws.add(dir+"/"+rect[1]);if(im.width===800&&im.height===669)draws.add("cut-in");}return out;};
  AudioBufferSourceNode.prototype.start=function(...args){const out=Reflect.apply(start,this,args),b=this.buffer,id=({29952:4,107893:330,13205:651})[b?.length];if(!this.loop&&b?.numberOfChannels===2&&b.sampleRate===44100)walkSounds.push(b.length);if(!this.loop&&id)voices.push([id,...args]);return out;};
  Object.defineProperty(window,"__wanKaiNative",{get:()=>({draws:[...draws],voices:[...voices],walkSounds:[...walkSounds]})});
 }
@@ -48,6 +48,19 @@ export async function verifyWanKai({p,c,until,approach,touchCombat}){
    const native=await p.evaluate(()=>__wanKaiNative);assert(native.draws.filter(x=>x.startsWith("walk/"+dir+"/")).length>=8);
    const sounds=native.walkSounds.slice(count);assert.equal(sounds.length,e.length);assert(sounds.every(n=>lengths.includes(n)));
   }
+ }
+ if(process.env.BVN_WANKAI_RECEIVE==="1"){
+   const hp=w=>w.g.r.p1.hp;await p.keyboard.down("Numpad1");await wait(w=>w.g.r.p2Mode==="j1","far real P2 jab");await p.keyboard.up("Numpad1");await wait(w=>w.g.r.p2Mode==="idle","far miss finished");
+   const last=(await rows()).at(-1);assert.equal(last.p1.hp,1000);
+   const dir=last.p1.x<last.p2.x?"d":"a";await p.keyboard.down(dir);await wait(w=>Math.abs(w.g.r.p2.x-w.g.r.p1.x)<=34,"new form approaches opponent");await p.keyboard.up(dir);
+   await wait(w=>w.g.r.p1.phase==="idle","new form is standing when jabbed");await p.keyboard.down("Numpad1");await wait(w=>w.g.r.p2Mode==="j1","P2 attacks");await p.keyboard.up("Numpad1");
+   const h=await wait(w=>hp(w)===980&&w.g.r.p1.phase==="hurt","authentic Naruto jab hurt new Rukia");
+   assert.equal(h.g.r.p1.actorSymbol,952);await wait(w=>hp(w)===1000&&w.g.r.p1.phase==="idle","new actor and training HP restored");
+   const rr=(await rows()).filter(z=>z.world>last.world),hit=rr.find(z=>z.contact?.targetActor===952);
+   assert(hit&&[132,133].includes(hit.contact.sourceFrame));assert.deepEqual([hit.p1.frame,hit.freeze,hit.contact.effect.symbolId,hit.contact.effect.soundId],[950,3,662,3]);
+   assert(rr.some(z=>z.p1.frame===957&&z.p1.actorSymbol===952));assert(rr.some(z=>z.events.some(e=>e.type==="shikai-hurt-resume")));const native=await p.evaluate(()=>__wanKaiNative);
+   assert(native.draws.filter(x=>x.startsWith("received/"+(reverse?-1:1)+"/")).length>=2);
+   console.log(JSON.stringify({reverseHit:true,source:hit.contact.sourceFrame,target:hit.p1.frame,actor:952,hp:hit.contact.hpAfter,restored:true}));
  }
  console.log(JSON.stringify({walk:process.env.BVN_WANKAI_WALK==="1",realWanKai:true,input:touchCombat?"trusted-multitouch":"keyboard",from:critical[0].from,low,slot:cut[0].superScreen.face.slot,oldLast:1096,newOpening:1035,release:1085,newIdle:1,draws:genuine.draws.length,voices:snd.map(v=>v[0])}));
 }

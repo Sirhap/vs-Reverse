@@ -1117,7 +1117,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
         if(homeGuard){
           const {createRukiaTrainingRoute}=await import("./core/stock-rukia-training-preview.mjs");
           const base=training,rukia=createRukiaTrainingRoute({controls:document.querySelector("#local-duel-controls"),
-            hudPack,narutoFx,pause,getMusicGain,getSfxGain});
+            hudPack,narutoFx,kanFx:ichigoFx,pause,getMusicGain,getSfxGain});
           training={script:base.script,open:args=>args.buildRequest?.fighters?.[0]==="rukia"?rukia.open(args):base.open(args),
             unlock(){void rukia.unlock();return base.unlock();},dispose(){rukia.dispose();base.dispose();}};
         }

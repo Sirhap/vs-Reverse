@@ -1,0 +1,28 @@
+// #952's own actor cells; the extra leap uses XG_jump_air #172 (add blend)
+// with the SAME native snd_jump #7, not the visual for the ground takeoff.
+import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
+import {isVerifiedOriginalStockGroundJumpFx} from "./original-stock-ground-jump-fx.mjs";
+const dir=new URL("../assets/stock-rukia-shikai-jump/",import.meta.url),owners=new WeakSet();
+export const isOriginalStockRukiaShikaiJump=a=>owners.has(a);
+export async function loadOriginalStockRukiaShikaiJump({signal,groundFx}={}){
+ if(signal?.aborted||!isVerifiedOriginalStockGroundJumpFx(groundFx)||dir.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||!globalThis.createImageBitmap)return null;
+ const images=[];
+ try{
+  const get=(name,mime,n)=>readWinnerAssetBytes(new URL(name,dir),mime,n,{signal});
+  const json=await get("jump.json","application/json",2498);
+  if(await winnerDigest(json)!=="688b895ce5355f84f15c301a03ed81af9b641ffa3d9f3d34edfeb9b6dcff56bb")throw Error("manifest");
+  const m=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(json));
+  for(const [key,path,n] of [["art","jump.png",6438],["air","air.png",1609]]){
+   const p=await get(path,"image/png",n);if(await winnerDigest(p)!==m[key].sha256)throw Error("image digest");
+   const image=await createImageBitmap(new Blob([p],{type:"image/png"}));images.push(image);
+   if(image.width!==m[key].width||image.height!==m[key].height||signal?.aborted)throw Error("image geometry");
+  }
+  const cells=a=>a.map(c=>Object.freeze({...c,width:c.sw,height:c.sh})),art=cells(m.art.cells),air=cells(m.air.cells);
+  const lookup=new Map(m.frames.map(([f,c,i])=>[f*10+c,art[i]]));
+  const pack=Object.freeze({image:images[0],airImage:images[1],groundFx,
+   find(frame,child=0){return owners.has(pack)&&Number.isInteger(frame)&&Number.isInteger(child)&&child>=0&&child<=6?lookup.get(frame*10+child)??null:null;},
+   airCell(f){return owners.has(pack)&&Number.isInteger(f)?air[f-1]??null:null;},
+   dispose(){if(owners.delete(pack))for(const i of images)i.close();}});
+  owners.add(pack);return pack;
+ }catch{for(const i of images)i.close();return null;}
+}

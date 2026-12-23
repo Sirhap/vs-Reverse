@@ -12,6 +12,7 @@ import {createLocalRoundAudio} from "./local-round-audio.mjs";
 import {findOriginalWalkCell} from "./original-walk-pack.mjs";
 import {findOriginalLocal2pCell} from "./original-local-2p-pack.mjs";
 import {findOriginalJumpCell} from "./original-jump-pack.mjs";
+import {isVerifiedOriginalFirstJFx} from "./original-first-j-fx.mjs";
 import {findOriginalFirstJCell} from "./original-first-j-pack.mjs";
 import {isVerifiedOriginalNarutoJ1Fx} from "./original-naruto-j1-fx.mjs";
 import {createBattleCamera} from "./game-camera.mjs";
@@ -27,15 +28,15 @@ function drawCell(ctx,actor,image,cell){
     ctx.drawImage(image,cell.sx,cell.sy,cell.sw,cell.sh,cell.x,cell.y,cell.width,cell.height);
   }finally{ctx.restore();}
 }
-export function createRukiaTrainingRoute({controls,hudPack,narutoFx,pause,getMusicGain,getSfxGain}){
+export function createRukiaTrainingRoute({controls,hudPack,narutoFx,kanFx,pause,getMusicGain,getSfxGain}){
   const music=createStockTrainingFightMusic({getMusicGain});
   let active=null,disposed=false;
   function open({canvas,ctx,resources,loadingReceipts,transfer,buildRequest,paintTransition,onBuilt}){
-    if(disposed||active||!pause?.confirm||!isVerifiedOriginalNarutoJ1Fx(narutoFx)||
+    if(disposed||active||!pause?.confirm||!isVerifiedOriginalFirstJFx(kanFx)||!isVerifiedOriginalNarutoJ1Fx(narutoFx)||
        !transferApi.isStockTrainingBattleBuildRequest(buildRequest)||buildRequest.resources!==resources||
        buildRequest.fighters.join(",")!=="rukia,naruto"||buildRequest.mapId!=="xianshi"||
        !ownsStockBattleLoadingReceipts(resources,loadingReceipts)||transfer.overlay.frame!==26)return false;
-    const {walk,guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,stepSounds,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,heavyAudio,cutIn,jump,hurt,cue,jumpFx,portrait}=resources.p1.rukia;
+    const {walk,guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,shikaiJump,shikaiHurt,shikaiJ1,stepSounds,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,heavyAudio,cutIn,jump,hurt,cue,jumpFx,portrait}=resources.p1.rukia;
     const hudPainter=createStockPracticeHudPainter(hudPack,portrait);
     if(!hudPainter)return false;
     let cover=transferApi.completeStockTrainingBattleBuild(transfer,buildRequest).state;
@@ -121,8 +122,8 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,pause,getMus
       controls.removeAttribute("data-training-paused");canvas.removeAttribute("data-practice-pause");
       if(toggle)toggle.hidden=true;if(oldLabel)canvas.setAttribute("aria-label",oldLabel);
     }
-    const session=startRukiaNarutoPracticePreview({canvas,controls,camera,stand:walk,guard,guardMedia:resources.p2.guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,stepSounds,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,heavyAudio,cutIn,commonEffects:resources.garra.common,jump,rukiaHurt:hurt,cue,
-      effect:narutoFx,jumpFx,dispose:teardown,draw,training,getSfxGain});
+    const session=startRukiaNarutoPracticePreview({canvas,controls,camera,stand:walk,guard,guardMedia:resources.p2.guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,shikaiJump,shikaiHurt,shikaiJ1,stepSounds,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,heavyAudio,cutIn,commonEffects:resources.garra.common,jump,rukiaHurt:hurt,cue,
+      effect:narutoFx,kanFx,jumpFx,dispose:teardown,draw,training,getSfxGain});
     active=session;
     for(const [button] of buttons)button.hidden=!usable.has(button.dataset.key);
     downButton.setAttribute("aria-label","一号向下防御，可配合普攻或技能");downButton.textContent="↓防";
@@ -137,6 +138,6 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,pause,getMus
     }));
     return true;
   }
-  // hudPack, narutoFx and pause are borrowed from the default preparation owner.
+  // hudPack, narutoFx, kanFx and pause are borrowed from the default preparation owner.
   return Object.freeze({open,unlock:music.unlock,dispose(){if(disposed)return;disposed=true;active?.dispose();music.dispose();}});
 }

@@ -6,7 +6,7 @@
 export const STOCK_BODY_ACTORS = Object.freeze({ ichigo: 642, naruto: 737, rukia: 499 });
 
 function fighter(a, extra) {
-  return a && (Object.hasOwn(STOCK_BODY_ACTORS, a.fighterId) ? a.actorSymbol === STOCK_BODY_ACTORS[a.fighterId] : extra===a) && a.destroyed === false &&
+  return a && (Object.hasOwn(STOCK_BODY_ACTORS, a.fighterId) ? (a.actorSymbol === STOCK_BODY_ACTORS[a.fighterId] || a.fighterId==="rukia" && a.actorSymbol===952 && a.heavy===2) : extra===a) && a.destroyed === false &&
     typeof a.isTouchSide === "boolean" && typeof a.isCross === "boolean" &&
     Number.isFinite(a.x) && Number.isFinite(a.vecX) &&
     Number.isFinite(a.heavy) && a.heavy > 0 &&

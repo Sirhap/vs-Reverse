@@ -1,23 +1,15 @@
 // Private ordinary counterexample: Naruto's real first-form 砍1 against a
 // planted Gigai Rukia. No counterattack, live player Rukia, guard, fly or KO.
 import {createStockWalk} from "./stock-walk.mjs";
-import {readNarutoJ1Action,enterNarutoJ1Action,advanceNarutoJ1Position,advanceNarutoJ1Action,STOCK_NARUTO_J1_CUES}
+import {readNarutoJ1Action,enterNarutoJ1Action,advanceNarutoJ1Position,advanceNarutoJ1Action}
   from "./stock-naruto-j.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
-import {STOCK_RUKIA_WALK} from "./stock-rukia-walk.mjs";
+import {STOCK_NARUTO_J_RUKIA_HURT,stockNarutoJRukiaStandingBody as standing} from "./stock-naruto-j-rukia-hurt-source.mjs";
+export {STOCK_NARUTO_J_RUKIA_HURT};
 import {XIANSHI_STAGE,constrainStagePosition} from "./xianshi-stage.mjs";
 
 const stage=XIANSHI_STAGE;
-const standing=Object.freeze({x:STOCK_RUKIA_WALK.bounds.x,y:STOCK_RUKIA_WALK.bounds.y,
-  width:STOCK_RUKIA_WALK.bounds.w,height:STOCK_RUKIA_WALK.bounds.h});
-export const STOCK_NARUTO_J_RUKIA_HURT=Object.freeze({
-  victimSymbol:499,attackerSymbol:737,sourceContactFrame:132,nearGap:46,
-  hitVO:Object.freeze({id:"k1",power:20,hitType:2,hitx:2,hity:0,hurtTime:300,hurtType:0,isBreakDef:false}),
-  hurt:Object.freeze({entry:854,firstWarm:855,last:861,hold:12,resumeCallback:13,gap:4,dampingX:.1,dampingY:.5,
-    body:Object.freeze({...standing,x:-77/20})}),
-  effect:STOCK_NARUTO_J1_CUES.hit,
-});
 const J=STOCK_NARUTO_J_RUKIA_HURT,H=J.hurt;
 const labs=new WeakSet(),attacks=new WeakSet(),receipts=new WeakSet();
 function own(set,data){const value=Object.freeze(data);set.add(value);return value;}

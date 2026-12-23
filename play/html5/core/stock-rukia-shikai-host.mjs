@@ -1,11 +1,24 @@
 // In-match root F3 handoff, not the separately selected rukia_shijie FighterVO.
 // FighterCtrler.initMc creates a new FighterMC on the SAME FighterMain. Its
 // setMc() calls idle() before goFrame("开场"); no old #499 frame survives.
+import {isStockRukiaShikaiJumpLanding} from "./stock-rukia-shikai-jump.mjs";
 import {isStockRukiaWanKaiHandoff} from "./stock-rukia-wankai.mjs";
+import {isStockRukiaPushForOwner} from "./stock-rukia-body-pair.mjs";
+import {ownsShikaiIncomingContact} from "./stock-rukia-naruto-practice.mjs";
+import {isStockRukiaShikaiJ1Return} from "./stock-rukia-shikai-j1.mjs";
+export function acceptStockRukiaShikaiJ1Return(p){
+ if(!isStockRukiaShikaiJ1Return(p))return null;
+ return emit({...p,frame:1,pose:"idle",phase:"idle",idleChildFrame:3,idleFacingTicks:1,bodyWarm:true,bodyCache:p.bodyCache|1},
+  [event("shikai-idle",1,{callbackFrame:171})]);
+}
 const freeze=Object.freeze,owned=new WeakSet();
 const event=(type,frame,more={})=>freeze({type,frame,...more});
 const emit=(s,events)=>{owned.add(s);return freeze({state:freeze(s),receipt:freeze({sourceFrame:s.frame,events:freeze(events)})});};
 export const isStockRukiaShikaiHost=s=>owned.has(s);
+export function applyStockRukiaShikaiPush(a,push){
+ if(!owned.has(a)||!isStockRukiaPushForOwner(push,a))throw TypeError("Signed #952 body push required");
+ return emit({...a,x:push.xA},[]).state;
+}
 export function acceptStockRukiaShikaiHandoff(old){
  if(!isStockRukiaWanKaiHandoff(old))return null;
  const {x,y,facing,vec2X}=old;
@@ -13,12 +26,25 @@ export function acceptStockRukiaShikaiHandoff(old){
    pose:"opening",phase:"opening",frame:1035,actionLabel:"开场",actionState:50,casterOnly:true,allowBeHit:true,
    bodyWarm:false,bodyCache:0,idleChildFrame:null,idleFacingTicks:0},[event("shikai-start",1035,{actorSymbol:952,fromFrame:1097})]);
 }
+// F78 from the SAME #952 FighterMC; no new spawn, form grant, or #499 idle.
+export function acceptStockRukiaShikaiJumpLanding(j){
+ if(!isStockRukiaShikaiJumpLanding(j))return null;
+ const {x,y,facing,vec2X,bodyCache,jumpBodyCache,platformContact}=j;
+ return emit({id:"rukia",fighterId:"rukia",actorSymbol:952,outerFrame:3,phase:"idle",pose:"idle",frame:1,actionLabel:"站立",actionState:0,
+   x,y,facing,vecX:0,vecY:0,vec2X,casterOnly:false,allowBeHit:true,bodyWarm:true,bodyCache:bodyCache|1,jumpBodyCache,platformContact,
+   idleChildFrame:3,idleFacingTicks:1},[event("shikai-jump-idle",1,{callbackFrame:78})]);
+}
 // Opening 1035–1095 has no bdmn. Once idle's #510 appears, getBounds
 // transforms its source #4 using the body matrix and outer translation.
 export function readStockRukiaShikaiBody(s){
  if(!owned.has(s)||!s.bodyWarm)return null;
- const left=-227/20,y=-890/20,width=1319*21528/65536/20,height=810*72356/65536/20;
+ const left=(s.phase==="hurt"?-77:-227)/20,y=-890/20,width=1319*21528/65536/20,height=810*72356/65536/20;
  return freeze({x:s.x+(s.facing===1?left:-left-width),y:s.y+y,width,height});
+}
+export function enterStockRukiaShikaiHurt(p,contact){
+ if(!owned.has(p)||!ownsShikaiIncomingContact(contact,p))return null;
+ return emit({...p,phase:"hurt",pose:"hurt",frame:950,actionLabel:"被打",actionState:21,vecX:contact.hurtVelocity.x,vecY:0,hurtAge:0,
+   hitGap:4,allowBeHit:false,bodyWarm:!!(p.hurtCache&1),idleChildFrame:null},[event("shikai-hurt",950)]);
 }
 export function stepStockRukiaShikaiHost(p,{animation=false,worldRan=true,paused=false,constrainedX,speedPlus=.5,targetX,left=false,right=false,actionEnabled=true}={}){
  if(!owned.has(p))throw TypeError("Expected in-match Rukia Shikai host");
@@ -28,6 +54,20 @@ export function stepStockRukiaShikaiHost(p,{animation=false,worldRan=true,paused
  if(!p.casterOnly){
    s.x=(constrainedX??p.x)+(p.vecX+p.vec2X)*speedPlus;
    s.vec2X=Math.sign(p.vec2X)*Math.max(0,Math.abs(p.vec2X)-.9*speedPlus/.5);
+   if(s.phase==="hurt"){
+     s.vecX=Math.sign(p.vecX)*Math.max(0,Math.abs(p.vecX)-.1*speedPlus/.5);
+     if(animation){
+       s.hurtAge++;s.hitGap=Math.max(0,4-s.hurtAge);s.allowBeHit=!s.hitGap;
+       if(s.hurtAge===13){
+         // renderHurtAnimate runs after the MovieClip's renderChildren: unlike
+         // F1096's in-MC callback, goFrame("站立",false) leaves #509 on 2 here.
+         Object.assign(s,{phase:"idle",pose:"idle",frame:1,actionLabel:"站立",actionState:0,vecX:0,idleChildFrame:2,idleFacingTicks:0,
+           justHurtResumed:true,allowBeHit:false,bodyWarm:!!(s.bodyCache&1)});events.push(event("shikai-hurt-resume",1,{hurtAge:13}));
+       }else{s.frame=950+Math.min(7,s.hurtAge);s.hurtCache=(s.hurtCache??0)|(1<<(s.frame-950));s.bodyWarm=true;}
+     }
+     return emit(s,events);
+   }
+   if(s.justHurtResumed&&animation){s.justHurtResumed=false;s.allowBeHit=true;}
    // FighterMC.setMc -> idle/setAllAct armed move even during the new
    // opening. endWanKai at 1085 re-enables ordinary world input.
    const direction=actionEnabled?Number(!!right)-Number(!!left):0;

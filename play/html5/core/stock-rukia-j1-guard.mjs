@@ -1,3 +1,5 @@
+import {isStockRukiaShikaiJ1} from "./stock-rukia-shikai-j1.mjs";
+import {STOCK_RUKIA_SHIKAI_J1_PROFILE} from "./stock-rukia-shikai-j1-hit.mjs";
 import {isStockRukiaSuperBishaHit} from "./stock-rukia-super-bisha-hit.mjs";
 import {isStockRukiaMode40J1Pair} from "./stock-rukia-naruto-practice.mjs";
 // Grounded #499 k1 vs the real #737 guard controller. No #642 contact is reused.
@@ -45,15 +47,16 @@ export function stepStockNarutoPracticeGuard(b,held,{enabled=true,animation=fals
 export const isStockRukiaJ1GuardContact=(c,v)=>contacts.has(c)&&(v===undefined||contacts.get(c)===v);
 export const stockRukiaJ1GuardWallRecoil=(a,v,c)=>attackers.get(c)===a&&isStockRukiaJ1GuardContact(c,v)&&v.isTouchSide&&Math.abs(v.x-a.x)<100?-J.hitVO.hitx*a.facing*1.4:null;
 export function resolveStockRukiaJ1GuardContact(a,v,{animation=false,opposingPair=false,counterContact=true,allowBreak=false,onDeferred}={}){
+  const profile=isStockRukiaShikaiJ1(a)&&a.attackActive?STOCK_RUKIA_SHIKAI_J1_PROFILE:isStockRukiaActiveJ1(a)?J:null;
   const resumed=isStockNarutoGuardResumed(v);
-  if(!isStockRukiaActiveJ1(a)||animation!==true||opposingPair!==true||counterContact!==false||!guards.has(v)||
+  if(!profile||animation!==true||opposingPair!==true||counterContact!==false||!guards.has(v)||
     (!resumed&&v.actionState!==20)||v.defenseType!==1||!v.grounded||!v.alive||!floor(v.x,v.y)||!v.canBeHit||
     v.cachedBodyFrame!==v.frame||!v.allowLoseHP||v.steel!==false||v.hurtOverride!==false||v.flatDefense!==0||
     v.defenseRate!==1||v.hpMax!==1000||!Number.isFinite(v.hp)||v.hp<0||v.hp>1000||!Number.isFinite(v.energy)||v.energy<0)return null;
-  const attackRect=stockSecondJWorldRect(J.attack,a),bodyRect=stockSecondJWorldRect(resumed?readStockFirstJFrame("naruto",1).body:readStockGuardBody(v.frame),v);
+  const attackRect=stockSecondJWorldRect(profile.attack,a),bodyRect=stockSecondJWorldRect(resumed?readStockFirstJFrame("naruto",1).body:readStockGuardBody(v.frame),v);
   const hitRect=stockSecondJIntersection(attackRect,bodyRect);if(!hitRect)return null;
   const reason=resumed?"released":!v.defenseActive?"startup":stockGuardRearHit(v,a)?"rear":"front",block=reason==="front";
-  const h=J.hitVO,power=h.power,chip=power*.05,energyCost=Math.min(50,Math.trunc(power/5)),broken=block&&v.energy<energyCost,extraChip=broken?power*.1:0;
+  const h=profile.hitVO,power=h.power,chip=power*.05,energyCost=Math.min(50,Math.trunc(power/5)),broken=block&&v.energy<energyCost,extraChip=broken?power*.1:0;
   const debit=block?chip+extraChip:power;
   const kind=broken?"break":block?"block":"hit";
   // GameLogic.checkFighterDie returns false in Mode40 even after the initial
@@ -68,7 +71,7 @@ export function resolveStockRukiaJ1GuardContact(a,v,{animation=false,opposingPai
     attacker:snap(a),target:snap(v),hitVO:h,hitType:h.hitType,sourceFrame:a.frame,victimFrame:v.frame,
     attackRect:freeze(attackRect),bodyRect:freeze(bodyRect),hitRect,hitCenter:freeze({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),
     rawDamage:power,...readStockRukiaJ1HpDebit(v.hp,kind),attackerQiGain:power*.17,victimQiGain:power*.08,
-    effectFacing:a.facing,effect:block?guardFx:J.effect,...(block?{guardFx,chip,energyCost,energyBefore:v.energy,energyAfter:Math.max(0,v.energy-energyCost),
+    effectFacing:a.facing,effect:block?guardFx:profile.effect,...(block?{guardFx,chip,energyCost,energyBefore:v.energy,energyAfter:Math.max(0,v.energy-energyCost),
       holdAnimation:broken?42:5,hitGap:4,vectorX:(broken?Math.max(5,Math.min(10,h.hitx)):h.hitx)*a.facing,dampingX:broken?.1:1,
       ...(broken?{extraChip,breakFx:freeze({effectClass:"XG_mfdjx",symbolId:679,soundClass:"snd_mfdjx",soundId:6,
         blendMode:"add",freezeMs:500,shakeX:6,shakeMs:400,facing:v.facing})}:{})}:{hurtVelocity:freeze({x:h.hitx*a.facing,y:0})})});

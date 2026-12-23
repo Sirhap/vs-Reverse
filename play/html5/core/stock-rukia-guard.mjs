@@ -9,7 +9,7 @@ import {readNarutoJ1Action,enterNarutoJ1Action,advanceNarutoJ1Position,advanceNa
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {stockSecondJWorldRect,stockSecondJIntersection} from "./stock-second-j.mjs";
 import {STOCK_NARUTO_LIGHT_GUARD_FX,stockGuardRearHit} from "./stock-guard.mjs";
-import {STOCK_NARUTO_J_RUKIA_HURT as N} from "./stock-naruto-j-rukia-hurt.mjs";
+import {STOCK_NARUTO_J_RUKIA_HURT as N} from "./stock-naruto-j-rukia-hurt-source.mjs";
 import {XIANSHI_STAGE,constrainStagePosition} from "./xianshi-stage.mjs";
 
 const stage=XIANSHI_STAGE;

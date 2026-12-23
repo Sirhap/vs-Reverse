@@ -1,0 +1,56 @@
+import test from "node:test";import assert from "node:assert/strict";
+import {createStockRukiaWalk} from "../core/stock-rukia-walk.mjs";
+import {pollStockRukiaWanKai,stepStockRukiaWanKai} from "../core/stock-rukia-wankai.mjs";
+import {acceptStockRukiaShikaiHandoff,acceptStockRukiaShikaiJumpLanding,isStockRukiaShikaiHost,stepStockRukiaShikaiHost} from "../core/stock-rukia-shikai-host.mjs";
+import {enterStockRukiaShikaiEdgeFall as edge,enterStockRukiaShikaiJump as enter,stepStockRukiaShikaiJump as step,readStockRukiaShikaiJumpBody as body,isStockRukiaShikaiJump as is} from "../core/stock-rukia-shikai-jump.mjs";
+import {XIANSHI_STAGE as stage} from "../core/xianshi-stage.mjs";
+function host(x=400,y=570,facing=1){
+ const old=createStockRukiaWalk({x,y,facing});assert(!enter(old,{jump:true}));let w=pollStockRukiaWanKai(old,{attack:true,jump:true},{qi:300}).motion.state;
+ while(w.frame!==1097)w=stepStockRukiaWanKai(w,{animation:true}).state;
+ let s=acceptStockRukiaShikaiHandoff(w).state;while(s.phase==="opening"){if(s.casterOnly)assert(!enter(s,{jump:true}));s=stepStockRukiaShikaiHost(s,{animation:true}).state;}return s;
+}
+const run=(h,held)=>{const rows=[];let s=h;for(let i=1;i<220;i++){
+ const q=i===1?enter(s,held(i,s),{animation:false}):step(s,held(i,s),{animation:!(i%2)});
+ assert(q);s=q.state;rows[i]={s,e:q.receipt.events};if(isStockRukiaShikaiHost(s))return rows;}throw Error("never landed");};
+test("genuine transformed host only; neutral jump original delay/physics, no fake fall cel on descent and idle result owns same formed fighter",()=>{
+ for(const face of [-1,1]){
+  const h=host(430,570,face);assert(!enter({...h},{jump:true}));assert(!acceptStockRukiaShikaiJumpLanding({...h}));assert(!enter(h,{jump:true,attack:true}));
+  for(const opts of [{enabled:false},{paused:true},{worldRan:false},{preempted:true}])assert(!enter(h,{jump:true},opts));
+  const t=run(h,i=>({jump:i===1})),ss=t.slice(1).map(v=>v.s),e=t.flatMap(v=>v.e);
+  assert.deepEqual([t[1].s.frame,t[2].s.frame,t[4].s.frame,t[4].s.vecY,t[5].s.y],[53,53,58,-15,562.5]);
+  assert.deepEqual([t[24].s.frame,t[24].s.jumpRegrantDelay,t[34].s.frame,t[34].s.phase],[63,5,63,"descent"]);
+  assert.equal(Math.min(...ss.map(s=>s.y)),453.75);assert.equal(ss.some(s=>s.frame===68),false);
+  assert.deepEqual(e.map(e=>[e.type,e.frame,e.effectId,e.soundId]),[["shikai-jump-request",53,undefined,undefined],["shikai-jump-launch",58,181,7],["shikai-jump-land",73,196,17],["shikai-jump-idle",1,undefined,undefined]]);
+  assert.deepEqual([t[1].s.bodyWarm,t[2].s.bodyWarm,t[4].s.bodyWarm,t[5].s.bodyWarm,t[6].s.bodyWarm],[false,true,false,false,true]);assert(!body({...t[6].s}));
+  assert(body(t[6].s).height>44&&body(t[6].s).y===t[6].s.y-44.5);assert.equal(step(t[6].s,{jump:true},{paused:true,animation:true}).state,t[6].s);
+  const ret=ss.at(-1);assert(!is(ret)&&isStockRukiaShikaiHost(ret));assert.deepEqual([ret.idleChildFrame,ret.actorSymbol,ret.y,ret.facing],[3,952,570,face]);
+  assert.equal(enter(ret,{jump:true}).state.bodyWarm,true);assert.throws(()=>step({...t[6].s}));
+ }
+});
+test("real held K spends at most twice and original air steering moves 4.5 per world without flipping facing",()=>{
+ const t=run(host(400,570,1),(i)=>({jump:i<=60,left:i===9})),ss=t.slice(1).map(v=>v.s),e=t.flatMap(v=>v.e);
+ assert.equal(t[9].s.x,395.5);assert.equal(t[9].s.facing,1);
+ assert.deepEqual(e.filter(e=>e.soundId).map(e=>[e.effectId,e.soundId]),[[181,7],[172,7],[196,17]]);
+ const air=t.findIndex(v=>v?.e.some(e=>e.type==="shikai-air-jump"));assert(air>=35);assert.equal(t[air].s.jumpTimes,0);
+ assert(Math.min(...ss.map(s=>s.y))<350);assert.equal(ss.at(-1).y,570);
+});
+test("S+K main floor refused, authentic roof drop uses animated #537 and can land without an extra takeoff",()=>{
+ assert(!enter(host(),{jump:true,down:true}));
+ const floor=stage.floors[0],t=run(host(120,floor.y),i=>({jump:i===1,down:i===1})),ss=t.slice(1).map(v=>v.s);
+ assert.deepEqual([ss[0].frame,ss[0].childFrame,ss[0].jumpTimes],[68,2,0]);assert(ss.filter(s=>s.frame===68).some(s=>s.childFrame>=4));
+ assert.deepEqual(t.flatMap(v=>v.e).filter(e=>e.soundId).map(e=>e.soundId),[17]);assert.equal(ss.at(-1).y,570);
+});
+test("walking off the real roof preserves the paid last ground velocity, then enters true F68/#537 and lands",()=>{
+ const floor=stage.floors[0];let s=host(floor.xTo-4,floor.y);assert(!edge({...s},{}));const e=[];
+ let n;for(let i=0;i<6;i++){
+   n=edge(s,{right:true});if(n)break;s=stepStockRukiaShikaiHost(s,{right:true,animation:true}).state;
+ }
+ assert(n);assert.equal(n.state.frame,68);assert.equal(n.state.phase,"fall");assert.equal(n.state.vecX,0);
+ assert(n.state.y>floor.y);assert.equal(n.state.x,s.x+9); // 4.5 old velocity + 4.5 airMove
+ assert.equal(n.state.childFrame,2);e.push(...n.receipt.events);s=n.state;const children=new Set();
+ for(let i=0;i<100&&!isStockRukiaShikaiHost(s);i++){
+   const q=step(s,{},{animation:!(i%2)});s=q.state;e.push(...q.receipt.events);if(s.frame===68)children.add(s.childFrame);
+ }
+ assert.equal(children.size,6);assert.deepEqual(e.map(v=>v.type),["shikai-edge-fall","shikai-jump-land","shikai-jump-idle"]);
+ assert.equal(s.frame,1);assert.equal(s.actorSymbol,952);assert.equal(s.y,stage.playerBottom);
+});

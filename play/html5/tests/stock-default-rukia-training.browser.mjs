@@ -6,7 +6,7 @@ const {chromium}=createRequire(import.meta.url)("playwright");
 const url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost","[::1]"].includes(url.hostname)&&!url.search&&!url.hash);
 const bad=process.env.BVN_RUKIA_DAMAGED==="1",touchCombat=process.env.BVN_RUKIA_TOUCH==="1";
-const verifyWanKai=process.env.BVN_RUKIA_WANKAI==="1",badWanKai=process.env.BVN_WANKAI_DAMAGED,wanKaiBadPath=badWanKai==="step"?"/footsteps/step2.mp3":badWanKai==="walk"?"/stock-rukia-shikai/walk.png":badWanKai==="data"?"/stock-rukia-shikai/definition.json":"/stock-rukia-wankai/forms.png";
+const verifyWanKai=process.env.BVN_RUKIA_WANKAI==="1",badWanKai=process.env.BVN_WANKAI_DAMAGED,wanKaiBadPath=badWanKai==="jump"?"/stock-rukia-shikai-jump/air.png":badWanKai==="hurt"?"/stock-rukia-shikai/hurt.png":badWanKai==="slash"?"/stock-rukia-shikai-j1/slash.png":badWanKai==="kan"?"/effects/ichigo-j-hit.png":badWanKai==="step"?"/footsteps/step2.mp3":badWanKai==="walk"?"/stock-rukia-shikai/walk.png":badWanKai==="data"?"/stock-rukia-shikai/definition.json":"/stock-rukia-wankai/forms.png";
 const verifyAirDash=process.env.BVN_RUKIA_AIR_DASH==="1",badAirDash=process.env.BVN_RUKIA_AIR_DASH_DAMAGED==="1";
 const verifyDash=process.env.BVN_RUKIA_DASH==="1",badDash=process.env.BVN_RUKIA_DASH_DAMAGED==="1";
 const verifyThrows=process.env.BVN_RUKIA_THROW==="1",badThrow=process.env.BVN_THROW_DAMAGED==="1";
@@ -25,8 +25,10 @@ const verifyJ1Guard=process.env.BVN_RUKIA_J1_GUARD==="1";
 const verifyDownU=process.env.BVN_RUKIA_DOWN_U==="1";
 const verifyUpU=process.env.BVN_RUKIA_UP_U==="1";
 const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
-try{
+async function run(){
   const c=await b.newContext({hasTouch:true,isMobile:true,viewport:{width:844,height:390},serviceWorkers:"block"});
+  if(process.env.BVN_SHIKAI_J1==="1"){const {recordShikaiJ1}=await import("./helpers/verify-shikai-j1.mjs");await c.addInitScript(recordShikaiJ1);}
+  if(verifyWanKai&&process.env.BVN_WANKAI_JUMP==="1"){const {recordShikaiJump}=await import("./helpers/verify-rukia-shikai-jump.mjs");await c.addInitScript(recordShikaiJump);}
   if(verifyWanKai){const {recordWanKai}=await import("./helpers/verify-rukia-wankai.mjs");await c.addInitScript(recordWanKai);}
   if(verifyAirDash){const {recordRukiaAirDash}=await import("./helpers/verify-rukia-air-dash.mjs");await c.addInitScript(recordRukiaAirDash);}
   if(verifyDash){const {recordRukiaDash}=await import("./helpers/verify-rukia-dash.mjs");await c.addInitScript(recordRukiaDash);}
@@ -99,6 +101,13 @@ try{
   await middle(row);await p.clock.runFor(230);
   // Source title focus scrolls the rows; confirm the currently rendered row.
   await middle((await state()).t.rows.find(r=>r.key==="training"));
+  if(badWanKai==="kan"){
+    // This shared #519 is verified in the original training preparation,
+    // before the roster even opens. No re-read on selecting transformed Rukia.
+    await until(()=>failed.some(path=>path.endsWith(wanKaiBadPath)),"shared sword spark rejected");
+    await p.clock.runFor(700);assert(!(await state()).g);
+    console.log(JSON.stringify({rejectedCorruptAsset:failed[0],battleCreated:false}));return;
+  }
   const board=stage=>until(w=>w.s?.mode===40&&w.s.ready&&w.s.stage===stage,stage);
   await board("fighter");await tap(116,125);await p.clock.runFor(140);await tap(116,125);
   const picked=await until(w=>w.s.seats[0].id==="rukia"&&w.s.seats[0].frame===13,"Rukia gigai chosen");
@@ -145,6 +154,8 @@ try{
       await up("d");await until(idle,"settled");assert(close.g.r.p1.x>ready.g.r.p1.x);
     }
     if(verifyWanKai){const {verifyWanKai:verify}=await import("./helpers/verify-rukia-wankai.mjs");await verify({p,c,until,approach,touchCombat});}
+    if(process.env.BVN_SHIKAI_J1==="1"){const {verifyShikaiJ1}=await import("./helpers/verify-shikai-j1.mjs");await verifyShikaiJ1({p,until,down,up});}
+    if(verifyWanKai&&process.env.BVN_WANKAI_JUMP==="1"){const {verifyShikaiJump}=await import("./helpers/verify-rukia-shikai-jump.mjs");await verifyShikaiJump({p,down,up,until,touchCombat});}
     if(verifyAirDash){const {verifyRukiaAirDash}=await import("./helpers/verify-rukia-air-dash.mjs");await verifyRukiaAirDash({p,until,down,up});}
     if(verifyDash){const {verifyRukiaDash}=await import("./helpers/verify-rukia-dash.mjs");await verifyRukiaDash({p,until,down,up,approach});}
     if(verifyThrows){const {verifyRukiaThrows}=await import("./helpers/verify-rukia-throws.mjs");await verifyRukiaThrows({p,until,down,up,approach});}
@@ -227,4 +238,5 @@ try{
     console.log(JSON.stringify({mode:40,selected:"rukia",combatInput:touchCombat?"trusted-touch":"keyboard",portraitVerified:true,sixVerifiedJobs:true,jumpAndWalk:true,firstJ:basicCombat,hurt:basicCombat,recovered:true,returnedToTitle:true}));
   }
   assert(![...requests].some(path=>path.endsWith(".swf")));assert.deepEqual(errors,[]);
-}finally{await b.close();}
+}
+try{await run();}finally{await b.close();}
