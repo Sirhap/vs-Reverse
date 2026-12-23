@@ -50,7 +50,7 @@ export async function loadOriginalTrainingLoadingBoundary(ctx,{allowRukia=false,
   const audio=createStockLoadingAudio(sound);
   return Object.freeze({
     chrome,panels:labels,catalog:model,state,transfer,motion,audio,...(arcade?{freshAudio:()=>createStockLoadingAudio(sound),arcadeMusic:audioSource.originalLoadingAudioBuffer(sound),arcadeTransition:transition}:{}),admitChoice:choice=>admitChoice(choice,{allowRukia,admitVillage,allowSai}),
-    resources:Object.freeze({create:createStockLoadingFighterExecutor,load:async job=>arcade&&["sakura","sasuke"].includes(job.id)?{candidate:await loadOriginalArcadeCandidateEntry(job)}:job.id==="rukia"?loadOriginalRukiaTrainingResource(job):loadOriginalMode21FighterPacks(job),loadKon:loadOriginalMode21KonPacks,loadSai:arcade?loadArcadeEnemySaiResources:allowSai?loadTrainingSaiResources:null,
+    resources:Object.freeze({create:createStockLoadingFighterExecutor,load:async job=>arcade&&["sakura","sasuke"].includes(job.id)?{candidate:await loadOriginalArcadeCandidateEntry({...job,combat:true})}:job.id==="rukia"?loadOriginalRukiaTrainingResource(job):loadOriginalMode21FighterPacks(job),loadKon:loadOriginalMode21KonPacks,loadSai:arcade?loadArcadeEnemySaiResources:allowSai?loadTrainingSaiResources:null,
       loadGarra:loadOriginalMode21GarraPacks,loadMap:args=>trainingMapLoaders.get(args.id)?.(args),loadBgm:loadOriginalFightBgmTrack}),
     draw:drawStockLoadingEntrance,
     paintTransition(overlay){

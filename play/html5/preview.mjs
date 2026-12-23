@@ -1714,7 +1714,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
             open(handoff){
               const initialArcade=entryMode===20,postLocalSeries=entryMode==="post21",initialLocal=entryMode===21,initialCpu=cpuFlow&&!initialLocal&&!postLocalSeries&&!initialArcade;
               if(initialArcade&&handoff.resources?.p2?.candidate)return candidateIntro.mountStockArcadeCandidateIntro({
-                ...handoff,canvas,ctx,poses,takes,hud,opening,roundBuffers,drawTransition:transition.paint,getMusicGain,getSfxGain,
+                ...handoff,canvas,ctx,poses,takes,hud,opening,roundBuffers,controls,effect1:effect,effect2:narutoFxModule.isVerifiedOriginalNarutoJ1Fx(narutoEffect)?narutoEffect:null,createFx:player.createFirstJFx,drawTransition:transition.paint,getMusicGain,getSfxGain,
                 fightTime:loadStockFightTime(homeStorage),life:handoff.life,
               });
               const completedSeriesExit=thirdExit?.()??null;

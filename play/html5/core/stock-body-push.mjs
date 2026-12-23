@@ -5,9 +5,8 @@
 
 export const STOCK_BODY_ACTORS = Object.freeze({ ichigo: 642, naruto: 737, rukia: 499 });
 
-function fighter(a) {
-  return a && Object.hasOwn(STOCK_BODY_ACTORS, a.fighterId) &&
-    a.actorSymbol === STOCK_BODY_ACTORS[a.fighterId] && a.destroyed === false &&
+function fighter(a, extra) {
+  return a && (Object.hasOwn(STOCK_BODY_ACTORS, a.fighterId) ? a.actorSymbol === STOCK_BODY_ACTORS[a.fighterId] : extra===a) && a.destroyed === false &&
     typeof a.isTouchSide === "boolean" && typeof a.isCross === "boolean" &&
     Number.isFinite(a.x) && Number.isFinite(a.vecX) &&
     Number.isFinite(a.heavy) && a.heavy > 0 &&
@@ -52,12 +51,16 @@ function split(vector, a, b) {
  * change display anchors until BaseGameSprite.render on its next callback;
  * sampled hit rectangles in the same world step use the new physical X.
  */
-export function resolveStockBodyPush(actorA, actorB, {
-  renderHit,
-  gameSpeedPlus,
-} = {}) {
+export function resolveStockBodyPush(actorA,actorB,options){return push(actorA,actorB,options);}
+export function resolveStockVillageBodyPush(a,b,options,entry){
+  if(!isOriginalArcadeCandidateEntry(entry,b?.fighterId)||a?.fighterId!=="ichigo"||b.actorSymbol!==(entry.id==="sakura"?629:548)||
+    a.heavy!==3||b.heavy!==(entry.id==="sakura"?2:3))return null;
+  return push(a,b,options,b);
+}
+import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
+function push(actorA, actorB, {renderHit,gameSpeedPlus}={},extra){
   if (renderHit !== true || !Number.isFinite(gameSpeedPlus) || gameSpeedPlus < 0 ||
-      actorA === actorB || !fighter(actorA) || !fighter(actorB) ||
+      actorA === actorB || !fighter(actorA) || !fighter(actorB,extra) ||
       actorA.isCross || actorB.isCross) return null;
   const overlap = intersectStockBodies(actorA.body, actorB.body);
   if (!overlap) return null;

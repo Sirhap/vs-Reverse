@@ -88,8 +88,10 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
               else{phase="continue-unavailable";boundary("续关画面未通过校验，未进入重选。");}
             });
           },onArcadeCombatBoundary(reason){
+            if(candidate){const name=({"player-action":"跳跃、方向技或援助","direction-j-catch":"方向加普通攻击","ichigo-j2":"一护的第二段普通攻击","ground-ko":"击倒结算","time-over":"时间到结算","trade":"双方同时命中","dash":"冲刺","defense":"防御"})[reason];phase="candidate-combat-boundary";boundary("木叶村首关："+(name?"尚未接入"+name:"当前动作尚未接入")+"，已暂停。对手未重抽。");return;}
             phase="combat-boundary";boundary(reason==="contact"?"首关已产生真实命中。后续战斗尚未接入。":"首关到达尚未接入的动作，已暂停。");
           },onArcadeRoundOpen(active){
+            if(candidate&&active){phase="candidate-active";notice("木叶村首关：A / D 移动，J 普通攻击；当前仅接入地面交手。");return;}
             if(candidate){phase="candidate-intro-boundary";boundary("木叶村首关："+contents.grid.slots.find(r=>r.id===mission.p2.fighter).name+"已登场。原版回合开场已结束，该角色实战尚未接入。");return;}
             if(active){phase="active";notice("木叶村首关：可移动、普通攻击，先赢两回合获胜。");return;}
             phase="round-open-boundary";boundary("木叶村首关登场结束，尚未接入本关实战操作。");

@@ -1,25 +1,27 @@
 // Source-verified P2 presentation, not a grant for AI, combat or normal-J damage.
+import {loadOriginalStockFootsteps} from "./original-stock-footsteps.mjs";
 import {loadOriginalSakuraArcadeActor,isOriginalSakuraArcadeActor} from "./original-sakura-arcade-actor.mjs";
 import {loadOriginalSasukeEncounter,isOriginalSasukeEncounter} from "./original-stock-sasuke-encounter.mjs";
 import {loadOriginalSasukeMovement} from "./original-stock-sasuke-movement.mjs";
 import {loadOriginalSasukeFirstJ} from "./original-stock-sasuke-first-j.mjs";
 const live=new WeakSet();
 export const isOriginalArcadeCandidateEntry=(pack,id)=>live.has(pack)&&(id===undefined||pack.id===id);
-export async function loadOriginalArcadeCandidateEntry({id,seat,signal,includeReactions=false}={}){
+export async function loadOriginalArcadeCandidateEntry({id,seat,signal,includeReactions=false,combat=false}={}){
   if(seat!==2||!["sakura","sasuke"].includes(id)||signal?.aborted)return null;
   const sakura=id==="sakura";
-  const [actor,base,j1]=sakura?[await loadOriginalSakuraArcadeActor({signal,includeReactions})]:await Promise.all([
+  const [actor,base,j1]=sakura?[await loadOriginalSakuraArcadeActor({signal,includeReactions:includeReactions||combat})]:await Promise.all([
     loadOriginalSasukeEncounter({signal}),loadOriginalSasukeMovement(),loadOriginalSasukeFirstJ(),
   ]);
-  const release=()=>{actor?.dispose();base?.dispose();j1?.dispose();};
-  if(signal?.aborted||!(sakura?isOriginalSakuraArcadeActor(actor):isOriginalSasukeEncounter(actor)&&base&&j1)){
+  const steps=combat?await loadOriginalStockFootsteps({signal}):null;
+  const release=()=>{steps?.dispose();actor?.dispose();base?.dispose();j1?.dispose();};
+  if(signal?.aborted||combat&&!steps||!(sakura?isOriginalSakuraArcadeActor(actor):isOriginalSasukeEncounter(actor)&&base&&j1)){
     release();return null;
   }
   const face=role=>sakura?actor.faces[role]:actor.face(role);
   if(![["small",50,48],["big",245,62],["bar",102,64],["win",300,250]].every(([key,w,h])=>face(key)?.width===w&&face(key).height===h)){
     release();return null;
   }
-  const entry=Object.freeze({id,actor,movement:sakura?actor.base:base,firstJ:sakura?actor.j1:j1,face,
+  const entry=Object.freeze({id,actor,steps,movement:sakura?actor.base:base,firstJ:sakura?actor.j1:j1,face,
     start:sakura?1017:889,idle:sakura?1078:950,idleFrames:sakura?16:8,sound:frame=>actor.sound(frame),
     draw(ctx,{frame,child=0,x,y,facing}){
       if(!live.has(entry))return false;

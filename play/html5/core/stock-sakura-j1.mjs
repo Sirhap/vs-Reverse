@@ -9,8 +9,9 @@ function make(value){const s=Object.freeze(value);owned.add(s);return s;}
 const extra=["up","down","jump","left","right","dash","super","assist","guard","catch"];
 const neutral=i=>!extra.some(key=>i[key]);
 export function enterStockSakuraJ1(walk,input={},eligible={}){
+  const moving=eligible.fromWalk===true&&walk?.pose==="walk"&&Number.isInteger(walk.frame)&&walk.frame>=10&&walk.frame<24&&walk.vecX===speed*walk.facing;
   if(eligible.alive!==true||eligible.grounded!==true||eligible.enabled!==true||eligible.preempted!==false||
-     walk?.id!=="sakura"||walk.pose!=="idle"||walk.frame!==1||walk.vecX!==0||walk.vecY!==0||
+     walk?.id!=="sakura"||!moving&&(walk.pose!=="idle"||walk.frame!==1||walk.vecX!==0)||walk.vecY!==0||
      ![walk.x,walk.y].every(Number.isFinite)||![1,-1].includes(walk.facing)||
      !neutral(input)||input.attack!==true||input.skill)return null;
   return make({id:"sakura",actorSymbol:629,pose:"j1",frame:158,x:walk.x,y:walk.y,facing:walk.facing,
@@ -18,10 +19,11 @@ export function enterStockSakuraJ1(walk,input={},eligible={}){
 }
 // World pays old velocity before input and the 30Hz timeline callback.
 // A cancel is a handoff only. No picture/continued simulation is authorized for that action.
-export function stepStockSakuraJ1(s,input={}, {animation=false,worldRan=true}={}){
+export function stepStockSakuraJ1(s,input={}, {animation=false,worldRan=true,constrainedX=s?.x}={}){
   if(!owned.has(s)||s.pose!=="j1")return null;
   if(!worldRan)return s;
-  const x=s.x+s.vecX*STOCK_WALK_SPEED_PLUS;
+  if(!Number.isFinite(constrainedX))return null;
+  const x=constrainedX+s.vecX*STOCK_WALK_SPEED_PLUS;
   let vecX=Math.sign(s.vecX)*Math.max(0,Math.abs(s.vecX)-s.dampingX);
   if(s.cancelOpen&&neutral(input)&&(input.attack===true||input.skill===true)){
     const attack=input.attack===true; // FighterMcCtrler tests attack before zhao1; doAction clears grants.

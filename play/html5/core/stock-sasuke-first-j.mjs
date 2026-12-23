@@ -15,10 +15,11 @@ const body=marker(bodyMatrix),attack=marker(hitMatrix);
 const hitVO=Object.freeze({id:"k1",power:20,hitType:2,hitx:4,hity:0,hurtTime:300,hurtType:0,isBreakDef:false});
 const active=new WeakSet();
 function own(obj){active.add(obj);return Object.freeze(obj);}
-export function enterSasukeFirstJ(walk,input,{grounded,alive,enabled=true,preempted=false}={}){
+export function enterSasukeFirstJ(walk,input,{grounded,alive,enabled=true,preempted=false,fromWalk=false}={}){
+  const moving=fromWalk&&walk?.pose==="walk"&&Number.isInteger(walk.frame)&&walk.frame>=10&&walk.frame<23&&walk.vecX===speed*walk.facing;
   if(!enabled||grounded!==true||alive!==true||preempted||walk?.id!=="sasuke"||
-     (walk.actorSymbol!==undefined&&walk.actorSymbol!==548)||walk.frame!==1||walk.pose!=="idle"||
-     ![1,-1].includes(walk.facing)||![walk.x,walk.y].every(Number.isFinite)||walk.vecX!==0||walk.vecY!==0||
+     (walk.actorSymbol!==undefined&&walk.actorSymbol!==548)||!moving&&(walk.frame!==1||walk.pose!=="idle"||walk.vecX!==0)||
+     ![1,-1].includes(walk.facing)||![walk.x,walk.y].every(Number.isFinite)||walk.vecY!==0||
      input?.attack!==true||["up","down","left","right","jump","dash","skill","super","assist"].some(k=>input[k]))return null;
   return own({id:"sasuke",actorSymbol:548,frame:161,pose:"attack",actionLabel:"砍1",actionState:10,
     x:walk.x,y:walk.y,facing:walk.facing,vecX:0,vecY:0,dampingX:0,soundId:null});
@@ -62,3 +63,5 @@ export function sampleSasukeFirstJContact(s,target,{animationTick,opposingPair}=
     stockSecondJWorldRect(readStockFirstJFrame("ichigo",1).body,target));
   return rect?Object.freeze({frame:s.frame,hitVO,rect}):null;
 }
+
+export function readSasukeFirstJHit(s,targetBody){const rect=stockSecondJIntersection(readSasukeFirstJGeometry(s)?.attack,targetBody);return rect?Object.freeze({rect,hitVO}):null;}

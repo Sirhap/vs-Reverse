@@ -1,0 +1,125 @@
+// Source-grounded playable prefix. Only local P1 is user-controlled; P2 uses the mission's Level 1.
+// An unimplemented *selected* action stops that encounter, never picks another opponent or retries RNG.
+import {sampleArcadeCandidateNeutral} from "./stock-arcade-candidate-ai.mjs";
+import {openArcadeCandidateStrike} from "./stock-arcade-candidate-strike.mjs";
+import {beginArcadeCandidateHurt} from "./stock-arcade-candidate-hurt.mjs";
+import {isStockArcadeCandidateFirstStage} from "./stock-arcade-mission.mjs";
+import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
+import {stepLocalDuel} from "./local-duel-state.mjs";
+import {resolveStagePosition} from "./xianshi-stage.mjs";
+import {stepStockWalk,advanceStockWalkPosition} from "./stock-walk.mjs";
+import {readIchigoNarutoJ1TargetBody} from "./stock-naruto-j.mjs";
+import {stockSecondJWorldRect} from "./stock-second-j.mjs";
+import {resolveStockVillageBodyPush} from "./stock-body-push.mjs";
+import {createArcadeFootstepVoice} from "./original-stock-footsteps.mjs";
+import {findOriginalFirstJCell} from "./original-first-j-pack.mjs";
+import {findOriginalLocal2pCell} from "./original-local-2p-pack.mjs";
+import {findOriginalWalkCell} from "./original-walk-pack.mjs";
+const f=Object.freeze, flat=r=>r?{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top}:null;
+const compact=a=>({id:a.id,x:a.x,y:a.y,frame:a.frame,child:a.child,pose:a.pose,hp:a.hp,qi:a.qi,facing:a.facing,age:a.age??0,hitGap:a.hitGap});
+export function createArcadeCandidateGround({resources,cast,camera,clock,controls,context,getSfxGain,playBuffer,effect1,effect2,createFx,rng=Math.random}={}){
+ const m=resources?.mission,e=resources?.p2?.candidate;
+ if(!isStockArcadeCandidateFirstStage(m)||m.aiLevel!==1||!isOriginalArcadeCandidateEntry(e,m.p2.fighter)||!e.steps||!effect1||!effect2||typeof createFx!=="function"||
+    !controls||!clock||cast?.[0]?.id!=="ichigo"||cast[1]?.id!==e.id)return null;
+ const foot=createArcadeFootstepVoice({pack:e.steps,context,getSfxGain,random:rng});if(!foot)return null;
+ const make=(a,i)=>({...a,id:a.id,slot:i?"p2":"p1",actorSymbol:i?(e.id==="sakura"?629:548):642,x:a.x,y:a.y,renderX:a.x,renderY:a.y,
+   facing:a.facing,vecX:0,vecY:0,child:a.child,pose:"idle",active:"move",frame:1,actionState:0,actionLabel:"站立",alive:true,grounded:true,inAir:false,isTouchBottom:true,
+   isTouchSide:false,isAllowBeHit:true,hitGap:0,cachedBodyFrame:1,energy:100,qi:0,defending:false,steel:false,hurtOverride:false,defenseRate:1,flatDefense:0,idleFacingTicks:0});
+ let [p1,p2]=cast.map(make),battle={mode:20,stage:resources.map.stage,arcadeMission:m,clock,camera,p1,p2,tick:0,outerTick:0,freeze:0,phase:"battle",contacts:[],result:null};
+ let command=f({action:"idle",left:false,right:false}),moveFrame=0,defense=false,reason=null,score=m.score,closed=false;
+ const contacts=[],steps=[],decisions=[],record=(log,a,n)=>{log.push(f({...a}));if(log.length>n)log.shift();};
+ function body(a){if(a.cachedBodyFrame!==a.frame)return null;
+   if(a.hurt)return a.hurt.body();
+   if(a.strike)return flat(a.strike.body());
+   if(a.id==="ichigo")return flat(stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(a.frame),a));
+   return e.id==="sakura"?e.movement.body(a):e.movement.bodyArea(a.frame,a.x,a.y,a.facing);
+ }
+ function pushBodies(a,b){
+   const props=a=>({...a,fighterId:a.id,body:body(a),destroyed:false,isCross:false,heavy:a.id==="sakura"?2:3,speedPlus:.5});
+   const v=resolveStockVillageBodyPush(props(a),props(b),{renderHit:true,gameSpeedPlus:.5},e);
+   return v?{p1:{...a,x:v.xA},p2:{...b,x:v.xB}}:{p1:a,p2:b};
+ }
+ function active(id,k){return id==="ichigo"?k.pose==="attack"&&k.actionLabel==="砍1":k.pose==="j1"||k.pose==="attack";}
+ function stepActor(a,other,h,t){
+   if(reason)return a;
+   const i=a.slot==="p2"?2:1,key=i===1?h:command;
+   const fixed=resolveStagePosition(a,{stage:battle.stage,camera:{zoom:t.camera.zoom,autoZoomMin:1,screenRect:t.camera.targetRect}});
+   const anim=t.animation;let v={...fixed};
+   if(a.hurt){
+     const r=a.hurt.step({worldRan:true,animation:anim,constrainedX:fixed.x});if(!r){reason="hurt-state";return a;}
+     v={...v,...r,pose:r.actionState===21?"hurt":"idle",active:r.actionState===21?"hurt":"move",actionLabel:r.actionState===21?"被打":"站立"};
+     if(r.finished){a.hurt.retire();v.hurt=null;v.idleFacingTicks=1;}
+   }else{
+     if(i===1&&(key.up||key.down||key.jump||key.dash||key.skill||key.assist)){reason="player-action";return a;}
+     if(i===2&&!["walk","idle","attack","hurt","j1"].includes(key.action)){reason=key.action;return a;}
+     if(i===1&&a.strike&&a.frame>=135&&key.attack){reason="ichigo-j2";return a;}
+     let strike=a.strike;
+     if(!strike&&(i===1?key.attack:key.action==="attack")){
+       if(i===1&&(key.left||key.right)){reason="direction-j-catch";return a;}
+       // Actual controller pays preceding walk velocity before ground input, then doAction stops it.
+       const moved=advanceStockWalkPosition(fixed);
+       strike=openArcadeCandidateStrike({mission:m,entry:e,seat:i,attacker:moved,input:{attack:true},enabled:true,preempted:false});
+       if(!strike){reason="strike-entry";return a;}v.x=moved.x;
+     }
+     if(strike){
+       const old=a.strike?fixed.x:v.x;strike.step({worldRan:true,animationTick:anim,constrainedX:old});
+       const r=strike.read(),attacking=active(a.id,r);
+       v={...v,x:r.x,y:r.y,facing:r.facing,vecX:r.vecX,vecY:0,frame:r.frame,pose:attacking?(i===1?"attack":"j1"):"idle",
+         active:attacking?"attack":"move",strike:attacking?strike:null,child:attacking?0:3,actionLabel:attacking?"砍1":"站立",actionState:r.actionState,
+         cachedBodyFrame:anim?r.frame:a.cachedBodyFrame,idleFacingTicks:attacking?0:1};
+       if(anim){
+         const buffer=i===1&&r.swingFrame?effect1.audio.swing:i===2&&e.id==="sakura"&&r.cue?e.firstJ.swing(r.frame):
+           i===2&&e.id==="sasuke"&&r.soundId?e.firstJ.sound(r.soundId):null;if(buffer)playBuffer(buffer);
+       }
+     }else{
+       const r=stepStockWalk(advanceStockWalkPosition(fixed),{left:key.left,right:key.right,animate:anim,targetX:other.x});
+       const child=r.pose==="walk"?0:(a.pose==="walk"?(anim?3:2):anim?a.child%(i===1?12:e.idleFrames)+1:a.child);
+       v={...v,...r,child,pose:r.pose,actionState:0,actionLabel:r.pose==="walk"?"走":"站立",cachedBodyFrame:anim?r.frame:a.cachedBodyFrame};
+       const step=foot.step(v,{seat:i,world:t.outerTick,animation:anim});if(step)record(steps,step,16);
+     }
+   }
+   if(i===2&&anim){
+     const next=sampleArcadeCandidateNeutral({level:m.aiLevel,cpu:v,target:other,moveFrame,otherTargets:0,defenseWasHeld:defense,rng});
+     if(next){command=next;moveFrame=next.nextMoveFrame;defense=next.defense;record(decisions,{wall:t.outerTick,action:next.action,rolls:next.draws.length},24);}
+     else{reason="ai-cohort";}
+   }
+   return v;
+ }
+ function resolveContacts(a,b,t){
+   if(!t.animation||reason)return {p1:a,p2:b};
+   const flags={hitEnabled:true,simultaneous:false,earlierContact:false};
+   const one=a.strike?.contact(b,{...flags,attackerX:a.x}),two=b.strike?.contact(a,{...flags,attackerX:b.x});
+   if(one&&two){reason="trade";return {p1:a,p2:b};}
+   const hit=one||two;if(!hit)return {p1:a,p2:b};
+   const owner=one?a:b,victim=one?b:a,where=one?"p2":"p1";
+   if(hit.hpAfter===0){reason="ground-ko";return {p1:a,p2:b};}
+   const h=beginArcadeCandidateHurt({hit,entry:e,mission:m,victim});if(!h){reason="hurt-boundary";return {p1:a,p2:b};}
+   victim.hurt?.retire();victim.strike?.retire();const r=h.read();
+   const v={...victim,...r,pose:"hurt",active:"hurt",actionLabel:"被打",strike:null,hurt:h,retainedGrant:victim.pose==="hurt"?victim.retainedGrant:victim.pose,retainedGrantFrame:victim.pose==="hurt"?victim.retainedGrantFrame:victim.frame,
+     qi:Math.min(300,victim.qi+Math.min(20,hit.power*.08))},o={...owner,qi:Math.min(300,owner.qi+Math.min(15,hit.power*.17))};
+   if(one)score+=hit.power*(m.keyMode===0?1:.8);
+   const row={tick:t.outerTick,attacker:owner.slot,target:where,frame:hit.frame,hpAfter:hit.hpAfter,hitType:hit.hitVO.hitType,
+     hitCenter:{x:hit.rect.x+hit.rect.width/2,y:hit.rect.y+hit.rect.height/2}};
+   record(contacts,row,48);return {p1:one?o:v,p2:one?v:o,freeze:3,contacts:[row]};
+ }
+ const fx=[effect1,effect2].map((p,i)=>createFx({atlas:p.atlas,frames:p.frames,hitType:i+1,play:key=>playBuffer(p.audio[key]),random:rng}));
+ function drawActor(ctx,a){
+   const x=a.renderX??a.x,y=a.renderY??a.y;
+   if(a.id===e.id){
+     if(a.pose==="j1")return e.id==="sakura"?e.firstJ.draw(ctx,{...a,x,y}):e.firstJ.draw(ctx,a.frame,x,y,a.facing);
+     if(a.pose==="hurt")return e.id==="sakura"?e.actor.reactions.draw(ctx,{...a,x,y}):e.actor.draw(ctx,a.frame,x,y,a.facing);
+     return e.id==="sakura"?e.movement.draw(ctx,{...a,x,y}):e.movement.draw(ctx,a.frame,a.child,x,y,a.facing);
+   }
+   const p=resources.p1,attack=a.pose==="attack",hurt=a.pose==="hurt";
+   const cel=attack?findOriginalFirstJCell(p.basic,"ichigo","attack",a.frame):hurt?findOriginalLocal2pCell(p.reciprocal,"ichigo","hurt",a.frame):
+     findOriginalWalkCell(p.walk,"ichigo",a.pose==="walk"?"walk":"stand",a.pose==="walk"?a.frame:a.child);
+   if(!cel)return false;
+   ctx.save();ctx.translate(x,y);ctx.scale(a.facing,1);ctx.drawImage((attack?p.basic:hurt?p.reciprocal:p.walk).images.ichigo,cel.sx,cel.sy,cel.sw,cel.sh,cel.x,cel.y,cel.width,cel.height);ctx.restore();return true;
+ }
+ return f({step(keys,world){if(reason||closed)return;battle=stepLocalDuel(battle,[keys,{}],{stepActor,pushBodies,resolveContacts});
+   const hit=battle.contacts[0];for(let i=0;i<2;i++)fx[i].advance({animation:world.animation,contact:hit?.attacker===(i?"p2":"p1")?hit:null});
+   if(battle.phase==="time-over")reason="time-over";
+ },state:()=>battle,draw(ctx){for(const a of [battle.p1,battle.p2])if(!drawActor(ctx,a))throw Error("Candidate frame unavailable");for(const a of fx)a.draw(ctx);},
+ read:()=>f({id:e.id,tick:battle.outerTick,score,reason,p1:compact(battle.p1),p2:compact(battle.p2),time:clock.snapshot().displayTime,
+   contacts:[...contacts],steps:[...steps],decisions:[...decisions],effects:fx.map(x=>x.witness()),freeze:battle.freeze}),reason:()=>reason,dispose(){closed=true;foot.dispose();}});
+}
