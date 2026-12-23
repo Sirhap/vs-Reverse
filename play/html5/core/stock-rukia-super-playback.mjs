@@ -42,9 +42,9 @@ export function createStockRukiaSuperPlayback({art,audio,effects,cutIn,upJ,groun
       if(anim){if(ice.index===24){ice=null;return;}if(ice.index===5)ice.index=1;ice.frame=1+ice.index++;}
     },
     consume(e,s,cam,play,shine){
-      if(e.type==="super-bisha-start"&&e.frame===729){
-        face=startStockBishaCutIn(s.p1.x,s.p2.x,cam.zoom);fx.mark({source:841,x:s.p1.x,y:s.p1.y-50,age:0,add:true});play("super729");
-      }else if(e.type==="super-bisha-end"&&e.frame===767)face=null;
+      if(e.type==="super-bisha-start"&&e.frame===729||e.type==="wankai-start"&&e.frame===1080){
+        face=startStockBishaCutIn(s.p1.x,s.p2.x,cam.zoom);fx.mark({source:841,x:s.p1.x,y:s.p1.y-50,age:0,add:true});if(e.type==="super-bisha-start")play("super729");
+      }else if(e.type==="super-bisha-end"&&e.frame===767||e.type==="wankai-end"&&e.frame===1085)face=null;
       else if(e.type==="super-swing"&&(e.frame===726||e.frame===785))play("super"+e.frame);
       else if(e.type==="super-shine")shine(e.frame,e.color,e.alpha);
     },

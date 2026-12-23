@@ -29,6 +29,8 @@ export function readStockRukiaJ1HpDebit(hp,kind){
 }
 const own=new WeakSet();
 export const isStockRukiaActiveJ1=s=>own.has(s)&&s.attackActive===true;
+// FighterMcCtrler.checkDoWankai permits only the first two 砍1 animation counts.
+export const ownsStockRukiaEarlyJ1=s=>own.has(s)&&s.pose==="attack"&&s.actionLabel==="砍1"&&s.frame>=J.start&&s.frame<J.start+2;
 const fromSpawn=new WeakSet();
 export const isStockRukiaJ1FromSpawn=value=>fromSpawn.has(value);
 const none=Object.freeze({});
