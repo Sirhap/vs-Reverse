@@ -39,7 +39,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
     if(!a.alive||a.pose==="hurt")return null;const next=stepActor(a,b,{},t);return {...next,renderX:next.x,renderY:next.y};
   }});
  const result=resultPack.createStockRematchTimeResult({...resultPack.props,mode:20,mission:m,resources,receipts,candidateEntry:e,arcadeActors:spawn,playCandidateBuffer,ko});
- const dash=forest?null:createArcadeCandidateDash({mission:m,pack:e.dash,play:playBuffer});if(!forest&&!dash)return null;
+ const dash=createArcadeCandidateDash({mission:m,resources,receipts,pack:e.dash,play:playBuffer});if(!dash)return null;
  const contacts=[],steps=[],decisions=[],record=(log,a,n)=>{log.push(f({...a}));if(log.length>n)log.shift();};
  function body(a){if(a.cachedBodyFrame!==a.frame)return null;
    if(a.pose==="dash")return e.dash.body(a);
@@ -61,7 +61,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
    const vx=a.vec2X??0,fixed={...constrained,x:constrained.x+vx*.5,vec2X:Math.sign(vx)*Math.max(0,Math.abs(vx)-.9)};
    const anim=t.animation;let v={...fixed};
    if(forest&&(fixed.inAir||fixed.isTouchBottom||!fixed.platformContact)){reason="forest-platform-edge";return a;}
-   if(!forest&&i===2&&(a.pose==="dash"||key.action==="dash"&&["walk","idle"].includes(a.pose))){
+   if(i===2&&(a.pose==="dash"||key.action==="dash"&&["walk","idle"].includes(a.pose))){
      if(a.pose==="dash"&&["bisha","bishaUp","bishaSuper"].includes(key.action)){reason=key.action;return a;}
      v=a.pose==="dash"?dash.step(fixed,anim):dash.enter(fixed,key,anim);if(!v){reason="dash-entry";return a;}
    }else if(a.hurt){
@@ -142,7 +142,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      ctx.save();ctx.translate(x,y);ctx.scale(a.facing,1);ctx.drawImage(image,cel.sx,cel.sy,cel.sw,cel.sh,cel.x,cel.y,cel.width,cel.height);ctx.restore();return true;
    }
    if(a.id===e.id){
-     if(forest){if(a.pose==="hurt")return e.reactions.draw(ctx,a.frame,x,y,a.facing,0);
+     if(forest){if(a.pose==="dash")return e.dash.draw(ctx,{...a,x,y});if(a.pose==="hurt")return e.reactions.draw(ctx,a.frame,x,y,a.facing,0);
        if(a.pose==="j1")return e.firstJ.draw(ctx,a.frame,x,y,a.facing,0);return e.draw(ctx,{...a,x,y});}
      if(a.pose==="dash")return e.dash.draw(ctx,{...a,x,y});
      if(a.pose==="j1")return e.id==="sakura"?e.firstJ.draw(ctx,{...a,x,y}):e.firstJ.draw(ctx,a.frame,x,y,a.facing);

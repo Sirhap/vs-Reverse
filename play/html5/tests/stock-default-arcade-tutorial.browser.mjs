@@ -18,7 +18,7 @@ try{
   AudioBufferSourceNode.prototype.stop=function(...a){if(this.loop)window.arcSound.push(["stop",this.buffer.sampleRate,this.buffer.length]);return stop.apply(this,a);};
  });
  if(process.env.BVN_ARCADE_NEXT_DRAW!=null)await c.addInitScript(roll=>{const random=Math.random;Math.random=()=>Error().stack.includes("advanceStockArcadeStage")&&Error().stack.includes("initSingle")?roll:random();},Number(process.env.BVN_ARCADE_NEXT_DRAW));
- if(["p1","cpu"].includes(process.env.BVN_FOREST_TRIAL))await c.addInitScript(kind=>{const prev=Math.random;Math.random=()=>{if(!Error().stack.includes("sampleArcadeForestNeutral"))return prev();
+ if(["p1","cpu","dash"].includes(process.env.BVN_FOREST_TRIAL))await c.addInitScript(kind=>{const prev=Math.random;let force=kind==="dash";Math.random=()=>{if(!Error().stack.includes("sampleArcadeForestNeutral"))return prev();if(force){force=false;return 0;}
    const g=window.bvnStockForestIntro?.ground;return kind==="cpu"&&g&&["idle","walk"].includes(g.p2.pose)&&Math.abs(g.p1.x-g.p2.x)<92?.04:.95;};},process.env.BVN_FOREST_TRIAL);
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,a:window.bvnStockArcadeEvidence,s:window.bvnCharacterSelectEvidence,notice:document.querySelector("#asset-status").textContent}));
  async function wait(f,why){for(let i=0;i<1000;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(f(w))return w;await p.clock.runFor(20);await sleep(3);}const w=await read();throw Error(why+" "+JSON.stringify({t:w.t?.phase,a:w.a,s:w.s?.phase,notice:w.notice}));}
@@ -36,13 +36,13 @@ try{
   assert.deepEqual(arc.winner.loading.panels,["ichigo","kon",id,"tenten"]);assert.equal(arc.loaded.floorCount,3);assert(m.enemyPool.includes(id));if(process.env.BVN_ARCADE_NEXT_DRAW!=null)assert.equal(id,m.enemyPool[Math.floor(+process.env.BVN_ARCADE_NEXT_DRAW*3)]);
   assert([id,"map"].includes(s.music));
   const forestTrial=process.env.BVN_FOREST_TRIAL;if(forestTrial){
-   assert(["p1","cpu","natural"].includes(forestTrial));
+   assert(["p1","cpu","natural","dash"].includes(forestTrial));
 
    const series=process.env.BVN_FOREST_SERIES==="1",rounds=new Set(),kills=new Set();let postPhase=null;
    let hold=false,dir=false;let g;for(let t=0;t<(series?3100:480);t++){
     const w=await read();if(series&&["winner","continue","winner-unavailable","continue-unavailable","forest-combat-boundary"].includes(w.a.phase)){postPhase=w.a.phase;break;}
     g=await p.evaluate(()=>window.bvnStockForestIntro.ground);rounds.add(g.round);for(const h of g.contacts)if(h.kind==="ko")kills.add(h.round);
-    if(g.reason||!series&&g.contacts.length>=2)break;
+    if(g.reason||forestTrial==="dash"&&g.dash?.events.some(e=>e.type==="dash-idle")||!series&&g.contacts.length>=2)break;
     if(forestTrial==="p1"){
      const dx=g.p2.x-g.p1.x,w=g.phase==="battle"&&dx>45,press=g.phase==="battle"&&!w&&g.p1.pose==="idle"&&dx>=0;
      if(w&&!dir){await p.keyboard.down("d");dir=true;}else if(!w&&dir){await p.keyboard.up("d");dir=false;}
@@ -66,6 +66,9 @@ try{
       const g=await p.evaluate(()=>window.bvnStockForestIntro.ground);assert.equal(g.id,"neji");assert.equal(g.round,1);assert.equal(g.p1.hp,500);assert.equal(g.p2.hp,500);
     }}
     forestTrialCompleted=true;console.log(JSON.stringify({forestSeries:true,enemy:id,score,won,receipt:{rounds:[...rounds],kills:[...kills]},next:w.a.mission,notice:w.notice}));}
+   else if(forestTrial==="dash"){const [launch,brake,idle]=({kakashi:[29,36,39],lee:[28,35,38],neji:[29,33,40]})[id];assert.equal(g.reason,null);assert.equal(g.dash.launches,1);
+    for(const [type,frame] of [["dash-launch",launch],["dash-stop",brake],["dash-idle",idle]])assert(g.dash.events.some(e=>e.type===type&&e.frame===frame),JSON.stringify(g.dash));
+    assert.equal(g.p2.y,315.05);assert(g.p2.energy>=80&&g.p2.energy<100);console.log(JSON.stringify({forestDash:id,dash:g.dash,actor:g.p2}));}
    else if(forestTrial!=="natural"){assert.equal(g.reason,null,JSON.stringify(g));assert(g.contacts.length>=2);assert(g.contacts.every(h=>h.attacker===(forestTrial==="p1"?"p1":"p2")));assert(g.steps.some(x=>x.seat===2));assert(g.effects[forestTrial==="p1"?0:1]?.frame>=1);}
    console.log(JSON.stringify({forestTrial,id,reason:g.reason,steps:g.steps,contacts:g.contacts,actors:[g.p1,g.p2],clock:g.time,fx:g.effects}));
   }

@@ -21,12 +21,13 @@ for(const [id,role] of Object.entries({...source,...forestSource})){
 export const readArcadeCandidateNeutralGrant=(id,key)=>Object.hasOwn(source,id)?roles.get(id)[key]??null:null;
 export const readArcadeForestNeutralGrant=(id,key)=>Object.hasOwn(forestSource,id)?roles.get(id)[key]??null:null;
 // walk end, first J, actual follow grant, endAct, idle, and extra grants inside that window.
+const dashBands={sakura:[28,29,40,43],sasuke:[32,33,44,47],kakashi:[28,29,36,39],lee:[27,28,35,38],neji:[26,29,33,40]};
 const bands={kakashi:[23,140,148,153,157,["zhao1"],["bisha"]],lee:[22,148,154,160,163,[],[]],neji:[22,122,128,133,137,["zhao1","zhao2"],[]],
              sakura:[23,158,164,170,173,["zhao1"],[]],sasuke:[22,161,169,175,178,[],["bisha"]]};
 export function sampleArcadeForestNeutral(args={}){
  const {map,cpu,target}=args;if(!isVerifiedOriginalMode40SenlinPack(map)||!Object.hasOwn(forestSource,cpu?.id))return null;
  const floor=cpu.platformContact;
- if(!( ["idle","walk","j1"].includes(cpu.pose)||cpu.pose==="hurt"&&["idle","walk","j1"].includes(cpu.retainedGrant)&&Number.isInteger(cpu.retainedGrantFrame))||!floor||!map.stage.floors.includes(floor)||target?.platformContact!==floor||
+ if(!( ["idle","walk","j1","dash"].includes(cpu.pose)||cpu.pose==="hurt"&&["idle","walk","j1","dash"].includes(cpu.retainedGrant)&&Number.isInteger(cpu.retainedGrantFrame))||!floor||!map.stage.floors.includes(floor)||target?.platformContact!==floor||
    ![cpu,target].every(a=>a.isTouchBottom===false&&a.y===floor.y&&a.x>floor.xFrom&&a.x<floor.xTo))return null;
  return sampleNeutral(args,true);
 }
@@ -40,15 +41,16 @@ function targetBodyFrame(a){
   return false;
 }
 function sampleNeutral({level,cpu,target,moveFrame,otherTargets,defenseWasHeld,rng=Math.random},forest){
-  const role=roles.get(cpu?.id),isS=cpu?.id==="sakura";
+  const role=roles.get(cpu?.id);
   if(level!==1||!role||cpu.actorSymbol!==(forest?forestSource:source)[cpu.id].actor||!base(cpu)||!base(target)||target.id!=="ichigo"||target.actorSymbol!==642||
      !targetBodyFrame(target)||typeof target.isAllowBeHit!=="boolean"||(!forest&&cpu.isTouchBottom!==true)||cpu.y!==target.y||
      !(Number.isFinite(cpu.qi)&&cpu.qi>=0&&cpu.qi<=300&&Number.isFinite(cpu.energy)&&cpu.energy>=0)||
      !Number.isInteger(moveFrame)||moveFrame<0||moveFrame>60||otherTargets!==0||typeof defenseWasHeld!=="boolean"||typeof rng!=="function")return null;
   const [walkLast,jStart,jFollow,jEnd,jIdle,extraSkills,extraSupers]=bands[cpu.id];
+  const [dashFirst,dashLaunch,dashBrake,dashIdle]=dashBands[cpu.id];
   const cid=cpu.pose==="hurt"?cpu.retainedGrant:cpu.pose;
-  const free=cid==="idle"||cid==="walk",j1=cid==="j1",dashRole=!forest&&cid==="dash",at=cpu.frame;
-  if(!free&&!j1&&!dashRole||cpu.pose==="dash"&&(at<(isS?28:32)||at>=(isS?43:47)||cpu.actionState!==(at<(isS?40:44)?15:0))||cpu.pose==="hurt"&&cpu.actionState!==21||cpu.pose==="idle"&&(at!==1||cpu.actionState!==0)||
+  const free=cid==="idle"||cid==="walk",j1=cid==="j1",dashRole=cid==="dash",at=cpu.frame;
+  if(!free&&!j1&&!dashRole||cpu.pose==="dash"&&(at<dashFirst||at>=dashIdle||cpu.actionState!==(at<dashBrake?15:0))||cpu.pose==="hurt"&&cpu.actionState!==21||cpu.pose==="idle"&&(at!==1||cpu.actionState!==0)||
     cpu.pose==="walk"&&(!(at>=10&&at<=walkLast)||cpu.actionState!==0)||cpu.pose==="j1"&&(at<jStart||at>=jIdle||
       cpu.actionState!==(at<jEnd?10:40)))return null;
   const cache=Object.hasOwn(target,"cachedBodyFrame")?target.cachedBodyFrame:target.frame;
@@ -64,7 +66,7 @@ function sampleNeutral({level,cpu,target,moveFrame,otherTargets,defenseWasHeld,r
   const attack=(free||follow)&&target.isAllowBeHit&&sample("attack",cont&&!targJ?1:.5)&&(cont||inRange.attack),grants=new Set();
   const available=free?(cid==="walk"?moving:stationary):follow?extraSkills:[];
   for(const k of available)if(sample(k,targJ?0:role[k].breaks?(cont?.1:0):(cont?0:.1))&&target.isAllowBeHit&&inRange[k])grants.add(k);
-  const supers=dashRole&&index>=(isS?29:33)&&index<(isS?40:44)?["bisha","bishaUp","bishaSuper"]:free?["bisha","bishaUp",...(cid==="idle"?["bishaSuper"]:[])]:follow?extraSupers:[];
+  const supers=dashRole&&index>=dashLaunch&&index<dashBrake?["bisha","bishaUp","bishaSuper"]:free?["bisha","bishaUp",...(cid==="idle"?["bishaSuper"]:[])]:follow?extraSupers:[];
   for(const k of supers)if(role[k]&&cpu.qi>=(k==="bishaSuper"?300:100)){
     const prob=targJ?0:role[k].breaks?(cont?0:.1):targHurt?.2:(cont?0:.2);
     if(sample(k,prob)&&target.isAllowBeHit&&inRange[k])grants.add(k);
