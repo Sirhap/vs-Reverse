@@ -22,3 +22,14 @@
 - 本训练范围不外推水月任意阵容、普通守势正面格挡、同帧竞争或第四关真实AI/胜负。原正面格挡未实现时记录 unsupported-contact，未伪造为命中。
 
 复核：本地预览服务与 BVN_PREVIEW_URL，node play/html5/tests/stock-default-suigetsu-training.browser.mjs；缺件分别用 SUIGETSU 变量（BVN_SUIGETSU_MISSING=actor|voice|face|hit）。物理设备未验。
+
+
+## 第四关 P2 宿主及原资源队列独立复核
+
+- 以前三关真正签名的原 J 对应HP扣减、两胜回合、原 WinnerState生成普通第四关，Karin 原候选、P1一护/魂、P2水月、pubu，真实第4 LoadingState 完成 [ichigo,karin,kon,suigetsu,pubu,null] 6/6；战斗资源一次性门槛，P1第一包严格要求原地面/空中跳效，P2第四包要求真实 water-sword、两命中画音和 first-form Ichigo 双源受击声，以及原共享演出。
+- 固定底层Y571位置的反向组件：Lv6守势 .0499 过/.05 拒、Lv1守势及站立均0未召，无额外AI RNG。真实 P1 F754 原守势背向水月受击、F46 type1 1000→980、F54 type6 980→930，第二伤速(+5,−11)／freeze24，y507.75 原空中hurtType0而非倒地替代。原 F35 20fps慢速与根 F75独立移除，Canvas实图193回调。可信点击后 WebAudio 原声音8992/13248/4130/7423/4130/11635/9024/8992，Ichigo F2原重击声候选 [snd_hurt2 #3 PCM15868,snd_hurt1 #2 PCM11635]，固定组件的原概率 gate=.2、choice=.7→原#2，未拿Naruto声代替。
+- 独立原出生双窄台 P2 x637.1/y469.75、P1 x366.1/y478.75，水月召 x667.1，F35实际 x286.1/y469.75面右，随源缓存台失效 y471.2167→472.8167，最终自然落底571，未强制同一地面/未替换原坐标。
+- 原P1 airJumpFx 缺件 0/6；P2水月角色、Ichigo重击声缺件均3/6；瀑布地图4/6；BGM5/6明确停止。Lv1/Lv6两个签名组件和五个独立坏件均通过，33/33相关回归。
+- 以上是具真实原Winner链的固定坐标组件验收；普通第四关可操作比赛、完整CPU动作与结果仍需候选主机集成，未提前计 ARC2/CPU2。致死、竞争及未验正面格挡不假装原版结果；明确 unsupported-contact。
+
+复核：BVN_WATERFALL_SUIGETSU_LEVEL=1|6 node play/html5/tests/stock-arcade-forest-round.browser.mjs；坏件设置 BVN_WATERFALL_SUIGETSU_BAD=jump|actor|voice|map|bgm。

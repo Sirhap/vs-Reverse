@@ -1,3 +1,4 @@
+import {loadOriginalStockGroundJumpFx,isVerifiedOriginalStockAirJumpFx} from "./original-stock-ground-jump-fx.mjs";
 import {loadOriginalMode21FighterPacks} from "./original-mode21-fighter-resources.mjs";
 import {loadOriginalStockIchigoGroundU,isVerifiedOriginalStockIchigoGroundU} from "./original-stock-ichigo-ground-u.mjs";
 import {loadOriginalType5Impact} from "./original-garra-effects.mjs";
@@ -27,7 +28,8 @@ export async function loadOriginalArcadeGroundU({signal}={}){
 
 export async function loadOriginalArcadeIchigoPacks(job){
  if(job.id!=="ichigo"||job.seat!==1)return null;
- const [base,arcadeGroundU]=await Promise.all([loadOriginalMode21FighterPacks({...job,ichigoGuard:true}),loadOriginalArcadeGroundU(job)]);
- if(!base){arcadeGroundU?.dispose();return null;}
- return Object.freeze({...base,...(arcadeGroundU?{arcadeGroundU}:{})});
+ const [base,arcadeGroundU,arcadeJumpFx]=await Promise.all([loadOriginalMode21FighterPacks({...job,ichigoGuard:true}),loadOriginalArcadeGroundU(job),
+  job.arcadeFourth===true?loadOriginalStockGroundJumpFx({air:true}):null]);
+ if(!base){arcadeGroundU?.dispose();arcadeJumpFx?.dispose();return null;}
+ return Object.freeze({...base,...(arcadeGroundU?{arcadeGroundU}:{}),...(isVerifiedOriginalStockAirJumpFx(arcadeJumpFx)?{arcadeJumpFx}:{})});
 }
