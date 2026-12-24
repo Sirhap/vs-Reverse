@@ -97,13 +97,13 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     // The loading receipt already authenticates the shared break_def symbol #679 and sound #6.
     const breakFrame=guardArt?age=>readOriginalGarraEffectFrame(resources.garra.effects,"hit-type5",age):null;
     const a1=createFirstJAudio(guardArt?{...ichigoFx.audio,...guardArt.audio,break:getOriginalGarraHitAudioBuffer(resources.garra.hitAudio)}:ichigoFx.audio,targets,tenten||suigetsu?["KeyJ","KeyO"]:["KeyJ"],{getSfxGain});
-    const xzSlash=candidate?.id==="sasuke_xz";
-    const a2=createFirstJAudio(xzSlash?ichigoFx.audio:narutoFx.audio,targets,["Numpad1"],{getSfxGain});
+    const candidateSlash=["sasuke_xz","itachi"].includes(candidate?.id);
+    const a2=createFirstJAudio(candidateSlash?ichigoFx.audio:narutoFx.audio,targets,["Numpad1"],{getSfxGain});
     const candidateCues=candidate?candidateJAudio(candidate):null;
     const candidateVoice=candidateCues?createLocalRoundAudio(candidateCues.buffers,candidateCues.ids,{getSfxGain}):null;
     const fx1=createFirstJFx({frames:ichigoFx.frames,atlas:ichigoFx.atlas,play:a1.play,
       guardFrames:guardArt?.layout.contact,guardAtlas:guardArt?.images.contact,guardBreakFrame:breakFrame});
-    const fx2=createFirstJFx({frames:(xzSlash?ichigoFx:narutoFx).frames,atlas:(xzSlash?ichigoFx:narutoFx).atlas,play:a2.play,hitType:xzSlash?1:2});
+    const fx2=createFirstJFx({frames:(candidateSlash?ichigoFx:narutoFx).frames,atlas:(candidateSlash?ichigoFx:narutoFx).atlas,play:a2.play,hitType:candidateSlash?1:2});
     const konVoice=konPainter?kon.voices(resources,{getSfxGain,narutoJ1Fx:narutoFx}):null;
     const garraVoice=garraPainter?garra.voices(resources,{getSfxGain}):null;
     const konHit=konPainter?createFirstJFx({frames:narutoFx.frames,atlas:narutoFx.atlas,play:()=>{},hitType:2}):null;

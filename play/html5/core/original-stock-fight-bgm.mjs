@@ -25,7 +25,7 @@ const rows=Object.freeze({
     sha:"18c8cfa46e6fc4501e3121beadeb0304989ce84e43572723fa086c02b31566f4"}),
 });
 const narutoTrackRivals=new Set(["kakashi","lee","neji","temari","killerbee","gaara"]); // fighter.xml: these base forms explicitly select naruto.mp3 at rate 70.
-const sasukeTrackRivals=new Map([["sasuke_xz",1],["karin",.8],["juggo",.8]]); // Original fighter.xml.
+const sasukeTrackRivals=new Map([["sasuke_xz",1],["karin",.8],["juggo",.8],["itachi",.7]]); // Original fighter.xml.
 const channels=2;
 
 export const isVerifiedOriginalFightBgmTrack=pack=>audio.has(pack);

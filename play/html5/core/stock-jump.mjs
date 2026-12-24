@@ -10,6 +10,7 @@ export const STOCK_JUMP_FRAMES = Object.freeze({
   idle: 1, windup: 54, launch: 59, midair: 64, fall: 69, land: 74, landIdleCallback: 79,
 });
 export const STOCK_JUMP_PROFILES = Object.freeze({
+  itachi:Object.freeze({symbolId:566,speed:10,jumpPower:16,jumpCapacity:2,frames:Object.freeze({idle:1,windup:41,launch:46,midair:51,fall:56,land:61,landIdleCallback:66})}),
   juggo:Object.freeze({symbolId:505,speed:7,jumpPower:14,jumpCapacity:2,frames:Object.freeze({idle:1,windup:44,launch:49,midair:54,fall:59,land:64,landIdleCallback:71})}),
   sasuke_xz:Object.freeze({symbolId:602,speed:12,jumpPower:17,jumpCapacity:2,frames:Object.freeze({idle:1,windup:35,launch:40,midair:45,fall:50,land:55,landIdleCallback:60})}),
   karin:Object.freeze({symbolId:425,speed:10,jumpPower:15,jumpCapacity:2,frames:Object.freeze({
