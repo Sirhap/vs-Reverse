@@ -1,6 +1,7 @@
 // Grounded neutral first-form CPU vs standing base Ichigo, on the original Level 1 and signed first-form ranges.
 // Reports an original command or an explicit unsupported action. Does not start a game.
 import {isVerifiedOriginalMode40LoudingPack} from "./original-mode40-louding-resources.mjs";
+import {isVerifiedOriginalMode40WuyingcunPack} from "./original-mode40-wuyingcun-resources.mjs";
 import {isVerifiedOriginalMode40WenquanPack} from "./original-mode40-wenquan-resources.mjs";
 import {isVerifiedOriginalMode40YuzhibocunPack} from "./original-mode40-yuzhibocun-resources.mjs";
 import {isVerifiedOriginalMode40PubuPack} from "./original-mode40-pubu-resources.mjs";
@@ -62,6 +63,7 @@ function sampleTiered(args,roster,ownsMap){
 }
 export function sampleArcadeWaterfallNeutral(args={}){return sampleTiered(args,waterfallSource,isVerifiedOriginalMode40PubuPack);}
 export function sampleArcadeUchihaNeutral(args={}){return sampleTiered(args,uchihaSource,isVerifiedOriginalMode40YuzhibocunPack);}
+export function sampleArcadeFiveKageNeutral(args={}){return sampleTiered(args,fiveKageSource,isVerifiedOriginalMode40WuyingcunPack);}
 export function sampleArcadeHotSpringsNeutral(args={}){return sampleTiered(args,hotSpringsSource,isVerifiedOriginalMode40WenquanPack);}
 export function sampleArcadeMadaraNeutral(args={}){return samplePlatform(args,madaraSource,isVerifiedOriginalMode40SenlinPack);}
 export function sampleArcadeForestNeutral(args={}){return samplePlatform(args,forestSource,isVerifiedOriginalMode40SenlinPack);}
