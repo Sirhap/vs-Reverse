@@ -171,7 +171,7 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
           stage="loading";loadingState=next;touch=null;mouseSlot=-1;mapBeforeConfirm=null;transferBeforeConfirm=null;
           input.teardown();
           if(loading.resources)executor=loading.resources.create({loadFighterPacks:loading.resources.load,
-            loadKonPacks:loading.resources.loadKon,loadSaiPacks:loading.resources.loadSai,loadTentenPacks:loading.resources.loadTenten,loadShikamaruPacks:loading.resources.loadShikamaru,loadSuigetsuPacks:loading.resources.loadSuigetsu,loadItachiPacks:loading.resources.loadItachi,loadTsunatePacks:loading.resources.loadTsunate,loadArcadeShikamaruPacks:loading.resources.loadArcadeShikamaru,loadArcadeSuigetsuPacks:loading.resources.loadArcadeSuigetsu,loadArcadeItachiPacks:loading.resources.loadArcadeItachi,loadArcadeTsunatePacks:loading.resources.loadArcadeTsunate,
+            loadKonPacks:loading.resources.loadKon,loadSaiPacks:loading.resources.loadSai,loadTentenPacks:loading.resources.loadTenten,loadShikamaruPacks:loading.resources.loadShikamaru,loadSuigetsuPacks:loading.resources.loadSuigetsu,loadItachiPacks:loading.resources.loadItachi,loadTsunatePacks:loading.resources.loadTsunate,loadObitoPacks:loading.resources.loadObito,loadArcadeShikamaruPacks:loading.resources.loadArcadeShikamaru,loadArcadeSuigetsuPacks:loading.resources.loadArcadeSuigetsu,loadArcadeItachiPacks:loading.resources.loadArcadeItachi,loadArcadeTsunatePacks:loading.resources.loadArcadeTsunate,
             loadGarraPacks:loading.resources.loadGarra,
             loadMapPack:loading.resources.loadMap,
             loadBgmTrack:loading.resources.loadBgm,mode,mission:choice.mission,
