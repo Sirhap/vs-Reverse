@@ -289,7 +289,8 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   }:hitstopScoped?{...activeHooks,continueResidualHitstop:continuing,
     onHitstopRestart(){restarted=true;}}:activeHooks;
   let next=manuallyPaused?{...before,outerTick:before.outerTick+1,animation:false,contacts:none}:
-    stepLocalDuel(before,sampled,{...world,narutoAirJump:prior.narutoAirJump});
+    // Both original seats share the same verified common effects pack.
+    stepLocalDuel(before,sampled,{...world,narutoAirJump:prior.narutoAirJump,ichigoAirJump:prior.narutoAirJump});
   if(allowGroundDashCross&&dashWall&&next[dashSlot].active==="hurt"&&
       next.contacts.some(contact=>contact.kind==="hit"&&contact.target===dashSlot)){
     const event=freeze({type:"dash-hurt",frame:dash.frame,seat:groundDashSeat});

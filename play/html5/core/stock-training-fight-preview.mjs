@@ -98,7 +98,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       if(event.isTrusted)groundUAudio.unlock();},{signal:lifecycle.signal});
     const dashReceipts=new WeakSet();
     const jumpAudio=narutoJumpPack?createLocalRoundAudio(narutoJumpPack.audio,[7,17],{getSfxGain}):null;
-    const jumpFx=jumpAudio?createStockGroundJumpFx(narutoJumpPack,jumpAudio,{seat:2}):null;
+    const jumpFx=jumpAudio?createStockGroundJumpFx(narutoJumpPack,jumpAudio):null;
     if(jumpAudio)for(const [target,type] of targets)
       target.addEventListener(type,event=>{if(event.isTrusted)jumpAudio.unlock();},{signal:lifecycle.signal});
     const dashAudio=groundDash?createLocalRoundAudio(groundDash.effects.audio,[18],{getSfxGain}):null;
@@ -180,6 +180,11 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       ...(groundUPaint?{u:key?.skill===true,energy:actor.energy}:{}),left:key?.left===true,right:key?.right===true,j:key?.attack===true,k:key?.jump===true});
     function record(receipt,[p1,p2]=[]){
       const battle=state.battle;
+      const jumpEvidence=seat=>{
+        const actor=battle["p"+seat],source=actor.move?.evidence;
+        return freeze({event:source?.tick===battle.tick&&receipt.worldRan?source.event:null,
+          childFrame:source?.childFrame??0,jumpTimes:source?.jumpTimes??null,fx:freeze(jumpFx.read().filter(e=>e.seat===seat))});
+      };
       if(konPainter){
         const actor=state.kon?.actor??null,r=receipt.kon;
         konPaint=freeze({frame:actor?.frame??null,visible:actor?.visible===true,mapHidden:actor?.cinematic===true,
@@ -193,8 +198,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
         ...(sequentialAssists?{assistAdmission:receipt.assistAdmission??null}:{}),
         ...(groundDash?{dash:receipt.dash??null}:{}),
         ...(dashShadow?{dashShadow:dashShadow.read()}:{}),
-        ...(jumpFx?{narutoJump:freeze({event:battle.p2.move?.evidence?.tick===battle.tick&&receipt.worldRan?battle.p2.move.evidence.event:null,
-          childFrame:battle.p2.move?.evidence?.childFrame??0,jumpTimes:battle.p2.move?.evidence?.jumpTimes??null,fx:jumpFx.read()})}:{}),
+        ...(jumpFx?{narutoJump:jumpEvidence(2),ichigoJump:jumpEvidence(1)}:{}),
         ...(groundUPaint?{groundUShots:freeze((battle.ichigoGroundShots??[]).map(s=>freeze({id:s.id,frame:s.frame,phase:s.phase,x:s.x,facing:s.facing})))}:{}),
         ...(hitstopPause?{hitstop:freeze({...receipt.hitstop,counter:battle.freeze})}:{})}));
       if(rows.length>720)rows=rows.slice(-540);

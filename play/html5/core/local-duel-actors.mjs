@@ -178,7 +178,8 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
       { ...actor.move, actor: { ...actor.move.actor, x: actor.x, y: actor.y },
       jumpState: actor.move.jumpState ? { ...actor.move.jumpState, x: actor.x, y: actor.y } : null };
     const next = stepJumpPreview(priorMove, sample, { world: tick, animation, targetX: opponent.x,
-      stage:context.stage, camera: stageCamera(camera), fighterSpeed:context.fighterSpeed, enabled:context.actionEnabled!==false, jumpEnabled: accepted.includes("jump"), airJumpEnabled:context.mode===40&&context.narutoAirJump===true&&actor.id==="naruto"&&actor.slot==="p2" });
+      stage:context.stage, camera: stageCamera(camera), fighterSpeed:context.fighterSpeed, enabled:context.actionEnabled!==false, jumpEnabled: accepted.includes("jump"), airJumpEnabled:context.mode===40&&((context.narutoAirJump===true&&actor.id==="naruto"&&actor.slot==="p2")||
+        (context.ichigoAirJump===true&&actor.id==="ichigo"&&actor.slot==="p1")) });
     const movementActor=guardRoofDrop?{...actor,active:"move",defenseActive:false,isDefensing:false,
       defenseHiting:false,defenseHold:0,guardAdvance:0,defenseDelay:0,recoveryDelay:0,defenseHit:null}:actor;
     return bakeMove(movementActor, next, animation);
