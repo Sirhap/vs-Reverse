@@ -1,12 +1,15 @@
 // Original neutral #642 U startup, cues and #107 detached flight.
 import {isOriginalArcadeGroundU} from "./original-arcade-ground-u.mjs";
 import {enterStockIchigoGroundU,advanceStockIchigoGroundU,createStockGroundProjectile,advanceStockGroundProjectile,resolveStockGroundProjectileContact,STOCK_ICHIGO_GROUND_U} from "./stock-ichigo-ground-u.mjs";
+import {STOCK_J_ACTION} from "./stock-j-action.mjs";
 import {advanceStockWalkPosition} from "./stock-walk.mjs";
 import {createIchigoGroundUShine} from "./stock-ichigo-ground-u-paint.mjs";
 import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
 import {beginArcadeGroundUFatal} from "./stock-arcade-ground-u-death.mjs";
 import {startArcadeGroundUFly} from "./stock-arcade-ground-u-fly.mjs";
 const profile=STOCK_ICHIGO_GROUND_U.projectile;
+const j1=a=>a.active==="attack"&&a.actionLabel===STOCK_J_ACTION.label&&a.strike;
+const linked=a=>j1(a)&&a.frame>=STOCK_J_ACTION.grant&&a.frame<=STOCK_J_ACTION.last&&a.strike.read().actionGrants?.zhao1==="招1";
 export function createArcadeGroundU(pack,play,entry,rng,{playVoice=play,voiceBusy=()=>false,resources,receipts,mission}={}){
  if(!isOriginalArcadeGroundU(pack))return null;
  let shots=[],contacts=[],shine=createIchigoGroundUShine();
@@ -17,14 +20,18 @@ export function createArcadeGroundU(pack,play,entry,rng,{playVoice=play,voiceBus
    ctx.save();ctx.translate(x,y);ctx.scale(facing,1);ctx.drawImage(image,cel.sx,cel.sy,cel.sw,cel.sh,cel.x,cel.y,cel.width,cel.height);ctx.restore();
  }
  return Object.freeze({
-   accepts(a,k,t){return a.active==="ground-u"||t.actionEnabled&&k.skill&&!k.attack&&!k.left&&!k.right&&!k.up&&!k.down&&!k.jump&&!k.dash&&!k.assist&&a.pose==="idle"&&!a.strike&&!a.hurt;},
+   accepts(a,k,t){return a.active==="ground-u"||t.actionEnabled&&k.skill&&!k.attack&&!k.up&&!k.down&&!k.jump&&!k.dash&&!k.assist&&(a.pose==="idle"&&!a.strike&&!k.left&&!k.right||linked(a))&&!a.hurt;},
+   pendingJ1(a,k){return j1(a)&&k.skill&&!k.up&&!k.down&&!k.jump&&!k.dash&&!k.assist;},
    step(a,k,t){
-     const moving=advanceStockWalkPosition(a),s=a.active==="ground-u"?advanceStockIchigoGroundU(moving,t):enterStockIchigoGroundU(moving,k,t);
+     const link=linked(a),moving=advanceStockWalkPosition(a);
+     const s=a.active==="ground-u"?advanceStockIchigoGroundU(moving,t):
+       enterStockIchigoGroundU(link?{...moving,actionGrants:a.strike.read().actionGrants}:moving,k,{...t,allowJ1Link:link});
+     if(link&&s)a.strike.retire();
      if(!s)throw Error("Unqualified ground U");
      if(s.cue?.type==="sound")play(art.audio[s.cue.id]);
      if(s.cue?.type==="shine")shine.step(s.cue);
      if(s.cue?.type==="fire")shots.push(createStockGroundProjectile(profile,s,"p1-zh1-"+t.tick));
-     return {...s,child:s.pose==="idle"?3:0,cachedBodyFrame:t.animation?s.frame:a.cachedBodyFrame};
+     return {...s,strike:null,child:s.pose==="idle"?3:0,cachedBodyFrame:t.animation?s.frame:a.cachedBodyFrame};
    },
    stepShine(animation){shine.step(null);fx.advance(animation);},drawShine(ctx){shine.draw(ctx);fx.shine(ctx,0);},
    targets:()=>shots,
@@ -46,7 +53,7 @@ export function createArcadeGroundU(pack,play,entry,rng,{playVoice=play,voiceBus
          }
          const next=startArcadeGroundUFly(target,hit);
          if(!next)return {boundary:true};
-         shots[index]=found.projectile;
+         target.hurt?.retire();shots[index]=found.projectile;
          if(!voiceBusy()){
            // FighterVoiceCtrler rate draw precedes even an empty voice list.
            // Neji's signed pair of living fly clips additionally requires its RNG choice.
@@ -60,7 +67,7 @@ export function createArcadeGroundU(pack,play,entry,rng,{playVoice=play,voiceBus
            if(voice)playVoice(voice,"hurtFly");
          }
          fx.mark({source:679,...center,age:0,rotation:Math.trunc(rng()*360),add:true});fx.flash();fx.startShake(6,400);play(pack.audio[6]);
-         const row=Object.freeze({round,tick:t.outerTick,attacker:"p1",target:"p2",frame:s.frame,hpAfter:next.hp,hitType:5,hitCenter:center,sourceAction:"ground-u"});
+         const row=Object.freeze({round,tick:t.outerTick,attacker:"p1",target:"p2",frame:s.frame,hpAfter:next.hp,hitType:5,hitCenter:center,sourceAction:"ground-u",victimFrame:target.frame,targetActionState:target.actionState});
          contacts.push(row);
          return {pair:{...pair,p1:{...pair.p1,qi:Math.min(300,pair.p1.qi+hitVO.power*.1)},p2:next,freeze:24,contacts:[row]},row};
        }

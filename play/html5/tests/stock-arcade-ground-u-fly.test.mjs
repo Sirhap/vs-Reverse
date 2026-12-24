@@ -40,3 +40,11 @@ test("the platform cache may be cold during the original bounce but cannot switc
  assert(staysOnArcadeFlyFloor(a,{...v,inAir:false,y:floor.y,platformContact:floor}));
  for(const q of [{...v,x:floor.xTo},{...v,y:floor.y+5.01},{...v,platformContact:{...floor}},{...v,inAir:false}])assert(!staysOnArcadeFlyFloor(a,q));
 });
+
+test("a living source fly replaces an actual prior warm hurt controller, retaining its underlying AI grants",()=>{
+ const warm={...victim,pose:"hurt",active:"hurt",actionState:21,retainedGrant:"walk",retainedGrantFrame:13,hurt:{}};
+ const a=startArcadeGroundUFly(warm,hit);
+ assert.equal(a.hurt,null);assert.equal(a.retainedGrant,"walk");assert.equal(a.retainedGrantFrame,13);
+ assert.equal(startArcadeGroundUFly({...warm,hurt:null},hit),null);
+ assert.equal(startArcadeGroundUDeathActor({...warm,hp:60},hit),null);
+});

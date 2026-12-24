@@ -11,12 +11,12 @@ const defs=Object.freeze({
 export function startArcadeGroundUFly(v,hit){return start(v,hit,false);}
 export function startArcadeGroundUDeathActor(v,hit){return start(v,hit,true);}
 function start(v,hit,fatal){
- const p=defs[v.id];
- if(!p||hit?.power!==80||hit.hitType!==5||![1,-1].includes(hit.facing)||!["idle","walk"].includes(v.pose)||
+ const p=defs[v.id],alreadyHurt=!fatal&&v.pose==="hurt"&&v.actionState===21&&v.hurt&&["idle","walk","j1","dash"].includes(v.retainedGrant);
+ if(!p||hit?.power!==80||hit.hitType!==5||![1,-1].includes(hit.facing)||!["idle","walk"].includes(v.pose)&&!alreadyHurt||
     v.alive!==true||v.inAir||v.isTouchSide||!Number.isFinite(v.hp)||(fatal?!(v.hp>0&&v.hp<=hit.power):v.hp<=hit.power)||v.vec2X)return null;
  return {...v,alive:!fatal,hp:Math.max(0,v.hp-hit.power),qi:Math.min(300,v.qi+hit.power*.08),facing:-hit.facing,pose:"ground-u-fly",active:"ground-u-fly",
    actionState:22,actionLabel:"被打",frame:p.beaten,child:0,flyPhase:"beaten",flyLeft:15,downLeft:0,flyAge:0,frameCallbacks:0,
-   flyFloor:v.platformContact??null,retainedGrant:v.pose,retainedGrantFrame:v.frame,cachedBodyFrame:null,hitGap:4,isAllowBeHit:false,yMin:v.y,
+   flyFloor:v.platformContact??null,retainedGrant:alreadyHurt?v.retainedGrant:v.pose,retainedGrantFrame:alreadyHurt?v.retainedGrantFrame:v.frame,hurt:null,cachedBodyFrame:null,hitGap:4,isAllowBeHit:false,yMin:v.y,
    vecX:3*hit.facing,vecY:0,vec2X:0,vec2Y:0,dampingX:0,dampingY:.5,damping2X:0,damping2Y:0,gravity:4,isApplyG:true};
 }
 export function advanceArcadeGroundUFly(a,t,stage,emit){

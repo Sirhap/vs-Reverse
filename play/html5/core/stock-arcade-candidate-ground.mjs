@@ -50,8 +50,8 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
  function body(a){if(a.cachedBodyFrame!==a.frame)return null;
    if(a.pose==="ground-u-fly")return forest?e.reactions.bodyArea(a.frame,a.x,a.y,a.facing):e.id==="sasuke"?e.actor.bodyArea(a.frame,a.x,a.y,a.facing):e.actor.reactions.body(a);
    if(a.pose==="dash")return e.dash.body(a);
-   if(a.hurt)return a.hurt.body();
-   if(a.strike)return flat(a.strike.body());
+   if(a.hurt){const b=a.hurt.body();return b?{...b,x:b.x+a.x-a.hurt.read().x}:null;}
+   if(a.strike){const b=flat(a.strike.body());return b?{...b,x:b.x+a.x-a.strike.read().x}:null;}
    if(a.id==="ichigo")return flat(stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(a.active==="ground-u"?1:a.frame),a));
    return e.id==="sakura"?e.movement.body(a):e.movement.bodyArea(a.frame,a.x,a.y,a.facing);
  }
@@ -82,7 +82,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      v=groundU.step(fixed,key,t);
    }else{
      if(i===1&&other.pose==="ground-u-fly"&&key.attack){reason="ground-u-fly-follow";return a;}
-     if(i===1&&(key.up||key.down||key.jump||key.dash||key.skill||key.assist)){reason="player-action";return a;}
+     if(i===1&&(key.up||key.down||key.jump||key.dash||key.skill&&!groundU?.pendingJ1(a,key)||key.assist)){reason="player-action";return a;}
      if(t.actionEnabled!==false&&i===2&&!["walk","idle","attack","hurt","j1"].includes(key.action)){reason=key.action;return a;}
      if(i===1&&a.strike&&a.actionLabel==="砍2"&&a.frame>=152&&a.frame<160&&key.attack){reason="ichigo-j3";return a;}
      let strike=a.strike;
