@@ -1,3 +1,4 @@
+import {STOCK_J_ACTION} from "./stock-j-action.mjs";
 import { stockSecondJIntersection, stockSecondJWorldRect } from "./stock-second-j.mjs";
 
 // The host issues this first-form action at its native command boundary. Unlike
@@ -30,15 +31,23 @@ const own=shot=>{const frozen=Object.freeze(shot);projectiles.add(frozen);return
 const advanceOwned=(prior,next)=>projectiles.has(prior)?own(next):Object.freeze(next);
 const validFacing = d => d === 1 || d === -1;
 
-// First-form grounded neutral only. Directional skills and action priority
-// are evaluated by the host before granting this exact capability.
-export function enterStockIchigoGroundU(actor, sample, { actionEnabled = false, animation = false } = {}) {
-  if (!actionEnabled || sample?.skill !== true || sample.up || sample.down || sample.attack ||
+// F135 sets zhao1 and attack (砍2), but NOT catch2. The floor poll checks
+// neutral J before neutral U, and each successful doAction clears all grants.
+const hasJ1GroundUGrant=a=>a?.active==="attack"&&a.pose==="attack"&&a.actionState===10&&
+  a.actionLabel===STOCK_J_ACTION.label&&Number.isInteger(a.frame)&&
+  a.frame>=STOCK_J_ACTION.grant&&a.frame<=STOCK_J_ACTION.last&&
+  a.actionGrants?.zhao1===STOCK_ICHIGO_GROUND_U.actionLabel;
+const neutral=a=>a?.actionState===0&&a.active==="move"&&a.pose==="idle"&&a.frame===1;
+
+// First-form grounded neutral or explicitly admitted F135 follow grant.
+export function enterStockIchigoGroundU(actor, sample, { actionEnabled = false, animation = false, allowJ1Link = false } = {}) {
+  const j1=allowJ1Link&&hasJ1GroundUGrant(actor);
+  if (!actionEnabled || sample?.skill !== true || sample.up || sample.down || (sample.attack&&(!j1||!sample.jump)) ||
       actor?.id !== "ichigo" || !validFacing(actor.facing) || !actor.alive || !actor.grounded ||
-      actor.inAir || actor.actionState !== 0 || actor.active !== "move" || actor.pose !== "idle" ||
-      actor.frame !== 1) return null;
+      actor.inAir || (!neutral(actor)&&!j1)) return null;
   const entered = { ...actor, active: "ground-u", pose: "ground-u", frame: STOCK_ICHIGO_GROUND_U.entry,
-    actionLabel: STOCK_ICHIGO_GROUND_U.actionLabel, actionState: 11, vecX: 0, vecY: 0,
+    actionLabel: STOCK_ICHIGO_GROUND_U.actionLabel, actionState: 11, vecX: 0, vecY: 0,dampingX:0,dampingY:0,
+    actionGrants:Object.freeze({}),j1Active:false,j2Active:false,swingFrame:null,swingSoundId:null,
     attackEvent: null, steelBody: false, cue: null };
   return animation ? advanceStockIchigoGroundU(entered, { animation }) : entered;
 }
@@ -46,12 +55,13 @@ export function enterStockIchigoGroundU(actor, sample, { actionEnabled = false, 
 // Keep the native command admission separate from the pure timeline above:
 // constructing a standalone sprite fixture cannot impersonate the live P1.
 export function enterLocalIchigoGroundU(actor,sample,context){
+  const j1=context.mode===40&&hasJ1GroundUGrant(actor);
   if(![22,40].includes(context.mode)||actor.slot!=="p1"||!context.actionEnabled||
-    sample.jump||sample.dash||sample.left||sample.right||sample.assist||sample.super||
+    (!j1&&(sample.jump||sample.dash||sample.left||sample.right))||sample.assist||sample.super||
     sample.special||sample.burst)return null;
   if(context.mode===40&&(actor.y!==context.stage?.playerBottom||context.stage?.id!=="xianshi"||
     actor.x<=context.stage.floors[0].xTo||actor.x>=context.stage.floors[1].xFrom))return null;
-  const skill=enterStockIchigoGroundU(actor,sample,context);
+  const skill=enterStockIchigoGroundU(actor,sample,{...context,allowJ1Link:j1});
   return skill?{...skill,[ichigoGroundUActionTag]:true,
     cachedBodyFrame:context.animation?skill.frame:actor.cachedBodyFrame}:null;
 }

@@ -3,7 +3,7 @@ import {stockFighterHpLimit} from "./stock-fighter-life.mjs";
 // on the open Xianshi main floor. Do not adapt grounded HurtType=0 to this hit.
 import {STOCK_WALK_PROFILES} from "./stock-walk.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
-import {stockSecondJWorldRect} from "./stock-second-j.mjs";
+import {stockSecondJWorldRect,readNarutoSecondJTargetBody} from "./stock-second-j.mjs";
 import {STOCK_ICHIGO_GROUND_U,isStockGroundProjectile,resolveStockGroundProjectileContact} from "./stock-ichigo-ground-u.mjs";
 import {STOCK_RUKIA_AIR_U_HIT} from "./stock-rukia-air-u-contact.mjs";
 import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
@@ -28,7 +28,10 @@ function supportedPose(actor,mainFloor,animation){
 }
 
 export function groundedNarutoGroundUTarget(actor,stage,mainFloor=false,animation=true,training=false){
-  if(stage!==XIANSHI_STAGE||actor?.id!=="naruto"||actor.slot!=="p2"||actor.active!=="move"||actor.actionState!==0||!supportedPose(actor,mainFloor,animation)||
+  const warmHurt=training&&actor?.active==="hurt"&&actor.actionState===21&&actor.actionLabel==="被打"&&
+    actor.pose==="hurt"&&actor.frame===actor.cachedBodyFrame&&actor.frame>=1034&&actor.frame<=1040;
+  const ordinary=actor?.active==="move"&&actor.actionState===0&&supportedPose(actor,mainFloor,animation);
+  if(stage!==XIANSHI_STAGE||actor?.id!=="naruto"||actor.slot!=="p2"||(!ordinary&&!warmHurt)||
     !actor.grounded||actor.inAir||!actor.alive||actor.y!==stage.playerBottom||(actor.facing!==-1&&(!mainFloor||actor.facing!==1))||
     (mainFloor?!(actor.x>stage.floors[0].xTo&&actor.x<stage.floors[1].xFrom):actor.x!==stage.p2pos.x)||actor.isTouchSide||actor.steelBody||actor.defenseActive||actor.hurtOverride||
     // Current Level-6 neutral controller cannot choose an original super.
@@ -39,7 +42,8 @@ export function groundedNarutoGroundUTarget(actor,stage,mainFloor=false,animatio
   // Canonical naruto.swf (73028bff…79ad), #737: F1 and F10–23 all place
   // depth 32 bdmn #9 with the identical fixed matrix (26443,0,0,72356,-245,-416).
   // The shared rectangle is transformed at this callback's post-push position.
-  const target=Object.freeze({...actor,fighterId:"naruto",actorSymbol:737,body:stockSecondJWorldRect(readStockFirstJFrame("naruto",1).body,actor),
+  const localBody=warmHurt?readNarutoSecondJTargetBody(actor.frame):readStockFirstJFrame("naruto",1).body;
+  const target=Object.freeze({...actor,fighterId:"naruto",actorSymbol:737,body:stockSecondJWorldRect(localBody,actor),
     canBeHit:true,hitGap:0});
   targets.add(target);return target;
 }

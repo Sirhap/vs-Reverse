@@ -112,6 +112,10 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
     }
 
     if (actor.active === "attack") {
+      if(accepted.includes("ichigo-ground-u")){
+        const skill=enterLocalIchigoGroundU(now,sample,context);
+        if(skill)return skill;
+      }
       const next = stockAttack({
         actor: now,
         sample: accepted.includes("ground-j2") ? sample : {},
