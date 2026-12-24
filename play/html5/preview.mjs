@@ -990,7 +990,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
     async function preparePractice(){
       if(mode!=="training-title"){
         const loader=await import("./core/original-training-loading-boundary.mjs");
-        loading=await loader.loadOriginalTrainingLoadingBoundary(ctx,{allowSai:homeGuard,allowRukia:homeGuard,admitVillage:homeGuard});
+        loading=await loader.loadOriginalTrainingLoadingBoundary(ctx,{allowSai:homeGuard,allowRukia:homeGuard,admitVillage:homeGuard,allowIchigoGroundU:homeGuard});
         if(!loading){return false;}
       }
       if(mode==="training-fight"){

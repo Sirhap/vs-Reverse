@@ -17,16 +17,24 @@ const cityRoute=process.env.BVN_CITY_ROUTE;
 const cityProof=cityRoute?await import("./helpers/training-city-journey.mjs"):null;
 const multiTouch=process.env.BVN_MOB_MULTI==="1";
 const lifecycleTest=process.env.BVN_MOB_LIFECYCLE==="1";
+const missingIchigoU=process.env.BVN_ICHIGO_U_MISSING==="1";
+const uProof=process.env.BVN_ICHIGO_U==="1"?await import("./helpers/verify-training-ichigo-u.mjs"):null;
 const chainProof=process.env.BVN_ICHIGO_CHAIN==="1"?await import("./helpers/verify-training-ichigo-chain.mjs"):null;
 const viewport=process.env.BVN_MOB_PORTRAIT==="1"?{width:390,height:844}:{width:844,height:390};
 const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{
   const c=await b.newContext({viewport,isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:"block"});
-  await c.route("**/*",r=>new URL(r.request().url()).origin===url.origin?r.continue():r.abort());
+  let rejectedU=0;
+  await c.route("**/*",r=>{
+    const u=new URL(r.request().url());
+    if(missingIchigoU&&u.pathname.endsWith("/stock-ichigo-ground-u/projectile.png")){rejectedU++;return r.abort();}
+    return u.origin===url.origin?r.continue():r.abort();
+  });
   const p=await c.newPage(), errors=[];
   if(quality)await qualityProof.observeQuality(p);
   if(cityRoute)await p.addInitScript(cityProof.observeCityPaint);
   if(chainProof)await p.addInitScript(chainProof.observeIchigoChain);
+  if(uProof)await p.addInitScript(uProof.observeIchigoU);
   p.on("pageerror",e=>errors.push(e.message));
   await p.addInitScript(()=>{
     const voices=[],proto=AudioBufferSourceNode.prototype,start=proto.start,stop=proto.stop;
@@ -236,6 +244,14 @@ try{
   const init=await waitFight((r,f)=>f.mode===40&&r&&r.p1?.qi===300&&r.p2?.qi===300,
     "Source Training battle did not actually build from original loading");
   const born=init.last;
+  if(missingIchigoU){
+    assert(defaultEntry&&rejectedU>0);
+    assert(await p.locator('#local-duel-controls [data-key="KeyU"]').isHidden());
+    await p.keyboard.down("u");await p.clock.runFor(500);await p.keyboard.up("u");
+    const trace=await p.evaluate(()=>bvnStockTrainingFightEvidence.rows);
+    assert(trace.every(r=>r.p1.frame===1&&!r.groundUShots?.length));
+    console.log(JSON.stringify({ichigoUWithheld:true,rejectedU,skillHidden:true,baseBattleAdmitted:true}));
+  }
   assert.deepEqual([born.p1.hp,born.p2.hp],[1000,1000]);
   assert.equal(born.clockTime??born.time??init.hud?.time??null,null,"Training requires original infinite time");
   assert(!born.movie&&!born.roundOpening&&!born.cpu);
@@ -255,6 +271,8 @@ try{
   if(lifecycleTest){
     const {verifyFightLifecycle}=await import("./helpers/verify-training-lifecycle.mjs");
     await verifyFightLifecycle(p,cdp,waitFight,born);assert.deepEqual(errors,[]);
+  }else if(uProof){
+    assert(defaultEntry);await uProof.verifyTrainingIchigoU({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(chainProof){
     assert(defaultEntry);await chainProof.verifyTrainingIchigoChain({p,cdp,waitFight,born});assert.deepEqual(errors,[]);
   }else if(cityRoute){

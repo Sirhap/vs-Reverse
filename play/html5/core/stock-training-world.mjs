@@ -1,5 +1,9 @@
 // Native bounded Mode40 combat. No actor intros, ROUND/FIGHT, result
 // settlement, CPU, or lethal-contact lane. Signed assists remain narrow; sequential coexistence is an experiment.
+import {isVerifiedOriginalMode22IchigoGroundU} from "./original-mode22-ichigo-ground-u.mjs";
+import {isVerifiedOriginalIchigoGroundUFloorMedia} from "./original-ichigo-ground-u-floor-media.mjs";
+import {stepIchigoGroundProjectiles} from "./local-ichigo-ground-u.mjs";
+import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {createLocalDuel,stepLocalDuel} from "./local-duel-state.mjs";
 import {createLocalStockActor,makeLocalStockStep} from "./local-duel-actors.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
@@ -23,6 +27,12 @@ const capabilities=freeze({
 });
 const hooks=freeze({stepActor:makeLocalStockStep({narutoJ,capabilities}),pushBodies:pushLocalStockBodies,
   resolveContacts:resolveLocalStockContacts,trackQi:true,allowOrdinaryGroundKo:false});
+const groundUCapabilities=freeze({...capabilities,p1:freeze([...capabilities.p1,"ichigo-ground-u"])});
+const groundUHooks=freeze({...hooks,stepActor:makeLocalStockStep({narutoJ,capabilities:groundUCapabilities}),
+  stepGroundProjectiles:(...args)=>stepIchigoGroundProjectiles(...args,{mainFloor:true})});
+export const hasTrainingIchigoGroundU=resources=>isVerifiedStockBattleResources(resources)&&resources.mode===40&&
+  resources.map.stage===XIANSHI_STAGE&&!resources.sai&&isVerifiedOriginalMode22IchigoGroundU(resources.p1.ichigoGroundU)&&
+  isVerifiedOriginalIchigoGroundUFloorMedia(resources.p1.ichigoGroundU.floor);
 const dashCapabilities=freeze({
   1:freeze({...capabilities,p1:freeze([...capabilities.p1,"ground-dash"])}),
   2:freeze({...capabilities,p2:freeze([...capabilities.p2,"ground-dash"])}),
@@ -83,7 +93,8 @@ function seal(raw,restore,resources,{kon=null,garra=null,sai=null}={},effectRand
   const battle=freeze({...raw,clock:freeze({snapshot:()=>snapshot}),
     p1:freeze(raw.p1),p2:freeze(raw.p2),camera:freeze({...raw.camera,
       rect:freeze(raw.camera.rect),targetRect:freeze(raw.camera.targetRect)})});
-  const state=freeze({mode:40,verified:resources!==null,capabilities:allowNarutoGuard?guardCapabilities:dashCapabilities[groundDashSeat]??capabilities,allowNarutoGuard,groundDashSeat,allowGroundDashCross,dash,battle,restore,kon,garra,...(sai?{sai}:{}),manuallyPaused,resumingHitstop,...(sequential?{assistPolicy:sequentialPolicy}:{})});
+  const state=freeze({mode:40,verified:resources!==null,capabilities:allowNarutoGuard?guardCapabilities:dashCapabilities[groundDashSeat]??
+    (hasTrainingIchigoGroundU(resources)?groundUCapabilities:capabilities),allowNarutoGuard,groundDashSeat,allowGroundDashCross,dash,battle,restore,kon,garra,...(sai?{sai}:{}),manuallyPaused,resumingHitstop,...(sequential?{assistPolicy:sequentialPolicy}:{})});
   privateState.set(state,{raw,resources,effectRandom,dashPack});
   return state;
 }
@@ -173,7 +184,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   const hudBefore=stats(before);
   const manuallyPaused=paused===true;
   const sampled=inputs.slice(0,2).map(sample=>{
-    const fields=["left","right","up","down","jump","attack","assist","dash"];
+    const fields=["left","right","up","down","jump","attack","assist","dash","skill"];
     return freeze(Object.fromEntries(fields.map(key=>[key,sample?.[key]===true])));
   });
   // The existing duel clock is mutable and private. Each state can spend it
@@ -209,7 +220,8 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
     const e=stepStockGuardEnergyAnimation({...next,actionState});
     return {...next,energy:e.energy,energyCooldown:e.energyCooldown,energyOverLoad:e.energyOverLoad};
   }}:null;
-  const activeHooks=prior.allowNarutoGuard?guardHooks:dashHooks??hooks;
+  const baseHooks=prior.capabilities===groundUCapabilities?groundUHooks:hooks;
+  const activeHooks=prior.allowNarutoGuard?guardHooks:dashHooks??baseHooks;
   // A caller only asserts the original manual resume cue; the owner proves
   // the immediately previous stopped wall and the real residual hitstop.
   // Assist cinematics/hits are deliberately excluded from this admission.
@@ -239,19 +251,19 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
       if(saiLane&&(actor.active==="sai-fall"||actor.active==="sai-land"))return stepSaiFall(actor,context);
       if(saiLane&&actor.slot==="p1"){
         const prepared=saiLane.beforeActor(actor);
-        return saiLane.afterActor(hooks.stepActor(prepared,opponent,input,{...context,fighterSpeed:saiLane.speed()}),context.animation);
+        return saiLane.afterActor(baseHooks.stepActor(prepared,opponent,input,{...context,fighterSpeed:saiLane.speed()}),context.animation);
       }
       const seat=actor.slot==="p1"?1:2,lane=seat===1?konLane:garraLane;
-      if(!lane)return hooks.stepActor(actor,opponent,input,context);
+      if(!lane)return baseHooks.stepActor(actor,opponent,input,context);
       const allowSummon=!sequential||(!conflict&&reservationSeat===null&&freshPress(seat));
       if(sequential&&!allowSummon&&freshPress(seat)&&!deniedSeats.includes(seat))deniedSeats.push(seat);
       const prepared=lane.beforeActor(actor,opponent,input,{allowSummon,sequential});
       if(sequential&&lane.spawned)reservationSeat=seat;
-      return lane.afterActor(hooks.stepActor(prepared,opponent,input,context),context.animation);
+      return lane.afterActor(baseHooks.stepActor(prepared,opponent,input,context),context.animation);
     },
     beforeContacts(pair,context){
       const kon=konLane?.beforeContacts(pair,context),garra=garraLane?.beforeContacts(pair,context);
-      return {konOwnerBuff:kon?.konOwnerBuff,
+      return {konOwnerBuff:kon?.konOwnerBuff,projectileOwnerBuff:kon?.konOwnerBuff,
         suppressContacts:conflict||!!(kon?.suppressContacts||garra?.suppressContacts||saiLane?.beforeContacts(pair,context)?.suppressContacts)};
     },
     resolveContacts(p1,p2,context){

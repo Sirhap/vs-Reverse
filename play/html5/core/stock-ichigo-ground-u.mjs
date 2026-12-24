@@ -46,9 +46,11 @@ export function enterStockIchigoGroundU(actor, sample, { actionEnabled = false, 
 // Keep the native command admission separate from the pure timeline above:
 // constructing a standalone sprite fixture cannot impersonate the live P1.
 export function enterLocalIchigoGroundU(actor,sample,context){
-  if(context.mode!==22||actor.slot!=="p1"||!context.actionEnabled||
+  if(![22,40].includes(context.mode)||actor.slot!=="p1"||!context.actionEnabled||
     sample.jump||sample.dash||sample.left||sample.right||sample.assist||sample.super||
     sample.special||sample.burst)return null;
+  if(context.mode===40&&(actor.y!==context.stage?.playerBottom||context.stage?.id!=="xianshi"||
+    actor.x<=context.stage.floors[0].xTo||actor.x>=context.stage.floors[1].xFrom))return null;
   const skill=enterStockIchigoGroundU(actor,sample,context);
   return skill?{...skill,[ichigoGroundUActionTag]:true,
     cachedBodyFrame:context.animation?skill.frame:actor.cachedBodyFrame}:null;

@@ -15,7 +15,7 @@ const credit=(actor,amount)=>({...actor,qi:Math.min(300,(actor.qi??0)+amount)});
 // Actor renders precede body-push. F281's new child is already on the live
 // sprite list and moves in THIS callback; collision sees the post-push target.
 export function stepIchigoGroundProjectiles(prior,rendered,pushed,pair,c,{mainFloor=false,guardContact=false,guardBreak=false,guardZeroHpBreak=false,guardChipKo=false}={}){
-  if(c.mode!==22||!c.actionEnabled)return null;
+  if(![22,40].includes(c.mode)||!c.actionEnabled)return null;
   const owner=rendered.p1;
   const fired=isStockIchigoGroundUAction(owner)&&owner.frame===281&&owner.cue?.type==="fire";
   if(!prior?.length&&!fired)return prior ? {ichigoGroundShots:empty} : null;
@@ -34,7 +34,7 @@ export function stepIchigoGroundProjectiles(prior,rendered,pushed,pair,c,{mainFl
       const guard=mainFloor&&guardContact?guardedNarutoGroundUTarget(pushed.p2,c.stage,{
         guardBreak,guardZeroHpBreak,guardChipKo:guardChipKo&&c.allowOrdinaryGroundKo===true,
       }):null;
-      const target=guard??groundedNarutoGroundUTarget(pushed.p2,c.stage,mainFloor,c.animation);
+      const target=guard??groundedNarutoGroundUTarget(pushed.p2,c.stage,mainFloor,c.animation,c.mode===40);
       if(flightOnly.has(old)||!target||shot.facing!==-target.facing||result!==pair||
          pair.contacts?.length||pair.ko||c.suppressContacts||c.timeoutHpLocked)flightOnly.add(shot);
       const admit=guard?admitIchigoGroundUGuard:admitIchigoGroundUHit;

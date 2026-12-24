@@ -1,7 +1,7 @@
 import {createStockFighterOpticalAreas} from "./stock-fighter-optical-areas.mjs";
 import {isVerifiedOriginalNarutoGuardPack,findOriginalNarutoGuardCell} from "./original-naruto-guard-pack.mjs";
 import * as script from "./stock-training-battle-transfer.mjs";
-import {createStockTrainingWorld,stepStockTrainingWorld,isStockTrainingGroundDashReceipt} from "./stock-training-world.mjs";
+import {createStockTrainingWorld,stepStockTrainingWorld,isStockTrainingGroundDashReceipt,hasTrainingIchigoGroundU} from "./stock-training-world.mjs";
 import {localStockDrawable} from "./local-duel-actors.mjs";
 import {bindLocalDuelInput} from "./local-duel-input.mjs";
 import {bindSampledTouchControls} from "./touch-controls.mjs";
@@ -20,6 +20,7 @@ import {isVerifiedOriginalNarutoJ1Fx} from "./original-naruto-j1-fx.mjs";
 import {createFirstJAudio,createFirstJFx} from "./first-j-fx-playback.mjs";
 import {readOriginalGarraEffectFrame} from "./original-garra-effects.mjs";
 import {getOriginalGarraHitAudioBuffer} from "./original-garra-hit-audio.mjs";
+import {createIchigoGroundUPainter,createIchigoGroundUHitFx} from "./stock-ichigo-ground-u-paint.mjs";
 import {createLocalRoundAudio} from "./local-round-audio.mjs";
 import {createStockTrainingFightMusic} from "./stock-training-fight-audio.mjs";
 
@@ -63,6 +64,12 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     let hudState=stepStockPracticeHudState(createStockPracticeHudState(),opening.receipt.hudBefore);
     let hud=null,mapMusic=null,rows=[],menu=null,pausePaint=null,pauseEvents=[],konPaint=null,garraPaint=null,confirmPaint=null,returned=false,quitRequested=false,pendingManualResume=false;
     const byId={ichigo:resources.p1,naruto:resources.p2};
+    const groundUPack=state.capabilities.p1.includes("ichigo-ground-u")&&hasTrainingIchigoGroundU(resources)?resources.p1.ichigoGroundU:null;
+    const groundUPaint=groundUPack?createIchigoGroundUPainter(groundUPack):null;
+    const groundUAudio=groundUPaint?createLocalRoundAudio({...groundUPack.action.audio,...groundUPack.floor.audio,
+      6:getOriginalGarraHitAudioBuffer(resources.garra.hitAudio)},[84,87,1,6,16,22],{getSfxGain}):null;
+    const groundUFx=groundUAudio?createIchigoGroundUHitFx({readImpact:age=>readOriginalGarraEffectFrame(resources.garra.effects,"hit-type5",age),
+      readFloor:groundUPack.floor.readFloor},groundUAudio):null;
     const layers=resources.map.layers.map(l=>({...l,image:resources.map.images[l.assetId]}));
     const targets=[[window,"keydown"],[controls,"pointerdown"]];
     // The loading receipt already authenticates the shared break_def symbol #679 and sound #6.
@@ -80,8 +87,10 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const dashSeat=groundDash?"p"+groundDash.seat:null;
     const dashControls=groundDash?.install(controls,dashSeat);
     const touch=bindSampledTouchControls(controls,{enabled,bufferTaps:false});
-    const input=bindLocalDuelInput(window,{touch,enabled,p1Assist:!!(konPainter||sai),p2Assist:!!garraPainter,dashSeat});
+    const input=bindLocalDuelInput(window,{touch,enabled,p1Assist:!!(konPainter||sai),p2Assist:!!garraPainter,p1Skill:!!groundUPaint,dashSeat});
     const lifecycle=new AbortController();
+    if(groundUAudio)for(const [target,type] of targets)target.addEventListener(type,event=>{
+      if(event.isTrusted)groundUAudio.unlock();},{signal:lifecycle.signal});
     const dashReceipts=new WeakSet();
     const dashAudio=groundDash?createLocalRoundAudio(groundDash.effects.audio,[18],{getSfxGain}):null;
     const dashFx=groundDash?.createFx(groundDash.effects,{playSound:id=>dashAudio.play(id),
@@ -112,10 +121,11 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       if(mapHidden){ctx.save();ctx.fillStyle="#000";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore();}
       ctx.save();
       try{
-        if(fx1.shiftX()||garraPaint?.stageShiftY)ctx.translate(fx1.shiftX(),garraPaint?.stageShiftY??0);
+        ctx.translate(fx1.shiftX()+(groundUFx?.shiftX()??0),(garraPaint?.stageShiftY??0)+(groundUFx?.shiftY()??0));
         paintStagePlanes(ctx,{camera:state.battle.camera,layers,mapVisible:!mapHidden,mapBottom:resources.map.stage.bottom,actorAreas:opticalAreas([state.battle.p1,state.battle.p2]),drawActors(world){
         if(dashShadowPainter&&dashShadow)dashShadowPainter.draw(world,dashShadow.read());
         for(const actor of [state.battle.p1,state.battle.p2]){
+          if(groundUPaint?.drawActor(world,actor))continue;
           const {id,timeline,visualFrame,childFrame=0,facing}=localStockDrawable(actor);
           const p=byId[id];
           const reciprocal=(id==="naruto"&&timeline==="attack")||(id==="ichigo"&&timeline==="hurt");
@@ -137,13 +147,13 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
         if(sai)sai.draw(world,state.sai);
         konPainter?.draw(world,state.kon);
         garraPainter?.draw(world,garraPaint);
-        fx1.draw(world);fx2.draw(world);konHit?.draw(world);dashFx?.draw(world);
+        fx1.draw(world);fx2.draw(world);konHit?.draw(world);dashFx?.draw(world);groundUPaint?.drawProjectiles(world,state.battle.ichigoGroundShots);groundUFx?.draw(world);
         }});
         const staminaDrawn=assistHud?.stamina?.drawEnergy(ctx)===true;
         const core=paintHud(ctx,hudState);
         hud=staminaDrawn&&core?freeze({...core,omitted:freeze(core.omitted.filter(x=>x!=="energy")),energy:energyHud}):core;
         if(sai)sai.drawShine(ctx,state.sai);
-        garraPainter?.drawShines(ctx,garraPaint);
+        garraPainter?.drawShines(ctx,garraPaint);groundUPaint?.shine.draw(ctx);groundUFx?.shine(ctx);
       }finally{ctx.restore();}
       if(sceneTransfer.overlay.attached)paintTransition(sceneTransfer.overlay);
       pausePaint=pause&&menu?.state.visible?pause.paint(ctx,{pack:pause.pack,moveListPack:pause.moveListPack,state:menu.state,touch:pause.touch}):null;
@@ -157,7 +167,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       ...(narutoGuard?{down:key?.down===true,guarding:actor.defenseActive===true,energy:actor.energy,energyCooldown:actor.energyCooldown??0}:{}),
       ...(groundDash?{dashHeld:key?.dash===true,energy:actor.energy,energyCooldown:actor.energyCooldown??0,
         energyOverLoad:actor.energyOverLoad===true,active:actor.active,vecX:actor.vecX}:{}),
-      left:key?.left===true,right:key?.right===true,j:key?.attack===true,k:key?.jump===true});
+      ...(groundUPaint?{u:key?.skill===true,energy:actor.energy}:{}),left:key?.left===true,right:key?.right===true,j:key?.attack===true,k:key?.jump===true});
     function record(receipt,[p1,p2]=[]){
       const battle=state.battle;
       if(konPainter){
@@ -173,6 +183,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
         ...(sequentialAssists?{assistAdmission:receipt.assistAdmission??null}:{}),
         ...(groundDash?{dash:receipt.dash??null}:{}),
         ...(dashShadow?{dashShadow:dashShadow.read()}:{}),
+        ...(groundUPaint?{groundUShots:freeze((battle.ichigoGroundShots??[]).map(s=>freeze({id:s.id,frame:s.frame,phase:s.phase,x:s.x,facing:s.facing})))}:{}),
         ...(hitstopPause?{hitstop:freeze({...receipt.hitstop,counter:battle.freeze})}:{})}));
       if(rows.length>720)rows=rows.slice(-540);
     }
@@ -216,6 +227,11 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
         updateEnergy(priorBattle,animation);
       }
       if(!blocked){
+        if(groundUPaint){
+          const cue=next.receipt.worldRan?state.battle.p1.cue:null;
+          groundUPaint.shine.step(cue);if(cue?.type==="sound")groundUAudio.play(cue.id);
+          groundUFx.step(animation,state.battle,priorBattle);
+        }
         // Both authors' timeline swings run during actor animation, before
         // GameMainLogicCtrler checks either member of the opposing pair.
         if(next.receipt.worldRan&&[131,148].includes(state.battle.p1.swingFrame))a1.play("swing");
@@ -234,9 +250,10 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     },onPaint:draw,onResetInput:input.reset});
     function sync(){const on=visible();touch.setEnabled(enabled());if(on)loop.resume();else{pauseController?.resetInput();loop.pause();}}
     const oldLabel=canvas.getAttribute("aria-label");
+    const skill=controls.querySelector('[data-key="KeyU"]');
     const guard=controls.querySelector('[data-key="ArrowDown"]'),attack=controls.querySelector('[data-key="Numpad1"]'),
       assist=controls.querySelector('[data-key="KeyO"]'),assist2=controls.querySelector('[data-key="Numpad6"]');
-    active={dispose(){lifecycle.abort();input.teardown();touch.teardown();loop.pause();a1.destroy();a2.destroy();
+    active={dispose(){lifecycle.abort();input.teardown();touch.teardown();loop.pause();a1.destroy();a2.destroy();groundUAudio?.destroy();if(skill)skill.hidden=true;
       dashControls?.dispose();dashFx?.clear();dashShadow?.clear();dashShadowPainter?.dispose?.();dashAudio?.destroy();
       sai?.dispose();pauseController?.dispose();if(!returned)pauseAudio?.destroy();konVoice?.dispose({preserveTails:false});garraVoice?.dispose({preserveTails:false});
       if(pauseToggle)pauseToggle.hidden=true;
@@ -246,7 +263,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     record(opening.receipt);draw();
     onBuilt();
     mapMusic=music.startMap(resources.bgm[2])?resources.bgm[2].url.split("/").at(-1).slice(0,-4):null;
-    controls.hidden=false;guard.hidden=!narutoGuard;attack.hidden=false;if(assist)assist.hidden=!(konPainter||sai);if(assist2)assist2.hidden=!garraPainter;
+    controls.hidden=false;if(skill)skill.hidden=!groundUPaint;guard.hidden=!narutoGuard;attack.hidden=false;if(assist)assist.hidden=!(konPainter||sai);if(assist2)assist2.hidden=!garraPainter;
     if(pauseToggle){pauseToggle.hidden=false;canvas.dataset.practicePause="training";}
     canvas.setAttribute("aria-label","BVN 3.3 原版练习对战");
     const generation=publishStockEvidenceGeneration(window,"bvnStockTrainingFightEvidence",()=>freeze({

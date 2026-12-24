@@ -27,13 +27,14 @@ function supportedPose(actor,mainFloor,animation){
     ((idle&&walkFrame(cached))||(walking&&frame===walk.walkStart&&cached===1))));
 }
 
-export function groundedNarutoGroundUTarget(actor,stage,mainFloor=false,animation=true){
+export function groundedNarutoGroundUTarget(actor,stage,mainFloor=false,animation=true,training=false){
   if(stage!==XIANSHI_STAGE||actor?.id!=="naruto"||actor.slot!=="p2"||actor.active!=="move"||actor.actionState!==0||!supportedPose(actor,mainFloor,animation)||
     !actor.grounded||actor.inAir||!actor.alive||actor.y!==stage.playerBottom||(actor.facing!==-1&&(!mainFloor||actor.facing!==1))||
     (mainFloor?!(actor.x>stage.floors[0].xTo&&actor.x<stage.floors[1].xFrom):actor.x!==stage.p2pos.x)||actor.isTouchSide||actor.steelBody||actor.defenseActive||actor.hurtOverride||
     // Current Level-6 neutral controller cannot choose an original super.
-    // Do not mint an unsupported 100-Qi hit or silently clamp the meter.
-    !Number.isFinite(actor.qi??0)||(actor.qi??0)<0||(actor.qi??0)+targetQiDelta>=100||
+    // Do not mint an unsupported 100-Qi CPU hit. Mode40 starts with a
+    // full 300-Qi human meter and applies the original fighter clamp.
+    !Number.isFinite(actor.qi??0)||(actor.qi??0)<0||(!training&&(actor.qi??0)+targetQiDelta>=100)||(training&&(actor.qi??0)>300)||
     actor.canBeHit===false||actor.hitGap>0||actor.hp<=80||actor.hp>stockFighterHpLimit(actor)||!Number.isFinite(actor.hp))return null;
   // Canonical naruto.swf (73028bff…79ad), #737: F1 and F10–23 all place
   // depth 32 bdmn #9 with the identical fixed matrix (26443,0,0,72356,-245,-416).
@@ -45,7 +46,7 @@ export function groundedNarutoGroundUTarget(actor,stage,mainFloor=false,animatio
 
 export function admitIchigoGroundUHit(shot,target,owner,c){
   if(!isStockGroundProjectile(shot)||!targets.has(target)||shot.profile!==STOCK_ICHIGO_GROUND_U.projectile||shot.facing!==-target.facing||shot.owner!=="p1"||
-    target.frame!==target.cachedBodyFrame||owner.id!=="ichigo"||owner.slot!==shot.owner||!c.animation||c.mode!==22||!c.actionEnabled)return null;
+    target.frame!==target.cachedBodyFrame||owner.id!=="ichigo"||owner.slot!==shot.owner||!c.animation||![22,40].includes(c.mode)||!c.actionEnabled)return null;
   const found=resolveStockGroundProjectileContact(shot,target,c);
   if(!found.contact)return null;
   const {hitVO,hitRect}=found.contact;
