@@ -3,6 +3,7 @@
 import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {createStockJump,pollStockJump,stepStockJumpPhysics,stepStockJumpAnimation} from "./stock-jump.mjs";
 import {isStockRukiaShikaiHost,acceptStockRukiaShikaiJumpLanding} from "./stock-rukia-shikai-host.mjs";
+import {takeStockRukiaShikaiUpUReturn} from "./stock-rukia-shikai-up-u.mjs";
 import {shikaiJ1WallRecoil} from "./stock-rukia-shikai-j1-hit.mjs";
 import {isStockRukiaPushForOwner} from "./stock-rukia-body-pair.mjs";
 const f=Object.freeze,owned=new WeakSet(),lands=new WeakSet(),airUBirths=new WeakSet(),key="rukia_shikai";
@@ -127,6 +128,13 @@ function advance(prev,p,held,opts,starting){
    const q=acceptStockRukiaShikaiJumpLanding(hand);return f({state:q.state,receipt:f({sourceFrame:1,events:f([...events,...q.receipt.events])})});
  }
  owned.add(s);return f({state:f(s),receipt:f({sourceFrame:s.frame,events:f(events)})});
+}
+export function acceptStockRukiaShikaiUpUFall(p){
+ if(!takeStockRukiaShikaiUpUReturn(p))return null;
+ const s=f({...p,phase:"fall",pose:"jump",frame:68,actionLabel:"落",actionState:0,controllerOnFloor:false,falling:true,jumping:false,
+  jumpGranted:true,jumpTimes:2,airHitTimes:1,horizontalAirGrant:true,landingGrant:true,dropGranted:false,
+  childFrame:3,bodyWarm:true,jumpBodyCache:(p.jumpBodyCache??0)|bit(68)});
+ owned.add(s);return f({state:s,receipt:f({sourceFrame:68,events:f([ev("shikai-up-u-fall-handoff",68,s,{callbackFrame:525})])})});
 }
 export function enterStockRukiaShikaiJump(host,held={},opts={}){
  if(!isStockRukiaShikaiHost(host)||host.casterOnly||!(host.phase==="idle"||host.phase==="walk"||host.phase==="opening"&&host.frame>=1085)||

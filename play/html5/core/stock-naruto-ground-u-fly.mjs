@@ -1,3 +1,4 @@
+import {isStockRukiaShikaiUpUContact} from "./stock-rukia-shikai-up-u.mjs";
 import {isStockRukiaShikaiBulletHit} from "./stock-rukia-shikai-ground-u.mjs";
 import {isIchigoThrow2Hit} from "./stock-ichigo-throw.mjs";
 import {isStockRukiaThrowHit} from "./stock-rukia-throw-hit.mjs";
@@ -85,6 +86,10 @@ export function beginStockNarutoThrowFly(target,c){
 export function beginStockNarutoIchigoThrow2Fly(target,contact){
   if(!isIchigoThrow2Hit(contact,target)||consumed.has(contact))return null;
   return startOrdinaryFly(target,contact);
+}
+export function beginStockNarutoShikaiUpUFly(target,c){
+ if(!isStockRukiaShikaiUpUContact(c,target)||c.upUCel!==2||consumed.has(c))return null;
+ return startOrdinaryFly(target,c);
 }
 export function beginStockNarutoShikaiGroundUFly(target,c){
  if(!isStockRukiaShikaiBulletHit(c,target)||consumed.has(c))return null;
