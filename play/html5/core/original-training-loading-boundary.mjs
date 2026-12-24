@@ -22,16 +22,17 @@ import {loadOriginalMode21KonPacks} from "./original-mode21-kon-resources.mjs";
 import {loadOriginalMode21GarraPacks} from "./original-mode21-garra-resources.mjs";
 import {loadOriginalMode21XianshiPack} from "./original-mode21-xianshi-resources.mjs";
 import {loadOriginalMode40MuyecunPack} from "./original-mode40-muyecun-resources.mjs";
+import {loadOriginalMode40LoudingPack} from "./original-mode40-louding-resources.mjs";
 import {loadOriginalMode40SenlinPack} from "./original-mode40-senlin-resources.mjs";
 import {loadOriginalMode40JianchangPack} from "./original-mode40-jianchang-resources.mjs";
 import {loadOriginalMode40LiuhunjiePack} from "./original-mode40-liuhunjie-resources.mjs";
 import {loadOriginalFightBgmTrack} from "./original-stock-fight-bgm.mjs";
 
-const trainingMapLoaders=new Map([["xianshi",loadOriginalMode21XianshiPack],["liuhunjie",loadOriginalMode40LiuhunjiePack],["muyecun",loadOriginalMode40MuyecunPack],["jianchang",loadOriginalMode40JianchangPack],["senlin",loadOriginalMode40SenlinPack]]);
+const trainingMapLoaders=new Map([["xianshi",loadOriginalMode21XianshiPack],["liuhunjie",loadOriginalMode40LiuhunjiePack],["muyecun",loadOriginalMode40MuyecunPack],["jianchang",loadOriginalMode40JianchangPack],["senlin",loadOriginalMode40SenlinPack],["louding",loadOriginalMode40LoudingPack]]);
 function admitChoice(choice,{allowRukia,admitVillage,allowSai}){
   return choice?.mode===40&&choice.fighters?.length===2&&
     (choice.fighters[0]==="ichigo"||(allowRukia&&choice.fighters[0]==="rukia"))&&(choice.fighters[1]==="naruto"||allowSai&&choice.fighters[0]==="ichigo"&&["sasuke","lee","neji","kakashi"].includes(choice.fighters[1])&&choice.mapId==="xianshi"&&choice.assists?.[0]==="kon")&&
-    (choice.mapId==="xianshi"||(admitVillage&&choice.fighters[0]==="ichigo"&&["liuhunjie","muyecun","jianchang","senlin"].includes(choice.mapId)))&&
+    (choice.mapId==="xianshi"||(admitVillage&&choice.fighters[0]==="ichigo"&&["liuhunjie","muyecun","jianchang","senlin","louding"].includes(choice.mapId)))&&
     choice.assists?.length===2&&(choice.assists[0]==="kon"||allowSai&&["sai","tenten"].includes(choice.assists[0])&&choice.fighters[0]==="ichigo"&&choice.mapId==="xianshi")&&choice.assists[1]==="garra";
 }
 export async function loadOriginalTrainingLoadingBoundary(ctx,{allowRukia=false,admitVillage=false,allowSai=false,arcade=false,allowIchigoGroundU=false}={}){

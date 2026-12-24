@@ -2,6 +2,7 @@ import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
 import {getOriginalMuyecunBgmBuffer} from "./original-mode40-muyecun-resources.mjs";
 import {getOriginalLiuhunjieBgmBuffer} from "./original-mode40-liuhunjie-resources.mjs";
+import {getOriginalLoudingBgmBuffer} from "./original-mode40-louding-resources.mjs";
 import {getOriginalSenlinBgmBuffer} from "./original-mode40-senlin-resources.mjs";
 import {getOriginalJianchangBgmBuffer} from "./original-mode40-jianchang-resources.mjs";
 
@@ -31,7 +32,7 @@ export const getOriginalFightBgmBuffer=pack=>audio.get(pack);
 // playback, consumes no RNG, and does not synthesize a missing sound.
 export async function loadOriginalFightBgmTrack(track){
   if(track?.id==="map"&&["assets/bgm/village.mp3","assets/bgm/wind.mp3"].includes(track.url)&&track.rate===1){
-    const buffer=track.url==="assets/bgm/wind.mp3"?(getOriginalJianchangBgmBuffer(track.mapPack)??getOriginalSenlinBgmBuffer(track.mapPack)):getOriginalLiuhunjieBgmBuffer(track.mapPack)??getOriginalMuyecunBgmBuffer(track.mapPack);
+    const buffer=track.url==="assets/bgm/wind.mp3"?(getOriginalJianchangBgmBuffer(track.mapPack)??getOriginalSenlinBgmBuffer(track.mapPack)??getOriginalLoudingBgmBuffer(track.mapPack)):getOriginalLiuhunjieBgmBuffer(track.mapPack)??getOriginalMuyecunBgmBuffer(track.mapPack);
     if(!buffer||track.signal?.aborted)return unavailable;
     const pack=Object.freeze({state:"verified",id:"map",url:track.url,rate:1,sampleRate:buffer.sampleRate,
       channels:buffer.numberOfChannels,frames:buffer.length,dispose(){audio.delete(pack);}});

@@ -1,0 +1,141 @@
+{
+  "version": 1,
+  "stage": "louding",
+  "sourceMember": "assets/map/louding.swf",
+  "sourceSha256": "72e42a21b8953f7223adb2560753a54e40ca51e2ec89d38ef7d4714545030e04",
+  "rasterizer": "FFDec 26.6.0; sprite frames at zoom 1",
+  "view": {
+    "width": 800,
+    "height": 600
+  },
+  "mapBottom": 600,
+  "layerOrder": [
+    "bg",
+    "map",
+    "actors",
+    "front_fix",
+    "front"
+  ],
+  "absentPlanes": [
+    "front_fix",
+    "front"
+  ],
+  "frontParallax": 0.1,
+  "assets": [
+    {
+      "id": "stage-bg",
+      "url": "bg.png",
+      "width": 800,
+      "height": 600,
+      "sha256": "33e1faba9c5d9111f805d7fe010faf4aecd0a887a097a768ba0600349b91889d",
+      "byteLength": 283857,
+      "symbolId": 3,
+      "frame": 1,
+      "cropOriginTwips": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "stage-map",
+      "url": "map.png",
+      "width": 1000,
+      "height": 585,
+      "sha256": "5aab273e0cc72ba1318bc005dabc51433e05c0e8051217553fcb91afcde4d5fe",
+      "byteLength": 839059,
+      "symbolId": 9,
+      "frame": 1,
+      "cropOriginTwips": {
+        "x": 0,
+        "y": 0
+      }
+    }
+  ],
+  "layers": [
+    {
+      "id": "bg",
+      "plane": "bg",
+      "space": "screen",
+      "assetId": "stage-bg",
+      "url": "bg.png",
+      "depth": 1,
+      "x": 0.0,
+      "y": 0.0,
+      "width": 800.0,
+      "height": 600.0
+    },
+    {
+      "id": "map",
+      "plane": "map",
+      "space": "world",
+      "assetId": "stage-map",
+      "url": "map.png",
+      "depth": 3,
+      "x": 0.0,
+      "y": 14.65,
+      "width": 1000.0457763671875,
+      "height": 585.0
+    }
+  ],
+  "geometry": {
+    "id": "louding",
+    "left": 0.0,
+    "right": 1000.0,
+    "bottom": 600,
+    "playerBottom": 578.0,
+    "stageWidth": 1000.0,
+    "placedStageWidthEstimate": 1000.0457763671875,
+    "stageHeight": 600,
+    "p1pos": {
+      "x": 374.1,
+      "y": 115.85
+    },
+    "p2pos": {
+      "x": 637.1,
+      "y": 115.85
+    },
+    "floors": [
+      {
+        "xFrom": 56.3,
+        "xTo": 943.134716796875,
+        "y": 489.5
+      },
+      {
+        "xFrom": 76.3,
+        "xTo": 158.9183319091797,
+        "y": 384.5
+      },
+      {
+        "xFrom": 85.25,
+        "xTo": 813.1171264648438,
+        "y": 287.5
+      },
+      {
+        "xFrom": 870.45,
+        "xTo": 923.0573455810547,
+        "y": 289.5
+      },
+      {
+        "xFrom": 206.25,
+        "xTo": 927.1430969238281,
+        "y": 384.5
+      },
+      {
+        "xFrom": 162.25,
+        "xTo": 830.0951538085938,
+        "y": 115.5
+      },
+      {
+        "xFrom": 151.25,
+        "xTo": 836.1022186279297,
+        "y": 203.55
+      }
+    ]
+  },
+  "music": {
+    "url": "../jianchang/wind.mp3",
+    "sourceMember": "assets/bgm/wind.mp3",
+    "sha256": "608b165a453d429d3a9542411ad81e5954032cc1b0137eb537e5d7af7e31866c",
+    "byteLength": 124234
+  }
+}
