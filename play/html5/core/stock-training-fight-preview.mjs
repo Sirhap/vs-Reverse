@@ -116,7 +116,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     // The loading receipt already authenticates the shared break_def symbol #679 and sound #6.
     const breakFrame=guardArt?age=>readOriginalGarraEffectFrame(resources.garra.effects,"hit-type5",age):null;
     const a1=createFirstJAudio(guardArt?{...ichigoFx.audio,...guardArt.audio,break:getOriginalGarraHitAudioBuffer(resources.garra.hitAudio)}:ichigoFx.audio,targets,tenten||suigetsu?["KeyJ","KeyO"]:["KeyJ"],{getSfxGain});
-    const candidateSlash=["sasuke_xz","itachi","orochimaru","pain"].includes(candidate?.id),xzJ4=candidate?.id==="sasuke_xz"?createSasukeXzJ4Media(candidate,{getSfxGain}):null;
+    const candidateSlash=["sasuke_xz","itachi","orochimaru","pain","ichigo_zero"].includes(candidate?.id),xzJ4=candidate?.id==="sasuke_xz"?createSasukeXzJ4Media(candidate,{getSfxGain}):null;
     const xzJ5=createSasukeXzJ5Media(candidate,xzJ4,{getSfxGain}),xzAirJ=createSasukeXzAirJMedia(candidate,xzJ4,{getSfxGain});
     const a2=createFirstJAudio(candidateSlash?ichigoFx.audio:narutoFx.audio,targets,["Numpad1"],{getSfxGain});
     const candidateCues=candidate?candidateJAudio(candidate):null;
@@ -139,7 +139,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     if(groundUAudio)for(const [target,type] of targets)target.addEventListener(type,event=>{
       if(event.isTrusted)groundUAudio.unlock();},{signal:lifecycle.signal});
     const dashReceipts=new WeakSet();
-    const sharedGroundJump=useNarutoJumpPack??(["orochimaru","pain","madara","uryuu","chad"].includes(candidate?.id)?narutoJumpPack:null);
+    const sharedGroundJump=useNarutoJumpPack??(["orochimaru","pain","madara","uryuu","chad","ichigo_zero"].includes(candidate?.id)?narutoJumpPack:null);
     const jumpAudio=sharedGroundJump?createLocalRoundAudio(sharedGroundJump.audio,[7,17],{getSfxGain}):null;
     const jumpFx=jumpAudio?createStockGroundJumpFx(sharedGroundJump,jumpAudio,{seat:candidate?2:null}):null;
     if(jumpAudio)for(const [target,type] of targets)
@@ -330,7 +330,9 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       if(!blocked&&obito)obito.consume(next.receipt.obito,{animation,battle:state.battle,worldRan:next.receipt.worldRan});
       if(!blocked&&orihime)orihime.consume(next.receipt.orihime);
       if(!blocked&&suigetsu)suigetsu.consume(next.receipt.suigetsu,{animation,battle:state.battle,worldRan:next.receipt.worldRan});
-      if(!blocked&&candidateVoice&&next.receipt.worldRan&&animation){const cue=state.battle.p2.candidateJ?.soundId??state.battle.p2.candidateJ?.soundFrame??state.battle.p2.candidateJ?.cue??state.battle.p2.xzAirJ?.soundFrame;for(const id of [...candidateCues.cues(cue),...(candidateCues.move?.(state.battle.p2)??[])])candidateVoice.play(id);}
+      if(!blocked&&candidateVoice&&next.receipt.worldRan&&animation){const cue=state.battle.p2.candidateJ?.soundId??state.battle.p2.candidateJ?.soundFrame??state.battle.p2.candidateJ?.cue??state.battle.p2.xzAirJ?.soundFrame;for(const id of [...candidateCues.cues(candidate?.id==="ichigo_zero"?null:cue),...(candidateCues.move?.(state.battle.p2)??[])])candidateVoice.play(id);}
+      if(!blocked&&candidateVoice&&next.receipt.worldRan&&candidate?.id==="ichigo_zero"&&state.battle.p2.zeroJSource?.soundFrame!=null)
+        for(const id of candidateCues.cues(state.battle.p2.zeroJSource.soundFrame))candidateVoice.play(id);
       if(!blocked&&candidateVoice&&candidateCues.hurtId!==undefined)for(const c of next.receipt.contacts)
         playCandidateGroundHurtVoice(c,candidateVoice,candidateCues.hurtId);
       if(!blocked&&next.receipt.garra)garraVoice?.consume(next.receipt.garra);
