@@ -30,6 +30,14 @@ async function load(group,{signal}={}){
    const im=await createImageBitmap(new Blob([await bytes(p.path,"image/png",65536,p.sha256)],{type:"image/png"}));images.set(key,im);
    if(im.width!==p.width||im.height!==p.height)throw Error("Zero image dimensions");
   }
+  if(group==="dash"){
+   // ShadowEffectView applies RGB offsets (-200,-200,-200) to the
+   // original actor's bitmap; its transparency and source cels remain intact.
+   const actor=images.get("actor"),canvas=new OffscreenCanvas(actor.width,actor.height),c=canvas.getContext("2d",{willReadFrequently:true});
+   c.drawImage(actor,0,0);const pixels=c.getImageData(0,0,actor.width,actor.height),v=pixels.data;
+   for(let i=0;i<v.length;i+=4)for(let j=0;j<3;j++)v[i+j]=Math.max(0,v[i+j]-200);
+   c.putImageData(pixels,0,0);images.set("shadow",await createImageBitmap(canvas));
+  }
   for(const [f,p] of Object.entries(m.audio)){
    const raw=await bytes(p.path,"audio/wav",44+2*p.count,p.sha256);
    const pcm=await new OfflineAudioContext(1,1,p.hz).decodeAudioData(raw.buffer);
@@ -55,8 +63,8 @@ async function load(group,{signal}={}){
     const pick=choices.length===1?0:random();return Number.isFinite(pick)&&pick>=0&&pick<1?sounds.get(choices[Math.floor(pick*choices.length)])??null:null;
    },
    bodyArea:(f,x,y,d)=>box(1,f,x,y,d),attackArea:(f,x,y,d)=>box(2,f,x,y,d),
-   draw(ctx,f,x,y,d,childTick=0){
-    const layers=row(f)?.[0],image=images.get("actor");if(!layers||!image||!valid(x,y,d)||!Number.isSafeInteger(childTick)||childTick<0)return false;
+   draw(ctx,f,x,y,d,childTick=0,shadow=false){
+    const layers=row(f)?.[0],image=images.get(shadow?"shadow":"actor");if(!layers||!image||!valid(x,y,d)||!Number.isSafeInteger(childTick)||childTick<0)return false;
     ctx.save();try{ctx.translate(x,y);ctx.scale(d,1);transform(ctx,m.outer);
      for(const [sym,mat] of layers){
       const bank=m.children[sym],[leaf,child]=bank[childTick%bank.length],[sx,sy,w,h,l,t]=m.cells[leaf];
