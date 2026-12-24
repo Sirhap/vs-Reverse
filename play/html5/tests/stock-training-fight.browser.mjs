@@ -329,7 +329,7 @@ try{
   }else if(uProof){
     assert(defaultEntry);await uProof.verifyTrainingIchigoU({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(narutoDrop){
-    assert(defaultEntry);await narutoDrop.verifyNarutoRoofDrop({p,waitFight});assert.deepEqual(errors,[]);
+    assert(defaultEntry);await narutoDrop.verifyNarutoRoofDrop({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(narutoAir){
     assert(defaultEntry);await narutoAir.verifyNarutoAirK({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(narutoZero){

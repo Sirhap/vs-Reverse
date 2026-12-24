@@ -147,9 +147,17 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
       }
     }
 
-    if (actor.active === "guard" || enterIchigoGuard ||
+    // setDefenseAction grants jumpDown; render() excludes guard-hit stun,
+    // then doJumpDown clears defense, enters F69, and keeps actionState until
+    // the landing idle() callback. Only the signed stable roof guard is here.
+    const guardRoofDrop=actor.active==="guard"&&actor.pose==="guard"&&actor.frame===1018&&
+      actor.isDefensing&&actor.defenseActive&&!actor.defenseHiting&&actor.alive&&
+      actor.vecX===0&&actor.vecY===0&&free&&!moved.isTouchBottom&&
+      context.mode===40&&context.narutoAirJump===true&&actor.slot==="p2"&&actor.id==="naruto"&&
+      context.actionEnabled!==false&&accepted.includes("jump")&&sample.down&&sample.jump;
+    if (!guardRoofDrop && (actor.active === "guard" || enterIchigoGuard ||
         (free && actor.id === "naruto" && accepted.includes("guard") && sample.down &&
-         (!sample.jump||context.mode===40&&context.narutoAirJump===true&&moved.isTouchBottom))) {
+         (!sample.jump||context.mode===40&&context.narutoAirJump===true&&moved.isTouchBottom)))) {
       const seed = actor.active === "guard" ? now : {
         ...now, ...guard.createStockGuard(now, { profile: enterIchigoGuard ? guard.ICHIGO_GUARD_PROFILE : undefined }),
         justDefenseFrames: now.justDefenseFrames ?? 0,
@@ -166,11 +174,14 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
 
     // The jump/world adapter spends movement itself. Reconcile the previous
     // post-body-push x/y without spending this callback's vectors twice.
-    const priorMove = { ...actor.move, actor: { ...actor.move.actor, x: actor.x, y: actor.y },
+    const priorMove = guardRoofDrop?createJumpPreviewState({...createStockWalk(actor.id,moved),actionState:actor.actionState}):
+      { ...actor.move, actor: { ...actor.move.actor, x: actor.x, y: actor.y },
       jumpState: actor.move.jumpState ? { ...actor.move.jumpState, x: actor.x, y: actor.y } : null };
     const next = stepJumpPreview(priorMove, sample, { world: tick, animation, targetX: opponent.x,
       stage:context.stage, camera: stageCamera(camera), fighterSpeed:context.fighterSpeed, enabled:context.actionEnabled!==false, jumpEnabled: accepted.includes("jump"), airJumpEnabled:context.mode===40&&context.narutoAirJump===true&&actor.id==="naruto"&&actor.slot==="p2" });
-    return bakeMove(actor, next, animation);
+    const movementActor=guardRoofDrop?{...actor,active:"move",defenseActive:false,isDefensing:false,
+      defenseHiting:false,defenseHold:0,guardAdvance:0,defenseDelay:0,recoveryDelay:0,defenseHit:null}:actor;
+    return bakeMove(movementActor, next, animation);
   };
   return (actor,opponent,sample,context)=>
     stepIchigoGroundUGuardEnergy(actor,step(actor,opponent,sample,context),context.animation);

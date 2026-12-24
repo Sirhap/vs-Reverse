@@ -29,9 +29,10 @@ function advanceVisibleChild(fighter, oldRoot, root, prior) {
 
 function toJumpActor(actor) {
   // Do not copy a previous jump's transient grants or animation frame counts
-  // from the walk projection. Only carry current physical actor fields.
+  // from the walk projection. Carry physical fields and an explicitly retained
+  // controller actionState (guard-to-drop does not call idle).
   return createStockJump(actor.id, {
-    x: actor.x, y: actor.y, facing: actor.facing, frame: actor.frame,
+    x: actor.x, y: actor.y, facing: actor.facing, frame: actor.frame, actionState:actor.actionState??0,
     vecX: actor.vecX, vecY: actor.vecY, inAir: actor.inAir ?? false,
     gravity: actor.gravity ?? 0, isTouchBottom: actor.isTouchBottom ?? false,
     isTouchSide: actor.isTouchSide ?? false, platformContact: actor.platformContact ?? null,
