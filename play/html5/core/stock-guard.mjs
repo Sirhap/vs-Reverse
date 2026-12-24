@@ -40,6 +40,10 @@ export const ICHIGO_GUARD_PROFILE = Object.freeze({
 });
 // Signed original forest encounter roots and BDMN transforms (base F2, not transformed actors).
 export const ARCADE_ENEMY_GUARD_PROFILES = Object.freeze({
+  pain:Object.freeze({fighterId:"pain",actorSymbol:622,defenseType:1,speed:10,start:1133,hold:1136,recovery:1139,
+    body:marker([21673,89604,-232,-627],[65628,65628,8,-455])}),
+  konan:Object.freeze({fighterId:"konan",actorSymbol:561,defenseType:1,speed:10,start:928,hold:931,recovery:934,
+    body:marker([28581,121791,-331,-1043],[47078,47078,-8,-312])}),
   naruto_xianren:Object.freeze({fighterId:"naruto_xianren",actorSymbol:539,defenseType:1,speed:9,start:1073,hold:1076,recovery:1079,
     body:marker([27927,84610,-295,-537],[65536,65544,0,-480]),absentBodyFrames:Object.freeze([1073])}),
   jiraiya:Object.freeze({fighterId:"jiraiya",actorSymbol:371,defenseType:1,speed:10,start:984,hold:987,recovery:992,
