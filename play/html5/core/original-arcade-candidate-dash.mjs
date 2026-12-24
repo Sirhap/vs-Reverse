@@ -1,5 +1,6 @@
 // First-form actor art and original ground #386 + #18. No airborne or alternative fighter data.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
+import {loadOriginalKarinDash} from "./original-stock-karin.mjs";
 import {loadOriginalGroundDashClip} from "./stock-ground-dash-fx.mjs";
 const pins={
  gaara:"b4aa969ae1ec740c59331ab2158ac3b1e02dbf216f4cac8ee4f18dbb27feb00f",
@@ -11,7 +12,19 @@ const pins={
  sakura:"b3bbe6e0416494e8ab547dceee33eb4aac97545bdda44b74ac4c968fd4dd4028",sasuke:"0cd019f60da62111edf8ff2d10fd5fe3dd6a504ebd558a038a43f6a6cfffdf42"},owned=new WeakSet();
 export const isOriginalArcadeCandidateDash=(s,id)=>owned.has(s)&&(id===undefined||s.id===id);
 export async function loadOriginalArcadeCandidateDash({id,signal}={}){
- if(!Object.hasOwn(pins,id)||signal?.aborted)return null;
+ if(signal?.aborted)return null;
+ if(id==="karin"){
+  // Her original actor has a nonzero outer skew, and F23–31 lose the body marker:
+  // delegate visual/marker projection to her signed affine pack, without synthesizing a shadow.
+  const [actor,clip]=await Promise.all([loadOriginalKarinDash({signal}),loadOriginalGroundDashClip({signal})]);
+  if(!actor||!clip||signal?.aborted){actor?.dispose();clip?.dispose();return null;}
+  const pack=Object.freeze({id,first:22,launch:25,brake:32,idle:36,offset:null,audio:clip.audio[18],
+   dust:age=>owned.has(pack)&&clip.read(age),body:({frame,x,y,facing})=>actor.bodyArea(frame,x,y,facing),
+   draw:(ctx,{frame,x,y,facing},shadow=false)=>!shadow&&actor.draw(ctx,frame,x,y,facing),
+   dispose(){if(owned.delete(pack)){actor.dispose();clip.dispose();}}});
+  owned.add(pack);return pack;
+ }
+ if(!Object.hasOwn(pins,id))return null;
  const base=new URL("../assets/candidate-dash/"+id+"/",import.meta.url),ims={};let clip;
  const drop=()=>{for(const im of Object.values(ims))im.close();clip?.dispose();};
  async function read(n,mime,pin){const b=await readWinnerAssetBytes(new URL(n,base),mime,30000,{signal});if(await winnerDigest(b)!==pin)throw Error("Dash digest mismatch");return b;}

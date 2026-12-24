@@ -1,10 +1,11 @@
 // Ordinary Karin #425. Preserve the two small but nonzero outer rotation terms:
 // Flash transforms the marker's *four corners*; drawing and geometry share that matrix.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
-const pins=Object.freeze({motion:"304e39897c5bb9b8f57d3840263789cfe5612de2781382f92095d912e3fc257b",
+const pins=Object.freeze({dash:"77d0e5ed12f23937ce66fee091e6314ae03360c821f545f24a460def033efd11",motion:"304e39897c5bb9b8f57d3840263789cfe5612de2781382f92095d912e3fc257b",
  j1:"657581c2aa05911cea3ec3c83e3e2f4533eb7a0b0d1b0eefd773b21524cfbcdc",
  reactions:"ac7a2078c22dcba94de42b37d520e7ed1d698cb1c069fbe4075b925feb9831df"});
 const own=new WeakMap();
+export const loadOriginalKarinDash=o=>load("dash",o);
 export const loadOriginalKarinMotion=o=>load("motion",o),loadOriginalKarinFirstJ=o=>load("j1",o),loadOriginalKarinReactions=o=>load("reactions",o);
 export const isOriginalKarinMotion=p=>own.get(p)==="motion",isOriginalKarinFirstJ=p=>own.get(p)==="j1",isOriginalKarinReactions=p=>own.get(p)==="reactions";
 const transform=(ctx,[a,b,c,d,tx,ty])=>ctx.transform(a/65536,b/65536,c/65536,d/65536,tx/20,ty/20);
