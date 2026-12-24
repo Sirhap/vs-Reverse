@@ -1,9 +1,11 @@
 // Grounded neutral first-form CPU vs standing base Ichigo, on the original Level 1 and signed first-form ranges.
 // Reports an original command or an explicit unsupported action. Does not start a game.
 import {isVerifiedOriginalMode40LoudingPack} from "./original-mode40-louding-resources.mjs";
+import {isVerifiedOriginalMode40PubuPack} from "./original-mode40-pubu-resources.mjs";
 import {isVerifiedOriginalMode40SenlinPack} from "./original-mode40-senlin-resources.mjs";
 import {source as forestSource} from "./original-arcade-forest-ai-data.mjs";
 import {source} from "./original-arcade-candidate-ai-data.mjs";
+import {source as waterfallSource} from "./original-arcade-waterfall-ai-data.mjs";
 import {source as rooftopSource} from "./original-arcade-rooftop-ai-data.mjs";
 import {readIchigoNarutoJ1TargetBody} from "./stock-naruto-j.mjs";
 import {STOCK_ICHIGO_GROUND_U,isStockGroundProjectile} from "./stock-ichigo-ground-u.mjs";
@@ -11,7 +13,7 @@ import {readStockGuardBody,ICHIGO_GUARD_PROFILE,ARCADE_ENEMY_GUARD_PROFILES,isSt
 import {intersectStockBodies} from "./stock-body-push.mjs";
 const f=Object.freeze, roles=new Map(), stationary=["skill1","skill2","zhao1","zhao2","zhao3"], moving=["skill2","zhao1","zhao3"];
 const point=([a,b,c,d,tx,ty],[x,y])=>[tx+(a*x+c*y)/65536,ty+(b*x+d*y)/65536];
-for(const [id,role] of Object.entries({...source,...forestSource,...rooftopSource})){
+for(const [id,role] of Object.entries({...source,...forestSource,...rooftopSource,...waterfallSource})){
   const all={};
   for(const [key,g] of Object.entries(role.skills)){
     if(g.matrix===null){all[key]=f({frame:g.frame,breaks:g.breaks,body:null});continue;}
@@ -23,11 +25,12 @@ for(const [id,role] of Object.entries({...source,...forestSource,...rooftopSourc
   roles.set(id,f(all));
 }
 export const readArcadeCandidateNeutralGrant=(id,key)=>Object.hasOwn(source,id)?roles.get(id)[key]??null:null;
+export const readArcadeWaterfallNeutralGrant=(id,key)=>Object.hasOwn(waterfallSource,id)?roles.get(id)[key]??null:null;
 export const readArcadeRooftopNeutralGrant=(id,key)=>Object.hasOwn(rooftopSource,id)?roles.get(id)[key]??null:null;
 export const readArcadeForestNeutralGrant=(id,key)=>Object.hasOwn(forestSource,id)?roles.get(id)[key]??null:null;
 // walk end, first J, actual follow grant, endAct, idle, and extra grants inside that window.
-const dashBands={gaara:[25,28,35,40],temari:[26,32,38,43],killerbee:[20,24,27,35],sakura:[28,29,40,43],sasuke:[32,33,44,47],kakashi:[28,29,36,39],lee:[27,28,35,38],neji:[26,29,33,40]};
-const bands={gaara:[22,126,132,137,141,[],[]],temari:[22,178,184,191,199,["zhao1"],[]],killerbee:[16,146,150,156,156,["zhao1"],["bisha"]],kakashi:[23,140,148,153,157,["zhao1"],["bisha"]],lee:[22,148,154,160,163,[],[]],neji:[22,122,128,133,137,["zhao1","zhao2"],[]],
+const dashBands={sasuke_xz:[20,23,28,30],karin:[22,25,32,36],juggo:[26,27,36,40],gaara:[25,28,35,40],temari:[26,32,38,43],killerbee:[20,24,27,35],sakura:[28,29,40,43],sasuke:[32,33,44,47],kakashi:[28,29,36,39],lee:[27,28,35,38],neji:[26,29,33,40]};
+const bands={sasuke_xz:[13,179,185,188,192,[],[]],karin:[18,165,171,176,179,[],[]],juggo:[22,120,126,131,134,["skill2"],[]],gaara:[22,126,132,137,141,[],[]],temari:[22,178,184,191,199,["zhao1"],[]],killerbee:[16,146,150,156,156,["zhao1"],["bisha"]],kakashi:[23,140,148,153,157,["zhao1"],["bisha"]],lee:[22,148,154,160,163,[],[]],neji:[22,122,128,133,137,["zhao1","zhao2"],[]],
              sakura:[23,158,164,170,173,["zhao1"],[]],sasuke:[22,161,169,175,178,[],["bisha"]]};
 function samplePlatform(args,rooftop){
  const {map,cpu,target}=args,source=rooftop?rooftopSource:forestSource;
@@ -36,6 +39,16 @@ function samplePlatform(args,rooftop){
  if(!( ["idle","walk","j1","dash"].includes(cpu.pose)||isStockArcadeEnemyGuard(cpu)||["hurt","ground-u-fly"].includes(cpu.pose)&&["idle","walk","j1","dash","guard","guard-recovery"].includes(cpu.retainedGrant)&&Number.isInteger(cpu.retainedGrantFrame))||!floor||!map.stage.floors.includes(floor)||target?.platformContact!==floor||
    ![cpu,target].every(a=>a.isTouchBottom===false&&(a.y===floor.y||a.pose==="ground-u-fly"&&Math.abs(a.y-floor.y)<=12)&&a.x>floor.xFrom&&a.x<floor.xTo))return null;
  return sampleNeutral(args,true,source);
+}
+// Pubu starts on separately authored platforms; neither being elevated nor a
+// different contact surface can alone invalidate a source grounded AI draw.
+export function sampleArcadeWaterfallNeutral(args={}){
+ const {map,cpu,target}=args;
+ if(!isVerifiedOriginalMode40PubuPack(map)||!Object.hasOwn(waterfallSource,cpu?.id)||!target)return null;
+ const onFloor=a=>a.isTouchBottom===true&&a.y===map.stage.playerBottom||
+    !!a.platformContact&&map.stage.floors.includes(a.platformContact)&&a.y===a.platformContact.y&&a.x>a.platformContact.xFrom&&a.x<a.platformContact.xTo;
+ if(![cpu,target].every(onFloor))return null;
+ return sampleNeutral(args,true,waterfallSource,true);
 }
 export function sampleArcadeForestNeutral(args={}){return samplePlatform(args,false);}
 export function sampleArcadeRooftopNeutral(args={}){return samplePlatform(args,true);}
@@ -51,10 +64,10 @@ function targetBodyFrame(a){
     a.pose==="hurt"&&a.actionState===21&&a.frame>=777&&a.frame<=784)return true;
   return false;
 }
-function sampleNeutral({level,cpu,target,moveFrame,otherTargets,defenseWasHeld,rng=Math.random},forest,roster=source){
+function sampleNeutral({level,cpu,target,moveFrame,otherTargets,defenseWasHeld,rng=Math.random},forest,roster=source,waterfall=false){
   const role=roles.get(cpu?.id);
   if(level!==1||!role||cpu.actorSymbol!==roster[cpu.id].actor||!base(cpu)||!base(target)||target.id!=="ichigo"||target.actorSymbol!==642||
-     !targetBodyFrame(target)||typeof target.isAllowBeHit!=="boolean"||(!forest&&cpu.isTouchBottom!==true&&cpu.pose!=="ground-u-fly")||(cpu.y!==target.y&&!(cpu.pose==="ground-u-fly"&&Math.abs(cpu.y-target.y)<=12))||
+     !targetBodyFrame(target)||typeof target.isAllowBeHit!=="boolean"||(!forest&&cpu.isTouchBottom!==true&&cpu.pose!=="ground-u-fly")||(!waterfall&&cpu.y!==target.y&&!(cpu.pose==="ground-u-fly"&&Math.abs(cpu.y-target.y)<=12))||
      !(Number.isFinite(cpu.qi)&&cpu.qi>=0&&cpu.qi<=300&&Number.isFinite(cpu.energy)&&cpu.energy>=0)||
      !Number.isInteger(moveFrame)||moveFrame<0||moveFrame>60||!(otherTargets===0||Array.isArray(otherTargets)&&otherTargets.every(s=>isStockGroundProjectile(s)&&s.profile===STOCK_ICHIGO_GROUND_U.projectile&&s.owner==="p1"))||typeof defenseWasHeld!=="boolean"||typeof rng!=="function")return null;
   const [walkLast,jStart,jFollow,jEnd,jIdle,extraSkills,extraSupers]=bands[cpu.id];
@@ -79,7 +92,7 @@ function sampleNeutral({level,cpu,target,moveFrame,otherTargets,defenseWasHeld,r
   const attack=(free||follow)&&target.isAllowBeHit&&sample("attack",targU?0:targGuard?.5:cont&&!targJ?1:.5)&&(cont||inRange.attack),grants=new Set();
   const available=free?(cid==="walk"?moving:stationary):guardRole?["skill1","zhao2"]:follow?extraSkills:[];
   for(const k of available)if(sample(k,targJ||targU?0:targGuard?(role[k].breaks&&!cont?.1:0):role[k].breaks?(cont?.1:0):(cont?0:.1))&&target.isAllowBeHit&&inRange[k])grants.add(k);
-  const supers=dashRole&&cpu.id!=="temari"&&index>=dashLaunch&&index<dashBrake?["bisha","bishaUp","bishaSuper"]:free?["bisha","bishaUp",...(cid==="idle"?["bishaSuper"]:[])]:guardRole?["bishaSuper"]:follow?extraSupers:[];
+  const supers=dashRole&&!["temari","sasuke_xz"].includes(cpu.id)&&index>=dashLaunch&&index<dashBrake?["bisha","bishaUp","bishaSuper"]:free?["bisha","bishaUp",...(cid==="idle"?["bishaSuper"]:[])]:guardRole?["bishaSuper"]:follow?extraSupers:[];
   for(const k of supers)if(role[k]&&cpu.qi>=(k==="bishaSuper"?300:100)){
     const prob=targJ||targU?0:role[k].breaks?(cont?0:.1):targHurt||targGuard?.2:(cont?0:.2);
     if(sample(k,prob)&&target.isAllowBeHit&&inRange[k])grants.add(k);
@@ -98,13 +111,14 @@ function sampleNeutral({level,cpu,target,moveFrame,otherTargets,defenseWasHeld,r
     nextMoveFrame=left||right?(moveFrame<60?moveFrame+1:0):60;
     if(!left&&!right&&cpu.facing===target.facing){left=cpu.x>target.x;right=!left;}
   }
-  const jump=sample("jump",cont?(targHurt?0:1):.01);const drop=sample("jumpDown",.01);sample("downJump",0);
+  const deltaY=waterfall?cpu.y-target.y:0;
+  const jump=sample("jump",cont?(targHurt?0:1):deltaY>50?2:.01);const drop=sample("jumpDown",deltaY< -50?2:.01);sample("downJump",0);
   let defense=(defenseWasHeld&&sample("heldDefense",targHurt?0:targJ||targU||targGuard?10:target.actionState===40?5:2))||sample("defense",targU?1:targJ?.5:0);
   if(!defense&&Array.isArray(otherTargets))for(const shot of otherTargets){if(shot.phase==="flight"&&sample("bulletDefense",2)){defense=true;break;}}
   if(cpu.pose==="hurt"&&cpu.qi>=150&&cpu.hp<=cpu.hpMax*.6)sample("specialSkill",0);
   if(cpu.qi>=200&&cpu.actionState===10&&dist<=80)sample("ghostStep",0);
   const baseAction=["hurt","ground-u-fly"].includes(cpu.pose)?"hurt":(["bishaSuper","bishaUp","bisha","skill2","skill1","zhao3","zhao2",...(attack?["attack"]:[]),"zhao1"].find(k=>k==="attack"||grants.has(k))??
-    (guardRole?forest&&drop?"jump-down":"guard":dashRole?"dashing":j1?"j1":defense?"defense":dash?"dash":jump?"jump":forest&&drop&&!left&&!right&&cid==="idle"?"jump-down":left||right?"walk":"idle"));
+    (guardRole?forest&&drop?"jump-down":"guard":dashRole?"dashing":j1?"j1":defense?"defense":dash?"dash":jump?"jump":forest&&drop&&!cpu.isTouchBottom&&!left&&!right&&cid==="idle"?"jump-down":left||right?"walk":"idle"));
   const action=free&&!["hurt","ground-u-fly"].includes(cpu.pose)&&(catch1||catch2)?catch1?"catch1":"catch2":baseAction;
   return f({id:cpu.id,action:action==="attack"&&j1?"follow-j":action,frame:role[action]?.frame??null,...(action!==baseAction?{afterCatch:baseAction}:{}),nextMoveFrame,left,right,defense,inRange:f(inRange),draws:f(draws)});
 }

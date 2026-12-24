@@ -16,6 +16,9 @@ forest_roles={"kakashi":("b99c838c6544afaa4edee34c50f8b27036f3cdd683ec6932fc43a8
 third_roles={"gaara":("135efe01dae37992def9ced356a3c5154cfeb7c01d638e13a0adffd0e20133c1",500,6,5,4),
              "temari":("bdc18e6e522835aae97bd7e226caa76bf46d1dcac8b4460803e61fa976c9d5a5",505,5,4,3),
              "killerbee":("5add5e0ff9dfe09b4a03452d98203e8b9f612475ab636a31be438ec3e1785f02",759,5,4,3)}
+fourth_roles={"sasuke_xz":("3ef0a63e67b47b1ed8bfe469c06ecd6959fab589795fc7a99a7d53d502cebb94",602,6,5,4),
+              "karin":("42fbba0adc86430fff9eaae7cfb021ecc99ce2aadb4c33bc2812c87bab54c088",425,5,4,3),
+              "juggo":("bdbffffea888385bc7c62966a9a9d2ea08f187b92eb72cd0b55daf0f653fd327",505,6,5,4)}
 skills={"attack":("砍1","kanmian","k1"),"skill1":("砍技1","kj1mian","kj1"),
         "skill2":("砍技2","kj2mian","kj2"),"zhao1":("招1","zh1mian","zh1"),
         "zhao2":("招2","zh2mian","zh2"),"zhao3":("招3","zh3mian","zh3"),
@@ -23,7 +26,7 @@ skills={"attack":("砍1","kanmian","k1"),"skill1":("砍技1","kj1mian","kj1"),
 def export(directory,jar,group="village"):
     assert W["sha"](jar.read_bytes())==FF
     outputs={}
-    for id,(pin,actor,ai,marker,shape) in {"forest":forest_roles,"village":roles,"third":third_roles}[group].items():
+    for id,(pin,actor,ai,marker,shape) in {"forest":forest_roles,"village":roles,"third":third_roles,"fourth":fourth_roles}[group].items():
         path=directory/(id+".swf");raw=path.read_bytes();assert W["sha"](raw)==pin
         root=W["load_timeline"](raw);get=lambda n:W["definition"](root,39,n)
         frame=lambda n,count:W["frame_states"](W["tags"](get(n),4),count)
@@ -57,5 +60,5 @@ def export(directory,jar,group="village"):
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     for key in ("directory","jar","output"):p.add_argument(key,type=Path)
-    p.add_argument("--group",choices=("village","forest","third"),default="village")
+    p.add_argument("--group",choices=("village","forest","third","fourth"),default="village")
     a=p.parse_args();data=export(a.directory,a.jar,a.group);a.output.write_text(data);print(hashlib.sha256(data.encode()).hexdigest())
