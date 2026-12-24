@@ -35,7 +35,7 @@ function stepFrame(s,events){
  ++s.frame;s.bodyWarm=true;s.attackActive=p.active.includes(s.frame);
  if(s.frame===p.move){s.vecX=9*p.speed*s.facing;s.dampingX=9*p.damping;}
  if(s.frame===p.soundFrame)for(const soundId of p.sounds)events.push(event("swing",s.frame,{soundId,chain:"shikai-j1"}));
- if(s.frame===p.grant)s.actionGrants=i===1?next:i===2?f({attack:"砍3"}):i===3?f({attack:"砍4"}):none;
+ if(s.frame===p.grant)s.actionGrants=i===1?next:i===2?f({attack:"砍3"}):i===3?f({attack:"砍4"}):f({zhao1:"招1"});
  if(s.frame===p.end){s.actionState=40;s.actionGrants=none;}
  if(s.frame===p.idle){
    Object.assign(s,{phase:"return",pose:"idle",vecX:0,dampingX:0,actionState:0,actionGrants:none,actionLabel:"站立",bodyWarm:false});

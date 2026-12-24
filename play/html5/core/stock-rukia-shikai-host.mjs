@@ -5,12 +5,15 @@ import {isStockRukiaShikaiJumpLanding} from "./stock-rukia-shikai-jump.mjs";
 import {isStockRukiaWanKaiHandoff} from "./stock-rukia-wankai.mjs";
 import {isStockRukiaPushForOwner} from "./stock-rukia-body-pair.mjs";
 import {ownsShikaiIncomingContact} from "./stock-rukia-naruto-practice.mjs";
+import {isStockRukiaShikaiGroundUReturn} from "./stock-rukia-shikai-ground-u.mjs";
 import {isStockRukiaShikaiJ1Return} from "./stock-rukia-shikai-j1.mjs";
 export function acceptStockRukiaShikaiJ1Return(p){
  if(!isStockRukiaShikaiJ1Return(p))return null;
- return emit({...p,frame:1,pose:"idle",phase:"idle",idleChildFrame:3,idleFacingTicks:1,bodyWarm:true,bodyCache:p.bodyCache|1},
-  [event("shikai-idle",1,{callbackFrame:171})]);
+ return acceptReturn(p,p.frame);
 }
+export function acceptStockRukiaShikaiGroundUReturn(p){return isStockRukiaShikaiGroundUReturn(p)?acceptReturn(p,428):null;}
+function acceptReturn(p,callbackFrame){return emit({...p,frame:1,pose:"idle",phase:"idle",idleChildFrame:3,idleFacingTicks:1,bodyWarm:true,bodyCache:p.bodyCache|1},
+ [event("shikai-idle",1,{callbackFrame})]);}
 const freeze=Object.freeze,owned=new WeakSet();
 const event=(type,frame,more={})=>freeze({type,frame,...more});
 const emit=(s,events)=>{owned.add(s);return freeze({state:freeze(s),receipt:freeze({sourceFrame:s.frame,events:freeze(events)})});};

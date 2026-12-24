@@ -1,3 +1,4 @@
+import {readStockRukiaShikaiGroundUBody} from "./stock-rukia-shikai-ground-u.mjs";
 import {isStockRukiaShikaiAirJ,readStockRukiaShikaiJumpBody} from "./stock-rukia-shikai-jump.mjs";
 import {readStockRukiaShikaiJ1Body} from "./stock-rukia-shikai-j1.mjs";
 import {readStockRukiaShikaiBody} from "./stock-rukia-shikai-host.mjs";
@@ -11,7 +12,7 @@ const freeze=Object.freeze,targetOf=new WeakMap(),ownerOf=new WeakMap();
 export const isStockRukiaPushForTarget=(push,b)=>targetOf.has(push)&&targetOf.get(push)===b;
 export const isStockRukiaPushForOwner=(push,a)=>ownerOf.has(push)&&ownerOf.get(push)===a;
 export function readStockRukiaPush(a,b,{p2Mode,p2Warm,walkWarm=false,p1Wall,p2Wall,speedPlus=.5}={}){
-  const newBody=a?.actorSymbol===952?(readStockRukiaShikaiBody(a)??readStockRukiaShikaiJ1Body(a)??(isStockRukiaShikaiAirJ(a)?readStockRukiaShikaiJumpBody(a):null)):null;
+  const newBody=a?.actorSymbol===952?(readStockRukiaShikaiBody(a)??readStockRukiaShikaiJ1Body(a)??readStockRukiaShikaiGroundUBody(a)??(isStockRukiaShikaiAirJ(a)?readStockRukiaShikaiJumpBody(a):null)):null;
   if(a?.actorSymbol===952){if(!newBody)return null;}
   else if(walkWarm){try{readStockRukiaWalkBody(a);}catch{return null;}}
   else if(a?.fighterId!=="rukia"||a.actorSymbol!==499||!a.bodyWarm)return null;
@@ -29,7 +30,7 @@ export function readStockRukiaPush(a,b,{p2Mode,p2Warm,walkWarm=false,p1Wall,p2Wa
   }
   // #737 F1033 cache may warm on the first fly callback, but there is
   // no body at all on frames 1046–1085. Do not push a knocked-down drawing.
-  else if((p2Mode==="throw-u-fly"||p2Mode==="up-u-fly"||p2Mode==="ground-bisha-fly"||p2Mode==="air-bisha-heavy"||p2Mode==="super-bisha-fly")&&b.frame===1033&&b.cachedBodyFrame===1033)local=readNarutoSecondJTargetBody(1034);
+  else if((p2Mode==="throw-u-fly"||p2Mode==="shikai-u-fly"||p2Mode==="up-u-fly"||p2Mode==="ground-bisha-fly"||p2Mode==="air-bisha-heavy"||p2Mode==="super-bisha-fly")&&b.frame===1033&&b.cachedBodyFrame===1033)local=readNarutoSecondJTargetBody(1034);
   if(!local)return null;
   const actor=(p,ls,id,symbol,heavy,isTouchSide)=>({fighterId:id,actorSymbol:symbol,destroyed:false,isCross:false,
     x:p.x,vecX:p.vecX,isTouchSide,heavy,speedPlus,body:{...ls,x:p.x+ls.x*p.facing-(p.facing<0?ls.width:0),y:p.y+ls.y}});

@@ -7,10 +7,13 @@ N=runpy.run_path(str(Path(__file__).with_name("export-naruto-first-j-effects.py"
 T=runpy.run_path(str(Path(__file__).with_name("export-stock-title-menu.py")))
 S=N["swf"];J=T["_SPRITES"]
 SOUND=("ice-hit.wav",22050,32128,1671,0x2a,2,59,"d1213ea90e6281b2ae3355ef80880891e27c5957a531ba321bcc996734b76cd3")
-def export(effect,jar,out):
+FIRE_SOUND=("fire-hit.wav",22050,51350,1671,0x2a,2,94,"de25e13cf0fa75764774917d9c13624064d95951e9e5884713b61eedce352db4")
+def export(effect,jar,out,preset="ice"):
+ symbols=((765,"XG_ice",11),(48,"xg_ice_ing",26)) if preset=="ice" else ((825,"XG_fire",23),(73,"xg_fire_ing",25))
+ loopId,loopLabels,soundId,sound=symbols[1][0],({5:"loop",6:"finish"} if preset=="ice" else {12:"loop",13:"finish"}),(13 if preset=="ice" else 15),(SOUND if preset=="ice" else FIRE_SOUND)
  if out.exists() or out.resolve().is_relative_to(Path(__file__).resolve().parents[3]) or S.sha(jar.read_bytes())!=T["FFDEC_SHA"]:raise ValueError("private output / FFDec pin")
  raw,body,items=N["read_source"](effect,N["EFFECT_SHA"]);out.mkdir();assets={}
- for ident,name,count in ((765,"XG_ice",11),(48,"xg_ice_ing",26)):
+ for ident,name,count in symbols:
   if N["find_class"](items,ident)!=name:raise ValueError("ice symbol identity")
   sprite,start,end=S.definition(items,39,ident)
   if struct.unpack_from("<HH",sprite)!=(ident,count):raise ValueError("ice root length")
@@ -28,7 +31,7 @@ def export(effect,jar,out):
    elif k==43:labels[f]=p.rstrip(b"\0").decode()
    elif k==1:rows.append(state);f+=1
    elif k not in (0,45):raise ValueError("unexpected ice timeline tags")
-  if len(rows)!=count or labels!=({5:"loop",6:"finish"} if ident==48 else {}):raise ValueError("ice frames/labels")
+  if len(rows)!=count or labels!=(loopLabels if ident==loopId else {}):raise ValueError("ice frames/labels")
   unique=list(dict.fromkeys(x for x in rows[:-1] if x));cells=[];rasters=[]
   with tempfile.TemporaryDirectory() as d:
    root=Path(d)
@@ -43,11 +46,11 @@ def export(effect,jar,out):
     cells.append(dict(width=w,height=h,x=x,y=y))
   atlas=Image.new("RGBA",(max(c["width"] for c in cells)+2,sum(c["height"]+2 for c in cells)));sy=1
   for c,image in zip(cells,rasters):c.update(sx=1,sy=sy);atlas.paste(image,(1,sy));sy+=c["height"]+2
-  png=out/f"ice-{ident}.png";atlas.save(png,compress_level=9)
+  png=out/f"{preset}-{ident}.png";atlas.save(png,compress_level=9)
   assets[str(ident)]=dict(symbol=ident,sourceFrames=count,labels=labels,file=png.name,width=atlas.width,height=atlas.height,sha256=S.sha(png.read_bytes()),cells=cells,cache=[unique.index(r) if r else None for r in rows[:-1]])
- if N["find_class"](items,13)!="snd_hit_ice":raise ValueError("ice sound")
- N["AUDIO"][13]=SOUND;sound=N["write_wave"](out,13,N["read_sound"](items,13),"ffmpeg")
- file=out/"manifest.json";file.write_text(json.dumps(dict(schema="bvn33-stock-rukia-ice/v1",sourceSha256=N["EFFECT_SHA"],assets=assets,audio=sound),indent=2)+"\n")
+ if N["find_class"](items,soundId)!=f"snd_hit_{preset}":raise ValueError("ice sound")
+ N["AUDIO"][soundId]=sound;cue=N["write_wave"](out,soundId,N["read_sound"](items,soundId),"ffmpeg")
+ file=out/"manifest.json";file.write_text(json.dumps(dict(schema=f"bvn33-stock-rukia-{preset}/v1",sourceSha256=N["EFFECT_SHA"],assets=assets,audio=cue),indent=2)+"\n")
  print(S.sha(file.read_bytes()))
 if __name__=="__main__":
- p=argparse.ArgumentParser(description=__doc__);p.add_argument("effect",type=Path);p.add_argument("jar",type=Path);p.add_argument("out",type=Path);a=p.parse_args();export(a.effect,a.jar,a.out)
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument("effect",type=Path);p.add_argument("jar",type=Path);p.add_argument("out",type=Path);p.add_argument("--preset",choices=("ice","fire"),default="ice");a=p.parse_args();export(a.effect,a.jar,a.out,a.preset)
