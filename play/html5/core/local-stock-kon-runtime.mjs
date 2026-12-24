@@ -6,11 +6,14 @@ import {isVerifiedOriginalKonOwnerBuffEffects,readOriginalKonOwnerBuffEffectFram
 import {createStockKonAssist,advanceStockKonAssist,applyStockKonPowerBuff,stepStockKonPowerBuff} from "./stock-kon-assist-state.mjs";
 import * as contactApi from "./stock-kon-assist-contact.mjs";
 import {applyLocalStockHurt} from "./local-duel-actors.mjs";
-import {applyStockGuardContact} from "./stock-guard.mjs";
+import {applyStockGuardContact,ICHIGO_GUARD_PROFILE} from "./stock-guard.mjs";
 import {resolveXianshiStage,XIANSHI_STAGE} from "./xianshi-stage.mjs";
 
 const roof=XIANSHI_STAGE.floors[0];
 const onLeftRoof=a=>a.platformContact===roof&&a.inAir===false&&a.y===roof.y&&a.x>roof.xFrom&&a.x<roof.xTo;
+const settledGuard=a=>a?.active==="guard"&&a.actionState===20&&a.pose==="guard"&&
+  a.guardProfile===ICHIGO_GUARD_PROFILE&&a.frame===ICHIGO_GUARD_PROFILE.hold&&a.cachedBodyFrame===a.frame&&
+  a.defenseActive&&a.isDefensing&&!a.defenseHiting&&a.hitGap===0;
 
 function staysOnLeftRoof(owner,summon){
   if(!onLeftRoof(owner)||owner.pose!=="idle"||owner.frame!==1||
@@ -57,12 +60,16 @@ export function createLocalStockKonRuntime(actorPack,audioPack,effectPack=null,{
     if(kon?.cinematic&&world.animation)consume(advanceStockKonAssist(kon,{source:"effect",animation:true}));
     return !!kon?.cinematic;
   }
-  function driveWorld(state,keys,actionEnabled){
+  function driveWorld(state,keys,actionEnabled,ownerBefore=null){
     const owner=state.p1;
     buff=stepStockKonPowerBuff(buff,{ownerId:"p1",ownerRendered:true});
-    const ready=actionEnabled&&owner.id==="ichigo"&&owner.alive&&owner.active==="move"&&
-      owner.actionState===0&&owner.grounded&&state.p2.id==="naruto"&&
-      !keys.up&&!keys.down&&!keys.attack&&!keys.jump&&!state.contacts?.length;
+    // Original FighterMcCtrler.renderAssist precedes defense dispatch and
+    // explicitly accepts actionState 0 or 20. Admit the signed settled
+    // Ichigo guard, not block-stun (_action.isDefenseHiting), hurt or air.
+    const holdingGuard=independent&&settledGuard(ownerBefore)&&settledGuard(owner)&&keys.down;
+    const neutral=owner.active==="move"&&owner.actionState===0&&!keys.down;
+    const ready=actionEnabled&&owner.id==="ichigo"&&owner.alive&&(neutral||holdingGuard)&&
+      owner.grounded&&state.p2.id==="naruto"&&!keys.up&&!keys.attack&&!keys.jump&&!state.contacts?.length;
     const ground=owner.y===XIANSHI_STAGE.playerBottom;
     if((independent||!kon?.active)&&fzqi>=100&&keys.assist&&ready&&(ground||leftRoof)){
       const summon=createStockKonAssist({ownerId:"p1",x:owner.x,y:owner.y,direct:owner.facing});
@@ -105,10 +112,10 @@ export function createLocalStockKonRuntime(actorPack,audioPack,effectPack=null,{
       freeze:hit.freeze,contacts:Object.freeze([...state.contacts,hit])};
   }
   return Object.freeze({beforeWorld,afterWorld,unlock:audio.unlock,
-    beforeContacts:power?(pair,world,keys)=>{
+    beforeContacts:power?(pair,world,keys,ownerBefore)=>{
       // An already-running owner renders first; then appended Kon callbacks
       // (including F69) execute before the team's contact pass, as in AS3.
-      const projectileOwnerBuff=driveWorld({...pair,animation:world.animation},keys,true);
+      const projectileOwnerBuff=driveWorld({...pair,animation:world.animation},keys,true,ownerBefore);
       return {projectileOwnerBuff,konOwnerBuff:buff,suppressContacts:!!kon?.cinematic};
     }:null,
     draw(world){

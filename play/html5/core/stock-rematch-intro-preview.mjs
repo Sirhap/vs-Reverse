@@ -316,7 +316,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
         beforeContacts:independentAssists?(pair,c)=>{
           // GameMainLogicCtrler renders both sides' appended assistants before the hit pass.
           const keysBySeat=[p1,p2],receipts=[];
-          for(const seat of order)receipts[seat-1]=lanes[seat-1].beforeContacts(pair,c,keysBySeat[seat-1]);
+          for(const seat of order)receipts[seat-1]=lanes[seat-1].beforeContacts(pair,c,keysBySeat[seat-1],seat===1?previous.p1:previous.p2);
           independentOrder=order.filter(seat=>lanes[seat-1].witness().visible);
           return {...receipts[0],suppressContacts:receipts.some(r=>r.suppressContacts)};
         }:kon?.beforeContacts?(pair,c)=>kon.beforeContacts(pair,c,p1):null});

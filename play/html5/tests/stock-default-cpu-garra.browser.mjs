@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {writeFile} from "node:fs/promises";
 import {withDefaultCpuFight} from "./helpers/default-cpu-fight.mjs";
 
-const konFilter=process.env.BVN_CPU_KON_TARGET==="1",overlap=process.env.BVN_CPU_GARRA_OVERLAP==="1",exit=process.env.BVN_CPU_GARRA_EXIT==="1",missing=process.env.BVN_CPU_GARRA_MISSING;
+const dualCinema=process.env.BVN_CPU_DUAL_CINEMA==="1",konFilter=process.env.BVN_CPU_KON_TARGET==="1",overlap=process.env.BVN_CPU_GARRA_OVERLAP==="1",exit=process.env.BVN_CPU_GARRA_EXIT==="1",missing=process.env.BVN_CPU_GARRA_MISSING;
 const required={actor:"garra-assist/actor.png",child:"garra-assist/attacker.png",audio:"garra-audio/garra-root-43.wav",hit:"garra-hit-audio/garra-type5-hit.wav"};
 if(missing)assert(Object.hasOwn(required,missing));
 let blocked=0;
@@ -51,6 +51,67 @@ await withDefaultCpuFight(async({p,errors,until:untilScene})=>{
       passed:decisions.filter(r=>r.cpu.lastDecision.assist.passed).length,
       requested:decisions.filter(r=>r.cpu.lastDecision.assist.requested).map(r=>[r.tick,r.cpu.lastDecision.assist.fzqi,r.kon?.frame,r.kon?.visible,r.kon?.attacking]),
       positions:seen.slice(-5).map(r=>[r.p1.x,r.p2.x,r.p1.hp,r.garra?.fzqi])}));
+  }
+  if(dualCinema){
+    // Genuine CPU request first, then the physical player selects O at the
+    // one original animation-frame offset. Keep P1's already settled
+    // guard: FighterMcCtrler.renderAssist accepts original state20.
+    await p.keyboard.down("s");
+    let garraBorn=null,garra3=null;
+    for(let i=0;i<2500&&!garra3;i++){
+      const r=await advance(8);
+      if(!garraBorn&&r&&ev(r,"garra","garra-summon"))garraBorn=r;
+      if(garraBorn&&r?.garra.frame===3)garra3=r;
+    }
+    assert(garraBorn&&garra3,"No natural CPU Garra spawn/F3 in time");
+    const source=seen.filter(r=>r.tick<=garraBorn.tick&&r.cpu?.lastDecision?.assist?.requested&&r.cpu.lastDecision.assist.meterReady).at(-1);
+    assert(source?.cpu.lastDecision.assist.threshold===.5&&source.cpu.lastDecision.assist.value<.05);
+    assert(garra3.p1.guarding&&garra3.p1.actionState===20&&garra3.p1.frame===756);
+    assert.equal(garraBorn.garra.fzqi<=.2,true);
+    await p.keyboard.down("o");
+    let konBorn=null;
+    for(let i=0;i<8&&!konBorn;i++){
+      const r=await advance(8);if(r&&ev(r,"kon","kon-summon"))konBorn=r;
+    }
+    await p.keyboard.up("o");
+    assert(konBorn,"Settled source state20 rejected its legal O");
+    assert(konBorn.p1.guarding&&konBorn.p1.actionState===20&&konBorn.kon.fzqi<=.2);
+    assert.deepEqual([ev(konBorn,"kon","kon-summon").fzqiBefore,ev(konBorn,"kon","kon-summon").fzqiAfter],[100,0]);
+    assert.equal(konBorn.garra.frame-konBorn.kon.frame,1);
+    const both=await until(r=>r.tick>=konBorn.tick&&r.kon.paused&&r.garra.paused,"Both original movie registrations");
+    assert.deepEqual([both.kon.frame,both.garra.frame],[15,16]);
+    assert.deepEqual(both.assistPause,[1,2]);
+    if(process.env.BVN_CPU_GARRA_SHOT)await writeFile(process.env.BVN_CPU_GARRA_SHOT,await p.screenshot(),{flag:"wx"});
+    const world=r=>[r.clockTime,r.p1.x,r.p1.y,r.p1.frame,r.p1.hp,r.p2.x,r.p2.y,r.p2.frame,r.p2.hp,r.kon.fzqi,r.garra.fzqi];
+    const frozen=world(both);
+    // Real inputs during either effect-only period cannot advance the
+    // fighter world or reload either depleted gauge.
+    await p.keyboard.down("a");await p.keyboard.down("o");
+    const first=await until(r=>r.tick>both.tick&&!r.kon.paused&&r.garra.paused,"First registration releases alone");
+    assert.deepEqual([first.kon.frame,first.garra.frame],[30,31]);
+    assert.deepEqual(first.assistPause,[2]);assert.deepEqual(world(first),frozen);
+    const still=await until(r=>r.tick>first.tick&&r.garra.frame===35,"Other movie continues without world");
+    assert.equal(still.kon.frame,30);assert.deepEqual(world(still),frozen);
+    await p.keyboard.up("a");
+    const thaw=await until(r=>r.tick>still.tick&&!r.kon.paused&&!r.garra.paused&&r.garra.frame>=38,"Last movie release resumes world");
+    assert.deepEqual(thaw.assistPause,[]);
+    const low=await until(r=>r.tick>=thaw.tick&&r.animation&&r.p1.o&&r.kon.fzqi<100&&r.kon.frame>30,
+      "World resumed and depleted held O independently denied");
+    assert(!ev(low,"kon","kon-summon"));
+    assert.equal(seen.filter(r=>r.tick>=konBorn.tick&&ev(r,"kon","kon-summon")).length,1);
+    assert.equal(seen.filter(r=>r.tick>=garraBorn.tick&&ev(r,"garra","garra-summon")).length,1);
+    await p.keyboard.up("o");await p.keyboard.up("s");
+    const done=await until(r=>r.tick>thaw.tick&&!r.kon.visible&&!r.garra.visible,"Both original roots independently retire");
+    assert.deepEqual([done.kon.frame,done.garra.frame],[101,84]);
+    assert(seen.some(r=>r.tick>thaw.tick&&!r.garra.visible&&r.kon.visible));
+    const proof=await p.evaluate(()=>window.__cpuGarraProof);
+    assert(proof.cells.some(c=>c.startsWith("187/"))&&proof.cells.some(c=>c.startsWith("62/")));
+    assert(proof.cues.filter(c=>c[0]===8&&c[1]==="running").length>=2);
+    assert(proof.cues.some(c=>c[0]===62&&c[1]==="running")&&proof.cues.some(c=>c[0]===27&&c[1]==="running"));
+    assert(seen.every(r=>!r.p2HumanInput));
+    console.log(JSON.stringify({mode:22,defaultEntry:true,realCpu:true,guardSummon:true,sourceRoll:source.cpu.lastDecision.assist.value,
+      registration:[both.kon.frame,both.garra.frame],firstRelease:[first.kon.frame,first.garra.frame],
+      finalRelease:thaw.garra.frame,heldWorldFrozen:true,depletedHeldORejected:true,konRemoved:101,garraRemoved:84,drawnCells:proof.cells.length}));return;
   }
   if(konFilter){
     // Physical P1 Kon first. The visible Assister is not an alive member
