@@ -1,3 +1,4 @@
+import {isStockRukiaMode40IncomingGuardPair} from "./stock-rukia-naruto-practice.mjs";
 import {isStockRukiaPushForTarget} from "./stock-rukia-body-pair.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 // Private standing Gigai Guard versus one physical first-form Naruto J1.
@@ -84,17 +85,17 @@ function advanceTarget(prior,{animation,down,enabled,camera,events}){
   return frozen(a);
 }
 
-function guardBlock(attacker,target,animation,heldGuard){
+function guardBlock(attacker,target,animation,heldGuard,training=false){
   if(!ownedAttack.has(attacker)||attacker.frame!==N.sourceContactFrame||animation!==true||heldGuard!==true||
      target.frame!==G.last||target.cachedBodyFrame!==G.last||target.pose!=="guard"||!target.defenseActive||
-     stockGuardRearHit(target,attacker)||!target.canBeHit||target.hitGap!==0||target.hp<=G.chip||target.energy<G.energyCost)
+     stockGuardRearHit(target,attacker)||!target.canBeHit||target.hitGap!==0||target.hp<0||(!training&&target.hp<=G.chip)||target.energy<G.energyCost)
     return null;
   const hitRect=stockSecondJIntersection(stockSecondJWorldRect(readStockFirstJFrame("naruto",attacker.frame).attack,attacker),
     stockSecondJWorldRect(G.guardBody,target));
   if(!hitRect)return null;
   return frozen({kind:"block",hitVO:G.hitVO,hitType:2,sourceFrame:attacker.frame,targetFrame:target.frame,
     hitRect,hitCenter:frozen({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),
-    hpBefore:target.hp,hpAfter:target.hp-G.chip,hpLost:G.chip,chip:G.chip,energyBefore:target.energy,
+    hpBefore:target.hp,hpAfter:Math.max(0,target.hp-G.chip),hpLost:Math.min(target.hp,G.chip),chip:G.chip,energyBefore:target.energy,
     energyAfter:target.energy-G.energyCost,energyCost:G.energyCost,hitGap:G.hitGap,holdAnimation:G.hold,
     recoilX:G.hitVO.hitx*attacker.facing,dampingX:G.dampingX,victimQiGain:1.6,attackerQiGain:3.4,
     effectFacing:attacker.facing,guardFx:G.fx,effect:G.fx,freezeMs:G.fx.freezeMs});
@@ -109,10 +110,10 @@ export function enterStockRukiaGuardPose(walk,{hp,energy,qi=0,energyCooldown=0,e
     justDefenseFrames,vecX:moving?walk.vecX:0,dampingX:0,hitGap:0,canBeHit:true,defenseActive:false,defenseHiting:false,
     defenseHold:0,defenseDelay:0,guardAdvance:0,recoveryDelay:0,cachedBodyFrame:1});
 }
-export function stepStockRukiaGuardPose(pose,{animation=false,down=false,enabled=true,camera}={}){
+export function stepStockRukiaGuardPose(pose,{animation=false,down=false,enabled=true,camera,hp=pose.hp}={}){
   if(!guardPoses.has(pose))throw new TypeError("Expected owned Rukia guard pose");
   const events=[];
-  const state=advanceTarget(pose,{animation,down,enabled,camera,events});
+  const state=advanceTarget({...pose,hp},{animation,down,enabled,camera,events});
   guardPoses.add(state);
   return frozen({state,events:frozen(events)});
 }
@@ -130,7 +131,7 @@ export function stepStockGuardNarutoJ1(action,{animation=false,camera}={}){
 }
 export function resolveStockRukiaGuardPoseContact(attacker,pose,{animation=false,down=false}={}){
   if(!guardPoses.has(pose))return null;
-  const contact=guardBlock(attacker,pose,animation,down);
+  const contact=guardBlock(attacker,pose,animation,down,isStockRukiaMode40IncomingGuardPair(attacker,pose));
   if(contact)guardContacts.set(contact,pose);
   return contact;
 }

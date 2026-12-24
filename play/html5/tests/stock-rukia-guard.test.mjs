@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {createStockRukiaGuard,stepStockRukiaGuard,isStockRukiaGuardReceipt} from "../core/stock-rukia-guard.mjs";
+import {createStockRukiaGuard,stepStockRukiaGuard,isStockRukiaGuardReceipt,enterStockRukiaGuardPose,stepStockRukiaGuardPose,enterStockGuardNarutoJ1,stepStockGuardNarutoJ1,resolveStockRukiaGuardPoseContact} from "../core/stock-rukia-guard.mjs";
 
 function setup(range="near",freshIdle=false){
   let state=createStockRukiaGuard({range,freshIdle});const rows=[];
@@ -49,5 +49,22 @@ test("normal startup needs second animation; fresh grace is immediate; far and u
     for(let i=0;i<28;i++)step({down});
     assert(rows.some(r=>r.swingSoundId===58));
     assert(!rows.some(r=>r.contact||r.targetHp!==1000||r.targetEnergy!==100));
+  }
+});
+
+import {createStockRukiaWalk} from "../core/stock-rukia-walk.mjs";
+import {createStockWalk} from "../core/stock-walk.mjs";
+test("zero HP guard cannot gain Mode40 admission from a caller's forged boolean",()=>{
+  for(const hp of [0,1,2]){
+    const walk=createStockRukiaWalk({x:374.1,y:570,facing:1});
+    let victim=enterStockRukiaGuardPose(walk,{hp,energy:100});
+    for(let i=0;i<12;i++)victim=stepStockRukiaGuardPose(victim,{animation:i%2===0,down:true}).state;
+    let attacker=enterStockGuardNarutoJ1({...createStockWalk("naruto",{x:420.1,y:570,facing:-1}),alive:true,inAir:false,actionState:0});
+    let hit=null;
+    for(let i=0;i<30&&!hit&&attacker.pose==="attack";i++){
+      attacker=stepStockGuardNarutoJ1(attacker,{animation:i%2===0});
+      hit=resolveStockRukiaGuardPoseContact(attacker,victim,{animation:i%2===0,down:true,training:true});
+    }
+    if(hp<=1)assert.equal(hit,null);else assert.equal(hit?.hpAfter,1);
   }
 });

@@ -21,6 +21,22 @@ for(const transformed of [false,true])test("Naruto can hit the living Mode40 "+(
  if(!transformed){
    // Fork the genuine final hit, not a synthetic zero-HP state: J+K is
    // legal after getting up and before the native recovery timer expires.
+   let guarded=lastContactState;
+   const guardTick=(p1={},p2={})=>{const n=step(guarded,{p1,p2},{animation:guarded.tick%2===1});guarded=n.state;return n.receipt;};
+   for(let i=0;i<70&&guarded.p1Mode!=="walk";i++)guardTick();
+   for(let i=0;i<20&&guarded.p2.x-guarded.p1.x>38;i++)guardTick({right:true});
+   guardTick();for(let i=0;i<10;i++)guardTick({down:true});
+   assert.equal(guarded.p1Hp,0);assert.equal(guarded.p1.frame,833);
+   guardTick({down:true},{attack:true});
+   let guardHit;for(let i=0;i<25&&!guardHit;i++){const r=guardTick({down:true});if(r.contact)guardHit=r;}
+   assert(guardHit,"held front guard at zero HP must still receive a block without KO");
+   assert.deepEqual([guardHit.contact.kind,guardHit.contact.hpBefore,guardHit.contact.hpAfter,guardHit.contact.hpLost,guardHit.p1.energy],["block",0,0,0,96]);
+   for(let i=0;i<120&&(guarded.p1Hp!==1000||guarded.p2Mode!=="idle"||guarded.p1.defenseHiting);i++)guardTick({down:true});
+   assert.equal(guarded.p1Hp,1000);assert.equal(guarded.p1Mode,"guard");
+   guardTick({down:true},{attack:true});guardHit=null;
+   for(let i=0;i<25&&!guardHit;i++){const r=guardTick({down:true});if(r.contact)guardHit=r;}
+   assert(guardHit,"guard must use HP restored while the same guard pose is held");
+   assert.deepEqual([guardHit.contact.hpBefore,guardHit.contact.hpAfter],[1000,999]);
    let branch=lastContactState;
    const tick=(p1={})=>{const n=step(branch,{p1},{animation:branch.tick%2===1});branch=n.state;return n.receipt;};
    for(let i=0;i<50&&branch.p1Mode!=="walk";i++)tick();

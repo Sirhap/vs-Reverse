@@ -14,6 +14,28 @@ export async function verifyRukiaReciprocalHp({p,transformed}){
  assert.equal(hits.length,51);assert.deepEqual(hits.map(r=>r[1]),Array.from({length:51},(_,i)=>Math.max(0,1000-(i+1)*20)));
  const actor=transformed?952:499,hurt=transformed?950:854;
  assert.deepEqual(hits.slice(-2),[[20,0,20,132,actor,hurt,3,662,3],[0,0,0,132,actor,hurt,3,662,3]]);
+ if(!transformed&&process.env.BVN_RUKIA_ZERO_GUARD==="1"){
+  const w=async pred=>{for(let i=0;i<100;i++){const x=await read();if(pred(x))return x;await p.clock.runFor(20);}throw Error("guard wait "+JSON.stringify(await read()));};
+  await w(r=>r.p1.pose==="idle"&&r.p2Mode==="idle");
+  if((await read()).gap>38){await p.keyboard.down("d");await w(r=>r.gap<=38);await p.keyboard.up("d");await w(r=>r.p1.pose==="idle");}
+  await p.keyboard.down("s");await w(r=>r.p1.frame===833&&r.p1.defenseActive);
+  assert.equal((await read()).p1.hp,0);
+  async function jab(){
+   const stamp=(await read()).world;await p.keyboard.down("Numpad1");await w(r=>r.p2Mode==="j1");await p.keyboard.up("Numpad1");
+   await p.clock.runFor(200);
+   const c=await p.evaluate(w=>bvnStockTrainingFightEvidence.rows.find(r=>r.world>w&&r.contact?.kind==="block"),stamp);
+   assert(c,"zero HP front guard must still block");assert.equal(c.p1.frame,833);assert.equal(c.p2.frame,132);
+   assert.equal(c.fx?.source,571);assert.equal(c.contact.guardFx.soundId,14);return c.contact;
+  }
+  const start=(await p.evaluate(()=>__guardVoices)).length;
+  const zero=await jab();assert.deepEqual([zero.hpBefore,zero.hpAfter,zero.hpLost],[0,0,0]);
+  await w(r=>r.p1.hp===1000&&r.p2Mode==="idle"&&!r.p1.defenseHiting);
+  assert.equal((await read()).p1.frame,833);
+  const full=await jab();assert.deepEqual([full.hpBefore,full.hpAfter,full.hpLost],[1000,999,1]);
+  assert.deepEqual((await p.evaluate(()=>__guardVoices)).slice(start).filter(id=>id===14),[14,14]);
+  await p.keyboard.up("s");await w(r=>r.p1.hp===1000&&r.p1.pose==="idle");
+  console.log(JSON.stringify({zeroGuard:true,zero:[zero.hpBefore,zero.hpAfter],afterRecovery:[full.hpBefore,full.hpAfter],effect:571,sounds:[14,14]}));return;
+ }
  if(!transformed&&process.env.BVN_RUKIA_ZERO_WANKAI==="1"){
   for(let i=0;i<50&&(await read()).p1.pose!=="idle";i++)await p.clock.runFor(20);
   const base=await read();assert.equal(base.p1.hp,0);assert.equal(base.p1.pose,"idle");

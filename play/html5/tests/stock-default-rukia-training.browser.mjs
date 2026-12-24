@@ -58,7 +58,7 @@ async function run(){
   if(verifyJ1Break){
     const {recordBreakVoices}=await import("./helpers/verify-rukia-j1-break.mjs");await c.addInitScript(recordBreakVoices);
   }
-  if(verifyJ1Guard){
+  if(verifyJ1Guard||process.env.BVN_RUKIA_ZERO_GUARD==="1"){
     const {recordGuardVoices}=await import("./helpers/verify-rukia-j1-guard.mjs");await c.addInitScript(recordGuardVoices);
   }
   if(verifyDownU||verifyDownUZero){

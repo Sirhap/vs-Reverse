@@ -70,17 +70,18 @@ function lab(p1,fields){
 
 // The only low-HP permission is this synchronous, owned Mode40 pair. Neither
 // a mode number nor a copied public receipt can grant it to another resolver.
-const trainingPairs=freeze({throw:new WeakMap(),"super-bisha":new WeakMap(),"air-bisha":new WeakMap(),"ground-bisha":new WeakMap(),j1:new WeakMap(),"down-u":new WeakMap()});
+const trainingPairs=freeze({throw:new WeakMap(),"super-bisha":new WeakMap(),"air-bisha":new WeakMap(),"ground-bisha":new WeakMap(),j1:new WeakMap(),"down-u":new WeakMap(),"incoming-guard":new WeakMap()});
 const matchesPair=(map,a,v)=>map.has(a)&&map.get(a)===v;
 export const isStockRukiaMode40ThrowPair=(a,v)=>matchesPair(trainingPairs.throw,a,v);
 export const isStockRukiaMode40SuperBishaPair=(a,v)=>matchesPair(trainingPairs["super-bisha"],a,v);
 export const isStockRukiaMode40AirBishaPair=(a,v)=>matchesPair(trainingPairs["air-bisha"],a,v);
 export const isStockRukiaMode40BishaPair=(a,v)=>matchesPair(trainingPairs["ground-bisha"],a,v);
 export const isStockRukiaMode40J1Pair=(a,v)=>matchesPair(trainingPairs.j1,a,v);
+export const isStockRukiaMode40IncomingGuardPair=(a,v)=>matchesPair(trainingPairs["incoming-guard"],a,v);
 export const isStockRukiaMode40DownUPair=(a,v)=>matchesPair(trainingPairs["down-u"],a,v);
 function resolveForMatch(old,move,a,v,run){
-  const allowed=move==="throw"?old.allowThrows:move==="j1"?old.allowMode40J1Hp:move==="super-bisha"?old.allowSuperBisha:move==="air-bisha"?old.allowAirBisha:move==="ground-bisha"?old.allowGroundBisha:move==="down-u"&&old.allowMode40DownUHp;
-  if(!allowed||!old.restore||v.hp>(move==="throw"?150:move==="super-bisha"?450:move==="air-bisha"?240:move==="ground-bisha"?280:30))return run();
+  const allowed=move==="throw"?old.allowThrows:move==="j1"?old.allowMode40J1Hp:move==="incoming-guard"?old.allowGuard:move==="super-bisha"?old.allowSuperBisha:move==="air-bisha"?old.allowAirBisha:move==="ground-bisha"?old.allowGroundBisha:move==="down-u"&&old.allowMode40DownUHp;
+  if(!allowed||!old.restore||v.hp>(move==="incoming-guard"?1:move==="throw"?150:move==="super-bisha"?450:move==="air-bisha"?240:move==="ground-bisha"?280:30))return run();
   const pairs=trainingPairs[move];pairs.set(a,v);
   try{return run();}finally{pairs.delete(a);}
 }
@@ -314,7 +315,7 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
           justDefenseFrames:p1GuardGrace,movingDownJ:movingGuard||movingForSuper,guardFacing:!!in1.left===!!in1.right?p1.facing:in1.left?-1:1});
         p1Mode="guard";p1Warm=false;
       }
-      const next=stepStockRukiaGuardPose(p1,{animation,down:in1.down===true,enabled,camera});
+      const next=stepStockRukiaGuardPose(p1,{animation,down:in1.down===true,enabled,camera,hp:p1Hp});
       p1=next.state;events.push(...next.events.map(e=>event(e.type,1,e)));
       p1Energy=p1.energy;p1Overload=!!p1.energyOverLoad;p1EnergyCooldown=p1.energyCooldown;p1Qi=p1.qi;p1GuardGrace=p1.justDefenseFrames;
       if(p1.pose==="idle"){
@@ -616,7 +617,7 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
         applyFormMotion(enterStockRukiaShikaiHurt(p1,hit),"shikai");
       }
     }else if(p2Mode==="j1"&&p1Mode==="guard"){
-      const block=resolveStockRukiaGuardPoseContact(p2,p1,{animation,down:enabled&&in1.down===true});
+      const block=resolveForMatch(old,"incoming-guard",p2,p1,()=>resolveStockRukiaGuardPoseContact(p2,p1,{animation,down:enabled&&in1.down===true}));
       if(block){
         p1=applyStockRukiaGuardPoseContact(p1,block);
         contact=freeze({...block,attackerSeat:2,targetSeat:1});
