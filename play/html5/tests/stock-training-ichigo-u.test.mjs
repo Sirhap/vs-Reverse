@@ -218,3 +218,43 @@ test("Soul Society upper roof hits fall through both independently authored edge
   assert(targetGround);
   assert.equal(admitIchigoGroundUHit(shot,targetGround,owner,c),null);
 });
+
+test("Sword Tomb stable physical walls take the real one-contact projectile, and its empty boundary naturally removes",()=>{
+  const sword=JSON.parse(readFileSync(new URL("../assets/jianchang/stage.json",import.meta.url))).geometry;
+  assert.deepEqual(sword.floors,[]);assert.equal(sword.playerBottom,554);
+  for(const facing of [-1,1]){
+    const x=facing===1?sword.right-10:sword.left+10;
+    const a={...createLocalStockActor("naruto",{x,y:554,facing:-facing,slot:"p2"}),qi:300,hpMax:1000,
+      isTouchBottom:true,isTouchSide:true,platformContact:null,gravity:4};
+    const target=groundedNarutoGroundUTarget(a,sword,true,true,true);
+    assert(target);
+    assert.equal(groundedNarutoGroundUTarget({...a,x:500},sword,true,true,true),null);
+    assert.equal(groundedNarutoGroundUTarget({...a,vecX:1},sword,true,true,true),null);
+    const owner=createLocalStockActor("ichigo",{x:x-70*facing,y:554,facing,slot:"p1"});
+    const c={mode:40,actionEnabled:true,animation:true,stage:sword};
+    const shot=advanceStockGroundProjectile(createStockGroundProjectile(STOCK_ICHIGO_GROUND_U.projectile,owner,"wall"+facing),c);
+    const found=admitIchigoGroundUHit(shot,target,owner,c);
+    assert(found);
+    assert.equal(found.hit.hpAfter,920);
+    assert.equal(found.hit.hurtVelocity.x,3*facing);
+    let impacted=found.projectile;
+    const hitX=impacted.x;
+    for(let i=0;i<2;i++){
+      impacted=advanceStockGroundProjectile(impacted,c);
+      assert.equal(impacted.x,hitX);
+    }
+    assert.equal(advanceStockGroundProjectile(impacted,c),null);
+    let reaction=beginStockNarutoGroundUFly(target,found.hit),land;
+    for(let i=0;i<180&&reaction.state.phase!=="idle";i++){
+      const r=stepStockNarutoGroundUFly(reaction.state,{animation:i%2===0});
+      if(r.receipt.events.some(e=>e.type==="fly-land"))land=r.state;
+      reaction=r;
+    }
+    assert.equal(land.y,554);assert.equal(land.x,x+1.5*facing);
+    assert.equal(reaction.state.phase,"idle");assert.equal(reaction.state.hp,920);assert.equal(reaction.state.y,554);
+    const away={...owner,x,facing}; // outward projectile origin already outside ±20
+    const gone=advanceStockGroundProjectile(createStockGroundProjectile(STOCK_ICHIGO_GROUND_U.projectile,away,"exit"+facing),c);
+    assert.equal(gone,null);
+    assert.equal(groundedNarutoGroundUTarget({...a,y:440,grounded:false,inAir:true},sword,true,true,true),null);
+  }
+});

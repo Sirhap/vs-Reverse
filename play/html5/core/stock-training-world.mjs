@@ -4,6 +4,7 @@ import {isVerifiedOriginalStockAirJumpFx} from "./original-stock-ground-jump-fx.
 import {isVerifiedOriginalMode22IchigoGroundU} from "./original-mode22-ichigo-ground-u.mjs";
 import {isVerifiedOriginalIchigoGroundUFloorMedia} from "./original-ichigo-ground-u-floor-media.mjs";
 import {stepIchigoGroundProjectiles} from "./local-ichigo-ground-u.mjs";
+import {isVerifiedOriginalMode40JianchangPack} from "./original-mode40-jianchang-resources.mjs";
 import {isVerifiedOriginalMode40LiuhunjiePack} from "./original-mode40-liuhunjie-resources.mjs";
 import {isVerifiedOriginalMode40MuyecunPack} from "./original-mode40-muyecun-resources.mjs";
 import {isVerifiedOriginalMode40SenlinPack} from "./original-mode40-senlin-resources.mjs";
@@ -36,7 +37,7 @@ const groundUCapabilities=freeze({...capabilities,p1:freeze([...capabilities.p1,
 const groundUHooks=freeze({...hooks,stepActor:makeLocalStockStep({narutoJ,capabilities:groundUCapabilities}),
   stepGroundProjectiles:(...args)=>stepIchigoGroundProjectiles(...args,{mainFloor:true})});
 export const hasTrainingIchigoGroundU=resources=>isVerifiedStockBattleResources(resources)&&resources.mode===40&&
-  (resources.map.stage===XIANSHI_STAGE||isVerifiedOriginalMode40SenlinPack(resources.map)||isVerifiedOriginalMode40MuyecunPack(resources.map)||isVerifiedOriginalMode40LiuhunjiePack(resources.map))&&!resources.sai&&!resources.tenten&&isVerifiedOriginalMode22IchigoGroundU(resources.p1.ichigoGroundU)&&
+  (resources.map.stage===XIANSHI_STAGE||isVerifiedOriginalMode40SenlinPack(resources.map)||isVerifiedOriginalMode40MuyecunPack(resources.map)||isVerifiedOriginalMode40LiuhunjiePack(resources.map)||isVerifiedOriginalMode40JianchangPack(resources.map))&&!resources.sai&&!resources.tenten&&isVerifiedOriginalMode22IchigoGroundU(resources.p1.ichigoGroundU)&&
   isVerifiedOriginalIchigoGroundUFloorMedia(resources.p1.ichigoGroundU.floor);
 const dashCapabilities=freeze({
   1:freeze({...capabilities,p1:freeze([...capabilities.p1,"ground-dash"])}),

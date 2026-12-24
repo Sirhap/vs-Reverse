@@ -32,9 +32,15 @@ export function groundedNarutoGroundUTarget(actor,stage,mainFloor=false,animatio
   const warmHurt=training&&actor?.active==="hurt"&&actor.actionState===21&&actor.actionLabel==="被打"&&
     actor.pose==="hurt"&&actor.frame===actor.cachedBodyFrame&&actor.frame>=1034&&actor.frame<=1040;
   const ordinary=actor?.active==="move"&&actor.actionState===0&&supportedPose(actor,mainFloor,animation);
-  if((stage!==XIANSHI_STAGE&&!(training&&["senlin","muyecun","liuhunjie"].includes(stage?.id)))||actor?.id!=="naruto"||actor.slot!=="p2"||(!ordinary&&!warmHurt)||
+  // At a stable physical Sword Tomb wall, FighterMcCtrler.beHit checks
+  // BaseGameSprite owner before wall recoil. #107's owner here is Bullet;
+  // Bullet.hit exhausts its sole contact, so its hit state renders stopped.
+  const swordWall=training&&stage?.id==="jianchang"&&actor?.pose==="idle"&&actor.frame===1&&
+    actor.vecX===0&&actor.vecY===0&&(actor.x===stage.left+10||actor.x===stage.right-10);
+
+  if((stage!==XIANSHI_STAGE&&!(training&&["senlin","muyecun","liuhunjie","jianchang"].includes(stage?.id)))||actor?.id!=="naruto"||actor.slot!=="p2"||(!ordinary&&!warmHurt)||
     !actor.grounded||actor.inAir||!actor.alive||(actor.facing!==-1&&(!mainFloor||actor.facing!==1))||
-    (training?!isTrainingIchigoGroundFloor(actor,stage):actor.y!==stage.playerBottom||(mainFloor?!(actor.x>stage.floors[0].xTo&&actor.x<stage.floors[1].xFrom):actor.x!==stage.p2pos.x))||actor.isTouchSide||actor.steelBody||actor.defenseActive||actor.hurtOverride||
+    (training?!isTrainingIchigoGroundFloor(actor,stage):actor.y!==stage.playerBottom||(mainFloor?!(actor.x>stage.floors[0].xTo&&actor.x<stage.floors[1].xFrom):actor.x!==stage.p2pos.x))||(actor.isTouchSide&&!swordWall)||actor.steelBody||actor.defenseActive||actor.hurtOverride||
     // Current Level-6 neutral controller cannot choose an original super.
     // Do not mint an unsupported 100-Qi CPU hit. Mode40 starts with a
     // full 300-Qi human meter and applies the original fighter clamp.
