@@ -1,0 +1,12 @@
+import {createBaseRivalMedia} from "./original-base-rival-media.mjs";
+const core=createBaseRivalMedia("juggo",505,Object.freeze({
+ motion:"8dd6f18b6ebd9d39c983805f734fedd66a1b3247d7319518c8fd52f377aebb75",
+ j1:"d9aca48eaf9bbf2fdf98012a6f1c521cb28c2613f8805be7519ff62908223b7e",
+ encounter:"6a5950dd30ac7cbdba0d6c1d82349e8323bdf8b13daaeed0010a96870d863aaa",
+}));
+export const loadOriginalJuggoMotion=opts=>core.load("motion",opts);
+export const loadOriginalJuggoFirstJ=opts=>core.load("j1",opts);
+export const loadOriginalJuggoEncounter=opts=>core.load("encounter",opts);
+export const isOriginalJuggoMotion=pack=>core.is("motion",pack);
+export const isOriginalJuggoFirstJ=pack=>core.is("j1",pack);
+export const isOriginalJuggoEncounter=pack=>core.is("encounter",pack);
