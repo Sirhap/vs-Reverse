@@ -18,9 +18,9 @@ try{
   AudioBufferSourceNode.prototype.stop=function(...a){if(this.loop)window.arcSound.push(["stop",this.buffer.sampleRate,this.buffer.length]);return stop.apply(this,a);};
  });
  if(process.env.BVN_ARCADE_NEXT_DRAW!=null)await c.addInitScript(roll=>{const random=Math.random;Math.random=()=>Error().stack.includes("advanceStockArcadeStage")&&Error().stack.includes("initSingle")?roll:random();},Number(process.env.BVN_ARCADE_NEXT_DRAW));
- if(["p1","cpu","dash","direction-j","walk-time","j-chain","ground-u","ground-u-ko","j-u","walk-u","guard"].includes(process.env.BVN_FOREST_TRIAL))await c.addInitScript(kind=>{const prev=Math.random;let force=kind==="dash",gtick=-1,roll=0;Math.random=()=>{if(!Error().stack.includes("sampleArcadeForestNeutral"))return prev();if(force){force=false;return 0;}
+ if(["p1","cpu","dash","direction-j","walk-time","j-chain","ground-u","ground-u-ko","j-u","walk-u","guard","guard-break"].includes(process.env.BVN_FOREST_TRIAL))await c.addInitScript(kind=>{const prev=Math.random;let force=kind==="dash",gtick=-1,roll=0;Math.random=()=>{if(!Error().stack.includes("sampleArcadeForestNeutral"))return prev();if(force){force=false;return 0;}
    const g=window.bvnStockForestIntro?.ground;
-   if(kind==="guard"&&g?.p1.defenseActive&&!g.contacts.length&&["idle","walk"].includes(g.p2.pose)&&Math.abs(g.p1.x-g.p2.x)<92){if(gtick!==g.tick){gtick=g.tick;roll=0;}return ++roll===2?.04:.95;}
+   if((kind==="guard"||kind==="guard-break")&&g?.p1.defenseActive&&(kind==="guard-break"||!g.contacts.length)&&["idle","walk"].includes(g.p2.pose)&&Math.abs(g.p1.x-g.p2.x)<92){if(gtick!==g.tick){gtick=g.tick;roll=0;}return ++roll===2?.04:.95;}
    return kind==="cpu"&&g&&["idle","walk"].includes(g.p2.pose)&&Math.abs(g.p1.x-g.p2.x)<92?.04:.95;};},process.env.BVN_FOREST_TRIAL);
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,a:window.bvnStockArcadeEvidence,s:window.bvnCharacterSelectEvidence,notice:document.querySelector("#asset-status").textContent}));
  async function wait(f,why){for(let i=0;i<1000;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(f(w))return w;await p.clock.runFor(20);await sleep(3);}const w=await read();throw Error(why+" "+JSON.stringify({t:w.t?.phase,a:w.a,s:w.s?.phase,notice:w.notice}));}
@@ -40,6 +40,10 @@ try{
   const forestTrial=process.env.BVN_FOREST_TRIAL;if(forestTrial){
    if(forestTrial==="guard"){
      const {verifyArcadeGuard}=await import("./helpers/arcade-guard.mjs");await verifyArcadeGuard(p,"bvnStockForestIntro");
+     forestTrialCompleted=true;return wait(w=>w.a.phase==="forest-combat-boundary","later forest unsupported K boundary");
+   }
+   if(forestTrial==="guard-break"){
+     const {verifyArcadeGuardBreak}=await import("./helpers/arcade-guard-break.mjs");await verifyArcadeGuardBreak(p,"bvnStockForestIntro");
      forestTrialCompleted=true;return wait(w=>w.a.phase==="forest-combat-boundary","later forest unsupported K boundary");
    }
    if(forestTrial==="walk-u"){
@@ -153,7 +157,7 @@ try{
    if(trial==="walk-time")await p.evaluate(()=>localStorage.setItem("bvn33-native-fight-time","30"));
    if(trial!=="natural-dash"&&(trial||seriesTrial))await p.evaluate(t=>{const normal=Math.random;let force=t==="dash",gtick=-1,roll=0,forcedCatch=false;Math.random=()=>{const stack=Error().stack;if(!stack.includes("stock-arcade-candidate-ai")||stack.includes("sampleArcadeForestNeutral"))return normal();
      const g=window.bvnStockCandidateIntro?.ground;if(force){force=false;return 0;}
-     if((t==="guard"||t==="guard-catch-far")&&g?.p1.defenseActive&&!g.contacts.length&&["idle","walk"].includes(g.p2.pose)){
+     if((t==="guard"||t==="guard-catch-far"||t==="guard-break")&&g?.p1.defenseActive&&(t==="guard-break"||!g.contacts.length)&&["idle","walk"].includes(g.p2.pose)){
        if(gtick!==g.tick){gtick=g.tick;roll=0;}const draw=++roll,dx=Math.abs(g.p1.x-g.p2.x);
        if(t==="guard-catch-far"&&!forcedCatch&&g.p2.pose==="walk"&&dx>150&&draw===6){forcedCatch=true;return .09;}
        return dx<92&&draw===2?.04:.95;
@@ -303,7 +307,10 @@ try{
       const name=mission.p2.fighter==="sasuke"?"sasuke.mp3":"naruto.mp3";
       assert.deepEqual(r[5].tracks.map(t=>[t.id,t.url,t.rate]),[["ichigo","assets/bgm/ichigo.mp3",1],[mission.p2.fighter,"assets/bgm/"+name,mission.p2.fighter==="sakura"?.7:1],["map","assets/bgm/village.mp3",1]]);
       assert.equal(w.a.mission.index,0);assert.equal(w.a.loaded.jobs,6);assert.equal(w.a.series,null);
-      if(trial==="guard"||trial==="guard-catch-far"){
+      if(trial==="guard-break"){
+        const {verifyArcadeGuardBreak}=await import("./helpers/arcade-guard-break.mjs");await verifyArcadeGuardBreak(p,"bvnStockCandidateIntro");
+        w=await wait(w=>w.a.phase==="candidate-combat-boundary","later village unsupported K boundary");
+      }else if(trial==="guard"||trial==="guard-catch-far"){
         const {verifyArcadeGuard}=await import("./helpers/arcade-guard.mjs");await verifyArcadeGuard(p,"bvnStockCandidateIntro");
         w=await wait(w=>w.a.phase==="candidate-combat-boundary","later village unsupported K boundary");
       }else if(trial==="walk-u"){

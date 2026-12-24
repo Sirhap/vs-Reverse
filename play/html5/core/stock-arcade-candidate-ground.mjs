@@ -27,7 +27,7 @@ import {findOriginalFirstJCell} from "./original-first-j-pack.mjs";
 import {findOriginalLocal2pCell} from "./original-local-2p-pack.mjs";
 import {findOriginalWalkCell} from "./original-walk-pack.mjs";
 const f=Object.freeze, flat=r=>r?{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top}:null;
-const compact=a=>({id:a.id,x:a.x,y:a.y,frame:a.frame,child:a.child,pose:a.pose,hp:a.hp,qi:a.qi,energy:a.energy,cross:!!a.isCross,hittable:a.isAllowBeHit,facing:a.facing,age:a.age??0,hitGap:a.hitGap,...(a.active==="guard"?{defenseActive:a.defenseActive,guardHold:a.defenseHold,energyCooldown:a.energyCooldown,vecX:a.vecX,dampingX:a.dampingX}:{})});
+const compact=a=>({id:a.id,x:a.x,y:a.y,frame:a.frame,child:a.child,pose:a.pose,hp:a.hp,qi:a.qi,energy:a.energy,cross:!!a.isCross,hittable:a.isAllowBeHit,facing:a.facing,age:a.age??0,hitGap:a.hitGap,...(a.active==="guard"?{defenseActive:a.defenseActive,guardHold:a.defenseHold,energyCooldown:a.energyCooldown,vecX:a.vecX,dampingX:a.dampingX}:a.hurt&&a.guardBreakHold!=null?{guardBreakHold:a.guardBreakHold,energyCooldown:a.energyCooldown,vecX:a.vecX,dampingX:a.dampingX}:{})});
 export function createArcadeCandidateGround({resources,receipts,cast,camera,clock,controls,context,getSfxGain,playBuffer,playCandidateBuffer,isCandidateVoiceBusy,koPack,resultPack,winnerArt,effect1,effect2,createFx,rng=Math.random}={}){
  const m=resources?.mission,forest=!!resources?.p2?.stageTwo,e=forest?resources.p2.stageTwo:resources?.p2?.candidate;
  if(!(forest?isOriginalArcadeSecondFighter(e,m?.p2.fighter)&&ownsStockBattleLoadingReceipts(resources,receipts):isStockArcadeCandidateFirstStage(m)&&isOriginalArcadeCandidateEntry(e,m.p2.fighter))||m.aiLevel!==1||!e.steps||!effect1||!effect2||typeof createFx!=="function"||
@@ -99,7 +99,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
    }else if(a.hurt){
      const r=a.hurt.step({worldRan:true,animation:anim,constrainedX:fixed.x});if(!r){reason="hurt-state";return a;}
      v={...v,...r,pose:r.actionState===21?"hurt":"idle",active:r.actionState===21?"hurt":"move",actionLabel:r.actionState===21?"被打":"站立"};
-     if(r.finished){a.hurt.retire();v.hurt=null;v.idleFacingTicks=1;}
+     if(r.finished){a.hurt.retire();v.hurt=null;delete v.guardBreakHold;v.idleFacingTicks=1;}
    }else if(i===1&&guard?.accepts(a,key,t)){
      if(key.attack||key.up||key.jump||key.skill||key.assist||key.dash){reason="guard-follow";return a;}
      v=guard.step(fixed,key,t);guardStepped=true;
@@ -164,13 +164,14 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
    const hit=one||two;if(!hit)return {p1:a,p2:b};
    const owner=one?a:b,victim=one?b:a,where=one?"p2":"p1";
    if(victim.active==="guard"){
-     const block=guard?.contact(victim,owner,hit);
+     const block=guard?.contact(victim,owner,hit,()=>(forest?beginArcadeForestHurt:beginArcadeCandidateHurt)({
+       resources,receipts,hit,entry:e,mission:m,victim,guardBreak:true,attacker:owner}));
      if(!block||block.boundary){reason="guard-break-or-chip";return {p1:a,p2:b};}
      if(!block.unblocked){
        const o={...owner,...(hit.recoil===null?{}:{vec2X:hit.recoil}),qi:Math.min(300,owner.qi+Math.min(15,hit.power*.17))};
-       const row={round:clock.snapshot().round,tick:t.outerTick,kind:"block",attacker:"p2",target:"p1",frame:hit.frame,hpAfter:block.actor.hp,
-         energyAfter:block.actor.energy,chip:block.receipt.hpBefore-block.actor.hp,hitType:2,hitCenter:block.center};
-       record(contacts,row,48);return {p1:block.actor,p2:o,freeze:3,contacts:[row]};
+       const row={round:clock.snapshot().round,tick:t.outerTick,kind:block.receipt.kind,attacker:"p2",target:"p1",frame:hit.frame,hpAfter:block.actor.hp,
+         energyAfter:block.actor.energy,chip:block.receipt.chip,...(block.receipt.kind==="guard-break"?{extraChip:block.receipt.extraChip}:{}),hitType:2,hitCenter:block.center};
+       record(contacts,row,48);return {p1:block.actor,p2:o,freeze:row.kind==="guard-break"?30:3,contacts:[row]};
      }
    }
    if(victim.pose==="dash")dash.interrupt(victim);
@@ -185,7 +186,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
    }
    const h=(forest?beginArcadeForestHurt:beginArcadeCandidateHurt)({resources,receipts,hit,entry:e,mission:m,victim});if(!h){reason="hurt-boundary";return {p1:a,p2:b};}
    victim.hurt?.retire();victim.strike?.retire();const r=h.read();
-   const v={...victim,...r,pose:"hurt",active:"hurt",actionLabel:"被打",strike:null,hurt:h,defending:false,defenseActive:false,isDefensing:false,defenseHiting:false,retainedGrant:victim.pose==="hurt"?victim.retainedGrant:victim.pose,retainedGrantFrame:victim.pose==="hurt"?victim.retainedGrantFrame:victim.frame,
+   const v={...victim,...r,guardBreakHold:undefined,pose:"hurt",active:"hurt",actionLabel:"被打",strike:null,hurt:h,defending:false,defenseActive:false,isDefensing:false,defenseHiting:false,retainedGrant:victim.pose==="hurt"?victim.retainedGrant:victim.pose,retainedGrantFrame:victim.pose==="hurt"?victim.retainedGrantFrame:victim.frame,
      qi:Math.min(300,victim.qi+Math.min(20,hit.power*.08))},o={...owner,...(hit.recoil===null?{}:{vec2X:hit.recoil}),qi:Math.min(300,owner.qi+Math.min(15,hit.power*.17))};
    if(one)score+=hit.power*(m.keyMode===0?1:.8);
    const row={round:clock.snapshot().round,tick:t.outerTick,wall:hit.wall,recoil:hit.recoil,attacker:owner.slot,target:where,frame:hit.frame,hpAfter:hit.hpAfter,hitType:hit.hitVO.hitType,
@@ -246,7 +247,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      if(contact?.row){record(contacts,contact.row,48);score+=(80+(contact.row.kind==="ko"?(contact.pair.p1.hp===contact.pair.p1.hpMax?20000:3000):0))*(m.keyMode===0?1:.8);}
      return contact?.pair??null;
    },continueOrdinaryTimeout:ordinaryTimeoutCohort,starting:round?.starting===true});
-   const hit=battle.contacts[0];for(let i=0;i<2;i++)fx[i].advance({animation:world.animation,contact:hit?.kind!=="block"&&hit?.hitType!==5&&hit?.attacker===(i?"p2":"p1")?hit:null});
+   const hit=battle.contacts[0];for(let i=0;i<2;i++)fx[i].advance({animation:world.animation,contact:!["block","guard-break"].includes(hit?.kind)&&hit?.hitType!==5&&hit?.attacker===(i?"p2":"p1")?hit:null});
    if(battle.phase==="time-over"){
      // Other motion remains unsupported; never settle an unresolved world.
      if(groundU?.targets().length||![battle.p1,battle.p2].every(a=>a.alive&&a.pose==="idle"&&!a.strike&&!a.hurt&&a.vecX===0&&!a.inAir)){reason="time-over";return;}
@@ -255,7 +256,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
    if(result)battle=result.afterWorld(battle,world,battle.tick>prev.tick,prev);
  },claim:()=>result?.claimArcadeSeries(),state:()=>battle,opponentArea:()=>body(battle.p2),camera:()=>result?.camera()??battle.camera,
  draw(ctx){dash?.drawShadows(ctx);for(const [i,a] of [battle.p1,battle.p2].entries())if(!drawActor(ctx,result?result.drawable(a,i,v=>v):a))throw Error("Candidate frame unavailable");groundU?.drawShots(ctx);groundU?.drawEffects(ctx);guard?.drawFx(ctx);dash?.drawDust(ctx);for(const a of fx)a.draw(ctx);ko?.drawWorld(ctx);},
- shakeY:()=>((groundU?.shakeY()??0)+(ko?.witness()?.source==="arcade-getsuga-fatal"?ko.shiftY():0)),shakeX:()=>ko?.witness()?.source==="arcade-getsuga-fatal"?ko.shiftX():0,beforeHud(ctx){groundU?.drawShine(ctx);ko?.drawShine(ctx);result?.paintCards();},afterHud(ctx){ko?.drawCard(ctx);result?.paintWinMarks();},overlay:()=>result?.paintOverlay(),
+ shakeY:()=>((groundU?.shakeY()??0)+(ko?.witness()?.source==="arcade-getsuga-fatal"?ko.shiftY():0)),shakeX:()=>((guard?.shiftX()??0)+(ko?.witness()?.source==="arcade-getsuga-fatal"?ko.shiftX():0)),beforeHud(ctx){groundU?.drawShine(ctx);ko?.drawShine(ctx);result?.paintCards();},afterHud(ctx){ko?.drawCard(ctx);result?.paintWinMarks();},overlay:()=>result?.paintOverlay(),
  read:()=>f({id:e.id,tick:battle.outerTick,round:clock.snapshot().round,phase:battle.phase,settle:result?.read()??null,score,reason,p1:compact(battle.p1),p2:compact(battle.p2),time:clock.snapshot().displayTime,
    guard:guard?.read()??null,groundU:groundU?.read()??null,dash:dash?.read()??null,contacts:[...contacts],steps:[...steps],decisions:[...decisions],effects:fx.map(x=>x.witness()),freeze:battle.freeze}),reason:()=>reason,dispose(){closed=true;foot.dispose();ko?.reset();koPack.audio.destroy();resultPack.dispose();}});
 }
