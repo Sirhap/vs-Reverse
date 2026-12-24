@@ -145,7 +145,9 @@ export function createLocalStockKonRuntime(actorPack,audioPack,effectPack=null,{
       }
     },
     mapVisible:()=>!kon?.cinematic,
-    witness:()=>Object.freeze({verified:true,fzqi,frame:kon?.frame??null,visible:kon?.visible??false,
+    // Source Assister.constructor/removeSelf set isAlive=false; goFight
+    // only sets isAttacking. Kon F15/F30/F67/F69 never sets isAlive.
+    witness:()=>Object.freeze({verified:true,sourceAlive:false,fzqi,frame:kon?.frame??null,visible:kon?.visible??false,
       x:kon?.x??null,y:kon?.y??null,direct:kon?.direct??null,black:!!kon?.cinematic,paused:!!kon?.cinematic,
       hitActive:!!kon?.hitActive,attacking:!!kon?.attacking,hit:lastHit,buff,
       visualEffects:Object.freeze(effects.map(e=>Object.freeze({kind:e.kind,frame:Math.max(1,e.age),x:e.x,y:e.y}))),

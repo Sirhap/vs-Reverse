@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {writeFile} from "node:fs/promises";
 import {withDefaultCpuFight} from "./helpers/default-cpu-fight.mjs";
 
-const overlap=process.env.BVN_CPU_GARRA_OVERLAP==="1",exit=process.env.BVN_CPU_GARRA_EXIT==="1",missing=process.env.BVN_CPU_GARRA_MISSING;
+const konFilter=process.env.BVN_CPU_KON_TARGET==="1",overlap=process.env.BVN_CPU_GARRA_OVERLAP==="1",exit=process.env.BVN_CPU_GARRA_EXIT==="1",missing=process.env.BVN_CPU_GARRA_MISSING;
 const required={actor:"garra-assist/actor.png",child:"garra-assist/attacker.png",audio:"garra-audio/garra-root-43.wav",hit:"garra-hit-audio/garra-type5-hit.wav"};
 if(missing)assert(Object.hasOwn(required,missing));
 let blocked=0;
@@ -27,18 +27,18 @@ await withDefaultCpuFight(async({p,errors,until:untilScene})=>{
   await until(r=>r.cpu?.lastDecision?.assist?.threshold===0,"Native neutral must not request assistance",100);
   // Sustain the native ground S; restart the physical stance farther away if
   // the CPU approaches into a competing catch/ordinary-contact cohort.
-  async function guardRequest(predicate,label,limit=650){
+  async function guardRequest(predicate,label,limit=650,stop=null){
     let holding=false;
     try{
       for(let i=0;i<limit;i++){
-        const found=seen.find(predicate);if(found)return found;
+        const found=seen.find(predicate);if(found)return found;if(stop?.(seen.at(-1)))return null;
         if(!holding){await p.keyboard.down("s");holding=true;}
         await advance(33);
         const last=seen.at(-1),matched=seen.find(predicate);
-        if(matched)return matched;
+        if(matched)return matched;if(stop?.(last))return null;
         // A distinct source guard trial after close combat or a low energy
         // interval, without moving an actor by modifying the model.
-        if(i%5===4&&last&&!last.garra?.visible&&last.p1.hp>50&&Math.abs(last.p2.x-last.p1.x)<80){
+        if(!konFilter&&i%5===4&&last&&!last.garra?.visible&&last.p1.hp>50&&Math.abs(last.p2.x-last.p1.x)<80){
           await p.keyboard.up("s");holding=false;
           const axis=last.p2.x>last.p1.x?"a":"d";
           await p.keyboard.down(axis);await advance(310);await p.keyboard.up(axis);
@@ -49,8 +49,47 @@ await withDefaultCpuFight(async({p,errors,until:untilScene})=>{
     const decisions=seen.filter(r=>r.cpu?.lastDecision?.tick===r.tick&&r.cpu.lastDecision.assist);
     throw Error(label+": "+JSON.stringify({last:seen.at(-1)?.tick,guardDecisions:decisions.filter(r=>r.cpu.lastDecision.assist.threshold===.5).length,
       passed:decisions.filter(r=>r.cpu.lastDecision.assist.passed).length,
-      requested:decisions.filter(r=>r.cpu.lastDecision.assist.requested).map(r=>[r.tick,r.cpu.lastDecision.assist.fzqi]),
+      requested:decisions.filter(r=>r.cpu.lastDecision.assist.requested).map(r=>[r.tick,r.cpu.lastDecision.assist.fzqi,r.kon?.frame,r.kon?.visible,r.kon?.attacking]),
       positions:seen.slice(-5).map(r=>[r.p1.x,r.p2.x,r.p1.hp,r.garra?.fzqi])}));
+  }
+  if(konFilter){
+    // Physical P1 Kon first. The visible Assister is not an alive member
+    // of TeamVO.getAliveChildren, so source AI still targets only Ichigo.
+    const decisionAt=r=>r.cpu?.lastDecision?.tick===r.tick?r.cpu.lastDecision:null;
+    await p.keyboard.down("o");
+    const konBorn=await until(r=>ev(r,"kon","kon-summon"),"Kon real player summon");
+    await p.keyboard.up("o");
+    assert(konBorn.kon.visible&&!konBorn.kon.sourceAlive);
+    const filtered=r=>r.tick>=konBorn.tick&&r.kon.visible&&
+      decisionAt(r)?.targetFilter?.konVisibleButNotAlive===true;
+    const neutral=await until(r=>filtered(r)&&r.kon.attacking&&decisionAt(r).assist?.threshold===0,"Attacking Kon absent from neutral CPU targets");
+    const n=decisionAt(neutral);
+    assert.deepEqual(n.targetFilter,{target:"ichigo",konVisibleButNotAlive:true,otherTargets:0});
+    assert(!n.assist.passed&&!n.assist.requested&&!n.commands.down);
+    const neutralDraws=n.jump.draws.filter(x=>x.id.includes("defense"));
+    assert.deepEqual(neutralDraws.map(x=>[x.id,x.threshold,x.passed]),[["defense",0,false]]);
+    assert(!neutral.p2.guarding);
+    const spawned=await guardRequest(r=>r.tick>konBorn.tick&&r.kon.visible&&!!ev(r,"garra","garra-summon"),
+      "Alive-filtered Kon must not block source guard-triggered Garra",300,r=>r?.tick>konBorn.tick&&!r.kon.visible);
+    assert(spawned,"Natural CPU request did not occur in this one live Kon trial");
+    const prior=seen.filter(r=>r.tick<=spawned.tick&&filtered(r)&&decisionAt(r).assist?.requested&&decisionAt(r).assist.meterReady).at(-1);
+    assert(prior,"No source guard-target draw with the active nonalive Kon");
+    const d=decisionAt(prior);
+    assert.equal(d.targetFilter.otherTargets,0);assert.equal(d.assist.threshold,.5);
+    assert(d.assist.value<.05&&d.assist.passed);
+    assert.deepEqual(d.jump.draws.filter(x=>x.id.includes("defense")).map(x=>[x.id,x.threshold,x.passed]),[["defense",0,false]]);
+    assert.deepEqual([ev(spawned,"garra","garra-summon").fzqiBefore,ev(spawned,"garra","garra-summon").fzqiAfter],[100,0]);
+    assert(spawned.kon.visible&&spawned.garra.visible&&spawned.garra.fzqi<=.2);
+    if(process.env.BVN_CPU_GARRA_SHOT)await writeFile(process.env.BVN_CPU_GARRA_SHOT,await p.screenshot(),{flag:"wx"});
+    const done=await until(r=>r.tick>spawned.tick&&!r.kon.visible&&!r.garra.visible,"Both independently retired");
+    assert.equal(done.kon.frame,101);assert.equal(done.garra.frame,84);
+    const proof=await p.evaluate(()=>window.__cpuGarraProof);
+    assert(proof.cells.some(c=>c.startsWith("187/"))&&proof.cells.some(c=>c.startsWith("62/")));
+    assert(proof.cues.some(c=>c[0]===62&&c[1]==="running")&&proof.cues.some(c=>c[0]===27&&c[1]==="running"));
+    assert(seen.every(r=>!r.p2HumanInput));
+    console.log(JSON.stringify({mode:22,defaultEntry:true,konFirst:true,sourceAlive:false,otherTargets:0,
+      neutralAssist:0,neutralDefense:0,guardAssist:d.assist.threshold,roll:d.assist.value,
+      noExtraDefenseDraw:true,cpuGarraWithExistingKon:true,konFrame:spawned.kon.frame,konAttacking:spawned.kon.attacking,konExit:101,garraExit:84,drawnCells:proof.cells.length}));return;
   }
   const summon=await guardRequest(r=>!!ev(r,"garra","garra-summon"),"No native CPU Garra summon");
   const decision=seen.filter(r=>r.tick<=summon.tick&&r.cpu?.lastDecision?.assist?.requested&&r.cpu.lastDecision.assist.meterReady).at(-1);

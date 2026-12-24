@@ -337,9 +337,15 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
         const buff=assist?.buff;
         const unassisted=!assist?.visible&&!assist?.attacking&&!otherAssist?.visible&&!otherAssist?.child?.active&&
           !(buff?.ownerId==="p1"&&!buff.finished&&buff.remaining>0&&buff.attackRate!==1);
-        const opposing=kon?.witness();
+        const opposing=kon?.witness(),opposingAssisterPresent=!!(opposing?.visible||opposing?.attacking);
+        // FighterMain.getTargets concatenates TeamVO.getAliveChildren. A
+        // visible Kon is an Assister with isAlive=false, hence is not an
+        // additional AI target. Preserve the real extra-target boundary for
+        // projectile/unknown members until separately admitted.
+        const konExcluded=opposingAssisterPresent&&opposing.sourceAlive===false;
+        const opposingActive=(opposingAssisterPresent&&!konExcluded)||!!battle.ichigoGroundShots?.some(s=>s.phase!=="removed");
         cpu.afterWorld(battle,previous,cpuEnabled,unassisted,Boolean(zhaoReady&&unassisted&&zhaoReady(battle.p1)),
-          initialCpu&&garra?{opposingActive:!!(opposing?.visible||opposing?.attacking||battle.ichigoGroundShots?.some(s=>s.phase!=="removed")),fzqi:garra.witness().fzqi}:null);
+          initialCpu&&garra?{opposingActive,konExcluded,fzqi:garra.witness().fzqi}:null);
       }
       if(zhao3&&battle.tick!==previous.tick&&battle.p1.zhao3Events?.some(e=>e.type==="victim-voice"))
         zhao3.audio.play(2);

@@ -28,6 +28,6 @@
 - F16 黑幕、F38 恢复，F44 #50 沙子锁定当时目标 X，P1 释放守势后原版子体 F7 真实 Type5 命中 50 点；F30/84 子体/根分别独立移除。实际 Canvas 源图格、6 个原版音频启动均验证。另一次自然 CPU 请求在 FZ19.6 或26被本人量槽拒绝，无新召唤；P1 自己的配置魂仍能由真实 O 召唤。
 - 另一次 CPU Garra 已存在时，P1 真实 O 召魂，双方同场实画图格 59 个、各自声音、Garra F84 与魂 F101 退出，魂独立加攻仍生效。活动 CPU Garra 期间暂停确认返回标题，3.5 秒无滞留世界 tick、援助音效或输入控件。
 - 实际 Mode22 选援加载路径分别阻断角色图、攻击子体图、根音效与命中音效，四次均在完成 3/6 后停在 P2 Garra 任务，未放行战斗或援助音效。
-- 已知边界：CPU 只接通无额外活跃对手的守势请求，抽样中的未实现后续动作如 catch/dash 独立标注 boundary，不假称复刻；其他活跃对侧目标时的完整 AI、守防/致死攻击、任意阵容和默认练习 P2 另验。
+- 已知边界：CPU 只接通无额外 alive 对手目标的守势请求（原版可见魂永不进入该 vector，双援真实正向触发见 MULTI-1），抽样中的未实现后续动作如 catch/dash 独立标注 boundary，不假称复刻；其他实际进入 target vector 的额外目标 AI、守防/致死攻击、任意阵容和默认练习 P2 另验。
 
 复核：本地预览 `node play/html5/tests/stock-default-cpu-garra.browser.mjs`；同脚本分别设置 `BVN_CPU_GARRA_OVERLAP=1`、`BVN_CPU_GARRA_EXIT=1` 及 `BVN_CPU_GARRA_MISSING=actor/child/audio/hit`。相关单测 38/38。

@@ -167,9 +167,9 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
         a.guardProfile===ICHIGO_GUARD_PROFILE&&guarded(a)&&a.frame===ICHIGO_GUARD_PROFILE.hold&&
         a.defenseActive===true&&a.canBeHit===true&&a.hitGap===0&&a.grounded===true&&
         a.y===570&&b.y===a.y&&a.renderX===a.x&&Number.isFinite(a.x)&&!a.isTouchSide&&!b.isTouchSide;
-      // The existing neutral oracle does not model the extra opposing
-      // Assister/Bullet draws in updateDefenseAI. Never reuse its no-target
-      // guard request while such an opposing object is published.
+      // Additional *alive* opposing targets can require extra
+      // updateDefenseAI draws. A source-excluded Assister is not such a
+      // target; the caller's TeamVO membership receipt distinguishes them.
       if(ordinaryAssist&&warmGuardTarget&&assistContext?.opposingActive===true){
         commands=idle;phase="unsupported-decision";
         lastDecision=Object.freeze({tick:state.outerTick,boundary:"additional-opposing-target",commands,
@@ -220,8 +220,10 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
       const assist=assistDraw?Object.freeze({threshold:assistDraw.threshold,value:assistDraw.value,passed:assistDraw.passed,
         requested:commands.assist===true,fzqi:assistContext.fzqi,meterReady:assistContext.fzqi>=100}):
         ordinaryAssist&&assistContext?.opposingActive===true?Object.freeze({boundary:"additional-opposing-target",requested:false}):null;
+      const targetFilter=ordinaryAssist&&assistContext?.konExcluded===true?Object.freeze({
+        target:"ichigo",konVisibleButNotAlive:true,otherTargets:assistContext.opposingActive===false?0:null}):null;
       lastDecision=sampled?Object.freeze({tick:state.outerTick,boundary:sampled.boundary,commands,
-        ...(jump?{jump}:{}),...(attack?{attack}:{}),...(assist?{assist}:{})}):null;
+        ...(jump?{jump}:{}),...(attack?{attack}:{}),...(assist?{assist}:{}),...(targetFilter?{targetFilter}:{})}):null;
       if(sampled)moveFrame=sampled.nextMoveFrame;
     },
     read:()=>Object.freeze({scope:"bounded-live-neutral",phase,commandsUsed,contacts,lastDecision,
