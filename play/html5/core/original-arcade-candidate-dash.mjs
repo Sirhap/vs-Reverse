@@ -4,6 +4,7 @@ import {loadOriginalItachiDash,isOriginalItachiDash} from "./original-stock-itac
 import {loadOriginalKarinDash} from "./original-stock-karin.mjs";
 import {loadOriginalGroundDashClip} from "./stock-ground-dash-fx.mjs";
 const pins={
+ orochimaru:"0c361a2b073bc091e3367469947093f0f9699dd2093ab88214a2aa3cfb56fb8b",
  naruto_xianren:"91229ad3316702280d4c71e80806a7dc0191c05d359f94ece76d1df88838678b",
  juggo:"bb88abc79f87f255995522400686c2958b148fbc0bbf8725a26aa39b2cebea07",
  sasuke_xz:"0c88257119bd48482001400e736acc29722dd7f4753f25d5dd1bfa0df6a85a2e",
