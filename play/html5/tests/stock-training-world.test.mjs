@@ -110,3 +110,22 @@ for(const [attacker,target,expectedFrame,damage] of [
     assert.equal(f.state.battle.phase,"battle");
   });
 }
+
+test("held neutral Ichigo J uses F135 grant, true J2 overlap and no training stamina debit",()=>{
+  const f=fixture();
+  for(let i=0;i<31;i++)f.step([{right:true},{left:true}]);
+  f.step();
+  const contacts=[],entries=[];
+  for(let i=0;i<66;i++){
+    const {state,receipt}=f.step(i<30?[{attack:true},{}]:[]);
+    contacts.push(...receipt.contacts.map(c=>[c.id,c.sourceFrame,c.hpAfter]));
+    if(state.battle.p1.attackEvent)entries.push(state.battle.p1.attackEvent);
+    assert.equal(state.battle.p1.energy,100);
+    assert.equal(state.battle.p2.energy,100);
+    assert.equal(state.battle.p1.qi,300);
+    assert.equal(state.battle.p2.qi,300);
+  }
+  assert.deepEqual(entries,[127,144]);
+  assert.deepEqual(contacts,[["k1",131,960],["k2",148,910]]);
+  assert.equal(f.state.battle.p1.frame,1);
+});

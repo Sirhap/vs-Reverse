@@ -17,6 +17,7 @@ const cityRoute=process.env.BVN_CITY_ROUTE;
 const cityProof=cityRoute?await import("./helpers/training-city-journey.mjs"):null;
 const multiTouch=process.env.BVN_MOB_MULTI==="1";
 const lifecycleTest=process.env.BVN_MOB_LIFECYCLE==="1";
+const chainProof=process.env.BVN_ICHIGO_CHAIN==="1"?await import("./helpers/verify-training-ichigo-chain.mjs"):null;
 const viewport=process.env.BVN_MOB_PORTRAIT==="1"?{width:390,height:844}:{width:844,height:390};
 const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{
@@ -25,6 +26,7 @@ try{
   const p=await c.newPage(), errors=[];
   if(quality)await qualityProof.observeQuality(p);
   if(cityRoute)await p.addInitScript(cityProof.observeCityPaint);
+  if(chainProof)await p.addInitScript(chainProof.observeIchigoChain);
   p.on("pageerror",e=>errors.push(e.message));
   await p.addInitScript(()=>{
     const voices=[],proto=AudioBufferSourceNode.prototype,start=proto.start,stop=proto.stop;
@@ -253,6 +255,8 @@ try{
   if(lifecycleTest){
     const {verifyFightLifecycle}=await import("./helpers/verify-training-lifecycle.mjs");
     await verifyFightLifecycle(p,cdp,waitFight,born);assert.deepEqual(errors,[]);
+  }else if(chainProof){
+    assert(defaultEntry);await chainProof.verifyTrainingIchigoChain({p,cdp,waitFight,born});assert.deepEqual(errors,[]);
   }else if(cityRoute){
     await cityProof.verifyCityRoute({p,born,waitFight,route:cityRoute});assert.deepEqual(errors,[]);
   }else if(multiTouch){

@@ -11,6 +11,7 @@ import {paintStagePlanes} from "./stage-paint.mjs";
 import {findOriginalWalkCell} from "./original-walk-pack.mjs";
 import {findOriginalJumpCell} from "./original-jump-pack.mjs";
 import {findOriginalFirstJCell} from "./original-first-j-pack.mjs";
+import {findOriginalSecondJCell} from "./original-second-j-pack.mjs";
 import {findOriginalLocal2pCell} from "./original-local-2p-pack.mjs";
 import {createStockPracticeHudState,stepStockPracticeHudState} from "./stock-practice-hud-state.mjs";
 import {createStockMode40HudPainter} from "./stock-practice-hud-paint.mjs";
@@ -120,6 +121,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
           const reciprocal=(id==="naruto"&&timeline==="attack")||(id==="ichigo"&&timeline==="hurt");
           const [pack,find]=timeline==="dash"?[groundDash?.art,_p=>groundDash.find(_p,id,visualFrame)]:
             timeline==="guard"?[guardArt,_p=>findOriginalNarutoGuardCell(_p,visualFrame,childFrame)]:
+            timeline==="chain"?[p.chain,(_p)=>findOriginalSecondJCell(_p,id,visualFrame)]:
             timeline==="jump"?[p.jump,(_p)=>findOriginalJumpCell(_p,id,visualFrame,childFrame)]:
             reciprocal?[p.reciprocal,(_p)=>findOriginalLocal2pCell(_p,id,timeline,visualFrame,childFrame)]:
             ["attack","hurt"].includes(timeline)?[p.basic,(_p)=>findOriginalFirstJCell(_p,id,timeline,visualFrame,childFrame)]:
@@ -216,7 +218,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       if(!blocked){
         // Both authors' timeline swings run during actor animation, before
         // GameMainLogicCtrler checks either member of the opposing pair.
-        if(next.receipt.worldRan&&state.battle.p1.swingFrame===131)a1.play("swing");
+        if(next.receipt.worldRan&&[131,148].includes(state.battle.p1.swingFrame))a1.play("swing");
         if(next.receipt.worldRan&&state.battle.p2.swingFrame===132)a2.play("swing");
         fx1.advance({animation,contact:next.receipt.contacts.find(c=>c.attacker==="p1")});
         fx2.advance({animation,contact:next.receipt.contacts.find(c=>c.attacker==="p2")});

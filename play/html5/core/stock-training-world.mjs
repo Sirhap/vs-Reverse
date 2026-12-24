@@ -18,7 +18,7 @@ import {beginTrainingSaiWall,newTrainingSai,stepSaiVictim,stepSaiFall} from "./s
 const freeze=Object.freeze;
 const privateState=new WeakMap(),usedStates=new WeakSet(),usedBundles=new WeakSet(),konReceipts=new WeakMap(),garraReceipts=new WeakMap(),dashReceipts=new WeakMap();
 const capabilities=freeze({
-  p1:freeze(["walk","jump","ground-j1"]),
+  p1:freeze(["walk","jump","ground-j1","ground-j2"]),
   p2:freeze(["walk","jump","ground-j1"]),
 });
 const hooks=freeze({stepActor:makeLocalStockStep({narutoJ,capabilities}),pushBodies:pushLocalStockBodies,
