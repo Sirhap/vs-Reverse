@@ -1,4 +1,4 @@
-import {isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage,isStockArcadeWinnerFourthStage,isStockArcadeWinnerFifthStage} from "./stock-arcade-winner-flow.mjs";
+import {isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage,isStockArcadeWinnerFourthStage,isStockArcadeWinnerFifthStage,isStockArcadeWinnerSixthStage} from "./stock-arcade-winner-flow.mjs";
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
 // Result presentation needs the selected fighter's reaction media, not just a matching id.
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
@@ -13,10 +13,13 @@ import {isOriginalKarinReactions} from "./original-stock-karin.mjs";
 import {isOriginalSasukeXzEncounter} from "./original-stock-sasuke-xz.mjs";
 import {isOriginalJuggoEncounter} from "./original-stock-juggo.mjs";
 import {isOriginalItachiReactions} from "./original-stock-itachi.mjs";
-const guards={itachi:isOriginalItachiReactions,karin:isOriginalKarinReactions,sasuke_xz:isOriginalSasukeXzEncounter,juggo:isOriginalJuggoEncounter,gaara:isOriginalGaaraReactions,temari:isOriginalTemariEncounter,killerbee:isOriginalKillerbeeEncounter,lee:isOriginalLeeEncounter,kakashi:isOriginalKakashiEncounter,neji:isOriginalNejiReactions};
+import {isOriginalNarutoXianrenEncounter} from "./original-stock-naruto-xianren.mjs";
+import {isOriginalJiraiyaReactions} from "./original-stock-jiraiya.mjs";
+import {isOriginalOrochimaruEncounter} from "./original-stock-orochimaru.mjs";
+const guards={naruto_xianren:isOriginalNarutoXianrenEncounter,jiraiya:isOriginalJiraiyaReactions,orochimaru:isOriginalOrochimaruEncounter,itachi:isOriginalItachiReactions,karin:isOriginalKarinReactions,sasuke_xz:isOriginalSasukeXzEncounter,juggo:isOriginalJuggoEncounter,gaara:isOriginalGaaraReactions,temari:isOriginalTemariEncounter,killerbee:isOriginalKillerbeeEncounter,lee:isOriginalLeeEncounter,kakashi:isOriginalKakashiEncounter,neji:isOriginalNejiReactions};
 export const isForestRoundCandidate=(e,id)=>isOriginalArcadeSecondFighter(e,id)&&guards[e.id]?.(e.reactions)===true;
 export const isRoundCandidate=(e,id)=>isOriginalArcadeCandidateEntry(e,id)||isForestRoundCandidate(e,id);
 export function isMatchingForestEnrollment(mission,entry,resources,receipts){
-  return (isStockArcadeWinnerNextStage(mission)&&resources?.map?.scene==="senlin"||isStockArcadeWinnerThirdStage(mission)&&resources?.map?.scene==="louding"||isStockArcadeWinnerFourthStage(mission)&&resources?.map?.scene==="pubu"||isStockArcadeWinnerFifthStage(mission)&&resources?.map?.scene==="yuzhibocun")&&resources?.mission===mission&&resources?.p2?.stageTwo===entry&&
+  return (isStockArcadeWinnerNextStage(mission)&&resources?.map?.scene==="senlin"||isStockArcadeWinnerThirdStage(mission)&&resources?.map?.scene==="louding"||isStockArcadeWinnerFourthStage(mission)&&resources?.map?.scene==="pubu"||isStockArcadeWinnerFifthStage(mission)&&resources?.map?.scene==="yuzhibocun"||isStockArcadeWinnerSixthStage(mission)&&resources?.map?.scene==="wenquan")&&resources?.mission===mission&&resources?.p2?.stageTwo===entry&&
     isForestRoundCandidate(entry,mission.p2.fighter)&&ownsStockBattleLoadingReceipts(resources,receipts);
 }

@@ -2,6 +2,9 @@
 // doLose (state 62) and living getup are NOT called by GameEndCtrl on a round loss.
 import {isRoundCandidate,isForestRoundCandidate} from "./stock-arcade-round-candidate.mjs";
 const win=Object.freeze({
+  naruto_xianren:{start:1241,stop:1276,sounds:[1248,1257],children:0,ko:[1091,1098,1119,1128]},
+  jiraiya:{start:1198,stop:1220,sound:1200,children:0,ko:[1001,1008,1029,1038]},
+  orochimaru:{start:1220,stop:1253,sound:1223,children:0,ko:[1022,1029,1050,1059]},
   itachi:{start:1140,stop:1162,sound:1143,children:0,ko:[968,975,996,1005]},
   karin:{start:1150,stop:1219,sounds:[1167,1183],children:0,ko:[989,996,1018,1025]},
   sasuke_xz:{start:1521,stop:1543,sound:1523,children:4,childrenFrom:1526,ko:[1312,1319,1340,1349]},

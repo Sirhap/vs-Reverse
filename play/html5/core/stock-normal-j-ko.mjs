@@ -26,6 +26,9 @@ const fighters = Object.freeze({
 });
 // The outer F2 actors are independent; numbers refer to their own SWF namespace.
 const candidateFighters = Object.freeze({
+  naruto_xianren:profile({actorSymbol:539,heavy:3,hurt:1091,hurtShape:Object.freeze([482,482,484,484,486,486,486,486]),bounce:1119,bounceShape:499,down:1128,downShape:501,deathVoiceId:null,win:{first:1241,stop:1276}}),
+  jiraiya:profile({actorSymbol:371,heavy:4,hurt:1001,hurtShape:Object.freeze([367,367,367,367,367,367,367,367]),bounce:1029,bounceShape:367,down:1038,downShape:367,deathVoiceId:1,win:{first:1198,stop:1220}}),
+  orochimaru:profile({actorSymbol:559,heavy:3,hurt:1022,hurtShape:Object.freeze([501,501,503,503,503,503,503,503]),bounce:1050,bounceShape:509,down:1059,downShape:511,deathVoiceId:4,win:{first:1220,stop:1253}}),
   itachi:profile({actorSymbol:566,heavy:4,hurt:968,hurtShape:Object.freeze([520,520,522,522,520,520,520,520]),bounce:996,bounceShape:535,down:1005,downShape:537,deathVoiceId:3,win:{first:1140,stop:1162}}),
   karin:profile({actorSymbol:425,heavy:3,hurt:989,hurtShape:Object.freeze([381,381,383,383,383,383,383,383]),bounce:1018,bounceShape:389,down:1025,downShape:387,deathVoiceId:null,win:{first:1150,stop:1219}}),
   sasuke_xz:profile({actorSymbol:602,heavy:3,hurt:1312,hurtShape:Object.freeze([538,538,540,540,542,542,542,542]),bounce:1340,bounceShape:557,down:1349,downShape:559,deathVoiceId:1,win:{first:1521,stop:1543}}),
@@ -131,7 +134,7 @@ export function beginStockNormalJKo(input) {
 // and hp==0, or using another roll, never creates a result for these fighters.
 export function beginArcadeCandidateGroundKo({mission,entry,resources,receipts,hit,victim,attacker,autoEndRoundAble,endLocked,isTimerOver,allowLoseHPBefore}={}){
   const forest=isForestRoundCandidate(entry,mission?.p2?.fighter);
-  const tiered=[3,4].includes(mission?.index),floor=tiered?readArcadeTieredSurface(victim,resources?.map):victim?.platformContact;
+  const tiered=[3,4,5].includes(mission?.index),floor=tiered?readArcadeTieredSurface(victim,resources?.map):victim?.platformContact;
   const supported=forest&&isMatchingForestEnrollment(mission,entry,resources,receipts)&&floor&&
     (tiered?readArcadeTieredSurface(attacker,resources.map)===floor&&[attacker,victim].every(a=>a?.grounded===true):
       resources.map.stage.floors.includes(floor)&&[attacker,victim].every(a=>a?.platformContact===floor&&a.grounded===true&&a.isTouchBottom===false&&a.inAir===false&&a.y===floor.y&&a.x>floor.xFrom&&a.x<floor.xTo));

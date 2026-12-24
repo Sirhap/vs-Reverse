@@ -1,14 +1,14 @@
 // One authenticated Mode20 enemy. #386/#18 is common; actors, transforms, speed and shadows are not.
 import {isOriginalArcadeCandidateDash} from "./original-arcade-candidate-dash.mjs";
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
-import {isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage,isStockArcadeWinnerFourthStage,isStockArcadeWinnerFifthStage} from "./stock-arcade-winner-flow.mjs";
+import {isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage,isStockArcadeWinnerFourthStage,isStockArcadeWinnerFifthStage,isStockArcadeWinnerSixthStage} from "./stock-arcade-winner-flow.mjs";
 import {readArcadeTieredSurface} from "./stock-arcade-tiered-movement.mjs";
 import {isStockArcadeCandidateFirstStage} from "./stock-arcade-mission.mjs";
 import {createStockGroundDashShadow} from "./stock-ground-dash-shadow.mjs";
-const f=Object.freeze,speeds=f({itachi:30,karin:30,sasuke_xz:42,juggo:17.5,gaara:8*3,temari:9*3.5,killerbee:11*6,sakura:6*3,sasuke:8*2.3,lee:10*2.5,kakashi:10*3,neji:8*5});
-const forestSymbols=f({itachi:566,karin:425,sasuke_xz:602,juggo:505,gaara:500,temari:505,killerbee:759,lee:472,kakashi:642,neji:539});
+const f=Object.freeze,speeds=f({naruto_xianren:22.5,jiraiya:50,orochimaru:30,itachi:30,karin:30,sasuke_xz:42,juggo:17.5,gaara:8*3,temari:9*3.5,killerbee:11*6,sakura:6*3,sasuke:8*2.3,lee:10*2.5,kakashi:10*3,neji:8*5});
+const forestSymbols=f({naruto_xianren:539,jiraiya:371,orochimaru:559,itachi:566,karin:425,sasuke_xz:602,juggo:505,gaara:500,temari:505,killerbee:759,lee:472,kakashi:642,neji:539});
 export function createArcadeCandidateDash({mission,pack,play,resources,receipts}={}){
- const tiered=isStockArcadeWinnerFourthStage(mission)||isStockArcadeWinnerFifthStage(mission),forest=isStockArcadeWinnerNextStage(mission)||isStockArcadeWinnerThirdStage(mission)||tiered;
+ const tiered=isStockArcadeWinnerFourthStage(mission)||(isStockArcadeWinnerFifthStage(mission)||isStockArcadeWinnerSixthStage(mission)),forest=isStockArcadeWinnerNextStage(mission)||isStockArcadeWinnerThirdStage(mission)||tiered;
  if(!(forest?resources?.mission===mission&&ownsStockBattleLoadingReceipts(resources,receipts)&&resources.p2.stageTwo.id===pack?.id:
    isStockArcadeCandidateFirstStage(mission))||!isOriginalArcadeCandidateDash(pack,mission.p2.fighter)||typeof play!=="function")return null;
  const onPlatform=a=>!forest||a.actorSymbol===forestSymbols[a.id]&&a.grounded===true&&a.inAir===false&&
