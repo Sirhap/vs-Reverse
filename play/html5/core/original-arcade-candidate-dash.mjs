@@ -2,6 +2,7 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 import {loadOriginalGroundDashClip} from "./stock-ground-dash-fx.mjs";
 const pins={
+ gaara:"b4aa969ae1ec740c59331ab2158ac3b1e02dbf216f4cac8ee4f18dbb27feb00f",
  temari:"8973ba2a3265857ebd94dfcb39b2713c2cdf8b25cdf0844c6626b58d2ce08e90",
  killerbee:"b95af64d15d0d05afbd856c1e738c5740f0d00b4e706ea36a6d10a6eba7be5fe",
  lee:"07424ff4ec6da148795a75299f5f4743c0d6469cfb6092bb6cb8d291cd63af2d",

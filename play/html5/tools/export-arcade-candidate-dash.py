@@ -8,6 +8,7 @@ J=T["_SPRITES"];W=runpy.run_path(str(Path(__file__).with_name("export-stock-walk
 cfg={"sakura":("8e8c07a5ac4a2fb9ba2f516e792d4993456cd0f66cb52361498da8c8c8a22099",629,28,29,40,43,(150,0,150),14,13,(65536,0,0,65582,-11,-464)),
      "sasuke":("381e2c4555b64aba45d3b3bfe2074e3f6799ec984c4eba0a9ac6144f5d23a105",548,32,33,44,47,(28,99,207),6,5,(65536,0,0,65582,-11,-454)),
      "lee":("0eb3cf57729b22d77e52e674e1889c631d992b2e702bf0d33276445e95a2b443",472,27,28,35,38,(0,200,0),42,41,(57943,0,0,56692,18,-401)),
+     "gaara":("135efe01dae37992def9ced356a3c5154cfeb7c01d638e13a0adffd0e20133c1",500,25,28,35,40,None,5,4,(65536,0,0,65582,-10,-455)),
      "temari":("bdc18e6e522835aae97bd7e226caa76bf46d1dcac8b4460803e61fa976c9d5a5",505,26,32,38,43,None,4,3,(65536,0,0,65536,-51,-464)),
      "killerbee":("5add5e0ff9dfe09b4a03452d98203e8b9f612475ab636a31be438ec3e1785f02",759,20,24,27,35,None,4,3,(58982,0,0,59023,-73,-428)),
      "kakashi":("b99c838c6544afaa4edee34c50f8b27036f3cdd683ec6932fc43a8a8c5b8f958",642,28,29,36,39,(50,50,255),5,4,(65536,0,0,65536,-11,-464))}
@@ -22,7 +23,7 @@ def run(raw,src,jar,id,dest):
         assert label==("瞬步" if f==start else None)
         names=sorted(v[2] or "" for v in layers.values());assert all(n in ["","AImain","bdmn"] for n in names)
         vis=[v for v in layers.values() if v[2] is None];rect=[v for v in layers.values() if v[2]=="bdmn"]
-        if id not in ("temari","killerbee"):assert names==["","AImain","bdmn"]
+        if id not in ("temari","killerbee","gaara"):assert names==["","AImain","bdmn"]
         assert len(vis)<=1 and len(rect)<=1
         bodies.append(bool(rect))
         if rect:
@@ -32,7 +33,7 @@ def run(raw,src,jar,id,dest):
         if not vis:
             bm.append(None);continue
         sid,m,n,c=vis[0];assert c==J["COLOR_IDENTITY"] and m[1:3]==(0,0)
-        if id!="temari":assert m[:4]==W["IDENTITY"][:4]
+        if id not in ("temari","gaara"):assert m[:4]==W["IDENTITY"][:4]
         key=(sid,m)
         if key not in keys:keys.append(key)
         bm.append(keys.index(key))
@@ -67,7 +68,7 @@ def run(raw,src,jar,id,dest):
     manifest=dict(schema="bvn33-ground-dash/1",id=id,source=pin,actor=actor,first=start,launch=launch,brake=brake,idle=end,offset=color,
         width=w,height=h,cells=rows,frames=bm,body=[*pos(body,0,0),1319*body[0]*outer[0]/65536**2/20,810*body[3]*outer[3]/65536**2/20],files={k:W["sha"](v) for k,v in files.items()})
     if not all(bodies):manifest["bodies"]=bodies
-    if id=="temari":manifest["cue"]=27
+    if id in ("temari","gaara"):manifest["cue"]={"temari":27,"gaara":26}[id]
     dest.mkdir(parents=True,exist_ok=True)
     for n,b in files.items():(dest/n).write_bytes(b)
     b=(json.dumps(manifest,separators=(",",":"))+"\n").encode();(dest/"manifest.json").write_bytes(b);print(id,W["sha"](b),len(bm),len(rows))
