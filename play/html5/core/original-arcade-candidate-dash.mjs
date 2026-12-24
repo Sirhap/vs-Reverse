@@ -3,6 +3,7 @@ import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 import {loadOriginalPainDash,isOriginalPainDash} from "./original-stock-pain.mjs";
 import {loadOriginalItachiDash,isOriginalItachiDash} from "./original-stock-itachi.mjs";
 import {loadOriginalJiraiyaDash,isOriginalJiraiyaDash} from "./original-stock-jiraiya.mjs";
+import {loadOriginalKonanDash,isOriginalKonanDash} from "./original-stock-konan.mjs";
 import {loadOriginalKarinDash} from "./original-stock-karin.mjs";
 import {loadOriginalGroundDashClip} from "./stock-ground-dash-fx.mjs";
 const pins={
@@ -29,6 +30,17 @@ export async function loadOriginalArcadeCandidateDash({id,signal}={}){
    dust:age=>owned.has(pack)&&clip.read(age),body:({frame,x,y,facing})=>actor.bodyArea(frame,x,y,facing),
    draw:(ctx,{frame,x,y,facing},shadow=false)=>frame>=25&&frame<36&&actor.draw(ctx,frame,x,y,facing,frame-25+1,shadow),
    dispose(){if(owned.delete(pack)){actor.dispose();clip.dispose();}}});
+  owned.add(pack);return pack;
+ }
+ if(id==="konan"){
+  const actor=await loadOriginalKonanDash({signal});
+  if(!isOriginalKonanDash(actor)||signal?.aborted){actor?.dispose();return null;}
+  // The authored F27 StartSound is #46. There is no effect_ctrler.dash
+  // call, #386 dust, common #18 sound, or shadow offset in this form.
+  const pack=Object.freeze({id,first:26,cue:27,launch:30,brake:36,idle:40,offset:null,audio:actor.sound(27),
+   dust:()=>null,body:({frame,x,y,facing})=>actor.bodyArea(frame,x,y,facing),
+   draw:(ctx,{frame,x,y,facing},shadow=false)=>!shadow&&actor.draw(ctx,frame,x,y,facing),
+   dispose(){if(owned.delete(pack))actor.dispose();}});
   owned.add(pack);return pack;
  }
  if(id==="karin"||id==="itachi"||id==="jiraiya"){

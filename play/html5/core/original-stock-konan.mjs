@@ -2,6 +2,7 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object.freeze({
  motion:"98c879c060570f8bc2223495c9cd3abeebca8bbd8118ffaf579bf7ab7217e938",
+ dash:"0703b03ea2571e1f179c364e9cb3d9fd972a664030562b17412d1cc7c53372c0",
  j1:"9500e68787bf0faa09248ea82d4cd3d53f55a62385aacb68e9d5eee6fd08f142",
  encounter:"7ba78d5128cee86f98d8052263f3a4dd626bda2ca51cf51cbdda40d2fd61a792",
 });
@@ -77,3 +78,4 @@ async function load(group,{signal}={}){
 export const loadOriginalKonanMotion=o=>load("motion",o),isOriginalKonanMotion=p=>owned.get(p)==="motion";
 export const loadOriginalKonanFirstJ=o=>load("j1",o),isOriginalKonanFirstJ=p=>owned.get(p)==="j1";
 export const loadOriginalKonanEncounter=o=>load("encounter",o),isOriginalKonanEncounter=p=>owned.get(p)==="encounter";
+export const loadOriginalKonanDash=o=>load("dash",o),isOriginalKonanDash=p=>owned.get(p)==="dash";

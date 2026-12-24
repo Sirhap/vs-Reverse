@@ -13,6 +13,7 @@ OUTER=(47078,0,0,47078,-8,-312)
 GROUPS={
  "motion":({1,*range(10,23),*range(53,78),*range(1037,1082)},{1041:46,1060:529}),
  "j1":(set(range(161,178)),{163:113}),
+ "dash":(set(range(26,40)),{27:46}),
  "encounter":({*range(928,999),*range(1012,1019),*range(1117,1187),*range(1194,1219)},{1012:526,1120:536}),
 }
 NESTED={15:12}
@@ -77,12 +78,17 @@ def export(assets,jar,out,group):
      children[sid]=bank
    else:leaves.add(sid)
    paint.append([depth,sid,m[0]/65536,m[3]/65536,m[4]/20,m[5]/20,gain[3]/256])
-  assert len(paint)<=2 and (paint or group=="encounter" and f in [1217,1218])
+  assert len(paint)<=2 and (paint or group=="encounter" and f in [1217,1218] or group=="dash" and 30<=f<=34)
   rows[f]={"paint":paint,"body":marks.get("bdmn"),"hit":marks.get("k1atm"),**({"label":label} if label else {})}
  if group=="j1":
   assert [f for f,r in rows.items() if r["hit"]]==[163,164,165]
   assert all(r["body"]==(28581,0,0,121791,-331,-1043) for r in rows.values())
   assert rows[165]["paint"][0][:2]==[23,116] and rows[165]["paint"][1][:2]==[24,117]
+ if group=="dash":
+  assert rows[26]["label"]=="瞬步"
+  assert [f for f,r in rows.items() if r["body"]]==[26]
+  assert rows[26]["body"]==(28581,0,0,121791,-331,-1043)
+  assert [r["paint"][0][1] if r["paint"] else None for r in rows.values()]==[43,45,48,50,None,None,None,None,None,52,50,54,45,56]
  if group=="motion":
   assert rows[1]["paint"][0][:2]==[23,15] and rows[10]["paint"][1][:2]==[24,19]
   assert rows[1056]["paint"][0][:2]==[23,15] and rows[1081]["paint"][0][:2]==[23,15]
@@ -130,9 +136,17 @@ def export(assets,jar,out,group):
    stamp=bytes.fromhex(trailer);assert mp3.endswith(stamp);mp3=mp3[:-len(stamp)]
   b=subprocess.run(["ffmpeg","-v","error","-f","mp3","-i","pipe:0","-f","s16le","pipe:1"],input=mp3,capture_output=True,check=True).stdout
   pcm=b[seek*2:(seek+n)*2];assert len(pcm)==n*2
-  file=f"sound-{i}.wav";path=out/file
-  with wave.open(str(path),"wb") as wav:wav.setparams((1,2,hz,0,"NONE","not compressed"));wav.writeframes(pcm)
-  row=dict(path=file,id=i,hz=hz,count=n,sha256=W["sha"](path.read_bytes()),source=digest)
+  file=f"sound-{i}.wav"
+  data=io.BytesIO()
+  with wave.open(data,"wb") as wav:wav.setparams((1,2,hz,0,"NONE","not compressed"));wav.writeframes(pcm)
+  wav_bytes=data.getvalue()
+  if group=="dash":
+   # Source StartSound #46 is also the original intro F1041; keep one
+   # owner of the same PCM in the motion pack.
+   assert (out.parent/"motion"/file).read_bytes()==wav_bytes
+   file="../stock-konan-motion/"+file
+  else:(out/file).write_bytes(wav_bytes)
+  row=dict(path=file,id=i,hz=hz,count=n,sha256=W["sha"](wav_bytes),source=digest)
   if frame in ENVELOPES:
    tag=bytes.fromhex(ENVELOPES[frame]);assert tag[:6]==bytes.fromhex("080100000000")
    row["envelope"]=list(struct.unpack("<HH",tag[-4:]))
