@@ -12,7 +12,9 @@ import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.
 import {readStockJAction,enterStockJAction,advanceStockJPosition,advanceStockJAction} from "./stock-j-action.mjs";
 import {readIchigoNarutoJ1TargetBody} from "./stock-naruto-j.mjs";
 import {readStockFirstJFrame,readStockFirstJHitVO} from "./stock-first-j.mjs";
-import {stockSecondJWorldRect,stockSecondJIntersection} from "./stock-second-j.mjs";
+import {isVerifiedOriginalSecondJPack} from "./original-second-j-pack.mjs";
+import {readStockJChainAction,enterStockJChainAction,advanceStockJChainAction} from "./stock-j-chain-action.mjs";
+import {readIchigoSecondJFrame,readIchigoSecondJHitVO,stockSecondJWorldRect,stockSecondJIntersection} from "./stock-second-j.mjs";
 import {enterStockSakuraJ1,stepStockSakuraJ1,readStockSakuraJ1Hit} from "./stock-sakura-j1.mjs";
 import {enterSasukeFirstJ,stepSasukeFirstJ,readSasukeFirstJHit,readSasukeFirstJGeometry} from "./stock-sasuke-first-j.mjs";
 const f=Object.freeze,live=new WeakSet(), flat=a=>({x:a.left,y:a.top,width:a.right-a.left,height:a.bottom-a.top}),
@@ -29,7 +31,8 @@ function liveBody(v,entry){
   if(v.cachedBodyFrame!==v.frame)return null;
   if(v.id==="ichigo"){
     const allowed=neutral(v,"ichigo")||v.pose==="hurt"&&v.actionState===21&&v.frame>=778&&v.frame<=784||
-      v.pose==="attack"&&v.actionState===10&&v.actionLabel==="砍1"&&v.frame>=127&&v.frame<=138;
+      v.pose==="attack"&&(v.actionState===10&&v.actionLabel==="砍1"&&v.frame>=127&&v.frame<=138||
+      v.actionLabel==="砍2"&&v.frame>=144&&v.frame<=161&&v.actionState===(v.frame<160?10:40));
     return allowed?stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(v.frame),v):null;
   }
   const sak=entry.id==="sakura";let raw;
@@ -49,7 +52,7 @@ export function openArcadeForestStrike(args={}){
    !ownsStockBattleLoadingReceipts(resources,receipts)||!onPlatform(attacker,resources.map))return null;
  return openStrike(args,true);
 }
-function openStrike({mission,entry,seat,attacker,input,enabled,preempted,resources},forest){
+function openStrike({mission,entry,seat,attacker,input,enabled,preempted,resources,receipts},forest){
   if(!forest&&(!isStockArcadeCandidateFirstStage(mission)||!isOriginalArcadeCandidateEntry(entry,mission.p2.fighter))||mission.attackRate!==1||mission.hpRate!==1||
     ![1,2].includes(seat)||!neutral(attacker,seat===1?"ichigo":entry.id)||enabled!==true||preempted!==false||
     input?.attack!==true||["left","right","up","down","jump","dash","skill","super","assist","guard","catch"].some(k=>input[k]))return null;
@@ -58,10 +61,19 @@ function openStrike({mission,entry,seat,attacker,input,enabled,preempted,resourc
     forest?forestActs[id][0](attacker,input,flags):id==="sakura"?enterStockSakuraJ1(attacker,input,flags):enterSasukeFirstJ(attacker,input,flags);
   if(!s)return null;
   let contacted=false,animation=false;
-  const strike=f({read:()=>f({...s}),body(){if(!live.has(strike)||!owned(entry))return null;if(forest&&seat===2){const b=entry.firstJ.bodyArea(s.frame,s.x,s.y,s.facing);return b?edges(b):null;}return id==="ichigo"?stockSecondJWorldRect(readStockFirstJFrame("ichigo",s.frame)?.body,s):id==="sakura"?entry.firstJ.body(s):readSasukeFirstJGeometry(s)?.body??null;},step({animationTick,worldRan,constrainedX=s.x}={}){
+  const ichigoFrame=()=>s.actionLabel==="砍2"?readIchigoSecondJFrame(s.frame):readStockFirstJFrame("ichigo",s.frame);
+  const strike=f({read:()=>f({...s}),body(){if(!live.has(strike)||!owned(entry))return null;if(forest&&seat===2){const b=entry.firstJ.bodyArea(s.frame,s.x,s.y,s.facing);return b?edges(b):null;}return id==="ichigo"?stockSecondJWorldRect(ichigoFrame()?.body,s):id==="sakura"?entry.firstJ.body(s):readSasukeFirstJGeometry(s)?.body??null;},step({animationTick,worldRan,constrainedX=s.x,input={}}={}){
     if(!live.has(strike)||!owned(entry)||typeof animationTick!=="boolean"||typeof worldRan!=="boolean")return null;
     animation=animationTick&&worldRan;if(!worldRan)return s.frame;
-    s=id==="ichigo"?advanceStockJAction(advanceStockJPosition({...s,x:constrainedX}),{animation}):forest?forestActs[id][1](s,{animation,worldRan:true,constrainedX}):id==="sakura"?
+    if(id==="ichigo"){
+      s=advanceStockJPosition({...s,x:constrainedX});
+      if(readStockJChainAction(s,input,{grounded:true,alive:true})==="砍2"){
+        if(!ownsStockBattleLoadingReceipts(resources,receipts)||resources.mission!==mission||
+          (forest?resources.p2.stageTwo:resources.p2.candidate)!==entry||!isVerifiedOriginalSecondJPack(resources.p1.chain))return null;
+        s=enterStockJChainAction(s);contacted=false;
+      }
+      s=(s.actionLabel==="砍2"?advanceStockJChainAction:advanceStockJAction)(s,{animation});
+    }else s=forest?forestActs[id][1](s,{animation,worldRan:true,constrainedX}):id==="sakura"?
       stepStockSakuraJ1(s,{}, {animation,worldRan:true,constrainedX}):stepSasukeFirstJ(s,{animation,worldRan:true,constrainedX});
     if(s.pose==="idle")live.delete(strike);
     return s.frame;
@@ -74,7 +86,7 @@ function openStrike({mission,entry,seat,attacker,input,enabled,preempted,resourc
     const delta=attackerX-s.x;b.left-=delta;b.right-=delta;
     let rect,vo;
     if(seat===1){
-      const a=readStockFirstJFrame("ichigo",s.frame)?.attack;rect=a&&stockSecondJIntersection(stockSecondJWorldRect(a,s),b);vo=readStockFirstJHitVO("ichigo");
+      const a=ichigoFrame()?.attack;rect=a&&stockSecondJIntersection(stockSecondJWorldRect(a,s),b);vo=s.actionLabel==="砍2"?readIchigoSecondJHitVO():readStockFirstJHitVO("ichigo");
     }else if(forest){
       const a=entry.firstJ.attackArea(s.frame,s.x,s.y,s.facing);rect=a&&stockSecondJIntersection(edges(a),b);vo=forestActs[id][2](entry.firstJ,s);
     }else if(id==="sakura"){

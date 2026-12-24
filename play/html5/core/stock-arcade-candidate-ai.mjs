@@ -37,6 +37,7 @@ function base(a){return a&&a.alive===true&&a.inAir===false&&[a.x,a.y].every(Numb
 function targetBodyFrame(a){
   if(a.pose==="idle"&&a.actionState===0&&a.frame===1||a.pose==="walk"&&a.actionState===0&&a.frame>=10&&a.frame<=25||
     a.pose==="attack"&&a.actionLabel==="砍1"&&a.actionState===10&&a.frame>=127&&a.frame<=138||
+    a.pose==="attack"&&a.actionLabel==="砍2"&&a.frame>=144&&a.frame<=161&&a.actionState===(a.frame<160?10:40)||
     a.pose==="hurt"&&a.actionState===21&&a.frame>=777&&a.frame<=784)return true;
   return false;
 }

@@ -14,6 +14,12 @@ const results=await page.evaluate(async root=>{
    const attacker=actor(seat===1?"ichigo":id,400,face),victim=actor(seat===1?id:"ichigo",400+22*face,-face);
    const flags={hitEnabled:true,simultaneous:false,earlierContact:false},opt={mission,entry,seat,attacker,input:{attack:true},enabled:true,preempted:false};
    const open=()=>k.openArcadeCandidateStrike(opt);if(k.openArcadeCandidateStrike({...opt,mission:{...mission}})||k.openArcadeCandidateStrike({...opt,entry:{...entry}}))throw Error("forged");
+   if(seat===1){
+     const cold=k.openArcadeCandidateStrike({...opt,resources:{p1:{chain:{}},p2:{candidate:entry},mission},receipts:[]});
+     while(cold.read().frame<135)cold.step({animationTick:true,worldRan:true});
+     if(cold.step({animationTick:true,worldRan:true,input:{attack:true}})!==null||cold.read().frame!==135)throw Error("unsigned chain admitted");
+     cold.retire();
+   }
    let a=open(),hit;for(let i=0;i<28&&!hit;i++){
      a.step({animationTick:i%2===1,worldRan:true});
      if(a.contact({...victim,x:victim.x+900},flags)||a.contact({...victim,cachedBodyFrame:0},flags)||a.contact(victim,{...flags,simultaneous:true})||

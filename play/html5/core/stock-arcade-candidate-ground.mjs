@@ -19,6 +19,7 @@ import {readIchigoNarutoJ1TargetBody} from "./stock-naruto-j.mjs";
 import {stockSecondJWorldRect} from "./stock-second-j.mjs";
 import {resolveStockForestBodyPush,resolveStockVillageBodyPush} from "./stock-body-push.mjs";
 import {createArcadeFootstepVoice} from "./original-stock-footsteps.mjs";
+import {findOriginalSecondJCell} from "./original-second-j-pack.mjs";
 import {findOriginalFirstJCell} from "./original-first-j-pack.mjs";
 import {findOriginalLocal2pCell} from "./original-local-2p-pack.mjs";
 import {findOriginalWalkCell} from "./original-walk-pack.mjs";
@@ -54,7 +55,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
    const v=(forest?resolveStockForestBodyPush:resolveStockVillageBodyPush)(props(a),props(b),{renderHit:true,gameSpeedPlus:.5},e);
    return v?{p1:{...a,x:v.xA},p2:{...b,x:v.xB}}:{p1:a,p2:b};
  }
- function active(id,k){return id==="ichigo"?k.pose==="attack"&&k.actionLabel==="砍1":k.pose==="j1"||k.pose==="attack";}
+ function active(id,k){return id==="ichigo"?k.pose==="attack"&&["砍1","砍2"].includes(k.actionLabel):k.pose==="j1"||k.pose==="attack";}
  function stepActor(a,other,h,t){
    if(reason)return a;
    const i=a.slot==="p2"?2:1,key=t.actionEnabled===false?{}:i===1?h:command;
@@ -72,7 +73,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
    }else{
      if(i===1&&(key.up||key.down||key.jump||key.dash||key.skill||key.assist)){reason="player-action";return a;}
      if(t.actionEnabled!==false&&i===2&&!["walk","idle","attack","hurt","j1"].includes(key.action)){reason=key.action;return a;}
-     if(i===1&&a.strike&&a.frame>=135&&key.attack){reason="ichigo-j2";return a;}
+     if(i===1&&a.strike&&a.actionLabel==="砍2"&&a.frame>=152&&a.frame<160&&key.attack){reason="ichigo-j3";return a;}
      let strike=a.strike;
      if(!strike&&(i===1?key.attack:key.action==="attack")){
        // Actual controller pays preceding walk velocity before ground input, then doAction stops it.
@@ -89,10 +90,11 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
        if(!strike){reason="strike-entry";return a;}v.x=moved.x;
      }
      if(strike){
-       const old=a.strike?fixed.x:v.x;strike.step({worldRan:true,animationTick:anim,constrainedX:old});
+       const old=a.strike?fixed.x:v.x;
+       if(strike.step({worldRan:true,animationTick:anim,constrainedX:old,input:i===1?key:{}})===null){reason="strike-entry";return a;}
        const r=strike.read(),attacking=active(a.id,r);
        v={...v,x:r.x,y:r.y,facing:r.facing,vecX:r.vecX,vecY:0,frame:r.frame,pose:attacking?(i===1?"attack":"j1"):"idle",
-         active:attacking?"attack":"move",strike:attacking?strike:null,child:attacking?0:3,actionLabel:attacking?"砍1":"站立",actionState:r.actionState,
+         active:attacking?"attack":"move",strike:attacking?strike:null,child:attacking?0:3,actionLabel:attacking?(i===1?r.actionLabel:"砍1"):"站立",actionState:r.actionState,
          cachedBodyFrame:anim?r.frame:a.cachedBodyFrame,idleFacingTicks:attacking?0:1};
        if(anim){
          const buffer=i===1&&r.swingFrame?effect1.audio.swing:i===2&&e.id==="sakura"&&r.cue?e.firstJ.swing(r.frame):
@@ -157,11 +159,11 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      if(a.pose==="hurt")return e.id==="sakura"?e.actor.reactions.draw(ctx,{...a,x,y}):e.actor.draw(ctx,a.frame,x,y,a.facing);
      return e.id==="sakura"?e.movement.draw(ctx,{...a,x,y}):e.movement.draw(ctx,a.frame,a.child,x,y,a.facing);
    }
-   const p=resources.p1,attack=a.pose==="attack",hurt=a.pose==="hurt";
-   const cel=attack?findOriginalFirstJCell(p.basic,"ichigo","attack",a.frame):hurt?findOriginalLocal2pCell(p.reciprocal,"ichigo","hurt",a.frame):
+   const p=resources.p1,attack=a.pose==="attack",chain=attack&&a.actionLabel==="砍2",hurt=a.pose==="hurt";
+   const cel=chain?findOriginalSecondJCell(p.chain,"ichigo",a.frame):attack?findOriginalFirstJCell(p.basic,"ichigo","attack",a.frame):hurt?findOriginalLocal2pCell(p.reciprocal,"ichigo","hurt",a.frame):
      findOriginalWalkCell(p.walk,"ichigo",a.pose==="walk"?"walk":"stand",a.pose==="walk"?a.frame:a.child);
    if(!cel)return false;
-   ctx.save();ctx.translate(x,y);ctx.scale(a.facing,1);ctx.drawImage((attack?p.basic:hurt?p.reciprocal:p.walk).images.ichigo,cel.sx,cel.sy,cel.sw,cel.sh,cel.x,cel.y,cel.width,cel.height);ctx.restore();return true;
+   ctx.save();ctx.translate(x,y);ctx.scale(a.facing,1);ctx.drawImage((chain?p.chain:attack?p.basic:hurt?p.reciprocal:p.walk).images.ichigo,cel.sx,cel.sy,cel.sw,cel.sh,cel.x,cel.y,cel.width,cel.height);ctx.restore();return true;
  }
  // Only a clear pair of source ground bodies can finish their previous walking step
  // on the zero wall. Do not admit pending strikes, recoil, body push, walls or floor edges.
