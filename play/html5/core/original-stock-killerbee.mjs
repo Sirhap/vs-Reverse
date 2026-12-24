@@ -1,6 +1,6 @@
 import {createBaseRivalMedia} from "./original-base-rival-media.mjs";
 const core=createBaseRivalMedia("killerbee",759,Object.freeze({
- motion:"e2638d923b3532126b600c83bb2f3bfc1254e06a0c979442d82d3db7c312fdee",
+ motion:"9e0ecdeaacad3106c8e49570e7a7ccb5a2267826bdb8528aef12c9abaa31cd3f",
  encounter:"5a29e38ad9bb7d5676bde7a50ee9fccd70986074e8cc028e6235746fadf5eb92",
  j1:"f6064fb32db36064c334157da446446d16a7682ab1ba9d7230685d38a5bd65c5",
 }));

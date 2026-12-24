@@ -5,6 +5,7 @@ import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs"
 import {enterStockSakuraJ1,stepStockSakuraJ1,readStockSakuraJ1Hit} from "./stock-sakura-j1.mjs";
 import {enterKakashiFirstJ,stepKakashiFirstJ,readKakashiFirstJHitVO} from "./stock-kakashi-first-j.mjs";
 import {enterNejiFirstJ,stepNejiFirstJ,readNejiFirstJHitVO} from "./stock-neji-first-j.mjs";
+import {enterRooftopRivalFirstJ,stepRooftopRivalFirstJ,readRooftopRivalFirstJHitVO} from "./stock-rooftop-rival-first-j.mjs";
 import {enterLeeFirstJ,stepLeeFirstJ,readLeeFirstJHitVO} from "./stock-lee-first-j.mjs";
 import {enterSasukeFirstJ,stepSasukeFirstJ,readSasukeFirstJGeometry,readSasukeFirstJHit} from "./stock-sasuke-first-j.mjs";
 import {readStockFirstJFrame,readStockFirstJHitVO} from "./stock-first-j.mjs";
@@ -17,7 +18,7 @@ import {resolveStagePosition} from "./xianshi-stage.mjs";
 const F=Object.freeze;
 const base=makeLocalStockStep({capabilities:{p1:["walk","jump","ground-j1"],p2:["walk","jump"]}});
 const flat=r=>r?{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top}:null;
-export const isTrainingCandidateEntry=entry=>isOriginalArcadeCandidateEntry(entry,"sasuke")||isOriginalArcadeCandidateEntry(entry,"sakura")||isOriginalArcadeSecondFighter(entry,"lee")||isOriginalArcadeSecondFighter(entry,"neji")||isOriginalArcadeSecondFighter(entry,"kakashi");
+export const isTrainingCandidateEntry=entry=>isOriginalArcadeCandidateEntry(entry,"sasuke")||isOriginalArcadeCandidateEntry(entry,"sakura")||isOriginalArcadeSecondFighter(entry,"lee")||isOriginalArcadeSecondFighter(entry,"neji")||isOriginalArcadeSecondFighter(entry,"kakashi")||isOriginalArcadeSecondFighter(entry,"temari")||isOriginalArcadeSecondFighter(entry,"killerbee");
 export function trainingCandidate(resources){
  const entry=resources?.p2?.candidate??resources?.p2?.stageTwo;
  return resources?.mode===40&&isTrainingCandidateEntry(entry)?entry:null;
@@ -38,10 +39,12 @@ export function candidateJAudio(entry){
   const sounds=entry.firstJ.sounds(124),ids=[60,61];
   return {ids,buffers:Object.fromEntries(ids.map((id,i)=>[id,sounds[i]])),cues:frame=>frame===124?ids:[]};
  }
- const ids=entry.id==="lee"?[149,150]:entry.id==="kakashi"?[144]:[50,53];
+ const ids=entry.id==="lee"?[149,150]:entry.id==="kakashi"?[144]:entry.id==="temari"?[180]:entry.id==="killerbee"?[147]:[50,53];
  return {ids,buffers:Object.fromEntries(ids.map(id=>[id,entry.firstJ.sound(id)])),cues:frame=>ids.includes(frame)?[frame]:[]};
 }
 const profiles=F({
+ temari:{symbol:505,hurtFrame:978,idleFrames:18,enterJ:enterRooftopRivalFirstJ,stepJ:stepRooftopRivalFirstJ,readHitVO:readRooftopRivalFirstJHitVO},
+ killerbee:{symbol:759,hurtFrame:1018,idleFrames:21,enterJ:enterRooftopRivalFirstJ,stepJ:stepRooftopRivalFirstJ,readHitVO:readRooftopRivalFirstJHitVO},
  sakura:{symbol:629,hurtFrame:932,idleFrames:16,enterJ:enterStockSakuraJ1,stepJ:(state,options)=>stepStockSakuraJ1(state,{},options)},
  sasuke:{symbol:548,hurtFrame:798,idleFrames:8,enterJ:enterSasukeFirstJ,stepJ:stepSasukeFirstJ},
  lee:{symbol:472,hurtFrame:987,idleFrames:24,enterJ:enterLeeFirstJ,stepJ:stepLeeFirstJ,readHitVO:readLeeFirstJHitVO},
@@ -87,7 +90,7 @@ export function createTrainingCandidateHooks(entry){
   if(a.active==="candidate-hurt")return reaction.bodyArea(a.frame,a.x,a.y,a.facing);
   return entry.movement.bodyArea(a.frame,a.x,a.y,a.facing);
  }
- const props=a=>({...a,body:body(a),fighterId:a.id,actorSymbol:a.id===id?symbol:642,heavy:a.id==="sakura"?2:3,speedPlus:.5,isTouchSide:a.isTouchSide===true,isCross:false,destroyed:false});
+ const props=a=>({...a,body:body(a),fighterId:a.id,actorSymbol:a.id===id?symbol:642,heavy:a.id==="sakura"?2:a.id==="killerbee"?5:3,speedPlus:.5,isTouchSide:a.isTouchSide===true,isCross:false,destroyed:false});
  function pushBodies(a,b){
   const p=(forest?resolveStockForestBodyPush:resolveStockVillageBodyPush)(props(a),props(b),{renderHit:true,gameSpeedPlus:.5},entry);
   return p?{p1:{...a,x:p.xA},p2:{...b,x:p.xB}}:{p1:a,p2:b};

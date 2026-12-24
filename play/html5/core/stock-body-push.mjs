@@ -29,7 +29,7 @@ export function intersectStockBodies(a, b) {
 }
 
 function split(vector, a, b) {
-  // Source heavy values are 3 and 3 at first-form admission. Keep the game's
+  // First-form admission binds each fighter's actual weight. Keep the game's
   // live heavy ratio/limits; do not silently infer a unit/default weight.
   const shareA = Math.max(0.1, Math.min(0.9, b.heavy / a.heavy * 0.5));
   if (a.isTouchSide && b.isTouchSide) return [vector, vector];
@@ -58,8 +58,8 @@ export function resolveStockVillageBodyPush(a,b,options,entry){
   return push(a,b,options,b);
 }
 export function resolveStockForestBodyPush(a,b,options,entry){
-  if(!isOriginalArcadeSecondFighter(entry,b?.fighterId)||a?.fighterId!=="ichigo"||b.actorSymbol!==({kakashi:642,lee:472,neji:539})[entry.id]||
-     a.heavy!==3||b.heavy!==3)return null;
+  if(!isOriginalArcadeSecondFighter(entry,b?.fighterId)||a?.fighterId!=="ichigo"||b.actorSymbol!==({kakashi:642,lee:472,neji:539,temari:505,killerbee:759})[entry.id]||
+     a.heavy!==3||b.heavy!==(entry.id==="killerbee"?5:3))return null;
   return push(a,b,options,b);
 }
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";

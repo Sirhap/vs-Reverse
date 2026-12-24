@@ -9,8 +9,10 @@ import { DEFAULT_STAGE_SPEED_PLUS, XIANSHI_STAGE } from "./xianshi-stage.mjs";
 
 // Original root depth 23, verified against the nested placement/tag stream.
 // Naruto keeps symbol #49 from F64 into F69 instead of placing it again.
-// Each listed MovieClip has 4 frames and no "stop" frame label.
+// These source child clips loop without a "stop": four frames except Killer Bee's six.
 const CHILD_BY_ROOT = Object.freeze({
+  temari:Object.freeze({51:43}),
+  killerbee:Object.freeze({40:35,45:35,50:38,55:38,60:43,61:43,62:43,63:43,64:43,65:43}),
   neji:Object.freeze({50:48,55:53,60:53}),
   kakashi: Object.freeze({}), // all jump poses are direct shapes in the base movie
   lee: Object.freeze({}), // jump poses are direct shapes in outer F2/#472
@@ -23,8 +25,9 @@ function advanceVisibleChild(fighter, oldRoot, root, prior) {
   const source = CHILD_BY_ROOT[fighter];
   const symbol = source[root];
   if (symbol === undefined) return 0;
-  const before = source[oldRoot] === symbol && prior >= 1 && prior <= 4 ? prior : 1;
-  return before === 4 ? 1 : before + 1;
+  const length=fighter==="killerbee"?6:4;
+  const before=source[oldRoot]===symbol&&prior>=1&&prior<=length?prior:1;
+  return before===length?1:before+1;
 }
 
 function toJumpActor(actor) {
