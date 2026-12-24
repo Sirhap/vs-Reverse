@@ -44,7 +44,9 @@ export function makeStockRukiaGroundLauncher({type,isActive,sealOwner,attack,hit
     recoils.delete(c);
     return sealOwner({...a,vec2X:-hitVO.hitx*a.facing*1.4,damping2X:.9});
   }
-  return freeze({resolve,wallRecoil,...reaction,isContact:matches});
+  // This factory is bound by source moves during ESM cycles; the built-in
+  // is available before this module's convenience aliases initialize.
+  return Object.freeze({resolve,wallRecoil,...reaction,isContact:matches});
 }
 // Each signed move binds its own receipts; #737 reaction physics is shared.
 export function makeStockNarutoLaunchedHurt({matches,hurtTime,heavy}){
@@ -95,5 +97,5 @@ export function makeStockNarutoLaunchedHurt({matches,hurtTime,heavy}){
     if(!isStockRukiaPushForTarget(push,v))return null;
     const s=freeze({...v,x:push.xB});if(victims.has(v))victims.add(s);return s;
   }
-  return freeze({begin,step,withBodyPush,ownsVictim:v=>victims.has(v)});
+  return Object.freeze({begin,step,withBodyPush,ownsVictim:v=>victims.has(v)});
 }

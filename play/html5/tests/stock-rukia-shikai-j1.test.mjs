@@ -1,3 +1,9 @@
+import {pollStockRukiaShikaiDownJ} from "../core/stock-rukia-shikai-down-j.mjs";
+import {pollStockRukiaShikaiUpU} from "../core/stock-rukia-shikai-up-u.mjs";
+import {pollStockRukiaShikaiUpJ} from "../core/stock-rukia-shikai-up-j.mjs";
+import {pollStockRukiaShikaiGroundU} from "../core/stock-rukia-shikai-ground-u.mjs";
+import {pollStockRukiaShikaiGroundBisha} from "../core/stock-rukia-shikai-ground-bisha.mjs";
+import {pollStockRukiaShikaiSuperBisha} from "../core/stock-rukia-shikai-super-bisha.mjs";
 import assert from "node:assert/strict";import test from "node:test";
 import {createStockRukiaWalk} from "../core/stock-rukia-walk.mjs";
 import {pollStockRukiaWanKai,stepStockRukiaWanKai} from "../core/stock-rukia-wankai.mjs";
@@ -56,5 +62,29 @@ test("Fresh #952 k1 catches only positive area, carries KAN heat/qi into authent
       if(i===1){assert(Math.abs(h.x-(xx+1.5*face))<1e-9);assert.equal(h.cachedBodyFrame,1034);}
       if(i===4)assert(h.canBeHit&&h.hitGap===0);if(i===12)assert.equal(h.frame,1040);}
    assert.deepEqual([h.phase,h.frame,h.cachedBodyFrame,h.hp],["idle",1,null,970]);
+ }
+});
+
+test("source each sword callback has only its own exact six distinct special grants and refuses copied states",()=>{
+ const choices=[
+  [pollStockRukiaShikaiSuperBisha,{down:true,super:true},{qi:300},798,[[190,197]]],
+  [pollStockRukiaShikaiDownJ,{down:true,attack:true},{},292,[[190,197],[222,227]]],
+  [pollStockRukiaShikaiUpU,{up:true,skill:true},{},492,[[222,227]]],
+  [pollStockRukiaShikaiGroundBisha,{super:true},{qi:100},593,[[259,265]]],
+  [pollStockRukiaShikaiUpJ,{up:true,attack:true},{target:{x:550,y:570}},353,[[259,265]]],
+  [pollStockRukiaShikaiGroundU,{skill:true},{},399,[[160,171],[259,265]]],
+ ];
+ for(const facing of [-1,1])for(const chain of [1,2,3,4]){
+  let a=enter(form(facing),{attack:true}).state;
+  while(a.chainIndex!==chain)a=step(a,{animation:true,held:{attack:true}}).state;
+  while(!back(a)){
+   for(const [poll,held,opts,start,ranges] of choices){
+    const ready=ranges.some(([start,end])=>a.frame>=start&&a.frame<end),q=poll(a,held,opts);
+    assert.equal(!!q,ready);assert(!poll({...a},held,opts));
+    if(q){assert.equal(q.state.frame,start);const e=q.receipt.events[0];assert.equal(e.grantFrame,a.frame);assert.equal(e.from,"shikai-j1");}
+   }
+   assert(!pollStockRukiaShikaiGroundBisha(a,{super:true},{qi:99}));assert(!pollStockRukiaShikaiSuperBisha(a,{down:true,super:true},{qi:299}));
+   a=step(a,{animation:true}).state;
+  }
  }
 });

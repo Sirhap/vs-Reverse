@@ -5,11 +5,16 @@ import {shikaiJ1WallRecoil} from "./stock-rukia-shikai-j1-hit.mjs";
 import {isStockRukiaPushForOwner} from "./stock-rukia-body-pair.mjs";
 import {isStockRukiaShikaiHost} from "./stock-rukia-shikai-host.mjs";
 import {stockSecondJWorldRect} from "./stock-second-j.mjs";
-const f=Object.freeze,owned=new WeakSet(),none=f({}),next=f({attack:"砍2",zhao1:"招1"});
+const f=Object.freeze,owned=new WeakSet(),none=f({});
+const grants=f({1:f({attack:"砍2",zhao1:"招1"}),2:f({attack:"砍3",skill1:"砍技1",bishaSUPER:"超必杀"}),
+ 3:f({attack:"砍4",skill1:"砍技1",zhao3:"招3"}),4:f({bisha:"必杀",skill2:"砍技2",zhao1:"招1"})});
 const body=f({x:-227/20,y:-890/20,width:1319*21528/65536/20,height:810*72356/65536/20});
 const seal=s=>{owned.add(s);return f(s);},event=(type,frame,extra={})=>f({type,frame,...extra});
 const emit=(s,e)=>f({state:seal(s),receipt:f({sourceFrame:s.frame,events:f(e)})});
 export const isStockRukiaShikaiJ1=s=>owned.has(s);
+export function ownsStockRukiaShikaiSwordGrant(s,grant){
+ return owned.has(s)&&s.phase==="shikai-j1"&&Object.hasOwn(s.actionGrants,grant);
+}
 export const isStockRukiaShikaiJ1Return=s=>owned.has(s)&&s.phase==="return";
 export function applyStockRukiaShikaiJ1Push(s,push){
  return owned.has(s)&&isStockRukiaPushForOwner(push,s)?seal({...s,x:push.xA}):null;
@@ -35,7 +40,7 @@ function stepFrame(s,events){
  ++s.frame;s.bodyWarm=true;s.attackActive=p.active.includes(s.frame);
  if(s.frame===p.move){s.vecX=9*p.speed*s.facing;s.dampingX=9*p.damping;}
  if(s.frame===p.soundFrame)for(const soundId of p.sounds)events.push(event("swing",s.frame,{soundId,chain:"shikai-j1"}));
- if(s.frame===p.grant)s.actionGrants=i===1?next:i===2?f({attack:"砍3"}):i===3?f({attack:"砍4"}):f({zhao1:"招1"});
+ if(s.frame===p.grant)s.actionGrants=grants[i];
  if(s.frame===p.end){s.actionState=40;s.actionGrants=none;}
  if(s.frame===p.idle){
    Object.assign(s,{phase:"return",pose:"idle",vecX:0,dampingX:0,actionState:0,actionGrants:none,actionLabel:"站立",bodyWarm:false});

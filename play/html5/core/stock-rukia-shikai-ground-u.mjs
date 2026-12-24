@@ -4,7 +4,7 @@ import {ownsStockRukiaShikaiUpJGrant} from "./stock-rukia-shikai-up-j.mjs";
 import {takeStockRukiaShikaiAirUBirth} from "./stock-rukia-shikai-jump.mjs";
 import {isStockRukiaMode40ShikaiBulletPair} from "./stock-rukia-naruto-practice.mjs";
 import {isStockRukiaShikaiHost} from "./stock-rukia-shikai-host.mjs";
-import {isStockRukiaShikaiJ1} from "./stock-rukia-shikai-j1.mjs";
+import {ownsStockRukiaShikaiSwordGrant} from "./stock-rukia-shikai-j1.mjs";
 import {isStockRukiaPushForOwner} from "./stock-rukia-body-pair.mjs";
 import {stockSecondJWorldRect,stockSecondJIntersection,readNarutoSecondJTargetBody} from "./stock-second-j.mjs";
 import {XIANSHI_STAGE as stage} from "./xianshi-stage.mjs";
@@ -43,14 +43,14 @@ function animate(s,events){
 export function pollStockRukiaShikaiGroundU(a,held={},opts={}){
  const {enabled=true,animation=false,constrainedX,speedPlus=.5}=opts;
  const stand=isStockRukiaShikaiHost(a)&&["idle","walk"].includes(a.phase)&&!a.casterOnly;
- const chain=isStockRukiaShikaiJ1(a)&&a.actionGrants.zhao1==="招1",fromUpJ=ownsStockRukiaShikaiUpJGrant(a,"groundU");
+ const chain=ownsStockRukiaShikaiSwordGrant(a,"zhao1"),fromUpJ=ownsStockRukiaShikaiUpJGrant(a,"groundU");
  if(!enabled||!stand&&!chain&&!fromUpJ||a.y!==stage.playerBottom||held.skill!==true||
   ["left","right","up","down","jump","attack","dash","super","assist"].some(k=>held[k])||
   !Number.isFinite(constrainedX??a.x)||!Number.isFinite(speedPlus)||speedPlus<=0)return null;
  const s={...a,x:(constrainedX??a.x)+(a.vecX+a.vec2X)*speedPlus,vec2X:decay(a.vec2X,.9*speedPlus/.5),
   vecX:0,vecY:0,dampingX:0,phase:"shikai-u",pose:"shikai-u",frame:399,actionLabel:"招1",actionState:11,bodyWarm:false,
   actionGrants:empty,idleChildFrame:null};
- const events=[emit("shikai-u-request",399,{grantFrame:a.frame,fromSwordGrant:chain,...(fromUpJ?{from:"shikai-up-j"}:{})})];if(animation)animate(s,events);return finish(s,events);
+ const events=[emit("shikai-u-request",399,{grantFrame:a.frame,fromSwordGrant:chain,...(fromUpJ||chain?{from:fromUpJ?"shikai-up-j":"shikai-j1"}:{})})];if(animation)animate(s,events);return finish(s,events);
 }
 export function stepStockRukiaShikaiGroundU(a,{animation=false,constrainedX,speedPlus=.5,worldRan=true}={}){
  if(!isStockRukiaShikaiGroundU(a))throw TypeError("Expected signed #952 neutral U");

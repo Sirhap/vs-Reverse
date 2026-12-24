@@ -1,3 +1,4 @@
+import {ownsStockRukiaShikaiSwordGrant} from "./stock-rukia-shikai-j1.mjs";
 // Outer F3 #952 砍技2. Original teleport crosses the target; the body and
 // sometimes all art disappear before a two-phase slash and ICE.
 import {isStockRukiaShikaiHost} from "./stock-rukia-shikai-host.mjs";
@@ -45,11 +46,12 @@ function animate(s,e,target){
 }
 export function pollStockRukiaShikaiUpJ(a,held={},opts={}){
  const {enabled=true,animation=false,constrainedX,speedPlus=.5,target}=opts;
- if(!isStockRukiaShikaiHost(a)||!["idle","walk"].includes(a.phase)||a.casterOnly||a.y!==stage.playerBottom||!enabled||held.up!==true||held.attack!==true||
+ const fromSword=ownsStockRukiaShikaiSwordGrant(a,"skill2");
+ if(!fromSword&&(!isStockRukiaShikaiHost(a)||!["idle","walk"].includes(a.phase))||a.casterOnly||a.y!==stage.playerBottom||!enabled||held.up!==true||held.attack!==true||
   ["left","right","down","jump","dash","skill","super","assist"].some(k=>held[k])||!target||target.y!==stage.playerBottom||!Number.isFinite(target.x)||!Number.isFinite(constrainedX??a.x)||!Number.isFinite(speedPlus)||speedPlus<=0)return null;
  const s={...a,x:(constrainedX??a.x)+(a.vecX+a.vec2X)*speedPlus,vec2X:decay(a.vec2X,.9*speedPlus/.5),vecX:0,vecY:0,dampingX:0,
   phase:"shikai-up-j",pose:"shikai-up-j",frame:353,actionLabel:"砍技2",actionState:11,bodyWarm:false,idleChildFrame:null};
- const e=[emit("shikai-up-j-request",353)];if(animation)animate(s,e,target);return finish(s,e);
+ const e=[emit("shikai-up-j-request",353,fromSword?{from:"shikai-j1",grantFrame:a.frame}:{})];if(animation)animate(s,e,target);return finish(s,e);
 }
 export function stepStockRukiaShikaiUpJ(a,{animation=false,constrainedX,speedPlus=.5,worldRan=true,target}={}){
  if(!isStockRukiaShikaiUpJ(a))throw TypeError("Expected owned original transformed up J");
