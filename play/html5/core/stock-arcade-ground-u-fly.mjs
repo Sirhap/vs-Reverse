@@ -8,18 +8,21 @@ const defs=Object.freeze({
  neji:{beaten:962,fly:975,land:980,bounce:990,down:999,getUp:1008,idle:1016,children:1},
  kakashi:{beaten:1164,fly:1177,land:1184,bounce:1193,down:1200,getUp:1208,idle:1215,children:10,step:1210,stop:1214,recoverySpeed:8},
 });
-export function startArcadeGroundUFly(v,hit){
+export function startArcadeGroundUFly(v,hit){return start(v,hit,false);}
+export function startArcadeGroundUDeathActor(v,hit){return start(v,hit,true);}
+function start(v,hit,fatal){
  const p=defs[v.id];
  if(!p||hit?.power!==80||hit.hitType!==5||![1,-1].includes(hit.facing)||!["idle","walk"].includes(v.pose)||
-    v.alive!==true||v.inAir||v.isTouchSide||!Number.isFinite(v.hp)||v.hp<=hit.power||v.vec2X)return null;
- return {...v,hp:v.hp-hit.power,qi:Math.min(300,v.qi+hit.power*.08),facing:-hit.facing,pose:"ground-u-fly",active:"ground-u-fly",
+    v.alive!==true||v.inAir||v.isTouchSide||!Number.isFinite(v.hp)||(fatal?!(v.hp>0&&v.hp<=hit.power):v.hp<=hit.power)||v.vec2X)return null;
+ return {...v,alive:!fatal,hp:Math.max(0,v.hp-hit.power),qi:Math.min(300,v.qi+hit.power*.08),facing:-hit.facing,pose:"ground-u-fly",active:"ground-u-fly",
    actionState:22,actionLabel:"被打",frame:p.beaten,child:0,flyPhase:"beaten",flyLeft:15,downLeft:0,flyAge:0,frameCallbacks:0,
    flyFloor:v.platformContact??null,retainedGrant:v.pose,retainedGrantFrame:v.frame,cachedBodyFrame:null,hitGap:4,isAllowBeHit:false,yMin:v.y,
    vecX:3*hit.facing,vecY:0,vec2X:0,vec2Y:0,dampingX:0,dampingY:.5,damping2X:0,damping2Y:0,gravity:4,isApplyG:true};
 }
 export function advanceArcadeGroundUFly(a,t,stage,emit){
+ if(a.actionState===30)return a;
  const p=defs[a.id],camera={zoom:t.camera.zoom,autoZoomMin:1,screenRect:t.camera.targetRect};
- const s={...stepStockJumpPhysics(a,{camera,stage}),flyAge:a.flyAge+1};s.grounded=!s.inAir;
+ const s={...stepStockJumpPhysics(a,{camera,stage,speedPlus:t.speedPlus??.5}),flyAge:a.flyAge+1};s.grounded=!s.inAir;
  if(!t.animation)return s;
  if(s.hitGap>0&&--s.hitGap===0)s.isAllowBeHit=true;
  if(s.flyPhase==="beaten"||s.flyPhase==="fly"){
@@ -40,6 +43,8 @@ export function advanceArcadeGroundUFly(a,t,stage,emit){
      Object.assign(s,{flyPhase:"down",frame:p.down,actionState:23,actionLabel:"击飞_倒",dampingX:2,dampingY:0,downLeft:15});
      emit(261,s,22);
    }else s.frameCallbacks++;
+ }else if(s.flyPhase==="down"&&!s.alive){
+   Object.assign(s,{flyPhase:"dead",actionState:30});
  }else if(s.flyPhase==="down"&&--s.downLeft<=0){
    Object.assign(s,{flyPhase:"get-up",frame:p.getUp,actionLabel:"击飞_起",child:0});
  }else if(s.flyPhase==="get-up"){

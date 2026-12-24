@@ -39,12 +39,13 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
  let command=f({action:"idle",left:false,right:false}),moveFrame=0,defense=false,reason=null,score=m.score,closed=false;
  const spawn=(id,pos)=>{const i=id==="ichigo"?0:id===e.id?1:-1;if(i<0)throw Error("Unqualified candidate");
    const actor={...cast[i],...pos,child:2};return make(forest?resolveStagePosition({...actor,platformContact:null},{stage:resources.map.stage}):actor,i);};
- const ko=koPack.api.createLocalKoRuntime({...koPack,candidateEntry:e,playCandidateBuffer,isCandidateVoiceBusy,random:rng,advanceCandidateWinner(a,b,t){
-    if(!a.alive||a.pose==="hurt")return null;const next=stepActor(a,b,{},t);return {...next,renderX:next.x,renderY:next.y};
+ const uMedia=resources.p1?.arcadeGroundU;
+ const ko=koPack.api.createLocalKoRuntime({...koPack,candidateEntry:e,playCandidateBuffer,isCandidateVoiceBusy,random:rng,arcadeGetsuga:uMedia?{contactMedia:{readImpact:uMedia.readImpact,readFloor:(kind,age)=>uMedia.readFloor(kind==="normal-floor"?543:261,age)},audio:{play:id=>playBuffer(uMedia.audio[id])}}:null,advanceCandidateWinner(a,b,t){
+    if(!a.alive||a.pose==="hurt")return null;const next=stepActor(a,b,{},t);if(b.active==="ground-u-fly"&&!b.alive)groundU?.advanceKoShots({animation:t.animation,stage:battle.stage,speedPlus:t.speedPlus});return {...next,renderX:next.x,renderY:next.y};
   }});
  const result=resultPack.createStockRematchTimeResult({...resultPack.props,mode:20,mission:m,resources,receipts,candidateEntry:e,arcadeActors:spawn,playCandidateBuffer,ko});
  const dash=createArcadeCandidateDash({mission:m,resources,receipts,pack:e.dash,play:playBuffer});if(!dash)return null;
- const groundU=createArcadeGroundU(resources.p1?.arcadeGroundU,playBuffer,e,rng,{playVoice:playCandidateBuffer,voiceBusy:isCandidateVoiceBusy});
+ const groundU=createArcadeGroundU(resources.p1?.arcadeGroundU,playBuffer,e,rng,{playVoice:playCandidateBuffer,voiceBusy:isCandidateVoiceBusy,resources,receipts,mission:m});
  const contacts=[],steps=[],decisions=[],record=(log,a,n)=>{log.push(f({...a}));if(log.length>n)log.shift();};
  function body(a){if(a.cachedBodyFrame!==a.frame)return null;
    if(a.pose==="ground-u-fly")return forest?e.reactions.bodyArea(a.frame,a.x,a.y,a.facing):e.id==="sasuke"?e.actor.bodyArea(a.frame,a.x,a.y,a.facing):e.actor.reactions.body(a);
@@ -202,7 +203,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      if(!groundU||reason)return null;
      const contact=groundU.advance(pushed.p2,body(pushed.p2),pair,t,clock.snapshot().round);
      if(contact?.boundary){reason="ichigo-ground-u-contact";return null;}
-     if(contact?.row){record(contacts,contact.row,48);score+=80*(m.keyMode===0?1:.8);}
+     if(contact?.row){record(contacts,contact.row,48);score+=(80+(contact.row.kind==="ko"?(contact.pair.p1.hp===contact.pair.p1.hpMax?20000:3000):0))*(m.keyMode===0?1:.8);}
      return contact?.pair??null;
    },continueOrdinaryTimeout:ordinaryTimeoutCohort,starting:round?.starting===true});
    const hit=battle.contacts[0];for(let i=0;i<2;i++)fx[i].advance({animation:world.animation,contact:hit?.hitType!==5&&hit?.attacker===(i?"p2":"p1")?hit:null});
@@ -214,7 +215,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
    if(result)battle=result.afterWorld(battle,world,battle.tick>prev.tick,prev);
  },claim:()=>result?.claimArcadeSeries(),state:()=>battle,opponentArea:()=>body(battle.p2),camera:()=>result?.camera()??battle.camera,
  draw(ctx){dash?.drawShadows(ctx);for(const [i,a] of [battle.p1,battle.p2].entries())if(!drawActor(ctx,result?result.drawable(a,i,v=>v):a))throw Error("Candidate frame unavailable");groundU?.drawShots(ctx);groundU?.drawEffects(ctx);dash?.drawDust(ctx);for(const a of fx)a.draw(ctx);ko?.drawWorld(ctx);},
- shakeY:()=>groundU?.shakeY()??0,beforeHud(ctx){groundU?.drawShine(ctx);ko?.drawShine(ctx);result?.paintCards();},afterHud(ctx){ko?.drawCard(ctx);result?.paintWinMarks();},overlay:()=>result?.paintOverlay(),
+ shakeY:()=>((groundU?.shakeY()??0)+(ko?.witness()?.source==="arcade-getsuga-fatal"?ko.shiftY():0)),shakeX:()=>ko?.witness()?.source==="arcade-getsuga-fatal"?ko.shiftX():0,beforeHud(ctx){groundU?.drawShine(ctx);ko?.drawShine(ctx);result?.paintCards();},afterHud(ctx){ko?.drawCard(ctx);result?.paintWinMarks();},overlay:()=>result?.paintOverlay(),
  read:()=>f({id:e.id,tick:battle.outerTick,round:clock.snapshot().round,phase:battle.phase,settle:result?.read()??null,score,reason,p1:compact(battle.p1),p2:compact(battle.p2),time:clock.snapshot().displayTime,
    groundU:groundU?.read()??null,dash:dash?.read()??null,contacts:[...contacts],steps:[...steps],decisions:[...decisions],effects:fx.map(x=>x.witness()),freeze:battle.freeze}),reason:()=>reason,dispose(){closed=true;foot.dispose();ko?.reset();koPack.audio.destroy();resultPack.dispose();}});
 }

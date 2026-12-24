@@ -4,9 +4,10 @@ import {enterStockIchigoGroundU,advanceStockIchigoGroundU,createStockGroundProje
 import {advanceStockWalkPosition} from "./stock-walk.mjs";
 import {createIchigoGroundUShine} from "./stock-ichigo-ground-u-paint.mjs";
 import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
+import {beginArcadeGroundUFatal} from "./stock-arcade-ground-u-death.mjs";
 import {startArcadeGroundUFly} from "./stock-arcade-ground-u-fly.mjs";
 const profile=STOCK_ICHIGO_GROUND_U.projectile;
-export function createArcadeGroundU(pack,play,entry,rng,{playVoice=play,voiceBusy=()=>false}={}){
+export function createArcadeGroundU(pack,play,entry,rng,{playVoice=play,voiceBusy=()=>false,resources,receipts,mission}={}){
  if(!isOriginalArcadeGroundU(pack))return null;
  let shots=[],contacts=[],shine=createIchigoGroundUShine();
  const fx=createStockHitEffectTrack(m=>m.source===679?pack.readImpact(m.age):pack.readFloor(m.source,m.age),{spliceOnExpiry:true});
@@ -35,6 +36,14 @@ export function createArcadeGroundU(pack,play,entry,rng,{playVoice=play,voiceBus
        const found=resolveStockGroundProjectileContact(s,{...target,body,canBeHit:target.isAllowBeHit&&target.hitGap===0},t);
        if(found.contact){
          const {hitRect,hitVO}=found.contact,hit={power:hitVO.power,hitType:5,facing:s.facing};
+         const center={x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2};
+         if(target.hp<=hitVO.power){
+           const row=Object.freeze({round,tick:t.outerTick,kind:"ko",attacker:"p1",target:"p2",frame:s.frame,hpAfter:0,hitType:5,hitCenter:center,sourceAction:"ground-u"});
+           const ko=beginArcadeGroundUFatal({resources,receipts,mission,entry,victim:target,shot:s,body,t,row});
+           if(!ko)return {boundary:true};
+           shots[index]=found.projectile;contacts.push(row);
+           return {pair:{...pair,p1:{...pair.p1,qi:Math.min(300,pair.p1.qi+hitVO.power*.1)},p2:ko.actor,freeze:24,contacts:[row],ko},row};
+         }
          const next=startArcadeGroundUFly(target,hit);
          if(!next)return {boundary:true};
          shots[index]=found.projectile;
@@ -50,7 +59,6 @@ export function createArcadeGroundU(pack,play,entry,rng,{playVoice=play,voiceBus
            }
            if(voice)playVoice(voice,"hurtFly");
          }
-         const center={x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2};
          fx.mark({source:679,...center,age:0,rotation:Math.trunc(rng()*360),add:true});fx.flash();fx.startShake(6,400);play(pack.audio[6]);
          const row=Object.freeze({round,tick:t.outerTick,attacker:"p1",target:"p2",frame:s.frame,hpAfter:next.hp,hitType:5,hitCenter:center,sourceAction:"ground-u"});
          contacts.push(row);
@@ -59,6 +67,7 @@ export function createArcadeGroundU(pack,play,entry,rng,{playVoice=play,voiceBus
      }
      return null;
    },
+   advanceKoShots(t){shots=shots.map(s=>advanceStockGroundProjectile(s,t)).filter(Boolean);},
    drawActor(ctx,a,x,y){if(a.active!=="ground-u")return false;paint(ctx,art.image,art.frame(a.frame),x,y,a.facing);return true;},
    drawShots(ctx){for(const s of shots)paint(ctx,art.projectileImage,art.projectileFrame(s.frame),s.x,s.y,s.facing);},
    floor(symbol,a,sound){fx.mark({source:symbol,x:a.x,y:a.y,age:0,add:false});fx.startShake(symbol===543?6:2,500);play(pack.audio[sound]);},

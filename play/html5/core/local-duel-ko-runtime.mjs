@@ -1,3 +1,4 @@
+import {ownsArcadeGroundUFatal,advanceArcadeGroundUFatal} from "./stock-arcade-ground-u-death.mjs";
 import {isRoundCandidate,isForestRoundCandidate} from "./stock-arcade-round-candidate.mjs";
 import {createZhao3KoFx} from "./stock-zhao3-ko-fx.mjs";
 import {ownsNarutoZhao3Death,ownsNarutoZhao3Fatal,advanceNarutoZhao3Death} from "./stock-naruto-zhao3-death.mjs";
@@ -11,22 +12,23 @@ import {resolveXianshiStage,DEFAULT_STAGE_SPEED_PLUS} from "./xianshi-stage.mjs"
 
 /** Narrow presentation owner. Reads only admitted lethal contact and original
  * actor/cue output; normal local play never touches this controller. */
-export function createLocalKoRuntime({fx,cardArt,audio,candidateEntry=null,playCandidateBuffer=null,isCandidateVoiceBusy=()=>false,advanceCandidateWinner=null,getsuga=null,schedule=(callback,ms)=>setTimeout(callback,ms),now=()=>performance.now(),random=Math.random}) {
+export function createLocalKoRuntime({fx,cardArt,audio,candidateEntry=null,playCandidateBuffer=null,isCandidateVoiceBusy=()=>false,advanceCandidateWinner=null,getsuga=null,arcadeGetsuga=null,schedule=(callback,ms)=>setTimeout(callback,ms),now=()=>performance.now(),random=Math.random}) {
   let ui=null, death=null, impactTick=null, resumed=0, shine=0, effects=[], frames=null;
   let cue=null, floorShake=0, shiftY=0, generation=0;
   let zhao=false,zhaoFx=null,stepWinner=null;
-  let type5=false,fxDivider=0,fallDivider=0,slowMotion=false,flyStarted=null;
-  const type5Gate=typeof getsuga?.contactMedia?.readImpact==="function"&&
-    typeof getsuga?.contactMedia?.readFloor==="function"&&typeof getsuga?.audio?.play==="function";
+  let arcadeFly=false,type5=false,fxDivider=0,fallDivider=0,slowMotion=false,flyStarted=null;
+  const flyMedia=getsuga??arcadeGetsuga;
+  const type5Gate=typeof flyMedia?.contactMedia?.readImpact==="function"&&
+    typeof flyMedia?.contactMedia?.readFloor==="function"&&typeof flyMedia?.audio?.play==="function";
   const fatalTrack=type5Gate?createStockHitEffectTrack(marker=>{
     const {source,age}=marker;
-    if(source===679)return getsuga.contactMedia.readImpact(age);
+    if(source===679)return flyMedia.contactMedia.readImpact(age);
     if(source===217){
       const key="ko-impact",layout=fx.layouts[key];
       const cell=layout.cells[layout.frameCells[Math.max(1,age)-1]];
       return cell?{cell,image:fx.images[key]}:null;
     }
-    return getsuga.contactMedia.readFloor(source===543?"normal-floor":"low-floor",age);
+    return flyMedia.contactMedia.readFloor(source===543?"normal-floor":"low-floor",age);
   },{spliceOnExpiry:true,stackShine:true}):null;
   function markFatal(source,point,options={}){
     fatalTrack.mark({source,x:point.x,y:point.y,age:0,...options});
@@ -51,7 +53,7 @@ export function createLocalKoRuntime({fx,cardArt,audio,candidateEntry=null,playC
     }
   };
   return {
-    unlock:audio.unlock,supportsGetsugaChipKo:type5Gate,
+    unlock:audio.unlock,supportsGetsugaChipKo:!!getsuga&&type5Gate,
     attachNarutoZhao3(media,advanceWinner){
       if(!media||typeof advanceWinner!=="function")return null;
       zhaoFx=createZhao3KoFx({...media,koPack:fx,playKo:audio.play,ownsFatal:ownsNarutoZhao3Fatal,random});
@@ -70,13 +72,16 @@ export function createLocalKoRuntime({fx,cardArt,audio,candidateEntry=null,playC
         fxDivider=world?.animation===false?1:0;
       }
       const fatal=ownsStockGetsugaChipKo(state.ko);
-      if(fatal){
-        const hit=state.contacts?.find(isIchigoGroundUFatalChip);
+      arcadeFly=ownsArcadeGroundUFatal(state.ko,state.arcadeMission,candidateEntry);
+      if(fatal||arcadeFly){
+        const hit=arcadeFly?state.contacts?.find(h=>h===state.ko.hit):state.contacts?.find(isIchigoGroundUFatalChip);
         if(!type5Gate||!hit)return;
         type5=true;fxDivider=world?.animation===false?1:0;
-        if(!getsuga.audio.isPlaying?.(1)&&random()<=1)getsuga.audio.play(1);
+        if(arcadeFly){
+          if(!isCandidateVoiceBusy()&&random()<=1){const voice=candidateEntry.actor.voice?.("die");if(voice)playCandidateBuffer(voice,"die");}
+        }else if(!getsuga.audio.isPlaying?.(1)&&random()<=1)getsuga.audio.play(1);
         markFatal(679,hit.hitCenter,{rotation:Math.trunc(random()*360),add:true});
-        getsuga.audio.play(6);fatalTrack.flash(.2);fatalTrack.startShake(6,400);
+        flyMedia.audio.play(6);fatalTrack.flash(.2);fatalTrack.startShake(6,400);
       }
       death=state.ko; impactTick=state.outerTick;
       const seat=death.result.loser;
@@ -123,13 +128,13 @@ export function createLocalKoRuntime({fx,cardArt,audio,candidateEntry=null,playC
         if(animationTick)fallDivider=0;
         const source={animationTick,speedPlus:slowMotion?.25:.5,
           camera:camera?{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect}:undefined};
-        const step=zhao?advanceNarutoZhao3Death(death,source):advanceStockGetsugaChipKo(death,source);
-        const worldActors=zhao?{p2:stepWinner(state.p2,state.p1,{...source,camera,tick:state.tick+1})}:advanceStockGetsugaChipKoWorld(state,{...source,camera});
+        const step=zhao?advanceNarutoZhao3Death(death,source):arcadeFly?advanceArcadeGroundUFatal(death,source):advanceStockGetsugaChipKo(death,source);
+        const worldActors=zhao?{p2:stepWinner(state.p2,state.p1,{...source,camera,tick:state.tick+1})}:arcadeFly?{p1:advanceCandidateWinner(state.p1,state.p2,{animation:animationTick,speedPlus:source.speedPlus,camera,outerTick:state.outerTick,actionEnabled:false})}:advanceStockGetsugaChipKoWorld(state,{...source,camera});
         death=step.state;
         for(const e of step.events)if(zhao&&e.type==="death-voice")zhaoFx.deathVoice(death.actor);
         else if(e.type==="floor-impact"){
           if(zhao){zhaoFx.floor(e);continue;}
-          markFatal(e.symbolId,e);getsuga.audio.play(e.soundId);
+          markFatal(e.symbolId,e);flyMedia.audio.play(e.soundId);
           fatalTrack.startShake(e.shakeY,500);
         }
         const actor={...old,...death.actor,koDeath:death};
@@ -167,7 +172,7 @@ export function createLocalKoRuntime({fx,cardArt,audio,candidateEntry=null,playC
       const winnerSlot=seat===1?"p2":"p1",winner=death.candidateEntry&&advanceCandidateWinner?advanceCandidateWinner(state[winnerSlot],actor,{animation:ownAnimation,camera,outerTick:state.outerTick,actionEnabled:false}):null;
       return {state:{...state,...(winner?{[winnerSlot]:winner}:{}),[slot]:actor},cardCompleted,worldRan:true};
     },
-    shiftX:()=>zhao?zhaoFx.shiftX():0,
+    shiftX:()=>zhao?zhaoFx.shiftX():arcadeFly?fatalTrack.shiftX():0,
     shiftY:()=>zhao?zhaoFx.shiftY():type5?fatalTrack.shiftY():shiftY,
     drawWorld(ctx){
       if(zhao){zhaoFx.drawWorld(ctx);return;}
@@ -201,11 +206,11 @@ export function createLocalKoRuntime({fx,cardArt,audio,candidateEntry=null,playC
       return ui?Object.freeze({phase:death?.phase??ui.phase,uiPhase:ui.phase,seat:death.result.loser,
         sourceFrame:ui.frame,actorFrame:death.frame,cause:"ko",impactTick,locked:ui.wallsLocked,
         ...(zhao?{source:death.sourceStage==="mid"?"naruto-zhao3-mid":"naruto-zhao3-terminal",slowMotion,zhaoFx:zhaoFx.witness(),actorChildFrame:death.actor.childFrame}:{}),
-        ...(type5?{source:"getsuga-first-chip",slowMotion,actorChildFrame:death.actor.childFrame}:{}),
+        ...(type5?{source:arcadeFly?"arcade-getsuga-fatal":"getsuga-first-chip",slowMotion,actorChildFrame:arcadeFly?death.actor.child:death.actor.childFrame,...(arcadeFly?{fatalFx:fatalTrack.witness()}:{} )}:{}),
       }):null;
     },
     readPaint(){return frames;},
     reset(){generation++;ui=null;death=null;impactTick=null;resumed=0;shine=0;effects=[];frames=null;cue=null;floorShake=0;shiftY=0;
-      zhao=false;zhaoFx?.reset();type5=false;fxDivider=0;fallDivider=0;slowMotion=false;flyStarted=null;fatalTrack?.reset();},
+      zhao=false;zhaoFx?.reset();arcadeFly=false;type5=false;fxDivider=0;fallDivider=0;slowMotion=false;flyStarted=null;fatalTrack?.reset();},
   };
 }

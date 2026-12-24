@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {startArcadeGroundUFly,advanceArcadeGroundUFly} from "../core/stock-arcade-ground-u-fly.mjs";
+import {startArcadeGroundUFly,startArcadeGroundUDeathActor,advanceArcadeGroundUFly} from "../core/stock-arcade-ground-u-fly.mjs";
 import {XIANSHI_STAGE} from "../core/xianshi-stage.mjs";
 const victim={id:"kakashi",alive:true,pose:"idle",inAir:false,isFighter:true,isTouchBottom:true,isTouchSide:false,
   x:500,y:570,frame:1,hp:500,qi:0,vecX:0,vecY:0,vec2X:0};
@@ -19,4 +19,16 @@ test("living Kakashi's original F1210/F1214 move and stop spend eight half-speed
  }
  for(const opt of [{...victim,hp:80},{...victim,alive:false},{...victim,id:"naruto"},{...victim,isTouchSide:true}])assert.equal(startArcadeGroundUFly(opt,hit),null);
  assert.equal(startArcadeGroundUFly(victim,{...hit,hitType:1}),null);
+});
+
+test("fatal candidate pose uses the down cel and never the living rise callback",()=>{
+ let a=startArcadeGroundUDeathActor({...victim,id:"sasuke",hp:60},hit),seen=new Set();
+ assert(a&&!a.alive&&a.hp===0);
+ for(let i=0;i<300&&a.actionState!==30;i++){
+   a=advanceArcadeGroundUFly(a,{animation:i%4===0,camera,speedPlus:.25},XIANSHI_STAGE,()=>{});
+   seen.add(a.frame);
+ }
+ assert.equal(a.actionState,30);assert.equal(a.frame,835);assert(!seen.has(844));assert(seen.has(811)&&seen.has(826));
+ assert.equal(advanceArcadeGroundUFly(a,{animation:true,camera},XIANSHI_STAGE,()=>{}),a);
+ assert.equal(startArcadeGroundUDeathActor({...victim,hp:81},hit),null);
 });

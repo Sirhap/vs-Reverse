@@ -6,6 +6,7 @@ import {isStockArcadeWinnerNextStage} from "./stock-arcade-winner-flow.mjs";
 import {isRoundCandidate,isForestRoundCandidate} from "./stock-arcade-round-candidate.mjs";
 import {isStockArcadeCandidateFirstStage,isStockArcadeNarutoFirstStage} from "./stock-arcade-mission.mjs";
 import {ownsNarutoZhao3Death} from "./stock-naruto-zhao3-death.mjs";
+import {ownsArcadeGroundUFatal} from "./stock-arcade-ground-u-death.mjs";
 import {ownsStockGetsugaChipKo} from "./stock-getsuga-chip-ko.mjs";
 import { ownsStockNormalJKo } from "./stock-normal-j-ko.mjs";
 
@@ -184,9 +185,9 @@ export function advanceStockResultWorld(state, {
   return response(held);
 }
 
-/** A genuine grounded normal-J DIE receipt, already admitted by the KO core. */
+/** A genuine normal-J or signed candidate Getsuga DIE, already admitted by its KO core. */
 export function settleStockNormalJKoResult(state,death){
-  if((state.mode===20||state.mode===STOCK_CPU_SINGLE_MODE)&&!ownsStockNormalJKo(death,state.mode,state.mission,state.candidateEntry))return response(state);
+  if((state.mode===20||state.mode===STOCK_CPU_SINGLE_MODE)&&!ownsStockNormalJKo(death,state.mode,state.mission,state.candidateEntry)&&!(state.mode===20&&ownsArcadeGroundUFatal(death,state.mission,state.candidateEntry)))return response(state);
   if(state.candidateEntry&&death.candidateEntry!==state.candidateEntry)return response(state);
   return settleStockKoResult(state,death);
 }

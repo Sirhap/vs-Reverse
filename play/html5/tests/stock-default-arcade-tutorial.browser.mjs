@@ -128,6 +128,7 @@ try{
        const r=window.bvnLocalDuelEvidence?.rows.at(-1);return r&&r.p2.actionState===0&&Math.abs(r.p1.x-r.p2.x)<190?.04:.9;};
    },combat);
    const trial=process.env.BVN_CANDIDATE_TRIAL;
+   if(trial==="ground-u-ko")await p.evaluate(()=>{localStorage.setItem("bvn33-native-fight-time","30");localStorage.setItem("bvn33-native-fighter-life","0.5");});
    if(trial==="walk-time")await p.evaluate(()=>localStorage.setItem("bvn33-native-fight-time","30"));
    if(trial!=="natural-dash"&&(trial||seriesTrial))await p.evaluate(t=>{const normal=Math.random;let force=t==="dash";Math.random=()=>{const stack=Error().stack;if(!stack.includes("stock-arcade-candidate-ai")||stack.includes("sampleArcadeForestNeutral"))return normal();
      const g=window.bvnStockCandidateIntro?.ground;if(force){force=false;return 0;}return (t==="cpu"||t==="lose-time"&&(!g?.contacts?.some(h=>h.round===g.round)))&&g&&["walk","idle"].includes(g.p2.pose)&&Math.abs(g.p1.x-g.p2.x)<115?.04:.95;};},trial??seriesTrial);
@@ -268,14 +269,20 @@ try{
       assert.deepEqual(s.cast.map(a=>a.id),["ichigo",mission.p2.fighter]);assert(s.finished&&s.hud&&s.opening&&(combat==="high"?!s.playable:s.ground));
       assert.deepEqual(s.events.filter(e=>e.type==="intro-idle").map(e=>[e.id,e.sourceFrame,e.idleChildFrame]),[["ichigo",922,3],[mission.p2.fighter,mission.p2.fighter==="sakura"?1078:950,3]]);
       assert.deepEqual(s.events.filter(e=>e.type==="intro-sound").map(e=>[e.frame,e.samples]),mission.p2.fighter==="sakura"?[[871,49737],[1022,41472]]:[[871,49737]]);
-      assert.equal(s.clock,seriesTrial||trial==="walk-time"?30:60);assert.deepEqual(s.cast.map(a=>a.y),[570,570]);if(mission.p2.fighter==="sasuke")assert.equal(s.music,"sasuke");else if(musicDraw!=null)assert.equal(s.music,Number(musicDraw)>.7?"map":"sakura");
+      assert.equal(s.clock,seriesTrial||trial==="walk-time"||trial==="ground-u-ko"?30:60);assert.deepEqual(s.cast.map(a=>a.y),[570,570]);if(mission.p2.fighter==="sasuke")assert.equal(s.music,"sasuke");else if(musicDraw!=null)assert.equal(s.music,Number(musicDraw)>.7?"map":"sakura");
       console.log(JSON.stringify({id:s.id,events:s.events,music:s.music,hud:s.hud,playable:s.playable}));
       assert.deepEqual(r.slice(0,5).map(x=>x.id),["ichigo",mission.p2.fighter,"kon","sai","muyecun"]);
       assert.deepEqual(r[1].roles,["idle","walk","first-j","intro","faces"]);
       const name=mission.p2.fighter==="sasuke"?"sasuke.mp3":"naruto.mp3";
       assert.deepEqual(r[5].tracks.map(t=>[t.id,t.url,t.rate]),[["ichigo","assets/bgm/ichigo.mp3",1],[mission.p2.fighter,"assets/bgm/"+name,mission.p2.fighter==="sakura"?.7:1],["map","assets/bgm/village.mp3",1]]);
       assert.equal(w.a.mission.index,0);assert.equal(w.a.loaded.jobs,6);assert.equal(w.a.series,null);
-      if(trial==="ground-u"){
+      if(trial==="ground-u-ko"){
+        const {verifyArcadeGetsugaFatal}=await import("./helpers/arcade-getsuga-fatal.mjs");
+        await verifyArcadeGetsugaFatal(p);
+        w=await wait(w=>w.a.phase==="winner","native Getsuga two-round winner");
+        assert.deepEqual(w.a.series,{winner:1,completedRound:2,cause:"ko",p1Wins:2,p2Wins:0});
+        assert.equal(w.a.mission.score,32832);homeReturned=true;
+      }else if(trial==="ground-u"){
         const {verifyArcadeGroundU}=await import("./helpers/arcade-ground-u.mjs");
         await verifyArcadeGroundU(p,"bvnStockCandidateIntro");
         w=await wait(w=>w.a.phase==="candidate-combat-boundary","later village unsupported K boundary");
