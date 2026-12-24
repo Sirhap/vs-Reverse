@@ -1,0 +1,194 @@
+{
+  "version": 1,
+  "stage": "jingyantin",
+  "sourceMember": "assets/map/jingyantin.swf",
+  "sourceSha256": "9bcf3e1cf9cd20886694dabebda4527d7148337bc94cf0ec16adcdb3e0ce8302",
+  "rasterizer": "FFDec 26.6.0; sprite frames at zoom 1",
+  "view": {
+    "width": 800,
+    "height": 600
+  },
+  "mapBottom": 600,
+  "layerOrder": [
+    "bg",
+    "map",
+    "actors",
+    "front_fix",
+    "front"
+  ],
+  "absentPlanes": [
+    "front_fix"
+  ],
+  "frontParallax": 0.1,
+  "assets": [
+    {
+      "id": "stage-bg",
+      "url": "bg.png",
+      "width": 800,
+      "height": 600,
+      "sha256": "5f0669941b65b8d3cc52069daa9dae5bde1cb70daa6524ba92ad0d16c271ee13",
+      "byteLength": 157811,
+      "symbolId": 3,
+      "frame": 1,
+      "cropOriginTwips": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "stage-map",
+      "url": "map.png",
+      "width": 1000,
+      "height": 743,
+      "sha256": "4877baffd86f10f178248ec9ace1af2a2f07a5963cea00f800f87296580e0174",
+      "byteLength": 79508,
+      "symbolId": 9,
+      "frame": 1,
+      "cropOriginTwips": {
+        "x": 0,
+        "y": -5340
+      }
+    },
+    {
+      "id": "stage-front",
+      "url": "front.png",
+      "width": 66,
+      "height": 383,
+      "sha256": "d0daf103af05da2ca180163ff8583dda9de91017ff3a36e65a640149f4a80dbc",
+      "byteLength": 3655,
+      "symbolId": 12,
+      "frame": 1,
+      "cropOriginTwips": {
+        "x": 0,
+        "y": 0
+      }
+    }
+  ],
+  "layers": [
+    {
+      "id": "bg",
+      "plane": "bg",
+      "space": "screen",
+      "assetId": "stage-bg",
+      "url": "bg.png",
+      "depth": 1,
+      "x": 0.0,
+      "y": 0.0,
+      "width": 800.0,
+      "height": 600.0
+    },
+    {
+      "id": "map",
+      "plane": "map",
+      "space": "world",
+      "assetId": "stage-map",
+      "url": "map.png",
+      "depth": 3,
+      "x": 0.0,
+      "y": -142.35,
+      "width": 1000.0457763671875,
+      "height": 743.0
+    },
+    {
+      "id": "front-01",
+      "plane": "front",
+      "space": "world",
+      "assetId": "stage-front",
+      "url": "front.png",
+      "depth": 1,
+      "rootDepth": 6,
+      "symbolId": 12,
+      "x": 452.5510093688965,
+      "y": 217.90000000000003,
+      "width": 66.00302124023438,
+      "height": 383,
+      "opticalBounds": {
+        "x": 452.55,
+        "y": 217.90000000000003,
+        "width": 65.95,
+        "height": 382.95
+      }
+    }
+  ],
+  "geometry": {
+    "id": "jingyantin",
+    "left": 0,
+    "right": 1000.0,
+    "bottom": 600,
+    "playerBottom": 570.0,
+    "stageWidth": 999.9,
+    "placedStageWidthEstimate": 999.9457717895508,
+    "stageHeight": 600,
+    "p1pos": {
+      "x": 374.1,
+      "y": 569.85
+    },
+    "p2pos": {
+      "x": 637.1,
+      "y": 569.85
+    },
+    "floors": [
+      {
+        "xFrom": 35.05,
+        "xTo": 206.1906707763672,
+        "y": 444.2
+      },
+      {
+        "xFrom": 310.75,
+        "xTo": 547.9173583984375,
+        "y": 443.2
+      },
+      {
+        "xFrom": 775.0,
+        "xTo": 928.4160614013672,
+        "y": 442.2
+      },
+      {
+        "xFrom": 783.1,
+        "xTo": 923.5121398925781,
+        "y": 282.15
+      },
+      {
+        "xFrom": 787.1,
+        "xTo": 927.5121398925781,
+        "y": 179.15
+      },
+      {
+        "xFrom": 401.05,
+        "xTo": 466.0066650390625,
+        "y": 218.85
+      },
+      {
+        "xFrom": 341.0,
+        "xTo": 517.9691467285156,
+        "y": 178.85
+      },
+      {
+        "xFrom": 348.0,
+        "xTo": 524.9691467285156,
+        "y": 50.8
+      },
+      {
+        "xFrom": 793.0,
+        "xTo": 914.9573974609375,
+        "y": 50.8
+      },
+      {
+        "xFrom": -0.95,
+        "xTo": 295.08118896484376,
+        "y": 325.9
+      },
+      {
+        "xFrom": -0.95,
+        "xTo": 295.08118896484376,
+        "y": 414.9
+      }
+    ]
+  },
+  "music": {
+    "url": "../jianchang/wind.mp3",
+    "sourceMember": "assets/bgm/wind.mp3",
+    "sha256": "608b165a453d429d3a9542411ad81e5954032cc1b0137eb537e5d7af7e31866c",
+    "byteLength": 124234
+  }
+}

@@ -44,6 +44,7 @@ import { isVerifiedOriginalGarraEffects, readOriginalGarraEffectFrame } from "./
 import {isVerifiedOriginalMode40ZoulangPack} from "./original-mode40-zoulang-resources.mjs";
 import {isVerifiedOriginalMode40ShihunjietongdaoPack} from "./original-mode40-shihunjietongdao-resources.mjs";
 import {isVerifiedOriginalMode40ShuangjiPack} from "./original-mode40-shuangji-resources.mjs";
+import {isVerifiedOriginalMode40JingyantinPack} from "./original-mode40-jingyantin-resources.mjs";
 import {isVerifiedOriginalMode40MuyecunPack} from "./original-mode40-muyecun-resources.mjs";
 import {isVerifiedOriginalMode40WuyingcunPack} from "./original-mode40-wuyingcun-resources.mjs";
 import {isVerifiedOriginalMode40WenquanPack} from "./original-mode40-wenquan-resources.mjs";
@@ -104,10 +105,10 @@ const rukiaBgmLineup=id=>Object.freeze([Object.freeze({id,url:"assets/bgm/bleach
 const stageLineup=file=>Object.freeze([...cityLineup.slice(0,2),Object.freeze({id:"map",url:"assets/bgm/"+file+".mp3",rate:1})]);
 const villageLineup=stageLineup("village"),windLineup=stageLineup("wind"),pubuLineup=stageLineup("pubu"),waterLineup=stageLineup("water"),shandongLineup=stageLineup("shandong");
 // Training Rukia's currently verified host is Xianshi-only; never admit it on the second map until tested.
-const windStage=id=>id==="jianchang"||id==="senlin"||id==="louding"||id==="shuangji";
+const windStage=id=>id==="jianchang"||id==="senlin"||id==="louding"||id==="shuangji"||id==="jingyantin";
 const villageStage=id=>id==="liuhunjie"||id==="muyecun"||id==="yuzhibocun"||id==="wuyingcun"||id==="zoulang";
 const playableMap=(id,mode,p1)=>mode===20?id==="muyecun":id==="xianshi"||(mode===40&&p1==="ichigo"&&(villageStage(id)||windStage(id)||id==="pubu"||id==="wenquan"||id==="shihunjietongdao"));
-const mapVerified=p=>isVerifiedOriginalMode40ShuangjiPack(p)||isVerifiedOriginalMode40ShihunjietongdaoPack(p)||isVerifiedOriginalMode40ZoulangPack(p)||isVerifiedOriginalMode40WuyingcunPack(p)||isVerifiedOriginalMode40WenquanPack(p)||isVerifiedOriginalMode40YuzhibocunPack(p)||isVerifiedOriginalMode40PubuPack(p)||isVerifiedOriginalMode40LoudingPack(p)||isVerifiedOriginalMode40SenlinPack(p)||isVerifiedOriginalMode40JianchangPack(p)||isVerifiedOriginalMode21XianshiPack(p)||isVerifiedOriginalMode40LiuhunjiePack(p)||isVerifiedOriginalMode40MuyecunPack(p);
+const mapVerified=p=>isVerifiedOriginalMode40JingyantinPack(p)||isVerifiedOriginalMode40ShuangjiPack(p)||isVerifiedOriginalMode40ShihunjietongdaoPack(p)||isVerifiedOriginalMode40ZoulangPack(p)||isVerifiedOriginalMode40WuyingcunPack(p)||isVerifiedOriginalMode40WenquanPack(p)||isVerifiedOriginalMode40YuzhibocunPack(p)||isVerifiedOriginalMode40PubuPack(p)||isVerifiedOriginalMode40LoudingPack(p)||isVerifiedOriginalMode40SenlinPack(p)||isVerifiedOriginalMode40JianchangPack(p)||isVerifiedOriginalMode21XianshiPack(p)||isVerifiedOriginalMode40LiuhunjiePack(p)||isVerifiedOriginalMode40MuyecunPack(p);
 const garraRoles=Object.freeze(["actor-timeline","detached-attacker","actor-and-effect-audio","type5-contact-audio","portal-and-hit-effects","common-bisha"]);
 const konRoles=Object.freeze(["actor-timeline","actor-and-effect-audio","portal-and-bisha","owner-power-effects"]);
 const fixedSeatIdentity=Object.freeze({1:"ichigo",2:"naruto"});
