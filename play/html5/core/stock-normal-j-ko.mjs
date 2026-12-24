@@ -26,6 +26,8 @@ const fighters = Object.freeze({
 });
 // The outer F2 actors are independent; numbers refer to their own SWF namespace.
 const candidateFighters = Object.freeze({
+  pain:profile({actorSymbol:622,heavy:3,hurt:1151,hurtShape:Object.freeze([596,596,597,597,598,598,598,598]),bounce:1179,bounceShape:606,down:1188,downShape:607,deathVoiceId:1,win:{first:1323,stop:1345}}),
+  konan:profile({actorSymbol:561,heavy:1,hurt:946,hurtShape:Object.freeze([506,506,508,508,510,510,510,510]),bounce:974,bounceShape:515,down:983,downShape:517,deathVoiceId:1,win:{first:1117,stop:1186}}),
   naruto_xianren:profile({actorSymbol:539,heavy:3,hurt:1091,hurtShape:Object.freeze([482,482,484,484,486,486,486,486]),bounce:1119,bounceShape:499,down:1128,downShape:501,deathVoiceId:null,win:{first:1241,stop:1276}}),
   jiraiya:profile({actorSymbol:371,heavy:4,hurt:1001,hurtShape:Object.freeze([367,367,367,367,367,367,367,367]),bounce:1029,bounceShape:367,down:1038,downShape:367,deathVoiceId:1,win:{first:1198,stop:1220}}),
   orochimaru:profile({actorSymbol:559,heavy:3,hurt:1022,hurtShape:Object.freeze([501,501,503,503,503,503,503,503]),bounce:1050,bounceShape:509,down:1059,downShape:511,deathVoiceId:4,win:{first:1220,stop:1253}}),
@@ -134,7 +136,7 @@ export function beginStockNormalJKo(input) {
 // and hp==0, or using another roll, never creates a result for these fighters.
 export function beginArcadeCandidateGroundKo({mission,entry,resources,receipts,hit,victim,attacker,autoEndRoundAble,endLocked,isTimerOver,allowLoseHPBefore}={}){
   const forest=isForestRoundCandidate(entry,mission?.p2?.fighter);
-  const tiered=[3,4,5].includes(mission?.index),floor=tiered?readArcadeTieredSurface(victim,resources?.map):victim?.platformContact;
+  const tiered=[3,4,5,6].includes(mission?.index),floor=tiered?readArcadeTieredSurface(victim,resources?.map):victim?.platformContact;
   const supported=forest&&isMatchingForestEnrollment(mission,entry,resources,receipts)&&floor&&
     (tiered?readArcadeTieredSurface(attacker,resources.map)===floor&&[attacker,victim].every(a=>a?.grounded===true):
       resources.map.stage.floors.includes(floor)&&[attacker,victim].every(a=>a?.platformContact===floor&&a.grounded===true&&a.isTouchBottom===false&&a.inAir===false&&a.y===floor.y&&a.x>floor.xFrom&&a.x<floor.xTo));

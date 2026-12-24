@@ -1,7 +1,7 @@
 // A signed six-job handoff owns this opening; only the recovered village combat may start afterward.
 import {createStockFighterOpticalAreas} from "./stock-fighter-optical-areas.mjs";
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
-import {isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage,isStockArcadeWinnerFourthStage,isStockArcadeWinnerFifthStage,isStockArcadeWinnerSixthStage} from "./stock-arcade-winner-flow.mjs";
+import {isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage,isStockArcadeWinnerFourthStage,isStockArcadeWinnerFifthStage,isStockArcadeWinnerSixthStage,isStockArcadeWinnerSeventhStage} from "./stock-arcade-winner-flow.mjs";
 import {createArcadeCandidateGround} from "./stock-arcade-candidate-ground.mjs";
 import {bindLocalDuelInput} from "./local-duel-input.mjs";
 import {bindSampledTouchControls} from "./touch-controls.mjs";
@@ -23,8 +23,8 @@ import {createLocalDuelHud} from "./local-duel-hud.mjs";
 import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
 export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transfer,buildRequest,onBuilt,onArcadeStageBuilt,onArcadeRoundOpen,onArcadeCombatBoundary,onArcadeResult,koPack,resultPack,winnerArt,controls,effect1,effect2,createFx,
   canvas,ctx,audioContext,poses,takes,hud,opening,roundBuffers,drawTransition,getMusicGain,getSfxGain,fightTime,life}){
-  const {mission,p2,map,bgm}=resources??{},rooftop=isStockArcadeWinnerThirdStage(mission),waterfall=isStockArcadeWinnerFourthStage(mission),uchiha=isStockArcadeWinnerFifthStage(mission),hotSprings=isStockArcadeWinnerSixthStage(mission),second=isStockArcadeWinnerNextStage(mission)||rooftop||waterfall||uchiha||hotSprings,c=second?p2?.stageTwo:p2?.candidate;
-  if(!(second?isOriginalArcadeSecondFighter(c,mission.p2.fighter)&&map?.scene===(hotSprings?"wenquan":uchiha?"yuzhibocun":waterfall?"pubu":rooftop?"louding":"senlin"):isStockArcadeCandidateFirstStage(mission)&&isOriginalArcadeCandidateEntry(c,mission.p2.fighter))||resources.mode!==20||
+  const {mission,p2,map,bgm}=resources??{},rooftop=isStockArcadeWinnerThirdStage(mission),waterfall=isStockArcadeWinnerFourthStage(mission),uchiha=isStockArcadeWinnerFifthStage(mission),hotSprings=isStockArcadeWinnerSixthStage(mission),fiveKage=isStockArcadeWinnerSeventhStage(mission),second=isStockArcadeWinnerNextStage(mission)||rooftop||waterfall||uchiha||hotSprings||fiveKage,c=second?p2?.stageTwo:p2?.candidate;
+  if(!(second?isOriginalArcadeSecondFighter(c,mission.p2.fighter)&&map?.scene===(fiveKage?"wuyingcun":hotSprings?"wenquan":uchiha?"yuzhibocun":waterfall?"pubu":rooftop?"louding":"senlin"):isStockArcadeCandidateFirstStage(mission)&&isOriginalArcadeCandidateEntry(c,mission.p2.fighter))||resources.mode!==20||
     !ownsStockBattleLoadingReceipts(resources,loadingReceipts)||transfer?.buildRequest!==buildRequest||transfer.enemyId!==c.id||
     !isVerifiedOriginalIntroActors(poses)||!isVerifiedOriginalIntroActorAudio(takes)||!audioContext?.createBufferSource||
     !opening||!roundBuffers||!map?.stage||bgm?.[1]?.id!==c.id||bgm?.[2]?.id!=="map")return false;
@@ -110,8 +110,8 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
       input=bindLocalDuelInput(window,{touch,enabled:()=>active,allowP2:false,p1Assist:true,p1Skill:true,dashSeat:"p1"});
       for(const b of controls.querySelectorAll('[data-key^="Arrow"],[data-key^="Numpad"]'))b.hidden=true;
       for(const b of controls.querySelectorAll('.p1 [data-key]'))b.hidden=false;
-      if(rooftop||waterfall||uchiha||hotSprings){window.addEventListener("keydown",ground.unlock,{signal:owner.signal});controls.addEventListener("pointerdown",ground.unlock,{signal:owner.signal});}
-      touch.setEnabled(true);canvas.dataset.matchStage=hotSprings?"arcade-hot-springs-active":uchiha?"arcade-uchiha-active":waterfall?"arcade-waterfall-active":rooftop?"arcade-rooftop-active":second?"arcade-forest-active":"arcade-candidate-active";onArcadeRoundOpen(true);
+      if(rooftop||waterfall||uchiha||hotSprings||fiveKage){window.addEventListener("keydown",ground.unlock,{signal:owner.signal});controls.addEventListener("pointerdown",ground.unlock,{signal:owner.signal});}
+      touch.setEnabled(true);canvas.dataset.matchStage=fiveKage?"arcade-five-kage-active":hotSprings?"arcade-hot-springs-active":uchiha?"arcade-uchiha-active":waterfall?"arcade-waterfall-active":rooftop?"arcade-rooftop-active":second?"arcade-forest-active":"arcade-candidate-active";onArcadeRoundOpen(true);
     }
   },onResetInput:()=>input?.reset()});
   function dispose(){if(disposed)return;disposed=true;loop.pause();owner.abort();ground?.dispose();input?.teardown();touch?.teardown();if(controls)controls.hidden=true;for(const v of voices){try{v.stop();}catch{}}resources.dispose();}
@@ -120,7 +120,7 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
   chosen=Math.random()>bgm[1].rate?bgm[2]:bgm[1];audio(getOriginalFightBgmBuffer(chosen),true);
   const read=()=>Object.freeze({id:c.id,map:map.scene,index:mission.index,attackRate:mission.attackRate,hpRate:mission.hpRate,cast:cast.map(a=>({hp:a.hp,hpMax:a.hpMax,id:a.id,x:a.x,y:a.y,frame:a.frame,child:a.child,actionState:a.actionState})),events:events.map(e=>({...e})),
     seat:nowSeat,clock:clock.snapshot().displayTime,music:chosen.id,focus:openingState.focusSeat,hud:!!hudProof,opening:!!openingPaint,finished,playable:active,ground:ground?.read()??null});
-  publishStockEvidenceGeneration(window,hotSprings?"bvnStockHotSpringsIntro":uchiha?"bvnStockUchihaIntro":waterfall?"bvnStockWaterfallIntro":rooftop?"bvnStockRooftopIntro":second?"bvnStockForestIntro":"bvnStockCandidateIntro",read);onArcadeStageBuilt(dispose);paint();loop.resume();
+  publishStockEvidenceGeneration(window,fiveKage?"bvnStockFiveKageIntro":hotSprings?"bvnStockHotSpringsIntro":uchiha?"bvnStockUchihaIntro":waterfall?"bvnStockWaterfallIntro":rooftop?"bvnStockRooftopIntro":second?"bvnStockForestIntro":"bvnStockCandidateIntro",read);onArcadeStageBuilt(dispose);paint();loop.resume();
   document.addEventListener("visibilitychange",()=>{if(!disposed&&!parked){if(document.hidden)loop.pause();else loop.resume();}},{signal:owner.signal});
   return true;
 }

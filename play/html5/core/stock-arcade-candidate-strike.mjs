@@ -1,6 +1,6 @@
 // Isolated original neutral J1 vs a genuinely rendered standing opponent, no trades or KO owner.
 // Input, a real mission draw, a signed matching fighter pack and hit gates must all agree.
-import {isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage,isStockArcadeWinnerFourthStage,isStockArcadeWinnerFifthStage,isStockArcadeWinnerSixthStage} from "./stock-arcade-winner-flow.mjs";
+import {isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage,isStockArcadeWinnerFourthStage,isStockArcadeWinnerFifthStage,isStockArcadeWinnerSixthStage,isStockArcadeWinnerSeventhStage} from "./stock-arcade-winner-flow.mjs";
 import {readArcadeTieredSurface} from "./stock-arcade-tiered-movement.mjs";
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
@@ -30,7 +30,9 @@ import {enterItachiFirstJ,stepItachiFirstJ,readItachiFirstJHitVO} from "./stock-
 import {enterNarutoXianrenFirstJ,stepNarutoXianrenFirstJ,readNarutoXianrenFirstJHitVO} from "./stock-naruto-xianren-first-j.mjs";
 import {enterJiraiyaFirstJ,stepJiraiyaFirstJ,readJiraiyaFirstJHitVO} from "./stock-jiraiya-first-j.mjs";
 import {enterOrochimaruFirstJ,stepOrochimaruFirstJ,readOrochimaruFirstJHitVO} from "./stock-orochimaru-first-j.mjs";
-const contacts=new WeakMap(),forestActs={naruto_xianren:[enterNarutoXianrenFirstJ,stepNarutoXianrenFirstJ,readNarutoXianrenFirstJHitVO],jiraiya:[enterJiraiyaFirstJ,stepJiraiyaFirstJ,readJiraiyaFirstJHitVO],orochimaru:[enterOrochimaruFirstJ,stepOrochimaruFirstJ,readOrochimaruFirstJHitVO],itachi:[enterItachiFirstJ,stepItachiFirstJ,readItachiFirstJHitVO],karin:[enterKarinFirstJ,stepKarinFirstJ,readKarinFirstJHitVO],sasuke_xz:[enterSasukeXzFirstJ,stepSasukeXzFirstJ,readSasukeXzFirstJHitVO],juggo:[enterJuggoFirstJ,stepJuggoFirstJ,readJuggoFirstJHitVO],gaara:[enterGaaraFirstJ,stepGaaraFirstJ,readGaaraFirstJHitVO],temari:[enterRooftopRivalFirstJ,stepRooftopRivalFirstJ,readRooftopRivalFirstJHitVO],killerbee:[enterRooftopRivalFirstJ,stepRooftopRivalFirstJ,readRooftopRivalFirstJHitVO],lee:[enterLeeFirstJ,stepLeeFirstJ,readLeeFirstJHitVO],kakashi:[enterKakashiFirstJ,stepKakashiFirstJ,readKakashiFirstJHitVO],neji:[enterNejiFirstJ,stepNejiFirstJ,readNejiFirstJHitVO]};
+import {enterPainFirstJ,stepPainFirstJ,readPainFirstJHitVO} from "./stock-pain-first-j.mjs";
+import {enterKonanFirstJ,stepKonanFirstJ,readKonanFirstJHitVO} from "./stock-konan-first-j.mjs";
+const contacts=new WeakMap(),forestActs={pain:[enterPainFirstJ,stepPainFirstJ,readPainFirstJHitVO],konan:[enterKonanFirstJ,stepKonanFirstJ,readKonanFirstJHitVO],naruto_xianren:[enterNarutoXianrenFirstJ,stepNarutoXianrenFirstJ,readNarutoXianrenFirstJHitVO],jiraiya:[enterJiraiyaFirstJ,stepJiraiyaFirstJ,readJiraiyaFirstJHitVO],orochimaru:[enterOrochimaruFirstJ,stepOrochimaruFirstJ,readOrochimaruFirstJHitVO],itachi:[enterItachiFirstJ,stepItachiFirstJ,readItachiFirstJHitVO],karin:[enterKarinFirstJ,stepKarinFirstJ,readKarinFirstJHitVO],sasuke_xz:[enterSasukeXzFirstJ,stepSasukeXzFirstJ,readSasukeXzFirstJHitVO],juggo:[enterJuggoFirstJ,stepJuggoFirstJ,readJuggoFirstJHitVO],gaara:[enterGaaraFirstJ,stepGaaraFirstJ,readGaaraFirstJHitVO],temari:[enterRooftopRivalFirstJ,stepRooftopRivalFirstJ,readRooftopRivalFirstJHitVO],killerbee:[enterRooftopRivalFirstJ,stepRooftopRivalFirstJ,readRooftopRivalFirstJHitVO],lee:[enterLeeFirstJ,stepLeeFirstJ,readLeeFirstJHitVO],kakashi:[enterKakashiFirstJ,stepKakashiFirstJ,readKakashiFirstJHitVO],neji:[enterNejiFirstJ,stepNejiFirstJ,readNejiFirstJHitVO]};
 const owned=e=>isOriginalArcadeCandidateEntry(e)||isOriginalArcadeSecondFighter(e);
 const onPlatform=(a,map,floor=a?.platformContact)=>a?.platformContact===floor&&!!floor&&map.stage.floors.includes(floor)&&a.isTouchBottom===false&&a.inAir===false&&a.y===floor.y&&a.x>floor.xFrom&&a.x<floor.xTo;
 export function claimArcadeCandidateHit(hit,mission,entry,victim){const b=contacts.get(hit);if(!b||b.mission!==mission||b.entry!==entry||b.victim!==victim||!owned(entry))return false;contacts.delete(hit);return true;}
@@ -65,7 +67,7 @@ function liveBody(v,entry,tiered=false){
 export function openArcadeCandidateStrike(args={}){return openStrike(args,false);}
 export function openArcadeForestStrike(args={}){
  const {resources,receipts,mission,entry,attacker}=args;
- const tiered=isStockArcadeWinnerFourthStage(mission)||(isStockArcadeWinnerFifthStage(mission)||isStockArcadeWinnerSixthStage(mission));
+ const tiered=isStockArcadeWinnerFourthStage(mission)||(isStockArcadeWinnerFifthStage(mission)||isStockArcadeWinnerSixthStage(mission)||isStockArcadeWinnerSeventhStage(mission));
  if(!(isStockArcadeWinnerNextStage(mission)||isStockArcadeWinnerThirdStage(mission)||tiered)||resources?.mission!==mission||entry!==resources.p2?.stageTwo||!isOriginalArcadeSecondFighter(entry,mission.p2.fighter)||
    !ownsStockBattleLoadingReceipts(resources,receipts)||!(tiered?readArcadeTieredSurface(attacker,resources.map):onPlatform(attacker,resources.map)))return null;
  return openStrike(args,true);
@@ -78,7 +80,7 @@ function openStrike({mission,entry,seat,attacker,input,enabled,preempted,resourc
   let s=id==="ichigo"?(readStockJAction(attacker,input,flags)==="砍1"?enterStockJAction(attacker):null):
     forest?forestActs[id][0](attacker,input,flags):id==="sakura"?enterStockSakuraJ1(attacker,input,flags):enterSasukeFirstJ(attacker,input,flags);
   if(!s)return null;
-  const tiered=forest&&(isStockArcadeWinnerFourthStage(mission)||(isStockArcadeWinnerFifthStage(mission)||isStockArcadeWinnerSixthStage(mission)));
+  const tiered=forest&&(isStockArcadeWinnerFourthStage(mission)||(isStockArcadeWinnerFifthStage(mission)||isStockArcadeWinnerSixthStage(mission)||isStockArcadeWinnerSeventhStage(mission)));
   let contacted=false,animation=false;
   const ichigoFrame=()=>s.actionLabel==="砍2"?readIchigoSecondJFrame(s.frame):readStockFirstJFrame("ichigo",s.frame);
   const strike=f({read:()=>f({...s}),body(){if(!live.has(strike)||!owned(entry))return null;if(forest&&seat===2){const b=entry.firstJ.bodyArea(s.frame,s.x,s.y,s.facing);return b?edges(b):null;}return id==="ichigo"?stockSecondJWorldRect(ichigoFrame()?.body,s):id==="sakura"?entry.firstJ.body(s):readSasukeFirstJGeometry(s)?.body??null;},step({animationTick,worldRan,constrainedX=s.x,input={}}={}){

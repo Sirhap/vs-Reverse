@@ -1,14 +1,14 @@
 // One authenticated Mode20 enemy. #386/#18 is common; actors, transforms, speed and shadows are not.
 import {isOriginalArcadeCandidateDash} from "./original-arcade-candidate-dash.mjs";
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
-import {isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage,isStockArcadeWinnerFourthStage,isStockArcadeWinnerFifthStage,isStockArcadeWinnerSixthStage} from "./stock-arcade-winner-flow.mjs";
+import {isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage,isStockArcadeWinnerFourthStage,isStockArcadeWinnerFifthStage,isStockArcadeWinnerSixthStage,isStockArcadeWinnerSeventhStage} from "./stock-arcade-winner-flow.mjs";
 import {readArcadeTieredSurface} from "./stock-arcade-tiered-movement.mjs";
 import {isStockArcadeCandidateFirstStage} from "./stock-arcade-mission.mjs";
 import {createStockGroundDashShadow} from "./stock-ground-dash-shadow.mjs";
-const f=Object.freeze,speeds=f({naruto_xianren:22.5,jiraiya:50,orochimaru:30,itachi:30,karin:30,sasuke_xz:42,juggo:17.5,gaara:8*3,temari:9*3.5,killerbee:11*6,sakura:6*3,sasuke:8*2.3,lee:10*2.5,kakashi:10*3,neji:8*5});
-const forestSymbols=f({naruto_xianren:539,jiraiya:371,orochimaru:559,itachi:566,karin:425,sasuke_xz:602,juggo:505,gaara:500,temari:505,killerbee:759,lee:472,kakashi:642,neji:539});
+const f=Object.freeze,speeds=f({pain:35,konan:30,naruto_xianren:22.5,jiraiya:50,orochimaru:30,itachi:30,karin:30,sasuke_xz:42,juggo:17.5,gaara:8*3,temari:9*3.5,killerbee:11*6,sakura:6*3,sasuke:8*2.3,lee:10*2.5,kakashi:10*3,neji:8*5});
+const forestSymbols=f({pain:622,konan:561,naruto_xianren:539,jiraiya:371,orochimaru:559,itachi:566,karin:425,sasuke_xz:602,juggo:505,gaara:500,temari:505,killerbee:759,lee:472,kakashi:642,neji:539});
 export function createArcadeCandidateDash({mission,pack,play,resources,receipts}={}){
- const tiered=isStockArcadeWinnerFourthStage(mission)||(isStockArcadeWinnerFifthStage(mission)||isStockArcadeWinnerSixthStage(mission)),forest=isStockArcadeWinnerNextStage(mission)||isStockArcadeWinnerThirdStage(mission)||tiered;
+ const tiered=isStockArcadeWinnerFourthStage(mission)||(isStockArcadeWinnerFifthStage(mission)||isStockArcadeWinnerSixthStage(mission)||isStockArcadeWinnerSeventhStage(mission)),forest=isStockArcadeWinnerNextStage(mission)||isStockArcadeWinnerThirdStage(mission)||tiered;
  if(!(forest?resources?.mission===mission&&ownsStockBattleLoadingReceipts(resources,receipts)&&resources.p2.stageTwo.id===pack?.id:
    isStockArcadeCandidateFirstStage(mission))||!isOriginalArcadeCandidateDash(pack,mission.p2.fighter)||typeof play!=="function")return null;
  const onPlatform=a=>!forest||a.actorSymbol===forestSymbols[a.id]&&a.grounded===true&&a.inAir===false&&
@@ -21,13 +21,13 @@ export function createArcadeCandidateDash({mission,pack,play,resources,receipts}
   events.push(event);if(events.length>24)events.shift();
   if(type==="dash-launch")launches++;
   if(type==="dash-effect"||type==="dash-launch"&&(pack.cue===undefined||pack.cue===pack.launch)){
-    dust.push({...event,age:0});play(pack.audio);
+    if(pack.dust(0))dust.push({...event,age:0});play(pack.audio);
   }
  }
  function move(a,anim){if(!anim)return a;const frame=a.frame+1;a={...a,frame,cachedBodyFrame:frame};
   if(frame===pack.cue&&frame!==pack.launch)cue("dash-effect",frame,"startup",a);
   if(frame===pack.launch){a.vecX=speeds[pack.id]*a.facing;a.isCross=true;cue("dash-launch",frame,"motion",a);}
-  if(frame===pack.brake){a.dampingX=Math.abs(a.vecX)*.5;a.isCross=false;a.actionState=0;a.isAllowBeHit=true;cue("dash-stop",frame,"brake",a);}
+  if(frame===pack.brake){a.dampingX=Math.abs(a.vecX)*.5;if(pack.id==="pain")a.vecX=0;a.isCross=false;a.actionState=0;a.isAllowBeHit=true;cue("dash-stop",frame,"brake",a);}
   if(frame===pack.idle){cue("dash-idle",frame,"idle",a);a={...a,frame:1,child:3,pose:"idle",active:"move",actionLabel:"站立",actionState:0,
     vecX:0,dampingX:0,cachedBodyFrame:1,isAllowBeHit:true,isCross:false,isApplyG:true,idleFacingTicks:1};}
   return a;

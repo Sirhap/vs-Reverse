@@ -134,7 +134,7 @@ export function createStockRematchTimeResult({mode=21,mission=null,resources=nul
       if(e.type==="sound")ending.play(e.soundId);
       else if(e.type==="camera-focus-winner")camera=victory.camera.applyStockSettlementCameraCue(
         victory.camera.createStockSettlementCamera(battle.camera),e);
-      else if(e.type==="winner-pose")winner=candidateEntry&&e.seat===2?createCandidateRoundWinner(candidateEntry):victory.pose.createStockWinnerPose(e.seat===1?battle.p1.id:battle.p2.id,e.seat);
+      else if(e.type==="winner-pose"){winner=candidateEntry&&e.seat===2?createCandidateRoundWinner(candidateEntry):victory.pose.createStockWinnerPose(e.seat===1?battle.p1.id:battle.p2.id,e.seat);if(candidateEntry&&e.seat===2&&winner?.sound)playCandidateBuffer(winner.sound);}
       if(["transition-in","start-next-round","return-select"].includes(e.type))
         transfer=transition.core.applyStockResultTransitionCue(transfer,e).state;
       if(e.type==="start-next-round"){

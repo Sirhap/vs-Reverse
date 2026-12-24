@@ -55,6 +55,7 @@ export async function trialWaterShadowObito({sixth,claim,loads,load,canvas,ctx,l
  ok(m.map(x=>x.id).join()===`ichigo,${id},kon,obito,wuyingcun,`&&v.bgm[1].id===id&&v.bgm[1].url==="assets/bgm/naruto.mp3"&&v.bgm[1].rate===.7&&
   v.bgm[2].url==="assets/bgm/village.mp3"&&v.map.scene==="wuyingcun","seventh exact lineup");
  ok(ex.ownsStockBattleLoadingReceipts(v,m)&&!loader.takeReady()&&!hostApi.createArcadeObitoHost({resources:{...v},receipts:m,clock:{setAnimateFps(){}}}),"one seventh signed owner");
+ if(globalThis.verifyFinalRivalCpuCounter){try{return await globalThis.verifyFinalRivalCpuCounter({resources:v,receipts:m,load,canvas,ctx});}finally{v.dispose();loader.dispose();}}
  const clock=(await load("battle-clock")).createBattleClock({fightTime:-1}),host=hostApi.createArcadeObitoHost({resources:v,receipts:m,clock});
  const choice=id==="pain"?.25:.75,draws=[.5,choice],show=presentation.createArcadeObitoPresentation(v.enemyObito,{rng:()=>draws.shift()??.7});
  ok(host&&show,"source seventh Obito host and presentation");

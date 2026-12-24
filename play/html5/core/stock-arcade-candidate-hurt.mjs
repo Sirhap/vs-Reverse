@@ -8,10 +8,10 @@ import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.
 import {readIchigoNarutoJ1TargetBody} from "./stock-naruto-j.mjs";
 import {stockSecondJWorldRect} from "./stock-second-j.mjs";
 import {ICHIGO_GUARD_PROFILE,stockGuardRearHit} from "./stock-guard.mjs";
-const f=Object.freeze,starts=f({naruto_xianren:1091,jiraiya:1001,orochimaru:1022,itachi:968,karin:989,sasuke_xz:1312,juggo:1085,temari:978,killerbee:1018,gaara:1005,ichigo:777,sakura:932,sasuke:798,kakashi:1164,lee:987,neji:962});
+const f=Object.freeze,starts=f({pain:1151,konan:946,naruto_xianren:1091,jiraiya:1001,orochimaru:1022,itachi:968,karin:989,sasuke_xz:1312,juggo:1085,temari:978,killerbee:1018,gaara:1005,ichigo:777,sakura:932,sasuke:798,kakashi:1164,lee:987,neji:962});
 export function beginArcadeCandidateHurt(args={}){return startHurt(args,false);}
 export function beginArcadeForestHurt(args={}){
- const {resources,receipts,mission,entry,victim}=args,fl=victim?.platformContact,tiered=[3,4,5].includes(mission?.index);
+ const {resources,receipts,mission,entry,victim}=args,fl=victim?.platformContact,tiered=[3,4,5,6].includes(mission?.index);
  if(!isOriginalArcadeSecondFighter(entry,mission?.p2?.fighter)||resources?.p2?.stageTwo!==entry||resources.mission!==mission||
    !ownsStockBattleLoadingReceipts(resources,receipts)||!(tiered?readArcadeTieredSurface(victim,resources.map):fl&&resources.map.stage.floors.includes(fl)&&victim.y===fl.y&&victim.isTouchBottom===false&&victim.inAir===false))return null;
  return startHurt(args,true);

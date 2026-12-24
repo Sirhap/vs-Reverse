@@ -2,6 +2,8 @@
 // doLose (state 62) and living getup are NOT called by GameEndCtrl on a round loss.
 import {isRoundCandidate,isForestRoundCandidate} from "./stock-arcade-round-candidate.mjs";
 const win=Object.freeze({
+  pain:{start:1323,stop:1345,sound:1323,children:0,ko:[1151,1158,1179,1188]},
+  konan:{start:1117,stop:1186,sound:1120,children:0,ko:[946,953,974,983]},
   naruto_xianren:{start:1241,stop:1276,sounds:[1248,1257],children:0,ko:[1091,1098,1119,1128]},
   jiraiya:{start:1198,stop:1220,sound:1200,children:0,ko:[1001,1008,1029,1038]},
   orochimaru:{start:1220,stop:1253,sound:1223,children:0,ko:[1022,1029,1050,1059]},
@@ -22,7 +24,7 @@ function own(entry,state){const s=Object.freeze(state);poses.set(s,entry);return
 export function createCandidateRoundWinner(entry){
   if(!isRoundCandidate(entry)||!win[entry.id]||entry.id==="sakura"&&!entry.actor.reactions)return null;
   const first=entry.id==="gaara"?entry.reactions.pose("win",0):{frame:win[entry.id].start,child:0};
-  return own(entry,{id:entry.id,seat:2,actionState:61,...first,sound:null,...(entry.id==="gaara"?{age:0}:{})});
+  return own(entry,{id:entry.id,seat:2,actionState:61,...first,sound:entry.id==="pain"?entry.reactions.sound(first.frame):null,...(entry.id==="gaara"?{age:0}:{})});
 }
 export function advanceCandidateRoundWinner(entry,pose,animation){
   if(!isRoundCandidate(entry)||poses.get(pose)!==entry)return null;
