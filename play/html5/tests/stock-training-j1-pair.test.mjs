@@ -77,3 +77,40 @@ test("same-frame Mode40 first slashes clamp both living fighters to zero without
   assert.deepEqual(neither.hits,[]);
   assert.deepEqual(spar({mode:21,health:[0,0]}).hits,[]);
 });
+
+test("Ichigo directional J catcher uses original world-facing rectangles, exact altitude and a warmed cache",async()=>{
+ const {ichigoTrainingCatchRelation}=await import("../core/local-duel-contact.mjs");
+ const {readStockFirstJFrame}=await import("../core/stock-first-j.mjs");
+ const a={...createLocalStockActor("ichigo",{x:100,y:570,facing:1,slot:"p1"})};
+ const i=readStockFirstJFrame("ichigo",1).body,n=readStockFirstJFrame("naruto",1).body;
+ const threshold=a.x+i.x+i.width+2+n.x+n.width;
+ const target=(patch={})=>({...createLocalStockActor("naruto",{x:threshold,y:570,facing:-1,slot:"p2"}),...patch});
+ assert.equal(ichigoTrainingCatchRelation(a,target({x:threshold-.001})),"eligible");
+ assert.equal(ichigoTrainingCatchRelation(a,target({x:threshold+.001})),"failed");
+ assert.equal(ichigoTrainingCatchRelation(a,target({x:threshold-.001,y:571})),"failed");
+ assert.equal(ichigoTrainingCatchRelation({...a,facing:-1},target({x:threshold-.001})),"failed");
+ const mirror={...a,x:-a.x,facing:-1};
+ assert.equal(ichigoTrainingCatchRelation(mirror,target({x:-threshold+.001,facing:1})),"eligible");
+ assert.equal(ichigoTrainingCatchRelation(mirror,target({x:-threshold-.001,facing:1})),"failed");
+ assert.equal(ichigoTrainingCatchRelation(a,target({cachedBodyFrame:null})),"unknown");
+ assert.equal(ichigoTrainingCatchRelation(a,target({actionState:21,cachedBodyFrame:null})),"failed");
+});
+
+test("real Mode40 Ichigo held near unsupported catch never borrows a later ordinary J until physical release",async()=>{
+ const {createUnverifiedStockTrainingSimulation,stepStockTrainingWorld}=await import("../core/stock-training-world.mjs");
+ let {state}=createUnverifiedStockTrainingSimulation();
+ const step=(a={},b={})=>{const r=stepStockTrainingWorld(state,[a,b]);state=r.state;return r;};
+ for(let i=0;i<60&&state.battle.p2.x-state.battle.p1.x>27.5;i++)step({right:true},{left:true});
+ step({right:true,attack:true},{left:true});
+ assert.equal(state.battle.p1.trainingCatch,"eligible");
+ assert.equal(state.battle.p1.active,"move");
+ for(let i=0;i<15;i++){
+   const {state:s,receipt}=step({right:true,attack:true},{right:true});
+   assert.equal(s.battle.p1.trainingCatch,"eligible");
+   assert.equal(s.battle.p1.attackEvent,null);
+   assert.equal(receipt.contacts.length,0);
+ }
+ assert(state.battle.p2.x-state.battle.p1.x>40);
+ step();assert.equal(state.battle.p1.trainingCatch,undefined);
+ step({right:true,attack:true});assert.equal(state.battle.p1.trainingCatch,"failed");assert.equal(state.battle.p1.active,"attack");
+});

@@ -56,6 +56,18 @@ export function localStockCatchKnownFailed(attacker,target){
     !stockJAllowsCatch(a,{attackerBody:a.body,targetBody:b.body,targetY:b.y,targetActionState:b.actionState});
 }
 
+// First-form P1 training: the original floor poll attempts 摔1 before 砍1.
+// We only know the failure of that earlier action, not its successful art.
+export function ichigoTrainingCatchRelation(attacker,target){
+  if(attacker?.id!=="ichigo"||attacker.slot!=="p1"||target?.id!=="naruto"||target.slot!=="p2"||
+    !attacker.alive||!target.alive)return "unknown";
+  // Source FighterMcCtrler.allowCatch rejects actionState21 before bdmn.
+  if(target.actionState===21)return "failed";
+  const a=sourceActor(attacker),b=sourceActor(target);
+  if(!a.body||!b.body||!Number.isInteger(b.actionState)||!Number.isFinite(b.y))return "unknown";
+  return stockJAllowsCatch(a,{attackerBody:a.body,targetBody:b.body,targetY:b.y,targetActionState:b.actionState})?"eligible":"failed";
+}
+
 export function pushLocalStockBodies(p1, p2, {onBodyPair}={}) {
   const a=sourceActor(p1),b=sourceActor(p2);
   const push = resolveStockBodyPush(a,b,{renderHit:true,gameSpeedPlus:.5});

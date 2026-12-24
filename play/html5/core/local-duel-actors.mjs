@@ -1,4 +1,4 @@
-import {localStockCatchKnownFailed} from "./local-duel-contact.mjs";
+import {localStockCatchKnownFailed,ichigoTrainingCatchRelation} from "./local-duel-contact.mjs";
 import {appendStockHurtDamage} from "./stock-naruto-zhao3-victim.mjs";
 import * as ichigoJ from "./stock-j-action.mjs";
 import * as ichigoChain from "./stock-j-chain-action.mjs";
@@ -129,11 +129,28 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
     // Only the grounded branch can begin a normal attack/guard. Existing
     // natural K animation, including landing, retains ownership until idle.
     const free = !actor.move.jumpState && grounded;
+    const ichigoTraining=context.mode===40&&actor.slot==="p1"&&actor.id==="ichigo"&&opponent.id==="naruto";
+    let ichigoCatchUnknown=false;
+    if(ichigoTraining){
+      if(!sample.attack&&now.trainingCatch!==undefined)now={...now,trainingCatch:undefined};
+      const directionalJ=sample.attack&&(sample.left||sample.right)&&!sample.up&&!sample.down&&!sample.jump;
+      if(free&&accepted.includes("ground-j1")&&context.actionEnabled!==false&&
+        (directionalJ||sample.attack&&now.trainingCatch==="eligible")){
+        // A viable earlier throw must not become a fabricated slash when
+        // the target moves during the same unsupported press.
+        const relation=now.trainingCatch==="eligible"?"eligible":ichigoTrainingCatchRelation(now,opponent);
+        if(relation==="eligible")return {...neutralActor(now,animation),trainingCatch:relation};
+        // An unproven transient cache permits no attack on this wall, but
+        // the real standing/walk animator can warm it for a later poll.
+        ichigoCatchUnknown=relation==="unknown";
+        now={...now,trainingCatch:relation};
+      }
+    }
     if(free&&accepted.includes("ichigo-ground-u")){
       const skill=enterLocalIchigoGroundU(now,sample,context);
       if(skill)return skill;
     }
-    if (free && accepted.includes("ground-j1") && sample.attack && !sample.up && !sample.down && !sample.jump) {
+    if (free && !ichigoCatchUnknown && accepted.includes("ground-j1") && sample.attack && !sample.up && !sample.down && !sample.jump) {
       const api = actor.id === "ichigo" ? ichigoJ : narutoJ;
       const read = actor.id === "ichigo" ? api?.readStockJAction : api?.readNarutoJ1Action;
       const enter = actor.id === "ichigo" ? api?.enterStockJAction : api?.enterNarutoJ1Action;
@@ -182,7 +199,7 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
         (context.ichigoAirJump===true&&actor.id==="ichigo"&&actor.slot==="p1")) });
     const movementActor=guardRoofDrop?{...actor,active:"move",defenseActive:false,isDefensing:false,
       defenseHiting:false,defenseHold:0,guardAdvance:0,defenseDelay:0,recoveryDelay:0,defenseHit:null}:actor;
-    return bakeMove(movementActor, next, animation);
+    return bakeMove(ichigoTraining?{...movementActor,trainingCatch:now.trainingCatch}:movementActor, next, animation);
   };
   return (actor,opponent,sample,context)=>
     stepIchigoGroundUGuardEnergy(actor,step(actor,opponent,sample,context),context.animation);
