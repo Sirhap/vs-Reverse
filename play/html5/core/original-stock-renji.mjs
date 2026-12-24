@@ -1,6 +1,6 @@
 // Ordinary Renji F2 #696: exact affine source cels and native mono/stereo audio.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
-const pins=Object.freeze({dash:"1e97cecff6fcb3eacc15d7587da2b48662cbb2af0c0957770dc0365f0e188c58",motion:"425b7b4a0ef1df9c52d7732c3a0270ed56a9777f94a96dab95e50376fb11df50",
+const pins=Object.freeze({dash:"ad9f6dda28ec37f76866db149e7c90daaf42682016de1578c4da6cc8c6210b71",motion:"425b7b4a0ef1df9c52d7732c3a0270ed56a9777f94a96dab95e50376fb11df50",
  j1:"55fdaf1774a2aaba1b2dd549523f26ccbcbd2b651d8639b4639d86652a967a34",
  reactions:"e90a927ee4249156a2dd54d5f2f21b7590772cdfef00d1011f89e122c6045f16"});
 const own=new WeakMap();
@@ -19,7 +19,8 @@ async function load(group,{signal}={}){
  try{
   const m=JSON.parse(new TextDecoder().decode(await bytes("manifest.json","application/json",20000,pins[group])));
   if(m.schema!=="renji-"+group+"/v1"||m.actor!==696||m.source!=="910797ef738ab44ddd515015183ff3ecfc76d03f638520a7ec4944958ec5b1fd"||m.outer.join()!=="65536,0,0,65582,-10,-469")throw Error("Renji identity");
-  for(const [key,info] of Object.entries({actor:m.atlas,...m.faces})){
+  if(group==="dash"&&m.shadow?.offset.join()!=="0,0,255")throw Error("Renji original shadow offset");
+  for(const [key,info] of Object.entries({actor:m.atlas,...m.faces,...(group==="dash"?{shadow:m.shadow}:{})})){
    const b=await bytes(info.path,"image/png",100000,info.sha256),im=await createImageBitmap(new Blob([b],{type:"image/png"}));
    image.set(key,im);if(im.width!==info.width||im.height!==info.height)throw Error("Renji image dimensions");
   }
@@ -45,8 +46,8 @@ async function load(group,{signal}={}){
   const pack=Object.freeze({
    face:role=>image.get(role)??null,sound:f=>audio.get(f)??null,voice:key=>["hurt","hurt1","hurtFly","fly","die"].includes(key)?voices.get("hurt")??null:null,
    bodyArea:(f,x,y,face)=>box(1,f,x,y,face),attackArea:(f,x,y,face)=>box(2,f,x,y,face),
-   draw(ctx,f,x,y,face,childTick=0){
-    const layers=row(f)?.[0],im=image.get("actor");
+   draw(ctx,f,x,y,face,childTick=0,shadow=false){
+    const layers=row(f)?.[0],im=image.get(shadow?"shadow":"actor");
     if(!layers||!im||!valid(x,y,face)||!Number.isSafeInteger(childTick)||childTick<0)return false;
     ctx.save();
     try{ctx.translate(x,y);ctx.scale(face,1);transform(ctx,m.outer);

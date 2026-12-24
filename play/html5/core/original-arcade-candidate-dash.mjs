@@ -1,5 +1,6 @@
 // First-form actor art and original ground #386 + #18. No airborne or alternative fighter data.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
+import {loadOriginalRenjiDash,isOriginalRenjiDash} from "./original-stock-renji.mjs";
 import {loadOriginalChadDash,isOriginalChadDash} from "./original-stock-chad.mjs";
 import {loadOriginalIchigoZeroDash,isOriginalIchigoZeroDash,ICHIGO_ZERO_SOURCE} from "./original-stock-ichigo-zero.mjs";
 import {loadOriginalMadaraDash,isOriginalMadaraDash} from "./original-stock-madara.mjs";
@@ -25,6 +26,16 @@ const pins={
 export const isOriginalArcadeCandidateDash=(s,id)=>owned.has(s)&&(id===undefined||s.id===id);
 export async function loadOriginalArcadeCandidateDash({id,signal}={}){
  if(signal?.aborted)return null;
+ if(id==="renji"){
+  const [actor,clip]=await Promise.all([loadOriginalRenjiDash({signal}),loadOriginalGroundDashClip({signal})]);
+  if(!isOriginalRenjiDash(actor)||!clip||signal?.aborted){actor?.dispose();clip?.dispose();return null;}
+  // Source F31/F43–45 #34 and F32–42 #36 are direct shapes, all carry BDMN.
+  const pack=Object.freeze({id,first:31,launch:32,brake:43,idle:46,offset:Object.freeze([0,0,255]),audio:clip.audio[18],
+   dust:age=>owned.has(pack)&&clip.read(age),body:({frame,x,y,facing})=>actor.bodyArea(frame,x,y,facing),
+   draw:(ctx,{frame,x,y,facing},shadow=false)=>frame>=31&&frame<46&&actor.draw(ctx,frame,x,y,facing,0,shadow),
+   dispose(){if(owned.delete(pack)){actor.dispose();clip.dispose();}}});
+  owned.add(pack);return pack;
+ }
  if(id==="chad"){
   const [actor,clip]=await Promise.all([loadOriginalChadDash({signal}),loadOriginalGroundDashClip({signal})]);
   if(!isOriginalChadDash(actor)||!clip||signal?.aborted){actor?.dispose();clip?.dispose();return null;}
