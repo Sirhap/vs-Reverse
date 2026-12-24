@@ -68,6 +68,17 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
    const vx=a.vec2X??0,fixed={...constrained,x:constrained.x+vx*.5,vec2X:Math.sign(vx)*Math.max(0,Math.abs(vx)-.9)};
    const anim=t.animation;let v={...fixed};
    if(forest&&a.pose!=="ground-u-fly"&&(fixed.inAir||fixed.isTouchBottom||!fixed.platformContact)){reason="forest-platform-edge";return a;}
+   let skillContext=t;
+   if(i===1&&groundU&&t.actionEnabled&&key.skill&&!key.attack&&!key.up&&!key.down&&!key.jump&&!key.dash&&!key.assist&&
+      ["idle","walk"].includes(a.pose)&&!a.strike&&!a.hurt&&(key.left||key.right)){
+     // Walking and standing both grant catch2 ahead of 招1. Only a
+     // definitely rejected source body relation admits horizontal U here.
+     const moved=advanceStockWalkPosition(fixed),own=body(moved),target=["idle","walk"].includes(other.pose)?body(other):null;
+     if(other.actionState!==21&&(!own||!target||stockJAllowsCatch(moved,{attackerBody:own,targetBody:target,targetY:other.y,targetActionState:other.actionState}))){
+       reason="direction-u-catch";return a;
+     }
+     skillContext={...t,allowDirectionalU:true};
+   }
    if(i===2&&a.pose==="ground-u-fly"){
      v=advanceArcadeGroundUFly(a,t,battle.stage,groundU.floor);
      if(forest&&!staysOnArcadeFlyFloor(a,v)){reason="forest-platform-edge";return a;}
@@ -78,11 +89,12 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      const r=a.hurt.step({worldRan:true,animation:anim,constrainedX:fixed.x});if(!r){reason="hurt-state";return a;}
      v={...v,...r,pose:r.actionState===21?"hurt":"idle",active:r.actionState===21?"hurt":"move",actionLabel:r.actionState===21?"被打":"站立"};
      if(r.finished){a.hurt.retire();v.hurt=null;v.idleFacingTicks=1;}
-   }else if(i===1&&groundU?.accepts(a,key,t)){
-     v=groundU.step(fixed,key,t);
+   }else if(i===1&&groundU?.accepts(a,key,skillContext)){
+     v=groundU.step(fixed,key,skillContext);
    }else{
      if(i===1&&other.pose==="ground-u-fly"&&key.attack){reason="ground-u-fly-follow";return a;}
-     if(i===1&&(key.up||key.down||key.jump||key.dash||key.skill&&!groundU?.pendingJ1(a,key)||key.assist)){reason="player-action";return a;}
+     const simultaneousJ=i===1&&["idle","walk"].includes(a.pose)&&key.attack&&key.skill;
+     if(i===1&&(key.up||key.down||key.jump||key.dash||key.skill&&!simultaneousJ&&!groundU?.pendingJ1(a,key)||key.assist)){reason="player-action";return a;}
      if(t.actionEnabled!==false&&i===2&&!["walk","idle","attack","hurt","j1"].includes(key.action)){reason=key.action;return a;}
      if(i===1&&a.strike&&a.actionLabel==="砍2"&&a.frame>=152&&a.frame<160&&key.attack){reason="ichigo-j3";return a;}
      let strike=a.strike;

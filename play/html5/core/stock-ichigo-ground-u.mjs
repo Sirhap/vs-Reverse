@@ -1,4 +1,5 @@
 import {XIANSHI_STAGE,stageFloorHitTest} from "./xianshi-stage.mjs";
+import {STOCK_WALK_PROFILES} from "./stock-walk.mjs";
 import {STOCK_J_ACTION} from "./stock-j-action.mjs";
 import { stockSecondJIntersection, stockSecondJWorldRect } from "./stock-second-j.mjs";
 
@@ -51,12 +52,17 @@ const hasJ1GroundUGrant=a=>a?.active==="attack"&&a.pose==="attack"&&a.actionStat
   a.actionGrants?.zhao1===STOCK_ICHIGO_GROUND_U.actionLabel;
 const neutral=a=>a?.actionState===0&&a.active==="move"&&a.pose==="idle"&&a.frame===1;
 
-// First-form grounded neutral or explicitly admitted F135 follow grant.
-export function enterStockIchigoGroundU(actor, sample, { actionEnabled = false, animation = false, allowJ1Link = false } = {}) {
+// setMoveAction grants 招1 and catch2. The caller must first arbitrate
+// any earlier catch (or prove its rejection) and spend the preceding vector.
+const walking=a=>a?.actionState===0&&a.active==="move"&&a.pose==="walk"&&
+  Number.isInteger(a.frame)&&a.frame>=STOCK_WALK_PROFILES.ichigo.walkStart&&a.frame<STOCK_WALK_PROFILES.ichigo.loopFrame&&
+  a.vecX===STOCK_WALK_PROFILES.ichigo.speed*a.facing&&a.vecY===0;
+// First-form grounded neutral, explicitly admitted walk or F135 follow grant.
+export function enterStockIchigoGroundU(actor, sample, { actionEnabled = false, animation = false, allowJ1Link = false, allowWalk = false } = {}) {
   const j1=allowJ1Link&&hasJ1GroundUGrant(actor);
   if (!actionEnabled || sample?.skill !== true || sample.up || sample.down || (sample.attack&&(!j1||!sample.jump)) ||
       actor?.id !== "ichigo" || !validFacing(actor.facing) || !actor.alive || !actor.grounded ||
-      actor.inAir || (!neutral(actor)&&!j1)) return null;
+      actor.inAir || (!neutral(actor)&&!j1&&!(allowWalk&&walking(actor)))) return null;
   const entered = { ...actor, active: "ground-u", pose: "ground-u", frame: STOCK_ICHIGO_GROUND_U.entry,
     actionLabel: STOCK_ICHIGO_GROUND_U.actionLabel, actionState: 11, vecX: 0, vecY: 0,dampingX:0,dampingY:0,
     actionGrants:Object.freeze({}),j1Active:false,j2Active:false,swingFrame:null,swingSoundId:null,

@@ -20,12 +20,12 @@ export function createArcadeGroundU(pack,play,entry,rng,{playVoice=play,voiceBus
    ctx.save();ctx.translate(x,y);ctx.scale(facing,1);ctx.drawImage(image,cel.sx,cel.sy,cel.sw,cel.sh,cel.x,cel.y,cel.width,cel.height);ctx.restore();
  }
  return Object.freeze({
-   accepts(a,k,t){return a.active==="ground-u"||t.actionEnabled&&k.skill&&!k.attack&&!k.up&&!k.down&&!k.jump&&!k.dash&&!k.assist&&(a.pose==="idle"&&!a.strike&&!k.left&&!k.right||linked(a))&&!a.hurt;},
+   accepts(a,k,t){return a.active==="ground-u"||t.actionEnabled&&k.skill&&!k.attack&&!k.up&&!k.down&&!k.jump&&!k.dash&&!k.assist&&(["idle","walk"].includes(a.pose)&&!a.strike&&(!k.left&&!k.right||t.allowDirectionalU)||linked(a))&&!a.hurt;},
    pendingJ1(a,k){return j1(a)&&k.skill&&!k.up&&!k.down&&!k.jump&&!k.dash&&!k.assist;},
    step(a,k,t){
      const link=linked(a),moving=advanceStockWalkPosition(a);
      const s=a.active==="ground-u"?advanceStockIchigoGroundU(moving,t):
-       enterStockIchigoGroundU(link?{...moving,actionGrants:a.strike.read().actionGrants}:moving,k,{...t,allowJ1Link:link});
+       enterStockIchigoGroundU(link?{...moving,actionGrants:a.strike.read().actionGrants}:moving,k,{...t,allowJ1Link:link,allowWalk:true});
      if(link&&s)a.strike.retire();
      if(!s)throw Error("Unqualified ground U");
      if(s.cue?.type==="sound")play(art.audio[s.cue.id]);
