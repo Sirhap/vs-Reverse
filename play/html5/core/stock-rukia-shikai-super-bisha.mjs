@@ -1,3 +1,4 @@
+import {ownsStockRukiaShikaiDashBisha} from "./stock-rukia-dash.mjs";
 // #952 original S+I. The first ICE, moving magic column, and final magic fly
 // have separate source markers and signed reaction ownership.
 import {isStockRukiaShikaiHost} from "./stock-rukia-shikai-host.mjs";
@@ -36,10 +37,11 @@ function animate(s,e){
 }
 export function pollStockRukiaShikaiSuperBisha(a,held={},opts={}){
  const {enabled=true,animation=false,constrainedX,speedPlus=.5,qi}=opts;
- if(!isStockRukiaShikaiHost(a)||a.phase!=="idle"||a.casterOnly||a.y!==stage.playerBottom||!enabled||held.super!==true||held.down!==true||held.assist||qi!==300||!Number.isFinite(constrainedX??a.x)||!Number.isFinite(speedPlus)||speedPlus<=0)return null;
+ const fromDash=ownsStockRukiaShikaiDashBisha(a);
+ if(!fromDash&&(!isStockRukiaShikaiHost(a)||a.phase!=="idle")||a.casterOnly||a.y!==stage.playerBottom||!enabled||held.super!==true||held.down!==true||held.assist||qi!==300||!Number.isFinite(constrainedX??a.x)||!Number.isFinite(speedPlus)||speedPlus<=0)return null;
  const s={...a,x:(constrainedX??a.x)+(a.vecX+a.vec2X)*speedPlus,vec2X:decay(a.vec2X,.9*speedPlus/.5),vecX:0,vecY:0,
-  phase:"shikai-super-bisha",pose:"shikai-super-bisha",frame:798,actionLabel:"超必杀",actionState:13,bodyWarm:false,idleChildFrame:null,steel:false,superSteel:false,qi:0};
- const e=[ev("shikai-super-bisha-request",798,{qiBefore:qi,qiAfter:0}),ev("super-swing",798,{sound:330})];if(animation)animate(s,e);return finish(s,e);
+  cross:false,allowBeHit:true,canBeHit:true,isApplyG:true,childFrame:null,phase:"shikai-super-bisha",pose:"shikai-super-bisha",frame:798,actionLabel:"超必杀",actionState:13,bodyWarm:false,idleChildFrame:null,steel:false,superSteel:false,qi:0};
+ const e=[ev("shikai-super-bisha-request",798,{qiBefore:qi,qiAfter:0,...(fromDash?{from:"shikai-dash",grantFrame:a.frame}:{})}),ev("super-swing",798,{sound:330})];if(animation)animate(s,e);return finish(s,e);
 }
 export function stepStockRukiaShikaiSuperBisha(a,{animation=false,constrainedX,speedPlus=.5,worldRan=true}={}){
  if(!isStockRukiaShikaiSuperBisha(a))throw TypeError("Expected signed transformed S+I");

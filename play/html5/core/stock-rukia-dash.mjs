@@ -1,19 +1,33 @@
+import {isStockRukiaShikaiHost} from "./stock-rukia-shikai-host.mjs";
+import {stockSecondJWorldRect} from "./stock-second-j.mjs";
 // Gigai #499 main-floor 瞬步, not the teleporter used during 砍下.
 // F29 calls setBishaUP too, but #499 has no 上必杀 label: checkFrame rejects it.
 import {readStockRukiaWalkBody,STOCK_RUKIA_WALK as W} from "./stock-rukia-walk.mjs";
-import {readStockRukiaPush} from "./stock-rukia-body-pair.mjs";
+import {readStockRukiaPush,isStockRukiaPushForOwner} from "./stock-rukia-body-pair.mjs";
 import {stepStockRukiaJump,STOCK_RUKIA_JUMP as K} from "./stock-rukia-jump.mjs";
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
 import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
 const own=new WeakSet(),f=Object.freeze,ev=(type,frame,extra={})=>f({type,frame,...extra});
 const result=(s,events)=>{own.add(s);return f({state:f(s),events:f(events)});};
-export const isStockRukiaDash=s=>own.has(s)&&s.phase==="dash";
+export const isStockRukiaDash=s=>own.has(s)&&s.actorSymbol===499&&s.phase==="dash";
+export const isStockRukiaShikaiDash=s=>own.has(s)&&s.actorSymbol===952&&s.phase==="dash";
+export const isStockRukiaShikaiDashReturn=s=>own.has(s)&&s.actorSymbol===952&&s.phase==="return";
+export const ownsStockRukiaShikaiDashBisha=s=>isStockRukiaShikaiDash(s)&&s.cross&&s.frame>=34&&s.frame<45;
 const airborne=s=>own.has(s)&&s.phase==="air-dash";
 export const isStockRukiaAirDashFall=s=>own.has(s)&&s.airDash===true&&s.phase==="fall";
 export const ownsStockRukiaDashBisha=s=>(isStockRukiaDash(s)||airborne(s)&&s.inAir===false)&&s.cross&&s.frame>=29&&s.frame<38;
 export const dashCanReceiveAttack=s=>isStockRukiaDash(s)&&s.canBeHit&&s.bodyWarm;
 function animate(s,events){
- const frame=++s.frame;s.bodyWarm=true;
+ const frame=++s.frame;
+ if(s.actorSymbol===952){
+   s.bodyWarm=true;
+   if(frame===34){s.vecX=22.5*s.facing;s.cross=true;events.push(ev("shikai-dash-launch",34,{x:s.x,y:s.y,facing:s.facing,effect:s.inAir?365:386,sound:18}));}
+   if(frame>=43&&frame<=47)s.childFrame=frame-41;
+   if(frame===45){s.dampingX=Math.abs(s.vecX)*.5;s.cross=false;s.canBeHit=s.allowBeHit=true;s.actionState=0;events.push(ev("shikai-dash-stop",45));}
+   if(frame===48){Object.assign(s,{phase:"return",pose:"idle",actionLabel:"站立",actionState:0,vecX:0,dampingX:0,isApplyG:true,childFrame:null});events.push(ev("shikai-dash-idle",48));}
+   return;
+ }
+ s.bodyWarm=true;
  if(frame===29){s.vecX=W.speed*3*s.facing;s.cross=true;events.push(ev("dash-launch",frame,{x:s.x,y:s.y,facing:s.facing,effect:s.inAir?365:386,sound:18}));}
  if(frame===38){s.dampingX=Math.abs(s.vecX)*.5;s.cross=false;s.canBeHit=true;s.actionState=0;events.push(ev("dash-stop",frame));}
  if(frame===43&&s.airDash){
@@ -33,10 +47,29 @@ export function enterStockRukiaDash(prior,held={}, {energy,energyOverLoad=false,
  const events=[ev("dash-enter",28,{energyBefore:energy,energyAfter:Math.max(0,energy-20),energyOverLoad:energyOverLoad||energy<20})];
  if(animation)animate(s,events);return result(s,events);
 }
+export function enterStockRukiaShikaiDash(prior,held={}, {energy,energyOverLoad=false,enabled=true,animation=false,speedPlus=.5,constrainedX}={}){
+ if(!isStockRukiaShikaiHost(prior)||!["idle","walk"].includes(prior.phase)||prior.casterOnly||!enabled||!held.dash||held.down||held.attack||held.skill||held.super||held.jump||held.assist||!Number.isFinite(energy)||energy<0||energy<20&&energyOverLoad||
+    prior.y!==XIANSHI_STAGE.playerBottom||!Number.isFinite(constrainedX??prior.x))return null;
+ const facing=!!held.right===!!held.left?prior.facing:held.right?1:-1;
+ const s={...prior,phase:"dash",pose:"dash",actionState:15,actionLabel:"瞬步",frame:33,x:(constrainedX??prior.x)+(prior.vecX+prior.vec2X)*speedPlus,
+   vec2X:Math.sign(prior.vec2X)*Math.max(0,Math.abs(prior.vec2X)-.9*speedPlus/.5),facing,vecX:0,vecY:0,dampingX:0,bodyWarm:false,cross:false,canBeHit:false,allowBeHit:false,isApplyG:false,idleChildFrame:null,childFrame:0};
+ const events=[ev("shikai-dash-enter",33,{energyBefore:energy,energyAfter:Math.max(0,energy-20),energyOverLoad:energyOverLoad||energy<20})];
+ if(animation)animate(s,events);return result(s,events);
+}
+const newBody=f({x:-227/20,y:-890/20,width:1319*21528/65536/20,height:810*72356/65536/20});
+export function readStockRukiaShikaiDashBody(s){
+ if(!isStockRukiaShikaiDash(s)||!s.bodyWarm)return null;
+ const r=stockSecondJWorldRect(newBody,s);return f({x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top});
+}
+export function pushStockRukiaShikaiDash(s,push){
+ if(!isStockRukiaShikaiDash(s)||s.cross||!isStockRukiaPushForOwner(push,s))return null;
+ return result({...s,x:push.xA},[]).state;
+}
 export function stepStockRukiaDash(p,{animation=false,worldRan=true,constrainedX,speedPlus=.5}={}){
- if(!isStockRukiaDash(p))throw TypeError("Expected genuine Rukia dash");
+ if(!isStockRukiaDash(p)&&!isStockRukiaShikaiDash(p))throw TypeError("Expected genuine Rukia dash");
  if(!worldRan)return f({state:p,events:f([])});
- const s={...p,x:(constrainedX??p.x)+p.vecX*speedPlus,vecX:Math.sign(p.vecX)*Math.max(0,Math.abs(p.vecX)-p.dampingX*speedPlus/.5)},events=[];
+ const s={...p,x:(constrainedX??p.x)+(p.vecX+(p.actorSymbol===952?p.vec2X:0))*speedPlus,vecX:Math.sign(p.vecX)*Math.max(0,Math.abs(p.vecX)-p.dampingX*speedPlus/.5)},events=[];
+ if(p.actorSymbol===952)s.vec2X=Math.sign(p.vec2X)*Math.max(0,Math.abs(p.vec2X)-.9*speedPlus/.5);
  if(animation)animate(s,events);return result(s,events);
 }
 export function pushStockRukiaDashPair(p,b,options){

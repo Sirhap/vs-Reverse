@@ -1,3 +1,4 @@
+import {isStockRukiaShikaiDash,isStockRukiaShikaiDashReturn} from "./stock-rukia-dash.mjs";
 import {isStockRukiaShikaiSuperBishaReturn} from "./stock-rukia-shikai-super-bisha.mjs";
 import {isStockRukiaShikaiUpperBishaReturn} from "./stock-rukia-shikai-upper-bisha.mjs";
 import {isStockRukiaShikaiGroundBishaReturn} from "./stock-rukia-shikai-ground-bisha.mjs";
@@ -24,6 +25,7 @@ export function acceptStockRukiaShikaiUpJReturn(p){return isStockRukiaShikaiUpJR
 export function acceptStockRukiaShikaiGroundBishaReturn(p){return isStockRukiaShikaiGroundBishaReturn(p)?acceptReturn(p,673):null;}
 export function acceptStockRukiaShikaiUpperBishaReturn(p){return isStockRukiaShikaiUpperBishaReturn(p)?acceptReturn(p,772):null;}
 export function acceptStockRukiaShikaiSuperBishaReturn(p){return isStockRukiaShikaiSuperBishaReturn(p)?acceptReturn(p,911):null;}
+export function acceptStockRukiaShikaiDashReturn(p){return isStockRukiaShikaiDashReturn(p)?acceptReturn(p,48):null;}
 function acceptReturn(p,callbackFrame){return emit({...p,frame:1,pose:"idle",phase:"idle",idleChildFrame:3,idleFacingTicks:1,bodyWarm:true,bodyCache:p.bodyCache|1},
  [event("shikai-idle",1,{callbackFrame})]);}
 const freeze=Object.freeze,owned=new WeakSet();
@@ -57,9 +59,9 @@ export function readStockRukiaShikaiBody(s){
  return freeze({x:s.x+(s.facing===1?left:-left-width),y:s.y+y,width,height});
 }
 export function enterStockRukiaShikaiHurt(p,contact){
- if(!owned.has(p)||!ownsShikaiIncomingContact(contact,p))return null;
+ if(!owned.has(p)&&!isStockRukiaShikaiDash(p)||!ownsShikaiIncomingContact(contact,p))return null;
  return emit({...p,phase:"hurt",pose:"hurt",frame:950,actionLabel:"被打",actionState:21,vecX:contact.hurtVelocity.x,vecY:0,hurtAge:0,
-   hitGap:4,allowBeHit:false,bodyWarm:!!(p.hurtCache&1),idleChildFrame:null},[event("shikai-hurt",950)]);
+   hitGap:4,allowBeHit:false,bodyWarm:!!(p.hurtCache&1),idleChildFrame:null,cross:false,canBeHit:false,isApplyG:true},[event("shikai-hurt",950)]);
 }
 export function stepStockRukiaShikaiHost(p,{animation=false,worldRan=true,paused=false,constrainedX,speedPlus=.5,targetX,left=false,right=false,actionEnabled=true}={}){
  if(!owned.has(p))throw TypeError("Expected in-match Rukia Shikai host");
