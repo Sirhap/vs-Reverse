@@ -18,6 +18,11 @@ const profiles=f({
 const seal=s=>{states.add(s);return f(s);},emit=(type,frame,more={})=>f({type,frame,...more}),finish=(s,e)=>f({state:seal(s),receipt:f({sourceFrame:s.frame,events:f(e)})});
 const decay=(v,d)=>Math.sign(v)*Math.max(0,Math.abs(v)-d);
 export const isStockRukiaShikaiDownJ=s=>states.has(s)&&s.phase==="shikai-down-j";
+// F317 sets BishaUP/Zhao3; endAct F324 clears those before granting L.
+export function ownsStockRukiaShikaiDownJGrant(s,grant){
+ if(!isStockRukiaShikaiDownJ(s))return false;
+ return grant==="dash"?s.frame>=324&&s.frame<335:["upperBisha","upU"].includes(grant)&&s.frame>=317&&s.frame<324;
+}
 export const isStockRukiaShikaiDownJReturn=s=>states.has(s)&&s.phase==="return";
 export function readStockRukiaShikaiDownJBody(s){
  if(!isStockRukiaShikaiDownJ(s)||!s.bodyWarm)return null;

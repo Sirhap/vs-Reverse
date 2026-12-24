@@ -1,3 +1,4 @@
+import {ownsStockRukiaShikaiDownJGrant} from "./stock-rukia-shikai-down-j.mjs";
 // Original #952 招3. Its F499–509 has NO body marker; the two attack markers
 // remain autonomous source geometry, then F510 restores a different #510 body.
 import {isStockRukiaShikaiHost} from "./stock-rukia-shikai-host.mjs";
@@ -43,13 +44,14 @@ function animate(s,e){
 }
 export function pollStockRukiaShikaiUpU(a,held={},opts={}){
  const {enabled=true,animation=false,camera,speedPlus=.5}=opts;
- if(!isStockRukiaShikaiHost(a)||!["idle","walk"].includes(a.phase)||a.casterOnly||a.y!==stage.playerBottom||!enabled||held.up!==true||held.skill!==true||
+ const fromDownJ=ownsStockRukiaShikaiDownJGrant(a,"upU");
+ if(!fromDownJ&&(!isStockRukiaShikaiHost(a)||!["idle","walk"].includes(a.phase))||a.casterOnly||a.y!==stage.playerBottom||!enabled||held.up!==true||held.skill!==true||
   ["left","right","down","jump","attack","dash","super","assist"].some(k=>held[k])||!Number.isFinite(speedPlus)||speedPlus<=0)return null;
  const physics=stepStockJumpPhysics(createStockJump("rukia_shikai",{...a,damping2X:.9,gravity:4}),{camera,speedPlus});
  if(physics.inAir)return null;
  const s={...physics,phase:"shikai-up-u",pose:"shikai-up-u",frame:492,actionLabel:"招3",actionState:11,bodyWarm:false,
   vecX:0,vecY:0,dampingX:0,dampingY:0,idleChildFrame:null};
- const e=[emit("shikai-up-u-request",492)];if(animation)animate(s,e);return finish(s,e);
+ const e=[emit("shikai-up-u-request",492,fromDownJ?{from:"shikai-down-j",grantFrame:a.frame}:{})];if(animation)animate(s,e);return finish(s,e);
 }
 export function stepStockRukiaShikaiUpU(a,{animation=false,camera,speedPlus=.5,worldRan=true}={}){
  if(!isStockRukiaShikaiUpU(a))throw TypeError("Expected owned #952 up U");

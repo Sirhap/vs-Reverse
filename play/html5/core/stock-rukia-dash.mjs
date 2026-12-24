@@ -1,3 +1,4 @@
+import {ownsStockRukiaShikaiDownJGrant} from "./stock-rukia-shikai-down-j.mjs";
 import {isStockRukiaShikaiJump} from "./stock-rukia-shikai-jump.mjs";
 import {isStockRukiaShikaiHost} from "./stock-rukia-shikai-host.mjs";
 import {stockSecondJWorldRect} from "./stock-second-j.mjs";
@@ -54,12 +55,13 @@ export function enterStockRukiaDash(prior,held={}, {energy,energyOverLoad=false,
  if(animation)animate(s,events);return result(s,events);
 }
 export function enterStockRukiaShikaiDash(prior,held={}, {energy,energyOverLoad=false,enabled=true,animation=false,speedPlus=.5,constrainedX}={}){
- if(!isStockRukiaShikaiHost(prior)||!["idle","walk"].includes(prior.phase)||prior.casterOnly||!enabled||!held.dash||held.down||held.attack||held.skill||held.super||held.jump||held.assist||!Number.isFinite(energy)||energy<0||energy<20&&energyOverLoad||
+ const fromDownJ=ownsStockRukiaShikaiDownJGrant(prior,"dash");
+ if(!fromDownJ&&(!isStockRukiaShikaiHost(prior)||!["idle","walk"].includes(prior.phase))||prior.casterOnly||!enabled||!held.dash||held.down||held.attack||held.skill||held.super||held.jump||held.assist||!Number.isFinite(energy)||energy<0||energy<20&&energyOverLoad||
     prior.y!==XIANSHI_STAGE.playerBottom||!Number.isFinite(constrainedX??prior.x))return null;
  const facing=!!held.right===!!held.left?prior.facing:held.right?1:-1;
  const s={...prior,phase:"dash",pose:"dash",actionState:15,actionLabel:"瞬步",frame:33,x:(constrainedX??prior.x)+(prior.vecX+prior.vec2X)*speedPlus,
    vec2X:Math.sign(prior.vec2X)*Math.max(0,Math.abs(prior.vec2X)-.9*speedPlus/.5),facing,vecX:0,vecY:0,dampingX:0,bodyWarm:false,cross:false,canBeHit:false,allowBeHit:false,isApplyG:false,idleChildFrame:null,childFrame:0};
- const events=[ev("shikai-dash-enter",33,{energyBefore:energy,energyAfter:Math.max(0,energy-20),energyOverLoad:energyOverLoad||energy<20})];
+ const events=[ev("shikai-dash-enter",33,{energyBefore:energy,energyAfter:Math.max(0,energy-20),energyOverLoad:energyOverLoad||energy<20,...(fromDownJ?{from:"shikai-down-j",grantFrame:prior.frame}:{})})];
  if(animation)animate(s,events);return result(s,events);
 }
 const newBody=f({x:-227/20,y:-890/20,width:1319*21528/65536/20,height:810*72356/65536/20});

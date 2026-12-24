@@ -184,6 +184,7 @@ async function run(){
     if(process.env.BVN_SHIKAI_UPPER_BISHA==="1"){const {verifyShikaiUpperBisha}=await import("./helpers/verify-shikai-upper-bisha.mjs");await verifyShikaiUpperBisha({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_SHIKAI_BISHA==="1"){const {verifyShikaiBisha}=await import("./helpers/verify-shikai-bisha.mjs");await verifyShikaiBisha({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_SHIKAI_UP_J==="1"){const {verifyShikaiUpJ}=await import("./helpers/verify-shikai-up-j.mjs");await verifyShikaiUpJ({p,c,until,down,up,touchCombat});}
+    if(process.env.BVN_SHIKAI_DOWN_J_CANCEL==="1"){const {verifyShikaiDownJCancel}=await import("./helpers/verify-shikai-down-j-cancel.mjs");await verifyShikaiDownJCancel({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_SHIKAI_DOWN_J==="1"){const {verifyShikaiDownJ}=await import("./helpers/verify-shikai-down-j.mjs");await verifyShikaiDownJ({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_SHIKAI_UP_U==="1"){const {verifyShikaiUpU}=await import("./helpers/verify-shikai-up-u.mjs");await verifyShikaiUpU({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_SHIKAI_DOWN_U==="1"){const {verifyShikaiDownU}=await import("./helpers/verify-shikai-down-u.mjs");await verifyShikaiDownU({p,c,until,down,up,touchCombat});}

@@ -272,13 +272,13 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
       enterStockRukiaAirDash(p1,{...in1,dash:true},{energy:p1Energy,energyOverLoad:p1Overload,animation,camera,speedPlus});
     const shikaiAirDash=old.allowAirDash&&p1Mode==="shikai-jump"&&dashHeld&&enabled&&p2Free&&!req2&&enterStockRukiaShikaiAirDash(p1,rawKeys,{enabled,animation,camera,speedPlus,energy:p1Energy,energyOverLoad:p1Overload});
     const shikaiGuard=old.allowGuard&&p1Mode==="shikai"&&enabled&&in1.down===true&&!["attack","skill","jump","super","dash","assist","up"].some(k=>rawKeys[k])&&enterStockRukiaShikaiGuard(p1,{hp:p1Hp,energy:p1Energy,qi:p1Qi,energyCooldown:p1EnergyCooldown,energyOverLoad:p1Overload});
-    const shikaiDash=old.allowDash&&p1Mode==="shikai"&&dashHeld&&enabled&&enterStockRukiaShikaiDash(p1,rawKeys,{enabled,animation,constrainedX:clamp(p1,camera),speedPlus,energy:p1Energy,energyOverLoad:p1Overload});
+    const shikaiDash=old.allowDash&&(p1Mode==="shikai"||p1Mode==="shikai-down-j")&&dashHeld&&enabled&&enterStockRukiaShikaiDash(p1,rawKeys,{enabled,animation,constrainedX:clamp(p1,camera),speedPlus,energy:p1Energy,energyOverLoad:p1Overload});
     const shikaiSuperBisha=(p1Mode==="shikai"||p1Mode==="shikai-dash"||p1Mode==="shikai-guard")&&old.allowSuperBisha&&enabled&&!req2&&p2Free&&pollStockRukiaShikaiSuperBisha(p1,rawKeys,{enabled,animation,constrainedX:clamp(p1,camera),speedPlus,qi:p1Qi});
-    const shikaiUpperBisha=(p1Mode==="shikai"||p1Mode==="shikai-dash")&&old.allowGroundBisha&&enabled&&!req2&&p2Free&&pollStockRukiaShikaiUpperBisha(p1,rawKeys,{enabled,animation,constrainedX:clamp(p1,camera),speedPlus,qi:p1Qi});
+    const shikaiUpperBisha=(p1Mode==="shikai"||p1Mode==="shikai-dash"||p1Mode==="shikai-down-j")&&old.allowGroundBisha&&enabled&&!req2&&(p2Free||p1Mode==="shikai-down-j")&&pollStockRukiaShikaiUpperBisha(p1,rawKeys,{enabled,animation,constrainedX:clamp(p1,camera),speedPlus,qi:p1Qi});
     const shikaiBisha=(p1Mode==="shikai"||p1Mode==="shikai-dash")&&old.allowGroundBisha&&enabled&&!req2&&p2Free&&pollStockRukiaShikaiGroundBisha(p1,rawKeys,{enabled,animation,constrainedX:clamp(p1,camera),speedPlus,qi:p1Qi});
     const shikaiUpJ=p1Mode==="shikai"&&p1J&&enabled&&!req2&&p2Free&&pollStockRukiaShikaiUpJ(p1,rawKeys,{enabled,animation,constrainedX:clamp(p1,camera),speedPlus,target:p2});
     const shikaiDownJ=p1Mode==="shikai"&&p1J&&enabled&&!req2&&pollStockRukiaShikaiDownJ(p1,rawKeys,{enabled,animation,constrainedX:clamp(p1,camera),speedPlus});
-    const shikaiUpU=p1Mode==="shikai"&&p1U&&enabled&&!req2&&pollStockRukiaShikaiUpU(p1,rawKeys,{enabled,animation,camera,speedPlus});
+    const shikaiUpU=(p1Mode==="shikai"||p1Mode==="shikai-down-j")&&p1U&&enabled&&!req2&&pollStockRukiaShikaiUpU(p1,rawKeys,{enabled,animation,camera,speedPlus});
     const shikaiDownU=p1Mode==="shikai"&&p1U&&enabled&&!req2&&pollStockRukiaShikaiDownU(p1,rawKeys,{enabled,animation,constrainedX:clamp(p1,camera),speedPlus});
     const shikaiU=(p1Mode==="shikai"||p1Mode==="shikai-j1")&&p1U&&enabled&&!req2&&pollStockRukiaShikaiGroundU(p1,horizontalFallback?{...rawKeys,left:false,right:false}:rawKeys,{enabled,animation,constrainedX:clamp(p1,camera),speedPlus});
     const slash=p1Mode==="shikai"&&(p2Free||old.allowJ1Guard&&p2Mode==="guard")&&req1&&!req2&&pollStockRukiaShikaiJ1(p1,horizontalFallback?{...rawKeys,left:false,right:false}:rawKeys,{enabled,animation,constrainedX:clamp(p1,camera),speedPlus});
@@ -333,7 +333,7 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
       applyFormMotion(shikaiBisha||stepStockRukiaShikaiGroundBisha(p1,{animation,constrainedX:clamp(p1,camera),speedPlus}),"shikai-bisha");
     }else if(shikaiUpJ||p1Mode==="shikai-up-j"){
       applyFormMotion(shikaiUpJ||stepStockRukiaShikaiUpJ(p1,{animation,constrainedX:clamp(p1,camera),speedPlus,target:p2}),"shikai-up-j");
-    }else if(shikaiDownJ||p1Mode==="shikai-down-j"){
+    }else if(shikaiDownJ||p1Mode==="shikai-down-j"&&!shikaiUpU){
       applyFormMotion(shikaiDownJ||stepStockRukiaShikaiDownJ(p1,{animation,constrainedX:clamp(p1,camera),speedPlus}),"shikai-down-j");
     }else if(shikaiUpU||p1Mode==="shikai-up-u"){
       applyFormMotion(shikaiUpU||stepStockRukiaShikaiUpU(p1,{animation,camera,speedPlus}),"shikai-up-u");
