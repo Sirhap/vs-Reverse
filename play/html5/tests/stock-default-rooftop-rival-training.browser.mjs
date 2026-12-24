@@ -6,6 +6,7 @@ const spec={juggo:{slot:17,tap:[617,194],symbol:505,art:[49,885],jArt:[55,157],s
  temari:{slot:25,tap:[452,287],symbol:505,art:[122,2188],sound:59,power:30,hit:[180,181,182],jump:[46,51,56,66]},
  killerbee:{slot:37,tap:[617,340],symbol:759,art:[102,2324],sound:49,power:20,hit:[147,148],jump:[40,45,50,60]}}[fighter];
 assert(spec);
+const chainTest=fighter==="sasuke_xz"&&process.env.BVN_SASUKE_XZ_CHAIN==="1",chainMissing=chainTest&&process.env.BVN_SASUKE_XZ_CHAIN_MISSING==="1";
 const id=fighter.replace("_","-"),missing=process.env.BVN_ROOFTOP_RIVAL_MISSING,parts={actor:"stock-"+id+"-motion/actor.png",voice:"stock-"+id+"-j1/sound-"+spec.sound+".wav",face:"stock-"+id+"-motion/"+id+"-m.png"};
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
@@ -13,11 +14,12 @@ try{
  const c=await b.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:"block"}),p=await c.newPage();
  const errors=[],external=[];p.on("pageerror",e=>errors.push(e.message));
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
- let blocked=0;if(missing)await c.route("**/assets/"+parts[missing],r=>{blocked++;return r.abort();});
+ let blocked=0;if(chainMissing)await c.route("**/assets/stock-sasuke-xz-chain/actor.png",r=>{blocked++;return r.abort();});
+ if(missing)await c.route("**/assets/"+parts[missing],r=>{blocked++;return r.abort();});
  await c.addInitScript(({art,jArt})=>{
   const m=window.rooftopObserved={sounds:[],formats:[],actor:0,ink:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop){m.sounds.push(this.buffer.length);m.formats.push([this.buffer.sampleRate,this.buffer.numberOfChannels,this.buffer.length]);}return src.apply(this,a);};
-  CanvasRenderingContext2D.prototype.drawImage=function(image,...a){if(image.width===art[0]&&image.height===art[1]&&this.canvas.id==="duel")m.actor++;if(jArt&&image.width===jArt[0]&&image.height===jArt[1]&&this.canvas.id==="duel")m.ink++;if(image.width===102&&image.height===64&&this.canvas.width===110)m.portrait=true;return orig.call(this,image,...a);};
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...a){if(image.width===art[0]&&image.height===art[1]&&this.canvas.id==="duel")m.actor++;if(jArt&&image.width===jArt[0]&&image.height===jArt[1]&&this.canvas.id==="duel")m.ink++;if(image.width===512&&image.height===178&&this.canvas.id==="duel")m.chainInk=(m.chainInk??0)+1;if(image.width===102&&image.height===64&&this.canvas.width===110)m.portrait=true;return orig.call(this,image,...a);};
  },{art:spec.art,jArt:spec.jArt});
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,f:window.bvnStockTrainingFightEvidence?.rows?.at(-1),hitRows:window.bvnStockTrainingFightEvidence?.rows?.filter(r=>r.contacts?.length)??[],pause:window.bvnStockTrainingFightEvidence?.pause,admitted:window.bvnStockTrainingFightEvidence?.combatAdmission,returned:window.bvnStockTrainingFightEvidence?.returnedToTitle,notice:document.querySelector("#asset-status")?.textContent}));
  async function wait(fn,label){for(let i=0;i<650;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(22);await sleep(4);}const w=await read();throw Error(label+" "+JSON.stringify({s:w.s?.stage,ids:w.s?.seats?.map(x=>[x.id,x.frame]),loading:w.s?.loading,events:w.s?.events?.slice(-5),notice:w.notice,t:w.t?.phase,f:w.f}));}
@@ -64,9 +66,53 @@ try{
  await hold("Numpad2",120);await wait(w=>w.f.p2.pose==="jump"&&w.f.p2.y<570,"touch jump");await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.y===570,"rooftop rival land");
  await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.x-w.f.p1.x<31,"approach");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.x-w.f.p1.x<35&&w.f.p2.facing===-1&&w.f.p1.facing===1,"near standing");
  if(process.env.BVN_ROOFTOP_SCREENSHOT)await p.screenshot({path:process.env.BVN_ROOFTOP_SCREENSHOT});
+ if(chainTest){
+  const trace=()=>p.evaluate(()=>bvnStockTrainingFightEvidence.rows);
+  const begin=(await read()).f.tick;
+  await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.active==="candidate-j","keyboard real J");
+  if(chainMissing){
+   await wait(w=>w.f.p2.frame===188,"Missing chain should proceed independent J1");
+   await p.keyboard.up("Numpad1");
+   await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","independent source recovery");
+   assert(blocked>0);assert(!(await trace()).filter(r=>r.tick>=begin).some(r=>r.p2.frame>=205&&r.p2.frame<=225));
+   assert.deepEqual((await trace()).filter(r=>r.tick>=begin).flatMap(r=>r.contacts).map(h=>[h.id,h.sourceFrame,h.hpAfter]),[["k1",181,980]]);
+   console.log(JSON.stringify({chainMissing:true,blocked,baseJ1:true}));
+  }else{
+   await wait(w=>w.f.p2.frame===205||w.f.p2.frame===206,"Held J must consume F185 grant");
+   await wait(w=>w.f.p2.frame===237||w.f.p2.frame===238,"Held J must consume F213 grant");
+   await p.keyboard.up("Numpad1");
+   await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","J3 original end");
+   const hits=(await trace()).filter(r=>r.tick>=begin).flatMap(r=>r.contacts);
+   assert.deepEqual(hits.map(h=>[h.id,h.sourceFrame,h.hpBefore,h.hpAfter]),[["k1",181,1000,980],["k2",209,980,960],["k3",241,960,920]]);
+   await wait(w=>w.f.p1.hp===1000,"Training original HP recovery");
+   // Actual touched neutral J from reverse facing: all three source actions must
+   // still animate, with no contact on the enemy behind.
+   await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.facing===1&&w.f.p2.pose==="walk","Touch reverse preparation");await p.keyboard.up("ArrowRight");
+   await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.facing===1,"Reverse idle");
+   const touchBefore=(await read()).f.tick;
+   const r=await p.locator('#local-duel-controls [data-key="Numpad1"]').boundingBox();assert(r);
+   await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:5,x:r.x+r.width/2,y:r.y+r.height/2}]});
+   await wait(w=>w.f.p2.frame===205||w.f.p2.frame===206,"Touch reverse J2");
+   await wait(w=>w.f.p2.frame===237||w.f.p2.frame===238,"Touch reverse J3");
+   await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+   await wait(w=>w.f.p2.pose==="idle","Touch reverse recovers");
+   assert(!(await trace()).filter(r=>r.tick>=touchBefore).some(r=>r.contacts.length));
+   // Source W+J cannot take the ordinary J2 grant, even when held across it.
+   await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.frame>=179&&w.f.p2.frame<=182,"Fresh J1");
+   const veto=(await read()).f.tick;await p.keyboard.down("ArrowUp");
+   await wait(w=>w.f.p2.frame===188,"W+J veto keeps original J1");
+   await p.keyboard.up("Numpad1");await p.keyboard.up("ArrowUp");await wait(w=>w.f.p2.pose==="idle","Veto recovers");
+   assert(!(await trace()).filter(r=>r.tick>=veto).some(r=>r.p2.frame>=205&&r.p2.frame<=225));
+   await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.facing===-1,"Prepare facing");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle","Prepare counter");
+   const audio=await p.evaluate(()=>rooftopObserved.formats);
+   for(const f of [[44100,1,8064],[11025,1,2044],[11025,2,4130],[22050,1,7423]])assert(audio.some(v=>v.join()===f.join()),"Missing exact combo PCM "+f);
+   console.log(JSON.stringify({chain:true,keyboardHits:hits.map(h=>[h.id,h.sourceFrame,h.hpBefore,h.hpAfter]),reverseTouchWhiff:true,wVeto:true,pcm:audio.filter(v=>[[44100,1,8064],[11025,1,2044],[11025,2,4130],[22050,1,7423]].some(f=>f.join()===v.join()))}));
+  }
+ }else{
  await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.active==="candidate-j","keyboard real J");await p.keyboard.up("Numpad1");
  await wait(w=>w.hitRows.some(r=>r.contacts.some(c=>c.attacker==="p2"&&c.hitVO.power===spec.power&&spec.hit.includes(c.sourceFrame)&&c.hpBefore===1000&&c.hpAfter===1000-spec.power)&&r.p1.hp===1000-spec.power),"real rooftop rival hit");
  await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","J source return and Ichigo recover");
+ }
  if((await read()).f.p2.x-(await read()).f.p1.x>39){await p.keyboard.down("d");await wait(w=>w.f.p2.x-w.f.p1.x<39,"P1 close enough");await p.keyboard.up("d");await wait(w=>w.f.p1.pose==="idle","P1 settles");}
  await p.keyboard.down("j");await wait(w=>w.f.p1.pose==="attack","P1 response");await p.keyboard.up("j");
  await wait(w=>w.hitRows.some(r=>r.contacts.some(c=>c.attacker==="p1"&&c.hitVO.power===40&&c.sourceFrame===131&&c.hpBefore===1000&&c.hpAfter===960)&&r.p2.hp===960),"real Ichigo hit on rooftop rival");
@@ -78,6 +124,7 @@ try{
   assert(d.obs.formats.some(f=>f[0]===44100&&f[1]===2&&[13824,16128].includes(f[2])),"Missing source step1–3");
   assert(d.rows.some(r=>r.p2.frame===15&&r.p2.vecX===-7));assert(d.rows.some(r=>r.p2.frame===49&&r.p2.vecY===-14));
  }
+ if(chainTest&&!chainMissing)assert(d.obs.chainInk>0,"Original J2/J3 atlas never painted");
  if(fighter==="sasuke_xz"){for(const format of [[44100,1,8064],[11025,2,8064],[22050,1,7423]])assert(d.obs.formats.some(f=>f.join()===format.join()),"Missing authored sound format "+format);}
  await p.keyboard.down("Escape");w=await wait(w=>w.pause?.open,"pause");await p.keyboard.up("Escape");
  const titleRow=w=>w.pause.paint.rows.find(r=>r.key==="game-title");

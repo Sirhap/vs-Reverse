@@ -1,10 +1,17 @@
 // First-form Susano'o Sasuke #602 only: F179 砍1, F180 move(4)/damping(.4), F185 grant, F188 endAct, F192 idle.
 import {STOCK_WALK_SPEED_PLUS} from "./stock-walk.mjs";
-import {isOriginalSasukeXzFirstJ} from "./original-stock-sasuke-xz.mjs";
+import {isOriginalSasukeXzFirstJ,isOriginalSasukeXzChain} from "./original-stock-sasuke-xz.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
 const live=new WeakSet(),own=s=>{live.add(s);return Object.freeze(s);};
 const hitVO=Object.freeze({id:"k1",power:20,hitType:1,hitx:4,hity:0,hurtTime:300,hurtType:0,isBreakDef:false});
+const profiles=Object.freeze({
+ "砍1":Object.freeze({entry:179,grant:185,end:188,idle:192,speed:4,damping:.4,sounds:[180],hit:hitVO,next:"砍2"}),
+ "砍2":Object.freeze({entry:205,grant:213,end:216,idle:226,speed:7,damping:.7,sounds:[207],hit:Object.freeze({...hitVO,id:"k2",hurtTime:400}),next:"砍3"}),
+ "砍3":Object.freeze({entry:237,grant:247,end:252,idle:259,speed:6,damping:.4,sounds:[239,240],hit:Object.freeze({...hitVO,id:"k3",power:40,hitx:6,hurtTime:500})}),
+});
+const neutralJ=i=>i?.attack===true&&!i.up&&!i.down&&!i.jump;
+
 export function enterSasukeXzFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false}={}){
  if(!enabled||preempted||!alive||!grounded||a?.id!=="sasuke_xz"||a.actorSymbol!=null&&a.actorSymbol!==602||
     !(a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&a.frame>=10&&a.frame<14&&a.vecX===12*a.facing)||
@@ -12,16 +19,27 @@ export function enterSasukeXzFirstJ(a,input,{alive,grounded,enabled=true,preempt
     ["left","right","up","down","jump","dash","super","skill","assist"].some(k=>input[k]))return null;
  return own({id:a.id,actorSymbol:602,x:a.x,y:a.y,facing:a.facing,frame:179,pose:"attack",actionState:10,actionLabel:"砍1",vecX:0,vecY:0,dampingX:0,soundFrame:null});
 }
-export function stepSasukeXzFirstJ(a,{animation=false,worldRan=true,constrainedX=a.x}={}){
- if(!live.has(a))throw TypeError("Live source Susanoo first J required");
+// CPU and other callers that only own J1 keep the original independent move.
+// Mode40 must supply the authenticated chain pack and actual held input.
+export function stepSasukeXzFirstJ(a,{animation=false,worldRan=true,constrainedX=a.x,input={},chainPack=null}={}){
+ if(!live.has(a))throw TypeError("Live source Susanoo strike required");
  if(!worldRan)return a;
  if(!Number.isFinite(constrainedX))throw TypeError("Invalid source stage position");
- const x=constrainedX+a.vecX*STOCK_WALK_SPEED_PLUS,frame=a.frame+Number(animation),v=Math.sign(a.vecX)*Math.max(0,Math.abs(a.vecX)-a.dampingX);
- if(frame===192)return Object.freeze({...a,x,frame:1,pose:"idle",actionState:0,actionLabel:"站立",vecX:0,dampingX:0,soundFrame:null});
- const launch=animation&&frame===180;
- return own({...a,x,frame,vecX:launch?4*a.facing:v,dampingX:launch?.4:a.dampingX,soundFrame:launch?180:null,actionState:frame>=188?40:10});
+ const p=profiles[a.actionLabel],chain=isOriginalSasukeXzChain(chainPack);
+ if(!p||a.actionLabel!=="砍1"&&!chain)throw TypeError("Missing source combo contract");
+ const x=constrainedX+a.vecX*STOCK_WALK_SPEED_PLUS,v=Math.sign(a.vecX)*Math.max(0,Math.abs(a.vecX)-a.dampingX);
+ if(chain&&p.next&&a.frame>=p.grant&&a.frame<p.end&&neutralJ(input)){
+  const next=profiles[p.next],frame=next.entry+Number(animation);
+  return own({...a,x,frame,actionLabel:p.next,actionState:10,vecX:next.speed*a.facing,dampingX:next.damping,
+    soundFrame:next.sounds.includes(frame)?frame:null,chainEntry:next.entry});
+ }
+ const frame=a.frame+Number(animation);
+ if(frame===p.idle)return Object.freeze({...a,x,frame:1,pose:"idle",actionState:0,actionLabel:"站立",vecX:0,dampingX:0,soundFrame:null,chainEntry:null});
+ const launch=a.actionLabel==="砍1"&&animation&&frame===180;
+ return own({...a,x,frame,vecX:launch?4*a.facing:v,dampingX:launch?.4:a.dampingX,soundFrame:animation&&p.sounds.includes(frame)?frame:null,actionState:frame>=p.end?40:10,chainEntry:null});
 }
-export const readSasukeXzFirstJHitVO=(pack,a)=>isOriginalSasukeXzFirstJ(pack)&&live.has(a)?hitVO:null;
+export const readSasukeXzFirstJHitVO=(pack,a)=>isOriginalSasukeXzFirstJ(pack)&&live.has(a)&&a.actionLabel==="砍1"?hitVO:null;
+export const readSasukeXzChainHitVO=(pack,a)=>isOriginalSasukeXzChain(pack)&&live.has(a)&&["砍2","砍3"].includes(a.actionLabel)?profiles[a.actionLabel].hit:null;
 export function sampleSasukeXzFirstJContact(pack,a,target,{animationTick,opposingPair}={}){
  if(!readSasukeXzFirstJHitVO(pack,a)||animationTick!==true||opposingPair!==true||target?.fighterId!=="ichigo"||target.actorSymbol!==642||
     target.frame!==1||target.cachedBodyFrame!==1||target.actionState!==0||target.actionLabel!=="站立"||!target.alive||!target.grounded)return null;

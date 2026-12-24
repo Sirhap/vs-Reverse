@@ -3,6 +3,7 @@ import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object.freeze({
  motion:"8f31aef3ecfc632f558fd8dbb831ce0ae4d481b47a0e960d397e0964ca79ff7b",
  j1:"ff3c39d839ad6e164257fa93a13ff8f402739778e393406408475a0e5d5cba59",
+ chain:"72a5eb6e8c4f3033b30bed5b6ea207139eb4c323cfe899f710abdd93d609a016",
  encounter:"2cc4fb6ee4d7a58b76d2ff39bdf93f7237b23e018f6b7b5669f94d195753394b"});
 const deepFreeze=v=>{if(v&&typeof v==="object"){for(const child of Object.values(v))deepFreeze(child);Object.freeze(v);}return v;};
 async function load(group,{signal}={}){
@@ -13,6 +14,7 @@ async function load(group,{signal}={}){
  try{
   const m=deepFreeze(JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await bytes("manifest.json","application/json",pins[group],64000))));
   if(m.schema!=="sasuke_xz-"+group+"/v1"||m.actor!==602||m.source!=="3ef0a63e67b47b1ed8bfe469c06ecd6959fab589795fc7a99a7d53d502cebb94")throw Error("wrong Susanoo form");
+  if(group==="chain"&&(m.sharedSounds?.[207]!==105||Object.keys(m.rows).length!==43))throw Error("wrong source chain authoring");
   for(const [key,p] of Object.entries({actor:m.atlas,...m.faces})){
    const i=await createImageBitmap(new Blob([await bytes(p.path,"image/png",p.sha256)],{type:"image/png"}));images.set(key,i);
    if(i.width!==p.width||i.height!==p.height)throw Error("source dimensions");
@@ -58,3 +60,4 @@ async function load(group,{signal}={}){
 export const loadOriginalSasukeXzMotion=o=>load("motion",o),isOriginalSasukeXzMotion=p=>owned.get(p)==="motion";
 export const loadOriginalSasukeXzFirstJ=o=>load("j1",o),isOriginalSasukeXzFirstJ=p=>owned.get(p)==="j1";
 export const loadOriginalSasukeXzEncounter=o=>load("encounter",o),isOriginalSasukeXzEncounter=p=>owned.get(p)==="encounter";
+export const loadOriginalSasukeXzChain=o=>load("chain",o),isOriginalSasukeXzChain=p=>owned.get(p)==="chain";

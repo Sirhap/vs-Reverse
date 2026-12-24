@@ -1,5 +1,5 @@
 import {loadOriginalJuggoMotion,loadOriginalJuggoFirstJ,loadOriginalJuggoEncounter,isOriginalJuggoMotion,isOriginalJuggoFirstJ,isOriginalJuggoEncounter} from "./original-stock-juggo.mjs";
-import {loadOriginalSasukeXzMotion,loadOriginalSasukeXzFirstJ,loadOriginalSasukeXzEncounter,isOriginalSasukeXzMotion,isOriginalSasukeXzFirstJ,isOriginalSasukeXzEncounter} from "./original-stock-sasuke-xz.mjs";
+import {loadOriginalSasukeXzChain,isOriginalSasukeXzChain,loadOriginalSasukeXzMotion,loadOriginalSasukeXzFirstJ,loadOriginalSasukeXzEncounter,isOriginalSasukeXzMotion,isOriginalSasukeXzFirstJ,isOriginalSasukeXzEncounter} from "./original-stock-sasuke-xz.mjs";
 import {loadOriginalArcadeCandidateDash,isOriginalArcadeCandidateDash} from "./original-arcade-candidate-dash.mjs";
 // Authenticated first-form Arcade rival media; mission admission is checked separately.
 // This identity proves neither damage/KO coverage nor a battle outcome.
@@ -20,10 +20,10 @@ const owned=new WeakSet();
 export const isOriginalArcadeSecondFighter=(p,id)=>owned.has(p)&&(id===undefined||p.id===id);
 export async function loadOriginalArcadeSecondFighter({id,seat,signal}={}){
  if(seat!==2||signal?.aborted||!Object.hasOwn(defs,id))return null;
- const [start,idle,idleFrames,getM,getJ,isM,isJ,getR,isR]=defs[id],[move,j,reactions,steps,dash]=await Promise.all([getM({signal}),getJ({signal}),getR({signal}),loadOriginalStockFootsteps({signal}),loadOriginalArcadeCandidateDash({id,signal})]);
- const dispose=()=>{move?.dispose();j?.dispose();reactions?.dispose();steps?.dispose();dash?.dispose();};
+ const [start,idle,idleFrames,getM,getJ,isM,isJ,getR,isR]=defs[id],[move,j,reactions,steps,dash,chain]=await Promise.all([getM({signal}),getJ({signal}),getR({signal}),loadOriginalStockFootsteps({signal}),loadOriginalArcadeCandidateDash({id,signal}),id==="sasuke_xz"?loadOriginalSasukeXzChain({signal}):null]);
+ const dispose=()=>{move?.dispose();j?.dispose();reactions?.dispose();steps?.dispose();dash?.dispose();chain?.dispose();};
  if(signal?.aborted||!isM(move)||!isJ(j)||!isR(reactions)||!isOriginalStockFootsteps(steps)||!isOriginalArcadeCandidateDash(dash,id)||![["small",50,48],["big",245,62],["bar",102,64],["win",300,250]].every(([r,w,h])=>move.face(r)?.width===w&&move.face(r).height===h)){dispose();return null;}
- const p=Object.freeze({id,start,idle,idleFrames,movement:move,firstJ:j,reactions,steps,dash,face:r=>move.face(r),body:a=>move.bodyArea(a.frame,a.x,a.y,a.facing),
+ const p=Object.freeze({id,start,idle,idleFrames,movement:move,firstJ:j,reactions,steps,dash,...(isOriginalSasukeXzChain(chain)?{chain}:{}),face:r=>move.face(r),body:a=>move.bodyArea(a.frame,a.x,a.y,a.facing),
    sounds:frame=>id==="neji"||id==="gaara"?move.sounds(frame):[move.sound(frame)].filter(Boolean),
    draw(ctx,a){if(!owned.has(p))return false;const infant=a.frame===1?a.child:id==="neji"||id==="gaara"?(move.introPose(a.frame-start)?.child??0):
        id==="juggo"&&a.frame>=1223&&a.frame<1239?(a.frame-1223+1)%12+1:

@@ -1,5 +1,5 @@
 import {enterJuggoFirstJ,stepJuggoFirstJ,readJuggoFirstJHitVO} from "./stock-juggo-first-j.mjs";
-import {enterSasukeXzFirstJ,stepSasukeXzFirstJ,readSasukeXzFirstJHitVO} from "./stock-sasuke-xz-first-j.mjs";
+import {enterSasukeXzFirstJ,stepSasukeXzFirstJ,readSasukeXzFirstJHitVO,readSasukeXzChainHitVO} from "./stock-sasuke-xz-first-j.mjs";
 import {getOriginalStockFootstepBuffers} from "./original-stock-footsteps.mjs";
 // Signed ordinary-form candidate practice receiver: source neutral walk/jump/J1.
 // No source AI, later combo, guard or unsupported assist/KO route is claimed.
@@ -32,7 +32,7 @@ export function drawTrainingCandidateActor(entry,ctx,a){
  if(!isTrainingCandidateEntry(entry)||a.id!==entry.id)return false;
  const {id}=entry,x=a.renderX??a.x,y=a.renderY??a.y,child=a.frame===1?a.idleFrame:a.move?.evidence.childFrame??0;
  if(id==="sakura")return entry.actor.draw(ctx,{frame:a.frame,child,x,y,facing:a.facing});
- if(a.active==="candidate-j")return entry.firstJ.draw(ctx,a.frame,x,y,a.facing,id==="gaara"?a.candidateJ.child:0);
+ if(a.active==="candidate-j")return (id==="sasuke_xz"&&a.actionLabel!=="砍1"?entry.chain:entry.firstJ).draw(ctx,a.frame,x,y,a.facing,id==="gaara"?a.candidateJ.child:0);
  if(a.active==="candidate-hurt")return (id==="sasuke"?entry.actor:entry.reactions).draw(ctx,a.frame,x,y,a.facing);
  if(id==="sasuke")return entry.movement.draw(ctx,a.frame,child,x,y,a.facing);
  return entry.movement.draw(ctx,a.frame,x,y,a.facing,id==="neji"||id==="gaara"?child:Math.max(0,child-1));
@@ -46,8 +46,9 @@ export function candidateJAudio(entry){
  }
  if(entry.id==="sasuke_xz"){
   const steps=getOriginalStockFootstepBuffers(entry.steps);
-  return {ids:[180,37,201,202,203],buffers:{180:entry.firstJ.sound(180),37:entry.movement.sound(37),201:steps[0],202:steps[1],203:steps[2]},
-    cues:f=>f===180?[180]:[],move:a=>a.move?.evidence.event==="launch"?[37]:a.footstepFrame===12?[201+Math.floor(Math.random()*3)]:[]};
+  const chain=entry.chain?{207:entry.firstJ.sound(180),239:entry.chain.sound(239),240:entry.chain.sound(240)}:{};
+  return {ids:[180,37,201,202,203,...Object.keys(chain).map(Number)],buffers:{180:entry.firstJ.sound(180),37:entry.movement.sound(37),201:steps[0],202:steps[1],203:steps[2],...chain},
+    cues:f=>f===180||Object.hasOwn(chain,f)?[f]:[],move:a=>a.pose==="jump"&&a.move?.evidence.event==="launch"?[37]:a.pose==="walk"&&a.footstepFrame===12?[201+Math.floor(Math.random()*3)]:[]};
  }
  if(entry.id==="sakura")return {ids:[45],buffers:{45:entry.firstJ.swing(160)},cues:frame=>frame===45?[45]:[]};
  if(entry.id==="neji"){
@@ -92,7 +93,7 @@ export function createTrainingCandidateHooks(entry){
    j=enterJ(start,input,{alive:a.alive,grounded:a.grounded,fromWalk:a.pose==="walk",enabled:true,preempted:false});
   }
   if(!j){const n=base(a,b,input,c);return n.pose==="idle"&&a.pose==="idle"?{...n,idleFrame:c.animation?a.idleFrame%idleFrames+1:a.idleFrame}:n;}
-  const s=stepJ(j,{animation:c.animation,constrainedX:a.candidateJ?fixed.x:j.x,input:{}});
+  const s=stepJ(j,{animation:c.animation,constrainedX:a.candidateJ?fixed.x:j.x,input:id==="sasuke_xz"&&entry.chain?input:{},chainPack:id==="sasuke_xz"?entry.chain:null});
   if(s.pose==="idle"){const idle=clear({...a,...s});return id==="gaara"?{...idle,idleFrame:s.child}:idle;}
   return {...a,...s,candidateJ:s,active:"candidate-j",cachedBodyFrame:c.animation?s.frame:a.cachedBodyFrame};
  }
@@ -105,7 +106,7 @@ export function createTrainingCandidateHooks(entry){
    if(a.active==="candidate-hurt")return reaction.body({...pose,child:0});
    return entry.movement.body(pose);
   }
-  if(a.active==="candidate-j"){if(forest)return entry.firstJ.bodyArea(a.frame,a.x,a.y,a.facing);const r=flat(readSasukeFirstJGeometry(a.candidateJ)?.body);return r?{...r,x:r.x+a.x-a.candidateJ.x}:null;}
+  if(a.active==="candidate-j"){if(forest)return (id==="sasuke_xz"&&a.actionLabel!=="砍1"?entry.chain:entry.firstJ).bodyArea(a.frame,a.x,a.y,a.facing);const r=flat(readSasukeFirstJGeometry(a.candidateJ)?.body);return r?{...r,x:r.x+a.x-a.candidateJ.x}:null;}
   if(a.active==="candidate-hurt")return reaction.bodyArea(a.frame,a.x,a.y,a.facing);
   return entry.movement.bodyArea(a.frame,a.x,a.y,a.facing);
  }
@@ -116,6 +117,15 @@ export function createTrainingCandidateHooks(entry){
  }
  function contact(a,b,world){
   if(!world.animation||!a.alive||!b.alive)return null;
+  if(id==="sasuke_xz"&&entry.chain&&a.id===id&&a.active==="candidate-j"&&a.cachedBodyFrame===a.frame&&b.hp>=0&&b.grounded&&
+     b.cachedBodyFrame===b.frame&&(b.hitGap??0)===0&&b.canBeHit!==false&&
+     (b.active==="move"&&b.frame===1||b.active==="hurt"&&b.frame>=778&&b.frame<=784||b.active==="attack"&&b.actionLabel==="砍1")){
+   const pack=a.actionLabel==="砍1"?entry.firstJ:entry.chain,hitVO=a.actionLabel==="砍1"?readHitVO(pack,a.candidateJ):readSasukeXzChainHitVO(pack,a.candidateJ);
+   const marker=pack.attackArea(a.frame,a.x,a.y,a.facing),target=body(b);
+   const rect=marker&&target&&stockSecondJIntersection({left:marker.x,top:marker.y,right:marker.x+marker.width,bottom:marker.y+marker.height},
+    {left:target.x,top:target.y,right:target.x+target.width,bottom:target.y+target.height});
+   return rect&&hitVO?{hitVO,rect}:null;
+  }
   if(a.id===id&&a.active==="candidate-j"&&a.cachedBodyFrame===a.frame&&b.hp>0&&
      b.active==="move"&&b.frame===1&&b.cachedBodyFrame===1&&b.grounded&&(b.hitGap??0)===0){
    if(forest){
@@ -128,7 +138,7 @@ export function createTrainingCandidateHooks(entry){
    const h=readSasukeFirstJHit(a.candidateJ,body);
    if(h&&b.hp>h.hitVO.power)return {hitVO:h.hitVO,rect:{...h.rect,x:h.rect.x+dx}};
   }
-  if(a.id==="ichigo"&&a.active==="attack"&&a.actionLabel==="砍1"&&a.cachedBodyFrame===a.frame&&b.hp>40&&b.active==="move"&&b.frame===1&&b.cachedBodyFrame===1&&b.grounded){
+  if(a.id==="ichigo"&&a.active==="attack"&&a.actionLabel==="砍1"&&a.cachedBodyFrame===a.frame&&(id==="sasuke_xz"&&entry.chain?b.hp>=0&&(b.active==="move"&&b.frame===1||b.active==="candidate-j"||b.active==="candidate-hurt"&&b.frame>hurtFrame)&&(b.hitGap??0)===0&&b.cachedBodyFrame===b.frame:b.hp>40&&b.active==="move"&&b.frame===1&&b.cachedBodyFrame===1)&&b.grounded){
    const marker=readStockFirstJFrame("ichigo",a.frame)?.attack,worldBody=body(b);
    if(!marker||!worldBody)return null;
    const rect=stockSecondJIntersection(stockSecondJWorldRect(marker,a),{left:worldBody.x,top:worldBody.y,right:worldBody.x+worldBody.width,bottom:worldBody.y+worldBody.height});
@@ -142,12 +152,14 @@ export function createTrainingCandidateHooks(entry){
   const contacts=[];
   function apply(h,owner,victim){
    const {hitVO,rect}=h,hit=F({id:hitVO.id,kind:"hit",attacker:owner.slot,target:victim.slot,sourceFrame:owner.frame,hitVO,hitType:hitVO.hitType,
-    hpBefore:victim.hp,hpAfter:victim.hp-hitVO.power,hitRect:F(rect),hitCenter:F({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),hurtVelocity:F({x:hitVO.hitx*owner.facing,y:0})});
+    hpBefore:victim.hp,hpAfter:Math.max(0,victim.hp-hitVO.power),hitRect:F(rect),hitCenter:F({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),hurtVelocity:F({x:hitVO.hitx*owner.facing,y:0})});
    contacts.push(hit);
    const v=applyLocalStockHurt(victim,hit);
    return {...v,...(victim.id===id?{candidateJ:null,active:"candidate-hurt",frame:hurtFrame}:{}),qi:Math.min(300,v.qi+hitVO.power*.08)};
   }
-  let p1=strike?apply(strike,b,a):a,p2=counter?apply(counter,a,b):b;
+  let p1,p2;
+  if(id==="sasuke_xz"&&entry.chain){p2=counter?apply(counter,a,b):b;p1=strike?apply(strike,b,a):a;}
+  else {p1=strike?apply(strike,b,a):a;p2=counter?apply(counter,a,b):b;}
   if(strike)p2={...p2,qi:Math.min(300,p2.qi+strike.hitVO.power*.17)};
   if(counter)p1={...p1,qi:Math.min(300,p1.qi+counter.hitVO.power*.17)};
   return {p1,p2,contacts:F(contacts),freeze:3};
