@@ -9,6 +9,7 @@ const sourceHashes=Object.freeze({
   "assist-face-edge":"61ff430a1921eb53f07d425c525b92a14e781d9809e79d9d9f252414b279be5e",
   "assist-fill":"b706a394da9d0ae23c51e491a1dad4acbff11d4a3c7a32b24a6fcbaa2d84af5c",
 });
+import {isTrainingItachiAssistResources} from "./original-training-itachi-assist-resources.mjs";
 import {isOriginalSuigetsu} from "./original-stock-suigetsu.mjs";
 import {isOriginalShikamaru} from "./original-stock-shikamaru.mjs";
 import {isOriginalTenten} from "./original-stock-tenten.mjs";
@@ -18,12 +19,13 @@ const at=(ctx,p,fn,sx=p.scaleX??1,sy=1)=>{
   ctx.save();try{ctx.translate(p.x,p.y);ctx.scale(sx,sy);fn();}finally{ctx.restore();}
 };
 
-export function createStockTrainingAssistHud(base,companion,sai=null,tenten=null,shikamaru=null,suigetsu=null){
+export function createStockTrainingAssistHud(base,companion,sai=null,tenten=null,shikamaru=null,suigetsu=null,itachi=null){
   if(sai&&!isSaiSpeedMedia(sai))return null;
   if(tenten&&(!isOriginalTenten(tenten)||sai))return null;
   if(shikamaru&&(!isOriginalShikamaru(shikamaru)||tenten||sai))return null;
   if(suigetsu&&(!isOriginalSuigetsu(suigetsu)||shikamaru||tenten||sai))return null;
-  const ids=suigetsu?["suigetsu","garra"]:shikamaru?["shikamaru","garra"]:tenten?["tenten","garra"]:sai?["sai","garra"]:["kon","garra"];
+  if(itachi&&(!isTrainingItachiAssistResources(itachi)||suigetsu||shikamaru||tenten||sai))return null;
+  const ids=itachi?["itachi","garra"]:suigetsu?["suigetsu","garra"]:shikamaru?["shikamaru","garra"]:tenten?["tenten","garra"]:sai?["sai","garra"]:["kon","garra"];
   const live=()=>isVerifiedOriginalBattleHud(base)&&
     isVerifiedOriginalBattleGaugeCompanion(companion);
   if(!live()||typeof globalThis.OffscreenCanvas!=="function")return null;
@@ -39,7 +41,7 @@ export function createStockTrainingAssistHud(base,companion,sai=null,tenten=null
   };
   const portraits=ids.map(id=>{
     const c=new OffscreenCanvas(58,51),ctx=c.getContext("2d");
-    ctx.imageSmoothingEnabled=false;ctx.drawImage(id==="suigetsu"?suigetsu.face("small"):id==="shikamaru"?shikamaru.face("small"):id==="tenten"?tenten.face("small"):id==="sai"?sai.face:image("assist-face-"+id),0,0,50,50);
+    ctx.imageSmoothingEnabled=false;ctx.drawImage(id==="itachi"?itachi.actor.face("small"):id==="suigetsu"?suigetsu.face("small"):id==="shikamaru"?shikamaru.face("small"):id==="tenten"?tenten.face("small"):id==="sai"?sai.face:image("assist-face-"+id),0,0,50,50);
     ctx.globalCompositeOperation="destination-in";paint(ctx,"assist-face-mask");
     return c;
   });
