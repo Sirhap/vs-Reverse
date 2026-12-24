@@ -60,6 +60,7 @@ export async function trialWaterfallSuigetsu({next,loads,load,canvas,ctx,level=6
  if(fifthLevel){const done=await globalThis.trialVillageItachiAssist({fourth,claim:r,loads,load,canvas,ctx,level:fifthLevel,bad:fifthBad,sixthLevel,sixthBad,sixthRoll,seventhLevel,seventhBad,seventhRoll});r.resources.dispose();four.loader.dispose();return done;}
  ok(v.map.scene==="pubu"&&v.p2.stageTwo.id===fourth.p2.fighter&&v.p1.arcadeJumpFx&&v.enemySuigetsu.face("small")&&v.bgm[1].id===fourth.p2.fighter&&v.bgm[1].url==="assets/bgm/sasuke.mp3"&&v.bgm[1].rate===(fourth.p2.fighter==="sasuke_xz"?1:.8)&&v.bgm[2].url==="assets/bgm/pubu.mp3"&&v.bgm[2].rate===1,"four actual signed packs");
  ok(!four.loader.takeReady()&&ex.ownsStockBattleLoadingReceipts(v,r.receipts)&&!hostApi.createArcadeSuigetsuHost({resources:{...v},receipts:r.receipts,clock:{setAnimateFps(){}}}),"one fourth owner");
+ if(globalThis.verifyWaterfallCpuCounter){try{return await globalThis.verifyWaterfallCpuCounter({resources:v,receipts:r.receipts,load,canvas,ctx});}finally{v.dispose();four.loader.dispose();}}
  const clock=(await load("battle-clock")).createBattleClock({fightTime:-1}),host=hostApi.createArcadeSuigetsuHost({resources:v,receipts:r.receipts,clock});
  ok(host,"fourth original host");const voicePick=fourth.p2.fighter==="juggo"?.2:.7;
  const show=hostApi.createArcadeSuigetsuPresentation(v.enemySuigetsu,{rng:(()=>{let i=0;return ()=>[.4,.2,voicePick,.3][i++%4];})()});

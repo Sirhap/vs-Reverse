@@ -5,6 +5,7 @@ import {trialWaterShadowObito} from "./helpers/arcade-water-shadow-obito.mjs";
 import {verifyHotSpringsContinue} from "./helpers/arcade-hot-springs-continue.mjs";
 import {trialHotSpringsTsunate} from "./helpers/arcade-hot-springs-tsunate.mjs";
 import {trialVillageItachiAssist} from "./helpers/arcade-village-itachi-assist.mjs";
+import {verifyWaterfallCpuCounter} from "./helpers/arcade-waterfall-cpu-counter.mjs";
 import {trialWaterfallSuigetsu} from "./helpers/arcade-waterfall-suigetsu.mjs";
 import {trialRooftopShikamaru} from "./helpers/arcade-rooftop-shikamaru.mjs";
 import {playWinnerSeries} from "./helpers/arcade-winner-series.mjs";
@@ -17,6 +18,7 @@ try{const page=await browser.newPage();await page.goto(new URL("assets/stock-arc
 await page.evaluate("globalThis.playFirstSeries="+playWinnerSeries.toString());
 await page.evaluate("globalThis.trialRooftopShikamaru="+trialRooftopShikamaru.toString());
 await page.evaluate("globalThis.trialWaterfallSuigetsu="+trialWaterfallSuigetsu.toString());
+if(process.env.BVN_WATERFALL_CPU_COUNTER==="1")await page.evaluate("globalThis.verifyWaterfallCpuCounter="+verifyWaterfallCpuCounter.toString());
 await page.evaluate("globalThis.trialVillageItachiAssist="+trialVillageItachiAssist.toString());
 await page.evaluate("globalThis.trialHotSpringsTsunate="+trialHotSpringsTsunate.toString());
 if(process.env.BVN_HOT_SPRINGS_CONTINUE==="1"){await page.exposeFunction("pressHotSpringsContinue",()=>page.keyboard.press("j"));await page.evaluate("globalThis.verifyHotSpringsContinue="+verifyHotSpringsContinue.toString());}
