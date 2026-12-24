@@ -1,5 +1,6 @@
 // SoundCtrl.playAssetSoundRandom("step1","step2","step3"), not an invented character cue.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
+import {STOCK_WALK_PROFILES} from "./stock-walk.mjs";
 const root=new URL("../assets/footsteps/",import.meta.url), packs=new WeakMap();
 const tracks=[
   [6167,16128,"7b5abb446ebd3f6b70f3165fb39509bf270f6f0aa5b721893524bddc1c4757da"],
@@ -21,14 +22,14 @@ export async function loadOriginalStockFootsteps({signal}={}){
   }catch{return null;}
 }
 // Caller supplies an admitted first-form actor's *actual* per-world walk event. No clocks, AI decisions or further random draws.
-const authored={ichigo:[12,20],sakura:[14,22],sasuke:[14,20],lee:[12,18],kakashi:[12,21],neji:[12,18]};
+const authored=id=>Object.hasOwn(STOCK_WALK_PROFILES,id)?STOCK_WALK_PROFILES[id].footstepFrames:null;
 export function createArcadeFootstepVoice({pack,context,getSfxGain,random=Math.random}={}){
   if(!packs.has(pack)||!context?.createBufferSource||typeof getSfxGain!=="function"||typeof random!=="function")return null;
   const last=[-1,-1],voices=new Set();let disposed=false;
   return Object.freeze({step(a,{seat,world,animation}={}){
     if(disposed||!packs.has(pack)||animation!==true||![1,2].includes(seat)||!Number.isSafeInteger(world)||world<=last[seat-1]||
-      !(seat===1?a?.id==="ichigo":a?.id!=="ichigo"&&Object.hasOwn(authored,a?.id))||a.pose!=="walk"||a.footstepFrame!==a.frame||
-      !authored[a.id].includes(a.frame))return null;
+      !(seat===1?a?.id==="ichigo":a?.id!=="ichigo"&&a?.id!=="naruto"&&!!authored(a?.id))||a.pose!=="walk"||a.footstepFrame!==a.frame||
+      !authored(a.id)?.includes(a.frame))return null;
     last[seat-1]=world;
     const roll=random();if(typeof roll!=="number"||!(roll>=0&&roll<1))throw RangeError("Invalid original step RNG");
     const index=Math.floor(roll*3),sound=packs.get(pack)[index],n=context.createBufferSource(),g=context.createGain();
