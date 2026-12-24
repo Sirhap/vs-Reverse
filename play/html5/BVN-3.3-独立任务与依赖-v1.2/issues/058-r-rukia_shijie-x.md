@@ -18,3 +18,11 @@
 - 原 EffectModel.steel_hit_qdj 是 #662/XG_qdj、独立原 snd_hit11 (#31，22050Hz 30848有效样本，源seek1672)，不是普通拳声#3。复用已由用户原档签核的现有资源 assets/zhao3-contact-fx/sound-31.wav，必须核对签名且禁止缺件时以其他击声音替代。原400ms/24世界停顿、白闪0.2、黄钢额外黄闪0.3，原 SteelHitEffect 对可见演员像素R/G/B加150，黄钢B维持，冻结结束真实还原。
 - 真正常Mode40无参选独立slot4/#952，实际移动贴身并直接按W+I或S+I后，分别在原F731/F869开始真实第二席鸣人Numpad1；F132拳击命中Rukia F735/F873，HP1000→994/987、体力100→96/92，始解原攻击不中断，实际一击受击间隔4→3→2→1→0，24停帧后恢复原画与技能继续。真实Canvas #662火花、黄钢转换1067原非透明像素、白钢1357；原鸣人PCM8064随后钢PCM30848，均确实播放，不借普通#3当钢。源输入通过键盘和真实可信触控，双席各自真实原动作，结束可回原标题。
 - 复核 tests/stock-default-rukia-training.browser.mjs 设 BVN_RUKIA_SHIKAI_DIRECT=1 BVN_RUKIA_SHIKAI_DIRECT_SLICE=1 BVN_SHIKAI_STEEL_INCOMING=1；触控加 BVN_RUKIA_TOUCH=1，声断供 BVN_WANKAI_DAMAGED=steelSound 真阻原音路径，选角六任务不完、战斗未创建。254关联单位测试含真实源角色状态推进、双钢各只触发一次、正常远距空拳、释放世界被阻时不命中。普通技能自身命中、地面投技、防御、空中/地面瞬步及原取消权的直接选人完整实机专项仍继续，暂不称整票。
+
+## 独立始解原防御身份与真实防御边界
+
+原 #952 独立 FighterVO 与义骸变身后共享 F926/929/932 防御动画及原防御type0，但独立角色id必须持续为 rukia_shijie。真实选人之前按S会抛 expected matching first-form guard snapshot and profile；根因为共享守卫配置误拒独立角色id。只允许同一原 #952 对应的两个真实角色id，不允许 #499 或其他角色越权，并贯穿防御、实际受击/破防或取消到重新站立。
+
+- 真正常Mode40无参独立slot4/#952，实际正面防御至F929，鸣人真实F132拳击：HP1000→999、体力100→96，原#571格挡18有效绘制、原#14音（PCM13824），真实F932恢复后回F1；真实背面防御失败，原F950普通受击1000→980，与原#662普通拳声/图；真实暖F929按S+I取消300→0、保留源授权及超必杀原切入、完整回站。
+- 实际五次相反方向L，每次20体力，5次实扣至0，再实际F929格挡真鸣人J，1000→997，体力0不透支、防御断裂原#679 34有效绘制、PCM13824与9216破防原声，进原F950并按源43有效动画后回站；无直接修改状态/输入模型。键盘和可信触控均保持独立角色id、原头像及六签任务、返回原标题。
+- 复核 tests/stock-default-rukia-training.browser.mjs 用 BVN_RUKIA_SHIKAI_DIRECT=1 BVN_RUKIA_SHIKAI_DIRECT_SLICE=1 BVN_SHIKAI_GUARD=1；低槽另加 BVN_SHIKAI_GUARD_LOW=1，触控加 BVN_RUKIA_TOUCH=1。新增共享源防御profile只接受真原 #952 角色对的身份正反例；267关联单位测试绿。任意地图/空中/屋顶及其他对手的防御碰撞不在此分片实机范围。

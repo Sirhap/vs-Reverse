@@ -126,8 +126,11 @@ const expire = (count) => count > 0 ? count - 1 : count;
 export function createStockGuard(actor, {
   freshIdle = false, energy = actor?.energy ?? 100, profile = NARUTO_GUARD_PROFILE,
 } = {}) {
+  // Original #952 serves two FighterVOs: transformed Gigai retains rukia,
+  // independent Shijie retains rukia_shijie. They share only this source profile.
+  const id=actorId(actor),sameRukiaRoot=profile===RUKIA_SHIKAI_GUARD_PROFILE&&id==="rukia_shijie";
   if (!isKnownProfile(profile) ||
-      actorId(actor) !== profile.fighterId ||
+      (id!==profile.fighterId&&!sameRukiaRoot) ||
       (actor.actorSymbol != null && actor.actorSymbol !== profile.actorSymbol) ||
       !validDirection(actor.facing) || !Number.isFinite(actor.x) || !Number.isFinite(actor.y) ||
       !Number.isFinite(energy) || energy < 0) throw new TypeError("expected matching first-form guard snapshot and profile");
@@ -136,7 +139,7 @@ export function createStockGuard(actor, {
     vecX: actor.vecX ?? 0, vecY: actor.vecY ?? 0,
     dampingX: actor.dampingX ?? 0, dampingY: actor.dampingY ?? 0,
     ...(profile === NARUTO_GUARD_PROFILE ? {} : { guardProfile: profile }),
-    actorSymbol: profile.actorSymbol, fighterId: profile.fighterId, id: profile.fighterId,
+    actorSymbol: profile.actorSymbol, fighterId: id, id,
     grounded: actor.grounded ?? true,
     alive: actor.alive ?? true, isTouchSide: actor.isTouchSide ?? false,
     hp: actor.hp ?? 1000, hpMax: actor.hpMax ?? 1000, qi: actor.qi ?? 0,

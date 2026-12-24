@@ -19,7 +19,14 @@ export async function verifyShikaiGuard({p,c,until,down,up,touchCombat}){
   // Five actual alternating 20-energy dashes. Start far enough left that
   // the last right dash ends at a real near contact, without planting energy.
   const s=await wait(idle,"starting low energy route");if(s.g.r.p1.x>350){await down("a");await wait(w=>w.g.r.p1.x<350,"move to real dash geometry");await up("a");await wait(idle,"pre-dash host");}
-  for(const dir of [1,-1,1,-1,1]){await down(dir===1?"d":"a");await down("l");await wait(w=>w.g.r.p1Mode==="shikai-dash","actual drain dash");await up("l");await up(dir===1?"d":"a");await wait(idle,"drain dash returned");}
+  for(const dir of [1,-1,1,-1,1]){
+   const key=dir===1?"d":"a",keys=[key,"l"];
+   if(cdp){const boxes=await Promise.all(keys.map(k=>p.locator('#local-duel-controls [data-key="Key'+k.toUpperCase()+'"]').boundingBox()));assert(boxes.every(Boolean));await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:boxes.map((b,i)=>({x:b.x+b.width/2,y:b.y+b.height/2,id:i+1}))});}
+   else{await down(key);await down("l");}
+   await wait(w=>w.g.r.p1Mode==="shikai-dash"&&w.g.r.p1.facing===dir,"actual directional drain dash");
+   if(cdp)await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+   else{await up("l");await up(key);}await wait(idle,"drain dash returned");
+  }
   const near=await wait(idle,"actual depleted host");console.log(JSON.stringify({lowHost:near.g.r.p1.energy,x:near.g.r.p1.x,target:near.g.r.p2.x}));
   assert(near.g.r.p1.energy<4);
  }else{await down("d");await wait(w=>Math.abs(w.g.r.p1.x-w.g.r.p2.x)<43,"actual guard range");await up("d");await wait(idle,"near form");}

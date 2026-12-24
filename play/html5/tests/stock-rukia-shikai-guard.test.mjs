@@ -1,3 +1,4 @@
+import {createStockGuard,RUKIA_SHIKAI_GUARD_PROFILE} from "../core/stock-guard.mjs";
 import {pollStockRukiaShikaiSuperBisha} from "../core/stock-rukia-shikai-super-bisha.mjs";
 import test from "node:test";import assert from "node:assert/strict";
 import {createStockRukiaWalk} from "../core/stock-rukia-walk.mjs";
@@ -33,4 +34,12 @@ test("transformed #952 original cold/front/rear guard, exact 4-energy/3HP break 
   let hurt=enterStockRukiaShikaiHurt(exhausted,br).state;assert.equal(hurt.frame,950);for(let i=0;i<42;i++)hurt=stepStockRukiaShikaiHost(hurt,{animation:true}).state;
   assert.equal(hurt.phase,"hurt");hurt=stepStockRukiaShikaiHost(hurt,{animation:true}).state;assert.equal(hurt.phase,"idle");
  }
+});
+
+test("Original #952 shared guard profile accepts only both actual roles and preserves FighterVO id",()=>{
+ for(const id of ["rukia","rukia_shijie"]){
+   const s=createStockGuard({fighterId:id,actorSymbol:952,x:400,y:570,facing:1},{profile:RUKIA_SHIKAI_GUARD_PROFILE});
+   assert.equal(s.id,id);assert.equal(s.fighterId,id);assert.equal(s.actorSymbol,952);
+ }
+ for(const [fighterId,actorSymbol] of [["rukia_shijie",499],["naruto",952]])assert.throws(()=>createStockGuard({fighterId,actorSymbol,x:400,y:570,facing:1},{profile:RUKIA_SHIKAI_GUARD_PROFILE}));
 });
