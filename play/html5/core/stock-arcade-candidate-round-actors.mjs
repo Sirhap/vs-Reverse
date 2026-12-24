@@ -2,6 +2,9 @@
 // doLose (state 62) and living getup are NOT called by GameEndCtrl on a round loss.
 import {isRoundCandidate,isForestRoundCandidate} from "./stock-arcade-round-candidate.mjs";
 const win=Object.freeze({
+  gaara:{start:1192,stop:1214,sound:1195,children:6,ko:[1005,1012,1034,1041]},
+  temari:{start:1141,stop:1178,sounds:[1158,1172],children:0,ko:[978,985,1006,1015]},
+  killerbee:{start:1182,stop:1204,sound:1184,children:0,ko:[1018,1025,1046,1055]},
   lee:{start:1158,stop:1180,sound:1161,children:0,ko:[987,994,1015,1024]},
   kakashi:{start:1329,stop:1351,sound:null,children:4,ko:[1164,1171,1193,1200]},
   neji:{start:1158,stop:1172,sound:1161,children:8,ko:[962,969,990,999]},
@@ -10,16 +13,23 @@ const win=Object.freeze({
 const poses=new WeakMap();
 function own(entry,state){const s=Object.freeze(state);poses.set(s,entry);return s;}
 export function createCandidateRoundWinner(entry){
-  if(!isRoundCandidate(entry)||entry.id==="sakura"&&!entry.actor.reactions)return null;
-  return own(entry,{id:entry.id,seat:2,actionState:61,frame:win[entry.id].start,child:0,sound:null});
+  if(!isRoundCandidate(entry)||!win[entry.id]||entry.id==="sakura"&&!entry.actor.reactions)return null;
+  const first=entry.id==="gaara"?entry.reactions.pose("win",0):{frame:win[entry.id].start,child:0};
+  return own(entry,{id:entry.id,seat:2,actionState:61,...first,sound:null,...(entry.id==="gaara"?{age:0}:{})});
 }
 export function advanceCandidateRoundWinner(entry,pose,animation){
   if(!isRoundCandidate(entry)||poses.get(pose)!==entry)return null;
   if(!animation)return pose.sound?own(entry,{...pose,sound:null}):pose;
-  const p=win[entry.id],frame=Math.min(p.stop,pose.frame+1);
+  const p=win[entry.id];
+  if(entry.id==="gaara"){
+    const age=pose.age+1,frame=entry.reactions.pose("win",age);
+    if(!frame)return null;
+    return own(entry,{...pose,...frame,age,sound:frame.frame===p.sound&&frame.frame!==pose.frame?entry.reactions.sound(frame.frame):null});
+  }
+  const frame=Math.min(p.stop,pose.frame+1);
   const count=p.children??4;
   return own(entry,{...pose,frame,child:frame!==p.stop||!count?0:pose.frame<p.stop?2:pose.child%count+1,
-    sound:frame!==p.sound?null:isForestRoundCandidate(entry)?(entry.id==="neji"?entry.reactions.sounds(frame)[0]:entry.reactions.sound(frame)):entry.sound(frame)});
+    sound:frame!==p.sound&&!p.sounds?.includes(frame)?null:isForestRoundCandidate(entry)?(entry.id==="neji"?entry.reactions.sounds(frame)[0]:entry.reactions.sound(frame)):entry.sound(frame)});
 }
 export function drawCandidateRoundActor(entry,ctx,a){
   if(!isRoundCandidate(entry,a?.id)||!a)return false;
@@ -29,7 +39,7 @@ export function drawCandidateRoundActor(entry,ctx,a){
     timeline==="hurt"&&frame>=ko[0]&&frame<=ko[1]||timeline==="ko-actor"&&(frame===ko[2]||frame===ko[3])))return false;
   const x=a.renderX??a.x,y=a.renderY??a.y,child=timeline==="victory"?childFrame:0;
   if(timeline==="victory"&&frame===p.stop&&(p.children===0?child!==0:!Number.isInteger(child)||child<1||child>(p.children??4)))return false;
-  if(isForestRoundCandidate(entry))return entry.reactions.draw(ctx,frame,x,y,a.facing,entry.id==="neji"?child:Math.max(0,child-1));
+  if(isForestRoundCandidate(entry))return entry.reactions.draw(ctx,frame,x,y,a.facing,entry.id==="neji"||entry.id==="gaara"?child:Math.max(0,child-1));
   return entry.id==="sakura"?entry.actor.draw(ctx,{frame,child,x,y,facing:a.facing}):
     entry.actor.draw(ctx,frame,x,y,a.facing,child?child-1:0);
 }

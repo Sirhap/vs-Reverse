@@ -3,8 +3,9 @@ import {isStockArcadeSeriesExit} from "./stock-rematch-time-result-runtime.mjs";
 import {isOriginalArcadeContinue} from "./original-arcade-continue.mjs";
 import {isOriginalContinueIchigo} from "./original-continue-ichigo.mjs";
 import {createArcadeContinuePresentation} from "./stock-arcade-continue-presentation.mjs";
-const spent=new WeakSet(),forestChoices=new WeakSet(),resumed=new WeakSet();
+const spent=new WeakSet(),forestChoices=new WeakSet(),resumed=new WeakSet(),rooftopResumed=new WeakSet();
 export const isContinuedStockForest=m=>resumed.has(m);
+export const isContinuedStockRooftop=m=>rooftopResumed.has(m);
 // Only the original YES F124 callback below issues a transferable reselect state.
 // A different faction/player still draws its authentic design once, but is not signed as a supported forest bout.
 export function resumeConfirmedForestChoice(state,pick,random=Math.random){
@@ -12,6 +13,8 @@ export function resumeConfirmedForestChoice(state,pick,random=Math.random){
  const m=resumeStockArcadeSelection(state,pick,random);
  if(m.index===1&&m.comicType===0&&m.p1.fighter==="ichigo"&&m.p1.assister==="kon"&&m.map==="senlin"&&m.p2.assister==="tenten"&&
    ["kakashi","lee","neji"].includes(m.p2.fighter))resumed.add(m);
+ if(m.index===2&&m.comicType===0&&m.p1.fighter==="ichigo"&&m.p1.assister==="kon"&&m.map==="louding"&&m.p2.assister==="shikamaru"&&
+   ["gaara","temari","killerbee"].includes(m.p2.fighter))rooftopResumed.add(m);
  return m;
 }
 // Must receive the same mission object that owned the two-win F26 handoff.
@@ -26,7 +29,7 @@ export function mountStockArcadeContinue({canvas,pack,actor,receipt,mission,scor
   let no=null,raf=null,last=null,carry=0,stopped=false;
   const halt=()=>{stopped=true;if(raf!==null)win.cancelAnimationFrame(raf);raf=null;};
   const ui=createArcadeContinuePresentation({canvas,pack,score,audioContext,getMusicGain,getSfxGain,drawLoser:actor.draw,
-    onYes(){halt();const next=chooseStockArcadeContinue(lost,true);if(mission.index===1)forestChoices.add(next);onSelect(next);},
+    onYes(){halt();const next=chooseStockArcadeContinue(lost,true);if(mission.index===1||mission.index===2)forestChoices.add(next);onSelect(next);},
     onNo(){no=chooseStockArcadeContinue(lost,false);onGameOver?.(no);},onBack(){halt();if(no)onLogo(no);},windowTarget:win});
   if(!ui)return null;spent.add(receipt);
   function loop(time){

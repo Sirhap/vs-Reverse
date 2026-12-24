@@ -1,13 +1,13 @@
 // One authenticated Mode20 enemy. #386/#18 is common; actors, transforms, speed and shadows are not.
 import {isOriginalArcadeCandidateDash} from "./original-arcade-candidate-dash.mjs";
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
-import {isStockArcadeWinnerNextStage} from "./stock-arcade-winner-flow.mjs";
+import {isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage} from "./stock-arcade-winner-flow.mjs";
 import {isStockArcadeCandidateFirstStage} from "./stock-arcade-mission.mjs";
 import {createStockGroundDashShadow} from "./stock-ground-dash-shadow.mjs";
-const f=Object.freeze,speeds=f({sakura:6*3,sasuke:8*2.3,lee:10*2.5,kakashi:10*3,neji:8*5});
-const forestSymbols=f({lee:472,kakashi:642,neji:539});
+const f=Object.freeze,speeds=f({gaara:8*3,temari:9*3.5,killerbee:11*6,sakura:6*3,sasuke:8*2.3,lee:10*2.5,kakashi:10*3,neji:8*5});
+const forestSymbols=f({gaara:500,temari:505,killerbee:759,lee:472,kakashi:642,neji:539});
 export function createArcadeCandidateDash({mission,pack,play,resources,receipts}={}){
- const forest=isStockArcadeWinnerNextStage(mission);
+ const forest=isStockArcadeWinnerNextStage(mission)||isStockArcadeWinnerThirdStage(mission);
  if(!(forest?resources?.mission===mission&&ownsStockBattleLoadingReceipts(resources,receipts)&&resources.p2.stageTwo.id===pack?.id:
    isStockArcadeCandidateFirstStage(mission))||!isOriginalArcadeCandidateDash(pack,mission.p2.fighter)||typeof play!=="function")return null;
  const onPlatform=a=>!forest||resources.map.stage.floors.includes(a.platformContact)&&a.platformContact&&
@@ -18,9 +18,13 @@ export function createArcadeCandidateDash({mission,pack,play,resources,receipts}
  function cue(type,n,phase,a){
   const event=f({type,frame:n,seat:2,x:a.x,y:a.y,facing:a.facing}),r=f({frame:n,phase,seat:2,fighter:pack.id,events:f([event])});cues.add(r);shadow?.consume(r);
   events.push(event);if(events.length>24)events.shift();
-  if(type==="dash-launch"){launches++;dust.push({...event,age:0});play(pack.audio);}
+  if(type==="dash-launch")launches++;
+  if(type==="dash-effect"||type==="dash-launch"&&(pack.cue===undefined||pack.cue===pack.launch)){
+    dust.push({...event,age:0});play(pack.audio);
+  }
  }
  function move(a,anim){if(!anim)return a;const frame=a.frame+1;a={...a,frame,cachedBodyFrame:frame};
+  if(frame===pack.cue&&frame!==pack.launch)cue("dash-effect",frame,"startup",a);
   if(frame===pack.launch){a.vecX=speeds[pack.id]*a.facing;a.isCross=true;cue("dash-launch",frame,"motion",a);}
   if(frame===pack.brake){a.dampingX=Math.abs(a.vecX)*.5;a.isCross=false;a.actionState=0;a.isAllowBeHit=true;cue("dash-stop",frame,"brake",a);}
   if(frame===pack.idle){cue("dash-idle",frame,"idle",a);a={...a,frame:1,child:3,pose:"idle",active:"move",actionLabel:"站立",actionState:0,

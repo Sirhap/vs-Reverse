@@ -79,7 +79,7 @@ export function createLocalKoRuntime({fx,cardArt,audio,candidateEntry=null,playC
         type5=true;fxDivider=world?.animation===false?1:0;
         if(arcadeFly){
           if(!isCandidateVoiceBusy()){
-            const voice=candidateEntry.id==="neji"?candidateEntry.reactions.voice("die",{random}):
+            const voice=candidateEntry.id==="neji"||candidateEntry.id==="gaara"?candidateEntry.reactions.voice("die",{random}):
               (random(),isForestRoundCandidate(candidateEntry)?candidateEntry.reactions.voice("die"):candidateEntry.actor.voice?.("die"));
             if(voice)playCandidateBuffer(voice,"die");
           }
@@ -161,7 +161,7 @@ export function createLocalKoRuntime({fx,cardArt,audio,candidateEntry=null,playC
         if(isForestRoundCandidate(candidateEntry,death.loserFighterId)){
           // Neji chooses between #5/#6 after the rate draw. Lee has one registration; Kakashi none.
           if(isCandidateVoiceBusy())continue;
-          const buffer=candidateEntry.id==="neji"?candidateEntry.reactions.voice("die",{random}):
+          const buffer=candidateEntry.id==="neji"||candidateEntry.id==="gaara"?candidateEntry.reactions.voice("die",{random}):
             (random(),candidateEntry.reactions.voice("die"));
           if(buffer)playCandidateBuffer(buffer,"die");continue;
         }

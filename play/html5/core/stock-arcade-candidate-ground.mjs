@@ -1,5 +1,6 @@
 // Source-grounded playable prefix. Only local P1 is user-controlled; P2 uses the mission's Level 1.
 // An unimplemented *selected* action stops that encounter, never picks another opponent or retries RNG.
+import {createArcadeShikamaruHost,createArcadeShikamaruPresentation,stepShikamaruVictim} from "./stock-arcade-shikamaru-host.mjs";
 import {advanceArcadeGroundUFly,staysOnArcadeFlyFloor} from "./stock-arcade-ground-u-fly.mjs";
 import {createArcadeGroundU} from "./stock-arcade-ground-u.mjs";
 import {stockJAllowsCatch} from "./stock-j-action.mjs";
@@ -10,7 +11,7 @@ import {beginArcadeCandidateGroundKo} from "./stock-normal-j-ko.mjs";
 import {drawCandidateRoundActor} from "./stock-arcade-candidate-round-actors.mjs";
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
-import {sampleArcadeForestNeutral,sampleArcadeCandidateNeutral} from "./stock-arcade-candidate-ai.mjs";
+import {sampleArcadeForestNeutral,sampleArcadeRooftopNeutral,sampleArcadeCandidateNeutral} from "./stock-arcade-candidate-ai.mjs";
 import {openArcadeForestStrike,openArcadeCandidateStrike} from "./stock-arcade-candidate-strike.mjs";
 import {beginArcadeForestHurt,beginArcadeCandidateHurt} from "./stock-arcade-candidate-hurt.mjs";
 import {isStockArcadeCandidateFirstStage} from "./stock-arcade-mission.mjs";
@@ -27,15 +28,15 @@ import {findOriginalFirstJCell} from "./original-first-j-pack.mjs";
 import {findOriginalLocal2pCell} from "./original-local-2p-pack.mjs";
 import {findOriginalWalkCell} from "./original-walk-pack.mjs";
 const f=Object.freeze, flat=r=>r?{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top}:null;
-const compact=a=>({id:a.id,x:a.x,y:a.y,frame:a.frame,child:a.child,pose:a.pose,hp:a.hp,qi:a.qi,energy:a.energy,cross:!!a.isCross,hittable:a.isAllowBeHit,facing:a.facing,age:a.age??0,hitGap:a.hitGap,...(a.active==="guard"?{defenseActive:a.defenseActive,guardHold:a.defenseHold,energyCooldown:a.energyCooldown,vecX:a.vecX,dampingX:a.dampingX}:a.hurt&&a.guardBreakHold!=null?{guardBreakHold:a.guardBreakHold,energyCooldown:a.energyCooldown,vecX:a.vecX,dampingX:a.dampingX}:{})});
+const compact=a=>({id:a.id,x:a.x,y:a.y,frame:a.frame,child:a.child,pose:a.pose,hp:a.hp,qi:a.qi,energy:a.energy,fzqi:a.fzqi,cross:!!a.isCross,hittable:a.isAllowBeHit,facing:a.facing,age:a.age??0,hitGap:a.hitGap,...(a.active==="guard"?{defenseActive:a.defenseActive,guardHold:a.defenseHold,energyCooldown:a.energyCooldown,vecX:a.vecX,dampingX:a.dampingX}:a.hurt&&a.guardBreakHold!=null?{guardBreakHold:a.guardBreakHold,energyCooldown:a.energyCooldown,vecX:a.vecX,dampingX:a.dampingX}:{})});
 export function createArcadeCandidateGround({resources,receipts,cast,camera,clock,controls,context,getSfxGain,playBuffer,playCandidateBuffer,isCandidateVoiceBusy,koPack,resultPack,winnerArt,effect1,effect2,createFx,rng=Math.random}={}){
- const m=resources?.mission,forest=!!resources?.p2?.stageTwo,e=forest?resources.p2.stageTwo:resources?.p2?.candidate;
+ const m=resources?.mission,forest=!!resources?.p2?.stageTwo,rooftop=forest&&m?.index===2,e=forest?resources.p2.stageTwo:resources?.p2?.candidate;
  if(!(forest?isOriginalArcadeSecondFighter(e,m?.p2.fighter)&&ownsStockBattleLoadingReceipts(resources,receipts):isStockArcadeCandidateFirstStage(m)&&isOriginalArcadeCandidateEntry(e,m.p2.fighter))||m.aiLevel!==1||!e.steps||!effect1||!effect2||typeof createFx!=="function"||
     !koPack?.api||!resultPack?.props||!winnerArt||!controls||!clock||cast?.[0]?.id!=="ichigo"||cast[1]?.id!==e.id)return null;
  const foot=createArcadeFootstepVoice({pack:e.steps,context,getSfxGain,random:rng});if(!foot)return null;
- const make=(a,i)=>({...a,id:a.id,slot:i?"p2":"p1",actorSymbol:STOCK_WALK_PROFILES[a.id].sprite,heavy:a.id==="sakura"?2:3,x:a.x,y:a.y,renderX:a.x,renderY:a.y,
+ const make=(a,i)=>({...a,id:a.id,slot:i?"p2":"p1",actorSymbol:STOCK_WALK_PROFILES[a.id].sprite,heavy:a.id==="sakura"?2:a.id==="killerbee"?5:a.id==="gaara"?4:3,x:a.x,y:a.y,renderX:a.x,renderY:a.y,
    facing:a.facing,vecX:0,vecY:0,child:a.child,pose:"idle",active:"move",frame:1,actionState:0,actionLabel:"站立",alive:true,grounded:true,inAir:false,isTouchBottom:forest?a.isTouchBottom:true,
-   isTouchSide:false,isAllowBeHit:true,hitGap:0,cachedBodyFrame:1,energy:100,energyMax:100,energyCooldown:0,energyOverLoad:false,qi:0,defending:false,steel:false,hurtOverride:false,defenseRate:1,flatDefense:0,idleFacingTicks:0,justDefenseFrames:0});
+   isTouchSide:false,isAllowBeHit:true,hitGap:0,cachedBodyFrame:1,energy:100,energyMax:100,energyCooldown:0,energyOverLoad:false,qi:0,fzqi:100,defending:false,steel:false,hurtOverride:false,defenseRate:1,flatDefense:0,idleFacingTicks:0,justDefenseFrames:0});
  let [p1,p2]=cast.map(make),battle={mode:20,stage:resources.map.stage,arcadeMission:m,clock,camera,p1,p2,tick:0,outerTick:0,freeze:0,phase:"battle",contacts:[],result:null};
  let command=f({action:"idle",left:false,right:false}),moveFrame=0,defense=false,reason=null,score=m.score,closed=false;
  const spawn=(id,pos)=>{const i=id==="ichigo"?0:id===e.id?1:-1;if(i<0)throw Error("Unqualified candidate");
@@ -47,6 +48,9 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
  const result=resultPack.createStockRematchTimeResult({...resultPack.props,mode:20,mission:m,resources,receipts,candidateEntry:e,arcadeActors:spawn,playCandidateBuffer,ko});
  const dash=createArcadeCandidateDash({mission:m,resources,receipts,pack:e.dash,play:playBuffer});if(!dash)return null;
  const guard=createArcadePlayerGuard(resources,e,playBuffer),enemyGuard=createArcadeEnemyGuard(resources,e,playBuffer);
+ let shikamaru=rooftop?createArcadeShikamaruHost({resources,receipts}):null;
+ const shikamaruMedia=rooftop?createArcadeShikamaruPresentation(resources.enemyShikamaru,{getSfxGain}):null;
+ if(rooftop&&(!shikamaru||!shikamaruMedia))return null;
  const groundU=createArcadeGroundU(resources.p1?.arcadeGroundU,playBuffer,e,rng,{playVoice:playCandidateBuffer,voiceBusy:isCandidateVoiceBusy,resources,receipts,mission:m});
  const contacts=[],steps=[],decisions=[],record=(log,a,n)=>{log.push(f({...a}));if(log.length>n)log.shift();};
  function body(a){if(a.cachedBodyFrame!==a.frame)return null;
@@ -55,11 +59,11 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
    if(a.pose==="dash")return e.dash.body(a);
    if(a.hurt){const b=a.hurt.body();return b?{...b,x:b.x+a.x-a.hurt.read().x}:null;}
    if(a.strike){const b=flat(a.strike.body());return b?{...b,x:b.x+a.x-a.strike.read().x}:null;}
-   if(a.id==="ichigo")return flat(stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(a.active==="ground-u"?1:a.frame),a));
+   if(a.id==="ichigo")return flat(stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(a.active==="ground-u"?1:a.active==="shikamaru-bind"&&a.frame===777?778:a.frame),a));
    return e.id==="sakura"?e.movement.body(a):e.movement.bodyArea(a.frame,a.x,a.y,a.facing);
  }
  function pushBodies(a,b){
-   const props=a=>({...a,fighterId:a.id,body:body(a),destroyed:false,isCross:!!a.isCross,heavy:a.id==="sakura"?2:3,speedPlus:.5});
+   const props=a=>({...a,fighterId:a.id,body:body(a),destroyed:false,isCross:!!a.isCross,heavy:a.id==="sakura"?2:a.id==="killerbee"?5:a.id==="gaara"?4:3,speedPlus:.5});
    const v=(forest?resolveStockForestBodyPush:resolveStockVillageBodyPush)(props(a),props(b),{renderHit:true,gameSpeedPlus:.5},e);
    return v?{p1:{...a,x:v.xA},p2:{...b,x:v.xB}}:{p1:a,p2:b};
  }
@@ -90,7 +94,9 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      }
      skillContext={...t,allowDirectionalU:true};
    }
-   if(i===2&&a.pose==="ground-u-fly"){
+   if(i===1&&a.active==="shikamaru-bind"){
+     v=stepShikamaruVictim(fixed,t);
+   }else if(i===2&&a.pose==="ground-u-fly"){
      v=advanceArcadeGroundUFly(a,t,battle.stage,groundU.floor);
      if(forest&&!staysOnArcadeFlyFloor(a,v)){reason="forest-platform-edge";return a;}
    }else if(i===2&&(a.pose==="dash"||key.action==="dash"&&["walk","idle"].includes(a.pose))){
@@ -134,7 +140,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
        if(strike.step({worldRan:true,animationTick:anim,constrainedX:old,input:i===1?key:{}})===null){reason="strike-entry";return a;}
        const r=strike.read(),attacking=active(a.id,r);
        v={...v,x:r.x,y:r.y,facing:r.facing,vecX:r.vecX,vecY:0,frame:r.frame,pose:attacking?(i===1?"attack":"j1"):"idle",
-         active:attacking?"attack":"move",strike:attacking?strike:null,child:attacking?0:3,actionLabel:attacking?(i===1?r.actionLabel:"砍1"):"站立",actionState:r.actionState,
+         active:attacking?"attack":"move",strike:attacking?strike:null,child:attacking?(a.id==="gaara"?r.child:0):3,actionLabel:attacking?(i===1?r.actionLabel:"砍1"):"站立",actionState:r.actionState,
          cachedBodyFrame:anim?r.frame:a.cachedBodyFrame,idleFacingTicks:attacking?0:1};
        if(anim){
          const buffer=i===1&&r.swingFrame?effect1.audio.swing:i===2&&e.id==="sakura"&&r.cue?e.firstJ.swing(r.frame):
@@ -156,14 +162,14 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      if(anim)v=stepStockGuardEnergyAnimation(v);
    }
    if(i===2&&anim&&t.actionEnabled!==false){
-     const next=(forest?sampleArcadeForestNeutral:sampleArcadeCandidateNeutral)({map:resources.map,level:m.aiLevel,cpu:v,target:other,moveFrame,otherTargets:groundU?.targets()??0,defenseWasHeld:defense,rng});
-     if(next){command=next;moveFrame=next.nextMoveFrame;defense=next.defense;record(decisions,{wall:t.outerTick,action:next.action,rolls:next.draws.length},24);}
+     const next=(rooftop?sampleArcadeRooftopNeutral:forest?sampleArcadeForestNeutral:sampleArcadeCandidateNeutral)({map:resources.map,level:m.aiLevel,cpu:v,target:other,moveFrame,otherTargets:groundU?.targets()??0,defenseWasHeld:defense,rng});
+     if(next){command=next;moveFrame=next.nextMoveFrame;defense=next.defense;if(shikamaru)shikamaru.sample(other,next.draws.find(d=>d.key==="assist").roll);record(decisions,{wall:t.outerTick,action:next.action,rolls:next.draws.length},24);}
      else{reason="ai-cohort";}
    }
    return v;
  }
  function resolveContacts(a,b,t){
-   if(!t.animation||reason)return {p1:a,p2:b};
+   if(!t.animation||reason||t.suppressContacts)return {p1:a,p2:b};
    const flags={hitEnabled:true,simultaneous:false,earlierContact:false};
    const one=a.strike?.contact(b,{...flags,attackerX:a.x}),two=b.strike?.contact(a,{...flags,attackerX:b.x});
    if(one&&two){reason="trade";return {p1:a,p2:b};}
@@ -217,7 +223,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
        return e.actor.draw(ctx,a.frame,x,y,a.facing,Math.max(0,a.child-1));
      }
      if(forest){if(a.pose==="dash")return e.dash.draw(ctx,{...a,x,y});if(a.pose==="hurt")return e.reactions.draw(ctx,a.frame,x,y,a.facing,0);
-       if(a.pose==="j1")return e.firstJ.draw(ctx,a.frame,x,y,a.facing,0);return e.draw(ctx,{...a,x,y});}
+       if(a.pose==="j1")return e.firstJ.draw(ctx,a.frame,x,y,a.facing,a.id==="gaara"?a.strike?.read().child??0:0);return e.draw(ctx,{...a,x,y});}
      if(a.pose==="dash")return e.dash.draw(ctx,{...a,x,y});
      if(a.pose==="j1")return e.id==="sakura"?e.firstJ.draw(ctx,{...a,x,y}):e.firstJ.draw(ctx,a.frame,x,y,a.facing);
      if(a.pose==="hurt")return e.id==="sakura"?e.actor.reactions.draw(ctx,{...a,x,y}):e.actor.draw(ctx,a.frame,x,y,a.facing);
@@ -246,14 +252,23 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
  let lastRound=1;
  return f({step(keys,world){if(reason||closed)return;const prev=battle,round=result?.beforeWorld(world,battle);
    dash?.advance(world.animation,battle.p2);guard?.tick(world.animation);enemyGuard?.tick(world.animation);groundU?.stepShine(world.animation);
-   if(clock.snapshot().round!==lastRound){dash?.clear();guard?.reset();enemyGuard?.reset();groundU?.clear();lastRound=clock.snapshot().round;moveFrame=0;defense=false;command=f({action:"idle",left:false,right:false});}
-   battle=stepLocalDuel(battle,[keys,{}],{stepActor,pushBodies,resolveContacts,stepGroundProjectiles(_,rendered,pushed,pair,t){
-     if(!groundU||reason)return null;
+   if(clock.snapshot().round!==lastRound){if(shikamaru){shikamaru.dispose();shikamaru=createArcadeShikamaruHost({resources,receipts});}dash?.clear();guard?.reset();enemyGuard?.reset();groundU?.clear();lastRound=clock.snapshot().round;moveFrame=0;defense=false;command=f({action:"idle",left:false,right:false});}
+   const lane=shikamaru?.beginWall({controlsEnabled:battle.phase==="battle"&&!round?.starting,effectAnimation:world.animation});
+   const actorStep=(a,b,key,t)=>lane&&a.slot==="p2"?lane.afterOwner(stepActor(lane.beforeOwner(a),b,key,t),t.animation):stepActor(a,b,key,t);
+   const beforeContacts=lane?(pair,t)=>lane.beforeContacts(pair,t):undefined;
+   const pairContacts=(a,b,t)=>{const pair=resolveContacts(a,b,t);return lane?lane.afterContacts({...pair,contacts:pair.contacts??[]},t):pair;};
+   battle=stepLocalDuel(battle,[keys,{}],{stepActor:actorStep,pushBodies,resolveContacts:pairContacts,beforeContacts,pauseWorld:lane?.pauseWorld===true,stepGroundProjectiles(_,rendered,pushed,pair,t){
+     if(!groundU||reason||t.suppressContacts)return null;
      const contact=groundU.advance(pushed.p2,body(pushed.p2),pair,t,clock.snapshot().round);
      if(contact?.boundary){reason="ichigo-ground-u-contact";return null;}
      if(contact?.row){record(contacts,contact.row,48);score+=(80+(contact.row.kind==="ko"?(contact.pair.p1.hp===contact.pair.p1.hpMax?20000:3000):0))*(m.keyMode===0?1:.8);}
      return contact?.pair??null;
    },continueOrdinaryTimeout:ordinaryTimeoutCohort,starting:round?.starting===true});
+   const assistEvidence=lane?.finish();if(assistEvidence){
+     shikamaruMedia.consume(assistEvidence);
+     for(const e of assistEvidence.events)if(["unsupported-spawn","unsupported-contact"].includes(e.type))reason="shikamaru-"+e.reason;
+     for(const hit of assistEvidence.contacts)record(contacts,{round:clock.snapshot().round,tick:battle.outerTick,kind:"assist",...hit},48);
+   }
    const hit=battle.contacts[0];for(let i=0;i<2;i++)fx[i].advance({animation:world.animation,contact:!["block","guard-break"].includes(hit?.kind)&&hit?.hitType!==5&&hit?.attacker===(i?"p2":"p1")?hit:null});
    if(battle.phase==="time-over"){
      // Other motion remains unsupported; never settle an unresolved world.
@@ -262,8 +277,8 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
    }
    if(result)battle=result.afterWorld(battle,world,battle.tick>prev.tick,prev);
  },claim:()=>result?.claimArcadeSeries(),state:()=>battle,opponentArea:()=>body(battle.p2),camera:()=>result?.camera()??battle.camera,
- draw(ctx){dash?.drawShadows(ctx);for(const [i,a] of [battle.p1,battle.p2].entries())if(!drawActor(ctx,result?result.drawable(a,i,v=>v):a))throw Error("Candidate frame unavailable");groundU?.drawShots(ctx);groundU?.drawEffects(ctx);guard?.drawFx(ctx);enemyGuard?.drawFx(ctx);dash?.drawDust(ctx);for(const a of fx)a.draw(ctx);ko?.drawWorld(ctx);},
- shakeY:()=>((groundU?.shakeY()??0)+(ko?.witness()?.source==="arcade-getsuga-fatal"?ko.shiftY():0)),shakeX:()=>((guard?.shiftX()??0)+(ko?.witness()?.source==="arcade-getsuga-fatal"?ko.shiftX():0)),beforeHud(ctx){groundU?.drawShine(ctx);ko?.drawShine(ctx);result?.paintCards();},afterHud(ctx){ko?.drawCard(ctx);result?.paintWinMarks();},overlay:()=>result?.paintOverlay(),
- read:()=>f({id:e.id,tick:battle.outerTick,round:clock.snapshot().round,phase:battle.phase,settle:result?.read()??null,score,reason,p1:compact(battle.p1),p2:compact(battle.p2),time:clock.snapshot().displayTime,
-   guard:guard?.read()??null,enemyGuard:enemyGuard?.read()??null,groundU:groundU?.read()??null,dash:dash?.read()??null,contacts:[...contacts],steps:[...steps],decisions:[...decisions],effects:fx.map(x=>x.witness()),freeze:battle.freeze}),reason:()=>reason,dispose(){closed=true;foot.dispose();ko?.reset();koPack.audio.destroy();resultPack.dispose();}});
+ draw(ctx){dash?.drawShadows(ctx);for(const [i,a] of [battle.p1,battle.p2].entries())if(!drawActor(ctx,result?result.drawable(a,i,v=>v):a))throw Error("Candidate frame unavailable");if(shikamaru)shikamaruMedia.draw(ctx,shikamaru.read().state);groundU?.drawShots(ctx);groundU?.drawEffects(ctx);guard?.drawFx(ctx);enemyGuard?.drawFx(ctx);dash?.drawDust(ctx);for(const a of fx)a.draw(ctx);ko?.drawWorld(ctx);},
+ shakeY:()=>((groundU?.shakeY()??0)+(ko?.witness()?.source==="arcade-getsuga-fatal"?ko.shiftY():0)),shakeX:()=>((guard?.shiftX()??0)+(ko?.witness()?.source==="arcade-getsuga-fatal"?ko.shiftX():0)),beforeHud(ctx){if(shikamaru)shikamaruMedia.drawShines(ctx,shikamaru.read().state);groundU?.drawShine(ctx);ko?.drawShine(ctx);result?.paintCards();},afterHud(ctx){ko?.drawCard(ctx);result?.paintWinMarks();},overlay:()=>result?.paintOverlay(),
+ unlock:event=>shikamaruMedia?.unlock(event),read:()=>f({id:e.id,tick:battle.outerTick,round:clock.snapshot().round,phase:battle.phase,settle:result?.read()??null,score,reason,p1:compact(battle.p1),p2:compact(battle.p2),time:clock.snapshot().displayTime,
+   shikamaru:shikamaru?.read()??null,guard:guard?.read()??null,enemyGuard:enemyGuard?.read()??null,groundU:groundU?.read()??null,dash:dash?.read()??null,contacts:[...contacts],steps:[...steps],decisions:[...decisions],effects:fx.map(x=>x.witness()),freeze:battle.freeze}),reason:()=>reason,dispose(){closed=true;shikamaru?.dispose();shikamaruMedia?.dispose();foot.dispose();ko?.reset();koPack.audio.destroy();resultPack.dispose();}});
 }

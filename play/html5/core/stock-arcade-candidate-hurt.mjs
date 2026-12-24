@@ -7,7 +7,7 @@ import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.
 import {readIchigoNarutoJ1TargetBody} from "./stock-naruto-j.mjs";
 import {stockSecondJWorldRect} from "./stock-second-j.mjs";
 import {ICHIGO_GUARD_PROFILE,stockGuardRearHit} from "./stock-guard.mjs";
-const f=Object.freeze,starts=f({ichigo:777,sakura:932,sasuke:798,kakashi:1164,lee:987,neji:962});
+const f=Object.freeze,starts=f({temari:978,killerbee:1018,gaara:1005,ichigo:777,sakura:932,sasuke:798,kakashi:1164,lee:987,neji:962});
 export function beginArcadeCandidateHurt(args={}){return startHurt(args,false);}
 export function beginArcadeForestHurt(args={}){
  const {resources,receipts,mission,entry,victim}=args,fl=victim?.platformContact;

@@ -58,10 +58,10 @@ export function createArcadeGroundU(pack,play,entry,rng,{playVoice=play,voiceBus
            // FighterVoiceCtrler rate draw precedes even an empty voice list.
            // Neji's signed pair of living fly clips additionally requires its RNG choice.
            let voice;
-           if(target.id==="neji")voice=entry.reactions.voice("hurtFly",{rate:1,random:rng});
+           if(target.id==="neji"||target.id==="gaara")voice=entry.reactions.voice("hurtFly",{rate:1,random:rng});
            else{
              rng();
-             if(target.id==="lee")voice=entry.reactions.voice("hurtFly");
+             if(target.id==="lee"||target.id==="temari")voice=entry.reactions.voice("hurtFly");
              else if(target.id==="sasuke")voice=entry.actor.voice("hurtFly");
            }
            if(voice)playVoice(voice,"hurtFly");

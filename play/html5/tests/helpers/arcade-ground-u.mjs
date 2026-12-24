@@ -18,7 +18,7 @@ export async function verifyArcadeGroundU(page,owner){
  assert.equal(g.p2.hp,start.p2.hp-80);
  assert(frames.has(274)||frames.has(275));assert(frames.has(281));
  assert.deepEqual(await page.evaluate(()=>window.arcadeUCues),[15868,11291,9216,26262,15296]);
- const expected={sasuke:[798,811,816,826,835,844,849],lee:[987,1000,1005,1015,1024,1033,1037],neji:[962,975,980,990,999,1008,1015],kakashi:[1164,1177,1184,1193,1200,1208,1214],sakura:[932,945,952,961,968,976,981]}[g.id];
+ const expected={gaara:[1005,1018,1025,1034,1041,1049,1054],temari:[978,991,996,1006,1015,1024,1028],killerbee:[1018,1031,1036,1046,1055,1064,1067],sasuke:[798,811,816,826,835,844,849],lee:[987,1000,1005,1015,1024,1033,1037],neji:[962,975,980,990,999,1008,1015],kakashi:[1164,1177,1184,1193,1200,1208,1214],sakura:[932,945,952,961,968,976,981]}[g.id];
  assert(expected.every(x=>reactionFrames.has(x)),JSON.stringify([...reactionFrames]));
  if(g.id==="neji"){const voice=await page.evaluate(()=>window.arcadeNejiVoice);assert.equal(voice.length,1);assert([9408,10892].includes(voice[0]));}
  if(g.id==="kakashi"){assert.equal(recovery.get(1214)-recovery.get(1210),-32);}

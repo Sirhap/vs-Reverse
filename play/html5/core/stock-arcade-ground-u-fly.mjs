@@ -2,6 +2,9 @@
 // fighter's original authored F2 recovery callbacks. No Naruto substitute.
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
 const defs=Object.freeze({
+ temari:{beaten:978,fly:991,land:996,bounce:1006,down:1015,getUp:1024,idle:1029,children:10},
+ killerbee:{beaten:1018,fly:1031,land:1036,bounce:1046,down:1055,getUp:1064,idle:1068,children:6,getUpChildren:6},
+ gaara:{beaten:1005,fly:1018,land:1025,bounce:1034,down:1041,getUp:1049,idle:1055,children:1},
  lee:{beaten:987,fly:1000,land:1005,bounce:1015,down:1024,getUp:1033,idle:1038,children:1},
  sasuke:{beaten:798,fly:811,land:816,bounce:826,down:835,getUp:844,idle:850,children:8},
  sakura:{beaten:932,fly:945,land:952,bounce:961,down:968,getUp:976,idle:982,children:10},
@@ -46,9 +49,9 @@ export function advanceArcadeGroundUFly(a,t,stage,emit){
  }else if(s.flyPhase==="down"&&!s.alive){
    Object.assign(s,{flyPhase:"dead",actionState:30});
  }else if(s.flyPhase==="down"&&--s.downLeft<=0){
-   Object.assign(s,{flyPhase:"get-up",frame:p.getUp,actionLabel:"击飞_起",child:0});
+   Object.assign(s,{flyPhase:"get-up",frame:p.getUp,actionLabel:"击飞_起",child:p.getUpChildren?2:0});
  }else if(s.flyPhase==="get-up"){
-   ++s.frame;
+   ++s.frame;if(p.getUpChildren)s.child=s.child%p.getUpChildren+1;
    // Kakashi F1210 calls movePercent(.8,0); F1214 stopMove.
    if(s.frame===p.step)Object.assign(s,{vecX:p.recoverySpeed*s.facing,vecY:0,dampingX:0,dampingY:0});
    if(s.frame===p.stop)Object.assign(s,{vecX:0,vecY:0,dampingX:0,dampingY:0});

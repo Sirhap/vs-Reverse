@@ -1,6 +1,6 @@
 // Isolated original neutral J1 vs a genuinely rendered standing opponent, no trades or KO owner.
 // Input, a real mission draw, a signed matching fighter pack and hit gates must all agree.
-import {isStockArcadeWinnerNextStage} from "./stock-arcade-winner-flow.mjs";
+import {isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage} from "./stock-arcade-winner-flow.mjs";
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
 import {enterLeeFirstJ,stepLeeFirstJ,readLeeFirstJHitVO} from "./stock-lee-first-j.mjs";
@@ -20,7 +20,9 @@ import {enterStockSakuraJ1,stepStockSakuraJ1,readStockSakuraJ1Hit} from "./stock
 import {enterSasukeFirstJ,stepSasukeFirstJ,readSasukeFirstJHit,readSasukeFirstJGeometry} from "./stock-sasuke-first-j.mjs";
 const f=Object.freeze,live=new WeakSet(), flat=a=>({x:a.left,y:a.top,width:a.right-a.left,height:a.bottom-a.top}),
   edges=a=>({left:a.x,top:a.y,right:a.x+a.width,bottom:a.y+a.height});
-const contacts=new WeakMap(),forestActs={lee:[enterLeeFirstJ,stepLeeFirstJ,readLeeFirstJHitVO],kakashi:[enterKakashiFirstJ,stepKakashiFirstJ,readKakashiFirstJHitVO],neji:[enterNejiFirstJ,stepNejiFirstJ,readNejiFirstJHitVO]};
+import {enterGaaraFirstJ,stepGaaraFirstJ,readGaaraFirstJHitVO} from "./stock-gaara-first-j.mjs";
+import {enterRooftopRivalFirstJ,stepRooftopRivalFirstJ,readRooftopRivalFirstJHitVO} from "./stock-rooftop-rival-first-j.mjs";
+const contacts=new WeakMap(),forestActs={gaara:[enterGaaraFirstJ,stepGaaraFirstJ,readGaaraFirstJHitVO],temari:[enterRooftopRivalFirstJ,stepRooftopRivalFirstJ,readRooftopRivalFirstJHitVO],killerbee:[enterRooftopRivalFirstJ,stepRooftopRivalFirstJ,readRooftopRivalFirstJHitVO],lee:[enterLeeFirstJ,stepLeeFirstJ,readLeeFirstJHitVO],kakashi:[enterKakashiFirstJ,stepKakashiFirstJ,readKakashiFirstJHitVO],neji:[enterNejiFirstJ,stepNejiFirstJ,readNejiFirstJHitVO]};
 const owned=e=>isOriginalArcadeCandidateEntry(e)||isOriginalArcadeSecondFighter(e);
 const onPlatform=(a,map,floor=a?.platformContact)=>a?.platformContact===floor&&!!floor&&map.stage.floors.includes(floor)&&a.isTouchBottom===false&&a.inAir===false&&a.y===floor.y&&a.x>floor.xFrom&&a.x<floor.xTo;
 export function claimArcadeCandidateHit(hit,mission,entry,victim){const b=contacts.get(hit);if(!b||b.mission!==mission||b.entry!==entry||b.victim!==victim||!owned(entry))return false;contacts.delete(hit);return true;}
@@ -32,11 +34,12 @@ function liveBody(v,entry){
   if(v.cachedBodyFrame!==v.frame)return null;
   if(v.id==="ichigo"){
     if(v.active==="guard"&&v.guardProfile===ICHIGO_GUARD_PROFILE)return stockSecondJWorldRect(readStockGuardBody(v.frame,ICHIGO_GUARD_PROFILE),v);
-    const allowed=neutral(v,"ichigo")||v.pose==="hurt"&&v.actionState===21&&v.frame>=778&&v.frame<=784||
+    const bound=v.active==="shikamaru-bind"&&v.actionState===21&&v.frame===777;
+    const allowed=neutral(v,"ichigo")||bound||v.pose==="hurt"&&v.actionState===21&&v.frame>=778&&v.frame<=784||
       v.pose==="attack"&&(v.actionState===10&&v.actionLabel==="砍1"&&v.frame>=127&&v.frame<=138||
       v.actionLabel==="砍2"&&v.frame>=144&&v.frame<=161&&v.actionState===(v.frame<160?10:40));
     const skill=v.active==="ground-u"&&v.actionLabel==="招1"&&v.frame>=274&&v.frame<=298&&v.actionState===(v.frame<284?11:40);
-    return allowed||skill?stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(skill?1:v.frame),v):null;
+    return allowed||skill?stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(skill?1:bound?778:v.frame),v):null;
   }
   const sak=entry.id==="sakura";let raw;
   if(neutral(v,entry.id)){
@@ -52,7 +55,7 @@ function liveBody(v,entry){
 export function openArcadeCandidateStrike(args={}){return openStrike(args,false);}
 export function openArcadeForestStrike(args={}){
  const {resources,receipts,mission,entry,attacker}=args;
- if(!isStockArcadeWinnerNextStage(mission)||resources?.mission!==mission||entry!==resources.p2?.stageTwo||!isOriginalArcadeSecondFighter(entry,mission.p2.fighter)||
+ if(!(isStockArcadeWinnerNextStage(mission)||isStockArcadeWinnerThirdStage(mission))||resources?.mission!==mission||entry!==resources.p2?.stageTwo||!isOriginalArcadeSecondFighter(entry,mission.p2.fighter)||
    !ownsStockBattleLoadingReceipts(resources,receipts)||!onPlatform(attacker,resources.map))return null;
  return openStrike(args,true);
 }
@@ -60,7 +63,7 @@ function openStrike({mission,entry,seat,attacker,input,enabled,preempted,resourc
   if(!forest&&(!isStockArcadeCandidateFirstStage(mission)||!isOriginalArcadeCandidateEntry(entry,mission.p2.fighter))||mission.attackRate!==1||mission.hpRate!==1||
     ![1,2].includes(seat)||!neutral(attacker,seat===1?"ichigo":entry.id)||enabled!==true||preempted!==false||
     input?.attack!==true||["left","right","up","down","jump","dash","skill","super","assist","guard","catch"].some(k=>input[k]))return null;
-  const id=attacker.id,flags={fromWalk:attacker.pose==="walk",alive:true,grounded:true,preempted:false,enabled:true};
+  const id=attacker.id;if(forest&&id!=="ichigo"&&!forestActs[id])return null;const flags={fromWalk:attacker.pose==="walk",alive:true,grounded:true,preempted:false,enabled:true};
   let s=id==="ichigo"?(readStockJAction(attacker,input,flags)==="砍1"?enterStockJAction(attacker):null):
     forest?forestActs[id][0](attacker,input,flags):id==="sakura"?enterStockSakuraJ1(attacker,input,flags):enterSasukeFirstJ(attacker,input,flags);
   if(!s)return null;

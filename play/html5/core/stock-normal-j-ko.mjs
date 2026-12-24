@@ -25,6 +25,9 @@ const fighters = Object.freeze({
 });
 // The outer F2 actors are independent; numbers refer to their own SWF namespace.
 const candidateFighters = Object.freeze({
+  gaara:profile({actorSymbol:500,heavy:4,hurt:1005,hurtShape:Object.freeze([474,474,476,476,476,476,476,476]),bounce:1034,bounceShape:478,down:1041,downShape:481,deathVoiceId:1,win:{first:1192,stop:1214}}),
+  temari:profile({actorSymbol:505,heavy:3,hurt:978,hurtShape:Object.freeze([429,429,431,431,433,433,433,433]),bounce:1006,bounceShape:446,down:1015,downShape:448,deathVoiceId:1,win:{first:1141,stop:1178}}),
+  killerbee:profile({actorSymbol:759,heavy:5,hurt:1018,hurtShape:Object.freeze([700,700,700,702,702,702,702,702]),bounce:1046,bounceShape:709,down:1055,downShape:707,deathVoiceId:null,win:{first:1182,stop:1204}}),
   lee: profile({actorSymbol:472,heavy:3,hurt:987,hurtShape:Object.freeze([443,443,445,445,445,445,445,445]),bounce:1015,bounceShape:447,down:1024,downShape:451,deathVoiceId:1,win:{first:1158,stop:1180}}),
   neji: profile({actorSymbol:539,heavy:3,hurt:962,hurtShape:Object.freeze([495,495,497,497,497,497,497,497]),bounce:990,bounceShape:499,down:999,downShape:503,deathVoiceId:null,win:{first:1158,stop:1172}}),
   kakashi: profile({actorSymbol:642,heavy:3,hurt:1164,hurtShape:Object.freeze([530,530,532,532,534,534,534,534]),bounce:1193,bounceShape:549,down:1200,downShape:551,deathVoiceId:null,win:{first:1329,stop:1351}}),
@@ -133,7 +136,7 @@ export function beginArcadeCandidateGroundKo({mission,entry,resources,receipts,h
     victim.alive!==true||victim.hp!==hit.hpBefore||!(victim.hp>0)||hit.hpAfter!==0||hit.power<victim.hp||
     hit.hitVO?.hurtType!==0||hit.hitVO.hity!==0||![1,2].includes(hit.hitVO.hitType)||
     !forest&&(victim.isTouchBottom!==true||victim.y!==570||attacker.y!==570)||victim.isTouchSide!==hit.wall||
-    forest&&(![attacker,victim].every(a=>a.heavy===3&&a.actorSymbol===(a.id==="ichigo"?642:candidateFighters[a.id]?.actorSymbol))||
+    forest&&(![attacker,victim].every(a=>a.heavy===(a.id==="ichigo"?3:candidateFighters[a.id]?.heavy)&&a.actorSymbol===(a.id==="ichigo"?642:candidateFighters[a.id]?.actorSymbol))||
       // This branch verifies a supported platform KO, not flight after a platform edge.
       !staysOnFloor(victim,hit,floor))||
     attacker.actorSymbol!==(candidateFighters[attacker.id]??fighters.ichigo).actorSymbol||
