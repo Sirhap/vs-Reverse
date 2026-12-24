@@ -9,6 +9,8 @@ T=runpy.run_path(str(Path(__file__).with_name('export-stock-title-menu.py')))
 W=runpy.run_path(str(Path(__file__).with_name('export-stock-walk.py')))
 J=T['_SPRITES']
 SPECS={
+    'orochimaru':('91cf49183fc1b4f93506f8c9921d41f9e7050f04453c1d03b54cb83bf851bcf5',(58248,0,0,58289,-10,-429),559,None,8,18,12,
+           [1,*range(10,23),*range(47,72),*range(1112,1201)],range(164,179),{1115:525},{166:55}),
     'juggo':('bdbffffea888385bc7c62966a9a9d2ea08f187b92eb72cd0b55daf0f653fd327',(65536,0,0,65582,-13,-478),505,None,5,15,12,
            [1,*range(10,23),*range(44,71),*range(1170,1239)],range(120,134),{46:35,1172:489},{121:53}),
     'lee':('0eb3cf57729b22d77e52e674e1889c631d992b2e702bf0d33276445e95a2b443',(57943,0,0,56692,18,-401),472,1102,42,40,24,
@@ -45,6 +47,8 @@ def export(assets,jar,out,group,fighter):
         wanted=set([*range(1140,1215),*range(1224,1235),*range(1329,1352),*range(1359,1380)])
     elif encounter and fighter=='temari':
         wanted=set([*range(954,1029),*range(1038,1049),*range(1141,1179),*range(1186,1207)])
+    elif encounter and fighter=='orochimaru':
+        wanted=set([*range(1004,1072),*range(1092,1103),*range(1220,1254),*range(1261,1281)])
     elif encounter and fighter=='juggo':
         wanted=set([*range(1061,1137),*range(1147,1158),*range(1258,1281),*range(1288,1309)])
     elif encounter and fighter=='killerbee':
@@ -54,9 +58,13 @@ def export(assets,jar,out,group,fighter):
         # F1038 / F1064 go idle; F1180 and F1208 stop with the final source art visible.
         wanted=set([*range(969,1038),*range(1053,1064),*range(1158,1181),*range(1188,1209)])
     else:wanted=set(motion if group=='motion' else j1)
-    envelope_info={('juggo',46):'080100000000e433bd32',('juggo',1148):'080100000000e433bd32',('juggo',1154):'0ab8240000010000000007535555',('kakashi',46):'080100000000e433bd32',('kakashi',1224):'080100000000e433bd32',('kakashi',1234):'0ab8240000010000000007535555',('lee',1053):'0801000000005d346d32',('lee',1063):'0ab8240000010000000065535555',('killerbee',1086):'080100000000e433bd32',('killerbee',1096):'0ab8240000010000000007535555'}
+    envelope_info={('orochimaru',1093):'080100000000e433bd32',('orochimaru',1102):'0ab8240000010000000007535555',('juggo',46):'080100000000e433bd32',('juggo',1148):'080100000000e433bd32',('juggo',1154):'0ab8240000010000000007535555',('kakashi',46):'080100000000e433bd32',('kakashi',1224):'080100000000e433bd32',('kakashi',1234):'0ab8240000010000000007535555',('lee',1053):'0801000000005d346d32',('lee',1063):'0ab8240000010000000065535555',('killerbee',1086):'080100000000e433bd32',('killerbee',1096):'0ab8240000010000000007535555'}
     labels={};cues={};ts=[];f=1
     for k,b in W['tags'](get(39,actor),4):
+        if fighter=='orochimaru' and k==26 and b[0]&0xc0:
+            # Only F559 unselected special mask; the original depth25 is removed before any captured encounter.
+            assert f==559 and f not in wanted and b.hex()=='4619002b01c588e044452a3a73001e00'
+            b=bytes([b[0]&~64])+b[1:-2]
         if k==70:
             # Support only selected plain placements. Killer Bee's special-action
             # filtered sprites are elsewhere, with later source PlaceObject2 keyframes.
@@ -72,12 +80,16 @@ def export(assets,jar,out,group,fighter):
         if f in wanted and k==43:labels[f]=b.rstrip(b'\0').decode()
         ts.append((k,b))
         if k==1:f+=1
-    encounter_cues={'juggo':{1148:35,1154:48,1261:494},'kakashi':{1224:40,1234:49},'lee':{1053:454,1063:455,1161:471},'temari':{1158:493,1172:498},'killerbee':{1086:712,1096:68,1184:724}}
+    encounter_cues={'orochimaru':{1093:516,1102:117,1223:534},'juggo':{1148:35,1154:48,1261:494},'kakashi':{1224:40,1234:49},'lee':{1053:454,1063:455,1161:471},'temari':{1158:493,1172:498},'killerbee':{1086:712,1096:68,1184:724}}
     assert cues==(encounter_cues[fighter] if encounter else motion_cues if group=='motion' else j1_cues)
     if encounter and fighter in ['kakashi','killerbee']:
         # MainTimeline.frame2 does not register any FighterVoiceCtrler slot, unlike Kakashi SW.
         for tag,data in root:
             if tag==82:assert not any(name in data for name in (b'defineHurtSound',b'defineHurtFlySound',b'defineDieSound'))
+    elif encounter and fighter=='orochimaru':
+        names={1:b'snd_hurt3',2:b'snd_hurt2',3:b'snd_hurt1',4:b'snd_die'}
+        assert all(sum(k==76 and i.to_bytes(2,'little')+n+b'\0' in b for k,b in root)==1 for i,n in names.items())
+        cues.update({f'voice-{i}':i for i in names})
     elif encounter:
         # frame2 MainTimeline registers snd_hurt1 for normal hurt, fly and death; NOT its outer F3 variant.
         assert sum(k==76 and b'\x01\x00snd_hurt1\x00' in b for k,b in root)==1
@@ -88,7 +100,7 @@ def export(assets,jar,out,group,fighter):
         white=col!=J['COLOR_IDENTITY']
         if white:assert fighter=='juggo' and f in (1258,1259) and col==((0,0,0,256),(255,255,255,0))
         assert all(n in ['AImain','bdmn','k1atm'] for d,(_,_,n,_) in slots.items() if d!=23)
-        child_len=idle_len if sid==idle else ({545:10,621:4}.get(sid) if encounter and fighter=='kakashi' else {43:4,442:10}.get(sid) if fighter=='temari' else {35:6,38:6,43:6,698:6,705:6}.get(sid) if fighter=='killerbee' else {40:6,45:6,488:4}.get(sid) if fighter=='juggo' else None)
+        child_len=idle_len if sid==idle else ({545:10,621:4}.get(sid) if encounter and fighter=='kakashi' else {43:4,442:10}.get(sid) if fighter=='temari' else {35:6,38:6,43:6,698:6,705:6}.get(sid) if fighter=='killerbee' else {40:6,45:6,488:4}.get(sid) if fighter=='juggo' else {41:4,46:4}.get(sid) if fighter=='orochimaru' else None)
         offsets=[]
         if child_len:
             clip=get(39,sid);assert W['u16'](clip,2)==child_len;ids=[]
@@ -121,7 +133,7 @@ def export(assets,jar,out,group,fighter):
         d=get(14,i);assert d[2]>>4==2 and not d[2]&1
         hz=[5512,11025,22050,44100][(d[2]>>2)&3];count,seek=struct.unpack_from('<Ih',d,3)
         mp3=d[9:]
-        trailer={('juggo',35):'ff030c00000026',('juggo',48):'3f0e0e00000001',('kakashi',40):'ff030c00000026',('kakashi',49):'3f0e0e00000001',('lee',454):'ff030c00000026',('lee',455):'3f0e0e00000001',('killerbee',712):'ff030c00000026',('killerbee',68):'3f0e0e00000001'}.get((fighter,i))
+        trailer={('orochimaru',516):'ff030c00000026',('orochimaru',117):'3f0e0e00000001',('juggo',35):'ff030c00000026',('juggo',48):'3f0e0e00000001',('kakashi',40):'ff030c00000026',('kakashi',49):'3f0e0e00000001',('lee',454):'ff030c00000026',('lee',455):'3f0e0e00000001',('killerbee',712):'ff030c00000026',('killerbee',68):'3f0e0e00000001'}.get((fighter,i))
         if trailer:
             stamp=bytes.fromhex(trailer);assert mp3.endswith(stamp);mp3=mp3[:-len(stamp)]
         pcm=subprocess.run(['ffmpeg','-v','error','-xerror','-f','mp3','-i','pipe:0','-f','s16le','pipe:1'],input=mp3,capture_output=True,check=True).stdout
@@ -137,5 +149,5 @@ def export(assets,jar,out,group,fighter):
             audio[f]['envelope']=list(struct.unpack('<HH',tag[-4:]))
             if tag[0]&2:audio[f]['out44']=struct.unpack_from('<I',tag,1)[0]
     doc=(json.dumps(dict(schema=fighter+'-'+group+'/v1',actor=actor,source=digest,outer=outer_mat,rows=rows,labels=labels,cells=cells,faces=faces,audio=audio,
-                         **({'whiteCells':white_cells} if white_cells else {}),atlas=dict(path='actor.png',width=w,height=h,sha256=W['sha'](png))),separators=(',',':'),ensure_ascii=False)+'\n').encode()
+                         **({'whiteCells':white_cells} if white_cells else {}),**({'voiceRoles':{'hurt':['voice-3','voice-2'],'hurtFly':['voice-1'],'die':['voice-4']}} if encounter and fighter=='orochimaru' else {}),atlas=dict(path='actor.png',width=w,height=h,sha256=W['sha'](png))),separators=(',',':'),ensure_ascii=False)+'\n').encode()
     (out/'manifest.json').write_bytes(doc);print(group,W['sha'](doc),len(rows),len(cells),audio)

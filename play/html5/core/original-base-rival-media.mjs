@@ -17,7 +17,7 @@ export function createBaseRivalMedia(fighter,actor,pins){
    const raw=await bytes(p.path,"audio/wav",44+p.count*2,p.sha256);
    const buffer=await new OfflineAudioContext(1,1,p.hz).decodeAudioData(raw.buffer);
    if(buffer.sampleRate!==p.hz||buffer.length!==p.count||buffer.numberOfChannels!==1)throw Error("Rival cue size");
-   const key=f==="voice"?f:+f;
+   const key=f==="voice"||f.startsWith("voice-")?f:+f;
    if(p.envelope){
     const stereo=new AudioBuffer({numberOfChannels:2,sampleRate:p.hz,length:p.out44===undefined?p.count:p.out44*p.hz/44100}),raw=buffer.getChannelData(0);
     for(const [i,level] of p.envelope.entries()){
@@ -37,7 +37,16 @@ export function createBaseRivalMedia(fighter,actor,pins){
   const p=Object.freeze({
    face(role){return Object.hasOwn(m.faces,role)?images.get(role)??null:null;},
    sound(frame){return Number.isInteger(frame)?sounds.get(frame)??null:null;},
-   voice(role){return ["hurt","hurtFly","die"].includes(role)?sounds.get("voice")??null:null;},
+   voice(role,{busy=false,rate=1,random=Math.random}={}){
+    if(!m.voiceRoles)return ["hurt","hurtFly","die"].includes(role)?sounds.get("voice")??null:null;
+    if(!Object.hasOwn(m.voiceRoles,role)||busy||!Number.isFinite(rate)||rate<0||rate>1||typeof random!=="function")return null;
+    const chance=random(),choices=m.voiceRoles[role];
+    if(!Number.isFinite(chance)||chance<0||chance>=1||chance>rate||!choices.length)return null;
+    // Original FighterVoiceCtrler checks busy/rate first; KyoRandom draws a second value only with multiple voices.
+    const pick=choices.length===1?0:random();
+    if(!Number.isFinite(pick)||pick<0||pick>=1)return null;
+    return sounds.get(choices[Math.floor(pick*choices.length)])??null;
+   },
    bodyArea:(f,x,y,face)=>box(5,f,x,y,face),attackArea:(f,x,y,face)=>box(6,f,x,y,face),
    draw(ctx,f,x,y,face,childTick=0){
     const r=get(f),im=images.get("actor");
