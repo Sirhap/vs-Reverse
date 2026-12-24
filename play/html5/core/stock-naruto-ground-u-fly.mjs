@@ -1,3 +1,4 @@
+import {isIchigoThrow2Hit} from "./stock-ichigo-throw.mjs";
 import {isStockRukiaThrowHit} from "./stock-rukia-throw-hit.mjs";
 import {isStockRukiaSuperBishaHit} from "./stock-rukia-super-bisha-hit.mjs";
 // Original living #737 ordinary hurt-fly from the signed warm birth-position
@@ -77,6 +78,10 @@ export function beginStockNarutoSuperBishaFly(target,contact){
 export function beginStockNarutoThrowFly(target,c){
   if(!isStockRukiaThrowHit(c,target)||c.hitVO.id!=="sh22"||consumed.has(c))return null;
   return startOrdinaryFly(target,c);
+}
+export function beginStockNarutoIchigoThrow2Fly(target,contact){
+  if(!isIchigoThrow2Hit(contact,target)||consumed.has(contact))return null;
+  return startOrdinaryFly(target,contact);
 }
 export function beginStockNarutoTentenFly(target,contact){
   if(!isTrainingTentenHeavyHit(contact,target)||consumed.has(contact))return null;

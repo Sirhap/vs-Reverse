@@ -1,3 +1,4 @@
+import {ichigoThrow2Body} from "./stock-ichigo-throw.mjs";
 import {STOCK_NARUTO_J1_CUES} from "./stock-naruto-j1-cues.mjs";
 export {STOCK_NARUTO_J1_CUES};
 import {stockFighterHpLimit} from "./stock-fighter-life.mjs";
@@ -114,6 +115,7 @@ const k1 = Object.freeze({
 export function readIchigoNarutoJ1TargetBody(frame) {
   // Raw #642 uses the exact standing placement throughout these visible runs.
   if (frame === 1 || inRange(frame, 10, 25) || inRange(frame, 127, 138) || inRange(frame, 144, 161) || inRange(frame,405,422)) return standingBody;
+  if(inRange(frame,447,465))return ichigoThrow2Body;
   return inRange(frame, H.firstWarmFrame, H.lastFrame) ? hurtBody : null;
 }
 
@@ -124,6 +126,7 @@ function targetActionMatches(victim) {
   if (inRange(frame, 127, 138)) return state === 10 && label === "砍1";
   if (inRange(frame, 144, 161)) return state === (frame < 160 ? 10 : 40) && label === "砍2";
   if(inRange(frame,405,422))return state===11&&label==="摔1"&&victim.active==="ichigo-throw";
+  if(inRange(frame,447,465))return state===11&&label==="摔2"&&victim.active==="ichigo-throw";
   return inRange(frame, H.firstWarmFrame, H.lastFrame) && state === H.actionState && label === H.label;
 }
 

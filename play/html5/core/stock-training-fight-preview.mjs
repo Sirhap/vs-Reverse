@@ -3,7 +3,7 @@ import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {createStockFighterOpticalAreas} from "./stock-fighter-optical-areas.mjs";
 import {isVerifiedOriginalNarutoGuardPack,findOriginalNarutoGuardCell} from "./original-naruto-guard-pack.mjs";
 import * as script from "./stock-training-battle-transfer.mjs";
-import {createStockTrainingWorld,stepStockTrainingWorld,isStockTrainingGroundDashReceipt,hasTrainingIchigoGroundU,hasTrainingIchigoThrow} from "./stock-training-world.mjs";
+import {createStockTrainingWorld,stepStockTrainingWorld,isStockTrainingGroundDashReceipt,hasTrainingIchigoGroundU,hasTrainingIchigoThrow,hasTrainingIchigoThrow2} from "./stock-training-world.mjs";
 import {localStockDrawable} from "./local-duel-actors.mjs";
 import {bindLocalDuelInput} from "./local-duel-input.mjs";
 import {bindSampledTouchControls} from "./touch-controls.mjs";
@@ -82,7 +82,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     let hudState=stepStockPracticeHudState(createStockPracticeHudState(),opening.receipt.hudBefore);
     let hud=null,mapMusic=null,rows=[],menu=null,pausePaint=null,pauseEvents=[],konPaint=null,garraPaint=null,confirmPaint=null,returned=false,quitRequested=false,pendingManualResume=false;
     const byId={ichigo:resources.p1,naruto:resources.p2};
-    const throwMedia=hasTrainingIchigoThrow(resources)?createIchigoThrowMedia(resources.p1.ichigoThrow,{getSfxGain}):null;
+    const throwMedia=hasTrainingIchigoThrow(resources)?createIchigoThrowMedia(resources.p1.ichigoThrow,{getSfxGain,throw2:hasTrainingIchigoThrow2(resources)?resources.p1.ichigoThrow2:null}):null;
     const groundUPack=state.capabilities.p1.includes("ichigo-ground-u")&&hasTrainingIchigoGroundU(resources)?resources.p1.ichigoGroundU:null;
     const groundUPaint=groundUPack?createIchigoGroundUPainter(groundUPack):null;
     const groundUAudio=groundUPaint?createLocalRoundAudio({...groundUPack.action.audio,...groundUPack.floor.audio,

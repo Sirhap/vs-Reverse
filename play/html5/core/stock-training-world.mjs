@@ -1,3 +1,4 @@
+import {isOriginalStockIchigoThrow2} from "./original-stock-ichigo-throw2.mjs";
 import {isOriginalStockIchigoThrow} from "./original-stock-ichigo-throw.mjs";
 // Native bounded Mode40 combat. No actor intros, ROUND/FIGHT, result
 // settlement, CPU, or lethal-contact lane. Signed assists remain narrow; sequential coexistence is an experiment.
@@ -45,6 +46,7 @@ export const hasTrainingIchigoGroundU=resources=>isVerifiedStockBattleResources(
   (resources.map.stage===XIANSHI_STAGE||isVerifiedOriginalMode40SenlinPack(resources.map)||isVerifiedOriginalMode40MuyecunPack(resources.map)||isVerifiedOriginalMode40LiuhunjiePack(resources.map)||isVerifiedOriginalMode40JianchangPack(resources.map))&&!resources.sai&&!resources.tenten&&!resources.shikamaru&&!trainingCandidate(resources)&&isVerifiedOriginalMode22IchigoGroundU(resources.p1.ichigoGroundU)&&
   isVerifiedOriginalIchigoGroundUFloorMedia(resources.p1.ichigoGroundU.floor);
 export const hasTrainingIchigoThrow=r=>isVerifiedStockBattleResources(r)&&r.mode===40&&r.map.stage===XIANSHI_STAGE&&!r.sai&&!r.tenten&&!r.shikamaru&&!trainingCandidate(r)&&isOriginalStockIchigoThrow(r.p1.ichigoThrow);
+export const hasTrainingIchigoThrow2=r=>hasTrainingIchigoThrow(r)&&hasTrainingIchigoGroundU(r)&&isOriginalStockIchigoThrow2(r.p1.ichigoThrow2);
 const dashCapabilities=freeze({
   1:freeze({...capabilities,p1:freeze([...capabilities.p1,"ground-dash"])}),
   2:freeze({...capabilities,p2:freeze([...capabilities.p2,"ground-dash"])}),
@@ -307,7 +309,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
     onHitstopRestart(){restarted=true;}}:activeHooks;
   let next=manuallyPaused?{...before,outerTick:before.outerTick+1,animation:false,contacts:none}:
     // Both original seats share the same verified common effects pack.
-    stepLocalDuel(before,sampled,{...world,narutoAirJump:prior.narutoAirJump,ichigoAirJump:prior.narutoAirJump,ichigoThrow:hasTrainingIchigoThrow(owner.resources)&&prior.kon?.buff?.finished!==false});
+    stepLocalDuel(before,sampled,{...world,narutoAirJump:prior.narutoAirJump,ichigoAirJump:prior.narutoAirJump,ichigoThrow:hasTrainingIchigoThrow(owner.resources)&&prior.kon?.buff?.finished!==false,ichigoThrow2:hasTrainingIchigoThrow2(owner.resources)&&prior.kon?.buff?.finished!==false});
   if((allowGroundDashCross||airDashOnly)&&dashWall&&next[dashSlot].active==="hurt"&&
       next.contacts.some(contact=>contact.kind==="hit"&&contact.target===dashSlot)){
     const event=freeze({type:"dash-hurt",frame:dash.frame,seat:groundDashSeat});

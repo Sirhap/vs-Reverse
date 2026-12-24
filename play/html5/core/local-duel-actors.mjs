@@ -28,7 +28,7 @@ export function createLocalStockActor(id, position) {
 
 function neutralActor(actor, animation) {
   const current = createStockWalk(actor.id, { x: actor.x, y: actor.y, facing: actor.facing });
-  return { ...actor, ...current, ...primaryStop, grounded: true, active: "move",
+  return { ...actor, ...current, ...primaryStop, grounded: true, active: "move", childFrame:0,
     move: createJumpPreviewState(current), actionState: 0, cachedBodyFrame: 1,
     actionLabel: idleLabel, idleFrame: animation ? 3 : 2, justDefenseFrames: 6, attackEvent: null };
 }
@@ -163,13 +163,15 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
       const directional=sample.skill&&(sample.left||sample.right);
       if(directional||sample.skill&&now.trainingCatchU==="eligible"){
         const relation=now.trainingCatchU==="eligible"?"eligible":ichigoTrainingCatchRelation(now,opponent);
-        now={...now,trainingCatchU:relation};
+        if(relation==="eligible"&&now.trainingCatchU!=="spent"&&directional&&context.ichigoThrow2===true&&now.y===context.stage.playerBottom&&opponent.y===context.stage.playerBottom&&!now.isTouchSide&&!opponent.isTouchSide)
+          return stepIchigoThrow(enterIchigoThrow(now,2),animation);
+        if(now.trainingCatchU!=="spent")now={...now,trainingCatchU:relation};
         // Until the signed second throw is available, keep its earlier real
         // priority for the whole press. Cold caches may warm naturally.
-        if(relation==="eligible"&&!sample.attack)return {...neutralActor(now,animation),trainingCatchU:relation};
-        ichigoUBlocked=relation!=="failed";
+        if(relation==="eligible"&&!sample.attack&&now.trainingCatchU!=="spent")return {...neutralActor(now,animation),trainingCatchU:relation};
+        ichigoUBlocked=relation!=="failed"&&now.trainingCatchU!=="spent";
       }
-      trainingWalkU=!ichigoUBlocked&&(!directional||now.trainingCatchU==="failed");
+      trainingWalkU=!ichigoUBlocked&&(!directional||now.trainingCatchU==="failed"||now.trainingCatchU==="spent");
     }
     if(free&&!ichigoUBlocked&&accepted.includes("ichigo-ground-u")){
       const skill=enterLocalIchigoGroundU(now,sample,{...context,trainingWalkU});
@@ -254,7 +256,7 @@ export function applyLocalStockHurt(actor, hit) {
     defenseActive: false, isDefensing: false, defenseHiting: false, defenseHold: 0, defenseHit: null, canBeHit: true,
   } : {};
   return { ...actor, ...clearGuard, ...(actor.id==="ichigo"&&actor.slot==="p1"?{currentHurtDamage:appendStockHurtDamage(actor,hit)}:{}), hp: hit.hpAfter, actionState: 21, actionLabel: "被打", active: "hurt",
-    pose: "hurt", frame, cachedBodyFrame: null, hurtAge: 0, hitGap: 4,
+    pose: "hurt", frame, childFrame:0, cachedBodyFrame: null, hurtAge: 0, hitGap: 4,
     hurtHold: Math.max(4, Math.round(hit.hitVO.hurtTime / 1000 * 30) + 3),
     vecX: hit.hurtVelocity.x, vecY: hit.hurtVelocity.y };
 }

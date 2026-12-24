@@ -1,3 +1,4 @@
+import {isOriginalStockIchigoThrow2} from "./original-stock-ichigo-throw2.mjs";
 import {isOriginalStockIchigoThrow} from "./original-stock-ichigo-throw.mjs";
 import {isOriginalArcadeGroundU} from "./original-arcade-ground-u.mjs";
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
@@ -99,7 +100,7 @@ function validateFighterPacks(id,packs){
   if(!findOriginalWalkCell(packs.walk,id,"stand",1)||!findOriginalWalkCell(packs.walk,id,"walk",10)||
     !findOriginalJumpCell(packs.jump,id,54))return false;
   if(id==="ichigo"){
-    return (packs.ichigoThrow==null||isOriginalStockIchigoThrow(packs.ichigoThrow))&&(packs.zhao3Floor==null||isOriginalZhao3Floor(packs.zhao3Floor))&&
+    return (packs.ichigoThrow2==null||isOriginalStockIchigoThrow2(packs.ichigoThrow2))&&(packs.ichigoThrow==null||isOriginalStockIchigoThrow(packs.ichigoThrow))&&(packs.zhao3Floor==null||isOriginalZhao3Floor(packs.zhao3Floor))&&
       (packs.zhao3Hurt==null||isVerifiedOriginalIchigoZhao3Hurt(packs.zhao3Hurt))&&
       (packs.ichigoGroundU==null||guards.ichigoGroundU(packs.ichigoGroundU))&&(packs.arcadeGroundU==null||guards.arcadeGroundU(packs.arcadeGroundU))&&
       (packs.ichigoGuard==null||guards.ichigoGuard(packs.ichigoGuard))&&

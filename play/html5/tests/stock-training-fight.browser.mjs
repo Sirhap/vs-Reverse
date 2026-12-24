@@ -46,9 +46,11 @@ const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM
 try{
   const c=await b.newContext({viewport,isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:"block"});
   let rejectedU=0,rejectedAir=0,rejectedThrow=0;
+  const missingThrow2=process.env.BVN_ICHIGO_THROW2_MISSING==="1";
   const missingThrow=process.env.BVN_ICHIGO_THROW_MISSING==="1";
   await c.route("**/*",r=>{
     const u=new URL(r.request().url());
+    if(missingThrow2&&u.pathname.endsWith("/stock-ichigo-throw2/ichigo.png")){rejectedThrow++;return r.abort();}
     if(missingThrow&&u.pathname.endsWith("/stock-ichigo-throw/ichigo.png")){rejectedThrow++;return r.abort();}
     if(badNarutoDash&&u.pathname.endsWith("/stock-air-dash-fx/air.png")){rejectedAir++;return r.abort();}
     if(badNarutoAir&&u.pathname.endsWith("/stock-rukia-shikai-jump/air.png")){rejectedAir++;return r.abort();}
@@ -341,7 +343,7 @@ try{
   }else if(j1UProof){
     assert(defaultEntry);await j1UProof.verifyTrainingIchigoJ1U({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(directionalU){
-    assert(defaultEntry);await directionalU.verifyTrainingIchigoDirectionalU({p,cdp,waitFight,born});assert.deepEqual(errors,[]);
+    assert(defaultEntry);await directionalU.verifyTrainingIchigoDirectionalU({p,cdp,waitFight,born,missingThrow2});if(missingThrow2)assert(rejectedThrow>0);assert.deepEqual(errors,[]);
   }else if(uProof){
     assert(defaultEntry);await uProof.verifyTrainingIchigoU({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(ichigoAir){

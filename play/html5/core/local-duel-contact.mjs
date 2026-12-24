@@ -1,3 +1,4 @@
+import {beginStockNarutoIchigoThrow2Fly} from "./stock-naruto-ground-u-fly.mjs";
 import {ichigoThrowBody,throwHeldBody,resolveIchigoThrowHit,beginIchigoThrowHeld} from "./stock-ichigo-throw.mjs";
 import {stockJAllowsCatch} from "./stock-j-action.mjs";
 import {ownsCpuNarutoZhao3} from "./stock-cpu-naruto-zhao3.mjs";
@@ -151,7 +152,11 @@ export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowO
     if(hit){
       if(hit.hitType===11)result.p2=beginIchigoThrowHeld(p2);
       else {
-        result.p2={...applyLocalStockHurt(p2,hit),canBeHit:true};
+        if(hit.hitType===6){
+          const fly=beginStockNarutoIchigoThrow2Fly(b,hit);
+          if(!fly)return result;
+          result.p2={...p2,...fly.state,active:"ground-u-fly",groundUFly:fly.state,groundUFlyEvents:fly.receipt.events,defenseActive:false,isDefensing:false,defenseHiting:false};
+        }else result.p2={...applyLocalStockHurt(p2,hit),canBeHit:true};
         if(trackQi){result.p1=awardQi(p1,hit.ownerQiDelta);result.p2=awardQi(result.p2,hit.targetQiDelta);}
       }
       result.freeze=24;result.contacts.push(hit);

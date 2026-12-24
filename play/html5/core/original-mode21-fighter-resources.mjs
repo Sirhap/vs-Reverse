@@ -1,3 +1,4 @@
+import {loadOriginalStockIchigoThrow2} from "./original-stock-ichigo-throw2.mjs";
 import {loadOriginalStockIchigoThrow} from "./original-stock-ichigo-throw.mjs";
 // Fresh resource packs for the already supported fixed 2P fighter slots.
 // This does not authenticate stage/HUD resources, unsupported fighters, or
@@ -55,6 +56,7 @@ export async function loadOriginalMode21FighterPacks({id,seat,signal,ichigoGuard
   const floor=narutoZhao3&&id==="ichigo"?loadNarutoZhao3FloorMedia({signal}):null;
   const contact=narutoZhao3&&id==="naruto"?loadOriginalZhao3ContactFx({signal}):null;
   const victim=narutoZhao3&&id==="ichigo"?loadOriginalIchigoZhao3Hurt({signal}):null;
+  const optionalThrow2=ichigoThrow&&id==="ichigo"?loadOriginalStockIchigoThrow2({signal}):null;
   const optionalThrow=ichigoThrow&&id==="ichigo"?loadOriginalStockIchigoThrow({signal}):null;
   const optionalGroundU=ichigoGroundU&&id==="ichigo"?loadOptionalMode22IchigoGroundU(signal,{contact:ichigoGroundUContact}):null;
   const optionalGuard = ichigoGuard && id === "ichigo" ? loadOptionalIchigoGuard(signal) : null;
@@ -66,6 +68,7 @@ export async function loadOriginalMode21FighterPacks({id,seat,signal,ichigoGuard
   const packs = outcomes.filter(result => result.status === "fulfilled").map(result => result.value);
   const guard = await optionalGuard;
   if (guard) packs.push(["ichigoGuard",guard]);
+  const thrown2=await optionalThrow2;if(thrown2)packs.push(["ichigoThrow2",thrown2]);
   const thrown=await optionalThrow;if(thrown)packs.push(["ichigoThrow",thrown]);
   const groundU=await optionalGroundU;
   if(groundU)packs.push(["ichigoGroundU",groundU]);
@@ -77,7 +80,7 @@ export async function loadOriginalMode21FighterPacks({id,seat,signal,ichigoGuard
   if(hurt)packs.push(["zhao3Hurt",hurt]);
   const zhao3=await skill;
   if(zhao3)packs.push(["narutoZhao3",zhao3]);
-  if (packs.length !== plans.length + Number(fall != null) + Number(fx != null) + Number(hurt != null) + Number(zhao3 != null) + Number(guard != null) + Number(groundU != null) + Number(thrown != null) || signal?.aborted) {
+  if (packs.length !== plans.length + Number(fall != null) + Number(fx != null) + Number(hurt != null) + Number(zhao3 != null) + Number(guard != null) + Number(groundU != null) + Number(thrown != null) + Number(thrown2 != null) || signal?.aborted) {
     for (const [,pack] of packs) pack.dispose();
     return null;
   }

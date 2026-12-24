@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 export function observeIchigoU(){
   const cells=[],voices=[],draw=CanvasRenderingContext2D.prototype.drawImage,start=AudioBufferSourceNode.prototype.start;
   const sheets={"121/629":"caster","56/507":"bullet","101/454":"victim","101/433":"victim-fly",
-    "756/756":"impact","930/88":"floor","582/300":"low-floor"};
+    "756/756":"impact","930/88":"floor","582/300":"low-floor","161/1137":"throw2","283/2547":"type6","134/630":"catch"};
   CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
     const r=Reflect.apply(draw,this,[image,...args]),name=sheets[[image.width,image.height].join("/")];
     if(this.canvas.id==="duel"&&args.length===8&&name)cells.push([name,args[1],Math.sign(this.getTransform().a)]);
