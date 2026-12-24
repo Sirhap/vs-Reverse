@@ -11,7 +11,7 @@ const defs=Object.freeze({
 export function startArcadeGroundUFly(v,hit){return start(v,hit,false);}
 export function startArcadeGroundUDeathActor(v,hit){return start(v,hit,true);}
 function start(v,hit,fatal){
- const p=defs[v.id],alreadyHurt=!fatal&&v.pose==="hurt"&&v.actionState===21&&v.hurt&&["idle","walk","j1","dash"].includes(v.retainedGrant);
+ const p=defs[v.id],alreadyHurt=v.pose==="hurt"&&v.actionState===21&&v.hurt&&["idle","walk","j1","dash"].includes(v.retainedGrant);
  if(!p||hit?.power!==80||hit.hitType!==5||![1,-1].includes(hit.facing)||!["idle","walk"].includes(v.pose)&&!alreadyHurt||
     v.alive!==true||v.inAir||v.isTouchSide||!Number.isFinite(v.hp)||(fatal?!(v.hp>0&&v.hp<=hit.power):v.hp<=hit.power)||v.vec2X)return null;
  return {...v,alive:!fatal,hp:Math.max(0,v.hp-hit.power),qi:Math.min(300,v.qi+hit.power*.08),facing:-hit.facing,pose:"ground-u-fly",active:"ground-u-fly",

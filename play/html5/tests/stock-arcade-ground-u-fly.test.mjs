@@ -46,5 +46,6 @@ test("a living source fly replaces an actual prior warm hurt controller, retaini
  const a=startArcadeGroundUFly(warm,hit);
  assert.equal(a.hurt,null);assert.equal(a.retainedGrant,"walk");assert.equal(a.retainedGrantFrame,13);
  assert.equal(startArcadeGroundUFly({...warm,hurt:null},hit),null);
- assert.equal(startArcadeGroundUDeathActor({...warm,hp:60},hit),null);
+ const dead=startArcadeGroundUDeathActor({...warm,hp:60},hit);assert.equal(dead.alive,false);assert.equal(dead.hurt,null);assert.equal(dead.retainedGrant,"walk");
+ assert.equal(startArcadeGroundUDeathActor({...warm,hp:60,hurt:null},hit),null);
 });

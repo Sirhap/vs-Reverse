@@ -45,10 +45,10 @@ export function createArcadeGroundU(pack,play,entry,rng,{playVoice=play,voiceBus
          const {hitRect,hitVO}=found.contact,hit={power:hitVO.power,hitType:5,facing:s.facing};
          const center={x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2};
          if(target.hp<=hitVO.power){
-           const row=Object.freeze({round,tick:t.outerTick,kind:"ko",attacker:"p1",target:"p2",frame:s.frame,hpAfter:0,hitType:5,hitCenter:center,sourceAction:"ground-u"});
+           const row=Object.freeze({round,tick:t.outerTick,kind:"ko",attacker:"p1",target:"p2",frame:s.frame,hpAfter:0,hitType:5,hitCenter:center,sourceAction:"ground-u",victimFrame:target.frame,targetActionState:target.actionState});
            const ko=beginArcadeGroundUFatal({resources,receipts,mission,entry,victim:target,shot:s,body,t,row});
            if(!ko)return {boundary:true};
-           shots[index]=found.projectile;contacts.push(row);
+           target.hurt?.retire();shots[index]=found.projectile;contacts.push(row);
            return {pair:{...pair,p1:{...pair.p1,qi:Math.min(300,pair.p1.qi+hitVO.power*.1)},p2:ko.actor,freeze:24,contacts:[row],ko},row};
          }
          const next=startArcadeGroundUFly(target,hit);

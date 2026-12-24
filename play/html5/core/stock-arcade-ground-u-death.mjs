@@ -18,7 +18,7 @@ export function beginArcadeGroundUFatal({resources,receipts,mission,entry,victim
     !(forest?victim.platformContact&&stage.floors.includes(victim.platformContact)&&victim.y===victim.platformContact.y&&victim.isTouchBottom===false:
       victim.y===stage.playerBottom&&victim.isTouchBottom===true)||victim.cachedBodyFrame!==victim.frame||victim.hitGap!==0||victim.isAllowBeHit!==true)return null;
  const found=resolveStockGroundProjectileContact(shot,{...victim,body,canBeHit:true},t),c=found.contact;
- if(!c||row?.kind!=="ko"||row.attacker!=="p1"||row.target!=="p2"||row.hitType!==5||row.hpAfter!==0||row.hitCenter.x!==c.hitRect.x+c.hitRect.width/2||row.hitCenter.y!==c.hitRect.y+c.hitRect.height/2)return null;
+ if(!c||row?.kind!=="ko"||row.attacker!=="p1"||row.target!=="p2"||row.hitType!==5||row.hpAfter!==0||row.victimFrame!==victim.frame||row.targetActionState!==victim.actionState||row.hitCenter.x!==c.hitRect.x+c.hitRect.width/2||row.hitCenter.y!==c.hitRect.y+c.hitRect.height/2)return null;
  const actor=startArcadeGroundUDeathActor(victim,{power:c.hitVO.power,hitType:5,facing:shot.facing});
  if(!actor)return null;
  if(forest){
