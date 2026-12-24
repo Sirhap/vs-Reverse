@@ -1,3 +1,4 @@
+import {ichigoThrowBody,throwHeldBody,resolveIchigoThrowHit,beginIchigoThrowHeld} from "./stock-ichigo-throw.mjs";
 import {stockJAllowsCatch} from "./stock-j-action.mjs";
 import {ownsCpuNarutoZhao3} from "./stock-cpu-naruto-zhao3.mjs";
 import { intersectStockBodies, resolveStockBodyPush } from "./stock-body-push.mjs";
@@ -12,6 +13,8 @@ import { applyStockKonOwnerPower } from "./stock-kon-owner-power.mjs";
 
 function body(actor) {
   if (actor.cachedBodyFrame !== actor.frame) return null;
+  if(actor.active==="ichigo-throw")return ichigoThrowBody(actor);
+  if(actor.active==="throw-held")return throwHeldBody(actor);
   if(actor.active==="zhao3"&&ownsCpuNarutoZhao3(actor.zhao3State))return actor.zhao3Cell?.body??null;
   if (actor.active === "guard" && (actor.id === "naruto" || actor.guardProfile === ICHIGO_GUARD_PROFILE))
     return readStockGuardBody(actor.frame, actor.guardProfile);
@@ -57,7 +60,8 @@ export function localStockCatchKnownFailed(attacker,target){
 }
 
 // First-form P1 training: the original floor poll attempts 摔1 before 砍1.
-// We only know the failure of that earlier action, not its successful art.
+// Entry precedence uses the current source geometry. A separate authenticated
+// host decides whether the actual successful throw is available.
 export function ichigoTrainingCatchRelation(attacker,target){
   if(attacker?.id!=="ichigo"||attacker.slot!=="p1"||target?.id!=="naruto"||target.slot!=="p2"||
     !attacker.alive||!target.alive)return "unknown";
@@ -140,6 +144,20 @@ export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowO
   const result = { p1, p2, contacts: [] };
   if (!animation||suppressContacts) return result;
   const a = sourceActor(p1), b = sourceActor(p2);
+  if(mode===40&&a.active==="ichigo-throw"&&!konOwnerBuff){
+    const hit=resolveIchigoThrowHit(a,b);
+    const reverse=resolveNarutoJ1Contact({animationTick:true,opposingPair:true,counterContact:false,attacker:b,victim:a,allowLivingZeroHp:true});
+    if(hit){
+      if(hit.hitType===11)result.p2=beginIchigoThrowHeld(p2);
+      else {
+        result.p2={...applyLocalStockHurt(p2,hit),canBeHit:true};
+        if(trackQi){result.p1=awardQi(p1,hit.ownerQiDelta);result.p2=awardQi(result.p2,hit.targetQiDelta);}
+      }
+      result.freeze=24;result.contacts.push(hit);
+    }
+    if(reverse)applySurvivingStrike(result,reverse,b,trackQi);
+    return result;
+  }
   const ichigoActive = (a.actionLabel === "砍1" && a.frame >= 131 && a.frame <= 132) ||
     (a.actionLabel === "砍2" && a.frame >= 148 && a.frame <= 149);
   const narutoActive = b.actionLabel === "砍1" && b.frame >= 132 && b.frame <= 133;

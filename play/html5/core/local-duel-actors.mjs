@@ -1,3 +1,4 @@
+import {enterIchigoThrow,stepIchigoThrow,stepIchigoThrowHeld} from "./stock-ichigo-throw.mjs";
 import {localStockCatchKnownFailed,ichigoTrainingCatchRelation} from "./local-duel-contact.mjs";
 import {appendStockHurtDamage} from "./stock-naruto-zhao3-victim.mjs";
 import * as ichigoJ from "./stock-j-action.mjs";
@@ -85,7 +86,13 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
     const fixed = resolveStagePosition({ ...actor, isFighter: true }, { stage:context.stage, camera: stageCamera(camera) });
     const moved = advanceStockWalkPosition(fixed);
     const grounded = !moved.inAir;
-    let now = { ...moved, grounded, attackEvent: null, swingFrame: null };
+    let now = { ...moved, grounded, attackEvent: null, swingFrame: null, throwCue:false };
+    if(actor.active==="ichigo-throw"){
+      const next=stepIchigoThrow(now,animation);return next.active==="move"?neutralActor(next,animation):next;
+    }
+    if(actor.active==="throw-held"){
+      const next=stepIchigoThrowHeld(now,animation);return next.active==="move"?neutralActor(next,animation):next;
+    }
     if(isStockIchigoGroundUAction(now)){
       const next=advanceStockIchigoGroundU(now,{animation});
       if(next.active==="ground-u")return next;
@@ -139,11 +146,15 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
         // A viable earlier throw must not become a fabricated slash when
         // the target moves during the same unsupported press.
         const relation=now.trainingCatch==="eligible"?"eligible":ichigoTrainingCatchRelation(now,opponent);
-        if(relation==="eligible")return {...neutralActor(now,animation),trainingCatch:relation};
+        if(relation==="eligible"){
+          if(context.ichigoThrow===true&&directionalJ&&now.trainingCatch!=="spent"&&!now.isTouchSide&&!opponent.isTouchSide)
+            return stepIchigoThrow(enterIchigoThrow(now),animation);
+          if(now.trainingCatch!=="spent")return {...neutralActor(now,animation),trainingCatch:relation};
+        }
         // An unproven transient cache permits no attack on this wall, but
         // the real standing/walk animator can warm it for a later poll.
         ichigoCatchUnknown=relation==="unknown";
-        now={...now,trainingCatch:relation};
+        if(now.trainingCatch!=="spent")now={...now,trainingCatch:relation};
       }
     }
     if(free&&accepted.includes("ichigo-ground-u")){
@@ -215,7 +226,7 @@ export function localStockDrawable(actor) {
   }
   if(actor.active==="zhao3"&&actor.pose==="jump")return {...actor,timeline:"jump",visualFrame:actor.frame};
   if (actor.active === "move") return { ...jumpPreviewDrawable(actor.move, actor.idleFrame), x: actor.x, y: actor.y };
-  if(actor.active==="ground-u-guard-break")return {...actor,timeline:"hurt",visualFrame:actor.frame};
+  if(actor.active==="ground-u-guard-break"||actor.active==="throw-held")return {...actor,timeline:"hurt",visualFrame:actor.frame};
   if(actor.active==="ground-u-fly"&&actor.frame===1)
     return {...actor,timeline:"stand",visualFrame:1};
   const timeline = actor.active === "attack" && actor.actionLabel === "砍2" ? "chain" : actor.active;

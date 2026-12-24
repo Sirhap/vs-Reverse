@@ -53,7 +53,7 @@ export async function loadOriginalTrainingLoadingBoundary(ctx,{allowRukia=false,
   if(!motionApi.isVerifiedOriginalLoadingMotion(motion)){dispose();return null;}
   const audio=createStockLoadingAudio(sound);
   async function loadMain(job){
-    if(!arcade||job.id!=="ichigo")return loadOriginalMode21FighterPacks({...job,ichigoGroundU:allowIchigoGroundU&&!arcade,ichigoGroundUContact:allowIchigoGroundU&&!arcade});
+    if(!arcade||job.id!=="ichigo")return loadOriginalMode21FighterPacks({...job,ichigoGroundU:allowIchigoGroundU&&!arcade,ichigoGroundUContact:allowIchigoGroundU&&!arcade,ichigoThrow:!arcade});
     return loadOriginalArcadeIchigoPacks(job);
   }
   return Object.freeze({

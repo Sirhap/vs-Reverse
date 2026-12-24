@@ -1,3 +1,4 @@
+import {loadOriginalStockIchigoThrow} from "./original-stock-ichigo-throw.mjs";
 // Fresh resource packs for the already supported fixed 2P fighter slots.
 // This does not authenticate stage/HUD resources, unsupported fighters, or
 // battle readiness. The loading executor independently checks each pack brand.
@@ -46,7 +47,7 @@ async function loadOptionalIchigoGuard(signal) {
   }
 }
 
-export async function loadOriginalMode21FighterPacks({id,seat,signal,ichigoGuard=false,ichigoGroundU=false,ichigoGroundUContact=false,narutoZhao3=false} = {}) {
+export async function loadOriginalMode21FighterPacks({id,seat,signal,ichigoGuard=false,ichigoGroundU=false,ichigoGroundUContact=false,ichigoThrow=false,narutoZhao3=false} = {}) {
   if (!((id === "ichigo" && seat === 1) || (id === "naruto" && seat === 2)) || signal?.aborted) return null;
   // Await all results before disposal so that a late successful neighboring
   // request cannot leak bitmaps after a cancellation or a failed admission.
@@ -54,6 +55,7 @@ export async function loadOriginalMode21FighterPacks({id,seat,signal,ichigoGuard
   const floor=narutoZhao3&&id==="ichigo"?loadNarutoZhao3FloorMedia({signal}):null;
   const contact=narutoZhao3&&id==="naruto"?loadOriginalZhao3ContactFx({signal}):null;
   const victim=narutoZhao3&&id==="ichigo"?loadOriginalIchigoZhao3Hurt({signal}):null;
+  const optionalThrow=ichigoThrow&&id==="ichigo"?loadOriginalStockIchigoThrow({signal}):null;
   const optionalGroundU=ichigoGroundU&&id==="ichigo"?loadOptionalMode22IchigoGroundU(signal,{contact:ichigoGroundUContact}):null;
   const optionalGuard = ichigoGuard && id === "ichigo" ? loadOptionalIchigoGuard(signal) : null;
   const outcomes = await Promise.allSettled(plans.map(async ([name,load,verify,expectedManifestSha256]) => {
@@ -64,6 +66,7 @@ export async function loadOriginalMode21FighterPacks({id,seat,signal,ichigoGuard
   const packs = outcomes.filter(result => result.status === "fulfilled").map(result => result.value);
   const guard = await optionalGuard;
   if (guard) packs.push(["ichigoGuard",guard]);
+  const thrown=await optionalThrow;if(thrown)packs.push(["ichigoThrow",thrown]);
   const groundU=await optionalGroundU;
   if(groundU)packs.push(["ichigoGroundU",groundU]);
   const fall=await floor;
@@ -74,7 +77,7 @@ export async function loadOriginalMode21FighterPacks({id,seat,signal,ichigoGuard
   if(hurt)packs.push(["zhao3Hurt",hurt]);
   const zhao3=await skill;
   if(zhao3)packs.push(["narutoZhao3",zhao3]);
-  if (packs.length !== plans.length + Number(fall != null) + Number(fx != null) + Number(hurt != null) + Number(zhao3 != null) + Number(guard != null) + Number(groundU != null) || signal?.aborted) {
+  if (packs.length !== plans.length + Number(fall != null) + Number(fx != null) + Number(hurt != null) + Number(zhao3 != null) + Number(guard != null) + Number(groundU != null) + Number(thrown != null) || signal?.aborted) {
     for (const [,pack] of packs) pack.dispose();
     return null;
   }

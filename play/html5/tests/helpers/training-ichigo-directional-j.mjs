@@ -2,19 +2,19 @@ import assert from "node:assert/strict";
 export function observeTrainingIchigoDirectionalJ(){
   const sounds=[],painted=new Set(),draw=CanvasRenderingContext2D.prototype.drawImage,start=AudioBufferSourceNode.prototype.start;
   CanvasRenderingContext2D.prototype.drawImage=function(im,...args){
-    const r=Reflect.apply(draw,this,[im,...args]),name={"102/291":"first","116/605":"impact","52/160":"hurt"}[im.width+"/"+im.height];
+    const r=Reflect.apply(draw,this,[im,...args]),name={"102/291":"first","116/605":"impact","52/160":"hurt","171/161":"throw","134/630":"catch","197/1773":"heavy"}[im.width+"/"+im.height];
     if(this.canvas.id==="duel"&&name&&args.length===8)painted.add(name+"/"+args[1]);return r;
   };
   AudioBufferSourceNode.prototype.start=function(...args){
     const r=Reflect.apply(start,this,args),b=this.buffer;
-    if(!this.loop&&this.context.state==="running"&&b?.numberOfChannels===1){
-      const n={"44100/8064":73,"22050/7423":27}[b.sampleRate+"/"+b.length];if(n)sounds.push(n);
+    if(!this.loop&&this.context.state==="running"&&b?.numberOfChannels>0){
+      const n={"44100/8064":73,"22050/7423":27,"22050/12750":84,"22050/8261":319,"22050/5344":25,"11025/8064":9,"22050/10944":1}[b.sampleRate+"/"+b.length];if(n)sounds.push(n);
     }
     return r;
   };
   Object.defineProperty(window,"__ichigoDirectionJ",{get:()=>({sounds:sounds.slice(),painted:[...painted]})});
 }
-export async function verifyTrainingIchigoDirectionalJ({p,cdp,waitFight,born}){
+export async function verifyTrainingIchigoDirectionalJ({p,cdp,waitFight,born,missingThrow=false}){
   const w=async(f,label)=>(await waitFight(f,label)).last;
   const media=()=>p.evaluate(()=>__ichigoDirectionJ);
   const idle=r=>r.p1.frame===1&&r.p2.frame===1&&!r.p1.j&&!r.p2.j;
@@ -61,22 +61,49 @@ export async function verifyTrainingIchigoDirectionalJ({p,cdp,waitFight,born}){
   assert.deepEqual((await media()).sounds.slice(nearMedia.sounds.length),expected);
   const drawn=(await media()).painted;
   assert(drawn.includes("first/97")&&drawn.some(k=>k.startsWith("hurt/"))&&drawn.some(k=>k.startsWith("impact/")));
-  // At the real pre-push near grab overlap, preserve the unsupported branch.
-  // Even if the other fighter subsequently retreats, the same held press
-  // cannot be replaced with a new J1 until it has been released.
+  // Actual near pre-push catch geometry from ongoing movement.
   await p.keyboard.down("d");await p.keyboard.down("ArrowLeft");
   await w(r=>r.p2.x-r.p1.x<=27.5,"No true near approach before catch poll");
   const closeMedia=await media();
   await p.keyboard.down("j");
-  const close=await w(r=>r.p1.trainingCatch==="eligible"&&r.p1.j&&r.p1.right,"Near valid source catch silently replaced/untested");
-  assert.equal(close.p1.admitted,null);assert.equal(close.p2.hp,1000);
-  await p.keyboard.up("ArrowLeft");await p.keyboard.down("ArrowRight");await p.clock.runFor(150);
-  const withheld=await w(r=>r.p1.trainingCatch==="eligible"&&r.p2.x-r.p1.x>40,"Same held press must not borrow a later slash");
-  assert.equal(withheld.p2.hp,1000);
-  assert(!(await trace(close.tick)).some(r=>r.contacts.length||r.p1.admitted===127||r.p1.admitted===144));
-  assert.deepEqual((await media()).sounds.slice(closeMedia.sounds.length),[]);
-  await p.keyboard.up("j");await p.keyboard.up("d");await p.keyboard.up("ArrowRight");
-  await w(r=>idle(r)&&r.p1.trainingCatch===null,"Release restores neutral control");
-  console.log(JSON.stringify({ichigoDirectionalJ:true,farFrame:far.p1.frame,farPriorMove:far.p1.x-walk.p1.x,
-    hit:[131,1000,960],hurtFallback:hurt.p1.frame,closeBoundary:close.p1.trainingCatch,heldWithheld:true,actualSounds:expected}));
+  if(missingThrow){
+    const close=await w(r=>r.p1.trainingCatch==="eligible"&&r.p1.j&&r.p1.right,"Missing signed catch should remain withheld");
+    assert.equal(close.p1.admitted,null);assert.equal(close.p2.hp,1000);
+    await p.keyboard.up("ArrowLeft");await p.keyboard.down("ArrowRight");await p.clock.runFor(150);
+    await w(r=>r.p1.trainingCatch==="eligible"&&r.p2.x-r.p1.x>40,"No substitute hit during same press");
+    assert(!(await trace(close.tick)).some(r=>r.contacts.length||r.p1.admitted===127||r.p1.admitted===144));
+    assert.deepEqual((await media()).sounds.slice(closeMedia.sounds.length),[]);
+    await p.keyboard.up("j");await p.keyboard.up("d");await p.keyboard.up("ArrowRight");
+    await w(r=>idle(r)&&r.p1.trainingCatch===null,"Release restores neutral control");
+    console.log(JSON.stringify({missingThrow:true,heldWithheld:true,baseJ:true}));return;
+  }
+  const close=await w(r=>r.p1.admitted===405&&r.p1.trainingCatch==="spent","Near valid source catch failed");
+  await p.keyboard.up("j");await p.keyboard.up("d");await p.keyboard.up("ArrowLeft");
+  const hold=await w(r=>r.contacts.some(c=>c.id==="sh1"),"No real opening marker hit");
+  assert.equal(hold.p2.frame,1033);assert.equal(hold.p2.hp,1000);
+  const finish=await w(r=>r.contacts.some(c=>c.id==="sh12"),"No real finish marker hit");
+  assert.equal(finish.p2.hp,950);
+  const hits=(await trace(close.tick)).flatMap(r=>r.contacts).filter(c=>["sh1","sh12"].includes(c.id));
+  assert.deepEqual(hits.map(h=>[h.id,h.sourceFrame,h.hpBefore,h.hpAfter,h.hitType,h.effect.symbolId]),[
+    ["sh1",406,1000,1000,11,397],["sh12",411,1000,950,3,651]]);
+  await w(r=>idle(r)&&r.p2.hp===1000,"Throw recovers and training restores");
+  const actual=await media();assert.deepEqual(actual.sounds.slice(closeMedia.sounds.length).filter(i=>i!==1),[25,84,319,9]);
+  assert(actual.painted.includes("throw/1")&&actual.painted.includes("throw/81")&&actual.painted.some(x=>x.startsWith("catch/"))&&actual.painted.some(x=>x.startsWith("heavy/")));
+  // P2 original steady guard still admits the Type11 bypass; P1 real touch.
+  await p.keyboard.down("d");await p.keyboard.down("ArrowLeft");
+  await w(r=>r.p2.x-r.p1.x<=27.5,"Second real near approach");
+  await p.keyboard.up("ArrowLeft");await p.keyboard.down("ArrowDown");
+  await w(r=>r.p2.frame===1018&&r.p2.guarding,"Original living guard");
+  await p.keyboard.up("d");
+  await p.clock.runFor(70);
+  const guardBefore=await media();
+  await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[await point("KeyD",20),await point("KeyJ",21)]});
+  const second=await w(r=>r.p1.admitted===405&&r.p1.trainingCatch==="spent","Guarded real two-touch throw");
+  const bypass=await w(r=>r.contacts.some(c=>c.id==="sh1"),"Guard escape opener missing");
+  assert.equal(bypass.contacts.find(c=>c.id==="sh1").bypassedGuard,true);
+  await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});await p.keyboard.up("ArrowDown");
+  await w(r=>r.contacts.some(c=>c.id==="sh12")&&r.p2.hp===950,"Guarded target receives independent second hit");
+  await w(r=>idle(r)&&r.p2.hp===1000,"Real touch throw recovery");
+  assert.deepEqual((await media()).sounds.slice(guardBefore.sounds.length).filter(i=>i!==1),[25,84,319,9]);
+  console.log(JSON.stringify({ichigoThrow:true,touchGuardBypass:true,secondFrame:second.p1.frame,opening:[406,1000,1000],finish:[411,1000,950],sounds:actual.sounds.slice(closeMedia.sounds.length),painted:actual.painted,throwFrames:[close.p1.frame,hold.p2.frame,finish.p2.frame]}));
 }
