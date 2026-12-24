@@ -110,7 +110,7 @@ export function startRukiaNarutoPracticePreview({
   function rukiaPose(a,mode){
     if(mode==="shikai"&&a.phase==="hurt")return {image:shikaiHurt.image,cell:shikaiHurt.find(a.frame)};
     if(mode==="shikai-j1")return a.frame<178?{image:shikaiJ1.image,cell:shikaiJ1.find(952,a.frame)}:{image:shikaiJ1.chain.image,cell:shikaiJ1.chain.find(952,a.frame)};
-    if(mode==="shikai-jump")return {image:shikaiJump.image,cell:shikaiJump.find(a.frame,a.childFrame)};
+    if(mode==="shikai-jump")return a.phase==="air-j"?{image:shikaiJump.airJImage,cell:shikaiJump.airJCell(a.frame)}:{image:shikaiJump.image,cell:shikaiJump.find(a.frame,a.childFrame)};
     if(mode==="shikai"&&a.phase==="walk")return {image:shikaiWalk.image,cell:shikaiWalk.find(a.frame)};
     if(mode==="wankai"||mode==="shikai")return {image:wankai.image,cell:wankai.find(a.actorSymbol,a.frame,a.childFrame??a.idleChildFrame??1)};
     if(mode==="dash"||mode==="air-dash"&&a.phase==="air-dash")return {image:dash.image,cell:dash.find(a.frame)};
@@ -208,6 +208,7 @@ export function startRukiaNarutoPracticePreview({
       for(const e of receipt.events){
         if(e.seat===1&&(e.chain==="shikai-jump"||e.type==="air-launch")){
           const key={"shikai-jump-launch":"launch","shikai-jump-land":"land","shikai-air-jump":"air-jump","air-launch":"air-jump"}[e.type];
+          if(e.type==="shikai-air-j-swing"){if(!shikaiJump.airJCue(e.frame,e.soundId))throw Error("Unsigned air slash sound");voices.play(e.soundId);}
           if(key){
             const spec=key==="air-jump"?{sound:7,symbol:172}:groundJumpFxSource[key];
             if(e.soundId!==spec.sound||e.effectId!==spec.symbol)throw Error("Unexpected stock jump effect");

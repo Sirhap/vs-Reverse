@@ -54,3 +54,23 @@ test("walking off the real roof preserves the paid last ground velocity, then en
  assert.equal(children.size,6);assert.deepEqual(e.map(v=>v.type),["shikai-edge-fall","shikai-jump-land","shikai-jump-idle"]);
  assert.equal(s.frame,1);assert.equal(s.actorSymbol,952);assert.equal(s.y,stage.playerBottom);
 });
+test("outer F3 airborne J source timing, paid velocity, single airborne grant, and authentic fall/land",()=>{
+ const t=run(host(400,570,1),(i,s)=>({jump:i===1,attack:i>=5&&s.inAir===true}));
+ const states=t.slice(1).map(v=>v.s),events=t.flatMap(v=>v.e);
+ const a=states.filter(s=>s.phase==="air-j");
+ assert(a.some(s=>s.frame===91)&&a.every(s=>s.airHitTimes===0&&s.jumpTimes===0));
+ assert.deepEqual(events.filter(e=>e.type==="shikai-air-j-swing").map(e=>[e.frame,e.soundId]),[[88,142],[90,72]]);
+ assert.equal(a.find(s=>s.frame===90).vecX,13.5);
+ assert.equal(a.find(s=>s.frame===95)?.actionState,40);
+ assert.equal(events.filter(e=>e.type==="shikai-air-j").length,1);
+ assert(events.some(e=>e.type==="shikai-jump-land"));
+ assert.equal(states.at(-1).actorSymbol,952);
+});
+test("an aerial J fired near the high point finishes at F100 to F68; held J cannot re-fire before real floor touch",()=>{
+ const t=run(host(400,570,1),(i,s)=>({jump:i===1,attack:i>=32&&s.inAir===true}));
+ const states=t.slice(1).map(v=>v.s),events=t.flatMap(v=>v.e);
+ assert(states.some(s=>s.phase==="air-j"&&s.frame===99));
+ assert(events.some(e=>e.type==="shikai-air-j-fall"&&e.frame===68&&e.callbackFrame===100));
+ assert.equal(events.filter(e=>e.type==="shikai-air-j").length,1);
+ assert(events.some(e=>e.type==="shikai-jump-land"));
+});
