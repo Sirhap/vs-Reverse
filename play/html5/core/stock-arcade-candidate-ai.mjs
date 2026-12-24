@@ -1,3 +1,8 @@
+import {source as bleachFourthSource} from "./original-arcade-bleach-fourth-ai-data.mjs";
+import {source as bleachFifthSource} from "./original-arcade-bleach-fifth-ai-data.mjs";
+import {source as bleachSixthSource} from "./original-arcade-bleach-sixth-ai-data.mjs";
+import {source as bleachSeventhSource} from "./original-arcade-bleach-seventh-ai-data.mjs";
+import {source as bleachEighthSource} from "./original-arcade-bleach-eighth-ai-data.mjs";
 import {source as bleachSecondSource} from "./original-arcade-bleach-second-ai-data.mjs";
 import {source as bleachThirdSource} from "./original-arcade-bleach-third-ai-data.mjs";
 import {source as bleachFirstSource} from "./original-arcade-bleach-first-ai-data.mjs";
@@ -28,7 +33,7 @@ import {readStockGuardBody,ICHIGO_GUARD_PROFILE,ARCADE_ENEMY_GUARD_PROFILES,isSt
 import {intersectStockBodies} from "./stock-body-push.mjs";
 const f=Object.freeze, roles=new Map(), stationary=["skill1","skill2","zhao1","zhao2","zhao3"], moving=["skill2","zhao1","zhao3"];
 const point=([a,b,c,d,tx,ty],[x,y])=>[tx+(a*x+c*y)/65536,ty+(b*x+d*y)/65536];
-for(const [id,role] of Object.entries({...source,...forestSource,...rooftopSource,...waterfallSource,...uchihaSource,...hotSpringsSource,...fiveKageSource,...madaraSource,...bleachFirstSource,...bleachSecondSource,...bleachThirdSource})){
+for(const [id,role] of Object.entries({...source,...forestSource,...rooftopSource,...waterfallSource,...uchihaSource,...hotSpringsSource,...fiveKageSource,...madaraSource,...bleachFirstSource,...bleachSecondSource,...bleachThirdSource,...bleachFourthSource,...bleachFifthSource,...bleachSixthSource,...bleachSeventhSource,...bleachEighthSource})){
   const all={};
   for(const [key,g] of Object.entries(role.skills)){
     if(g.matrix===null){all[key]=f({frame:g.frame,breaks:g.breaks,body:null});continue;}
@@ -51,6 +56,11 @@ export const readArcadeForestNeutralGrant=(id,key)=>Object.hasOwn(forestSource,i
 export const readArcadeBleachFirstNeutralGrant=(id,key)=>Object.hasOwn(bleachFirstSource,id)?roles.get(id)[key]??null:null;
 export const readArcadeBleachSecondNeutralGrant=(id,key)=>Object.hasOwn(bleachSecondSource,id)?roles.get(id)[key]??null:null;
 export const readArcadeBleachThirdNeutralGrant=(id,key)=>Object.hasOwn(bleachThirdSource,id)?roles.get(id)[key]??null:null;
+export const readArcadeBleachFourthNeutralGrant=(id,key)=>Object.hasOwn(bleachFourthSource,id)?roles.get(id)[key]??null:null;
+export const readArcadeBleachFifthNeutralGrant=(id,key)=>Object.hasOwn(bleachFifthSource,id)?roles.get(id)[key]??null:null;
+export const readArcadeBleachSixthNeutralGrant=(id,key)=>Object.hasOwn(bleachSixthSource,id)?roles.get(id)[key]??null:null;
+export const readArcadeBleachSeventhNeutralGrant=(id,key)=>Object.hasOwn(bleachSeventhSource,id)?roles.get(id)[key]??null:null;
+export const readArcadeBleachEighthNeutralGrant=(id,key)=>Object.hasOwn(bleachEighthSource,id)?roles.get(id)[key]??null:null;
 const dashBands={uryuu:[30,31,38,43],chad:[32,33,44,47],ichigo_zero:[28,29,38,43],pain:[25,27,34,36],konan:[26,30,36,40],madara:[27,29,32,36],naruto_xianren:[30,31,38,42],jiraiya:[25,28,32,40],orochimaru:[27,30,37,42],itachi:[25,27,34,36],sasuke_xz:[20,23,28,30],karin:[22,25,32,36],juggo:[26,27,36,40],gaara:[25,28,35,40],temari:[26,32,38,43],killerbee:[20,24,27,35],sakura:[28,29,40,43],sasuke:[32,33,44,47],kakashi:[28,29,36,39],lee:[27,28,35,38],neji:[26,29,33,40]};
 const bands={uryuu:[26,144,161,161,167,[],[]],chad:[26,162,169,174,176,["zhao1"],[]],ichigo_zero:[25,98,106,110,110,["zhao1"],[]],pain:[22,169,177,181,185,["zhao1"],["bisha"]],konan:[22,161,169,175,178,[],[]],madara:[16,115,121,127,127,["zhao1"],[]],naruto_xianren:[24,147,152,156,159,[],[]],jiraiya:[22,133,138,143,147,["zhao1"],["bisha"]],orochimaru:[22,164,169,174,179,[],[]],itachi:[22,136,144,148,152,["skill1","zhao2"],[]],sasuke_xz:[13,179,185,188,192,[],[]],karin:[18,165,171,176,179,[],[]],juggo:[22,120,126,131,134,["skill2"],[]],gaara:[22,126,132,137,141,[],[]],temari:[22,178,184,191,199,["zhao1"],[]],killerbee:[16,146,150,156,156,["zhao1"],["bisha"]],kakashi:[23,140,148,153,157,["zhao1"],["bisha"]],lee:[22,148,154,160,163,[],[]],neji:[22,122,128,133,137,["zhao1","zhao2"],[]],
              sakura:[23,158,164,170,173,["zhao1"],[]],sasuke:[22,161,169,175,178,[],["bisha"]]};
