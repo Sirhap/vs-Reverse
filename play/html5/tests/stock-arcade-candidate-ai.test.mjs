@@ -70,3 +70,17 @@ test("original target 招1 state suppresses CPU attacks and adds detached bullet
  assert.equal(r.action,"defense");
  f.otherTargets=[{...shot}];f.rng=()=>assert.fail("No random draws for fabricated projectile");assert.equal(sample(f),null);
 });
+
+test("original actionState20 CPU decisions use guard-specific attack, skill and catch odds",async()=>{
+ const {ICHIGO_GUARD_PROFILE}=await import("../core/stock-guard.mjs");
+ const f=fixture("sasuke",30,{7:.099});
+ Object.assign(f.target,{active:"guard",pose:"guard",frame:755,actionState:20,guardProfile:ICHIGO_GUARD_PROFILE});
+ const a=sample(f);assert.equal(a.draws.find(d=>d.key==="attack").threshold,.5);
+ assert.equal(a.draws.find(d=>d.key==="zhao2").threshold,.1);
+ assert(a.draws.filter(d=>["skill1","skill2","zhao1","zhao3"].includes(d.key)).every(d=>d.threshold===0));
+ assert.deepEqual(a.draws.filter(d=>d.key.startsWith("catch")).map(x=>[x.threshold,x.pass]),[[1,true],[1,false]]);
+ assert.equal(a.action,"catch1");assert.equal(a.afterCatch,"walk");assert(a.left);
+ const both=fixture("sasuke",30,{1:.04,7:.04,8:.04});Object.assign(both.target,f.target);const c=sample(both);assert.equal(c.action,"attack");assert.equal(c.afterCatch,undefined);
+ const q=fixture("sasuke",30,{7:.1});Object.assign(q.target,f.target);const b=sample(q);
+ assert.equal(b.draws.find(d=>d.key==="catch1").pass,false);assert.equal(b.action,"idle");
+});

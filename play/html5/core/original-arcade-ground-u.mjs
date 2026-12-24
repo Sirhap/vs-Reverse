@@ -27,7 +27,7 @@ export async function loadOriginalArcadeGroundU({signal}={}){
 
 export async function loadOriginalArcadeIchigoPacks(job){
  if(job.id!=="ichigo"||job.seat!==1)return null;
- const [base,arcadeGroundU]=await Promise.all([loadOriginalMode21FighterPacks(job),loadOriginalArcadeGroundU(job)]);
+ const [base,arcadeGroundU]=await Promise.all([loadOriginalMode21FighterPacks({...job,ichigoGuard:true}),loadOriginalArcadeGroundU(job)]);
  if(!base){arcadeGroundU?.dispose();return null;}
  return Object.freeze({...base,...(arcadeGroundU?{arcadeGroundU}:{})});
 }

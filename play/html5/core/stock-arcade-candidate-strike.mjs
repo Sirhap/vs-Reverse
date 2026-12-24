@@ -13,6 +13,7 @@ import {readStockJAction,enterStockJAction,advanceStockJPosition,advanceStockJAc
 import {readIchigoNarutoJ1TargetBody} from "./stock-naruto-j.mjs";
 import {readStockFirstJFrame,readStockFirstJHitVO} from "./stock-first-j.mjs";
 import {isVerifiedOriginalSecondJPack} from "./original-second-j-pack.mjs";
+import {ICHIGO_GUARD_PROFILE,readStockGuardBody} from "./stock-guard.mjs";
 import {readStockJChainAction,enterStockJChainAction,advanceStockJChainAction} from "./stock-j-chain-action.mjs";
 import {readIchigoSecondJFrame,readIchigoSecondJHitVO,stockSecondJWorldRect,stockSecondJIntersection} from "./stock-second-j.mjs";
 import {enterStockSakuraJ1,stepStockSakuraJ1,readStockSakuraJ1Hit} from "./stock-sakura-j1.mjs";
@@ -30,6 +31,7 @@ function neutral(a,id){return isGroundRole(a,id)&&a.actionState===0&&a.vecY===0&
 function liveBody(v,entry){
   if(v.cachedBodyFrame!==v.frame)return null;
   if(v.id==="ichigo"){
+    if(v.active==="guard"&&v.guardProfile===ICHIGO_GUARD_PROFILE)return stockSecondJWorldRect(readStockGuardBody(v.frame,ICHIGO_GUARD_PROFILE),v);
     const allowed=neutral(v,"ichigo")||v.pose==="hurt"&&v.actionState===21&&v.frame>=778&&v.frame<=784||
       v.pose==="attack"&&(v.actionState===10&&v.actionLabel==="砍1"&&v.frame>=127&&v.frame<=138||
       v.actionLabel==="砍2"&&v.frame>=144&&v.frame<=161&&v.actionState===(v.frame<160?10:40));
@@ -81,7 +83,7 @@ function openStrike({mission,entry,seat,attacker,input,enabled,preempted,resourc
   },contact(v,{hitEnabled,simultaneous,earlierContact,attackerX=s.x}={}){
     if(!live.has(strike)||!owned(entry)||!animation||contacted||hitEnabled!==true||simultaneous!==false||earlierContact!==false||
       !isGroundRole(v,seat===1?entry.id:"ichigo")||forest&&!onPlatform(v,resources.map,attacker.platformContact)||v.cachedBodyFrame!==v.frame||v.y!==s.y||v.hitGap!==0||v.isAllowBeHit!==true||
-      v.defending!==false||v.steel!==false||v.hurtOverride!==false||v.defenseRate!==1||v.flatDefense!==0||
+      (v.defending!==false&&!(seat===2&&v.active==="guard"&&v.guardProfile===ICHIGO_GUARD_PROFILE))||v.steel!==false||v.hurtOverride!==false||v.defenseRate!==1||v.flatDefense!==0||
       !Number.isFinite(v.hp)||v.hp<=0||!Number.isFinite(v.hpMax)||v.hp>v.hpMax)return null;
     const original=liveBody(v,entry),b=original?{...original}:null;if(!b||!Number.isFinite(attackerX))return null;
     const delta=attackerX-s.x;b.left-=delta;b.right-=delta;
