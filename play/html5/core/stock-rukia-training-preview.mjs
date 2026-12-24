@@ -29,7 +29,7 @@ function tintCell(image,cell,kind){
  let bmp=map.get(key);
  if(!bmp){
   bmp=new OffscreenCanvas(cell.sw,cell.sh);const c=bmp.getContext("2d");c.drawImage(image,cell.sx,cell.sy,cell.sw,cell.sh,0,0,cell.sw,cell.sh);
-  const rgba=c.getImageData(0,0,bmp.width,bmp.height);for(let i=0;i<rgba.data.length;i+=4){if(kind==="fire"){rgba.data[i]=rgba.data[i+1]=rgba.data[i+2]=0;}else rgba.data[i+2]=255;}c.putImageData(rgba,0,0);map.set(key,bmp);
+  const rgba=c.getImageData(0,0,bmp.width,bmp.height);for(let i=0;i<rgba.data.length;i+=4){if(kind==="fire"){rgba.data[i]=rgba.data[i+1]=rgba.data[i+2]=0;}else if(kind==="steel"||kind==="super-steel"){rgba.data[i]+=150;rgba.data[i+1]+=150;if(kind==="steel")rgba.data[i+2]+=150;}else rgba.data[i+2]=255;}c.putImageData(rgba,0,0);map.set(key,bmp);
  }
  return bmp;
 }
@@ -51,7 +51,7 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,kanFx,pause,
        !ownsStockBattleLoadingReceipts(resources,loadingReceipts)||transfer.overlay.frame!==26)return false;
     const selected=buildRequest.fighters[0],direct=selected==="rukia_shijie";
     if(!isOriginalRukiaTrainingResource(resources.p1.rukia,selected))return false;
-    const {walk,guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,shikaiJump,shikaiHurt,shikaiJ1,stepSounds,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,heavyAudio,cutIn,jump,hurt,cue,jumpFx,portrait}=resources.p1.rukia;
+    const {walk,guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,shikaiJump,shikaiHurt,shikaiJ1,stepSounds,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,heavyAudio,steelAudio,cutIn,jump,hurt,cue,jumpFx,portrait}=resources.p1.rukia;
     const hudPainter=createStockPracticeHudPainter(hudPack,portrait);
     if(!hudPainter)return false;
     let cover=transferApi.completeStockTrainingBattleBuild(transfer,buildRequest).state;
@@ -99,7 +99,7 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,kanFx,pause,
       cinematic?.drawBack(ctx);
       paintStagePlanes(ctx,{mapVisible:!cinematic,layers,camera,mapBottom:stage.bottom,actorAreas:opticalAreas([a,b]),drawActors(world){
         drawBehind?.(world);
-        if(cell.visible!==false)drawCell(world,a,image,cell);
+        if(cell.visible!==false)drawCell(world,a,image,cell,heavy?.steelTint);
         if(heavy?.p1Overlay){const overlay=heavy.p1Overlay;world.save();try{world.globalCompositeOperation=overlay.operation;drawCell(world,a,overlay.image,overlay.cell);}finally{world.restore();}}
         if(victimCell)drawCell(world,b,victimCell.image,victimCell.cell,heavy?.fireTint?"fire":heavy?.iceTint?"ice":false);
         else if(b.frame===69||(b.frame>=74&&b.frame<=78)){
@@ -138,7 +138,7 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,kanFx,pause,
       controls.removeAttribute("data-training-paused");canvas.removeAttribute("data-practice-pause");
       if(toggle)toggle.hidden=true;if(oldLabel)canvas.setAttribute("aria-label",oldLabel);
     }
-    const session=startRukiaNarutoPracticePreview({canvas,controls,camera,initialPortrait:direct?portrait:undefined,stand:walk,guard,guardMedia:resources.p2.guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,shikaiJump,shikaiHurt,shikaiJ1,stepSounds,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,heavyAudio,cutIn,commonEffects:resources.garra.common,jump,rukiaHurt:hurt,cue,
+    const session=startRukiaNarutoPracticePreview({canvas,controls,camera,initialPortrait:direct?portrait:undefined,stand:walk,guard,guardMedia:resources.p2.guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,shikaiJump,shikaiHurt,shikaiJ1,stepSounds,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,heavyAudio,steelAudio,cutIn,commonEffects:resources.garra.common,jump,rukiaHurt:hurt,cue,
       effect:narutoFx,kanFx,jumpFx,dispose:teardown,draw,training,getSfxGain});
     active=session;
     for(const [button] of buttons)button.hidden=!usable.has(button.dataset.key);

@@ -74,9 +74,9 @@ export function readStockRukiaShikaiBody(s){
  return freeze({x:s.x+(s.facing===1?left:-left-width),y:s.y+y,width,height});
 }
 export function enterStockRukiaShikaiHurt(p,contact){
- if(!owned.has(p)&&!isStockRukiaShikaiDash(p)&&!isStockRukiaShikaiGuard(p)||!ownsShikaiIncomingContact(contact,p)&&!(isStockRukiaShikaiGuardContact(contact,p)&&contact.kind!=="block"))return null;
+ if(!owned.has(p)&&!isStockRukiaShikaiDash(p)&&!isStockRukiaShikaiGuard(p)&&!(contact?.kind==="steel-break"&&ownsShikaiIncomingContact(contact,p))||!ownsShikaiIncomingContact(contact,p)&&!(isStockRukiaShikaiGuardContact(contact,p)&&contact.kind!=="block"))return null;
  return emit({...p,phase:"hurt",pose:"hurt",frame:950,actionLabel:"被打",actionState:21,vecX:contact.hurtVelocity.x,vecY:0,hurtAge:0,hurtHold:contact.kind==="break"?43:13,defenseActive:false,defenseHiting:false,
-   hitGap:4,allowBeHit:false,bodyWarm:!!(p.hurtCache&1),idleChildFrame:null,cross:false,canBeHit:false,isApplyG:true},[event("shikai-hurt",950)]);
+   hitGap:4,steel:false,superSteel:false,casterOnly:false,allowBeHit:false,bodyWarm:!!(p.hurtCache&1),idleChildFrame:null,cross:false,canBeHit:false,isApplyG:true},[event("shikai-hurt",950)]);
 }
 export function stepStockRukiaShikaiHost(p,{animation=false,worldRan=true,paused=false,constrainedX,speedPlus=.5,targetX,left=false,right=false,actionEnabled=true}={}){
  if(!owned.has(p))throw TypeError("Expected in-match Rukia Shikai host");

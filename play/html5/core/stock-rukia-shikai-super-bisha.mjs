@@ -5,7 +5,7 @@ import {ownsStockRukiaShikaiDashBisha} from "./stock-rukia-dash.mjs";
 // #952 original S+I. The first ICE, moving magic column, and final magic fly
 // have separate source markers and signed reaction ownership.
 import {isStockRukiaShikaiHost} from "./stock-rukia-shikai-host.mjs";
-import {isStockRukiaMode40ShikaiSuperBishaPair} from "./stock-rukia-naruto-practice.mjs";
+import {ownsShikaiIncomingContact,isStockRukiaMode40ShikaiSuperBishaPair} from "./stock-rukia-naruto-practice.mjs";
 import {isStockRukiaPushForOwner} from "./stock-rukia-body-pair.mjs";
 import {XIANSHI_STAGE as stage} from "./xianshi-stage.mjs";
 import {stockSecondJWorldRect,stockSecondJIntersection,readNarutoSecondJTargetBody} from "./stock-second-j.mjs";
@@ -29,6 +29,7 @@ export function readStockRukiaShikaiSuperBishaBody(s){
 }
 export function pushStockRukiaShikaiSuperBisha(s,push){return isStockRukiaShikaiSuperBisha(s)&&isStockRukiaPushForOwner(push,s)?seal({...s,x:push.xA}):null;}
 function animate(s,e){
+ if(s.hitGap>0){s.hitGap--;s.allowBeHit=s.canBeHit=s.hitGap===0;}
  ++s.frame;s.bodyWarm=s.frame<800||s.frame>=869;
  if(s.frame===801){s.casterOnly=true;e.push(ev("super-bisha-start",801,{face:"bsface2",focusOne:true,effect:841,sound:4}));}
  if(s.frame===868){s.casterOnly=false;s.steel=true;e.push(ev("super-bisha-end",868),ev("steel",868,{on:true,super:false,color:0xffffff}));}
@@ -43,14 +44,18 @@ export function pollStockRukiaShikaiSuperBisha(a,held={},opts={}){
  const fromDash=ownsStockRukiaShikaiDashBisha(a),fromGuard=isStockRukiaShikaiGuard(a)&&!a.defenseHiting,fromUpJ=ownsStockRukiaShikaiUpJGrant(a,"superBisha"),fromSword=ownsStockRukiaShikaiSwordGrant(a,"bishaSUPER");
  if(!fromDash&&!fromGuard&&!fromUpJ&&!fromSword&&(!isStockRukiaShikaiHost(a)||a.phase!=="idle")||a.casterOnly||a.y!==stage.playerBottom||!enabled||held.super!==true||held.down!==true||held.assist||qi!==300||!Number.isFinite(constrainedX??a.x)||!Number.isFinite(speedPlus)||speedPlus<=0)return null;
  const s={...a,x:(constrainedX??a.x)+(a.vecX+a.vec2X)*speedPlus,vec2X:decay(a.vec2X,.9*speedPlus/.5),vecX:0,vecY:0,
-  cross:false,allowBeHit:true,canBeHit:true,isApplyG:true,childFrame:null,defenseActive:false,defenseHiting:false,isDefensing:false,phase:"shikai-super-bisha",pose:"shikai-super-bisha",frame:798,actionLabel:"超必杀",actionState:13,bodyWarm:false,idleChildFrame:null,steel:false,superSteel:false,qi:0};
+  cross:false,hitGap:0,allowBeHit:true,canBeHit:true,isApplyG:true,childFrame:null,defenseActive:false,defenseHiting:false,isDefensing:false,phase:"shikai-super-bisha",pose:"shikai-super-bisha",frame:798,actionLabel:"超必杀",actionState:13,bodyWarm:false,idleChildFrame:null,steel:false,superSteel:false,qi:0};
  const e=[ev("shikai-super-bisha-request",798,{qiBefore:qi,qiAfter:0,...(fromDash||fromGuard||fromUpJ||fromSword?{from:fromDash?"shikai-dash":fromGuard?"shikai-guard":fromUpJ?"shikai-up-j":"shikai-j1",grantFrame:a.frame}:{})}),ev("super-swing",798,{sound:330})];if(animation)animate(s,e);return finish(s,e);
 }
 export function stepStockRukiaShikaiSuperBisha(a,{animation=false,constrainedX,speedPlus=.5,worldRan=true}={}){
  if(!isStockRukiaShikaiSuperBisha(a))throw TypeError("Expected signed transformed S+I");
  if(!worldRan&&!a.casterOnly)return f({state:a,receipt:null});
- const s=a.casterOnly?{...a}:{...a,x:(constrainedX??a.x)+a.vec2X*speedPlus,vec2X:decay(a.vec2X,.9*speedPlus/.5)};
+ const s=a.casterOnly?{...a}:{...a,x:(constrainedX??a.x)+a.vec2X*speedPlus,vec2X:decay(a.vec2X,(a.damping2X??.9)*speedPlus/.5)};
  const e=[];if(animation)animate(s,e);return finish(s,e);
+}
+export function applyStockRukiaShikaiSuperSteelHit(a,c){
+ if(!isStockRukiaShikaiSuperBisha(a)||!a.steel||!ownsShikaiIncomingContact(c,a)||c.kind!=="steel")throw TypeError("Signed Rukia steel contact required");
+ return seal({...a,hitGap:4,allowBeHit:false,canBeHit:false,vec2X:c.hurtVelocity.x,damping2X:.6});
 }
 export const isStockRukiaShikaiSuperBishaHit=(c,v)=>hits.has(c)&&(v===undefined||hits.get(c)===v);
 const iceHurt=makeStockNarutoLaunchedHurt({matches:(c,v)=>c?.superCel===1&&isStockRukiaShikaiSuperBishaHit(c,v),hurtTime:1000,heavy:true});

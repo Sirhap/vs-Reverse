@@ -3,7 +3,7 @@ import {ownsStockRukiaShikaiDownJGrant} from "./stock-rukia-shikai-down-j.mjs";
 import {ownsStockRukiaShikaiDashBisha} from "./stock-rukia-dash.mjs";
 // #952 original W+I (上必杀), distinct from ground and super bisha.
 import {isStockRukiaShikaiHost} from "./stock-rukia-shikai-host.mjs";
-import {isStockRukiaMode40ShikaiUpperBishaPair} from "./stock-rukia-naruto-practice.mjs";
+import {ownsShikaiIncomingContact,isStockRukiaMode40ShikaiUpperBishaPair} from "./stock-rukia-naruto-practice.mjs";
 import {isStockRukiaPushForOwner} from "./stock-rukia-body-pair.mjs";
 import {XIANSHI_STAGE as stage} from "./xianshi-stage.mjs";
 import {stockSecondJWorldRect,stockSecondJIntersection,readNarutoSecondJTargetBody} from "./stock-second-j.mjs";
@@ -24,6 +24,7 @@ export function readStockRukiaShikaiUpperBishaBody(s){
 }
 export function pushStockRukiaShikaiUpperBisha(s,push){return isStockRukiaShikaiUpperBisha(s)&&isStockRukiaPushForOwner(push,s)?seal({...s,x:push.xA}):null;}
 function animate(s,e){
+ if(s.hitGap>0){s.hitGap--;s.allowBeHit=s.canBeHit=s.hitGap===0;}
  ++s.frame;s.bodyWarm=s.frame>=731;
  if(s.frame===684){s.casterOnly=true;e.push(ev("upper-bisha-voice",684,{soundId:330,segment:726}),ev("bisha-start",684,{sound:8,face:"bsface2",focusOne:false}));}
  if(s.frame===731){s.casterOnly=false;s.steel=s.superSteel=true;e.push(ev("bisha-end",731),ev("steel",731,{on:true,super:true,color:0xffff00}));}
@@ -37,14 +38,18 @@ export function pollStockRukiaShikaiUpperBisha(a,held={},opts={}){
  if(!fromDash&&!fromDownJ&&!fromUpJ&&(!isStockRukiaShikaiHost(a)||!["idle","walk"].includes(a.phase))||a.casterOnly||a.y!==stage.playerBottom||!enabled||held.super!==true||held.up!==true||
   ["down","jump","attack","skill","dash","assist"].some(k=>held[k])||!Number.isFinite(qi)||qi<100||qi>300||!Number.isFinite(constrainedX??a.x)||!Number.isFinite(speedPlus)||speedPlus<=0)return null;
  const s={...a,x:(constrainedX??a.x)+(a.vecX+a.vec2X)*speedPlus,vec2X:decay(a.vec2X,.9*speedPlus/.5),vecX:0,vecY:0,dampingX:0,
-  cross:false,allowBeHit:true,canBeHit:true,isApplyG:true,childFrame:null,phase:"shikai-upper-bisha",pose:"shikai-upper-bisha",frame:682,actionLabel:"上必杀",actionState:12,bodyWarm:false,idleChildFrame:null,steel:false,superSteel:false,qi:qi-100};
+  cross:false,hitGap:0,allowBeHit:true,canBeHit:true,isApplyG:true,childFrame:null,phase:"shikai-upper-bisha",pose:"shikai-upper-bisha",frame:682,actionLabel:"上必杀",actionState:12,bodyWarm:false,idleChildFrame:null,steel:false,superSteel:false,qi:qi-100};
  const e=[ev("shikai-upper-bisha-request",682,{qiBefore:qi,qiAfter:s.qi,...(fromDash||fromDownJ||fromUpJ?{from:fromDash?"shikai-dash":fromDownJ?"shikai-down-j":"shikai-up-j",grantFrame:a.frame}:{})})];if(animation)animate(s,e);return finish(s,e);
 }
 export function stepStockRukiaShikaiUpperBisha(a,{animation=false,constrainedX,speedPlus=.5,worldRan=true}={}){
  if(!isStockRukiaShikaiUpperBisha(a))throw TypeError("Expected signed transformed upper I");
  if(!worldRan&&!a.casterOnly)return f({state:a,receipt:null});
- const s=a.casterOnly?{...a}:{...a,x:(constrainedX??a.x)+(a.vecX+a.vec2X)*speedPlus,vecX:decay(a.vecX,a.dampingX*speedPlus/.5),vec2X:decay(a.vec2X,.9*speedPlus/.5)};
+ const s=a.casterOnly?{...a}:{...a,x:(constrainedX??a.x)+(a.vecX+a.vec2X)*speedPlus,vecX:decay(a.vecX,a.dampingX*speedPlus/.5),vec2X:decay(a.vec2X,(a.damping2X??.9)*speedPlus/.5)};
  const e=[];if(animation)animate(s,e);return finish(s,e);
+}
+export function applyStockRukiaShikaiUpperSteelHit(a,c){
+ if(!isStockRukiaShikaiUpperBisha(a)||!a.steel||!ownsShikaiIncomingContact(c,a)||c.kind!=="steel")throw TypeError("Signed Rukia steel contact required");
+ return seal({...a,hitGap:4,allowBeHit:false,canBeHit:false});
 }
 export const isStockRukiaShikaiUpperBishaHit=(c,v)=>hits.has(c)&&(v===undefined||hits.get(c)?.v===v);
 export function applyStockRukiaShikaiUpperBishaRecoil(a,c){
