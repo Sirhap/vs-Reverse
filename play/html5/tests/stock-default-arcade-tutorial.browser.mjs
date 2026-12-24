@@ -726,7 +726,7 @@ try{
     }
     console.log(JSON.stringify({candidate:mission.p2.fighter,phase:w.a.phase,jobs:l.completed,tracks:r[5]?.tracks,notice:w.notice}));
    }else{
-   assert(!w.s.events.some(e=>["init-map","load-game","build-game"].includes(e.type)));assert(w.notice.includes("尚未接入"));assert(!w.s.loading);assert.equal(w.s.phase,"arcade-pending");
+   w=await wait(v=>["bleach-first-loaded","bleach-first-active","bleach-first-round-boundary","bleach-first-combat-boundary","loading-failed"].includes(v.a.phase),"original opposite-faction loading");assert.equal(w.a.mission.p2.fighter,mission.p2.fighter);if(w.a.phase!=="loading-failed")assert.equal(w.a.loaded.jobs,6);else assert(w.s.loading.completed<6);
    }
    if(process.env.BVN_ARCADE_BOUNDARY_SHOT)await p.screenshot({path:process.env.BVN_ARCADE_BOUNDARY_SHOT});
   }

@@ -1,0 +1,62 @@
+// Actual original Mode20 opposite-faction six-job receipt chain, without
+// fake art/assist or an automatic enemy reroll when one source is absent.
+import {trialArcadeBleachOrihimeHeal} from "./helpers/arcade-bleach-orihime-heal.mjs";
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL),b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+try{
+ const p=await b.newPage({serviceWorkers:"block"}),rival=process.env.BVN_BLEACH_RIVAL??"uryuu",bad=process.env.BVN_BLEACH_BAD??"";
+ if(bad)await p.route("**/assets/"+({player:"walk/naruto.png",rival:"stock-"+rival.replace("_","-")+"-motion/manifest.json",assist:"stock-orihime-assist/manifest.json",map:"jianchang/stage.json",bgm:"fight-bgm/bleach.mp3"}[bad]),r=>r.abort());
+ await p.goto(new URL("core/stock-loading-fighter-executor.mjs",url).href);
+ await p.evaluate("globalThis.trialArcadeBleachOrihimeHeal="+trialArcadeBleachOrihimeHeal.toString());await p.exposeFunction("tapOrihimeOriginal",()=>p.locator("#orihime-proof").click({position:{x:5,y:5}}));
+ const out=await p.evaluate(async({rival,bad,hitTrial,healTrial})=>{
+  const load=n=>import("./"+n+".mjs"),[m,l,cat,ex,fighter,kon,enemy,map,bgm,entry]=await Promise.all(["stock-arcade-mission","stock-initial-loading-state","original-loading-catalog","stock-loading-fighter-executor","original-mode21-fighter-resources","original-mode21-kon-resources","original-arcade-orihime-resources","original-mode40-jianchang-resources","original-stock-fight-bgm","original-arcade-second-stage"].map(load));
+  const catalog=await m.loadOriginalArcadeMission(),mission=m.createStockSingleArcade(catalog,{comicType:1,p1:"naruto",assist:"kon",aiLevel:healTrial?6:1},()=>({uryuu:.1,chad:.5,ichigo_zero:.9}[rival]));
+  const model=await cat.loadOriginalLoadingCatalog(),ok=(v,msg)=>{if(!v)throw Error(msg);};
+  ok(m.isStockArcadeBleachFirstStage(mission)&&!m.isStockArcadeBleachFirstStage({...mission}),"true original opponent mission");
+  let now=1000,state=l.createStockInitialLoading({fighters:["naruto",mission.p2.fighter],assists:["kon","orihime"],mapId:"jianchang",fighterModel:model.fighterModel,mapModel:model.mapModel},{mode:20,now:0,barScale:1,panelY:0}),boundary,events=[];
+  const {promise:done,resolve:end,reject:fail}=Promise.withResolvers();
+  const runtime=ex.createStockLoadingFighterExecutor({mode:20,mission,
+    loadFighterPacks:async job=>job.seat===1?fighter.loadOriginalMode21FighterPacks(job):{stageTwo:await entry.loadOriginalArcadeSecondFighter(job)},
+    loadKonPacks:kon.loadOriginalMode21KonPacks,loadArcadeOrihimePacks:enemy.loadOriginalArcadeOrihime,loadMapPack:map.loadOriginalMode40JianchangPack,loadBgmTrack:bgm.loadOriginalFightBgmTrack,
+    onCallback(cb){state=l.updateStockInitialLoading(state,{now:++now,callback:cb});events.push([cb.type,cb.job.id,cb.track?.id??null]);if(cb.type==="fail")return end();
+      for(const event of state.events)if(event.type==="load-job"&&!runtime.dispatch(event))fail(Error("load job refused"));
+      if(cb.late)end();},
+    onBoundary(e){boundary=e;end();}});
+  const timeout=setTimeout(()=>fail(Error("original six queue stalled")),30000);
+  let grant;
+  try{
+   state=l.updateStockInitialLoading(state,{now});ok(runtime.dispatch(state.events[0]),"first source load job");
+   await done;
+   if(bad){ok(!runtime.takeReady(state)&&!l.isStockReceiptedLoadingReady(state),"partial grant rejected");return {bad,completed:state.completed,reason:state.error??boundary?.reason,selected:mission.p2.fighter};}
+   ok(state.phase==="panel-in","original panel");state=l.updateStockInitialLoading(state,{now:state.panelStarted+2999});ok(!runtime.takeReady(state),"no early claim");
+   state=l.updateStockInitialLoading(state,{now:state.panelStarted+3000});ok(l.isStockReceiptedLoadingReady(state),"original hold complete");
+   grant=runtime.takeReady(state);ok(grant&&grant.mission===mission&&grant.map.scene==="jianchang"&&grant.enemyOrihime&&enemy.isOriginalArcadeOrihime(grant.enemyOrihime)&&!grant.enemySai,"exact original six ready");
+   ok(ex.ownsStockBattleLoadingReceipts(grant,state.completedReceipts)&&!ex.ownsStockBattleLoadingReceipts({...grant},state.completedReceipts)&&!runtime.takeReady(state),"one ready owner");
+   const report={selected:mission.p2.fighter,receipts:state.completedReceipts.map(x=>[x.id,x.scope]),tracks:grant.bgm.map(x=>[x.id,x.url,x.rate,x.frames]),map:[grant.map.stage.p1pos,grant.map.stage.p2pos,grant.map.stage.floors.length],rate:[mission.attackRate,mission.hpRate]};
+   if(hitTrial){
+    const [playerApi,strikeApi,cameraApi]=await Promise.all(["stock-arcade-naruto-player","stock-arcade-bleach-naruto-strike","game-camera"].map(load));
+    const lane=strikeApi.createArcadeBleachNarutoStrike({resources:grant,receipts:state.completedReceipts}),stage=grant.map.stage,y=stage.playerBottom;
+    ok(lane&&!strikeApi.createArcadeBleachNarutoStrike({resources:{...grant},receipts:state.completedReceipts}),"actual signed encounter");
+    let p1=playerApi.beginArcadeNarutoPlayer(mission,{slot:"p1",x:900,y,facing:1},1000),p2=lane.beginTarget({x:930,y,facing:-1,hp:1000});
+    const camera=cameraApi.stepBattleCamera(cameraApi.createBattleCamera({stageWidth:stage.stageWidth,stageHeight:stage.stageHeight,mapBottom:stage.bottom,playerBottom:stage.playerBottom}),p1,p2);
+    const contacts=[],hurtFrames=new Set(),canvas=new OffscreenCanvas(180,150),ctx=canvas.getContext("2d");
+    for(let tick=1;tick<1000;tick++){
+     const input=p1.pose==="idle"&&p2.pose==="idle"?(p2.x-p1.x>34?{right:true}:{attack:true}):{};
+     p1=playerApi.stepArcadeNarutoPlayer(p1,mission,p2,input,{animation:true,stage,camera,tick,mode:20,actionEnabled:true}).actor;
+     if(p2.active==="hurt"){p2=lane.stepHurt(p2,{animation:true});hurtFrames.add(p2.frame);if(p2.pose==="hurt"&&p2.frame>=985&&p2.frame<=992){ctx.clearRect(0,0,180,150);grant.p2.stageTwo.reactions.draw(ctx,p2.frame,90,110,p2.facing);ok(ctx.getImageData(0,0,180,150).data.some((v,i)=>i%4===3&&v),"original Uryuu hurt pose");}}
+     if(contacts.length<6){const hit=lane.sample(p1,p2,{animation:true,opposingPair:true});if(hit){
+      ok(!lane.beginHurt({...hit},p2),"lookalike hit rejected");const hurt=lane.beginHurt(hit,p2);ok(hurt&&!lane.beginHurt(hit,p2),"one real strike claim");contacts.push([hit.frame,hit.hpAfter,hit.hitVO.hitType,hit.hitRect.width]);p2=hurt;
+     }}
+     if(contacts.length===6&&p2.pose==="idle"&&p1.pose==="idle")break;
+    }
+    ok(contacts.length===6&&p2.hp===880&&p1.hp===1000,"six actual Naruto source contacts, not seeded wounded HP "+JSON.stringify({contacts,p1,p2}));report.contactProof={contacts,hurtFrames:[...hurtFrames],p1Hp:p1.hp,p2Hp:p2.hp};
+    if(healTrial)report.healProof=await globalThis.trialArcadeBleachOrihimeHeal({load,grant,receipts:state.completedReceipts,mission,playerApi,p1,p2,camera,stage,ok});
+   }
+   grant.dispose();ok(!ex.ownsStockBattleLoadingReceipts(grant,state.completedReceipts)&&!enemy.isOriginalArcadeOrihime(grant.enemyOrihime),"release all six");return report;
+  }finally{clearTimeout(timeout);runtime.dispose();grant?.dispose();}
+ },{rival,bad,hitTrial:process.env.BVN_BLEACH_HITS==="1"||process.env.BVN_BLEACH_HEAL==="1",healTrial:process.env.BVN_BLEACH_HEAL==="1"});
+ if(bad){assert.equal(out.selected,rival);assert.equal(out.completed,{player:0,rival:1,assist:3,map:4,bgm:5}[bad]);}
+ else{assert.equal(out.selected,rival);assert.deepEqual(out.receipts.map(r=>r[0]),["naruto",rival,"kon","orihime","jianchang",null]);assert.deepEqual(out.tracks.map(r=>r.slice(0,3)),[["naruto","assets/bgm/minren.mp3",1],[rival,rival==="ichigo_zero"?"assets/bgm/ichigo.mp3":"assets/bgm/bleach.mp3",rival==="ichigo_zero"?1:.7],["map","assets/bgm/wind.mp3",1]]);assert(out.tracks.every(r=>r[3]>0));assert.equal(out.map[2],0);assert.deepEqual(out.rate,[1,1]);}
+ console.log(JSON.stringify(out));
+}finally{await b.close();}

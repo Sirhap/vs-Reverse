@@ -10,6 +10,7 @@ import {isOriginalSuigetsu} from "./original-stock-suigetsu.mjs";
 import {isOriginalShikamaru} from "./original-stock-shikamaru.mjs";
 import {isOriginalTenten,isOriginalTrainingTenten} from "./original-stock-tenten.mjs";
 import {isOriginalArcadeShikamaru} from "./original-arcade-shikamaru-resources.mjs";
+import {isOriginalArcadeOrihime} from "./original-arcade-orihime-resources.mjs";
 import {isOriginalArcadeObito} from "./original-arcade-obito-resources.mjs";
 import {isOriginalArcadeTsunate} from "./original-arcade-tsunate-resources.mjs";
 import {isOriginalArcadeItachiAssist} from "./original-arcade-itachi-assist-resources.mjs";
@@ -51,7 +52,7 @@ import {isVerifiedOriginalMode40LiuhunjiePack} from "./original-mode40-liuhunjie
 import { isVerifiedOriginalMode21XianshiPack } from "./original-mode21-xianshi-resources.mjs";
 import { isVerifiedOriginalFightBgmTrack, getOriginalFightBgmBuffer } from "./original-stock-fight-bgm.mjs";
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
-import {isStockArcadeVillageFirstStage} from "./stock-arcade-mission.mjs";
+import {isStockArcadeVillageFirstStage,isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
 import { isStockReceiptedLoadingReady } from "./stock-initial-loading-state.mjs";
 
 import {isVerifiedOriginalMode22IchigoGroundU} from "./original-mode22-ichigo-ground-u.mjs";
@@ -67,6 +68,7 @@ const garraGuards=Object.freeze({
   effects:isVerifiedOriginalGarraEffects,common:isVerifiedOriginalKonEffects,
 });
 const ownedRecords=new WeakSet(),ownedKonRecords=new WeakSet(),ownedSaiRecords=new WeakSet(),ownedGarraRecords=new WeakSet(),ownedMapRecords=new WeakSet(),ownedBgmRecords=new WeakSet();
+const ownedArcadeOrihimeRecords=new WeakSet();
 const ownedArcadeObitoRecords=new WeakSet();
 const ownedArcadeTsunateRecords=new WeakSet();
 const ownedArcadeItachiRecords=new WeakSet();
@@ -115,7 +117,7 @@ function isDrawable(packed,id){
 }
 
 function validateFighterPacks(id,packs){
-  if(["kakashi","lee","neji","temari","killerbee","gaara","karin","sasuke_xz","juggo","itachi","naruto_xianren","orochimaru","jiraiya","pain","konan","madara","uryuu"].includes(id))return isOriginalArcadeSecondFighter(packs?.stageTwo,id);
+  if(["chad","ichigo_zero","kakashi","lee","neji","temari","killerbee","gaara","karin","sasuke_xz","juggo","itachi","naruto_xianren","orochimaru","jiraiya","pain","konan","madara","uryuu"].includes(id))return isOriginalArcadeSecondFighter(packs?.stageTwo,id);
   if(id==="sakura"||id==="sasuke")return isOriginalArcadeCandidateEntry(packs?.candidate,id);
   if(id==="rukia")return isOriginalRukiaTrainingResource(packs?.rukia);
   if(!Object.hasOwn(roleIds,id)||!packs)return false;
@@ -194,7 +196,8 @@ export function isVerifiedStockFighterLoadingReceipt(receipt){
 // using audited pins. Promise completion alone is insufficient. The branded
 // results are retained and disposed along with this session; do not pass in
 // pre-existing packs owned by another battle or view.
-export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks,loadSaiPacks,loadTentenPacks,loadShikamaruPacks,loadSuigetsuPacks,loadItachiPacks,loadTsunatePacks,loadObitoPacks,loadOrihimePacks,loadArcadeShikamaruPacks,loadArcadeSuigetsuPacks,loadArcadeItachiPacks,loadArcadeTsunatePacks,loadArcadeObitoPacks,loadGarraPacks,loadMapPack,loadBgmTrack,onCallback,onBoundary,mode=21,mission=null}={}){
+export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks,loadSaiPacks,loadTentenPacks,loadShikamaruPacks,loadSuigetsuPacks,loadItachiPacks,loadTsunatePacks,loadObitoPacks,loadOrihimePacks,loadArcadeShikamaruPacks,loadArcadeSuigetsuPacks,loadArcadeItachiPacks,loadArcadeTsunatePacks,loadArcadeObitoPacks,loadArcadeOrihimePacks,loadGarraPacks,loadMapPack,loadBgmTrack,onCallback,onBoundary,mode=21,mission=null}={}){
+  const bleachFirst=mode===20&&isStockArcadeBleachFirstStage(mission);
   const secondStage=mode===20&&isStockArcadeWinnerNextStage(mission);
   const thirdStage=mode===20&&isStockArcadeWinnerThirdStage(mission);
   const fourthStage=mode===20&&isStockArcadeWinnerFourthStage(mission);
@@ -203,7 +206,7 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
   const seventhStage=mode===20&&isStockArcadeWinnerSeventhStage(mission);
   const eighthStage=mode===20&&isStockArcadeWinnerEighthStage(mission);
   const advancedStage=secondStage||thirdStage||fourthStage||fifthStage||sixthStage||seventhStage||eighthStage;
-  if(![20,21,22,40].includes(mode)||(mode===20&&!advancedStage&&!isStockArcadeVillageFirstStage(mission)))throw new TypeError("Original executor mode required");
+  if(![20,21,22,40].includes(mode)||(mode===20&&!advancedStage&&!bleachFirst&&!isStockArcadeVillageFirstStage(mission)))throw new TypeError("Original executor mode required");
   if(typeof loadFighterPacks!=="function"||(loadKonPacks!=null&&typeof loadKonPacks!=="function")||
       (loadGarraPacks!=null&&typeof loadGarraPacks!=="function")||(loadMapPack!=null&&typeof loadMapPack!=="function")||
       (loadBgmTrack!=null&&typeof loadBgmTrack!=="function")||typeof onCallback!=="function"||typeof onBoundary!=="function"){
@@ -213,12 +216,13 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
   let active=null,stopped=null,queueTotal=null,fighterDispatched=0,assistDispatched=0,mapDispatched=0;
   let bgmDispatched=0,bgmTracksDispatched=0,claimed=false;
   const admittedFighter=job=>mode===20?job.id===(job.seat===1?mission.p1.fighter:mission.p2.fighter):job.id===fixedSeatIdentity[job.seat]||(mode===40&&job.seat===1&&job.id==="rukia")||(mode===40&&job.seat===2&&receipts[0]?.id==="ichigo"&&["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz","juggo","itachi","naruto_xianren","orochimaru","jiraiya","pain","konan","madara","uryuu"].includes(job.id));
-  const mapAllowed=id=>eighthStage?id===mission.map&&id==="senlin":seventhStage?id===mission.map&&id==="wuyingcun":sixthStage?id===mission.map&&id==="wenquan":fifthStage?id===mission.map&&id==="yuzhibocun":fourthStage?id===mission.map&&id==="pubu":thirdStage?id===mission.map&&id==="louding":secondStage?id===mission.map&&id==="senlin":mode===40&&(ownedTentenRecords.has(receipts[2])||ownedShikamaruRecords.has(receipts[2])||ownedSuigetsuRecords.has(receipts[2])||ownedItachiRecords.has(receipts[2])||ownedTsunateRecords.has(receipts[2])||ownedObitoRecords.has(receipts[2])||ownedOrihimeRecords.has(receipts[2])||["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz","juggo","itachi","naruto_xianren","orochimaru","jiraiya","pain","konan","madara","uryuu"].includes(receipts[1]?.id))?id==="xianshi":playableMap(id,mode,receipts[0]?.id);
-  const enemyAssistReceipt=r=>(seventhStage||eighthStage)?ownedArcadeObitoRecords.has(r):sixthStage?ownedArcadeTsunateRecords.has(r):fifthStage?ownedArcadeItachiRecords.has(r):fourthStage?ownedArcadeSuigetsuRecords.has(r):thirdStage?ownedArcadeShikamaruRecords.has(r):secondStage?ownedTentenRecords.has(r):mode===20?ownedSaiRecords.has(r):isVerifiedStockGarraLoadingReceipt(r);
+  const mapAllowed=id=>bleachFirst?id===mission.map&&id==="jianchang":eighthStage?id===mission.map&&id==="senlin":seventhStage?id===mission.map&&id==="wuyingcun":sixthStage?id===mission.map&&id==="wenquan":fifthStage?id===mission.map&&id==="yuzhibocun":fourthStage?id===mission.map&&id==="pubu":thirdStage?id===mission.map&&id==="louding":secondStage?id===mission.map&&id==="senlin":mode===40&&(ownedTentenRecords.has(receipts[2])||ownedShikamaruRecords.has(receipts[2])||ownedSuigetsuRecords.has(receipts[2])||ownedItachiRecords.has(receipts[2])||ownedTsunateRecords.has(receipts[2])||ownedObitoRecords.has(receipts[2])||ownedOrihimeRecords.has(receipts[2])||["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz","juggo","itachi","naruto_xianren","orochimaru","jiraiya","pain","konan","madara","uryuu"].includes(receipts[1]?.id))?id==="xianshi":playableMap(id,mode,receipts[0]?.id);
+  const enemyAssistReceipt=r=>bleachFirst?ownedArcadeOrihimeRecords.has(r):(seventhStage||eighthStage)?ownedArcadeObitoRecords.has(r):sixthStage?ownedArcadeTsunateRecords.has(r):fifthStage?ownedArcadeItachiRecords.has(r):fourthStage?ownedArcadeSuigetsuRecords.has(r):thirdStage?ownedArcadeShikamaruRecords.has(r):secondStage?ownedTentenRecords.has(r):mode===20?ownedSaiRecords.has(r):isVerifiedStockGarraLoadingReceipt(r);
   const soundLineup=()=>receipts[0]?.id==="rukia"?rukiaBgmLineup:mode===40&&receipts[4]?.id==="wenquan"?waterLineup:mode===40&&receipts[4]?.id==="pubu"?pubuLineup:mode===40&&windStage(receipts[4]?.id)?windLineup:villageStage(receipts[4]?.id)?villageLineup:cityLineup;
   // Leave unrelated mode/map sound selection intact; only a signed first-stage candidate differs.
   const encounterSoundLineup=()=>{
     const id=receipts[1]?.id;
+    if(bleachFirst)return Object.freeze([cityLineup[1],Object.freeze({id,url:id==="ichigo_zero"?"assets/bgm/ichigo.mp3":"assets/bgm/bleach.mp3",rate:id==="ichigo_zero"?1:.7}),windLineup[2]]);
     if(eighthStage)return Object.freeze([cityLineup[0],Object.freeze({id,url:"assets/bgm/narutoboss.mp3",rate:1}),windLineup[2]]);
     if(seventhStage)return Object.freeze([cityLineup[0],Object.freeze({id,url:"assets/bgm/naruto.mp3",rate:.7}),villageLineup[2]]);
     if(sixthStage)return Object.freeze([cityLineup[0],Object.freeze({id,url:id==="naruto_xianren"?"assets/bgm/minren.mp3":"assets/bgm/naruto.mp3",rate:id==="naruto_xianren"?1:.7}),waterLineup[2]]);
@@ -239,7 +243,7 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
   }
   function release(packs,{keep=false,isGarra=false,isMap=false}={}){
     if(isOriginalArcadeSecondFighter(packs?.stageTwo)){retain(packs.stageTwo,keep);return;}
-    if(isTrainingOrihimeAssistResources(packs)||isTrainingObitoAssistResources(packs)||isTrainingTsunateAssistResources(packs)||isTrainingItachiAssistResources(packs)||isOriginalArcadeObito(packs)||isOriginalArcadeTsunate(packs)||isOriginalArcadeItachiAssist(packs)||isOriginalArcadeSuigetsu(packs)||isOriginalSuigetsu(packs)||isOriginalArcadeShikamaru(packs)||isOriginalShikamaru(packs)||isOriginalTenten(packs)){retain(packs,keep);return;}
+    if(isOriginalArcadeOrihime(packs)||isTrainingOrihimeAssistResources(packs)||isTrainingObitoAssistResources(packs)||isTrainingTsunateAssistResources(packs)||isTrainingItachiAssistResources(packs)||isOriginalArcadeObito(packs)||isOriginalArcadeTsunate(packs)||isOriginalArcadeItachiAssist(packs)||isOriginalArcadeSuigetsu(packs)||isOriginalSuigetsu(packs)||isOriginalArcadeShikamaru(packs)||isOriginalShikamaru(packs)||isOriginalTenten(packs)){retain(packs,keep);return;}
     if(isOriginalArcadeCandidateEntry(packs?.candidate)){retain(packs.candidate,keep);return;}
     if(isTrainingSaiResources(packs)){retain(packs,keep);return;}
     if(isOriginalRukiaTrainingResource(packs?.rukia)){retain(packs.rukia,keep);return;}
@@ -276,7 +280,7 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
     if(controller.signal.aborted)return Promise.resolve(null);
     bgmTracksDispatched++;
     try{
-      return Promise.resolve(loadBgmTrack({...track,...((track.url==="assets/bgm/village.mp3"||(mode===40||advancedStage)&&["assets/bgm/wind.mp3","assets/bgm/pubu.mp3","assets/bgm/water.mp3"].includes(track.url))?{mapPack:handled[4]}:{}),signal:controller.signal})).then(pack=>pack,()=>null);
+      return Promise.resolve(loadBgmTrack({...track,...((track.url==="assets/bgm/village.mp3"||(mode===40||advancedStage||bleachFirst)&&["assets/bgm/wind.mp3","assets/bgm/pubu.mp3","assets/bgm/water.mp3"].includes(track.url))?{mapPack:handled[4]}:{}),signal:controller.signal})).then(pack=>pack,()=>null);
     }catch{return Promise.resolve(null);}
   }
   async function runBgm(job,bgmLineup){
@@ -315,6 +319,7 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
     }
   }
   function settle(job,packs,loadThrew){
+    const isArcadeOrihime=bleachFirst&&job.kind==="assist"&&job.id==="orihime"&&job.seat===2;
     const isArcadeObito=(seventhStage||eighthStage)&&job.kind==="assist"&&job.id==="obito"&&job.seat===2;
     const isArcadeTsunate=sixthStage&&job.kind==="assist"&&job.id==="tsunate"&&job.seat===2;
     const isArcadeItachi=fifthStage&&job.kind==="assist"&&job.id==="itachi"&&job.seat===2;
@@ -329,10 +334,10 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
     const isShikamaru=mode===40&&job.seat===1&&job.kind==="assist"&&job.id==="shikamaru";
     const isTenten=(secondStage||mode===40&&job.seat===1)&&job.kind==="assist"&&job.id==="tenten",isKon=job.kind==="assist"&&job.id==="kon",isGarra=job.kind==="assist"&&job.id==="garra",isSai=job.kind==="assist"&&job.id==="sai",isMap=job.kind==="map";
     if(controller.signal.aborted||job!==active){release(packs,{isGarra,isMap});return;}
-    if(loadThrew||!(isMap?mapVerified(packs)&&packs.scene===job.id:isArcadeObito?isOriginalArcadeObito(packs):isArcadeTsunate?isOriginalArcadeTsunate(packs):isArcadeItachi?isOriginalArcadeItachiAssist(packs):isArcadeSuigetsu?isOriginalArcadeSuigetsu(packs):isArcadeShikamaru?isOriginalArcadeShikamaru(packs):isOrihime?isTrainingOrihimeAssistResources(packs):isObito?isTrainingObitoAssistResources(packs):isTsunate?isTrainingTsunateAssistResources(packs):isItachi?isTrainingItachiAssistResources(packs):isSuigetsu?isOriginalSuigetsu(packs):isShikamaru?isOriginalShikamaru(packs):isTenten?(mode===40?isOriginalTrainingTenten(packs):isOriginalTenten(packs)):isSai?isTrainingSaiResources(packs)&&packs.seat===job.seat:isKon?validateKonPacks(packs):
+    if(loadThrew||!(isMap?mapVerified(packs)&&packs.scene===job.id:isArcadeOrihime?isOriginalArcadeOrihime(packs):isArcadeObito?isOriginalArcadeObito(packs):isArcadeTsunate?isOriginalArcadeTsunate(packs):isArcadeItachi?isOriginalArcadeItachiAssist(packs):isArcadeSuigetsu?isOriginalArcadeSuigetsu(packs):isArcadeShikamaru?isOriginalArcadeShikamaru(packs):isOrihime?isTrainingOrihimeAssistResources(packs):isObito?isTrainingObitoAssistResources(packs):isTsunate?isTrainingTsunateAssistResources(packs):isItachi?isTrainingItachiAssistResources(packs):isSuigetsu?isOriginalSuigetsu(packs):isShikamaru?isOriginalShikamaru(packs):isTenten?(mode===40?isOriginalTrainingTenten(packs):isOriginalTenten(packs)):isSai?isTrainingSaiResources(packs)&&packs.seat===job.seat:isKon?validateKonPacks(packs):
         isGarra?validateGarraPacks(packs):validateFighterPacks(job.id,packs)&&(!isTieredP1||isVerifiedOriginalStockAirJumpFx(packs.arcadeJumpFx)&&isOriginalArcadeGroundU(packs.arcadeGroundU)&&isVerifiedOriginalStockIchigoGuard(packs.ichigoGuard)))){
       release(packs,{isGarra,isMap});
-      const reason=isArcadeObito?"obito-assist-packs-unverified":isArcadeTsunate?"tsunate-assist-packs-unverified":isArcadeItachi?"itachi-assist-packs-unverified":isArcadeSuigetsu?"suigetsu-packs-unverified":isArcadeShikamaru?"shikamaru-packs-unverified":isOrihime?"orihime-packs-unverified":isObito?"obito-packs-unverified":isTsunate?"tsunate-packs-unverified":isItachi?"itachi-packs-unverified":isSuigetsu?"suigetsu-packs-unverified":isShikamaru?"shikamaru-packs-unverified":isTenten?"tenten-packs-unverified":isMap?"map-pack-unverified":isSai?"sai-packs-unverified":isKon?"kon-packs-unverified":isGarra?"garra-packs-unverified":"fighter-packs-unverified";
+      const reason=isArcadeOrihime?"orihime-assist-packs-unverified":isArcadeObito?"obito-assist-packs-unverified":isArcadeTsunate?"tsunate-assist-packs-unverified":isArcadeItachi?"itachi-assist-packs-unverified":isArcadeSuigetsu?"suigetsu-packs-unverified":isArcadeShikamaru?"shikamaru-packs-unverified":isOrihime?"orihime-packs-unverified":isObito?"obito-packs-unverified":isTsunate?"tsunate-packs-unverified":isItachi?"itachi-packs-unverified":isSuigetsu?"suigetsu-packs-unverified":isShikamaru?"shikamaru-packs-unverified":isTenten?"tenten-packs-unverified":isMap?"map-pack-unverified":isSai?"sai-packs-unverified":isKon?"kon-packs-unverified":isGarra?"garra-packs-unverified":"fighter-packs-unverified";
       failResource(job,reason);
       return;
     }
@@ -341,12 +346,12 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
     // callback. LoadingState does not pass a progress delegate for the map.
     if(!isMap)onCallback(Object.freeze({type:"progress",job,value:1}));
     if(controller.signal.aborted||job!==active)return;
-    const receipt=Object.freeze(isArcadeObito?{id:"obito",seat:job.seat,scope:eighthStage?"stock-obito-final-forest-assist":"stock-obito-water-shadow-assist",roles:Object.freeze(["actor","fire-marker","sound","faces","fire-impact","fire-status","ichigo-hurt-voice","portal-and-bisha"])}:isArcadeTsunate?{id:"tsunate",seat:job.seat,scope:"stock-tsunate-hot-springs-assist",roles:Object.freeze(["actor","owner-heal-marker","type5-strike-marker","sound","faces","ichigo-fly","portal"])}:isArcadeItachi?{id:"itachi",seat:job.seat,scope:"stock-itachi-village-assist-resources",roles:Object.freeze(["actor","five-hit-markers","sound","faces","type1-type4-impact","ichigo-fly","portal-and-bisha"])}:isArcadeSuigetsu?{id:"suigetsu",seat:job.seat,scope:"stock-suigetsu-waterfall-actor",roles:Object.freeze(["actor","two-hit-markers","sound","faces","type1-type6-impact","ichigo-hurt-voices","portal-and-bisha"])}:isArcadeShikamaru?{id:"shikamaru",seat:job.seat,scope:"stock-shikamaru-rooftop-actor",roles:Object.freeze(["actor","shadow-check","detached-attacker","hit","sound","faces","portal-and-bisha"])}:isOrihime?{id:"orihime",seat:job.seat,scope:"stock-orihime-training-assist",roles:Object.freeze(["actor","owner-heal-marker","sound","faces"])}:isObito?{id:"obito",seat:job.seat,scope:"stock-obito-training-assist",roles:Object.freeze(["actor","fire-marker","sound","faces","fire-impact","fire-status","naruto-hurt-voice"])}:isTsunate?{id:"tsunate",seat:job.seat,scope:"stock-tsunate-training-assist",roles:Object.freeze(["actor","heal-marker","strike-marker","sound","faces","type5-impact","naruto-ordinary-fly"])}:isItachi?{id:"itachi",seat:job.seat,scope:"stock-itachi-training-assist",roles:Object.freeze(["actor","five-hit-markers","sound","faces","type4-impact","naruto-ordinary-fly"])}:isSuigetsu?{id:"suigetsu",seat:job.seat,scope:"stock-suigetsu-training-actor",roles:Object.freeze(["actor","two-hit-markers","sound","faces","type6-impact"])}:isShikamaru?{id:"shikamaru",seat:job.seat,scope:"stock-shikamaru-training-actor",roles:Object.freeze(["actor","shadow-check","detached-attacker","hit","sound","faces"])}:isTenten?{id:"tenten",seat:job.seat,scope:secondStage?"stock-tenten-forest-actor":"stock-tenten-training-actor",roles:Object.freeze(["actor","projectile","sound","faces"])}:isSai?{id:"sai",seat:job.seat,scope:mode===20?"stock-sai-arcade-enemy-resources":"stock-sai-training-resources",roles:Object.freeze(["actor","ink","speed","sound","hit"])}:
+    const receipt=Object.freeze(isArcadeOrihime?{id:"orihime",seat:2,scope:"stock-orihime-sword-grave-assist",roles:Object.freeze(["actor","owner-heal-marker","sound","faces","portal-and-bisha"])}:isArcadeObito?{id:"obito",seat:job.seat,scope:eighthStage?"stock-obito-final-forest-assist":"stock-obito-water-shadow-assist",roles:Object.freeze(["actor","fire-marker","sound","faces","fire-impact","fire-status","ichigo-hurt-voice","portal-and-bisha"])}:isArcadeTsunate?{id:"tsunate",seat:job.seat,scope:"stock-tsunate-hot-springs-assist",roles:Object.freeze(["actor","owner-heal-marker","type5-strike-marker","sound","faces","ichigo-fly","portal"])}:isArcadeItachi?{id:"itachi",seat:job.seat,scope:"stock-itachi-village-assist-resources",roles:Object.freeze(["actor","five-hit-markers","sound","faces","type1-type4-impact","ichigo-fly","portal-and-bisha"])}:isArcadeSuigetsu?{id:"suigetsu",seat:job.seat,scope:"stock-suigetsu-waterfall-actor",roles:Object.freeze(["actor","two-hit-markers","sound","faces","type1-type6-impact","ichigo-hurt-voices","portal-and-bisha"])}:isArcadeShikamaru?{id:"shikamaru",seat:job.seat,scope:"stock-shikamaru-rooftop-actor",roles:Object.freeze(["actor","shadow-check","detached-attacker","hit","sound","faces","portal-and-bisha"])}:isOrihime?{id:"orihime",seat:job.seat,scope:"stock-orihime-training-assist",roles:Object.freeze(["actor","owner-heal-marker","sound","faces"])}:isObito?{id:"obito",seat:job.seat,scope:"stock-obito-training-assist",roles:Object.freeze(["actor","fire-marker","sound","faces","fire-impact","fire-status","naruto-hurt-voice"])}:isTsunate?{id:"tsunate",seat:job.seat,scope:"stock-tsunate-training-assist",roles:Object.freeze(["actor","heal-marker","strike-marker","sound","faces","type5-impact","naruto-ordinary-fly"])}:isItachi?{id:"itachi",seat:job.seat,scope:"stock-itachi-training-assist",roles:Object.freeze(["actor","five-hit-markers","sound","faces","type4-impact","naruto-ordinary-fly"])}:isSuigetsu?{id:"suigetsu",seat:job.seat,scope:"stock-suigetsu-training-actor",roles:Object.freeze(["actor","two-hit-markers","sound","faces","type6-impact"])}:isShikamaru?{id:"shikamaru",seat:job.seat,scope:"stock-shikamaru-training-actor",roles:Object.freeze(["actor","shadow-check","detached-attacker","hit","sound","faces"])}:isTenten?{id:"tenten",seat:job.seat,scope:secondStage?"stock-tenten-forest-actor":"stock-tenten-training-actor",roles:Object.freeze(["actor","projectile","sound","faces"])}:isSai?{id:"sai",seat:job.seat,scope:mode===20?"stock-sai-arcade-enemy-resources":"stock-sai-training-resources",roles:Object.freeze(["actor","ink","speed","sound","hit"])}:
       isKon?{id:job.id,seat:job.seat,scope:"stock-kon-assist-resources",roles:konRoles}:
       isGarra?{id:job.id,seat:job.seat,scope:"stock-garra-assist-resources",roles:garraRoles}:
       isMap?{id:job.id,seat:null,scope:`stock-${job.id}-stage-resources`,roles:["louding","pubu","yuzhibocun"].includes(job.id)?noFrontMapRoles:mapRoles}:
       {id:job.id,seat:job.seat,scope:"stock-native-actor-resources",roles:(isOriginalArcadeCandidateEntry(packs?.candidate,job.id)||isOriginalArcadeSecondFighter(packs?.stageTwo,job.id))?Object.freeze(["idle","walk","first-j","intro","faces"]):isTieredP1?Object.freeze([...roleIds[job.id],"air-jump-effects","arcade-ground-u","ichigo-guard"]):roleIds[job.id]});
-    completeResource(job,receipt,isArcadeObito?ownedArcadeObitoRecords:isArcadeTsunate?ownedArcadeTsunateRecords:isArcadeItachi?ownedArcadeItachiRecords:isArcadeSuigetsu?ownedArcadeSuigetsuRecords:isArcadeShikamaru?ownedArcadeShikamaruRecords:isOrihime?ownedOrihimeRecords:isObito?ownedObitoRecords:isTsunate?ownedTsunateRecords:isItachi?ownedItachiRecords:isSuigetsu?ownedSuigetsuRecords:isShikamaru?ownedShikamaruRecords:isTenten?ownedTentenRecords:isSai?ownedSaiRecords:isKon?ownedKonRecords:isGarra?ownedGarraRecords:isMap?ownedMapRecords:ownedRecords,packs);
+    completeResource(job,receipt,isArcadeOrihime?ownedArcadeOrihimeRecords:isArcadeObito?ownedArcadeObitoRecords:isArcadeTsunate?ownedArcadeTsunateRecords:isArcadeItachi?ownedArcadeItachiRecords:isArcadeSuigetsu?ownedArcadeSuigetsuRecords:isArcadeShikamaru?ownedArcadeShikamaruRecords:isOrihime?ownedOrihimeRecords:isObito?ownedObitoRecords:isTsunate?ownedTsunateRecords:isItachi?ownedItachiRecords:isSuigetsu?ownedSuigetsuRecords:isShikamaru?ownedShikamaruRecords:isTenten?ownedTentenRecords:isSai?ownedSaiRecords:isKon?ownedKonRecords:isGarra?ownedGarraRecords:isMap?ownedMapRecords:ownedRecords,packs);
   }
   function dispatch(event){
     const job=event?.job;
@@ -367,7 +372,7 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
     }
     // The next real lineup is preserved. Never let first-stage Naruto/Sai or
     // any fabricated job complete the second-stage P2/assist/map slots.
-    if(advancedStage&&(event.total!==6||job.id!==[mission.p1.fighter,mission.p2.fighter,mission.p1.assister,mission.p2.assister,mission.map,null][event.number-1])){
+    if((advancedStage||bleachFirst)&&(event.total!==6||job.id!==[mission.p1.fighter,mission.p2.fighter,mission.p1.assister,mission.p2.assister,mission.map,null][event.number-1])){
       stop(job,"arcade-next-stage-not-ported");return true;
     }
     let load=loadFighterPacks;
@@ -399,13 +404,14 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
       else if(mode===40&&event.total===6&&event.number===3&&job.seat===1&&job.id==="tsunate"&&receipts[0]?.id==="ichigo"&&receipts[1]?.id==="naruto"&&typeof loadTsunatePacks==="function")load=loadTsunatePacks;
       else if(mode===40&&event.total===6&&event.number===3&&job.seat===1&&job.id==="itachi"&&receipts[0]?.id==="ichigo"&&receipts[1]?.id==="naruto"&&typeof loadItachiPacks==="function")load=loadItachiPacks;
       else if(mode===40&&event.total===6&&event.number===3&&job.seat===1&&job.id==="suigetsu"&&receipts[0]?.id==="ichigo"&&receipts[1]?.id==="naruto"&&typeof loadSuigetsuPacks==="function")load=loadSuigetsuPacks;
+      else if(bleachFirst&&event.number===4&&job.id==="orihime"&&isVerifiedStockKonLoadingReceipt(receipts[2])&&typeof loadArcadeOrihimePacks==="function")load=loadArcadeOrihimePacks;
       else if((seventhStage||eighthStage)&&event.number===4&&job.id==="obito"&&isVerifiedStockKonLoadingReceipt(receipts[2])&&typeof loadArcadeObitoPacks==="function")load=loadArcadeObitoPacks;
       else if(sixthStage&&event.number===4&&job.id==="tsunate"&&isVerifiedStockKonLoadingReceipt(receipts[2])&&typeof loadArcadeTsunatePacks==="function")load=loadArcadeTsunatePacks;
       else if(fifthStage&&event.number===4&&job.id==="itachi"&&isVerifiedStockKonLoadingReceipt(receipts[2])&&typeof loadArcadeItachiPacks==="function")load=loadArcadeItachiPacks;
       else if(fourthStage&&event.number===4&&job.id==="suigetsu"&&isVerifiedStockKonLoadingReceipt(receipts[2])&&typeof loadArcadeSuigetsuPacks==="function")load=loadArcadeSuigetsuPacks;
       else if(thirdStage&&event.number===4&&job.id==="shikamaru"&&isVerifiedStockKonLoadingReceipt(receipts[2])&&typeof loadArcadeShikamaruPacks==="function")load=loadArcadeShikamaruPacks;
       else if(secondStage&&event.number===4&&job.id==="tenten"&&isVerifiedStockKonLoadingReceipt(receipts[2])&&typeof loadTentenPacks==="function")load=loadTentenPacks;
-      else if(mode===20&&!advancedStage&&event.total===6&&event.number===4&&job.id==="sai"&&isVerifiedStockKonLoadingReceipt(receipts[2])&&typeof loadSaiPacks==="function")load=loadSaiPacks;
+      else if(mode===20&&!advancedStage&&!bleachFirst&&event.total===6&&event.number===4&&job.id==="sai"&&isVerifiedStockKonLoadingReceipt(receipts[2])&&typeof loadSaiPacks==="function")load=loadSaiPacks;
       else if(mode!==20&&event.total===6&&event.number===4&&job.id==="garra"&&loadGarraPacks&&
         (isVerifiedStockKonLoadingReceipt(receipts[2])||mode===40&&(ownedSaiRecords.has(receipts[2])||(ownedTentenRecords.has(receipts[2])||(ownedShikamaruRecords.has(receipts[2])||ownedSuigetsuRecords.has(receipts[2])||ownedItachiRecords.has(receipts[2])||ownedTsunateRecords.has(receipts[2])||ownedObitoRecords.has(receipts[2])||ownedOrihimeRecords.has(receipts[2]))))))load=loadGarraPacks;
       else {
@@ -421,7 +427,7 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
       fighterDispatched++;
     }
     active=job;
-    const params=job.kind==="map"?{id:job.id,signal:controller.signal}:{id:job.id,seat:job.seat,signal:controller.signal,...((fourthStage||fifthStage||sixthStage||seventhStage||eighthStage)&&job.kind==="fighter"&&job.seat===1?{arcadeFourth:true}:{})};
+    const params=job.kind==="map"?{id:job.id,signal:controller.signal}:{id:job.id,seat:job.seat,signal:controller.signal,...(bleachFirst&&job.kind==="fighter"&&job.seat===1?{mission}:{}),...((fourthStage||fifthStage||sixthStage||seventhStage||eighthStage)&&job.kind==="fighter"&&job.seat===1?{arcadeFourth:true}:{})};
     Promise.resolve().then(()=>controller.signal.aborted?null:load(params))
       .then(packs=>settle(job,packs,false),()=>settle(job,null,true));
     return true;
@@ -444,13 +450,13 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
     if((mode===20||mode===40)&&(!isStockReceiptedLoadingReady(loading)||loading.completedJobs.length!==6||loading.completedReceipts?.length!==6||
       handledJobs.some((job,i)=>job!==loading.completedJobs[i]||receipts[i]!==loading.completedReceipts[i])))return null;
     const [p1,p2,assist1,assist2,map,bgm]=handled;
-    const garra=mode===20?null:assist2,enemySai=mode===20&&!advancedStage?assist2:null,enemyTenten=secondStage?assist2:null,enemyShikamaru=thirdStage?assist2:null,enemySuigetsu=fourthStage?assist2:null,enemyItachi=fifthStage?assist2:null,enemyTsunate=sixthStage?assist2:null,enemyObito=(seventhStage||eighthStage)?assist2:null;
+    const garra=mode===20?null:assist2,enemySai=mode===20&&!advancedStage&&!bleachFirst?assist2:null,enemyOrihime=bleachFirst?assist2:null,enemyTenten=secondStage?assist2:null,enemyShikamaru=thirdStage?assist2:null,enemySuigetsu=fourthStage?assist2:null,enemyItachi=fifthStage?assist2:null,enemyTsunate=sixthStage?assist2:null,enemyObito=(seventhStage||eighthStage)?assist2:null;
     const sai=ownedSaiRecords.has(receipts[2])?assist1:null,tenten=mode===40&&ownedTentenRecords.has(receipts[2])?assist1:null,shikamaru=mode===40&&ownedShikamaruRecords.has(receipts[2])?assist1:null,suigetsu=mode===40&&ownedSuigetsuRecords.has(receipts[2])?assist1:null,itachi=mode===40&&ownedItachiRecords.has(receipts[2])?assist1:null,tsunate=mode===40&&ownedTsunateRecords.has(receipts[2])?assist1:null,obito=mode===40&&ownedObitoRecords.has(receipts[2])?assist1:null,orihime=mode===40&&ownedOrihimeRecords.has(receipts[2])?assist1:null,kon=sai||tenten||shikamaru||suigetsu||itachi||tsunate||obito||orihime?null:assist1;
     if(p1.walk===p2.walk||p1.jump===p2.jump||!validateFighterPacks(loading.fighters[0],p1)||(fourthStage||fifthStage||sixthStage||seventhStage||eighthStage)&&(!isVerifiedOriginalStockAirJumpFx(p1.arcadeJumpFx)||!isOriginalArcadeGroundU(p1.arcadeGroundU)||!isVerifiedOriginalStockIchigoGuard(p1.ichigoGuard))||!validateFighterPacks(loading.fighters[1],p2)||
-      !(orihime?isTrainingOrihimeAssistResources(orihime):obito?isTrainingObitoAssistResources(obito):tsunate?isTrainingTsunateAssistResources(tsunate):itachi?isTrainingItachiAssistResources(itachi):suigetsu?isOriginalSuigetsu(suigetsu):shikamaru?isOriginalShikamaru(shikamaru):tenten?isOriginalTrainingTenten(tenten):sai?isTrainingSaiResources(sai):validateKonPacks(kon))||!(enemyObito?isOriginalArcadeObito(enemyObito):enemyTsunate?isOriginalArcadeTsunate(enemyTsunate):enemyItachi?isOriginalArcadeItachiAssist(enemyItachi):enemySuigetsu?isOriginalArcadeSuigetsu(enemySuigetsu):enemyShikamaru?isOriginalArcadeShikamaru(enemyShikamaru):enemyTenten?isOriginalTenten(enemyTenten):enemySai?isTrainingSaiResources(enemySai):validateGarraPacks(garra))||!mapVerified(map)||
+      !(orihime?isTrainingOrihimeAssistResources(orihime):obito?isTrainingObitoAssistResources(obito):tsunate?isTrainingTsunateAssistResources(tsunate):itachi?isTrainingItachiAssistResources(itachi):suigetsu?isOriginalSuigetsu(suigetsu):shikamaru?isOriginalShikamaru(shikamaru):tenten?isOriginalTrainingTenten(tenten):sai?isTrainingSaiResources(sai):validateKonPacks(kon))||!(enemyOrihime?isOriginalArcadeOrihime(enemyOrihime):enemyObito?isOriginalArcadeObito(enemyObito):enemyTsunate?isOriginalArcadeTsunate(enemyTsunate):enemyItachi?isOriginalArcadeItachiAssist(enemyItachi):enemySuigetsu?isOriginalArcadeSuigetsu(enemySuigetsu):enemyShikamaru?isOriginalArcadeShikamaru(enemyShikamaru):enemyTenten?isOriginalTenten(enemyTenten):enemySai?isTrainingSaiResources(enemySai):validateGarraPacks(garra))||!mapVerified(map)||
       !encounterSoundLineup().every((track,i)=>isVerifiedOriginalFightBgmTrack(bgm[i])&&sameTrack(bgm[i],track)))return null;
     const ownership=[...retained];
-    const granted=Object.freeze({mode,p1,p2,kon,...(sai?{sai}:{}),...(tenten?{tenten}:{}),...(shikamaru?{shikamaru}:{}),...(suigetsu?{suigetsu}:{}),...(itachi?{itachi}:{}),...(tsunate?{tsunate}:{}),...(obito?{obito}:{}),...(orihime?{orihime}:{}),...(enemyObito?{enemyObito,mission}:enemyTsunate?{enemyTsunate,mission}:enemyItachi?{enemyItachi,mission}:enemySuigetsu?{enemySuigetsu,mission}:enemyShikamaru?{enemyShikamaru,mission}:enemyTenten?{enemyTenten,mission}:enemySai?{enemySai,mission}:{garra}),map,bgm,
+    const granted=Object.freeze({mode,p1,p2,kon,...(sai?{sai}:{}),...(tenten?{tenten}:{}),...(shikamaru?{shikamaru}:{}),...(suigetsu?{suigetsu}:{}),...(itachi?{itachi}:{}),...(tsunate?{tsunate}:{}),...(obito?{obito}:{}),...(orihime?{orihime}:{}),...(enemyOrihime?{enemyOrihime,mission}:enemyObito?{enemyObito,mission}:enemyTsunate?{enemyTsunate,mission}:enemyItachi?{enemyItachi,mission}:enemySuigetsu?{enemySuigetsu,mission}:enemyShikamaru?{enemyShikamaru,mission}:enemyTenten?{enemyTenten,mission}:enemySai?{enemySai,mission}:{garra}),map,bgm,
       dispose(){if(ownedBattleResources.delete(granted))for(const pack of ownership)pack.dispose?.();}});
     ownedBattleResources.add(granted);bundleReceipts.set(granted,Object.freeze(receipts.slice()));
     claimed=true;retained.clear();

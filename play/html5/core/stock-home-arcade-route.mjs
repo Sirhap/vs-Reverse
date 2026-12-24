@@ -6,7 +6,7 @@ import {createHomeArcadeContinue} from "./stock-home-arcade-continue.mjs";
 import {createStockCharacterSelectAudio} from "./stock-character-select-audio.mjs";
 import {loadOriginalArcadeTutorial} from "./original-stock-arcade-tutorial.mjs";
 import {createStockArcadeTutorial} from "./stock-arcade-tutorial-preview.mjs";
-import {loadOriginalArcadeMission,createStockSingleArcade,isStockArcadeNarutoFirstStage,isStockArcadeCandidateFirstStage,noteStockArcadeResult,resumeStockArcadeSelection} from "./stock-arcade-mission.mjs";
+import {loadOriginalArcadeMission,createStockSingleArcade,isStockArcadeNarutoFirstStage,isStockArcadeCandidateFirstStage,isStockArcadeBleachFirstStage,noteStockArcadeResult,resumeStockArcadeSelection} from "./stock-arcade-mission.mjs";
 import {isStockArcadeSeriesExit} from "./stock-rematch-time-result-runtime.mjs";
 import {createNativeLoop} from "./native-loop.mjs";
 import {loadStockFighterLife} from "./stock-fighter-life.mjs";
@@ -108,6 +108,7 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
           if(!resources){phase="loading-failed";boundary("首关加载未通过校验，未进入战斗。");return;}
           phase="loaded-boundary";loaded=Object.freeze({jobs:receipts.length,spawn:[resources.map.stage.p1pos,resources.map.stage.p2pos],
             floorCount:resources.map.stage.floors.length,hpRate:mission.hpRate,enemyAttackRate:mission.attackRate});
+          if(isStockArcadeBleachFirstStage(mission)){phase="bleach-first-loaded";boundary("斩魂刀冢首关六项原素材已加载；正常登场与战斗尚未接入，未更换对手。");return;}
           const candidate=isStockArcadeCandidateFirstStage(mission),host=reselect?repeatBattle:getBattle?.();
           if((isContinuedStockForest(mission)||isContinuedStockRooftop(mission)||isContinuedStockWaterfall(mission)||isContinuedStockUchiha(mission)||isContinuedStockHotSprings(mission)||isContinuedStockFiveKage(mission)||isContinuedStockMadara(mission))&&host)return {...host,open:args=>openForest(args,host)};
           if(candidate&&!host){phase="candidate-loaded";boundary("首关角色素材已载入，登场组件未就绪，未进入实战。");return;}
@@ -127,7 +128,7 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
           const pick={...choice,aiLevel:loadStockCpuLevel(()=>globalThis.localStorage),keyMode:1};
           mission=reselect?(reselect.index>=1&&reselect.index<=7?resumeConfirmedForestChoice(reselect,pick):resumeStockArcadeSelection(reselect,pick)):createStockSingleArcade(catalog,pick);phase="mission-boundary";
           if(!mission){phase="loading-failed";boundary("续关选人无效，未重新抽取。");return;}
-          if(isContinuedStockForest(mission)||isContinuedStockRooftop(mission)||isContinuedStockWaterfall(mission)||isContinuedStockUchiha(mission)||isContinuedStockHotSprings(mission)||isContinuedStockFiveKage(mission)||isContinuedStockMadara(mission)||isStockArcadeNarutoFirstStage(mission)||isStockArcadeCandidateFirstStage(mission)){
+          if(isContinuedStockForest(mission)||isContinuedStockRooftop(mission)||isContinuedStockWaterfall(mission)||isContinuedStockUchiha(mission)||isContinuedStockHotSprings(mission)||isContinuedStockFiveKage(mission)||isContinuedStockMadara(mission)||isStockArcadeNarutoFirstStage(mission)||isStockArcadeCandidateFirstStage(mission)||isStockArcadeBleachFirstStage(mission)){
             if(laneLoading){post.prepare();winner.prepare();phase="loading";return mission;}
             phase="loading-failed";boundary("首关加载画面未通过校验，未进入战斗。");return;
           }
