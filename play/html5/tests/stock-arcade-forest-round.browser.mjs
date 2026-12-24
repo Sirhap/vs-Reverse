@@ -1,6 +1,7 @@
 // Isolated component integration, not the default game. Contacts use real strike frames
 // against a fixed in-range standing pair. Life starts at 1000 and every decrement consumes
 // a signed hit. World/animation steps are driven deterministically; the 500ms UI timer is real.
+import {trialHotSpringsTsunate} from "./helpers/arcade-hot-springs-tsunate.mjs";
 import {trialVillageItachiAssist} from "./helpers/arcade-village-itachi-assist.mjs";
 import {trialWaterfallSuigetsu} from "./helpers/arcade-waterfall-suigetsu.mjs";
 import {trialRooftopShikamaru} from "./helpers/arcade-rooftop-shikamaru.mjs";
@@ -15,7 +16,8 @@ await page.evaluate("globalThis.playFirstSeries="+playWinnerSeries.toString());
 await page.evaluate("globalThis.trialRooftopShikamaru="+trialRooftopShikamaru.toString());
 await page.evaluate("globalThis.trialWaterfallSuigetsu="+trialWaterfallSuigetsu.toString());
 await page.evaluate("globalThis.trialVillageItachiAssist="+trialVillageItachiAssist.toString());
-const fifthLevel=Number(process.env.BVN_VILLAGE_ITACHI_LEVEL??0),fifthBad=process.env.BVN_VILLAGE_ITACHI_BAD??"",fourthLevel=Number(process.env.BVN_WATERFALL_SUIGETSU_LEVEL??(fifthLevel?1:0)),fourthBad=process.env.BVN_WATERFALL_SUIGETSU_BAD??"",fourthRival=process.env.BVN_WATERFALL_SUIGETSU_RIVAL??"karin",level=Number(process.env.BVN_ROOFTOP_SHIKAMARU_LEVEL??(fourthLevel?1:0)),bad=process.env.BVN_ROOFTOP_SHIKAMARU_BAD??"",rival=process.env.BVN_ROOFTOP_SHIKAMARU_RIVAL??"temari";
+await page.evaluate("globalThis.trialHotSpringsTsunate="+trialHotSpringsTsunate.toString());
+const sixthLevel=Number(process.env.BVN_HOT_SPRINGS_TSUNATE_LEVEL??0),sixthBad=process.env.BVN_HOT_SPRINGS_TSUNATE_BAD??"",sixthRival=process.env.BVN_HOT_SPRINGS_TSUNATE_RIVAL??"naruto_xianren",fifthLevel=Number(process.env.BVN_VILLAGE_ITACHI_LEVEL??(sixthLevel?1:0)),fifthBad=process.env.BVN_VILLAGE_ITACHI_BAD??"",fourthLevel=Number(process.env.BVN_WATERFALL_SUIGETSU_LEVEL??(fifthLevel?1:0)),fourthBad=process.env.BVN_WATERFALL_SUIGETSU_BAD??"",fourthRival=process.env.BVN_WATERFALL_SUIGETSU_RIVAL??"karin",level=Number(process.env.BVN_ROOFTOP_SHIKAMARU_LEVEL??(fourthLevel?1:0)),bad=process.env.BVN_ROOFTOP_SHIKAMARU_BAD??"",rival=process.env.BVN_ROOFTOP_SHIKAMARU_RIVAL??"temari";
 if(level&&!([1,6].includes(level)))throw Error("Expected original AI level 1 or 6");
 if(!["gaara","temari","killerbee"].includes(rival))throw Error("Expected original rooftop candidate");
 if(bad){
@@ -39,7 +41,13 @@ if(fifthBad){
  let block=false;await page.exposeFunction("blockFifthAsset",()=>{block=true;});
  await page.route("**/assets/"+path,r=>block?r.abort():r.continue());
 }
-const results=await page.evaluate(async ({root,level,bad,rival,fourthLevel,fourthBad,fourthRival,fifthLevel,fifthBad})=>{
+if(sixthBad){
+ const path={fighter:{"naruto_xianren":"stock-naruto-xianren-motion/actor.png",jiraiya:"stock-jiraiya-motion/actor.png",orochimaru:"stock-orochimaru-motion/actor.png"}[sixthRival],actor:"stock-tsunate-assist/actor.png",fly:"ichigo-zhao3-hurt/fly.wav",map:"wenquan/stage.json",bgm:sixthRival==="naruto_xianren"?"fight-bgm/minren.mp3":"fight-bgm/naruto.mp3"}[sixthBad];
+ if(!path||!sixthLevel)throw Error("Expected sixth bad part");
+ let block=false;await page.exposeFunction("blockSixthAsset",()=>{block=true;});
+ await page.route("**/assets/"+path,r=>block?r.abort():r.continue());
+}
+const results=await page.evaluate(async ({root,level,bad,rival,fourthLevel,fourthBad,fourthRival,fifthLevel,fifthBad,sixthLevel,sixthBad,sixthRival})=>{
  const load=n=>import(new URL("core/"+n+".mjs",root)),ok=(v,msg)=>{if(!v)throw Error(msg);};
  const [m,e,k,h,death,rr,local,koApi,fxApi,cardApi,settle,flow,pose,stageApi,paint]=await Promise.all([
  "stock-arcade-mission","original-arcade-candidate-entry","stock-arcade-candidate-strike","stock-arcade-candidate-hurt","stock-normal-j-ko",
@@ -151,7 +159,7 @@ const results=await page.evaluate(async ({root,level,bad,rival,fourthLevel,fourt
 
     if(level){
       if(bad)await globalThis.blockRooftopAsset();
-      if(fourthLevel)rows.push(await globalThis.trialWaterfallSuigetsu({next,loads:lcPack,load,canvas,ctx,roll:{sasuke_xz:0,karin:.5,juggo:.99}[fourthRival],level:fourthLevel,bad:fourthBad,fifthLevel,fifthBad}));
+      if(fourthLevel)rows.push(await globalThis.trialWaterfallSuigetsu({next,loads:lcPack,load,canvas,ctx,roll:{sasuke_xz:0,karin:.5,juggo:.99}[fourthRival],level:fourthLevel,bad:fourthBad,fifthLevel,fifthBad,sixthLevel,sixthBad,sixthRoll:{naruto_xianren:0,jiraiya:.5,orochimaru:.99}[sixthRival]}));
       else rows.push(await globalThis.trialRooftopShikamaru({next,loads:lcPack,load,canvas,ctx,roll,level,bad}));
     }else{
       const pending=wloads.createArcadeWinnerLoading({mission:next,catalog:lcPack});ok(pending.read().state.completed===0&&!pending.takeReady(),"no early third-stage resource ownership");pending.dispose();
@@ -167,5 +175,5 @@ const results=await page.evaluate(async ({root,level,bad,rival,fourthLevel,fourt
   resources.dispose();loader.dispose();first.dispose();
  }
  await ac.close();wpack.dispose();cpack.dispose();ipack.dispose();return rows;
-},{root:url.href,level,bad,rival,fourthLevel,fourthBad,fourthRival,fifthLevel,fifthBad});assert.equal(results.length,level?2:6);console.log(JSON.stringify(results));
+},{root:url.href,level,bad,rival,fourthLevel,fourthBad,fourthRival,fifthLevel,fifthBad,sixthLevel,sixthBad,sixthRival});assert.equal(results.length,level?2:6);console.log(JSON.stringify(results));
 }finally{await browser.close();}
