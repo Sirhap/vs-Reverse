@@ -12,6 +12,7 @@ PIN="3ef0a63e67b47b1ed8bfe469c06ecd6959fab589795fc7a99a7d53d502cebb94"
 OUTER=(65536,0,0,65582,-11,-454)
 GROUPS={
  "motion":({1,*range(10,14),*range(35,60),*range(1403,1446)},{37:39,1415:260}),
+ "air-j":(set(range(70,86)),{75:59}),
  "j1":(set(range(179,192)),{180:105}),
  "chain":({*range(205,226),*range(237,259)},{207:105,239:119,240:73}),
  "j4":(set(range(274,301)),{276:132,277:73}),
@@ -21,6 +22,7 @@ GROUPS={
 NESTED={12:8,25:12,38:4,44:4,553:15,595:4}
 AUDIO={
  39:(11025,8064,0,"55a1a086b0289c2dae66749411e14c1e44fe39d1ac577bbf963aa9660db5e00d","ff030c00000026"),
+ 59:(11025,6345,1661,"e7ab12474157699cb0067a8b3fa65d8bf5d10e8be38f39282ee20e0c48a24e81",None),
  105:(44100,8064,0,"369de2228ca3bf2d5f1da9b046b106a1f4e994dd9a0e7f69eb4846995b720826",None),
  260:(11025,9716,1661,"67d24b097435789d2017af8d7d5f742a12afbd8dec6860372cedc1b6e41f039d",None),
  578:(22050,6336,0,"d585e51aa1f54eea0a0f57414835697e29fc83d5a3c3bb2d15f404cf03f0a4fb","3f0e0e00000001"),
@@ -32,6 +34,7 @@ AUDIO={
  73:(11025,4130,1661,"9921dc3bed9749ee0833699fd3db2bab444be494483dd4cbe69ffd78de8a123b",None),
  1:(11025,6888,1661,"ad04c7b0ff9e7d148802f06d6d088b49efbd0bc10786e5008784231505e392dd",None),
 }
+START_INFO={75:"01f00a0000"}
 ENVELOPES={277:"080100000000914fb950",240:"080100000000914fb950",37:"080100000000e433bd32",1378:"080100000000e433bd32",1388:"0ab8240000010000000007535555"}
 def export(assets,jar,out,group):
  wanted,cues=GROUPS[group];src=assets/"fighter/sasuke_xz.swf";raw=src.read_bytes()
@@ -47,7 +50,7 @@ def export(assets,jar,out,group):
    assert f==480 and b.hex()=="16011900d3001751e0e0df01010100000c000000000018"
    k,b=26,b[:1]+b[2:12]
   if k==15 and f in wanted:
-   assert b[2:]==bytes.fromhex(ENVELOPES.get(f,"00"));actual[f]=W["u16"](b)
+   assert b[2:]==bytes.fromhex(ENVELOPES.get(f,START_INFO.get(f,"00")));actual[f]=W["u16"](b)
   ts.append((k,b));f+=k==1
  assert actual==cues
  states=J["tracked_frames"](ts,wanted);rows={};leaves=set();children={}
@@ -58,7 +61,7 @@ def export(assets,jar,out,group):
    if name:
     if name=="huo":
      assert group=="j5" and 320<=f<=327 and sid==166 and m==(65536,0,0,65536,327,-672);continue
-    assert name in ["AImain","bdmn","k1atm","k2atm","k3atm","k4atm"];assert sid==(6 if name=="AImain" else 5)
+    assert name in ["AImain","bdmn","k1atm","k2atm","k3atm","k4atm","tkatm"];assert sid==(6 if name=="AImain" else 5)
     marks[name]=m;continue
    gain,add=col;assert gain[:3]==(256,256,256) and add==(0,0,0,0) and 0<gain[3]<=256
    if sid in NESTED:
@@ -73,7 +76,7 @@ def export(assets,jar,out,group):
    else:leaves.add(sid)
    paint.append([depth,sid,m[0]/65536,m[3]/65536,m[4]/20,m[5]/20,gain[3]/256])
   assert paint and len(paint)<=3
-  rows[f]={"paint":paint,"body":marks.get("bdmn"),"hit":marks.get("k1atm") or marks.get("k2atm") or marks.get("k3atm") or marks.get("k4atm"),**({"label":label} if label else {})}
+  rows[f]={"paint":paint,"body":marks.get("bdmn"),"hit":marks.get("k1atm") or marks.get("k2atm") or marks.get("k3atm") or marks.get("k4atm") or marks.get("tkatm"),**({"label":label} if label else {})}
  detached={}
  if group=="j5":
   assert all(not r["hit"] and r["body"]==(21529,0,0,89026,-216,-638) for r in rows.values())
@@ -89,6 +92,10 @@ def export(assets,jar,out,group):
      assert m==(0,-65536,65536,0,-140,342);leaves.add(sid);paint.append([sid,*m])
    detached[f]=dict(paint=paint,hit=hit)
   assert [f for f,r in detached.items() if r["hit"]]==[3,4,5,6] and all(not detached[f]["paint"] for f in [15,16,17,18,19])
+ if group=="air-j":
+  assert [f for f,r in rows.items() if r["hit"]]==[76,77]
+  assert all(r["body"]==(21529,0,0,89026,-216,-638) for r in rows.values())
+  assert rows[75]["paint"][1][-1]==.5 and rows[76]["paint"][1][-1]==1 and rows[82]["paint"][1][-1]==.5
  if group=="chain":
   assert [f for f,r in rows.items() if r["hit"]]==[209,210,241,242,243]
   assert all(r["body"]==(21529,0,0,89026,-216,-638) for r in rows.values())
@@ -141,6 +148,8 @@ def export(assets,jar,out,group):
   file=f"sound-{i}.wav";path=out/file
   with wave.open(str(path),"wb") as wav:wav.setparams((1,2,hz,0,"NONE","not compressed"));wav.writeframes(pcm)
   row=dict(path=file,id=i,hz=hz,count=n,sha256=W["sha"](path.read_bytes()),source=digest)
+  if frame in START_INFO:
+   tag=bytes.fromhex(START_INFO[frame]);assert tag[0]==1;row["in44"]=struct.unpack_from("<I",tag,1)[0]
   if frame in ENVELOPES:
    tag=bytes.fromhex(ENVELOPES[frame]);row["envelope"]=list(struct.unpack("<HH",tag[-4:]))
    if tag[0]&2:row["out44"]=struct.unpack_from("<I",tag,1)[0]

@@ -1,6 +1,7 @@
 // Original sasuke_xz #602; separate layered source, not base Sasuke #548 or old form.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object.freeze({
+ "air-j":"21fea191001d08fc0315f6138aca2418ac96070155d78fc102d1a392fb9d5392",
  motion:"8f31aef3ecfc632f558fd8dbb831ce0ae4d481b47a0e960d397e0964ca79ff7b",
  j1:"ff3c39d839ad6e164257fa93a13ff8f402739778e393406408475a0e5d5cba59",
  chain:"72a5eb6e8c4f3033b30bed5b6ea207139eb4c323cfe899f710abdd93d609a016",
@@ -17,6 +18,7 @@ async function load(group,{signal}={}){
   const m=deepFreeze(JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await bytes("manifest.json","application/json",pins[group],64000))));
   if(m.schema!=="sasuke_xz-"+group+"/v1"||m.actor!==602||m.source!=="3ef0a63e67b47b1ed8bfe469c06ecd6959fab589795fc7a99a7d53d502cebb94")throw Error("wrong Susanoo form");
   if(group==="j5"&&(m.birth?.join()!=="320,166,327,-672"||m.removeAt!==18||Object.keys(m.rows).length!==24||Object.keys(m.detached).length!==19))throw Error("wrong J5 authoring");
+  if(group==="air-j"&&(Object.keys(m.rows).length!==16||m.audio[75]?.in44!==2800))throw Error("wrong source air J authoring");
   if(group==="j4"&&(m.sharedSounds?.[277]!==73||Object.keys(m.rows).length!==27))throw Error("wrong J4 authoring");
   if(group==="chain"&&(m.sharedSounds?.[207]!==105||Object.keys(m.rows).length!==43))throw Error("wrong source chain authoring");
   for(const [key,p] of Object.entries({actor:m.atlas,...m.faces})){
@@ -27,7 +29,10 @@ async function load(group,{signal}={}){
    const data=await bytes(p.path,"audio/wav",p.sha256,44+p.count*2),b=await new OfflineAudioContext(1,1,p.hz).decodeAudioData(data.buffer);
    if(b.numberOfChannels!==1||b.sampleRate!==p.hz||b.length!==p.count)throw Error("source sound");
    const key=f==="voice"?f:Number(f);
-   if(p.envelope){
+   if(p.in44!==undefined){
+    const skip=p.in44*p.hz/44100;if(!Number.isInteger(skip)||skip<=0||skip>=p.count||p.envelope)throw Error("source start-sound in point");
+    const trimmed=new AudioBuffer({numberOfChannels:1,sampleRate:p.hz,length:p.count-skip});trimmed.copyToChannel(b.getChannelData(0).subarray(skip),0);sounds.set(key,trimmed);
+   }else if(p.envelope){
     const stereo=new AudioBuffer({numberOfChannels:2,sampleRate:p.hz,length:p.out44===undefined?p.count:p.out44*p.hz/44100}),input=b.getChannelData(0);
     for(const [i,level] of p.envelope.entries()){const dest=stereo.getChannelData(i);for(let n=0;n<dest.length;n++)dest[n]=input[n]*level/32768;}
     sounds.set(key,stereo);
@@ -80,3 +85,4 @@ export const loadOriginalSasukeXzEncounter=o=>load("encounter",o),isOriginalSasu
 export const loadOriginalSasukeXzChain=o=>load("chain",o),isOriginalSasukeXzChain=p=>owned.get(p)==="chain";
 export const loadOriginalSasukeXzJ4=o=>load("j4",o),isOriginalSasukeXzJ4=p=>owned.get(p)==="j4";
 export const loadOriginalSasukeXzJ5=o=>load("j5",o),isOriginalSasukeXzJ5=p=>owned.get(p)==="j5";
+export const loadOriginalSasukeXzAirJ=o=>load("air-j",o),isOriginalSasukeXzAirJ=p=>owned.get(p)==="air-j";
