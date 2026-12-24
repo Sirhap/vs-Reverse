@@ -1,8 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createLocalStockActor} from "../core/local-duel-actors.mjs";
-import {groundedNarutoGroundUTarget} from "../core/stock-ichigo-ground-u-hit.mjs";
-import {enterLocalIchigoGroundU,isStockIchigoGroundUAction} from "../core/stock-ichigo-ground-u.mjs";
+import {beginStockNarutoGroundUFly,stepStockNarutoGroundUFly} from "../core/stock-naruto-ground-u-fly.mjs";
+import {admitIchigoGroundUHit,groundedNarutoGroundUTarget} from "../core/stock-ichigo-ground-u-hit.mjs";
+import {STOCK_ICHIGO_GROUND_U,createStockGroundProjectile,advanceStockGroundProjectile,enterLocalIchigoGroundU,isStockIchigoGroundUAction} from "../core/stock-ichigo-ground-u.mjs";
 import {hasTrainingIchigoGroundU} from "../core/stock-training-world.mjs";
 import {XIANSHI_STAGE as stage} from "../core/xianshi-stage.mjs";
 
@@ -25,7 +26,7 @@ test("only training accepts the source target with full Qi while other collision
   const a={...createLocalStockActor("naruto",{x:600,y:570,facing:-1,slot:"p2"}),qi:300,hpMax:1000};
   assert(groundedNarutoGroundUTarget(a,stage,true,true,true));
   assert.equal(groundedNarutoGroundUTarget(a,stage,true,true,false),null);
-  for(const patch of [{hp:80},{inAir:true},{actionState:10},{canBeHit:false},{hitGap:1},{qi:NaN},{qi:301}]){
+  for(const patch of [{hp:-1},{inAir:true},{actionState:10},{canBeHit:false},{hitGap:1},{qi:NaN},{qi:301}]){
     assert.equal(groundedNarutoGroundUTarget({...a,...patch},stage,true,true,true),null);
   }
 });
@@ -63,4 +64,39 @@ test("the detached training hit may consume a warmed standing hurt body, not col
   assert.equal(groundedNarutoGroundUTarget({...a,cachedBodyFrame:null},stage,true,true,true),null);
   assert.equal(groundedNarutoGroundUTarget({...a,hitGap:1},stage,true,true,true),null);
   assert.equal(groundedNarutoGroundUTarget({...a,qi:0},stage,true,true,false),null);
+});
+
+test("Mode40 low and zero HP use normal living reaction and full authored force, never an ordinary KO",()=>{
+  for(const hp of [80,60,0]){
+    for(const facing of [1,-1]){
+      const owner={...createLocalStockActor("ichigo",{x:500,y:570,facing,slot:"p1"}),qi:300,hpMax:1000};
+      const a={...createLocalStockActor("naruto",{x:500+75*facing,y:570,facing:-facing,slot:"p2"}),hp,hpMax:1000,qi:300};
+      const target=groundedNarutoGroundUTarget(a,stage,true,true,true);
+      assert(target);
+      assert.equal(groundedNarutoGroundUTarget({...a,qi:0},stage,true,true,false),null);
+      const c={mode:40,actionEnabled:true,animation:true,stage};
+      const shot=advanceStockGroundProjectile(createStockGroundProjectile(STOCK_ICHIGO_GROUND_U.projectile,owner,"test-"+hp),c);
+      // Bullet.setHitVO mirrors the local marker, then adds the root offset.
+      assert(Math.abs(shot.x-(owner.x+1+facing*73.7))<1e-8);
+      assert.equal(admitIchigoGroundUHit(shot,target,owner,{...c,mode:22}),null);
+      const result=admitIchigoGroundUHit(shot,target,owner,c);
+      assert(result);
+      assert.deepEqual([result.hit.hpBefore,result.hit.hpAfter,result.hit.hpLost,result.hit.rawDamage],[hp,0,hp,80]);
+      assert.equal(result.hit.kind,"hit");
+      assert.equal(result.hit.hurtVelocity.x,facing*3);
+      assert.equal(result.hit.trainingLivingZero,true);
+      let reaction=beginStockNarutoGroundUFly(target,result.hit);
+      assert(reaction);
+      const seen=new Set();
+      for(let i=0;i<180&&reaction.state.phase!=="idle";i++){
+        assert.equal(reaction.state.hp,0);assert(reaction.state.alive);
+        seen.add(reaction.state.frame);
+        reaction=stepStockNarutoGroundUFly(reaction.state,{animation:i%2===0});
+      }
+      for(const frame of [1046,1061,1070,1079])assert(seen.has(frame));
+      assert.equal(reaction.state.phase,"idle");
+      assert.equal(reaction.state.hp,0);
+      assert(reaction.state.alive);
+    }
+  }
 });

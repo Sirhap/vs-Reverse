@@ -17,6 +17,8 @@ const cityRoute=process.env.BVN_CITY_ROUTE;
 const cityProof=cityRoute?await import("./helpers/training-city-journey.mjs"):null;
 const multiTouch=process.env.BVN_MOB_MULTI==="1";
 const lifecycleTest=process.env.BVN_MOB_LIFECYCLE==="1";
+const uBoundary=process.env.BVN_ICHIGO_U_LOW==="1"?"low":process.env.BVN_ICHIGO_U_REVERSE==="1"?"reverse":null;
+const uBoundaryProof=uBoundary?await import("./helpers/verify-training-ichigo-u-boundaries.mjs"):null;
 const j1UProof=process.env.BVN_ICHIGO_J1_U==="1"?await import("./helpers/verify-training-ichigo-j1-u.mjs"):null;
 const missingIchigoU=process.env.BVN_ICHIGO_U_MISSING==="1";
 const uProof=process.env.BVN_ICHIGO_U==="1"?await import("./helpers/verify-training-ichigo-u.mjs"):null;
@@ -37,6 +39,7 @@ try{
   if(chainProof)await p.addInitScript(chainProof.observeIchigoChain);
   if(uProof)await p.addInitScript(uProof.observeIchigoU);
   if(j1UProof)await p.addInitScript(j1UProof.observeIchigoU);
+  if(uBoundaryProof)await p.addInitScript(uBoundaryProof.observeIchigoU);
   p.on("pageerror",e=>errors.push(e.message));
   await p.addInitScript(()=>{
     const voices=[],proto=AudioBufferSourceNode.prototype,start=proto.start,stop=proto.stop;
@@ -273,6 +276,11 @@ try{
   if(lifecycleTest){
     const {verifyFightLifecycle}=await import("./helpers/verify-training-lifecycle.mjs");
     await verifyFightLifecycle(p,cdp,waitFight,born);assert.deepEqual(errors,[]);
+  }else if(uBoundaryProof){
+    assert(defaultEntry);
+    if(uBoundary==="low")await uBoundaryProof.verifyTrainingIchigoULow({p,waitFight});
+    else await uBoundaryProof.verifyTrainingIchigoUReverse({p,cdp,waitFight,born});
+    assert.deepEqual(errors,[]);
   }else if(j1UProof){
     assert(defaultEntry);await j1UProof.verifyTrainingIchigoJ1U({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(uProof){

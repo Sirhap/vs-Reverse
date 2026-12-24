@@ -41,6 +41,7 @@ export function beginStockNarutoGroundUFly(target,contact){
   const ichigo=isIchigoGroundUHit(contact,target);
   if(!ichigo&&!isStockRukiaGroundUContact(contact))return null;
   const victim=ichigo?contact.victim:contact.target;
+  const livingZero=ichigo&&contact.trainingLivingZero===true&&contact.hpAfter===0;
   if(consumed.has(contact)||!target||
      target.fighterId!=="naruto"||target.actorSymbol!==737||
      target.frame!==victim.frame||target.cachedBodyFrame!==victim.frame||
@@ -48,8 +49,8 @@ export function beginStockNarutoGroundUFly(target,contact){
        (victim.frame===1?target.actionState!==0||target.actionLabel!=="站立":target.actionState!==21||target.actionLabel!=="被打"))||
      target.grounded!==true||target.alive!==true||target.hitGap!==0||target.canBeHit!==true||
      target.y!==XIANSHI_STAGE.playerBottom||target.x!==victim.x||target.y!==victim.y||
-     target.facing!==victim.facing||target.hp!==contact.hpBefore||contact.hpAfter<=0||
-     contact.hpBefore-contact.hpAfter!==(ichigo?contact.rawDamage:100)||contact.hurtVelocity.x!==(ichigo?-3*victim.facing:10*contact.attacker.facing)||contact.hurtVelocity.y!==0)return null;
+     target.facing!==victim.facing||target.hp!==contact.hpBefore||(!livingZero&&contact.hpAfter<=0)||
+     contact.hpBefore-contact.hpAfter!==(livingZero?Math.min(contact.rawDamage,target.hp):ichigo?contact.rawDamage:100)||contact.hurtVelocity.x!==(ichigo?-3*victim.facing:10*contact.attacker.facing)||contact.hurtVelocity.y!==0)return null;
   return startOrdinaryFly(target,contact);
 }
 // Separate exact-contact binding; the established zh1/Ichigo gates above

@@ -38,7 +38,7 @@ export function groundedNarutoGroundUTarget(actor,stage,mainFloor=false,animatio
     // Do not mint an unsupported 100-Qi CPU hit. Mode40 starts with a
     // full 300-Qi human meter and applies the original fighter clamp.
     !Number.isFinite(actor.qi??0)||(actor.qi??0)<0||(!training&&(actor.qi??0)+targetQiDelta>=100)||(training&&(actor.qi??0)>300)||
-    actor.canBeHit===false||actor.hitGap>0||actor.hp<=80||actor.hp>stockFighterHpLimit(actor)||!Number.isFinite(actor.hp))return null;
+    actor.canBeHit===false||actor.hitGap>0||(training?actor.hp<0:actor.hp<=80)||actor.hp>stockFighterHpLimit(actor)||!Number.isFinite(actor.hp))return null;
   // Canonical naruto.swf (73028bff…79ad), #737: F1 and F10–23 all place
   // depth 32 bdmn #9 with the identical fixed matrix (26443,0,0,72356,-245,-416).
   // The shared rectangle is transformed at this callback's post-push position.
@@ -55,13 +55,18 @@ export function admitIchigoGroundUHit(shot,target,owner,c){
   if(!found.contact)return null;
   const {hitVO,hitRect}=found.contact;
   const damage=Math.trunc(hitVO.power*(hitVO.powerRate??1));
-  if(target.hp<=damage)return null; // Fatal fly is not an ordinary living reaction.
+  // GameLogic.checkFighterDie explicitly returns false in Mode40, even
+  // at zero HP. BaseGameSprite.loseHp still clamps raw HP to zero.
+  const trainingLivingZero=c.mode===40&&target.hp<=damage;
+  if(target.hp<=damage&&!trainingLivingZero)return null; // ordinary fatal fly remains separate
+  const hpAfter=Math.max(0,target.hp-damage);
   const hit=Object.freeze({...found.contact,id:hitVO.id,kind:"hit",attacker:"p1",target:"p2",sourceFrame:shot.frame,
     sourceAction:"ground-u",sourceActorFrame:owner.frame,hitType:hitVO.hitType,
     hitCenter:Object.freeze({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),
     victim:Object.freeze({x:target.x,y:target.y,facing:target.facing,pose:target.pose,frame:target.frame,
       cachedBodyFrame:target.cachedBodyFrame,vecX:target.vecX}),
-    hpBefore:target.hp,hpAfter:target.hp-damage,hpLost:damage,rawDamage:damage,
+    hpBefore:target.hp,hpAfter,hpLost:target.hp-hpAfter,rawDamage:damage,
+    ...(trainingLivingZero?{trainingLivingZero:true}:{}),
     hurtVelocity:Object.freeze({x:hitVO.hitx*shot.facing,y:hitVO.hity}),targetQiDelta,
     effect:STOCK_RUKIA_AIR_U_HIT.effect});
   contacts.set(hit,target);
