@@ -13,13 +13,27 @@ else{
   url.searchParams.set("training-kon","original");
   url.searchParams.set("touch-menu","original");
 }
+const missing=process.env.BVN_KON_MISSING;
+const required={actor:"kon-actor/actor.png",audio:"kon-audio/kon-root-62.wav",grant:"kon-owner-buff/grant.png"};
+if(missing)assert(defaultEntry&&Object.hasOwn(required,missing));
 const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
-try{
+async function run(){
   const c=await b.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:"block"});
   await c.route("**/*",r=>new URL(r.request().url()).origin===url.origin?r.continue():r.abort());
+  let blocked=0;
+  if(missing)await c.route("**/assets/"+required[missing],r=>{blocked++;return r.abort();});
   const p=await c.newPage(), errors=[];
   p.on("pageerror",e=>errors.push(e.message));
   await p.addInitScript(()=>{
+    // Observe the original actor cells actually drawn to the duel canvas.
+    const cells=new Set(),draw=CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
+      const result=Reflect.apply(draw,this,[image,...args]);
+      if(this.canvas.id==="duel"&&image.width===187&&image.height===1989&&args.length===8)
+        cells.add(args.slice(0,4).join("/"));
+      return result;
+    };
+    Object.defineProperty(window,"__konCells",{get:()=>[...cells]});
     const voices=[],proto=AudioBufferSourceNode.prototype,start=proto.start,stop=proto.stop;
     const name=n=>{
       const a=n.buffer;if(!a)return null;
@@ -50,8 +64,8 @@ try{
   const read=()=>p.evaluate(()=>({title:window.bvnStockTitleEvidence,select:window.bvnCharacterSelectEvidence,
     battle:window.bvnStockTrainingFightEvidence?.combatAdmission===true,ready:document.querySelector("#duel")?.dataset.renderer,
     audio:window.__bvnTitleAudioProof}));
-  const until=async(fn,label)=>{
-    for(let i=0;i<400;i++){
+  const until=async(fn,label,attempts=400)=>{
+    for(let i=0;i<attempts;i++){
       const w=await read();if(fn(w))return w;
       if(errors.length)throw new Error(errors.join("; "));
       await p.clock.runFor(12);await sleep(8);
@@ -67,7 +81,7 @@ try{
   };
   let idle;
   if(defaultEntry){
-    const settled=await until(w=>w.title?.boot?.button&&Math.abs(w.title.boot.panelY-100)<.01&&w.title.rootFrame===50,"Default Logo/UPDATE did not settle");
+    const settled=await until(w=>w.title?.boot?.button&&Math.abs(w.title.boot.panelY-100)<.01&&w.title.rootFrame===50,"Default Logo/UPDATE did not settle",900);
     const button=settled.title.boot.button;
     await tap(button.x+(button.width??button.w)/2,button.y+(button.height??button.h)/2,22);
     idle=await until(w=>w.title?.titleInput&&w.title.rootFrame===50&&w.title.boot?.phase!==settled.title.boot.phase,"Default UPDATE did not dismiss");
@@ -157,6 +171,15 @@ try{
   assert.deepEqual([loading.select.loading.mode,loading.select.loading.completed,loading.select.selectedMap],
     [40,0,"xianshi"]);
   assert(!loading.battle);
+  if(missing){
+    const failed=await until(w=>w.select?.loading?.phase==="failed","Incomplete Kon package admitted");
+    assert(blocked>0);assert.equal(failed.select.loading.completed,2);
+    assert.deepEqual(failed.select.events.filter(e=>e.type==="load-complete").map(e=>e.job.id),["ichigo","naruto"]);
+    assert(failed.select.events.some(e=>e.type==="load-failed"&&e.job.id==="kon"&&e.job.seat===1));
+    await p.clock.runFor(3500);const later=await read();
+    assert(!later.battle&&!later.audio.some(a=>a[1]==="city-map"||a[1].startsWith("kon-")));
+    assert.deepEqual(errors,[]);console.log(JSON.stringify({missing,completed:2,admitted:false}));return;
+  }
   const readyLoading=await until(w=>w.select.loading?.phase==="ready-boundary"&&w.select.loading.completed===6,
     "Mode40 loading did not report six genuine job callbacks");
   const jobs=readyLoading.select.events.filter(e=>e.type==="load-complete").map(e=>[e.job.kind,e.job.id]);
@@ -247,12 +270,16 @@ try{
   await waitFight(r=>ev(r,"kon-remove")||r?.kon?.frame>=101||r?.kon?.removed===true||
     r?.kon?.frame==null&&r?.tick>buff.last.tick,"F101 original Kon removal not observed");
   const trace=await p.evaluate(()=>window.bvnStockTrainingFightEvidence.rows);
+  const removal=trace.find(r=>ev(r,"kon-remove"));assert(removal);
+  assert.deepEqual([ev(removal,"kon-remove").frame,ev(removal,"kon-remove").parkedFrame,removal.kon.visible],[101,1,false]);
   const from=trace.findIndex(r=>r.tick===spawned.last.tick),to=trace.findIndex(r=>r.tick===refill.last.tick);
   assert(from>=0&&to>from);
   assert.equal(trace.slice(from+1,to+1).filter(r=>r.worldRan).length,120);
   assert(trace.slice(from,to).some(r=>!r.worldRan),"A real Kon cinematic/hitstop did not park admitted callbacks");
   assert(trace.slice(from,to+1).filter(r=>ev(r,"kon-portal")).length<=1);
   assert.equal(trace.flatMap(r=>r.contacts??[]).filter(c=>c.attacker==="kon").length,1);
+  const cells=await p.evaluate(()=>window.__konCells);
+  assert(cells.includes("1/1/30/40")&&cells.includes("1/1701/185/95"),"Original Kon rest and F63 strike were not drawn");
   const konAudio=(await read()).audio.filter(a=>a[0]==="start"&&a[1].startsWith("kon-"));
   assert.deepEqual(konAudio,["kon-portal","kon-blackout","kon-swing1","kon-swing2","kon-type2","kon-portal"]
     .map(cue=>["start",cue,"running"]));
@@ -295,5 +322,6 @@ try{
   assert.deepEqual(errors,[]);
   if(shot)await writeFile(process.env.BVN_TRAINING_KON_SHOT,shot,{flag:"wx"});
   console.log(JSON.stringify({scope:init.scope,mode:40,defaultEntry,verifiedRecallAndExit:defaultEntry,actualTouch:true,settledGap:99,hitFrame:63,
-    targetDamage:10,ownerBuffFrame:69,resetAssistCallbacks:120,assistAfter:100}));
-}finally{await b.close();}
+    targetDamage:10,ownerBuffFrame:69,removalFrame:101,actorCellsDrawn:cells.length,konSoundStarts:konAudio.length,resetAssistCallbacks:120,assistAfter:100}));
+}
+try{await run();}finally{await b.close();}
