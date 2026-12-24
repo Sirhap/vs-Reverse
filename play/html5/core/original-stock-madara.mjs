@@ -1,4 +1,5 @@
 // Ordinary Madara F2 #906: exact non-uniform affine scale, independent child cels, and hidden dash rows.
+import {loadOriginalMadaraGuard,isOriginalMadaraGuard} from "./original-stock-madara-guard.mjs";
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({dash:"762ae473cbd9fa69fb972095ad4f3b867f0cf72c731c819222b38c6f84d517a6",motion:"dbc279bc3fa892d9be60353c29e282194201eaf1afd78cd50ade3708051ecf4b",
  j1:"ee0e91954044b9c184c27f39a9ec3a6a8e94846c65e3864ced0ed6bd11c7215f",
@@ -11,7 +12,7 @@ const transform=(ctx,[a,b,c,d,tx,ty])=>ctx.transform(a/65536,b/65536,c/65536,d/6
 const point=([a,b,c,d,tx,ty],x,y)=>[(a*x+c*y)/65536+tx/20,(b*x+d*y)/65536+ty/20];
 const valid=(x,y,face)=>Number.isFinite(x)&&Number.isFinite(y)&&[1,-1].includes(face);
 async function load(group,{signal}={}){
- const url=new URL("../assets/stock-madara-"+group+"/",import.meta.url),image=new Map(),audio=new Map(),voices=new Map();
+ const url=new URL("../assets/stock-madara-"+group+"/",import.meta.url),image=new Map(),audio=new Map(),voices=new Map();let guard;
  const bytes=async(path,type,limit,pin)=>{
    const raw=await readWinnerAssetBytes(new URL(path,url),type,limit,{signal});
    if(await winnerDigest(raw)!==pin)throw Error("Madara source pin"); return raw;
@@ -34,6 +35,7 @@ async function load(group,{signal}={}){
     map.set(f,stereo);
    }else map.set(f,pcm);
   }
+  if(group==="reactions"){guard=await loadOriginalMadaraGuard({signal});if(!isOriginalMadaraGuard(guard))throw Error("Madara guard resource required");}
   if(signal?.aborted)throw Error("cancelled");
   const row=f=>Number.isInteger(f)&&Object.hasOwn(m.rows,f)?m.rows[f]:null;
   function box(idx,f,x,y,face){
@@ -44,8 +46,9 @@ async function load(group,{signal}={}){
   }
   const pack=Object.freeze({
    face:role=>image.get(role)??null,sound:f=>audio.get(f)??null,voice:key=>voices.get(key==="hurt"||key==="hurtFly"||key==="fly"?"hurt1":key)??null,
-   bodyArea:(f,x,y,face)=>box(1,f,x,y,face),attackArea:(f,x,y,face)=>box(2,f,x,y,face),
+   bodyArea:(f,x,y,face)=>f>=917&&f<=934?guard?.bodyArea(f,x,y,face)??null:box(1,f,x,y,face),attackArea:(f,x,y,face)=>box(2,f,x,y,face),
    draw(ctx,f,x,y,face,childTick=0){
+    if(f>=917&&f<=934)return guard?.draw(ctx,f,x,y,face,childTick)??false;
     const layers=row(f)?.[0],im=image.get("actor");
     if(!layers||!im||!valid(x,y,face)||!Number.isSafeInteger(childTick)||childTick<0)return false;
     ctx.save();
@@ -57,8 +60,8 @@ async function load(group,{signal}={}){
     }finally{ctx.restore();}
     return true;
    },
-   dispose(){if(own.delete(pack)){for(const im of image.values())im.close();image.clear();audio.clear();voices.clear();}}
+   dispose(){if(own.delete(pack)){for(const im of image.values())im.close();image.clear();audio.clear();voices.clear();guard?.dispose();}}
   });
   own.set(pack,group);return pack;
- }catch{for(const im of image.values())im.close();return null;}
+ }catch{for(const im of image.values())im.close();guard?.dispose();return null;}
 }
