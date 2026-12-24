@@ -58,7 +58,7 @@ export function resolveStockVillageBodyPush(a,b,options,entry){
   return push(a,b,options,b);
 }
 export function resolveStockForestBodyPush(a,b,options,entry){
-  if(!isOriginalArcadeSecondFighter(entry,b?.fighterId)||a?.fighterId!=="ichigo"||b.actorSymbol!==({kakashi:642,lee:472,neji:539,temari:505,killerbee:759,gaara:500})[entry.id]||
+  if(!isOriginalArcadeSecondFighter(entry,b?.fighterId)||a?.fighterId!=="ichigo"||b.actorSymbol!==({kakashi:642,lee:472,neji:539,temari:505,killerbee:759,gaara:500,karin:425})[entry.id]||
      a.heavy!==3||b.heavy!==(entry.id==="killerbee"?5:entry.id==="gaara"?4:3))return null;
   return push(a,b,options,b);
 }

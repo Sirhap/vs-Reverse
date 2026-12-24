@@ -14,6 +14,7 @@ const WALK_ROOT_FRAME = 10;
 // MainTimeline.frame2 sets the raw speeds below. Each loop-control frame
 // immediately goes back to F10 and must not be selected as a visible cel.
 export const STOCK_WALK_PROFILES = Object.freeze({
+  karin:Object.freeze({speed:10,sprite:425,walkStart:10,loopFrame:19,footstepFrames:Object.freeze([12])}),
   temari:Object.freeze({speed:9,sprite:505,walkStart:10,loopFrame:23,footstepFrames:Object.freeze([14,20])}),
   killerbee:Object.freeze({speed:11,sprite:759,walkStart:10,loopFrame:17,footstepFrames:Object.freeze([13])}),
   gaara: Object.freeze({speed:8,sprite:500,walkStart:10,loopFrame:23,footstepFrames:Object.freeze([12,18])}),

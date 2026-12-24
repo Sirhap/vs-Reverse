@@ -8,7 +8,8 @@ import {loadOriginalNejiReactions,isOriginalNejiReactions,loadOriginalNejiMotion
 import {loadOriginalGaaraMotion,isOriginalGaaraMotion,loadOriginalGaaraFirstJ,isOriginalGaaraFirstJ,loadOriginalGaaraReactions,isOriginalGaaraReactions} from "./original-stock-gaara.mjs";
 import {loadOriginalTemariEncounter,isOriginalTemariEncounter,loadOriginalTemariMotion,loadOriginalTemariFirstJ,isOriginalTemariMotion,isOriginalTemariFirstJ} from "./original-stock-temari.mjs";
 import {loadOriginalKillerbeeEncounter,isOriginalKillerbeeEncounter,loadOriginalKillerbeeMotion,loadOriginalKillerbeeFirstJ,isOriginalKillerbeeMotion,isOriginalKillerbeeFirstJ} from "./original-stock-killerbee.mjs";
-const defs={gaara:[1084,1173,18,loadOriginalGaaraMotion,loadOriginalGaaraFirstJ,isOriginalGaaraMotion,isOriginalGaaraFirstJ,loadOriginalGaaraReactions,isOriginalGaaraReactions],temari:[1051,1098,18,loadOriginalTemariMotion,loadOriginalTemariFirstJ,isOriginalTemariMotion,isOriginalTemariFirstJ,loadOriginalTemariEncounter,isOriginalTemariEncounter],
+import {loadOriginalKarinMotion,isOriginalKarinMotion,loadOriginalKarinFirstJ,isOriginalKarinFirstJ,loadOriginalKarinReactions,isOriginalKarinReactions} from "./original-stock-karin.mjs";
+const defs={karin:[1076,1135,15,loadOriginalKarinMotion,loadOriginalKarinFirstJ,isOriginalKarinMotion,isOriginalKarinFirstJ,loadOriginalKarinReactions,isOriginalKarinReactions],gaara:[1084,1173,18,loadOriginalGaaraMotion,loadOriginalGaaraFirstJ,isOriginalGaaraMotion,isOriginalGaaraFirstJ,loadOriginalGaaraReactions,isOriginalGaaraReactions],temari:[1051,1098,18,loadOriginalTemariMotion,loadOriginalTemariFirstJ,isOriginalTemariMotion,isOriginalTemariFirstJ,loadOriginalTemariEncounter,isOriginalTemariEncounter],
  killerbee:[1109,1163,21,loadOriginalKillerbeeMotion,loadOriginalKillerbeeFirstJ,isOriginalKillerbeeMotion,isOriginalKillerbeeFirstJ,loadOriginalKillerbeeEncounter,isOriginalKillerbeeEncounter],
  lee:[1078,1139,24,loadOriginalLeeMotion,loadOriginalLeeFirstJ,isOriginalLeeMotion,isOriginalLeeFirstJ,loadOriginalLeeEncounter,isOriginalLeeEncounter],
  kakashi:[1249,1310,12,loadOriginalKakashiMotion,loadOriginalKakashiFirstJ,isOriginalKakashiMotion,isOriginalKakashiFirstJ,loadOriginalKakashiEncounter,isOriginalKakashiEncounter],
@@ -23,6 +24,7 @@ export async function loadOriginalArcadeSecondFighter({id,seat,signal}={}){
  const p=Object.freeze({id,start,idle,idleFrames,movement:move,firstJ:j,reactions,steps,dash,face:r=>move.face(r),body:a=>move.bodyArea(a.frame,a.x,a.y,a.facing),
    sounds:frame=>id==="neji"||id==="gaara"?move.sounds(frame):[move.sound(frame)].filter(Boolean),
    draw(ctx,a){if(!owned.has(p))return false;const infant=a.frame===1?a.child:id==="neji"||id==="gaara"?(move.introPose(a.frame-start)?.child??0):
+       id==="karin"&&a.frame>=1110&&a.frame<1135?(a.frame-1110+1)%15+1:
        id==="temari"&&a.frame>=1088&&a.frame<1098?(a.frame-1088+1)%18+1:
        id==="killerbee"&&a.frame>=1157&&a.frame<1163?(a.frame-1157+1)%21+1:0;
      return move.draw(ctx,a.frame,a.x,a.y,a.facing,id==="neji"||id==="gaara"?infant:Math.max(0,infant-1));},

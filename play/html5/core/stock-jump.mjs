@@ -10,6 +10,9 @@ export const STOCK_JUMP_FRAMES = Object.freeze({
   idle: 1, windup: 54, launch: 59, midair: 64, fall: 69, land: 74, landIdleCallback: 79,
 });
 export const STOCK_JUMP_PROFILES = Object.freeze({
+  karin:Object.freeze({symbolId:425,speed:10,jumpPower:15,jumpCapacity:2,frames:Object.freeze({
+    idle:1,windup:49,launch:54,midair:59,fall:64,land:69,landIdleCallback:74,
+  })}),
   temari:Object.freeze({symbolId:505,speed:9,jumpPower:15,jumpCapacity:2,frames:Object.freeze({
     idle:1,windup:46,launch:51,midair:56,fall:61,land:66,landIdleCallback:71,
   })}),

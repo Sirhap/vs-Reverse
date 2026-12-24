@@ -39,11 +39,11 @@ export async function loadOriginalFightBgmTrack(track){
       channels:buffer.numberOfChannels,frames:buffer.length,dispose(){audio.delete(pack);}});
     audio.set(pack,buffer);return pack;
   }
-  if(!(Object.hasOwn(rows,track?.id)||narutoTrackRivals.has(track?.id))||root.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||
+  if(!(Object.hasOwn(rows,track?.id)||narutoTrackRivals.has(track?.id)||track?.id==="karin")||root.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||
       !globalThis.OfflineAudioContext)return unavailable;
-  const {id,url,rate}=track, source=narutoTrackRivals.has(id)?rows.sakura:rows[id];
+  const {id,url,rate}=track, source=id==="karin"?rows.sasuke:narutoTrackRivals.has(id)?rows.sakura:rows[id];
   const sampleRate=source.sampleRate??16000;
-  if(url!==`assets/bgm/${source.file}`||rate!==(source.rate??1))return unavailable;
+  if(url!==`assets/bgm/${source.file}`||rate!==(id==="karin"?.8:source.rate??1))return unavailable;
   try{
     const data=await readWinnerAssetBytes(new URL(source.file,root),"audio/mpeg",source.bytes);
     if(data.length!==source.bytes||await winnerDigest(data)!==source.sha)return unavailable;
