@@ -1,0 +1,63 @@
+// #952 original ordinary I, not #499/F543 and not transformed W+I or S+I.
+import {isStockRukiaShikaiHost} from "./stock-rukia-shikai-host.mjs";
+import {isStockRukiaMode40ShikaiBishaPair} from "./stock-rukia-naruto-practice.mjs";
+import {isStockRukiaPushForOwner} from "./stock-rukia-body-pair.mjs";
+import {XIANSHI_STAGE as stage} from "./xianshi-stage.mjs";
+import {stockSecondJWorldRect,stockSecondJIntersection,readNarutoSecondJTargetBody} from "./stock-second-j.mjs";
+import {STOCK_RUKIA_AIR_U_HIT} from "./stock-rukia-air-u-contact.mjs";
+const f=Object.freeze,states=new WeakSet(),hits=new WeakMap(),used=new WeakSet();
+const marker=(sx,sy,x,y)=>f({x:(x-11)/20,y:(y-474)/20,width:1319*sx/65536/20,height:810*sy/65536/20});
+const body1=marker(21528,72356,-316,-616),body2=marker(21528,72356,-176,-351);
+const attack=[marker(125815,134408,434,-998),marker(191804,134408,559,-1108),marker(452699,134408,468,-1108)];
+const hitVO=f({id:"bs",power:280,hitType:5,hitx:15,hity:0,hurtTime:0,hurtType:1,isBreakDef:false});
+const seal=s=>{states.add(s);return f(s);},ev=(type,frame,more={})=>f({type,frame,...more}),finish=(s,e)=>f({state:seal(s),receipt:f({sourceFrame:s.frame,events:f(e)})});
+const decay=(v,d)=>Math.sign(v)*Math.max(0,Math.abs(v)-d);
+export const isStockRukiaShikaiGroundBisha=s=>states.has(s)&&s.phase==="shikai-bisha";
+export const isStockRukiaShikaiGroundBishaReturn=s=>states.has(s)&&s.phase==="return";
+export function readStockRukiaShikaiGroundBishaBody(s){
+ if(!isStockRukiaShikaiGroundBisha(s)||!s.bodyWarm)return null;
+ const r=stockSecondJWorldRect(s.frame<596?body1:body2,s);return f({x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top});
+}
+export function pushStockRukiaShikaiGroundBisha(s,push){return isStockRukiaShikaiGroundBisha(s)&&isStockRukiaPushForOwner(push,s)?seal({...s,x:push.xA}):null;}
+function animate(s,e){
+ ++s.frame;s.bodyWarm=s.frame<596||s.frame>=645;
+ if(s.frame===597){s.casterOnly=true;e.push(ev("bisha-start",597,{sound:8,face:"bsface2",focusOne:false}));}
+ if(s.frame===604)e.push(ev("swing",604,{sound:284}));
+ if(s.frame===641){s.casterOnly=false;e.push(ev("bisha-end",641));}
+ if(s.frame===642)s.vecX=-9*s.facing;
+ if(s.frame===645)s.dampingX=.45;
+ if(s.frame===646)e.push(ev("swing",646,{sound:285}),ev("shine",646,{color:2679032}));
+ if(s.frame===647)e.push(ev("swing",647,{sound:82}));
+ if(s.frame===661)s.actionState=40;
+ if(s.frame===673){Object.assign(s,{phase:"return",pose:"idle",actionLabel:"站立",actionState:0,bodyWarm:false,vecX:0,dampingX:0});e.push(ev("shikai-bisha-end",673));}
+}
+export function pollStockRukiaShikaiGroundBisha(a,held={},opts={}){
+ const {enabled=true,animation=false,constrainedX,speedPlus=.5,qi}=opts;
+ if(!isStockRukiaShikaiHost(a)||!["idle","walk"].includes(a.phase)||a.casterOnly||a.y!==stage.playerBottom||!enabled||held.super!==true||
+  ["up","down","jump","attack","skill","dash","assist"].some(k=>held[k])||!Number.isFinite(qi)||qi<100||qi>300||!Number.isFinite(constrainedX??a.x)||!Number.isFinite(speedPlus)||speedPlus<=0)return null;
+ const s={...a,x:(constrainedX??a.x)+(a.vecX+a.vec2X)*speedPlus,vec2X:decay(a.vec2X,.9*speedPlus/.5),vecX:0,vecY:0,dampingX:0,
+  phase:"shikai-bisha",pose:"shikai-bisha",frame:593,actionLabel:"必杀",actionState:12,bodyWarm:false,idleChildFrame:null,qi:qi-100};
+ const e=[ev("shikai-bisha-request",593,{qiBefore:qi,qiAfter:s.qi})];if(animation)animate(s,e);return finish(s,e);
+}
+export function stepStockRukiaShikaiGroundBisha(a,{animation=false,constrainedX,speedPlus=.5,worldRan=true}={}){
+ if(!isStockRukiaShikaiGroundBisha(a))throw TypeError("Expected signed transformed normal I");
+ if(!worldRan&&!a.casterOnly)return f({state:a,receipt:null});
+ const s=a.casterOnly?{...a}:{...a,x:(constrainedX??a.x)+(a.vecX+a.vec2X)*speedPlus,vecX:decay(a.vecX,a.dampingX*speedPlus/.5),vec2X:decay(a.vec2X,.9*speedPlus/.5)};
+ const e=[];if(animation)animate(s,e);return finish(s,e);
+}
+export const isStockRukiaShikaiGroundBishaHit=(c,v)=>hits.has(c)&&(v===undefined||hits.get(c)?.v===v);
+export function applyStockRukiaShikaiBishaRecoil(a,c){
+ const h=hits.get(c);if(h?.a!==a||used.has(c)||!h.wall)return a;
+ used.add(c);return seal({...a,vec2X:-20*a.facing,damping2X:.9});
+}
+export function resolveStockRukiaShikaiGroundBishaHit({attacker:a,victim:v,animationTick,opposingPair,counterContact}={}){
+ const p=isStockRukiaShikaiGroundBisha(a)&&!a.casterOnly&&a.frame>=647&&a.frame<=652?attack[Math.floor((a.frame-647)/2)]:null;
+ if(!p||animationTick!==true||opposingPair!==true||counterContact!==false||v?.fighterId!=="naruto"||v.actorSymbol!==737||v.alive!==true||v.cachedBodyFrame!==v.frame||v.hitGap!==0||v.canBeHit!==true||v.allowLoseHP!==true||
+  v.defending!==false||v.steel!==false||v.hurtOverride!==false||v.defenseRate!==1||v.flatDefense!==0||v.hpMax!==1000||!Number.isFinite(v.hp)||v.hp<0||v.hp>1000||(v.hp<=280&&!isStockRukiaMode40ShikaiBishaPair(a,v))||
+  v.inAir||v.grounded!==true||v.y!==stage.playerBottom||!(v.frame===1&&v.actionState===0&&v.actionLabel==="站立"))return null;
+ const attackRect=f(stockSecondJWorldRect(p,a)),bodyRect=f(stockSecondJWorldRect(readNarutoSecondJTargetBody(v.frame),v)),hitRect=stockSecondJIntersection(attackRect,bodyRect);
+ if(!hitRect)return null;
+ const c=f({kind:"hit",sourceFrame:a.frame,victimFrame:v.frame,hitVO,hitType:5,rawDamage:280,hpBefore:v.hp,hpAfter:Math.max(0,v.hp-280),hpLost:Math.min(v.hp,280),attackRect,bodyRect,hitRect,
+  hitCenter:f({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),effect:STOCK_RUKIA_AIR_U_HIT.effect,hurtVelocity:f({x:15*a.facing,y:0}),ownerQiDelta:0,targetQiDelta:20});
+ hits.set(c,{a,v,wall:v.isTouchSide===true&&Math.abs(a.x-v.x)<100});return c;
+}
