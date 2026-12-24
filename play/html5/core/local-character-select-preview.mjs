@@ -15,7 +15,7 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
   let sourceEvents=[], paint=null, mouseSlot=-1, touch=null;
   let stage="fighter", fighterChoices=null, assistChoices=null, mapConfirmButton=null, mapConfirmAt=null;
   if(mapConfirmLabel)signal.addEventListener("abort",()=>mapConfirmButton?.remove(),{once:true});
-  const admitChoice=canConfirmSelection?choice=>canConfirmSelection({...choice,stage,fighters:fighterChoices,assists:assistChoices}):undefined;
+  const admitChoice=canConfirmSelection?choice=>canConfirmSelection({...choice,stage,fighters:fighterChoices??(stage==="fighter"?board.seats.map(s=>s.lockedId):null),assists:assistChoices}):undefined;
   let transfer=loading?.transfer.createStockSelectionLoadingTransfer(mode)??null;
   let mapBeforeConfirm=null,transferBeforeConfirm=null,mapLoadFailed=false;
   let loadingState=null, loadingFrame=1, transferRows=[], transferSignature="";

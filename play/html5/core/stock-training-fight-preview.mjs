@@ -37,21 +37,25 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
   function open({canvas,ctx,resources,loadingReceipts,transfer,buildRequest,paintTransition,onBuilt}){
     if(disposed||active||buildRequest?.resources!==resources||transfer?.overlay.frame!==26||
        !script.isStockTrainingBattleBuildRequest(buildRequest))return false;
+    const sasuke=resources.p2.candidate?.id==="sasuke"?resources.p2.candidate:null;
+    const useNarutoGuard=narutoGuard&&!sasuke;
+    const useNarutoJumpPack=sasuke?null:narutoJumpPack;
     const sai=resources.sai?createTrainingSaiMedia(resources,{getSfxGain,narutoFx}):null;
     const tenten=resources.tenten?createTrainingTentenMedia(resources,{getSfxGain}):null;
     const fzPainter=tenten?assistHud?.tentenPainter?.(resources.tenten):sai?assistHud?.saiPainter?.(resources.sai.speed):assistHud?.painter;
-    const paintHud=sai||tenten?createStockMode40HudPainter(hudPack,fzPainter):basePaintHud;
+    const paintHud=sai||tenten||sasuke?createStockMode40HudPainter(hudPack,fzPainter,sasuke):basePaintHud;
+    if(sasuke&&!paintHud)return false;
     if(resources.sai&&(!sai||!fzPainter||!paintHud))return false;
     if(resources.tenten&&(!tenten||!fzPainter||!paintHud))return false;
-    const konPainter=!sai&&!tenten&&kon?kon.paint(resources.kon):null;
-    const garraPainter=garra?.paint(resources.garra)??null;
-    if((kon&&!konPainter&&!sai&&!tenten)||(garra&&!garraPainter)||sequentialAssists!==Boolean(konPainter&&garraPainter))return false;
-    const guardArt=narutoGuard?resources.p2.guard:null;
-    if(narutoGuard&&!isVerifiedOriginalNarutoGuardPack(guardArt))return false;
+    const konPainter=!sasuke&&!sai&&!tenten&&kon?kon.paint(resources.kon):null;
+    const garraPainter=sasuke?null:garra?.paint(resources.garra)??null;
+    if(!sasuke&&((kon&&!konPainter&&!sai&&!tenten)||(garra&&!garraPainter)||sequentialAssists!==Boolean(konPainter&&garraPainter)))return false;
+    const guardArt=useNarutoGuard?resources.p2.guard:null;
+    if(useNarutoGuard&&!isVerifiedOriginalNarutoGuardPack(guardArt))return false;
     const opening=createStockTrainingWorld({resources,loadingReceipts,
       allowKon:!!konPainter&&!sequentialAssists,allowGarra:!!garraPainter&&!sequentialAssists,
-      allowSequentialAssists:sequentialAssists,allowNarutoGuard:narutoGuard,
-      groundDashSeat:groundDash?.seat,allowGroundDashCross:groundDash?.cross===true,dashPack:groundDash?.art,narutoJumpPack});
+      allowSequentialAssists:!sasuke&&sequentialAssists,allowNarutoGuard:useNarutoGuard,
+      groundDashSeat:groundDash?.seat,allowGroundDashCross:groundDash?.cross===true,dashPack:groundDash?.art,narutoJumpPack:useNarutoJumpPack});
     if(!opening)return false;
     let {state}=opening;
     let sceneTransfer=script.completeStockTrainingBattleBuild(transfer,buildRequest).state;
@@ -81,6 +85,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const breakFrame=guardArt?age=>readOriginalGarraEffectFrame(resources.garra.effects,"hit-type5",age):null;
     const a1=createFirstJAudio(guardArt?{...ichigoFx.audio,...guardArt.audio,break:getOriginalGarraHitAudioBuffer(resources.garra.hitAudio)}:ichigoFx.audio,targets,tenten?["KeyJ","KeyO"]:["KeyJ"],{getSfxGain});
     const a2=createFirstJAudio(narutoFx.audio,targets,["Numpad1"],{getSfxGain});
+    const sasukeVoice=sasuke?createLocalRoundAudio({50:sasuke.firstJ.sound(50),53:sasuke.firstJ.sound(53)},[50,53],{getSfxGain}):null;
     const fx1=createFirstJFx({frames:ichigoFx.frames,atlas:ichigoFx.atlas,play:a1.play,
       guardFrames:guardArt?.layout.contact,guardAtlas:guardArt?.images.contact,guardBreakFrame:breakFrame});
     const fx2=createFirstJFx({frames:narutoFx.frames,atlas:narutoFx.atlas,play:a2.play,hitType:2});
@@ -94,11 +99,12 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const touch=bindSampledTouchControls(controls,{enabled,bufferTaps:false});
     const input=bindLocalDuelInput(window,{touch,enabled,p1Assist:!!(konPainter||sai||tenten),p2Assist:!!garraPainter,p1Skill:!!groundUPaint,dashSeat});
     const lifecycle=new AbortController();
+    if(sasukeVoice)for(const [target,type] of targets)target.addEventListener(type,e=>{if(e.isTrusted)sasukeVoice.unlock();},{signal:lifecycle.signal});
     if(groundUAudio)for(const [target,type] of targets)target.addEventListener(type,event=>{
       if(event.isTrusted)groundUAudio.unlock();},{signal:lifecycle.signal});
     const dashReceipts=new WeakSet();
-    const jumpAudio=narutoJumpPack?createLocalRoundAudio(narutoJumpPack.audio,[7,17],{getSfxGain}):null;
-    const jumpFx=jumpAudio?createStockGroundJumpFx(narutoJumpPack,jumpAudio):null;
+    const jumpAudio=useNarutoJumpPack?createLocalRoundAudio(useNarutoJumpPack.audio,[7,17],{getSfxGain}):null;
+    const jumpFx=jumpAudio?createStockGroundJumpFx(useNarutoJumpPack,jumpAudio):null;
     if(jumpAudio)for(const [target,type] of targets)
       target.addEventListener(type,event=>{if(event.isTrusted)jumpAudio.unlock();},{signal:lifecycle.signal});
     const dashAudio=groundDash?createLocalRoundAudio(groundDash.effects.audio,[18],{getSfxGain}):null;
@@ -135,6 +141,13 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
         if(dashShadowPainter&&dashShadow)dashShadowPainter.draw(world,dashShadow.read());
         for(const actor of [state.battle.p1,state.battle.p2]){
           if(groundUPaint?.drawActor(world,actor))continue;
+          if(actor.id==="sasuke"&&sasuke){
+            const x=actor.renderX??actor.x,y=actor.renderY??actor.y;
+            const drawn=actor.active==="sasuke-j"?sasuke.firstJ.draw(world,actor.frame,x,y,actor.facing):
+              actor.active==="sasuke-hurt"?sasuke.actor.draw(world,actor.frame,x,y,actor.facing):
+              sasuke.movement.draw(world,actor.frame,actor.frame===1?actor.idleFrame:actor.move.evidence.childFrame??0,x,y,actor.facing);
+            if(!drawn)throw Error("Missing authenticated Sasuke frame "+actor.frame);continue;
+          }
           const {id,timeline,visualFrame,childFrame=0,facing}=localStockDrawable(actor);
           const p=byId[id];
           const reciprocal=(id==="naruto"&&timeline==="attack")||(id==="ichigo"&&timeline==="hurt");
@@ -173,7 +186,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       pauseController?.setPaintedRows((confirmPaint??pausePaint)?.rows??[]);
     }
     const mark=(actor,key)=>freeze({id:actor.id,x:actor.x,y:actor.y,hp:actor.hp,qi:actor.qi,fzqi:actor.fzqi,
-      ...(sai||tenten?{pose:actor.pose,active:actor.active,vecX:actor.vecX,vecY:actor.vecY}:{}),frame:actor.frame,admitted:actor.attackEvent,actionState:actor.actionState,facing:actor.facing,
+      ...(sai||tenten||sasuke?{pose:actor.pose,active:actor.active,vecX:actor.vecX,vecY:actor.vecY}:{}),frame:actor.frame,admitted:actor.attackEvent,actionState:actor.actionState,facing:actor.facing,
       ...(narutoGuard?{down:key?.down===true,guarding:actor.defenseActive===true,energy:actor.energy,energyCooldown:actor.energyCooldown??0}:{}),
       ...(groundDash?{dashHeld:key?.dash===true,energy:actor.energy,energyCooldown:actor.energyCooldown??0,
         energyOverLoad:actor.energyOverLoad===true,active:actor.active,vecX:actor.vecX}:{}),
@@ -253,7 +266,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
         // Both authors' timeline swings run during actor animation, before
         // GameMainLogicCtrler checks either member of the opposing pair.
         if(next.receipt.worldRan&&[131,148].includes(state.battle.p1.swingFrame))a1.play("swing");
-        if(next.receipt.worldRan&&state.battle.p2.swingFrame===132)a2.play("swing");
+        if(!sasuke&&next.receipt.worldRan&&state.battle.p2.swingFrame===132)a2.play("swing");
         fx1.advance({animation,contact:next.receipt.contacts.find(c=>c.attacker==="p1"||c.attacker==="tenten")});
         fx2.advance({animation,contact:next.receipt.contacts.find(c=>c.attacker==="p2")});
       }
@@ -264,6 +277,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       }
       if(!blocked&&sai)sai.consume(next.receipt.sai);
       if(!blocked&&tenten)tenten.consume(next.receipt.tenten);
+      if(!blocked&&sasukeVoice&&next.receipt.worldRan&&animation&&state.battle.p2.sasukeJ?.soundId)sasukeVoice.play(state.battle.p2.sasukeJ.soundId);
       if(!blocked&&next.receipt.garra)garraVoice?.consume(next.receipt.garra);
       record(next.receipt,keys);
     },onPaint:draw,onResetInput:input.reset});
@@ -274,7 +288,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       assist=controls.querySelector('[data-key="KeyO"]'),assist2=controls.querySelector('[data-key="Numpad6"]');
     active={dispose(){lifecycle.abort();input.teardown();touch.teardown();loop.pause();a1.destroy();a2.destroy();groundUAudio?.destroy();if(skill)skill.hidden=true;
       jumpFx?.clear();jumpAudio?.destroy();dashControls?.dispose();dashFx?.clear();dashShadow?.clear();dashShadowPainter?.dispose?.();dashAudio?.destroy();
-      sai?.dispose();tenten?.dispose();pauseController?.dispose();if(!returned)pauseAudio?.destroy();konVoice?.dispose({preserveTails:false});garraVoice?.dispose({preserveTails:false});
+      sai?.dispose();tenten?.dispose();sasukeVoice?.destroy();pauseController?.dispose();if(!returned)pauseAudio?.destroy();konVoice?.dispose({preserveTails:false});garraVoice?.dispose({preserveTails:false});
       if(pauseToggle)pauseToggle.hidden=true;
       controls.removeAttribute("data-training-paused");canvas.removeAttribute("data-practice-pause");
       resources.dispose();controls.hidden=true;guard.hidden=false;attack.hidden=true;if(assist)assist.hidden=true;if(assist2)assist2.hidden=true;
@@ -282,7 +296,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     record(opening.receipt);draw();
     onBuilt();
     mapMusic=music.startMap(resources.bgm[2])?resources.bgm[2].url.split("/").at(-1).slice(0,-4):null;
-    controls.hidden=false;if(skill)skill.hidden=!groundUPaint;guard.hidden=!narutoGuard;attack.hidden=false;if(assist)assist.hidden=!(konPainter||sai||tenten);if(assist2)assist2.hidden=!garraPainter;
+    controls.hidden=false;if(skill)skill.hidden=!groundUPaint;guard.hidden=!useNarutoGuard;attack.hidden=false;if(assist)assist.hidden=!(konPainter||sai||tenten);if(assist2)assist2.hidden=!garraPainter;
     if(pauseToggle){pauseToggle.hidden=false;canvas.dataset.practicePause="training";}
     canvas.setAttribute("aria-label","BVN 3.3 原版练习对战");
     const generation=publishStockEvidenceGeneration(window,"bvnStockTrainingFightEvidence",()=>freeze({

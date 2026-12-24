@@ -1,3 +1,4 @@
+import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
 // Stable source BVN 3.3 top HP/timer and bottom Qi. The caller owns UI
 // callback cadence, root screen-space shake, and final stage/shine layering.
 import {isVerifiedOriginalBattleHud,ORIGINAL_BATTLE_HUD_MANIFEST_SHA256} from "./original-battle-hud.mjs";
@@ -49,16 +50,18 @@ export function createStockPracticeHudPainter(base,portrait){
 }
 
 // Native Mode40 fixture only: both authentic portraits are already in base.
-export function createStockMode40HudPainter(base,assists=null){
-  return createHudPainter(base,null,mode40Roles,assists);
+export function createStockMode40HudPainter(base,assists=null,candidate=null){
+  if(candidate&&!isOriginalArcadeCandidateEntry(candidate,"sasuke"))return null;
+  return createHudPainter(base,null,mode40Roles,assists,candidate);
 }
 
-function createHudPainter(base,portrait,roles,assists=null){
+function createHudPainter(base,portrait,roles,assists=null,candidate=null){
   if(!isVerifiedOriginalBattleHud(base)||typeof globalThis.OffscreenCanvas!=="function")return null;
   const mode40=roles===mode40Roles;
+  if(candidate)roles=["ichigo","sasuke"];
   const {layout}=base.manifest,{health,portraits,timer,qi}=layout;
   const byId=new Map(base.manifest.assets.map(asset=>[asset.id,asset]));
-  const available=()=>isVerifiedOriginalBattleHud(base)&&(mode40||isVerifiedOriginalStockRukiaHudPortrait(portrait));
+  const available=()=>isVerifiedOriginalBattleHud(base)&&(mode40||isVerifiedOriginalStockRukiaHudPortrait(portrait))&&(!candidate||isOriginalArcadeCandidateEntry(candidate,"sasuke"));
   const preferred=byId.get("portrait-naruto"),ichigo=byId.get("portrait-ichigo");
   if(layout.screen.width!==800||layout.screen.height!==600||layout.stableHpbarFrame!==25||
     qi.stableFrame!==15||preferred?.width!==102||preferred?.height!==64||
@@ -74,7 +77,7 @@ function createHudPainter(base,portrait,roles,assists=null){
       ctx.imageSmoothingEnabled=false;
       const back=byId.get("portrait-back"),mask=byId.get("portrait-mask");
       ctx.drawImage(base.images["portrait-back"],back.origin.x+portraitShift,back.origin.y+portraitShift);
-      ctx.drawImage(role==="rukia"?portrait.image:base.images["portrait-"+role],portraitShift,portraitShift);
+      ctx.drawImage(role==="sasuke"?candidate.face("bar"):role==="rukia"?portrait.image:base.images["portrait-"+role],portraitShift,portraitShift);
       ctx.globalCompositeOperation=color.mask;
       ctx.drawImage(base.images["portrait-mask"],mask.origin.x+portraitShift,mask.origin.y+portraitShift);
       portraitsByRole.set(role,canvas);
