@@ -54,15 +54,15 @@ function boundedHomeSelection(modeLabel,mapConfirmLabel,{rukia=false,training=fa
     enableStockRandom:true,mapConfirmLabel,
     canConfirmSelection({stage,seat,id,fighters,assists}){
       if(training&&stage==="fighter"&&seat===2&&fighters?.[0]==="ichigo"&&["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz"].includes(id))return true;
-      if(training&&stage==="assist"&&seat===1&&fighters?.[0]==="ichigo"&&!["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz"].includes(fighters?.[1])&&["sai","tenten","shikamaru"].includes(id))return true;
-      if(training&&stage==="map"&&!["sai","tenten","shikamaru"].includes(assists?.[0])&&["liuhunjie","muyecun","jianchang","senlin","louding","pubu"].includes(id)&&fighters?.[0]==="ichigo"&&!["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz"].includes(fighters?.[1]))return true;
+      if(training&&stage==="assist"&&seat===1&&fighters?.[0]==="ichigo"&&!["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz"].includes(fighters?.[1])&&["sai","tenten","shikamaru","suigetsu"].includes(id))return true;
+      if(training&&stage==="map"&&!["sai","tenten","shikamaru","suigetsu"].includes(assists?.[0])&&["liuhunjie","muyecun","jianchang","senlin","louding","pubu"].includes(id)&&fighters?.[0]==="ichigo"&&!["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz"].includes(fighters?.[1]))return true;
       return typeof id==="string"&&id===HOME_PREVIEW_LINEUP[stage]?.[seat-1]||
         rukia&&stage==="fighter"&&seat===1&&id==="rukia";
     },
     onUnsupportedSelection({stage,seat,fighters,assists,randomTile,poolHasSupported,previewId,name}){
       const required=training&&stage==="fighter"&&seat===2&&fighters?.[0]==="ichigo"?"鸣人、佐助、李洛克、宁次、卡卡西、小樱、手鞠、奇拉比、我爱罗、香磷或须佐能乎佐助":rukia&&stage==="fighter"&&seat===1?"一护或露琪亚（义骸）":
         training&&stage==="assist"&&seat===1&&fighters?.[0]==="ichigo"&&!["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz"].includes(fighters?.[1])?"魂、佐井或天天":
-        training&&stage==="map"&&fighters?.[0]==="ichigo"&&!["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz"].includes(fighters?.[1])&&!["sai","tenten","shikamaru"].includes(assists?.[0])?"现世、流魂街、木叶村、斩魂刀冢、森林、楼顶或火影瀑布":HOME_PREVIEW_LABELS[stage]?.[seat-1];
+        training&&stage==="map"&&fighters?.[0]==="ichigo"&&!["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz"].includes(fighters?.[1])&&!["sai","tenten","shikamaru","suigetsu"].includes(assists?.[0])?"现世、流魂街、木叶村、斩魂刀冢、森林、楼顶或火影瀑布":HOME_PREVIEW_LABELS[stage]?.[seat-1];
       if(stage==="map"&&previewId==="random"){showCpuNotice(`随机抽到「${name}」，此地图在当前对局尚不能入场。可再抽一次，或用箭头选${required}。`);return;}
       if(randomTile&&poolHasSupported===false){showCpuNotice(`这个随机分类没有可入场的${stage==="fighter"?"角色":"援助"}。仍可浏览，${modeLabel}请选择${required}。`);return;}
       showCpuNotice(`该选项暂不可用。${modeLabel}预览请选择${required}，其他选项仍可浏览。`);
@@ -1089,7 +1089,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
           if((showAssists&&!art)||(showEnergy&&!stamina)){
             for(const p of [hudPack,ichigoFx,narutoFx,pause,companion])p?.dispose?.();return false;
           }
-          assistHud={saiPainter:speed=>painter.createStockTrainingAssistHud(hudPack,companion,speed),tentenPainter:media=>painter.createStockTrainingAssistHud(hudPack,companion,null,media),shikamaruPainter:media=>painter.createStockTrainingAssistHud(hudPack,companion,null,null,media),painter:art,stamina,dispose:()=>companion.dispose()};
+          assistHud={saiPainter:speed=>painter.createStockTrainingAssistHud(hudPack,companion,speed),tentenPainter:media=>painter.createStockTrainingAssistHud(hudPack,companion,null,media),shikamaruPainter:media=>painter.createStockTrainingAssistHud(hudPack,companion,null,null,media),suigetsuPainter:media=>painter.createStockTrainingAssistHud(hudPack,companion,null,null,null,media),painter:art,stamina,dispose:()=>companion.dispose()};
         }
         if(hitstopPause&&(!pause||kon||garra)||narutoGuard&&garra){
           for(const p of [hudPack,ichigoFx,narutoFx,pause,assistHud])p?.dispose?.();return false;

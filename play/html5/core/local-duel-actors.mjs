@@ -73,7 +73,7 @@ function stockAttack(args, maybeNaruto) {
  * block and normal hurt. Never paints a state the asset catalog didn't admit. */
 export function makeLocalStockStep({ narutoJ = null, capabilities }) {
   const step = (actor, opponent, sample, context) => {
-    const { animation, camera, tick } = context;
+    const { animation, camera, tick, speedPlus=.5 } = context;
     actor=beginIchigoGroundURecoveryCallback(actor,animation);
     const accepted = capabilities[actor.slot];
     if(actor.active==="ground-u-fly"&&isStockNarutoGroundUFlyState(actor.groundUFly)){
@@ -83,8 +83,8 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
       const {groundUFly,groundUFlyEvents,...released}=next;
       return neutralActor(released,animation);
     }
-    const fixed = resolveStagePosition({ ...actor, isFighter: true }, { stage:context.stage, camera: stageCamera(camera) });
-    const moved = advanceStockWalkPosition(fixed);
+    const fixed = resolveStagePosition({ ...actor, isFighter: true }, { stage:context.stage, camera: stageCamera(camera),speedPlus });
+    const moved = advanceStockWalkPosition(fixed,{speedPlus});
     const grounded = !moved.inAir;
     let now = { ...moved, grounded, attackEvent: null, swingFrame: null, throwCue:false };
     if(actor.active==="ichigo-throw"){
@@ -115,7 +115,7 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
       if (hurtAge > actor.hurtHold) return neutralActor(now, animation);
       const frame = (actor.id === "ichigo" ? 777 : 1033) + Math.min(hurtAge, 7);
       return { ...now, frame, hurtAge, actionState: 21, actionLabel: "被打",
-        vecX: decay(now.vecX, 0.1), hitGap: Math.max(0, 4 - hurtAge),
+        vecX: decay(now.vecX, 0.1*speedPlus/.5), hitGap: Math.max(0, 4 - hurtAge),
         cachedBodyFrame: animation ? frame : now.cachedBodyFrame };
     }
 
@@ -206,7 +206,7 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
         ...now, ...guard.createStockGuard(now, { profile: enterIchigoGuard ? guard.ICHIGO_GUARD_PROFILE : undefined }),
         justDefenseFrames: now.justDefenseFrames ?? 0,
       };
-      const base = { ...seed, vecX: decay(seed.vecX, seed.dampingX ?? 0), grounded };
+      const base = { ...seed, vecX: decay(seed.vecX,(seed.dampingX??0)*speedPlus/.5), grounded };
       // Continue the prior Naruto path unchanged; the explicitly admitted P1
       // lane follows the original global action enable (round or lock).
       const options = { enabled: !ichigoGuard || context.actionEnabled !== false };
@@ -222,7 +222,7 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
       { ...actor.move, actor: { ...actor.move.actor, x: actor.x, y: actor.y },
       jumpState: actor.move.jumpState ? { ...actor.move.jumpState, x: actor.x, y: actor.y } : null };
     const next = stepJumpPreview(priorMove, sample, { world: tick, animation, targetX: opponent.x,
-      stage:context.stage, camera: stageCamera(camera), fighterSpeed:context.fighterSpeed, enabled:context.actionEnabled!==false, jumpEnabled: accepted.includes("jump"), airJumpEnabled:context.mode===40&&((context.narutoAirJump===true&&actor.id==="naruto"&&actor.slot==="p2")||
+      stage:context.stage, camera: stageCamera(camera),speedPlus,actorSpeedPlus:speedPlus, fighterSpeed:context.fighterSpeed, enabled:context.actionEnabled!==false, jumpEnabled: accepted.includes("jump"), airJumpEnabled:context.mode===40&&((context.narutoAirJump===true&&actor.id==="naruto"&&actor.slot==="p2")||
         (context.ichigoAirJump===true&&actor.id==="ichigo"&&actor.slot==="p1")) });
     const movementActor=guardRoofDrop?{...actor,active:"move",defenseActive:false,isDefensing:false,
       defenseHiting:false,defenseHold:0,guardAdvance:0,defenseDelay:0,recoveryDelay:0,defenseHit:null}:actor;
@@ -233,6 +233,8 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
 }
 
 export function localStockDrawable(actor) {
+  if(actor.active==="suigetsu-hurt")return {...actor,timeline:"hurt",visualFrame:actor.frame};
+  if(actor.active==="suigetsu-fall"||actor.active==="suigetsu-land")return {...actor,timeline:"jump",visualFrame:actor.frame};
   if(actor.active==="shikamaru-bind")return {...actor,timeline:"hurt",visualFrame:actor.frame};
   if(actor.active==="sai-hurt")return {...actor,timeline:"hurt",visualFrame:actor.frame};
   if(actor.active==="sai-fall"||actor.active==="sai-land")return {...actor,timeline:"jump",visualFrame:actor.frame};

@@ -1,6 +1,7 @@
 import {loadOriginalArcadeIchigoPacks} from "./original-arcade-ground-u.mjs";
 import {loadOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {loadOriginalArcadeShikamaru} from "./original-arcade-shikamaru-resources.mjs";
+import {loadOriginalSuigetsu} from "./original-stock-suigetsu.mjs";
 import {loadOriginalShikamaru} from "./original-stock-shikamaru.mjs";
 import {loadOriginalTenten} from "./original-stock-tenten.mjs";
 import {loadOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
@@ -36,7 +37,7 @@ function admitChoice(choice,{allowRukia,admitVillage,allowSai}){
   return choice?.mode===40&&choice.fighters?.length===2&&
     (choice.fighters[0]==="ichigo"||(allowRukia&&choice.fighters[0]==="rukia"))&&(choice.fighters[1]==="naruto"||allowSai&&choice.fighters[0]==="ichigo"&&["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz"].includes(choice.fighters[1])&&choice.mapId==="xianshi"&&choice.assists?.[0]==="kon")&&
     (choice.mapId==="xianshi"||(admitVillage&&choice.fighters[0]==="ichigo"&&["liuhunjie","muyecun","jianchang","senlin","louding","pubu"].includes(choice.mapId)))&&
-    choice.assists?.length===2&&(choice.assists[0]==="kon"||allowSai&&["sai","tenten","shikamaru"].includes(choice.assists[0])&&choice.fighters[0]==="ichigo"&&choice.mapId==="xianshi")&&choice.assists[1]==="garra";
+    choice.assists?.length===2&&(choice.assists[0]==="kon"||allowSai&&["sai","tenten","shikamaru","suigetsu"].includes(choice.assists[0])&&choice.fighters[0]==="ichigo"&&choice.mapId==="xianshi")&&choice.assists[1]==="garra";
 }
 export async function loadOriginalTrainingLoadingBoundary(ctx,{allowRukia=false,admitVillage=false,allowSai=false,arcade=false,allowIchigoGroundU=false}={}){
   const [chrome,labels,model,sound,transition]=await Promise.all([
@@ -61,7 +62,7 @@ export async function loadOriginalTrainingLoadingBoundary(ctx,{allowRukia=false,
   }
   return Object.freeze({
     chrome,panels:labels,catalog:model,state,transfer,motion,audio,...(arcade?{freshAudio:()=>createStockLoadingAudio(sound),arcadeMusic:audioSource.originalLoadingAudioBuffer(sound),arcadeTransition:transition}:{}),admitChoice:choice=>admitChoice(choice,{allowRukia,admitVillage,allowSai}),
-    resources:Object.freeze({create:createStockLoadingFighterExecutor,loadTenten:arcade?loadOriginalTenten:allowSai?job=>loadOriginalTenten({...job,training:true}):null,loadShikamaru:allowSai&&!arcade?loadOriginalShikamaru:null,loadArcadeShikamaru:arcade?loadOriginalArcadeShikamaru:null,load:async job=>(arcade&&["kakashi","lee","neji","temari","killerbee","gaara"].includes(job.id)||allowSai&&["lee","neji","kakashi","temari","killerbee","gaara","karin","sasuke_xz"].includes(job.id)&&job.seat===2)?{stageTwo:await loadOriginalArcadeSecondFighter(job)}:(arcade&&["sakura","sasuke"].includes(job.id)||allowSai&&["sasuke","sakura"].includes(job.id)&&job.seat===2)?{candidate:await loadOriginalArcadeCandidateEntry({...job,combat:true})}:job.id==="rukia"?loadOriginalRukiaTrainingResource(job):loadMain(job),loadKon:loadOriginalMode21KonPacks,loadSai:arcade?loadArcadeEnemySaiResources:allowSai?loadTrainingSaiResources:null,
+    resources:Object.freeze({create:createStockLoadingFighterExecutor,loadTenten:arcade?loadOriginalTenten:allowSai?job=>loadOriginalTenten({...job,training:true}):null,loadShikamaru:allowSai&&!arcade?loadOriginalShikamaru:null,loadSuigetsu:allowSai&&!arcade?loadOriginalSuigetsu:null,loadArcadeShikamaru:arcade?loadOriginalArcadeShikamaru:null,load:async job=>(arcade&&["kakashi","lee","neji","temari","killerbee","gaara"].includes(job.id)||allowSai&&["lee","neji","kakashi","temari","killerbee","gaara","karin","sasuke_xz"].includes(job.id)&&job.seat===2)?{stageTwo:await loadOriginalArcadeSecondFighter(job)}:(arcade&&["sakura","sasuke"].includes(job.id)||allowSai&&["sasuke","sakura"].includes(job.id)&&job.seat===2)?{candidate:await loadOriginalArcadeCandidateEntry({...job,combat:true})}:job.id==="rukia"?loadOriginalRukiaTrainingResource(job):loadMain(job),loadKon:loadOriginalMode21KonPacks,loadSai:arcade?loadArcadeEnemySaiResources:allowSai?loadTrainingSaiResources:null,
       loadGarra:loadOriginalMode21GarraPacks,loadMap:args=>trainingMapLoaders.get(args.id)?.(args),loadBgm:loadOriginalFightBgmTrack}),
     draw:drawStockLoadingEntrance,
     paintTransition(overlay){

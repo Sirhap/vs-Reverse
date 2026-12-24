@@ -36,7 +36,7 @@ export function stepLocalDuel(state, inputs = [], world = {}) {
   const settledWorld=continueOrdinaryTimeout&&state.phase==="time-over"&&state.ordinaryTimeoutWorld===true;
   if (state.phase !== "battle"&&!settledWorld) return { ...state, outerTick, animation: false, contacts: Object.freeze([]) };
   const displayed = a => ({ x: a.renderX ?? a.x, y: a.renderY ?? a.y });
-  const followCamera = () => stepBattleCamera(state.camera, displayed(state.p1), displayed(state.p2));
+  const followCamera = () => stepBattleCamera(world.cameraTween?{...state.camera,tweenDivisor:world.cameraTween}:state.camera, displayed(state.p1), displayed(state.p2));
   if(pauseWorld)return {...state,outerTick,animation:false,contacts:Object.freeze([]),
     camera:followCamera()};
   const freeze = Math.max(0, state.freeze - 1);
@@ -67,7 +67,7 @@ export function stepLocalDuel(state, inputs = [], world = {}) {
   const tick = state.tick + 1;
   const inputLocked=starting||settledWorld||Boolean(ordinaryAtZero||contactAtZero);
   const context = Object.freeze({ camera, stage: state.stage, tick, outerTick, mode:state.mode, ...(state.arcadeMission?{arcadeMission:state.arcadeMission}:{}), allowOrdinaryGroundKo, trackQi,
-    animation: result.animation, actionEnabled:!inputLocked,cpuP2CatchVerified,narutoAirJump:world.narutoAirJump===true,ichigoAirJump:world.ichigoAirJump===true,ichigoThrow:world.ichigoThrow===true,ichigoThrow2:world.ichigoThrow2===true,timeoutHpLocked:Boolean(contactAtZero) });
+    animation: result.animation,...(world.speedPlus!==undefined?{speedPlus:world.speedPlus}:{}), actionEnabled:!inputLocked,cpuP2CatchVerified,narutoAirJump:world.narutoAirJump===true,ichigoAirJump:world.ichigoAirJump===true,ichigoThrow:world.ichigoThrow===true,ichigoThrow2:world.ichigoThrow2===true,timeoutHpLocked:Boolean(contactAtZero) });
   const a = stepActor(state.p1, state.p2, inputLocked ? emptyInput : inputs[0] ?? emptyInput, context);
   const p1 = { ...a, renderX: a.x, renderY: a.y };
   // Original render P1 then P2; pair resolution still waits for both.

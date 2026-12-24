@@ -34,7 +34,7 @@ function body(actor) {
   if (actor.dashCrossProof===true&&actor.active==="dash"&&actor.frame>=35&&actor.frame<=48)
     return readStockFirstJFrame(actor.id,1).body;
   if(actor.active==="shikamaru-bind"&&actor.id==="naruto"&&actor.frame===1033)return NARUTO_STOPPED_HURT_BODY;
-  if (actor.active === "hurt" || actor.active === "zhao3-interrupted" || actor.active === "ground-u-guard-break") return readNarutoSecondJTargetBody(actor.frame);
+  if (actor.active === "hurt" || actor.active==="suigetsu-hurt" || actor.active === "zhao3-interrupted" || actor.active === "ground-u-guard-break") return readNarutoSecondJTargetBody(actor.frame);
   return readStockFirstJFrame(actor.id, actor.frame)?.body ??
     (actor.pose === "walk" ? readStockFirstJFrame(actor.id, 1).body : null);
 }
@@ -74,9 +74,9 @@ export function ichigoTrainingCatchRelation(attacker,target){
   return stockJAllowsCatch(a,{attackerBody:a.body,targetBody:b.body,targetY:b.y,targetActionState:b.actionState})?"eligible":"failed";
 }
 
-export function pushLocalStockBodies(p1, p2, {onBodyPair}={}) {
-  const a=sourceActor(p1),b=sourceActor(p2);
-  const push = resolveStockBodyPush(a,b,{renderHit:true,gameSpeedPlus:.5});
+export function pushLocalStockBodies(p1, p2, {onBodyPair,speedPlus=.5}={}) {
+  const a={...sourceActor(p1),speedPlus},b={...sourceActor(p2),speedPlus};
+  const push = resolveStockBodyPush(a,b,{renderHit:true,gameSpeedPlus:speedPlus});
   if(onBodyPair){
     const pinned=box=>box?Object.freeze(box):null;
     onBodyPair(Object.freeze({a:pinned(a.body),b:pinned(b.body),
