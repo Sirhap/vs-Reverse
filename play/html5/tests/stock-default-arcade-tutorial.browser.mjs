@@ -51,7 +51,7 @@ try{
   assert.deepEqual(s.events.filter(e=>e.type==="actor-intro").map(e=>[e.id,e.startFrame,e.idleFrame]),[["ichigo",861,922],[id,defs[0],defs[1]]]);
   assert.deepEqual(s.events.filter(e=>e.type==="intro-sound").map(e=>e.frame),[871,...defs[2]]);
   const readGround=()=>p.evaluate(()=>window.bvnStockRooftopIntro.ground);
-  const trial=process.env.BVN_ROOFTOP_TRIAL??"intro",rounds=new Set(),frames=new Set();let hold=false,walk=false,g;
+  const trial=process.env.BVN_ROOFTOP_TRIAL??"intro",rounds=new Set(),frames=new Set(),assistRounds=new Set();let hold=false,walk=false,g;
   if(trial==="intro"){console.log(JSON.stringify({rooftop:id,opening:s.events,loading:a.winner.loading}));return;}
   if(trial==="ground-u"){
     const {verifyArcadeGroundU}=await import("./helpers/arcade-ground-u.mjs");
@@ -60,6 +60,7 @@ try{
   for(let i=0;i<8000;i++){
     w=await read();g=await readGround();rounds.add(g.round);frames.add(g.p2.frame);
     if(g.reason)throw Error("unexpected rooftop boundary "+JSON.stringify(g));
+    if(g.shikamaru?.decision){assert.equal(g.shikamaru.decision.assist,false);assert.equal(g.p2.fzqi,100);assert.equal(g.shikamaru.state.actor,null);assert.equal(g.shikamaru.state.child,null);assistRounds.add(g.round);}
     if(trial==="series"&&w.a.phase==="winner")break;
     if(["p1","cpu"].includes(trial)&&g.contacts.length>=2&&g.p1.pose!=="hurt"&&g.p2.pose!=="hurt")break;
     if(trial==="dash"&&g.dash.events.some(e=>e.type==="dash-idle"))break;
@@ -75,15 +76,14 @@ try{
     await p.clock.runFor(g.phase==="battle"?34:166);
   }
   if(hold)await p.keyboard.up("j");if(walk)await p.keyboard.up("d");
-  assert(g.shikamaru?.decision?.assist===false);assert.equal(g.p2.fzqi,100);
-  assert.equal(g.shikamaru.state.actor,null);assert.equal(g.shikamaru.state.child,null);
-  console.log(JSON.stringify({rooftop:id,trial,frames:[...frames],rounds:[...rounds],hits:g.contacts,score:g.score,ai:g.decisions,assist:g.shikamaru}));
+  assert.deepEqual([...assistRounds],trial==="series"?[1,2]:[1]);
+  console.log(JSON.stringify({rooftop:id,trial,frames:[...frames],rounds:[...rounds],hits:g.contacts,score:g.score,ai:g.decisions,assistRounds:[...assistRounds],assist:g.shikamaru}));
   if(trial==="series"){
-    assert.equal(w.a.phase,"winner");assert.deepEqual([w.a.series.winner,w.a.series.p1Wins],[1,2]);assert.equal(w.a.series.cause,"ko");assert.deepEqual([...rounds],[1,2]);
+    assert.equal(w.a.phase,"winner");assert.deepEqual([w.a.series.winner,w.a.series.p1Wins],[1,2]);assert.equal(w.a.series.cause,"ko");assert.deepEqual([...new Set(g.contacts.map(h=>h.round))],[1,2]);
     await wait(r=>r.a.winner?.frame===92,"rooftop victory F92");await tap(398,550);
     const next=await wait(r=>r.a.phase==="next-stage-boundary","source fourth stage boundary");
     assert.equal(next.a.mission.index,3);assert.equal(next.a.winner.loading.completed,0);
-    assert.equal(next.a.winner.loading.reason,"arcade-fourth-stage-not-ported");assert(next.notice.includes("第四关"));
+    assert.equal(next.a.winner.loading.reason,"arcade-fourth-stage-not-ported");assert(next.notice.includes("第四关"));console.log(JSON.stringify({rooftopWin:w.a.series,score:g.score,nextStage:next.a.mission,loading:next.a.winner.loading}));
   }else if(trial==="dash"){
     const def={gaara:[26,28,35,40],temari:[27,32,38,43],killerbee:[24,24,27,35]}[id];
     assert(g.dash.events.some(e=>e.type===(def[0]===def[1]?"dash-launch":"dash-effect")&&e.frame===def[0]));
