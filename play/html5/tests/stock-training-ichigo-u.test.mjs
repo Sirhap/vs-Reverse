@@ -138,3 +138,42 @@ test("forest U uses exact original platform cache, strict edge and lower landing
   assert.equal(reaction.state.y,forest.playerBottom);
   assert.equal(reaction.state.hp,920);
 });
+
+test("Konoha west roof and stacked east roofs preserve their distinct signed floor geometry",()=>{
+  const village=JSON.parse(readFileSync(new URL("../assets/muyecun/stage.json",import.meta.url))).geometry;
+  const [west,,,eastHigh,eastLow]=village.floors;
+  const original=(x,f)=>({...createLocalStockActor("naruto",{x,y:f.y,facing:-1,slot:"p2"}),qi:300,hpMax:1000,
+    isTouchBottom:false,platformContact:f,gravity:4});
+  const targetActor=original(134.1,west);
+  for(const x of [west.xFrom,west.xTo])assert(!isTrainingIchigoGroundFloor({...targetActor,x},village));
+  for(const x of [west.xFrom+.001,west.xTo-.001])assert(isTrainingIchigoGroundFloor({...targetActor,x},village));
+  assert(isTrainingIchigoGroundFloor(original(850,eastHigh),village));
+  assert(isTrainingIchigoGroundFloor(original(850,eastLow),village));
+  assert(!isTrainingIchigoGroundFloor({...original(850,eastHigh),platformContact:eastLow},village));
+  assert(!isTrainingIchigoGroundFloor({...targetActor,platformContact:null},village));
+  const target=groundedNarutoGroundUTarget(targetActor,village,true,true,true);
+  assert(target);
+  const owner={...createLocalStockActor("ichigo",{x:59.1,y:west.y,facing:1,slot:"p1"}),platformContact:west};
+  const c={mode:40,actionEnabled:true,animation:true,stage:village};
+  const shot=advanceStockGroundProjectile(createStockGroundProjectile(STOCK_ICHIGO_GROUND_U.projectile,owner,"west-roof"),c);
+  const hit=admitIchigoGroundUHit(shot,target,owner,c);
+  assert(hit);
+  let reaction=beginStockNarutoGroundUFly(target,hit.hit),land=null,bounce=null,crossed=false;
+  for(let i=0;i<180&&reaction.state.phase!=="idle";i++){
+    const r=stepStockNarutoGroundUFly(reaction.state,{animation:i%2===0});
+    crossed||=r.state.x>west.xTo&&r.state.y>west.y&&r.state.y<village.playerBottom&&r.state.inAir;
+    if(r.receipt.events.some(e=>e.type==="fly-land"))land=r.state;
+    if(r.receipt.events.some(e=>e.type==="normal-bounce"))bounce=r.state;
+    reaction=r;
+  }
+  assert(crossed&&land&&bounce);
+  assert.equal(land.y,village.playerBottom);
+  assert.equal(bounce.y,village.playerBottom);
+  assert.equal(reaction.state.phase,"idle");
+  assert.equal(reaction.state.y,village.playerBottom);
+  assert.equal(reaction.state.hp,920);
+  const lower={...targetActor,y:village.playerBottom,platformContact:null,isTouchBottom:true};
+  const lowerTarget=groundedNarutoGroundUTarget(lower,village,true,true,true);
+  assert(lowerTarget);
+  assert.equal(admitIchigoGroundUHit(shot,lowerTarget,owner,c),null);
+});

@@ -17,8 +17,10 @@ const cityRoute=process.env.BVN_CITY_ROUTE;
 const cityProof=cityRoute?await import("./helpers/training-city-journey.mjs"):null;
 const multiTouch=process.env.BVN_MOB_MULTI==="1";
 const lifecycleTest=process.env.BVN_MOB_LIFECYCLE==="1";
+const konohaUProof=process.env.BVN_ICHIGO_KONOHA_U==="1"?await import("./helpers/verify-training-ichigo-konoha-u.mjs"):null;
 const forestUProof=process.env.BVN_ICHIGO_FOREST_U==="1"?await import("./helpers/verify-training-ichigo-forest-u.mjs"):null;
-const mapId=forestUProof?"senlin":"xianshi";
+const mapId=konohaUProof?"muyecun":forestUProof?"senlin":"xianshi";
+const mapAudio=konohaUProof?"village-map":"city-map";
 const uBoundary=process.env.BVN_ICHIGO_U_LOW==="1"?"low":process.env.BVN_ICHIGO_U_REVERSE==="1"?"reverse":null;
 const uBoundaryProof=uBoundary?await import("./helpers/verify-training-ichigo-u-boundaries.mjs"):null;
 const j1UProof=process.env.BVN_ICHIGO_J1_U==="1"?await import("./helpers/verify-training-ichigo-j1-u.mjs"):null;
@@ -47,6 +49,7 @@ try{
   if(j1UProof)await p.addInitScript(j1UProof.observeIchigoU);
   if(uBoundaryProof)await p.addInitScript(uBoundaryProof.observeIchigoU);
   if(forestUProof)await p.addInitScript(forestUProof.observeIchigoU);
+  if(konohaUProof){await p.addInitScript(konohaUProof.observeIchigoU);await p.addInitScript(konohaUProof.observeKonohaPaint);}
   p.on("pageerror",e=>errors.push(e.message));
   await p.addInitScript(()=>{
     const voices=[],proto=AudioBufferSourceNode.prototype,start=proto.start,stop=proto.stop;
@@ -58,6 +61,7 @@ try{
         if(a.length===991872)return "loading";
         if(a.length===479808)return "city-map";
       }
+      if(n.loop&&a.sampleRate===22050&&a.numberOfChannels===2&&a.length===661248)return "village-map";
       if(a.sampleRate===22050&&a.numberOfChannels===1){
         return ({37216:"opener",6341:"focus",13750:"confirm"})[a.length]??null;
       }
@@ -225,9 +229,9 @@ try{
     [["ichigo","naruto"],["kon","garra"],"random"]);
   const tapZone=(z,id)=>tap(z.x+z.width/2,z.y+z.height/2,id);
   await tapZone(map.select.mapPaint.hitZones.right,9);
-  if(forestUProof){
+  if(forestUProof||konohaUProof){
     assert(defaultEntry);
-    const extra=["xianshi","liuhunjie","jingyantin","shuangji","shihunjietongdao","jianchang","zoulang","muyecun","wenquan","pubu","louding","yuzhibocun"];
+    const extra=["xianshi","liuhunjie","jingyantin","shuangji","shihunjietongdao","jianchang","zoulang",...(forestUProof?["muyecun","wenquan","pubu","louding","yuzhibocun"]:[])];
     for(const [i,id] of extra.entries()){const step=await until(w=>w.select.mapId===id,"Original map "+id);await tapZone(step.select.mapPaint.hitZones.right,40+i);}
   }
   const chosen=await until(w=>w.select.mapId===mapId,"Original right control did not select "+mapId);
@@ -277,17 +281,19 @@ try{
   assert.equal(born.actionEnabled,true);
   if(defaultEntry)assert(await p.locator("#offline-panel").isHidden(),"Offline download utility covers the battle HUD");
   assert.equal(init.hud?.timer,"infinity");
-  assert.equal(init.mapMusic,forestUProof?"wind":"city");
+  assert.equal(init.mapMusic,konohaUProof?"village":forestUProof?"wind":"city");
   assert.equal(await p.evaluate(()=>window.__trainingCanvas===document.querySelector("#duel")),true);
   assert(await p.locator("[data-round-start]").isHidden(),"Unexpected synthetic battle Start control");
   const audioAtEntry=(await read()).audio;
-  assert.deepEqual(audioAtEntry.filter(a=>["op","select","loading","city-map"].includes(a[1])),
+  assert.deepEqual(audioAtEntry.filter(a=>["op","select","loading",mapAudio].includes(a[1])),
     [...(Array((quality?1:0)+(configuredLife||configuredTime?1:0)).fill([["start","op","running"],["stop","op","running"]]).flat()),
       ["start","op","running"],["stop","op","running"],["start","select","running"],["stop","select","running"],
-      ["start","loading","running"],["stop","loading","running"],["start","city-map","running"]]);
+      ["start","loading","running"],["stop","loading","running"],["start",mapAudio,"running"]]);
   if(lifecycleTest){
     const {verifyFightLifecycle}=await import("./helpers/verify-training-lifecycle.mjs");
     await verifyFightLifecycle(p,cdp,waitFight,born);assert.deepEqual(errors,[]);
+  }else if(konohaUProof){
+    await konohaUProof.verifyTrainingIchigoKonohaU({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(forestUProof){
     await forestUProof.verifyTrainingIchigoForestU({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(uBoundaryProof){
