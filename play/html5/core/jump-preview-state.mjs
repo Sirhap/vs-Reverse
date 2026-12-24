@@ -12,6 +12,7 @@ import { DEFAULT_STAGE_SPEED_PLUS, XIANSHI_STAGE } from "./xianshi-stage.mjs";
 // These source child clips loop without a "stop": four frames except Killer Bee's six.
 const CHILD_BY_ROOT = Object.freeze({
   madara:Object.freeze({46:40,51:45,56:45}),
+  uryuu:Object.freeze({53:42,58:47,63:47}),
   konan:Object.freeze({}), // original jump is direct shapes
   pain:Object.freeze({46:33,51:36,56:36}),
   orochimaru:Object.freeze({52:41,57:46,62:46}), // original four-cel nested jump clips

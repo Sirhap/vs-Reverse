@@ -19,7 +19,7 @@ const primaryStop = { vecX: 0, vecY: 0 };
 
 export function createLocalStockActor(id, position) {
   const current = createStockWalk(id, position);
-  return { ...current, slot: position.slot, hp: 1000, energy: 100, actionState: 0,
+  return { ...current, slot: position.slot, hp: 1000, energy: id==="uryuu"?150:100, ...(id==="uryuu"?{energyMax:150}:{}), actionState: 0,
     ...(id === "ichigo" && position.slot === "p1" ? guard.newIchigoGuardLife() : {}),
     ...(id === "naruto" && position.slot === "p2" ? newGetsugaGuardLife() : {}),
     cachedBodyFrame: 1, actionLabel: idleLabel, alive: true, grounded: true,

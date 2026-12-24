@@ -28,6 +28,7 @@ const rows=Object.freeze({
   map:Object.freeze({file:"city.mp3",bytes:126247,frames:479808,
     sha:"18c8cfa46e6fc4501e3121beadeb0304989ce84e43572723fa086c02b31566f4"}),
 });
+const bleachTrackRivals=new Set(["uryuu"]); // Original fighter.xml selects bleach.mp3 at rate 70.
 const narutoTrackRivals=new Set(["kakashi","lee","neji","temari","killerbee","gaara","jiraiya","orochimaru","pain","konan"]); // fighter.xml: these base forms explicitly select naruto.mp3 at rate 70.
 const sasukeTrackRivals=new Map([["sasuke_xz",1],["karin",.8],["juggo",.8],["itachi",.7]]); // Original fighter.xml.
 const channels=2;
@@ -45,9 +46,9 @@ export async function loadOriginalFightBgmTrack(track){
       channels:buffer.numberOfChannels,frames:buffer.length,dispose(){audio.delete(pack);}});
     audio.set(pack,buffer);return pack;
   }
-  if(!(Object.hasOwn(rows,track?.id)||track?.id==="naruto_xianren"||narutoTrackRivals.has(track?.id)||sasukeTrackRivals.has(track?.id))||root.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||
+  if(!(Object.hasOwn(rows,track?.id)||track?.id==="naruto_xianren"||bleachTrackRivals.has(track?.id)||narutoTrackRivals.has(track?.id)||sasukeTrackRivals.has(track?.id))||root.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||
       !globalThis.OfflineAudioContext)return unavailable;
-  const {id,url,rate}=track, source=id==="naruto_xianren"?rows.naruto:sasukeTrackRivals.has(id)?rows.sasuke:narutoTrackRivals.has(id)?rows.sakura:rows[id];
+  const {id,url,rate}=track, source=bleachTrackRivals.has(id)?rows.rukia:id==="naruto_xianren"?rows.naruto:sasukeTrackRivals.has(id)?rows.sasuke:narutoTrackRivals.has(id)?rows.sakura:rows[id];
   const sampleRate=source.sampleRate??16000;
   if(url!==`assets/bgm/${source.file}`||rate!==(sasukeTrackRivals.get(id)??source.rate??1))return unavailable;
   try{

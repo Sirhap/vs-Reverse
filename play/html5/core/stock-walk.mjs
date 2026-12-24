@@ -15,6 +15,7 @@ const WALK_ROOT_FRAME = 10;
 // immediately goes back to F10 and must not be selected as a visible cel.
 export const STOCK_WALK_PROFILES = Object.freeze({
   madara:Object.freeze({speed:14,sprite:906,walkStart:10,loopFrame:17,footstepFrames:Object.freeze([11,14])}),
+  uryuu:Object.freeze({speed:10,sprite:387,walkStart:10,loopFrame:27,footstepFrames:Object.freeze([16,25])}),
   konan:Object.freeze({speed:10,sprite:561,walkStart:10,loopFrame:23,footstepFrames:Object.freeze([])}),
   pain:Object.freeze({speed:10,sprite:622,walkStart:10,loopFrame:23,footstepFrames:Object.freeze([14,20])}),
   orochimaru:Object.freeze({speed:10,sprite:559,walkStart:10,loopFrame:23,footstepFrames:Object.freeze([14,20])}),
