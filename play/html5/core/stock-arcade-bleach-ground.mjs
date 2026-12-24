@@ -14,7 +14,7 @@ import {createUryuuTrainingArrowMedia} from "./stock-uryuu-training-arrow-media.
 import {findOriginalWalkCell} from "./original-walk-pack.mjs";
 import {findOriginalLocal2pCell} from "./original-local-2p-pack.mjs";
 import {findOriginalFirstJCell} from "./original-first-j-pack.mjs";
-import {findOriginalNarutoGuardCell} from "./original-naruto-guard-pack.mjs";
+import {findOriginalNarutoGuardCell,isVerifiedOriginalNarutoGuardPack} from "./original-naruto-guard-pack.mjs";
 const f=Object.freeze,flat=b=>b?{x:b.left,y:b.top,width:b.right-b.left,height:b.bottom-b.top}:null;
 export function createArcadeBleachGround({resources,receipts,cast,camera,clock,effect1,effect2,createFx,playBuffer,playCandidateBuffer=playBuffer,isCandidateVoiceBusy=()=>false,getSfxGain,koPack,resultPack,winnerArt,rng=Math.random}={}){
  const mission=resources?.mission,entry=resources?.p2?.stageTwo,stage=resources?.map?.stage,lane=createArcadeBleachNarutoStrike({resources,receipts});
@@ -24,7 +24,8 @@ export function createArcadeBleachGround({resources,receipts,cast,camera,clock,e
  if(!battle.p1||!battle.p2)return null;
  let assist=createArcadeOrihimeHost({resources,receipts});const show=createArcadeOrihimePresentation(resources.enemyOrihime,{getSfxGain}),arrows=entry.id==="uryuu"?createUryuuTrainingArrowMedia(entry,effect2,{getSfxGain,random:rng}):null;
  if(!assist||!show||entry.id==="uryuu"&&!arrows)return null;
- const fx=[effect1,effect2].map((effect,i)=>createFx({atlas:effect.atlas,frames:effect.frames,hitType:i+1,play:key=>playBuffer(effect.audio[key]),random:rng}));
+ const guardPack=resources.p1?.guard;if(!isVerifiedOriginalNarutoGuardPack(guardPack))return null;
+ const fx=[effect1,effect2].map((effect,i)=>createFx({atlas:effect.atlas,frames:effect.frames,guardAtlas:guardPack.images.contact,guardFrames:guardPack.layout.contact,hitType:i+1,play:key=>playBuffer(key==="contact"?guardPack.audio.contact:effect.audio[key]),random:rng}));
  let reason=null,closed=false,command=f({action:"idle",left:false,right:false}),moveFrame=0,defense=false,score=mission.score;
  const spawn=(id,pos)=>id==="naruto"?beginArcadeNarutoPlayer(mission,{...pos,y:stage.playerBottom,slot:"p1"},cast[0].hpMax??cast[0].hp):lane.beginTarget({...pos,y:stage.playerBottom,hp:cast[1].hpMax??cast[1].hp});
  const ko=koPack?.api?.createLocalKoRuntime({...koPack,candidateEntry:entry,playCandidateBuffer,isCandidateVoiceBusy,random:rng,advanceCandidateWinner(a,b,ctx){
