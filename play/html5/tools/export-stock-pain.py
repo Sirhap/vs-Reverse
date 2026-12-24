@@ -113,6 +113,21 @@ def export(assets,jar,out):
         used_leaves={l for s in used for l,_ in children[s]};tiles={l:rasters[l] for l in sorted(used_leaves)}
         png,w,h,rects=W['build_atlas'](tiles);(dest/'actor.png').write_bytes(png)
         cells={l:[*rects[l],xy[0]/20,xy[1]/20] for l,(_,_,_,_,xy) in tiles.items()}
+        # Source ShadowEffectView ColorTransform offsets each straight RGBA
+        # color channel by -50. Render from unpremultiplied FFDec leaf tiles,
+        # not from Canvas-decoded antialiased pixels.
+        shadow={}
+        if group=='dash':
+            def tint(raw):
+                rgba=bytearray(raw)
+                for i in range(0,len(rgba),4):
+                    if rgba[i+3]:
+                        for j in range(3):rgba[i+j]=max(0,rgba[i+j]-50)
+                return bytes(rgba)
+            sp,sw,sh,srects=W['build_atlas']({k:(iw,ih,tint(px),i,offset) for k,(iw,ih,px,i,offset) in tiles.items()})
+            assert (sw,sh,srects)==(w,h,rects)
+            (dest/'shadow.png').write_bytes(sp)
+            shadow=dict(shadow=dict(path='shadow.png',width=w,height=h,sha256=W['sha'](sp),offset=[-50,-50,-50]))
         faces={};audio={}
         if group=='motion':
             for role,field in [('small','url'),('big','big_url'),('bar','bar_url'),('win','win_url')]:
@@ -128,7 +143,7 @@ def export(assets,jar,out):
             for key,i in VOICES.items():voices[key]=decode_sound(g,i,dest/f'sound-{i}.wav')
         m=dict(schema='pain-'+group+'/v1',actor=622,source=SHA,outer=OUTER,rows={f:rows[f] for f in sorted(frames)},
                children={s:children[s] for s in sorted(used)},cells=cells,faces=faces,audio=audio,voices=voices,
-               atlas=dict(path='actor.png',width=w,height=h,sha256=W['sha'](png)))
+               atlas=dict(path='actor.png',width=w,height=h,sha256=W['sha'](png)),**shadow)
         doc=(json.dumps(m,separators=(',',':'))+'\n').encode();(dest/'manifest.json').write_bytes(doc)
         print(group,W['sha'](doc),len(doc),len(png),flush=True)
 if __name__=='__main__':

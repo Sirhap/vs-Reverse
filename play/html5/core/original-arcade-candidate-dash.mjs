@@ -1,5 +1,6 @@
 // First-form actor art and original ground #386 + #18. No airborne or alternative fighter data.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
+import {loadOriginalPainDash,isOriginalPainDash} from "./original-stock-pain.mjs";
 import {loadOriginalItachiDash,isOriginalItachiDash} from "./original-stock-itachi.mjs";
 import {loadOriginalJiraiyaDash,isOriginalJiraiyaDash} from "./original-stock-jiraiya.mjs";
 import {loadOriginalKarinDash} from "./original-stock-karin.mjs";
@@ -19,6 +20,17 @@ const pins={
 export const isOriginalArcadeCandidateDash=(s,id)=>owned.has(s)&&(id===undefined||s.id===id);
 export async function loadOriginalArcadeCandidateDash({id,signal}={}){
  if(signal?.aborted)return null;
+ if(id==="pain"){
+  const [actor,clip]=await Promise.all([loadOriginalPainDash({signal}),loadOriginalGroundDashClip({signal})]);
+  if(!isOriginalPainDash(actor)||!clip||signal?.aborted){actor?.dispose();clip?.dispose();return null;}
+  // F25 places the four-frame #28 MC (first render advances its child to F2);
+  // color-only PlaceObject2 updates on F27–34 retain that same child.
+  const pack=Object.freeze({id,first:25,launch:27,brake:34,idle:36,offset:Object.freeze([-50,-50,-50]),audio:clip.audio[18],
+   dust:age=>owned.has(pack)&&clip.read(age),body:({frame,x,y,facing})=>actor.bodyArea(frame,x,y,facing),
+   draw:(ctx,{frame,x,y,facing},shadow=false)=>frame>=25&&frame<36&&actor.draw(ctx,frame,x,y,facing,frame-25+1,shadow),
+   dispose(){if(owned.delete(pack)){actor.dispose();clip.dispose();}}});
+  owned.add(pack);return pack;
+ }
  if(id==="karin"||id==="itachi"||id==="jiraiya"){
   // Signed affine actors retain their original body absence, transforms and masks.
   const itachi=id==="itachi",jiraiya=id==="jiraiya",[actor,clip]=await Promise.all([(jiraiya?loadOriginalJiraiyaDash:itachi?loadOriginalItachiDash:loadOriginalKarinDash)({signal}),loadOriginalGroundDashClip({signal})]);
