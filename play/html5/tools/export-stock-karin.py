@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Extract ordinary Karin #425 from the supplied BVN3.3 ZIP's original members."""
+import argparse, io, json, math, runpy, struct, subprocess, wave
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from xml.etree import ElementTree as ET
+from PIL import Image
+
+TOOLS = Path(__file__).parent
+W = runpy.run_path(str(TOOLS / 'export-stock-walk.py'))
+T = runpy.run_path(str(TOOLS / 'export-stock-title-menu.py'))
+J = T['_SPRITES']
+SHA = '42fbba0adc86430fff9eaae7cfb021ecc99ce2aadb4c33bc2812c87bab54c088'
+OUTER = (65536, -4, 4, 65536, -17, -444)
+GROUPS = {'motion': {1, *range(10,19), *range(49,74), *range(1076,1135)},
+          'j1': set(range(165,179)),
+          'reactions': {*range(965,973),*range(989,1039),*range(1051,1058),*range(1150,1220),*range(1227,1252)}}
+CUES = {'motion':{1080:293,1110:179},'j1':{167:44},'reactions':{1053:396,1167:44,1183:416}}
+def export(assets,jar,out):
+    source=assets/'fighter/karin.swf'; raw=source.read_bytes()
+    assert W['sha'](raw)==SHA and W['sha'](jar.read_bytes())==T['FFDEC_SHA']
+    cfg=(assets/'config/fighter.xml').read_bytes()
+    assert W['sha'](cfg)=='b8efb5cc17d84f3215988b9a0cc689b0cd7401fdeafb0430463633bbe25c2624'
+    fighter=ET.fromstring(cfg).find("./fighter[@id='karin']")
+    assert fighter.find('file').attrib==dict(url='assets/fighter/karin.swf',startFrame='1')
+    t=W['load_timeline'](raw); g=lambda k,i:W['definition'](t,k,i)
+    assert W['frame_states'](t,2)[1][1]=={1:(425,OUTER,'mc')}
+    assert W['frame_states'](W['tags'](g(39,4),4),1)[0][1]=={1:(3,W['IDENTITY'],None)}
+    assert W['rect'](g(32,3),2)[0]==(0,1319,0,810)
+    wanted=set.union(*GROUPS.values()); cues={};tags=[];f=1; filtered=set()
+    for k,b in W['tags'](g(39,425),4):
+        if k==70:
+            # The three nonselected supers use depth 24 filters/blend. Track their
+            # presence; no selected frame may retain them or discard a real filter.
+            assert (f,b[0],b[1],W['u16'](b,2)) in [(627,54,3,24),(730,22,2,24),(866,54,3,24)]
+            n=6
+            _,n=J['matrix'](b,n);n+=2
+            if b[0]&32:n=b.index(0,n)+1
+            filtered.add(24);k,b=26,b[:1]+b[2:n]
+        elif k==28:filtered.discard(W['u16'](b))
+        elif k==26 and b[0]&2 and not b[0]&1:filtered.discard(W['u16'](b,1))
+        if k==15 and f in wanted:
+            assert b[2:]==(bytes.fromhex('080100000000e433bd32') if f==1053 else b'\0')
+            cues[f]=W['u16'](b)
+        tags.append((k,b))
+        if k==1:
+            assert f not in wanted or not filtered
+            f+=1
+    assert cues=={f:i for c in CUES.values() for f,i in c.items()}
+    states=J['tracked_frames'](tags,wanted);symbols={};rows={};children={}; leaves=set()
+    for f,(label,slots) in states.items():
+        visual=[];markers={}
+        for dep,(sym,mat,name,color) in sorted(slots.items()):
+            if name:
+                assert name in ('AImain','bdmn','k1atm') and (name=='AImain' or sym==4)
+                if name!='AImain':markers[name]=mat
+                continue
+            assert color[0][:3]==(256,256,256) and color[1]==(0,0,0,0) and 0<=color[0][3]<=256
+            if color[0][3]==0:continue
+            visual.append([sym,mat,color[0][3]])
+            if sym not in children:
+                if sym in (16,34,39):
+                    s=g(39,sym);count=W['u16'](s,2); assert count=={16:15,34:4,39:4}[sym]
+                    anim=[]
+                    for _, layer in J['tracked_frames'](W['tags'](s,4),set(range(1,count+1))).values():
+                        assert set(layer)=={1};leaf,cm,n,c=layer[1];assert n is None and c==J['COLOR_IDENTITY']
+                        anim.append([leaf,cm])
+                else:anim=[[sym,W['IDENTITY']]]
+                children[sym]=anim;leaves.update(leaf for leaf,_ in anim)
+        assert visual
+        rows[f]=[visual,markers.get('bdmn'),markers.get('k1atm')]
+    assert sorted(f for f in wanted if rows[f][2] is not None)==[167,168]
+    assert rows[167][2]==(25675,0,0,28498,98,-379)
+    assert rows[167][1]==(28580,0,0,74412,-271,-477)
+    rasters={}
+    with TemporaryDirectory() as tmp:
+        tmp=Path(tmp); ids=','.join(map(str,sorted(leaves)))
+        for fmt in ('svg','png'):
+            proc=subprocess.run(['java','-Djava.awt.headless=true','-Xmx480m','-jar',str(jar),'-selectid',ids,'-zoom','1',
+              '-format','shape:'+fmt,'-export','shape',str(tmp/fmt),str(source)],capture_output=True,check=True,timeout=180)
+            assert b'Export finished.' in proc.stdout
+        for leaf in leaves:
+            l,r,top,bot=W['rect'](g(2,leaf),2)[0]
+            assert T['translated_origin'](next((tmp/'svg').rglob(f'{leaf}.svg')))==(-l/20,-top/20)
+            im=Image.open(next((tmp/'png').rglob(f'{leaf}.png'))).convert('RGBA')
+            assert im.size==(math.ceil((r-l)/20),math.ceil((bot-top)/20))
+            rasters[leaf]=(*im.size,im.tobytes(),None,(l,top))
+    for group,frames in GROUPS.items():
+        dest=out/('stock-karin-'+group);dest.mkdir(parents=True,exist_ok=True)
+        used={s for f in frames for s,_,_ in rows[f][0]}
+        used_leaves={l for s in used for l,_ in children[s]};tiles={l:rasters[l] for l in sorted(used_leaves)}
+        png,w,h,rects=W['build_atlas'](tiles);(dest/'actor.png').write_bytes(png)
+        cells={l:[*rects[l],xy[0]/20,xy[1]/20] for l,(_,_,_,_,xy) in tiles.items()}
+        faces={};audio={}
+        if group=='motion':
+            for role,field in [('small','url'),('big','big_url'),('bar','bar_url'),('win','win_url')]:
+                name=fighter.find('face').get(field);buf=(assets.parent/name).read_bytes();im=Image.open(io.BytesIO(buf))
+                path=Path(name).name.replace('_','-');(dest/path).write_bytes(buf)
+                faces[role]=dict(path=path,width=im.width,height=im.height,sha256=W['sha'](buf),source=name)
+        for sf,i in CUES[group].items():
+            tag=g(14,i);assert tag[2]>>4==2 and not tag[2]&1
+            hz=(5512,11025,22050,44100)[(tag[2]>>2)&3]; count,seek=struct.unpack_from('<Ih',tag,3)
+            mp3=tag[9:]
+            if i==396:
+                tail=bytes.fromhex('ff030c00000026');assert mp3.endswith(tail);mp3=mp3[:-len(tail)]
+            pcm=subprocess.run(['ffmpeg','-v','error','-xerror','-f','mp3','-i','pipe:0','-f','s16le','pipe:1'],input=mp3,capture_output=True,check=True).stdout
+            assert 0<=seek and (seek+count)*2<=len(pcm)
+            path=dest/f'sound-{i}.wav'
+            with wave.open(str(path),'wb') as file:
+                file.setparams((1,2,hz,0,'NONE','not compressed'));file.writeframes(pcm[seek*2:(seek+count)*2])
+            audio[sf]=dict(id=i,path=path.name,bytes=path.stat().st_size,hz=hz,count=count,seek=seek,sha256=W['sha'](path.read_bytes()))
+            if sf==1053:audio[sf]['levels']=[0x33e4,0x32bd]
+        m=dict(schema='karin-'+group+'/v1',actor=425,source=SHA,outer=OUTER,rows={f:rows[f] for f in sorted(frames)},
+               children={s:children[s] for s in sorted(used)},cells=cells,faces=faces,audio=audio,
+               atlas=dict(path='actor.png',width=w,height=h,sha256=W['sha'](png)))
+        doc=(json.dumps(m,separators=(',',':'))+'\n').encode();(dest/'manifest.json').write_bytes(doc)
+        print(group,W['sha'](doc),len(doc),len(png),flush=True)
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__)
+    for arg in ('assets','jar','out'):p.add_argument(arg,type=Path)
+    a=p.parse_args();export(a.assets,a.jar,a.out)
