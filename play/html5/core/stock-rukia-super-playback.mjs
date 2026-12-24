@@ -56,7 +56,7 @@ export function createStockRukiaSuperPlayback({art,audio,effects,cutIn,upJ,groun
       if(e.special===48)ice={x:s.p2.x,y:s.p2.y,facing:s.p2.facing,index:0,frame:1,finished:false};
       if(c.breakFx){mark(679,{facing:c.breakFx.facing});play(6);fx.startShakeX(c.breakFx.shakeX,c.breakFx.shakeMs);}
     },
-    glowBefore(g,a,c){if(!a.superSteel||!c)return;let im=glows.get(c);if(!im){im=glow(art.image,c);glows.set(c,im);}
+    glowBefore(g,a,c,image=art.image){if(!a.superSteel||!c)return;let im=glows.get(c);if(!im){im=glow(image,c);glows.set(c,im);}
       g.save();try{g.translate(a.x,a.y);g.scale(a.facing,1);g.drawImage(im,c.x-10,c.y-10);}finally{g.restore();}},
     victim(row){if(!row||!ice||ice.finished)return row;
       let cache=blues.get(row.image);if(!cache){cache=new Map();blues.set(row.image,cache);}

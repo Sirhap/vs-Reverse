@@ -1,3 +1,4 @@
+import {isStockRukiaShikaiUpperBishaReturn} from "./stock-rukia-shikai-upper-bisha.mjs";
 import {isStockRukiaShikaiGroundBishaReturn} from "./stock-rukia-shikai-ground-bisha.mjs";
 import {isStockRukiaShikaiUpJReturn} from "./stock-rukia-shikai-up-j.mjs";
 // In-match root F3 handoff, not the separately selected rukia_shijie FighterVO.
@@ -20,6 +21,7 @@ export function acceptStockRukiaShikaiDownUReturn(p){return isStockRukiaShikaiDo
 export function acceptStockRukiaShikaiDownJReturn(p){return isStockRukiaShikaiDownJReturn(p)?acceptReturn(p,335):null;}
 export function acceptStockRukiaShikaiUpJReturn(p){return isStockRukiaShikaiUpJReturn(p)?acceptReturn(p,390):null;}
 export function acceptStockRukiaShikaiGroundBishaReturn(p){return isStockRukiaShikaiGroundBishaReturn(p)?acceptReturn(p,673):null;}
+export function acceptStockRukiaShikaiUpperBishaReturn(p){return isStockRukiaShikaiUpperBishaReturn(p)?acceptReturn(p,772):null;}
 function acceptReturn(p,callbackFrame){return emit({...p,frame:1,pose:"idle",phase:"idle",idleChildFrame:3,idleFacingTicks:1,bodyWarm:true,bodyCache:p.bodyCache|1},
  [event("shikai-idle",1,{callbackFrame})]);}
 const freeze=Object.freeze,owned=new WeakSet();
