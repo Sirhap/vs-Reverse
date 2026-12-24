@@ -35,11 +35,16 @@ export function stepStockRukiaJump(prior,input={},{
   if(!worldRan)return Object.freeze({state:prior,receipt:null});
   let s=stepStockJumpPhysics(prior,{camera,speedPlus});
   const events=[];
-  if(prior.inAir&&!s.inAir&&prior.phase==="descent"){
+  if(prior.inAir&&!s.inAir&&["descent","drop"].includes(prior.phase)){
     Object.assign(s,{phase:"landing",frame:J.land,frameCallbacks:0,vecY:0,dampingY:0,
       jumpTimes:J.capacity,jumpGranted:false,quickJumpGranted:false,jumpRegrantDelay:0,
       landingAttackDelay:1,landingAttackGranted:false});
     events.push(Object.freeze({type:"land",frame:J.land,soundId:J.landSoundId,effectId:J.landEffectId}));
+  }
+  if(allowAirJump&&s.phase==="idle"&&enabled&&!preempted&&!s.inAir&&!s.isTouchBottom&&input.down&&input.jump){
+    // Native doJumpDown: one-pixel step and +5 velocity avoid re-catching the platform.
+    Object.assign(s,{phase:"drop",frame:J.drop,y:s.y+1,vecY:5,dampingY:1,jumpTimes:0,jumpGranted:false,quickJumpGranted:false});
+    events.push(Object.freeze({type:"jump-drop",frame:J.drop}));
   }
   if(s.phase==="idle"&&enabled&&!preempted&&s.jumpGranted&&input.jump===true&&
      !["left","right","up","down","attack","dash","skill","super","assist"].some(key=>input[key])){
@@ -50,7 +55,7 @@ export function stepStockRukiaJump(prior,input={},{
     // FighterMcCtrler.doAirJump: air re-entry keeps its timeline until the
     // next animation callback, unlike the original two-callback ground startup.
     Object.assign(s,{jumpGranted:false,quickJumpGranted:false,jumpDelay:1});
-  }else if(allowAirJump&&enabled&&!preempted&&s.inAir&&!s.jumpDelay&&["rise","midair","descent"].includes(s.phase)){
+  }else if(allowAirJump&&enabled&&!preempted&&s.inAir&&!s.jumpDelay&&["rise","midair","descent","drop"].includes(s.phase)){
     s.x+=(Number(!!input.right)-Number(!!input.left))*J.speed*speedPlus;
   }
   if(animation){
