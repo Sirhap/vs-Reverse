@@ -1,0 +1,166 @@
+{
+  "version": 1,
+  "stage": "wuyingcun",
+  "sourceMember": "assets/map/wuyingcun.swf",
+  "sourceSha256": "ac4f309b923699fc1af031b5b5d08a27b481d4af162d77baf95bcb21da908e00",
+  "rasterizer": "FFDec 26.6.0; sprite frames at zoom 1",
+  "view": {
+    "width": 800,
+    "height": 600
+  },
+  "mapBottom": 600,
+  "layerOrder": [
+    "bg",
+    "map",
+    "actors",
+    "front_fix",
+    "front"
+  ],
+  "absentPlanes": [
+    "front_fix"
+  ],
+  "frontParallax": 0.1,
+  "assets": [
+    {
+      "id": "stage-bg",
+      "url": "bg.png",
+      "width": 800,
+      "height": 600,
+      "sha256": "e00ac691e683c0e3d6df7207cb449db640a5cb21bceb54bc4c29edef0cd32d8a",
+      "byteLength": 3239,
+      "symbolId": 3,
+      "frame": 1,
+      "cropOriginTwips": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "stage-map",
+      "url": "map.png",
+      "width": 1500,
+      "height": 600,
+      "sha256": "e71e5bce7c9e456c619e844599c59ab1b35aab68520341c5c59a4cb0e3e6c8e0",
+      "byteLength": 76100,
+      "symbolId": 11,
+      "frame": 1,
+      "cropOriginTwips": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "stage-front",
+      "url": "front.png",
+      "width": 569,
+      "height": 170,
+      "sha256": "bbcadec2bd59eb6b813c65a64ad115c1a084a3e50921b88227bf2d84ba6c93c2",
+      "byteLength": 5618,
+      "symbolId": 14,
+      "frame": 1,
+      "cropOriginTwips": {
+        "x": 3260,
+        "y": 5095
+      }
+    }
+  ],
+  "layers": [
+    {
+      "id": "bg",
+      "plane": "bg",
+      "space": "screen",
+      "assetId": "stage-bg",
+      "url": "bg.png",
+      "depth": 1,
+      "x": 0.0,
+      "y": 0.0,
+      "width": 800.0,
+      "height": 600.0
+    },
+    {
+      "id": "map",
+      "plane": "map",
+      "space": "world",
+      "assetId": "stage-map",
+      "url": "map.png",
+      "depth": 3,
+      "x": 0.0,
+      "y": -0.15,
+      "width": 1500.0686645507812,
+      "height": 600.0
+    },
+    {
+      "id": "front",
+      "plane": "front",
+      "space": "world",
+      "assetId": "stage-front",
+      "url": "front.png",
+      "depth": 6,
+      "x": 593.5074615478516,
+      "y": 431.1,
+      "width": 569.0260467529297,
+      "height": 170.0
+    }
+  ],
+  "geometry": {
+    "id": "wuyingcun",
+    "left": 0.0,
+    "right": 1499.8,
+    "bottom": 600,
+    "playerBottom": 569.5,
+    "stageWidth": 1500.0,
+    "placedStageWidthEstimate": 1500.0686645507812,
+    "stageHeight": 600,
+    "p1pos": {
+      "x": 734.1,
+      "y": 568.85
+    },
+    "p2pos": {
+      "x": 997.1,
+      "y": 568.85
+    },
+    "floors": [
+      {
+        "xFrom": 69.2,
+        "xTo": 590.4268829345704,
+        "y": 429.1
+      },
+      {
+        "xFrom": 706.35,
+        "xTo": 1039.5424438476562,
+        "y": 429.1
+      },
+      {
+        "xFrom": 1181.5,
+        "xTo": 1340.6438293457031,
+        "y": 430.1
+      },
+      {
+        "xFrom": 1408.05,
+        "xTo": 1472.704541015625,
+        "y": 529.65
+      },
+      {
+        "xFrom": 1054.95,
+        "xTo": 1119.604541015625,
+        "y": 530.15
+      },
+      {
+        "xFrom": 624.35,
+        "xTo": 679.0092712402344,
+        "y": 497.15
+      },
+      {
+        "xFrom": 36.75,
+        "xTo": 96.91044616699219,
+        "y": 529.65
+      }
+    ]
+  },
+  "music": {
+    "url": "../liuhunjie/village.mp3",
+    "sourceMember": "assets/bgm/village.mp3",
+    "sha256": "83fc6196a56a64a1e142eeb58dcae78c019e6dba4053ba4e3e14944de81b47ad",
+    "byteLength": 155535
+  }
+}
