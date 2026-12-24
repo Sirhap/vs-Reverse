@@ -1,0 +1,83 @@
+// Original Bankai Ichigo: ichigo.swf external F3 #1168, fighter.xml startFrame=2.
+// The ordinary F2 #642, half-hollow F4 #1855 and complete-hollow F5 #2310 are excluded.
+import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
+const pins=Object.freeze({motion:"7e8c8d2410e2a4b692fa0d6292a764f7ebf400c4c8b5cfc1c1b804137ac108c0",
+ dash:"89b68975f6776efc492e1cd872b2da885720f91618c7258bb2b7fe4f9e9f5a60",
+ j1:"476ba2780e3d57fdd4118cab2e4529f7c253895074fc646f089b52a2b3c3045f",
+ encounter:"f0be8a61aec21a26aec656f6b4448acb2d57ed478f0315cec135a09f978a27d9"});
+const own=new WeakMap(),F=Object.freeze;
+export const ICHIGO_WANJIE_SOURCE=F({id:"ichigo_wanjie",actor:1168,outerFrame:3,speed:12,jumpPower:17,heavy:3,bgm:F({id:"ichigo_wanjie",url:"assets/bgm/ichigo.mp3",rate:1}),
+ idleChildren:12,walk:F({first:10,last:17,loop:18,footsteps:F([11,15])}),
+ jump:F({windup:55,launch:62,midair:70,fall:76,land:82,idle:86}),dash:F({start:35,launch:36,brake:45,idle:50,multiplier:2.3,shadow:F([-200,-200,-200])}),
+ opening:F({start:912,idle:970,shakeStart:912,shakeEnd:938}),hurt:F({guard:802,guardRecover:809,first:826,fly:839,flyChildren:10,land:846,bounce:855,down:862,getup:870,idle:878}),
+ breakfall:F({start:888,idle:899}),win:F({start:989,stop:1011}),lose:F({start:1029,stop:1055})});
+const transform=(ctx,[a,b,c,d,x,y])=>ctx.transform(a/65536,b/65536,c/65536,d/65536,x/20,y/20);
+const point=([a,b,c,d,x,y],u,v)=>[(a*u+c*v)/65536+x/20,(b*u+d*v)/65536+y/20];
+const valid=(x,y,d)=>Number.isFinite(x)&&Number.isFinite(y)&&[1,-1].includes(d);
+async function load(group,{signal}={}){
+ const dir=new URL("../assets/stock-ichigo-wanjie-"+group+"/",import.meta.url),images=new Map(),sounds=new Map();
+ const close=()=>{for(const i of images.values())i.close();images.clear();sounds.clear();};
+ const bytes=async(path,type,max,pin)=>{
+  const raw=await readWinnerAssetBytes(new URL(path,dir),type,max,{signal});
+  if(await winnerDigest(raw)!==pin)throw Error("Bankai source digest");return raw;
+ };
+ try{
+  const m=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await bytes("manifest.json","application/json",32768,pins[group])));
+  if(m.schema!=="ichigo-wanjie-"+group+"/v1"||m.actor!==1168||m.source!=="8c5f966b54c4f666b0faa193754e851079fcc6cc5ae67b332af7de17dfdddcb2"||
+   m.outer.join()!=="65536,0,0,65536,-10,-486")throw Error("Wrong Ichigo form");
+  for(const [key,p] of Object.entries({actor:m.atlas,...m.faces})){
+   const im=await createImageBitmap(new Blob([await bytes(p.path,"image/png",65536,p.sha256)],{type:"image/png"}));images.set(key,im);
+   if(im.width!==p.width||im.height!==p.height)throw Error("Bankai dimensions");
+  }
+  if(group==="dash"){
+   // ShadowEffectView applies RGB offsets (-200,-200,-200) to the
+   // original actor's bitmap; its transparency and source cels remain intact.
+   const actor=images.get("actor"),canvas=new OffscreenCanvas(actor.width,actor.height),c=canvas.getContext("2d",{willReadFrequently:true});
+   c.drawImage(actor,0,0);const pixels=c.getImageData(0,0,actor.width,actor.height),v=pixels.data;
+   for(let i=0;i<v.length;i+=4)for(let j=0;j<3;j++)v[i+j]=Math.max(0,v[i+j]-200);
+   c.putImageData(pixels,0,0);images.set("shadow",await createImageBitmap(canvas));
+  }
+  for(const [f,p] of Object.entries(m.audio)){
+   const raw=await bytes(p.path,"audio/wav",44+2*p.count,p.sha256);
+   const pcm=await new OfflineAudioContext(1,1,p.hz).decodeAudioData(raw.buffer);
+   if(pcm.sampleRate!==p.hz||pcm.numberOfChannels!==1||pcm.length!==p.count)throw Error("Bankai original PCM");
+   const key=f.startsWith("voice-")?f:Number(f);
+   if(p.envelope){
+    const b=new AudioBuffer({numberOfChannels:2,sampleRate:p.hz,length:p.out44===undefined?p.count:p.out44*p.hz/44100});
+    p.envelope.forEach((level,i)=>{const out=b.getChannelData(i),data=pcm.getChannelData(0);for(let n=0;n<out.length;n++)out[n]=data[n]*level/32768;});sounds.set(key,b);
+   }else sounds.set(key,pcm);
+  }
+  signal?.throwIfAborted();
+  const row=f=>own.has(pack)&&Number.isInteger(f)?m.rows[f]??null:null;
+  function box(i,f,x,y,d){
+   const mark=row(f)?.[i];if(!mark||!valid(x,y,d))return null;
+   const corners=[[0,0],[1319/20,0],[0,810/20],[1319/20,810/20]].map(p=>point(m.outer,...point(mark,...p)));
+   const xx=corners.map(p=>x+d*p[0]),yy=corners.map(p=>y+p[1]);
+   return {x:Math.min(...xx),y:Math.min(...yy),width:Math.max(...xx)-Math.min(...xx),height:Math.max(...yy)-Math.min(...yy)};
+  }
+  const pack=F({face:r=>own.has(pack)&&Object.hasOwn(m.faces,r)?images.get(r)??null:null,sound:f=>own.has(pack)&&Number.isInteger(f)?sounds.get(f)??null:null,
+   voice(role,{busy=false,rate=1,random=Math.random}={}){
+    if(!own.has(pack)||!m.voiceRoles||busy||!Object.hasOwn(m.voiceRoles,role)||!Number.isFinite(rate)||rate<0||rate>1||typeof random!=="function")return null;
+    const chance=random(),choices=m.voiceRoles[role];if(!Number.isFinite(chance)||chance<0||chance>=1||chance>rate)return null;
+    const pick=choices.length===1?0:random();return Number.isFinite(pick)&&pick>=0&&pick<1?sounds.get(choices[Math.floor(pick*choices.length)])??null:null;
+   },
+   bodyArea:(f,x,y,d)=>box(1,f,x,y,d),attackArea:(f,x,y,d)=>box(2,f,x,y,d),
+   draw(ctx,f,x,y,d,childTick=0,shadow=false){
+    const layers=row(f)?.[0],image=images.get(shadow?"shadow":"actor");if(!layers||!image||!valid(x,y,d)||!Number.isSafeInteger(childTick)||childTick<0)return false;
+    ctx.save();try{ctx.translate(x,y);ctx.scale(d,1);transform(ctx,m.outer);
+     for(const [sym,mat] of layers){
+      // F912 creates both independent child timelines by source callback.
+      // Root F941 removes the effect, without resetting #1132's animation.
+      const tick=f>=912&&f<970?f-912+1:childTick;
+      const bank=m.children[sym],[leaf,child]=bank[tick%bank.length],[sx,sy,w,h,l,t]=m.cells[leaf];
+      ctx.save();try{transform(ctx,mat);transform(ctx,child);ctx.drawImage(image,sx,sy,w,h,l,t,w,h);}finally{ctx.restore();}
+     }
+    }finally{ctx.restore();}return true;
+   },dispose(){if(own.delete(pack))close();}
+  });own.set(pack,group);return pack;
+ }catch{close();return null;}
+}
+export const loadOriginalIchigoWanjieMotion=o=>load("motion",o),isOriginalIchigoWanjieMotion=p=>own.get(p)==="motion";
+export const loadOriginalIchigoWanjieDash=o=>load("dash",o),isOriginalIchigoWanjieDash=p=>own.get(p)==="dash";
+export const loadOriginalIchigoWanjieFirstJ=o=>load("j1",o),isOriginalIchigoWanjieFirstJ=p=>own.get(p)==="j1";
+export const loadOriginalIchigoWanjieEncounter=o=>load("encounter",o),isOriginalIchigoWanjieEncounter=p=>own.get(p)==="encounter";
