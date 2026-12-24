@@ -1,3 +1,4 @@
+import {isOriginalArcadeOrihime} from "./original-arcade-orihime-resources.mjs";
 import {isTrainingOrihimeAssistResources} from "./original-training-orihime-assist-resources.mjs";
 import {readOriginalGarraEffectFrame} from "./original-garra-effects.mjs";
 import {readOriginalKonEffectFrame} from "./original-kon-effects.mjs";
@@ -5,6 +6,13 @@ import {getOriginalGarraAudioBuffers} from "./original-garra-audio.mjs";
 import {createLocalRoundAudio} from "./local-round-audio.mjs";
 export function createTrainingOrihimeAssistMedia({orihime,garra},{getSfxGain}={}){
  if(!isTrainingOrihimeAssistResources(orihime))return null;
+ return createMedia(orihime,garra,{getSfxGain});
+}
+export function createArcadeOrihimeAssistMedia(orihime,{getSfxGain}={}){
+ if(!isOriginalArcadeOrihime(orihime))return null;
+ return createMedia(orihime,orihime.common,{getSfxGain});
+}
+function createMedia(orihime,garra,{getSfxGain}){
  const common=getOriginalGarraAudioBuffers(garra.audio);if(!common)return null;
  const audio=createLocalRoundAudio({8:common[8],10:common[10],a28:orihime.actor.sound(28),a31:orihime.actor.sound(31)},[8,10,"a28","a31"],{getSfxGain});
  return {
