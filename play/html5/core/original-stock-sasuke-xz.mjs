@@ -1,6 +1,7 @@
 // Original sasuke_xz #602; separate layered source, not base Sasuke #548 or old form.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object.freeze({
+ "air-u":"261455b2352d81ab50f10c38f333d213cfe34e684b3efee10965f5acfb00a1cd",
  "air-j":"21fea191001d08fc0315f6138aca2418ac96070155d78fc102d1a392fb9d5392",
  motion:"8f31aef3ecfc632f558fd8dbb831ce0ae4d481b47a0e960d397e0964ca79ff7b",
  j1:"ff3c39d839ad6e164257fa93a13ff8f402739778e393406408475a0e5d5cba59",
@@ -18,12 +19,20 @@ async function load(group,{signal}={}){
   const m=deepFreeze(JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await bytes("manifest.json","application/json",pins[group],64000))));
   if(m.schema!=="sasuke_xz-"+group+"/v1"||m.actor!==602||m.source!=="3ef0a63e67b47b1ed8bfe469c06ecd6959fab589795fc7a99a7d53d502cebb94")throw Error("wrong Susanoo form");
   if(group==="j5"&&(m.birth?.join()!=="320,166,327,-672"||m.removeAt!==18||Object.keys(m.rows).length!==24||Object.keys(m.detached).length!==19))throw Error("wrong J5 authoring");
+  if(group==="air-u"&&(Object.keys(m.rows).length!==51||m.rows[98]?.label!=="跳招"||m.rows[112]?.label!=="跳招loop"||m.rows[139]?.label!=="跳招2"||m.children[101]?.length!==17||m.children[101][16]!==null))throw Error("wrong air U source");
   if(group==="air-j"&&(Object.keys(m.rows).length!==16||m.audio[75]?.in44!==2800))throw Error("wrong source air J authoring");
   if(group==="j4"&&(m.sharedSounds?.[277]!==73||Object.keys(m.rows).length!==27))throw Error("wrong J4 authoring");
   if(group==="chain"&&(m.sharedSounds?.[207]!==105||Object.keys(m.rows).length!==43))throw Error("wrong source chain authoring");
   for(const [key,p] of Object.entries({actor:m.atlas,...m.faces})){
    const i=await createImageBitmap(new Blob([await bytes(p.path,"image/png",p.sha256)],{type:"image/png"}));images.set(key,i);
    if(i.width!==p.width||i.height!==p.height)throw Error("source dimensions");
+  }
+  if(group==="air-u"){
+   // Source #101 has zero RGB multipliers and unchanged alpha. Keep its raw
+   // signed leaves, derive the tint from them (never another effect sprite).
+   const image=images.get("actor"),canvas=new OffscreenCanvas(image.width,image.height),ctx=canvas.getContext("2d");
+   ctx.drawImage(image,0,0);ctx.globalCompositeOperation="source-in";ctx.fillStyle="#000";ctx.fillRect(0,0,image.width,image.height);
+   images.set("black",await createImageBitmap(canvas));
   }
   for(const [f,p] of Object.entries(m.audio)){
    const data=await bytes(p.path,"audio/wav",p.sha256,44+p.count*2),b=await new OfflineAudioContext(1,1,p.hz).decodeAudioData(data.buffer);
@@ -43,7 +52,13 @@ async function load(group,{signal}={}){
   const row=f=>owned.has(pack)&&Number.isInteger(f)?m.rows[f]??null:null;
   const box=(field,f,x,y,facing)=>{
    const b=row(f)?.[field];if(!b||!valid(x,y,facing))return null;
-   const left=(ox+oa*b[4]/65536)/20,top=(oy+od*b[5]/65536)/20,width=oa*b[0]*1319/(65536**2*20),height=od*b[3]*810/(65536**2*20);
+   // Flash getBounds() encloses all four transformed #5 corners, including
+   // the almost-quarter-turn tzatm source matrices. Do not swap axes or use
+   // the visual sprite dimensions as its hit region.
+   const [a,skewY,skewX,d,dx,dy]=b;
+   const xs=[0,a*1319,skewX*810,a*1319+skewX*810],ys=[0,skewY*1319,d*810,skewY*1319+d*810];
+   const left=(ox+oa*(dx+Math.min(...xs)/65536)/65536)/20,top=(oy+od*(dy+Math.min(...ys)/65536)/65536)/20;
+   const width=oa*(Math.max(...xs)-Math.min(...xs))/(65536**2*20),height=od*(Math.max(...ys)-Math.min(...ys))/(65536**2*20);
    return {x:x+(facing===1?left:-left-width),y:y+top,width,height};
   };
   const pack=Object.freeze({row,face:r=>owned.has(pack)&&Object.hasOwn(m.faces,r)?images.get(r)??null:null,
@@ -66,11 +81,13 @@ async function load(group,{signal}={}){
    draw(ctx,f,x,y,d,childTick=0){
     const r=row(f),image=images.get("actor");if(!r||!image||!valid(x,y,d)||!Number.isSafeInteger(childTick)||childTick<0)return false;
     ctx.save();try{ctx.translate(x,y);ctx.scale(d,1);ctx.translate(ox/20,oy/20);ctx.scale(oa/65536,od/65536);
-     for(const [depth,id,sx,sy,dx,dy,alpha] of r.paint){
-      const bank=m.children[id],leaf=bank?bank[childTick%bank.length]:[id,0,0],cell=m.cells[leaf[0]];
+     for(const [depth,id,sx,sy,dx,dy,alpha,tint] of r.paint){
+      const bank=m.children[id],leaf=bank?bank[id===101?Math.min(childTick,bank.length-1):childTick%bank.length]:[id,0,0];
+      if(leaf===null)continue; // original #101 F17 terminal empty
+      const cell=m.cells[leaf[0]];
       if(!cell)throw Error("source leaf missing");
       const [cx,cy,w,h,l,t]=cell;ctx.save();try{ctx.translate(dx,dy);ctx.scale(sx,sy);ctx.globalAlpha*=alpha;
-       ctx.drawImage(image,cx,cy,w,h,l+leaf[1],t+leaf[2],w,h);}finally{ctx.restore();}
+       ctx.drawImage(tint==="black"?images.get("black"):image,cx,cy,w,h,l+leaf[1],t+leaf[2],w,h);}finally{ctx.restore();}
      }
     }finally{ctx.restore();}
     return true;
@@ -86,3 +103,4 @@ export const loadOriginalSasukeXzChain=o=>load("chain",o),isOriginalSasukeXzChai
 export const loadOriginalSasukeXzJ4=o=>load("j4",o),isOriginalSasukeXzJ4=p=>owned.get(p)==="j4";
 export const loadOriginalSasukeXzJ5=o=>load("j5",o),isOriginalSasukeXzJ5=p=>owned.get(p)==="j5";
 export const loadOriginalSasukeXzAirJ=o=>load("air-j",o),isOriginalSasukeXzAirJ=p=>owned.get(p)==="air-j";
+export const loadOriginalSasukeXzAirU=o=>load("air-u",o),isOriginalSasukeXzAirU=p=>owned.get(p)==="air-u";

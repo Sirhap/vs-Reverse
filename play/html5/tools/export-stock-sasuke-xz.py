@@ -13,15 +13,18 @@ OUTER=(65536,0,0,65582,-11,-454)
 GROUPS={
  "motion":({1,*range(10,14),*range(35,60),*range(1403,1446)},{37:39,1415:260}),
  "air-j":(set(range(70,86)),{75:59}),
+ "air-u":({*range(98,129),*range(139,159)},{100:72,103:73,140:102}),
  "j1":(set(range(179,192)),{180:105}),
  "chain":({*range(205,226),*range(237,259)},{207:105,239:119,240:73}),
  "j4":(set(range(274,301)),{276:132,277:73}),
  "j5":(set(range(316,340)),{318:146,320:167}),
  "encounter":({*range(1294,1367),*range(1378,1389),*range(1521,1544),*range(1551,1572)},{1378:39,1388:578,1523:588}),
 }
-NESTED={12:8,25:12,38:4,44:4,553:15,595:4}
+NESTED={12:8,25:12,38:4,44:4,101:17,553:15,595:4}
 AUDIO={
  39:(11025,8064,0,"55a1a086b0289c2dae66749411e14c1e44fe39d1ac577bbf963aa9660db5e00d","ff030c00000026"),
+ 72:(11025,4718,1661,"efd66b0b5a80689aeacb85c4df308166b9ad70c187e5fc3974f97935b76bc39c",None),
+ 102:(11025,9216,0,"4a552c907c80aa453f5a1ceee3e446eed0d1bb6708fbe96fa1a7de649a368478","ff030c000000ca"),
  59:(11025,6345,1661,"e7ab12474157699cb0067a8b3fa65d8bf5d10e8be38f39282ee20e0c48a24e81",None),
  105:(44100,8064,0,"369de2228ca3bf2d5f1da9b046b106a1f4e994dd9a0e7f69eb4846995b720826",None),
  260:(11025,9716,1661,"67d24b097435789d2017af8d7d5f742a12afbd8dec6860372cedc1b6e41f039d",None),
@@ -57,26 +60,29 @@ def export(assets,jar,out,group):
  for f,(label,layers) in states.items():
   paint=[];marks={}
   for depth,(sid,m,name,col) in sorted(layers.items()):
-   assert m[1:3]==(0,0)
+   assert m[1:3]==(0,0) or group=="air-u" and name=="tzatm"
    if name:
     if name=="huo":
      assert group=="j5" and 320<=f<=327 and sid==166 and m==(65536,0,0,65536,327,-672);continue
-    assert name in ["AImain","bdmn","k1atm","k2atm","k3atm","k4atm","tkatm"];assert sid==(6 if name=="AImain" else 5)
+    assert name in ["AImain","bdmn","k1atm","k2atm","k3atm","k4atm","tkatm","tzatm"];assert sid==(6 if name=="AImain" else 5)
     marks[name]=m;continue
-   gain,add=col;assert gain[:3]==(256,256,256) and add==(0,0,0,0) and 0<gain[3]<=256
+   gain,add=col;black=group=="air-u" and sid==101
+   assert gain[:3]==((0,0,0) if black else (256,256,256)) and add==(0,0,0,0) and 0<gain[3]<=256
    if sid in NESTED:
     clip=get(39,sid);n=NESTED[sid];assert W["u16"](clip,2)==n
     if sid not in children:
      bank=[]
      for frame,(lab,slot) in J["tracked_frames"](W["tags"](clip,4),set(range(1,n+1))).items():
+      if sid==101 and frame==17:
+       assert lab=="stop" and not slot;bank.append(None);continue
       assert lab is None and list(slot)==[1]
       leaf,mat,nam,co=slot[1];assert nam is None and co==J["COLOR_IDENTITY"] and mat[:4]==W["IDENTITY"][:4]
       bank.append([leaf,mat[4]/20,mat[5]/20]);leaves.add(leaf)
      children[sid]=bank
    else:leaves.add(sid)
-   paint.append([depth,sid,m[0]/65536,m[3]/65536,m[4]/20,m[5]/20,gain[3]/256])
-  assert paint and len(paint)<=3
-  rows[f]={"paint":paint,"body":marks.get("bdmn"),"hit":marks.get("k1atm") or marks.get("k2atm") or marks.get("k3atm") or marks.get("k4atm") or marks.get("tkatm"),**({"label":label} if label else {})}
+   paint.append([depth,sid,m[0]/65536,m[3]/65536,m[4]/20,m[5]/20,gain[3]/256]+(["black"] if black else []))
+  assert paint and len(paint)<=(4 if group=="air-u" else 3)
+  rows[f]={"paint":paint,"body":marks.get("bdmn"),"hit":marks.get("k1atm") or marks.get("k2atm") or marks.get("k3atm") or marks.get("k4atm") or marks.get("tkatm") or marks.get("tzatm"),**({"label":label} if label else {})}
  detached={}
  if group=="j5":
   assert all(not r["hit"] and r["body"]==(21529,0,0,89026,-216,-638) for r in rows.values())
@@ -96,6 +102,12 @@ def export(assets,jar,out,group):
   assert [f for f,r in rows.items() if r["hit"]]==[76,77]
   assert all(r["body"]==(21529,0,0,89026,-216,-638) for r in rows.values())
   assert rows[75]["paint"][1][-1]==.5 and rows[76]["paint"][1][-1]==1 and rows[82]["paint"][1][-1]==.5
+ if group=="air-u":
+  assert [f for f,r in rows.items() if r["hit"]]==[*range(106,129),139,140]
+  assert rows[98]["label"]=="跳招" and rows[112]["label"]=="跳招loop" and rows[139]["label"]=="跳招2"
+  assert all(r["body"]==(21529,0,0,89026,-216,-638) for r in rows.values())
+  assert len(children)==1 and children[101][-1] is None
+  assert [f for f,r in rows.items() if any(p[-1]=="black" for p in r["paint"])]==list(range(139,155))
  if group=="chain":
   assert [f for f,r in rows.items() if r["hit"]]==[209,210,241,242,243]
   assert all(r["body"]==(21529,0,0,89026,-216,-638) for r in rows.values())
