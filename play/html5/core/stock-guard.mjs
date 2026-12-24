@@ -18,6 +18,14 @@ function marker([a, d, x, y], [oa, od, ox, oy]) {
     height: (810 * d * od) / (fixed * fixed * twips),
   });
 }
+// Karin's original F2 has small off-diagonal terms; retain the transformed
+// four-corner bounds rather than treating her BDMN as an axis-aligned scale.
+function affineMarker(inner,outer){
+  const apply=([a,b,c,d,tx,ty],[x,y])=>[(a*x+c*y)/fixed+tx,(b*x+d*y)/fixed+ty];
+  const pts=[[0,0],[1319,0],[0,810],[1319,810]].map(q=>apply(outer,apply(inner,q)));
+  const xx=pts.map(q=>q[0]/twips),yy=pts.map(q=>q[1]/twips),x=Math.min(...xx),y=Math.min(...yy);
+  return Object.freeze({x,y,width:Math.max(...xx)-x,height:Math.max(...yy)-y});
+}
 const ICHIGO_OUTER = [65536, 65536, 20, -479];
 const NARUTO_OUTER = [65536, 65582, -13, -478];
 const NARUTO_GUARD_BODY = marker([27927, 84608, -295, -537], NARUTO_OUTER);
@@ -40,6 +48,16 @@ export const ICHIGO_GUARD_PROFILE = Object.freeze({
 });
 // Signed original forest encounter roots and BDMN transforms (base F2, not transformed actors).
 export const ARCADE_ENEMY_GUARD_PROFILES = Object.freeze({
+  gaara:Object.freeze({fighterId:"gaara",actorSymbol:500,defenseType:1,speed:8,start:981,hold:984,recovery:988,
+    body:marker([18060,68300,-216,-356],[65536,65582,-10,-455])}),
+  temari:Object.freeze({fighterId:"temari",actorSymbol:505,defenseType:1,speed:9,start:954,hold:957,recovery:960,
+    body:marker([21528,80700,-196,-517],[65536,65536,-51,-464])}),
+  juggo:Object.freeze({fighterId:"juggo",actorSymbol:505,defenseType:1,speed:7,start:1061,hold:1064,recovery:1068,
+    body:marker([22003,90467,-226,-658],[65536,65582,-13,-478])}),
+  itachi:Object.freeze({fighterId:"itachi",actorSymbol:566,defenseType:1,speed:10,start:950,hold:953,recovery:956,
+    body:marker([27849,89120,-251,-622],[65628,65628,8,-465])}),
+  karin:Object.freeze({fighterId:"karin",actorSymbol:425,defenseType:1,speed:10,start:965,hold:968,recovery:972,
+    body:affineMarker([34310,0,0,84736,-330,-599],[65536,-4,4,65536,-17,-444])}),
   pain:Object.freeze({fighterId:"pain",actorSymbol:622,defenseType:1,speed:10,start:1133,hold:1136,recovery:1139,
     body:marker([21673,89604,-232,-627],[65628,65628,8,-455])}),
   konan:Object.freeze({fighterId:"konan",actorSymbol:561,defenseType:1,speed:10,start:928,hold:931,recovery:934,
