@@ -11,6 +11,7 @@ export const STOCK_JUMP_FRAMES = Object.freeze({
 });
 export const STOCK_JUMP_PROFILES = Object.freeze({
   madara:Object.freeze({symbolId:906,speed:14,jumpPower:16,jumpCapacity:2,frames:Object.freeze({idle:1,windup:41,launch:46,midair:51,fall:56,land:61,landIdleCallback:66})}),
+  chad:Object.freeze({symbolId:541,speed:6,jumpPower:15,jumpCapacity:2,frames:Object.freeze({idle:1,windup:52,launch:57,midair:62,fall:67,land:72,landIdleCallback:77})}),
   uryuu:Object.freeze({symbolId:387,speed:10,jumpPower:15,jumpCapacity:2,frames:Object.freeze({idle:1,windup:48,launch:53,midair:58,fall:63,land:68,landIdleCallback:71})}),
   konan:Object.freeze({symbolId:561,speed:10,jumpPower:16,jumpCapacity:2,frames:Object.freeze({idle:1,windup:53,launch:58,midair:63,fall:68,land:73,landIdleCallback:78})}),
   pain:Object.freeze({symbolId:622,speed:10,jumpPower:15,jumpCapacity:2,frames:Object.freeze({idle:1,windup:41,launch:46,midair:51,fall:56,land:61,landIdleCallback:66})}),
