@@ -157,8 +157,22 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
         if(now.trainingCatch!=="spent")now={...now,trainingCatch:relation};
       }
     }
-    if(free&&accepted.includes("ichigo-ground-u")){
-      const skill=enterLocalIchigoGroundU(now,sample,context);
+    let ichigoUBlocked=false,trainingWalkU=false;
+    if(ichigoTraining&&free&&accepted.includes("ichigo-ground-u")&&context.actionEnabled!==false){
+      if(!sample.skill&&now.trainingCatchU!==undefined)now={...now,trainingCatchU:undefined};
+      const directional=sample.skill&&(sample.left||sample.right);
+      if(directional||sample.skill&&now.trainingCatchU==="eligible"){
+        const relation=now.trainingCatchU==="eligible"?"eligible":ichigoTrainingCatchRelation(now,opponent);
+        now={...now,trainingCatchU:relation};
+        // Until the signed second throw is available, keep its earlier real
+        // priority for the whole press. Cold caches may warm naturally.
+        if(relation==="eligible"&&!sample.attack)return {...neutralActor(now,animation),trainingCatchU:relation};
+        ichigoUBlocked=relation!=="failed";
+      }
+      trainingWalkU=!ichigoUBlocked&&(!directional||now.trainingCatchU==="failed");
+    }
+    if(free&&!ichigoUBlocked&&accepted.includes("ichigo-ground-u")){
+      const skill=enterLocalIchigoGroundU(now,sample,{...context,trainingWalkU});
       if(skill)return skill;
     }
     if (free && !ichigoCatchUnknown && accepted.includes("ground-j1") && sample.attack && !sample.up && !sample.down && !sample.jump) {
@@ -210,7 +224,7 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
         (context.ichigoAirJump===true&&actor.id==="ichigo"&&actor.slot==="p1")) });
     const movementActor=guardRoofDrop?{...actor,active:"move",defenseActive:false,isDefensing:false,
       defenseHiting:false,defenseHold:0,guardAdvance:0,defenseDelay:0,recoveryDelay:0,defenseHit:null}:actor;
-    return bakeMove(ichigoTraining?{...movementActor,trainingCatch:now.trainingCatch}:movementActor, next, animation);
+    return bakeMove(ichigoTraining?{...movementActor,trainingCatch:now.trainingCatch,trainingCatchU:now.trainingCatchU}:movementActor, next, animation);
   };
   return (actor,opponent,sample,context)=>
     stepIchigoGroundUGuardEnergy(actor,step(actor,opponent,sample,context),context.animation);

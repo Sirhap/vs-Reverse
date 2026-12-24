@@ -74,11 +74,12 @@ export function enterStockIchigoGroundU(actor, sample, { actionEnabled = false, 
 // constructing a standalone sprite fixture cannot impersonate the live P1.
 export function enterLocalIchigoGroundU(actor,sample,context){
   const j1=context.mode===40&&hasJ1GroundUGrant(actor);
+  const walk=context.mode===40&&context.trainingWalkU===true;
   if(![22,40].includes(context.mode)||actor.slot!=="p1"||!context.actionEnabled||
-    (!j1&&(sample.jump||sample.dash||sample.left||sample.right))||sample.assist||sample.super||
+    (!j1&&(sample.jump||sample.dash||!walk&&(sample.left||sample.right)))||sample.assist||sample.super||
     sample.special||sample.burst)return null;
   if(context.mode===40&&!isTrainingIchigoGroundFloor(actor,context.stage))return null;
-  const skill=enterStockIchigoGroundU(actor,sample,{...context,allowJ1Link:j1});
+  const skill=enterStockIchigoGroundU(actor,sample,{...context,allowJ1Link:j1,allowWalk:walk});
   return skill?{...skill,[ichigoGroundUActionTag]:true,
     cachedBodyFrame:context.animation?skill.frame:actor.cachedBodyFrame}:null;
 }

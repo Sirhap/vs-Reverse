@@ -27,6 +27,7 @@ const uBoundary=process.env.BVN_ICHIGO_U_LOW==="1"?"low":process.env.BVN_ICHIGO_
 const uBoundaryProof=uBoundary?await import("./helpers/verify-training-ichigo-u-boundaries.mjs"):null;
 const j1UProof=process.env.BVN_ICHIGO_J1_U==="1"?await import("./helpers/verify-training-ichigo-j1-u.mjs"):null;
 const missingIchigoU=process.env.BVN_ICHIGO_U_MISSING==="1";
+const directionalU=process.env.BVN_ICHIGO_DIRECTIONAL_U==="1"?await import("./helpers/training-ichigo-directional-u.mjs"):null;
 const uProof=process.env.BVN_ICHIGO_U==="1"?await import("./helpers/verify-training-ichigo-u.mjs"):null;
 const badNarutoAir=process.env.BVN_NARUTO_AIR_BAD==="1";
 const badNarutoDash=process.env.BVN_NARUTO_DASH_BAD==="1";
@@ -66,6 +67,7 @@ try{
   if(ichigoZero)await p.addInitScript(ichigoZero.observeIchigoZeroJ);
   if(ichigoDirectional)await p.addInitScript(ichigoDirectional.observeTrainingIchigoDirectionalJ);
   if(narutoDirectional){await p.addInitScript(narutoDirectional.recordNarutoJ1Audio);await p.addInitScript(narutoDirectional.observeTrainingNarutoDirectionalJ);}
+  if(directionalU)await p.addInitScript(directionalU.observeIchigoU);
   if(uProof)await p.addInitScript(uProof.observeIchigoU);
   if(j1UProof)await p.addInitScript(j1UProof.observeIchigoU);
   if(uBoundaryProof)await p.addInitScript(uBoundaryProof.observeIchigoU);
@@ -338,6 +340,8 @@ try{
     assert.deepEqual(errors,[]);
   }else if(j1UProof){
     assert(defaultEntry);await j1UProof.verifyTrainingIchigoJ1U({p,cdp,waitFight});assert.deepEqual(errors,[]);
+  }else if(directionalU){
+    assert(defaultEntry);await directionalU.verifyTrainingIchigoDirectionalU({p,cdp,waitFight,born});assert.deepEqual(errors,[]);
   }else if(uProof){
     assert(defaultEntry);await uProof.verifyTrainingIchigoU({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(ichigoAir){
