@@ -23,6 +23,7 @@ skills={"attack":("砍1","kanmian","k1"),"skill1":("砍技1","kj1mian","kj1"),
         "skill2":("砍技2","kj2mian","kj2"),"zhao1":("招1","zh1mian","zh1"),
         "zhao2":("招2","zh2mian","zh2"),"zhao3":("招3","zh3mian","zh3"),
         "bisha":("必杀","bsmian","bs"),"bishaUp":("上必杀","sbsmian","sbs"),"bishaSuper":("超必杀","cbsmian","cbs")}
+air_skills={"attackAIR":("跳砍","tkanmian","tk"),"skillAIR":("跳招","tzmian","tz"),"bishaAIR":("空中必杀","kbsmian","kbs")}
 def export(directory,jar,group="village"):
     assert W["sha"](jar.read_bytes())==FF
     outputs={}
@@ -54,7 +55,7 @@ def export(directory,jar,group="village"):
         if id=="lee":assert "kbsmian" in nameToMx and "上必杀" not in labels
         outputs[id]=dict(actor=actor,outer=outer,inner=inner,
                          skills={k:dict(frame=labels[label],matrix=nameToMx.get(m),breaks=any(v for name,v in hits.items() if prefix in name))
-                                 for k,(label,m,prefix) in skills.items() if label in labels})
+                                 for k,(label,m,prefix) in ({**skills,**air_skills} if group=="fourth" else skills).items() if label in labels})
     return "// Generated from original first-form AImain F2 / MainTimeline F2. Private runtime data.\nconst freeze=o=>{if(o&&typeof o===\"object\"){Object.values(o).forEach(freeze);Object.freeze(o);}return o;};\nexport const source=freeze("+json.dumps(outputs,separators=(",",":"))+");\n"
 
 if __name__=="__main__":
