@@ -103,7 +103,7 @@ export const isStockRukiaNarutoPracticeReceipt=row=>receipts.has(row);
 const shikaiIncoming=new WeakMap();
 export const ownsShikaiIncomingContact=(hit,victim)=>shikaiIncoming.has(hit)&&shikaiIncoming.get(hit)===victim;
 function shikaiJReceived(a,v,hp,animation){
- if(!narutoAttacks.has(a)||!animation||!a.j1Active||!(a.frame===132||a.frame===133)||!v.allowBeHit||v.casterOnly||hp<=0)return null;
+ if(!narutoAttacks.has(a)||!animation||!a.j1Active||!(a.frame===132||a.frame===133)||!v.allowBeHit||v.casterOnly||hp<0)return null;
  const body=readStockRukiaShikaiBody(v);if(!body)return null;
  const hitRect=stockSecondJIntersection(stockSecondJWorldRect(readStockFirstJFrame("naruto",a.frame).attack,a),{left:body.x,top:body.y,right:body.x+body.width,bottom:body.y+body.height});
  if(!hitRect)return null;
@@ -112,15 +112,15 @@ function shikaiJReceived(a,v,hp,animation){
    attackerQiGain:3.4,victimQiGain:1.6,attackerSeat:2,targetSeat:1});
  shikaiIncoming.set(hit,v);return hit;
 }
-function narutoHit(attacker,rukia,hp,warm,animation){
+function narutoHit(attacker,rukia,hp,warm,animation,training){
   if(!narutoAttacks.has(attacker)||!(attacker.frame===N.sourceContactFrame||dashCanReceiveAttack(rukia)&&attacker.frame===133)||!animation||
-     !(warm&&rukia.pose==="idle"&&rukia.frame===1||dashCanReceiveAttack(rukia))||hp<=N.hitVO.power)return null;
+     !(warm&&rukia.pose==="idle"&&rukia.frame===1||dashCanReceiveAttack(rukia))||hp<0||!training&&hp<=N.hitVO.power)return null;
   const hitRect=stockSecondJIntersection(stockSecondJWorldRect(readStockFirstJFrame("naruto",attacker.frame).attack,attacker),
     stockSecondJWorldRect(stand,rukia));
   if(!hitRect)return null;
   return freeze({hitVO:N.hitVO,hitType:N.hitVO.hitType,sourceFrame:attacker.frame,
     hitRect,hitCenter:freeze({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),
-    hpBefore:hp,hpAfter:hp-N.hitVO.power,hpLost:N.hitVO.power,
+    hpBefore:hp,hpAfter:Math.max(0,hp-N.hitVO.power),hpLost:Math.min(hp,N.hitVO.power),
     hurtVelocity:freeze({x:attacker.facing*N.hitVO.hitx,y:0}),effect:N.effect});
 }
 
@@ -620,7 +620,7 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
         p1Hp=p1.hp;p1Energy=p1.energy;p1EnergyCooldown=p1.energyCooldown;p1Qi=p1.qi;
       }
     }else if(p2Mode==="j1"&&(p1Mode==="walk"||p1Mode==="dash")){
-      const hit=narutoHit(p2,p1,p1Hp,p1Warm,animation);
+      const hit=narutoHit(p2,p1,p1Hp,p1Warm,animation,!!old.restore);
       if(hit){
         contact=freeze({...hit,attackerSeat:2,targetSeat:1});
         if(p1Mode==="dash")events.push(event("dash-hurt",1,{chain:"dash",frame:p1.frame}));

@@ -1,0 +1,20 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {createStockRukiaNarutoPractice as create,stepStockRukiaNarutoPractice as step} from "../core/stock-rukia-naruto-practice.mjs";
+
+for(const transformed of [false,true])test("Naruto can hit the living Mode40 "+(transformed?"Shikai":"Gigai")+" at 20 and 0 HP, then recovery waits 60 live callbacks",()=>{
+ let s=create({training:true,allowWanKai:true,allowJ1Guard:true,allowGuard:true,allowDash:true}),hits=[],rows=[];
+ function go(p1={},p2={}){const n=step(s,{p1,p2},{animation:s.tick%2===1});s=n.state;rows.push(n.receipt);if(n.receipt.contact)hits.push(n.receipt);return n.receipt;}
+ if(transformed){go({jump:true,attack:true});for(let i=0;i<350&&s.p1.phase!=="idle";i++)go();assert.equal(s.p1.actorSymbol,952);}
+ let idleTicks=0;for(let i=0;i<3000&&hits.length<51;i++){
+   const gap=s.p2.x-s.p1.x,walk=Math.abs(gap)>38,free=transformed?s.p1.phase==="idle":s.p1Mode==="walk"&&s.p1.pose==="idle";
+   idleTicks=!walk&&free&&s.p2Mode==="idle"&&!s.freeze?idleTicks+1:0;
+   go(walk?{[gap>0?"right":"left"]:true}:{},idleTicks>2&&idleTicks%2?{attack:true}:{});
+ }
+ assert.equal(hits.length,51);
+ assert.deepEqual(hits.map(x=>x.p1.hp),Array.from({length:51},(_,i)=>Math.max(0,1000-20*(i+1))));
+ const last=hits.slice(-2);assert.deepEqual(last.map(x=>[x.contact.hpBefore,x.contact.hpAfter,x.contact.hpLost,x.p1.frame,x.freeze]),[[20,0,20,transformed?950:854,3],[0,0,0,transformed?950:854,3]]);
+ assert(last.every(x=>x.contact.effect.symbolId===662&&x.contact.effect.soundId===3&&x.p2.hp===1000));
+ let healed;for(let i=0;i<150&&!healed;i++){const r=go();if(r.restore.patches.some(p=>p.seat==="p1"&&p.key==="hp"&&p.before===0&&p.after===1000))healed=r;}
+ assert(healed);const tail=rows.slice(rows.indexOf(last[1]));const hurt=tail.findLastIndex(r=>r.restore.seats.p1.actionState===21&&r.worldRan);assert(hurt>=0);assert.equal(tail.slice(hurt+1).filter(r=>r.worldRan).length,60);
+});

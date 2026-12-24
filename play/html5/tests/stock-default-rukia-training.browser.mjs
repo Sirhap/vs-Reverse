@@ -154,6 +154,8 @@ async function run(){
       await up("d");await until(idle,"settled");assert(close.g.r.p1.x>ready.g.r.p1.x);
     }
     if(verifyWanKai){const {verifyWanKai:verify}=await import("./helpers/verify-rukia-wankai.mjs");await verify({p,c,until,approach,touchCombat});}
+    const reciprocal=process.env.BVN_RUKIA_RECIPROCAL_HP==="1";
+    if(reciprocal){const {verifyRukiaReciprocalHp}=await import("./helpers/verify-rukia-reciprocal-hp.mjs");await verifyRukiaReciprocalHp({p,transformed:verifyWanKai});}
     if(process.env.BVN_SHIKAI_J1==="1"){const {verifyShikaiJ1}=await import("./helpers/verify-shikai-j1.mjs");await verifyShikaiJ1({p,until,down,up});}
     if(verifyWanKai&&process.env.BVN_WANKAI_JUMP==="1"){const {verifyShikaiJump}=await import("./helpers/verify-rukia-shikai-jump.mjs");await verifyShikaiJump({p,down,up,until,touchCombat});}
     if(verifyAirDash){const {verifyRukiaAirDash}=await import("./helpers/verify-rukia-air-dash.mjs");await verifyRukiaAirDash({p,until,down,up});}
@@ -220,7 +222,7 @@ async function run(){
       await approach();await down("j");await until(w=>w.g.r.p1Mode==="j1","lower street jab");await up("j");
       await until(idle,"street jab recovered");assert.equal((await state()).g.r.p2.hp,1000);
     }
-    const basicCombat=!verifyWanKai&&!splitFloor&&!(verifyUpU&&(process.env.BVN_RUKIA_UP_U_SCENARIO??"direct")==="direct");
+    const basicCombat=!reciprocal&&!verifyWanKai&&!splitFloor&&!(verifyUpU&&(process.env.BVN_RUKIA_UP_U_SCENARIO??"direct")==="direct");
     if(basicCombat){
       await approach();await down("j");await until(w=>w.g.r.held.j&&w.g.r.p1.frame>=149&&w.g.r.p1.pose==="attack","own J");await up("j");
       await until(w=>w.g.r.p2.hp===970,"Rukia hit Naruto");await until(w=>idle(w)&&w.g.r.p2.hp===1000,"Naruto recovered");
