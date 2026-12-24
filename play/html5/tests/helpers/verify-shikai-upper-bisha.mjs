@@ -50,6 +50,6 @@ export async function verifyShikaiUpperBisha({p,c,until,down,up,touchCombat}){
  assert(Math.abs(segments[0][2])<1e-6&&Math.abs(segments[0][3]-126253/44100)<1e-6);
  assert(Math.abs(segments[1][2]-132289/44100)<1e-6&&Math.abs(segments[1][3]-(215786-132289)/44100)<1e-6);
  assert(sounds.some(x=>x[0]===13248)&&sounds.some(x=>x[0]===32128));
- assert(sounds.indexOf(segments[1])<sounds.findIndex(x=>x[0]===32128),"source F739 StartSound before the actual ICE collision");
+ assert(sounds.indexOf(segments[1])<sounds.findIndex(x=>x[0]===10944)&&sounds.findIndex(x=>x[0]===10944)<sounds.findIndex(x=>x[0]===32128),"F739 authored voice, victim fly voice, then actual ICE collision");
  assert(native.draws.actor>nativeBefore.draws.actor&&native.draws.cutIn>nativeBefore.draws.cutIn&&native.draws.face>nativeBefore.draws.face&&native.draws.ice>nativeBefore.draws.ice&&native.draws.attached>nativeBefore.draws.attached&&native.draws.glow>nativeBefore.draws.glow);
 }

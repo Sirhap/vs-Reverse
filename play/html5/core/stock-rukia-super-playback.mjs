@@ -9,14 +9,14 @@ const freeze=Object.freeze;
 function canvas(w,h){return new OffscreenCanvas(w,h).getContext("2d",{willReadFrequently:true});}
 // FighterEffectCtrl uses a knockout yellow GlowFilter (20 × 20, strength 2,
 // quality 1). Apply one separable box pass to the signed pose's actual alpha.
-function glow(bitmap,c){
+function glow(bitmap,c,color){
   const pad=10,W=c.sw+2*pad,H=c.sh+2*pad,g=canvas(W,H);g.drawImage(bitmap,c.sx,c.sy,c.sw,c.sh,pad,pad,c.sw,c.sh);
   const p=g.getImageData(0,0,W,H),a=p.data,tmp=new Uint16Array(W*H);
   for(let y=0;y<H;y++){let sum=0;for(let x=-pad;x<W;x++){
     if(x+pad<W)sum+=a[(y*W+x+pad)*4+3];if(x-pad>=0)sum-=a[(y*W+x-pad)*4+3];if(x>=0)tmp[y*W+x]=sum;}}
   for(let x=0;x<W;x++){let sum=0;for(let y=-pad;y<H;y++){
     if(y+pad<H)sum+=tmp[(y+pad)*W+x];if(y-pad>=0)sum-=tmp[(y-pad)*W+x];if(y<0)continue;
-    const i=(y*W+x)*4;a[i]=a[i+1]=255;a[i+2]=0;a[i+3]=Math.min(255,sum/200)*(1-a[i+3]/255);}}
+    const i=(y*W+x)*4;a[i]=a[i+1]=255;a[i+2]=color===0xffffff?255:0;a[i+3]=Math.min(255,sum/200)*(1-a[i+3]/255);}}
   g.putImageData(p,0,0);return g.canvas;
 }
 function blue(bitmap,c){
@@ -42,10 +42,10 @@ export function createStockRukiaSuperPlayback({art,audio,effects,cutIn,upJ,groun
       if(anim){if(ice.index===24){ice=null;return;}if(ice.index===5)ice.index=1;ice.frame=1+ice.index++;}
     },
     consume(e,s,cam,play,shine){
-      if(e.type==="super-bisha-start"&&e.frame===729||e.type==="wankai-start"&&e.frame===1080){
+      if(e.type==="super-bisha-start"&&(e.frame===729||e.chain==="shikai-super-bisha"&&e.frame===801)||e.type==="wankai-start"&&e.frame===1080){
         face=startStockBishaCutIn(s.p1.x,s.p2.x,cam.zoom);fx.mark({source:841,x:s.p1.x,y:s.p1.y-50,age:0,add:true});if(e.type==="super-bisha-start")play("super729");
-      }else if(e.type==="super-bisha-end"&&e.frame===767||e.type==="wankai-end"&&e.frame===1085)face=null;
-      else if(e.type==="super-swing"&&(e.frame===726||e.frame===785))play("super"+e.frame);
+      }else if(e.type==="super-bisha-end"&&(e.frame===767||e.chain==="shikai-super-bisha"&&e.frame===868)||e.type==="wankai-end"&&e.frame===1085)face=null;
+      else if(e.type==="super-swing"&&(e.frame===726||e.frame===785||e.chain==="shikai-super-bisha"&&[798,870].includes(e.frame)))play("super"+(e.frame===798?726:e.frame===870?785:e.frame));
       else if(e.type==="super-shine")shine(e.frame,e.color,e.alpha);
     },
     contact(c,s,play,shine){
@@ -56,7 +56,7 @@ export function createStockRukiaSuperPlayback({art,audio,effects,cutIn,upJ,groun
       if(e.special===48)ice={x:s.p2.x,y:s.p2.y,facing:s.p2.facing,index:0,frame:1,finished:false};
       if(c.breakFx){mark(679,{facing:c.breakFx.facing});play(6);fx.startShakeX(c.breakFx.shakeX,c.breakFx.shakeMs);}
     },
-    glowBefore(g,a,c,image=art.image){if(!a.superSteel||!c)return;let im=glows.get(c);if(!im){im=glow(image,c);glows.set(c,im);}
+    glowBefore(g,a,c,image=art.image){if(!a.steel&&!a.superSteel||!c)return;let im=glows.get(c);if(!im){im=glow(image,c,a.superSteel?0xffff00:0xffffff);glows.set(c,im);}
       g.save();try{g.translate(a.x,a.y);g.scale(a.facing,1);g.drawImage(im,c.x-10,c.y-10);}finally{g.restore();}},
     victim(row){if(!row||!ice||ice.finished)return row;
       let cache=blues.get(row.image);if(!cache){cache=new Map();blues.set(row.image,cache);}

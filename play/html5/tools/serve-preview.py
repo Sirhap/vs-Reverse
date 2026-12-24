@@ -29,6 +29,7 @@ FX_AUDIO = frozenset({
     "stock-rukia-shikai-down-u/cue-633.wav",
     "stock-rukia-shikai-up-u/cue-729.wav",
     "stock-rukia-shikai-up-j/cue-670.wav",
+    "stock-rukia-shikai-super-bisha/cue-851.wav",
     "stock-type6-impact/type6-impact.wav",
     "effects/ichigo-j-swing.wav",
     "effects/ichigo-j-hit.wav",
