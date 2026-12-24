@@ -15,6 +15,19 @@ for(const transformed of [false,true])test("Naruto can hit the living Mode40 "+(
  assert.deepEqual(hits.map(x=>x.p1.hp),Array.from({length:51},(_,i)=>Math.max(0,1000-20*(i+1))));
  const last=hits.slice(-2);assert.deepEqual(last.map(x=>[x.contact.hpBefore,x.contact.hpAfter,x.contact.hpLost,x.p1.frame,x.freeze]),[[20,0,20,transformed?950:854,3],[0,0,0,transformed?950:854,3]]);
  assert(last.every(x=>x.contact.effect.symbolId===662&&x.contact.effect.soundId===3&&x.p2.hp===1000));
+ const lastContactState=s;
  let healed;for(let i=0;i<150&&!healed;i++){const r=go();if(r.restore.patches.some(p=>p.seat==="p1"&&p.key==="hp"&&p.before===0&&p.after===1000))healed=r;}
  assert(healed);const tail=rows.slice(rows.indexOf(last[1]));const hurt=tail.findLastIndex(r=>r.restore.seats.p1.actionState===21&&r.worldRan);assert(hurt>=0);assert.equal(tail.slice(hurt+1).filter(r=>r.worldRan).length,60);
+ if(!transformed){
+   // Fork the genuine final hit, not a synthetic zero-HP state: J+K is
+   // legal after getting up and before the native recovery timer expires.
+   let branch=lastContactState;
+   const tick=(p1={})=>{const n=step(branch,{p1},{animation:branch.tick%2===1});branch=n.state;return n.receipt;};
+   for(let i=0;i<50&&branch.p1Mode!=="walk";i++)tick();
+   assert.equal(branch.p1Hp,0);assert.equal(branch.p1Qi,300);
+   const start=tick({attack:true,jump:true});assert.equal(start.p1.hp,0);assert.equal(start.p1.mode,"wankai");
+   assert(start.events.some(e=>e.type==="wankai-request"&&e.frame===1077&&e.qiBefore===300&&e.qiAfter===0));
+   for(let i=0;i<250&&branch.p1.actorSymbol!==952;i++)tick();
+   assert.equal(branch.p1.actorSymbol,952);assert.equal(branch.p1Hp,0);
+ }
 });

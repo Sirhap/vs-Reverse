@@ -132,8 +132,9 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
   // Ordinary attack/skill/defense and super predicates do not read L.
   // Retain its real held value for the later dash slot in renderFloorAction.
   const rawKeys=in1;
+  // allowWanKai is owned by Mode40, where checkFighterDie returns false even at zero HP.
   const transform=old.allowWanKai&&worldRan&&old.freeze<=1&&!p1.casterOnly&&
-    pollStockRukiaWanKai(p1,rawKeys,{enabled,qi:old.p1Qi,alive:old.p1Hp>0,animation,constrainedX:clamp(p1,camera),speedPlus});
+    pollStockRukiaWanKai(p1,rawKeys,{enabled,qi:old.p1Qi,animation,constrainedX:clamp(p1,camera),speedPlus});
   // checkDoWankai returns before floor controls, even on insufficient qi.
   // Remember the physical holds below, but never charge a lower-priority move.
   if(transform?.consumed)in1={};
