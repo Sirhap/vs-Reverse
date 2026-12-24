@@ -3,6 +3,7 @@
 import {isVerifiedOriginalMode22IchigoGroundU} from "./original-mode22-ichigo-ground-u.mjs";
 import {isVerifiedOriginalIchigoGroundUFloorMedia} from "./original-ichigo-ground-u-floor-media.mjs";
 import {stepIchigoGroundProjectiles} from "./local-ichigo-ground-u.mjs";
+import {isVerifiedOriginalMode40SenlinPack} from "./original-mode40-senlin-resources.mjs";
 import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {createLocalDuel,stepLocalDuel} from "./local-duel-state.mjs";
 import {createLocalStockActor,makeLocalStockStep} from "./local-duel-actors.mjs";
@@ -31,7 +32,7 @@ const groundUCapabilities=freeze({...capabilities,p1:freeze([...capabilities.p1,
 const groundUHooks=freeze({...hooks,stepActor:makeLocalStockStep({narutoJ,capabilities:groundUCapabilities}),
   stepGroundProjectiles:(...args)=>stepIchigoGroundProjectiles(...args,{mainFloor:true})});
 export const hasTrainingIchigoGroundU=resources=>isVerifiedStockBattleResources(resources)&&resources.mode===40&&
-  resources.map.stage===XIANSHI_STAGE&&!resources.sai&&isVerifiedOriginalMode22IchigoGroundU(resources.p1.ichigoGroundU)&&
+  (resources.map.stage===XIANSHI_STAGE||isVerifiedOriginalMode40SenlinPack(resources.map))&&!resources.sai&&isVerifiedOriginalMode22IchigoGroundU(resources.p1.ichigoGroundU)&&
   isVerifiedOriginalIchigoGroundUFloorMedia(resources.p1.ichigoGroundU.floor);
 const dashCapabilities=freeze({
   1:freeze({...capabilities,p1:freeze([...capabilities.p1,"ground-dash"])}),

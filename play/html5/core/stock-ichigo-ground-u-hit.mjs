@@ -4,13 +4,14 @@ import {stockFighterHpLimit} from "./stock-fighter-life.mjs";
 import {STOCK_WALK_PROFILES} from "./stock-walk.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {stockSecondJWorldRect,readNarutoSecondJTargetBody} from "./stock-second-j.mjs";
-import {STOCK_ICHIGO_GROUND_U,isStockGroundProjectile,resolveStockGroundProjectileContact} from "./stock-ichigo-ground-u.mjs";
+import {STOCK_ICHIGO_GROUND_U,isStockGroundProjectile,isTrainingIchigoGroundFloor,resolveStockGroundProjectileContact} from "./stock-ichigo-ground-u.mjs";
 import {STOCK_RUKIA_AIR_U_HIT} from "./stock-rukia-air-u-contact.mjs";
 import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
 
-const contacts=new WeakMap(),targets=new WeakSet();
+const contacts=new WeakMap(),targets=new WeakMap();
 const targetQiDelta=STOCK_ICHIGO_GROUND_U.projectile.hitVO.power*.08;
 export const isIchigoGroundUHit=(hit,target)=>contacts.has(hit)&&(target===undefined||contacts.get(hit)===target);
+export const ichigoGroundUHitStage=(hit,target)=>isIchigoGroundUHit(hit,target)?targets.get(target):undefined;
 
 const walk=STOCK_WALK_PROFILES.naruto;
 const walkFrame=f=>Number.isInteger(f)&&f>=walk.walkStart&&f<walk.loopFrame;
@@ -31,9 +32,9 @@ export function groundedNarutoGroundUTarget(actor,stage,mainFloor=false,animatio
   const warmHurt=training&&actor?.active==="hurt"&&actor.actionState===21&&actor.actionLabel==="被打"&&
     actor.pose==="hurt"&&actor.frame===actor.cachedBodyFrame&&actor.frame>=1034&&actor.frame<=1040;
   const ordinary=actor?.active==="move"&&actor.actionState===0&&supportedPose(actor,mainFloor,animation);
-  if(stage!==XIANSHI_STAGE||actor?.id!=="naruto"||actor.slot!=="p2"||(!ordinary&&!warmHurt)||
-    !actor.grounded||actor.inAir||!actor.alive||actor.y!==stage.playerBottom||(actor.facing!==-1&&(!mainFloor||actor.facing!==1))||
-    (mainFloor?!(actor.x>stage.floors[0].xTo&&actor.x<stage.floors[1].xFrom):actor.x!==stage.p2pos.x)||actor.isTouchSide||actor.steelBody||actor.defenseActive||actor.hurtOverride||
+  if((stage!==XIANSHI_STAGE&&!(training&&stage?.id==="senlin"))||actor?.id!=="naruto"||actor.slot!=="p2"||(!ordinary&&!warmHurt)||
+    !actor.grounded||actor.inAir||!actor.alive||(actor.facing!==-1&&(!mainFloor||actor.facing!==1))||
+    (training?!isTrainingIchigoGroundFloor(actor,stage):actor.y!==stage.playerBottom||(mainFloor?!(actor.x>stage.floors[0].xTo&&actor.x<stage.floors[1].xFrom):actor.x!==stage.p2pos.x))||actor.isTouchSide||actor.steelBody||actor.defenseActive||actor.hurtOverride||
     // Current Level-6 neutral controller cannot choose an original super.
     // Do not mint an unsupported 100-Qi CPU hit. Mode40 starts with a
     // full 300-Qi human meter and applies the original fighter clamp.
@@ -45,11 +46,11 @@ export function groundedNarutoGroundUTarget(actor,stage,mainFloor=false,animatio
   const localBody=warmHurt?readNarutoSecondJTargetBody(actor.frame):readStockFirstJFrame("naruto",1).body;
   const target=Object.freeze({...actor,fighterId:"naruto",actorSymbol:737,body:stockSecondJWorldRect(localBody,actor),
     canBeHit:true,hitGap:0});
-  targets.add(target);return target;
+  targets.set(target,stage);return target;
 }
 
 export function admitIchigoGroundUHit(shot,target,owner,c){
-  if(!isStockGroundProjectile(shot)||!targets.has(target)||shot.profile!==STOCK_ICHIGO_GROUND_U.projectile||shot.facing!==-target.facing||shot.owner!=="p1"||
+  if(!isStockGroundProjectile(shot)||!targets.has(target)||targets.get(target)!==c.stage||shot.profile!==STOCK_ICHIGO_GROUND_U.projectile||shot.facing!==-target.facing||shot.owner!=="p1"||
     target.frame!==target.cachedBodyFrame||owner.id!=="ichigo"||owner.slot!==shot.owner||!c.animation||![22,40].includes(c.mode)||!c.actionEnabled)return null;
   const found=resolveStockGroundProjectileContact(shot,target,c);
   if(!found.contact)return null;

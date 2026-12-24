@@ -7,7 +7,7 @@ import {isStockRukiaGroundUContact} from "./stock-rukia-ground-u-contact.mjs";
 import {isStockRukiaPushForTarget} from "./stock-rukia-body-pair.mjs";
 import {isStockRukiaGroundBishaHit} from "./stock-rukia-ground-bisha-hit.mjs";
 import {isStockRukiaUpUContact} from "./stock-rukia-up-u.mjs";
-import {isIchigoGroundUHit} from "./stock-ichigo-ground-u-hit.mjs";
+import {isIchigoGroundUHit,ichigoGroundUHitStage} from "./stock-ichigo-ground-u-hit.mjs";
 import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
 
 export const STOCK_NARUTO_GROUND_U_FLY=Object.freeze({
@@ -18,6 +18,7 @@ export const STOCK_NARUTO_GROUND_U_FLY=Object.freeze({
 });
 const F=STOCK_NARUTO_GROUND_U_FLY;
 const states=new WeakSet(),receipts=new WeakSet(),consumed=new WeakSet();
+const flyStage=Symbol("Original reaction stage");
 const event=(type,details={})=>Object.freeze({type,...details});
 const limit=(v,min,max)=>Math.max(min,Math.min(v,max));
 export const isStockNarutoGroundUFlyState=s=>states.has(s);
@@ -41,6 +42,7 @@ export function beginStockNarutoGroundUFly(target,contact){
   const ichigo=isIchigoGroundUHit(contact,target);
   if(!ichigo&&!isStockRukiaGroundUContact(contact))return null;
   const victim=ichigo?contact.victim:contact.target;
+  const stage=ichigo?ichigoGroundUHitStage(contact,target):XIANSHI_STAGE;
   const livingZero=ichigo&&contact.trainingLivingZero===true&&contact.hpAfter===0;
   if(consumed.has(contact)||!target||
      target.fighterId!=="naruto"||target.actorSymbol!==737||
@@ -48,10 +50,10 @@ export function beginStockNarutoGroundUFly(target,contact){
      (ichigo?(target.actionState!==0&&target.actionState!==21):
        (victim.frame===1?target.actionState!==0||target.actionLabel!=="站立":target.actionState!==21||target.actionLabel!=="被打"))||
      target.grounded!==true||target.alive!==true||target.hitGap!==0||target.canBeHit!==true||
-     target.y!==XIANSHI_STAGE.playerBottom||target.x!==victim.x||target.y!==victim.y||
+     (!ichigo&&target.y!==stage.playerBottom)||!stage||target.x!==victim.x||target.y!==victim.y||
      target.facing!==victim.facing||target.hp!==contact.hpBefore||(!livingZero&&contact.hpAfter<=0)||
      contact.hpBefore-contact.hpAfter!==(livingZero?Math.min(contact.rawDamage,target.hp):ichigo?contact.rawDamage:100)||contact.hurtVelocity.x!==(ichigo?-3*victim.facing:10*contact.attacker.facing)||contact.hurtVelocity.y!==0)return null;
-  return startOrdinaryFly(target,contact);
+  return startOrdinaryFly(target,contact,stage);
 }
 // Separate exact-contact binding; the established zh1/Ichigo gates above
 // still require their original grounded target / raw horizontal vector.
@@ -75,11 +77,11 @@ export function beginStockNarutoThrowFly(target,c){
   if(!isStockRukiaThrowHit(c,target)||c.hitVO.id!=="sh22"||consumed.has(c))return null;
   return startOrdinaryFly(target,c);
 }
-function startOrdinaryFly(target,contact){
+function startOrdinaryFly(target,contact,stage=XIANSHI_STAGE){
   consumed.add(contact);
   const {x,y}=target;
   return finish({
-    id:"naruto",fighterId:"naruto",actorSymbol:737,x,y,facing:-Math.sign(contact.hurtVelocity.x),
+    [flyStage]:stage,id:"naruto",fighterId:"naruto",actorSymbol:737,x,y,facing:-Math.sign(contact.hurtVelocity.x),
     hp:contact.hpAfter,hpMax:target.hpMax??1000,alive:true,isAlive:true,isFighter:true,grounded:!target.inAir,
     inAir:target.inAir===true,isTouchBottom:target.isTouchBottom??true,platformContact:target.platformContact??null,isApplyG:true,gravity:target.gravity??4,
     vecX:contact.hurtVelocity.x,vecY:contact.hurtVelocity.y,vec2X:0,vec2Y:0,dampingX:0,dampingY:.5,damping2X:0,damping2Y:0,
@@ -93,7 +95,7 @@ export function stepStockNarutoGroundUFly(prior,{animation=false,worldRan=true,c
   if(!states.has(prior))throw new TypeError("Expected owned Naruto ordinary ground-U fly state");
   if(!worldRan)return Object.freeze({state:prior,receipt:null});
   const events=[];
-  let s={...stepStockJumpPhysics(prior,{camera,speedPlus}),tick:prior.tick+1};
+  let s={...stepStockJumpPhysics(prior,{camera,speedPlus,stage:prior[flyStage]}),tick:prior.tick+1};
   s.grounded=!s.inAir;
   if(!animation)return finish(s,events);
   if(s.hitGap>0&&--s.hitGap===0)s.canBeHit=true;

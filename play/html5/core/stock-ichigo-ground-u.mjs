@@ -1,3 +1,4 @@
+import {XIANSHI_STAGE,stageFloorHitTest} from "./xianshi-stage.mjs";
 import {STOCK_J_ACTION} from "./stock-j-action.mjs";
 import { stockSecondJIntersection, stockSecondJWorldRect } from "./stock-second-j.mjs";
 
@@ -30,6 +31,17 @@ export const isStockGroundProjectile=shot=>projectiles.has(shot);
 const own=shot=>{const frozen=Object.freeze(shot);projectiles.add(frozen);return frozen;};
 const advanceOwned=(prior,next)=>projectiles.has(prior)?own(next):Object.freeze(next);
 const validFacing = d => d === 1 || d === -1;
+// The host's signed Xianshi or Forest stage is propagated unchanged from
+// the original map pack. Forest uses original cached platform contact and
+// the same strict horizontal edges as GameLogic.isInAir.
+export function isTrainingIchigoGroundFloor(actor,stage){
+  if(!actor?.grounded||actor.inAir||!Number.isFinite(actor.x)||!Number.isFinite(actor.y))return false;
+  if(stage===XIANSHI_STAGE)return actor.y===stage.playerBottom&&actor.x>stage.floors[0].xTo&&actor.x<stage.floors[1].xFrom;
+  if(stage?.id!=="senlin"||actor.x<=stage.left||actor.x>=stage.right)return false;
+  if(actor.y===stage.playerBottom)return actor.isTouchBottom===true;
+  const floor=actor.platformContact;
+  return !!floor&&stage.floors.includes(floor)&&actor.y===floor.y&&stageFloorHitTest(floor,actor.x,actor.y,5);
+}
 
 // F135 sets zhao1 and attack (砍2), but NOT catch2. The floor poll checks
 // neutral J before neutral U, and each successful doAction clears all grants.
@@ -59,8 +71,7 @@ export function enterLocalIchigoGroundU(actor,sample,context){
   if(![22,40].includes(context.mode)||actor.slot!=="p1"||!context.actionEnabled||
     (!j1&&(sample.jump||sample.dash||sample.left||sample.right))||sample.assist||sample.super||
     sample.special||sample.burst)return null;
-  if(context.mode===40&&(actor.y!==context.stage?.playerBottom||context.stage?.id!=="xianshi"||
-    actor.x<=context.stage.floors[0].xTo||actor.x>=context.stage.floors[1].xFrom))return null;
+  if(context.mode===40&&!isTrainingIchigoGroundFloor(actor,context.stage))return null;
   const skill=enterStockIchigoGroundU(actor,sample,{...context,allowJ1Link:j1});
   return skill?{...skill,[ichigoGroundUActionTag]:true,
     cachedBodyFrame:context.animation?skill.frame:actor.cachedBodyFrame}:null;

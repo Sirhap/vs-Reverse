@@ -1,9 +1,10 @@
 import test from "node:test";
+import {readFileSync} from "node:fs";
 import assert from "node:assert/strict";
 import {createLocalStockActor} from "../core/local-duel-actors.mjs";
 import {beginStockNarutoGroundUFly,stepStockNarutoGroundUFly} from "../core/stock-naruto-ground-u-fly.mjs";
 import {admitIchigoGroundUHit,groundedNarutoGroundUTarget} from "../core/stock-ichigo-ground-u-hit.mjs";
-import {STOCK_ICHIGO_GROUND_U,createStockGroundProjectile,advanceStockGroundProjectile,enterLocalIchigoGroundU,isStockIchigoGroundUAction} from "../core/stock-ichigo-ground-u.mjs";
+import {STOCK_ICHIGO_GROUND_U,isTrainingIchigoGroundFloor,createStockGroundProjectile,advanceStockGroundProjectile,enterLocalIchigoGroundU,isStockIchigoGroundUAction} from "../core/stock-ichigo-ground-u.mjs";
 import {hasTrainingIchigoGroundU} from "../core/stock-training-world.mjs";
 import {XIANSHI_STAGE as stage} from "../core/xianshi-stage.mjs";
 
@@ -99,4 +100,41 @@ test("Mode40 low and zero HP use normal living reaction and full authored force,
       assert(reaction.state.alive);
     }
   }
+});
+
+test("forest U uses exact original platform cache, strict edge and lower landing rather than an Xianshi substitute",()=>{
+  const forest=JSON.parse(readFileSync(new URL("../assets/senlin/stage.json",import.meta.url))).geometry;
+  const [lower,upper,high]=forest.floors;
+  const original=(x,f)=>({...createLocalStockActor("naruto",{x,y:f.y,facing:-1,slot:"p2"}),qi:300,hpMax:1000,
+    isTouchBottom:false,platformContact:f,gravity:4});
+  const a=original(1399,upper);
+  assert(isTrainingIchigoGroundFloor(a,forest));
+  assert(!isTrainingIchigoGroundFloor({...a,x:upper.xTo},forest));
+  assert(isTrainingIchigoGroundFloor({...a,x:upper.xTo-.001},forest));
+  assert(!isTrainingIchigoGroundFloor({...a,platformContact:{...upper}},forest));
+  assert(isTrainingIchigoGroundFloor(original(950,high),forest));
+  assert(!isTrainingIchigoGroundFloor({...a,grounded:false,inAir:true},forest));
+  const target=groundedNarutoGroundUTarget(a,forest,true,true,true);
+  assert(target);
+  assert.equal(groundedNarutoGroundUTarget({...a,qi:0},forest,true,true,false),null);
+  const owner={...createLocalStockActor("ichigo",{x:a.x-75,y:a.y,facing:1,slot:"p1"}),platformContact:upper};
+  const c={mode:40,actionEnabled:true,animation:true,stage:forest};
+  const shot=advanceStockGroundProjectile(createStockGroundProjectile(STOCK_ICHIGO_GROUND_U.projectile,owner,"forest-edge"),c);
+  assert.equal(admitIchigoGroundUHit(shot,target,owner,{...c,stage}),null);
+  const hit=admitIchigoGroundUHit(shot,target,owner,c);
+  assert(hit);
+  let reaction=beginStockNarutoGroundUFly(target,hit.hit),land=null,bounce=null,crossed=false;
+  for(let i=0;i<180&&reaction.state.phase!=="idle";i++){
+    const r=stepStockNarutoGroundUFly(reaction.state,{animation:i%2===0});
+    crossed||=r.state.x>upper.xTo&&r.state.y>upper.y&&r.state.y<lower.y&&r.state.inAir;
+    if(r.receipt.events.some(e=>e.type==="fly-land"))land=r.state;
+    if(r.receipt.events.some(e=>e.type==="normal-bounce"))bounce=r.state;
+    reaction=r;
+  }
+  assert(crossed&&land&&bounce);
+  assert.equal(land.y,lower.y);assert.equal(bounce.y,lower.y);
+  assert.equal(land.platformContact,lower);
+  assert.equal(reaction.state.phase,"idle");
+  assert.equal(reaction.state.y,forest.playerBottom);
+  assert.equal(reaction.state.hp,920);
 });

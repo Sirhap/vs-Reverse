@@ -17,6 +17,8 @@ const cityRoute=process.env.BVN_CITY_ROUTE;
 const cityProof=cityRoute?await import("./helpers/training-city-journey.mjs"):null;
 const multiTouch=process.env.BVN_MOB_MULTI==="1";
 const lifecycleTest=process.env.BVN_MOB_LIFECYCLE==="1";
+const forestUProof=process.env.BVN_ICHIGO_FOREST_U==="1"?await import("./helpers/verify-training-ichigo-forest-u.mjs"):null;
+const mapId=forestUProof?"senlin":"xianshi";
 const uBoundary=process.env.BVN_ICHIGO_U_LOW==="1"?"low":process.env.BVN_ICHIGO_U_REVERSE==="1"?"reverse":null;
 const uBoundaryProof=uBoundary?await import("./helpers/verify-training-ichigo-u-boundaries.mjs"):null;
 const j1UProof=process.env.BVN_ICHIGO_J1_U==="1"?await import("./helpers/verify-training-ichigo-j1-u.mjs"):null;
@@ -42,6 +44,7 @@ try{
   if(uProof)await p.addInitScript(uProof.observeIchigoU);
   if(j1UProof)await p.addInitScript(j1UProof.observeIchigoU);
   if(uBoundaryProof)await p.addInitScript(uBoundaryProof.observeIchigoU);
+  if(forestUProof)await p.addInitScript(forestUProof.observeIchigoU);
   p.on("pageerror",e=>errors.push(e.message));
   await p.addInitScript(()=>{
     const voices=[],proto=AudioBufferSourceNode.prototype,start=proto.start,stop=proto.stop;
@@ -220,20 +223,25 @@ try{
     [["ichigo","naruto"],["kon","garra"],"random"]);
   const tapZone=(z,id)=>tap(z.x+z.width/2,z.y+z.height/2,id);
   await tapZone(map.select.mapPaint.hitZones.right,9);
-  const chosen=await until(w=>w.select.mapId==="xianshi","Original right control did not select Xianshi");
+  if(forestUProof){
+    assert(defaultEntry);
+    const extra=["xianshi","liuhunjie","jingyantin","shuangji","shihunjietongdao","jianchang","zoulang","muyecun","wenquan","pubu","louding","yuzhibocun"];
+    for(const [i,id] of extra.entries()){const step=await until(w=>w.select.mapId===id,"Original map "+id);await tapZone(step.select.mapPaint.hitZones.right,40+i);}
+  }
+  const chosen=await until(w=>w.select.mapId===mapId,"Original right control did not select "+mapId);
   await tapZone(chosen.select.mapPaint.hitZones.center,10);
   const covered=await until(w=>w.select.mode===40&&w.select.transfer,"Signed map→loading transfer absent");
   assert(!covered.battle);
   const loading=await until(w=>w.select.mode===40&&w.select.stage==="loading"&&w.select.loading,
     "Original Mode40 loading panel did not build");
   assert.deepEqual([loading.select.loading.mode,loading.select.loading.completed,loading.select.selectedMap],
-    [40,0,"xianshi"]);
+    [40,0,mapId]);
   assert(!loading.battle);
   const readyLoading=await until(w=>w.select.loading?.phase==="ready-boundary"&&w.select.loading.completed===6,
     "Mode40 loading did not report six genuine job callbacks");
   const jobs=readyLoading.select.events.filter(e=>e.type==="load-complete").map(e=>[e.job.kind,e.job.id]);
   assert.deepEqual(jobs,[["fighter","ichigo"],["fighter","naruto"],["assist","kon"],["assist","garra"],
-    ["map","xianshi"],["fight-bgm",null]]);
+    ["map",mapId],["fight-bgm",null]]);
   assert.equal(readyLoading.select.loading.panelY,80);
   const training=()=>p.evaluate(()=>{
     const f=window.bvnStockTrainingFightEvidence;
@@ -267,7 +275,7 @@ try{
   assert.equal(born.actionEnabled,true);
   if(defaultEntry)assert(await p.locator("#offline-panel").isHidden(),"Offline download utility covers the battle HUD");
   assert.equal(init.hud?.timer,"infinity");
-  assert.equal(init.mapMusic,"city");
+  assert.equal(init.mapMusic,forestUProof?"wind":"city");
   assert.equal(await p.evaluate(()=>window.__trainingCanvas===document.querySelector("#duel")),true);
   assert(await p.locator("[data-round-start]").isHidden(),"Unexpected synthetic battle Start control");
   const audioAtEntry=(await read()).audio;
@@ -278,6 +286,8 @@ try{
   if(lifecycleTest){
     const {verifyFightLifecycle}=await import("./helpers/verify-training-lifecycle.mjs");
     await verifyFightLifecycle(p,cdp,waitFight,born);assert.deepEqual(errors,[]);
+  }else if(forestUProof){
+    await forestUProof.verifyTrainingIchigoForestU({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(uBoundaryProof){
     assert(defaultEntry);
     if(uBoundary==="low")await uBoundaryProof.verifyTrainingIchigoULow({p,waitFight});
