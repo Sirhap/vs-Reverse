@@ -52,3 +52,16 @@ test('only an actual original first-stage village draw can enter the arcade load
  assert.equal(correct.choice.mission,naruto);assert.equal(correct.phase,'to-loading');assert.equal(beginStockArcadeLoadingTransfer(vs,naruto).state,vs);
  assert.equal(beginStockSelectionLoadingTransfer(start,{type:'map-confirm',mode:20,...correct.choice}).state,start);
 });
+
+test('original TEAM-only boss multipliers never enter Single Arcade',()=>{
+ const t0=originalArcadeDesign(catalog,0,0),t1=originalArcadeDesign(catalog,1,0);
+ assert.deepEqual([t0.stages[4].attackRate,t0.stages[4].hpRate,t1.stages[4].attackRate,t1.stages[4].hpRate],[2,2,1.5,1.5]);
+ for(const comicType of [0,1]){
+   const s=originalArcadeDesign(catalog,comicType,1);
+   assert(s.stages.every(v=>v.attackRate===1&&v.hpRate===1));
+   let run=createStockSingleArcade(catalog,{...first,comicType},()=>0);
+   while(run.index<4)run=advanceStockArcadeStage(noteStockArcadeResult(run,{winner:1}),{},()=>0);
+   assert.deepEqual([run.index,run.attackRate,run.hpRate],[4,1,1]);
+   if(comicType===0)assert.deepEqual([run.p2.fighter,run.p2.assister,run.map],["itachi","itachi","yuzhibocun"]);
+ }
+});

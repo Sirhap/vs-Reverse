@@ -19,6 +19,7 @@ third_roles={"gaara":("135efe01dae37992def9ced356a3c5154cfeb7c01d638e13a0adffd0e
 fourth_roles={"sasuke_xz":("3ef0a63e67b47b1ed8bfe469c06ecd6959fab589795fc7a99a7d53d502cebb94",602,6,5,4),
               "karin":("42fbba0adc86430fff9eaae7cfb021ecc99ce2aadb4c33bc2812c87bab54c088",425,5,4,3),
               "juggo":("bdbffffea888385bc7c62966a9a9d2ea08f187b92eb72cd0b55daf0f653fd327",505,6,5,4)}
+fifth_roles={"itachi":("c172af9baefd97a3b98f8f84c0a786618cec0a369f6de79e89053f8a5264d49f",566,8,7,6)}
 skills={"attack":("砍1","kanmian","k1"),"skill1":("砍技1","kj1mian","kj1"),
         "skill2":("砍技2","kj2mian","kj2"),"zhao1":("招1","zh1mian","zh1"),
         "zhao2":("招2","zh2mian","zh2"),"zhao3":("招3","zh3mian","zh3"),
@@ -27,7 +28,7 @@ air_skills={"attackAIR":("跳砍","tkanmian","tk"),"skillAIR":("跳招","tzmian"
 def export(directory,jar,group="village"):
     assert W["sha"](jar.read_bytes())==FF
     outputs={}
-    for id,(pin,actor,ai,marker,shape) in {"forest":forest_roles,"village":roles,"third":third_roles,"fourth":fourth_roles}[group].items():
+    for id,(pin,actor,ai,marker,shape) in {"forest":forest_roles,"village":roles,"third":third_roles,"fourth":fourth_roles,"fifth":fifth_roles}[group].items():
         path=directory/(id+".swf");raw=path.read_bytes();assert W["sha"](raw)==pin
         root=W["load_timeline"](raw);get=lambda n:W["definition"](root,39,n)
         frame=lambda n,count:W["frame_states"](W["tags"](get(n),4),count)
@@ -55,11 +56,11 @@ def export(directory,jar,group="village"):
         if id=="lee":assert "kbsmian" in nameToMx and "上必杀" not in labels
         outputs[id]=dict(actor=actor,outer=outer,inner=inner,
                          skills={k:dict(frame=labels[label],matrix=nameToMx.get(m),breaks=any(v for name,v in hits.items() if prefix in name))
-                                 for k,(label,m,prefix) in ({**skills,**air_skills} if group=="fourth" else skills).items() if label in labels})
+                                 for k,(label,m,prefix) in ({**skills,**air_skills} if group in ("fourth","fifth") else skills).items() if label in labels})
     return "// Generated from original first-form AImain F2 / MainTimeline F2. Private runtime data.\nconst freeze=o=>{if(o&&typeof o===\"object\"){Object.values(o).forEach(freeze);Object.freeze(o);}return o;};\nexport const source=freeze("+json.dumps(outputs,separators=(",",":"))+");\n"
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     for key in ("directory","jar","output"):p.add_argument(key,type=Path)
-    p.add_argument("--group",choices=("village","forest","third","fourth"),default="village")
+    p.add_argument("--group",choices=("village","forest","third","fourth","fifth"),default="village")
     a=p.parse_args();data=export(a.directory,a.jar,a.group);a.output.write_text(data);print(hashlib.sha256(data.encode()).hexdigest())
