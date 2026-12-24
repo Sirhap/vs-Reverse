@@ -8,7 +8,7 @@ import {source as bleachThirdSource} from "./original-arcade-bleach-third-ai-dat
 import {source as bleachFirstSource} from "./original-arcade-bleach-first-ai-data.mjs";
 import {isVerifiedOriginalMode40JianchangPack} from "./original-mode40-jianchang-resources.mjs";
 import {isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
-import {isArcadeNarutoPlayer,readArcadeNarutoPlayerBody} from "./stock-arcade-naruto-player.mjs";
+import {isArcadeNarutoPlayer,isArcadeNarutoPlayerJump,readArcadeNarutoPlayerBody} from "./stock-arcade-naruto-player.mjs";
 // Grounded neutral first-form CPU vs standing base Ichigo, on the original Level 1 and signed first-form ranges.
 // Reports an original command or an explicit unsupported action. Does not start a game.
 import {isVerifiedOriginalMode40LoudingPack} from "./original-mode40-louding-resources.mjs";
@@ -113,8 +113,8 @@ function targetBodyFrame(a,waterfall){
   return false;
 }
 function sampleNeutral({mission,level,cpu,target,moveFrame,otherTargets,defenseWasHeld,rng=Math.random},forest,roster=source,waterfall=false,bleach=false){
-  const role=roles.get(cpu?.id);
-  if(level!==1||!role||cpu.actorSymbol!==roster[cpu.id].actor||!base(cpu,waterfall)||!base(target,waterfall)||(bleach?!isArcadeNarutoPlayer(target,mission):target.id!=="ichigo"||target.actorSymbol!==642||!targetBodyFrame(target,waterfall))||typeof target.isAllowBeHit!=="boolean"||(!forest&&cpu.isTouchBottom!==true&&cpu.pose!=="ground-u-fly")||(!waterfall&&cpu.y!==target.y&&!(cpu.pose==="ground-u-fly"&&Math.abs(cpu.y-target.y)<=12))||
+  const role=roles.get(cpu?.id),bleachJump=bleach&&isArcadeNarutoPlayerJump(target,mission);
+  if(level!==1||!role||cpu.actorSymbol!==roster[cpu.id].actor||!base(cpu,waterfall)||!base(target,waterfall)&&!bleachJump||(bleach?!isArcadeNarutoPlayer(target,mission):target.id!=="ichigo"||target.actorSymbol!==642||!targetBodyFrame(target,waterfall))||typeof target.isAllowBeHit!=="boolean"||(!forest&&cpu.isTouchBottom!==true&&cpu.pose!=="ground-u-fly")||(!waterfall&&!bleachJump&&cpu.y!==target.y&&!(cpu.pose==="ground-u-fly"&&Math.abs(cpu.y-target.y)<=12))||
      !(Number.isFinite(cpu.qi)&&cpu.qi>=0&&cpu.qi<=300&&Number.isFinite(cpu.energy)&&cpu.energy>=0)||
      !Number.isInteger(moveFrame)||moveFrame<0||moveFrame>60||!(otherTargets===0||Array.isArray(otherTargets)&&otherTargets.every(s=>isStockGroundProjectile(s)&&s.profile===STOCK_ICHIGO_GROUND_U.projectile&&s.owner==="p1"))||typeof defenseWasHeld!=="boolean"||typeof rng!=="function")return null;
   const [walkLast,jStart,jFollow,jEnd,jIdle,extraSkills,extraSupers]=bands[cpu.id];
@@ -165,7 +165,7 @@ function sampleNeutral({mission,level,cpu,target,moveFrame,otherTargets,defenseW
     nextMoveFrame=left||right?(moveFrame<60?moveFrame+1:0):60;
     if(!left&&!right&&cpu.facing===target.facing){left=cpu.x>target.x;right=!left;}
   }
-  const deltaY=waterfall?cpu.y-target.y:0;
+  const deltaY=waterfall||bleach?cpu.y-target.y:0;
   const jump=sample("jump",cont?(targHurt?0:1):deltaY>50?2:.01);const drop=sample("jumpDown",deltaY< -50?2:.01);sample("downJump",0);
   let defense=(defenseWasHeld&&sample("heldDefense",targHurt?0:targJ||targU||targGuard?10:target.actionState===40?5:2))||sample("defense",targU?1:targJ?.5:0);
   if(!defense&&Array.isArray(otherTargets))for(const shot of otherTargets){if(shot.phase==="flight"&&sample("bulletDefense",2)){defense=true;break;}}

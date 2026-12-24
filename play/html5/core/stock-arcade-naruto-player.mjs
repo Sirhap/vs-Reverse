@@ -19,6 +19,10 @@ export const claimArcadeNarutoFatal=(hit,{mission,entry,resources,receipts,attac
 const role=(a,m)=>a?.id==="naruto"&&a.slot==="p1"&&a.actorSymbol===737&&isStockArcadeBleachFirstStage(m);
 const source=(a,m)=>owned.get(a)===m&&role(a,m);
 export const isArcadeNarutoPlayer=source;
+// The original F2 #737 BDMN depth32/#9 retains its exact F1 matrix
+// (26443,0,0,72356,-245,-416) throughout F54..78, including the nested
+// air poses; the owned movement state, not merely a matching frame, is required.
+export function isArcadeNarutoPlayerJump(a,m){const j=a?.move?.jumpState;return !!(source(a,m)&&a.pose==="jump"&&j?.fighter==="naruto"&&j.frame===a.frame&&j.actionState===a.actionState&&a.frame>=54&&a.frame<=78&&["windup","rise","midair","descent","fall","drop","landing"].includes(j.phase));}
 const seal=(a,m)=>{const s=f(a);owned.set(s,m);return s;};
 export function beginArcadeNarutoPlayer(mission,position,hp=1000){
  if(!isStockArcadeBleachFirstStage(mission)||position?.slot!=="p1"||!Number.isFinite(hp)||hp<=0)return null;
@@ -26,7 +30,7 @@ export function beginArcadeNarutoPlayer(mission,position,hp=1000){
 }
 export function readArcadeNarutoPlayerBody(a,mission){
  if(!source(a,mission)||a.cachedBodyFrame!==a.frame)return null;
- const local=a.active==="guard"?readStockGuardBody(a.frame):(a.active==="hurt"||a.active==="ground-u-guard-break")?readNarutoSecondJTargetBody(a.frame):
+ const local=isArcadeNarutoPlayerJump(a,mission)?readNarutoSecondJTargetBody(1):a.active==="guard"?readStockGuardBody(a.frame):(a.active==="hurt"||a.active==="ground-u-guard-break")?readNarutoSecondJTargetBody(a.frame):
   readStockFirstJFrame("naruto",a.frame)?.body??(a.pose==="walk"&&a.frame>=10&&a.frame<=23?readStockFirstJFrame("naruto",1).body:null);
  return local?stockSecondJWorldRect(local,a):null;
 }
@@ -36,7 +40,8 @@ export function stepArcadeNarutoPlayer(a,mission,opponent,input,context){
  // different targets. Leave unsupported actions explicit rather than fallback.
  if(context.actionEnabled!==false&&a.actionState===0&&
   (input.assist||input.skill||input.super||input.attack&&(input.left||input.right||input.up||input.down||input.jump)||input.dash))return f({boundary:"naruto-player-action",actor:a});
- let next=step(a,opponent,context.actionEnabled===false?{}:input,context);
+ if(context.actionEnabled!==false&&(a.inAir||a.pose==="jump")&&(input.attack||input.skill||input.super||input.assist||input.dash||input.down))return f({boundary:"naruto-first-air-action",actor:a});
+ let next=step(a,opponent,context.actionEnabled===false?{}:input,{...context,arcadeNarutoJump:true});
  if(context.animation&&a.active!=="guard"&&next.active!=="guard"&&Number.isFinite(next.energyMax))next=stepStockGuardEnergyAnimation(next);
  const allowed=next.active==="hurt"?next.hitGap===0:next.canBeHit!==false;
  return f({boundary:null,actor:seal({...next,actorSymbol:737,isFighter:true,isAlive:next.alive===true,isAllowBeHit:allowed,canBeHit:allowed},mission)});
@@ -54,9 +59,10 @@ export function retainArcadeNarutoGauges(a,m,values){return source(a,m)?seal({..
 export function captureArcadeNarutoRender(a,m){return source(a,m)?seal({...a,renderX:a.x,renderY:a.y},m):null;}
 export function moveArcadeNarutoPush(a,m,x){return source(a,m)&&Number.isFinite(x)?seal({...a,x},m):null;}
 export function receiveArcadeNarutoArrow(a,m,entry,arrow,{animation=false,attacker=null}={}){
- if(!source(a,m)||entry?.id!=="uryuu"||m.p2.fighter!=="uryuu"||!isOriginalArcadeSecondFighter(entry,"uryuu")||!isOriginalUryuuArrowCombat(entry.arrowCombat)||!animation||a.inAir||!a.canBeHit||a.hitGap>0)return null;
+ if(!source(a,m)||entry?.id!=="uryuu"||m.p2.fighter!=="uryuu"||!isOriginalArcadeSecondFighter(entry,"uryuu")||!isOriginalUryuuArrowCombat(entry.arrowCombat)||!animation||!a.canBeHit||a.hitGap>0)return null;
  const r=readArcadeNarutoPlayerBody(a,m);if(!r)return null;
  const contact=sampleUryuuFirstArrow(entry.arrowCombat.arrow,arrow,{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top},{animationTick:true,opposingPair:true});if(!contact)return null;
+ if(a.inAir||a.pose==="jump")return f({boundary:"naruto-first-airborne-hit"});
  if(a.active==="guard"&&a.defenseActive&&!stockGuardRearHit(a,arrow)){
   if(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||!attacker.uryuuArrows?.includes(arrow))return f({boundary:"naruto-arrow-guard"});
   const block=lightGuard(a,m,contact.hitVO,contact.rect,arrow.facing,149,{detachedArrow:true});
@@ -79,10 +85,11 @@ function lightGuard(a,m,vo,rect,facing,frame,extra={}){
 }
 
 export function receiveArcadeNarutoMelee(a,m,entry,j,{animation=false,attacker=null}={}){
- if(!source(a,m)||!animation||a.inAir||!a.canBeHit||a.hitGap>0||!isOriginalArcadeSecondFighter(entry,m.p2.fighter)||!["chad","ichigo_zero"].includes(entry.id)||j?.id!==entry.id)return null;
+ if(!source(a,m)||!animation||!a.canBeHit||a.hitGap>0||!isOriginalArcadeSecondFighter(entry,m.p2.fighter)||!["chad","ichigo_zero"].includes(entry.id)||j?.id!==entry.id)return null;
  const vo=entry.id==="chad"?readChadFirstJHitVO(entry.firstJ,j):readIchigoZeroFirstJHitVO(entry.firstJ,j);
  const marker=vo&&entry.firstJ.attackArea(j.frame,j.x,j.y,j.facing),body=readArcadeNarutoPlayerBody(a,m);
  const rect=marker&&stockSecondJIntersection({left:marker.x,top:marker.y,right:marker.x+marker.width,bottom:marker.y+marker.height},body);if(!rect)return null;
+ if(a.inAir||a.pose==="jump")return f({boundary:"naruto-first-airborne-hit"});
  if(a.active==="guard"&&a.defenseActive&&!stockGuardRearHit(a,attacker??j)){
   if(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||attacker.candidateJ!==j)return f({boundary:"naruto-melee-guard"});
   return lightGuard(a,m,vo,rect,j.facing,j.frame);
