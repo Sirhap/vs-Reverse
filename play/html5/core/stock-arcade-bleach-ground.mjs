@@ -27,11 +27,11 @@ export function createArcadeBleachGround({resources,receipts,cast,camera,clock,e
  const fx=[effect1,effect2].map((effect,i)=>createFx({atlas:effect.atlas,frames:effect.frames,hitType:i+1,play:key=>playBuffer(effect.audio[key]),random:rng}));
  let reason=null,closed=false,command=f({action:"idle",left:false,right:false}),moveFrame=0,defense=false,score=mission.score;
  const spawn=(id,pos)=>id==="naruto"?beginArcadeNarutoPlayer(mission,{...pos,y:stage.playerBottom,slot:"p1"},cast[0].hpMax??cast[0].hp):lane.beginTarget({...pos,y:stage.playerBottom,hp:cast[1].hpMax??cast[1].hp});
- const ko=entry.id==="uryuu"?koPack?.api?.createLocalKoRuntime({...koPack,candidateEntry:entry,playCandidateBuffer,isCandidateVoiceBusy,random:rng,advanceCandidateWinner(a,b,ctx){
+ const ko=koPack?.api?.createLocalKoRuntime({...koPack,candidateEntry:entry,playCandidateBuffer,isCandidateVoiceBusy,random:rng,advanceCandidateWinner(a,b,ctx){
    if(!a.alive)return null;const context={...ctx,stage,mode:20,tick:ctx.outerTick,actionEnabled:false};
    if(a.slot==="p1"){const v=stepArcadeNarutoPlayer(a,mission,b,{},context);return v?captureArcadeNarutoRender(v.actor,mission):null;}
    const v=lane.advance(a,b,{action:"idle",left:false,right:false},context);return v?lane.capture(v):null;
- }}):null;
+ }});
  const result=ko&&resultPack?.props&&winnerArt?resultPack.createStockRematchTimeResult({...resultPack.props,mode:20,mission,resources,receipts,candidateEntry:entry,arcadeActors:spawn,arcadeActorRetain(a,values){return a.slot==="p1"?retainArcadeNarutoGauges(a,mission,values):lane.retainGauges(a,values);},playCandidateBuffer,ko}):null;
  let lastRound=1;
  const contacts=[],decisions=[];

@@ -1,4 +1,6 @@
 import {isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
+import {isOriginalChadReactions} from "./original-stock-chad.mjs";
+import {isOriginalIchigoZeroEncounter} from "./original-stock-ichigo-zero.mjs";
 import {isOriginalUryuuEncounter} from "./original-stock-uryuu.mjs";
 import {isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage,isStockArcadeWinnerFourthStage,isStockArcadeWinnerFifthStage,isStockArcadeWinnerSixthStage,isStockArcadeWinnerSeventhStage,isStockArcadeWinnerEighthStage} from "./stock-arcade-winner-flow.mjs";
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
@@ -21,7 +23,7 @@ import {isOriginalOrochimaruEncounter} from "./original-stock-orochimaru.mjs";
 import {isOriginalPainReactions} from "./original-stock-pain.mjs";
 import {isOriginalKonanEncounter} from "./original-stock-konan.mjs";
 import {isOriginalMadaraReactions} from "./original-stock-madara.mjs";
-const guards={uryuu:isOriginalUryuuEncounter,madara:isOriginalMadaraReactions,pain:isOriginalPainReactions,konan:isOriginalKonanEncounter,naruto_xianren:isOriginalNarutoXianrenEncounter,jiraiya:isOriginalJiraiyaReactions,orochimaru:isOriginalOrochimaruEncounter,itachi:isOriginalItachiReactions,karin:isOriginalKarinReactions,sasuke_xz:isOriginalSasukeXzEncounter,juggo:isOriginalJuggoEncounter,gaara:isOriginalGaaraReactions,temari:isOriginalTemariEncounter,killerbee:isOriginalKillerbeeEncounter,lee:isOriginalLeeEncounter,kakashi:isOriginalKakashiEncounter,neji:isOriginalNejiReactions};
+const guards={uryuu:isOriginalUryuuEncounter,chad:isOriginalChadReactions,ichigo_zero:isOriginalIchigoZeroEncounter,madara:isOriginalMadaraReactions,pain:isOriginalPainReactions,konan:isOriginalKonanEncounter,naruto_xianren:isOriginalNarutoXianrenEncounter,jiraiya:isOriginalJiraiyaReactions,orochimaru:isOriginalOrochimaruEncounter,itachi:isOriginalItachiReactions,karin:isOriginalKarinReactions,sasuke_xz:isOriginalSasukeXzEncounter,juggo:isOriginalJuggoEncounter,gaara:isOriginalGaaraReactions,temari:isOriginalTemariEncounter,killerbee:isOriginalKillerbeeEncounter,lee:isOriginalLeeEncounter,kakashi:isOriginalKakashiEncounter,neji:isOriginalNejiReactions};
 export const isForestRoundCandidate=(e,id)=>isOriginalArcadeSecondFighter(e,id)&&guards[e.id]?.(e.reactions)===true;
 export const isRoundCandidate=(e,id)=>isOriginalArcadeCandidateEntry(e,id)||isForestRoundCandidate(e,id);
 export function isMatchingForestEnrollment(mission,entry,resources,receipts){

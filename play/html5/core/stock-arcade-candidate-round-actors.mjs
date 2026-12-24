@@ -3,6 +3,8 @@
 import {isRoundCandidate,isForestRoundCandidate} from "./stock-arcade-round-candidate.mjs";
 const win=Object.freeze({
   uryuu:{start:1149,stop:1176,sound:1152,children:0,ko:[985,992,1013,1022]},
+  chad:{start:1021,stop:1140,sound:1029,children:0,ko:[859,866,887,896]},
+  ichigo_zero:{start:767,stop:789,sound:772,children:12,childrenFrom:767,ko:[604,611,632,641]},
   madara:{start:1114,stop:1148,sound:1116,children:15,childrenFrom:1114,ko:[935,942,963,972]},
   pain:{start:1323,stop:1345,sound:1323,children:0,ko:[1151,1158,1179,1188]},
   konan:{start:1117,stop:1186,sound:1120,children:0,ko:[946,953,974,983]},
@@ -25,7 +27,7 @@ const poses=new WeakMap();
 function own(entry,state){const s=Object.freeze(state);poses.set(s,entry);return s;}
 export function createCandidateRoundWinner(entry){
   if(!isRoundCandidate(entry)||!win[entry.id]||entry.id==="sakura"&&!entry.actor.reactions)return null;
-  const first=entry.id==="gaara"?entry.reactions.pose("win",0):{frame:win[entry.id].start,child:entry.id==="madara"?2:0};
+  const first=entry.id==="gaara"?entry.reactions.pose("win",0):{frame:win[entry.id].start,child:["madara","ichigo_zero"].includes(entry.id)?2:0};
   return own(entry,{id:entry.id,seat:2,actionState:61,...first,sound:entry.id==="pain"?entry.reactions.sound(first.frame):null,...(entry.id==="gaara"?{age:0}:{})});
 }
 export function advanceCandidateRoundWinner(entry,pose,animation){

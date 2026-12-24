@@ -29,6 +29,8 @@ const fighters = Object.freeze({
 // The outer F2 actors are independent; numbers refer to their own SWF namespace.
 const candidateFighters = Object.freeze({
   uryuu:profile({actorSymbol:387,heavy:2,hurt:985,hurtShape:Object.freeze([368,368,370,370,370,370,370,370]),bounce:1013,bounceShape:372,down:1022,downShape:376,deathVoiceId:2,win:{first:1149,stop:1176}}),
+  chad:profile({actorSymbol:541,heavy:5,hurt:859,hurtShape:Object.freeze([468,468,470,470,472,472,472,472]),bounce:887,bounceShape:485,down:896,downShape:487,deathVoiceId:1,win:{first:1021,stop:1140}}),
+  ichigo_zero:profile({actorSymbol:270,heavy:3,hurt:604,hurtShape:Object.freeze([207,207,211,211,213,213,213,213]),bounce:632,bounceShape:228,down:641,downShape:230,deathVoiceId:3,win:{first:767,stop:789}}),
   madara:profile({actorSymbol:906,heavy:4,hurt:935,hurtShape:Object.freeze([762,762,764,764,766,766,764,764]),bounce:963,bounceShape:775,down:972,downShape:777,deathVoiceId:3,win:{first:1114,stop:1148}}),
   pain:profile({actorSymbol:622,heavy:3,hurt:1151,hurtShape:Object.freeze([596,596,597,597,598,598,598,598]),bounce:1179,bounceShape:606,down:1188,downShape:607,deathVoiceId:1,win:{first:1323,stop:1345}}),
   konan:profile({actorSymbol:561,heavy:1,hurt:946,hurtShape:Object.freeze([506,506,508,508,510,510,510,510]),bounce:974,bounceShape:515,down:983,downShape:517,deathVoiceId:1,win:{first:1117,stop:1186}}),
@@ -165,7 +167,7 @@ export function beginArcadeBleachGroundKo({mission,entry,resources,receipts,hit,
   if(!isStockArcadeBleachFirstStage(mission)||!isMatchingForestEnrollment(mission,entry,resources,receipts)||autoEndRoundAble!==true||endLocked!==false||isTimerOver!==false||!hit||hit.hpAfter!==0||victim?.hp!==hit.hpBefore||victim.alive!==true||!(victim.hp>0)||hit.hitVO?.hurtType!==0||hit.hitVO.hity!==0||![2,4].includes(hit.hitVO.hitType)||hit.hitVO.power<victim.hp)return null;
   const stage=resources.map.stage,roles=[attacker,victim];
   if(!roles.every(a=>a?.grounded===true&&a.inAir===false&&a.isTouchBottom===true&&!a.isTouchSide&&a.y===stage.playerBottom&&a.x>stage.left&&a.x<stage.right&&(a.id==="naruto"?a.actorSymbol===737&&a.heavy===3:a.id===entry.id&&candidateFighters[a.id]?.actorSymbol===a.actorSymbol&&candidateFighters[a.id]?.heavy===a.heavy)))return null;
-  const seat=attacker.id==="naruto"?1:2;if(entry.id!=="uryuu"||hit.hitVO.hitType!==(seat===1?2:4)||attacker.slot===victim.slot||attacker.slot!==(seat===1?"p1":"p2"))return null;
+  const seat=attacker.id==="naruto"?1:2;if(seat===2&&entry.id!=="uryuu"||hit.hitVO.hitType!==(seat===1?2:4)||attacker.slot===victim.slot||attacker.slot!==(seat===1?"p1":"p2"))return null;
   const args={mission,entry,resources,receipts,attacker,victim};
   if(!(seat===1?claimBleachNarutoFatal(hit,args):claimArcadeNarutoFatal(hit,args)))return null;
   return makeGroundDeath(20,{fighterId:attacker.id,seat},{fighterId:victim.id,seat:3-seat},hit.hitVO,{x:seat===1?hit.pushX:hit.hurtVelocity.x,y:0},candidateFighters[victim.id]??fighters.naruto,{mission,candidateEntry:entry,forestStage:stage});
