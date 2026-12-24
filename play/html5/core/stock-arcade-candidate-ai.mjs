@@ -1,11 +1,13 @@
 // Grounded neutral first-form CPU vs standing base Ichigo, on the original Level 1 and signed first-form ranges.
 // Reports an original command or an explicit unsupported action. Does not start a game.
 import {isVerifiedOriginalMode40LoudingPack} from "./original-mode40-louding-resources.mjs";
+import {isVerifiedOriginalMode40WenquanPack} from "./original-mode40-wenquan-resources.mjs";
 import {isVerifiedOriginalMode40YuzhibocunPack} from "./original-mode40-yuzhibocun-resources.mjs";
 import {isVerifiedOriginalMode40PubuPack} from "./original-mode40-pubu-resources.mjs";
 import {isVerifiedOriginalMode40SenlinPack} from "./original-mode40-senlin-resources.mjs";
 import {source as forestSource} from "./original-arcade-forest-ai-data.mjs";
 import {source} from "./original-arcade-candidate-ai-data.mjs";
+import {source as hotSpringsSource} from "./original-arcade-hot-springs-ai-data.mjs";
 import {source as uchihaSource} from "./original-arcade-uchiha-ai-data.mjs";
 import {source as waterfallSource} from "./original-arcade-waterfall-ai-data.mjs";
 import {source as rooftopSource} from "./original-arcade-rooftop-ai-data.mjs";
@@ -17,7 +19,7 @@ import {readStockGuardBody,ICHIGO_GUARD_PROFILE,ARCADE_ENEMY_GUARD_PROFILES,isSt
 import {intersectStockBodies} from "./stock-body-push.mjs";
 const f=Object.freeze, roles=new Map(), stationary=["skill1","skill2","zhao1","zhao2","zhao3"], moving=["skill2","zhao1","zhao3"];
 const point=([a,b,c,d,tx,ty],[x,y])=>[tx+(a*x+c*y)/65536,ty+(b*x+d*y)/65536];
-for(const [id,role] of Object.entries({...source,...forestSource,...rooftopSource,...waterfallSource,...uchihaSource})){
+for(const [id,role] of Object.entries({...source,...forestSource,...rooftopSource,...waterfallSource,...uchihaSource,...hotSpringsSource})){
   const all={};
   for(const [key,g] of Object.entries(role.skills)){
     if(g.matrix===null){all[key]=f({frame:g.frame,breaks:g.breaks,body:null});continue;}
@@ -29,13 +31,14 @@ for(const [id,role] of Object.entries({...source,...forestSource,...rooftopSourc
   roles.set(id,f(all));
 }
 export const readArcadeCandidateNeutralGrant=(id,key)=>Object.hasOwn(source,id)?roles.get(id)[key]??null:null;
+export const readArcadeHotSpringsNeutralGrant=(id,key)=>Object.hasOwn(hotSpringsSource,id)?roles.get(id)[key]??null:null;
 export const readArcadeUchihaNeutralGrant=(id,key)=>Object.hasOwn(uchihaSource,id)?roles.get(id)[key]??null:null;
 export const readArcadeWaterfallNeutralGrant=(id,key)=>Object.hasOwn(waterfallSource,id)?roles.get(id)[key]??null:null;
 export const readArcadeRooftopNeutralGrant=(id,key)=>Object.hasOwn(rooftopSource,id)?roles.get(id)[key]??null:null;
 export const readArcadeForestNeutralGrant=(id,key)=>Object.hasOwn(forestSource,id)?roles.get(id)[key]??null:null;
 // walk end, first J, actual follow grant, endAct, idle, and extra grants inside that window.
-const dashBands={itachi:[25,27,34,36],sasuke_xz:[20,23,28,30],karin:[22,25,32,36],juggo:[26,27,36,40],gaara:[25,28,35,40],temari:[26,32,38,43],killerbee:[20,24,27,35],sakura:[28,29,40,43],sasuke:[32,33,44,47],kakashi:[28,29,36,39],lee:[27,28,35,38],neji:[26,29,33,40]};
-const bands={itachi:[22,136,144,148,152,["skill1","zhao2"],[]],sasuke_xz:[13,179,185,188,192,[],[]],karin:[18,165,171,176,179,[],[]],juggo:[22,120,126,131,134,["skill2"],[]],gaara:[22,126,132,137,141,[],[]],temari:[22,178,184,191,199,["zhao1"],[]],killerbee:[16,146,150,156,156,["zhao1"],["bisha"]],kakashi:[23,140,148,153,157,["zhao1"],["bisha"]],lee:[22,148,154,160,163,[],[]],neji:[22,122,128,133,137,["zhao1","zhao2"],[]],
+const dashBands={naruto_xianren:[30,31,38,42],jiraiya:[25,28,32,40],orochimaru:[27,30,37,42],itachi:[25,27,34,36],sasuke_xz:[20,23,28,30],karin:[22,25,32,36],juggo:[26,27,36,40],gaara:[25,28,35,40],temari:[26,32,38,43],killerbee:[20,24,27,35],sakura:[28,29,40,43],sasuke:[32,33,44,47],kakashi:[28,29,36,39],lee:[27,28,35,38],neji:[26,29,33,40]};
+const bands={naruto_xianren:[24,147,152,156,159,[],[]],jiraiya:[22,133,138,143,147,["zhao1"],["bisha"]],orochimaru:[22,164,169,174,179,[],[]],itachi:[22,136,144,148,152,["skill1","zhao2"],[]],sasuke_xz:[13,179,185,188,192,[],[]],karin:[18,165,171,176,179,[],[]],juggo:[22,120,126,131,134,["skill2"],[]],gaara:[22,126,132,137,141,[],[]],temari:[22,178,184,191,199,["zhao1"],[]],killerbee:[16,146,150,156,156,["zhao1"],["bisha"]],kakashi:[23,140,148,153,157,["zhao1"],["bisha"]],lee:[22,148,154,160,163,[],[]],neji:[22,122,128,133,137,["zhao1","zhao2"],[]],
              sakura:[23,158,164,170,173,["zhao1"],[]],sasuke:[22,161,169,175,178,[],["bisha"]]};
 function samplePlatform(args,rooftop){
  const {map,cpu,target}=args,source=rooftop?rooftopSource:forestSource;
@@ -55,6 +58,7 @@ function sampleTiered(args,roster,ownsMap){
 }
 export function sampleArcadeWaterfallNeutral(args={}){return sampleTiered(args,waterfallSource,isVerifiedOriginalMode40PubuPack);}
 export function sampleArcadeUchihaNeutral(args={}){return sampleTiered(args,uchihaSource,isVerifiedOriginalMode40YuzhibocunPack);}
+export function sampleArcadeHotSpringsNeutral(args={}){return sampleTiered(args,hotSpringsSource,isVerifiedOriginalMode40WenquanPack);}
 export function sampleArcadeForestNeutral(args={}){return samplePlatform(args,false);}
 export function sampleArcadeRooftopNeutral(args={}){return samplePlatform(args,true);}
 export function sampleArcadeCandidateNeutral(args={}){return Object.hasOwn(source,args.cpu?.id)?sampleNeutral(args,false):null;}

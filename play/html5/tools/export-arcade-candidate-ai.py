@@ -20,6 +20,11 @@ fourth_roles={"sasuke_xz":("3ef0a63e67b47b1ed8bfe469c06ecd6959fab589795fc7a99a7d
               "karin":("42fbba0adc86430fff9eaae7cfb021ecc99ce2aadb4c33bc2812c87bab54c088",425,5,4,3),
               "juggo":("bdbffffea888385bc7c62966a9a9d2ea08f187b92eb72cd0b55daf0f653fd327",505,6,5,4)}
 fifth_roles={"itachi":("c172af9baefd97a3b98f8f84c0a786618cec0a369f6de79e89053f8a5264d49f",566,8,7,6)}
+sixth_roles={"naruto_xianren":("906766771c17e67a497080469317e3dcd2a50c606b1b7aaa662156d14c98b532",539,8,7,6),
+             "jiraiya":("143b5c8d337e29fd94bfdb2155fdb15aa8332b26a70659f97b962f101ae925f1",371,6,5,4),
+             "orochimaru":("91cf49183fc1b4f93506f8c9921d41f9e7050f04453c1d03b54cb83bf851bcf5",559,9,8,7)}
+# Naruto's public roster ID and its actual original F2 SWF/class are different.
+source_names={"naruto_xianren":"naruto_xr"}
 skills={"attack":("砍1","kanmian","k1"),"skill1":("砍技1","kj1mian","kj1"),
         "skill2":("砍技2","kj2mian","kj2"),"zhao1":("招1","zh1mian","zh1"),
         "zhao2":("招2","zh2mian","zh2"),"zhao3":("招3","zh3mian","zh3"),
@@ -28,8 +33,8 @@ air_skills={"attackAIR":("跳砍","tkanmian","tk"),"skillAIR":("跳招","tzmian"
 def export(directory,jar,group="village"):
     assert W["sha"](jar.read_bytes())==FF
     outputs={}
-    for id,(pin,actor,ai,marker,shape) in {"forest":forest_roles,"village":roles,"third":third_roles,"fourth":fourth_roles,"fifth":fifth_roles}[group].items():
-        path=directory/(id+".swf");raw=path.read_bytes();assert W["sha"](raw)==pin
+    for id,(pin,actor,ai,marker,shape) in {"forest":forest_roles,"village":roles,"third":third_roles,"fourth":fourth_roles,"fifth":fifth_roles,"sixth":sixth_roles}[group].items():
+        name=source_names.get(id,id);path=directory/(name+".swf");raw=path.read_bytes();assert W["sha"](raw)==pin
         root=W["load_timeline"](raw);get=lambda n:W["definition"](root,39,n)
         frame=lambda n,count:W["frame_states"](W["tags"](get(n),4),count)
         sid,outer,slot=W["frame_states"](root,2)[1][1][1]
@@ -44,9 +49,9 @@ def export(directory,jar,group="village"):
             if kind==1:num+=1
             if kind==43:labels[b.rstrip(b"\0").decode()]=num
         with tempfile.TemporaryDirectory() as td:
-            subprocess.run(["java","-jar",str(jar),"-selectclass",id+"_fla.MainTimeline","-export","script",td,str(path.resolve())],
+            subprocess.run(["java","-jar",str(jar),"-selectclass",name+"_fla.MainTimeline","-export","script",td,str(path.resolve())],
                            check=True,capture_output=True)
-            script=(Path(td)/"scripts"/(id+"_fla")/"MainTimeline.as").read_text()
+            script=(Path(td)/"scripts"/(name+"_fla")/"MainTimeline.as").read_text()
         frame2=script.split("internal function frame2()",1)[1].split("internal function frame3()",1)[0]
         hits={k:re.search(r'"isBreakDef":(true|false)',b).group(1)=="true"
               for k,b in re.findall(r'this.defineAction\("([^"]+)",\{(.*?)\}\);',frame2,re.S)}
@@ -56,11 +61,11 @@ def export(directory,jar,group="village"):
         if id=="lee":assert "kbsmian" in nameToMx and "上必杀" not in labels
         outputs[id]=dict(actor=actor,outer=outer,inner=inner,
                          skills={k:dict(frame=labels[label],matrix=nameToMx.get(m),breaks=any(v for name,v in hits.items() if prefix in name))
-                                 for k,(label,m,prefix) in ({**skills,**air_skills} if group in ("fourth","fifth") else skills).items() if label in labels})
+                                 for k,(label,m,prefix) in ({**skills,**air_skills} if group in ("fourth","fifth","sixth") else skills).items() if label in labels})
     return "// Generated from original first-form AImain F2 / MainTimeline F2. Private runtime data.\nconst freeze=o=>{if(o&&typeof o===\"object\"){Object.values(o).forEach(freeze);Object.freeze(o);}return o;};\nexport const source=freeze("+json.dumps(outputs,separators=(",",":"))+");\n"
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     for key in ("directory","jar","output"):p.add_argument(key,type=Path)
-    p.add_argument("--group",choices=("village","forest","third","fourth","fifth"),default="village")
+    p.add_argument("--group",choices=("village","forest","third","fourth","fifth","sixth"),default="village")
     a=p.parse_args();data=export(a.directory,a.jar,a.group);a.output.write_text(data);print(hashlib.sha256(data.encode()).hexdigest())
