@@ -6,7 +6,7 @@ import {createIchigoGroundUShine} from "./stock-ichigo-ground-u-paint.mjs";
 import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
 import {startArcadeGroundUFly} from "./stock-arcade-ground-u-fly.mjs";
 const profile=STOCK_ICHIGO_GROUND_U.projectile;
-export function createArcadeGroundU(pack,play,entry,rng){
+export function createArcadeGroundU(pack,play,entry,rng,{playVoice=play,voiceBusy=()=>false}={}){
  if(!isOriginalArcadeGroundU(pack))return null;
  let shots=[],contacts=[],shine=createIchigoGroundUShine();
  const fx=createStockHitEffectTrack(m=>m.source===679?pack.readImpact(m.age):pack.readFloor(m.source,m.age),{spliceOnExpiry:true});
@@ -38,8 +38,18 @@ export function createArcadeGroundU(pack,play,entry,rng){
          const next=startArcadeGroundUFly(target,hit);
          if(!next)return {boundary:true};
          shots[index]=found.projectile;
-         const voice=target.id==="lee"?entry.reactions.voice("hurtFly"):entry.actor.voice("hurtFly");
-         if(voice){rng();play(voice);}
+         if(!voiceBusy()){
+           // FighterVoiceCtrler rate draw precedes even an empty voice list.
+           // Neji's signed pair of living fly clips additionally requires its RNG choice.
+           let voice;
+           if(target.id==="neji")voice=entry.reactions.voice("hurtFly",{rate:1,random:rng});
+           else{
+             rng();
+             if(target.id==="lee")voice=entry.reactions.voice("hurtFly");
+             else if(target.id==="sasuke")voice=entry.actor.voice("hurtFly");
+           }
+           if(voice)playVoice(voice,"hurtFly");
+         }
          const center={x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2};
          fx.mark({source:679,...center,age:0,rotation:Math.trunc(rng()*360),add:true});fx.flash();fx.startShake(6,400);play(pack.audio[6]);
          const row=Object.freeze({round,tick:t.outerTick,attacker:"p1",target:"p2",frame:s.frame,hpAfter:next.hp,hitType:5,hitCenter:center,sourceAction:"ground-u"});

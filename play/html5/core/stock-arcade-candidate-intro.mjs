@@ -39,7 +39,7 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
   const firstAreas=createStockFighterOpticalAreas();let enemyArea=null;
   const layers=map.layers.map(l=>({...l,image:map.images[l.assetId]}));
   let activeVoice=null;
-  function candidateBuffer(buffer,role){if(role==="die"&&activeVoice)return;const n=audio(buffer);if(role==="die"&&n){activeVoice=n;n.addEventListener("ended",()=>{if(activeVoice===n)activeVoice=null;},{once:true});}}
+  function candidateBuffer(buffer,role){const voice=role==="die"||role==="hurtFly";if(voice&&activeVoice)return;const n=audio(buffer);if(voice&&n){activeVoice=n;n.addEventListener("ended",()=>{if(activeVoice===n)activeVoice=null;},{once:true});}}
   function audio(buffer,isMusic=false){
     if(!buffer)return;
     const node=audioContext.createBufferSource(),g=audioContext.createGain();node.buffer=buffer;node.loop=isMusic;

@@ -1,13 +1,17 @@
-// Original living Lee / Sasuke reaction. FighterMC.renderHurtFly and each
+// Original living village/forest fighter reactions. FighterMC.renderHurtFly and each
 // fighter's original authored F2 recovery callbacks. No Naruto substitute.
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
 const defs=Object.freeze({
  lee:{beaten:987,fly:1000,land:1005,bounce:1015,down:1024,getUp:1033,idle:1038,children:1},
  sasuke:{beaten:798,fly:811,land:816,bounce:826,down:835,getUp:844,idle:850,children:8},
+ sakura:{beaten:932,fly:945,land:952,bounce:961,down:968,getUp:976,idle:982,children:10},
+ neji:{beaten:962,fly:975,land:980,bounce:990,down:999,getUp:1008,idle:1016,children:1},
+ kakashi:{beaten:1164,fly:1177,land:1184,bounce:1193,down:1200,getUp:1208,idle:1215,children:10,step:1210,stop:1214,recoverySpeed:8},
 });
 export function startArcadeGroundUFly(v,hit){
  const p=defs[v.id];
- if(!p||!["idle","walk"].includes(v.pose)||v.inAir||v.isTouchSide||v.hp<=hit.power||v.vec2X)return null;
+ if(!p||hit?.power!==80||hit.hitType!==5||![1,-1].includes(hit.facing)||!["idle","walk"].includes(v.pose)||
+    v.alive!==true||v.inAir||v.isTouchSide||!Number.isFinite(v.hp)||v.hp<=hit.power||v.vec2X)return null;
  return {...v,hp:v.hp-hit.power,qi:Math.min(300,v.qi+hit.power*.08),facing:-hit.facing,pose:"ground-u-fly",active:"ground-u-fly",
    actionState:22,actionLabel:"被打",frame:p.beaten,child:0,flyPhase:"beaten",flyLeft:15,downLeft:0,flyAge:0,frameCallbacks:0,
    flyFloor:v.platformContact??null,retainedGrant:v.pose,retainedGrantFrame:v.frame,cachedBodyFrame:null,hitGap:4,isAllowBeHit:false,yMin:v.y,
@@ -38,8 +42,12 @@ export function advanceArcadeGroundUFly(a,t,stage,emit){
    }else s.frameCallbacks++;
  }else if(s.flyPhase==="down"&&--s.downLeft<=0){
    Object.assign(s,{flyPhase:"get-up",frame:p.getUp,actionLabel:"击飞_起",child:0});
- }else if(s.flyPhase==="get-up"&&++s.frame===p.idle){
-   Object.assign(s,{pose:"idle",active:"move",frame:1,actionLabel:"站立",actionState:0,flyPhase:null,
+ }else if(s.flyPhase==="get-up"){
+   ++s.frame;
+   // Kakashi F1210 calls movePercent(.8,0); F1214 stopMove.
+   if(s.frame===p.step)Object.assign(s,{vecX:p.recoverySpeed*s.facing,vecY:0,dampingX:0,dampingY:0});
+   if(s.frame===p.stop)Object.assign(s,{vecX:0,vecY:0,dampingX:0,dampingY:0});
+   if(s.frame===p.idle)Object.assign(s,{pose:"idle",active:"move",frame:1,actionLabel:"站立",actionState:0,flyPhase:null,
      vecX:0,vecY:0,dampingX:0,dampingY:0,idleFacingTicks:0,cachedBodyFrame:1,isAllowBeHit:true,child:3});
  }
  if(s.flyPhase&&s.flyPhase!=="beaten")s.cachedBodyFrame=null;

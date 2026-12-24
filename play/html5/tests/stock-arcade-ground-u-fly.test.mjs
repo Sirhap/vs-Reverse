@@ -1,0 +1,22 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {startArcadeGroundUFly,advanceArcadeGroundUFly} from "../core/stock-arcade-ground-u-fly.mjs";
+import {XIANSHI_STAGE} from "../core/xianshi-stage.mjs";
+const victim={id:"kakashi",alive:true,pose:"idle",inAir:false,isFighter:true,isTouchBottom:true,isTouchSide:false,
+  x:500,y:570,frame:1,hp:500,qi:0,vecX:0,vecY:0,vec2X:0};
+const hit={power:80,hitType:5,facing:1},camera={zoom:1.2};
+test("living Kakashi's original F1210/F1214 move and stop spend eight half-speed ticks",()=>{
+ for(const face of [-1,1]){
+ const shot={...hit,facing:face};let a=startArcadeGroundUFly(victim,shot);assert(a&&a.hp===420);
+ const marks=new Map(),events=[];
+ for(let i=0;i<200&&a.pose!=="idle";i++){
+   a=advanceArcadeGroundUFly(a,{animation:i%2===0,camera},XIANSHI_STAGE,(...e)=>events.push(e[0]));
+   if(!marks.has(a.frame))marks.set(a.frame,[a.x,a.vecX,a.actionState]);
+ }
+ assert.equal(marks.get(1210)[1],-8*face);assert.equal(marks.get(1214)[1],0);
+ assert.equal(marks.get(1214)[0]-marks.get(1210)[0],-32*face);
+ assert.deepEqual(events,[543,261]);assert.equal(a.frame,1);assert.equal(a.hp,420);assert.equal(a.actionState,0);
+ }
+ for(const opt of [{...victim,hp:80},{...victim,alive:false},{...victim,id:"naruto"},{...victim,isTouchSide:true}])assert.equal(startArcadeGroundUFly(opt,hit),null);
+ assert.equal(startArcadeGroundUFly(victim,{...hit,hitType:1}),null);
+});
