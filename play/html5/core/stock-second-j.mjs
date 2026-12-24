@@ -86,7 +86,7 @@ function groundActor(actor, fighterId, actorSymbol) {
  * Does not handle guard, steel, hitstop, wall recoil, or recovery/KO side effects.
  */
 export function resolveStockSecondJContact(input) {
-  const { animationTick, attacker, victim } = input ?? {};
+  const { animationTick, attacker, victim, allowLivingZeroHp = false } = input ?? {};
   if (animationTick !== true || !groundActor(attacker, "ichigo", 642) ||
       !groundActor(victim, "naruto", 737) || attacker.actionLabel !== "砍2" ||
       attacker.actionState !== 10 || attacker.powerRate !== 1 ||
@@ -94,7 +94,7 @@ export function resolveStockSecondJContact(input) {
       victim.cachedBodyFrame !== victim.frame || victim.defending !== false ||
       victim.steel !== false || victim.hurtOverride !== false ||
       victim.defenseRate !== 1 || victim.flatDefense !== 0 ||
-      victim.hpMax !== stockFighterHpLimit(victim) || !Number.isFinite(victim.hp) || victim.hp <= 0 || victim.hp > victim.hpMax) return null;
+      victim.hpMax !== stockFighterHpLimit(victim) || !Number.isFinite(victim.hp) || victim.hp < 0 || (victim.hp === 0 && allowLivingZeroHp !== true) || victim.hp > victim.hpMax) return null;
 
   if (victim.frame === 1
     ? victim.actionState !== 0 || victim.actionLabel !== "站立"

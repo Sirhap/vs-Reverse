@@ -7,11 +7,11 @@ import * as narutoJ from "../core/stock-naruto-j.mjs";
 
 // Use the live world & normal input. Start below the training HUD's full-qi cap
 // only at this seam so FighterMain.hit/beHit deltas are observable separately.
-function spar({approach=31,late=0,mode=40}={}){
+function spar({approach=31,late=0,mode=40,health=[1000,1000]}={}){
   const capabilities={p1:["walk","ground-j1"],p2:["walk","ground-j1"]};
   const hooks={stepActor:makeLocalStockStep({capabilities,narutoJ}),pushBodies:pushLocalStockBodies,
     resolveContacts:resolveLocalStockContacts,trackQi:true};
-  let b=createLocalDuel({mode,fightTime:-1,createActor:(...args)=>({...createLocalStockActor(...args),qi:0})});
+  let b=createLocalDuel({mode,fightTime:-1,createActor:(...args)=>({...createLocalStockActor(...args),hp:health[args[1].slot==="p1"?0:1],qi:0})});
   const trace=[];
   const step=(inputs=[])=>{b=stepLocalDuel(b,inputs,hooks);trace.push(b);};
   for(let i=0;i<approach;i++)step([{right:true},{left:true}]);
@@ -59,4 +59,21 @@ test("normal Mode40 P2 direction+J falls back to source first-J only outside rea
  for(let i=0;i<8;i++)go();
  assert(b.p2.x-b.p1.x<25);assert(!localStockCatchKnownFailed(b.p2,b.p1));
  go({},{left:true,attack:true});assert.notEqual(b.p2.active,"attack");
+});
+
+test("same-frame Mode40 first slashes clamp both living fighters to zero without discarding either sampled receipt",()=>{
+  for(const health of [[10,30],[0,0]]){
+    const duel=spar({health}),impact=duel.trace.find(b=>b.contacts.length);
+    assert(impact);
+    assert.deepEqual(duel.hits,[["p1",131,health[1]],["p2",132,health[0]]]);
+    assert.deepEqual([impact.p1.alive,impact.p2.alive,impact.phase],[true,true,"battle"]);
+    assert.deepEqual([impact.p1.frame,impact.p2.frame,impact.freeze],[777,1033,3]);
+    assert.deepEqual(duel.hp,[0,0]);
+    assert.deepEqual(duel.qi,[8.4,6.6]);
+  }
+  const one=spar({approach:29,health:[0,0]});
+  assert.deepEqual(one.hits,[["p1",131,0]]);
+  const neither=spar({approach:24,health:[0,0]});
+  assert.deepEqual(neither.hits,[]);
+  assert.deepEqual(spar({mode:21,health:[0,0]}).hits,[]);
 });

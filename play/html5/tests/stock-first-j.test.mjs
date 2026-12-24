@@ -132,3 +132,21 @@ test("a proven first-J animation body can receive a hit, but guard, steel and un
   assert.equal(last.rawDamage, 40, "source power is not a KO command or remaining health");
   assert.equal(resolve(attacker, { ...victim, canBeHit: false }), null, "host hit protection suppresses re-hit");
 });
+
+test("living zero Ichigo first J still requires original positive overlap and active frame",()=>{
+  const a=attack("ichigo"),v=target("naruto",{hp:0});
+  assert.equal(resolve(a,v),null);
+  for(const frame of [131,132]){
+    const hit=resolve({...a,frame},v,{allowLivingZeroHp:true});
+    assert.deepEqual([hit.rawDamage,hit.hpBefore,hit.hpAfter,hit.hpLost],[40,0,0,0]);
+  }
+  const low=resolve(a,{...v,hp:10},{allowLivingZeroHp:true});
+  assert.deepEqual([low.rawDamage,low.hpLost,low.hpAfter],[40,10,0]);
+  const ab=readStockFirstJFrame("ichigo",131).attack,vb=readStockFirstJFrame("naruto",1).body;
+  const axis=attack("ichigo",{x:-ab.x,y:-ab.y});
+  const tangent=target("naruto",{hp:0,x:vb.x,y:-vb.y});
+  assert.equal(resolve(axis,tangent,{allowLivingZeroHp:true}),null);
+  assert(resolve(axis,{...tangent,x:tangent.x+1e-8},{allowLivingZeroHp:true}));
+  assert.equal(resolve(axis,{...tangent,x:tangent.x-1e-8},{allowLivingZeroHp:true}),null);
+  assert.equal(resolve({...a,frame:133},v,{allowLivingZeroHp:true}),null);
+});

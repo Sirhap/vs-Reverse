@@ -33,6 +33,7 @@ if(badNarutoAir)assert(defaultEntry);
 const ichigoAir=process.env.BVN_ICHIGO_TRAINING_AIR_K==="1"?await import("./helpers/training-ichigo-air-k.mjs"):null;
 const narutoDrop=process.env.BVN_NARUTO_TRAINING_ROOF_DROP==="1"?await import("./helpers/training-naruto-roof-drop.mjs"):null;
 const narutoAir=process.env.BVN_NARUTO_TRAINING_AIR_K==="1"?await import("./helpers/training-naruto-air-k.mjs"):null;
+const ichigoZero=process.env.BVN_ICHIGO_TRAINING_ZERO_J==="1"?await import("./helpers/training-ichigo-zero-j.mjs"):null;
 const narutoZero=process.env.BVN_NARUTO_TRAINING_ZERO_J==="1"?await import("./helpers/training-naruto-zero-j.mjs"):null;
 const narutoDirectional=process.env.BVN_NARUTO_TRAINING_DIRECTIONAL_J==="1"?await import("./helpers/training-naruto-directional-j.mjs"):null;
 const chainProof=process.env.BVN_ICHIGO_CHAIN==="1"?await import("./helpers/verify-training-ichigo-chain.mjs"):null;
@@ -55,6 +56,7 @@ try{
   if(ichigoAir)await p.addInitScript(ichigoAir.observeIchigoAirK);
   if(narutoAir)await p.addInitScript(narutoAir.observeNarutoAirK);
   if(narutoZero)await p.addInitScript(narutoZero.recordNarutoJ1Audio);
+  if(ichigoZero)await p.addInitScript(ichigoZero.observeIchigoZeroJ);
   if(narutoDirectional){await p.addInitScript(narutoDirectional.recordNarutoJ1Audio);await p.addInitScript(narutoDirectional.observeTrainingNarutoDirectionalJ);}
   if(uProof)await p.addInitScript(uProof.observeIchigoU);
   if(j1UProof)await p.addInitScript(j1UProof.observeIchigoU);
@@ -336,6 +338,8 @@ try{
     assert(defaultEntry);await narutoDrop.verifyNarutoRoofDrop({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(narutoAir){
     assert(defaultEntry);await narutoAir.verifyNarutoAirK({p,cdp,waitFight});assert.deepEqual(errors,[]);
+  }else if(ichigoZero){
+    assert(defaultEntry);await ichigoZero.verifyIchigoZeroJ({p,waitFight});assert.deepEqual(errors,[]);
   }else if(narutoZero){
     assert(defaultEntry);await narutoZero.verifyTrainingNarutoZeroJ({p});assert.deepEqual(errors,[]);
   }else if(narutoDirectional){

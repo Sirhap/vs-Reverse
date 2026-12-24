@@ -154,3 +154,28 @@ test("AS3 anchors J2 grants/clear and camera/cold-frame rules before any live ha
   const map = file(engine + "ctrl/GameLogic.as");
   assert.match(map, /_camera\.getZoom\(\);\s*_loc6_ = _camera\.getScreenRect\(\);[\s\S]*?getVecX\(\) != 0[\s\S]*?_loc4_ == _camera\.autoZoomMin/);
 });
+
+test("explicit living-zero gate preserves the strict J2 frame, warmed cache and geometry",()=>{
+  const zero=hurt(1040,{hp:0});
+  const a=attacker();
+  const live=(attacker,victim)=>resolveStockSecondJContact({animationTick:true,attacker,victim,allowLivingZeroHp:true});
+  assert.equal(run(a,zero),null);
+  for(const frame of [148,149]){
+    const r=live({...a,frame},zero);
+    assert.deepEqual([r.rawDamage,r.hpBefore,r.hpAfter,r.hpLost],[50,0,0,0]);
+    assert.equal(r.victimFrame,1040);
+  }
+  const low=live(a,{...zero,hp:20});
+  assert.deepEqual([low.rawDamage,low.hpAfter,low.hpLost],[50,0,20]);
+  for(const patch of [{hitGap:1},{cachedBodyFrame:null},{hp:-1},{alive:false}]){
+    assert.equal(live(a,{...zero,...patch}),null);
+  }
+  assert.equal(live({...a,frame:147},zero),null);
+  assert.equal(live({...a,frame:150},zero),null);
+  const attack=readIchigoSecondJFrame(148).attack,body=readNarutoSecondJTargetBody(1040);
+  const axis=attacker({x:-attack.x,y:-attack.y});
+  const tangent=hurt(1040,{hp:0,x:body.x,y:-body.y,facing:-1});
+  assert.equal(live(axis,tangent),null);
+  assert(live(axis,{...tangent,x:tangent.x+1e-8}));
+  assert.equal(live(axis,{...tangent,x:tangent.x-1e-8}),null);
+});

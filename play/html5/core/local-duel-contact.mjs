@@ -136,9 +136,10 @@ export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowO
     // decide a trade from button timing alone, or promote it to a KO/buff.
     if(mode!==40||a.actionLabel!=="砍1"||konOwnerBuff||timeoutHpLocked||
        a.isTouchSide||b.isTouchSide||a.cachedBodyFrame!==a.frame||b.cachedBodyFrame!==b.frame)return result;
-    const sample=(attacker,victim)=>resolveStockFirstJContact({animationTick:true,attacker,victim});
+    const sample=(attacker,victim)=>resolveStockFirstJContact({animationTick:true,attacker,victim,allowLivingZeroHp:true});
     const forward=sample(a,b), reverse=sample(b,a);
-    if((forward&&forward.hpAfter<=0)||(reverse&&reverse.hpAfter<=0))return result;
+    // Training checkFighterDie() is false even at zero. Both already
+    // sampled strict overlaps remain ordinary hits; neither erases the other.
     if(forward)applySurvivingStrike(result,forward,a,trackQi);
     if(reverse)applySurvivingStrike(result,reverse,b,trackQi);
     return result;
@@ -161,7 +162,7 @@ export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowO
     hit = unblockedGuardHit(contact,b,a);
   } else hit = ichigoActive ? (a.actionLabel === "砍2" ? resolveStockSecondJContact : resolveStockFirstJContact)({
     animationTick: true, attacker: a, victim: b,
-    allowLivingZeroHp:mode===22&&allowOrdinaryGroundKo&&isGetsugaZeroHpSurvivor(b),
+    allowLivingZeroHp:mode===40||(a.actionLabel==="砍1"&&mode===22&&allowOrdinaryGroundKo&&isGetsugaZeroHpSurvivor(b)),
   }) : narutoActive ? resolveNarutoJ1Contact({
     animationTick: true, opposingPair: true, counterContact: false, attacker: b, victim: a,allowLivingZeroHp:mode===40,
   }) : null;
@@ -171,9 +172,10 @@ export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowO
   // not suppress strict collision, ordinary hurt, freeze, or effects.
   if(timeoutHpLocked)hit={...hit,hpAfter:hit.hpBefore,hpLost:0,hpLocked:true};
   if (hit.hpAfter <= 0) {
-    // Mode40 checkFighterDie() deliberately returns false. Ordinary Naruto
-    // first slash still applies hurt/effect and restarts training recovery.
-    if(mode===40&&narutoActive&&!ichigoActive)return applySurvivingStrike(result,hit,b,trackQi);
+    // Mode40 checkFighterDie() deliberately returns false. Unguarded
+    // ordinary J1/J2 still apply hurt/effect and restart recovery.
+    if(mode===40&&((narutoActive&&!ichigoActive)||(ichigoActive&&b.active!=="guard"&&!boosted)))
+      return applySurvivingStrike(result,hit,ichigoActive?a:b,trackQi);
     if (!allowOrdinaryGroundKo) return result;
     const attacker = ichigoActive ? a : b, victim = ichigoActive ? b : a;
     // In ordinary single modes a real lethal HP receipt during the active
