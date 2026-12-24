@@ -183,3 +183,15 @@ test("signed Naruto air K still obeys attack veto and disabled callback",()=>{
     assert.deepEqual(events.filter(e=>["launch","air-launch","land"].includes(e)),["launch","land"]);
   }
 });
+
+test("authorized Naruto stationary roof S+K goes through original F69 and only lands, no takeoff",()=>{
+ const roof=XIANSHI_STAGE.floors[0];
+ let s=make(initial("naruto",100,roof.y,-1));const events=[];
+ for(let i=1;i<100;i++){
+  s=tick(s,i,{jump:i===1,down:i===1},{airJumpEnabled:true});events.push(s.evidence);
+  if(s.evidence.event==="idle")break;
+ }
+ assert.equal(events[0].event,"drop");assert.equal(events[0].frame,69);assert.equal(events[0].jumpTimes,0);assert(events.some(r=>r.childFrame===4));
+ assert.deepEqual(events.filter(r=>["air-launch","launch","land"].includes(r.event)).map(r=>r.event),["land"]);
+ assert.equal(s.actor.y,570);
+});

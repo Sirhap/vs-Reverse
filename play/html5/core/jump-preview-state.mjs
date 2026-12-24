@@ -122,11 +122,14 @@ export function stepJumpPreview(state, sample = {}, {
   // Only the rejected/not-requested route may run the normal walk controller.
   const admitGround = !active && !fixed.inAir && jumpEnabled && !releaseRequired &&
     readStockJump(fixed, input, { enabled }) === "ground";
-  if (active || admitGround || fixed.inAir) {
+  const admitDrop=airJumpEnabled&&old.pose==="idle"&&!active&&!fixed.inAir&&jumpEnabled&&!releaseRequired&&
+    readStockJump(fixed,input,{enabled})==="drop";
+  if (active || admitGround || admitDrop || fixed.inAir) {
     if (admitGround) event = "admit";
-    // The opt-in preview accepts no second jump, early air-buffer, drop input,
-    // or attack. The source jump core may hold a grant internally; not used.
-    const natural = admitGround||airJumpEnabled&&active&&fixed.inAir&&!releaseRequired ? input : { left: input.left, right: input.right };
+    if(admitDrop)event="drop";
+    // Only the signed training bridge exposes the source air/drop grants;
+    // ordinary preview remains the original bounded single-jump lane.
+    const natural = admitGround||admitDrop||airJumpEnabled&&active&&fixed.inAir&&!releaseRequired ? input : { left: input.left, right: input.right };
     const polled = pollStockJump(fixed, natural, options);
     const stepped = animation ? stepStockJumpAnimation(polled, options) : polled;
     childFrame = state.evidence.childFrame;

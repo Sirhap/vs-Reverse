@@ -29,6 +29,7 @@ const missingIchigoU=process.env.BVN_ICHIGO_U_MISSING==="1";
 const uProof=process.env.BVN_ICHIGO_U==="1"?await import("./helpers/verify-training-ichigo-u.mjs"):null;
 const badNarutoAir=process.env.BVN_NARUTO_AIR_BAD==="1";
 if(badNarutoAir)assert(defaultEntry);
+const narutoDrop=process.env.BVN_NARUTO_TRAINING_ROOF_DROP==="1"?await import("./helpers/training-naruto-roof-drop.mjs"):null;
 const narutoAir=process.env.BVN_NARUTO_TRAINING_AIR_K==="1"?await import("./helpers/training-naruto-air-k.mjs"):null;
 const narutoZero=process.env.BVN_NARUTO_TRAINING_ZERO_J==="1"?await import("./helpers/training-naruto-zero-j.mjs"):null;
 const narutoDirectional=process.env.BVN_NARUTO_TRAINING_DIRECTIONAL_J==="1"?await import("./helpers/training-naruto-directional-j.mjs"):null;
@@ -48,6 +49,7 @@ try{
   if(quality)await qualityProof.observeQuality(p);
   if(cityRoute)await p.addInitScript(cityProof.observeCityPaint);
   if(chainProof)await p.addInitScript(chainProof.observeIchigoChain);
+  if(narutoDrop)await p.addInitScript(narutoDrop.observeNarutoAirK);
   if(narutoAir)await p.addInitScript(narutoAir.observeNarutoAirK);
   if(narutoZero)await p.addInitScript(narutoZero.recordNarutoJ1Audio);
   if(narutoDirectional){await p.addInitScript(narutoDirectional.recordNarutoJ1Audio);await p.addInitScript(narutoDirectional.observeTrainingNarutoDirectionalJ);}
@@ -322,6 +324,8 @@ try{
     assert(defaultEntry);await j1UProof.verifyTrainingIchigoJ1U({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(uProof){
     assert(defaultEntry);await uProof.verifyTrainingIchigoU({p,cdp,waitFight});assert.deepEqual(errors,[]);
+  }else if(narutoDrop){
+    assert(defaultEntry);await narutoDrop.verifyNarutoRoofDrop({p,waitFight});assert.deepEqual(errors,[]);
   }else if(narutoAir){
     assert(defaultEntry);await narutoAir.verifyNarutoAirK({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(narutoZero){

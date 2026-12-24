@@ -12,3 +12,5 @@
 - [ ] 过大则按单招再拆；原版没有的动作以出处标不适用，不能以缺代码代替不适用。
 
 - 总计划内无参数正常练习 P2 鸣人 #737，原跳 F54/F59/F64/F74–79；单次键盘 K 高116.25，模拟触控持续 K 经原 F64 五动画授予再进入 F59，跳数耗尽，高231.6且无第三跳。实际 Canvas 画原跳跃图集及原共用特效 #181/#172（加色）/#196；实际原声音7、7、17。空中额外持J阻止第二K，仅116.25，只有7/17；释放回真站，双方HP仍1000。坏共用 air.png 默认首页实际拒绝练习选择与战斗，不替代缺素材。旧不签二段的专项接口仍只单跳。复验 BVN_DEFAULT_ENTRY=1 BVN_NARUTO_TRAINING_AIR_K=1 node tests/stock-training-fight.browser.mjs；坏件 BVN_NARUTO_AIR_BAD=1。未计空中招式或瞬步。
+
+- 原普通鸣人屋顶 S+K 下穿：正常无参数练习 P2 真实K向右空移落现世东屋顶 Y492.2，站立按 S+K 进入原F69/#49，跳数0；四个原内子帧全部观察，直接下至Y570，无额外起跳、只有原着地 #196/#17。主地面同 S+K 不能下穿且进入正常F1018防御、松键回站。仅中立站立下穿，已在防御中的派生仍需单独接入。复验 BVN_DEFAULT_ENTRY=1 BVN_NARUTO_TRAINING_ROOF_DROP=1 node tests/stock-training-fight.browser.mjs。

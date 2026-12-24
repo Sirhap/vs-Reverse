@@ -148,7 +148,8 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
     }
 
     if (actor.active === "guard" || enterIchigoGuard ||
-        (free && actor.id === "naruto" && accepted.includes("guard") && sample.down && !sample.jump)) {
+        (free && actor.id === "naruto" && accepted.includes("guard") && sample.down &&
+         (!sample.jump||context.mode===40&&context.narutoAirJump===true&&moved.isTouchBottom))) {
       const seed = actor.active === "guard" ? now : {
         ...now, ...guard.createStockGuard(now, { profile: enterIchigoGuard ? guard.ICHIGO_GUARD_PROFILE : undefined }),
         justDefenseFrames: now.justDefenseFrames ?? 0,
