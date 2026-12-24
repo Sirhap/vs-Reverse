@@ -14,6 +14,8 @@ function body(a){
   if(!a?.alive||a.cachedBodyFrame!==a.frame)return null;
   if(a.active==="guard")return readStockGuardBody(a.frame,a.guardProfile);
   if(a.active==="shikamaru-bind"&&a.id==="naruto"&&a.frame===1033)return NARUTO_STOPPED_HURT_BODY;
+  // Original #642 SWF (8c5f...dcb2), F777 & F778 bdmn sprite16 both MATRIX(23976,0,0,67456,-166,-385).
+  if(a.active==="shikamaru-bind"&&a.id==="ichigo"&&a.frame===777)return readIchigoNarutoJ1TargetBody(778);
   if(a.active==="hurt"||a.active==="shikamaru-bind")
     return a.id==="naruto"?readNarutoSecondJTargetBody(a.frame):a.id==="ichigo"?readIchigoNarutoJ1TargetBody(a.frame):null;
   if(a.active==="move"&&["idle","walk"].includes(a.pose))return readStockFirstJFrame(a.id,1)?.body??null;
@@ -29,12 +31,12 @@ export function stepShikamaruVictim(a,{animation}){
   if(remaining>=0)return {...a,bindHold:remaining,hitGap,canBeHit:hitGap===0,isAllowBeHit:hitGap===0,cachedBodyFrame:a.frame};
   const idle=createStockWalk(a.id,{x:a.x,y:a.y,facing:a.facing});
   return {...a,...idle,move:createJumpPreviewState(idle),active:"move",pose:"idle",actionState:0,actionLabel:"站立",
-    bindHold:null,canBeHit:true,isAllowBeHit:true,hitGap:0,cachedBodyFrame:1,idleFrame:3,justDefenseFrames:6,attackEvent:null};
+    bindHold:null,child:3,canBeHit:true,isAllowBeHit:true,hitGap:0,cachedBodyFrame:1,idleFrame:3,justDefenseFrames:6,attackEvent:null};
 }
 function bindVictim(a,hit){
   const frame=a.id==="naruto"?1033:777;
   return {...a,hp:hit.hpAfter,active:"shikamaru-bind",actionState:21,actionLabel:"被打",pose:"hurt",frame,cachedBodyFrame:null,
-    bindHold:63,hitGap:4,canBeHit:false,isAllowBeHit:false,defenseActive:false,isDefensing:false,defenseHiting:false,
+    bindHold:63,hitGap:4,hurt:null,strike:null,canBeHit:false,isAllowBeHit:false,defending:false,defenseActive:false,isDefensing:false,defenseHiting:false,defenseHold:0,justDefenseFrames:0,
     vecX:0,vecY:0,dampingX:.1,dampingY:.5,qi:Math.min(300,(a.qi??0)+.8)};
 }
 /** One authenticated owner's world/effect transaction; target choice is the
@@ -64,11 +66,17 @@ export function beginShikamaruWall(old,{input={},paused=false,effectAnimation=fa
   if(!paused&&effectAnimation){
     if(actor?.cinematic)animateRoot(null); // F16..38 do not place a child
   }
+  const supported=a=>{
+    if(a.y===stage.playerBottom)return true;
+    const f=a.platformContact,x=a.x-30*a.facing;
+    return !!(f&&stage.floors?.includes(f)&&a.y===f.y&&x>=f.xFrom&&x<=f.xTo);
+  };
   const seats=pair=>seat===1?[pair.p1,pair.p2]:[pair.p2,pair.p1];
   return {
     pauseWorld:actor?.cinematic===true,
     beforeActor(a){
-      if(input.assist&&a.fzqi>=100&&a.alive&&a.grounded&&a.y===stage.playerBottom&&[0,20].includes(a.actionState)){
+      if(input.assist&&a.fzqi>=100&&a.alive&&a.grounded&&[0,20].includes(a.actionState)){
+        if(!supported(a)){emit("unsupported-spawn",{x:a.x-30*a.facing,y:a.y,direct:a.facing},{reason:"platform-edge"});return a;}
         actor={kind:"shikamaru",x:a.x-30*a.facing,y:a.y,direct:a.facing,frame:2,cinematic:false,isAttacking:true};
         fx("portal",actor,{symbol:776,sound:10});emit("call",actor,{frame:2,fzqiBefore:a.fzqi,fzqiAfter:0});
         return {...a,fzqi:0};
@@ -92,10 +100,13 @@ export function beginShikamaruWall(old,{input={},paused=false,effectAnimation=fa
     },
     afterContacts(pair,world){
       const [owner,target]=seats(pair);
-      if(!world.animation||pair.contacts.length||actor?.cinematic||!child?.contactEligible||target.hitGap>0||
-         target.canBeHit===false||!target.grounded||world.mode!==40&&target.hp<=10)return pair;
+      if(!world.animation||actor?.cinematic||!child?.contactEligible||target.hitGap>0||
+         target.canBeHit===false||target.isAllowBeHit===false||!target.grounded)return pair;
       const rect=intersection(media.hit(child.frame),child,target);
       if(!rect)return pair;
+      if(pair.contacts.length||world.mode!==40&&target.hp<=10){
+        emit("unsupported-contact",child,{reason:pair.contacts.length?"concurrent-contact":"lethal-contact",frame:child.frame,hitRect:F(rect)});return pair;
+      }
       child.contactEligible=false;
       const hit=F({kind:"hit",attacker:"shikamaru",target:target.slot,id:"atm1",hitVO:SHIKAMARU_HIT,hitType:11,sourceFrame:child.frame,
         hpBefore:target.hp,hpAfter:Math.max(0,target.hp-10),hitRect:F(rect),hitCenter:F({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),hurtVelocity:F({x:0,y:0}),freeze:24});

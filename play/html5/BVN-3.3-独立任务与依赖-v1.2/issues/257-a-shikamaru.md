@@ -21,3 +21,14 @@
 - 第三关载入、CPU资格/守势、普通 Arcade KO 及任意阵容不能由本票的训练效果外推；时钟支持反向 seat 参数，真实第三关还应使用原自然抽样、准确舞台脚点及经签名的 P1 原格挡/受击姿态。混合攻击同帧、空中捕捉未验。未计入 ARC-2、CPU-2 或 MULTI-1 整票。
 
 复核：本地 `play/html5/tools/serve-preview.py` + 设置 `BVN_PREVIEW_URL` 指向本地 `/html5/`，`node play/html5/tests/stock-default-shikamaru-training.browser.mjs`；逐次设 `BVN_SHIKAMARU_MISSING=actor|voice|face`。物理设备未验。
+
+
+## 后续第三关 P2 鹿丸资源和宿主（不代表第三关已通关）
+
+- 原首关和森林第二关的已签名两胜回合及原 WinnerState 生成第三关 Temari；真实 LoadingState 完成 [ichigo,temari,kon,shikamaru,louding,null] 六项队列，第四项拥有原鹿丸根/影子/子攻击/命中/原声/头像及共享出入场和必杀资源；所有权、一次性收据与伪造对象拒绝有效。源地图顶层脚点 Y115.5。
+- 组件以真实第三关任务设置 Lv6，并把原 updateAssist 已抽取 roll 传入（不另抽 RNG）。守势 0.0499 小于原阈值 0.5/10，0.05 不通过；Lv1 守势、站立和两空中攻击态阈值为0，真实无召唤。低槽99、离地及攻击态不召；平台偏移出边界明确记录 unsupported-spawn（不是原版拒绝策略）。
+- 固定入场坐标的组件验证：P2 鹿丸在屋顶 facing=-1，F44 探测→F81独立 #43→F4 接触真实 Ichigo F754 原守势矩形；源码 isBreakDef&&hitType==11 直接 doHurt，HP1000→990、停顿24、F777持续束缚+正常解脱。子F65、根F149独立移除，浏览器实际绘制264回调，原3 PCM 长度正确。原 Ichigo F777/F778 同 marker 矩阵（23976,0,0,67456,-166,-385）；原击中姿势未替代。
+- 缺鹿丸 actor / type11 hit 音，均停3/6；缺屋顶停4/6；缺出场 BGM 停5/6；无伪造 ready 或替代场景。以上 Lv1/Lv6 两次真实资源与四次独立缺件验证均通过。
+- 同帧竞争攻击/致死 type11 边界明确记录 unsupported-contact；本组件不是正常第三关 CPU 动作/比赛循环的验收，不宣称第三关真实通关或全部角色完成。待与原候选主机连接后再按 Arcade 整体验收。
+
+复核：BVN_ROOFTOP_SHIKAMARU_LEVEL=1|6 node play/html5/tests/stock-arcade-forest-round.browser.mjs，坏件另设 BVN_ROOFTOP_SHIKAMARU_BAD=shikamaru|hit|roof|bgm，使用本地预览 URL 和 Chromium。

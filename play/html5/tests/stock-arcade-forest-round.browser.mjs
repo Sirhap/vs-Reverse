@@ -1,6 +1,7 @@
 // Isolated component integration, not the default game. Contacts use real strike frames
 // against a fixed in-range standing pair. Life starts at 1000 and every decrement consumes
 // a signed hit. World/animation steps are driven deterministically; the 500ms UI timer is real.
+import {trialRooftopShikamaru} from "./helpers/arcade-rooftop-shikamaru.mjs";
 import {playWinnerSeries} from "./helpers/arcade-winner-series.mjs";
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
@@ -9,7 +10,17 @@ assert(["localhost","127.0.0.1"].includes(url.hostname));
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{const page=await browser.newPage();await page.goto(new URL("assets/stock-arcade/mission.json",url).href);
 await page.evaluate("globalThis.playFirstSeries="+playWinnerSeries.toString());
-const results=await page.evaluate(async root=>{
+await page.evaluate("globalThis.trialRooftopShikamaru="+trialRooftopShikamaru.toString());
+const level=Number(process.env.BVN_ROOFTOP_SHIKAMARU_LEVEL??0),bad=process.env.BVN_ROOFTOP_SHIKAMARU_BAD??"",rival=process.env.BVN_ROOFTOP_SHIKAMARU_RIVAL??"temari";
+if(level&&!([1,6].includes(level)))throw Error("Expected original AI level 1 or 6");
+if(!["gaara","temari","killerbee"].includes(rival))throw Error("Expected original rooftop candidate");
+if(bad){
+ const path={shikamaru:"stock-shikamaru/actor.png",hit:"stock-catch-hit/catch-hit.wav",roof:"louding/stage.json",bgm:"fight-bgm/naruto.mp3"}[bad];
+ if(!path||!level)throw Error("Expected rooftop bad part");
+ let block=false;await page.exposeFunction("blockRooftopAsset",()=>{block=true;});
+ await page.route("**/assets/"+path,r=>block?r.abort():r.continue());
+}
+const results=await page.evaluate(async ({root,level,bad,rival})=>{
  const load=n=>import(new URL("core/"+n+".mjs",root)),ok=(v,msg)=>{if(!v)throw Error(msg);};
  const [m,e,k,h,death,rr,local,koApi,fxApi,cardApi,settle,flow,pose,stageApi,paint]=await Promise.all([
  "stock-arcade-mission","original-arcade-candidate-entry","stock-arcade-candidate-strike","stock-arcade-candidate-hurt","stock-normal-j-ko",
@@ -20,7 +31,7 @@ const results=await page.evaluate(async root=>{
   fetch(new URL("assets/muyecun/stage.json",root)).then(r=>r.json()).then(x=>x.geometry),fxApi.loadOriginalGroundKoFx(),cardApi.loadOriginalGroundKoArt(),lc.loadOriginalLoadingCatalog(),conArt.loadOriginalArcadeContinue(),conActor.loadOriginalContinueIchigo(),winArt.loadOriginalArcadeWinner()]);
  const ac=new AudioContext(),canvas=document.createElement("canvas");canvas.width=800;canvas.height=600;document.body.replaceChildren(canvas);const ctx=canvas.getContext("2d",{willReadFrequently:true}),rows=[];
  const emit=b=>{ok(b instanceof AudioBuffer,"sound");const s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start();};
- for(const [id,roll] of [["kakashi",0],["lee",.5],["neji",.99]]){
+ for(const [id,roll] of level?[{gaara:["kakashi",0],temari:["lee",.5],killerbee:["neji",.99]}[rival]]:[["kakashi",0],["lee",.5],["neji",.99]]){
   const source=m.createStockSingleArcade(catalog,{comicType:0,p1:"ichigo",assist:"kon"},()=>0),out=await globalThis.playFirstSeries(source,geometry,new URL("core/",root));
   const first=wflows.createArcadeWinnerFlow({mission:source,...out,quotes:wpack.quotes,random:()=>roll});
   for(let i=0;i<91;i++)first.tick();first.goNext();while(first.read().phase==="transition")first.tick();const mission=first.read().next;
@@ -32,7 +43,7 @@ const results=await page.evaluate(async root=>{
   const actor=(id,pos)=>({id,actorSymbol:({ichigo:642,kakashi:642,lee:472,neji:539})[id],heavy:3,...pos,hp:1000,hpMax:1000,qi:7,energy:87,
     grounded:true,alive:true,pose:"idle",frame:1,actionState:0,vecX:0,vecY:0,child:3,cachedBodyFrame:1,hitGap:0,isTouchSide:false,isTouchBottom:false,inAir:false,platformContact:floor,
     isAllowBeHit:true,defending:false,steel:false,hurtOverride:false,defenseRate:1,flatDefense:0});
-  for(const seat of [1,2]){
+  for(const seat of level?[1]:[1,2]){
    const sounds=[],visited=new Set(),children=new Set(),winnerPixels=new Map(),wins=[],cards=new Set();
    const candidateAudio=(b,role)=>{sounds.push([role??"win",b.length]);emit(b);};
    const ko=koApi.createLocalKoRuntime({fx,cardArt,audio:{play:n=>{sounds.push(["global",n]);emit(fx.audio[n]);}},
@@ -112,14 +123,20 @@ const results=await page.evaluate(async root=>{
    ok(!sounds.some(v=>v[0]==="global"&&v[1]===1),"no Naruto voice borrowed");
    const dies=sounds.filter(v=>v[0]==="die");ok(dies.length===(seat===1&&id!=="kakashi"?2:0),"native death voice");
    if(seat===1){
-    const args={mission,receipt,score,quotes:wpack.quotes,random:()=>roll};
+    const args={mission,receipt,score,quotes:wpack.quotes,random:()=>roll,...(level?{readConfig:()=>({aiLevel:level,keyMode:mission.keyMode})}:{})};
     ok(!wflows.createArcadeWinnerFlow({...args,mission:other})&&!wflows.createArcadeWinnerFlow({...args,receipt:{...receipt}}),"winner forgery");
     const wf=wflows.createArcadeWinnerFlow(args);ok(wf&&!wflows.createArcadeWinnerFlow(args),"one winner");
     for(let i=0;i<91;i++)wf.tick();ok(wf.read().frame===92&&wpack.paint(ctx,wf.read()),"real F92");
     ok(wf.goNext(),"next input");while(wf.read().phase==="transition")wf.tick();const next=wf.read().next;
     ok(next.index===2&&next.score===score+4000&&next.map==="louding"&&next.p2.assister==="shikamaru"&&next.p2.fighter===({kakashi:"gaara",lee:"temari",neji:"killerbee"})[id]&&!wflows.isStockArcadeWinnerNextStage(next)&&wflows.isStockArcadeWinnerThirdStage(next),"real next stage, not forest");
-    const blocked=wloads.createArcadeWinnerLoading({mission:next,catalog:lcPack});ok(blocked.read().boundary?.id===next.p2.fighter&&blocked.read().state.completed===0&&!blocked.takeReady(),"no forged third-stage loading");
-    wf.dispose();blocked.dispose();
+
+    if(level){
+      if(bad)await globalThis.blockRooftopAsset();
+      rows.push(await globalThis.trialRooftopShikamaru({next,loads:lcPack,load,canvas,ctx,roll,level,bad}));
+    }else{
+      const pending=wloads.createArcadeWinnerLoading({mission:next,catalog:lcPack});ok(pending.read().state.completed===0&&!pending.takeReady(),"no early third-stage resource ownership");pending.dispose();
+    }
+    wf.dispose();
    }else{
     const args={canvas,pack:cpack,actor:ipack,mission,receipt,score,audioContext:ac,getMusicGain:()=>1,getSfxGain:()=>1,onSelect(){},onLogo(){}};
     ok(!con.mountStockArcadeContinue({...args,mission:other})&&!con.mountStockArcadeContinue({...args,receipt:{...receipt}}),"forged continue");
@@ -130,5 +147,5 @@ const results=await page.evaluate(async root=>{
   resources.dispose();loader.dispose();first.dispose();
  }
  await ac.close();wpack.dispose();cpack.dispose();ipack.dispose();return rows;
-},url.href);assert.equal(results.length,6);console.log(JSON.stringify(results));
+},{root:url.href,level,bad,rival});assert.equal(results.length,level?2:6);console.log(JSON.stringify(results));
 }finally{await browser.close();}

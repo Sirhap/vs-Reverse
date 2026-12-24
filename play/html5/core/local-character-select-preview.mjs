@@ -171,7 +171,7 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
           stage="loading";loadingState=next;touch=null;mouseSlot=-1;mapBeforeConfirm=null;transferBeforeConfirm=null;
           input.teardown();
           if(loading.resources)executor=loading.resources.create({loadFighterPacks:loading.resources.load,
-            loadKonPacks:loading.resources.loadKon,loadSaiPacks:loading.resources.loadSai,loadTentenPacks:loading.resources.loadTenten,loadShikamaruPacks:loading.resources.loadShikamaru,
+            loadKonPacks:loading.resources.loadKon,loadSaiPacks:loading.resources.loadSai,loadTentenPacks:loading.resources.loadTenten,loadShikamaruPacks:loading.resources.loadShikamaru,loadArcadeShikamaruPacks:loading.resources.loadArcadeShikamaru,
             loadGarraPacks:loading.resources.loadGarra,
             loadMapPack:loading.resources.loadMap,
             loadBgmTrack:loading.resources.loadBgm,mode,mission:choice.mission,
