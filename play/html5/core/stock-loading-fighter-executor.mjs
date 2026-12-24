@@ -104,7 +104,7 @@ function isDrawable(packed,id){
 }
 
 function validateFighterPacks(id,packs){
-  if(["kakashi","lee","neji","temari","killerbee","gaara","karin","sasuke_xz","juggo","itachi","naruto_xianren"].includes(id))return isOriginalArcadeSecondFighter(packs?.stageTwo,id);
+  if(["kakashi","lee","neji","temari","killerbee","gaara","karin","sasuke_xz","juggo","itachi","naruto_xianren","orochimaru"].includes(id))return isOriginalArcadeSecondFighter(packs?.stageTwo,id);
   if(id==="sakura"||id==="sasuke")return isOriginalArcadeCandidateEntry(packs?.candidate,id);
   if(id==="rukia")return isOriginalRukiaTrainingResource(packs?.rukia);
   if(!Object.hasOwn(roleIds,id)||!packs)return false;
@@ -198,8 +198,8 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
   const controller=new AbortController(), retained=new Set(), seen=new WeakSet(), receipts=[], handled=[], handledJobs=[];
   let active=null,stopped=null,queueTotal=null,fighterDispatched=0,assistDispatched=0,mapDispatched=0;
   let bgmDispatched=0,bgmTracksDispatched=0,claimed=false;
-  const admittedFighter=job=>mode===20?job.id===(job.seat===1?mission.p1.fighter:mission.p2.fighter):job.id===fixedSeatIdentity[job.seat]||(mode===40&&job.seat===1&&job.id==="rukia")||(mode===40&&job.seat===2&&receipts[0]?.id==="ichigo"&&["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz","juggo","itachi","naruto_xianren"].includes(job.id));
-  const mapAllowed=id=>fifthStage?id===mission.map&&id==="yuzhibocun":fourthStage?id===mission.map&&id==="pubu":thirdStage?id===mission.map&&id==="louding":secondStage?id===mission.map&&id==="senlin":mode===40&&(ownedTentenRecords.has(receipts[2])||ownedShikamaruRecords.has(receipts[2])||ownedSuigetsuRecords.has(receipts[2])||ownedItachiRecords.has(receipts[2])||["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz","juggo","itachi","naruto_xianren"].includes(receipts[1]?.id))?id==="xianshi":playableMap(id,mode,receipts[0]?.id);
+  const admittedFighter=job=>mode===20?job.id===(job.seat===1?mission.p1.fighter:mission.p2.fighter):job.id===fixedSeatIdentity[job.seat]||(mode===40&&job.seat===1&&job.id==="rukia")||(mode===40&&job.seat===2&&receipts[0]?.id==="ichigo"&&["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz","juggo","itachi","naruto_xianren","orochimaru"].includes(job.id));
+  const mapAllowed=id=>fifthStage?id===mission.map&&id==="yuzhibocun":fourthStage?id===mission.map&&id==="pubu":thirdStage?id===mission.map&&id==="louding":secondStage?id===mission.map&&id==="senlin":mode===40&&(ownedTentenRecords.has(receipts[2])||ownedShikamaruRecords.has(receipts[2])||ownedSuigetsuRecords.has(receipts[2])||ownedItachiRecords.has(receipts[2])||["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz","juggo","itachi","naruto_xianren","orochimaru"].includes(receipts[1]?.id))?id==="xianshi":playableMap(id,mode,receipts[0]?.id);
   const enemyAssistReceipt=r=>fifthStage?ownedArcadeItachiRecords.has(r):fourthStage?ownedArcadeSuigetsuRecords.has(r):thirdStage?ownedArcadeShikamaruRecords.has(r):secondStage?ownedTentenRecords.has(r):mode===20?ownedSaiRecords.has(r):isVerifiedStockGarraLoadingReceipt(r);
   const soundLineup=()=>receipts[0]?.id==="rukia"?rukiaBgmLineup:mode===40&&receipts[4]?.id==="wenquan"?waterLineup:mode===40&&receipts[4]?.id==="pubu"?pubuLineup:mode===40&&windStage(receipts[4]?.id)?windLineup:villageStage(receipts[4]?.id)?villageLineup:cityLineup;
   // Leave unrelated mode/map sound selection intact; only a signed first-stage candidate differs.
@@ -209,7 +209,7 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
     if(fourthStage)return Object.freeze([cityLineup[0],Object.freeze({id,url:"assets/bgm/sasuke.mp3",rate:id==="sasuke_xz"?1:.8}),pubuLineup[2]]);
     if(advancedStage)return Object.freeze([cityLineup[0],Object.freeze({id,url:"assets/bgm/naruto.mp3",rate:.7}),windLineup[2]]);
     if(mode===40&&id==="naruto_xianren")return Object.freeze([cityLineup[0],Object.freeze({id,url:"assets/bgm/minren.mp3",rate:1}),cityLineup[2]]);
-    if(mode===40&&["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz","juggo","itachi"].includes(id))return Object.freeze([cityLineup[0],Object.freeze({id,url:["sasuke","karin","sasuke_xz","juggo","itachi"].includes(id)?"assets/bgm/sasuke.mp3":"assets/bgm/naruto.mp3",rate:["karin","juggo"].includes(id)?.8:["sasuke","sasuke_xz"].includes(id)?1:.7}),cityLineup[2]]);
+    if(mode===40&&["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz","juggo","itachi","orochimaru"].includes(id))return Object.freeze([cityLineup[0],Object.freeze({id,url:["sasuke","karin","sasuke_xz","juggo","itachi"].includes(id)?"assets/bgm/sasuke.mp3":"assets/bgm/naruto.mp3",rate:["karin","juggo"].includes(id)?.8:["sasuke","sasuke_xz"].includes(id)?1:.7}),cityLineup[2]]);
     if(mode===20&&!advancedStage&&["sakura","sasuke"].includes(id))return Object.freeze([cityLineup[0],
       Object.freeze({id,url:id==="sakura"?"assets/bgm/naruto.mp3":"assets/bgm/sasuke.mp3",rate:id==="sakura"?.7:1}),villageLineup[2]]);
     return soundLineup();

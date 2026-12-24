@@ -2,13 +2,13 @@ import assert from "node:assert/strict";import {createRequire} from "node:module
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
 const fighter=process.env.BVN_ROOFTOP_FIGHTER;
-const spec={naruto_xianren:{slot:49,tap:[757,417],symbol:539,art:[512,353],jArt:[512,89],sound:57,power:30,hit:[148,149],jump:[50,55,60,70]},itachi:{slot:16,tap:[522,198],symbol:566,art:[102,1701],jArt:[102,607],sound:88,power:30,hit:[139,140],jump:[41,46,51,61],hitSound:7423},juggo:{slot:17,tap:[617,194],symbol:505,art:[49,885],jArt:[55,157],sound:53,power:40,hit:[121,122],jump:[44,49,54,64]},sasuke_xz:{slot:19,tap:[757,193],symbol:602,art:[512,870],jArt:[512,96],sound:105,power:20,hit:[181,182],jump:[35,40,45,55],hitSound:7423},karin:{slot:18,tap:[690,198],symbol:425,art:[70,1588],jArt:[60,270],sound:44,power:20,hit:[167,168],jump:[49,54,59,69]},gaara:{slot:26,tap:[522,287],symbol:500,art:[49,1221],jArt:[90,663],sound:58,power:30,hit:[128,129],jump:[45,50,55,65]},
+const spec={orochimaru:{slot:38,tap:[687,340],symbol:559,art:[65,1174],jArt:[60,190],sound:55,power:20,hit:[166,167],jump:[47,52,57,67],hitSound:7423},naruto_xianren:{slot:49,tap:[757,417],symbol:539,art:[512,353],jArt:[512,89],sound:57,power:30,hit:[148,149],jump:[50,55,60,70]},itachi:{slot:16,tap:[522,198],symbol:566,art:[102,1701],jArt:[102,607],sound:88,power:30,hit:[139,140],jump:[41,46,51,61],hitSound:7423},juggo:{slot:17,tap:[617,194],symbol:505,art:[49,885],jArt:[55,157],sound:53,power:40,hit:[121,122],jump:[44,49,54,64]},sasuke_xz:{slot:19,tap:[757,193],symbol:602,art:[512,870],jArt:[512,96],sound:105,power:20,hit:[181,182],jump:[35,40,45,55],hitSound:7423},karin:{slot:18,tap:[690,198],symbol:425,art:[70,1588],jArt:[60,270],sound:44,power:20,hit:[167,168],jump:[49,54,59,69]},gaara:{slot:26,tap:[522,287],symbol:500,art:[49,1221],jArt:[90,663],sound:58,power:30,hit:[128,129],jump:[45,50,55,65]},
  temari:{slot:25,tap:[452,287],symbol:505,art:[122,2188],sound:59,power:30,hit:[180,181,182],jump:[46,51,56,66]},
  killerbee:{slot:37,tap:[617,340],symbol:759,art:[102,2324],sound:49,power:20,hit:[147,148],jump:[40,45,50,60]}}[fighter];
 assert(spec);
 const chainTest=fighter==="sasuke_xz"&&process.env.BVN_SASUKE_XZ_CHAIN==="1",chainMissing=chainTest&&process.env.BVN_SASUKE_XZ_CHAIN_MISSING==="1";
 const j4Test=chainTest&&process.env.BVN_SASUKE_XZ_J4==="1",j4Missing=j4Test&&process.env.BVN_SASUKE_XZ_J4_MISSING==="1";
-const id=fighter.replace("_","-"),missing=process.env.BVN_ROOFTOP_RIVAL_MISSING,parts={actor:"stock-"+id+"-motion/actor.png",voice:"stock-"+id+"-j1/sound-"+spec.sound+".wav",face:"stock-"+id+"-motion/"+(fighter==="naruto_xianren"?"naruto-xr":id)+"-m.png",...(fighter==="naruto_xianren"?{dash:"candidate-dash/naruto-xianren/dash.png"}:{}),...(fighter==="itachi"?{dash:"stock-itachi-dash/actor.png",hurt:"stock-itachi-reactions/sound-2.wav"}:{})};
+const id=fighter.replace("_","-"),missing=process.env.BVN_ROOFTOP_RIVAL_MISSING,parts={actor:"stock-"+id+"-motion/actor.png",voice:"stock-"+id+"-j1/sound-"+spec.sound+".wav",face:"stock-"+id+"-motion/"+(fighter==="naruto_xianren"?"naruto-xr":id)+"-m.png",...(fighter==="orochimaru"?{dash:"candidate-dash/orochimaru/dash.png",hurt:"stock-orochimaru-encounter/sound-2.wav"}:{}),...(fighter==="naruto_xianren"?{dash:"candidate-dash/naruto-xianren/dash.png"}:{}),...(fighter==="itachi"?{dash:"stock-itachi-dash/actor.png",hurt:"stock-itachi-reactions/sound-2.wav"}:{})};
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
@@ -21,7 +21,7 @@ try{
  await c.addInitScript(({art,jArt})=>{
   const m=window.rooftopObserved={sounds:[],formats:[],actor:0,ink:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop){m.sounds.push(this.buffer.length);m.formats.push([this.buffer.sampleRate,this.buffer.numberOfChannels,this.buffer.length]);}return src.apply(this,a);};
-  CanvasRenderingContext2D.prototype.drawImage=function(image,...a){if(image.width===art[0]&&image.height===art[1]&&this.canvas.id==="duel")m.actor++;if(image.width===102&&image.height===1701&&this.canvas.id==="duel"&&a.length===8){(m.ownCells??=[]).push(a[1]);}if(jArt&&image.width===jArt[0]&&image.height===jArt[1]&&this.canvas.id==="duel")m.ink++;if(image.width===512&&image.height===178&&this.canvas.id==="duel")m.chainInk=(m.chainInk??0)+1;if(image.width===512&&image.height===164&&this.canvas.id==="duel")m.j4Ink=(m.j4Ink??0)+1;if(image.width===283&&image.height===2547&&this.canvas.id==="duel")m.j4Fx=(m.j4Fx??0)+1;if(image.width===102&&image.height===64&&this.canvas.width===110)m.portrait=true;return orig.call(this,image,...a);};
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...a){if(image.width===art[0]&&image.height===art[1]&&this.canvas.id==="duel")m.actor++;if(image.width===102&&image.height===1701&&this.canvas.id==="duel"&&a.length===8){(m.ownCells??=[]).push(a[1]);}if(jArt&&image.width===jArt[0]&&image.height===jArt[1]&&this.canvas.id==="duel")m.ink++;if(image.width===512&&image.height===178&&this.canvas.id==="duel")m.chainInk=(m.chainInk??0)+1;if(image.width===512&&image.height===164&&this.canvas.id==="duel")m.j4Ink=(m.j4Ink??0)+1;if(image.width===283&&image.height===2547&&this.canvas.id==="duel")m.j4Fx=(m.j4Fx??0)+1;if(image.width===69&&image.height===1602&&this.canvas.id==="duel")m.orochHurt=(m.orochHurt??0)+1;if(image.width===342&&image.height===22&&this.canvas.id==="duel")m.orochJumpFX=(m.orochJumpFX??0)+1;if(image.width===333&&image.height===17&&this.canvas.id==="duel")m.orochLandFX=(m.orochLandFX??0)+1;if(image.width===102&&image.height===64&&this.canvas.width===110)m.portrait=true;return orig.call(this,image,...a);};
  },{art:spec.art,jArt:spec.jArt});
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,f:window.bvnStockTrainingFightEvidence?.rows?.at(-1),hitRows:window.bvnStockTrainingFightEvidence?.rows?.filter(r=>r.contacts?.length)??[],pause:window.bvnStockTrainingFightEvidence?.pause,admitted:window.bvnStockTrainingFightEvidence?.combatAdmission,returned:window.bvnStockTrainingFightEvidence?.returnedToTitle,notice:document.querySelector("#asset-status")?.textContent}));
  async function wait(fn,label){for(let i=0;i<650;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(22);await sleep(4);}const w=await read();throw Error(label+" "+JSON.stringify({s:w.s?.stage,ids:w.s?.seats?.map(x=>[x.id,x.frame]),loading:w.s?.loading,events:w.s?.events?.slice(-5),notice:w.notice,t:w.t?.phase,f:w.f}));}
@@ -54,6 +54,7 @@ try{
  }else{
  w=await wait(w=>w.s?.loading?.phase==="ready-boundary"&&w.s.loading.completed===6,"six source packages");
  assert.deepEqual(w.s.events.filter(e=>e.type==="load-complete").map(e=>e.job.id),["ichigo",fighter,"kon","garra","xianshi",null]);
+ if(fighter==="orochimaru")assert.deepEqual(w.s.events.find(e=>e.type==="load-complete"&&e.job.kind==="fight-bgm").job.tracks[1],{id:"orochimaru",url:"assets/bgm/naruto.mp3",rate:.7});
  if(fighter==="naruto_xianren")assert.deepEqual(w.s.events.find(e=>e.type==="load-complete"&&e.job.kind==="fight-bgm").job.tracks[1],{id:"naruto_xianren",url:"assets/bgm/minren.mp3",rate:1});
  if(fighter==="itachi")assert.deepEqual(w.s.events.find(e=>e.type==="load-complete"&&e.job.kind==="fight-bgm").job.tracks[1],{id:"itachi",url:"assets/bgm/sasuke.mp3",rate:.7});
  w=await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"original training");assert.equal(w.f.p2.id,fighter);assert.equal(w.f.p2.frame,1);
@@ -126,6 +127,15 @@ try{
  await p.keyboard.down("j");await wait(w=>w.f.p1.pose==="attack","P1 response");await p.keyboard.up("j");
  await wait(w=>w.hitRows.some(r=>r.contacts.some(c=>c.attacker==="p1"&&c.hitVO.power===40&&c.sourceFrame===131&&c.hpBefore===1000&&c.hpAfter===960)&&r.p2.hp===960),"real Ichigo hit on rooftop rival");
  await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","rooftop rival source hurt recovery");
+ if(fighter==="orochimaru"){
+  await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.facing===1&&w.f.p2.pose==="walk","Orochi reverse direction");await p.keyboard.up("ArrowRight");
+  await wait(w=>w.f.p2.pose==="idle","Orochi reverse stand");
+  const before=(await read()).f.tick;await hold("Numpad1",90);
+  await wait(w=>w.f.p2.frame===174,"Orochi F174 endAct");
+  await wait(w=>w.f.p2.pose==="idle","Orochi reverse touch return");
+  const after=await p.evaluate(t=>bvnStockTrainingFightEvidence.rows.filter(r=>r.tick>=t),before);
+  assert(after.some(r=>r.p2.frame===166||r.p2.frame===167));assert(!after.some(r=>r.contacts.length),"reverse source J must whiff");
+ }
  if(fighter==="naruto_xianren"){
   await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.facing===1&&w.f.p2.pose==="walk","source reverse direction");await p.keyboard.up("ArrowRight");
   await wait(w=>w.f.p2.pose==="idle","source reverse stand");
@@ -139,6 +149,12 @@ try{
  }
  const d=await p.evaluate(()=>({rows:window.bvnStockTrainingFightEvidence.rows,hud:window.bvnStockTrainingFightEvidence.hud,obs:window.rooftopObserved}));
  assert(d.hud.draws.some(r=>r.id==="portrait-"+fighter&&r.seat==="p2"));assert(d.obs.actor>0);if(spec.jArt)assert(d.obs.ink>0,"Original rival J atlas never painted");assert(d.rows.some(r=>r.p2.frame===spec.jump[0]||r.p2.frame===spec.jump[1]));assert(d.obs.sounds.includes(8064)&&d.obs.sounds.includes(spec.hitSound??16128));
+ if(fighter==="orochimaru"){
+  for(const f of [[44100,1,8064],[22050,1,7423],[11025,1,8064],[22050,1,3990]])assert(d.obs.formats.some(v=>v.join()===f.join()),"Missing original Orochi audio "+f);
+  assert(d.obs.formats.some(f=>f[0]===44100&&f[1]===2&&[13824,16128].includes(f[2])),"Missing source footsteps");
+  assert(d.obs.orochHurt>0&&d.obs.orochJumpFX>0&&d.obs.orochLandFX>0);
+  assert(d.rows.some(r=>r.p2.frame===14&&r.p2.vecX===-10));assert(d.rows.some(r=>r.p2.frame===52&&r.p2.vecY===-15));assert(d.rows.some(r=>r.p2.frame===1022));
+ }
  if(fighter==="naruto_xianren"){
   assert(d.obs.formats.some(f=>f.join()==="44100,1,8064"),"Missing source J sound");
   assert(d.obs.formats.some(f=>f[0]===44100&&f[1]===2&&[13824,16128].includes(f[2])),"Missing source footsteps");
