@@ -1,0 +1,44 @@
+// Dedicated detached source F149 projectile lane. Called on world callbacks
+// after the original actor controllers; not on a stopped/pause wall.
+import {isOriginalUryuuFirstJ} from "./original-stock-uryuu.mjs";
+import {isOriginalUryuuArrowCombat} from "./original-uryuu-arrow-combat.mjs";
+import {spawnUryuuFirstArrow,stepUryuuFirstArrow,sampleUryuuFirstArrow} from "./stock-uryuu-first-j.mjs";
+import {readStockFirstJFrame} from "./stock-first-j.mjs";
+import {stockSecondJWorldRect} from "./stock-second-j.mjs";
+import {applyLocalStockHurt} from "./local-duel-actors.mjs";
+const F=Object.freeze;
+const flat=r=>({x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top});
+const targetBody=a=>{
+ if(a?.id!=="ichigo"||a.slot!=="p1"||!a.alive||!a.grounded||a.hp<=20||a.cachedBodyFrame!==1||
+   a.active!=="move"||a.frame!==1||a.pose!=="idle"||a.hitGap>0||a.canBeHit===false||a.actionState!==0)return null;
+ return flat(stockSecondJWorldRect(readStockFirstJFrame("ichigo",1).body,a));
+};
+export function advanceUryuuTrainingArrows(entry,pair,world,{sourceOwner=pair?.p2}={}){
+ if(entry?.id!=="uryuu"||!isOriginalUryuuFirstJ(entry.firstJ)||!isOriginalUryuuArrowCombat(entry.arrowCombat)||
+    pair?.p2?.id!=="uryuu"||pair.p2.slot!=="p2"||!world?.stage)return null;
+ const pack=entry.arrowCombat.arrow,owner=pair.p2,arrows=[...(owner.uryuuArrows??[])];
+ // Original fire runs during the owner animation, before hurt-contact
+ // resolution. Preserve that sampled source state even if the owner was
+ // struck in the same callback and its candidateJ was then cleared.
+ const from=sourceOwner?.id==="uryuu"&&sourceOwner.slot==="p2"?sourceOwner.candidateJ:null;
+ if(from?.fire){
+  const a=spawnUryuuFirstArrow(entry.firstJ,pack,from);if(a)arrows.push(a);
+ }
+ // Newly added source bullet joins the live game sprite vector this world.
+ const moved=arrows.map(a=>stepUryuuFirstArrow(pack,a,{animation:world.animation,stage:world.stage})).filter(Boolean);
+ let p1=pair.p1,p2=owner,contacts=[...(pair.contacts??[])],freeze=pair.freeze??0;
+ if(world.animation&&!contacts.some(c=>c.target==="p1")){
+  for(let i=0;i<moved.length;i++){
+   const body=targetBody(p1);if(!body)break;
+   const a=moved[i],hit=sampleUryuuFirstArrow(pack,a,body,{animationTick:true,opposingPair:true});if(!hit)continue;
+   moved[i]=hit.arrow;
+   const c=F({id:"k1",kind:"hit",attacker:"p2",target:"p1",sourceFrame:149,hitVO:hit.hitVO,hitType:4,detachedArrow:true,
+    hpBefore:p1.hp,hpAfter:p1.hp-hit.hitVO.power,hitRect:hit.rect,
+    hitCenter:F({x:hit.rect.x+hit.rect.width/2,y:hit.rect.y+hit.rect.height/2}),hurtVelocity:F({x:4*a.facing,y:0})});
+   contacts.push(c);p1={...applyLocalStockHurt(p1,c),qi:Math.min(300,p1.qi+1.6)};
+   // Bullet.hit credits the fighter power*.1, unlike a melee power*.17.
+   p2={...p2,qi:Math.min(300,p2.qi+2)};freeze=Math.max(freeze,3);
+  }
+ }
+ return {...pair,p1,p2:{...p2,uryuuArrows:F(moved)},contacts:F(contacts),freeze};
+}
