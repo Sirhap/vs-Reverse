@@ -43,9 +43,53 @@ try{
    }
    return .95;
  };},process.env.BVN_WATERFALL_TRIAL??"intro");
+ if(process.env.BVN_UCHIHA_TRIAL||process.env.BVN_WATERFALL_TRIAL==="series")await c.addInitScript(()=>{const prev=Math.random;Math.random=()=>Error().stack.includes("sampleArcadeUchihaNeutral")?.95:prev();});
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,a:window.bvnStockArcadeEvidence,s:window.bvnCharacterSelectEvidence,notice:document.querySelector("#asset-status").textContent}));
  async function wait(f,why){for(let i=0;i<1000;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(f(w))return w;await p.clock.runFor(20);await sleep(3);}const w=await read();throw Error(why+" "+JSON.stringify({t:w.t?.phase,a:w.a,s:w.s?.phase,notice:w.notice}));}
  const tap=async(x,y)=>{const r=await p.locator("#duel").boundingBox();await p.touchscreen.tap(r.x+x*r.width/800,r.y+y*r.height/600);};const mid=z=>tap(z.x+z.width/2,z.y+z.height/2);
+ async function uchiha(score){
+  let w=await wait(r=>["uchiha-active","uchiha-combat-boundary","fifth-round-open-boundary","next-stage-boundary"].includes(r.a.phase),"real fifth Uchiha opening");
+  const a=w.a,s=await p.evaluate(()=>window.bvnStockUchihaIntro),m=a.mission;
+  assert.equal(a.phase,"uchiha-active",JSON.stringify(a));assert.equal(m.index,4);assert.equal(m.score,score+4000);
+  assert.deepEqual([m.map,m.p2.fighter,m.p2.assister,s.attackRate,s.hpRate],["yuzhibocun","itachi","itachi",1,1]);assert.deepEqual(m.enemyPool,["itachi"]);
+  assert.deepEqual(a.winner.loading.panels,["ichigo","kon","itachi","itachi"]);assert.equal(a.winner.loading.completed,6);assert.equal(a.loaded.floorCount,5);assert.deepEqual([a.loaded.enemyAttackRate,a.loaded.hpRate],[1,1]);
+  assert(s.hud&&s.opening&&s.finished&&s.playable);assert.equal(s.id,"itachi");assert.equal(s.map,"yuzhibocun");assert.equal(s.index,4);
+  assert.deepEqual(s.cast.map(v=>[v.x,v.y,v.hp]),[[454.1,570,500],[717.1,570,500]]);
+  assert.deepEqual(s.events.filter(e=>e.type==="actor-intro").map(e=>[e.id,e.startFrame,e.idleFrame]),[["ichigo",861,922],["itachi",1060,1100]]);
+  assert.deepEqual(s.events.filter(e=>e.type==="intro-sound").map(e=>e.frame),[871,1065]);
+  const trial=process.env.BVN_UCHIHA_TRIAL??"intro",readGround=()=>p.evaluate(()=>window.bvnStockUchihaIntro.ground);
+  if(trial==="intro"){console.log(JSON.stringify({uchiha:"itachi",opening:s.events,loading:a.winner.loading}));return;}
+  let hold=false,direction=null,g,shot=false;const assistRounds=new Set(),frames=new Set();
+  async function walk(next){if(direction===next)return;if(direction)await p.keyboard.up(direction);direction=next;if(direction)await p.keyboard.down(direction);}
+  async function attack(next){if(hold===next)return;hold=next;await p.keyboard[next?"down":"up"]("j");}
+  for(let k=0;k<6000;k++){
+   w=await read();g=await readGround();frames.add(g.p2.frame);
+   if(g.reason)throw Error("uchiha boundary "+JSON.stringify({reason:g.reason,p1:g.p1,p2:g.p2,ai:g.decisions,contacts:g.contacts}));
+   if(g.itachiAssist?.decision){assert.equal(g.itachiAssist.decision.assist,false);assert.equal(g.p2.fzqi,100);assert.equal(g.itachiAssist.state.actor,null);assistRounds.add(g.round);}
+   if(!shot&&g.contacts.length&&process.env.BVN_UCHIHA_BATTLE_SHOT){shot=true;await p.screenshot({path:process.env.BVN_UCHIHA_BATTLE_SHOT});}
+   if(trial==="series"&&w.a.phase==="winner")break;
+   if(trial!=="series"&&g.contacts.length>=2&&g.p1.pose!=="attack"&&g.p2.pose!=="hurt")break;
+   const dx=g.p2.x-g.p1.x,ready=g.phase==="battle",hasHit=g.contacts.some(h=>h.round===g.round);
+   const moving=ready&&hasHit&&Math.abs(dx)>45&&g.p1.pose!=="attack";
+   await walk(moving?(dx>0?"d":"a"):null);
+   await attack(ready&&!moving&&g.p1.pose==="idle"&&g.p2.pose==="idle"&&Math.abs(dx)<=45&&g.p1.facing===(dx>=0?1:-1));
+   await p.clock.runFor(ready?34:166);
+  }
+  await walk(null);await attack(false);
+  assert(assistRounds.has(1));
+  console.log(JSON.stringify({uchiha:"itachi",trial,score:g.score,hits:g.contacts,frames:[...frames],assistRounds:[...assistRounds],decision:g.itachiAssist?.decision,receipt:w.a.series}));
+  if(trial==="series"){
+    assert.equal(w.a.phase,"winner");assert.deepEqual([w.a.series.winner,w.a.series.p1Wins],[1,2]);assert.equal(w.a.series.cause,"ko");assert.deepEqual([...new Set(g.contacts.map(h=>h.round))],[1,2]);
+    await wait(r=>r.a.winner?.frame===92,"Itachi victory F92");await tap(398,550);
+    const next=await wait(r=>r.a.phase==="next-stage-boundary","source sixth-stage boundary");
+    assert.equal(next.a.mission.index,5);assert.equal(next.a.winner.loading.completed,0);assert.equal(next.a.winner.loading.reason,"arcade-sixth-stage-not-ported");
+    console.log(JSON.stringify({uchihaWin:w.a.series,score:g.score,nextStage:next.a.mission,loading:next.a.winner.loading}));
+  }else{
+    assert(g.contacts.length>=2&&g.contacts.every(h=>h.attacker==="p1"&&[131,132].includes(h.frame)));
+    assert.equal(g.p2.hp,500-g.contacts.length*40);
+  }
+  if(process.env.BVN_UCHIHA_SHOT)await p.screenshot({path:process.env.BVN_UCHIHA_SHOT});
+ }
  async function waterfall(score){
   let w=await wait(r=>["waterfall-active","waterfall-combat-boundary","fourth-round-open-boundary","next-stage-boundary"].includes(r.a.phase),"real fourth waterfall opening");
   const a=w.a,s=await p.evaluate(()=>window.bvnStockWaterfallIntro),m=a.mission,id=m.p2.fighter;
@@ -95,8 +139,7 @@ try{
   if(trial==="series"){
     assert.equal(w.a.phase,"winner");assert.deepEqual([w.a.series.winner,w.a.series.p1Wins],[1,2]);assert.equal(w.a.series.cause,"ko");
     await wait(r=>r.a.winner?.frame===92,"waterfall victory F92");await tap(398,550);
-    const next=await wait(r=>r.a.phase==="next-stage-boundary","source fifth-stage boundary");
-    assert.equal(next.a.mission.index,4);assert.equal(next.a.winner.loading.completed,0);assert.equal(next.a.winner.loading.reason,"arcade-fifth-stage-not-ported");
+    await uchiha(g.score);
   }else{
     const side=trial==="cpu"?"p2":"p1",loss=trial==="cpu"?defs[4]:40;
     assert(g.contacts.length>=2&&g.contacts.every(h=>h.attacker===side));

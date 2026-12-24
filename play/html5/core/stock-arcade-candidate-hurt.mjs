@@ -1,6 +1,6 @@
 // A surviving, grounded J1 or original stamina break whose target still owns the receipt.
 // Authoritative caller orders world/animation ticks *after* effect freeze, constraint and push.
-import {readArcadeWaterfallSurface} from "./stock-arcade-waterfall-movement.mjs";
+import {readArcadeTieredSurface} from "./stock-arcade-tiered-movement.mjs";
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {claimArcadeCandidateHit} from "./stock-arcade-candidate-strike.mjs";
@@ -8,12 +8,12 @@ import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.
 import {readIchigoNarutoJ1TargetBody} from "./stock-naruto-j.mjs";
 import {stockSecondJWorldRect} from "./stock-second-j.mjs";
 import {ICHIGO_GUARD_PROFILE,stockGuardRearHit} from "./stock-guard.mjs";
-const f=Object.freeze,starts=f({karin:989,sasuke_xz:1312,juggo:1085,temari:978,killerbee:1018,gaara:1005,ichigo:777,sakura:932,sasuke:798,kakashi:1164,lee:987,neji:962});
+const f=Object.freeze,starts=f({itachi:968,karin:989,sasuke_xz:1312,juggo:1085,temari:978,killerbee:1018,gaara:1005,ichigo:777,sakura:932,sasuke:798,kakashi:1164,lee:987,neji:962});
 export function beginArcadeCandidateHurt(args={}){return startHurt(args,false);}
 export function beginArcadeForestHurt(args={}){
- const {resources,receipts,mission,entry,victim}=args,fl=victim?.platformContact,waterfall=mission?.index===3;
+ const {resources,receipts,mission,entry,victim}=args,fl=victim?.platformContact,tiered=[3,4].includes(mission?.index);
  if(!isOriginalArcadeSecondFighter(entry,mission?.p2?.fighter)||resources?.p2?.stageTwo!==entry||resources.mission!==mission||
-   !ownsStockBattleLoadingReceipts(resources,receipts)||!(waterfall?readArcadeWaterfallSurface(victim,resources.map):fl&&resources.map.stage.floors.includes(fl)&&victim.y===fl.y&&victim.isTouchBottom===false&&victim.inAir===false))return null;
+   !ownsStockBattleLoadingReceipts(resources,receipts)||!(tiered?readArcadeTieredSurface(victim,resources.map):fl&&resources.map.stage.floors.includes(fl)&&victim.y===fl.y&&victim.isTouchBottom===false&&victim.inAir===false))return null;
  return startHurt(args,true);
 }
 function startHurt({hit,victim,entry,mission,guardBreak=false,attacker},forest){

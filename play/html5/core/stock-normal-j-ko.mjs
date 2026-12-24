@@ -2,7 +2,7 @@
 // normal J1/J2 fatal contact, without trades, guard, super, or airborne victims.
 // It does not run movement, the HUD card, the timer, or the existing duel.
 
-import {readArcadeWaterfallSurface} from "./stock-arcade-waterfall-movement.mjs";
+import {readArcadeTieredSurface} from "./stock-arcade-tiered-movement.mjs";
 import {claimArcadeCandidateHit} from "./stock-arcade-candidate-strike.mjs";
 import {isRoundCandidate,isForestRoundCandidate,isMatchingForestEnrollment} from "./stock-arcade-round-candidate.mjs";
 import {isStockArcadeCandidateFirstStage,isStockArcadeNarutoFirstStage} from "./stock-arcade-mission.mjs";
@@ -26,6 +26,7 @@ const fighters = Object.freeze({
 });
 // The outer F2 actors are independent; numbers refer to their own SWF namespace.
 const candidateFighters = Object.freeze({
+  itachi:profile({actorSymbol:566,heavy:4,hurt:968,hurtShape:Object.freeze([520,520,522,522,520,520,520,520]),bounce:996,bounceShape:535,down:1005,downShape:537,deathVoiceId:3,win:{first:1140,stop:1162}}),
   karin:profile({actorSymbol:425,heavy:3,hurt:989,hurtShape:Object.freeze([381,381,383,383,383,383,383,383]),bounce:1018,bounceShape:389,down:1025,downShape:387,deathVoiceId:null,win:{first:1150,stop:1219}}),
   sasuke_xz:profile({actorSymbol:602,heavy:3,hurt:1312,hurtShape:Object.freeze([538,538,540,540,542,542,542,542]),bounce:1340,bounceShape:557,down:1349,downShape:559,deathVoiceId:1,win:{first:1521,stop:1543}}),
   juggo:profile({actorSymbol:505,heavy:5,hurt:1085,hurtShape:Object.freeze([474,474,474,476,476,476,476,476]),bounce:1114,bounceShape:481,down:1121,downShape:483,deathVoiceId:1,win:{first:1258,stop:1280}}),
@@ -130,9 +131,9 @@ export function beginStockNormalJKo(input) {
 // and hp==0, or using another roll, never creates a result for these fighters.
 export function beginArcadeCandidateGroundKo({mission,entry,resources,receipts,hit,victim,attacker,autoEndRoundAble,endLocked,isTimerOver,allowLoseHPBefore}={}){
   const forest=isForestRoundCandidate(entry,mission?.p2?.fighter);
-  const waterfall=mission?.index===3,floor=waterfall?readArcadeWaterfallSurface(victim,resources?.map):victim?.platformContact;
+  const tiered=[3,4].includes(mission?.index),floor=tiered?readArcadeTieredSurface(victim,resources?.map):victim?.platformContact;
   const supported=forest&&isMatchingForestEnrollment(mission,entry,resources,receipts)&&floor&&
-    (waterfall?readArcadeWaterfallSurface(attacker,resources.map)===floor&&[attacker,victim].every(a=>a?.grounded===true):
+    (tiered?readArcadeTieredSurface(attacker,resources.map)===floor&&[attacker,victim].every(a=>a?.grounded===true):
       resources.map.stage.floors.includes(floor)&&[attacker,victim].every(a=>a?.platformContact===floor&&a.grounded===true&&a.isTouchBottom===false&&a.inAir===false&&a.y===floor.y&&a.x>floor.xFrom&&a.x<floor.xTo));
   if(!(forest?supported:isStockArcadeCandidateFirstStage(mission)&&isRoundCandidate(entry,mission.p2.fighter))||
     entry.id==="sakura"&&!entry.actor.reactions||autoEndRoundAble!==true||endLocked!==false||isTimerOver!==false||allowLoseHPBefore!==true||
@@ -143,7 +144,7 @@ export function beginArcadeCandidateGroundKo({mission,entry,resources,receipts,h
     !forest&&(victim.isTouchBottom!==true||victim.y!==570||attacker.y!==570)||victim.isTouchSide!==hit.wall||
     forest&&(![attacker,victim].every(a=>a.heavy===(a.id==="ichigo"?3:candidateFighters[a.id]?.heavy)&&a.actorSymbol===(a.id==="ichigo"?642:candidateFighters[a.id]?.actorSymbol))||
       // This branch verifies a supported platform KO, not flight after a platform edge.
-      !(waterfall&&floor===resources.map.stage)&&!staysOnFloor(victim,hit,floor))||
+      !(tiered&&floor===resources.map.stage)&&!staysOnFloor(victim,hit,floor))||
     attacker.actorSymbol!==(candidateFighters[attacker.id]??fighters.ichigo).actorSymbol||
     (victim.heavy!==undefined&&candidateFighters[victim.id]&&victim.heavy!==candidateFighters[victim.id].heavy)||
     !claimArcadeCandidateHit(hit,mission,entry,victim))return null;
