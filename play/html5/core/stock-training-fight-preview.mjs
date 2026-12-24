@@ -1,3 +1,4 @@
+import {playCandidateGroundHurtVoice} from "./stock-candidate-hurt-voice.mjs";
 import {createSasukeXzJ4Media} from "./stock-sasuke-xz-j4-media.mjs";
 import {createIchigoThrowMedia} from "./stock-ichigo-throw-paint.mjs";
 import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
@@ -307,6 +308,8 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       if(!blocked&&itachi)itachi.consume(next.receipt.itachi,{animation,battle:state.battle,previous:priorBattle,worldRan:next.receipt.worldRan});
       if(!blocked&&suigetsu)suigetsu.consume(next.receipt.suigetsu,{animation,battle:state.battle,worldRan:next.receipt.worldRan});
       if(!blocked&&candidateVoice&&next.receipt.worldRan&&animation){const cue=state.battle.p2.candidateJ?.soundId??state.battle.p2.candidateJ?.soundFrame??state.battle.p2.candidateJ?.cue;for(const id of [...candidateCues.cues(cue),...(candidateCues.move?.(state.battle.p2)??[])])candidateVoice.play(id);}
+      if(!blocked&&candidateVoice&&candidateCues.hurtId!==undefined)for(const c of next.receipt.contacts)
+        playCandidateGroundHurtVoice(c,candidateVoice,candidateCues.hurtId);
       if(!blocked&&next.receipt.garra)garraVoice?.consume(next.receipt.garra);
       record(next.receipt,keys);
     },onPaint:draw,onResetInput:input.reset});

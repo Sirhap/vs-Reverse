@@ -11,6 +11,7 @@ export const STOCK_JUMP_FRAMES = Object.freeze({
 });
 export const STOCK_JUMP_PROFILES = Object.freeze({
   orochimaru:Object.freeze({symbolId:559,speed:10,jumpPower:15,jumpCapacity:2,frames:Object.freeze({idle:1,windup:47,launch:52,midair:57,fall:62,land:67,landIdleCallback:72})}),
+  jiraiya:Object.freeze({symbolId:371,speed:10,jumpPower:15,jumpCapacity:2,frames:Object.freeze({idle:1,windup:45,launch:50,midair:55,fall:60,land:65,landIdleCallback:70})}),
   naruto_xianren:Object.freeze({symbolId:539,speed:9,jumpPower:15,jumpCapacity:2,frames:Object.freeze({idle:1,windup:50,launch:55,midair:60,fall:65,land:70,landIdleCallback:75})}),
   itachi:Object.freeze({symbolId:566,speed:10,jumpPower:16,jumpCapacity:2,frames:Object.freeze({idle:1,windup:41,launch:46,midair:51,fall:56,land:61,landIdleCallback:66})}),
   juggo:Object.freeze({symbolId:505,speed:7,jumpPower:14,jumpCapacity:2,frames:Object.freeze({idle:1,windup:44,launch:49,midair:54,fall:59,land:64,landIdleCallback:71})}),
