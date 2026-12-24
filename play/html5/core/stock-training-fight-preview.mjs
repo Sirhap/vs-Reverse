@@ -33,6 +33,7 @@ import {createLocalRoundAudio} from "./local-round-audio.mjs";
 import {createStockTrainingFightMusic} from "./stock-training-fight-audio.mjs";
 
 import {createTrainingSaiMedia} from "./stock-training-sai-media.mjs";
+import {createTrainingOrihimeAssistMedia} from "./stock-training-orihime-assist-media.mjs";
 import {createTrainingObitoAssistMedia} from "./stock-training-obito-assist-media.mjs";
 import {createTrainingTsunateAssistMedia} from "./stock-training-tsunate-assist-media.mjs";
 import {createTrainingItachiAssistMedia} from "./stock-training-itachi-assist-media.mjs";
@@ -58,22 +59,24 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const tenten=resources.tenten?createTrainingTentenMedia(resources,{getSfxGain}):null;
     const shikamaru=resources.shikamaru?createTrainingShikamaruMedia(resources,{getSfxGain}):null;
     const suigetsu=resources.suigetsu?createTrainingSuigetsuMedia(resources,{getSfxGain}):null;
+    const orihime=resources.orihime?createTrainingOrihimeAssistMedia(resources,{getSfxGain}):null;
     const obito=resources.obito?createTrainingObitoAssistMedia(resources,{getSfxGain}):null;
     const tsunate=resources.tsunate?createTrainingTsunateAssistMedia(resources,{getSfxGain}):null;
     const itachi=resources.itachi?createTrainingItachiAssistMedia(resources,{getSfxGain,ichigoFx,narutoFx}):null;
-    const fzPainter=obito?assistHud?.obitoPainter?.(resources.obito):tsunate?assistHud?.tsunatePainter?.(resources.tsunate):itachi?assistHud?.itachiPainter?.(resources.itachi):suigetsu?assistHud?.suigetsuPainter?.(resources.suigetsu):shikamaru?assistHud?.shikamaruPainter?.(resources.shikamaru):tenten?assistHud?.tentenPainter?.(resources.tenten):sai?assistHud?.saiPainter?.(resources.sai.speed):assistHud?.painter;
-    const paintHud=sai||tenten||shikamaru||suigetsu||itachi||tsunate||obito||candidate?createStockMode40HudPainter(hudPack,fzPainter,candidate):basePaintHud;
+    const fzPainter=orihime?assistHud?.orihimePainter?.(resources.orihime):obito?assistHud?.obitoPainter?.(resources.obito):tsunate?assistHud?.tsunatePainter?.(resources.tsunate):itachi?assistHud?.itachiPainter?.(resources.itachi):suigetsu?assistHud?.suigetsuPainter?.(resources.suigetsu):shikamaru?assistHud?.shikamaruPainter?.(resources.shikamaru):tenten?assistHud?.tentenPainter?.(resources.tenten):sai?assistHud?.saiPainter?.(resources.sai.speed):assistHud?.painter;
+    const paintHud=sai||tenten||shikamaru||suigetsu||itachi||tsunate||obito||orihime||candidate?createStockMode40HudPainter(hudPack,fzPainter,candidate):basePaintHud;
     if(candidate&&!paintHud)return false;
     if(resources.sai&&(!sai||!fzPainter||!paintHud))return false;
     if(resources.tenten&&(!tenten||!fzPainter||!paintHud))return false;
     if(resources.shikamaru&&(!shikamaru||!fzPainter||!paintHud))return false;
+    if(resources.orihime&&(!orihime||!fzPainter||!paintHud))return false;
     if(resources.obito&&(!obito||!fzPainter||!paintHud))return false;
     if(resources.tsunate&&(!tsunate||!fzPainter||!paintHud))return false;
     if(resources.itachi&&(!itachi||!fzPainter||!paintHud))return false;
     if(resources.suigetsu&&(!suigetsu||!fzPainter||!paintHud))return false;
-    const konPainter=!candidate&&!sai&&!tenten&&!shikamaru&&!suigetsu&&!itachi&&!tsunate&&!obito&&kon?kon.paint(resources.kon):null;
+    const konPainter=!candidate&&!sai&&!tenten&&!shikamaru&&!suigetsu&&!itachi&&!tsunate&&!obito&&!orihime&&kon?kon.paint(resources.kon):null;
     const garraPainter=candidate?null:garra?.paint(resources.garra)??null;
-    if(!candidate&&((kon&&!konPainter&&!sai&&!tenten&&!shikamaru&&!suigetsu&&!itachi&&!tsunate&&!obito)||(garra&&!garraPainter)||sequentialAssists!==Boolean(konPainter&&garraPainter)))return false;
+    if(!candidate&&((kon&&!konPainter&&!sai&&!tenten&&!shikamaru&&!suigetsu&&!itachi&&!tsunate&&!obito&&!orihime)||(garra&&!garraPainter)||sequentialAssists!==Boolean(konPainter&&garraPainter)))return false;
     const guardArt=useNarutoGuard?resources.p2.guard:null;
     if(useNarutoGuard&&!isVerifiedOriginalNarutoGuardPack(guardArt))return false;
     const opening=createStockTrainingWorld({resources,loadingReceipts,
@@ -126,7 +129,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const dashSeat=groundDash?"p"+groundDash.seat:null;
     const dashControls=groundDash?.install(controls,dashSeat,{airOnly:groundDash?.airOnly===true});
     const touch=bindSampledTouchControls(controls,{enabled,bufferTaps:false});
-    const input=bindLocalDuelInput(window,{touch,enabled,p1Assist:!!(konPainter||sai||tenten||shikamaru||suigetsu||itachi||tsunate||obito),p2Assist:!!garraPainter,p1Skill:!!groundUPaint,dashSeat});
+    const input=bindLocalDuelInput(window,{touch,enabled,p1Assist:!!(konPainter||sai||tenten||shikamaru||suigetsu||itachi||tsunate||obito||orihime),p2Assist:!!garraPainter,p1Skill:!!groundUPaint,dashSeat});
     const lifecycle=new AbortController();
     if(throwMedia)for(const [target,type] of targets)target.addEventListener(type,e=>{if(e.isTrusted)throwMedia.unlock();},{signal:lifecycle.signal});
     if(candidateVoice)for(const [target,type] of targets)target.addEventListener(type,e=>{if(e.isTrusted){candidateVoice.unlock();xzJ4?.unlock();xzJ5?.unlock();xzAirJ?.unlock();}},{signal:lifecycle.signal});
@@ -147,7 +150,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     let dashEffectDivider=0;
     if(dashAudio)for(const [target,type] of targets)
       target.addEventListener(type,event=>{if(event.isTrusted)dashAudio.unlock();},{signal:lifecycle.signal});
-    for(const voice of [konVoice,garraVoice,sai,tenten,shikamaru,suigetsu,itachi,tsunate,obito])if(voice)for(const [target,type] of targets)
+    for(const voice of [konVoice,garraVoice,sai,tenten,shikamaru,suigetsu,itachi,tsunate,obito,orihime])if(voice)for(const [target,type] of targets)
       target.addEventListener(type,voice.unlock,{signal:lifecycle.signal});
     const pauseToggle=pause?document.querySelector("[data-training-pause-toggle]"):null;
     const pauseAudio=pause?createLocalRoundAudio(pause.voices,[223,224],{getSfxGain}):null;
@@ -163,7 +166,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const opticalAreas=createStockFighterOpticalAreas();
     function draw(){
       ctx.clearRect(0,0,canvas.width,canvas.height);
-      const mapHidden=state.obito?.actor?.cinematic===true||state.itachi?.actor?.cinematic===true||state.sai?.actor?.cinematic===true||state.tenten?.actor?.cinematic===true||state.shikamaru?.actor?.cinematic===true||state.suigetsu?.actor?.cinematic===true||state.kon?.actor?.cinematic===true||garraPaint?.mapHidden===true;
+      const mapHidden=state.orihime?.actor?.cinematic===true||state.obito?.actor?.cinematic===true||state.itachi?.actor?.cinematic===true||state.sai?.actor?.cinematic===true||state.tenten?.actor?.cinematic===true||state.shikamaru?.actor?.cinematic===true||state.suigetsu?.actor?.cinematic===true||state.kon?.actor?.cinematic===true||garraPaint?.mapHidden===true;
       if(mapHidden){ctx.save();ctx.fillStyle="#000";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore();}
       ctx.save();
       try{
@@ -201,6 +204,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
         if(itachi)itachi.draw(world,state.itachi);
         if(tsunate)tsunate.draw(world,state.tsunate);
         if(obito)obito.draw(world,state.obito);
+        if(orihime)orihime.draw(world,state.orihime);
         konPainter?.draw(world,state.kon);
         garraPainter?.draw(world,garraPaint);
         jumpFx?.draw(world);fx1.draw(world);fx2.draw(world);konHit?.draw(world);dashFx?.draw(world);groundUPaint?.drawProjectiles(world,state.battle.ichigoGroundShots);groundUFx?.draw(world);throwMedia?.draw(world);xzJ4?.draw(world);xzJ5?.draw(world,state.battle);xzAirJ?.draw(world);
@@ -222,7 +226,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       pauseController?.setPaintedRows((confirmPaint??pausePaint)?.rows??[]);
     }
     const mark=(actor,key)=>freeze({id:actor.id,x:actor.x,y:actor.y,hp:actor.hp,qi:actor.qi,fzqi:actor.fzqi,
-      ...(sai||tenten||shikamaru||suigetsu||itachi||tsunate||obito||candidate?{pose:actor.pose,active:actor.active,vecX:actor.vecX,vecY:actor.vecY}:{}),...(shikamaru?{bindHold:actor.bindHold??null}:{}),frame:actor.frame,admitted:actor.attackEvent,actionState:actor.actionState,facing:actor.facing,
+      ...(sai||tenten||shikamaru||suigetsu||itachi||tsunate||obito||orihime||candidate?{pose:actor.pose,active:actor.active,vecX:actor.vecX,vecY:actor.vecY}:{}),...(shikamaru?{bindHold:actor.bindHold??null}:{}),frame:actor.frame,admitted:actor.attackEvent,actionState:actor.actionState,facing:actor.facing,
       ...(narutoGuard?{down:key?.down===true,guarding:actor.defenseActive===true,energy:actor.energy,energyCooldown:actor.energyCooldown??0}:{}),
       ...(groundDash?{dashHeld:key?.dash===true,energy:actor.energy,energyCooldown:actor.energyCooldown??0,
         energyOverLoad:actor.energyOverLoad===true,active:actor.active,vecX:actor.vecX}:{}),
@@ -241,7 +245,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       }
       if(garraPainter&&receipt.garra)garraPaint=freeze({...receipt.garra,mapHidden:receipt.garra.cinematic===true,
         hit:receipt.garra.contact??null});
-      rows.push(freeze({...(sai?{sai:receipt.sai??state.sai}:{}),...(tenten?{tenten:receipt.tenten??state.tenten,tentenHeavyFx:tenten.witness()}:{}),...(shikamaru?{shikamaru:receipt.shikamaru??state.shikamaru}:{}),...(suigetsu?{suigetsu:receipt.suigetsu??state.suigetsu,suigetsuHeavyFx:suigetsu.witness()}:{}),...(itachi?{itachi:receipt.itachi??state.itachi,itachiFlyFx:itachi.witness()}:{}),...(tsunate?{tsunate:receipt.tsunate??state.tsunate,tsunateFlyFx:tsunate.witness()}:{}),...(obito?{obito:receipt.obito??state.obito,obitoFireFx:obito.witness()}:{}),tick:battle.outerTick,world:battle.tick,worldRan:receipt.worldRan,clockTime:null,
+      rows.push(freeze({...(sai?{sai:receipt.sai??state.sai}:{}),...(tenten?{tenten:receipt.tenten??state.tenten,tentenHeavyFx:tenten.witness()}:{}),...(shikamaru?{shikamaru:receipt.shikamaru??state.shikamaru}:{}),...(suigetsu?{suigetsu:receipt.suigetsu??state.suigetsu,suigetsuHeavyFx:suigetsu.witness()}:{}),...(itachi?{itachi:receipt.itachi??state.itachi,itachiFlyFx:itachi.witness()}:{}),...(tsunate?{tsunate:receipt.tsunate??state.tsunate,tsunateFlyFx:tsunate.witness()}:{}),...(obito?{obito:receipt.obito??state.obito,obitoFireFx:obito.witness()}:{}),...(orihime?{orihime:receipt.orihime??state.orihime}:{}),tick:battle.outerTick,world:battle.tick,worldRan:receipt.worldRan,clockTime:null,
         actionEnabled:sceneTransfer.actionEnabled&&!menu?.receipt.blockWorld,paused:receipt.paused===true,overlayFrame:sceneTransfer.overlay.attached?sceneTransfer.overlay.frame:null,
         p1:mark(battle.p1,p1),p2:mark(battle.p2,p2),contacts:receipt.contacts,restore:receipt.restore,...(konPainter?{kon:konPaint}:{}),...(garraPainter?{garra:garraPaint}:{}),
         ...(sequentialAssists?{assistAdmission:receipt.assistAdmission??null}:{}),
@@ -320,6 +324,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       if(!blocked&&itachi)itachi.consume(next.receipt.itachi,{animation,battle:state.battle,previous:priorBattle,worldRan:next.receipt.worldRan});
       if(!blocked&&tsunate)tsunate.consume(next.receipt.tsunate,{animation,battle:state.battle,previous:priorBattle,worldRan:next.receipt.worldRan});
       if(!blocked&&obito)obito.consume(next.receipt.obito,{animation,battle:state.battle,worldRan:next.receipt.worldRan});
+      if(!blocked&&orihime)orihime.consume(next.receipt.orihime);
       if(!blocked&&suigetsu)suigetsu.consume(next.receipt.suigetsu,{animation,battle:state.battle,worldRan:next.receipt.worldRan});
       if(!blocked&&candidateVoice&&next.receipt.worldRan&&animation){const cue=state.battle.p2.candidateJ?.soundId??state.battle.p2.candidateJ?.soundFrame??state.battle.p2.candidateJ?.cue??state.battle.p2.xzAirJ?.soundFrame;for(const id of [...candidateCues.cues(cue),...(candidateCues.move?.(state.battle.p2)??[])])candidateVoice.play(id);}
       if(!blocked&&candidateVoice&&candidateCues.hurtId!==undefined)for(const c of next.receipt.contacts)
@@ -334,7 +339,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       assist=controls.querySelector('[data-key="KeyO"]'),assist2=controls.querySelector('[data-key="Numpad6"]');
     active={dispose(){lifecycle.abort();input.teardown();touch.teardown();loop.pause();a1.destroy();a2.destroy();groundUAudio?.destroy();throwMedia?.dispose();if(skill)skill.hidden=true;
       jumpFx?.clear();jumpAudio?.destroy();dashControls?.dispose();dashFx?.clear();dashShadow?.clear();dashShadowPainter?.dispose?.();dashAudio?.destroy();
-      sai?.dispose();tenten?.dispose();shikamaru?.dispose();suigetsu?.dispose();itachi?.dispose();tsunate?.dispose();obito?.dispose();candidateVoice?.destroy();xzJ4?.dispose();xzJ5?.dispose();xzAirJ?.dispose();pauseController?.dispose();if(!returned)pauseAudio?.destroy();konVoice?.dispose({preserveTails:false});garraVoice?.dispose({preserveTails:false});
+      sai?.dispose();tenten?.dispose();shikamaru?.dispose();suigetsu?.dispose();itachi?.dispose();tsunate?.dispose();obito?.dispose();orihime?.dispose();candidateVoice?.destroy();xzJ4?.dispose();xzJ5?.dispose();xzAirJ?.dispose();pauseController?.dispose();if(!returned)pauseAudio?.destroy();konVoice?.dispose({preserveTails:false});garraVoice?.dispose({preserveTails:false});
       if(pauseToggle)pauseToggle.hidden=true;
       controls.removeAttribute("data-training-paused");canvas.removeAttribute("data-practice-pause");
       resources.dispose();controls.hidden=true;guard.hidden=false;attack.hidden=true;if(assist)assist.hidden=true;if(assist2)assist2.hidden=true;
@@ -342,13 +347,13 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     record(opening.receipt);draw();
     onBuilt();
     mapMusic=music.startMap(resources.bgm[2])?resources.bgm[2].url.split("/").at(-1).slice(0,-4):null;
-    controls.hidden=false;if(skill)skill.hidden=!groundUPaint;guard.hidden=!useNarutoGuard;attack.hidden=false;if(assist)assist.hidden=!(konPainter||sai||tenten||shikamaru||suigetsu||itachi||tsunate||obito);if(assist2)assist2.hidden=!garraPainter;
+    controls.hidden=false;if(skill)skill.hidden=!groundUPaint;guard.hidden=!useNarutoGuard;attack.hidden=false;if(assist)assist.hidden=!(konPainter||sai||tenten||shikamaru||suigetsu||itachi||tsunate||obito||orihime);if(assist2)assist2.hidden=!garraPainter;
     if(pauseToggle){pauseToggle.hidden=false;canvas.dataset.practicePause="training";}
     canvas.setAttribute("aria-label","BVN 3.3 原版练习对战");
     const generation=publishStockEvidenceGeneration(window,"bvnStockTrainingFightEvidence",()=>freeze({
       generation,
       scope:"signed-mode40-native-training",mode:40,combatAdmission:!returned,returnedToTitle:returned,phase:returned?"returned":sceneTransfer.phase,
-      ...(sai?{sai:state.sai}:{}),...(tenten?{tenten:state.tenten}:{}),...(shikamaru?{shikamaru:state.shikamaru}:{}),...(suigetsu?{suigetsu:state.suigetsu}:{}),...(itachi?{itachi:state.itachi}:{}),...(tsunate?{tsunate:state.tsunate}:{}),...(obito?{obito:state.obito}:{}),transfer:freeze({sourceFrame:26,actionEnabled:true}),mapId:resources.map.scene,mapMusic,hud,
+      ...(sai?{sai:state.sai}:{}),...(tenten?{tenten:state.tenten}:{}),...(shikamaru?{shikamaru:state.shikamaru}:{}),...(suigetsu?{suigetsu:state.suigetsu}:{}),...(itachi?{itachi:state.itachi}:{}),...(tsunate?{tsunate:state.tsunate}:{}),...(obito?{obito:state.obito}:{}),...(orihime?{orihime:state.orihime}:{}),transfer:freeze({sourceFrame:26,actionEnabled:true}),mapId:resources.map.scene,mapMusic,hud,
       ...(groundDash?{groundDash:freeze({seat:groundDash.seat,airOnly:groundDash.airOnly===true,fx:dashFx?.read()??null,shadow:dashShadow?.read()??null})}:{}),
       ...(sequentialAssists?{assistPolicy:state.assistPolicy}:{}),
       ...(konPainter?{kon:konPaint}:{}),...(garraPainter?{garra:garraPaint}:{}),
