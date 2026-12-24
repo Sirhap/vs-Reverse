@@ -4,7 +4,7 @@
 
 **阻塞任务：** [R-sasuke_xz](115-r-sasuke_xz.md)
 
-**状态：** 待做（清单草案；不把旧切片当整票完成）
+**状态：** 进行中（普通 Mode40 原空J已验，剩余空技及落地续接未闭合）
 
 ## 验收
 
@@ -12,3 +12,10 @@
 - [ ] 过大则按单招再拆；原版没有的动作以出处标不适用，不能以缺代码代替不适用。
 
 - 原 #602 F70跳砍停重力且允许空中方向位移（每原 world 回调 raw12×.5，方向不改朝向），F75 #59 StartSound 原inPoint2800@44100即700@11025，原PCM6345→5645实际播放采样；F76–77真tkatm Type9/30力/hitx2/hity0/hurtTime500/hurtType0；F78 endAct停止方向派生，F82重力恢复且原授空U/空必杀，F86 idle返回原F50落（新子3）/保持下降物理。16原帧7张源叶子、多层alpha含F75/82半透明，独立Chrome真实Canvas、0.125交叠/0.001间距、镜像、原音/图缺件拒签名；Type9共享701/131/11独立包已验证。此处仅独立源动作/素材，不计已在普通入口实际接线、方向技/空U等。
+
+## 正常P2原空J与电击（Type9）
+- 正常无参现世训练，合法#602。真键盘K后J，在原空中F76电击一护1000→970、原tk 30力/hitx2/hity0/hurtTime500/hurtType0、原freeze24。原一护F777–784普通受击（非伪击倒），真实 shared #701 hard-light电击、#131 additive附着并以源颜色偏移RGB(+50,-75,+255)实现实际像素；源6/400上下震、#8288d2闪20%、#11 PCM22050/1/17792实播，第三方形态无换图声；源普通重击两hurt voice概率/忙线与J4/J5同属原角色声音通道。附着原loop6/finish7和终空帧、恢复时撤色。
+- F70停重力且仅在F70–77源方向授权内每world raw12×.5位移、不改朝向，F78 endAct/F82恢复重力；持续按J仅一次空J，F86→原F50，F55–59落地/F60站立，恢复真实地面。远处真模拟双触控 K→左方向+J，原空J横移>40且仍右朝向、真实F76/77空挥不伤害；随后一护原反击F131→960、返回标题旧world停止。
+- 签名实际训练kernel HP20→0、HP0→0均保持活体；P1 F131与P2 F76同帧真实互击分别扣960/970，P2原空中hity0修正−3，原F1312–1319被打/真实落地回站；提前P1 J打断空J仅原反击命中，不补任何电击。
+- 缺airJ自身PNG或原共享shock PNG时仅该动作拒绝：仍真选人加载、正常起跳/回落，原地面F181 J1命中1000→980；不画电击/不播缺件替代音。复跑 stock-default-rooftop-rival-training.browser.mjs 设 BVN_ROOFTOP_FIGHTER=sasuke_xz、BVN_SASUKE_XZ_AIR_J=1，缺件追加 BVN_SASUKE_XZ_AIR_J_MISSING=actor/shock。原源PCM/图/接触独立测试 original-stock-sasuke-xz-air-j.browser.mjs。
+- 空U、空必杀、其他方向技能、二段跳和非训练模式仍未闭合。

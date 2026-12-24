@@ -9,6 +9,7 @@ assert(spec);
 const chainTest=fighter==="sasuke_xz"&&process.env.BVN_SASUKE_XZ_CHAIN==="1",chainMissing=chainTest&&process.env.BVN_SASUKE_XZ_CHAIN_MISSING==="1";
 const j4Test=chainTest&&process.env.BVN_SASUKE_XZ_J4==="1",j4Missing=j4Test&&process.env.BVN_SASUKE_XZ_J4_MISSING==="1";
 const j5Test=j4Test&&process.env.BVN_SASUKE_XZ_J5==="1",j5Missing=j5Test&&process.env.BVN_SASUKE_XZ_J5_MISSING==="1";
+const airJTest=fighter==="sasuke_xz"&&process.env.BVN_SASUKE_XZ_AIR_J==="1",airJMissing=airJTest&&process.env.BVN_SASUKE_XZ_AIR_J_MISSING;
 const id=fighter.replace("_","-"),missing=process.env.BVN_ROOFTOP_RIVAL_MISSING,parts={actor:"stock-"+id+"-motion/actor.png",voice:"stock-"+id+"-j1/sound-"+spec.sound+".wav",face:"stock-"+id+"-motion/"+(fighter==="naruto_xianren"?"naruto-xr":id)+"-m.png",...(fighter==="orochimaru"?{dash:"candidate-dash/orochimaru/dash.png",hurt:"stock-orochimaru-encounter/sound-2.wav"}:{}),...(fighter==="naruto_xianren"?{dash:"candidate-dash/naruto-xianren/dash.png"}:{}),...(fighter==="jiraiya"?{dash:"stock-jiraiya-dash/actor.png",hurt:"stock-jiraiya-reactions/sound-1.wav"}:{}),...(fighter==="itachi"?{dash:"stock-itachi-dash/actor.png",hurt:"stock-itachi-reactions/sound-2.wav"}:{})};
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
@@ -19,12 +20,13 @@ try{
  let blocked=0;if(chainMissing)await c.route("**/assets/stock-sasuke-xz-chain/actor.png",r=>{blocked++;return r.abort();});
  if(j4Missing)await c.route("**/assets/stock-sasuke-xz-j4/actor.png",r=>{blocked++;return r.abort();});
  if(j5Missing)await c.route("**/assets/stock-sasuke-xz-j5/actor.png",r=>{blocked++;return r.abort();});
+ if(airJMissing)await c.route("**/assets/"+(airJMissing==="shock"?"stock-shock-impact/shock-701.png":"stock-sasuke-xz-air-j/actor.png"),r=>{blocked++;return r.abort();});
  if(missing)await c.route("**/assets/"+parts[missing],r=>{blocked++;return r.abort();});
  await c.addInitScript(({art,jArt})=>{
   const m=window.rooftopObserved={sounds:[],formats:[],actor:0,ink:0,clips:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
   const clip=CanvasRenderingContext2D.prototype.clip;CanvasRenderingContext2D.prototype.clip=function(...a){if(this.canvas.id==="duel"&&a[0] instanceof Path2D&&a[1]==="evenodd")m.clips++;return clip.apply(this,a);};
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop){m.sounds.push(this.buffer.length);m.formats.push([this.buffer.sampleRate,this.buffer.numberOfChannels,this.buffer.length]);}return src.apply(this,a);};
-  CanvasRenderingContext2D.prototype.drawImage=function(image,...a){if(image.width===art[0]&&image.height===art[1]&&this.canvas.id==="duel")m.actor++;if(image.width===102&&image.height===1701&&this.canvas.id==="duel"&&a.length===8){(m.ownCells??=[]).push(a[1]);}if(jArt&&image.width===jArt[0]&&image.height===jArt[1]&&this.canvas.id==="duel")m.ink++;if(image.width===512&&image.height===178&&this.canvas.id==="duel")m.chainInk=(m.chainInk??0)+1;if(image.width===512&&image.height===164&&this.canvas.id==="duel")m.j4Ink=(m.j4Ink??0)+1;if(image.width===283&&image.height===2547&&this.canvas.id==="duel")m.j4Fx=(m.j4Fx??0)+1;if(image.width===69&&image.height===1602&&this.canvas.id==="duel")m.orochHurt=(m.orochHurt??0)+1;if(image.width===342&&image.height===22&&this.canvas.id==="duel")m.orochJumpFX=(m.orochJumpFX??0)+1;if(image.width===333&&image.height===17&&this.canvas.id==="duel")m.orochLandFX=(m.orochLandFX??0)+1;if(image.width===512&&image.height===608&&this.canvas.id==="duel"){m.j5Ink=(m.j5Ink??0)+1;if(Math.abs(this.getTransform().b)>.1)m.j5Detached=(m.j5Detached??0)+1;}if(image.width===209&&image.height===1773&&this.canvas.id==="duel")m.j5Fire=(m.j5Fire??0)+1;if(image.width===78&&image.height===1235&&this.canvas.id==="duel")m.j5Attached=(m.j5Attached??0)+1;if(image.width===101&&image.height===649&&this.canvas.id==="duel")m.j5Fly=(m.j5Fly??0)+1;if(image.width===101&&image.height===145&&this.canvas.id==="duel")m.j5Down=(m.j5Down??0)+1;if(image.width===102&&image.height===64&&this.canvas.width===110)m.portrait=true;return orig.call(this,image,...a);};
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...a){if(image.width===art[0]&&image.height===art[1]&&this.canvas.id==="duel")m.actor++;if(image.width===102&&image.height===1701&&this.canvas.id==="duel"&&a.length===8){(m.ownCells??=[]).push(a[1]);}if(jArt&&image.width===jArt[0]&&image.height===jArt[1]&&this.canvas.id==="duel")m.ink++;if(image.width===512&&image.height===178&&this.canvas.id==="duel")m.chainInk=(m.chainInk??0)+1;if(image.width===512&&image.height===164&&this.canvas.id==="duel")m.j4Ink=(m.j4Ink??0)+1;if(image.width===283&&image.height===2547&&this.canvas.id==="duel")m.j4Fx=(m.j4Fx??0)+1;if(image.width===69&&image.height===1602&&this.canvas.id==="duel")m.orochHurt=(m.orochHurt??0)+1;if(image.width===342&&image.height===22&&this.canvas.id==="duel")m.orochJumpFX=(m.orochJumpFX??0)+1;if(image.width===333&&image.height===17&&this.canvas.id==="duel")m.orochLandFX=(m.orochLandFX??0)+1;if(image.width===512&&image.height===608&&this.canvas.id==="duel"){m.j5Ink=(m.j5Ink??0)+1;if(Math.abs(this.getTransform().b)>.1)m.j5Detached=(m.j5Detached??0)+1;}if(image.width===209&&image.height===1773&&this.canvas.id==="duel")m.j5Fire=(m.j5Fire??0)+1;if(image.width===78&&image.height===1235&&this.canvas.id==="duel")m.j5Attached=(m.j5Attached??0)+1;if(image.width===101&&image.height===649&&this.canvas.id==="duel")m.j5Fly=(m.j5Fly??0)+1;if(image.width===101&&image.height===145&&this.canvas.id==="duel")m.j5Down=(m.j5Down??0)+1;if(image.width===512&&image.height===294&&this.canvas.id==="duel")m.xzAirJ=(m.xzAirJ??0)+1;if(image.width===154&&image.height===725&&this.canvas.id==="duel"&&this.globalCompositeOperation==="hard-light")m.shockHit=(m.shockHit??0)+1;if(image.width===113&&image.height===1283&&this.canvas.id==="duel"&&this.globalCompositeOperation==="lighter")m.shockAttached=(m.shockAttached??0)+1;if(image.width===77&&image.height===269&&image instanceof OffscreenCanvas&&this.canvas.id==="duel")m.shockTint=(m.shockTint??0)+1;if(image.width===102&&image.height===64&&this.canvas.width===110)m.portrait=true;return orig.call(this,image,...a);};
  },{art:spec.art,jArt:spec.jArt});
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,f:window.bvnStockTrainingFightEvidence?.rows?.at(-1),hitRows:window.bvnStockTrainingFightEvidence?.rows?.filter(r=>r.contacts?.length)??[],pause:window.bvnStockTrainingFightEvidence?.pause,admitted:window.bvnStockTrainingFightEvidence?.combatAdmission,returned:window.bvnStockTrainingFightEvidence?.returnedToTitle,notice:document.querySelector("#asset-status")?.textContent}));
  async function wait(fn,label){for(let i=0;i<650;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(22);await sleep(4);}const w=await read();throw Error(label+" "+JSON.stringify({s:w.s?.stage,ids:w.s?.seats?.map(x=>[x.id,x.frame]),loading:w.s?.loading,events:w.s?.events?.slice(-5),notice:w.notice,t:w.t?.phase,f:w.f}));}
@@ -75,7 +77,36 @@ try{
  await hold("Numpad2",120);await wait(w=>w.f.p2.pose==="jump"&&w.f.p2.y<570,"touch jump");await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.y===570,"rooftop rival land");
  await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.x-w.f.p1.x<31,"approach");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.x-w.f.p1.x<35&&w.f.p2.facing===-1&&w.f.p1.facing===1,"near standing");
  if(process.env.BVN_ROOFTOP_SCREENSHOT)await p.screenshot({path:process.env.BVN_ROOFTOP_SCREENSHOT});
- if(chainTest){
+ if(airJTest){
+  const trace=()=>p.evaluate(()=>bvnStockTrainingFightEvidence.rows),start=(await read()).f.tick;
+  await p.keyboard.down("Numpad2");await wait(w=>w.f.p2.pose==="jump"&&w.f.p2.y<565&&w.f.p2.y>540,"Normal keyboard air launch");await p.keyboard.up("Numpad2");
+  await p.keyboard.down("Numpad1");
+  if(airJMissing){
+   await p.clock.runFor(300);await p.keyboard.up("Numpad1");
+   await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.y===570,"Missing air J leaves normal jump");
+   const rows=(await trace()).filter(r=>r.tick>=start);assert(blocked>0&&!rows.some(r=>r.p2.active==="xz-air-j"||r.contacts.some(c=>c.id==="tk")));
+   await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.active==="candidate-j","Base J remains");await p.keyboard.up("Numpad1");
+   await wait(w=>w.hitRows.some(r=>r.contacts.some(c=>c.attacker==="p2"&&c.id==="k1"&&c.sourceFrame===181&&c.hpAfter===980)),"J1 remains verified");
+   await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","Base recovery");
+  }else{
+   await wait(w=>w.f.p2.active==="xz-air-j","Real keyboard Air J entered");
+   await wait(w=>w.hitRows.some(r=>r.contacts.some(c=>c.id==="tk"&&c.sourceFrame===76&&c.hpBefore===1000&&c.hpAfter===970)),"Original airborne Type9");
+   await wait(w=>w.f.p2.frame>=50&&w.f.p2.frame<=59&&w.f.p2.pose==="jump","Air J source F86 returns to fall/land while J held");await p.keyboard.up("Numpad1");
+   await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","Both original post-shock land and recover");
+   const rows=(await trace()).filter(r=>r.tick>=start),hits=rows.flatMap(r=>r.contacts);
+   assert.deepEqual(hits.filter(h=>h.attacker==="p2").map(h=>[h.id,h.sourceFrame,h.hpBefore,h.hpAfter]),[["tk",76,1000,970]]);
+   assert(rows.some(r=>r.p2.frame===50&&r.p2.pose==="jump"));assert(rows.some(r=>r.xzAirJ?.effects.some(e=>e.source===701)));assert(rows.some(r=>r.xzAirJ?.attached?.tinted));assert(rows.some(r=>r.xzAirJ?.attached?.finished));assert(!rows.some(r=>r.p1.actionState===22));
+   await wait(w=>w.f.p1.hp===1000,"Original Mode40 HP restore");
+   await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.x-w.f.p1.x>245,"Prepare far air whiff");await p.keyboard.up("ArrowRight");await wait(w=>w.f.p2.pose==="idle","Far standing");
+   const far=(await read()).f.tick;await hold("Numpad2",110);await wait(w=>w.f.p2.pose==="jump"&&w.f.p2.y<550,"Touch K source air");
+   const r=await p.locator('#local-duel-controls [data-key="Numpad1"]').boundingBox(),left=await p.locator('#local-duel-controls [data-key="ArrowLeft"]').boundingBox();assert(r&&left);
+   const farX=(await read()).f.p2.x;
+   await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:5,x:r.x+r.width/2,y:r.y+r.height/2},{id:6,x:left.x+left.width/2,y:left.y+left.height/2}]});
+   const air=await wait(w=>w.f.p2.frame===76||w.f.p2.frame===77,"Touch left+J real air strike");assert(air.f.p2.x<farX-40&&air.f.p2.facing===1,"Source air move does not change facing");await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+   await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.y===570,"Touch J source fall/land");assert(!(await trace()).filter(r=>r.tick>=far).some(r=>r.contacts.length));
+   await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.x-w.f.p1.x<35,"Return close for Ichigo response");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle","Close again");
+  }
+ }else if(chainTest){
   const trace=()=>p.evaluate(()=>bvnStockTrainingFightEvidence.rows);
   const begin=(await read()).f.tick;
   await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.active==="candidate-j","keyboard real J");
@@ -173,7 +204,7 @@ try{
   assert(!after.some(r=>r.contacts.length),"reverse source J must whiff");
  }
  const d=await p.evaluate(()=>({rows:window.bvnStockTrainingFightEvidence.rows,hud:window.bvnStockTrainingFightEvidence.hud,obs:window.rooftopObserved}));
- assert(d.hud.draws.some(r=>r.id==="portrait-"+fighter&&r.seat==="p2"));assert(d.obs.actor>0);if(spec.jArt)assert(d.obs.ink>0,"Original rival J atlas never painted");assert(d.rows.some(r=>r.p2.frame===spec.jump[0]||r.p2.frame===spec.jump[1]));assert(d.obs.sounds.includes(8064)&&d.obs.sounds.includes(spec.hitSound??16128));
+ assert(d.hud.draws.some(r=>r.id==="portrait-"+fighter&&r.seat==="p2"));assert(d.obs.actor>0);if(spec.jArt&&(!airJTest||airJMissing))assert(d.obs.ink>0,"Original rival J atlas never painted");assert(d.rows.some(r=>r.p2.frame===spec.jump[0]||r.p2.frame===spec.jump[1]));assert(d.obs.sounds.includes(8064)&&d.obs.sounds.includes(spec.hitSound??16128));
  if(fighter==="orochimaru"){
   for(const f of [[44100,1,8064],[22050,1,7423],[11025,1,8064],[22050,1,3990]])assert(d.obs.formats.some(v=>v.join()===f.join()),"Missing original Orochi audio "+f);
   assert(d.obs.formats.some(f=>f[0]===44100&&f[1]===2&&[13824,16128].includes(f[2])),"Missing source footsteps");
@@ -213,7 +244,9 @@ try{
  if(j4Missing)assert(!d.obs.j4Ink&&!d.obs.j4Fx);
  if(j5Test&&!j5Missing){assert(d.obs.j5Ink>0&&d.obs.j5Detached>0&&d.obs.j5Fire>0&&d.obs.j5Attached>0&&d.obs.j5Fly>0&&d.obs.j5Down>0);for(const f of [[11025,1,4536],[11025,1,8732],[22050,1,51350]])assert(d.obs.formats.some(v=>v.join()===f.join()),"Missing J5 PCM "+f);}
  if(j5Missing)assert(!d.obs.j5Ink&&!d.obs.j5Fire&&!d.obs.j5Attached);
- if(fighter==="sasuke_xz"){for(const format of [[44100,1,8064],[11025,2,8064],[22050,1,7423]])assert(d.obs.formats.some(f=>f.join()===format.join()),"Missing authored sound format "+format);}
+ if(airJTest&&!airJMissing){assert(d.obs.xzAirJ>0&&d.obs.shockHit>0&&d.obs.shockAttached>0&&d.obs.shockTint>0);for(const f of [[11025,1,5645],[22050,1,17792]])assert(d.obs.formats.some(v=>v.join()===f.join()),"Missing original air J/Type9 sound "+f);}
+ if(airJMissing)assert(!d.obs.xzAirJ&&!d.obs.shockHit&&!d.obs.shockAttached);
+ if(fighter==="sasuke_xz"&&(!airJTest||airJMissing)){for(const format of [[44100,1,8064],[11025,2,8064],[22050,1,7423]])assert(d.obs.formats.some(f=>f.join()===format.join()),"Missing authored sound format "+format);}
  await p.keyboard.down("Escape");w=await wait(w=>w.pause?.open,"pause");await p.keyboard.up("Escape");
  const titleRow=w=>w.pause.paint.rows.find(r=>r.key==="game-title");
  await mid(titleRow(w));w=await wait(w=>w.pause?.paint?.focus==="game-title","title focus");await mid(titleRow(w));

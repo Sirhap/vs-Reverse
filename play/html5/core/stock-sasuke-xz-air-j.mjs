@@ -4,6 +4,7 @@ import {isOriginalSasukeXzAirJ} from "./original-stock-sasuke-xz.mjs";
 import {stepStockJumpPhysics,createStockJump} from "./stock-jump.mjs";
 import {createStockWalk} from "./stock-walk.mjs";
 import {createJumpPreviewState} from "./jump-preview-state.mjs";
+import {applyLocalStockHurt,createLocalStockActor} from "./local-duel-actors.mjs";
 import {stockSecondJIntersection} from "./stock-second-j.mjs";
 const F=Object.freeze,owned=new WeakSet(),own=s=>{owned.add(s);return F(s);};
 const hitVO=F({id:"tk",power:30,hitType:9,hitx:2,hity:0,hurtTime:500,hurtType:0,isBreakDef:false});
@@ -37,12 +38,15 @@ export function stepSasukeXzAirJ(pack,s,input,{animation=false,stage,camera,enab
 }
 export function resumeSasukeXzAirJ(actor,s,tick){
  if(!owned.has(s)||s.phase!=="fall")throw Error("Expected source F86 return");
+ return resumeFall(actor,s,tick);
+}
+function resumeFall(actor,s,tick){
  const walk=createStockWalk(actor.id,{x:s.x,y:s.y,facing:s.facing}),seed=createJumpPreviewState(walk);
  const jump=createStockJump(actor.id,{...s,frame:50,phase:"fall",falling:true,jumping:false,controllerOnFloor:false,
   horizontalAirGrant:true,landingGrant:true,jumpGranted:true,jumpTimes:0,vecX:0,isApplyG:true,frameCallbacks:0});
  const projected={...walk,frame:50,pose:"jump",vecY:s.vecY,gravity:s.gravity,inAir:s.inAir,platformContact:s.platformContact};
  const move={...seed,actor:projected,jumpState:jump,evidence:{...seed.evidence,tick,animation:true,frame:50,childFrame:3,phase:"fall",pose:"jump",inAir:s.inAir,vecX:0,vecY:s.vecY,event:"air-j-end"}};
- return {...actor,...projected,move,active:"move",actionLabel:"落",actionState:0,grounded:!s.inAir,cachedBodyFrame:50,xzAirJ:null,xzAirJSpent:true,childFrame:0};
+ return {...actor,...projected,move,active:"move",actionLabel:"落",actionState:0,grounded:!s.inAir,cachedBodyFrame:50,xzAirJ:null,xzAirCounter:false,xzAirJSpent:true,childFrame:0};
 }
 const rect=r=>({left:r.x,top:r.y,right:r.x+r.width,bottom:r.y+r.height});
 export function sampleSasukeXzAirJ(pack,s,actor,target,body,{animation}={}){
@@ -51,4 +55,18 @@ export function sampleSasukeXzAirJ(pack,s,actor,target,body,{animation}={}){
    target.canBeHit===false||target.isAllowBeHit===false||(target.hitGap??0)!==0||!body)return null;
  const marker=pack.attackArea(s.frame,actor.x,actor.y,actor.facing),r=marker&&stockSecondJIntersection(rect(marker),rect(body));
  return r?F({hitVO,rect:r}):null;
+}
+
+// Original ordinary P1 counter onto an airborne #602, not a teleport to standing.
+export function beginSasukeXzAirJCounter(a,h){
+ return {...applyLocalStockHurt(a,h),active:"candidate-hurt",frame:1312,xzAirJ:null,xzAirCounter:true,xzAirJSpent:true,canBeHit:false,
+  dampingX:.1,dampingY:.5,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,isFighter:true,isAlive:true,isApplyG:true,gravity:a.gravity??4};
+}
+export function stepSasukeXzAirJCounter(a,{animation,stage,camera,tick}){
+ const s=stepStockJumpPhysics(a,{stage,camera}),age=a.hurtAge+Number(animation),frame=1312+Math.min(7,age);
+ if(animation&&age>a.hurtHold){
+  if(s.inAir)return resumeFall(s,s,tick);
+  const reset=createLocalStockActor(a.id,s);return {...s,...reset,hp:a.hp,hpMax:a.hpMax,qi:a.qi,fzqi:a.fzqi,xzAirCounter:false,xzAirJSpent:false,canBeHit:true};
+ }
+ return {...s,grounded:!s.inAir,hurtAge:age,frame,cachedBodyFrame:animation?frame:a.cachedBodyFrame,hitGap:Math.max(0,4-age),canBeHit:age>=4};
 }

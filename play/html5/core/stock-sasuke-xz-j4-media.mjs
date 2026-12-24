@@ -8,13 +8,17 @@ export function createSasukeXzJ4Media(entry,{getSfxGain}={}){
  const track=createStockHitEffectTrack(e=>entry.j4Impact.readImpact(e.age));
  const sound=createLocalRoundAudio({2:entry.j4.sound(2),3:entry.j4.sound(3),29:entry.j4Impact.voice},[2,3,29],{getSfxGain});
  let voiceDecision=null;
- return Object.freeze({unlock:()=>sound.unlock(),step(animation,contacts){
+ function playHurtVoice(){
+  if(!sound.isPlaying(2)&&!sound.isPlaying(3)){
+   const roll=Math.random(),voice=roll>.5?null:Math.random()<.5?3:2;
+   voiceDecision={roll,voice};if(voice!==null){sound.play(voice);track.cue(voice);}
+  }else voiceDecision={busy:true};
+  return voiceDecision;
+ }
+ return Object.freeze({playHurtVoice,unlock:()=>sound.unlock(),step(animation,contacts){
   track.advance(animation);
   for(const hit of contacts)if(hit.attacker==="p2"&&hit.id==="k4"&&hit.hitType===6){
-   if(!sound.isPlaying(2)&&!sound.isPlaying(3)){
-    const roll=Math.random(),voice=roll>.5?null:Math.random()<.5?3:2;
-    voiceDecision={roll,voice};if(voice!==null){sound.play(voice);track.cue(voice);}
-   }else voiceDecision={busy:true};
+   playHurtVoice();
    track.mark({source:507,...hit.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});
    sound.play(29);track.cue(29);track.flash();track.startShake(6,400);
   }
