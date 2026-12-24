@@ -1,9 +1,12 @@
 import {loadOriginalJiraiyaMotion,loadOriginalJiraiyaFirstJ,loadOriginalJiraiyaReactions,isOriginalJiraiyaMotion,isOriginalJiraiyaFirstJ,isOriginalJiraiyaReactions} from "./original-stock-jiraiya.mjs";
 import {loadOriginalOrochimaruMotion,loadOriginalOrochimaruFirstJ,loadOriginalOrochimaruEncounter,isOriginalOrochimaruMotion,isOriginalOrochimaruFirstJ,isOriginalOrochimaruEncounter} from "./original-stock-orochimaru.mjs";
 import {loadOriginalNarutoXianrenMotion,loadOriginalNarutoXianrenFirstJ,loadOriginalNarutoXianrenEncounter,isOriginalNarutoXianrenMotion,isOriginalNarutoXianrenFirstJ,isOriginalNarutoXianrenEncounter} from "./original-stock-naruto-xianren.mjs";
+import {loadOriginalStockFireImpact,isOriginalStockFireImpact} from "./original-stock-fire-impact.mjs";
+import {loadOriginalIchigoZhao3Hurt,isVerifiedOriginalIchigoZhao3Hurt} from "./original-ichigo-zhao3-hurt.mjs";
+import {loadOriginalGroundKoArt,isVerifiedOriginalGroundKoArt} from "./original-ground-ko-art.mjs";
 import {loadOriginalJuggoMotion,loadOriginalJuggoFirstJ,loadOriginalJuggoEncounter,isOriginalJuggoMotion,isOriginalJuggoFirstJ,isOriginalJuggoEncounter} from "./original-stock-juggo.mjs";
 import {loadOriginalTentenType6,isOriginalTentenType6} from "./original-tenten-type6.mjs";
-import {loadOriginalSasukeXzJ4,isOriginalSasukeXzJ4,loadOriginalSasukeXzChain,isOriginalSasukeXzChain,loadOriginalSasukeXzMotion,loadOriginalSasukeXzFirstJ,loadOriginalSasukeXzEncounter,isOriginalSasukeXzMotion,isOriginalSasukeXzFirstJ,isOriginalSasukeXzEncounter} from "./original-stock-sasuke-xz.mjs";
+import {loadOriginalSasukeXzJ5,isOriginalSasukeXzJ5,loadOriginalSasukeXzJ4,isOriginalSasukeXzJ4,loadOriginalSasukeXzChain,isOriginalSasukeXzChain,loadOriginalSasukeXzMotion,loadOriginalSasukeXzFirstJ,loadOriginalSasukeXzEncounter,isOriginalSasukeXzMotion,isOriginalSasukeXzFirstJ,isOriginalSasukeXzEncounter} from "./original-stock-sasuke-xz.mjs";
 import {loadOriginalArcadeCandidateDash,isOriginalArcadeCandidateDash} from "./original-arcade-candidate-dash.mjs";
 // Authenticated first-form Arcade rival media; mission admission is checked separately.
 // This identity proves neither damage/KO coverage nor a battle outcome.
@@ -25,10 +28,10 @@ const owned=new WeakSet();
 export const isOriginalArcadeSecondFighter=(p,id)=>owned.has(p)&&(id===undefined||p.id===id);
 export async function loadOriginalArcadeSecondFighter({id,seat,signal}={}){
  if(seat!==2||signal?.aborted||!Object.hasOwn(defs,id))return null;
- const [start,idle,idleFrames,getM,getJ,isM,isJ,getR,isR]=defs[id],[move,j,reactions,steps,dash,chain,j4,impact]=await Promise.all([getM({signal}),getJ({signal}),getR({signal}),loadOriginalStockFootsteps({signal}),loadOriginalArcadeCandidateDash({id,signal}),id==="sasuke_xz"?loadOriginalSasukeXzChain({signal}):null,id==="sasuke_xz"?loadOriginalSasukeXzJ4({signal}):null,id==="sasuke_xz"?loadOriginalTentenType6({signal}):null]);
- const dispose=()=>{move?.dispose();j?.dispose();reactions?.dispose();steps?.dispose();dash?.dispose();chain?.dispose();j4?.dispose();impact?.dispose();};
+ const [start,idle,idleFrames,getM,getJ,isM,isJ,getR,isR]=defs[id],[move,j,reactions,steps,dash,chain,j4,impact,j5,fire,fly,ko]=await Promise.all([getM({signal}),getJ({signal}),getR({signal}),loadOriginalStockFootsteps({signal}),loadOriginalArcadeCandidateDash({id,signal}),id==="sasuke_xz"?loadOriginalSasukeXzChain({signal}):null,id==="sasuke_xz"?loadOriginalSasukeXzJ4({signal}):null,id==="sasuke_xz"?loadOriginalTentenType6({signal}):null,id==="sasuke_xz"?loadOriginalSasukeXzJ5({signal}):null,id==="sasuke_xz"?loadOriginalStockFireImpact({signal}):null,id==="sasuke_xz"?loadOriginalIchigoZhao3Hurt({signal}):null,id==="sasuke_xz"?loadOriginalGroundKoArt():null]);
+ const dispose=()=>{move?.dispose();j?.dispose();reactions?.dispose();steps?.dispose();dash?.dispose();chain?.dispose();j4?.dispose();impact?.dispose();j5?.dispose();fire?.dispose();fly?.dispose();for(const image of Object.values(ko?.images??{}))image.close();};
  if(signal?.aborted||!isM(move)||!isJ(j)||!isR(reactions)||!isOriginalStockFootsteps(steps)||!isOriginalArcadeCandidateDash(dash,id)||![["small",50,id==="naruto_xianren"?49:48],["big",245,62],["bar",102,64],["win",300,250]].every(([r,w,h])=>move.face(r)?.width===w&&move.face(r).height===h)){dispose();return null;}
- const p=Object.freeze({id,start,idle,idleFrames,movement:move,firstJ:j,reactions,steps,dash,...(isOriginalSasukeXzChain(chain)?{chain,...(isOriginalSasukeXzJ4(j4)&&isOriginalTentenType6(impact)?{j4,j4Impact:impact}:{})}:{}),face:r=>move.face(r),body:a=>move.bodyArea(a.frame,a.x,a.y,a.facing),
+ const p=Object.freeze({id,start,idle,idleFrames,movement:move,firstJ:j,reactions,steps,dash,...(isOriginalSasukeXzChain(chain)?{chain,...(isOriginalSasukeXzJ4(j4)&&isOriginalTentenType6(impact)?{j4,j4Impact:impact,...(isOriginalSasukeXzJ5(j5)&&isOriginalStockFireImpact(fire)&&isVerifiedOriginalIchigoZhao3Hurt(fly)&&isVerifiedOriginalGroundKoArt(ko)?{j5,j5Fire:fire,j5Fly:fly,j5Ko:ko}:{})}:{})}:{}),face:r=>move.face(r),body:a=>move.bodyArea(a.frame,a.x,a.y,a.facing),
    sounds:frame=>id==="neji"||id==="gaara"?move.sounds(frame):[move.sound(frame)].filter(Boolean),
    draw(ctx,a){if(!owned.has(p))return false;const infant=a.frame===1?a.child:id==="neji"||id==="gaara"?(move.introPose(a.frame-start)?.child??0):
        id==="orochimaru"&&a.frame>=1169&&a.frame<1201?(a.frame-1169+1)%12+1:

@@ -8,6 +8,7 @@ const spec={jiraiya:{slot:39,tap:[757,342],symbol:371,art:[779,2094],jArt:[79,15
 assert(spec);
 const chainTest=fighter==="sasuke_xz"&&process.env.BVN_SASUKE_XZ_CHAIN==="1",chainMissing=chainTest&&process.env.BVN_SASUKE_XZ_CHAIN_MISSING==="1";
 const j4Test=chainTest&&process.env.BVN_SASUKE_XZ_J4==="1",j4Missing=j4Test&&process.env.BVN_SASUKE_XZ_J4_MISSING==="1";
+const j5Test=j4Test&&process.env.BVN_SASUKE_XZ_J5==="1",j5Missing=j5Test&&process.env.BVN_SASUKE_XZ_J5_MISSING==="1";
 const id=fighter.replace("_","-"),missing=process.env.BVN_ROOFTOP_RIVAL_MISSING,parts={actor:"stock-"+id+"-motion/actor.png",voice:"stock-"+id+"-j1/sound-"+spec.sound+".wav",face:"stock-"+id+"-motion/"+(fighter==="naruto_xianren"?"naruto-xr":id)+"-m.png",...(fighter==="orochimaru"?{dash:"candidate-dash/orochimaru/dash.png",hurt:"stock-orochimaru-encounter/sound-2.wav"}:{}),...(fighter==="naruto_xianren"?{dash:"candidate-dash/naruto-xianren/dash.png"}:{}),...(fighter==="jiraiya"?{dash:"stock-jiraiya-dash/actor.png",hurt:"stock-jiraiya-reactions/sound-1.wav"}:{}),...(fighter==="itachi"?{dash:"stock-itachi-dash/actor.png",hurt:"stock-itachi-reactions/sound-2.wav"}:{})};
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
@@ -17,12 +18,13 @@ try{
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
  let blocked=0;if(chainMissing)await c.route("**/assets/stock-sasuke-xz-chain/actor.png",r=>{blocked++;return r.abort();});
  if(j4Missing)await c.route("**/assets/stock-sasuke-xz-j4/actor.png",r=>{blocked++;return r.abort();});
+ if(j5Missing)await c.route("**/assets/stock-sasuke-xz-j5/actor.png",r=>{blocked++;return r.abort();});
  if(missing)await c.route("**/assets/"+parts[missing],r=>{blocked++;return r.abort();});
  await c.addInitScript(({art,jArt})=>{
   const m=window.rooftopObserved={sounds:[],formats:[],actor:0,ink:0,clips:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
   const clip=CanvasRenderingContext2D.prototype.clip;CanvasRenderingContext2D.prototype.clip=function(...a){if(this.canvas.id==="duel"&&a[0] instanceof Path2D&&a[1]==="evenodd")m.clips++;return clip.apply(this,a);};
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop){m.sounds.push(this.buffer.length);m.formats.push([this.buffer.sampleRate,this.buffer.numberOfChannels,this.buffer.length]);}return src.apply(this,a);};
-  CanvasRenderingContext2D.prototype.drawImage=function(image,...a){if(image.width===art[0]&&image.height===art[1]&&this.canvas.id==="duel")m.actor++;if(image.width===102&&image.height===1701&&this.canvas.id==="duel"&&a.length===8){(m.ownCells??=[]).push(a[1]);}if(jArt&&image.width===jArt[0]&&image.height===jArt[1]&&this.canvas.id==="duel")m.ink++;if(image.width===512&&image.height===178&&this.canvas.id==="duel")m.chainInk=(m.chainInk??0)+1;if(image.width===512&&image.height===164&&this.canvas.id==="duel")m.j4Ink=(m.j4Ink??0)+1;if(image.width===283&&image.height===2547&&this.canvas.id==="duel")m.j4Fx=(m.j4Fx??0)+1;if(image.width===69&&image.height===1602&&this.canvas.id==="duel")m.orochHurt=(m.orochHurt??0)+1;if(image.width===342&&image.height===22&&this.canvas.id==="duel")m.orochJumpFX=(m.orochJumpFX??0)+1;if(image.width===333&&image.height===17&&this.canvas.id==="duel")m.orochLandFX=(m.orochLandFX??0)+1;if(image.width===102&&image.height===64&&this.canvas.width===110)m.portrait=true;return orig.call(this,image,...a);};
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...a){if(image.width===art[0]&&image.height===art[1]&&this.canvas.id==="duel")m.actor++;if(image.width===102&&image.height===1701&&this.canvas.id==="duel"&&a.length===8){(m.ownCells??=[]).push(a[1]);}if(jArt&&image.width===jArt[0]&&image.height===jArt[1]&&this.canvas.id==="duel")m.ink++;if(image.width===512&&image.height===178&&this.canvas.id==="duel")m.chainInk=(m.chainInk??0)+1;if(image.width===512&&image.height===164&&this.canvas.id==="duel")m.j4Ink=(m.j4Ink??0)+1;if(image.width===283&&image.height===2547&&this.canvas.id==="duel")m.j4Fx=(m.j4Fx??0)+1;if(image.width===69&&image.height===1602&&this.canvas.id==="duel")m.orochHurt=(m.orochHurt??0)+1;if(image.width===342&&image.height===22&&this.canvas.id==="duel")m.orochJumpFX=(m.orochJumpFX??0)+1;if(image.width===333&&image.height===17&&this.canvas.id==="duel")m.orochLandFX=(m.orochLandFX??0)+1;if(image.width===512&&image.height===608&&this.canvas.id==="duel"){m.j5Ink=(m.j5Ink??0)+1;if(Math.abs(this.getTransform().b)>.1)m.j5Detached=(m.j5Detached??0)+1;}if(image.width===209&&image.height===1773&&this.canvas.id==="duel")m.j5Fire=(m.j5Fire??0)+1;if(image.width===78&&image.height===1235&&this.canvas.id==="duel")m.j5Attached=(m.j5Attached??0)+1;if(image.width===101&&image.height===649&&this.canvas.id==="duel")m.j5Fly=(m.j5Fly??0)+1;if(image.width===101&&image.height===145&&this.canvas.id==="duel")m.j5Down=(m.j5Down??0)+1;if(image.width===102&&image.height===64&&this.canvas.width===110)m.portrait=true;return orig.call(this,image,...a);};
  },{art:spec.art,jArt:spec.jArt});
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,f:window.bvnStockTrainingFightEvidence?.rows?.at(-1),hitRows:window.bvnStockTrainingFightEvidence?.rows?.filter(r=>r.contacts?.length)??[],pause:window.bvnStockTrainingFightEvidence?.pause,admitted:window.bvnStockTrainingFightEvidence?.combatAdmission,returned:window.bvnStockTrainingFightEvidence?.returnedToTitle,notice:document.querySelector("#asset-status")?.textContent}));
  async function wait(fn,label){for(let i=0;i<650;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(22);await sleep(4);}const w=await read();throw Error(label+" "+JSON.stringify({s:w.s?.stage,ids:w.s?.seats?.map(x=>[x.id,x.frame]),loading:w.s?.loading,events:w.s?.events?.slice(-5),notice:w.notice,t:w.t?.phase,f:w.f}));}
@@ -89,11 +91,19 @@ try{
    await wait(w=>w.f.p2.frame===237||w.f.p2.frame===238,"Held J must consume F213 grant");
    if(j4Test&&!j4Missing){await wait(w=>w.f.p2.frame===274||w.f.p2.frame===275,"J4 cancel at F247");}
    if(j4Missing)await wait(w=>w.f.p2.frame===252,"Missing J4 keeps J3 end");
+   if(j5Test&&!j5Missing)await wait(w=>w.f.p2.frame===316||w.f.p2.frame===317,"J5 cancel at F283");
+   if(j5Missing)await wait(w=>w.f.p2.frame===293,"Missing J5 keeps J4 end");
    await p.keyboard.up("Numpad1");
    await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","combo original end");
    const hits=(await trace()).filter(r=>r.tick>=begin).flatMap(r=>r.contacts);
-   assert.deepEqual(hits.map(h=>[h.id,h.sourceFrame,h.hpBefore,h.hpAfter]),[["k1",181,1000,980],["k2",209,980,960],["k3",241,960,920],...(j4Test&&!j4Missing?[["k4",278,920,860]]:[])]);
-   if(j4Test&&!j4Missing){const rows=(await trace()).filter(r=>r.tick>=begin);assert(rows.some(r=>r.p1.pose==="hurt"&&r.p1.y<550&&r.p1.actionState===21));assert(rows.some(r=>r.xzJ4?.effects?.some(m=>m.source===507)));assert(!rows.some(r=>r.p1.actionState===22));assert.deepEqual(hits.at(-1).hurtVelocity,{x:-8,y:-13});}
+   assert.deepEqual(hits.map(h=>[h.id,h.sourceFrame,h.hpBefore,h.hpAfter]),[["k1",181,1000,980],["k2",209,980,960],["k3",241,960,920],...(j4Test&&!j4Missing?[["k4",278,920,860]]:[]),...(j5Test&&!j5Missing?[["k5",3,860,780]]:[])]);
+   if(j4Test&&!j4Missing){const rows=(await trace()).filter(r=>r.tick>=begin);assert(rows.some(r=>r.p1.pose==="hurt"&&r.p1.y<550&&r.p1.actionState===21));assert(rows.some(r=>r.xzJ4?.effects?.some(m=>m.source===507)));if(!j5Test||j5Missing)assert(!rows.some(r=>r.p1.actionState===22));assert.deepEqual(hits.find(h=>h.id==="k4").hurtVelocity,{x:-8,y:-13});}
+   if(j5Test&&!j5Missing){const rows=(await trace()).filter(r=>r.tick>=begin),h=hits.at(-1);assert.equal(h.detachedSymbol,166);assert.deepEqual(h.hurtVelocity,{x:-8,y:-11});
+    assert(rows.some(r=>r.p2.frame===320&&r.xzJ5?.shots?.[0]?.frame===2));assert(rows.some(r=>r.p2.frame===321&&r.xzJ5?.shots?.[0]?.frame===3&&r.contacts.some(c=>c.id==="k5")));
+    assert(rows.some(r=>r.xzJ5?.attached?.tinted&&r.p1.actionState===22));for(const f of [790,795,805,814,823])assert(rows.some(r=>r.p1.frame===f),"missing original Ichigo fly recovery "+f);
+    assert(rows.some(r=>r.xzJ5?.effects.some(e=>e.source===825)));assert.deepEqual(rows.at(-1).xzJ5?.shots,[]);
+   }
+   if(j5Missing){assert(blocked>0);assert(!(await trace()).filter(r=>r.tick>=begin).some(r=>r.p2.frame>=316&&r.p2.frame<=339));}
    if(j4Missing){assert(blocked>0);assert(!(await trace()).filter(r=>r.tick>=begin).some(r=>r.p2.frame>=274&&r.p2.frame<=300));}
    await wait(w=>w.f.p1.hp===1000,"Training original HP recovery");
    // Actual touched neutral J from reverse facing: all three source actions must
@@ -106,6 +116,7 @@ try{
    await wait(w=>w.f.p2.frame===205||w.f.p2.frame===206,"Touch reverse J2");
    await wait(w=>w.f.p2.frame===237||w.f.p2.frame===238,"Touch reverse J3");
    if(j4Test&&!j4Missing)await wait(w=>w.f.p2.frame===274||w.f.p2.frame===275,"Touch reverse J4");
+   if(j5Test&&!j5Missing)await wait(w=>w.f.p2.frame===316||w.f.p2.frame===317,"Touch reverse J5");
    await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
    await wait(w=>w.f.p2.pose==="idle","Touch reverse recovers");
    assert(!(await trace()).filter(r=>r.tick>=touchBefore).some(r=>r.contacts.length));
@@ -124,6 +135,9 @@ try{
  await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.active==="candidate-j","keyboard real J");await p.keyboard.up("Numpad1");
  await wait(w=>w.hitRows.some(r=>r.contacts.some(c=>c.attacker==="p2"&&c.hitVO.power===spec.power&&spec.hit.includes(c.sourceFrame)&&c.hpBefore===1000&&c.hpAfter===1000-spec.power)&&r.p1.hp===1000-spec.power),"real rooftop rival hit");
  await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","J source return and Ichigo recover");
+ }
+ if(j5Test&&(await read()).f.p1.y<570){
+  await p.keyboard.down("d");await wait(w=>w.f.p1.y===570,"Walk off roof to ground");await p.keyboard.up("d");await wait(w=>w.f.p1.pose==="idle","Land before counter");
  }
  if((await read()).f.p2.x-(await read()).f.p1.x>39){await p.keyboard.down("d");await wait(w=>w.f.p2.x-w.f.p1.x<39,"P1 close enough");await p.keyboard.up("d");await wait(w=>w.f.p1.pose==="idle","P1 settles");}
  await p.keyboard.down("j");await wait(w=>w.f.p1.pose==="attack","P1 response");await p.keyboard.up("j");
@@ -197,6 +211,8 @@ try{
  if(chainTest&&!chainMissing)assert(d.obs.chainInk>0,"Original J2/J3 atlas never painted");
  if(j4Test&&!j4Missing){assert(d.obs.j4Ink>0&&d.obs.j4Fx>0);for(const f of [[11025,1,2100],[22050,1,9024]])assert(d.obs.formats.some(v=>v.join()===f.join()));}
  if(j4Missing)assert(!d.obs.j4Ink&&!d.obs.j4Fx);
+ if(j5Test&&!j5Missing){assert(d.obs.j5Ink>0&&d.obs.j5Detached>0&&d.obs.j5Fire>0&&d.obs.j5Attached>0&&d.obs.j5Fly>0&&d.obs.j5Down>0);for(const f of [[11025,1,4536],[11025,1,8732],[22050,1,51350]])assert(d.obs.formats.some(v=>v.join()===f.join()),"Missing J5 PCM "+f);}
+ if(j5Missing)assert(!d.obs.j5Ink&&!d.obs.j5Fire&&!d.obs.j5Attached);
  if(fighter==="sasuke_xz"){for(const format of [[44100,1,8064],[11025,2,8064],[22050,1,7423]])assert(d.obs.formats.some(f=>f.join()===format.join()),"Missing authored sound format "+format);}
  await p.keyboard.down("Escape");w=await wait(w=>w.pause?.open,"pause");await p.keyboard.up("Escape");
  const titleRow=w=>w.pause.paint.rows.find(r=>r.key==="game-title");

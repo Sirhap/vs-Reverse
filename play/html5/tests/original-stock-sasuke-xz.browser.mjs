@@ -42,10 +42,10 @@ try{
    pcm:[chain.sound(239),chain.sound(240)].map(b=>[b.sampleRate,b.numberOfChannels,b.length,b.getChannelData(0).some(x=>Math.abs(x)>.01)])};
   const R=await import("./original-arcade-second-stage.mjs"),H=await import("./stock-training-candidate-lane.mjs"),D=await import("./local-duel-state.mjs"),A=await import("./local-duel-actors.mjs");
   const entry=await R.loadOriginalArcadeSecondFighter({id:"sasuke_xz",seat:2});
-  if(!R.isOriginalArcadeSecondFighter(entry,"sasuke_xz")||!entry.chain||!entry.j4||!entry.j4Impact)throw Error("signed combo host");
+  if(!R.isOriginalArcadeSecondFighter(entry,"sasuke_xz")||!entry.chain||!entry.j4||!entry.j4Impact||!entry.j5||!entry.j5Fire||!entry.j5Fly||!entry.j5Ko)throw Error("signed combo host");
   const hooks=H.createTrainingCandidateHooks(entry);
-  function duel(hp=1000){
-   let world=D.createLocalDuel({mode:40,fightTime:-1,createActor:(id,pos)=>({...A.createLocalStockActor(pos.slot==="p1"?id:"sasuke_xz",{...pos,x:pos.slot==="p1"?400:424}),hpMax:1000,hp:pos.slot==="p1"?hp:1000,qi:0,fzqi:100})});
+  function duel(hp=1000,stage){
+   let world=D.createLocalDuel({mode:40,fightTime:-1,stage,createActor:(id,pos)=>({...A.createLocalStockActor(pos.slot==="p1"?id:"sasuke_xz",{...pos,x:pos.slot==="p1"?400:424,y:stage?.playerBottom??pos.y}),hpMax:1000,hp:pos.slot==="p1"?hp:1000,qi:0,fzqi:100})});
    const history=[];const go=(p1={},p2={})=>{world=D.stepLocalDuel(world,[p1,p2],hooks);history.push(world);return world;};
    return {go,history};
   }
@@ -73,11 +73,32 @@ try{
   const h4=d4.history.find(t=>t.contacts.some(h=>h.id==="k4")),after=d4.history.at(-1);
   const j4Reaction={contacts:d4.history.flatMap(t=>t.contacts).map(h=>[h.id,h.sourceFrame,h.hpBefore,h.hpAfter]),hit:h4?.contacts[0],freeze:h4?.freeze,
    air:d4.history.some(t=>t.p1.active==="hurt"&&t.p1.y<550&&t.p1.actionState===21),neverFly:d4.history.every(t=>t.p1.actionState!==22),end:[after.p1.alive,after.p1.pose,after.p1.y,after.p2.pose]};
+  const grant5=until(j4,283,options),opts5={...options,j5Pack:entry.j5};
+  const fifth=J.stepSasukeXzFirstJ(grant5,{...opts5,input:{attack:true}}),f318=until(fifth,318,opts5),f328=until(f318,328,opts5);
+  const at=entry.j5.detachedAttackArea(3,400,520,1),atR=entry.j5.detachedAttackArea(3,400,520,-1);
+  const j5Source={entry:[fifth.frame,fifth.x-grant5.x,grant5.vecX,fifth.vecX],move:[f328.frame,f328.vecX,f328.dampingX],missing:J.stepSasukeXzFirstJ(grant5,{...options,input:{attack:true}}).frame,
+   frames:[...Array(24).keys()].every(i=>entry.j5.draw(c,316+i,400,950,-1)),childFrames:[...Array(17).keys()].every(i=>entry.j5.drawDetached(c,i+1,400,500,1)),
+   childRetired:!entry.j5.drawDetached(c,18,400,500,1),windows:[2,3,4,5,6,7].map(f=>[f,!!entry.j5.detachedAttackArea(f,400,520,1)]),
+   noActorAttack:[...Array(24).keys()].every(i=>!entry.j5.attackArea(316+i,400,570,1)),at,atR,
+   pcm:[entry.j5.sound(318),entry.j5.sound(320),entry.j5Fire.voice].map(b=>[b.sampleRate,b.numberOfChannels,b.length,b.getChannelData(0).some(x=>Math.abs(x)>.01)])};
+  const d5=duel(0);
+  for(let n=0;n<240;n++){const r=d5.go({},{attack:true});if(r.p2.frame>=316&&r.p2.frame<=317){for(let i=0;i<300;i++)d5.go();break;}}
+  const h5=d5.history.find(t=>t.contacts.some(h=>h.id==="k5")),j5End=d5.history.at(-1);
+  const j5Reaction={contacts:d5.history.flatMap(t=>t.contacts).map(h=>[h.id,h.sourceFrame,h.hpBefore,h.hpAfter]),hit:h5?.contacts[0],freeze:h5?.freeze,
+   actorFrame:h5?.p2.frame,shot:h5?.p2.xzShots?.[0],shotOrigins:d5.history.filter(t=>t.p2.xzShots?.length).map(t=>[t.p2.frame,t.p2.xzShots[0].frame,t.p2.xzShots[0].x,t.p2.xzShots[0].y]),
+   frames:[...new Set(d5.history.filter(t=>t.p1.active==="zhao3-fly").map(t=>t.p1.frame))],end:[j5End.p1.alive,j5End.p1.pose,j5End.p1.y,j5End.p2.pose,j5End.p2.xzShots?.length]};
+  const U=await import("./original-mode40-pubu-resources.mjs"),pubu=await U.loadOriginalMode40PubuPack({id:"pubu"});
+  if(!U.isVerifiedOriginalMode40PubuPack(pubu))throw Error("Signed pubu floor");
+  const alt=duel(0,pubu.stage);
+  for(let n=0;n<240;n++){const r=alt.go({},{attack:true});if(r.p2.frame>=316&&r.p2.frame<=317){for(let i=0;i<300;i++)alt.go();break;}}
+  const altEnd=alt.history.at(-1),j5Alternate={contact:alt.history.flatMap(t=>t.contacts).find(h=>h.id==="k5")?.sourceFrame,
+   final:[altEnd.p1.x,altEnd.p1.y,altEnd.p1.alive,altEnd.p1.pose],permitted:[pubu.stage.playerBottom,...pubu.stage.floors.map(f=>f.y)]};
+  pubu.dispose();
   entry.dispose();
   const row=m.row(1415);if(JSON.stringify(e.row(1542).paint)!==JSON.stringify(e.row(1543).paint)||JSON.stringify(e.row(1570).paint)!==JSON.stringify(e.row(1571).paint))throw Error("terminal source display mismatch");if(!Object.isFrozen(row.paint[0]))throw Error("signed source placement must be immutable");
   const drewAll=[...Array(43)].every((_,i)=>m.draw(c,1403+i,400,950,1,(i+1)%8))&&[1312,1319,1325,1330,1340,1349,1358,1378,1388,1521,1542,1543,1551,1570,1571].every(f=>e.draw(c,f,400,950,-1,2));
   [m,j,e,chain].forEach(p=>p.dispose());
-  return {chainSource,j4Source,j4Reaction,zeros,trade,intro,introLayers,guard,guardLayers,walkChildren:new Set(walkHashes).size,a,left,body,hit:h,miss,sounds,actual,faces,drewAll,row,disposed:!S.isOriginalSasukeXzMotion(m)&&!m.row(1)};
+  return {chainSource,j4Source,j4Reaction,j5Source,j5Reaction,j5Alternate,zeros,trade,intro,introLayers,guard,guardLayers,walkChildren:new Set(walkHashes).size,a,left,body,hit:h,miss,sounds,actual,faces,drewAll,row,disposed:!S.isOriginalSasukeXzMotion(m)&&!m.row(1)};
  });
  assert(r.intro&&r.guard&&r.drewAll&&r.actual&&r.disposed);assert.equal(r.introLayers.length,2);assert.equal(r.introLayers[1].alpha,205/256);
  assert.equal(r.guardLayers.length,3);assert.deepEqual(r.guardLayers.map(x=>x.alpha),[.5,1,.5]);assert(r.walkChildren>=6);
@@ -96,5 +117,18 @@ try{
  assert.deepEqual(r.j4Source.pcm,[[11025,1,2100,true],[22050,1,11635,true],[22050,1,15868,true],[22050,1,9024,true]]);
  assert.deepEqual(r.j4Reaction.contacts, [["k1",181,0,0],["k2",209,0,0],["k3",241,0,0],["k4",278,0,0]]);
  assert.equal(r.j4Reaction.freeze,24);assert.deepEqual(r.j4Reaction.hit.hurtVelocity,{x:-8,y:-13});assert(r.j4Reaction.air&&r.j4Reaction.neverFly);assert.deepEqual(r.j4Reaction.end,[true,"idle",493.20000000000005,"idle"]);
+ console.log(JSON.stringify({j5Source:r.j5Source,j5Reaction:r.j5Reaction,j5Alternate:r.j5Alternate}));
+ assert.equal(r.j5Source.entry[0],316);assert.equal(r.j5Source.entry[1],35+r.j5Source.entry[2]*.5);assert.equal(r.j5Source.entry[3],0);assert.deepEqual(r.j5Source.move,[328,8,4]);assert.equal(r.j5Source.missing,283);
+ assert(r.j5Source.frames&&r.j5Source.childFrames&&r.j5Source.childRetired&&r.j5Source.noActorAttack);
+ assert.deepEqual(r.j5Source.windows,[[2,false],[3,true],[4,true],[5,true],[6,true],[7,false]]);
+ assert(Math.abs(r.j5Source.at.x+r.j5Source.atR.x+r.j5Source.at.width-800)<1e-8);
+ assert.deepEqual(r.j5Source.pcm,[[11025,1,4536,true],[11025,1,8732,true],[22050,1,51350,true]]);
+ assert(r.j5Reaction.hit,"detached #166 must hit actual zero HP receiver");assert.equal(r.j5Reaction.hit.detachedSymbol,166);
+ assert.equal(r.j5Reaction.freeze,24);assert.deepEqual(r.j5Reaction.hit.hurtVelocity,{x:-8,y:-11});
+ assert.deepEqual(r.j5Reaction.contacts,[["k1",181,0,0],["k2",209,0,0],["k3",241,0,0],["k4",278,0,0],["k5",3,0,0]]);
+ assert.equal(r.j5Reaction.actorFrame,321);assert.deepEqual(r.j5Reaction.shotOrigins[0].slice(0,2),[320,2]);assert.equal(r.j5Reaction.shotOrigins.at(-1)[1],17);
+ assert.equal(new Set(r.j5Reaction.shotOrigins.map(r=>r.slice(2).join())).size,1);
+ assert.equal(r.j5Alternate.contact,3);assert(r.j5Alternate.permitted.includes(r.j5Alternate.final[1]));assert.deepEqual(r.j5Alternate.final.slice(2),[true,"idle"]);assert.notEqual(r.j5Alternate.final[1],493.20000000000005);
+ assert(r.j5Reaction.frames.includes(790)&&r.j5Reaction.frames.includes(805)&&r.j5Reaction.frames.includes(814)&&r.j5Reaction.frames.includes(823));assert.deepEqual(r.j5Reaction.end.slice(0,2),[true,"idle"]);assert.deepEqual(r.j5Reaction.end.slice(3),["idle",0]);
  console.log(JSON.stringify({j4Source:r.j4Source,j4Reaction:r.j4Reaction,chainSource:r.chainSource,zeros:r.zeros,trade:r.trade,source:602,introLayers:r.introLayers,guardLayers:r.guardLayers,walkChildren:r.walkChildren,faces:r.faces,sounds:r.sounds,hit:r.hit,sourceAll:r.drewAll}));
 }finally{await b.close();}

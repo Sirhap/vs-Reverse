@@ -4,6 +4,7 @@ const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object
  motion:"8f31aef3ecfc632f558fd8dbb831ce0ae4d481b47a0e960d397e0964ca79ff7b",
  j1:"ff3c39d839ad6e164257fa93a13ff8f402739778e393406408475a0e5d5cba59",
  chain:"72a5eb6e8c4f3033b30bed5b6ea207139eb4c323cfe899f710abdd93d609a016",
+ j5:"fa70b3365ac0e0aeac5404f00071f2fb12b4acfbb6895e30e876ea2a9ebab085",
  j4:"2c74154893f509d84327ac4bbbd165e71bc3a944f5bbf1125f884a20be220dce",
  encounter:"2cc4fb6ee4d7a58b76d2ff39bdf93f7237b23e018f6b7b5669f94d195753394b"});
 const deepFreeze=v=>{if(v&&typeof v==="object"){for(const child of Object.values(v))deepFreeze(child);Object.freeze(v);}return v;};
@@ -15,6 +16,7 @@ async function load(group,{signal}={}){
  try{
   const m=deepFreeze(JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await bytes("manifest.json","application/json",pins[group],64000))));
   if(m.schema!=="sasuke_xz-"+group+"/v1"||m.actor!==602||m.source!=="3ef0a63e67b47b1ed8bfe469c06ecd6959fab589795fc7a99a7d53d502cebb94")throw Error("wrong Susanoo form");
+  if(group==="j5"&&(m.birth?.join()!=="320,166,327,-672"||m.removeAt!==18||Object.keys(m.rows).length!==24||Object.keys(m.detached).length!==19))throw Error("wrong J5 authoring");
   if(group==="j4"&&(m.sharedSounds?.[277]!==73||Object.keys(m.rows).length!==27))throw Error("wrong J4 authoring");
   if(group==="chain"&&(m.sharedSounds?.[207]!==105||Object.keys(m.rows).length!==43))throw Error("wrong source chain authoring");
   for(const [key,p] of Object.entries({actor:m.atlas,...m.faces})){
@@ -43,6 +45,19 @@ async function load(group,{signal}={}){
    sound:f=>owned.has(pack)?sounds.get(f)??null:null,
    voice:role=>owned.has(pack)&&["hurt","hurtFly","die"].includes(role)?sounds.get("voice")??null:null,
    bodyArea:(f,x,y,d)=>box("body",f,x,y,d),attackArea:(f,x,y,d)=>box("hit",f,x,y,d),
+   detachedAttackArea(f,x,y,d){
+    const mtx=owned.has(pack)&&m.detached?.[f]?.hit;if(!mtx||!valid(x,y,d))return null;
+    const left=mtx[4]/20,top=mtx[5]/20,width=mtx[0]*1319/(65536*20),height=mtx[3]*810/(65536*20);
+    return {x:x+(d===1?left:-left-width),y:y+top,width,height};
+   },
+   drawDetached(ctx,f,x,y,d){
+    const row=owned.has(pack)&&m.detached?.[f],image=images.get("actor");if(!row||f>=m.removeAt||!image||!valid(x,y,d))return false;
+    ctx.save();try{ctx.translate(x,y);ctx.scale(d,1);
+    for(const [id,a,b,c,dd,dx,dy] of row.paint){const [sx,sy,w,h,l,t]=m.cells[id];
+     ctx.save();try{ctx.transform(a/65536,b/65536,c/65536,dd/65536,dx/20,dy/20);ctx.drawImage(image,sx,sy,w,h,l,t,w,h);}finally{ctx.restore();}
+    }}finally{ctx.restore();}
+    return true;
+   },
    draw(ctx,f,x,y,d,childTick=0){
     const r=row(f),image=images.get("actor");if(!r||!image||!valid(x,y,d)||!Number.isSafeInteger(childTick)||childTick<0)return false;
     ctx.save();try{ctx.translate(x,y);ctx.scale(d,1);ctx.translate(ox/20,oy/20);ctx.scale(oa/65536,od/65536);
@@ -64,3 +79,4 @@ export const loadOriginalSasukeXzFirstJ=o=>load("j1",o),isOriginalSasukeXzFirstJ
 export const loadOriginalSasukeXzEncounter=o=>load("encounter",o),isOriginalSasukeXzEncounter=p=>owned.get(p)==="encounter";
 export const loadOriginalSasukeXzChain=o=>load("chain",o),isOriginalSasukeXzChain=p=>owned.get(p)==="chain";
 export const loadOriginalSasukeXzJ4=o=>load("j4",o),isOriginalSasukeXzJ4=p=>owned.get(p)==="j4";
+export const loadOriginalSasukeXzJ5=o=>load("j5",o),isOriginalSasukeXzJ5=p=>owned.get(p)==="j5";

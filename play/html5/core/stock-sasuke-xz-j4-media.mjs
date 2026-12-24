@@ -18,5 +18,5 @@ export function createSasukeXzJ4Media(entry,{getSfxGain}={}){
    track.mark({source:507,...hit.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});
    sound.play(29);track.cue(29);track.flash();track.startShake(6,400);
   }
- },draw:track.draw,shine:ctx=>track.shine(ctx,0),shiftY:track.shiftY,witness:()=>({...track.witness(),voiceDecision}),dispose:()=>sound.destroy()});
+ },playFlyVoice(){if(sound.isPlaying(2)||sound.isPlaying(3)||Math.random()>1)return false;sound.play(2);return true;},draw:track.draw,shine:ctx=>track.shine(ctx,0),shiftY:track.shiftY,witness:()=>({...track.witness(),voiceDecision}),dispose:()=>sound.destroy()});
 }

@@ -15,6 +15,7 @@ GROUPS={
  "j1":(set(range(179,192)),{180:105}),
  "chain":({*range(205,226),*range(237,259)},{207:105,239:119,240:73}),
  "j4":(set(range(274,301)),{276:132,277:73}),
+ "j5":(set(range(316,340)),{318:146,320:167}),
  "encounter":({*range(1294,1367),*range(1378,1389),*range(1521,1544),*range(1551,1572)},{1378:39,1388:578,1523:588}),
 }
 NESTED={12:8,25:12,38:4,44:4,553:15,595:4}
@@ -24,6 +25,8 @@ AUDIO={
  260:(11025,9716,1661,"67d24b097435789d2017af8d7d5f742a12afbd8dec6860372cedc1b6e41f039d",None),
  578:(22050,6336,0,"d585e51aa1f54eea0a0f57414835697e29fc83d5a3c3bb2d15f404cf03f0a4fb","3f0e0e00000001"),
  588:(11025,36250,1661,"47d79f1f7d5a23bf4dad7360d7531913ee578f36eebca9bbe01b87a4f724b922",None),
+ 146:(11025,4536,1661,"f4c47fe43c3e2a89c33a863e2493f72b856bbc8f7b8b4504ee24faead2730790",None),
+ 167:(11025,8732,1661,"979b611c97c1d6bd06cf6306c3f34c380f0b86f70ffb3b74a8024fb721a15350",None),
  132:(11025,2100,1661,"d3ee7aa31d4dfd04140cbe731ee9c89903762e2414db44d9af46bc70cd07a53e",None),
  119:(11025,2044,1661,"80ebca88a5b9d369aae9a426ec63e219512ea3036ca51a1de578d56bce66eb54",None),
  73:(11025,4130,1661,"9921dc3bed9749ee0833699fd3db2bab444be494483dd4cbe69ffd78de8a123b",None),
@@ -53,6 +56,8 @@ def export(assets,jar,out,group):
   for depth,(sid,m,name,col) in sorted(layers.items()):
    assert m[1:3]==(0,0)
    if name:
+    if name=="huo":
+     assert group=="j5" and 320<=f<=327 and sid==166 and m==(65536,0,0,65536,327,-672);continue
     assert name in ["AImain","bdmn","k1atm","k2atm","k3atm","k4atm"];assert sid==(6 if name=="AImain" else 5)
     marks[name]=m;continue
    gain,add=col;assert gain[:3]==(256,256,256) and add==(0,0,0,0) and 0<gain[3]<=256
@@ -69,6 +74,21 @@ def export(assets,jar,out,group):
    paint.append([depth,sid,m[0]/65536,m[3]/65536,m[4]/20,m[5]/20,gain[3]/256])
   assert paint and len(paint)<=3
   rows[f]={"paint":paint,"body":marks.get("bdmn"),"hit":marks.get("k1atm") or marks.get("k2atm") or marks.get("k3atm") or marks.get("k4atm"),**({"label":label} if label else {})}
+ detached={}
+ if group=="j5":
+  assert all(not r["hit"] and r["body"]==(21529,0,0,89026,-216,-638) for r in rows.values())
+  # #166 is removed from the actor (FighterAttacker.init), not painted twice.
+  clip=get(39,166);assert W["u16"](clip,2)==19
+  for f,(_,slots) in J["tracked_frames"](W["tags"](clip,4),set(range(1,20))).items():
+   paint=[];hit=None
+   for sid,m,name,col in slots.values():
+    assert col==J["COLOR_IDENTITY"]
+    if name:
+     assert name=="k5atm" and sid==5 and m==(109048,0,0,179524,31,-2218);hit=m
+    else:
+     assert m==(0,-65536,65536,0,-140,342);leaves.add(sid);paint.append([sid,*m])
+   detached[f]=dict(paint=paint,hit=hit)
+  assert [f for f,r in detached.items() if r["hit"]]==[3,4,5,6] and all(not detached[f]["paint"] for f in [15,16,17,18,19])
  if group=="chain":
   assert [f for f,r in rows.items() if r["hit"]]==[209,210,241,242,243]
   assert all(r["body"]==(21529,0,0,89026,-216,-638) for r in rows.values())
@@ -138,7 +158,7 @@ def export(assets,jar,out,group):
    path=out/("ichigo-voice-%d.wav"%i)
    with wave.open(str(path),"wb") as wav:wav.setparams((1,2,22050,0,"NONE","not compressed"));wav.writeframes(pcm)
    audio[i]=dict(path=path.name,id=i,hz=22050,count=count,sha256=W["sha"](path.read_bytes()),source=digest)
- m=dict(schema="sasuke_xz-"+group+"/v1",source=PIN,actor=602,outer=OUTER,rows=rows,children=children,cells=cells,faces=faces,audio=audio,**({"sharedSounds":{207:105}} if group=="chain" else {"sharedSounds":{277:73}} if group=="j4" else {}),atlas=dict(path="actor.png",width=sheet.width,height=sheet.height,sha256=W["sha"](png)))
+ m=dict(schema="sasuke_xz-"+group+"/v1",source=PIN,actor=602,outer=OUTER,rows=rows,children=children,cells=cells,faces=faces,audio=audio,**({"detached":detached,"birth":[320,166,327,-672],"removeAt":18} if group=="j5" else {}),**({"sharedSounds":{207:105}} if group=="chain" else {"sharedSounds":{277:73}} if group=="j4" else {}),atlas=dict(path="actor.png",width=sheet.width,height=sheet.height,sha256=W["sha"](png)))
  b=(json.dumps(m,separators=(",",":"),ensure_ascii=False)+"\n").encode();(out/"manifest.json").write_bytes(b);print(group,W["sha"](b),len(rows),len(cells),len(png))
 if __name__=="__main__":
  p=argparse.ArgumentParser(description=__doc__)
