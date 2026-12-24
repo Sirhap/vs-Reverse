@@ -18,6 +18,10 @@ const profiles=f({
 const seal=s=>{states.add(s);return f(s);},emit=(type,frame,more={})=>f({type,frame,...more}),finish=(s,e)=>f({state:seal(s),receipt:f({sourceFrame:s.frame,events:f(e)})});
 const decay=(v,d)=>Math.sign(v)*Math.max(0,Math.abs(v)-d);
 export const isStockRukiaShikaiUpJ=s=>states.has(s)&&s.phase==="shikai-up-j";
+// F375 grants five actions; endAct F383 revokes them simultaneously.
+export function ownsStockRukiaShikaiUpJGrant(s,grant){
+ return isStockRukiaShikaiUpJ(s)&&s.frame>=375&&s.frame<383&&["superBisha","upperBisha","upU","groundU","downJ"].includes(grant);
+}
 export const isStockRukiaShikaiUpJReturn=s=>states.has(s)&&s.phase==="return";
 export function readStockRukiaShikaiUpJBody(s){
  if(!isStockRukiaShikaiUpJ(s)||!s.bodyWarm)return null;

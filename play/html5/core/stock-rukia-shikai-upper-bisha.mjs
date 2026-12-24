@@ -1,3 +1,4 @@
+import {ownsStockRukiaShikaiUpJGrant} from "./stock-rukia-shikai-up-j.mjs";
 import {ownsStockRukiaShikaiDownJGrant} from "./stock-rukia-shikai-down-j.mjs";
 import {ownsStockRukiaShikaiDashBisha} from "./stock-rukia-dash.mjs";
 // #952 original W+I (上必杀), distinct from ground and super bisha.
@@ -32,12 +33,12 @@ function animate(s,e){
 }
 export function pollStockRukiaShikaiUpperBisha(a,held={},opts={}){
  const {enabled=true,animation=false,constrainedX,speedPlus=.5,qi}=opts;
- const fromDash=ownsStockRukiaShikaiDashBisha(a),fromDownJ=ownsStockRukiaShikaiDownJGrant(a,"upperBisha");
- if(!fromDash&&!fromDownJ&&(!isStockRukiaShikaiHost(a)||!["idle","walk"].includes(a.phase))||a.casterOnly||a.y!==stage.playerBottom||!enabled||held.super!==true||held.up!==true||
+ const fromDash=ownsStockRukiaShikaiDashBisha(a),fromDownJ=ownsStockRukiaShikaiDownJGrant(a,"upperBisha"),fromUpJ=ownsStockRukiaShikaiUpJGrant(a,"upperBisha");
+ if(!fromDash&&!fromDownJ&&!fromUpJ&&(!isStockRukiaShikaiHost(a)||!["idle","walk"].includes(a.phase))||a.casterOnly||a.y!==stage.playerBottom||!enabled||held.super!==true||held.up!==true||
   ["down","jump","attack","skill","dash","assist"].some(k=>held[k])||!Number.isFinite(qi)||qi<100||qi>300||!Number.isFinite(constrainedX??a.x)||!Number.isFinite(speedPlus)||speedPlus<=0)return null;
  const s={...a,x:(constrainedX??a.x)+(a.vecX+a.vec2X)*speedPlus,vec2X:decay(a.vec2X,.9*speedPlus/.5),vecX:0,vecY:0,dampingX:0,
   cross:false,allowBeHit:true,canBeHit:true,isApplyG:true,childFrame:null,phase:"shikai-upper-bisha",pose:"shikai-upper-bisha",frame:682,actionLabel:"上必杀",actionState:12,bodyWarm:false,idleChildFrame:null,steel:false,superSteel:false,qi:qi-100};
- const e=[ev("shikai-upper-bisha-request",682,{qiBefore:qi,qiAfter:s.qi,...(fromDash||fromDownJ?{from:fromDash?"shikai-dash":"shikai-down-j",grantFrame:a.frame}:{})})];if(animation)animate(s,e);return finish(s,e);
+ const e=[ev("shikai-upper-bisha-request",682,{qiBefore:qi,qiAfter:s.qi,...(fromDash||fromDownJ||fromUpJ?{from:fromDash?"shikai-dash":fromDownJ?"shikai-down-j":"shikai-up-j",grantFrame:a.frame}:{})})];if(animation)animate(s,e);return finish(s,e);
 }
 export function stepStockRukiaShikaiUpperBisha(a,{animation=false,constrainedX,speedPlus=.5,worldRan=true}={}){
  if(!isStockRukiaShikaiUpperBisha(a))throw TypeError("Expected signed transformed upper I");

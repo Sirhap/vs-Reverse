@@ -1,3 +1,4 @@
+import {ownsStockRukiaShikaiUpJGrant} from "./stock-rukia-shikai-up-j.mjs";
 // Original transformed #952 neutral 招1 and detached #586 projectile.
 // The signed action's F407 receipt is the only projectile birth.
 import {takeStockRukiaShikaiAirUBirth} from "./stock-rukia-shikai-jump.mjs";
@@ -42,14 +43,14 @@ function animate(s,events){
 export function pollStockRukiaShikaiGroundU(a,held={},opts={}){
  const {enabled=true,animation=false,constrainedX,speedPlus=.5}=opts;
  const stand=isStockRukiaShikaiHost(a)&&["idle","walk"].includes(a.phase)&&!a.casterOnly;
- const chain=isStockRukiaShikaiJ1(a)&&a.actionGrants.zhao1==="招1";
- if(!enabled||!stand&&!chain||a.y!==stage.playerBottom||held.skill!==true||
+ const chain=isStockRukiaShikaiJ1(a)&&a.actionGrants.zhao1==="招1",fromUpJ=ownsStockRukiaShikaiUpJGrant(a,"groundU");
+ if(!enabled||!stand&&!chain&&!fromUpJ||a.y!==stage.playerBottom||held.skill!==true||
   ["left","right","up","down","jump","attack","dash","super","assist"].some(k=>held[k])||
   !Number.isFinite(constrainedX??a.x)||!Number.isFinite(speedPlus)||speedPlus<=0)return null;
  const s={...a,x:(constrainedX??a.x)+(a.vecX+a.vec2X)*speedPlus,vec2X:decay(a.vec2X,.9*speedPlus/.5),
   vecX:0,vecY:0,dampingX:0,phase:"shikai-u",pose:"shikai-u",frame:399,actionLabel:"招1",actionState:11,bodyWarm:false,
   actionGrants:empty,idleChildFrame:null};
- const events=[emit("shikai-u-request",399,{grantFrame:a.frame,fromSwordGrant:chain})];if(animation)animate(s,events);return finish(s,events);
+ const events=[emit("shikai-u-request",399,{grantFrame:a.frame,fromSwordGrant:chain,...(fromUpJ?{from:"shikai-up-j"}:{})})];if(animation)animate(s,events);return finish(s,events);
 }
 export function stepStockRukiaShikaiGroundU(a,{animation=false,constrainedX,speedPlus=.5,worldRan=true}={}){
  if(!isStockRukiaShikaiGroundU(a))throw TypeError("Expected signed #952 neutral U");

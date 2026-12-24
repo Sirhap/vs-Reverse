@@ -1,3 +1,8 @@
+import {pollStockRukiaShikaiDownJ} from "../core/stock-rukia-shikai-down-j.mjs";
+import {pollStockRukiaShikaiUpU} from "../core/stock-rukia-shikai-up-u.mjs";
+import {pollStockRukiaShikaiGroundU} from "../core/stock-rukia-shikai-ground-u.mjs";
+import {pollStockRukiaShikaiUpperBisha} from "../core/stock-rukia-shikai-upper-bisha.mjs";
+import {pollStockRukiaShikaiSuperBisha} from "../core/stock-rukia-shikai-super-bisha.mjs";
 import test from "node:test";import assert from "node:assert/strict";
 import {createStockRukiaWalk} from "../core/stock-rukia-walk.mjs";
 import {pollStockRukiaWanKai,stepStockRukiaWanKai} from "../core/stock-rukia-wankai.mjs";
@@ -42,4 +47,19 @@ test("F361 source wall override and 300ms world slow clock",()=>{
  assert.deepEqual(seq.map(x=>x.slowLeft),Array.from({length:18},(_,i)=>17-i));
  assert(seq.slice(0,17).every(x=>x.speedPlus===.5/1.5&&x.cameraTween===3));assert.equal(seq[17].speedPlus,.5);assert.equal(seq[17].cameraTween,2);
  assert.throws(()=>c.trigger(123));
+});
+
+test("original W+J source F375–382 admits five signed cancels, F383 revokes all and low qi never spends",()=>{
+ for(const facing of [-1,1]){
+  const target={x:400+150*facing,y:570};let a=pollStockRukiaShikaiUpJ(host(facing),{up:true,attack:true},{target}).state;
+  const polls=[[pollStockRukiaShikaiSuperBisha,{down:true,super:true},{qi:300},798],[pollStockRukiaShikaiUpperBisha,{up:true,super:true},{qi:100},682],[pollStockRukiaShikaiUpU,{up:true,skill:true},{},492],[pollStockRukiaShikaiGroundU,{skill:true},{},399],[pollStockRukiaShikaiDownJ,{down:true,attack:true},{},292]];
+  while(a.phase==="shikai-up-j"){
+   for(const [poll,keys,opts,start] of polls){
+    const admissible=a.frame>=375&&a.frame<383,q=poll(a,keys,opts);assert.equal(!!q,admissible);assert(!poll({...a},keys,opts));
+    if(q){assert.equal(q.state.frame,start);assert.equal(q.receipt.events[0].from,"shikai-up-j");assert.equal(q.receipt.events[0].grantFrame,a.frame);assert.equal(q.state.facing,-facing);}
+   }
+   assert(!pollStockRukiaShikaiUpperBisha(a,{up:true,super:true},{qi:99}));assert(!pollStockRukiaShikaiSuperBisha(a,{down:true,super:true},{qi:299}));
+   a=stepStockRukiaShikaiUpJ(a,{animation:true,target}).state;
+  }
+ }
 });
