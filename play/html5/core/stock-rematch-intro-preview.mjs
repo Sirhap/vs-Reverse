@@ -337,7 +337,9 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
         const buff=assist?.buff;
         const unassisted=!assist?.visible&&!assist?.attacking&&!otherAssist?.visible&&!otherAssist?.child?.active&&
           !(buff?.ownerId==="p1"&&!buff.finished&&buff.remaining>0&&buff.attackRate!==1);
-        cpu.afterWorld(battle,previous,cpuEnabled,unassisted,Boolean(zhaoReady&&unassisted&&zhaoReady(battle.p1)));
+        const opposing=kon?.witness();
+        cpu.afterWorld(battle,previous,cpuEnabled,unassisted,Boolean(zhaoReady&&unassisted&&zhaoReady(battle.p1)),
+          initialCpu&&garra?{opposingActive:!!(opposing?.visible||opposing?.attacking||battle.ichigoGroundShots?.some(s=>s.phase!=="removed")),fzqi:garra.witness().fzqi}:null);
       }
       if(zhao3&&battle.tick!==previous.tick&&battle.p1.zhao3Events?.some(e=>e.type==="victim-voice"))
         zhao3.audio.play(2);

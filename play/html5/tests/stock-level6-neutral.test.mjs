@@ -46,3 +46,21 @@ test("a real standing attack range is usable, but a competing dash or catch fail
   assert.equal(attack.commands.attack,true);
   assert.equal(trace(0,14,{target:{...target,state:20}}),null);
 });
+
+test("Level6 Garra request: state20 .5/10 exact boundary, no neutral or other target promotion",()=>{
+  const guarded={...target,state:20,pose:"guard"};
+  const f={...fixture,ordinaryGuardTarget:true,ordinaryAssist:true};
+  const r=tape(14);r[9]=.04999;
+  const accepted=trace(0,14,{target:guarded,fixture:f,tape:r});
+  assert.deepEqual(accepted.draws[9],{id:"assist",threshold:.5,value:r[9],passed:true});
+  assert.equal(accepted.commands.assist,true);
+  r[9]=.05;
+  const rejected=trace(0,14,{target:guarded,fixture:f,tape:r});
+  assert.equal(rejected.draws[9].passed,false);assert(!rejected.commands.assist);
+  r[9]=0;
+  assert(!trace(0,14,{fixture:f,tape:r}).commands.assist);
+  assert.equal(trace(0,14,{target:guarded,fixture:{...f,otherTargets:1},tape:r}),null);
+  r[7]=0;
+  const competing=trace(0,14,{target:guarded,fixture:f,tape:r});
+  assert.equal(competing.boundary,"assist-followup:catch1");assert.deepEqual(competing.commands,{left:false,right:false,attack:false,assist:true});
+});

@@ -79,7 +79,7 @@ function samplePressure({target,cpu,moveFrame,held,rng,groundU=false}){
     commands:admit?Object.freeze({left,right,attack:false,down:true}):idle};
 }
 
-export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pressureGuard=false,groundedJump=false,meleeEvidence=false,guardTarget=false,groundUGuard=false,groundUGuardBreak=false,groundUGuardZeroHpBreak=false,groundUGuardLethal=false}={}){
+export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pressureGuard=false,groundedJump=false,meleeEvidence=false,guardTarget=false,groundUGuard=false,groundUGuardBreak=false,groundUGuardZeroHpBreak=false,groundUGuardLethal=false,ordinaryAssist=false}={}){
   let moveFrame=0,commands=idle,commandsUsed=idle,lastDecision=null,contacts=0,phase="waiting";
   let held=false,roundSeen=null;
   // Both proofs can share this controller. The pressure branch below owns
@@ -102,7 +102,7 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
       commandsUsed=commands;
       return commandsUsed;
     },
-    afterWorld(state,previous,enabled,groundUUnassisted=true,terminalReady=false){
+    afterWorld(state,previous,enabled,groundUUnassisted=true,terminalReady=false,assistContext=null){
       const ran=enabled&&state.phase==="battle"&&state.tick>previous.tick;
       if(ran&&state.contacts.some(c=>c.attacker==="p2"&&c.target==="p1"&&c.id==="k1"))contacts++;
       if(!ran||state.freeze>0){reset();return;}
@@ -167,6 +167,15 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
         a.guardProfile===ICHIGO_GUARD_PROFILE&&guarded(a)&&a.frame===ICHIGO_GUARD_PROFILE.hold&&
         a.defenseActive===true&&a.canBeHit===true&&a.hitGap===0&&a.grounded===true&&
         a.y===570&&b.y===a.y&&a.renderX===a.x&&Number.isFinite(a.x)&&!a.isTouchSide&&!b.isTouchSide;
+      // The existing neutral oracle does not model the extra opposing
+      // Assister/Bullet draws in updateDefenseAI. Never reuse its no-target
+      // guard request while such an opposing object is published.
+      if(ordinaryAssist&&warmGuardTarget&&assistContext?.opposingActive===true){
+        commands=idle;phase="unsupported-decision";
+        lastDecision=Object.freeze({tick:state.outerTick,boundary:"additional-opposing-target",commands,
+          assist:Object.freeze({boundary:"additional-opposing-target",requested:false})});
+        return;
+      }
       // Native F10 entry can precede the animator's body-cache update. Carry
       // only the previous source pursuit through that one world, never resample.
       const coldWalkEntry=(airborneTarget&&phase==="higher-target"||warmGuardTarget&&phase==="guard-target")&&
@@ -195,7 +204,8 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
       const sampled=traceStockLevel6Neutral({cpu:actor(b),target:actor(a),moveFrame,rng,
         fixture:{level:6,otherTargets:0,defenseWasHeld:false,targetCanBeHit:true,exactAuthoredGeometry:true,
           inRange,breaksDefense,ordinaryZhao3:narutoZhao3&&state.mode===22&&!airborneTarget&&!warmGuardTarget&&
-            !a.isTouchSide&&!b.isTouchSide&&(a.hp>90||terminalReady===true&&(a.hp>0||isZeroHpGuardSurvivor(a)))&&b.hp>50&&groundUUnassisted,ordinaryJumpTarget:airborneTarget,ordinaryGuardTarget:warmGuardTarget}});
+            !a.isTouchSide&&!b.isTouchSide&&(a.hp>90||terminalReady===true&&(a.hp>0||isZeroHpGuardSurvivor(a)))&&b.hp>50&&groundUUnassisted,ordinaryJumpTarget:airborneTarget,ordinaryGuardTarget:warmGuardTarget,
+          ordinaryAssist:ordinaryAssist&&assistContext?.opposingActive===false&&Number.isFinite(assistContext.fzqi)}});
       // Against an ordinary airborne target, keep the source pursuit and K.
       // An earlier J candidate still prevents both without substituting a hit.
       commands=airborneTarget&&sampled?.commands?.attack?idle:sampled?.commands??idle;
@@ -206,8 +216,12 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
       const attackDraw=(meleeEvidence||warmGuardTarget)&&state.mode===22&&!airborneTarget?sampled?.draws.find(d=>d.id==="attack"):null;
       const attack=attackDraw?Object.freeze({inRange:inRange.attack,rollPassed:attackDraw.passed,
         threshold:attackDraw.threshold,value:attackDraw.value,accepted:commands.attack===true}):null;
+      const assistDraw=ordinaryAssist&&assistContext?.opposingActive===false?sampled?.draws.find(d=>d.id==="assist"):null;
+      const assist=assistDraw?Object.freeze({threshold:assistDraw.threshold,value:assistDraw.value,passed:assistDraw.passed,
+        requested:commands.assist===true,fzqi:assistContext.fzqi,meterReady:assistContext.fzqi>=100}):
+        ordinaryAssist&&assistContext?.opposingActive===true?Object.freeze({boundary:"additional-opposing-target",requested:false}):null;
       lastDecision=sampled?Object.freeze({tick:state.outerTick,boundary:sampled.boundary,commands,
-        ...(jump?{jump}:{}),...(attack?{attack}:{})}):null;
+        ...(jump?{jump}:{}),...(attack?{attack}:{}),...(assist?{assist}:{})}):null;
       if(sampled)moveFrame=sampled.nextMoveFrame;
     },
     read:()=>Object.freeze({scope:"bounded-live-neutral",phase,commandsUsed,contacts,lastDecision,

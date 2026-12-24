@@ -1676,9 +1676,17 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
             import("./core/original-garra-effects.mjs"),import("./core/original-garra-hit-audio.mjs"),
           ]):null;
           const stagedKon=cpuPlayerKon?await import("./core/local-stock-kon-runtime.mjs"):null;
-          const stagedGarra=prepareLocal?await Promise.all([import("./core/local-stock-kon-runtime.mjs"),import("./core/local-stock-garra-runtime.mjs"),
+          const stagedGarra=prepareLocal||cpuPlayerKon?await Promise.all([import("./core/local-stock-kon-runtime.mjs"),import("./core/local-stock-garra-runtime.mjs"),
             import("./core/stock-garra-hit-audio.mjs"),import("./core/original-garra-effects.mjs"),
             import("./core/original-kon-effects.mjs")]):null;
+          const makeOrdinaryGarra=g=>{
+            const [,garra,hitAudio,fx,common]=stagedGarra;
+            return garra.createLocalStockGarraRuntime({art:g.actor,audioPack:g.audio,getSfxGain,independent:true,
+              hitAudio:hitAudio.createStockGarraHitAudio(g.hitAudio,{getSfxGain}),visual:{read(kind,age){
+                return kind==="flash"?common.readOriginalKonEffectFrame(g.common,"flash",age):
+                  fx.readOriginalGarraEffectFrame(g.effects,kind==="portal"?"naruto-portal":"hit-type5",age);
+              }}});
+          };
           const stagedAssists=params.get("rematch-assists")==="original"?await Promise.all([
             import("./core/local-stock-kon-runtime.mjs"),import("./core/local-stock-garra-runtime.mjs"),
             import("./core/stock-garra-hit-audio.mjs"),import("./core/original-garra-effects.mjs"),import("./core/original-kon-effects.mjs"),
@@ -1796,7 +1804,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
                 }
                 if(initialArcade)play.cpuController=arcadeLevel1.createArcadeLevelOneFirstContact();
                 if(initialCpu&&cpuFlowApi)play.cpuTrial=cpuFlowApi.createStockCpuOpeningTrial();
-                if(initialCpu&&cpuContinuousApi)play.cpuController=cpuContinuousApi.createStockCpuLiveNeutral({narutoZhao3:!!zhao3Pack,guardTarget:!!ichigoGuard,groundedJump:cpuGroundedJump,groundUGuard:play.ichigoGroundU?.guardContact===true,groundUGuardBreak:play.ichigoGroundU?.guardBreak===true,groundUGuardZeroHpBreak:play.ichigoGroundU?.guardZeroHpBreak===true,groundUGuardLethal:play.ichigoGroundU?.guardChipKo===true});
+                if(initialCpu&&cpuContinuousApi)play.cpuController=cpuContinuousApi.createStockCpuLiveNeutral({narutoZhao3:!!zhao3Pack,guardTarget:!!ichigoGuard,ordinaryAssist:!!stagedGarra&&!!ichigoGuard,groundedJump:cpuGroundedJump,groundUGuard:play.ichigoGroundU?.guardContact===true,groundUGuardBreak:play.ichigoGroundU?.guardBreak===true,groundUGuardZeroHpBreak:play.ichigoGroundU?.guardZeroHpBreak===true,groundUGuardLethal:play.ichigoGroundU?.guardChipKo===true});
                 if(fightKo){
                   const controller=fightKo.api.createLocalKoRuntime({...fightKo,getsuga:play.ichigoGroundU?.guardChipKo===true?play.ichigoGroundU:null});
                   play.ko={...controller,drawShine:()=>controller.drawShine(ctx),drawCard:()=>controller.drawCard(ctx)};
@@ -1857,18 +1865,19 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
                 }
                 if(initialCpu&&stagedKon){
                   const k=handoff.resources.kon;
-                  play.assistants={konRuntime:stagedKon.createLocalStockKonRuntime(k.actor,k.audio,k.effects,
-                    {guard:true,power:true,buffPack:k.buff,getSfxGain,leftRoof:prepareCpu})};
+                  const konRuntime=stagedKon.createLocalStockKonRuntime(k.actor,k.audio,k.effects,
+                    {guard:true,power:true,buffPack:k.buff,getSfxGain,leftRoof:prepareCpu,independent:!!stagedGarra});
+                  play.assistants={konRuntime};
+                  if(stagedGarra){
+                    const garraRuntime=makeOrdinaryGarra(handoff.resources.garra);
+                    play.assistants={independent:true,konRuntime,garraRuntime,drawShine:()=>garraRuntime.drawShines(ctx)};
+                  }
                   play.assistGaugeOnly=true;
                 }else if((initialLocal||postLocalSeries)&&stagedGarra){
-                  const [kon,garra,hitAudio,fx,common]=stagedGarra,{kon:k,garra:g}=handoff.resources;
+                  const [kon]=stagedGarra,{kon:k,garra:g}=handoff.resources;
                   const konRuntime=kon.createLocalStockKonRuntime(k.actor,k.audio,k.effects,
                     {guard:true,power:true,buffPack:k.buff,getSfxGain,independent:true});
-                  const garraRuntime=garra.createLocalStockGarraRuntime({art:g.actor,audioPack:g.audio,getSfxGain,independent:true,
-                    hitAudio:hitAudio.createStockGarraHitAudio(g.hitAudio,{getSfxGain}),visual:{read(kind,age){
-                      return kind==="flash"?common.readOriginalKonEffectFrame(g.common,"flash",age):
-                        fx.readOriginalGarraEffectFrame(g.effects,kind==="portal"?"naruto-portal":"hit-type5",age);
-                    }}});
+                  const garraRuntime=makeOrdinaryGarra(g);
                   play.assistants={independent:true,konRuntime,garraRuntime,drawShine:()=>garraRuntime.drawShines(ctx)};
                 }else if(primary&&stagedAssists){
                   const [kon,garra,hitAudio,fx,common]=stagedAssists;

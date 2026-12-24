@@ -1,0 +1,164 @@
+// No diagnostic switches, forced RNG, CPU keys or injected battle state.
+import assert from "node:assert/strict";
+import {writeFile} from "node:fs/promises";
+import {withDefaultCpuFight} from "./helpers/default-cpu-fight.mjs";
+
+const overlap=process.env.BVN_CPU_GARRA_OVERLAP==="1",exit=process.env.BVN_CPU_GARRA_EXIT==="1",missing=process.env.BVN_CPU_GARRA_MISSING;
+const required={actor:"garra-assist/actor.png",child:"garra-assist/attacker.png",audio:"garra-audio/garra-root-43.wav",hit:"garra-hit-audio/garra-type5-hit.wav"};
+if(missing)assert(Object.hasOwn(required,missing));
+let blocked=0;
+await withDefaultCpuFight(async({p,errors,until:untilScene})=>{
+  const ev=(r,who,type)=>r[who]?.events?.find(e=>e.type===type);
+  let after=-1,seen=[];
+  async function advance(ms=33){
+    await p.clock.runFor(ms);
+    const rows=await p.evaluate(t=>window.bvnLocalDuelEvidence.rows.filter(r=>r.stage==="active"&&r.tick>t),after);
+    if(rows.length){seen.push(...rows);after=rows.at(-1).tick;}
+    assert.deepEqual(errors,[]);
+    return seen.at(-1);
+  }
+  async function until(fn,label,limit=500){
+    for(let i=0;i<limit;i++){await advance();const r=seen.find(fn);if(r)return r;}
+    throw Error(label+": "+JSON.stringify(seen.at(-1)).slice(-2400));
+  }
+  assert(await p.locator('#local-duel-controls [data-key="KeyO"]').isVisible());
+  assert(await p.locator('#local-duel-controls [data-key="Numpad6"]').isHidden());
+  await advance(70);
+  await until(r=>r.cpu?.lastDecision?.assist?.threshold===0,"Native neutral must not request assistance",100);
+  // Sustain the native ground S; restart the physical stance farther away if
+  // the CPU approaches into a competing catch/ordinary-contact cohort.
+  async function guardRequest(predicate,label,limit=650){
+    let holding=false;
+    try{
+      for(let i=0;i<limit;i++){
+        const found=seen.find(predicate);if(found)return found;
+        if(!holding){await p.keyboard.down("s");holding=true;}
+        await advance(33);
+        const last=seen.at(-1),matched=seen.find(predicate);
+        if(matched)return matched;
+        // A distinct source guard trial after close combat or a low energy
+        // interval, without moving an actor by modifying the model.
+        if(i%5===4&&last&&!last.garra?.visible&&last.p1.hp>50&&Math.abs(last.p2.x-last.p1.x)<80){
+          await p.keyboard.up("s");holding=false;
+          const axis=last.p2.x>last.p1.x?"a":"d";
+          await p.keyboard.down(axis);await advance(310);await p.keyboard.up(axis);
+          await advance(70);
+        }
+      }
+    }finally{if(holding)await p.keyboard.up("s");}
+    const decisions=seen.filter(r=>r.cpu?.lastDecision?.tick===r.tick&&r.cpu.lastDecision.assist);
+    throw Error(label+": "+JSON.stringify({last:seen.at(-1)?.tick,guardDecisions:decisions.filter(r=>r.cpu.lastDecision.assist.threshold===.5).length,
+      passed:decisions.filter(r=>r.cpu.lastDecision.assist.passed).length,
+      requested:decisions.filter(r=>r.cpu.lastDecision.assist.requested).map(r=>[r.tick,r.cpu.lastDecision.assist.fzqi]),
+      positions:seen.slice(-5).map(r=>[r.p1.x,r.p2.x,r.p1.hp,r.garra?.fzqi])}));
+  }
+  const summon=await guardRequest(r=>!!ev(r,"garra","garra-summon"),"No native CPU Garra summon");
+  const decision=seen.filter(r=>r.tick<=summon.tick&&r.cpu?.lastDecision?.assist?.requested&&r.cpu.lastDecision.assist.meterReady).at(-1);
+  assert(decision,"Assistance did not originate in native decision controller");
+  const d=decision.cpu.lastDecision.assist;
+  assert.equal(d.threshold,.5);assert(d.value<.05&&d.passed&&d.fzqi>=100);
+  assert.deepEqual([ev(summon,"garra","garra-summon").owner,ev(summon,"garra","garra-summon").fzqiBefore,ev(summon,"garra","garra-summon").fzqiAfter],["p2",100,0]);
+  assert(summon.garra.fzqi<=.2&&summon.p1.guarding);
+  const firstTick=summon.tick;
+  if(exit){
+    const read=()=>p.evaluate(()=>{const e=window.bvnLocalDuelEvidence;return {pause:e.pause,tick:e.rows.at(-1).tick,returned:e.returnedToTitle};});
+    const wait=async(fn,label)=>{for(let i=0;i<160;i++){const e=await read();if(fn(e))return e;await p.clock.runFor(25);}throw Error(label);};
+    const tap=async(row)=>{assert(row);const b=await p.locator("#duel").boundingBox();assert(b);
+      await p.touchscreen.tap(b.x+(row.x+row.width/2)*b.width/800,b.y+(row.y+row.height/2)*b.height/600);await p.clock.runFor(110);};
+    const row=(e,key)=>(e.pause.confirm??e.pause.paint).rows.find(r=>r.key===key||r.action===key);
+    await p.keyboard.down("Escape");await p.clock.runFor(60);await p.keyboard.up("Escape");await p.clock.runFor(70);
+    const paused=await wait(e=>e.pause.open&&e.pause.paint?.view==="pause","Active CPU assist pause");
+    await tap(row(paused,"game-title"));await tap(row(await read(),"game-title"));
+    await wait(e=>e.pause.titleConfirmOpen&&e.pause.confirm?.rows?.length,"Title confirmation");await p.clock.runFor(250);
+    await tap(row(await read(),"yes"));await tap(row(await read(),"yes"));
+    await untilScene(s=>s.menu?.titleInput,"Ordinary title returned");
+    const retired=await read();assert(retired.returned);
+    const count=await p.evaluate(()=>window.__cpuGarraProof.cues.length);await p.clock.runFor(3500);
+    assert.equal((await read()).tick,retired.tick);assert.equal(await p.evaluate(()=>window.__cpuGarraProof.cues.length),count);
+    assert(await p.locator("#local-duel-controls").isHidden());
+    assert.deepEqual(errors,[]);console.log(JSON.stringify({mode:22,activeCpuGarra:true,returned:true,oldTickStopped:true,noOldAudio:true}));return;
+  }
+  if(overlap){
+    // CPU has already requested Garra with no active opponent assist.
+    // The human can now independently summon Kon while that Garra exists;
+    // this does not assume the unported CPU extra-target defense draws.
+    await p.keyboard.down("o");
+    const kon=await until(r=>r.tick>firstTick&&ev(r,"kon","kon-summon"),"Physical P1 Kon was denied by active CPU Garra");
+    await p.keyboard.up("o");
+    assert(kon.kon.visible&&kon.garra.visible);
+    assert.deepEqual([ev(kon,"kon","kon-summon").owner,ev(kon,"kon","kon-summon").fzqiBefore,ev(kon,"kon","kon-summon").fzqiAfter],["p1",100,0]);
+    const both=await until(r=>r.tick>=kon.tick&&r.kon.visible&&r.garra.visible&&r.kon.frame>3,"No active shared field");
+    if(process.env.BVN_CPU_GARRA_SHOT)await writeFile(process.env.BVN_CPU_GARRA_SHOT,await p.screenshot(),{flag:"wx"});
+    const gone=await until(r=>r.tick>both.tick&&!r.kon.visible&&!r.garra.visible,"Both original roots did not retire");
+    assert(seen.some(r=>r.tick>=both.tick&&!r.garra.visible&&r.kon.visible||r.tick>=both.tick&&r.garra.visible&&!r.kon.visible));
+    assert(seen.some(r=>r.tick>=both.tick&&r.kon.buff?.attackRate===1.3));
+    const proof=await p.evaluate(()=>window.__cpuGarraProof);
+    assert(proof.cells.some(c=>c.startsWith("187/"))&&proof.cells.some(c=>c.startsWith("62/")));
+    assert(proof.cues.some(c=>c[0]===62&&c[1]==="running")&&proof.cues.some(c=>c[0]===27&&c[1]==="running"));
+    assert(!seen.some(r=>r.p2HumanInput));
+    console.log(JSON.stringify({mode:22,realCpu:true,defaultEntry:true,cpuThenPhysicalP1:true,bothVisible:true,
+      konRemoved:gone.kon.frame,garraRemoved:gone.garra.frame,drawnCells:proof.cells.length}));return;
+  }
+  const dark=await until(r=>r.tick>=firstTick&&r.garra.frame===16&&r.garra.paused,"Garra source F16");
+  const resume=await until(r=>r.tick>dark.tick&&r.garra.frame===38&&!r.garra.paused,"Garra source F38");
+  // P1's guard is released as soon as CPU's own summon is observed.
+  // If CPU starts too close, move P1 back before the source target-lock F44.
+  const last=seen.at(-1);
+  if(Math.abs(last.p2.x-last.p1.x)<90){
+    const axis=last.p2.x>last.p1.x?"a":"d";
+    await p.keyboard.down(axis);await advance(100);await p.keyboard.up(axis);
+  }
+  const spawn=await until(r=>r.tick>resume.tick&&ev(r,"garra","garra-detach"),"Garra source F44 detachment");
+  const child=ev(spawn,"garra","garra-detach");assert.equal(child.ownerId,"p2");assert.equal(child.frame,44);
+  const hit=await until(r=>r.tick>=spawn.tick&&r.contacts.some(c=>c.attacker==="garra"),"No actual detached CPU Garra contact");
+  const h=hit.contacts.find(c=>c.attacker==="garra");assert.equal(h.hitType,5);assert.equal(h.hpBefore-h.hpAfter,50);assert([7,8,9].includes(h.sourceFrame));
+  if(process.env.BVN_CPU_GARRA_SHOT)await writeFile(process.env.BVN_CPU_GARRA_SHOT,await p.screenshot(),{flag:"wx"});
+  const done=await until(r=>r.tick>hit.tick&&r.garra.frame===84&&!r.garra.visible,"Garra F84 removal");
+  assert(seen.some(r=>r.tick>hit.tick&&r.garra.child?.frame===30&&!r.garra.child.visible));
+  assert(done.garra.fzqi<100);
+  const proof=await p.evaluate(()=>window.__cpuGarraProof);
+  assert(proof.cells.includes("62/1/1/34/54")&&proof.cells.includes("108/1/296/80/93"));
+  assert.deepEqual(proof.cues,[10,8,27,53,6,10].map(id=>[id,"running"]));
+  // Repeat a genuine guard request while the gauge is depleted. The AI draw
+  // still occurs; it is the fighter's own FZ gate, not the RNG, that denies it.
+  const low=await guardRequest(r=>r.tick>done.tick&&r.cpu?.lastDecision?.tick===r.tick&&r.cpu.lastDecision.assist?.requested&&r.cpu.lastDecision.assist.fzqi<100,"No depleted CPU request");
+  await advance(50);
+  const refused=seen.find(r=>r.tick>low.tick&&r.p2.o);assert(refused);
+  assert(refused.garra.fzqi>=low.cpu.lastDecision.assist.fzqi&&refused.garra.fzqi<100);
+  assert(!seen.some(r=>r.tick>done.tick&&ev(r,"garra","garra-summon")));
+  // P1 physical Kon input independent of CPU AI and gauge, no P2 human control.
+  await p.keyboard.down("o");
+  const kon=await until(r=>r.tick>low.tick&&ev(r,"kon","kon-summon"),"P1 normal selected Kon did not summon");
+  await p.keyboard.up("o");
+  assert.deepEqual([ev(kon,"kon","kon-summon").owner,ev(kon,"kon","kon-summon").fzqiBefore,ev(kon,"kon","kon-summon").fzqiAfter],["p1",100,0]);
+  assert(seen.every(r=>!r.p2HumanInput));
+  assert.deepEqual(errors,[]);
+  console.log(JSON.stringify({mode:22,defaultEntry:true,realCpu:true,guardThreshold:d.threshold,roll:d.value,fullMeter:d.fzqi,
+    hitFrame:h.sourceFrame,damage:h.hpBefore-h.hpAfter,childRemoved:30,rootRemoved:84,lowMeter:low.cpu.lastDecision.assist.fzqi,rejectedLow:true,playerKon:true,noP2Human:true}));
+},{
+  configurePage:async({p,context})=>{
+    if(missing)await context.route("**/assets/"+required[missing],r=>{blocked++;return r.abort();});
+    await p.addInitScript(()=>{
+      const cells=new Set(),cues=[],draw=CanvasRenderingContext2D.prototype.drawImage,start=AudioBufferSourceNode.prototype.start;
+      CanvasRenderingContext2D.prototype.drawImage=function(image,...a){
+        const result=Reflect.apply(draw,this,[image,...a]);
+        if(this.canvas.id==="duel"&&a.length===8&&((image.width===62&&image.height===1513)||(image.width===108&&image.height===802)||(image.width===187&&image.height===1989)))
+          cells.add([image.width,...a.slice(0,4)].join("/"));
+        return result;
+      };
+      AudioBufferSourceNode.prototype.start=function(...a){
+        const b=this.buffer,id=b?.numberOfChannels===1?({"22050:8992":10,"11025:13248":8,"22050:11520":27,"11025:4130":53,"11025:9216":6,"22050:35210":62,"22050:17952":37})[b.sampleRate+":"+b.length]:null;
+        if(id)cues.push([id,this.context.state]);return Reflect.apply(start,this,a);
+      };
+      Object.defineProperty(window,"__cpuGarraProof",{get:()=>({cells:[...cells],cues:cues.slice()})});
+    });
+  },
+  expectLoadingFailure:missing?async({p,state,until,errors})=>{
+    const rejected=await until(s=>s.board?.loading?.phase==="failed","Garra missing assets must block actual Mode22 loading");
+    assert(blocked>0);assert.equal(rejected.board.loading.completed,3);
+    assert.equal(rejected.board.failed.job.id,"garra");assert.equal(rejected.board.failed.job.seat,2);
+    await p.clock.runFor(3500);assert(!(await state()).fight);
+    assert.deepEqual(await p.evaluate(()=>window.__cpuGarraProof.cues),[]);
+    assert.deepEqual(errors,[]);console.log(JSON.stringify({mode:22,missing,completed:3,admitted:false}));
+  }:null,
+});

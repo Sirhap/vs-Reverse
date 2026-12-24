@@ -80,6 +80,15 @@ export function traceStockLevel6Neutral({cpu,target,moveFrame,fixture,tape,rng}=
   const blockingSkill=attack&&!targetJump
     ? beforeGroundJ.find(key=>competingSkills.includes(key))
     : targetGuard?[...beforeGroundJ,"zhao1"].find(key=>competingSkills.includes(key)):competingSkills[0];
+  // FighterMcCtrler.renderFloorAction dispatches assistance before every
+  // other candidate. Retain the independently certified request even when
+  // an unported follow-on exists. Report that follow-on, never synthesize it.
+  // The fighter's own FZ gate remains independent of the AI result.
+  if(fixture.ordinaryAssist===true&&targetGuard&&assist){
+    const following=selectedCatch??blockingSkill??(attack?"attack":dash?"dash":jump?"jump":null);
+    return Object.freeze({draws:Object.freeze(draws),nextMoveFrame,downJump,boundary:following?"assist-followup:"+following:null,
+      commands:Object.freeze({left:!following&&left,right:!following&&right,attack:false,assist:true})});
+  }
   // Guarded-target floor dispatch: assistance comes first. A surviving
   // catch (after J at 300 beats catches at 150/110) precedes skills, and
   // dash is after skills and J. Don't substitute known J for another lane.

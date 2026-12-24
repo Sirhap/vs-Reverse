@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright");
-export async function withDefaultCpuFight(run,{beforeSelection=null,chooseMap=null,confirmFirstFighter=null,confirmSeat=null,expectedHp=1000}={}){
+export async function withDefaultCpuFight(run,{beforeSelection=null,chooseMap=null,confirmFirstFighter=null,confirmSeat=null,expectedHp=1000,configurePage=null,expectLoadingFailure=null}={}){
   const url=new URL(process.env.BVN_PREVIEW_URL);
   assert(["localhost","127.0.0.1","[::1]"].includes(url.hostname)&&!url.search&&!url.hash);
   const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
@@ -12,6 +12,7 @@ export async function withDefaultCpuFight(run,{beforeSelection=null,chooseMap=nu
     const p=await context.newPage(),errors=[];
     p.on("pageerror",e=>errors.push(e.message));
     await context.route("**/*",r=>new URL(r.request().url()).origin===url.origin?r.continue():r.abort());
+    if(configurePage)await configurePage({p,context});
     const now=Date.UTC(2026,0,1);
     await p.clock.install({time:now});await p.clock.pauseAt(now+1000);
     assert((await p.goto(url.href)).ok());
@@ -19,7 +20,7 @@ export async function withDefaultCpuFight(run,{beforeSelection=null,chooseMap=nu
       const t=window.bvnStockTitleEvidence,s=window.bvnCharacterSelectEvidence,b=window.bvnLocalDuelEvidence;
       const r=b?.rows.at(-1);
       return {menu:t&&{phase:t.phase,rows:t.rows,menuInput:t.menuInput,titleInput:t.titleInput,boot:t.boot,frame:t.rootFrame},
-        board:s&&{stage:s.stage,phase:s.phase,focus:s.focus,mode:s.mode,ready:s.inputReady,seats:s.seats,map:s.mapId,zones:s.mapPaint?.hitZones},
+        board:s&&{stage:s.stage,phase:s.phase,focus:s.focus,mode:s.mode,ready:s.inputReady,seats:s.seats,map:s.mapId,zones:s.mapPaint?.hitZones,loading:s.loading&&{phase:s.loading.phase,completed:s.loading.completed},failed:s.events?.find(e=>e.type==="load-failed")},
         fight:r&&{mode:b.mode,round:r.round,time:r.clockTime,stage:r.stage,opening:r.origin?.opening?.rootFrame,intro:r.movie?.id,hp:[r.p1.hp,r.p2.hp],p1x:r.p1.x,cpu:!!r.cpu,active:r.sourceActionOpen,
           cpuHit:b.rows.some(row=>row.contacts?.some(hit=>hit.attacker==="p2"&&hit.target==="p1"&&hit.hpAfter<1000)),
           humanP2:r.p2HumanInput,card:r.result?.card?.kind,wins:[r.result?.p1Wins,r.result?.p2Wins]},
@@ -57,6 +58,7 @@ export async function withDefaultCpuFight(run,{beforeSelection=null,chooseMap=nu
     const map=await boardAt("map");assert.equal(map.board.map,"random");
     if(chooseMap)await chooseMap({p,state,until,middle,map});
     else {await middle(map.board.zones.right);const city=await until(s=>s.board?.map==="xianshi","Explicit City");await middle(city.board.zones.center);}
+    if(expectLoadingFailure){await expectLoadingFailure({p,state,until,errors});return;}
     const live=await until(s=>s.fight?.mode===22&&s.fight.active&&s.fight.cpu,"P2 CPU combat",{step:45,limit:1100});
     assert.deepEqual(live.fight.hp,[expectedHp,expectedHp]);
     await run({p,url,live,state,until,boardAt,errors});
