@@ -28,7 +28,7 @@ const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM
 async function run(){
   const c=await b.newContext({hasTouch:true,isMobile:true,viewport:{width:844,height:390},serviceWorkers:"block"});
   if(process.env.BVN_SHIKAI_J1==="1"){const {recordShikaiJ1}=await import("./helpers/verify-shikai-j1.mjs");await c.addInitScript(recordShikaiJ1);}
-  if(verifyWanKai&&process.env.BVN_WANKAI_JUMP==="1"){const {recordShikaiJump}=await import("./helpers/verify-rukia-shikai-jump.mjs");await c.addInitScript(recordShikaiJump);}
+  if(process.env.BVN_RUKIA_DOUBLE_K==="1"||verifyWanKai&&process.env.BVN_WANKAI_JUMP==="1"){const {recordShikaiJump}=await import("./helpers/verify-rukia-shikai-jump.mjs");await c.addInitScript(recordShikaiJump);}
   if(verifyWanKai){const {recordWanKai}=await import("./helpers/verify-rukia-wankai.mjs");await c.addInitScript(recordWanKai);}
   if(verifyAirDash){const {recordRukiaAirDash}=await import("./helpers/verify-rukia-air-dash.mjs");await c.addInitScript(recordRukiaAirDash);}
   if(verifyDash){const {recordRukiaDash}=await import("./helpers/verify-rukia-dash.mjs");await c.addInitScript(recordRukiaDash);}
@@ -153,6 +153,7 @@ async function run(){
       await down("d");const close=await until(w=>w.g.r.held.right&&w.g.r.p2.x-w.g.r.p1.x<=40,"walk into range",{step:5});
       await up("d");await until(idle,"settled");assert(close.g.r.p1.x>ready.g.r.p1.x);
     }
+    if(process.env.BVN_RUKIA_DOUBLE_K==="1"){const {verifyGigaiDoubleK}=await import("./helpers/verify-rukia-gigai-double-k.mjs");await verifyGigaiDoubleK({p,down,up,until,touchCombat});}
     if(verifyWanKai){const {verifyWanKai:verify}=await import("./helpers/verify-rukia-wankai.mjs");await verify({p,c,until,approach,touchCombat});}
     const reciprocal=process.env.BVN_RUKIA_RECIPROCAL_HP==="1";
     if(reciprocal){const {verifyRukiaReciprocalHp}=await import("./helpers/verify-rukia-reciprocal-hp.mjs");await verifyRukiaReciprocalHp({p,transformed:verifyWanKai});}

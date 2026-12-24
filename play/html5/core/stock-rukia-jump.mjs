@@ -1,6 +1,6 @@
 // Canonical first-form Rukia #499, ordinary in-place grounded K on the
-// central Xianshi floor. No air jump, directional air move or drop support.
-import {stepStockJumpPhysics} from "./stock-jump.mjs";
+// central Xianshi floor. Signed training also admits the remaining vertical air K.
+import {readStockJump,stepStockJumpPhysics} from "./stock-jump.mjs";
 import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
 
 export const STOCK_RUKIA_JUMP=Object.freeze({
@@ -26,7 +26,7 @@ export function createStockRukiaJump({x=XIANSHI_STAGE.p1pos.x,y=XIANSHI_STAGE.pl
 export function isStockRukiaJumpReceipt(receipt){return receipts.has(receipt);}
 
 export function stepStockRukiaJump(prior,input={},{
-  animation=false,worldRan=true,enabled=true,preempted=false,
+  animation=false,worldRan=true,enabled=true,preempted=false,allowAirJump=false,
 }={}){
   if(!states.has(prior))throw new TypeError("Expected owned Rukia grounded K");
   if(!worldRan)return Object.freeze({state:prior,receipt:null});
@@ -43,13 +43,18 @@ export function stepStockRukiaJump(prior,input={},{
     Object.assign(s,{phase:"windup",frame:J.windup,frameCallbacks:0,jumpDelay:2,jumpGranted:false,actionState:14,apex:s.y});
     events.push(Object.freeze({type:"jump-request",frame:J.windup}));
   }
+  if(allowAirJump&&s.inAir&&readStockJump(s,input,{enabled,preempted})==="air"){
+    // FighterMcCtrler.doAirJump: air re-entry keeps its timeline until the
+    // next animation callback, unlike the original two-callback ground startup.
+    Object.assign(s,{jumpGranted:false,quickJumpGranted:false,jumpDelay:1});
+  }
   if(animation){
     s.frameCallbacks++;
     if(s.jumpRegrantDelay>0&&--s.jumpRegrantDelay===0)s.jumpGranted=true;
-    if(s.phase==="windup"&&--s.jumpDelay===0){
+    if(s.jumpDelay>0&&--s.jumpDelay===0){
       Object.assign(s,{phase:"rise",frame:J.launch,frameCallbacks:0,gravity:0,
         vecX:0,vecY:-J.jumpPower,dampingX:0,dampingY:.5,jumpTimes:s.jumpTimes-1});
-      events.push(Object.freeze({type:"launch",frame:J.launch,soundId:J.launchSoundId,effectId:J.launchEffectId}));
+      events.push(Object.freeze({type:s.inAir?"air-launch":"launch",frame:J.launch,soundId:J.launchSoundId,effectId:s.inAir?172:J.launchEffectId}));
     }else if(s.phase==="rise"||s.phase==="midair"){
       if(s.frameCallbacks===2)s.quickJumpGranted=true;
       if(s.frame!==J.midair&&s.vecY>-.35*J.jumpPower){

@@ -84,7 +84,7 @@ export function startRukiaNarutoPracticePreview({
   const formCues=wankai?[...wankai.cue(499,1080),...wankai.cue(952,1037)]:[];
   const formIds=formCues.map(c=>"wankai"+c.id),formBuffers=Object.fromEntries(formCues.map((c,i)=>[formIds[i],c.buffer])),
     formSegments=Object.fromEntries(formCues.map((c,i)=>[formIds[i],c]));
-  let current=createStockRukiaNarutoPractice({idleChildFrame:stand.initialChildFrame,allowDash:!!dash,allowAirDash:!!airDash,allowThrows:!!throwsMedia,allowWanKai:!!wankai,allowSuperBisha:!!superView,allowAirBisha:!!airBisha,allowGroundBisha:!!cinema,allowGuard,allowJ1Guard,allowJ1GuardBreak,allowMode40J1Hp:!!training,allowMode40DownUHp:!!(training&&downU),training:!!training,allowChain:!!(training&&secondJ),allowFinisher:!!(training&&finisher),allowGroundU:!!groundU,allowDownJ:!!downJ,allowUpJ:!!upJ,allowUpU:!!upU,allowDownU:!!downU});
+  let current=createStockRukiaNarutoPractice({idleChildFrame:stand.initialChildFrame,allowDash:!!dash,allowAirJump:isOriginalStockRukiaShikaiJump(shikaiJump),allowAirDash:!!airDash,allowThrows:!!throwsMedia,allowWanKai:!!wankai,allowSuperBisha:!!superView,allowAirBisha:!!airBisha,allowGroundBisha:!!cinema,allowGuard,allowJ1Guard,allowJ1GuardBreak,allowMode40J1Hp:!!training,allowMode40DownUHp:!!(training&&downU),training:!!training,allowChain:!!(training&&secondJ),allowFinisher:!!(training&&finisher),allowGroundU:!!groundU,allowDownJ:!!downJ,allowUpJ:!!upJ,allowUpU:!!upU,allowDownU:!!downU});
   let ready=false,pending=[],rows=Object.freeze([]),painted=null,dust=[];
   const lifecycle=new AbortController();
   const enabled=()=>ready&&!training?.paused();
@@ -144,7 +144,7 @@ export function startRukiaNarutoPracticePreview({
     draw(camera,a,b,cell,image,world=>{
       for(const d of dust){
         const frame=Math.max(1,d.age);
-        if(d.key==="shikai-air"){
+        if(d.key==="air-jump"){
           const c=shikaiJump.airCell(frame);if(c){world.save();world.globalCompositeOperation="lighter";
             world.drawImage(shikaiJump.airImage,c.sx,c.sy,c.sw,c.sh,d.x+c.x,d.y+c.y,c.width,c.height);world.restore();}continue;
         }
@@ -192,12 +192,12 @@ export function startRukiaNarutoPracticePreview({
       kan?.advance({animation:effectAnimation,contact:receipt.shikaiHit??(bladeGuard&&receipt.j1GuardContact.kind==="hit"?receipt.j1GuardContact:null)});
       let hitUpdated=false;
       for(const e of receipt.events){
-        if(e.chain==="shikai-jump"&&e.seat===1){
-          const key={"shikai-jump-launch":"launch","shikai-jump-land":"land","shikai-air-jump":"shikai-air"}[e.type];
+        if(e.seat===1&&(e.chain==="shikai-jump"||e.type==="air-launch")){
+          const key={"shikai-jump-launch":"launch","shikai-jump-land":"land","shikai-air-jump":"air-jump","air-launch":"air-jump"}[e.type];
           if(key){
-            const spec=key==="shikai-air"?{sound:7,symbol:172}:groundJumpFxSource[key];
-            if(e.soundId!==spec.sound||e.effectId!==spec.symbol)throw Error("Unexpected #952 jump effect");
-            dust.push({key,age:0,x:e.x,y:e.y});voices.play(e.soundId);
+            const spec=key==="air-jump"?{sound:7,symbol:172}:groundJumpFxSource[key];
+            if(e.soundId!==spec.sound||e.effectId!==spec.symbol)throw Error("Unexpected stock jump effect");
+            dust.push({key,age:0,x:e.x??state.p1.x,y:e.y??state.p1.y});voices.play(e.soundId);
           }
           continue;
         }
