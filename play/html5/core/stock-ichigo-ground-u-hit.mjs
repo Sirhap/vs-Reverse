@@ -32,7 +32,7 @@ export function groundedNarutoGroundUTarget(actor,stage,mainFloor=false,animatio
   const warmHurt=training&&actor?.active==="hurt"&&actor.actionState===21&&actor.actionLabel==="被打"&&
     actor.pose==="hurt"&&actor.frame===actor.cachedBodyFrame&&actor.frame>=1034&&actor.frame<=1040;
   const ordinary=actor?.active==="move"&&actor.actionState===0&&supportedPose(actor,mainFloor,animation);
-  if((stage!==XIANSHI_STAGE&&!(training&&["senlin","muyecun"].includes(stage?.id)))||actor?.id!=="naruto"||actor.slot!=="p2"||(!ordinary&&!warmHurt)||
+  if((stage!==XIANSHI_STAGE&&!(training&&["senlin","muyecun","liuhunjie"].includes(stage?.id)))||actor?.id!=="naruto"||actor.slot!=="p2"||(!ordinary&&!warmHurt)||
     !actor.grounded||actor.inAir||!actor.alive||(actor.facing!==-1&&(!mainFloor||actor.facing!==1))||
     (training?!isTrainingIchigoGroundFloor(actor,stage):actor.y!==stage.playerBottom||(mainFloor?!(actor.x>stage.floors[0].xTo&&actor.x<stage.floors[1].xFrom):actor.x!==stage.p2pos.x))||actor.isTouchSide||actor.steelBody||actor.defenseActive||actor.hurtOverride||
     // Current Level-6 neutral controller cannot choose an original super.

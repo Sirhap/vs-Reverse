@@ -31,13 +31,13 @@ export const isStockGroundProjectile=shot=>projectiles.has(shot);
 const own=shot=>{const frozen=Object.freeze(shot);projectiles.add(frozen);return frozen;};
 const advanceOwned=(prior,next)=>projectiles.has(prior)?own(next):Object.freeze(next);
 const validFacing = d => d === 1 || d === -1;
-// The host's signed Xianshi, Forest, or Konoha stage is propagated unchanged from
+// The host's signed Xianshi, Forest, Konoha, or Soul Society stage is propagated unchanged from
 // the original map pack. The multi-platform maps use original cached platform contact and
 // the same strict horizontal edges as GameLogic.isInAir.
 export function isTrainingIchigoGroundFloor(actor,stage){
   if(!actor?.grounded||actor.inAir||!Number.isFinite(actor.x)||!Number.isFinite(actor.y))return false;
   if(stage===XIANSHI_STAGE)return actor.y===stage.playerBottom&&actor.x>stage.floors[0].xTo&&actor.x<stage.floors[1].xFrom;
-  if(!["senlin","muyecun"].includes(stage?.id)||actor.x<=stage.left||actor.x>=stage.right)return false;
+  if(!["senlin","muyecun","liuhunjie"].includes(stage?.id)||actor.x<=stage.left||actor.x>=stage.right)return false;
   if(actor.y===stage.playerBottom)return actor.isTouchBottom===true;
   const floor=actor.platformContact;
   return !!floor&&stage.floors.includes(floor)&&actor.y===floor.y&&stageFloorHitTest(floor,actor.x,actor.y,5);

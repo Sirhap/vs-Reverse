@@ -177,3 +177,44 @@ test("Konoha west roof and stacked east roofs preserve their distinct signed flo
   assert(lowerTarget);
   assert.equal(admitIchigoGroundUHit(shot,lowerTarget,owner,c),null);
 });
+
+test("Soul Society upper roof hits fall through both independently authored edges",()=>{
+  const village=JSON.parse(readFileSync(new URL("../assets/liuhunjie/stage.json",import.meta.url))).geometry;
+  const [,,lower,upper,eastLow,eastHigh]=village.floors;
+  const original=(x,f)=>({...createLocalStockActor("naruto",{x,y:f.y,facing:-1,slot:"p2"}),qi:300,hpMax:1000,
+    isTouchBottom:false,platformContact:f,gravity:4});
+  const a=original(708,upper);
+  for(const x of [upper.xFrom,upper.xTo,lower.xFrom,lower.xTo]){
+    const f=(x===upper.xFrom||x===upper.xTo)?upper:lower;
+    assert(!isTrainingIchigoGroundFloor(original(x,f),village));
+  }
+  assert(isTrainingIchigoGroundFloor(original(upper.xTo-.001,upper),village));
+  assert(isTrainingIchigoGroundFloor(original(lower.xTo-.001,lower),village));
+  assert(isTrainingIchigoGroundFloor(original(900,eastLow),village));
+  assert(isTrainingIchigoGroundFloor(original(900,eastHigh),village));
+  assert(!isTrainingIchigoGroundFloor({...a,platformContact:lower},village));
+  const owner={...createLocalStockActor("ichigo",{x:a.x-75,y:a.y,facing:1,slot:"p1"}),platformContact:upper};
+  const c={mode:40,actionEnabled:true,animation:true,stage:village};
+  const target=groundedNarutoGroundUTarget(a,village,true,true,true);
+  const shot=advanceStockGroundProjectile(createStockGroundProjectile(STOCK_ICHIGO_GROUND_U.projectile,owner,"soul-roof"),c);
+  const hit=admitIchigoGroundUHit(shot,target,owner,c);
+  assert(hit);
+  let reaction=beginStockNarutoGroundUFly(target,hit.hit),land,bounce,down,crossA=false,crossB=false;
+  for(let i=0;i<200&&reaction.state.phase!=="idle";i++){
+    const r=stepStockNarutoGroundUFly(reaction.state,{animation:i%2===0});
+    crossA||=r.state.x>upper.xTo&&r.state.y>upper.y&&r.state.y<lower.y&&r.state.inAir;
+    crossB||=r.state.x>lower.xTo&&r.state.y>lower.y&&r.state.y<village.playerBottom&&r.state.inAir;
+    if(r.receipt.events.some(e=>e.type==="fly-land"))land=r.state;
+    if(r.receipt.events.some(e=>e.type==="normal-bounce"))bounce=r.state;
+    if(r.receipt.events.some(e=>e.type==="normal-down"))down=r.state;
+    reaction=r;
+  }
+  assert(crossA&&crossB&&land&&bounce&&down);
+  assert.equal(land.y,lower.y);assert.equal(land.platformContact,lower);
+  assert.equal(bounce.y,lower.y);assert.equal(down.y,village.playerBottom);
+  assert.equal(reaction.state.phase,"idle");assert.equal(reaction.state.hp,920);
+  const ground={...a,y:village.playerBottom,platformContact:null,isTouchBottom:true};
+  const targetGround=groundedNarutoGroundUTarget(ground,village,true,true,true);
+  assert(targetGround);
+  assert.equal(admitIchigoGroundUHit(shot,targetGround,owner,c),null);
+});
