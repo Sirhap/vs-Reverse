@@ -40,6 +40,12 @@ export const ICHIGO_GUARD_PROFILE = Object.freeze({
 });
 // Signed original forest encounter roots and BDMN transforms (base F2, not transformed actors).
 export const ARCADE_ENEMY_GUARD_PROFILES = Object.freeze({
+  naruto_xianren:Object.freeze({fighterId:"naruto_xianren",actorSymbol:539,defenseType:1,speed:9,start:1073,hold:1076,recovery:1079,
+    body:marker([27927,84610,-295,-537],[65536,65544,0,-480]),absentBodyFrames:Object.freeze([1073])}),
+  jiraiya:Object.freeze({fighterId:"jiraiya",actorSymbol:371,defenseType:1,speed:10,start:984,hold:987,recovery:992,
+    body:marker([42591,119662,-330,-980],[47114,49323,-13,-338])}),
+  orochimaru:Object.freeze({fighterId:"orochimaru",actorSymbol:559,defenseType:1,speed:10,start:1004,hold:1007,recovery:1010,
+    body:marker([20561,111088,-195,-901],[58248,58289,-10,-429])}),
   lee: Object.freeze({fighterId:"lee",actorSymbol:472,defenseType:1,speed:10,start:969,hold:972,recovery:975,
     body:marker([21529,90738,-216,-638],[57943,56692,18,-401])}),
   kakashi: Object.freeze({fighterId:"kakashi",actorSymbol:642,defenseType:1,speed:10,start:1140,hold:1143,recovery:1147,
@@ -54,7 +60,7 @@ export function isStockArcadeEnemyGuard(actor){
 }
 
 export function readStockGuardBody(frame, profile = NARUTO_GUARD_PROFILE) {
-  return isKnownProfile(profile) && (isGuardFrame(frame, profile) || frame === profile.recovery) ? profile.body : null;
+  return isKnownProfile(profile) && !profile.absentBodyFrames?.includes(frame) && (isGuardFrame(frame, profile) || frame === profile.recovery) ? profile.body : null;
 }
 
 const hit = (id, label, frames, power, hitx, hurtTime, matrix) => Object.freeze({
