@@ -163,16 +163,29 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
    if(!cel)return false;
    ctx.save();ctx.translate(x,y);ctx.scale(a.facing,1);ctx.drawImage((attack?p.basic:hurt?p.reciprocal:p.walk).images.ichigo,cel.sx,cel.sy,cel.sw,cel.sh,cel.x,cel.y,cel.width,cel.height);ctx.restore();return true;
  }
+ // Only a clear pair of source ground bodies can finish their previous walking step
+ // on the zero wall. Do not admit pending strikes, recoil, body push, walls or floor edges.
+ function ordinaryTimeoutCohort({p1:a,p2:b,stage,camera}){
+   const clear=v=>{
+     const next=resolveStagePosition(advanceStockWalkPosition(v),{stage,camera:{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect}});
+     return v.alive&&["idle","walk"].includes(v.pose)&&!v.strike&&!v.hurt&&!v.inAir&&!v.isTouchSide&&
+       v.actionState===0&&!v.vec2X&&v.vecY===0&&!next.isTouchSide&&!next.inAir&&
+       (forest?v.platformContact&&v.platformContact===a.platformContact&&next.platformContact===v.platformContact:next.isTouchBottom);
+   };
+   if(a.pose!=="walk"&&b.pose!=="walk"||!clear(a)||!clear(b))return false;
+   const aa=body(advanceStockWalkPosition(a)),bb=body(advanceStockWalkPosition(b));
+   return !!aa&&!!bb&&(aa.x+aa.width<=bb.x||bb.x+bb.width<=aa.x);
+ }
  let lastRound=1;
  return f({step(keys,world){if(reason||closed)return;const prev=battle,round=result?.beforeWorld(world,battle);
    dash?.advance(world.animation,battle.p2);
    if(clock.snapshot().round!==lastRound){dash?.clear();lastRound=clock.snapshot().round;moveFrame=0;defense=false;command=f({action:"idle",left:false,right:false});}
-   battle=stepLocalDuel(battle,[keys,{}],{stepActor,pushBodies,resolveContacts,starting:round?.starting===true});
+   battle=stepLocalDuel(battle,[keys,{}],{stepActor,pushBodies,resolveContacts,continueOrdinaryTimeout:ordinaryTimeoutCohort,starting:round?.starting===true});
    const hit=battle.contacts[0];for(let i=0;i<2;i++)fx[i].advance({animation:world.animation,contact:hit?.attacker===(i?"p2":"p1")?hit:null});
    if(battle.phase==="time-over"){
-     // Only a stationary ground pair has no pending action/velocity to resolve at expiry.
+     // Other motion remains unsupported; never settle an unresolved world.
      if(![battle.p1,battle.p2].every(a=>a.alive&&a.pose==="idle"&&!a.strike&&!a.hurt&&a.vecX===0&&!a.inAir)){reason="time-over";return;}
-     if(prev.phase==="time-over"&&world.animation){const idle=(a,limit)=>({...a,child:a.child%limit+1});battle={...battle,p1:idle(battle.p1,12),p2:idle(battle.p2,e.idleFrames)};}
+     if(!battle.ordinaryTimeoutWorld&&prev.phase==="time-over"&&world.animation){const idle=(a,limit)=>({...a,child:a.child%limit+1});battle={...battle,p1:idle(battle.p1,12),p2:idle(battle.p2,e.idleFrames)};}
    }
    if(result)battle=result.afterWorld(battle,world,battle.tick>prev.tick,prev);
  },claim:()=>result?.claimArcadeSeries(),state:()=>battle,opponentArea:()=>body(battle.p2),camera:()=>result?.camera()??battle.camera,

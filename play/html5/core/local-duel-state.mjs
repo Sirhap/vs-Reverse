@@ -51,10 +51,10 @@ export function stepLocalDuel(state, inputs = [], world = {}) {
     actionEnabled: !starting&&!settledWorld });
   // The verified initial slice excludes active attacks, hurt, close combat and
   // wall cases. TIME OVER disables new input, not ordinary actor physics.
-  const ordinaryAtZero=continueOrdinaryTimeout&&result.timeOver&&
-    Math.abs(state.p1.x-state.p2.x)>120&&[state.p1,state.p2].every(a=>
+  const ordinaryAtZero=continueOrdinaryTimeout&&result.timeOver&&(typeof continueOrdinaryTimeout==="function"?
+    continueOrdinaryTimeout(state):Math.abs(state.p1.x-state.p2.x)>120&&[state.p1,state.p2].every(a=>
       a.active==="move"&&a.alive===true&&Number.isFinite(a.x)&&a.x>145&&a.x<855&&
-      (a.inAir===false||a.move?.jumpState&&Math.abs(a.vecX)<=8));
+      (a.inAir===false||a.move?.jumpState&&Math.abs(a.vecX)<=8)));
   const contactAtZero=continueTimeoutContact&&result.timeOver&&state.p1.id==="ichigo"&&state.p2.id==="naruto"&&
     state.p1.active==="attack"&&state.p1.actionLabel==="砍1"&&state.p1.frame===130&&state.p1.facing===1&&
     state.p2.active==="move"&&state.p2.pose==="idle"&&state.p2.facing===-1&&
