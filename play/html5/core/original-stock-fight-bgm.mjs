@@ -2,6 +2,7 @@ import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 
 import {getOriginalMuyecunBgmBuffer} from "./original-mode40-muyecun-resources.mjs";
 import {getOriginalLiuhunjieBgmBuffer} from "./original-mode40-liuhunjie-resources.mjs";
+import {getOriginalWenquanBgmBuffer} from "./original-mode40-wenquan-resources.mjs";
 import {getOriginalYuzhibocunBgmBuffer} from "./original-mode40-yuzhibocun-resources.mjs";
 import {getOriginalPubuBgmBuffer} from "./original-mode40-pubu-resources.mjs";
 import {getOriginalLoudingBgmBuffer} from "./original-mode40-louding-resources.mjs";
@@ -34,8 +35,8 @@ export const getOriginalFightBgmBuffer=pack=>audio.get(pack);
 // Load one original LoadingState track at a time. Decode performs no
 // playback, consumes no RNG, and does not synthesize a missing sound.
 export async function loadOriginalFightBgmTrack(track){
-  if(track?.id==="map"&&["assets/bgm/village.mp3","assets/bgm/wind.mp3","assets/bgm/pubu.mp3"].includes(track.url)&&track.rate===1){
-    const buffer=track.url==="assets/bgm/pubu.mp3"?getOriginalPubuBgmBuffer(track.mapPack):track.url==="assets/bgm/wind.mp3"?(getOriginalJianchangBgmBuffer(track.mapPack)??getOriginalSenlinBgmBuffer(track.mapPack)??getOriginalLoudingBgmBuffer(track.mapPack)):getOriginalLiuhunjieBgmBuffer(track.mapPack)??getOriginalMuyecunBgmBuffer(track.mapPack)??getOriginalYuzhibocunBgmBuffer(track.mapPack);
+  if(track?.id==="map"&&["assets/bgm/village.mp3","assets/bgm/wind.mp3","assets/bgm/pubu.mp3","assets/bgm/water.mp3"].includes(track.url)&&track.rate===1){
+    const buffer=track.url==="assets/bgm/water.mp3"?getOriginalWenquanBgmBuffer(track.mapPack):track.url==="assets/bgm/pubu.mp3"?getOriginalPubuBgmBuffer(track.mapPack):track.url==="assets/bgm/wind.mp3"?(getOriginalJianchangBgmBuffer(track.mapPack)??getOriginalSenlinBgmBuffer(track.mapPack)??getOriginalLoudingBgmBuffer(track.mapPack)):getOriginalLiuhunjieBgmBuffer(track.mapPack)??getOriginalMuyecunBgmBuffer(track.mapPack)??getOriginalYuzhibocunBgmBuffer(track.mapPack);
     if(!buffer||track.signal?.aborted)return unavailable;
     const pack=Object.freeze({state:"verified",id:"map",url:track.url,rate:1,sampleRate:buffer.sampleRate,
       channels:buffer.numberOfChannels,frames:buffer.length,dispose(){audio.delete(pack);}});

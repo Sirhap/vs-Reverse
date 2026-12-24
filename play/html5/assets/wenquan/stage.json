@@ -1,0 +1,181 @@
+{
+  "version": 1,
+  "stage": "wenquan",
+  "sourceMember": "assets/map/wenquan.swf",
+  "sourceSha256": "fab2c341b4b3f37f56038f2bd0428569aabbcf7c9941a905f309cdcb5a552c87",
+  "rasterizer": "FFDec 26.6.0; sprite frames at zoom 1",
+  "view": {
+    "width": 800,
+    "height": 600
+  },
+  "mapBottom": 600,
+  "layerOrder": [
+    "bg",
+    "map",
+    "actors",
+    "front_fix",
+    "front"
+  ],
+  "absentPlanes": [
+    "front"
+  ],
+  "frontParallax": 0.1,
+  "assets": [
+    {
+      "id": "stage-bg",
+      "url": "bg.png",
+      "width": 800,
+      "height": 600,
+      "sha256": "96a352358819b3508a90ddfb2248b5178de856fb0224f7e0098dd55bd084ccf5",
+      "byteLength": 1032112,
+      "symbolId": 3,
+      "frame": 1,
+      "cropOriginTwips": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "stage-map",
+      "url": "map.png",
+      "width": 1000,
+      "height": 539,
+      "sha256": "b5840e505c628942b4023d4ee7020259214904777a9c4703d99195c5c6877a85",
+      "byteLength": 784602,
+      "symbolId": 9,
+      "frame": 1,
+      "cropOriginTwips": {
+        "x": 0,
+        "y": -1260
+      }
+    },
+    {
+      "id": "stage-front_fix",
+      "url": "front-fix.png",
+      "width": 342,
+      "height": 86,
+      "sha256": "1a1486f1bafdcb183b32a3d3af58804cea1a019dd1b687d223f577e35facc084",
+      "byteLength": 27755,
+      "symbolId": 12,
+      "frame": 1,
+      "cropOriginTwips": {
+        "x": -2185,
+        "y": 2421
+      }
+    }
+  ],
+  "layers": [
+    {
+      "id": "bg",
+      "plane": "bg",
+      "space": "screen",
+      "assetId": "stage-bg",
+      "url": "bg.png",
+      "depth": 1,
+      "x": 0.0,
+      "y": 0.0,
+      "width": 800.0,
+      "height": 600.0
+    },
+    {
+      "id": "map",
+      "plane": "map",
+      "space": "world",
+      "assetId": "stage-map",
+      "url": "map.png",
+      "depth": 3,
+      "x": 0.0,
+      "y": 61.65,
+      "width": 1000.0457763671875,
+      "height": 539.0
+    },
+    {
+      "id": "front_fix",
+      "plane": "front_fix",
+      "space": "world",
+      "assetId": "stage-front_fix",
+      "url": "front-fix.png",
+      "depth": 6,
+      "x": 321.24499893188477,
+      "y": 492.4,
+      "width": 342.0156555175781,
+      "height": 86.0
+    }
+  ],
+  "geometry": {
+    "id": "wenquan",
+    "left": 0.0,
+    "right": 1000.0,
+    "bottom": 600,
+    "playerBottom": 570.0,
+    "stageWidth": 1000.0,
+    "placedStageWidthEstimate": 1000.0457763671875,
+    "stageHeight": 600,
+    "p1pos": {
+      "x": 374.1,
+      "y": 569.85
+    },
+    "p2pos": {
+      "x": 637.1,
+      "y": 569.85
+    },
+    "floors": [
+      {
+        "xFrom": -2.0,
+        "xTo": 73.933837890625,
+        "y": 442.05
+      },
+      {
+        "xFrom": 227.5,
+        "xTo": 315.46844482421875,
+        "y": 442.05
+      },
+      {
+        "xFrom": 19.95,
+        "xTo": 287.0150482177734,
+        "y": 412.55
+      },
+      {
+        "xFrom": 36.45,
+        "xTo": 270.49541015625,
+        "y": 273.45
+      },
+      {
+        "xFrom": 69.45,
+        "xTo": 236.4490539550781,
+        "y": 104.9
+      },
+      {
+        "xFrom": 676.0,
+        "xTo": 751.933837890625,
+        "y": 442.05
+      },
+      {
+        "xFrom": 905.5,
+        "xTo": 993.4684448242188,
+        "y": 442.05
+      },
+      {
+        "xFrom": 697.95,
+        "xTo": 965.0150482177735,
+        "y": 412.55
+      },
+      {
+        "xFrom": 714.45,
+        "xTo": 948.49541015625,
+        "y": 273.45
+      },
+      {
+        "xFrom": 747.45,
+        "xTo": 914.4490539550782,
+        "y": 104.9
+      }
+    ]
+  },
+  "music": {
+    "url": "water.mp3",
+    "sourceMember": "assets/bgm/water.mp3",
+    "sha256": "7ce278763dea97326a9303103edf9a33660fcf8d0e37e222296e366a32726d1c",
+    "byteLength": 139945
+  }
+}
