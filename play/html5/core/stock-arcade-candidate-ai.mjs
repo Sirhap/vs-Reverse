@@ -91,12 +91,13 @@ function sampleNeutral({level,cpu,target,moveFrame,otherTargets,defenseWasHeld,r
   const [dashFirst,dashLaunch,dashBrake,dashIdle]=dashBands[cpu.id];
   const cid=["hurt","ground-u-fly"].includes(cpu.pose)?cpu.retainedGrant:cpu.pose;
   const free=cid==="idle"||cid==="walk",j1=cid==="j1",dashRole=cid==="dash",at=cpu.frame;
+  const recoveryRole=cpu.id==="naruto_xianren"&&cid==="recover"&&([45,46].includes(at)&&cpu.actionState===0||cpu.pose==="hurt"&&[45,46].includes(cpu.retainedGrantFrame)&&cpu.actionState===21);
   const jumpRole=waterfall&&waterfallJump(cpu),jumpState=jumpRole?cpu.jumpTrack.jumpState:null;
   const airGrant=jumpRole&&["fall","rise","midair","descent"].includes(jumpState.phase)&&jumpState.jumpDelay===0;
   const landingGrant=jumpRole&&jumpState.phase==="landing"&&jumpState.landingAttackGranted;
   const guardRole=(cid==="guard"||cid==="guard-recovery")&&!!ARCADE_ENEMY_GUARD_PROFILES[cpu.id]&&cpu.guardProfile===ARCADE_ENEMY_GUARD_PROFILES[cpu.id]&&
     (isStockArcadeEnemyGuard(cpu)||["hurt","ground-u-fly"].includes(cpu.pose));
-  if(!free&&!j1&&!dashRole&&!guardRole&&!jumpRole||cpu.pose==="dash"&&(at<dashFirst||at>=dashIdle||cpu.actionState!==(at<dashBrake?15:0))||cpu.pose==="hurt"&&cpu.actionState!==21||cpu.pose==="idle"&&(at!==1||cpu.actionState!==0)||
+  if(!free&&!j1&&!dashRole&&!guardRole&&!jumpRole&&!recoveryRole||cpu.pose==="dash"&&(at<dashFirst||at>=dashIdle||cpu.actionState!==(at<dashBrake?15:0))||cpu.pose==="hurt"&&cpu.actionState!==21||cpu.pose==="idle"&&(at!==1||cpu.actionState!==0)||
     cpu.pose==="walk"&&(!(at>=10&&at<=walkLast)||cpu.actionState!==0)||cpu.pose==="j1"&&(at<jStart||at>=jIdle||
       cpu.actionState!==(at<jEnd?10:40)))return null;
   const cache=Object.hasOwn(target,"cachedBodyFrame")?target.cachedBodyFrame:target.frame;
@@ -141,7 +142,7 @@ function sampleNeutral({level,cpu,target,moveFrame,otherTargets,defenseWasHeld,r
   if(cpu.qi>=200&&cpu.actionState===10&&dist<=80&&(!waterfall||Math.abs(deltaY)<=80))sample("ghostStep",0);
   const jumpAction=jumpRole?(grants.has("bishaAIR")?"bishaAIR":grants.has("skillAIR")?"skillAIR":airAttack?"attackAIR":
     landingGrant&&attack?"landing-j":airGrant&&dash?"air-dash":jump&&jumpState.jumpGranted&&jumpState.jumpTimes>0?"jump":"jump-motion"):null;
-  const baseAction=jumpRole?jumpAction:["hurt","ground-u-fly"].includes(cpu.pose)?"hurt":(["bishaSuper","bishaUp","bisha","skill2","skill1","zhao3","zhao2",...(attack?["attack"]:[]),"zhao1"].find(k=>k==="attack"||grants.has(k))??
+  const baseAction=jumpRole?jumpAction:["hurt","ground-u-fly"].includes(cpu.pose)?"hurt":recoveryRole?"recover":(["bishaSuper","bishaUp","bisha","skill2","skill1","zhao3","zhao2",...(attack?["attack"]:[]),"zhao1"].find(k=>k==="attack"||grants.has(k))??
     (guardRole?forest&&drop?"jump-down":"guard":dashRole?"dashing":j1?"j1":defense?"defense":dash?"dash":jump?"jump":forest&&drop&&!cpu.isTouchBottom&&!left&&!right&&cid==="idle"?"jump-down":left||right?"walk":"idle"));
   const action=free&&!["hurt","ground-u-fly"].includes(cpu.pose)&&(catch1||catch2)?catch1?"catch1":"catch2":baseAction;
   return f({id:cpu.id,action:action==="attack"&&j1?"follow-j":action,frame:role[action]?.frame??null,...(action!==baseAction?{afterCatch:baseAction}:{}),nextMoveFrame,left,right,defense,inRange:f(inRange),draws:f(draws)});
