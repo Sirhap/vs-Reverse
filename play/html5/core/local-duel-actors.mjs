@@ -231,6 +231,7 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
 }
 
 export function localStockDrawable(actor) {
+  if(actor.active==="shikamaru-bind")return {...actor,timeline:"hurt",visualFrame:actor.frame};
   if(actor.active==="sai-hurt")return {...actor,timeline:"hurt",visualFrame:actor.frame};
   if(actor.active==="sai-fall"||actor.active==="sai-land")return {...actor,timeline:"jump",visualFrame:actor.frame};
   if(actor.active==="zhao3-interrupted")return {...actor,timeline:"hurt",visualFrame:actor.frame};

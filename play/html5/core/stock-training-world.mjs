@@ -27,6 +27,7 @@ import {isVerifiedStockGroundDashFx} from "./stock-ground-dash-fx.mjs";
 
 import {beginTrainingSaiWall,newTrainingSai,stepSaiVictim,stepSaiFall} from "./stock-training-sai-lane.mjs";
 import {beginTrainingTentenWall,newTrainingTenten} from "./stock-training-tenten-lane.mjs";
+import {beginShikamaruWall,newShikamaru,stepShikamaruVictim} from "./stock-shikamaru-clock.mjs";
 import {createTrainingCandidateHooks,trainingCandidate} from "./stock-training-candidate-lane.mjs";
 const freeze=Object.freeze;
 const privateState=new WeakMap(),usedStates=new WeakSet(),usedBundles=new WeakSet(),konReceipts=new WeakMap(),garraReceipts=new WeakMap(),dashReceipts=new WeakMap();
@@ -41,9 +42,9 @@ const groundUCapabilities=freeze({...capabilities,p1:freeze([...capabilities.p1,
 const groundUHooks=freeze({...hooks,stepActor:makeLocalStockStep({narutoJ,capabilities:groundUCapabilities}),
   stepGroundProjectiles:(...args)=>stepIchigoGroundProjectiles(...args,{mainFloor:true})});
 export const hasTrainingIchigoGroundU=resources=>isVerifiedStockBattleResources(resources)&&resources.mode===40&&
-  (resources.map.stage===XIANSHI_STAGE||isVerifiedOriginalMode40SenlinPack(resources.map)||isVerifiedOriginalMode40MuyecunPack(resources.map)||isVerifiedOriginalMode40LiuhunjiePack(resources.map)||isVerifiedOriginalMode40JianchangPack(resources.map))&&!resources.sai&&!resources.tenten&&!trainingCandidate(resources)&&isVerifiedOriginalMode22IchigoGroundU(resources.p1.ichigoGroundU)&&
+  (resources.map.stage===XIANSHI_STAGE||isVerifiedOriginalMode40SenlinPack(resources.map)||isVerifiedOriginalMode40MuyecunPack(resources.map)||isVerifiedOriginalMode40LiuhunjiePack(resources.map)||isVerifiedOriginalMode40JianchangPack(resources.map))&&!resources.sai&&!resources.tenten&&!resources.shikamaru&&!trainingCandidate(resources)&&isVerifiedOriginalMode22IchigoGroundU(resources.p1.ichigoGroundU)&&
   isVerifiedOriginalIchigoGroundUFloorMedia(resources.p1.ichigoGroundU.floor);
-export const hasTrainingIchigoThrow=r=>isVerifiedStockBattleResources(r)&&r.mode===40&&r.map.stage===XIANSHI_STAGE&&!r.sai&&!r.tenten&&!trainingCandidate(r)&&isOriginalStockIchigoThrow(r.p1.ichigoThrow);
+export const hasTrainingIchigoThrow=r=>isVerifiedStockBattleResources(r)&&r.mode===40&&r.map.stage===XIANSHI_STAGE&&!r.sai&&!r.tenten&&!r.shikamaru&&!trainingCandidate(r)&&isOriginalStockIchigoThrow(r.p1.ichigoThrow);
 const dashCapabilities=freeze({
   1:freeze({...capabilities,p1:freeze([...capabilities.p1,"ground-dash"])}),
   2:freeze({...capabilities,p2:freeze([...capabilities.p2,"ground-dash"])}),
@@ -103,14 +104,14 @@ function install(battle,patches){
   return p1===battle.p1&&p2===battle.p2?battle:{...battle,p1,p2};
 }
 
-function seal(raw,restore,resources,{kon=null,garra=null,sai=null,tenten=null}={},effectRandom,sequential=false,
+function seal(raw,restore,resources,{kon=null,garra=null,sai=null,tenten=null,shikamaru=null}={},effectRandom,sequential=false,
   {manuallyPaused=false,resumingHitstop=false,allowNarutoGuard=false,groundDashSeat=null,allowGroundDashCross=false,airDashOnly=false,dashPack=null,dashFxPack=null,dash=null,narutoJumpPack=null}={}){
   const snapshot=freeze(raw.clock.snapshot());
   const battle=freeze({...raw,clock:freeze({snapshot:()=>snapshot}),
     p1:freeze(raw.p1),p2:freeze(raw.p2),camera:freeze({...raw.camera,
       rect:freeze(raw.camera.rect),targetRect:freeze(raw.camera.targetRect)})});
   const state=freeze({mode:40,verified:resources!==null,capabilities:trainingCandidate(resources)?candidateCapabilities:allowNarutoGuard?(hasTrainingIchigoGroundU(resources)?groundUGuardCapabilities:guardCapabilities):dashCapabilities[groundDashSeat]??
-    (hasTrainingIchigoGroundU(resources)?groundUCapabilities:capabilities),allowNarutoGuard,narutoAirJump:!!narutoJumpPack,groundDashSeat,allowGroundDashCross,airDashOnly,dash,battle,restore,kon,garra,...(sai?{sai}:{}),...(tenten?{tenten}:{}),manuallyPaused,resumingHitstop,...(sequential?{assistPolicy:sequentialPolicy}:{})});
+    (hasTrainingIchigoGroundU(resources)?groundUCapabilities:capabilities),allowNarutoGuard,narutoAirJump:!!narutoJumpPack,groundDashSeat,allowGroundDashCross,airDashOnly,dash,battle,restore,kon,garra,...(sai?{sai}:{}),...(tenten?{tenten}:{}),...(shikamaru?{shikamaru}:{}),manuallyPaused,resumingHitstop,...(sequential?{assistPolicy:sequentialPolicy}:{})});
   privateState.set(state,{raw,resources,effectRandom,dashPack,dashFxPack,narutoJumpPack});
   return state;
 }
@@ -160,7 +161,7 @@ function start(resources,{allowKon,allowGarra,allowSequentialAssists,allowNaruto
   const garra=sequential||allowGarra===true?createTrainingGarraLane():null;
   const dash=groundDashSeat===null?null:freeze({seat:groundDashSeat,fighter:fighterAtSeat(groundDashSeat),
     frame:null,phase:"waiting",events:none});
-  const state=seal(install(fresh,restore.receipt.patches),restore.state,resources,{kon,garra,sai:resources?.sai?newTrainingSai():null,tenten:resources?.tenten?newTrainingTenten():null},effectRandom,sequential,
+  const state=seal(install(fresh,restore.receipt.patches),restore.state,resources,{kon,garra,sai:resources?.sai?newTrainingSai():null,tenten:resources?.tenten?newTrainingTenten():null,shikamaru:resources?.shikamaru?newShikamaru():null},effectRandom,sequential,
     {allowNarutoGuard:guard,groundDashSeat,allowGroundDashCross,airDashOnly,dashPack,dashFxPack,dash,narutoJumpPack});
   const konEvidence=kon?signed(konReceipts,beginTrainingKonWall(kon).finish(state.battle.p1).evidence,resources):null;
   const garraEvidence=garra?signed(garraReceipts,beginTrainingGarraWall(garra).finish().evidence,resources):null;
@@ -249,7 +250,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   // A caller only asserts the original manual resume cue; the owner proves
   // the immediately previous stopped wall and the real residual hitstop.
   // Assist cinematics/hits are deliberately excluded from this admission.
-  const hitstopScoped=!prior.kon&&!prior.garra&&!sequential;
+  const hitstopScoped=!prior.kon&&!prior.garra&&!prior.shikamaru&&!sequential;
   const authorized=hitstopScoped&&!manuallyPaused&&resumeHitstop===true&&
     prior.manuallyPaused===true&&before.freeze>0;
   const continuing=hitstopScoped&&!manuallyPaused&&before.freeze>0&&
@@ -259,6 +260,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   const konLane=prior.kon?beginTrainingKonWall(prior.kon,{...effect,input:sampled[0]}):null;
   const saiLane=prior.sai?beginTrainingSaiWall(prior.sai,{...effect,input:sampled[0],frames:owner.resources.sai.media.frames.ink,random:owner.effectRandom}):null;
   const tentenLane=prior.tenten?beginTrainingTentenWall(prior.tenten,{...effect,input:sampled[0],media:owner.resources.tenten,stage:owner.resources.map.stage}):null;
+  const shikamaruLane=prior.shikamaru?beginShikamaruWall(prior.shikamaru,{...effect,input:sampled[0],media:owner.resources.shikamaru,stage:owner.resources.map.stage}):null;
   const garraLane=prior.garra?beginTrainingGarraWall(prior.garra,{...effect,input:sampled[1],effectRandom:owner.effectRandom}):null;
 
   // The reservation is a bounded experiment, not original overlapping
@@ -269,11 +271,13 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   const freshPress=seat=>sampled[seat-1]?.assist===true&&!(seat===1?prior.kon:prior.garra)?.held;
   const deniedSeats=sequential&&occupied.length?twoSeats.filter(freshPress):[];
 
-  const world=(konLane||garraLane||saiLane||tentenLane)?{...activeHooks,
-    pauseWorld:!!(konLane?.pauseWorld||garraLane?.pauseWorld||saiLane?.pauseWorld||tentenLane?.pauseWorld),
+  const world=(konLane||garraLane||saiLane||tentenLane||shikamaruLane)?{...activeHooks,
+    pauseWorld:!!(konLane?.pauseWorld||garraLane?.pauseWorld||saiLane?.pauseWorld||tentenLane?.pauseWorld||shikamaruLane?.pauseWorld),
     stepActor(actor,opponent,input,context){
       if(saiLane&&actor.active==="sai-hurt")return stepSaiVictim(actor,context);
       if(saiLane&&(actor.active==="sai-fall"||actor.active==="sai-land"))return stepSaiFall(actor,context);
+      if(shikamaruLane&&actor.active==="shikamaru-bind")return stepShikamaruVictim(actor,context);
+      if(shikamaruLane&&actor.slot==="p1")return shikamaruLane.afterActor(baseHooks.stepActor(shikamaruLane.beforeActor(actor),opponent,input,context),context.animation);
       if(tentenLane&&actor.slot==="p1")return tentenLane.afterActor(baseHooks.stepActor(tentenLane.beforeActor(actor),opponent,input,context),context.animation);
       if(saiLane&&actor.slot==="p1"){
         const prepared=saiLane.beforeActor(actor);
@@ -290,13 +294,13 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
     beforeContacts(pair,context){
       const kon=konLane?.beforeContacts(pair,context),garra=garraLane?.beforeContacts(pair,context);
       return {konOwnerBuff:kon?.konOwnerBuff,projectileOwnerBuff:kon?.konOwnerBuff,
-        suppressContacts:conflict||!!(kon?.suppressContacts||garra?.suppressContacts||saiLane?.beforeContacts(pair,context)?.suppressContacts||tentenLane?.beforeContacts(pair,context)?.suppressContacts)};
+        suppressContacts:conflict||!!(kon?.suppressContacts||garra?.suppressContacts||saiLane?.beforeContacts(pair,context)?.suppressContacts||tentenLane?.beforeContacts(pair,context)?.suppressContacts||shikamaruLane?.beforeContacts(pair,context)?.suppressContacts)};
     },
     resolveContacts(p1,p2,context){
       const pair=resolveLocalStockContacts(p1,p2,context);
       if(conflict)return pair;
       const lane=sequential?(reservationSeat===1?konLane:reservationSeat===2?garraLane:null):
-        konLane??garraLane??saiLane??tentenLane;
+        shikamaruLane??konLane??garraLane??saiLane??tentenLane;
       return lane?.afterContacts(pair,context)??pair;
     },
   }:hitstopScoped?{...activeHooks,continueResidualHitstop:continuing,
@@ -317,15 +321,15 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   }
   const recovery=stepStockTrainingRestore(prior.restore,stats(next),{worldRan,flags});
   const installed=install(next,recovery.receipt.patches);
-  const kon=konLane?.finish(installed.p1),garra=garraLane?.finish(),sai=saiLane?.finish(installed.p1),tenten=tentenLane?.finish();
+  const kon=konLane?.finish(installed.p1),garra=garraLane?.finish(),sai=saiLane?.finish(installed.p1),tenten=tentenLane?.finish(),shikamaru=shikamaruLane?.finish();
   const throughResidual=continuing&&before.freeze>1&&worldRan;
   const resumingHitstop=throughResidual&&!restarted&&installed.freeze>0;
-  const state=seal(installed,recovery.state,owner.resources,{kon:kon?.state,garra:garra?.state,sai:sai?.state,tenten:tenten?.state},owner.effectRandom,sequential,
+  const state=seal(installed,recovery.state,owner.resources,{kon:kon?.state,garra:garra?.state,sai:sai?.state,tenten:tenten?.state,shikamaru:shikamaru?.state},owner.effectRandom,sequential,
     {manuallyPaused,resumingHitstop,allowNarutoGuard:prior.allowNarutoGuard,groundDashSeat,allowGroundDashCross,airDashOnly,dashPack:owner.dashPack,dashFxPack:owner.dashFxPack,dash,narutoJumpPack:owner.narutoJumpPack});
   const receipt=freeze({kind:"training-step",verified:state.verified,paused:manuallyPaused,worldRan,
     hudRan:!manuallyPaused,hudBefore,restore:recovery.receipt,contacts:state.battle.contacts,
     ...(hitstopScoped?{hitstop:freeze({before:before.freeze,after:installed.freeze,authorized,throughResidual,restarted})}:{}),
-    ...(sai?{sai:sai.evidence}:{}),...(tenten?{tenten:tenten.evidence}:{}),
+    ...(sai?{sai:sai.evidence}:{}),...(tenten?{tenten:tenten.evidence}:{}),...(shikamaru?{shikamaru:shikamaru.evidence}:{}),
     kon:kon?signed(konReceipts,kon.evidence,owner.resources):null,
     garra:garra?signed(garraReceipts,garra.evidence,owner.resources):null,
     dash:signedDash(dash,owner.resources,owner.dashPack),
