@@ -2,6 +2,7 @@
 // No source AI, later combo, guard or unsupported assist/KO route is claimed.
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
+import {enterKakashiFirstJ,stepKakashiFirstJ,readKakashiFirstJHitVO} from "./stock-kakashi-first-j.mjs";
 import {enterNejiFirstJ,stepNejiFirstJ,readNejiFirstJHitVO} from "./stock-neji-first-j.mjs";
 import {enterLeeFirstJ,stepLeeFirstJ,readLeeFirstJHitVO} from "./stock-lee-first-j.mjs";
 import {enterSasukeFirstJ,stepSasukeFirstJ,readSasukeFirstJGeometry,readSasukeFirstJHit} from "./stock-sasuke-first-j.mjs";
@@ -15,7 +16,7 @@ import {resolveStagePosition} from "./xianshi-stage.mjs";
 const F=Object.freeze;
 const base=makeLocalStockStep({capabilities:{p1:["walk","jump","ground-j1"],p2:["walk","jump"]}});
 const flat=r=>r?{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top}:null;
-export const isTrainingCandidateEntry=entry=>isOriginalArcadeCandidateEntry(entry,"sasuke")||isOriginalArcadeSecondFighter(entry,"lee")||isOriginalArcadeSecondFighter(entry,"neji");
+export const isTrainingCandidateEntry=entry=>isOriginalArcadeCandidateEntry(entry,"sasuke")||isOriginalArcadeSecondFighter(entry,"lee")||isOriginalArcadeSecondFighter(entry,"neji")||isOriginalArcadeSecondFighter(entry,"kakashi");
 export function trainingCandidate(resources){
  const entry=resources?.p2?.candidate??resources?.p2?.stageTwo;
  return resources?.mode===40&&isTrainingCandidateEntry(entry)?entry:null;
@@ -34,13 +35,14 @@ export function candidateJAudio(entry){
   const sounds=entry.firstJ.sounds(124),ids=[60,61];
   return {ids,buffers:Object.fromEntries(ids.map((id,i)=>[id,sounds[i]])),cues:frame=>frame===124?ids:[]};
  }
- const ids=entry.id==="lee"?[149,150]:[50,53];
+ const ids=entry.id==="lee"?[149,150]:entry.id==="kakashi"?[144]:[50,53];
  return {ids,buffers:Object.fromEntries(ids.map(id=>[id,entry.firstJ.sound(id)])),cues:frame=>ids.includes(frame)?[frame]:[]};
 }
 const profiles=F({
  sasuke:{symbol:548,hurtFrame:798,idleFrames:8,enterJ:enterSasukeFirstJ,stepJ:stepSasukeFirstJ},
  lee:{symbol:472,hurtFrame:987,idleFrames:24,enterJ:enterLeeFirstJ,stepJ:stepLeeFirstJ,readHitVO:readLeeFirstJHitVO},
  neji:{symbol:539,hurtFrame:962,idleFrames:18,enterJ:enterNejiFirstJ,stepJ:stepNejiFirstJ,readHitVO:readNejiFirstJHitVO},
+ kakashi:{symbol:642,hurtFrame:1164,idleFrames:12,enterJ:enterKakashiFirstJ,stepJ:stepKakashiFirstJ,readHitVO:readKakashiFirstJHitVO},
 });
 export function createTrainingCandidateHooks(entry){
  if(!isTrainingCandidateEntry(entry))return null;
@@ -82,16 +84,16 @@ export function createTrainingCandidateHooks(entry){
  }
  function contact(a,b,world){
   if(!world.animation||!a.alive||!b.alive)return null;
-  if(a.id===id&&a.active==="candidate-j"&&a.cachedBodyFrame===a.frame&&b.hp>20&&
+  if(a.id===id&&a.active==="candidate-j"&&a.cachedBodyFrame===a.frame&&b.hp>0&&
      b.active==="move"&&b.frame===1&&b.cachedBodyFrame===1&&b.grounded&&(b.hitGap??0)===0){
    if(forest){
     const area=entry.firstJ.attackArea(a.frame,a.x,a.y,a.facing),hitVO=readHitVO(entry.firstJ,a.candidateJ);
     const rect=area&&stockSecondJIntersection({left:area.x,top:area.y,right:area.x+area.width,bottom:area.y+area.height},stockSecondJWorldRect(readStockFirstJFrame("ichigo",1).body,b));
-    return rect&&hitVO?{hitVO,rect}:null;
+    return rect&&hitVO&&b.hp>hitVO.power?{hitVO,rect}:null;
    }
    const dx=a.x-a.candidateJ.x,body=stockSecondJWorldRect(readStockFirstJFrame("ichigo",1).body,{...b,x:b.x-dx});
    const h=readSasukeFirstJHit(a.candidateJ,body);
-   if(h)return {hitVO:h.hitVO,rect:{...h.rect,x:h.rect.x+dx}};
+   if(h&&b.hp>h.hitVO.power)return {hitVO:h.hitVO,rect:{...h.rect,x:h.rect.x+dx}};
   }
   if(a.id==="ichigo"&&a.active==="attack"&&a.actionLabel==="砍1"&&a.cachedBodyFrame===a.frame&&b.hp>40&&b.active==="move"&&b.frame===1&&b.cachedBodyFrame===1&&b.grounded){
    const marker=readStockFirstJFrame("ichigo",a.frame)?.attack,worldBody=body(b);
