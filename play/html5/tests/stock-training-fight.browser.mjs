@@ -22,6 +22,7 @@ const uBoundaryProof=uBoundary?await import("./helpers/verify-training-ichigo-u-
 const j1UProof=process.env.BVN_ICHIGO_J1_U==="1"?await import("./helpers/verify-training-ichigo-j1-u.mjs"):null;
 const missingIchigoU=process.env.BVN_ICHIGO_U_MISSING==="1";
 const uProof=process.env.BVN_ICHIGO_U==="1"?await import("./helpers/verify-training-ichigo-u.mjs"):null;
+const narutoDirectional=process.env.BVN_NARUTO_TRAINING_DIRECTIONAL_J==="1"?await import("./helpers/training-naruto-directional-j.mjs"):null;
 const chainProof=process.env.BVN_ICHIGO_CHAIN==="1"?await import("./helpers/verify-training-ichigo-chain.mjs"):null;
 const viewport=process.env.BVN_MOB_PORTRAIT==="1"?{width:390,height:844}:{width:844,height:390};
 const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
@@ -37,6 +38,7 @@ try{
   if(quality)await qualityProof.observeQuality(p);
   if(cityRoute)await p.addInitScript(cityProof.observeCityPaint);
   if(chainProof)await p.addInitScript(chainProof.observeIchigoChain);
+  if(narutoDirectional){await p.addInitScript(narutoDirectional.recordNarutoJ1Audio);await p.addInitScript(narutoDirectional.observeTrainingNarutoDirectionalJ);}
   if(uProof)await p.addInitScript(uProof.observeIchigoU);
   if(j1UProof)await p.addInitScript(j1UProof.observeIchigoU);
   if(uBoundaryProof)await p.addInitScript(uBoundaryProof.observeIchigoU);
@@ -285,6 +287,8 @@ try{
     assert(defaultEntry);await j1UProof.verifyTrainingIchigoJ1U({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(uProof){
     assert(defaultEntry);await uProof.verifyTrainingIchigoU({p,cdp,waitFight});assert.deepEqual(errors,[]);
+  }else if(narutoDirectional){
+    assert(defaultEntry);await narutoDirectional.verifyTrainingNarutoDirectionalJ({p,waitFight,born});assert.deepEqual(errors,[]);
   }else if(chainProof){
     assert(defaultEntry);await chainProof.verifyTrainingIchigoChain({p,cdp,waitFight,born});assert.deepEqual(errors,[]);
   }else if(cityRoute){

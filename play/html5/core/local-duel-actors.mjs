@@ -137,7 +137,7 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
       const api = actor.id === "ichigo" ? ichigoJ : narutoJ;
       const read = actor.id === "ichigo" ? api?.readStockJAction : api?.readNarutoJ1Action;
       const enter = actor.id === "ichigo" ? api?.enterStockJAction : api?.enterNarutoJ1Action;
-      const knownFailedCatch=actor.slot==="p2"&&context.mode===21&&localStockCatchKnownFailed(now,opponent);
+      const knownFailedCatch=actor.slot==="p2"&&(context.mode===21||context.mode===40)&&(sample.left||sample.right)&&localStockCatchKnownFailed(now,opponent);
       if (read?.(now, sample, { alive: true, grounded, enabled: true,
       ...(actor.slot==="p2"&&(context.cpuP2CatchVerified||knownFailedCatch)?{catchBuffered:false}:{}) }) === attackLabel) {
         const entered = enter(now);

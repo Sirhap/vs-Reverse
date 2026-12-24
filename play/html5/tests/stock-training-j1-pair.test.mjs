@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {createLocalDuel,stepLocalDuel} from "../core/local-duel-state.mjs";
 import {createLocalStockActor,makeLocalStockStep} from "../core/local-duel-actors.mjs";
-import {pushLocalStockBodies,resolveLocalStockContacts} from "../core/local-duel-contact.mjs";
+import {pushLocalStockBodies,resolveLocalStockContacts,localStockCatchKnownFailed} from "../core/local-duel-contact.mjs";
 import * as narutoJ from "../core/stock-naruto-j.mjs";
 
 // Use the live world & normal input. Start below the training HUD's full-qi cap
@@ -43,4 +43,20 @@ test("simultaneous attacks can reach only one body, or neither; staggering by on
     assert.deepEqual(actual.hits,hits,JSON.stringify(settings));
     assert.deepEqual(actual.hp,hp);assert.deepEqual(actual.qi,qi);
   }
+});
+
+test("normal Mode40 P2 direction+J falls back to source first-J only outside real catch",()=>{
+ const capabilities={p1:["walk","ground-j1"],p2:["walk","ground-j1"]};
+ const hooks={stepActor:makeLocalStockStep({capabilities,narutoJ}),pushBodies:pushLocalStockBodies,resolveContacts:resolveLocalStockContacts,trackQi:true};
+ let b=createLocalDuel({mode:40,fightTime:-1,createActor:createLocalStockActor});
+ const go=(p1={},p2={})=>b=stepLocalDuel(b,[p1,p2],hooks);
+ for(let i=0;i<31;i++)go({right:true},{left:true});go();go({},{left:true,attack:true});
+ assert.equal(b.p2.actionLabel,"砍1");const contacts=[];
+ for(let i=0;i<45;i++){go();contacts.push(...b.contacts);}
+ assert.deepEqual(contacts.map(c=>[c.attacker,c.sourceFrame,c.hpAfter]),[["p2",132,980]]);
+ b=createLocalDuel({mode:40,fightTime:-1,createActor:createLocalStockActor});
+ for(let i=0;i<55&&b.p2.x-b.p1.x>15;i++)go({right:true},{left:true});
+ for(let i=0;i<8;i++)go();
+ assert(b.p2.x-b.p1.x<25);assert(!localStockCatchKnownFailed(b.p2,b.p1));
+ go({},{left:true,attack:true});assert.notEqual(b.p2.active,"attack");
 });
