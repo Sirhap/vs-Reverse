@@ -1,0 +1,85 @@
+// Original Uryuu F2 #387, nested source cel transforms and detached #72 arrow.
+import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
+const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object.freeze({
+ motion:"1ef6046e5e3c80bd70ea7fa9d242955ad7c7f5403102d856cc5e22ee2afadfc7",
+ j1:"1f2dcdc1023c61d4d622f611a6d9b13b0b61911dd2dcc7d90551675414d4de95",
+ encounter:"1c38925fdf04c3934da290884660a3a9758ef6171914548bf9e867fc81d2e87b",
+ arrow:"9447623037c8d3ddaeb10c54398e8ed1e8445546b14c1c6ccf10971264803623",
+});
+const source="1224472145049519f8ac333304a8189fc440eb53ef2c78b5cc142dd1e4c2db2e";
+const deepFreeze=v=>{if(v&&typeof v==="object"){for(const child of Object.values(v))deepFreeze(child);Object.freeze(v);}return v;};
+async function load(group,{signal}={}){
+ if(signal?.aborted||root.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||
+    !globalThis.createImageBitmap||!globalThis.OfflineAudioContext)return null;
+ const dir="stock-uryuu-"+group+"/",images=new Map(),sounds=new Map();
+ const close=()=>{for(const i of images.values())i.close();images.clear();sounds.clear();};
+ async function bytes(path,mime,hash,max=300000){
+  const b=await readWinnerAssetBytes(new URL(dir+path,root),mime,max,{signal});
+  if(await winnerDigest(b)!==hash)throw Error("Uryuu digest");return b;
+ }
+ try{
+  const m=deepFreeze(JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await bytes("manifest.json","application/json",pins[group],64000))));
+  if(m.schema!=="uryuu-"+group+"/v1"||m.actor!==(group==="arrow"?72:387)||m.source!==source)throw Error("wrong original Uryuu form");
+  for(const [key,p] of Object.entries({actor:m.atlas,...m.faces})){
+   const i=await createImageBitmap(new Blob([await bytes(p.path,"image/png",p.sha256)],{type:"image/png"}));
+   images.set(key,i);if(i.width!==p.width||i.height!==p.height)throw Error("source dimensions");
+  }
+  for(const [f,p] of Object.entries(m.audio)){
+   const data=await bytes(p.path,"audio/wav",p.sha256,44+p.count*2),
+    raw=await new OfflineAudioContext(1,1,p.hz).decodeAudioData(data.buffer);
+   if(raw.numberOfChannels!==1||raw.sampleRate!==p.hz||raw.length!==p.count)throw Error("source sound");
+   const key=f.startsWith("voice")?f:+f;
+   if(p.envelope){
+    // Original F1049/F1059 StartSound each has one sample-position-zero point
+    // with independent authored L/R gains. Retain both channels.
+    const stereo=new AudioBuffer({numberOfChannels:2,sampleRate:p.hz,length:p.count}),input=raw.getChannelData(0);
+    for(let chan=0;chan<2;chan++){
+     const dest=stereo.getChannelData(chan),gain=p.envelope[chan]/32768;
+     for(let n=0;n<dest.length;n++)dest[n]=input[n]*gain;
+    }sounds.set(key,stereo);
+   }else sounds.set(key,raw);
+  }
+  signal?.throwIfAborted();
+  const [oa,,,od,ox,oy]=m.outer,valid=(x,y,facing)=>[x,y].every(Number.isFinite)&&[1,-1].includes(facing);
+  const row=f=>owned.has(pack)&&Number.isInteger(f)?m.rows[f]??null:null;
+  const box=(field,f,x,y,facing)=>{
+   const b=row(f)?.[field];if(!b||!valid(x,y,facing))return null;
+   const left=(ox+oa*b[4]/65536)/20,top=(oy+od*b[5]/65536)/20,
+    width=oa*b[0]*1319/(65536**2*20),height=od*b[3]*810/(65536**2*20);
+   return {x:x+(facing===1?left:-left-width),y:y+top,width,height};
+  };
+  const pack=Object.freeze({row,face:r=>owned.has(pack)&&Object.hasOwn(m.faces,r)?images.get(r)??null:null,
+   sound:f=>owned.has(pack)?sounds.get(f)??null:null,
+   voices:role=>owned.has(pack)?(role==="hurt"?["voice4","voice1"]:role==="hurtFly"?["voice3"]:role==="die"?["voice2"]:[]).map(k=>sounds.get(k)).filter(Boolean):[],
+   bodyArea:(f,x,y,d)=>box("body",f,x,y,d),
+   ...(group==="j1"?{isArrowLaunch:f=>Boolean(row(f)?.arrowMarker&&f===149)}:{}),
+   ...(group==="arrow"?{
+    spawn:(x,y,d)=>owned.has(pack)&&valid(x,y,d)?{x:x+d*m.spawn[0]+m.spawn[2],y:y+m.spawn[1]+m.spawn[3],hold:m.hold}:null,
+    bulletArea:(x,y,d)=>{if(!owned.has(pack)||!valid(x,y,d))return null;const [l,t,width,height]=m.bulletBounds;return {x:x+(d===1?l:-l-width),y:y+t,width,height};}
+   }:{}),
+   draw(ctx,f,x,y,d,childTick=0){
+    const r=row(f),image=images.get("actor");if(!r||!image||!valid(x,y,d)||!Number.isSafeInteger(childTick)||childTick<0)return false;
+    ctx.save();try{
+     ctx.translate(x,y);ctx.scale(d,1);ctx.translate(ox/20,oy/20);ctx.scale(oa/65536,od/65536);
+     for(const [,id,sx,sy,dx,dy,alpha] of r.paint){
+      const bank=m.children[id],layers=bank?bank[childTick%bank.length]:[[1,id,0,0]];
+      ctx.save();try{
+       ctx.translate(dx,dy);ctx.scale(sx,sy);ctx.globalAlpha*=alpha;
+       // Root placement and authored nested translations are independent.
+       for(const [,leaf,childX,childY] of layers){
+        const cell=m.cells[leaf];if(!cell)throw Error("source leaf missing");
+        const [cx,cy,w,h,l,t]=cell;ctx.drawImage(image,cx,cy,w,h,l+childX,t+childY,w,h);
+       }
+      }finally{ctx.restore();}
+     }
+    }finally{ctx.restore();}
+    return true;
+   },
+   dispose(){if(owned.delete(pack))close();}
+  });owned.set(pack,group);return pack;
+ }catch{close();return null;}
+}
+export const loadOriginalUryuuMotion=o=>load("motion",o),isOriginalUryuuMotion=p=>owned.get(p)==="motion";
+export const loadOriginalUryuuFirstJ=o=>load("j1",o),isOriginalUryuuFirstJ=p=>owned.get(p)==="j1";
+export const loadOriginalUryuuEncounter=o=>load("encounter",o),isOriginalUryuuEncounter=p=>owned.get(p)==="encounter";
+export const loadOriginalUryuuArrow=o=>load("arrow",o),isOriginalUryuuArrow=p=>owned.get(p)==="arrow";
