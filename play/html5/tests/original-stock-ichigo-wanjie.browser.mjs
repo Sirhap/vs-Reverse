@@ -47,7 +47,34 @@ try{
    windows:[147,148,149,150].map(f=>[f,!!j1.attackArea(f,400,570,1)]),
    timeline:timeline.map(x=>[x.frame,x.x,x.vecX,x.dampingX,x.soundFrame]),paid:[paid.x,paid.vecX],grants:[j2.frame,j2.pose,u.frame,u.pose,early.frame,early.pose],
    fromWalk:[fromWalk.x,fromWalk.vecX],wrong:wrong===null,strict:J.readIchigoWanjieFirstJHitVO({...j1},h)===null};
-  motion.dispose();dash.dispose();j1.dispose();encounter.dispose();return result;
+  const R=await import("./original-arcade-second-stage.mjs"),H=await import("./stock-training-candidate-lane.mjs"),D=await import("./local-duel-state.mjs"),A=await import("./local-duel-actors.mjs");
+  const entry=await R.loadOriginalArcadeSecondFighter({id:"ichigo_wanjie",seat:2});
+  if(!H.isTrainingCandidateEntry(entry)||entry.movement.face("small").width!==50)throw Error("Bankai normal signed candidate");
+  const hooks=H.createTrainingCandidateHooks(entry);
+  const duel=(p1Hp,p2Hp)=>{
+   let w=D.createLocalDuel({mode:40,fightTime:-1,createActor:(id,pos)=>({...A.createLocalStockActor(pos.slot==="p1"?"ichigo":"ichigo_wanjie",{...pos,x:pos.slot==="p1"?400:430}),hp:pos.slot==="p1"?p1Hp:p2Hp,hpMax:1000,qi:0,fzqi:100})});
+   const history=[],go=(p1={},p2={})=>{w=D.stepLocalDuel(w,[p1,p2],hooks);history.push(w);return w;};
+   return {history,go,finish(){for(let i=0;i<100;i++)go();const end=history.at(-1);return {hits:history.flatMap(row=>row.contacts),end:[end.p1.alive,end.p2.alive,end.p1.pose,end.p2.pose],frames:[...new Set(history.map(row=>row.p2.frame))]};}};
+  };
+  const low=[];
+  for(const hp of [20,0])for(const target of ["p1","p2"]){
+   const d=duel(target==="p1"?hp:1000,target==="p2"?hp:1000);
+   d.go(target==="p2"?{attack:true}:{},target==="p1"?{attack:true}:{});
+   const a=d.finish();low.push({target,hp,hits:a.hits.map(h=>[h.sourceFrame,h.hpBefore,h.hpAfter]),end:a.end});
+  }
+  let trade=null,interrupted=null;
+  for(let lead=-8;lead<=8&&(!trade||!interrupted);lead++){
+   const d=duel(1000,1000);
+   if(lead){
+    d.go(lead<0?{attack:true}:{},lead>0?{attack:true}:{});
+    for(let i=1;i<Math.abs(lead);i++)d.go();
+    d.go(lead>0?{attack:true}:{},lead<0?{attack:true}:{});
+   }else d.go({attack:true},{attack:true});
+   const a=d.finish(),t=d.history.find(row=>row.contacts.length===2);
+   if(t)trade={hits:t.contacts.map(h=>[h.attacker,h.sourceFrame,h.hpAfter]),end:a.end};
+   if(a.hits.length===1&&a.hits[0].attacker==="p1"&&a.frames.includes(826))interrupted={hits:a.hits.map(h=>[h.attacker,h.sourceFrame,h.hpAfter]),end:a.end};
+  }
+  entry.dispose();motion.dispose();dash.dispose();j1.dispose();encounter.dispose();return {...result,low,trade,interrupted};
  });
  assert.equal(r.source.actor,1168);assert.equal(r.source.outerFrame,3);assert.deepEqual([r.source.speed,r.source.jumpPower,r.source.heavy],[12,17,3]);assert.deepEqual(r.source.bgm,{id:"ichigo_wanjie",url:"assets/bgm/ichigo.mp3",rate:1});
  assert.deepEqual(r.face,[["small",50,48],["big",245,62],["bar",102,64],["win",300,250]]);assert.deepEqual(r.arts,{motion:[98,true],dash:[15,true],j1:[12,true],encounter:[147,true]});
@@ -62,6 +89,10 @@ try{
  assert.deepEqual(r.windows,[[147,false],[148,true],[149,true],[150,false]]);assert.deepEqual(r.timeline.find(x=>x[0]===146),[146,400,3,0,null]);assert.deepEqual(r.paid,[401.5,3]);
  assert(r.timeline.find(x=>x[0]===149)[4]===149);assert.equal(r.timeline.find(x=>x[0]===151)[2],0);assert.equal(r.timeline.at(-1)[0],1);assert.deepEqual(r.grants,[162,"handoff",151,"attack",150,"attack"]);assert.deepEqual(r.fromWalk,[406,0]);
  assert.deepEqual(r.hit.hitVO,{id:"k1",power:30,hitType:1,hitx:2,hity:0,hurtTime:300,hurtType:0,isBreakDef:false});assert(Math.abs(r.boundary.rect.width-.125)<1e-8);assert.equal(r.miss,null);assert(Math.abs(r.marker.x+r.mirror.x+r.marker.width-2*(r.timeline.find(x=>x[0]===148)[1]))<1e-8);
+ assert(r.low.every(row=>row.hits.length===1&&row.hits[0][1]===row.hp&&row.hits[0][2]===0&&row.end.join()==="true,true,idle,idle"));
+ assert(r.low.filter(row=>row.target==="p1").every(row=>[148,149].includes(row.hits[0][0]))&&r.low.filter(row=>row.target==="p2").every(row=>row.hits[0][0]===131));
+ assert(r.trade&&r.trade.hits.length===2&&r.trade.hits.some(x=>x.join()==="p1,131,960")&&r.trade.hits.some(x=>x[0]==="p2"&&[148,149].includes(x[1])&&x[2]===970));
+ assert(r.interrupted&&r.interrupted.hits.length===1&&r.interrupted.hits[0].join()==="p1,131,960");
  for(const [group,file,load] of [["motion","ichigo-wj.png","loadOriginalIchigoWanjieMotion"],["motion","sound-1134.wav","loadOriginalIchigoWanjieMotion"],["dash","actor.png","loadOriginalIchigoWanjieDash"],["j1","sound-703.wav","loadOriginalIchigoWanjieFirstJ"],["encounter","actor.png","loadOriginalIchigoWanjieEncounter"],["encounter","sound-3.wav","loadOriginalIchigoWanjieEncounter"]]){
   const path="**/assets/stock-ichigo-wanjie-"+group+"/"+file;await page.route(path,x=>x.abort());assert(await page.evaluate(async load=>!(await (await import("./original-stock-ichigo-wanjie.mjs"))[load]()),load));await page.unroute(path);
  }

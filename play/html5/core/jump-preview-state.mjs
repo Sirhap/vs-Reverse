@@ -11,6 +11,7 @@ import { DEFAULT_STAGE_SPEED_PLUS, XIANSHI_STAGE } from "./xianshi-stage.mjs";
 // Naruto keeps symbol #49 from F64 into F69 instead of placing it again.
 // These source child clips loop without a "stop": four frames except Killer Bee's six.
 const CHILD_BY_ROOT = Object.freeze({
+  ichigo_wanjie:Object.freeze({76:692}), // original Bankai four-callback fall child
   ichigo_zero:Object.freeze({}), // source #270 jump is direct shapes
   madara:Object.freeze({46:40,51:45,56:45}),
   byakuya:Object.freeze({51:44,56:44,61:49}),

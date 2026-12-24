@@ -50,9 +50,9 @@ export async function loadOriginalFightBgmTrack(track){
       channels:buffer.numberOfChannels,frames:buffer.length,dispose(){audio.delete(pack);}});
     audio.set(pack,buffer);return pack;
   }
-  if(!(Object.hasOwn(rows,track?.id)||track?.id==="naruto_xianren"||track?.id==="ichigo_zero"||bleachTrackRivals.has(track?.id)||narutoTrackRivals.has(track?.id)||sasukeTrackRivals.has(track?.id))||root.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||
+  if(!(Object.hasOwn(rows,track?.id)||track?.id==="naruto_xianren"||["ichigo_zero","ichigo_wanjie"].includes(track?.id)||bleachTrackRivals.has(track?.id)||narutoTrackRivals.has(track?.id)||sasukeTrackRivals.has(track?.id))||root.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||
       !globalThis.OfflineAudioContext)return unavailable;
-  const {id,url,rate}=track, source=id==="ichigo_zero"?rows.ichigo:bleachTrackRivals.has(id)?rows.rukia:id==="naruto_xianren"?rows.naruto:sasukeTrackRivals.has(id)?rows.sasuke:narutoTrackRivals.has(id)?rows.sakura:rows[id];
+  const {id,url,rate}=track, source=["ichigo_zero","ichigo_wanjie"].includes(id)?rows.ichigo:bleachTrackRivals.has(id)?rows.rukia:id==="naruto_xianren"?rows.naruto:sasukeTrackRivals.has(id)?rows.sasuke:narutoTrackRivals.has(id)?rows.sakura:rows[id];
   const sampleRate=source.sampleRate??16000;
   if(url!==`assets/bgm/${source.file}`||rate!==(sasukeTrackRivals.get(id)??source.rate??1))return unavailable;
   try{
