@@ -14,6 +14,7 @@ GROUPS={
  "motion":({1,*range(10,14),*range(35,60),*range(1403,1446)},{37:39,1415:260}),
  "j1":(set(range(179,192)),{180:105}),
  "chain":({*range(205,226),*range(237,259)},{207:105,239:119,240:73}),
+ "j4":(set(range(274,301)),{276:132,277:73}),
  "encounter":({*range(1294,1367),*range(1378,1389),*range(1521,1544),*range(1551,1572)},{1378:39,1388:578,1523:588}),
 }
 NESTED={12:8,25:12,38:4,44:4,553:15,595:4}
@@ -23,11 +24,12 @@ AUDIO={
  260:(11025,9716,1661,"67d24b097435789d2017af8d7d5f742a12afbd8dec6860372cedc1b6e41f039d",None),
  578:(22050,6336,0,"d585e51aa1f54eea0a0f57414835697e29fc83d5a3c3bb2d15f404cf03f0a4fb","3f0e0e00000001"),
  588:(11025,36250,1661,"47d79f1f7d5a23bf4dad7360d7531913ee578f36eebca9bbe01b87a4f724b922",None),
+ 132:(11025,2100,1661,"d3ee7aa31d4dfd04140cbe731ee9c89903762e2414db44d9af46bc70cd07a53e",None),
  119:(11025,2044,1661,"80ebca88a5b9d369aae9a426ec63e219512ea3036ca51a1de578d56bce66eb54",None),
  73:(11025,4130,1661,"9921dc3bed9749ee0833699fd3db2bab444be494483dd4cbe69ffd78de8a123b",None),
  1:(11025,6888,1661,"ad04c7b0ff9e7d148802f06d6d088b49efbd0bc10786e5008784231505e392dd",None),
 }
-ENVELOPES={240:"080100000000914fb950",37:"080100000000e433bd32",1378:"080100000000e433bd32",1388:"0ab8240000010000000007535555"}
+ENVELOPES={277:"080100000000914fb950",240:"080100000000914fb950",37:"080100000000e433bd32",1378:"080100000000e433bd32",1388:"0ab8240000010000000007535555"}
 def export(assets,jar,out,group):
  wanted,cues=GROUPS[group];src=assets/"fighter/sasuke_xz.swf";raw=src.read_bytes()
  assert W["sha"](raw)==PIN and W["sha"](jar.read_bytes())==T["FFDEC_SHA"]
@@ -51,7 +53,7 @@ def export(assets,jar,out,group):
   for depth,(sid,m,name,col) in sorted(layers.items()):
    assert m[1:3]==(0,0)
    if name:
-    assert name in ["AImain","bdmn","k1atm","k2atm","k3atm"];assert sid==(6 if name=="AImain" else 5)
+    assert name in ["AImain","bdmn","k1atm","k2atm","k3atm","k4atm"];assert sid==(6 if name=="AImain" else 5)
     marks[name]=m;continue
    gain,add=col;assert gain[:3]==(256,256,256) and add==(0,0,0,0) and 0<gain[3]<=256
    if sid in NESTED:
@@ -66,9 +68,12 @@ def export(assets,jar,out,group):
    else:leaves.add(sid)
    paint.append([depth,sid,m[0]/65536,m[3]/65536,m[4]/20,m[5]/20,gain[3]/256])
   assert paint and len(paint)<=3
-  rows[f]={"paint":paint,"body":marks.get("bdmn"),"hit":marks.get("k1atm") or marks.get("k2atm") or marks.get("k3atm"),**({"label":label} if label else {})}
+  rows[f]={"paint":paint,"body":marks.get("bdmn"),"hit":marks.get("k1atm") or marks.get("k2atm") or marks.get("k3atm") or marks.get("k4atm"),**({"label":label} if label else {})}
  if group=="chain":
   assert [f for f,r in rows.items() if r["hit"]]==[209,210,241,242,243]
+  assert all(r["body"]==(21529,0,0,89026,-216,-638) for r in rows.values())
+ if group=="j4":
+  assert [f for f,r in rows.items() if r["hit"]]==[278,279,280]
   assert all(r["body"]==(21529,0,0,89026,-216,-638) for r in rows.values())
  if group=="j1":
   assert [f for f,r in rows.items() if r["hit"]]==[181,182]
@@ -106,6 +111,7 @@ def export(assets,jar,out,group):
   assert sum(k==76 and b'\x01\x00snd_hurt1\x00' in b for k,b in root)==1;cues={**cues,"voice":1}
  for frame,i in cues.items():
   hz,n,seek,digest,trailer=AUDIO[i];d=get(14,i);assert d[2]>>4==2 and not d[2]&1 and struct.unpack_from("<Ih",d,3)==(n,seek) and W["sha"](d[9:])==digest
+  if group=="j4" and i==73:continue # F277 tag equals F240, no duplicate PCM.
   if group=="chain" and i==105:continue # Exact same original StartSound as F180; signed J1 PCM shared.
   mp3=d[9:]
   if trailer:
@@ -119,7 +125,20 @@ def export(assets,jar,out,group):
    tag=bytes.fromhex(ENVELOPES[frame]);row["envelope"]=list(struct.unpack("<HH",tag[-4:]))
    if tag[0]&2:row["out44"]=struct.unpack_from("<I",tag,1)[0]
   audio[frame]=row
- m=dict(schema="sasuke_xz-"+group+"/v1",source=PIN,actor=602,outer=OUTER,rows=rows,children=children,cells=cells,faces=faces,audio=audio,**({"sharedSounds":{207:105}} if group=="chain" else {}),atlas=dict(path="actor.png",width=sheet.width,height=sheet.height,sha256=W["sha"](png)))
+ if group=="j4":
+  # #642 outer F2 declares two equally selectable ordinary hurt sounds; not Naruto/KO voices.
+  ichigo=(assets/"fighter/ichigo.swf").read_bytes()
+  assert W["sha"](ichigo)=="8c5f966b54c4f666b0faa193754e851079fcc6cc5ae67b332af7de17dfdddcb2"
+  ir=W["load_timeline"](ichigo)
+  for i,count,digest in [(2,11635,"fadcb35612bb6b0df5c29029c4645d80c0cc2a5576666bccb124abee512b594c"),(3,15868,"e18db7f254b3e40b71085a38a7310864f133206a7c8703b75e3a2ff020696793")]:
+   d=W["definition"](ir,14,i)
+   assert d[2]==42 and struct.unpack_from("<Ih",d,3)==(count,1633) and W["sha"](d[9:])==digest
+   b=subprocess.run(["ffmpeg","-v","error","-f","mp3","-i","pipe:0","-f","s16le","pipe:1"],input=d[9:],capture_output=True,check=True).stdout
+   pcm=b[1633*2:(1633+count)*2];assert len(pcm)==count*2
+   path=out/("ichigo-voice-%d.wav"%i)
+   with wave.open(str(path),"wb") as wav:wav.setparams((1,2,22050,0,"NONE","not compressed"));wav.writeframes(pcm)
+   audio[i]=dict(path=path.name,id=i,hz=22050,count=count,sha256=W["sha"](path.read_bytes()),source=digest)
+ m=dict(schema="sasuke_xz-"+group+"/v1",source=PIN,actor=602,outer=OUTER,rows=rows,children=children,cells=cells,faces=faces,audio=audio,**({"sharedSounds":{207:105}} if group=="chain" else {"sharedSounds":{277:73}} if group=="j4" else {}),atlas=dict(path="actor.png",width=sheet.width,height=sheet.height,sha256=W["sha"](png)))
  b=(json.dumps(m,separators=(",",":"),ensure_ascii=False)+"\n").encode();(out/"manifest.json").write_bytes(b);print(group,W["sha"](b),len(rows),len(cells),len(png))
 if __name__=="__main__":
  p=argparse.ArgumentParser(description=__doc__)

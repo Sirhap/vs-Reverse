@@ -42,7 +42,7 @@ try{
    pcm:[chain.sound(239),chain.sound(240)].map(b=>[b.sampleRate,b.numberOfChannels,b.length,b.getChannelData(0).some(x=>Math.abs(x)>.01)])};
   const R=await import("./original-arcade-second-stage.mjs"),H=await import("./stock-training-candidate-lane.mjs"),D=await import("./local-duel-state.mjs"),A=await import("./local-duel-actors.mjs");
   const entry=await R.loadOriginalArcadeSecondFighter({id:"sasuke_xz",seat:2});
-  if(!R.isOriginalArcadeSecondFighter(entry,"sasuke_xz")||!entry.chain)throw Error("signed combo host");
+  if(!R.isOriginalArcadeSecondFighter(entry,"sasuke_xz")||!entry.chain||!entry.j4||!entry.j4Impact)throw Error("signed combo host");
   const hooks=H.createTrainingCandidateHooks(entry);
   function duel(hp=1000){
    let world=D.createLocalDuel({mode:40,fightTime:-1,createActor:(id,pos)=>({...A.createLocalStockActor(pos.slot==="p1"?id:"sasuke_xz",{...pos,x:pos.slot==="p1"?400:424}),hpMax:1000,hp:pos.slot==="p1"?hp:1000,qi:0,fzqi:100})});
@@ -62,11 +62,22 @@ try{
    const row=d.history.find(t=>t.contacts.length===2);
    if(row){trade={contacts:row.contacts.map(h=>[h.attacker,h.sourceFrame,h.hpAfter]),frames:[row.p1.frame,row.p2.frame],active:row.p2.active};}
   }
+  const grant4=until(j3,247,{chainPack:chain}),options={chainPack:chain,j4Pack:entry.j4},fourth=J.stepSasukeXzFirstJ(grant4,{...options,input:{attack:true}});
+  const j4=until(fourth,278,options),brake=until(j4,280,options),late4=J.stepSasukeXzFirstJ(until(grant4,252,options),{...options,input:{attack:true}});
+  const no4=J.stepSasukeXzFirstJ(grant4,{chainPack:chain,input:{attack:true}}),vo=J.readSasukeXzJ4HitVO(entry.j4,j4);
+  const j4Source={entry:[fourth.frame,fourth.vecX,fourth.dampingX],brake:[brake.frame,brake.vecX,brake.dampingX],vo,missing:no4.frame,late:late4.frame,
+   windows:[277,278,279,280,281].map(f=>[f,!!entry.j4.attackArea(f,400,570,1)]),draws:[...Array(27).keys()].every(i=>entry.j4.draw(c,274+i,400,950,-1)),
+   pcm:[entry.j4.sound(276),entry.j4.sound(2),entry.j4.sound(3),entry.j4Impact.voice].map(b=>[b.sampleRate,b.numberOfChannels,b.length,b.getChannelData(0).some(x=>Math.abs(x)>.01)])};
+  const d4=duel(0);
+  for(let n=0;n<240;n++){const r=d4.go({},{attack:true});if(r.p2.frame>=274&&r.p2.frame<=275){for(let i=0;i<140;i++)d4.go();break;}}
+  const h4=d4.history.find(t=>t.contacts.some(h=>h.id==="k4")),after=d4.history.at(-1);
+  const j4Reaction={contacts:d4.history.flatMap(t=>t.contacts).map(h=>[h.id,h.sourceFrame,h.hpBefore,h.hpAfter]),hit:h4?.contacts[0],freeze:h4?.freeze,
+   air:d4.history.some(t=>t.p1.active==="hurt"&&t.p1.y<550&&t.p1.actionState===21),neverFly:d4.history.every(t=>t.p1.actionState!==22),end:[after.p1.alive,after.p1.pose,after.p1.y,after.p2.pose]};
   entry.dispose();
   const row=m.row(1415);if(JSON.stringify(e.row(1542).paint)!==JSON.stringify(e.row(1543).paint)||JSON.stringify(e.row(1570).paint)!==JSON.stringify(e.row(1571).paint))throw Error("terminal source display mismatch");if(!Object.isFrozen(row.paint[0]))throw Error("signed source placement must be immutable");
   const drewAll=[...Array(43)].every((_,i)=>m.draw(c,1403+i,400,950,1,(i+1)%8))&&[1312,1319,1325,1330,1340,1349,1358,1378,1388,1521,1542,1543,1551,1570,1571].every(f=>e.draw(c,f,400,950,-1,2));
   [m,j,e,chain].forEach(p=>p.dispose());
-  return {chainSource,zeros,trade,intro,introLayers,guard,guardLayers,walkChildren:new Set(walkHashes).size,a,left,body,hit:h,miss,sounds,actual,faces,drewAll,row,disposed:!S.isOriginalSasukeXzMotion(m)&&!m.row(1)};
+  return {chainSource,j4Source,j4Reaction,zeros,trade,intro,introLayers,guard,guardLayers,walkChildren:new Set(walkHashes).size,a,left,body,hit:h,miss,sounds,actual,faces,drewAll,row,disposed:!S.isOriginalSasukeXzMotion(m)&&!m.row(1)};
  });
  assert(r.intro&&r.guard&&r.drewAll&&r.actual&&r.disposed);assert.equal(r.introLayers.length,2);assert.equal(r.introLayers[1].alpha,205/256);
  assert.equal(r.guardLayers.length,3);assert.deepEqual(r.guardLayers.map(x=>x.alpha),[.5,1,.5]);assert(r.walkChildren>=6);
@@ -80,5 +91,10 @@ try{
  assert.deepEqual(r.zeros,[[["k1",181,30,10],["k2",209,10,0],["k3",241,0,0]],[["k1",181,0,0],["k2",209,0,0],["k3",241,0,0]]]);
  assert.deepEqual(r.trade,{contacts:[["p1",131,960],["p2",181,980]],frames:[777,1312],active:"candidate-hurt"});
  assert.deepEqual(r.chainSource.pcm,[[11025,1,2044,true],[11025,2,4130,true]]);
- console.log(JSON.stringify({chainSource:r.chainSource,zeros:r.zeros,trade:r.trade,source:602,introLayers:r.introLayers,guardLayers:r.guardLayers,walkChildren:r.walkChildren,faces:r.faces,sounds:r.sounds,hit:r.hit,sourceAll:r.drewAll}));
+ assert.deepEqual(r.j4Source.entry,[274,10,0]);assert.deepEqual(r.j4Source.brake,[280,10,2]);assert.deepEqual(r.j4Source.vo,{id:"k4",power:60,hitType:6,hitx:8,hity:-7,hurtTime:500,hurtType:0,isBreakDef:false});
+ assert.equal(r.j4Source.missing,247);assert.equal(r.j4Source.late,252);assert(r.j4Source.draws);assert.deepEqual(r.j4Source.windows,[[277,false],[278,true],[279,true],[280,true],[281,false]]);
+ assert.deepEqual(r.j4Source.pcm,[[11025,1,2100,true],[22050,1,11635,true],[22050,1,15868,true],[22050,1,9024,true]]);
+ assert.deepEqual(r.j4Reaction.contacts, [["k1",181,0,0],["k2",209,0,0],["k3",241,0,0],["k4",278,0,0]]);
+ assert.equal(r.j4Reaction.freeze,24);assert.deepEqual(r.j4Reaction.hit.hurtVelocity,{x:-8,y:-13});assert(r.j4Reaction.air&&r.j4Reaction.neverFly);assert.deepEqual(r.j4Reaction.end,[true,"idle",493.20000000000005,"idle"]);
+ console.log(JSON.stringify({j4Source:r.j4Source,j4Reaction:r.j4Reaction,chainSource:r.chainSource,zeros:r.zeros,trade:r.trade,source:602,introLayers:r.introLayers,guardLayers:r.guardLayers,walkChildren:r.walkChildren,faces:r.faces,sounds:r.sounds,hit:r.hit,sourceAll:r.drewAll}));
 }finally{await b.close();}

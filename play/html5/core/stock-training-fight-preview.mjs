@@ -1,3 +1,4 @@
+import {createSasukeXzJ4Media} from "./stock-sasuke-xz-j4-media.mjs";
 import {createIchigoThrowMedia} from "./stock-ichigo-throw-paint.mjs";
 import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {createStockFighterOpticalAreas} from "./stock-fighter-optical-areas.mjs";
@@ -97,7 +98,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     // The loading receipt already authenticates the shared break_def symbol #679 and sound #6.
     const breakFrame=guardArt?age=>readOriginalGarraEffectFrame(resources.garra.effects,"hit-type5",age):null;
     const a1=createFirstJAudio(guardArt?{...ichigoFx.audio,...guardArt.audio,break:getOriginalGarraHitAudioBuffer(resources.garra.hitAudio)}:ichigoFx.audio,targets,tenten||suigetsu?["KeyJ","KeyO"]:["KeyJ"],{getSfxGain});
-    const candidateSlash=["sasuke_xz","itachi"].includes(candidate?.id);
+    const candidateSlash=["sasuke_xz","itachi"].includes(candidate?.id),xzJ4=candidate?.id==="sasuke_xz"?createSasukeXzJ4Media(candidate,{getSfxGain}):null;
     const a2=createFirstJAudio(candidateSlash?ichigoFx.audio:narutoFx.audio,targets,["Numpad1"],{getSfxGain});
     const candidateCues=candidate?candidateJAudio(candidate):null;
     const candidateVoice=candidateCues?createLocalRoundAudio(candidateCues.buffers,candidateCues.ids,{getSfxGain}):null;
@@ -115,7 +116,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const input=bindLocalDuelInput(window,{touch,enabled,p1Assist:!!(konPainter||sai||tenten||shikamaru||suigetsu),p2Assist:!!garraPainter,p1Skill:!!groundUPaint,dashSeat});
     const lifecycle=new AbortController();
     if(throwMedia)for(const [target,type] of targets)target.addEventListener(type,e=>{if(e.isTrusted)throwMedia.unlock();},{signal:lifecycle.signal});
-    if(candidateVoice)for(const [target,type] of targets)target.addEventListener(type,e=>{if(e.isTrusted)candidateVoice.unlock();},{signal:lifecycle.signal});
+    if(candidateVoice)for(const [target,type] of targets)target.addEventListener(type,e=>{if(e.isTrusted){candidateVoice.unlock();xzJ4?.unlock();}},{signal:lifecycle.signal});
     if(groundUAudio)for(const [target,type] of targets)target.addEventListener(type,event=>{
       if(event.isTrusted)groundUAudio.unlock();},{signal:lifecycle.signal});
     const dashReceipts=new WeakSet();
@@ -152,7 +153,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       if(mapHidden){ctx.save();ctx.fillStyle="#000";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore();}
       ctx.save();
       try{
-        ctx.translate(fx1.shiftX()+(groundUFx?.shiftX()??0),(garraPaint?.stageShiftY??0)+(groundUFx?.shiftY()??0)+(tenten?.shiftY()??0)+(suigetsu?.shiftY()??0)+(throwMedia?.shiftY()??0));
+        ctx.translate(fx1.shiftX()+(groundUFx?.shiftX()??0),(garraPaint?.stageShiftY??0)+(groundUFx?.shiftY()??0)+(tenten?.shiftY()??0)+(suigetsu?.shiftY()??0)+(throwMedia?.shiftY()??0)+(xzJ4?.shiftY()??0));
         paintStagePlanes(ctx,{camera:state.battle.camera,layers,mapVisible:!mapHidden,mapBottom:resources.map.stage.bottom,actorAreas:opticalAreas([state.battle.p1,state.battle.p2]),drawActors(world){
         if(dashShadowPainter&&dashShadow)dashShadowPainter.draw(world,dashShadow.read());
         for(const actor of [state.battle.p1,state.battle.p2]){
@@ -161,7 +162,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
             if(!drawTrainingCandidateActor(candidate,world,actor))throw Error("Missing authenticated "+candidate.id+" frame "+actor.frame);
             continue;
           }
-          const {id,timeline,visualFrame,childFrame=0,facing}=localStockDrawable(actor);
+          const {id,timeline,visualFrame,childFrame=0,facing}=actor.active==="xz-hurt-fall"||actor.active==="xz-hurt-land"?{...actor,timeline:"jump",visualFrame:actor.frame}:localStockDrawable(actor);
           const p=byId[id];
           const reciprocal=(id==="naruto"&&timeline==="attack")||(id==="ichigo"&&timeline==="hurt");
           const [pack,find]=timeline==="dash"?[groundDash?.art,_p=>groundDash.find(_p,id,visualFrame)]:
@@ -185,14 +186,14 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
         if(suigetsu)suigetsu.draw(world,state.suigetsu);
         konPainter?.draw(world,state.kon);
         garraPainter?.draw(world,garraPaint);
-        jumpFx?.draw(world);fx1.draw(world);fx2.draw(world);konHit?.draw(world);dashFx?.draw(world);groundUPaint?.drawProjectiles(world,state.battle.ichigoGroundShots);groundUFx?.draw(world);throwMedia?.draw(world);
+        jumpFx?.draw(world);fx1.draw(world);fx2.draw(world);konHit?.draw(world);dashFx?.draw(world);groundUPaint?.drawProjectiles(world,state.battle.ichigoGroundShots);groundUFx?.draw(world);throwMedia?.draw(world);xzJ4?.draw(world);
         }});
         const staminaDrawn=assistHud?.stamina?.drawEnergy(ctx)===true;
         const core=paintHud(ctx,hudState);
         hud=staminaDrawn&&core?freeze({...core,omitted:freeze(core.omitted.filter(x=>x!=="energy")),energy:energyHud}):core;
         if(sai)sai.drawShine(ctx,state.sai);
         if(shikamaru)shikamaru.drawShines(ctx,state.shikamaru);
-        garraPainter?.drawShines(ctx,garraPaint);groundUPaint?.shine.draw(ctx);groundUFx?.shine(ctx);tenten?.shine(ctx);suigetsu?.shine(ctx);throwMedia?.shine(ctx);
+        garraPainter?.drawShines(ctx,garraPaint);groundUPaint?.shine.draw(ctx);groundUFx?.shine(ctx);tenten?.shine(ctx);suigetsu?.shine(ctx);throwMedia?.shine(ctx);xzJ4?.shine(ctx);
       }finally{ctx.restore();}
       if(sceneTransfer.overlay.attached)paintTransition(sceneTransfer.overlay);
       pausePaint=pause&&menu?.state.visible?pause.paint(ctx,{pack:pause.pack,moveListPack:pause.moveListPack,state:menu.state,touch:pause.touch}):null;
@@ -228,7 +229,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
         ...(groundDash?{dash:receipt.dash??null}:{}),
         ...(dashShadow?{dashShadow:dashShadow.read()}:{}),
         ...(jumpFx?{narutoJump:jumpEvidence(2),ichigoJump:jumpEvidence(1)}:{}),
-        ...(throwMedia?{ichigoThrow:throwMedia.witness()}:{}),
+        ...(throwMedia?{ichigoThrow:throwMedia.witness()}:{}),...(xzJ4?{xzJ4:xzJ4.witness()}:{}),
         ...(groundUPaint?{groundUShots:freeze((battle.ichigoGroundShots??[]).map(s=>freeze({id:s.id,frame:s.frame,phase:s.phase,x:s.x,facing:s.facing})))}:{}),
         ...(hitstopPause?{hitstop:freeze({...receipt.hitstop,counter:battle.freeze})}:{})}));
       if(rows.length>720)rows=rows.slice(-540);
@@ -286,7 +287,8 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
         if(next.receipt.worldRan&&[131,148].includes(state.battle.p1.swingFrame))a1.play("swing");
         if(!candidate&&next.receipt.worldRan&&state.battle.p2.swingFrame===132)a2.play("swing");
         fx1.advance({animation,contact:next.receipt.contacts.find(c=>c.attacker==="p1"||c.attacker==="tenten"||c.attacker==="suigetsu")});
-        fx2.advance({animation,contact:next.receipt.contacts.find(c=>c.attacker==="p2")});
+        fx2.advance({animation,contact:next.receipt.contacts.find(c=>c.attacker==="p2"&&(!xzJ4||c.hitType!==6))});
+        xzJ4?.step(animation,next.receipt.contacts);
       }
       if(!blocked&&konPainter){
         const receipt=next.receipt.kon;
@@ -308,7 +310,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       assist=controls.querySelector('[data-key="KeyO"]'),assist2=controls.querySelector('[data-key="Numpad6"]');
     active={dispose(){lifecycle.abort();input.teardown();touch.teardown();loop.pause();a1.destroy();a2.destroy();groundUAudio?.destroy();throwMedia?.dispose();if(skill)skill.hidden=true;
       jumpFx?.clear();jumpAudio?.destroy();dashControls?.dispose();dashFx?.clear();dashShadow?.clear();dashShadowPainter?.dispose?.();dashAudio?.destroy();
-      sai?.dispose();tenten?.dispose();shikamaru?.dispose();suigetsu?.dispose();candidateVoice?.destroy();pauseController?.dispose();if(!returned)pauseAudio?.destroy();konVoice?.dispose({preserveTails:false});garraVoice?.dispose({preserveTails:false});
+      sai?.dispose();tenten?.dispose();shikamaru?.dispose();suigetsu?.dispose();candidateVoice?.destroy();xzJ4?.dispose();pauseController?.dispose();if(!returned)pauseAudio?.destroy();konVoice?.dispose({preserveTails:false});garraVoice?.dispose({preserveTails:false});
       if(pauseToggle)pauseToggle.hidden=true;
       controls.removeAttribute("data-training-paused");canvas.removeAttribute("data-practice-pause");
       resources.dispose();controls.hidden=true;guard.hidden=false;attack.hidden=true;if(assist)assist.hidden=true;if(assist2)assist2.hidden=true;
