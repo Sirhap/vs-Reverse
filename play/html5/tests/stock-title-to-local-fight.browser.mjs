@@ -10,6 +10,8 @@ if(home){assert(!url.search&&!url.hash);}else{
   url.searchParams.set("mode","cpu-cold");
   url.searchParams.set("touch-menu","original");
 }
+const naruto=process.env.BVN_NARUTO_ENTRY==="1",badNaruto=naruto&&process.env.BVN_NARUTO_BAD==="1";
+if(naruto)assert(home);
 const keyed=process.env.BVN_MODE21_KEY_CONFIG==="1"?await import("./helpers/mode21-key-config.mjs"):null;
 const randomPair=process.env.BVN_MODE21_RANDOM==="1"?await import("./helpers/mode21-random-seats.mjs"):null;
 if(randomPair)assert(home&&!keyed,"Exercise genuine factory twin cursors on the default homepage");
@@ -19,7 +21,9 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.CH
 try{
   const context=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:"block"});
   await context.route("**/*",r=>new URL(r.request().url()).origin===url.origin?r.continue():r.abort());
+  if(badNaruto)await context.route("**/assets/jump/naruto.png*",r=>r.abort());
   const p=await context.newPage();
+  const portraitRequests=[];p.on("response",r=>{if(r.url().includes("/battle-hud/portrait-naruto.png")&&r.ok())portraitRequests.push(r.url());});
   const errors=[];p.on("pageerror",e=>errors.push(e.message));
   const fake=Date.UTC(2026,0,1);
   await p.clock.install({time:fake});await p.clock.pauseAt(fake+1000);
@@ -75,6 +79,15 @@ try{
     }
     throw new Error(label+" "+JSON.stringify(await board()));
   };
+  if(badNaruto){
+    for(let i=0;i<1100&&!(await p.locator("#asset-status").textContent()).includes("双人对战素材未就绪");i++){
+      await p.clock.runFor(18);await new Promise(r=>setTimeout(r,6));
+    }
+    assert.match(await p.locator("#asset-status").textContent(),/双人对战素材未就绪/);
+    assert.equal(await board(),undefined);assert.equal(await p.evaluate(()=>window.bvnLocalDuelEvidence??null),null);
+    assert.deepEqual(errors,[]);
+    console.log(JSON.stringify({narutoMissingJump:true,selectorRejected:true,buildRejected:true}));
+  }else{
   const entry=await boardUntil(r=>r.mode===21,"Missing same-page Mode21");
   assert.equal(entry.inputReady,false);
   assert.equal(await p.evaluate(()=>window.__bvnMode21SameDocument),true);
@@ -137,7 +150,7 @@ try{
   const readBattle=()=>p.evaluate(()=>{
     const b=window.bvnLocalDuelEvidence;
     return b?{scope:b.scope,mode:b.mode,bout:b.bout,clockOrigin:b.clockOrigin,players:b.players,
-      cpu:b.cpu,rows:b.rows.slice(-1)}:null;
+      cpu:b.cpu,pause:b.pause,returnedToTitle:b.returnedToTitle,rows:b.rows.slice(-1)}:null;
   });
   const waitBattle=async(predicate,label)=>{
     for(let i=0;i<700;i++){
@@ -169,6 +182,27 @@ try{
     await p.keyboard.down("Escape");await p.clock.runFor(55);await p.keyboard.up("Escape");await p.clock.runFor(70);
     assert.equal((await pause()).open,false);console.log(JSON.stringify({mode21Pause:true,worldStopped:true,resumed:true}));
   }
+  if(naruto){
+    assert.deepEqual(live.e.players,[{seat:1,id:"ichigo",input:"human"},{seat:2,id:"naruto",input:"human"}]);
+    assert.equal(live.r.p2.id,"naruto");assert(portraitRequests.length>0,"Original Naruto HUD portrait loaded");
+    const held=async code=>{
+      const b=await p.locator('#local-duel-controls [data-key="'+code+'"]').boundingBox();
+      assert(b&&b.width>=38);await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:77,x:Math.round(b.x+b.width/2),y:Math.round(b.y+b.height/2)}]});
+    };
+    const release=()=>cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    await held("Numpad2");
+    const rising=await waitBattle(r=>r.p2.inAir&&r.p2.y<live.r.p2.y-20&&r.p2.k,"P2 real jump touch");
+    await release();
+    await waitBattle(r=>!r.p2.inAir&&r.p2.frame===1,"P2 original landing");
+    await held("ArrowLeft");
+    await waitBattle(r=>r.p2.pose==="walk"&&r.p2.x<live.r.p2.x-24&&r.p2.left,"P2 touch walk");
+    await release();await waitBattle(r=>r.p2.frame===1,"P2 touch release");
+    await held("Numpad1");
+    const slash=await waitBattle(r=>r.p2.pose==="attack"&&r.p2.j,"P2 touch J");
+    await release();const settled=await waitBattle(r=>r.p2.frame===1,"P2 returns to idle");
+    assert.equal(settled.r.p1.hp,1000,"Far real slash may not damage");
+    console.log(JSON.stringify({narutoTouch:true,rising:rising.r.p2.y,slash:slash.r.p2.frame,farHp:settled.r.p1.hp}));
+  }
   if(keyed)await keyed.checkOldFightKeys({p,live,readBattle});
   const move=keyed?"g":"ArrowLeft",attack=keyed?"f":"Numpad1";
   await p.keyboard.down(move);
@@ -183,10 +217,28 @@ try{
   const hit=await waitBattle(r=>r.p1.hp===980,"P2 physical J did not hit");
   await p.keyboard.up(attack);
   assert.equal(hit.r.p2.hp,1000);
+  if(naruto){
+    const generation=(await p.evaluate(()=>window.bvnStockTitleEvidence?.generation))??1;
+    await p.keyboard.down("Escape");await waitBattle((r,e)=>e.pause?.open,"Real local pause");
+    await p.keyboard.up("Escape");
+    const option=async(key,kind,id)=>{const {e}=await waitBattle((r,e)=>e.pause?.[kind]?.rows?.some(v=>v.key===key),"Original "+key);
+      const b=e.pause[kind].rows.find(v=>v.key===key);await zone(b,id);};
+    await option("game-title","paint",81);
+    await waitBattle((r,e)=>e.pause?.paint?.focus==="game-title","Focus return title");
+    await option("game-title","paint",82);
+    await waitBattle((r,e)=>e.pause?.titleConfirmOpen&&e.pause?.confirm?.panelY===150,"Original confirmation opened");
+    await option("yes","confirm",83);
+    await waitBattle((r,e)=>e.pause?.confirm?.focus==="yes","Focus YES");
+    await option("yes","confirm",84);
+    await titleUntil(t=>t.generation>generation&&t.phase==="title","Returned to title");
+    assert(await p.locator("#local-duel-controls").isHidden());
+    console.log(JSON.stringify({narutoEntry:true,keyboardDamage:20,returned:true,originalPortrait:portraitRequests.length}));
+  }
   assert.equal(await p.evaluate(()=>window.__bvnMode21SameDocument),true);
   assert.deepEqual(errors,[]);
   if(process.env.BVN_MODE21_FIGHT_SCREENSHOT)
     await writeFile(process.env.BVN_MODE21_FIGHT_SCREENSHOT,await p.screenshot(),{flag:"wx"});
   console.log(JSON.stringify({scope:"stock-mode21-initial-fight",mode:21,sameDocument:true,viewport:[844,390],
     controls:"Chromium simulated touch menu, trusted keyboard seats and P2 combat",sixJobs:true,p2HitDamage:20,...(randomPair?{randomLocks}:{}),...(keyed?{p2Move:move,p2Attack:attack,p2ColdRoute:url.search,oldKeysIgnored:true,p2HitAt:hit.r.tick}: {})}));
+  }
 }finally{await browser.close();}
