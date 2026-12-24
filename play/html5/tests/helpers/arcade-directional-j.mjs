@@ -12,9 +12,16 @@ export async function verifyCandidateDirectionalJ(page, owner){
  await until(g=>g.p1.pose==="attack","directional ordinary J not selected");await key.up("j");await key.up("d");
  const hit=await until(g=>g.contacts.length===1,"no real F131 hit");
  assert.equal(hit.contacts[0].frame,131);assert.equal(hit.contacts[0].attacker,"p1");assert.equal(hit.p2.hp,start.p2.hp-40);
- await until(g=>g.p1.pose==="idle"&&g.p2.pose!=="hurt","recover after first hit");
+ // The next player idle arrives while the victim is still in source
+ // actionState 21. Direction + J here cannot select the throw branch.
+ await until(g=>g.p1.pose==="idle"&&g.p2.pose==="hurt","source hurt state survives P1's recovery");
+ await key.down("d");await key.down("j");
+ const hurtFallback=await until(g=>[127,128].includes(g.p1.frame),"directional J during target hurt must fall through");
+ await key.up("d");await key.up("j");
+ await until(g=>g.p1.pose==="idle"&&g.p2.pose!=="hurt","recover after second slash");
+ const beforeClose=await state();
  await key.down("d");await until(g=>g.p2.x-g.p1.x<24,"approach genuine grab");
  await key.down("j");const close=await until(g=>g.reason==="direction-j-catch","eligible grab was silently replaced");await key.up("j");await key.up("d");
- assert.equal(close.contacts.length,1);
- console.log(JSON.stringify({directionalJ:start.id,farFrame:far.p1.frame,farHp:idle.p2.hp,hit:hit.contacts[0],closeBoundary:close.reason}));
+ assert.equal(close.contacts.length,beforeClose.contacts.length);
+ console.log(JSON.stringify({directionalJ:start.id,farFrame:far.p1.frame,farHp:idle.p2.hp,hit:hit.contacts[0],hurtTargetFrame:hurtFallback.p2.frame,hurtFallbackFrame:hurtFallback.p1.frame,closeBoundary:close.reason}));
 }

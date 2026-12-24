@@ -80,9 +80,9 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
        const moved=advanceStockWalkPosition(fixed);
        if(i===1&&(key.left||key.right)){
          // If allowCatch is false even a freshly buffered horizontal J selects ordinary 砍1.
-         // An ambiguous/eligible grab still stops here; never turn it into free slash damage.
+         // Action state 21 rejects catch before geometry. Other ambiguous/eligible grabs remain unsupported.
          const own=body(moved),target=["idle","walk"].includes(other.pose)?body(other):null;
-         if(!own||!target||stockJAllowsCatch(moved,{attackerBody:own,targetBody:target,targetY:other.y,targetActionState:other.actionState})){
+         if(other.actionState!==21&&(!own||!target||stockJAllowsCatch(moved,{attackerBody:own,targetBody:target,targetY:other.y,targetActionState:other.actionState}))){
            reason="direction-j-catch";return a;
          }
        }
