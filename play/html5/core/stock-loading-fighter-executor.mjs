@@ -30,6 +30,7 @@ import { isVerifiedOriginalGarraAudio, getOriginalGarraAudioBuffers, ORIGINAL_GA
 import { isVerifiedOriginalGarraHitAudio, getOriginalGarraHitAudioBuffer } from "./original-garra-hit-audio.mjs";
 import { isVerifiedOriginalGarraEffects, readOriginalGarraEffectFrame } from "./original-garra-effects.mjs";
 import {isVerifiedOriginalMode40MuyecunPack} from "./original-mode40-muyecun-resources.mjs";
+import {isVerifiedOriginalMode40PubuPack} from "./original-mode40-pubu-resources.mjs";
 import {isVerifiedOriginalMode40LoudingPack} from "./original-mode40-louding-resources.mjs";
 import {isVerifiedOriginalMode40SenlinPack} from "./original-mode40-senlin-resources.mjs";
 import {isVerifiedOriginalMode40JianchangPack} from "./original-mode40-jianchang-resources.mjs";
@@ -72,12 +73,12 @@ const cityLineup=Object.freeze([
 ]);
 const rukiaBgmLineup=Object.freeze([Object.freeze({id:"rukia",url:"assets/bgm/bleach.mp3",rate:.7}),...cityLineup.slice(1)]);
 const stageLineup=file=>Object.freeze([...cityLineup.slice(0,2),Object.freeze({id:"map",url:"assets/bgm/"+file+".mp3",rate:1})]);
-const villageLineup=stageLineup("village"),windLineup=stageLineup("wind");
+const villageLineup=stageLineup("village"),windLineup=stageLineup("wind"),pubuLineup=stageLineup("pubu");
 // Training Rukia's currently verified host is Xianshi-only; never admit it on the second map until tested.
 const windStage=id=>id==="jianchang"||id==="senlin"||id==="louding";
 const villageStage=id=>id==="liuhunjie"||id==="muyecun";
-const playableMap=(id,mode,p1)=>mode===20?id==="muyecun":id==="xianshi"||(mode===40&&p1==="ichigo"&&(villageStage(id)||windStage(id)));
-const mapVerified=p=>isVerifiedOriginalMode40LoudingPack(p)||isVerifiedOriginalMode40SenlinPack(p)||isVerifiedOriginalMode40JianchangPack(p)||isVerifiedOriginalMode21XianshiPack(p)||isVerifiedOriginalMode40LiuhunjiePack(p)||isVerifiedOriginalMode40MuyecunPack(p);
+const playableMap=(id,mode,p1)=>mode===20?id==="muyecun":id==="xianshi"||(mode===40&&p1==="ichigo"&&(villageStage(id)||windStage(id)||id==="pubu"));
+const mapVerified=p=>isVerifiedOriginalMode40PubuPack(p)||isVerifiedOriginalMode40LoudingPack(p)||isVerifiedOriginalMode40SenlinPack(p)||isVerifiedOriginalMode40JianchangPack(p)||isVerifiedOriginalMode21XianshiPack(p)||isVerifiedOriginalMode40LiuhunjiePack(p)||isVerifiedOriginalMode40MuyecunPack(p);
 const garraRoles=Object.freeze(["actor-timeline","detached-attacker","actor-and-effect-audio","type5-contact-audio","portal-and-hit-effects","common-bisha"]);
 const konRoles=Object.freeze(["actor-timeline","actor-and-effect-audio","portal-and-bisha","owner-power-effects"]);
 const fixedSeatIdentity=Object.freeze({1:"ichigo",2:"naruto"});
@@ -187,7 +188,7 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
   const admittedFighter=job=>mode===20?job.id===(job.seat===1?mission.p1.fighter:mission.p2.fighter):job.id===fixedSeatIdentity[job.seat]||(mode===40&&job.seat===1&&job.id==="rukia")||(mode===40&&job.seat===2&&receipts[0]?.id==="ichigo"&&["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara"].includes(job.id));
   const mapAllowed=id=>thirdStage?id===mission.map&&id==="louding":secondStage?id===mission.map&&id==="senlin":mode===40&&(ownedTentenRecords.has(receipts[2])||ownedShikamaruRecords.has(receipts[2])||["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara"].includes(receipts[1]?.id))?id==="xianshi":playableMap(id,mode,receipts[0]?.id);
   const enemyAssistReceipt=r=>thirdStage?ownedArcadeShikamaruRecords.has(r):secondStage?ownedTentenRecords.has(r):mode===20?ownedSaiRecords.has(r):isVerifiedStockGarraLoadingReceipt(r);
-  const soundLineup=()=>receipts[0]?.id==="rukia"?rukiaBgmLineup:mode===40&&windStage(receipts[4]?.id)?windLineup:villageStage(receipts[4]?.id)?villageLineup:cityLineup;
+  const soundLineup=()=>receipts[0]?.id==="rukia"?rukiaBgmLineup:mode===40&&receipts[4]?.id==="pubu"?pubuLineup:mode===40&&windStage(receipts[4]?.id)?windLineup:villageStage(receipts[4]?.id)?villageLineup:cityLineup;
   // Leave unrelated mode/map sound selection intact; only a signed first-stage candidate differs.
   const encounterSoundLineup=()=>{
     const id=receipts[1]?.id;
@@ -240,7 +241,7 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
     if(controller.signal.aborted)return Promise.resolve(null);
     bgmTracksDispatched++;
     try{
-      return Promise.resolve(loadBgmTrack({...track,...((track.url==="assets/bgm/village.mp3"||(mode===40||advancedStage)&&track.url==="assets/bgm/wind.mp3")?{mapPack:handled[4]}:{}),signal:controller.signal})).then(pack=>pack,()=>null);
+      return Promise.resolve(loadBgmTrack({...track,...((track.url==="assets/bgm/village.mp3"||(mode===40||advancedStage)&&["assets/bgm/wind.mp3","assets/bgm/pubu.mp3"].includes(track.url))?{mapPack:handled[4]}:{}),signal:controller.signal})).then(pack=>pack,()=>null);
     }catch{return Promise.resolve(null);}
   }
   async function runBgm(job,bgmLineup){
@@ -298,7 +299,7 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
     const receipt=Object.freeze(isArcadeShikamaru?{id:"shikamaru",seat:job.seat,scope:"stock-shikamaru-rooftop-actor",roles:Object.freeze(["actor","shadow-check","detached-attacker","hit","sound","faces","portal-and-bisha"])}:isShikamaru?{id:"shikamaru",seat:job.seat,scope:"stock-shikamaru-training-actor",roles:Object.freeze(["actor","shadow-check","detached-attacker","hit","sound","faces"])}:isTenten?{id:"tenten",seat:job.seat,scope:secondStage?"stock-tenten-forest-actor":"stock-tenten-training-actor",roles:Object.freeze(["actor","projectile","sound","faces"])}:isSai?{id:"sai",seat:job.seat,scope:mode===20?"stock-sai-arcade-enemy-resources":"stock-sai-training-resources",roles:Object.freeze(["actor","ink","speed","sound","hit"])}:
       isKon?{id:job.id,seat:job.seat,scope:"stock-kon-assist-resources",roles:konRoles}:
       isGarra?{id:job.id,seat:job.seat,scope:"stock-garra-assist-resources",roles:garraRoles}:
-      isMap?{id:job.id,seat:null,scope:`stock-${job.id}-stage-resources`,roles:job.id==="louding"?noFrontMapRoles:mapRoles}:
+      isMap?{id:job.id,seat:null,scope:`stock-${job.id}-stage-resources`,roles:["louding","pubu"].includes(job.id)?noFrontMapRoles:mapRoles}:
       {id:job.id,seat:job.seat,scope:"stock-native-actor-resources",roles:(isOriginalArcadeCandidateEntry(packs?.candidate,job.id)||isOriginalArcadeSecondFighter(packs?.stageTwo,job.id))?Object.freeze(["idle","walk","first-j","intro","faces"]):roleIds[job.id]});
     completeResource(job,receipt,isArcadeShikamaru?ownedArcadeShikamaruRecords:isShikamaru?ownedShikamaruRecords:isTenten?ownedTentenRecords:isSai?ownedSaiRecords:isKon?ownedKonRecords:isGarra?ownedGarraRecords:isMap?ownedMapRecords:ownedRecords,packs);
   }
