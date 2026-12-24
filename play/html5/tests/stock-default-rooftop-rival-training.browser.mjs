@@ -2,7 +2,7 @@ import assert from "node:assert/strict";import {createRequire} from "node:module
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
 const fighter=process.env.BVN_ROOFTOP_FIGHTER;
-const spec={sasuke_xz:{slot:19,tap:[757,193],symbol:602,art:[512,870],jArt:[512,96],sound:105,power:20,hit:[181,182],jump:[35,40,45,55],hitSound:7423},karin:{slot:18,tap:[690,198],symbol:425,art:[70,1588],jArt:[60,270],sound:44,power:20,hit:[167,168],jump:[49,54,59,69]},gaara:{slot:26,tap:[522,287],symbol:500,art:[49,1221],jArt:[90,663],sound:58,power:30,hit:[128,129],jump:[45,50,55,65]},
+const spec={juggo:{slot:17,tap:[617,194],symbol:505,art:[49,885],jArt:[55,157],sound:53,power:40,hit:[121,122],jump:[44,49,54,64]},sasuke_xz:{slot:19,tap:[757,193],symbol:602,art:[512,870],jArt:[512,96],sound:105,power:20,hit:[181,182],jump:[35,40,45,55],hitSound:7423},karin:{slot:18,tap:[690,198],symbol:425,art:[70,1588],jArt:[60,270],sound:44,power:20,hit:[167,168],jump:[49,54,59,69]},gaara:{slot:26,tap:[522,287],symbol:500,art:[49,1221],jArt:[90,663],sound:58,power:30,hit:[128,129],jump:[45,50,55,65]},
  temari:{slot:25,tap:[452,287],symbol:505,art:[122,2188],sound:59,power:30,hit:[180,181,182],jump:[46,51,56,66]},
  killerbee:{slot:37,tap:[617,340],symbol:759,art:[102,2324],sound:49,power:20,hit:[147,148],jump:[40,45,50,60]}}[fighter];
 assert(spec);
@@ -63,6 +63,7 @@ try{
  await hold("ArrowLeft",300);await wait(w=>w.f.p2.pose==="idle","touch walk");assert((await read()).f.p2.x<start);
  await hold("Numpad2",120);await wait(w=>w.f.p2.pose==="jump"&&w.f.p2.y<570,"touch jump");await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.y===570,"rooftop rival land");
  await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.x-w.f.p1.x<31,"approach");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.x-w.f.p1.x<35&&w.f.p2.facing===-1&&w.f.p1.facing===1,"near standing");
+ if(process.env.BVN_ROOFTOP_SCREENSHOT)await p.screenshot({path:process.env.BVN_ROOFTOP_SCREENSHOT});
  await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.active==="candidate-j","keyboard real J");await p.keyboard.up("Numpad1");
  await wait(w=>w.hitRows.some(r=>r.contacts.some(c=>c.attacker==="p2"&&c.hitVO.power===spec.power&&spec.hit.includes(c.sourceFrame)&&c.hpBefore===1000&&c.hpAfter===1000-spec.power)&&r.p1.hp===1000-spec.power),"real rooftop rival hit");
  await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","J source return and Ichigo recover");
@@ -72,6 +73,11 @@ try{
  await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","rooftop rival source hurt recovery");
  const d=await p.evaluate(()=>({rows:window.bvnStockTrainingFightEvidence.rows,hud:window.bvnStockTrainingFightEvidence.hud,obs:window.rooftopObserved}));
  assert(d.hud.draws.some(r=>r.id==="portrait-"+fighter&&r.seat==="p2"));assert(d.obs.actor>0);if(spec.jArt)assert(d.obs.ink>0,"Original rival J atlas never painted");assert(d.rows.some(r=>r.p2.frame===spec.jump[0]||r.p2.frame===spec.jump[1]));assert(d.obs.sounds.includes(8064)&&d.obs.sounds.includes(spec.hitSound??16128));
+ if(fighter==="juggo"){
+  for(const format of [[44100,1,8064],[11025,2,8064]])assert(d.obs.formats.some(f=>f.join()===format.join()),"Missing original Juggo J/jump format "+format);
+  assert(d.obs.formats.some(f=>f[0]===44100&&f[1]===2&&[13824,16128].includes(f[2])),"Missing source step1–3");
+  assert(d.rows.some(r=>r.p2.frame===15&&r.p2.vecX===-7));assert(d.rows.some(r=>r.p2.frame===49&&r.p2.vecY===-14));
+ }
  if(fighter==="sasuke_xz"){for(const format of [[44100,1,8064],[11025,2,8064],[22050,1,7423]])assert(d.obs.formats.some(f=>f.join()===format.join()),"Missing authored sound format "+format);}
  await p.keyboard.down("Escape");w=await wait(w=>w.pause?.open,"pause");await p.keyboard.up("Escape");
  const titleRow=w=>w.pause.paint.rows.find(r=>r.key==="game-title");

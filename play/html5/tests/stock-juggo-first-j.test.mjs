@@ -19,3 +19,19 @@ test("identity, valid original walk and directional priority are strict",()=>{
  const s=enterJuggoFirstJ({...actor,pose:"walk",frame:15,facing:-1,vecX:-7},{attack:true},opt);
  assert.equal(s.vecX,-7);assert.equal(stepJuggoFirstJ(s,{animation:true}).x,100);
 });
+
+import {createStockWalk,stepStockWalk} from "../core/stock-walk.mjs";
+import {createJumpPreviewState,stepJumpPreview} from "../core/jump-preview-state.mjs";
+test("original Juggo walk F15/20 steps and 14-power one K with six-cell animated child",()=>{
+ let w=createStockWalk("juggo",{x:400,y:570,facing:1});
+ const cues=[];
+ for(let i=0;i<26;i++){w=stepStockWalk(w,{left:true,animate:true});assert.equal(w.vecX,-7);assert(w.frame>=10&&w.frame<=22);if(w.footstepFrame)cues.push(w.footstepFrame);}
+ assert.deepEqual(cues,[15,20,15,20]);
+ let s=createJumpPreviewState(createStockWalk("juggo",{x:400,y:570,facing:-1}));const rows=[];
+ for(let i=1;i<=100;i++){s=stepJumpPreview(s,{jump:i===2},{world:i,animation:i%2===0});rows.push(s.evidence);}
+ const launch=rows.find(r=>r.event==="launch");
+ assert.equal(launch.frame,49);assert.equal(launch.vecY,-14);
+ assert.deepEqual(new Set(rows.filter(r=>r.frame===49).map(r=>r.childFrame)),new Set([1,2,3,4,5,6]));
+ assert.deepEqual(new Set(rows.filter(r=>r.frame===54).map(r=>r.childFrame)),new Set([1,2,3,4,5,6]));
+ assert(rows.some(r=>r.frame===70));assert.equal(s.actor.frame,1);assert.equal(s.actor.y,570);
+});
