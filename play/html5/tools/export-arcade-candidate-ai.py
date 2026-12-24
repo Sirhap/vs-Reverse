@@ -23,6 +23,9 @@ fifth_roles={"itachi":("c172af9baefd97a3b98f8f84c0a786618cec0a369f6de79e89053f8a
 sixth_roles={"naruto_xianren":("906766771c17e67a497080469317e3dcd2a50c606b1b7aaa662156d14c98b532",539,8,7,6),
              "jiraiya":("143b5c8d337e29fd94bfdb2155fdb15aa8332b26a70659f97b962f101ae925f1",371,6,5,4),
              "orochimaru":("91cf49183fc1b4f93506f8c9921d41f9e7050f04453c1d03b54cb83bf851bcf5",559,9,8,7)}
+seventh_roles={"pain":("1568f350579ef845c1df143c9118fb3c98253feec99dc544703e51c4b35a4ee9",622,7,6,5),
+               "konan":("93c7551e3250e96333417a4916ab6c5fcbe635cc75af118e19ce429c7c7dc468",561,6,5,4)}
+eighth_roles={"madara":("7f0d543386657aa5a36939b13f06b7e80fc213998994a5d74f641fc1b14dad4d",906,8,7,6)}
 # Naruto's public roster ID and its actual original F2 SWF/class are different.
 source_names={"naruto_xianren":"naruto_xr"}
 skills={"attack":("砍1","kanmian","k1"),"skill1":("砍技1","kj1mian","kj1"),
@@ -33,7 +36,7 @@ air_skills={"attackAIR":("跳砍","tkanmian","tk"),"skillAIR":("跳招","tzmian"
 def export(directory,jar,group="village"):
     assert W["sha"](jar.read_bytes())==FF
     outputs={}
-    for id,(pin,actor,ai,marker,shape) in {"forest":forest_roles,"village":roles,"third":third_roles,"fourth":fourth_roles,"fifth":fifth_roles,"sixth":sixth_roles}[group].items():
+    for id,(pin,actor,ai,marker,shape) in {"forest":forest_roles,"village":roles,"third":third_roles,"fourth":fourth_roles,"fifth":fifth_roles,"sixth":sixth_roles,"seventh":seventh_roles,"eighth":eighth_roles}[group].items():
         name=source_names.get(id,id);path=directory/(name+".swf");raw=path.read_bytes();assert W["sha"](raw)==pin
         root=W["load_timeline"](raw);get=lambda n:W["definition"](root,39,n)
         frame=lambda n,count:W["frame_states"](W["tags"](get(n),4),count)
@@ -61,11 +64,11 @@ def export(directory,jar,group="village"):
         if id=="lee":assert "kbsmian" in nameToMx and "上必杀" not in labels
         outputs[id]=dict(actor=actor,outer=outer,inner=inner,
                          skills={k:dict(frame=labels[label],matrix=nameToMx.get(m),breaks=any(v for name,v in hits.items() if prefix in name))
-                                 for k,(label,m,prefix) in ({**skills,**air_skills} if group in ("fourth","fifth","sixth") else skills).items() if label in labels})
+                                 for k,(label,m,prefix) in ({**skills,**air_skills} if group in ("fourth","fifth","sixth","seventh","eighth") else skills).items() if label in labels})
     return "// Generated from original first-form AImain F2 / MainTimeline F2. Private runtime data.\nconst freeze=o=>{if(o&&typeof o===\"object\"){Object.values(o).forEach(freeze);Object.freeze(o);}return o;};\nexport const source=freeze("+json.dumps(outputs,separators=(",",":"))+");\n"
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     for key in ("directory","jar","output"):p.add_argument(key,type=Path)
-    p.add_argument("--group",choices=("village","forest","third","fourth","fifth","sixth"),default="village")
+    p.add_argument("--group",choices=("village","forest","third","fourth","fifth","sixth","seventh","eighth"),default="village")
     a=p.parse_args();data=export(a.directory,a.jar,a.group);a.output.write_text(data);print(hashlib.sha256(data.encode()).hexdigest())
