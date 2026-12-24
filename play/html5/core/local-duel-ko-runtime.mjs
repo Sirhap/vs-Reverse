@@ -162,7 +162,7 @@ export function createLocalKoRuntime({fx,cardArt,audio,candidateEntry=null,playC
           // Neji chooses between #5/#6 after the rate draw. Lee has one registration; Kakashi none.
           if(isCandidateVoiceBusy())continue;
           const buffer=["neji","gaara","orochimaru"].includes(candidateEntry.id)?candidateEntry.reactions.voice("die",{random}):
-            (random(),candidateEntry.reactions.voice("die"));
+            (random(),candidateEntry.id==="uryuu"?candidateEntry.reactions.voices("die")[0]:candidateEntry.reactions.voice("die"));
           if(buffer)playCandidateBuffer(buffer,"die");continue;
         }
         random(); // FighterVoiceCtrler checks its one rate draw even if no array is registered.

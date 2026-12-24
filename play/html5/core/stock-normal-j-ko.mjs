@@ -1,3 +1,4 @@
+import {claimBleachNarutoFatal} from "./stock-arcade-bleach-naruto-strike.mjs";
 // Verified ordinary single-mode branch: a source-verified grounded
 // normal J1/J2 fatal contact, without trades, guard, super, or airborne victims.
 // It does not run movement, the HUD card, the timer, or the existing duel.
@@ -5,7 +6,7 @@
 import {readArcadeTieredSurface} from "./stock-arcade-tiered-movement.mjs";
 import {claimArcadeCandidateHit} from "./stock-arcade-candidate-strike.mjs";
 import {isRoundCandidate,isForestRoundCandidate,isMatchingForestEnrollment} from "./stock-arcade-round-candidate.mjs";
-import {isStockArcadeCandidateFirstStage,isStockArcadeNarutoFirstStage} from "./stock-arcade-mission.mjs";
+import {isStockArcadeCandidateFirstStage,isStockArcadeNarutoFirstStage,isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
 import { isZeroHpGuardSurvivor } from "./stock-guard.mjs";
 import { isGetsugaZeroHpSurvivor } from "./stock-ichigo-ground-u-guard.mjs";
 
@@ -26,6 +27,7 @@ const fighters = Object.freeze({
 });
 // The outer F2 actors are independent; numbers refer to their own SWF namespace.
 const candidateFighters = Object.freeze({
+  uryuu:profile({actorSymbol:387,heavy:2,hurt:985,hurtShape:Object.freeze([368,368,370,370,370,370,370,370]),bounce:1013,bounceShape:372,down:1022,downShape:376,deathVoiceId:2,win:{first:1149,stop:1176}}),
   madara:profile({actorSymbol:906,heavy:4,hurt:935,hurtShape:Object.freeze([762,762,764,764,766,766,764,764]),bounce:963,bounceShape:775,down:972,downShape:777,deathVoiceId:3,win:{first:1114,stop:1148}}),
   pain:profile({actorSymbol:622,heavy:3,hurt:1151,hurtShape:Object.freeze([596,596,597,597,598,598,598,598]),bounce:1179,bounceShape:606,down:1188,downShape:607,deathVoiceId:1,win:{first:1323,stop:1345}}),
   konan:profile({actorSymbol:561,heavy:1,hurt:946,hurtShape:Object.freeze([506,506,508,508,510,510,510,510]),bounce:974,bounceShape:515,down:983,downShape:517,deathVoiceId:1,win:{first:1117,stop:1186}}),
@@ -157,6 +159,15 @@ export function beginArcadeCandidateGroundKo({mission,entry,resources,receipts,h
   const seat=attacker.id==="ichigo"?1:2;
   return makeGroundDeath(20,{fighterId:attacker.id,seat},{fighterId:victim.id,seat:3-seat},hit.hitVO,
     {x:hit.pushX,y:0},candidateFighters[victim.id]??fighters.ichigo,{mission,candidateEntry:entry,...(forest?{forestStage:resources.map.stage}:{})});
+}
+export function beginArcadeBleachGroundKo({mission,entry,resources,receipts,hit,victim,attacker,autoEndRoundAble,endLocked,isTimerOver}={}){
+  if(!isStockArcadeBleachFirstStage(mission)||!isMatchingForestEnrollment(mission,entry,resources,receipts)||autoEndRoundAble!==true||endLocked!==false||isTimerOver!==false||!hit||hit.hpAfter!==0||victim?.hp!==hit.hpBefore||victim.alive!==true||!(victim.hp>0)||hit.hitVO?.hurtType!==0||hit.hitVO.hity!==0||hit.hitVO.hitType!==2||attacker?.id!=="naruto"||hit.hitVO.power<victim.hp)return null;
+  const stage=resources.map.stage,roles=[attacker,victim];
+  if(!roles.every(a=>a?.grounded===true&&a.inAir===false&&a.isTouchBottom===true&&!a.isTouchSide&&a.y===stage.playerBottom&&a.x>stage.left&&a.x<stage.right&&(a.id==="naruto"?a.actorSymbol===737&&a.heavy===3:a.id===entry.id&&candidateFighters[a.id]?.actorSymbol===a.actorSymbol&&candidateFighters[a.id]?.heavy===a.heavy)))return null;
+  const seat=attacker.id==="naruto"?1:2;if(attacker.slot===victim.slot||attacker.slot!==(seat===1?"p1":"p2"))return null;
+  const args={mission,entry,resources,receipts,attacker,victim};
+  if(seat!==1||!claimBleachNarutoFatal(hit,args))return null;
+  return makeGroundDeath(20,{fighterId:attacker.id,seat},{fighterId:victim.id,seat:3-seat},hit.hitVO,{x:hit.pushX,y:0},candidateFighters[victim.id]??fighters.naruto,{mission,candidateEntry:entry,forestStage:stage});
 }
 function staysOnFloor(victim,hit,floor){
   const hold=Math.max(4,Math.round(hit.hurtTime/1000*30)+3)+1;

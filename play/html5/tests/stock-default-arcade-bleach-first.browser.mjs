@@ -25,19 +25,22 @@ try{
  w=await wait(r=>["bleach-first-active","bleach-first-round-boundary","bleach-first-combat-boundary","bleach-first-loaded","loading-failed"].includes(r.a.phase),"actual source intro+round");
  assert.equal(w.a.phase,"bleach-first-active",JSON.stringify(w));assert.equal(w.a.loaded.jobs,6);assert.equal(w.a.loaded.floorCount,0);assert(w.g.hud&&w.g.opening&&w.g.finished&&w.g.playable);
  assert.deepEqual(w.g.events.filter(e=>e.type==="actor-intro").map(e=>[e.id,e.startFrame,e.idleFrame]),[["naruto",1118,1179],["uryuu",1069,1139]]);
- const seen=new Set(),movingToTarget=trial==="cpu"?117:36;let moving=false,attack=false;
- for(let i=0;i<2000;i++){
-  w=await read();if(errors.length||w.g?.ground.reason)throw Error(JSON.stringify({errors,notice:w.notice,g:w.g?.ground}));const a=w.g.ground.p1,d=w.g.ground.p2;seen.add(a.frame);
-  if(w.g.ground.contacts.length&&a.pose==="idle"&&d.pose==="idle")break;
-  let want=!w.g.ground.contacts.length&&d.x-a.x>movingToTarget&&a.pose!=="attack"&&a.pose!=="hurt";
+ const series=trial==="series",seen=new Set(),rivalFrames=new Set(),winFrames=new Set(),rounds=new Set(),movingToTarget=trial==="cpu"?117:36;let moving=false,attack=false,photoRound=0,lastAssist=null;
+ for(let i=0;i<(series?10000:2000);i++){
+  w=await read();if(errors.length||w.g?.ground.reason)throw Error(JSON.stringify({errors,notice:w.notice,g:w.g?.ground}));const g=w.g.ground,a=g.p1,d=g.p2;seen.add(a.frame);rivalFrames.add(d.frame);rounds.add(g.round);if(g.orihime?.decision)lastAssist=g.orihime.decision;if(g.settle?.pose)winFrames.add(g.settle.pose.frame);
+  if(series&&w.a.phase==="naruto-winner-asset-boundary")break;
+  if(!series&&g.contacts.length&&a.pose==="idle"&&d.pose==="idle")break;
+  const active=g.phase==="battle"&&g.settle?.nextRound?.actionEnabled!==false;
+  const want=active&&(series||!g.contacts.length)&&d.x-a.x>movingToTarget&&a.pose!=="attack"&&a.pose!=="hurt";
   if(want!==moving){await p.keyboard[want?"down":"up"]("d");moving=want;}
-  const hit=trial!=="cpu"&&!want&&!w.g.ground.contacts.length&&a.pose==="idle"&&d.pose==="idle"&&d.x-a.x<=36;
+  const hit=trial!=="cpu"&&active&&!want&&(series||!g.contacts.length)&&a.pose==="idle"&&d.pose==="idle"&&d.x-a.x<=36;
   if(hit!==attack){await p.keyboard[hit?"down":"up"]("j");attack=hit;}
-  if(process.env.BVN_BLEACH_BATTLE_SHOT&&w.g.ground.contacts.length)await p.screenshot({path:process.env.BVN_BLEACH_BATTLE_SHOT});
+  if(process.env.BVN_BLEACH_BATTLE_SHOT&&g.contacts.length&&(!series||g.phase==="ko-result")&&photoRound!==g.round){photoRound=g.round;await p.screenshot({path:process.env.BVN_BLEACH_BATTLE_SHOT});}
   await p.clock.runFor(34);
  }
  if(moving)await p.keyboard.up("d");if(attack)await p.keyboard.up("j");w=await read();const g=w.g.ground;
- assert.equal(g.contacts.length,1,JSON.stringify(g));assert.equal(g.contacts[0].attacker,trial==="cpu"?"p2":"p1");assert.deepEqual([g.p1.hp,g.p2.hp],trial==="cpu"?[480,500]:[500,480]);
- const sound=await p.evaluate(()=>window.bleachSound);assert(sound.some(x=>x[0]===770688||x[0]===658368||x[0]===479808));assert.equal(g.orihime.decision.assist,false);
- console.log(JSON.stringify({trial,mission:w.a.mission,opening:w.g.events,hit:g.contacts[0],p1:g.p1.hp,p2:g.p2.hp,frames:[...seen],sound,assist:g.orihime.decision}));
+ if(series){assert.equal(w.a.phase,"naruto-winner-asset-boundary",JSON.stringify(w));assert.deepEqual([w.a.series.winner,w.a.series.p1Wins,w.a.series.p2Wins],[1,2,0]);assert.equal(w.a.series.cause,"ko");assert.equal(w.a.mission.score,g.score);assert.equal(g.score,32800);assert(rivalFrames.has(1013)&&rivalFrames.has(1022)&&winFrames.has(1198),JSON.stringify({rivalFrames:[...rivalFrames],winFrames:[...winFrames]}));assert.equal(g.contacts.filter(h=>h.kind==="ko").length,2);}
+ else{assert.equal(g.contacts.length,1,JSON.stringify(g));assert.equal(g.contacts[0].attacker,trial==="cpu"?"p2":"p1");assert.deepEqual([g.p1.hp,g.p2.hp],trial==="cpu"?[480,500]:[500,480]);}
+ const sound=await p.evaluate(()=>window.bleachSound);assert(sound.some(x=>x[0]===770688||x[0]===658368||x[0]===479808));assert.equal(lastAssist?.assist,false);
+ console.log(JSON.stringify({trial,mission:w.a.mission,opening:w.g.events,hit:g.contacts[0],p1:g.p1.hp,p2:g.p2.hp,frames:[...seen],rivalFrames:[...rivalFrames],winFrames:[...winFrames],rounds:[...rounds],sound,assist:lastAssist,series:w.a.series,phase:w.a.phase,score:g.score}));
 }finally{await b.close();}

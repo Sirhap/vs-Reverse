@@ -4,7 +4,7 @@ import {isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage,isStockArcade
 // GameRunDataVO.as:85–101; GameEndCtrl.as:31–158; FightUI.as:298–310,
 // 363–436; FighterActionState.as:49–52. No KO, art or mode integration here.
 import {isRoundCandidate,isForestRoundCandidate} from "./stock-arcade-round-candidate.mjs";
-import {isStockArcadeCandidateFirstStage,isStockArcadeNarutoFirstStage} from "./stock-arcade-mission.mjs";
+import {isStockArcadeCandidateFirstStage,isStockArcadeNarutoFirstStage,isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
 import {ownsNarutoZhao3Death} from "./stock-naruto-zhao3-death.mjs";
 import {ownsArcadeGroundUFatal} from "./stock-arcade-ground-u-death.mjs";
 import {ownsStockGetsugaChipKo} from "./stock-getsuga-chip-ko.mjs";
@@ -21,7 +21,7 @@ const event = (type, payload) => Object.freeze({ type, ...payload });
 
 /** Initial local single-match state, before the true intro's unlock cue. */
 export function createStockSeriesResult({ mode = STOCK_LOCAL_SINGLE_MODE, mission=null, candidateEntry=null, gameFps = 60 } = {}) {
-  const candidate=mode===20&&(isForestRoundCandidate(candidateEntry,mission?.p2?.fighter)?(isStockArcadeWinnerNextStage(mission)||isStockArcadeWinnerThirdStage(mission)||isStockArcadeWinnerFourthStage(mission)||(isStockArcadeWinnerFifthStage(mission)||isStockArcadeWinnerSixthStage(mission)||isStockArcadeWinnerSeventhStage(mission)||isStockArcadeWinnerEighthStage(mission))):
+  const candidate=mode===20&&(isForestRoundCandidate(candidateEntry,mission?.p2?.fighter)?(isStockArcadeBleachFirstStage(mission)||isStockArcadeWinnerNextStage(mission)||isStockArcadeWinnerThirdStage(mission)||isStockArcadeWinnerFourthStage(mission)||(isStockArcadeWinnerFifthStage(mission)||isStockArcadeWinnerSixthStage(mission)||isStockArcadeWinnerSeventhStage(mission)||isStockArcadeWinnerEighthStage(mission))):
     isStockArcadeCandidateFirstStage(mission)&&isRoundCandidate(candidateEntry,mission.p2.fighter)&&(candidateEntry.id!=="sakura"||candidateEntry.actor.reactions));
   if (mode === 20 ? !isStockArcadeNarutoFirstStage(mission)&&!candidate : mode !== STOCK_LOCAL_SINGLE_MODE && mode !== STOCK_CPU_SINGLE_MODE) {
     throw new RangeError("this result slice requires single mode 21 or 22");

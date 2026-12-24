@@ -72,6 +72,13 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
                 boundary("全部关卡已通过，最终分数 "+mission.score+"。原通关祝贺画面与帧音尚未恢复。",{logo:true});}});
               return;
             }
+            if(activeMission.comicType===1&&activeMission.p1.fighter==="naruto"){
+              // The existing Winner/Continue art is Ichigo-specific; the real
+              // opposite-faction receipt must not display the other hero.
+              phase=receipt.winner===1?"naruto-winner-asset-boundary":"naruto-continue-asset-boundary";
+              queueMicrotask(()=>{if(!signal.aborted){releaseBattle?.();releaseBattle=null;boundary((receipt.winner===1?"斩魂刀冢两局已胜：":"原两局已落败：")+"当前分数 "+mission.score+"。原鸣人专属胜利/续关界面未恢复。",{logo:true});}});
+              return;
+            }
             if(receipt.winner===1){
               phase="winner-loading";notice("正在载入胜利画面。");
               queueMicrotask(async()=>{

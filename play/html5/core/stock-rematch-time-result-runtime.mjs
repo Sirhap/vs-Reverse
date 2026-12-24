@@ -1,3 +1,4 @@
+import {isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
 import {ownsBattleTimeout} from "./battle-clock.mjs";
 import {createCandidateRoundWinner,advanceCandidateRoundWinner} from "./stock-arcade-candidate-round-actors.mjs";
 import {isRoundCandidate,isForestRoundCandidate,isMatchingForestEnrollment} from "./stock-arcade-round-candidate.mjs";
@@ -50,7 +51,7 @@ export function claimCompletedStockSeriesClock(receipt){
 
 // Existing signed result/transition controllers, with new mutable instances
 // scoped to the fresh rematch, including an explicit selector handoff.
-export function createStockRematchTimeResult({mode=21,mission=null,resources=null,receipts=null,arcadeActors=null,candidateEntry=null,playCandidateBuffer=null,ending,victory,transition,roundUi,paintWinMarks=null,ko=null,allowCpuGroundJKo=false,allowCpuGetsugaChipKo=false,allowCpuSeriesReselect=false,returnSelector=false,allowLocalKoClockExit=false}){
+export function createStockRematchTimeResult({mode=21,mission=null,resources=null,receipts=null,arcadeActors=null,arcadeActorRetain=null,candidateEntry=null,playCandidateBuffer=null,ending,victory,transition,roundUi,paintWinMarks=null,ko=null,allowCpuGroundJKo=false,allowCpuGetsugaChipKo=false,allowCpuSeriesReselect=false,returnSelector=false,allowLocalKoClockExit=false}){
   if(mode===22&&(Boolean(ko)!==(allowCpuGroundJKo||allowCpuGetsugaChipKo)||returnSelector||allowLocalKoClockExit)) {
     throw new RangeError("Mode22 requires explicit KO admission and its matching runtime");
   }
@@ -93,7 +94,7 @@ export function createStockRematchTimeResult({mode=21,mission=null,resources=nul
     if((mode===20||mode===22)&&battle.mode!==mode)return battle;
     if(forest&&battle.stage!==resources.map.stage)return battle;
     if(candidateEntry&&(!isRoundCandidate(candidateEntry,battle.p2?.id)||battle.arcadeMission!==mission||
-      battle.p1?.id!=="ichigo"||battle.phase==="time-over"&&!ownsBattleTimeout(battle.clock,battle.result)||battle.phase==="ko-result"&&(battle.ko?.candidateEntry!==candidateEntry||battle.ko?.forestStage&&battle.stage!==battle.ko.forestStage)))return battle;
+      battle.p1?.id!==(isStockArcadeBleachFirstStage(mission)?"naruto":"ichigo")||battle.phase==="time-over"&&!ownsBattleTimeout(battle.clock,battle.result)||battle.phase==="ko-result"&&(battle.ko?.candidateEntry!==candidateEntry||battle.ko?.forestStage&&battle.stage!==battle.ko.forestStage)))return battle;
     if(battle.phase==="ko-result"&&((mode===22&&(!ko||!ownsCpuKo(battle.ko)))||
         (mode===20&&!ownsStockNormalJKo(battle.ko,20,mission,candidateEntry)&&!ownsArcadeGroundUFatal(battle.ko,mission,candidateEntry))||(battle.ko?.mode!==undefined&&battle.ko.mode!==mode)))return battle;
     if(candidateEntry&&battle.phase==="ko-result"){
@@ -142,8 +143,7 @@ export function createStockRematchTimeResult({mode=21,mission=null,resources=nul
         battle=restartLocalDuelRound(battle,{createActor:mode===20?arcadeActors:createLocalStockActor,candidateEntry,
           verifiedDraw:previous.result?.outcome?.draw===true,verifiedWinnerTransfer:transfer.direction==="out"});
         // The original resetFight retains existing fighter resources and gauges.
-        const keep=(fresh,old)=>({...fresh,qi:old.qi??0,energy:old.energy,energyCooldown:old.energyCooldown??0,
-          energyOverLoad:old.energyOverLoad===true});
+        const keep=(fresh,old)=>{const values={qi:old.qi??0,energy:old.energy,energyCooldown:old.energyCooldown??0,energyOverLoad:old.energyOverLoad===true};return arcadeActorRetain?arcadeActorRetain(fresh,values):{...fresh,...values};};
         battle={...battle,...(mode===20?{arcadeMission:mission}:{}),p1:keep(battle.p1,previous.p1),p2:keep(battle.p2,previous.p2),camera:camera?.camera??previous.camera};
         round=createStockRoundFlow({round:e.round});winner=null;camera=null;activeCandidateKo=null;ko?.reset();
       }

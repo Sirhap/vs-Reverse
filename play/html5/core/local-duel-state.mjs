@@ -1,3 +1,4 @@
+import {isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
 import {isRoundCandidate} from "./stock-arcade-round-candidate.mjs";
 // Original-order local pair world shared by independent capabilities. Each
 // actor controller receives exactly one sampled input and one world callback.
@@ -11,8 +12,8 @@ import { isIchigoGroundUGuardHit } from "./stock-ichigo-ground-u-guard.mjs";
 
 const emptyInput = Object.freeze({ left: false, right: false, up: false, down: false, jump: false, attack: false });
 
-export function createLocalDuel({ createActor, candidateEntry=null, fightTime = 60, mode = 21, mode22Life, stage = XIANSHI_STAGE }) {
-  const p1 = createActor("ichigo", { ...stage.p1pos, facing: 1, slot: "p1" });
+export function createLocalDuel({ createActor, candidateEntry=null, fightTime = 60, mode = 21, mode22Life, mission=null, stage = XIANSHI_STAGE }) {
+  const p1 = createActor(mode===20&&isStockArcadeBleachFirstStage(mission)?"naruto":"ichigo", { ...stage.p1pos, facing: 1, slot: "p1" });
   if(candidateEntry&&(mode!==20||!isRoundCandidate(candidateEntry)))throw new TypeError("Signed Arcade opponent required");
   const p2 = createActor(candidateEntry?.id??"naruto", { ...stage.p2pos, facing: -1, slot: "p2" });
   return {
@@ -98,6 +99,6 @@ export function restartLocalDuelRound(state, { createActor, candidateEntry, veri
     throw new Error("Expected original time-over return event");
   }
   state.clock.nextRound();
-  const reset = createLocalDuel({ createActor, candidateEntry, mode:state.mode, mode22Life:state.mode22Life, stage:state.stage });
+  const reset = createLocalDuel({ createActor, candidateEntry, mode:state.mode, mode22Life:state.mode22Life,mission:state.arcadeMission, stage:state.stage });
   return { ...reset, clock: state.clock, tick: state.tick, outerTick: state.outerTick };
 }

@@ -44,6 +44,7 @@ export function readArcadeNarutoPlayerJ(a,mission){
  return marker?f({frame:a.frame,rect:f(stockSecondJWorldRect(marker,a)),hitVO:readStockFirstJHitVO("naruto")}):null;
 }
 
+export function retainArcadeNarutoGauges(a,m,values){return source(a,m)?seal({...a,...values},m):null;}
 export function captureArcadeNarutoRender(a,m){return source(a,m)?seal({...a,renderX:a.x,renderY:a.y},m):null;}
 export function moveArcadeNarutoPush(a,m,x){return source(a,m)&&Number.isFinite(x)?seal({...a,x},m):null;}
 export function receiveArcadeNarutoArrow(a,m,entry,arrow,{animation=false}={}){
