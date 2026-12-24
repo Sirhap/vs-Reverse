@@ -1,14 +1,17 @@
 // Original transformed #952 neutral 招1 and detached #586 projectile.
 // The signed action's F407 receipt is the only projectile birth.
+import {takeStockRukiaShikaiAirUBirth} from "./stock-rukia-shikai-jump.mjs";
 import {isStockRukiaMode40ShikaiBulletPair} from "./stock-rukia-naruto-practice.mjs";
 import {isStockRukiaShikaiHost} from "./stock-rukia-shikai-host.mjs";
 import {isStockRukiaShikaiJ1} from "./stock-rukia-shikai-j1.mjs";
 import {isStockRukiaPushForOwner} from "./stock-rukia-body-pair.mjs";
 import {stockSecondJWorldRect,stockSecondJIntersection,readNarutoSecondJTargetBody} from "./stock-second-j.mjs";
 import {XIANSHI_STAGE as stage} from "./xianshi-stage.mjs";
-const f=Object.freeze,states=new WeakSet(),births=new WeakMap(),projectiles=new WeakSet(),hits=new WeakMap(),empty=f({});
+const f=Object.freeze,states=new WeakSet(),births=new WeakSet(),projectiles=new WeakSet(),hits=new WeakMap(),empty=f({});
 const vo=f({id:"zh1",power:90,hitType:7,hitx:5,hity:0,hurtTime:0,hurtType:1,isBreakDef:false});
+const airVO=f({...vo,id:"tz",power:80,hitx:8});
 const hitbox=f({x:359/20,y:758/20,width:1319*38049/65536/20,height:810*92715/65536/20});
+const rot=46340/65536,airBox=f({x:(hitbox.x-hitbox.y-hitbox.height)*rot,y:(hitbox.x+hitbox.y)*rot,width:(hitbox.width+hitbox.height)*rot,height:(hitbox.width+hitbox.height)*rot});
 const body=f({x:-227/20,y:-890/20,width:1319*21528/65536/20,height:810*72356/65536/20});
 const effect=f({effectClass:"XG_fire",symbolId:825,soundClass:"snd_hit_fire",soundId:15,blendMode:"add",specialEffectId:"fire_ing",freezeMs:400,defaultFreezeCounter:24,shine:f({color:0xffff67,alpha:.2}),shake:f({y:6})});
 const emit=(type,frame,more={})=>f({type,frame,...more});
@@ -31,7 +34,7 @@ function animate(s,events){
  if(s.frame===406)events.push(emit("shikai-u-swing",406,{soundId:563}));
  if(s.frame===407){
   const birth=emit("shikai-u-fire",407,{x:s.x-511/20*s.facing-11/20,y:s.y-2020/20,facing:s.facing,symbol:586});
-  births.set(birth,true);events.push(birth);
+  births.add(birth);events.push(birth);
  }
  if(s.frame===424){s.actionState=40;s.actionGrants=empty;}
  if(s.frame===428){Object.assign(s,{phase:"return",pose:"idle",actionLabel:"站立",actionState:0,bodyWarm:false});events.push(emit("shikai-u-end",428));}
@@ -56,14 +59,15 @@ export function stepStockRukiaShikaiGroundU(a,{animation=false,constrainedX,spee
 }
 function shot(s){projectiles.add(s);return f(s);}
 export function spawnStockRukiaShikaiBullet(event,id){
- if(!births.has(event)||!Number.isInteger(id)||id<1)return null;
- births.delete(event);return shot({id,x:event.x,y:event.y,facing:event.facing,frame:1,speed:10,hp:200,hittable:true,symbol:586});
+ if(!Number.isInteger(id)||id<1||!births.delete(event)&&!takeStockRukiaShikaiAirUBirth(event))return null;
+ return shot({id,x:event.x,y:event.y,facing:event.facing,frame:1,speed:10,hp:200,hittable:true,symbol:586,...(event.air?{air:true,speedY:10,holdFrame:3600}:{})});
 }
 export function stepStockRukiaShikaiBullet(b,{animation=false,speedPlus=.5}={}){
  if(!projectiles.has(b))throw TypeError("Expected detached original #586");
  let s={...b},event=null;
  if(s.hittable){
   s.x+=s.speed*s.facing*speedPlus;s.speed=Math.min(30,s.speed+2*speedPlus);
+  if(s.air){s.y+=s.speedY*speedPlus;s.speedY=Math.min(30,s.speedY+2*speedPlus);if(--s.holdFrame<=0)return f({bullet:null,event:"timeout",x:s.x,y:s.y});}
   if(s.y>stage.playerBottom){s.frame=10;s.hittable=false;event="floor";}
   else if(s.x>stage.right+20||s.x<stage.left-20||s.y>stage.bottom+20)return f({bullet:null,event:"miss",x:s.x,y:s.y});
  }
@@ -74,14 +78,14 @@ export const isStockRukiaShikaiBulletHit=(c,v)=>hits.has(c)&&(v===undefined||hit
 export function resolveStockRukiaShikaiBullet(b,v,{animation=false}={}){
  if(!projectiles.has(b)||!b.hittable||!animation||v?.fighterId!=="naruto"||v.actorSymbol!==737||v.alive!==true||
   v.grounded!==true||v.inAir||v.y!==stage.playerBottom||v.cachedBodyFrame!==v.frame||v.canBeHit!==true||v.hitGap!==0||v.defending!==false||v.steel!==false||v.hurtOverride!==false||
-  v.allowLoseHP!==true||v.defenseRate!==1||v.flatDefense!==0||v.hpMax!==1000||!Number.isFinite(v.hp)||v.hp<0||v.hp>1000||(v.hp<=90&&!isStockRukiaMode40ShikaiBulletPair(b,v)))return null;
+  v.allowLoseHP!==true||v.defenseRate!==1||v.flatDefense!==0||v.hpMax!==1000||!Number.isFinite(v.hp)||v.hp<0||v.hp>1000||(v.hp<=(b.air?80:90)&&!isStockRukiaMode40ShikaiBulletPair(b,v)))return null;
  const warm=v.frame===1&&v.actionState===0||v.frame>=1034&&v.frame<=1040&&v.actionState===21;
  if(!warm)return null;
- const attackRect=stockSecondJWorldRect(hitbox,b),bodyRect=stockSecondJWorldRect(readNarutoSecondJTargetBody(v.frame),v),hitRect=stockSecondJIntersection(attackRect,bodyRect);
+ const hitVO=b.air?airVO:vo,attackRect=stockSecondJWorldRect(b.air?airBox:hitbox,b),bodyRect=stockSecondJWorldRect(readNarutoSecondJTargetBody(v.frame),v),hitRect=stockSecondJIntersection(attackRect,bodyRect);
  if(!hitRect)return null;
- const contact=f({kind:"hit",sourceFrame:b.frame,projectileId:b.id,projectileSymbol:586,hitVO:vo,hitType:7,rawDamage:90,hpBefore:v.hp,hpAfter:Math.max(0,v.hp-90),hpLost:Math.min(90,v.hp),
+ const contact=f({kind:"hit",sourceFrame:b.frame,projectileId:b.id,projectileSymbol:586,...(b.air?{airProjectile:true}:{}),hitVO,hitType:7,rawDamage:hitVO.power,hpBefore:v.hp,hpAfter:Math.max(0,v.hp-hitVO.power),hpLost:Math.min(hitVO.power,v.hp),
   attackRect:f(attackRect),bodyRect:f(bodyRect),hitRect,hitCenter:f({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),
-  hurtVelocity:f({x:5*b.facing,y:0}),ownerQiDelta:9,targetQiDelta:7.2,effect});
+  hurtVelocity:f({x:hitVO.hitx*b.facing,y:0}),ownerQiDelta:hitVO.power*.1,targetQiDelta:hitVO.power*.08,effect});
  hits.set(contact,v);
  return f({contact,bullet:shot({...b,frame:10,hittable:false})});
 }

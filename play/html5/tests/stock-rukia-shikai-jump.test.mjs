@@ -3,6 +3,7 @@ import {createStockRukiaWalk} from "../core/stock-rukia-walk.mjs";
 import {pollStockRukiaWanKai,stepStockRukiaWanKai} from "../core/stock-rukia-wankai.mjs";
 import {acceptStockRukiaShikaiHandoff,acceptStockRukiaShikaiJumpLanding,isStockRukiaShikaiHost,stepStockRukiaShikaiHost} from "../core/stock-rukia-shikai-host.mjs";
 import {enterStockRukiaShikaiEdgeFall as edge,enterStockRukiaShikaiJump as enter,stepStockRukiaShikaiJump as step,readStockRukiaShikaiJumpBody as body,isStockRukiaShikaiJump as is} from "../core/stock-rukia-shikai-jump.mjs";
+import {spawnStockRukiaShikaiBullet,stepStockRukiaShikaiBullet,resolveStockRukiaShikaiBullet} from "../core/stock-rukia-shikai-ground-u.mjs";
 import {XIANSHI_STAGE as stage} from "../core/xianshi-stage.mjs";
 function host(x=400,y=570,facing=1){
  const old=createStockRukiaWalk({x,y,facing});assert(!enter(old,{jump:true}));let w=pollStockRukiaWanKai(old,{attack:true,jump:true},{qi:300}).motion.state;
@@ -73,4 +74,27 @@ test("an aerial J fired near the high point finishes at F100 to F68; held J cann
  assert(events.some(e=>e.type==="shikai-air-j-fall"&&e.frame===68&&e.callbackFrame===100));
  assert.equal(events.filter(e=>e.type==="shikai-air-j").length,1);
  assert(events.some(e=>e.type==="shikai-jump-land"));
+});
+
+test("original airborne U F112 gravity hold, F122 diagonal fire and rebound, single-use birth, and actual floor detonation",()=>{
+ for(const facing of [1,-1]){
+  const t=run(host(400,570,facing),(i,s)=>({jump:i===1,skill:i>=32&&s.inAir===true}));
+  const states=t.slice(1).map(v=>v.s),events=t.flatMap(v=>v.e);
+  const hold=states.find(s=>s.phase==="air-u"&&s.frame===112),fire=states.find(s=>s.phase==="air-u"&&s.frame===122);
+  assert.deepEqual([hold.isApplyG,hold.vecY,fire.isApplyG,fire.vecX,fire.vecY,fire.dampingX,fire.dampingY],[false,1,true,-5*facing,-5,.2,.2]);
+  assert.deepEqual(events.filter(e=>e.type==="shikai-air-u-swing").map(e=>[e.frame,e.soundId]),[[113,558],[121,563]]);
+  const birth=events.find(e=>e.type==="shikai-u-fire");assert(birth.air&&birth.symbol===586);
+  assert(!spawnStockRukiaShikaiBullet({...birth},1));let b=spawnStockRukiaShikaiBullet(birth,1);assert(!spawnStockRukiaShikaiBullet(birth,2));
+  assert.deepEqual([b.x,b.y,b.speed,b.speedY,b.holdFrame],[fire.x+60.75*facing-.55,fire.y-69.1,10,10,3600]);
+  let q=stepStockRukiaShikaiBullet(b);assert.deepEqual([q.bullet.x,q.bullet.y,q.bullet.speed,q.bullet.speedY],[b.x+5*facing,b.y+5,11,11]);b=q.bullet;
+  while(b&&b.hittable){q=stepStockRukiaShikaiBullet(b,{animation:false});b=q.bullet;}
+  assert(q.event==="floor"&&q.y>570&&b.frame===10);assert(events.some(e=>e.type==="shikai-air-u-fall"&&e.callbackFrame===138));
+  assert(events.filter(e=>e.type==="shikai-air-u").length===1);
+ }
+});
+test("the prior airborne slash admits original U only after its F95 grant while still in the air",()=>{
+ const t=run(host(400,570,1),(i,s)=>({jump:i===1,attack:i===32,skill:s.phase==="air-j"}));
+ const events=t.flatMap(v=>v.e);const u=events.find(e=>e.type==="shikai-air-u");
+ assert(u?.fromAirJ===true);assert(events.some(e=>e.type==="shikai-u-fire"&&e.frame===122));
+ assert.equal(t.slice(1).find(s=>s.e.some(e=>e.type==="shikai-air-u")).s.frame,111);
 });

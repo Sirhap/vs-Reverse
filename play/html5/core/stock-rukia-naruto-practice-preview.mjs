@@ -75,6 +75,7 @@ export function startRukiaNarutoPracticePreview({
   const throwShadow=throwsMedia?createRukiaShadowView({image:throwsMedia.shadowImage,find:throwsMedia.find,
     start:e=>e.chain==="throw"&&e.type==="throw-shadow-start"&&e.frame===515,end:e=>e.chain==="throw"&&e.type==="throw-shadow-end"&&e.frame===530}):null;
   const catchShines=[],shineQuality=stockQualityProfile(loadStockQuality());
+  const markFireShine=(frame,color)=>{if(catchShines.length>3)catchShines.shift();catchShines.push({owner:"shikai-u",frame,color,alpha:.2,percent:20});};
   const upShadow=upJ?createRukiaUpJShadowView(upJ):null;
   const allowGuard=!!guard,allowJ1Guard=!!training&&isVerifiedOriginalNarutoGuardPack(guardMedia);
   // Both #679 and sound #6 are already signed by this fighter's ground-U job.
@@ -92,8 +93,8 @@ export function startRukiaNarutoPracticePreview({
   const enabled=()=>ready&&!training?.paused();
   const touch=bindSampledTouchControls(controls,{enabled,bufferTaps:false});
   const input=bindLocalDuelInput(window,{touch,enabled,p1Skill:!!(groundU||downU),p1Super:!!cinema,dashSeat:dash?"p1":null});
-  const voices=createLocalRoundAudio({...(kanFx?{27:kanFx.audio.hit}:{}),...shikaiJ1?.chain?.audio,...firePack?.audio,72:cue,58:effect.audio.swing,3:effect.audio.hit,...jumpFx.audio,...(airBisha?{19:heavyAudio}:{}),...formBuffers,...stepSounds,...superView?.buffers,...cinema?.audio,...finisher?.cues,...finisher?.heavy.audio,...groundU?.audio,...downU?.audio,
-    ...(downJ?{18:downJ.dash.audio[18],"down-j-152":downJ.actor.audio[152],"down-j-82":downJ.actor.audio[82]}:{}),...(guardAudio?{14:guardMedia.audio.contact}:{})},[72,58,3,7,17,...(kanFx?[27]:[]),...(shikaiJ1?[13]:[]),...(firePack?[558,563,15]:[]),...formIds,...Object.keys(stepSounds??{}),...(superView?.ids??[]),...(airBisha?[19]:[]),...(cinema?["bs8","bs284","bs285","bs82"]:[]),...(guardAudio?[14]:[]),...(finisher?[142,143,9,1]:[]),...(groundU?[77,82,1,6,16,22]:[]),...(downU?[222,229,25]:[]),...(downJ?[18,"down-j-152","down-j-82"]:[])],{getSfxGain,segments:{...superView?.segments,...formSegments}});
+  const voices=createLocalRoundAudio({...(kanFx?{27:kanFx.audio.hit}:{}),...shikaiJ1?.chain?.audio,...firePack?.audio,...(shikaiJump?{"air-u-563":shikaiJump.airUSound}:{}),72:cue,58:effect.audio.swing,3:effect.audio.hit,...jumpFx.audio,...(airBisha?{19:heavyAudio}:{}),...formBuffers,...stepSounds,...superView?.buffers,...cinema?.audio,...finisher?.cues,...finisher?.heavy.audio,...groundU?.audio,...downU?.audio,
+    ...(downJ?{18:downJ.dash.audio[18],"down-j-152":downJ.actor.audio[152],"down-j-82":downJ.actor.audio[82]}:{}),...(guardAudio?{14:guardMedia.audio.contact}:{})},[72,58,3,7,17,...(kanFx?[27]:[]),...(shikaiJ1?[13]:[]),...(firePack?[558,563,15]:[]),...(shikaiJump?["air-u-563"]:[]),...formIds,...Object.keys(stepSounds??{}),...(superView?.ids??[]),...(airBisha?[19]:[]),...(cinema?["bs8","bs284","bs285","bs82"]:[]),...(guardAudio?[14]:[]),...(finisher?[142,143,9,1]:[]),...(groundU?[77,82,1,6,16,22]:[]),...(downU?[222,229,25]:[]),...(downJ?[18,"down-j-152","down-j-82"]:[])],{getSfxGain,segments:{...superView?.segments,...formSegments}});
   let ice=null,fire=null;
   let heavy=null,skillShine=0,skillColor="#2ab3fb",shineOwner=null;
   const groundFx=groundU?createStockHitEffectTrack(e=>e.source===825?(e.age<22?firePack.effect(825,Math.max(0,e.age-1)):null):e.source===765?(e.age<10?shikaiJ1.chain.effect(765,Math.max(0,e.age-1)):null):e.source===651?(e.age<16?{image:finisher.heavy.image,cell:finisher.heavy.frames[Math.max(0,e.age-1)]}:null):e.source===690?upJ.readImpact(e.age):e.source===365?airDash.read(e.age):e.source===386?downJ.dash.read(e.age):e.source===679?groundU.readImpact(e.age):
@@ -113,7 +114,7 @@ export function startRukiaNarutoPracticePreview({
     if(mode==="shikai"&&a.phase==="hurt")return {image:shikaiHurt.image,cell:shikaiHurt.find(a.frame)};
     if(mode==="shikai-u")return {image:firePack.actor,cell:firePack.actorCell(a.frame)};
     if(mode==="shikai-j1")return a.frame<178?{image:shikaiJ1.image,cell:shikaiJ1.find(952,a.frame)}:{image:shikaiJ1.chain.image,cell:shikaiJ1.chain.find(952,a.frame)};
-    if(mode==="shikai-jump")return a.phase==="air-j"?{image:shikaiJump.airJImage,cell:shikaiJump.airJCell(a.frame)}:{image:shikaiJump.image,cell:shikaiJump.find(a.frame,a.childFrame)};
+    if(mode==="shikai-jump")return a.phase==="air-j"?{image:shikaiJump.airJImage,cell:shikaiJump.airJCell(a.frame)}:a.phase==="air-u"?{image:shikaiJump.airUImage,cell:shikaiJump.airUCell(a.frame)}:{image:shikaiJump.image,cell:shikaiJump.find(a.frame,a.childFrame)};
     if(mode==="shikai"&&a.phase==="walk")return {image:shikaiWalk.image,cell:shikaiWalk.find(a.frame)};
     if(mode==="wankai"||mode==="shikai")return {image:wankai.image,cell:wankai.find(a.actorSymbol,a.frame,a.childFrame??a.idleChildFrame??1)};
     if(mode==="dash"||mode==="air-dash"&&a.phase==="air-dash")return {image:dash.image,cell:dash.find(a.frame)};
@@ -155,7 +156,7 @@ export function startRukiaNarutoPracticePreview({
         const p=groundJumpFxSource[d.key];
         if(frame<=p.visible)world.drawImage(jumpFx.images[d.key],(frame-1)*p.w,0,p.w,p.h,d.x+p.x,d.y+p.y,p.w,p.h);
       }
-      for(const b of current.shikaiBullets){const c=firePack.bulletCell(b.frame);if(!c)throw Error("Missing original fire projectile cell");world.save();world.translate(b.x,b.y);world.scale(b.facing,1);world.drawImage(firePack.bullet,c.sx,c.sy,c.sw,c.sh,c.x,c.y,c.width,c.height);world.restore();}
+      for(const b of current.shikaiBullets){const c=firePack.bulletCell(b.frame);if(!c)throw Error("Missing original fire projectile cell");world.save();world.translate(b.x,b.y);world.scale(b.facing,1);if(b.air){const r=46340/65536;world.transform(r,r,-r,r,0,0);}world.drawImage(firePack.bullet,c.sx,c.sy,c.sw,c.sh,c.x,c.y,c.width,c.height);world.restore();}
       if(fire){const frame=firePack.effect(73,fire.display);if(frame){const c=frame.cell;world.save();world.translate(fire.x,fire.y);world.globalCompositeOperation="lighter";world.drawImage(frame.image,c.sx,c.sy,c.width,c.height,c.x,c.y,c.width,c.height);world.restore();}}
       if(ice){const frame=shikaiJ1.chain.effect(48,ice.display);if(frame){const c=frame.cell;world.save();world.translate(ice.x,ice.y);world.globalCompositeOperation="lighter";world.drawImage(frame.image,c.sx,c.sy,c.width,c.height,c.x,c.y,c.width,c.height);world.restore();}}
       cinema?.drawFlash(world);hit.draw(world);kan?.draw(world);heavy?.draw(world);groundFx?.draw(world);fallFx?.draw(world);catchFx?.draw(world);superView?.draw(world);
@@ -215,7 +216,7 @@ export function startRukiaNarutoPracticePreview({
         groundFx.mark({source:825,owner:"shikai-u",...c.hitCenter,rotation:0,age:0,add:true});
         groundFx.startShake(6,400);voices.play(15);
         fire={display:0,next:0,finished:false,x:current.p2.x,y:current.p2.y};
-        catchShines.push({owner:"shikai-u",frame:c.sourceFrame,color:"#ffff67",alpha:.2,percent:20});
+        markFireShine(c.sourceFrame,"#ffff67");
       }
       if(receipt.shikaiHit?.hitType===8){
         const c=receipt.shikaiHit;groundFx.mark({source:765,owner:"ice",...c.hitCenter,rotation:Math.trunc(Math.random()*360),age:0,add:true});
@@ -226,12 +227,15 @@ export function startRukiaNarutoPracticePreview({
       for(const e of receipt.events){
         if(e.chain==="shikai-u"&&e.seat===1){
           if(e.type==="shikai-u-swing"){if(!firePack.cue(e.frame,e.soundId))throw Error("Unsigned original fire sound");voices.play(e.soundId);}
-          if(e.type==="shikai-u-fire")catchShines.push({owner:"shikai-u",frame:407,color:"#ff0000",alpha:.2,percent:20});
+          if(e.type==="shikai-u-fire")markFireShine(407,"#ff0000");
+          if(e.type==="shikai-u-bullet-floor")groundFx.startShake(1,200);
           if(e.type!=="contact")continue;
         }
         if(e.seat===1&&(e.chain==="shikai-jump"||e.type==="air-launch")){
           const key={"shikai-jump-launch":"launch","shikai-jump-land":"land","shikai-air-jump":"air-jump","air-launch":"air-jump"}[e.type];
           if(e.type==="shikai-air-j-swing"){if(!shikaiJump.airJCue(e.frame,e.soundId))throw Error("Unsigned air slash sound");voices.play(e.soundId);}
+          if(e.type==="shikai-air-u-swing"){if(!shikaiJump.airUCue(e.frame,e.soundId))throw Error("Unsigned airborne fire sound");voices.play(e.soundId===563?"air-u-563":558);}
+          if(e.type==="shikai-u-fire"&&e.air)markFireShine(122,"#ff0000");
           if(key){
             const spec=key==="air-jump"?{sound:7,symbol:172}:groundJumpFxSource[key];
             if(e.soundId!==spec.sound||e.effectId!==spec.symbol)throw Error("Unexpected stock jump effect");
@@ -385,8 +389,8 @@ export function startRukiaNarutoPracticePreview({
       if(!hitUpdated)hit.advance({animation:effectAnimation});
       const skillFx=groundFx?.witness();
       const {p1:a,p2:b}=current;
-      pending.push(Object.freeze({world,animation,...(fire?{fireStatus:Object.freeze({...fire,tinted:!fire.finished})}:{}),...(firePack?{shikaiBullets:state.shikaiBullets}:{}),...(ice?{iceStatus:Object.freeze({...ice,tinted:!ice.finished})}:{}),...(cameraTween!==null?{skillClock:timing}:{}),freeze:state.freeze,p1Mode:state.p1Mode,p2Mode:state.p2Mode,
-        p1:Object.freeze({...(wankai?{actorSymbol:a.actorSymbol??499,outerFrame:a.actorSymbol===952?3:2,actionState:a.actionState??0,casterOnly:!!a.casterOnly}:{}),x:a.x,y:a.y,facing:a.facing,frame:a.frame,pose:a.pose,phase:a.phase??null,...(current.p1Mode==="shikai-jump"?{jumpTimes:a.jumpTimes,bodyWarm:a.bodyWarm}:{}),...(upJ?{childFrame:a.childFrame??0,vecY:a.vecY??0,inAir:a.inAir===true}:{}),hp:a.hp,vecX:a.vecX??0,energy:a.energy??null,defenseActive:!!a.defenseActive,defenseHiting:!!a.defenseHiting}),
+      pending.push(Object.freeze({world,animation,...(fire?{fireStatus:Object.freeze({...fire,tinted:!fire.finished})}:{}),...(firePack?{shikaiBullets:state.shikaiBullets,fireShines:catchShines.filter(e=>e.owner==="shikai-u").map(({frame,color,alpha})=>({frame,color,alpha}))}:{}),...(ice?{iceStatus:Object.freeze({...ice,tinted:!ice.finished})}:{}),...(cameraTween!==null?{skillClock:timing}:{}),freeze:state.freeze,p1Mode:state.p1Mode,p2Mode:state.p2Mode,
+        p1:Object.freeze({...(wankai?{actorSymbol:a.actorSymbol??499,outerFrame:a.actorSymbol===952?3:2,actionState:a.actionState??0,casterOnly:!!a.casterOnly}:{}),x:a.x,y:a.y,facing:a.facing,frame:a.frame,pose:a.pose,phase:a.phase??null,...(current.p1Mode==="shikai-jump"?{jumpTimes:a.jumpTimes,bodyWarm:a.bodyWarm}:{}),...(a.phase==="air-u"?{isApplyG:a.isApplyG,gravity:a.gravity,dampingX:a.dampingX,dampingY:a.dampingY}:{}),...(upJ?{childFrame:a.childFrame??0,vecY:a.vecY??0,inAir:a.inAir===true}:{}),hp:a.hp,vecX:a.vecX??0,energy:a.energy??null,defenseActive:!!a.defenseActive,defenseHiting:!!a.defenseHiting}),
         p2:Object.freeze({x:b.x,y:b.y,facing:b.facing,frame:b.frame,pose:b.pose,hp:b.hp,...((downU||allowJ1Guard)?{defenseActive:b.defenseActive===true,defenseHiting:b.defenseHiting===true,defenseHold:b.defenseHold??0,energy:b.energy??null}:{}),vecX:b.vecX??0,...(groundU?{childFrame:b.childFrame??null,phase:b.phase??null,inAir:b.inAir===true,vecY:b.vecY??0}:{})}),
         held:Object.freeze({...(dash?{l:p1.dash}:{}),...(cinema?{i:p1.super}:{}),left:p1.left,right:p1.right,k:p1.jump,j:p1.attack,s:p1.down,...((upJ||upU)?{w:p1.up}:{}),...((groundU||downU)?{u:p1.skill}:{}),...((downU||allowJ1Guard)?{p2Down:p2.down}:{}),p2J:p2.attack}),events:receipt.events,
         contact:receipt.contact??null,...(kan?{shikaiSpark:kan.witness({placement:true})}:{}),...(dash?{dashShadow:dashShadow.read(),dashFx:skillFx.effects.filter(e=>e.owner==="dash"),dashCross:a.cross===true,dashOverload:current.p1Overload}:{}),...(throwsMedia?{throwContact:receipt.throwContact??null,throwShadow:throwShadow.read(),

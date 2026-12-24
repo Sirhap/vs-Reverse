@@ -5,7 +5,7 @@ import {createStockJump,pollStockJump,stepStockJumpPhysics,stepStockJumpAnimatio
 import {isStockRukiaShikaiHost,acceptStockRukiaShikaiJumpLanding} from "./stock-rukia-shikai-host.mjs";
 import {shikaiJ1WallRecoil} from "./stock-rukia-shikai-j1-hit.mjs";
 import {isStockRukiaPushForOwner} from "./stock-rukia-body-pair.mjs";
-const f=Object.freeze,owned=new WeakSet(),lands=new WeakSet(),key="rukia_shikai";
+const f=Object.freeze,owned=new WeakSet(),lands=new WeakSet(),airUBirths=new WeakSet(),key="rukia_shikai";
 const ev=(type,frame,s,extra={})=>f({type,frame,x:s.x,y:s.y,...extra});
 export const isStockRukiaShikaiJump=s=>owned.has(s);
 export const isStockRukiaShikaiJumpLanding=s=>lands.has(s);
@@ -15,8 +15,11 @@ export function readStockRukiaShikaiJumpBody(s){
  return f({x:s.x+(s.facing===1?left:-left-width),y:s.y-890/20,width,height});
 }
 export const isStockRukiaShikaiAirJ=s=>owned.has(s)&&s.phase==="air-j";
-export function pushStockRukiaShikaiAirJ(s,push){
- if(!isStockRukiaShikaiAirJ(s)||!isStockRukiaPushForOwner(push,s))throw TypeError("Signed #952 airborne push required");
+export const isStockRukiaShikaiAirU=s=>owned.has(s)&&s.phase==="air-u";
+export const isStockRukiaShikaiAirAttack=s=>isStockRukiaShikaiAirJ(s)||isStockRukiaShikaiAirU(s);
+export function takeStockRukiaShikaiAirUBirth(e){return airUBirths.delete(e);}
+export function pushStockRukiaShikaiAirAttack(s,push){
+ if(!isStockRukiaShikaiAirAttack(s)||!isStockRukiaPushForOwner(push,s))throw TypeError("Signed #952 airborne push required");
  const next=f({...s,x:push.xA});owned.add(next);return next;
 }
 export function recoilStockRukiaShikaiAirJ(s,contact){
@@ -27,6 +30,35 @@ export function recoilStockRukiaShikaiAirJ(s,contact){
 const canSlash=(s,held,enabled)=>enabled&&s.airHitTimes!==0&&s.inAir&&["rise","midair","descent","fall"].includes(s.phase)&&held.attack===true&&
  !["left","right","up","down","jump","dash","skill","super","assist"].some(k=>held[k]);
 export const pollsStockRukiaShikaiAirJ=(s,held,enabled)=>owned.has(s)&&canSlash(s,held,enabled);
+const canAirU=(s,held,enabled)=>enabled&&s.inAir&&
+ (s.phase==="air-j"&&s.frame>=95||s.airHitTimes!==0&&["rise","midair","descent","fall"].includes(s.phase))&&held.skill===true&&
+ !["left","right","up","down","jump","dash","attack","super","assist"].some(k=>held[k]);
+export const pollsStockRukiaShikaiAirU=(s,held,enabled)=>owned.has(s)&&canAirU(s,held,enabled);
+function advanceAirU(physics,opts,events,starting){
+ let s={...physics},fire=false;
+ if(starting){
+  const link=s.phase==="air-j";
+  Object.assign(s,{pose:"air-u",phase:"air-u",frame:111,actionLabel:"跳招",actionState:11,vecX:0,vecY:0,dampingX:0,dampingY:0,
+   airHitTimes:0,jumpTimes:0,jumping:false,falling:false,jumpGranted:false,quickJumpGranted:false,jumpRegrantDelay:0,
+   horizontalAirGrant:false,landingGrant:false,bodyWarm:false,isApplyG:true});
+  events.push(ev("shikai-air-u",111,s,{fromAirJ:link}));
+ }
+ if(opts.animation){
+  ++s.frame;s.bodyWarm=true;
+  if(s.frame===112){s.isApplyG=false;s.vecY=1;events.push(ev("shikai-u-qi",112,s,{gain:5}));}
+  if(s.frame===113||s.frame===121)events.push(ev("shikai-air-u-swing",s.frame,s,{soundId:s.frame===113?558:563}));
+  if(s.frame===122){Object.assign(s,{isApplyG:true,vecX:-5*s.facing,vecY:-5,dampingX:.2,dampingY:.2});fire=true;}
+  if(s.frame===138){
+   Object.assign(s,{pose:"jump",phase:"fall",frame:68,actionLabel:"落",actionState:0,vecX:0,
+    controllerOnFloor:false,falling:true,jumping:false,jumpGranted:true,horizontalAirGrant:true,landingGrant:true,
+    childFrame:3,bodyWarm:true,jumpBodyCache:s.jumpBodyCache|bit(68)});
+   events.push(ev("shikai-air-u-fall",68,s,{callbackFrame:138}));
+  }
+ }
+ s=f(s);owned.add(s);
+ if(fire){const birth=ev("shikai-u-fire",122,s,{x:s.x+1215/20*s.facing-11/20,y:s.y-1382/20,facing:s.facing,symbol:586,air:true});airUBirths.add(birth);events.push(birth);}
+ return f({state:s,receipt:f({sourceFrame:s.frame,events:f(events)})});
+}
 function advanceAirJ(physics,opts,events,starting){
  let s={...physics};
  if(starting){
@@ -68,6 +100,7 @@ function advance(prev,p,held,opts,starting){
  if(!Number.isFinite(speedPlus)||speedPlus<=0||!Number.isFinite(constrainedX??p.x))throw TypeError("Invalid #952 jump world");
  // Record visual position before render() applies any directional air movement.
  const physics=stepStockJumpPhysics({...p,x:constrainedX??p.x},{speedPlus,camera}),events=[];
+ if(!starting&&(p.phase==="air-u"||canAirU(physics,held,enabled&&!preempted)))return advanceAirU(physics,opts,events,p.phase!=="air-u");
  if(!starting&&(p.phase==="air-j"||canSlash(physics,held,enabled&&!preempted)))return advanceAirJ(physics,opts,events,p.phase!=="air-j");
  if(starting==="ground"&&physics.inAir||starting==="edge"&&!physics.inAir)return null;
  const polled=pollStockJump(physics,held,{enabled,preempted,speedPlus});

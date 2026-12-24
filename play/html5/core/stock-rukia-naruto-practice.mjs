@@ -1,5 +1,5 @@
 import {pollStockRukiaShikaiGroundU,stepStockRukiaShikaiGroundU,isStockRukiaShikaiGroundUReturn,pushStockRukiaShikaiGroundU,spawnStockRukiaShikaiBullet,stepStockRukiaShikaiBullet,resolveStockRukiaShikaiBullet} from "./stock-rukia-shikai-ground-u.mjs";
-import {enterStockRukiaShikaiEdgeFall,enterStockRukiaShikaiJump,stepStockRukiaShikaiJump,isStockRukiaShikaiJump,isStockRukiaShikaiAirJ,pollsStockRukiaShikaiAirJ,pushStockRukiaShikaiAirJ,recoilStockRukiaShikaiAirJ} from "./stock-rukia-shikai-jump.mjs";
+import {enterStockRukiaShikaiEdgeFall,enterStockRukiaShikaiJump,stepStockRukiaShikaiJump,isStockRukiaShikaiJump,isStockRukiaShikaiAirJ,isStockRukiaShikaiAirAttack,pollsStockRukiaShikaiAirJ,pollsStockRukiaShikaiAirU,pushStockRukiaShikaiAirAttack,recoilStockRukiaShikaiAirJ} from "./stock-rukia-shikai-jump.mjs";
 import {enterStockRukiaDash,stepStockRukiaDash,enterStockRukiaAirDash,stepStockRukiaAirDash,pushStockRukiaDashPair,dashCanReceiveAttack} from "./stock-rukia-dash.mjs";
 import {enterStockRukiaThrow,stepStockRukiaThrow,sampleStockThrowButton,applyStockRukiaThrowRecoil,applyStockRukiaThrowPush} from "./stock-rukia-throws.mjs";
 import {resolveStockRukiaThrowHit,beginStockNarutoThrowHeld,stepStockNarutoThrowHeld,pushStockNarutoThrowHeld,stockThrowJReaction} from "./stock-rukia-throw-hit.mjs";
@@ -251,7 +251,7 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
     const shikaiU=(p1Mode==="shikai"||p1Mode==="shikai-j1")&&p1U&&enabled&&!req2&&pollStockRukiaShikaiGroundU(p1,rawKeys,{enabled,animation,constrainedX:clamp(p1,camera),speedPlus});
     const slash=p1Mode==="shikai"&&(p2Free||old.allowJ1Guard&&p2Mode==="guard")&&req1&&!req2&&pollStockRukiaShikaiJ1(p1,rawKeys,{enabled,animation,constrainedX:clamp(p1,camera),speedPlus});
     const blockedReason=p2Mode==="guard"?(old.allowJ1Guard?"p2-guard-response-outside-j1-and-down-u":"p2-guard-response-outside-down-u"):"unsupported-or-busy";
-    if(reqU&&!shikaiU&&!enterThrow&&!superCast&&!airCast&&!cast&&!startU&&!linkU&&!chain&&!start1&&!enterUp&&!enterDown&&!enterUpU&&!enterDownU&&!movingGuard)events.push(event("blocked",1,{reason:blockedReason}));
+    if(reqU&&!shikaiU&&!pollsStockRukiaShikaiAirU(p1,rawKeys,enabled)&&!enterThrow&&!superCast&&!airCast&&!cast&&!startU&&!linkU&&!chain&&!start1&&!enterUp&&!enterDown&&!enterUpU&&!enterDownU&&!movingGuard)events.push(event("blocked",1,{reason:blockedReason}));
     if(req1&&!slash&&!pollsStockRukiaShikaiAirJ(p1,rawKeys,enabled)&&!enterThrow&&!superCast&&!airCast&&!cast&&!start1&&!chain&&!linkU&&!enterDown&&!enterUp&&!enterUpU&&!enterDownU&&!movingGuard)events.push(event("blocked",1,{reason:req2?"simultaneous-j":blockedReason}));
     if(req2&&!start2)events.push(event("blocked",2,{reason:req1?"simultaneous-j":"unsupported-or-busy"}));
     // Normal aerial K precedes aerial shunpo and the horizontal air movement slot.
@@ -493,9 +493,9 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
         p2=applyStockNarutoGuardPush(p2,push);
       }
     }
-    if((p1Mode==="shikai"||p1Mode==="shikai-j1"||p1Mode==="shikai-u"||isStockRukiaShikaiAirJ(p1))&&p1.bodyWarm&&!p1.casterOnly){
+    if((p1Mode==="shikai"||p1Mode==="shikai-j1"||p1Mode==="shikai-u"||isStockRukiaShikaiAirAttack(p1))&&p1.bodyWarm&&!p1.casterOnly){
       const push=readStockRukiaPush(p1,p2,{p2Mode,p2Warm,p1Wall,p2Wall,speedPlus});
-      if(push){p1=p1Mode==="shikai-j1"?applyStockRukiaShikaiJ1Push(p1,push):p1Mode==="shikai-u"?pushStockRukiaShikaiGroundU(p1,push):isStockRukiaShikaiAirJ(p1)?pushStockRukiaShikaiAirJ(p1,push):applyStockRukiaShikaiPush(p1,push);
+      if(push){p1=p1Mode==="shikai-j1"?applyStockRukiaShikaiJ1Push(p1,push):p1Mode==="shikai-u"?pushStockRukiaShikaiGroundU(p1,push):isStockRukiaShikaiAirAttack(p1)?pushStockRukiaShikaiAirAttack(p1,push):applyStockRukiaShikaiPush(p1,push);
         p2=p2Mode==="shikai-u-fly"?applyStockNarutoFlyBodyPush(p2,push):p2Mode==="shikai-chain-hurt"?readShikaiChainHurtOwner(p2).withBodyPush(p2,push):p2Mode==="guard"?applyStockNarutoGuardPush(p2,push):narutoAttacks.has(p2)?own(narutoAttacks,pushStockGuardNarutoJ1(p2,push)):freeze({...p2,x:push.xB});
         events.push(event("shikai-body-push",1,{...push,frame:p1.frame}));}
     }
@@ -665,7 +665,7 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
     // action and is stepped in the actor-world, not in presentation.
     shikaiBullets=shikaiBullets.flatMap(b=>{
       const next=stepStockRukiaShikaiBullet(b,{animation,speedPlus});
-      if(next.event)events.push(event("shikai-u-bullet-"+next.event,1,{chain:"shikai-u",id:b.id,x:next.x,y:next.y}));
+      if(next.event)events.push(event("shikai-u-bullet-"+next.event,1,{chain:"shikai-u",id:b.id,x:next.x,y:next.y,...(b.air?{air:true}:{} )}));
       return next.bullet?[next.bullet]:[];
     });
     if(!contact&&animation&&shikaiBullets.length&&(p2Mode==="idle"&&p2Warm||p2Mode==="hurt"&&p2.hurtAge>0)){
@@ -709,7 +709,7 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
   }
 
   const recovery=old.restore?stepStockTrainingRestore(old.restore,{
-    p1:trainingSeat(p1Hp,p1Qi,p1Mode,(p1Mode==="shikai"||p1Mode==="shikai-u"||isStockRukiaShikaiAirJ(p1))?p1.actionState:undefined),p2:trainingSeat(p2Hp,p2Qi,p2Mode,(p2Mode==="guard"||p2Mode==="shikai-u-fly"||p2Mode==="shikai-chain-hurt"||p2Mode==="throw-held"||p2Mode==="throw-j-hurt"||p2Mode==="throw-u-fly"||p2Mode==="down-u-hurt"||p2Mode==="air-bisha-heavy"||p2Mode==="super-bisha-fly"||p2Mode==="ground-u-fly"||p2Mode==="ground-bisha-fly"||p2Mode==="up-u-fly"||p2Mode==="down-j-hurt"||p2Mode==="up-j-hurt")?p2.actionState:undefined),
+    p1:trainingSeat(p1Hp,p1Qi,p1Mode,(p1Mode==="shikai"||p1Mode==="shikai-u"||isStockRukiaShikaiAirAttack(p1))?p1.actionState:undefined),p2:trainingSeat(p2Hp,p2Qi,p2Mode,(p2Mode==="guard"||p2Mode==="shikai-u-fly"||p2Mode==="shikai-chain-hurt"||p2Mode==="throw-held"||p2Mode==="throw-j-hurt"||p2Mode==="throw-u-fly"||p2Mode==="down-u-hurt"||p2Mode==="air-bisha-heavy"||p2Mode==="super-bisha-fly"||p2Mode==="ground-u-fly"||p2Mode==="ground-bisha-fly"||p2Mode==="up-u-fly"||p2Mode==="down-j-hurt"||p2Mode==="up-j-hurt")?p2.actionState:undefined),
   },{worldRan:running}):null;
   if(recovery){
     p1Hp=recovery.receipt.seats.p1.hp;p1Qi=recovery.receipt.seats.p1.qi;
