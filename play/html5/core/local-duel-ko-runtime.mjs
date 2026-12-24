@@ -78,7 +78,11 @@ export function createLocalKoRuntime({fx,cardArt,audio,candidateEntry=null,playC
         if(!type5Gate||!hit)return;
         type5=true;fxDivider=world?.animation===false?1:0;
         if(arcadeFly){
-          if(!isCandidateVoiceBusy()&&random()<=1){const voice=candidateEntry.actor.voice?.("die");if(voice)playCandidateBuffer(voice,"die");}
+          if(!isCandidateVoiceBusy()){
+            const voice=candidateEntry.id==="neji"?candidateEntry.reactions.voice("die",{random}):
+              (random(),isForestRoundCandidate(candidateEntry)?candidateEntry.reactions.voice("die"):candidateEntry.actor.voice?.("die"));
+            if(voice)playCandidateBuffer(voice,"die");
+          }
         }else if(!getsuga.audio.isPlaying?.(1)&&random()<=1)getsuga.audio.play(1);
         markFatal(679,hit.hitCenter,{rotation:Math.trunc(random()*360),add:true});
         flyMedia.audio.play(6);fatalTrack.flash(.2);fatalTrack.startShake(6,400);

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {startArcadeGroundUFly,startArcadeGroundUDeathActor,advanceArcadeGroundUFly} from "../core/stock-arcade-ground-u-fly.mjs";
+import {startArcadeGroundUFly,startArcadeGroundUDeathActor,advanceArcadeGroundUFly,staysOnArcadeFlyFloor} from "../core/stock-arcade-ground-u-fly.mjs";
 import {XIANSHI_STAGE} from "../core/xianshi-stage.mjs";
 const victim={id:"kakashi",alive:true,pose:"idle",inAir:false,isFighter:true,isTouchBottom:true,isTouchSide:false,
   x:500,y:570,frame:1,hp:500,qi:0,vecX:0,vecY:0,vec2X:0};
@@ -31,4 +31,12 @@ test("fatal candidate pose uses the down cel and never the living rise callback"
  assert.equal(a.actionState,30);assert.equal(a.frame,835);assert(!seen.has(844));assert(seen.has(811)&&seen.has(826));
  assert.equal(advanceArcadeGroundUFly(a,{animation:true,camera},XIANSHI_STAGE,()=>{}),a);
  assert.equal(startArcadeGroundUDeathActor({...victim,hp:81},hit),null);
+});
+
+test("the platform cache may be cold during the original bounce but cannot switch platforms",()=>{
+ const floor={xFrom:202.25,xTo:1415.1143035888672,y:315.05},a={flyFloor:floor};
+ const v={x:700,y:309.8,inAir:true,platformContact:null};
+ assert(staysOnArcadeFlyFloor(a,v));
+ assert(staysOnArcadeFlyFloor(a,{...v,inAir:false,y:floor.y,platformContact:floor}));
+ for(const q of [{...v,x:floor.xTo},{...v,y:floor.y+5.01},{...v,platformContact:{...floor}},{...v,inAir:false}])assert(!staysOnArcadeFlyFloor(a,q));
 });

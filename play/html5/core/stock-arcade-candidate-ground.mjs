@@ -1,6 +1,6 @@
 // Source-grounded playable prefix. Only local P1 is user-controlled; P2 uses the mission's Level 1.
 // An unimplemented *selected* action stops that encounter, never picks another opponent or retries RNG.
-import {advanceArcadeGroundUFly} from "./stock-arcade-ground-u-fly.mjs";
+import {advanceArcadeGroundUFly,staysOnArcadeFlyFloor} from "./stock-arcade-ground-u-fly.mjs";
 import {createArcadeGroundU} from "./stock-arcade-ground-u.mjs";
 import {stockJAllowsCatch} from "./stock-j-action.mjs";
 import {createArcadeCandidateDash} from "./stock-arcade-candidate-dash.mjs";
@@ -70,7 +70,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
    if(forest&&a.pose!=="ground-u-fly"&&(fixed.inAir||fixed.isTouchBottom||!fixed.platformContact)){reason="forest-platform-edge";return a;}
    if(i===2&&a.pose==="ground-u-fly"){
      v=advanceArcadeGroundUFly(a,t,battle.stage,groundU.floor);
-     if(forest&&(!a.flyFloor||v.platformContact!==a.flyFloor&&!(v.inAir&&v.platformContact===null)||v.x<=a.flyFloor.xFrom||v.x>=a.flyFloor.xTo||v.y>a.flyFloor.y+5)){reason="forest-platform-edge";return a;}
+     if(forest&&!staysOnArcadeFlyFloor(a,v)){reason="forest-platform-edge";return a;}
    }else if(i===2&&(a.pose==="dash"||key.action==="dash"&&["walk","idle"].includes(a.pose))){
      if(a.pose==="dash"&&["bisha","bishaUp","bishaSuper"].includes(key.action)){reason=key.action;return a;}
      v=a.pose==="dash"?dash.step(fixed,anim):dash.enter(fixed,key,anim);if(!v){reason="dash-entry";return a;}

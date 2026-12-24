@@ -58,3 +58,11 @@ export function advanceArcadeGroundUFly(a,t,stage,emit){
  if(s.flyPhase&&s.flyPhase!=="beaten")s.cachedBodyFrame=null;
  return s;
 }
+
+// A bounce temporarily clears the cached FloorVO before reacquiring it.
+// Only the signed platform originally supporting this hit may be resumed.
+export function staysOnArcadeFlyFloor(a,v){
+ const floor=a.flyFloor;
+ return !!floor&&(v.platformContact===floor||v.inAir&&v.platformContact===null)&&
+   v.x>floor.xFrom&&v.x<floor.xTo&&v.y<=floor.y+5;
+}
