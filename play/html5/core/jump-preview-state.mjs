@@ -13,6 +13,7 @@ import { DEFAULT_STAGE_SPEED_PLUS, XIANSHI_STAGE } from "./xianshi-stage.mjs";
 const CHILD_BY_ROOT = Object.freeze({
   temari:Object.freeze({51:43}),
   killerbee:Object.freeze({40:35,45:35,50:38,55:38,60:43,61:43,62:43,63:43,64:43,65:43}),
+  gaara:Object.freeze({50:42,55:42,60:47}),
   neji:Object.freeze({50:48,55:53,60:53}),
   kakashi: Object.freeze({}), // all jump poses are direct shapes in the base movie
   lee: Object.freeze({}), // jump poses are direct shapes in outer F2/#472
