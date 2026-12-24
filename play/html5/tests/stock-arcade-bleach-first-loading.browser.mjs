@@ -54,12 +54,12 @@ try{
     if(healTrial)report.healProof=await globalThis.trialArcadeBleachOrihimeHeal({load,grant,receipts:state.completedReceipts,mission,playerApi,p1,p2,camera,stage,ok});
    }
    if(groundTrial){
-    const [api,cameraApi,clockApi,fxApi,paint]=await Promise.all(["stock-arcade-bleach-ground","game-camera","battle-clock","original-naruto-j1-fx","first-j-fx-playback"].map(load));
-    const fx=await fxApi.loadOriginalNarutoJ1Fx({expectedManifestSha256:"feec9939c19ee59917a74f9b1aa4f7b602f6f0986904d207b68bedea94bcf946"}),stage=grant.map.stage,y=stage.playerBottom;
-    const cast=[{id:"naruto",x:900,y,facing:1,hp:1000},{id:rival,x:groundTrial==="cpu"?1013:930,y,facing:-1,hp:1000}];
+    const [api,cameraApi,clockApi,fxApi,firstFxApi,paint]=await Promise.all(["stock-arcade-bleach-ground","game-camera","battle-clock","original-naruto-j1-fx","original-first-j-fx","first-j-fx-playback"].map(load));
+    const firstFx=await firstFxApi.loadOriginalFirstJFx({expectedManifestSha256:"15716c483476b9aecbbe303b477e7b397a3e3de44a90958a181a02c26467b04b"}),fx=await fxApi.loadOriginalNarutoJ1Fx({expectedManifestSha256:"feec9939c19ee59917a74f9b1aa4f7b602f6f0986904d207b68bedea94bcf946"}),stage=grant.map.stage,y=stage.playerBottom;
+    const cast=[{id:"naruto",x:900,y,facing:1,hp:1000},{id:rival,x:groundTrial==="cpu"&&rival==="uryuu"?1013:930,y,facing:-1,hp:1000}];
     const camera=cameraApi.stepBattleCamera(cameraApi.createBattleCamera({stageWidth:stage.stageWidth,stageHeight:stage.stageHeight,mapBottom:stage.bottom,playerBottom:stage.playerBottom}),...cast),clock=clockApi.createBattleClock({fightTime:60}),sounds=[];
     let host=null;const rng=()=>groundTrial==="cpu"&&!(host?.read().contacts.length)?.0499:.95;
-    const ac=new AudioContext(),buffers=[];host=api.createArcadeBleachGround({resources:grant,receipts:state.completedReceipts,cast,camera,clock,effect2:fx,createFx:paint.createFirstJFx,playBuffer:b=>{ok(b instanceof AudioBuffer,"source buffer");sounds.push(b.length);const n=ac.createBufferSource();n.buffer=b;n.connect(ac.destination);n.start();buffers.push(n);},getSfxGain:()=>.5,rng});
+    const ac=new AudioContext(),buffers=[];host=api.createArcadeBleachGround({resources:grant,receipts:state.completedReceipts,cast,camera,clock,effect1:firstFx,effect2:fx,createFx:paint.createFirstJFx,playBuffer:b=>{ok(b instanceof AudioBuffer,"source buffer");sounds.push(b.length);const n=ac.createBufferSource();n.buffer=b;n.connect(ac.destination);n.start();buffers.push(n);},getSfxGain:()=>.5,rng});
     ok(host,"actual source ordinary ground");const canvas=new OffscreenCanvas(2048,600),ctx=canvas.getContext("2d");
     for(let t=0;t<600;t++){
      const v=host.read();if(v.reason)throw Error("source ground boundary "+JSON.stringify(v));
@@ -68,8 +68,8 @@ try{
      if(t%10===0){ctx.clearRect(0,0,2048,600);host.draw(ctx);ok(ctx.getImageData(800,450,400,150).data.some((v,i)=>i%4===3&&v),"source normal Canvas");}
     }
     const g=host.read();ok(!g.reason&&g.contacts.length===1,"one actual reciprocal normal event "+JSON.stringify(g));
-    ok(groundTrial==="cpu"?g.contacts[0].hitType===4&&g.p1.hp===980&&g.p2.hp===1000:g.contacts[0].hitType===2&&g.p2.hp===980&&g.p1.hp===1000,"actual HP");
-    report.groundProof={type:groundTrial,hit:g.contacts[0],p1:g.p1.hp,p2:g.p2.hp,sounds,assist:g.orihime.decision};host.dispose();fx.dispose();for(const b of buffers)try{b.stop();}catch{};void ac.close();
+    ok(groundTrial==="cpu"?g.contacts[0].hitType===(rival==="uryuu"?4:rival==="chad"?2:1)&&g.p1.hp===(rival==="ichigo_zero"?960:980)&&g.p2.hp===1000:g.contacts[0].hitType===2&&g.p2.hp===980&&g.p1.hp===1000,"actual HP");
+    report.groundProof={type:groundTrial,hit:g.contacts[0],p1:g.p1.hp,p2:g.p2.hp,sounds,assist:g.orihime.decision};host.dispose();fx.dispose();firstFx.dispose();for(const b of buffers)try{b.stop();}catch{};void ac.close();
    }
    grant.dispose();ok(!ex.ownsStockBattleLoadingReceipts(grant,state.completedReceipts)&&!enemy.isOriginalArcadeOrihime(grant.enemyOrihime),"release all six");return report;
   }finally{clearTimeout(timeout);runtime.dispose();grant?.dispose();}
