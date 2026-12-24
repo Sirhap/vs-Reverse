@@ -4,16 +4,17 @@
 import {isStockArcadeSeriesExit} from "./stock-rematch-time-result-runtime.mjs";
 import {isStockArcadeVillageFirstStage,noteStockArcadeResult,advanceStockArcadeStage} from "./stock-arcade-mission.mjs";
 import {createStockResultTransition,applyStockResultTransitionCue,advanceStockResultTransition} from "./stock-settlement-stage.mjs";
-import {isContinuedStockForest,isContinuedStockRooftop,isContinuedStockWaterfall,isContinuedStockUchiha} from "./stock-arcade-continue-host.mjs";
+import {isContinuedStockForest,isContinuedStockRooftop,isContinuedStockWaterfall,isContinuedStockUchiha,isContinuedStockHotSprings} from "./stock-arcade-continue-host.mjs";
 const spent=new WeakSet(),advanced=new WeakSet(),freeze=Object.freeze;
 export const isStockArcadeWinnerNextStage=m=>(advanced.has(m)&&m.index===1)||isContinuedStockForest(m);
 export const isStockArcadeWinnerThirdStage=m=>advanced.has(m)&&m.index===2||isContinuedStockRooftop(m);
 export const isStockArcadeWinnerFourthStage=m=>advanced.has(m)&&m.index===3||isContinuedStockWaterfall(m);
 export const isStockArcadeWinnerFifthStage=m=>advanced.has(m)&&m.index===4||isContinuedStockUchiha(m);
-export const isStockArcadeWinnerSixthStage=m=>advanced.has(m)&&m.index===5;
+export const isStockArcadeWinnerSixthStage=m=>advanced.has(m)&&m.index===5||isContinuedStockHotSprings(m);
+export const isStockArcadeWinnerSeventhStage=m=>advanced.has(m)&&m.index===6;
 export const isWinnerMenuSelect=code=>["KeyJ","KeyK","KeyL","KeyU","KeyI","KeyO"].includes(code);
 export function createArcadeWinnerFlow({mission,receipt,score,quotes,random=Math.random,readConfig=()=>({aiLevel:mission.aiLevel,keyMode:mission.keyMode})}={}){
-  if(!(isStockArcadeVillageFirstStage(mission)||isStockArcadeWinnerNextStage(mission)||isStockArcadeWinnerThirdStage(mission)||isStockArcadeWinnerFourthStage(mission)||isStockArcadeWinnerFifthStage(mission))||!isStockArcadeSeriesExit(receipt,mission)||spent.has(receipt)||
+  if(!(isStockArcadeVillageFirstStage(mission)||isStockArcadeWinnerNextStage(mission)||isStockArcadeWinnerThirdStage(mission)||isStockArcadeWinnerFourthStage(mission)||isStockArcadeWinnerFifthStage(mission)||isStockArcadeWinnerSixthStage(mission))||!isStockArcadeSeriesExit(receipt,mission)||spent.has(receipt)||
      receipt.winner!==1||receipt.p1Wins!==2||!Number.isSafeInteger(score)||score<0||
      !Array.isArray(quotes)||!quotes.length||!quotes.every(s=>typeof s==="string")||typeof random!=="function"||typeof readConfig!=="function")return null;
   const draw=random();if(!Number.isFinite(draw)||draw<0||draw>=1)throw RangeError("Invalid winner quote draw");

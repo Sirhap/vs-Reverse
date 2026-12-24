@@ -1,4 +1,4 @@
-import {isContinuedStockForest,isContinuedStockRooftop,isContinuedStockWaterfall,isContinuedStockUchiha,resumeConfirmedForestChoice} from "./stock-arcade-continue-host.mjs";
+import {isContinuedStockForest,isContinuedStockRooftop,isContinuedStockWaterfall,isContinuedStockUchiha,isContinuedStockHotSprings,resumeConfirmedForestChoice} from "./stock-arcade-continue-host.mjs";
 // SINGLE ACRADE resets the mission, shows #450, and only then constructs P1's selector.
 // The mission itself is initialized by P1's assist-F13 callback, never by a menu tap.
 import {createHomeArcadeWinner} from "./stock-home-arcade-winner.mjs";
@@ -35,14 +35,14 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
       },onPhase(p,m){phase=p;mission=m;if(p==="next-loading")loaded=null;}});
     let selectedAudio=selectionAudio,laneLoading=loading,repeatBattle=null,nextAudio=null;
     function openForest(args,host){
-      const {resources}=args,receipts=args.receipts??args.loadingReceipts,rooftop=resources.mission.index===2,waterfall=resources.mission.index===3,uchiha=resources.mission.index===4,stageName=uchiha?"宇智波村第五关":waterfall?"瀑布第四关":rooftop?"楼顶第三关":"森林第二关";
+      const {resources}=args,receipts=args.receipts??args.loadingReceipts,rooftop=resources.mission.index===2,waterfall=resources.mission.index===3,uchiha=resources.mission.index===4,hotSprings=resources.mission.index===5,stageName=hotSprings?"温泉第六关":uchiha?"宇智波村第五关":waterfall?"瀑布第四关":rooftop?"楼顶第三关":"森林第二关";
       return host.open({...args,loadingReceipts:receipts,life:loadStockFighterLife(()=>globalThis.localStorage),audioContext:post.audioContext,
-          onBuilt(){args.onBuilt();phase=uchiha?"fifth-stage-intro":waterfall?"fourth-stage-intro":rooftop?"third-stage-intro":"second-stage-intro";loaded=Object.freeze({jobs:receipts.length,spawn:[resources.map.stage.p1pos,resources.map.stage.p2pos],floorCount:resources.map.stage.floors.length,hpRate:mission.hpRate,enemyAttackRate:mission.attackRate});
+          onBuilt(){args.onBuilt();phase=hotSprings?"sixth-stage-intro":uchiha?"fifth-stage-intro":waterfall?"fourth-stage-intro":rooftop?"third-stage-intro":"second-stage-intro";loaded=Object.freeze({jobs:receipts.length,spawn:[resources.map.stage.p1pos,resources.map.stage.p2pos],floorCount:resources.map.stage.floors.length,hpRate:mission.hpRate,enemyAttackRate:mission.attackRate});
             notice(stageName+"："+loading.catalog.fighterModel[mission.p2.fighter].name+"登场。");},
-          onArcadeStageBuilt(fn){releaseBattle=fn;},onArcadeResult,onArcadeRoundOpen(playable){if(playable){phase=uchiha?"uchiha-active":waterfall?"waterfall-active":rooftop?"rooftop-active":"forest-active";notice(stageName+(waterfall||uchiha?"：A、D 移动，K 跳跃，J 普攻，S 防御。":"：A、D 移动，J 普攻，U 地面招1，S 防御。"));}else{phase=uchiha?"fifth-round-open-boundary":waterfall?"fourth-round-open-boundary":rooftop?"third-round-open-boundary":"second-round-open-boundary";boundary(stageName+"已登场；当前难度或战斗素材未就绪，未更换对手。");}},
+          onArcadeStageBuilt(fn){releaseBattle=fn;},onArcadeResult,onArcadeRoundOpen(playable){if(playable){phase=hotSprings?"hot-springs-active":uchiha?"uchiha-active":waterfall?"waterfall-active":rooftop?"rooftop-active":"forest-active";notice(stageName+(waterfall||uchiha||hotSprings?"：A、D 移动，K 跳跃，J 普攻，S 防御。":"：A、D 移动，J 普攻，U 地面招1，S 防御。"));}else{phase=hotSprings?"sixth-round-open-boundary":uchiha?"fifth-round-open-boundary":waterfall?"fourth-round-open-boundary":rooftop?"third-round-open-boundary":"second-round-open-boundary";boundary(stageName+"已登场；当前难度或战斗素材未就绪，未更换对手。");}},
           onArcadeCombatBoundary(reason){
             const label=({"player-action":"跳跃、方向技或援助","direction-j-catch":"方向抓取判定","direction-u-catch":"方向技能抓取判定","guard-break-or-chip":"破防或致死削血","guard-follow":"防御后的其他动作","catch1":"电脑抓取1","catch2":"电脑抓取2","ichigo-j3":"一护的第三段普通攻击","ichigo-ground-u-contact":"该角色当前的月牙天冲受击","ground-u-fly-follow":"月牙天冲击飞后的追击","follow-j":"对手的连击","forest-fatal":"击倒结算","forest-time-over":"时间到结算","forest-platform-edge":"离开平台后的空中动作","trade":"双方同时命中","dash":"冲刺","defense":"防御","jump":"跳跃","jump-down":"跳下平台"})[reason];
-            phase=uchiha?"uchiha-combat-boundary":waterfall?"waterfall-combat-boundary":rooftop?"rooftop-combat-boundary":"forest-combat-boundary";boundary(stageName+"："+(label?label:"当前动作")+"尚未接入，已暂停。对手未重抽。");}
+            phase=hotSprings?"hot-springs-combat-boundary":uchiha?"uchiha-combat-boundary":waterfall?"waterfall-combat-boundary":rooftop?"rooftop-combat-boundary":"forest-combat-boundary";boundary(stageName+"："+(label?label:"当前动作")+"尚未接入，已暂停。对手未重抽。");}
         });
     }
     function unlockAudio(){post.unlock();void selectedAudio.unlock();void laneLoading?.audio.unlock();(repeatBattle??getBattle?.())?.unlock();}
@@ -70,7 +70,7 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
                 const stopPreviousBgm=()=>{releaseBattle?.();releaseBattle=null;};
                 const shown=await winner.enter({receipt,mission:activeMission,score,stopPreviousBgm});
                 if(signal.aborted)return;
-                if(shown){phase="winner";notice(activeMission.index===4?"宇智波村第五关胜利。":activeMission.index===3?"瀑布第四关胜利。":activeMission.index===2?"楼顶第三关胜利。":activeMission.index===1?"森林第二关胜利。":"首关胜利。");}else{stopPreviousBgm();phase="winner-unavailable";boundary("胜利画面未通过校验，未进入下一关。");}
+                if(shown){phase="winner";notice(activeMission.index===5?"温泉第六关胜利。":activeMission.index===4?"宇智波村第五关胜利。":activeMission.index===3?"瀑布第四关胜利。":activeMission.index===2?"楼顶第三关胜利。":activeMission.index===1?"森林第二关胜利。":"首关胜利。");}else{stopPreviousBgm();phase="winner-unavailable";boundary("胜利画面未通过校验，未进入下一关。");}
               });return;
             }
             nextAudio=createStockCharacterSelectAudio(contents.audio);
@@ -100,7 +100,7 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
           phase="loaded-boundary";loaded=Object.freeze({jobs:receipts.length,spawn:[resources.map.stage.p1pos,resources.map.stage.p2pos],
             floorCount:resources.map.stage.floors.length,hpRate:mission.hpRate,enemyAttackRate:mission.attackRate});
           const candidate=isStockArcadeCandidateFirstStage(mission),host=reselect?repeatBattle:getBattle?.();
-          if((isContinuedStockForest(mission)||isContinuedStockRooftop(mission)||isContinuedStockWaterfall(mission)||isContinuedStockUchiha(mission))&&host)return {...host,open:args=>openForest(args,host)};
+          if((isContinuedStockForest(mission)||isContinuedStockRooftop(mission)||isContinuedStockWaterfall(mission)||isContinuedStockUchiha(mission)||isContinuedStockHotSprings(mission))&&host)return {...host,open:args=>openForest(args,host)};
           if(candidate&&!host){phase="candidate-loaded";boundary("首关角色素材已载入，登场组件未就绪，未进入实战。");return;}
           if(host){phase="to-intro";return {...host,open(args){return host.open({...args,...(candidate?{life:loadStockFighterLife(()=>globalThis.localStorage),audioContext:post.audioContext}:{}),onBuilt(){
             args.onBuilt();phase=candidate?"candidate-intro":"intro";if(candidate)notice("木叶村首关：角色登场。");
@@ -118,7 +118,7 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
           const pick={...choice,aiLevel:loadStockCpuLevel(()=>globalThis.localStorage),keyMode:1};
           mission=reselect?(reselect.index===1||reselect.index===2?resumeConfirmedForestChoice(reselect,pick):resumeStockArcadeSelection(reselect,pick)):createStockSingleArcade(catalog,pick);phase="mission-boundary";
           if(!mission){phase="loading-failed";boundary("续关选人无效，未重新抽取。");return;}
-          if(isContinuedStockForest(mission)||isContinuedStockRooftop(mission)||isContinuedStockWaterfall(mission)||isContinuedStockUchiha(mission)||isStockArcadeNarutoFirstStage(mission)||isStockArcadeCandidateFirstStage(mission)){
+          if(isContinuedStockForest(mission)||isContinuedStockRooftop(mission)||isContinuedStockWaterfall(mission)||isContinuedStockUchiha(mission)||isContinuedStockHotSprings(mission)||isStockArcadeNarutoFirstStage(mission)||isStockArcadeCandidateFirstStage(mission)){
             if(laneLoading){post.prepare();winner.prepare();phase="loading";return mission;}
             phase="loading-failed";boundary("首关加载画面未通过校验，未进入战斗。");return;
           }
