@@ -79,7 +79,7 @@ function samplePressure({target,cpu,moveFrame,held,rng,groundU=false}){
     commands:admit?Object.freeze({left,right,attack:false,down:true}):idle};
 }
 
-export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pressureGuard=false,groundedJump=false,meleeEvidence=false,guardTarget=false,groundUGuard=false,groundUGuardBreak=false,groundUGuardZeroHpBreak=false,groundUGuardLethal=false,ordinaryAssist=false}={}){
+export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pressureGuard=false,groundedJump=false,meleeEvidence=false,guardTarget=false,groundUGuard=false,groundUGuardBreak=false,groundUGuardZeroHpBreak=false,groundUGuardLethal=false,ordinaryAssist=false,ordinaryGroundDash=false}={}){
   let moveFrame=0,commands=idle,commandsUsed=idle,lastDecision=null,contacts=0,phase="waiting";
   let held=false,roundSeen=null;
   // Both proofs can share this controller. The pressure branch below owns
@@ -205,7 +205,10 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
         fixture:{level:6,otherTargets:0,defenseWasHeld:false,targetCanBeHit:true,exactAuthoredGeometry:true,
           inRange,breaksDefense,ordinaryZhao3:narutoZhao3&&state.mode===22&&!airborneTarget&&!warmGuardTarget&&
             !a.isTouchSide&&!b.isTouchSide&&(a.hp>90||terminalReady===true&&(a.hp>0||isZeroHpGuardSurvivor(a)))&&b.hp>50&&groundUUnassisted,ordinaryJumpTarget:airborneTarget,ordinaryGuardTarget:warmGuardTarget,
-          ordinaryAssist:ordinaryAssist&&assistContext?.opposingActive===false&&Number.isFinite(assistContext.fzqi)}});
+          ordinaryAssist:ordinaryAssist&&assistContext?.opposingActive===false&&Number.isFinite(assistContext.fzqi),
+          ordinaryGroundDash:ordinaryGroundDash&&state.mode===22&&a.pose==="idle"&&b.pose==="idle"&&a.frame===1&&b.frame===1&&
+            a.vecX===0&&b.vecX===0&&a.vecY===0&&b.vecY===0&&!a.platformContact&&!b.platformContact&&a.y===570&&b.y===570&&
+            !a.isTouchSide&&!b.isTouchSide&&groundUUnassisted}});
       // Against an ordinary airborne target, keep the source pursuit and K.
       // An earlier J candidate still prevents both without substituting a hit.
       commands=airborneTarget&&sampled?.commands?.attack?idle:sampled?.commands??idle;
@@ -220,10 +223,13 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
       const assist=assistDraw?Object.freeze({threshold:assistDraw.threshold,value:assistDraw.value,passed:assistDraw.passed,
         requested:commands.assist===true,fzqi:assistContext.fzqi,meterReady:assistContext.fzqi>=100}):
         ordinaryAssist&&assistContext?.opposingActive===true?Object.freeze({boundary:"additional-opposing-target",requested:false}):null;
+      const dashDraw=ordinaryGroundDash?sampled?.draws.find(d=>d.id==="dash"):null;
+      const dash=dashDraw?Object.freeze({threshold:dashDraw.threshold,value:dashDraw.value,passed:dashDraw.passed,
+        requested:commands.dash===true,distance:Math.abs(a.x-b.x),energy:b.energy}):null;
       const targetFilter=ordinaryAssist&&assistContext?.konExcluded===true?Object.freeze({
         target:"ichigo",konVisibleButNotAlive:true,otherTargets:assistContext.opposingActive===false?0:null}):null;
       lastDecision=sampled?Object.freeze({tick:state.outerTick,boundary:sampled.boundary,commands,
-        ...(jump?{jump}:{}),...(attack?{attack}:{}),...(assist?{assist}:{}),...(targetFilter?{targetFilter}:{})}):null;
+        ...(jump?{jump}:{}),...(attack?{attack}:{}),...(assist?{assist}:{}),...(targetFilter?{targetFilter}:{}),...(dash?{dash}:{})}):null;
       if(sampled)moveFrame=sampled.nextMoveFrame;
     },
     read:()=>Object.freeze({scope:"bounded-live-neutral",phase,commandsUsed,contacts,lastDecision,

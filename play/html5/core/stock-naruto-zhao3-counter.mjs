@@ -8,7 +8,8 @@ import {createStockWalk} from "./stock-walk.mjs";
 import {createJumpPreviewState,resumeJumpAfterDash} from "./jump-preview-state.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 const withheld=Object.freeze({withheldDeathTrade:true});
-const interrupted=new WeakSet(),steelStamina=Symbol("stamina spent by steel");
+const interrupted=new WeakSet(),steelStamina=Symbol("stamina spent by an admitted actor action");
+export const markStockStaminaRecovery=actor=>({...actor,[steelStamina]:true});
 const cap=(a,n)=>({...a,qi:Math.min(300,(a.qi??0)+n)});
 export function sampleZhao3Counter(p1,p2,c){
   if(c.mode!==22||!c.animation||c.timeoutHpLocked||c.suppressContacts||c.konOwnerBuff?.finished===false||

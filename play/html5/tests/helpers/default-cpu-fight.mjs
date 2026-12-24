@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright");
-export async function withDefaultCpuFight(run,{beforeSelection=null,chooseMap=null,confirmFirstFighter=null,confirmSeat=null,expectedHp=1000,configurePage=null,expectLoadingFailure=null}={}){
+export async function withDefaultCpuFight(run,{beforeSelection=null,chooseMap=null,confirmFirstFighter=null,confirmSeat=null,expectedHp=1000,configurePage=null,expectLoadingFailure=null,beforeLive=null}={}){
   const url=new URL(process.env.BVN_PREVIEW_URL);
   assert(["localhost","127.0.0.1","[::1]"].includes(url.hostname)&&!url.search&&!url.hash);
   const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
@@ -59,6 +59,7 @@ export async function withDefaultCpuFight(run,{beforeSelection=null,chooseMap=nu
     if(chooseMap)await chooseMap({p,state,until,middle,map});
     else {await middle(map.board.zones.right);const city=await until(s=>s.board?.map==="xianshi","Explicit City");await middle(city.board.zones.center);}
     if(expectLoadingFailure){await expectLoadingFailure({p,state,until,errors});return;}
+    if(beforeLive)await beforeLive({p,state,until,errors});
     const live=await until(s=>s.fight?.mode===22&&s.fight.active&&s.fight.cpu,"P2 CPU combat",{step:45,limit:1100});
     assert.deepEqual(live.fight.hp,[expectedHp,expectedHp]);
     await run({p,url,live,state,until,boardAt,errors});

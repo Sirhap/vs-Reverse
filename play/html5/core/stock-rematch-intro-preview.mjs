@@ -157,6 +157,9 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   })??null;
   const handlers={stepActor:makeLocalStockStep({narutoJ,capabilities:{p1:["walk","jump"],p2:["walk","jump"]}}),
     pushBodies:pushLocalStockBodies,resolveContacts:resolveLocalStockContacts,starting:true};
+  const cpuDash=play?.cpuDash??null;
+  const regularActor=play?wrapNarutoZhao3Actor(makeLocalStockStep({narutoJ,
+    capabilities:{p1:["walk","jump","ground-j1","ground-j2",...(ichigoGuard?["ichigo-guard"]:[]),...(groundU?["ichigo-ground-u"]:[])],p2:["walk","jump","ground-j1","guard"]}}),zhao3?.pack,zhao3?.audio.play,zhao3?.breakfall):null;
   const activeHandlers=play?{...handlers,starting:false,
     resolveContacts:(p1,p2,c)=>{
       if(!skillContact||!ownsCpuNarutoZhao3(p2.zhao3State))return resolveLocalStockContacts(p1,p2,c);
@@ -165,8 +168,8 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
       const forward=skillContact(p1,p2,counter?{...c,allowOrdinaryGroundKo:false,opposingZhao3Strike:true}:c);
       return combineZhao3Contacts(p1,p2,counter,forward)??{p1,p2,contacts:[]};
     },allowOrdinaryGroundKo:!!play.ko,
-    followGuardBreakCamera:(ichigoGuard&&play.guardBreak===true)||groundU?.guardBreak===true,trackQi:initialArcade||!!play.gauges&&!play.assistGaugeOnly,cpuP2CatchVerified:initialCpu||initialArcade,stepActor:wrapNarutoZhao3Actor(makeLocalStockStep({narutoJ,
-    capabilities:{p1:["walk","jump","ground-j1","ground-j2",...(ichigoGuard?["ichigo-guard"]:[]),...(groundU?["ichigo-ground-u"]:[])],p2:["walk","jump","ground-j1","guard"]}}),zhao3?.pack,zhao3?.audio.play,zhao3?.breakfall),
+    followGuardBreakCamera:(ichigoGuard&&play.guardBreak===true)||groundU?.guardBreak===true,trackQi:initialArcade||!!play.gauges&&!play.assistGaugeOnly,cpuP2CatchVerified:initialCpu||initialArcade,
+    stepActor:(a,b,k,c)=>cpuDash?.step(a,b,k,c)??regularActor(a,b,k,c),
     ...(groundU?{stepGroundProjectiles:(...args)=>stepIchigoGroundProjectiles(...args,{mainFloor:groundU.mainFloor,guardContact:groundU.guardContact,guardBreak:groundU.guardBreak,guardZeroHpBreak:groundU.guardZeroHpBreak,guardChipKo:groundU.guardChipKo})}:{})}:null;
   const currentActors=()=>current().map((a,i)=>({id:a.id,actionState:introActors.read()?.seat===i+1?60:a.actionState}));
   const movie=()=>introActors.read();
@@ -184,7 +187,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
     if(preserveCues)roundUi.retire?.();else roundUi.destroy?.();
     play?.disposeAudio?.({preserveCues});play?.disposeResultAudio?.({preserveCues});play?.ko?.reset();
     groundU?.audio.destroy();zhao3?.audio.destroy();zhao3?.fxAudio.destroy();zhao3?.floorAudio.destroy();
-    assistants?.konRuntime?.destroy();assistants?.garraRuntime?.destroy();resources.dispose();
+    assistants?.konRuntime?.destroy();assistants?.garraRuntime?.destroy();cpuDash?.destroy();resources.dispose();
   }
   function render(){
     // The source shakes GameState itself, including the HUD but not touch controls.
@@ -207,7 +210,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
     const kon=assistants?.konRuntime,garra=assistants?.garraRuntime;
     draw(activeFight?(play?.result?.camera()??battle.camera):camera.camera,current().map((a,i)=>live?.seat===i+1?
       {...a,timeline:"intro",visualFrame:live.frame}:play?.result?play.result.drawable(a,i,localStockDrawable):localStockDrawable(a)),
-      world=>{groundU?.painter.drawProjectiles(world,battle.ichigoGroundShots);kon?.draw(world);garra?.draw(world);play?.fx?.draw(world);play?.narutoFx?.draw(world);play?.ko?.drawWorld(world);getsugaFx?.draw(world);zhaoFx?.draw(world);zhaoFloor?.draw(world);},
+      world=>{groundU?.painter.drawProjectiles(world,battle.ichigoGroundShots);kon?.draw(world);garra?.draw(world);play?.fx?.draw(world);play?.narutoFx?.draw(world);play?.ko?.drawWorld(world);getsugaFx?.draw(world);zhaoFx?.draw(world);zhaoFloor?.draw(world);cpuDash?.draw(world);},
       (kon?.mapVisible()??true)&&(garra?.mapVisible()??true),(play?.ko?.shiftY()??0)+(garra?.shiftY()??0));
     groundU?.painter.shine.draw(canvas.getContext("2d"));
     assistants?.drawShine?.();
@@ -294,6 +297,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
         if(menu.receipt.blockWorld)return;
       }
       const human=input.sample(),previous=battle;
+      cpuDash?.beforeWorld(world,battle.p2);
       const roundStart=play.result?.beforeWorld(world,battle);
       const cpuEnabled=activeFight&&battle.phase==="battle"&&roundStart?.starting!==true;
       if(initialArcade&&cpuEnabled&&battle.freeze<=1&&battle.p1.actionGrants?.attack==="砍3"&&
@@ -331,6 +335,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
         if(kon)battle=kon.afterWorld(previous,battle,p1,true,keys[1]);
         if(garra)battle=garra.afterWorld(previous,battle,gateStockSharedAssistInput(shared.wall,{seat:2,input:p2,peerNow:kon?.witness()}),true);
       }
+      cpuDash?.afterWorld(previous.p2,battle.p2);
       if(initialCpu||initialArcade){
         const assist=zhao3||groundU?.guardContact&&battle.p1.active==="ground-u"?kon?.witness():null;
         const otherAssist=zhao3?garra?.witness():null;
@@ -376,6 +381,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
           if(h.kind==="ko")arcadeScore+=(battle.p1.hp===battle.p1.hpMax?20000:3000)*rate;}
       }
       if(play.result)battle=play.result.afterWorld(battle,world,battle.tick>previous.tick,previous);
+      if(previous.phase==="battle"&&battle.phase!=="battle")cpuDash?.clear();
       if(garra&&previous.phase==="battle"&&battle.phase!=="battle"){garra.clearActor();if(independentAssists){kon.clearActor();independentOrder=[];}}
       updateGauges(world);
       const result=play.result?.read();
@@ -389,6 +395,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
         ...((initialCpu||initialArcade)?{cpu:cpu.read(),p2HumanInput:Object.values(human[1]).some(Boolean),
           ...(["naruto-zhao3-terminal","naruto-zhao3-mid"].includes(play.ko?.witness()?.source)?{zhao3Ko:play.ko.witness()}:{}),
           effects:Object.freeze({p1:play.fx?.witness()??null,p2:play.narutoFx?.witness()??null,...(zhaoFx?{zhao3:zhaoFx.witness(),zhao3Floor:zhaoFloor.read()}:{})})}:{}),
+        ...(cpuDash?{cpuDash:cpuDash.read(),cpuDashState:Object.freeze({energyCooldown:battle.p2.energyCooldown??0,vecX:battle.p2.vecX,canBeHit:battle.p2.canBeHit,isCross:battle.p2.isCross===true})}:{}),
         ...(groundU?{groundUShots:battle.ichigoGroundShots?.map(s=>({id:s.id,frame:s.frame,phase:s.phase,x:s.x}))??[]}:{}),
         ...(shared?{...(kon?{kon:kon.witness()}:{}),...(garra?{garra:garra.witness()}:{}),assistPauseAtWorldStart:shared.registered,
           assistPause:Object.freeze([...(kon?.witness().paused?[1]:[]),...(garra?.witness().paused?[2]:[])])}:{}),
@@ -466,7 +473,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   delete canvas.dataset.selectorStage;delete canvas.dataset.selectorPhase;delete canvas.dataset.selectorInputReady;
   canvas.setAttribute("aria-label",initialArcade?"BVN 3.3 木叶村闯关首战登场":initialLocal?"BVN 3.3 现世双人首战原版登场":"BVN 3.3 现世重新开战前的原版登场");
   musicStarted=music.startNaruto(resources.bgm[1]);zhao3?.audio.unlock();zhao3?.fxAudio.unlock();zhao3?.floorAudio.unlock();
-  assistants?.konRuntime?.unlock();assistants?.garraRuntime?.unlock();
+  assistants?.konRuntime?.unlock();assistants?.garraRuntime?.unlock();cpuDash?.unlock();
   publishStockEvidenceGeneration(window,"bvnLocalDuelEvidence",()=>Object.freeze({
     scope:initialArcade?"stock-mode20-naruto-first-stage":postLocalSeries?"stock-mode21-post-series-fight":initialCpu?(cpuBout===1?"stock-mode22-initial-fight":"stock-mode22-post-series-fight"):initialLocal?"stock-mode21-initial-fight":"stock-rematch-intro",bout:initialCpu?cpuBout:postLocalSeries?2:initial?1:completedSeriesExit?3:2,mode,scene:resources.map.scene,musicStarted,playableRematch:activeFight,rows,...(initialArcade?{score:arcadeScore}:{}),
     intro:script.readStockFirstRoundIntro(intro),openingPaint,transPaint,resultPaint,

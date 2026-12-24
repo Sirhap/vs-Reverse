@@ -64,3 +64,18 @@ test("Level6 Garra request: state20 .5/10 exact boundary, no neutral or other ta
   const competing=trace(0,14,{target:guarded,fixture:f,tape:r});
   assert.equal(competing.boundary,"assist-followup:catch1");assert.deepEqual(competing.commands,{left:false,right:false,attack:false,assist:true});
 });
+
+test("original Level6 ordinary grounded dash: gap>200, energy>=40, 9/10; competing action stays boundary",()=>{
+  const f={...fixture,ordinaryGroundDash:true};
+  const far={...cpu,x:620.01};
+  const r=tape(14);r[0]=.8999;
+  const yes=trace(0,14,{cpu:far,fixture:f,tape:r});
+  assert.equal(yes.draws[0].threshold,9);assert.equal(yes.commands.dash,true);
+  for(const actor of [{...far,x:620},{...far,energy:39.99}]){
+    const no=trace(0,14,{cpu:actor,fixture:f,tape:r});assert.equal(no.draws[0].threshold,0);assert(!no.commands.dash);
+  }
+  r[0]=.9;assert(!trace(0,14,{cpu:far,fixture:f,tape:r}).commands.dash);
+  r[0]=.01;
+  const competing=trace(0,14,{cpu:far,fixture:{...f,inRange:{...f.inRange,attack:true}},tape:r});
+  assert.equal(competing.boundary,"dash");assert.equal(competing.commands,null);
+});

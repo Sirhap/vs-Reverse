@@ -6,6 +6,7 @@ import {withDefaultCpuFight} from "./helpers/default-cpu-fight.mjs";
 const dualCinema=process.env.BVN_CPU_DUAL_CINEMA==="1",konFilter=process.env.BVN_CPU_KON_TARGET==="1",overlap=process.env.BVN_CPU_GARRA_OVERLAP==="1",exit=process.env.BVN_CPU_GARRA_EXIT==="1",missing=process.env.BVN_CPU_GARRA_MISSING;
 const required={actor:"garra-assist/actor.png",child:"garra-assist/attacker.png",audio:"garra-audio/garra-root-43.wav",hit:"garra-hit-audio/garra-type5-hit.wav"};
 if(missing)assert(Object.hasOwn(required,missing));
+const earlyGuard=!konFilter&&!dualCinema&&!overlap&&!exit&&!missing;
 let blocked=0;
 await withDefaultCpuFight(async({p,errors,until:untilScene})=>{
   const ev=(r,who,type)=>r[who]?.events?.find(e=>e.type===type);
@@ -24,7 +25,7 @@ await withDefaultCpuFight(async({p,errors,until:untilScene})=>{
   assert(await p.locator('#local-duel-controls [data-key="KeyO"]').isVisible());
   assert(await p.locator('#local-duel-controls [data-key="Numpad6"]').isHidden());
   await advance(70);
-  await until(r=>r.cpu?.lastDecision?.assist?.threshold===0,"Native neutral must not request assistance",100);
+  if(!earlyGuard)await until(r=>r.cpu?.lastDecision?.assist?.threshold===0,"Native neutral must not request assistance",100);
   // Sustain the native ground S; restart the physical stance farther away if
   // the CPU approaches into a competing catch/ordinary-contact cohort.
   async function guardRequest(predicate,label,limit=650,stop=null){
@@ -38,11 +39,19 @@ await withDefaultCpuFight(async({p,errors,until:untilScene})=>{
         if(matched)return matched;if(stop?.(last))return null;
         // A distinct source guard trial after close combat or a low energy
         // interval, without moving an actor by modifying the model.
-        if(!konFilter&&i%5===4&&last&&!last.garra?.visible&&last.p1.hp>50&&Math.abs(last.p2.x-last.p1.x)<80){
+        if(!konFilter&&i%5===4&&last&&!last.garra?.visible&&last.p1.hp>50&&Math.abs(last.p2.x-last.p1.x)<80&&
+           (last.p2.x>last.p1.x?last.p1.x>260:last.p1.x<740)){
           await p.keyboard.up("s");holding=false;
           const axis=last.p2.x>last.p1.x?"a":"d";
           await p.keyboard.down(axis);await advance(310);await p.keyboard.up(axis);
           await advance(70);
+          // Retreat may leave the source fighter facing away for six idle
+          // animation callbacks. Resume the intended *frontal* guard
+          // by the original S + target-direction input, never alter facing.
+          const at=seen.at(-1),toward=at.p2.x>at.p1.x?"d":"a";
+          await p.keyboard.down("s");holding=true;
+          await p.keyboard.down(toward);await advance(50);await p.keyboard.up(toward);
+          await advance(160);
         }
       }
     }finally{if(holding)await p.keyboard.up("s");}
@@ -50,7 +59,7 @@ await withDefaultCpuFight(async({p,errors,until:untilScene})=>{
     throw Error(label+": "+JSON.stringify({last:seen.at(-1)?.tick,guardDecisions:decisions.filter(r=>r.cpu.lastDecision.assist.threshold===.5).length,
       passed:decisions.filter(r=>r.cpu.lastDecision.assist.passed).length,
       requested:decisions.filter(r=>r.cpu.lastDecision.assist.requested).map(r=>[r.tick,r.cpu.lastDecision.assist.fzqi,r.kon?.frame,r.kon?.visible,r.kon?.attacking]),
-      positions:seen.slice(-5).map(r=>[r.p1.x,r.p2.x,r.p1.hp,r.garra?.fzqi])}));
+      lastP1:seen.at(-1)?.p1,lastP2:seen.at(-1)?.p2,lastCpu:seen.at(-1)?.cpu,positions:seen.slice(-5).map(r=>[r.p1.x,r.p2.x,r.p1.hp,r.garra?.fzqi])}));
   }
   if(dualCinema){
     // Genuine CPU request first, then the physical player selects O at the
@@ -199,18 +208,20 @@ await withDefaultCpuFight(async({p,errors,until:untilScene})=>{
     console.log(JSON.stringify({mode:22,realCpu:true,defaultEntry:true,cpuThenPhysicalP1:true,bothVisible:true,
       konRemoved:gone.kon.frame,garraRemoved:gone.garra.frame,drawnCells:proof.cells.length}));return;
   }
+  // Remain in the actual guard until the movie releases the world.
+  // Earlier close CPU strikes may occur before F16 now that CPU can dash.
+  // Release S on F38, allowing the real source guard-recovery to settle
+  // at the main-floor standing target before the child's F7 hit window.
+  await p.keyboard.down("s");
   const dark=await until(r=>r.tick>=firstTick&&r.garra.frame===16&&r.garra.paused,"Garra source F16");
   const resume=await until(r=>r.tick>dark.tick&&r.garra.frame===38&&!r.garra.paused,"Garra source F38");
-  // P1's guard is released as soon as CPU's own summon is observed.
-  // If CPU starts too close, move P1 back before the source target-lock F44.
-  const last=seen.at(-1);
-  if(Math.abs(last.p2.x-last.p1.x)<90){
-    const axis=last.p2.x>last.p1.x?"a":"d";
-    await p.keyboard.down(axis);await advance(100);await p.keyboard.up(axis);
-  }
+  await p.keyboard.up("s");
   const spawn=await until(r=>r.tick>resume.tick&&ev(r,"garra","garra-detach"),"Garra source F44 detachment");
   const child=ev(spawn,"garra","garra-detach");assert.equal(child.ownerId,"p2");assert.equal(child.frame,44);
-  const hit=await until(r=>r.tick>=spawn.tick&&r.contacts.some(c=>c.attacker==="garra"),"No actual detached CPU Garra contact");
+  const hit=await until(r=>r.tick>=spawn.tick&&r.contacts.some(c=>c.attacker==="garra"),"No actual detached CPU Garra contact").catch(error=>{
+    const windows=seen.filter(r=>r.tick>=spawn.tick&&[7,8,9].includes(r.garra?.child?.frame)).map(r=>[r.tick,r.p1.x,r.p1.y,r.p1.pose,r.p1.frame,r.p1.hp,r.p2.x,r.p2.pose,r.garra.child.x,r.contacts.map(c=>c.attacker)]);
+    throw Error(error.message+" | actual child F7–9 "+JSON.stringify(windows));
+  });
   const h=hit.contacts.find(c=>c.attacker==="garra");assert.equal(h.hitType,5);assert.equal(h.hpBefore-h.hpAfter,50);assert([7,8,9].includes(h.sourceFrame));
   if(process.env.BVN_CPU_GARRA_SHOT)await writeFile(process.env.BVN_CPU_GARRA_SHOT,await p.screenshot(),{flag:"wx"});
   const done=await until(r=>r.tick>hit.tick&&r.garra.frame===84&&!r.garra.visible,"Garra F84 removal");
@@ -218,7 +229,9 @@ await withDefaultCpuFight(async({p,errors,until:untilScene})=>{
   assert(done.garra.fzqi<100);
   const proof=await p.evaluate(()=>window.__cpuGarraProof);
   assert(proof.cells.includes("62/1/1/34/54")&&proof.cells.includes("108/1/296/80/93"));
-  assert.deepEqual(proof.cues,[10,8,27,53,6,10].map(id=>[id,"running"]));
+  // CPU #18 ground dash and Kon portal share the 17952-sample
+  // signature. Neither is part of Garra's six ordered source cues.
+  assert.deepEqual(proof.cues.filter(([id])=>id!==37),[10,8,27,53,6,10].map(id=>[id,"running"]));
   // Repeat a genuine guard request while the gauge is depleted. The AI draw
   // still occurs; it is the fighter's own FZ gate, not the RNG, that denies it.
   const low=await guardRequest(r=>r.tick>done.tick&&r.cpu?.lastDecision?.tick===r.tick&&r.cpu.lastDecision.assist?.requested&&r.cpu.lastDecision.assist.fzqi<100,"No depleted CPU request");
@@ -253,6 +266,14 @@ await withDefaultCpuFight(async({p,errors,until:untilScene})=>{
       Object.defineProperty(window,"__cpuGarraProof",{get:()=>({cells:[...cells],cues:cues.slice()})});
     });
   },
+  beforeLive:earlyGuard?async({p,until})=>{
+    // Select the original frontal standing guard at the initial 263px
+    // vector, immediately after source F88 opens input and before the
+    // next world callback. Locked key-down is deliberately not buffered.
+    const opening=await until(s=>s.fight?.opening===88&&s.fight.active&&!s.fight.cpu,
+      "Original F88 first real input boundary",{step:8,limit:2000});
+    assert(opening.fight.active);await p.keyboard.down("s");
+  }:null,
   expectLoadingFailure:missing?async({p,state,until,errors})=>{
     const rejected=await until(s=>s.board?.loading?.phase==="failed","Garra missing assets must block actual Mode22 loading");
     assert(blocked>0);assert.equal(rejected.board.loading.completed,3);

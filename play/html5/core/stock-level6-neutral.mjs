@@ -94,6 +94,12 @@ export function traceStockLevel6Neutral({cpu,target,moveFrame,fixture,tape,rng}=
   // dash is after skills and J. Don't substitute known J for another lane.
   const boundary=targetGuard?(assist?"assist":selectedCatch??blockingSkill??(dash&&!attack?"dash":null)):
     (dash?"dash":blockingSkill??selectedCatch);
+  // The native ground dash is dispatched after earlier catch, skills,
+  // J and defense. Admit the signed stationary ordinary cohort only;
+  // don't promote a sampled dash over an earlier action.
+  if(fixture.ordinaryGroundDash===true&&!targetJump&&!targetGuard&&dash&&!attack&&!selectedCatch&&!blockingSkill&&!assist&&!jump)
+    return Object.freeze({draws:Object.freeze(draws),nextMoveFrame,downJump,boundary:null,
+      commands:Object.freeze({left,right,attack:false,dash:true})});
   // Ordinary first forms: renderFloorAction tries live catch grants first,
   // then skill2/skill1, 招3, 招2, J, 招1. Dash does not preempt a skill.
   // Do not promote another skill, an out-of-range draw or held guard/air.
