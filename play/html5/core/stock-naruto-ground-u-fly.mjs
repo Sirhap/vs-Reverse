@@ -18,6 +18,7 @@ export const STOCK_NARUTO_GROUND_U_FLY=Object.freeze({
   normalFloor:Object.freeze({id:"hit_floor",symbol:543,soundId:16,blendMode:"normal"}),
   lowFloor:Object.freeze({id:"hit_floor_low",symbol:261,soundId:22,blendMode:"normal"}),
 });
+import {isTrainingItachiAssistFlyHit} from "./stock-itachi-assist-contact.mjs";
 import {isTrainingTentenHeavyHit} from "./stock-tenten-heavy-contact.mjs";
 const F=STOCK_NARUTO_GROUND_U_FLY;
 const states=new WeakSet(),receipts=new WeakSet(),consumed=new WeakSet();
@@ -90,6 +91,10 @@ export function beginStockNarutoShikaiGroundUFly(target,c){
 }
 export function beginStockNarutoTentenFly(target,contact){
   if(!isTrainingTentenHeavyHit(contact,target)||consumed.has(contact))return null;
+  return startOrdinaryFly(target,contact);
+}
+export function beginStockNarutoItachiAssistFly(target,contact){
+  if(!isTrainingItachiAssistFlyHit(contact,target)||consumed.has(contact))return null;
   return startOrdinaryFly(target,contact);
 }
 function startOrdinaryFly(target,contact,stage=XIANSHI_STAGE){
