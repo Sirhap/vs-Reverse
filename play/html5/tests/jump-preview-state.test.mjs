@@ -159,3 +159,27 @@ test("evidence is frozen and monotonically matches the real callback used by the
   assert.throws(() => tick(b, 1, {}), RangeError);
   assert.throws(() => make(initial("ichigo", 400, 570, 1).x), TypeError);
 });
+
+test("authenticated Naruto air K uses second F59 launch after fifth regrant and never a third",()=>{
+ let s=make(initial("naruto",400,570,-1));const rows=[];
+ for(let i=1;i<180;i++){
+  s=tick(s,i,{jump:true},{airJumpEnabled:true});rows.push(s.evidence);
+  if(s.evidence.event==="idle")break;
+ }
+ assert.deepEqual(rows.filter(r=>["launch","air-launch","land"].includes(r.event)).map(r=>[r.event,r.frame]),[["launch",59],["air-launch",59],["land",75]]);
+ assert.equal(rows.find(r=>r.event==="air-launch").jumpTimes,0);
+ assert(Math.abs(570-Math.min(...rows.map(r=>r.y))-231.6)<.01);
+ assert(s.releaseRequired);const next=tick(s,rows.at(-1).tick+1,{jump:true},{airJumpEnabled:true});assert.equal(next.actor.frame,1);
+});
+
+test("signed Naruto air K still obeys attack veto and disabled callback",()=>{
+  for(const reason of ["attack","disabled"]){
+    let s=make(initial("naruto",400,570,-1));const events=[];
+    for(let i=1;i<100;i++){
+      s=tick(s,i,{jump:true,attack:reason==="attack"&&i>=8},{airJumpEnabled:true,enabled:reason!=="disabled"||i<8});
+      events.push(s.evidence.event);
+      if(s.evidence.event==="idle")break;
+    }
+    assert.deepEqual(events.filter(e=>["launch","air-launch","land"].includes(e)),["launch","land"]);
+  }
+});

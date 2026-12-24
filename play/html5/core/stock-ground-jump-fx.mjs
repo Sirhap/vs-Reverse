@@ -1,7 +1,7 @@
-import {groundJumpFxSource,isVerifiedOriginalStockGroundJumpFx} from "./original-stock-ground-jump-fx.mjs";
+import {groundJumpFxSource,isVerifiedOriginalStockGroundJumpFx,isVerifiedOriginalStockAirJumpFx} from "./original-stock-ground-jump-fx.mjs";
 // The native cache starts at cel 1. Its first subsequent animation callback
 // redraws that cel; the end callback removes rather than painting cel 9.
-export function createStockGroundJumpFx(pack,audio){
+export function createStockGroundJumpFx(pack,audio,{seat=null}={}){
   if(!isVerifiedOriginalStockGroundJumpFx(pack))throw new TypeError("Verified stock jump FX required");
   let effects=[];
   return {
@@ -12,8 +12,13 @@ export function createStockGroundJumpFx(pack,audio){
     observe(state,previous){
       if(state.tick<=previous.tick)return;
       for(const [i,a] of [state.p1,state.p2].entries()){
+        if(seat!==null&&seat!==i+1)continue;
         const row=a.move?.evidence;
-        if(row?.tick!==state.tick||!Object.hasOwn(groundJumpFxSource,row.event))continue;
+        if(row?.tick!==state.tick)continue;
+        if(row.event==="air-launch"&&isVerifiedOriginalStockAirJumpFx(pack)){
+          effects.push({key:"air",age:0,seat:i+1,x:a.renderX??a.x,y:a.renderY??a.y,tick:state.outerTick});audio.play(7);continue;
+        }
+        if(!Object.hasOwn(groundJumpFxSource,row.event))continue;
         // This lane admits a single ordinary ground jump, not a re-jump/dash.
         if(row.event==="launch"&&a.inAir)continue;
         const s=groundJumpFxSource[row.event];
@@ -23,7 +28,12 @@ export function createStockGroundJumpFx(pack,audio){
     },
     draw(ctx){
       for(const e of effects){
-        const s=groundJumpFxSource[e.key],frame=Math.max(1,e.age);
+        const frame=Math.max(1,e.age);
+        if(e.key==="air"){
+          const c=pack.air[frame-1];if(c){ctx.save();ctx.globalCompositeOperation="lighter";
+            ctx.drawImage(pack.images.air,c.sx,c.sy,c.sw,c.sh,e.x+c.x,e.y+c.y,c.sw,c.sh);ctx.restore();}continue;
+        }
+        const s=groundJumpFxSource[e.key];
         if(frame>s.visible)continue;
         ctx.drawImage(pack.images[e.key],(frame-1)*s.w,0,s.w,s.h,e.x+s.x,e.y+s.y,s.w,s.h);
       }

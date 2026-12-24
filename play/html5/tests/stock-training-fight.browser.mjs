@@ -27,6 +27,9 @@ const uBoundaryProof=uBoundary?await import("./helpers/verify-training-ichigo-u-
 const j1UProof=process.env.BVN_ICHIGO_J1_U==="1"?await import("./helpers/verify-training-ichigo-j1-u.mjs"):null;
 const missingIchigoU=process.env.BVN_ICHIGO_U_MISSING==="1";
 const uProof=process.env.BVN_ICHIGO_U==="1"?await import("./helpers/verify-training-ichigo-u.mjs"):null;
+const badNarutoAir=process.env.BVN_NARUTO_AIR_BAD==="1";
+if(badNarutoAir)assert(defaultEntry);
+const narutoAir=process.env.BVN_NARUTO_TRAINING_AIR_K==="1"?await import("./helpers/training-naruto-air-k.mjs"):null;
 const narutoZero=process.env.BVN_NARUTO_TRAINING_ZERO_J==="1"?await import("./helpers/training-naruto-zero-j.mjs"):null;
 const narutoDirectional=process.env.BVN_NARUTO_TRAINING_DIRECTIONAL_J==="1"?await import("./helpers/training-naruto-directional-j.mjs"):null;
 const chainProof=process.env.BVN_ICHIGO_CHAIN==="1"?await import("./helpers/verify-training-ichigo-chain.mjs"):null;
@@ -34,9 +37,10 @@ const viewport=process.env.BVN_MOB_PORTRAIT==="1"?{width:390,height:844}:{width:
 const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{
   const c=await b.newContext({viewport,isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:"block"});
-  let rejectedU=0;
+  let rejectedU=0,rejectedAir=0;
   await c.route("**/*",r=>{
     const u=new URL(r.request().url());
+    if(badNarutoAir&&u.pathname.endsWith("/stock-rukia-shikai-jump/air.png")){rejectedAir++;return r.abort();}
     if(missingIchigoU&&u.pathname.endsWith("/stock-ichigo-ground-u/projectile.png")){rejectedU++;return r.abort();}
     return u.origin===url.origin?r.continue():r.abort();
   });
@@ -44,6 +48,7 @@ try{
   if(quality)await qualityProof.observeQuality(p);
   if(cityRoute)await p.addInitScript(cityProof.observeCityPaint);
   if(chainProof)await p.addInitScript(chainProof.observeIchigoChain);
+  if(narutoAir)await p.addInitScript(narutoAir.observeNarutoAirK);
   if(narutoZero)await p.addInitScript(narutoZero.recordNarutoJ1Audio);
   if(narutoDirectional){await p.addInitScript(narutoDirectional.recordNarutoJ1Audio);await p.addInitScript(narutoDirectional.observeTrainingNarutoDirectionalJ);}
   if(uProof)await p.addInitScript(uProof.observeIchigoU);
@@ -194,6 +199,14 @@ try{
   assert.equal((await read()).title.phase,"confirm");
   await p.clock.runFor(780);
   assert(!(await read()).select,"Mode40 opened before actual source confirmation delay");
+  if(badNarutoAir){
+    for(let i=0;i<1000&&!(await p.locator("#asset-status").textContent()).includes("暂时无法进入练习");i++){
+      await p.clock.runFor(20);await sleep(5);
+    }
+    assert(rejectedAir>0);assert.match(await p.locator("#asset-status").textContent(),/暂时无法进入练习/);
+    assert(!(await read()).select&&!(await read()).battle);assert.deepEqual(errors,[]);
+    console.log(JSON.stringify({missingNarutoAirFx:true,selector:false,battle:false}));
+  }else{
   const boardEntry=await until(w=>w.select?.mode===40&&w.select.stage==="fighter"&&w.select.phase==="enter",
     "No same-page original Mode40 selector");
   assert(!boardEntry.select.inputReady&&!boardEntry.battle);
@@ -309,6 +322,8 @@ try{
     assert(defaultEntry);await j1UProof.verifyTrainingIchigoJ1U({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(uProof){
     assert(defaultEntry);await uProof.verifyTrainingIchigoU({p,cdp,waitFight});assert.deepEqual(errors,[]);
+  }else if(narutoAir){
+    assert(defaultEntry);await narutoAir.verifyNarutoAirK({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(narutoZero){
     assert(defaultEntry);await narutoZero.verifyTrainingNarutoZeroJ({p});assert.deepEqual(errors,[]);
   }else if(narutoDirectional){
@@ -388,5 +403,6 @@ try{
   console.log(JSON.stringify({scope:init.scope,defaultEntry,mode:40,sameCanvas:true,bothSeatsMoved:true,actualTouchAttack:true,
     initialQi:300,trainingTime:"infinity",realHit:hitRow.contacts[0].sourceFrame,damage:40,restoredHp:1000,
     noCpuOrIntro:true,restorationPatchObserved:Boolean(reset)}));
+  }
   }
 }finally{await b.close();}

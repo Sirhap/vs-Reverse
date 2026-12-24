@@ -168,7 +168,7 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
     const priorMove = { ...actor.move, actor: { ...actor.move.actor, x: actor.x, y: actor.y },
       jumpState: actor.move.jumpState ? { ...actor.move.jumpState, x: actor.x, y: actor.y } : null };
     const next = stepJumpPreview(priorMove, sample, { world: tick, animation, targetX: opponent.x,
-      stage:context.stage, camera: stageCamera(camera), fighterSpeed:context.fighterSpeed, enabled:context.actionEnabled!==false, jumpEnabled: accepted.includes("jump") });
+      stage:context.stage, camera: stageCamera(camera), fighterSpeed:context.fighterSpeed, enabled:context.actionEnabled!==false, jumpEnabled: accepted.includes("jump"), airJumpEnabled:context.mode===40&&context.narutoAirJump===true&&actor.id==="naruto"&&actor.slot==="p2" });
     return bakeMove(actor, next, animation);
   };
   return (actor,opponent,sample,context)=>

@@ -13,7 +13,11 @@ export const groundJumpFxSource=Object.freeze({
 const verified=new WeakSet();
 export const isVerifiedOriginalStockGroundJumpFx=p=>verified.has(p);
 
-export async function loadOriginalStockGroundJumpFx(){
+// #172 is common effect.swf art. Its existing signed Rukia manifest
+// records the registration, not a fighter-specific pose; load only the FX.
+const airRoot=new URL("../assets/stock-rukia-shikai-jump/",import.meta.url);
+export const isVerifiedOriginalStockAirJumpFx=p=>verified.has(p)&&!!p.air;
+export async function loadOriginalStockGroundJumpFx({air=false}={}){
   if(base.origin!==globalThis.location?.origin||!globalThis.OfflineAudioContext||!globalThis.crypto?.subtle)return null;
   const images=Object.create(null),audio=Object.create(null);
   const read=async(name,mime,limit,hash)=>{
@@ -30,7 +34,19 @@ export async function loadOriginalStockGroundJumpFx(){
       if(image.width!==9*s.w||image.height!==s.h||sound.sampleRate!==s.rate||
         sound.numberOfChannels!==1||sound.length!==s.samples)throw new Error("Unexpected jump source bounds");
     }
-    const pack=Object.freeze({images:Object.freeze(images),audio:Object.freeze(audio)});
+    let airCells=null;
+    if(air){
+      const raw=await readWinnerAssetBytes(new URL("jump.json",airRoot),"application/json",2498);
+      if(await winnerDigest(raw)!=="688b895ce5355f84f15c301a03ed81af9b641ffa3d9f3d34edfeb9b6dcff56bb")throw Error("Unverified shared air jump manifest");
+      const a=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(raw)).air;
+      const png=await readWinnerAssetBytes(new URL("air.png",airRoot),"image/png",1609);
+      if(await winnerDigest(png)!==a.sha256)throw Error("Unverified original air jump image");
+      const image=images.air=await createImageBitmap(new Blob([png],{type:"image/png"}));
+      if(image.width!==a.width||image.height!==a.height||a.cells.length!==8)throw Error("Unexpected original air cells");
+      airCells=Object.freeze(a.cells.map(c=>Object.freeze({...c})));
+    }
+    const pack=Object.freeze({images:Object.freeze(images),audio:Object.freeze(audio),...(airCells?{air:airCells}:{}),
+      dispose(){if(verified.delete(pack))for(const i of Object.values(images))i.close();}});
     verified.add(pack);
     return pack;
   }catch{

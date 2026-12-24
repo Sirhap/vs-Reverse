@@ -1111,9 +1111,14 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
             createFx:fx.createStockGroundDashFx,install:input.installStockTrainingDashControls,
             dispose(){art.dispose?.();effects.dispose?.();}};
         }
+        const jumpMedia=homeGuard?await import("./core/original-stock-ground-jump-fx.mjs"):null;
+        const narutoJumpPack=jumpMedia?await jumpMedia.loadOriginalStockGroundJumpFx({air:true}):null;
+        if(homeGuard&&!jumpMedia.isVerifiedOriginalStockAirJumpFx(narutoJumpPack)){
+          for(const p of [hudPack,ichigoFx,narutoFx,pause,assistHud,groundDash,narutoJumpPack])p?.dispose?.();return false;
+        }
         training=host.createStockTrainingFightPreview({controls:document.querySelector("#local-duel-controls"),
-          hudPack,ichigoFx,narutoFx,getMusicGain,getSfxGain,pause,kon,garra,assistHud,sequentialAssists,hitstopPause,narutoGuard,groundDash});
-        if(!training){for(const p of [hudPack,ichigoFx,narutoFx,pause,assistHud,groundDash])p?.dispose?.();return false;}
+          hudPack,ichigoFx,narutoFx,getMusicGain,getSfxGain,pause,kon,garra,assistHud,sequentialAssists,hitstopPause,narutoGuard,groundDash,narutoJumpPack});
+        if(!training){for(const p of [hudPack,ichigoFx,narutoFx,pause,assistHud,groundDash,narutoJumpPack])p?.dispose?.();return false;}
         if(homeGuard){
           const {createRukiaTrainingRoute}=await import("./core/stock-rukia-training-preview.mjs");
           const base=training,rukia=createRukiaTrainingRoute({controls:document.querySelector("#local-duel-controls"),

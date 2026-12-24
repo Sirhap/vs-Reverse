@@ -97,7 +97,7 @@ export function createJumpPreviewState(actor) {
 // Match pause/hitstop should skip this call, not advance hidden inputs.
 export function stepJumpPreview(state, sample = {}, {
   world = state.evidence.tick + 1, animation = false, targetX, camera,
-  enabled = true, jumpEnabled = true, stage = XIANSHI_STAGE,
+  enabled = true, jumpEnabled = true, airJumpEnabled=false, stage = XIANSHI_STAGE,
   speedPlusDefault = DEFAULT_STAGE_SPEED_PLUS, speedPlus = speedPlusDefault,
   actorSpeedPlus = speedPlus, fighterSpeed,
 } = {}) {
@@ -126,7 +126,7 @@ export function stepJumpPreview(state, sample = {}, {
     if (admitGround) event = "admit";
     // The opt-in preview accepts no second jump, early air-buffer, drop input,
     // or attack. The source jump core may hold a grant internally; not used.
-    const natural = admitGround ? input : { left: input.left, right: input.right };
+    const natural = admitGround||airJumpEnabled&&active&&fixed.inAir&&!releaseRequired ? input : { left: input.left, right: input.right };
     const polled = pollStockJump(fixed, natural, options);
     const stepped = animation ? stepStockJumpAnimation(polled, options) : polled;
     childFrame = state.evidence.childFrame;
@@ -146,7 +146,7 @@ export function stepJumpPreview(state, sample = {}, {
     snapshot = stepped;
     if (polled.phase === "landing" && active?.phase !== "landing") event = "land";
     if (polled.jumpDelay > 0 && stepped.jumpDelay === 0 && stepped.frame === STOCK_JUMP_PROFILES[old.id].frames.launch) {
-      event = "launch";
+      event = fixed.inAir?"air-launch":"launch";
     }
     if (active && stepped.phase === "idle" && stepped.frame === STOCK_JUMP_PROFILES[old.id].frames.idle) {
       actor = returnToWalk(old, stepped, animation);
