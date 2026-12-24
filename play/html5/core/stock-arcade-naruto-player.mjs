@@ -26,7 +26,7 @@ export function beginArcadeNarutoPlayer(mission,position,hp=1000){
 }
 export function readArcadeNarutoPlayerBody(a,mission){
  if(!source(a,mission)||a.cachedBodyFrame!==a.frame)return null;
- const local=a.active==="guard"?readStockGuardBody(a.frame):a.active==="hurt"?readNarutoSecondJTargetBody(a.frame):
+ const local=a.active==="guard"?readStockGuardBody(a.frame):(a.active==="hurt"||a.active==="ground-u-guard-break")?readNarutoSecondJTargetBody(a.frame):
   readStockFirstJFrame("naruto",a.frame)?.body??(a.pose==="walk"&&a.frame>=10&&a.frame<=23?readStockFirstJFrame("naruto",1).body:null);
  return local?stockSecondJWorldRect(local,a):null;
 }
@@ -38,7 +38,7 @@ export function stepArcadeNarutoPlayer(a,mission,opponent,input,context){
   (input.assist||input.skill||input.super||input.attack&&(input.left||input.right||input.up||input.down||input.jump)||input.dash))return f({boundary:"naruto-player-action",actor:a});
  let next=step(a,opponent,context.actionEnabled===false?{}:input,context);
  if(context.animation&&a.active!=="guard"&&next.active!=="guard"&&Number.isFinite(next.energyMax))next=stepStockGuardEnergyAnimation(next);
- const allowed=next.active==="guard"?next.canBeHit:next.active!=="hurt"||next.hitGap===0;
+ const allowed=next.active==="hurt"?next.hitGap===0:next.canBeHit!==false;
  return f({boundary:null,actor:seal({...next,actorSymbol:737,isFighter:true,isAlive:next.alive===true,isAllowBeHit:allowed,canBeHit:allowed},mission)});
 }
 export function readArcadeNarutoPlayerDrawable(a,mission){return source(a,mission)?localStockDrawable(a):null;}
@@ -71,9 +71,10 @@ export function receiveArcadeNarutoArrow(a,m,entry,arrow,{animation=false,attack
 // remaps to light #571, type2 uses #571, magic type4 genuinely uses #678.
 function lightGuard(a,m,vo,rect,facing,frame,extra={}){
  if(a.isTouchSide||vo.hurtType!==0||vo.isBreakDef||![1,2,4].includes(vo.hitType))return f({boundary:"naruto-light-guard"});
- const cost=Math.min(Math.trunc(vo.power/5),50),chip=vo.power*.05;
- if(a.hp<=chip||a.energy<cost)return f({boundary:"naruto-light-guard-break"});
- const hit=f({kind:"block",attacker:"p2",target:"p1",frame,hitVO:vo,hitType:vo.hitType,hpBefore:a.hp,hpAfter:a.hp-chip,chip,energyBefore:a.energy,energyAfter:a.energy-cost,victimQiGain:Math.min(20,vo.power*.08),hitGap:4,holdAnimation:Math.max(5,Math.min(10,Math.trunc(vo.hurtTime*30/5000))),vectorX:vo.hitx*facing,dampingX:1,effectFacing:facing,hitRect:rect,hitCenter:f({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),...extra});
+ const cost=Math.min(Math.trunc(vo.power/5),50),chip=vo.power*.05,broken=a.energy<cost,extraChip=broken?vo.power*.1:0;
+ if(a.hp<=chip+extraChip)return f({boundary:"naruto-light-guard-zero"});
+ const hit=f({kind:broken?"break":"block",attacker:"p2",target:"p1",frame,hitVO:vo,hitType:vo.hitType,hpBefore:a.hp,hpAfter:a.hp-chip-extraChip,chip,extraChip,energyBefore:a.energy,energyAfter:Math.max(0,a.energy-cost),victimQiGain:Math.min(20,vo.power*.08),hitGap:4,holdAnimation:broken?42:Math.max(5,Math.min(10,Math.trunc(vo.hurtTime*30/5000))),vectorX:(broken?Math.min(10,Math.max(5,vo.hitx)):vo.hitx)*facing,dampingX:broken?.1:1,effectFacing:facing,hitRect:rect,hitCenter:f({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),...(broken?{breakFx:f({symbolId:679,soundId:6,facing:a.facing})}:{}),...extra});
+ if(broken){const next={...a,active:"ground-u-guard-break",pose:"hurt",actionState:21,actionLabel:"被打",frame:1033,cachedBodyFrame:null,hp:hit.hpAfter,energy:hit.energyAfter,qi:Math.min(300,a.qi+hit.victimQiGain),energyCooldown:24,energyOverLoad:false,canBeHit:false,isAllowBeHit:false,hitGap:4,defenseActive:false,isDefensing:false,defenseHiting:false,defenseHold:0,defenseHit:vo,guardAdvance:0,defenseDelay:0,recoveryDelay:0,justDefenseFrames:0,vecX:hit.vectorX,vecY:0,dampingX:.1,dampingY:0,guardBreakHold:42};return f({actor:seal(next,m),hit});}
  const blocked=applyStockGuardContact(a,hit);return blocked?f({actor:seal({...blocked,isAllowBeHit:false},m),hit}):f({boundary:"naruto-light-guard"});
 }
 
