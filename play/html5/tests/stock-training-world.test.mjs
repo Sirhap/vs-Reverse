@@ -129,3 +129,21 @@ test("held neutral Ichigo J uses F135 grant, true J2 overlap and no training sta
   assert.deepEqual(contacts,[["k1",131,960],["k2",148,910]]);
   assert.equal(f.state.battle.p1.frame,1);
 });
+
+test("Mode40 P2 ordinary J can hit living Ichigo through 20 → 0 → 0 HP",()=>{
+ const f=fixture();const hits=[];
+ let idle=0;
+ for(let i=0;i<3500&&hits.length<51;i++){
+  const {p1,p2}=f.state.battle,gap=p2.x-p1.x,move=Math.abs(gap)>38,free=p1.frame===1&&p2.frame===1&&!f.state.battle.freeze;
+  idle=!move&&free?idle+1:0;
+  const result=f.step([move?{[gap>0?"right":"left"]:true}:{},idle>2&&idle%2?{attack:true}:{}]);
+  hits.push(...result.receipt.contacts);
+ }
+ assert.equal(hits.length,51);assert.deepEqual(hits.map(h=>h.hpAfter),Array.from({length:51},(_,i)=>Math.max(0,1000-20*(i+1))));
+ assert.deepEqual(hits.slice(-2).map(h=>[h.hpBefore,h.hpAfter,h.hpLost,h.sourceFrame,h.effect.symbolId]),[[20,0,20,132,662],[0,0,0,132,662]]);
+ assert(f.state.battle.p1.alive);assert.equal(f.state.battle.p1.frame,777);assert.equal(f.state.battle.freeze,3);
+ let steps=0,lastHurt=0,healed;
+ for(let i=0;i<120&&!healed;i++){const x=f.step();if(x.receipt.restore.worldRan)steps++;if(x.state.battle.p1.actionState===21)lastHurt=steps;
+  healed=x.receipt.restore.patches.some(p=>p.seat==="p1"&&p.key==="hp"&&p.before===0&&p.after===1000);}
+ assert(healed);assert.equal(steps-lastHurt,60);assert.equal(f.state.battle.phase,"battle");
+});

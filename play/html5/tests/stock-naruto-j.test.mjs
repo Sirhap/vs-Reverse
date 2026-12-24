@@ -199,3 +199,12 @@ test("source callbacks, original type-2 assets and ordinary standing Ichigo hurt
   assert.deepEqual([HURT.initialHold, HURT.resumeCallback, HURT.initialHitGap], [12, 13, 4]);
   assert.deepEqual(Object.values(HURT.poses), [454, 454, 456, 456, 458, 458, 458, 458]);
 });
+
+test("training permission keeps a living zero-HP target hittable but not dead, negative or unadmitted HP",()=>{
+ assert.equal(run(attack(), target({hp:0})),null);
+ assert.equal(run(attack(),target({hp:0}),{allowLivingZeroHp:"true"}),null);
+ const hit=run(attack(),target({hp:0}),{allowLivingZeroHp:true});
+ assert.deepEqual([hit.hpBefore,hit.hpAfter,hit.hpLost,hit.rawDamage],[0,0,0,20]);
+ for(const fixture of [{hp:-1},{hp:0,alive:false},{hp:0,canBeHit:false}])
+  assert.equal(run(attack(),target(fixture),{allowLivingZeroHp:true}),null);
+});

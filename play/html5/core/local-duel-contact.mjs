@@ -163,7 +163,7 @@ export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowO
     animationTick: true, attacker: a, victim: b,
     allowLivingZeroHp:mode===22&&allowOrdinaryGroundKo&&isGetsugaZeroHpSurvivor(b),
   }) : narutoActive ? resolveNarutoJ1Contact({
-    animationTick: true, opposingPair: true, counterContact: false, attacker: b, victim: a,
+    animationTick: true, opposingPair: true, counterContact: false, attacker: b, victim: a,allowLivingZeroHp:mode===40,
   }) : null;
   if(boosted)hit=applyStockKonOwnerPower(hit,konOwnerBuff);
   if (!hit) return result;
@@ -171,6 +171,9 @@ export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowO
   // not suppress strict collision, ordinary hurt, freeze, or effects.
   if(timeoutHpLocked)hit={...hit,hpAfter:hit.hpBefore,hpLost:0,hpLocked:true};
   if (hit.hpAfter <= 0) {
+    // Mode40 checkFighterDie() deliberately returns false. Ordinary Naruto
+    // first slash still applies hurt/effect and restarts training recovery.
+    if(mode===40&&narutoActive&&!ichigoActive)return applySurvivingStrike(result,hit,b,trackQi);
     if (!allowOrdinaryGroundKo) return result;
     const attacker = ichigoActive ? a : b, victim = ichigoActive ? b : a;
     // In ordinary single modes a real lethal HP receipt during the active

@@ -140,7 +140,7 @@ function groundActor(actor, fighterId, actorSymbol) {
  * No body push, global freeze, damage mutation or simultaneous trade here.
  */
 export function resolveNarutoJ1Contact(input) {
-  const { animationTick, opposingPair, counterContact, attacker, victim } = input ?? {};
+  const { animationTick, opposingPair, counterContact, attacker, victim, allowLivingZeroHp=false } = input ?? {};
   if (animationTick !== true || opposingPair !== true || counterContact !== false ||
       !groundActor(attacker, "naruto", 737) || !groundActor(victim, "ichigo", 642) ||
       attacker.actionLabel !== J.label || attacker.actionState !== J.actionState || attacker.powerRate !== 1 ||
@@ -148,7 +148,7 @@ export function resolveNarutoJ1Contact(input) {
       victim.cachedBodyFrame !== victim.frame || victim.canBeHit !== true || victim.hitGap !== 0 ||
       victim.defending !== false || victim.steel !== false || victim.hurtOverride !== false ||
       victim.allowLoseHP !== true || victim.defenseRate !== 1 || victim.flatDefense !== 0 ||
-      victim.hpMax !== stockFighterHpLimit(victim) || !Number.isFinite(victim.hp) || (victim.hp <= 0 && !isZeroHpGuardSurvivor(victim)) || victim.hp > victim.hpMax) return null;
+      victim.hpMax !== stockFighterHpLimit(victim) || !Number.isFinite(victim.hp) || (victim.hp < 0 || victim.hp === 0 && allowLivingZeroHp !== true && !isZeroHpGuardSurvivor(victim)) || victim.hp > victim.hpMax) return null;
   const target = readIchigoNarutoJ1TargetBody(victim.frame);
   const attack = readStockFirstJFrame("naruto", attacker.frame).attack;
   const hitRect = stockSecondJIntersection(stockSecondJWorldRect(attack, attacker), stockSecondJWorldRect(target, victim));
