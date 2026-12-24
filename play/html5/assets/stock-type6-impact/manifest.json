@@ -1,0 +1,128 @@
+{
+  "schema": "bvn33-stock-type6-impact/v1",
+  "effectSha256": "4aadb18ae015df5907876504f6b61c108ea8c401c1c4fb48b3ebe813ba05a2cc",
+  "symbolId": 507,
+  "hitType": 6,
+  "soundId": 29,
+  "sourceFrames": 17,
+  "cachedCells": [
+    0,
+    1,
+    2,
+    2,
+    3,
+    3,
+    4,
+    4,
+    5,
+    5,
+    6,
+    6,
+    7,
+    7,
+    8,
+    8
+  ],
+  "removeBeforeSourceFrame": 16,
+  "art": {
+    "file": "type6-impact.png",
+    "width": 283,
+    "height": 2547,
+    "sha256": "cb69c56b787775a6599f9386ca0fc9364090b25a6b8b66653fa7a7223d187b9f",
+    "cells": [
+      {
+        "sourceFrame": 1,
+        "sx": 1,
+        "sy": 1,
+        "width": 281,
+        "height": 281,
+        "x": -132.4275115966797,
+        "y": -136.7775848388672
+      },
+      {
+        "sourceFrame": 2,
+        "sx": 1,
+        "sy": 284,
+        "width": 281,
+        "height": 281,
+        "x": -132.4275115966797,
+        "y": -136.7775848388672
+      },
+      {
+        "sourceFrame": 3,
+        "sx": 1,
+        "sy": 567,
+        "width": 281,
+        "height": 281,
+        "x": -132.4275115966797,
+        "y": -136.7775848388672
+      },
+      {
+        "sourceFrame": 5,
+        "sx": 1,
+        "sy": 850,
+        "width": 281,
+        "height": 281,
+        "x": -132.4275115966797,
+        "y": -136.7775848388672
+      },
+      {
+        "sourceFrame": 7,
+        "sx": 1,
+        "sy": 1133,
+        "width": 281,
+        "height": 281,
+        "x": -132.4275115966797,
+        "y": -136.7775848388672
+      },
+      {
+        "sourceFrame": 9,
+        "sx": 1,
+        "sy": 1416,
+        "width": 281,
+        "height": 281,
+        "x": -132.4275115966797,
+        "y": -136.7775848388672
+      },
+      {
+        "sourceFrame": 11,
+        "sx": 1,
+        "sy": 1699,
+        "width": 281,
+        "height": 281,
+        "x": -132.4275115966797,
+        "y": -136.7775848388672
+      },
+      {
+        "sourceFrame": 13,
+        "sx": 1,
+        "sy": 1982,
+        "width": 281,
+        "height": 281,
+        "x": -132.4275115966797,
+        "y": -136.7775848388672
+      },
+      {
+        "sourceFrame": 15,
+        "sx": 1,
+        "sy": 2265,
+        "width": 281,
+        "height": 281,
+        "x": -132.4275115966797,
+        "y": -136.7775848388672
+      }
+    ]
+  },
+  "audio": {
+    "file": "type6-impact.wav",
+    "soundId": 29,
+    "mimeType": "audio/wav",
+    "rate": 22050,
+    "channels": 1,
+    "pcmFrames": 9024,
+    "swfSeekSamples": 1671,
+    "sourceMp3Sha256": "5d6687347eb1286c0b2977d576a1d66e4d92efb8da86e64ad33161ee93404ac1",
+    "byteLength": 18092,
+    "sha256": "b124e4c342f284987f9df388e567f98d31b81b01016a98a3e875ea7c7bb6ad8c"
+  }
+}

@@ -142,11 +142,11 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       if(mapHidden){ctx.save();ctx.fillStyle="#000";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore();}
       ctx.save();
       try{
-        ctx.translate(fx1.shiftX()+(groundUFx?.shiftX()??0),(garraPaint?.stageShiftY??0)+(groundUFx?.shiftY()??0));
+        ctx.translate(fx1.shiftX()+(groundUFx?.shiftX()??0),(garraPaint?.stageShiftY??0)+(groundUFx?.shiftY()??0)+(tenten?.shiftY()??0));
         paintStagePlanes(ctx,{camera:state.battle.camera,layers,mapVisible:!mapHidden,mapBottom:resources.map.stage.bottom,actorAreas:opticalAreas([state.battle.p1,state.battle.p2]),drawActors(world){
         if(dashShadowPainter&&dashShadow)dashShadowPainter.draw(world,dashShadow.read());
         for(const actor of [state.battle.p1,state.battle.p2]){
-          if(groundUPaint?.drawActor(world,actor))continue;
+          if(groundUPaint?.drawActor(world,actor)||tenten?.drawReaction(world,actor))continue;
           if(actor.id===candidate?.id){
             if(!drawTrainingCandidateActor(candidate,world,actor))throw Error("Missing authenticated "+candidate.id+" frame "+actor.frame);
             continue;
@@ -179,7 +179,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
         const core=paintHud(ctx,hudState);
         hud=staminaDrawn&&core?freeze({...core,omitted:freeze(core.omitted.filter(x=>x!=="energy")),energy:energyHud}):core;
         if(sai)sai.drawShine(ctx,state.sai);
-        garraPainter?.drawShines(ctx,garraPaint);groundUPaint?.shine.draw(ctx);groundUFx?.shine(ctx);
+        garraPainter?.drawShines(ctx,garraPaint);groundUPaint?.shine.draw(ctx);groundUFx?.shine(ctx);tenten?.shine(ctx);
       }finally{ctx.restore();}
       if(sceneTransfer.overlay.attached)paintTransition(sceneTransfer.overlay);
       pausePaint=pause&&menu?.state.visible?pause.paint(ctx,{pack:pause.pack,moveListPack:pause.moveListPack,state:menu.state,touch:pause.touch}):null;
@@ -208,7 +208,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       }
       if(garraPainter&&receipt.garra)garraPaint=freeze({...receipt.garra,mapHidden:receipt.garra.cinematic===true,
         hit:receipt.garra.contact??null});
-      rows.push(freeze({...(sai?{sai:receipt.sai??state.sai}:{}),...(tenten?{tenten:receipt.tenten??state.tenten}:{}),tick:battle.outerTick,world:battle.tick,worldRan:receipt.worldRan,clockTime:null,
+      rows.push(freeze({...(sai?{sai:receipt.sai??state.sai}:{}),...(tenten?{tenten:receipt.tenten??state.tenten,tentenHeavyFx:tenten.witness()}:{}),tick:battle.outerTick,world:battle.tick,worldRan:receipt.worldRan,clockTime:null,
         actionEnabled:sceneTransfer.actionEnabled&&!menu?.receipt.blockWorld,paused:receipt.paused===true,overlayFrame:sceneTransfer.overlay.attached?sceneTransfer.overlay.frame:null,
         p1:mark(battle.p1,p1),p2:mark(battle.p2,p2),contacts:receipt.contacts,restore:receipt.restore,...(konPainter?{kon:konPaint}:{}),...(garraPainter?{garra:garraPaint}:{}),
         ...(sequentialAssists?{assistAdmission:receipt.assistAdmission??null}:{}),
@@ -279,7 +279,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
         if(receipt)konVoice.consume(receipt);
       }
       if(!blocked&&sai)sai.consume(next.receipt.sai);
-      if(!blocked&&tenten)tenten.consume(next.receipt.tenten);
+      if(!blocked&&tenten)tenten.consume(next.receipt.tenten,{animation,battle:state.battle,previous:priorBattle,worldRan:next.receipt.worldRan});
       if(!blocked&&candidateVoice&&next.receipt.worldRan&&animation){const cue=state.battle.p2.candidateJ?.soundId??state.battle.p2.candidateJ?.soundFrame;for(const id of candidateCues.cues(cue))candidateVoice.play(id);}
       if(!blocked&&next.receipt.garra)garraVoice?.consume(next.receipt.garra);
       record(next.receipt,keys);

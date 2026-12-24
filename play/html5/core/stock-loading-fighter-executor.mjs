@@ -1,6 +1,6 @@
 import {isOriginalArcadeGroundU} from "./original-arcade-ground-u.mjs";
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
-import {isOriginalTenten} from "./original-stock-tenten.mjs";
+import {isOriginalTenten,isOriginalTrainingTenten} from "./original-stock-tenten.mjs";
 import {isStockArcadeWinnerNextStage} from "./stock-arcade-winner-flow.mjs";
 import {isTrainingSaiResources} from "./original-training-sai-resources.mjs";
 import {isOriginalRukiaTrainingResource} from "./original-rukia-training-resources.mjs";
@@ -271,7 +271,7 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
   function settle(job,packs,loadThrew){
     const isTenten=(secondStage||mode===40&&job.seat===1)&&job.kind==="assist"&&job.id==="tenten",isKon=job.kind==="assist"&&job.id==="kon",isGarra=job.kind==="assist"&&job.id==="garra",isSai=job.kind==="assist"&&job.id==="sai",isMap=job.kind==="map";
     if(controller.signal.aborted||job!==active){release(packs,{isGarra,isMap});return;}
-    if(loadThrew||!(isMap?mapVerified(packs)&&packs.scene===job.id:isTenten?isOriginalTenten(packs):isSai?isTrainingSaiResources(packs)&&packs.seat===job.seat:isKon?validateKonPacks(packs):
+    if(loadThrew||!(isMap?mapVerified(packs)&&packs.scene===job.id:isTenten?(mode===40?isOriginalTrainingTenten(packs):isOriginalTenten(packs)):isSai?isTrainingSaiResources(packs)&&packs.seat===job.seat:isKon?validateKonPacks(packs):
         isGarra?validateGarraPacks(packs):validateFighterPacks(job.id,packs))){
       release(packs,{isGarra,isMap});
       const reason=isTenten?"tenten-packs-unverified":isMap?"map-pack-unverified":isSai?"sai-packs-unverified":isKon?"kon-packs-unverified":isGarra?"garra-packs-unverified":"fighter-packs-unverified";
@@ -378,7 +378,7 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
     const garra=mode===20?null:assist2,enemySai=mode===20&&!secondStage?assist2:null,enemyTenten=secondStage?assist2:null;
     const sai=ownedSaiRecords.has(receipts[2])?assist1:null,tenten=mode===40&&ownedTentenRecords.has(receipts[2])?assist1:null,kon=sai||tenten?null:assist1;
     if(p1.walk===p2.walk||p1.jump===p2.jump||!validateFighterPacks(loading.fighters[0],p1)||!validateFighterPacks(loading.fighters[1],p2)||
-      !(tenten?isOriginalTenten(tenten):sai?isTrainingSaiResources(sai):validateKonPacks(kon))||!(enemyTenten?isOriginalTenten(enemyTenten):enemySai?isTrainingSaiResources(enemySai):validateGarraPacks(garra))||!mapVerified(map)||
+      !(tenten?isOriginalTrainingTenten(tenten):sai?isTrainingSaiResources(sai):validateKonPacks(kon))||!(enemyTenten?isOriginalTenten(enemyTenten):enemySai?isTrainingSaiResources(enemySai):validateGarraPacks(garra))||!mapVerified(map)||
       !encounterSoundLineup().every((track,i)=>isVerifiedOriginalFightBgmTrack(bgm[i])&&sameTrack(bgm[i],track)))return null;
     const ownership=[...retained];
     const granted=Object.freeze({mode,p1,p2,kon,...(sai?{sai}:{}),...(tenten?{tenten}:{}),...(enemyTenten?{enemyTenten,mission}:enemySai?{enemySai,mission}:{garra}),map,bgm,
