@@ -1,6 +1,6 @@
 import {isTrainingKenpachiAssistResources} from "./original-training-kenpachi-assist-resources.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
-import {readStockGuardBody,stockGuardRearHit,applyStockGuardContact} from "./stock-guard.mjs";
+import {readStockGuardBody,stockGuardRearHit,applyStockGuardContact,stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 import {readNarutoSecondJTargetBody,stockSecondJWorldRect,stockSecondJIntersection} from "./stock-second-j.mjs";
 import {beginStockAssistOrdinaryVictim,stepStockAssistOrdinaryVictim} from "./stock-assist-ordinary-hurt.mjs";
 import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
@@ -42,4 +42,9 @@ export function applyTrainingKenpachiGuard(v,c){
  return {...beginStockAssistOrdinaryVictim(v,c,{active:"kenpachi-guard-break",hold:42,holdKey:"kenpachiBreakHold"}),
   energy:c.energyAfter,energyCooldown:24,energyOverLoad:false,hitGap:10,qi:Math.min(300,v.qi+8),dampingY:0,defenseHit:c.hitVO};
 }
-export const stepKenpachiGuardBreak=(v,args)=>stepStockAssistOrdinaryVictim(v,args,{holdKey:"kenpachiBreakHold",resumeKey:"kenpachiResume"});
+export function stepKenpachiGuardBreak(v,args){
+ const next=stepStockAssistOrdinaryVictim(v,args,{holdKey:"kenpachiBreakHold",resumeKey:"kenpachiResume"});
+ if(!args.animation)return next;
+ const e=stepStockGuardEnergyAnimation({...next,actionState:v.actionState});
+ return {...next,energy:e.energy,energyCooldown:e.energyCooldown,energyOverLoad:e.energyOverLoad};
+}

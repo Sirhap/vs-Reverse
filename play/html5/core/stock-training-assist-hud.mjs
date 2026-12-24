@@ -9,6 +9,7 @@ const sourceHashes=Object.freeze({
   "assist-face-edge":"61ff430a1921eb53f07d425c525b92a14e781d9809e79d9d9f252414b279be5e",
   "assist-fill":"b706a394da9d0ae23c51e491a1dad4acbff11d4a3c7a32b24a6fcbaa2d84af5c",
 });
+import {isTrainingKenpachiAssistResources} from "./original-training-kenpachi-assist-resources.mjs";
 import {isTrainingYachiruAssistResources} from "./original-training-yachiru-assist-resources.mjs";
 import {isTrainingUryuuAssistResources} from "./original-training-uryuu-assist-resources.mjs";
 import {isTrainingOrihimeAssistResources} from "./original-training-orihime-assist-resources.mjs";
@@ -24,7 +25,7 @@ const at=(ctx,p,fn,sx=p.scaleX??1,sy=1)=>{
   ctx.save();try{ctx.translate(p.x,p.y);ctx.scale(sx,sy);fn();}finally{ctx.restore();}
 };
 
-export function createStockTrainingAssistHud(base,companion,sai=null,tenten=null,shikamaru=null,suigetsu=null,itachi=null,tsunate=null,obito=null,orihime=null,uryuu=null,yachiru=null){
+export function createStockTrainingAssistHud(base,companion,sai=null,tenten=null,shikamaru=null,suigetsu=null,itachi=null,tsunate=null,obito=null,orihime=null,uryuu=null,yachiru=null,kenpachi=null){
   if(sai&&!isSaiSpeedMedia(sai))return null;
   if(tenten&&(!isOriginalTenten(tenten)||sai))return null;
   if(shikamaru&&(!isOriginalShikamaru(shikamaru)||tenten||sai))return null;
@@ -34,8 +35,9 @@ export function createStockTrainingAssistHud(base,companion,sai=null,tenten=null
   if(obito&&(!isTrainingObitoAssistResources(obito)||tsunate||itachi||suigetsu||shikamaru||tenten||sai))return null;
   if(orihime&&(!isTrainingOrihimeAssistResources(orihime)||obito||tsunate||itachi||suigetsu||shikamaru||tenten||sai))return null;
   if(uryuu&&(!isTrainingUryuuAssistResources(uryuu)||orihime||obito||tsunate||itachi||suigetsu||shikamaru||tenten||sai))return null;
+  if(kenpachi&&(!isTrainingKenpachiAssistResources(kenpachi)||yachiru||uryuu||orihime||obito||tsunate||itachi||suigetsu||shikamaru||tenten||sai))return null;
   if(yachiru&&(!isTrainingYachiruAssistResources(yachiru)||uryuu||orihime||obito||tsunate||itachi||suigetsu||shikamaru||tenten||sai))return null;
-  const ids=yachiru?["yachiru","garra"]:uryuu?["uryuu","garra"]:orihime?["orihime","garra"]:obito?["obito","garra"]:tsunate?["tsunate","garra"]:itachi?["itachi","garra"]:suigetsu?["suigetsu","garra"]:shikamaru?["shikamaru","garra"]:tenten?["tenten","garra"]:sai?["sai","garra"]:["kon","garra"];
+  const ids=kenpachi?["kenpachi","garra"]:yachiru?["yachiru","garra"]:uryuu?["uryuu","garra"]:orihime?["orihime","garra"]:obito?["obito","garra"]:tsunate?["tsunate","garra"]:itachi?["itachi","garra"]:suigetsu?["suigetsu","garra"]:shikamaru?["shikamaru","garra"]:tenten?["tenten","garra"]:sai?["sai","garra"]:["kon","garra"];
   const live=()=>isVerifiedOriginalBattleHud(base)&&
     isVerifiedOriginalBattleGaugeCompanion(companion);
   if(!live()||typeof globalThis.OffscreenCanvas!=="function")return null;
@@ -51,7 +53,7 @@ export function createStockTrainingAssistHud(base,companion,sai=null,tenten=null
   };
   const portraits=ids.map(id=>{
     const c=new OffscreenCanvas(58,51),ctx=c.getContext("2d");
-    ctx.imageSmoothingEnabled=false;ctx.drawImage(id==="yachiru"?yachiru.face("small"):id==="uryuu"?uryuu.face("small"):id==="orihime"?orihime.face("small"):id==="obito"?obito.face("small"):id==="tsunate"?tsunate.face("small"):id==="itachi"?itachi.actor.face("small"):id==="suigetsu"?suigetsu.face("small"):id==="shikamaru"?shikamaru.face("small"):id==="tenten"?tenten.face("small"):id==="sai"?sai.face:image("assist-face-"+id),0,0,50,50);
+    ctx.imageSmoothingEnabled=false;ctx.drawImage(id==="kenpachi"?kenpachi.face("small"):id==="yachiru"?yachiru.face("small"):id==="uryuu"?uryuu.face("small"):id==="orihime"?orihime.face("small"):id==="obito"?obito.face("small"):id==="tsunate"?tsunate.face("small"):id==="itachi"?itachi.actor.face("small"):id==="suigetsu"?suigetsu.face("small"):id==="shikamaru"?shikamaru.face("small"):id==="tenten"?tenten.face("small"):id==="sai"?sai.face:image("assist-face-"+id),0,0,50,50);
     ctx.globalCompositeOperation="destination-in";paint(ctx,"assist-face-mask");
     return c;
   });
