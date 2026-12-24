@@ -2,6 +2,9 @@
 // doLose (state 62) and living getup are NOT called by GameEndCtrl on a round loss.
 import {isRoundCandidate,isForestRoundCandidate} from "./stock-arcade-round-candidate.mjs";
 const win=Object.freeze({
+  karin:{start:1150,stop:1219,sounds:[1167,1183],children:0,ko:[989,996,1018,1025]},
+  sasuke_xz:{start:1521,stop:1543,sound:1523,children:4,childrenFrom:1526,ko:[1312,1319,1340,1349]},
+  juggo:{start:1258,stop:1280,sound:1261,children:0,ko:[1085,1092,1114,1121]},
   gaara:{start:1192,stop:1214,sound:1195,children:6,ko:[1005,1012,1034,1041]},
   temari:{start:1141,stop:1178,sounds:[1158,1172],children:0,ko:[978,985,1006,1015]},
   killerbee:{start:1182,stop:1204,sound:1184,children:0,ko:[1018,1025,1046,1055]},
@@ -28,7 +31,7 @@ export function advanceCandidateRoundWinner(entry,pose,animation){
   }
   const frame=Math.min(p.stop,pose.frame+1);
   const count=p.children??4;
-  return own(entry,{...pose,frame,child:frame!==p.stop||!count?0:pose.frame<p.stop?2:pose.child%count+1,
+  return own(entry,{...pose,frame,child:!count||frame<(p.childrenFrom??p.stop)?0:pose.frame<(p.childrenFrom??p.stop)?2:pose.child%count+1,
     sound:frame!==p.sound&&!p.sounds?.includes(frame)?null:isForestRoundCandidate(entry)?(entry.id==="neji"?entry.reactions.sounds(frame)[0]:entry.reactions.sound(frame)):entry.sound(frame)});
 }
 export function drawCandidateRoundActor(entry,ctx,a){

@@ -3,6 +3,15 @@
 import {isVerifiedOriginalMode40PubuPack} from "./original-mode40-pubu-resources.mjs";
 import {createJumpPreviewState,stepJumpPreview} from "./jump-preview-state.mjs";
 import {STOCK_JUMP_PROFILES} from "./stock-jump.mjs";
+// Source collision ties the floor cache to the pre-velocity probe. Main
+// stage bottom is its own surface and may retain a stale FloorVO pointer.
+export function readArcadeWaterfallSurface(a,map){
+ if(!isVerifiedOriginalMode40PubuPack(map)||!a||a.inAir!==false)return null;
+ if(a.isTouchBottom===true&&a.y===map.stage.playerBottom)return map.stage;
+ const f=a.platformContact;
+ if(!f||!map.stage.floors.includes(f)||a.y!==f.y)return null;
+ return a.x>f.xFrom&&a.x<f.xTo||a.platformProbeFloor===f&&a.platformProbeX>f.xFrom&&a.platformProbeX<f.xTo?f:null;
+}
 export function advanceArcadeWaterfallMovement(actor,input,{map,targetX,world,animation,camera,enabled=true,speedPlus=.5}={}){
  if(!isVerifiedOriginalMode40PubuPack(map)||!actor?.alive||!["ichigo","sasuke_xz","karin","juggo"].includes(actor.id)||
     !STOCK_JUMP_PROFILES[actor.id]||!Number.isSafeInteger(world)||actor.strike||actor.hurt||actor.vec2X||

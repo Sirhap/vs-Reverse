@@ -7,6 +7,7 @@ import {source as forestSource} from "./original-arcade-forest-ai-data.mjs";
 import {source} from "./original-arcade-candidate-ai-data.mjs";
 import {source as waterfallSource} from "./original-arcade-waterfall-ai-data.mjs";
 import {source as rooftopSource} from "./original-arcade-rooftop-ai-data.mjs";
+import {readArcadeWaterfallSurface} from "./stock-arcade-waterfall-movement.mjs";
 import {STOCK_JUMP_PROFILES} from "./stock-jump.mjs";
 import {readIchigoNarutoJ1TargetBody} from "./stock-naruto-j.mjs";
 import {STOCK_ICHIGO_GROUND_U,isStockGroundProjectile} from "./stock-ichigo-ground-u.mjs";
@@ -46,13 +47,7 @@ function samplePlatform(args,rooftop){
 export function sampleArcadeWaterfallNeutral(args={}){
  const {map,cpu,target}=args;
  if(!isVerifiedOriginalMode40PubuPack(map)||!Object.hasOwn(waterfallSource,cpu?.id)||!target)return null;
- const onFloor=a=>a.inAir===false&&(a.isTouchBottom===true&&a.y===map.stage.playerBottom||
-    !!a.platformContact&&map.stage.floors.includes(a.platformContact)&&a.y===a.platformContact.y&&
-    (a.x>a.platformContact.xFrom&&a.x<a.platformContact.xTo||
-      // GameMainLogic resolves the floor before source outer velocity. Its
-      // cached contact remains valid on that wall, including the edge exit.
-      a.platformProbeFloor===a.platformContact&&Number.isFinite(a.platformProbeX)&&a.platformProbeX>a.platformContact.xFrom&&a.platformProbeX<a.platformContact.xTo));
- if(![cpu,target].every(a=>onFloor(a)||waterfallJump(a)&&a.inAir))return null;
+ if(![cpu,target].every(a=>readArcadeWaterfallSurface(a,map)||waterfallJump(a)&&a.inAir))return null;
  return sampleNeutral(args,true,waterfallSource,true);
 }
 export function sampleArcadeForestNeutral(args={}){return samplePlatform(args,false);}

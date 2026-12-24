@@ -1,18 +1,19 @@
 // One authenticated Mode20 enemy. #386/#18 is common; actors, transforms, speed and shadows are not.
 import {isOriginalArcadeCandidateDash} from "./original-arcade-candidate-dash.mjs";
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
-import {isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage} from "./stock-arcade-winner-flow.mjs";
+import {isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage,isStockArcadeWinnerFourthStage} from "./stock-arcade-winner-flow.mjs";
+import {readArcadeWaterfallSurface} from "./stock-arcade-waterfall-movement.mjs";
 import {isStockArcadeCandidateFirstStage} from "./stock-arcade-mission.mjs";
 import {createStockGroundDashShadow} from "./stock-ground-dash-shadow.mjs";
-const f=Object.freeze,speeds=f({gaara:8*3,temari:9*3.5,killerbee:11*6,sakura:6*3,sasuke:8*2.3,lee:10*2.5,kakashi:10*3,neji:8*5});
-const forestSymbols=f({gaara:500,temari:505,killerbee:759,lee:472,kakashi:642,neji:539});
+const f=Object.freeze,speeds=f({karin:30,sasuke_xz:42,juggo:17.5,gaara:8*3,temari:9*3.5,killerbee:11*6,sakura:6*3,sasuke:8*2.3,lee:10*2.5,kakashi:10*3,neji:8*5});
+const forestSymbols=f({karin:425,sasuke_xz:602,juggo:505,gaara:500,temari:505,killerbee:759,lee:472,kakashi:642,neji:539});
 export function createArcadeCandidateDash({mission,pack,play,resources,receipts}={}){
- const forest=isStockArcadeWinnerNextStage(mission)||isStockArcadeWinnerThirdStage(mission);
+ const waterfall=isStockArcadeWinnerFourthStage(mission),forest=isStockArcadeWinnerNextStage(mission)||isStockArcadeWinnerThirdStage(mission)||waterfall;
  if(!(forest?resources?.mission===mission&&ownsStockBattleLoadingReceipts(resources,receipts)&&resources.p2.stageTwo.id===pack?.id:
    isStockArcadeCandidateFirstStage(mission))||!isOriginalArcadeCandidateDash(pack,mission.p2.fighter)||typeof play!=="function")return null;
- const onPlatform=a=>!forest||resources.map.stage.floors.includes(a.platformContact)&&a.platformContact&&
-   a.actorSymbol===forestSymbols[a.id]&&a.grounded===true&&a.inAir===false&&a.isTouchBottom===false&&
-   a.y===a.platformContact.y&&a.x>a.platformContact.xFrom&&a.x<a.platformContact.xTo;
+ const onPlatform=a=>!forest||a.actorSymbol===forestSymbols[a.id]&&a.grounded===true&&a.inAir===false&&
+   (waterfall?readArcadeWaterfallSurface(a,resources.map):resources.map.stage.floors.includes(a.platformContact)&&a.platformContact&&a.isTouchBottom===false&&
+   a.y===a.platformContact.y&&a.x>a.platformContact.xFrom&&a.x<a.platformContact.xTo);
  const cues=new WeakSet(),shadow=pack.offset?createStockGroundDashShadow({candidatePack:pack,acceptReceipt:e=>cues.has(e)}):null,events=[];
  let dust=[],launches=0;
  function cue(type,n,phase,a){

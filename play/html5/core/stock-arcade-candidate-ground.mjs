@@ -1,5 +1,10 @@
 // Source-grounded playable prefix. Only local P1 is user-controlled; P2 uses the mission's Level 1.
 // An unimplemented *selected* action stops that encounter, never picks another opponent or retries RNG.
+import {advanceArcadeWaterfallMovement,readArcadeWaterfallSurface} from "./stock-arcade-waterfall-movement.mjs";
+import {findOriginalJumpCell} from "./original-jump-pack.mjs";
+import {isVerifiedOriginalStockAirJumpFx} from "./original-stock-ground-jump-fx.mjs";
+import {createStockGroundJumpFx} from "./stock-ground-jump-fx.mjs";
+import {createArcadeSuigetsuHost,createArcadeSuigetsuPresentation,stepSuigetsuVictim} from "./stock-arcade-suigetsu-host.mjs";
 import {createArcadeShikamaruHost,createArcadeShikamaruPresentation,stepShikamaruVictim} from "./stock-arcade-shikamaru-host.mjs";
 import {advanceArcadeGroundUFly,staysOnArcadeFlyFloor} from "./stock-arcade-ground-u-fly.mjs";
 import {createArcadeGroundU} from "./stock-arcade-ground-u.mjs";
@@ -11,7 +16,7 @@ import {beginArcadeCandidateGroundKo} from "./stock-normal-j-ko.mjs";
 import {drawCandidateRoundActor} from "./stock-arcade-candidate-round-actors.mjs";
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
-import {sampleArcadeForestNeutral,sampleArcadeRooftopNeutral,sampleArcadeCandidateNeutral} from "./stock-arcade-candidate-ai.mjs";
+import {sampleArcadeForestNeutral,sampleArcadeRooftopNeutral,sampleArcadeWaterfallNeutral,sampleArcadeCandidateNeutral} from "./stock-arcade-candidate-ai.mjs";
 import {openArcadeForestStrike,openArcadeCandidateStrike} from "./stock-arcade-candidate-strike.mjs";
 import {beginArcadeForestHurt,beginArcadeCandidateHurt} from "./stock-arcade-candidate-hurt.mjs";
 import {isStockArcadeCandidateFirstStage} from "./stock-arcade-mission.mjs";
@@ -28,20 +33,21 @@ import {findOriginalFirstJCell} from "./original-first-j-pack.mjs";
 import {findOriginalLocal2pCell} from "./original-local-2p-pack.mjs";
 import {findOriginalWalkCell} from "./original-walk-pack.mjs";
 const f=Object.freeze, flat=r=>r?{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top}:null;
-const compact=a=>({id:a.id,x:a.x,y:a.y,frame:a.frame,child:a.child,pose:a.pose,hp:a.hp,qi:a.qi,energy:a.energy,fzqi:a.fzqi,cross:!!a.isCross,hittable:a.isAllowBeHit,facing:a.facing,age:a.age??0,hitGap:a.hitGap,...(a.active==="guard"?{defenseActive:a.defenseActive,guardHold:a.defenseHold,energyCooldown:a.energyCooldown,vecX:a.vecX,dampingX:a.dampingX}:a.hurt&&a.guardBreakHold!=null?{guardBreakHold:a.guardBreakHold,energyCooldown:a.energyCooldown,vecX:a.vecX,dampingX:a.dampingX}:{})});
+const compact=a=>({id:a.id,x:a.x,y:a.y,frame:a.frame,child:a.child,pose:a.pose,hp:a.hp,qi:a.qi,energy:a.energy,fzqi:a.fzqi,cross:!!a.isCross,hittable:a.isAllowBeHit,facing:a.facing,age:a.age??0,hitGap:a.hitGap,...(a.jumpTrack?{jump:a.jumpTrack.evidence,inAir:a.inAir,grounded:a.grounded}:{}),...(a.active==="guard"?{defenseActive:a.defenseActive,guardHold:a.defenseHold,energyCooldown:a.energyCooldown,vecX:a.vecX,dampingX:a.dampingX}:a.hurt&&a.guardBreakHold!=null?{guardBreakHold:a.guardBreakHold,energyCooldown:a.energyCooldown,vecX:a.vecX,dampingX:a.dampingX}:{})});
 export function createArcadeCandidateGround({resources,receipts,cast,camera,clock,controls,context,getSfxGain,playBuffer,playCandidateBuffer,isCandidateVoiceBusy,koPack,resultPack,winnerArt,effect1,effect2,createFx,rng=Math.random}={}){
- const m=resources?.mission,forest=!!resources?.p2?.stageTwo,rooftop=forest&&m?.index===2,e=forest?resources.p2.stageTwo:resources?.p2?.candidate;
- if(!(forest?isOriginalArcadeSecondFighter(e,m?.p2.fighter)&&ownsStockBattleLoadingReceipts(resources,receipts):isStockArcadeCandidateFirstStage(m)&&isOriginalArcadeCandidateEntry(e,m.p2.fighter))||m.aiLevel!==1||!e.steps||!effect1||!effect2||typeof createFx!=="function"||
+ const m=resources?.mission,forest=!!resources?.p2?.stageTwo,rooftop=forest&&m?.index===2,waterfall=forest&&m?.index===3,e=forest?resources.p2.stageTwo:resources?.p2?.candidate;
+ if(!(forest?isOriginalArcadeSecondFighter(e,m?.p2.fighter)&&ownsStockBattleLoadingReceipts(resources,receipts):isStockArcadeCandidateFirstStage(m)&&isOriginalArcadeCandidateEntry(e,m.p2.fighter))||m.aiLevel!==1||waterfall&&!isVerifiedOriginalStockAirJumpFx(resources.p1?.arcadeJumpFx)||!e.steps||!effect1||!effect2||typeof createFx!=="function"||
     !koPack?.api||!resultPack?.props||!winnerArt||!controls||!clock||cast?.[0]?.id!=="ichigo"||cast[1]?.id!==e.id)return null;
  const foot=createArcadeFootstepVoice({pack:e.steps,context,getSfxGain,random:rng});if(!foot)return null;
- const make=(a,i)=>({...a,id:a.id,slot:i?"p2":"p1",actorSymbol:STOCK_WALK_PROFILES[a.id].sprite,heavy:a.id==="sakura"?2:a.id==="killerbee"?5:a.id==="gaara"?4:3,x:a.x,y:a.y,renderX:a.x,renderY:a.y,
-   facing:a.facing,vecX:0,vecY:0,child:a.child,pose:"idle",active:"move",frame:1,actionState:0,actionLabel:"站立",alive:true,grounded:true,inAir:false,isTouchBottom:forest?a.isTouchBottom:true,
+ const make=(a,i)=>({...a,id:a.id,slot:i?"p2":"p1",actorSymbol:STOCK_WALK_PROFILES[a.id].sprite,heavy:a.id==="sakura"?2:["killerbee","juggo"].includes(a.id)?5:a.id==="gaara"?4:3,x:a.x,y:a.y,renderX:a.x,renderY:a.y,
+   facing:a.facing,vecX:0,vecY:0,...(waterfall?{gravity:4,isApplyG:true,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0}:{}),child:a.child,pose:"idle",active:"move",frame:1,actionState:0,actionLabel:"站立",alive:true,grounded:true,inAir:false,isTouchBottom:forest?a.isTouchBottom:true,
    isTouchSide:false,isAllowBeHit:true,hitGap:0,cachedBodyFrame:1,energy:100,energyMax:100,energyCooldown:0,energyOverLoad:false,qi:0,fzqi:100,defending:false,steel:false,hurtOverride:false,defenseRate:1,flatDefense:0,idleFacingTicks:0,justDefenseFrames:0});
  let [p1,p2]=cast.map(make),battle={mode:20,stage:resources.map.stage,arcadeMission:m,clock,camera,p1,p2,tick:0,outerTick:0,freeze:0,phase:"battle",contacts:[],result:null};
  let command=f({action:"idle",left:false,right:false}),moveFrame=0,defense=false,reason=null,score=m.score,closed=false;
  const spawn=(id,pos)=>{const i=id==="ichigo"?0:id===e.id?1:-1;if(i<0)throw Error("Unqualified candidate");
    const actor={...cast[i],...pos,child:2};return make(forest?resolveStagePosition({...actor,platformContact:null},{stage:resources.map.stage}):actor,i);};
- const uMedia=resources.p1?.arcadeGroundU;
+ const uMedia=resources.p1?.arcadeGroundU,jumpMedia=waterfall?resources.p1.arcadeJumpFx:null;
+ const jumpFx=jumpMedia?createStockGroundJumpFx(jumpMedia,{play:id=>playBuffer(jumpMedia.audio[id])}):null;
  const ko=koPack.api.createLocalKoRuntime({...koPack,candidateEntry:e,playCandidateBuffer,isCandidateVoiceBusy,random:rng,arcadeGetsuga:uMedia?{contactMedia:{readImpact:uMedia.readImpact,readFloor:(kind,age)=>uMedia.readFloor(kind==="normal-floor"?543:261,age)},audio:{play:id=>playBuffer(uMedia.audio[id])}}:null,advanceCandidateWinner(a,b,t){
     if(!a.alive||a.pose==="hurt")return null;const next=stepActor(a,b,{},t);if(b.active==="ground-u-fly"&&!b.alive)groundU?.advanceKoShots({animation:t.animation,stage:battle.stage,speedPlus:t.speedPlus});return {...next,renderX:next.x,renderY:next.y};
   }});
@@ -51,31 +57,51 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
  let shikamaru=rooftop?createArcadeShikamaruHost({resources,receipts}):null;
  const shikamaruMedia=rooftop?createArcadeShikamaruPresentation(resources.enemyShikamaru,{getSfxGain}):null;
  if(rooftop&&(!shikamaru||!shikamaruMedia))return null;
- const groundU=createArcadeGroundU(resources.p1?.arcadeGroundU,playBuffer,e,rng,{playVoice:playCandidateBuffer,voiceBusy:isCandidateVoiceBusy,resources,receipts,mission:m});
- const contacts=[],steps=[],decisions=[],record=(log,a,n)=>{log.push(f({...a}));if(log.length>n)log.shift();};
+ let suigetsu=waterfall?createArcadeSuigetsuHost({resources,receipts,clock}):null;
+ const suigetsuMedia=waterfall?createArcadeSuigetsuPresentation(resources.enemySuigetsu,{getSfxGain}):null;
+ if(waterfall&&(!suigetsu||!suigetsuMedia))return null;
+ const groundU=waterfall?null:createArcadeGroundU(resources.p1?.arcadeGroundU,playBuffer,e,rng,{playVoice:playCandidateBuffer,voiceBusy:isCandidateVoiceBusy,resources,receipts,mission:m});
+ const contacts=[],steps=[],decisions=[],jumpEvents=[],record=(log,a,n)=>{log.push(f({...a}));if(log.length>n)log.shift();};
  function body(a){if(a.cachedBodyFrame!==a.frame)return null;
    if(a.active==="guard")return isStockArcadeEnemyGuard(a)?e.reactions.bodyArea(a.frame,a.x,a.y,a.facing):flat(stockSecondJWorldRect(readStockGuardBody(a.frame,ICHIGO_GUARD_PROFILE),a));
    if(a.pose==="ground-u-fly")return forest?e.reactions.bodyArea(a.frame,a.x,a.y,a.facing):e.id==="sasuke"?e.actor.bodyArea(a.frame,a.x,a.y,a.facing):e.actor.reactions.body(a);
    if(a.pose==="dash")return e.dash.body(a);
    if(a.hurt){const b=a.hurt.body();return b?{...b,x:b.x+a.x-a.hurt.read().x}:null;}
    if(a.strike){const b=flat(a.strike.body());return b?{...b,x:b.x+a.x-a.strike.read().x}:null;}
-   if(a.id==="ichigo")return flat(stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(a.active==="ground-u"?1:a.active==="shikamaru-bind"&&a.frame===777?778:a.frame),a));
+   if(a.id==="ichigo")return flat(stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(a.active==="ground-u"||waterfall&&a.pose==="jump"?1:a.active==="shikamaru-bind"&&a.frame===777?778:a.frame),a));
    return e.id==="sakura"?e.movement.body(a):e.movement.bodyArea(a.frame,a.x,a.y,a.facing);
  }
  function pushBodies(a,b){
-   const props=a=>({...a,fighterId:a.id,body:body(a),destroyed:false,isCross:!!a.isCross,heavy:a.id==="sakura"?2:a.id==="killerbee"?5:a.id==="gaara"?4:3,speedPlus:.5});
+   const props=a=>({...a,fighterId:a.id,body:body(a),destroyed:false,isCross:!!a.isCross,heavy:a.id==="sakura"?2:["killerbee","juggo"].includes(a.id)?5:a.id==="gaara"?4:3,speedPlus:.5});
    const v=(forest?resolveStockForestBodyPush:resolveStockVillageBodyPush)(props(a),props(b),{renderHit:true,gameSpeedPlus:.5},e);
    return v?{p1:{...a,x:v.xA},p2:{...b,x:v.xB}}:{p1:a,p2:b};
  }
  function active(id,k){return id==="ichigo"?k.pose==="attack"&&["砍1","砍2"].includes(k.actionLabel):k.pose==="j1"||k.pose==="attack";}
  function stepActor(a,other,h,t){
    if(reason)return a;
+   if(waterfall&&a.slot==="p1"&&["suigetsu-hurt","suigetsu-fall","suigetsu-land"].includes(a.active))return stepSuigetsuVictim(a,t);
+   if(waterfall&&a.slot==="p1"&&a.suigetsuResume&&t.animation)a={...a,suigetsuResume:false,canBeHit:true,isAllowBeHit:true};
    const i=a.slot==="p2"?2:1;let key=t.actionEnabled===false?{}:i===1?h:command;
    const constrained=resolveStagePosition(a,{stage:battle.stage,camera:{zoom:t.camera.zoom,autoZoomMin:1,screenRect:t.camera.targetRect}});
-   const vx=a.vec2X??0,fixed={...constrained,x:constrained.x+vx*.5,vec2X:Math.sign(vx)*Math.max(0,Math.abs(vx)-.9)};
+   const vx=a.vec2X??0,fixed={...constrained,...(waterfall?{grounded:!constrained.inAir,platformProbeX:constrained.x,platformProbeFloor:constrained.platformContact,...(!constrained.inAir?{gravity:4}:{})}:{}),x:constrained.x+vx*.5,vec2X:Math.sign(vx)*Math.max(0,Math.abs(vx)-.9)};
    const anim=t.animation;let v={...fixed},guardStepped=false;
-   if(forest&&a.pose!=="ground-u-fly"&&(fixed.inAir||fixed.isTouchBottom||!fixed.platformContact)){reason="forest-platform-edge";return a;}
-   if(i===2&&["catch1","catch2"].includes(key.action)&&["idle","walk"].includes(a.pose)){
+   if(forest&&!waterfall&&a.pose!=="ground-u-fly"&&(fixed.inAir||fixed.isTouchBottom||!fixed.platformContact)){reason="forest-platform-edge";return a;}
+   const jumpInput=i===1?!!key.jump:key.action==="jump"||key.action==="jump-down";
+   let jumpStepped=false;
+   if(waterfall&&(a.pose==="jump"||["idle","walk"].includes(a.pose)&&(fixed.inAir||jumpInput))){
+     if(i===1&&(key.attack||key.skill||key.up||key.assist||key.dash)||i===2&&!["idle","walk","jump","jump-down","jump-motion"].includes(key.action??"idle")){
+       reason=i===1?"waterfall-air-action":key.action;return a;
+     }
+     const input={left:key.left,right:key.right,jump:jumpInput,down:i===1?key.down:key.action==="jump-down"};
+     const air=advanceArcadeWaterfallMovement(a,input,{map:resources.map,targetX:other.x,world:t.outerTick,animation:anim,
+       camera:t.camera,enabled:t.actionEnabled!==false,speedPlus:t.speedPlus??.5});
+     if(air){v=air;jumpStepped=true;const event=air.jumpTrack.evidence;if(event.event)record(jumpEvents,{round:clock.snapshot().round,seat:i,...event},48);}
+     else if(fixed.inAir||a.pose==="jump"){reason="waterfall-air-state";return a;}
+     else if(jumpInput&&input.down&&fixed.isTouchBottom){key={...key,jump:false,down:false,action:i===2?"idle":key.action};}
+     else if(jumpInput){reason="waterfall-jump-entry";return a;}
+   }
+   if(waterfall&&fixed.inAir&&!jumpStepped){reason="waterfall-active-edge";return a;}
+   if(!jumpStepped&&i===2&&["catch1","catch2"].includes(key.action)&&["idle","walk"].includes(a.pose)){
      const moved=advanceStockWalkPosition(fixed),own=body(moved),target=body(other);
      if(other.actionState!==21&&(!own||!target||stockJAllowsCatch(moved,{attackerBody:own,targetBody:target,targetY:other.y,targetActionState:other.actionState}))){
        reason=key.action;return a;
@@ -84,7 +110,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      key={...key,action:key.afterCatch};
    }
    let skillContext=t;
-   if(i===1&&groundU&&t.actionEnabled&&key.skill&&!key.attack&&!key.up&&!key.down&&!key.jump&&!key.dash&&!key.assist&&
+   if(!jumpStepped&&i===1&&groundU&&t.actionEnabled&&key.skill&&!key.attack&&!key.up&&!key.down&&!key.jump&&!key.dash&&!key.assist&&
       ["idle","walk"].includes(a.pose)&&!a.strike&&!a.hurt&&(key.left||key.right)){
      // Walking and standing both grant catch2 ahead of 招1. Only a
      // definitely rejected source body relation admits horizontal U here.
@@ -94,7 +120,9 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      }
      skillContext={...t,allowDirectionalU:true};
    }
-   if(i===1&&a.active==="shikamaru-bind"){
+   if(jumpStepped){
+     // Already rendered the original jump/fall/land controller for this wall.
+   }else if(i===1&&a.active==="shikamaru-bind"){
      v=stepShikamaruVictim(fixed,t);
    }else if(i===2&&a.pose==="ground-u-fly"){
      v=advanceArcadeGroundUFly(a,t,battle.stage,groundU.floor);
@@ -148,11 +176,13 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
        }
      }else{
        const r=stepStockWalk(advanceStockWalkPosition(fixed),{left:key.left,right:key.right,animate:anim,targetX:other.x});
-       const child=r.pose==="walk"?0:(a.pose==="walk"?(anim?3:2):anim?a.child%(i===1?12:e.idleFrames)+1:a.child);
+       const xzWalk=waterfall&&a.id==="sasuke_xz"&&r.pose==="walk",adv=Number(a.pose!=="walk")+Number(anim)+Number(anim&&a.frame===13&&r.frame===10);
+       const child=xzWalk?(Math.max(1,a.pose==="walk"?a.child:1)-1+adv)%12+1:r.pose==="walk"?0:(a.pose==="walk"?(anim?3:2):anim?a.child%(i===1?12:e.idleFrames)+1:a.child);
        v={...v,...r,child,pose:r.pose,actionState:0,actionLabel:r.pose==="walk"?"走":"站立",cachedBodyFrame:anim?r.frame:a.cachedBodyFrame};
        const step=foot.step(v,{seat:i,world:t.outerTick,animation:anim});if(step)record(steps,step,16);
      }
    }
+   if(waterfall&&!jumpStepped&&v.jumpTrack&&!v.jumpTrack.jumpState&&!jumpInput)v={...v,jumpTrack:null};
    if(i===1&&!guardStepped){
      v.justDefenseFrames=v.pose==="idle"&&a.pose!=="idle"?6:Math.max(0,(a.justDefenseFrames??0)-1);
      if(anim)v=stepStockGuardEnergyAnimation(v);
@@ -162,14 +192,15 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      if(anim)v=stepStockGuardEnergyAnimation(v);
    }
    if(i===2&&anim&&t.actionEnabled!==false){
-     const next=(rooftop?sampleArcadeRooftopNeutral:forest?sampleArcadeForestNeutral:sampleArcadeCandidateNeutral)({map:resources.map,level:m.aiLevel,cpu:v,target:other,moveFrame,otherTargets:groundU?.targets()??0,defenseWasHeld:defense,rng});
-     if(next){command=next;moveFrame=next.nextMoveFrame;defense=next.defense;if(shikamaru)shikamaru.sample(other,next.draws.find(d=>d.key==="assist").roll);record(decisions,{wall:t.outerTick,action:next.action,rolls:next.draws.length},24);}
+     const next=(waterfall?sampleArcadeWaterfallNeutral:rooftop?sampleArcadeRooftopNeutral:forest?sampleArcadeForestNeutral:sampleArcadeCandidateNeutral)({map:resources.map,level:m.aiLevel,cpu:v,target:other,moveFrame,otherTargets:groundU?.targets()??0,defenseWasHeld:defense,rng});
+     if(next){command=next;moveFrame=next.nextMoveFrame;defense=next.defense;const assist=next.draws.find(d=>d.key==="assist").roll;if(shikamaru)shikamaru.sample(other,assist);if(suigetsu)suigetsu.sample(other,assist);record(decisions,{wall:t.outerTick,action:next.action,rolls:next.draws.length},24);}
      else{reason="ai-cohort";}
    }
    return v;
  }
  function resolveContacts(a,b,t){
    if(!t.animation||reason||t.suppressContacts)return {p1:a,p2:b};
+   if(waterfall&&(a.strike?.unsupportedHit(b,a.x)||b.strike?.unsupportedHit(a,b.x))){reason="waterfall-air-hit";return {p1:a,p2:b};}
    const flags={hitEnabled:true,simultaneous:false,earlierContact:false};
    const one=a.strike?.contact(b,{...flags,attackerX:a.x}),two=b.strike?.contact(a,{...flags,attackerX:b.x});
    if(one&&two){reason="trade";return {p1:a,p2:b};}
@@ -216,6 +247,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      ctx.save();ctx.translate(x,y);ctx.scale(a.facing,1);ctx.drawImage(image,cel.sx,cel.sy,cel.sw,cel.sh,cel.x,cel.y,cel.width,cel.height);ctx.restore();return true;
    }
    if(a.id===e.id){
+     if(waterfall&&(a.pose==="jump"||a.id==="sasuke_xz"&&a.pose==="walk"))return e.movement.draw(ctx,a.frame,x,y,a.facing,Math.max(0,a.child-1));
      if(enemyGuard?.draw(ctx,a,x,y))return true;
      if(a.pose==="ground-u-fly"){
        if(e.id==="sakura")return e.actor.reactions.draw(ctx,{...a,x,y});
@@ -230,6 +262,10 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      return e.id==="sakura"?e.movement.draw(ctx,{...a,x,y}):e.movement.draw(ctx,a.frame,a.child,x,y,a.facing);
    }
    if(guard?.draw(ctx,a,x,y)||groundU?.drawActor(ctx,a,x,y))return true;
+   if(waterfall&&a.pose==="jump"){
+     const p=resources.p1.jump,c=findOriginalJumpCell(p,"ichigo",a.frame,a.active==="suigetsu-fall"?a.childFrame:a.active==="suigetsu-land"?0:a.child);if(!c)return false;
+     ctx.save();ctx.translate(x,y);ctx.scale(a.facing,1);ctx.drawImage(p.images.ichigo,c.sx,c.sy,c.sw,c.sh,c.x,c.y,c.width,c.height);ctx.restore();return true;
+   }
    const p=resources.p1,attack=a.pose==="attack",chain=attack&&a.actionLabel==="砍2",hurt=a.pose==="hurt";
    const cel=chain?findOriginalSecondJCell(p.chain,"ichigo",a.frame):attack?findOriginalFirstJCell(p.basic,"ichigo","attack",a.frame):hurt?findOriginalLocal2pCell(p.reciprocal,"ichigo","hurt",a.frame):
      findOriginalWalkCell(p.walk,"ichigo",a.pose==="walk"?"walk":"stand",a.pose==="walk"?a.frame:a.child);
@@ -243,7 +279,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      const next=resolveStagePosition(advanceStockWalkPosition(v),{stage,camera:{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect}});
      return v.alive&&["idle","walk"].includes(v.pose)&&!v.strike&&!v.hurt&&!v.inAir&&!v.isTouchSide&&
        v.actionState===0&&!v.vec2X&&v.vecY===0&&!next.isTouchSide&&!next.inAir&&
-       (forest?v.platformContact&&v.platformContact===a.platformContact&&next.platformContact===v.platformContact:next.isTouchBottom);
+       (waterfall?readArcadeWaterfallSurface(v,resources.map)&&readArcadeWaterfallSurface(v,resources.map)===readArcadeWaterfallSurface(next,resources.map):forest?v.platformContact&&v.platformContact===a.platformContact&&next.platformContact===v.platformContact:next.isTouchBottom);
    };
    if(a.pose!=="walk"&&b.pose!=="walk"||!clear(a)||!clear(b))return false;
    const aa=body(advanceStockWalkPosition(a)),bb=body(advanceStockWalkPosition(b));
@@ -251,22 +287,26 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
  }
  let lastRound=1;
  return f({step(keys,world){if(reason||closed)return;const prev=battle,round=result?.beforeWorld(world,battle);
-   dash?.advance(world.animation,battle.p2);guard?.tick(world.animation);enemyGuard?.tick(world.animation);groundU?.stepShine(world.animation);
-   if(clock.snapshot().round!==lastRound){if(shikamaru){shikamaru.dispose();shikamaru=createArcadeShikamaruHost({resources,receipts});}dash?.clear();guard?.reset();enemyGuard?.reset();groundU?.clear();lastRound=clock.snapshot().round;moveFrame=0;defense=false;command=f({action:"idle",left:false,right:false});}
-   const lane=shikamaru?.beginWall({controlsEnabled:battle.phase==="battle"&&!round?.starting,effectAnimation:world.animation});
+   jumpFx?.advanceEffectClock(world.animation);dash?.advance(world.animation,battle.p2);guard?.tick(world.animation);enemyGuard?.tick(world.animation);groundU?.stepShine(world.animation);
+   if(clock.snapshot().round!==lastRound){jumpFx?.clear();if(shikamaru){shikamaru.dispose();shikamaru=createArcadeShikamaruHost({resources,receipts});}if(suigetsu){suigetsu.dispose();suigetsu=createArcadeSuigetsuHost({resources,receipts,clock});}dash?.clear();guard?.reset();enemyGuard?.reset();groundU?.clear();lastRound=clock.snapshot().round;moveFrame=0;defense=false;command=f({action:"idle",left:false,right:false});}
+   const lane=(shikamaru??suigetsu)?.beginWall({controlsEnabled:battle.phase==="battle"&&!round?.starting,effectAnimation:world.animation});
    const actorStep=(a,b,key,t)=>lane&&a.slot==="p2"?lane.afterOwner(stepActor(lane.beforeOwner(a),b,key,t),t.animation):stepActor(a,b,key,t);
    const beforeContacts=lane?(pair,t)=>lane.beforeContacts(pair,t):undefined;
    const pairContacts=(a,b,t)=>{const pair=resolveContacts(a,b,t);return lane?lane.afterContacts({...pair,contacts:pair.contacts??[]},t):pair;};
-   battle=stepLocalDuel(battle,[keys,{}],{stepActor:actorStep,pushBodies,resolveContacts:pairContacts,beforeContacts,pauseWorld:lane?.pauseWorld===true,stepGroundProjectiles(_,rendered,pushed,pair,t){
+   battle=stepLocalDuel(battle,[keys,{}],{stepActor:actorStep,pushBodies,resolveContacts:pairContacts,beforeContacts,pauseWorld:lane?.pauseWorld===true,...(suigetsu?{speedPlus:lane.speedPlus,cameraTween:lane.cameraTween}:{}),stepGroundProjectiles(_,rendered,pushed,pair,t){
      if(!groundU||reason||t.suppressContacts)return null;
      const contact=groundU.advance(pushed.p2,body(pushed.p2),pair,t,clock.snapshot().round);
      if(contact?.boundary){reason="ichigo-ground-u-contact";return null;}
      if(contact?.row){record(contacts,contact.row,48);score+=(80+(contact.row.kind==="ko"?(contact.pair.p1.hp===contact.pair.p1.hpMax?20000:3000):0))*(m.keyMode===0?1:.8);}
      return contact?.pair??null;
    },continueOrdinaryTimeout:ordinaryTimeoutCohort,starting:round?.starting===true});
+   if(jumpFx&&battle.tick>prev.tick){
+   const actor=a=>({...a,move:a.jumpTrack?.evidence?.tick===battle.outerTick?{evidence:{...a.jumpTrack.evidence,tick:battle.tick}}:null});
+   jumpFx.observe({...battle,p1:actor(battle.p1),p2:actor(battle.p2)},prev);
+   }
    const assistEvidence=lane?.finish();if(assistEvidence){
-     shikamaruMedia.consume(assistEvidence);
-     for(const e of assistEvidence.events)if(["unsupported-spawn","unsupported-contact"].includes(e.type))reason="shikamaru-"+e.reason;
+     if(shikamaruMedia)shikamaruMedia.consume(assistEvidence);if(suigetsuMedia)suigetsuMedia.consume(assistEvidence,{animation:world.animation,worldRan:battle.tick>prev.tick});
+     for(const e of assistEvidence.events)if(["unsupported-spawn","unsupported-contact"].includes(e.type))reason=(suigetsu?"suigetsu-":"shikamaru-")+e.reason;
      for(const hit of assistEvidence.contacts)record(contacts,{round:clock.snapshot().round,tick:battle.outerTick,kind:"assist",...hit},48);
    }
    const hit=battle.contacts[0];for(let i=0;i<2;i++)fx[i].advance({animation:world.animation,contact:!["block","guard-break"].includes(hit?.kind)&&hit?.hitType!==5&&hit?.attacker===(i?"p2":"p1")?hit:null});
@@ -277,8 +317,8 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
    }
    if(result)battle=result.afterWorld(battle,world,battle.tick>prev.tick,prev);
  },claim:()=>result?.claimArcadeSeries(),state:()=>battle,opponentArea:()=>body(battle.p2),camera:()=>result?.camera()??battle.camera,
- draw(ctx){dash?.drawShadows(ctx);for(const [i,a] of [battle.p1,battle.p2].entries())if(!drawActor(ctx,result?result.drawable(a,i,v=>v):a))throw Error("Candidate frame unavailable");if(shikamaru)shikamaruMedia.draw(ctx,shikamaru.read().state);groundU?.drawShots(ctx);groundU?.drawEffects(ctx);guard?.drawFx(ctx);enemyGuard?.drawFx(ctx);dash?.drawDust(ctx);for(const a of fx)a.draw(ctx);ko?.drawWorld(ctx);},
- shakeY:()=>((groundU?.shakeY()??0)+(ko?.witness()?.source==="arcade-getsuga-fatal"?ko.shiftY():0)),shakeX:()=>((guard?.shiftX()??0)+(ko?.witness()?.source==="arcade-getsuga-fatal"?ko.shiftX():0)),beforeHud(ctx){if(shikamaru)shikamaruMedia.drawShines(ctx,shikamaru.read().state);groundU?.drawShine(ctx);ko?.drawShine(ctx);result?.paintCards();},afterHud(ctx){ko?.drawCard(ctx);result?.paintWinMarks();},overlay:()=>result?.paintOverlay(),
- unlock:event=>shikamaruMedia?.unlock(event),read:()=>f({id:e.id,tick:battle.outerTick,round:clock.snapshot().round,phase:battle.phase,settle:result?.read()??null,score,reason,p1:compact(battle.p1),p2:compact(battle.p2),time:clock.snapshot().displayTime,
-   shikamaru:shikamaru?.read()??null,guard:guard?.read()??null,enemyGuard:enemyGuard?.read()??null,groundU:groundU?.read()??null,dash:dash?.read()??null,contacts:[...contacts],steps:[...steps],decisions:[...decisions],effects:fx.map(x=>x.witness()),freeze:battle.freeze}),reason:()=>reason,dispose(){closed=true;shikamaru?.dispose();shikamaruMedia?.dispose();foot.dispose();ko?.reset();koPack.audio.destroy();resultPack.dispose();}});
+ draw(ctx){dash?.drawShadows(ctx);for(const [i,a] of [battle.p1,battle.p2].entries())if(!drawActor(ctx,result?result.drawable(a,i,v=>v):a))throw Error("Candidate frame unavailable");if(shikamaru)shikamaruMedia.draw(ctx,shikamaru.read().state);if(suigetsu)suigetsuMedia.draw(ctx,suigetsu.read().state);jumpFx?.draw(ctx);groundU?.drawShots(ctx);groundU?.drawEffects(ctx);guard?.drawFx(ctx);enemyGuard?.drawFx(ctx);dash?.drawDust(ctx);for(const a of fx)a.draw(ctx);ko?.drawWorld(ctx);},
+ shakeY:()=>((suigetsuMedia?.shiftY()??0)+(groundU?.shakeY()??0)+(ko?.witness()?.source==="arcade-getsuga-fatal"?ko.shiftY():0)),shakeX:()=>((guard?.shiftX()??0)+(ko?.witness()?.source==="arcade-getsuga-fatal"?ko.shiftX():0)),beforeHud(ctx){if(shikamaru)shikamaruMedia.drawShines(ctx,shikamaru.read().state);suigetsuMedia?.drawShines(ctx);groundU?.drawShine(ctx);ko?.drawShine(ctx);result?.paintCards();},afterHud(ctx){ko?.drawCard(ctx);result?.paintWinMarks();},overlay:()=>result?.paintOverlay(),
+ unlock(event){shikamaruMedia?.unlock(event);suigetsuMedia?.unlock(event);},read:()=>f({id:e.id,tick:battle.outerTick,round:clock.snapshot().round,phase:battle.phase,settle:result?.read()??null,score,reason,p1:compact(battle.p1),p2:compact(battle.p2),time:clock.snapshot().displayTime,
+   shikamaru:shikamaru?.read()??null,...(waterfall?{suigetsu:suigetsu?.read(),suigetsuEffects:suigetsuMedia?.witness()}:{}),...(waterfall?{jumpFx:jumpFx.read(),jumpEvents:[...jumpEvents],jump:[battle.p1.jumpTrack?.evidence??null,battle.p2.jumpTrack?.evidence??null]}:{}),guard:guard?.read()??null,enemyGuard:enemyGuard?.read()??null,groundU:groundU?.read()??null,dash:dash?.read()??null,contacts:[...contacts],steps:[...steps],decisions:[...decisions],effects:fx.map(x=>x.witness()),freeze:battle.freeze}),reason:()=>reason,dispose(){closed=true;jumpFx?.clear();shikamaru?.dispose();shikamaruMedia?.dispose();suigetsu?.dispose();suigetsuMedia?.dispose();foot.dispose();ko?.reset();koPack.audio.destroy();resultPack.dispose();}});
 }

@@ -18,7 +18,7 @@ try{
   AudioBufferSourceNode.prototype.stop=function(...a){if(this.loop)window.arcSound.push(["stop",this.buffer.sampleRate,this.buffer.length]);return stop.apply(this,a);};
  });
  if(process.env.BVN_ARCADE_NEXT_DRAW!=null)await c.addInitScript(draws=>{const random=Math.random;let i=0;Math.random=()=>Error().stack.includes("advanceStockArcadeStage")&&Error().stack.includes("initSingle")?draws[Math.min(i++,draws.length-1)]:random();},
-   [Number(process.env.BVN_ARCADE_NEXT_DRAW),Number(process.env.BVN_ARCADE_THIRD_DRAW??process.env.BVN_ARCADE_NEXT_DRAW)]);
+   [Number(process.env.BVN_ARCADE_NEXT_DRAW),Number(process.env.BVN_ARCADE_THIRD_DRAW??process.env.BVN_ARCADE_NEXT_DRAW),Number(process.env.BVN_ARCADE_FOURTH_DRAW??process.env.BVN_ARCADE_THIRD_DRAW??process.env.BVN_ARCADE_NEXT_DRAW)]);
  if(["p1","cpu","dash","direction-j","walk-time","j-chain","ground-u","ground-u-ko","j-u","walk-u","guard","guard-break","cpu-guard"].includes(process.env.BVN_FOREST_TRIAL))await c.addInitScript(kind=>{const prev=Math.random;let force=kind==="dash",gtick=-1,roll=0;Math.random=()=>{if(!Error().stack.includes("sampleArcadeForestNeutral"))return prev();if(force){force=false;return 0;}
    const g=window.bvnStockForestIntro?.ground;
    if(kind==="cpu-guard"&&g?.p1.pose==="attack"&&g.p2.pose==="idle"&&!g.contacts.length){
@@ -35,9 +35,75 @@ try{
    }
    return .95;
  };},process.env.BVN_ROOFTOP_TRIAL);
+ if(process.env.BVN_WATERFALL_TRIAL||process.env.BVN_ROOFTOP_TRIAL==="series")await c.addInitScript(kind=>{const prev=Math.random;let tick=-1,roll=0;Math.random=()=>{
+   if(!Error().stack.includes("sampleArcadeWaterfallNeutral"))return prev();
+   const g=window.bvnStockWaterfallIntro?.ground;
+   if(kind==="cpu"&&g&&g.p1.y===571&&g.p2.y===571&&["idle","walk"].includes(g.p2.pose)&&Math.abs(g.p1.x-g.p2.x)<90){
+     if(tick!==g.tick){tick=g.tick;roll=0;}return ++roll===2?.04:.95;
+   }
+   return .95;
+ };},process.env.BVN_WATERFALL_TRIAL??"intro");
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,a:window.bvnStockArcadeEvidence,s:window.bvnCharacterSelectEvidence,notice:document.querySelector("#asset-status").textContent}));
  async function wait(f,why){for(let i=0;i<1000;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(f(w))return w;await p.clock.runFor(20);await sleep(3);}const w=await read();throw Error(why+" "+JSON.stringify({t:w.t?.phase,a:w.a,s:w.s?.phase,notice:w.notice}));}
  const tap=async(x,y)=>{const r=await p.locator("#duel").boundingBox();await p.touchscreen.tap(r.x+x*r.width/800,r.y+y*r.height/600);};const mid=z=>tap(z.x+z.width/2,z.y+z.height/2);
+ async function waterfall(score){
+  let w=await wait(r=>["waterfall-active","waterfall-combat-boundary","fourth-round-open-boundary","next-stage-boundary"].includes(r.a.phase),"real fourth waterfall opening");
+  const a=w.a,s=await p.evaluate(()=>window.bvnStockWaterfallIntro),m=a.mission,id=m.p2.fighter;
+  assert.equal(a.phase,"waterfall-active",JSON.stringify(a));assert.equal(m.index,3);assert.equal(m.score,score+4000);
+  assert.equal(m.map,"pubu");assert.deepEqual(m.enemyPool,["sasuke_xz","karin","juggo"]);assert.equal(m.p2.assister,"suigetsu");
+  if(process.env.BVN_ARCADE_FOURTH_DRAW!=null)assert.equal(id,m.enemyPool[Math.floor(Number(process.env.BVN_ARCADE_FOURTH_DRAW)*3)]);
+  assert.deepEqual(a.winner.loading.panels,["ichigo","kon",id,"suigetsu"]);assert.equal(a.winner.loading.completed,6);assert.equal(a.loaded.floorCount,11);
+  assert(s.hud&&s.opening&&s.finished&&s.playable);assert.equal(s.id,id);assert.equal(s.map,"pubu");assert.equal(s.index,3);
+  assert.deepEqual(s.cast.map(v=>[v.x,v.y,v.hp]),[[366.1,478.75,500],[637.1,469.75,500]]);
+  const defs={sasuke_xz:[1403,1446,[1415],[181,182],20],karin:[1076,1135,[1080,1110],[167,168],20],juggo:[1170,1239,[1172],[121,122],40]}[id];
+  assert.deepEqual(s.events.filter(e=>e.type==="actor-intro").map(e=>[e.id,e.startFrame,e.idleFrame]),[["ichigo",861,922],[id,defs[0],defs[1]]]);
+  assert.deepEqual(s.events.filter(e=>e.type==="intro-sound").map(e=>e.frame),[871,...defs[2]]);
+  const trial=process.env.BVN_WATERFALL_TRIAL??"intro",readGround=()=>p.evaluate(()=>window.bvnStockWaterfallIntro.ground);
+  if(trial==="intro"){console.log(JSON.stringify({waterfall:id,opening:s.events,loading:a.winner.loading}));return;}
+  const moved=new Set(),assistRounds=new Set(),landings=new Map(),frames=[new Set(),new Set()],fx=new Set();let held=null,j=false,g,gotBottom=false;
+  async function direction(next){if(held===next)return;if(held)await p.keyboard.up(held);held=next;if(held)await p.keyboard.down(held);}
+  async function attack(next){if(j===next)return;j=next;await p.keyboard[next?"down":"up"]("j");}
+  for(let k=0;k<6000;k++){
+   w=await read();g=await readGround();
+   if(g.reason)throw Error("waterfall boundary "+JSON.stringify({reason:g.reason,p1:g.p1,p2:g.p2,jump:g.jump,ai:g.decisions,contacts:g.contacts}));
+   for(const [n,v] of [g.p1,g.p2].entries()){
+    frames[n].add(v.frame);if(v.pose==="jump")moved.add(n+1);
+    const e=g.jump?.[n];if(e?.event==="land")landings.set(n+":"+e.tick,[n+1,e.x,e.y,e.frame]);
+   }
+   for(const e of g.jumpEvents??[])if(e.event==="land")landings.set((e.seat-1)+":"+e.tick,[e.seat,e.x,e.y,e.frame]);
+   for(const e of g.jumpFx??[])fx.add(e.key);
+   if(g.suigetsu?.decision){assert.equal(g.suigetsu.decision.assist,false);assert.equal(g.p2.fzqi,100);assert.equal(g.suigetsu.state.actor,null);assistRounds.add(g.round);}
+   if(trial==="series"&&w.a.phase==="winner")break;
+   if(g.contacts.length>=2&&trial!=="series"&&!["hurt","j1","attack"].includes(g.p1.pose)&&!["hurt","j1","attack"].includes(g.p2.pose))break;
+   if(g.phase==="battle"&&g.round){
+    if(g.p1.y!==571||g.p1.x<575&&!gotBottom){await attack(false);await direction("d");}
+    else{
+      gotBottom=true;
+      const dx=g.p2.x-g.p1.x,neutral=["idle","walk"].includes(g.p1.pose)&&["idle","walk"].includes(g.p2.pose);
+      const moveEnemy=g.p2.y!==571&&g.p1.x<640;
+      const pursue=neutral&&g.p2.y===571&&Math.abs(dx)>40;
+      await direction(moveEnemy?"d":pursue?(dx>0?"d":"a"):null);
+      const hit=trial!=="cpu"&&g.p2.y===571&&g.p1.pose==="idle"&&g.p2.pose==="idle"&&Math.abs(dx)<=45&&g.p1.facing===(dx>=0?1:-1)&&!held;
+      await attack(hit);
+    }
+   }else{gotBottom=false;await direction(null);await attack(false);}
+   await p.clock.runFor(g.phase==="battle"?34:166);
+  }
+  await direction(null);await attack(false);
+  assert.deepEqual([...moved].sort(),[1,2]);assert([...landings.values()].some(r=>r[0]===1&&r[2]===571));assert([...landings.values()].some(r=>r[0]===2&&r[2]===571));assert(fx.has("land"));assert(assistRounds.has(1));
+  console.log(JSON.stringify({waterfall:id,trial,score:g.score,hits:g.contacts,frames:frames.map(x=>[...x]),landings:[...landings.values()],fx:[...fx],assistRounds:[...assistRounds],p1:g.p1,p2:g.p2,receipt:w.a.series,decision:g.suigetsu?.decision}));
+  if(trial==="series"){
+    assert.equal(w.a.phase,"winner");assert.deepEqual([w.a.series.winner,w.a.series.p1Wins],[1,2]);assert.equal(w.a.series.cause,"ko");
+    await wait(r=>r.a.winner?.frame===92,"waterfall victory F92");await tap(398,550);
+    const next=await wait(r=>r.a.phase==="next-stage-boundary","source fifth-stage boundary");
+    assert.equal(next.a.mission.index,4);assert.equal(next.a.winner.loading.completed,0);assert.equal(next.a.winner.loading.reason,"arcade-fifth-stage-not-ported");
+  }else{
+    const side=trial==="cpu"?"p2":"p1",loss=trial==="cpu"?defs[4]:40;
+    assert(g.contacts.length>=2&&g.contacts.every(h=>h.attacker===side));
+    assert.equal(g[side==="p1"?"p2":"p1"].hp,500-loss*g.contacts.length);assert(g.contacts.every(h=>(side==="p1"?[131,132]:defs[3]).includes(h.frame)));
+  }
+  if(process.env.BVN_WATERFALL_SHOT)await p.screenshot({path:process.env.BVN_WATERFALL_SHOT});
+ }
  async function rooftop(score){
   let w=await wait(r=>["rooftop-active","rooftop-combat-boundary","third-round-open-boundary","next-stage-boundary"].includes(r.a.phase),"real third rooftop opening");
   const a=w.a,s=await p.evaluate(()=>window.bvnStockRooftopIntro),m=a.mission,id=m.p2.fighter;
@@ -81,9 +147,7 @@ try{
   if(trial==="series"){
     assert.equal(w.a.phase,"winner");assert.deepEqual([w.a.series.winner,w.a.series.p1Wins],[1,2]);assert.equal(w.a.series.cause,"ko");assert.deepEqual([...new Set(g.contacts.map(h=>h.round))],[1,2]);
     await wait(r=>r.a.winner?.frame===92,"rooftop victory F92");await tap(398,550);
-    const next=await wait(r=>r.a.phase==="next-stage-boundary","source fourth stage boundary");
-    assert.equal(next.a.mission.index,3);assert.equal(next.a.winner.loading.completed,0);
-    assert.equal(next.a.winner.loading.reason,"arcade-fourth-stage-not-ported");assert(next.notice.includes("第四关"));console.log(JSON.stringify({rooftopWin:w.a.series,score:g.score,nextStage:next.a.mission,loading:next.a.winner.loading}));
+    await waterfall(g.score);
   }else if(trial==="dash"){
     const def={gaara:[26,28,35,40],temari:[27,32,38,43],killerbee:[24,24,27,35]}[id];
     assert(g.dash.events.some(e=>e.type===(def[0]===def[1]?"dash-launch":"dash-effect")&&e.frame===def[0]));
