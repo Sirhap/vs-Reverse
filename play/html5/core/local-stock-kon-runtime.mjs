@@ -22,7 +22,7 @@ function staysOnLeftRoof(owner,summon){
 }
 
 /** Private first-form P1 Kon trial, not permanent assist selection/rematch. */
-export function createLocalStockKonRuntime(actorPack,audioPack,effectPack=null,{guard=false,power=false,buffPack=null,getSfxGain,leftRoof=false}={}){
+export function createLocalStockKonRuntime(actorPack,audioPack,effectPack=null,{guard=false,power=false,buffPack=null,getSfxGain,leftRoof=false,independent=false}={}){
   if(!isVerifiedOriginalKonActor(actorPack)||!isVerifiedOriginalKonAudio(audioPack))
     throw new TypeError("Original Kon resources must be admitted together");
   if(effectPack&&!isVerifiedOriginalKonEffects(effectPack))throw new TypeError("Original Kon effect pack required");
@@ -64,7 +64,7 @@ export function createLocalStockKonRuntime(actorPack,audioPack,effectPack=null,{
       owner.actionState===0&&owner.grounded&&state.p2.id==="naruto"&&
       !keys.up&&!keys.down&&!keys.attack&&!keys.jump&&!state.contacts?.length;
     const ground=owner.y===XIANSHI_STAGE.playerBottom;
-    if(!kon?.active&&fzqi>=100&&keys.assist&&ready&&(ground||leftRoof)){
+    if((independent||!kon?.active)&&fzqi>=100&&keys.assist&&ready&&(ground||leftRoof)){
       const summon=createStockKonAssist({ownerId:"p1",x:owner.x,y:owner.y,direct:owner.facing});
       if(!ground&&!staysOnLeftRoof(owner,summon))return;
       fzqi=0;
@@ -84,7 +84,7 @@ export function createLocalStockKonRuntime(actorPack,audioPack,effectPack=null,{
     const owner=state.p1;
     // Keep other attacks independent: only this Kon may continue its own
     // grounded, nonlethal hurt sequence on the verified left roof.
-    if(state.contacts.length||!kon?.active||kon.cinematic){roofHurt=null;return state;}
+    if((independent?state.contacts.some(c=>c.target==="p2"):state.contacts.length)||!kon?.active||kon.cinematic){roofHurt=null;return state;}
     const rooftop=leftRoof&&kon.y===roof.y&&onLeftRoof(state.p2);
     const sameHurt=rooftop&&roofHurt===before.p2;
     roofHurt=sameHurt&&state.p2.active==="hurt"?state.p2:null;
@@ -102,7 +102,7 @@ export function createLocalStockKonRuntime(actorPack,audioPack,effectPack=null,{
     lastHit=hit;
     return {...state,p1:{...owner,qi:addQi(owner,hit.ownerQiDelta)},
       p2:defender,
-      freeze:hit.freeze,contacts:Object.freeze([hit])};
+      freeze:hit.freeze,contacts:Object.freeze([...state.contacts,hit])};
   }
   return Object.freeze({beforeWorld,afterWorld,unlock:audio.unlock,
     beforeContacts:power?(pair,world,keys)=>{

@@ -106,6 +106,8 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   const lifecycle=new AbortController();
   const controls=play?.controls;
   const assistants=play?.assistants??null;
+  const independentAssists=assistants?.independent===true;
+  let independentOrder=[];
   const ichigoGuard=initialCpu&&play?.ichigoGuard===true;
   const groundU=initialCpu?play?.ichigoGroundU:null;
   const zhao3=initialCpu?play?.narutoZhao3:null;
@@ -300,18 +302,34 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
       }
       const keys=initialCpu||initialArcade?[human[0],cpu.next({enabled:cpuEnabled&&(!cpuController||battle.freeze<=1),round:battle.clock.snapshot().round})]:human;
       const kon=assistants?.konRuntime,garra=assistants?.garraRuntime;
-      const shared=assistants?pollStockSharedAssistBeforeWorld(assistants,world,battle):null;
+      const lanes=[kon,garra];
+      const order=[...independentOrder,...[1,2].filter(seat=>!independentOrder.includes(seat))];
+      const shared=independentAssists?(()=>{
+        const registered=order.filter(seat=>lanes[seat-1].beforeWorld(world,battle));
+        return {registered,pauseWorld:registered.length>0};
+      })():assistants?pollStockSharedAssistBeforeWorld(assistants,world,battle):null;
       const allowNewAssist=battle.phase==="battle"&&roundStart?.starting!==true;
       const assistKey=key=>allowNewAssist||!key.assist?key:{...key,assist:false};
-      const p1=shared?gateStockSharedAssistInput(shared.wall,{seat:1,input:assistKey(keys[0])}):keys[0];
+      const p1=shared&&!independentAssists?gateStockSharedAssistInput(shared.wall,{seat:1,input:assistKey(keys[0])}):assistKey(keys[0]);
+      const p2=assistKey(keys[1]);
       battle=stepLocalDuel(battle,keys,{...activeHandlers,starting:roundStart?.starting===true,pauseWorld:shared?.pauseWorld??false,
-        beforeContacts:kon?.beforeContacts?(pair,c)=>kon.beforeContacts(pair,c,p1):null});
-      if(kon){
-        battle=kon.afterWorld(previous,battle,p1,true,keys[1]);
-      }
-      if(garra){
-        const p2=gateStockSharedAssistInput(shared.wall,{seat:2,input:assistKey(keys[1]),peerNow:kon?.witness()});
-        battle=garra.afterWorld(previous,battle,p2,true);
+        beforeContacts:independentAssists?(pair,c)=>{
+          // GameMainLogicCtrler renders both sides' appended assistants before the hit pass.
+          const keysBySeat=[p1,p2],receipts=[];
+          for(const seat of order)receipts[seat-1]=lanes[seat-1].beforeContacts(pair,c,keysBySeat[seat-1]);
+          independentOrder=order.filter(seat=>lanes[seat-1].witness().visible);
+          return {...receipts[0],suppressContacts:receipts.some(r=>r.suppressContacts)};
+        }:kon?.beforeContacts?(pair,c)=>kon.beforeContacts(pair,c,p1):null});
+      if(independentAssists){
+        // Team 1 Fighter vs team 2's child precedes team 1 Kon vs team 2 Fighter.
+        // No later hit may reopen a cinematics-suppressed contact pass.
+        if(!kon.witness().paused&&!garra.witness().paused){
+          battle=garra.afterWorld(previous,battle,p2,true);
+          battle=kon.afterWorld(previous,battle,p1,true,keys[1]);
+        }
+      }else{
+        if(kon)battle=kon.afterWorld(previous,battle,p1,true,keys[1]);
+        if(garra)battle=garra.afterWorld(previous,battle,gateStockSharedAssistInput(shared.wall,{seat:2,input:p2,peerNow:kon?.witness()}),true);
       }
       if(initialCpu||initialArcade){
         const assist=zhao3||groundU?.guardContact&&battle.p1.active==="ground-u"?kon?.witness():null;
@@ -350,7 +368,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
           if(h.kind==="ko")arcadeScore+=(battle.p1.hp===battle.p1.hpMax?20000:3000)*rate;}
       }
       if(play.result)battle=play.result.afterWorld(battle,world,battle.tick>previous.tick,previous);
-      if(garra&&previous.phase==="battle"&&battle.phase!=="battle")garra.clearActor();
+      if(garra&&previous.phase==="battle"&&battle.phase!=="battle"){garra.clearActor();if(independentAssists){kon.clearActor();independentOrder=[];}}
       updateGauges(world);
       const result=play.result?.read();
       const witness=(a,k)=>Object.freeze({id:a.id,x:a.x,y:a.y,facing:a.facing,hp:a.hp,frame:a.frame,pose:a.pose,actionState:a.actionState,inAir:a.inAir===true,alive:a.alive!==false,
@@ -444,7 +462,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   publishStockEvidenceGeneration(window,"bvnLocalDuelEvidence",()=>Object.freeze({
     scope:initialArcade?"stock-mode20-naruto-first-stage":postLocalSeries?"stock-mode21-post-series-fight":initialCpu?(cpuBout===1?"stock-mode22-initial-fight":"stock-mode22-post-series-fight"):initialLocal?"stock-mode21-initial-fight":"stock-rematch-intro",bout:initialCpu?cpuBout:postLocalSeries?2:initial?1:completedSeriesExit?3:2,mode,scene:resources.map.scene,musicStarted,playableRematch:activeFight,rows,...(initialArcade?{score:arcadeScore}:{}),
     intro:script.readStockFirstRoundIntro(intro),openingPaint,transPaint,resultPaint,
-    sequentialAssists:!!(assistants?.konRuntime&&assistants?.garraRuntime),returnedToSelect,
+    sequentialAssists:!!(assistants?.konRuntime&&assistants?.garraRuntime)&&!independentAssists,independentAssists,returnedToSelect,
     ...(pauseController?{returnedToTitle,pause:Object.freeze({open:pauseOpen,focus:menu?.state.focus??null,
       menuTick:menu?.state.tick??0,paint:pausePaint,confirm:confirmPaint,titleConfirmOpen:menu?.state.titleConfirmVisible===true,
       moveListOpen:menu?.state.moveListVisible===true})}:{}),

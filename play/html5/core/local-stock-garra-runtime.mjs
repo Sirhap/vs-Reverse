@@ -5,7 +5,7 @@ import {createStockGarraAssist,advanceStockGarraAssist,createStockGarraDetached,
 import {resolveStockGarraStandingContact} from "./stock-garra-assist-contact.mjs";
 import {applyLocalStockHurt} from "./local-duel-actors.mjs";
 
-export function createLocalStockGarraRuntime({art,audioPack,hitAudio,visual,getSfxGain}){
+export function createLocalStockGarraRuntime({art,audioPack,hitAudio,visual,getSfxGain,independent=false}){
   if(!isVerifiedOriginalGarraAssist(art)||!isVerifiedOriginalGarraAudio(audioPack)||
     typeof hitAudio?.playHit!=="function"||typeof visual?.read!=="function")throw new TypeError("Original Garra resources required");
   const audio=createStockGarraAudio(audioPack,{getSfxGain});
@@ -36,11 +36,10 @@ export function createLocalStockGarraRuntime({art,audioPack,hitAudio,visual,getS
     }
     return !!garra?.cinematic;
   }
-  function afterWorld(before,state,keys,actionEnabled){
-    if(state.tick===before.tick||state.phase!=="battle")return state;
+  function driveWorld(state,keys,actionEnabled){
     const owner=state.p2;
     const ready=actionEnabled&&owner.id==="naruto"&&owner.alive&&owner.active==="move"&&owner.actionState===0&&
-      owner.grounded&&owner.y===570&&state.p1.id==="ichigo"&&!keys.up&&!keys.down&&!keys.attack&&!keys.jump&&!state.contacts.length;
+      owner.grounded&&owner.y===570&&state.p1.id==="ichigo"&&!keys.up&&!keys.down&&!keys.attack&&!keys.jump&&!state.contacts?.length;
     if(!garra?.active&&fzqi>=100&&keys.assist&&ready){
       fzqi=0;
       events.push(Object.freeze({type:"garra-summon",fzqiBefore:100,fzqiAfter:0,owner:"p2"}));
@@ -50,7 +49,11 @@ export function createLocalStockGarraRuntime({art,audioPack,hitAudio,visual,getS
     if(garra?.active&&!garra.cinematic&&state.animation)
       consume(advanceStockGarraAssist(garra,{source:"world",animation:true,target:state.p1}),state.p1);
     if(child?.active&&state.animation&&!garra?.cinematic)child=advanceStockGarraDetached(child,{animation:true});
-    if(state.contacts.length||garra?.cinematic)return state;
+  }
+  function afterWorld(before,state,keys,actionEnabled){
+    if(state.tick===before.tick||state.phase!=="battle")return state;
+    if(!independent)driveWorld(state,keys,actionEnabled);
+    if((independent?state.contacts.some(c=>c.target==="p1"):state.contacts.length)||garra?.cinematic)return state;
     const realHit=resolveStockGarraStandingContact(child,state.p1,{animation:state.animation});
     if(!realHit)return state;
     hit=realHit;
@@ -59,7 +62,7 @@ export function createLocalStockGarraRuntime({art,audioPack,hitAudio,visual,getS
     shake={power:6,dir:1,age:0};
     const qi=(a,n)=>Math.min(300,(a.qi??0)+n);
     return {...state,p1:{...applyLocalStockHurt(state.p1,hit),qi:qi(state.p1,hit.targetQiDelta)},
-      p2:{...owner,qi:qi(owner,hit.ownerQiDelta)},freeze:hit.freeze,contacts:Object.freeze([hit])};
+      p2:{...state.p2,qi:qi(state.p2,hit.ownerQiDelta)},freeze:hit.freeze,contacts:Object.freeze([...state.contacts,hit])};
   }
   function draw(world){
     for(const [kind,s] of [["actor",garra],["attacker",child]])if(s?.visible){
@@ -83,6 +86,7 @@ export function createLocalStockGarraRuntime({art,audioPack,hitAudio,visual,getS
     }
   }
   return Object.freeze({beforeWorld,afterWorld,draw,
+    beforeContacts:independent?(pair,world,keys)=>{driveWorld({...pair,animation:world.animation},keys,world.actionEnabled);return {suppressContacts:!!garra?.cinematic};}:null,
     unlock(){audio.unlock();hitAudio.unlock();},
     drawShines(ctx){
       for(const s of shines){ctx.save();try{

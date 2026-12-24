@@ -12,11 +12,12 @@ if(home){assert(!url.search&&!url.hash);}else{
 }
 const naruto=process.env.BVN_NARUTO_ENTRY==="1",badNaruto=naruto&&process.env.BVN_NARUTO_BAD==="1";
 if(naruto)assert(home);
+const multiRun=process.env.BVN_LOCAL_MULTI==="1";
 const garraRun=process.env.BVN_LOCAL_GARRA==="1",missing=process.env.BVN_GARRA_MISSING;
 const required={actor:"garra-assist/actor.png",child:"garra-assist/attacker.png",audio:"garra-audio/garra-root-43.wav",hit:"garra-hit-audio/garra-type5-hit.wav"};
-if(garraRun||missing)assert(home&&!process.env.BVN_MODE21_KEY_CONFIG&&!process.env.BVN_MODE21_RANDOM);
+if(garraRun||missing||multiRun)assert(home&&!process.env.BVN_MODE21_KEY_CONFIG&&!process.env.BVN_MODE21_RANDOM);
 if(missing)assert(Object.hasOwn(required,missing));
-if(naruto)assert(!garraRun&&!missing);
+if(naruto)assert(!garraRun&&!missing&&!multiRun);
 const keyed=process.env.BVN_MODE21_KEY_CONFIG==="1"?await import("./helpers/mode21-key-config.mjs"):null;
 const randomPair=process.env.BVN_MODE21_RANDOM==="1"?await import("./helpers/mode21-random-seats.mjs"):null;
 if(randomPair)assert(home&&!keyed,"Exercise genuine factory twin cursors on the default homepage");
@@ -31,18 +32,18 @@ async function run(){
   if(missing)await context.route("**/assets/"+required[missing],r=>{blocked++;return r.abort();});
   const p=await context.newPage();
   const portraitRequests=[];p.on("response",r=>{if(r.url().includes("/battle-hud/portrait-naruto.png")&&r.ok())portraitRequests.push(r.url());});
-  if(garraRun||missing)await p.addInitScript(()=>{
+  if(garraRun||missing||multiRun)await p.addInitScript(()=>{
     const cells=[],cues=[],draw=CanvasRenderingContext2D.prototype.drawImage,start=AudioBufferSourceNode.prototype.start;
     CanvasRenderingContext2D.prototype.drawImage=function(image,...a){
       const result=Reflect.apply(draw,this,[image,...a]);
-      if(this.canvas.id==="duel"&&a.length===8&&((image.width===62&&image.height===1513)||(image.width===108&&image.height===802))){
+      if(this.canvas.id==="duel"&&a.length===8&&((image.width===62&&image.height===1513)||(image.width===108&&image.height===802)||(image.width===187&&image.height===1989))){
         const id=[image.width,...a.slice(0,4)].join("/");
         if(!cells.includes(id))cells.push(id);
       }
       return result;
     };
     AudioBufferSourceNode.prototype.start=function(...a){
-      const b=this.buffer,id=b?.numberOfChannels===1?({"22050:8992":10,"11025:13248":8,"22050:11520":27,"11025:4130":53,"11025:9216":6})[b.sampleRate+":"+b.length]:null;
+      const b=this.buffer,id=b?.numberOfChannels===1?({"22050:8992":10,"11025:13248":8,"22050:11520":27,"11025:4130":53,"11025:9216":6,"22050:35210":62,"22050:17952":37})[b.sampleRate+":"+b.length]:null;
       if(id)cues.push([id,this.context.state]);return Reflect.apply(start,this,a);
     };
     Object.defineProperty(window,"__garraProof",{get:()=>({cells:[...cells],cues:cues.slice()})});
@@ -236,9 +237,58 @@ async function run(){
     console.log(JSON.stringify({narutoTouch:true,rising:rising.r.p2.y,slash:slash.r.p2.frame,farHp:settled.r.p1.hp}));
   }
   if(keyed)await keyed.checkOldFightKeys({p,live,readBattle});
+  if(multiRun){
+    assert(await p.locator('#local-duel-controls [data-key="KeyO"]').isVisible());
+    assert(await p.locator('#local-duel-controls [data-key="Numpad6"]').isVisible());
+    // Real source gap for both standing contact lanes.
+    await p.keyboard.down("ArrowLeft");
+    await waitBattle(r=>r.p2.x-r.p1.x<=103,"Move P2 into Kon range");
+    await p.keyboard.up("ArrowLeft");
+    const positioned=await waitBattle(r=>r.p1.frame===1&&r.p2.frame===1&&Math.abs(r.p2.x-r.p1.x-99)<1e-6,"Settle at source gap99");
+    const ev=(r,who,type)=>r[who]?.events?.find(e=>e.type===type);
+    const downBoth=async()=>{await p.keyboard.down("o");await p.keyboard.down("Numpad6");};
+    const upBoth=async()=>{await p.keyboard.up("o");await p.keyboard.up("Numpad6");};
+    await downBoth();
+    const born=await waitBattle(r=>ev(r,"kon","kon-summon")&&ev(r,"garra","garra-summon"),"Both full independent gauges must be accepted on one world wall");
+    await upBoth();
+    assert.equal(born.r.kon.x,positioned.r.p1.x-30);
+    assert.equal(born.r.garra.x,positioned.r.p2.x+30);
+    assert(born.r.kon.fzqi<=.2&&born.r.garra.fzqi<=.2);
+    const konBlack=await waitBattle(r=>r.kon.frame===15&&r.kon.paused,"Kon cinematic");
+    assert(konBlack.r.garra.visible&&konBlack.r.garra.frame<16);
+    const konHold=await waitBattle(r=>r.kon.frame===22,"Kon effect clock did not advance");
+    assert.equal(konHold.r.garra.frame,konBlack.r.garra.frame);
+    const garraBlack=await waitBattle(r=>r.garra.frame===16&&r.garra.paused,"Garra must reach own cinematic after Kon thaws");
+    assert(garraBlack.r.kon.visible&&!garraBlack.r.kon.paused);
+    const garraHold=await waitBattle(r=>r.garra.frame===25,"Garra effect clock did not advance");
+    assert.equal(garraHold.r.kon.frame,garraBlack.r.kon.frame);
+    const sandHit=await waitBattle(r=>r.contacts.some(c=>c.attacker==="garra"&&c.sourceFrame===7),"Garra must actually hit during shared overlap");
+    assert.equal(sandHit.r.p1.hp,950);assert(sandHit.r.kon.visible);
+    if(process.env.BVN_MODE21_FIGHT_SCREENSHOT)await writeFile(process.env.BVN_MODE21_FIGHT_SCREENSHOT,await p.screenshot(),{flag:"wx"});
+    const konHit=await waitBattle(r=>r.contacts.some(c=>c.attacker==="kon"&&c.sourceFrame===63),"Kon must retain independent contact");
+    assert.equal(konHit.r.p2.hp,990);
+    await waitBattle(r=>r.kon.buff?.attackRate===1.3,"Kon owner buff must survive the other assist");
+    await waitBattle(r=>r.garra.frame===84&&!r.garra.visible&&r.kon.visible,"Garra independently removed before Kon");
+    await waitBattle(r=>!r.kon.visible&&!r.garra.visible,"Kon independently returned");
+    const {cells,cues}=await p.evaluate(()=>window.__garraProof);
+    assert(cells.some(c=>c.startsWith("187/"))&&cells.some(c=>c.startsWith("62/"))&&cells.includes("108/1/296/80/93"));
+    assert(cues.some(c=>c[0]===62&&c[1]==="running")&&cues.some(c=>c[0]===27&&c[1]==="running"));
+    await p.clock.runFor(19000);await waitBattle(r=>r.kon.fzqi===100&&r.garra.fzqi===100,"Both original gauges recovered");
+    // Stagger one actor animation: Garra F16 and Kon F15 then register together.
+    await p.keyboard.down("Numpad6");await waitBattle(r=>r.garra.frame===3,"Second Garra F3");await p.keyboard.up("Numpad6");
+    await p.keyboard.down("o");await waitBattle(r=>ev(r,"kon","kon-summon"),"Second Kon while Garra active");await p.keyboard.up("o");
+    const both=await waitBattle(r=>r.kon.paused&&r.garra.paused,"Both cinematics independently registered");
+    assert.deepEqual([both.r.kon.frame,both.r.garra.frame],[15,16]);
+    const firstRelease=await waitBattle(r=>!r.kon.paused&&r.garra.paused&&r.kon.frame===30,"First release cannot resume world");
+    const held=await waitBattle(r=>r.garra.frame===33,"Remaining Garra cinematic");
+    assert.equal(held.r.kon.frame,firstRelease.r.kon.frame);
+    await waitBattle(r=>!r.kon.paused&&!r.garra.paused&&r.garra.frame>=38,"Last registration releases world");
+    assert.deepEqual(errors,[]);
+    console.log(JSON.stringify({mode:21,defaultEntry:true,physicalBoth:true,bothSpend:true,konDamage:10,garraDamage:50,independentExit:true,bothCinematicsRegistered:true,firstReleaseStoppedWorld:true,secondReleaseWorldResumed:true,drawnCells:cells.length}));return;
+  }
   if(garraRun){
     const button=await p.locator('#local-duel-controls [data-key="Numpad6"]').boundingBox();
-    assert(button?.height>0);assert(await p.locator('#local-duel-controls [data-key="KeyO"]').isHidden());
+    assert(button?.height>0);assert(await p.locator('#local-duel-controls [data-key="KeyO"]').isVisible());
     const ev=(r,type)=>r.garra?.events?.find(e=>e.type===type);
     const press=async()=>{
       await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:31,x:Math.round(button.x+button.width/2),y:Math.round(button.y+button.height/2)}]});
