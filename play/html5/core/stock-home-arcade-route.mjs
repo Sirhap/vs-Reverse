@@ -108,7 +108,15 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
           if(!resources){phase="loading-failed";boundary("首关加载未通过校验，未进入战斗。");return;}
           phase="loaded-boundary";loaded=Object.freeze({jobs:receipts.length,spawn:[resources.map.stage.p1pos,resources.map.stage.p2pos],
             floorCount:resources.map.stage.floors.length,hpRate:mission.hpRate,enemyAttackRate:mission.attackRate});
-          if(isStockArcadeBleachFirstStage(mission)){phase="bleach-first-loaded";boundary("斩魂刀冢首关六项原素材已加载；正常登场与战斗尚未接入，未更换对手。");return;}
+          if(isStockArcadeBleachFirstStage(mission)){
+            const host=reselect?repeatBattle:getBattle?.();
+            if(!host){phase="bleach-first-loaded";boundary("斩魂刀冢首关六项原素材已加载；登场组件未就绪，未更换对手。");return;}
+            phase="to-intro";return {...host,open(args){return host.open({...args,life:loadStockFighterLife(()=>globalThis.localStorage),audioContext:post.audioContext,
+              onBuilt(){args.onBuilt();phase="bleach-first-intro";notice("斩魂刀冢首关：鸣人登场。");},
+              onArcadeStageBuilt(fn){releaseBattle=fn;},onArcadeResult,
+              onArcadeRoundOpen(active){phase=active?"bleach-first-active":"bleach-first-round-boundary";if(active)notice("斩魂刀冢首关：A、D 移动，J 普攻；仅已验证动作。");else boundary("斩魂刀冢本关实战尚未接入，未更换对手。");},
+              onArcadeCombatBoundary(reason){phase="bleach-first-combat-boundary";boundary("斩魂刀冢首关：当前源动作尚未接入（"+reason+"），对手未重抽。");}});}};
+          }
           const candidate=isStockArcadeCandidateFirstStage(mission),host=reselect?repeatBattle:getBattle?.();
           if((isContinuedStockForest(mission)||isContinuedStockRooftop(mission)||isContinuedStockWaterfall(mission)||isContinuedStockUchiha(mission)||isContinuedStockHotSprings(mission)||isContinuedStockFiveKage(mission)||isContinuedStockMadara(mission))&&host)return {...host,open:args=>openForest(args,host)};
           if(candidate&&!host){phase="candidate-loaded";boundary("首关角色素材已载入，登场组件未就绪，未进入实战。");return;}

@@ -5,8 +5,11 @@ import {isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
 import {readArcadeNarutoPlayerJ} from "./stock-arcade-naruto-player.mjs";
+import {stepStockWalk,advanceStockWalkPosition} from "./stock-walk.mjs";
+import {resolveStagePosition} from "./xianshi-stage.mjs";
+import {enterUryuuFirstJ,stepUryuuFirstJ,spawnUryuuFirstArrow,stepUryuuFirstArrow} from "./stock-uryuu-first-j.mjs";
 import {stockSecondJIntersection} from "./stock-second-j.mjs";
-const f=Object.freeze,actors=f({uryuu:f({symbol:387,hurt:985,heavy:2,energy:150})});
+const f=Object.freeze,actors=f({uryuu:f({symbol:387,hurt:985,heavy:2,energy:150,enter:enterUryuuFirstJ,step:stepUryuuFirstJ})});
 const toRect=b=>b?{left:b.x,top:b.y,right:b.x+b.width,bottom:b.y+b.height}:null;
 export function createArcadeBleachNarutoStrike({resources,receipts}={}){
  const mission=resources?.mission,entry=resources?.p2?.stageTwo,stage=resources?.map?.stage,profile=actors[entry?.id];
@@ -22,11 +25,11 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
  }
  function body(a){
   if(!valid(a)||a.cachedBodyFrame!==a.frame)return null;
-  return toRect(a.pose==="hurt"?entry.reactions.bodyArea(a.frame,a.x,a.y,a.facing):entry.body(a));
+  return toRect(a.pose==="hurt"?entry.reactions.bodyArea(a.frame,a.x,a.y,a.facing):a.pose==="j1"?entry.firstJ.bodyArea(a.frame,a.x,a.y,a.facing):entry.body(a));
  }
  function sample(attacker,target,{animation=false,opposingPair=false,earlierContact=false,simultaneous=false}={}){
   if(!valid(target)||!animation||!opposingPair||earlierContact||simultaneous||!floor(target)||!floor(attacker??{})||target.isTouchSide||attacker.isTouchSide||
-    target.alive!==true||target.canBeHit!==true||target.hitGap!==0||!["idle","walk","hurt"].includes(target.pose)||!(target.hp>0)||spent.has(attacker))return null;
+    target.alive!==true||target.canBeHit!==true||target.hitGap!==0||!["idle","walk","hurt","j1"].includes(target.pose)||!(target.hp>0)||spent.has(attacker))return null;
   const attack=readArcadeNarutoPlayerJ(attacker,mission),contact=attack&&stockSecondJIntersection(attack.rect,body(target));if(!contact)return null;
   const vo=attack.hitVO,hit=f({attacker:"naruto",target:entry.id,frame:attack.frame,hitVO:vo,power:vo.power,hpBefore:target.hp,hpAfter:Math.max(0,target.hp-vo.power),hitRect:contact,pushX:vo.hitx*attacker.facing,hurtTime:vo.hurtTime});
   hits.set(hit,{attacker,target});return hit;
@@ -34,7 +37,7 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
  function beginHurt(hit,target){
   const authority=hits.get(hit);if(!valid(target)||authority?.target!==target||spent.has(authority.attacker)||!(hit.hpAfter>0))return null;
   hits.delete(hit);spent.add(authority.attacker);
-  return own({...target,hp:hit.hpAfter,frame:profile.hurt,child:0,active:"hurt",pose:"hurt",actionState:21,actionLabel:"被打",age:0,hitGap:4,canBeHit:false,isAllowBeHit:false,cachedBodyFrame:null,vecX:hit.pushX,vecY:0,hurtHold:Math.max(4,Math.round(hit.hurtTime/1000*30)+3)});
+  return own({...target,candidateJ:null,hp:hit.hpAfter,frame:profile.hurt,child:0,active:"hurt",pose:"hurt",actionState:21,actionLabel:"被打",age:0,hitGap:4,canBeHit:false,isAllowBeHit:false,cachedBodyFrame:null,vecX:hit.pushX,vecY:0,hurtHold:Math.max(4,Math.round(hit.hurtTime/1000*30)+3)});
  }
  function stepHurt(a,{animation=false,worldRan=true}={}){
   if(!valid(a)||a.active!=="hurt")return null;if(!worldRan)return a;
@@ -45,5 +48,19 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
   if(age>a.hurtHold)return own({...a,x,vecX:0,frame:1,child:2,age,actionState:0,actionLabel:"站立",cachedBodyFrame:null,canBeHit:false,isAllowBeHit:false,justHurtResume:true});
   const frame=profile.hurt+Math.min(age,7);return own({...a,x,vecX,age,frame,hitGap,cachedBodyFrame:frame,canBeHit:hitGap===0,isAllowBeHit:hitGap===0});
  }
- return f({beginTarget,body,sample,beginHurt,stepHurt});
+ function capture(a){return valid(a)?own({...a,renderX:a.x,renderY:a.y}):null;}
+ function push(a,x){return valid(a)&&Number.isFinite(x)?own({...a,x}):null;}
+ function advance(a,target,command,{animation=false,camera,actionEnabled=true}={}){
+  if(!valid(a))return null;if(a.active==="hurt")return stepHurt(a,{animation});
+  const cam={zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect},fixed=resolveStagePosition({...a,isFighter:true},{stage,camera:cam}),moved=advanceStockWalkPosition(fixed);
+  let j=a.candidateJ;
+  if(!j&&actionEnabled&&command.action==="attack")j=profile.enter(moved,{attack:true},{alive:true,grounded:true,fromWalk:moved.pose==="walk"});
+  if(j){const next=profile.step(j,{animation,constrainedX:a.candidateJ?fixed.x:moved.x});let arrows=a.uryuuArrows??[];if(entry.id==="uryuu"&&next.fire){const arrow=spawnUryuuFirstArrow(entry.firstJ,entry.arrowCombat.arrow,next);if(arrow)arrows=[...arrows,arrow];}
+   return own({...moved,...next,uryuuArrows:f(arrows),candidateJ:next.pose==="idle"?null:next,pose:next.pose==="idle"?"idle":"j1",active:next.pose==="idle"?"move":"candidate-j",child:next.pose==="idle"?2:0,cachedBodyFrame:animation?next.frame:a.cachedBodyFrame});}
+  const v=stepStockWalk(moved,{left:command.left,right:command.right,actionEnabled,animate:animation,targetX:target.x});
+  return own({...v,child:v.pose==="idle"?(a.child??1)%entry.idleFrames+1:0,actionLabel:v.pose==="walk"?"走":"站立",cachedBodyFrame:animation?v.frame:a.cachedBodyFrame});
+ }
+ function moveArrows(a,animation){if(valid(a)&&entry.id!=="uryuu")return a;return valid(a)?own({...a,uryuuArrows:f((a.uryuuArrows??[]).map(v=>stepUryuuFirstArrow(entry.arrowCombat.arrow,v,{animation,stage})).filter(Boolean))}):null;}
+ function arrowContact(a,index,arrow){if(!valid(a)||!a.uryuuArrows?.[index])return null;const list=[...a.uryuuArrows];list[index]=arrow;return own({...a,uryuuArrows:f(list),qi:Math.min(300,a.qi+2)});}
+ return f({beginTarget,body,sample,beginHurt,stepHurt,capture,push,advance,moveArrows,arrowContact});
 }

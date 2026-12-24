@@ -12,7 +12,7 @@ import {isStockReceiptedLoadingReady} from "./stock-initial-loading-state.mjs";
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage,isStockArcadeWinnerFourthStage,isStockArcadeWinnerFifthStage,isStockArcadeWinnerSixthStage,isStockArcadeWinnerSeventhStage,isStockArcadeWinnerEighthStage} from "./stock-arcade-winner-flow.mjs";
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
-import {isStockArcadeVillageFirstStage} from "./stock-arcade-mission.mjs";
+import {isStockArcadeVillageFirstStage,isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
 const frozen=Object.freeze, mk=(type,fields={})=>frozen({type,...fields});
 const record=(s,events=[])=>frozen({state:s,events:frozen(events)});
@@ -47,7 +47,7 @@ function validateReady(state,receipts,mode){
 /** Consume the exact ready-boundary update; a timer or receipt lookalike is insufficient. */
 export function createStockLoadingToBattle({loadingState,receipts,mode=21,resources=null}={}){
   const arcade=mode===20&&isStockReceiptedLoadingReady(loadingState)&&loadingState.mode===20&&
-    resources?.mode===20&&(isStockArcadeVillageFirstStage(resources.mission)||(isStockArcadeWinnerNextStage(resources.mission)||isStockArcadeWinnerThirdStage(resources.mission)||isStockArcadeWinnerFourthStage(resources.mission)||(isStockArcadeWinnerFifthStage(resources.mission)||isStockArcadeWinnerSixthStage(resources.mission)||isStockArcadeWinnerSeventhStage(resources.mission)||isStockArcadeWinnerEighthStage(resources.mission)))&&isOriginalArcadeSecondFighter(resources.p2?.stageTwo,resources.mission.p2.fighter))&&ownsStockBattleLoadingReceipts(resources,receipts)&&
+    resources?.mode===20&&(isStockArcadeVillageFirstStage(resources.mission)||isStockArcadeBleachFirstStage(resources.mission)&&isOriginalArcadeSecondFighter(resources.p2?.stageTwo,resources.mission.p2.fighter)||(isStockArcadeWinnerNextStage(resources.mission)||isStockArcadeWinnerThirdStage(resources.mission)||isStockArcadeWinnerFourthStage(resources.mission)||(isStockArcadeWinnerFifthStage(resources.mission)||isStockArcadeWinnerSixthStage(resources.mission)||isStockArcadeWinnerSeventhStage(resources.mission)||isStockArcadeWinnerEighthStage(resources.mission)))&&isOriginalArcadeSecondFighter(resources.p2?.stageTwo,resources.mission.p2.fighter))&&ownsStockBattleLoadingReceipts(resources,receipts)&&
     receipts.every((r,i)=>r===loadingState.completedReceipts[i])&&loadingState.events.some(e=>e.type==="loading-ready-boundary");
   if(!arcade&&!validateReady(loadingState,receipts,mode))throw new TypeError("The canonical native Mode21 loading sequence is not complete");
   const result=applyStockResultTransitionCue(createStockResultTransition({fps:so.transitionLatchedFps}),{type:"transition-in"});
@@ -81,9 +81,11 @@ export function completeStockLoadingToBattleBuild(state,request,{gameBuilt=false
 
 // This isolated controller is intentionally testable without a stage or
 // resources, but creates no loaded battle or transition authority.
-export function createStockFirstRoundIntroController({candidate=null}={}){
+export function createStockFirstRoundIntroController({candidate=null,mission=null}={}){
   if(candidate!==null&&!isOriginalArcadeCandidateEntry(candidate)&&!isOriginalArcadeSecondFighter(candidate))throw TypeError("A verified first-stage opponent is required");
-  const profiles=candidate?frozen({1:seatIntro[1],2:frozen({seat:2,id:candidate.id,label:"开场",startFrame:candidate.start,idleFrame:candidate.idle,actionState:60})}):seatIntro;
+  const bleach=isStockArcadeBleachFirstStage(mission);
+  if(bleach&&(!isOriginalArcadeSecondFighter(candidate,mission.p2.fighter)))throw TypeError("Verified original Naruto route opponent required");
+  const profiles=candidate?frozen({1:bleach?frozen({...seatIntro[2],seat:1}):seatIntro[1],2:frozen({seat:2,id:candidate.id,label:"开场",startFrame:candidate.start,idleFrame:candidate.idle,actionState:60})}):seatIntro;
   return own(introOwners,{profiles,step:-1,hold:0,waitingSeat:null,focusSeat:null,
     transitionDone:false,skipped:false,roundFlow:null,opened:false});
 }

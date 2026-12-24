@@ -62,6 +62,10 @@ export function resolveStockForestBodyPush(a,b,options,entry){
      a.heavy!==3||b.heavy!==(entry.id==="uryuu"?2:entry.id==="konan"?1:entry.id==="killerbee"||entry.id==="juggo"?5:entry.id==="gaara"||entry.id==="itachi"||entry.id==="jiraiya"||entry.id==="madara"?4:3))return null;
   return push(a,b,options,b);
 }
+export function resolveStockBleachFirstBodyPush(a,b,options,entry){
+  if(!isOriginalArcadeSecondFighter(entry,b?.fighterId)||a?.fighterId!=="naruto"||a.actorSymbol!==737||a.heavy!==3||b.actorSymbol!==({uryuu:387,chad:541,ichigo_zero:270})[entry.id]||b.heavy!==({uryuu:2,chad:5,ichigo_zero:3})[entry.id])return null;
+  return push(a,b,options,b);
+}
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
 function push(actorA, actorB, {renderHit,gameSpeedPlus}={},extra){

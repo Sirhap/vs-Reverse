@@ -29,7 +29,7 @@ export function createLocalDuel({ createActor, candidateEntry=null, fightTime = 
  * opposing contacts. The supplied hooks are trusted source-specific kernels.
  * No witness is written here; the browser publishes only after real paint. */
 export function stepLocalDuel(state, inputs = [], world = {}) {
-  const {stepActor,pushBodies,resolveContacts,beforeContacts,starting=false,pauseWorld=false,allowOrdinaryGroundKo=false,trackQi=false,continueOrdinaryTimeout=false,continueTimeoutContact=false,cpuP2CatchVerified=false,continueResidualHitstop=false,onHitstopRestart}=world;
+  const {stepActor,pushBodies,resolveContacts,beforeContacts,captureRenderedActor,starting=false,pauseWorld=false,allowOrdinaryGroundKo=false,trackQi=false,continueOrdinaryTimeout=false,continueTimeoutContact=false,cpuP2CatchVerified=false,continueResidualHitstop=false,onHitstopRestart}=world;
   if (typeof stepActor !== "function" || typeof pushBodies !== "function" ||
       typeof resolveContacts !== "function") throw new TypeError("duel needs all original world phases");
   const outerTick = state.outerTick + 1;
@@ -69,10 +69,10 @@ export function stepLocalDuel(state, inputs = [], world = {}) {
   const context = Object.freeze({ camera, stage: state.stage, tick, outerTick, mode:state.mode, ...(state.arcadeMission?{arcadeMission:state.arcadeMission}:{}), allowOrdinaryGroundKo, trackQi,
     animation: result.animation,...(world.speedPlus!==undefined?{speedPlus:world.speedPlus}:{}), actionEnabled:!inputLocked,cpuP2CatchVerified,narutoAirJump:world.narutoAirJump===true,ichigoAirJump:world.ichigoAirJump===true,ichigoThrow:world.ichigoThrow===true,ichigoThrow2:world.ichigoThrow2===true,timeoutHpLocked:Boolean(contactAtZero) });
   const a = stepActor(state.p1, state.p2, inputLocked ? emptyInput : inputs[0] ?? emptyInput, context);
-  const p1 = { ...a, renderX: a.x, renderY: a.y };
+  const p1 = captureRenderedActor?captureRenderedActor(a,1):{ ...a, renderX: a.x, renderY: a.y };
   // Original render P1 then P2; pair resolution still waits for both.
   const b = stepActor(state.p2, p1, inputLocked ? emptyInput : inputs[1] ?? emptyInput, context);
-  const p2 = { ...b, renderX: b.x, renderY: b.y };
+  const p2 = captureRenderedActor?captureRenderedActor(b,2):{ ...b, renderX: b.x, renderY: b.y };
   const pushed = starting ? { p1, p2 } : pushBodies(p1, p2, context);
   const extra=!inputLocked?beforeContacts?.(pushed,context):null;
   const contactContext=extra?{...context,...extra}:context;

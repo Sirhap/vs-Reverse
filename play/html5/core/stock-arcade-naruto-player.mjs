@@ -1,11 +1,14 @@
 // Original base Naruto #737 as the player on the opposite-faction SINGLE route.
 // Reuse the already verified local movement, J1 and ground hurt callbacks; no
 // Ichigo actor, animation, collision marker or sound may stand in for Naruto.
-import {createLocalStockActor,makeLocalStockStep,localStockDrawable} from "./local-duel-actors.mjs";
+import {createLocalStockActor,makeLocalStockStep,applyLocalStockHurt,localStockDrawable} from "./local-duel-actors.mjs";
 import * as narutoJ from "./stock-naruto-j.mjs";
 import {readStockFirstJFrame,readStockFirstJHitVO} from "./stock-first-j.mjs";
 import {readNarutoSecondJTargetBody,stockSecondJWorldRect} from "./stock-second-j.mjs";
 import {readStockGuardBody} from "./stock-guard.mjs";
+import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
+import {isOriginalUryuuArrowCombat} from "./original-uryuu-arrow-combat.mjs";
+import {sampleUryuuFirstArrow} from "./stock-uryuu-first-j.mjs";
 import {isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
 const f=Object.freeze,step=makeLocalStockStep({narutoJ,capabilities:f({p1:f(["ground-j1","guard","jump"])})});
 const owned=new WeakMap();
@@ -39,4 +42,15 @@ export function readArcadeNarutoPlayerJ(a,mission){
  if(!source(a,mission)||a.active!=="attack"||a.actionLabel!=="砍1"||a.actionState!==10||a.cachedBodyFrame!==a.frame)return null;
  const marker=readStockFirstJFrame("naruto",a.frame)?.attack;
  return marker?f({frame:a.frame,rect:f(stockSecondJWorldRect(marker,a)),hitVO:readStockFirstJHitVO("naruto")}):null;
+}
+
+export function captureArcadeNarutoRender(a,m){return source(a,m)?seal({...a,renderX:a.x,renderY:a.y},m):null;}
+export function moveArcadeNarutoPush(a,m,x){return source(a,m)&&Number.isFinite(x)?seal({...a,x},m):null;}
+export function receiveArcadeNarutoArrow(a,m,entry,arrow,{animation=false}={}){
+ if(!source(a,m)||entry?.id!=="uryuu"||m.p2.fighter!=="uryuu"||!isOriginalArcadeSecondFighter(entry,"uryuu")||!isOriginalUryuuArrowCombat(entry.arrowCombat)||!animation||a.inAir||!a.canBeHit||a.hitGap>0)return null;
+ const r=readArcadeNarutoPlayerBody(a,m);if(!r)return null;
+ const contact=sampleUryuuFirstArrow(entry.arrowCombat.arrow,arrow,{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top},{animationTick:true,opposingPair:true});if(!contact)return null;
+ if(a.active==="guard"||a.hp<=contact.hitVO.power)return f({boundary:a.active==="guard"?"naruto-arrow-guard":"naruto-arrow-fatal"});
+ const h=f({kind:"hit",attacker:"p2",target:"p1",sourceFrame:149,frame:149,hitVO:contact.hitVO,hitType:4,detachedArrow:true,hpBefore:a.hp,hpAfter:a.hp-contact.hitVO.power,hitRect:contact.rect,hitCenter:f({x:contact.rect.x+contact.rect.width/2,y:contact.rect.y+contact.rect.height/2}),hurtVelocity:f({x:4*arrow.facing,y:0})});
+ return f({actor:seal({...applyLocalStockHurt(a,h),canBeHit:false,isAllowBeHit:false,qi:Math.min(300,a.qi+1.6)},m),arrow:contact.arrow,hit:h});
 }
