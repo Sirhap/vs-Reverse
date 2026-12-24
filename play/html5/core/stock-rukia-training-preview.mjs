@@ -97,6 +97,7 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,kanFx,pause,
       paintStagePlanes(ctx,{mapVisible:!cinematic,layers,camera,mapBottom:stage.bottom,actorAreas:opticalAreas([a,b]),drawActors(world){
         drawBehind?.(world);
         if(cell.visible!==false)drawCell(world,a,image,cell);
+        if(heavy?.p1Overlay){const overlay=heavy.p1Overlay;world.save();try{world.globalCompositeOperation=overlay.operation;drawCell(world,a,overlay.image,overlay.cell);}finally{world.restore();}}
         if(victimCell)drawCell(world,b,victimCell.image,victimCell.cell,heavy?.fireTint?"fire":heavy?.iceTint?"ice":false);
         else if(b.frame===69||(b.frame>=74&&b.frame<=78)){
           const enemy=findOriginalJumpCell(resources.p2.jump,"naruto",b.frame,b.childFrame??0);
