@@ -8,9 +8,14 @@ T=runpy.run_path(str(Path(__file__).with_name("export-stock-title-menu.py")))
 S=N["swf"];J=T["_SPRITES"]
 SOUND=("ice-hit.wav",22050,32128,1671,0x2a,2,59,"d1213ea90e6281b2ae3355ef80880891e27c5957a531ba321bcc996734b76cd3")
 FIRE_SOUND=("fire-hit.wav",22050,51350,1671,0x2a,2,94,"de25e13cf0fa75764774917d9c13624064d95951e9e5884713b61eedce352db4")
+SHOCK_SOUND=("shock-hit.wav",22050,17792,1671,0x2a,2,36,"f35a5f0ca6104164f1ac6672777e47677f2fd365e5063402ddb486ed4f177bf1")
 def export(effect,jar,out,preset="ice"):
- symbols=((765,"XG_ice",11),(48,"xg_ice_ing",26)) if preset=="ice" else ((825,"XG_fire",23),(73,"xg_fire_ing",25))
- loopId,loopLabels,soundId,sound=symbols[1][0],({5:"loop",6:"finish"} if preset=="ice" else {12:"loop",13:"finish"}),(13 if preset=="ice" else 15),(SOUND if preset=="ice" else FIRE_SOUND)
+ configs={
+  "ice":(((765,"XG_ice",11),(48,"xg_ice_ing",26)),{5:"loop",6:"finish"},13,SOUND,"snd_hit_ice","bvn33-stock-rukia-ice/v1"),
+  "fire":(((825,"XG_fire",23),(73,"xg_fire_ing",25)),{12:"loop",13:"finish"},15,FIRE_SOUND,"snd_hit_fire","bvn33-stock-rukia-fire/v1"),
+  "shock":(((701,"XG_leidian",12),(131,"xg_dian_ing",21)),{6:"loop",7:"finish"},11,SHOCK_SOUND,"snd_hit_dian","bvn33-stock-shock/v1"),
+ }
+ symbols,loopLabels,soundId,sound,soundClass,schema=configs[preset];loopId=symbols[1][0]
  if out.exists() or out.resolve().is_relative_to(Path(__file__).resolve().parents[3]) or S.sha(jar.read_bytes())!=T["FFDEC_SHA"]:raise ValueError("private output / FFDec pin")
  raw,body,items=N["read_source"](effect,N["EFFECT_SHA"]);out.mkdir();assets={}
  for ident,name,count in symbols:
@@ -48,9 +53,9 @@ def export(effect,jar,out,preset="ice"):
   for c,image in zip(cells,rasters):c.update(sx=1,sy=sy);atlas.paste(image,(1,sy));sy+=c["height"]+2
   png=out/f"{preset}-{ident}.png";atlas.save(png,compress_level=9)
   assets[str(ident)]=dict(symbol=ident,sourceFrames=count,labels=labels,file=png.name,width=atlas.width,height=atlas.height,sha256=S.sha(png.read_bytes()),cells=cells,cache=[unique.index(r) if r else None for r in rows[:-1]])
- if N["find_class"](items,soundId)!=f"snd_hit_{preset}":raise ValueError("ice sound")
+ if N["find_class"](items,soundId)!=soundClass:raise ValueError("ice sound")
  N["AUDIO"][soundId]=sound;cue=N["write_wave"](out,soundId,N["read_sound"](items,soundId),"ffmpeg")
- file=out/"manifest.json";file.write_text(json.dumps(dict(schema=f"bvn33-stock-rukia-{preset}/v1",sourceSha256=N["EFFECT_SHA"],assets=assets,audio=cue),indent=2)+"\n")
+ file=out/"manifest.json";file.write_text(json.dumps(dict(schema=schema,sourceSha256=N["EFFECT_SHA"],assets=assets,audio=cue),indent=2)+"\n")
  print(S.sha(file.read_bytes()))
 if __name__=="__main__":
- p=argparse.ArgumentParser(description=__doc__);p.add_argument("effect",type=Path);p.add_argument("jar",type=Path);p.add_argument("out",type=Path);p.add_argument("--preset",choices=("ice","fire"),default="ice");a=p.parse_args();export(a.effect,a.jar,a.out,a.preset)
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument("effect",type=Path);p.add_argument("jar",type=Path);p.add_argument("out",type=Path);p.add_argument("--preset",choices=("ice","fire","shock"),default="ice");a=p.parse_args();export(a.effect,a.jar,a.out,a.preset)
