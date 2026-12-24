@@ -5,7 +5,8 @@ from tempfile import TemporaryDirectory
 from PIL import Image
 T=runpy.run_path(str(Path(__file__).with_name("export-stock-title-menu.py")))
 J=T["_SPRITES"];W=runpy.run_path(str(Path(__file__).with_name("export-stock-walk.py")))
-cfg={"sasuke_xz":("3ef0a63e67b47b1ed8bfe469c06ecd6959fab589795fc7a99a7d53d502cebb94",602,20,23,28,30,None,5,4,(65536,0,0,65582,-11,-454)),
+cfg={"juggo":("bdbffffea888385bc7c62966a9a9d2ea08f187b92eb72cd0b55daf0f653fd327",505,26,27,36,40,(100,40,0),5,4,(65536,0,0,65582,-13,-478)),
+     "sasuke_xz":("3ef0a63e67b47b1ed8bfe469c06ecd6959fab589795fc7a99a7d53d502cebb94",602,20,23,28,30,None,5,4,(65536,0,0,65582,-11,-454)),
      "sakura":("8e8c07a5ac4a2fb9ba2f516e792d4993456cd0f66cb52361498da8c8c8a22099",629,28,29,40,43,(150,0,150),14,13,(65536,0,0,65582,-11,-464)),
      "sasuke":("381e2c4555b64aba45d3b3bfe2074e3f6799ec984c4eba0a9ac6144f5d23a105",548,32,33,44,47,(28,99,207),6,5,(65536,0,0,65582,-11,-454)),
      "lee":("0eb3cf57729b22d77e52e674e1889c631d992b2e702bf0d33276445e95a2b443",472,27,28,35,38,(0,200,0),42,41,(57943,0,0,56692,18,-401)),
@@ -19,7 +20,7 @@ def run(raw,src,jar,id,dest):
     root=W["load_timeline"](raw);get=lambda kind,s:W["definition"](root,kind,s)
     assert W["frame_states"](root,2)[1][1]=={1:(actor,outer,"mc")}
     states=J["tracked_frames"](W["tags"](get(39,actor),4),set(range(start,end)))
-    keys=[];body=None;bm=[];bodies=[]
+    keys=[];body=None;bm=[];bodies=[];children=[]
     for f,(label,layers) in states.items():
         assert label==("瞬步" if f==start else None)
         names=sorted(v[2] or "" for v in layers.values());assert all(n in ["","AImain","bdmn"] for n in names)
@@ -34,6 +35,13 @@ def run(raw,src,jar,id,dest):
         if not vis:
             bm.append(None);continue
         sid,m,n,c=vis[0];assert c==J["COLOR_IDENTITY"] and m[1:3]==(0,0)
+        if id=="juggo":
+            assert sid==32
+            sub=W["frame_states"](W["tags"](get(39,sid),4),4)
+            assert [a[1][1] for a in sub]==[(29,W["IDENTITY"],None)]*2+[(31,W["IDENTITY"],None)]*2
+            # goFrame("瞬步") renders the newly placed child from 1 to 2.
+            # Each subsequent source root animation advances that retained MC.
+            child=(f-start+1)%4+1;children.append(child);sid=sub[child-1][1][1][0]
         if id not in ("temari","gaara"):assert m[:4]==W["IDENTITY"][:4]
         key=(sid,m)
         if key not in keys:keys.append(key)
@@ -69,6 +77,7 @@ def run(raw,src,jar,id,dest):
     manifest=dict(schema="bvn33-ground-dash/1",id=id,source=pin,actor=actor,first=start,launch=launch,brake=brake,idle=end,offset=color,
         width=w,height=h,cells=rows,frames=bm,body=[*pos(body,0,0),1319*body[0]*outer[0]/65536**2/20,810*body[3]*outer[3]/65536**2/20],files={k:W["sha"](v) for k,v in files.items()})
     if not all(bodies):manifest["bodies"]=bodies
+    if children:manifest["childFrames"]=children
     if id in ("temari","gaara"):manifest["cue"]={"temari":27,"gaara":26}[id]
     dest.mkdir(parents=True,exist_ok=True)
     for n,b in files.items():(dest/n).write_bytes(b)

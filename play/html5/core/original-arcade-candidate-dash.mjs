@@ -3,6 +3,7 @@ import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 import {loadOriginalKarinDash} from "./original-stock-karin.mjs";
 import {loadOriginalGroundDashClip} from "./stock-ground-dash-fx.mjs";
 const pins={
+ juggo:"bb88abc79f87f255995522400686c2958b148fbc0bbf8725a26aa39b2cebea07",
  sasuke_xz:"0c88257119bd48482001400e736acc29722dd7f4753f25d5dd1bfa0df6a85a2e",
  gaara:"b4aa969ae1ec740c59331ab2158ac3b1e02dbf216f4cac8ee4f18dbb27feb00f",
  temari:"8973ba2a3265857ebd94dfcb39b2713c2cdf8b25cdf0844c6626b58d2ce08e90",
