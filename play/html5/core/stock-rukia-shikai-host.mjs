@@ -1,3 +1,4 @@
+import {isStockRukiaShikaiThrowReturn} from "./stock-rukia-throws.mjs";
 import {isStockRukiaShikaiGuard,isStockRukiaShikaiGuardReturn,isStockRukiaShikaiGuardContact} from "./stock-rukia-shikai-guard.mjs";
 import {isStockRukiaShikaiDash,isStockRukiaShikaiDashReturn} from "./stock-rukia-dash.mjs";
 import {isStockRukiaShikaiSuperBishaReturn} from "./stock-rukia-shikai-super-bisha.mjs";
@@ -28,6 +29,7 @@ export function acceptStockRukiaShikaiUpperBishaReturn(p){return isStockRukiaShi
 export function acceptStockRukiaShikaiSuperBishaReturn(p){return isStockRukiaShikaiSuperBishaReturn(p)?acceptReturn(p,911):null;}
 export function acceptStockRukiaShikaiDashReturn(p){return isStockRukiaShikaiDashReturn(p)?acceptReturn(p,48):null;}
 export function acceptStockRukiaShikaiGuardReturn(p){return isStockRukiaShikaiGuardReturn(p)?emit({...p,frame:1,pose:"idle",phase:"idle",idleChildFrame:2,idleFacingTicks:0,guardGrace:6,bodyWarm:true,bodyCache:p.bodyCache|1},[event("shikai-idle",1,{callbackFrame:932})]):null;}
+export function acceptStockRukiaShikaiThrowReturn(p){return isStockRukiaShikaiThrowReturn(p)?acceptReturn(p,p.throwId==="sh1"?545:578):null;}
 function acceptReturn(p,callbackFrame){return emit({...p,frame:1,pose:"idle",phase:"idle",idleChildFrame:3,idleFacingTicks:1,guardGrace:6,bodyWarm:true,bodyCache:p.bodyCache|1},
  [event("shikai-idle",1,{callbackFrame})]);}
 const freeze=Object.freeze,owned=new WeakSet();

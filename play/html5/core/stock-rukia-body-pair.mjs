@@ -1,3 +1,4 @@
+import {readStockRukiaShikaiThrowBody} from "./stock-rukia-throws.mjs";
 import {readStockRukiaShikaiGuardBody} from "./stock-rukia-shikai-guard.mjs";
 import {readStockRukiaShikaiDashBody} from "./stock-rukia-dash.mjs";
 import {readStockRukiaShikaiSuperBishaBody} from "./stock-rukia-shikai-super-bisha.mjs";
@@ -21,7 +22,7 @@ const freeze=Object.freeze,targetOf=new WeakMap(),ownerOf=new WeakMap();
 export const isStockRukiaPushForTarget=(push,b)=>targetOf.has(push)&&targetOf.get(push)===b;
 export const isStockRukiaPushForOwner=(push,a)=>ownerOf.has(push)&&ownerOf.get(push)===a;
 export function readStockRukiaPush(a,b,{p2Mode,p2Warm,walkWarm=false,p1Wall,p2Wall,speedPlus=.5}={}){
-  const newBody=a?.actorSymbol===952?(readStockRukiaShikaiBody(a)??readStockRukiaShikaiJ1Body(a)??readStockRukiaShikaiGroundUBody(a)??readStockRukiaShikaiDownUBody(a)??readStockRukiaShikaiUpUBody(a)??readStockRukiaShikaiDownJBody(a)??readStockRukiaShikaiUpJBody(a)??readStockRukiaShikaiGroundBishaBody(a)??readStockRukiaShikaiUpperBishaBody(a)??readStockRukiaShikaiSuperBishaBody(a)??readStockRukiaShikaiDashBody(a)??readStockRukiaShikaiGuardBody(a)??(isStockRukiaShikaiAirAttack(a)?readStockRukiaShikaiJumpBody(a):null)):null;
+  const newBody=a?.actorSymbol===952?(readStockRukiaShikaiBody(a)??readStockRukiaShikaiJ1Body(a)??readStockRukiaShikaiGroundUBody(a)??readStockRukiaShikaiDownUBody(a)??readStockRukiaShikaiUpUBody(a)??readStockRukiaShikaiDownJBody(a)??readStockRukiaShikaiUpJBody(a)??readStockRukiaShikaiGroundBishaBody(a)??readStockRukiaShikaiUpperBishaBody(a)??readStockRukiaShikaiSuperBishaBody(a)??readStockRukiaShikaiDashBody(a)??readStockRukiaShikaiGuardBody(a)??readStockRukiaShikaiThrowBody(a)??(isStockRukiaShikaiAirAttack(a)?readStockRukiaShikaiJumpBody(a):null)):null;
   if(a?.actorSymbol===952){if(!newBody)return null;}
   else if(walkWarm){try{readStockRukiaWalkBody(a);}catch{return null;}}
   else if(a?.fighterId!=="rukia"||a.actorSymbol!==499||!a.bodyWarm)return null;
@@ -33,7 +34,7 @@ export function readStockRukiaPush(a,b,{p2Mode,p2Warm,walkWarm=false,p1Wall,p2Wa
   else if(p2Mode==="guard"&&b.cachedBodyFrame===b.frame)local=readStockGuardBody(b.frame);
   else if((p2Mode==="throw-held"||p2Mode==="down-u-hurt")&&b.frame===1033&&b.cachedBodyFrame===1033)local=NARUTO_STOPPED_HURT_BODY;
   else if(p2Mode==="hurt"&&b.hurtAge>0)local=readNarutoSecondJTargetBody(b.frame);
-  else if((p2Mode==="shikai-super-bisha-hurt"||p2Mode==="shikai-up-j-hurt"||p2Mode==="shikai-down-j-hurt"||p2Mode==="shikai-up-u-hurt"||p2Mode==="shikai-chain-hurt"||p2Mode==="throw-j-hurt"||p2Mode==="up-j-hurt"||p2Mode==="down-j-hurt")&&b.cachedBodyFrame===b.frame){
+  else if((p2Mode==="shikai-super-bisha-hurt"||p2Mode==="shikai-up-j-hurt"||p2Mode==="shikai-down-j-hurt"||p2Mode==="shikai-up-u-hurt"||p2Mode==="shikai-chain-hurt"||p2Mode==="throw-mid-hurt"||p2Mode==="throw-j-hurt"||p2Mode==="up-j-hurt"||p2Mode==="down-j-hurt")&&b.cachedBodyFrame===b.frame){
     local=b.phase==="hurt"?readNarutoSecondJTargetBody(b.frame):
       b.frame===69||b.frame>=74&&b.frame<=78?readNarutoSecondJTargetBody(1):null;
   }
