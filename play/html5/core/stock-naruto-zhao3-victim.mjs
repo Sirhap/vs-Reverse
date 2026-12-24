@@ -58,11 +58,11 @@ export function readExpiredIchigoZhao3Hurt(a){
   return {phase:"direct-down",frame:F.bounce,childFrame:null,actionState:21,actionLabel:"击飞_弹",
     vecX:a.vecX,vecY:a.vecY,dampingX:2,dampingY:0,events:[{type:"low-floor",symbol:261,soundId:22,x:a.x,y:a.y,shakeY:2},voice]};
 }
-export function stepNarutoZhao3Victim(prior,{animation,worldRan=true,camera,speedPlus=.5,dashJump=false}={}){
+export function stepNarutoZhao3Victim(prior,{animation,worldRan=true,camera,stage,speedPlus=.5,dashJump=false}={}){
   if(!owns.has(prior.zhao3Victim))return null;
   if(!worldRan)return prior;
   const sc=camera?.targetRect?{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect}:camera;
-  let a={...stepStockJumpPhysics(prior,{camera:sc,speedPlus}),zhao3Events:empty};
+  let a={...stepStockJumpPhysics(prior,{camera:sc,stage,speedPlus}),zhao3Events:empty};
   a.grounded=!a.inAir;
   let {phase,age,yMin,flyLeft}=prior.zhao3Victim;
   // renderHurtFlying runs after movement at 60 Hz, before animation/energy at 30 Hz.
