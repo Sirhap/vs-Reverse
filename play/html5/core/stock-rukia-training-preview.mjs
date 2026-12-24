@@ -1,3 +1,4 @@
+import {isOriginalRukiaTrainingResource} from "./original-rukia-training-resources.mjs";
 import {installStockTrainingDashControls} from "./stock-training-dash-controls.mjs";
 import {createStockFighterOpticalAreas} from "./stock-fighter-optical-areas.mjs";
 // Source-backed Mode40 handoff for Rukia (Gigai) against the Naruto training target.
@@ -46,8 +47,10 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,kanFx,pause,
   function open({canvas,ctx,resources,loadingReceipts,transfer,buildRequest,paintTransition,onBuilt}){
     if(disposed||active||!pause?.confirm||!isVerifiedOriginalFirstJFx(kanFx)||!isVerifiedOriginalNarutoJ1Fx(narutoFx)||
        !transferApi.isStockTrainingBattleBuildRequest(buildRequest)||buildRequest.resources!==resources||
-       buildRequest.fighters.join(",")!=="rukia,naruto"||buildRequest.mapId!=="xianshi"||
+       !["rukia,naruto","rukia_shijie,naruto"].includes(buildRequest.fighters.join(","))||buildRequest.mapId!=="xianshi"||
        !ownsStockBattleLoadingReceipts(resources,loadingReceipts)||transfer.overlay.frame!==26)return false;
+    const selected=buildRequest.fighters[0],direct=selected==="rukia_shijie";
+    if(!isOriginalRukiaTrainingResource(resources.p1.rukia,selected))return false;
     const {walk,guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,shikaiJump,shikaiHurt,shikaiJ1,stepSounds,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,heavyAudio,cutIn,jump,hurt,cue,jumpFx,portrait}=resources.p1.rukia;
     const hudPainter=createStockPracticeHudPainter(hudPack,portrait);
     if(!hudPainter)return false;
@@ -135,16 +138,16 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,kanFx,pause,
       controls.removeAttribute("data-training-paused");canvas.removeAttribute("data-practice-pause");
       if(toggle)toggle.hidden=true;if(oldLabel)canvas.setAttribute("aria-label",oldLabel);
     }
-    const session=startRukiaNarutoPracticePreview({canvas,controls,camera,stand:walk,guard,guardMedia:resources.p2.guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,shikaiJump,shikaiHurt,shikaiJ1,stepSounds,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,heavyAudio,cutIn,commonEffects:resources.garra.common,jump,rukiaHurt:hurt,cue,
+    const session=startRukiaNarutoPracticePreview({canvas,controls,camera,initialPortrait:direct?portrait:undefined,stand:walk,guard,guardMedia:resources.p2.guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,shikaiJump,shikaiHurt,shikaiJ1,stepSounds,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,heavyAudio,cutIn,commonEffects:resources.garra.common,jump,rukiaHurt:hurt,cue,
       effect:narutoFx,kanFx,jumpFx,dispose:teardown,draw,training,getSfxGain});
     active=session;
     for(const [button] of buttons)button.hidden=!usable.has(button.dataset.key);
     downButton.setAttribute("aria-label","一号向下防御，可配合普攻或技能");downButton.textContent="↓防";
     if(toggle){toggle.hidden=false;canvas.dataset.practicePause="training";}
-    canvas.setAttribute("aria-label","露琪亚义骸与鸣人：练习");
+    canvas.setAttribute("aria-label",direct?"露琪亚始解与鸣人：练习":"露琪亚义骸与鸣人：练习");
     onBuilt();mapMusic=music.startMap(resources.bgm[2])?"city":null;
     const generation=publishStockEvidenceGeneration(window,"bvnStockTrainingFightEvidence",()=>Object.freeze({
-      generation,scope:"signed-mode40-rukia-naruto",mode:40,combatAdmission:!returned,returnedToTitle:returned,
+      generation,scope:direct?"signed-mode40-rukia-shijie-naruto":"signed-mode40-rukia-naruto",mode:40,combatAdmission:!returned,returnedToTitle:returned,
       phase:returned?"returned":cover.phase,transfer:{sourceFrame:26,actionEnabled:true},actors:buildRequest.fighters,
       mapMusic,hud,rows:session.read().rows,pause:{open:menu?.state.visible??false,focus:menu?.state.focus??null,paint:menuPaint,
         titleConfirm:{open:menu?.state.titleConfirmVisible??false,focus:menu?.state.titleConfirmFocus??null,tweenProgress:menu?.state.titleConfirmTweenProgress??null,paint:confirmPaint}},

@@ -1,3 +1,5 @@
+import {isVerifiedOriginalStockRukiaHudPortrait} from "./original-stock-rukia-hud-portrait.mjs";
+import {isOriginalStockRukiaShikaiDefinition} from "./original-stock-rukia-shikai-definition.mjs";
 import {isStockRukiaShikaiThrowReturn} from "./stock-rukia-throws.mjs";
 import {isStockRukiaShikaiGuard,isStockRukiaShikaiGuardReturn,isStockRukiaShikaiGuardContact} from "./stock-rukia-shikai-guard.mjs";
 import {isStockRukiaShikaiDash,isStockRukiaShikaiDashReturn} from "./stock-rukia-dash.mjs";
@@ -5,7 +7,8 @@ import {isStockRukiaShikaiSuperBishaReturn} from "./stock-rukia-shikai-super-bis
 import {isStockRukiaShikaiUpperBishaReturn} from "./stock-rukia-shikai-upper-bisha.mjs";
 import {isStockRukiaShikaiGroundBishaReturn} from "./stock-rukia-shikai-ground-bisha.mjs";
 import {isStockRukiaShikaiUpJReturn} from "./stock-rukia-shikai-up-j.mjs";
-// In-match root F3 handoff, not the separately selected rukia_shijie FighterVO.
+// In-match root F3 handoff and independently signed selected F3. The latter
+// uses true FighterVO identity and never runs the transformation callbacks.
 // FighterCtrler.initMc creates a new FighterMC on the SAME FighterMain. Its
 // setMc() calls idle() before goFrame("开场"); no old #499 frame survives.
 import {isStockRukiaShikaiJumpLanding} from "./stock-rukia-shikai-jump.mjs";
@@ -40,6 +43,14 @@ export function applyStockRukiaShikaiPush(a,push){
  if(!owned.has(a)||!isStockRukiaPushForOwner(push,a))throw TypeError("Signed #952 body push required");
  return emit({...a,x:push.xA},[]).state;
 }
+export function createStockRukiaSelectedShikai({portrait,definition,x,y,facing}={}){
+ if(!isVerifiedOriginalStockRukiaHudPortrait(portrait,"rukia_shijie")||!isOriginalStockRukiaShikaiDefinition(definition)||
+   !Number.isFinite(x)||!Number.isFinite(y)||![1,-1].includes(facing))return null;
+ // Mode40 TrainingCtrler has no sayIntro. initMc outside WanKai calls idle.
+ return emit({id:"rukia_shijie",fighterId:"rukia_shijie",actorSymbol:952,outerFrame:3,x,y,facing,phase:"idle",pose:"idle",frame:1,
+  actionLabel:"站立",actionState:0,vecX:0,vecY:0,vec2X:0,casterOnly:false,allowBeHit:true,bodyWarm:false,bodyCache:0,
+  idleChildFrame:2,idleFacingTicks:0,guardGrace:6},[]);
+}
 export function acceptStockRukiaShikaiHandoff(old){
  if(!isStockRukiaWanKaiHandoff(old))return null;
  const {x,y,facing,vec2X}=old;
@@ -51,7 +62,7 @@ export function acceptStockRukiaShikaiHandoff(old){
 export function acceptStockRukiaShikaiJumpLanding(j){
  if(!isStockRukiaShikaiJumpLanding(j))return null;
  const {x,y,facing,vec2X,bodyCache,jumpBodyCache,platformContact}=j;
- return emit({id:"rukia",fighterId:"rukia",actorSymbol:952,outerFrame:3,phase:"idle",pose:"idle",frame:1,actionLabel:"站立",actionState:0,
+ return emit({id:j.id,fighterId:j.fighterId,actorSymbol:952,outerFrame:3,phase:"idle",pose:"idle",frame:1,actionLabel:"站立",actionState:0,
    x,y,facing,vecX:0,vecY:0,vec2X,casterOnly:false,allowBeHit:true,bodyWarm:true,bodyCache:bodyCache|1,jumpBodyCache,platformContact,
    idleChildFrame:3,idleFacingTicks:1,guardGrace:6},[event("shikai-jump-idle",1,{callbackFrame:78})]);
 }

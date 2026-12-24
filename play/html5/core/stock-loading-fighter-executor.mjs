@@ -95,7 +95,7 @@ const cityLineup=Object.freeze([
   Object.freeze({id:"naruto",url:"assets/bgm/minren.mp3",rate:1}),
   Object.freeze({id:"map",url:"assets/bgm/city.mp3",rate:1}),
 ]);
-const rukiaBgmLineup=Object.freeze([Object.freeze({id:"rukia",url:"assets/bgm/bleach.mp3",rate:.7}),...cityLineup.slice(1)]);
+const rukiaBgmLineup=id=>Object.freeze([Object.freeze({id,url:"assets/bgm/bleach.mp3",rate:.7}),...cityLineup.slice(1)]);
 const stageLineup=file=>Object.freeze([...cityLineup.slice(0,2),Object.freeze({id:"map",url:"assets/bgm/"+file+".mp3",rate:1})]);
 const villageLineup=stageLineup("village"),windLineup=stageLineup("wind"),pubuLineup=stageLineup("pubu"),waterLineup=stageLineup("water");
 // Training Rukia's currently verified host is Xianshi-only; never admit it on the second map until tested.
@@ -109,6 +109,7 @@ const fixedSeatIdentity=Object.freeze({1:"ichigo",2:"naruto"});
 const roleIds=Object.freeze({
   ichigo:Object.freeze(["idle","walk","jump","first-j","second-j","standing-hurt"]),
   rukia:Object.freeze(["idle","walk","jump","first-j","second-j","third-j","ground-u","down-j","up-j","up-u","down-u","ground-guard","standing-hurt","hud-portrait"]),
+  rukia_shijie:Object.freeze(["idle","walk","jump","first-j","second-j","third-j","fourth-j","ground-u","down-j","up-j","up-u","down-u","ground-guard","standing-hurt","hud-portrait"]),
   naruto:Object.freeze(["idle","walk","jump","first-j","ground-guard","standing-hurt"]),
 });
 
@@ -119,7 +120,7 @@ function isDrawable(packed,id){
 function validateFighterPacks(id,packs){
   if(["chad","ichigo_zero","kakashi","lee","neji","temari","killerbee","gaara","karin","sasuke_xz","juggo","itachi","naruto_xianren","orochimaru","jiraiya","pain","konan","madara","uryuu"].includes(id))return isOriginalArcadeSecondFighter(packs?.stageTwo,id);
   if(id==="sakura"||id==="sasuke")return isOriginalArcadeCandidateEntry(packs?.candidate,id);
-  if(id==="rukia")return isOriginalRukiaTrainingResource(packs?.rukia);
+  if(["rukia","rukia_shijie"].includes(id))return isOriginalRukiaTrainingResource(packs?.rukia,id);
   if(!Object.hasOwn(roleIds,id)||!packs)return false;
   for(const key of ["walk","jump","basic","reciprocal"]){
     if(!guards[key](packs[key])||!isDrawable(packs[key],id))return false;
@@ -215,10 +216,10 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
   const controller=new AbortController(), retained=new Set(), seen=new WeakSet(), receipts=[], handled=[], handledJobs=[];
   let active=null,stopped=null,queueTotal=null,fighterDispatched=0,assistDispatched=0,mapDispatched=0;
   let bgmDispatched=0,bgmTracksDispatched=0,claimed=false;
-  const admittedFighter=job=>mode===20?job.id===(job.seat===1?mission.p1.fighter:mission.p2.fighter):job.id===fixedSeatIdentity[job.seat]||(mode===40&&job.seat===1&&job.id==="rukia")||(mode===40&&job.seat===2&&receipts[0]?.id==="ichigo"&&["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz","juggo","itachi","naruto_xianren","orochimaru","jiraiya","pain","konan","madara","uryuu","chad","ichigo_zero"].includes(job.id));
+  const admittedFighter=job=>mode===20?job.id===(job.seat===1?mission.p1.fighter:mission.p2.fighter):job.id===fixedSeatIdentity[job.seat]||(mode===40&&job.seat===1&&["rukia","rukia_shijie"].includes(job.id))||(mode===40&&job.seat===2&&receipts[0]?.id==="ichigo"&&["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz","juggo","itachi","naruto_xianren","orochimaru","jiraiya","pain","konan","madara","uryuu","chad","ichigo_zero"].includes(job.id));
   const mapAllowed=id=>bleachFirst?id===mission.map&&id==="jianchang":eighthStage?id===mission.map&&id==="senlin":seventhStage?id===mission.map&&id==="wuyingcun":sixthStage?id===mission.map&&id==="wenquan":fifthStage?id===mission.map&&id==="yuzhibocun":fourthStage?id===mission.map&&id==="pubu":thirdStage?id===mission.map&&id==="louding":secondStage?id===mission.map&&id==="senlin":mode===40&&(ownedTentenRecords.has(receipts[2])||ownedShikamaruRecords.has(receipts[2])||ownedSuigetsuRecords.has(receipts[2])||ownedItachiRecords.has(receipts[2])||ownedTsunateRecords.has(receipts[2])||ownedObitoRecords.has(receipts[2])||ownedOrihimeRecords.has(receipts[2])||["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz","juggo","itachi","naruto_xianren","orochimaru","jiraiya","pain","konan","madara","uryuu","chad","ichigo_zero"].includes(receipts[1]?.id))?id==="xianshi":playableMap(id,mode,receipts[0]?.id);
   const enemyAssistReceipt=r=>bleachFirst?ownedArcadeOrihimeRecords.has(r):(seventhStage||eighthStage)?ownedArcadeObitoRecords.has(r):sixthStage?ownedArcadeTsunateRecords.has(r):fifthStage?ownedArcadeItachiRecords.has(r):fourthStage?ownedArcadeSuigetsuRecords.has(r):thirdStage?ownedArcadeShikamaruRecords.has(r):secondStage?ownedTentenRecords.has(r):mode===20?ownedSaiRecords.has(r):isVerifiedStockGarraLoadingReceipt(r);
-  const soundLineup=()=>receipts[0]?.id==="rukia"?rukiaBgmLineup:mode===40&&receipts[4]?.id==="wenquan"?waterLineup:mode===40&&receipts[4]?.id==="pubu"?pubuLineup:mode===40&&windStage(receipts[4]?.id)?windLineup:villageStage(receipts[4]?.id)?villageLineup:cityLineup;
+  const soundLineup=()=>["rukia","rukia_shijie"].includes(receipts[0]?.id)?rukiaBgmLineup(receipts[0].id):mode===40&&receipts[4]?.id==="wenquan"?waterLineup:mode===40&&receipts[4]?.id==="pubu"?pubuLineup:mode===40&&windStage(receipts[4]?.id)?windLineup:villageStage(receipts[4]?.id)?villageLineup:cityLineup;
   // Leave unrelated mode/map sound selection intact; only a signed first-stage candidate differs.
   const encounterSoundLineup=()=>{
     const id=receipts[1]?.id;

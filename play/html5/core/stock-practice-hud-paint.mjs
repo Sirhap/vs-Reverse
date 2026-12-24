@@ -5,7 +5,7 @@ import {isVerifiedOriginalBattleHud,ORIGINAL_BATTLE_HUD_MANIFEST_SHA256} from ".
 import {isVerifiedOriginalStockRukiaHudPortrait} from "./original-stock-rukia-hud-portrait.mjs";
 import {isStockPracticeHudState} from "./stock-practice-hud-state.mjs";
 
-const rukiaRoles=Object.freeze(["rukia","naruto"]);
+const rukiaRoles=Object.freeze(["rukia","naruto"]),shikaiRoles=Object.freeze(["rukia_shijie","naruto"]);
 const mode40Roles=Object.freeze(["ichigo","naruto"]);
 const ichigoPortraitSha="6a986a05ec373ee7352abf820af18aeecf60065859189f9e904eab8b7ad8736c";
 const seats=Object.freeze(["p1","p2"]);
@@ -46,7 +46,7 @@ const compose=(a,b)=>transform(a.x+a.scaleX*b.x,a.y+b.y,a.scaleX*(b.scaleX??1));
  */
 export function createStockPracticeHudPainter(base,portrait){
   if(!isVerifiedOriginalStockRukiaHudPortrait(portrait))return null;
-  return createHudPainter(base,portrait,rukiaRoles);
+  return createHudPainter(base,portrait,portrait.fighterId==="rukia_shijie"?shikaiRoles:rukiaRoles);
 }
 
 // Native Mode40 fixture only: both authentic portraits are already in base.
@@ -77,7 +77,7 @@ function createHudPainter(base,portrait,roles,assists=null,candidate=null){
       ctx.imageSmoothingEnabled=false;
       const back=byId.get("portrait-back"),mask=byId.get("portrait-mask");
       ctx.drawImage(base.images["portrait-back"],back.origin.x+portraitShift,back.origin.y+portraitShift);
-      ctx.drawImage(role===candidate?.id?candidate.face("bar"):role==="rukia"?portrait.image:base.images["portrait-"+role],portraitShift,portraitShift);
+      ctx.drawImage(role===candidate?.id?candidate.face("bar"):role===portrait?.fighterId?portrait.image:base.images["portrait-"+role],portraitShift,portraitShift);
       ctx.globalCompositeOperation=color.mask;
       ctx.drawImage(base.images["portrait-mask"],mask.origin.x+portraitShift,mask.origin.y+portraitShift);
       portraitsByRole.set(role,canvas);

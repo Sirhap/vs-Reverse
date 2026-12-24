@@ -148,17 +148,19 @@ test("map and BGM loader options cannot skip the selected resource queue or mint
   assert.equal(isVerifiedStockBgmLoadingReceipt(Object.freeze({id:null,scope:"stock-original-fight-bgm",tracks})),false);
 });
 
-test("Mode40 fixed fighter lineup fails closed without substituting unsupported Shikai form",()=>{
-  const callbacks=[],boundaries=[];
+test("Mode40 selected Shikai uses its own exact loader and fails closed for unverified role packs",async()=>{
+  const callbacks=[],boundaries=[],requests=[];
   const runtime=createStockLoadingFighterExecutor({mode:40,
-    loadFighterPacks:()=>assert.fail("unsupported Shikai form must not load anything"),
+    loadFighterPacks:({id,seat})=>{requests.push([id,seat]);return {rukia:{id:"rukia"}};},
     onCallback:callback=>callbacks.push(callback),onBoundary:boundary=>boundaries.push(boundary),
   });
   const job=Object.freeze({kind:"fighter",id:"rukia_shijie",seat:1,hasProgress:true});
   assert.equal(runtime.dispatch({type:"load-job",job,number:1,total:6}),true);
-  assert.deepEqual(boundaries,[{type:"loading-resource-boundary",job,reason:"fighter-not-ported"}]);
-  assert.deepEqual(callbacks,[]);
-  assert.equal(runtime.snapshot().dispatched,0);
+  await settle();
+  assert.deepEqual(requests,[["rukia_shijie",1]]);
+  assert.deepEqual(boundaries,[]);
+  assert.deepEqual(callbacks,[{type:"fail",job,error:"fighter-packs-unverified"}]);
+  assert.deepEqual(runtime.snapshot().receipts,[]);
   assert.equal(runtime.takeReady({phase:"ready-boundary",mode:40,total:6,completed:6,activeJob:null,
     ...playable,completedJobs:[job,job,job,job,job,job]}),null);
   runtime.dispose();

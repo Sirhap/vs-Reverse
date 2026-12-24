@@ -57,10 +57,10 @@ function boundedHomeSelection(modeLabel,mapConfirmLabel,{rukia=false,training=fa
       if(training&&stage==="assist"&&seat===1&&fighters?.[0]==="ichigo"&&!["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz","juggo","itachi","naruto_xianren","orochimaru","jiraiya","pain","konan","madara","uryuu","chad","ichigo_zero"].includes(fighters?.[1])&&["sai","tenten","shikamaru","suigetsu","itachi","tsunate","obito","orihime"].includes(id))return true;
       if(training&&stage==="map"&&!["sai","tenten","shikamaru","suigetsu","itachi","tsunate","obito","orihime"].includes(assists?.[0])&&["liuhunjie","muyecun","jianchang","senlin","louding","pubu","yuzhibocun","wenquan","wuyingcun"].includes(id)&&fighters?.[0]==="ichigo"&&!["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz","juggo","itachi","naruto_xianren","orochimaru","jiraiya","pain","konan","madara","uryuu","chad","ichigo_zero"].includes(fighters?.[1]))return true;
       return typeof id==="string"&&id===HOME_PREVIEW_LINEUP[stage]?.[seat-1]||
-        rukia&&stage==="fighter"&&seat===1&&id==="rukia";
+        rukia&&stage==="fighter"&&seat===1&&["rukia","rukia_shijie"].includes(id);
     },
     onUnsupportedSelection({stage,seat,fighters,assists,randomTile,poolHasSupported,previewId,name}){
-      const required=training&&stage==="fighter"&&seat===2&&fighters?.[0]==="ichigo"?"鸣人、佐助、李洛克、宁次、卡卡西、小樱、手鞠、奇拉比、我爱罗、香磷、须佐能乎佐助、重吾、宇智波·鼬、仙人鸣人、大蛇丸、自来也、佩恩、小南、斑、雨龙、茶渡或零段一护":rukia&&stage==="fighter"&&seat===1?"一护或露琪亚（义骸）":
+      const required=training&&stage==="fighter"&&seat===2&&fighters?.[0]==="ichigo"?"鸣人、佐助、李洛克、宁次、卡卡西、小樱、手鞠、奇拉比、我爱罗、香磷、须佐能乎佐助、重吾、宇智波·鼬、仙人鸣人、大蛇丸、自来也、佩恩、小南、斑、雨龙、茶渡或零段一护":rukia&&stage==="fighter"&&seat===1?"一护、露琪亚（义骸）或露琪亚（始解）":
         training&&stage==="assist"&&seat===1&&fighters?.[0]==="ichigo"&&!["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz","juggo","itachi","naruto_xianren","orochimaru","jiraiya","pain","konan","madara","uryuu","chad","ichigo_zero"].includes(fighters?.[1])?"魂、佐井、天天、鹿丸、水月、宇智波·鼬、纲手、宇智波·带土或井上·织姬":
         training&&stage==="map"&&fighters?.[0]==="ichigo"&&!["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz","juggo","itachi","naruto_xianren","orochimaru","jiraiya","pain","konan","madara","uryuu","chad","ichigo_zero"].includes(fighters?.[1])&&!["sai","tenten","shikamaru","suigetsu","itachi","tsunate","obito","orihime"].includes(assists?.[0])?"现世、流魂街、木叶村、斩魂刀冢、森林、楼顶、火影瀑布、宇智波村、温泉或水影村":HOME_PREVIEW_LABELS[stage]?.[seat-1];
       if(stage==="map"&&previewId==="random"){showCpuNotice(`随机抽到「${name}」，此地图在当前对局尚不能入场。可再抽一次，或用箭头选${required}。`);return;}
@@ -1125,7 +1125,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
           const {createRukiaTrainingRoute}=await import("./core/stock-rukia-training-preview.mjs");
           const base=training,rukia=createRukiaTrainingRoute({controls:document.querySelector("#local-duel-controls"),
             hudPack,narutoFx,kanFx:ichigoFx,pause,getMusicGain,getSfxGain});
-          training={script:base.script,open:args=>args.buildRequest?.fighters?.[0]==="rukia"?rukia.open(args):base.open(args),
+          training={script:base.script,open:args=>["rukia","rukia_shijie"].includes(args.buildRequest?.fighters?.[0])?rukia.open(args):base.open(args),
             unlock(){void rukia.unlock();return base.unlock();},dispose(){rukia.dispose();base.dispose();}};
         }
       }

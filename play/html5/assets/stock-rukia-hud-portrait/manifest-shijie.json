@@ -1,0 +1,37 @@
+{
+  "schema": "bvn33-rukia-shijie-fight-portrait/v1",
+  "source": {
+    "archiveSha256": "ed421440f20cbe3761758ed301fafb8c6f9c5103484bfb1be8e6a85c6c8f5d14",
+    "fighterXml": "assets/config/fighter.xml",
+    "fighterXmlSha256": "b8efb5cc17d84f3215988b9a0cc689b0cd7401fdeafb0430463633bbe25c2624",
+    "selectXmlSha256": "fa8118962bc072d2dd83dcaa33aee0328b14876e2812c7304e713d0316dcd943",
+    "fighterId": "rukia_shijie",
+    "startFrame": 2,
+    "outerFrame": 3,
+    "actorId": 952,
+    "actorSha256": "2989b595111317dbbb08d9e7c587f9950f6d6a87be6988ca0ea6158fd39fcd0a",
+    "comicType": 0
+  },
+  "asset": {
+    "id": "portrait-rukia_shijie",
+    "file": "portrait-rukia-shijie.png",
+    "member": "assets/face/rukia_sj_m.png",
+    "byteLength": 2691,
+    "sha256": "f808f37738c14b4a6ca537f577afc9e9d4cab1e0ad17f2290d73dccb5a5d56fc",
+    "rgbaSha256": "d215ec6687b8717712c0101f3cd9c6729e6d7f0391f69d8f2235201acb7b847c",
+    "width": 102,
+    "height": 64,
+    "origin": {
+      "x": 0,
+      "y": 0
+    }
+  },
+  "hud": {
+    "maskSymbol": 113,
+    "maskedLayers": [
+      "portrait-back",
+      "portrait-rukia_shijie"
+    ],
+    "unmaskedTopLayer": "portrait-edge"
+  }
+}

@@ -36,7 +36,7 @@ export function enterStockRukiaThrow(a,target,held,{attackBuffer,skillBuffer,ena
   const ownRect=shikai?{left:body.x+x-a.x,right:body.x+body.width+x-a.x}:stockSecondJWorldRect(local,{...a,x}),targetRect=stockSecondJWorldRect(v,target);
   if(!targetRect||!stockJAllowsCatch(a,{attackerBody:{x:ownRect.left,width:ownRect.right-ownRect.left},targetBody:{x:targetRect.left,width:targetRect.right-targetRect.left},targetY:target.y,targetActionState:target.actionState}))return null;
   const first=attackBuffer?.left>0,frame=first?(shikai?532:480):(shikai?557:510),id=first?"sh1":"sh2",text=first?"摔1":"摔2";
-  const s={...(shikai?a:{}),id:"rukia",fighterId:"rukia",actorSymbol:shikai?952:499,frame,x,y:a.y,facing:a.facing,vecX:0,vec2X:shikai?damp(a.vec2X,.9*speedPlus/.5):0,dampingX:0,
+  const s={...(shikai?a:{}),id:shikai?a.id:"rukia",fighterId:shikai?a.fighterId:"rukia",actorSymbol:shikai?952:499,frame,x,y:a.y,facing:a.facing,vecX:0,vec2X:shikai?damp(a.vec2X,.9*speedPlus/.5):0,dampingX:0,
     actionState:11,actionLabel:text,phase:"throw",pose:"throw",throwId:id,qi,bodyWarm:false,shadow:false};
   const log=[ev("throw-request",frame,{id,from:a.pose,qiBefore:qi,qiAfter:qi})];
   if(animation)animate(s,log);return done(s,log);
