@@ -12,6 +12,7 @@ export const STOCK_JUMP_FRAMES = Object.freeze({
 export const STOCK_JUMP_PROFILES = Object.freeze({
   ichigo_zero:Object.freeze({symbolId:270,speed:7,jumpPower:15,jumpCapacity:2,frames:Object.freeze({idle:1,windup:48,launch:53,midair:58,fall:63,land:68,landIdleCallback:73})}),
   madara:Object.freeze({symbolId:906,speed:14,jumpPower:16,jumpCapacity:2,frames:Object.freeze({idle:1,windup:41,launch:46,midair:51,fall:56,land:61,landIdleCallback:66})}),
+  byakuya:Object.freeze({symbolId:640,speed:10,jumpPower:15,jumpCapacity:2,frames:Object.freeze({idle:1,windup:46,launch:51,midair:56,fall:61,land:66,landIdleCallback:71})}),
   renji:Object.freeze({symbolId:696,speed:8,jumpPower:15,jumpCapacity:2,frames:Object.freeze({idle:1,windup:50,launch:55,midair:60,fall:65,land:70,landIdleCallback:75})}),
   chad:Object.freeze({symbolId:541,speed:6,jumpPower:15,jumpCapacity:2,frames:Object.freeze({idle:1,windup:52,launch:57,midair:62,fall:67,land:72,landIdleCallback:77})}),
   uryuu:Object.freeze({symbolId:387,speed:10,jumpPower:15,jumpCapacity:2,frames:Object.freeze({idle:1,windup:48,launch:53,midair:58,fall:63,land:68,landIdleCallback:71})}),

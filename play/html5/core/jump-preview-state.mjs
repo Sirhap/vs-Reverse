@@ -13,6 +13,7 @@ import { DEFAULT_STAGE_SPEED_PLUS, XIANSHI_STAGE } from "./xianshi-stage.mjs";
 const CHILD_BY_ROOT = Object.freeze({
   ichigo_zero:Object.freeze({}), // source #270 jump is direct shapes
   madara:Object.freeze({46:40,51:45,56:45}),
+  byakuya:Object.freeze({51:44,56:44,61:49}),
   renji:Object.freeze({55:43,60:43,65:48}),
   chad:Object.freeze({57:44,62:49,67:44}),
   uryuu:Object.freeze({53:42,58:47,63:47}),
