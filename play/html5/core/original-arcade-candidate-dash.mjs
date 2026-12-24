@@ -1,5 +1,6 @@
 // First-form actor art and original ground #386 + #18. No airborne or alternative fighter data.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
+import {loadOriginalMadaraDash,isOriginalMadaraDash} from "./original-stock-madara.mjs";
 import {loadOriginalPainDash,isOriginalPainDash} from "./original-stock-pain.mjs";
 import {loadOriginalItachiDash,isOriginalItachiDash} from "./original-stock-itachi.mjs";
 import {loadOriginalJiraiyaDash,isOriginalJiraiyaDash} from "./original-stock-jiraiya.mjs";
@@ -43,11 +44,11 @@ export async function loadOriginalArcadeCandidateDash({id,signal}={}){
    dispose(){if(owned.delete(pack))actor.dispose();}});
   owned.add(pack);return pack;
  }
- if(id==="karin"||id==="itachi"||id==="jiraiya"){
+ if(id==="karin"||id==="itachi"||id==="jiraiya"||id==="madara"){
   // Signed affine actors retain their original body absence, transforms and masks.
-  const itachi=id==="itachi",jiraiya=id==="jiraiya",[actor,clip]=await Promise.all([(jiraiya?loadOriginalJiraiyaDash:itachi?loadOriginalItachiDash:loadOriginalKarinDash)({signal}),loadOriginalGroundDashClip({signal})]);
-  if(!actor||(itachi&&!isOriginalItachiDash(actor))||(jiraiya&&!isOriginalJiraiyaDash(actor))||!clip||signal?.aborted){actor?.dispose();clip?.dispose();return null;}
-  const timing=jiraiya?{first:25,cue:26,launch:28,brake:32,idle:40}:itachi?{first:25,launch:27,brake:34,idle:36}:{first:22,launch:25,brake:32,idle:36};
+  const itachi=id==="itachi",jiraiya=id==="jiraiya",madara=id==="madara",[actor,clip]=await Promise.all([(madara?loadOriginalMadaraDash:jiraiya?loadOriginalJiraiyaDash:itachi?loadOriginalItachiDash:loadOriginalKarinDash)({signal}),loadOriginalGroundDashClip({signal})]);
+  if(!actor||(itachi&&!isOriginalItachiDash(actor))||(jiraiya&&!isOriginalJiraiyaDash(actor))||(madara&&!isOriginalMadaraDash(actor))||!clip||signal?.aborted){actor?.dispose();clip?.dispose();return null;}
+  const timing=madara?{first:27,launch:29,brake:32,idle:36}:jiraiya?{first:25,cue:26,launch:28,brake:32,idle:40}:itachi?{first:25,launch:27,brake:34,idle:36}:{first:22,launch:25,brake:32,idle:36};
   const pack=Object.freeze({id,...timing,offset:null,audio:clip.audio[18],
    dust:age=>owned.has(pack)&&clip.read(age),body:({frame,x,y,facing})=>actor.bodyArea(frame,x,y,facing),
    draw:(ctx,{frame,x,y,facing},shadow=false)=>!shadow&&actor.draw(ctx,frame,x,y,facing),
