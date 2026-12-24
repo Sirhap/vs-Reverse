@@ -39,6 +39,10 @@ export const isStockArcadeVillageFirstStage=s=>runs.has(s)&&s.phase==="ready"&&s
   s.p1.fighter==="ichigo"&&s.p1.assister==="kon"&&s.p2.assister==="sai"&&s.map==="muyecun"&&s.enemyPool.includes(s.p2.fighter);
 export const isStockArcadeNarutoFirstStage=s=>isStockArcadeVillageFirstStage(s)&&s.p2.fighter==="naruto";
 export const isStockArcadeCandidateFirstStage=s=>isStockArcadeVillageFirstStage(s)&&["sakura","sasuke"].includes(s.p2.fighter);
+// Original opposite-faction single mission. Signed run, actual selected player and source roster are non-substitutable.
+export const isStockArcadeBleachFirstStage=s=>runs.has(s)&&s.phase==="ready"&&s.index===0&&s.comicType===1&&
+  s.p1.fighter==="naruto"&&s.p1.assister==="kon"&&s.p2.assister==="orihime"&&s.map==="jianchang"&&
+  s.enemyPool.includes(s.p2.fighter)&&["uryuu","chad","ichigo_zero"].includes(s.p2.fighter)&&s.attackRate===1&&s.hpRate===1;
 function initSingle(catalog,{comicType,p1,assist,aiLevel,keyMode,index,score},random){
   const mission=originalArcadeDesign(catalog,comicType,1);
   if(!mission||!validId(p1)||!validId(assist)||!validLevel(aiLevel)||![0,1].includes(keyMode)||!validScore(score)||!Number.isInteger(index)||!mission.stages[index])throw new TypeError("Original Single Arcade selection required");

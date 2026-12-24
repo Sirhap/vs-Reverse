@@ -1,3 +1,4 @@
+import {isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
 import {loadOriginalStockIchigoThrow2} from "./original-stock-ichigo-throw2.mjs";
 import {loadOriginalStockIchigoThrow} from "./original-stock-ichigo-throw.mjs";
 // Fresh resource packs for the already supported fixed 2P fighter slots.
@@ -48,8 +49,8 @@ async function loadOptionalIchigoGuard(signal) {
   }
 }
 
-export async function loadOriginalMode21FighterPacks({id,seat,signal,ichigoGuard=false,ichigoGroundU=false,ichigoGroundUContact=false,ichigoThrow=false,narutoZhao3=false} = {}) {
-  if (!((id === "ichigo" && seat === 1) || (id === "naruto" && seat === 2)) || signal?.aborted) return null;
+export async function loadOriginalMode21FighterPacks({id,seat,signal,ichigoGuard=false,ichigoGroundU=false,ichigoGroundUContact=false,ichigoThrow=false,narutoZhao3=false,mission=null} = {}) {
+  if (!((id === "ichigo" && seat === 1) || (id === "naruto" && (seat === 2 || seat===1&&isStockArcadeBleachFirstStage(mission)))) || signal?.aborted) return null;
   // Await all results before disposal so that a late successful neighboring
   // request cannot leak bitmaps after a cancellation or a failed admission.
   const skill=narutoZhao3&&id==="naruto"?loadOriginalNarutoZhao3({signal}):null;
