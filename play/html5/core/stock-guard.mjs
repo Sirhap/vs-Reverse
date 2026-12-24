@@ -29,13 +29,13 @@ export const NARUTO_GUARD_POSES = Object.freeze({
   1015: 594, 1016: 594, 1017: 596, 1018: 596, 1021: 594,
 });
 const NARUTO_GUARD_PROFILE = Object.freeze({
-  fighterId: "naruto", actorSymbol: NARUTO_GUARD_ACTOR_SYMBOL, defenseType: 1,
+  fighterId: "naruto", actorSymbol: NARUTO_GUARD_ACTOR_SYMBOL, defenseType: 1, speed: 8,
   start: GUARD_START, hold: GUARD_LAST, recovery: RECOVER, body: NARUTO_GUARD_BODY,
 });
 // Canonical #642 F753–F756 and F759 have the same bdmn placement
 // (sprite #16, inner shape #15). Parent F2 "mc" registration is unchanged.
 export const ICHIGO_GUARD_PROFILE = Object.freeze({
-  fighterId: "ichigo", actorSymbol: 642, defenseType: 0, start: 753, hold: 756, recovery: 759,
+  fighterId: "ichigo", actorSymbol: 642, defenseType: 0, speed: 6, start: 753, hold: 756, recovery: 759,
   body: marker([23976, 67456, 74, -385], ICHIGO_OUTER),
 });
 const isKnownProfile = profile => profile === NARUTO_GUARD_PROFILE || profile === ICHIGO_GUARD_PROFILE;
@@ -131,7 +131,7 @@ export function pollStockGuard(state, input = {}, {
   if (input.down && defenseGranted && (s.pose === "idle" || s.pose === "walk")) {
     // doDefense() writes dampingPercent(1,1), not a new velocity. Primary
     // movement already occurred on this wall, and decays on later walls.
-    const d = 8 * speedPlusDefault * 2;
+    const d = guardProfileFor(s).speed * speedPlusDefault * 2;
     s = enterGuard({ ...s, dampingX: d, dampingY: d }, s.facing);
   }
   if (s.isDefensing && facing && s.facing !== facing) s = enterGuard(s, facing);

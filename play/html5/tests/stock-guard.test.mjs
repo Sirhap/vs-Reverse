@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   applyStockGuardContact, createStockGuard, pollStockGuard, readStockGuardBody,
   resolveStockGuardContact, stepStockGuardAnimation, stockGuardRearHit,
-  ICHIGO_GUARD_ATTACKS, STOCK_NARUTO_LIGHT_GUARD_FX, NARUTO_GUARD_POSES,
+  ICHIGO_GUARD_ATTACKS, STOCK_NARUTO_LIGHT_GUARD_FX, NARUTO_GUARD_POSES, ICHIGO_GUARD_PROFILE,
 } from "../core/stock-guard.mjs";
 
 const down = { down: true };
@@ -51,6 +51,13 @@ test("settled down enters F1015, activates only on second source animator, and s
   assert.equal(stepStockGuardAnimation(s, down).frame, 1018);
 });
 
+test("Ichigo source walking guard enters with raw-six damping, not Naruto's eight", () => {
+  const raw = createStockGuard({ id: "ichigo", x: 200, y: 570, facing: -1,
+    pose: "walk", frame: 13, vecX: -6 }, { profile: ICHIGO_GUARD_PROFILE });
+  const guard = pollStockGuard(raw, { down: true, right: true });
+  assert.deepEqual([guard.actionState, guard.facing, guard.frame, guard.vecX,
+    guard.dampingX, guard.dampingY, guard.defenseActive], [20, 1, 753, -6, 6, 6, false]);
+});
 test("fresh idle's predecremented six-world window immediately protects only worlds 1 through 5", () => {
   for (let holdingAt = 1; holdingAt <= 7; holdingAt++) {
     let s = waiting({}, { freshIdle: true });

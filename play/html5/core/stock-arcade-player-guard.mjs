@@ -13,7 +13,7 @@ export function createArcadePlayerGuard(resources,entry,play){
    const cell=common.layout.contact[Math.max(1,m.age)-1];return cell?{image:common.images.contact,cell}:null;
  });
  return Object.freeze({
-   accepts(a,k,t){return a.active==="guard"||t.actionEnabled&&a.pose==="idle"&&k.down&&!k.up&&!k.attack&&!k.skill&&!k.dash&&!k.jump&&!k.assist;},
+   accepts(a,k,t){return a.active==="guard"||t.actionEnabled&&["idle","walk"].includes(a.pose)&&k.down&&!k.up&&!k.attack&&!k.skill&&!k.dash&&!k.jump&&!k.assist;},
    step(a,k,t){
      const seed=a.active==="guard"?a:{...a,...createStockGuard(a,{profile:ICHIGO_GUARD_PROFILE}),justDefenseFrames:a.justDefenseFrames??0};
      const base={...seed,x:seed.x+seed.vecX*.5,vecX:decay(seed.vecX,seed.dampingX??0)};
