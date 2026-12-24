@@ -1,5 +1,7 @@
 // Source-grounded playable prefix. Only local P1 is user-controlled; P2 uses the mission's Level 1.
 // An unimplemented *selected* action stops that encounter, never picks another opponent or retries RNG.
+import {advanceArcadeGroundUFly} from "./stock-arcade-ground-u-fly.mjs";
+import {createArcadeGroundU} from "./stock-arcade-ground-u.mjs";
 import {stockJAllowsCatch} from "./stock-j-action.mjs";
 import {createArcadeCandidateDash} from "./stock-arcade-candidate-dash.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
@@ -42,12 +44,14 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
   }});
  const result=resultPack.createStockRematchTimeResult({...resultPack.props,mode:20,mission:m,resources,receipts,candidateEntry:e,arcadeActors:spawn,playCandidateBuffer,ko});
  const dash=createArcadeCandidateDash({mission:m,resources,receipts,pack:e.dash,play:playBuffer});if(!dash)return null;
+ const groundU=createArcadeGroundU(resources.p1?.arcadeGroundU,playBuffer,e,rng);
  const contacts=[],steps=[],decisions=[],record=(log,a,n)=>{log.push(f({...a}));if(log.length>n)log.shift();};
  function body(a){if(a.cachedBodyFrame!==a.frame)return null;
+   if(a.pose==="ground-u-fly")return forest?e.reactions.bodyArea(a.frame,a.x,a.y,a.facing):e.id==="sasuke"?e.actor.bodyArea(a.frame,a.x,a.y,a.facing):null;
    if(a.pose==="dash")return e.dash.body(a);
    if(a.hurt)return a.hurt.body();
    if(a.strike)return flat(a.strike.body());
-   if(a.id==="ichigo")return flat(stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(a.frame),a));
+   if(a.id==="ichigo")return flat(stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(a.active==="ground-u"?1:a.frame),a));
    return e.id==="sakura"?e.movement.body(a):e.movement.bodyArea(a.frame,a.x,a.y,a.facing);
  }
  function pushBodies(a,b){
@@ -62,15 +66,21 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
    const constrained=resolveStagePosition(a,{stage:battle.stage,camera:{zoom:t.camera.zoom,autoZoomMin:1,screenRect:t.camera.targetRect}});
    const vx=a.vec2X??0,fixed={...constrained,x:constrained.x+vx*.5,vec2X:Math.sign(vx)*Math.max(0,Math.abs(vx)-.9)};
    const anim=t.animation;let v={...fixed};
-   if(forest&&(fixed.inAir||fixed.isTouchBottom||!fixed.platformContact)){reason="forest-platform-edge";return a;}
-   if(i===2&&(a.pose==="dash"||key.action==="dash"&&["walk","idle"].includes(a.pose))){
+   if(forest&&a.pose!=="ground-u-fly"&&(fixed.inAir||fixed.isTouchBottom||!fixed.platformContact)){reason="forest-platform-edge";return a;}
+   if(i===2&&a.pose==="ground-u-fly"){
+     v=advanceArcadeGroundUFly(a,t,battle.stage,groundU.floor);
+     if(forest&&(!a.flyFloor||v.platformContact!==a.flyFloor&&!(v.inAir&&v.platformContact===null)||v.x<=a.flyFloor.xFrom||v.x>=a.flyFloor.xTo||v.y>a.flyFloor.y+5)){reason="forest-platform-edge";return a;}
+   }else if(i===2&&(a.pose==="dash"||key.action==="dash"&&["walk","idle"].includes(a.pose))){
      if(a.pose==="dash"&&["bisha","bishaUp","bishaSuper"].includes(key.action)){reason=key.action;return a;}
      v=a.pose==="dash"?dash.step(fixed,anim):dash.enter(fixed,key,anim);if(!v){reason="dash-entry";return a;}
    }else if(a.hurt){
      const r=a.hurt.step({worldRan:true,animation:anim,constrainedX:fixed.x});if(!r){reason="hurt-state";return a;}
      v={...v,...r,pose:r.actionState===21?"hurt":"idle",active:r.actionState===21?"hurt":"move",actionLabel:r.actionState===21?"被打":"站立"};
      if(r.finished){a.hurt.retire();v.hurt=null;v.idleFacingTicks=1;}
+   }else if(i===1&&groundU?.accepts(a,key,t)){
+     v=groundU.step(fixed,key,t);
    }else{
+     if(i===1&&other.pose==="ground-u-fly"&&key.attack){reason="ground-u-fly-follow";return a;}
      if(i===1&&(key.up||key.down||key.jump||key.dash||key.skill||key.assist)){reason="player-action";return a;}
      if(t.actionEnabled!==false&&i===2&&!["walk","idle","attack","hurt","j1"].includes(key.action)){reason=key.action;return a;}
      if(i===1&&a.strike&&a.actionLabel==="砍2"&&a.frame>=152&&a.frame<160&&key.attack){reason="ichigo-j3";return a;}
@@ -109,7 +119,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
    }
    if(i===2&&anim)v=stepStockGuardEnergyAnimation(v);
    if(i===2&&anim&&t.actionEnabled!==false){
-     const next=(forest?sampleArcadeForestNeutral:sampleArcadeCandidateNeutral)({map:resources.map,level:m.aiLevel,cpu:v,target:other,moveFrame,otherTargets:0,defenseWasHeld:defense,rng});
+     const next=(forest?sampleArcadeForestNeutral:sampleArcadeCandidateNeutral)({map:resources.map,level:m.aiLevel,cpu:v,target:other,moveFrame,otherTargets:groundU?.targets()??0,defenseWasHeld:defense,rng});
      if(next){command=next;moveFrame=next.nextMoveFrame;defense=next.defense;record(decisions,{wall:t.outerTick,action:next.action,rolls:next.draws.length},24);}
      else{reason="ai-cohort";}
    }
@@ -152,6 +162,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      ctx.save();ctx.translate(x,y);ctx.scale(a.facing,1);ctx.drawImage(image,cel.sx,cel.sy,cel.sw,cel.sh,cel.x,cel.y,cel.width,cel.height);ctx.restore();return true;
    }
    if(a.id===e.id){
+     if(a.pose==="ground-u-fly")return forest?e.reactions.draw(ctx,a.frame,x,y,a.facing,Math.max(0,a.child-1)):e.actor.draw(ctx,a.frame,x,y,a.facing,Math.max(0,a.child-1));
      if(forest){if(a.pose==="dash")return e.dash.draw(ctx,{...a,x,y});if(a.pose==="hurt")return e.reactions.draw(ctx,a.frame,x,y,a.facing,0);
        if(a.pose==="j1")return e.firstJ.draw(ctx,a.frame,x,y,a.facing,0);return e.draw(ctx,{...a,x,y});}
      if(a.pose==="dash")return e.dash.draw(ctx,{...a,x,y});
@@ -159,6 +170,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      if(a.pose==="hurt")return e.id==="sakura"?e.actor.reactions.draw(ctx,{...a,x,y}):e.actor.draw(ctx,a.frame,x,y,a.facing);
      return e.id==="sakura"?e.movement.draw(ctx,{...a,x,y}):e.movement.draw(ctx,a.frame,a.child,x,y,a.facing);
    }
+   if(groundU?.drawActor(ctx,a,x,y))return true;
    const p=resources.p1,attack=a.pose==="attack",chain=attack&&a.actionLabel==="砍2",hurt=a.pose==="hurt";
    const cel=chain?findOriginalSecondJCell(p.chain,"ichigo",a.frame):attack?findOriginalFirstJCell(p.basic,"ichigo","attack",a.frame):hurt?findOriginalLocal2pCell(p.reciprocal,"ichigo","hurt",a.frame):
      findOriginalWalkCell(p.walk,"ichigo",a.pose==="walk"?"walk":"stand",a.pose==="walk"?a.frame:a.child);
@@ -180,19 +192,25 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
  }
  let lastRound=1;
  return f({step(keys,world){if(reason||closed)return;const prev=battle,round=result?.beforeWorld(world,battle);
-   dash?.advance(world.animation,battle.p2);
-   if(clock.snapshot().round!==lastRound){dash?.clear();lastRound=clock.snapshot().round;moveFrame=0;defense=false;command=f({action:"idle",left:false,right:false});}
-   battle=stepLocalDuel(battle,[keys,{}],{stepActor,pushBodies,resolveContacts,continueOrdinaryTimeout:ordinaryTimeoutCohort,starting:round?.starting===true});
-   const hit=battle.contacts[0];for(let i=0;i<2;i++)fx[i].advance({animation:world.animation,contact:hit?.attacker===(i?"p2":"p1")?hit:null});
+   dash?.advance(world.animation,battle.p2);groundU?.stepShine(world.animation);
+   if(clock.snapshot().round!==lastRound){dash?.clear();groundU?.clear();lastRound=clock.snapshot().round;moveFrame=0;defense=false;command=f({action:"idle",left:false,right:false});}
+   battle=stepLocalDuel(battle,[keys,{}],{stepActor,pushBodies,resolveContacts,stepGroundProjectiles(_,rendered,pushed,pair,t){
+     if(!groundU||reason)return null;
+     const contact=groundU.advance(pushed.p2,body(pushed.p2),pair,t,clock.snapshot().round);
+     if(contact?.boundary){reason="ichigo-ground-u-contact";return null;}
+     if(contact?.row){record(contacts,contact.row,48);score+=80*(m.keyMode===0?1:.8);}
+     return contact?.pair??null;
+   },continueOrdinaryTimeout:ordinaryTimeoutCohort,starting:round?.starting===true});
+   const hit=battle.contacts[0];for(let i=0;i<2;i++)fx[i].advance({animation:world.animation,contact:hit?.hitType!==5&&hit?.attacker===(i?"p2":"p1")?hit:null});
    if(battle.phase==="time-over"){
      // Other motion remains unsupported; never settle an unresolved world.
-     if(![battle.p1,battle.p2].every(a=>a.alive&&a.pose==="idle"&&!a.strike&&!a.hurt&&a.vecX===0&&!a.inAir)){reason="time-over";return;}
+     if(groundU?.targets().length||![battle.p1,battle.p2].every(a=>a.alive&&a.pose==="idle"&&!a.strike&&!a.hurt&&a.vecX===0&&!a.inAir)){reason="time-over";return;}
      if(!battle.ordinaryTimeoutWorld&&prev.phase==="time-over"&&world.animation){const idle=(a,limit)=>({...a,child:a.child%limit+1});battle={...battle,p1:idle(battle.p1,12),p2:idle(battle.p2,e.idleFrames)};}
    }
    if(result)battle=result.afterWorld(battle,world,battle.tick>prev.tick,prev);
  },claim:()=>result?.claimArcadeSeries(),state:()=>battle,opponentArea:()=>body(battle.p2),camera:()=>result?.camera()??battle.camera,
- draw(ctx){dash?.drawShadows(ctx);for(const [i,a] of [battle.p1,battle.p2].entries())if(!drawActor(ctx,result?result.drawable(a,i,v=>v):a))throw Error("Candidate frame unavailable");dash?.drawDust(ctx);for(const a of fx)a.draw(ctx);ko?.drawWorld(ctx);},
- beforeHud(ctx){ko?.drawShine(ctx);result?.paintCards();},afterHud(ctx){ko?.drawCard(ctx);result?.paintWinMarks();},overlay:()=>result?.paintOverlay(),
+ draw(ctx){dash?.drawShadows(ctx);for(const [i,a] of [battle.p1,battle.p2].entries())if(!drawActor(ctx,result?result.drawable(a,i,v=>v):a))throw Error("Candidate frame unavailable");groundU?.drawShots(ctx);groundU?.drawEffects(ctx);dash?.drawDust(ctx);for(const a of fx)a.draw(ctx);ko?.drawWorld(ctx);},
+ shakeY:()=>groundU?.shakeY()??0,beforeHud(ctx){groundU?.drawShine(ctx);ko?.drawShine(ctx);result?.paintCards();},afterHud(ctx){ko?.drawCard(ctx);result?.paintWinMarks();},overlay:()=>result?.paintOverlay(),
  read:()=>f({id:e.id,tick:battle.outerTick,round:clock.snapshot().round,phase:battle.phase,settle:result?.read()??null,score,reason,p1:compact(battle.p1),p2:compact(battle.p2),time:clock.snapshot().displayTime,
-   dash:dash?.read()??null,contacts:[...contacts],steps:[...steps],decisions:[...decisions],effects:fx.map(x=>x.witness()),freeze:battle.freeze}),reason:()=>reason,dispose(){closed=true;foot.dispose();ko?.reset();koPack.audio.destroy();resultPack.dispose();}});
+   groundU:groundU?.read()??null,dash:dash?.read()??null,contacts:[...contacts],steps:[...steps],decisions:[...decisions],effects:fx.map(x=>x.witness()),freeze:battle.freeze}),reason:()=>reason,dispose(){closed=true;foot.dispose();ko?.reset();koPack.audio.destroy();resultPack.dispose();}});
 }

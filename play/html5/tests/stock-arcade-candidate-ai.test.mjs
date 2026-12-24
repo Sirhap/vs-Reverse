@@ -57,3 +57,16 @@ test("authored dash super-only grants end at the real brake; update order remain
     const r=sample(q);assert.equal(r.action,"dashing");assert(!r.draws.some(v=>v.key.startsWith("bisha")||v.key==="attack"));}
  }
 });
+
+test("original target 招1 state suppresses CPU attacks and adds detached bullet defense roll",async()=>{
+ const {STOCK_ICHIGO_GROUND_U,createStockGroundProjectile}=await import("../core/stock-ichigo-ground-u.mjs");
+ const f=fixture("sasuke",55,{13:.2,14:.1999});
+ Object.assign(f.target,{pose:"ground-u",frame:281,actionLabel:"招1",actionState:11});
+ const shot=createStockGroundProjectile(STOCK_ICHIGO_GROUND_U.projectile,{slot:"p1",x:0,y:570,facing:1},"original-bullet");
+ f.otherTargets=[shot];
+ const r=sample(f);
+ assert(r.inRange.attack);assert.deepEqual(r.draws.slice(0,7).map(x=>x.threshold),[0,0,0,0,0,0,0]);
+ assert.deepEqual(r.draws.slice(-2).map(x=>[x.key,x.threshold,x.pass]),[["defense",1,false],["bulletDefense",2,true]]);
+ assert.equal(r.action,"defense");
+ f.otherTargets=[{...shot}];f.rng=()=>assert.fail("No random draws for fabricated projectile");assert.equal(sample(f),null);
+});

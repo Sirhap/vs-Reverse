@@ -1,3 +1,4 @@
+import {isOriginalArcadeGroundU} from "./original-arcade-ground-u.mjs";
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {isOriginalTenten} from "./original-stock-tenten.mjs";
 import {isStockArcadeWinnerNextStage} from "./stock-arcade-winner-flow.mjs";
@@ -38,7 +39,7 @@ import {isVerifiedOriginalMode22IchigoGroundU} from "./original-mode22-ichigo-gr
 
 const guards=Object.freeze({
   walk:isVerifiedOriginalWalkPack,jump:isVerifiedOriginalJumpPack,basic:isVerifiedOriginalFirstJPack,
-  ichigoGroundU:isVerifiedOriginalMode22IchigoGroundU,
+  ichigoGroundU:isVerifiedOriginalMode22IchigoGroundU,arcadeGroundU:isOriginalArcadeGroundU,
   chain:isVerifiedOriginalSecondJPack,ichigoGuard:isVerifiedOriginalStockIchigoGuard,guard:isVerifiedOriginalNarutoGuardPack,reciprocal:isVerifiedOriginalLocal2pPack,
   actor:isVerifiedOriginalKonActor,audio:isVerifiedOriginalKonAudio,effects:isVerifiedOriginalKonEffects,buff:isVerifiedOriginalKonOwnerBuffEffects,
 });
@@ -95,7 +96,7 @@ function validateFighterPacks(id,packs){
   if(id==="ichigo"){
     return (packs.zhao3Floor==null||isOriginalZhao3Floor(packs.zhao3Floor))&&
       (packs.zhao3Hurt==null||isVerifiedOriginalIchigoZhao3Hurt(packs.zhao3Hurt))&&
-      (packs.ichigoGroundU==null||guards.ichigoGroundU(packs.ichigoGroundU))&&
+      (packs.ichigoGroundU==null||guards.ichigoGroundU(packs.ichigoGroundU))&&(packs.arcadeGroundU==null||guards.arcadeGroundU(packs.arcadeGroundU))&&
       (packs.ichigoGuard==null||guards.ichigoGuard(packs.ichigoGuard))&&
       guards.chain(packs.chain)&&isDrawable(packs.chain,id)&&
       Boolean(findOriginalFirstJCell(packs.basic,id,"attack",131)&&findOriginalSecondJCell(packs.chain,id,148)&&

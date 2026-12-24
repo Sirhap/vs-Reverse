@@ -1,0 +1,33 @@
+import {loadOriginalMode21FighterPacks} from "./original-mode21-fighter-resources.mjs";
+import {loadOriginalStockIchigoGroundU,isVerifiedOriginalStockIchigoGroundU} from "./original-stock-ichigo-ground-u.mjs";
+import {loadOriginalType5Impact} from "./original-garra-effects.mjs";
+import {loadOriginalGarraHitAudio,isVerifiedOriginalGarraHitAudio,getOriginalGarraHitAudioBuffer} from "./original-garra-hit-audio.mjs";
+import {loadOriginalGroundKoLowFloorArt} from "./original-ground-ko-fx.mjs";
+import {loadOriginalStockGroundUNormalFloor,readOriginalStockGroundUNormalFloorFrame} from "./original-stock-ground-u-normal-floor.mjs";
+import {loadOriginalStockNormalFloorAudio} from "./original-stock-normal-floor-audio.mjs";
+const owns=new WeakSet();
+export const isOriginalArcadeGroundU=p=>owns.has(p);
+export async function loadOriginalArcadeGroundU({signal}={}){
+ if(signal?.aborted)return null;
+ const [action,impact,hit,normal,low,sounds]=await Promise.all([
+   loadOriginalStockIchigoGroundU({signal}),loadOriginalType5Impact({signal}),loadOriginalGarraHitAudio(),
+   loadOriginalStockGroundUNormalFloor({signal}),loadOriginalGroundKoLowFloorArt({signal}),loadOriginalStockNormalFloorAudio({signal}),
+ ]);
+ const dispose=()=>{action?.dispose();impact?.dispose();hit?.dispose();normal?.dispose();low?.image.close();};
+ if(signal?.aborted||!isVerifiedOriginalStockIchigoGroundU(action)||!impact||!isVerifiedOriginalGarraHitAudio(hit)||!normal||!low||!sounds){dispose();return null;}
+ const p=Object.freeze({action,readImpact:impact.read,audio:Object.freeze({6:getOriginalGarraHitAudioBuffer(hit),...sounds.audio}),
+   readFloor(symbol,age){
+     if(symbol===543)return readOriginalStockGroundUNormalFloorFrame(normal,age);
+     if(symbol!==261||age>low.layout.frameCells.length)return null;
+     const frame=Math.max(1,age),cell=low.layout.cells[low.layout.frameCells[frame-1]];
+     return {symbol:261,frame,cell,image:low.image,blendMode:"normal"};
+   },dispose(){if(owns.delete(p))dispose();}});
+ owns.add(p);return p;
+}
+
+export async function loadOriginalArcadeIchigoPacks(job){
+ if(job.id!=="ichigo"||job.seat!==1)return null;
+ const [base,arcadeGroundU]=await Promise.all([loadOriginalMode21FighterPacks(job),loadOriginalArcadeGroundU(job)]);
+ if(!base){arcadeGroundU?.dispose();return null;}
+ return Object.freeze({...base,...(arcadeGroundU?{arcadeGroundU}:{})});
+}

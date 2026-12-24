@@ -33,7 +33,8 @@ function liveBody(v,entry){
     const allowed=neutral(v,"ichigo")||v.pose==="hurt"&&v.actionState===21&&v.frame>=778&&v.frame<=784||
       v.pose==="attack"&&(v.actionState===10&&v.actionLabel==="砍1"&&v.frame>=127&&v.frame<=138||
       v.actionLabel==="砍2"&&v.frame>=144&&v.frame<=161&&v.actionState===(v.frame<160?10:40));
-    return allowed?stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(v.frame),v):null;
+    const skill=v.active==="ground-u"&&v.actionLabel==="招1"&&v.frame>=274&&v.frame<=298&&v.actionState===(v.frame<284?11:40);
+    return allowed||skill?stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(skill?1:v.frame),v):null;
   }
   const sak=entry.id==="sakura";let raw;
   if(neutral(v,entry.id)){

@@ -59,7 +59,7 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
   }}
   function paint(){
     const shown=ground?[ground.state().p1,ground.state().p2]:cast;const areas=second?firstAreas(shown):[];if(second){enemyArea=(ground?ground.opponentArea():c.body(cast[1]))??enemyArea;areas[1]=enemyArea;}
-    ctx.clearRect(0,0,800,600);paintStagePlanes(ctx,{camera:ground?.camera()??camera.camera,layers,mapBottom:stage.bottom,actorAreas:areas,drawActors(world){
+    ctx.clearRect(0,0,800,600);ctx.save();ctx.translate(0,ground?.shakeY()??0);paintStagePlanes(ctx,{camera:ground?.camera()??camera.camera,layers,mapBottom:stage.bottom,actorAreas:areas,drawActors(world){
       if(ground){ground.draw(world);return;}
       for(const a of cast){
         if(a.id===c.id){if(!c.draw(world,{...a,child:a.actionState===60?0:a.child}))throw Error("Missing candidate root frame");continue;}
@@ -71,7 +71,7 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
     ground?.beforeHud(ctx);
     const s=flow.readStockFirstRoundIntro(openingState);if(s.opening)openingPaint=opening.paint(s.opening)??openingPaint;
     if(showHud)hudProof=drawHud(ctx,{tick:tick+(ground?.state().tick??0),p1:ground?.state().p1??cast[0],p2:ground?.state().p2??cast[1],clock});
-    ground?.afterHud(ctx);drawTransition(transition.overlay);ground?.overlay();
+    ground?.afterHud(ctx);drawTransition(transition.overlay);ground?.overlay();ctx.restore();
   }
   const loop=createNativeLoop({onWorldStep(world){
     if(disposed||parked)return;

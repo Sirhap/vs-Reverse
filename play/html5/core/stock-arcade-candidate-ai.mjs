@@ -4,6 +4,7 @@ import {isVerifiedOriginalMode40SenlinPack} from "./original-mode40-senlin-resou
 import {source as forestSource} from "./original-arcade-forest-ai-data.mjs";
 import {source} from "./original-arcade-candidate-ai-data.mjs";
 import {readIchigoNarutoJ1TargetBody} from "./stock-naruto-j.mjs";
+import {STOCK_ICHIGO_GROUND_U,isStockGroundProjectile} from "./stock-ichigo-ground-u.mjs";
 import {intersectStockBodies} from "./stock-body-push.mjs";
 const f=Object.freeze, roles=new Map(), stationary=["skill1","skill2","zhao1","zhao2","zhao3"], moving=["skill2","zhao1","zhao3"];
 const point=([a,b,c,d,tx,ty],[x,y])=>[tx+(a*x+c*y)/65536,ty+(b*x+d*y)/65536];
@@ -26,62 +27,64 @@ const bands={kakashi:[23,140,148,153,157,["zhao1"],["bisha"]],lee:[22,148,154,16
              sakura:[23,158,164,170,173,["zhao1"],[]],sasuke:[22,161,169,175,178,[],["bisha"]]};
 export function sampleArcadeForestNeutral(args={}){
  const {map,cpu,target}=args;if(!isVerifiedOriginalMode40SenlinPack(map)||!Object.hasOwn(forestSource,cpu?.id))return null;
- const floor=cpu.platformContact;
- if(!( ["idle","walk","j1","dash"].includes(cpu.pose)||cpu.pose==="hurt"&&["idle","walk","j1","dash"].includes(cpu.retainedGrant)&&Number.isInteger(cpu.retainedGrantFrame))||!floor||!map.stage.floors.includes(floor)||target?.platformContact!==floor||
-   ![cpu,target].every(a=>a.isTouchBottom===false&&a.y===floor.y&&a.x>floor.xFrom&&a.x<floor.xTo))return null;
+ const floor=cpu.pose==="ground-u-fly"?cpu.flyFloor:cpu.platformContact;
+ if(!( ["idle","walk","j1","dash"].includes(cpu.pose)||["hurt","ground-u-fly"].includes(cpu.pose)&&["idle","walk","j1","dash"].includes(cpu.retainedGrant)&&Number.isInteger(cpu.retainedGrantFrame))||!floor||!map.stage.floors.includes(floor)||target?.platformContact!==floor||
+   ![cpu,target].every(a=>a.isTouchBottom===false&&(a.y===floor.y||a.pose==="ground-u-fly"&&Math.abs(a.y-floor.y)<=12)&&a.x>floor.xFrom&&a.x<floor.xTo))return null;
  return sampleNeutral(args,true);
 }
 export function sampleArcadeCandidateNeutral(args={}){return Object.hasOwn(source,args.cpu?.id)?sampleNeutral(args,false):null;}
 const world=(body,a)=>({...body,x:a.x+body.x*a.facing-(a.facing<0?body.width:0),y:a.y+body.y});
-function base(a){return a&&a.alive===true&&a.inAir===false&&[a.x,a.y].every(Number.isFinite)&&[1,-1].includes(a.facing);}
+function base(a){return a&&a.alive===true&&(a.inAir===false||a.pose==="ground-u-fly")&&[a.x,a.y].every(Number.isFinite)&&[1,-1].includes(a.facing);}
 function targetBodyFrame(a){
   if(a.pose==="idle"&&a.actionState===0&&a.frame===1||a.pose==="walk"&&a.actionState===0&&a.frame>=10&&a.frame<=25||
     a.pose==="attack"&&a.actionLabel==="砍1"&&a.actionState===10&&a.frame>=127&&a.frame<=138||
     a.pose==="attack"&&a.actionLabel==="砍2"&&a.frame>=144&&a.frame<=161&&a.actionState===(a.frame<160?10:40)||
+    a.pose==="ground-u"&&a.actionLabel==="招1"&&a.frame>=274&&a.frame<=298&&a.actionState===(a.frame<284?11:40)||
     a.pose==="hurt"&&a.actionState===21&&a.frame>=777&&a.frame<=784)return true;
   return false;
 }
 function sampleNeutral({level,cpu,target,moveFrame,otherTargets,defenseWasHeld,rng=Math.random},forest){
   const role=roles.get(cpu?.id);
   if(level!==1||!role||cpu.actorSymbol!==(forest?forestSource:source)[cpu.id].actor||!base(cpu)||!base(target)||target.id!=="ichigo"||target.actorSymbol!==642||
-     !targetBodyFrame(target)||typeof target.isAllowBeHit!=="boolean"||(!forest&&cpu.isTouchBottom!==true)||cpu.y!==target.y||
+     !targetBodyFrame(target)||typeof target.isAllowBeHit!=="boolean"||(!forest&&cpu.isTouchBottom!==true&&cpu.pose!=="ground-u-fly")||(cpu.y!==target.y&&!(cpu.pose==="ground-u-fly"&&Math.abs(cpu.y-target.y)<=12))||
      !(Number.isFinite(cpu.qi)&&cpu.qi>=0&&cpu.qi<=300&&Number.isFinite(cpu.energy)&&cpu.energy>=0)||
-     !Number.isInteger(moveFrame)||moveFrame<0||moveFrame>60||otherTargets!==0||typeof defenseWasHeld!=="boolean"||typeof rng!=="function")return null;
+     !Number.isInteger(moveFrame)||moveFrame<0||moveFrame>60||!(otherTargets===0||Array.isArray(otherTargets)&&otherTargets.every(s=>isStockGroundProjectile(s)&&s.profile===STOCK_ICHIGO_GROUND_U.projectile&&s.owner==="p1"))||typeof defenseWasHeld!=="boolean"||typeof rng!=="function")return null;
   const [walkLast,jStart,jFollow,jEnd,jIdle,extraSkills,extraSupers]=bands[cpu.id];
   const [dashFirst,dashLaunch,dashBrake,dashIdle]=dashBands[cpu.id];
-  const cid=cpu.pose==="hurt"?cpu.retainedGrant:cpu.pose;
+  const cid=["hurt","ground-u-fly"].includes(cpu.pose)?cpu.retainedGrant:cpu.pose;
   const free=cid==="idle"||cid==="walk",j1=cid==="j1",dashRole=cid==="dash",at=cpu.frame;
   if(!free&&!j1&&!dashRole||cpu.pose==="dash"&&(at<dashFirst||at>=dashIdle||cpu.actionState!==(at<dashBrake?15:0))||cpu.pose==="hurt"&&cpu.actionState!==21||cpu.pose==="idle"&&(at!==1||cpu.actionState!==0)||
     cpu.pose==="walk"&&(!(at>=10&&at<=walkLast)||cpu.actionState!==0)||cpu.pose==="j1"&&(at<jStart||at>=jIdle||
       cpu.actionState!==(at<jEnd?10:40)))return null;
   const cache=Object.hasOwn(target,"cachedBodyFrame")?target.cachedBodyFrame:target.frame;
-  const local=cache===target.frame?readIchigoNarutoJ1TargetBody(target.frame):null;
+  const local=cache===target.frame?readIchigoNarutoJ1TargetBody(target.pose==="ground-u"?1:target.frame):null;
   const targetBody=local?world(local,target):null,draws=[],inRange={};
   for(const [k,g] of Object.entries(role))inRange[k]=!!g.body&&!!intersectStockBodies(world(g.body,cpu),targetBody);
   const sample=(key,threshold)=>{const roll=rng();if(typeof roll!=="number"||!(roll>=0&&roll<1))throw RangeError("Unexpected AI draw");
     const pass=roll*10<threshold;draws.push(f({key,threshold,roll,pass}));return pass;};
-  const targJ=target.actionState===10,targHurt=target.actionState===21,cont=cpu.actionState===10;
-  const index=cpu.pose==="hurt"?cpu.retainedGrantFrame:at;
+  const targJ=target.actionState===10,targU=target.actionState===11,targHurt=target.actionState===21,cont=cpu.actionState===10;
+  const index=["hurt","ground-u-fly"].includes(cpu.pose)?cpu.retainedGrantFrame:at;
   const follow=j1&&index>=jFollow&&index<jEnd;
-  const dist=Math.abs(cpu.x-target.x),dash=sample("dash",!targJ&&cpu.energy>=40&&dist>200&&cpu.facing!==target.facing?.5:0);
-  const attack=(free||follow)&&target.isAllowBeHit&&sample("attack",cont&&!targJ?1:.5)&&(cont||inRange.attack),grants=new Set();
+  const dist=Math.abs(cpu.x-target.x),dash=sample("dash",!targJ&&!targU&&cpu.energy>=40&&dist>200&&cpu.facing!==target.facing?.5:0);
+  const attack=(free||follow)&&target.isAllowBeHit&&sample("attack",targU?0:cont&&!targJ?1:.5)&&(cont||inRange.attack),grants=new Set();
   const available=free?(cid==="walk"?moving:stationary):follow?extraSkills:[];
-  for(const k of available)if(sample(k,targJ?0:role[k].breaks?(cont?.1:0):(cont?0:.1))&&target.isAllowBeHit&&inRange[k])grants.add(k);
+  for(const k of available)if(sample(k,targJ||targU?0:role[k].breaks?(cont?.1:0):(cont?0:.1))&&target.isAllowBeHit&&inRange[k])grants.add(k);
   const supers=dashRole&&index>=dashLaunch&&index<dashBrake?["bisha","bishaUp","bishaSuper"]:free?["bisha","bishaUp",...(cid==="idle"?["bishaSuper"]:[])]:follow?extraSupers:[];
   for(const k of supers)if(role[k]&&cpu.qi>=(k==="bishaSuper"?300:100)){
-    const prob=targJ?0:role[k].breaks?(cont?0:.1):targHurt?.2:(cont?0:.2);
+    const prob=targJ||targU?0:role[k].breaks?(cont?0:.1):targHurt?.2:(cont?0:.2);
     if(sample(k,prob)&&target.isAllowBeHit&&inRange[k])grants.add(k);
   }
   if(!targHurt){sample("catch1",0);sample("catch2",0);}sample("assist",0);
-  const pursue=moveFrame<60||sample("move",targJ?2:3);
+  const pursue=moveFrame<60||sample("move",targJ||targU?2:3);
   let left=pursue&&cpu.x>target.x+40,right=pursue&&cpu.x<target.x-40;
   const nextMoveFrame=left||right?(moveFrame<60?moveFrame+1:0):60;
   if(!left&&!right&&cpu.facing===target.facing){left=cpu.x>target.x;right=!left;}
   const jump=sample("jump",cont?(targHurt?0:1):.01);const drop=sample("jumpDown",.01);sample("downJump",0);
-  const defense=(defenseWasHeld&&sample("heldDefense",targHurt?0:targJ?10:2))||sample("defense",targJ?.5:0);
+  let defense=(defenseWasHeld&&sample("heldDefense",targHurt?0:targJ||targU?10:target.actionState===40?5:2))||sample("defense",targU?1:targJ?.5:0);
+  if(!defense&&Array.isArray(otherTargets))for(const shot of otherTargets){if(shot.phase==="flight"&&sample("bulletDefense",2)){defense=true;break;}}
   if(cpu.pose==="hurt"&&cpu.qi>=150&&cpu.hp<=cpu.hpMax*.6)sample("specialSkill",0);
   if(cpu.qi>=200&&cpu.actionState===10&&dist<=80)sample("ghostStep",0);
-  const action=cpu.pose==="hurt"?"hurt":(["bishaSuper","bishaUp","bisha","skill2","skill1","zhao3","zhao2",...(attack?["attack"]:[]),"zhao1"].find(k=>k==="attack"||grants.has(k))??
+  const action=["hurt","ground-u-fly"].includes(cpu.pose)?"hurt":(["bishaSuper","bishaUp","bisha","skill2","skill1","zhao3","zhao2",...(attack?["attack"]:[]),"zhao1"].find(k=>k==="attack"||grants.has(k))??
     (dashRole?"dashing":j1?"j1":defense?"defense":dash?"dash":jump?"jump":forest&&drop&&!left&&!right&&cid==="idle"?"jump-down":left||right?"walk":"idle"));
   return f({id:cpu.id,action:action==="attack"&&j1?"follow-j":action,frame:role[action]?.frame??null,nextMoveFrame,left,right,defense,inRange:f(inRange),draws:f(draws)});
 }

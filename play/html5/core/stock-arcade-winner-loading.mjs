@@ -3,7 +3,7 @@
 import {isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage} from "./stock-arcade-winner-flow.mjs";
 import {createStockInitialLoading,updateStockInitialLoading} from "./stock-initial-loading-state.mjs";
 import {createStockLoadingFighterExecutor} from "./stock-loading-fighter-executor.mjs";
-import {loadOriginalMode21FighterPacks} from "./original-mode21-fighter-resources.mjs";
+import {loadOriginalArcadeIchigoPacks} from "./original-arcade-ground-u.mjs";
 import {loadOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {loadOriginalTenten} from "./original-stock-tenten.mjs";
 import {loadOriginalMode21KonPacks} from "./original-mode21-kon-resources.mjs";
@@ -25,7 +25,7 @@ export function createArcadeWinnerLoading({mission,catalog,now=()=>performance.n
     state=updateStockInitialLoading(state,{now:now(),callback});onChange(read());
     for(const e of state.events)if(e.type==="load-job")executor.dispatch(e);
   }
-  const executor=createStockLoadingFighterExecutor({mode:20,mission,loadFighterPacks:async job=>job.seat===1?loadOriginalMode21FighterPacks(job):{stageTwo:await loadOriginalArcadeSecondFighter(job)},
+  const executor=createStockLoadingFighterExecutor({mode:20,mission,loadFighterPacks:async job=>job.seat===1?loadOriginalArcadeIchigoPacks(job):{stageTwo:await loadOriginalArcadeSecondFighter(job)},
     loadKonPacks:loadOriginalMode21KonPacks,loadTentenPacks:loadOriginalTenten,loadMapPack:loadOriginalMode40SenlinPack,loadBgmTrack:loadOriginalFightBgmTrack,
     onCallback:apply,onBoundary:b=>{stop=b;onChange(read());}});
   return Object.freeze({read,takeReady(){const resources=executor.takeReady(state);return resources?Object.freeze({resources,receipts:executor.snapshot().receipts,loadingState:state}):null;},tick:()=>apply(null),dispose(){disposed=true;executor.dispose();}});

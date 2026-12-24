@@ -1,0 +1,47 @@
+// Original living Lee / Sasuke reaction. FighterMC.renderHurtFly and each
+// fighter's original authored F2 recovery callbacks. No Naruto substitute.
+import {stepStockJumpPhysics} from "./stock-jump.mjs";
+const defs=Object.freeze({
+ lee:{beaten:987,fly:1000,land:1005,bounce:1015,down:1024,getUp:1033,idle:1038,children:1},
+ sasuke:{beaten:798,fly:811,land:816,bounce:826,down:835,getUp:844,idle:850,children:8},
+});
+export function startArcadeGroundUFly(v,hit){
+ const p=defs[v.id];
+ if(!p||!["idle","walk"].includes(v.pose)||v.inAir||v.isTouchSide||v.hp<=hit.power||v.vec2X)return null;
+ return {...v,hp:v.hp-hit.power,qi:Math.min(300,v.qi+hit.power*.08),facing:-hit.facing,pose:"ground-u-fly",active:"ground-u-fly",
+   actionState:22,actionLabel:"被打",frame:p.beaten,child:0,flyPhase:"beaten",flyLeft:15,downLeft:0,flyAge:0,frameCallbacks:0,
+   flyFloor:v.platformContact??null,retainedGrant:v.pose,retainedGrantFrame:v.frame,cachedBodyFrame:null,hitGap:4,isAllowBeHit:false,yMin:v.y,
+   vecX:3*hit.facing,vecY:0,vec2X:0,vec2Y:0,dampingX:0,dampingY:.5,damping2X:0,damping2Y:0,gravity:4,isApplyG:true};
+}
+export function advanceArcadeGroundUFly(a,t,stage,emit){
+ const p=defs[a.id],camera={zoom:t.camera.zoom,autoZoomMin:1,screenRect:t.camera.targetRect};
+ const s={...stepStockJumpPhysics(a,{camera,stage}),flyAge:a.flyAge+1};s.grounded=!s.inAir;
+ if(!t.animation)return s;
+ if(s.hitGap>0&&--s.hitGap===0)s.isAllowBeHit=true;
+ if(s.flyPhase==="beaten"||s.flyPhase==="fly"){
+   s.yMin=Math.min(s.yMin,s.y);s.cachedBodyFrame=s.frame;
+   if(--s.flyLeft<=0&&!s.inAir){
+     Object.assign(s,{flyPhase:"land",frame:p.land,child:0,actionLabel:"击飞_落",frameCallbacks:1});
+   }else if(s.flyPhase==="beaten"&&++s.frameCallbacks>=2){
+     Object.assign(s,{flyPhase:"fly",frame:p.fly,child:p.children===1?1:2,actionLabel:"击飞",frameCallbacks:0});
+   }else if(s.flyPhase==="fly")s.child=s.child%p.children+1;
+ }else if(s.flyPhase==="land"){
+   if(s.frameCallbacks<2){s.frame++;s.frameCallbacks++;}else{
+     const bounce=Math.max(3,Math.min(8,(s.y-s.yMin)/25));
+     Object.assign(s,{flyPhase:"bounce",frame:p.bounce,child:0,actionLabel:"击飞_弹",actionState:24,vecY:-bounce,frameCallbacks:1});
+     emit(543,s,16);
+   }
+ }else if(s.flyPhase==="bounce"){
+   if(s.frameCallbacks>=2&&!s.inAir){
+     Object.assign(s,{flyPhase:"down",frame:p.down,actionState:23,actionLabel:"击飞_倒",dampingX:2,dampingY:0,downLeft:15});
+     emit(261,s,22);
+   }else s.frameCallbacks++;
+ }else if(s.flyPhase==="down"&&--s.downLeft<=0){
+   Object.assign(s,{flyPhase:"get-up",frame:p.getUp,actionLabel:"击飞_起",child:0});
+ }else if(s.flyPhase==="get-up"&&++s.frame===p.idle){
+   Object.assign(s,{pose:"idle",active:"move",frame:1,actionLabel:"站立",actionState:0,flyPhase:null,
+     vecX:0,vecY:0,dampingX:0,dampingY:0,idleFacingTicks:0,cachedBodyFrame:1,isAllowBeHit:true,child:3});
+ }
+ if(s.flyPhase&&s.flyPhase!=="beaten")s.cachedBodyFrame=null;
+ return s;
+}
