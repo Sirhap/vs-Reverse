@@ -18,10 +18,12 @@ const village=process.env.BVN_VERIFY_VILLAGE==="1",secondMap=forest?"senlin":jia
 const missingVillage=process.env.BVN_MISSING_VILLAGE==="1";
 const missingKonoha=!!konoha&&process.env.BVN_MISSING_KONOHA==="1";
 if(missingVillage)assert(village);
+const narutoAdmission=process.env.BVN_NARUTO_TRAINING_ADMISSION==="1";
+const narutoTest=narutoAdmission?await import("./helpers/training-naruto-admission.mjs"):null;
 const ichigoAdmission=process.env.BVN_ICHIGO_ADMISSION==="1";
 const ichigoTest=ichigoAdmission?await import("./helpers/training-ichigo-admission.mjs"):null;
 const defaultEntry=process.env.BVN_DEFAULT_ENTRY==="1";
-if(village||konoha||jian||forest||ichigoAdmission)assert(defaultEntry);
+if(village||konoha||jian||forest||ichigoAdmission||narutoAdmission)assert(defaultEntry);
 if(defaultEntry)assert(!url.search&&!url.hash,"Default route must not have switches");
 else {
   url.searchParams.set("mode","training-fight");
@@ -40,6 +42,7 @@ try{
   const p=await c.newPage(), errors=[];
   p.on("pageerror",e=>errors.push(e.message));
   if(ichigoAdmission)await p.addInitScript(ichigoTest.observeIchigoSheets);
+  if(narutoAdmission)await p.addInitScript(narutoTest.observeNarutoSheets);
   if(village)await p.addInitScript(observeVillagePaint);
   if(jian||forest)await p.addInitScript(jianTest.observeJianchang);
   if(forest)await p.addInitScript(forestTest.observeSenlinPaint);
@@ -221,6 +224,7 @@ try{
   const initialSelectionGeneration=(await read()).select?.generation??1;
   const initialTitleGeneration=(await read()).title?.generation??1;
   if(ichigoAdmission)await ichigoTest.verifyIchigoAdmission({p,cdp,waitFight,init});
+  if(narutoAdmission)await narutoTest.verifyNarutoAdmission({p,cdp,waitFight,init});
   assert(init.pause,"Training must expose the original pause control");
   if(defaultEntry){
     // Exit with a genuinely damaged opponent and a live movement input, rather than restarting a pristine bout.
@@ -323,6 +327,8 @@ try{
   let secondBattleVerified=false;
   if(defaultEntry||process.env.BVN_VERIFY_SECOND_BATTLE==="1"){
     const freshBoard=w=>w.select?.generation===initialSelectionGeneration+1&&w.select.mode===40;
+    let blockedNaruto=0;
+    if(narutoAdmission)await c.route("**/assets/jump/naruto.png*",r=>{blockedNaruto++;return r.abort();});
     let blockedIchigo=0;
     if(ichigoAdmission)await c.route("**/assets/jump/ichigo.png*",r=>{blockedIchigo++;return r.abort();});
     await tap(40,125,40);
@@ -362,6 +368,14 @@ try{
       assert(failed.select.events.some(e=>e.type==="load-failed"&&e.job.id==="ichigo"&&e.job.seat===1));
       await p.clock.runFor(3500);assert(!(await read()).battle);assert((await training()).returnedToTitle);
       console.log(JSON.stringify({ichigoMissingJump:true,completed:failed.select.loading.completed,battle:false}));
+    }else if(narutoAdmission){
+      const failed=await until(w=>freshBoard(w)&&w.select?.loading?.phase==="failed","Missing Naruto jump sheet must refuse pair admission");
+      assert(blockedNaruto>0);assert.equal(failed.select.loading.completed,0);
+      // The first shared pack verifies both fighters' native jump media, so
+      // a missing P2 sheet must reject that first job, not admit a half-pair.
+      assert(failed.select.events.some(e=>e.type==="load-failed"&&e.job.id==="ichigo"&&e.job.seat===1));
+      await p.clock.runFor(3500);assert(!(await read()).battle);assert((await training()).returnedToTitle);
+      console.log(JSON.stringify({narutoMissingJump:true,completed:failed.select.loading.completed,battle:false}));
     }else if(missingVillage||missingKonoha||missingJian||missingForest){
       const failed=await until(w=>w.select?.loading?.phase==="failed","Missing foreground must reject the actual queue");
       assert(failed.select.events.some(e=>e.type==="load-failed"&&e.job.id===secondMap));
