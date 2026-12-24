@@ -1,3 +1,7 @@
+import {source as bleachFirstSource} from "./original-arcade-bleach-first-ai-data.mjs";
+import {isVerifiedOriginalMode40JianchangPack} from "./original-mode40-jianchang-resources.mjs";
+import {isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
+import {isArcadeNarutoPlayer,readArcadeNarutoPlayerBody} from "./stock-arcade-naruto-player.mjs";
 // Grounded neutral first-form CPU vs standing base Ichigo, on the original Level 1 and signed first-form ranges.
 // Reports an original command or an explicit unsupported action. Does not start a game.
 import {isVerifiedOriginalMode40LoudingPack} from "./original-mode40-louding-resources.mjs";
@@ -22,7 +26,7 @@ import {readStockGuardBody,ICHIGO_GUARD_PROFILE,ARCADE_ENEMY_GUARD_PROFILES,isSt
 import {intersectStockBodies} from "./stock-body-push.mjs";
 const f=Object.freeze, roles=new Map(), stationary=["skill1","skill2","zhao1","zhao2","zhao3"], moving=["skill2","zhao1","zhao3"];
 const point=([a,b,c,d,tx,ty],[x,y])=>[tx+(a*x+c*y)/65536,ty+(b*x+d*y)/65536];
-for(const [id,role] of Object.entries({...source,...forestSource,...rooftopSource,...waterfallSource,...uchihaSource,...hotSpringsSource,...fiveKageSource,...madaraSource})){
+for(const [id,role] of Object.entries({...source,...forestSource,...rooftopSource,...waterfallSource,...uchihaSource,...hotSpringsSource,...fiveKageSource,...madaraSource,...bleachFirstSource})){
   const all={};
   for(const [key,g] of Object.entries(role.skills)){
     if(g.matrix===null){all[key]=f({frame:g.frame,breaks:g.breaks,body:null});continue;}
@@ -42,8 +46,9 @@ export const readArcadeWaterfallNeutralGrant=(id,key)=>Object.hasOwn(waterfallSo
 export const readArcadeRooftopNeutralGrant=(id,key)=>Object.hasOwn(rooftopSource,id)?roles.get(id)[key]??null:null;
 export const readArcadeForestNeutralGrant=(id,key)=>Object.hasOwn(forestSource,id)?roles.get(id)[key]??null:null;
 // walk end, first J, actual follow grant, endAct, idle, and extra grants inside that window.
-const dashBands={pain:[25,27,34,36],konan:[26,30,36,40],madara:[27,29,32,36],naruto_xianren:[30,31,38,42],jiraiya:[25,28,32,40],orochimaru:[27,30,37,42],itachi:[25,27,34,36],sasuke_xz:[20,23,28,30],karin:[22,25,32,36],juggo:[26,27,36,40],gaara:[25,28,35,40],temari:[26,32,38,43],killerbee:[20,24,27,35],sakura:[28,29,40,43],sasuke:[32,33,44,47],kakashi:[28,29,36,39],lee:[27,28,35,38],neji:[26,29,33,40]};
-const bands={pain:[22,169,177,181,185,["zhao1"],["bisha"]],konan:[22,161,169,175,178,[],[]],madara:[16,115,121,127,127,["zhao1"],[]],naruto_xianren:[24,147,152,156,159,[],[]],jiraiya:[22,133,138,143,147,["zhao1"],["bisha"]],orochimaru:[22,164,169,174,179,[],[]],itachi:[22,136,144,148,152,["skill1","zhao2"],[]],sasuke_xz:[13,179,185,188,192,[],[]],karin:[18,165,171,176,179,[],[]],juggo:[22,120,126,131,134,["skill2"],[]],gaara:[22,126,132,137,141,[],[]],temari:[22,178,184,191,199,["zhao1"],[]],killerbee:[16,146,150,156,156,["zhao1"],["bisha"]],kakashi:[23,140,148,153,157,["zhao1"],["bisha"]],lee:[22,148,154,160,163,[],[]],neji:[22,122,128,133,137,["zhao1","zhao2"],[]],
+export const readArcadeBleachFirstNeutralGrant=(id,key)=>Object.hasOwn(bleachFirstSource,id)?roles.get(id)[key]??null:null;
+const dashBands={uryuu:[30,31,38,43],chad:[32,33,44,47],ichigo_zero:[28,29,38,43],pain:[25,27,34,36],konan:[26,30,36,40],madara:[27,29,32,36],naruto_xianren:[30,31,38,42],jiraiya:[25,28,32,40],orochimaru:[27,30,37,42],itachi:[25,27,34,36],sasuke_xz:[20,23,28,30],karin:[22,25,32,36],juggo:[26,27,36,40],gaara:[25,28,35,40],temari:[26,32,38,43],killerbee:[20,24,27,35],sakura:[28,29,40,43],sasuke:[32,33,44,47],kakashi:[28,29,36,39],lee:[27,28,35,38],neji:[26,29,33,40]};
+const bands={uryuu:[26,144,161,161,167,[],[]],chad:[26,162,169,174,176,["zhao1"],[]],ichigo_zero:[25,98,106,110,110,["zhao1"],[]],pain:[22,169,177,181,185,["zhao1"],["bisha"]],konan:[22,161,169,175,178,[],[]],madara:[16,115,121,127,127,["zhao1"],[]],naruto_xianren:[24,147,152,156,159,[],[]],jiraiya:[22,133,138,143,147,["zhao1"],["bisha"]],orochimaru:[22,164,169,174,179,[],[]],itachi:[22,136,144,148,152,["skill1","zhao2"],[]],sasuke_xz:[13,179,185,188,192,[],[]],karin:[18,165,171,176,179,[],[]],juggo:[22,120,126,131,134,["skill2"],[]],gaara:[22,126,132,137,141,[],[]],temari:[22,178,184,191,199,["zhao1"],[]],killerbee:[16,146,150,156,156,["zhao1"],["bisha"]],kakashi:[23,140,148,153,157,["zhao1"],["bisha"]],lee:[22,148,154,160,163,[],[]],neji:[22,122,128,133,137,["zhao1","zhao2"],[]],
              sakura:[23,158,164,170,173,["zhao1"],[]],sasuke:[22,161,169,175,178,[],["bisha"]]};
 function samplePlatform(args,source,ownsMap){
  const {map,cpu,target}=args;
@@ -69,6 +74,11 @@ export function sampleArcadeMadaraNeutral(args={}){return samplePlatform(args,ma
 export function sampleArcadeForestNeutral(args={}){return samplePlatform(args,forestSource,isVerifiedOriginalMode40SenlinPack);}
 export function sampleArcadeRooftopNeutral(args={}){return samplePlatform(args,rooftopSource,isVerifiedOriginalMode40LoudingPack);}
 export function sampleArcadeCandidateNeutral(args={}){return Object.hasOwn(source,args.cpu?.id)?sampleNeutral(args,false):null;}
+export function sampleArcadeBleachFirstNeutral(args={}){
+ const {mission,map,cpu,target}=args;
+ if(!isStockArcadeBleachFirstStage(mission)||!isVerifiedOriginalMode40JianchangPack(map)||!Object.hasOwn(bleachFirstSource,cpu?.id)||cpu.id!==mission.p2.fighter||!isArcadeNarutoPlayer(target,mission))return null;
+ return sampleNeutral(args,false,bleachFirstSource,false,true);
+}
 const world=(body,a)=>({...body,x:a.x+body.x*a.facing-(a.facing<0?body.width:0),y:a.y+body.y});
 function waterfallJump(a){
  const j=a?.jumpTrack?.jumpState,F=STOCK_JUMP_PROFILES[a?.id]?.frames;
@@ -88,10 +98,9 @@ function targetBodyFrame(a,waterfall){
     a.pose==="hurt"&&a.actionState===21&&a.frame>=777&&a.frame<=784)return true;
   return false;
 }
-function sampleNeutral({level,cpu,target,moveFrame,otherTargets,defenseWasHeld,rng=Math.random},forest,roster=source,waterfall=false){
+function sampleNeutral({mission,level,cpu,target,moveFrame,otherTargets,defenseWasHeld,rng=Math.random},forest,roster=source,waterfall=false,bleach=false){
   const role=roles.get(cpu?.id);
-  if(level!==1||!role||cpu.actorSymbol!==roster[cpu.id].actor||!base(cpu,waterfall)||!base(target,waterfall)||target.id!=="ichigo"||target.actorSymbol!==642||
-     !targetBodyFrame(target,waterfall)||typeof target.isAllowBeHit!=="boolean"||(!forest&&cpu.isTouchBottom!==true&&cpu.pose!=="ground-u-fly")||(!waterfall&&cpu.y!==target.y&&!(cpu.pose==="ground-u-fly"&&Math.abs(cpu.y-target.y)<=12))||
+  if(level!==1||!role||cpu.actorSymbol!==roster[cpu.id].actor||!base(cpu,waterfall)||!base(target,waterfall)||(bleach?!isArcadeNarutoPlayer(target,mission):target.id!=="ichigo"||target.actorSymbol!==642||!targetBodyFrame(target,waterfall))||typeof target.isAllowBeHit!=="boolean"||(!forest&&cpu.isTouchBottom!==true&&cpu.pose!=="ground-u-fly")||(!waterfall&&cpu.y!==target.y&&!(cpu.pose==="ground-u-fly"&&Math.abs(cpu.y-target.y)<=12))||
      !(Number.isFinite(cpu.qi)&&cpu.qi>=0&&cpu.qi<=300&&Number.isFinite(cpu.energy)&&cpu.energy>=0)||
      !Number.isInteger(moveFrame)||moveFrame<0||moveFrame>60||!(otherTargets===0||Array.isArray(otherTargets)&&otherTargets.every(s=>isStockGroundProjectile(s)&&s.profile===STOCK_ICHIGO_GROUND_U.projectile&&s.owner==="p1"))||typeof defenseWasHeld!=="boolean"||typeof rng!=="function")return null;
   const [walkLast,jStart,jFollow,jEnd,jIdle,extraSkills,extraSupers]=bands[cpu.id];
@@ -108,8 +117,9 @@ function sampleNeutral({level,cpu,target,moveFrame,otherTargets,defenseWasHeld,r
     cpu.pose==="walk"&&(!(at>=10&&at<=walkLast)||cpu.actionState!==0)||cpu.pose==="j1"&&(at<jStart||at>=jIdle||
       cpu.actionState!==(at<jEnd?10:40)))return null;
   const cache=Object.hasOwn(target,"cachedBodyFrame")?target.cachedBodyFrame:target.frame;
-  const local=cache===target.frame?(target.active==="guard"?readStockGuardBody(target.frame,ICHIGO_GUARD_PROFILE):readIchigoNarutoJ1TargetBody(target.pose==="ground-u"||waterfall&&target.pose==="jump"?1:target.active==="shikamaru-bind"&&target.frame===777?778:target.frame)):null;
-  const targetBody=local?world(local,target):null,draws=[],inRange={};
+  const local=!bleach&&cache===target.frame?(target.active==="guard"?readStockGuardBody(target.frame,ICHIGO_GUARD_PROFILE):readIchigoNarutoJ1TargetBody(target.pose==="ground-u"||waterfall&&target.pose==="jump"?1:target.active==="shikamaru-bind"&&target.frame===777?778:target.frame)):null;
+  const narutoBody=bleach?readArcadeNarutoPlayerBody(target,mission):null;
+  const targetBody=bleach?(narutoBody?{x:narutoBody.left,y:narutoBody.top,width:narutoBody.right-narutoBody.left,height:narutoBody.bottom-narutoBody.top}:null):local?world(local,target):null,draws=[],inRange={};
   for(const [k,g] of Object.entries(role))inRange[k]=!!g.body&&!!intersectStockBodies(world(g.body,cpu),targetBody);
   const sample=(key,threshold)=>{const roll=rng();if(typeof roll!=="number"||!(roll>=0&&roll<1))throw RangeError("Unexpected AI draw");
     const pass=roll*10<threshold;draws.push(f({key,threshold,roll,pass}));return pass;};

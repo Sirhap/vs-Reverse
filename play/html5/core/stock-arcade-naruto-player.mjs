@@ -11,10 +11,11 @@ const f=Object.freeze,step=makeLocalStockStep({narutoJ,capabilities:f({p1:f(["gr
 const owned=new WeakMap();
 const role=(a,m)=>a?.id==="naruto"&&a.slot==="p1"&&a.actorSymbol===737&&isStockArcadeBleachFirstStage(m);
 const source=(a,m)=>owned.get(a)===m&&role(a,m);
+export const isArcadeNarutoPlayer=source;
 const seal=(a,m)=>{const s=f(a);owned.set(s,m);return s;};
 export function beginArcadeNarutoPlayer(mission,position,hp=1000){
  if(!isStockArcadeBleachFirstStage(mission)||position?.slot!=="p1"||!Number.isFinite(hp)||hp<=0)return null;
- return seal({...createLocalStockActor("naruto",position),actorSymbol:737,heavy:3,hp,hpMax:hp,qi:0,fzqi:100,attackRate:1,isFighter:true,isAlive:true,isAllowBeHit:true,canBeHit:true},mission);
+ return seal({...createLocalStockActor("naruto",position),actorSymbol:737,heavy:3,hp,hpMax:hp,qi:0,fzqi:100,attackRate:1,inAir:false,isFighter:true,isAlive:true,isAllowBeHit:true,canBeHit:true},mission);
 }
 export function readArcadeNarutoPlayerBody(a,mission){
  if(!source(a,mission)||a.cachedBodyFrame!==a.frame)return null;
