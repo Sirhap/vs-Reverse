@@ -5,7 +5,8 @@ from tempfile import TemporaryDirectory
 from PIL import Image
 T=runpy.run_path(str(Path(__file__).with_name("export-stock-title-menu.py")))
 J=T["_SPRITES"];W=runpy.run_path(str(Path(__file__).with_name("export-stock-walk.py")))
-cfg={"juggo":("bdbffffea888385bc7c62966a9a9d2ea08f187b92eb72cd0b55daf0f653fd327",505,26,27,36,40,(100,40,0),5,4,(65536,0,0,65582,-13,-478)),
+cfg={"naruto_xianren":("906766771c17e67a497080469317e3dcd2a50c606b1b7aaa662156d14c98b532",539,30,31,38,42,None,7,6,(65536,0,0,65544,0,-480)),
+     "juggo":("bdbffffea888385bc7c62966a9a9d2ea08f187b92eb72cd0b55daf0f653fd327",505,26,27,36,40,(100,40,0),5,4,(65536,0,0,65582,-13,-478)),
      "sasuke_xz":("3ef0a63e67b47b1ed8bfe469c06ecd6959fab589795fc7a99a7d53d502cebb94",602,20,23,28,30,None,5,4,(65536,0,0,65582,-11,-454)),
      "sakura":("8e8c07a5ac4a2fb9ba2f516e792d4993456cd0f66cb52361498da8c8c8a22099",629,28,29,40,43,(150,0,150),14,13,(65536,0,0,65582,-11,-464)),
      "sasuke":("381e2c4555b64aba45d3b3bfe2074e3f6799ec984c4eba0a9ac6144f5d23a105",548,32,33,44,47,(28,99,207),6,5,(65536,0,0,65582,-11,-454)),
@@ -20,12 +21,12 @@ def run(raw,src,jar,id,dest):
     root=W["load_timeline"](raw);get=lambda kind,s:W["definition"](root,kind,s)
     assert W["frame_states"](root,2)[1][1]=={1:(actor,outer,"mc")}
     states=J["tracked_frames"](W["tags"](get(39,actor),4),set(range(start,end)))
-    keys=[];body=None;bm=[];bodies=[];children=[]
+    keys=[];body=None;bm=[];bodies=[];children=[None]*(end-start) if id=="naruto_xianren" else []
     for f,(label,layers) in states.items():
         assert label==("瞬步" if f==start else None)
         names=sorted(v[2] or "" for v in layers.values());assert all(n in ["","AImain","bdmn"] for n in names)
         vis=[v for v in layers.values() if v[2] is None];rect=[v for v in layers.values() if v[2]=="bdmn"]
-        if id not in ("temari","killerbee","gaara","sasuke_xz"):assert names==["","AImain","bdmn"]
+        if id not in ("temari","killerbee","gaara","sasuke_xz","naruto_xianren"):assert names==["","AImain","bdmn"]
         assert len(vis)<=1 and len(rect)<=1
         bodies.append(bool(rect))
         if rect:
@@ -42,6 +43,14 @@ def run(raw,src,jar,id,dest):
             # goFrame("瞬步") renders the newly placed child from 1 to 2.
             # Each subsequent source root animation advances that retained MC.
             child=(f-start+1)%4+1;children.append(child);sid=sub[child-1][1][1][0]
+        if id=="naruto_xianren":
+            if f>=40:
+                assert sid==17
+                sub=W["frame_states"](W["tags"](get(39,sid),4),12)
+                assert [a[1][1] for a in sub]==[(k,W["IDENTITY"],None) for k in (10,)*3+(12,)*3+(14,)*3+(16,)*3]
+                # A newly placed MovieClip advances once on F40.
+                child=f-40+2;children[f-start]=child;sid=sub[child-1][1][1][0]
+            else:assert sid==33
         if id not in ("temari","gaara"):assert m[:4]==W["IDENTITY"][:4]
         key=(sid,m)
         if key not in keys:keys.append(key)
@@ -84,4 +93,6 @@ def run(raw,src,jar,id,dest):
     b=(json.dumps(manifest,separators=(",",":"))+"\n").encode();(dest/"manifest.json").write_bytes(b);print(id,W["sha"](b),len(bm),len(rows))
 if __name__=="__main__":
     src,jar,dest=map(Path,sys.argv[1:])
-    for id in cfg:p=src/(id+".swf");run(p.read_bytes(),p,jar,id,dest/id)
+    for id in cfg:
+        p=src/("naruto_xr.swf" if id=="naruto_xianren" else id+".swf")
+        run(p.read_bytes(),p,jar,id,dest/("naruto-xianren" if id=="naruto_xianren" else id))
