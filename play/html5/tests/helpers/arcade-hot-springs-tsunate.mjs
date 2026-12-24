@@ -1,6 +1,6 @@
 // Sixth signed queue and CPU heal/strike component after actual signed fifth
 // KO series. Reset fixed legal coordinates only; damage consumes real hits.
-export async function trialHotSpringsTsunate({fifth,claim,loads,load,canvas,ctx,level=6,bad="",roll=.5}){
+export async function trialHotSpringsTsunate({fifth,claim,loads,load,canvas,ctx,level=6,bad="",roll=.5,seventhLevel=0,seventhBad="",seventhRoll=.5}){
  const F=Object.freeze,ok=(v,m)=>{if(!v)throw Error(m);};
  const [wl,wf,ex,local,strikes,koLogic,rr,koApi,fxApi,cardApi,flow,pose,settle,guard,hostApi,presentation]=await Promise.all([
   "stock-arcade-winner-loading","stock-arcade-winner-flow","stock-loading-fighter-executor","local-duel-state","stock-arcade-candidate-strike",
@@ -52,6 +52,7 @@ export async function trialHotSpringsTsunate({fifth,claim,loads,load,canvas,ctx,
  const q=loader.takeReady();
  if(bad){const state=loader.read().state;ok(!q&&state.phase==="failed"&&state.completed===({fighter:1,actor:3,fly:3,map:4,bgm:5})[bad],"sixth rejection "+bad+" "+JSON.stringify(loader.read()));loader.dispose();return {failed:bad,completed:state.completed};}
  ok(q,"true sixth exact six resources "+JSON.stringify(loader.read().boundary));const v=q.resources,m=q.receipts,e=v.p2.stageTwo;
+ if(seventhLevel){const done=await globalThis.trialWaterShadowObito({sixth,claim:q,loads,load,canvas,ctx,level:seventhLevel,bad:seventhBad,roll:seventhRoll});v.dispose();loader.dispose();return done;}
  ok(m.map(x=>x.id).join()===`ichigo,${id},kon,tsunate,wenquan,`&&v.bgm[1].id===id&&v.bgm[1].url===(id==="naruto_xianren"?"assets/bgm/minren.mp3":"assets/bgm/naruto.mp3")&&
   v.bgm[1].rate===(id==="naruto_xianren"?1:.7)&&v.bgm[2].url==="assets/bgm/water.mp3"&&v.map.scene==="wenquan","sixth exact lineup");
  ok(ex.ownsStockBattleLoadingReceipts(v,m)&&!loader.takeReady()&&!hostApi.createArcadeTsunateHost({resources:{...v},receipts:m}),"one sixth owner");

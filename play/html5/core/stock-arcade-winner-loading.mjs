@@ -6,6 +6,8 @@ import {createStockInitialLoading,updateStockInitialLoading} from "./stock-initi
 import {createStockLoadingFighterExecutor} from "./stock-loading-fighter-executor.mjs";
 import {loadOriginalArcadeIchigoPacks} from "./original-arcade-ground-u.mjs";
 import {loadOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
+import {loadOriginalArcadeObito} from "./original-arcade-obito-resources.mjs";
+import {loadOriginalMode40WuyingcunPack} from "./original-mode40-wuyingcun-resources.mjs";
 import {loadOriginalArcadeTsunate} from "./original-arcade-tsunate-resources.mjs";
 import {loadOriginalMode40WenquanPack} from "./original-mode40-wenquan-resources.mjs";
 import {loadOriginalArcadeItachiAssist} from "./original-arcade-itachi-assist-resources.mjs";
@@ -20,13 +22,13 @@ import {loadOriginalMode40SenlinPack} from "./original-mode40-senlin-resources.m
 import {loadOriginalFightBgmTrack} from "./original-stock-fight-bgm.mjs";
 import {isVerifiedOriginalLoadingCatalog} from "./original-loading-catalog.mjs";
 export function createArcadeWinnerLoading({mission,catalog,now=()=>performance.now(),onChange=()=>{}}={}){
-  const fourth=winnerFlow.isStockArcadeWinnerFourthStage(mission),fifth=winnerFlow.isStockArcadeWinnerFifthStage?.(mission)===true,sixth=winnerFlow.isStockArcadeWinnerSixthStage?.(mission)===true,seventh=winnerFlow.isStockArcadeWinnerSeventhStage?.(mission)===true;
-  if(!(isStockArcadeWinnerNextStage(mission)||isStockArcadeWinnerThirdStage(mission)||fourth||fifth||sixth||seventh)||!isVerifiedOriginalLoadingCatalog(catalog))return null;
+  const fourth=winnerFlow.isStockArcadeWinnerFourthStage(mission),fifth=winnerFlow.isStockArcadeWinnerFifthStage?.(mission)===true,sixth=winnerFlow.isStockArcadeWinnerSixthStage?.(mission)===true,seventh=winnerFlow.isStockArcadeWinnerSeventhStage?.(mission)===true,eighth=winnerFlow.isStockArcadeWinnerEighthStage?.(mission)===true;
+  if(!(isStockArcadeWinnerNextStage(mission)||isStockArcadeWinnerThirdStage(mission)||fourth||fifth||sixth||seventh||eighth)||!isVerifiedOriginalLoadingCatalog(catalog))return null;
   let stop=null,disposed=false;
   let state=createStockInitialLoading({fighters:[mission.p1.fighter,mission.p2.fighter],assists:[mission.p1.assister,mission.p2.assister],
     mapId:mission.map,fighterModel:catalog.fighterModel,mapModel:catalog.mapModel},{now:now(),mode:20,panelY:0,barScale:1});
   const read=()=>Object.freeze({mission,state,boundary:stop});
-  if(seventh){stop=Object.freeze({reason:"arcade-seventh-stage-not-ported",id:mission.p2.fighter});return Object.freeze({read,takeReady:()=>null,tick:()=>{},dispose(){disposed=true;}});}
+  if(eighth){stop=Object.freeze({reason:"arcade-eighth-stage-not-ported",id:mission.p2.fighter});return Object.freeze({read,takeReady:()=>null,tick:()=>{},dispose(){disposed=true;}});}
   const third=isStockArcadeWinnerThirdStage(mission);
   function apply(callback){
     if(disposed||stop||state.phase==="ready-boundary"||state.phase==="failed")return;
@@ -34,7 +36,7 @@ export function createArcadeWinnerLoading({mission,catalog,now=()=>performance.n
     for(const e of state.events)if(e.type==="load-job")executor.dispatch(e);
   }
   const executor=createStockLoadingFighterExecutor({mode:20,mission,loadFighterPacks:async job=>job.seat===1?loadOriginalArcadeIchigoPacks(job):{stageTwo:await loadOriginalArcadeSecondFighter(job)},
-    loadKonPacks:loadOriginalMode21KonPacks,loadTentenPacks:loadOriginalTenten,loadArcadeShikamaruPacks:loadOriginalArcadeShikamaru,loadArcadeSuigetsuPacks:loadOriginalArcadeSuigetsu,loadArcadeItachiPacks:loadOriginalArcadeItachiAssist,loadArcadeTsunatePacks:loadOriginalArcadeTsunate,loadMapPack:sixth?loadOriginalMode40WenquanPack:fifth?loadOriginalMode40YuzhibocunPack:fourth?loadOriginalMode40PubuPack:third?loadOriginalMode40LoudingPack:loadOriginalMode40SenlinPack,loadBgmTrack:loadOriginalFightBgmTrack,
+    loadKonPacks:loadOriginalMode21KonPacks,loadTentenPacks:loadOriginalTenten,loadArcadeShikamaruPacks:loadOriginalArcadeShikamaru,loadArcadeSuigetsuPacks:loadOriginalArcadeSuigetsu,loadArcadeItachiPacks:loadOriginalArcadeItachiAssist,loadArcadeTsunatePacks:loadOriginalArcadeTsunate,loadArcadeObitoPacks:loadOriginalArcadeObito,loadMapPack:seventh?loadOriginalMode40WuyingcunPack:sixth?loadOriginalMode40WenquanPack:fifth?loadOriginalMode40YuzhibocunPack:fourth?loadOriginalMode40PubuPack:third?loadOriginalMode40LoudingPack:loadOriginalMode40SenlinPack,loadBgmTrack:loadOriginalFightBgmTrack,
     onCallback:apply,onBoundary:b=>{stop=b;onChange(read());}});
   return Object.freeze({read,takeReady(){const resources=executor.takeReady(state);return resources?Object.freeze({resources,receipts:executor.snapshot().receipts,loadingState:state}):null;},tick:()=>apply(null),dispose(){disposed=true;executor.dispose();}});
 }

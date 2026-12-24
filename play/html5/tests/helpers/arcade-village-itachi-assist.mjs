@@ -1,6 +1,6 @@
 // Component proof through four genuine signed round exits. Real fifth
 // LoadingState receipts; fixed positions for an isolated P2 assist trial.
-export async function trialVillageItachiAssist({fourth,claim,loads,load,canvas,ctx,level=6,bad="",sixthLevel=0,sixthBad="",sixthRoll=.5}){
+export async function trialVillageItachiAssist({fourth,claim,loads,load,canvas,ctx,level=6,bad="",sixthLevel=0,sixthBad="",sixthRoll=.5,seventhLevel=0,seventhBad="",seventhRoll=.5}){
  const F=Object.freeze,ok=(v,m)=>{if(!v)throw Error(m);};
  const [wl,wf,ex,local,strikes,koLogic,rr,koApi,fxApi,cardApi,flow,pose,settle,guard,hostApi,presentation,source,fighter]=await Promise.all([
   "stock-arcade-winner-loading","stock-arcade-winner-flow","stock-loading-fighter-executor","local-duel-state","stock-arcade-candidate-strike",
@@ -53,7 +53,7 @@ export async function trialVillageItachiAssist({fourth,claim,loads,load,canvas,c
  const q=loader.takeReady();
  if(bad){const state=loader.read().state;ok(!q&&state.phase==="failed"&&state.completed===({fighter:1,actor:3,magic:3,fly:3,map:4,bgm:5})[bad],"fifth rejection "+bad+" "+JSON.stringify(loader.read()));loader.dispose();return {failed:bad,completed:state.completed};}
  ok(q,"true fifth exact six resources "+JSON.stringify(loader.read().boundary));const v=q.resources,m=q.receipts;
- if(sixthLevel){const done=await globalThis.trialHotSpringsTsunate({fifth,claim:q,loads,load,canvas,ctx,level:sixthLevel,bad:sixthBad,roll:sixthRoll});v.dispose();loader.dispose();return done;}
+ if(sixthLevel){const done=await globalThis.trialHotSpringsTsunate({fifth,claim:q,loads,load,canvas,ctx,level:sixthLevel,bad:sixthBad,roll:sixthRoll,seventhLevel,seventhBad,seventhRoll});v.dispose();loader.dispose();return done;}
  ok(m.map(r=>r.id).join()==="ichigo,itachi,kon,itachi,yuzhibocun,"&&m[1]!==m[3]&&fighter.isOriginalItachiMotion(v.p2.stageTwo.movement)&&
   source.isOriginalItachiAssist(v.enemyItachi.actor)&&!source.isOriginalItachiAssist(v.p2.stageTwo.movement)&&!fighter.isOriginalItachiMotion(v.enemyItachi.actor)&&
   v.bgm[1].id==="itachi"&&v.bgm[1].url==="assets/bgm/sasuke.mp3"&&v.bgm[1].rate===.7&&v.bgm[2].url==="assets/bgm/village.mp3"&&v.bgm[2].rate===1,"same identifier different signed SWFs");

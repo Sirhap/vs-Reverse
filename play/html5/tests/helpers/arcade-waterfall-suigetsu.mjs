@@ -1,7 +1,7 @@
 // Start from a real second-stage winner-produced third mission. Spend every HP
 // decrement on a signed original strike through two actual Rooftop KO/round
 // exits; fixed actor coordinates only, not a claimed normal fourth battle.
-export async function trialWaterfallSuigetsu({next,loads,load,canvas,ctx,level=6,roll=.5,bad="",fifthLevel=0,fifthBad="",sixthLevel=0,sixthBad="",sixthRoll=.5}){
+export async function trialWaterfallSuigetsu({next,loads,load,canvas,ctx,level=6,roll=.5,bad="",fifthLevel=0,fifthBad="",sixthLevel=0,sixthBad="",sixthRoll=.5,seventhLevel=0,seventhBad="",seventhRoll=.5}){
  const ok=(v,m)=>{if(!v)throw Error(m);},F=Object.freeze;
  const [wl,wf,ex,local,strikes,koLogic,rr,koApi,fxApi,cardApi,flow,pose,settle,guard,hostApi,voiceApi]=await Promise.all([
   "stock-arcade-winner-loading","stock-arcade-winner-flow","stock-loading-fighter-executor","local-duel-state","stock-arcade-candidate-strike",
@@ -57,7 +57,7 @@ export async function trialWaterfallSuigetsu({next,loads,load,canvas,ctx,level=6
  const four=await ready(fourth),r=four.claim;
  if(bad){ok(!r&&four.state.state.phase==="failed"&&four.state.state.completed===({jump:0,actor:3,voice:3,map:4,bgm:5})[bad],"fourth rejection "+JSON.stringify(four.state.boundary));four.loader.dispose();return {failed:bad,completed:four.state.state.completed};}
  ok(r,"actual fourth six jobs "+JSON.stringify(four.state.boundary));const v=r.resources,ids=r.receipts.map(x=>x.id);
- if(fifthLevel){const done=await globalThis.trialVillageItachiAssist({fourth,claim:r,loads,load,canvas,ctx,level:fifthLevel,bad:fifthBad,sixthLevel,sixthBad,sixthRoll});r.resources.dispose();four.loader.dispose();return done;}
+ if(fifthLevel){const done=await globalThis.trialVillageItachiAssist({fourth,claim:r,loads,load,canvas,ctx,level:fifthLevel,bad:fifthBad,sixthLevel,sixthBad,sixthRoll,seventhLevel,seventhBad,seventhRoll});r.resources.dispose();four.loader.dispose();return done;}
  ok(v.map.scene==="pubu"&&v.p2.stageTwo.id===fourth.p2.fighter&&v.p1.arcadeJumpFx&&v.enemySuigetsu.face("small")&&v.bgm[1].id===fourth.p2.fighter&&v.bgm[1].url==="assets/bgm/sasuke.mp3"&&v.bgm[1].rate===(fourth.p2.fighter==="sasuke_xz"?1:.8)&&v.bgm[2].url==="assets/bgm/pubu.mp3"&&v.bgm[2].rate===1,"four actual signed packs");
  ok(!four.loader.takeReady()&&ex.ownsStockBattleLoadingReceipts(v,r.receipts)&&!hostApi.createArcadeSuigetsuHost({resources:{...v},receipts:r.receipts,clock:{setAnimateFps(){}}}),"one fourth owner");
  const clock=(await load("battle-clock")).createBattleClock({fightTime:-1}),host=hostApi.createArcadeSuigetsuHost({resources:v,receipts:r.receipts,clock});
