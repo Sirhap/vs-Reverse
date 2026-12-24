@@ -153,6 +153,7 @@ async function run(){
       await down("d");const close=await until(w=>w.g.r.held.right&&w.g.r.p2.x-w.g.r.p1.x<=40,"walk into range",{step:5});
       await up("d");await until(idle,"settled");assert(close.g.r.p1.x>ready.g.r.p1.x);
     }
+    if(process.env.BVN_RUKIA_WALK_K==="1"){const {verifyWalkK}=await import("./helpers/verify-rukia-walk-k.mjs");await verifyWalkK({p,until});}
     if(process.env.BVN_RUKIA_ROOF_DROP==="1"){const {verifyGigaiRoofDrop}=await import("./helpers/verify-rukia-gigai-roof-drop.mjs");await verifyGigaiRoofDrop({p,c,down,up,until,touchCombat});}
     if(process.env.BVN_RUKIA_ROOFTOP==="1"){const {verifyGigaiRooftop}=await import("./helpers/verify-rukia-gigai-rooftop.mjs");await verifyGigaiRooftop({p,down,up,until,touchCombat});}
     if(process.env.BVN_RUKIA_DOUBLE_K==="1"){const {verifyGigaiDoubleK}=await import("./helpers/verify-rukia-gigai-double-k.mjs");await verifyGigaiDoubleK({p,down,up,until,touchCombat});}

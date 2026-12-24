@@ -33,3 +33,13 @@ for(const guarding of [false,true])test("real S+K drops through a roof "+(guardi
  assert.deepEqual(events.slice(stamp).filter(e=>e.effectId).map(e=>e.effectId),[196]);assert(events.slice(stamp).some(e=>e.type==="jump-drop"));
  go({down:true,jump:true});assert.equal(s.p1Mode,"guard");assert.equal(s.p1.y,570);
 });
+
+test("original walking J-free K retains previously paid horizontal vector until F53 launch",()=>{
+ let s=create({training:true,allowAirJump:true});
+ const go=(p1={})=>{const n=step(s,{p1},{animation:s.tick%2===1});s=n.state;return s;};
+ let x=s.p1.x;
+ go({left:true});assert.equal(s.p1.vecX,-6);assert.equal(s.p1.facing,-1);assert.equal(s.p1.x,x);
+ go({left:true,jump:true});assert.equal(s.p1Mode,"jump");assert.equal(s.p1.frame,48);assert.equal(s.p1.x,x-3);assert.equal(s.p1.vecX,-6);
+ go({});assert.equal(s.p1.x,x-6);assert.equal(s.p1.vecX,-6);
+ go({});assert.equal(s.p1.frame,53);assert.equal(s.p1.x,x-9);assert.equal(s.p1.vecX,0);assert.equal(s.p1.facing,-1);
+});

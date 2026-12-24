@@ -187,7 +187,10 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
       !req2&&!["attack","skill","super","dash","assist","left","right","up"].some(k=>in1[k])&&p1.vecX===0&&
       (p1Free&&p1.pose==="idle"||p1Mode==="guard"&&p1.frame===833&&!p1.defenseHiting);
     const drop=dropChord&&p1.y!==stage.playerBottom&&admitsStockRukiaJumpFloor(clamp(p1,camera),p1.y,true);
-    const startK=p1Free&&p2Free&&reqK&&!p1J&&!req2&&neutral1&&p1.pose==="idle"&&p1.vecX===0&&admitsStockRukiaJumpFloor(clamp(p1,camera),p1.y,old.allowAirJump);
+    const movingK=old.allowAirJump&&p1.pose==="walk"&&Math.abs(p1.vecX)===R.speed&&
+      !unsupported.some(k=>k!=="left"&&k!=="right"&&in1[k]);
+    const startK=p1Free&&p2Free&&reqK&&!p1J&&!req2&&(neutral1&&p1.pose==="idle"&&p1.vecX===0||movingK)&&
+      admitsStockRukiaJumpFloor(clamp(p1,camera),p1.y,old.allowAirJump);
     const enterNext=p1Mode==="j1"&&old.allowChain?enterStockRukiaJ2:
       p1Mode==="j2"&&old.allowFinisher?enterStockRukiaJ3:null;
     const chain=enterNext?.(p1,jHeld,{
@@ -383,8 +386,8 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
       p1=stepStockRukiaJ1(attack,{animation});p1Mode="j1";p1Warm=false;
       events.push(event("attack-request",1,{frame:149}));
     }else if(startK){
-      const jump=createStockRukiaJump({x:clamp(p1,camera),y:p1.y,facing:p1.facing,stageTraining:old.allowAirJump});
-      const next=stepStockRukiaJump(jump,{jump:true},{animation});
+      const jump=createStockRukiaJump({x:clamp(p1,camera),y:p1.y,facing:p1.facing,stageTraining:old.allowAirJump,vecX:movingK?p1.vecX:0});
+      const next=stepStockRukiaJump(jump,{jump:true},{animation,speedPlus,camera});
       p1=next.state;p1Mode="jump";p1Warm=false;
       events.push(...next.receipt.events.map(e=>event(e.type,1,e)));
     }else{

@@ -17,10 +17,10 @@ export function admitsStockRukiaJumpFloor(x,y,stageTraining=false){
   if(y===XIANSHI_STAGE.playerBottom)return stageTraining||x>XIANSHI_STAGE.floors[0].xTo&&x<XIANSHI_STAGE.floors[1].xFrom;
   return stageTraining&&findStageFloor(XIANSHI_STAGE,x,y,5)?.y===y;
 }
-export function createStockRukiaJump({x=XIANSHI_STAGE.p1pos.x,y=XIANSHI_STAGE.playerBottom,facing=1,stageTraining=false}={}){
-  if(!admitsStockRukiaJumpFloor(x,y,stageTraining)||(facing!==1&&facing!==-1))throw new TypeError("Rukia grounded K needs an admitted stage floor");
+export function createStockRukiaJump({x=XIANSHI_STAGE.p1pos.x,y=XIANSHI_STAGE.playerBottom,facing=1,stageTraining=false,vecX=0}={}){
+  if(!admitsStockRukiaJumpFloor(x,y,stageTraining)||(facing!==1&&facing!==-1)||!(vecX===0||stageTraining&&Math.abs(vecX)===J.speed))throw new TypeError("Rukia grounded K needs an admitted stage floor");
   return own({id:J.fighter,frame:J.idle,phase:"idle",actionState:0,facing,x,y,
-    vecX:0,vecY:0,vec2X:0,vec2Y:0,dampingX:0,dampingY:0,damping2X:0,damping2Y:0,
+    vecX,vecY:0,vec2X:0,vec2Y:0,dampingX:0,dampingY:0,damping2X:0,damping2Y:0,
     gravity:4,inAir:false,isTouchBottom:y===XIANSHI_STAGE.playerBottom,isFighter:true,isApplyG:true,isAlive:true,platformContact:findStageFloor(XIANSHI_STAGE,x,y,5),
     jumpTimes:J.capacity,jumpGranted:true,jumpDelay:0,jumpRegrantDelay:0,landingAttackDelay:0,
     landingAttackGranted:false,quickJumpGranted:false,frameCallbacks:0,tick:0,apex:y});
