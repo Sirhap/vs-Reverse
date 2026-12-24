@@ -8,9 +8,13 @@ import {writeFile} from "node:fs/promises";
 const {chromium}=createRequire(import.meta.url)("playwright");
 const url=new URL(process.env.BVN_PREVIEW_URL);
 assert(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(url.hostname));
+const home=process.env.BVN_DEFAULT_ENTRY==="1";
+if(home)assert(!url.search&&!url.hash);
+else{
 url.searchParams.set("mode","training-fight");
 url.searchParams.set("training-guard","original");
 url.searchParams.set("touch-menu","original");
+}
 const viewport=process.env.BVN_TRAINING_GUARD_PORTRAIT==="1"?{width:390,height:844}:{width:844,height:390};
 const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{
@@ -46,7 +50,7 @@ try{
     battle:window.bvnStockTrainingFightEvidence?.combatAdmission===true,ready:document.querySelector("#duel")?.dataset.renderer,
     audio:window.__bvnTitleAudioProof}));
   const until=async(fn,label)=>{
-    for(let i=0;i<400;i++){
+    for(let i=0;i<(home?800:400);i++){
       const w=await read();if(fn(w))return w;
       if(errors.length)throw new Error(errors.join("; "));
       await p.clock.runFor(12);await sleep(8);
@@ -60,15 +64,24 @@ try{
     }]});
     await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
   };
-  const start=await until(w=>w.title,"Original title did not build");
-  assert.equal(start.ready,"native-html5");
-  assert(!start.title.titleInput&&!start.select&&!start.battle);
-  assert.deepEqual(start.audio,[]);
-  assert(await p.locator("[data-round-start]").isHidden(),"Artificial second entry button exists");
-  await tap(390,300,1);
-  assert.equal((await read()).title.phase,"title","Early title gesture skipped standby");
-  assert(!(await read()).audio.some(a=>a[1]==="opener"));
-  const idle=await until(w=>w.title.titleInput&&w.title.rootFrame===50&&w.title.drawn?.stage==="title-hold","F50 authored title hold missing");
+  let idle;
+  if(home){
+    const boot=await until(w=>w.title?.boot?.button&&Math.abs(w.title.boot.panelY-100)<.01&&w.title.rootFrame===50,"Default UPDATE");
+    const button=boot.title.boot.button;
+    await tap(button.x+(button.width??button.w)/2,button.y+(button.height??button.h)/2,20);
+    idle=await until(w=>w.title?.titleInput&&w.title.rootFrame===50&&w.title.boot?.phase!==boot.title.boot.phase,"Original title unlocked");
+    assert.equal(idle.ready,"native-html5");assert(!idle.select&&!idle.battle);
+  }else{
+    const start=await until(w=>w.title,"Original title did not build");
+    assert.equal(start.ready,"native-html5");
+    assert(!start.title.titleInput&&!start.select&&!start.battle);
+    assert.deepEqual(start.audio,[]);
+    assert(await p.locator("[data-round-start]").isHidden(),"Artificial second entry button exists");
+    await tap(390,300,1);
+    assert.equal((await read()).title.phase,"title","Early title gesture skipped standby");
+    assert(!(await read()).audio.some(a=>a[1]==="opener"));
+    idle=await until(w=>w.title.titleInput&&w.title.rootFrame===50&&w.title.drawn?.stage==="title-hold","F50 authored title hold missing");
+  }
   assert(idle.title.rows.length===0&&!idle.select);
   const titleShot=process.env.BVN_TITLE_WAIT_SCREENSHOT?await p.screenshot():null;
   await tap(390,300,2);
@@ -76,7 +89,7 @@ try{
   assert.equal(opening.phase,"menu-opening");
   assert.equal(opening.rootFrame,65);
   const open=await until(w=>w.title.menuInput&&w.title.rootFrame===75&&w.title.drawn?.stage==="menu-hold","Original menu never became active");
-  assert.deepEqual(open.audio.slice(0,2),[["start","op","running"],["start","opener","running"]]);
+  assert.deepEqual(open.audio.filter(a=>["op","opener"].includes(a[1])).slice(0,2),[["start","op","running"],["start","opener","running"]]);
   assert.equal(open.title.focus,null);
   const tapRow=async(key,id)=>{
     const w=await read(),row=w.title.rows.find(row=>row.key===key);
@@ -163,6 +176,10 @@ try{
     "Source Training battle did not actually build from original loading");
   const born=init.last;
   assert.deepEqual([born.p1.hp,born.p2.hp],[1000,1000]);
+  if(home){
+    assert(init.hud.energy);assert(await p.locator('#local-duel-controls [data-key="KeyO"]').isVisible());
+    assert(await p.locator('#local-duel-controls [data-key="KeyU"]').isVisible());
+  }
   assert.equal(born.clockTime??born.time??init.hud?.time??null,null,"Training requires original infinite time");
   assert(!born.movie&&!born.roundOpening&&!born.cpu);
   const transfer=init.transfer??init.receipt??init.boundary;
@@ -246,7 +263,7 @@ try{
   assert.equal(await p.evaluate(()=>window.__trainingCanvas===document.querySelector("#duel")),true);
   assert.deepEqual(errors,[]);
   if(shot)await writeFile(process.env.BVN_TRAINING_GUARD_SHOT,shot,{flag:"wx"});
-  console.log(JSON.stringify({scope:init.scope,mode:40,viewport,sameCanvas:true,
+  console.log(JSON.stringify({scope:init.scope,mode:40,defaultEntry:home,viewport,sameCanvas:true,
     defenseInput:dual?"Chromium simulated touch P2 ArrowDown":"trusted keyboard P2 ArrowDown",attackInput:"Chromium simulated touch P1 J",
     guardFrame:1018,sourceFrame:block.sourceFrame,chip:2,staminaAfter:92,releaseFrame:1021,unblockedDamage:40}));
   }

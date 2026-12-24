@@ -20,7 +20,7 @@ function walkTogether(f){
 
 test("Mode40 guard opt-in requires signed Naruto guard assets and does not change other slices",()=>{
   assert.equal(createStockTrainingWorld({allowNarutoGuard:true,resources:{mode:40}}),null);
-  for(const option of ["allowKon","allowGarra","allowSequentialAssists"])
+  for(const option of ["allowGarra","allowSequentialAssists"])
     assert.throws(()=>createUnverifiedStockTrainingSimulation({allowNarutoGuard:true,[option]:true}),TypeError);
   const off=fixture(false);
   for(let i=0;i<12;i++)off.step({}, {down:true});
@@ -105,4 +105,14 @@ test("guard chip timer and energy cooldown advance on their own admitted cadence
   assert.deepEqual(heal.restore.patches.map(p=>[p.seat,p.key,p.delta]),[["p2","hp",2]]);
   assert.equal(f.state.battle.tick-start,120);
   assert.equal(f.state.battle.p2.energy,100);
+});
+
+test("guard + previously authorized Kon lane still admits and resolves ordinary source guard",()=>{
+ let {state}=createUnverifiedStockTrainingSimulation({allowKon:true,allowNarutoGuard:true});
+ const go=(p1={},p2={})=>{const q=stepStockTrainingWorld(state,[p1,p2]);state=q.state;return q.receipt;};
+ for(let i=0;i<31;i++)go({right:true},{left:true});go();
+ for(let i=0;i<9;i++)go({},{down:true});
+ assert.equal(state.battle.p2.frame,1018);assert.equal(state.battle.p2.energy,100);assert(state.kon);
+ go({attack:true},{down:true});let hit=null;for(let i=0;i<24&&!hit;i++)hit=go({},{down:true}).contacts[0];
+ assert.deepEqual([hit?.kind,hit?.hpAfter,hit?.energyAfter],["block",998,92]);assert(state.kon);
 });

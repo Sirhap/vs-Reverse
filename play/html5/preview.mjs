@@ -1066,7 +1066,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
           ]);
           garra={paint:painter.createStockTrainingGarraPainter,voices:sound.createStockTrainingGarraVoices};
         }
-        const narutoGuard=params.get("training-guard")==="original",showAssists=homeGuard||params.get("training-fz")==="original";
+        const narutoGuard=homeGuard||params.get("training-guard")==="original",showAssists=homeGuard||params.get("training-fz")==="original";
         const dashMode=params.get("training-ground-dash");
         const dashSeat=dashMode==="original-p1"?1:dashMode==="original-p2"?2:null;
         const hitstopPause=params.get("training-hitstop-pause")==="original";
@@ -1089,7 +1089,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
           }
           assistHud={saiPainter:speed=>painter.createStockTrainingAssistHud(hudPack,companion,speed),painter:art,stamina,dispose:()=>companion.dispose()};
         }
-        if(hitstopPause&&(!pause||kon||garra)||narutoGuard&&(kon||garra)){
+        if(hitstopPause&&(!pause||kon||garra)||narutoGuard&&garra){
           for(const p of [hudPack,ichigoFx,narutoFx,pause,assistHud])p?.dispose?.();return false;
         }
         let groundDash=null;

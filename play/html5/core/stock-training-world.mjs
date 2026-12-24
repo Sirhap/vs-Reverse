@@ -49,17 +49,21 @@ const validDashPack=(pack,seat)=>{
   return true;
 };
 const guardCapabilities=freeze({...capabilities,p2:freeze([...capabilities.p2,"guard"])});
-const guardStep=makeLocalStockStep({narutoJ,capabilities:guardCapabilities});
-const guardHooks=freeze({...hooks,stepActor(actor,opponent,input,context){
-  const next=guardStep(actor,opponent,input,context);
-  // Native guard's own animator already spent the energy callback. Keep
-  // this branch's real cooldown after release without advancing it twice.
-  if(actor.slot!=="p2"||!context.animation||actor.active==="guard"||next.active==="guard")return next;
-  const actionState=next.active==="move"&&actor.active!=="move"?actor.actionState:next.actionState;
-  const e=stepStockGuardEnergyAnimation({...next,actionState});
-  return e.energy===next.energy&&e.energyCooldown===next.energyCooldown&&e.energyOverLoad===next.energyOverLoad?next:
-    {...next,energy:e.energy,energyCooldown:e.energyCooldown,energyOverLoad:e.energyOverLoad};
-}});
+const groundUGuardCapabilities=freeze({...groundUCapabilities,p2:guardCapabilities.p2});
+function withGuard(base,capabilities){
+  const guardStep=makeLocalStockStep({narutoJ,capabilities});
+  return freeze({...base,stepActor(actor,opponent,input,context){
+    const next=guardStep(actor,opponent,input,context);
+    // Native guard's own animator already spent the energy callback. Keep
+    // this branch's real cooldown after release without advancing it twice.
+    if(actor.slot!=="p2"||!context.animation||actor.active==="guard"||next.active==="guard")return next;
+    const actionState=next.active==="move"&&actor.active!=="move"?actor.actionState:next.actionState;
+    const e=stepStockGuardEnergyAnimation({...next,actionState});
+    return e.energy===next.energy&&e.energyCooldown===next.energyCooldown&&e.energyOverLoad===next.energyOverLoad?next:
+      {...next,energy:e.energy,energyCooldown:e.energyCooldown,energyOverLoad:e.energyOverLoad};
+  }});
+}
+const guardHooks=withGuard(hooks,guardCapabilities),groundUGuardHooks=withGuard(groundUHooks,groundUGuardCapabilities);
 const none=freeze([]);
 const sequentialPolicy="sequential-drained-experiment",twoSeats=freeze([1,2]);
 const busyActor=a=>a?.active===true||a?.visible===true||a?.cinematic===true;
@@ -67,7 +71,7 @@ const konBusy=k=>busyActor(k.actor)||k.visualEffects.length>0||k.powerEffects.le
 const garraBusy=g=>busyActor(g.actor)||busyActor(g.child)||g.visualEffects.length>0||
   g.shines.length>0||g.shake!==null||g.stageShiftY!==0;
 const conflictingOptions=(kon,garra,sequential,guard,dash=null)=>(kon===true&&garra===true)||
-  (sequential===true&&(kon===true||garra===true))||(guard===true&&(kon===true||garra===true||sequential===true))||
+  (sequential===true&&(kon===true||garra===true))||(guard===true&&(garra===true||sequential===true))||
   (dash!==null&&(!legalDashSeat(dash)||kon===true||garra===true||sequential===true||guard===true));
 const admission=(reservationSeat=null,deniedSeats=none)=>freeze({
   policy:sequentialPolicy,availability:twoSeats,reservationSeat,deniedSeats:freeze(deniedSeats),
@@ -94,7 +98,7 @@ function seal(raw,restore,resources,{kon=null,garra=null,sai=null}={},effectRand
   const battle=freeze({...raw,clock:freeze({snapshot:()=>snapshot}),
     p1:freeze(raw.p1),p2:freeze(raw.p2),camera:freeze({...raw.camera,
       rect:freeze(raw.camera.rect),targetRect:freeze(raw.camera.targetRect)})});
-  const state=freeze({mode:40,verified:resources!==null,capabilities:allowNarutoGuard?guardCapabilities:dashCapabilities[groundDashSeat]??
+  const state=freeze({mode:40,verified:resources!==null,capabilities:allowNarutoGuard?(hasTrainingIchigoGroundU(resources)?groundUGuardCapabilities:guardCapabilities):dashCapabilities[groundDashSeat]??
     (hasTrainingIchigoGroundU(resources)?groundUCapabilities:capabilities),allowNarutoGuard,groundDashSeat,allowGroundDashCross,dash,battle,restore,kon,garra,...(sai?{sai}:{}),manuallyPaused,resumingHitstop,...(sequential?{assistPolicy:sequentialPolicy}:{})});
   privateState.set(state,{raw,resources,effectRandom,dashPack});
   return state;
@@ -222,7 +226,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
     return {...next,energy:e.energy,energyCooldown:e.energyCooldown,energyOverLoad:e.energyOverLoad};
   }}:null;
   const baseHooks=prior.capabilities===groundUCapabilities?groundUHooks:hooks;
-  const activeHooks=prior.allowNarutoGuard?guardHooks:dashHooks??baseHooks;
+  const activeHooks=prior.allowNarutoGuard?(prior.capabilities===groundUGuardCapabilities?groundUGuardHooks:guardHooks):dashHooks??baseHooks;
   // A caller only asserts the original manual resume cue; the owner proves
   // the immediately previous stopped wall and the real residual hitstop.
   // Assist cinematics/hits are deliberately excluded from this admission.
@@ -252,15 +256,15 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
       if(saiLane&&(actor.active==="sai-fall"||actor.active==="sai-land"))return stepSaiFall(actor,context);
       if(saiLane&&actor.slot==="p1"){
         const prepared=saiLane.beforeActor(actor);
-        return saiLane.afterActor(baseHooks.stepActor(prepared,opponent,input,{...context,fighterSpeed:saiLane.speed()}),context.animation);
+        return saiLane.afterActor(activeHooks.stepActor(prepared,opponent,input,{...context,fighterSpeed:saiLane.speed()}),context.animation);
       }
       const seat=actor.slot==="p1"?1:2,lane=seat===1?konLane:garraLane;
-      if(!lane)return baseHooks.stepActor(actor,opponent,input,context);
+      if(!lane)return activeHooks.stepActor(actor,opponent,input,context);
       const allowSummon=!sequential||(!conflict&&reservationSeat===null&&freshPress(seat));
       if(sequential&&!allowSummon&&freshPress(seat)&&!deniedSeats.includes(seat))deniedSeats.push(seat);
       const prepared=lane.beforeActor(actor,opponent,input,{allowSummon,sequential});
       if(sequential&&lane.spawned)reservationSeat=seat;
-      return lane.afterActor(baseHooks.stepActor(prepared,opponent,input,context),context.animation);
+      return lane.afterActor(activeHooks.stepActor(prepared,opponent,input,context),context.animation);
     },
     beforeContacts(pair,context){
       const kon=konLane?.beforeContacts(pair,context),garra=garraLane?.beforeContacts(pair,context);
