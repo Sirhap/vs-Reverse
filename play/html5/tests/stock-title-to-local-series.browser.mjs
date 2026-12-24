@@ -5,13 +5,17 @@ import {writeFile} from "node:fs/promises";
 const {chromium}=createRequire(import.meta.url)("playwright");
 const url=new URL(process.env.BVN_PREVIEW_URL);
 assert(/^(localhost|127\.0\.0\.1|\[::1\])$/.test(url.hostname));
+const directionalJ=process.env.BVN_MODE21_NARUTO_DIRECTIONAL_J==="1";
+if(!directionalJ){
 url.searchParams.set("mode","cpu-cold");
 url.searchParams.set("touch-menu","original");
 url.searchParams.set("local-series","original");
+}else assert(!url.search&&!url.hash);
 const stage=label=>{if(process.env.BVN_TRACE_STAGE)console.error(label);};
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 try{
   const context=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:"block"});
+  if(directionalJ){const {recordNarutoJ1Audio}=await import("./helpers/mode21-naruto-directional-j.mjs");await context.addInitScript(recordNarutoJ1Audio);}
   await context.route("**/*",r=>new URL(r.request().url()).origin===url.origin?r.continue():r.abort());
   const p=await context.newPage();
   const errors=[];p.on("pageerror",e=>errors.push(e.message));
@@ -140,6 +144,10 @@ try{
   assert.deepEqual([live.r.p1.hp,live.r.p2.hp,live.r.clockTime],[1000,1000,60]);
   assert.notEqual(live.r.p2HumanInput,false);
   assert.equal(live.e.cpu??null,null,"Unexpected CPU/tape in local duel");
+  if(directionalJ){
+    const {verifyMode21NarutoDirectionalJ}=await import("./helpers/mode21-naruto-directional-j.mjs");await verifyMode21NarutoDirectionalJ({p,waitBattle});
+    assert.deepEqual(errors,[]);assert.equal(p.url(),url.href);
+  }else{
   const gap=r=>Math.abs(r.p1.x-r.p2.x);
   const point=async(key,id)=>{
     const b=await p.locator('#local-duel-controls [data-key="'+key+'"]').boundingBox();
@@ -291,4 +299,5 @@ try{
   console.log(JSON.stringify({scope:"Mode21 positive-time KO + natural TIME OVER + native select rebuild",
     mode:21,sameDocument:true,firstRoundTouchHits:ticks.size,score:[2,0],previewConfirmations:["rukia","naruto"],
     independentCursors:true,freshSecondMatchClaimed:false,viewport:[844,390]}));
+  }
 }finally{await browser.close();}

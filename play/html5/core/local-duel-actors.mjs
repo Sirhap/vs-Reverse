@@ -1,3 +1,4 @@
+import {localStockCatchKnownFailed} from "./local-duel-contact.mjs";
 import {appendStockHurtDamage} from "./stock-naruto-zhao3-victim.mjs";
 import * as ichigoJ from "./stock-j-action.mjs";
 import * as ichigoChain from "./stock-j-chain-action.mjs";
@@ -136,8 +137,9 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
       const api = actor.id === "ichigo" ? ichigoJ : narutoJ;
       const read = actor.id === "ichigo" ? api?.readStockJAction : api?.readNarutoJ1Action;
       const enter = actor.id === "ichigo" ? api?.enterStockJAction : api?.enterNarutoJ1Action;
+      const knownFailedCatch=actor.slot==="p2"&&context.mode===21&&localStockCatchKnownFailed(now,opponent);
       if (read?.(now, sample, { alive: true, grounded, enabled: true,
-      ...(actor.slot==="p2"&&context.cpuP2CatchVerified?{catchBuffered:false}:{}) }) === attackLabel) {
+      ...(actor.slot==="p2"&&(context.cpuP2CatchVerified||knownFailedCatch)?{catchBuffered:false}:{}) }) === attackLabel) {
         const entered = enter(now);
         const next = stockAttack({ actor: entered, sample: {}, animation }, narutoJ);
         return { ...next, active: "attack", cachedBodyFrame: animation ? next.frame : now.cachedBodyFrame,

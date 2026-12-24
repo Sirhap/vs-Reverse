@@ -1,3 +1,4 @@
+import {stockJAllowsCatch} from "./stock-j-action.mjs";
 import {ownsCpuNarutoZhao3} from "./stock-cpu-naruto-zhao3.mjs";
 import { intersectStockBodies, resolveStockBodyPush } from "./stock-body-push.mjs";
 import { readStockFirstJFrame, resolveStockFirstJContact } from "./stock-first-j.mjs";
@@ -43,6 +44,16 @@ function sourceActor(actor) {
     isTouchSide: actor.isTouchSide === true, powerRate: 1, defenseRate: 1, flatDefense: 0, hpMax: actor.hpMax ?? 1000,
     hitGap, canBeHit: hitGap === 0 && actor.canBeHit !== false, defending: actor.active === "guard",
     steel: false, hurtOverride: false, allowLoseHP: true };
+}
+
+// Direction+J may precede ordinary attack with a buffered catch. With both
+// source bodies warmed, a geometric failure makes that earlier action a no-op
+// regardless of the six-callback buffer. Unknown body data stays unadmitted.
+export function localStockCatchKnownFailed(attacker,target){
+  if(attacker.id!=="naruto"||target.id!=="ichigo"||target.alive!==true)return false;
+  const a=sourceActor(attacker),b=sourceActor(target);
+  return !!(a.body&&b.body&&Number.isInteger(b.actionState)&&Number.isFinite(b.y))&&
+    !stockJAllowsCatch(a,{attackerBody:a.body,targetBody:b.body,targetY:b.y,targetActionState:b.actionState});
 }
 
 export function pushLocalStockBodies(p1, p2, {onBodyPair}={}) {

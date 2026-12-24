@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createLocalStockActor, makeLocalStockStep, localStockDrawable } from "../core/local-duel-actors.mjs";
-import { pushLocalStockBodies, resolveLocalStockContacts } from "../core/local-duel-contact.mjs";
+import { pushLocalStockBodies, resolveLocalStockContacts, localStockCatchKnownFailed } from "../core/local-duel-contact.mjs";
 import { createLocalDuel, stepLocalDuel } from "../core/local-duel-state.mjs";
 import * as narutoJ from "../core/stock-naruto-j.mjs";
 
@@ -80,4 +80,26 @@ test("lethal ordinary held input dispatches an authored KO only behind approved 
       assert.equal(state.p2.hp,40);
     }
   }
+});
+
+test("Mode21 Naruto direction+J falls back to original F128 when authored catch distance excludes a throw",()=>{
+ let s=createLocalDuel({createActor:createLocalStockActor});const go=(p1={},p2={})=>s=stepLocalDuel(s,[p1,p2],hooks);
+ for(let i=0;i<12;i++)go({},{left:true});const old=s.p2.x;
+ go({},{left:true,attack:true});assert.equal(s.p2.active,"attack");assert.equal(s.p2.frame,128);assert.equal(s.p2.x,old-4);assert.equal(s.p2.facing,-1);assert.equal(s.p2.vecX,0);
+ const frames=[],contacts=[];for(let i=0;i<35;i++){go();frames.push(s.p2.frame);contacts.push(...s.contacts);}
+ assert(frames.includes(132));assert.equal(s.p2.frame,1);assert.equal(contacts.length,0);
+ for(let i=0;i<30&&s.p2.x-s.p1.x>41;i++)go({right:true},{left:true});go();
+ go({},{left:true,attack:true});assert.equal(s.p2.active,"attack");for(let i=0;i<48;i++){go();contacts.push(...s.contacts);}
+ assert.deepEqual(contacts.map(x=>[x.attacker,x.sourceFrame,x.hpAfter]),[["p2",132,980]]);
+});
+
+test("Mode21 close buffered catch candidate stays unadmitted; absent cache cannot authorize fallback",()=>{
+ let s=createLocalDuel({createActor:createLocalStockActor});const go=(p1={},p2={})=>s=stepLocalDuel(s,[p1,p2],hooks);
+ for(let i=0;i<55&&s.p2.x-s.p1.x>15;i++)go({right:true},{left:true});
+ for(let i=0;i<8;i++)go();
+ assert(s.p2.x-s.p1.x<25);
+ assert.equal(localStockCatchKnownFailed(s.p2,s.p1),false);
+ go({},{left:true,attack:true});assert.notEqual(s.p2.active,"attack");
+ const a=createLocalStockActor("naruto",{slot:"p2",x:640,y:570,facing:-1}),b=createLocalStockActor("ichigo",{slot:"p1",x:380,y:570,facing:1});
+ assert(localStockCatchKnownFailed(a,b));assert(!localStockCatchKnownFailed({...a,cachedBodyFrame:null},b));
 });
