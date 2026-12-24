@@ -111,6 +111,21 @@ def export(assets,jar,out):
         used_leaves={l for s in used for l,_ in children[s]};tiles={l:rasters[l] for l in sorted(used_leaves)}
         png,w,h,rects=W['build_atlas'](tiles);(dest/'actor.png').write_bytes(png)
         cells={l:[*rects[l],xy[0]/20,xy[1]/20] for l,(_,_,_,_,xy) in tiles.items()}
+        # Original ShadowEffectView ColorTransform: (100,0,-100).
+        # Preserve straight RGBA and clamp channels before browser blending.
+        shadow={}
+        if group=='dash':
+            offset=(100,0,-100)
+            def tint(raw):
+                rgba=bytearray(raw)
+                for i in range(0,len(rgba),4):
+                    if rgba[i+3]:
+                        for j,v in enumerate(offset):rgba[i+j]=min(255,max(0,rgba[i+j]+v))
+                return bytes(rgba)
+            sp,sw,sh,srects=W['build_atlas']({k:(iw,ih,tint(px),i,origin) for k,(iw,ih,px,i,origin) in tiles.items()})
+            assert (sw,sh,srects)==(w,h,rects)
+            (dest/'shadow.png').write_bytes(sp)
+            shadow=dict(shadow=dict(path='shadow.png',width=w,height=h,sha256=W['sha'](sp),offset=offset))
         faces={};audio={}
         if group=='motion':
             for role,field in [('small','url'),('big','big_url'),('bar','bar_url'),('win','win_url')]:
@@ -124,7 +139,7 @@ def export(assets,jar,out):
             for key,i in VOICES.items():voices[key]=decode_sound(g,i,dest/f'sound-{i}.wav')
         m=dict(schema='chad-'+group+'/v1',actor=541,source=SHA,outer=OUTER,rows={f:rows[f] for f in sorted(frames)},
                children={s:children[s] for s in sorted(used)},cells=cells,faces=faces,audio=audio,voices=voices,
-               atlas=dict(path='actor.png',width=w,height=h,sha256=W['sha'](png)))
+               atlas=dict(path='actor.png',width=w,height=h,sha256=W['sha'](png)),**shadow)
         doc=(json.dumps(m,separators=(',',':'))+'\n').encode();(dest/'manifest.json').write_bytes(doc)
         print(group,W['sha'](doc),len(doc),len(png),flush=True)
 if __name__=='__main__':

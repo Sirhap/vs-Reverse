@@ -1,5 +1,6 @@
 // First-form actor art and original ground #386 + #18. No airborne or alternative fighter data.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
+import {loadOriginalChadDash,isOriginalChadDash} from "./original-stock-chad.mjs";
 import {loadOriginalMadaraDash,isOriginalMadaraDash} from "./original-stock-madara.mjs";
 import {loadOriginalPainDash,isOriginalPainDash} from "./original-stock-pain.mjs";
 import {loadOriginalItachiDash,isOriginalItachiDash} from "./original-stock-itachi.mjs";
@@ -23,6 +24,17 @@ const pins={
 export const isOriginalArcadeCandidateDash=(s,id)=>owned.has(s)&&(id===undefined||s.id===id);
 export async function loadOriginalArcadeCandidateDash({id,signal}={}){
  if(signal?.aborted)return null;
+ if(id==="chad"){
+  const [actor,clip]=await Promise.all([loadOriginalChadDash({signal}),loadOriginalGroundDashClip({signal})]);
+  if(!isOriginalChadDash(actor)||!clip||signal?.aborted){actor?.dispose();clip?.dispose();return null;}
+  // The source replaces F32's direct cel by nested #35 at F33 (4 frames),
+  // then direct #37 at F43, then fresh #14 at F45 (12 frames).
+  const pack=Object.freeze({id,first:32,launch:33,brake:44,idle:47,offset:Object.freeze([100,0,-100]),audio:clip.audio[18],
+   dust:age=>owned.has(pack)&&clip.read(age),body:({frame,x,y,facing})=>actor.bodyArea(frame,x,y,facing),
+   draw:(ctx,{frame,x,y,facing},shadow=false)=>frame>=32&&frame<47&&actor.draw(ctx,frame,x,y,facing,frame>=45?frame-44:frame>=33&&frame<43?frame-32:0,shadow),
+   dispose(){if(owned.delete(pack)){actor.dispose();clip.dispose();}}});
+  owned.add(pack);return pack;
+ }
  if(id==="pain"){
   const [actor,clip]=await Promise.all([loadOriginalPainDash({signal}),loadOriginalGroundDashClip({signal})]);
   if(!isOriginalPainDash(actor)||!clip||signal?.aborted){actor?.dispose();clip?.dispose();return null;}
