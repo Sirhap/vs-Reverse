@@ -3,13 +3,14 @@
 import {isVerifiedOriginalMode40SenlinPack} from "./original-mode40-senlin-resources.mjs";
 import {source as forestSource} from "./original-arcade-forest-ai-data.mjs";
 import {source} from "./original-arcade-candidate-ai-data.mjs";
+import {source as rooftopSource} from "./original-arcade-rooftop-ai-data.mjs";
 import {readIchigoNarutoJ1TargetBody} from "./stock-naruto-j.mjs";
 import {STOCK_ICHIGO_GROUND_U,isStockGroundProjectile} from "./stock-ichigo-ground-u.mjs";
 import {readStockGuardBody,ICHIGO_GUARD_PROFILE,ARCADE_ENEMY_GUARD_PROFILES,isStockArcadeEnemyGuard} from "./stock-guard.mjs";
 import {intersectStockBodies} from "./stock-body-push.mjs";
 const f=Object.freeze, roles=new Map(), stationary=["skill1","skill2","zhao1","zhao2","zhao3"], moving=["skill2","zhao1","zhao3"];
 const point=([a,b,c,d,tx,ty],[x,y])=>[tx+(a*x+c*y)/65536,ty+(b*x+d*y)/65536];
-for(const [id,role] of Object.entries({...source,...forestSource})){
+for(const [id,role] of Object.entries({...source,...forestSource,...rooftopSource})){
   const all={};
   for(const [key,g] of Object.entries(role.skills)){
     if(g.matrix===null){all[key]=f({frame:g.frame,breaks:g.breaks,body:null});continue;}
@@ -21,6 +22,7 @@ for(const [id,role] of Object.entries({...source,...forestSource})){
   roles.set(id,f(all));
 }
 export const readArcadeCandidateNeutralGrant=(id,key)=>Object.hasOwn(source,id)?roles.get(id)[key]??null:null;
+export const readArcadeRooftopNeutralGrant=(id,key)=>Object.hasOwn(rooftopSource,id)?roles.get(id)[key]??null:null;
 export const readArcadeForestNeutralGrant=(id,key)=>Object.hasOwn(forestSource,id)?roles.get(id)[key]??null:null;
 // walk end, first J, actual follow grant, endAct, idle, and extra grants inside that window.
 const dashBands={sakura:[28,29,40,43],sasuke:[32,33,44,47],kakashi:[28,29,36,39],lee:[27,28,35,38],neji:[26,29,33,40]};

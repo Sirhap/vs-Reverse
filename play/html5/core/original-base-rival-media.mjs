@@ -42,7 +42,8 @@ export function createBaseRivalMedia(fighter,actor,pins){
    draw(ctx,f,x,y,face,childTick=0){
     const r=get(f),im=images.get("actor");
     if(!r||!im||!args(x,y,face)||!Number.isSafeInteger(childTick)||childTick<0)return false;
-    const [mx,my,dx,dy,ids]=r,[sx,sy,w,h,l,t]=m.cells[ids[childTick%ids.length]];
+    const [mx,my,dx,dy,ids,,,offsets]=r,index=childTick%ids.length,[sx,sy,w,h,l,t]=m.cells[ids[index]];
+    const [childX,childY]=offsets?.[index]??[0,0];
     ctx.save();ctx.translate(x,y);ctx.scale(face,1);ctx.translate(ox,oy);ctx.scale(ax,ay);ctx.translate(dx,dy);ctx.scale(mx,my);
     ctx.drawImage(im,sx,sy,w,h,l,t,w,h);ctx.restore();return true;
    },

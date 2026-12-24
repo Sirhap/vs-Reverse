@@ -2,6 +2,8 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 import {loadOriginalGroundDashClip} from "./stock-ground-dash-fx.mjs";
 const pins={
+ temari:"8973ba2a3265857ebd94dfcb39b2713c2cdf8b25cdf0844c6626b58d2ce08e90",
+ killerbee:"b95af64d15d0d05afbd856c1e738c5740f0d00b4e706ea36a6d10a6eba7be5fe",
  lee:"07424ff4ec6da148795a75299f5f4743c0d6469cfb6092bb6cb8d291cd63af2d",
  kakashi:"5a0376402115677d9da9467c62cb8d512665fb9174d512c45f55628ecb698d28",
  neji:"1445dd4a4d0fefbcf4336fb7231d43c429579ecc04d100d626e586964128ab51",
@@ -17,7 +19,7 @@ export async function loadOriginalArcadeCandidateDash({id,signal}={}){
   if(m.id!==id||m.schema!=="bvn33-ground-dash/1"||m.frames.length!==m.idle-m.first)throw Error("Invalid fighter");
   for(const k of m.offset===null?["dash"]:["dash","shadow"]){const n=k+".png",b=await read(n,"image/png",m.files[n]);const im=ims[k]=await createImageBitmap(new Blob([b],{type:"image/png"}));if(im.width!==m.width||im.height!==m.height)throw Error("Invalid cell bank");}
   clip=await loadOriginalGroundDashClip({signal});if(!clip||signal?.aborted)throw Error("Missing original ground cue");
-  const pack=Object.freeze({id,first:m.first,launch:m.launch,brake:m.brake,idle:m.idle,offset:m.offset&&Object.freeze(m.offset),audio:clip.audio[18],dust:age=>owned.has(pack)&&clip.read(age),
+  const pack=Object.freeze({id,first:m.first,launch:m.launch,...(m.cue!==undefined?{cue:m.cue}:{}),brake:m.brake,idle:m.idle,offset:m.offset&&Object.freeze(m.offset),audio:clip.audio[18],dust:age=>owned.has(pack)&&clip.read(age),
    body({frame,x,y,facing}){if(!owned.has(pack)||!Number.isInteger(frame)||frame<m.first||frame>=m.idle||m.bodies?.[frame-m.first]===false)return null;const [l,t,width,height]=m.body;return {x:x+(facing===1?l:-l-width),y:y+t,width,height};},
    draw(ctx,{frame,x,y,facing},shadow=false){if(!owned.has(pack)||!Number.isInteger(frame)||frame<m.first||frame>=m.idle||shadow&&!ims.shadow)return false;
     const index=m.frames[frame-m.first];if(index===null)return true;const cell=m.cells[index];if(!cell)return false;ctx.save();try{ctx.translate(x,y);ctx.scale(facing,1);ctx.drawImage(ims[shadow?"shadow":"dash"],...cell.src,...cell.dest);}finally{ctx.restore();}return true;},

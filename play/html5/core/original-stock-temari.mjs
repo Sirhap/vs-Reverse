@@ -1,0 +1,12 @@
+import {createBaseRivalMedia} from "./original-base-rival-media.mjs";
+const core=createBaseRivalMedia("temari",505,Object.freeze({
+ motion:"68a860533937cd132aead12a845018701c346cb25db0d36a7c557a860e407e94",
+ encounter:"fc718433100bec9601221737436829e2bf0c65b9d6ef46b24f117cf28c36e8ae",
+ j1:"fc0012984b1297e4fbc820e366fa293163481142056229eb3664edbbeb777273",
+}));
+export const isOriginalTemariMotion=pack=>core.is("motion",pack);
+export const isOriginalTemariFirstJ=pack=>core.is("j1",pack);
+export const loadOriginalTemariMotion=opts=>core.load("motion",opts);
+export const loadOriginalTemariFirstJ=opts=>core.load("j1",opts);
+export const loadOriginalTemariEncounter=opts=>core.load("encounter",opts);
+export const isOriginalTemariEncounter=pack=>core.is("encounter",pack);

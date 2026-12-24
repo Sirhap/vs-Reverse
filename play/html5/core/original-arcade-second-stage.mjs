@@ -1,11 +1,15 @@
 import {loadOriginalArcadeCandidateDash,isOriginalArcadeCandidateDash} from "./original-arcade-candidate-dash.mjs";
-// Authenticated opening and normal-J media for the three original SINGLE forest opponents.
+// Authenticated first-form Arcade rival media; mission admission is checked separately.
 // This identity proves neither damage/KO coverage nor a battle outcome.
 import {loadOriginalStockFootsteps,isOriginalStockFootsteps} from "./original-stock-footsteps.mjs";
 import {loadOriginalLeeEncounter,isOriginalLeeEncounter,loadOriginalLeeMotion,loadOriginalLeeFirstJ,isOriginalLeeMotion,isOriginalLeeFirstJ} from "./original-stock-lee.mjs";
 import {loadOriginalKakashiEncounter,isOriginalKakashiEncounter,loadOriginalKakashiMotion,loadOriginalKakashiFirstJ,isOriginalKakashiMotion,isOriginalKakashiFirstJ} from "./original-stock-kakashi.mjs";
 import {loadOriginalNejiReactions,isOriginalNejiReactions,loadOriginalNejiMotion,loadOriginalNejiFirstJ,isOriginalNejiMotion,isOriginalNejiFirstJ} from "./original-stock-neji.mjs";
-const defs={lee:[1078,1139,24,loadOriginalLeeMotion,loadOriginalLeeFirstJ,isOriginalLeeMotion,isOriginalLeeFirstJ,loadOriginalLeeEncounter,isOriginalLeeEncounter],
+import {loadOriginalTemariEncounter,isOriginalTemariEncounter,loadOriginalTemariMotion,loadOriginalTemariFirstJ,isOriginalTemariMotion,isOriginalTemariFirstJ} from "./original-stock-temari.mjs";
+import {loadOriginalKillerbeeEncounter,isOriginalKillerbeeEncounter,loadOriginalKillerbeeMotion,loadOriginalKillerbeeFirstJ,isOriginalKillerbeeMotion,isOriginalKillerbeeFirstJ} from "./original-stock-killerbee.mjs";
+const defs={temari:[1051,1098,18,loadOriginalTemariMotion,loadOriginalTemariFirstJ,isOriginalTemariMotion,isOriginalTemariFirstJ,loadOriginalTemariEncounter,isOriginalTemariEncounter],
+ killerbee:[1109,1163,21,loadOriginalKillerbeeMotion,loadOriginalKillerbeeFirstJ,isOriginalKillerbeeMotion,isOriginalKillerbeeFirstJ,loadOriginalKillerbeeEncounter,isOriginalKillerbeeEncounter],
+ lee:[1078,1139,24,loadOriginalLeeMotion,loadOriginalLeeFirstJ,isOriginalLeeMotion,isOriginalLeeFirstJ,loadOriginalLeeEncounter,isOriginalLeeEncounter],
  kakashi:[1249,1310,12,loadOriginalKakashiMotion,loadOriginalKakashiFirstJ,isOriginalKakashiMotion,isOriginalKakashiFirstJ,loadOriginalKakashiEncounter,isOriginalKakashiEncounter],
  neji:[1050,1139,18,loadOriginalNejiMotion,loadOriginalNejiFirstJ,isOriginalNejiMotion,isOriginalNejiFirstJ,loadOriginalNejiReactions,isOriginalNejiReactions]};
 const owned=new WeakSet();

@@ -8,6 +8,8 @@ J=T["_SPRITES"];W=runpy.run_path(str(Path(__file__).with_name("export-stock-walk
 cfg={"sakura":("8e8c07a5ac4a2fb9ba2f516e792d4993456cd0f66cb52361498da8c8c8a22099",629,28,29,40,43,(150,0,150),14,13,(65536,0,0,65582,-11,-464)),
      "sasuke":("381e2c4555b64aba45d3b3bfe2074e3f6799ec984c4eba0a9ac6144f5d23a105",548,32,33,44,47,(28,99,207),6,5,(65536,0,0,65582,-11,-454)),
      "lee":("0eb3cf57729b22d77e52e674e1889c631d992b2e702bf0d33276445e95a2b443",472,27,28,35,38,(0,200,0),42,41,(57943,0,0,56692,18,-401)),
+     "temari":("bdc18e6e522835aae97bd7e226caa76bf46d1dcac8b4460803e61fa976c9d5a5",505,26,32,38,43,None,4,3,(65536,0,0,65536,-51,-464)),
+     "killerbee":("5add5e0ff9dfe09b4a03452d98203e8b9f612475ab636a31be438ec3e1785f02",759,20,24,27,35,None,4,3,(58982,0,0,59023,-73,-428)),
      "kakashi":("b99c838c6544afaa4edee34c50f8b27036f3cdd683ec6932fc43a8a8c5b8f958",642,28,29,36,39,(50,50,255),5,4,(65536,0,0,65536,-11,-464))}
 def run(raw,src,jar,id,dest):
     pin,actor,start,launch,brake,end,color,marker,shape,outer=cfg[id]
@@ -15,15 +17,22 @@ def run(raw,src,jar,id,dest):
     root=W["load_timeline"](raw);get=lambda kind,s:W["definition"](root,kind,s)
     assert W["frame_states"](root,2)[1][1]=={1:(actor,outer,"mc")}
     states=J["tracked_frames"](W["tags"](get(39,actor),4),set(range(start,end)))
-    keys=[];body=None;bm=[]
+    keys=[];body=None;bm=[];bodies=[]
     for f,(label,layers) in states.items():
         assert label==("瞬步" if f==start else None)
-        assert sorted(v[2] or "" for v in layers.values())==["","AImain","bdmn"]
-        sid,m,n,c=next(v for v in layers.values() if v[2] is None)
-        assert c==J["COLOR_IDENTITY"] and m[:4]==W["IDENTITY"][:4]
-        bid,bmatrix,_,_=next(v for v in layers.values() if v[2]=="bdmn");assert bid==marker
-        if body is None:body=bmatrix
-        assert body==bmatrix
+        names=sorted(v[2] or "" for v in layers.values());assert all(n in ["","AImain","bdmn"] for n in names)
+        vis=[v for v in layers.values() if v[2] is None];rect=[v for v in layers.values() if v[2]=="bdmn"]
+        if id not in ("temari","killerbee"):assert names==["","AImain","bdmn"]
+        assert len(vis)<=1 and len(rect)<=1
+        bodies.append(bool(rect))
+        if rect:
+            bid,bmatrix,_,_=rect[0];assert bid==marker
+            if body is None:body=bmatrix
+            assert body==bmatrix
+        if not vis:
+            bm.append(None);continue
+        sid,m,n,c=vis[0];assert c==J["COLOR_IDENTITY"] and m[1:3]==(0,0)
+        if id!="temari":assert m[:4]==W["IDENTITY"][:4]
         key=(sid,m)
         if key not in keys:keys.append(key)
         bm.append(keys.index(key))
@@ -45,15 +54,20 @@ def run(raw,src,jar,id,dest):
             if c[i+3]:
                 for j,v in enumerate(color):c[i+j]=min(255,c[i+j]+v)
         return bytes(c)
-    sh,sw,shh,srs=W["build_atlas"]({s:(iw,ih,tint(p),index,off) for s,(iw,ih,p,index,off) in clips.items()})
-    assert (sw,shh,srs)==(w,h,rs)
-    def pos(m,l,t):return [(outer[4]+outer[0]/65536*(m[4]+l))/20,(outer[5]+outer[3]/65536*(m[5]+t))/20]
+    if color is not None:
+        sh,sw,shh,srs=W["build_atlas"]({s:(iw,ih,tint(p),index,off) for s,(iw,ih,p,index,off) in clips.items()})
+        assert (sw,shh,srs)==(w,h,rs)
+    def pos(m,l,t):
+        return [(outer[4]+outer[0]/65536*(m[4]+l*m[0]/65536))/20,(outer[5]+outer[3]/65536*(m[5]+t*m[3]/65536))/20]
     rows=[]
     for sid,m in keys:
-        iw,ih,px,i,(l,t)=clips[sid];rows.append(dict(shape=sid,src=rs[sid],dest=[*pos(m,l,t),iw if outer[0]==65536 else iw*outer[0]/65536,ih*outer[3]/65536],pixels=W["sha"](px)))
-    files={"dash.png":png,"shadow.png":sh}
+        iw,ih,px,i,(l,t)=clips[sid];rows.append(dict(shape=sid,src=rs[sid],dest=[*pos(m,l,t),iw if m[0]==65536 and outer[0]==65536 else iw*m[0]/65536*outer[0]/65536,ih*m[3]/65536*outer[3]/65536],pixels=W["sha"](px)))
+    files={"dash.png":png};
+    if color is not None:files["shadow.png"]=sh
     manifest=dict(schema="bvn33-ground-dash/1",id=id,source=pin,actor=actor,first=start,launch=launch,brake=brake,idle=end,offset=color,
         width=w,height=h,cells=rows,frames=bm,body=[*pos(body,0,0),1319*body[0]*outer[0]/65536**2/20,810*body[3]*outer[3]/65536**2/20],files={k:W["sha"](v) for k,v in files.items()})
+    if not all(bodies):manifest["bodies"]=bodies
+    if id=="temari":manifest["cue"]=27
     dest.mkdir(parents=True,exist_ok=True)
     for n,b in files.items():(dest/n).write_bytes(b)
     b=(json.dumps(manifest,separators=(",",":"))+"\n").encode();(dest/"manifest.json").write_bytes(b);print(id,W["sha"](b),len(bm),len(rows))

@@ -13,6 +13,9 @@ roles={"sakura":("8e8c07a5ac4a2fb9ba2f516e792d4993456cd0f66cb52361498da8c8c8a220
 forest_roles={"kakashi":("b99c838c6544afaa4edee34c50f8b27036f3cdd683ec6932fc43a8a8c5b8f958",642,6,5,4),
              "lee":("0eb3cf57729b22d77e52e674e1889c631d992b2e702bf0d33276445e95a2b443",472,31,30,29),
              "neji":("50712038ac587694436def8c60e9be2bb44c0661b708f9af93be22538583efe9",539,12,11,10)}
+third_roles={"gaara":("135efe01dae37992def9ced356a3c5154cfeb7c01d638e13a0adffd0e20133c1",500,6,5,4),
+             "temari":("bdc18e6e522835aae97bd7e226caa76bf46d1dcac8b4460803e61fa976c9d5a5",505,5,4,3),
+             "killerbee":("5add5e0ff9dfe09b4a03452d98203e8b9f612475ab636a31be438ec3e1785f02",759,5,4,3)}
 skills={"attack":("砍1","kanmian","k1"),"skill1":("砍技1","kj1mian","kj1"),
         "skill2":("砍技2","kj2mian","kj2"),"zhao1":("招1","zh1mian","zh1"),
         "zhao2":("招2","zh2mian","zh2"),"zhao3":("招3","zh3mian","zh3"),
@@ -20,7 +23,7 @@ skills={"attack":("砍1","kanmian","k1"),"skill1":("砍技1","kj1mian","kj1"),
 def export(directory,jar,group="village"):
     assert W["sha"](jar.read_bytes())==FF
     outputs={}
-    for id,(pin,actor,ai,marker,shape) in (forest_roles if group=="forest" else roles).items():
+    for id,(pin,actor,ai,marker,shape) in {"forest":forest_roles,"village":roles,"third":third_roles}[group].items():
         path=directory/(id+".swf");raw=path.read_bytes();assert W["sha"](raw)==pin
         root=W["load_timeline"](raw);get=lambda n:W["definition"](root,39,n)
         frame=lambda n,count:W["frame_states"](W["tags"](get(n),4),count)
@@ -54,5 +57,5 @@ def export(directory,jar,group="village"):
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
     for key in ("directory","jar","output"):p.add_argument(key,type=Path)
-    p.add_argument("--group",choices=("village","forest"),default="village")
+    p.add_argument("--group",choices=("village","forest","third"),default="village")
     a=p.parse_args();data=export(a.directory,a.jar,a.group);a.output.write_text(data);print(hashlib.sha256(data.encode()).hexdigest())
