@@ -1676,12 +1676,15 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
             import("./core/original-garra-effects.mjs"),import("./core/original-garra-hit-audio.mjs"),
           ]):null;
           const stagedKon=cpuPlayerKon?await import("./core/local-stock-kon-runtime.mjs"):null;
+          const stagedGarra=prepareLocal?await Promise.all([import("./core/local-stock-garra-runtime.mjs"),
+            import("./core/stock-garra-hit-audio.mjs"),import("./core/original-garra-effects.mjs"),
+            import("./core/original-kon-effects.mjs")]):null;
           const stagedAssists=params.get("rematch-assists")==="original"?await Promise.all([
             import("./core/local-stock-kon-runtime.mjs"),import("./core/local-stock-garra-runtime.mjs"),
             import("./core/stock-garra-hit-audio.mjs"),import("./core/original-garra-effects.mjs"),import("./core/original-kon-effects.mjs"),
           ]):null;
           let stagedGauges=null;
-          if(params.get("rematch-gauges")==="original"){
+          if(stagedGarra||params.get("rematch-gauges")==="original"){
             const [asset,paint]=await Promise.all([import("./core/original-battle-gauge-companion.mjs"),
               import("./core/stock-battle-gauges.mjs")]);
             const pack=await asset.loadOriginalBattleGaugeCompanion();
@@ -1857,6 +1860,16 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
                   play.assistants={konRuntime:stagedKon.createLocalStockKonRuntime(k.actor,k.audio,k.effects,
                     {guard:true,power:true,buffPack:k.buff,getSfxGain,leftRoof:prepareCpu})};
                   play.assistGaugeOnly=true;
+                }else if((initialLocal||postLocalSeries)&&stagedGarra){
+                  // The signed normal local route currently admits Garra for the real P2.
+                  // Do not treat the experimental shared-assist gate as original overlap.
+                  const [garra,hitAudio,fx,common]=stagedGarra,g=handoff.resources.garra;
+                  const garraRuntime=garra.createLocalStockGarraRuntime({art:g.actor,audioPack:g.audio,getSfxGain,
+                    hitAudio:hitAudio.createStockGarraHitAudio(g.hitAudio,{getSfxGain}),visual:{read(kind,age){
+                      return kind==="flash"?common.readOriginalKonEffectFrame(g.common,"flash",age):
+                        fx.readOriginalGarraEffectFrame(g.effects,kind==="portal"?"naruto-portal":"hit-type5",age);
+                    }}});
+                  play.assistants={garraRuntime,drawShine:()=>garraRuntime.drawShines(ctx)};
                 }else if(primary&&stagedAssists){
                   const [kon,garra,hitAudio,fx,common]=stagedAssists;
                   const {kon:k,garra:g}=handoff.resources;
@@ -1868,7 +1881,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
                     }}});
                   play.assistants={konRuntime,garraRuntime,drawShine:()=>garraRuntime.drawShines(ctx)};
                 }
-                if(!initialArcade&&(primary||initialCpu&&stagedKon)&&stagedGauges){
+                if(!initialArcade&&(primary||initialCpu&&stagedKon||postLocalSeries&&stagedGarra)&&stagedGauges){
                   const gauges=stagedGauges.create(hud,stagedGauges.pack,{assists:["kon","garra"],comicTypes:[0,1]});
                   if(!gauges)return false;
                   play.gauges=gauges;play.drawGauges=hideQi=>{
@@ -1879,7 +1892,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
               }
               const freshHud=painter.createLocalDuelHud(hud);
               return runtime.startStockRematchIntroPreview({...handoff,...(prepareLocal&&homeGuard?{onBuilt(){
-                handoff.onBuilt();showCpuNotice("双人对战：双方可移动、跳跃和普通攻击，使用已应用的玩家按键。");
+                handoff.onBuilt();showCpuNotice("双人对战：双方可移动、跳跃和普通攻击；P2 已可召唤我爱罗，P1 援助尚未开放。");
               }}:{}),...(initialCpu&&homeGuard?{onBuilt(){
                 handoff.onBuilt();
                 showCpuNotice([

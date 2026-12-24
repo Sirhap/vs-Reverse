@@ -206,7 +206,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
     draw(activeFight?(play?.result?.camera()??battle.camera):camera.camera,current().map((a,i)=>live?.seat===i+1?
       {...a,timeline:"intro",visualFrame:live.frame}:play?.result?play.result.drawable(a,i,localStockDrawable):localStockDrawable(a)),
       world=>{groundU?.painter.drawProjectiles(world,battle.ichigoGroundShots);kon?.draw(world);garra?.draw(world);play?.fx?.draw(world);play?.narutoFx?.draw(world);play?.ko?.drawWorld(world);getsugaFx?.draw(world);zhaoFx?.draw(world);zhaoFloor?.draw(world);},
-      (kon?.mapVisible()??true)&&(garra?.mapVisible()??true),play?.ko?.shiftY()??garra?.shiftY()??0);
+      (kon?.mapVisible()??true)&&(garra?.mapVisible()??true),(play?.ko?.shiftY()??0)+(garra?.shiftY()??0));
     groundU?.painter.shine.draw(canvas.getContext("2d"));
     assistants?.drawShine?.();
     const fatalChipShine=["getsuga-first-chip","naruto-zhao3-terminal","naruto-zhao3-mid"].includes(play?.ko?.witness()?.source);
@@ -350,6 +350,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
           if(h.kind==="ko")arcadeScore+=(battle.p1.hp===battle.p1.hpMax?20000:3000)*rate;}
       }
       if(play.result)battle=play.result.afterWorld(battle,world,battle.tick>previous.tick,previous);
+      if(garra&&previous.phase==="battle"&&battle.phase!=="battle")garra.clearActor();
       updateGauges(world);
       const result=play.result?.read();
       const witness=(a,k)=>Object.freeze({id:a.id,x:a.x,y:a.y,facing:a.facing,hp:a.hp,frame:a.frame,pose:a.pose,actionState:a.actionState,inAir:a.inAir===true,alive:a.alive!==false,

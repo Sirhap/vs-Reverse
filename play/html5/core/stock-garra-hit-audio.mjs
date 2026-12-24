@@ -3,7 +3,7 @@ import {isStockGarraStandingContact} from "./stock-garra-assist-contact.mjs";
 
 // Only a freshly applied source contact can consume this native one-shot.
 // Suspended/unavailable contexts are silent: never queue stale hit audio.
-export function createStockGarraHitAudio(pack){
+export function createStockGarraHitAudio(pack,{getSfxGain}={}){
   const buffer=getOriginalGarraHitAudioBuffer(pack);
   if(!buffer)throw new TypeError("Original Gaara Type-5 hit audio required");
   const used=new WeakSet(), voices=new Set();
@@ -33,7 +33,8 @@ export function createStockGarraHitAudio(pack){
       if(context?.state!=="running")return false;
       const source=context.createBufferSource(), gain=context.createGain(), voice={source,gain};
       source.buffer=buffer;
-      gain.gain.value=0.7;
+      const level=getSfxGain?.();
+      gain.gain.value=Number.isFinite(level)&&level>=0&&level<=1?level:.7;
       source.connect(gain).connect(context.destination);
       source.onended=()=>{voices.delete(voice);release(source,gain);};
       source.start();voices.add(voice);

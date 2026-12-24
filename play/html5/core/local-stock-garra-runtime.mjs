@@ -5,10 +5,10 @@ import {createStockGarraAssist,advanceStockGarraAssist,createStockGarraDetached,
 import {resolveStockGarraStandingContact} from "./stock-garra-assist-contact.mjs";
 import {applyLocalStockHurt} from "./local-duel-actors.mjs";
 
-export function createLocalStockGarraRuntime({art,audioPack,hitAudio,visual}){
+export function createLocalStockGarraRuntime({art,audioPack,hitAudio,visual,getSfxGain}){
   if(!isVerifiedOriginalGarraAssist(art)||!isVerifiedOriginalGarraAudio(audioPack)||
     typeof hitAudio?.playHit!=="function"||typeof visual?.read!=="function")throw new TypeError("Original Garra resources required");
-  const audio=createStockGarraAudio(audioPack);
+  const audio=createStockGarraAudio(audioPack,{getSfxGain});
   let garra=null,child=null,fzqi=100,events=[],hit=null,effects=[],shines=[],shake=null,shiftY=0;
   function addEffect(kind,x,y,rotation=0){effects.push({kind,x,y,rotation,age:0});}
   function consume(next,target){

@@ -12,18 +12,41 @@ if(home){assert(!url.search&&!url.hash);}else{
 }
 const naruto=process.env.BVN_NARUTO_ENTRY==="1",badNaruto=naruto&&process.env.BVN_NARUTO_BAD==="1";
 if(naruto)assert(home);
+const garraRun=process.env.BVN_LOCAL_GARRA==="1",missing=process.env.BVN_GARRA_MISSING;
+const required={actor:"garra-assist/actor.png",child:"garra-assist/attacker.png",audio:"garra-audio/garra-root-43.wav",hit:"garra-hit-audio/garra-type5-hit.wav"};
+if(garraRun||missing)assert(home&&!process.env.BVN_MODE21_KEY_CONFIG&&!process.env.BVN_MODE21_RANDOM);
+if(missing)assert(Object.hasOwn(required,missing));
+if(naruto)assert(!garraRun&&!missing);
 const keyed=process.env.BVN_MODE21_KEY_CONFIG==="1"?await import("./helpers/mode21-key-config.mjs"):null;
 const randomPair=process.env.BVN_MODE21_RANDOM==="1"?await import("./helpers/mode21-random-seats.mjs"):null;
 if(randomPair)assert(home&&!keyed,"Exercise genuine factory twin cursors on the default homepage");
 const randomLocks=[];
 const stage=label=>{if(process.env.BVN_TRACE_STAGE)console.error(label);};
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
-try{
+async function run(){
   const context=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:"block"});
   await context.route("**/*",r=>new URL(r.request().url()).origin===url.origin?r.continue():r.abort());
   if(badNaruto)await context.route("**/assets/jump/naruto.png*",r=>r.abort());
+  let blocked=0;
+  if(missing)await context.route("**/assets/"+required[missing],r=>{blocked++;return r.abort();});
   const p=await context.newPage();
   const portraitRequests=[];p.on("response",r=>{if(r.url().includes("/battle-hud/portrait-naruto.png")&&r.ok())portraitRequests.push(r.url());});
+  if(garraRun||missing)await p.addInitScript(()=>{
+    const cells=[],cues=[],draw=CanvasRenderingContext2D.prototype.drawImage,start=AudioBufferSourceNode.prototype.start;
+    CanvasRenderingContext2D.prototype.drawImage=function(image,...a){
+      const result=Reflect.apply(draw,this,[image,...a]);
+      if(this.canvas.id==="duel"&&a.length===8&&((image.width===62&&image.height===1513)||(image.width===108&&image.height===802))){
+        const id=[image.width,...a.slice(0,4)].join("/");
+        if(!cells.includes(id))cells.push(id);
+      }
+      return result;
+    };
+    AudioBufferSourceNode.prototype.start=function(...a){
+      const b=this.buffer,id=b?.numberOfChannels===1?({"22050:8992":10,"11025:13248":8,"22050:11520":27,"11025:4130":53,"11025:9216":6})[b.sampleRate+":"+b.length]:null;
+      if(id)cues.push([id,this.context.state]);return Reflect.apply(start,this,a);
+    };
+    Object.defineProperty(window,"__garraProof",{get:()=>({cells:[...cells],cues:cues.slice()})});
+  });
   const errors=[];p.on("pageerror",e=>errors.push(e.message));
   const fake=Date.UTC(2026,0,1);
   await p.clock.install({time:fake});await p.clock.pauseAt(fake+1000);
@@ -40,7 +63,7 @@ try{
     return tap(r.x+r.width*x/800,r.y+r.height*y/600,id);
   };
   const titleUntil=async(fn,label)=>{
-    for(let i=0;i<500;i++){
+    for(let i=0;i<900;i++){
       const t=await p.evaluate(()=>window.bvnStockTitleEvidence);
       if(t&&fn(t))return t;
       await p.clock.runFor(12);await new Promise(resolve=>setTimeout(resolve,6));
@@ -144,6 +167,15 @@ try{
   const loading=await boardUntil(r=>r.stage==="loading","Native loading never appeared");
   assert.deepEqual([loading.mode,loading.loading.completed,loading.selectedMap],[21,0,"xianshi"]);
   stage("loading-hold");
+  if(missing){
+    const failed=await boardUntil(r=>r.loading?.phase==="failed","Missing Garra package was admitted",1200);
+    assert(blocked>0);assert.equal(failed.loading.completed,3);
+    assert(failed.events.some(e=>e.type==="load-failed"&&e.job.id==="garra"&&e.job.seat===2));
+    await p.clock.runFor(3500);assert.equal(await p.evaluate(()=>window.bvnLocalDuelEvidence??null),null);
+    assert.deepEqual(await p.evaluate(()=>window.__garraProof.cues),[]);
+    assert.deepEqual(errors,[]);
+    console.log(JSON.stringify({missing,completed:3,admitted:false}));return;
+  }
   const ready=await boardUntil(r=>r.loading?.phase==="ready-boundary","Six independent loading jobs did not complete",1100);
   assert.deepEqual(ready.events.filter(e=>e.type==="load-complete").map(e=>[e.job.kind,e.job.id]),
     [["fighter","ichigo"],["fighter","naruto"],["assist","kon"],["assist","garra"],["map","xianshi"],["fight-bgm",null]]);
@@ -204,6 +236,57 @@ try{
     console.log(JSON.stringify({narutoTouch:true,rising:rising.r.p2.y,slash:slash.r.p2.frame,farHp:settled.r.p1.hp}));
   }
   if(keyed)await keyed.checkOldFightKeys({p,live,readBattle});
+  if(garraRun){
+    const button=await p.locator('#local-duel-controls [data-key="Numpad6"]').boundingBox();
+    assert(button?.height>0);assert(await p.locator('#local-duel-controls [data-key="KeyO"]').isHidden());
+    const ev=(r,type)=>r.garra?.events?.find(e=>e.type===type);
+    const press=async()=>{
+      await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:31,x:Math.round(button.x+button.width/2),y:Math.round(button.y+button.height/2)}]});
+    },release=()=>cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    await press();
+    const summon=await waitBattle(r=>ev(r,"garra-summon"),"P2 touch did not summon");
+    await release();
+    assert.deepEqual([ev(summon.r,"garra-summon").owner,ev(summon.r,"garra-summon").fzqiBefore,ev(summon.r,"garra-summon").fzqiAfter],["p2",100,0]);
+    assert(summon.r.garra.fzqi<=.2);
+    await waitBattle(r=>r.garra.frame>=4,"Garra did not advance");
+    await p.keyboard.down("Numpad6");
+    const denied=await waitBattle(r=>r.garra.frame>=7,"Depleted request stalled actor");
+    await p.keyboard.up("Numpad6");
+    assert(denied.r.garra.fzqi<100&&!ev(denied.r,"garra-summon"));
+    const dark=await waitBattle(r=>r.garra.frame===16,"No source F16");
+    assert(dark.r.garra.black);
+    const back=await waitBattle(r=>r.garra.frame===38,"No source F38");
+    assert(!back.r.garra.black);
+    const detached=await waitBattle(r=>ev(r,"garra-detach"),"No detached sand child");
+    const d=ev(detached.r,"garra-detach");
+    assert.deepEqual([d.frame,d.symbolId,d.ownerId,d.x,d.y],[44,50,"p2",374.1,480.85]);
+    const hit=await waitBattle(r=>r.p1.hp===950&&r.contacts.some(c=>c.attacker==="garra"),"No real Garra hit");
+    const h=hit.r.contacts.find(c=>c.attacker==="garra");assert.deepEqual([h.sourceFrame,h.hpBefore,h.hpAfter,h.hitType,h.freeze],[7,1000,950,5,24]);
+    if(process.env.BVN_MODE21_FIGHT_SCREENSHOT)await writeFile(process.env.BVN_MODE21_FIGHT_SCREENSHOT,await p.screenshot(),{flag:"wx"});
+    await waitBattle(r=>r.garra.child?.frame===30&&!r.garra.child.visible,"Child not retired at F30");
+    await waitBattle(r=>ev(r,"garra-remove")?.frame===84&&!r.garra.visible,"Root not retired at F84");
+    const {cells,cues}=await p.evaluate(()=>window.__garraProof);
+    assert(cells.includes("62/1/1/34/54")&&cells.includes("108/1/296/80/93"),"Signed source cels not drawn");
+    assert.deepEqual(cues,[10,8,27,53,6,10].map(id=>[id,"running"]));
+    await p.clock.runFor(18000);
+    await waitBattle(r=>r.garra.fzqi===100,"Source FZ did not regenerate");
+    await press();await waitBattle(r=>ev(r,"garra-summon"),"Second full gauge not admitted");await release();
+    const readPause=()=>p.evaluate(()=>window.bvnLocalDuelEvidence.pause);
+    const waitPause=async(fn,label)=>{for(let i=0;i<160;i++){const v=await readPause();if(fn(v))return v;await p.clock.runFor(25);}throw Error(label+" "+JSON.stringify(await readPause()).slice(-1200));};
+    await p.keyboard.down("Escape");await p.clock.runFor(60);await p.keyboard.up("Escape");await p.clock.runFor(70);
+    const pause=await waitPause(v=>v.open&&v.paint?.view==="pause","Pause active Garra");
+    const row=(v,key)=>(v.confirm??v.paint).rows.find(r=>r.key===key||r.action===key);
+    const pauseTap=async(z,id)=>{assert(z);await pick(z.x+z.width/2,z.y+z.height/2,id);await p.clock.runFor(110);};
+    await pauseTap(row(pause,"game-title"),33);await pauseTap(row(await readPause(),"game-title"),34);
+    await waitPause(v=>v.titleConfirmOpen&&v.confirm?.rows?.length,"Title confirm");await p.clock.runFor(250);
+    await pauseTap(row(await readPause(),"yes"),35);await pauseTap(row(await readPause(),"yes"),36);
+    await titleUntil(t=>t.generation>1&&t.titleInput,"Active Garra exit did not return title");
+    const count=await p.evaluate(()=>window.__garraProof.cues.length);await p.clock.runFor(3500);assert.equal(await p.evaluate(()=>window.__garraProof.cues.length),count);
+    assert(await p.locator("#local-duel-controls").isHidden());
+    assert(await p.evaluate(()=>window.bvnLocalDuelEvidence.returnedToTitle));
+    assert.deepEqual(errors,[]);
+    console.log(JSON.stringify({mode:21,defaultEntry:true,physicalP2Touch:true,damage:50,childHit:7,childRemoval:30,rootRemoval:84,actorCells:cells.length,audioCues:cues.length,exitClean:true}));return;
+  }
   const move=keyed?"g":"ArrowLeft",attack=keyed?"f":"Numpad1";
   await p.keyboard.down(move);
   stage("walk");
@@ -241,4 +324,5 @@ try{
   console.log(JSON.stringify({scope:"stock-mode21-initial-fight",mode:21,sameDocument:true,viewport:[844,390],
     controls:"Chromium simulated touch menu, trusted keyboard seats and P2 combat",sixJobs:true,p2HitDamage:20,...(randomPair?{randomLocks}:{}),...(keyed?{p2Move:move,p2Attack:attack,p2ColdRoute:url.search,oldKeysIgnored:true,p2HitAt:hit.r.tick}: {})}));
   }
-}finally{await browser.close();}
+}
+try{await run();}finally{await browser.close();}

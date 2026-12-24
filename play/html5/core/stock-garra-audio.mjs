@@ -15,10 +15,10 @@ export function garraAuthoredAudioId(event){
   return null;
 }
 
-export function createStockGarraAudio(pack){
+export function createStockGarraAudio(pack,{getSfxGain}={}){
   const buffers=getOriginalGarraAudioBuffers(pack);
   if(!buffers)throw new TypeError("Original Gaara assist audio pack required");
-  const transport=createLocalRoundAudio(buffers,ORIGINAL_GARRA_AUDIO_IDS);
+  const transport=createLocalRoundAudio(buffers,ORIGINAL_GARRA_AUDIO_IDS,{getSfxGain});
   return Object.freeze({
     unlock:transport.unlock,
     playEvent(event){
