@@ -1,13 +1,14 @@
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
+const offline=process.env.BVN_LEE_OFFLINE==="1";
 const missing=process.env.BVN_LEE_MISSING,parts={actor:"stock-lee-motion/actor.png",voice:"stock-lee-j1/sound-70.wav",face:"stock-lee-motion/lee-m.png"};
-if(missing)assert(Object.hasOwn(parts,missing));
+if(missing)assert(Object.hasOwn(parts,missing)&&!offline);
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
- const c=await b.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:"block"}),p=await c.newPage();
+ const c=await b.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:offline?"allow":"block"}),p=await c.newPage();
  const errors=[],external=[];p.on("pageerror",e=>errors.push(e.message));
- await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
+ if(!offline)await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
  let blocked=0;if(missing)await c.route("**/assets/"+parts[missing],r=>{blocked++;return r.abort();});
  await c.addInitScript(()=>{
   const m=window.leeObserved={sounds:[],actor:0,ink:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
@@ -18,6 +19,12 @@ try{
  async function wait(fn,label){for(let i=0;i<650;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(22);await sleep(4);}const w=await read();throw Error(label+" "+JSON.stringify({s:w.s?.stage,ids:w.s?.seats?.map(x=>[x.id,x.frame]),loading:w.s?.loading,events:w.s?.events?.slice(-5),notice:w.notice,t:w.t?.phase,f:w.f}));}
  const tap=async(x,y)=>{const r=await p.locator("#duel").boundingBox();await p.touchscreen.tap(r.x+x*r.width/800,r.y+y*r.height/600);};
  const mid=z=>tap(z.x+z.width/2,z.y+z.height/2);
+ if(offline){
+  assert((await p.goto(url.href)).ok());await p.locator("[data-offline-download]").click();
+  await p.waitForFunction(()=>document.querySelector("#offline-panel")?.dataset.ready==="true",{},{timeout:120000});
+  await p.reload();await p.waitForFunction(()=>Boolean(navigator.serviceWorker.controller));
+  await c.setOffline(true);
+ }
  const now=Date.UTC(2026,0,1);await p.clock.install({time:now});await p.clock.pauseAt(now+1000);await p.goto(url.href);
  let w=await wait(w=>w.t?.boot?.button&&Math.abs(w.t.boot.panelY-100)<.001,"UPDATE");await mid(w.t.boot.button);
  const titleGeneration=(await wait(w=>w.t.titleInput,"title")).t.generation;await tap(396,300);w=await wait(w=>w.t.menuInput,"menu");
@@ -75,6 +82,7 @@ try{
  const exited=await wait(w=>w.t?.generation===titleGeneration+1&&w.returned&&!w.admitted,"return title");assert(await p.locator("#local-duel-controls").isHidden());
  await p.clock.runFor(3500);assert.equal((await read()).f.tick,exited.f.tick);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
- console.log(JSON.stringify({fighter:"lee",source:472,frames:[...new Set(d.rows.map(r=>r.p2.frame))],contacts:d.rows.flatMap(r=>r.contacts),paint:d.obs.actor,voices:d.obs.sounds,portrait:true,title:true}));
+ if(offline)assert.equal(await p.evaluate(()=>navigator.onLine),false);
+ console.log(JSON.stringify({offline,fighter:"lee",source:472,frames:[...new Set(d.rows.map(r=>r.p2.frame))],contacts:d.rows.flatMap(r=>r.contacts),paint:d.obs.actor,voices:d.obs.sounds,portrait:true,title:true}));
  }
 }finally{await b.close();}
