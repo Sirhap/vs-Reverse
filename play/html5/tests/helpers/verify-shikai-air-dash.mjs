@@ -30,7 +30,11 @@ export async function verifyShikaiAirDash({p,c,until,down,up,touchCombat}){
   await chord(["s","i"],true);await wait(w=>w.g.r.p1Mode==="shikai-air-dash"&&w.g.r.held.i,"real attempted ground super while airborne");await chord(["s","i"],false);
   const fall=(await wait(w=>w.g.r.p1Mode==="shikai-jump"&&w.g.r.p1.frame===68,"source F48 hands off F68")).g.r;
   await down("l");await wait(w=>w.g.r.p1Mode==="shikai-jump"&&w.g.r.p1.y>fall.p1.y+4&&w.g.r.held.l,"no extra L airborne after jump slot consumed");await up("l");
-  await wait(idle,"original recovery from transformed air dash");
+  const link=direction===-1&&process.env.BVN_SHIKAI_AIR_DASH_LINK==="1";
+  if(link){
+   await down("u");await wait(w=>w.g.r.p1Mode==="shikai-jump"&&w.g.r.p1.phase==="air-u","actual source fall regrants original air U");await up("u");
+  }
+  await wait(w=>idle(w)&&!w.g.r.fireStatus&&!w.g.r.shikaiBullets.length,"original recovery from transformed air dash");
   const r=(await rows()).filter(w=>w.world>=stamp),events=r.flatMap(w=>w.events),native=await p.evaluate(i=>__shikaiAirDashNative.slice(i),index);
   const enter=events.filter(e=>e.type==="shikai-air-dash-enter"),launch=events.filter(e=>e.type==="shikai-dash-launch"),active=r.filter(w=>w.p1Mode==="shikai-air-dash");
   assert.equal(enter.length,1);assert.equal(enter[0].energyBefore-enter[0].energyAfter,30);assert.equal(enter[0].frame,33);assert.equal(launch.length,1);assert.deepEqual([launch[0].frame,launch[0].effect,launch[0].sound,launch[0].facing],[34,365,18,direction]);
@@ -38,10 +42,11 @@ export async function verifyShikaiAirDash({p,c,until,down,up,touchCombat}){
   assert(active.some(w=>w.p1.frame===34&&w.dashCross&&w.p1.vecX===22.5*direction));
   assert(active.some(w=>w.p1.frame===45&&!w.dashCross&&w.p1.allowBeHit&&w.p1.dampingX===11.25));assert.equal(fall.p1.jumpTimes,0);
   assert(events.some(e=>e.type==="shikai-dash-fall"&&e.frame===48));assert(events.some(e=>e.type==="shikai-jump-land"&&e.frame===73));
+  if(link)assert(events.some(e=>e.type==="shikai-air-u"&&!e.fromAirJ)&&events.some(e=>e.type==="shikai-u-fire"&&e.air));
   assert(!events.some(e=>e.type.includes("bisha-request")));assert(r.some(w=>w.shikaiDashFx.some(e=>e.source===365))&&!r.some(w=>w.shikaiDashFx.some(e=>e.source===386)));
   assert(r.some(w=>w.shikaiDashShadow.paintOrder.some(e=>e.facing===direction&&e.alpha<1)));
   for(const id of [365,"actor","shadow"])assert(native.some(([v,d,,op])=>v===id&&d===direction&&op==="source-over"));
   assert.equal(native.filter(([id])=>id===18).length,1);
-  console.log(JSON.stringify({sourceShikaiAirDash:true,direction,enter:enter[0],launch:launch[0],fall:fall.p1,final:r.at(-1).p1.x,native:native.reduce((o,[id])=>(o[id]=(o[id]||0)+1,o),{})}));
+  console.log(JSON.stringify({sourceShikaiAirDash:true,direction,link,enter:enter[0],launch:launch[0],fall:fall.p1,final:r.at(-1).p1.x,native:native.reduce((o,[id])=>(o[id]=(o[id]||0)+1,o),{})}));
  }
 }

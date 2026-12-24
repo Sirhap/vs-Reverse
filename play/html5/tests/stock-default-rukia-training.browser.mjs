@@ -31,7 +31,7 @@ async function run(){
   const c=await b.newContext({hasTouch:true,isMobile:true,viewport:{width:844,height:390},serviceWorkers:"block"});
   if(directShikai||process.env.BVN_SHIKAI_J1==="1"){const {recordShikaiJ1}=await import("./helpers/verify-shikai-j1.mjs");await c.addInitScript(recordShikaiJ1);}
   if(directShikai){const {recordSelectedShikaiPortrait}=await import("./helpers/verify-selected-shikai.mjs");await c.addInitScript(recordSelectedShikaiPortrait);}
-  if(process.env.BVN_RUKIA_ROOF_DROP==="1"||process.env.BVN_RUKIA_ROOFTOP==="1"||process.env.BVN_RUKIA_DOUBLE_K==="1"||verifyWanKai&&process.env.BVN_WANKAI_JUMP==="1"){const {recordShikaiJump}=await import("./helpers/verify-rukia-shikai-jump.mjs");await c.addInitScript(recordShikaiJump);}
+  if(process.env.BVN_RUKIA_ROOF_DROP==="1"||process.env.BVN_RUKIA_ROOFTOP==="1"||process.env.BVN_RUKIA_DOUBLE_K==="1"||(verifyWanKai||directShikai)&&process.env.BVN_WANKAI_JUMP==="1"){const {recordShikaiJump}=await import("./helpers/verify-rukia-shikai-jump.mjs");await c.addInitScript(recordShikaiJump);}
   if(process.env.BVN_SHIKAI_THROWS==="1"){const {recordShikaiThrows}=await import("./helpers/verify-shikai-throws.mjs");await c.addInitScript(recordShikaiThrows);}
   if(process.env.BVN_SHIKAI_GUARD==="1"){const {recordShikaiGuard}=await import("./helpers/verify-shikai-guard.mjs");await c.addInitScript(recordShikaiGuard);}
   if(process.env.BVN_SHIKAI_AIR_DASH==="1"){const {recordShikaiAirDash}=await import("./helpers/verify-shikai-air-dash.mjs");await c.addInitScript(recordShikaiAirDash);}
@@ -181,6 +181,7 @@ async function run(){
     if(verifyWanKai){const {verifyWanKai:verify}=await import("./helpers/verify-rukia-wankai.mjs");await verify({p,c,until,approach,touchCombat});}
     const reciprocal=process.env.BVN_RUKIA_RECIPROCAL_HP==="1";
     if(reciprocal){const {verifyRukiaReciprocalHp}=await import("./helpers/verify-rukia-reciprocal-hp.mjs");await verifyRukiaReciprocalHp({p,transformed:verifyWanKai});}
+    if(process.env.BVN_SHIKAI_AIR_BOUNDARIES==="1"){const {verifySelectedShikaiAirBoundaries}=await import("./helpers/verify-selected-shikai-air-boundaries.mjs");await verifySelectedShikaiAirBoundaries({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_SHIKAI_SWORD_CANCEL==="1"){const {verifyShikaiSwordCancel}=await import("./helpers/verify-shikai-sword-cancel.mjs");await verifyShikaiSwordCancel({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_SHIKAI_THROWS==="1"){const {verifyShikaiThrows}=await import("./helpers/verify-shikai-throws.mjs");await verifyShikaiThrows({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_SHIKAI_GUARD==="1"){const {verifyShikaiGuard}=await import("./helpers/verify-shikai-guard.mjs");await verifyShikaiGuard({p,c,until,down,up,touchCombat});}
@@ -200,7 +201,7 @@ async function run(){
     if(process.env.BVN_SHIKAI_AIR_J==="1"){const {verifyShikaiAirJ}=await import("./helpers/verify-shikai-air-j.mjs");await verifyShikaiAirJ({p,until,down,up});}
     if(process.env.BVN_SHIKAI_CHAIN==="1"){const {verifyShikaiChain}=await import("./helpers/verify-shikai-chain.mjs");await verifyShikaiChain({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_SHIKAI_J1==="1"){const {verifyShikaiJ1}=await import("./helpers/verify-shikai-j1.mjs");await verifyShikaiJ1({p,until,down,up});}
-    if(verifyWanKai&&process.env.BVN_WANKAI_JUMP==="1"){const {verifyShikaiJump}=await import("./helpers/verify-rukia-shikai-jump.mjs");await verifyShikaiJump({p,down,up,until,touchCombat});}
+    if((verifyWanKai||directShikai)&&process.env.BVN_WANKAI_JUMP==="1"){const {verifyShikaiJump}=await import("./helpers/verify-rukia-shikai-jump.mjs");await verifyShikaiJump({p,down,up,until,touchCombat});}
     if(verifyAirDash){const {verifyRukiaAirDash}=await import("./helpers/verify-rukia-air-dash.mjs");await verifyRukiaAirDash({p,until,down,up});}
     if(verifyDash){const {verifyRukiaDash}=await import("./helpers/verify-rukia-dash.mjs");await verifyRukiaDash({p,until,down,up,approach});}
     if(verifyThrows){const {verifyRukiaThrows}=await import("./helpers/verify-rukia-throws.mjs");await verifyRukiaThrows({p,until,down,up,approach});}
@@ -273,6 +274,7 @@ async function run(){
       await until(w=>w.g.r.p1.hp<1000&&w.g.r.p1.pose==="hurt","Rukia received a genuine hit");
       await until(w=>idle(w)&&w.g.r.p1.hp===1000,"Rukia recovered");
     }
+    if(directShikai){const selectedRows=await p.evaluate(()=>bvnStockTrainingFightEvidence.rows);assert(selectedRows.every(w=>w.p1.fighterId==="rukia_shijie"&&w.p1.actorSymbol===952&&w.p1.outerFrame===3));assert(!selectedRows.some(w=>w.p1Mode==="wankai"||w.events.some(e=>e.type==="wankai-request"||e.type==="wankai-handoff")));}
     await p.keyboard.down("Escape");const pause=await until(w=>w.g.pause?.open,"pause");await p.keyboard.up("Escape");
     const titleButton=()=>pause.g.pause.paint.rows.find(r=>r.key==="game-title");
     await middle(titleButton());await p.clock.runFor(80);await middle(titleButton());
