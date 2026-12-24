@@ -1,0 +1,59 @@
+// Original sasuke_xz #602; separate layered source, not base Sasuke #548 or old form.
+import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
+const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object.freeze({
+ motion:"8f31aef3ecfc632f558fd8dbb831ce0ae4d481b47a0e960d397e0964ca79ff7b",
+ j1:"ff3c39d839ad6e164257fa93a13ff8f402739778e393406408475a0e5d5cba59",
+ encounter:"76196cb3db5ace07aefbfc7c20612bd5741574b7eab72de4b41253ee0a72a7d5"});
+async function load(group,{signal}={}){
+ if(signal?.aborted||root.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||!globalThis.createImageBitmap||!globalThis.OfflineAudioContext)return null;
+ const dir="stock-sasuke-xz-"+group+"/",images=new Map(),sounds=new Map();
+ const close=()=>{for(const i of images.values())i.close();images.clear();sounds.clear();};
+ async function bytes(path,mime,hash,max=300000){const b=await readWinnerAssetBytes(new URL(dir+path,root),mime,max,{signal});if(await winnerDigest(b)!==hash)throw Error("Susanoo digest");return b;}
+ try{
+  const m=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await bytes("manifest.json","application/json",pins[group],64000)));
+  if(m.schema!=="sasuke_xz-"+group+"/v1"||m.actor!==602||m.source!=="3ef0a63e67b47b1ed8bfe469c06ecd6959fab589795fc7a99a7d53d502cebb94")throw Error("wrong Susanoo form");
+  for(const [key,p] of Object.entries({actor:m.atlas,...m.faces})){
+   const i=await createImageBitmap(new Blob([await bytes(p.path,"image/png",p.sha256)],{type:"image/png"}));images.set(key,i);
+   if(i.width!==p.width||i.height!==p.height)throw Error("source dimensions");
+  }
+  for(const [f,p] of Object.entries(m.audio)){
+   const data=await bytes(p.path,"audio/wav",p.sha256,44+p.count*2),b=await new OfflineAudioContext(1,1,p.hz).decodeAudioData(data.buffer);
+   if(b.numberOfChannels!==1||b.sampleRate!==p.hz||b.length!==p.count)throw Error("source sound");
+   const key=f==="voice"?f:Number(f);
+   if(p.envelope){
+    const stereo=new AudioBuffer({numberOfChannels:2,sampleRate:p.hz,length:p.out44===undefined?p.count:p.out44*p.hz/44100}),input=b.getChannelData(0);
+    for(const [i,level] of p.envelope.entries()){const dest=stereo.getChannelData(i);for(let n=0;n<dest.length;n++)dest[n]=input[n]*level/32768;}
+    sounds.set(key,stereo);
+   }else sounds.set(key,b);
+  }
+  signal?.throwIfAborted();
+  const [oa,,,od,ox,oy]=m.outer,valid=(x,y,facing)=>[x,y].every(Number.isFinite)&&[1,-1].includes(facing);
+  const row=f=>owned.has(pack)&&Number.isInteger(f)?m.rows[f]??null:null;
+  const box=(field,f,x,y,facing)=>{
+   const b=row(f)?.[field];if(!b||!valid(x,y,facing))return null;
+   const left=(ox+oa*b[4]/65536)/20,top=(oy+od*b[5]/65536)/20,width=oa*b[0]*1319/(65536**2*20),height=od*b[3]*810/(65536**2*20);
+   return {x:x+(facing===1?left:-left-width),y:y+top,width,height};
+  };
+  const pack=Object.freeze({row,face:r=>owned.has(pack)&&Object.hasOwn(m.faces,r)?images.get(r)??null:null,
+   sound:f=>owned.has(pack)?sounds.get(f)??null:null,
+   voice:role=>owned.has(pack)&&["hurt","hurtFly","die"].includes(role)?sounds.get("voice")??null:null,
+   bodyArea:(f,x,y,d)=>box("body",f,x,y,d),attackArea:(f,x,y,d)=>box("hit",f,x,y,d),
+   draw(ctx,f,x,y,d,childTick=0){
+    const r=row(f),image=images.get("actor");if(!r||!image||!valid(x,y,d)||!Number.isSafeInteger(childTick)||childTick<0)return false;
+    ctx.save();try{ctx.translate(x,y);ctx.scale(d,1);ctx.translate(ox/20,oy/20);ctx.scale(oa/65536,od/65536);
+     for(const [depth,id,sx,sy,dx,dy,alpha] of r.paint){
+      const bank=m.children[id],leaf=bank?bank[childTick%bank.length]:[id,0,0],cell=m.cells[leaf[0]];
+      if(!cell)throw Error("source leaf missing");
+      const [cx,cy,w,h,l,t]=cell;ctx.save();try{ctx.translate(dx,dy);ctx.scale(sx,sy);ctx.globalAlpha*=alpha;
+       ctx.drawImage(image,cx,cy,w,h,l+leaf[1],t+leaf[2],w,h);}finally{ctx.restore();}
+     }
+    }finally{ctx.restore();}
+    return true;
+   },
+   dispose(){if(owned.delete(pack))close();}
+  });owned.set(pack,group);return pack;
+ }catch{close();return null;}
+}
+export const loadOriginalSasukeXzMotion=o=>load("motion",o),isOriginalSasukeXzMotion=p=>owned.get(p)==="motion";
+export const loadOriginalSasukeXzFirstJ=o=>load("j1",o),isOriginalSasukeXzFirstJ=p=>owned.get(p)==="j1";
+export const loadOriginalSasukeXzEncounter=o=>load("encounter",o),isOriginalSasukeXzEncounter=p=>owned.get(p)==="encounter";
