@@ -1,5 +1,6 @@
 // Source-grounded playable prefix. Only local P1 is user-controlled; P2 uses the mission's Level 1.
 // An unimplemented *selected* action stops that encounter, never picks another opponent or retries RNG.
+import {stockJAllowsCatch} from "./stock-j-action.mjs";
 import {createArcadeCandidateDash} from "./stock-arcade-candidate-dash.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 import {beginArcadeCandidateGroundKo} from "./stock-normal-j-ko.mjs";
@@ -74,9 +75,16 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      if(i===1&&a.strike&&a.frame>=135&&key.attack){reason="ichigo-j2";return a;}
      let strike=a.strike;
      if(!strike&&(i===1?key.attack:key.action==="attack")){
-       if(i===1&&(key.left||key.right)){reason="direction-j-catch";return a;}
        // Actual controller pays preceding walk velocity before ground input, then doAction stops it.
        const moved=advanceStockWalkPosition(fixed);
+       if(i===1&&(key.left||key.right)){
+         // If allowCatch is false even a freshly buffered horizontal J selects ordinary 砍1.
+         // An ambiguous/eligible grab still stops here; never turn it into free slash damage.
+         const own=body(moved),target=["idle","walk"].includes(other.pose)?body(other):null;
+         if(!own||!target||stockJAllowsCatch(moved,{attackerBody:own,targetBody:target,targetY:other.y,targetActionState:other.actionState})){
+           reason="direction-j-catch";return a;
+         }
+       }
        strike=(forest?openArcadeForestStrike:openArcadeCandidateStrike)({resources,receipts,mission:m,entry:e,seat:i,attacker:moved,input:{attack:true},enabled:true,preempted:false});
        if(!strike){reason="strike-entry";return a;}v.x=moved.x;
      }
