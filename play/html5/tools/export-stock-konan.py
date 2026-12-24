@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""Export original Konan #561 (outer F2) independent layered motion, J1 and encounter assets."""
+import argparse,io,json,math,runpy,struct,subprocess,wave
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from xml.etree import ElementTree as ET
+from PIL import Image
+W=runpy.run_path(str(Path(__file__).with_name("export-stock-walk.py")))
+J=runpy.run_path(str(Path(__file__).with_name("export-stock-first-j.py")))
+T=runpy.run_path(str(Path(__file__).with_name("export-stock-title-menu.py")))
+PIN="93c7551e3250e96333417a4916ab6c5fcbe635cc75af118e19ce429c7c7dc468"
+OUTER=(47078,0,0,47078,-8,-312)
+GROUPS={
+ "motion":({1,*range(10,23),*range(53,78),*range(1037,1082)},{1041:46,1060:529}),
+ "j1":(set(range(161,178)),{163:113}),
+ "encounter":({*range(928,999),*range(1012,1019),*range(1117,1187),*range(1194,1219)},{1012:526,1120:536}),
+}
+NESTED={15:12}
+AUDIO={
+ 1:(22050,13717,1669,"0c3aa40034db0805127204d72576e0a1baf04656eb9680c9701be3eec933979a",None),
+ 113:(22050,5088,1633,"1c0b563df93789997aebb9984a38745bb958d10bb6e37b57c543378e7061526f",None),
+ 526:(11025,8064,0,"55a1a086b0289c2dae66749411e14c1e44fe39d1ac577bbf963aa9660db5e00d","ff030c00000026"),
+ 46:(22050,17897,1669,"2aed7dc33019e0e6ce1c6a330788d1afaedcfffccc99362705600e0b69940806",None),
+ 529:(22050,20553,1669,"6ee432d858bbfe081eea4303580aa3f47e22ac0fd5239838b1047c6ea7a145c6",None),
+ 536:(22050,51260,1669,"2e1cbaa1c5124fd435c06e5c21500230a0302ed31406574fc5a499b24607775e",None),
+}
+ENVELOPES={1012:"080100000000e433bd32"}
+def export(assets,jar,out,group):
+ wanted,cues=GROUPS[group];src=assets/"fighter/konan.swf";raw=src.read_bytes()
+ assert W["sha"](raw)==PIN and W["sha"](jar.read_bytes())==T["FFDEC_SHA"]
+ root=W["load_timeline"](raw);get=lambda k,i:W["definition"](root,k,i)
+ outer=W["frame_states"](root,2)
+ assert outer[1][1]=={1:(561,OUTER,"mc")} and sum(k==1 for k,_ in root)==2
+ assert W["frame_states"](W["tags"](get(39,5),4),1)[0][1]=={1:(4,W["IDENTITY"],None)}
+ assert W["rect"](get(32,4),2)[0]==(0,1319,0,810)
+ # Other special moves have genuine clip masks/blends/filters. We retain
+ # their timeline placement identity solely to walk toward the requested
+ # frames, but reject if any such depth survives into our admitted ranges.
+ ts=[];actual={};f=1;special=set()
+ for k,b in W["tags"](get(39,561),4):
+  if k==70:
+   assert f==888 and f not in wanted and b.hex()=="16021800d501c56a0ab505c56a0b4afb684e646e770304"
+   flags=b[0];off=4
+   if flags&2:off+=2
+   if flags&4:_,off=W["matrix"](b,off)
+   if flags&8:_,off=J["color_transform"](b,off)
+   if flags&16:off+=2
+   if flags&32:off=b.index(0,off)+1
+   special.add(W["u16"](b,2));k,b=26,b[:1]+b[2:off]
+  elif k==26 and not b[0]&1:special.discard(W["u16"](b,1))
+  elif k==28:special.discard(W["u16"](b))
+  if k in (15,89) and f in wanted:
+   assert k==15 and b[2:]==bytes.fromhex(ENVELOPES.get(f,"00"));actual[f]=W["u16"](b)
+  if k==1 and f in wanted:assert not special,(f,special)
+  ts.append((k,b));f+=k==1
+ assert actual==cues
+ states=J["tracked_frames"](ts,wanted);rows={};leaves=set();children={}
+ for f,(label,layers) in states.items():
+  paint=[];marks={}
+  for depth,(sid,m,name,col) in sorted(layers.items()):
+   assert m[1:3]==(0,0)
+   if name:
+    assert name in ["AImain","bdmn","k1atm"] and sid==(6 if name=="AImain" else 5)
+    marks[name]=m;continue
+   gain,add=col;assert gain[:3]==(256,256,256) and add==(0,0,0,0) and 0<=gain[3]<=256
+   if sid in NESTED:
+    clip=get(39,sid);n=NESTED[sid];assert W["u16"](clip,2)==n
+    if sid not in children:
+     bank=[]
+     for frame,(lab,slot) in J["tracked_frames"](W["tags"](clip,4),set(range(1,n+1))).items():
+      assert lab is None and list(slot)==[1]
+      layers=[]
+      for child_depth,(leaf,mat,nam,co) in sorted(slot.items()):
+       assert nam is None and co==J["COLOR_IDENTITY"] and mat==W["IDENTITY"]
+       layers.append([child_depth,leaf]);leaves.add(leaf)
+      bank.append(layers)
+     children[sid]=bank
+   else:leaves.add(sid)
+   paint.append([depth,sid,m[0]/65536,m[3]/65536,m[4]/20,m[5]/20,gain[3]/256])
+  assert len(paint)<=2 and (paint or group=="encounter" and f in [1217,1218])
+  rows[f]={"paint":paint,"body":marks.get("bdmn"),"hit":marks.get("k1atm"),**({"label":label} if label else {})}
+ if group=="j1":
+  assert [f for f,r in rows.items() if r["hit"]]==[163,164,165]
+  assert all(r["body"]==(28581,0,0,121791,-331,-1043) for r in rows.values())
+  assert rows[165]["paint"][0][:2]==[23,116] and rows[165]["paint"][1][:2]==[24,117]
+ if group=="motion":
+  assert rows[1]["paint"][0][:2]==[23,15] and rows[10]["paint"][1][:2]==[24,19]
+  assert rows[1056]["paint"][0][:2]==[23,15] and rows[1081]["paint"][0][:2]==[23,15]
+ if group=="encounter":
+  assert rows[928]["body"]==rows[946]["body"]==(28581,0,0,121791,-331,-1043)
+  assert rows[959]["body"] is None and rows[1117]["label"]=="胜利"
+  assert [rows[f]["paint"][1][-1] for f in range(1167,1173)]==[n/256 for n in (213,171,128,85,43,0)]
+  assert rows[1194]["paint"][0][2]==-1 and rows[1217]["paint"]==rows[1218]["paint"]==[]
+ with TemporaryDirectory() as tmp:
+  t=Path(tmp);ids=",".join(map(str,sorted(leaves)))
+  for fmt in ["png","svg"]:T["ffdec"](jar,src,t/fmt,None,ids,"shape",fmt)
+  sizes={};cells={};images={}
+  for i in sorted(leaves):
+   shape=[b for k,b in root if k in (2,22,32,83) and W["u16"](b)==i];assert len(shape)==1
+   (l,r,top,bot),_=W["rect"](shape[0],2)
+   assert T["translated_origin"](next((t/"svg").rglob(f"{i}.svg")))==(-l/20,-top/20)
+   im=Image.open(next((t/"png").rglob(f"{i}.png"))).convert("RGBA")
+   assert im.size==(math.ceil((r-l)/20),math.ceil((bot-top)/20))
+   images[i]=(im,l/20,top/20)
+  width=max(512,max(im.width+2 for im,_,_ in images.values()));x=y=h=0
+  for i,(im,l,t0) in images.items():
+   if x+im.width+2>width:x=0;y+=h;h=0
+   cells[i]=[x+1,y+1,im.width,im.height,l,t0,W["sha"](im.tobytes())]
+   x+=im.width+2;h=max(h,im.height+2)
+  sheet=Image.new("RGBA",(width,y+h))
+  for i,(im,_,_) in images.items():sheet.paste(im,tuple(cells[i][:2]))
+  buf=io.BytesIO();sheet.save(buf,"PNG",compress_level=9);png=buf.getvalue()
+ out.mkdir(parents=True);(out/"actor.png").write_bytes(png)
+ faces={}
+ if group=="motion":
+  config=(assets/"config/fighter.xml").read_bytes();assert W["sha"](config)=="b8efb5cc17d84f3215988b9a0cc689b0cd7401fdeafb0430463633bbe25c2624"
+  ch=ET.fromstring(config).find("./fighter[@id='konan']")
+  assert ch.find("file").attrib=={"url":"assets/fighter/konan.swf","startFrame":"1"} and ch.find("bgm").attrib=={"url":"assets/bgm/naruto.mp3","rate":"70"}
+  for role,key in [("small","url"),("big","big_url"),("bar","bar_url"),("win","win_url")]:
+   original=ch.find("face").get(key);p=assets.parent/original;b=p.read_bytes();name=p.name.replace("_","-");im=Image.open(io.BytesIO(b)).convert("RGBA");(out/name).write_bytes(b)
+   faces[role]=dict(path=name,source=original,width=im.width,height=im.height,sha256=W["sha"](b))
+ audio={}
+ if group=="encounter":
+  assert sum(k==76 and b"\x01\x00snd_hurt1\x00" in b for k,b in root)==1
+  cues={**cues,"voice":1}
+ for frame,i in cues.items():
+  hz,n,seek,digest,trailer=AUDIO[i];d=get(14,i);assert d[2]>>4==2 and not d[2]&1 and struct.unpack_from("<Ih",d,3)==(n,seek) and W["sha"](d[9:])==digest
+  mp3=d[9:]
+  if trailer:
+   stamp=bytes.fromhex(trailer);assert mp3.endswith(stamp);mp3=mp3[:-len(stamp)]
+  b=subprocess.run(["ffmpeg","-v","error","-f","mp3","-i","pipe:0","-f","s16le","pipe:1"],input=mp3,capture_output=True,check=True).stdout
+  pcm=b[seek*2:(seek+n)*2];assert len(pcm)==n*2
+  file=f"sound-{i}.wav";path=out/file
+  with wave.open(str(path),"wb") as wav:wav.setparams((1,2,hz,0,"NONE","not compressed"));wav.writeframes(pcm)
+  row=dict(path=file,id=i,hz=hz,count=n,sha256=W["sha"](path.read_bytes()),source=digest)
+  if frame in ENVELOPES:
+   tag=bytes.fromhex(ENVELOPES[frame]);assert tag[:6]==bytes.fromhex("080100000000")
+   row["envelope"]=list(struct.unpack("<HH",tag[-4:]))
+  audio[frame]=row
+ m=dict(schema="konan-"+group+"/v1",source=PIN,actor=561,outer=OUTER,rows=rows,children=children,cells=cells,faces=faces,audio=audio,atlas=dict(path="actor.png",width=sheet.width,height=sheet.height,sha256=W["sha"](png)))
+ b=(json.dumps(m,separators=(",",":"),ensure_ascii=False)+"\n").encode();(out/"manifest.json").write_bytes(b);print(group,W["sha"](b),len(rows),len(cells),len(png))
+if __name__=="__main__":
+ p=argparse.ArgumentParser(description=__doc__)
+ for k in ["assets","jar","out"]:p.add_argument(k,type=Path)
+ a=p.parse_args();assert not a.out.exists()
+ for group in GROUPS:export(a.assets,a.jar,a.out/group,group)

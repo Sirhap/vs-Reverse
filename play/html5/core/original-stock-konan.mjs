@@ -1,0 +1,79 @@
+// Original Konan F2 #561, layered paper animation and actual terminal absence.
+import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
+const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object.freeze({
+ motion:"98c879c060570f8bc2223495c9cd3abeebca8bbd8118ffaf579bf7ab7217e938",
+ j1:"9500e68787bf0faa09248ea82d4cd3d53f55a62385aacb68e9d5eee6fd08f142",
+ encounter:"7ba78d5128cee86f98d8052263f3a4dd626bda2ca51cf51cbdda40d2fd61a792",
+});
+const source="93c7551e3250e96333417a4916ab6c5fcbe635cc75af118e19ce429c7c7dc468";
+const deepFreeze=v=>{if(v&&typeof v==="object"){for(const child of Object.values(v))deepFreeze(child);Object.freeze(v);}return v;};
+async function load(group,{signal}={}){
+ if(signal?.aborted||root.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||
+    !globalThis.createImageBitmap||!globalThis.OfflineAudioContext)return null;
+ const dir="stock-konan-"+group+"/",images=new Map(),sounds=new Map();
+ const close=()=>{for(const i of images.values())i.close();images.clear();sounds.clear();};
+ async function bytes(path,mime,hash,max=300000){
+  const b=await readWinnerAssetBytes(new URL(dir+path,root),mime,max,{signal});
+  if(await winnerDigest(b)!==hash)throw Error("Konan digest");return b;
+ }
+ try{
+  const m=deepFreeze(JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await bytes("manifest.json","application/json",pins[group],64000))));
+  if(m.schema!=="konan-"+group+"/v1"||m.actor!==561||m.source!==source)throw Error("wrong original Konan form");
+  for(const [key,p] of Object.entries({actor:m.atlas,...m.faces})){
+   const i=await createImageBitmap(new Blob([await bytes(p.path,"image/png",p.sha256)],{type:"image/png"}));
+   images.set(key,i);if(i.width!==p.width||i.height!==p.height)throw Error("source dimensions");
+  }
+  for(const [f,p] of Object.entries(m.audio)){
+   const data=await bytes(p.path,"audio/wav",p.sha256,44+p.count*2),
+    raw=await new OfflineAudioContext(1,1,p.hz).decodeAudioData(data.buffer);
+   if(raw.numberOfChannels!==1||raw.sampleRate!==p.hz||raw.length!==p.count)throw Error("source sound");
+   const key=f==="voice"?f:+f;
+   if(p.envelope){
+    // Original F1012 StartSound has one sample-position-zero point
+    // with independent authored L/R gains. Retain both channels.
+    const stereo=new AudioBuffer({numberOfChannels:2,sampleRate:p.hz,length:p.count}),input=raw.getChannelData(0);
+    for(let chan=0;chan<2;chan++){
+     const dest=stereo.getChannelData(chan),gain=p.envelope[chan]/32768;
+     for(let n=0;n<dest.length;n++)dest[n]=input[n]*gain;
+    }sounds.set(key,stereo);
+   }else sounds.set(key,raw);
+  }
+  signal?.throwIfAborted();
+  const [oa,,,od,ox,oy]=m.outer,valid=(x,y,facing)=>[x,y].every(Number.isFinite)&&[1,-1].includes(facing);
+  const row=f=>owned.has(pack)&&Number.isInteger(f)?m.rows[f]??null:null;
+  const box=(field,f,x,y,facing)=>{
+   const b=row(f)?.[field];if(!b||!valid(x,y,facing))return null;
+   const left=(ox+oa*b[4]/65536)/20,top=(oy+od*b[5]/65536)/20,
+    width=oa*b[0]*1319/(65536**2*20),height=od*b[3]*810/(65536**2*20);
+   return {x:x+(facing===1?left:-left-width),y:y+top,width,height};
+  };
+  const pack=Object.freeze({row,face:r=>owned.has(pack)&&Object.hasOwn(m.faces,r)?images.get(r)??null:null,
+   sound:f=>owned.has(pack)?sounds.get(f)??null:null,
+   voice:role=>owned.has(pack)&&["hurt","hurtFly","die"].includes(role)?sounds.get("voice")??null:null,
+   bodyArea:(f,x,y,d)=>box("body",f,x,y,d),attackArea:(f,x,y,d)=>box("hit",f,x,y,d),
+   draw(ctx,f,x,y,d,childTick=0){
+    const r=row(f),image=images.get("actor");if(!r||!image||!valid(x,y,d)||!Number.isSafeInteger(childTick)||childTick<0)return false;
+    ctx.save();try{
+     ctx.translate(x,y);ctx.scale(d,1);ctx.translate(ox/20,oy/20);ctx.scale(oa/65536,od/65536);
+     for(const [,id,sx,sy,dx,dy,alpha] of r.paint){
+      const bank=m.children[id],layers=bank?bank[childTick%bank.length]:[[1,id]];
+      ctx.save();try{
+       ctx.translate(dx,dy);ctx.scale(sx,sy);ctx.globalAlpha*=alpha;
+       // Root paper layers retain their source scale/position/alpha.
+       // The selected #15 child cells retain identity local transforms.
+       for(const [,leaf] of layers){
+        const cell=m.cells[leaf];if(!cell)throw Error("source leaf missing");
+        const [cx,cy,w,h,l,t]=cell;ctx.drawImage(image,cx,cy,w,h,l,t,w,h);
+       }
+      }finally{ctx.restore();}
+     }
+    }finally{ctx.restore();}
+    return true;
+   },
+   dispose(){if(owned.delete(pack))close();}
+  });owned.set(pack,group);return pack;
+ }catch{close();return null;}
+}
+export const loadOriginalKonanMotion=o=>load("motion",o),isOriginalKonanMotion=p=>owned.get(p)==="motion";
+export const loadOriginalKonanFirstJ=o=>load("j1",o),isOriginalKonanFirstJ=p=>owned.get(p)==="j1";
+export const loadOriginalKonanEncounter=o=>load("encounter",o),isOriginalKonanEncounter=p=>owned.get(p)==="encounter";
