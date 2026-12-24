@@ -50,9 +50,9 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
     const wakeNext=e=>{if(e.isTrusted&&phase==="continue")void nextAudio?.unlock();};
     window.addEventListener("keydown",wakeNext,{signal,capture:true});
     canvas.addEventListener("pointerdown",wakeNext,{signal,capture:true});
-    function boundary(text){
-      notice(text);button=document.createElement("button");button.type="button";button.className="preview-map-confirm";button.textContent="返回标题";
-      button.addEventListener("click",e=>{if(e.isTrusted)returnTitle();},{signal});document.getElementById("asset-status").insertAdjacentElement("afterend",button);
+    function boundary(text,{logo=false}={}){
+      notice(text);button=document.createElement("button");button.type="button";button.className="preview-map-confirm";button.textContent=logo?"返回":"返回标题";
+      button.addEventListener("click",e=>{if(e.isTrusted)(logo?returnLogo:returnTitle)();},{signal});document.getElementById("asset-status").insertAdjacentElement("afterend",button);
     }
     function finish(){
       loop.pause();tutorial.dispose();titleAudio.destroy();
@@ -63,6 +63,15 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
             if(!isStockArcadeSeriesExit(receipt,mission))return;
             const activeMission=mission;
             mission=noteStockArcadeResult(mission,{winner:receipt.winner,score});series=Object.freeze({...receipt});phase=mission.phase;
+            if(mission.phase==="congratulations"){
+              // GameCtrl.fightFinish dispatches CongratulateState, not WinnerState,
+              // on the final source stage. Do not reroll or award another +5000.
+              // Its embedded common_ui #225 is not in the authorized ZIP media.
+              phase="congratulations-asset-boundary";
+              queueMicrotask(()=>{if(!signal.aborted){releaseBattle?.();releaseBattle=null;
+                boundary("全部关卡已通过，最终分数 "+mission.score+"。原通关祝贺画面与帧音尚未恢复。",{logo:true});}});
+              return;
+            }
             if(receipt.winner===1){
               phase="winner-loading";notice("正在载入胜利画面。");
               queueMicrotask(async()=>{
