@@ -81,10 +81,10 @@ try{
  assert(r.events.some(e=>e.type==="target-branch"&&e.frame===62&&e.from>=37&&e.from<=51));
  assert(r.actor===null&&r.effects===0&&r.events.some(e=>e.type==="retire"&&e.frame===97)&&r.events.some(e=>e.type==="end-act"&&e.frame===74)&&r.events.some(e=>e.type==="shadow-remove"));
  assert(r.actorPaint>100&&r.impactPaint>8&&r.shadowPaint>=10);assert(r.events.filter(e=>e.type==="call").length===1);assert(r.rows.some(v=>v.p2y<570));
- assert([8992,13248,4130,10944,8064].every(n=>r.voices.some(v=>v[0]===n)),JSON.stringify(r.voices));
+ assert([17952,13248,4130,10944,8064].every(n=>r.voices.some(v=>v[0]===n)),JSON.stringify(r.voices));
  assert(r.shines.some(e=>e.blend==="lighter"&&e.color==="#906068"&&Math.abs(e.alpha-.2)<.001));
  assert([1033,1034,1035,1036,1037,1038,1039,1040,1].every(f=>r.path.includes(f)));assert.deepEqual(r.fx.voiceDecision,{roll:.5,played:true});
- const good=r;
+ assert(r.events.filter(e=>e.type==="portal").every(e=>e.symbol===336&&e.sound===20));assert(!r.voices.some(v=>v[0]===8992)); const good=r;
  await p.evaluate(()=>window.yachiruAssistTest.reset(.5001));await p.locator("canvas").click({position:{x:10,y:10}});await step(6);
  await p.keyboard.down("o");await step(5);await p.keyboard.up("o");r=await step(450);
  assert.equal(r.hp[1],950);assert.deepEqual(r.fx.voiceDecision,{roll:.5001,played:false});assert(!r.voices.some(v=>v[0]===10944));const noVoice=r;

@@ -42,7 +42,7 @@ export function beginTrainingYachiruWall(old,{input={},paused=false,effectAnimat
  const events=[],contacts=[];
  const emit=(type,a,extra={})=>{const e=F({type,x:a?.x??null,y:a?.y??null,direct:a?.direct??null,...extra});events.push(e);return e;};
  const fx=(type,a,extra)=>effects.push(F({...emit(type,a,extra),age:0}));
- function finishActor(f){fx("portal",actor,{symbol:776,sound:10,finish:true});emit("retire",actor,{frame:f,parked:1});actor=null;}
+ function finishActor(f){fx("portal",actor,{symbol:336,sound:20,finish:true});emit("retire",actor,{frame:f,parked:1});actor=null;}
  function advance(target){
   const f=++actor.frame;
   if(media.actor.sound(f))emit("sound",actor,{frame:f});
@@ -56,7 +56,7 @@ export function beginTrainingYachiruWall(old,{input={},paused=false,effectAnimat
   if(f===97)finishActor(f);
  }
  if(!paused&&effectAnimation){
-  effects=effects.map(e=>F({...e,age:e.age+1})).filter(e=>e.age<(e.type==="portal"?11:16));if(actor?.cinematic)advance(null);
+  effects=effects.map(e=>F({...e,age:e.age+1})).filter(e=>e.age<(e.type==="portal"?10:16));if(actor?.cinematic)advance(null);
   if(shadowRetained){
    if(!shadowActive&&!stamps.length){shadowRetained=false;emit("shadow-remove",actor);}
    else{
@@ -71,7 +71,7 @@ export function beginTrainingYachiruWall(old,{input={},paused=false,effectAnimat
    if(!paused&&input.assist&&a.slot==="p1"&&a.id==="ichigo"&&a.fzqi>=100&&!actor&&a.alive&&a.grounded&&a.y===stage.playerBottom&&[0,20].includes(a.actionState)){
     actor={kind:"yachiru-assist",x:a.x-30*a.facing,y:a.y,direct:a.facing,frame:2,cinematic:false,isAttacking:true,checking:false,spent:false,vecX:0,vecY:0,vec2X:0,vec2Y:0,
      dampingX:0,dampingY:0,damping2X:0,damping2Y:0,gravity:4,isFighter:false,isApplyG:true,inAir:false,platformContact:null};
-    fx("portal",actor,{symbol:776,sound:10});emit("call",actor,{frame:2,fzqiBefore:a.fzqi,fzqiAfter:0});return {...a,fzqi:0};
+    fx("portal",actor,{symbol:336,sound:20});emit("call",actor,{frame:2,fzqiBefore:a.fzqi,fzqiAfter:0});return {...a,fzqi:0};
    }return a;
   },
   afterActor(a,animation){return {...a,fzqi:Math.min(100,a.fzqi+(!paused&&animation?.2:0))};},

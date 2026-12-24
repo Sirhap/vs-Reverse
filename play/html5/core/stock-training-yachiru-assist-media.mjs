@@ -1,14 +1,11 @@
 import {isTrainingYachiruAssistResources} from "./original-training-yachiru-assist-resources.mjs";
-import {readOriginalGarraEffectFrame} from "./original-garra-effects.mjs";
-import {readOriginalKonEffectFrame} from "./original-kon-effects.mjs";
-import {getOriginalGarraAudioBuffers} from "./original-garra-audio.mjs";
 import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
 import {createLocalRoundAudio} from "./local-round-audio.mjs";
 import {loadStockQuality,stockQualityProfile,stockShineLoss} from "./stock-effect-quality.mjs";
-export function createTrainingYachiruAssistMedia({yachiru,garra},{getSfxGain,rng=Math.random}={}){
+export function createTrainingYachiruAssistMedia({yachiru},{getSfxGain,rng=Math.random}={}){
  if(!isTrainingYachiruAssistResources(yachiru))return null;
- const common=getOriginalGarraAudioBuffers(garra.audio);if(!common)return null;
- const heavy=yachiru.heavy,audio=createLocalRoundAudio({8:common[8],10:common[10],a65:yachiru.actor.sound(65),...heavy.audio},[8,10,"a65",9,1],{getSfxGain});
+ const common=yachiru.portal.sounds;
+ const heavy=yachiru.heavy,audio=createLocalRoundAudio({8:common[8],20:common[20],a65:yachiru.actor.sound(65),...heavy.audio},[8,20,"a65",9,1],{getSfxGain});
  const track=createStockHitEffectTrack(m=>{const cell=heavy.frames[Math.max(0,m.age-1)];return cell?{image:heavy.image,cell}:null;},{spliceOnExpiry:true});
  const profile=stockQualityProfile(loadStockQuality());let shine=[],voiceDecision=null;
  const flash=(color,alpha)=>{if(shine.length>3)shine.shift();shine.push({color,alpha:Math.round(alpha*100)});};
@@ -28,7 +25,7 @@ export function createTrainingYachiruAssistMedia({yachiru,garra},{getSfxGain,rng
   draw(ctx,{actor,effects,stamps}){
    for(const stamp of [...stamps].reverse()){ctx.save();try{ctx.globalAlpha=stamp.alpha;yachiru.actor.drawActor(ctx,stamp.frame,stamp.x,stamp.y,stamp.direct,true);}finally{ctx.restore();}}
    if(actor)yachiru.actor.drawActor(ctx,actor.frame,actor.x,actor.y,actor.direct);
-   for(const e of effects){const f=e.type==="portal"?readOriginalGarraEffectFrame(garra.effects,"naruto-portal",e.age):readOriginalKonEffectFrame(garra.common,"flash",e.age),c=f?.cell;if(!c)continue;
+   for(const e of effects){const f=yachiru.portal.frame(e.type==="portal"?"portal":"flash",e.age),c=f?.cell;if(!c)continue;
     ctx.save();try{ctx.translate(e.x,e.y);ctx.imageSmoothingEnabled=false;ctx.globalCompositeOperation=f.blendMode==="add"?"lighter":"source-over";ctx.drawImage(f.image,c.sx,c.sy,c.sw,c.sh,c.x,c.y,c.sw,c.sh);}finally{ctx.restore();}}
    track.draw(ctx);
   },

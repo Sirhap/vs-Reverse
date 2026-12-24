@@ -50,16 +50,16 @@ export function beginTrainingUryuuWall(old,{input={},paused=false,effectAnimatio
    emit("move",actor,{frame:f,vecX:0,vecY:-5,dampingY:.5});
   }
   if(f===47){actor.isAttacking=false;emit("end-act",actor,{frame:f});}
-  if(f===62){fx("portal",actor,{symbol:776,sound:10,finish:true});emit("retire",actor,{frame:f,parked:1});actor=null;}
+  if(f===62){fx("portal",actor,{symbol:336,sound:20,finish:true});emit("retire",actor,{frame:f,parked:1});actor=null;}
  }
- if(!paused&&effectAnimation){effects=effects.map(e=>F({...e,age:e.age+1})).filter(e=>e.age<(e.type==="portal"?11:16));if(actor?.cinematic)advance(null);}
+ if(!paused&&effectAnimation){effects=effects.map(e=>F({...e,age:e.age+1})).filter(e=>e.age<(e.type==="portal"?10:16));if(actor?.cinematic)advance(null);}
  return{
   pauseWorld:actor?.cinematic===true,
   beforeActor(a){
    if(!paused&&input.assist&&a.slot==="p1"&&a.id==="ichigo"&&a.fzqi>=100&&!actor&&a.alive&&a.grounded&&a.y===stage.playerBottom&&[0,20].includes(a.actionState)){
     actor={kind:"uryuu-assist",x:a.x-30*a.facing,y:a.y,direct:a.facing,frame:2,cinematic:false,isAttacking:true,spent:false,vecX:0,vecY:0,vec2X:0,vec2Y:0,
      dampingX:0,dampingY:0,damping2X:0,damping2Y:0,gravity:4,isFighter:false,isApplyG:true,inAir:false,platformContact:null};
-    fx("portal",actor,{symbol:776,sound:10});emit("call",actor,{frame:2,fzqiBefore:a.fzqi,fzqiAfter:0});return {...a,fzqi:0};
+    fx("portal",actor,{symbol:336,sound:20});emit("call",actor,{frame:2,fzqiBefore:a.fzqi,fzqiAfter:0});return {...a,fzqi:0};
    }return a;
   },
   afterActor(a,animation){return {...a,fzqi:Math.min(100,a.fzqi+(!paused&&animation?.2:0))};},

@@ -95,8 +95,8 @@ try{
  assert(r.events.some(e=>e.type==="move"&&e.frame===11&&Math.abs(e.vecX)===6)&&r.events.some(e=>e.type==="move"&&e.frame===21&&e.vecX===0)&&r.events.some(e=>e.type==="retire"&&e.frame===77));
  assert.equal(r.events.filter(e=>e.type==="call").length,1);
  assert(r.actorPaint>100&&r.fieldPaint>25&&r.fieldPixels>0);
- assert([8992,13248,4130,51264].every(n=>r.voices.some(v=>v[0]===n)));
- const good=r;await p.evaluate(()=>window.orihimeTest.reset());
+ assert([17952,13248,4130,51264].every(n=>r.voices.some(v=>v[0]===n)));
+ assert(r.events.filter(e=>e.type==="portal").every(e=>e.symbol===336&&e.sound===20));assert(!r.voices.some(v=>v[0]===8992)); const good=r;await p.evaluate(()=>window.orihimeTest.reset());
  await step(6);await p.keyboard.down("o");await step(5);await p.keyboard.up("o");
  await p.keyboard.down("a");r=await step(70);await p.keyboard.up("a");r=await step(230);
  assert(r.events.some(e=>e.type==="heal-miss")&&!r.hits.length&&r.hp[1]===1000&&r.actor===null,JSON.stringify(r.events));const miss=r;

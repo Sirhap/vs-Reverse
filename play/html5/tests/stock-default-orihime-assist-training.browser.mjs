@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
-const missing=process.env.BVN_ORIHIME_ASSIST_MISSING,parts={actor:"stock-orihime-assist/actor.png",voice:"stock-orihime-assist/sound-17.wav",face:"stock-orihime-assist/orihime.png",bigFace:"stock-orihime-assist/orihime-b.png",voice2:"stock-orihime-assist/sound-20.wav"};
+const missing=process.env.BVN_ORIHIME_ASSIST_MISSING,parts={portal:"kon-effects/portal.png",portalAudio:"kon-audio/kon-portal.wav",actor:"stock-orihime-assist/actor.png",voice:"stock-orihime-assist/sound-17.wav",face:"stock-orihime-assist/orihime.png",bigFace:"stock-orihime-assist/orihime-b.png",voice2:"stock-orihime-assist/sound-20.wav"};
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
@@ -10,9 +10,9 @@ try{
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
  let blocked=0;if(missing)await c.route("**/assets/"+parts[missing],r=>{blocked++;return r.abort();});
  await c.addInitScript(()=>{
-  const m=window.orihimeObserved={sounds:[],actor:0,ink:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
+  const m=window.orihimeObserved={portal:0,sounds:[],actor:0,ink:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop)m.sounds.push(this.buffer.length);return src.apply(this,a);};
-  CanvasRenderingContext2D.prototype.drawImage=function(image,...a){if(image.width===102&&image.height===1599&&this.canvas.id==="duel"){m.actor++;if(this.globalAlpha>0&&this.globalAlpha<1)m.ink++;}return orig.call(this,image,...a);};
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...a){if(this.canvas.id==="duel"&&image.width===435&&image.height===268&&this.globalCompositeOperation==="source-over")m.portal++;if(image.width===102&&image.height===1599&&this.canvas.id==="duel"){m.actor++;if(this.globalAlpha>0&&this.globalAlpha<1)m.ink++;}return orig.call(this,image,...a);};
  });
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,f:window.bvnStockTrainingFightEvidence?.rows?.at(-1),pause:window.bvnStockTrainingFightEvidence?.pause,admitted:window.bvnStockTrainingFightEvidence?.combatAdmission,returned:window.bvnStockTrainingFightEvidence?.returnedToTitle,notice:document.querySelector("#asset-status")?.textContent}));
  async function wait(fn,label){for(let i=0;i<850;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(22);await sleep(4);}const w=await read();throw Error(label+" "+JSON.stringify({s:w.s?.stage,ids:w.s?.seats?.map(x=>[x.id,x.frame]),loading:w.s?.loading?.phase,notice:w.notice,t:w.t?.phase,f:w.f?.tick}));}
@@ -70,7 +70,8 @@ try{
  assert(d.events.some(e=>e.type==="move"&&e.frame===11)&&d.events.some(e=>e.type==="move"&&e.frame===21));
  assert(d.events.some(e=>e.type==="retire"&&e.frame===77));assert.equal(d.hud.assists[0].id,"orihime");
  assert.equal(d.events.filter(e=>e.type==="call").length,1);assert(d.observed.actor>100&&d.observed.ink>20&&d.cinematic.length>=44);
- for(const n of [8992,13248,4130,51264])assert(d.observed.sounds.includes(n),"Missing original PCM "+n);
+ assert(d.observed.portal>0&&!d.observed.sounds.includes(8992),"Original comicType0 portal presentation");
+ for(const n of [17952,13248,4130,51264])assert(d.observed.sounds.includes(n),"Missing original PCM "+n);
  await wait(w=>w.f.p1.fzqi===100&&w.f.p2.hp===1000&&w.f.p2.active==="move","native recharge/heal");
  const cdp=await c.newCDPSession(p),touch=async(key,ms)=>{
   const r=await p.locator('#local-duel-controls [data-key="'+key+'"]').boundingBox();assert(r);
@@ -91,7 +92,7 @@ try{
  w=await wait(w=>w.pause?.titleConfirm?.tweenProgress===1,"title confirm");await mid(yesRow(w));
  w=await wait(w=>w.pause?.titleConfirm?.paint?.focus==="yes","yes focus");await mid(yesRow(w));
  const exited=await wait(w=>w.t?.generation===titleGeneration+1&&w.returned&&!w.admitted,"retire active Orihime");
- const samples=()=>p.evaluate(()=>{const m=window.orihimeObserved;return [m.actor,m.ink,m.sounds.filter(n=>[4130,51264,13248,8992].includes(n)).length];});
+ const samples=()=>p.evaluate(()=>{const m=window.orihimeObserved;return [m.actor,m.ink,m.sounds.filter(n=>[4130,51264,13248,17952].includes(n)).length];});
  const retired=await samples();await p.clock.runFor(3500);assert.deepEqual(await samples(),retired);assert.equal((await read()).f.tick,exited.f.tick);
  assert(await p.locator("#local-duel-controls").isHidden());assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  console.log(JSON.stringify({wounded,contacts:d.contacts,observed:d.observed,cinematic:d.cinematic,retire:77,miss:misses,heal,lowGaugeDenied:true,touch:true,title:true,events:d.events.map(e=>[e.type,e.frame??null])}));

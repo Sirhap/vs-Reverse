@@ -27,7 +27,7 @@ export async function trialArcadeBleachOrihimeHeal({load,grant,receipts,mission,
     }
     ok(heals.map(h=>h.frame).join()==="50,52,54,56,58,60,62,64,66,68"&&heals[0].hpBefore===880&&heals.at(-1).hpAfter===980&&p1.hp===1000&&p2.hp===980,"actual Orihime source +100 after six claims "+JSON.stringify({heals,p2}));
     ok(events.filter(e=>e.type==="call").length===1&&events.some(e=>e.type==="retire"&&e.frame===77)&&!host.read().state.actor&&host.read().state.effects.length===0,"low gauge and retirement");
-    ok(pauseWalls>=45&&paint>100&&draws.filter(a=>a>0&&a<1).length>20&&[8992,13248,4130,51264].every(n=>audio.includes(n)),"actual source pause and presentation "+JSON.stringify({pauseWalls,paint,audio}));
+    ok(pauseWalls>=45&&paint>100&&draws.filter(a=>a>0&&a<1).length>20&&[17952,13248,4130,51264].every(n=>audio.includes(n)),"actual source pause and presentation "+JSON.stringify({pauseWalls,paint,audio}));
     // Probe signed original standing body exactly, not a generic Ichigo box.
     const ownerBody=grant.p2.stageTwo.body(p2),marker=grant.enemyOrihime.actor.heal(50),assist={kind:"orihime",frame:50,direct:1,x:p2.x,y:p2.y};
     const edge=ownerBody.x-(marker.x+marker.width),near=clockApi.sampleArcadeOrihimeHeal(grant.enemyOrihime,{...assist,x:edge+.125},p2,{animation:true,map:grant.map,entry:grant.p2.stageTwo}),far=clockApi.sampleArcadeOrihimeHeal(grant.enemyOrihime,{...assist,x:edge-.001},p2,{animation:true,map:grant.map,entry:grant.p2.stageTwo});

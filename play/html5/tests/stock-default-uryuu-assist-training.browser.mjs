@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
-const missing=process.env.BVN_URYUU_ASSIST_MISSING,parts={actor:"stock-uryuu-assist/actor.png",face:"stock-uryuu-assist/uryuu-b.png",voice:"stock-uryuu-assist/sound-10.wav",voice2:"stock-uryuu-assist/sound-35.wav",voice3:"stock-uryuu-assist/sound-36.wav",impact:"garra-effects/hit-type5.png",hitAudio:"garra-hit-audio/garra-type5-hit.wav",hurt:"ko-victim-voices/naruto-death.wav"};
+const missing=process.env.BVN_URYUU_ASSIST_MISSING,parts={portal:"kon-effects/portal.png",portalAudio:"kon-audio/kon-portal.wav",actor:"stock-uryuu-assist/actor.png",face:"stock-uryuu-assist/uryuu-b.png",voice:"stock-uryuu-assist/sound-10.wav",voice2:"stock-uryuu-assist/sound-35.wav",voice3:"stock-uryuu-assist/sound-36.wav",impact:"garra-effects/hit-type5.png",hitAudio:"garra-hit-audio/garra-type5-hit.wav",hurt:"ko-victim-voices/naruto-death.wav"};
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
@@ -10,9 +10,9 @@ try{
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
  let blocked=0;if(missing)await c.route("**/assets/"+parts[missing],r=>{blocked++;return r.abort();});
  await c.addInitScript(()=>{
-  const m=window.uryuuObserved={sounds:[],actor:0,arrow:0,impact:0,shines:[]},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage,fill=CanvasRenderingContext2D.prototype.fillRect;
+  const m=window.uryuuObserved={portal:0,sounds:[],actor:0,arrow:0,impact:0,shines:[]},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage,fill=CanvasRenderingContext2D.prototype.fillRect;
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop)m.sounds.push(this.buffer.length);return src.apply(this,a);};
-  CanvasRenderingContext2D.prototype.drawImage=function(image,...a){if(this.canvas.id==="duel"){
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...a){if(this.canvas.id==="duel"&&image.width===435&&image.height===268&&this.globalCompositeOperation==="source-over")m.portal++;if(this.canvas.id==="duel"){
    if(image.width===510&&image.height===6236){m.actor++;const t=this.getTransform();if(Math.abs(t.b)>0&&Math.abs(t.c)>0)m.arrow++;}
    if(image.width===756&&image.height===756)m.impact++;
   }return orig.call(this,image,...a);};
@@ -66,7 +66,8 @@ try{
  assert(d.events.some(e=>e.type==="retire"&&e.frame===62));assert.equal(d.hud.assists[0].id,"uryuu");
  assert.equal(d.events.filter(e=>e.type==="call").length,1);assert(d.observed.actor>100&&d.observed.impact>8&&d.observed.arrow>5&&d.pauseRows.length>=36);
  assert(d.observed.shines.some(x=>x[0]==="darken"&&x[1]==="#6fd7ff"&&x[2]>.1));
- for(const n of [8992,13248,9792,17280,4130,9216])assert(d.observed.sounds.includes(n),"Missing original PCM "+n);
+ assert(d.observed.portal>0&&!d.observed.sounds.includes(8992),"Original comicType0 portal presentation");
+ for(const n of [17952,13248,9792,17280,4130,9216])assert(d.observed.sounds.includes(n),"Missing original PCM "+n);
  assert([1033,1034,1035,1036,1037,1038,1039,1040,1].every(f=>d.frames.includes(f)));
  await wait(w=>w.f.p1.fzqi===100&&w.f.p2.hp===1000&&w.f.p2.active==="move","native recharge/heal");
  const cdp=await c.newCDPSession(p),touch=async(key,ms)=>{
@@ -88,7 +89,7 @@ try{
  w=await wait(w=>w.pause?.titleConfirm?.tweenProgress===1,"title confirm");await mid(yesRow(w));
  w=await wait(w=>w.pause?.titleConfirm?.paint?.focus==="yes","yes focus");await mid(yesRow(w));
  const exited=await wait(w=>w.t?.generation===titleGeneration+1&&w.returned&&!w.admitted,"retire active Uryuu");
- const samples=()=>p.evaluate(()=>{const m=window.uryuuObserved;return [m.actor,m.arrow,m.sounds.filter(n=>[9792,17280,4130,9216,8992,13248].includes(n)).length];});
+ const samples=()=>p.evaluate(()=>{const m=window.uryuuObserved;return [m.actor,m.arrow,m.sounds.filter(n=>[9792,17280,4130,9216,17952,13248].includes(n)).length];});
  const retired=await samples();await p.clock.runFor(3500);assert.deepEqual(await samples(),retired);assert.equal((await read()).f.tick,exited.f.tick);
  assert(await p.locator("#local-duel-controls").isHidden());assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  console.log(JSON.stringify({hits:d.contacts.map(h=>[h.sourceFrame,h.id,h.hpBefore,h.hpAfter]),observed:d.observed,frames:d.frames,retire:62,miss:62,pauseRows:d.pauseRows,lowGaugeDenied:true,touch:true,title:true,events:d.events.map(e=>[e.type,e.frame??null])}));

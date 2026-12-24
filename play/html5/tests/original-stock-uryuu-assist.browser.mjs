@@ -81,10 +81,10 @@ try{
  assert.deepEqual(hit.hurtVelocity,{x:-3,y:10});assert.deepEqual(r.qi,[12,6.4]);assert.equal(r.hp[1],920);assert.equal(r.phase,"move");
  assert(r.actor===null&&r.effects===0&&r.events.some(e=>e.type==="retire"&&e.frame===62)&&r.events.some(e=>e.type==="end-act"&&e.frame===47));
  assert(r.actorPaint>100&&r.impactPaint>8&&r.arrowPaint>=5);assert(r.events.filter(e=>e.type==="call").length===1);
- assert([8992,13248,9792,17280,4130,10944,9216].every(n=>r.voices.some(v=>v[0]===n)));
+ assert([17952,13248,9792,17280,4130,10944,9216].every(n=>r.voices.some(v=>v[0]===n)));
  assert(r.shines.some(e=>e.blend==="darken"&&e.color==="#6fd7ff"&&Math.abs(e.alpha-.16)<.001)&&r.shines.some(e=>e.blend==="lighter"&&e.color==="#ffffff"&&Math.abs(e.alpha-.3)<.001));
  assert([1033,1034,1035,1036,1037,1038,1039,1040,1].every(f=>r.path.includes(f)));assert.deepEqual(r.fx.voiceDecision,{roll:.5,played:true});
- const good=r;
+ assert(r.events.filter(e=>e.type==="portal").every(e=>e.symbol===336&&e.sound===20));assert(!r.voices.some(v=>v[0]===8992)); const good=r;
  await p.evaluate(()=>window.uryuuAssistTest.reset(.5001));await p.locator("canvas").click({position:{x:10,y:10}});await step(6);
  await p.keyboard.down("o");await step(5);await p.keyboard.up("o");r=await step(300);
  assert.equal(r.hp[1],920);assert.deepEqual(r.fx.voiceDecision,{roll:.5001,played:false});assert(!r.voices.some(v=>v[0]===10944));const noVoice=r;

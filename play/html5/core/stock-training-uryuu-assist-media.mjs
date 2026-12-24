@@ -1,14 +1,11 @@
 import {isTrainingUryuuAssistResources} from "./original-training-uryuu-assist-resources.mjs";
-import {readOriginalGarraEffectFrame} from "./original-garra-effects.mjs";
-import {readOriginalKonEffectFrame} from "./original-kon-effects.mjs";
-import {getOriginalGarraAudioBuffers} from "./original-garra-audio.mjs";
 import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
 import {createLocalRoundAudio} from "./local-round-audio.mjs";
 import {loadStockQuality,stockQualityProfile,stockShineLoss} from "./stock-effect-quality.mjs";
-export function createTrainingUryuuAssistMedia({uryuu,garra},{getSfxGain,rng=Math.random}={}){
+export function createTrainingUryuuAssistMedia({uryuu},{getSfxGain,rng=Math.random}={}){
  if(!isTrainingUryuuAssistResources(uryuu))return null;
- const common=getOriginalGarraAudioBuffers(garra.audio);if(!common)return null;
- const audio=createLocalRoundAudio({8:common[8],10:common[10],a10:uryuu.actor.sound(10),a35:uryuu.actor.sound(35),a36:uryuu.actor.sound(36),6:uryuu.hitAudio,1:uryuu.hurtVoice},[8,10,"a10","a35","a36",6,1],{getSfxGain});
+ const common=uryuu.portal.sounds;
+ const audio=createLocalRoundAudio({8:common[8],20:common[20],a10:uryuu.actor.sound(10),a35:uryuu.actor.sound(35),a36:uryuu.actor.sound(36),6:uryuu.hitAudio,1:uryuu.hurtVoice},[8,20,"a10","a35","a36",6,1],{getSfxGain});
  const track=createStockHitEffectTrack(m=>uryuu.readImpact(m.age),{spliceOnExpiry:true});
  const profile=stockQualityProfile(loadStockQuality());let shine=[],voiceDecision=null;
  const flash=(color,alpha,blend)=>{if(shine.length>3)shine.shift();shine.push({color,alpha:Math.round(alpha*100),blend});};
@@ -31,7 +28,7 @@ export function createTrainingUryuuAssistMedia({uryuu,garra},{getSfxGain,rng=Mat
   },
   draw(ctx,{actor,effects}){
    if(actor)uryuu.actor.drawActor(ctx,actor.frame,actor.x,actor.y,actor.direct);
-   for(const e of effects){const f=e.type==="portal"?readOriginalGarraEffectFrame(garra.effects,"naruto-portal",e.age):readOriginalKonEffectFrame(garra.common,"flash",e.age),c=f?.cell;if(!c)continue;
+   for(const e of effects){const f=uryuu.portal.frame(e.type==="portal"?"portal":"flash",e.age),c=f?.cell;if(!c)continue;
     ctx.save();try{ctx.translate(e.x,e.y);ctx.imageSmoothingEnabled=false;ctx.globalCompositeOperation=f.blendMode==="add"?"lighter":"source-over";ctx.drawImage(f.image,c.sx,c.sy,c.sw,c.sh,c.x,c.y,c.sw,c.sh);}finally{ctx.restore();}}
    track.draw(ctx);
   },
