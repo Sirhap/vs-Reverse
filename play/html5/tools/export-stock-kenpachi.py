@@ -10,9 +10,9 @@ T=runpy.run_path(str(Path(__file__).with_name('export-stock-title-menu.py')))
 J=T['_SPRITES'];sha=W['sha']
 PIN='3cc7d6c3c9f40ade354bf09f2b574fbd6c7a7ee5803d860c2e8d59d68c2eaa4f'
 OUTER=(65536,0,0,65582,-13,-478)
-GROUPS={'motion':{1,*range(10,19),*range(43,68),*range(1145,1190)},
+GROUPS={'dash':set(range(23,35)), 'motion':{1,*range(10,19),*range(43,68),*range(1145,1190)},
         'j1':set(range(136,149)), 'reactions':{*range(1036,1111),*range(1122,1133),*range(1202,1221),*range(1232,1247)}}
-CUES={'motion':{1151:498},'j1':{138:55},'reactions':{1125:491,1206:277}}
+CUES={'dash':{}, 'motion':{1151:498},'j1':{138:55},'reactions':{1125:491,1206:277}}
 # Original victory silhouettes are concave source polygons, not visible pixels.
 MASK_POINTS={499:[(1085,432),(1085,512),(1052,512),(1052,752),(1255,752),(1255,1658),(0,1658),(0,280),(1255,280),(1255,432)],
              502:[(630,432),(630,512),(599,512),(599,752),(795,752),(795,1658),(-420,1658),(-420,1491),(-342,1491),(-342,1231),(-420,1231),(-420,280),(795,280),(795,432)]}
@@ -106,7 +106,7 @@ def export(assets,jar,out):
                         assert set(layers)=={1};leaf,cm,n,c=layers[1];assert n is None and c==J['COLOR_IDENTITY'];anim.append([leaf,cm])
                 else:g(2,sym);anim=[[sym,W['IDENTITY']]]
                 children[sym]=anim;leaves.update(leaf for leaf,_ in anim)
-        assert visual
+        assert bool(visual)==(f not in (26,27,28,29))
         assert not masks or len(masks)==1 and all(dep==24 for dep,*_ in visual)
         rows[f]=[visual,marks.get('bdmn'),marks.get('k1atm'),masks]
     assert sorted(f for f in wanted if rows[f][2] is not None)==[137,138]
