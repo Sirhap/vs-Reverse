@@ -1,7 +1,7 @@
 // Canonical first-form Rukia #499, ordinary in-place grounded K on the
-// central Xianshi floor. Signed training also admits the remaining vertical air K.
+// central Xianshi floor. Signed training also admits the air K and mapped-floor movement.
 import {readStockJump,stepStockJumpPhysics} from "./stock-jump.mjs";
-import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
+import {findStageFloor,XIANSHI_STAGE} from "./xianshi-stage.mjs";
 
 export const STOCK_RUKIA_JUMP=Object.freeze({
   fighter:"rukia",symbolId:499,capacity:2,jumpPower:15,speed:6,
@@ -12,13 +12,16 @@ const J=STOCK_RUKIA_JUMP;
 const states=new WeakSet(),receipts=new WeakSet();
 function own(data){const result=Object.freeze(data);states.add(result);return result;}
 
-export function createStockRukiaJump({x=XIANSHI_STAGE.p1pos.x,y=XIANSHI_STAGE.playerBottom,facing=1}={}){
-  // A platform must not intercept this deliberately bounded motion test.
-  if(!Number.isFinite(x)||x<=XIANSHI_STAGE.floors[0].xTo||x>=XIANSHI_STAGE.floors[1].xFrom||
-     y!==XIANSHI_STAGE.playerBottom||(facing!==1&&facing!==-1))throw new TypeError("Rukia grounded K needs central main floor");
+export function admitsStockRukiaJumpFloor(x,y,stageTraining=false){
+  if(!Number.isFinite(x)||!Number.isFinite(y)||x<XIANSHI_STAGE.left+10||x>XIANSHI_STAGE.right-10)return false;
+  if(y===XIANSHI_STAGE.playerBottom)return stageTraining||x>XIANSHI_STAGE.floors[0].xTo&&x<XIANSHI_STAGE.floors[1].xFrom;
+  return stageTraining&&findStageFloor(XIANSHI_STAGE,x,y,5)?.y===y;
+}
+export function createStockRukiaJump({x=XIANSHI_STAGE.p1pos.x,y=XIANSHI_STAGE.playerBottom,facing=1,stageTraining=false}={}){
+  if(!admitsStockRukiaJumpFloor(x,y,stageTraining)||(facing!==1&&facing!==-1))throw new TypeError("Rukia grounded K needs an admitted stage floor");
   return own({id:J.fighter,frame:J.idle,phase:"idle",actionState:0,facing,x,y,
     vecX:0,vecY:0,vec2X:0,vec2Y:0,dampingX:0,dampingY:0,damping2X:0,damping2Y:0,
-    gravity:4,inAir:false,isTouchBottom:true,isFighter:true,isApplyG:true,isAlive:true,platformContact:null,
+    gravity:4,inAir:false,isTouchBottom:y===XIANSHI_STAGE.playerBottom,isFighter:true,isApplyG:true,isAlive:true,platformContact:findStageFloor(XIANSHI_STAGE,x,y,5),
     jumpTimes:J.capacity,jumpGranted:true,jumpDelay:0,jumpRegrantDelay:0,landingAttackDelay:0,
     landingAttackGranted:false,quickJumpGranted:false,frameCallbacks:0,tick:0,apex:y});
 }
@@ -26,11 +29,11 @@ export function createStockRukiaJump({x=XIANSHI_STAGE.p1pos.x,y=XIANSHI_STAGE.pl
 export function isStockRukiaJumpReceipt(receipt){return receipts.has(receipt);}
 
 export function stepStockRukiaJump(prior,input={},{
-  animation=false,worldRan=true,enabled=true,preempted=false,allowAirJump=false,
+  animation=false,worldRan=true,enabled=true,preempted=false,allowAirJump=false,camera,speedPlus=.5,
 }={}){
   if(!states.has(prior))throw new TypeError("Expected owned Rukia grounded K");
   if(!worldRan)return Object.freeze({state:prior,receipt:null});
-  let s=stepStockJumpPhysics(prior);
+  let s=stepStockJumpPhysics(prior,{camera,speedPlus});
   const events=[];
   if(prior.inAir&&!s.inAir&&prior.phase==="descent"){
     Object.assign(s,{phase:"landing",frame:J.land,frameCallbacks:0,vecY:0,dampingY:0,
@@ -47,6 +50,8 @@ export function stepStockRukiaJump(prior,input={},{
     // FighterMcCtrler.doAirJump: air re-entry keeps its timeline until the
     // next animation callback, unlike the original two-callback ground startup.
     Object.assign(s,{jumpGranted:false,quickJumpGranted:false,jumpDelay:1});
+  }else if(allowAirJump&&enabled&&!preempted&&s.inAir&&!s.jumpDelay&&["rise","midair","descent"].includes(s.phase)){
+    s.x+=(Number(!!input.right)-Number(!!input.left))*J.speed*speedPlus;
   }
   if(animation){
     s.frameCallbacks++;
