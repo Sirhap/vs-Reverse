@@ -57,10 +57,24 @@ export function receiveArcadeNarutoArrow(a,m,entry,arrow,{animation=false,attack
  if(!source(a,m)||entry?.id!=="uryuu"||m.p2.fighter!=="uryuu"||!isOriginalArcadeSecondFighter(entry,"uryuu")||!isOriginalUryuuArrowCombat(entry.arrowCombat)||!animation||a.inAir||!a.canBeHit||a.hitGap>0)return null;
  const r=readArcadeNarutoPlayerBody(a,m);if(!r)return null;
  const contact=sampleUryuuFirstArrow(entry.arrowCombat.arrow,arrow,{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top},{animationTick:true,opposingPair:true});if(!contact)return null;
- if(a.active==="guard"&&a.defenseActive&&!stockGuardRearHit(a,attacker??arrow))return f({boundary:"naruto-arrow-guard"});
+ if(a.active==="guard"&&a.defenseActive&&!stockGuardRearHit(a,arrow)){
+  if(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||!attacker.uryuuArrows?.includes(arrow))return f({boundary:"naruto-arrow-guard"});
+  const block=lightGuard(a,m,contact.hitVO,contact.rect,arrow.facing,149,{detachedArrow:true});
+  return f({...block,arrow:contact.arrow});
+ }
  const h=f({kind:"hit",attacker:"p2",target:"p1",sourceFrame:149,frame:149,hitVO:contact.hitVO,hitType:4,detachedArrow:true,hpBefore:a.hp,hpAfter:Math.max(0,a.hp-contact.hitVO.power),hitRect:contact.rect,hitCenter:f({x:contact.rect.x+contact.rect.width/2,y:contact.rect.y+contact.rect.height/2}),hurtVelocity:f({x:4*arrow.facing,y:0})});
  if(h.hpAfter===0){if(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||!attacker.uryuuArrows?.includes(arrow))return f({boundary:"naruto-arrow-fatal"});terminal.set(h,{mission:m,entry,attacker,victim:a});return f({fatal:h,arrow:contact.arrow});}
  return f({actor:seal({...applyLocalStockHurt(a,h),canBeHit:false,isAllowBeHit:false,qi:Math.min(300,a.qi+1.6)},m),arrow:contact.arrow,hit:h});
+}
+
+// FighterMcCtrler.doDefenseHit, exact positive routine guard. Naruto type1
+// remaps to light #571, type2 uses #571, magic type4 genuinely uses #678.
+function lightGuard(a,m,vo,rect,facing,frame,extra={}){
+ if(a.isTouchSide||vo.hurtType!==0||vo.isBreakDef||![1,2,4].includes(vo.hitType))return f({boundary:"naruto-light-guard"});
+ const cost=Math.min(Math.trunc(vo.power/5),50),chip=vo.power*.05;
+ if(a.hp<=chip||a.energy<cost)return f({boundary:"naruto-light-guard-break"});
+ const hit=f({kind:"block",attacker:"p2",target:"p1",frame,hitVO:vo,hitType:vo.hitType,hpBefore:a.hp,hpAfter:a.hp-chip,chip,energyBefore:a.energy,energyAfter:a.energy-cost,victimQiGain:Math.min(20,vo.power*.08),hitGap:4,holdAnimation:Math.max(5,Math.min(10,Math.trunc(vo.hurtTime*30/5000))),vectorX:vo.hitx*facing,dampingX:1,effectFacing:facing,hitRect:rect,hitCenter:f({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),...extra});
+ const blocked=applyStockGuardContact(a,hit);return blocked?f({actor:seal({...blocked,isAllowBeHit:false},m),hit}):f({boundary:"naruto-light-guard"});
 }
 
 export function receiveArcadeNarutoMelee(a,m,entry,j,{animation=false,attacker=null}={}){
@@ -69,14 +83,8 @@ export function receiveArcadeNarutoMelee(a,m,entry,j,{animation=false,attacker=n
  const marker=vo&&entry.firstJ.attackArea(j.frame,j.x,j.y,j.facing),body=readArcadeNarutoPlayerBody(a,m);
  const rect=marker&&stockSecondJIntersection({left:marker.x,top:marker.y,right:marker.x+marker.width,bottom:marker.y+marker.height},body);if(!rect)return null;
  if(a.active==="guard"&&a.defenseActive&&!stockGuardRearHit(a,attacker??j)){
-  // FighterMcCtrler.doDefenseHit, exact light type1 -> Naruto defenseType1 type2,
-  // and native type2 -> same original #571 art. Heavy, lethal chip and break
-  // are separate source paths and are not made to look like an ordinary block.
-  if(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||attacker.candidateJ!==j||a.isTouchSide||vo.hurtType!==0||vo.isBreakDef||![1,2].includes(vo.hitType))return f({boundary:"naruto-melee-guard"});
-  const cost=Math.min(Math.trunc(vo.power/5),50),chip=vo.power*.05;
-  if(a.hp<=chip||a.energy<cost)return f({boundary:"naruto-melee-guard-break"});
-  const hit=f({kind:"block",attacker:"p2",target:"p1",frame:j.frame,hitVO:vo,hitType:vo.hitType,hpBefore:a.hp,hpAfter:a.hp-chip,chip,energyBefore:a.energy,energyAfter:a.energy-cost,victimQiGain:Math.min(20,vo.power*.08),hitGap:4,holdAnimation:Math.max(5,Math.min(10,Math.trunc(vo.hurtTime*30/5000))),vectorX:vo.hitx*j.facing,dampingX:1,effectFacing:j.facing,hitRect:rect,hitCenter:f({x:rect.x+rect.width/2,y:rect.y+rect.height/2})});
-  const blocked=applyStockGuardContact(a,hit);return blocked?f({actor:seal({...blocked,isAllowBeHit:false},m),hit}):f({boundary:"naruto-melee-guard"});
+  if(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||attacker.candidateJ!==j)return f({boundary:"naruto-melee-guard"});
+  return lightGuard(a,m,vo,rect,j.facing,j.frame);
  }
  const h=f({kind:"hit",attacker:"p2",target:"p1",frame:j.frame,hitVO:vo,hitType:vo.hitType,hpBefore:a.hp,hpAfter:Math.max(0,a.hp-vo.power),hitRect:rect,hitCenter:f({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),hurtVelocity:f({x:vo.hitx*j.facing,y:0})});
  if(h.hpAfter===0){if(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||attacker.candidateJ!==j)return f({boundary:"naruto-melee-fatal"});terminal.set(h,{mission:m,entry,attacker,victim:a});return f({fatal:h});}

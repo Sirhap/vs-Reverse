@@ -1,0 +1,94 @@
+{
+  "schema": "bvn33-stock-light-magic-guard/v1",
+  "sourceSha256": "4aadb18ae015df5907876504f6b61c108ea8c401c1c4fb48b3ebe813ba05a2cc",
+  "symbol": 678,
+  "sound": 14,
+  "sourceFrames": 11,
+  "removeBefore": 11,
+  "art": {
+    "file": "magic.png",
+    "width": 90,
+    "height": 594,
+    "sha256": "fd7922c0878235f6ebcff9bc3f56ab2291c6e46dc58b4c89ef43c0277000d81e",
+    "byteLength": 34249,
+    "cells": [
+      {
+        "sourceFrame": 1,
+        "shapeId": 665,
+        "sx": 1,
+        "sy": 1,
+        "width": 63,
+        "height": 64,
+        "x": -61.62765808105469,
+        "y": -31.564617156982422,
+        "rgbaSha256": "5508bdae01627f6607f9df9b9cf2af4682fb25421c7acb38d62619b8291b810f"
+      },
+      {
+        "sourceFrame": 2,
+        "shapeId": 667,
+        "sx": 1,
+        "sy": 67,
+        "width": 72,
+        "height": 103,
+        "x": -70.86548156738282,
+        "y": -50.7508659362793,
+        "rgbaSha256": "62af91a2c4cb7129bd4df836104f5d3cc9f63d1b78974dd94a40b865f6c19dbf"
+      },
+      {
+        "sourceFrame": 3,
+        "shapeId": 669,
+        "sx": 1,
+        "sy": 172,
+        "width": 73,
+        "height": 100,
+        "x": -72.28668518066407,
+        "y": -52.52737045288086,
+        "rgbaSha256": "a04d5c778b67497891d5882b93d26623f8050098d1300bb5285a30df84cb084b"
+      },
+      {
+        "sourceFrame": 4,
+        "shapeId": 671,
+        "sx": 1,
+        "sy": 274,
+        "width": 88,
+        "height": 87,
+        "x": -81.52450866699219,
+        "y": -44.710750579833984,
+        "rgbaSha256": "f964979a86cd9785e2c90f5ced4023dd493fbeec4df4674f89a11e016baa78fe"
+      },
+      {
+        "sourceFrame": 5,
+        "shapeId": 673,
+        "sx": 1,
+        "sy": 363,
+        "width": 85,
+        "height": 90,
+        "x": -78.32680053710938,
+        "y": -46.48725509643555,
+        "rgbaSha256": "d65fc1f623c88d44001e6975751488e22f2b52c6c327189a275520e860d273da"
+      },
+      {
+        "sourceFrame": 7,
+        "shapeId": 675,
+        "sx": 1,
+        "sy": 455,
+        "width": 78,
+        "height": 82,
+        "x": -80.06777496337891,
+        "y": -41.15774154663086,
+        "rgbaSha256": "a96ad485359949b5b4bffe1d5c22fa2feca6f0100603a3c4e788397c741a9e92"
+      },
+      {
+        "sourceFrame": 9,
+        "shapeId": 677,
+        "sx": 1,
+        "sy": 539,
+        "width": 80,
+        "height": 53,
+        "x": -81.48897857666016,
+        "y": -25.52450180053711,
+        "rgbaSha256": "4a7d6fda0a63f2540de3d50dfd13499d9f6010aa36a8ab56f6182b2663f77d8c"
+      }
+    ]
+  }
+}

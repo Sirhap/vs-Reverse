@@ -1,3 +1,4 @@
+import {loadOriginalStockLightMagicGuard} from "./original-stock-light-magic-guard.mjs";
 import {isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
 import {loadOriginalStockIchigoThrow2} from "./original-stock-ichigo-throw2.mjs";
 import {loadOriginalStockIchigoThrow} from "./original-stock-ichigo-throw.mjs";
@@ -53,6 +54,8 @@ export async function loadOriginalMode21FighterPacks({id,seat,signal,ichigoGuard
   if (!((id === "ichigo" && seat === 1) || (id === "naruto" && (seat === 2 || seat===1&&isStockArcadeBleachFirstStage(mission)))) || signal?.aborted) return null;
   // Await all results before disposal so that a late successful neighboring
   // request cannot leak bitmaps after a cancellation or a failed admission.
+  const magicGuardNeeded=id==="naruto"&&seat===1&&isStockArcadeBleachFirstStage(mission);
+  const magicGuard=magicGuardNeeded?loadOriginalStockLightMagicGuard({signal}):null;
   const skill=narutoZhao3&&id==="naruto"?loadOriginalNarutoZhao3({signal}):null;
   const floor=narutoZhao3&&id==="ichigo"?loadNarutoZhao3FloorMedia({signal}):null;
   const contact=narutoZhao3&&id==="naruto"?loadOriginalZhao3ContactFx({signal}):null;
@@ -67,6 +70,7 @@ export async function loadOriginalMode21FighterPacks({id,seat,signal,ichigoGuard
     return [name,pack];
   }));
   const packs = outcomes.filter(result => result.status === "fulfilled").map(result => result.value);
+  const magic=await magicGuard;if(magic)packs.push(["magicGuard",magic]);
   const guard = await optionalGuard;
   if (guard) packs.push(["ichigoGuard",guard]);
   const thrown2=await optionalThrow2;if(thrown2)packs.push(["ichigoThrow2",thrown2]);
@@ -81,7 +85,7 @@ export async function loadOriginalMode21FighterPacks({id,seat,signal,ichigoGuard
   if(hurt)packs.push(["zhao3Hurt",hurt]);
   const zhao3=await skill;
   if(zhao3)packs.push(["narutoZhao3",zhao3]);
-  if (packs.length !== plans.length + Number(fall != null) + Number(fx != null) + Number(hurt != null) + Number(zhao3 != null) + Number(guard != null) + Number(groundU != null) + Number(thrown != null) + Number(thrown2 != null) || signal?.aborted) {
+  if (magicGuardNeeded&&!magic || packs.length !== plans.length + Number(magic != null) + Number(fall != null) + Number(fx != null) + Number(hurt != null) + Number(zhao3 != null) + Number(guard != null) + Number(groundU != null) + Number(thrown != null) + Number(thrown2 != null) || signal?.aborted) {
     for (const [,pack] of packs) pack.dispose();
     return null;
   }
