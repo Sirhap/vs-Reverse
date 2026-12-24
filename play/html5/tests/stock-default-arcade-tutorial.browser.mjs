@@ -18,8 +18,11 @@ try{
   AudioBufferSourceNode.prototype.stop=function(...a){if(this.loop)window.arcSound.push(["stop",this.buffer.sampleRate,this.buffer.length]);return stop.apply(this,a);};
  });
  if(process.env.BVN_ARCADE_NEXT_DRAW!=null)await c.addInitScript(roll=>{const random=Math.random;Math.random=()=>Error().stack.includes("advanceStockArcadeStage")&&Error().stack.includes("initSingle")?roll:random();},Number(process.env.BVN_ARCADE_NEXT_DRAW));
- if(["p1","cpu","dash","direction-j","walk-time","j-chain","ground-u","ground-u-ko","j-u","walk-u","guard","guard-break"].includes(process.env.BVN_FOREST_TRIAL))await c.addInitScript(kind=>{const prev=Math.random;let force=kind==="dash",gtick=-1,roll=0;Math.random=()=>{if(!Error().stack.includes("sampleArcadeForestNeutral"))return prev();if(force){force=false;return 0;}
+ if(["p1","cpu","dash","direction-j","walk-time","j-chain","ground-u","ground-u-ko","j-u","walk-u","guard","guard-break","cpu-guard"].includes(process.env.BVN_FOREST_TRIAL))await c.addInitScript(kind=>{const prev=Math.random;let force=kind==="dash",gtick=-1,roll=0;Math.random=()=>{if(!Error().stack.includes("sampleArcadeForestNeutral"))return prev();if(force){force=false;return 0;}
    const g=window.bvnStockForestIntro?.ground;
+   if(kind==="cpu-guard"&&g?.p1.pose==="attack"&&g.p2.pose==="idle"&&!g.contacts.length){
+     if(gtick!==g.tick){gtick=g.tick;roll=0;}return ++roll>=14?.04:.95;
+   }
    if((kind==="guard"||kind==="guard-break")&&g?.p1.defenseActive&&(kind==="guard-break"||!g.contacts.length)&&["idle","walk"].includes(g.p2.pose)&&Math.abs(g.p1.x-g.p2.x)<92){if(gtick!==g.tick){gtick=g.tick;roll=0;}return ++roll===2?.04:.95;}
    return kind==="cpu"&&g&&["idle","walk"].includes(g.p2.pose)&&Math.abs(g.p1.x-g.p2.x)<92?.04:.95;};},process.env.BVN_FOREST_TRIAL);
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,a:window.bvnStockArcadeEvidence,s:window.bvnCharacterSelectEvidence,notice:document.querySelector("#asset-status").textContent}));
@@ -44,6 +47,10 @@ try{
    }
    if(forestTrial==="guard-break"){
      const {verifyArcadeGuardBreak}=await import("./helpers/arcade-guard-break.mjs");await verifyArcadeGuardBreak(p,"bvnStockForestIntro");
+     forestTrialCompleted=true;return wait(w=>w.a.phase==="forest-combat-boundary","later forest unsupported K boundary");
+   }
+   if(forestTrial==="cpu-guard"){
+     const {verifyArcadeEnemyGuard}=await import("./helpers/arcade-enemy-guard.mjs");await verifyArcadeEnemyGuard(p);
      forestTrialCompleted=true;return wait(w=>w.a.phase==="forest-combat-boundary","later forest unsupported K boundary");
    }
    if(forestTrial==="walk-u"){

@@ -13,7 +13,7 @@ import {readStockJAction,enterStockJAction,advanceStockJPosition,advanceStockJAc
 import {readIchigoNarutoJ1TargetBody} from "./stock-naruto-j.mjs";
 import {readStockFirstJFrame,readStockFirstJHitVO} from "./stock-first-j.mjs";
 import {isVerifiedOriginalSecondJPack} from "./original-second-j-pack.mjs";
-import {ICHIGO_GUARD_PROFILE,readStockGuardBody} from "./stock-guard.mjs";
+import {ICHIGO_GUARD_PROFILE,isStockArcadeEnemyGuard,readStockGuardBody} from "./stock-guard.mjs";
 import {readStockJChainAction,enterStockJChainAction,advanceStockJChainAction} from "./stock-j-chain-action.mjs";
 import {readIchigoSecondJFrame,readIchigoSecondJHitVO,stockSecondJWorldRect,stockSecondJIntersection} from "./stock-second-j.mjs";
 import {enterStockSakuraJ1,stepStockSakuraJ1,readStockSakuraJ1Hit} from "./stock-sakura-j1.mjs";
@@ -42,7 +42,8 @@ function liveBody(v,entry){
   if(neutral(v,entry.id)){
     if(v.pose==="idle"&&!(Number.isInteger(v.child)&&v.child>=1&&v.child<=entry.idleFrames))return null;
     raw=sak?entry.movement.body(v):entry.movement.bodyArea(v.frame,v.x,v.y,v.facing);
-  }else if(v.pose==="dash"&&v.actionState===0&&v.frame>=entry.dash?.brake&&v.frame<entry.dash?.idle)raw=entry.dash.body(v);
+  }else if(isStockArcadeEnemyGuard(v)&&isOriginalArcadeSecondFighter(entry))raw=entry.reactions.bodyArea(v.frame,v.x,v.y,v.facing);
+  else if(v.pose==="dash"&&v.actionState===0&&v.frame>=entry.dash?.brake&&v.frame<entry.dash?.idle)raw=entry.dash.body(v);
   else if(v.pose==="hurt"&&v.actionState===21&&isOriginalArcadeSecondFighter(entry))raw=entry.reactions.bodyArea(v.frame,v.x,v.y,v.facing);
   else if(v.pose==="hurt"&&v.actionState===21)raw=sak?entry.actor.reactions?.body(v):entry.actor.bodyArea(v.frame,v.x,v.y,v.facing);
   else if(v.pose==="j1"){const b=v.strike?.body?.();if(!b)return null;const dx=v.x-v.strike.read().x;return {...b,left:b.left+dx,right:b.right+dx};}
@@ -83,7 +84,7 @@ function openStrike({mission,entry,seat,attacker,input,enabled,preempted,resourc
   },contact(v,{hitEnabled,simultaneous,earlierContact,attackerX=s.x}={}){
     if(!live.has(strike)||!owned(entry)||!animation||contacted||hitEnabled!==true||simultaneous!==false||earlierContact!==false||
       !isGroundRole(v,seat===1?entry.id:"ichigo")||forest&&!onPlatform(v,resources.map,attacker.platformContact)||v.cachedBodyFrame!==v.frame||v.y!==s.y||v.hitGap!==0||v.isAllowBeHit!==true||
-      (v.defending!==false&&!(seat===2&&v.active==="guard"&&v.guardProfile===ICHIGO_GUARD_PROFILE))||v.steel!==false||v.hurtOverride!==false||v.defenseRate!==1||v.flatDefense!==0||
+      (v.defending!==false&&!(seat===2&&v.active==="guard"&&v.guardProfile===ICHIGO_GUARD_PROFILE||seat===1&&isStockArcadeEnemyGuard(v)))||v.steel!==false||v.hurtOverride!==false||v.defenseRate!==1||v.flatDefense!==0||
       !Number.isFinite(v.hp)||v.hp<=0||!Number.isFinite(v.hpMax)||v.hp>v.hpMax)return null;
     const original=liveBody(v,entry),b=original?{...original}:null;if(!b||!Number.isFinite(attackerX))return null;
     const delta=attackerX-s.x;b.left-=delta;b.right-=delta;

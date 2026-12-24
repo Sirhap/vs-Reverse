@@ -38,7 +38,20 @@ export const ICHIGO_GUARD_PROFILE = Object.freeze({
   fighterId: "ichigo", actorSymbol: 642, defenseType: 0, speed: 6, start: 753, hold: 756, recovery: 759,
   body: marker([23976, 67456, 74, -385], ICHIGO_OUTER),
 });
-const isKnownProfile = profile => profile === NARUTO_GUARD_PROFILE || profile === ICHIGO_GUARD_PROFILE;
+// Signed original forest encounter roots and BDMN transforms (base F2, not transformed actors).
+export const ARCADE_ENEMY_GUARD_PROFILES = Object.freeze({
+  lee: Object.freeze({fighterId:"lee",actorSymbol:472,defenseType:1,speed:10,start:969,hold:972,recovery:975,
+    body:marker([21529,90738,-216,-638],[57943,56692,18,-401])}),
+  kakashi: Object.freeze({fighterId:"kakashi",actorSymbol:642,defenseType:1,speed:10,start:1140,hold:1143,recovery:1147,
+    body:marker([22269,59727,-236,-275],[65536,65536,-11,-464])}),
+});
+const isKnownProfile = profile => profile === NARUTO_GUARD_PROFILE || profile === ICHIGO_GUARD_PROFILE ||
+  Object.values(ARCADE_ENEMY_GUARD_PROFILES).includes(profile);
+export function isStockArcadeEnemyGuard(actor){
+  const p=ARCADE_ENEMY_GUARD_PROFILES[actor?.id];
+  return !!p&&actor.guardProfile===p&&actor.active==="guard"&&actor.actionState===20&&
+    (actor.pose==="guard"&&actor.frame>=p.start&&actor.frame<=p.hold||actor.pose==="guard-recovery"&&actor.frame===p.recovery);
+}
 
 export function readStockGuardBody(frame, profile = NARUTO_GUARD_PROFILE) {
   return isKnownProfile(profile) && (isGuardFrame(frame, profile) || frame === profile.recovery) ? profile.body : null;
@@ -228,7 +241,7 @@ export function resolveStockGuardContact({ animationTick, attacker, victim, spee
   if (animationTick !== true || !attacker || !victim) return null;
   const profile = guardProfileFor(victim);
   const narutoGuard = profile === NARUTO_GUARD_PROFILE;
-  if (!isKnownProfile(profile) ||
+  if ((profile!==NARUTO_GUARD_PROFILE&&profile!==ICHIGO_GUARD_PROFILE) ||
       actorId(attacker) !== (narutoGuard ? "ichigo" : "naruto") || actorId(victim) !== profile.fighterId ||
       attacker.actorSymbol !== (narutoGuard ? 642 : 737) || victim.actorSymbol !== profile.actorSymbol ||
       attacker.actionState !== 10 || victim.actionState !== 20 ||
