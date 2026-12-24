@@ -11,7 +11,7 @@ export function createHomeArcadeWinner({canvas,ctx,chrome,contents,assist,loadin
   function prepare(){if(!assets&&!signal.aborted)assets=loadOriginalArcadeWinner({signal});}
   function paintNext({mission,state,boundary:stop,overlay,unavailable}){
     if(signal.aborted)return;
-    const stageName="第"+({1:"二",2:"三",3:"四",4:"五"}[mission.index]??(mission.index+1))+"关";
+    const stageName="第"+({1:"二",2:"三",3:"四",4:"五",5:"六"}[mission.index]??(mission.index+1))+"关";
     if(!loadWitness){
       const ac=getContext(),voice=ac.createBufferSource(),gain=ac.createGain();
       voice.buffer=loading.arcadeMusic;voice.loop=true;gain.gain.value=getMusicGain();

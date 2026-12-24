@@ -1,4 +1,4 @@
-import {isContinuedStockForest,isContinuedStockRooftop,isContinuedStockWaterfall} from "./stock-arcade-continue-host.mjs";
+import {isContinuedStockForest,isContinuedStockRooftop,isContinuedStockWaterfall,isContinuedStockUchiha} from "./stock-arcade-continue-host.mjs";
 // SelectFighterStage.goLoadGame -> StateCtrl.transIn(MainGame.loadGame);
 // LoadingState.afterBuild -> StateCtrl.transOut(). Shared #5 trans_mc,
 // but both stages have 30 Hz GameRender clocks (not the 60 Hz battle clock).
@@ -26,7 +26,7 @@ export function createStockSelectionLoadingTransfer(mode=21) {
 
 // Mode20 has no map-confirm event: it transfers straight from the selected mission.
 export function beginStockArcadeLoadingTransfer(state, mission) {
-  if(state.mode!==20||state.phase!=="map"||!(isStockArcadeVillageFirstStage(mission)||isContinuedStockForest(mission)||isContinuedStockRooftop(mission)||isContinuedStockWaterfall(mission)))return result(state);
+  if(state.mode!==20||state.phase!=="map"||!(isStockArcadeVillageFirstStage(mission)||isContinuedStockForest(mission)||isContinuedStockRooftop(mission)||isContinuedStockWaterfall(mission)||isContinuedStockUchiha(mission)))return result(state);
   const choice=frozen({mapId:mission.map,fighters:frozen([mission.p1.fighter,mission.p2.fighter]),
     assists:frozen([mission.p1.assister,mission.p2.assister]),mission});
   const {state:overlay}=applyStockResultTransitionCue(state.overlay,{type:"transition-in"});
