@@ -5,7 +5,8 @@ from tempfile import TemporaryDirectory
 from PIL import Image
 T=runpy.run_path(str(Path(__file__).with_name("export-stock-title-menu.py")))
 J=T["_SPRITES"];W=runpy.run_path(str(Path(__file__).with_name("export-stock-walk.py")))
-cfg={"sakura":("8e8c07a5ac4a2fb9ba2f516e792d4993456cd0f66cb52361498da8c8c8a22099",629,28,29,40,43,(150,0,150),14,13,(65536,0,0,65582,-11,-464)),
+cfg={"sasuke_xz":("3ef0a63e67b47b1ed8bfe469c06ecd6959fab589795fc7a99a7d53d502cebb94",602,20,23,28,30,None,5,4,(65536,0,0,65582,-11,-454)),
+     "sakura":("8e8c07a5ac4a2fb9ba2f516e792d4993456cd0f66cb52361498da8c8c8a22099",629,28,29,40,43,(150,0,150),14,13,(65536,0,0,65582,-11,-464)),
      "sasuke":("381e2c4555b64aba45d3b3bfe2074e3f6799ec984c4eba0a9ac6144f5d23a105",548,32,33,44,47,(28,99,207),6,5,(65536,0,0,65582,-11,-454)),
      "lee":("0eb3cf57729b22d77e52e674e1889c631d992b2e702bf0d33276445e95a2b443",472,27,28,35,38,(0,200,0),42,41,(57943,0,0,56692,18,-401)),
      "gaara":("135efe01dae37992def9ced356a3c5154cfeb7c01d638e13a0adffd0e20133c1",500,25,28,35,40,None,5,4,(65536,0,0,65582,-10,-455)),
@@ -23,7 +24,7 @@ def run(raw,src,jar,id,dest):
         assert label==("瞬步" if f==start else None)
         names=sorted(v[2] or "" for v in layers.values());assert all(n in ["","AImain","bdmn"] for n in names)
         vis=[v for v in layers.values() if v[2] is None];rect=[v for v in layers.values() if v[2]=="bdmn"]
-        if id not in ("temari","killerbee","gaara"):assert names==["","AImain","bdmn"]
+        if id not in ("temari","killerbee","gaara","sasuke_xz"):assert names==["","AImain","bdmn"]
         assert len(vis)<=1 and len(rect)<=1
         bodies.append(bool(rect))
         if rect:

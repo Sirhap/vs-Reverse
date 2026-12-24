@@ -94,12 +94,13 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     // The loading receipt already authenticates the shared break_def symbol #679 and sound #6.
     const breakFrame=guardArt?age=>readOriginalGarraEffectFrame(resources.garra.effects,"hit-type5",age):null;
     const a1=createFirstJAudio(guardArt?{...ichigoFx.audio,...guardArt.audio,break:getOriginalGarraHitAudioBuffer(resources.garra.hitAudio)}:ichigoFx.audio,targets,tenten?["KeyJ","KeyO"]:["KeyJ"],{getSfxGain});
-    const a2=createFirstJAudio(narutoFx.audio,targets,["Numpad1"],{getSfxGain});
+    const xzSlash=candidate?.id==="sasuke_xz";
+    const a2=createFirstJAudio(xzSlash?ichigoFx.audio:narutoFx.audio,targets,["Numpad1"],{getSfxGain});
     const candidateCues=candidate?candidateJAudio(candidate):null;
     const candidateVoice=candidateCues?createLocalRoundAudio(candidateCues.buffers,candidateCues.ids,{getSfxGain}):null;
     const fx1=createFirstJFx({frames:ichigoFx.frames,atlas:ichigoFx.atlas,play:a1.play,
       guardFrames:guardArt?.layout.contact,guardAtlas:guardArt?.images.contact,guardBreakFrame:breakFrame});
-    const fx2=createFirstJFx({frames:narutoFx.frames,atlas:narutoFx.atlas,play:a2.play,hitType:2});
+    const fx2=createFirstJFx({frames:(xzSlash?ichigoFx:narutoFx).frames,atlas:(xzSlash?ichigoFx:narutoFx).atlas,play:a2.play,hitType:xzSlash?1:2});
     const konVoice=konPainter?kon.voices(resources,{getSfxGain,narutoJ1Fx:narutoFx}):null;
     const garraVoice=garraPainter?garra.voices(resources,{getSfxGain}):null;
     const konHit=konPainter?createFirstJFx({frames:narutoFx.frames,atlas:narutoFx.atlas,play:()=>{},hitType:2}):null;
@@ -291,7 +292,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       if(!blocked&&sai)sai.consume(next.receipt.sai);
       if(!blocked&&tenten)tenten.consume(next.receipt.tenten,{animation,battle:state.battle,previous:priorBattle,worldRan:next.receipt.worldRan});
       if(!blocked&&shikamaru)shikamaru.consume(next.receipt.shikamaru);
-      if(!blocked&&candidateVoice&&next.receipt.worldRan&&animation){const cue=state.battle.p2.candidateJ?.soundId??state.battle.p2.candidateJ?.soundFrame??state.battle.p2.candidateJ?.cue;for(const id of candidateCues.cues(cue))candidateVoice.play(id);}
+      if(!blocked&&candidateVoice&&next.receipt.worldRan&&animation){const cue=state.battle.p2.candidateJ?.soundId??state.battle.p2.candidateJ?.soundFrame??state.battle.p2.candidateJ?.cue;for(const id of [...candidateCues.cues(cue),...(candidateCues.move?.(state.battle.p2)??[])])candidateVoice.play(id);}
       if(!blocked&&next.receipt.garra)garraVoice?.consume(next.receipt.garra);
       record(next.receipt,keys);
     },onPaint:draw,onResetInput:input.reset});

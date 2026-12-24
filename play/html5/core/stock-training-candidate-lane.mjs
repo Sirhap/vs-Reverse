@@ -1,3 +1,5 @@
+import {enterSasukeXzFirstJ,stepSasukeXzFirstJ,readSasukeXzFirstJHitVO} from "./stock-sasuke-xz-first-j.mjs";
+import {getOriginalStockFootstepBuffers} from "./original-stock-footsteps.mjs";
 // Signed ordinary-form candidate practice receiver: source neutral walk/jump/J1.
 // No source AI, later combo, guard or unsupported assist/KO route is claimed.
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
@@ -20,7 +22,7 @@ import {resolveStagePosition} from "./xianshi-stage.mjs";
 const F=Object.freeze;
 const base=makeLocalStockStep({capabilities:{p1:["walk","jump","ground-j1"],p2:["walk","jump"]}});
 const flat=r=>r?{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top}:null;
-export const isTrainingCandidateEntry=entry=>isOriginalArcadeCandidateEntry(entry,"sasuke")||isOriginalArcadeCandidateEntry(entry,"sakura")||isOriginalArcadeSecondFighter(entry,"lee")||isOriginalArcadeSecondFighter(entry,"neji")||isOriginalArcadeSecondFighter(entry,"kakashi")||isOriginalArcadeSecondFighter(entry,"temari")||isOriginalArcadeSecondFighter(entry,"killerbee")||isOriginalArcadeSecondFighter(entry,"gaara")||isOriginalArcadeSecondFighter(entry,"karin");
+export const isTrainingCandidateEntry=entry=>isOriginalArcadeCandidateEntry(entry,"sasuke")||isOriginalArcadeCandidateEntry(entry,"sakura")||isOriginalArcadeSecondFighter(entry,"lee")||isOriginalArcadeSecondFighter(entry,"neji")||isOriginalArcadeSecondFighter(entry,"kakashi")||isOriginalArcadeSecondFighter(entry,"temari")||isOriginalArcadeSecondFighter(entry,"killerbee")||isOriginalArcadeSecondFighter(entry,"gaara")||isOriginalArcadeSecondFighter(entry,"karin")||isOriginalArcadeSecondFighter(entry,"sasuke_xz");
 export function trainingCandidate(resources){
  const entry=resources?.p2?.candidate??resources?.p2?.stageTwo;
  return resources?.mode===40&&isTrainingCandidateEntry(entry)?entry:null;
@@ -36,6 +38,11 @@ export function drawTrainingCandidateActor(entry,ctx,a){
 }
 export function candidateJAudio(entry){
  if(!isTrainingCandidateEntry(entry))return null;
+ if(entry.id==="sasuke_xz"){
+  const steps=getOriginalStockFootstepBuffers(entry.steps);
+  return {ids:[180,37,201,202,203],buffers:{180:entry.firstJ.sound(180),37:entry.movement.sound(37),201:steps[0],202:steps[1],203:steps[2]},
+    cues:f=>f===180?[180]:[],move:a=>a.move?.evidence.event==="launch"?[37]:a.footstepFrame===12?[201+Math.floor(Math.random()*3)]:[]};
+ }
  if(entry.id==="sakura")return {ids:[45],buffers:{45:entry.firstJ.swing(160)},cues:frame=>frame===45?[45]:[]};
  if(entry.id==="neji"){
   const sounds=entry.firstJ.sounds(124),ids=[60,61];
@@ -45,6 +52,7 @@ export function candidateJAudio(entry){
  return {ids,buffers:Object.fromEntries(ids.map(id=>[id,entry.firstJ.sound(id)])),cues:frame=>ids.includes(frame)?[frame]:[]};
 }
 const profiles=F({
+ sasuke_xz:{symbol:602,hurtFrame:1312,idleFrames:8,enterJ:enterSasukeXzFirstJ,stepJ:stepSasukeXzFirstJ,readHitVO:readSasukeXzFirstJHitVO},
  karin:{symbol:425,hurtFrame:989,idleFrames:15,enterJ:enterKarinFirstJ,stepJ:stepKarinFirstJ,readHitVO:readKarinFirstJHitVO},
  gaara:{symbol:500,hurtFrame:1005,idleFrames:18,enterJ:enterGaaraFirstJ,stepJ:stepGaaraFirstJ,readHitVO:readGaaraFirstJHitVO},
  temari:{symbol:505,hurtFrame:978,idleFrames:18,enterJ:enterRooftopRivalFirstJ,stepJ:stepRooftopRivalFirstJ,readHitVO:readRooftopRivalFirstJHitVO},

@@ -28,7 +28,7 @@ try{
   const pcm=j.sound(180),ac=new OfflineAudioContext(1,pcm.length,pcm.sampleRate),n=ac.createBufferSource();n.buffer=pcm;n.connect(ac.destination);n.start();
   const actual=(await ac.startRendering()).getChannelData(0).some(x=>Math.abs(x)>.01);
   const faces=["small","big","bar","win"].map(n=>[m.face(n).width,m.face(n).height]);
-  const row=m.row(1415);
+  const row=m.row(1415);if(!Object.isFrozen(row.paint[0]))throw Error("signed source placement must be immutable");
   const drewAll=[...Array(43)].every((_,i)=>m.draw(c,1403+i,400,950,1,(i+1)%8))&&[1312,1319,1325,1330,1340,1349,1358,1378,1388,1521,1542,1551,1570].every(f=>e.draw(c,f,400,950,-1,2));
   [m,j,e].forEach(p=>p.dispose());
   return {intro,introLayers,guard,guardLayers,walkChildren:new Set(walkHashes).size,a,left,body,hit:h,miss,sounds,actual,faces,drewAll,row,disposed:!S.isOriginalSasukeXzMotion(m)&&!m.row(1)};

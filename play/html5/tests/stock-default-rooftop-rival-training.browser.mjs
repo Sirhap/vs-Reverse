@@ -2,11 +2,11 @@ import assert from "node:assert/strict";import {createRequire} from "node:module
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
 const fighter=process.env.BVN_ROOFTOP_FIGHTER;
-const spec={karin:{slot:18,tap:[690,198],symbol:425,art:[70,1588],jArt:[60,270],sound:44,power:20,hit:[167,168],jump:[49,54,59,69]},gaara:{slot:26,tap:[522,287],symbol:500,art:[49,1221],jArt:[90,663],sound:58,power:30,hit:[128,129],jump:[45,50,55,65]},
+const spec={sasuke_xz:{slot:19,tap:[757,193],symbol:602,art:[512,870],jArt:[512,96],sound:105,power:20,hit:[181,182],jump:[35,40,45,55],hitSound:7423},karin:{slot:18,tap:[690,198],symbol:425,art:[70,1588],jArt:[60,270],sound:44,power:20,hit:[167,168],jump:[49,54,59,69]},gaara:{slot:26,tap:[522,287],symbol:500,art:[49,1221],jArt:[90,663],sound:58,power:30,hit:[128,129],jump:[45,50,55,65]},
  temari:{slot:25,tap:[452,287],symbol:505,art:[122,2188],sound:59,power:30,hit:[180,181,182],jump:[46,51,56,66]},
  killerbee:{slot:37,tap:[617,340],symbol:759,art:[102,2324],sound:49,power:20,hit:[147,148],jump:[40,45,50,60]}}[fighter];
 assert(spec);
-const missing=process.env.BVN_ROOFTOP_RIVAL_MISSING,parts={actor:"stock-"+fighter+"-motion/actor.png",voice:"stock-"+fighter+"-j1/sound-"+spec.sound+".wav",face:"stock-"+fighter+"-motion/"+fighter+"-m.png"};
+const id=fighter.replace("_","-"),missing=process.env.BVN_ROOFTOP_RIVAL_MISSING,parts={actor:"stock-"+id+"-motion/actor.png",voice:"stock-"+id+"-j1/sound-"+spec.sound+".wav",face:"stock-"+id+"-motion/"+id+"-m.png"};
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
@@ -15,8 +15,8 @@ try{
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
  let blocked=0;if(missing)await c.route("**/assets/"+parts[missing],r=>{blocked++;return r.abort();});
  await c.addInitScript(({art,jArt})=>{
-  const m=window.rooftopObserved={sounds:[],actor:0,ink:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
-  AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop)m.sounds.push(this.buffer.length);return src.apply(this,a);};
+  const m=window.rooftopObserved={sounds:[],formats:[],actor:0,ink:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
+  AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop){m.sounds.push(this.buffer.length);m.formats.push([this.buffer.sampleRate,this.buffer.numberOfChannels,this.buffer.length]);}return src.apply(this,a);};
   CanvasRenderingContext2D.prototype.drawImage=function(image,...a){if(image.width===art[0]&&image.height===art[1]&&this.canvas.id==="duel")m.actor++;if(jArt&&image.width===jArt[0]&&image.height===jArt[1]&&this.canvas.id==="duel")m.ink++;if(image.width===102&&image.height===64&&this.canvas.width===110)m.portrait=true;return orig.call(this,image,...a);};
  },{art:spec.art,jArt:spec.jArt});
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,f:window.bvnStockTrainingFightEvidence?.rows?.at(-1),hitRows:window.bvnStockTrainingFightEvidence?.rows?.filter(r=>r.contacts?.length)??[],pause:window.bvnStockTrainingFightEvidence?.pause,admitted:window.bvnStockTrainingFightEvidence?.combatAdmission,returned:window.bvnStockTrainingFightEvidence?.returnedToTitle,notice:document.querySelector("#asset-status")?.textContent}));
@@ -71,7 +71,8 @@ try{
  await wait(w=>w.hitRows.some(r=>r.contacts.some(c=>c.attacker==="p1"&&c.hitVO.power===40&&c.sourceFrame===131&&c.hpBefore===1000&&c.hpAfter===960)&&r.p2.hp===960),"real Ichigo hit on rooftop rival");
  await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","rooftop rival source hurt recovery");
  const d=await p.evaluate(()=>({rows:window.bvnStockTrainingFightEvidence.rows,hud:window.bvnStockTrainingFightEvidence.hud,obs:window.rooftopObserved}));
- assert(d.hud.draws.some(r=>r.id==="portrait-"+fighter&&r.seat==="p2"));assert(d.obs.actor>0);if(spec.jArt)assert(d.obs.ink>0,"Original rival J atlas never painted");assert(d.rows.some(r=>r.p2.frame===spec.jump[0]||r.p2.frame===spec.jump[1]));assert(d.obs.sounds.includes(8064)&&d.obs.sounds.includes(16128));
+ assert(d.hud.draws.some(r=>r.id==="portrait-"+fighter&&r.seat==="p2"));assert(d.obs.actor>0);if(spec.jArt)assert(d.obs.ink>0,"Original rival J atlas never painted");assert(d.rows.some(r=>r.p2.frame===spec.jump[0]||r.p2.frame===spec.jump[1]));assert(d.obs.sounds.includes(8064)&&d.obs.sounds.includes(spec.hitSound??16128));
+ if(fighter==="sasuke_xz"){for(const format of [[44100,1,8064],[11025,2,8064],[22050,1,7423]])assert(d.obs.formats.some(f=>f.join()===format.join()),"Missing authored sound format "+format);}
  await p.keyboard.down("Escape");w=await wait(w=>w.pause?.open,"pause");await p.keyboard.up("Escape");
  const titleRow=w=>w.pause.paint.rows.find(r=>r.key==="game-title");
  await mid(titleRow(w));w=await wait(w=>w.pause?.paint?.focus==="game-title","title focus");await mid(titleRow(w));

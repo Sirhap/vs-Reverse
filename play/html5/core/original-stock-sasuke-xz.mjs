@@ -4,13 +4,14 @@ const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object
  motion:"8f31aef3ecfc632f558fd8dbb831ce0ae4d481b47a0e960d397e0964ca79ff7b",
  j1:"ff3c39d839ad6e164257fa93a13ff8f402739778e393406408475a0e5d5cba59",
  encounter:"76196cb3db5ace07aefbfc7c20612bd5741574b7eab72de4b41253ee0a72a7d5"});
+const deepFreeze=v=>{if(v&&typeof v==="object"){for(const child of Object.values(v))deepFreeze(child);Object.freeze(v);}return v;};
 async function load(group,{signal}={}){
  if(signal?.aborted||root.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||!globalThis.createImageBitmap||!globalThis.OfflineAudioContext)return null;
  const dir="stock-sasuke-xz-"+group+"/",images=new Map(),sounds=new Map();
  const close=()=>{for(const i of images.values())i.close();images.clear();sounds.clear();};
  async function bytes(path,mime,hash,max=300000){const b=await readWinnerAssetBytes(new URL(dir+path,root),mime,max,{signal});if(await winnerDigest(b)!==hash)throw Error("Susanoo digest");return b;}
  try{
-  const m=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await bytes("manifest.json","application/json",pins[group],64000)));
+  const m=deepFreeze(JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await bytes("manifest.json","application/json",pins[group],64000))));
   if(m.schema!=="sasuke_xz-"+group+"/v1"||m.actor!==602||m.source!=="3ef0a63e67b47b1ed8bfe469c06ecd6959fab589795fc7a99a7d53d502cebb94")throw Error("wrong Susanoo form");
   for(const [key,p] of Object.entries({actor:m.atlas,...m.faces})){
    const i=await createImageBitmap(new Blob([await bytes(p.path,"image/png",p.sha256)],{type:"image/png"}));images.set(key,i);

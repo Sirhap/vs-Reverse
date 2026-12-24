@@ -1,3 +1,4 @@
+import {loadOriginalSasukeXzMotion,loadOriginalSasukeXzFirstJ,loadOriginalSasukeXzEncounter,isOriginalSasukeXzMotion,isOriginalSasukeXzFirstJ,isOriginalSasukeXzEncounter} from "./original-stock-sasuke-xz.mjs";
 import {loadOriginalArcadeCandidateDash,isOriginalArcadeCandidateDash} from "./original-arcade-candidate-dash.mjs";
 // Authenticated first-form Arcade rival media; mission admission is checked separately.
 // This identity proves neither damage/KO coverage nor a battle outcome.
@@ -9,7 +10,7 @@ import {loadOriginalGaaraMotion,isOriginalGaaraMotion,loadOriginalGaaraFirstJ,is
 import {loadOriginalTemariEncounter,isOriginalTemariEncounter,loadOriginalTemariMotion,loadOriginalTemariFirstJ,isOriginalTemariMotion,isOriginalTemariFirstJ} from "./original-stock-temari.mjs";
 import {loadOriginalKillerbeeEncounter,isOriginalKillerbeeEncounter,loadOriginalKillerbeeMotion,loadOriginalKillerbeeFirstJ,isOriginalKillerbeeMotion,isOriginalKillerbeeFirstJ} from "./original-stock-killerbee.mjs";
 import {loadOriginalKarinMotion,isOriginalKarinMotion,loadOriginalKarinFirstJ,isOriginalKarinFirstJ,loadOriginalKarinReactions,isOriginalKarinReactions} from "./original-stock-karin.mjs";
-const defs={karin:[1076,1135,15,loadOriginalKarinMotion,loadOriginalKarinFirstJ,isOriginalKarinMotion,isOriginalKarinFirstJ,loadOriginalKarinReactions,isOriginalKarinReactions],gaara:[1084,1173,18,loadOriginalGaaraMotion,loadOriginalGaaraFirstJ,isOriginalGaaraMotion,isOriginalGaaraFirstJ,loadOriginalGaaraReactions,isOriginalGaaraReactions],temari:[1051,1098,18,loadOriginalTemariMotion,loadOriginalTemariFirstJ,isOriginalTemariMotion,isOriginalTemariFirstJ,loadOriginalTemariEncounter,isOriginalTemariEncounter],
+const defs={sasuke_xz:[1403,1446,8,loadOriginalSasukeXzMotion,loadOriginalSasukeXzFirstJ,isOriginalSasukeXzMotion,isOriginalSasukeXzFirstJ,loadOriginalSasukeXzEncounter,isOriginalSasukeXzEncounter],karin:[1076,1135,15,loadOriginalKarinMotion,loadOriginalKarinFirstJ,isOriginalKarinMotion,isOriginalKarinFirstJ,loadOriginalKarinReactions,isOriginalKarinReactions],gaara:[1084,1173,18,loadOriginalGaaraMotion,loadOriginalGaaraFirstJ,isOriginalGaaraMotion,isOriginalGaaraFirstJ,loadOriginalGaaraReactions,isOriginalGaaraReactions],temari:[1051,1098,18,loadOriginalTemariMotion,loadOriginalTemariFirstJ,isOriginalTemariMotion,isOriginalTemariFirstJ,loadOriginalTemariEncounter,isOriginalTemariEncounter],
  killerbee:[1109,1163,21,loadOriginalKillerbeeMotion,loadOriginalKillerbeeFirstJ,isOriginalKillerbeeMotion,isOriginalKillerbeeFirstJ,loadOriginalKillerbeeEncounter,isOriginalKillerbeeEncounter],
  lee:[1078,1139,24,loadOriginalLeeMotion,loadOriginalLeeFirstJ,isOriginalLeeMotion,isOriginalLeeFirstJ,loadOriginalLeeEncounter,isOriginalLeeEncounter],
  kakashi:[1249,1310,12,loadOriginalKakashiMotion,loadOriginalKakashiFirstJ,isOriginalKakashiMotion,isOriginalKakashiFirstJ,loadOriginalKakashiEncounter,isOriginalKakashiEncounter],
@@ -24,6 +25,7 @@ export async function loadOriginalArcadeSecondFighter({id,seat,signal}={}){
  const p=Object.freeze({id,start,idle,idleFrames,movement:move,firstJ:j,reactions,steps,dash,face:r=>move.face(r),body:a=>move.bodyArea(a.frame,a.x,a.y,a.facing),
    sounds:frame=>id==="neji"||id==="gaara"?move.sounds(frame):[move.sound(frame)].filter(Boolean),
    draw(ctx,a){if(!owned.has(p))return false;const infant=a.frame===1?a.child:id==="neji"||id==="gaara"?(move.introPose(a.frame-start)?.child??0):
+       id==="sasuke_xz"&&a.frame>=1403&&a.frame<1446?(a.frame-1403+1)%8+1:
        id==="karin"&&a.frame>=1110&&a.frame<1135?(a.frame-1110+1)%15+1:
        id==="temari"&&a.frame>=1088&&a.frame<1098?(a.frame-1088+1)%18+1:
        id==="killerbee"&&a.frame>=1157&&a.frame<1163?(a.frame-1157+1)%21+1:0;
