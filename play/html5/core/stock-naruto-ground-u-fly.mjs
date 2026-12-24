@@ -23,6 +23,7 @@ export const STOCK_NARUTO_GROUND_U_FLY=Object.freeze({
   lowFloor:Object.freeze({id:"hit_floor_low",symbol:261,soundId:22,blendMode:"normal"}),
 });
 import {isTrainingItachiAssistFlyHit} from "./stock-itachi-assist-contact.mjs";
+import {isTrainingKenpachiFlyHit} from "./stock-kenpachi-assist-contact.mjs";
 import {isTrainingTsunateFlyHit} from "./stock-tsunate-assist-contact.mjs";
 import {isTrainingTentenHeavyHit} from "./stock-tenten-heavy-contact.mjs";
 const F=STOCK_NARUTO_GROUND_U_FLY;
@@ -121,6 +122,10 @@ export function beginStockNarutoItachiAssistFly(target,contact){
 export function beginStockNarutoTsunateFly(target,contact){
   if(!isTrainingTsunateFlyHit(contact,target)||consumed.has(contact))return null;
   return startOrdinaryFly(target,contact);
+}
+export function beginStockNarutoKenpachiFly(target,contact){
+ if(!isTrainingKenpachiFlyHit(contact,target)||consumed.has(contact))return null;
+ return startOrdinaryFly(target,contact);
 }
 function startOrdinaryFly(target,contact,stage=XIANSHI_STAGE){
   consumed.add(contact);
