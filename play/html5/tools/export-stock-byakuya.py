@@ -12,10 +12,10 @@ T = runpy.run_path(str(TOOLS / 'export-stock-title-menu.py'))
 J = T['_SPRITES']
 SHA = 'ec4a15a10168a533094d4e9911af78d983d2c7f3c4a5f5c63f9b80932f80e043'
 OUTER = (65536, 0, 0, 65536, -30, -505)
-GROUPS = {'motion':{1,*range(10,27),*range(46,71),*range(963,1001)},
+GROUPS = {'dash':set(range(30,41)), 'motion':{1,*range(10,27),*range(46,71),*range(963,1001)},
           'j1':set(range(131,145)),
           'reactions':{*range(854,929),*range(939,950),*range(1040,1063),*range(1080,1107)}}
-CUES = {'motion':{968:629},'j1':{135:124},'reactions':{939:611,949:618,1061:344}}
+CUES = {'dash':{},'motion':{968:629},'j1':{135:124},'reactions':{939:611,949:618,1061:344}}
 # Unlike Renji, no hurt/fly/die linkage exists in this SWF.
 VOICES = {}
 NESTED={15:16,44:4,49:4,596:10,628:74,627:6}
@@ -108,7 +108,7 @@ def export(assets,jar,out):
                         anim.append([leaf,cm])
                 else:anim=[[sym,W['IDENTITY']]]
                 children[sym]=anim;leaves.update(leaf for leaf,_ in anim)
-        assert visual
+        assert bool(visual)==(f not in (32,33,34))
         rows[f]=[visual,markers.get('bdmn'),markers.get('k1atm')]
     assert sorted(f for f in wanted if rows[f][2] is not None)==[133,134]
     assert rows[133][2]==(54985,0,0,79222,-133,-618)

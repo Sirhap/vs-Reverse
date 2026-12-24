@@ -1,9 +1,10 @@
 // Ordinary Byakuya F2 #640: exact affine source cels and native mono/stereo audio.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
-const pins=Object.freeze({motion:"2d5c36f039c8747d800b2d2b93f32a17f30bdbb82ac0f5d450435090b1b25665",
+const pins=Object.freeze({dash:"6640513983e97754ec243db88befd796a91e0d52700fb7122199e7314871ce65",motion:"2d5c36f039c8747d800b2d2b93f32a17f30bdbb82ac0f5d450435090b1b25665",
  j1:"265b944d4a6535172a8813670523f7bc4fcd456dabe4acfaa4a1d857c9a590db",
  reactions:"48a575903239a4352794b566a9b7f186ec130d222f98e85d95c05935965883cc"});
 const own=new WeakMap();
+export const loadOriginalByakuyaDash=o=>load("dash",o),isOriginalByakuyaDash=p=>own.get(p)==="dash";
 export const loadOriginalByakuyaMotion=o=>load("motion",o),loadOriginalByakuyaFirstJ=o=>load("j1",o),loadOriginalByakuyaReactions=o=>load("reactions",o);
 export const isOriginalByakuyaMotion=p=>own.get(p)==="motion",isOriginalByakuyaFirstJ=p=>own.get(p)==="j1",isOriginalByakuyaReactions=p=>own.get(p)==="reactions";
 const transform=(ctx,[a,b,c,d,tx,ty])=>ctx.transform(a/65536,b/65536,c/65536,d/65536,tx/20,ty/20);
