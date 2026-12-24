@@ -5,7 +5,8 @@ from tempfile import TemporaryDirectory
 from PIL import Image
 T=runpy.run_path(str(Path(__file__).with_name("export-stock-title-menu.py")))
 J=T["_SPRITES"];W=runpy.run_path(str(Path(__file__).with_name("export-stock-walk.py")))
-cfg={"orochimaru":("91cf49183fc1b4f93506f8c9921d41f9e7050f04453c1d03b54cb83bf851bcf5",559,27,30,37,42,None,8,7,(58248,0,0,58289,-10,-429)),
+cfg={"uryuu":("1224472145049519f8ac333304a8189fc440eb53ef2c78b5cc142dd1e4c2db2e",387,30,31,38,43,(0,150,255),9,8,(65536,0,0,65582,-10,-469)),
+     "orochimaru":("91cf49183fc1b4f93506f8c9921d41f9e7050f04453c1d03b54cb83bf851bcf5",559,27,30,37,42,None,8,7,(58248,0,0,58289,-10,-429)),
      "naruto_xianren":("906766771c17e67a497080469317e3dcd2a50c606b1b7aaa662156d14c98b532",539,30,31,38,42,None,7,6,(65536,0,0,65544,0,-480)),
      "juggo":("bdbffffea888385bc7c62966a9a9d2ea08f187b92eb72cd0b55daf0f653fd327",505,26,27,36,40,(100,40,0),5,4,(65536,0,0,65582,-13,-478)),
      "sasuke_xz":("3ef0a63e67b47b1ed8bfe469c06ecd6959fab589795fc7a99a7d53d502cebb94",602,20,23,28,30,None,5,4,(65536,0,0,65582,-11,-454)),
@@ -20,7 +21,12 @@ def run(raw,src,jar,id,dest):
     pin,actor,start,launch,brake,end,color,marker,shape,outer=cfg[id]
     assert W["sha"](raw)==pin and W["sha"](jar.read_bytes())==T["FFDEC_SHA"]
     root=W["load_timeline"](raw);get=lambda kind,s:W["definition"](root,kind,s)
-    assert W["frame_states"](root,2)[1][1]=={1:(actor,outer,"mc")}
+    if id=="uryuu":
+        # Original F2 PlaceObject3: exact zero-radius blur, one pass,
+        # ratio/name; no additional raster footprint.
+        assert [(k,b.hex()) for k,b in root if k in (26,70)]==[(70,"360101008301c90000400b8afda2b001006d63000101000000000000000008")]
+        assert sum(k==1 for k,b in root)==2
+    else:assert W["frame_states"](root,2)[1][1]=={1:(actor,outer,"mc")}
     states=J["tracked_frames"](W["tags"](get(39,actor),4),set(range(start,end)))
     keys=[];body=None;bm=[];bodies=[];children=[None]*(end-start) if id in ("naruto_xianren","orochimaru") else []
     for f,(label,layers) in states.items():
@@ -67,6 +73,9 @@ def run(raw,src,jar,id,dest):
     if id=="orochimaru":
         assert [f for f,v in zip(range(start,end),bodies) if not v]==list(range(30,37))
         assert [f for f,v in zip(range(start,end),bm) if v is None]==[32,33,34]
+    if id=="uryuu":
+        assert all(bodies) and [keys[i][0] for i in bm]==[35,19]+[37]*6+[19]+[35]*4
+        assert body==(20561,0,0,72356,-175,-416)
     assert W["frame_states"](W["tags"](get(39,marker),4),1)[0][1]=={1:(shape,W["IDENTITY"],None)} and W["rect"](get(32,shape),2)[0]==(0,1319,0,810)
     ids=sorted(set(s for s,m in keys));clips={}
     with TemporaryDirectory() as temp:
