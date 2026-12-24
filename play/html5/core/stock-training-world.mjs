@@ -25,7 +25,7 @@ import {isVerifiedOriginalStockGroundDashArt,findOriginalStockGroundDashCell} fr
 
 import {beginTrainingSaiWall,newTrainingSai,stepSaiVictim,stepSaiFall} from "./stock-training-sai-lane.mjs";
 import {beginTrainingTentenWall,newTrainingTenten} from "./stock-training-tenten-lane.mjs";
-import {createTrainingSasukeHooks} from "./stock-training-sasuke-lane.mjs";
+import {createTrainingCandidateHooks,trainingCandidate} from "./stock-training-candidate-lane.mjs";
 const freeze=Object.freeze;
 const privateState=new WeakMap(),usedStates=new WeakSet(),usedBundles=new WeakSet(),konReceipts=new WeakMap(),garraReceipts=new WeakMap(),dashReceipts=new WeakMap();
 const capabilities=freeze({
@@ -34,12 +34,12 @@ const capabilities=freeze({
 });
 const hooks=freeze({stepActor:makeLocalStockStep({narutoJ,capabilities}),pushBodies:pushLocalStockBodies,
   resolveContacts:resolveLocalStockContacts,trackQi:true,allowOrdinaryGroundKo:false});
-const sasukeCapabilities=freeze({...capabilities,p1:freeze(["walk","jump","ground-j1"])});
+const candidateCapabilities=freeze({...capabilities,p1:freeze(["walk","jump","ground-j1"])});
 const groundUCapabilities=freeze({...capabilities,p1:freeze([...capabilities.p1,"ichigo-ground-u"])});
 const groundUHooks=freeze({...hooks,stepActor:makeLocalStockStep({narutoJ,capabilities:groundUCapabilities}),
   stepGroundProjectiles:(...args)=>stepIchigoGroundProjectiles(...args,{mainFloor:true})});
 export const hasTrainingIchigoGroundU=resources=>isVerifiedStockBattleResources(resources)&&resources.mode===40&&
-  (resources.map.stage===XIANSHI_STAGE||isVerifiedOriginalMode40SenlinPack(resources.map)||isVerifiedOriginalMode40MuyecunPack(resources.map)||isVerifiedOriginalMode40LiuhunjiePack(resources.map)||isVerifiedOriginalMode40JianchangPack(resources.map))&&!resources.sai&&!resources.tenten&&!resources.p2.candidate&&isVerifiedOriginalMode22IchigoGroundU(resources.p1.ichigoGroundU)&&
+  (resources.map.stage===XIANSHI_STAGE||isVerifiedOriginalMode40SenlinPack(resources.map)||isVerifiedOriginalMode40MuyecunPack(resources.map)||isVerifiedOriginalMode40LiuhunjiePack(resources.map)||isVerifiedOriginalMode40JianchangPack(resources.map))&&!resources.sai&&!resources.tenten&&!trainingCandidate(resources)&&isVerifiedOriginalMode22IchigoGroundU(resources.p1.ichigoGroundU)&&
   isVerifiedOriginalIchigoGroundUFloorMedia(resources.p1.ichigoGroundU.floor);
 const dashCapabilities=freeze({
   1:freeze({...capabilities,p1:freeze([...capabilities.p1,"ground-dash"])}),
@@ -105,7 +105,7 @@ function seal(raw,restore,resources,{kon=null,garra=null,sai=null,tenten=null}={
   const battle=freeze({...raw,clock:freeze({snapshot:()=>snapshot}),
     p1:freeze(raw.p1),p2:freeze(raw.p2),camera:freeze({...raw.camera,
       rect:freeze(raw.camera.rect),targetRect:freeze(raw.camera.targetRect)})});
-  const state=freeze({mode:40,verified:resources!==null,capabilities:resources?.p2?.candidate?sasukeCapabilities:allowNarutoGuard?(hasTrainingIchigoGroundU(resources)?groundUGuardCapabilities:guardCapabilities):dashCapabilities[groundDashSeat]??
+  const state=freeze({mode:40,verified:resources!==null,capabilities:trainingCandidate(resources)?candidateCapabilities:allowNarutoGuard?(hasTrainingIchigoGroundU(resources)?groundUGuardCapabilities:guardCapabilities):dashCapabilities[groundDashSeat]??
     (hasTrainingIchigoGroundU(resources)?groundUCapabilities:capabilities),allowNarutoGuard,narutoAirJump:!!narutoJumpPack,groundDashSeat,allowGroundDashCross,dash,battle,restore,kon,garra,...(sai?{sai}:{}),...(tenten?{tenten}:{}),manuallyPaused,resumingHitstop,...(sequential?{assistPolicy:sequentialPolicy}:{})});
   privateState.set(state,{raw,resources,effectRandom,dashPack,narutoJumpPack});
   return state;
@@ -146,7 +146,7 @@ function start(resources,{allowKon,allowGarra,allowSequentialAssists,allowNaruto
   groundDashSeat=null,allowGroundDashCross=false,dashPack=null,narutoJumpPack=null,effectRandom=Math.random}){
   const guard=allowNarutoGuard===true;
   const createActor=(id,position)=>{
-    const a=makeActor(resources?.p2?.candidate&&position.slot==="p2"?"sasuke":id,position);
+    const a=makeActor(trainingCandidate(resources)&&position.slot==="p2"?trainingCandidate(resources).id:id,position);
     return position.slot===`p${guard?2:groundDashSeat}`?{...a,energyMax:100,energyCooldown:0,energyOverLoad:false}:a;
   };
   const fresh=createLocalDuel({createActor,fightTime:-1,mode:40,stage:resources?.map.stage});
@@ -169,7 +169,8 @@ function start(resources,{allowKon,allowGarra,allowSequentialAssists,allowNaruto
 export function createStockTrainingWorld({resources,loadingReceipts,allowKon=false,allowGarra=false,allowSequentialAssists=false,allowNarutoGuard=false,groundDashSeat=null,allowGroundDashCross=false,dashPack=null,narutoJumpPack=null}={}){
   if(typeof allowGroundDashCross!=="boolean"||(allowGroundDashCross&&groundDashSeat!==2)||conflictingOptions(allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,groundDashSeat)||!isVerifiedStockBattleResources(resources)||resources.mode!==40||usedBundles.has(resources)||
      !ownsStockBattleLoadingReceipts(resources,loadingReceipts)||
-     (resources.p2.candidate&&(!createTrainingSasukeHooks(resources.p2.candidate)||allowKon||allowGarra||allowSequentialAssists||allowNarutoGuard||groundDashSeat!==null||narutoJumpPack!==null))||
+     ((resources.p2.candidate||resources.p2.stageTwo)&&!trainingCandidate(resources))||
+     (trainingCandidate(resources)&&(!createTrainingCandidateHooks(trainingCandidate(resources))||allowKon||allowGarra||allowSequentialAssists||allowNarutoGuard||groundDashSeat!==null||narutoJumpPack!==null))||
      (allowNarutoGuard===true&&![1015,1016,1017,1018,1021].every(frame=>findOriginalNarutoGuardCell(resources.p2.guard,frame)))||
      (groundDashSeat!==null&&!validDashPack(dashPack,groundDashSeat))||(narutoJumpPack!==null&&!isVerifiedOriginalStockAirJumpFx(narutoJumpPack)))return null;
   const opened=start(resources,{allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,groundDashSeat,allowGroundDashCross,dashPack,narutoJumpPack});
@@ -235,8 +236,8 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
     return {...next,energy:e.energy,energyCooldown:e.energyCooldown,energyOverLoad:e.energyOverLoad};
   }}:null;
   const baseHooks=prior.capabilities===groundUCapabilities?groundUHooks:hooks;
-  const sasukeHooks=owner.resources?.p2?.candidate?createTrainingSasukeHooks(owner.resources.p2.candidate):null;
-  const activeHooks=sasukeHooks??(prior.allowNarutoGuard?(prior.capabilities===groundUGuardCapabilities?groundUGuardHooks:guardHooks):dashHooks??baseHooks);
+  const candidateHooks=trainingCandidate(owner.resources)?createTrainingCandidateHooks(trainingCandidate(owner.resources)):null;
+  const activeHooks=candidateHooks??(prior.allowNarutoGuard?(prior.capabilities===groundUGuardCapabilities?groundUGuardHooks:guardHooks):dashHooks??baseHooks);
   // A caller only asserts the original manual resume cue; the owner proves
   // the immediately previous stopped wall and the real residual hitstop.
   // Assist cinematics/hits are deliberately excluded from this admission.

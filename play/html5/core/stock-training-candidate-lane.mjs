@@ -1,59 +1,87 @@
-// Signed ordinary-form Sasuke practice receiver: source neutral walk/jump/J1.
+// Signed ordinary-form candidate practice receiver: source neutral walk/jump/J1.
 // No source AI, later combo, guard or unsupported assist/KO route is claimed.
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
+import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
+import {enterLeeFirstJ,stepLeeFirstJ,readLeeFirstJHitVO} from "./stock-lee-first-j.mjs";
 import {enterSasukeFirstJ,stepSasukeFirstJ,readSasukeFirstJGeometry,readSasukeFirstJHit} from "./stock-sasuke-first-j.mjs";
 import {readStockFirstJFrame,readStockFirstJHitVO} from "./stock-first-j.mjs";
 import {readIchigoNarutoJ1TargetBody} from "./stock-naruto-j.mjs";
 import {stockSecondJWorldRect,stockSecondJIntersection} from "./stock-second-j.mjs";
-import {resolveStockVillageBodyPush} from "./stock-body-push.mjs";
+import {resolveStockVillageBodyPush,resolveStockForestBodyPush} from "./stock-body-push.mjs";
 import {applyLocalStockHurt,createLocalStockActor,makeLocalStockStep} from "./local-duel-actors.mjs";
 import {advanceStockWalkPosition} from "./stock-walk.mjs";
 import {resolveStagePosition} from "./xianshi-stage.mjs";
 const F=Object.freeze;
 const base=makeLocalStockStep({capabilities:{p1:["walk","jump","ground-j1"],p2:["walk","jump"]}});
 const flat=r=>r?{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top}:null;
-export function createTrainingSasukeHooks(entry){
- if(!isOriginalArcadeCandidateEntry(entry,"sasuke"))return null;
- const clear=a=>{const {sasukeJ,...old}=a;return {...old,...createLocalStockActor("sasuke",a),hp:a.hp,hpMax:a.hpMax,qi:a.qi,fzqi:a.fzqi};};
+export const isTrainingCandidateEntry=entry=>isOriginalArcadeCandidateEntry(entry,"sasuke")||isOriginalArcadeSecondFighter(entry,"lee");
+export function trainingCandidate(resources){
+ const entry=resources?.p2?.candidate??resources?.p2?.stageTwo;
+ return resources?.mode===40&&isTrainingCandidateEntry(entry)?entry:null;
+}
+export function drawTrainingCandidateActor(entry,ctx,a){
+ if(!isTrainingCandidateEntry(entry)||a.id!==entry.id)return false;
+ const lee=entry.id==="lee",x=a.renderX??a.x,y=a.renderY??a.y;
+ if(a.active==="candidate-j")return entry.firstJ.draw(ctx,a.frame,x,y,a.facing);
+ if(a.active==="candidate-hurt")return (lee?entry.reactions:entry.actor).draw(ctx,a.frame,x,y,a.facing);
+ return lee?entry.movement.draw(ctx,a.frame,x,y,a.facing,a.frame===1?a.idleFrame-1:0):
+   entry.movement.draw(ctx,a.frame,a.frame===1?a.idleFrame:a.move.evidence.childFrame??0,x,y,a.facing);
+}
+export function candidateJAudio(entry){
+ if(!isTrainingCandidateEntry(entry))return null;
+ const ids=entry.id==="lee"?[149,150]:[50,53];
+ return {ids,buffers:Object.fromEntries(ids.map(id=>[id,entry.firstJ.sound(id)]))};
+}
+export function createTrainingCandidateHooks(entry){
+ if(!isTrainingCandidateEntry(entry))return null;
+ const id=entry.id,lee=id==="lee",symbol=lee?472:548,hurtFrame=lee?987:798,idleFrames=lee?24:8,
+   enterJ=lee?enterLeeFirstJ:enterSasukeFirstJ,stepJ=lee?stepLeeFirstJ:stepSasukeFirstJ,
+   reaction=lee?entry.reactions:entry.actor;
+ const clear=a=>{const {candidateJ,...old}=a;return {...old,...createLocalStockActor(id,a),hp:a.hp,hpMax:a.hpMax,qi:a.qi,fzqi:a.fzqi};};
  function stepActor(a,b,input,c){
   if(a.slot==="p1")return base(a,b,a.active==="attack"?{...input,attack:false}:input,c);
   const camera={zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect};
   const fixed=resolveStagePosition({...a,isFighter:true},{stage:c.stage,camera});
-  if(a.active==="sasuke-hurt"){
+  if(a.active==="candidate-hurt"){
    const age=a.hurtAge+Number(c.animation),m=advanceStockWalkPosition(fixed);
    if(age>a.hurtHold)return clear(m);
-   const frame=798+Math.min(7,age);
+   const frame=hurtFrame+Math.min(7,age);
    return {...m,hurtAge:age,frame,cachedBodyFrame:c.animation?frame:a.cachedBodyFrame,hitGap:Math.max(0,4-age),
     vecX:Math.sign(a.vecX)*Math.max(0,Math.abs(a.vecX)-.1)};
   }
-  let j=a.sasukeJ;
+  let j=a.candidateJ;
   if(!j&&a.active==="move"&&!a.move.jumpState&&c.actionEnabled!==false){
    const start=advanceStockWalkPosition(fixed);
-   j=enterSasukeFirstJ(start,input,{alive:a.alive,grounded:a.grounded,fromWalk:a.pose==="walk"});
+   j=enterJ(start,input,{alive:a.alive,grounded:a.grounded,fromWalk:a.pose==="walk"});
   }
-  if(!j){const n=base(a,b,input,c);return n.pose==="idle"&&a.pose==="idle"?{...n,idleFrame:c.animation?a.idleFrame%8+1:a.idleFrame}:n;}
-  const s=stepSasukeFirstJ(j,{animation:c.animation,constrainedX:a.sasukeJ?fixed.x:j.x,input:{}});
+  if(!j){const n=base(a,b,input,c);return n.pose==="idle"&&a.pose==="idle"?{...n,idleFrame:c.animation?a.idleFrame%idleFrames+1:a.idleFrame}:n;}
+  const s=stepJ(j,{animation:c.animation,constrainedX:a.candidateJ?fixed.x:j.x,input:{}});
   if(s.pose==="idle")return clear({...a,...s});
-  return {...a,...s,sasukeJ:s,active:"sasuke-j",cachedBodyFrame:c.animation?s.frame:a.cachedBodyFrame};
+  return {...a,...s,candidateJ:s,active:"candidate-j",cachedBodyFrame:c.animation?s.frame:a.cachedBodyFrame};
  }
  function body(a){
   if(a.cachedBodyFrame!==a.frame)return null;
   if(a.id==="ichigo")return flat(stockSecondJWorldRect(a.active==="hurt"?readIchigoNarutoJ1TargetBody(a.frame):readStockFirstJFrame("ichigo",a.frame)?.body??(a.pose==="walk"?readStockFirstJFrame("ichigo",1).body:null),a));
-  if(a.active==="sasuke-j"){const r=flat(readSasukeFirstJGeometry(a.sasukeJ)?.body);return r?{...r,x:r.x+a.x-a.sasukeJ.x}:null;}
-  if(a.active==="sasuke-hurt")return entry.actor.bodyArea(a.frame,a.x,a.y,a.facing);
+  if(a.active==="candidate-j"){if(lee)return entry.firstJ.bodyArea(a.frame,a.x,a.y,a.facing);const r=flat(readSasukeFirstJGeometry(a.candidateJ)?.body);return r?{...r,x:r.x+a.x-a.candidateJ.x}:null;}
+  if(a.active==="candidate-hurt")return reaction.bodyArea(a.frame,a.x,a.y,a.facing);
   return entry.movement.bodyArea(a.frame,a.x,a.y,a.facing);
  }
- const props=a=>({...a,body:body(a),fighterId:a.id,actorSymbol:a.id==="sasuke"?548:642,heavy:3,speedPlus:.5,isTouchSide:a.isTouchSide===true,isCross:false,destroyed:false});
+ const props=a=>({...a,body:body(a),fighterId:a.id,actorSymbol:a.id===id?symbol:642,heavy:3,speedPlus:.5,isTouchSide:a.isTouchSide===true,isCross:false,destroyed:false});
  function pushBodies(a,b){
-  const p=resolveStockVillageBodyPush(props(a),props(b),{renderHit:true,gameSpeedPlus:.5},entry);
+  const p=(lee?resolveStockForestBodyPush:resolveStockVillageBodyPush)(props(a),props(b),{renderHit:true,gameSpeedPlus:.5},entry);
   return p?{p1:{...a,x:p.xA},p2:{...b,x:p.xB}}:{p1:a,p2:b};
  }
  function contact(a,b,world){
   if(!world.animation||!a.alive||!b.alive)return null;
-  if(a.id==="sasuke"&&a.active==="sasuke-j"&&a.cachedBodyFrame===a.frame&&b.hp>20&&
+  if(a.id===id&&a.active==="candidate-j"&&a.cachedBodyFrame===a.frame&&b.hp>20&&
      b.active==="move"&&b.frame===1&&b.cachedBodyFrame===1&&b.grounded&&(b.hitGap??0)===0){
-   const dx=a.x-a.sasukeJ.x,body=stockSecondJWorldRect(readStockFirstJFrame("ichigo",1).body,{...b,x:b.x-dx});
-   const h=readSasukeFirstJHit(a.sasukeJ,body);
+   if(lee){
+    const area=entry.firstJ.attackArea(a.frame,a.x,a.y,a.facing),hitVO=readLeeFirstJHitVO(entry.firstJ,a.candidateJ);
+    const rect=area&&stockSecondJIntersection({left:area.x,top:area.y,right:area.x+area.width,bottom:area.y+area.height},stockSecondJWorldRect(readStockFirstJFrame("ichigo",1).body,b));
+    return rect&&hitVO?{hitVO,rect}:null;
+   }
+   const dx=a.x-a.candidateJ.x,body=stockSecondJWorldRect(readStockFirstJFrame("ichigo",1).body,{...b,x:b.x-dx});
+   const h=readSasukeFirstJHit(a.candidateJ,body);
    if(h)return {hitVO:h.hitVO,rect:{...h.rect,x:h.rect.x+dx}};
   }
   if(a.id==="ichigo"&&a.active==="attack"&&a.actionLabel==="砍1"&&a.cachedBodyFrame===a.frame&&b.hp>40&&b.active==="move"&&b.frame===1&&b.cachedBodyFrame===1&&b.grounded){
@@ -73,7 +101,7 @@ export function createTrainingSasukeHooks(entry){
     hpBefore:victim.hp,hpAfter:victim.hp-hitVO.power,hitRect:F(rect),hitCenter:F({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),hurtVelocity:F({x:hitVO.hitx*owner.facing,y:0})});
    contacts.push(hit);
    const v=applyLocalStockHurt(victim,hit);
-   return {...v,...(victim.id==="sasuke"?{sasukeJ:null,active:"sasuke-hurt",frame:798}:{}),qi:Math.min(300,v.qi+hitVO.power*.08)};
+   return {...v,...(victim.id===id?{candidateJ:null,active:"candidate-hurt",frame:hurtFrame}:{}),qi:Math.min(300,v.qi+hitVO.power*.08)};
   }
   let p1=strike?apply(strike,b,a):a,p2=counter?apply(counter,a,b):b;
   if(strike)p2={...p2,qi:Math.min(300,p2.qi+strike.hitVO.power*.17)};

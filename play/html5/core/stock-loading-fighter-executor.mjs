@@ -174,15 +174,15 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
   const controller=new AbortController(), retained=new Set(), seen=new WeakSet(), receipts=[], handled=[], handledJobs=[];
   let active=null,stopped=null,queueTotal=null,fighterDispatched=0,assistDispatched=0,mapDispatched=0;
   let bgmDispatched=0,bgmTracksDispatched=0,claimed=false;
-  const admittedFighter=job=>mode===20?job.id===(job.seat===1?mission.p1.fighter:mission.p2.fighter):job.id===fixedSeatIdentity[job.seat]||(mode===40&&job.seat===1&&job.id==="rukia")||(mode===40&&job.seat===2&&receipts[0]?.id==="ichigo"&&job.id==="sasuke");
-  const mapAllowed=id=>secondStage?id===mission.map&&id==="senlin":mode===40&&(ownedTentenRecords.has(receipts[2])||receipts[1]?.id==="sasuke")?id==="xianshi":playableMap(id,mode,receipts[0]?.id);
+  const admittedFighter=job=>mode===20?job.id===(job.seat===1?mission.p1.fighter:mission.p2.fighter):job.id===fixedSeatIdentity[job.seat]||(mode===40&&job.seat===1&&job.id==="rukia")||(mode===40&&job.seat===2&&receipts[0]?.id==="ichigo"&&["sasuke","lee"].includes(job.id));
+  const mapAllowed=id=>secondStage?id===mission.map&&id==="senlin":mode===40&&(ownedTentenRecords.has(receipts[2])||["sasuke","lee"].includes(receipts[1]?.id))?id==="xianshi":playableMap(id,mode,receipts[0]?.id);
   const enemyAssistReceipt=r=>secondStage?ownedTentenRecords.has(r):mode===20?ownedSaiRecords.has(r):isVerifiedStockGarraLoadingReceipt(r);
   const soundLineup=()=>receipts[0]?.id==="rukia"?rukiaBgmLineup:mode===40&&windStage(receipts[4]?.id)?windLineup:villageStage(receipts[4]?.id)?villageLineup:cityLineup;
   // Leave unrelated mode/map sound selection intact; only a signed first-stage candidate differs.
   const encounterSoundLineup=()=>{
     const id=receipts[1]?.id;
     if(secondStage)return Object.freeze([cityLineup[0],Object.freeze({id,url:"assets/bgm/naruto.mp3",rate:.7}),windLineup[2]]);
-    if(mode===40&&id==="sasuke")return Object.freeze([cityLineup[0],Object.freeze({id,url:"assets/bgm/sasuke.mp3",rate:1}),cityLineup[2]]);
+    if(mode===40&&["sasuke","lee"].includes(id))return Object.freeze([cityLineup[0],Object.freeze({id,url:id==="lee"?"assets/bgm/naruto.mp3":"assets/bgm/sasuke.mp3",rate:id==="lee"?.7:1}),cityLineup[2]]);
     if(mode===20&&!secondStage&&["sakura","sasuke"].includes(id))return Object.freeze([cityLineup[0],
       Object.freeze({id,url:id==="sakura"?"assets/bgm/naruto.mp3":"assets/bgm/sasuke.mp3",rate:id==="sakura"?.7:1}),villageLineup[2]]);
     return soundLineup();
