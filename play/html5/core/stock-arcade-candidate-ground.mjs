@@ -22,7 +22,7 @@ import {beginArcadeCandidateGroundKo} from "./stock-normal-j-ko.mjs";
 import {drawCandidateRoundActor} from "./stock-arcade-candidate-round-actors.mjs";
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
-import {sampleArcadeForestNeutral,sampleArcadeRooftopNeutral,sampleArcadeWaterfallNeutral,sampleArcadeUchihaNeutral,sampleArcadeHotSpringsNeutral,sampleArcadeFiveKageNeutral,sampleArcadeCandidateNeutral} from "./stock-arcade-candidate-ai.mjs";
+import {sampleArcadeForestNeutral,sampleArcadeRooftopNeutral,sampleArcadeWaterfallNeutral,sampleArcadeUchihaNeutral,sampleArcadeHotSpringsNeutral,sampleArcadeFiveKageNeutral,sampleArcadeMadaraNeutral,sampleArcadeCandidateNeutral} from "./stock-arcade-candidate-ai.mjs";
 import {openArcadeForestStrike,openArcadeCandidateStrike} from "./stock-arcade-candidate-strike.mjs";
 import {beginArcadeForestHurt,beginArcadeCandidateHurt} from "./stock-arcade-candidate-hurt.mjs";
 import {isStockArcadeCandidateFirstStage} from "./stock-arcade-mission.mjs";
@@ -41,11 +41,11 @@ import {findOriginalWalkCell} from "./original-walk-pack.mjs";
 const f=Object.freeze, flat=r=>r?{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top}:null;
 const compact=a=>({id:a.id,x:a.x,y:a.y,frame:a.frame,child:a.child,pose:a.pose,hp:a.hp,qi:a.qi,energy:a.energy,fzqi:a.fzqi,cross:!!a.isCross,hittable:a.isAllowBeHit,facing:a.facing,age:a.age??0,hitGap:a.hitGap,...(a.jumpTrack?{jump:a.jumpTrack.evidence,inAir:a.inAir,grounded:a.grounded}:{}),...(a.active==="guard"?{defenseActive:a.defenseActive,guardHold:a.defenseHold,energyCooldown:a.energyCooldown,vecX:a.vecX,dampingX:a.dampingX}:a.hurt&&a.guardBreakHold!=null?{guardBreakHold:a.guardBreakHold,energyCooldown:a.energyCooldown,vecX:a.vecX,dampingX:a.dampingX}:{})});
 export function createArcadeCandidateGround({resources,receipts,cast,camera,clock,controls,context,getSfxGain,playBuffer,playCandidateBuffer,isCandidateVoiceBusy,koPack,resultPack,winnerArt,effect1,effect2,createFx,rng=Math.random}={}){
- const m=resources?.mission,forest=!!resources?.p2?.stageTwo,rooftop=forest&&m?.index===2,waterfall=forest&&m?.index===3,uchiha=forest&&m?.index===4,hotSprings=forest&&m?.index===5,fiveKage=forest&&m?.index===6,tiered=waterfall||uchiha||hotSprings||fiveKage,e=forest?resources.p2.stageTwo:resources?.p2?.candidate;
+ const m=resources?.mission,forest=!!resources?.p2?.stageTwo,rooftop=forest&&m?.index===2,waterfall=forest&&m?.index===3,uchiha=forest&&m?.index===4,hotSprings=forest&&m?.index===5,fiveKage=forest&&m?.index===6,madara=forest&&m?.index===7,tiered=waterfall||uchiha||hotSprings||fiveKage,e=forest?resources.p2.stageTwo:resources?.p2?.candidate;
  if(!(forest?isOriginalArcadeSecondFighter(e,m?.p2.fighter)&&ownsStockBattleLoadingReceipts(resources,receipts):isStockArcadeCandidateFirstStage(m)&&isOriginalArcadeCandidateEntry(e,m.p2.fighter))||m.aiLevel!==1||tiered&&!isVerifiedOriginalStockAirJumpFx(resources.p1?.arcadeJumpFx)||!e.steps||!effect1||!effect2||typeof createFx!=="function"||
     !koPack?.api||!resultPack?.props||!winnerArt||!controls||!clock||cast?.[0]?.id!=="ichigo"||cast[1]?.id!==e.id)return null;
  const foot=createArcadeFootstepVoice({pack:e.steps,context,getSfxGain,random:rng});if(!foot)return null;
- const make=(a,i)=>({...a,id:a.id,slot:i?"p2":"p1",actorSymbol:STOCK_WALK_PROFILES[a.id].sprite,heavy:a.id==="konan"?1:a.id==="sakura"?2:["killerbee","juggo"].includes(a.id)?5:["gaara","itachi","jiraiya"].includes(a.id)?4:3,x:a.x,y:a.y,renderX:a.x,renderY:a.y,
+ const make=(a,i)=>({...a,id:a.id,slot:i?"p2":"p1",actorSymbol:STOCK_WALK_PROFILES[a.id].sprite,heavy:a.id==="konan"?1:a.id==="sakura"?2:["killerbee","juggo"].includes(a.id)?5:["gaara","itachi","jiraiya","madara"].includes(a.id)?4:3,x:a.x,y:a.y,renderX:a.x,renderY:a.y,
    facing:a.facing,vecX:0,vecY:0,...(tiered?{gravity:4,isApplyG:true,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0}:{}),child:a.child,pose:"idle",active:"move",frame:1,actionState:0,actionLabel:"站立",alive:true,grounded:true,inAir:false,isTouchBottom:forest?a.isTouchBottom:true,
    isTouchSide:false,isAllowBeHit:true,hitGap:0,cachedBodyFrame:1,energy:100,energyMax:100,energyCooldown:0,energyOverLoad:false,qi:0,fzqi:100,defending:false,steel:false,hurtOverride:false,defenseRate:1,flatDefense:0,idleFacingTicks:0,justDefenseFrames:0});
  let [p1,p2]=cast.map(make),battle={mode:20,stage:resources.map.stage,arcadeMission:m,clock,camera,p1,p2,tick:0,outerTick:0,freeze:0,phase:"battle",contacts:[],result:null};
@@ -72,10 +72,10 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
  let tsunate=hotSprings?createArcadeTsunateHost({resources,receipts}):null;
  const tsunateMedia=hotSprings?createArcadeTsunatePresentation(resources.enemyTsunate,{groundU:resources.p1.arcadeGroundU,getSfxGain}):null;
  if(hotSprings&&(!tsunate||!tsunateMedia))return null;
- let obito=fiveKage?createArcadeObitoHost({resources,receipts,clock}):null;
- const obitoMedia=fiveKage?createArcadeObitoPresentation(resources.enemyObito,{getSfxGain,rng}):null;
- if((fiveKage)&&(!obito||!obitoMedia))return null;
- const groundU=tiered?null:createArcadeGroundU(resources.p1?.arcadeGroundU,playBuffer,e,rng,{playVoice:playCandidateBuffer,voiceBusy:isCandidateVoiceBusy,resources,receipts,mission:m});
+ let obito=fiveKage||madara?createArcadeObitoHost({resources,receipts,clock}):null;
+ const obitoMedia=fiveKage||madara?createArcadeObitoPresentation(resources.enemyObito,{getSfxGain,rng}):null;
+ if((fiveKage||madara)&&(!obito||!obitoMedia))return null;
+ const groundU=tiered||madara?null:createArcadeGroundU(resources.p1?.arcadeGroundU,playBuffer,e,rng,{playVoice:playCandidateBuffer,voiceBusy:isCandidateVoiceBusy,resources,receipts,mission:m});
  const contacts=[],steps=[],decisions=[],jumpEvents=[],record=(log,a,n)=>{log.push(f({...a}));if(log.length>n)log.shift();};
  function body(a){if(a.cachedBodyFrame!==a.frame)return null;
    if(a.active==="guard")return isStockArcadeEnemyGuard(a)?e.reactions.bodyArea(a.frame,a.x,a.y,a.facing):flat(stockSecondJWorldRect(readStockGuardBody(a.frame,ICHIGO_GUARD_PROFILE),a));
@@ -87,7 +87,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
    return e.id==="sakura"?e.movement.body(a):e.movement.bodyArea(a.frame,a.x,a.y,a.facing);
  }
  function pushBodies(a,b){
-   const props=a=>({...a,fighterId:a.id,body:body(a),destroyed:false,isCross:!!a.isCross,heavy:a.id==="konan"?1:a.id==="sakura"?2:["killerbee","juggo"].includes(a.id)?5:["gaara","itachi","jiraiya"].includes(a.id)?4:3,speedPlus:.5});
+   const props=a=>({...a,fighterId:a.id,body:body(a),destroyed:false,isCross:!!a.isCross,heavy:a.id==="konan"?1:a.id==="sakura"?2:["killerbee","juggo"].includes(a.id)?5:["gaara","itachi","jiraiya","madara"].includes(a.id)?4:3,speedPlus:.5});
    const v=(forest?resolveStockForestBodyPush:resolveStockVillageBodyPush)(props(a),props(b),{renderHit:true,gameSpeedPlus:.5},e);
    return v?{p1:{...a,x:v.xA},p2:{...b,x:v.xB}}:{p1:a,p2:b};
  }
@@ -104,8 +104,8 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      const v=stepTsunateAssistVictim(a,t);if(!v){reason="tsunate-assist-victim";return a;}return v;
    }
    if(hotSprings&&a.slot==="p1"&&a.zhao3HurtResume&&t.animation)a={...a,zhao3HurtResume:false,canBeHit:true,isAllowBeHit:true};
-   if((fiveKage)&&a.slot==="p1"&&a.active==="obito-hurt"){const v=stepObitoAssistVictim(a,t);if(!v){reason="obito-assist-victim";return a;}return v;}
-   if((fiveKage)&&a.slot==="p1"&&a.obitoResume&&t.animation)a={...a,obitoResume:false,canBeHit:true,isAllowBeHit:true};
+   if((fiveKage||madara)&&a.slot==="p1"&&a.active==="obito-hurt"){const v=stepObitoAssistVictim(a,t);if(!v){reason="obito-assist-victim";return a;}return v;}
+   if((fiveKage||madara)&&a.slot==="p1"&&a.obitoResume&&t.animation)a={...a,obitoResume:false,canBeHit:true,isAllowBeHit:true};
    const i=a.slot==="p2"?2:1;let key=t.actionEnabled===false?{}:i===1?h:command;
    const constrained=resolveStagePosition(a,{stage:battle.stage,camera:{zoom:t.camera.zoom,autoZoomMin:1,screenRect:t.camera.targetRect}});
    const vx=a.vec2X??0,fixed={...constrained,...(tiered?{grounded:!constrained.inAir,platformProbeX:constrained.x,platformProbeFloor:constrained.platformContact,...(!constrained.inAir?{gravity:4}:{})}:{}),x:constrained.x+vx*.5,vec2X:Math.sign(vx)*Math.max(0,Math.abs(vx)-.9)};
@@ -217,7 +217,7 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
      if(anim)v=stepStockGuardEnergyAnimation(v);
    }
    if(i===2&&anim&&t.actionEnabled!==false){
-     const next=(fiveKage?sampleArcadeFiveKageNeutral:hotSprings?sampleArcadeHotSpringsNeutral:uchiha?sampleArcadeUchihaNeutral:waterfall?sampleArcadeWaterfallNeutral:rooftop?sampleArcadeRooftopNeutral:forest?sampleArcadeForestNeutral:sampleArcadeCandidateNeutral)({map:resources.map,level:m.aiLevel,cpu:v,target:other,moveFrame,otherTargets:groundU?.targets()??0,defenseWasHeld:defense,rng});
+     const next=(madara?sampleArcadeMadaraNeutral:fiveKage?sampleArcadeFiveKageNeutral:hotSprings?sampleArcadeHotSpringsNeutral:uchiha?sampleArcadeUchihaNeutral:waterfall?sampleArcadeWaterfallNeutral:rooftop?sampleArcadeRooftopNeutral:forest?sampleArcadeForestNeutral:sampleArcadeCandidateNeutral)({map:resources.map,level:m.aiLevel,cpu:v,target:other,moveFrame,otherTargets:groundU?.targets()??0,defenseWasHeld:defense,rng});
      if(next){command=next;moveFrame=next.nextMoveFrame;defense=next.defense;const assist=next.draws.find(d=>d.key==="assist").roll;if(shikamaru)shikamaru.sample(other,assist);if(suigetsu)suigetsu.sample(other,assist);if(itachiAssist)itachiAssist.sample(other,assist);if(tsunate)tsunate.sample(other,assist);if(obito)obito.sample(other,assist);record(decisions,{wall:t.outerTick,action:next.action,rolls:next.draws.length},24);}
      else{reason="ai-cohort";}
    }
@@ -348,5 +348,5 @@ export function createArcadeCandidateGround({resources,receipts,cast,camera,cloc
  draw(ctx){dash?.drawShadows(ctx);for(const [i,a] of [battle.p1,battle.p2].entries()){ctx.save();if(i===0&&obitoMedia?.tintActive(a))ctx.filter="brightness(0)";const drawn=drawActor(ctx,result?result.drawable(a,i,v=>v):a);ctx.restore();if(!drawn)throw Error("Candidate frame unavailable");}if(shikamaru)shikamaruMedia.draw(ctx,shikamaru.read().state);if(suigetsu)suigetsuMedia.draw(ctx,suigetsu.read().state);if(itachiAssist)itachiAssistMedia.draw(ctx,itachiAssist.read().state);if(tsunate)tsunateMedia.draw(ctx,tsunate.read().state);if(obito)obitoMedia.draw(ctx,obito.read().state);jumpFx?.draw(ctx);groundU?.drawShots(ctx);groundU?.drawEffects(ctx);guard?.drawFx(ctx);enemyGuard?.drawFx(ctx);dash?.drawDust(ctx);for(const a of fx)a.draw(ctx);ko?.drawWorld(ctx);},
  shakeY:()=>((obitoMedia?.shiftY()??0)+(tsunateMedia?.shiftY()??0)+(itachiAssistMedia?.shiftY()??0)+(suigetsuMedia?.shiftY()??0)+(groundU?.shakeY()??0)+(ko?.witness()?.source==="arcade-getsuga-fatal"?ko.shiftY():0)),shakeX:()=>((guard?.shiftX()??0)+(ko?.witness()?.source==="arcade-getsuga-fatal"?ko.shiftX():0)),beforeHud(ctx){if(shikamaru)shikamaruMedia.drawShines(ctx,shikamaru.read().state);suigetsuMedia?.drawShines(ctx);if(itachiAssist)itachiAssistMedia.drawShines(ctx,itachiAssist.read().state);tsunateMedia?.shine(ctx);obitoMedia?.shine(ctx);groundU?.drawShine(ctx);ko?.drawShine(ctx);result?.paintCards();},afterHud(ctx){ko?.drawCard(ctx);result?.paintWinMarks();},overlay:()=>result?.paintOverlay(),
  unlock(event){shikamaruMedia?.unlock(event);suigetsuMedia?.unlock(event);itachiAssistMedia?.unlock(event);tsunateMedia?.unlock?.(event);obitoMedia?.unlock?.(event);},read:()=>f({id:e.id,tick:battle.outerTick,round:clock.snapshot().round,phase:battle.phase,settle:result?.read()??null,score,reason,p1:compact(battle.p1),p2:compact(battle.p2),time:clock.snapshot().displayTime,
-   shikamaru:shikamaru?.read()??null,...(waterfall?{suigetsu:suigetsu?.read(),suigetsuEffects:suigetsuMedia?.witness()}:{}),...(uchiha?{itachiAssist:itachiAssist?.read()}:{}),...(hotSprings?{tsunate:tsunate?.read()}:{}),...(fiveKage?{obito:obito?.read()}:{}),...(tiered?{jumpFx:jumpFx.read(),jumpEvents:[...jumpEvents],jump:[battle.p1.jumpTrack?.evidence??null,battle.p2.jumpTrack?.evidence??null]}:{}),guard:guard?.read()??null,enemyGuard:enemyGuard?.read()??null,groundU:groundU?.read()??null,dash:dash?.read()??null,contacts:[...contacts],steps:[...steps],decisions:[...decisions],effects:fx.map(x=>x.witness()),freeze:battle.freeze}),reason:()=>reason,dispose(){closed=true;jumpFx?.clear();shikamaru?.dispose();shikamaruMedia?.dispose();suigetsu?.dispose();suigetsuMedia?.dispose();itachiAssist?.dispose();itachiAssistMedia?.dispose();tsunate?.dispose();tsunateMedia?.dispose();obito?.dispose();obitoMedia?.dispose();foot.dispose();ko?.reset();koPack.audio.destroy();resultPack.dispose();}});
+   shikamaru:shikamaru?.read()??null,...(waterfall?{suigetsu:suigetsu?.read(),suigetsuEffects:suigetsuMedia?.witness()}:{}),...(uchiha?{itachiAssist:itachiAssist?.read()}:{}),...(hotSprings?{tsunate:tsunate?.read()}:{}),...(fiveKage||madara?{obito:obito?.read()}:{}),...(tiered?{jumpFx:jumpFx.read(),jumpEvents:[...jumpEvents],jump:[battle.p1.jumpTrack?.evidence??null,battle.p2.jumpTrack?.evidence??null]}:{}),guard:guard?.read()??null,enemyGuard:enemyGuard?.read()??null,groundU:groundU?.read()??null,dash:dash?.read()??null,contacts:[...contacts],steps:[...steps],decisions:[...decisions],effects:fx.map(x=>x.witness()),freeze:battle.freeze}),reason:()=>reason,dispose(){closed=true;jumpFx?.clear();shikamaru?.dispose();shikamaruMedia?.dispose();suigetsu?.dispose();suigetsuMedia?.dispose();itachiAssist?.dispose();itachiAssistMedia?.dispose();tsunate?.dispose();tsunateMedia?.dispose();obito?.dispose();obitoMedia?.dispose();foot.dispose();ko?.reset();koPack.audio.destroy();resultPack.dispose();}});
 }

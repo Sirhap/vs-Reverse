@@ -46,6 +46,7 @@ try{
  if(process.env.BVN_UCHIHA_TRIAL||process.env.BVN_WATERFALL_TRIAL==="series")await c.addInitScript(()=>{const prev=Math.random;Math.random=()=>Error().stack.includes("sampleArcadeUchihaNeutral")?.95:prev();});
  if(process.env.BVN_HOT_SPRINGS_TRIAL||process.env.BVN_UCHIHA_TRIAL==="series")await c.addInitScript(()=>{const prev=Math.random;Math.random=()=>Error().stack.includes("sampleArcadeHotSpringsNeutral")?.95:prev();});
  if(process.env.BVN_FIVE_KAGE_TRIAL||process.env.BVN_HOT_SPRINGS_TRIAL==="series")await c.addInitScript(()=>{const prev=Math.random;Math.random=()=>Error().stack.includes("sampleArcadeFiveKageNeutral")?.95:prev();});
+ if(process.env.BVN_MADARA_TRIAL)await c.addInitScript(()=>{const prev=Math.random;Math.random=()=>Error().stack.includes("sampleArcadeMadaraNeutral")?.95:prev();});
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,a:window.bvnStockArcadeEvidence,s:window.bvnCharacterSelectEvidence,notice:document.querySelector("#asset-status").textContent}));
  async function wait(f,why){for(let i=0;i<1000;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(f(w))return w;await p.clock.runFor(20);await sleep(3);}const w=await read();throw Error(why+" "+JSON.stringify({t:w.t?.phase,a:w.a,s:w.s?.phase,notice:w.notice}));}
  const tap=async(x,y)=>{const r=await p.locator("#duel").boundingBox();await p.touchscreen.tap(r.x+x*r.width/800,r.y+y*r.height/600);};const mid=z=>tap(z.x+z.width/2,z.y+z.height/2);
@@ -168,7 +169,8 @@ try{
   if(trial==="series"){
     assert.equal(w.a.phase,"winner");assert.deepEqual([w.a.series.winner,w.a.series.p1Wins],[1,2]);assert.equal(w.a.series.cause,"ko");assert(frames.has(defs[4]));assert.deepEqual([...new Set(g.contacts.map(h=>h.round))],[1,2]);
     await wait(r=>r.a.winner?.frame===92,"Water Shadow victory F92");await tap(398,550);
-    {
+    if(process.env.BVN_MADARA_TRIAL)await madara(g.score);
+    else{
      const next=await wait(r=>r.a.phase==="next-stage-boundary","source eighth-stage boundary");
      assert.equal(next.a.mission.index,7);assert.equal(next.a.mission.map,"senlin");assert.equal(next.a.mission.p2.assister,"obito");assert.deepEqual(next.a.mission.enemyPool,["madara"]);assert.equal(next.a.winner.loading.completed,0);assert.equal(next.a.winner.loading.reason,"arcade-eighth-stage-not-ported");
      console.log(JSON.stringify({fiveKageWin:w.a.series,score:g.score,nextStage:next.a.mission,loading:next.a.winner.loading}));
@@ -177,6 +179,45 @@ try{
     assert(g.contacts.length>=2&&g.contacts.every(h=>h.attacker==="p1"&&[131,132].includes(h.frame)));assert.equal(g.p2.hp,500-g.contacts.length*40);assert([...frames].some(f=>f>=defs[3]&&f<=defs[3]+7));
   }
   if(process.env.BVN_FIVE_KAGE_SHOT)await p.screenshot({path:process.env.BVN_FIVE_KAGE_SHOT});
+ }
+ async function madara(score){
+  let w=await wait(r=>["madara-active","madara-combat-boundary","eighth-round-open-boundary","next-stage-boundary"].includes(r.a.phase),"real final Madara opening");
+  const a=w.a,s=await p.evaluate(()=>window.bvnStockMadaraIntro),m=a.mission;
+  assert.equal(a.phase,"madara-active",JSON.stringify(a));assert.equal(m.index,7);assert.equal(m.score,score+4000);
+  assert.deepEqual([m.map,m.p2.fighter,m.p2.assister],["senlin","madara","obito"]);assert.deepEqual(m.enemyPool,["madara"]);
+  assert.deepEqual(a.winner.loading.panels,["ichigo","kon","madara","obito"]);assert.equal(a.winner.loading.completed,6);assert.equal(a.loaded.floorCount,3);
+  assert(s.hud&&s.opening&&s.finished&&s.playable);assert.deepEqual([s.id,s.map,s.index,s.attackRate,s.hpRate],["madara","senlin",7,1,1]);
+  assert.deepEqual(s.cast.map(v=>[v.x,v.y,v.hp]),[[528.1,315.05,500],[791.1,315.05,500]]);
+  assert.deepEqual(s.events.filter(e=>e.type==="actor-intro").map(e=>[e.id,e.startFrame,e.idleFrame]),[["ichigo",861,922],["madara",1020,1095]]);
+  assert.deepEqual(s.events.filter(e=>e.type==="intro-sound").map(e=>[e.id,e.frame]),[["ichigo",871],["madara",1022]]);
+  const trial=process.env.BVN_MADARA_TRIAL??"intro",readGround=()=>p.evaluate(()=>window.bvnStockMadaraIntro.ground);
+  if(trial==="intro"){console.log(JSON.stringify({madaraOpening:s.events,loading:a.winner.loading}));return;}
+  let hold=false,direction=null,g,shot=false;const assistRounds=new Set(),frames=new Set();
+  async function walk(next){if(direction===next)return;if(direction)await p.keyboard.up(direction);direction=next;if(direction)await p.keyboard.down(direction);}
+  async function attack(next){if(hold===next)return;hold=next;await p.keyboard[next?"down":"up"]("j");}
+  for(let k=0;k<6000;k++){
+   w=await read();g=await readGround();frames.add(g.p2.frame);
+   if(g.reason)throw Error("Madara final boundary "+JSON.stringify({reason:g.reason,p1:g.p1,p2:g.p2,ai:g.decisions,contacts:g.contacts}));
+   if(g.obito?.decision){assert.equal(g.obito.decision.assist,false);assert.equal(g.p2.fzqi,100);assert.equal(g.obito.state.actor,null);assistRounds.add(g.round);}
+   if(!shot&&g.contacts.length&&process.env.BVN_MADARA_BATTLE_SHOT){shot=true;await p.screenshot({path:process.env.BVN_MADARA_BATTLE_SHOT});}
+   if(trial==="series"&&w.a.phase==="congratulations-asset-boundary")break;
+   if(trial!=="series"&&g.contacts.length>=2&&g.p1.pose!=="attack"&&g.p2.pose!=="hurt")break;
+   const dx=g.p2.x-g.p1.x,ready=g.phase==="battle",hasHit=g.contacts.some(h=>h.round===g.round);
+   const moving=ready&&hasHit&&Math.abs(dx)>45&&g.p1.pose!=="attack";
+   await walk(moving?(dx>0?"d":"a"):null);
+   await attack(ready&&!moving&&g.p1.pose==="idle"&&g.p2.pose==="idle"&&Math.abs(dx)<=45&&g.p1.facing===(dx>=0?1:-1));
+   await p.clock.runFor(ready?34:166);
+  }
+  await walk(null);await attack(false);assert(assistRounds.has(1));
+  console.log(JSON.stringify({madaraFinal:true,trial,score:g.score,hits:g.contacts,frames:[...frames],assistRounds:[...assistRounds],decision:g.obito?.decision,...(trial==="series"?{receipt:w.a.series}:{})}));
+  if(trial==="series"){
+    assert.equal(w.a.phase,"congratulations-asset-boundary");assert.deepEqual([w.a.series.winner,w.a.series.p1Wins],[1,2]);assert.equal(w.a.series.cause,"ko");assert(frames.has(972));assert.deepEqual([...new Set(g.contacts.map(h=>h.round))],[1,2]);
+    assert.equal(w.a.mission.index,7);assert.equal(w.a.mission.score,g.score);assert(w.notice.includes(String(g.score)));assert(w.notice.includes("尚未恢复"));
+    console.log(JSON.stringify({madaraWin:w.a.series,finalScore:g.score,sourceCompletion:w.a.phase,notice:w.notice}));
+  }else{
+    assert(g.contacts.length>=2&&g.contacts.every(h=>h.attacker==="p1"&&[131,132].includes(h.frame)));assert.equal(g.p2.hp,500-g.contacts.length*40);assert([...frames].some(f=>f>=935&&f<=942));
+  }
+  if(process.env.BVN_MADARA_SHOT)await p.screenshot({path:process.env.BVN_MADARA_SHOT});
  }
  async function waterfall(score){
   let w=await wait(r=>["waterfall-active","waterfall-combat-boundary","fourth-round-open-boundary","next-stage-boundary"].includes(r.a.phase),"real fourth waterfall opening");

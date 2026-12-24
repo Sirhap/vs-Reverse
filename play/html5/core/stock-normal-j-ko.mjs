@@ -26,6 +26,7 @@ const fighters = Object.freeze({
 });
 // The outer F2 actors are independent; numbers refer to their own SWF namespace.
 const candidateFighters = Object.freeze({
+  madara:profile({actorSymbol:906,heavy:4,hurt:935,hurtShape:Object.freeze([762,762,764,764,766,766,764,764]),bounce:963,bounceShape:775,down:972,downShape:777,deathVoiceId:3,win:{first:1114,stop:1148}}),
   pain:profile({actorSymbol:622,heavy:3,hurt:1151,hurtShape:Object.freeze([596,596,597,597,598,598,598,598]),bounce:1179,bounceShape:606,down:1188,downShape:607,deathVoiceId:1,win:{first:1323,stop:1345}}),
   konan:profile({actorSymbol:561,heavy:1,hurt:946,hurtShape:Object.freeze([506,506,508,508,510,510,510,510]),bounce:974,bounceShape:515,down:983,downShape:517,deathVoiceId:1,win:{first:1117,stop:1186}}),
   naruto_xianren:profile({actorSymbol:539,heavy:3,hurt:1091,hurtShape:Object.freeze([482,482,484,484,486,486,486,486]),bounce:1119,bounceShape:499,down:1128,downShape:501,deathVoiceId:null,win:{first:1241,stop:1276}}),

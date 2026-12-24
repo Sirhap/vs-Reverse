@@ -13,9 +13,9 @@ export async function verifyFinalRivalCpuCounter({resources,receipts,load,canvas
  fxApi.loadOriginalGroundKoFx(),cardApi.loadOriginalGroundKoArt()]);
  const map=resources.map,stage=map.stage,id=resources.p2.stageTwo.id;
  const ac=new AudioContext(),sounds=[],sources=new Set(),play=b=>{ok(b instanceof AudioBuffer,"original cue");sounds.push(b.length);const n=ac.createBufferSource();n.buffer=b;n.connect(ac.destination);sources.add(n);n.start();};
- const floor=null;
+ const floor=id==="madara"?stage.floors[1]:null;
  const actor=(id,x,facing)=>({id,x,y:floor?.y??stage.playerBottom,facing,child:3,hp:500,hpMax:500,attackRate:1,isFighter:true,isTouchBottom:!floor,platformContact:floor});
- const cast=[actor("ichigo",520,1),actor(id,id==="konan"?555:541,-1)],defs={pain:{first:169,contact:[172,173],power:30,type:1,sound:8064},konan:{first:161,contact:[163,164,165],power:20,type:2,sound:5088}}[id];
+ const cast=[actor("ichigo",520,1),actor(id,id==="konan"?555:541,-1)],defs={pain:{first:169,contact:[172,173],power:30,type:1,sound:8064},konan:{first:161,contact:[163,164,165],power:20,type:2,sound:5088},madara:{first:115,contact:[117,118],power:30,type:2,sound:8064}}[id];
  const camera=cameraApi.stepBattleCamera(cameraApi.createBattleCamera({stageWidth:stage.stageWidth,stageHeight:stage.stageHeight,mapBottom:stage.bottom,playerBottom:stage.playerBottom}),...cast);
  const clock=clockApi.createBattleClock({fightTime:60});let host=null;
  const rng=()=>host?.read().contacts.length<2&&["idle","walk"].includes(host.read().p2.pose)?.04:.95;
@@ -28,7 +28,7 @@ export async function verifyFinalRivalCpuCounter({resources,receipts,load,canvas
   host.step({}, {animation:n%2===0});const g=host.read();frames.add(g.p2.frame);
   if(g.reason)throw Error("final rival source runtime boundary "+JSON.stringify(g));
   if(g.p2.pose==="recover"&&!recovery.has(g.p2.frame)){
-   recovery.add(g.p2.frame);ctx.clearRect(0,0,800,600);host.draw(ctx);pixels.push(ctx.getImageData(430,455,220,115).data.some((v,i)=>i%4===3&&v));
+   recovery.add(g.p2.frame);ctx.clearRect(0,0,800,600);host.draw(ctx);pixels.push(ctx.getImageData(430,id==="madara"?220:455,220,115).data.some((v,i)=>i%4===3&&v));
   }
   if(g.contacts.length>=2&&g.p1.pose==="idle"&&g.p2.pose==="idle"){records.push(...g.contacts);break;}
  }
@@ -36,7 +36,7 @@ export async function verifyFinalRivalCpuCounter({resources,receipts,load,canvas
  ok(records.length===2&&records.every(h=>h.attacker==="p2"&&defs.contact.includes(h.frame)&&h.hitType===defs.type)&&g.p1.hp===500-defs.power*2&&g.p2.hp===500,"two source CPU hits "+JSON.stringify(g));
  ok(g.obito.decision.assist===false&&g.p2.fzqi===100&&frames.has(defs.first)&&sounds.filter(n=>n===defs.sound).length>=2,"real source CPU/PCM");
  if(defs.recovery)ok(defs.recovery.every(f=>recovery.has(f))&&pixels.every(Boolean),"source Sage recovery frames, not stand/blank");
- ctx.clearRect(0,0,800,600);host.draw(ctx);ok(ctx.getImageData(430,455,220,115).data.some((v,i)=>i%4===3&&v),"real source actor draw");
+ ctx.clearRect(0,0,800,600);host.draw(ctx);ok(ctx.getImageData(430,id==="madara"?220:455,220,115).data.some((v,i)=>i%4===3&&v),"real source actor draw");
  host.dispose();for(const source of sources)try{source.stop();}catch{};void ac.close();
  return {counter:id,contacts:records,frames:[...frames],recovery:[...recovery],pixels,sounds,hp:g.p1.hp,assist:g.obito.decision};
 }
