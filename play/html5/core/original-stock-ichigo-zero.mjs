@@ -1,0 +1,73 @@
+// Strictly the supplied ichigo_zero F2 #270; not normal #642, inner hollow
+// #729, or the F4 bankai #1055. The authored stock victory portrait is shared
+// by fighter.xml, not a substitute for the distinct normal display actor.
+import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
+const pins=Object.freeze({motion:"dae611ce32d94da6a387a420a607f81243e3adc4bf2757d1640bad4a3572d83d",
+ dash:"bdf8b308d42eec33e6383d820e2db520aefe0100c506f82fc1e9040f807e3a41",
+ j1:"77fb4e0471618e231232553d85c3bd4bba0fd5f9899a420018ed709f786e69dc",
+ encounter:"2f08e437c1b5510980745c90885a82b2ba1115ae7b331f3f00a7b9abbdc81074"});
+const own=new WeakMap(),F=Object.freeze;
+export const ICHIGO_ZERO_SOURCE=F({id:"ichigo_zero",actor:270,outerFrame:2,speed:7,jumpPower:15,heavy:3,bgm:F({id:"ichigo_zero",url:"assets/bgm/ichigo.mp3",rate:1}),
+ idleChildren:12,walk:F({first:10,last:25,loop:26,footsteps:F([12,20])}),
+ jump:F({windup:48,launch:53,midair:58,fall:63,land:68,idle:73}),dash:F({start:28,launch:29,brake:38,idle:43,multiplier:2.5,shadow:F([-200,-200,-200])}),
+ opening:F({start:687,idle:730}),hurt:F({guard:580,guardRecover:586,first:604,fly:617,flyChildren:10,land:622,bounce:632,down:641,getup:650,idle:658}),
+ breakfall:F({start:667,idle:678}),win:F({start:767,stop:789}),lose:F({start:797,stop:817})});
+const transform=(ctx,[a,b,c,d,x,y])=>ctx.transform(a/65536,b/65536,c/65536,d/65536,x/20,y/20);
+const point=([a,b,c,d,x,y],u,v)=>[(a*u+c*v)/65536+x/20,(b*u+d*v)/65536+y/20];
+const valid=(x,y,d)=>Number.isFinite(x)&&Number.isFinite(y)&&[1,-1].includes(d);
+async function load(group,{signal}={}){
+ const dir=new URL("../assets/stock-ichigo-zero-"+group+"/",import.meta.url),images=new Map(),sounds=new Map();
+ const close=()=>{for(const i of images.values())i.close();images.clear();sounds.clear();};
+ const bytes=async(path,type,max,pin)=>{
+  const raw=await readWinnerAssetBytes(new URL(path,dir),type,max,{signal});
+  if(await winnerDigest(raw)!==pin)throw Error("Zero form digest");return raw;
+ };
+ try{
+  const m=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await bytes("manifest.json","application/json",32768,pins[group])));
+  if(m.schema!=="ichigo-zero-"+group+"/v1"||m.actor!==270||m.source!=="1da57adae151a84a3f3bfc839c4944a5e1f02e505e0c61b480076ce9a1bfb0e9"||
+   m.outer.join()!=="65536,0,0,65536,20,-479")throw Error("Wrong Ichigo form");
+  for(const [key,p] of Object.entries({actor:m.atlas,...m.faces})){
+   const im=await createImageBitmap(new Blob([await bytes(p.path,"image/png",65536,p.sha256)],{type:"image/png"}));images.set(key,im);
+   if(im.width!==p.width||im.height!==p.height)throw Error("Zero image dimensions");
+  }
+  for(const [f,p] of Object.entries(m.audio)){
+   const raw=await bytes(p.path,"audio/wav",44+2*p.count,p.sha256);
+   const pcm=await new OfflineAudioContext(1,1,p.hz).decodeAudioData(raw.buffer);
+   if(pcm.sampleRate!==p.hz||pcm.numberOfChannels!==1||pcm.length!==p.count)throw Error("Zero original PCM");
+   const key=f.startsWith("voice-")?f:Number(f);
+   if(p.envelope){
+    const b=new AudioBuffer({numberOfChannels:2,sampleRate:p.hz,length:p.out44===undefined?p.count:p.out44*p.hz/44100});
+    p.envelope.forEach((level,i)=>{const out=b.getChannelData(i),data=pcm.getChannelData(0);for(let n=0;n<out.length;n++)out[n]=data[n]*level/32768;});sounds.set(key,b);
+   }else sounds.set(key,pcm);
+  }
+  signal?.throwIfAborted();
+  const row=f=>own.has(pack)&&Number.isInteger(f)?m.rows[f]??null:null;
+  function box(i,f,x,y,d){
+   const mark=row(f)?.[i];if(!mark||!valid(x,y,d))return null;
+   const corners=[[0,0],[1319/20,0],[0,810/20],[1319/20,810/20]].map(p=>point(m.outer,...point(mark,...p)));
+   const xx=corners.map(p=>x+d*p[0]),yy=corners.map(p=>y+p[1]);
+   return {x:Math.min(...xx),y:Math.min(...yy),width:Math.max(...xx)-Math.min(...xx),height:Math.max(...yy)-Math.min(...yy)};
+  }
+  const pack=F({face:r=>own.has(pack)&&Object.hasOwn(m.faces,r)?images.get(r)??null:null,sound:f=>own.has(pack)&&Number.isInteger(f)?sounds.get(f)??null:null,
+   voice(role,{busy=false,rate=1,random=Math.random}={}){
+    if(!own.has(pack)||!m.voiceRoles||busy||!Object.hasOwn(m.voiceRoles,role)||!Number.isFinite(rate)||rate<0||rate>1||typeof random!=="function")return null;
+    const chance=random(),choices=m.voiceRoles[role];if(!Number.isFinite(chance)||chance<0||chance>=1||chance>rate)return null;
+    const pick=choices.length===1?0:random();return Number.isFinite(pick)&&pick>=0&&pick<1?sounds.get(choices[Math.floor(pick*choices.length)])??null:null;
+   },
+   bodyArea:(f,x,y,d)=>box(1,f,x,y,d),attackArea:(f,x,y,d)=>box(2,f,x,y,d),
+   draw(ctx,f,x,y,d,childTick=0){
+    const layers=row(f)?.[0],image=images.get("actor");if(!layers||!image||!valid(x,y,d)||!Number.isSafeInteger(childTick)||childTick<0)return false;
+    ctx.save();try{ctx.translate(x,y);ctx.scale(d,1);transform(ctx,m.outer);
+     for(const [sym,mat] of layers){
+      const bank=m.children[sym],[leaf,child]=bank[childTick%bank.length],[sx,sy,w,h,l,t]=m.cells[leaf];
+      ctx.save();try{transform(ctx,mat);transform(ctx,child);ctx.drawImage(image,sx,sy,w,h,l,t,w,h);}finally{ctx.restore();}
+     }
+    }finally{ctx.restore();}return true;
+   },dispose(){if(own.delete(pack))close();}
+  });own.set(pack,group);return pack;
+ }catch{close();return null;}
+}
+export const loadOriginalIchigoZeroMotion=o=>load("motion",o),isOriginalIchigoZeroMotion=p=>own.get(p)==="motion";
+export const loadOriginalIchigoZeroDash=o=>load("dash",o),isOriginalIchigoZeroDash=p=>own.get(p)==="dash";
+export const loadOriginalIchigoZeroFirstJ=o=>load("j1",o),isOriginalIchigoZeroFirstJ=p=>own.get(p)==="j1";
+export const loadOriginalIchigoZeroEncounter=o=>load("encounter",o),isOriginalIchigoZeroEncounter=p=>own.get(p)==="encounter";
