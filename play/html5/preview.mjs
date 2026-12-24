@@ -923,11 +923,28 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
     }
     let sharedMatchReady;
     let selector,chrome,contents,mapSkins,maps,assistants,assist,map,selectionAudio;
-    let loading,training,preparedReturnAudio,preparedCpu,board,confirmedCpu=false,pendingCpu=null,cpuAudioContext=null;
+    let loading,training,preparedReturnAudio,preparedCpu,board,confirmedCpu=false,pendingCpu=null,pendingArcade=null,cpuAudioContext=null;
     function cancelCpuEntry(){
       pendingCpu=null;confirmedCpu=false;
       if(cpuAudioContext){void cpuAudioContext.close().catch(()=>{});cpuAudioContext=null;}
       if(status.textContent===CPU_PREPARING_NOTICE){delete status.dataset.cpuNotice;status.hidden=true;}
+    }
+    const ARCADE_PREPARING_NOTICE="正在准备闯关原版素材；完成后自动进入。";
+    const ARCADE_UNAVAILABLE_NOTICE="闯关原版教程、选人或登场素材未通过校验，未进入游戏。";
+    function enterArcade(onBuiltBeforeAudio){
+      if(!preparedCpu?.arcadeIntro||board||sceneLifecycle.signal.aborted)return false;
+      board=arcade?.open({titleAudio,selectionAudio,selector,chrome,contents,assist,maps,onBuiltBeforeAudio});
+      if(board){delete status.dataset.cpuNotice;status.hidden=true;}return !!board;
+    }
+    function resumeArcadeEntry(){
+      if(!pendingArcade||preparingCpu||arcade?.loading||board||sceneLifecycle.signal.aborted)return;
+      const open=pendingArcade;pendingArcade=null;
+      try{if(enterArcade(open))return;}catch(error){console.error("Arcade selector did not open",error);}
+      showCpuNotice(ARCADE_UNAVAILABLE_NOTICE);
+    }
+    function cancelArcadeEntry(){
+      pendingArcade=null;
+      if(status.textContent===ARCADE_PREPARING_NOTICE){delete status.dataset.cpuNotice;status.hidden=true;}
     }
     function enterCpu(onBuiltBeforeAudio){
       if(!preparedCpu||board||sceneLifecycle.signal.aborted)return false;
@@ -963,7 +980,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
       getMusicGain:()=>homePrefs.read().bgmVolume,getSfxGain:()=>homePrefs.read().soundVolume,
       returnLogo(){board?.dispose();dispose();void preview({returningToLogo:true}).catch(notReady);},
     }):null;
-    const dispose=()=>{sceneLifecycle.abort();arcade?.dispose();localLane?.dispose();cancelCpuEntry();preparedReturnAudio?.destroy();preparedCpu?.dispose();selectionAudio?.destroy();
+    const dispose=()=>{sceneLifecycle.abort();arcade?.dispose();localLane?.dispose();cancelCpuEntry();cancelArcadeEntry();preparedReturnAudio?.destroy();preparedCpu?.dispose();selectionAudio?.destroy();
       training?.dispose();loading?.dispose();for(const p of [pack,chrome,contents,mapSkins,maps,assistants,cold])p?.dispose?.();};
     async function prepareSelection(){
       const [selectChrome,selectorApi,assistMedia,assistState,selectPaint,mapChrome,mapMedia,mapState,mapPaint]=await Promise.all([
@@ -1139,7 +1156,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
       const finishCpuPreparation=route=>{
         preparingCpu=false;
         if(sceneLifecycle.signal.aborted){route?.dispose();dispose();return;}
-        preparedCpu=route;
+        preparedCpu=route;resumeArcadeEntry();
         if(!pendingCpu)return;
         const open=pendingCpu;pendingCpu=null;
         try{if(route&&enterCpu(open))return;}catch(error){console.error("CPU selector did not open",error);}
@@ -1176,12 +1193,12 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
       unlockNext(){
         if(!defaultEntry){void selectionAudio.unlock();void loading?.audio.unlock();void training?.unlock();}
       },
-      onMenuNavigation(){cancelCpuEntry();localLane?.cancel();
+      onMenuNavigation(){cancelCpuEntry();cancelArcadeEntry();localLane?.cancel();
         if(status.textContent===LOCAL_PREPARING_NOTICE||status.textContent===LOCAL_UNAVAILABLE_NOTICE){delete status.dataset.cpuNotice;status.hidden=true;}
       },
       unlockMode(requestedMode){
         if(!defaultEntry)return;
-        if(requestedMode===20){arcade?.prepare();void selectionAudio?.unlock();return;}
+        if(requestedMode===20){void arcade?.prepare().then(resumeArcadeEntry);void selectionAudio?.unlock();return;}
         if(requestedMode===21){localLane?.confirm();return;}
         if(requestedMode===22){
           confirmedCpu=true;
@@ -1201,7 +1218,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
         }
       },
       onOpenFailure({requestedMode,error}){
-        if(requestedMode===20){showCpuNotice(arcade?.loading?"正在准备闯关教程，请稍后再选一次。":"闯关教程或选人素材未就绪，未进入游戏。");return;}
+        if(requestedMode===20){showCpuNotice(pendingArcade?ARCADE_PREPARING_NOTICE:ARCADE_UNAVAILABLE_NOTICE);return;}
         if(requestedMode===22){
           if(!pendingCpu)cancelCpuEntry();
           showCpuNotice(pendingCpu?CPU_PREPARING_NOTICE:CPU_UNAVAILABLE_NOTICE);
@@ -1212,8 +1229,8 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
       openCpu({requestedMode,onBuiltBeforeAudio}){
         if(board)return false;
         if(requestedMode===20){
-          board=arcade?.open({titleAudio,selectionAudio,selector,chrome,contents,assist,maps,onBuiltBeforeAudio});
-          if(board){delete status.dataset.cpuNotice;status.hidden=true;}return !!board;
+          if(preparingCpu||arcade?.loading){pendingArcade=onBuiltBeforeAudio;return false;}
+          return enterArcade(onBuiltBeforeAudio);
         }
         if(requestedMode===21)return localLane?.open(onBuiltBeforeAudio)??false;
         if(requestedMode===22){

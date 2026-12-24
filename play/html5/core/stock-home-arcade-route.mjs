@@ -15,13 +15,17 @@ import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
 export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,returnLogo,getBattle,getMusicGain,getSfxGain}){
   let pending=null,prepared=null,closed=false,loading=null,loadingPending=null;
   function prepare(){
-    if(prepared||pending||closed)return;
+    if(closed)return Promise.resolve(false);
+    if(prepared)return Promise.resolve(true);
+    if(pending)return pending;
     if(!loading&&!loadingPending)loadingPending=import("./original-training-loading-boundary.mjs").then(m=>m.loadOriginalTrainingLoadingBoundary(ctx,{arcade:true})).then(l=>{
       if(closed)l?.dispose();else loading=l;
     }).catch(()=>{}).finally(()=>loadingPending=null);
     pending=Promise.all([loadOriginalArcadeTutorial(),loadOriginalArcadeMission(),loadingPending]).then(([pack,catalog])=>{
-      if(pack&&catalog&&!closed)prepared={pack,catalog};else pack?.dispose();
-    }).finally(()=>pending=null);
+      if(pack&&catalog&&loading&&!closed)prepared={pack,catalog};else pack?.dispose();
+      return !!prepared;
+    }).catch(()=>false).finally(()=>pending=null);
+    return pending;
   }
   function open({titleAudio,selectionAudio,selector,chrome,contents,assist,maps,onBuiltBeforeAudio}){
     if(!prepared||closed||!selectionAudio||!assist)return null;
