@@ -61,13 +61,13 @@ export function receiveArcadeNarutoArrow(a,m,entry,arrow,{animation=false,attack
  return f({actor:seal({...applyLocalStockHurt(a,h),canBeHit:false,isAllowBeHit:false,qi:Math.min(300,a.qi+1.6)},m),arrow:contact.arrow,hit:h});
 }
 
-export function receiveArcadeNarutoMelee(a,m,entry,j,{animation=false}={}){
+export function receiveArcadeNarutoMelee(a,m,entry,j,{animation=false,attacker=null}={}){
  if(!source(a,m)||!animation||a.inAir||!a.canBeHit||a.hitGap>0||!isOriginalArcadeSecondFighter(entry,m.p2.fighter)||!["chad","ichigo_zero"].includes(entry.id)||j?.id!==entry.id)return null;
  const vo=entry.id==="chad"?readChadFirstJHitVO(entry.firstJ,j):readIchigoZeroFirstJHitVO(entry.firstJ,j);
  const marker=vo&&entry.firstJ.attackArea(j.frame,j.x,j.y,j.facing),body=readArcadeNarutoPlayerBody(a,m);
  const rect=marker&&stockSecondJIntersection({left:marker.x,top:marker.y,right:marker.x+marker.width,bottom:marker.y+marker.height},body);if(!rect)return null;
  if(a.active==="guard")return f({boundary:"naruto-melee-guard"});
  const h=f({kind:"hit",attacker:"p2",target:"p1",frame:j.frame,hitVO:vo,hitType:vo.hitType,hpBefore:a.hp,hpAfter:Math.max(0,a.hp-vo.power),hitRect:rect,hitCenter:f({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),hurtVelocity:f({x:vo.hitx*j.facing,y:0})});
- if(h.hpAfter===0)return f({boundary:"naruto-melee-fatal"});
+ if(h.hpAfter===0){if(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||attacker.candidateJ!==j)return f({boundary:"naruto-melee-fatal"});terminal.set(h,{mission:m,entry,attacker,victim:a});return f({fatal:h});}
  return f({actor:seal({...applyLocalStockHurt(a,h),canBeHit:false,isAllowBeHit:false,qi:Math.min(300,a.qi+vo.power*.08)},m),hit:h});
 }
