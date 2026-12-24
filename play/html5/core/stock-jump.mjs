@@ -10,6 +10,7 @@ export const STOCK_JUMP_FRAMES = Object.freeze({
   idle: 1, windup: 54, launch: 59, midair: 64, fall: 69, land: 74, landIdleCallback: 79,
 });
 export const STOCK_JUMP_PROFILES = Object.freeze({
+  pain:Object.freeze({symbolId:622,speed:10,jumpPower:15,jumpCapacity:2,frames:Object.freeze({idle:1,windup:41,launch:46,midair:51,fall:56,land:61,landIdleCallback:66})}),
   orochimaru:Object.freeze({symbolId:559,speed:10,jumpPower:15,jumpCapacity:2,frames:Object.freeze({idle:1,windup:47,launch:52,midair:57,fall:62,land:67,landIdleCallback:72})}),
   jiraiya:Object.freeze({symbolId:371,speed:10,jumpPower:15,jumpCapacity:2,frames:Object.freeze({idle:1,windup:45,launch:50,midair:55,fall:60,land:65,landIdleCallback:70})}),
   naruto_xianren:Object.freeze({symbolId:539,speed:9,jumpPower:15,jumpCapacity:2,frames:Object.freeze({idle:1,windup:50,launch:55,midair:60,fall:65,land:70,landIdleCallback:75})}),

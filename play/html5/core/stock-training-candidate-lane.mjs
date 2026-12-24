@@ -1,3 +1,4 @@
+import {enterPainFirstJ,stepPainFirstJ,readPainFirstJHitVO} from "./stock-pain-first-j.mjs";
 import {enterSasukeXzAirJ,stepSasukeXzAirJ,resumeSasukeXzAirJ,sampleSasukeXzAirJ,beginSasukeXzAirJCounter,stepSasukeXzAirJCounter} from "./stock-sasuke-xz-air-j.mjs";
 import {enterJiraiyaFirstJ,stepJiraiyaFirstJ,readJiraiyaFirstJHitVO} from "./stock-jiraiya-first-j.mjs";
 import {enterOrochimaruFirstJ,stepOrochimaruFirstJ,readOrochimaruFirstJHitVO} from "./stock-orochimaru-first-j.mjs";
@@ -31,7 +32,7 @@ import {resolveStagePosition} from "./xianshi-stage.mjs";
 const F=Object.freeze;
 const base=makeLocalStockStep({capabilities:{p1:["walk","jump","ground-j1"],p2:["walk","jump"]}});
 const flat=r=>r?{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top}:null;
-export const isTrainingCandidateEntry=entry=>isOriginalArcadeCandidateEntry(entry,"sasuke")||isOriginalArcadeCandidateEntry(entry,"sakura")||isOriginalArcadeSecondFighter(entry,"lee")||isOriginalArcadeSecondFighter(entry,"neji")||isOriginalArcadeSecondFighter(entry,"kakashi")||isOriginalArcadeSecondFighter(entry,"temari")||isOriginalArcadeSecondFighter(entry,"killerbee")||isOriginalArcadeSecondFighter(entry,"gaara")||isOriginalArcadeSecondFighter(entry,"karin")||isOriginalArcadeSecondFighter(entry,"sasuke_xz")||isOriginalArcadeSecondFighter(entry,"juggo")||isOriginalArcadeSecondFighter(entry,"itachi")||isOriginalArcadeSecondFighter(entry,"naruto_xianren")||isOriginalArcadeSecondFighter(entry,"orochimaru")||isOriginalArcadeSecondFighter(entry,"jiraiya");
+export const isTrainingCandidateEntry=entry=>isOriginalArcadeCandidateEntry(entry,"sasuke")||isOriginalArcadeCandidateEntry(entry,"sakura")||isOriginalArcadeSecondFighter(entry,"lee")||isOriginalArcadeSecondFighter(entry,"neji")||isOriginalArcadeSecondFighter(entry,"kakashi")||isOriginalArcadeSecondFighter(entry,"temari")||isOriginalArcadeSecondFighter(entry,"killerbee")||isOriginalArcadeSecondFighter(entry,"gaara")||isOriginalArcadeSecondFighter(entry,"karin")||isOriginalArcadeSecondFighter(entry,"sasuke_xz")||isOriginalArcadeSecondFighter(entry,"juggo")||isOriginalArcadeSecondFighter(entry,"itachi")||isOriginalArcadeSecondFighter(entry,"naruto_xianren")||isOriginalArcadeSecondFighter(entry,"orochimaru")||isOriginalArcadeSecondFighter(entry,"jiraiya")||isOriginalArcadeSecondFighter(entry,"pain");
 export function trainingCandidate(resources){
  const entry=resources?.p2?.candidate??resources?.p2?.stageTwo;
  return resources?.mode===40&&isTrainingCandidateEntry(entry)?entry:null;
@@ -53,6 +54,11 @@ export function candidateJAudio(entry){
   const steps=getOriginalStockFootstepBuffers(entry.steps);
   return {ids:[166,201,202,203],buffers:{166:entry.firstJ.sound(166),201:steps[0],202:steps[1],203:steps[2]},
     cues:f=>f===166?[166]:[],move:a=>a.pose==="walk"&&[14,20].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[]};
+ }
+ if(entry.id==="pain"){
+  const steps=getOriginalStockFootstepBuffers(entry.steps);
+  return {ids:[172,201,202,203,204],buffers:{172:entry.firstJ.sound(172),201:steps[0],202:steps[1],203:steps[2],204:entry.reactions.voice("hurt")},
+    cues:f=>f===172?[172]:[],move:a=>a.pose==="walk"&&[14,20].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[],hurtId:204};
  }
  if(entry.id==="jiraiya"){
   const steps=getOriginalStockFootstepBuffers(entry.steps);
@@ -91,6 +97,7 @@ export function candidateJAudio(entry){
 }
 const profiles=F({
  orochimaru:{symbol:559,hurtFrame:1022,idleFrames:12,enterJ:enterOrochimaruFirstJ,stepJ:stepOrochimaruFirstJ,readHitVO:readOrochimaruFirstJHitVO},
+ pain:{symbol:622,hurtFrame:1151,idleFrames:8,enterJ:enterPainFirstJ,stepJ:stepPainFirstJ,readHitVO:readPainFirstJHitVO},
  jiraiya:{symbol:371,hurtFrame:1001,idleFrames:18,enterJ:enterJiraiyaFirstJ,stepJ:stepJiraiyaFirstJ,readHitVO:readJiraiyaFirstJHitVO},
  naruto_xianren:{symbol:539,hurtFrame:1091,idleFrames:12,enterJ:enterNarutoXianrenFirstJ,stepJ:stepNarutoXianrenFirstJ,readHitVO:readNarutoXianrenFirstJHitVO},
  itachi:{symbol:566,hurtFrame:968,idleFrames:8,enterJ:enterItachiFirstJ,stepJ:stepItachiFirstJ,readHitVO:readItachiFirstJHitVO},

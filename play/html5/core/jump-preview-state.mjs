@@ -11,6 +11,7 @@ import { DEFAULT_STAGE_SPEED_PLUS, XIANSHI_STAGE } from "./xianshi-stage.mjs";
 // Naruto keeps symbol #49 from F64 into F69 instead of placing it again.
 // These source child clips loop without a "stop": four frames except Killer Bee's six.
 const CHILD_BY_ROOT = Object.freeze({
+  pain:Object.freeze({46:33,51:36,56:36}),
   orochimaru:Object.freeze({52:41,57:46,62:46}), // original four-cel nested jump clips
   jiraiya:Object.freeze({}), // masked direct jump poses
   naruto_xianren:Object.freeze({55:40,60:51,65:51}),
@@ -179,7 +180,7 @@ export function stepJumpPreview(state, sample = {}, {
     // #602 F10–13 and #566 F10–22 retain their 12-frame walk MovieClip across the root loop.
     // Source entering goFrame and looping goFrame each render the child
     // immediately; renderAnimate then advances it once on that wall.
-    if((old.id==="sasuke_xz"||old.id==="itachi")&&actor.pose==="walk"){
+    if((old.id==="sasuke_xz"||old.id==="itachi"||old.id==="pain")&&actor.pose==="walk"){
       const before=old.pose==="walk"?state.evidence.childFrame:1;
       const advances=Number(old.pose!=="walk")+Number(animation)+Number(animation&&old.frame===STOCK_WALK_PROFILES[old.id].loopFrame-1&&actor.frame===10);
       childFrame=(Math.max(1,before)-1+advances)%12+1;
