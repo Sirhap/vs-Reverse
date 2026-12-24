@@ -23,6 +23,8 @@ const rows=Object.freeze({
     sha:"6ae6358f662ab8c12b88ffa9887a01584a6e8296eba0190d68a6afd482641f22"}),
   sasuke:Object.freeze({file:"sasuke.mp3",bytes:191335,frames:740160,
     sha:"3edd302c787427dcb5a48221e45cfc3a06c4c6e688a68e78713cc2c020746866"}),
+  madara:Object.freeze({file:"narutoboss.mp3",bytes:306828,frames:1113408,rate:1,
+    sha:"4b23ac284bb7c6987156c5ba5f56a2472baf1e35cfde567291af206a277717bc"}),
   map:Object.freeze({file:"city.mp3",bytes:126247,frames:479808,
     sha:"18c8cfa46e6fc4501e3121beadeb0304989ce84e43572723fa086c02b31566f4"}),
 });
