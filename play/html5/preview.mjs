@@ -1069,9 +1069,9 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
         }
         const narutoGuard=homeGuard||params.get("training-guard")==="original",showAssists=homeGuard||params.get("training-fz")==="original";
         const dashMode=params.get("training-ground-dash");
-        const dashSeat=dashMode==="original-p1"?1:dashMode==="original-p2"?2:null;
+        const dashSeat=homeGuard?2:dashMode==="original-p1"?1:dashMode==="original-p2"?2:null;
         const hitstopPause=params.get("training-hitstop-pause")==="original";
-        const dashShadow=params.get("training-dash-shadow")==="original";
+        const dashShadow=homeGuard||params.get("training-dash-shadow")==="original";
         const dashCross=params.get("training-dash-cross")==="original";
         if((dashMode!==null&&(!dashSeat||kon||garra||narutoGuard||hitstopPause))||(dashShadow&&!dashSeat)||(dashCross&&dashSeat!==2)){
           for(const p of [hudPack,ichigoFx,narutoFx,pause])p?.dispose?.();return false;
@@ -1100,13 +1100,13 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
             import("./core/stock-training-dash-controls.mjs"),
           ]);
           const [art,effects]=await Promise.all([actor.loadOriginalStockGroundDashArt(),fx.loadOriginalStockGroundDashFx()]);
-          if(!actor.isVerifiedOriginalStockGroundDashArt(art)||!effects){
+          if(!actor.isVerifiedOriginalStockGroundDashArt(art)||!fx.isVerifiedStockGroundDashFx(effects)){
             for(const p of [hudPack,ichigoFx,narutoFx,pause,assistHud,art,effects])p?.dispose?.();return false;
           }
           const [shadowClock,shadowPaint]=dashShadow?await Promise.all([
             import("./core/stock-ground-dash-shadow.mjs"),import("./core/stock-ground-dash-shadow-paint.mjs"),
           ]):[null,null];
-          groundDash={seat:dashSeat,cross:dashCross,art,effects,find:actor.findOriginalStockGroundDashCell,
+          groundDash={seat:dashSeat,cross:dashCross,airOnly:homeGuard,art,effects,find:actor.findOriginalStockGroundDashCell,
             createShadow:shadowClock?.createStockGroundDashShadow,
             createShadowPainter:shadowPaint?.createStockGroundDashShadowPainter,
             createFx:fx.createStockGroundDashFx,install:input.installStockTrainingDashControls,

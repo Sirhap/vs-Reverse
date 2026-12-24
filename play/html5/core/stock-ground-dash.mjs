@@ -74,7 +74,7 @@ function advanceTimeline(a,context,events){
 
 /** Use only through an authenticated training owner (or explicit unsigned
  * kernel fixture). Null returns control to the original local actor. */
-export function stepStockGroundDash(actor,opponent,sample,context,{seat,cross=false}={}){
+export function stepStockGroundDash(actor,opponent,sample,context,{seat,cross=false,airOnly=false}={}){
   const nearProof=cross===true;
   const p=STOCK_GROUND_DASH[actor.id];
   if(!p||p.seat!==seat||actor.slot!==`p${seat}`)return null;
@@ -104,11 +104,11 @@ export function stepStockGroundDash(actor,opponent,sample,context,{seat,cross=fa
         move:{...actor.move,jumpState:{...physics,jumpTimes:0}},active:"dash",pose:"dash",
         frame:p.entry,cachedBodyFrame:null,actionState:15,actionLabel:"瞬步",attackEvent:null,swingFrame:null,
         vecX:0,vecY:0,dampingX:0,dampingY:0,isDashing:false,isCross:false,canBeHit:false,isAllowBeHit:false,
-        gravityEnabled:false,isApplyG:false,...spend(actor,30),dashCrossProof:false};
+        gravityEnabled:false,isApplyG:false,...spend(actor,30),dashCrossProof:airOnly};
       return advanceTimeline(a,context,[event("dash-enter",p.entry,a,seat)]);
     }
   }
-  if(actor.dashUsed||context.actionEnabled===false||sample.dash!==true||sample.down||sample.up||
+  if(airOnly||actor.dashUsed||context.actionEnabled===false||sample.dash!==true||sample.down||sample.up||
      sample.attack||sample.jump||sample.assist||!canSpend(actor,20)||
      !warmAnchor(actor,seat,null)||!warmAnchor(opponent,3-seat,nearProof?null:undefined)||
      (nearProof&&(seat!==2||opponent.id!=="ichigo")))return null;

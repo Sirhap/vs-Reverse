@@ -46,6 +46,7 @@ try{
  w=await wait(w=>w.s?.loading?.phase==="ready-boundary"&&w.s.loading.completed===6,"six source packages");
  assert.deepEqual(w.s.events.filter(e=>e.type==="load-complete").map(e=>e.job.id),["ichigo","sasuke","kon","garra","xianshi",null]);
  w=await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"original training");assert.equal(w.f.p2.id,"sasuke");assert.equal(w.f.p2.frame,1);
+ assert(await p.locator('#local-duel-controls [data-key="Numpad3"]').isHidden());assert.equal(await p.evaluate(()=>bvnStockTrainingFightEvidence.groundDash),undefined);
  await p.keyboard.down("ArrowLeft");await wait(w=>w.f?.p2.pose==="walk","keyboard Sasuke walk");await p.keyboard.up("ArrowLeft");
  await wait(w=>w.f.p2.pose==="idle","settled after walk");
  const start=(await read()).f.p2.x;
@@ -56,7 +57,7 @@ try{
  };
  await hold("ArrowLeft",300);await wait(w=>w.f.p2.pose==="idle","touch walk");assert((await read()).f.p2.x<start);
  await hold("Numpad2",120);await wait(w=>w.f.p2.pose==="jump"&&w.f.p2.y<570,"touch jump");await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.y===570,"Sasuke land");
- await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.x-w.f.p1.x<47,"approach");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle","near standing");
+ await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.x-w.f.p1.x<38,"approach inside original J1 range");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle"&&w.f.p2.facing===-1&&w.f.p1.facing===1,"near standing");
  await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.active==="candidate-j","keyboard real J");await p.keyboard.up("Numpad1");
  await wait(w=>w.f.contacts?.some(c=>c.attacker==="p2"&&c.hitVO.power===20)&&w.f.p1.hp===980,"real Sasuke hit");
  await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","J source return and Ichigo recover");

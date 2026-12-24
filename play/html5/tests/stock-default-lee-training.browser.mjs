@@ -53,6 +53,7 @@ try{
  w=await wait(w=>w.s?.loading?.phase==="ready-boundary"&&w.s.loading.completed===6,"six source packages");
  assert.deepEqual(w.s.events.filter(e=>e.type==="load-complete").map(e=>e.job.id),["ichigo","lee","kon","garra","xianshi",null]);
  w=await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"original training");assert.equal(w.f.p2.id,"lee");assert.equal(w.f.p2.frame,1);
+ assert(await p.locator('#local-duel-controls [data-key="Numpad3"]').isHidden());assert.equal(await p.evaluate(()=>bvnStockTrainingFightEvidence.groundDash),undefined);
  await p.keyboard.down("ArrowLeft");await wait(w=>w.f?.p2.pose==="walk","keyboard Lee walk");await p.keyboard.up("ArrowLeft");
  await wait(w=>w.f.p2.pose==="idle","settled after walk");
  const start=(await read()).f.p2.x;

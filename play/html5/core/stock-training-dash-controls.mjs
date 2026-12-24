@@ -3,7 +3,7 @@
 const codes=Object.freeze({p1:"KeyL",p2:"Numpad3"});
 const installed=new WeakSet();
 
-export function installStockTrainingDashControls(controls,dashSeat){
+export function installStockTrainingDashControls(controls,dashSeat,{airOnly=false}={}){
   if(dashSeat==null)return null;
   if(!Object.hasOwn(codes,dashSeat)||!controls||installed.has(controls))
     throw new TypeError("One signed training dash seat required");
@@ -18,11 +18,14 @@ export function installStockTrainingDashControls(controls,dashSeat){
     },{capture:true,signal:lifecycle.signal});
   }
   installed.add(controls);
+  const original=airOnly?{label:button.getAttribute("aria-label"),text:button.textContent}:null;
+  if(original){button.setAttribute("aria-label","二号空中冲刺");button.textContent="空冲";}
   button.hidden=false;button.disabled=false;
   return Object.freeze({
     dispose(){
       if(lifecycle.signal.aborted)return;
       button.hidden=true;button.disabled=true;
+      if(original){button.setAttribute("aria-label",original.label);button.textContent=original.text;}
       lifecycle.abort();
       installed.delete(controls);
     },

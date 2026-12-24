@@ -22,6 +22,7 @@ import {createTrainingKonLane,beginTrainingKonWall} from "./stock-training-kon-l
 import {createTrainingGarraLane,beginTrainingGarraWall} from "./stock-training-garra-lane.mjs";
 import {stepStockGroundDash,STOCK_GROUND_DASH} from "./stock-ground-dash.mjs";
 import {isVerifiedOriginalStockGroundDashArt,findOriginalStockGroundDashCell} from "./stock-ground-dash-art.mjs";
+import {isVerifiedStockGroundDashFx} from "./stock-ground-dash-fx.mjs";
 
 import {beginTrainingSaiWall,newTrainingSai,stepSaiVictim,stepSaiFall} from "./stock-training-sai-lane.mjs";
 import {beginTrainingTentenWall,newTrainingTenten} from "./stock-training-tenten-lane.mjs";
@@ -77,9 +78,10 @@ const busyActor=a=>a?.active===true||a?.visible===true||a?.cinematic===true;
 const konBusy=k=>busyActor(k.actor)||k.visualEffects.length>0||k.powerEffects.length>0||k.buff?.finished===false;
 const garraBusy=g=>busyActor(g.actor)||busyActor(g.child)||g.visualEffects.length>0||
   g.shines.length>0||g.shake!==null||g.stageShiftY!==0;
-const conflictingOptions=(kon,garra,sequential,guard,dash=null)=>(kon===true&&garra===true)||
+const conflictingOptions=(kon,garra,sequential,guard,dash=null,airOnly=false)=>(kon===true&&garra===true)||
   (sequential===true&&(kon===true||garra===true))||(guard===true&&(garra===true||sequential===true))||
-  (dash!==null&&(!legalDashSeat(dash)||kon===true||garra===true||sequential===true||guard===true));
+  (airOnly?dash!==2||guard!==true||garra===true||sequential===true:
+    dash!==null&&(!legalDashSeat(dash)||kon===true||garra===true||sequential===true||guard===true));
 const admission=(reservationSeat=null,deniedSeats=none)=>freeze({
   policy:sequentialPolicy,availability:twoSeats,reservationSeat,deniedSeats:freeze(deniedSeats),
 });
@@ -100,21 +102,21 @@ function install(battle,patches){
 }
 
 function seal(raw,restore,resources,{kon=null,garra=null,sai=null,tenten=null}={},effectRandom,sequential=false,
-  {manuallyPaused=false,resumingHitstop=false,allowNarutoGuard=false,groundDashSeat=null,allowGroundDashCross=false,dashPack=null,dash=null,narutoJumpPack=null}={}){
+  {manuallyPaused=false,resumingHitstop=false,allowNarutoGuard=false,groundDashSeat=null,allowGroundDashCross=false,airDashOnly=false,dashPack=null,dashFxPack=null,dash=null,narutoJumpPack=null}={}){
   const snapshot=freeze(raw.clock.snapshot());
   const battle=freeze({...raw,clock:freeze({snapshot:()=>snapshot}),
     p1:freeze(raw.p1),p2:freeze(raw.p2),camera:freeze({...raw.camera,
       rect:freeze(raw.camera.rect),targetRect:freeze(raw.camera.targetRect)})});
   const state=freeze({mode:40,verified:resources!==null,capabilities:trainingCandidate(resources)?candidateCapabilities:allowNarutoGuard?(hasTrainingIchigoGroundU(resources)?groundUGuardCapabilities:guardCapabilities):dashCapabilities[groundDashSeat]??
-    (hasTrainingIchigoGroundU(resources)?groundUCapabilities:capabilities),allowNarutoGuard,narutoAirJump:!!narutoJumpPack,groundDashSeat,allowGroundDashCross,dash,battle,restore,kon,garra,...(sai?{sai}:{}),...(tenten?{tenten}:{}),manuallyPaused,resumingHitstop,...(sequential?{assistPolicy:sequentialPolicy}:{})});
-  privateState.set(state,{raw,resources,effectRandom,dashPack,narutoJumpPack});
+    (hasTrainingIchigoGroundU(resources)?groundUCapabilities:capabilities),allowNarutoGuard,narutoAirJump:!!narutoJumpPack,groundDashSeat,allowGroundDashCross,airDashOnly,dash,battle,restore,kon,garra,...(sai?{sai}:{}),...(tenten?{tenten}:{}),manuallyPaused,resumingHitstop,...(sequential?{assistPolicy:sequentialPolicy}:{})});
+  privateState.set(state,{raw,resources,effectRandom,dashPack,dashFxPack,narutoJumpPack});
   return state;
 }
 
 export function isStockTrainingWorldState(state){
   const owner=privateState.get(state);
   return !!owner&&isVerifiedStockBattleResources(owner.resources)&&
-    (state.groundDashSeat===null||isVerifiedOriginalStockGroundDashArt(owner.dashPack))&&(!state.narutoAirJump||isVerifiedOriginalStockAirJumpFx(owner.narutoJumpPack));
+    (state.groundDashSeat===null||isVerifiedOriginalStockGroundDashArt(owner.dashPack))&&(!state.airDashOnly||isVerifiedStockGroundDashFx(owner.dashFxPack))&&(!state.narutoAirJump||isVerifiedOriginalStockAirJumpFx(owner.narutoJumpPack));
 }
 
 export function isStockTrainingKonReceipt(receipt,resources){
@@ -143,7 +145,7 @@ function signed(map,evidence,resources){
   return evidence;
 }
 function start(resources,{allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,
-  groundDashSeat=null,allowGroundDashCross=false,dashPack=null,narutoJumpPack=null,effectRandom=Math.random}){
+  groundDashSeat=null,allowGroundDashCross=false,airDashOnly=false,dashPack=null,dashFxPack=null,narutoJumpPack=null,effectRandom=Math.random}){
   const guard=allowNarutoGuard===true;
   const createActor=(id,position)=>{
     const a=makeActor(trainingCandidate(resources)&&position.slot==="p2"?trainingCandidate(resources).id:id,position);
@@ -157,7 +159,7 @@ function start(resources,{allowKon,allowGarra,allowSequentialAssists,allowNaruto
   const dash=groundDashSeat===null?null:freeze({seat:groundDashSeat,fighter:fighterAtSeat(groundDashSeat),
     frame:null,phase:"waiting",events:none});
   const state=seal(install(fresh,restore.receipt.patches),restore.state,resources,{kon,garra,sai:resources?.sai?newTrainingSai():null,tenten:resources?.tenten?newTrainingTenten():null},effectRandom,sequential,
-    {allowNarutoGuard:guard,groundDashSeat,allowGroundDashCross,dashPack,dash,narutoJumpPack});
+    {allowNarutoGuard:guard,groundDashSeat,allowGroundDashCross,airDashOnly,dashPack,dashFxPack,dash,narutoJumpPack});
   const konEvidence=kon?signed(konReceipts,beginTrainingKonWall(kon).finish(state.battle.p1).evidence,resources):null;
   const garraEvidence=garra?signed(garraReceipts,beginTrainingGarraWall(garra).finish().evidence,resources):null;
   return freeze({state,receipt:freeze({kind:"training-initialize",verified:state.verified,
@@ -166,25 +168,26 @@ function start(resources,{allowKon,allowGarra,allowSequentialAssists,allowNaruto
 }
 
 /** Requires six signed assets from the original Mode40 loading owner. */
-export function createStockTrainingWorld({resources,loadingReceipts,allowKon=false,allowGarra=false,allowSequentialAssists=false,allowNarutoGuard=false,groundDashSeat=null,allowGroundDashCross=false,dashPack=null,narutoJumpPack=null}={}){
-  if(typeof allowGroundDashCross!=="boolean"||(allowGroundDashCross&&groundDashSeat!==2)||conflictingOptions(allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,groundDashSeat)||!isVerifiedStockBattleResources(resources)||resources.mode!==40||usedBundles.has(resources)||
+export function createStockTrainingWorld({resources,loadingReceipts,allowKon=false,allowGarra=false,allowSequentialAssists=false,allowNarutoGuard=false,groundDashSeat=null,allowGroundDashCross=false,airDashOnly=false,dashPack=null,dashFxPack=null,narutoJumpPack=null}={}){
+  if(typeof airDashOnly!=="boolean"||typeof allowGroundDashCross!=="boolean"||(allowGroundDashCross&&(groundDashSeat!==2||airDashOnly))||conflictingOptions(allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,groundDashSeat,airDashOnly)||!isVerifiedStockBattleResources(resources)||resources.mode!==40||usedBundles.has(resources)||
      !ownsStockBattleLoadingReceipts(resources,loadingReceipts)||
      ((resources.p2.candidate||resources.p2.stageTwo)&&!trainingCandidate(resources))||
      (trainingCandidate(resources)&&(!createTrainingCandidateHooks(trainingCandidate(resources))||allowKon||allowGarra||allowSequentialAssists||allowNarutoGuard||groundDashSeat!==null||narutoJumpPack!==null))||
+     (airDashOnly&&(resources.map.stage!==XIANSHI_STAGE||!isVerifiedStockGroundDashFx(dashFxPack)||!isVerifiedOriginalStockAirJumpFx(narutoJumpPack)))||
      (allowNarutoGuard===true&&![1015,1016,1017,1018,1021].every(frame=>findOriginalNarutoGuardCell(resources.p2.guard,frame)))||
      (groundDashSeat!==null&&!validDashPack(dashPack,groundDashSeat))||(narutoJumpPack!==null&&!isVerifiedOriginalStockAirJumpFx(narutoJumpPack)))return null;
-  const opened=start(resources,{allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,groundDashSeat,allowGroundDashCross,dashPack,narutoJumpPack});
+  const opened=start(resources,{allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,groundDashSeat,allowGroundDashCross,airDashOnly,dashPack,dashFxPack,narutoJumpPack});
   usedBundles.add(resources);
   return opened;
 }
 
 /** Deterministic source-kernel fixture. It cannot produce a verified live
  * state, borrow a resource owner, or admit a browser battle. */
-export function createUnverifiedStockTrainingSimulation({allowKon=false,allowGarra=false,allowSequentialAssists=false,allowNarutoGuard=false,groundDashSeat=null,allowGroundDashCross=false,effectRandom}={}){
-  if(typeof allowGroundDashCross!=="boolean"||(allowGroundDashCross&&groundDashSeat!==2)||conflictingOptions(allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,groundDashSeat))
+export function createUnverifiedStockTrainingSimulation({allowKon=false,allowGarra=false,allowSequentialAssists=false,allowNarutoGuard=false,groundDashSeat=null,allowGroundDashCross=false,airDashOnly=false,effectRandom}={}){
+  if(typeof airDashOnly!=="boolean"||typeof allowGroundDashCross!=="boolean"||(allowGroundDashCross&&(groundDashSeat!==2||airDashOnly))||conflictingOptions(allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,groundDashSeat,airDashOnly))
     throw new TypeError("Incompatible Mode40 action scopes");
   if(effectRandom!==undefined&&typeof effectRandom!=="function")throw new TypeError("Expected fixture randomness source");
-  return start(null,{allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,groundDashSeat,allowGroundDashCross,effectRandom});
+  return start(null,{allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,groundDashSeat,allowGroundDashCross,airDashOnly,effectRandom});
 }
 
 /** One GameCtrl outer callback, including a skipped manual-pause wall. */
@@ -192,6 +195,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   const owner=privateState.get(prior);
   if(!owner||usedStates.has(prior)||(owner.resources&&(!isVerifiedStockBattleResources(owner.resources)||
     (prior.groundDashSeat!==null&&!isVerifiedOriginalStockGroundDashArt(owner.dashPack))||
+    (prior.airDashOnly&&!isVerifiedStockGroundDashFx(owner.dashFxPack))||
     (prior.narutoAirJump&&!isVerifiedOriginalStockAirJumpFx(owner.narutoJumpPack)))))
     throw new TypeError("Expected latest live Mode40 world owner");
   if(!Array.isArray(inputs))throw new TypeError("Expected two ordered human input seats");
@@ -206,38 +210,40 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   // once so a stale snapshot cannot rewind the 60/30 divider.
   usedStates.add(prior);
   const sequential=prior.assistPolicy===sequentialPolicy;
-  const {groundDashSeat,allowGroundDashCross}=prior;
+  const {groundDashSeat,allowGroundDashCross,airDashOnly}=prior;
+  const baseHooks=prior.capabilities===groundUCapabilities?groundUHooks:hooks;
+  const ordinaryHooks=prior.allowNarutoGuard?(prior.capabilities===groundUGuardCapabilities?groundUGuardHooks:guardHooks):baseHooks;
+  const dashBase=airDashOnly?ordinaryHooks:hooks;
   let dash=prior.dash?freeze({...prior.dash,events:none,...(allowGroundDashCross?{bodyPair:null,wallStep:null}:{})}):null;
   const dashSlot=`p${groundDashSeat}`;
   let dashWall=groundDashSeat!==null&&before[dashSlot].active==="dash";
   const partnerHeld=groundDashSeat!==null&&Object.values(sampled[2-groundDashSeat]??{}).some(Boolean);
   // Both actors must settle before entry. The birth-only lane then reserves
   // its partner; the close-pass lane accepts their walk and grounded J.
-  const dashHooks=groundDashSeat!==null?{...hooks,
+  const dashHooks=groundDashSeat!==null?{...dashBase,
     ...(allowGroundDashCross?{pushBodies(p1,p2){
       return pushLocalStockBodies(p1,p2,dashWall?{onBodyPair(bodyPair){dash=freeze({...dash,bodyPair});}}:undefined);
     }}:{}),
     stepActor(actor,opponent,input,context){
     if(actor.slot!==dashSlot){
       // The close-pass lane admits ordinary approach and J, not partner specials.
-      const partnerInput=dashWall?(allowGroundDashCross?{left:input.left,right:input.right,attack:input.attack}:{}):input;
-      return hooks.stepActor(actor,opponent,partnerInput,context);
+      const partnerInput=dashWall&&!airDashOnly?(allowGroundDashCross?{left:input.left,right:input.right,attack:input.attack}:{}):input;
+      return dashBase.stepActor(actor,opponent,partnerInput,context);
     }
     if(actor.dashUsed&&!input.dash)actor={...actor,dashUsed:false};
-    const d=(dashWall||!partnerHeld)?stepStockGroundDash(actor,opponent,input,context,{seat:groundDashSeat,cross:allowGroundDashCross}):null;
+    const d=(airDashOnly||dashWall||!partnerHeld)?stepStockGroundDash(actor,opponent,input,context,{seat:groundDashSeat,cross:allowGroundDashCross,airOnly:airDashOnly}):null;
     if(d){
       dash=d.dash;dashWall=true;
       return d.actor;
     }
-    const next=hooks.stepActor(actor,opponent,input,context);
-    if(!context.animation)return next;
+    const next=dashBase.stepActor(actor,opponent,input,context);
+    if(airDashOnly||!context.animation)return next;
     const actionState=next.active==="move"&&actor.active!=="move"?actor.actionState:next.actionState;
     const e=stepStockGuardEnergyAnimation({...next,actionState});
     return {...next,energy:e.energy,energyCooldown:e.energyCooldown,energyOverLoad:e.energyOverLoad};
   }}:null;
-  const baseHooks=prior.capabilities===groundUCapabilities?groundUHooks:hooks;
   const candidateHooks=trainingCandidate(owner.resources)?createTrainingCandidateHooks(trainingCandidate(owner.resources)):null;
-  const activeHooks=candidateHooks??(prior.allowNarutoGuard?(prior.capabilities===groundUGuardCapabilities?groundUGuardHooks:guardHooks):dashHooks??baseHooks);
+  const activeHooks=candidateHooks??dashHooks??ordinaryHooks;
   // A caller only asserts the original manual resume cue; the owner proves
   // the immediately previous stopped wall and the real residual hitstop.
   // Assist cinematics/hits are deliberately excluded from this admission.
@@ -296,7 +302,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   let next=manuallyPaused?{...before,outerTick:before.outerTick+1,animation:false,contacts:none}:
     // Both original seats share the same verified common effects pack.
     stepLocalDuel(before,sampled,{...world,narutoAirJump:prior.narutoAirJump,ichigoAirJump:prior.narutoAirJump});
-  if(allowGroundDashCross&&dashWall&&next[dashSlot].active==="hurt"&&
+  if((allowGroundDashCross||airDashOnly)&&dashWall&&next[dashSlot].active==="hurt"&&
       next.contacts.some(contact=>contact.kind==="hit"&&contact.target===dashSlot)){
     const event=freeze({type:"dash-hurt",frame:dash.frame,seat:groundDashSeat});
     dash=freeze({...dash,phase:"hurt",events:freeze([...dash.events,event])});
@@ -313,7 +319,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   const throughResidual=continuing&&before.freeze>1&&worldRan;
   const resumingHitstop=throughResidual&&!restarted&&installed.freeze>0;
   const state=seal(installed,recovery.state,owner.resources,{kon:kon?.state,garra:garra?.state,sai:sai?.state,tenten:tenten?.state},owner.effectRandom,sequential,
-    {manuallyPaused,resumingHitstop,allowNarutoGuard:prior.allowNarutoGuard,groundDashSeat,allowGroundDashCross,dashPack:owner.dashPack,dash,narutoJumpPack:owner.narutoJumpPack});
+    {manuallyPaused,resumingHitstop,allowNarutoGuard:prior.allowNarutoGuard,groundDashSeat,allowGroundDashCross,airDashOnly,dashPack:owner.dashPack,dashFxPack:owner.dashFxPack,dash,narutoJumpPack:owner.narutoJumpPack});
   const receipt=freeze({kind:"training-step",verified:state.verified,paused:manuallyPaused,worldRan,
     hudRan:!manuallyPaused,hudBefore,restore:recovery.receipt,contacts:state.battle.contacts,
     ...(hitstopScoped?{hitstop:freeze({before:before.freeze,after:installed.freeze,authorized,throughResidual,restarted})}:{}),

@@ -1,3 +1,4 @@
+import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {createStockFighterOpticalAreas} from "./stock-fighter-optical-areas.mjs";
 import {isVerifiedOriginalNarutoGuardPack,findOriginalNarutoGuardCell} from "./original-naruto-guard-pack.mjs";
 import * as script from "./stock-training-battle-transfer.mjs";
@@ -30,7 +31,7 @@ import {createTrainingSaiMedia} from "./stock-training-sai-media.mjs";
 import {createTrainingTentenMedia} from "./stock-training-tenten-media.mjs";
 import {trainingCandidate,candidateJAudio,drawTrainingCandidateActor} from "./stock-training-candidate-lane.mjs";
 const freeze=Object.freeze;
-export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narutoFx,getMusicGain,getSfxGain,pause=null,kon=null,garra=null,assistHud=null,sequentialAssists=false,hitstopPause=false,narutoGuard=false,groundDash=null,narutoJumpPack=null}){
+export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narutoFx,getMusicGain,getSfxGain,pause=null,kon=null,garra=null,assistHud=null,sequentialAssists=false,hitstopPause=false,narutoGuard=false,groundDash:configuredDash=null,narutoJumpPack=null}){
   const basePaintHud=createStockMode40HudPainter(hudPack,assistHud?.painter??null);
   if(!controls||!basePaintHud||narutoJumpPack&&!isVerifiedOriginalStockAirJumpFx(narutoJumpPack)||!isVerifiedOriginalFirstJFx(ichigoFx)||!isVerifiedOriginalNarutoJ1Fx(narutoFx))return null;
   const music=createStockTrainingFightMusic({getMusicGain});
@@ -41,6 +42,8 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const candidate=trainingCandidate(resources);
     const useNarutoGuard=narutoGuard&&!candidate;
     const useNarutoJumpPack=candidate?null:narutoJumpPack;
+    const groundDash=resources.p2.candidate||resources.p2.stageTwo||
+      configuredDash?.airOnly&&resources.map.stage!==XIANSHI_STAGE?null:configuredDash;
     const sai=resources.sai?createTrainingSaiMedia(resources,{getSfxGain,narutoFx}):null;
     const tenten=resources.tenten?createTrainingTentenMedia(resources,{getSfxGain}):null;
     const fzPainter=tenten?assistHud?.tentenPainter?.(resources.tenten):sai?assistHud?.saiPainter?.(resources.sai.speed):assistHud?.painter;
@@ -56,7 +59,8 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const opening=createStockTrainingWorld({resources,loadingReceipts,
       allowKon:!!konPainter&&!sequentialAssists,allowGarra:!!garraPainter&&!sequentialAssists,
       allowSequentialAssists:!candidate&&sequentialAssists,allowNarutoGuard:useNarutoGuard,
-      groundDashSeat:groundDash?.seat,allowGroundDashCross:groundDash?.cross===true,dashPack:groundDash?.art,narutoJumpPack:useNarutoJumpPack});
+      groundDashSeat:groundDash?.seat,allowGroundDashCross:groundDash?.cross===true,airDashOnly:groundDash?.airOnly===true,
+      dashPack:groundDash?.art,dashFxPack:groundDash?.effects,narutoJumpPack:useNarutoJumpPack});
     if(!opening)return false;
     let {state}=opening;
     let sceneTransfer=script.completeStockTrainingBattleBuild(transfer,buildRequest).state;
@@ -97,7 +101,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const visible=()=>!disposed&&!document.hidden;
     const enabled=()=>visible()&&sceneTransfer.actionEnabled&&!menu?.state.visible;
     const dashSeat=groundDash?"p"+groundDash.seat:null;
-    const dashControls=groundDash?.install(controls,dashSeat);
+    const dashControls=groundDash?.install(controls,dashSeat,{airOnly:groundDash?.airOnly===true});
     const touch=bindSampledTouchControls(controls,{enabled,bufferTaps:false});
     const input=bindLocalDuelInput(window,{touch,enabled,p1Assist:!!(konPainter||sai||tenten),p2Assist:!!garraPainter,p1Skill:!!groundUPaint,dashSeat});
     const lifecycle=new AbortController();
@@ -302,7 +306,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       generation,
       scope:"signed-mode40-native-training",mode:40,combatAdmission:!returned,returnedToTitle:returned,phase:returned?"returned":sceneTransfer.phase,
       ...(sai?{sai:state.sai}:{}),...(tenten?{tenten:state.tenten}:{}),transfer:freeze({sourceFrame:26,actionEnabled:true}),mapId:resources.map.scene,mapMusic,hud,
-      ...(groundDash?{groundDash:freeze({seat:groundDash.seat,fx:dashFx?.read()??null,shadow:dashShadow?.read()??null})}:{}),
+      ...(groundDash?{groundDash:freeze({seat:groundDash.seat,airOnly:groundDash.airOnly===true,fx:dashFx?.read()??null,shadow:dashShadow?.read()??null})}:{}),
       ...(sequentialAssists?{assistPolicy:state.assistPolicy}:{}),
       ...(konPainter?{kon:konPaint}:{}),...(garraPainter?{garra:garraPaint}:{}),
       ...(pauseController?{pause:freeze({open:menu?.state.visible===true,focus:menu?.state.focus??null,
@@ -316,6 +320,6 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
   }
   return freeze({script,open,unlock:music.unlock,dispose(){
     if(disposed)return;disposed=true;active?.dispose();music.dispose();
-    hudPack.dispose();ichigoFx.dispose();narutoFx.dispose();pause?.dispose();assistHud?.dispose();groundDash?.dispose();narutoJumpPack?.dispose();
+    hudPack.dispose();ichigoFx.dispose();narutoFx.dispose();pause?.dispose();assistHud?.dispose();configuredDash?.dispose();narutoJumpPack?.dispose();
   }});
 }

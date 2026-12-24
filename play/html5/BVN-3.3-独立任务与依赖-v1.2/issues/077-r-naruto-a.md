@@ -16,3 +16,5 @@
 - 原普通鸣人屋顶 S+K 下穿：正常无参数练习 P2 真实K向右空移落现世东屋顶 Y492.2，站立按 S+K 进入原F69/#49，跳数0；四个原内子帧全部观察，直接下至Y570，无额外起跳、只有原着地 #196/#17。主地面同 S+K 不能下穿且进入正常F1018防御、松键回站。中立站立下穿；下文单独验证稳定防御中派生。复验 BVN_DEFAULT_ENTRY=1 BVN_NARUTO_TRAINING_ROOF_DROP=1 node tests/stock-training-fight.browser.mjs。
 
 - 防御中原下穿：同正常练习真实键盘 K 再回东屋顶，以第一枚模拟触控 S 保持至 F1018，第二枚 K 在 S 未松开时触发原 F69/#49。FighterMcCtrler.setDefenseAction() 原 setJumpDown 授权，render 中防御受击锁先于下穿，doJumpDown 清守势、跳数0、原速度5、y+1；F69/着地保持原 actionState20 至 F79 idle 重置0。实际四个内子帧、原 #196/原声音17、无额外起跳/守势残留，无损直接回570；正式主地面只允许防御，原签名门控缺失或排除模式均不允许派生。未声称防御受击锁中或移动中下穿。复验同 BVN_DEFAULT_ENTRY=1 BVN_NARUTO_TRAINING_ROOF_DROP=1。
+
+- 正常无参 Mode40 现世 P2 空中瞬步：原 #737 F34–48/49 idle，实际键盘 K 后独立真实触控 L（空冲/Numpad3），空中有余跳才准入，耗原30体力100→70并设跳数0；F35 原2.5倍速度每世界 -10、固定Y535、F44 原停止/制动，F49 回原F69，F74–79着地Y570。实际 Canvas 原 #365 空中瞬步图、鸣人原红影 RGB(255,0,0)、原 #18 PCM，仅一次发声；保持L无重复，P1同时真实方向走未吞输入，双方HP1000。原地面 L 本切片拒绝，先二跳用尽余跳再L也无进入/声。保留默认原守势、共用跳包、Kon 和已签一护 U hook；仅现世签名地图，不把现世物理应用其他地图；瞬步与近身空中攻击/必杀碰撞未验。坏空中瞬步图集时正常入口不加载练习，不合成替代。复验 BVN_DEFAULT_ENTRY=1 BVN_NARUTO_TRAINING_AIR_DASH=1 node tests/stock-training-fight.browser.mjs；坏件 BVN_NARUTO_DASH_BAD=1。
