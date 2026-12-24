@@ -64,7 +64,7 @@ try{
  };
  await hold("ArrowLeft",300);await wait(w=>w.f.p2.pose==="idle","touch walk");assert((await read()).f.p2.x<start);
  await hold("Numpad2",120);await wait(w=>w.f.p2.pose==="jump"&&w.f.p2.y<570,"touch jump");await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.y===570,"Lee land");
- await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.x-w.f.p1.x<34,"approach");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle","near standing");
+ await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.x-w.f.p1.x<26,"approach");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.x-w.f.p1.x<29,"near standing");
  await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.active==="candidate-j","keyboard real J");await p.keyboard.up("Numpad1");
  await wait(w=>w.f.contacts?.some(c=>c.attacker==="p2"&&c.hitVO.power===20)&&w.f.p1.hp===980,"real Lee hit");
  await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","J source return and Ichigo recover");

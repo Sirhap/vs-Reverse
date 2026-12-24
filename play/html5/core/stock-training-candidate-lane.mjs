@@ -2,6 +2,7 @@
 // No source AI, later combo, guard or unsupported assist/KO route is claimed.
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
+import {enterNejiFirstJ,stepNejiFirstJ,readNejiFirstJHitVO} from "./stock-neji-first-j.mjs";
 import {enterLeeFirstJ,stepLeeFirstJ,readLeeFirstJHitVO} from "./stock-lee-first-j.mjs";
 import {enterSasukeFirstJ,stepSasukeFirstJ,readSasukeFirstJGeometry,readSasukeFirstJHit} from "./stock-sasuke-first-j.mjs";
 import {readStockFirstJFrame,readStockFirstJHitVO} from "./stock-first-j.mjs";
@@ -14,29 +15,37 @@ import {resolveStagePosition} from "./xianshi-stage.mjs";
 const F=Object.freeze;
 const base=makeLocalStockStep({capabilities:{p1:["walk","jump","ground-j1"],p2:["walk","jump"]}});
 const flat=r=>r?{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top}:null;
-export const isTrainingCandidateEntry=entry=>isOriginalArcadeCandidateEntry(entry,"sasuke")||isOriginalArcadeSecondFighter(entry,"lee");
+export const isTrainingCandidateEntry=entry=>isOriginalArcadeCandidateEntry(entry,"sasuke")||isOriginalArcadeSecondFighter(entry,"lee")||isOriginalArcadeSecondFighter(entry,"neji");
 export function trainingCandidate(resources){
  const entry=resources?.p2?.candidate??resources?.p2?.stageTwo;
  return resources?.mode===40&&isTrainingCandidateEntry(entry)?entry:null;
 }
 export function drawTrainingCandidateActor(entry,ctx,a){
  if(!isTrainingCandidateEntry(entry)||a.id!==entry.id)return false;
- const lee=entry.id==="lee",x=a.renderX??a.x,y=a.renderY??a.y;
+ const {id}=entry,x=a.renderX??a.x,y=a.renderY??a.y,child=a.frame===1?a.idleFrame:a.move?.evidence.childFrame??0;
  if(a.active==="candidate-j")return entry.firstJ.draw(ctx,a.frame,x,y,a.facing);
- if(a.active==="candidate-hurt")return (lee?entry.reactions:entry.actor).draw(ctx,a.frame,x,y,a.facing);
- return lee?entry.movement.draw(ctx,a.frame,x,y,a.facing,a.frame===1?a.idleFrame-1:0):
-   entry.movement.draw(ctx,a.frame,a.frame===1?a.idleFrame:a.move.evidence.childFrame??0,x,y,a.facing);
+ if(a.active==="candidate-hurt")return (id==="sasuke"?entry.actor:entry.reactions).draw(ctx,a.frame,x,y,a.facing);
+ if(id==="sasuke")return entry.movement.draw(ctx,a.frame,child,x,y,a.facing);
+ return entry.movement.draw(ctx,a.frame,x,y,a.facing,id==="neji"?child:Math.max(0,child-1));
 }
 export function candidateJAudio(entry){
  if(!isTrainingCandidateEntry(entry))return null;
+ if(entry.id==="neji"){
+  const sounds=entry.firstJ.sounds(124),ids=[60,61];
+  return {ids,buffers:Object.fromEntries(ids.map((id,i)=>[id,sounds[i]])),cues:frame=>frame===124?ids:[]};
+ }
  const ids=entry.id==="lee"?[149,150]:[50,53];
- return {ids,buffers:Object.fromEntries(ids.map(id=>[id,entry.firstJ.sound(id)]))};
+ return {ids,buffers:Object.fromEntries(ids.map(id=>[id,entry.firstJ.sound(id)])),cues:frame=>ids.includes(frame)?[frame]:[]};
 }
+const profiles=F({
+ sasuke:{symbol:548,hurtFrame:798,idleFrames:8,enterJ:enterSasukeFirstJ,stepJ:stepSasukeFirstJ},
+ lee:{symbol:472,hurtFrame:987,idleFrames:24,enterJ:enterLeeFirstJ,stepJ:stepLeeFirstJ,readHitVO:readLeeFirstJHitVO},
+ neji:{symbol:539,hurtFrame:962,idleFrames:18,enterJ:enterNejiFirstJ,stepJ:stepNejiFirstJ,readHitVO:readNejiFirstJHitVO},
+});
 export function createTrainingCandidateHooks(entry){
  if(!isTrainingCandidateEntry(entry))return null;
- const id=entry.id,lee=id==="lee",symbol=lee?472:548,hurtFrame=lee?987:798,idleFrames=lee?24:8,
-   enterJ=lee?enterLeeFirstJ:enterSasukeFirstJ,stepJ=lee?stepLeeFirstJ:stepSasukeFirstJ,
-   reaction=lee?entry.reactions:entry.actor;
+ const id=entry.id,{symbol,hurtFrame,idleFrames,enterJ,stepJ,readHitVO}=profiles[id],forest=id!=="sasuke",
+   reaction=forest?entry.reactions:entry.actor;
  const clear=a=>{const {candidateJ,...old}=a;return {...old,...createLocalStockActor(id,a),hp:a.hp,hpMax:a.hpMax,qi:a.qi,fzqi:a.fzqi};};
  function stepActor(a,b,input,c){
   if(a.slot==="p1")return base(a,b,a.active==="attack"?{...input,attack:false}:input,c);
@@ -62,21 +71,21 @@ export function createTrainingCandidateHooks(entry){
  function body(a){
   if(a.cachedBodyFrame!==a.frame)return null;
   if(a.id==="ichigo")return flat(stockSecondJWorldRect(a.active==="hurt"?readIchigoNarutoJ1TargetBody(a.frame):readStockFirstJFrame("ichigo",a.frame)?.body??(a.pose==="walk"?readStockFirstJFrame("ichigo",1).body:null),a));
-  if(a.active==="candidate-j"){if(lee)return entry.firstJ.bodyArea(a.frame,a.x,a.y,a.facing);const r=flat(readSasukeFirstJGeometry(a.candidateJ)?.body);return r?{...r,x:r.x+a.x-a.candidateJ.x}:null;}
+  if(a.active==="candidate-j"){if(forest)return entry.firstJ.bodyArea(a.frame,a.x,a.y,a.facing);const r=flat(readSasukeFirstJGeometry(a.candidateJ)?.body);return r?{...r,x:r.x+a.x-a.candidateJ.x}:null;}
   if(a.active==="candidate-hurt")return reaction.bodyArea(a.frame,a.x,a.y,a.facing);
   return entry.movement.bodyArea(a.frame,a.x,a.y,a.facing);
  }
  const props=a=>({...a,body:body(a),fighterId:a.id,actorSymbol:a.id===id?symbol:642,heavy:3,speedPlus:.5,isTouchSide:a.isTouchSide===true,isCross:false,destroyed:false});
  function pushBodies(a,b){
-  const p=(lee?resolveStockForestBodyPush:resolveStockVillageBodyPush)(props(a),props(b),{renderHit:true,gameSpeedPlus:.5},entry);
+  const p=(forest?resolveStockForestBodyPush:resolveStockVillageBodyPush)(props(a),props(b),{renderHit:true,gameSpeedPlus:.5},entry);
   return p?{p1:{...a,x:p.xA},p2:{...b,x:p.xB}}:{p1:a,p2:b};
  }
  function contact(a,b,world){
   if(!world.animation||!a.alive||!b.alive)return null;
   if(a.id===id&&a.active==="candidate-j"&&a.cachedBodyFrame===a.frame&&b.hp>20&&
      b.active==="move"&&b.frame===1&&b.cachedBodyFrame===1&&b.grounded&&(b.hitGap??0)===0){
-   if(lee){
-    const area=entry.firstJ.attackArea(a.frame,a.x,a.y,a.facing),hitVO=readLeeFirstJHitVO(entry.firstJ,a.candidateJ);
+   if(forest){
+    const area=entry.firstJ.attackArea(a.frame,a.x,a.y,a.facing),hitVO=readHitVO(entry.firstJ,a.candidateJ);
     const rect=area&&stockSecondJIntersection({left:area.x,top:area.y,right:area.x+area.width,bottom:area.y+area.height},stockSecondJWorldRect(readStockFirstJFrame("ichigo",1).body,b));
     return rect&&hitVO?{hitVO,rect}:null;
    }

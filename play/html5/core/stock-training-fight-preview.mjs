@@ -280,7 +280,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       }
       if(!blocked&&sai)sai.consume(next.receipt.sai);
       if(!blocked&&tenten)tenten.consume(next.receipt.tenten);
-      if(!blocked&&candidateVoice&&next.receipt.worldRan&&animation){const cue=state.battle.p2.candidateJ?.soundId??state.battle.p2.candidateJ?.soundFrame;if(cue)candidateVoice.play(cue);}
+      if(!blocked&&candidateVoice&&next.receipt.worldRan&&animation){const cue=state.battle.p2.candidateJ?.soundId??state.battle.p2.candidateJ?.soundFrame;for(const id of candidateCues.cues(cue))candidateVoice.play(id);}
       if(!blocked&&next.receipt.garra)garraVoice?.consume(next.receipt.garra);
       record(next.receipt,keys);
     },onPaint:draw,onResetInput:input.reset});
