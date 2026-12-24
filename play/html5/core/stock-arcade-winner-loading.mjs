@@ -28,7 +28,6 @@ export function createArcadeWinnerLoading({mission,catalog,now=()=>performance.n
   let state=createStockInitialLoading({fighters:[mission.p1.fighter,mission.p2.fighter],assists:[mission.p1.assister,mission.p2.assister],
     mapId:mission.map,fighterModel:catalog.fighterModel,mapModel:catalog.mapModel},{now:now(),mode:20,panelY:0,barScale:1});
   const read=()=>Object.freeze({mission,state,boundary:stop});
-  if(eighth){stop=Object.freeze({reason:"arcade-eighth-stage-not-ported",id:mission.p2.fighter});return Object.freeze({read,takeReady:()=>null,tick:()=>{},dispose(){disposed=true;}});}
   const third=isStockArcadeWinnerThirdStage(mission);
   function apply(callback){
     if(disposed||stop||state.phase==="ready-boundary"||state.phase==="failed")return;

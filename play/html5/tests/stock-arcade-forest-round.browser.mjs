@@ -55,8 +55,10 @@ if(sixthBad){
  let block=false;await page.exposeFunction("blockSixthAsset",()=>{block=true;});
  await page.route("**/assets/"+path,r=>block?r.abort():r.continue());
 }
-if(seventhBad){
- const path={fighter:{"pain":"stock-pain-motion/actor.png",konan:"stock-konan-motion/actor.png"}[seventhRival],actor:"stock-obito-assist/actor.png",attach:"stock-rukia-fire/fire-73.png",fireAudio:"stock-rukia-fire/fire-hit.wav",voice:"stock-ichigo-hurt-voice/hurt-2.wav",map:"wuyingcun/stage.json",bgm:"fight-bgm/naruto.mp3"}[seventhBad];
+const finalObitoStage=process.env.BVN_FINAL_OBITO_STAGE==="1";
+ if(finalObitoStage)await page.evaluate(()=>{globalThis.finalObitoStage=true;});
+ if(seventhBad){
+ const path={fighter:finalObitoStage?"stock-madara-motion/actor.png":{"pain":"stock-pain-motion/actor.png",konan:"stock-konan-motion/actor.png"}[seventhRival],actor:"stock-obito-assist/actor.png",attach:"stock-rukia-fire/fire-73.png",fireAudio:"stock-rukia-fire/fire-hit.wav",voice:"stock-ichigo-hurt-voice/hurt-2.wav",map:finalObitoStage?"senlin/stage.json":"wuyingcun/stage.json",bgm:finalObitoStage?"fight-bgm/narutoboss.mp3":"fight-bgm/naruto.mp3"}[seventhBad];
  if(!path||!seventhLevel)throw Error("Expected seventh bad part");
  let block=false;await page.exposeFunction("blockSeventhAsset",()=>{block=true;});
  await page.route("**/assets/"+path,r=>block?r.abort():r.continue());

@@ -1,13 +1,13 @@
 // Seventh signed queue and CPU fire component after actual signed sixth
 // KO series. Reset fixed legal coordinates only; damage consumes real hits.
-export async function trialWaterShadowObito({sixth,claim,loads,load,canvas,ctx,level=6,bad="",roll=.5}){
+export async function trialWaterShadowObito({sixth,claim,loads,load,canvas,ctx,level=6,bad="",roll=.5,isFinal=false}){
  const F=Object.freeze,ok=(v,m)=>{if(!v)throw Error(m);};
  const [wl,wf,ex,local,strikes,koLogic,rr,koApi,fxApi,cardApi,flow,pose,settle,guard,hostApi,presentation]=await Promise.all([
   "stock-arcade-winner-loading","stock-arcade-winner-flow","stock-loading-fighter-executor","local-duel-state","stock-arcade-candidate-strike",
   "stock-normal-j-ko","stock-rematch-time-result-runtime","local-duel-ko-runtime","original-ground-ko-fx","original-ground-ko-art",
   "local-duel-result-flow","stock-winner-pose","stock-settlement-stage","stock-guard","stock-arcade-obito-host","stock-arcade-obito-presentation"].map(load));
  const {resources,receipts}=claim,entry=resources.p2.stageTwo,map=resources.map,y=map.stage.playerBottom;
- const actor=(id,pos)=>({id,actorSymbol:({ichigo:642,naruto_xianren:539,jiraiya:371,orochimaru:559})[id],heavy:id==="jiraiya"?4:3,...pos,y,
+ const actor=(id,pos)=>({id,actorSymbol:({ichigo:642,naruto_xianren:539,jiraiya:371,orochimaru:559,pain:622,konan:561})[id],heavy:id==="jiraiya"?4:id==="konan"?1:3,...pos,y,
   hp:1000,hpMax:1000,qi:7,energy:87,grounded:true,alive:true,pose:"idle",frame:1,actionState:0,vecX:0,vecY:0,child:3,cachedBodyFrame:1,hitGap:0,
   isTouchSide:false,isTouchBottom:true,inAir:false,platformContact:null,isAllowBeHit:true,defending:false,steel:false,hurtOverride:false,defenseRate:1,flatDefense:0});
  const [fx,cardArt]=await Promise.all([fxApi.loadOriginalGroundKoFx(),cardApi.loadOriginalGroundKoArt()]);
@@ -44,16 +44,18 @@ export async function trialWaterShadowObito({sixth,claim,loads,load,canvas,ctx,l
  const winner=wf.createArcadeWinnerFlow({mission:sixth,receipt,score,quotes:["test"],random:()=>roll,readConfig:()=>({aiLevel:level,keyMode:sixth.keyMode})});
  ok(winner,"true sixth Winner");for(let i=0;i<91;i++)winner.tick();winner.goNext();while(winner.read().phase==="transition")winner.tick();
  const seventh=winner.read().next,id=seventh.p2.fighter;
- ok(wf.isStockArcadeWinnerSeventhStage(seventh)&&seventh.index===6&&seventh.map==="wuyingcun"&&seventh.p2.assister==="obito"&&seventh.attackRate===1&&seventh.hpRate===1,"true seventh original single mission");
+ ok((isFinal?wf.isStockArcadeWinnerEighthStage(seventh)&&seventh.index===7&&seventh.map==="senlin"&&id==="madara":wf.isStockArcadeWinnerSeventhStage(seventh)&&seventh.index===6&&seventh.map==="wuyingcun")&&seventh.p2.assister==="obito"&&seventh.attackRate===1&&seventh.hpRate===1,"true next original single mission");
  winner.dispose();
- if(bad)await globalThis.blockSeventhAsset();
+ const finalFlow=globalThis.finalObitoStage===true;
+ if(bad&&(!finalFlow||isFinal))await globalThis.blockSeventhAsset();
  let ms=0;const loader=wl.createArcadeWinnerLoading({mission:seventh,catalog:loads,now:()=>ms});ok(loader,"seventh signed loading");
  for(let i=0;i<1100&&!["ready-boundary","failed"].includes(loader.read().state.phase)&&!loader.read().boundary;i++){ms+=100;loader.tick();await new Promise(r=>setTimeout(r,8));}
  const q=loader.takeReady();
- if(bad){const state=loader.read().state;ok(!q&&state.phase==="failed"&&state.completed===({fighter:1,actor:3,attach:3,fireAudio:3,voice:3,map:4,bgm:5})[bad],"seventh rejection "+bad+" "+JSON.stringify(loader.read()));loader.dispose();return {failed:bad,completed:state.completed};}
- ok(q,"true seventh exact six resources "+JSON.stringify(loader.read().boundary));const v=q.resources,m=q.receipts,e=v.p2.stageTwo;
- ok(m.map(x=>x.id).join()===`ichigo,${id},kon,obito,wuyingcun,`&&v.bgm[1].id===id&&v.bgm[1].url==="assets/bgm/naruto.mp3"&&v.bgm[1].rate===.7&&
-  v.bgm[2].url==="assets/bgm/village.mp3"&&v.map.scene==="wuyingcun","seventh exact lineup");
+ if(bad&&(!finalFlow||isFinal)){const state=loader.read().state;ok(!q&&state.phase==="failed"&&state.completed===({fighter:1,actor:3,attach:3,fireAudio:3,voice:3,map:4,bgm:5})[bad],"seventh rejection "+bad+" "+JSON.stringify(loader.read()));loader.dispose();return {failed:bad,completed:state.completed};}
+ ok(q,"true next exact six resources "+JSON.stringify(loader.read().boundary));const v=q.resources,m=q.receipts,e=v.p2.stageTwo;
+ if(finalFlow&&!isFinal){const done=await trialWaterShadowObito({sixth:seventh,claim:q,loads,load,canvas,ctx,level,bad,roll,isFinal:true});v.dispose();loader.dispose();return done;}
+ ok(m.map(x=>x.id).join()===`ichigo,${id},kon,obito,${isFinal?"senlin":"wuyingcun"},`&&v.bgm[1].id===id&&v.bgm[1].url===(isFinal?"assets/bgm/narutoboss.mp3":"assets/bgm/naruto.mp3")&&v.bgm[1].rate===(isFinal?1:.7)&&
+  v.bgm[2].url===(isFinal?"assets/bgm/wind.mp3":"assets/bgm/village.mp3")&&v.map.scene===(isFinal?"senlin":"wuyingcun"),"seventh exact lineup");
  ok(ex.ownsStockBattleLoadingReceipts(v,m)&&!loader.takeReady()&&!hostApi.createArcadeObitoHost({resources:{...v},receipts:m,clock:{setAnimateFps(){}}}),"one seventh signed owner");
  if(globalThis.verifyFinalRivalCpuCounter){try{return await globalThis.verifyFinalRivalCpuCounter({resources:v,receipts:m,load,canvas,ctx});}finally{v.dispose();loader.dispose();}}
  const clock=(await load("battle-clock")).createBattleClock({fightTime:-1}),host=hostApi.createArcadeObitoHost({resources:v,receipts:m,clock});
