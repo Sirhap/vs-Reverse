@@ -15,6 +15,7 @@ const CHILD_BY_ROOT = Object.freeze({
   ichigo_zero:Object.freeze({}), // source #270 jump is direct shapes
   madara:Object.freeze({46:40,51:45,56:45}),
   byakuya:Object.freeze({51:44,56:44,61:49}),
+  kenpachi:Object.freeze({53:43,58:43,63:50,64:50,65:50,66:50,67:50}),
   renji:Object.freeze({55:43,60:43,65:48}),
   chad:Object.freeze({57:44,62:49,67:44}),
   uryuu:Object.freeze({53:42,58:47,63:47}),
@@ -42,7 +43,7 @@ function advanceVisibleChild(fighter, oldRoot, root, prior) {
   const source = CHILD_BY_ROOT[fighter];
   const symbol = source[root];
   if (symbol === undefined) return 0;
-  const length=fighter==="killerbee"||fighter==="juggo"||fighter==="naruto_xianren"&&symbol===51?6:4;
+  const length=fighter==="kenpachi"?(symbol===50?9:6):fighter==="killerbee"||fighter==="juggo"||fighter==="naruto_xianren"&&symbol===51?6:4;
   const before=source[oldRoot]===symbol&&prior>=1&&prior<=length?prior:1;
   return before===length?1:before+1;
 }
