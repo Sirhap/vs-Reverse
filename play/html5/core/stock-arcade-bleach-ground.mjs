@@ -63,9 +63,9 @@ export function createArcadeBleachGround({resources,receipts,cast,camera,clock,e
   if(ctx.animation){
    const hit=lane.sample(p1,p2,{animation:true,opposingPair:true});
    let arrowHit=null,arrowIndex=-1;const meleeHit=entry.id!=="uryuu"&&p2.candidateJ?receiveArcadeNarutoMelee(p1,mission,entry,p2.candidateJ,{animation:true}):null;
-   for(const [i,a] of (p2.uryuuArrows??[]).entries()){const v=receiveArcadeNarutoArrow(p1,mission,entry,a,{animation:true});if(v){arrowHit=v;arrowIndex=i;break;}}
+   for(const [i,a] of (p2.uryuuArrows??[]).entries()){const v=receiveArcadeNarutoArrow(p1,mission,entry,a,{animation:true,attacker:p2});if(v){arrowHit=v;arrowIndex=i;break;}}
    if(hit&&(arrowHit||meleeHit)){reason="bleach-first-trade";return {p1,p2};}
-   const fatal=hit?.hpAfter===0?hit:null;
+   const fatal=hit?.hpAfter===0?hit:arrowHit?.fatal;
    if(fatal){
      if(!result||hit?.hpAfter===0&&(p2.uryuuArrows??[]).some(a=>a.phase==="flight")){reason="bleach-first-fatal";return {p1,p2};}
      const player=hit===fatal,attacker=player?p1:p2,victim=player?p2:p1,d=beginArcadeBleachGroundKo({mission,entry,resources,receipts,hit:fatal,victim,attacker,autoEndRoundAble:ctx.actionEnabled,endLocked:battle.phase!=="battle",isTimerOver:clock.snapshot().isTimerOver});

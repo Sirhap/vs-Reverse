@@ -12,7 +12,8 @@ import {enterIchigoZeroFirstJ,stepIchigoZeroFirstJ} from "./stock-ichigo-zero-fi
 import {enterUryuuFirstJ,stepUryuuFirstJ,spawnUryuuFirstArrow,stepUryuuFirstArrow} from "./stock-uryuu-first-j.mjs";
 import {stockSecondJIntersection} from "./stock-second-j.mjs";
 const f=Object.freeze,actors=f({uryuu:f({symbol:387,hurt:985,heavy:2,energy:150,enter:enterUryuuFirstJ,step:stepUryuuFirstJ}),chad:f({symbol:541,hurt:859,heavy:5,energy:100,enter:enterChadFirstJ,step:stepChadFirstJ}),ichigo_zero:f({symbol:270,hurt:604,heavy:3,energy:100,enter:enterIchigoZeroFirstJ,step:stepIchigoZeroFirstJ})});
-const terminal=new WeakMap();
+const terminal=new WeakMap(),targetOwners=new WeakMap();
+export function ownsBleachArcadeTarget(actor,{mission,entry,resources,receipts}={}){const v=targetOwners.get(actor);return !!v&&v.mission===mission&&v.entry===entry&&(!resources||v.resources===resources)&&(!receipts||v.receipts===receipts)&&ownsStockBattleLoadingReceipts(v.resources,v.receipts);}
 export function claimBleachNarutoFatal(hit,{mission,entry,resources,receipts,attacker,victim}={}){const v=terminal.get(hit);if(v?.mission!==mission||v.entry!==entry||v.resources!==resources||v.receipts!==receipts||v.attacker!==attacker||v.victim!==victim)return false;terminal.delete(hit);return true;}
 const toRect=b=>b?{left:b.x,top:b.y,right:b.x+b.width,bottom:b.y+b.height}:null;
 export function createArcadeBleachNarutoStrike({resources,receipts}={}){
@@ -20,7 +21,7 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
  if(!profile||!isStockArcadeBleachFirstStage(mission)||!isOriginalArcadeSecondFighter(entry,mission.p2.fighter)||!ownsStockBattleLoadingReceipts(resources,receipts)||resources.map.scene!=="jianchang")return null;
  const targets=new WeakSet(),hits=new WeakMap(),spent=new WeakSet();
  const live=()=>ownsStockBattleLoadingReceipts(resources,receipts)&&isOriginalArcadeSecondFighter(entry);
- const own=a=>{const v=f(a);targets.add(v);return v;};
+ const own=a=>{const v=f(a);targets.add(v);targetOwners.set(v,{mission,entry,resources,receipts});return v;};
  const valid=a=>live()&&targets.has(a)&&a.id===entry.id&&a.actorSymbol===profile.symbol;
  const floor=a=>a.y===stage.playerBottom&&!a.inAir&&a.x>stage.left&&a.x<stage.right;
  function beginTarget({x,y,facing,hp=1000}={}){

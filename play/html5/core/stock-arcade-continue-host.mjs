@@ -1,6 +1,7 @@
-import {noteStockArcadeResult,chooseStockArcadeContinue,resumeStockArcadeSelection} from "./stock-arcade-mission.mjs";
+import {isStockArcadeBleachFirstStage,noteStockArcadeResult,chooseStockArcadeContinue,resumeStockArcadeSelection} from "./stock-arcade-mission.mjs";
 import {isStockArcadeSeriesExit} from "./stock-rematch-time-result-runtime.mjs";
 import {isOriginalArcadeContinue} from "./original-arcade-continue.mjs";
+import {isOriginalContinueNaruto} from "./original-continue-naruto.mjs";
 import {isOriginalContinueIchigo} from "./original-continue-ichigo.mjs";
 import {createArcadeContinuePresentation} from "./stock-arcade-continue-presentation.mjs";
 const spent=new WeakSet(),forestChoices=new WeakSet(),resumed=new WeakSet(),rooftopResumed=new WeakSet(),waterfallResumed=new WeakSet(),uchihaResumed=new WeakSet(),hotSpringsResumed=new WeakSet(),fiveKageResumed=new WeakSet(),madaraResumed=new WeakSet();
@@ -33,8 +34,7 @@ export function resumeConfirmedForestChoice(state,pick,random=Math.random){
 // Calling with a training result, structurally similar object or another mission cannot open this screen.
 export function mountStockArcadeContinue({canvas,pack,actor,receipt,mission,score=mission?.score,audioContext,getMusicGain,getSfxGain,onSelect,onGameOver,onLogo}={}){
   if(!isStockArcadeSeriesExit(receipt,mission)||spent.has(receipt)||receipt.winner!==2||receipt.p2Wins!==2||
-     mission?.phase!=="ready"||mission?.mode!==20||mission.p1?.fighter!=="ichigo"||!isOriginalArcadeContinue(pack)||
-     !isOriginalContinueIchigo(actor)||!Number.isSafeInteger(score)||score<0||
+     mission?.phase!=="ready"||mission?.mode!==20||!(mission.p1?.fighter==="ichigo"&&isOriginalContinueIchigo(actor)||isStockArcadeBleachFirstStage(mission)&&isOriginalContinueNaruto(actor))||!isOriginalArcadeContinue(pack)||!Number.isSafeInteger(score)||score<0||
      ![onSelect,onLogo].every(f=>typeof f==="function")||(onGameOver!=null&&typeof onGameOver!=="function"))return null;
   const lost=noteStockArcadeResult(mission,{winner:2,score}),win=canvas?.ownerDocument?.defaultView;
   if(!win?.requestAnimationFrame)return null;
