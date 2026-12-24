@@ -56,6 +56,7 @@ export async function trialHotSpringsTsunate({fifth,claim,loads,load,canvas,ctx,
  ok(m.map(x=>x.id).join()===`ichigo,${id},kon,tsunate,wenquan,`&&v.bgm[1].id===id&&v.bgm[1].url===(id==="naruto_xianren"?"assets/bgm/minren.mp3":"assets/bgm/naruto.mp3")&&
   v.bgm[1].rate===(id==="naruto_xianren"?1:.7)&&v.bgm[2].url==="assets/bgm/water.mp3"&&v.map.scene==="wenquan","sixth exact lineup");
  ok(ex.ownsStockBattleLoadingReceipts(v,m)&&!loader.takeReady()&&!hostApi.createArcadeTsunateHost({resources:{...v},receipts:m}),"one sixth owner");
+ if(globalThis.verifyHotSpringsContinue){try{return await globalThis.verifyHotSpringsContinue({resources:v,receipts:m,load,canvas,ctx,catalog:loads});}finally{v.dispose();loader.dispose();}}
  const host=hostApi.createArcadeTsunateHost({resources:v,receipts:m}),show=presentation.createArcadeTsunatePresentation(v.enemyTsunate,{groundU:v.p1.arcadeGroundU});
  ok(host&&show,"sixth signed host/presentation");
  const sounds=[],oldStart=AudioBufferSourceNode.prototype.start;

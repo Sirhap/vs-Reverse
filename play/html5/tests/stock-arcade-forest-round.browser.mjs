@@ -2,6 +2,7 @@
 // against a fixed in-range standing pair. Life starts at 1000 and every decrement consumes
 // a signed hit. World/animation steps are driven deterministically; the 500ms UI timer is real.
 import {trialWaterShadowObito} from "./helpers/arcade-water-shadow-obito.mjs";
+import {verifyHotSpringsContinue} from "./helpers/arcade-hot-springs-continue.mjs";
 import {trialHotSpringsTsunate} from "./helpers/arcade-hot-springs-tsunate.mjs";
 import {trialVillageItachiAssist} from "./helpers/arcade-village-itachi-assist.mjs";
 import {trialWaterfallSuigetsu} from "./helpers/arcade-waterfall-suigetsu.mjs";
@@ -18,6 +19,7 @@ await page.evaluate("globalThis.trialRooftopShikamaru="+trialRooftopShikamaru.to
 await page.evaluate("globalThis.trialWaterfallSuigetsu="+trialWaterfallSuigetsu.toString());
 await page.evaluate("globalThis.trialVillageItachiAssist="+trialVillageItachiAssist.toString());
 await page.evaluate("globalThis.trialHotSpringsTsunate="+trialHotSpringsTsunate.toString());
+if(process.env.BVN_HOT_SPRINGS_CONTINUE==="1"){await page.exposeFunction("pressHotSpringsContinue",()=>page.keyboard.press("j"));await page.evaluate("globalThis.verifyHotSpringsContinue="+verifyHotSpringsContinue.toString());}
 await page.evaluate("globalThis.trialWaterShadowObito="+trialWaterShadowObito.toString());
 const seventhLevel=Number(process.env.BVN_WATER_SHADOW_OBITO_LEVEL??0),seventhBad=process.env.BVN_WATER_SHADOW_OBITO_BAD??"",seventhRival=process.env.BVN_WATER_SHADOW_OBITO_RIVAL??"pain",sixthLevel=Number(process.env.BVN_HOT_SPRINGS_TSUNATE_LEVEL??(seventhLevel?1:0)),sixthBad=process.env.BVN_HOT_SPRINGS_TSUNATE_BAD??"",sixthRival=process.env.BVN_HOT_SPRINGS_TSUNATE_RIVAL??"naruto_xianren",fifthLevel=Number(process.env.BVN_VILLAGE_ITACHI_LEVEL??(sixthLevel?1:0)),fifthBad=process.env.BVN_VILLAGE_ITACHI_BAD??"",fourthLevel=Number(process.env.BVN_WATERFALL_SUIGETSU_LEVEL??(fifthLevel?1:0)),fourthBad=process.env.BVN_WATERFALL_SUIGETSU_BAD??"",fourthRival=process.env.BVN_WATERFALL_SUIGETSU_RIVAL??"karin",level=Number(process.env.BVN_ROOFTOP_SHIKAMARU_LEVEL??(fourthLevel?1:0)),bad=process.env.BVN_ROOFTOP_SHIKAMARU_BAD??"",rival=process.env.BVN_ROOFTOP_SHIKAMARU_RIVAL??"temari";
 if(level&&!([1,6].includes(level)))throw Error("Expected original AI level 1 or 6");

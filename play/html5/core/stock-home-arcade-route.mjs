@@ -125,7 +125,7 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
           boundary("木叶村首关已载入：黑崎·一护与魂对阵漩涡·鸣人与佐井。该关实战尚未接入。");
         },onArcadeChoice(choice){
           const pick={...choice,aiLevel:loadStockCpuLevel(()=>globalThis.localStorage),keyMode:1};
-          mission=reselect?(reselect.index===1||reselect.index===2?resumeConfirmedForestChoice(reselect,pick):resumeStockArcadeSelection(reselect,pick)):createStockSingleArcade(catalog,pick);phase="mission-boundary";
+          mission=reselect?(reselect.index>=1&&reselect.index<=5?resumeConfirmedForestChoice(reselect,pick):resumeStockArcadeSelection(reselect,pick)):createStockSingleArcade(catalog,pick);phase="mission-boundary";
           if(!mission){phase="loading-failed";boundary("续关选人无效，未重新抽取。");return;}
           if(isContinuedStockForest(mission)||isContinuedStockRooftop(mission)||isContinuedStockWaterfall(mission)||isContinuedStockUchiha(mission)||isContinuedStockHotSprings(mission)||isStockArcadeNarutoFirstStage(mission)||isStockArcadeCandidateFirstStage(mission)){
             if(laneLoading){post.prepare();winner.prepare();phase="loading";return mission;}
