@@ -1,3 +1,4 @@
+import {isStockRukiaShikaiDownUContact} from "./stock-rukia-shikai-down-u.mjs";
 import {isStockRukiaMode40DownUPair} from "./stock-rukia-naruto-practice.mjs";
 import {isStockNarutoPracticeGuard,applyStockNarutoGuardPush} from "./stock-rukia-j1-guard.mjs";
 // #499 招2 targets a living grounded #737. Type 11 + breakDef calls doHurt
@@ -8,7 +9,7 @@ import {isStockRukiaGuardPose} from "./stock-rukia-guard.mjs";
 import {readStockGuardBody} from "./stock-guard.mjs";
 import {stockJAllowsCatch} from "./stock-j-action.mjs";
 import {NARUTO_STOPPED_HURT_BODY,readNarutoSecondJTargetBody,stockSecondJWorldRect,stockSecondJIntersection} from "./stock-second-j.mjs";
-import {readStockRukiaPush} from "./stock-rukia-body-pair.mjs";
+import {isStockRukiaPushForTarget,readStockRukiaPush} from "./stock-rukia-body-pair.mjs";
 
 const freeze=Object.freeze,actions=new WeakSet(),contacts=new WeakMap(),spent=new WeakSet(),victims=new WeakSet();
 const ev=(type,props)=>freeze({type,...props});
@@ -69,6 +70,7 @@ export function stepStockRukiaDownU(a,{worldRan=true,animation=false,constrained
   if(animation)animate(s,log);return finish(actions,s,log);
 }
 
+export const isStockNarutoDownUHurt=s=>victims.has(s)&&s.phase==="down-u-hurt";
 export const isStockRukiaDownUContact=(c,v)=>contacts.has(c)&&(v===undefined||contacts.get(c)===v);
 export function resolveStockRukiaDownUContact({attacker:a,victim:v,animationTick,opposingPair,counterContact}={}){
   if(!actions.has(a)||a.phase!=="down-u"||(a.frame!==404&&a.frame!==405)||animationTick!==true||opposingPair!==true||
@@ -91,7 +93,13 @@ export function resolveStockRukiaDownUContact({attacker:a,victim:v,animationTick
   contacts.set(c,v);return c;
 }
 export function beginStockNarutoDownUHurt(v,c){
-  if(!v||!isStockRukiaDownUContact(c,v)||spent.has(c))return null;spent.add(c);
+  if(!v||!isStockRukiaDownUContact(c,v))return null;return beginStoppedHurt(v,c);
+}
+export function beginStockNarutoShikaiDownUHurt(v,c){
+  if(!v||!isStockRukiaShikaiDownUContact(c,v))return null;return beginStoppedHurt(v,c);
+}
+function beginStoppedHurt(v,c){
+  if(spent.has(c))return null;spent.add(c);
   return own(victims,{...v,id:"naruto",actionLabel:"被打",actionState:21,phase:"down-u-hurt",pose:"hurt",frame:1033,
     hp:c.hpAfter,vecX:0,vecY:0,defending:false,defenseActive:false,isDefensing:false,defenseHiting:false,
     hurtAge:0,hitGap:4,cachedBodyFrame:null,canBeHit:false});
@@ -103,6 +111,9 @@ export function stepStockNarutoDownUHurt(b,{animation=false}={}){
   if(age===34)return own(victims,{...b,phase:"idle",pose:"idle",frame:1,actionState:0,actionLabel:"站立",hitGap:0,canBeHit:false,
     cachedBodyFrame:null,justDefenseFrames:6,idleFacingTicks:1});
   return own(victims,{...b,hurtAge:age,hitGap:Math.max(0,4-age),canBeHit:age>=4,cachedBodyFrame:1033});
+}
+export function applyStockNarutoDownUHurtPush(v,push){
+  if(!victims.has(v)||!isStockRukiaPushForTarget(push,v))return null;return own(victims,{...v,x:push.xB});
 }
 export function pushStockRukiaDownUPair(a,b,opts){
   if(!actions.has(a))return null;
