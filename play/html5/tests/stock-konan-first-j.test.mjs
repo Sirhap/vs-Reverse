@@ -24,3 +24,18 @@ test("strict original Konan identity, walk frame and earlier input; source doAct
  const s=enterKonanFirstJ({...actor,pose:"walk",frame:16,facing:-1,vecX:-10},{attack:true},opt);
  assert.equal(s.vecX,0);assert.equal(stepKonanFirstJ(s,{animation:true}).x,100);
 });
+
+import {createStockWalk,advanceStockWalkPosition,stepStockWalk} from "../core/stock-walk.mjs";
+import {createStockJump,stepStockJumpWorld} from "../core/stock-jump.mjs";
+test("Konan original F23 loop is silent and raw speed 10; K F58 launches with 16",()=>{
+ let a=createStockWalk("konan",{x:400,y:570,facing:1}),roots=[];
+ for(let n=1;n<=27;n++){
+  a=stepStockWalk(advanceStockWalkPosition(a),{right:true,animate:n%2===0});
+  if(n===1||n%2===0)roots.push(a.frame);
+  assert.equal(a.footstepFrame,null);assert.equal(a.vecX,10);
+ }
+ assert.deepEqual(roots,[10,11,12,13,14,15,16,17,18,19,20,21,22,10]);assert.equal(a.x,530);
+ let j=createStockJump("konan",{x:400,y:570,facing:1});
+ for(let n=1;n<=4;n++)j=stepStockJumpWorld(j,{jump:n===2},{animate:n%2===0});
+ assert.equal(j.frame,58);assert.equal(j.vecY,-16);assert.equal(j.jumpTimes,1);
+});
