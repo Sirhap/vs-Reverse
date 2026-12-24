@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "stage": "shihunjietongdao",
+  "sourceMember": "assets/map/shihunjietongdao.swf",
+  "sourceSha256": "21871f6f0e1d7a1207fc8f6c32e131242bbea1c9123d1c29aea15b4a49b7960a",
+  "rasterizer": "FFDec 26.6.0; sprite frames at zoom 1",
+  "view": {
+    "width": 800,
+    "height": 600
+  },
+  "mapBottom": 600,
+  "layerOrder": [
+    "bg",
+    "map",
+    "actors",
+    "front_fix",
+    "front"
+  ],
+  "absentPlanes": [
+    "front_fix"
+  ],
+  "frontParallax": 0.1,
+  "assets": [
+    {
+      "id": "stage-bg",
+      "url": "bg.png",
+      "width": 800,
+      "height": 600,
+      "sha256": "f95256d88d64ae57f4a42c66fc10838c70ea6794b57802a56d8cb7508c2f7b7e",
+      "byteLength": 766462,
+      "symbolId": 3,
+      "frame": 1,
+      "cropOriginTwips": {
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "id": "stage-map",
+      "url": "map.png",
+      "width": 1000,
+      "height": 525,
+      "sha256": "9d81508277009bde26741a51e8f3b98cc9b7a2dc6868f5734d6523c6a7ecd03b",
+      "byteLength": 285976,
+      "symbolId": 6,
+      "frame": 1,
+      "cropOriginTwips": {
+        "x": 0,
+        "y": -980
+      }
+    },
+    {
+      "id": "stage-front",
+      "url": "front.png",
+      "width": 1964,
+      "height": 73,
+      "sha256": "9212cc84bddd335984ca109e056069eec156c3c0ef42d70d6445de78a8bab283",
+      "byteLength": 12591,
+      "symbolId": 9,
+      "frame": 1,
+      "cropOriginTwips": {
+        "x": -19108,
+        "y": 3110
+      }
+    }
+  ],
+  "layers": [
+    {
+      "id": "bg",
+      "plane": "bg",
+      "space": "screen",
+      "assetId": "stage-bg",
+      "url": "bg.png",
+      "depth": 1,
+      "x": 0.0,
+      "y": 0.0,
+      "width": 800.0,
+      "height": 600.0
+    },
+    {
+      "id": "map",
+      "plane": "map",
+      "space": "world",
+      "assetId": "stage-map",
+      "url": "map.png",
+      "depth": 3,
+      "x": 0.0,
+      "y": 75.65,
+      "width": 1000.0457763671875,
+      "height": 525.0
+    },
+    {
+      "id": "front",
+      "plane": "front",
+      "space": "world",
+      "assetId": "stage-front",
+      "url": "front.png",
+      "depth": 5,
+      "x": -524.943734741211,
+      "y": 526.85,
+      "width": 1964.0899047851562,
+      "height": 73.0
+    }
+  ],
+  "geometry": {
+    "id": "shihunjietongdao",
+    "left": 0,
+    "right": 1000.0,
+    "bottom": 600,
+    "playerBottom": 570.0,
+    "stageWidth": 1000,
+    "placedStageWidthEstimate": 1000.0457763671875,
+    "stageHeight": 600,
+    "p1pos": {
+      "x": 374.1,
+      "y": 569.85
+    },
+    "p2pos": {
+      "x": 637.1,
+      "y": 569.85
+    },
+    "floors": []
+  },
+  "music": {
+    "url": "shandong.mp3",
+    "sourceMember": "assets/bgm/shandong.mp3",
+    "sha256": "2046c2de52b094a25e8847856a31c5efc0ccbb2ccf300458a319d4b10493ef33",
+    "byteLength": 100846
+  }
+}
