@@ -9,8 +9,7 @@ import {readNarutoSecondJTargetBody,stockSecondJIntersection,stockSecondJWorldRe
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {readStockGuardBody,stockGuardRearHit} from "./stock-guard.mjs";
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
-import {createStockWalk} from "./stock-walk.mjs";
-import {createJumpPreviewState} from "./jump-preview-state.mjs";
+import {beginStockAssistOrdinaryVictim,stepStockAssistOrdinaryVictim} from "./stock-assist-ordinary-hurt.mjs";
 import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
 const F=Object.freeze,empty=F([]);
 export const OBITO_ASSIST_HIT=F({id:"atm1",power:100,hitType:7,hitx:5,hity:5,hurtTime:700,hurtType:0,isBreakDef:false});
@@ -37,25 +36,8 @@ function sampleObitoContact(media,a,v,{animation,stage,seat}){
  return F({kind:"hit",attacker:"obito-assist",target:v.slot,id:"atm1",hitVO:OBITO_ASSIST_HIT,hitType:7,sourceFrame:a.frame,hpBefore:v.hp,hpAfter:v.hp-100,rawDamage:100,
   hitRect:F(rect),hitCenter:F({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),hurtVelocity:F({x:5*a.direct,y:5}),ownerQiDelta:15,targetQiDelta:8,freeze:24});
 }
-function beginVictim(v,h){
- return {...v,hp:h.hpAfter,active:"obito-hurt",pose:"hurt",actionState:21,actionLabel:"被打",frame:v.id==="ichigo"?777:1033,cachedBodyFrame:null,childFrame:0,
-  hurt:null,strike:null,hurtAge:0,obitoHurtHold:24,hitGap:4,canBeHit:false,isAllowBeHit:false,
-  defending:false,defenseActive:false,isDefensing:false,defenseHiting:false,defenseHold:0,justDefenseFrames:0,
-  vecX:h.hurtVelocity.x,vecY:h.hurtVelocity.y,vec2X:0,vec2Y:0,dampingX:.1,dampingY:.5,damping2X:0,damping2Y:0,
-  gravity:v.gravity??4,isFighter:true,isAlive:true,isApplyG:true,platformContact:v.platformContact??null};
-}
-export function stepObitoAssistVictim(v,{camera,animation,stage,speedPlus=.5}={}){
- const s=stepStockJumpPhysics(v,{stage,camera:camera?.targetRect?{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect}:camera,speedPlus,actorSpeedPlus:speedPlus});
- s.grounded=!s.inAir;if(!animation)return s;
- const age=v.hurtAge+1,gap=Math.max(0,v.hitGap-1),f=(v.id==="ichigo"?777:1033)+Math.min(age,7);
- if(age<=v.obitoHurtHold)return {...s,frame:f,cachedBodyFrame:f,hurtAge:age,hitGap:gap,canBeHit:gap===0,isAllowBeHit:gap===0};
- // Currently admitted target is standing on the stage bottom. A positive
- // hitY never creates an upward flight; no guessed falling pose on a ledge.
- if(s.inAir)return {...s,hurtAge:age,canBeHit:false,isAllowBeHit:false};
- const idle=createStockWalk(v.id,{x:s.x,y:s.y,facing:s.facing});
- return {...s,...idle,move:createJumpPreviewState(idle),active:"move",pose:"idle",actionState:0,actionLabel:"站立",frame:1,
-  grounded:true,inAir:false,child:2,idleFrame:2,obitoHurtHold:null,obitoResume:true,hitGap:0,canBeHit:false,isAllowBeHit:false,cachedBodyFrame:null,justDefenseFrames:6};
-}
+const beginVictim=(v,h)=>beginStockAssistOrdinaryVictim(v,h,{active:"obito-hurt",hold:24,holdKey:"obitoHurtHold"});
+export const stepObitoAssistVictim=(v,args)=>stepStockAssistOrdinaryVictim(v,args,{holdKey:"obitoHurtHold",resumeKey:"obitoResume"});
 export function beginTrainingObitoWall(old,args={}){
  if(!isTrainingObitoAssistResources(args.media)||args.stage!==XIANSHI_STAGE)throw TypeError("Signed original Obito and city required");
  return beginObitoWall(old,{...args,seat:1});
