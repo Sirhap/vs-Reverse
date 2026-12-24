@@ -23,13 +23,23 @@ export function applyStockRukiaShikaiJ1Recoil(s,contact,guard){
  const vx=guard?stockRukiaJ1GuardWallRecoil(s,guard,contact):shikaiJ1WallRecoil(s,contact);return vx===null?s:seal({...s,vec2X:vx});
 }
 const decay=(v,amount)=>Math.sign(v)*Math.max(0,Math.abs(v)-amount);
+const profiles=f({
+  1:{start:151,move:151,grant:160,idle:171,active:[155,156],soundFrame:154,sounds:[72],speed:2,damping:.2},
+  2:{start:178,move:182,grant:190,idle:197,active:[182,183,184],soundFrame:182,sounds:[72],speed:.5,damping:.05},
+  3:{start:212,move:214,grant:222,end:227,idle:232,active:[217,218,219],soundFrame:213,sounds:[143],speed:1,damping:.1},
+  4:{start:246,move:249,grant:259,end:265,idle:272,active:[254,255,256],soundFrame:253,sounds:[142,143],speed:2,damping:.1},
+});
+export function shikaiChainIndex(s){return owned.has(s)?s.chainIndex??1:null;}
 function stepFrame(s,events){
- ++s.frame;s.bodyWarm=true;s.attackActive=s.frame===155||s.frame===156;
- if(s.frame===154)events.push(event("swing",154,{soundId:72,chain:"shikai-j1"}));
- if(s.frame===160)s.actionGrants=next;
- if(s.frame===171){
+ const i=s.chainIndex??1,p=profiles[i];
+ ++s.frame;s.bodyWarm=true;s.attackActive=p.active.includes(s.frame);
+ if(s.frame===p.move){s.vecX=9*p.speed*s.facing;s.dampingX=9*p.damping;}
+ if(s.frame===p.soundFrame)for(const soundId of p.sounds)events.push(event("swing",s.frame,{soundId,chain:"shikai-j1"}));
+ if(s.frame===p.grant)s.actionGrants=i===1?next:i===2?f({attack:"砍3"}):i===3?f({attack:"砍4"}):none;
+ if(s.frame===p.end){s.actionState=40;s.actionGrants=none;}
+ if(s.frame===p.idle){
    Object.assign(s,{phase:"return",pose:"idle",vecX:0,dampingX:0,actionState:0,actionGrants:none,actionLabel:"站立",bodyWarm:false});
-   events.push(event("shikai-j1-end",171,{toFrame:1}));
+   events.push(event("shikai-j1-end",s.frame,{toFrame:1,chainIndex:i}));
  }
 }
 export function pollStockRukiaShikaiJ1(host,held={},{
@@ -40,16 +50,23 @@ export function pollStockRukiaShikaiJ1(host,held={},{
    !Number.isFinite(constrainedX??host.x)||!Number.isFinite(speedPlus)||speedPlus<=0)return null;
  // World moves on the old vectors BEFORE doAction/砍1's immediate F151 callback.
  const s={...host,x:(constrainedX??host.x)+(host.vecX+host.vec2X)*speedPlus,vec2X:decay(host.vec2X,.9*speedPlus/.5),
-   phase:"shikai-j1",pose:"attack",frame:151,actionLabel:"砍1",actionState:10,vecX:18*host.facing,dampingX:1.8,
+   phase:"shikai-j1",pose:"attack",chainIndex:1,frame:151,actionLabel:"砍1",actionState:10,vecX:18*host.facing,dampingX:1.8,
    bodyWarm:false,idleChildFrame:null,idleFacingTicks:0,attackActive:false,actionGrants:none};
  const e=[event("shikai-j1",151,{from:host.phase,grantFrame:host.frame})];
  if(animation)stepFrame(s,e);return emit(s,e);
 }
-export function stepStockRukiaShikaiJ1(p,{animation=false,worldRan=true,paused=false,constrainedX,speedPlus=.5}={}){
+export function stepStockRukiaShikaiJ1(p,{held={},animation=false,worldRan=true,paused=false,constrainedX,speedPlus=.5}={}){
  if(!owned.has(p)||p.phase!=="shikai-j1")throw TypeError("Expected live transformed slash");
  if(!worldRan||paused)return f({state:p,receipt:null});
  if(!Number.isFinite(constrainedX??p.x)||!Number.isFinite(speedPlus)||speedPlus<=0)throw TypeError("Invalid slash step");
  const s={...p,x:(constrainedX??p.x)+(p.vecX+p.vec2X)*speedPlus,vecX:decay(p.vecX,p.dampingX*speedPlus/.5),
    vec2X:decay(p.vec2X,.9*speedPlus/.5)};
- const e=[];if(animation)stepFrame(s,e);return emit(s,e);
+ const e=[],i=p.chainIndex??1;
+ if(i<4&&p.actionGrants.attack===`砍${i+1}`&&held.attack===true&&
+    !["left","right","up","down","jump","dash","skill","super","assist"].some(k=>held[k])){
+  const from=p.frame,next=profiles[i+1];
+  Object.assign(s,{chainIndex:i+1,frame:next.start,actionLabel:`砍${i+1}`,actionState:10,actionGrants:none,attackActive:false,bodyWarm:false,vecX:0,dampingX:0});
+  e.push(event("shikai-chain",next.start,{from,chainIndex:i+1}));
+ }
+ if(animation)stepFrame(s,e);return emit(s,e);
 }

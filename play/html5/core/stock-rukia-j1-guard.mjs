@@ -1,4 +1,4 @@
-import {isStockRukiaShikaiJ1} from "./stock-rukia-shikai-j1.mjs";
+import {isStockRukiaShikaiJ1,shikaiChainIndex} from "./stock-rukia-shikai-j1.mjs";
 import {STOCK_RUKIA_SHIKAI_J1_PROFILE} from "./stock-rukia-shikai-j1-hit.mjs";
 import {isStockRukiaSuperBishaHit} from "./stock-rukia-super-bisha-hit.mjs";
 import {isStockRukiaMode40J1Pair} from "./stock-rukia-naruto-practice.mjs";
@@ -47,7 +47,7 @@ export function stepStockNarutoPracticeGuard(b,held,{enabled=true,animation=fals
 export const isStockRukiaJ1GuardContact=(c,v)=>contacts.has(c)&&(v===undefined||contacts.get(c)===v);
 export const stockRukiaJ1GuardWallRecoil=(a,v,c)=>attackers.get(c)===a&&isStockRukiaJ1GuardContact(c,v)&&v.isTouchSide&&Math.abs(v.x-a.x)<100?-J.hitVO.hitx*a.facing*1.4:null;
 export function resolveStockRukiaJ1GuardContact(a,v,{animation=false,opposingPair=false,counterContact=true,allowBreak=false,onDeferred}={}){
-  const profile=isStockRukiaShikaiJ1(a)&&a.attackActive?STOCK_RUKIA_SHIKAI_J1_PROFILE:isStockRukiaActiveJ1(a)?J:null;
+  const profile=isStockRukiaShikaiJ1(a)&&shikaiChainIndex(a)===1&&a.attackActive?STOCK_RUKIA_SHIKAI_J1_PROFILE:isStockRukiaActiveJ1(a)?J:null;
   const resumed=isStockNarutoGuardResumed(v);
   if(!profile||animation!==true||opposingPair!==true||counterContact!==false||!guards.has(v)||
     (!resumed&&v.actionState!==20)||v.defenseType!==1||!v.grounded||!v.alive||!floor(v.x,v.y)||!v.canBeHit||

@@ -6,7 +6,7 @@ const {chromium}=createRequire(import.meta.url)("playwright");
 const url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost","[::1]"].includes(url.hostname)&&!url.search&&!url.hash);
 const bad=process.env.BVN_RUKIA_DAMAGED==="1",touchCombat=process.env.BVN_RUKIA_TOUCH==="1";
-const verifyWanKai=process.env.BVN_RUKIA_WANKAI==="1",badWanKai=process.env.BVN_WANKAI_DAMAGED,wanKaiBadPath=badWanKai==="jump"?"/stock-rukia-shikai-jump/air.png":badWanKai==="hurt"?"/stock-rukia-shikai/hurt.png":badWanKai==="slash"?"/stock-rukia-shikai-j1/slash.png":badWanKai==="kan"?"/effects/ichigo-j-hit.png":badWanKai==="step"?"/footsteps/step2.mp3":badWanKai==="walk"?"/stock-rukia-shikai/walk.png":badWanKai==="data"?"/stock-rukia-shikai/definition.json":"/stock-rukia-wankai/forms.png";
+const verifyWanKai=process.env.BVN_RUKIA_WANKAI==="1",badWanKai=process.env.BVN_WANKAI_DAMAGED,wanKaiBadPath=badWanKai==="chain"?"/stock-rukia-shikai-chain/chain.png":badWanKai==="iceArt"?"/stock-rukia-ice/ice-765.png":badWanKai==="iceLoop"?"/stock-rukia-ice/ice-48.png":badWanKai==="iceVoice"?"/stock-rukia-ice/ice-hit.wav":badWanKai==="jump"?"/stock-rukia-shikai-jump/air.png":badWanKai==="hurt"?"/stock-rukia-shikai/hurt.png":badWanKai==="slash"?"/stock-rukia-shikai-j1/slash.png":badWanKai==="kan"?"/effects/ichigo-j-hit.png":badWanKai==="step"?"/footsteps/step2.mp3":badWanKai==="walk"?"/stock-rukia-shikai/walk.png":badWanKai==="data"?"/stock-rukia-shikai/definition.json":"/stock-rukia-wankai/forms.png";
 const verifyAirDash=process.env.BVN_RUKIA_AIR_DASH==="1",badAirDash=process.env.BVN_RUKIA_AIR_DASH_DAMAGED==="1";
 const verifyDash=process.env.BVN_RUKIA_DASH==="1",badDash=process.env.BVN_RUKIA_DASH_DAMAGED==="1";
 const verifyThrows=process.env.BVN_RUKIA_THROW==="1",badThrow=process.env.BVN_THROW_DAMAGED==="1";
@@ -29,6 +29,7 @@ async function run(){
   const c=await b.newContext({hasTouch:true,isMobile:true,viewport:{width:844,height:390},serviceWorkers:"block"});
   if(process.env.BVN_SHIKAI_J1==="1"){const {recordShikaiJ1}=await import("./helpers/verify-shikai-j1.mjs");await c.addInitScript(recordShikaiJ1);}
   if(process.env.BVN_RUKIA_ROOF_DROP==="1"||process.env.BVN_RUKIA_ROOFTOP==="1"||process.env.BVN_RUKIA_DOUBLE_K==="1"||verifyWanKai&&process.env.BVN_WANKAI_JUMP==="1"){const {recordShikaiJump}=await import("./helpers/verify-rukia-shikai-jump.mjs");await c.addInitScript(recordShikaiJump);}
+  if(process.env.BVN_SHIKAI_CHAIN==="1"){const {recordShikaiChain}=await import("./helpers/verify-shikai-chain.mjs");await c.addInitScript(recordShikaiChain);}
   if(verifyWanKai){const {recordWanKai}=await import("./helpers/verify-rukia-wankai.mjs");await c.addInitScript(recordWanKai);}
   if(verifyAirDash){const {recordRukiaAirDash}=await import("./helpers/verify-rukia-air-dash.mjs");await c.addInitScript(recordRukiaAirDash);}
   if(verifyDash){const {recordRukiaDash}=await import("./helpers/verify-rukia-dash.mjs");await c.addInitScript(recordRukiaDash);}
@@ -160,6 +161,7 @@ async function run(){
     if(verifyWanKai){const {verifyWanKai:verify}=await import("./helpers/verify-rukia-wankai.mjs");await verify({p,c,until,approach,touchCombat});}
     const reciprocal=process.env.BVN_RUKIA_RECIPROCAL_HP==="1";
     if(reciprocal){const {verifyRukiaReciprocalHp}=await import("./helpers/verify-rukia-reciprocal-hp.mjs");await verifyRukiaReciprocalHp({p,transformed:verifyWanKai});}
+    if(process.env.BVN_SHIKAI_CHAIN==="1"){const {verifyShikaiChain}=await import("./helpers/verify-shikai-chain.mjs");await verifyShikaiChain({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_SHIKAI_J1==="1"){const {verifyShikaiJ1}=await import("./helpers/verify-shikai-j1.mjs");await verifyShikaiJ1({p,until,down,up});}
     if(verifyWanKai&&process.env.BVN_WANKAI_JUMP==="1"){const {verifyShikaiJump}=await import("./helpers/verify-rukia-shikai-jump.mjs");await verifyShikaiJump({p,down,up,until,touchCombat});}
     if(verifyAirDash){const {verifyRukiaAirDash}=await import("./helpers/verify-rukia-air-dash.mjs");await verifyRukiaAirDash({p,until,down,up});}

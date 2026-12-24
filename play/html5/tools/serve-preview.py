@@ -21,6 +21,7 @@ RELEASE_MEDIA = frozenset(
 CODE = re.compile(r"(?:[a-z][a-z0-9-]*\.(?:html|css|mjs)|core/[a-z][a-z0-9-]*\.mjs)\Z")
 ART = re.compile(r"(?:[a-z][a-z0-9-]*/)*[a-z][a-z0-9-]*\.(?:json|png)\Z")
 FX_AUDIO = frozenset({
+    "stock-rukia-ice/ice-hit.wav",
     "stock-type6-impact/type6-impact.wav",
     "effects/ichigo-j-swing.wav",
     "effects/ichigo-j-hit.wav",

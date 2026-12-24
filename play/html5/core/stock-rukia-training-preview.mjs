@@ -21,11 +21,23 @@ import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
 
 const usable=new Set(["KeyA","KeyD","KeyJ","KeyK","KeyW","KeyS","KeyU","KeyI","KeyL","Numpad1","ArrowDown"]);
 const seat=(hp,qi,actionState)=>({hp,hpMax:1000,qi,actionState:actionState??0});
-function drawCell(ctx,actor,image,cell){
+const iceTintCache=new WeakMap();
+function tintCell(image,cell){
+ let map=iceTintCache.get(image);if(!map){map=new Map();iceTintCache.set(image,map);}
+ const key=[cell.sx,cell.sy,cell.sw,cell.sh].join("/");
+ let bmp=map.get(key);
+ if(!bmp){
+  bmp=new OffscreenCanvas(cell.sw,cell.sh);const c=bmp.getContext("2d");c.drawImage(image,cell.sx,cell.sy,cell.sw,cell.sh,0,0,cell.sw,cell.sh);
+  const rgba=c.getImageData(0,0,bmp.width,bmp.height);for(let i=2;i<rgba.data.length;i+=4)rgba.data[i]=255;c.putImageData(rgba,0,0);map.set(key,bmp);
+ }
+ return bmp;
+}
+function drawCell(ctx,actor,image,cell,iceTint=false){
   ctx.save();
   try{
     ctx.translate(actor.x,actor.y);ctx.scale(actor.facing,1);
-    ctx.drawImage(image,cell.sx,cell.sy,cell.sw,cell.sh,cell.x,cell.y,cell.width,cell.height);
+    if(iceTint){const bmp=tintCell(image,cell);ctx.drawImage(bmp,0,0,bmp.width,bmp.height,cell.x,cell.y,cell.width,cell.height);}
+    else ctx.drawImage(image,cell.sx,cell.sy,cell.sw,cell.sh,cell.x,cell.y,cell.width,cell.height);
   }finally{ctx.restore();}
 }
 export function createRukiaTrainingRoute({controls,hudPack,narutoFx,kanFx,pause,getMusicGain,getSfxGain}){
@@ -85,11 +97,11 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,kanFx,pause,
       paintStagePlanes(ctx,{mapVisible:!cinematic,layers,camera,mapBottom:stage.bottom,actorAreas:opticalAreas([a,b]),drawActors(world){
         drawBehind?.(world);
         if(cell.visible!==false)drawCell(world,a,image,cell);
-        if(victimCell)drawCell(world,b,victimCell.image,victimCell.cell);
+        if(victimCell)drawCell(world,b,victimCell.image,victimCell.cell,heavy?.iceTint);
         else if(b.frame===69||(b.frame>=74&&b.frame<=78)){
           const enemy=findOriginalJumpCell(resources.p2.jump,"naruto",b.frame,b.childFrame??0);
           if(!enemy)throw new Error("Missing signed Naruto fall/land frame "+b.frame);
-          drawCell(world,b,resources.p2.jump.images.naruto,enemy);
+          drawCell(world,b,resources.p2.jump.images.naruto,enemy,heavy?.iceTint);
         }
         else{
           const pack=resources.p2;
@@ -97,7 +109,7 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,kanFx,pause,
             b.pose==="hurt"?[pack.basic,findOriginalFirstJCell,"hurt"]:[pack.walk,findOriginalWalkCell,"stand"];
           const enemy=find(source,"naruto",pose,pose==="stand"?1:b.frame);
           if(!enemy)throw new Error("Missing verified Naruto frame: "+b.frame);
-          drawCell(world,b,source.images.naruto,enemy);
+          drawCell(world,b,source.images.naruto,enemy,heavy?.iceTint);
         }
         drawFx(world);
       }});
