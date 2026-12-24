@@ -175,7 +175,7 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
   let active=null,stopped=null,queueTotal=null,fighterDispatched=0,assistDispatched=0,mapDispatched=0;
   let bgmDispatched=0,bgmTracksDispatched=0,claimed=false;
   const admittedFighter=job=>mode===20?job.id===(job.seat===1?mission.p1.fighter:mission.p2.fighter):job.id===fixedSeatIdentity[job.seat]||(mode===40&&job.seat===1&&job.id==="rukia");
-  const mapAllowed=id=>secondStage?id===mission.map&&id==="senlin":playableMap(id,mode,receipts[0]?.id);
+  const mapAllowed=id=>secondStage?id===mission.map&&id==="senlin":mode===40&&ownedTentenRecords.has(receipts[2])?id==="xianshi":playableMap(id,mode,receipts[0]?.id);
   const enemyAssistReceipt=r=>secondStage?ownedTentenRecords.has(r):mode===20?ownedSaiRecords.has(r):isVerifiedStockGarraLoadingReceipt(r);
   const soundLineup=()=>receipts[0]?.id==="rukia"?rukiaBgmLineup:mode===40&&windStage(receipts[4]?.id)?windLineup:villageStage(receipts[4]?.id)?villageLineup:cityLineup;
   // Leave unrelated mode/map sound selection intact; only a signed first-stage candidate differs.
@@ -268,7 +268,7 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
     }
   }
   function settle(job,packs,loadThrew){
-    const isTenten=secondStage&&job.kind==="assist"&&job.id==="tenten",isKon=job.kind==="assist"&&job.id==="kon",isGarra=job.kind==="assist"&&job.id==="garra",isSai=job.kind==="assist"&&job.id==="sai",isMap=job.kind==="map";
+    const isTenten=(secondStage||mode===40&&job.seat===1)&&job.kind==="assist"&&job.id==="tenten",isKon=job.kind==="assist"&&job.id==="kon",isGarra=job.kind==="assist"&&job.id==="garra",isSai=job.kind==="assist"&&job.id==="sai",isMap=job.kind==="map";
     if(controller.signal.aborted||job!==active){release(packs,{isGarra,isMap});return;}
     if(loadThrew||!(isMap?mapVerified(packs)&&packs.scene===job.id:isTenten?isOriginalTenten(packs):isSai?isTrainingSaiResources(packs)&&packs.seat===job.seat:isKon?validateKonPacks(packs):
         isGarra?validateGarraPacks(packs):validateFighterPacks(job.id,packs))){
@@ -282,7 +282,7 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
     // callback. LoadingState does not pass a progress delegate for the map.
     if(!isMap)onCallback(Object.freeze({type:"progress",job,value:1}));
     if(controller.signal.aborted||job!==active)return;
-    const receipt=Object.freeze(isTenten?{id:"tenten",seat:2,scope:"stock-tenten-forest-actor",roles:Object.freeze(["actor","projectile","sound","faces"])}:isSai?{id:"sai",seat:job.seat,scope:mode===20?"stock-sai-arcade-enemy-resources":"stock-sai-training-resources",roles:Object.freeze(["actor","ink","speed","sound","hit"])}:
+    const receipt=Object.freeze(isTenten?{id:"tenten",seat:job.seat,scope:secondStage?"stock-tenten-forest-actor":"stock-tenten-training-actor",roles:Object.freeze(["actor","projectile","sound","faces"])}:isSai?{id:"sai",seat:job.seat,scope:mode===20?"stock-sai-arcade-enemy-resources":"stock-sai-training-resources",roles:Object.freeze(["actor","ink","speed","sound","hit"])}:
       isKon?{id:job.id,seat:job.seat,scope:"stock-kon-assist-resources",roles:konRoles}:
       isGarra?{id:job.id,seat:job.seat,scope:"stock-garra-assist-resources",roles:garraRoles}:
       isMap?{id:job.id,seat:null,scope:`stock-${job.id}-stage-resources`,roles:mapRoles}:
@@ -333,10 +333,11 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
     }else if(job.kind==="assist"){
       if(event.total===6&&event.number===3&&job.id==="kon"&&loadKonPacks)load=loadKonPacks;
       else if(mode===40&&event.total===6&&event.number===3&&job.seat===1&&job.id==="sai"&&receipts[0]?.id==="ichigo"&&typeof loadSaiPacks==="function")load=loadSaiPacks;
+      else if(mode===40&&event.total===6&&event.number===3&&job.seat===1&&job.id==="tenten"&&receipts[0]?.id==="ichigo"&&typeof loadTentenPacks==="function")load=loadTentenPacks;
       else if(secondStage&&event.number===4&&job.id==="tenten"&&isVerifiedStockKonLoadingReceipt(receipts[2])&&typeof loadTentenPacks==="function")load=loadTentenPacks;
       else if(mode===20&&!secondStage&&event.total===6&&event.number===4&&job.id==="sai"&&isVerifiedStockKonLoadingReceipt(receipts[2])&&typeof loadSaiPacks==="function")load=loadSaiPacks;
       else if(mode!==20&&event.total===6&&event.number===4&&job.id==="garra"&&loadGarraPacks&&
-        (isVerifiedStockKonLoadingReceipt(receipts[2])||mode===40&&ownedSaiRecords.has(receipts[2])))load=loadGarraPacks;
+        (isVerifiedStockKonLoadingReceipt(receipts[2])||mode===40&&(ownedSaiRecords.has(receipts[2])||ownedTentenRecords.has(receipts[2]))))load=loadGarraPacks;
       else {
         stop(job,"assist-not-ported");
         return true;
@@ -363,7 +364,7 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
       loading.mode!==mode||loading.completed!==6||loading.total!==6||loading.activeJob!==null||
       (loading.fighters?.length!==2||loading.fighters[0]!==receipts[0]?.id||loading.fighters[1]!==receipts[1]?.id)||(loading.assists?.length!==2||loading.assists[0]!==receipts[2]?.id||loading.assists[1]!==receipts[3]?.id)||!mapAllowed(loading.mapId)||loading.mapId!==receipts[4]?.id||
       receipts.length!==6||handled.length!==6||!isVerifiedStockFighterLoadingReceipt(receipts[0])||
-      !isVerifiedStockFighterLoadingReceipt(receipts[1])||!(isVerifiedStockKonLoadingReceipt(receipts[2])||mode===40&&ownedSaiRecords.has(receipts[2]))||
+      !isVerifiedStockFighterLoadingReceipt(receipts[1])||!(isVerifiedStockKonLoadingReceipt(receipts[2])||mode===40&&(ownedSaiRecords.has(receipts[2])||ownedTentenRecords.has(receipts[2])))||
       !enemyAssistReceipt(receipts[3])||!isVerifiedStockMapLoadingReceipt(receipts[4])||
       !isVerifiedStockBgmLoadingReceipt(receipts[5]))return null;
     // For the new training queue, require a genuine timed LoadingState
@@ -374,12 +375,12 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
       handledJobs.some((job,i)=>job!==loading.completedJobs[i]||receipts[i]!==loading.completedReceipts[i])))return null;
     const [p1,p2,assist1,assist2,map,bgm]=handled;
     const garra=mode===20?null:assist2,enemySai=mode===20&&!secondStage?assist2:null,enemyTenten=secondStage?assist2:null;
-    const sai=ownedSaiRecords.has(receipts[2])?assist1:null,kon=sai?null:assist1;
+    const sai=ownedSaiRecords.has(receipts[2])?assist1:null,tenten=mode===40&&ownedTentenRecords.has(receipts[2])?assist1:null,kon=sai||tenten?null:assist1;
     if(p1.walk===p2.walk||p1.jump===p2.jump||!validateFighterPacks(loading.fighters[0],p1)||!validateFighterPacks(loading.fighters[1],p2)||
-      !(sai?isTrainingSaiResources(sai):validateKonPacks(kon))||!(enemyTenten?isOriginalTenten(enemyTenten):enemySai?isTrainingSaiResources(enemySai):validateGarraPacks(garra))||!mapVerified(map)||
+      !(tenten?isOriginalTenten(tenten):sai?isTrainingSaiResources(sai):validateKonPacks(kon))||!(enemyTenten?isOriginalTenten(enemyTenten):enemySai?isTrainingSaiResources(enemySai):validateGarraPacks(garra))||!mapVerified(map)||
       !encounterSoundLineup().every((track,i)=>isVerifiedOriginalFightBgmTrack(bgm[i])&&sameTrack(bgm[i],track)))return null;
     const ownership=[...retained];
-    const granted=Object.freeze({mode,p1,p2,kon,...(sai?{sai}:{}),...(enemyTenten?{enemyTenten,mission}:enemySai?{enemySai,mission}:{garra}),map,bgm,
+    const granted=Object.freeze({mode,p1,p2,kon,...(sai?{sai}:{}),...(tenten?{tenten}:{}),...(enemyTenten?{enemyTenten,mission}:enemySai?{enemySai,mission}:{garra}),map,bgm,
       dispose(){if(ownedBattleResources.delete(granted))for(const pack of ownership)pack.dispose?.();}});
     ownedBattleResources.add(granted);bundleReceipts.set(granted,Object.freeze(receipts.slice()));
     claimed=true;retained.clear();

@@ -32,7 +32,7 @@ function admitChoice(choice,{allowRukia,admitVillage,allowSai}){
   return choice?.mode===40&&choice.fighters?.length===2&&
     (choice.fighters[0]==="ichigo"||(allowRukia&&choice.fighters[0]==="rukia"))&&choice.fighters[1]==="naruto"&&
     (choice.mapId==="xianshi"||(admitVillage&&choice.fighters[0]==="ichigo"&&["liuhunjie","muyecun","jianchang","senlin"].includes(choice.mapId)))&&
-    choice.assists?.length===2&&(choice.assists[0]==="kon"||allowSai&&choice.assists[0]==="sai"&&choice.fighters[0]==="ichigo"&&choice.mapId==="xianshi")&&choice.assists[1]==="garra";
+    choice.assists?.length===2&&(choice.assists[0]==="kon"||allowSai&&["sai","tenten"].includes(choice.assists[0])&&choice.fighters[0]==="ichigo"&&choice.mapId==="xianshi")&&choice.assists[1]==="garra";
 }
 export async function loadOriginalTrainingLoadingBoundary(ctx,{allowRukia=false,admitVillage=false,allowSai=false,arcade=false,allowIchigoGroundU=false}={}){
   const [chrome,labels,model,sound,transition]=await Promise.all([
@@ -57,7 +57,7 @@ export async function loadOriginalTrainingLoadingBoundary(ctx,{allowRukia=false,
   }
   return Object.freeze({
     chrome,panels:labels,catalog:model,state,transfer,motion,audio,...(arcade?{freshAudio:()=>createStockLoadingAudio(sound),arcadeMusic:audioSource.originalLoadingAudioBuffer(sound),arcadeTransition:transition}:{}),admitChoice:choice=>admitChoice(choice,{allowRukia,admitVillage,allowSai}),
-    resources:Object.freeze({create:createStockLoadingFighterExecutor,loadTenten:arcade?loadOriginalTenten:null,load:async job=>arcade&&["kakashi","lee","neji"].includes(job.id)?{stageTwo:await loadOriginalArcadeSecondFighter(job)}:arcade&&["sakura","sasuke"].includes(job.id)?{candidate:await loadOriginalArcadeCandidateEntry({...job,combat:true})}:job.id==="rukia"?loadOriginalRukiaTrainingResource(job):loadMain(job),loadKon:loadOriginalMode21KonPacks,loadSai:arcade?loadArcadeEnemySaiResources:allowSai?loadTrainingSaiResources:null,
+    resources:Object.freeze({create:createStockLoadingFighterExecutor,loadTenten:arcade||allowSai?loadOriginalTenten:null,load:async job=>arcade&&["kakashi","lee","neji"].includes(job.id)?{stageTwo:await loadOriginalArcadeSecondFighter(job)}:arcade&&["sakura","sasuke"].includes(job.id)?{candidate:await loadOriginalArcadeCandidateEntry({...job,combat:true})}:job.id==="rukia"?loadOriginalRukiaTrainingResource(job):loadMain(job),loadKon:loadOriginalMode21KonPacks,loadSai:arcade?loadArcadeEnemySaiResources:allowSai?loadTrainingSaiResources:null,
       loadGarra:loadOriginalMode21GarraPacks,loadMap:args=>trainingMapLoaders.get(args.id)?.(args),loadBgm:loadOriginalFightBgmTrack}),
     draw:drawStockLoadingEntrance,
     paintTransition(overlay){
