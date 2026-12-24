@@ -58,8 +58,8 @@ export function resolveStockVillageBodyPush(a,b,options,entry){
   return push(a,b,options,b);
 }
 export function resolveStockForestBodyPush(a,b,options,entry){
-  if(!isOriginalArcadeSecondFighter(entry,b?.fighterId)||a?.fighterId!=="ichigo"||b.actorSymbol!==({konan:561,pain:622,orochimaru:559,kakashi:642,lee:472,neji:539,temari:505,killerbee:759,gaara:500,karin:425,sasuke_xz:602,juggo:505,itachi:566,naruto_xianren:539,jiraiya:371})[entry.id]||
-     a.heavy!==3||b.heavy!==(entry.id==="konan"?1:entry.id==="killerbee"||entry.id==="juggo"?5:entry.id==="gaara"||entry.id==="itachi"||entry.id==="jiraiya"?4:3))return null;
+  if(!isOriginalArcadeSecondFighter(entry,b?.fighterId)||a?.fighterId!=="ichigo"||b.actorSymbol!==({madara:906,konan:561,pain:622,orochimaru:559,kakashi:642,lee:472,neji:539,temari:505,killerbee:759,gaara:500,karin:425,sasuke_xz:602,juggo:505,itachi:566,naruto_xianren:539,jiraiya:371})[entry.id]||
+     a.heavy!==3||b.heavy!==(entry.id==="konan"?1:entry.id==="killerbee"||entry.id==="juggo"?5:entry.id==="gaara"||entry.id==="itachi"||entry.id==="jiraiya"||entry.id==="madara"?4:3))return null;
   return push(a,b,options,b);
 }
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";

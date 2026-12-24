@@ -1,3 +1,4 @@
+import {enterMadaraFirstJ,stepMadaraFirstJ,readMadaraFirstJHitVO} from "./stock-madara-first-j.mjs";
 import {enterKonanFirstJ,stepKonanFirstJ,readKonanFirstJHitVO} from "./stock-konan-first-j.mjs";
 import {enterPainFirstJ,stepPainFirstJ,readPainFirstJHitVO} from "./stock-pain-first-j.mjs";
 import {enterSasukeXzAirJ,stepSasukeXzAirJ,resumeSasukeXzAirJ,sampleSasukeXzAirJ,beginSasukeXzAirJCounter,stepSasukeXzAirJCounter} from "./stock-sasuke-xz-air-j.mjs";
@@ -33,7 +34,7 @@ import {resolveStagePosition} from "./xianshi-stage.mjs";
 const F=Object.freeze;
 const base=makeLocalStockStep({capabilities:{p1:["walk","jump","ground-j1"],p2:["walk","jump"]}});
 const flat=r=>r?{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top}:null;
-export const isTrainingCandidateEntry=entry=>isOriginalArcadeCandidateEntry(entry,"sasuke")||isOriginalArcadeCandidateEntry(entry,"sakura")||isOriginalArcadeSecondFighter(entry,"lee")||isOriginalArcadeSecondFighter(entry,"neji")||isOriginalArcadeSecondFighter(entry,"kakashi")||isOriginalArcadeSecondFighter(entry,"temari")||isOriginalArcadeSecondFighter(entry,"killerbee")||isOriginalArcadeSecondFighter(entry,"gaara")||isOriginalArcadeSecondFighter(entry,"karin")||isOriginalArcadeSecondFighter(entry,"sasuke_xz")||isOriginalArcadeSecondFighter(entry,"juggo")||isOriginalArcadeSecondFighter(entry,"itachi")||isOriginalArcadeSecondFighter(entry,"naruto_xianren")||isOriginalArcadeSecondFighter(entry,"orochimaru")||isOriginalArcadeSecondFighter(entry,"jiraiya")||isOriginalArcadeSecondFighter(entry,"pain")||isOriginalArcadeSecondFighter(entry,"konan");
+export const isTrainingCandidateEntry=entry=>isOriginalArcadeCandidateEntry(entry,"sasuke")||isOriginalArcadeCandidateEntry(entry,"sakura")||isOriginalArcadeSecondFighter(entry,"lee")||isOriginalArcadeSecondFighter(entry,"neji")||isOriginalArcadeSecondFighter(entry,"kakashi")||isOriginalArcadeSecondFighter(entry,"temari")||isOriginalArcadeSecondFighter(entry,"killerbee")||isOriginalArcadeSecondFighter(entry,"gaara")||isOriginalArcadeSecondFighter(entry,"karin")||isOriginalArcadeSecondFighter(entry,"sasuke_xz")||isOriginalArcadeSecondFighter(entry,"juggo")||isOriginalArcadeSecondFighter(entry,"itachi")||isOriginalArcadeSecondFighter(entry,"naruto_xianren")||isOriginalArcadeSecondFighter(entry,"orochimaru")||isOriginalArcadeSecondFighter(entry,"jiraiya")||isOriginalArcadeSecondFighter(entry,"pain")||isOriginalArcadeSecondFighter(entry,"konan")||isOriginalArcadeSecondFighter(entry,"madara");
 export function trainingCandidate(resources){
  const entry=resources?.p2?.candidate??resources?.p2?.stageTwo;
  return resources?.mode===40&&isTrainingCandidateEntry(entry)?entry:null;
@@ -57,6 +58,11 @@ export function candidateJAudio(entry){
     cues:f=>f===166?[166]:[],move:a=>a.pose==="walk"&&[14,20].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[]};
  }
  if(entry.id==="konan")return {ids:[163,204],buffers:{163:entry.firstJ.sound(163),204:entry.reactions.voice("hurt")},cues:f=>f===163?[163]:[],hurtId:204};
+ if(entry.id==="madara"){
+  const steps=getOriginalStockFootstepBuffers(entry.steps);
+  return {ids:[116,201,202,203,204,205],buffers:{116:entry.firstJ.sound(116),201:steps[0],202:steps[1],203:steps[2],204:entry.reactions.voice("hurt1"),205:entry.reactions.voice("hurt2")},
+    cues:f=>f===116?[116]:[],move:a=>a.pose==="walk"&&[11,14].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[],hurtId:[204,205]};
+ }
  if(entry.id==="pain"){
   const steps=getOriginalStockFootstepBuffers(entry.steps);
   return {ids:[172,201,202,203,204],buffers:{172:entry.firstJ.sound(172),201:steps[0],202:steps[1],203:steps[2],204:entry.reactions.voice("hurt")},
@@ -100,6 +106,7 @@ export function candidateJAudio(entry){
 const profiles=F({
  konan:{symbol:561,hurtFrame:946,idleFrames:12,enterJ:enterKonanFirstJ,stepJ:stepKonanFirstJ,readHitVO:readKonanFirstJHitVO},
  orochimaru:{symbol:559,hurtFrame:1022,idleFrames:12,enterJ:enterOrochimaruFirstJ,stepJ:stepOrochimaruFirstJ,readHitVO:readOrochimaruFirstJHitVO},
+ madara:{symbol:906,hurtFrame:935,idleFrames:8,enterJ:enterMadaraFirstJ,stepJ:stepMadaraFirstJ,readHitVO:readMadaraFirstJHitVO},
  pain:{symbol:622,hurtFrame:1151,idleFrames:8,enterJ:enterPainFirstJ,stepJ:stepPainFirstJ,readHitVO:readPainFirstJHitVO},
  jiraiya:{symbol:371,hurtFrame:1001,idleFrames:18,enterJ:enterJiraiyaFirstJ,stepJ:stepJiraiyaFirstJ,readHitVO:readJiraiyaFirstJHitVO},
  naruto_xianren:{symbol:539,hurtFrame:1091,idleFrames:12,enterJ:enterNarutoXianrenFirstJ,stepJ:stepNarutoXianrenFirstJ,readHitVO:readNarutoXianrenFirstJHitVO},
@@ -169,7 +176,7 @@ export function createTrainingCandidateHooks(entry){
   if(a.active==="candidate-hurt")return reaction.bodyArea(a.frame,a.x,a.y,a.facing);
   return entry.movement.bodyArea(a.frame,a.x,a.y,a.facing);
  }
- const props=a=>({...a,body:body(a),fighterId:a.id,actorSymbol:a.id===id?symbol:642,heavy:a.id==="konan"?1:a.id==="sakura"?2:a.id==="killerbee"||a.id==="juggo"?5:a.id==="gaara"||a.id==="itachi"||a.id==="jiraiya"?4:3,speedPlus:.5,isTouchSide:a.isTouchSide===true,isCross:false,destroyed:false});
+ const props=a=>({...a,body:body(a),fighterId:a.id,actorSymbol:a.id===id?symbol:642,heavy:a.id==="konan"?1:a.id==="sakura"?2:a.id==="killerbee"||a.id==="juggo"?5:a.id==="gaara"||a.id==="itachi"||a.id==="jiraiya"||a.id==="madara"?4:3,speedPlus:.5,isTouchSide:a.isTouchSide===true,isCross:false,destroyed:false});
  function pushBodies(a,b){
   const p=(forest?resolveStockForestBodyPush:resolveStockVillageBodyPush)(props(a),props(b),{renderHit:true,gameSpeedPlus:.5},entry);
   return p?{p1:{...a,x:p.xA},p2:{...b,x:p.xB}}:{p1:a,p2:b};

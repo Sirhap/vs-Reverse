@@ -11,6 +11,7 @@ import { DEFAULT_STAGE_SPEED_PLUS, XIANSHI_STAGE } from "./xianshi-stage.mjs";
 // Naruto keeps symbol #49 from F64 into F69 instead of placing it again.
 // These source child clips loop without a "stop": four frames except Killer Bee's six.
 const CHILD_BY_ROOT = Object.freeze({
+  madara:Object.freeze({46:40,51:45,56:45}),
   konan:Object.freeze({}), // original jump is direct shapes
   pain:Object.freeze({46:33,51:36,56:36}),
   orochimaru:Object.freeze({52:41,57:46,62:46}), // original four-cel nested jump clips

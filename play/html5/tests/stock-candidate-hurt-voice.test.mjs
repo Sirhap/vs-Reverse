@@ -13,3 +13,14 @@ test("source living grounded-heavy voice: exact half gate, single active channel
  seed=0;for(const hitType of [6,3,5,7,8,9]){busy=false;assert(tryVoice({...c,hitVO:{hurtType:0,hitType}}));}
  assert.equal(plays,7);assert.equal(calls,8);
 });
+test("two registered Madara hurt sounds share one voice channel and choose after probability",()=>{
+ const c={target:"p2",kind:"hit",hpAfter:930,hitVO:{hurtType:0,hitType:5}};
+ const played=[];let busy=null,calls=0,seeds=[.500001,.5,0,.5,.99999];
+ const audio={isPlaying:id=>id===busy,play:id=>{played.push(id);busy=id;}};
+ const random=()=>{calls++;return seeds.shift();};
+ const run=()=>playCandidateGroundHurtVoice(c,audio,[204,205],random);
+ assert(!run());assert.equal(calls,1);
+ assert(run());assert.equal(calls,3);assert.deepEqual(played,[204]);
+ assert(!run());assert.equal(calls,3);busy=null;
+ assert(run());assert.equal(calls,5);assert.deepEqual(played,[204,205]);
+});
