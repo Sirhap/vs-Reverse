@@ -1,3 +1,4 @@
+import {isStockRukiaShikaiUpJReturn} from "./stock-rukia-shikai-up-j.mjs";
 // In-match root F3 handoff, not the separately selected rukia_shijie FighterVO.
 // FighterCtrler.initMc creates a new FighterMC on the SAME FighterMain. Its
 // setMc() calls idle() before goFrame("开场"); no old #499 frame survives.
@@ -16,6 +17,7 @@ export function acceptStockRukiaShikaiJ1Return(p){
 export function acceptStockRukiaShikaiGroundUReturn(p){return isStockRukiaShikaiGroundUReturn(p)?acceptReturn(p,428):null;}
 export function acceptStockRukiaShikaiDownUReturn(p){return isStockRukiaShikaiDownUReturn(p)?acceptReturn(p,479):null;}
 export function acceptStockRukiaShikaiDownJReturn(p){return isStockRukiaShikaiDownJReturn(p)?acceptReturn(p,335):null;}
+export function acceptStockRukiaShikaiUpJReturn(p){return isStockRukiaShikaiUpJReturn(p)?acceptReturn(p,390):null;}
 function acceptReturn(p,callbackFrame){return emit({...p,frame:1,pose:"idle",phase:"idle",idleChildFrame:3,idleFacingTicks:1,bodyWarm:true,bodyCache:p.bodyCache|1},
  [event("shikai-idle",1,{callbackFrame})]);}
 const freeze=Object.freeze,owned=new WeakSet();

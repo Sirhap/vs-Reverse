@@ -5,7 +5,7 @@
 export function createRukiaDownJClock(){
   let triggered=false,left=0,actor=0,fx=0;
   return Object.freeze({
-    trigger(){triggered=true;left=30;actor=0;},
+    trigger(durationMs=500){if(![300,500].includes(durationMs))throw RangeError("Unverified Rukia slow duration");triggered=true;left=durationMs*60/1000;actor=0;},
     step(nativeAnimation,renderGame=true){
       if(!triggered){
         fx=nativeAnimation?0:1;
