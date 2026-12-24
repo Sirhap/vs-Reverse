@@ -40,6 +40,7 @@ export function createStockRukiaGuard({range="near",idleChildFrame=1,freshIdle=f
 
 export const isStockRukiaGuardReceipt=receipt=>receipts.has(receipt);
 export const isStockRukiaGuardPose=value=>guardPoses.has(value);
+export const ownsStockGuardNarutoJ1=value=>ownedAttack.has(value);
 
 function advanceTarget(prior,{animation,down,enabled,camera,events}){
   const x=stageX(prior,camera)+prior.vecX*.5;

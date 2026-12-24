@@ -1,3 +1,4 @@
+import {isStockRukiaShikaiGuard,isStockRukiaShikaiGuardReturn,isStockRukiaShikaiGuardContact} from "./stock-rukia-shikai-guard.mjs";
 import {isStockRukiaShikaiDash,isStockRukiaShikaiDashReturn} from "./stock-rukia-dash.mjs";
 import {isStockRukiaShikaiSuperBishaReturn} from "./stock-rukia-shikai-super-bisha.mjs";
 import {isStockRukiaShikaiUpperBishaReturn} from "./stock-rukia-shikai-upper-bisha.mjs";
@@ -26,7 +27,8 @@ export function acceptStockRukiaShikaiGroundBishaReturn(p){return isStockRukiaSh
 export function acceptStockRukiaShikaiUpperBishaReturn(p){return isStockRukiaShikaiUpperBishaReturn(p)?acceptReturn(p,772):null;}
 export function acceptStockRukiaShikaiSuperBishaReturn(p){return isStockRukiaShikaiSuperBishaReturn(p)?acceptReturn(p,911):null;}
 export function acceptStockRukiaShikaiDashReturn(p){return isStockRukiaShikaiDashReturn(p)?acceptReturn(p,48):null;}
-function acceptReturn(p,callbackFrame){return emit({...p,frame:1,pose:"idle",phase:"idle",idleChildFrame:3,idleFacingTicks:1,bodyWarm:true,bodyCache:p.bodyCache|1},
+export function acceptStockRukiaShikaiGuardReturn(p){return isStockRukiaShikaiGuardReturn(p)?emit({...p,frame:1,pose:"idle",phase:"idle",idleChildFrame:2,idleFacingTicks:0,guardGrace:6,bodyWarm:true,bodyCache:p.bodyCache|1},[event("shikai-idle",1,{callbackFrame:932})]):null;}
+function acceptReturn(p,callbackFrame){return emit({...p,frame:1,pose:"idle",phase:"idle",idleChildFrame:3,idleFacingTicks:1,guardGrace:6,bodyWarm:true,bodyCache:p.bodyCache|1},
  [event("shikai-idle",1,{callbackFrame})]);}
 const freeze=Object.freeze,owned=new WeakSet();
 const event=(type,frame,more={})=>freeze({type,frame,...more});
@@ -49,7 +51,7 @@ export function acceptStockRukiaShikaiJumpLanding(j){
  const {x,y,facing,vec2X,bodyCache,jumpBodyCache,platformContact}=j;
  return emit({id:"rukia",fighterId:"rukia",actorSymbol:952,outerFrame:3,phase:"idle",pose:"idle",frame:1,actionLabel:"站立",actionState:0,
    x,y,facing,vecX:0,vecY:0,vec2X,casterOnly:false,allowBeHit:true,bodyWarm:true,bodyCache:bodyCache|1,jumpBodyCache,platformContact,
-   idleChildFrame:3,idleFacingTicks:1},[event("shikai-jump-idle",1,{callbackFrame:78})]);
+   idleChildFrame:3,idleFacingTicks:1,guardGrace:6},[event("shikai-jump-idle",1,{callbackFrame:78})]);
 }
 // Opening 1035–1095 has no bdmn. Once idle's #510 appears, getBounds
 // transforms its source #4 using the body matrix and outer translation.
@@ -59,15 +61,15 @@ export function readStockRukiaShikaiBody(s){
  return freeze({x:s.x+(s.facing===1?left:-left-width),y:s.y+y,width,height});
 }
 export function enterStockRukiaShikaiHurt(p,contact){
- if(!owned.has(p)&&!isStockRukiaShikaiDash(p)||!ownsShikaiIncomingContact(contact,p))return null;
- return emit({...p,phase:"hurt",pose:"hurt",frame:950,actionLabel:"被打",actionState:21,vecX:contact.hurtVelocity.x,vecY:0,hurtAge:0,
+ if(!owned.has(p)&&!isStockRukiaShikaiDash(p)&&!isStockRukiaShikaiGuard(p)||!ownsShikaiIncomingContact(contact,p)&&!(isStockRukiaShikaiGuardContact(contact,p)&&contact.kind!=="block"))return null;
+ return emit({...p,phase:"hurt",pose:"hurt",frame:950,actionLabel:"被打",actionState:21,vecX:contact.hurtVelocity.x,vecY:0,hurtAge:0,hurtHold:contact.kind==="break"?43:13,defenseActive:false,defenseHiting:false,
    hitGap:4,allowBeHit:false,bodyWarm:!!(p.hurtCache&1),idleChildFrame:null,cross:false,canBeHit:false,isApplyG:true},[event("shikai-hurt",950)]);
 }
 export function stepStockRukiaShikaiHost(p,{animation=false,worldRan=true,paused=false,constrainedX,speedPlus=.5,targetX,left=false,right=false,actionEnabled=true}={}){
  if(!owned.has(p))throw TypeError("Expected in-match Rukia Shikai host");
  if(paused||(!worldRan&&!p.casterOnly))return freeze({state:p,receipt:null});
  if(!Number.isFinite(speedPlus)||speedPlus<0||!Number.isFinite(constrainedX??p.x))throw TypeError("Invalid host world step");
- const s={...p},events=[];
+ const s={...p},events=[];s.guardGrace=Math.max(0,(s.guardGrace??0)-1);
  if(!p.casterOnly){
    s.x=(constrainedX??p.x)+(p.vecX+p.vec2X)*speedPlus;
    s.vec2X=Math.sign(p.vec2X)*Math.max(0,Math.abs(p.vec2X)-.9*speedPlus/.5);
@@ -75,11 +77,11 @@ export function stepStockRukiaShikaiHost(p,{animation=false,worldRan=true,paused
      s.vecX=Math.sign(p.vecX)*Math.max(0,Math.abs(p.vecX)-.1*speedPlus/.5);
      if(animation){
        s.hurtAge++;s.hitGap=Math.max(0,4-s.hurtAge);s.allowBeHit=!s.hitGap;
-       if(s.hurtAge===13){
+       if(s.hurtAge===(s.hurtHold??13)){
          // renderHurtAnimate runs after the MovieClip's renderChildren: unlike
          // F1096's in-MC callback, goFrame("站立",false) leaves #509 on 2 here.
          Object.assign(s,{phase:"idle",pose:"idle",frame:1,actionLabel:"站立",actionState:0,vecX:0,idleChildFrame:2,idleFacingTicks:0,
-           justHurtResumed:true,allowBeHit:false,bodyWarm:!!(s.bodyCache&1)});events.push(event("shikai-hurt-resume",1,{hurtAge:13}));
+           justHurtResumed:true,allowBeHit:false,guardGrace:6,bodyWarm:!!(s.bodyCache&1)});events.push(event("shikai-hurt-resume",1,{hurtAge:13}));
        }else{s.frame=950+Math.min(7,s.hurtAge);s.hurtCache=(s.hurtCache??0)|(1<<(s.frame-950));s.bodyWarm=true;}
      }
      return emit(s,events);
@@ -96,7 +98,7 @@ export function stepStockRukiaShikaiHost(p,{animation=false,worldRan=true,paused
      s.facing=direction;s.vecX=9*direction;
    }else if(s.phase==="walk"){
      // goFrame("站立",false) advances the newly placed inner child to 2.
-     Object.assign(s,{phase:"idle",pose:"idle",frame:1,actionLabel:"站立",vecX:0,idleChildFrame:2,idleFacingTicks:0});
+     Object.assign(s,{phase:"idle",pose:"idle",frame:1,actionLabel:"站立",vecX:0,idleChildFrame:2,idleFacingTicks:0,guardGrace:6});
      events.push(event("shikai-stand",1));
    }
  }
@@ -108,7 +110,7 @@ export function stepStockRukiaShikaiHost(p,{animation=false,worldRan=true,paused
      if(s.frame===1096){
        // idle()->goFrame("站立",false) advances #509 1→2; renderAnimate()
        // resumes in that same new FighterMC and calls renderChildren 2→3.
-       Object.assign(s,{phase:"idle",pose:"idle",frame:1,actionLabel:"站立",actionState:0,bodyWarm:true,idleChildFrame:3});
+       Object.assign(s,{phase:"idle",pose:"idle",frame:1,actionLabel:"站立",actionState:0,bodyWarm:true,idleChildFrame:3,guardGrace:6});
        events.push(event("shikai-idle",1,{callbackFrame:1096}));
      }
    }else if(s.phase==="walk"){

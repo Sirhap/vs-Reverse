@@ -73,8 +73,13 @@ export const ARCADE_ENEMY_GUARD_PROFILES = Object.freeze({
   kakashi: Object.freeze({fighterId:"kakashi",actorSymbol:642,defenseType:1,speed:10,start:1140,hold:1143,recovery:1147,
     body:marker([22269,59727,-236,-275],[65536,65536,-11,-464])}),
 });
+// #952 true transformed Rukia guard uses the persistent F869 BDMN matrix.
+export const RUKIA_SHIKAI_GUARD_PROFILE = Object.freeze({
+  fighterId:"rukia",actorSymbol:952,defenseType:0,speed:9,start:926,hold:929,recovery:932,
+  body:marker([21528,72356,-66,-416],[65536,65536,-11,-474]),
+});
 const isKnownProfile = profile => profile === NARUTO_GUARD_PROFILE || profile === ICHIGO_GUARD_PROFILE ||
-  Object.values(ARCADE_ENEMY_GUARD_PROFILES).includes(profile);
+  profile===RUKIA_SHIKAI_GUARD_PROFILE||Object.values(ARCADE_ENEMY_GUARD_PROFILES).includes(profile);
 export function isStockArcadeEnemyGuard(actor){
   const p=ARCADE_ENEMY_GUARD_PROFILES[actor?.id];
   return !!p&&actor.guardProfile===p&&actor.active==="guard"&&actor.actionState===20&&

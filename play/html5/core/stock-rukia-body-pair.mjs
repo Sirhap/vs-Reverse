@@ -1,3 +1,4 @@
+import {readStockRukiaShikaiGuardBody} from "./stock-rukia-shikai-guard.mjs";
 import {readStockRukiaShikaiDashBody} from "./stock-rukia-dash.mjs";
 import {readStockRukiaShikaiSuperBishaBody} from "./stock-rukia-shikai-super-bisha.mjs";
 import {readStockRukiaShikaiUpperBishaBody} from "./stock-rukia-shikai-upper-bisha.mjs";
@@ -20,7 +21,7 @@ const freeze=Object.freeze,targetOf=new WeakMap(),ownerOf=new WeakMap();
 export const isStockRukiaPushForTarget=(push,b)=>targetOf.has(push)&&targetOf.get(push)===b;
 export const isStockRukiaPushForOwner=(push,a)=>ownerOf.has(push)&&ownerOf.get(push)===a;
 export function readStockRukiaPush(a,b,{p2Mode,p2Warm,walkWarm=false,p1Wall,p2Wall,speedPlus=.5}={}){
-  const newBody=a?.actorSymbol===952?(readStockRukiaShikaiBody(a)??readStockRukiaShikaiJ1Body(a)??readStockRukiaShikaiGroundUBody(a)??readStockRukiaShikaiDownUBody(a)??readStockRukiaShikaiUpUBody(a)??readStockRukiaShikaiDownJBody(a)??readStockRukiaShikaiUpJBody(a)??readStockRukiaShikaiGroundBishaBody(a)??readStockRukiaShikaiUpperBishaBody(a)??readStockRukiaShikaiSuperBishaBody(a)??readStockRukiaShikaiDashBody(a)??(isStockRukiaShikaiAirAttack(a)?readStockRukiaShikaiJumpBody(a):null)):null;
+  const newBody=a?.actorSymbol===952?(readStockRukiaShikaiBody(a)??readStockRukiaShikaiJ1Body(a)??readStockRukiaShikaiGroundUBody(a)??readStockRukiaShikaiDownUBody(a)??readStockRukiaShikaiUpUBody(a)??readStockRukiaShikaiDownJBody(a)??readStockRukiaShikaiUpJBody(a)??readStockRukiaShikaiGroundBishaBody(a)??readStockRukiaShikaiUpperBishaBody(a)??readStockRukiaShikaiSuperBishaBody(a)??readStockRukiaShikaiDashBody(a)??readStockRukiaShikaiGuardBody(a)??(isStockRukiaShikaiAirAttack(a)?readStockRukiaShikaiJumpBody(a):null)):null;
   if(a?.actorSymbol===952){if(!newBody)return null;}
   else if(walkWarm){try{readStockRukiaWalkBody(a);}catch{return null;}}
   else if(a?.fighterId!=="rukia"||a.actorSymbol!==499||!a.bodyWarm)return null;
