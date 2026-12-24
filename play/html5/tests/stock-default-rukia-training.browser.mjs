@@ -31,6 +31,7 @@ async function run(){
   if(process.env.BVN_RUKIA_ROOF_DROP==="1"||process.env.BVN_RUKIA_ROOFTOP==="1"||process.env.BVN_RUKIA_DOUBLE_K==="1"||verifyWanKai&&process.env.BVN_WANKAI_JUMP==="1"){const {recordShikaiJump}=await import("./helpers/verify-rukia-shikai-jump.mjs");await c.addInitScript(recordShikaiJump);}
   if(process.env.BVN_SHIKAI_THROWS==="1"){const {recordShikaiThrows}=await import("./helpers/verify-shikai-throws.mjs");await c.addInitScript(recordShikaiThrows);}
   if(process.env.BVN_SHIKAI_GUARD==="1"){const {recordShikaiGuard}=await import("./helpers/verify-shikai-guard.mjs");await c.addInitScript(recordShikaiGuard);}
+  if(process.env.BVN_SHIKAI_AIR_DASH==="1"){const {recordShikaiAirDash}=await import("./helpers/verify-shikai-air-dash.mjs");await c.addInitScript(recordShikaiAirDash);}
   if(process.env.BVN_SHIKAI_DASH==="1"){const {recordShikaiDash}=await import("./helpers/verify-shikai-dash.mjs");await c.addInitScript(recordShikaiDash);}
   if(process.env.BVN_SHIKAI_SUPER_BISHA==="1"){const {recordShikaiSuperBisha}=await import("./helpers/verify-shikai-super-bisha.mjs");await c.addInitScript(recordShikaiSuperBisha);}
   if(process.env.BVN_SHIKAI_UPPER_BISHA==="1"){const {recordShikaiUpperBisha}=await import("./helpers/verify-shikai-upper-bisha.mjs");await c.addInitScript(recordShikaiUpperBisha);}
@@ -115,10 +116,11 @@ async function run(){
   await middle(row);await p.clock.runFor(230);
   // Source title focus scrolls the rows; confirm the currently rendered row.
   await middle((await state()).t.rows.find(r=>r.key==="training"));
-  if(badWanKai==="kan"){
-    // This shared #519 is verified in the original training preparation,
-    // before the roster even opens. No re-read on selecting transformed Rukia.
-    await until(()=>failed.some(path=>path.endsWith(wanKaiBadPath)),"shared sword spark rejected");
+  if(badWanKai==="kan"||badAirDash){
+    // Shared #519 and #365 are verified in original training preparation,
+    // before the roster opens. No retry by selecting transformed Rukia.
+    const sharedPath=badAirDash?"/stock-air-dash-fx/air.png":wanKaiBadPath;
+    await until(()=>failed.some(path=>path.endsWith(sharedPath)),"shared original effect rejected");
     await p.clock.runFor(700);assert(!(await state()).g);
     console.log(JSON.stringify({rejectedCorruptAsset:failed[0],battleCreated:false}));return;
   }
@@ -176,6 +178,7 @@ async function run(){
     if(reciprocal){const {verifyRukiaReciprocalHp}=await import("./helpers/verify-rukia-reciprocal-hp.mjs");await verifyRukiaReciprocalHp({p,transformed:verifyWanKai});}
     if(process.env.BVN_SHIKAI_THROWS==="1"){const {verifyShikaiThrows}=await import("./helpers/verify-shikai-throws.mjs");await verifyShikaiThrows({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_SHIKAI_GUARD==="1"){const {verifyShikaiGuard}=await import("./helpers/verify-shikai-guard.mjs");await verifyShikaiGuard({p,c,until,down,up,touchCombat});}
+    if(process.env.BVN_SHIKAI_AIR_DASH==="1"){const {verifyShikaiAirDash}=await import("./helpers/verify-shikai-air-dash.mjs");await verifyShikaiAirDash({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_SHIKAI_DASH==="1"){const {verifyShikaiDash}=await import("./helpers/verify-shikai-dash.mjs");await verifyShikaiDash({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_SHIKAI_SUPER_BISHA==="1"){const {verifyShikaiSuperBisha}=await import("./helpers/verify-shikai-super-bisha.mjs");await verifyShikaiSuperBisha({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_SHIKAI_UPPER_BISHA==="1"){const {verifyShikaiUpperBisha}=await import("./helpers/verify-shikai-upper-bisha.mjs");await verifyShikaiUpperBisha({p,c,until,down,up,touchCombat});}

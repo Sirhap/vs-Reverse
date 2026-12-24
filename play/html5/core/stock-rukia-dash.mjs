@@ -1,3 +1,4 @@
+import {isStockRukiaShikaiJump} from "./stock-rukia-shikai-jump.mjs";
 import {isStockRukiaShikaiHost} from "./stock-rukia-shikai-host.mjs";
 import {stockSecondJWorldRect} from "./stock-second-j.mjs";
 // Gigai #499 main-floor 瞬步, not the teleporter used during 砍下.
@@ -11,6 +12,8 @@ const own=new WeakSet(),f=Object.freeze,ev=(type,frame,extra={})=>f({type,frame,
 const result=(s,events)=>{own.add(s);return f({state:f(s),events:f(events)});};
 export const isStockRukiaDash=s=>own.has(s)&&s.actorSymbol===499&&s.phase==="dash";
 export const isStockRukiaShikaiDash=s=>own.has(s)&&s.actorSymbol===952&&s.phase==="dash";
+export const isStockRukiaShikaiAirDash=s=>own.has(s)&&s.actorSymbol===952&&s.phase==="air-dash";
+export const isStockRukiaShikaiAirDashFall=s=>own.has(s)&&s.actorSymbol===952&&s.airDash===true&&s.phase==="fall";
 export const isStockRukiaShikaiDashReturn=s=>own.has(s)&&s.actorSymbol===952&&s.phase==="return";
 export const ownsStockRukiaShikaiDashBisha=s=>isStockRukiaShikaiDash(s)&&s.cross&&s.frame>=34&&s.frame<45;
 const airborne=s=>own.has(s)&&s.phase==="air-dash";
@@ -24,7 +27,10 @@ function animate(s,events){
    if(frame===34){s.vecX=22.5*s.facing;s.cross=true;events.push(ev("shikai-dash-launch",34,{x:s.x,y:s.y,facing:s.facing,effect:s.inAir?365:386,sound:18}));}
    if(frame>=43&&frame<=47)s.childFrame=frame-41;
    if(frame===45){s.dampingX=Math.abs(s.vecX)*.5;s.cross=false;s.canBeHit=s.allowBeHit=true;s.actionState=0;events.push(ev("shikai-dash-stop",45));}
-   if(frame===48){Object.assign(s,{phase:"return",pose:"idle",actionLabel:"站立",actionState:0,vecX:0,dampingX:0,isApplyG:true,childFrame:null});events.push(ev("shikai-dash-idle",48));}
+   if(frame===48){
+     if(s.airDash){Object.assign(s,{phase:"fall",pose:"jump",frame:68,actionLabel:"落",actionState:0,vecX:0,isApplyG:true,childFrame:3,bodyWarm:true});events.push(ev("shikai-dash-fall",48,{fallFrame:68}));}
+     else{Object.assign(s,{phase:"return",pose:"idle",actionLabel:"站立",actionState:0,vecX:0,dampingX:0,isApplyG:true,childFrame:null});events.push(ev("shikai-dash-idle",48));}
+   }
    return;
  }
  s.bodyWarm=true;
@@ -58,7 +64,7 @@ export function enterStockRukiaShikaiDash(prior,held={}, {energy,energyOverLoad=
 }
 const newBody=f({x:-227/20,y:-890/20,width:1319*21528/65536/20,height:810*72356/65536/20});
 export function readStockRukiaShikaiDashBody(s){
- if(!isStockRukiaShikaiDash(s)||!s.bodyWarm)return null;
+ if(!(isStockRukiaShikaiDash(s)||isStockRukiaShikaiAirDash(s))||!s.bodyWarm)return null;
  const r=stockSecondJWorldRect(newBody,s);return f({x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top});
 }
 export function pushStockRukiaShikaiDash(s,push){
@@ -82,6 +88,24 @@ export function pushStockRukiaDashPair(p,b,options){
 // Only renderFloorAction polls the F29 floor supers; airborne actionState 15
 // is NOT FighterActionState.isAttacking. F43 idle() re-enables gravity and
 // calls the real fall() while the controller has not touched floor.
+// The transformed controller uses the SAME F33 timeline in air, but
+// doDashAir never changes direct and spends 30 plus the remaining jump.
+export function enterStockRukiaShikaiAirDash(prior,held={}, {energy,energyOverLoad=false,enabled=true,animation=false,camera,speedPlus=.5}={}){
+ if(!isStockRukiaShikaiJump(prior)||!enabled||!held.dash||held.down||held.attack||held.skill||held.super||prior.jumpTimes<1||
+    held.jump&&prior.jumpGranted||!["rise","midair","descent","fall"].includes(prior.phase)||!Number.isFinite(energy)||energy<0||energy<30&&energyOverLoad)return null;
+ const p=stepStockJumpPhysics(prior,{camera,speedPlus});if(!p.inAir)return null;
+ const s={...p,airDash:true,phase:"air-dash",pose:"dash",frame:33,actionLabel:"瞬步",actionState:15,vecX:0,vecY:0,dampingX:0,dampingY:0,jumpTimes:0,
+   isApplyG:false,canBeHit:false,allowBeHit:false,bodyWarm:false,cross:false,childFrame:0,jumpGranted:false,quickJumpGranted:false,
+   jumping:false,falling:false,horizontalAirGrant:false,landingGrant:false};
+ const events=[ev("shikai-air-dash-enter",33,{grantFrame:prior.frame,energyBefore:energy,energyAfter:Math.max(0,energy-30),energyOverLoad:energyOverLoad||energy<30})];
+ if(animation)animate(s,events);return result(s,events);
+}
+export function stepStockRukiaShikaiAirDash(prior,{animation=false,worldRan=true,camera,speedPlus=.5}={}){
+ if(!isStockRukiaShikaiAirDash(prior))throw TypeError("Expected genuine transformed airborne dash");
+ if(!worldRan)return f({state:prior,events:f([])});
+ const s=stepStockJumpPhysics(prior,{camera,speedPlus}),events=[];
+ if(animation)animate(s,events);return result(s,events);
+}
 export function enterStockRukiaAirDash(prior,held={}, {energy,energyOverLoad=false,enabled=true,animation=false,camera,speedPlus=.5}={}){
  if(!enabled||!held.dash||held.down||held.attack||held.skill||held.super||!prior||prior.jumpTimes<1||
     held.jump&&prior.jumpGranted||!["rise","midair","descent"].includes(prior.phase)||!Number.isFinite(energy)||energy<0||energy<30&&energyOverLoad)return null;

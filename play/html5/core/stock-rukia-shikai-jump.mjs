@@ -1,3 +1,4 @@
+import {isStockRukiaShikaiAirDashFall} from "./stock-rukia-dash.mjs";
 // Outer F3 #952 only. Reuse the stock game's gravity/input controller, not
 // Gigai's body, frame numbers or state. Classic K samples held input (FighterKeyCtrl mode 0).
 import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
@@ -128,6 +129,12 @@ function advance(prev,p,held,opts,starting){
    const q=acceptStockRukiaShikaiJumpLanding(hand);return f({state:q.state,receipt:f({sourceFrame:1,events:f([...events,...q.receipt.events])})});
  }
  owned.add(s);return f({state:f(s),receipt:f({sourceFrame:s.frame,events:f(events)})});
+}
+export function acceptStockRukiaShikaiAirDashFall(p){
+ if(!isStockRukiaShikaiAirDashFall(p))return null;
+ const s=f({...p,controllerOnFloor:false,falling:true,jumping:false,jumpGranted:true,jumpTimes:0,horizontalAirGrant:true,landingGrant:true,
+  dropGranted:false,jumpBodyCache:(p.jumpBodyCache??0)|bit(68)});
+ owned.add(s);return f({state:s,receipt:f({sourceFrame:68,events:f([ev("shikai-air-dash-fall-handoff",68,s,{callbackFrame:48})])})});
 }
 export function acceptStockRukiaShikaiUpUFall(p){
  if(!takeStockRukiaShikaiUpUReturn(p))return null;
