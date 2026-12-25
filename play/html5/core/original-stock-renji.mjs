@@ -2,6 +2,7 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({dash:"ad9f6dda28ec37f76866db149e7c90daaf42682016de1578c4da6cc8c6210b71",motion:"425b7b4a0ef1df9c52d7732c3a0270ed56a9777f94a96dab95e50376fb11df50",
  j1:"55fdaf1774a2aaba1b2dd549523f26ccbcbd2b651d8639b4639d86652a967a34",
+ "down-u":"9c793b5a4ee3f1791faea325119f6154470791e5f4278a0425f8ad388f0263c2",
  "ground-u":"0a037d792d171ab7c02fc4d43da49c92e43dc9950db76e6f2047c7287c9f62ef",
  "direction-j":"831a3213271ddc87a1d7c423fa861e9e253a6bf2cbe71d81e5f3847de888bf9f",
  j23:"3c5d03813c125d4437bcf0a21a49a1424ab61a0d2b194ea1409b2e8edd2dabaa",
@@ -13,12 +14,14 @@ export const isOriginalRenjiMotion=p=>own.get(p)==="motion",isOriginalRenjiDash=
 export const loadOriginalRenjiJ23=o=>load("j23",o),isOriginalRenjiJ23=p=>own.get(p)==="j23";
 export const loadOriginalRenjiDirectionJ=o=>load("direction-j",o),isOriginalRenjiDirectionJ=p=>own.get(p)==="direction-j";
 export const loadOriginalRenjiGroundU=o=>load("ground-u",o),isOriginalRenjiGroundU=p=>own.get(p)==="ground-u";
+export const loadOriginalRenjiDownU=o=>load("down-u",o),isOriginalRenjiDownU=p=>own.get(p)==="down-u";
+const identity=[65536,0,0,65536,0,0];
 const transform=(ctx,[a,b,c,d,tx,ty])=>ctx.transform(a/65536,b/65536,c/65536,d/65536,tx/20,ty/20);
 const point=([a,b,c,d,tx,ty],x,y)=>[(a*x+c*y)/65536+tx/20,(b*x+d*y)/65536+ty/20];
 const valid=(x,y,face)=>Number.isFinite(x)&&Number.isFinite(y)&&[1,-1].includes(face);
 async function load(group,{signal,firstJ,j23}={}){
  if(group==="j23"&&!isOriginalRenjiFirstJ(firstJ))return null;
- if(["direction-j","ground-u"].includes(group)&&!isOriginalRenjiJ23(j23))return null;
+ if(["direction-j","ground-u","down-u"].includes(group)&&!isOriginalRenjiJ23(j23))return null;
  const url=new URL("../assets/stock-renji-"+group+"/",import.meta.url),image=new Map(),audio=new Map(),voices=new Map();
  const bytes=async(path,type,limit,pin)=>{
    const raw=await readWinnerAssetBytes(new URL(path,url),type,limit,{signal});
@@ -60,29 +63,42 @@ async function load(group,{signal,firstJ,j23}={}){
     const clipped=new AudioBuffer({length:2778,sampleRate:44100,numberOfChannels:1});
     clipped.copyToChannel(full.getChannelData(0).subarray(5286),0);for(const f of events)audio.set(f,clipped);
   }
+  if(group==="down-u"){
+    const a=m.attacker;
+    if(a.symbol!==283||a.instance!=="zz1"||a.spawnFrame!==336||a.removeBeforeFrame!==36||a.attachment.join()!=="65536,0,0,65536,2375,446"||
+      m.reuse?.[336]?.j23!==176||m.reuse?.[336]?.soundId!==73||!j23.sound(176))throw Error("Wrong original Renji detached U");
+    audio.set(336,j23.sound(176));
+  }
   if(signal?.aborted)throw Error("cancelled");
   const row=f=>Number.isInteger(f)&&Object.hasOwn(m.rows,f)?m.rows[f]:null;
-  function box(idx,f,x,y,face){
-   const mark=row(f)?.[idx];if(!image.size||!mark||!valid(x,y,face))return null;
-   const corners=[[0,0],[1319/20,0],[0,810/20],[1319/20,810/20]].map(p=>point(m.outer,...point(mark,...p)));
+  const detachedRow=f=>Number.isInteger(f)&&m.attacker&&Object.hasOwn(m.attacker.rows,f)?m.attacker.rows[f]:null;
+  function box(mark,outer,x,y,face){
+   if(!image.size||!mark||!valid(x,y,face))return null;
+   const corners=[[0,0],[1319/20,0],[0,810/20],[1319/20,810/20]].map(p=>point(outer,...point(mark,...p)));
    const xx=corners.map(p=>x+face*p[0]),yy=corners.map(p=>y+p[1]);
    return {x:Math.min(...xx),y:Math.min(...yy),width:Math.max(...xx)-Math.min(...xx),height:Math.max(...yy)-Math.min(...yy)};
   }
-  const pack=Object.freeze({
-   face:role=>image.get(role)??null,sound:f=>audio.get(f)??null,voice:key=>["hurt","hurt1","hurtFly","fly","die"].includes(key)?voices.get("hurt")??null:null,
-   bodyArea:(f,x,y,face)=>box(1,f,x,y,face),attackArea:(f,x,y,face)=>box(2,f,x,y,face),
-   draw(ctx,f,x,y,face,childTick=0,shadow=false){
-    const layers=row(f)?.[0],im=image.get(shadow?"shadow":"actor");
+  function drawLayers(ctx,layers,outer,x,y,face,childTick,shadow){
+    const im=image.get(shadow?"shadow":"actor");
     if(!layers||!im||!valid(x,y,face)||!Number.isSafeInteger(childTick)||childTick<0)return false;
     ctx.save();
-    try{ctx.translate(x,y);ctx.scale(face,1);transform(ctx,m.outer);
+    try{ctx.translate(x,y);ctx.scale(face,1);transform(ctx,outer);
      for(const [sym,mat,alpha] of layers){
       const chain=m.children[sym],[leaf,nested]=chain[childTick%chain.length],[sx,sy,w,h,ox,oy]=m.cells[leaf];
       ctx.save();try{transform(ctx,mat);transform(ctx,nested);ctx.globalAlpha*=alpha/256;ctx.drawImage(im,sx,sy,w,h,ox,oy,w,h);}finally{ctx.restore();}
      }
     }finally{ctx.restore();}
     return true;
-   },
+  }
+  const pack=Object.freeze({
+   face:role=>image.get(role)??null,sound:f=>audio.get(f)??null,voice:key=>["hurt","hurt1","hurtFly","fly","die"].includes(key)?voices.get("hurt")??null:null,
+   bodyArea:(f,x,y,face)=>box(row(f)?.[1],m.outer,x,y,face),attackArea:(f,x,y,face)=>box(row(f)?.[2],m.outer,x,y,face),
+   draw:(ctx,f,x,y,face,childTick=0,shadow=false)=>drawLayers(ctx,row(f)?.[0],m.outer,x,y,face,childTick,shadow),
+   ...(group==="down-u"?{
+    detachedSpawnOffsetY:(m.outer[5]+m.attacker.attachment[5])/20,
+    detachedAttackArea:(f,x,y,face)=>box(detachedRow(f)?.[2],identity,x,y,face),
+    drawDetached:(ctx,f,x,y,face)=>drawLayers(ctx,detachedRow(f)?.[0],identity,x,y,face,0,false),
+   }:{}),
    dispose(){if(own.delete(pack)){for(const im of image.values())im.close();image.clear();audio.clear();voices.clear();}}
   });
   own.set(pack,group);return pack;
