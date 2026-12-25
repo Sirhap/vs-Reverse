@@ -98,3 +98,6 @@ export function sampleSasukeFirstJContact(s,target,{animationTick,opposingPair}=
 }
 
 export function readSasukeFirstJHit(s,targetBody){const rect=stockSecondJIntersection(readSasukeFirstJGeometry(s)?.attack,targetBody);return rect?Object.freeze({rect,hitVO:s.actionLabel==="砍3"?hit3:s.actionLabel==="砍2"?hit2:hitVO}):null;}
+
+// Original F203 setSkill2 through F209; F210 endAct clears it.
+export const hasSasukeJ2UpJGrant=s=>active.has(s)&&s.actionLabel==="砍2"&&s.frame>=203&&s.frame<210;
