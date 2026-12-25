@@ -98,7 +98,29 @@ try{
       const phases=new Set([d.phase]),floor=[];for(let i=1;i<420&&d.phase!=="dead";i++){const x=deathApi.advanceArcadeNarutoZhao3Fatal(d,{animationTick:i%4===0,speedPlus:.25,camera:{zoom:camera.zoom,screenRect:camera.targetRect}});d=x.state;phases.add(d.phase);floor.push(...x.events.map(e=>[e.symbolId,e.soundId]));}
       ok(d.phase==="dead"&&[...phases].join(",")==="beaten,fly,land,bounce,down,dead"&&JSON.stringify(floor)==="[[543,16],[261,22]]","real source death floor and no get-up");fatal={frame:hit.frame,phases:[...phases],floor};break;
      }
-     ok(fatal,"original second hit lethal");rows.push({facing,frames:[...frames],phase:[...phase],launch,marker,cues,minY,land,j4Link,steered,combat,fatal});
+     ok(fatal,"original second hit lethal");
+     let firstActor=player.beginArcadeNarutoPlayer(mission,pos,500),firstVictim=lane.beginTarget({x:pos.x+combat.gap*facing,y,facing:-facing,hp:20}),firstDeath=null,lockedSecond=null;
+     for(let t=1;t<120;t++){
+      const c={...context,animation:t%2===0,tick:t},r=player.stepArcadeNarutoPlayer(firstActor,mission,firstVictim,t===1?{up:true,skill:true}:{},c);firstActor=r.actor;
+      firstVictim=lane.advance(firstVictim,firstActor,{action:"idle",left:false,right:false},c);
+      const h=c.animation?lane.sample(firstActor,firstVictim,{animation:true,opposingPair:true}):null;if(!h)continue;
+      firstDeath=deathApi.beginArcadeNarutoZhao3Fatal({mission,entry:grant.p2.stageTwo,resources:grant,receipts:state.completedReceipts,hit:h,victim:firstVictim,attacker:firstActor,autoEndRoundAble:true,endLocked:false,isTimerOver:false});
+      ok(firstDeath?.first&&firstDeath.actionState===21&&firstDeath.actor.vecX===10*facing&&firstDeath.actor.vecY===-13&&firstDeath.actor.hp===0,"first lethal ordinary hold");break;
+     }
+     ok(firstDeath&&!deathApi.sampleArcadeNarutoZhao3Locked(firstDeath,firstActor),"first hit gap still locked");
+     const firstPhases=new Set([firstDeath.phase]),firstFloor=[];
+     for(let i=1;i<440&&firstDeath.phase!=="dead";i++){
+      const slow=firstDeath.actionState>=22,animate=i%(slow?4:2)===0,speedPlus=slow?.25:.5,c={...context,animation:animate,tick:i,speedPlus,actionEnabled:false};
+      const x=deathApi.advanceArcadeNarutoZhao3Fatal(firstDeath,{animationTick:animate,speedPlus,camera:{zoom:camera.zoom,screenRect:camera.targetRect}});firstDeath=x.state;firstPhases.add(firstDeath.phase);firstFloor.push(...x.events.map(e=>[e.symbolId,e.soundId]));
+      const r=player.stepArcadeNarutoPlayer(firstActor,mission,firstDeath.actor,{},c);ok(r&&!r.boundary,"first lethal remaining caster action");firstActor=r.actor;
+      if(animate){
+       ok(!deathApi.sampleArcadeNarutoZhao3Locked(firstDeath,{...firstActor})&&!deathApi.sampleArcadeNarutoZhao3Locked({...firstDeath},firstActor),"no cloned locked actor/receipt");
+       const c=deathApi.sampleArcadeNarutoZhao3Locked(firstDeath,firstActor);if(c){ok(!lockedSecond&&c.hit.frame===504&&c.hit.hpBefore===0&&c.hit.hpAfter===0&&c.death.actionState===22&&c.death.actor.vecX===8*facing&&c.death.actor.vecY===-3&&
+        !deathApi.claimArcadeNarutoZhao3Locked({...c.death},firstDeath,firstActor,c.hit)&&deathApi.claimArcadeNarutoZhao3Locked(c.death,firstDeath,firstActor,c.hit)&&!deathApi.claimArcadeNarutoZhao3Locked(c.death,firstDeath,firstActor,c.hit),"single source corpse hit with unchanged hp and authentic receipt");lockedSecond={frame:c.hit.frame,qiBefore:firstDeath.actor.qi,qiAfter:c.death.actor.qi};firstDeath=c.death;}
+      }
+     }
+     ok(lockedSecond&&firstDeath.phase==="dead"&&[...firstPhases].join(",")==="beaten,fly,land,bounce,down,dead"&&JSON.stringify(firstFloor)==="[[543,16],[261,22]]","first fatal remaining original second hit + no second death");
+     rows.push({facing,frames:[...frames],phase:[...phase],launch,marker,cues,minY,land,j4Link,steered,combat,fatal,firstFatal:{lockedSecond,phases:[...firstPhases],floor:firstFloor}});
     }
     report.upU=rows;
    }

@@ -1,4 +1,4 @@
-import {ownsArcadeNarutoZhao3Fatal,advanceArcadeNarutoZhao3Fatal} from "./stock-arcade-naruto-zhao3-death.mjs";
+import {ownsArcadeNarutoZhao3Fatal,advanceArcadeNarutoZhao3Fatal,claimArcadeNarutoZhao3Locked} from "./stock-arcade-naruto-zhao3-death.mjs";
 import {ownsArcadeNarutoUpJFatal,advanceArcadeNarutoUpJFatal} from "./stock-arcade-naruto-up-j-death.mjs";
 import {isOriginalNarutoDownJCombat} from "./original-naruto-down-j.mjs";
 import {ownsArcadeNarutoDownJFatal,advanceArcadeNarutoDownJFatal} from "./stock-arcade-naruto-down-j-death.mjs";
@@ -20,7 +20,7 @@ import {resolveXianshiStage,DEFAULT_STAGE_SPEED_PLUS} from "./xianshi-stage.mjs"
  * actor/cue output; normal local play never touches this controller. */
 const renderedVictims=new WeakMap();
 export const ownsRenderedGroundKoVictim=(actor,death)=>renderedVictims.get(actor)===death;
-export function createLocalKoRuntime({fx,cardArt,audio,candidateEntry=null,playCandidateBuffer=null,isCandidateVoiceBusy=()=>false,advanceCandidateWinner=null,afterCandidateGroundKoRender=null,narutoJ4Floor=null,narutoDownJ=null,getsuga=null,arcadeGetsuga=null,schedule=(callback,ms)=>setTimeout(callback,ms),now=()=>performance.now(),random=Math.random}) {
+export function createLocalKoRuntime({fx,cardArt,audio,candidateEntry=null,playCandidateBuffer=null,isCandidateVoiceBusy=()=>false,advanceCandidateWinner=null,afterCandidateGroundKoRender=null,afterArcadeNarutoZhao3KoRender=null,narutoJ4Floor=null,narutoDownJ=null,getsuga=null,arcadeGetsuga=null,schedule=(callback,ms)=>setTimeout(callback,ms),now=()=>performance.now(),random=Math.random}) {
   let postFreeze=0;
   let ui=null, death=null, impactTick=null, resumed=0, shine=0, effects=[], frames=null;
   let cue=null, floorShake=0, shiftY=0, generation=0;
@@ -94,7 +94,7 @@ export function createLocalKoRuntime({fx,cardArt,audio,candidateEntry=null,playC
       upJFatal=ownsArcadeNarutoUpJFatal(state.ko,state.arcadeMission,candidateEntry);
       zhao3Fatal=ownsArcadeNarutoZhao3Fatal(state.ko,state.arcadeMission,candidateEntry);
       if(narutoFly()){if(!j4FloorFx)return;fxDivider=world?.animation===false?1:0;}
-      if(zhao3Fatal)playNarutoDeathVoice();
+      if(zhao3Fatal&&!state.ko.first)playNarutoDeathVoice();
       if(downJFatal){
         if(!isOriginalNarutoDownJCombat(narutoDownJ))return;
         playNarutoDeathVoice();
@@ -165,15 +165,20 @@ export function createLocalKoRuntime({fx,cardArt,audio,candidateEntry=null,playC
         const step=zhao3Fatal?advanceArcadeNarutoZhao3Fatal(death,source):upJFatal?advanceArcadeNarutoUpJFatal(death,source):downJFatal?advanceArcadeNarutoDownJFatal(death,source):j4Fatal?advanceArcadeNarutoJ4Fatal(death,source):zhao?advanceNarutoZhao3Death(death,source):arcadeFly?advanceArcadeGroundUFatal(death,source):advanceStockGetsugaChipKo(death,source);
         const worldActors=zhao?{p2:stepWinner(state.p2,state.p1,{...source,camera,tick:state.tick+1})}:arcadeFly||narutoFly()?{p1:advanceCandidateWinner(state.p1,state.p2,{animation:animationTick,speedPlus:source.speedPlus,camera,outerTick:state.outerTick,actionEnabled:false})}:advanceStockGetsugaChipKoWorld(state,{...source,camera});
         death=step.state;
-        for(const e of step.events)if((j4Fatal||upJFatal)&&e.type==="death-voice"){playNarutoDeathVoice();}else if(zhao&&e.type==="death-voice")zhaoFx.deathVoice(death.actor);
+        for(const e of step.events)if((j4Fatal||upJFatal||zhao3Fatal)&&e.type==="death-voice"){playNarutoDeathVoice();}else if(zhao&&e.type==="death-voice")zhaoFx.deathVoice(death.actor);
         else if(e.type==="floor-impact"){
           if(zhao){zhaoFx.floor(e);continue;}
           if(narutoFly()){j4FloorFx.mark({source:e.symbolId,x:e.x,y:e.y,age:0});j4FloorFx.cue(e.soundId);narutoJ4Floor.audio[e.soundId]&&playCandidateBuffer(narutoJ4Floor.audio[e.soundId]);j4FloorFx.startShake(e.shakeY,500);continue;}
           markFatal(e.symbolId,e);flyMedia.audio.play(e.soundId);
           fatalTrack.startShake(e.shakeY,500);
         }
+        let lockedContact=false;
+        if(zhao3Fatal&&death.first&&animationTick&&afterArcadeNarutoZhao3KoRender){
+          const winner=worldActors.p1,c=winner&&afterArcadeNarutoZhao3KoRender(winner,death,playNarutoDeathVoice);
+          if(c){if(!claimArcadeNarutoZhao3Locked(c.death,death,winner,c.hit))throw Error("Lost signed Naruto up-U corpse contact");death=c.death;worldActors.p1=c.winner;postFreeze=24;lockedContact=true;}
+        }
         const actor={...old,...death.actor,koDeath:death};
-        const freeze=cardCompleted?state.freeze:Math.max(0,state.freeze-1);
+        const freeze=lockedContact?24:cardCompleted?state.freeze:Math.max(0,state.freeze-1);
         return {state:{...state,...worldActors,[slot]:actor,freeze,tick:state.tick+1,animation:animationTick},
           cardCompleted,worldRan:true,cameraTween,winnerDelaySeconds};
       }
@@ -253,7 +258,7 @@ export function createLocalKoRuntime({fx,cardArt,audio,candidateEntry=null,playC
       return ui?Object.freeze({phase:death?.phase??ui.phase,uiPhase:ui.phase,seat:death.result.loser,
         sourceFrame:ui.frame,actorFrame:death.frame,cause:"ko",impactTick,locked:ui.wallsLocked,
         ...(zhao?{source:death.sourceStage==="mid"?"naruto-zhao3-mid":"naruto-zhao3-terminal",slowMotion,zhaoFx:zhaoFx.witness(),actorChildFrame:death.actor.childFrame}:{}),
-        ...(narutoFly()?{source:zhao3Fatal?"naruto-up-u-second-fatal":upJFatal?"naruto-up-j-last-clone-fatal":downJFatal?"naruto-down-j-fatal":"naruto-j4-fatal",slowMotion,actorChildFrame:death.actor.child,deathVoiceCues:j4DeathVoiceCues,floorFx:j4FloorFx.witness()}:{}),
+        ...(narutoFly()?{source:zhao3Fatal?(death.first?"naruto-up-u-first-fatal":"naruto-up-u-second-fatal"):upJFatal?"naruto-up-j-last-clone-fatal":downJFatal?"naruto-down-j-fatal":"naruto-j4-fatal",slowMotion,actorChildFrame:death.actor.child,deathVoiceCues:j4DeathVoiceCues,floorFx:j4FloorFx.witness()}:{}),
         ...(type5?{source:arcadeFly?"arcade-getsuga-fatal":"getsuga-first-chip",slowMotion,actorChildFrame:arcadeFly?death.actor.child:death.actor.childFrame,...(arcadeFly?{fatalFx:fatalTrack.witness()}:{} )}:{}),
       }):null;
     },
