@@ -6,8 +6,33 @@ const pins={manifest:"1e5a591d954a8f2fbf7d0ef2cf94f7526e157ed08004b605c3c96b9ed3
   breakManifest:"0a84f4a28629d6b0556a3145ad5eb5feb58544be5cea565cc5f269b670db256e",
   breakSound:"21d190ea86e830bdd1ea6cdce6af6daa9f2f82c2f235c8b65395efee1d6dbb60",
   guard26:"9e2554ff2c09d43ae2e4ba0d3783e7eaf013c3bf93c9a7f3867a25cab22279b2"};
-const packs=new WeakSet();
+const packs=new WeakSet(),fistGuards=new WeakSet();
 export const isVerifiedOriginalZhao3ContactFx=pack=>packs.has(pack);
+
+// Standalone #554 lease for the original Type3 fist-defense lane.
+// Reuse the same manifest pin without decoding unrelated move or hit art.
+export const isVerifiedOriginalFistHeavyGuard=p=>fistGuards.has(p);
+export async function loadOriginalFistHeavyGuard({signal}={}){
+  let image;
+  try{
+    const checked=async(path,mime,pin)=>{
+      const bytes=await readWinnerAssetBytes(new URL(path,root),mime,400000,{signal});
+      if(await winnerDigest(bytes)!==pin)throw Error("Original heavy fist guard digest");return bytes;
+    };
+    const m=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await checked(folder+"manifest.json","application/json",pins.manifest)));
+    const spec=m.art[554],bytes=await checked(folder+spec.file,"image/png",spec.sha256);
+    image=await createImageBitmap(new Blob([bytes],{type:"image/png"}));
+    signal?.throwIfAborted();
+    if(image.width!==spec.width||image.height!==spec.height)throw Error("Original #554 dimensions");
+    const cells=spec.cells.map(c=>Object.freeze({...c,sw:c.width,sh:c.height}));
+    const pack=Object.freeze({sample(age){
+      if(!fistGuards.has(pack)||!Number.isInteger(age)||age<0||age>18)return null;
+      const frame=Math.max(1,age);
+      return Object.freeze({image,cell:frame<=10?cells.findLast(c=>c.sourceFrame<=frame):null});
+    },dispose(){if(fistGuards.delete(pack))image.close();}});
+    fistGuards.add(pack);return pack;
+  }catch{image?.close();return null;}
+}
 
 export async function loadOriginalZhao3ContactFx({signal}={}){
   const opened=[];

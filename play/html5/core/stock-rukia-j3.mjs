@@ -1,3 +1,5 @@
+import {stockRukiaJ3GuardWallRecoil} from "./stock-rukia-j1-guard.mjs";
+import {isStockRukiaPushForOwner} from "./stock-rukia-body-pair.mjs";
 import {isStockRukiaMode40J3Pair} from "./stock-rukia-naruto-practice.mjs";
 // Canonical Gigai #499: held neutral J2→J3 authored motion and clean hit geometry only.
 // No attached art rendering, runtime heavy hit FX, voice playback or roster.
@@ -44,9 +46,11 @@ export function stepStockRukiaJ3(prior,{animation=false,worldRan=true,constraine
   if(constrainedX!==undefined&&!Number.isFinite(constrainedX))throw new TypeError("Invalid constrained X");
   if(!worldRan)return prior;
   const sameOrigin=fromSpawn.has(prior)&&(constrainedX===undefined||constrainedX===prior.x);
-  const x=(constrainedX??prior.x)+prior.vecX*walking.speedPlus;
+  const secondary=prior.vec2X??0;
+  const x=(constrainedX??prior.x)+(prior.vecX+secondary)*walking.speedPlus;
+  const recoil=secondary?{vec2X:Math.sign(secondary)*Math.max(0,Math.abs(secondary)-.9)}:{};
   let vecX=Math.sign(prior.vecX)*Math.max(0,Math.abs(prior.vecX)-prior.dampingX);
-  if(!animation)return own({...prior,x,vecX,swingSoundIds:silent},sameOrigin);
+  if(!animation)return own({...prior,...recoil,x,vecX,swingSoundIds:silent},sameOrigin);
   const frame=prior.frame+1;
   if(frame===J.idleCallback)return own({...prior,x,frame:1,pose:"idle",actionLabel:"站立",actionState:0,
     vecX:0,dampingX:0,attackMarker:false,actionGrants:none,swingSoundIds:silent});
@@ -56,7 +60,7 @@ export function stepStockRukiaJ3(prior,{animation=false,worldRan=true,constraine
   if(frame===J.grantSuper)actionGrants=Object.freeze({...actionGrants,bisha:"必杀",bishaSuper:"超必杀"});
   if(frame===J.grantZhao1)actionGrants=Object.freeze({...actionGrants,zhao1:"招1"});
   if(frame===J.end)actionGrants=none;
-  return own({...prior,x,vecX,dampingX,frame,actionState:frame<J.end?10:40,actionGrants,
+  return own({...prior,...recoil,x,vecX,dampingX,frame,actionState:frame<J.end?10:40,actionGrants,
     attackMarker:inRange(frame,J.firstMarker,J.lastMarker),swingSoundIds:frame===J.swingFrame?pair:silent},sameOrigin);
 }
 
@@ -86,4 +90,9 @@ export function resolveStockRukiaJ3Contact({attacker,victim,animationTick,opposi
     hurt:J.hurt,effect:J.effect,gapBefore:0,victimFrame:victim.frame,attackerFrame:attacker.frame});
   contacts.add(receipt);
   return receipt;
+}
+
+export function applyStockRukiaJ3Push(a,push){return owners.has(a)&&isStockRukiaPushForOwner(push,a)?own({...a,x:push.xA}):null;}
+export function applyStockRukiaJ3GuardWallRecoil(a,v,c){
+ const vec2X=stockRukiaJ3GuardWallRecoil(a,v,c);return vec2X===null?a:own({...a,vec2X});
 }

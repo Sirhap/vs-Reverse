@@ -1,3 +1,4 @@
+import {isStockRukiaJ3GuardContact} from "./stock-rukia-j1-guard.mjs";
 import {isVerifiedOriginalStockHeavyHit} from "./original-stock-heavy-hit.mjs";
 import {isStockRukiaJ3Contact} from "./stock-rukia-j3.mjs";
 
@@ -20,7 +21,7 @@ export function createStockRukiaHeavyHitFx(pack,play,random=Math.random){
     }
   }
   function begin(contact){
-    if(marker||!isStockRukiaJ3Contact(contact))return false;
+    if(marker||!(isStockRukiaJ3Contact(contact)||isStockRukiaJ3GuardContact(contact)&&contact.kind==="hit"))return false;
     voicePlayed=random()<=.5;
     if(voicePlayed)play(1);
     const rotation=Math.trunc(random()*360);

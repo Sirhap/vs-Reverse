@@ -132,3 +132,40 @@ test("second-strike true signed 6 cost, ordinary 15-hold or42-break, wrong signa
   assert(applyStockRukiaJ2GuardContact(v,c));assert.equal(applyStockRukiaJ2GuardContact(v,c),null);
  }
 });
+
+import {enterStockRukiaJ3,stepStockRukiaJ3} from "../core/stock-rukia-j3.mjs";
+import {resolveStockRukiaJ3GuardContact,applyStockRukiaJ3GuardContact,isStockRukiaJ3GuardContact} from "../core/stock-rukia-j1-guard.mjs";
+test("physical third-strike separately resolves heavy original defense, after two lighter signed blocks; rear after both empty swings",()=>{
+ for(const rear of [false,true]){
+  let s=create({training:true,allowChain:true,allowFinisher:true,allowJ1Guard:true,allowJ1GuardBreak:true,allowMode40J1Hp:true}),hits=[];
+  const ticks=rear?60:82;
+  for(let i=0;i<ticks+145;i++){
+   const r=step(s,{p1:i<ticks?{right:true}:i>ticks?J:{},p2:rear?{...G,right:true}:G},{animation:s.tick%2===1});s=r.state;if(r.receipt.contact)hits.push(r.receipt);
+  }
+  const r=hits.at(-1),c=r.j3GuardContact;assert(isStockRukiaJ3GuardContact(c));
+  assert.equal(hits.length,rear?1:3);assert(!isStockRukiaJ1GuardContact(c)&&!isStockRukiaJ2GuardContact(c));
+  assert.deepEqual([c.kind,c.reason,c.hitType,c.hpAfter,c.effect.symbolId,c.effect.soundId,r.freeze],[rear?"hit":"block",rear?"rear":"front",3,rear?920:993,rear?651:554,rear?9:26,24]);
+  if(!rear)assert.equal(c.energyAfter,72);
+ }
+});
+test("third-strike exact16 stamina blocks, just below breaks with heavy defense media, distinct signed recoil and reaction",()=>{
+ let a=actor(1,157),b=enterStockRukiaJ2(a,J);while(b.frame<184)b=stepStockRukiaJ2(b,{animation:true});
+ let c=enterStockRukiaJ3(b,J);while(c.frame<211)c=stepStockRukiaJ3(c,{animation:true});
+ const base=createStockWalk("naruto",{x:c.x+20,y:570,facing:-1});
+ for(const [energy,kind,hp,fx,hold] of [[16,"block",996,554,5],[15.999,"break",988,554,42]]){
+  let v=base;for(let i=0;i<4;i++)v=guard(v,G,{animation:true,hp:1000,energy,energyCooldown:24});
+  const h=resolveStockRukiaJ3GuardContact(c,v,{...yes,allowBreak:true});assert(isStockRukiaJ3GuardContact(h,v));
+  assert.deepEqual([h.kind,h.hpAfter,h.effect.symbolId,h.holdAnimation,h.energyAfter],[kind,hp,fx,hold,0]);
+  assert.equal(resolveStockRukiaJ3GuardContact({...c},v,{...yes,allowBreak:true}),null);
+  if(kind==="break")assert.deepEqual([h.breakFx.symbolId,h.breakFx.soundId,h.vectorX],[679,6,8]);
+  assert.equal(applyStockRukiaJ2GuardContact(v,h),null);assert(applyStockRukiaJ3GuardContact(v,h));assert.equal(applyStockRukiaJ3GuardContact(v,h),null);
+ }
+});
+test("rear original third-strike has actual ordinary 21-animation hurt hold, not a guard or fly reaction",()=>{
+ let a=actor(1,157),b=enterStockRukiaJ2(a,J);while(b.frame<184)b=stepStockRukiaJ2(b,{animation:true});
+ let c=enterStockRukiaJ3(b,J);while(c.frame<211)c=stepStockRukiaJ3(c,{animation:true});
+ let v=createStockWalk("naruto",{x:c.x+20,y:570,facing:1});
+ for(let i=0;i<4;i++)v=guard(v,{...G,right:true},{animation:true,hp:1000,energy:100});
+ const h=resolveStockRukiaJ3GuardContact(c,v,{...yes,allowBreak:true});assert.equal(h.reason,"rear");
+ const r=applyStockRukiaJ3GuardContact(v,h);assert.deepEqual([r.frame,r.hurtHold,r.actionState,r.hp,r.vecX,r.energy],[1033,21,21,920,8,100]);
+});
