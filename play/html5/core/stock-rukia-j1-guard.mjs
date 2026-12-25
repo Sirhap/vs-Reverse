@@ -1,3 +1,5 @@
+import {isStockRukiaDownJContact} from "./stock-rukia-down-j.mjs";
+import {isStockRukiaUpJContact} from "./stock-rukia-up-j.mjs";
 import {isStockRukiaGroundUGuardContact} from "./stock-rukia-ground-u-contact.mjs";
 import {isStockRukiaShikaiJ1,shikaiChainIndex} from "./stock-rukia-shikai-j1.mjs";
 import {STOCK_RUKIA_SHIKAI_J1_PROFILE} from "./stock-rukia-shikai-j1-hit.mjs";
@@ -117,5 +119,10 @@ export function applyStockNarutoSuperBishaGuard(v,c){
 
 export function applyStockNarutoGroundUGuard(v,c){
   if(!guards.has(v)||!isStockRukiaGroundUGuardContact(c,v)||c.kind!=="block"||spent.has(c))return null;
+  const s=applyStockGuardContact(v,c);if(!s)return null;spent.add(c);return own(guards,s);
+}
+
+export function applyStockNarutoGroundLauncherGuard(v,c){
+  if(!guards.has(v)||!(isStockRukiaDownJContact(c,v)||isStockRukiaUpJContact(c,v))||c.kind!=="block"||spent.has(c))return null;
   const s=applyStockGuardContact(v,c);if(!s)return null;spent.add(c);return own(guards,s);
 }

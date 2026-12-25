@@ -1,10 +1,10 @@
-import {isStockNarutoPracticeGuard,isStockNarutoGuardResumed} from "./stock-rukia-j1-guard.mjs";
+import {readStockRukiaGroundSkillGuard} from "./stock-rukia-ground-skill-guard.mjs";
 import {isStockRukiaMode40GroundUPair} from "./stock-rukia-naruto-practice.mjs";
 // BVN 3.3 neutral ground U on a warm standing Naruto. Diagnostic positions
 // remain separately pinned; the live match supplies actual positions and HP.
 import {STOCK_RUKIA_GROUND_U,isStockRukiaGroundUState,isStockRukiaGroundUReceipt,isStockRukiaPracticeGroundUMotion} from "./stock-rukia-ground-u.mjs";
 import {STOCK_RUKIA_AIR_U_HIT} from "./stock-rukia-air-u-contact.mjs";
-import {readStockGuardBody,stockGuardRearHit} from "./stock-guard.mjs";
+import {readStockGuardBody} from "./stock-guard.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {stockSecondJWorldRect,stockSecondJIntersection} from "./stock-second-j.mjs";
 import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
@@ -19,7 +19,6 @@ export const STOCK_RUKIA_GROUND_U_HIT=Object.freeze({
 const {p1pos,p2pos,playerBottom}=XIANSHI_STAGE;
 const targetBody=readStockFirstJFrame("naruto",1).body;
 const contacts=new WeakSet(),guardContacts=new WeakMap(),guardOwners=new WeakMap();
-const guardEffect=Object.freeze({symbolId:663,effectClass:"XG_mffyx",soundId:26,soundClass:"snd_defx",blendMode:"add",followFacing:true,freezeMs:400,shine:Object.freeze({color:0xffffff,alpha:.15}),shake:Object.freeze({x:0,y:6,durationMs:400})});
 export const isStockRukiaGroundUGuardContact=(c,v)=>guardContacts.has(c)&&(v===undefined||guardContacts.get(c)===v);
 export const stockRukiaGroundUGuardWallRecoil=(a,v,c)=>guardOwners.get(c)===a&&isStockRukiaGroundUGuardContact(c,v)&&v.isTouchSide&&Math.abs(a.x-v.x)<100?-10*a.facing*1.4:null;
 export const isStockRukiaGroundUContact=value=>contacts.has(value);
@@ -101,21 +100,11 @@ export function readStockRukiaPracticeGroundUContact({attacker,receipt,victim,an
 }
 
 export function resolveStockRukiaGroundUGuardContact({attacker,receipt,victim:v,animationTick,opposingPair,counterContact,allowBreak=false}={}){
-  const resumed=isStockNarutoGuardResumed(v);
-  if(animationTick!==true||opposingPair!==true||counterContact!==false||
-     !isStockRukiaPracticeGroundUMotion(attacker,receipt)||!isStockNarutoPracticeGuard(v)||
-     (!resumed&&v.actionState!==20)||v.defenseType!==1||!v.grounded||v.y!==playerBottom||!v.alive||!v.canBeHit||v.hitGap!==0&&!resumed||
-     v.cachedBodyFrame!==v.frame||!v.allowLoseHP||v.steel!==false||v.hurtOverride!==false||v.flatDefense!==0||v.defenseRate!==1||
-     v.hpMax!==1000||!Number.isFinite(v.hp)||v.hp<0||v.hp>1000||!Number.isFinite(v.energy)||v.energy<0)return null;
-  const block=!resumed&&v.defenseActive&&!stockGuardRearHit(v,attacker);
-  const broken=block&&v.energy<20,damage=broken?15:block?5:100,kind=broken?"break":block?"block":"hit";
-  const livingZero=v.hp<=damage&&isStockRukiaMode40GroundUPair(attacker,v);
-  if(v.hp<=damage&&!livingZero||broken&&!allowBreak)return null;
-  const reason=resumed?"released":!v.defenseActive?"startup":block?"front":"rear";
-  const c=intersectContact(attacker,v,resumed?targetBody:readStockGuardBody(v.frame),livingZero,{kind,reason,damage,
-    ...(block?{guardFx:guardEffect,chip:5,energyCost:20,energyBefore:v.energy,energyAfter:Math.max(0,v.energy-20),
-      victimQiGain:8,holdAnimation:broken?42:10,hitGap:broken?10:8,vectorX:10*attacker.facing,dampingX:broken?.1:1,
-      ...(broken?{extraChip:10,breakFx:Object.freeze({symbolId:679,soundId:6,freezeMs:500,shakeX:6,shakeMs:400,facing:v.facing})}:{})}:{} )});
+  if(animationTick!==true||opposingPair!==true||counterContact!==false||v?.y!==playerBottom||
+     !isStockRukiaPracticeGroundUMotion(attacker,receipt))return null;
+  const guard=readStockRukiaGroundSkillGuard(attacker,v,{hitVO:STOCK_RUKIA_GROUND_U_HIT.hitVO,mode40Pair:isStockRukiaMode40GroundUPair,allowBreak});
+  if(!guard)return null;
+  const c=intersectContact(attacker,v,guard.body,guard.livingZero,guard.meta);
   if(c){guardContacts.set(c,v);guardOwners.set(c,attacker);}return c;
 }
 

@@ -1,3 +1,5 @@
+import {readStockRukiaGroundSkillGuard} from "./stock-rukia-ground-skill-guard.mjs";
+import {isStockNarutoPracticeGuard} from "./stock-rukia-j1-guard.mjs";
 // Shared #737 ordinary hurt (hurtType 0) from the two canonical 60-power
 // Rukia ground launchers. Each move owns its own contact and target receipts.
 import {isStockRukiaPushForTarget} from "./stock-rukia-body-pair.mjs";
@@ -15,24 +17,29 @@ function finish(set,data,log){
 export function makeStockRukiaGroundLauncher({type,isActive,sealOwner,attack,hitVO,effect,heavy,allowAirRepeat=false,mode40Pair=()=>false}){
   const contacts=new WeakMap(),recoils=new WeakMap();
   const matches=(c,v)=>contacts.has(c)&&(v===undefined||contacts.get(c)===v);
-  const reaction=makeStockNarutoLaunchedHurt({matches,hurtTime:hitVO.hurtTime,heavy});
-  function resolve({attacker:a,victim:v,animationTick,opposingPair,counterContact}={}){
+  const reaction=makeStockNarutoLaunchedHurt({matches:(c,v)=>matches(c,v)&&c.kind==="hit",hurtTime:hitVO.hurtTime,heavy});
+  function resolve({attacker:a,victim:v,animationTick,opposingPair,counterContact,allowBreak=false}={}){
     if(!isActive(a)||animationTick!==true||opposingPair!==true||counterContact!==false||
       v?.fighterId!=="naruto"||v.actorSymbol!==737||v.alive!==true)return null;
     const ground=v.grounded===true&&v.y===stage.playerBottom&&v.inAir!==true;
     const repeat=allowAirRepeat&&reaction.ownsVictim(v)&&v.phase==="hurt"&&v.inAir===true&&v.grounded===false;
-    if(!(ground||repeat)||v.cachedBodyFrame!==v.frame||v.hitGap!==0||v.canBeHit!==true||
+    if(!(ground||repeat))return null;
+    const guard=isStockNarutoPracticeGuard(v)?readStockRukiaGroundSkillGuard(a,v,{hitVO,mode40Pair,allowBreak}):null;
+    if(isStockNarutoPracticeGuard(v)&&!guard)return null;
+    if(!guard&&(v.cachedBodyFrame!==v.frame||v.hitGap!==0||v.canBeHit!==true||
       v.allowLoseHP!==true||v.steel!==false||v.defending!==false||v.hurtOverride!==false||
-      v.defenseRate!==1||v.flatDefense!==0||v.hpMax!==1000||!Number.isFinite(v.hp)||v.hp<0||v.hp<=hitVO.power&&!mode40Pair(a,v)||v.hp>v.hpMax)return null;
-    const body=v.frame===1&&v.actionState===0&&v.actionLabel==="站立"?stand:
-      Number.isInteger(v.frame)&&v.frame>=1034&&v.frame<=1040&&v.actionState===21&&v.actionLabel==="被打"?hurt:null;
+      v.defenseRate!==1||v.flatDefense!==0||v.hpMax!==1000||!Number.isFinite(v.hp)||v.hp<0||v.hp<=hitVO.power&&!mode40Pair(a,v)||v.hp>v.hpMax))return null;
+    const body=guard?.body??(v.frame===1&&v.actionState===0&&v.actionLabel==="站立"?stand:
+      Number.isInteger(v.frame)&&v.frame>=1034&&v.frame<=1040&&v.actionState===21&&v.actionLabel==="被打"?hurt:null);
     const attackRect=stockSecondJWorldRect(attack,a),bodyRect=stockSecondJWorldRect(body,v),hitRect=stockSecondJIntersection(attackRect,bodyRect);
     if(!hitRect)return null;
-    const c=freeze({type,kind:"hit",sourceFrame:a.frame,victimFrame:v.frame,
+    const damage=guard?.meta.damage??hitVO.power;
+    const c=freeze({type,kind:guard?.meta.kind??"hit",sourceFrame:a.frame,victimFrame:v.frame,
       target:freeze({x:v.x,y:v.y,facing:v.facing,frame:v.frame}),attacker:freeze({x:a.x,y:a.y,facing:a.facing,frame:a.frame}),
       attackRect:freeze(attackRect),bodyRect:freeze(bodyRect),hitRect,hitCenter:freeze({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),
-      hitVO,hitType:hitVO.hitType,rawDamage:hitVO.power,hpBefore:v.hp,hpAfter:Math.max(0,v.hp-hitVO.power),hpLost:Math.min(v.hp,hitVO.power),ownerQiDelta:hitVO.power*.17,targetQiDelta:hitVO.power*.08,
-      hurtVelocity:freeze({x:hitVO.hitx*a.facing,y:hitVO.hity-(v.inAir?3:6)}),effect});
+      hitVO,hitType:hitVO.hitType,rawDamage:hitVO.power,hpBefore:v.hp,hpAfter:Math.max(0,v.hp-damage),hpLost:Math.min(v.hp,damage),ownerQiDelta:hitVO.power*.17,targetQiDelta:hitVO.power*.08,
+      hurtVelocity:freeze({x:hitVO.hitx*a.facing,y:hitVO.hity-(v.inAir?3:6)}),effect:guard?.meta.guardFx??effect,
+      ...(guard?{...guard.meta,effectFacing:a.facing}:{} )});
     contacts.set(c,v);
     // FighterMcCtrler.beHit kicks the owner back on the secondary channel only
     // when the victim's actual stage/camera wall flag was set this world.
@@ -56,6 +63,7 @@ export function makeStockNarutoLaunchedHurt({matches,hurtTime,heavy}){
     received.add(c);
     return finish(victims,{...v,id:"naruto",hp:c.hpAfter,phase:"hurt",pose:"hurt",frame:1033,childFrame:null,
       actionState:21,actionLabel:"被打",hurtAge:0,hitGap:4,canBeHit:false,cachedBodyFrame:null,
+      defending:false,defenseActive:false,defenseHiting:false,isDefensing:false,steel:false,hurtOverride:false,
       vecX:c.hurtVelocity.x,vecY:c.hurtVelocity.y,dampingX:.1,dampingY:.5,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,
       grounded:!v.inAir,inAir:v.inAir===true,isFighter:true,isAlive:true,isApplyG:true,
       gravity:v.gravity??4,isTouchBottom:v.isTouchBottom??true,platformContact:v.platformContact??null},
