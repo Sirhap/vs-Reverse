@@ -1,3 +1,4 @@
+import {isStockRukiaPracticeAirUContact} from "./stock-rukia-practice-air-u.mjs";
 // Original #737 living heavy-down reaction to Gigai #499 tzatm on Xianshi's
 // main floor. No bounce, quick-wake, KO, or unrelated hurt-fly branch.
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
@@ -42,6 +43,7 @@ export function beginStockNarutoAirUHeavyDown(target,contact){
      contact.hpBefore-contact.hpAfter!==120||Math.abs(contact.hurtVelocity.x)!==6||contact.hurtVelocity.y!==6)return null;
   return startHeavy(target,contact);
 }
+export function beginStockNarutoPracticeAirUHeavyDown(target,contact){return isStockRukiaPracticeAirUContact(contact,target)&&contact.kind==="hit"&&!consumed.has(contact)?startHeavy(target,contact):null;}
 export function beginStockNarutoAirBishaHeavyDown(target,contact){
   return isStockRukiaAirBishaHit(contact,target)&&!consumed.has(contact)?startHeavy(target,contact):null;
 }

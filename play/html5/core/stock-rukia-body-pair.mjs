@@ -40,7 +40,7 @@ export function readStockRukiaPush(a,b,{p2Mode,p2Warm,walkWarm=false,p1Wall,p2Wa
   }
   // #737 F1033 cache may warm on the first fly callback, but there is
   // no body at all on frames 1046–1085. Do not push a knocked-down drawing.
-  else if((p2Mode==="shikai-super-bisha-fly"||p2Mode==="shikai-upper-bisha-fly"||p2Mode==="shikai-bisha-fly"||p2Mode==="shikai-up-u-fly"||p2Mode==="throw-u-fly"||p2Mode==="shikai-u-fly"||p2Mode==="up-u-fly"||p2Mode==="ground-bisha-fly"||p2Mode==="air-bisha-heavy"||p2Mode==="super-bisha-fly")&&b.frame===1033&&b.cachedBodyFrame===1033)local=readNarutoSecondJTargetBody(1034);
+  else if((p2Mode==="shikai-super-bisha-fly"||p2Mode==="shikai-upper-bisha-fly"||p2Mode==="shikai-bisha-fly"||p2Mode==="shikai-up-u-fly"||p2Mode==="throw-u-fly"||p2Mode==="shikai-u-fly"||p2Mode==="up-u-fly"||p2Mode==="ground-bisha-fly"||p2Mode==="air-bisha-heavy"||p2Mode==="air-u-heavy"||p2Mode==="super-bisha-fly")&&b.frame===1033&&b.cachedBodyFrame===1033)local=readNarutoSecondJTargetBody(1034);
   if(!local)return null;
   const actor=(p,ls,id,symbol,heavy,isTouchSide)=>({fighterId:id,actorSymbol:symbol,destroyed:false,isCross:false,
     x:p.x,vecX:p.vecX,isTouchSide,heavy,speedPlus,body:{...ls,x:p.x+ls.x*p.facing-(p.facing<0?ls.width:0),y:p.y+ls.y}});
