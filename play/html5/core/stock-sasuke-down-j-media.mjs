@@ -1,4 +1,5 @@
 // Original S+J #548 actor, shared Type9 shock, and #642 flying reaction sheets.
+import {isOriginalSasukeDownU} from "./original-stock-sasuke-down-u.mjs";
 import {isOriginalSasukeGroundU} from "./original-stock-sasuke-ground-u.mjs";
 import {isVerifiedOriginalStockHeavyHit} from "./original-stock-heavy-hit.mjs";
 import {isOriginalSasukeUpJ} from "./original-stock-sasuke-up-j.mjs";
@@ -14,13 +15,15 @@ export function createSasukeDownJMedia(entry,heavy,{getSfxGain,slashFx}={}){
  if(!isOriginalSasukeDownJ(entry?.downJ)||!isVerifiedOriginalIchigoZhao3Hurt(entry.downJFly)||!isVerifiedOriginalGroundKoArt(entry.downJKo)||!isOriginalRukiaSteelHitAudio(entry.steelAudio))return null;
  const upJ=isOriginalSasukeUpJ(entry.upJ)?entry.upJ:null;
  const groundU=isOriginalSasukeGroundU(entry.groundU)?entry.groundU:null;
+ const downU=isOriginalSasukeDownU(entry.downU)?entry.downU:null;
  if(upJ&&!slashFx||groundU&&!isVerifiedOriginalStockHeavyHit(entry.groundUImpact))return null;
- const shock=createSasukeShockMedia(entry.shock,heavy,upJ?["kj1","kj2"]:"kj1",{getSfxGain,fly:true});
+ const shock=createSasukeShockMedia(entry.shock,heavy,[...(upJ?["kj1","kj2"]:["kj1"]),...(downU?["zh2"]:[])],{getSfxGain,fly:["kj1","kj2"]});
  if(!shock)return null;
  const floor=entry.j3Impact.floor,track=createStockHitEffectTrack(e=>e.source===507?entry.j3Impact.readImpact(e.age):e.source===651?entry.groundUImpact.frames[Math.max(0,e.age-1)]?{image:entry.groundUImpact.image,cell:entry.groundUImpact.frames[Math.max(0,e.age-1)]}:null:e.source===519?slashFx.frames[Math.max(0,e.age-1)]?{image:slashFx.atlas,cell:slashFx.frames[Math.max(0,e.age-1)]}:null:floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age));
  const upAudio=upJ?Object.fromEntries([50,53,115,118,155].map(id=>["up-"+id,upJ.sound(id)])):{};
  const uAudio=groundU?Object.fromEntries([50,53,155].map(id=>["u-"+id,groundU.sound(id)])):{};
- const sound=createLocalRoundAudio({115:entry.downJ.sound(115),118:entry.downJ.sound(118),16:floor.audio[16],22:floor.audio[22],31:entry.steelAudio.audio,...upAudio,...uAudio,...(groundU?{"u-heavy":entry.groundUImpact.audio[9]}:{}),...(upJ?{"up-hit":slashFx.audio.hit}:{})},[115,118,16,22,31,...Object.keys(upAudio),...Object.keys(uAudio),...(groundU?["u-heavy"]:[]),...(upJ?["up-hit"]:[])],{getSfxGain});
+ const downAudio=downU?{"down-u-115":downU.sound(115),"down-u-118":downU.sound(118)}:{};
+ const sound=createLocalRoundAudio({115:entry.downJ.sound(115),118:entry.downJ.sound(118),16:floor.audio[16],22:floor.audio[22],31:entry.steelAudio.audio,...upAudio,...uAudio,...downAudio,...(groundU?{"u-heavy":entry.groundUImpact.audio[9]}:{}),...(upJ?{"up-hit":slashFx.audio.hit}:{})},[115,118,16,22,31,...Object.keys(upAudio),...Object.keys(uAudio),...Object.keys(downAudio),...(groundU?["u-heavy"]:[]),...(upJ?["up-hit"]:[])],{getSfxGain});
  const quality=stockQualityProfile(loadStockQuality()),play=id=>{sound.play(id);track.cue(id);};
  let shade=[],active=false,retained=false,counter=0,serial=0,cyan=0;
  const isShadow=a=>a?.active==="sasuke-down-j"&&a.sasukeDownJ?.shadow===true;
@@ -41,6 +44,10 @@ export function createSasukeDownJMedia(entry,heavy,{getSfxGain,slashFx}={}){
     if(a.sasukeDownJ.soundId)play(a.sasukeDownJ.soundId);
     if(a.sasukeDownJ.shine)cyan=20;
    }
+   if(receipt.worldRan&&a.active==="sasuke-down-u"){
+    for(const id of a.sasukeDownU.soundIds)play("down-u-"+id);
+    if(a.sasukeDownU.shine)cyan=20;
+   }
    if(receipt.worldRan&&a.active==="sasuke-up-j"){
     for(const id of a.sasukeUpJ.soundIds)play("up-"+id);
     if(a.sasukeUpJ.shine)cyan=20;
@@ -59,7 +66,7 @@ export function createSasukeDownJMedia(entry,heavy,{getSfxGain,slashFx}={}){
    }
   },
   drawShadows(ctx){for(const a of [...shade].reverse()){ctx.save();try{ctx.globalAlpha*=a.alpha;entry.downJ.draw(ctx,a.frame,a.x,a.y,a.facing,{shadow:true});}finally{ctx.restore();}}},
-  drawActor(ctx,a){if(a.slot!=="p2")return false;if(a.active==="sasuke-ground-u")return groundU?.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing)??false;if(a.active==="sasuke-up-j")return upJ?.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing)??false;return a.active==="sasuke-down-j"&&entry.downJ.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing,{glow:a.steelBody});},
+  drawActor(ctx,a){if(a.slot!=="p2")return false;if(a.active==="sasuke-ground-u")return groundU?.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing)??false;if(a.active==="sasuke-down-u")return downU?.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing)??false;if(a.active==="sasuke-up-j")return upJ?.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing)??false;return a.active==="sasuke-down-j"&&entry.downJ.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing,{glow:a.steelBody});},
   drawReaction(ctx,a){
    if(a.active!=="zhao3-fly"||a.slot!=="p1")return false;
    const fly=findOriginalIchigoZhao3HurtCell(entry.downJFly,a.frame,a.childFrame),row=entry.downJKo.actor.ichigo.find(c=>c.frame===a.frame);
