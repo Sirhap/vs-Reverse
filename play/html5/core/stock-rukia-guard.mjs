@@ -2,7 +2,8 @@ import {isStockRukiaMode40IncomingGuardPair} from "./stock-rukia-naruto-practice
 import {isStockRukiaPushForTarget} from "./stock-rukia-body-pair.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 // Private standing Gigai Guard versus one physical first-form Naruto J1.
-// No rear hit, ordinary hurt fallback, break, counter, KO or roster admission.
+// The private lab retains its one block example; only the signed shared pair
+// admits cold/rear ordinary hurt and original stamina break.
 import {createStockWalk} from "./stock-walk.mjs";
 import {readStockRukiaWalkBody,STOCK_RUKIA_WALK as W} from "./stock-rukia-walk.mjs";
 import {readNarutoJ1Action,enterNarutoJ1Action,advanceNarutoJ1Position,advanceNarutoJ1Action}
@@ -14,7 +15,7 @@ import {STOCK_NARUTO_J_RUKIA_HURT as N} from "./stock-naruto-j-rukia-hurt-source
 import {XIANSHI_STAGE,constrainStagePosition} from "./xianshi-stage.mjs";
 
 const stage=XIANSHI_STAGE;
-const lab=new WeakSet(),ownedAttack=new WeakSet(),receipts=new WeakSet(),guardPoses=new WeakSet(),guardContacts=new WeakMap();
+const lab=new WeakSet(),ownedAttack=new WeakSet(),receipts=new WeakSet(),guardPoses=new WeakSet(),guardContacts=new WeakMap(),appliedContacts=new WeakSet();
 const frozen=Object.freeze;
 function own(set,value){frozen(value);set.add(value);return value;}
 const ev=(type,values={})=>frozen({type,...values});
@@ -130,15 +131,32 @@ export function stepStockGuardNarutoJ1(action,{animation=false,camera}={}){
   if(!ownedAttack.has(action))throw new TypeError("Expected admitted Naruto ground J");
   return own(ownedAttack,advanceNarutoJ1Action(advanceNarutoJ1Position({...action,x:stageX(action,camera)}),{animation}));
 }
-export function resolveStockRukiaGuardPoseContact(attacker,pose,{animation=false,down=false}={}){
-  if(!guardPoses.has(pose))return null;
-  const contact=guardBlock(attacker,pose,animation,down,isStockRukiaMode40IncomingGuardPair(attacker,pose));
-  if(contact)guardContacts.set(contact,pose);
+export const isStockRukiaGuardPoseContact=contact=>guardContacts.has(contact);
+export function resolveStockRukiaGuardPoseContact(attacker,pose,{animation=false}={}){
+  if(!guardPoses.has(pose)||!ownedAttack.has(attacker)||!animation||!attacker.j1Active||
+     ![N.sourceContactFrame,N.sourceContactFrame+1].includes(attacker.frame)||
+     !["guard","guard-recovery"].includes(pose.pose)||pose.cachedBodyFrame!==pose.frame||
+     !pose.canBeHit||pose.hitGap!==0||pose.hp<0||pose.energy<0)return null;
+  const hitRect=stockSecondJIntersection(stockSecondJWorldRect(readStockFirstJFrame("naruto",attacker.frame).attack,attacker),
+    stockSecondJWorldRect(G.guardBody,pose));
+  if(!hitRect)return null;
+  const block=pose.defenseActive&&!stockGuardRearHit(pose,attacker),broken=block&&pose.energy<G.energyCost,
+    kind=broken?"break":block?"block":"hit",damage=broken?3:block?G.chip:N.hitVO.power;
+  if(pose.hp<=damage&&!isStockRukiaMode40IncomingGuardPair(attacker,pose))return null;
+  const contact=frozen({kind,sourceActor:737,targetActor:499,sourceFrame:attacker.frame,targetFrame:pose.frame,hitVO:G.hitVO,hitType:2,
+    hitRect,hitCenter:frozen({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),
+    hpBefore:pose.hp,hpAfter:Math.max(0,pose.hp-damage),hpLost:Math.min(pose.hp,damage),victimQiGain:1.6,attackerQiGain:3.4,
+    effectFacing:attacker.facing,effect:block?G.fx:N.effect,hurtVelocity:frozen({x:(broken?5:G.hitVO.hitx)*attacker.facing,y:0}),
+    ...(block?{chip:G.chip,energyBefore:pose.energy,energyAfter:Math.max(0,pose.energy-G.energyCost),energyCost:G.energyCost,
+      hitGap:G.hitGap,holdAnimation:broken?42:G.hold,recoilX:(broken?5:G.hitVO.hitx)*attacker.facing,dampingX:broken?.1:G.dampingX,
+      guardFx:G.fx,freezeMs:G.fx.freezeMs}:{}),
+    ...(broken?{extraChip:2,breakFx:frozen({effectClass:"XG_mfdjx",symbolId:679,soundClass:"snd_mfdjx",soundId:6,blendMode:"add",freezeMs:500,shakeX:6,shakeMs:400,facing:pose.facing})}:{})});
+  guardContacts.set(contact,pose);
   return contact;
 }
 export function applyStockRukiaGuardPoseContact(pose,contact){
-  if(!guardPoses.has(pose)||guardContacts.get(contact)!==pose)return null;
-  guardContacts.delete(contact);
+  if(!guardPoses.has(pose)||guardContacts.get(contact)!==pose||contact.kind!=="block"||appliedContacts.has(contact))return null;
+  appliedContacts.add(contact);
   return own(guardPoses,{...pose,hp:contact.hpAfter,energy:contact.energyAfter,qi:Math.min(300,pose.qi+contact.victimQiGain),
     energyCooldown:G.energyCooldown,vecX:contact.recoilX,dampingX:G.dampingX,
     hitGap:G.hitGap,canBeHit:false,defenseHold:G.hold,defenseHiting:true});

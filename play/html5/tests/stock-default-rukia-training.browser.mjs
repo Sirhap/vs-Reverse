@@ -33,6 +33,7 @@ async function run(){
   if(directShikai){const {recordSelectedShikaiPortrait}=await import("./helpers/verify-selected-shikai.mjs");await c.addInitScript(recordSelectedShikaiPortrait);}
   if(process.env.BVN_RUKIA_ROOF_DROP==="1"||process.env.BVN_RUKIA_ROOFTOP==="1"||process.env.BVN_RUKIA_DOUBLE_K==="1"||(verifyWanKai||directShikai)&&process.env.BVN_WANKAI_JUMP==="1"){const {recordShikaiJump}=await import("./helpers/verify-rukia-shikai-jump.mjs");await c.addInitScript(recordShikaiJump);}
   if(process.env.BVN_SHIKAI_THROWS==="1"){const {recordShikaiThrows}=await import("./helpers/verify-shikai-throws.mjs");await c.addInitScript(recordShikaiThrows);}
+  if(process.env.BVN_GIGAI_GUARD_INCOMING){const {recordGigaiGuardIncoming}=await import("./helpers/verify-gigai-guard-incoming.mjs");await c.addInitScript(recordGigaiGuardIncoming);}
   if(process.env.BVN_SHIKAI_GUARD==="1"){const {recordShikaiGuard}=await import("./helpers/verify-shikai-guard.mjs");await c.addInitScript(recordShikaiGuard);}
   if(process.env.BVN_SHIKAI_AIR_DASH==="1"){const {recordShikaiAirDash}=await import("./helpers/verify-shikai-air-dash.mjs");await c.addInitScript(recordShikaiAirDash);}
   if(process.env.BVN_SHIKAI_DASH==="1"){const {recordShikaiDash}=await import("./helpers/verify-shikai-dash.mjs");await c.addInitScript(recordShikaiDash);}
@@ -175,6 +176,7 @@ async function run(){
       await down("d");const close=await until(w=>w.g.r.held.right&&w.g.r.p2.x-w.g.r.p1.x<=40,"walk into range",{step:5});
       await up("d");await until(idle,"settled");assert(close.g.r.p1.x>ready.g.r.p1.x);
     }
+    if(process.env.BVN_GIGAI_GUARD_INCOMING){const {verifyGigaiGuardIncoming}=await import("./helpers/verify-gigai-guard-incoming.mjs");await verifyGigaiGuardIncoming({p,c,until,down,up,touchCombat,approach});}
     if(process.env.BVN_RUKIA_WALK_K==="1"){const {verifyWalkK}=await import("./helpers/verify-rukia-walk-k.mjs");await verifyWalkK({p,until});}
     if(process.env.BVN_RUKIA_ROOF_DROP==="1"){const {verifyGigaiRoofDrop}=await import("./helpers/verify-rukia-gigai-roof-drop.mjs");await verifyGigaiRoofDrop({p,c,down,up,until,touchCombat});}
     if(process.env.BVN_RUKIA_ROOFTOP==="1"){const {verifyGigaiRooftop}=await import("./helpers/verify-rukia-gigai-rooftop.mjs");await verifyGigaiRooftop({p,down,up,until,touchCombat});}
@@ -274,7 +276,7 @@ async function run(){
       await approach();await down("j");await until(w=>w.g.r.p1Mode==="j1","lower street jab");await up("j");
       await until(idle,"street jab recovered");assert.equal((await state()).g.r.p2.hp,1000);
     }
-    const basicCombat=!process.env.BVN_GIGAI_GUARD_GRANTS&&process.env.BVN_GIGAI_TRANSFORM_BOUNDARIES!=="1"&&process.env.BVN_GIGAI_STEEL_INCOMING!=="1"&&!directShikai&&!reciprocal&&!verifyWanKai&&!splitFloor&&!(verifyUpU&&(process.env.BVN_RUKIA_UP_U_SCENARIO??"direct")==="direct");
+    const basicCombat=!process.env.BVN_GIGAI_GUARD_INCOMING&&!process.env.BVN_GIGAI_GUARD_GRANTS&&process.env.BVN_GIGAI_TRANSFORM_BOUNDARIES!=="1"&&process.env.BVN_GIGAI_STEEL_INCOMING!=="1"&&!directShikai&&!reciprocal&&!verifyWanKai&&!splitFloor&&!(verifyUpU&&(process.env.BVN_RUKIA_UP_U_SCENARIO??"direct")==="direct");
     if(basicCombat){
       await approach();await down("j");await until(w=>w.g.r.held.j&&w.g.r.p1.frame>=149&&w.g.r.p1.pose==="attack","own J");await up("j");
       await until(w=>w.g.r.p2.hp===970,"Rukia hit Naruto");await until(w=>idle(w)&&w.g.r.p2.hp===1000,"Naruto recovered");

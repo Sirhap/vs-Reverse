@@ -68,3 +68,30 @@ test("zero HP guard cannot gain Mode40 admission from a caller's forged boolean"
     if(hp<=1)assert.equal(hit,null);else assert.equal(hit?.hpAfter,1);
   }
 });
+import {isStockRukiaGuardPoseContact,applyStockRukiaGuardPoseContact} from "../core/stock-rukia-guard.mjs";
+function incoming({facing=1,energy=100,x=374.1,attackerX=420.1}={}){
+  let victim=enterStockRukiaGuardPose(createStockRukiaWalk({x,y:570,facing}),{hp:1000,energy,energyCooldown:24});
+  for(let i=0;i<12;i++)victim=stepStockRukiaGuardPose(victim,{animation:i%2===0,down:true}).state;
+  let attacker=enterStockGuardNarutoJ1({...createStockWalk("naruto",{x:attackerX,y:570,facing:-1}),alive:true,inAir:false,actionState:0});
+  for(let i=0;i<30&&attacker.frame<132;i++)attacker=stepStockGuardNarutoJ1(attacker,{animation:i%2===0});
+  return {victim,attacker};
+}
+test("signed physical first-form rear hit and stamina threshold: 4 blocks, 3.999 breaks",()=>{
+  for(const [facing,energy,kind,hp,velocity] of [[1,4,"block",999,-2],[1,3.999,"break",997,-5],[-1,0,"hit",980,-2]]){
+    const {victim,attacker}=incoming({facing,energy});
+    const c=resolveStockRukiaGuardPoseContact(attacker,victim,{animation:true});
+    assert(isStockRukiaGuardPoseContact(c));assert(!isStockRukiaGuardPoseContact({...c}));
+    assert.deepEqual([c.kind,c.hpAfter,c.targetActor,c.hurtVelocity.x],[kind,hp,499,velocity]);
+    if(kind==="break")assert.deepEqual([c.energyAfter,c.holdAnimation,c.breakFx.symbolId,c.breakFx.soundId],[0,42,679,6]);
+    const result=applyStockRukiaGuardPoseContact(victim,c);
+    if(kind==="block"){assert.equal(result.energy,0);assert.equal(result.hp,999);assert.equal(applyStockRukiaGuardPoseContact(victim,c),null);}
+    else assert.equal(result,null);
+    assert.equal(resolveStockRukiaGuardPoseContact({...attacker},victim,{animation:true}),null);
+    assert.equal(resolveStockRukiaGuardPoseContact(attacker,{...victim},{animation:true}),null);
+    assert.equal(resolveStockRukiaGuardPoseContact(attacker,victim,{animation:false}),null);
+  }
+});
+test("signed first-form far guard has no phantom rear hit or break",()=>{
+ const {victim,attacker}=incoming({energy:0,attackerX:650});
+ assert.equal(resolveStockRukiaGuardPoseContact(attacker,victim,{animation:true}),null);
+});
