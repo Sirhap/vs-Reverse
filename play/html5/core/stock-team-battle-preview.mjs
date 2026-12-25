@@ -108,10 +108,12 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
  function open({resources,fightTime,life,onBuilt,onBattleBuilt,drawLoading}){
   if(closed||session||!supportsStockTeamFirstFight(resources))return false;
   const world=createStockTeamBattleWorld(resources,{fightTime,life,getSfxGain});if(!world)return false;
-  let state=world.snapshot(),phase="loading-transition",intro=introFlow.createStockFirstRoundIntroController(),introIdle=null,swapIntro=null;
+  const initialMembers=resources.teams.map(t=>t[0]),initialCandidates=initialMembers.map(m=>m.pack.candidate??m.pack.stageTwo??null);
+  let state=world.snapshot(),phase="loading-transition",intro=introFlow.createStockFirstRoundIntroController(initialCandidates.some(Boolean)?
+    {teamPair:initialMembers,teamResources:resources,round:1}:{}),introIdle=null,swapIntro=null;
   let overlay=applyStockResultTransitionCue(createStockResultTransition({fps:30}),{type:"transition-in"}).state,camera=null;
   let card=null,koVisual=null,sourceOutcome=null,winnerPose=null,winnerDelay=0,hold=0,settlementPhase=null,settlementStart=null,lastDeathKey=null;
-  let rows=[],events=[],cpuSamples=[],painted=0,konPainted=0,hud=null,returning=false,roundActive=false,second=false,playerCandidate=null,disposed=false,hadBattle=false;
+  let rows=[],events=[],cpuSamples=[],painted=0,konPainted=0,hud=null,returning=false,roundActive=false,second=Boolean(initialCandidates[1]),playerCandidate=initialCandidates[0],disposed=false,hadBattle=false;
   const control=new AbortController(),{signal}=control;
   const keyAllowed=()=>phase==="active"&&!document.hidden;
   const touch=bindSampledTouchControls(controls,{enabled:keyAllowed,bufferTaps:false}),input=bindLocalDuelInput(window,{touch,enabled:keyAllowed,allowP2:false,p1Assist:true});
@@ -119,9 +121,10 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
   const jFx=[assets.ichigoJ,assets.narutoJ].map((p,i)=>createFirstJFx({atlas:p.atlas,frames:p.frames,play:name=>audio.play(p.audio[name]),hitType:i?2:1}));
   const chadFx=createFirstJFx({atlas:assets.narutoJ.atlas,frames:assets.narutoJ.frames,play:name=>audio.play(assets.narutoJ.audio[name]),hitType:2});
   const cardPaint=createRoundResultPaint(ctx,assets.result,resultArt.findOriginalRoundResultRow),openingPaint=createRoundOpeningPaint(ctx,assets.round,roundArt.findOriginalRoundOpeningRow);
-  let koRuntime=createLocalKoRuntime({fx:assets.koEffects,cardArt:assets.ko,audio:koSound});
+  let koRuntime=createLocalKoRuntime({fx:assets.koEffects,cardArt:assets.ko,audio:koSound,
+    candidateEntry:initialCandidates.every(Boolean)?null:initialCandidates.find(Boolean)??null,playCandidateBuffer:buffer=>audio.play(buffer)});
   const mapLayers=resources.map.layers.map(row=>({...row,image:resources.map.images[row.assetId]})),optical=createStockFighterOpticalAreas();
-  let hudPaint=createLocalDuelHud(assets.hud);
+  let hudPaint=createLocalDuelHud(assets.hud,playerCandidate?{playerCandidate,playerId:playerCandidate.id,candidate:initialCandidates[1]}:{candidate:initialCandidates[1]});
   const activeGauges=createStockTeamActiveGaugeHud(assets.hud,resources),assistHud=createStockTrainingAssistHud(assets.hud,assets.gaugeCompanion);if(!activeGauges||!assistHud)return false;
   const member=seat=>resources.teams[seat-1][state.roster.groups[seat-1].active];
   const stageActors=()=>koVisual??state.battle,shown=a=>({x:a.renderX??a.x,y:a.renderY??a.y});
@@ -141,9 +144,9 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
       const entry=second?member(2).pack.candidate??member(2).pack.stageTwo:null;
       const playable=playerCandidate?world.playerCandidateReady()&&(state.battle.p2.qi??0)<100:!second||supportsStockTeamCandidateCpu(entry)&&(state.battle.p2.qi??0)<100;
       phase=playable?"active":"next-member-boundary";roundActive=playable;hadBattle=true;
-      const scope=playerCandidate&&second?"双候选原普通J已接入；双方未接入的致死、其它技能与高气仍是边界。":
-        playerCandidate?"原玩家候选普通J及鸣人反向致死已接入；玩家候选胜者与其它技能仍是边界。":
-        second?"原普通J及玩家致死候选已接入；候选反向致死与高气技能仍是边界。":
+      const scope=playerCandidate&&second?"双候选原普通J已接入；双方未接入的致死、援助、其它技能与高气仍是边界。":
+        playerCandidate?"原玩家候选普通J及鸣人反向致死已接入；玩家候选胜者、该阵容援助与其它技能仍是边界。":
+        second?"原普通J及玩家致死候选已接入；候选反向致死、该阵容援助与高气技能仍是边界。":
         "原双方普通J、玩家魂援助已接入；其它技能与电脑援助仍是边界。";
       onNotice?.(playable?"小队对电脑第"+state.battle.clock.snapshot().round+"回合："+scope:
         playerCandidate&&second?"双方队员已真实换入并按原顺序开场；双候选的实际交战尚未接入。":"下一位队员真实换入并播放原开场；新玩家角色或电脑高气及其它原动作尚未接入。");

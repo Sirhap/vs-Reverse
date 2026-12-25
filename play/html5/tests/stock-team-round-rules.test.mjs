@@ -79,3 +79,9 @@ test("dual candidate body push and CPU admission reject copied non-owned actor e
  const member={id:"chad",seat:1,cacheKey:"p1_chad"},opponent={id:"sasuke",seat:2,cacheKey:"p2_sasuke"};
  assert.equal(createStockTeamPlayerCandidate({resources:{mode:12,receipt:{completed:10},teams:[[member],[opponent]]},member,opponent,p1Identity:Symbol(),p2Identity:Symbol()}),null);
 });
+
+test("direct first-pair support still requires the actual ordered team-media receipt",async()=>{
+ const {supportsStockTeamFirstFight}=await import("../core/stock-team-battle-world.mjs");
+ const member=id=>({id,pack:{stageTwo:{id}}});
+ assert.equal(supportsStockTeamFirstFight({mode:12,receipt:{completed:10},map:{scene:"xianshi"},teams:[[member("chad")],[member("sasuke")]],assists:[{id:"kon"},{id:"garra"}]}),false);
+});

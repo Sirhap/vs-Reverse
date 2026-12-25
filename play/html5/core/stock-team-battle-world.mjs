@@ -19,9 +19,14 @@ const caps=f({p1:f(["walk","jump","ground-j1","ground-j2"]),p2:f(["walk","jump",
 const pairHooks=makeLocalStockStep({narutoJ,capabilities:caps});
 const kind=member=>member.pack.candidate??member.pack.stageTwo;
 export function supportsStockTeamFirstFight(resources){
- return ownsStockTeamReadyReceipt(resources,resources?.receipt)&&resources.map.scene==="xianshi"&&
-   resources.teams[0][0].id==="ichigo"&&resources.teams[1][0].id==="naruto"&&
-   isTrainingCandidateEntry(kind(resources.teams[1][1]))&&resources.assists[0].id==="kon"&&resources.assists[1].id==="garra";
+ if(!ownsStockTeamReadyReceipt(resources,resources?.receipt)||resources.map.scene!=="xianshi"||
+    resources.assists[0].id!=="kon"||resources.assists[1].id!=="garra")return false;
+ const a=resources.teams[0][0],b=resources.teams[1][0];
+ // The exact previously witnessed pair kernels may now enter directly as
+ // first fighters. Reserve members need signed media, not an invented role.
+ if(a.id==="ichigo")return b.id==="naruto"||supportsStockTeamCandidateCpu(kind(b));
+ return isTrainingCandidateEntry(kind(a))&&(["chad","renji"].includes(a.id)&&b.id==="naruto"||
+   a.id==="chad"&&b.id==="sasuke"&&supportsStockTeamCandidateCpu(kind(b)));
 }
 export const ownsStockTeamCombatOutcome=(receipt,battle)=>outcomeOwners.get(receipt)===battle;
 export const ownsStockTeamSeriesExit=(receipt,resources)=>exitOwners.get(receipt)===resources&&ownsStockTeamReadyReceipt(resources,resources.receipt);
@@ -29,18 +34,26 @@ export const ownsStockTeamSwapReceipt=(receipt,resources)=>swapOwners.get(receip
 const frame=a=>f({id:a.id,hp:a.hp,hpMax:a.hpMax??1000,qi:a.qi??0});
 export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Math.random,getSfxGain}={}){
  if(!supportsStockTeamFirstFight(resources)||![30,60,90,-1].includes(fightTime)||!stockLifeRates.includes(life))return null;
- const context={resources,roster:createStockTeamRosterProjection(resources.receipt),rng,cpu:createStockCpuLiveNeutral({rng}),playerHooks:null,active:true};
+ const context={resources,roster:createStockTeamRosterProjection(resources.receipt),rng,cpu:null,playerHooks:null,active:true};
  const members=resources.teams.flat(),identity=new Map(members.map(m=>[m.cacheKey,Symbol(m.cacheKey)])),retired=new Set();
  const konOwner=identity.get(resources.teams[0][0].cacheKey),konOpponent=identity.get(resources.teams[1][0].cacheKey);
  const konPack=resources.assists[0].pack,konRuntime=createLocalStockKonRuntime(konPack.actor,konPack.audio,konPack.effects,
    {power:true,buffPack:konPack.buff,getSfxGain,independent:true,disposePacks:false});
- const createActor=(id,pos)=>{
+ // The shared low-level pair factory emits its base placeholder roles;
+ // actual Mode12 actors always come from the signed ordered team members.
+ const createActor=(_baseRole,pos)=>{
    const seat=pos.slot==="p1"?1:2,member=resources.teams[seat-1][context.roster.groups[seat-1].active];
-   if(member.id!==id||retired.has(member.cacheKey))throw TypeError("Current team actor identity mismatch");
-   return {...resetStockFighterLife(createLocalStockActor(id,pos),life),qi:0,fzqi:100,teamActorKey:member.cacheKey,teamActorIdentity:identity.get(member.cacheKey)};
+   if(!member||retired.has(member.cacheKey))throw TypeError("Current team actor identity mismatch");
+   return {...resetStockFighterLife(createLocalStockActor(member.id,pos),life),qi:0,fzqi:100,teamActorKey:member.cacheKey,teamActorIdentity:identity.get(member.cacheKey)};
  };
  let battle=createLocalDuel({createActor,mode:12,fightTime,stage:resources.map.stage});
  const memberAt=(seat,roster=context.roster)=>resources.teams[seat-1][roster.groups[seat-1].active];
+ if(kind(memberAt(1))){
+   context.playerHooks=createStockTeamPlayerCandidate({resources,member:memberAt(1),opponent:memberAt(2),
+     p1Identity:battle.p1.teamActorIdentity,p2Identity:battle.p2.teamActorIdentity,rng});
+   if(!context.playerHooks){konRuntime.destroy();return null;}
+ }
+ context.cpu=context.playerHooks?.cpu??createStockTeamCandidateCpu(kind(memberAt(2)),{rng})??createStockCpuLiveNeutral({rng});
  const seal=(state,phase,receipt=null,swap=null,seriesExit=null)=>{const s=f({battle:state,phase,roster:context.roster,receipt,swap,seriesExit,battleReady:phase==="active",mode:12});owned.set(s,context);return s;};
  let snapshot=seal(battle,"intro"),pending=null,closed=false;
  function live(){return !closed&&ownsStockTeamReadyReceipt(resources,resources.receipt);}

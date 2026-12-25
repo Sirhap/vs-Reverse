@@ -88,12 +88,14 @@ export function createStockFirstRoundIntroController({candidate=null,mission=nul
   if(candidate!==null&&!validCandidate(candidate))throw TypeError("A verified first-stage opponent is required");
   let teamProfiles=null;
   if(teamPair!==null){
-    if(candidate!==null||mission!==null||teamIntroSeat!==null||!Number.isInteger(round)||round<2||
+    if(candidate!==null||mission!==null||teamIntroSeat!==null||!Number.isInteger(round)||round<1||
        !ownsStockTeamReadyReceipt(teamResources,teamResources?.receipt)||!Array.isArray(teamPair)||teamPair.length!==2||
-       !teamPair.every((m,i)=>teamResources.teams[i].includes(m)&&validCandidate(m.pack.candidate??m.pack.stageTwo)))
-      throw TypeError("Actual signed two-seat team intro requires both new actors");
+       !teamPair.every((m,i)=>teamResources.teams[i].includes(m)))
+      throw TypeError("Actual signed two-seat team intro requires both actors");
     teamProfiles=frozen(Object.fromEntries(teamPair.map((member,i)=>{
-      const entry=member.pack.candidate??member.pack.stageTwo;
+      const entry=member.pack.candidate??member.pack.stageTwo,base=seatIntro[i+1];
+      if(!entry&&member.id===base.id)return [i+1,base];
+      if(!validCandidate(entry)||entry.id!==member.id)throw TypeError("Verified actual team actor introduction required");
       return [i+1,frozen({seat:i+1,id:entry.id,label:"开场",startFrame:entry.start,idleFrame:entry.idle,actionState:60})];
     })));
   }
