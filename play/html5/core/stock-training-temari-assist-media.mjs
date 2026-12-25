@@ -1,0 +1,33 @@
+import {isTrainingTemariAssistResources} from "./original-training-temari-assist-resources.mjs";
+import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
+import {createLocalRoundAudio} from "./local-round-audio.mjs";
+import {loadStockQuality,stockQualityProfile,stockShineLoss} from "./stock-effect-quality.mjs";
+export function createTrainingTemariAssistMedia({temari},{getSfxGain,rng=Math.random}={}){
+ if(!isTrainingTemariAssistResources(temari))return null;
+ const sound=createLocalRoundAudio({...temari.sounds,...Object.fromEntries(temari.actor.sounds(38).map(c=>[c.id,c.buffer]))},[8,10,3,84,85],{getSfxGain});
+ const track=createStockHitEffectTrack(m=>temari.frame("hit4",m.age),{spliceOnExpiry:true});
+ const profile=stockQualityProfile(loadStockQuality());let shines=[];
+ const flash=(color,alpha)=>{if(shines.length>3)shines.shift();shines.push({color,alpha:Math.round(alpha*100)});};
+ return{
+  unlock(e){if(e?.isTrusted)sound.unlock();},
+  consume(r,{animation=false,worldRan=false}={}){
+   track.advance(animation);const loss=stockShineLoss(profile,animation);
+   if(loss)for(let i=0;i<shines.length;i++){shines[i].alpha-=loss;if(shines[i].alpha<=5)shines.splice(i--,1);}
+   for(const e of r?.events??[]){if(e.sound)sound.play(e.sound);else if(e.type==="shine")flash(e.color,e.alpha);}
+   if(!worldRan)return;
+   for(const c of r?.contacts??[]){
+    track.mark({source:690,...c.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});
+    sound.play(3);track.cue(3);
+   }
+  },
+  draw(ctx,{actor,bullets,effects}){
+   if(actor)temari.actor.drawActor(ctx,actor.frame,actor.x,actor.y,actor.direct);
+   for(const b of bullets)temari.actor.drawBullet(ctx,b.frame,b.x,b.y,b.direct);
+   for(const e of effects){const f=temari.frame(e.type==="portal"?"naruto-portal":"flash",e.age),c=f?.cell;if(!c)continue;
+    ctx.save();try{ctx.translate(e.x,e.y);ctx.imageSmoothingEnabled=false;ctx.globalCompositeOperation=f.blendMode==="add"?"lighter":"source-over";ctx.drawImage(f.image,c.sx,c.sy,c.sw,c.sh,c.x,c.y,c.sw,c.sh);}finally{ctx.restore();}}
+   track.draw(ctx);
+  },
+  shine(ctx){ctx.save();try{ctx.globalCompositeOperation="lighter";for(const e of shines){ctx.globalAlpha=e.alpha/100;ctx.fillStyle="#"+e.color.toString(16).padStart(6,"0");ctx.fillRect(0,0,800,600);}}finally{ctx.restore();}},
+  shiftY:track.shiftY,witness:track.witness,dispose(){sound.destroy();},
+ };
+}
