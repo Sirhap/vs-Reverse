@@ -31,7 +31,7 @@ export function createSasukeShockMedia(source,j4,strike,{getSfxGain,fly=false}={
     if(animation){if(!attached.finished&&attached.next===6)attached.next=1;
      if(attached.next>=20)attached=null;else{attached.display=attached.next;attached.next++;}}
    }
-   for(const h of contacts)if(h.attacker==="p2"&&h.id===strike&&h.hitType===9){
+   for(const h of contacts)if(h.attacker==="p2"&&(h.id===strike||Array.isArray(strike)&&strike.includes(h.id))&&h.hitType===9){
     voiceDecision=fly?j4.playFlyVoice():j4.playHurtVoice();track.mark({source:701,...h.hitCenter,age:0,rotation:0,blendMode:"hard-light"});
     track.startShake(6,400);sound.play(11);track.cue(11);shine=20;
     attached={display:0,next:0,finished:false,x:v.x,y:v.y,facing:v.facing};
