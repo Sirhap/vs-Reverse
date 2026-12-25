@@ -53,6 +53,7 @@ const capabilities=freeze({
 const hooks=freeze({stepActor:makeLocalStockStep({narutoJ,capabilities}),pushBodies:pushLocalStockBodies,
   resolveContacts:resolveLocalStockContacts,trackQi:true,allowOrdinaryGroundKo:false});
 const candidateCapabilities=freeze({...capabilities,p1:freeze(["walk","jump","ground-j1"])});
+const didalaCapabilities=freeze({...candidateCapabilities,p2:freeze([...candidateCapabilities.p2,"ground-dash"])});
 const groundUCapabilities=freeze({...capabilities,p1:freeze([...capabilities.p1,"ichigo-ground-u"])});
 const groundUHooks=freeze({...hooks,stepActor:makeLocalStockStep({narutoJ,capabilities:groundUCapabilities}),
   stepGroundProjectiles:(...args)=>stepIchigoGroundProjectiles(...args,{mainFloor:true})});
@@ -126,7 +127,7 @@ function seal(raw,restore,resources,{kon=null,garra=null,sai=null,tenten=null,sh
   const battle=freeze({...raw,clock:freeze({snapshot:()=>snapshot}),
     p1:freeze(raw.p1),p2:freeze(raw.p2),camera:freeze({...raw.camera,
       rect:freeze(raw.camera.rect),targetRect:freeze(raw.camera.targetRect)})});
-  const state=freeze({mode:40,verified:resources!==null,capabilities:trainingCandidate(resources)?candidateCapabilities:allowNarutoGuard?(hasTrainingIchigoGroundU(resources)?groundUGuardCapabilities:guardCapabilities):dashCapabilities[groundDashSeat]??
+  const state=freeze({mode:40,verified:resources!==null,capabilities:trainingCandidate(resources)?.id==="didala"?didalaCapabilities:trainingCandidate(resources)?candidateCapabilities:allowNarutoGuard?(hasTrainingIchigoGroundU(resources)?groundUGuardCapabilities:guardCapabilities):dashCapabilities[groundDashSeat]??
     (hasTrainingIchigoGroundU(resources)?groundUCapabilities:capabilities),allowNarutoGuard,narutoAirJump:!!narutoJumpPack,groundDashSeat,allowGroundDashCross,airDashOnly,dash,battle,restore,kon,garra,...(sai?{sai}:{}),...(tenten?{tenten}:{}),...(shikamaru?{shikamaru}:{}),...(suigetsu?{suigetsu}:{}),...(itachi?{itachi}:{}),...(tsunate?{tsunate}:{}),...(obito?{obito}:{}),...(orihime?{orihime}:{}),...(uryuu?{uryuu}:{}),...(yachiru?{yachiru}:{}),...(kenpachi?{kenpachi}:{}),...(ino?{ino}:{}),...(stake?{stake}:{}),...(yin?{yin}:{}),...(grimmjow?{grimmjow}:{}),manuallyPaused,resumingHitstop,...(sequential?{assistPolicy:sequentialPolicy}:{})});
   privateState.set(state,{raw,resources,effectRandom,dashPack,dashFxPack,narutoJumpPack});
   return state;
