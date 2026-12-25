@@ -10,7 +10,7 @@ import {ownsBattleTimeout} from "./battle-clock.mjs";
 import {ownsStockTeamNormalJKo} from "./stock-normal-j-ko.mjs";
 import {stockLifeRates,resetStockFighterLife} from "./stock-fighter-life.mjs";
 import {createStockCpuLiveNeutral} from "./stock-cpu-live-neutral.mjs";
-import {createStockTeamPlayerChad} from "./stock-team-player-chad.mjs";
+import {createStockTeamPlayerCandidate} from "./stock-team-player-candidate.mjs";
 import {createStockTeamCandidateCpu,supportsStockTeamCandidateCpu} from "./stock-team-candidate-neutral.mjs";
 import {isTrainingCandidateEntry,createTrainingCandidateHooks} from "./stock-training-candidate-lane.mjs";
 const f=Object.freeze,owned=new WeakMap(),outcomeOwners=new WeakMap(),swapOwners=new WeakMap(),exitOwners=new WeakMap();
@@ -92,7 +92,7 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    }
    // Keep the old signed battle and cache membership visible if its actual next
    // actor cannot be built. The source rule alone must not claim a media swap.
-   const playerSwap=targets[1].id==="naruto"&&targets[0].id==="chad"&&isTrainingCandidateEntry(kind(targets[0]));
+   const playerSwap=targets[1].id==="naruto"&&["chad","renji"].includes(targets[0].id)&&isTrainingCandidateEntry(kind(targets[0]));
    if(!playerSwap&&(targets[0].id!=="ichigo"||!isTrainingCandidateEntry(kind(targets[1])))){
       return snapshot=seal(old,"unsupported-next-actor-boundary",null,f(baseSwap));
    }
@@ -116,7 +116,7 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    old.clock.nextRound();battle=nextBattle;
    const swap=f({...baseSwap,actualSwap:true,retainedIdentity,retiredKeys:f([...retired]),activeKeys:f([battle.p1.teamActorKey,battle.p2.teamActorKey])});
    swapOwners.set(swap,resources);
-   context.playerHooks=playerSwap?createStockTeamPlayerChad({resources,member:memberAt(1),opponent:memberAt(2),p1Identity:battle.p1.teamActorIdentity,p2Identity:battle.p2.teamActorIdentity,rng}):null;
+   context.playerHooks=playerSwap?createStockTeamPlayerCandidate({resources,member:memberAt(1),opponent:memberAt(2),p1Identity:battle.p1.teamActorIdentity,p2Identity:battle.p2.teamActorIdentity,rng}):null;
    context.cpu=context.playerHooks?.cpu??createStockTeamCandidateCpu(kind(memberAt(2)),{rng})??createStockCpuLiveNeutral({rng});
    return snapshot=seal(battle,"intro",null,swap);
  }

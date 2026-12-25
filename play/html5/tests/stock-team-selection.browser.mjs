@@ -7,7 +7,7 @@ assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash)
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
  const c=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:"block"}),p=await c.newPage();
- const battleMode=process.env.BVN_TEAM_BATTLE,fullSeries=["series","series-ko"].includes(battleMode),playerCombat=battleMode==="p1-combat",playerLoss=playerCombat||battleMode==="p1-loss";
+ const battleMode=process.env.BVN_TEAM_BATTLE,fullSeries=["series","series-ko"].includes(battleMode),playerCombat=battleMode==="p1-combat",playerSeries=battleMode==="p1-series",playerLoss=playerCombat||playerSeries||battleMode==="p1-loss";
  if(battleMode)await c.addInitScript(()=>{localStorage.setItem("bvn33-native-fight-time","30");localStorage.setItem("bvn33-native-fighter-life","0.5");});
  const errors=[],external=[];let blocked=0;const missing=process.env.BVN_TEAM_MISSING;p.on("pageerror",e=>errors.push(e.message));p.on("console",m=>{if(m.text().startsWith("Mode12"))console.error(m.text());});
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
@@ -91,7 +91,51 @@ try{
      assert.equal(b.hud.p1Hp,500);assert(b.painted>0);
      assert((await p.evaluate(()=>window.teamSelectionMedia.samples)).includes(23040),"actual Chad opening PCM missing");
      const evidence={outcome,swap:b.swap,p1:b.p1,p2:b.p2,clock:b.clock,painted:b.painted,contacts:contacts.map(r=>[r.contact.attacker,r.contact.sourceFrame,r.contact.hpBefore,r.contact.hpAfter]),bgm:b.bgm,intro:b.events.filter(e=>e.type==="team-intro-idle")};
-     if(playerCombat){
+     if(playerSeries){
+       const series=[{outcome,swap:b.swap,contacts:evidence.contacts}];
+       const initialSelect=(await read()).s.generation;
+       for(let round=2;round<=3;round++){
+         const player=round===2?"chad":"renji",hits=[];
+         b=await fightWait(b=>b?.round===round&&b.phase==="active","real player round "+round);
+         assert.equal(b.p1.id,player);assert.equal(b.p2.id,"naruto");assert.equal(b.p1.hp,500);assert.equal(b.clock.displayTime,30);
+         assert(b.p1.qi>=100);
+         for(let i=0;i<145&&b.phase==="active";i++){
+           const delta=b.p2.x-b.p1.x,playerHit=hits.some(r=>r.contact.attacker==="p1");
+           if(round===3&&!playerHit){
+             if(Math.abs(delta)>65)await pulse(delta>0?"KeyD":"KeyA",Math.min(250,Math.max(80,(Math.abs(delta)-50)*3)));
+             else await pulse("KeyJ",230);
+           }else if(b.p1.hp>=b.p2.hp&&Math.abs(delta)>65)await pulse(delta>0?"KeyD":"KeyA",Math.min(250,Math.max(80,(Math.abs(delta)-50)*3)));
+           else if(b.p1.hp<b.p2.hp&&Math.abs(delta)<130)await pulse(delta>0?"KeyA":"KeyD",350);
+           else await p.clock.runFor(550);
+           b=await readFight();for(const row of b.rows)if(row.round===round&&!hits.some(c=>c.tick===row.tick&&c.contact.attacker===row.contact.attacker))hits.push(row);
+           if(i%15===0)console.error("Mode12 player series",round,b.clock.displayTime,b.p1.hp,b.p2.hp,b.phase);
+         }
+         assert(hits.some(r=>r.contact.attacker==="p2"&&[132,133].includes(r.contact.sourceFrame)&&r.contact.hpBefore-r.contact.hpAfter===20));
+         if(round===3)assert(hits.some(r=>r.contact.attacker==="p1"&&[135,136].includes(r.contact.sourceFrame)&&r.contact.hpBefore-r.contact.hpAfter===20));
+         b=await fightWait(b=>b?.events.some(e=>e.type==="team-round-outcome"&&e.raw.frames[0].id===player),"real player timeout "+round);
+         const e=b.events.find(e=>e.type==="team-round-outcome"&&e.raw.frames[0].id===player);
+         assert(e.sourceOwned&&e.cause==="time-over"&&e.winner===2&&e.raw.gameTime===0&&e.raw.frames[0].hp<e.raw.frames[1].hp);
+         series.push({outcome:e,contacts:hits.map(r=>[r.contact.attacker,r.contact.sourceFrame,r.contact.hpBefore,r.contact.hpAfter])});
+         if(round===2){
+           b=await fightWait(b=>b?.round===3&&b.phase==="active","actual third player swap and intro");
+           assert(b.swap.actualSwap&&b.swap.retainedIdentity);assert.equal(b.p1.id,"renji");
+           assert.equal(b.p1.qi,Math.min(300,Math.trunc(e.raw.frames[0].qi)+100));assert.equal(b.p2.qi,e.raw.frames[1].qi);
+           assert.equal(b.p2.hp,b.swap.healing.nextClampedHP);assert.deepEqual(b.swap.retiredKeys,["p1_ichigo","p1_chad"]);
+           assert(b.events.some(e=>e.type==="team-intro-idle"&&e.seat===1&&e.id==="renji"&&e.sourceFrame===1186));
+           series.at(-1).swap=b.swap;
+         }
+       }
+       const end=await fightWait(b=>b?.phase==="return-select"&&b.seriesExit,"actual player team defeat");
+       const exit=end.events.find(e=>e.type==="team-series-exit");
+       assert(exit?.owned&&exit.winnerTeam===2);assert.deepEqual(exit.wins,[0,3]);assert.equal(exit.round,4);
+       assert.deepEqual(exit.retiredKeys,["p1_ichigo","p1_chad"]);
+       w=await wait(w=>w.s?.generation>initialSelect&&w.s.mode===12&&w.s.stage==="fighter"&&w.s.inputReady,"direct normal selector");
+       assert.equal(w.t.generation,generation);assert.deepEqual(w.s.seats.map(x=>x.teamPicks),[[],[]]);
+       assert(end.events.some(e=>e.type==="team-selector-return"&&e.returned&&e.oldMediaReleased));
+       await tap(40,125);await wait(w=>w.s?.generation>initialSelect&&w.s.seats[0].teamPicks.length===1,"actual next selector");
+       const samples=await p.evaluate(()=>window.teamSelectionMedia.samples);assert(samples.includes(8064)&&samples.includes(18432));
+       Object.assign(evidence,{series,exit,painted:end.painted,returned:true,selectorGeneration:w.s.generation,audio:samples.filter(n=>[8064,18432,23040,12960].includes(n)),intro:end.events.filter(e=>e.type==="team-intro-idle")});
+     }else if(playerCombat){
        const combat=[],started=b.clock.displayTime;
        let paint=b.painted;
        for(let i=0;i<80&&b.phase==="active";i++){
@@ -114,7 +158,7 @@ try{
        assert(b.cpuSamples.some(s=>s.id==="naruto"&&s.sourceLevel===6&&s.draws.length>=12));
        evidence.combat=combat.map(r=>[r.contact.attacker,r.contact.sourceFrame,r.contact.hpBefore,r.contact.hpAfter]);evidence.combatP1=b.p1;evidence.combatP2=b.p2;evidence.combatClock=b.clock;evidence.cpu=b.cpu;evidence.actorFrames=actorFrames.filter((r,i,a)=>!i||r.join()!==a[i-1].join());evidence.combatAudio=combatAudio.filter(n=>[8064,13824,23040].includes(n));
      }
-     await p.keyboard.press("Escape");await wait(w=>w.t?.generation>generation&&w.t.titleInput,"return title");
+     if(!playerSeries){await p.keyboard.press("Escape");await wait(w=>w.t?.generation>generation&&w.t.titleInput,"return title");}
      assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log(JSON.stringify(evidence));
    }else if(fullSeries){
      const opponents=["naruto","chad","sasuke"],evidence=[];

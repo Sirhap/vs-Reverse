@@ -1,4 +1,4 @@
-// Mode12 actual player-side second actor. Source-only grounded ordinary J
+// Mode12 actual player-side candidate actors. Source-only grounded ordinary J
 // against the original Naruto CPU; not a seat-swapped training or Arcade world.
 import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
 import {createTrainingCandidateHooks} from "./stock-training-candidate-lane.mjs";
@@ -6,48 +6,51 @@ import {makeLocalStockStep,applyLocalStockHurt} from "./local-duel-actors.mjs";
 import * as narutoJ from "./stock-naruto-j.mjs";
 import {readStockFirstJFrame,readStockFirstJHitVO} from "./stock-first-j.mjs";
 import {readNarutoSecondJTargetBody} from "./stock-second-j.mjs";
+import {readRenjiFirstJHitVO} from "./stock-renji-first-j.mjs";
 import {readChadFirstJHitVO} from "./stock-chad-first-j.mjs";
-import {resolveStockTeamChadBodyPush,intersectStockBodies} from "./stock-body-push.mjs";
+import {resolveStockTeamPlayerCandidateBodyPush,intersectStockBodies} from "./stock-body-push.mjs";
 import {readOriginalNarutoNeutralRange} from "./stock-cpu-opening-trial.mjs";
 import {traceStockLevel6Neutral} from "./stock-level6-neutral.mjs";
 const f=Object.freeze,idle=f({left:false,right:false,attack:false});
+const profiles=f({chad:f({symbol:541,heavy:5,hurt:859,first:165,last:166,hit:readChadFirstJHitVO}),
+ renji:f({symbol:696,heavy:3,hurt:1035,first:135,last:136,hit:readRenjiFirstJHitVO})});
 const place=(r,a)=>r&&({x:a.x+(a.facing===1?r.x:-r.x-r.width),y:a.y+r.y,width:r.width,height:r.height});
 const ready=a=>a.alive===true&&a.grounded===true&&!a.inAir&&a.y===570&&a.cachedBodyFrame===a.frame&&(a.hitGap??0)===0&&a.canBeHit!==false;
 const neutral=a=>ready(a)&&a.active==="move"&&a.actionState===0&&["idle","walk"].includes(a.pose);
 const view=a=>({...a,state:a.actionState,x:a.renderX,y:a.renderY});
 const steps=makeLocalStockStep({narutoJ,capabilities:{p1:[],p2:["walk","jump","ground-j1"]}});
-export function createStockTeamPlayerChad({resources,member,opponent,p1Identity,p2Identity,rng=Math.random}={}){
+export function createStockTeamPlayerCandidate({resources,member,opponent,p1Identity,p2Identity,rng=Math.random}={}){
  if(!ownsStockTeamReadyReceipt(resources,resources?.receipt)||!resources.teams[0].includes(member)||!resources.teams[1].includes(opponent)||
-    member.id!=="chad"||opponent.id!=="naruto"||typeof p1Identity!=="symbol"||typeof p2Identity!=="symbol"||p1Identity===p2Identity)return null;
- const entry=member.pack.stageTwo,hooks=createTrainingCandidateHooks(entry,{teamResources:resources,teamMember:member,teamPlayer:true});
+    !Object.hasOwn(profiles,member.id)||opponent.id!=="naruto"||typeof p1Identity!=="symbol"||typeof p2Identity!=="symbol"||p1Identity===p2Identity)return null;
+ const profile=profiles[member.id],id=member.id,entry=member.pack.stageTwo,hooks=createTrainingCandidateHooks(entry,{teamResources:resources,teamMember:member,teamPlayer:true});
  if(!hooks)return null;
- const pair=(a,b)=>a?.id==="chad"&&a.slot==="p1"&&a.teamActorKey===member.cacheKey&&a.teamActorIdentity===p1Identity&&b?.id==="naruto"&&b.slot==="p2"&&b.teamActorKey===opponent.cacheKey&&b.teamActorIdentity===p2Identity;
+ const pair=(a,b)=>a?.id===id&&a.slot==="p1"&&a.teamActorKey===member.cacheKey&&a.teamActorIdentity===p1Identity&&b?.id==="naruto"&&b.slot==="p2"&&b.teamActorKey===opponent.cacheKey&&b.teamActorIdentity===p2Identity;
  const narutoBody=a=>a.cachedBodyFrame===a.frame?place(a.active==="hurt"?readNarutoSecondJTargetBody(a.frame):
     readStockFirstJFrame("naruto",a.frame)?.body??(a.pose==="walk"?readStockFirstJFrame("naruto",1).body:null),a):null;
  const props=(a,body,id,symbol,heavy)=>({...a,body,fighterId:id,actorSymbol:symbol,heavy,speedPlus:.5,isTouchSide:a.isTouchSide===true,isCross:false,destroyed:false});
  function pushBodies(a,b){
   if(!pair(a,b))return {p1:a,p2:b};
-  const p=resolveStockTeamChadBodyPush(props(a,hooks.body(a),"chad",541,5),props(b,narutoBody(b),"naruto",737,3),{renderHit:true,gameSpeedPlus:.5},entry);
+  const p=resolveStockTeamPlayerCandidateBodyPush(props(a,hooks.body(a),id,profile.symbol,profile.heavy),props(b,narutoBody(b),"naruto",737,3),{renderHit:true,gameSpeedPlus:.5},entry);
   return p?{p1:{...a,x:p.xA},p2:{...b,x:p.xB}}:{p1:a,p2:b};
  }
  function resolveContacts(a,b,w){
   if(w.mode!==12||!w.animation||!pair(a,b))return {p1:a,p2:b};
-  const contacts=[],chadVo=ready(a)&&a.active==="candidate-j"&&[165,166].includes(a.frame)&&readChadFirstJHitVO(entry.firstJ,a.candidateJ),
+  const contacts=[],playerVo=ready(a)&&a.active==="candidate-j"&&a.frame>=profile.first&&a.frame<=profile.last&&profile.hit(entry.firstJ,a.candidateJ),
     narutoVo=ready(b)&&b.active==="attack"&&[132,133].includes(b.frame)&&readStockFirstJHitVO("naruto");
-  const fromChad=chadVo&&neutral(b)&&intersectStockBodies(entry.firstJ.attackArea(a.frame,a.x,a.y,a.facing),narutoBody(b));
+  const fromPlayer=playerVo&&neutral(b)&&intersectStockBodies(entry.firstJ.attackArea(a.frame,a.x,a.y,a.facing),narutoBody(b));
   const fromNaruto=narutoVo&&neutral(a)&&intersectStockBodies(place(readStockFirstJFrame("naruto",b.frame).attack,b),hooks.body(a));
   // Candidate lethal/trade ownership requires its own source KO receipt.
   // Until implemented, the precise fatal contact cannot become a fake zero-HP state.
-  if(fromChad&&b.hp<=chadVo.power||fromNaruto&&a.hp<=narutoVo.power)return {p1:a,p2:b,teamPlayerLethalBoundary:true};
+  if(fromPlayer&&b.hp<=playerVo.power||fromNaruto&&a.hp<=narutoVo.power)return {p1:a,p2:b,teamPlayerLethalBoundary:true};
   function receive(attacker,victim,hitVO,rect){
    const hit=f({id:hitVO.id,kind:"hit",attacker:attacker.slot,target:victim.slot,sourceFrame:attacker.frame,hitVO,hitType:hitVO.hitType,
       hpBefore:victim.hp,hpAfter:victim.hp-hitVO.power,rawDamage:hitVO.power,hitRect:f(rect),
       hitCenter:f({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),hurtVelocity:f({x:hitVO.hitx*attacker.facing,y:0})});
    contacts.push(hit);
    const n=applyLocalStockHurt(victim,hit);
-   return {...n,...(victim.id==="chad"?{candidateJ:null,active:"candidate-hurt",frame:859}:{}),qi:Math.min(300,n.qi+hitVO.power*.08)};
+   return {...n,...(victim.id===id?{candidateJ:null,active:"candidate-hurt",frame:profile.hurt}:{}),qi:Math.min(300,n.qi+hitVO.power*.08)};
   }
-  if(fromChad)return {p1:{...a,qi:Math.min(300,a.qi+chadVo.power*.17)},p2:receive(a,b,chadVo,fromChad),contacts:f(contacts),freeze:3};
+  if(fromPlayer)return {p1:{...a,qi:Math.min(300,a.qi+playerVo.power*.17)},p2:receive(a,b,playerVo,fromPlayer),contacts:f(contacts),freeze:3};
   if(fromNaruto)return {p1:receive(b,a,narutoVo,fromNaruto),p2:{...b,qi:Math.min(300,b.qi+narutoVo.power*.17)},contacts:f(contacts),freeze:3};
   return {p1:a,p2:b};
  }
@@ -67,9 +70,9 @@ export function createStockTeamPlayerChad({resources,member,opponent,p1Identity,
      targetCanBeHit:true,exactAuthoredGeometry:true,inRange,breaksDefense:{skill1:true,skill2:false,zhao1:false,zhao2:false,zhao3:false}}});
    commands=r?.commands??idle;if(r)moveFrame=r.nextMoveFrame;
    phase=r?.boundary?"unsupported-decision":r?"neutral":"waiting";
-   lastDecision=r?f({type:"source-level6-candidate-neutral",id:"naruto",target:"chad",tick:state.outerTick,draws:r.draws,boundary:r.boundary,commands}):null;
+   lastDecision=r?f({type:"source-level6-candidate-neutral",id:"naruto",target:id,tick:state.outerTick,draws:r.draws,boundary:r.boundary,commands}):null;
   },
-  read:()=>f({scope:"bounded-team-level6-naruto-vs-chad",id:"naruto",sourceLevel:6,controlledTape:false,aiCertified:false,phase,commandsUsed,contacts,lastDecision})});
+  read:()=>f({scope:"bounded-team-level6-naruto-vs-player-candidate",target:id,id:"naruto",sourceLevel:6,controlledTape:false,aiCertified:false,phase,commandsUsed,contacts,lastDecision})});
  let lethalBoundary=false;
  return f({cpu,stepActor(a,b,input,w){
    if(a.slot==="p1"?!pair(a,b):!pair(b,a))throw TypeError("Active Mode12 player/CPU identity mismatch");

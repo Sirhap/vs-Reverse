@@ -287,7 +287,7 @@ export function claimStockTeamCandidateContact(hit,resources,entry,attacker,vict
 }
 export function createTrainingCandidateHooks(entry,{teamResources=null,teamMember=null,teamPlayer=false}={}){
  if(!isTrainingCandidateEntry(entry))return null;
- const playerRole=teamPlayer&&entry.id==="chad"&&ownsStockTeamReadyReceipt(teamResources,teamResources?.receipt)&&
+ const playerRole=teamPlayer&&["chad","renji"].includes(entry.id)&&ownsStockTeamReadyReceipt(teamResources,teamResources?.receipt)&&
   teamResources.teams[0].includes(teamMember)&&teamMember.id===entry.id&&teamMember.pack.stageTwo===entry;
  if(teamPlayer&&!playerRole)return null;
  const playerMove=playerRole?makeLocalStockStep({capabilities:{p1:["walk","jump"],p2:[]}}):null;

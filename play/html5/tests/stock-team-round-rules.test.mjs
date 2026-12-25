@@ -59,8 +59,8 @@ test("Mode12 candidate KO requires the owned team cache and one-shot actual hit,
 });
 
 test("A copied roster cannot admit a player-side Chad world or reversed seating",async()=>{
- const {createStockTeamPlayerChad}=await import("../core/stock-team-player-chad.mjs");
+ const {createStockTeamPlayerCandidate}=await import("../core/stock-team-player-candidate.mjs");
  const member={id:"chad",seat:1,cacheKey:"p1_chad",pack:{stageTwo:{id:"chad"}}},opponent={id:"naruto",seat:2,cacheKey:"p2_naruto",pack:{}};
- assert.equal(createStockTeamPlayerChad({resources:{mode:12,receipt:{completed:10},teams:[[member],[opponent]]},member,opponent,p1Identity:Symbol(),p2Identity:Symbol()}),null);
- assert.equal(createStockTeamPlayerChad({member:opponent,opponent:member}),null);
+ assert.equal(createStockTeamPlayerCandidate({resources:{mode:12,receipt:{completed:10},teams:[[member],[opponent]]},member,opponent,p1Identity:Symbol(),p2Identity:Symbol()}),null);
+ assert.equal(createStockTeamPlayerCandidate({member:opponent,opponent:member}),null);
 });

@@ -252,8 +252,8 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
         if(media?.hurtId&&next.contacts.some(c=>c.target==="p1"))audio.play(media.buffers[media.hurtId]);
       }
       jFx.forEach((fx,i)=>fx.advance({animation:w.animation,swing:next.tick>before.tick&&Boolean(i?(!second&&next.p2.attackEvent):!playerCandidate&&next.p1.attackEvent),
-        contact:next.contacts.find(c=>c.kind!=="ko"&&c.attacker===(i?"p2":"p1")&&(i||!playerCandidate))}));
-      if(playerCandidate)chadFx.advance({animation:w.animation,contact:next.contacts.find(c=>c.kind!=="ko"&&c.attacker==="p1")});
+        contact:next.contacts.find(c=>c.kind!=="ko"&&c.attacker===(i?"p2":"p1")&&(i||!playerCandidate||playerCandidate.id==="renji"))}));
+      if(playerCandidate?.id==="chad")chadFx.advance({animation:w.animation,contact:next.contacts.find(c=>c.kind!=="ko"&&c.attacker==="p1")});
       if(next.tick>before.tick){
         for(const c of next.contacts){
           rows.push(f({tick:next.tick,round:next.clock.snapshot().round,clock:next.clock.snapshot().displayTime,contact:c}));
@@ -283,7 +283,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
         else ok=drawBase(g,a,member(i+1).pack);
         if(!ok)throw Error("Missing verified Mode12 actor: "+a.id+" F"+a.frame);painted++;
       }
-      jFx.forEach(fx=>fx.draw(g));if(playerCandidate)chadFx.draw(g);koRuntime.drawWorld(g);
+      jFx.forEach(fx=>fx.draw(g));if(playerCandidate?.id==="chad")chadFx.draw(g);koRuntime.drawWorld(g);
     }});
     const healed=winnerPose&&sourceOutcome?.projection.healing;
     const show=healed?{...b,[winnerPose.seat===1?"p1":"p2"]:{...b[winnerPose.seat===1?"p1":"p2"],hp:healed.nextClampedHP}}:b;
