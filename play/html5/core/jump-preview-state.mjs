@@ -18,6 +18,7 @@ const CHILD_BY_ROOT = Object.freeze({
   ichigo_zero:Object.freeze({}), // source #270 jump is direct shapes
   madara:Object.freeze({46:40,51:45,56:45}),
   byakuya_wanjie:Object.freeze({46:672,51:672,56:49}),
+  kakashi_sw:Object.freeze({65:42}),
   soifon:Object.freeze({}), // source jump shapes are direct.
   ulquiorra:Object.freeze({40:29,45:29}),
   mayuri:Object.freeze({73:40,74:40,75:40,76:40,77:40}),
