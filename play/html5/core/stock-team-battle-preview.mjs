@@ -119,6 +119,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
   const touch=bindSampledTouchControls(controls,{enabled:keyAllowed,bufferTaps:false}),input=bindLocalDuelInput(window,{touch,enabled:keyAllowed,allowP2:false,p1Assist:true});
   const assistButton=controls.querySelector('[data-key="KeyO"]');if(assistButton)assistButton.hidden=!world.kon.available();
   const jFx=[assets.ichigoJ,assets.narutoJ].map((p,i)=>createFirstJFx({atlas:p.atlas,frames:p.frames,play:name=>audio.play(p.audio[name]),hitType:i?2:1}));
+  const opponentType1Fx=createFirstJFx({atlas:assets.ichigoJ.atlas,frames:assets.ichigoJ.frames,play:name=>audio.play(assets.ichigoJ.audio[name]),hitType:1});
   const chadFx=createFirstJFx({atlas:assets.narutoJ.atlas,frames:assets.narutoJ.frames,play:name=>audio.play(assets.narutoJ.audio[name]),hitType:2});
   const cardPaint=createRoundResultPaint(ctx,assets.result,resultArt.findOriginalRoundResultRow),openingPaint=createRoundOpeningPaint(ctx,assets.round,roundArt.findOriginalRoundOpeningRow);
   let koRuntime=createLocalKoRuntime({fx:assets.koEffects,cardArt:assets.ko,audio:koSound,
@@ -147,7 +148,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
       const scope=playerCandidate&&second?"双候选原普通J已接入；双方未接入的致死、援助、其它技能与高气仍是边界。":
         playerCandidate?.id==="sasuke"?"原佐助普通J及鸣人反向普通J已接入；双方致死、该阵容援助及其它技能仍是边界。":
         playerCandidate?"原玩家候选普通J及鸣人反向致死已接入；玩家候选胜者、该阵容援助与其它技能仍是边界。":
-        second&&["sakura","lee","neji","kakashi"].includes(entry?.id)?"原候选及一护普通J已接入；双方致死、该阵容援助与高气技能仍是边界。":
+        second&&["sakura","lee","neji","kakashi","renji","ichigo_zero"].includes(entry?.id)?"原候选及一护普通J已接入；双方致死、该阵容援助与高气技能仍是边界。":
         second?"原普通J及玩家致死候选已接入；候选反向致死、该阵容援助与高气技能仍是边界。":
         "原双方普通J、玩家魂援助已接入；其它技能与电脑援助仍是边界。";
       onNotice?.(playable?"小队对电脑第"+state.battle.clock.snapshot().round+"回合："+scope:
@@ -284,6 +285,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
       }
       jFx.forEach((fx,i)=>fx.advance({animation:w.animation,swing:next.tick>before.tick&&Boolean(i?(!second&&next.p2.attackEvent):!playerCandidate&&next.p1.attackEvent),
         contact:next.contacts.find(c=>c.kind!=="ko"&&(c.attacker===(i?"p2":"p1")||i&&c.attacker==="kon")&&(i||!playerCandidate||playerCandidate.id==="renji"))}));
+      if(second)opponentType1Fx.advance({animation:w.animation,contact:next.contacts.find(c=>c.kind!=="ko"&&c.attacker==="p2"&&c.hitType===1)});
       if(["chad","sasuke"].includes(playerCandidate?.id))chadFx.advance({animation:w.animation,contact:next.contacts.find(c=>c.kind!=="ko"&&c.attacker==="p1")});
       if(next.tick>before.tick){
         for(const c of next.contacts){
@@ -316,7 +318,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
         else ok=drawBase(g,a,member(i+1).pack);
         if(!ok)throw Error("Missing verified Mode12 actor: "+a.id+" F"+a.frame);painted++;
       }
-      if(world.kon.read()?.visible){konPainted++;}world.kon.draw(g);jFx.forEach(fx=>fx.draw(g));if(["chad","sasuke"].includes(playerCandidate?.id))chadFx.draw(g);koRuntime.drawWorld(g);
+      if(world.kon.read()?.visible){konPainted++;}world.kon.draw(g);jFx.forEach(fx=>fx.draw(g));if(second)opponentType1Fx.draw(g);if(["chad","sasuke"].includes(playerCandidate?.id))chadFx.draw(g);koRuntime.drawWorld(g);
     }});
     const healed=winnerPose&&sourceOutcome?.projection.healing;
     const show=healed?{...b,[winnerPose.seat===1?"p1":"p2"]:{...b[winnerPose.seat===1?"p1":"p2"],hp:healed.nextClampedHP}}:b;

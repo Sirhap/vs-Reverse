@@ -83,7 +83,7 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
      for(const slot of ["p1","p2"])if((battle[slot].fzqi??100)<100)battle={...battle,[slot]:{...battle[slot],fzqi:Math.min(100,battle[slot].fzqi+.2)}};
    }
    context.cpu.afterWorld(battle,before,!starting);
-   if(context.playerHooks?.lethalBoundary())return snapshot=seal(battle,"player-lethal-boundary",null,snapshot.swap);
+   if(context.playerHooks?.lethalBoundary()||candidate?.lethalBoundary?.())return snapshot=seal(battle,"player-lethal-boundary",null,snapshot.swap);
    if(battle.phase==="time-over"||battle.phase==="ko-result"){
      const clock=battle.clock.snapshot(),isTimeout=battle.phase==="time-over",actual=battle.result??battle.ko?.result;
      const winner=isTimeout?actual?.outcome?.winner:actual?.winner;
