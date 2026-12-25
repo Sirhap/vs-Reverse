@@ -31,6 +31,7 @@ import {isTrainingSoifonFlyHit} from "./stock-soifon-assist-contact.mjs";
 import {isTrainingYamamotoFlyHit} from "./stock-yamamoto-assist-contact.mjs";
 import {isTrainingPadipataFlyHit} from "./stock-padipata-assist-contact.mjs";
 import {isTrainingHalibelFlyHit} from "./stock-halibel-assist-contact.mjs";
+import {isTrainingJiraiyaFlyHit} from "./stock-jiraiya-assist-contact.mjs";
 import {isTrainingStakeFlyHit} from "./stock-stake-assist-contact.mjs";
 import {isTrainingGrimmjowFlyHit} from "./stock-grimmjow-assist-contact.mjs";
 import {isTrainingKenpachiFlyHit} from "./stock-kenpachi-assist-contact.mjs";
@@ -156,6 +157,10 @@ export function beginStockNarutoGrimmjowFly(target,contact){
 }
 export function beginStockNarutoYinFly(target,contact){
  if(!isTrainingYinFlyHit(contact,target)||consumed.has(contact))return null;
+ return startOrdinaryFly(target,contact);
+}
+export function beginStockNarutoJiraiyaFly(target,contact){
+ if(!isTrainingJiraiyaFlyHit(contact,target)||consumed.has(contact))return null;
  return startOrdinaryFly(target,contact);
 }
 export function beginStockNarutoStakeFly(target,contact){
