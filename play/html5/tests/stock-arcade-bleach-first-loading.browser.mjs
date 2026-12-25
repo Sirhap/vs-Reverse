@@ -63,7 +63,28 @@ try{
      for(let t=1;t<300;t++){const inFall=steer.zhao3State?.phase==="fall",beforeX=steer.x,input=inFall?(facing===1?{left:true}:{right:true}):t===1?{up:true,skill:true}:{};
       const r=player.stepArcadeNarutoPlayer(steer,mission,far,input,{...context,animation:t%2===0,tick:t});ok(r&&!r.boundary,"source fall steering");steer=r.actor;
       if(inFall&&steer.zhao3State?.phase==="fall"&&Math.abs(steer.x-beforeX+4*facing)<1e-8&&steer.vecX===0){steered=true;break;}}
-     ok(steered,"original horizontal fall grant");rows.push({facing,frames:[...frames],phase:[...phase],launch,marker,cues,minY,land,j4Link,steered});
+     ok(steered,"original horizontal fall grant");
+     let combat=null;for(const gap of [24,32,36,44]){
+      let actor=player.beginArcadeNarutoPlayer(mission,pos,500),victim=lane.beginTarget({x:pos.x+gap*facing,y,facing:-facing,hp:500}),hits=[],fly=new Set(),floor=[],negative=false;
+      for(let t=1;t<360;t++){
+       const c={...context,animation:t%2===0,tick:t};
+       const r=player.stepArcadeNarutoPlayer(actor,mission,victim,t===1?{up:true,skill:true}:{},c);ok(r&&!r.boundary,"signed W+U against live target");actor=r.actor;
+       victim=lane.advance(victim,actor,{action:"idle",left:false,right:false},c);
+       if(victim.flyPhase)fly.add(victim.flyPhase);if(victim.downJFloorEvents)floor.push(...victim.downJFloorEvents.map(e=>e.symbol));
+       const options={animation:true,opposingPair:true},hit=c.animation?lane.sample(actor,victim,options):null;
+       if(hit){
+        ok(!lane.sample({...actor},victim,options)&&!lane.sample(actor,{...victim},options)&&!lane.sample(actor,victim,{...options,animation:false}),"no cloned, stale or non-render contact");
+        const before=victim;victim=lane.beginHurt(hit,victim);ok(victim&&!lane.beginHurt(hit,before),"contact is spent once");negative=true;
+        hits.push({frame:hit.frame,vo:hit.hitVO.id,power:hit.power,hp:victim.hp,velocity:[victim.vecX*facing,victim.vecY],state:victim.actionState});
+       }
+       if(t>40&&actor.pose==="idle"&&victim.pose==="idle")break;
+      }
+      if(hits.length===2){
+       ok(negative&&hits[0].frame===496&&hits[0].vo==="zh3"&&hits[0].hp===470&&hits[0].velocity.join(",")==="10,-13"&&hits[0].state===21&&hits[1].frame>=504&&hits[1].vo==="zh32"&&hits[1].hp===410&&hits[1].velocity.join(",")==="8,-3"&&hits[1].state===22&&fly.has("get-up")&&floor.join(",")==="543,261","source living two-hit and floor cues");
+       combat={gap,hits,fly:[...fly],floor};break;
+      }
+     }
+     ok(combat,"two signed actual source contacts in both directions");rows.push({facing,frames:[...frames],phase:[...phase],launch,marker,cues,minY,land,j4Link,steered,combat});
     }
     report.upU=rows;
    }

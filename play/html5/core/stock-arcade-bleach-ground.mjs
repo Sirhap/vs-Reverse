@@ -93,7 +93,7 @@ export function createArcadeBleachGround({resources,receipts,cast,camera,clock,e
   if(a.slot==="p1"){
    const r=stepArcadeNarutoPlayer(a,mission,b,input,{...ctx,narutoGroundU:u,narutoChain:chain,narutoJ4:j4,narutoDownJ:down.action,narutoUpJ:up,narutoDownU:downU,narutoZhao3:zhao3,downJTargetBody:lane.body(b)});if(!r||r.boundary){reason=r?.boundary??"naruto-first-player";return a;}if(r.shot)shots.push(r.shot);if(r.actor.active==="naruto-zhao3"&&r.actor.zhao3Sound)playBuffer(zhao3.sound(r.actor.zhao3Sound));if(r.actor.active==="naruto-down-u"&&r.actor.downUCue)for(const cue of downU.sounds)playBuffer(cue);if(r.actor.active==="naruto-up-j"){spawnClone(r.actor);if(r.actor.upJCue)upSound(737,r.actor.upJCue);}if(r.actor.active==="naruto-u"&&r.actor.uCue)playBuffer(u.sound);if(r.actor.active==="naruto-down-j"&&r.actor.downJCue)for(const cue of down.action.sounds(r.actor.downJCue))playBuffer(cue);if(r.actor.active==="naruto-j-chain"&&r.actor.chainCue)for(const cue of (r.actor.chainCue===200?j4:chain).sounds(r.actor.chainCue))playBuffer(cue);return r.actor;
   }
-  if(ctx.actionEnabled!==false&&ctx.animation&&a.pose!=="hurt"&&a.active!=="down-j-fly"){
+  if(ctx.actionEnabled!==false&&ctx.animation&&a.pose!=="hurt"&&!["down-j-fly","zhao3-fly"].includes(a.active)){
    const next=sampleArcadeBleachFirstNeutral({mission,map:resources.map,level:mission.aiLevel,cpu:a,target:b,moveFrame,otherTargets:shots,defenseWasHeld:defense,rng});
    if(!next){reason="bleach-first-ai";return a;}
    command=next;moveFrame=next.nextMoveFrame;defense=next.defense;
@@ -139,9 +139,9 @@ export function createArcadeBleachGround({resources,receipts,cast,camera,clock,e
      shots[i]=s=c.shot;p2=v;
     }
    }
-   const zhaoHit=readArcadeNarutoPlayerZhao3Hit(p1,mission);if(zhaoHit&&p2.canBeHit&&p2.hitGap===0&&stockSecondJIntersection(zhaoHit.rect,lane.body(p2))){reason="naruto-zhao3-contact";return {p1,p2};}
-   if(lane.airborneContact(p1,p2,shots)){reason="naruto-j4-airborne-contact";return {p1,p2};}
    let hit=lane.sample(p1,p2,{animation:true,opposingPair:true});
+   const zhaoHit=readArcadeNarutoPlayerZhao3Hit(p1,mission);if(zhaoHit&&!hit&&p2.canBeHit&&p2.hitGap===0&&stockSecondJIntersection(zhaoHit.rect,lane.body(p2))){reason="naruto-zhao3-contact";return {p1,p2};}
+   if(lane.airborneContact(p1,p2,shots)){reason="naruto-j4-airborne-contact";return {p1,p2};}
    let detached=null,si=-1;
    for(const [i,s] of shots.entries()){const c=lane.sampleShot(p1,p2,s);if(c){if(hit||detached){reason="naruto-shot-trade";return {p1,p2};}detached=c;si=i;}}
    if(detached)hit=detached.hit;
@@ -156,6 +156,7 @@ export function createArcadeBleachGround({resources,receipts,cast,camera,clock,e
    if(hit&&(arrowHit||meleeHit)){reason="bleach-first-trade";return {p1,p2};}
    const fatal=hit?.hpAfter===0?hit:arrowHit?.fatal??meleeHit?.fatal;
    if(fatal){
+     if(hit&&["zh3","zh32"].includes(hit.hitVO.id)){reason="naruto-zhao3-fatal";return {p1,p2};}
      const downFatal=hit?.hitVO.id==="zh2"&&detached?.hit===fatal&&isArcadeNarutoDownShot(detached.shot);
      if(downFatal?shots.some((s,i)=>i!==si&&projectileActive(s))||!(p1.active==="naruto-down-u"&&p1.frame>=445||p1.active==="move"&&p1.pose==="idle"):hit?.hitVO.id==="zh2"||shots.some(s=>isNarutoDownShotActive(s))||p1.active==="naruto-down-u"){reason="naruto-down-u-fatal";return {p1,p2};}
      const lastClone=cloneHit===fatal&&admitNarutoLastCloneWindow(up,p1,fatal,clones);
@@ -175,15 +176,15 @@ export function createArcadeBleachGround({resources,receipts,cast,camera,clock,e
     if(detached)shots[si]=detached.shot;p1=retainArcadeNarutoGauges(p1,mission,{qi:Math.min(300,p1.qi+hit.power*(cloneHit ? .13:detached ? .1:.17))});
     const damaged=lane.beginHurt(hit,p2);if(!damaged){reason="bleach-first-hit";return {p1,p2};}p2=lane.retainGauges(damaged,{qi:Math.min(300,damaged.qi+hit.power*.08)});score+=hit.power*(mission.keyMode===0?1:.8);
     events.push(f({kind:"hit",attacker:"p1",target:"p2",frame:hit.frame,...(cloneHit?{cloneSymbol:cloneHit.cloneSymbol}:{}),hpAfter:hit.hpAfter,hitType:hit.hitVO.hitType,hitCenter:f({x:hit.hitRect.x+hit.hitRect.width/2,y:hit.hitRect.y+hit.hitRect.height/2})}));freeze=[3,5].includes(hit.hitVO.hitType)?24:3;
-    if(hit.hitVO.hitType===3)heavyEffect(events.at(-1),true);
-    if(hit.hitVO.id==="kj1"){
+    if(hit.hitVO.hitType===3)heavyEffect(events.at(-1),hit.hitVO.id!=="zh32");
+    if(["kj1","zh32"].includes(hit.hitVO.id)){
      const row=events.at(-1);
      if(!isCandidateVoiceBusy()){
       let voice;if(entry.id==="ichigo_zero")voice=entry.reactions.voice("hurtFly",{rate:1,random:rng});
       else if(rng()<=1)voice=entry.id==="uryuu"?entry.reactions.voices("hurtFly")[0]:entry.reactions.voice("hurtFly");
       if(voice)playCandidateBuffer(voice,"hurtFly");
      }
-     downImpact.mark({source:679,...row.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});downImpact.flash(.2);downImpact.startShake(6,400);downImpact.cue(6);playBuffer(down.audio);
+     if(hit.hitVO.id==="kj1"){downImpact.mark({source:679,...row.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});downImpact.flash(.2);downImpact.startShake(6,400);downImpact.cue(6);playBuffer(down.audio);}
     }
    }else if(meleeHit){if(meleeHit.boundary){reason=meleeHit.boundary;return {p1,p2};}p1=meleeHit.actor;events.push(meleeHit.hit);if(meleeHit.hit.kind==="steel"){steelFx.contact(meleeHit.hit);p2=lane.retainGauges(p2,{qi:Math.min(300,p2.qi+meleeHit.hit.hitVO.power*.17)});freeze=24;}else freeze=meleeHit.hit.kind==="break"?30:3;
    }else if(arrowHit){
@@ -216,7 +217,7 @@ export function createArcadeBleachGround({resources,receipts,cast,camera,clock,e
    ctx.save();ctx.translate(x,y);ctx.scale(a.facing,1);ctx.drawImage(image,cel.sx,cel.sy,cel.sw,cel.sh,cel.x,cel.y,cel.width,cel.height);ctx.restore();return true;
  }
  function rivalDraw(ctx,a){const x=a.renderX??a.x,y=a.renderY??a.y;
-  if(a.active==="down-j-fly")return entry.reactions.draw(ctx,a.frame,x,y,a.facing,Math.max(0,(a.child??0)-1));
+  if(["down-j-fly","zhao3-fly"].includes(a.active))return entry.reactions.draw(ctx,a.frame,x,y,a.facing,Math.max(0,(a.child??0)-1));
   if(a.active==="j4-fall")return entry.movement.draw(ctx,a.frame,x,y,a.facing,a.child);
   if(a.pose==="j1")return entry.firstJ.draw(ctx,a.frame,x,y,a.facing);
   if(a.pose==="hurt"&&a.frame!==1)return entry.reactions.draw(ctx,a.frame,x,y,a.facing);

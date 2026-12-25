@@ -82,3 +82,14 @@ export function startArcadeNarutoDownJFly(v,h,{fatal=false}={}){
   flyPhase:"beaten",flyLeft:15,downLeft:0,flyAge:0,frameCallbacks:0,cachedBodyFrame:null,hitGap:4,isAllowBeHit:false,canBeHit:false,yMin:v.y,
   vecX:h.pushX,vecY:-7,vec2X:0,vec2Y:0,dampingX:0,dampingY:.5,damping2X:0,damping2Y:0,gravity:4,isApplyG:true,candidateJ:null};
 }
+
+// #737 招3's second marker uses the same living hurt-fly clock, but its
+// source zero vertical impulse becomes -3 only for an already airborne target.
+export function startArcadeNarutoZhao3Fly(v,h){
+ const p=defs[v.id],vo=h?.hitVO;
+ if(!["uryuu","chad","ichigo_zero"].includes(v.id)||vo?.id!=="zh32"||vo.power!==60||vo.hitType!==3||vo.hurtType!==1||vo.hity!==0||!v.alive||v.hp<=60||v.isTouchSide||![8,-8].includes(h.pushX)||
+    v.inAir&&!(v.zhao3FirstLaunch&&v.j4Launch))return null;
+ return {...v,hp:v.hp-60,facing:-Math.sign(h.pushX),pose:"zhao3-fly",active:"zhao3-fly",actionState:22,actionLabel:"被打",frame:p.beaten,child:0,
+  flyPhase:"beaten",flyLeft:15,downLeft:0,flyAge:0,frameCallbacks:0,cachedBodyFrame:null,hitGap:4,isAllowBeHit:false,canBeHit:false,yMin:v.y,
+  vecX:h.pushX,vecY:v.inAir?-3:0,vec2X:0,vec2Y:0,dampingX:0,dampingY:.5,damping2X:0,damping2Y:0,gravity:4,isApplyG:true,candidateJ:null,j4Launch:false,zhao3FirstLaunch:false};
+}

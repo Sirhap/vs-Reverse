@@ -29,7 +29,26 @@ try{
  assert.deepEqual(w.g.events.filter(e=>e.type==="actor-intro").map(e=>[e.id,e.startFrame,e.idleFrame]),[["naruto",1118,1179],[rival,...({uryuu:[1069,1139],chad:[944,968],ichigo_zero:[687,730]})[rival]]]);
  const downTrial=trial==="ground-down-j"||trial==="ground-down-j-whiff",downWhiff=trial==="ground-down-j-whiff",j4Series=trial==="ground-j4-series",j4Chain=trial==="ground-j4-chain"||j4Series,jChain=trial==="ground-j-chain"||j4Chain,lockedMode=trial==="ground-u-locked-first"?1:trial==="ground-u-locked-second"?2:0,uSeries=trial==="ground-u-series"||!!lockedMode,isU=trial==="ground-u"||uSeries,shotSeen=new Set(),hpSequence=[],qiSequence=[];let fired=false;let chainStarted=false,chainReleased=false;const chainHits=[],heavyFrames=new Set(),airFrames=new Set();let minY=Infinity,launchY=null,landCue=false;const downFrames=new Set(),downVictimFrames=new Set(),downImpacts=new Set(),downShadows=new Set(),downDust=new Set(),downCues=new Set();let downStarted=false,downPressed=false,downTrigger=false,downSteel=false;const j4DeathPhases=new Set(),j4DeathFrames=new Set(),j4FloorCues=new Set(),j4DeathVoices=new Map(),j4RoundQi=[];let j4LastRound=0;let heldAttackKey=null;const fatalRows=[],roundStarts=[],koCleared=new Set(),lockedRows=new Map(),lockedObserved=new Map();let lastStartRound=0;
  const losing=trial==="cpu-series",series=trial==="series"||uSeries||j4Series||losing,seen=new Set(),rivalFrames=new Set(),winFrames=new Set(),magicFrames=new Set(),breakFrames=new Set(),rounds=new Set(),movingToTarget=isU?82:["block","break"].includes(trial)?(rival==="uryuu"?117:rival==="ichigo_zero"?34:25):(trial==="cpu"||losing)&&rival==="uryuu"?117:36;let blocking=false,moving=null,attack=false,photoRound=0,lastAssist=null,lossProof=null,maxFreeze=0;
- if(trial==="ground-up-u-whiff"){
+ if(trial==="ground-up-u-hit"){
+  let moving=false,held=false,started=false;const frames=new Set(),phases=new Set(),rows=new Map(),heavy=new Set(),floor=new Set();let minA=Infinity,minD=Infinity,launch1=null,launch2=null;
+  for(let i=0;i<1200;i++){
+   w=await read();const g=w.g.ground,a=g.p1,d=g.p2;if(errors.length||g.reason)throw Error(JSON.stringify({errors,g}));
+   const want=!started&&["idle","walk"].includes(a.pose)&&d.pose==="idle"&&d.x-a.x>Number(process.env.BVN_UP_U_GAP??36);
+   if(want!==moving){await p.keyboard[want?"down":"up"]("d");moving=want;}
+   if(!started&&!held&&!want&&a.pose==="idle"&&d.pose==="idle"){await p.keyboard.down("w");await p.keyboard.down("u");held=true;}
+   if(a.active==="naruto-zhao3"){started=true;frames.add(a.frame);if(held){await p.keyboard.up("w");await p.keyboard.up("u");held=false;}}
+   minA=Math.min(minA,a.y);minD=Math.min(minD,d.y);
+   if(d.flyPhase)phases.add(d.flyPhase);
+   for(const h of g.contacts)rows.set(h.outerTick??h.tick,h);
+   if(d.hp===470&&!launch1)launch1=[d.frame,d.vecX,d.vecY,d.actionState,d.y];
+   if(d.hp===410&&!launch2)launch2=[d.frame,d.vecX,d.vecY,d.actionState,d.y];
+   for(const e of g.heavyFx.effects??[])heavy.add(e.source);
+   for(const e of g.downImpact.effects??[])floor.add(e.source);
+   if(started&&a.pose==="idle"&&d.pose==="idle")break;await p.clock.runFor(17);
+  }
+  const g=w.g.ground,sound=await p.evaluate(()=>window.bleachSound);console.log(JSON.stringify({frames:[...frames],phases:[...phases],rows:[...rows.values()],minA,minD,launch1,launch2,hp:[g.p1.hp,g.p2.hp],qi:[g.p1.qi,g.p2.qi],heavy:[...heavy],floor:[...floor],sound}));
+  assert(started);assert.deepEqual([g.p1.hp,g.p2.hp],[500,410]);assert(Math.abs(g.p1.qi-20.3)<1e-9&&Math.abs(g.p2.qi-7.2)<1e-9);assert.deepEqual([...rows.values()].map(h=>[h.frame,h.hitType,h.hpAfter]),[[496,1,470],[504,3,410]]);assert(phases.has("fly")&&phases.has("land")&&phases.has("bounce")&&phases.has("down")&&phases.has("get-up"));assert(minA<500&&minD<500);assert.equal(heavy.has(651),true);assert(floor.has(543)&&floor.has(261));assert.deepEqual(launch1.slice(1,4),[10,-13,21]);assert.deepEqual(launch2.slice(1,4),[8,-3,22]);
+ }else if(trial==="ground-up-u-whiff"){
   await p.keyboard.down("a");await p.clock.runFor(68);await p.keyboard.up("a");
   await p.keyboard.down("w");await p.keyboard.down("u");
   let held=true,started=false,minY=Infinity,launch=null,steel=false,landing=false;const frames=new Set(),phase=new Set(),cues=new Set();
