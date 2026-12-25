@@ -161,6 +161,10 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
       const airborneTarget=trackJump&&state.mode===22&&naturalJump(a)&&b?.grounded===true&&
         b.y===570&&a.y<=b.y&&a.renderX===a.x&&Number.isFinite(a.x)&&Number.isFinite(a.y)&&
         b.move?.jumpState===null&&!b.move?.releaseRequired&&!a.isTouchSide&&!b.isTouchSide;
+      const roof=a=>XIANSHI_STAGE.floors.includes(a.platformContact)&&a.grounded===true&&!a.inAir&&a.y===a.platformContact.y&&a.x>a.platformContact.xFrom+8&&a.x<a.platformContact.xTo-8;
+      const verticalPair=trackJump&&state.mode===22&&warm(a)&&warm(b)&&!a.isTouchSide&&!b.isTouchSide&&b.move?.jumpState===null&&!b.move?.releaseRequired&&groundUUnassisted;
+      const roofTarget=verticalPair&&roof(a)&&b.y===570,
+        lowerTarget=verticalPair&&roof(b)&&a.y===570&&b.pose==="idle"&&b.vecX===0&&b.vecY===0;
       // Held ground S only: native #642 cached hold, not a startup frame,
       // recovery, airborne, struck, or an unrelated actor with a state20 tag.
       const warmGuardTarget=guardTarget&&state.mode===22&&a?.slot==="p1"&&b?.slot==="p2"&&
@@ -178,14 +182,14 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
       }
       // Native F10 entry can precede the animator's body-cache update. Carry
       // only the previous source pursuit through that one world, never resample.
-      const coldWalkEntry=(airborneTarget&&phase==="higher-target"||warmGuardTarget&&phase==="guard-target")&&
+      const coldWalkEntry=((airborneTarget||roofTarget)&&phase==="higher-target"||warmGuardTarget&&phase==="guard-target")&&
         !state.animation&&
         lastDecision?.tick===previous.outerTick&&commandsUsed===commands&&
         !commands.attack&&!commands.jump&&commands.left!==commands.right&&
         previous.p2?.pose==="idle"&&warm(previous.p2)&&
         b.pose==="walk"&&b.frame===STOCK_WALK_PROFILES.naruto.walkStart&&
         b.vecX===STOCK_WALK_PROFILES.naruto.speed*(commands.left?-1:1);
-      if(a?.id!=="ichigo"||b?.id!=="naruto"||!(airborneTarget||warmGuardTarget||(warm(a)&&a.y===b.y))||
+      if(a?.id!=="ichigo"||b?.id!=="naruto"||!(airborneTarget||warmGuardTarget||roofTarget||lowerTarget||(warm(a)&&a.y===b.y))||
         !warm(b,true,coldWalkEntry?previous.p2.frame:b?.frame)||
         !Number.isFinite(b.energy)||b.energy<0||!Number.isFinite(b.qi??0)||(b.qi??0)<0||(b.qi??0)>=100||
         a.facing!==-b.facing||b.facing!==Math.sign(a.x-b.x)){
@@ -204,15 +208,15 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
       const sampled=traceStockLevel6Neutral({cpu:actor(b),target:actor(a),moveFrame,rng,
         fixture:{level:6,otherTargets:0,defenseWasHeld:false,targetCanBeHit:true,exactAuthoredGeometry:true,
           inRange,breaksDefense,ordinaryZhao3:narutoZhao3&&state.mode===22&&!airborneTarget&&!warmGuardTarget&&
-            !a.isTouchSide&&!b.isTouchSide&&(a.hp>90||terminalReady===true&&(a.hp>0||isZeroHpGuardSurvivor(a)))&&b.hp>50&&groundUUnassisted,ordinaryJumpTarget:airborneTarget,ordinaryGuardTarget:warmGuardTarget,
+            !a.isTouchSide&&!b.isTouchSide&&(a.hp>90||terminalReady===true&&(a.hp>0||isZeroHpGuardSurvivor(a)))&&b.hp>50&&groundUUnassisted,ordinaryJumpTarget:airborneTarget,ordinaryGuardTarget:warmGuardTarget,ordinaryRoofTarget:roofTarget,ordinaryLowerTarget:lowerTarget,
           ordinaryAssist:ordinaryAssist&&assistContext?.opposingActive===false&&Number.isFinite(assistContext.fzqi),
           ordinaryGroundDash:ordinaryGroundDash&&state.mode===22&&a.pose==="idle"&&b.pose==="idle"&&a.frame===1&&b.frame===1&&
             a.vecX===0&&b.vecX===0&&a.vecY===0&&b.vecY===0&&!a.platformContact&&!b.platformContact&&a.y===570&&b.y===570&&
             !a.isTouchSide&&!b.isTouchSide&&groundUUnassisted}});
       // Against an ordinary airborne target, keep the source pursuit and K.
       // An earlier J candidate still prevents both without substituting a hit.
-      commands=airborneTarget&&sampled?.commands?.attack?idle:sampled?.commands??idle;
-      phase=sampled?.boundary?"unsupported-decision":sampled?(airborneTarget?"higher-target":warmGuardTarget?"guard-target":"neutral"):"waiting";
+      commands=(airborneTarget||roofTarget||lowerTarget)&&sampled?.commands?.attack?idle:sampled?.commands??idle;
+      phase=sampled?.boundary?"unsupported-decision":sampled?(lowerTarget?"lower-target":airborneTarget||roofTarget?"higher-target":warmGuardTarget?"guard-target":"neutral"):"waiting";
       const height=b.y-a.y;
       const jump=trackJump&&sampled?Object.freeze({height,draws:sampled.draws,
         reason:sampled.boundary||sampled.commands?.attack?"competing-action":commands.jump?"accepted":height>50?"roll":"height"}):null;

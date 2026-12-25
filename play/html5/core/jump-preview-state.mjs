@@ -139,7 +139,7 @@ export function createJumpPreviewState(actor) {
 // Match pause/hitstop should skip this call, not advance hidden inputs.
 export function stepJumpPreview(state, sample = {}, {
   world = state.evidence.tick + 1, animation = false, targetX, camera,
-  enabled = true, jumpEnabled = true, airJumpEnabled=false, stage = XIANSHI_STAGE,
+  enabled = true, jumpEnabled = true, airJumpEnabled=false, roofDropEnabled=false, stage = XIANSHI_STAGE,
   speedPlusDefault = DEFAULT_STAGE_SPEED_PLUS, speedPlus = speedPlusDefault,
   actorSpeedPlus = speedPlus, fighterSpeed,
 } = {}) {
@@ -164,7 +164,7 @@ export function stepJumpPreview(state, sample = {}, {
   // Only the rejected/not-requested route may run the normal walk controller.
   const admitGround = !active && !fixed.inAir && jumpEnabled && !releaseRequired &&
     readStockJump(fixed, input, { enabled }) === "ground";
-  const admitDrop=airJumpEnabled&&old.pose==="idle"&&!active&&!fixed.inAir&&jumpEnabled&&!releaseRequired&&
+  const admitDrop=(airJumpEnabled||roofDropEnabled)&&old.pose==="idle"&&!active&&!fixed.inAir&&jumpEnabled&&!releaseRequired&&
     readStockJump(fixed,input,{enabled})==="drop";
   if (active || admitGround || admitDrop || fixed.inAir) {
     if (admitGround) event = "admit";

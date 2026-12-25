@@ -24,13 +24,15 @@ export function stockOrdinaryGroundJThreshold(level,targetState){
 export function traceStockLevel6Neutral({cpu,target,moveFrame,fixture,tape,rng}={}){
   const targetJump=fixture?.ordinaryJumpTarget===true&&
     target?.state===14&&target?.inAir===true&&target?.pose==="jump";
+  const lowerTarget=fixture?.ordinaryLowerTarget===true&&cpu?.y<target?.y&&target?.state===0&&target?.inAir===false&&["idle","walk"].includes(target?.pose);
+  const roofTarget=fixture?.ordinaryRoofTarget===true&&cpu?.y>target?.y&&target?.state===0&&target?.inAir===false&&["idle","walk"].includes(target?.pose);
   const targetGuard=fixture?.ordinaryGuardTarget===true&&
     target?.state===20&&target?.inAir===false&&target?.pose==="guard"&&cpu?.y===target.y;
   if(fixture?.level!==6||fixture?.otherTargets!==0||fixture?.defenseWasHeld!==false||
     fixture?.targetCanBeHit!==true||fixture?.exactAuthoredGeometry!==true||
     cpu?.state!==0||cpu?.alive!==true||target?.alive!==true||
     cpu?.inAir!==false||!["idle","walk"].includes(cpu.pose)||
-    (!targetJump&&!targetGuard&&(target.state!==0||target.inAir!==false||!["idle","walk"].includes(target.pose)||cpu.y!==target.y))||
+    (!targetJump&&!targetGuard&&!lowerTarget&&!roofTarget&&(target.state!==0||target.inAir!==false||!["idle","walk"].includes(target.pose)||cpu.y!==target.y))||
     !Number.isFinite(cpu.x)||!Number.isFinite(target.x)||!Number.isFinite(cpu.y)||!Number.isFinite(target.y)||
     (targetJump&&target.y>cpu.y)||![1,-1].includes(cpu.facing)||target.facing!==-cpu.facing||
     !Number.isFinite(cpu.energy)||cpu.energy<0||!Number.isFinite(cpu.qi)||cpu.qi<0||cpu.qi>=100||
@@ -69,8 +71,8 @@ export function traceStockLevel6Neutral({cpu,target,moveFrame,fixture,tape,rng}=
   const left=pursue&&cpu.x>target.x+keep,right=pursue&&cpu.x<target.x-keep;
   const nextMoveFrame=left||right?(moveFrame<60?moveFrame+1:0):60;
   // Non-conting grounded Naruto, target state 14 uses the default family.
-  const jump=sample("jump",targetJump&&cpu.y>target.y+50?6:0);
-  sample("jumpDown",0);
+  const jump=sample("jump",(targetJump||roofTarget)&&cpu.y>target.y+50?6:0);
+  const jumpDown=sample("jumpDown",lowerTarget&&cpu.y<target.y-50?6:0);
   const downJump=sample("downJump",5);
   sample("defense",0);
   if(invalidDraw)return null;
@@ -103,6 +105,9 @@ export function traceStockLevel6Neutral({cpu,target,moveFrame,fixture,tape,rng}=
   // Ordinary first forms: renderFloorAction tries live catch grants first,
   // then skill2/skill1, 招3, 招2, J, 招1. Dash does not preempt a skill.
   // Do not promote another skill, an out-of-range draw or held guard/air.
+  if(lowerTarget&&jumpDown&&!attack&&!selectedCatch&&!blockingSkill&&!dash&&!assist&&!jump)
+    return Object.freeze({draws:Object.freeze(draws),nextMoveFrame,downJump,boundary:null,
+      commands:Object.freeze({left:false,right:false,attack:false,jump:true,down:true})});
   const useZhao3=fixture.ordinaryZhao3===true&&!targetGuard&&!targetJump&&!selectedCatch&&
     beforeGroundJ.find(key=>competingSkills.includes(key))==="zhao3";
   if(useZhao3)return Object.freeze({draws:Object.freeze(draws),nextMoveFrame,downJump,boundary:null,

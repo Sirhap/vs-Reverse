@@ -22,3 +22,14 @@ test("plain airborne opponent: exactly 50 units is not above the jump gate; exac
     assert.equal(d.commands.left,true,"pursuit remains independent of the jump draw");
   }
 });
+test("ordinary Level6 lower platform target: strict >50 height and strict .6 jumpDown roll, never reuse a higher-target jump",()=>{
+ const base={...fixture,ordinaryJumpTarget:false,ordinaryLowerTarget:true};
+ for(const [height,value,threshold,granted] of [[50,0,0,false],[50.001,.59999,6,true],[50.001,.6,6,false]]){
+  const target={pose:"idle",state:0,alive:true,inAir:false,x:500,y:570,facing:1};
+  const tape=Array(14).fill(.95);tape[11]=value;
+  const r=traceStockLevel6Neutral({cpu:{...cpu,y:570-height},target,fixture:base,moveFrame:0,tape});
+  const d=r.draws.find(d=>d.id==="jumpDown");
+  assert.deepEqual([d.threshold,d.passed,r.commands?.jump===true&&r.commands?.down===true],[threshold,granted,granted]);
+  assert.equal(r.draws.find(d=>d.id==="jump").threshold,0);
+ }
+});
