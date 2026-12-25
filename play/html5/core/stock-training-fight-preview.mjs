@@ -125,7 +125,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     // The loading receipt already authenticates the shared break_def symbol #679 and sound #6.
     const breakFrame=guardArt?age=>readOriginalGarraEffectFrame(resources.garra.effects,"hit-type5",age):null;
     const a1=createFirstJAudio(guardArt?{...ichigoFx.audio,...guardArt.audio,break:getOriginalGarraHitAudioBuffer(resources.garra.hitAudio)}:ichigoFx.audio,targets,tenten||suigetsu?["KeyJ","KeyO"]:["KeyJ"],{getSfxGain});
-    const candidateSlash=["sasuke_xz","itachi","orochimaru","pain","ichigo_zero","ikkaku","toushirou","renji","byakuya","ichigo_wanjie","kenpachi"].includes(candidate?.id),xzJ4=candidate?.id==="sasuke_xz"?createSasukeXzJ4Media(candidate,{getSfxGain}):null;
+    const candidateSlash=["sasuke_xz","itachi","orochimaru","pain","ichigo_zero","ikkaku","toushirou","toushirou_wanjie","renji","byakuya","ichigo_wanjie","kenpachi"].includes(candidate?.id),xzJ4=candidate?.id==="sasuke_xz"?createSasukeXzJ4Media(candidate,{getSfxGain}):null;
     const xzJ5=createSasukeXzJ5Media(candidate,xzJ4,{getSfxGain}),xzAirJ=createSasukeXzAirJMedia(candidate,xzJ4,{getSfxGain});
     const a2=createFirstJAudio(candidateSlash?ichigoFx.audio:narutoFx.audio,targets,["Numpad1"],{getSfxGain});
     const candidateCues=candidate?candidateJAudio(candidate):null;
@@ -148,7 +148,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     if(groundUAudio)for(const [target,type] of targets)target.addEventListener(type,event=>{
       if(event.isTrusted)groundUAudio.unlock();},{signal:lifecycle.signal});
     const dashReceipts=new WeakSet();
-    const sharedGroundJump=useNarutoJumpPack??(["orochimaru","pain","madara","uryuu","chad","ichigo_zero","ikkaku","toushirou","renji","byakuya","ichigo_wanjie","kenpachi"].includes(candidate?.id)?narutoJumpPack:null);
+    const sharedGroundJump=useNarutoJumpPack??(["orochimaru","pain","madara","uryuu","chad","ichigo_zero","ikkaku","toushirou","toushirou_wanjie","renji","byakuya","ichigo_wanjie","kenpachi"].includes(candidate?.id)?narutoJumpPack:null);
     const jumpAudio=sharedGroundJump?createLocalRoundAudio(sharedGroundJump.audio,[7,17],{getSfxGain}):null;
     const jumpFx=jumpAudio?createStockGroundJumpFx(sharedGroundJump,jumpAudio,{seat:candidate?2:null}):null;
     if(jumpAudio)for(const [target,type] of targets)
