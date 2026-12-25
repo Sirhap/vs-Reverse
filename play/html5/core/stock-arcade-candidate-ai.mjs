@@ -20,6 +20,7 @@ import {isVerifiedOriginalMode40WenquanPack} from "./original-mode40-wenquan-res
 import {isVerifiedOriginalMode40YuzhibocunPack} from "./original-mode40-yuzhibocun-resources.mjs";
 import {isVerifiedOriginalMode40PubuPack} from "./original-mode40-pubu-resources.mjs";
 import {isVerifiedOriginalMode40SenlinPack} from "./original-mode40-senlin-resources.mjs";
+import {source as teamExtraSource} from "./original-stock-team-extra-ai-data.mjs";
 import {source as forestSource} from "./original-arcade-forest-ai-data.mjs";
 import {source} from "./original-arcade-candidate-ai-data.mjs";
 import {source as fiveKageSource} from "./original-arcade-five-kage-ai-data.mjs";
@@ -36,7 +37,7 @@ import {readStockGuardBody,ICHIGO_GUARD_PROFILE,ARCADE_ENEMY_GUARD_PROFILES,isSt
 import {intersectStockBodies} from "./stock-body-push.mjs";
 const f=Object.freeze, roles=new Map(), stationary=["skill1","skill2","zhao1","zhao2","zhao3"], moving=["skill2","zhao1","zhao3"];
 const point=([a,b,c,d,tx,ty],[x,y])=>[tx+(a*x+c*y)/65536,ty+(b*x+d*y)/65536];
-for(const [id,role] of Object.entries({...source,...forestSource,...rooftopSource,...waterfallSource,...uchihaSource,...hotSpringsSource,...fiveKageSource,...madaraSource,...bleachFirstSource,...bleachSecondSource,...bleachThirdSource,...bleachFourthSource,...bleachFifthSource,...bleachSixthSource,...bleachSeventhSource,...bleachEighthSource})){
+for(const [id,role] of Object.entries({...source,...forestSource,...rooftopSource,...waterfallSource,...uchihaSource,...hotSpringsSource,...fiveKageSource,...madaraSource,...bleachFirstSource,...bleachSecondSource,...bleachThirdSource,...bleachFourthSource,...bleachFifthSource,...bleachSixthSource,...bleachSeventhSource,...bleachEighthSource,...teamExtraSource})){
   const all={};
   for(const [key,g] of Object.entries(role.skills)){
     if(g.matrix===null){all[key]=f({frame:g.frame,breaks:g.breaks,body:null});continue;}
@@ -47,6 +48,7 @@ for(const [id,role] of Object.entries({...source,...forestSource,...rooftopSourc
   }
   roles.set(id,f(all));
 }
+export const readStockTeamExtraNeutralGrant=(id,key)=>Object.hasOwn(teamExtraSource,id)?roles.get(id)[key]??null:null;
 export const readArcadeCandidateNeutralGrant=(id,key)=>Object.hasOwn(source,id)?roles.get(id)[key]??null:null;
 export const readArcadeFiveKageNeutralGrant=(id,key)=>Object.hasOwn(fiveKageSource,id)?roles.get(id)[key]??null:null;
 export const readArcadeMadaraNeutralGrant=(id,key)=>Object.hasOwn(madaraSource,id)?roles.get(id)[key]??null:null;
