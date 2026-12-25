@@ -3,8 +3,9 @@
 // at F19 (total 20 minus one), never at the beginning of the fade.
 import {isOriginalNarutoDownU} from "./original-naruto-down-u.mjs";
 import {isArcadeNarutoPlayer} from "./stock-arcade-naruto-player.mjs";
+import {isOwnedUryuuFirstArrow,hitUryuuFirstArrowByDownShot} from "./stock-uryuu-first-j.mjs";
 import {stockSecondJIntersection} from "./stock-second-j.mjs";
-const shots=new WeakMap(),spawned=new WeakSet(),f=Object.freeze;
+const shots=new WeakMap(),spawned=new WeakSet(),clashes=new WeakMap(),f=Object.freeze;
 const seal=(p,v)=>{v=f(v);shots.set(v,p);return v;};
 export const isArcadeNarutoDownShot=s=>isOriginalNarutoDownU(shots.get(s));
 export const isNarutoDownShotActive=s=>isArcadeNarutoDownShot(s)&&["flight","timeout"].includes(s.phase);
@@ -45,3 +46,19 @@ export function sampleNarutoDownShot(pack,s,body){
  const left=s.left-1;
  return f({contact,updated:seal(pack,{...s,left,vecX:s.facing*5,phase:left?s.phase:"hit",frame:left?s.frame:10})});
 }
+
+
+// Source Bullet pair: both current HitVOs are sampled before either beHit;
+// hit(Bullet) adjusts hitSpeed and returns without spending hits or owner Qi.
+// F10/F5 fading bodies remain actual opposing targets until removal.
+export function clashNarutoDownShotWithUryuuArrow(pack,shot,arrowPack,arrow){
+ if(!isOriginalNarutoDownU(pack)||shots.get(shot)!==pack||!isOwnedUryuuFirstArrow(arrowPack,arrow))return null;
+ const a=pack.bulletArea(shot.x,shot.y,shot.facing),b=arrowPack.bulletArea(arrow.x,arrow.y,arrow.facing);
+ const contact=a&&b&&stockSecondJIntersection(a,{left:b.x,top:b.y,right:b.x+b.width,bottom:b.y+b.height});
+ const downActive=isNarutoDownShotActive(shot),otherActive=arrow.phase==="flight";
+ if(!contact||!downActive&&!otherActive)return null;
+ const hp=shot.hp-(otherActive?arrow.hpMax:0),first=hp<=0&&downActive,updated=seal(pack,{...shot,hp,vecX:downActive?5*shot.facing:shot.vecX,...(first?{phase:"hit",frame:10}:{})});
+ const nextArrow=downActive?hitUryuuFirstArrowByDownShot(arrowPack,arrow):arrow;
+ if(!nextArrow)return null;const receipt=f({shot:updated,arrow:nextArrow,contact});clashes.set(receipt,{oldArrow:arrow,arrow:nextArrow});return receipt;
+}
+export function claimNarutoDownArrowClash(receipt,oldArrow,arrow){const v=clashes.get(receipt);if(!v||v.oldArrow!==oldArrow||v.arrow!==arrow)return false;clashes.delete(receipt);return true;}

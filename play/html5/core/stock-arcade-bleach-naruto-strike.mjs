@@ -1,4 +1,4 @@
-import {isArcadeNarutoDownShot,isNarutoDownShotActive,sampleNarutoDownShot} from "./stock-arcade-naruto-down-u.mjs";
+import {isArcadeNarutoDownShot,isNarutoDownShotActive,sampleNarutoDownShot,claimNarutoDownArrowClash} from "./stock-arcade-naruto-down-u.mjs";
 import {sampleNarutoClone,isArcadeNarutoClone} from "./stock-arcade-naruto-up-j.mjs";
 import {startArcadeNarutoDownJFly,advanceArcadeGroundUFly} from "./stock-arcade-ground-u-fly.mjs";
 // Original Naruto 砍1 contact against a separately signed original
@@ -15,7 +15,7 @@ import {stepStockWalk,advanceStockWalkPosition} from "./stock-walk.mjs";
 import {resolveStagePosition} from "./xianshi-stage.mjs";
 import {enterChadFirstJ,stepChadFirstJ} from "./stock-chad-first-j.mjs";
 import {enterIchigoZeroFirstJ,stepIchigoZeroFirstJ} from "./stock-ichigo-zero-first-j.mjs";
-import {enterUryuuFirstJ,stepUryuuFirstJ,spawnUryuuFirstArrow,stepUryuuFirstArrow} from "./stock-uryuu-first-j.mjs";
+import {enterUryuuFirstJ,stepUryuuFirstJ,spawnUryuuFirstArrow,stepUryuuFirstArrow,isOwnedUryuuFirstArrow} from "./stock-uryuu-first-j.mjs";
 import {stockSecondJIntersection} from "./stock-second-j.mjs";
 const f=Object.freeze,actors=f({uryuu:f({symbol:387,hurt:985,heavy:2,energy:150,enter:enterUryuuFirstJ,step:stepUryuuFirstJ}),chad:f({symbol:541,hurt:859,heavy:5,energy:100,enter:enterChadFirstJ,step:stepChadFirstJ}),ichigo_zero:f({symbol:270,hurt:604,heavy:3,energy:100,enter:enterIchigoZeroFirstJ,step:stepIchigoZeroFirstJ})});
 const fallOwners=new WeakMap(),lockedHits=new WeakMap(),terminal=new WeakMap(),targetOwners=new WeakMap();
@@ -126,6 +126,7 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
   return own({...v,child:v.pose==="idle"?(a.child??1)%entry.idleFrames+1:0,actionLabel:v.pose==="walk"?"走":"站立",cachedBodyFrame:animation?v.frame:a.cachedBodyFrame});
  }
  function moveArrows(a,animation){if(valid(a)&&entry.id!=="uryuu")return a;return valid(a)?own({...a,uryuuArrows:f((a.uryuuArrows??[]).map(v=>stepUryuuFirstArrow(entry.arrowCombat.arrow,v,{animation,stage})).filter(Boolean))}):null;}
+ function replaceArrow(a,index,old,arrow,receipt){if(!valid(a)||entry.id!=="uryuu"||a.uryuuArrows?.[index]!==old||!isOwnedUryuuFirstArrow(entry.arrowCombat.arrow,arrow)||!claimNarutoDownArrowClash(receipt,old,arrow))return null;const list=[...a.uryuuArrows];list[index]=arrow;return own({...a,uryuuArrows:f(list)});}
  function arrowContact(a,index,arrow){if(!valid(a)||!a.uryuuArrows?.[index])return null;const list=[...a.uryuuArrows];list[index]=arrow;return own({...a,uryuuArrows:f(list),qi:Math.min(300,a.qi+2)});}
- return f({beginTarget,body,sample,airborneContact,sampleShot,sampleClone,sampleLockedShot,beginHurt,stepHurt,retainGauges,capture,push,advance,moveArrows,arrowContact});
+ return f({beginTarget,body,sample,airborneContact,sampleShot,sampleClone,sampleLockedShot,beginHurt,stepHurt,retainGauges,capture,push,advance,moveArrows,replaceArrow,arrowContact});
 }

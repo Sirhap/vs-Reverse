@@ -54,3 +54,14 @@ export function sampleUryuuFirstArrow(pack,a,target,{animationTick,opposingPair}
    {left:target.x,top:target.y,right:target.x+target.width,bottom:target.y+target.height});
  return rect?Object.freeze({sourceFrame:149,hitVO,rect,arrow:arrowOwn(pack,{...a,phase:"hit",frame:5,hitTimes:0})}):null;
 }
+
+
+// Bullet.beHit uses the other projectile's hpMax rather than HitVO.power.
+// #72's hit fade retains its body; subsequent active projectile contacts can
+// reduce its HP again but must not restart its existing hit animation.
+export function hitUryuuFirstArrowByDownShot(pack,arrow){
+ if(!isOriginalUryuuArrow(pack)||arrows.get(arrow)!==pack)return null;
+ const hp=arrow.hp-200,first=hp<=0&&arrow.phase==="flight";
+ return arrowOwn(pack,{...arrow,hp,...(first?{phase:"hit",frame:5}: {})});
+}
+export const isOwnedUryuuFirstArrow=(pack,arrow)=>isOriginalUryuuArrow(pack)&&arrows.get(arrow)===pack;
