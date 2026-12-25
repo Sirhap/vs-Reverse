@@ -1,0 +1,82 @@
+// Original ordinary Kenshin outer F2 #618; Battousai F3 #1411 is not the selectable entry.
+import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
+const pins=Object.freeze({motion:"5b982a81f849541a66423e528907357d527bec8efdbd0aa6d5a1beb14219a605",
+ dash:"9e78ecf371bb6cdf52fdd8f419d80afd3130291aabb71d9333d7161458004129",
+ j1:"22329b50e72125ba1cd35d8334172e0d838c023b2a19fa248c82547acb0ff1c7",
+ encounter:"4daf6207ddfc0a95a9023f4b890fbcc885f45afa42b6a84519f3484ef6a075ec"});
+const own=new WeakMap(),F=Object.freeze;
+export const KENSHIN_SOURCE=F({id:"kenshin",actor:618,outerFrame:2,speed:12,jumpPower:17,heavy:2,bgm:F({id:"kenshin",url:"assets/bgm/bleachboss.mp3",rate:1}),
+ idleChildren:12,walk:F({first:10,last:20,stop:20,footsteps:F([]),shadow:F([255,50,-255])}),
+ jump:F({windup:43,launch:48,midair:53,fall:58,land:63,idle:68}),dash:F({start:27,dust:28,launch:29,brake:32,idle:38,multiplier:4.5,shadow:null}),
+ opening:F({start:932,idle:993,shine:936}),hurt:F({guard:828,guardRecover:837,first:845,fly:858,flyChildren:8,land:863,bounce:873,down:882,getup:891,idle:897}),
+ breakfall:F({start:912,idle:923}),win:F({start:1012,stop:1036}),lose:F({start:1042,stop:1062})});
+const transform=(ctx,[a,b,c,d,x,y])=>ctx.transform(a/65536,b/65536,c/65536,d/65536,x/20,y/20);
+const point=([a,b,c,d,x,y],u,v)=>[(a*u+c*v)/65536+x/20,(b*u+d*v)/65536+y/20];
+const valid=(x,y,d)=>Number.isFinite(x)&&Number.isFinite(y)&&[1,-1].includes(d);
+async function load(group,{signal}={}){
+ const dir=new URL("../assets/stock-kenshin-"+group+"/",import.meta.url),images=new Map(),sounds=new Map();
+ const close=()=>{for(const i of images.values())i.close();images.clear();sounds.clear();};
+ const bytes=async(path,type,max,pin)=>{
+  const raw=await readWinnerAssetBytes(new URL(path,dir),type,max,{signal});
+  if(await winnerDigest(raw)!==pin)throw Error("Kenshin source digest");return raw;
+ };
+ try{
+  const m=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await bytes("manifest.json","application/json",32768,pins[group])));
+  if(m.schema!=="kenshin-"+group+"/v1"||m.actor!==618||m.source!=="2dbcc860bc70c17b208eb560abbc0de9d83c2cff954e9110e592d1e87ef4a899"||
+   m.outer.join()!=="65536,0,0,65582,-10,-469")throw Error("Wrong Ichigo form");
+  for(const [key,p] of Object.entries({actor:m.atlas,...m.faces})){
+   const im=await createImageBitmap(new Blob([await bytes(p.path,"image/png",131072,p.sha256)],{type:"image/png"}));images.set(key,im);
+   if(im.width!==p.width||im.height!==p.height)throw Error("Kenshin dimensions");
+  }
+  if(group==="motion"){
+   // The walk F10 callback uses ShadowEffectView RGB offsets (+255,+50,-255) to the
+   // original actor's bitmap; its transparency and source cels remain intact.
+   const actor=images.get("actor"),canvas=new OffscreenCanvas(actor.width,actor.height),c=canvas.getContext("2d",{willReadFrequently:true});
+   c.drawImage(actor,0,0);const pixels=c.getImageData(0,0,actor.width,actor.height),v=pixels.data;
+   for(let i=0;i<v.length;i+=4){v[i]=Math.min(255,v[i]+255);v[i+1]=Math.min(255,v[i+1]+50);v[i+2]=Math.max(0,v[i+2]-255);}
+   c.putImageData(pixels,0,0);images.set("shadow",await createImageBitmap(canvas));
+  }
+  for(const [f,p] of Object.entries(m.audio)){
+   const raw=await bytes(p.path,"audio/wav",44+2*p.channels*p.count,p.sha256);
+   const pcm=await new OfflineAudioContext(p.channels,1,p.hz).decodeAudioData(raw.buffer);
+   if(pcm.sampleRate!==p.hz||pcm.numberOfChannels!==p.channels||pcm.length!==p.count)throw Error("Kenshin original PCM");
+   const key=f.includes("-")?f:Number(f);
+   if(p.envelope){
+    const b=new AudioBuffer({numberOfChannels:2,sampleRate:p.hz,length:p.out44===undefined?p.count:p.out44*p.hz/44100});
+    p.envelope.forEach((level,i)=>{const out=b.getChannelData(i),data=pcm.getChannelData(0);for(let n=0;n<out.length;n++)out[n]=data[n]*level/32768;});sounds.set(key,b);
+   }else sounds.set(key,pcm);
+  }
+  signal?.throwIfAborted();
+  const row=f=>own.has(pack)&&Number.isInteger(f)?m.rows[f]??null:null;
+  function box(i,f,x,y,d){
+   const mark=row(f)?.[i];if(!mark||!valid(x,y,d))return null;
+   const corners=[[0,0],[1319/20,0],[0,810/20],[1319/20,810/20]].map(p=>point(m.outer,...point(mark,...p)));
+   const xx=corners.map(p=>x+d*p[0]),yy=corners.map(p=>y+p[1]);
+   return {x:Math.min(...xx),y:Math.min(...yy),width:Math.max(...xx)-Math.min(...xx),height:Math.max(...yy)-Math.min(...yy)};
+  }
+  const pack=F({face:r=>own.has(pack)&&Object.hasOwn(m.faces,r)?images.get(r)??null:null,sound:f=>own.has(pack)&&Number.isInteger(f)?sounds.get(f)??null:null,
+   sounds:f=>own.has(pack)&&Number.isInteger(f)?(f===937?[sounds.get("937-57"),sounds.get("937-572")].filter(Boolean):[sounds.get(f)].filter(Boolean)):[],
+   voice(role,{busy=false,rate=1,random=Math.random}={}){
+    if(!own.has(pack)||!m.voiceRoles||busy||!Object.hasOwn(m.voiceRoles,role)||!Number.isFinite(rate)||rate<0||rate>1||typeof random!=="function")return null;
+    const chance=random(),choices=m.voiceRoles[role];if(!Number.isFinite(chance)||chance<0||chance>=1||chance>rate)return null;
+    const pick=choices.length===1?0:random();return Number.isFinite(pick)&&pick>=0&&pick<1?sounds.get(choices[Math.floor(pick*choices.length)])??null:null;
+   },
+   bodyArea:(f,x,y,d)=>box(1,f,x,y,d),attackArea:(f,x,y,d)=>box(2,f,x,y,d),
+   draw(ctx,f,x,y,d,childTick=0,shadow=false){
+    const layers=row(f)?.[0],image=images.get(shadow?"shadow":"actor");if(!layers||!image||!valid(x,y,d)||!Number.isSafeInteger(childTick)||childTick<0)return false;
+    ctx.save();try{ctx.translate(x,y);ctx.scale(d,1);transform(ctx,m.outer);
+     for(const [sym,mat] of layers){
+      const tick=childTick;
+      const bank=m.children[sym],index=sym===569?Math.max(0,f-936):sym===615?Math.max(0,f-1012):tick,cell=bank[index%bank.length];
+      if(!cell)continue;const [leaf,child]=cell,[sx,sy,w,h,l,t]=m.cells[leaf];
+      ctx.save();try{transform(ctx,mat);transform(ctx,child);ctx.drawImage(image,sx,sy,w,h,l,t,w,h);}finally{ctx.restore();}
+     }
+    }finally{ctx.restore();}return true;
+   },dispose(){if(own.delete(pack))close();}
+  });own.set(pack,group);return pack;
+ }catch{close();return null;}
+}
+export const loadOriginalKenshinMotion=o=>load("motion",o),isOriginalKenshinMotion=p=>own.get(p)==="motion";
+export const loadOriginalKenshinDash=o=>load("dash",o),isOriginalKenshinDash=p=>own.get(p)==="dash";
+export const loadOriginalKenshinFirstJ=o=>load("j1",o),isOriginalKenshinFirstJ=p=>own.get(p)==="j1";
+export const loadOriginalKenshinEncounter=o=>load("encounter",o),isOriginalKenshinEncounter=p=>own.get(p)==="encounter";
