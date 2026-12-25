@@ -82,7 +82,7 @@ export function applyStockNarutoFlyBodyPush(v,push){
   const state=Object.freeze({...v,x:push.xB});states.add(state);return state;
 }
 export function beginStockNarutoUpUFly(target,contact){
-  if(!target||!isStockRukiaUpUContact(contact,target)||consumed.has(contact))return null;
+  if(!target||!isStockRukiaUpUContact(contact,target)||contact.kind!=="hit"||consumed.has(contact))return null;
   return startOrdinaryFly(target,contact);
 }
 export function beginStockNarutoGroundBishaFly(target,contact){

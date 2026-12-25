@@ -457,16 +457,16 @@ export function startRukiaNarutoPracticePreview({
         markSourceShine("ground-u-guard",uGuard.sourceFrame,"#ffffff",.15);groundFx.startShake(6,400);voices.play(26);
         if(uGuard.breakFx){groundFx.mark({source:679,owner:"ground-u-guard",...uGuard.hitCenter,facing:uGuard.breakFx.facing,age:0,add:true});voices.play(6);groundFx.startShakeX(6,400);}
       }
-      const directionGuard=(receipt.downJContact??receipt.upJContact)?.kind!=="hit"?(receipt.downJContact??receipt.upJContact):null;
+      const directionGuard=(receipt.downJContact??receipt.upJContact??receipt.upUContact)?.kind!=="hit"?(receipt.downJContact??receipt.upJContact??receipt.upUContact):null;
       if(directionGuard){
         const c=directionGuard,e=c.guardFx;
-        if(!(receipt.downJContact?isStockRukiaDownJContact(c):isStockRukiaUpJContact(c))||!(e.symbolId===663&&e.soundId===26||e.symbolId===678&&e.soundId===14))throw Error("Unsigned original directional guard");
+        if(!(receipt.downJContact?isStockRukiaDownJContact(c):receipt.upJContact?isStockRukiaUpJContact(c):isStockRukiaUpUContact(c))||!(e.symbolId===663&&e.soundId===26||e.symbolId===678&&e.soundId===14))throw Error("Unsigned original directional guard");
         groundFx.mark({source:e.symbolId,owner:"direction-guard",...c.hitCenter,facing:c.effectFacing,age:0,add:true});voices.play(e.soundId);
         if(e.shine)markSourceShine("direction-guard",c.sourceFrame,"#ffffff",e.shine.alpha);
         if(e.shake)groundFx.startShake(e.shake.y,e.freezeMs);
         if(c.breakFx){groundFx.mark({source:679,owner:"direction-guard",...c.hitCenter,facing:c.breakFx.facing,age:0,add:true});voices.play(6);groundFx.startShakeX(6,400);}
       }
-      const groundHit=receipt.groundUContact,upperUHit=receipt.upUContact,downHit=receipt.downJContact?.kind==="hit"?receipt.downJContact:null,bishaHit=receipt.shikaiBishaHit??receipt.bishaContact,airHit=receipt.airBishaContact,type5=airHit??bishaHit??groundHit??upperUHit??downHit;
+      const groundHit=receipt.groundUContact,upperUHit=receipt.upUContact?.kind==="hit"?receipt.upUContact:null,downHit=receipt.downJContact?.kind==="hit"?receipt.downJContact:null,bishaHit=receipt.shikaiBishaHit??receipt.bishaContact,airHit=receipt.airBishaContact,type5=airHit??bishaHit??groundHit??upperUHit??downHit;
       if(type5){
         if(!groundFx||!(airHit?isStockRukiaAirBishaHit(airHit):bishaHit?(receipt.shikaiBishaHit?isStockRukiaShikaiGroundBishaHit(bishaHit):isStockRukiaGroundBishaHit(bishaHit)):groundHit?isStockRukiaGroundUContact(groundHit):upperUHit?isStockRukiaUpUContact(upperUHit):isStockRukiaDownJContact(downHit)))
           throw new Error("Unverified Rukia Type-5 contact");
@@ -533,7 +533,7 @@ export function startRukiaNarutoPracticePreview({
         ...(shikaiCatchPack?{shikaiDownUContact:shikaiCatchHit??null,shikaiDownUImpact:catchFx.witness().effects.find(e=>e.owner==="shikai-down-u")??null,shikaiDownUShadow:shikaiCatchShadow.read(),shikaiDownUShines:catchShines.filter(x=>x.owner==="shikai-down-u").map(({frame,color,alpha})=>({frame,color,alpha}))}:{}),
         ...(downU?{downUContact:catchHit??null,downUImpactFx:catchFx.witness().effects.at(-1)??null,
           downUShines:Object.freeze(catchShines.filter(x=>!x.owner).map(({frame,color,alpha})=>Object.freeze({frame,color,alpha})))}:{}),
-        ...(upU?{upUContact:upperUHit??null,upUImpactFx:skillFx.effects.findLast(e=>e.source===679&&e.owner==="up-u")??null,
+        ...(upU?{upUContact:receipt.upUContact??null,upUImpactFx:skillFx.effects.findLast(e=>e.source===679&&e.owner==="up-u")??null,
           upUFloorFx:skillFx.effects.filter(e=>e.owner==="up-u"&&(e.source===543||e.source===261)),
           upUShine:shineOwner==="up-u"?skillShine:0,upUShineColor:shineOwner==="up-u"&&skillShine>0?skillColor:null}:{}),
         ...(upJ?{upJContact:receipt.upJContact??null,directionGuardFx:skillFx.effects.filter(e=>e.owner==="direction-guard"),upJImpactFx:skillFx.effects.findLast(e=>e.source===690)??null,upJImpacts:skillFx.effects.filter(e=>e.source===690),upJShadow:upShadow.read()}:{}),

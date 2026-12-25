@@ -1,3 +1,4 @@
+import {isStockRukiaUpUContact} from "./stock-rukia-up-u.mjs";
 import {isStockRukiaDownJContact} from "./stock-rukia-down-j.mjs";
 import {isStockRukiaUpJContact} from "./stock-rukia-up-j.mjs";
 import {isStockRukiaGroundUGuardContact} from "./stock-rukia-ground-u-contact.mjs";
@@ -122,7 +123,7 @@ export function applyStockNarutoGroundUGuard(v,c){
   const s=applyStockGuardContact(v,c);if(!s)return null;spent.add(c);return own(guards,s);
 }
 
-export function applyStockNarutoGroundLauncherGuard(v,c){
-  if(!guards.has(v)||!(isStockRukiaDownJContact(c,v)||isStockRukiaUpJContact(c,v))||c.kind!=="block"||spent.has(c))return null;
+export function applyStockNarutoGroundDirectionalGuard(v,c){
+  if(!guards.has(v)||!(isStockRukiaDownJContact(c,v)||isStockRukiaUpJContact(c,v)||isStockRukiaUpUContact(c,v))||c.kind!=="block"||spent.has(c))return null;
   const s=applyStockGuardContact(v,c);if(!s)return null;spent.add(c);return own(guards,s);
 }

@@ -20,7 +20,7 @@ import {beginStockNarutoAirBishaHeavyDown,stepStockNarutoAirUHeavyDown,applyStoc
 import {enterStockRukiaGroundBisha,stepStockRukiaGroundBisha,applyStockRukiaBishaWallKick,pushStockRukiaBishaPair} from "./stock-rukia-ground-bisha.mjs";
 import {resolveStockRukiaGroundBishaHit} from "./stock-rukia-ground-bisha-hit.mjs";
 import {readStockRukiaPush} from "./stock-rukia-body-pair.mjs";
-import {applyStockNarutoSuperBishaGuard,isStockNarutoGuardResumed,applyStockNarutoGuardPush,stepStockNarutoPracticeGuard,resolveStockRukiaJ1GuardContact,applyStockRukiaJ1GuardContact,resolveStockRukiaJ2GuardContact,applyStockRukiaJ2GuardContact,resolveStockRukiaJ3GuardContact,applyStockRukiaJ3GuardContact,applyStockNarutoGroundUGuard,applyStockNarutoGroundLauncherGuard} from "./stock-rukia-j1-guard.mjs";
+import {applyStockNarutoSuperBishaGuard,isStockNarutoGuardResumed,applyStockNarutoGuardPush,stepStockNarutoPracticeGuard,resolveStockRukiaJ1GuardContact,applyStockRukiaJ1GuardContact,resolveStockRukiaJ2GuardContact,applyStockRukiaJ2GuardContact,resolveStockRukiaJ3GuardContact,applyStockRukiaJ3GuardContact,applyStockNarutoGroundUGuard,applyStockNarutoGroundDirectionalGuard} from "./stock-rukia-j1-guard.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 // Sequential two-seat practice. The original neutral J1→J2→J3 handoffs are opt-in
 // for training. Naruto stays planted outside his J1 and hurt displacement.
@@ -269,7 +269,7 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
       (p1Free&&skillGuardTarget||p1Mode==="j2")&&
       enterStockRukiaUpJ(p1,in1,{animation,qi:p1Qi,constrainedX:clamp(p1,camera),speedPlus,target:p2});
     const enterUpU=old.allowUpU&&enabled&&in1.up&&p1U&&!req2&&!enterUp&&!enterDown&&!floorThrow&&!p1JustResumed&&
-      (p1Free&&(p2Free||p2Mode==="down-j-hurt"||p2Mode==="hurt")||p1Mode==="down-j")&&
+      (p1Free&&(skillGuardTarget||p2Mode==="down-j-hurt"||p2Mode==="hurt")||p1Mode==="down-j")&&
       enterStockRukiaUpU(p1,in1,{animation,qi:p1Qi,constrainedX:clamp(p1,camera),speedPlus,target:p2});
     const enterDownU=old.allowDownU&&enabled&&in1.down&&p1U&&downUTarget&&!req2&&!p1JustResumed&&!floorThrow&&
       !enterDown&&!enterUp&&!enterUpU&&(p1Free||p1Mode==="guard")&&
@@ -512,7 +512,7 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
       p2=freeze({...p2,justGuardHurtResumed:false,canBeHit:true});
     let guardStepped=false;
     const p2GuardInput=(old.allowDownU||old.allowJ1Guard)&&enabled&&in2.down&&!["up","jump","dash","super","skill","attack","assist"].some(k=>in2[k]);
-    const p2GuardSupported=p1Mode==="shikai"||p1Mode==="shikai-down-u"||p1Mode==="shikai-j1"||p1Mode==="throw"||p1Mode==="dash"||p1Mode==="super-bisha"||p1Mode==="walk"||p1Mode==="guard"||p1Mode==="down-u"||old.allowJ1Guard&&(p1Mode==="j1"||p1Mode==="j2"||p1Mode==="j3"||p1Mode==="ground-u"||p1Mode==="down-j"||p1Mode==="up-j");
+    const p2GuardSupported=p1Mode==="shikai"||p1Mode==="shikai-down-u"||p1Mode==="shikai-j1"||p1Mode==="throw"||p1Mode==="dash"||p1Mode==="super-bisha"||p1Mode==="walk"||p1Mode==="guard"||p1Mode==="down-u"||old.allowJ1Guard&&(p1Mode==="j1"||p1Mode==="j2"||p1Mode==="j3"||p1Mode==="ground-u"||p1Mode==="down-j"||p1Mode==="up-j"||p1Mode==="up-u");
     if(p2Mode==="idle"&&p2GuardInput&&!p2GuardSupported&&!old.p2Down)
       events.push(event("blocked",2,{reason:old.allowJ1Guard?"p2-guard-response-outside-j1-and-down-u":"p2-guard-response-outside-down-u"}));
     if(p2Mode==="guard"||p2Mode==="idle"&&!start2&&(p2GuardInput&&p2GuardSupported||old.allowJ1Guard&&isStockNarutoGuardResumed(p2))){
@@ -664,7 +664,7 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
       const pair=pushStockRukiaUpUBody(p1,p2,{p2Mode,p2Warm,p1Wall,p2Wall,speedPlus});
       if(pair){
         p1=pair.p1;
-        p2=p2Mode==="up-u-fly"?applyStockNarutoFlyBodyPush(p2,pair.push):applyStockNarutoDownJBodyPush(p2,pair.push);
+        p2=p2Mode==="guard"?applyStockNarutoGuardPush(p2,pair.push):p2Mode==="up-u-fly"?applyStockNarutoFlyBodyPush(p2,pair.push):applyStockNarutoDownJBodyPush(p2,pair.push);
         events.push(event("up-u-body-push",1,{...pair.push,frame:p1.frame}));
       }
     }
@@ -675,7 +675,7 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
     if(p2Mode==="j1"&&p2.swingSoundId)events.push(event("swing",2,{frame:p2.frame,soundId:p2.swingSoundId}));
     const resolve=contactFor(p1Mode),hurtTarget=(p1Mode==="j2"||p1Mode==="j3"||isStockRukiaShikaiAirJ(p1)||p1Mode==="shikai-j1"&&shikaiChainIndex(p1)>1||
       (p1Mode==="super-bisha"||p1Mode==="air-bisha"||p1Mode==="ground-bisha"||p1Mode==="ground-u"&&p1.grantFrame!==undefined||p1Mode==="down-j"||p1Mode==="up-j"||p1Mode==="up-u"||p1Mode==="down-u"||p1Mode==="shikai-down-u"))&&p2Mode==="hurt";
-    const launcherGuard=(p1Mode==="down-j"||p1Mode==="up-j")&&old.allowJ1Guard&&(p2Mode==="guard"||isStockNarutoGuardResumed(p2))&&p2Hp===p2.hp;
+    const launcherGuard=(p1Mode==="down-j"||p1Mode==="up-j"||p1Mode==="up-u")&&old.allowJ1Guard&&(p2Mode==="guard"||isStockNarutoGuardResumed(p2))&&p2Hp===p2.hp;
     const heldOrGuard=launcherGuard||p1Mode==="throw"&&(p2Mode==="throw-held"||p2Mode==="guard"||p2Mode==="throw-mid-hurt")&&p2Hp===p2.hp||p1Mode==="super-bisha"&&(p2Mode==="guard"||isStockNarutoGuardResumed(p2))&&p2Hp===p2.hp||(p1Mode==="down-u"||p1Mode==="shikai-down-u")&&(p2Mode==="guard"||p2Mode==="down-u-hurt")&&p2Hp===p2.hp;
     const repeat=p1Mode==="shikai-super-bisha"&&p2Mode==="shikai-super-bisha-hurt"&&p2.phase==="hurt"&&p2Hp===p2.hp||p1Mode==="shikai-up-j"&&p2Mode==="shikai-up-j-hurt"&&p2.phase==="hurt"&&p2Hp===p2.hp||p1Mode==="shikai-down-j"&&p2Mode==="shikai-down-j-hurt"&&p2.phase==="hurt"&&p2Hp===p2.hp||p1Mode==="shikai-up-u"&&p2Mode==="shikai-up-u-hurt"&&p2.phase==="hurt"&&p2Hp===p2.hp||(isStockRukiaShikaiAirJ(p1)||p1Mode==="shikai-j1"&&shikaiChainIndex(p1)>1)&&p2Mode==="shikai-chain-hurt"&&p2.phase==="hurt"&&p2Hp===p2.hp||p1Mode==="air-bisha"&&p2Mode==="up-j-hurt"&&p2Hp===p2.hp||(p1Mode==="up-j"&&p2Mode==="up-j-hurt"||p1Mode==="up-u"&&p2Mode==="down-j-hurt")&&p2.phase==="hurt"&&p2Hp===p2.hp;
     const j1Guard=old.allowJ1Guard&&(p1Mode==="j1"||p1Mode==="shikai-j1"&&shikaiChainIndex(p1)===1)&&(p2Mode==="guard"||isStockNarutoGuardResumed(p2));
@@ -766,8 +766,8 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
           else if(up){upJContact=hit;p1=applyStockRukiaUpJWallRecoil(p1,hit);}
           else if(down){downJContact=hit;p1=applyStockRukiaDownJWallRecoil(p1,hit);}else groundUContact=hit;
           p1Qi=Math.min(300,p1Qi+hit.ownerQiDelta);p2Qi=Math.min(300,p2Qi+hit.targetQiDelta);
-          if((up||down)&&hit.kind==="block"){p2=applyStockNarutoGroundLauncherGuard(victim,hit);if(!p2)throw Error("Unsigned original ground launcher guard");p2Mode="guard";p2Energy=p2.energy;p2EnergyCooldown=p2.energyCooldown;}
-          else if((up||down)&&hit.kind==="break"){
+          if((up||down||upU)&&hit.kind==="block"){p2=applyStockNarutoGroundDirectionalGuard(victim,hit);if(!p2)throw Error("Unsigned original ground launcher guard");p2Mode="guard";p2Energy=p2.energy;p2EnergyCooldown=p2.energyCooldown;}
+          else if((up||down||upU)&&hit.kind==="break"){
             p2Energy=hit.energyAfter;p2EnergyCooldown=24;
             p2=freeze({...p2,id:"naruto",hp:hit.hpAfter,frame:1033,pose:"hurt",hurtAge:0,hurtHold:42,superGap:hit.hitGap,
               hitGap:hit.hitGap,canBeHit:false,cachedBodyFrame:null,actionState:21,actionLabel:"被打",defenseActive:false,defenseHiting:false,
