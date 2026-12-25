@@ -293,8 +293,8 @@ export function claimStockTeamCandidateContact(hit,resources,entry,attacker,vict
 }
 export function createTrainingCandidateHooks(entry,{teamResources=null,teamMember=null,teamPlayer=false}={}){
  if(!isTrainingCandidateEntry(entry))return null;
- const playerRole=teamPlayer&&["chad","renji"].includes(entry.id)&&ownsStockTeamReadyReceipt(teamResources,teamResources?.receipt)&&
-  teamResources.teams[0].includes(teamMember)&&teamMember.id===entry.id&&teamMember.pack.stageTwo===entry;
+ const playerRole=teamPlayer&&["chad","renji","sasuke"].includes(entry.id)&&ownsStockTeamReadyReceipt(teamResources,teamResources?.receipt)&&
+  teamResources.teams[0].includes(teamMember)&&teamMember.id===entry.id&&(teamMember.pack.stageTwo??teamMember.pack.candidate)===entry;
  if(teamPlayer&&!playerRole)return null;
  const playerMove=playerRole?makeLocalStockStep({capabilities:{p1:["walk","jump"],p2:[]}}):null;
  const teamKo=ownsStockTeamReadyReceipt(teamResources,teamResources?.receipt)&&teamResources.teams[1].includes(teamMember)&&
@@ -403,7 +403,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    j=enterJ(start,input,{alive:a.alive,grounded:a.grounded,fromWalk:a.pose==="walk",enabled:true,preempted:false});
   }
   if(!j){let n=(playerMove??base)(a,b,input,c);if(id==="sasuke_xz"&&entry.airJ&&n.pose==="idle"&&n.xzAirJSpent)n={...n,xzAirJSpent:false};return n.pose==="idle"&&a.pose==="idle"?{...n,idleFrame:c.animation?a.idleFrame%idleFrames+1:a.idleFrame}:n;}
-  const s=stepJ(j,{animation:c.animation,constrainedX:a.candidateJ?fixed.x:j.x,input:id==="sasuke_xz"&&entry.chain?input:id==="sasuke"&&entry.j2&&!input.super?input:{},chainPack:id==="sasuke_xz"?entry.chain:id==="sasuke"?entry.j2:null,j4Pack:id==="sasuke_xz"?entry.j4:null,j5Pack:id==="sasuke_xz"?entry.j5:null,j3Pack:id==="sasuke"?entry.j3:null});
+  const s=stepJ(j,{animation:c.animation,constrainedX:a.candidateJ?fixed.x:j.x,input:id==="sasuke_xz"&&entry.chain?input:id==="sasuke"&&!playerRole&&entry.j2&&!input.super?input:{},chainPack:id==="sasuke_xz"?entry.chain:id==="sasuke"?entry.j2:null,j4Pack:id==="sasuke_xz"?entry.j4:null,j5Pack:id==="sasuke_xz"?entry.j5:null,j3Pack:id==="sasuke"?entry.j3:null});
   if(s.pose==="idle"){const idle=clear({...a,...s});return id==="gaara"?{...idle,idleFrame:s.child}:idle;}
   return {...a,...s,candidateJ:s,...(exactIchigo?{ichigoJSource:s}:{}),active:"candidate-j",cachedBodyFrame:c.animation?s.frame:a.cachedBodyFrame};
  }

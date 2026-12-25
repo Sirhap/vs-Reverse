@@ -25,7 +25,7 @@ export function supportsStockTeamFirstFight(resources){
  // The exact previously witnessed pair kernels may now enter directly as
  // first fighters. Reserve members need signed media, not an invented role.
  if(a.id==="ichigo")return b.id==="naruto"||supportsStockTeamCandidateCpu(kind(b));
- return isTrainingCandidateEntry(kind(a))&&(["chad","renji"].includes(a.id)&&b.id==="naruto"||
+ return isTrainingCandidateEntry(kind(a))&&(["chad","renji","sasuke"].includes(a.id)&&b.id==="naruto"||
    a.id==="chad"&&b.id==="sasuke"&&supportsStockTeamCandidateCpu(kind(b)));
 }
 export const ownsStockTeamCombatOutcome=(receipt,battle)=>outcomeOwners.get(receipt)===battle;

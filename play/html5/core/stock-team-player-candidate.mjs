@@ -23,7 +23,7 @@ export function claimStockTeamPlayerCandidateContact(hit,resources,member,oppone
 }
 const f=Object.freeze,idle=f({left:false,right:false,attack:false});
 const profiles=f({chad:f({symbol:541,heavy:5,hurt:859,first:165,last:166,hit:readChadFirstJHitVO}),
- renji:f({symbol:696,heavy:3,hurt:1035,first:135,last:136,hit:readRenjiFirstJHitVO})});
+ renji:f({symbol:696,heavy:3,hurt:1035,first:135,last:136,hit:readRenjiFirstJHitVO}),sasuke:f({symbol:548,heavy:3,hurt:798,first:167,last:169})});
 const place=(r,a)=>r&&({x:a.x+(a.facing===1?r.x:-r.x-r.width),y:a.y+r.y,width:r.width,height:r.height});
 const ready=a=>a.alive===true&&a.grounded===true&&!a.inAir&&a.y===570&&a.cachedBodyFrame===a.frame&&(a.hitGap??0)===0&&a.canBeHit!==false;
 const neutral=a=>ready(a)&&a.active==="move"&&a.actionState===0&&["idle","walk"].includes(a.pose);
@@ -32,7 +32,7 @@ const steps=makeLocalStockStep({narutoJ,capabilities:{p1:[],p2:["walk","jump","g
 export function createStockTeamPlayerCandidate({resources,member,opponent,p1Identity,p2Identity,rng=Math.random}={}){
  if(!ownsStockTeamReadyReceipt(resources,resources?.receipt)||!resources.teams[0].includes(member)||!resources.teams[1].includes(opponent)||
     !Object.hasOwn(profiles,member.id)||!(opponent.id==="naruto"||member.id==="chad"&&opponent.id==="sasuke")||typeof p1Identity!=="symbol"||typeof p2Identity!=="symbol"||p1Identity===p2Identity)return null;
- const profile=profiles[member.id],id=member.id,entry=member.pack.stageTwo,hooks=createTrainingCandidateHooks(entry,{teamResources:resources,teamMember:member,teamPlayer:true});
+ const profile=profiles[member.id],id=member.id,entry=member.pack.stageTwo??member.pack.candidate,hooks=createTrainingCandidateHooks(entry,{teamResources:resources,teamMember:member,teamPlayer:true});
  const opponentId=opponent.id,dual=opponentId==="sasuke",opponentEntry=dual?opponent.pack.candidate:null;
  const opponentHooks=dual?createTrainingCandidateHooks(opponentEntry,{teamResources:resources,teamMember:opponent}):null;
  if(!hooks||dual&&!opponentHooks?.body)return null;
@@ -51,19 +51,20 @@ export function createStockTeamPlayerCandidate({resources,member,opponent,p1Iden
  }
  function resolveContacts(a,b,w){
   if(w.mode!==12||!w.animation||!pair(a,b))return {p1:a,p2:b};
-  const contacts=[],playerVo=ready(a)&&a.active==="candidate-j"&&a.frame>=profile.first&&a.frame<=profile.last&&profile.hit(entry.firstJ,a.candidateJ),
+  const contacts=[];
+  const sasukeStrike=(actor,target)=>{const dx=actor.x-actor.candidateJ?.x;if(!target||!Number.isFinite(dx)||actor.actionLabel!=="砍1")return null;
+   const hit=readSasukeFirstJHit(actor.candidateJ,{left:target.x-dx,top:target.y,right:target.x-dx+target.width,bottom:target.y+target.height});
+   return hit?{hitVO:hit.hitVO,rect:{...hit.rect,x:hit.rect.x+dx}}:null;};
+  const playerSasukeHit=id==="sasuke"&&ready(a)&&a.active==="candidate-j"&&a.frame>=profile.first&&a.frame<=profile.last&&neutral(b)?sasukeStrike(a,opponentBody(b)):null;
+  const playerVo=playerSasukeHit?.hitVO??(profile.hit&&ready(a)&&a.active==="candidate-j"&&a.frame>=profile.first&&a.frame<=profile.last&&profile.hit(entry.firstJ,a.candidateJ)),
     narutoVo=!dual&&ready(b)&&b.active==="attack"&&[132,133].includes(b.frame)&&readStockFirstJHitVO("naruto");
-  const fromPlayer=playerVo&&neutral(b)&&intersectStockBodies(entry.firstJ.attackArea(a.frame,a.x,a.y,a.facing),opponentBody(b));
+  const fromPlayer=playerSasukeHit?.rect??(playerVo&&neutral(b)&&intersectStockBodies(entry.firstJ.attackArea(a.frame,a.x,a.y,a.facing),opponentBody(b)));
   const fromNaruto=narutoVo&&neutral(a)&&intersectStockBodies(place(readStockFirstJFrame("naruto",b.frame).attack,b),hooks.body(a));
   // Sasuke's signed actor-local strike state predates body push; transform the
   // actual target by that displacement, then restore the world hit center.
   let sasukeHit=null;
   if(dual&&ready(b)&&b.active==="candidate-j"&&b.actionLabel==="砍1"&&[167,168,169].includes(b.frame)&&neutral(a)){
-   const target=hooks.body(a),dx=b.x-b.candidateJ?.x;
-   if(target&&Number.isFinite(dx)){
-    const hit=readSasukeFirstJHit(b.candidateJ,{left:target.x-dx,top:target.y,right:target.x-dx+target.width,bottom:target.y+target.height});
-    if(hit)sasukeHit={hitVO:hit.hitVO,rect:{...hit.rect,x:hit.rect.x+dx}};
-   }
+   sasukeHit=sasukeStrike(b,hooks.body(a));
   }
   if(sasukeHit&&a.hp<=sasukeHit.hitVO.power)return {p1:a,p2:b,teamPlayerLethalBoundary:true};
   // Player-candidate victory pose still requires a separate source boundary.
@@ -74,7 +75,7 @@ export function createStockTeamPlayerCandidate({resources,member,opponent,p1Iden
       hitCenter:f({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),hurtVelocity:f({x:hitVO.hitx*attacker.facing,y:0})});
   }
   if(fromNaruto&&a.hp<=narutoVo.power){
-   if(a.hp<=0||!w.allowOrdinaryGroundKo)return {p1:a,p2:b,teamPlayerLethalBoundary:true};
+   if(id==="sasuke"||a.hp<=0||!w.allowOrdinaryGroundKo)return {p1:a,p2:b,teamPlayerLethalBoundary:true};
    const hit=makeHit(b,a,narutoVo,fromNaruto,true);
    fatalContacts.set(hit,{resources,member,opponent,entry,attacker:b,victim:a});
    const death=beginStockTeamPlayerCandidateGroundKo({resources,member,opponent,entry,attacker:b,victim:a,hit});

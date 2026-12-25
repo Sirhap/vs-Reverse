@@ -145,6 +145,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
       const playable=playerCandidate?world.playerCandidateReady()&&(state.battle.p2.qi??0)<100:!second||supportsStockTeamCandidateCpu(entry)&&(state.battle.p2.qi??0)<100;
       phase=playable?"active":"next-member-boundary";roundActive=playable;hadBattle=true;
       const scope=playerCandidate&&second?"双候选原普通J已接入；双方未接入的致死、援助、其它技能与高气仍是边界。":
+        playerCandidate?.id==="sasuke"?"原佐助普通J及鸣人反向普通J已接入；双方致死、该阵容援助及其它技能仍是边界。":
         playerCandidate?"原玩家候选普通J及鸣人反向致死已接入；玩家候选胜者、该阵容援助与其它技能仍是边界。":
         second?"原普通J及玩家致死候选已接入；候选反向致死、该阵容援助与高气技能仍是边界。":
         "原双方普通J、玩家魂援助已接入；其它技能与电脑援助仍是边界。";
@@ -275,13 +276,14 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
       }
       if(playerCandidate&&next.tick>before.tick){
         const media=candidateJAudio(playerCandidate);
-        if(media&&next.animation&&next.p1.frame!==before.p1.frame)for(const cue of media.cues(next.p1.frame))audio.play(media.buffers[cue]);
+        if(media&&next.animation&&next.p1.frame!==before.p1.frame)for(const cue of media.cues(next.p1.id==="sasuke"?next.p1.candidateJ?.soundId:next.p1.frame))audio.play(media.buffers[cue]);
         if(media&&next.animation&&media.move)for(const cue of media.move(next.p1)??[])audio.play(media.buffers[cue]);
         if(media?.hurtId&&next.contacts.some(c=>c.target==="p1"&&c.kind!=="ko"))audio.play(media.buffers[media.hurtId]);
+        if(next.p1.id==="sasuke"&&next.contacts.some(c=>c.target==="p1"&&c.kind!=="ko"))audio.play(playerCandidate.actor.voice("hurt"));
       }
       jFx.forEach((fx,i)=>fx.advance({animation:w.animation,swing:next.tick>before.tick&&Boolean(i?(!second&&next.p2.attackEvent):!playerCandidate&&next.p1.attackEvent),
         contact:next.contacts.find(c=>c.kind!=="ko"&&(c.attacker===(i?"p2":"p1")||i&&c.attacker==="kon")&&(i||!playerCandidate||playerCandidate.id==="renji"))}));
-      if(playerCandidate?.id==="chad")chadFx.advance({animation:w.animation,contact:next.contacts.find(c=>c.kind!=="ko"&&c.attacker==="p1")});
+      if(["chad","sasuke"].includes(playerCandidate?.id))chadFx.advance({animation:w.animation,contact:next.contacts.find(c=>c.kind!=="ko"&&c.attacker==="p1")});
       if(next.tick>before.tick){
         for(const c of next.contacts){
           rows.push(f({tick:next.tick,round:next.clock.snapshot().round,clock:next.clock.snapshot().displayTime,contact:c}));
@@ -313,7 +315,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
         else ok=drawBase(g,a,member(i+1).pack);
         if(!ok)throw Error("Missing verified Mode12 actor: "+a.id+" F"+a.frame);painted++;
       }
-      if(world.kon.read()?.visible){konPainted++;}world.kon.draw(g);jFx.forEach(fx=>fx.draw(g));if(playerCandidate?.id==="chad")chadFx.draw(g);koRuntime.drawWorld(g);
+      if(world.kon.read()?.visible){konPainted++;}world.kon.draw(g);jFx.forEach(fx=>fx.draw(g));if(["chad","sasuke"].includes(playerCandidate?.id))chadFx.draw(g);koRuntime.drawWorld(g);
     }});
     const healed=winnerPose&&sourceOutcome?.projection.healing;
     const show=healed?{...b,[winnerPose.seat===1?"p1":"p2"]:{...b[winnerPose.seat===1?"p1":"p2"],hp:healed.nextClampedHP}}:b;

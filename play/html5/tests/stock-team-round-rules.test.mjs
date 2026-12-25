@@ -85,3 +85,11 @@ test("direct first-pair support still requires the actual ordered team-media rec
  const member=id=>({id,pack:{stageTwo:{id}}});
  assert.equal(supportsStockTeamFirstFight({mode:12,receipt:{completed:10},map:{scene:"xianshi"},teams:[[member("chad")],[member("sasuke")]],assists:[{id:"kon"},{id:"garra"}]}),false);
 });
+
+test("P1 Sasuke admission and reverse body push reject unowned candidate media",async()=>{
+ const {createStockTeamPlayerCandidate}=await import("../core/stock-team-player-candidate.mjs");
+ const {resolveStockTeamPlayerCandidateBodyPush}=await import("../core/stock-body-push.mjs");
+ const entry={id:"sasuke"},member={id:"sasuke",seat:1,cacheKey:"p1_sasuke",pack:{candidate:entry}},opponent={id:"naruto",seat:2,cacheKey:"p2_naruto",pack:{}};
+ assert.equal(createStockTeamPlayerCandidate({resources:{mode:12,receipt:{completed:10},teams:[[member],[opponent]]},member,opponent,p1Identity:Symbol(),p2Identity:Symbol()}),null);
+ assert.equal(resolveStockTeamPlayerCandidateBodyPush({fighterId:"sasuke",actorSymbol:548,heavy:3},{fighterId:"naruto",actorSymbol:737,heavy:3},{renderHit:true,gameSpeedPlus:.5},entry),null);
+});
