@@ -38,6 +38,8 @@ export function readSasukeFirstJCancel(s,input={},qi=0){
   if(input.super===true&&Number.isFinite(qi)&&qi>=100)return followI;
   return input.attack===true&&!input.jump?followJ:null;
 }
+// Source F233 grants setSkill1 through F239; F240 endAct clears it.
+export const hasSasukeJ3DownJGrant=s=>active.has(s)&&s.actionLabel==="砍3"&&s.frame>=233&&s.frame<240;
 export function stepSasukeFirstJ(prior,{animation=false,worldRan=true,constrainedX,input={},qi=0,chainPack=null,j3Pack=null}={}){
   if(!active.has(prior))throw new TypeError("Expected live Sasuke J1");
   if(!worldRan)return prior;
