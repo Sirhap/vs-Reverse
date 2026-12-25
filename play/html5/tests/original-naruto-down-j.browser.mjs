@@ -14,12 +14,15 @@ try{
    }
    ctx.clearRect(0,0,250,220);pack.draw(ctx,234,125,140,1,{shadow:true});let red=true,visible=false;const data=ctx.getImageData(0,0,250,220).data;
    for(let i=0;i<data.length;i+=4)if(data[i+3]===255){visible=true;if(data[i]!==255)red=false;}
+   ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,250,220);pack.draw(ctx,238,125,140,1);const normal=ctx.getImageData(0,0,250,220).data;
+   ctx.imageSmoothingEnabled=false;ctx.clearRect(0,0,250,220);pack.draw(ctx,238,125,140,1,{steel:true});const tinted=ctx.getImageData(0,0,250,220).data;let steelPixels=0;
+   for(let i=0;i<normal.length;i+=4)if(normal[i+3]===255){steelPixels++;for(let c=0;c<3;c++)if(tinted[i+c]!==Math.min(255,normal[i+c]+150))throw Error("Original steel RGB offset mismatch");}
    const sound=[228,231,244,250].flatMap(n=>pack.sounds(n).map(a=>[n,a.length,a.sampleRate,a.numberOfChannels,a.getChannelData(0).some(v=>v!==0)]));
    const envelope=pack.sounds(244)[0];const lastSilent=envelope.getChannelData(0).subarray(8342).every(v=>v===0)&&envelope.getChannelData(1).subarray(8342).every(v=>v===0);
-   pack.dispose();return {frames:images.length,unique:new Set(images).size,checks,hits,sound,lastSilent,red,visible,disposed:!m.isOriginalNarutoDownJ(pack)&&!pack.frame(234)};
+   pack.dispose();return {frames:images.length,unique:new Set(images).size,checks,hits,sound,lastSilent,red,visible,steelPixels,disposed:!m.isOriginalNarutoDownJ(pack)&&!pack.frame(234)};
   });
   if(bad)assert.equal(out,null);
-  else{console.log(JSON.stringify(out));assert.equal(out.frames,53);assert.deepEqual(out.checks,Array.from({length:18},(_,i)=>234+i));assert.deepEqual(out.hits,Array.from({length:4},(_,i)=>[252+i,100,5,8,-1,1,true]));assert.deepEqual(out.sound,[[228,18432,22050,2,true],[231,15866,22050,1,true],[244,9792,11025,2,true],[250,8064,22050,2,true],[250,8261,22050,2,true]]);assert(out.lastSilent&&out.red&&out.visible&&out.disposed);}
+  else{console.log(JSON.stringify(out));assert.equal(out.frames,53);assert.deepEqual(out.checks,Array.from({length:18},(_,i)=>234+i));assert.deepEqual(out.hits,Array.from({length:4},(_,i)=>[252+i,100,5,8,-1,1,true]));assert.deepEqual(out.sound,[[228,18432,22050,2,true],[231,15866,22050,1,true],[244,9792,11025,2,true],[250,8064,22050,2,true],[250,8261,22050,2,true]]);assert(out.lastSilent&&out.red&&out.visible&&out.steelPixels>100&&out.disposed);}
   await p.close();
  }
 }finally{await b.close();}

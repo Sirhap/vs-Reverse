@@ -1,4 +1,8 @@
-import {isOriginalNarutoDownJ} from "./original-naruto-down-j.mjs";
+import {isVerifiedOriginalFirstJFx} from "./original-first-j-fx.mjs";
+import {isVerifiedOriginalNarutoJ1Fx} from "./original-naruto-j1-fx.mjs";
+import {isOriginalUryuuArrowCombat} from "./original-uryuu-arrow-combat.mjs";
+import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
+import {isOriginalNarutoDownJCombat,isOriginalNarutoDownJ} from "./original-naruto-down-j.mjs";
 import {isVerifiedStockGroundDashFx,stockGroundDashSourceFrame} from "./stock-ground-dash-fx.mjs";
 // Original ShadowEffectView uses the preceding displayed actor every third
 // effect-animation callback, starts at alpha .8, and fades on the same beat.
@@ -21,4 +25,19 @@ export function createNarutoDownJFx(pack,dash,play){
   read:()=>Object.freeze({active,shadow:shadow.map(x=>({...x})),dust:dust.map(e=>({...e,frame:stockGroundDashSourceFrame(e.age)}))}),
   clear(){shadow=[];dust=[];active=retained=false;counter=0;}
  });
+}
+
+// SteelHitEffect uses the corresponding original light-impact clip, but
+// always snd_hit11, random rotation, white .2 flash and no stage shake.
+export function createNarutoDownJSteelFx(combat,effect1,effect2,arrowCombat,play,random=Math.random){
+ if(!isOriginalNarutoDownJCombat(combat)||!isVerifiedOriginalFirstJFx(effect1)||!isVerifiedOriginalNarutoJ1Fx(effect2)||arrowCombat&&!isOriginalUryuuArrowCombat(arrowCombat)||typeof play!=="function"||typeof random!=="function")return null;
+ const track=createStockHitEffectTrack(e=>{
+  const pack=e.source===519?{image:effect1.atlas,frames:effect1.frames}:e.source===662?{image:effect2.atlas,frames:effect2.frames}:arrowCombat?.magic;
+  const cell=pack?.frames?.[Math.max(0,e.age-1)];return cell?{image:pack.image,cell}:null;
+ },{spliceOnExpiry:true});
+ return Object.freeze({...track,contact(row){
+  const symbol=({1:519,2:662,4:690})[row?.hitType];
+  if(row?.kind!=="steel"||!symbol||symbol===690&&!arrowCombat||![row.hitCenter?.x,row.hitCenter?.y].every(Number.isFinite))return false;
+  track.mark({source:symbol,...row.hitCenter,age:0,rotation:Math.trunc(random()*360),add:true});track.flash(.2);track.cue(31);play(combat.steelAudio);return true;
+ }});
 }

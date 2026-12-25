@@ -4,7 +4,7 @@ import {canEnterNarutoUpJ,advanceNarutoUpJ} from "./stock-arcade-naruto-up-j.mjs
 // Reuse the already verified local movement, J1 and ground hurt callbacks; no
 // Ichigo actor, animation, collision marker or sound may stand in for Naruto.
 import {isOriginalNarutoDownJ} from "./original-naruto-down-j.mjs";
-import {canEnterNarutoDownJ,advanceNarutoDownJ} from "./stock-arcade-naruto-down-j.mjs";
+import {canEnterNarutoDownJ,advanceNarutoDownJ,applyNarutoDownJSteel} from "./stock-arcade-naruto-down-j.mjs";
 import {isOriginalNarutoJChain,isOriginalNarutoJ4} from "./original-naruto-j-chain.mjs";
 import {narutoChainEntry,stepNarutoJChain,hasOtherNarutoChainGrant} from "./stock-arcade-naruto-j-chain.mjs";
 import {isOriginalNarutoGroundU} from "./original-naruto-ground-u.mjs";
@@ -61,7 +61,8 @@ export function stepArcadeNarutoPlayer(a,mission,opponent,input,context){
  if(isOriginalNarutoDownJ(down)&&(downEnter||a.active==="naruto-down-j")){
   const camera={zoom:context.camera.zoom,autoZoomMin:1,screenRect:context.camera.targetRect};
   const fixed=resolveStagePosition(a,{stage:context.stage,camera}),moved=advanceStockWalkPosition(fixed),decay=x=>Math.sign(x)*Math.max(0,Math.abs(x)-(a.dampingX??0));
-  const before={...moved,vecX:decay(moved.vecX),attackEvent:null,swingFrame:null},energy=context.animation?stepStockGuardEnergyAnimation({...before,actionState:downEnter?11:a.actionState}):before;
+  const secondary=a.vec2X??0,secondaryDamping=a.damping2X??0,hitGap=Math.max(0,(a.hitGap??0)-Number(context.animation));
+  const before={...moved,x:moved.x+secondary*.5,vecX:decay(moved.vecX),vec2X:Math.sign(secondary)*Math.max(0,Math.abs(secondary)-secondaryDamping),hitGap,canBeHit:hitGap===0,isAllowBeHit:hitGap===0,attackEvent:null,swingFrame:null},energy=context.animation?stepStockGuardEnergyAnimation({...before,actionState:downEnter?11:a.actionState}):before;
   const v=advanceNarutoDownJ(down,energy,{enter:downEnter,animation:context.animation,targetBody:context.downJTargetBody});
   if(v.pose==="idle"){const neutral=createLocalStockActor("naruto",v);return f({boundary:null,actor:seal({...v,...neutral,hp:v.hp,qi:v.qi,fzqi:v.fzqi,energy:v.energy,energyMax:v.energyMax,downJBody:null,downJHit:null},mission)});}
   const row=down.frame(v.frame);if(!row)return f({boundary:"naruto-down-j-frame",actor:a});
@@ -121,6 +122,12 @@ export function receiveArcadeNarutoArrow(a,m,entry,arrow,{animation=false,attack
  const r=readArcadeNarutoPlayerBody(a,m);if(!r)return null;
  const contact=sampleUryuuFirstArrow(entry.arrowCombat.arrow,arrow,{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top},{animationTick:true,opposingPair:true});if(!contact)return null;
  if(a.inAir||a.pose==="jump")return f({boundary:"naruto-first-airborne-hit"});
+ if(a.active==="naruto-down-j"&&a.downJSteel){
+  if(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||!attacker.uryuuArrows?.includes(arrow))return f({boundary:"naruto-arrow-steel"});
+  const result=applyNarutoDownJSteel(a,contact.hitVO,contact.rect,arrow.facing,149,{detachedArrow:true});
+  if(result.boundary)return result;
+  return f({...result,actor:seal(result.actor,m),arrow:contact.arrow});
+ }
  if(a.active==="guard"&&a.defenseActive&&!stockGuardRearHit(a,arrow)){
   if(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||!attacker.uryuuArrows?.includes(arrow))return f({boundary:"naruto-arrow-guard"});
   const block=lightGuard(a,m,contact.hitVO,contact.rect,arrow.facing,149,{detachedArrow:true});
@@ -148,6 +155,11 @@ export function receiveArcadeNarutoMelee(a,m,entry,j,{animation=false,attacker=n
  const marker=vo&&entry.firstJ.attackArea(j.frame,j.x,j.y,j.facing),body=readArcadeNarutoPlayerBody(a,m);
  const rect=marker&&stockSecondJIntersection({left:marker.x,top:marker.y,right:marker.x+marker.width,bottom:marker.y+marker.height},body);if(!rect)return null;
  if(a.inAir||a.pose==="jump")return f({boundary:"naruto-first-airborne-hit"});
+ if(a.active==="naruto-down-j"&&a.downJSteel){
+  if(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||attacker.candidateJ!==j)return f({boundary:"naruto-melee-steel"});
+  const result=applyNarutoDownJSteel(a,vo,rect,j.facing,j.frame);
+  return result.boundary?result:f({...result,actor:seal(result.actor,m)});
+ }
  if(a.active==="guard"&&a.defenseActive&&!stockGuardRearHit(a,attacker??j)){
   if(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||attacker.candidateJ!==j)return f({boundary:"naruto-melee-guard"});
   return lightGuard(a,m,vo,rect,j.facing,j.frame);

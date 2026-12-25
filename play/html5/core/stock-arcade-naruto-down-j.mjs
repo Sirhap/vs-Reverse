@@ -14,7 +14,7 @@ export function readNarutoDownJTrigger(pack,a,targetBody){
 }
 export function advanceNarutoDownJ(pack,a,{enter=false,animation=false,targetBody}={}){
  if(!isOriginalNarutoDownJ(pack))throw Error("Signed Naruto S+J source required");
- let v={...a,downJCue:null,downJLaunch:false,downJTrigger:false};
+ let v={...a,downJCue:null,downJLaunch:false,downJTrigger:false,downJSteelTint:false};
  if(enter)v={...v,active:"naruto-down-j",pose:"naruto-down-j",frame:221,actionState:11,actionLabel:"砍技1",actionGrants:f({}),vecX:0,vecY:0,dampingX:0,dampingY:0,downJSteel:false,downJChecker:false,downJShadow:false};
  else if(readNarutoDownJTrigger(pack,v,targetBody)){
   // doAction clears old velocity and grants, ends the shadow, and executes
@@ -27,4 +27,16 @@ export function advanceNarutoDownJ(pack,a,{enter=false,animation=false,targetBod
  const values={222:{qi:Math.min(300,v.qi+10)},234:{vecX:9.6*v.facing,dampingX:0,downJChecker:true,downJSteel:true,downJShadow:true,downJLaunch:true},
   252:{actionLabel:"砍技12",dampingX:1.6,downJChecker:false,downJShadow:false},253:{downJSteel:false},260:{actionState:40,downJChecker:false}};
  return {...v,...values[frame],frame,downJCue:[228,231,244,250].includes(frame)?frame:null};
+}
+
+// FighterMcCtrler.doSteelHurt; the signed caller has sampled the opposing
+// actual hit marker. This slice admits only living, grounded, non-overload
+// normal steel against the three supported ordinary first-stage hits.
+export function applyNarutoDownJSteel(a,vo,rect,facing,frame,extra={}){
+ if(a.active!=="naruto-down-j"||!a.downJSteel||!a.alive||a.inAir||a.isTouchSide||!a.canBeHit||a.hitGap!==0||
+   a.energyOverLoad||vo.hurtType!==0||vo.hity!==0||![1,2,4].includes(vo.hitType)||vo.isBreakDef||![1,-1].includes(facing)||a.hp<=vo.power*.65)return f({boundary:"naruto-down-j-steel-unsupported"});
+ const cost=vo.power*.4,hp=a.hp-vo.power*.65,energy=Math.max(0,a.energy-cost),qi=Math.min(300,a.qi+vo.power*.08),vec2X=vo.hitx*facing,damping2X=Math.abs(vo.hitx*.1)*3;
+ const hit=f({kind:"steel",attacker:"p2",target:"p1",frame,hitVO:vo,hitType:vo.hitType,hpBefore:a.hp,hpAfter:hp,energyBefore:a.energy,energyAfter:energy,qiBefore:a.qi,qiAfter:qi,actionFrame:a.frame,
+  primaryX:a.vecX,vec2X,damping2X,hitGap:4,hitRect:rect,hitCenter:f({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),...extra});
+ return f({actor:{...a,hp,energy,energyCooldown:24,energyOverLoad:a.energy<cost,qi,vec2X,vec2Y:0,damping2X,damping2Y:0,hitGap:4,canBeHit:false,isAllowBeHit:false,downJSteelTint:true},hit});
 }

@@ -6,6 +6,7 @@ try{
  const trial=process.env.BVN_BLEACH_GROUND??"player",rival=process.env.BVN_BLEACH_RIVAL??"uryuu";p.on("pageerror",e=>errors.push(e.message));
  await c.addInitScript(({kind,pick,rival})=>{Error.stackTraceLimit=50;const rand=Math.random;let draws=0;Math.random=()=>{const stack=Error().stack;if(stack.includes("initSingle")){draws++;window.missionDraws=draws;return pick;}
   if(stack.includes("sampleArcadeBleachFirstNeutral")){const g=window.bvnStockBleachFirstIntro?.ground;
+   if(kind==="ground-down-j-steel-prewindow"&&g?.p1.actionState===0&&g.p2.actionState===0&&Math.abs(g.p1.x-g.p2.x)<152&&!g.contacts.length)return .0499;
    if((kind==="cpu"&&g?.contacts.length===0||kind==="cpu-series"||kind==="block"&&g?.contacts.length===0&&g.p1.defenseActive||kind==="break"&&!g?.contacts.some(c=>c.kind==="break")&&g?.p1.defenseActive)&&g&&["idle","walk"].includes(g.p2.pose)&&Math.abs(g.p1.x-g.p2.x)<(rival==="uryuu"?125:55))return .0499;return .95;}return rand();};
   window.bleachSound=[];const start=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer)window.bleachSound.push([this.buffer.length,this.loop,this.buffer.sampleRate]);return start.apply(this,a);};
  },{kind:trial,pick:{uryuu:.1,chad:.5,ichigo_zero:.9}[rival],rival});
@@ -28,7 +29,22 @@ try{
  assert.deepEqual(w.g.events.filter(e=>e.type==="actor-intro").map(e=>[e.id,e.startFrame,e.idleFrame]),[["naruto",1118,1179],[rival,...({uryuu:[1069,1139],chad:[944,968],ichigo_zero:[687,730]})[rival]]]);
  const downTrial=trial==="ground-down-j"||trial==="ground-down-j-whiff",downWhiff=trial==="ground-down-j-whiff",j4Series=trial==="ground-j4-series",j4Chain=trial==="ground-j4-chain"||j4Series,jChain=trial==="ground-j-chain"||j4Chain,lockedMode=trial==="ground-u-locked-first"?1:trial==="ground-u-locked-second"?2:0,uSeries=trial==="ground-u-series"||!!lockedMode,isU=trial==="ground-u"||uSeries,shotSeen=new Set(),hpSequence=[],qiSequence=[];let fired=false;let chainStarted=false,chainReleased=false;const chainHits=[],heavyFrames=new Set(),airFrames=new Set();let minY=Infinity,launchY=null,landCue=false;const downFrames=new Set(),downVictimFrames=new Set(),downImpacts=new Set(),downShadows=new Set(),downDust=new Set(),downCues=new Set();let downStarted=false,downPressed=false,downTrigger=false,downSteel=false;const j4DeathPhases=new Set(),j4DeathFrames=new Set(),j4FloorCues=new Set(),j4DeathVoices=new Map(),j4RoundQi=[];let j4LastRound=0;let heldAttackKey=null;const fatalRows=[],roundStarts=[],koCleared=new Set(),lockedRows=new Map(),lockedObserved=new Map();let lastStartRound=0;
  const losing=trial==="cpu-series",series=trial==="series"||uSeries||j4Series||losing,seen=new Set(),rivalFrames=new Set(),winFrames=new Set(),magicFrames=new Set(),breakFrames=new Set(),rounds=new Set(),movingToTarget=isU?82:["block","break"].includes(trial)?(rival==="uryuu"?117:rival==="ichigo_zero"?34:25):(trial==="cpu"||losing)&&rival==="uryuu"?117:36;let blocking=false,moving=null,attack=false,photoRound=0,lastAssist=null,lossProof=null,maxFreeze=0;
- if(trial==="ground-down-j-series"||trial==="ground-up-j-series"){
+ if(trial==="ground-down-j-steel-prewindow"){
+  // Source Level1 cannot initiate J against state11. Start an earlier
+  // original arrow at its authored range: it arrives before F234 steel.
+  assert.equal(rival,"uryuu");await p.keyboard.down("a");await p.clock.runFor(68);await p.keyboard.up("a");
+  await wait(r=>r.g?.ground?.p2.pose==="j1","CPU starts original arrow before S+J");
+  await p.keyboard.down("s");await p.keyboard.down("j");
+  let held=true,started=false;const frames=new Set();
+  for(let i=0;i<600;i++){
+   w=await read();const g=w.g.ground,a=g.p1,d=g.p2;if(errors.length||g.reason)throw Error(JSON.stringify({errors,g}));
+   if(a.active==="naruto-down-j"){started=true;frames.add(a.frame);if(held){await p.keyboard.up("j");await p.keyboard.up("s");held=false;}}
+   if(started&&a.pose==="idle"&&d.pose==="idle")break;await p.clock.runFor(17);
+  }
+  if(held){await p.keyboard.up("j");await p.keyboard.up("s");}
+  const g=w.g.ground,sound=await p.evaluate(()=>window.bleachSound);console.log(JSON.stringify({frames:[...frames],hp:[g.p1.hp,g.p2.hp],qi:[g.p1.qi,g.p2.qi],energy:g.p1.energy,contacts:g.contacts,steelFx:g.steelFx}));
+  assert(started&&Math.max(...frames)<234);assert.equal(g.contacts.length,1);assert.equal(g.contacts[0].kind,"hit");assert(g.contacts[0].detachedArrow);assert.deepEqual([g.p1.hp,g.p2.hp,g.p1.energy,g.p1.qi,g.p2.qi],[480,500,100,11.6,2]);assert.equal(g.steelFx.cues.length,0);assert(!sound.some(s=>!s[1]&&s[0]===30848&&s[2]===22050));
+ }else if(trial==="ground-down-j-series"||trial==="ground-up-j-series"){
   const cloneMode=trial==="ground-up-j-series",attackKey=cloneMode?"w":"s",activeAction=cloneMode?"naruto-up-j":"naruto-down-j",deathSource=cloneMode?"naruto-up-j-last-clone-fatal":"naruto-down-j-fatal",clonePost=new Map();
   const deathPhases=new Set(),deathFrames=new Set(),floorCues=new Set(),deathVoices=new Map(),roundQi=[],fatalRows=[];let held=false,moving=false,lastRound=0,launch=null,slow=false;
   for(let i=0;i<12000;i++){
