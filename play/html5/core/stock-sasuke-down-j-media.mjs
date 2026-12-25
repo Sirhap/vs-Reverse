@@ -1,4 +1,6 @@
 // Original S+J #548 actor, shared Type9 shock, and #642 flying reaction sheets.
+import {isSasukeType9GuardEntry} from "./stock-sasuke-type9-guard.mjs";
+import {findOriginalStockIchigoGuardCell} from "./original-stock-ichigo-guard.mjs";
 import {isOriginalSasukeDownU} from "./original-stock-sasuke-down-u.mjs";
 import {isOriginalSasukeUpU} from "./original-stock-sasuke-up-u.mjs";
 import {isOriginalSasukeGroundU} from "./original-stock-sasuke-ground-u.mjs";
@@ -21,14 +23,15 @@ export function createSasukeDownJMedia(entry,heavy,{getSfxGain,slashFx}={}){
  if(upJ&&!slashFx||(groundU||upU)&&!isVerifiedOriginalStockHeavyHit(entry.groundUImpact))return null;
  const shock=createSasukeShockMedia(entry.shock,heavy,[...(upJ?["kj1","kj2"]:["kj1"]),...(downU?["zh2"]:[])],{getSfxGain,fly:["kj1","kj2"]});
  if(!shock)return null;
- const floor=entry.j3Impact.floor,track=createStockHitEffectTrack(e=>e.source===507?entry.j3Impact.readImpact(e.age):e.source===651?entry.groundUImpact.frames[Math.max(0,e.age-1)]?{image:entry.groundUImpact.image,cell:entry.groundUImpact.frames[Math.max(0,e.age-1)]}:null:e.source===519?slashFx.frames[Math.max(0,e.age-1)]?{image:slashFx.atlas,cell:slashFx.frames[Math.max(0,e.age-1)]}:null:floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age));
+ const guard=isSasukeType9GuardEntry(entry),floor=entry.j3Impact.floor,track=createStockHitEffectTrack(e=>e.source===828?entry.shockGuard.read(e.age):e.source===679?entry.guardBreak.read(e.age):e.source===507?entry.j3Impact.readImpact(e.age):e.source===651?entry.groundUImpact.frames[Math.max(0,e.age-1)]?{image:entry.groundUImpact.image,cell:entry.groundUImpact.frames[Math.max(0,e.age-1)]}:null:e.source===519?slashFx.frames[Math.max(0,e.age-1)]?{image:slashFx.atlas,cell:slashFx.frames[Math.max(0,e.age-1)]}:null:floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age));
  const upAudio=upJ?Object.fromEntries([50,53,115,118,155].map(id=>["up-"+id,upJ.sound(id)])):{};
  const uAudio=groundU?Object.fromEntries([50,53,155].map(id=>["u-"+id,groundU.sound(id)])):{};
  const upUAudio=upU?Object.fromEntries([53,62,155].map(id=>["up-u-"+id,upU.sound(id)])):{};
  const downAudio=downU?{"down-u-115":downU.sound(115),"down-u-118":downU.sound(118)}:{};
- const sound=createLocalRoundAudio({115:entry.downJ.sound(115),118:entry.downJ.sound(118),16:floor.audio[16],22:floor.audio[22],31:entry.steelAudio.audio,...upAudio,...uAudio,...downAudio,...upUAudio,...(groundU?{"u-heavy":entry.groundUImpact.audio[9]}:{}),...(upJ?{"up-hit":slashFx.audio.hit}:{})},[115,118,16,22,31,...Object.keys(upAudio),...Object.keys(uAudio),...Object.keys(downAudio),...Object.keys(upUAudio),...(groundU?["u-heavy"]:[]),...(upJ?["up-hit"]:[])],{getSfxGain});
+ const guardAudio=guard?{26:entry.shockGuard.audio,6:entry.guardBreak.audio}:{};
+ const sound=createLocalRoundAudio({115:entry.downJ.sound(115),118:entry.downJ.sound(118),16:floor.audio[16],22:floor.audio[22],31:entry.steelAudio.audio,...upAudio,...uAudio,...downAudio,...upUAudio,...guardAudio,...(groundU?{"u-heavy":entry.groundUImpact.audio[9]}:{}),...(upJ?{"up-hit":slashFx.audio.hit}:{})},[115,118,16,22,31,...Object.keys(upAudio),...Object.keys(uAudio),...Object.keys(downAudio),...Object.keys(upUAudio),...(guard?[26,6]:[]),...(groundU?["u-heavy"]:[]),...(upJ?["up-hit"]:[])],{getSfxGain});
  const quality=stockQualityProfile(loadStockQuality()),play=id=>{sound.play(id);track.cue(id);};
- let shade=[],active=false,retained=false,counter=0,serial=0,cyan=0;
+ let shade=[],active=false,retained=false,counter=0,serial=0,cyan=0,guardShine=0;
  const isShadow=a=>a?.active==="sasuke-down-j"&&a.sasukeDownJ?.shadow===true||a?.active==="sasuke-up-u"&&a.sasukeUpU?.shadow===true;
  return Object.freeze({
   unlock(){sound.unlock();shock.unlock();},
@@ -39,7 +42,7 @@ export function createSasukeDownJMedia(entry,heavy,{getSfxGain,slashFx}={}){
    if(!active&&!shade.length)retained=false;
   },
   step(animation,receipt,battle,previous){
-   track.advance(animation);shock.step(animation,receipt.contacts,battle);cyan=Math.max(0,cyan-stockShineLoss(quality,animation));
+   track.advance(animation);shock.step(animation,receipt.contacts,battle);cyan=Math.max(0,cyan-stockShineLoss(quality,animation));guardShine=Math.max(0,guardShine-stockShineLoss(quality,animation));
    const old=previous.p2,a=battle.p2;
    if(!isShadow(old)&&isShadow(a)){if(!retained)counter=0;active=retained=true;}
    if(isShadow(old)&&!isShadow(a))active=false;
@@ -61,7 +64,10 @@ export function createSasukeDownJMedia(entry,heavy,{getSfxGain,slashFx}={}){
     if(e.type!=="normal-floor"&&e.type!=="low-floor")continue;
     track.mark({source:e.symbol,x:e.x,y:e.y,age:0});track.startShake(e.shakeY,500);play(e.soundId);
    }
-   for(const h of receipt.contacts)if(h.attacker==="p2"&&h.id==="kj21"&&h.hitType===1){
+   for(const h of receipt.contacts)if(guard&&h.attacker==="p2"&&h.id==="zh2"&&["block","break"].includes(h.kind)){
+    track.mark({source:828,...h.hitCenter,age:0,facing:h.facing,add:true});track.startShake(6,400);play(26);guardShine=20;
+    if(h.kind==="break"){track.mark({source:679,...h.hitCenter,age:0,facing:battle.p1.facing,add:true});track.startShakeX(6,400);play(6);}
+   }else if(h.attacker==="p2"&&h.id==="kj21"&&h.hitType===1){
     track.mark({source:519,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});play("up-hit");
    }else if(h.attacker==="p2"&&["zh12","zh3","zh31"].includes(h.id)&&h.hitType===3){
     if(h.id==="zh3")heavy.playHurtVoice();else heavy.playFlyVoice();track.mark({source:651,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});track.flash();track.startShake(6,400);play("u-heavy");
@@ -72,7 +78,12 @@ export function createSasukeDownJMedia(entry,heavy,{getSfxGain,slashFx}={}){
   drawShadows(ctx){for(const a of [...shade].reverse()){ctx.save();try{ctx.globalAlpha*=a.alpha;(a.action==="sasuke-up-u"?upU:entry.downJ).draw(ctx,a.frame,a.x,a.y,a.facing,{shadow:true});}finally{ctx.restore();}}},
   drawActor(ctx,a){if(a.slot!=="p2")return false;if(a.active==="sasuke-ground-u")return groundU?.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing)??false;if(a.active==="sasuke-down-u")return downU?.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing)??false;if(a.active==="sasuke-up-u")return upU?.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing)??false;if(a.active==="sasuke-up-j")return upJ?.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing)??false;return a.active==="sasuke-down-j"&&entry.downJ.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing,{glow:a.steelBody});},
   drawReaction(ctx,a){
-   if(a.active!=="zhao3-fly"||a.slot!=="p1")return false;
+   if(a.slot!=="p1")return false;
+   if(guard&&a.active==="guard"){
+    const c=findOriginalStockIchigoGuardCell(entry.ichigoGuard,a.frame);if(!c)return false;
+    ctx.save();try{ctx.translate(a.renderX??a.x,a.renderY??a.y);ctx.scale(a.facing,1);ctx.drawImage(entry.ichigoGuard.image,c.sx,c.sy,c.sw,c.sh,c.x,c.y,c.sw,c.sh);}finally{ctx.restore();}return true;
+   }
+   if(a.active!=="zhao3-fly")return false;
    const fly=findOriginalIchigoZhao3HurtCell(entry.downJFly,a.frame,a.childFrame),row=entry.downJKo.actor.ichigo.find(c=>c.frame===a.frame);
    const frame=fly?{image:entry.downJFly.image,cell:fly}:row?{image:entry.downJKo.images.ichigo,cell:row}:null;
    if(!frame)return false;
@@ -80,9 +91,9 @@ export function createSasukeDownJMedia(entry,heavy,{getSfxGain,slashFx}={}){
    return true;
   },
   tintedImage:shock.tintedImage,draw(ctx){track.draw(ctx);shock.draw(ctx);},
-  shine(ctx){track.shine(ctx,0);shock.shine(ctx);if(cyan){ctx.save();try{ctx.globalCompositeOperation="lighter";ctx.globalAlpha=cyan/100;ctx.fillStyle="#09e3e3";ctx.fillRect(0,0,800,600);}finally{ctx.restore();}}},
-  shiftY:()=>track.shiftY()+shock.shiftY(),
-  witness:()=>({...track.witness(),shock:shock.witness(),cyan:cyan/100,shadow:shade.map(v=>({...v})),shadowActive:active}),
+  shine(ctx){track.shine(ctx,0);shock.shine(ctx);if(guardShine){ctx.save();try{ctx.globalCompositeOperation="lighter";ctx.globalAlpha=guardShine/100;ctx.fillStyle="#8288d2";ctx.fillRect(0,0,800,600);}finally{ctx.restore();}}if(cyan){ctx.save();try{ctx.globalCompositeOperation="lighter";ctx.globalAlpha=cyan/100;ctx.fillStyle="#09e3e3";ctx.fillRect(0,0,800,600);}finally{ctx.restore();}}},
+  shiftX:track.shiftX,shiftY:()=>track.shiftY()+shock.shiftY(),
+  witness:()=>({...track.witness(),shock:shock.witness(),cyan:cyan/100,guardShine:guardShine/100,shadow:shade.map(v=>({...v})),shadowActive:active}),
   dispose(){sound.destroy();shock.dispose();shade=[];}
  });
 }

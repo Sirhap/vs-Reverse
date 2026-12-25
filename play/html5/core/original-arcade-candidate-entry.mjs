@@ -19,6 +19,9 @@ import {loadOriginalSasukeGroundU,isOriginalSasukeGroundU} from "./original-stoc
 import {loadOriginalStockHeavyHit,isVerifiedOriginalStockHeavyHit} from "./original-stock-heavy-hit.mjs";
 import {loadOriginalSasukeDownU,isOriginalSasukeDownU} from "./original-stock-sasuke-down-u.mjs";
 import {loadOriginalSasukeUpU,isOriginalSasukeUpU} from "./original-stock-sasuke-up-u.mjs";
+import {loadOriginalStockIchigoGuard,isVerifiedOriginalStockIchigoGuard} from "./original-stock-ichigo-guard.mjs";
+import {loadOriginalShockGuard,isOriginalShockGuard} from "./original-stock-shock-guard.mjs";
+import {loadOriginalStockGuardBreakEffects,isOriginalStockGuardBreakEffects} from "./original-stock-guard-break-effects.mjs";
 const live=new WeakSet();
 export const isOriginalArcadeCandidateEntry=(pack,id)=>live.has(pack)&&(id===undefined||pack.id===id);
 export async function loadOriginalArcadeCandidateEntry({id,seat,signal,includeReactions=false,combat=false,groundChain=false}={}){
@@ -28,16 +31,16 @@ export async function loadOriginalArcadeCandidateEntry({id,seat,signal,includeRe
     loadOriginalSasukeEncounter({signal}),loadOriginalSasukeMovement(),loadOriginalSasukeFirstJ(),
   ]);
   const [steps,dash,j2,j3,j3Impact,j3HurtVoice]=combat?await Promise.all([loadOriginalStockFootsteps({signal}),loadOriginalArcadeCandidateDash({id,signal}),!sakura&&groundChain?loadOriginalSasukeSecondJ():null,!sakura&&groundChain?loadOriginalSasukeThirdJ():null,!sakura&&groundChain?loadOriginalTentenType6({signal}):null,!sakura&&groundChain?loadOriginalIchigoHurtVoice({signal}):null]):[];
-    const [downJ,shock,downJFly,downJKo,steelAudio,upJ,groundU,groundUImpact,downU,upU]=combat&&!sakura&&groundChain?await Promise.all([loadOriginalSasukeDownJ(),loadOriginalStockShockImpact({signal}),loadOriginalIchigoZhao3Hurt({signal}),loadOriginalGroundKoArt(),loadOriginalRukiaSteelHitAudio({signal}),loadOriginalSasukeUpJ(),loadOriginalSasukeGroundU(),loadOriginalStockHeavyHit(),loadOriginalSasukeDownU(),loadOriginalSasukeUpU()]):[];
-  const release=()=>{steps?.dispose();dash?.dispose();actor?.dispose();base?.dispose();j1?.dispose();j2?.dispose();j3?.dispose();j3Impact?.dispose();j3HurtVoice?.dispose();downJ?.dispose();shock?.dispose();downJFly?.dispose();steelAudio?.dispose();upJ?.dispose();groundU?.dispose();groundUImpact?.dispose();downU?.dispose();upU?.dispose();for(const im of Object.values(downJKo?.images??{}))im.close();};
-  if(signal?.aborted||combat&&(!steps||!dash||!sakura&&groundChain&&(!isOriginalSasukeSecondJ(j2)||!isOriginalSasukeThirdJ(j3)||!isOriginalTentenType6(j3Impact)||!isOriginalIchigoHurtVoice(j3HurtVoice)||!isOriginalSasukeDownJ(downJ)||!isOriginalStockShockImpact(shock)||!isVerifiedOriginalIchigoZhao3Hurt(downJFly)||!isVerifiedOriginalGroundKoArt(downJKo)||!isOriginalRukiaSteelHitAudio(steelAudio)||!isOriginalSasukeUpJ(upJ)||!isOriginalSasukeGroundU(groundU)||!isVerifiedOriginalStockHeavyHit(groundUImpact)||!isOriginalSasukeDownU(downU)||!isOriginalSasukeUpU(upU)))||!(sakura?isOriginalSakuraArcadeActor(actor):isOriginalSasukeEncounter(actor)&&base&&j1)){
+    const [downJ,shock,downJFly,downJKo,steelAudio,upJ,groundU,groundUImpact,downU,upU,ichigoGuard,shockGuard,guardBreak]=combat&&!sakura&&groundChain?await Promise.all([loadOriginalSasukeDownJ(),loadOriginalStockShockImpact({signal}),loadOriginalIchigoZhao3Hurt({signal}),loadOriginalGroundKoArt(),loadOriginalRukiaSteelHitAudio({signal}),loadOriginalSasukeUpJ(),loadOriginalSasukeGroundU(),loadOriginalStockHeavyHit(),loadOriginalSasukeDownU(),loadOriginalSasukeUpU(),loadOriginalStockIchigoGuard({signal}),loadOriginalShockGuard({signal}),loadOriginalStockGuardBreakEffects({signal})]):[];
+  const release=()=>{steps?.dispose();dash?.dispose();actor?.dispose();base?.dispose();j1?.dispose();j2?.dispose();j3?.dispose();j3Impact?.dispose();j3HurtVoice?.dispose();downJ?.dispose();shock?.dispose();downJFly?.dispose();steelAudio?.dispose();upJ?.dispose();groundU?.dispose();groundUImpact?.dispose();downU?.dispose();upU?.dispose();ichigoGuard?.dispose();shockGuard?.dispose();guardBreak?.dispose();for(const im of Object.values(downJKo?.images??{}))im.close();};
+  if(signal?.aborted||combat&&(!steps||!dash||!sakura&&groundChain&&(!isOriginalSasukeSecondJ(j2)||!isOriginalSasukeThirdJ(j3)||!isOriginalTentenType6(j3Impact)||!isOriginalIchigoHurtVoice(j3HurtVoice)||!isOriginalSasukeDownJ(downJ)||!isOriginalStockShockImpact(shock)||!isVerifiedOriginalIchigoZhao3Hurt(downJFly)||!isVerifiedOriginalGroundKoArt(downJKo)||!isOriginalRukiaSteelHitAudio(steelAudio)||!isOriginalSasukeUpJ(upJ)||!isOriginalSasukeGroundU(groundU)||!isVerifiedOriginalStockHeavyHit(groundUImpact)||!isOriginalSasukeDownU(downU)||!isOriginalSasukeUpU(upU)||!isVerifiedOriginalStockIchigoGuard(ichigoGuard)||!isOriginalShockGuard(shockGuard)||!isOriginalStockGuardBreakEffects(guardBreak)))||!(sakura?isOriginalSakuraArcadeActor(actor):isOriginalSasukeEncounter(actor)&&base&&j1)){
     release();return null;
   }
   const face=role=>sakura?actor.faces[role]:actor.face(role);
   if(![["small",50,48],["big",245,62],["bar",102,64],["win",300,250]].every(([key,w,h])=>face(key)?.width===w&&face(key).height===h)){
     release();return null;
   }
-  const entry=Object.freeze({id,actor,steps,dash,movement:sakura?actor.base:base,firstJ:sakura?actor.j1:j1,j2,j3,j3Impact,j3HurtVoice,downJ,shock,downJFly,downJKo,steelAudio,upJ,groundU,groundUImpact,downU,upU,face,
+  const entry=Object.freeze({id,actor,steps,dash,movement:sakura?actor.base:base,firstJ:sakura?actor.j1:j1,j2,j3,j3Impact,j3HurtVoice,downJ,shock,downJFly,downJKo,steelAudio,upJ,groundU,groundUImpact,downU,upU,ichigoGuard,shockGuard,guardBreak,face,
     start:sakura?1017:889,idle:sakura?1078:950,idleFrames:sakura?16:8,sound:frame=>actor.sound(frame),
     draw(ctx,{frame,child=0,x,y,facing}){
       if(!live.has(entry))return false;
