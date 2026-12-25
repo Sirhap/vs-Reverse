@@ -10,7 +10,7 @@ const forestSymbols=f({madara:906,pain:622,konan:561,naruto_xianren:539,jiraiya:
 export function createArcadeCandidateDash({mission,pack,play,resources,receipts}={}){
  const tiered=isStockArcadeWinnerFourthStage(mission)||(isStockArcadeWinnerFifthStage(mission)||isStockArcadeWinnerSixthStage(mission)||isStockArcadeWinnerSeventhStage(mission)),forest=isStockArcadeWinnerNextStage(mission)||isStockArcadeWinnerThirdStage(mission)||isStockArcadeWinnerEighthStage(mission)||tiered;
  if(!(forest?resources?.mission===mission&&ownsStockBattleLoadingReceipts(resources,receipts)&&resources.p2.stageTwo.id===pack?.id:
-   isStockArcadeCandidateFirstStage(mission))||!isOriginalArcadeCandidateDash(pack,mission.p2.fighter)||typeof play!=="function")return null;
+   isStockArcadeCandidateFirstStage(mission))||!isOriginalArcadeCandidateDash(pack,mission.p2.fighter)||pack.customMove===true||typeof play!=="function")return null;
  const onPlatform=a=>!forest||a.actorSymbol===forestSymbols[a.id]&&a.grounded===true&&a.inAir===false&&
    (tiered?readArcadeTieredSurface(a,resources.map):resources.map.stage.floors.includes(a.platformContact)&&a.platformContact&&a.isTouchBottom===false&&
    a.y===a.platformContact.y&&a.x>a.platformContact.xFrom&&a.x<a.platformContact.xTo);

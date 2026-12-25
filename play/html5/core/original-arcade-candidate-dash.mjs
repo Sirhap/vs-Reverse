@@ -27,6 +27,7 @@ import {loadOriginalKarinDash} from "./original-stock-karin.mjs";
 import {loadOriginalUlquiorraDash,isOriginalUlquiorraDash} from "./original-stock-ulquiorra.mjs";
 import {loadOriginalSoifonDash,isOriginalSoifonDash} from "./original-stock-soifon.mjs";
 import {loadOriginalKakashiSwDash,isOriginalKakashiSwDash} from "./original-stock-kakashi-sw.mjs";
+import {loadOriginalSasukeZyDash,isOriginalSasukeZyDash} from "./original-stock-sasuke-zy.mjs";
 import {loadOriginalGroundDashClip} from "./stock-ground-dash-fx.mjs";
 const pins={
  uryuu:"fa33dae3543025960289e6d96e5251903a8aefccf16c2a6a78ce149119593438",
@@ -44,6 +45,18 @@ const pins={
 export const isOriginalArcadeCandidateDash=(s,id)=>owned.has(s)&&(id===undefined||s.id===id);
 export async function loadOriginalArcadeCandidateDash({id,signal}={}){
  if(signal?.aborted)return null;
+ if(id==="sasuke_zy"){
+  const actor=await loadOriginalSasukeZyDash({signal});
+  if(!isOriginalSasukeZyDash(actor)||signal?.aborted){actor?.dispose();return null;}
+  // The original F18 action has no dash(), dashStop(), shadow() or dust.
+  // F20 plays its own clipped #588; F22 movePercent(8), F25 stopMove.
+  const pack=Object.freeze({id,first:18,cue:20,launch:22,brake:25,idle:30,rawSpeed:80,offset:null,customMove:true,audio:actor.sound(20),
+   dust:()=>null,body:({frame,x,y,facing})=>actor.bodyArea(frame,x,y,facing),
+   draw:(ctx,{frame,x,y,facing},shadow=false)=>!shadow&&frame>=18&&frame<30&&actor.draw(ctx,frame,x,y,facing,0),
+   dispose(){if(owned.delete(pack))actor.dispose();}});
+  owned.add(pack);return pack;
+ }
+
  if(id==="kakashi_sw"){
   const [actor,clip]=await Promise.all([loadOriginalKakashiSwDash({signal}),loadOriginalGroundDashClip({signal})]);
   if(!isOriginalKakashiSwDash(actor)||!clip||signal?.aborted){actor?.dispose();clip?.dispose();return null;}
