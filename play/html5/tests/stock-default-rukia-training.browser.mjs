@@ -180,6 +180,7 @@ async function run(){
     if(process.env.BVN_RUKIA_ROOFTOP==="1"){const {verifyGigaiRooftop}=await import("./helpers/verify-rukia-gigai-rooftop.mjs");await verifyGigaiRooftop({p,down,up,until,touchCombat});}
     if(process.env.BVN_RUKIA_DOUBLE_K==="1"){const {verifyGigaiDoubleK}=await import("./helpers/verify-rukia-gigai-double-k.mjs");await verifyGigaiDoubleK({p,down,up,until,touchCombat});}
     if(directShikai&&!directSlice){const {verifySelectedShikai}=await import("./helpers/verify-selected-shikai.mjs");await verifySelectedShikai({p,c,until,down,up,touchCombat,approach});}
+    if(process.env.BVN_GIGAI_TRANSFORM_BOUNDARIES==="1"){const {verifyGigaiTransformBoundaries}=await import("./helpers/verify-gigai-transform-boundaries.mjs");await verifyGigaiTransformBoundaries({p,c,until,down,up,touchCombat});}
     if(verifyWanKai){const {verifyWanKai:verify}=await import("./helpers/verify-rukia-wankai.mjs");await verify({p,c,until,approach,touchCombat});}
     const reciprocal=process.env.BVN_RUKIA_RECIPROCAL_HP==="1";
     if(reciprocal){const {verifyRukiaReciprocalHp}=await import("./helpers/verify-rukia-reciprocal-hp.mjs");await verifyRukiaReciprocalHp({p,transformed:verifyWanKai});}
@@ -272,7 +273,7 @@ async function run(){
       await approach();await down("j");await until(w=>w.g.r.p1Mode==="j1","lower street jab");await up("j");
       await until(idle,"street jab recovered");assert.equal((await state()).g.r.p2.hp,1000);
     }
-    const basicCombat=process.env.BVN_GIGAI_STEEL_INCOMING!=="1"&&!directShikai&&!reciprocal&&!verifyWanKai&&!splitFloor&&!(verifyUpU&&(process.env.BVN_RUKIA_UP_U_SCENARIO??"direct")==="direct");
+    const basicCombat=process.env.BVN_GIGAI_TRANSFORM_BOUNDARIES!=="1"&&process.env.BVN_GIGAI_STEEL_INCOMING!=="1"&&!directShikai&&!reciprocal&&!verifyWanKai&&!splitFloor&&!(verifyUpU&&(process.env.BVN_RUKIA_UP_U_SCENARIO??"direct")==="direct");
     if(basicCombat){
       await approach();await down("j");await until(w=>w.g.r.held.j&&w.g.r.p1.frame>=149&&w.g.r.p1.pose==="attack","own J");await up("j");
       await until(w=>w.g.r.p2.hp===970,"Rukia hit Naruto");await until(w=>idle(w)&&w.g.r.p2.hp===1000,"Naruto recovered");
