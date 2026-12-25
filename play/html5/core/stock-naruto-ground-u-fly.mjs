@@ -24,6 +24,7 @@ export const STOCK_NARUTO_GROUND_U_FLY=Object.freeze({
 });
 import {isTrainingItachiAssistFlyHit} from "./stock-itachi-assist-contact.mjs";
 import {isTrainingYinFlyHit} from "./stock-yin-assist-contact.mjs";
+import {isTrainingStakeFlyHit} from "./stock-stake-assist-contact.mjs";
 import {isTrainingGrimmjowFlyHit} from "./stock-grimmjow-assist-contact.mjs";
 import {isTrainingKenpachiFlyHit} from "./stock-kenpachi-assist-contact.mjs";
 import {isTrainingTsunateFlyHit} from "./stock-tsunate-assist-contact.mjs";
@@ -135,6 +136,10 @@ export function beginStockNarutoGrimmjowFly(target,contact){
 }
 export function beginStockNarutoYinFly(target,contact){
  if(!isTrainingYinFlyHit(contact,target)||consumed.has(contact))return null;
+ return startOrdinaryFly(target,contact);
+}
+export function beginStockNarutoStakeFly(target,contact){
+ if(!isTrainingStakeFlyHit(contact,target)||consumed.has(contact))return null;
  return startOrdinaryFly(target,contact);
 }
 function startOrdinaryFly(target,contact,stage=XIANSHI_STAGE){
