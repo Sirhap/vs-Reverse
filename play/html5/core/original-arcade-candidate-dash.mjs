@@ -1,6 +1,7 @@
 // First-form actor art and original ground #386 + #18. No airborne or alternative fighter data.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 import {loadOriginalKenpachiDash,isOriginalKenpachiDash} from "./original-stock-kenpachi.mjs";
+import {loadOriginalByakuyaWanjieDash,isOriginalByakuyaWanjieDash} from "./original-stock-byakuya-wanjie.mjs";
 import {loadOriginalByakuyaDash,isOriginalByakuyaDash} from "./original-stock-byakuya.mjs";
 import {ICHIGO_WANJIE_SOURCE,loadOriginalIchigoWanjieDash,isOriginalIchigoWanjieDash} from "./original-stock-ichigo-wanjie.mjs";
 import {loadOriginalToushirouDash,isOriginalToushirouDash} from "./original-stock-toushirou.mjs";
@@ -51,6 +52,16 @@ export async function loadOriginalArcadeCandidateDash({id,signal}={}){
   const pack=Object.freeze({id,first:30,launch:31,brake:38,idle:41,rawSpeed:30,offset:null,audio:clip.audio[18],
    dust:age=>owned.has(pack)&&clip.read(age),body:({frame,x,y,facing})=>actor.bodyArea(frame,x,y,facing),
    draw:(ctx,{frame,x,y,facing},shadow=false)=>!shadow&&frame>=30&&frame<41&&actor.draw(ctx,frame,x,y,facing,frame>=39?frame-38:0),
+   dispose(){if(owned.delete(pack)){actor.dispose();clip.dispose();}}});
+  owned.add(pack);return pack;
+ }
+ if(id==="byakuya_wanjie"){
+  const [actor,clip]=await Promise.all([loadOriginalByakuyaWanjieDash({signal}),loadOriginalGroundDashClip({signal})]);
+  if(!isOriginalByakuyaWanjieDash(actor)||!clip||signal?.aborted){actor?.dispose();clip?.dispose();return null;}
+  // F24 dash(3) and dust occur together. F28–30 have a hit body but no visible cel.
+  const pack=Object.freeze({id,first:24,launch:24,brake:31,idle:36,rawSpeed:39,offset:null,audio:clip.audio[18],
+   dust:age=>owned.has(pack)&&clip.read(age),body:({frame,x,y,facing})=>actor.bodyArea(frame,x,y,facing),
+   draw:(ctx,{frame,x,y,facing},shadow=false)=>!shadow&&frame>=24&&frame<36&&actor.draw(ctx,frame,x,y,facing,frame>=33?frame-32:0),
    dispose(){if(owned.delete(pack)){actor.dispose();clip.dispose();}}});
   owned.add(pack);return pack;
  }
