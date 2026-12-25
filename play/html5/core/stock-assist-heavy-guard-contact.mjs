@@ -4,7 +4,7 @@ import {readNarutoSecondJTargetBody,stockSecondJWorldRect,stockSecondJIntersecti
 import {beginStockAssistOrdinaryVictim,stepStockAssistOrdinaryVictim} from "./stock-assist-ordinary-hurt.mjs";
 import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
 const F=Object.freeze;
-export function createTrainingHeavyAssistContact({isPack,actorKind,hitVO,breakActive,holdKey,resumeKey}){
+export function createTrainingHeavyAssistContact({isPack,actorKind,hitVO,breakActive,holdKey,resumeKey,ownerQiRate=.15}){
  if(![5,7].includes(hitVO.hitType)||hitVO.hurtType!==1||hitVO.isBreakDef!==true)throw TypeError("Expected original Type5/7 guard-breaking source");
  const owned=new WeakMap(),consumed=new WeakSet(),power=hitVO.power,chip=power*.05,extra=power/10;
  function body(v){
@@ -21,7 +21,7 @@ export function createTrainingHeavyAssistContact({isPack,actorKind,hitVO,breakAc
   const intersection=stockSecondJIntersection(stockSecondJWorldRect(pack.actor.hit(a.frame),{x:a.x,y:a.y,facing:a.direct}),stockSecondJWorldRect(body(v),v));
   if(!intersection)return null;
   const base={attacker:actorKind,target:"p2",id:"atm1",hitVO,hitType:hitVO.hitType,sourceFrame:a.frame,hpBefore:v.hp,
-   hitRect:F(intersection),hitCenter:F({x:intersection.x+intersection.width/2,y:intersection.y+intersection.height/2}),facing:a.direct,ownerQiDelta:power*.15,targetQiDelta:power*.08};
+   hitRect:F(intersection),hitCenter:F({x:intersection.x+intersection.width/2,y:intersection.y+intersection.height/2}),facing:a.direct,ownerQiDelta:power*ownerQiRate,targetQiDelta:power*.08};
   let c;
   if(v.active==="guard"&&v.defenseActive&&!stockGuardRearHit(v,{x:a.x,facing:a.direct})){
    if(!Number.isFinite(v.energy)||v.energy<0)return null;
