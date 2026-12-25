@@ -32,7 +32,7 @@ const rows=Object.freeze({
   map:Object.freeze({file:"city.mp3",bytes:126247,frames:479808,
     sha:"18c8cfa46e6fc4501e3121beadeb0304989ce84e43572723fa086c02b31566f4"}),
 });
-const bleachTrackRivals=new Map([["uryuu",.7],["chad",.7],["rukia_shijie",.7],["renji",.7],["byakuya",.7],["kenpachi",.8]]); // Original fighter.xml selects bleach.mp3 with exact rates.
+const bleachTrackRivals=new Map([["uryuu",.7],["chad",.7],["rukia_shijie",.7],["ikkaku",.7],["renji",.7],["byakuya",.7],["kenpachi",.8]]); // Original fighter.xml selects bleach.mp3 with exact rates.
 const narutoTrackRivals=new Set(["kakashi","lee","neji","temari","killerbee","gaara","jiraiya","orochimaru","pain","konan"]); // fighter.xml: these base forms explicitly select naruto.mp3 at rate 70.
 const sasukeTrackRivals=new Map([["sasuke_xz",1],["karin",.8],["juggo",.8],["itachi",.7]]); // Original fighter.xml.
 const channels=2;

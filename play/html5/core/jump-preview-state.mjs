@@ -16,6 +16,7 @@ const CHILD_BY_ROOT = Object.freeze({
   madara:Object.freeze({46:40,51:45,56:45}),
   byakuya:Object.freeze({51:44,56:44,61:49}),
   kenpachi:Object.freeze({53:43,58:43,63:50,64:50,65:50,66:50,67:50}),
+  ikkaku:Object.freeze({55:38,60:43,65:43}),
   renji:Object.freeze({55:43,60:43,65:48}),
   chad:Object.freeze({57:44,62:49,67:44}),
   uryuu:Object.freeze({53:42,58:47,63:47}),
