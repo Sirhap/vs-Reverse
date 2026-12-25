@@ -47,3 +47,10 @@ export function sampleRenjiFirstJContact(pack,s,t,{animationTick,opposingPair}={
  const rect=a&&stockSecondJIntersection({left:a.x,right:a.x+a.width,top:a.y,bottom:a.y+a.height},stockSecondJWorldRect(readStockFirstJFrame(t.id,1).body,t));
  return rect?Object.freeze({frame:s.frame,rect,hitVO:cases[s.actionLabel].hit}):null;
 }
+// F137 grants Skill2; F156 grants Skill1; F185 grants both. endAct clears all.
+export function hasRenjiDirectionJGrant(s,direction){
+ if(!live.has(s)||s.actionState!==10)return false;
+ return s.actionLabel==="砍1"&&direction==="up"&&s.frame>=137&&s.frame<143||
+   s.actionLabel==="砍2"&&direction==="down"&&s.frame>=156&&s.frame<162||
+   s.actionLabel==="砍3"&&["up","down"].includes(direction)&&s.frame>=185&&s.frame<193;
+}
