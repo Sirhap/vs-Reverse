@@ -75,10 +75,10 @@ export function staysOnArcadeFlyFloor(a,v){
 
 // Different original HitVO, same FighterMC hurtFly world. The caller admits
 // the live #737 kj1 marker and owns damage/attacker/victim Qi accounting.
-export function startArcadeNarutoDownJFly(v,h){
+export function startArcadeNarutoDownJFly(v,h,{fatal=false}={}){
  const p=defs[v.id];if(!["uryuu","chad","ichigo_zero"].includes(v.id)||h?.hitVO?.id!=="kj1"||h.hitVO.power!==100||h.hitVO.hitType!==5||h.hitVO.hurtType!==1||h.hitVO.hity!==-1||
-    !v.alive||v.inAir||v.isTouchSide||v.hp<=100||![8,-8].includes(h.pushX))return null;
- return {...v,hp:v.hp-100,facing:-Math.sign(h.pushX),pose:"down-j-fly",active:"down-j-fly",actionState:22,actionLabel:"被打",frame:p.beaten,child:0,
+    !v.alive||v.inAir||v.isTouchSide||!(fatal?v.hp>0&&v.hp<=100:v.hp>100)||![8,-8].includes(h.pushX))return null;
+ return {...v,hp:Math.max(0,v.hp-100),alive:!fatal,isAlive:!fatal,facing:-Math.sign(h.pushX),pose:"down-j-fly",active:"down-j-fly",actionState:22,actionLabel:"被打",frame:p.beaten,child:0,
   flyPhase:"beaten",flyLeft:15,downLeft:0,flyAge:0,frameCallbacks:0,cachedBodyFrame:null,hitGap:4,isAllowBeHit:false,canBeHit:false,yMin:v.y,
   vecX:h.pushX,vecY:-7,vec2X:0,vec2Y:0,dampingX:0,dampingY:.5,damping2X:0,damping2Y:0,gravity:4,isApplyG:true,candidateJ:null};
 }
