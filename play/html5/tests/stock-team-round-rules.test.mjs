@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {createStockTeamRosterProjection,projectStockTeamRoundTransition as project} from "../core/stock-team-round-rules.mjs";
+const members=(seat,rows)=>rows.map(([id,comicType])=>({id,comicType,cacheKey:"p"+seat+"_"+id}));
+const roster=()=>({mode:12,scope:"team-round-rules-only",battleReady:false,round:1,wins:[0,0],lastLoser:null,groups:[
+ {seat:1,active:0,removed:[],members:members(1,[["ichigo",0],["sasuke",1],["naruto",1]])},
+ {seat:2,active:0,removed:[],members:members(2,[["ichigo",0],["rukia",0],["naruto",1]])},
+]});
+const actor=(s,seat,hp,qi=0,hpMax=1000)=>({id:s.groups[seat-1].members[s.groups[seat-1].active].id,hp,qi,hpMax});
+const ko=(s,winner,winHP,loseQi,time=30,max=60)=>{
+ const frames=[actor(s,1,winner===1?winHP:0,winner===1?12.5:loseQi),actor(s,2,winner===2?winHP:0,winner===2?12.5:loseQi)];
+ return project(s,{cause:"ko",winner,frames,gameTime:time,gameTimeMax:max});
+};
+const draw=(s)=>project(s,{cause:"time-over",winner:null,frames:[actor(s,1,200),actor(s,2,200)],gameTime:0,gameTimeMax:60});
+test("a rule projection is never a signed combat receipt; fabricated ready receipt is refused",()=>{
+ assert.equal(createStockTeamRosterProjection({mode:12,scope:"original-team-media-handoff",completed:10}),null);
+ const s=roster(),r=ko(s,1,430,126.9);
+ assert.equal(r.combatReceipt,false);assert.equal(r.battleReady,false);
+ assert.equal(s.groups[1].active,0);assert.equal(r.result.groups[1].active,1);
+ assert.equal(r.swaps[0].removedCacheKey,"p2_ichigo");assert.equal(r.swaps[0].addedCacheKey,"p2_rukia");
+ assert.equal(r.swaps[0].inheritedQi,226);assert.deepEqual(r.healing,{add:100,storedHP:530,nextClampedHP:530,timeRate:.5});
+ assert.equal(r.lastWinnerHpToRestore,530);assert.equal(r.gameTimeNext,60);
+});
+test("team continuation is not two wins, different comics retain own Qi and final third loss exits",()=>{
+ let r=ko(roster(),1,430,299);assert.equal(r.swaps[0].inheritedQi,300);
+ r=ko(r.result,1,530,180.5);assert.equal(r.swaps[0].inheritedQi,null);assert.deepEqual(r.result.wins,[2,0]);assert.equal(r.continuation,"start-next-team-fight");
+ r=ko(r.result,1,630,300);assert.equal(r.swaps.length,0);assert.equal(r.continuation,"return-to-select");assert.equal(r.result.winnerTeam,1);
+ assert.deepEqual(r.result.wins,[3,0]);assert.equal(r.lastWinnerHpToRestore,null);assert.equal(ko(r.result,1,700,0),null);
+});
+test("winner HP source integer capture, minimum5%, unlimited20%, visible clamp",()=>{
+ const s=roster();
+ assert.deepEqual(ko(s,1,995.9,0,-1,-1).healing,{add:200,storedHP:1195,nextClampedHP:1000,timeRate:1});
+ assert.deepEqual(ko(s,1,333.9,0,0,60).healing,{add:50,storedHP:383,nextClampedHP:383,timeRate:0});
+ assert.deepEqual(ko(s,1,400.9,0,20,60).healing,{add:66,storedHP:466,nextClampedHP:466,timeRate:1/3});
+ const frames=[actor(s,1,620,17,1000),actor(s,2,310,35.8,1000)];
+ assert.equal(project(s,{cause:"time-over",winner:1,frames,gameTime:0,gameTimeMax:60}).swaps[0].inheritedQi,135);
+ assert.equal(project(s,{cause:"time-over",winner:2,frames,gameTime:0,gameTimeMax:60}),null);
+});
+test("DRAW both next, stale last loser inheritance retained; asymmetric and exhausted draw differ",()=>{
+ let s=roster();s={...s,lastLoser:{id:"earlier",seat:1,comicType:1,qi:135}};
+ let r=draw(s);assert.equal(r.swaps.length,2);assert.equal(r.swaps.find(x=>x.seat===1).inheritedQi,235);
+ assert.equal(r.swaps.find(x=>x.seat===2).inheritedQi,null);assert.equal(r.healing,null);assert.deepEqual(r.result.wins,[0,0]);
+ r=draw(r.result);assert.equal(r.swaps.length,2);assert.deepEqual(r.result.groups.map(g=>g.active),[2,2]);
+ r=draw(r.result);assert.equal(r.swaps.length,0);assert.equal(r.continuation,"repeat-current-pair");assert.equal(r.result.finished,false);
+ const one=ko(ko(roster(),1,600,0).result,1,600,0).result;
+ r=draw(one);assert.equal(r.continuation,"return-to-select");assert.equal(r.result.winnerTeam,1);assert.equal(r.swaps.length,0);
+});
+test("reject stale/mismatched IDs, HP, clock, winner; never converts empty/mismatched cue into a round",()=>{
+ const s=roster();
+ assert.equal(project(s,{}),null);
+ assert.equal(project(s,{cause:"ko",winner:1,frames:[actor(s,1,300),{...actor(s,2,0),id:"wrong"}],gameTime:1,gameTimeMax:60}),null);
+ assert.equal(project(s,{cause:"ko",winner:1,frames:[actor(s,1,300),actor(s,2,1)],gameTime:1,gameTimeMax:60}),null);
+ assert.equal(project(s,{cause:"ko",winner:1,frames:[actor(s,1,300),actor(s,2,0)],gameTime:-1,gameTimeMax:60}),null);
+});

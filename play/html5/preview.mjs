@@ -1247,7 +1247,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
           if(prefs){selectionAudio.setMusicGain(prefs.bgmVolume);selectionAudio.setSfxGain(prefs.soundVolume);teamBoundary.audio.setMusicGain(prefs.bgmVolume);}
           board=selector.startStockCharacterSelect({canvas,ctx,chrome,contents,assist,map,audio:selectionAudio,mode:12,
             enableStockRandom:true,mapConfirmLabel:"确认队伍",onBuiltBeforeAudio,onTrustedSelect:()=>{void selectionAudio.unlock();void teamBoundary.audio.unlock();},
-            team:{plan:cue=>teamSelection.createStockTeamSelectionPlan(cue,teamCatalog,assistants),
+            team:{plan:cue=>teamSelection.createStockTeamSelectionPlan(cue,teamCatalog,assistants,contents),
               onPlan(){showCpuNotice("双方三名成员、各一名援助及地图已确认。正在验证小队资源。");},
               startLoading(plan,{now,audio}){
                 teamBoundary.audio.handoffFrom(audio);
@@ -1272,6 +1272,8 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
                   showCpuNotice((state.resourcesReady?"资源已验证。":"正在加载。")+"P"+order.activeSeat+" 选择第"+(count+1)+"位："+slot?.name+"（原箭头与编号素材缺失，换人战斗尚未接入）。");
                 }else showCpuNotice("先发顺序已选，等待原加载/回调门槛。小队战斗尚未接入。");
               },
+              onMediaReady(){showCpuNotice("队伍顺序与六套独立角色资源已确认。真实小队首发、换人与战斗尚未接入。");},
+              onMediaRejected(){showCpuNotice("小队缓存交接未通过验签，未进入对战。");},
               onRejected(){showCpuNotice("小队配置未通过原始名单校验，请重新确认。");},
               returnToTitle(){board?.dispose();dispose();void preview({returningToTitle:true}).catch(notReady);}}});
           delete status.dataset.cpuNotice;status.hidden=true;

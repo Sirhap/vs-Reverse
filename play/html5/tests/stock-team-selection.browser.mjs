@@ -96,6 +96,26 @@ try{
        snapshotClone:api.isStockTeamOrderReady(teamOrder,teamPlan,{...teamLoading})};
    });
    assert.deepEqual(proof,{ready:true,orderClone:false,snapshotClone:false});
+   const handoff=await p.evaluate(async()=>{
+     const api=await import("./core/stock-team-loading.mjs"),rules=await import("./core/stock-team-round-rules.mjs");
+     const {teamReadyReceipt,teamPlan,teamOrder,teamLoading}=window.bvnCharacterSelectEvidence;
+     if(!teamReadyReceipt)return null;
+     window.oldTeamMediaProof=teamReadyReceipt;
+     const roster=rules.createStockTeamRosterProjection(teamReadyReceipt);
+     const reflection=api.createStockTeamLoading(teamPlan,{now:0,loadMap:()=>null});
+     const earlyRejected=reflection.takeReady(teamOrder)===null;reflection.dispose();
+     return {live:api.isStockTeamReadyReceipt(teamReadyReceipt),copyRejected:!api.isStockTeamReadyReceipt({...teamReadyReceipt}),
+       earlyRejected, transferred:teamLoading.transferred,roster,receipt:teamReadyReceipt,
+       handoffCount:teamLoading.events.filter(e=>e.type==="team-media-handoff").length};
+   });
+   assert(handoff&&handoff.live&&handoff.copyRejected&&handoff.earlyRejected&&handoff.transferred);
+   assert.equal(handoff.handoffCount,1);assert.equal(handoff.receipt.distinctPackInstances,38);
+   assert.deepEqual(handoff.receipt.teams.map(t=>t.map(m=>[m.id,m.cacheKey,m.comicType,m.selectionIndex])),[
+      [["renji","p1_renji",0,2],["rukia","p1_rukia",0,1],["ichigo","p1_ichigo",0,0]],
+      [["naruto","p2_naruto",1,2],["sasuke","p2_sasuke",1,1],["ichigo","p2_ichigo",0,0]]]);
+   assert.deepEqual(handoff.roster.groups.map(g=>[g.members[g.active].id,g.removed]),[["renji",[]],["naruto",[]]]);
+   assert.equal(handoff.roster.battleReady,false);
+
  }
  const load=w.s.teamLoading;
  const receiptProof=await p.evaluate(async()=>{
@@ -111,7 +131,7 @@ try{
  if(missing){
    assert(blocked>0);assert.equal(load.phase,"failed");assert.equal(load.battleReady,false);assert(load.completed<10);
    assert(load.error);assert(!load.resourcesReady);assert(w.notice.includes("加载失败"));
-   if(orderMode){assert(w.s.teamOrder.orderSelected);assert.equal(w.s.teamOrder.readyAt,null);assert.equal(w.s.teamOrder.battleReady,false);}
+   if(orderMode){assert(w.s.teamOrder.orderSelected);assert.equal(w.s.teamOrder.readyAt,null);assert.equal(w.s.teamOrder.battleReady,false);assert(!w.s.teamReadyReceipt);assert.equal(load.transferred,false);}
 
    const expected={ "stock-renji-motion/actor.png":["renji",2], "fight-bgm/bleach.mp3":[null,9],"walk/ichigo.png":["ichigo",3]}[missing];
    if(expected)assert.deepEqual([load.error.job.id,load.completed],expected);
@@ -129,5 +149,9 @@ try{
  }
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  await p.getByRole("button",{name:"返回标题"}).click();await wait(w=>w.t?.generation>generation&&w.t.titleInput,"return title");
- console.log(JSON.stringify({fighters:plan.fighters,assists:plan.assists,map:plan.mapId,jobs:plan.jobs.length,loading:{phase:load.phase,completed:load.completed,receipts:load.receipts.map(r=>[r.id,r.cacheKey,r.parts]),bgm:load.events.filter(e=>e.type==="team-bgm-track").map(e=>[e.id,e.frames]),error:load.error},blocked,media:w.media,battleReady:plan.battleReady,order:w.s.teamOrder?.order,orderReady:w.s.teamOrder?.readyAt??null,orderGate:w.s.teamOrderEvents?.find(e=>e.type==="team-order-resource-boundary")??null,returned:true}));
+ if(orderMode&&!missing){
+   const disposed=await p.evaluate(async()=>!(await import("./core/stock-team-loading.mjs")).isStockTeamReadyReceipt(window.oldTeamMediaProof));
+   assert(disposed);
+ }
+ console.log(JSON.stringify({fighters:plan.fighters,assists:plan.assists,map:plan.mapId,jobs:plan.jobs.length,loading:{phase:load.phase,completed:load.completed,receipts:load.receipts.map(r=>[r.id,r.cacheKey,r.parts]),bgm:load.events.filter(e=>e.type==="team-bgm-track").map(e=>[e.id,e.frames]),error:load.error},blocked,media:w.media,battleReady:plan.battleReady,order:w.s.teamOrder?.order,orderReady:w.s.teamOrder?.readyAt??null,mediaReceipt:w.s.teamReadyReceipt?{cacheKeys:w.s.teamReadyReceipt.teams.map(t=>t.map(m=>m.cacheKey)),distinctPackInstances:w.s.teamReadyReceipt.distinctPackInstances}:null,orderGate:w.s.teamOrderEvents?.find(e=>e.type==="team-order-resource-boundary")??null,returned:true}));
 }finally{await browser.close();}

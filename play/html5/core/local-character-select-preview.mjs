@@ -19,7 +19,7 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
   let transfer=loading?.transfer.createStockSelectionLoadingTransfer(mode)??null;
   let mapBeforeConfirm=null,transferBeforeConfirm=null,mapLoadFailed=false;
   let loadingState=null, loadingFrame=1, transferRows=[], transferSignature="";
-  let executor=null, resourceBoundary=null,arcadeResources=null,teamPlan=null,teamLoading=null,teamLoadingFrame=1,teamLoadingPhase=null,teamOrder=null,teamOrderEvents=[];
+  let executor=null, resourceBoundary=null,arcadeResources=null,teamPlan=null,teamLoading=null,teamLoadingFrame=1,teamLoadingPhase=null,teamOrder=null,teamOrderEvents=[],teamResources=null,teamClaimAttempted=false;
   let rematchTransfer=null,rematchRows=[],rematchKey="",rematchReceipts=null;
   let trainingTransfer=null,trainingResources=null,trainingReceipts=null;
   const currentAssist=()=>stage==="assist"?assist:null;
@@ -150,6 +150,12 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
           teamOrderEvents=[...teamOrderEvents,...teamOrder.events].slice(-128);
           for(const event of teamOrder.events)if(event.soundId)audio.playDetachedCue(event.soundId);
           team.onOrder?.(teamOrder,snapshot);
+        }
+        if(teamOrder.readyAt!==null&&!teamClaimAttempted){
+          teamClaimAttempted=true;
+          teamResources=teamLoading.takeReady(teamOrder);
+          if(teamResources)team.onMediaReady?.(teamResources.receipt);
+          else team.onMediaRejected?.();
         }
       }
       return;
@@ -353,7 +359,7 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
   const generation=publishStockEvidenceGeneration(window,"bvnCharacterSelectEvidence",()=>Object.freeze({
     ...([12,40].includes(mode)?{generation}:{}),verified:true,mode,stage:teamLoading?"team-loading":stage,phase:teamLoading?.snapshot().phase??loadingState?.phase??board.phase,inputReady:inputReady(),
     ...(stage==="map"||stage==="loading"?{mapId:loadingState?.mapId??board.mapId,mapIndex:board.index,selectedMap:board.selected,
-      fighters:fighterChoices,assists:assistChoices,...(stage==="map"?{mapPaint:paint,...(teamPlan?{teamPlan,...(teamLoading?{teamLoading:teamLoading.snapshot(),teamOrder,...(teamOrder?{teamOrderEvents:Object.freeze([...teamOrderEvents])}:{})}:{})}:{})}:{loading:Object.freeze({
+      fighters:fighterChoices,assists:assistChoices,...(stage==="map"?{mapPaint:paint,...(teamPlan?{teamPlan,...(teamLoading?{teamLoading:teamLoading.snapshot(),teamOrder,...(teamOrder?{teamOrderEvents:Object.freeze([...teamOrderEvents])}:{}),...(teamResources?{teamReadyReceipt:teamResources.receipt}:{})}:{})}:{})}:{loading:Object.freeze({
         verified:paint?.verified===true,mode:loadingState.mode,phase:loadingState.phase,jobsDispatched:executor?.snapshot().dispatched??0,completed:loadingState.completed,
         total:loadingState.total,activeJob:loadingState.activeJob,message:loadingState.message,paint,boundary:resourceBoundary,
         panelY:loadingState.panelY,panelProgress:loadingState.panelProgress,
@@ -375,5 +381,5 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
   audio.start();
   document.addEventListener("visibilitychange",visibility,{signal});
   visibility();
-  return Object.freeze({dispose(){listeners.abort();input.teardown();loop.pause();executor?.dispose();arcadeResources?.dispose();trainingResources?.dispose();teamLoading?.dispose();audio.destroy();loading?.audio.destroy();}});
+  return Object.freeze({dispose(){listeners.abort();input.teardown();loop.pause();executor?.dispose();arcadeResources?.dispose();trainingResources?.dispose();teamResources?.dispose();teamLoading?.dispose();audio.destroy();loading?.audio.destroy();}});
 }

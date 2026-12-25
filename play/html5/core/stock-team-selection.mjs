@@ -2,19 +2,21 @@
 // not mean its fighters, battle host, selection order UI or swap are loaded.
 import {isStockMode12MapConfirmation,freezeStockTeamPair} from "./stock-map-select-state.mjs";
 import {isVerifiedOriginalAssistSelectionContents} from "./original-assist-selection-contents.mjs";
+import {isVerifiedOriginalSelectionContents} from "./original-selection-contents.mjs";
 import {isVerifiedOriginalLoadingCatalog} from "./original-loading-catalog.mjs";
 const own=new WeakSet(),f=Object.freeze;
 export const isOriginalTeamSelectionPlan=value=>own.has(value);
-export function createStockTeamSelectionPlan(confirmation,catalog,assistContents){
- if(!isStockMode12MapConfirmation(confirmation)||!isVerifiedOriginalLoadingCatalog(catalog)||!isVerifiedOriginalAssistSelectionContents(assistContents))return null;
+export function createStockTeamSelectionPlan(confirmation,catalog,assistContents,fighterContents){
+ if(!isStockMode12MapConfirmation(confirmation)||!isVerifiedOriginalLoadingCatalog(catalog)||!isVerifiedOriginalAssistSelectionContents(assistContents)||!isVerifiedOriginalSelectionContents(fighterContents))return null;
  const {fighters,assists,mapId}=confirmation;
  if(!fighters.every(team=>team.every(id=>Object.hasOwn(catalog.fighterModel,id)))||!Object.hasOwn(catalog.mapModel,mapId))return null;
  // LoadingState.build() uses p1.fighter1/2/3 then p2.fighter1/2/3;
  // duplicate opponents are distinct instances, cached under p1_id/p2_id.
  const jobs=[],tracks=[];
  for(let seat=1;seat<=2;seat++)for(const [index,id] of fighters[seat-1].entries()){
-  const d=catalog.fighterModel[id];
-  jobs.push(f({kind:"fighter",id,seat,index,cacheKey:"p"+seat+"_"+id,label:"正在加载角色："+d.name}));
+  const d=catalog.fighterModel[id],slot=fighterContents.grid.slots.find(slot=>slot.id===id&&!slot.random);
+  if(!slot||![0,1].includes(slot.comicType))return null;
+  jobs.push(f({kind:"fighter",id,seat,index,comicType:slot.comicType,cacheKey:"p"+seat+"_"+id,label:"正在加载角色："+d.name}));
   if(d.bgm)tracks.push(f({id,url:d.bgm,rate:d.bgmRate}));
  }
  for(let seat=1;seat<=2;seat++){

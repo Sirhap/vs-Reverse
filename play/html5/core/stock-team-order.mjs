@@ -14,7 +14,7 @@ function finish(state,events=[]){
 const rank=item=>item.index??10;
 const loaded=(loading,plan)=>isStockTeamLoadingSnapshot(loading,plan)&&loading.resourcesReady&&loading.receipts.length===plan.jobs.length&&
  loading.receipts.every(r=>isStockTeamLoadingReceipt(r,plan));
-export const isStockTeamOrderReady=(state,plan,loading)=>owned.has(state)&&state.plan===plan&&state.orderSelected&&state.readyAt!==null&&loaded(loading,plan);
+export const isStockTeamOrderReady=(state,plan,loading)=>owned.has(state)&&state.plan===plan&&state.orderSelected&&state.readyAt!==null&&loaded(loading,plan)&&state.loadingReceipts?.length===loading.receipts.length&&state.loadingReceipts.every((receipt,i)=>receipt===loading.receipts[i]);
 const clamp=x=>Math.max(0,Math.min(1,x));
 export function stockTeamOrderItemY(item,now){
  const progress=1-(1-clamp((now-item.moveAt)/200))**2;
@@ -22,7 +22,7 @@ export function stockTeamOrderItemY(item,now){
 }
 export function createStockTeamOrder(plan,{now=0,inputs={}}={}){
  if(!isOriginalTeamSelectionPlan(plan)||!Number.isFinite(now))throw TypeError("Original Mode12 plan required");
- return finish({plan,lastNow:now,activeSeat:1,order:null,finishedAt:null,callbackAt:null,readyAt:null,orderSelected:false,battleReady:false,
+ return finish({plan,lastNow:now,activeSeat:1,order:null,finishedAt:null,callbackAt:null,readyAt:null,loadingReceipts:null,orderSelected:false,battleReady:false,
   groups:plan.fighters.map((team,i)=>({seat:i+1,focus:0,finished:false,latch:latch(inputs),
    items:team.map((id,index)=>({id,index:null,trueY:index*100,fromY:index*100,moveAt:now}))}))});
 }
@@ -81,7 +81,7 @@ export function updateStockTeamOrder(previous,{now,animation=false,inputs={},poi
  const loadReady=loaded(loading,s.plan);
  const loadAt=loadReady?loading.events.find(e=>e.type==="team-loading-ready")?.at:null;
  if(s.order&&s.readyAt===null&&loadReady&&(loadAt>=s.finishedAt||now>=s.callbackAt)){
-  s.readyAt=now;events.push({type:"team-order-resource-boundary",order:s.order,loadAt,orderAt:s.finishedAt,callbackAt:s.callbackAt});
+  s.readyAt=now;s.loadingReceipts=freeze([...loading.receipts]);events.push({type:"team-order-resource-boundary",order:s.order,loadAt,orderAt:s.finishedAt,callbackAt:s.callbackAt});
  }
  return finish(s,events);
 }
