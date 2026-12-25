@@ -1,3 +1,4 @@
+import {isIchigoDownJHit} from "./stock-ichigo-down-j.mjs";
 import {isStockRukiaShikaiSuperBishaHit} from "./stock-rukia-shikai-super-bisha.mjs";
 import {isStockRukiaShikaiUpperBishaHit} from "./stock-rukia-shikai-upper-bisha.mjs";
 import {isStockRukiaShikaiGroundBishaHit} from "./stock-rukia-shikai-ground-bisha.mjs";
@@ -90,6 +91,10 @@ export function beginStockNarutoSuperBishaFly(target,contact){
 export function beginStockNarutoThrowFly(target,c){
   if(!isStockRukiaThrowHit(c,target)||c.hitVO.id!=="sh22"||consumed.has(c))return null;
   return startOrdinaryFly(target,c);
+}
+export function beginStockNarutoIchigoDownJFly(target,contact){
+ if(!isIchigoDownJHit(contact,target)||contact.kind!=="hit"||consumed.has(contact))return null;
+ return startOrdinaryFly(target,contact);
 }
 export function beginStockNarutoIchigoThrow2Fly(target,contact){
   if(!isIchigoThrow2Hit(contact,target)||consumed.has(contact))return null;

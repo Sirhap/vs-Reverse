@@ -1,3 +1,5 @@
+import {readIchigoDownJBody,resolveIchigoDownJHit,resolveIchigoDownJCounter} from "./stock-ichigo-down-j.mjs";
+import {beginStockNarutoIchigoDownJFly} from "./stock-naruto-ground-u-fly.mjs";
 import {readIchigoThirdJBody,resolveIchigoThirdJHit,beginIchigoThirdJHurt} from "./stock-ichigo-third-j.mjs";
 import {beginStockNarutoIchigoThrow2Fly} from "./stock-naruto-ground-u-fly.mjs";
 import {ichigoThrowBody,throwHeldBody,resolveIchigoThrowHit,beginIchigoThrowHeld} from "./stock-ichigo-throw.mjs";
@@ -27,6 +29,7 @@ function body(actor) {
     if((actor.active==="zhao3-hurt"||actor.active==="zhao3-fly")&&actor.frame>=777&&actor.frame<=789)
       return readIchigoNarutoJ1TargetBody(778);
     if (actor.active === "hurt"||actor.active==="shikamaru-bind") return readIchigoNarutoJ1TargetBody(actor.frame);
+    if (actor.active === "ichigo-down-j") return readIchigoDownJBody(actor.frame);
     if (actor.actionLabel === "砍3") return readIchigoThirdJBody(actor.frame);
     if (actor.actionLabel === "砍2") return readIchigoSecondJFrame(actor.frame)?.body ?? null;
     return readStockFirstJFrame(actor.id, actor.frame)?.body ??
@@ -50,7 +53,7 @@ function sourceActor(actor) {
     body: worldBody, heavy: 3, speedPlus: 0.5, isCross: actor.dashCrossProof===true&&actor.isCross===true, destroyed: false,
     isTouchSide: actor.isTouchSide === true, powerRate: 1, defenseRate: 1, flatDefense: 0, hpMax: actor.hpMax ?? 1000,
     hitGap, canBeHit: hitGap === 0 && actor.canBeHit !== false, defending: actor.active === "guard",
-    steel: false, hurtOverride: false, allowLoseHP: true };
+    steel: actor.active==="ichigo-down-j"&&actor.steelBody===true, hurtOverride: false, allowLoseHP: true };
 }
 
 // Direction+J may precede ordinary attack with a buffered catch. With both
@@ -144,7 +147,7 @@ function applySurvivingStrike(result, hit, attacker, trackQi) {
   return result;
 }
 
-export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowOrdinaryGroundKo = false, arcadeMission=null, konOwnerBuff = null,suppressContacts=false,trackQi=false,timeoutHpLocked=false,ichigoThirdJ=false }) {
+export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowOrdinaryGroundKo = false, arcadeMission=null, konOwnerBuff = null,suppressContacts=false,trackQi=false,timeoutHpLocked=false,ichigoThirdJ=false,ichigoDownJ=false }) {
   const result = { p1, p2, contacts: [] };
   if (!animation||suppressContacts) return result;
   const a = sourceActor(p1), b = sourceActor(p2);
@@ -164,6 +167,28 @@ export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowO
       result.freeze=24;result.contacts.push(hit);
     }
     if(reverse)applySurvivingStrike(result,reverse,b,trackQi);
+    return result;
+  }
+  if(mode===40&&ichigoDownJ&&a.active==="ichigo-down-j"&&!konOwnerBuff){
+    // Both intersections are sampled before either hit mutates its target.
+    const hit=resolveIchigoDownJHit(a,b),counter=resolveIchigoDownJCounter(b,a);
+    if(hit){
+      if(hit.kind==="hit"){
+        const fly=beginStockNarutoIchigoDownJFly(b,hit);
+        if(fly){result.p2={...p2,...fly.state,active:"ground-u-fly",groundUFly:fly.state,groundUFlyEvents:fly.receipt.events,defenseActive:false,isDefensing:false,defenseHiting:false};
+          result.freeze=24;result.contacts.push(hit);}
+      }else{
+        const guarded=applyGuardStrike(result,hit,a,trackQi);
+        result.p1=guarded.p1;result.p2=hit.kind==="break"?{...guarded.p2,downJGuardBreak:true}:guarded.p2;result.freeze=hit.kind==="break"?30:24;result.contacts=guarded.contacts;
+      }
+    }
+    if(counter){
+      if(counter.kind==="steel"){
+        result.p1={...result.p1,hp:counter.hpAfter,energy:counter.energyAfter,energyMax:100,energyCooldown:24,energyOverLoad:counter.energyOverLoad,downJEnergyRecovery:true,hitGap:4,canBeHit:false,isAllowBeHit:false,vec2X:counter.hurtVelocity.x,damping2X:Math.abs(counter.hurtVelocity.x*.1)};
+        if(trackQi){result.p1=awardQi(result.p1,counter.targetQiDelta);result.p2=awardQi(result.p2,counter.ownerQiDelta);}
+        result.contacts.push(counter);result.freeze=Math.max(result.freeze??0,24);
+      }else{const freeze=result.freeze;applySurvivingStrike(result,counter,b,trackQi);result.freeze=Math.max(result.freeze,freeze??0);}
+    }
     return result;
   }
   if(mode===40&&ichigoThirdJ&&a.actionLabel==="砍3"&&!konOwnerBuff){

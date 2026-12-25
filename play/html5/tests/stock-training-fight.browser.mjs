@@ -41,6 +41,8 @@ const ichigoZero=process.env.BVN_ICHIGO_TRAINING_ZERO_J==="1"?await import("./he
 const narutoZero=process.env.BVN_NARUTO_TRAINING_ZERO_J==="1"?await import("./helpers/training-naruto-zero-j.mjs"):null;
 const narutoDirectional=process.env.BVN_NARUTO_TRAINING_DIRECTIONAL_J==="1"?await import("./helpers/training-naruto-directional-j.mjs"):null;
 const thirdJProof=process.env.BVN_ICHIGO_J3==="1"||process.env.BVN_ICHIGO_J3_MISSING==="1"?await import("./helpers/verify-training-ichigo-third-j.mjs"):null;
+const downJProof=process.env.BVN_ICHIGO_DOWN_J==="1"||process.env.BVN_ICHIGO_DOWN_J_MISSING==="1"||process.env.BVN_ICHIGO_DOWN_J_GUARD==="1"||process.env.BVN_ICHIGO_DOWN_J_CHAIN==="1"?await import("./helpers/verify-training-ichigo-down-j.mjs"):null;
+const missingDownJ=process.env.BVN_ICHIGO_DOWN_J_MISSING==="1";
 const missingJ3=process.env.BVN_ICHIGO_J3_MISSING==="1";
 const chainProof=process.env.BVN_ICHIGO_CHAIN==="1"?await import("./helpers/verify-training-ichigo-chain.mjs"):null;
 const viewport=process.env.BVN_MOB_PORTRAIT==="1"?{width:390,height:844}:{width:844,height:390};
@@ -56,6 +58,7 @@ try{
     if(missingThrow&&u.pathname.endsWith("/stock-ichigo-throw/ichigo.png")){rejectedThrow++;return r.abort();}
     if(badNarutoDash&&u.pathname.endsWith("/stock-air-dash-fx/air.png")){rejectedAir++;return r.abort();}
     if(badNarutoAir&&u.pathname.endsWith("/stock-rukia-shikai-jump/air.png")){rejectedAir++;return r.abort();}
+    if(missingDownJ&&u.pathname.endsWith("/stock-ichigo-down-j/actor.png"))return r.abort();
     if(missingJ3&&u.pathname.endsWith("/stock-ichigo-third-j/actor.png"))return r.abort();
     if(missingIchigoU&&u.pathname.endsWith("/stock-ichigo-ground-u/projectile.png")){rejectedU++;return r.abort();}
     return u.origin===url.origin?r.continue():r.abort();
@@ -63,6 +66,7 @@ try{
   const p=await c.newPage(), errors=[];
   if(quality)await qualityProof.observeQuality(p);
   if(cityRoute)await p.addInitScript(cityProof.observeCityPaint);
+  if(downJProof)await p.addInitScript(downJProof.observeIchigoDownJ);
   if(thirdJProof)await p.addInitScript(thirdJProof.observeIchigoThirdJ);
   if(chainProof)await p.addInitScript(chainProof.observeIchigoChain);
   if(narutoDash)await p.addInitScript(narutoDash.observeNarutoAirDash);
@@ -366,6 +370,8 @@ try{
     assert(defaultEntry);await narutoZero.verifyTrainingNarutoZeroJ({p});assert.deepEqual(errors,[]);
   }else if(narutoDirectional){
     assert(defaultEntry);await narutoDirectional.verifyTrainingNarutoDirectionalJ({p,waitFight,born});assert.deepEqual(errors,[]);
+  }else if(downJProof){
+    assert(defaultEntry);await downJProof.verifyTrainingIchigoDownJ({p,cdp,waitFight,born,missing:missingDownJ,extra:process.env.BVN_ICHIGO_DOWN_J_GUARD==="1",chain:process.env.BVN_ICHIGO_DOWN_J_CHAIN==="1"});assert.deepEqual(errors,[]);
   }else if(thirdJProof){
     assert(defaultEntry);await thirdJProof.verifyTrainingIchigoThirdJ({p,cdp,waitFight,born,missing:missingJ3});assert.deepEqual(errors,[]);
   }else if(chainProof){

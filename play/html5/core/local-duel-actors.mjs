@@ -1,3 +1,4 @@
+import {enterIchigoDownJ,advanceIchigoDownJ} from "./stock-ichigo-down-j.mjs";
 import {enterIchigoThirdJ,stepIchigoThirdJ,stepIchigoThirdJHurt} from "./stock-ichigo-third-j.mjs";
 import {enterIchigoThrow,stepIchigoThrow,stepIchigoThrowHeld} from "./stock-ichigo-throw.mjs";
 import {localStockCatchKnownFailed,ichigoTrainingCatchRelation} from "./local-duel-contact.mjs";
@@ -90,6 +91,9 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
     const moved = advanceStockWalkPosition(fixed,{speedPlus});
     const grounded = !moved.inAir;
     let now = { ...moved, grounded, attackEvent: null, swingFrame: null, throwCue:false };
+    if(actor.active==="ichigo-down-j"){
+      const next=advanceIchigoDownJ(now,{animation,speedPlus});return next.active==="move"?neutralActor(next,animation):next;
+    }
     if(actor.active==="ichigo-throw"){
       const next=stepIchigoThrow(now,animation);return next.active==="move"?neutralActor(next,animation):next;
     }
@@ -115,14 +119,16 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
     }
     if (actor.active === "hurt") {
       const hurtAge = actor.hurtAge + Number(animation);
-      if (hurtAge > actor.hurtHold) return neutralActor(now, animation);
+      if (hurtAge > actor.hurtHold) return neutralActor({...now,downJGuardBreak:false}, animation);
       const frame = (actor.id === "ichigo" ? 777 : 1033) + Math.min(hurtAge, 7);
       return { ...now, frame, hurtAge, actionState: 21, actionLabel: "被打",
-        vecX: decay(now.vecX, 0.1*speedPlus/.5), hitGap: Math.max(0, 4 - hurtAge),
+        vecX: decay(now.vecX, 0.1*speedPlus/.5), hitGap: Math.max(0, (actor.downJGuardBreak?10:4) - hurtAge),
         cachedBodyFrame: animation ? frame : now.cachedBodyFrame };
     }
 
     if (actor.active === "attack") {
+      const down=enterIchigoDownJ(now,sample,{enabled:context.actionEnabled!==false&&context.ichigoDownJ===true});
+      if(down)return advanceIchigoDownJ(down,{animation,speedPlus,entered:true});
       if(actor.id==="ichigo"&&(now.actionLabel==="砍3"||context.ichigoThirdJ===true)){
         const third=now.actionLabel==="砍3"?now:enterIchigoThirdJ(now,sample,{enabled:context.actionEnabled!==false&&context.ichigoThirdJ===true});
         if(third){
@@ -183,6 +189,10 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
       }
       trainingWalkU=!ichigoUBlocked&&(!directional||now.trainingCatchU==="failed"||now.trainingCatchU==="spent");
     }
+    if(free&&ichigoTraining){
+      const down=enterIchigoDownJ(now,sample,{enabled:context.actionEnabled!==false&&context.ichigoDownJ===true});
+      if(down)return advanceIchigoDownJ(down,{animation,speedPlus,entered:true});
+    }
     if(free&&!ichigoUBlocked&&accepted.includes("ichigo-ground-u")){
       const skill=enterLocalIchigoGroundU(now,sample,{...context,trainingWalkU});
       if(skill)return skill;
@@ -238,8 +248,12 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
       defenseHiting:false,defenseHold:0,guardAdvance:0,defenseDelay:0,recoveryDelay:0,defenseHit:null}:actor;
     return bakeMove(ichigoTraining?{...movementActor,trainingCatch:now.trainingCatch,trainingCatchU:now.trainingCatchU}:movementActor, next, animation);
   };
-  return (actor,opponent,sample,context)=>
-    stepIchigoGroundUGuardEnergy(actor,step(actor,opponent,sample,context),context.animation);
+  return (actor,opponent,sample,context)=>{
+    const next=stepIchigoGroundUGuardEnergy(actor,step(actor,opponent,sample,context),context.animation);
+    if(!context.animation||!actor.downJEnergyRecovery)return next;
+    const e=guard.stepStockGuardEnergyAnimation({...next,actionState:next.active==="move"?actor.actionState:next.actionState});
+    return {...e,actionState:next.actionState,downJEnergyRecovery:e.energyCooldown>0||e.energy<e.energyMax};
+  };
 }
 
 export function localStockDrawable(actor) {
@@ -269,7 +283,7 @@ export function applyLocalStockHurt(actor, hit) {
     defenseActive: false, isDefensing: false, defenseHiting: false, defenseHold: 0, defenseHit: null, canBeHit: true,
   } : {};
   return { ...actor, ...clearGuard, ...(actor.id==="ichigo"&&actor.slot==="p1"?{currentHurtDamage:appendStockHurtDamage(actor,hit)}:{}), hp: hit.hpAfter, actionState: 21, actionLabel: "被打", active: "hurt",
-    pose: "hurt", frame, childFrame:0, cachedBodyFrame: null, hurtAge: 0, hitGap: 4,
+    pose: "hurt", frame, childFrame:0, cachedBodyFrame: null, hurtAge: 0, hitGap: 4,steelBody:false,
     hurtHold: Math.max(4, Math.round(hit.hitVO.hurtTime / 1000 * 30) + 3),
     vecX: hit.hurtVelocity.x, vecY: hit.hurtVelocity.y };
 }
