@@ -30,7 +30,7 @@ export function isArcadeNarutoPlayerJump(a,m){const j=a?.move?.jumpState;return 
 const seal=(a,m)=>{const s=f(a);owned.set(s,m);return s;};
 export function beginArcadeNarutoPlayer(mission,position,hp=1000){
  if(!isStockArcadeBleachFirstStage(mission)||position?.slot!=="p1"||!Number.isFinite(hp)||hp<=0)return null;
- return seal({...createLocalStockActor("naruto",position),actorSymbol:737,heavy:3,hp,hpMax:hp,qi:0,fzqi:100,attackRate:1,inAir:false,isFighter:true,isAlive:true,isAllowBeHit:true,canBeHit:true},mission);
+ return seal({...createLocalStockActor("naruto",position),actorSymbol:737,heavy:3,hp,hpMax:hp,qi:0,energyMax:100,energyCooldown:0,energyOverLoad:false,fzqi:100,attackRate:1,inAir:false,isFighter:true,isAlive:true,isAllowBeHit:true,canBeHit:true},mission);
 }
 export function readArcadeNarutoPlayerBody(a,mission){
  if(!source(a,mission)||a.cachedBodyFrame!==a.frame)return null;
@@ -47,8 +47,9 @@ export function stepArcadeNarutoPlayer(a,mission,opponent,input,context){
   const current=a.active==="naruto-u"?a.frame:401;
   if(a.active==="naruto-u"&&held&&current>=411&&current<420&&((a.qi>=100&&input.super&&!input.up&&!input.down)||input.down&&input.skill))return f({boundary:"naruto-ground-u-followup",actor:a});
   const n=current+Number(context.animation),fire=context.animation&&n===408;
-  if(n===426){const p=createLocalStockActor("naruto",moved);return f({boundary:null,actor:seal({...a,...p,hp:a.hp,qi:a.qi,fzqi:a.fzqi,energy:a.energy,energyMax:a.energyMax,uBody:null,uCue:false},mission)});}
-  const q=narutoUAction(u,{...moved,qi:Math.min(300,a.qi+Number(context.animation&&n===402)*5),uBody:u.body,uCue:context.animation&&n===406},n);
+  if(n===426){const p=createLocalStockActor("naruto",moved),idle={...a,...p,hp:a.hp,qi:a.qi,fzqi:a.fzqi,energy:a.energy,energyMax:a.energyMax,uBody:null,uCue:false};return f({boundary:null,actor:seal(context.animation?stepStockGuardEnergyAnimation(idle):idle,mission)});}
+  const spent=context.animation?stepStockGuardEnergyAnimation({...moved,actionState:current>=420?40:11}):moved;
+  const q=narutoUAction(u,{...spent,qi:Math.min(300,a.qi+Number(context.animation&&n===402)*5),uBody:u.body,uCue:context.animation&&n===406},n);
   return f({boundary:null,actor:seal(q,mission),shot:fire?spawnNarutoGroundShot(u,q):null});
  }
  // Existing action controller cannot attest directional catches against these

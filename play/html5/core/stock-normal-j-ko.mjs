@@ -167,7 +167,7 @@ export function beginArcadeBleachGroundKo({mission,entry,resources,receipts,hit,
   if(!isStockArcadeBleachFirstStage(mission)||!isMatchingForestEnrollment(mission,entry,resources,receipts)||autoEndRoundAble!==true||endLocked!==false||isTimerOver!==false||!hit||hit.hpAfter!==0||victim?.hp!==hit.hpBefore||victim.alive!==true||!(victim.hp>0)||hit.hitVO?.hurtType!==0||hit.hitVO.hity!==0||![1,2,4].includes(hit.hitVO.hitType)||hit.hitVO.power<victim.hp)return null;
   const stage=resources.map.stage,roles=[attacker,victim];
   if(!roles.every(a=>a?.grounded===true&&a.inAir===false&&a.isTouchBottom===true&&!a.isTouchSide&&a.y===stage.playerBottom&&a.x>stage.left&&a.x<stage.right&&(a.id==="naruto"?a.actorSymbol===737&&a.heavy===3:a.id===entry.id&&candidateFighters[a.id]?.actorSymbol===a.actorSymbol&&candidateFighters[a.id]?.heavy===a.heavy)))return null;
-  const seat=attacker.id==="naruto"?1:2;if(hit.hitVO.hitType!==(seat===1?2:({uryuu:4,chad:2,ichigo_zero:1})[entry.id])||attacker.slot===victim.slot||attacker.slot!==(seat===1?"p1":"p2"))return null;
+  const seat=attacker.id==="naruto"?1:2;if(hit.hitVO.hitType!==(seat===1?(hit.detached===true&&hit.frame===408&&hit.hitVO.id==="zh1"?1:2):({uryuu:4,chad:2,ichigo_zero:1})[entry.id])||attacker.slot===victim.slot||attacker.slot!==(seat===1?"p1":"p2"))return null;
   const args={mission,entry,resources,receipts,attacker,victim};
   if(!(seat===1?claimBleachNarutoFatal(hit,args):claimArcadeNarutoFatal(hit,args)))return null;
   return makeGroundDeath(20,{fighterId:attacker.id,seat},{fighterId:victim.id,seat:3-seat},hit.hitVO,{x:seat===1?hit.pushX:hit.hurtVelocity.x,y:0},candidateFighters[victim.id]??fighters.naruto,{mission,candidateEntry:entry,forestStage:stage});

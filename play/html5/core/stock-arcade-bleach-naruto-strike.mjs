@@ -44,7 +44,7 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
   if(!valid(target)||!isArcadeNarutoPlayer(attacker,mission)||target.alive!==true||!target.canBeHit||target.hitGap!==0||!floor(target)||target.isTouchSide)return null;
   const pack=resources.p1.narutoGroundU,r=sampleNarutoGroundShot(pack,shot,body(target));if(!r)return null;
   const vo=pack.hitVO,hit=f({attacker:"naruto",target:entry.id,frame:408,hitVO:vo,power:vo.power,hpBefore:target.hp,hpAfter:Math.max(0,target.hp-vo.power),hitRect:r.contact,pushX:vo.hitx*shot.facing,hurtTime:vo.hurtTime,detached:true});
-  hits.set(hit,{attacker:shot,target});return {hit,shot:r.updated};
+  hits.set(hit,{attacker:shot,target});if(hit.hpAfter===0)terminal.set(hit,{mission,entry,resources,receipts,attacker,victim:target});return {hit,shot:r.updated};
  }
  function beginHurt(hit,target){
   const authority=hits.get(hit);if(!valid(target)||authority?.target!==target||spent.has(authority.attacker)||!(hit.hpAfter>0))return null;
