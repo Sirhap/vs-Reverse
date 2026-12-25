@@ -1,0 +1,38 @@
+{
+  "schema": "bvn33-stock-rukia-air-j-audio/v1",
+  "source": {
+    "sha256": "2989b595111317dbbb08d9e7c587f9950f6d6a87be6988ca0ea6158fd39fcd0a",
+    "outerFrame": 2,
+    "actorId": 499
+  },
+  "startSounds": [
+    {
+      "file": "rukia-air-j-71.wav",
+      "actorFrame": 87,
+      "soundId": 71,
+      "rate": 44100,
+      "channels": 2,
+      "pcmFrames": 13824,
+      "sourcePCMFrames": 13824,
+      "swfSeekSamples": 0,
+      "startSoundOutPoint44": null,
+      "sourceMp3Sha256": "a225415fce5cbe64e8d968a65dfcdfec4ca765ffc0bfa4becc7203c89f4b587a",
+      "byteLength": 55340,
+      "sha256": "a275c19e6b681ba7b95298bb4a98575ae55eba11f3572c3316cc47174bc31706"
+    },
+    {
+      "file": "rukia-air-j-72.wav",
+      "actorFrame": 88,
+      "soundId": 72,
+      "rate": 44100,
+      "channels": 1,
+      "pcmFrames": 5286,
+      "sourcePCMFrames": 8064,
+      "swfSeekSamples": 0,
+      "startSoundOutPoint44": 5286,
+      "sourceMp3Sha256": "369de2228ca3bf2d5f1da9b046b106a1f4e994dd9a0e7f69eb4846995b720826",
+      "byteLength": 10616,
+      "sha256": "2db151cbc8adf2ed509b911a79e636543c6987622eafb93d85b5f64bb7d2657c"
+    }
+  ]
+}

@@ -19,7 +19,15 @@ sha, require = WALK["sha"], WALK["require"]
 
 def get_source(main):
     raw = main.read_bytes()
-    require(sha(raw) == ROOT["MAIN_SHA"], "unrecognized original main SWF")
+    digest = sha(raw)
+    if digest == SOURCE_SHA:
+        return raw
+    if digest == "ed421440f20cbe3761758ed301fafb8c6f9c5103484bfb1be8e6a85c6c8f5d14":
+        with zipfile.ZipFile(BytesIO(raw)) as original:
+            extracted = original.read("assets/fighter/rukia.swf")
+        require(sha(extracted) == SOURCE_SHA, "wrong original Rukia member")
+        return extracted
+    require(digest == ROOT["MAIN_SHA"], "unrecognized original main SWF or signed archive")
     with zipfile.ZipFile(BytesIO(raw[526923:526923 + 65699574])) as original:
         return original.read("assets/fighter/rukia.swf")
 
