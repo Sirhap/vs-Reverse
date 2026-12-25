@@ -7,7 +7,7 @@ assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash)
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
  const c=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:"block"}),p=await c.newPage();
- const battleMode=process.env.BVN_TEAM_BATTLE,fullSeries=["series","series-ko"].includes(battleMode),playerCombat=battleMode==="p1-combat",playerLastKo=battleMode==="p1-series-ko-last",playerSecondKo=battleMode==="p1-series-ko-second",playerSeries=playerLastKo||playerSecondKo||battleMode==="p1-series",playerLoss=playerCombat||playerSeries||battleMode==="p1-loss",drawMode=battleMode==="draw",playerChad=playerLoss||drawMode;
+ const battleMode=process.env.BVN_TEAM_BATTLE,fullSeries=["series","series-ko"].includes(battleMode),playerCombat=battleMode==="p1-combat",playerLastKo=battleMode==="p1-series-ko-last",playerSecondKo=battleMode==="p1-series-ko-second",playerSeries=playerLastKo||playerSecondKo||battleMode==="p1-series",playerLoss=playerCombat||playerSeries||battleMode==="p1-loss",drawMode=battleMode==="draw",konMode=battleMode==="kon",konMissingCompanion=battleMode==="kon-missing-companion",playerChad=playerLoss||drawMode;
  if(battleMode)await c.addInitScript(()=>{localStorage.setItem("bvn33-native-fight-time","30");localStorage.setItem("bvn33-native-fighter-life","0.5");});
  const errors=[],external=[];let blocked=0;const missing=process.env.BVN_TEAM_MISSING;p.on("pageerror",e=>errors.push(e.message));p.on("console",m=>{if(m.text().startsWith("Mode12"))console.error(m.text());});
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
@@ -55,19 +55,79 @@ try{
  w=await wait(w=>w.s?.teamPlan,"selection boundary");const plan=w.s.teamPlan;
  if(battleMode){
    const readFight=()=>p.evaluate(()=>{const b=window.bvnStockTeamBattleEvidence;if(!b)return null;
-     return {phase:b.phase,mode:b.mode,clock:b.clock,round:b.round,p1:{x:b.p1.x,hp:b.p1.hp,frame:b.p1.frame,active:b.p1.active,id:b.p1.id,qi:b.p1.qi,facing:b.p1.facing},p2:{x:b.p2.x,hp:b.p2.hp,frame:b.p2.frame,active:b.p2.active,id:b.p2.id,qi:b.p2.qi,facing:b.p2.facing},
-       events:b.events,rows:b.rows.filter(r=>r.contact),cpuSamples:b.cpuSamples,painted:b.painted,swap:b.swap,seriesExit:b.seriesExit,roster:b.roster,hud:b.hud,bgm:b.bgm,cpu:b.cpu,actual:b.actualBattleStarted};});
+     return {phase:b.phase,mode:b.mode,clock:b.clock,round:b.round,p1:{x:b.p1.x,hp:b.p1.hp,frame:b.p1.frame,active:b.p1.active,id:b.p1.id,qi:b.p1.qi,fzqi:b.p1.fzqi,facing:b.p1.facing},p2:{x:b.p2.x,hp:b.p2.hp,frame:b.p2.frame,active:b.p2.active,id:b.p2.id,qi:b.p2.qi,facing:b.p2.facing},
+       events:b.events,rows:b.rows.filter(r=>r.contact),cpuSamples:b.cpuSamples,painted:b.painted,kon:b.kon,konPainted:b.konPainted,mapVisible:b.mapVisible,swap:b.swap,seriesExit:b.seriesExit,roster:b.roster,hud:b.hud,bgm:b.bgm,cpu:b.cpu,actual:b.actualBattleStarted};});
    const panel=async(id,seat)=>{const current=await read(),row=current.s.paint.panels.find(r=>r.role==="fighter"&&r.seat===seat&&r.id===id);assert(row);await tap(row.x+125,row.y+35);await p.clock.runFor(250);};
    await wait(w=>w.s?.teamOrder?.activeSeat===1&&w.s.inputReady,"P1 ordinary team first slot");
    await panel("ichigo",1);await panel(playerChad?"chad":"rukia",1);
    await wait(w=>w.s?.teamOrder?.activeSeat===2,"P2 ordinary team first slot");
    await panel("naruto",2);await panel(fullSeries?"chad":"sasuke",2);
    async function fightWait(fn,label,max=1200){for(let i=0;i<max;i++){const b=await readFight();if(errors.length)throw Error(errors.join(";"));if(fn(b))return b;await p.clock.runFor(33);await sleep(2);}throw Error(label+" "+JSON.stringify({fight:await readFight(),select:await p.evaluate(()=>({notice:document.querySelector("#asset-status")?.textContent,order:window.bvnCharacterSelectEvidence?.teamOrder?.order,plan:window.bvnCharacterSelectEvidence?.teamPlan?.fighters,receipt:window.bvnCharacterSelectEvidence?.teamReadyReceipt?.teams?.map(t=>t.map(m=>m.id)),loading:window.bvnCharacterSelectEvidence?.teamLoading?.phase,teamStage:window.bvnCharacterSelectEvidence?.stage}))}));}
+   if(konMissingCompanion){
+     w=await wait(w=>blocked>0&&w.notice?.includes("首发声音或画面素材未通过校验"),"missing companion stops real team host");
+     assert.equal(await readFight(),null);assert(w.s.teamReadyReceipt);assert(!w.battle);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+     await p.getByRole("button",{name:"返回标题"}).click();await wait(w=>w.t?.generation>generation&&w.t.titleInput,"return title");
+     console.log(JSON.stringify({blocked,missing,readyMedia:true,battleStarted:false,returned:true}));
+   }else{
    let b=await fightWait(b=>b?.phase==="active","actual Mode12 world");
    assert.equal(b.mode,12);assert.equal(b.round,1);assert.equal(b.p1.id,"ichigo");assert.equal(b.p2.id,"naruto");assert.equal(b.p1.hp,500);assert.equal(b.p2.hp,500);assert(b.actual&&b.painted>0);
    assert(b.hud.gauges?.verified);assert.deepEqual(b.hud.gauges.actorKeys,["p1_ichigo","p2_naruto"]);
    const pulse=async(code,ms)=>{await p.keyboard.down(code);await p.clock.runFor(ms);await p.keyboard.up(code);await p.clock.runFor(25);};
-   if(drawMode){
+   if(konMode){
+     assert.equal(b.kon.fzqi,100);assert.equal(b.p1.fzqi,100);assert.equal(b.hud.assist.id,"kon");assert.equal(b.hud.assist.fzqi,100);
+     const allContacts=[];
+     const collect=b=>{for(const row of b.rows)if(!allContacts.some(c=>c.tick===row.tick&&c.contact.attacker===row.contact.attacker))allContacts.push(row);};
+     for(let i=0;i<50&&!b.kon?.visible;i++){
+       const d=b.p2.x-b.p1.x;
+       if(Math.abs(d)>48)await pulse(d>0?"KeyD":"KeyA",Math.min(220,Math.max(50,(Math.abs(d)-40)*3)));
+       else if(b.p1.active==="move")await pulse("KeyO",100);
+       else await p.clock.runFor(100);
+       b=await readFight();collect(b);
+       if(i%10===0)console.error("Mode12 Kon approach",b.p1.x,b.p2.x,b.p1.active,b.kon?.fzqi,b.kon?.frame);
+     }
+     b=await fightWait(b=>b?.kon?.visible,"original team Kon summon");
+     const summon=b.events.find(e=>e.type==="team-kon-source"&&e.sourceType==="kon-summon");
+     assert(summon&&summon.ownerKey==="p1_ichigo"&&summon.fzqiBefore===100&&summon.fzqiAfter===0);
+     assert(b.p1.fzqi<10&&b.kon.fzqi===b.p1.fzqi&&b.kon.sourceAlive===false);
+     b=await fightWait(b=>b?.kon?.black&&b?.mapVisible===false,"original Kon F15 cinematic");collect(b);
+     const frozen=b.clock.displayTime;assert(b.hud.assist.fzqi<10&&!b.hud.assist.readyVisible);
+     if(process.env.BVN_TEAM_KON_CAPTURE)await p.locator("#duel").screenshot({path:process.env.BVN_TEAM_KON_CAPTURE});
+     b=await fightWait(b=>b?.events.some(e=>e.type==="team-kon-source"&&e.sourceType==="kon-scene-restore"),"original Kon F30 restore");collect(b);
+     assert.equal(b.clock.displayTime,frozen);assert.equal(b.mapVisible,true);
+     for(let i=0;i<100&&b.kon?.visible;i++){await p.clock.runFor(80);b=await readFight();collect(b);}
+     b=await fightWait(b=>b?.events.some(e=>e.type==="team-kon-source"&&e.sourceType==="kon-remove"),"original Kon F101 removal");collect(b);
+     const source=b.events.filter(e=>e.type==="team-kon-source");assert(source.some(e=>e.sourceType==="kon-cinematic-start"&&e.frame===15));
+     assert(source.some(e=>e.sourceType==="kon-scene-restore"&&e.frame===30));assert(source.some(e=>e.sourceType==="kon-owner-power"&&e.frame===69));
+     assert(source.some(e=>e.sourceType==="kon-remove"&&e.frame===101));assert(b.konPainted>0&&!b.kon.visible&&b.kon.buff?.attackRate===1.3&&!b.kon.buff.finished);
+     assert(allContacts.some(r=>r.contact.attacker==="kon"&&r.contact.hpBefore-r.contact.hpAfter===10&&[37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64].includes(r.contact.sourceFrame)),"no actual Kon ordinary contact");
+     console.error("Mode12 Kon buff",JSON.stringify({p1:b.p1,p2:b.p2,buff:b.kon.buff,contacts:allContacts.map(r=>[r.contact.attacker,r.contact.sourceFrame,r.contact.hpBefore,r.contact.hpAfter])}));
+     for(let i=0;i<45&&!allContacts.some(r=>r.contact.ownerAttackRate===1.3);i++){
+       const d=b.p2.x-b.p1.x;
+       if(Math.abs(d)>65)await pulse(d>0?"KeyD":"KeyA",Math.min(220,Math.max(50,(Math.abs(d)-50)*3)));
+       else await pulse("KeyJ",230);
+       b=await readFight();collect(b);if(i%4===0)console.error("Mode12 Kon boosted attempt",i,JSON.stringify({p1:b.p1,p2:b.p2,buff:b.kon?.buff,contacts:allContacts.map(r=>[r.contact.attacker,r.contact.sourceFrame,r.contact.hpBefore,r.contact.hpAfter,r.contact.ownerAttackRate??null])}));if(b.kon?.buff?.finished)break;
+     }
+     assert(allContacts.some(r=>r.contact.ownerAttackRate===1.3&&[52,65].includes(r.contact.rawDamage)&&r.contact.hpBefore-r.contact.hpAfter===r.contact.rawDamage),"no actual original boosted J: "+JSON.stringify(allContacts.map(r=>[r.contact.attacker,r.contact.sourceFrame,r.contact.rawDamage,r.contact.ownerAttackRate??null])));
+     b=await fightWait(b=>b?.kon?.buff?.finished===true,"original Kon buff expiry",900);collect(b);
+     assert.equal(b.kon.buff.remaining,0);assert.equal(b.kon.buff.attackRate,1);
+     const expiryMark=Math.max(0,...allContacts.map(r=>r.tick));
+     for(let i=0;i<50&&!allContacts.some(r=>r.tick>expiryMark&&r.contact.attacker==="p1"&&r.contact.rawDamage===40);i++){
+       const d=b.p2.x-b.p1.x;
+       if(Math.abs(d)>65)await pulse(d>0?"KeyD":"KeyA",Math.min(200,Math.max(50,(Math.abs(d)-50)*3)));
+       else await pulse("KeyJ",230);
+       b=await readFight();collect(b);
+     }
+     assert(allContacts.some(r=>r.tick>expiryMark&&r.contact.attacker==="p1"&&r.contact.rawDamage===40&&r.contact.ownerAttackRate===undefined&&r.contact.hpBefore-r.contact.hpAfter===40),"actual buff-expired ordinary J1 missing");
+     const audio=await p.evaluate(()=>window.teamSelectionMedia.samples);
+     assert([4130,35210,17952,13248].every(n=>audio.includes(n)));assert(audio.filter(n=>n===17952).length>=2);
+     const black=source.find(e=>e.sourceType==="kon-cinematic-start"),restore=source.find(e=>e.sourceType==="kon-scene-restore");
+     assert(restore.worldTick-black.worldTick<=1&&restore.clock===black.clock);
+     assert(source.some(e=>e.sourceType==="kon-source-sound"&&e.frame===37)&&source.some(e=>e.sourceType==="kon-source-sound"&&e.frame===62));
+     const evidence={konPainted:b.konPainted,kon:b.kon,source,contacts:allContacts.map(r=>({attacker:r.contact.attacker,frame:r.contact.sourceFrame,before:r.contact.hpBefore,after:r.contact.hpAfter,power:r.contact.ownerAttackRate??null})),clock:b.clock,audio};
+     await p.keyboard.press("Escape");await wait(w=>w.t?.generation>generation&&w.t.titleInput,"return title");
+     evidence.disposed=(await readFight()).events.some(e=>e.type==="team-resource-release"&&e.hadOwnership&&e.mediaReleased);assert(evidence.disposed);
+     assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log(JSON.stringify(evidence));
+   }else if(drawMode){
      const contacts=[],initialSelect=(await read()).s.generation;
      for(let i=0;i<125&&b.phase==="active";i++){
        const delta=b.p2.x-b.p1.x;
@@ -303,6 +363,7 @@ assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
    await p.keyboard.press("Escape");await wait(w=>w.t?.generation>generation&&w.t.titleInput,"return title");
    console.log(JSON.stringify(evidence));
  }
+ }
  }else{
 
  assert.deepEqual(plan.jobs.map(j=>j.id),["ichigo","rukia","renji","ichigo","sasuke","naruto","kon","garra","xianshi",null]);
@@ -388,7 +449,7 @@ assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
    assert(load.error);assert(!load.resourcesReady);assert(w.notice.includes("加载失败"));
    if(orderMode){assert(w.s.teamOrder.orderSelected);assert.equal(w.s.teamOrder.readyAt,null);assert.equal(w.s.teamOrder.battleReady,false);assert(!w.s.teamReadyReceipt);assert.equal(load.transferred,false);}
 
-   const expected={ "stock-renji-motion/actor.png":["renji",2], "fight-bgm/bleach.mp3":[null,9],"walk/ichigo.png":["ichigo",3]}[missing];
+   const expected={ "stock-renji-motion/actor.png":["renji",2], "fight-bgm/bleach.mp3":[null,9],"walk/ichigo.png":["ichigo",3],"kon-audio/kon-root-37.wav":["kon",6]}[missing];
    if(expected)assert.deepEqual([load.error.job.id,load.completed],expected);
    assert.equal(load.events.filter(e=>e.type==="team-load-job").length,load.completed+1);
  }else{

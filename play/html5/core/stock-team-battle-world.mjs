@@ -10,6 +10,7 @@ import {ownsBattleTimeout} from "./battle-clock.mjs";
 import {ownsStockTeamNormalJKo} from "./stock-normal-j-ko.mjs";
 import {stockLifeRates,resetStockFighterLife} from "./stock-fighter-life.mjs";
 import {createStockCpuLiveNeutral} from "./stock-cpu-live-neutral.mjs";
+import {createLocalStockKonRuntime} from "./local-stock-kon-runtime.mjs";
 import {createStockTeamPlayerCandidate} from "./stock-team-player-candidate.mjs";
 import {createStockTeamCandidateCpu,supportsStockTeamCandidateCpu} from "./stock-team-candidate-neutral.mjs";
 import {isTrainingCandidateEntry,createTrainingCandidateHooks} from "./stock-training-candidate-lane.mjs";
@@ -26,10 +27,13 @@ export const ownsStockTeamCombatOutcome=(receipt,battle)=>outcomeOwners.get(rece
 export const ownsStockTeamSeriesExit=(receipt,resources)=>exitOwners.get(receipt)===resources&&ownsStockTeamReadyReceipt(resources,resources.receipt);
 export const ownsStockTeamSwapReceipt=(receipt,resources)=>swapOwners.get(receipt)===resources&&ownsStockTeamReadyReceipt(resources,resources.receipt);
 const frame=a=>f({id:a.id,hp:a.hp,hpMax:a.hpMax??1000,qi:a.qi??0});
-export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Math.random}={}){
+export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Math.random,getSfxGain}={}){
  if(!supportsStockTeamFirstFight(resources)||![30,60,90,-1].includes(fightTime)||!stockLifeRates.includes(life))return null;
  const context={resources,roster:createStockTeamRosterProjection(resources.receipt),rng,cpu:createStockCpuLiveNeutral({rng}),playerHooks:null,active:true};
  const members=resources.teams.flat(),identity=new Map(members.map(m=>[m.cacheKey,Symbol(m.cacheKey)])),retired=new Set();
+ const konOwner=identity.get(resources.teams[0][0].cacheKey),konOpponent=identity.get(resources.teams[1][0].cacheKey);
+ const konPack=resources.assists[0].pack,konRuntime=createLocalStockKonRuntime(konPack.actor,konPack.audio,konPack.effects,
+   {power:true,buffPack:konPack.buff,getSfxGain,independent:true,disposePacks:false});
  const createActor=(id,pos)=>{
    const seat=pos.slot==="p1"?1:2,member=resources.teams[seat-1][context.roster.groups[seat-1].active];
    if(member.id!==id||retired.has(member.cacheKey))throw TypeError("Current team actor identity mismatch");
@@ -40,7 +44,10 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
  const seal=(state,phase,receipt=null,swap=null,seriesExit=null)=>{const s=f({battle:state,phase,roster:context.roster,receipt,swap,seriesExit,battleReady:phase==="active",mode:12});owned.set(s,context);return s;};
  let snapshot=seal(battle,"intro"),pending=null,closed=false;
  function live(){return !closed&&ownsStockTeamReadyReceipt(resources,resources.receipt);}
- function sample(keys,{starting=false}={}){
+ const canUseKon=()=>live()&&battle.p1.id==="ichigo"&&battle.p1.teamActorIdentity===konOwner&&battle.p2.id==="naruto"&&battle.p2.teamActorIdentity===konOpponent;
+ const kon=f({available:canUseKon,unlock:konRuntime.unlock,read:()=>canUseKon()?konRuntime.witness():null,
+   draw:g=>{if(canUseKon())konRuntime.draw(g);},mapVisible:()=>!canUseKon()||konRuntime.mapVisible()});
+ function sample(keys,{starting=false,animation=false}={}){
    if(!live()||pending||!["intro","active"].includes(snapshot.phase))return snapshot;
    const before=battle,playerCandidate=kind(memberAt(1)),entry=kind(memberAt(2)),second=Boolean(entry);
    const candidate=second?createTrainingCandidateHooks(entry,{teamResources:resources,teamMember:memberAt(2)}):null,
@@ -49,11 +56,19 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    // admitted for this candidate. Preserve that true boundary, not a fake AI.
    if(!starting&&(playerCandidate&&(!context.playerHooks||(before.p2.qi??0)>=100)||second&&(!supportsStockTeamCandidateCpu(entry)||(before.p2.qi??0)>=100)))
      return snapshot=seal(battle,"next-member-boundary",null,snapshot.swap);
-   const cpu=context.cpu.next({enabled:!starting,round:before.clock.snapshot().round});
-   battle=stepLocalDuel(battle,[keys??{},cpu],{starting,stepActor:hooks?.stepActor??pairHooks,
+   const cpu=context.cpu.next({enabled:!starting,round:before.clock.snapshot().round}),konAvailable=canUseKon();
+   const pauseWorld=konAvailable&&konRuntime.beforeWorld({animation},before);
+   battle=stepLocalDuel(battle,[keys??{},cpu],{starting,pauseWorld,beforeContacts:konAvailable?(p,c)=>konRuntime.beforeContacts(p,c,keys??{},before.p1):null,stepActor:hooks?.stepActor??pairHooks,
      pushBodies:hooks?.pushBodies??pushLocalStockBodies,
      resolveContacts:hooks?.resolveContacts??((a,b,c)=>resolveLocalStockContacts(a,b,{...c,teamResources:resources})),
      trackQi:true,allowOrdinaryGroundKo:!second||["chad","sasuke"].includes(entry?.id)});
+   if(konAvailable){
+     battle=konRuntime.afterWorld(before,battle,keys??{},!starting,cpu);
+     const fzqi=konRuntime.witness().fzqi;
+     if(battle.p1.fzqi!==fzqi)battle={...battle,p1:{...battle.p1,fzqi}};
+   }else if(battle.tick>before.tick&&battle.animation){
+     for(const slot of ["p1","p2"])if((battle[slot].fzqi??100)<100)battle={...battle,[slot]:{...battle[slot],fzqi:Math.min(100,battle[slot].fzqi+.2)}};
+   }
    context.cpu.afterWorld(battle,before,!starting);
    if(context.playerHooks?.lethalBoundary())return snapshot=seal(battle,"player-lethal-boundary",null,snapshot.swap);
    if(battle.phase==="time-over"||battle.phase==="ko-result"){
@@ -90,6 +105,14 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
       exitOwners.set(final,resources);
       return snapshot=seal(old,"return-select",null,null,final);
    }
+   // Source Kon only admitted for the original first actor pair. A live
+   // summon/buff may still animate during settlement; do not silently carry or
+   // drop it into unverified candidate combat.
+   if(canUseKon()){
+     const assist=konRuntime.witness();
+     if(assist.visible||assist.buff&&!assist.buff.finished)return snapshot=seal(old,"assist-settlement-boundary",null,f(baseSwap));
+     konRuntime.clearActor();
+   }
    // Keep the old signed battle and cache membership visible if its actual next
    // actor cannot be built. The source rule alone must not claim a media swap.
    const playerSwap=targets[1].id==="naruto"&&["chad","renji"].includes(targets[0].id)&&isTrainingCandidateEntry(kind(targets[0]));
@@ -121,6 +144,6 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    context.cpu=context.playerHooks?.cpu??createStockTeamCandidateCpu(kind(memberAt(2)),{rng})??createStockCpuLiveNeutral({rng});
    return snapshot=seal(battle,"intro",null,swap);
  }
- return f({snapshot:()=>snapshot,sample,applySettlement,dispose(){closed=true;context.active=false;if(pending)outcomeOwners.delete(pending);},
-   playerCandidateReady:()=>Boolean(context.playerHooks),cpuEvidence:()=>context.cpu.read(),resources,ownsSnapshot:s=>owned.get(s)===context});
+ return f({snapshot:()=>snapshot,sample,applySettlement,dispose(){if(closed)return;closed=true;context.active=false;konRuntime.destroy();if(pending)outcomeOwners.delete(pending);},
+   kon,playerCandidateReady:()=>Boolean(context.playerHooks),cpuEvidence:()=>context.cpu.read(),resources,ownsSnapshot:s=>owned.get(s)===context});
 }

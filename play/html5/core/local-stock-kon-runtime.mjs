@@ -25,7 +25,7 @@ function staysOnLeftRoof(owner,summon){
 }
 
 /** Private first-form P1 Kon trial, not permanent assist selection/rematch. */
-export function createLocalStockKonRuntime(actorPack,audioPack,effectPack=null,{guard=false,power=false,buffPack=null,getSfxGain,leftRoof=false,independent=false}={}){
+export function createLocalStockKonRuntime(actorPack,audioPack,effectPack=null,{guard=false,power=false,buffPack=null,getSfxGain,leftRoof=false,independent=false,disposePacks=true}={}){
   if(!isVerifiedOriginalKonActor(actorPack)||!isVerifiedOriginalKonAudio(audioPack))
     throw new TypeError("Original Kon resources must be admitted together");
   if(effectPack&&!isVerifiedOriginalKonEffects(effectPack))throw new TypeError("Original Kon effect pack required");
@@ -161,6 +161,6 @@ export function createLocalStockKonRuntime(actorPack,audioPack,effectPack=null,{
       powerEffects:Object.freeze(ownerEffects.map(e=>Object.freeze({kind:e.kind,age:e.age,x:e.x,y:e.y}))),
       events:Object.freeze([...events])}),
     clearActor(){kon=null;roofHurt=null;events=[];lastHit=null;effects=[];},
-    destroy(){audio.destroy();actorPack.dispose();effectPack?.dispose?.();buffPack?.dispose?.();},
+    destroy(){audio.destroy();if(disposePacks){actorPack.dispose();effectPack?.dispose?.();buffPack?.dispose?.();}},
   });
 }
