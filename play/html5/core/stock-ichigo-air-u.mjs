@@ -44,7 +44,7 @@ export function advanceIchigoAirUProjectile(p,{animation=false,stage,speedPlus=.
 const hits=new WeakMap(),hitStages=new WeakMap();export const isIchigoAirUHit=(h,v)=>hits.has(h)&&(v===undefined||hits.get(h)===v);
 export const ichigoAirUHitStage=(h,v)=>isIchigoAirUHit(h,v)?hitStages.get(h):undefined;
 export function resolveIchigoAirUProjectile(p,v,owner,{animation=false,stage=XIANSHI_STAGE}={}){
- if(stage!==XIANSHI_STAGE&&!["senlin","muyecun"].includes(stage?.id))return null;
+ if(stage!==XIANSHI_STAGE&&!["senlin","muyecun","liuhunjie"].includes(stage?.id))return null;
  if(!isIchigoAirUProjectile(p)||p.phase!=="flight"||!animation||owner?.id!=="ichigo"||owner.slot!=="p1")return null;
  const local=readIchigoProjectileTargetBody(v);if(!local)return null;const hitRect=stockSecondJIntersection(stockSecondJWorldRect(STOCK_ICHIGO_AIR_U_PROJECTILE.rect,p),stockSecondJWorldRect(local,v));if(!hitRect)return null;
  const base={id:"tz",hitType:5,hitVO:vo,attacker:"p1",target:"p2",sourceAction:"air-u",sourceFrame:p.frame,sourceActorFrame:owner.frame,projectileId:p.id,rawDamage:80,hitRect,hitCenter:F({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),hpBefore:v.hp,

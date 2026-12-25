@@ -85,7 +85,7 @@ export const hasTrainingIchigoGroundU=resources=>isVerifiedStockBattleResources(
   isVerifiedOriginalIchigoGroundUFloorMedia(resources.p1.ichigoGroundU.floor);
 export const hasTrainingIchigoThirdJ=r=>isVerifiedStockBattleResources(r)&&r.mode===40&&r.map.stage===XIANSHI_STAGE&&!trainingCandidate(r)&&
   isVerifiedOriginalSecondJPack(r.p1?.chain)&&!r.sai&&!r.tenten&&!r.shikamaru&&!r.suigetsu&&!r.itachi&&!r.tsunate&&!r.obito&&!r.orihime&&!r.uryuu&&!r.yachiru&&!r.kenpachi&&!r.jiraiya&&!r.soifon&&!r.rangiku&&!r.yamamoto&&!r.padipata&&!r.temari&&!r.yoruichi&&!r.halibel&&!r.hinata&&!r.ino&&!r.stake&&!r.yin&&!r.grimmjow;
-export const hasTrainingIchigoAirActions=r=>hasTrainingIchigoThirdJ(r)||hasTrainingIchigoGroundU(r)&&(isVerifiedOriginalMode40SenlinPack(r.map)||isVerifiedOriginalMode40MuyecunPack(r.map))&&isVerifiedOriginalSecondJPack(r.p1?.chain);
+export const hasTrainingIchigoAirActions=r=>hasTrainingIchigoThirdJ(r)||hasTrainingIchigoGroundU(r)&&(isVerifiedOriginalMode40SenlinPack(r.map)||isVerifiedOriginalMode40MuyecunPack(r.map)||isVerifiedOriginalMode40LiuhunjiePack(r.map))&&isVerifiedOriginalSecondJPack(r.p1?.chain);
 export const hasTrainingIchigoThrow=r=>isVerifiedStockBattleResources(r)&&r.mode===40&&r.map.stage===XIANSHI_STAGE&&!r.sai&&!r.tenten&&!r.shikamaru&&!r.suigetsu&&!r.itachi&&!r.tsunate&&!r.obito&&!r.orihime&&!r.uryuu&&!r.yachiru&&!r.kenpachi&&!r.jiraiya&&!r.soifon&&!r.rangiku&&!r.yamamoto&&!r.padipata&&!r.temari&&!r.yoruichi&&!r.halibel&&!r.hinata&&!r.ino&&!r.stake&&!r.yin&&!r.grimmjow&&!trainingCandidate(r)&&isOriginalStockIchigoThrow(r.p1.ichigoThrow);
 export const hasTrainingIchigoThrow2=r=>hasTrainingIchigoThrow(r)&&hasTrainingIchigoGroundU(r)&&isOriginalStockIchigoThrow2(r.p1.ichigoThrow2);
 const dashCapabilities=freeze({
