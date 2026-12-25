@@ -7,7 +7,7 @@ import {readArcadeCandidateNeutralGrant,readArcadeBleachFirstNeutralGrant,readAr
 import {traceStockLevel6Neutral} from "./stock-level6-neutral.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {intersectStockBodies} from "./stock-body-push.mjs";
-const f=Object.freeze,idle=f({left:false,right:false,attack:false}),roles=f(["sasuke","chad","sakura","lee","neji","kakashi","renji","ichigo_zero","gaara","temari","killerbee","sasuke_xz","karin","juggo","itachi","naruto_xianren","jiraiya","orochimaru","pain","konan","madara","ichigo_wanjie","byakuya","kenpachi","ikkaku","toushirou","toushirou_wanjie","byakuya_wanjie","mayuri","ulquiorra","yin","aizen","didala","grimmjow","soifon","ichigo_neixu","ichigo_xuhua_half","kenshin","kakashi_sw","naruto_yw","sasuke_zy","obito","orihime"]);
+const f=Object.freeze,idle=f({left:false,right:false,attack:false}),roles=f(["sasuke","chad","sakura","lee","neji","kakashi","renji","ichigo_zero","gaara","temari","killerbee","sasuke_xz","karin","juggo","itachi","naruto_xianren","jiraiya","orochimaru","pain","konan","madara","ichigo_wanjie","byakuya","kenpachi","ikkaku","toushirou","toushirou_wanjie","byakuya_wanjie","mayuri","ulquiorra","yin","aizen","didala","grimmjow","soifon","ichigo_neixu","ichigo_xuhua_half","kenshin","kakashi_sw","naruto_yw","sasuke_zy","obito","orihime","uryuu"]);
 const keys=f(["attack","skill1","skill2","zhao1","zhao2","zhao3"]);
 const grant=(id,key)=>readArcadeCandidateNeutralGrant(id,key)??readArcadeBleachFirstNeutralGrant(id,key)??readArcadeBleachSecondNeutralGrant(id,key)??readArcadeBleachThirdNeutralGrant(id,key)??readArcadeBleachFourthNeutralGrant(id,key)??readArcadeBleachSixthNeutralGrant(id,key)??readArcadeBleachSeventhNeutralGrant(id,key)??readArcadeBleachEighthNeutralGrant(id,key)??readArcadeForestNeutralGrant(id,key)??readArcadeRooftopNeutralGrant(id,key)??readArcadeWaterfallNeutralGrant(id,key)??readArcadeUchihaNeutralGrant(id,key)??readArcadeHotSpringsNeutralGrant(id,key)??readArcadeFiveKageNeutralGrant(id,key)??readArcadeMadaraNeutralGrant(id,key)??readStockTeamExtraNeutralGrant(id,key);
 const place=(rect,a)=>rect&&({x:(a.renderX??a.x)+(a.facing===1?rect.x:-rect.x-rect.width),y:(a.renderY??a.y)+rect.y,width:rect.width,height:rect.height});
@@ -37,7 +37,12 @@ export function createStockTeamCandidateCpu(entry,{rng=Math.random}={}){
    const breaksDefense=Object.fromEntries(keys.map(k=>[k,ranges[k].breaks]));
    const result=traceStockLevel6Neutral({cpu:snapshot(b),target:snapshot(a),moveFrame,rng,
      fixture:{level:6,otherTargets:0,defenseWasHeld:false,targetCanBeHit:true,exactAuthoredGeometry:true,inRange,breaksDefense}});
-   commands=result?.commands??idle;if(result)moveFrame=result.nextMoveFrame;
+   commands=result?.commands??idle;
+   // A detached-arrow J can be granted while the pursuer is still outside
+   // the 40px keep range. FighterMcCtrler dispatches the granted J before
+   // directional movement; do not make that source attack a rejected walk.
+   if(entry.id==="uryuu"&&commands.attack)commands=f({...commands,left:false,right:false});
+   if(result)moveFrame=result.nextMoveFrame;
    phase=result?.boundary?"unsupported-decision":result?"neutral":"waiting";
    lastDecision=result?f({type:"source-level6-candidate-neutral",id:b.id,tick:state.outerTick,
      moves:result.nextMoveFrame,inAttackRange:inRange.attack,draws:result.draws,boundary:result.boundary,commands}):null;

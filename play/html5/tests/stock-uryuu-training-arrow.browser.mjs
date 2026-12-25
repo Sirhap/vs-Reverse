@@ -40,9 +40,22 @@ try{
   const preserved=interrupted.p2.uryuuArrows.length===1&&interrupted.p2.pose==="hurt";
   interrupted=lane.advanceUryuuTrainingArrows(entry,{...interrupted,contacts:[],freeze:0},{animation:false,stage},{sourceOwner:pre});
   const noDuplicate=interrupted.p2.uryuuArrows.length===1;
+  // At the real authored projectile intersection, only the signed team
+  // caller may report an unsupported lethal boundary. Do not fake a KO,
+  // decrement HP, add Qi, consume the shot or settle an unverified death.
+  const lethalTrial=(mode,teamBoundary)=>{
+   let source=k.enterUryuuFirstJ(neutral,{attack:true},{alive:true,grounded:true}),b={p1:{...victim,hp:20},p2:neutral,contacts:[],freeze:0};
+   for(let n=1;n<=60;n++){
+    const animation=n%2===0;if(source.pose!=="idle")source=k.stepUryuuFirstJ(source,{animation});
+    b=lane.advanceUryuuTrainingArrows(entry,{...b,p2:{...b.p2,...source,candidateJ:source},contacts:[],freeze:0},{animation,stage,mode},{teamBoundary});
+    if(b.teamArrowLethalBoundary)break;
+   }
+   return {boundary:Boolean(b.teamArrowLethalBoundary),hp:b.p1.hp,qi:[b.p1.qi,b.p2.qi],contacts:b.contacts.length,freeze:b.freeze};
+  };
+  const lethal=[lethalTrial(12,true),lethalTrial(12,false),lethalTrial(40,true)];
   await new Promise(r=>setTimeout(r,150));media.dispose();
   arrowCombat.dispose();firstJ.dispose();narutoFx.dispose();
-  return {records,contact,draws,starts,preserved,noDuplicate};
+  return {records,contact,draws,starts,preserved,noDuplicate,lethal};
  });
  assert.equal(result.contact.length,1);const hit=result.contact[0];assert.equal(hit.hpBefore,1000);assert.equal(hit.hpAfter,980);assert.equal(hit.hurtVelocity.x,-4);assert.equal(hit.hitType,4);assert(hit.detachedArrow);
  const fired=result.records.find(r=>r.arrows.length);assert.equal(fired.j,149);assert.equal(fired.arrows[0][1],613);
@@ -50,9 +63,10 @@ try{
  assert.equal(hitRow.witness.effects[0].source,690);assert.equal(hitRow.witness.effects[0].rotation,90);assert.deepEqual(hitRow.witness.cues,[3]);
  assert(result.records.some(r=>r.arrows.some(a=>a[0]===8)));assert.equal(result.records.at(-1).arrows.length,0);assert.equal(result.records.at(-1).witness.effects.length,0);
  assert(result.draws.some(d=>d.image.join()==="512,22"&&d.matrix[0]<0));assert(result.draws.some(d=>d.image.join()==="59,185"&&d.blend==="lighter"&&Math.abs(d.matrix[1]-1)<1e-7));
+ assert.deepEqual(result.lethal,[{boundary:true,hp:20,qi:[0,0],contacts:0,freeze:0},{boundary:false,hp:20,qi:[0,0],contacts:0,freeze:0},{boundary:false,hp:20,qi:[0,0],contacts:0,freeze:0}]);
  assert.deepEqual(result.starts,[[22050,16128,1]]);assert(result.preserved&&result.noDuplicate);
  if(process.env.BVN_URYUU_ARROW_SCREENSHOT)await page.locator("canvas").screenshot({path:process.env.BVN_URYUU_ARROW_SCREENSHOT});
  const bad=await browser.newPage({serviceWorkers:"block"});await bad.route("**/stock-light-magic-hit-effects/light-magic-hit.png",r=>r.abort());await bad.goto(new URL("core/stock-uryuu-training-arrow.mjs",url).href);
  assert(await bad.evaluate(async()=>await(await import("./original-uryuu-arrow-combat.mjs")).loadOriginalUryuuArrowCombat()===null));await bad.close();
- console.log(JSON.stringify({fired,hitRow,hit,draws:result.draws,pcm:result.starts,removed:true,missingType4:true}));
+ console.log(JSON.stringify({fired,hitRow,hit,draws:result.draws,pcm:result.starts,removed:true,missingType4:true,lethal:result.lethal}));
 }finally{await browser.close();}

@@ -121,6 +121,8 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    // Source Kon only admitted for the original first actor pair. A live
    // summon/buff may still animate during settlement; do not silently carry or
    // drop it into unverified candidate combat.
+   // A live detached arrow has separate ownership; its cross-round source lifetime is not yet signed.
+   if(old.p2.id==="uryuu"&&old.p2.uryuuArrows?.length)return snapshot=seal(old,"projectile-settlement-boundary",null,f(baseSwap));
    if(canUseKon()){
      const assist=konRuntime.witness();
      if(assist.visible||assist.buff&&!assist.buff.finished)return snapshot=seal(old,"assist-settlement-boundary",null,f(baseSwap));

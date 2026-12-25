@@ -8,12 +8,12 @@ import {stockSecondJWorldRect} from "./stock-second-j.mjs";
 import {applyLocalStockHurt} from "./local-duel-actors.mjs";
 const F=Object.freeze;
 const flat=r=>({x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top});
-const targetBody=a=>{
- if(a?.id!=="ichigo"||a.slot!=="p1"||!a.alive||!a.grounded||a.hp<=20||a.cachedBodyFrame!==1||
+const targetBody=(a,teamBoundary=false)=>{
+ if(a?.id!=="ichigo"||a.slot!=="p1"||!a.alive||!a.grounded||a.hp<=(teamBoundary?0:20)||a.cachedBodyFrame!==1||
    a.active!=="move"||a.frame!==1||a.pose!=="idle"||a.hitGap>0||a.canBeHit===false||a.actionState!==0)return null;
  return flat(stockSecondJWorldRect(readStockFirstJFrame("ichigo",1).body,a));
 };
-export function advanceUryuuTrainingArrows(entry,pair,world,{sourceOwner=pair?.p2}={}){
+export function advanceUryuuTrainingArrows(entry,pair,world,{sourceOwner=pair?.p2,teamBoundary=false}={}){
  if(entry?.id!=="uryuu"||!isOriginalUryuuFirstJ(entry.firstJ)||!isOriginalUryuuArrowCombat(entry.arrowCombat)||
     pair?.p2?.id!=="uryuu"||pair.p2.slot!=="p2"||!world?.stage)return null;
  const pack=entry.arrowCombat.arrow,owner=pair.p2,arrows=[...(owner.uryuuArrows??[])];
@@ -29,10 +29,11 @@ export function advanceUryuuTrainingArrows(entry,pair,world,{sourceOwner=pair?.p
  let p1=pair.p1,p2=owner,contacts=[...(pair.contacts??[])],freeze=pair.freeze??0;
  if(world.animation&&!contacts.some(c=>c.target==="p1")){
   for(let i=0;i<moved.length;i++){
-   const body=targetBody(p1);if(!body)break;
+   const body=targetBody(p1,teamBoundary&&world.mode===12);if(!body)break;
    const a=moved[i],hit=sampleUryuuFirstArrow(pack,a,body,{animationTick:true,opposingPair:true});if(!hit)continue;
+   if(teamBoundary&&world.mode===12&&p1.hp<=hit.hitVO.power)return {...pair,p1,p2:{...p2,uryuuArrows:F(moved)},contacts:F(contacts),freeze,teamArrowLethalBoundary:true};
    moved[i]=hit.arrow;
-   const c=F({id:"k1",kind:"hit",attacker:"p2",target:"p1",sourceFrame:149,hitVO:hit.hitVO,hitType:4,detachedArrow:true,
+   const c=F({id:"k1",kind:"hit",attacker:"p2",target:"p1",sourceFrame:149,hitVO:hit.hitVO,hitType:4,detachedArrow:true,sourceDistance:Math.abs(p2.x-p1.x),
     hpBefore:p1.hp,hpAfter:p1.hp-hit.hitVO.power,hitRect:hit.rect,
     hitCenter:F({x:hit.rect.x+hit.rect.width/2,y:hit.rect.y+hit.rect.height/2}),hurtVelocity:F({x:4*a.facing,y:0})});
    contacts.push(c);p1={...applyLocalStockHurt(p1,c),qi:Math.min(300,p1.qi+1.6)};

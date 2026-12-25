@@ -13,6 +13,7 @@ import {findOriginalFirstJCell} from "./original-first-j-pack.mjs";
 import {findOriginalSecondJCell} from "./original-second-j-pack.mjs";
 import {findOriginalLocal2pCell} from "./original-local-2p-pack.mjs";
 import {findOriginalNarutoGuardCell} from "./original-naruto-guard-pack.mjs";
+import {createUryuuTrainingArrowMedia} from "./stock-uryuu-training-arrow-media.mjs";
 import {candidateJAudio,drawTrainingCandidateActor} from "./stock-training-candidate-lane.mjs";
 import {paintStagePlanes} from "./stage-paint.mjs";
 import {createStockFighterOpticalAreas} from "./stock-fighter-optical-areas.mjs";
@@ -103,12 +104,14 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
  const audio=makeAudio({getMusicGain,getSfxGain}),introVoice=createStockLiveIntroActors(assets.intro,assets.takes,{getSfxGain});
  const koSound=createLocalRoundAudio(assets.koEffects.audio,[2218,2216,22,4,1],{getSfxGain});
  let session=null,closed=false;
- const unlock=()=>{audio.unlock();introVoice.unlock();koSound.unlock();};
+ const unlock=()=>{audio.unlock();introVoice.unlock();koSound.unlock();session?.unlock?.();};
  const dispose=()=>{if(closed)return;closed=true;session?.dispose();introVoice.dispose();koSound.destroy();audio.dispose();assets.dispose();};
  function open({resources,fightTime,life,onBuilt,onBattleBuilt,drawLoading}){
   if(closed||session||!supportsStockTeamFirstFight(resources))return false;
   const world=createStockTeamBattleWorld(resources,{fightTime,life,getSfxGain});if(!world)return false;
   const initialMembers=resources.teams.map(t=>t[0]),initialCandidates=initialMembers.map(m=>m.pack.candidate??m.pack.stageTwo??null);
+  let uryuuMedia=initialCandidates[1]?.id==="uryuu"?createUryuuTrainingArrowMedia(initialCandidates[1],assets.narutoJ,{getSfxGain}):null;
+  if(initialCandidates[1]?.id==="uryuu"&&!uryuuMedia){world.dispose();return false;}
   let state=world.snapshot(),phase="loading-transition",intro=introFlow.createStockFirstRoundIntroController(initialCandidates.some(Boolean)?
     {teamPair:initialMembers,teamResources:resources,round:1}:{}),introIdle=null,swapIntro=null;
   let overlay=applyStockResultTransitionCue(createStockResultTransition({fps:30}),{type:"transition-in"}).state,camera=null;
@@ -148,6 +151,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
       const scope=playerCandidate&&second?"双候选原普通J已接入；双方未接入的致死、援助、其它技能与高气仍是边界。":
         playerCandidate?.id==="sasuke"?"原佐助普通J及鸣人反向普通J已接入；双方致死、该阵容援助及其它技能仍是边界。":
         playerCandidate?"原玩家候选普通J及鸣人反向致死已接入；玩家候选胜者、该阵容援助与其它技能仍是边界。":
+        second&&entry?.id==="uryuu"?"原石田雨龙远程普通J和一护原普通J已接入；双方致死、援助与其它技能仍是边界。":
         second&&["sakura","lee","neji","kakashi","renji","ichigo_zero","gaara","temari","killerbee","sasuke_xz","karin","juggo","itachi","naruto_xianren","jiraiya","orochimaru","pain","konan","madara","ichigo_wanjie","byakuya","kenpachi","ikkaku","toushirou","toushirou_wanjie","byakuya_wanjie","mayuri","ulquiorra","yin","aizen","didala","grimmjow","soifon","ichigo_neixu","ichigo_xuhua_half","kenshin","kakashi_sw","naruto_yw","sasuke_zy","obito","orihime"].includes(entry?.id)?"原候选及一护普通J已接入；双方致死、该阵容援助与高气技能仍是边界。":
         second?"原普通J及玩家致死候选已接入；候选反向致死、该阵容援助与高气技能仍是边界。":
         "原双方普通J、玩家魂援助已接入；其它技能与电脑援助仍是边界。";
@@ -235,6 +239,8 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
     second=Boolean(member(2).pack.candidate??member(2).pack.stageTwo);
     lastDeathKey=null;koRuntime.reset();card=null;koVisual=null;winnerPose=null;sourceOutcome=null;camera=null;settlementPhase=null;
     const opponentCandidate=member(2).pack.candidate??member(2).pack.stageTwo??null;
+    uryuuMedia?.dispose();uryuuMedia=opponentCandidate?.id==="uryuu"?createUryuuTrainingArrowMedia(opponentCandidate,assets.narutoJ,{getSfxGain}):null;
+    if(opponentCandidate?.id==="uryuu"&&!uryuuMedia){phase="unsupported-next-actor-boundary";return;}uryuuMedia?.unlock();
     const candidate=dualDraw?null:member(swapSeat).pack.candidate??member(swapSeat).pack.stageTwo;
     koRuntime=createLocalKoRuntime({fx:assets.koEffects,cardArt:assets.ko,audio:koSound,candidateEntry:dualDraw?null:playerCandidate??(second?candidate:null),playCandidateBuffer:buffer=>audio.play(buffer)});
     hudPaint=createLocalDuelHud(assets.hud,playerCandidate?{playerCandidate,playerId:playerCandidate.id,candidate:opponentCandidate}:{candidate});
@@ -287,6 +293,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
       }
       jFx.forEach((fx,i)=>fx.advance({animation:w.animation,swing:next.tick>before.tick&&Boolean(i?(!second&&next.p2.attackEvent):!playerCandidate&&next.p1.attackEvent),
         contact:next.contacts.find(c=>c.kind!=="ko"&&(c.attacker===(i?"p2":"p1")||i&&c.attacker==="kon")&&(i||!playerCandidate||playerCandidate.id==="renji"))}));
+      uryuuMedia?.step(w.animation,next.contacts);
       if(second)opponentType1Fx.advance({animation:w.animation,contact:next.contacts.find(c=>c.kind!=="ko"&&c.attacker==="p2"&&c.hitType===1)});
       if(["chad","sasuke"].includes(playerCandidate?.id))chadFx.advance({animation:w.animation,contact:next.contacts.find(c=>c.kind!=="ko"&&c.attacker==="p1")});
       if(next.tick>before.tick){
@@ -320,6 +327,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
         else ok=drawBase(g,a,member(i+1).pack);
         if(!ok)throw Error("Missing verified Mode12 actor: "+a.id+" F"+a.frame);painted++;
       }
+      uryuuMedia?.drawArrows(g,b);uryuuMedia?.drawImpact(g);
       if(world.kon.read()?.visible){konPainted++;}world.kon.draw(g);jFx.forEach(fx=>fx.draw(g));if(second)opponentType1Fx.draw(g);if(["chad","sasuke"].includes(playerCandidate?.id))chadFx.draw(g);koRuntime.drawWorld(g);
     }});
     const healed=winnerPose&&sourceOutcome?.projection.healing;
@@ -334,16 +342,16 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
   const loop=createNativeLoop({onWorldStep:onStep,onPaint:paint,onResetInput:input.reset});
   function disposeSession(){if(disposed)return;disposed=true;loop.pause();control.abort();input.teardown();touch.teardown();controls.hidden=true;if(assistButton)assistButton.hidden=true;
     const hadOwnership=ownsStockTeamReadyReceipt(resources,resources.receipt);
-    koRuntime.reset();world.dispose();resources.dispose();
+    koRuntime.reset();uryuuMedia?.dispose();world.dispose();resources.dispose();
     record("team-resource-release",{hadOwnership,mediaReleased:!ownsStockTeamReadyReceipt(resources,resources.receipt)});}
   window.addEventListener("keydown",e=>{if(e.isTrusted&&e.code==="Escape"&&!e.repeat&&!returning){returning=true;returnToTitle();}},{signal});
   document.addEventListener("visibilitychange",()=>document.hidden?loop.pause():loop.resume(),{signal});
   canvas.setAttribute("aria-label","BVN 3.3 小队对电脑");
   canvas.dataset.selectorStage="team-battle";
-  controls.hidden=false;unlock();world.kon.unlock();session=f({dispose:disposeSession});
+  controls.hidden=false;unlock();world.kon.unlock();uryuuMedia?.unlock();session=f({dispose:disposeSession,unlock:()=>uryuuMedia?.unlock()});
   publishStockEvidenceGeneration(window,"bvnStockTeamBattleEvidence",()=>f({mode:12,phase,round:state.battle.clock.snapshot().round,clock:state.battle.clock.snapshot(),
     combatAdmission:phase==="active",actualBattleStarted:hadBattle,p1:state.battle.p1,p2:state.battle.p2,roster:state.roster,swap:state.swap,seriesExit:state.seriesExit,
-    events:f([...events]),rows:f([...rows]),cpuSamples:f([...cpuSamples]),painted,konPainted,kon:world.kon.read(),mapVisible:world.kon.mapVisible(),hud,bgm:audio.read(),cpu:world.cpuEvidence(),battleReady:roundActive,
+    events:f([...events]),rows:f([...rows]),cpuSamples:f([...cpuSamples]),painted,konPainted,kon:world.kon.read(),uryuuArrow:uryuuMedia?f({...uryuuMedia.witness(),arrows:state.battle.p2.uryuuArrows??[]}):null,mapVisible:world.kon.mapVisible(),hud,bgm:audio.read(),cpu:world.cpuEvidence(),battleReady:roundActive,
     sourceOutcome:sourceOutcome?{cause:sourceOutcome.cause,winner:sourceOutcome.winner,raw:sourceOutcome.raw}:null}));
   onBuilt?.();loop.resume();return session;
  }

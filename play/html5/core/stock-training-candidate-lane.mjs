@@ -308,7 +308,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
  const teamKo=ownsStockTeamReadyReceipt(teamResources,teamResources?.receipt)&&teamResources.teams[1].includes(teamMember)&&
   teamMember.id===entry.id&&(teamMember.pack.candidate??teamMember.pack.stageTwo)===entry&&["chad","sasuke"].includes(entry.id);
  const teamOrdinaryBoundary=ownsStockTeamReadyReceipt(teamResources,teamResources?.receipt)&&teamResources.teams[1].includes(teamMember)&&
-  teamMember.id===entry.id&&teamMember.pack.stageTwo===entry&&["renji","ichigo_zero","gaara","temari","killerbee","sasuke_xz","karin","juggo","itachi","naruto_xianren","jiraiya","orochimaru","pain","konan","madara","ichigo_wanjie","byakuya","kenpachi","ikkaku","toushirou","toushirou_wanjie","byakuya_wanjie","mayuri","ulquiorra","yin","aizen","didala","grimmjow","soifon","ichigo_neixu","ichigo_xuhua_half","kenshin","kakashi_sw","naruto_yw","sasuke_zy","obito","orihime"].includes(entry.id);
+  teamMember.id===entry.id&&teamMember.pack.stageTwo===entry&&["renji","ichigo_zero","gaara","temari","killerbee","sasuke_xz","karin","juggo","itachi","naruto_xianren","jiraiya","orochimaru","pain","konan","madara","ichigo_wanjie","byakuya","kenpachi","ikkaku","toushirou","toushirou_wanjie","byakuya_wanjie","mayuri","ulquiorra","yin","aizen","didala","grimmjow","soifon","ichigo_neixu","ichigo_xuhua_half","kenshin","kakashi_sw","naruto_yw","sasuke_zy","obito","orihime","uryuu"].includes(entry.id);
  let lethalBoundary=false;
  const id=entry.id,exactIchigo=["ichigo_zero","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kenshin"].includes(id),{symbol,hurtFrame,idleFrames,enterJ,stepJ,readHitVO}=profiles[id],forest=id!=="sasuke"&&id!=="sakura",
    reaction=forest?entry.reactions:id==="sakura"?entry.actor.reactions:entry.actor;
@@ -601,6 +601,14 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const rect=marker&&target&&stockSecondJIntersection(stockSecondJWorldRect(marker,a),{left:target.x,top:target.y,right:target.x+target.width,bottom:target.y+target.height});
    return rect?{hitVO:readStockFirstJHitVO("ichigo"),rect,steel:b.active==="sasuke-down-j"&&b.steelBody===true&&!b.energyOverLoad}:null;
   }
+  // In the signed Mode12 ranged lane, the defender has no melee strike.
+  // Its original F144–165 firing-pose body is still hittable, and the
+  // already-fired projectile retains ownership independently.
+  if(id==="uryuu"&&teamOrdinaryBoundary&&world.mode===12&&a.id==="ichigo"&&a.active==="attack"&&a.actionLabel==="砍1"&&a.cachedBodyFrame===a.frame&&b.active==="candidate-j"&&b.hp>0&&b.grounded&&b.cachedBodyFrame===b.frame&&(b.hitGap??0)===0&&b.canBeHit!==false&&b.isAllowBeHit!==false){
+   const marker=readStockFirstJFrame("ichigo",a.frame)?.attack,target=body(b);
+   const rect=marker&&target&&stockSecondJIntersection(stockSecondJWorldRect(marker,a),{left:target.x,top:target.y,right:target.x+target.width,bottom:target.y+target.height});
+   return rect?{hitVO:readStockFirstJHitVO("ichigo"),rect}:null;
+  }
   if(a.id==="ichigo"&&a.active==="attack"&&a.actionLabel==="砍1"&&a.cachedBodyFrame===a.frame&&((id==="sasuke_xz"&&entry.chain||exactIchigo||id==="renji"&&entry.renjiChain&&world.mode===40)?b.hp>=0&&(b.active==="move"&&b.frame===1||b.active==="candidate-j"||entry.airJ&&b.active==="xz-air-j"||b.active==="candidate-hurt"&&b.frame>hurtFrame)&&(b.hitGap??0)===0&&(!exactIchigo||b.canBeHit!==false&&b.isAllowBeHit!==false)&&b.cachedBodyFrame===b.frame:(b.hp>40||(teamOrdinaryBoundary||teamKo&&world.allowOrdinaryGroundKo)&&world.mode===12&&b.hp>0)&&b.active==="move"&&b.frame===1&&b.cachedBodyFrame===1)&&(b.grounded||id==="sasuke_xz"&&entry.airJ&&b.active==="xz-air-j")){
    const marker=readStockFirstJFrame("ichigo",a.frame)?.attack,worldBody=body(b);
    if(!marker||!worldBody)return null;
@@ -608,6 +616,10 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    if(rect)return {hitVO:readStockFirstJHitVO("ichigo"),rect};
   }
   return null;
+ }
+ function advanceArrowPair(pair,world,sourceOwner){
+  const result=advanceUryuuTrainingArrows(entry,pair,world,{sourceOwner,teamBoundary:teamOrdinaryBoundary&&world.mode===12});
+  if(result?.teamArrowLethalBoundary)lethalBoundary=true;return result;
  }
  function resolveContacts(a,b,world){
   const strike=contact(b,a,world),counter=contact(a,b,world);
@@ -628,7 +640,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    return {p1:a,p2:loser,contacts:F([hit]),freeze:0,ko:death};
   }
   if(!strike&&!counter&&!(id==="sasuke_xz"&&entry.j5&&b.xzShots?.length)){
-   const pair={p1:a,p2:b,contacts:F([]),freeze:0};return id==="uryuu"?advanceUryuuTrainingArrows(entry,pair,world,{sourceOwner:b}):pair;
+   const pair={p1:a,p2:b,contacts:F([]),freeze:0};return id==="uryuu"?advanceArrowPair(pair,world,b):pair;
   }
   const contacts=[];
   function apply(h,owner,victim){
@@ -652,7 +664,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    p1=apply(h,p2,p1);p2={...p2,qi:Math.min(300,p2.qi+h.hitVO.power*.13)};
   }
   const pair={p1,p2,contacts:F(contacts),freeze:contacts.some(c=>c.kind==="break"&&c.hitType===9)?30:contacts.some(c=>c.kind==="steel"||id==="renji"&&c.hitType===5||[6,7,9].includes(c.hitType)||id==="sasuke"&&["zh12","zh3","zh31"].includes(c.id)&&c.hitType===3)?24:contacts.length?3:0};
-  return id==="uryuu"?advanceUryuuTrainingArrows(entry,pair,world,{sourceOwner:b}):pair;
+  return id==="uryuu"?advanceArrowPair(pair,world,b):pair;
  }
  if(playerRole)return F({stepActor,body:a=>a?.id===id&&a.slot==="p1"&&a.teamActorKey===teamMember.cacheKey?body(a):null});
  return F({stepActor,pushBodies,resolveContacts,trackQi:true,...(teamOrdinaryBoundary?{lethalBoundary:()=>lethalBoundary}:{}),...(teamKo?{body:a=>a?.id===id&&a.slot==="p2"&&a.teamActorKey===teamMember.cacheKey?body(a):null}:{})});

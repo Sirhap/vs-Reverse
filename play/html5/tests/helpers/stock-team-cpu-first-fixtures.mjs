@@ -44,6 +44,7 @@ const entries=[
  spec("sasuke_zy",[455,145],938,140,[134,135],30,2,4,[11520,8064]),
  spec("obito",[690,418],1165,144,[135,136],20,2,1),
  spec("orihime",[110,344],250,377,[371,372],20,2,2),
+ spec("uryuu",[345,217],1139,161,[149],20,4,4,[9868,16128]),
 ];
 const modes=new Map(entries.map(row=>["open-cpu-"+row.id.replaceAll("_","-"),row]));
 export const readTeamCpuFirstFixture=mode=>modes.get(mode==="open-cpu-ichigo-zero-lethal"?"open-cpu-ichigo-zero":mode)??null;
