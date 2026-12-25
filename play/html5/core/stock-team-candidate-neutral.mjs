@@ -3,13 +3,13 @@
 // Arcade Level1 mission or a substituted fighter. Only neutral same-floor
 // ordinary J/pursuit is admitted; high-Qi/other skills report boundaries.
 import {isTrainingCandidateEntry} from "./stock-training-candidate-lane.mjs";
-import {readArcadeCandidateNeutralGrant,readArcadeBleachFirstNeutralGrant} from "./stock-arcade-candidate-ai.mjs";
+import {readArcadeCandidateNeutralGrant,readArcadeBleachFirstNeutralGrant,readArcadeForestNeutralGrant} from "./stock-arcade-candidate-ai.mjs";
 import {traceStockLevel6Neutral} from "./stock-level6-neutral.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {intersectStockBodies} from "./stock-body-push.mjs";
-const f=Object.freeze,idle=f({left:false,right:false,attack:false}),roles=f(["sasuke","chad","sakura"]);
+const f=Object.freeze,idle=f({left:false,right:false,attack:false}),roles=f(["sasuke","chad","sakura","lee","neji"]);
 const keys=f(["attack","skill1","skill2","zhao1","zhao2","zhao3"]);
-const grant=(id,key)=>readArcadeCandidateNeutralGrant(id,key)??readArcadeBleachFirstNeutralGrant(id,key);
+const grant=(id,key)=>readArcadeCandidateNeutralGrant(id,key)??readArcadeBleachFirstNeutralGrant(id,key)??readArcadeForestNeutralGrant(id,key);
 const place=(rect,a)=>rect&&({x:(a.renderX??a.x)+(a.facing===1?rect.x:-rect.x-rect.width),y:(a.renderY??a.y)+rect.y,width:rect.width,height:rect.height});
 const ready=a=>a?.alive===true&&a.actionState===0&&!a.inAir&&a.grounded===true&&["idle","walk"].includes(a.pose)&&(a.hitGap??0)===0&&
   Number.isFinite(a.x)&&Number.isFinite(a.renderX)&&a.cachedBodyFrame===a.frame&&a.y===570;
@@ -22,8 +22,9 @@ export function createStockTeamCandidateCpu(entry,{rng=Math.random}={}){
  const ranges=Object.fromEntries(keys.map(k=>[k,grant(entry.id,k)]));
  return f({next({enabled}){if(!enabled)commands=idle;commandsUsed=commands;return commandsUsed;},
   afterWorld(state,previous,enabled){
-   if(!enabled||state.tick===previous.tick||state.phase!=="battle"||state.freeze>0){commands=idle;return;}
+   if(!enabled||state.tick===previous.tick||state.phase!=="battle"){commands=idle;return;}
    if(state.contacts.some(c=>c.attacker==="p2"&&c.target==="p1"))contacts++;
+   if(state.freeze>0){commands=idle;return;}
    const a=state.p1,b=state.p2;
    if(!state.animation)return;
    if(a.id!=="ichigo"||b.id!==entry.id||state.mode!==12||!(ready(a)&&ready(b))||a.facing!==-b.facing||b.facing!==Math.sign(a.x-b.x)){
