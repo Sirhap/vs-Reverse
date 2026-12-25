@@ -1,3 +1,4 @@
+import {enterIchigoUpU,advanceIchigoUpU} from "./stock-ichigo-up-u.mjs";
 import {enterIchigoDownU,advanceIchigoDownU} from "./stock-ichigo-down-u.mjs";
 import {enterIchigoUpJ,advanceIchigoUpJ} from "./stock-ichigo-up-j.mjs";
 import {enterIchigoDownJ,advanceIchigoDownJ} from "./stock-ichigo-down-j.mjs";
@@ -93,7 +94,12 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
     const moved = advanceStockWalkPosition(fixed,{speedPlus});
     const grounded = !moved.inAir;
     let now = { ...moved, grounded, attackEvent: null, swingFrame: null, throwCue:false };
+    if(actor.active==="ichigo-up-u"){
+      const next=advanceIchigoUpU(now,{animation});return next.active==="move"?neutralActor(next,animation):next;
+    }
     if(actor.active==="ichigo-down-u"){
+      const upU=enterIchigoUpU(now,sample,{enabled:context.actionEnabled!==false&&context.ichigoUpU===true});
+      if(upU)return advanceIchigoUpU(upU,{animation,entered:true});
       const next=advanceIchigoDownU(now,{animation,speedPlus,target:opponent});return next.active==="move"?neutralActor(next,animation):next;
     }
     if(actor.active==="ichigo-up-j"){
@@ -135,6 +141,8 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
     }
 
     if (actor.active === "attack") {
+      const upU=enterIchigoUpU(now,sample,{enabled:context.actionEnabled!==false&&context.ichigoUpU===true});
+      if(upU)return advanceIchigoUpU(upU,{animation,entered:true});
       const downU=enterIchigoDownU(now,sample,{enabled:context.actionEnabled!==false&&context.ichigoDownU===true});
       if(downU)return advanceIchigoDownU(downU,{animation,speedPlus,target:opponent,entered:true});
       const up=enterIchigoUpJ(now,sample,{enabled:context.actionEnabled!==false&&context.ichigoUpJ===true});
@@ -202,6 +210,8 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
       trainingWalkU=!ichigoUBlocked&&(!directional||now.trainingCatchU==="failed"||now.trainingCatchU==="spent");
     }
     if(free&&ichigoTraining){
+      const upU=enterIchigoUpU(now,sample,{enabled:context.actionEnabled!==false&&context.ichigoUpU===true});
+      if(upU)return advanceIchigoUpU(upU,{animation,entered:true});
       const downU=enterIchigoDownU(now,sample,{enabled:context.actionEnabled!==false&&context.ichigoDownU===true});
       if(downU)return advanceIchigoDownU(downU,{animation,speedPlus,target:opponent,entered:true});
       const up=enterIchigoUpJ(now,sample,{enabled:context.actionEnabled!==false&&context.ichigoUpJ===true});

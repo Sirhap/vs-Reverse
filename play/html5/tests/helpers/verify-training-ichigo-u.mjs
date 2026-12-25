@@ -20,10 +20,12 @@ export async function verifyTrainingIchigoU({p,cdp,waitFight}){
   const rows=()=>p.evaluate(()=>bvnStockTrainingFightEvidence.rows);
   const since=async tick=>(await rows()).filter(r=>r.tick>=tick);
   const idle=()=>waitFight(r=>r.p1.frame===1&&!r.p1.u,"Ichigo U did not return idle");
-  // Directional W+U not a substitute for unavailable directional skill.
+  // The restored W+U remains a distinct source action, never a neutral-U substitute.
   await p.keyboard.down("w");await p.keyboard.down("u");await p.clock.runFor(225);
   assert(!(await rows()).some(r=>r.p1.frame>=274&&r.p1.frame<=298||r.groundUShots?.length));
   await p.keyboard.up("u");await p.keyboard.up("w");
+  await waitFight(r=>r.p1.frame===1&&r.p2.frame===1&&r.p2.hp===1000&&(r.upUShots?.length??0)===0,"Distinct W+U drained before neutral U");
+  const voiceCursor=await p.evaluate(()=>window.__uVoices.length);
   // True cast by touch on default training camera.
   const control=await p.locator('#local-duel-controls [data-key="KeyU"]').boundingBox();
   assert(control?.height>0,"verified neutral U should be visible");
@@ -51,7 +53,7 @@ export async function verifyTrainingIchigoU({p,cdp,waitFight}){
   assert(!(await since(away.last.tick)).some(r=>r.contacts.length));
   const painted=await p.evaluate(()=>window.__uCells);
   for(const dir of [1,-1])for(const name of ["caster","bullet"])assert(painted.some(row=>row[0]===name&&row[2]===dir));
-  const voices=await p.evaluate(()=>window.__uVoices);
+  const voices=(await p.evaluate(()=>window.__uVoices)).slice(voiceCursor);
   for(const name of ["victim","victim-fly","impact","floor","low-floor"])
     assert(painted.some(row=>row[0]===name),"Missing painted original "+name);
   const signature={"22050/1/15868":84,"22050/1/11291":87,"22050/1/10944":1,
