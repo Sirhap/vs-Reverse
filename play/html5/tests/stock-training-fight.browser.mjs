@@ -31,7 +31,9 @@ const directionalU=process.env.BVN_ICHIGO_DIRECTIONAL_U==="1"?await import("./he
 const uProof=process.env.BVN_ICHIGO_U==="1"?await import("./helpers/verify-training-ichigo-u.mjs"):null;
 const badNarutoAir=process.env.BVN_NARUTO_AIR_BAD==="1";
 const badNarutoDash=process.env.BVN_NARUTO_DASH_BAD==="1";
-if(badNarutoAir||badNarutoDash)assert(defaultEntry);
+const badIchigoDash=process.env.BVN_ICHIGO_DASH_BAD==="1";
+if(badNarutoAir||badNarutoDash||badIchigoDash)assert(defaultEntry);
+const ichigoDash=process.env.BVN_ICHIGO_TRAINING_AIR_DASH==="1"?await import("./helpers/training-ichigo-air-dash.mjs"):null;
 const narutoDash=process.env.BVN_NARUTO_TRAINING_AIR_DASH==="1"?await import("./helpers/training-naruto-air-dash.mjs"):null;
 const airUProof=process.env.BVN_ICHIGO_AIR_U==="1"||process.env.BVN_ICHIGO_AIR_U_MISSING==="1"||process.env.BVN_ICHIGO_AIR_U_FOLLOW==="1"||process.env.BVN_ICHIGO_AIR_U_EXTRA==="1"?await import("./helpers/verify-training-ichigo-air-u.mjs"):null;
 const missingAirU=process.env.BVN_ICHIGO_AIR_U_MISSING==="1";
@@ -66,6 +68,7 @@ try{
     const u=new URL(r.request().url());
     if(missingThrow2&&u.pathname.endsWith("/stock-ichigo-throw2/ichigo.png")){rejectedThrow++;return r.abort();}
     if(missingThrow&&u.pathname.endsWith("/stock-ichigo-throw/ichigo.png")){rejectedThrow++;return r.abort();}
+    if(badIchigoDash&&u.pathname.endsWith("/stock-ground-dash/ichigo.png")){rejectedAir++;return r.abort();}
     if(badNarutoDash&&u.pathname.endsWith("/stock-air-dash-fx/air.png")){rejectedAir++;return r.abort();}
     if(badNarutoAir&&u.pathname.endsWith("/stock-rukia-shikai-jump/air.png")){rejectedAir++;return r.abort();}
     if(missingUpU&&u.pathname.endsWith("/stock-ichigo-up-u/actor.png"))return r.abort();
@@ -85,6 +88,7 @@ try{
   if(downJProof)await p.addInitScript(downJProof.observeIchigoDownJ);
   if(thirdJProof)await p.addInitScript(thirdJProof.observeIchigoThirdJ);
   if(chainProof)await p.addInitScript(chainProof.observeIchigoChain);
+  if(ichigoDash)await p.addInitScript(ichigoDash.observeIchigoAirDash);
   if(narutoDash)await p.addInitScript(narutoDash.observeNarutoAirDash);
   if(narutoDrop)await p.addInitScript(narutoDrop.observeNarutoAirK);
   if(airUProof)await p.addInitScript(airUProof.observeIchigoAirU);
@@ -247,13 +251,13 @@ try{
   assert.equal((await read()).title.phase,"confirm");
   await p.clock.runFor(780);
   assert(!(await read()).select,"Mode40 opened before actual source confirmation delay");
-  if(badNarutoAir||badNarutoDash){
+  if(badNarutoAir||badNarutoDash||badIchigoDash){
     for(let i=0;i<1000&&!(await p.locator("#asset-status").textContent()).includes("暂时无法进入练习");i++){
       await p.clock.runFor(20);await sleep(5);
     }
     assert(rejectedAir>0);assert.match(await p.locator("#asset-status").textContent(),/暂时无法进入练习/);
     assert(!(await read()).select&&!(await read()).battle);assert.deepEqual(errors,[]);
-    console.log(JSON.stringify({[badNarutoDash?"missingNarutoDashFx":"missingNarutoAirFx"]:true,selector:false,battle:false}));
+    console.log(JSON.stringify({[badIchigoDash?"missingIchigoDashArt":badNarutoDash?"missingNarutoDashFx":"missingNarutoAirFx"]:true,selector:false,battle:false}));
   }else{
   const boardEntry=await until(w=>w.select?.mode===40&&w.select.stage==="fighter"&&w.select.phase==="enter",
     "No same-page original Mode40 selector");
@@ -380,6 +384,8 @@ try{
     assert(defaultEntry);await airJProof.verifyTrainingIchigoAirJ({p,cdp,waitFight,born,missing:missingAirJ,air:process.env.BVN_ICHIGO_AIR_J_AIR==="1",guard:process.env.BVN_ICHIGO_AIR_J_GUARD==="1"});assert.deepEqual(errors,[]);
   }else if(ichigoAir){
     assert(defaultEntry);await ichigoAir.verifyIchigoAirK({p,cdp,waitFight});assert.deepEqual(errors,[]);
+  }else if(ichigoDash){
+    assert(defaultEntry);await ichigoDash.verifyIchigoAirDash({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(narutoDash){
     assert(defaultEntry);await narutoDash.verifyNarutoAirDash({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(narutoDrop){

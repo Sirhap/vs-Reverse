@@ -11,16 +11,13 @@ export function bindLocalDuelInput(target, { touch, enabled = () => true, p1Assi
   const virtual=[p1Assist||p1Skill?{...LOCAL_DUEL_KEYS[0],...(p1Assist?{assist:"KeyO"}:{}),
     ...(p1Skill?{skill:"KeyU"}:{})}:LOCAL_DUEL_KEYS[0],
     allowP2?(p2Assist||p2Skill?{...LOCAL_DUEL_KEYS[1],...(p2Assist?{assist:"Numpad6"}:{}),...(p2Skill?{skill:"Numpad4"}:{})}:LOCAL_DUEL_KEYS[1]):{}];
-  // Leave old scenes' snapshot shapes untouched. Only one configured human
-  // training seat can opt in to the distinct factory dash binding.
-  const virtualDash=dashSeat==="p1"?"KeyL":dashSeat==="p2"&&allowP2?"Numpad3":null;
-  if(virtualDash){
-    const i=dashSeat==="p1"?0:1;
-    virtual[i]={...virtual[i],dash:virtualDash};
-  }
+  // Leave old scenes' shapes intact; both signed training air dash seats
+  // can opt in without giving any other preview an unsupported control.
+  if(dashSeat==="p1"||dashSeat==="both")virtual[0]={...virtual[0],dash:"KeyL"};
+  if(allowP2&&(dashSeat==="p2"||dashSeat==="both"))virtual[1]={...virtual[1],dash:"Numpad3"};
   if(p1Super)virtual[0]={...virtual[0],super:"KeyI"};
   const mappings=virtual.map((m,i)=>stockControlBindings(keyPlayers,i+1,m,inputRole));
-  const dashCode=virtualDash?mappings[dashSeat==="p1"?0:1].dash:null;
+  const dashCodes=new Set(mappings.map(m=>m.dash).filter(Boolean));
   const activeCodes=new Set(mappings.flatMap(Object.values));
   const held = new Set();
   const abort = new AbortController();
@@ -29,7 +26,7 @@ export function bindLocalDuelInput(target, { touch, enabled = () => true, p1Assi
 
   target.addEventListener("keydown", e => {
     const code=stockKeyEvent(e)?.code;
-    if (!enabled() || !activeCodes.has(code) || (code===dashCode&&!e.isTrusted) || e.defaultPrevented || (e.repeat && !held.has(code)) ||
+    if (!enabled() || !activeCodes.has(code) || (dashCodes.has(code)&&!e.isTrusted) || e.defaultPrevented || (e.repeat && !held.has(code)) ||
         e.ctrlKey || e.altKey || e.metaKey ||
         e.target?.closest?.("input, textarea, select, [contenteditable]")) return;
     held.add(code);

@@ -45,3 +45,14 @@ test("control owner only shows selected button; rejects synthetic pointer and re
   assert.deepEqual([p1.hidden,p1.disabled,p2.hidden,p2.disabled],[true,true,true,true]);
   installStockTrainingDashControls(controls,"p1").dispose();
 });
+
+test("signed normal training admits independent trusted touch mappings for both air dash seats",()=>{
+ const root=new EventTarget(),held=new Set(["KeyL","Numpad3"]),input=bindLocalDuelInput(root,{dashSeat:"both",touch:{sample:()=>held,releaseAll(){held.clear();}}});
+ assert(input.sample().every(s=>s.dash));held.delete("KeyL");assert.equal(input.sample()[0].dash,false);assert.equal(input.sample()[1].dash,true);
+ assert.equal(keyboard(root,"KeyL"),false);assert.equal(keyboard(root,"Numpad3"),false);
+ root.dispatchEvent(new Event("blur"));assert(input.sample().every(s=>!s.dash));input.teardown();
+ const button=(label)=>{let aria=label;return Object.assign(new EventTarget(),{hidden:true,disabled:true,textContent:"冲",getAttribute:()=>aria,setAttribute:(_k,v)=>{aria=v;}});};
+ const p1=button("一号冲刺"),p2=button("二号冲刺"),controls={querySelector:s=>s.includes('="p1"')?p1:p2};
+ const owned=installStockTrainingDashControls(controls,"both",{airOnly:true});assert(!p1.hidden&&!p2.hidden);assert.deepEqual([p1.getAttribute(),p2.getAttribute()],["一号空中冲刺","二号空中冲刺"]);
+ assert.equal(p1.dispatchEvent(new Event("pointerdown",{cancelable:true})),false);owned.dispose();assert(p1.hidden&&p2.hidden&&p1.disabled&&p2.disabled);assert.deepEqual([p1.getAttribute(),p2.getAttribute()],["一号冲刺","二号冲刺"]);
+});

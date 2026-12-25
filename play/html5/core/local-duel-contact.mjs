@@ -28,6 +28,7 @@ function body(actor) {
   if (actor.active === "guard" && (actor.id === "naruto" || actor.guardProfile === ICHIGO_GUARD_PROFILE))
     return readStockGuardBody(actor.frame, actor.guardProfile);
   if (actor.id === "ichigo") {
+    if(actor.dashCrossProof===true&&actor.active==="dash"&&actor.frame>=34&&actor.frame<=48)return readStockFirstJFrame("ichigo",1).body;
     // First-form #642 bdmn uses exactly the F1 matrix throughout F274–298.
     if(isStockIchigoGroundUAction(actor)&&actor.frame>=274&&actor.frame<=298)
       return readStockFirstJFrame("ichigo",1).body;
