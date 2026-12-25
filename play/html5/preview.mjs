@@ -923,7 +923,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
       return;
     }
     let sharedMatchReady;
-    let selector,chrome,contents,mapSkins,maps,assistants,assist,map,selectionAudio,teamCatalog,teamSelection,teamLoader,teamBoundary,teamOrderApi,teamBattleHost,teamBattlePending=null,teamBattleFailed=false,teamRouteActive=false;
+    let selector,chrome,contents,mapSkins,maps,assistants,assist,map,selectionAudio,teamCatalog,teamSelection,teamLoader,teamBoundary,teamLoadingAudio,teamOrderApi,teamBattleHost,teamBattlePending=null,teamBattleFailed=false,teamRouteActive=false;
     let loading,training,preparedReturnAudio,preparedCpu,board,confirmedCpu=false,pendingCpu=null,pendingArcade=null,cpuAudioContext=null;
     function cancelCpuEntry(){
       pendingCpu=null;confirmedCpu=false;
@@ -982,7 +982,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
       returnLogo(){board?.dispose();dispose();void preview({returningToLogo:true}).catch(notReady);},
     }):null;
     const dispose=()=>{sceneLifecycle.abort();arcade?.dispose();localLane?.dispose();cancelCpuEntry();cancelArcadeEntry();preparedReturnAudio?.destroy();preparedCpu?.dispose();selectionAudio?.destroy();
-      training?.dispose();loading?.dispose();teamBattleHost?.dispose();teamBoundary?.dispose();for(const p of [pack,chrome,contents,mapSkins,maps,assistants,cold])p?.dispose?.();};
+      training?.dispose();loading?.dispose();teamBattleHost?.dispose();teamLoadingAudio?.destroy();teamBoundary?.dispose();for(const p of [pack,chrome,contents,mapSkins,maps,assistants,cold])p?.dispose?.();};
     async function prepareSelection(){
       const [selectChrome,selectorApi,assistMedia,assistState,selectPaint,mapChrome,mapMedia,mapState,mapPaint]=await Promise.all([
         import("./core/original-character-select.mjs"),import("./core/local-character-select-preview.mjs"),
@@ -1015,7 +1015,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
       if(sceneLifecycle.signal.aborted){boundary?.dispose();return;}
       teamSelection=await import("./core/stock-team-selection.mjs");
       if(sceneLifecycle.signal.aborted){boundary?.dispose();return;}
-      teamLoader=teamApi;teamCatalog=model;teamBoundary=boundary;teamOrderApi=orderApi;
+      teamLoader=teamApi;teamCatalog=model;teamBoundary=boundary;teamLoadingAudio=boundary?.audio;teamOrderApi=orderApi;
     }
     function ensureTeamBattle(){
       if(!teamBattleHost&&!teamBattlePending)teamBattlePending=prepareTeamBattle().catch(error=>{teamBattleFailed=true;console.warn("Mode12 battle preparation failed",error);}).finally(()=>teamBattlePending=null);
@@ -1026,7 +1026,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
       if(!assets){teamBattleFailed=true;return;}
       teamBattleHost=api.createStockTeamBattlePreview({assets,controls:document.querySelector("#local-duel-controls"),canvas,ctx,
         getMusicGain:()=>homePrefs.read().bgmVolume,getSfxGain:()=>homePrefs.read().soundVolume,
-        paintTransition:overlay=>teamBoundary.paintTransition(overlay),onNotice:showCpuNotice,
+        paintTransition:overlay=>teamBoundary.paintTransition(overlay),onNotice:showCpuNotice,returnToSelect:teamReturnToSelect,
         returnToTitle(){board?.dispose();dispose();void preview({returningToTitle:true}).catch(notReady);}});
     }
     async function preparePractice(){
@@ -1202,6 +1202,72 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
     if(!defaultEntry&&!(await prepareSelection()&&await preparePractice())){
       titlePack.dispose();carriedTitleAudio?.destroy();dispose();return notReady();
     }
+    function openTeamSelector(onBuiltBeforeAudio){
+          if(!teamCatalog||!teamBoundary||!selectionAudio||!assist||!map)return false;
+          ensureTeamBattle();
+          const prefs=homePrefs?.read();
+          if(prefs){selectionAudio.setMusicGain(prefs.bgmVolume);selectionAudio.setSfxGain(prefs.soundVolume);teamLoadingAudio.setMusicGain(prefs.bgmVolume);}
+          board=selector.startStockCharacterSelect({canvas,ctx,chrome,contents,assist,map,audio:selectionAudio,mode:12,
+            enableStockRandom:true,mapConfirmLabel:"确认队伍",onBuiltBeforeAudio,onTrustedSelect:()=>{void selectionAudio.unlock();void teamLoadingAudio.unlock();teamBattleHost?.unlock();},
+            team:{plan:cue=>teamSelection.createStockTeamSelectionPlan(cue,teamCatalog,assistants,contents),
+              onPlan(){showCpuNotice("双方三名成员、各一名援助及地图已确认。正在验证小队资源。");},
+              startLoading(plan,{now,audio}){
+                teamLoadingAudio.handoffFrom(audio);
+                // Original SelectIndexUI still accepts and sounds ordering input during loading.
+                return teamLoader.createStockTeamLoading(plan,{now,loadMap:teamBoundary.resources.loadMap});
+              },
+              createOrder:teamOrderApi.createStockTeamOrder,updateOrder:teamOrderApi.updateStockTeamOrder,
+              draw(state,sourceFrame,order){return teamBoundary.draw(ctx,{selectionChrome:chrome,contents,assistContents:assistants,
+                chrome:teamBoundary.chrome,panels:teamBoundary.panels,motion:teamBoundary.motion,state,sourceFrame,showStatus:true,elapsed:performance.now()-state.entered,
+                teamOrder:order?{...order,itemY:teamOrderApi.stockTeamOrderItemY}:null,now:performance.now()});},
+              onLoading(state,order){
+                if(state.phase==="failed")showCpuNotice("小队资源加载失败："+state.error.job.label+"。未进入对战。");
+                else if(state.phase==="awaiting-team-order")this.onOrder(order,state);
+              },
+              onOrder(order,state){
+                if(state.phase==="failed")return;
+                if(order?.readyAt!==null&&order?.readyAt!==undefined){
+                  showCpuNotice("队伍资源与先发顺序已确认。真实小队换人与战斗尚未接入。");
+                }else if(order?.activeSeat!==null&&order?.activeSeat!==undefined){
+                  const group=order.groups[order.activeSeat-1],count=group.items.filter(item=>item.index!==null).length;
+                  const focus=group.items[group.focus]?.id,slot=contents.grid.slots.find(s=>s.id===focus);
+                  showCpuNotice((state.resourcesReady?"资源已验证。":"正在加载。")+"P"+order.activeSeat+" 选择第"+(count+1)+"位："+slot?.name+"（原箭头与编号素材缺失，换人战斗尚未接入）。");
+                }else showCpuNotice("先发顺序已选，等待原加载/回调门槛。小队战斗尚未接入。");
+              },
+              onMediaReady(){showCpuNotice("队伍顺序与六套独立角色资源已确认。正在核验首发战斗素材。");},
+              startBattle(resources,{onBuilt,drawLoading}){
+                if(teamBattlePending&&!teamBattleHost)return null;
+                if(!teamBattleHost&&teamBattleFailed){showCpuNotice("小队首发声音或画面素材未通过校验；本场未入场。");return false;}
+                const opened=teamBattleHost?.open({resources,drawLoading,onBuilt,onBattleBuilt(){teamLoadingAudio.destroy();},
+                  fightTime:loadStockFightTime(()=>globalThis.localStorage),life:loadStockFighterLife(()=>globalThis.localStorage)})??false;
+                if(!opened)showCpuNotice("队伍资源与顺序已确认，此组合的小队首发、换人战斗尚未接入。");
+                return opened;
+              },
+              onMediaRejected(){showCpuNotice("小队缓存交接未通过验签，未进入对战。");},
+              onRejected(){showCpuNotice("小队配置未通过原始名单校验，请重新确认。");},
+              returnToTitle(){board?.dispose();dispose();void preview({returningToTitle:true}).catch(notReady);}}});
+          teamRouteActive=true;
+          // Other entry preparations cannot become live under this title selection.
+          // Release their independent media without disposing shared selector art.
+          preparedCpu?.dispose();preparedCpu=null;
+          if(!preparingPractice){training?.dispose();training=null;loading?.dispose();loading=null;}
+          localLane?.dispose();arcade?.dispose();
+          delete status.dataset.cpuNotice;status.hidden=true;
+          return true;
+    }
+    function teamReturnToSelect(receipt,resources){
+      if(!teamBattleHost?.ownsExit(receipt,resources))return false;
+      // The battle host only calls here after its exact owned full-team exit
+      // and original terminal transition. Do not reroute through the title.
+      board?.dispose();board=null;
+      teamBattleHost?.dispose();teamBattleHost=null;teamBattleFailed=false;
+      teamLoadingAudio=teamBoundary.freshAudio();
+      selectionAudio=audioFactory.createStockCharacterSelectAudio(contents.audio);
+      void selectionAudio.unlock();
+      const ok=openTeamSelector(()=>{canvas.dataset.offlinePanelScene="game";});
+      if(ok)showCpuNotice("小队对战结束，已返回原版小队选人。");
+      return ok;
+    }
     const titleAudio=carriedTitleAudio??audioFactory.createStockCharacterSelectAudio({music:titlePack.voices.music,back:settingsPack?.back,2214:titlePack.voices.opener,
       ...cues},{acceptedCueIds:[2214,223,224]});
     delete canvas.dataset.originalMap;
@@ -1224,7 +1290,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
       },
       unlockMode(requestedMode){
         if(!defaultEntry)return;
-        if(requestedMode===12){ensureTeamBattle();void selectionAudio?.unlock();void teamBoundary?.audio.unlock();teamBattleHost?.unlock();return;}
+        if(requestedMode===12){ensureTeamBattle();void selectionAudio?.unlock();void teamLoadingAudio?.unlock();teamBattleHost?.unlock();return;}
         if(requestedMode===20){void arcade?.prepare().then(resumeArcadeEntry);void selectionAudio?.unlock();return;}
         if(requestedMode===21){localLane?.confirm();return;}
         if(requestedMode===22){
@@ -1256,59 +1322,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
       },
       openCpu({requestedMode,onBuiltBeforeAudio}){
         if(board)return false;
-        if(requestedMode===12){
-          if(!teamCatalog||!teamBoundary||!selectionAudio||!assist||!map)return false;
-          ensureTeamBattle();
-          const prefs=homePrefs?.read();
-          if(prefs){selectionAudio.setMusicGain(prefs.bgmVolume);selectionAudio.setSfxGain(prefs.soundVolume);teamBoundary.audio.setMusicGain(prefs.bgmVolume);}
-          board=selector.startStockCharacterSelect({canvas,ctx,chrome,contents,assist,map,audio:selectionAudio,mode:12,
-            enableStockRandom:true,mapConfirmLabel:"确认队伍",onBuiltBeforeAudio,onTrustedSelect:()=>{void selectionAudio.unlock();void teamBoundary.audio.unlock();teamBattleHost?.unlock();},
-            team:{plan:cue=>teamSelection.createStockTeamSelectionPlan(cue,teamCatalog,assistants,contents),
-              onPlan(){showCpuNotice("双方三名成员、各一名援助及地图已确认。正在验证小队资源。");},
-              startLoading(plan,{now,audio}){
-                teamBoundary.audio.handoffFrom(audio);
-                // Original SelectIndexUI still accepts and sounds ordering input during loading.
-                return teamLoader.createStockTeamLoading(plan,{now,loadMap:teamBoundary.resources.loadMap});
-              },
-              createOrder:teamOrderApi.createStockTeamOrder,updateOrder:teamOrderApi.updateStockTeamOrder,
-              draw(state,sourceFrame,order){return teamBoundary.draw(ctx,{selectionChrome:chrome,contents,assistContents:assistants,
-                chrome:teamBoundary.chrome,panels:teamBoundary.panels,motion:teamBoundary.motion,state,sourceFrame,showStatus:true,elapsed:performance.now()-state.entered,
-                teamOrder:order?{...order,itemY:teamOrderApi.stockTeamOrderItemY}:null,now:performance.now()});},
-              onLoading(state,order){
-                if(state.phase==="failed")showCpuNotice("小队资源加载失败："+state.error.job.label+"。未进入对战。");
-                else if(state.phase==="awaiting-team-order")this.onOrder(order,state);
-              },
-              onOrder(order,state){
-                if(state.phase==="failed")return;
-                if(order?.readyAt!==null&&order?.readyAt!==undefined){
-                  showCpuNotice("队伍资源与先发顺序已确认。真实小队换人与战斗尚未接入。");
-                }else if(order?.activeSeat!==null&&order?.activeSeat!==undefined){
-                  const group=order.groups[order.activeSeat-1],count=group.items.filter(item=>item.index!==null).length;
-                  const focus=group.items[group.focus]?.id,slot=contents.grid.slots.find(s=>s.id===focus);
-                  showCpuNotice((state.resourcesReady?"资源已验证。":"正在加载。")+"P"+order.activeSeat+" 选择第"+(count+1)+"位："+slot?.name+"（原箭头与编号素材缺失，换人战斗尚未接入）。");
-                }else showCpuNotice("先发顺序已选，等待原加载/回调门槛。小队战斗尚未接入。");
-              },
-              onMediaReady(){showCpuNotice("队伍顺序与六套独立角色资源已确认。正在核验首发战斗素材。");},
-              startBattle(resources,{onBuilt,drawLoading}){
-                if(teamBattlePending&&!teamBattleHost)return null;
-                if(!teamBattleHost&&teamBattleFailed){showCpuNotice("小队首发声音或画面素材未通过校验；本场未入场。");return false;}
-                const opened=teamBattleHost?.open({resources,drawLoading,onBuilt,onBattleBuilt(){teamBoundary.audio.destroy();},
-                  fightTime:loadStockFightTime(()=>globalThis.localStorage),life:loadStockFighterLife(()=>globalThis.localStorage)})??false;
-                if(!opened)showCpuNotice("队伍资源与顺序已确认，此组合的小队首发、换人战斗尚未接入。");
-                return opened;
-              },
-              onMediaRejected(){showCpuNotice("小队缓存交接未通过验签，未进入对战。");},
-              onRejected(){showCpuNotice("小队配置未通过原始名单校验，请重新确认。");},
-              returnToTitle(){board?.dispose();dispose();void preview({returningToTitle:true}).catch(notReady);}}});
-          teamRouteActive=true;
-          // Other entry preparations cannot become live under this title selection.
-          // Release their independent media without disposing shared selector art.
-          preparedCpu?.dispose();preparedCpu=null;
-          if(!preparingPractice){training?.dispose();training=null;loading?.dispose();loading=null;}
-          localLane?.dispose();arcade?.dispose();
-          delete status.dataset.cpuNotice;status.hidden=true;
-          return true;
-        }
+        if(requestedMode===12)return openTeamSelector(onBuiltBeforeAudio);
         if(requestedMode===20){
           if(preparingCpu||arcade?.loading){pendingArcade=onBuiltBeforeAudio;return false;}
           return enterArcade(onBuiltBeforeAudio);

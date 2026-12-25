@@ -10,8 +10,9 @@ import {ownsBattleTimeout} from "./battle-clock.mjs";
 import {ownsStockTeamNormalJKo} from "./stock-normal-j-ko.mjs";
 import {stockLifeRates,resetStockFighterLife} from "./stock-fighter-life.mjs";
 import {createStockCpuLiveNeutral} from "./stock-cpu-live-neutral.mjs";
+import {createStockTeamCandidateCpu,supportsStockTeamCandidateCpu} from "./stock-team-candidate-neutral.mjs";
 import {isTrainingCandidateEntry,createTrainingCandidateHooks} from "./stock-training-candidate-lane.mjs";
-const f=Object.freeze,owned=new WeakMap(),outcomeOwners=new WeakMap(),swapOwners=new WeakMap();
+const f=Object.freeze,owned=new WeakMap(),outcomeOwners=new WeakMap(),swapOwners=new WeakMap(),exitOwners=new WeakMap();
 const caps=f({p1:f(["walk","jump","ground-j1","ground-j2"]),p2:f(["walk","jump","ground-j1","guard"])});
 const pairHooks=makeLocalStockStep({narutoJ,capabilities:caps});
 const kind=member=>member.pack.candidate??member.pack.stageTwo;
@@ -21,6 +22,7 @@ export function supportsStockTeamFirstFight(resources){
    isTrainingCandidateEntry(kind(resources.teams[1][1]))&&resources.assists[0].id==="kon"&&resources.assists[1].id==="garra";
 }
 export const ownsStockTeamCombatOutcome=(receipt,battle)=>outcomeOwners.get(receipt)===battle;
+export const ownsStockTeamSeriesExit=(receipt,resources)=>exitOwners.get(receipt)===resources&&ownsStockTeamReadyReceipt(resources,resources.receipt);
 export const ownsStockTeamSwapReceipt=(receipt,resources)=>swapOwners.get(receipt)===resources&&ownsStockTeamReadyReceipt(resources,resources.receipt);
 const frame=a=>f({id:a.id,hp:a.hp,hpMax:a.hpMax??1000,qi:a.qi??0});
 export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Math.random}={}){
@@ -34,22 +36,23 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
  };
  let battle=createLocalDuel({createActor,mode:12,fightTime,stage:resources.map.stage});
  const memberAt=(seat,roster=context.roster)=>resources.teams[seat-1][roster.groups[seat-1].active];
- const seal=(state,phase,receipt=null,swap=null)=>{const s=f({battle:state,phase,roster:context.roster,receipt,swap,battleReady:phase==="active",mode:12});owned.set(s,context);return s;};
+ const seal=(state,phase,receipt=null,swap=null,seriesExit=null)=>{const s=f({battle:state,phase,roster:context.roster,receipt,swap,seriesExit,battleReady:phase==="active",mode:12});owned.set(s,context);return s;};
  let snapshot=seal(battle,"intro"),pending=null,closed=false;
  function live(){return !closed&&ownsStockTeamReadyReceipt(resources,resources.receipt);}
  function sample(keys,{starting=false}={}){
    if(!live()||pending||!["intro","active"].includes(snapshot.phase))return snapshot;
    const before=battle,second=context.swapped,entry=second?kind(memberAt(2)):null;
    const candidate=second?createTrainingCandidateHooks(entry):null;
-   // Scope the next opponent's active AI: the first swap is real, but a
-   // generic candidate Level 6 CPU has not yet been admitted.
-   if(second&&!starting)return snapshot=seal(battle,"next-member-boundary",null,snapshot.swap);
+   // A freshly inherited >=100 Qi requires source-super decisions not yet
+   // admitted for this candidate. Preserve that true boundary, not a fake AI.
+   if(second&&!starting&&(!supportsStockTeamCandidateCpu(entry)||(before.p2.qi??0)>=100))
+     return snapshot=seal(battle,"next-member-boundary",null,snapshot.swap);
    const cpu=context.cpu.next({enabled:!starting,round:before.clock.snapshot().round});
    battle=stepLocalDuel(battle,[keys??{},cpu],{starting,stepActor:candidate?.stepActor??pairHooks,
      pushBodies:candidate?.pushBodies??pushLocalStockBodies,
      resolveContacts:candidate?.resolveContacts??((a,b,c)=>resolveLocalStockContacts(a,b,{...c,teamResources:resources})),
      trackQi:true,allowOrdinaryGroundKo:!second});
-   if(!second)context.cpu.afterWorld(battle,before,!starting);
+   context.cpu.afterWorld(battle,before,!starting);
    if(battle.phase==="time-over"||battle.phase==="ko-result"){
      const clock=battle.clock.snapshot(),isTimeout=battle.phase==="time-over",actual=battle.result??battle.ko?.result;
      const winner=isTimeout?actual?.outcome?.winner:actual?.winner;
@@ -76,7 +79,14 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
       swaps:f(swaps),healing:projection.healing,continuation:projection.continuation,
       active:f(targets.map(member=>member.id)),battleReady:false,actualSwap:false};
    pending=null;
-   if(projection.result.finished){context.roster=nextRoster;old.clock.nextRound();return snapshot=seal(old,"return-select",null,f(baseSwap));}
+   if(projection.result.finished){
+      context.roster=nextRoster;old.clock.nextRound();
+      const final=f({mode:12,type:"team-series-exit",sourceRound:baseSwap.sourceRound,round:old.clock.snapshot().round,
+       winnerTeam:nextRoster.winnerTeam,wins:nextRoster.wins,retiredKeys:f([...retired]),
+       finalActive:f([old.p1.teamActorKey,old.p2.teamActorKey]),clock:f(old.clock.snapshot()),battleReady:false});
+      exitOwners.set(final,resources);
+      return snapshot=seal(old,"return-select",null,null,final);
+   }
    // Keep the old signed battle and cache membership visible if its actual next
    // actor cannot be built. The source rule alone must not claim a media swap.
    if(targets[0].id!=="ichigo"||!isTrainingCandidateEntry(kind(targets[1]))){
@@ -102,7 +112,7 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    old.clock.nextRound();battle=nextBattle;
    const swap=f({...baseSwap,actualSwap:true,retainedIdentity,retiredKeys:f([...retired]),activeKeys:f([battle.p1.teamActorKey,battle.p2.teamActorKey])});
    swapOwners.set(swap,resources);
-   context.swapped=true;context.cpu=createStockCpuLiveNeutral({rng});
+   context.swapped=true;context.cpu=createStockTeamCandidateCpu(kind(memberAt(2)),{rng})??createStockCpuLiveNeutral({rng});
    return snapshot=seal(battle,"intro",null,swap);
  }
  return f({snapshot:()=>snapshot,sample,applySettlement,dispose(){closed=true;context.active=false;if(pending)outcomeOwners.delete(pending);},

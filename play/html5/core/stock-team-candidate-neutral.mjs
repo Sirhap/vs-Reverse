@@ -1,0 +1,45 @@
+// Mode12 Level6 candidate neutral sample from the same original FighterAILogic
+// table as base Naruto. Use exact signed per-fighter marker ranges, NOT an
+// Arcade Level1 mission or a substituted fighter. Only neutral same-floor
+// ordinary J/pursuit is admitted; high-Qi/other skills report boundaries.
+import {isTrainingCandidateEntry} from "./stock-training-candidate-lane.mjs";
+import {readArcadeCandidateNeutralGrant,readArcadeBleachFirstNeutralGrant} from "./stock-arcade-candidate-ai.mjs";
+import {traceStockLevel6Neutral} from "./stock-level6-neutral.mjs";
+import {readStockFirstJFrame} from "./stock-first-j.mjs";
+import {intersectStockBodies} from "./stock-body-push.mjs";
+const f=Object.freeze,idle=f({left:false,right:false,attack:false}),roles=f(["sasuke","sakura","chad","ichigo_zero"]);
+const keys=f(["attack","skill1","skill2","zhao1","zhao2","zhao3"]);
+const grant=(id,key)=>readArcadeCandidateNeutralGrant(id,key)??readArcadeBleachFirstNeutralGrant(id,key);
+const place=(rect,a)=>rect&&({x:(a.renderX??a.x)+(a.facing===1?rect.x:-rect.x-rect.width),y:(a.renderY??a.y)+rect.y,width:rect.width,height:rect.height});
+const ready=a=>a?.alive===true&&a.actionState===0&&!a.inAir&&a.grounded===true&&["idle","walk"].includes(a.pose)&&(a.hitGap??0)===0&&
+  Number.isFinite(a.x)&&Number.isFinite(a.renderX)&&a.cachedBodyFrame===a.frame&&a.y===570;
+const snapshot=a=>({state:a.actionState,pose:a.pose,alive:a.alive,inAir:a.inAir===true,x:a.renderX,y:a.renderY,
+ facing:a.facing,energy:a.energy,qi:a.qi??0});
+export const supportsStockTeamCandidateCpu=entry=>isTrainingCandidateEntry(entry)&&roles.includes(entry.id)&&keys.every(key=>grant(entry.id,key)!==null);
+export function createStockTeamCandidateCpu(entry,{rng=Math.random}={}){
+ if(!supportsStockTeamCandidateCpu(entry))return null;
+ let commands=idle,commandsUsed=idle,moveFrame=0,lastDecision=null,contacts=0,phase="waiting";
+ const ranges=Object.fromEntries(keys.map(k=>[k,grant(entry.id,k)]));
+ return f({next({enabled}){if(!enabled)commands=idle;commandsUsed=commands;return commandsUsed;},
+  afterWorld(state,previous,enabled){
+   if(!enabled||state.tick===previous.tick||state.phase!=="battle"||state.freeze>0){commands=idle;return;}
+   if(state.contacts.some(c=>c.attacker==="p2"&&c.target==="p1"))contacts++;
+   const a=state.p1,b=state.p2;
+   if(!state.animation)return;
+   if(a.id!=="ichigo"||b.id!==entry.id||state.mode!==12||!(ready(a)&&ready(b))||a.facing!==-b.facing||b.facing!==Math.sign(a.x-b.x)){
+     commands=idle;phase="waiting";return;
+   }
+   if((b.qi??0)>=100){commands=idle;phase="unsupported-high-qi";lastDecision=f({boundary:"candidate-high-qi",id:b.id,qi:b.qi,commands});return;}
+   const target=place(readStockFirstJFrame(a.id,a.frame)?.body??readStockFirstJFrame(a.id,1)?.body,a);
+   if(!target){commands=idle;phase="waiting";return;}
+   const inRange=Object.fromEntries(keys.map(k=>[k,Boolean(ranges[k].body&&intersectStockBodies(place(ranges[k].body,b),target))]));
+   const breaksDefense=Object.fromEntries(keys.map(k=>[k,ranges[k].breaks]));
+   const result=traceStockLevel6Neutral({cpu:snapshot(b),target:snapshot(a),moveFrame,rng,
+     fixture:{level:6,otherTargets:0,defenseWasHeld:false,targetCanBeHit:true,exactAuthoredGeometry:true,inRange,breaksDefense}});
+   commands=result?.commands??idle;if(result)moveFrame=result.nextMoveFrame;
+   phase=result?.boundary?"unsupported-decision":result?"neutral":"waiting";
+   lastDecision=result?f({type:"source-level6-candidate-neutral",id:b.id,tick:state.outerTick,
+     moves:result.nextMoveFrame,inAttackRange:inRange.attack,draws:result.draws,boundary:result.boundary,commands}):null;
+  },
+  read:()=>f({scope:"bounded-team-level6-candidate",id:entry.id,sourceLevel:6,controlledTape:false,aiCertified:false,phase,commandsUsed,contacts,lastDecision})});
+}

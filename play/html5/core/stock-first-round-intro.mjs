@@ -82,7 +82,7 @@ export function completeStockLoadingToBattleBuild(state,request,{gameBuilt=false
 // This isolated controller is intentionally testable without a stage or
 // resources, but creates no loaded battle or transition authority.
 export function createStockFirstRoundIntroController({candidate=null,mission=null,teamIntroSeat=null,round=1}={}){
-  if(teamIntroSeat!==null&&(teamIntroSeat!==2||!candidate||round!==2))throw TypeError("Verified next team seat intro required");
+  if(teamIntroSeat!==null&&(teamIntroSeat!==2||!candidate||![2,3].includes(round)))throw TypeError("Verified next team seat intro required");
   if(candidate!==null&&!isOriginalArcadeCandidateEntry(candidate)&&!isOriginalArcadeSecondFighter(candidate))throw TypeError("A verified first-stage opponent is required");
   const bleach=isStockArcadeBleachFirstStage(mission);
   if(bleach&&(!isOriginalArcadeSecondFighter(candidate,mission.p2.fighter)))throw TypeError("Verified original Naruto route opponent required");
