@@ -7,7 +7,7 @@ const blend = (old, target, fall, rise, threshold) =>
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
 export function createLocalDuelHud(pack,{candidate=null,playerId="ichigo",playerCandidate=null}={}) {
-  if(playerCandidate!==null&&(!isOriginalArcadeCandidateEntry(playerCandidate)&&!isOriginalArcadeSecondFighter(playerCandidate)||candidate!==null||playerId!==playerCandidate.id))throw TypeError("Verified HUD player candidate required");
+  if(playerCandidate!==null&&(!isOriginalArcadeCandidateEntry(playerCandidate)&&!isOriginalArcadeSecondFighter(playerCandidate)||playerId!==playerCandidate.id))throw TypeError("Verified HUD player candidate required");
   if(!playerCandidate&&!["naruto","ichigo"].includes(playerId)||playerId==="naruto"&&!candidate)throw TypeError("Verified original HUD player required");
   if(candidate!==null&&!isOriginalArcadeCandidateEntry(candidate)&&!isOriginalArcadeSecondFighter(candidate))throw TypeError("Verified HUD opponent required");
   if (pack?.state !== "verified" || !pack.manifest?.assets || !pack.images) {

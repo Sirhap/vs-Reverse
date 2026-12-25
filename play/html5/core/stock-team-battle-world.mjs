@@ -93,7 +93,8 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    // Keep the old signed battle and cache membership visible if its actual next
    // actor cannot be built. The source rule alone must not claim a media swap.
    const playerSwap=targets[1].id==="naruto"&&["chad","renji"].includes(targets[0].id)&&isTrainingCandidateEntry(kind(targets[0]));
-   if(!playerSwap&&(targets[0].id!=="ichigo"||!isTrainingCandidateEntry(kind(targets[1])))){
+   const dualDraw=baseSwap.winner===null&&swaps.length===2&&targets[0].id==="chad"&&targets[1].id==="sasuke"&&targets.every(m=>isTrainingCandidateEntry(kind(m)));
+   if(!playerSwap&&!dualDraw&&(targets[0].id!=="ichigo"||!isTrainingCandidateEntry(kind(targets[1])))){
       return snapshot=seal(old,"unsupported-next-actor-boundary",null,f(baseSwap));
    }
    context.roster=nextRoster;

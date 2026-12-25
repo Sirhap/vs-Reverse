@@ -137,7 +137,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
       const playable=playerCandidate?world.playerCandidateReady()&&(state.battle.p2.qi??0)<100:!second||supportsStockTeamCandidateCpu(entry)&&(state.battle.p2.qi??0)<100;
       phase=playable?"active":"next-member-boundary";roundActive=playable;hadBattle=true;
       onNotice?.(playable?"小队对电脑第"+state.battle.clock.snapshot().round+"回合：已接入原普通攻击与真实时钟，电脑动作限已核原中性范围；候选反向致死和高气技能尚未接入。":
-        "下一位队员真实换入并播放原开场；新玩家角色或电脑高气及其它原动作尚未接入。");
+        playerCandidate&&second?"双方队员已真实换入并按原顺序开场；双候选的实际交战尚未接入。":"下一位队员真实换入并播放原开场；新玩家角色或电脑高气及其它原动作尚未接入。");
     }
   };
   const arrowEvents=step=>{intro=step.state;step.events.forEach(act);};
@@ -163,7 +163,6 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
   }
   function showWinner(){
     const seat=sourceOutcome.winner,a=seat===1?state.battle.p1:state.battle.p2;
-    if(seat===null){card={kind:"draw",frame:267};settlementPhase="draw-card";return;}
     if(!["ichigo","naruto"].includes(a.id)){phase="candidate-winner-boundary";onNotice?.("本回合真实结果已确定，候选胜者结算动作尚未接入。");return;}
     winnerPose=createStockWinnerPose(a.id,seat);card={kind:"winner",frame:1,seat,perfect:a.hp>=a.hpMax};
     camera=applyStockSettlementCameraCue(createStockSettlementCamera(state.battle.camera),{type:"camera-focus-winner",seat});
@@ -172,12 +171,15 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
   function settle(w){
     if(settlementPhase==="time-card"&&w.animation){
       card={...card,frame:card.frame+1};if(card.frame===222)audio.play(assets.resultSound.audio[190]);
-      if(card.frame===263){winnerDelay=60;settlementPhase=sourceOutcome.winner===null?"draw-start":"winner-delay";}
-    }else if(settlementPhase==="draw-start")showWinner();
-    else if(settlementPhase==="draw-card"&&w.animation){
+      if(card.frame===263){
+        if(sourceOutcome.winner===null){card={kind:"draw",frame:267};settlementPhase="draw-card";record("team-draw-card-start",{frame:267});}
+        else{winnerDelay=60;settlementPhase="winner-delay";}
+      }
+    }else if(settlementPhase==="draw-card"&&w.animation){
       card={...card,frame:card.frame+1};if(card.frame===268)audio.play(assets.resultSound.audio[193]);
-      if(card.frame===309){settlementPhase="transition";overlay=applyStockResultTransitionCue(createStockResultTransition(),{type:"transition-in"}).state;}
-    }else if(settlementPhase==="ko"){
+      if(card.frame===309){settlementPhase="draw-complete";record("team-draw-card-complete",{frame:309});}
+    }else if(settlementPhase==="draw-complete"){completeRound(false);}
+    else if(settlementPhase==="ko"){
       koVisual={...koVisual,outerTick:koVisual.outerTick+1};const step=koRuntime.advance(koVisual,w);koVisual=step.state;
       const loser=sourceOutcome.winner===1?koVisual.p2:koVisual.p1;
       const witness=koRuntime.witness(),key=witness&&witness.phase+":"+witness.actorFrame+":"+witness.sourceFrame;
@@ -191,33 +193,40 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
     }else if(settlementPhase==="transition"){
       const t=advanceStockResultTransition(overlay);overlay=t.state;
       if(t.events.some(e=>e.type==="transition-complete")){
-        const next=world.applySettlement(sourceOutcome,{presentationComplete:true});
-        if(!next){phase="unverified-swap-boundary";return;}
-        state=next;
-        if(next.seriesExit){
-          const owned=ownsStockTeamSeriesExit(next.seriesExit,resources);
-          phase="return-select";record("team-series-exit",{...next.seriesExit,owned});
-          if(owned){
-            const returned=returnToSelect?.(next.seriesExit,resources)===true;
-            record("team-selector-return",{returned,oldMediaReleased:!ownsStockTeamSeriesExit(next.seriesExit,resources),mode:12});
-          }
-          return;
-        }
-        record("team-swap",{...next.swap,owned:ownsStockTeamSwapReceipt(next.swap,resources)});
-        if(state.phase!=="intro"){phase=state.phase;onNotice?.("本回合真实结束，本组合的下一位演员未通过当前实战接入，未伪造换人；按 ESC 返回标题。");return;}
-        const swapSeat=next.swap.swaps[0].seat;
-        playerCandidate=member(1).pack.candidate??member(1).pack.stageTwo??null;
-        second=Boolean(member(2).pack.candidate??member(2).pack.stageTwo);
-        lastDeathKey=null;koRuntime.reset();card=null;koVisual=null;winnerPose=null;sourceOutcome=null;camera=null;settlementPhase=null;
-        const candidate=member(swapSeat).pack.candidate??member(swapSeat).pack.stageTwo;
-        koRuntime=createLocalKoRuntime({fx:assets.koEffects,cardArt:assets.ko,audio:koSound,candidateEntry:playerCandidate??(second?candidate:null),playCandidateBuffer:buffer=>audio.play(buffer)});
-        hudPaint=createLocalDuelHud(assets.hud,playerCandidate?{playerCandidate,playerId:playerCandidate.id}:{candidate});
-        intro=introFlow.createStockFirstRoundIntroController({candidate,teamIntroSeat:swapSeat,round:state.battle.clock.snapshot().round});
-        if(swapSeat===1)camera=applyStockSettlementCameraCue(createStockSettlementCamera(state.battle.camera),{type:"camera-focus-winner",seat:1});
-        overlay=applyStockResultTransitionCue(overlay,{type:"start-next-round"}).state;phase="battle-transition";
-        audio.bgm(resources,member(swapSeat).id);record("team-bgm-request",{seat:swapSeat,id:member(swapSeat).id,track:audio.read()});
+        completeRound(true);
       }
     }
+  }
+  function completeRound(hadIncoming){
+    const next=world.applySettlement(sourceOutcome,{presentationComplete:true});
+    if(!next){phase="unverified-swap-boundary";return;}
+    state=next;
+    if(next.seriesExit){
+      const owned=ownsStockTeamSeriesExit(next.seriesExit,resources);
+      phase="return-select";record("team-series-exit",{...next.seriesExit,owned});
+      if(owned){
+        const returned=returnToSelect?.(next.seriesExit,resources)===true;
+        record("team-selector-return",{returned,oldMediaReleased:!ownsStockTeamSeriesExit(next.seriesExit,resources),mode:12});
+      }
+      return;
+    }
+    record("team-swap",{...next.swap,owned:ownsStockTeamSwapReceipt(next.swap,resources)});
+    if(state.phase!=="intro"){phase=state.phase;onNotice?.("本回合真实结束，本组合的下一位演员未通过当前实战接入，未伪造换人；按 ESC 返回标题。");return;}
+    const dualDraw=next.swap.winner===null&&next.swap.swaps.length===2;
+    const swapSeat=dualDraw?null:next.swap.swaps[0]?.seat;
+    if(!dualDraw&&![1,2].includes(swapSeat)){phase="unsupported-next-actor-boundary";return;}
+    playerCandidate=member(1).pack.candidate??member(1).pack.stageTwo??null;
+    second=Boolean(member(2).pack.candidate??member(2).pack.stageTwo);
+    lastDeathKey=null;koRuntime.reset();card=null;koVisual=null;winnerPose=null;sourceOutcome=null;camera=null;settlementPhase=null;
+    const opponentCandidate=member(2).pack.candidate??member(2).pack.stageTwo??null;
+    const candidate=dualDraw?null:member(swapSeat).pack.candidate??member(swapSeat).pack.stageTwo;
+    koRuntime=createLocalKoRuntime({fx:assets.koEffects,cardArt:assets.ko,audio:koSound,candidateEntry:dualDraw?null:playerCandidate??(second?candidate:null),playCandidateBuffer:buffer=>audio.play(buffer)});
+    hudPaint=createLocalDuelHud(assets.hud,playerCandidate?{playerCandidate,playerId:playerCandidate.id,candidate:opponentCandidate}:{candidate});
+    intro=introFlow.createStockFirstRoundIntroController(dualDraw?{teamPair:[member(1),member(2)],teamResources:resources,round:state.battle.clock.snapshot().round}:{candidate,teamIntroSeat:swapSeat,round:state.battle.clock.snapshot().round});
+    if(swapSeat===1)camera=applyStockSettlementCameraCue(createStockSettlementCamera(state.battle.camera),{type:"camera-focus-winner",seat:1});
+    overlay=applyStockResultTransitionCue(overlay,{type:"start-next-round"}).state;phase="battle-transition";
+    const bgmSeat=swapSeat??2;audio.bgm(resources,member(bgmSeat).id);record("team-bgm-request",{seat:bgmSeat,id:member(bgmSeat).id,track:audio.read()});
+    if(dualDraw)record("team-draw-next-intro",{seats:f([1,2]),incomingTransition:hadIncoming});
   }
   function onStep(w){
     if(phase!=="loading-transition")activeGauges.step(state.battle,state.roster);

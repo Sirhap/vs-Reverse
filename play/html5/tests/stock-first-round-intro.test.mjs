@@ -122,3 +122,9 @@ test("a later team seat intro requires an actual signed candidate pack, not a co
     candidate:{id:"chad",start:941,idle:965},teamIntroSeat,round:2}),TypeError);
   assert.throws(()=>createStockFirstRoundIntroController({teamIntroSeat:1,round:2}),TypeError);
 });
+
+test("two-seat team intro cannot be created from copied roster or actor descriptors",()=>{
+ const teamPair=[{id:"chad",pack:{stageTwo:{id:"chad",start:944,idle:968}}},{id:"sasuke",pack:{candidate:{id:"sasuke",start:889,idle:950}}}];
+ assert.throws(()=>createStockFirstRoundIntroController({teamPair,teamResources:{mode:12,receipt:{completed:10},teams:[[teamPair[0]],[teamPair[1]]]},round:2}),TypeError);
+ assert.throws(()=>createStockFirstRoundIntroController({teamPair,round:1}),TypeError);
+});

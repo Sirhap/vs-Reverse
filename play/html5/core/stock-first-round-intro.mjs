@@ -8,6 +8,7 @@ import {
   isVerifiedStockMapLoadingReceipt,isVerifiedStockBgmLoadingReceipt,
 } from "./stock-loading-fighter-executor.mjs";
 
+import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
 import {isStockReceiptedLoadingReady} from "./stock-initial-loading-state.mjs";
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage,isStockArcadeWinnerFourthStage,isStockArcadeWinnerFifthStage,isStockArcadeWinnerSixthStage,isStockArcadeWinnerSeventhStage,isStockArcadeWinnerEighthStage} from "./stock-arcade-winner-flow.mjs";
@@ -81,14 +82,26 @@ export function completeStockLoadingToBattleBuild(state,request,{gameBuilt=false
 
 // This isolated controller is intentionally testable without a stage or
 // resources, but creates no loaded battle or transition authority.
-export function createStockFirstRoundIntroController({candidate=null,mission=null,teamIntroSeat=null,round=1}={}){
+export function createStockFirstRoundIntroController({candidate=null,mission=null,teamIntroSeat=null,teamPair=null,teamResources=null,round=1}={}){
   if(teamIntroSeat!==null&&(![1,2].includes(teamIntroSeat)||!candidate||!Number.isInteger(round)||round<2))throw TypeError("Verified next team seat intro required");
-  if(candidate!==null&&!isOriginalArcadeCandidateEntry(candidate)&&!isOriginalArcadeSecondFighter(candidate))throw TypeError("A verified first-stage opponent is required");
+  const validCandidate=c=>isOriginalArcadeCandidateEntry(c)||isOriginalArcadeSecondFighter(c);
+  if(candidate!==null&&!validCandidate(candidate))throw TypeError("A verified first-stage opponent is required");
+  let teamProfiles=null;
+  if(teamPair!==null){
+    if(candidate!==null||mission!==null||teamIntroSeat!==null||!Number.isInteger(round)||round<2||
+       !ownsStockTeamReadyReceipt(teamResources,teamResources?.receipt)||!Array.isArray(teamPair)||teamPair.length!==2||
+       !teamPair.every((m,i)=>teamResources.teams[i].includes(m)&&validCandidate(m.pack.candidate??m.pack.stageTwo)))
+      throw TypeError("Actual signed two-seat team intro requires both new actors");
+    teamProfiles=frozen(Object.fromEntries(teamPair.map((member,i)=>{
+      const entry=member.pack.candidate??member.pack.stageTwo;
+      return [i+1,frozen({seat:i+1,id:entry.id,label:"开场",startFrame:entry.start,idleFrame:entry.idle,actionState:60})];
+    })));
+  }
   const bleach=isStockArcadeBleachFirstStage(mission);
   if(bleach&&(!isOriginalArcadeSecondFighter(candidate,mission.p2.fighter)))throw TypeError("Verified original Naruto route opponent required");
   const candidateProfile=candidate&&frozen({seat:teamIntroSeat??2,id:candidate.id,label:"开场",startFrame:candidate.start,idleFrame:candidate.idle,actionState:60});
-  const profiles=candidate?frozen({1:teamIntroSeat===1?candidateProfile:bleach?frozen({...seatIntro[2],seat:1}):seatIntro[1],
-    2:teamIntroSeat===1?seatIntro[2]:candidateProfile}):seatIntro;
+  const profiles=teamProfiles??(candidate?frozen({1:teamIntroSeat===1?candidateProfile:bleach?frozen({...seatIntro[2],seat:1}):seatIntro[1],
+    2:teamIntroSeat===1?seatIntro[2]:candidateProfile}):seatIntro);
   return own(introOwners,{profiles,step:-1,hold:0,teamIntroSeat,round,waitingSeat:null,focusSeat:null,
     transitionDone:false,skipped:false,roundFlow:null,opened:false});
 }
