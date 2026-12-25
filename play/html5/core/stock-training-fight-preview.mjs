@@ -195,7 +195,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
         paintStagePlanes(ctx,{camera:state.battle.camera,layers,mapVisible:!mapHidden,mapBottom:resources.map.stage.bottom,actorAreas:opticalAreas([state.battle.p1,state.battle.p2]),drawActors(world){
         if(dashShadowPainter&&dashShadow)dashShadowPainter.draw(world,dashShadow.read());
         for(const actor of [state.battle.p1,state.battle.p2]){
-          if(groundUPaint?.drawActor(world,actor)||tenten?.drawReaction(world,actor)||itachi?.drawReaction(world,actor)||tsunate?.drawReaction(world,actor)||grimmjow||yin||stake||kenpachi?.drawReaction(world,actor)||stake?.drawReaction(world,actor)||yin?.drawReaction(world,actor)||grimmjow?.drawReaction(world,actor)||throwMedia?.drawActor(world,actor)||xzJ5?.drawReaction(world,actor))continue;
+          if(groundUPaint?.drawActor(world,actor)||tenten?.drawReaction(world,actor)||itachi?.drawReaction(world,actor)||tsunate?.drawReaction(world,actor)||kenpachi?.drawReaction(world,actor)||stake?.drawReaction(world,actor)||yin?.drawReaction(world,actor)||grimmjow?.drawReaction(world,actor)||throwMedia?.drawActor(world,actor)||xzJ5?.drawReaction(world,actor))continue;
           if(actor.id===candidate?.id){
             if(!drawTrainingCandidateActor(candidate,world,actor))throw Error("Missing authenticated "+candidate.id+" frame "+actor.frame);
             continue;
