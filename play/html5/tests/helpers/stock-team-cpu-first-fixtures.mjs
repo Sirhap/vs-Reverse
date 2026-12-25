@@ -36,6 +36,9 @@ const entries=[
  spec("didala",[455,217],1074,132,[127,128],20,2,4),
  spec("grimmjow",[40,417],982,143,[136,137],30,2,1),
  spec("soifon",[180,345],249,383,[376,377],20,2,2),
+ spec("ichigo_neixu",[275,364],1186,186,[177,178],30,1,3),
+ spec("ichigo_xuhua_half",[345,364],1101,156,[152,153],30,1,3),
+ spec("kenshin",[400,450],993,166,[158,159],20,2,2),
 ];
 const modes=new Map(entries.map(row=>["open-cpu-"+row.id.replaceAll("_","-"),row]));
 export const readTeamCpuFirstFixture=mode=>modes.get(mode==="open-cpu-ichigo-zero-lethal"?"open-cpu-ichigo-zero":mode)??null;
