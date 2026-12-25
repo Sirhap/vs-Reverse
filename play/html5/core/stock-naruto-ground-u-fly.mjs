@@ -27,6 +27,7 @@ export const STOCK_NARUTO_GROUND_U_FLY=Object.freeze({
 });
 import {isTrainingItachiAssistFlyHit} from "./stock-itachi-assist-contact.mjs";
 import {isTrainingYinFlyHit} from "./stock-yin-assist-contact.mjs";
+import {isTrainingYamamotoFlyHit} from "./stock-yamamoto-assist-contact.mjs";
 import {isTrainingPadipataFlyHit} from "./stock-padipata-assist-contact.mjs";
 import {isTrainingHalibelFlyHit} from "./stock-halibel-assist-contact.mjs";
 import {isTrainingStakeFlyHit} from "./stock-stake-assist-contact.mjs";
@@ -158,6 +159,10 @@ export function beginStockNarutoYinFly(target,contact){
 }
 export function beginStockNarutoStakeFly(target,contact){
  if(!isTrainingStakeFlyHit(contact,target)||consumed.has(contact))return null;
+ return startOrdinaryFly(target,contact);
+}
+export function beginStockNarutoYamamotoFly(target,contact){
+ if(!isTrainingYamamotoFlyHit(contact,target)||consumed.has(contact))return null;
  return startOrdinaryFly(target,contact);
 }
 export function beginStockNarutoPadipataFly(target,contact){
