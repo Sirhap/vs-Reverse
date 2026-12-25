@@ -10,9 +10,12 @@ try{
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
  let blocked=0;if(missing)await c.route("**/assets/"+parts[missing],r=>{blocked++;return r.abort();});
  await c.addInitScript(()=>{
-  const m=window.stakeObserved={portal:0,sounds:[],actor:0,shadow:0,impact:0,shines:[]},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage,fill=CanvasRenderingContext2D.prototype.fillRect;
+  const m=window.stakeObserved={portal:0,sounds:[],actor:0,hosts:[0,0],fly:0,shadow:0,impact:0,shines:[]},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage,fill=CanvasRenderingContext2D.prototype.fillRect;
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop)m.sounds.push(this.buffer.length);return src.apply(this,a);};
   CanvasRenderingContext2D.prototype.drawImage=function(image,...a){if(this.canvas.id==="duel"&&image.width===435&&image.height===268&&this.globalCompositeOperation==="source-over")m.portal++;if(this.canvas.id==="duel"){
+    if(image.width===97&&image.height===585)m.hosts[0]++;
+    if(image.width===44&&image.height===578)m.hosts[1]++;
+    if(image.width===101&&(image.height===454||image.height===433))m.fly++;
    if(image.width===302&&image.height===5060){m.actor++;if(this.globalCompositeOperation==="lighter")m.shadow++;}
    if(image.width===756&&image.height===756)m.impact++;
   }return orig.call(this,image,...a);};
@@ -50,12 +53,18 @@ try{
  w=await wait(w=>w.s?.loading?.phase==="ready-boundary"&&w.s.loading.completed===6,"original loading boundary");
  assert.deepEqual(w.s.events.filter(e=>e.type==="load-complete").map(e=>e.job.id),["ichigo","naruto","stake","garra","xianshi",null]);
  await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"training");
+ const picture=()=>p.evaluate(()=>{const m=window.stakeObserved;return {hosts:m.hosts.slice(),fly:m.fly,assist:m.actor};});
+ const painted=async()=>{const a=await picture();await p.clock.runFor(110);const b=await picture();return {hosts:b.hosts.map((v,i)=>v-a.hosts[i]),fly:b.fly-a.fly,assist:b.assist-a.assist};};
+ const idle=await painted();assert(idle.hosts.every(n=>n>0)&&idle.assist===0,JSON.stringify(idle));
  await p.keyboard.down("o");w=await wait(w=>w.f?.stake?.actor,"real first O");await p.keyboard.up("o");assert(w.f.p1.fzqi<1);
  await wait(w=>w.f.stake.actor?.frame===10&&w.f.stake.actor.cinematic,"original cinematic");
+ const active=await painted();assert(active.hosts.every(n=>n>0)&&active.assist>0,JSON.stringify(active));
  await wait(w=>w.f.stake.actor?.frame>=21&&!w.f.stake.actor.cinematic,"original restoration");
  const live=(await read()).f;assert(live.p1.fzqi>=0&&live.p1.fzqi<100&&live.stake.actor);
  await p.keyboard.down("o");await wait(w=>w.f.p2.hp===860&&w.f.p2.active==="ground-u-fly","actual heavy hit and fly");await p.keyboard.up("o");
+ const fly=await painted();assert(fly.hosts[0]>0&&fly.fly>0,JSON.stringify(fly));
  await wait(w=>w.f.stake.actor===null&&w.f.p2.active==="move","F83 and fly recovery");
+ const after=await painted();assert(after.hosts.every(n=>n>0)&&after.assist===0,JSON.stringify(after));
  const collect=()=>p.evaluate(()=>{const f=window.bvnStockTrainingFightEvidence;return {events:f.rows.flatMap(r=>r.stake?.events??[]),contacts:f.rows.flatMap(r=>r.contacts??[]).filter(c=>c.attacker==="stake-assist"),observed:window.stakeObserved,hud:f.hud,frames:[...new Set(f.rows.map(r=>r.p2.frame))],pauseRows:f.rows.filter(r=>r.stake?.actor?.cinematic).map(r=>r.world)};});
  const d=await collect();
  assert.equal(d.events.filter(e=>e.type==="call").length,1);
@@ -86,6 +95,6 @@ try{
  const samples=()=>p.evaluate(()=>{const m=window.stakeObserved;return [m.actor,m.sounds.filter(n=>[8064,9792,17952,13248].includes(n)).length];});
  const retired=await samples();await p.clock.runFor(3500);assert.deepEqual(await samples(),retired);assert.equal((await read()).f.tick,exited.f.tick);assert(await p.locator("#local-duel-controls").isHidden());
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
- console.log(JSON.stringify({hit:d.contacts,observed:d.observed.actor,frames:d.frames,retire:83,miss:true,pauseRows:d.pauseRows,lowGaugeDenied:true,touch:true,title:true,events:d.events.map(e=>[e.type,e.frame??null])}));
+ console.log(JSON.stringify({picture:{idle,active,fly,after},hit:d.contacts,observed:d.observed.actor,frames:d.frames,retire:83,miss:true,pauseRows:d.pauseRows,lowGaugeDenied:true,touch:true,title:true,events:d.events.map(e=>[e.type,e.frame??null])}));
  }
 }finally{await b.close();}
