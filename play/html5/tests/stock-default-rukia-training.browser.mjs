@@ -185,6 +185,7 @@ async function run(){
     if(process.env.BVN_SHIKAI_AIR_BOUNDARIES==="1"){const {verifySelectedShikaiAirBoundaries}=await import("./helpers/verify-selected-shikai-air-boundaries.mjs");await verifySelectedShikaiAirBoundaries({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_SHIKAI_SWORD_CANCEL==="1"){const {verifyShikaiSwordCancel}=await import("./helpers/verify-shikai-sword-cancel.mjs");await verifyShikaiSwordCancel({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_SHIKAI_THROWS==="1"){const {verifyShikaiThrows}=await import("./helpers/verify-shikai-throws.mjs");await verifyShikaiThrows({p,c,until,down,up,touchCombat});}
+    if(process.env.BVN_SHIKAI_GUARD_GRANT){const {verifyShikaiGuardGrant}=await import("./helpers/verify-shikai-guard-grant.mjs");await verifyShikaiGuardGrant({p,c,until,down,up,touchCombat,grant:process.env.BVN_SHIKAI_GUARD_GRANT});}
     if(process.env.BVN_SHIKAI_GUARD==="1"){const {verifyShikaiGuard}=await import("./helpers/verify-shikai-guard.mjs");await verifyShikaiGuard({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_SHIKAI_AIR_DASH==="1"){const {verifyShikaiAirDash}=await import("./helpers/verify-shikai-air-dash.mjs");await verifyShikaiAirDash({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_SHIKAI_DASH==="1"){const {verifyShikaiDash}=await import("./helpers/verify-shikai-dash.mjs");await verifyShikaiDash({p,c,until,down,up,touchCombat});}

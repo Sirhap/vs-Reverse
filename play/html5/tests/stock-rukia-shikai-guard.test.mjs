@@ -1,3 +1,5 @@
+import {pollStockRukiaShikaiDownJ} from "../core/stock-rukia-shikai-down-j.mjs";
+import {pollStockRukiaShikaiDownU} from "../core/stock-rukia-shikai-down-u.mjs";
 import {createStockGuard,RUKIA_SHIKAI_GUARD_PROFILE} from "../core/stock-guard.mjs";
 import {pollStockRukiaShikaiSuperBisha} from "../core/stock-rukia-shikai-super-bisha.mjs";
 import test from "node:test";import assert from "node:assert/strict";
@@ -42,4 +44,15 @@ test("Original #952 shared guard profile accepts only both actual roles and pres
    assert.equal(s.id,id);assert.equal(s.fighterId,id);assert.equal(s.actorSymbol,952);
  }
  for(const [fighterId,actorSymbol] of [["rukia_shijie",499],["naruto",952]])assert.throws(()=>createStockGuard({fighterId,actorSymbol,x:400,y:570,facing:1},{profile:RUKIA_SHIKAI_GUARD_PROFILE}));
+});
+
+test("only an authentic, non-stunned defense may grant source skill1 and zhao2",()=>{
+ const a=host(1),g=guard(a,100),att=attack(1),blocked=applyStockRukiaShikaiGuardContact(g,resolveStockRukiaShikaiGuardContact(att,g,{animation:true}));
+ let recovery=g;while(recovery.pose==="guard")recovery=stepStockRukiaShikaiGuard(recovery,{down:false},{animation:true}).state;
+ assert.equal(recovery.frame,932);
+ for(const [action,key] of [[pollStockRukiaShikaiDownJ,"attack"],[pollStockRukiaShikaiDownU,"skill"]]){
+  const held={down:true,[key]:true},entry=action(g,held);assert.equal(entry?.receipt.events[0].grantFrame,929);assert(!entry.state.defenseActive&&!entry.state.isDefensing);
+  assert.equal(action(recovery,held)?.receipt.events[0].grantFrame,932);
+  assert.equal(action({...g},held),null);assert.equal(action(blocked,held),null);assert.equal(action(g,held,{enabled:false}),null);
+ }
 });

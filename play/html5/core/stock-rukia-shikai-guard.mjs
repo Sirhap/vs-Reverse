@@ -9,17 +9,22 @@ import {stockSecondJWorldRect,stockSecondJIntersection} from "./stock-second-j.m
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {STOCK_NARUTO_J_RUKIA_HURT as N} from "./stock-naruto-j-rukia-hurt-source.mjs";
 import {XIANSHI_STAGE as stage,constrainStagePosition} from "./xianshi-stage.mjs";
+import {admitsStockRukiaJumpFloor} from "./stock-rukia-jump.mjs";
 const f=Object.freeze,owned=new WeakSet(),contacts=new WeakMap(),used=new WeakSet();
 const seal=s=>{owned.add(s);return f(s);},ev=(type,more={})=>f({type,...more});
 const decay=(v,d)=>Math.sign(v)*Math.max(0,Math.abs(v)-d);
 export const isStockRukiaShikaiGuard=s=>owned.has(s)&&["guard","guard-recovery"].includes(s.pose);
+// FighterMcCtrler.setDefenseAction grants skill1, zhao2, bishaSUPER and jumpDown.
+// A guard-shaped object or active block hit-stop cannot spend these grants.
+// Recovery clears isDefensing, not the action grants; idle or a new action clears them.
+export const ownsStockRukiaShikaiGuardGrant=s=>isStockRukiaShikaiGuard(s)&&!s.defenseHiting;
 export const isStockRukiaShikaiGuardReturn=s=>owned.has(s)&&s.pose==="idle";
 export function readStockRukiaShikaiGuardBody(s){
  if(!isStockRukiaShikaiGuard(s)||!s.bodyWarm)return null;
  const r=stockSecondJWorldRect(G.body,s);return f({x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top});
 }
 export function enterStockRukiaShikaiGuard(a,{hp,energy,qi,energyCooldown,energyOverLoad}={}){
- if(!isStockRukiaShikaiHost(a)||!["idle","walk"].includes(a.phase)||a.casterOnly||a.y!==stage.playerBottom||![hp,energy,qi].every(Number.isFinite))return null;
+ if(!isStockRukiaShikaiHost(a)||!["idle","walk"].includes(a.phase)||a.casterOnly||!admitsStockRukiaJumpFloor(a.x,a.y,true)||![hp,energy,qi].every(Number.isFinite))return null;
  const base=createStockGuard({...a,hp,energy,qi,energyCooldown,energyOverLoad},{energy,profile:G});
  return seal({...a,...base,vec2X:a.vec2X??0,guardCache:a.guardCache??0,justDefenseFrames:a.guardGrace??0,phase:"guard"});
 }

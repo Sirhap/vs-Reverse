@@ -7,6 +7,7 @@ import {isStockRukiaShikaiHost,acceptStockRukiaShikaiJumpLanding} from "./stock-
 import {takeStockRukiaShikaiUpUReturn} from "./stock-rukia-shikai-up-u.mjs";
 import {shikaiJ1WallRecoil} from "./stock-rukia-shikai-j1-hit.mjs";
 import {isStockRukiaPushForOwner} from "./stock-rukia-body-pair.mjs";
+import {ownsStockRukiaShikaiGuardGrant} from "./stock-rukia-shikai-guard.mjs";
 const f=Object.freeze,owned=new WeakSet(),lands=new WeakSet(),airUBirths=new WeakSet(),key="rukia_shikai";
 const ev=(type,frame,s,extra={})=>f({type,frame,x:s.x,y:s.y,...extra});
 export const isStockRukiaShikaiJump=s=>owned.has(s);
@@ -144,11 +145,12 @@ export function acceptStockRukiaShikaiUpUFall(p){
  owned.add(s);return f({state:s,receipt:f({sourceFrame:68,events:f([ev("shikai-up-u-fall-handoff",68,s,{callbackFrame:525})])})});
 }
 export function enterStockRukiaShikaiJump(host,held={},opts={}){
- if(!isStockRukiaShikaiHost(host)||host.casterOnly||!(host.phase==="idle"||host.phase==="walk"||host.phase==="opening"&&host.frame>=1085)||
+ const guardedDrop=ownsStockRukiaShikaiGuardGrant(host)&&held.down===true;
+ if(!guardedDrop&&(!isStockRukiaShikaiHost(host)||!(host.phase==="idle"||host.phase==="walk"||host.phase==="opening"&&host.frame>=1085))||host.casterOnly||
     opts.enabled===false||opts.preempted||opts.alive===false||held.jump!==true||held.attack||held.dash||held.skill||held.super||held.assist)return null;
  // Real setMoveAction() does NOT grant jumpDown while walking.
  if(held.down&&host.phase==="walk")return null;
- return advance(host,fromHost(host),held,opts,"ground");
+ return advance(host,fromHost(guardedDrop?{...host,defenseActive:false,defenseHiting:false,isDefensing:false}:host),held,opts,"ground");
 }
 function fromHost(host){return createStockJump(key,{...host,damping2X:.9,gravity:4,platformContact:host.platformContact??null,
  jumpBodyCache:host.jumpBodyCache??0,phase:"idle",frame:1,controllerOnFloor:true,jumpTimes:2,jumpGranted:true,dropGranted:true});}

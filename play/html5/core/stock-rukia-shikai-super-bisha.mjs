@@ -1,6 +1,6 @@
 import {ownsStockRukiaShikaiSwordGrant} from "./stock-rukia-shikai-j1.mjs";
 import {ownsStockRukiaShikaiUpJGrant} from "./stock-rukia-shikai-up-j.mjs";
-import {isStockRukiaShikaiGuard} from "./stock-rukia-shikai-guard.mjs";
+import {ownsStockRukiaShikaiGuardGrant} from "./stock-rukia-shikai-guard.mjs";
 import {ownsStockRukiaShikaiDashBisha} from "./stock-rukia-dash.mjs";
 // #952 original S+I. The first ICE, moving magic column, and final magic fly
 // have separate source markers and signed reaction ownership.
@@ -41,7 +41,7 @@ function animate(s,e){
 }
 export function pollStockRukiaShikaiSuperBisha(a,held={},opts={}){
  const {enabled=true,animation=false,constrainedX,speedPlus=.5,qi}=opts;
- const fromDash=ownsStockRukiaShikaiDashBisha(a),fromGuard=isStockRukiaShikaiGuard(a)&&!a.defenseHiting,fromUpJ=ownsStockRukiaShikaiUpJGrant(a,"superBisha"),fromSword=ownsStockRukiaShikaiSwordGrant(a,"bishaSUPER");
+ const fromDash=ownsStockRukiaShikaiDashBisha(a),fromGuard=ownsStockRukiaShikaiGuardGrant(a),fromUpJ=ownsStockRukiaShikaiUpJGrant(a,"superBisha"),fromSword=ownsStockRukiaShikaiSwordGrant(a,"bishaSUPER");
  if(!fromDash&&!fromGuard&&!fromUpJ&&!fromSword&&(!isStockRukiaShikaiHost(a)||a.phase!=="idle")||a.casterOnly||a.y!==stage.playerBottom||!enabled||held.super!==true||held.down!==true||held.assist||qi!==300||!Number.isFinite(constrainedX??a.x)||!Number.isFinite(speedPlus)||speedPlus<=0)return null;
  const s={...a,x:(constrainedX??a.x)+(a.vecX+a.vec2X)*speedPlus,vec2X:decay(a.vec2X,.9*speedPlus/.5),vecX:0,vecY:0,
   cross:false,hitGap:0,allowBeHit:true,canBeHit:true,isApplyG:true,childFrame:null,defenseActive:false,defenseHiting:false,isDefensing:false,phase:"shikai-super-bisha",pose:"shikai-super-bisha",frame:798,actionLabel:"超必杀",actionState:13,bodyWarm:false,idleChildFrame:null,steel:false,superSteel:false,qi:0};

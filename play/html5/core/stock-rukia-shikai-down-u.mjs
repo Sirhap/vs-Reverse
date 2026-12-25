@@ -8,6 +8,7 @@ import {isStockNarutoPracticeGuard} from "./stock-rukia-j1-guard.mjs";
 import {readStockGuardBody} from "./stock-guard.mjs";
 import {stockSecondJWorldRect,stockSecondJIntersection,readNarutoSecondJTargetBody,NARUTO_STOPPED_HURT_BODY} from "./stock-second-j.mjs";
 import {XIANSHI_STAGE as stage} from "./xianshi-stage.mjs";
+import {ownsStockRukiaShikaiGuardGrant} from "./stock-rukia-shikai-guard.mjs";
 const f=Object.freeze,states=new WeakSet(),hits=new WeakMap();
 const vo=f({id:"zh2",power:50,hitType:11,hitx:0,hity:0,hurtTime:1000,hurtType:0,isBreakDef:true,checkDirect:true});
 const attack=f({x:-115/20,y:-1092/20,width:1319*53092/65536/20,height:810*85536/65536/20});
@@ -39,11 +40,12 @@ function animate(s,e){
 }
 export function pollStockRukiaShikaiDownU(a,held={},opts={}){
  const {enabled=true,animation=false,constrainedX,speedPlus=.5}=opts;
- if(!isStockRukiaShikaiHost(a)||a.phase!=="idle"||a.casterOnly||a.y!==stage.playerBottom||!enabled||held.down!==true||held.skill!==true||
+ const fromGuard=ownsStockRukiaShikaiGuardGrant(a);
+ if(!fromGuard&&(!isStockRukiaShikaiHost(a)||a.phase!=="idle")||a.casterOnly||a.y!==stage.playerBottom||!enabled||held.down!==true||held.skill!==true||
   ["left","right","up","jump","attack","dash","super","assist"].some(k=>held[k])||!Number.isFinite(constrainedX??a.x)||!Number.isFinite(speedPlus)||speedPlus<=0)return null;
  const s={...a,x:(constrainedX??a.x)+(a.vecX+a.vec2X)*speedPlus,vec2X:decay(a.vec2X,.9*speedPlus/.5),vecX:0,vecY:0,dampingX:0,
-  phase:"shikai-down-u",pose:"shikai-down-u",frame:442,actionLabel:"招2",actionState:11,bodyWarm:false,idleChildFrame:null};
- const e=[emit("shikai-down-u-request",442)];if(animation)animate(s,e);return finish(s,e);
+  defenseActive:false,defenseHiting:false,isDefensing:false,phase:"shikai-down-u",pose:"shikai-down-u",frame:442,actionLabel:"招2",actionState:11,bodyWarm:false,idleChildFrame:null};
+ const e=[emit("shikai-down-u-request",442,fromGuard?{from:"shikai-guard",grantFrame:a.frame}:{})];if(animation)animate(s,e);return finish(s,e);
 }
 export function stepStockRukiaShikaiDownU(a,{animation=false,constrainedX,speedPlus=.5,worldRan=true}={}){
  if(!isStockRukiaShikaiDownU(a))throw TypeError("Expected original transformed down U");

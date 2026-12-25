@@ -8,6 +8,7 @@ import {isStockRukiaPushForOwner} from "./stock-rukia-body-pair.mjs";
 import {XIANSHI_STAGE as stage} from "./xianshi-stage.mjs";
 import {stockSecondJWorldRect,stockSecondJIntersection,readNarutoSecondJTargetBody} from "./stock-second-j.mjs";
 import {makeStockNarutoLaunchedHurt} from "./stock-rukia-ground-launcher-hit.mjs";
+import {ownsStockRukiaShikaiGuardGrant} from "./stock-rukia-shikai-guard.mjs";
 const f=Object.freeze,states=new WeakSet(),hits=new WeakMap(),walls=new WeakMap();
 const marker=(sx,sy,x,y)=>f({x:(x-11)/20,y:(y-474)/20,width:1319*sx/65536/20,height:810*sy/65536/20});
 const body=marker(21528,72356,-216,-416);
@@ -42,12 +43,12 @@ function animate(s,e){
 }
 export function pollStockRukiaShikaiDownJ(a,held={},opts={}){
  const {enabled=true,animation=false,constrainedX,speedPlus=.5}=opts;
- const fromUpJ=ownsStockRukiaShikaiUpJGrant(a,"downJ"),fromSword=ownsStockRukiaShikaiSwordGrant(a,"skill1");
- if(!fromUpJ&&!fromSword&&(!isStockRukiaShikaiHost(a)||a.phase!=="idle")||a.casterOnly||a.y!==stage.playerBottom||!enabled||held.down!==true||held.attack!==true||
+ const fromGuard=ownsStockRukiaShikaiGuardGrant(a),fromUpJ=ownsStockRukiaShikaiUpJGrant(a,"downJ"),fromSword=ownsStockRukiaShikaiSwordGrant(a,"skill1");
+ if(!fromGuard&&!fromUpJ&&!fromSword&&(!isStockRukiaShikaiHost(a)||a.phase!=="idle")||a.casterOnly||a.y!==stage.playerBottom||!enabled||held.down!==true||held.attack!==true||
   ["left","right","up","jump","dash","skill","super","assist"].some(k=>held[k])||!Number.isFinite(constrainedX??a.x)||!Number.isFinite(speedPlus)||speedPlus<=0)return null;
  const s={...a,x:(constrainedX??a.x)+(a.vecX+a.vec2X)*speedPlus,vec2X:decay(a.vec2X,.9*speedPlus/.5),vecX:0,vecY:0,dampingX:0,
-  phase:"shikai-down-j",pose:"shikai-down-j",frame:292,actionLabel:"砍技1",actionState:11,bodyWarm:false,idleChildFrame:null};
- const e=[emit("shikai-down-j-request",292,fromUpJ||fromSword?{from:fromSword?"shikai-j1":"shikai-up-j",grantFrame:a.frame}:{})];if(animation)animate(s,e);return finish(s,e);
+  defenseActive:false,defenseHiting:false,isDefensing:false,phase:"shikai-down-j",pose:"shikai-down-j",frame:292,actionLabel:"砍技1",actionState:11,bodyWarm:false,idleChildFrame:null};
+ const e=[emit("shikai-down-j-request",292,fromGuard||fromUpJ||fromSword?{from:fromGuard?"shikai-guard":fromSword?"shikai-j1":"shikai-up-j",grantFrame:a.frame}:{})];if(animation)animate(s,e);return finish(s,e);
 }
 export function stepStockRukiaShikaiDownJ(a,{animation=false,constrainedX,speedPlus=.5,worldRan=true}={}){
  if(!isStockRukiaShikaiDownJ(a))throw TypeError("Expected owned original transformed down J");
