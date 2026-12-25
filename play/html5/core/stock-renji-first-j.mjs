@@ -54,3 +54,7 @@ export function hasRenjiDirectionJGrant(s,direction){
    s.actionLabel==="砍2"&&direction==="down"&&s.frame>=156&&s.frame<162||
    s.actionLabel==="砍3"&&["up","down"].includes(direction)&&s.frame>=185&&s.frame<193;
 }
+// F156 授招1/招3; F162 clears them. F185's separate 招2 is not this pack.
+export function hasRenjiGroundUGrant(s,direction){
+ return live.has(s)&&s.actionState===10&&s.actionLabel==="砍2"&&s.frame>=156&&s.frame<162&&["neutral","up"].includes(direction);
+}
