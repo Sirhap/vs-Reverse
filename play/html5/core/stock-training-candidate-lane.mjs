@@ -377,7 +377,10 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const source=a.active==="renji-direction-j"?a.renjiDirectionJ:eligible?enterRenjiDirectionJ(entry.renjiDirection,a,input,{alive:a.alive,grounded:a.grounded,enabled:c.actionEnabled!==false,chain:a.candidateJ}):null;
    if(source){
     const extra=a.vec2X??0,gap=c.animation?Math.max(0,(a.hitGap??0)-1):a.hitGap??0;
-    const n=stepRenjiDirectionJ(entry.renjiDirection,source,{animation:c.animation,constrainedX:fixed.x+extra*.5});
+    // BaseGameSprite.renderVelocity runs before the fighter's doAction
+    // clears primary velocity. Pay the old walk/J3 vector once on entry.
+    const x=a.active==="renji-direction-j"?fixed.x:advanceStockWalkPosition(fixed).x;
+    const n=stepRenjiDirectionJ(entry.renjiDirection,source,{animation:c.animation,constrainedX:x+extra*.5});
     const actor={...a,...n,qi:Math.min(300,a.qi+n.qiDelta),candidateJ:null,hitGap:gap,canBeHit:gap===0,isAllowBeHit:gap===0,
       vec2X:Math.sign(extra)*Math.max(0,Math.abs(extra)-(a.damping2X??0)),cachedBodyFrame:c.animation?n.frame:a.cachedBodyFrame};
     if(n.pose==="idle")return clear(actor);

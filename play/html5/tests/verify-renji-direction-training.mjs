@@ -21,6 +21,23 @@ export async function verifyRenjiDirectionTraining({p,cdp,wait,read}){
   }else if(on){for(const key of keys)await p.keyboard.down(key);}
   else{for(const key of [...keys].reverse())await p.keyboard.up(key);}
  }
+ if(process.env.BVN_RENJI_DIRECTION_MOTION==="1"){
+  const f=(await read()).f,key=f.p2.x>f.p1.x?"ArrowRight":"ArrowLeft";
+  await p.keyboard.down(key);await wait(w=>w.f.p2.pose==="walk"&&Math.abs(w.f.p2.x-w.f.p1.x)>115&&w.f.p2.x>100&&w.f.p2.x<800,"moving original open gap");
+  let base=(await read()).f.tick;
+  await p.keyboard.down("ArrowUp");await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.active==="renji-direction-j","walk to original W+J");await p.keyboard.up("Numpad1");await p.keyboard.up("ArrowUp");await p.keyboard.up(key);await wait(idle,"walk direction recovers");
+  const transition=async(base,label)=>{
+   const rows=(await trace()).filter(r=>r.tick>=base),i=rows.findIndex(r=>r.p2.active==="renji-direction-j"),prev=rows.slice(0,i).reverse().find(r=>r.worldRan),now=rows[i];
+   assert(prev&&now);return {label,prior:[prev.p2.frame,prev.p2.x,prev.p2.vecX],next:[now.p2.frame,now.p2.x,now.p2.vecX],delta:now.p2.x-prev.p2.x};
+  };
+  const walking=await transition(base,"walk");
+  // Far enough to avoid body push, away from the stage wall.
+  base=(await read()).f.tick;await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.frame===180,"real J3 before F185");
+  await p.keyboard.down("ArrowUp");await wait(w=>w.f.p2.active==="renji-direction-j","J3 to actual W+J");await p.keyboard.up("Numpad1");await p.keyboard.up("ArrowUp");await wait(idle,"J3 cancel recovers");
+  const cancelling=await transition(base,"J3");console.log(JSON.stringify({motionEntry:[walking,cancelling]}));
+  for(const t of [walking,cancelling]){assert.equal(Math.abs(t.prior[2]),8);assert.equal(t.next[2],0);assert(Math.abs(t.delta-t.prior[2]*.5)<1e-9,"missing old world velocity on "+t.label);}
+  assert.equal(cancelling.prior[0],185);return;
+ }
  for(const [which,gap,viaTouch] of (process.env.BVN_RENJI_STEEL_ONLY==="1"?[]:[["down",75,touch],["up",45,!touch]])){
   await moveGap(gap);
   const f=(await read()).f,base=f.tick,before=await p.evaluate(()=>({formats:rooftopObserved.formats,ink:rooftopObserved.renjiDirectionInk??0}));
