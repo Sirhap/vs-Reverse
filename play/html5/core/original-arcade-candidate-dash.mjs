@@ -25,6 +25,7 @@ import {loadOriginalKonanDash,isOriginalKonanDash} from "./original-stock-konan.
 import {loadOriginalKarinDash} from "./original-stock-karin.mjs";
 import {loadOriginalUlquiorraDash,isOriginalUlquiorraDash} from "./original-stock-ulquiorra.mjs";
 import {loadOriginalSoifonDash,isOriginalSoifonDash} from "./original-stock-soifon.mjs";
+import {loadOriginalKakashiSwDash,isOriginalKakashiSwDash} from "./original-stock-kakashi-sw.mjs";
 import {loadOriginalGroundDashClip} from "./stock-ground-dash-fx.mjs";
 const pins={
  uryuu:"fa33dae3543025960289e6d96e5251903a8aefccf16c2a6a78ce149119593438",
@@ -42,6 +43,17 @@ const pins={
 export const isOriginalArcadeCandidateDash=(s,id)=>owned.has(s)&&(id===undefined||s.id===id);
 export async function loadOriginalArcadeCandidateDash({id,signal}={}){
  if(signal?.aborted)return null;
+ if(id==="kakashi_sw"){
+  const [actor,clip]=await Promise.all([loadOriginalKakashiSwDash({signal}),loadOriginalGroundDashClip({signal})]);
+  if(!isOriginalKakashiSwDash(actor)||!clip||signal?.aborted){actor?.dispose();clip?.dispose();return null;}
+  // Source #551, F35 12*2.7; F37–41 alpha exactly zero with BDMN.
+  const pack=Object.freeze({id,first:34,launch:35,brake:42,idle:45,rawSpeed:12*2.7,offset:Object.freeze([-200,-200,-200]),audio:clip.audio[18],
+   dust:age=>owned.has(pack)&&clip.read(age),body:({frame,x,y,facing})=>actor.bodyArea(frame,x,y,facing),
+   draw:(ctx,{frame,x,y,facing},shadow=false)=>frame>=34&&frame<45&&actor.draw(ctx,frame,x,y,facing,frame>=44?frame-43:0,shadow),
+   dispose(){if(owned.delete(pack)){actor.dispose();clip.dispose();}}});
+  owned.add(pack);return pack;
+ }
+
  if(id==="soifon"){
   const [actor,clip]=await Promise.all([loadOriginalSoifonDash({signal}),loadOriginalGroundDashClip({signal})]);
   if(!isOriginalSoifonDash(actor)||!clip||signal?.aborted){actor?.dispose();clip?.dispose();return null;}
