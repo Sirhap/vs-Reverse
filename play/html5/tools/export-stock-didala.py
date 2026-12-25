@@ -1,0 +1,149 @@
+#!/usr/bin/env python3
+"""Extract ordinary Didala #524 from the supplied BVN3.3 ZIP's original members."""
+import argparse, io, json, math, runpy, struct, subprocess, wave
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from xml.etree import ElementTree as ET
+from PIL import Image
+
+TOOLS = Path(__file__).parent
+W = runpy.run_path(str(TOOLS / 'export-stock-walk.py'))
+T = runpy.run_path(str(TOOLS / 'export-stock-title-menu.py'))
+J = T['_SPRITES']
+SHA = '3af9755efc048c4d68229105d9faf77080d98df4e7abd94d87d1e3c796ef78c7'
+OUTER = (65536, 0, 0, 65582, -13, -478)
+GROUPS={'dash':set(range(29,44)), 'motion':{1,*range(10,27),*range(45,70),*range(989,1074)},
+        'j1':set(range(125,136)), 'reactions':{*range(883,907),*range(907,957),*range(969,982),*range(1090,1116),*range(1120,1144)}}
+CUES={'dash':{30:32},'motion':{993:358,1004:522,1057:358},'j1':{128:46},'reactions':{971:32,1095:523}}
+VOICES={'hurt':1}
+NESTED={15:12,41:6,500:5,505:6,510:6,521:12}
+def color_id(leaf,mul,add):
+    return leaf if (mul,add)==(256,0) else 1000000+leaf*65536+mul*256+add
+def decode_sound(g,i,path):
+    tag=g(14,i);assert tag[2]>>4==2
+    hz=(5512,11025,22050,44100)[(tag[2]>>2)&3]; channels=(tag[2]&1)+1
+    count,seek=struct.unpack_from('<Ih',tag,3);mp3=tag[9:]
+    pcm=subprocess.run(['ffmpeg','-v','error','-xerror','-f','mp3','-i','pipe:0','-f','s16le','pipe:1'],input=mp3,capture_output=True,check=True).stdout
+    assert 0<=seek and (seek+count)*2*channels<=len(pcm)
+    count0=count
+    with wave.open(str(path),'wb') as file:
+        file.setparams((channels,2,hz,0,'NONE','not compressed'));file.writeframes(pcm[seek*2*channels:(seek+count)*2*channels])
+    return dict(id=i,path=path.name,bytes=path.stat().st_size,hz=hz,channels=channels,count=count,sourceCount=count0,seek=seek,sha256=W['sha'](path.read_bytes()))
+def export(assets,jar,out):
+    source=assets/'fighter/didala.swf'; raw=source.read_bytes()
+    assert W['sha'](raw)==SHA and W['sha'](jar.read_bytes())==T['FFDEC_SHA']
+    cfg=(assets/'config/fighter.xml').read_bytes()
+    assert W['sha'](cfg)=='b8efb5cc17d84f3215988b9a0cc689b0cd7401fdeafb0430463633bbe25c2624'
+    fighter=ET.fromstring(cfg).find("./fighter[@id='didala']")
+    assert fighter.find('file').attrib==dict(url='assets/fighter/didala.swf',startFrame='1')
+    t=W['load_timeline'](raw); g=lambda k,i:W['definition'](t,k,i)
+    assert W['frame_states'](t,2)[1][1]=={1:(524,OUTER,'mc')}
+    assert W['frame_states'](W['tags'](g(39,5),4),1)[0][1]=={1:(4,W['IDENTITY'],None)}
+    assert W['rect'](g(32,4),2)[0]==(0,1319,0,810)
+    wanted=set.union(*GROUPS.values()); cues={};tags=[];f=1; filtered=set();placed={};phases={}
+    for k,b in W['tags'](g(39,524),4):
+        if k in (26,70):
+            flag=b[0];dep=W['u16'](b,1 if k==26 else 2);n=3 if k==26 else 4
+            if flag&2:
+                placed[dep]=f
+                n+=2
+            if flag&4:_,n=J['matrix'](b,n)
+            if flag&8:_,n=J['color_transform'](b,n)
+            if flag&16:n+=2
+            if flag&32:n=b.index(0,n)+1
+            if flag&2 and not flag&1:filtered.discard(dep)
+            if k==70 or flag&64:
+                # Track filtered/masked layers until removal; no selected pose
+                # may contain them.
+                filtered.add(dep)
+                if flag&64:flag&=~64
+                k,b=26,bytes([flag])+b[2:n] if k==70 else bytes([flag])+b[1:n]
+        elif k==28:
+            dep=W['u16'](b);filtered.discard(dep);placed.pop(dep,None)
+        if k==15 and f in wanted:
+            expected={993:bytes.fromhex('080100000000f041083f'),1057:bytes.fromhex('080100000000f041083f')}
+            assert b[2:]==expected.get(f,b'\0')
+            cues[f]=W['u16'](b)
+        tags.append((k,b))
+        if k==1:
+            assert f not in wanted or not filtered
+            if f in wanted:phases[f]=dict(placed)
+            f+=1
+    assert f==1153
+    assert cues=={f:i for c in CUES.values() for f,i in c.items()}
+    states=J['tracked_frames'](tags,wanted);rows={};children={}; leaves=set();variants={}
+    for f,(label,slots) in states.items():
+        visual=[];markers={}
+        for dep,(sym,mat,name,color) in sorted(slots.items()):
+            if name:
+                assert name in ('AImain','bdmn','k1atm') and (name=='AImain' or sym==5)
+                if name!='AImain':markers[name]=mat
+                continue
+            mul=color[0][0];add=color[1][0]
+            assert color==((mul,mul,mul,256),(add,add,add,0))
+            assert (mul,add) in {(256,0),(171,85),(85,170),(0,255),(64,191),(128,128),(192,64)}
+            key=color_id(sym,mul,add)
+            visual.append([key,mat,256,max(0,f-phases[f][dep])])
+            if key not in children:
+                if sym in NESTED:
+                    st=g(39,sym);count=W['u16'](st,2);assert count==NESTED[sym]
+                    anim=[]
+                    for _,layer in J['tracked_frames'](W['tags'](st,4),set(range(1,count+1))).values():
+                        assert set(layer)=={1};leaf,cm,n,c=layer[1];assert n is None and c==J['COLOR_IDENTITY']
+                        anim.append([leaf,cm])
+                else:anim=[[sym,W['IDENTITY']]]
+                leaves.update(leaf for leaf,_ in anim)
+                children[key]=[[color_id(leaf,mul,add),cm] for leaf,cm in anim]
+                for leaf,_ in anim:variants[color_id(leaf,mul,add)]=(leaf,mul,add)
+        assert bool(visual)==(f not in (33,34,35,973,974,975))
+        rows[f]=[visual,markers.get('bdmn'),markers.get('k1atm')]
+    assert sorted(f for f in wanted if rows[f][2] is not None)==[127,128]
+    assert rows[128][2]==(38192,0,0,40426,93,-486)
+    rasters={}
+    with TemporaryDirectory() as tmp:
+        tmp=Path(tmp); ids=','.join(map(str,sorted(leaves)))
+        for fmt in ('svg','png'):
+            proc=subprocess.run(['java','-Djava.awt.headless=true','-Xmx480m','-jar',str(jar),'-selectid',ids,'-zoom','1',
+              '-format','shape:'+fmt,'-export','shape',str(tmp/fmt),str(source)],capture_output=True,check=True,timeout=180)
+            assert b'Export finished.' in proc.stdout
+        for leaf in leaves:
+            l,r,top,bot=W['rect'](g(2,leaf),2)[0]
+            assert T['translated_origin'](next((tmp/'svg').rglob(f'{leaf}.svg')))==(-l/20,-top/20)
+            im=Image.open(next((tmp/'png').rglob(f'{leaf}.png'))).convert('RGBA')
+            assert im.size==(math.ceil((r-l)/20),math.ceil((bot-top)/20))
+            rasters[leaf]=(*im.size,im.tobytes(),None,(l,top))
+    # Flash ColorTransform is in straight RGB before alpha compositing.
+    for key,(leaf,mul,add) in variants.items():
+        if key==leaf:continue
+        w,h,raw,info,xy=rasters[leaf];buf=bytearray(raw)
+        for i in range(0,len(buf),4):
+            if buf[i+3]:
+                for c in range(3):buf[i+c]=min(255,buf[i+c]*mul//256+add)
+        rasters[key]=(w,h,bytes(buf),info,xy)
+    for group,frames in GROUPS.items():
+        dest=out/('stock-didala-'+group);dest.mkdir(parents=True,exist_ok=True)
+        used={s for f in frames for s,*_ in rows[f][0]}
+        used_leaves={l for s in used for l,_ in children[s]};tiles={l:rasters[l] for l in sorted(used_leaves)}
+        png,w,h,rects=W['build_atlas'](tiles);(dest/'actor.png').write_bytes(png)
+        cells={l:[*rects[l],xy[0]/20,xy[1]/20] for l,(_,_,_,_,xy) in tiles.items()}
+        faces={};audio={}
+        if group=='motion':
+            for role,field in [('small','url'),('big','big_url'),('bar','bar_url'),('win','win_url')]:
+                name=fighter.find('face').get(field);buf=(assets.parent/name).read_bytes();im=Image.open(io.BytesIO(buf))
+                path=Path(name).name.replace('_','-');(dest/path).write_bytes(buf)
+                faces[role]=dict(path=path,width=im.width,height=im.height,sha256=W['sha'](buf),source=name)
+        for sf,i in CUES[group].items():
+            audio[sf]=decode_sound(g,i,dest/f'sound-{i}.wav')
+            if sf in (993,1057):audio[sf]['levels']=[0x41f0,0x3f08]
+        voices={}
+        if group=='reactions':
+            for key,i in VOICES.items():voices[key]=decode_sound(g,i,dest/f'sound-{i}.wav')
+        m=dict(schema='didala-'+group+'/v1',actor=524,source=SHA,outer=OUTER,rows={f:rows[f] for f in sorted(frames)},
+               children={s:children[s] for s in sorted(used)},cells=cells,faces=faces,audio=audio,voices=voices,
+               atlas=dict(path='actor.png',width=w,height=h,sha256=W['sha'](png)))
+        doc=(json.dumps(m,separators=(',',':'))+'\n').encode();(dest/'manifest.json').write_bytes(doc)
+        print(group,W['sha'](doc),len(doc),len(png),flush=True)
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__)
+    for arg in ('assets','jar','out'):p.add_argument(arg,type=Path)
+    a=p.parse_args();export(a.assets,a.jar,a.out)
