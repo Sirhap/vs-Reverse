@@ -6,7 +6,7 @@ try{
  const trial=process.env.BVN_BLEACH_GROUND??"player",rival=process.env.BVN_BLEACH_RIVAL??"uryuu";p.on("pageerror",e=>errors.push(e.message));
  await c.addInitScript(({kind,pick,rival})=>{Error.stackTraceLimit=50;const rand=Math.random;let draws=0;Math.random=()=>{const stack=Error().stack;if(stack.includes("initSingle")){draws++;window.missionDraws=draws;return pick;}
   if(stack.includes("sampleArcadeBleachFirstNeutral")){const g=window.bvnStockBleachFirstIntro?.ground;
-   if(kind==="ground-down-j-steel-prewindow"&&g?.p1.actionState===0&&g.p2.actionState===0&&Math.abs(g.p1.x-g.p2.x)<152&&!g.contacts.length)return .0499;
+   if(["ground-down-j-steel-prewindow","ground-up-u-steel"].includes(kind)&&g?.p1.actionState===0&&g.p2.actionState===0&&Math.abs(g.p1.x-g.p2.x)<152&&!g.contacts.length)return .0499;
    if((kind==="cpu"&&g?.contacts.length===0||kind==="cpu-series"||kind==="block"&&g?.contacts.length===0&&g.p1.defenseActive||kind==="break"&&!g?.contacts.some(c=>c.kind==="break")&&g?.p1.defenseActive)&&g&&["idle","walk"].includes(g.p2.pose)&&Math.abs(g.p1.x-g.p2.x)<(rival==="uryuu"?125:55))return .0499;return .95;}return rand();};
   window.bleachSound=[];const start=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer)window.bleachSound.push([this.buffer.length,this.loop,this.buffer.sampleRate]);return start.apply(this,a);};
  },{kind:trial,pick:{uryuu:.1,chad:.5,ichigo_zero:.9}[rival],rival});
@@ -159,6 +159,26 @@ try{
   assert(started&&frames.has(431)&&frames.has(445)&&frames.has(455)&&frames.has(460));assert.equal(g.shots.length,0);assert.equal(g.p1.hp,500);assert(sound.some(s=>!s[1]&&s[0]===8064&&s[2]===22050));assert(sound.some(s=>!s[1]&&s[0]===11291&&s[2]===22050));
   if(whiff){assert.equal(g.contacts.length,0);assert.equal(minHp,500);assert.equal(g.p1.qi,10);assert(shotFrames.has("timeout:10")&&shotFrames.has("timeout:18")&&!shotFrames.has("timeout:19"));assert(trace.filter(s=>s[3]==="timeout").every(s=>s[0]===0&&s[2]===5&&s[5]===-10&&s[6]===200));}
   else{assert.deepEqual(g.contacts.map(h=>[h.frame,h.hpAfter,h.hitType]),[[445,480,1],[445,460,1],[445,440,1],[445,420,1],[445,400,1]]);assert.deepEqual([g.p2.hp,g.p1.qi,g.p2.qi],[400,20,8]);assert(shotFrames.has("hit:10")&&shotFrames.has("hit:18"));}
+ }else if(trial==="ground-up-u-steel"){
+  if(rival==="uryuu"){await p.keyboard.down("a");await p.clock.runFor(68);await p.keyboard.up("a");}
+  else {await p.keyboard.down("d");await wait(r=>r.g?.ground?.p2.candidateJ,"CPU starts original melee windup");await p.keyboard.up("d");}
+  await wait(r=>r.g?.ground?.p2.candidateJ?.frame>=Number(process.env.BVN_UP_U_STEEL_TRIGGER??({uryuu:150,chad:163,ichigo_zero:99})[rival]),"CPU advances original windup before W+U");
+  await p.keyboard.down("w");await p.keyboard.down("u");
+  let held=true,started=false,maxFreeze=0,tint=false;const frames=new Set(),fxFrames=new Set(),seenArrow=new Set();
+  for(let i=0;i<600;i++){
+   w=await read();const g=w.g.ground,a=g.p1,d=g.p2;if(errors.length||g.reason)throw Error(JSON.stringify({errors,g}));
+   for(const x of d.uryuuArrows??[])seenArrow.add(x.frame);maxFreeze=Math.max(maxFreeze,g.freeze);tint||=a.steelContactFlash===true;
+   for(const e of g.steelFx.effects)fxFrames.add(e.frame);
+   if(a.active==="naruto-zhao3"){started=true;frames.add(a.frame);if(held){await p.keyboard.up("w");await p.keyboard.up("u");held=false;}}
+   if(started&&a.pose==="idle"&&d.pose==="idle")break;await p.clock.runFor(17);
+  }
+  if(held){await p.keyboard.up("w");await p.keyboard.up("u");}
+  const g=w.g.ground,sound=await p.evaluate(()=>window.bleachSound);console.log(JSON.stringify({frames:[...frames],arrow:[...seenArrow],hp:[g.p1.hp,g.p2.hp],qi:[g.p1.qi,g.p2.qi],energy:g.p1.energy,contacts:g.contacts,steelFx:g.steelFx,fxFrames:[...fxFrames],maxFreeze,tint,sound}));
+  assert(started&&frames.has(510)&&tint&&maxFreeze===24);const h=g.contacts[0],power=rival==="ichigo_zero"?40:20;
+  assert(h.kind==="steel"&&!!h.detachedArrow===(rival==="uryuu")&&h.actionFrame>=491&&h.actionFrame<=495&&h.hpAfter===500-power*.65&&h.energyAfter===100-power*.4);assert.equal(g.p1.hp,500-power*.65);
+  if(rival==="uryuu"){assert.equal(g.contacts.length,1);assert.deepEqual([g.p2.hp,g.p1.qi,g.p2.qi],[500,6.6,2]);}
+  else {assert.deepEqual(g.contacts.slice(1).map(x=>[x.frame,x.hpAfter]),[[496,470],[504,410]]);assert.equal(g.p2.hp,410);assert(Math.abs(g.p1.qi-(rival==="chad"?21.9:23.5))<1e-8&&Math.abs(g.p2.qi-(rival==="chad"?10.6:14))<1e-8);}
+  assert.deepEqual(g.steelFx.cues,[31]);assert(fxFrames.has(1)&&fxFrames.has(rival==="ichigo_zero"?8:10));assert.equal(sound.filter(s=>!s[1]&&s[0]===30848&&s[2]===22050).length,1);
  }else if(trial==="ground-down-j-steel-prewindow"){
   // Source Level1 cannot initiate J against state11. Start an earlier
   // original arrow at its authored range: it arrives before F234 steel.

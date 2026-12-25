@@ -160,7 +160,7 @@ export function createArcadeBleachGround({resources,receipts,cast,camera,clock,e
    }
    let arrowHit=null,arrowIndex=-1;const meleeHit=entry.id!=="uryuu"&&p2.candidateJ?receiveArcadeNarutoMelee(p1,mission,entry,p2.candidateJ,{animation:true,attacker:p2}):null;
    for(const [i,a] of (p2.uryuuArrows??[]).entries()){const v=receiveArcadeNarutoArrow(p1,mission,entry,a,{animation:true,attacker:p2});if(v){arrowHit=v;arrowIndex=i;break;}}
-   if(p1.active==="naruto-zhao3"&&(arrowHit||meleeHit)){reason="naruto-zhao3-counter";return {p1,p2};}
+   if(p1.active==="naruto-zhao3"&&(arrowHit||meleeHit)&&arrowHit?.hit?.kind!=="steel"&&meleeHit?.hit?.kind!=="steel"){reason="naruto-zhao3-counter";return {p1,p2};}
    if(hit&&(arrowHit||meleeHit)){reason="bleach-first-trade";return {p1,p2};}
    const fatal=hit?.hpAfter===0?hit:arrowHit?.fatal??meleeHit?.fatal;
    if(fatal){
