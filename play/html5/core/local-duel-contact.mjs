@@ -1,3 +1,4 @@
+import {readIchigoAirJBody,resolveIchigoAirJHit} from "./stock-ichigo-air-j.mjs";
 import {readIchigoUpUBody,resolveIchigoUpUCounter} from "./stock-ichigo-up-u.mjs";
 import {readIchigoDownUBody,resolveIchigoDownUHit,resolveIchigoDownUCounter,beginIchigoDownUAirHurt} from "./stock-ichigo-down-u.mjs";
 import {readIchigoUpJBody,resolveIchigoUpJHit,resolveIchigoUpJCounter,beginIchigoUpJAirHurt} from "./stock-ichigo-up-j.mjs";
@@ -32,6 +33,7 @@ function body(actor) {
     if((actor.active==="zhao3-hurt"||actor.active==="zhao3-fly")&&actor.frame>=777&&actor.frame<=789)
       return readIchigoNarutoJ1TargetBody(778);
     if (actor.active === "hurt"||actor.active==="shikamaru-bind") return readIchigoNarutoJ1TargetBody(actor.frame);
+    if (actor.active === "ichigo-air-j") return readIchigoAirJBody(actor.frame);
     if (actor.active === "ichigo-up-u") return readIchigoUpUBody(actor.frame);
     if (actor.active === "ichigo-down-u") return readIchigoDownUBody(actor.frame);
     if (actor.active === "ichigo-up-j") return readIchigoUpJBody(actor.frame);
@@ -153,7 +155,7 @@ function applySurvivingStrike(result, hit, attacker, trackQi) {
   return result;
 }
 
-export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowOrdinaryGroundKo = false, arcadeMission=null, konOwnerBuff = null,suppressContacts=false,trackQi=false,timeoutHpLocked=false,ichigoThirdJ=false,ichigoDownJ=false,ichigoUpJ=false,ichigoDownU=false,ichigoUpU=false,teamResources=null }) {
+export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowOrdinaryGroundKo = false, arcadeMission=null, konOwnerBuff = null,suppressContacts=false,trackQi=false,timeoutHpLocked=false,ichigoThirdJ=false,ichigoDownJ=false,ichigoUpJ=false,ichigoDownU=false,ichigoUpU=false,ichigoAirJ=false,teamResources=null }) {
   const result = { p1, p2, contacts: [] };
   if (!animation||suppressContacts) return result;
   const a = sourceActor(p1), b = sourceActor(p2);
@@ -173,6 +175,11 @@ export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowO
       result.freeze=24;result.contacts.push(hit);
     }
     if(reverse)applySurvivingStrike(result,reverse,b,trackQi);
+    return result;
+  }
+  if(mode===40&&ichigoAirJ&&a.active==="ichigo-air-j"&&!konOwnerBuff){
+    const hit=resolveIchigoAirJHit(a,b);
+    if(hit)applySurvivingStrike(result,hit,a,trackQi);
     return result;
   }
   if(mode===40&&ichigoUpU&&a.active==="ichigo-up-u"&&!konOwnerBuff){

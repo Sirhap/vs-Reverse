@@ -1,0 +1,20 @@
+import assert from "node:assert/strict";
+export function observeIchigoAirJ(){
+ const draws=[],audio=[],draw=CanvasRenderingContext2D.prototype.drawImage,start=AudioBufferSourceNode.prototype.start;
+ CanvasRenderingContext2D.prototype.drawImage=function(img,...args){if(this.canvas.id==="duel"&&args.length===8&&img.width===137&&img.height===787){draws.push([args[1],Math.sign(this.getTransform().a)]);}return Reflect.apply(draw,this,[img,...args]);};
+ AudioBufferSourceNode.prototype.start=function(...args){const b=this.buffer,id=b&&!this.loop&&({"44100/1/2778":"air73","22050/1/7423":27})[[b.sampleRate,b.numberOfChannels,b.length].join("/")];if(id)audio.push(id);return Reflect.apply(start,this,args);};
+ Object.defineProperty(window,"__airJDraw",{get:()=>draws.slice()});Object.defineProperty(window,"__airJAudio",{get:()=>audio.slice()});
+}
+export async function verifyTrainingIchigoAirJ({p,cdp,waitFight,born,missing=false}){
+ const rows=()=>p.evaluate(()=>bvnStockTrainingFightEvidence.rows);
+ const idle=()=>waitFight(r=>r.p1.frame===1&&r.p2.frame===1&&r.p2.hp===1000,"original recovered");
+ await p.keyboard.down("a");await waitFight(r=>r.p1.x<born.p1.x-30&&r.p1.facing===-1,"reverse far move");await p.keyboard.up("a");await idle();
+ await p.keyboard.down("k");await waitFight(r=>r.p1.y<535&&r.p1.actionState===14,"natural far jump");await p.keyboard.up("k");await p.keyboard.down("j");
+ if(missing){await p.clock.runFor(1200);await p.keyboard.up("j");const all=await rows();assert(!all.some(r=>r.p1.admitted===87));console.log("air J missing actor refused");return;}
+ const far=await waitFight(r=>r.p1.admitted===87,"reverse air J");await p.keyboard.up("j");await waitFight(r=>r.p1.frame===94&&r.p1.airJSkill,"F94 air skill grant");await idle();assert(!(await rows()).filter(r=>r.tick>=far.last.tick).some(r=>r.contacts.length));
+ await p.keyboard.down("d");await p.keyboard.down("ArrowLeft");await waitFight(r=>r.p2.x-r.p1.x<33&&r.p1.facing===1&&r.p2.facing===-1,"close approach");await p.keyboard.up("d");await p.keyboard.up("ArrowLeft");await idle();
+ await p.keyboard.down("k");await waitFight(r=>r.p1.y<550&&r.p1.actionState===14,"near actual jump");await p.keyboard.up("k");
+ const btn=await p.locator('#local-duel-controls [data-key="KeyJ"]').boundingBox();assert(btn);await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:30,x:Math.round(btn.x+btn.width/2),y:Math.round(btn.y+btn.height/2)}]});
+ const entry=await waitFight(r=>r.p1.admitted===87,"true touch air J");await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+ const hit=await waitFight(r=>r.contacts.some(c=>c.id==="tk"),"F91 air contact");const h=hit.last.contacts.find(c=>c.id==="tk");assert.deepEqual([h.sourceFrame,h.hpAfter,h.hurtVelocity],[91,970,{x:2,y:6}]);await idle();const proof=await p.evaluate(()=>({draw:__airJDraw,audio:__airJAudio}));assert(proof.draw.some(x=>x[0]===263&&x[1]===1));assert(proof.draw.some(x=>x[1]===-1));assert.deepEqual(proof.audio,["air73","air73",27]);console.log(JSON.stringify({hit:h,draw:proof.draw.length,audio:proof.audio,entry:entry.last.p1}));
+}

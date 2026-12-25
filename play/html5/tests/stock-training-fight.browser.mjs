@@ -33,6 +33,8 @@ const badNarutoAir=process.env.BVN_NARUTO_AIR_BAD==="1";
 const badNarutoDash=process.env.BVN_NARUTO_DASH_BAD==="1";
 if(badNarutoAir||badNarutoDash)assert(defaultEntry);
 const narutoDash=process.env.BVN_NARUTO_TRAINING_AIR_DASH==="1"?await import("./helpers/training-naruto-air-dash.mjs"):null;
+const airJProof=process.env.BVN_ICHIGO_AIR_J==="1"||process.env.BVN_ICHIGO_AIR_J_MISSING==="1"?await import("./helpers/verify-training-ichigo-air-j.mjs"):null;
+const missingAirJ=process.env.BVN_ICHIGO_AIR_J_MISSING==="1";
 const ichigoAir=process.env.BVN_ICHIGO_TRAINING_AIR_K==="1"?await import("./helpers/training-ichigo-air-k.mjs"):null;
 const narutoDrop=process.env.BVN_NARUTO_TRAINING_ROOF_DROP==="1"?await import("./helpers/training-naruto-roof-drop.mjs"):null;
 const narutoAir=process.env.BVN_NARUTO_TRAINING_AIR_K==="1"?await import("./helpers/training-naruto-air-k.mjs"):null;
@@ -83,6 +85,8 @@ try{
   if(chainProof)await p.addInitScript(chainProof.observeIchigoChain);
   if(narutoDash)await p.addInitScript(narutoDash.observeNarutoAirDash);
   if(narutoDrop)await p.addInitScript(narutoDrop.observeNarutoAirK);
+  if(airJProof)await p.addInitScript(airJProof.observeIchigoAirJ);
+  if(missingAirJ||ichigoAir)await p.route("**/stock-ichigo-air-j/actor.png",r=>r.abort());
   if(ichigoAir)await p.addInitScript(ichigoAir.observeIchigoAirK);
   if(narutoAir)await p.addInitScript(narutoAir.observeNarutoAirK);
   if(narutoZero)await p.addInitScript(narutoZero.recordNarutoJ1Audio);
@@ -366,6 +370,8 @@ try{
     assert(defaultEntry);await directionalU.verifyTrainingIchigoDirectionalU({p,cdp,waitFight,born,missingThrow2});if(missingThrow2)assert(rejectedThrow>0);assert.deepEqual(errors,[]);
   }else if(uProof){
     assert(defaultEntry);await uProof.verifyTrainingIchigoU({p,cdp,waitFight});assert.deepEqual(errors,[]);
+  }else if(airJProof){
+    assert(defaultEntry);await airJProof.verifyTrainingIchigoAirJ({p,cdp,waitFight,born,missing:missingAirJ});assert.deepEqual(errors,[]);
   }else if(ichigoAir){
     assert(defaultEntry);await ichigoAir.verifyIchigoAirK({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(narutoDash){

@@ -1,3 +1,4 @@
+import {enterIchigoAirJ,stepIchigoAirJ} from "./stock-ichigo-air-j.mjs";
 import {enterIchigoUpU,advanceIchigoUpU} from "./stock-ichigo-up-u.mjs";
 import {enterIchigoDownU,advanceIchigoDownU} from "./stock-ichigo-down-u.mjs";
 import {enterIchigoUpJ,advanceIchigoUpJ} from "./stock-ichigo-up-j.mjs";
@@ -48,7 +49,7 @@ function bakeMove(actor, moved, animation) {
     displayActor.pose === "walk" ? "走" : "跳", actionState: evidence.action ?? 0,
     grounded: !displayActor.inAir, idleFrame,
     justDefenseFrames: displayActor.pose === "idle" && actor.pose !== "idle" ? 6 : Math.max(0, (actor.justDefenseFrames ?? 0)-1),
-    attackEvent: null };
+    attackEvent: null,...(actor.airJSpent!==undefined?{airJSpent:displayActor.inAir?actor.airJSpent:false}:{}) };
 }
 
 function stageCamera(camera) {
@@ -90,6 +91,8 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
       const {groundUFly,groundUFlyEvents,...released}=next;
       return neutralActor(released,animation);
     }
+    if(actor.active==="ichigo-air-j")return stepIchigoAirJ(actor,sample,context);
+    const airJ=enterIchigoAirJ(actor,sample,context);if(airJ)return airJ;
     const fixed = resolveStagePosition({ ...actor, isFighter: true }, { stage:context.stage, camera: stageCamera(camera),speedPlus });
     const moved = advanceStockWalkPosition(fixed,{speedPlus});
     const grounded = !moved.inAir;
