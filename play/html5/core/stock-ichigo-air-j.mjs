@@ -43,7 +43,7 @@ export function resolveIchigoAirJHit(a,b){
  if(b.active==="move"&&(b.grounded&&["idle","walk"].includes(b.pose)||b.inAir&&b.pose==="jump"&&b.frame>=54&&b.frame<=78))local=readStockFirstJFrame("naruto",1).body;
  if(b.actionState===21&&b.actionLabel==="被打")local=readNarutoSecondJTargetBody(b.frame);
  const box=stockSecondJIntersection(stockSecondJWorldRect(readIchigoAirJAttack(a.frame),a),stockSecondJWorldRect(local,b));if(!box)return null;
- const base={id:"tk",hitVO:vo,hitType:1,attacker:"p1",target:"p2",rawDamage:30,sourceFrame:a.frame,hitRect:box,hitCenter:F({x:box.x+box.width/2,y:box.y+box.height/2}),hpBefore:b.hp,hurtVelocity:F({x:2*a.facing,y:6}),targetAirborne:b.inAir===true,targetPlatform:b.grounded===true&&b.platformContact?.y===b.y};
+ const base={id:"tk",hitVO:vo,hitType:1,attacker:"p1",target:"p2",rawDamage:30,sourceFrame:a.frame,hitRect:box,hitCenter:F({x:box.x+box.width/2,y:box.y+box.height/2}),hpBefore:b.hp,hurtVelocity:F({x:2*a.facing,y:6}),targetAirborne:b.inAir===true,targetPlatform:b.grounded===true&&b.platformContact?.y===b.y,wallRecoil:b.isTouchSide===true&&Math.abs(b.x-a.x)<100?F({x:-2*a.facing*1.4,y:0,dampingX:.9}):null};
  let hit;if(guarding&&b.defenseActive===true&&!stockGuardRearHit(b,a)){
   if(!Number.isFinite(b.energy)||b.energy<0||b.isTouchSide)return null;
   const energyCost=6,breakGuard=b.energy<energyCost,chip=1.5,extraChip=breakGuard?3:0,hpAfter=Math.max(0,b.hp-chip-extraChip);
@@ -53,7 +53,7 @@ export function resolveIchigoAirJHit(a,b){
  }
  contacts.add(hit);return hit;
 }
-export function beginIchigoAirJAirHurt(v,h){
- if(!contacts.has(h)||!(h.targetAirborne&&v.inAir||h.targetPlatform&&v.grounded&&v.platformContact?.y===v.y))return null;
+export function beginIchigoAirJHurt(v,h){
+ if(!contacts.has(h)||h.kind!=="hit"||!(h.targetAirborne&&v.inAir||!h.targetAirborne&&v.grounded&&(!h.targetPlatform||v.platformContact?.y===v.y)))return null;
  return {...v,hp:h.hpAfter,active:"ichigo-air-j-hurt",pose:"hurt",actionState:21,actionLabel:"被打",frame:1033,cachedBodyFrame:null,hurtAge:0,hurtHold:Math.round(350/1000*30)+3,hitGap:4,canBeHit:false,isAllowBeHit:false,vecX:h.hurtVelocity.x,vecY:h.hurtVelocity.y,dampingX:.1,dampingY:.5,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,gravity:v.gravity??0,isApplyG:true,isFighter:true,isAlive:true,platformContact:v.platformContact??null,defending:false,defenseActive:false,isDefensing:false,defenseHiting:false,justDefenseFrames:0};
 }

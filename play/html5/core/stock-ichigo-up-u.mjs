@@ -36,8 +36,8 @@ export function advanceIchigoUpUProjectile(p,{animation=false,stage,speedPlus=.5
  return seal(s);
 }
 const hits=new WeakMap();export const isIchigoUpUHit=(h,v)=>hits.has(h)&&(v===undefined||hits.get(h)===v);
-export function readIchigoProjectileTargetBody(v){
- if(v?.id!=="naruto"||v.slot!=="p2"||!v.alive||v.canBeHit===false||v.isAllowBeHit===false||v.hitGap>0||v.cachedBodyFrame!==v.frame||v.steelBody||v.hurtOverride||!Number.isFinite(v.hp)||v.hp<0||v.hp>1000||v.isTouchSide||![1,-1].includes(v.facing))return null;
+export function readIchigoProjectileTargetBody(v,{stableWall=false}={}){
+ if(v?.id!=="naruto"||v.slot!=="p2"||!v.alive||v.canBeHit===false||v.isAllowBeHit===false||v.hitGap>0||v.cachedBodyFrame!==v.frame||v.steelBody||v.hurtOverride||!Number.isFinite(v.hp)||v.hp<0||v.hp>1000||(v.isTouchSide&&!stableWall)||![1,-1].includes(v.facing))return null;
  if(v.active==="guard"&&v.actionState===20&&v.defenseType===1)return readStockGuardBody(v.frame);
  if(v.active==="move"&&(v.actionState===0&&(v.frame===1||v.pose==="walk")||[0,14].includes(v.actionState)&&v.move?.jumpState&&v.frame>=54&&v.frame<79))return readStockFirstJFrame("naruto",1).body;
  if(v.actionState===21&&v.actionLabel==="被打")return readNarutoSecondJTargetBody(v.frame);

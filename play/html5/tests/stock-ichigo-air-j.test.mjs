@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readIchigoAirJAttack,resolveIchigoAirJHit,beginIchigoAirJAirHurt,enterIchigoAirJ,stepIchigoAirJ} from "../core/stock-ichigo-air-j.mjs";
+import {readIchigoAirJAttack,resolveIchigoAirJHit,beginIchigoAirJHurt,enterIchigoAirJ,stepIchigoAirJ} from "../core/stock-ichigo-air-j.mjs";
 import {createStockJump} from "../core/stock-jump.mjs";
 import {XIANSHI_STAGE} from "../core/xianshi-stage.mjs";
 const ctx={mode:40,ichigoAirJ:true,animation:false,actionEnabled:true,tick:5,stage:XIANSHI_STAGE,camera:{zoom:1,targetRect:{x:0,y:0,width:1000,height:600}}};
@@ -28,8 +28,8 @@ test("air J only uses original Naruto warmed air frames and signed downward ordi
  const a={fighterId:"ichigo",actorSymbol:642,active:"ichigo-air-j",actionState:10,alive:true,cachedBodyFrame:91,frame:91,powerRate:1,x:400,y:490,facing:1};
  const b={fighterId:"naruto",actorSymbol:737,active:"move",pose:"jump",grounded:false,inAir:true,alive:true,defending:false,steel:false,hurtOverride:false,canBeHit:true,hitGap:0,cachedBodyFrame:54,frame:54,defenseRate:1,flatDefense:0,hp:1000,hpMax:1000,x:435,y:490,facing:-1,gravity:2};
  const hit=resolveIchigoAirJHit(a,b);assert(hit.targetAirborne);assert.deepEqual(hit.hurtVelocity,{x:2,y:6});
- const hurt=beginIchigoAirJAirHurt(b,hit);assert.deepEqual([hurt.frame,hurt.actionState,hurt.hurtHold,hurt.hitGap,hurt.vecX,hurt.vecY,hurt.dampingX,hurt.dampingY],[1033,21,14,4,2,6,.1,.5]);
- assert.equal(beginIchigoAirJAirHurt(b,{...hit}),null);
+ const hurt=beginIchigoAirJHurt(b,hit);assert.deepEqual([hurt.frame,hurt.actionState,hurt.hurtHold,hurt.hitGap,hurt.vecX,hurt.vecY,hurt.dampingX,hurt.dampingY],[1033,21,14,4,2,6,.1,.5]);
+ assert.equal(beginIchigoAirJHurt(b,{...hit}),null);
  assert.equal(resolveIchigoAirJHit(a,{...b,frame:53,cachedBodyFrame:53}),null);
  assert.equal(resolveIchigoAirJHit(a,{...b,cachedBodyFrame:53}),null);
  assert.equal(resolveIchigoAirJHit(a,{...b,y:600}),null);
@@ -50,5 +50,13 @@ test("positive air J hity drops a grounded upper-platform victim through the sou
  const a={fighterId:"ichigo",actorSymbol:642,active:"ichigo-air-j",actionState:10,alive:true,cachedBodyFrame:91,frame:91,powerRate:1,x:400,y:295,facing:1};
  const b={fighterId:"naruto",actorSymbol:737,active:"move",pose:"idle",grounded:true,inAir:false,alive:true,defending:false,steel:false,hurtOverride:false,canBeHit:true,hitGap:0,cachedBodyFrame:1,frame:1,defenseRate:1,flatDefense:0,hp:1000,hpMax:1000,x:430,y:315.05,facing:-1,gravity:4,platformContact:floor};
  const h=resolveIchigoAirJHit(a,b);assert(h.targetPlatform);assert(!h.targetAirborne);
- const next=beginIchigoAirJAirHurt(b,h);assert.equal(next.vecY,6);assert.equal(next.platformContact,floor);assert.equal(beginIchigoAirJAirHurt({...b,platformContact:null},h),null);
+ const next=beginIchigoAirJHurt(b,h);assert.equal(next.vecY,6);assert.equal(next.platformContact,floor);assert.equal(beginIchigoAirJHurt({...b,platformContact:null},h),null);
+});
+test("grounded wall air J uses signed positive hurt and the source secondary owner recoil",()=>{
+ const a={fighterId:"ichigo",actorSymbol:642,active:"ichigo-air-j",actionState:10,alive:true,cachedBodyFrame:91,frame:91,powerRate:1,x:2005,y:534,facing:1};
+ const b={fighterId:"naruto",actorSymbol:737,active:"move",pose:"idle",grounded:true,inAir:false,alive:true,defending:false,steel:false,hurtOverride:false,canBeHit:true,hitGap:0,cachedBodyFrame:1,frame:1,defenseRate:1,flatDefense:0,hp:1000,hpMax:1000,x:2037,y:554,facing:-1,isTouchSide:true};
+ const h=resolveIchigoAirJHit(a,b);assert.deepEqual(h.wallRecoil,{x:-2.8,y:0,dampingX:.9});assert.equal(h.targetPlatform,false);
+ assert.deepEqual([beginIchigoAirJHurt(b,h).vecY,beginIchigoAirJHurt(b,h).dampingY],[6,.5]);
+ assert.equal(resolveIchigoAirJHit(a,{...b,isTouchSide:false}).wallRecoil,null);
+ assert.deepEqual(resolveIchigoAirJHit({...a,x:32,facing:-1},{...b,x:0,facing:1}).wallRecoil,{x:2.8,y:0,dampingX:.9});
 });
