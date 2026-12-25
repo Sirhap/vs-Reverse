@@ -24,3 +24,16 @@ export async function loadOriginalNarutoAirU({signal}={}){
   });live.add(pack);return pack;
  }catch{image?.close();if(shadow){shadow.width=0;shadow.height=0;}return null;}
 }
+
+// Common original heavy-floor #280/#246 and #19 audio. These are source
+// EffectCtrl.hitFloor(2) assets, not the ordinary bounce/low-floor substitute.
+import {loadOriginalRukiaAirUFloorEffects,isVerifiedOriginalRukiaAirUFloorEffects} from "./original-stock-rukia-air-u-floor-effects.mjs";
+import {loadOriginalStockHeavyFloorAudio,isOriginalStockHeavyFloorAudio} from "./original-stock-rukia-air-u-contact-audio.mjs";
+const floorOwners=new WeakSet();
+export const isOriginalNarutoAirUFloor=p=>floorOwners.has(p);
+export async function loadOriginalNarutoAirUFloor({signal}={}){
+ if(signal?.aborted)return null;
+ const [floor,audio]=await Promise.all([loadOriginalRukiaAirUFloorEffects(),loadOriginalStockHeavyFloorAudio()]);
+ if(signal?.aborted||!isVerifiedOriginalRukiaAirUFloorEffects(floor)||!isOriginalStockHeavyFloorAudio(audio)){floor?.dispose();return null;}
+ const p=f({floor,audio,dispose(){if(floorOwners.delete(p))floor.dispose();}});floorOwners.add(p);return p;
+}

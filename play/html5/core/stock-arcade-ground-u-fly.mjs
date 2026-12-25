@@ -93,3 +93,37 @@ export function startArcadeNarutoZhao3Fly(v,h,{fatal=false,locked=false}={}){
   flyPhase:"beaten",flyLeft:15,downLeft:0,flyAge:0,frameCallbacks:0,cachedBodyFrame:null,hitGap:4,isAllowBeHit:false,canBeHit:false,yMin:v.y,
   vecX:h.pushX,vecY:v.inAir?-3:0,vec2X:0,vec2Y:0,dampingX:0,dampingY:.5,damping2X:0,damping2Y:0,gravity:4,isApplyG:true,candidateJ:null,j4Launch:false,zhao3FirstLaunch:false};
 }
+
+// Native #737 Air U uses positive +10; FighterMC's heavy-down branch
+// has zero fly hold, no bounce, 30 down callbacks, dampingX 4 and hitFloor(2).
+export function startArcadeNarutoAirUHeavy(v,h){
+ const p=defs[v.id],vo=h?.hitVO;
+ if(!["uryuu","chad","ichigo_zero"].includes(v.id)||vo?.id!=="tz"||vo.power!==80||vo.hitType!==3||vo.hurtType!==1||vo.hity!==10||!v.alive||v.hp<=80||v.inAir||v.isTouchSide||![10,-10].includes(h.pushX))return null;
+ return {...v,hp:v.hp-80,facing:-Math.sign(h.pushX),pose:"air-u-heavy-down",active:"air-u-heavy-down",actionState:22,actionLabel:"被打",frame:p.beaten,child:0,
+  flyPhase:"beaten",flyAge:0,landAge:0,downLeft:0,cachedBodyFrame:null,hitGap:4,isAllowBeHit:false,canBeHit:false,yMin:v.y,
+  vecX:h.pushX,vecY:10,vec2X:v.vec2X??0,vec2Y:v.vec2Y??0,dampingX:0,dampingY:.5,damping2X:v.damping2X??0,damping2Y:v.damping2Y??0,
+  gravity:4,isApplyG:true,candidateJ:null,j4Launch:false,airJGroundImpact:false,zhao3FirstLaunch:false};
+}
+export function advanceArcadeNarutoAirUHeavy(a,{animation,speedPlus=.5,camera},stage,emit){
+ const p=defs[a.id],s={...stepStockJumpPhysics(a,{stage,speedPlus,camera:{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect}}),flyAge:a.flyAge+1};
+ s.grounded=!s.inAir;if(!animation)return s;
+ if(s.hitGap>0&&--s.hitGap===0)s.isAllowBeHit=s.canBeHit=true;
+ if(s.flyPhase==="beaten"||s.flyPhase==="fly"){
+  s.yMin=Math.min(s.yMin,s.y);
+  if(!s.inAir)Object.assign(s,{flyPhase:"land",frame:p.land,actionLabel:"击飞_落",landAge:0,child:0});
+  else if(s.flyPhase==="beaten"&&s.flyAge>=2)Object.assign(s,{flyPhase:"fly",frame:p.fly,child:p.children===1?1:2,actionLabel:"击飞"});
+  else if(s.flyPhase==="fly")s.child=s.child%p.children+1;
+ }else if(s.flyPhase==="land"){
+  if(s.landAge++===0)s.frame++;
+  else {
+   Object.assign(s,{flyPhase:"heavy-down",frame:p.down,actionState:23,actionLabel:"击飞_倒",dampingX:4,dampingY:0,downLeft:30});
+   emit(s,Math.max(2,Math.min(5,(s.y-s.yMin)/25*(1+10*.1))));
+  }
+ }else if(s.flyPhase==="heavy-down"&&--s.downLeft<=0){
+  Object.assign(s,{flyPhase:"get-up",frame:p.getUp,child:0,actionLabel:"击飞_起"});
+ }else if(s.flyPhase==="get-up"&&++s.frame===p.idle){
+  Object.assign(s,{pose:"idle",active:"move",frame:1,actionLabel:"站立",actionState:0,flyPhase:null,vecX:0,vecY:0,dampingX:0,dampingY:0,idleFacingTicks:0,cachedBodyFrame:1,canBeHit:true,isAllowBeHit:true,child:3});
+ }
+ if(s.flyPhase)s.cachedBodyFrame=s.flyPhase==="beaten"?s.frame:null;
+ return s;
+}
