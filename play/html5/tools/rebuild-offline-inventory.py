@@ -46,6 +46,13 @@ def build(root: Path) -> tuple[bytes, bytes]:
         rows.append(dict(path=old["path"], sha256=sha, bytes=len(payload)))
     if "index.html" not in seen:
         raise ValueError("Missing authored shell")
+    # All authored runtime modules must be represented; a valid digest alone
+    # cannot detect a missing imported module on an offline cold load.
+    required = {p.relative_to(root).as_posix() for p in (root / "core").rglob("*.mjs")}
+    required.update(p.name for p in root.glob("*.mjs") if p.name != "offline-worker.mjs")
+    missing = required - seen
+    if missing:
+        raise ValueError("Missing offline runtime modules: " + ", ".join(sorted(missing)))
     # The shell marker is neutralized first to avoid a circular content hash.
     # The worker is not cached in the pack, but changes to it affect release identity.
     release = digest(compact({"entries": rows, "worker": digest((root / "offline-worker.mjs").read_bytes())}))
