@@ -32,6 +32,7 @@ import {isVerifiedStockGroundDashFx} from "./stock-ground-dash-fx.mjs";
 import {beginTrainingSaiWall,newTrainingSai,stepSaiVictim,stepSaiFall} from "./stock-training-sai-lane.mjs";
 import {beginTrainingTentenWall,newTrainingTenten} from "./stock-training-tenten-lane.mjs";
 import {newTrainingKenpachi,beginTrainingKenpachiWall} from "./stock-kenpachi-assist-clock.mjs";
+import {newTrainingHalibel,beginTrainingHalibelWall} from "./stock-halibel-assist-clock.mjs";
 import {newTrainingHinata,beginTrainingHinataWall,stepHinataAssistVictim} from "./stock-hinata-assist-clock.mjs";
 import {newTrainingIno,beginTrainingInoWall,stepInoAssistVictim} from "./stock-ino-assist-clock.mjs";
 import {newTrainingStake,beginTrainingStakeWall,stepStakeAssistVictim} from "./stock-stake-assist-clock.mjs";
@@ -62,11 +63,11 @@ const groundUCapabilities=freeze({...capabilities,p1:freeze([...capabilities.p1,
 const groundUHooks=freeze({...hooks,stepActor:makeLocalStockStep({narutoJ,capabilities:groundUCapabilities}),
   stepGroundProjectiles:(...args)=>stepIchigoGroundProjectiles(...args,{mainFloor:true})});
 export const hasTrainingIchigoGroundU=resources=>isVerifiedStockBattleResources(resources)&&resources.mode===40&&
-  (resources.map.stage===XIANSHI_STAGE||isVerifiedOriginalMode40SenlinPack(resources.map)||isVerifiedOriginalMode40MuyecunPack(resources.map)||isVerifiedOriginalMode40LiuhunjiePack(resources.map)||isVerifiedOriginalMode40JianchangPack(resources.map))&&!resources.sai&&!resources.tenten&&!resources.shikamaru&&!resources.suigetsu&&!resources.itachi&&!resources.tsunate&&!resources.obito&&!resources.orihime&&!resources.uryuu&&!resources.yachiru&&!resources.kenpachi&&!resources.hinata&&!resources.ino&&!resources.stake&&!resources.yin&&!resources.grimmjow&&!trainingCandidate(resources)&&isVerifiedOriginalMode22IchigoGroundU(resources.p1.ichigoGroundU)&&
+  (resources.map.stage===XIANSHI_STAGE||isVerifiedOriginalMode40SenlinPack(resources.map)||isVerifiedOriginalMode40MuyecunPack(resources.map)||isVerifiedOriginalMode40LiuhunjiePack(resources.map)||isVerifiedOriginalMode40JianchangPack(resources.map))&&!resources.sai&&!resources.tenten&&!resources.shikamaru&&!resources.suigetsu&&!resources.itachi&&!resources.tsunate&&!resources.obito&&!resources.orihime&&!resources.uryuu&&!resources.yachiru&&!resources.kenpachi&&!resources.halibel&&!resources.hinata&&!resources.ino&&!resources.stake&&!resources.yin&&!resources.grimmjow&&!trainingCandidate(resources)&&isVerifiedOriginalMode22IchigoGroundU(resources.p1.ichigoGroundU)&&
   isVerifiedOriginalIchigoGroundUFloorMedia(resources.p1.ichigoGroundU.floor);
 export const hasTrainingIchigoThirdJ=r=>isVerifiedStockBattleResources(r)&&r.mode===40&&r.map.stage===XIANSHI_STAGE&&!trainingCandidate(r)&&
-  isVerifiedOriginalSecondJPack(r.p1?.chain)&&!r.sai&&!r.tenten&&!r.shikamaru&&!r.suigetsu&&!r.itachi&&!r.tsunate&&!r.obito&&!r.orihime&&!r.uryuu&&!r.yachiru&&!r.kenpachi&&!r.hinata&&!r.ino&&!r.stake&&!r.yin&&!r.grimmjow;
-export const hasTrainingIchigoThrow=r=>isVerifiedStockBattleResources(r)&&r.mode===40&&r.map.stage===XIANSHI_STAGE&&!r.sai&&!r.tenten&&!r.shikamaru&&!r.suigetsu&&!r.itachi&&!r.tsunate&&!r.obito&&!r.orihime&&!r.uryuu&&!r.yachiru&&!r.kenpachi&&!r.hinata&&!r.ino&&!r.stake&&!r.yin&&!r.grimmjow&&!trainingCandidate(r)&&isOriginalStockIchigoThrow(r.p1.ichigoThrow);
+  isVerifiedOriginalSecondJPack(r.p1?.chain)&&!r.sai&&!r.tenten&&!r.shikamaru&&!r.suigetsu&&!r.itachi&&!r.tsunate&&!r.obito&&!r.orihime&&!r.uryuu&&!r.yachiru&&!r.kenpachi&&!r.halibel&&!r.hinata&&!r.ino&&!r.stake&&!r.yin&&!r.grimmjow;
+export const hasTrainingIchigoThrow=r=>isVerifiedStockBattleResources(r)&&r.mode===40&&r.map.stage===XIANSHI_STAGE&&!r.sai&&!r.tenten&&!r.shikamaru&&!r.suigetsu&&!r.itachi&&!r.tsunate&&!r.obito&&!r.orihime&&!r.uryuu&&!r.yachiru&&!r.kenpachi&&!r.halibel&&!r.hinata&&!r.ino&&!r.stake&&!r.yin&&!r.grimmjow&&!trainingCandidate(r)&&isOriginalStockIchigoThrow(r.p1.ichigoThrow);
 export const hasTrainingIchigoThrow2=r=>hasTrainingIchigoThrow(r)&&hasTrainingIchigoGroundU(r)&&isOriginalStockIchigoThrow2(r.p1.ichigoThrow2);
 const dashCapabilities=freeze({
   1:freeze({...capabilities,p1:freeze([...capabilities.p1,"ground-dash"])}),
@@ -127,14 +128,14 @@ function install(battle,patches){
   return p1===battle.p1&&p2===battle.p2?battle:{...battle,p1,p2};
 }
 
-function seal(raw,restore,resources,{kon=null,garra=null,sai=null,tenten=null,shikamaru=null,suigetsu=null,itachi=null,tsunate=null,obito=null,orihime=null,uryuu=null,yachiru=null,kenpachi=null,hinata=null,ino=null,stake=null,yin=null,grimmjow=null}={},effectRandom,sequential=false,
+function seal(raw,restore,resources,{kon=null,garra=null,sai=null,tenten=null,shikamaru=null,suigetsu=null,itachi=null,tsunate=null,obito=null,orihime=null,uryuu=null,yachiru=null,kenpachi=null,halibel=null,hinata=null,ino=null,stake=null,yin=null,grimmjow=null}={},effectRandom,sequential=false,
   {manuallyPaused=false,resumingHitstop=false,allowNarutoGuard=false,groundDashSeat=null,allowGroundDashCross=false,airDashOnly=false,dashPack=null,dashFxPack=null,dash=null,narutoJumpPack=null,ichigoJ3=null,ichigoDownJ=null}={}){
   const snapshot=freeze(raw.clock.snapshot());
   const battle=freeze({...raw,clock:freeze({snapshot:()=>snapshot}),
     p1:freeze(raw.p1),p2:freeze(raw.p2),camera:freeze({...raw.camera,
       rect:freeze(raw.camera.rect),targetRect:freeze(raw.camera.targetRect)})});
   const state=freeze({mode:40,verified:resources!==null,capabilities:trainingCandidate(resources)?.id==="didala"?didalaCapabilities:trainingCandidate(resources)?candidateCapabilities:allowNarutoGuard?(hasTrainingIchigoGroundU(resources)?groundUGuardCapabilities:guardCapabilities):dashCapabilities[groundDashSeat]??
-    (hasTrainingIchigoGroundU(resources)?groundUCapabilities:capabilities),allowNarutoGuard,narutoAirJump:!!narutoJumpPack,groundDashSeat,allowGroundDashCross,airDashOnly,dash,battle,restore,kon,garra,...(sai?{sai}:{}),...(tenten?{tenten}:{}),...(shikamaru?{shikamaru}:{}),...(suigetsu?{suigetsu}:{}),...(itachi?{itachi}:{}),...(tsunate?{tsunate}:{}),...(obito?{obito}:{}),...(orihime?{orihime}:{}),...(uryuu?{uryuu}:{}),...(yachiru?{yachiru}:{}),...(kenpachi?{kenpachi}:{}),...(hinata?{hinata}:{}),...(ino?{ino}:{}),...(stake?{stake}:{}),...(yin?{yin}:{}),...(grimmjow?{grimmjow}:{}),manuallyPaused,resumingHitstop,...(sequential?{assistPolicy:sequentialPolicy}:{})});
+    (hasTrainingIchigoGroundU(resources)?groundUCapabilities:capabilities),allowNarutoGuard,narutoAirJump:!!narutoJumpPack,groundDashSeat,allowGroundDashCross,airDashOnly,dash,battle,restore,kon,garra,...(sai?{sai}:{}),...(tenten?{tenten}:{}),...(shikamaru?{shikamaru}:{}),...(suigetsu?{suigetsu}:{}),...(itachi?{itachi}:{}),...(tsunate?{tsunate}:{}),...(obito?{obito}:{}),...(orihime?{orihime}:{}),...(uryuu?{uryuu}:{}),...(yachiru?{yachiru}:{}),...(kenpachi?{kenpachi}:{}),...(halibel?{halibel}:{}),...(hinata?{hinata}:{}),...(ino?{ino}:{}),...(stake?{stake}:{}),...(yin?{yin}:{}),...(grimmjow?{grimmjow}:{}),manuallyPaused,resumingHitstop,...(sequential?{assistPolicy:sequentialPolicy}:{})});
   privateState.set(state,{raw,resources,effectRandom,dashPack,dashFxPack,narutoJumpPack,ichigoJ3,ichigoDownJ});
   return state;
 }
@@ -184,7 +185,7 @@ function start(resources,{allowKon,allowGarra,allowSequentialAssists,allowNaruto
   const garra=sequential||allowGarra===true?createTrainingGarraLane():null;
   const dash=groundDashSeat===null?null:freeze({seat:groundDashSeat,fighter:fighterAtSeat(groundDashSeat),
     frame:null,phase:"waiting",events:none});
-  const state=seal(install(fresh,restore.receipt.patches),restore.state,resources,{kon,garra,sai:resources?.sai?newTrainingSai():null,tenten:resources?.tenten?newTrainingTenten():null,shikamaru:resources?.shikamaru?newShikamaru():null,suigetsu:resources?.suigetsu?newSuigetsu():null,itachi:resources?.itachi?newTrainingItachiAssist():null,tsunate:resources?.tsunate?newTrainingTsunate():null,obito:resources?.obito?newTrainingObito():null,orihime:resources?.orihime?newTrainingOrihime():null,uryuu:resources?.uryuu?newTrainingUryuu():null,yachiru:resources?.yachiru?newTrainingYachiru():null,kenpachi:resources?.kenpachi?newTrainingKenpachi():null,hinata:resources?.hinata?newTrainingHinata():null,ino:resources?.ino?newTrainingIno():null,stake:resources?.stake?newTrainingStake():null,yin:resources?.yin?newTrainingYin():null,grimmjow:resources?.grimmjow?newTrainingGrimmjow():null},effectRandom,sequential,
+  const state=seal(install(fresh,restore.receipt.patches),restore.state,resources,{kon,garra,sai:resources?.sai?newTrainingSai():null,tenten:resources?.tenten?newTrainingTenten():null,shikamaru:resources?.shikamaru?newShikamaru():null,suigetsu:resources?.suigetsu?newSuigetsu():null,itachi:resources?.itachi?newTrainingItachiAssist():null,tsunate:resources?.tsunate?newTrainingTsunate():null,obito:resources?.obito?newTrainingObito():null,orihime:resources?.orihime?newTrainingOrihime():null,uryuu:resources?.uryuu?newTrainingUryuu():null,yachiru:resources?.yachiru?newTrainingYachiru():null,kenpachi:resources?.kenpachi?newTrainingKenpachi():null,halibel:resources?.halibel?newTrainingHalibel():null,hinata:resources?.hinata?newTrainingHinata():null,ino:resources?.ino?newTrainingIno():null,stake:resources?.stake?newTrainingStake():null,yin:resources?.yin?newTrainingYin():null,grimmjow:resources?.grimmjow?newTrainingGrimmjow():null},effectRandom,sequential,
     {allowNarutoGuard:guard,groundDashSeat,allowGroundDashCross,airDashOnly,dashPack,dashFxPack,dash,narutoJumpPack,ichigoJ3,ichigoDownJ});
   const konEvidence=kon?signed(konReceipts,beginTrainingKonWall(kon).finish(state.battle.p1).evidence,resources):null;
   const garraEvidence=garra?signed(garraReceipts,beginTrainingGarraWall(garra).finish().evidence,resources):null;
@@ -277,7 +278,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   // A caller only asserts the original manual resume cue; the owner proves
   // the immediately previous stopped wall and the real residual hitstop.
   // Assist cinematics/hits are deliberately excluded from this admission.
-  const hitstopScoped=!prior.kon&&!prior.garra&&!prior.shikamaru&&!prior.suigetsu&&!prior.itachi&&!prior.tsunate&&!prior.obito&&!prior.orihime&&!prior.uryuu&&!prior.yachiru&&!prior.kenpachi&&!prior.hinata&&!prior.ino&&!prior.stake&&!prior.yin&&!prior.grimmjow&&!sequential;
+  const hitstopScoped=!prior.kon&&!prior.garra&&!prior.shikamaru&&!prior.suigetsu&&!prior.itachi&&!prior.tsunate&&!prior.obito&&!prior.orihime&&!prior.uryuu&&!prior.yachiru&&!prior.kenpachi&&!prior.halibel&&!prior.hinata&&!prior.ino&&!prior.stake&&!prior.yin&&!prior.grimmjow&&!sequential;
   const authorized=hitstopScoped&&!manuallyPaused&&resumeHitstop===true&&
     prior.manuallyPaused===true&&before.freeze>0;
   const continuing=hitstopScoped&&!manuallyPaused&&before.freeze>0&&
@@ -289,6 +290,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   const tentenLane=prior.tenten?beginTrainingTentenWall(prior.tenten,{...effect,input:sampled[0],media:owner.resources.tenten,stage:owner.resources.map.stage}):null;
   const shikamaruLane=prior.shikamaru?beginShikamaruWall(prior.shikamaru,{...effect,input:sampled[0],media:owner.resources.shikamaru,stage:owner.resources.map.stage}):null;
   const kenpachiLane=prior.kenpachi?beginTrainingKenpachiWall(prior.kenpachi,{...effect,input:sampled[0],media:owner.resources.kenpachi,stage:owner.resources.map.stage}):null;
+  const halibelLane=prior.halibel?beginTrainingHalibelWall(prior.halibel,{...effect,input:sampled[0],media:owner.resources.halibel,stage:owner.resources.map.stage}):null;
   const hinataLane=prior.hinata?beginTrainingHinataWall(prior.hinata,{...effect,input:sampled[0],media:owner.resources.hinata,stage:owner.resources.map.stage}):null;
   const inoLane=prior.ino?beginTrainingInoWall(prior.ino,{...effect,input:sampled[0],media:owner.resources.ino,stage:owner.resources.map.stage}):null;
   const stakeLane=prior.stake?beginTrainingStakeWall(prior.stake,{...effect,input:sampled[0],media:owner.resources.stake,stage:owner.resources.map.stage}):null;
@@ -311,9 +313,9 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   const freshPress=seat=>sampled[seat-1]?.assist===true&&!(seat===1?prior.kon:prior.garra)?.held;
   const deniedSeats=sequential&&occupied.length?twoSeats.filter(freshPress):[];
 
-  const world=(konLane||garraLane||saiLane||tentenLane||shikamaruLane||suigetsuLane||itachiLane||tsunateLane||obitoLane||orihimeLane||uryuuLane||yachiruLane||grimmjowLane||yinLane||stakeLane||inoLane||hinataLane||kenpachiLane)?{...activeHooks,
+  const world=(konLane||garraLane||saiLane||tentenLane||shikamaruLane||suigetsuLane||itachiLane||tsunateLane||obitoLane||orihimeLane||uryuuLane||yachiruLane||grimmjowLane||yinLane||stakeLane||inoLane||hinataLane||halibelLane||kenpachiLane)?{...activeHooks,
     ...(obitoLane?{speedPlus:obitoLane.speedPlus,cameraTween:obitoLane.cameraTween}:suigetsuLane?{speedPlus:suigetsuLane.speedPlus,cameraTween:suigetsuLane.cameraTween}:{}),
-    pauseWorld:!!(kenpachiLane?.pauseWorld||hinataLane?.pauseWorld||inoLane?.pauseWorld||stakeLane?.pauseWorld||yinLane?.pauseWorld||grimmjowLane?.pauseWorld||yachiruLane?.pauseWorld||uryuuLane?.pauseWorld||orihimeLane?.pauseWorld||obitoLane?.pauseWorld||itachiLane?.pauseWorld||suigetsuLane?.pauseWorld||konLane?.pauseWorld||garraLane?.pauseWorld||saiLane?.pauseWorld||tentenLane?.pauseWorld||shikamaruLane?.pauseWorld),
+    pauseWorld:!!(kenpachiLane?.pauseWorld||halibelLane?.pauseWorld||hinataLane?.pauseWorld||inoLane?.pauseWorld||stakeLane?.pauseWorld||yinLane?.pauseWorld||grimmjowLane?.pauseWorld||yachiruLane?.pauseWorld||uryuuLane?.pauseWorld||orihimeLane?.pauseWorld||obitoLane?.pauseWorld||itachiLane?.pauseWorld||suigetsuLane?.pauseWorld||konLane?.pauseWorld||garraLane?.pauseWorld||saiLane?.pauseWorld||tentenLane?.pauseWorld||shikamaruLane?.pauseWorld),
     stepActor(actor,opponent,input,context){
       if(saiLane&&actor.active==="sai-hurt")return stepSaiVictim(actor,context);
       if(saiLane&&(actor.active==="sai-fall"||actor.active==="sai-land"))return stepSaiFall(actor,context);
@@ -332,6 +334,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
       if(yinLane&&actor.yinResume&&context.animation)actor={...actor,yinResume:false,canBeHit:true,isAllowBeHit:true};
       if(grimmjowLane&&actor.grimmjowResume&&context.animation)actor={...actor,grimmjowResume:false,canBeHit:true,isAllowBeHit:true};
       if(kenpachiLane&&actor.slot==="p1")return kenpachiLane.afterActor(activeHooks.stepActor(kenpachiLane.beforeActor(actor),opponent,input,context),context.animation);
+      if(halibelLane&&actor.slot==="p1")return halibelLane.afterActor(activeHooks.stepActor(halibelLane.beforeActor(actor),opponent,input,context),context.animation);
       if(hinataLane&&actor.slot==="p1")return hinataLane.afterActor(activeHooks.stepActor(hinataLane.beforeActor(actor),opponent,input,context),context.animation);
       if(inoLane&&actor.slot==="p1")return inoLane.afterActor(activeHooks.stepActor(inoLane.beforeActor(actor),opponent,input,context),context.animation);
       if(stakeLane&&actor.slot==="p1")return stakeLane.afterActor(activeHooks.stepActor(stakeLane.beforeActor(actor),opponent,input,context),context.animation);
@@ -368,15 +371,15 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
     beforeContacts(pair,context){
       const kon=konLane?.beforeContacts(pair,context),garra=garraLane?.beforeContacts(pair,context);
       tsunateLane?.beforeContacts(pair,context);
-      const obito=obitoLane?.beforeContacts(pair,context),orihime=orihimeLane?.beforeContacts(pair,context),uryuu=uryuuLane?.beforeContacts(pair,context),yachiru=yachiruLane?.beforeContacts(pair,context),kenpachi=kenpachiLane?.beforeContacts(pair,context),hinata=hinataLane?.beforeContacts(pair,context),ino=inoLane?.beforeContacts(pair,context),stake=stakeLane?.beforeContacts(pair,context),yin=yinLane?.beforeContacts(pair,context),grimmjow=grimmjowLane?.beforeContacts(pair,context);
+      const obito=obitoLane?.beforeContacts(pair,context),orihime=orihimeLane?.beforeContacts(pair,context),uryuu=uryuuLane?.beforeContacts(pair,context),yachiru=yachiruLane?.beforeContacts(pair,context),kenpachi=kenpachiLane?.beforeContacts(pair,context),halibel=halibelLane?.beforeContacts(pair,context),hinata=hinataLane?.beforeContacts(pair,context),ino=inoLane?.beforeContacts(pair,context),stake=stakeLane?.beforeContacts(pair,context),yin=yinLane?.beforeContacts(pair,context),grimmjow=grimmjowLane?.beforeContacts(pair,context);
       return {konOwnerBuff:kon?.konOwnerBuff,projectileOwnerBuff:kon?.konOwnerBuff,
-        suppressContacts:conflict||!!(kenpachi?.suppressContacts||hinata?.suppressContacts||ino?.suppressContacts||stake?.suppressContacts||yin?.suppressContacts||grimmjow?.suppressContacts||yachiru?.suppressContacts||uryuu?.suppressContacts||orihime?.suppressContacts||obito?.suppressContacts||kon?.suppressContacts||garra?.suppressContacts||saiLane?.beforeContacts(pair,context)?.suppressContacts||tentenLane?.beforeContacts(pair,context)?.suppressContacts||shikamaruLane?.beforeContacts(pair,context)?.suppressContacts||suigetsuLane?.beforeContacts(pair,context)?.suppressContacts||itachiLane?.beforeContacts(pair,context)?.suppressContacts)};
+        suppressContacts:conflict||!!(kenpachi?.suppressContacts||halibel?.suppressContacts||hinata?.suppressContacts||ino?.suppressContacts||stake?.suppressContacts||yin?.suppressContacts||grimmjow?.suppressContacts||yachiru?.suppressContacts||uryuu?.suppressContacts||orihime?.suppressContacts||obito?.suppressContacts||kon?.suppressContacts||garra?.suppressContacts||saiLane?.beforeContacts(pair,context)?.suppressContacts||tentenLane?.beforeContacts(pair,context)?.suppressContacts||shikamaruLane?.beforeContacts(pair,context)?.suppressContacts||suigetsuLane?.beforeContacts(pair,context)?.suppressContacts||itachiLane?.beforeContacts(pair,context)?.suppressContacts)};
     },
     resolveContacts(p1,p2,context){
       const pair=resolveLocalStockContacts(orihimeLane?.applyOwnerHeal(p1)??tsunateLane?.applyOwnerHeal(p1)??p1,p2,context);
       if(conflict)return pair;
       const lane=sequential?(reservationSeat===1?konLane:reservationSeat===2?garraLane:null):
-        kenpachiLane??hinataLane??inoLane??stakeLane??yinLane??grimmjowLane??yachiruLane??uryuuLane??obitoLane??tsunateLane??itachiLane??suigetsuLane??shikamaruLane??konLane??garraLane??saiLane??tentenLane;
+        kenpachiLane??halibelLane??hinataLane??inoLane??stakeLane??yinLane??grimmjowLane??yachiruLane??uryuuLane??obitoLane??tsunateLane??itachiLane??suigetsuLane??shikamaruLane??konLane??garraLane??saiLane??tentenLane;
       return lane?.afterContacts(pair,context)??pair;
     },
   }:hitstopScoped?{...activeHooks,continueResidualHitstop:continuing,
@@ -397,15 +400,15 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   }
   const recovery=stepStockTrainingRestore(prior.restore,stats(next),{worldRan,flags});
   const installed=install(next,recovery.receipt.patches);
-  const kon=konLane?.finish(installed.p1),garra=garraLane?.finish(),sai=saiLane?.finish(installed.p1),tenten=tentenLane?.finish(),shikamaru=shikamaruLane?.finish(),suigetsu=suigetsuLane?.finish(),itachi=itachiLane?.finish(),tsunate=tsunateLane?.finish(),obito=obitoLane?.finish(),orihime=orihimeLane?.finish(),uryuu=uryuuLane?.finish(),yachiru=yachiruLane?.finish(),kenpachi=kenpachiLane?.finish(),hinata=hinataLane?.finish(),ino=inoLane?.finish(),stake=stakeLane?.finish(),yin=yinLane?.finish(),grimmjow=grimmjowLane?.finish();
+  const kon=konLane?.finish(installed.p1),garra=garraLane?.finish(),sai=saiLane?.finish(installed.p1),tenten=tentenLane?.finish(),shikamaru=shikamaruLane?.finish(),suigetsu=suigetsuLane?.finish(),itachi=itachiLane?.finish(),tsunate=tsunateLane?.finish(),obito=obitoLane?.finish(),orihime=orihimeLane?.finish(),uryuu=uryuuLane?.finish(),yachiru=yachiruLane?.finish(),kenpachi=kenpachiLane?.finish(),halibel=halibelLane?.finish(),hinata=hinataLane?.finish(),ino=inoLane?.finish(),stake=stakeLane?.finish(),yin=yinLane?.finish(),grimmjow=grimmjowLane?.finish();
   const throughResidual=continuing&&before.freeze>1&&worldRan;
   const resumingHitstop=throughResidual&&!restarted&&installed.freeze>0;
-  const state=seal(installed,recovery.state,owner.resources,{kon:kon?.state,garra:garra?.state,sai:sai?.state,tenten:tenten?.state,shikamaru:shikamaru?.state,suigetsu:suigetsu?.state,itachi:itachi?.state,tsunate:tsunate?.state,obito:obito?.state,orihime:orihime?.state,uryuu:uryuu?.state,yachiru:yachiru?.state,kenpachi:kenpachi?.state,hinata:hinata?.state,ino:ino?.state,stake:stake?.state,yin:yin?.state,grimmjow:grimmjow?.state},owner.effectRandom,sequential,
+  const state=seal(installed,recovery.state,owner.resources,{kon:kon?.state,garra:garra?.state,sai:sai?.state,tenten:tenten?.state,shikamaru:shikamaru?.state,suigetsu:suigetsu?.state,itachi:itachi?.state,tsunate:tsunate?.state,obito:obito?.state,orihime:orihime?.state,uryuu:uryuu?.state,yachiru:yachiru?.state,kenpachi:kenpachi?.state,halibel:halibel?.state,hinata:hinata?.state,ino:ino?.state,stake:stake?.state,yin:yin?.state,grimmjow:grimmjow?.state},owner.effectRandom,sequential,
     {manuallyPaused,resumingHitstop,allowNarutoGuard:prior.allowNarutoGuard,groundDashSeat,allowGroundDashCross,airDashOnly,dashPack:owner.dashPack,dashFxPack:owner.dashFxPack,dash,narutoJumpPack:owner.narutoJumpPack,ichigoJ3:owner.ichigoJ3,ichigoDownJ:owner.ichigoDownJ});
   const receipt=freeze({kind:"training-step",verified:state.verified,paused:manuallyPaused,worldRan,
     hudRan:!manuallyPaused,hudBefore,restore:recovery.receipt,contacts:state.battle.contacts,
     ...(hitstopScoped?{hitstop:freeze({before:before.freeze,after:installed.freeze,authorized,throughResidual,restarted})}:{}),
-    ...(sai?{sai:sai.evidence}:{}),...(tenten?{tenten:tenten.evidence}:{}),...(shikamaru?{shikamaru:shikamaru.evidence}:{}),...(suigetsu?{suigetsu:suigetsu.evidence}:{}),...(itachi?{itachi:itachi.evidence}:{}),...(tsunate?{tsunate:tsunate.evidence}:{}),...(obito?{obito:obito.evidence}:{}),...(orihime?{orihime:orihime.evidence}:{}),...(uryuu?{uryuu:uryuu.evidence}:{}),...(yachiru?{yachiru:yachiru.evidence}:{}),...(kenpachi?{kenpachi:kenpachi.evidence}:{}),...(hinata?{hinata:hinata.evidence}:{}),...(ino?{ino:ino.evidence}:{}),...(stake?{stake:stake.evidence}:{}),...(yin?{yin:yin.evidence}:{}),...(grimmjow?{grimmjow:grimmjow.evidence}:{}),
+    ...(sai?{sai:sai.evidence}:{}),...(tenten?{tenten:tenten.evidence}:{}),...(shikamaru?{shikamaru:shikamaru.evidence}:{}),...(suigetsu?{suigetsu:suigetsu.evidence}:{}),...(itachi?{itachi:itachi.evidence}:{}),...(tsunate?{tsunate:tsunate.evidence}:{}),...(obito?{obito:obito.evidence}:{}),...(orihime?{orihime:orihime.evidence}:{}),...(uryuu?{uryuu:uryuu.evidence}:{}),...(yachiru?{yachiru:yachiru.evidence}:{}),...(kenpachi?{kenpachi:kenpachi.evidence}:{}),...(halibel?{halibel:halibel.evidence}:{}),...(hinata?{hinata:hinata.evidence}:{}),...(ino?{ino:ino.evidence}:{}),...(stake?{stake:stake.evidence}:{}),...(yin?{yin:yin.evidence}:{}),...(grimmjow?{grimmjow:grimmjow.evidence}:{}),
     kon:kon?signed(konReceipts,kon.evidence,owner.resources):null,
     garra:garra?signed(garraReceipts,garra.evidence,owner.resources):null,
     dash:signedDash(dash,owner.resources,owner.dashPack),
