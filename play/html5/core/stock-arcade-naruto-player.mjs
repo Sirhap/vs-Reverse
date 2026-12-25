@@ -166,9 +166,11 @@ export function receiveArcadeNarutoArrow(a,m,entry,arrow,{animation=false,attack
   const block=lightGuard(a,m,contact.hitVO,contact.rect,arrow.facing,149,{detachedArrow:true});
   return f({...block,arrow:contact.arrow});
  }
- const h=f({kind:"hit",attacker:"p2",target:"p1",sourceFrame:149,frame:149,hitVO:contact.hitVO,hitType:4,detachedArrow:true,hpBefore:a.hp,hpAfter:Math.max(0,a.hp-contact.hitVO.power),hitRect:contact.rect,hitCenter:f({x:contact.rect.x+contact.rect.width/2,y:contact.rect.y+contact.rect.height/2}),hurtVelocity:f({x:4*arrow.facing,y:0})});
- if(h.hpAfter===0){if(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||!attacker.uryuuArrows?.includes(arrow))return f({boundary:"naruto-arrow-fatal"});terminal.set(h,{mission:m,entry,attacker,victim:a});return f({fatal:h,arrow:contact.arrow});}
- return f({actor:seal({...applyLocalStockHurt(a,h),canBeHit:false,isAllowBeHit:false,qi:Math.min(300,a.qi+1.6)},m),arrow:contact.arrow,hit:h});
+ const interrupted=isArcadeNarutoPlayerZhao3(a,m);
+ if(interrupted&&(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||!attacker.uryuuArrows?.includes(arrow)||!a.grounded||!a.isTouchBottom||a.isTouchSide))return f({boundary:"naruto-zhao3-ground-counter-owner"});
+ const h=f({kind:"hit",attacker:"p2",target:"p1",sourceFrame:149,frame:149,hitVO:contact.hitVO,hitType:4,detachedArrow:true,hpBefore:a.hp,hpAfter:Math.max(0,a.hp-contact.hitVO.power),hitRect:contact.rect,hitCenter:f({x:contact.rect.x+contact.rect.width/2,y:contact.rect.y+contact.rect.height/2}),hurtVelocity:f({x:4*arrow.facing,y:0}),...zhao3CounterEvidence(a,interrupted)});
+ if(h.hpAfter===0){if(interrupted)return f({boundary:"naruto-zhao3-ground-counter-fatal"});if(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||!attacker.uryuuArrows?.includes(arrow))return f({boundary:"naruto-arrow-fatal"});terminal.set(h,{mission:m,entry,attacker,victim:a});return f({fatal:h,arrow:contact.arrow});}
+ return f({actor:seal({...applyLocalStockHurt(a,h),...clearZhao3Counter(interrupted),canBeHit:false,isAllowBeHit:false,qi:Math.min(300,a.qi+1.6)},m),arrow:contact.arrow,hit:h});
 }
 
 // FighterMcCtrler.doDefenseHit, exact positive routine guard. Naruto type1
@@ -197,7 +199,15 @@ export function receiveArcadeNarutoMelee(a,m,entry,j,{animation=false,attacker=n
   if(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||attacker.candidateJ!==j)return f({boundary:"naruto-melee-guard"});
   return lightGuard(a,m,vo,rect,j.facing,j.frame);
  }
- const h=f({kind:"hit",attacker:"p2",target:"p1",frame:j.frame,hitVO:vo,hitType:vo.hitType,hpBefore:a.hp,hpAfter:Math.max(0,a.hp-vo.power),hitRect:rect,hitCenter:f({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),hurtVelocity:f({x:vo.hitx*j.facing,y:0})});
- if(h.hpAfter===0){if(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||attacker.candidateJ!==j)return f({boundary:"naruto-melee-fatal"});terminal.set(h,{mission:m,entry,attacker,victim:a});return f({fatal:h});}
- return f({actor:seal({...applyLocalStockHurt(a,h),canBeHit:false,isAllowBeHit:false,qi:Math.min(300,a.qi+vo.power*.08)},m),hit:h});
+ const interrupted=isArcadeNarutoPlayerZhao3(a,m);
+ if(interrupted&&(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||attacker.candidateJ!==j||!a.grounded||!a.isTouchBottom||a.isTouchSide))return f({boundary:"naruto-zhao3-ground-counter-owner"});
+ const h=f({kind:"hit",attacker:"p2",target:"p1",frame:j.frame,hitVO:vo,hitType:vo.hitType,hpBefore:a.hp,hpAfter:Math.max(0,a.hp-vo.power),hitRect:rect,hitCenter:f({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),hurtVelocity:f({x:vo.hitx*j.facing,y:0}),...zhao3CounterEvidence(a,interrupted)});
+ if(h.hpAfter===0){if(interrupted)return f({boundary:"naruto-zhao3-ground-counter-fatal"});if(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||attacker.candidateJ!==j)return f({boundary:"naruto-melee-fatal"});terminal.set(h,{mission:m,entry,attacker,victim:a});return f({fatal:h});}
+ return f({actor:seal({...applyLocalStockHurt(a,h),...clearZhao3Counter(interrupted),canBeHit:false,isAllowBeHit:false,qi:Math.min(300,a.qi+vo.power*.08)},m),hit:h});
 }
+
+// Source ordinary doHurt clears _doingAction/steel and replaces the primary
+// velocity. On F496 the authored launch has not yet lifted the actor; its
+// old -19.2 vertical channel is cancelled, not resumed as a fake jump.
+const zhao3CounterEvidence=(a,interrupted)=>interrupted?{sourceAction:"naruto-zhao3-ground-counter",interruptedFrame:a.frame,priorVelocity:f([a.vecX,a.vecY])}:{};
+const clearZhao3Counter=interrupted=>interrupted?{zhao3State:null,zhao3Cell:null,zhao3Body:null,zhao3Sound:null,steel:false,steelContactFlash:false,dampingX:.1,dampingY:.5,isApplyG:true}:{};

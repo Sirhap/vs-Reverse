@@ -160,7 +160,7 @@ export function createArcadeBleachGround({resources,receipts,cast,camera,clock,e
    }
    let arrowHit=null,arrowIndex=-1;const meleeHit=entry.id!=="uryuu"&&p2.candidateJ?receiveArcadeNarutoMelee(p1,mission,entry,p2.candidateJ,{animation:true,attacker:p2}):null;
    for(const [i,a] of (p2.uryuuArrows??[]).entries()){const v=receiveArcadeNarutoArrow(p1,mission,entry,a,{animation:true,attacker:p2});if(v){arrowHit=v;arrowIndex=i;break;}}
-   if(p1.active==="naruto-zhao3"&&(arrowHit||meleeHit)&&arrowHit?.hit?.kind!=="steel"&&meleeHit?.hit?.kind!=="steel"){reason="naruto-zhao3-counter";return {p1,p2};}
+   if(p1.active==="naruto-zhao3"&&(arrowHit||meleeHit)&&![arrowHit,meleeHit].some(v=>v?.hit?.kind==="steel"||v?.hit?.sourceAction==="naruto-zhao3-ground-counter")){reason="naruto-zhao3-counter";return {p1,p2};}
    if(hit&&(arrowHit||meleeHit)){reason="bleach-first-trade";return {p1,p2};}
    const fatal=hit?.hpAfter===0?hit:arrowHit?.fatal??meleeHit?.fatal;
    if(fatal){
@@ -194,7 +194,7 @@ export function createArcadeBleachGround({resources,receipts,cast,camera,clock,e
      }
      if(hit.hitVO.id==="kj1"){downImpact.mark({source:679,...row.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});downImpact.flash(.2);downImpact.startShake(6,400);downImpact.cue(6);playBuffer(down.audio);}
     }
-   }else if(meleeHit){if(meleeHit.boundary){reason=meleeHit.boundary;return {p1,p2};}p1=meleeHit.actor;events.push(meleeHit.hit);if(meleeHit.hit.kind==="steel"){steelFx.contact(meleeHit.hit);p2=lane.retainGauges(p2,{qi:Math.min(300,p2.qi+meleeHit.hit.hitVO.power*.17)});freeze=24;}else freeze=meleeHit.hit.kind==="break"?30:3;
+   }else if(meleeHit){if(meleeHit.boundary){reason=meleeHit.boundary;return {p1,p2};}p1=meleeHit.actor;events.push(meleeHit.hit);if(meleeHit.hit.kind==="steel"){steelFx.contact(meleeHit.hit);p2=lane.retainGauges(p2,{qi:Math.min(300,p2.qi+meleeHit.hit.hitVO.power*.17)});freeze=24;}else{if(meleeHit.hit.sourceAction==="naruto-zhao3-ground-counter")p2=lane.retainGauges(p2,{qi:Math.min(300,p2.qi+meleeHit.hit.hitVO.power*.17)});freeze=meleeHit.hit.kind==="break"?30:3;}
    }else if(arrowHit){
     if(arrowHit.boundary){reason=arrowHit.boundary;return {p1,p2};}
     p1=arrowHit.actor;p2=lane.arrowContact(p2,arrowIndex,arrowHit.arrow);events.push(arrowHit.hit);if(arrowHit.hit.kind==="steel"){steelFx.contact(arrowHit.hit);freeze=24;}else freeze=arrowHit.hit.kind==="break"?30:3;
