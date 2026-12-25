@@ -1,7 +1,8 @@
 // Source Sasuke F2/#548, 佐助_1 F165/F169/F175/F178.
-// Isolated neutral J1 from idle. Later actions are handoffs only; no fight authority.
+// J1 and signed J2 continuation; later actions are handoffs only; no fight authority.
 import {STOCK_WALK_SPEED_PLUS,STOCK_WALK_PROFILES} from "./stock-walk.mjs";
 import {stockSecondJWorldRect,stockSecondJIntersection} from "./stock-second-j.mjs";
+import {isOriginalSasukeSecondJ} from "./original-stock-sasuke-second-j.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 
 const speed=STOCK_WALK_PROFILES.sasuke.speed;
@@ -13,6 +14,8 @@ function marker([a,d,x,y]){
 }
 const body=marker(bodyMatrix),attack=marker(hitMatrix);
 const hitVO=Object.freeze({id:"k1",power:20,hitType:2,hitx:4,hity:0,hurtTime:300,hurtType:0,isBreakDef:false});
+const hit2=Object.freeze({...hitVO,id:"k2",power:30,hitx:6,hurtTime:500});
+const attack2=marker([39935,62339,103,-271]),attack2b=marker([38954,55108,98,-221]);
 const active=new WeakSet();
 function own(obj){active.add(obj);return Object.freeze(obj);}
 export function enterSasukeFirstJ(walk,input,{grounded,alive,enabled=true,preempted=false,fromWalk=false}={}){
@@ -28,17 +31,28 @@ const followJ=Object.freeze({label:"砍2",frame:187,state:10,qiCost:0});
 const followI=Object.freeze({label:"必杀",frame:538,state:12,qiCost:100});
 // Called on the pre-animation sampled frame. Insufficient I does not consume J.
 export function readSasukeFirstJCancel(s,input={},qi=0){
-  if(!active.has(s)||s.frame<169||s.frame>=175||input.up||input.down)return null;
+  if(!active.has(s)||s.actionLabel!=="砍1"||s.frame<169||s.frame>=175||input.up||input.down)return null;
   if(input.super===true&&Number.isFinite(qi)&&qi>=100)return followI;
   return input.attack===true&&!input.jump?followJ:null;
 }
-export function stepSasukeFirstJ(prior,{animation=false,worldRan=true,constrainedX,input={},qi=0}={}){
+export function stepSasukeFirstJ(prior,{animation=false,worldRan=true,constrainedX,input={},qi=0,chainPack=null}={}){
   if(!active.has(prior))throw new TypeError("Expected live Sasuke J1");
   if(!worldRan)return prior;
   if(constrainedX!==undefined&&!Number.isFinite(constrainedX))throw new TypeError("invalid stage clamp");
   const x=(constrainedX??prior.x)+prior.vecX*STOCK_WALK_SPEED_PLUS;
   let vecX=Math.sign(prior.vecX)*Math.max(0,Math.abs(prior.vecX)-prior.dampingX);
+  if(prior.actionLabel==="砍2"){
+    if(!isOriginalSasukeSecondJ(chainPack))throw TypeError("Expected signed Sasuke J2 pack");
+    const frame=prior.frame+Number(animation);
+    if(frame===213)return Object.freeze({...prior,frame:1,pose:"idle",actionLabel:"站立",actionState:0,
+      x,vecX:0,dampingX:0,soundId:null,idleFacingTicks:1,footstepFrame:null});
+    const lunge=animation&&frame===190,brake=animation&&frame===199;
+    return own({...prior,x,frame,vecX:lunge?speed*prior.facing:vecX,dampingX:brake?speed*.1:prior.dampingX,
+      actionState:frame>=210?40:10,soundId:animation?({188:50,189:53,194:50,195:53}[frame]??null):null});
+  }
   const follow=readSasukeFirstJCancel(prior,input,qi);
+  if(follow===followJ&&isOriginalSasukeSecondJ(chainPack))return own({...prior,x,frame:187+Number(animation),
+    actionLabel:"砍2",actionState:10,vecX:0,dampingX:0,soundId:animation?50:null});
   if(follow)return Object.freeze({...prior,x,vecX:0,dampingX:0,pose:"handoff",actionLabel:follow.label,
     actionState:follow.state,frame:follow.frame,soundId:null,qiCost:follow.qiCost});
   const frame=prior.frame+(animation?1:0);
@@ -53,10 +67,12 @@ export function stepSasukeFirstJ(prior,{animation=false,worldRan=true,constraine
 // not an HP transaction. Host controls hitGap, guard/steel/trades, hitstop and damage.
 export function readSasukeFirstJGeometry(s){
   return active.has(s)?{body:stockSecondJWorldRect(body,s),
-    attack:s.frame>=167&&s.frame<=169?stockSecondJWorldRect(attack,s):null}:null;
+    attack:s.actionLabel==="砍2"?(s.frame===192||s.frame===193?stockSecondJWorldRect(attack2,s):
+      s.frame===198||s.frame===199?stockSecondJWorldRect(attack2b,s):null):
+      s.frame>=167&&s.frame<=169?stockSecondJWorldRect(attack,s):null}:null;
 }
 export function sampleSasukeFirstJContact(s,target,{animationTick,opposingPair}={}){
-  if(animationTick!==true||opposingPair!==true||target?.fighterId!=="ichigo"||target.actorSymbol!==642||
+  if(s?.actionLabel!=="砍1"||animationTick!==true||opposingPair!==true||target?.fighterId!=="ichigo"||target.actorSymbol!==642||
      target.frame!==1||target.cachedBodyFrame!==1||target.actionState!==0||target.actionLabel!=="站立"||
      target.grounded!==true||target.alive!==true)return null;
   const rect=stockSecondJIntersection(readSasukeFirstJGeometry(s)?.attack,
@@ -64,4 +80,4 @@ export function sampleSasukeFirstJContact(s,target,{animationTick,opposingPair}=
   return rect?Object.freeze({frame:s.frame,hitVO,rect}):null;
 }
 
-export function readSasukeFirstJHit(s,targetBody){const rect=stockSecondJIntersection(readSasukeFirstJGeometry(s)?.attack,targetBody);return rect?Object.freeze({rect,hitVO}):null;}
+export function readSasukeFirstJHit(s,targetBody){const rect=stockSecondJIntersection(readSasukeFirstJGeometry(s)?.attack,targetBody);return rect?Object.freeze({rect,hitVO:s.actionLabel==="砍2"?hit2:hitVO}):null;}
