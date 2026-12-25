@@ -68,7 +68,7 @@ export function stepLocalDuel(state, inputs = [], world = {}) {
   const tick = state.tick + 1;
   const inputLocked=starting||settledWorld||Boolean(ordinaryAtZero||contactAtZero);
   const context = Object.freeze({ camera, stage: state.stage, tick, outerTick, mode:state.mode, ...(state.arcadeMission?{arcadeMission:state.arcadeMission}:{}), allowOrdinaryGroundKo, trackQi,
-    animation: result.animation,...(world.speedPlus!==undefined?{speedPlus:world.speedPlus}:{}), actionEnabled:!inputLocked,cpuP2CatchVerified,narutoAirJump:world.narutoAirJump===true,ichigoAirJump:world.ichigoAirJump===true,ichigoThrow:world.ichigoThrow===true,ichigoThrow2:world.ichigoThrow2===true,ichigoThirdJ:world.ichigoThirdJ===true,ichigoDownJ:world.ichigoDownJ===true,ichigoUpJ:world.ichigoUpJ===true,ichigoDownU:world.ichigoDownU===true,ichigoUpU:world.ichigoUpU===true,ichigoAirJ:world.ichigoAirJ===true,timeoutHpLocked:Boolean(contactAtZero) });
+    animation: result.animation,...(world.speedPlus!==undefined?{speedPlus:world.speedPlus}:{}), actionEnabled:!inputLocked,cpuP2CatchVerified,narutoAirJump:world.narutoAirJump===true,ichigoAirJump:world.ichigoAirJump===true,ichigoThrow:world.ichigoThrow===true,ichigoThrow2:world.ichigoThrow2===true,ichigoThirdJ:world.ichigoThirdJ===true,ichigoDownJ:world.ichigoDownJ===true,ichigoUpJ:world.ichigoUpJ===true,ichigoDownU:world.ichigoDownU===true,ichigoUpU:world.ichigoUpU===true,ichigoAirJ:world.ichigoAirJ===true,ichigoAirU:world.ichigoAirU===true,timeoutHpLocked:Boolean(contactAtZero) });
   const a = stepActor(state.p1, state.p2, inputLocked ? emptyInput : inputs[0] ?? emptyInput, context);
   const p1 = captureRenderedActor?captureRenderedActor(a,1):{ ...a, renderX: a.x, renderY: a.y };
   // Original render P1 then P2; pair resolution still waits for both.
@@ -82,9 +82,11 @@ export function stepLocalDuel(state, inputs = [], world = {}) {
   if(detached)pair={...pair,...detached};
   const upDetached=!inputLocked&&world.stepUpProjectiles?.(state.ichigoUpShots,{p1,p2},pushed,pair,contactContext);
   if(upDetached)pair={...pair,...upDetached};
+  const airDetached=!inputLocked&&world.stepAirProjectiles?.(state.ichigoAirShots,{p1,p2},pushed,pair,contactContext);
+  if(airDetached)pair={...pair,...airDetached};
   if(pair.freeze>0)onHitstopRestart?.(pair.freeze);
   return { ...state, tick, outerTick, camera, animation: result.animation, p1: pair.p1, p2: pair.p2,
-    ...(detached?{ichigoGroundShots:detached.ichigoGroundShots}:{}),...(upDetached?{ichigoUpShots:upDetached.ichigoUpShots}:{}),
+    ...(detached?{ichigoGroundShots:detached.ichigoGroundShots}:{}),...(upDetached?{ichigoUpShots:upDetached.ichigoUpShots}:{}),...(airDetached?{ichigoAirShots:airDetached.ichigoAirShots}:{}),
     ...(world.followGuardBreakCamera ? { guardBreakHitstop: pair.contacts?.some(
       hit => hit.kind === "break" && (isIchigoGroundUGuardHit(hit) ||
         hit.attacker === "p2" && hit.target === "p1")) === true } : {}),

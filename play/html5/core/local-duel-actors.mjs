@@ -1,3 +1,4 @@
+import {enterIchigoAirU,advanceIchigoAirU} from "./stock-ichigo-air-u.mjs";
 import {enterIchigoAirJ,stepIchigoAirJ} from "./stock-ichigo-air-j.mjs";
 import {enterIchigoUpU,advanceIchigoUpU} from "./stock-ichigo-up-u.mjs";
 import {enterIchigoDownU,advanceIchigoDownU} from "./stock-ichigo-down-u.mjs";
@@ -91,6 +92,8 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
       const {groundUFly,groundUFlyEvents,...released}=next;
       return neutralActor(released,animation);
     }
+    if(actor.active==="ichigo-air-u")return advanceIchigoAirU(actor,context);
+    const airU=enterIchigoAirU(actor,sample,context);if(airU)return airU;
     if(actor.active==="ichigo-air-j")return stepIchigoAirJ(actor,sample,context);
     const airJ=enterIchigoAirJ(actor,sample,context);if(airJ)return airJ;
     const fixed = resolveStagePosition({ ...actor, isFighter: true }, { stage:context.stage, camera: stageCamera(camera),speedPlus });

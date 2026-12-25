@@ -1,3 +1,4 @@
+import {readIchigoAirUBody} from "./stock-ichigo-air-u.mjs";
 import {readIchigoAirJBody,resolveIchigoAirJHit} from "./stock-ichigo-air-j.mjs";
 import {readIchigoUpUBody,resolveIchigoUpUCounter} from "./stock-ichigo-up-u.mjs";
 import {readIchigoDownUBody,resolveIchigoDownUHit,resolveIchigoDownUCounter,beginIchigoDownUAirHurt} from "./stock-ichigo-down-u.mjs";
@@ -33,6 +34,7 @@ function body(actor) {
     if((actor.active==="zhao3-hurt"||actor.active==="zhao3-fly")&&actor.frame>=777&&actor.frame<=789)
       return readIchigoNarutoJ1TargetBody(778);
     if (actor.active === "hurt"||actor.active==="shikamaru-bind") return readIchigoNarutoJ1TargetBody(actor.frame);
+    if (actor.active === "ichigo-air-u")return readIchigoAirUBody(actor.frame);
     if (actor.active === "ichigo-air-j") return readIchigoAirJBody(actor.frame);
     if (actor.active === "ichigo-up-u") return readIchigoUpUBody(actor.frame);
     if (actor.active === "ichigo-down-u") return readIchigoDownUBody(actor.frame);

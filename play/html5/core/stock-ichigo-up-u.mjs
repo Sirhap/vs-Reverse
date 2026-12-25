@@ -36,7 +36,7 @@ export function advanceIchigoUpUProjectile(p,{animation=false,stage,speedPlus=.5
  return seal(s);
 }
 const hits=new WeakMap();export const isIchigoUpUHit=(h,v)=>hits.has(h)&&(v===undefined||hits.get(h)===v);
-function targetBody(v){
+export function readIchigoProjectileTargetBody(v){
  if(v?.id!=="naruto"||v.slot!=="p2"||!v.alive||v.canBeHit===false||v.isAllowBeHit===false||v.hitGap>0||v.cachedBodyFrame!==v.frame||v.steelBody||v.hurtOverride||!Number.isFinite(v.hp)||v.hp<0||v.hp>1000||v.isTouchSide||![1,-1].includes(v.facing))return null;
  if(v.active==="guard"&&v.actionState===20&&v.defenseType===1)return readStockGuardBody(v.frame);
  if(v.active==="move"&&(v.actionState===0&&(v.frame===1||v.pose==="walk")||[0,14].includes(v.actionState)&&v.move?.jumpState&&v.frame>=54&&v.frame<79))return readStockFirstJFrame("naruto",1).body;
@@ -45,7 +45,7 @@ function targetBody(v){
 }
 export function resolveIchigoUpUProjectile(p,v,owner,{animation=false}={}){
  if(!isIchigoUpUProjectile(p)||p.phase!=="flight"||!animation||owner?.id!=="ichigo"||owner.slot!=="p1")return null;
- const local=targetBody(v);if(!local)return null;const hitRect=stockSecondJIntersection(stockSecondJWorldRect(STOCK_ICHIGO_UP_U_PROJECTILE.rect,p),stockSecondJWorldRect(local,v));if(!hitRect)return null;
+ const local=readIchigoProjectileTargetBody(v);if(!local)return null;const hitRect=stockSecondJIntersection(stockSecondJWorldRect(STOCK_ICHIGO_UP_U_PROJECTILE.rect,p),stockSecondJWorldRect(local,v));if(!hitRect)return null;
  const base={id:"zh3",hitType:5,hitVO:vo,attacker:"p1",target:"p2",sourceAction:"up-u",sourceFrame:p.frame,sourceActorFrame:owner.frame,projectileId:p.id,rawDamage:80,hitRect,hitCenter:F({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),hpBefore:v.hp,
   hurtVelocity:F({x:5*p.facing,y:v.inAir?-8:-11}),ownerQiDelta:8,targetQiDelta:6.4};
  let hit;if(v.active==="guard"&&v.defenseActive===true&&!stockGuardRearHit(v,p)){

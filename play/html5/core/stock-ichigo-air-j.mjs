@@ -24,12 +24,15 @@ export function stepIchigoAirJ(a,input,c,entered=false){
  let n=entered?{...a}:horizontal(physics(a,c),input,c);
  const f=a.frame+Number(c.animation);n={...n,frame:f,grounded:!n.inAir,cachedBodyFrame:c.animation?f:a.cachedBodyFrame,airJCue:c.animation&&f===89?73:null,airJSkill:f>=94,attackEvent:entered?87:null};
  if(f<98)return n;
- // At F98 idle() clears doingAirAction and re-enters original falling/landing controller.
+ return resumeIchigoAirAction(n,c);
+}
+export function resumeIchigoAirAction(n,c){
+ // At an original idle() endpoint clears doingAirAction and re-enters original falling/landing controller.
  const prior=createJumpPreviewState(createStockWalk("ichigo",n)), jump=createStockJump("ichigo",{x:n.x,y:n.y,facing:n.facing,inAir:n.inAir,controllerOnFloor:false,platformContact:n.platformContact,isTouchBottom:n.isTouchBottom,isTouchSide:n.isTouchSide});
  let move=resumeJumpAfterDash(prior,jump,c.tick);
  const v={gravity:n.gravity,vecY:n.vecY,dampingY:n.dampingY};
  move={...move,actor:{...move.actor,...v},jumpState:{...move.jumpState,...v},evidence:{...move.evidence,event:n.inAir?null:"land"}};
- return {...n,...move.actor,move,active:"move",grounded:!n.inAir,actionState:0,actionLabel:n.inAir?"落":"跳",cachedBodyFrame:null,airJSkill:false,airJCue:null,justDefenseFrames:6};
+ return {...n,...move.actor,move,active:"move",grounded:!n.inAir,actionState:0,actionLabel:n.inAir?"落":"跳",cachedBodyFrame:null,airJSkill:false,airJCue:null,airUCue:null,airUFire:false,justDefenseFrames:6};
 }
 export function resolveIchigoAirJHit(a,b){
  if(a?.fighterId!=="ichigo"||a.actorSymbol!==642||a.active!=="ichigo-air-j"||a.actionState!==10||!a.alive||a.cachedBodyFrame!==a.frame||a.powerRate!==1||b?.fighterId!=="naruto"||b.actorSymbol!==737||!b.alive||!b.grounded||b.inAir||b.defending||b.steel||b.hurtOverride||!b.canBeHit||b.hitGap!==0||b.cachedBodyFrame!==b.frame||b.defenseRate!==1||b.flatDefense!==0||b.hp<0||b.hp>1000||!Number.isFinite(b.hp)||b.hpMax!==1000)return null;
