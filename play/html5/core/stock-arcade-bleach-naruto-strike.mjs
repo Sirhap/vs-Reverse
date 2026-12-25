@@ -90,8 +90,8 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
   if(hit.hitVO.id==="tz"){const a=startArcadeNarutoAirUHeavy(target,hit);return a?own(a):null;}
   if(hit.hitVO.id==="zh32"){const a=startArcadeNarutoZhao3Fly(target,hit);return a?own(a):null;}
   if(hit.hitVO.id==="kj1"){const a=startArcadeNarutoDownJFly(target,hit);return a?own(a):null;}
-  const airJ=hit.hitVO.id==="tk";
-  return own({...target,candidateJ:null,hp:hit.hpAfter,frame:profile.hurt,child:0,active:"hurt",pose:"hurt",actionState:21,actionLabel:"被打",age:0,hitGap:4,canBeHit:false,isAllowBeHit:false,cachedBodyFrame:null,vecX:hit.pushX,vecY:hit.hitVO.hity<0?hit.hitVO.hity-6:airJ?8:0,airJGroundImpact:airJ,
+  const airJ=hit.hitVO.id==="tk",catchHeld=hit.hitVO.id==="sh1";
+  return own({...target,candidateJ:null,hp:hit.hpAfter,frame:profile.hurt,child:0,active:"hurt",pose:"hurt",actionState:21,actionLabel:"被打",age:0,catchHeld,hitGap:4,canBeHit:false,isAllowBeHit:false,cachedBodyFrame:null,vecX:hit.pushX,vecY:hit.hitVO.hity<0?hit.hitVO.hity-6:airJ?8:0,airJGroundImpact:airJ,
    ...(hit.hitVO.hity<0?{j4Launch:true,zhao3FirstLaunch:hit.hitVO.id==="zh3",isApplyG:true,dampingX:.1,dampingY:.5,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,gravity:4}:airJ?{j4Launch:false,zhao3FirstLaunch:false,isApplyG:true,dampingX:.1,dampingY:.5,vec2X:target.vec2X??0,vec2Y:target.vec2Y??0,damping2X:target.damping2X??0,damping2Y:target.damping2Y??0,gravity:4}:{}),hurtHold:Math.max(4,Math.round(hit.hurtTime/1000*30)+3)});
  }
  function stepHurt(a,{animation=false,worldRan=true,camera,tick}={}){
@@ -117,8 +117,8 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
   if(!animation)return own({...a,x,vecX});
   const age=a.age+1;const hitGap=Math.max(0,4-age);
   if(a.justHurtResume)return own({...a,frame:1,child:3,age,pose:"idle",active:"move",actionState:0,actionLabel:"站立",cachedBodyFrame:1,canBeHit:true,isAllowBeHit:true,hitGap:0,vecX:0,justHurtResume:false});
-  if(age>a.hurtHold)return own({...a,x,vecX:0,frame:1,child:2,age,actionState:0,actionLabel:"站立",cachedBodyFrame:null,canBeHit:false,isAllowBeHit:false,justHurtResume:true});
-  const frame=profile.hurt+Math.min(age,7);return own({...a,x,vecX,age,frame,hitGap,cachedBodyFrame:frame,canBeHit:hitGap===0,isAllowBeHit:hitGap===0});
+  if(age>a.hurtHold)return own({...a,x,vecX:0,catchHeld:false,frame:1,child:2,age,actionState:0,actionLabel:"站立",cachedBodyFrame:null,canBeHit:false,isAllowBeHit:false,justHurtResume:true});
+  const frame=profile.hurt+(a.catchHeld?0:Math.min(age,7));return own({...a,x,vecX,age,frame,hitGap,cachedBodyFrame:frame,canBeHit:hitGap===0,isAllowBeHit:hitGap===0});
  }
  function retainGauges(a,values){return valid(a)?own({...a,...values}):null;}
  function capture(a){return valid(a)?own({...a,renderX:a.x,renderY:a.y}):null;}

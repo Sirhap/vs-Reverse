@@ -27,3 +27,21 @@ export async function loadOriginalNarutoThrow1({signal}={}){
   });owned.add(pack);return pack;
  }catch{image?.close();return null;}
 }
+
+// Common original hitType11 #397 and #25, independent of the fighter art.
+const contactOwned=new WeakSet();
+export const isOriginalNarutoThrow1Contact=p=>contactOwned.has(p);
+export async function loadOriginalNarutoThrow1Contact({signal}={}){
+ const root=new URL("../assets/stock-catch-hit/",import.meta.url);if(signal?.aborted||root.origin!==globalThis.location?.origin)return null;
+ async function read(file,mime,max,pin){const b=await readWinnerAssetBytes(new URL(file,root),mime,max,{signal});if(await winnerDigest(b)!==pin)throw Error("Original catch hit mismatch");return b;}
+ let image;
+ try{
+  const m=JSON.parse(new TextDecoder().decode(await read("manifest.json","application/json",4096,"ae6ef37d60dddb03beaa3f654a4d5f492715ced264824e9b1a56c3a412e223ce")));
+  image=await createImageBitmap(new Blob([await read(m.art.file,"image/png",600000,m.art.sha256)],{type:"image/png"}));
+  if(image.width!==134||image.height!==630)throw Error("Catch effect dimensions");
+  const s=m.sound,raw=await read(s.file,"audio/wav",44+2*s.pcmFrames,s.sha256),pcm=await new OfflineAudioContext(1,1,22050).decodeAudioData(raw.buffer);
+  if(signal?.aborted||pcm.length!==5344||pcm.sampleRate!==22050||pcm.numberOfChannels!==1)throw Error("Catch effect PCM");
+  const pack=f({audio:pcm,read:age=>contactOwned.has(pack)&&Number.isInteger(age)&&age>=0&&age<10?{image,cell:m.cells[Math.floor((Math.max(1,age)-1)/2)]}:null,dispose(){if(contactOwned.delete(pack))image.close();}});
+  contactOwned.add(pack);return pack;
+ }catch{image?.close();return null;}
+}

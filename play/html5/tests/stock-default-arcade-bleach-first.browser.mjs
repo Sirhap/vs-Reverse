@@ -8,6 +8,7 @@ try{
   if(stack.includes("sampleArcadeBleachFirstNeutral")){const g=window.bvnStockBleachFirstIntro?.ground;
    if(["ground-down-j-steel-prewindow","ground-up-u-steel","ground-up-u-counter","ground-up-u-air-counter"].includes(kind)&&g?.p1.actionState===0&&g.p2.actionState===0&&Math.abs(g.p1.x-g.p2.x)<152&&!g.contacts.length)return .0499;
    if((kind==="cpu"&&g?.contacts.length===0||kind==="cpu-series"||kind==="block"&&g?.contacts.length===0&&g.p1.defenseActive||kind==="break"&&!g?.contacts.some(c=>c.kind==="break")&&g?.p1.defenseActive)&&g&&["idle","walk"].includes(g.p2.pose)&&Math.abs(g.p1.x-g.p2.x)<(rival==="uryuu"?125:55))return .0499;return .95;}return rand();};
+  window.bleachCatchDraw=0;const draw=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(im,...args){if(im?.width===134&&im?.height===630&&args[2]===132&&args[3]===124)window.bleachCatchDraw++;return draw.call(this,im,...args);};
   window.bleachSound=[];const start=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer)window.bleachSound.push([this.buffer.length,this.loop,this.buffer.sampleRate]);return start.apply(this,a);};
  },{kind:trial,pick:{uryuu:.1,chad:.5,ichigo_zero:.9}[rival],rival});
  const now=Date.UTC(2026,0,1);await p.clock.install({time:now});await p.clock.pauseAt(now+1000);await p.goto(url.href);
@@ -29,7 +30,22 @@ try{
  assert.deepEqual(w.g.events.filter(e=>e.type==="actor-intro").map(e=>[e.id,e.startFrame,e.idleFrame]),[["naruto",1118,1179],[rival,...({uryuu:[1069,1139],chad:[944,968],ichigo_zero:[687,730]})[rival]]]);
  const downTrial=trial==="ground-down-j"||trial==="ground-down-j-whiff",downWhiff=trial==="ground-down-j-whiff",j4Series=trial==="ground-j4-series",j4Chain=trial==="ground-j4-chain"||j4Series,jChain=trial==="ground-j-chain"||j4Chain,lockedMode=trial==="ground-u-locked-first"?1:trial==="ground-u-locked-second"?2:0,uSeries=trial==="ground-u-series"||!!lockedMode,isU=trial==="ground-u"||uSeries,shotSeen=new Set(),hpSequence=[],qiSequence=[];let fired=false;let chainStarted=false,chainReleased=false;const chainHits=[],heavyFrames=new Set(),airFrames=new Set();let minY=Infinity,launchY=null,landCue=false;const downFrames=new Set(),downVictimFrames=new Set(),downImpacts=new Set(),downShadows=new Set(),downDust=new Set(),downCues=new Set();let downStarted=false,downPressed=false,downTrigger=false,downSteel=false;const j4DeathPhases=new Set(),j4DeathFrames=new Set(),j4FloorCues=new Set(),j4DeathVoices=new Map(),j4RoundQi=[];let j4LastRound=0;let heldAttackKey=null;const fatalRows=[],roundStarts=[],koCleared=new Set(),lockedRows=new Map(),lockedObserved=new Map();let lastStartRound=0;
  const losing=trial==="cpu-series",series=trial==="series"||uSeries||j4Series||losing,seen=new Set(),rivalFrames=new Set(),winFrames=new Set(),magicFrames=new Set(),breakFrames=new Set(),rounds=new Set(),movingToTarget=isU?82:["block","break"].includes(trial)?(rival==="uryuu"?117:rival==="ichigo_zero"?34:25):(trial==="cpu"||losing)&&rival==="uryuu"?117:36;let blocking=false,moving=null,attack=false,photoRound=0,lastAssist=null,lossProof=null,maxFreeze=0;
- if(trial==="air-u-series"||trial==="air-j-u-series"||trial==="air-j-series"){
+ if(trial==="throw1"||trial==="throw1-far"){
+  const far=trial==="throw1-far",targetGap=Number(process.env.BVN_THROW1_GAP??(rival==="chad"?30:26));let moved=false,started=false,held=false,freeze=0,heldFrames=new Set(),frames=new Set(),catchCues=new Set(),heavyCues=new Set(),heldX=null;
+  if(!far){await p.keyboard.down("d");for(let i=0;i<400;i++){w=await read();const g=w.g.ground;if(g.p2.x-g.p1.x<=targetGap)break;await p.clock.runFor(17);}moved=true;}else{await p.keyboard.down("d");await p.clock.runFor(100);}
+  await p.keyboard.down("j");held=true;
+  for(let i=0;i<500;i++){
+   w=await read();const g=w.g.ground,a=g.p1,d=g.p2;if(errors.length||g.reason)throw Error(JSON.stringify({errors,g}));
+   if([a.active==="naruto-throw1",a.active==="attack"].some(Boolean)){started=true;heldX??=[a.x,d.x];if(held){held=false;await p.keyboard.up("j");await p.keyboard.up("d");}}
+   if(a.active==="naruto-throw1")frames.add(a.frame);if(d.catchHeld)heldFrames.add(d.frame);for(const x of g.catchFx.cues)catchCues.add(x);for(const x of g.heavyFx.cues)heavyCues.add(x);
+   freeze=Math.max(freeze,g.freeze);if(started&&a.pose==="idle"&&d.pose==="idle")break;await p.clock.runFor(17);
+  }
+  if(held){await p.keyboard.up("j");await p.keyboard.up("d");}const g=w.g.ground,sound=await p.evaluate(()=>window.bleachSound),catchDraw=await p.evaluate(()=>window.bleachCatchDraw);
+  console.log(JSON.stringify({catchDraw,far,moved,started,heldX,frames:[...frames],heldFrames:[...heldFrames],catchCues:[...catchCues],heavyCues:[...heavyCues],freeze,hp:[g.p1.hp,g.p2.hp],qi:[g.p1.qi,g.p2.qi],contacts:g.contacts,sound}));
+  assert(started);if(far){assert(!frames.size&&!g.contacts.length&&g.p1.qi===0&&g.p2.hp===500);}else{
+   assert.deepEqual([g.p1.hp,g.p2.hp],[500,450]);assert(g.contacts.length===2&&g.contacts[0].frame===521&&g.contacts[0].hitType===11&&g.contacts[0].hpAfter===500&&g.contacts[1].frame>=526&&g.contacts[1].frame<=527&&g.contacts[1].hitType===3&&g.contacts[1].hpAfter===450);assert.deepEqual([...heldFrames],[{uryuu:985,chad:859,ichigo_zero:604}[rival]]);assert(Math.abs(g.p1.qi-18.5)<1e-8&&g.p2.qi===4&&freeze===24&&frames.has(539)&&catchCues.has(25)&&heavyCues.has(9)&&catchDraw>0);assert([5344,8064,8261].every(n=>sound.some(v=>!v[1]&&v[0]===n&&v[2]===22050)));
+  }
+ }else if(trial==="air-u-series"||trial==="air-j-u-series"||trial==="air-j-series"){
   const link=trial==="air-j-u-series",onlyJ=trial==="air-j-series",deathSource=onlyJ?"naruto-air-j-fatal":"naruto-air-u-fatal";let pendingLink=false,held=null,moving=false,lastRound=0,launch=null,slow=false;const phases=new Set(),frames=new Set(),floorCues=new Set(),deathVoices=new Map(),fatalRows=[],roundQi=[],roundHit=new Map();
   for(let i=0;i<12000;i++){
    w=await read();const g=w.g.ground,a=g.p1,d=g.p2;if(errors.length||g.reason)throw Error(JSON.stringify({errors,g}));
