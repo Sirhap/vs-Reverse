@@ -51,7 +51,7 @@ import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.m
 import {XIANSHI_STAGE,constrainStagePosition} from "./xianshi-stage.mjs";
 
 const stage=XIANSHI_STAGE,H=N.hurt;
-const mode40StandingJ1Hurt=Symbol("training standing k1 hurt");
+const mode40StandingJHurt=Symbol("training standing original ground-J hurt");
 const owners=new WeakSet(),narutoAttacks=new WeakSet(),receipts=new WeakSet(),seatActors=new WeakMap();
 import {pollStockRukiaWanKai,stepStockRukiaWanKai,isStockRukiaWanKaiHandoff} from "./stock-rukia-wankai.mjs";
 import {pollStockRukiaShikaiJ1,stepStockRukiaShikaiJ1,isStockRukiaShikaiJ1Return,shikaiChainIndex,applyStockRukiaShikaiJ1Recoil,applyStockRukiaShikaiJ1Push} from "./stock-rukia-shikai-j1.mjs";
@@ -79,13 +79,15 @@ function lab(p1,fields){
 
 // The only low-HP permission is this synchronous, owned Mode40 pair. Neither
 // a mode number nor a copied public receipt can grant it to another resolver.
-const trainingPairs=freeze({throw:new WeakMap(),"super-bisha":new WeakMap(),"air-bisha":new WeakMap(),"ground-bisha":new WeakMap(),j1:new WeakMap(),"down-u":new WeakMap(),"incoming-guard":new WeakMap(),"shikai-u":new WeakMap(),"shikai-up-u":new WeakMap(),"shikai-down-j":new WeakMap(),"shikai-up-j":new WeakMap(),"shikai-bisha":new WeakMap(),"shikai-upper-bisha":new WeakMap(),"shikai-super-bisha":new WeakMap(),"shikai-guard":new WeakMap()});
+const trainingPairs=freeze({throw:new WeakMap(),"super-bisha":new WeakMap(),"air-bisha":new WeakMap(),"ground-bisha":new WeakMap(),j1:new WeakMap(),j2:new WeakMap(),j3:new WeakMap(),"down-u":new WeakMap(),"incoming-guard":new WeakMap(),"shikai-u":new WeakMap(),"shikai-up-u":new WeakMap(),"shikai-down-j":new WeakMap(),"shikai-up-j":new WeakMap(),"shikai-bisha":new WeakMap(),"shikai-upper-bisha":new WeakMap(),"shikai-super-bisha":new WeakMap(),"shikai-guard":new WeakMap()});
 const matchesPair=(map,a,v)=>map.has(a)&&map.get(a)===v;
 export const isStockRukiaMode40ThrowPair=(a,v)=>matchesPair(trainingPairs.throw,a,v);
 export const isStockRukiaMode40SuperBishaPair=(a,v)=>matchesPair(trainingPairs["super-bisha"],a,v);
 export const isStockRukiaMode40AirBishaPair=(a,v)=>matchesPair(trainingPairs["air-bisha"],a,v);
 export const isStockRukiaMode40BishaPair=(a,v)=>matchesPair(trainingPairs["ground-bisha"],a,v);
 export const isStockRukiaMode40J1Pair=(a,v)=>matchesPair(trainingPairs.j1,a,v);
+export const isStockRukiaMode40J2Pair=(a,v)=>matchesPair(trainingPairs.j2,a,v);
+export const isStockRukiaMode40J3Pair=(a,v)=>matchesPair(trainingPairs.j3,a,v);
 export const isStockRukiaMode40IncomingGuardPair=(a,v)=>matchesPair(trainingPairs["incoming-guard"],a,v);
 export const isStockRukiaMode40ShikaiGuardPair=(a,v)=>matchesPair(trainingPairs["shikai-guard"],a,v);
 export const isStockRukiaMode40ShikaiSuperBishaPair=(a,v)=>matchesPair(trainingPairs["shikai-super-bisha"],a,v);
@@ -97,8 +99,8 @@ export const isStockRukiaMode40ShikaiUpUPair=(a,v)=>matchesPair(trainingPairs["s
 export const isStockRukiaMode40ShikaiBulletPair=(b,v)=>matchesPair(trainingPairs["shikai-u"],b,v);
 export const isStockRukiaMode40DownUPair=(a,v)=>matchesPair(trainingPairs["down-u"],a,v);
 function resolveForMatch(old,move,a,v,run){
-  const allowed=move==="shikai-u"||move==="shikai-up-u"||move==="shikai-down-j"||move==="shikai-up-j"||move==="shikai-bisha"||move==="shikai-upper-bisha"||move==="shikai-super-bisha"?old.allowWanKai:move==="throw"?old.allowThrows:move==="j1"?old.allowMode40J1Hp:(move==="incoming-guard"||move==="shikai-guard")?old.allowGuard:move==="super-bisha"?old.allowSuperBisha:move==="air-bisha"?old.allowAirBisha:move==="ground-bisha"?old.allowGroundBisha:move==="down-u"&&old.allowMode40DownUHp;
-  if(!allowed||!old.restore||v.hp>(move==="shikai-guard"?20:move==="incoming-guard"?20:move==="throw"?150:move==="super-bisha"?450:move==="air-bisha"?240:move==="ground-bisha"?280:(move==="shikai-u"||move==="shikai-up-u")?90:move==="shikai-super-bisha"?150:move==="shikai-upper-bisha"?300:move==="shikai-bisha"?280:move==="shikai-up-j"?60:move==="shikai-down-j"?70:move==="j1"?60:move==="down-u"?50:30))return run();
+  const allowed=move==="shikai-u"||move==="shikai-up-u"||move==="shikai-down-j"||move==="shikai-up-j"||move==="shikai-bisha"||move==="shikai-upper-bisha"||move==="shikai-super-bisha"?old.allowWanKai:move==="throw"?old.allowThrows:(move==="j1"||move==="j2"||move==="j3")?old.allowMode40J1Hp:(move==="incoming-guard"||move==="shikai-guard")?old.allowGuard:move==="super-bisha"?old.allowSuperBisha:move==="air-bisha"?old.allowAirBisha:move==="ground-bisha"?old.allowGroundBisha:move==="down-u"&&old.allowMode40DownUHp;
+  if(!allowed||!old.restore||v.hp>(move==="shikai-guard"?20:move==="incoming-guard"?20:move==="throw"?150:move==="super-bisha"?450:move==="air-bisha"?240:move==="ground-bisha"?280:(move==="shikai-u"||move==="shikai-up-u")?90:move==="shikai-super-bisha"?150:move==="shikai-upper-bisha"?300:move==="shikai-bisha"?280:move==="shikai-up-j"?60:move==="shikai-down-j"?70:move==="j1"?60:move==="j3"?80:move==="down-u"?50:30))return run();
   const pairs=trainingPairs[move];pairs.set(a,v);
   try{return run();}finally{pairs.delete(a);}
 }
@@ -560,7 +562,7 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
       }
     }else if(p2Mode==="hurt"){
       const hurt=stepStockNarutoJ1Hurt({...p2,x:clamp(p2,camera)},animation,speedPlus);
-      if(p2.superGap!==undefined||p2[mode40StandingJ1Hurt]||old.allowJ1Guard&&p2.guardBodyMask!==undefined){
+      if(p2.superGap!==undefined||p2[mode40StandingJHurt]||old.allowJ1Guard&&p2.guardBodyMask!==undefined){
         const gap=hurt.pose==="idle"?0:Math.max(0,(p2.superGap??4)-hurt.hurtAge);
         Object.assign(hurt,{hitGap:gap,canBeHit:gap===0,cachedBodyFrame:hurt.hurtAge>0?hurt.frame:null,
           ...(hurt.pose==="idle"?{justDefenseFrames:6,...(old.allowMode40J1Hp?{alive:true,canBeHit:false,justGuardHurtResumed:true}:{}),...(old.allowJ1GuardBreak&&p2.hurtHold===42?
@@ -681,7 +683,7 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
         allowLoseHP:true,defending:false,steel:false,hurtOverride:false,
         defenseRate:1,flatDefense:0,hpMax:1000,hp:p2Hp};
       const args={attacker:p1,receipt:motion?.receipt,victim,animationTick:animation,opposingPair:true,counterContact:false};
-      const hit=p1Mode==="throw"||p1Mode==="super-bisha"||p1Mode==="air-bisha"||p1Mode==="ground-bisha"||p1Mode==="j1"||p1Mode==="shikai-j1"||isStockRukiaShikaiAirJ(p1)||p1Mode==="down-u"||p1Mode==="shikai-down-u"||p1Mode==="shikai-up-u"||p1Mode==="shikai-down-j"||p1Mode==="shikai-up-j"||p1Mode==="shikai-bisha"||p1Mode==="shikai-upper-bisha"||p1Mode==="shikai-super-bisha"?resolveForMatch(old,p1Mode==="shikai-j1"||isStockRukiaShikaiAirJ(p1)?"j1":p1Mode==="shikai-down-u"?"down-u":p1Mode,p1,victim,()=>resolve(args)):
+      const hit=p1Mode==="throw"||p1Mode==="super-bisha"||p1Mode==="air-bisha"||p1Mode==="ground-bisha"||p1Mode==="j1"||p1Mode==="j2"||p1Mode==="j3"||p1Mode==="shikai-j1"||isStockRukiaShikaiAirJ(p1)||p1Mode==="down-u"||p1Mode==="shikai-down-u"||p1Mode==="shikai-up-u"||p1Mode==="shikai-down-j"||p1Mode==="shikai-up-j"||p1Mode==="shikai-bisha"||p1Mode==="shikai-upper-bisha"||p1Mode==="shikai-super-bisha"?resolveForMatch(old,p1Mode==="shikai-j1"||isStockRukiaShikaiAirJ(p1)?"j1":p1Mode==="shikai-down-u"?"down-u":p1Mode,p1,victim,()=>resolve(args)):
         (resolve??readStockRukiaPracticeGroundUContact)(args);
       if(hit){
         if(p1Mode==="j3")heavyContact=hit; // Preserve the resolver's original identity for the heavy FX owner.
@@ -761,11 +763,12 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
           events.push(...reaction.receipt.events.map(e=>event(e.type,2,{...e,chain:p1Mode})));
         }else{
           p2Mode="hurt";
-          if(p1Mode==="j1"&&old.allowMode40J1Hp){
+          const nativeGroundJ=old.allowMode40J1Hp&&(p1Mode==="j1"||p1Mode==="j2"||p1Mode==="j3");
+          if(nativeGroundJ){
             p1Qi=Math.min(300,p1Qi+hit.hitVO.power*.17);p2Qi=Math.min(300,p2Qi+hit.hitVO.power*.08);
           }
-          p2=freeze({...p2,...(old.allowMode40J1Hp?{[mode40StandingJ1Hurt]:p1Mode==="j1"}:{}),
-            ...(p1Mode==="j1"&&old.allowMode40J1Hp?{alive:true,hitGap:4,canBeHit:false,cachedBodyFrame:null}:{}),pose:"hurt",frame:1033,hurtAge:0,hurtHold:hit.hurt?.initialHold??12,hp:p2Hp,
+          p2=freeze({...p2,...(old.allowMode40J1Hp?{[mode40StandingJHurt]:nativeGroundJ}:{}),
+            ...(nativeGroundJ?{alive:true,hitGap:4,canBeHit:false,cachedBodyFrame:null}:{}),pose:"hurt",frame:1033,hurtAge:0,hurtHold:hit.hurt?.initialHold??12,hp:p2Hp,
             actionState:21,actionLabel:"被打",vecX:hit.hurtVelocity.x,vecY:hit.hurtVelocity.y});
         }
       }

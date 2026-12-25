@@ -1,3 +1,4 @@
+import {isStockRukiaMode40J2Pair} from "./stock-rukia-naruto-practice.mjs";
 // Canonical Gigai #499: only the held neutral J1→J2 branch.
 // Hosts must arbitrate higher actions/body push and advance victim hurt/FX.
 import {isStockRukiaJ1FromSpawn,stepStockRukiaJ1} from "./stock-rukia-j1.mjs";
@@ -73,7 +74,7 @@ function targetBody(target){
   return null;
 }
 
-/** Post-animation strict overlap, clean reaction only. Guard, lethal damage,
+/** Post-animation strict overlap, clean reaction only. Guard, low HP outside the signed Mode40 pair,
  * counter/trade and unknown body warmth intentionally produce no receipt. */
 export function resolveStockRukiaJ2Contact({attacker,victim,animationTick,opposingPair,counterContact}={}){
   if(!owned.has(attacker)||!attacker.attackActive||animationTick!==true||opposingPair!==true||counterContact!==false||
@@ -81,12 +82,12 @@ export function resolveStockRukiaJ2Contact({attacker,victim,animationTick,opposi
     victim.cachedBodyFrame!==victim.frame||victim.hitGap!==0||victim.canBeHit!==true||victim.allowLoseHP!==true||
     victim.defending!==false||victim.steel!==false||victim.hurtOverride!==false||
     victim.defenseRate!==1||victim.flatDefense!==0||victim.hpMax!==1000||
-    !Number.isFinite(victim.hp)||victim.hp<=J.hitVO.power||victim.hp>victim.hpMax)return null;
+    !Number.isFinite(victim.hp)||victim.hp<0||victim.hp<=J.hitVO.power&&!isStockRukiaMode40J2Pair(attacker,victim)||victim.hp>victim.hpMax)return null;
   const body=targetBody(victim);
   const hitRect=stockSecondJIntersection(stockSecondJWorldRect(J.attack,attacker),stockSecondJWorldRect(body,victim));
   if(!hitRect)return null;
   return Object.freeze({hitVO:J.hitVO,hitType:J.hitVO.hitType,rawDamage:J.hitVO.power,
-    hpBefore:victim.hp,hpAfter:victim.hp-J.hitVO.power,hpLost:J.hitVO.power,hitRect,
+    hpBefore:victim.hp,hpAfter:Math.max(0,victim.hp-J.hitVO.power),hpLost:Math.min(victim.hp,J.hitVO.power),hitRect,
     hitCenter:Object.freeze({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),
     hurtVelocity:Object.freeze({x:J.hitVO.hitx*attacker.facing,y:J.hitVO.hity}),
     hurt:J.narutoHurt,effect:J.effect,gapBefore:0,victimFrame:victim.frame,attackerFrame:attacker.frame});

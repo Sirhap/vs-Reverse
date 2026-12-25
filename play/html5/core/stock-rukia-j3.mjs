@@ -1,3 +1,4 @@
+import {isStockRukiaMode40J3Pair} from "./stock-rukia-naruto-practice.mjs";
 // Canonical Gigai #499: held neutral J2→J3 authored motion and clean hit geometry only.
 // No attached art rendering, runtime heavy hit FX, voice playback or roster.
 import {isStockRukiaJ2Action,isStockRukiaJ2FromSpawn,stepStockRukiaJ2} from "./stock-rukia-j2.mjs";
@@ -73,13 +74,13 @@ export function resolveStockRukiaJ3Contact({attacker,victim,animationTick,opposi
      victim.cachedBodyFrame!==victim.frame||victim.hitGap!==0||victim.canBeHit!==true||victim.allowLoseHP!==true||
      victim.defending!==false||victim.steel!==false||victim.hurtOverride!==false||
      victim.defenseRate!==1||victim.flatDefense!==0||victim.hpMax!==1000||
-     !Number.isFinite(victim.hp)||victim.hp<=J.hitVO.power||victim.hp>victim.hpMax)return null;
+     !Number.isFinite(victim.hp)||victim.hp<0||victim.hp<=J.hitVO.power&&!isStockRukiaMode40J3Pair(attacker,victim)||victim.hp>victim.hpMax)return null;
   const body=victim.frame===1&&victim.actionState===0&&victim.actionLabel==="站立"?standing:
     inRange(victim.frame,J.hurt.firstWarm,J.hurt.last)&&victim.actionState===21&&victim.actionLabel==="被打"?hurtBody:null;
   const hitRect=stockSecondJIntersection(stockSecondJWorldRect(J.attack,attacker),stockSecondJWorldRect(body,victim));
   if(!hitRect)return null;
   const receipt=Object.freeze({hitVO:J.hitVO,hitType:J.hitVO.hitType,rawDamage:J.hitVO.power,
-    hpBefore:victim.hp,hpAfter:victim.hp-J.hitVO.power,hpLost:J.hitVO.power,hitRect,
+    hpBefore:victim.hp,hpAfter:Math.max(0,victim.hp-J.hitVO.power),hpLost:Math.min(victim.hp,J.hitVO.power),hitRect,
     hitCenter:Object.freeze({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),
     hurtVelocity:Object.freeze({x:J.hitVO.hitx*attacker.facing,y:J.hitVO.hity}),
     hurt:J.hurt,effect:J.effect,gapBefore:0,victimFrame:victim.frame,attackerFrame:attacker.frame});

@@ -73,3 +73,37 @@ test("strict diagnostics cannot forge this training pair with a mode number or c
   }
   assert.equal(create({training:false,allowMode40J1Hp:true}).allowMode40J1Hp,false);
 });
+
+import {enterStockRukiaJ2,stepStockRukiaJ2,resolveStockRukiaJ2Contact} from "../core/stock-rukia-j2.mjs";
+import {enterStockRukiaJ3,stepStockRukiaJ3,resolveStockRukiaJ3Contact} from "../core/stock-rukia-j3.mjs";
+import {isStockRukiaJ3Contact} from "../core/stock-rukia-j3.mjs";
+test("physical old-form J1/J2/J3 retain all three independently clamped original impacts at training zero",()=>{
+ const sweep=(allowed)=>{
+  let s=create({training:true,allowChain:true,allowFinisher:true,allowMode40J1Hp:allowed,allowDownU:true,allowMode40DownUHp:true}),catches=0;
+  const go=(p1={})=>{const r=step(s,{p1},{animation:s.tick%2===1});s=r.state;return r.receipt;};
+  for(let t=0;t<3500&&catches<33;t++)if(go(t<82?{right:true}:t===82?{}:SU).downUContact)catches++;
+  assert.equal(s.p2Hp,10);
+  for(let t=0;t<180&&(s.p1Mode!=="walk"||s.p2Mode!=="idle");t++)go();
+  const hits=[];
+  for(let i=0;i<180;i++){const r=go(J);if(r.contact)hits.push(r);if(s.p1Mode==="walk"&&i>30)break;}
+  return hits;
+ };
+ const rows=sweep(true);
+ assert.deepEqual(rows.map(r=>[r.contact.hitVO.id,r.contact.rawDamage,r.contact.hpBefore,r.contact.hpAfter,r.contact.hpLost,r.p2.frame,r.p2.alive,r.freeze]),[
+  ["k1",30,10,0,10,1033,true,3],["k2",30,0,0,0,1033,true,3],["k3",80,0,0,0,1033,true,24]]);
+ assert.equal(sweep(false).length,0);
+});
+test("ordinary J2/J3 cannot receive low-HP permission from caller mode numbers, copied victims or hit receipts",()=>{
+ let a=enterStockRukiaJ1(createStockRukiaWalk({x:500,y:570,facing:1}),J,{alive:true,grounded:true});
+ while(a.frame<157)a=stepStockRukiaJ1(a,{animation:true});
+ let b=enterStockRukiaJ2(a,J);while(b.frame<180)b=stepStockRukiaJ2(b,{animation:true});
+ const victim=hp=>({...createStockWalk("naruto",{x:b.x+9,y:570,facing:-1}),fighterId:"naruto",actorSymbol:737,alive:true,grounded:true,cachedBodyFrame:1,hitGap:0,canBeHit:true,allowLoseHP:true,defending:false,steel:false,hurtOverride:false,defenseRate:1,flatDefense:0,hpMax:1000,hp,actionLabel:"站立",actionState:0});
+ const args={animationTick:true,opposingPair:true,counterContact:false,mode:40,allowMode40J2Hp:true,allowMode40J3Hp:true};
+ for(const hp of [0,1,30])assert.equal(resolveStockRukiaJ2Contact({...args,attacker:b,victim:victim(hp)}),null);
+ assert(resolveStockRukiaJ2Contact({...args,attacker:b,victim:victim(1000)}));
+ while(b.frame<184)b=stepStockRukiaJ2(b,{animation:true});
+ let c=enterStockRukiaJ3(b,J);while(c.frame<211)c=stepStockRukiaJ3(c,{animation:true});
+ for(const hp of [0,1,80])assert.equal(resolveStockRukiaJ3Contact({...args,attacker:c,victim:victim(hp)}),null);
+ const good=resolveStockRukiaJ3Contact({...args,attacker:c,victim:victim(1000)});assert(isStockRukiaJ3Contact(good));
+ assert(!isStockRukiaJ3Contact({...good}));
+});
