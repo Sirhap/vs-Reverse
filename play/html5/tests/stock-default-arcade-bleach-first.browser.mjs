@@ -29,7 +29,22 @@ try{
  assert.deepEqual(w.g.events.filter(e=>e.type==="actor-intro").map(e=>[e.id,e.startFrame,e.idleFrame]),[["naruto",1118,1179],[rival,...({uryuu:[1069,1139],chad:[944,968],ichigo_zero:[687,730]})[rival]]]);
  const downTrial=trial==="ground-down-j"||trial==="ground-down-j-whiff",downWhiff=trial==="ground-down-j-whiff",j4Series=trial==="ground-j4-series",j4Chain=trial==="ground-j4-chain"||j4Series,jChain=trial==="ground-j-chain"||j4Chain,lockedMode=trial==="ground-u-locked-first"?1:trial==="ground-u-locked-second"?2:0,uSeries=trial==="ground-u-series"||!!lockedMode,isU=trial==="ground-u"||uSeries,shotSeen=new Set(),hpSequence=[],qiSequence=[];let fired=false;let chainStarted=false,chainReleased=false;const chainHits=[],heavyFrames=new Set(),airFrames=new Set();let minY=Infinity,launchY=null,landCue=false;const downFrames=new Set(),downVictimFrames=new Set(),downImpacts=new Set(),downShadows=new Set(),downDust=new Set(),downCues=new Set();let downStarted=false,downPressed=false,downTrigger=false,downSteel=false;const j4DeathPhases=new Set(),j4DeathFrames=new Set(),j4FloorCues=new Set(),j4DeathVoices=new Map(),j4RoundQi=[];let j4LastRound=0;let heldAttackKey=null;const fatalRows=[],roundStarts=[],koCleared=new Set(),lockedRows=new Map(),lockedObserved=new Map();let lastStartRound=0;
  const losing=trial==="cpu-series",series=trial==="series"||uSeries||j4Series||losing,seen=new Set(),rivalFrames=new Set(),winFrames=new Set(),magicFrames=new Set(),breakFrames=new Set(),rounds=new Set(),movingToTarget=isU?82:["block","break"].includes(trial)?(rival==="uryuu"?117:rival==="ichigo_zero"?34:25):(trial==="cpu"||losing)&&rival==="uryuu"?117:36;let blocking=false,moving=null,attack=false,photoRound=0,lastAssist=null,lossProof=null,maxFreeze=0;
- if(trial==="ground-up-u-second-series"||trial==="ground-up-u-first-series"){
+ if(trial==="air-j-whiff"){
+  await p.keyboard.down("a");await p.clock.runFor(68);await p.keyboard.up("a");
+  await p.keyboard.down("k");await wait(r=>r.g?.ground?.p1.inAir&&r.g.ground.p1.y<490,"source jump high enough before air J");await p.keyboard.up("k");
+  await p.keyboard.down("j");let held=true,started=false,minY=Infinity,entry=null,land=false,spent=false;const frames=new Set(),phases=new Set();
+  for(let i=0;i<600;i++){
+   w=await read();const g=w.g.ground,a=g.p1,d=g.p2;if(errors.length||g.reason)throw Error(JSON.stringify({errors,g}));
+   if(a.active==="naruto-air-j"){started=true;frames.add(a.frame);phases.add(a.airJState.phase);spent||=a.airJState.airHitTimes===0&&a.airJState.jumpTimes===0;
+    if(!entry)entry=[a.frame,a.x,a.y,a.vecX,a.vecY,a.facing,a.airJState.airHitTimes,a.airJState.jumpTimes];
+    if(held){await p.keyboard.up("j");held=false;}
+   }
+   minY=Math.min(minY,a.y);land||=g.jumpFx.some(e=>e.key==="land"&&e.seat===1);
+   if(started&&a.pose==="idle"&&d.pose==="idle")break;await p.clock.runFor(17);
+  }
+  const g=w.g.ground,sound=await p.evaluate(()=>window.bleachSound);console.log(JSON.stringify({frames:[...frames],phases:[...phases],minY,entry,spent,land,hp:[g.p1.hp,g.p2.hp],qi:[g.p1.qi,g.p2.qi],sound,contacts:g.contacts}));
+  assert(started&&spent&&land&&frames.has(87)&&frames.has(89)&&frames.has(92)&&frames.has(95)&&phases.has("fall")&&phases.has("landing"));assert.deepEqual(entry.slice(3),[0,0,-1,0,0]);assert(minY<490);assert.deepEqual([g.p1.hp,g.p2.hp,g.p1.qi,g.p2.qi],[500,500,0,0]);assert.equal(g.contacts.length,0);assert.equal(sound.filter(x=>!x[1]&&x[0]===5286&&x[2]===44100).length,1);assert.equal(g.p1.airJSpent,false);
+ }else if(trial==="ground-up-u-second-series"||trial==="ground-up-u-first-series"){
   const first=trial==="ground-up-u-first-series",source=first?"naruto-up-u-first-fatal":"naruto-up-u-second-fatal";
   const phases=new Set(),frames=new Set(),floorCues=new Set(),deathVoices=new Map(),roundQi=[],fatalRows=[],roundHits=new Map();let held=null,moving=false,lastRound=0,launch=null,slow=false;
   for(let i=0;i<12000;i++){
