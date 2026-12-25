@@ -5,6 +5,7 @@ import {enterSoifonFirstJ,stepSoifonFirstJ,readSoifonFirstJHitVO} from "./stock-
 import {enterByakuyaWanjieFirstJ,stepByakuyaWanjieFirstJ,readByakuyaWanjieFirstJHitVO} from "./stock-byakuya-wanjie-first-j.mjs";
 import {enterKenpachiFirstJ,stepKenpachiFirstJ,readKenpachiFirstJHitVO} from "./stock-kenpachi-first-j.mjs";
 import {enterAizenFirstJ,stepAizenFirstJ,readAizenFirstJHitVO} from "./stock-aizen-first-j.mjs";
+import {enterDidalaFirstJ,stepDidalaFirstJ,readDidalaFirstJHitVO} from "./stock-didala-first-j.mjs";
 import {enterIkkakuFirstJ,stepIkkakuFirstJ,readIkkakuFirstJHitVO} from "./stock-ikkaku-first-j.mjs";
 import {enterToushirouFirstJ,stepToushirouFirstJ,readToushirouFirstJHitVO} from "./stock-toushirou-first-j.mjs";
 import {enterToushirouWanjieFirstJ,stepToushirouWanjieFirstJ,readToushirouWanjieFirstJHitVO} from "./stock-toushirou-wanjie-first-j.mjs";
@@ -53,7 +54,7 @@ import {resolveStagePosition} from "./xianshi-stage.mjs";
 const F=Object.freeze;
 const base=makeLocalStockStep({capabilities:{p1:["walk","jump","ground-j1"],p2:["walk","jump"]}});
 const flat=r=>r?{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top}:null;
-export const isTrainingCandidateEntry=entry=>isOriginalArcadeCandidateEntry(entry,"sasuke")||isOriginalArcadeCandidateEntry(entry,"sakura")||isOriginalArcadeSecondFighter(entry,"lee")||isOriginalArcadeSecondFighter(entry,"neji")||isOriginalArcadeSecondFighter(entry,"kakashi")||isOriginalArcadeSecondFighter(entry,"temari")||isOriginalArcadeSecondFighter(entry,"killerbee")||isOriginalArcadeSecondFighter(entry,"gaara")||isOriginalArcadeSecondFighter(entry,"karin")||isOriginalArcadeSecondFighter(entry,"sasuke_xz")||isOriginalArcadeSecondFighter(entry,"juggo")||isOriginalArcadeSecondFighter(entry,"itachi")||isOriginalArcadeSecondFighter(entry,"naruto_xianren")||isOriginalArcadeSecondFighter(entry,"orochimaru")||isOriginalArcadeSecondFighter(entry,"jiraiya")||isOriginalArcadeSecondFighter(entry,"pain")||isOriginalArcadeSecondFighter(entry,"konan")||isOriginalArcadeSecondFighter(entry,"madara")||isOriginalArcadeSecondFighter(entry,"uryuu")||isOriginalArcadeSecondFighter(entry,"chad")||isOriginalArcadeSecondFighter(entry,"ichigo_zero")||isOriginalArcadeSecondFighter(entry,"aizen")||isOriginalArcadeSecondFighter(entry,"ikkaku")||isOriginalArcadeSecondFighter(entry,"toushirou")||isOriginalArcadeSecondFighter(entry,"toushirou_wanjie")||isOriginalArcadeSecondFighter(entry,"yin")||isOriginalArcadeSecondFighter(entry,"orihime")||isOriginalArcadeSecondFighter(entry,"renji")||isOriginalArcadeSecondFighter(entry,"byakuya_wanjie")||isOriginalArcadeSecondFighter(entry,"soifon")||isOriginalArcadeSecondFighter(entry,"ulquiorra")||isOriginalArcadeSecondFighter(entry,"mayuri")||isOriginalArcadeSecondFighter(entry,"byakuya")||isOriginalArcadeSecondFighter(entry,"ichigo_wanjie")||isOriginalArcadeSecondFighter(entry,"ichigo_xuhua_half")||isOriginalArcadeSecondFighter(entry,"kenpachi");
+export const isTrainingCandidateEntry=entry=>isOriginalArcadeCandidateEntry(entry,"sasuke")||isOriginalArcadeCandidateEntry(entry,"sakura")||isOriginalArcadeSecondFighter(entry,"lee")||isOriginalArcadeSecondFighter(entry,"neji")||isOriginalArcadeSecondFighter(entry,"kakashi")||isOriginalArcadeSecondFighter(entry,"temari")||isOriginalArcadeSecondFighter(entry,"killerbee")||isOriginalArcadeSecondFighter(entry,"gaara")||isOriginalArcadeSecondFighter(entry,"karin")||isOriginalArcadeSecondFighter(entry,"sasuke_xz")||isOriginalArcadeSecondFighter(entry,"juggo")||isOriginalArcadeSecondFighter(entry,"itachi")||isOriginalArcadeSecondFighter(entry,"naruto_xianren")||isOriginalArcadeSecondFighter(entry,"orochimaru")||isOriginalArcadeSecondFighter(entry,"jiraiya")||isOriginalArcadeSecondFighter(entry,"pain")||isOriginalArcadeSecondFighter(entry,"konan")||isOriginalArcadeSecondFighter(entry,"madara")||isOriginalArcadeSecondFighter(entry,"uryuu")||isOriginalArcadeSecondFighter(entry,"chad")||isOriginalArcadeSecondFighter(entry,"ichigo_zero")||isOriginalArcadeSecondFighter(entry,"aizen")||isOriginalArcadeSecondFighter(entry,"didala")||isOriginalArcadeSecondFighter(entry,"ikkaku")||isOriginalArcadeSecondFighter(entry,"toushirou")||isOriginalArcadeSecondFighter(entry,"toushirou_wanjie")||isOriginalArcadeSecondFighter(entry,"yin")||isOriginalArcadeSecondFighter(entry,"orihime")||isOriginalArcadeSecondFighter(entry,"renji")||isOriginalArcadeSecondFighter(entry,"byakuya_wanjie")||isOriginalArcadeSecondFighter(entry,"soifon")||isOriginalArcadeSecondFighter(entry,"ulquiorra")||isOriginalArcadeSecondFighter(entry,"mayuri")||isOriginalArcadeSecondFighter(entry,"byakuya")||isOriginalArcadeSecondFighter(entry,"ichigo_wanjie")||isOriginalArcadeSecondFighter(entry,"ichigo_xuhua_half")||isOriginalArcadeSecondFighter(entry,"kenpachi");
 export function trainingCandidate(resources){
  const entry=resources?.p2?.candidate??resources?.p2?.stageTwo;
  return resources?.mode===40&&isTrainingCandidateEntry(entry)?entry:null;
@@ -107,6 +108,11 @@ export function candidateJAudio(entry){
     cues:f=>f===135?[135]:[],move:a=>a.pose==="walk"&&[12,21].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[]};
  }
  if(entry.id==="aizen")return {ids:[180,204],buffers:{180:entry.firstJ.sound(180),204:entry.reactions.voice("hurt")},cues:f=>f===180?[180]:[],hurtId:204};
+ if(entry.id==="didala"){
+  const steps=getOriginalStockFootstepBuffers(entry.steps);
+  return {ids:[128,201,202,203,204],buffers:{128:entry.firstJ.sound(128),201:steps[0],202:steps[1],203:steps[2],204:entry.reactions.voice("hurt")},
+    cues:f=>f===128?[128]:[],move:a=>a.pose==="walk"&&[14,22].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[],hurtId:204};
+ }
  if(entry.id==="ikkaku"){
   const steps=getOriginalStockFootstepBuffers(entry.steps);
   return {ids:[155,201,202,203,204],buffers:{155:entry.firstJ.sound(155),201:steps[0],202:steps[1],203:steps[2],204:entry.reactions.voice("hurt")},
@@ -197,6 +203,7 @@ const profiles=F({
  byakuya:{symbol:640,hurtFrame:878,idleFrames:16,enterJ:enterByakuyaFirstJ,stepJ:stepByakuyaFirstJ,readHitVO:readByakuyaFirstJHitVO},
  kenpachi:{symbol:503,hurtFrame:1060,idleFrames:12,enterJ:enterKenpachiFirstJ,stepJ:stepKenpachiFirstJ,readHitVO:readKenpachiFirstJHitVO},
  aizen:{symbol:638,hurtFrame:1464,idleFrames:9,enterJ:enterAizenFirstJ,stepJ:stepAizenFirstJ,readHitVO:readAizenFirstJHitVO},
+ didala:{symbol:524,hurtFrame:907,idleFrames:12,enterJ:enterDidalaFirstJ,stepJ:stepDidalaFirstJ,readHitVO:readDidalaFirstJHitVO},
  ikkaku:{symbol:437,hurtFrame:859,idleFrames:20,enterJ:enterIkkakuFirstJ,stepJ:stepIkkakuFirstJ,readHitVO:readIkkakuFirstJHitVO},
  toushirou:{symbol:612,hurtFrame:873,idleFrames:16,enterJ:enterToushirouFirstJ,stepJ:stepToushirouFirstJ,readHitVO:readToushirouFirstJHitVO},
  toushirou_wanjie:{symbol:894,hurtFrame:1039,idleFrames:12,enterJ:enterToushirouWanjieFirstJ,stepJ:stepToushirouWanjieFirstJ,readHitVO:readToushirouWanjieFirstJHitVO},
