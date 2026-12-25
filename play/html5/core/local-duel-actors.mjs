@@ -1,3 +1,4 @@
+import {enterIchigoThirdJ,stepIchigoThirdJ,stepIchigoThirdJHurt} from "./stock-ichigo-third-j.mjs";
 import {enterIchigoThrow,stepIchigoThrow,stepIchigoThrowHeld} from "./stock-ichigo-throw.mjs";
 import {localStockCatchKnownFailed,ichigoTrainingCatchRelation} from "./local-duel-contact.mjs";
 import {appendStockHurtDamage} from "./stock-naruto-zhao3-victim.mjs";
@@ -75,6 +76,8 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
   const step = (actor, opponent, sample, context) => {
     const { animation, camera, tick, speedPlus=.5 } = context;
     actor=beginIchigoGroundURecoveryCallback(actor,animation);
+    if(actor.j3HurtResume&&animation)actor={...actor,j3HurtResume:false,canBeHit:true,isAllowBeHit:true};
+    if(actor.active==="ichigo-j3-hurt")return stepIchigoThirdJHurt(actor,context);
     const accepted = capabilities[actor.slot];
     if(actor.active==="ground-u-fly"&&isStockNarutoGroundUFlyState(actor.groundUFly)){
       const {state,receipt}=stepStockNarutoGroundUFly(actor.groundUFly,{animation,camera:stageCamera(camera)});
@@ -120,6 +123,13 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
     }
 
     if (actor.active === "attack") {
+      if(actor.id==="ichigo"&&(now.actionLabel==="砍3"||context.ichigoThirdJ===true)){
+        const third=now.actionLabel==="砍3"?now:enterIchigoThirdJ(now,sample,{enabled:context.actionEnabled!==false&&context.ichigoThirdJ===true});
+        if(third){
+          const next=stepIchigoThirdJ(third,{animation});
+          return next.pose==="idle"?neutralActor(next,animation):{...next,active:"attack",cachedBodyFrame:animation?next.frame:now.cachedBodyFrame,attackEvent:third===now?null:164};
+        }
+      }
       if(accepted.includes("ichigo-ground-u")){
         const skill=enterLocalIchigoGroundU(now,sample,context);
         if(skill)return skill;
@@ -236,6 +246,7 @@ export function localStockDrawable(actor) {
   if(actor.active==="suigetsu-hurt"||actor.active==="obito-hurt"||actor.active==="uryuu-assist-hurt"||actor.active==="yachiru-assist-hurt"||actor.active==="kenpachi-guard-break"||actor.active==="ino-assist-hurt"||actor.active==="stake-assist-hurt"||actor.active==="yin-guard-break"||actor.active==="grimmjow-assist-hurt")return {...actor,timeline:"hurt",visualFrame:actor.frame};
   if(actor.active==="suigetsu-fall"||actor.active==="suigetsu-land")return {...actor,timeline:"jump",visualFrame:actor.frame};
   if(actor.active==="shikamaru-bind")return {...actor,timeline:"hurt",visualFrame:actor.frame};
+  if(actor.active==="ichigo-j3-hurt")return {...actor,timeline:"hurt",visualFrame:actor.frame};
   if(actor.active==="sai-hurt")return {...actor,timeline:"hurt",visualFrame:actor.frame};
   if(actor.active==="sai-fall"||actor.active==="sai-land")return {...actor,timeline:"jump",visualFrame:actor.frame};
   if(actor.active==="zhao3-interrupted")return {...actor,timeline:"hurt",visualFrame:actor.frame};
@@ -248,7 +259,7 @@ export function localStockDrawable(actor) {
   if(actor.active==="ground-u-guard-break"||actor.active==="throw-held")return {...actor,timeline:"hurt",visualFrame:actor.frame};
   if(actor.active==="ground-u-fly"&&actor.frame===1)
     return {...actor,timeline:"stand",visualFrame:1};
-  const timeline = actor.active === "attack" && actor.actionLabel === "砍2" ? "chain" : actor.active;
+  const timeline = actor.active === "attack" && actor.actionLabel === "砍3" ? "third-j" : actor.active === "attack" && actor.actionLabel === "砍2" ? "chain" : actor.active;
   return { ...actor, timeline, visualFrame: actor.frame };
 }
 

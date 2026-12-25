@@ -1145,9 +1145,10 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
         if(homeGuard&&!jumpMedia.isVerifiedOriginalStockAirJumpFx(narutoJumpPack)){
           for(const p of [hudPack,ichigoFx,narutoFx,pause,assistHud,groundDash,narutoJumpPack])p?.dispose?.();return false;
         }
+        const ichigoJ3=homeGuard?await (await import("./core/original-stock-ichigo-third-j.mjs")).loadOriginalIchigoThirdJ():null;
         training=host.createStockTrainingFightPreview({controls:document.querySelector("#local-duel-controls"),
-          hudPack,ichigoFx,narutoFx,getMusicGain,getSfxGain,pause,kon,garra,assistHud,sequentialAssists,hitstopPause,narutoGuard,groundDash,narutoJumpPack});
-        if(!training){for(const p of [hudPack,ichigoFx,narutoFx,pause,assistHud,groundDash,narutoJumpPack])p?.dispose?.();return false;}
+          hudPack,ichigoFx,narutoFx,getMusicGain,getSfxGain,pause,kon,garra,assistHud,sequentialAssists,hitstopPause,narutoGuard,groundDash,narutoJumpPack,ichigoJ3});
+        if(!training){for(const p of [hudPack,ichigoFx,narutoFx,pause,assistHud,groundDash,narutoJumpPack,ichigoJ3])p?.dispose?.();return false;}
         if(homeGuard){
           const {createRukiaTrainingRoute}=await import("./core/stock-rukia-training-preview.mjs");
           const base=training,rukia=createRukiaTrainingRoute({controls:document.querySelector("#local-duel-controls"),

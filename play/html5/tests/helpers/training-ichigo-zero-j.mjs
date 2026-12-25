@@ -46,12 +46,16 @@ export async function verifyIchigoZeroJ({p,waitFight}){
   },tick);
   async function chain(count,initialHp){
     let cursor=(await read()).tick,hits=[];
-    await p.keyboard.down("j");
-    for(let i=0;i<180&&hits.length<count;i++){
-      await p.clock.runFor(100);
+    // J3 is now a native held continuation. Explicitly release at J2 and
+    // re-press only after F160 clears grants to keep this J1/J2-only proof.
+    for(let i=0;i<count/2;i++){
+      await p.keyboard.down("j");
+      await w(r=>r.p1.admitted===127,"Original J1 entry");
+      await w(r=>r.p1.admitted===144,"Original J2 entry");
+      await p.keyboard.up("j");
+      await w(r=>r.p1.frame===161,"Original J2 tail");
       const next=await batch(cursor);cursor=next.tick;hits.push(...next.contacts);
     }
-    await p.keyboard.up("j");
     assert.equal(hits.length,count);
     for(const [i,c] of hits.entries()){
       const damage=i%2?50:40,after=Math.max(0,initialHp-damage);

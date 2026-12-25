@@ -46,17 +46,17 @@ export async function verifyTrainingIchigoULow({p,waitFight}){
   await p.keyboard.up("ArrowLeft");await p.clock.runFor(55);
   const start=await waitFight(r=>r.p1.frame===1&&r.p2.frame===1,"Standing starting pair");
   assert(start.last.p1.x>297&&start.last.p1.x<320);
-  await p.keyboard.down("j");
-  // The actual J1/J2 chain repeatedly steps into the opposing actor's
-  // living body while the original one second restoration window stays hot.
-  let low;
-  for(let i=0;i<100;i++){
-    await p.clock.runFor(100);
-    const r=await p.evaluate(()=>bvnStockTrainingFightEvidence.rows.at(-1));
-    if(r.p2.hp<=100){ // avoid overshooting the final F135 window
-      low=await waitFight(v=>v.p2.hp<=80&&v.p1.frame>=131&&v.p1.frame<=135,"Final actual J1 must reach low HP");break;
-    }
+  // Keep the original two-hit subset: release on J2 admission and press
+  // again only after its F160 grant clear. A held J now genuinely chains J3.
+  for(let i=0;i<10;i++){
+    await p.keyboard.down("j");
+    await waitFight(r=>r.p1.admitted===127,"J1 cycle");
+    await waitFight(r=>r.p1.admitted===144,"J2 cycle");
+    await p.keyboard.up("j");
+    await waitFight(r=>r.p1.frame===161,"J2 tail");
   }
+  await p.keyboard.down("j");
+  const low=await waitFight(r=>r.p2.hp===60&&r.p1.frame>=131&&r.p1.frame<=135,"Final actual J1 must reach low HP");
   assert(low?.last.p2.hp===60,"Expected 10 full native J1/J2 chains then J1 to HP60");
   assert(low.last.p1.x<700&&low.last.p2.x<700);
   await p.keyboard.up("j");
