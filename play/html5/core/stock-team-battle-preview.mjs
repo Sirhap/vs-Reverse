@@ -148,7 +148,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
       const scope=playerCandidate&&second?"双候选原普通J已接入；双方未接入的致死、援助、其它技能与高气仍是边界。":
         playerCandidate?.id==="sasuke"?"原佐助普通J及鸣人反向普通J已接入；双方致死、该阵容援助及其它技能仍是边界。":
         playerCandidate?"原玩家候选普通J及鸣人反向致死已接入；玩家候选胜者、该阵容援助与其它技能仍是边界。":
-        second&&["sakura","lee","neji","kakashi","renji","ichigo_zero","gaara","temari","killerbee","sasuke_xz","karin","juggo","itachi","naruto_xianren","jiraiya","orochimaru","pain","konan","madara","ichigo_wanjie","byakuya","kenpachi","ikkaku","toushirou","toushirou_wanjie","byakuya_wanjie","mayuri","ulquiorra","yin","aizen"].includes(entry?.id)?"原候选及一护普通J已接入；双方致死、该阵容援助与高气技能仍是边界。":
+        second&&["sakura","lee","neji","kakashi","renji","ichigo_zero","gaara","temari","killerbee","sasuke_xz","karin","juggo","itachi","naruto_xianren","jiraiya","orochimaru","pain","konan","madara","ichigo_wanjie","byakuya","kenpachi","ikkaku","toushirou","toushirou_wanjie","byakuya_wanjie","mayuri","ulquiorra","yin","aizen","didala","grimmjow","soifon"].includes(entry?.id)?"原候选及一护普通J已接入；双方致死、该阵容援助与高气技能仍是边界。":
         second?"原普通J及玩家致死候选已接入；候选反向致死、该阵容援助与高气技能仍是边界。":
         "原双方普通J、玩家魂援助已接入；其它技能与电脑援助仍是边界。";
       onNotice?.(playable?"小队对电脑第"+state.battle.clock.snapshot().round+"回合："+scope:
