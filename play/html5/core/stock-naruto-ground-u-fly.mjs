@@ -10,7 +10,7 @@ import {isStockRukiaSuperBishaHit} from "./stock-rukia-super-bisha-hit.mjs";
 // Original living #737 ordinary hurt-fly from the signed warm birth-position
 // #499 ground U / #642 neutral U projectile. Not heavy-down, KO or quick-wake.
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
-import {isStockRukiaGroundUContact} from "./stock-rukia-ground-u-contact.mjs";
+import {isStockRukiaGroundUContact,isStockRukiaGroundUGuardContact} from "./stock-rukia-ground-u-contact.mjs";
 import {isStockRukiaPushForTarget} from "./stock-rukia-body-pair.mjs";
 import {isStockRukiaGroundBishaHit} from "./stock-rukia-ground-bisha-hit.mjs";
 import {isStockRukiaUpUContact} from "./stock-rukia-up-u.mjs";
@@ -55,7 +55,8 @@ function finish(data,events){
 
 export function beginStockNarutoGroundUFly(target,contact){
   const ichigo=isIchigoGroundUHit(contact,target);
-  if(!ichigo&&!isStockRukiaGroundUContact(contact))return null;
+  if(!ichigo&&(!isStockRukiaGroundUContact(contact)||contact.kind!=="hit"))return null;
+  const guard=isStockRukiaGroundUGuardContact(contact,target);
   const victim=ichigo?contact.victim:contact.target;
   const stage=ichigo?ichigoGroundUHitStage(contact,target):XIANSHI_STAGE;
   const livingZero=contact.trainingLivingZero===true&&contact.hpAfter===0;
@@ -63,8 +64,8 @@ export function beginStockNarutoGroundUFly(target,contact){
      target.fighterId!=="naruto"||target.actorSymbol!==737||
      target.frame!==victim.frame||target.cachedBodyFrame!==victim.frame||
      (ichigo?(target.actionState!==0&&target.actionState!==21):
-       (victim.frame===1?target.actionState!==0||target.actionLabel!=="站立":target.actionState!==21||target.actionLabel!=="被打"))||
-     target.grounded!==true||target.alive!==true||target.hitGap!==0||target.canBeHit!==true||
+       (victim.frame===1?target.actionState!==0||target.actionLabel!=="站立":guard?target.actionState!==20:target.actionState!==21||target.actionLabel!=="被打"))||
+     target.grounded!==true||target.alive!==true||target.hitGap!==0&&!(guard&&contact.reason==="released")||target.canBeHit!==true||
      (!ichigo&&target.y!==stage.playerBottom)||!stage||target.x!==victim.x||target.y!==victim.y||
      target.facing!==victim.facing||target.hp!==contact.hpBefore||(!livingZero&&contact.hpAfter<=0)||
      contact.hpBefore-contact.hpAfter!==(livingZero?Math.min(contact.rawDamage,target.hp):ichigo?contact.rawDamage:100)||contact.hurtVelocity.x!==(ichigo?-3*victim.facing:10*contact.attacker.facing)||contact.hurtVelocity.y!==0)return null;

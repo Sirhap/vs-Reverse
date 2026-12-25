@@ -232,3 +232,27 @@ test("original low-HP neutral U cannot be granted by a fake mode number, living-
  const high=readStockRukiaPracticeGroundUContact({attacker:r.state,receipt:r.receipt,victim:atBirth,animationTick:true,opposingPair:true,counterContact:false});assert(high);
  assert(!isStockRukiaGroundUContact({...high,trainingLivingZero:true,hpAfter:0}));
 });
+import {createStockWalk} from "../core/stock-walk.mjs";
+import {stepStockNarutoPracticeGuard,applyStockNarutoGroundUGuard} from "../core/stock-rukia-j1-guard.mjs";
+import {resolveStockRukiaGroundUGuardContact,isStockRukiaGroundUGuardContact} from "../core/stock-rukia-ground-u-contact.mjs";
+test("signed original Type5 U exactly20 stamina guard, just below break, rear true fly and fake receipts refuse",()=>{
+ const walk=stepStockRukiaWalk(createStockRukiaWalk({x:500,y:stage.playerBottom,facing:1}),{animate:true,targetX:540}).state;
+ let r=enterStockRukiaPracticeGroundU(walk,{skill:true});while(r.state.frame<341)r=stepStockRukiaGroundU(r.state,{animation:true});
+ function guarded(energy,rear=false){
+  let v=createStockWalk("naruto",{x:540,y:570,facing:rear?1:-1});
+  for(let i=0;i<4;i++)v=stepStockNarutoPracticeGuard(v,{down:true,...(rear?{right:true}:{})},{animation:true,hp:1000,energy,energyCooldown:24});return v;
+ }
+ const args=v=>({attacker:r.state,receipt:r.receipt,victim:v,animationTick:true,opposingPair:true,counterContact:false,allowBreak:true});
+ for(const [energy,hp,kind,gap,hold] of [[20,995,"block",8,10],[19.999,985,"break",10,42]]){
+  const v=guarded(energy),c=resolveStockRukiaGroundUGuardContact(args(v));assert(isStockRukiaGroundUGuardContact(c,v));
+  assert.deepEqual([c.kind,c.hpAfter,c.energyAfter,c.effect.symbolId,c.effect.soundId,c.hitGap,c.holdAnimation],[kind,hp,0,663,26,gap,hold]);
+  assert.equal(beginStockNarutoGroundUFly(v,c),null);
+  if(kind==="break")assert.deepEqual([c.breakFx.symbolId,c.breakFx.soundId,c.breakFx.freezeMs],[679,6,500]);
+  else{assert(applyStockNarutoGroundUGuard(v,c));assert.equal(applyStockNarutoGroundUGuard(v,c),null);}
+  assert.equal(resolveStockRukiaGroundUGuardContact(args({...v})),null);
+  assert(!isStockRukiaGroundUGuardContact({...c},v));
+ }
+ const rear=guarded(100,true),hit=resolveStockRukiaGroundUGuardContact(args(rear));assert.deepEqual([hit.kind,hit.reason,hit.hpAfter,hit.effect.symbolId],["hit","rear",900,679]);
+ const fly=beginStockNarutoGroundUFly(rear,hit);assert(fly&&fly.state.actionState===22&&fly.state.frame===1033);
+ assert.equal(beginStockNarutoGroundUFly(rear,hit),null);
+});

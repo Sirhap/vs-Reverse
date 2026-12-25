@@ -1,3 +1,4 @@
+import {isStockRukiaGroundUGuardContact} from "./stock-rukia-ground-u-contact.mjs";
 import {isStockRukiaShikaiJ1,shikaiChainIndex} from "./stock-rukia-shikai-j1.mjs";
 import {STOCK_RUKIA_SHIKAI_J1_PROFILE} from "./stock-rukia-shikai-j1-hit.mjs";
 import {isStockRukiaSuperBishaHit} from "./stock-rukia-super-bisha-hit.mjs";
@@ -111,5 +112,10 @@ function applyGroundGuardContact(v,c,owns,hurtHold){
 // Reuse only the signed P2 controller, never a J1 receipt for a different hit.
 export function applyStockNarutoSuperBishaGuard(v,c){
   if(!guards.has(v)||!isStockRukiaSuperBishaHit(c,v)||c.kind!=="block"||spent.has(c))return null;
+  const s=applyStockGuardContact(v,c);if(!s)return null;spent.add(c);return own(guards,s);
+}
+
+export function applyStockNarutoGroundUGuard(v,c){
+  if(!guards.has(v)||!isStockRukiaGroundUGuardContact(c,v)||c.kind!=="block"||spent.has(c))return null;
   const s=applyStockGuardContact(v,c);if(!s)return null;spent.add(c);return own(guards,s);
 }

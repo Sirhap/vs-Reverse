@@ -10,20 +10,20 @@ import {loadOriginalIchigoGroundUFloorMedia,isVerifiedOriginalIchigoGroundUFloor
 
 const owned=new WeakSet();
 export const isOriginalRukiaTrainingSkill=pack=>owned.has(pack);
-export async function loadOriginalRukiaTrainingSkill({signal}={}){
+export async function loadOriginalRukiaTrainingSkill({signal,guardNeeded=true}={}){
   if(signal?.aborted)return null;
   const [art,cues,hurt,extra,impact,sound,floor]=await Promise.all([
     loadOriginalStockRukiaGroundU(),loadOriginalStockRukiaGroundUAudio(),loadOriginalStockNarutoAirUHurt({signal}),
     loadOriginalStockNarutoGroundUExtra({signal}),loadOriginalType5Impact({signal}),loadOriginalGarraHitAudio(),
-    loadOriginalIchigoGroundUFloorMedia({signal}),
+    loadOriginalIchigoGroundUFloorMedia({signal,guard:guardNeeded}),
   ]);
   const close=()=>{for(const asset of [art,hurt,extra,impact,sound,floor])asset?.dispose?.();};
   const hitCue=getOriginalGarraHitAudioBuffer(sound);
   if(signal?.aborted||!isVerifiedOriginalStockRukiaGroundU(art)||!cues||!isVerifiedOriginalStockNarutoAirUHurt(hurt)||
-     !isVerifiedOriginalStockNarutoGroundUExtra(extra)||!impact||!hitCue||!isVerifiedOriginalIchigoGroundUFloorMedia(floor)){
+     !isVerifiedOriginalStockNarutoGroundUExtra(extra)||!impact||!hitCue||!isVerifiedOriginalIchigoGroundUFloorMedia(floor)||guardNeeded&&!floor?.readGuard){
     close();return null;
   }
-  const pack=Object.freeze({art,audio:Object.freeze({...floor.audio,6:hitCue,...cues.audio}),readImpact:impact.read,readFloor:floor.readFloor,
+  const pack=Object.freeze({art,audio:Object.freeze({...floor.audio,6:hitCue,...cues.audio}),readImpact:impact.read,readFloor:floor.readFloor,readGuard:floor.readGuard,
     victimCell(frame,child=0){
       const p=frame===1046||frame===1061?extra:hurt,cell=p.find(frame,child);
       return cell?{image:p.image,cell}:null;

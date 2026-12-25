@@ -1,3 +1,4 @@
+import {stockRukiaGroundUGuardWallRecoil} from "./stock-rukia-ground-u-contact.mjs";
 // Canonical #499 neutral ground U 招1, authored stationary motion only.
 // Diagnostic entries retain their target proofs. The live floor entry needs
 // only a real walk owner. No contact resolver, projectile or directional skill.
@@ -179,11 +180,17 @@ function animate(s,events){
   return s;
 }
 
-export function stepStockRukiaGroundU(prior,{animation=false,worldRan=true}={}){
+export function stepStockRukiaGroundU(prior,{animation=false,worldRan=true,constrainedX}={}){
   if(!owners.has(prior)||prior.phase!=="ground-u")throw new TypeError("Expected owned active Rukia ground U");
   if(!worldRan)return Object.freeze({state:prior,receipt:null});
-  let s={...prior,tick:prior.tick+1};
+  const secondary=prior.vec2X??0;
+  let s={...prior,tick:prior.tick+1,...(secondary?{x:(constrainedX??prior.x)+secondary*.5,vec2X:Math.sign(secondary)*Math.max(0,Math.abs(secondary)-.9)}:{})};
   const events=[];
   if(animation)s=animate(s,events);
   return finish(s,events);
+}
+
+export function applyStockRukiaGroundUGuardWallRecoil(a,v,c){
+ const vec2X=stockRukiaGroundUGuardWallRecoil(a,v,c);
+ if(vec2X===null)return a;const state=Object.freeze({...a,vec2X});owners.add(state);return state;
 }

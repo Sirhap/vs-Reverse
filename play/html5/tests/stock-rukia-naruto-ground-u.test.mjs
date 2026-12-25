@@ -117,3 +117,18 @@ test("actual original neutral U and F157→U use distinct signed live-zero ordin
   assert.equal(m.state().p2Hp,1000);assert.equal(m.state().p2Mode,"idle");
  }
 });
+test("real two-seat ground U on original front, back and stamina-exhausted guard never substitutes the J guards or fake ordinary fly",()=>{
+ for(const kind of ["front","rear","break"]){
+  const m=match({allowJ1Guard:true,allowJ1GuardBreak:true,allowMode40J1Hp:true}),held={down:true,...(kind==="rear"?{right:true}:{})};
+  const go=(p1={})=>m.step(p1,held);
+  if(kind==="break"){
+   for(let i=0;i<82;i++)go({right:true});go();
+   for(let i=0;i<14;i++){while(m.state().p1Mode!=="walk")go();go({attack:true});for(let k=0;k<70;k++){const r=go();if(r.j1GuardContact)break;}}
+   while(m.state().p1Mode!=="walk")go();assert.equal(m.state().p2.energy,16);
+  }else for(let t=0;t<12;t++)go();
+  go({skill:true});let r;
+  for(let t=0;t<80&&!r;t++){const n=go();if(n.groundUGuardContact)r=n;}
+  assert(r);assert.deepEqual([r.contact.kind,r.contact.effect.symbolId,r.freeze,r.p2.mode],[kind==="rear"?"hit":kind==="break"?"break":"block",kind==="rear"?679:663,kind==="break"?30:24,kind==="rear"?"ground-u-fly":kind==="break"?"hurt":"guard"]);
+  if(kind==="break")assert.deepEqual([r.contact.hpLost,r.contact.energyAfter,r.contact.hitGap],[15,0,10]);
+ }
+});
