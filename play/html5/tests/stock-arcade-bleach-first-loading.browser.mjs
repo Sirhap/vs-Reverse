@@ -73,7 +73,9 @@ try{
        const b=pack.bulletArea(s.x,s.y,s.facing),x=facing===1?b.right-(body.left-far.x)-.001:b.left-(body.right-far.x)+.001;
        return terminalLane.beginTarget({x,y,facing:-facing,hp});
       },args={mission,entry:grant.p2.stageTwo,resources:grant,receipts:state.completedReceipts,attacker:a,autoEndRoundAble:true,endLocked:false,isTimerOver:false};
-      const early=victimAt(shot,10),earlyHit=terminalLane.sampleShot(a,early,shot);ok(earlyHit.hit.hpAfter===0&&earlyHit.shot.left===4&&!api.beginArcadeBleachGroundKo({...args,hit:earlyHit.hit,victim:early,downShot:earlyHit.shot}),"earlier lethal leaves active hits, explicit boundary");
+      const early=victimAt(shot,10),earlyHit=terminalLane.sampleShot(a,early,shot);const earlyArgs={...args,hit:earlyHit.hit,victim:early,downShot:earlyHit.shot};
+      ok(earlyHit.hit.hpAfter===0&&earlyHit.shot.left===4&&!api.beginArcadeBleachGroundKo({...earlyArgs,downShot:{...earlyHit.shot}}),"earlier lethal genuine residual signature");
+      const earlyDeath=api.beginArcadeBleachGroundKo(earlyArgs);ok(earlyDeath&&!api.beginArcadeBleachGroundKo(earlyArgs)&&earlyDeath.initialHold===12&&earlyDeath.loserHp===0,"original early KO lock before residual contacts");
       let s=shot;
       for(let i=1;i<5;i++){const v=victimAt(s,500),h=terminalLane.sampleShot(a,v,s);ok(h&&terminalLane.beginHurt(h.hit,v),"source five-hit signed progression");s=h.shot;}
       const weak=victimAt(s,10),h=terminalLane.sampleShot(a,weak,s),real={...args,victim:weak,hit:h.hit,downShot:h.shot};

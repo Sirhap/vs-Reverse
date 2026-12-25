@@ -71,8 +71,9 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
  function sampleLockedShot(attacker,target,shot,death){
   if(!live()||!isArcadeNarutoPlayer(attacker,mission)||!ownsRenderedGroundKoVictim(target,death)||death.mission!==mission||death.candidateEntry!==entry||death.phase!=="beaten"||target.id!==entry.id||
      target.hp!==0||target.alive!==false||target.hitGap!==0||target.canBeHit!==true||target.isAllowBeHit!==true||target.isTouchSide||!floor(target))return null;
-  const pack=resources.p1.narutoGroundU,r=sampleNarutoGroundShot(pack,shot,toRect(entry.reactions.bodyArea(target.frame,target.x,target.y,target.facing)));if(!r)return null;
-  const vo=pack.hitVO,hit=f({attacker:"naruto",target:entry.id,frame:408,hitVO:vo,power:vo.power,hpBefore:0,hpAfter:0,hitRect:r.contact,pushX:vo.hitx*shot.facing,hurtTime:vo.hurtTime,detached:true});
+  const isDown=isArcadeNarutoDownShot(shot),pack=isDown?resources.p1.narutoDownU:resources.p1.narutoGroundU,body=toRect(entry.reactions.bodyArea(target.frame,target.x,target.y,target.facing));
+  const r=isDown?sampleNarutoDownShot(pack,shot,body):sampleNarutoGroundShot(pack,shot,body);if(!r)return null;
+  const vo=pack.hitVO,hit=f({attacker:"naruto",target:entry.id,frame:isDown?445:408,hitVO:vo,power:vo.power,hpBefore:0,hpAfter:0,hitRect:r.contact,pushX:vo.hitx*shot.facing,hurtTime:vo.hurtTime,detached:true});
   lockedHits.set(hit,{death,attacker,victim:target});return {hit,shot:r.updated};
  }
  function beginHurt(hit,target){
