@@ -21,6 +21,7 @@ import {loadOriginalJiraiyaDash,isOriginalJiraiyaDash} from "./original-stock-ji
 import {loadOriginalKonanDash,isOriginalKonanDash} from "./original-stock-konan.mjs";
 import {loadOriginalKarinDash} from "./original-stock-karin.mjs";
 import {loadOriginalUlquiorraDash,isOriginalUlquiorraDash} from "./original-stock-ulquiorra.mjs";
+import {loadOriginalSoifonDash,isOriginalSoifonDash} from "./original-stock-soifon.mjs";
 import {loadOriginalGroundDashClip} from "./stock-ground-dash-fx.mjs";
 const pins={
  uryuu:"fa33dae3543025960289e6d96e5251903a8aefccf16c2a6a78ce149119593438",
@@ -38,6 +39,17 @@ const pins={
 export const isOriginalArcadeCandidateDash=(s,id)=>owned.has(s)&&(id===undefined||s.id===id);
 export async function loadOriginalArcadeCandidateDash({id,signal}={}){
  if(signal?.aborted)return null;
+ if(id==="soifon"){
+  const [actor,clip]=await Promise.all([loadOriginalSoifonDash({signal}),loadOriginalGroundDashClip({signal})]);
+  if(!isOriginalSoifonDash(actor)||!clip||signal?.aborted){actor?.dispose();clip?.dispose();return null;}
+  // F35 launch at source 12*2.4; F42 both dashStop and endShadow.
+  const pack=Object.freeze({id,first:34,launch:35,brake:42,idle:44,shadowStop:42,rawSpeed:12*2.4,offset:Object.freeze([0,0,0]),audio:clip.audio[18],
+   dust:age=>owned.has(pack)&&clip.read(age),body:({frame,x,y,facing})=>actor.bodyArea(frame,x,y,facing),
+   draw:(ctx,{frame,x,y,facing},shadow=false)=>frame>=34&&frame<44&&actor.draw(ctx,frame,x,y,facing,0,shadow),
+   dispose(){if(owned.delete(pack)){actor.dispose();clip.dispose();}}});
+  owned.add(pack);return pack;
+ }
+
  if(id==="ulquiorra"){
   const [actor,clip]=await Promise.all([loadOriginalUlquiorraDash({signal}),loadOriginalGroundDashClip({signal})]);
   if(!isOriginalUlquiorraDash(actor)||!clip||signal?.aborted){actor?.dispose();clip?.dispose();return null;}

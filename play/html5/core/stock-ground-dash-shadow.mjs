@@ -14,7 +14,7 @@ export const isStockGroundDashShadowReadState=value=>ownedRead.has(value);
 export function createStockGroundDashShadow({acceptReceipt,candidatePack}={}){
   if(typeof acceptReceipt!=="function")throw new TypeError("Owned ground dash receipt admission required");
   if(candidatePack!==undefined&&!isOriginalArcadeCandidateDash(candidatePack))throw TypeError("Verified candidate dash pack required");
-  const specs=candidatePack?{[candidatePack.id]:{seat:2,launch:candidatePack.launch,idle:candidatePack.idle,rgbOffset:candidatePack.offset}}:defaults;
+  const specs=candidatePack?{[candidatePack.id]:{seat:2,launch:candidatePack.launch,idle:candidatePack.idle,shadowStop:candidatePack.shadowStop,rgbOffset:candidatePack.offset}}:defaults;
   let owner=null,active=false,retained=false,entered=false,finished=false;
   let fxTick=0,addCounter=0,nextId=1,cels=[],events=[];
   const consumed=new WeakSet();
@@ -72,6 +72,7 @@ export function createStockGroundDashShadow({acceptReceipt,candidatePack}={}){
         receipt.events.some(e=>e?.type==="dash-launch"&&e.frame===p.launch&&e.seat===p.seat);
       const idle=receipt.frame===p.idle&&receipt.phase==="idle"&&
         receipt.events.some(e=>e?.type==="dash-idle"&&e.frame===p.idle&&e.seat===p.seat);
+      const authoredStop=p.shadowStop!==undefined&&receipt.frame===p.shadowStop&&receipt.events.some(e=>e?.type==="dash-stop"&&e.frame===p.shadowStop&&e.seat===p.seat);
       if(launch&&(!entered||finished)){
         consumed.add(receipt);
         owner=seal({seat:p.seat,fighterId:receipt.fighter,rgbOffset:p.rgbOffset});
@@ -83,7 +84,7 @@ export function createStockGroundDashShadow({acceptReceipt,candidatePack}={}){
       }
       // FighterMcCtrler.doHurt ends emission immediately, without clearing the retained bitmaps.
       const hurt=receipt.phase==="hurt"&&receipt.events.some(e=>e.type==="dash-hurt"&&e.frame===receipt.frame&&e.seat===p.seat);
-      if((idle||hurt)&&entered&&!finished&&owner.seat===p.seat&&owner.fighterId===receipt.fighter){
+      if((idle||hurt||authoredStop)&&entered&&!finished&&owner.seat===p.seat&&owner.fighterId===receipt.fighter){
         consumed.add(receipt);
         active=false;finished=true;
         report("shadow-stop",{seat:owner.seat,fighterId:owner.fighterId,frame:receipt.frame});
