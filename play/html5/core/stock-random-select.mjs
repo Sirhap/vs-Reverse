@@ -20,7 +20,7 @@ function draw(p,random){
 export function focusStockGridSlot(state,who,slot,random){
   who.slot=slot;
   if(!state.enableStockRandom)return;
-  who.randomPick=state.grid.slots[slot]?.random?draw({pool:randomGridPool(state.grid,slot),slot:null,skip:false,draws:0},random):null;
+  who.randomPick=state.grid.slots[slot]?.random?draw({pool:randomGridPool(state.grid,slot,{selectedFighters:who.teamPicks?.map(x=>x.id)??[]}),slot:null,skip:false,draws:0},random):null;
 }
 export function tickStockGridCandidate(who,random){
   const p=who.randomPick;
@@ -38,7 +38,7 @@ export function confirmStockGridCandidate(state,seatIndex,admitChoice,events){
   const who=state.seats[seatIndex],tile=state.grid.slots[who.slot],seat=seatIndex+1;
   if(!tile?.id)return;
   const actual=state.enableStockRandom?currentStockGridCandidate(state.grid,who):tile;
-  if(!actual)return;
+  if(!actual||who.teamPicks?.some(p=>p.id===actual.id))return;
   const id=actual.id,origin=who.randomPick?{randomTile:tile.id}:{};
   if(admitChoice&&admitChoice({seat,id})!==true){
     if(who.randomPick)origin.poolHasSupported=who.randomPick.pool.some(n=>admitChoice({seat,id:state.grid.slots[n].id})===true);
@@ -46,5 +46,10 @@ export function confirmStockGridCandidate(state,seatIndex,admitChoice,events){
   }
   if(actual.random)return;
   who.confirmFrame=5;who.lockedId=id;
+  if(state.mode===12&&who.teamPicks){
+    who.teamPicks=[...who.teamPicks,Object.freeze({id,slot:state.grid.slots.indexOf(actual),at:state.lastNow})];
+    if(who.teamPicks.length<3)who.panelEpoch=state.lastNow;
+    if(who.randomPick){who.randomPick={...who.randomPick,pool:Object.freeze(who.randomPick.pool.filter(n=>state.grid.slots[n].id!==id))};}
+  }
   events.push(Object.freeze({type:"menu-confirm",soundId:224,seat,id,frame:5,...origin}));
 }

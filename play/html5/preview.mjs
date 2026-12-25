@@ -922,7 +922,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
       return;
     }
     let sharedMatchReady;
-    let selector,chrome,contents,mapSkins,maps,assistants,assist,map,selectionAudio;
+    let selector,chrome,contents,mapSkins,maps,assistants,assist,map,selectionAudio,teamCatalog,teamSelection;
     let loading,training,preparedReturnAudio,preparedCpu,board,confirmedCpu=false,pendingCpu=null,pendingArcade=null,cpuAudioContext=null;
     function cancelCpuEntry(){
       pendingCpu=null;confirmedCpu=false;
@@ -1004,6 +1004,13 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
       map={chrome:mapSkins,contents:maps,create:mapState.createStockMapSelect,update:mapState.updateStockMapSelect,
         draw:mapPaint.drawStockMapSelection,hitTest:mapPaint.hitTestStockMapSelection};
       selectionAudio=audioFactory.createStockCharacterSelectAudio(contents.audio);
+      if(homeGuard){
+        try{
+          const catalog=await import("./core/original-loading-catalog.mjs");
+          teamSelection=await import("./core/stock-team-selection.mjs");
+          teamCatalog=await catalog.loadOriginalLoadingCatalog();
+        }catch{}
+      }
       return true;
     }
     async function preparePractice(){
@@ -1189,7 +1196,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
     status.hidden = true;
     canvas.hidden = false;
     titleHost.startStockTitleMenuPreview({canvas,ctx,pack:titlePack,audio:titleAudio,cold,firstRun:!returningToLogo,settingsPack,volumePrefs:homePrefs,touch:params.get("touch-menu")==="original",
-      allowArcade:!!arcade,allowTraining:true,allowCpu:defaultEntry,allowLocal2P:!!localLane,reentrant:true,initialImage,initialMusicStarted:!!carriedTitleAudio,
+      allowArcade:!!arcade,allowTraining:true,allowTeam:homeGuard,allowCpu:defaultEntry,allowLocal2P:!!localLane,reentrant:true,initialImage,initialMusicStarted:!!carriedTitleAudio,
       unlockNext(){
         if(!defaultEntry){void selectionAudio.unlock();void loading?.audio.unlock();void training?.unlock();}
       },
@@ -1198,6 +1205,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
       },
       unlockMode(requestedMode){
         if(!defaultEntry)return;
+        if(requestedMode===12){void selectionAudio?.unlock();return;}
         if(requestedMode===20){void arcade?.prepare().then(resumeArcadeEntry);void selectionAudio?.unlock();return;}
         if(requestedMode===21){localLane?.confirm();return;}
         if(requestedMode===22){
@@ -1218,6 +1226,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
         }
       },
       onOpenFailure({requestedMode,error}){
+        if(requestedMode===12){showCpuNotice("小队选队素材尚未准备，请稍后重试。");return;}
         if(requestedMode===20){showCpuNotice(pendingArcade?ARCADE_PREPARING_NOTICE:ARCADE_UNAVAILABLE_NOTICE);return;}
         if(requestedMode===22){
           if(!pendingCpu)cancelCpuEntry();
@@ -1228,6 +1237,19 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
       },
       openCpu({requestedMode,onBuiltBeforeAudio}){
         if(board)return false;
+        if(requestedMode===12){
+          if(!teamCatalog||!selectionAudio||!assist||!map)return false;
+          const prefs=homePrefs?.read();
+          if(prefs){selectionAudio.setMusicGain(prefs.bgmVolume);selectionAudio.setSfxGain(prefs.soundVolume);}
+          board=selector.startStockCharacterSelect({canvas,ctx,chrome,contents,assist,map,audio:selectionAudio,mode:12,
+            enableStockRandom:true,mapConfirmLabel:"确认队伍",onBuiltBeforeAudio,onTrustedSelect:()=>{void selectionAudio.unlock();},
+            team:{plan:cue=>teamSelection.createStockTeamSelectionPlan(cue,teamCatalog,assistants),
+              onPlan(){showCpuNotice("双方三名成员、各一名援助及地图已确认。小队资源加载、先发排序与换人战斗尚未接入。");},
+              onRejected(){showCpuNotice("小队配置未通过原始名单校验，请重新确认。");},
+              returnToTitle(){board?.dispose();dispose();void preview({returningToTitle:true}).catch(notReady);}}});
+          delete status.dataset.cpuNotice;status.hidden=true;
+          return true;
+        }
         if(requestedMode===20){
           if(preparingCpu||arcade?.loading){pendingArcade=onBuiltBeforeAudio;return false;}
           return enterArcade(onBuiltBeforeAudio);

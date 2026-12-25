@@ -6,7 +6,7 @@ import {createStockCharacterSelect,updateStockCharacterSelect} from "./stock-cha
 import {drawStockCharacterSelect} from "./stock-character-select-paint.mjs";
 import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
 
-export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assist=null,map=null,loading=null,rematch=null,training=null,onBuiltBeforeAudio=null,onTrustedSelect=null,onArcadeChoice=null,onArcadeLoading=null,mode=21,initialMapId,mapConfirmLabel=null,enableStockRandom=false,canConfirmSelection=null,onUnsupportedSelection=null}) {
+export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assist=null,map=null,loading=null,rematch=null,training=null,team=null,onBuiltBeforeAudio=null,onTrustedSelect=null,onArcadeChoice=null,onArcadeLoading=null,mode=21,initialMapId,mapConfirmLabel=null,enableStockRandom=false,canConfirmSelection=null,onUnsupportedSelection=null}) {
   if(!isVerifiedOriginalCharacterSelect(chrome)||!isVerifiedOriginalSelectionContents(contents))
     throw new TypeError("Both original mode21 selection packs are required");
   const entered=performance.now(), listeners=new AbortController();
@@ -19,12 +19,12 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
   let transfer=loading?.transfer.createStockSelectionLoadingTransfer(mode)??null;
   let mapBeforeConfirm=null,transferBeforeConfirm=null,mapLoadFailed=false;
   let loadingState=null, loadingFrame=1, transferRows=[], transferSignature="";
-  let executor=null, resourceBoundary=null,arcadeResources=null;
+  let executor=null, resourceBoundary=null,arcadeResources=null,teamPlan=null;
   let rematchTransfer=null,rematchRows=[],rematchKey="",rematchReceipts=null;
   let trainingTransfer=null,trainingResources=null,trainingReceipts=null;
   const currentAssist=()=>stage==="assist"?assist:null;
   const inputReady=()=>board.phase===stage&&!document.hidden&&
-    (mode!==40||stage==="map"||board.seats.some(seat=>!seat.hidden&&seat.confirmFrame===null));
+    !teamPlan&&(![12,40].includes(mode)||stage==="map"||board.seats.some(seat=>!seat.hidden&&seat.confirmFrame===null));
   const input=bindLocalDuelInput(window,{inputRole:"select",enabled:()=>!document.hidden&&stage!=="loading"&&!["map-pending","assist-pending","loading-pending","arcade-pending"].includes(board.phase)});
   const loadPaint=s=>loading.draw(ctx,{selectionChrome:chrome,contents,assistContents:assist.contents,
     chrome:loading.chrome,panels:loading.panels,motion:loading.motion,state:s,sourceFrame:loadingFrame,
@@ -92,6 +92,7 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
       mapConfirmButton.setAttribute("aria-live","polite");
       mapConfirmButton.addEventListener("click",e=>{
         if(!e.isTrusted||stage!=="map")return;
+        if(teamPlan){team.returnToTitle();return;}
         if(mapLoadFailed||(board.phase==="loading-pending"&&mapConfirmAt!==null&&performance.now()-mapConfirmAt>=8000)){
           canvas.ownerDocument.defaultView.location.reload();return;
         }
@@ -101,10 +102,10 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
       },{signal});
       canvas.after(mapConfirmButton);
     }
-    const label=mapLoadFailed?"加载失败，重新开始":retry?"加载较慢，重新开始":
+    const label=teamPlan?"返回标题":mapLoadFailed?"加载失败，重新开始":retry?"加载较慢，重新开始":
       pending?(mode===40?"正在加载练习…":"正在加载对战…"):mapConfirmLabel;
     if(mapConfirmButton.textContent!==label)mapConfirmButton.textContent=label;
-    mapConfirmButton.disabled=!retry&&(!inputReady()||paint?.scale!==1);
+    mapConfirmButton.disabled=!teamPlan&&!retry&&(!inputReady()||paint?.scale!==1);
   }
   function paintBoard() {
     const extra=currentAssist();
@@ -127,6 +128,7 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
     transferSignature="";input.reset();
   }
   function apply(now,animation=false,pointer) {
+    if(teamPlan)return;
     if(stage==="loading"&&trainingTransfer&&animation){
       const next=training.script.advanceStockTrainingBattleTransfer(trainingTransfer,{uiAnimation:true});
       trainingTransfer=next.state;
@@ -227,6 +229,12 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
         stage="map"; touch=null;mouseSlot=-1;
         canvas.setAttribute("aria-label","BVN 3.3 原版地图选择");
       }
+      const cue=stage==="map"&&mode===12&&team&&board.events.find(e=>e.type==="map-confirm");
+      if(cue){
+        teamPlan=team.plan(cue);
+        if(teamPlan)team.onPlan(teamPlan);
+        else{board=previous;team.onRejected?.();}
+      }
       const confirm=stage==="map"&&transfer&&board.events.find(e=>e.type==="map-confirm");
       if(confirm){
         if(mapConfirmLabel){mapBeforeConfirm=previous;transferBeforeConfirm=transfer;mapLoadFailed=false;mapConfirmAt=null;}
@@ -275,6 +283,7 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
     const initial=touch.slot;touch=null;
     if(initial===slotOf(e)){if(inputReady())onTrustedSelect?.();pointer("touch",initial);}
   },{signal});
+  if(team)window.addEventListener("keydown",e=>{if(e.isTrusted&&e.code==="Escape"&&!e.repeat){team.returnToTitle();}},{signal});
   if(onTrustedSelect)window.addEventListener("keydown",e=>{
     if(e.isTrusted&&!e.repeat&&inputReady()&&input.matches(e,["attack","left","right"]))
       onTrustedSelect();
@@ -297,18 +306,18 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
     delete canvas.dataset.selectorStage;delete canvas.dataset.selectorPhase;delete canvas.dataset.selectorInputReady;
     throw error;
   }
-  canvas.setAttribute("aria-label",mode===20?"BVN 3.3 闯关选人":"BVN 3.3 原版双人选人");
+  canvas.setAttribute("aria-label",mode===12?"BVN 3.3 小队对电脑选队":mode===20?"BVN 3.3 闯关选人":"BVN 3.3 原版双人选人");
   delete canvas.dataset.originalMap;
   const generation=publishStockEvidenceGeneration(window,"bvnCharacterSelectEvidence",()=>Object.freeze({
-    ...(mode===40?{generation}:{}),verified:true,mode,stage,phase:loadingState?.phase??board.phase,inputReady:inputReady(),
+    ...([12,40].includes(mode)?{generation}:{}),verified:true,mode,stage,phase:loadingState?.phase??board.phase,inputReady:inputReady(),
     ...(stage==="map"||stage==="loading"?{mapId:loadingState?.mapId??board.mapId,mapIndex:board.index,selectedMap:board.selected,
-      fighters:fighterChoices,assists:assistChoices,...(stage==="map"?{mapPaint:paint}:{loading:Object.freeze({
+      fighters:fighterChoices,assists:assistChoices,...(stage==="map"?{mapPaint:paint,...(teamPlan?{teamPlan}:{})}:{loading:Object.freeze({
         verified:paint?.verified===true,mode:loadingState.mode,phase:loadingState.phase,jobsDispatched:executor?.snapshot().dispatched??0,completed:loadingState.completed,
         total:loadingState.total,activeJob:loadingState.activeJob,message:loadingState.message,paint,boundary:resourceBoundary,
         panelY:loadingState.panelY,panelProgress:loadingState.panelProgress,
       })})}:
       {focus:Object.freeze(board.seats.map(p=>p.slot)),
-       seats:Object.freeze(board.seats.map(p=>Object.freeze({slot:p.slot,frame:p.confirmFrame,id:p.lockedId,hidden:p.hidden,...(p.randomPick?{random:Object.freeze({candidate:board.grid.slots[p.randomPick.slot]?.id??null,slot:p.randomPick.slot,pool:p.randomPick.pool.length,draws:p.randomPick.draws})}:{})}))),
+       seats:Object.freeze(board.seats.map(p=>Object.freeze({slot:p.slot,frame:p.confirmFrame,id:p.lockedId,hidden:p.hidden,...(p.teamPicks?{teamPicks:Object.freeze(p.teamPicks.map(x=>x.id))}:{}),...(p.randomPick?{random:Object.freeze({candidate:board.grid.slots[p.randomPick.slot]?.id??null,slot:p.randomPick.slot,pool:p.randomPick.pool.length,draws:p.randomPick.draws})}:{})}))),
        roster:stage==="fighter"?Object.freeze({slots:70,characters:48,random:3,empty:19}):
          Object.freeze({slots:60,assists:34,random:3,empty:23}),selected:board.selected,fighterChoices}),
     ...(mode===40&&resourceBoundary&&stage==="map"?{trainingBoundary:resourceBoundary}:{}),

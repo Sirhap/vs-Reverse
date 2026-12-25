@@ -52,6 +52,7 @@ export function drawOriginalSelectedPortraitPanel(ctx, chrome, contents, authore
   ctx.save();
   try {
     ctx.translate(position?.x??group.x,position?.y??(group.y+(1-progress)*50));
+    if(position?.scale!=null){ctx.globalAlpha*=position.alpha;ctx.scale(position.scale,position.scale);}
     if (crop) {
       ctx.save();
       try {
@@ -130,6 +131,16 @@ export function drawStockCharacterSelect(ctx, {chrome, contents, snapshot, elaps
       const {start, addRGB} = layout.cursorConfirm;
       const color = seat.confirmFrame === null ? 0 : (addRGB[seat.confirmFrame - start] ?? 0);
       ctx.drawImage(flashCursor(chrome.images[assetId], color), slot.x + x, slot.y + y);
+      const stack=seat.teamPicks?.slice(0,2)??[];
+      const size=stack.length;
+      const tween=size?easeOut(unit((snapshot.lastNow-stack.at(-1).at)/100)):1;
+      for(const [i,pick] of stack.entries()){
+        const older=size===2&&i===0;
+        const from=older?[20,.7,.85]:[0,1,1],to=older?[40,.4,.7]:[size===2?23:20,.7,.85];
+        const [dy,alpha,scale]=to.map((v,j)=>from[j]+(v-from[j])*tween);
+        drawOriginalSelectedPortraitPanel(ctx,chrome,contents,authored,snapshot.grid.slots[pick.slot],elapsed,
+          {x:authored.group.x,y:authored.group.y-dy,alpha,scale});
+      }
       drawOriginalSelectedPortraitPanel(ctx, chrome, contents, authored, currentStockGridCandidate(snapshot.grid,seat)??slot,
         seat.panelEpoch==null?elapsed:elapsed-(seat.panelEpoch-snapshot.entered)+CONSTRUCT_MS);
     }

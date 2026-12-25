@@ -1,3 +1,4 @@
+import {freezeStockTeamPair} from "./stock-map-select-state.mjs";
 import {focusStockGridSlot,tickStockGridCandidate,confirmStockGridCandidate} from "./stock-random-select.mjs";
 // Modes 21, 22 and 40, SelectFighterStage.initAssist and nextStep case 3. This ends at
 // initMap; it does not create a map selector or enable any assists in combat.
@@ -7,7 +8,7 @@ const wrap=(n,size)=>(n+size)%size;
 const slotAt=(x,y)=>y*columns+x;
 const makeLatch=prior=>Object.fromEntries(actions.map(k=>[k,prior?.[k]===true]));
 const emit=(events,event)=>events.push(Object.freeze(event));
-const sequential=mode=>mode===22||mode===40;
+const sequential=mode=>mode===12||mode===22||mode===40;
 
 export function createStockAssistSelect(grid,{now=0,random=Math.random,latches=[],fighters,mode=21,enableStockRandom=false}={}){
   if(grid?.schema!=="bvn33-assist-grid/v1"||grid.mode!==21||grid.columns!==columns||grid.rows!==rows||
@@ -15,10 +16,11 @@ export function createStockAssistSelect(grid,{now=0,random=Math.random,latches=[
     grid.defaultSlots[1]!==9||grid.slots[0]?.id!=="kon"||grid.slots[9]?.id!=="garra"){
     throw new TypeError("Verified mode21 assist grid required");
   }
-  if(!Array.isArray(fighters)||fighters.length!==(mode===20?1:2)||fighters.some(id=>typeof id!=="string"||!id)){
+  if(mode===12)fighters=freezeStockTeamPair(fighters);
+  else if(!Array.isArray(fighters)||fighters.length!==(mode===20?1:2)||fighters.some(id=>typeof id!=="string"||!id)){
     throw new TypeError("Original player selections required");
   }
-  if(![20,21,22,40].includes(mode))throw new TypeError("Unsupported original assist mode");
+  if(![12,20,21,22,40].includes(mode))throw new TypeError("Unsupported original assist mode");
   return {
     grid,mode,enableStockRandom,entered:now,opened:false,phase:"enter",fighters:Object.freeze([...fighters]),selected:null,closeStart:null,events:[],
     tiles:grid.slots.flatMap((tile,slot)=>tile.id?[{slot,delay:random()*200,exitDelay:null}]:[]),

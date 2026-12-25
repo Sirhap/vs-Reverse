@@ -1,3 +1,4 @@
+
 // BVN 3.3 Mode 21 MapSelectUI. The loading handoff is a boundary, not a fight.
 const actions=Object.freeze(["left","right","confirm"]);
 const targets=new Set(["left","right","center"]);
@@ -8,13 +9,14 @@ const entranceMs=300;
 // losing the input, narrowing the XML array, or blocking the browser.
 const randomLimit=32;
 const emit=(events,e)=>events.push(Object.freeze(e));
-const mode40Confirmations=new WeakSet();
+const mode40Confirmations=new WeakSet(),mode12Confirmations=new WeakSet(),mode12Maps=new WeakSet();
+export const isStockMode12MapConfirmation=cue=>mode12Confirmations.has(cue);
 const mode40Maps=new WeakSet();
 export const isStockMode40MapConfirmation=cue=>mode40Confirmations.has(cue);
 function finish(state){
-  if(state.mode!==40)return state;
+  if(state.mode!==40&&state.mode!==12)return state;
   state.latch=Object.freeze(state.latch);
-  const owned=Object.freeze(state);mode40Maps.add(owned);return owned;
+  const owned=Object.freeze(state);(state.mode===12?mode12Maps:mode40Maps).add(owned);return owned;
 }
 
 export function stockMapSelectEntrance(elapsed){
@@ -25,6 +27,12 @@ export function stockMapSelectEntrance(elapsed){
   return t*t*((back+1)*t+back)+1;
 }
 
+export const validStockTeam=team=>Array.isArray(team)&&team.length===3&&new Set(team).size===3&&team.every(id=>typeof id==="string"&&id&&!id.startsWith("random"));
+export const freezeStockTeamPair=teams=>{
+ if(!Array.isArray(teams)||teams.length!==2||!teams.every(validStockTeam))throw TypeError("Both original teams require three distinct members");
+ return Object.freeze(teams.map(team=>Object.freeze([...team])));
+};
+
 const pair=(values,label)=>{
   if(!Array.isArray(values)||values.length!==2||values.some(id=>typeof id!=="string"||!id))
     throw new TypeError(`Both mode21 ${label} must have been selected`);
@@ -32,16 +40,16 @@ const pair=(values,label)=>{
 };
 
 export function createStockMapSelect(maps,{now=0,latches=[],fighters,assists,mode=21,initialMapId="random"}={}){
-  if(![21,22,40].includes(mode))throw new TypeError("Unsupported original map selection mode");
+  if(![12,21,22,40].includes(mode))throw new TypeError("Unsupported original map selection mode");
   if(!Array.isArray(maps)||maps.length!==menuIds.length||
     !menuIds.every((id,i)=>maps[i]?.id===id&&Boolean(maps[i].random)===(i===0))){
     throw new TypeError("Original mode21 map order required");
   }
   const index=menuIds.indexOf(initialMapId);
   if(index===-1)throw new TypeError("Unknown initial map");
-  const resolved=mode===40?Object.freeze(maps.map(map=>Object.freeze({...map}))):maps;
+  const resolved=[12,40].includes(mode)?Object.freeze(maps.map(map=>Object.freeze({...map}))):maps;
   return finish({maps:resolved,mode,entered:now,phase:"enter",index,mapId:maps[index].id,selected:null,events:[],
-    fighters:pair(fighters,"fighters"),assists:pair(assists,"assists"),
+    fighters:mode===12?freezeStockTeamPair(fighters):pair(fighters,"fighters"),assists:pair(assists,"assists"),
     latch:Object.fromEntries(actions.map(k=>[k,latches[0]?.[k]===true])),
   });
 }
@@ -71,11 +79,12 @@ function confirm(state,events,via,random,admitChoice){
   const confirmed=Object.freeze({type:"map-confirm",via,soundId:224,mapId:choice.id,previewId:state.mapId,
     fighters:state.fighters,assists:state.assists,randomDraws,...(state.mode!==21?{mode:state.mode}:{})});
   if(state.mode===40)mode40Confirmations.add(confirmed);
+  if(state.mode===12)mode12Confirmations.add(confirmed);
   events.push(confirmed);
 }
 
 export function updateStockMapSelect(previous,{now,animation=false,inputs=[],pointer,random=Math.random,admitChoice}={}){
-  if(previous.mode===40&&!mode40Maps.has(previous))throw new TypeError("Expected owned Mode40 map selector");
+  if(previous.mode===12&&!mode12Maps.has(previous)||previous.mode===40&&!mode40Maps.has(previous))throw new TypeError("Expected owned original map selector");
   const state={...previous,latch:{...previous.latch}},events=[];
   if(state.phase==="enter"&&now-state.entered>=entranceMs){
     state.phase="map";

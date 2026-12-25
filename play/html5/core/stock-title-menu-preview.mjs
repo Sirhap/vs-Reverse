@@ -17,7 +17,7 @@ import {loadStockFightTime,saveStockFightTime} from "./stock-fight-time-pref.mjs
 import {loadStockVolumePrefs,saveStockVolumePrefs} from "./stock-volume-prefs.mjs";
 
 const tapConfirm=new Set(["KeyJ","KeyK","KeyL","KeyU","KeyI","KeyO"]);
-const selectorModes=Object.freeze({cpu:22,people:21,training:40,arcade:20});
+const selectorModes=Object.freeze({"team-cpu":12,cpu:22,people:21,training:40,arcade:20});
 const bound=(x,min,max)=>Math.max(min,Math.min(max,x));
 const back=t=>{if(t>=1)return 1;if(t<=0)return 0;const x=t-1;return 1+x*x*(2.70158*x+1.70158);};
 const out=t=>1-(1-bound(t,0,1))**2;
@@ -31,10 +31,10 @@ function renderedFrame(v){
   return n<48?["enter",n]:["title-hold",(n-48)%120];
 }
 
-export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unlockMode,onMenuNavigation,openCpu,onOpenFailure,touch=false,cold=null,firstRun=true,settingsPack=null,volumePrefs=null,allowArcade=false,allowLocal2P=false,allowTraining=false,allowCpu=true,reentrant=false,initialImage=null,initialMusicStarted=false}){
+export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unlockMode,onMenuNavigation,openCpu,onOpenFailure,touch=false,cold=null,firstRun=true,settingsPack=null,volumePrefs=null,allowArcade=false,allowLocal2P=false,allowTraining=false,allowCpu=true,allowTeam=false,reentrant=false,initialImage=null,initialMusicStarted=false}){
   if(!isVerifiedOriginalStockTitleMenu(pack))throw new TypeError("Original title media required");
   const allowCredits=reentrant&&!!settingsPack;
-  let state=createStockTitleMenu({now:performance.now(),touch,allowArcade,allowCredits,allowSettings:!!settingsPack,allowLocal2P,allowTraining,allowCpu}),raf=null,finished=false,events=[],rows=[],pointer=null;
+  let state=createStockTitleMenu({now:performance.now(),touch,allowArcade,allowCredits,allowSettings:!!settingsPack,allowLocal2P,allowTraining,allowCpu,allowTeam}),raf=null,finished=false,events=[],rows=[],pointer=null;
   let drawn=null,readyFrame=null,requested=null,image=null,paintRequestedAt=-1,hoverAt=state.builtAt;
   const lifecycle=new AbortController(),{signal}=lifecycle;
   const held=new Set();
@@ -73,7 +73,7 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
   function newTitle(now){
     menuScroll={from:touch?150:100,to:touch?150:100,at:now};
     phaseSerial++;image=null;readyFrame=null;drawn=null;requested=null;paintRequestedAt=-1;rows=[];pointer=null;
-    state=createStockTitleMenu({now,touch,allowArcade,allowCredits,allowSettings:!!settingsPack,allowLocal2P,allowTraining,allowCpu});hoverAt=now;
+    state=createStockTitleMenu({now,touch,allowArcade,allowCredits,allowSettings:!!settingsPack,allowLocal2P,allowTraining,allowCpu,allowTeam});hoverAt=now;
     ctx.fillStyle="#000";ctx.fillRect(0,0,800,600);audio.switchMusic("op");
   }
   function leaveCredits(now){credits=null;creditButton=null;newTitle(now);audio.play(224);}
@@ -163,7 +163,7 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
     const r=stepStockFirstLaunch(boot,{now:Math.max(now,boot.lastAt),command});boot=r.state;
     for(const event of r.events){
       events.push(event);
-      if(event.type==="title-built")state=createStockTitleMenu({now:event.at,touch,allowArcade,allowCredits,allowSettings:!!settingsPack,allowLocal2P,allowTraining,allowCpu});
+      if(event.type==="title-built")state=createStockTitleMenu({now:event.at,touch,allowArcade,allowCredits,allowSettings:!!settingsPack,allowLocal2P,allowTraining,allowCpu,allowTeam});
       if(event.soundId)audio.play(event.soundId);
       if(event.type==="notice-closed")button=null;
     }
@@ -222,7 +222,7 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
       if(event.type==="menu-focus"||event.type==="menu-section"||event.type==="menu-confirm")onMenuNavigation?.();
       if(event.type==="menu-focus"){
         hoverAt=s;
-        if(allowCredits){const mainIndex=state.section==="single"?1:event.index;
+        if(allowCredits){const mainIndex=state.section==="team"?0:state.section==="single"?1:event.index;
           menuScroll={from:menuY(s),to:100+(490/7-80)*mainIndex,at:s};}
       }
       if(event.soundId)audio.play(event.soundId);
@@ -286,13 +286,13 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
       if(boot?.phase==="notice"){paintNotice(now);return;}
       if(v.menuAt===null)return;
       const active=STOCK_TITLE_MENU[v.section];
-      const list=STOCK_TITLE_MENU.main.flatMap((row,i)=>[[...row,"main",i],...(row[0]==="single"&&v.section==="single"?
-        STOCK_TITLE_MENU.single.map((child,c)=>[...child,"single",c]):[])]);
-      const scale=touch?1.3:1, baseY=touch?150:100, focusedMain=v.section==="single"?1:(v.focus??0);
+      const list=STOCK_TITLE_MENU.main.flatMap((row,i)=>[[...row,"main",i],...(row[0]===v.section&&v.section!=="main"?
+        STOCK_TITLE_MENU[v.section].map((child,c)=>[...child,v.section,c]):[])]);
+      const scale=touch?1.3:1, baseY=touch?150:100, focusedMain=v.section==="team"?0:v.section==="single"?1:(v.focus??0);
       const groupY=allowCredits?menuY(now):baseY+(490/7-80)*focusedMain;
       let y=0;
       for(const [[key,label,section,index],flat] of list.map((r,i)=>[r,i])){
-        const child=section==="single",focused=section===v.section&&index===v.focus;
+        const child=section!=="main",focused=section===v.section&&index===v.focus;
         const rise=(now-(child?v.sectionAt:v.menuAt)-.04*index*1000)/200;
         const sx=.01+.99*back(bound(rise,0,1));
         const x=470-flat*40*scale, top=groupY+y*scale;
@@ -393,7 +393,7 @@ export function startStockTitleMenuPreview({canvas,ctx,pack,audio,unlockNext,unl
     const row=at(e);
     if(!row||row.key!==before.row?.key)return;
     // Like MenuBtnGroup.toogleChildren, tapping the open parent closes it.
-    if(e.pointerType==="touch"&&state.section==="single"&&row.key==="single"){
+    if(e.pointerType==="touch"&&state.section!=="main"&&row.key===state.section){
       acquire({type:"back"},e);return;
     }
     if(row.section!==state.section)return;
