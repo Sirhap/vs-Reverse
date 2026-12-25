@@ -7,7 +7,7 @@ assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash)
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
  const c=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:"block"}),p=await c.newPage();
- const battleMode=process.env.BVN_TEAM_BATTLE,fullSeries=["series","series-ko"].includes(battleMode),playerCombat=battleMode==="p1-combat",playerLastKo=battleMode==="p1-series-ko-last",playerSecondKo=battleMode==="p1-series-ko-second",playerSeries=playerLastKo||playerSecondKo||battleMode==="p1-series",playerLoss=playerCombat||playerSeries||battleMode==="p1-loss",dualCombat=battleMode==="draw-combat",drawMode=dualCombat||battleMode==="draw",konMode=battleMode==="kon",konMissingCompanion=battleMode==="kon-missing-companion",openChad=["open-chad","open-dual"].includes(battleMode),openSasuke=["open-sasuke","open-dual"].includes(battleMode),openRenji=battleMode==="open-renji",openPlayerSasuke=battleMode==="open-player-sasuke",openSakura=battleMode==="open-cpu-sakura",openLee=battleMode==="open-cpu-lee",openNeji=battleMode==="open-cpu-neji",openIchigoChad=battleMode==="open-ichigo-chad",openPair=openChad||openSasuke||openRenji||openIchigoChad||openPlayerSasuke||openSakura||openLee||openNeji,firstPlayer=openPlayerSasuke?"sasuke":openRenji?"renji":openChad?"chad":"ichigo",firstOpponent=openLee?"lee":openNeji?"neji":openSakura?"sakura":openIchigoChad?"chad":openSasuke?"sasuke":"naruto",playerChad=playerLoss||drawMode||openChad||openPlayerSasuke;
+ const battleMode=process.env.BVN_TEAM_BATTLE,fullSeries=["series","series-ko"].includes(battleMode),playerCombat=battleMode==="p1-combat",playerLastKo=battleMode==="p1-series-ko-last",playerSecondKo=battleMode==="p1-series-ko-second",playerSeries=playerLastKo||playerSecondKo||battleMode==="p1-series",playerLoss=playerCombat||playerSeries||battleMode==="p1-loss",dualCombat=battleMode==="draw-combat",drawMode=dualCombat||battleMode==="draw",konMode=battleMode==="kon",konMissingCompanion=battleMode==="kon-missing-companion",openChad=["open-chad","open-dual"].includes(battleMode),openSasuke=["open-sasuke","open-dual"].includes(battleMode),openRenji=battleMode==="open-renji",openPlayerSasuke=battleMode==="open-player-sasuke",openSakura=battleMode==="open-cpu-sakura",openLee=battleMode==="open-cpu-lee",openNeji=battleMode==="open-cpu-neji",openKakashi=battleMode==="open-cpu-kakashi",openIchigoChad=battleMode==="open-ichigo-chad",openPair=openChad||openSasuke||openRenji||openIchigoChad||openPlayerSasuke||openSakura||openLee||openNeji||openKakashi,firstPlayer=openPlayerSasuke?"sasuke":openRenji?"renji":openChad?"chad":"ichigo",firstOpponent=openKakashi?"kakashi":openLee?"lee":openNeji?"neji":openSakura?"sakura":openIchigoChad?"chad":openSasuke?"sasuke":"naruto",playerChad=playerLoss||drawMode||openChad||openPlayerSasuke;
  if(battleMode)await c.addInitScript(()=>{localStorage.setItem("bvn33-native-fight-time","30");localStorage.setItem("bvn33-native-fighter-life","0.5");});
  const errors=[],external=[];let blocked=0;const missing=process.env.BVN_TEAM_MISSING;p.on("pageerror",e=>errors.push(e.message));p.on("console",m=>{if(m.text().startsWith("Mode12"))console.error(m.text());});
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
@@ -45,18 +45,18 @@ try{
  await tap(...(playerChad?[275,217]:[110,125]));if(playerChad)await tap(275,217);w=await wait(w=>picks(w,0,2)&&w.s.inputReady,"P1 second");assert.equal(w.s.seats[0].slot,playerChad?14:2);
  await tap(180,125);if(playerChad)await tap(180,125);w=await wait(w=>picks(w,0,3)&&w.s.inputReady&&!w.s.seats[1].hidden,"P1 third");
  assert.deepEqual(w.s.seats[0].teamPicks,[firstP1Id,playerChad?"chad":"rukia","renji"]);
- const firstP2=openLee?[689,267]:openNeji?[620,267]:openSakura?[690,125]:fullSeries||openIchigoChad?[275,217]:[40,125];
+ const firstP2=openKakashi?[757,267]:openLee?[689,267]:openNeji?[620,267]:openSakura?[690,125]:fullSeries||openIchigoChad?[275,217]:[40,125];
  await tap(...firstP2);await tap(...firstP2);w=await wait(w=>picks(w,1,1)&&w.s.inputReady,"P2 first");
  await tap(620,125);await tap(620,125);w=await wait(w=>picks(w,1,2)&&w.s.inputReady,"P2 second");
  await tap(750,125);await tap(750,125);w=await wait(w=>w.s?.stage==="assist"&&w.s.inputReady,"assist");
- assert.deepEqual(w.s.fighterChoices,[[firstP1Id,playerChad?"chad":"rukia","renji"],[openLee?"lee":openNeji?"neji":openSakura?"sakura":fullSeries||openIchigoChad?"chad":"ichigo","sasuke","naruto"]]);
+ assert.deepEqual(w.s.fighterChoices,[[firstP1Id,playerChad?"chad":"rukia","renji"],[openKakashi?"kakashi":openLee?"lee":openNeji?"neji":openSakura?"sakura":fullSeries||openIchigoChad?"chad":"ichigo","sasuke","naruto"]]);
  await tap(40,125);await wait(w=>w.s.seats[0].frame===13&&!w.s.seats[1].hidden,"P1 assist");await tap(750,125);
  w=await wait(w=>w.s?.stage==="map"&&w.s.inputReady,"map");assert.deepEqual(w.s.assists,["kon","garra"]);
  await mid(w.s.mapPaint.hitZones.right);w=await wait(w=>w.s.mapId==="xianshi","city");await p.clock.runFor(400);await mid(w.s.mapPaint.hitZones.center);
  w=await wait(w=>w.s?.teamPlan,"selection boundary");const plan=w.s.teamPlan;
- if((openPlayerSasuke||openSakura)&&missing){
+ if((openPlayerSasuke||openSakura||openKakashi)&&missing){
    w=await wait(w=>w.s?.teamLoading?.phase==="failed"&&w.notice.includes("加载失败"),"missing signed first fighter source");
-   const load=w.s.teamLoading;assert(blocked>0&&load.completed===(openSakura?3:0)&&load.error.job.id===(openSakura?"sakura":"sasuke")&&load.error.job.seat===(openSakura?2:1));
+   const load=w.s.teamLoading;assert(blocked>0&&load.completed===(openPlayerSasuke?0:3)&&load.error.job.id===(openKakashi?"kakashi":openSakura?"sakura":"sasuke")&&load.error.job.seat===(openPlayerSasuke?1:2));
    assert(!load.resourcesReady&&!w.s.teamReadyReceipt&&!w.battle);
    assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
    await p.getByRole("button",{name:"返回标题"}).click();await wait(w=>w.t?.generation>generation&&w.t.titleInput,"return title");
@@ -83,14 +83,14 @@ try{
    const pulse=async(code,ms)=>{await p.keyboard.down(code);await p.clock.runFor(ms);await p.keyboard.up(code);await p.clock.runFor(25);};
    if(openPair){
      const ids=[b.p1.id,b.p2.id],opens=b.events.filter(e=>e.type==="team-intro-idle");
-     assert.deepEqual(opens.map(e=>[e.seat,e.id,e.sourceFrame]),[[1,ids[0],openPlayerSasuke?950:openRenji?1186:openChad?968:922],[2,ids[1],openLee||openNeji?1139:openSakura?1078:openIchigoChad?968:openSasuke?950:1179]]);
+     assert.deepEqual(opens.map(e=>[e.seat,e.id,e.sourceFrame]),[[1,ids[0],openPlayerSasuke?950:openRenji?1186:openChad?968:922],[2,ids[1],openKakashi?1310:openLee||openNeji?1139:openSakura?1078:openIchigoChad?968:openSasuke?950:1179]]);
      assert.equal(b.kon,null);const assistControl=p.locator('#local-duel-controls [data-key="KeyO"]');assert.equal(await assistControl.count(),1);assert.equal(await assistControl.isVisible(),false);
      assert.equal(b.p1.qi,0);assert.equal(b.p2.qi,0);assert.equal(b.clock.displayTime,30);
      const hits=[];
      for(let i=0;i<220&&b.phase==="active";i++){
        const delta=b.p2.x-b.p1.x,playerHit=hits.some(r=>r.contact.attacker==="p1"),cpuHit=hits.some(r=>r.contact.attacker==="p2");
        if(playerHit&&cpuHit&&(!(openChad||openRenji||openPlayerSasuke)||b.cpu.bodyPushCount>0))break;
-       const enemyAttack=["attack","candidate-j"].includes(b.p2.active),late=ids[1]==="naruto"?137:ids[1]==="sasuke"?175:ids[1]==="sakura"?170:ids[1]==="lee"?160:ids[1]==="neji"?133:173;
+       const enemyAttack=["attack","candidate-j"].includes(b.p2.active),late=ids[1]==="naruto"?137:ids[1]==="sasuke"?175:ids[1]==="sakura"?170:ids[1]==="lee"?160:ids[1]==="neji"?133:ids[1]==="kakashi"?153:173;
        if(b.p1.active!=="move")await p.clock.runFor(33);
        else if((openChad||openRenji||openPlayerSasuke)&&!b.cpu.bodyPushCount)await pulse(delta>0?"KeyD":"KeyA",Math.min(180,Math.max(50,(Math.abs(delta)-12)*3)));
        else if(Math.abs(delta)>60)await pulse(delta>0?"KeyD":"KeyA",Math.min(180,Math.max(50,(Math.abs(delta)-46)*3)));
@@ -103,7 +103,7 @@ try{
      }
      assert(b.phase==="active"&&b.clock.displayTime<30);
      assert(hits.some(r=>r.contact.attacker==="p1"&&(openPlayerSasuke?[167,168,169]:openRenji?[135,136]:openChad?[165,166]:[131,132]).includes(r.contact.sourceFrame)&&r.contact.hpBefore-r.contact.hpAfter===(openChad||openRenji||openPlayerSasuke?20:40)));
-     assert(hits.some(r=>r.contact.attacker==="p2"&&(openLee?[150,151]:openNeji?[124,125]:openSakura?[162,163]:openIchigoChad?[165,166]:openSasuke?[167,168,169]:[132,133]).includes(r.contact.sourceFrame)&&r.contact.hpBefore-r.contact.hpAfter===(openSakura?30:20)));
+     assert(hits.some(r=>r.contact.attacker==="p2"&&(openKakashi?[143,144]:openLee?[150,151]:openNeji?[124,125]:openSakura?[162,163]:openIchigoChad?[165,166]:openSasuke?[167,168,169]:[132,133]).includes(r.contact.sourceFrame)&&r.contact.hpBefore-r.contact.hpAfter===(openSakura||openKakashi?30:20)));
      assert(b.cpuSamples.some(s=>s.id===ids[1]&&s.sourceLevel===6&&s.draws.length>=12));
      if(openChad||openRenji||openPlayerSasuke)assert(b.cpu.bodyPushCount>0&&b.cpu.lastBodyPush.actors.join()===ids.join());
      const audio=await p.evaluate(()=>window.teamSelectionMedia.samples);
@@ -112,7 +112,8 @@ try{
      if(openChad)assert([23040,8064,13824].every(n=>audio.includes(n)));
      if(openIchigoChad)assert([23040,8064].every(n=>audio.includes(n)));
      if(openRenji)assert([8064,18432].every(n=>audio.includes(n)));
-     if(openSakura){assert([8064,16128].every(n=>audio.includes(n)));assert(hits.some(r=>r.contact.attacker==="p2"&&r.contact.hitType===2&&Math.abs(r.contact.hurtVelocity.x)===3));}
+     if(openSakura||openKakashi){assert([8064,16128].every(n=>audio.includes(n)));assert(hits.some(r=>r.contact.attacker==="p2"&&r.contact.hitType===2&&Math.abs(r.contact.hurtVelocity.x)===3));}
+     if(openKakashi)assert(b.cpu.contacts>=1);
      if(openLee||openNeji){assert(b.cpu.contacts>=1);assert(audio.includes(8064)&&audio.includes(openLee?2048:3304));assert(hits.some(r=>r.contact.attacker==="p2"&&r.contact.hitType===2&&Math.abs(r.contact.hurtVelocity.x)===(openLee?3:2)));
        if(openNeji){const at=audio.indexOf(3304);assert.equal(audio[at+1],8064);}}
      const evidence={opening:opens,actors:ids,contacts:hits.map(r=>[r.contact.attacker,r.contact.sourceFrame,r.contact.hpBefore,r.contact.hpAfter]),clock:b.clock,painted:b.painted,cpu:b.cpu,p1:b.p1,p2:b.p2,sourceAudio:audio.filter(n=>[23040,11520,8064,13824,18432,16128,2048,3304].includes(n))};
