@@ -7,7 +7,7 @@ import {readArcadeCandidateNeutralGrant,readArcadeBleachFirstNeutralGrant} from 
 import {traceStockLevel6Neutral} from "./stock-level6-neutral.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {intersectStockBodies} from "./stock-body-push.mjs";
-const f=Object.freeze,idle=f({left:false,right:false,attack:false}),roles=f(["sasuke","chad"]);
+const f=Object.freeze,idle=f({left:false,right:false,attack:false}),roles=f(["sasuke","chad","sakura"]);
 const keys=f(["attack","skill1","skill2","zhao1","zhao2","zhao3"]);
 const grant=(id,key)=>readArcadeCandidateNeutralGrant(id,key)??readArcadeBleachFirstNeutralGrant(id,key);
 const place=(rect,a)=>rect&&({x:(a.renderX??a.x)+(a.facing===1?rect.x:-rect.x-rect.width),y:(a.renderY??a.y)+rect.y,width:rect.width,height:rect.height});

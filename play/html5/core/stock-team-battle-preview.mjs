@@ -147,6 +147,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
       const scope=playerCandidate&&second?"双候选原普通J已接入；双方未接入的致死、援助、其它技能与高气仍是边界。":
         playerCandidate?.id==="sasuke"?"原佐助普通J及鸣人反向普通J已接入；双方致死、该阵容援助及其它技能仍是边界。":
         playerCandidate?"原玩家候选普通J及鸣人反向致死已接入；玩家候选胜者、该阵容援助与其它技能仍是边界。":
+        second&&entry?.id==="sakura"?"原春野樱及一护普通J已接入；双方致死、该阵容援助与高气技能仍是边界。":
         second?"原普通J及玩家致死候选已接入；候选反向致死、该阵容援助与高气技能仍是边界。":
         "原双方普通J、玩家魂援助已接入；其它技能与电脑援助仍是边界。";
       onNotice?.(playable?"小队对电脑第"+state.battle.clock.snapshot().round+"回合："+scope:
@@ -270,7 +271,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
       }
       if(second&&next.tick>before.tick){
         const media=candidateJAudio(member(2).pack.candidate??member(2).pack.stageTwo);
-        if(media&&next.animation&&next.p2.frame!==before.p2.frame)for(const cue of media.cues(next.p2.id==="sasuke"?next.p2.candidateJ?.soundId:next.p2.frame))audio.play(media.buffers[cue]);
+        if(media&&next.animation&&next.p2.frame!==before.p2.frame)for(const cue of media.cues(next.p2.id==="sasuke"?next.p2.candidateJ?.soundId:next.p2.id==="sakura"?next.p2.candidateJ?.cue:next.p2.frame))audio.play(media.buffers[cue]);
         if(media&&next.animation&&media.move)for(const cue of media.move(next.p2)??[])audio.play(media.buffers[cue]);
         if(next.p2.id==="sasuke"&&next.contacts.some(c=>c.target==="p2"&&c.kind!=="ko"))audio.play(member(2).pack.candidate?.actor.voice("hurt"));
       }
