@@ -58,7 +58,7 @@ export function resolveStockVillageBodyPush(a,b,options,entry){
   return push(a,b,options,b);
 }
 export function resolveStockForestBodyPush(a,b,options,entry){
-  if(!isOriginalArcadeSecondFighter(entry,b?.fighterId)||a?.fighterId!=="ichigo"||b.actorSymbol!==({kenpachi:503,ichigo_wanjie:1168,byakuya:640,mayuri:474,byakuya_wanjie:1054,aizen:638,ikkaku:437,toushirou:612,toushirou_wanjie:894,renji:696,ichigo_zero:270,chad:541,uryuu:387,madara:906,konan:561,pain:622,orochimaru:559,kakashi:642,lee:472,neji:539,temari:505,killerbee:759,gaara:500,karin:425,sasuke_xz:602,juggo:505,itachi:566,naruto_xianren:539,jiraiya:371})[entry.id]||
+  if(!isOriginalArcadeSecondFighter(entry,b?.fighterId)||a?.fighterId!=="ichigo"||b.actorSymbol!==({kenpachi:503,ichigo_wanjie:1168,byakuya:640,mayuri:474,ulquiorra:373,byakuya_wanjie:1054,aizen:638,ikkaku:437,toushirou:612,toushirou_wanjie:894,renji:696,ichigo_zero:270,chad:541,uryuu:387,madara:906,konan:561,pain:622,orochimaru:559,kakashi:642,lee:472,neji:539,temari:505,killerbee:759,gaara:500,karin:425,sasuke_xz:602,juggo:505,itachi:566,naruto_xianren:539,jiraiya:371})[entry.id]||
      a.heavy!==3||b.heavy!==(entry.id==="toushirou"?2:entry.id==="toushirou_wanjie"?4:entry.id==="uryuu"?2:entry.id==="konan"?1:entry.id==="killerbee"||entry.id==="juggo"||entry.id==="chad"||entry.id==="kenpachi"?5:entry.id==="gaara"||entry.id==="itachi"||entry.id==="jiraiya"||entry.id==="madara"?4:3))return null;
   return push(a,b,options,b);
 }

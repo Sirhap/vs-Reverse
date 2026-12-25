@@ -18,6 +18,7 @@ export const STOCK_WALK_PROFILES = Object.freeze({
   ichigo_zero:Object.freeze({speed:7,sprite:270,walkStart:10,loopFrame:26,footstepFrames:Object.freeze([12,20])}),
   madara:Object.freeze({speed:14,sprite:906,walkStart:10,loopFrame:17,footstepFrames:Object.freeze([11,14])}),
   byakuya_wanjie:Object.freeze({speed:13,sprite:1054,walkStart:10,loopFrame:17,footstepFrames:Object.freeze([])}),
+  ulquiorra:Object.freeze({speed:12,sprite:373,walkStart:10,loopFrame:17,stopFrame:16,footstepFrames:Object.freeze([])}),
   mayuri:Object.freeze({speed:6,sprite:474,walkStart:10,loopFrame:27,footstepFrames:Object.freeze([14,22])}),
   byakuya:Object.freeze({speed:10,sprite:640,walkStart:10,loopFrame:27,footstepFrames:Object.freeze([12,21])}),
   kenpachi:Object.freeze({speed:10,sprite:503,walkStart:10,loopFrame:19,footstepFrames:Object.freeze([12,16])}),
@@ -120,7 +121,7 @@ export function stepStockWalk(actor, {
     if (pose === "walk") {
       const next = frame + 1;
       // Loop frame script invokes FighterMcCtrler.loop("走") synchronously.
-      frame = next === spec.loopFrame ? spec.walkStart : next;
+      frame = spec.stopFrame===undefined?(next === spec.loopFrame ? spec.walkStart : next):Math.min(spec.stopFrame,next);
       if (spec.footstepFrames.includes(frame)) footstepFrame = frame;
     } else if (++idleFacingTicks > 5) {
       // FighterCtrler.setDirectToTarget: equal coordinates face left.
