@@ -3,13 +3,13 @@
 // Arcade Level1 mission or a substituted fighter. Only neutral same-floor
 // ordinary J/pursuit is admitted; high-Qi/other skills report boundaries.
 import {isTrainingCandidateEntry} from "./stock-training-candidate-lane.mjs";
-import {readArcadeCandidateNeutralGrant,readArcadeBleachFirstNeutralGrant,readArcadeBleachSecondNeutralGrant,readArcadeForestNeutralGrant,readArcadeRooftopNeutralGrant,readArcadeWaterfallNeutralGrant,readArcadeUchihaNeutralGrant,readArcadeHotSpringsNeutralGrant,readArcadeFiveKageNeutralGrant,readArcadeMadaraNeutralGrant} from "./stock-arcade-candidate-ai.mjs";
+import {readArcadeCandidateNeutralGrant,readArcadeBleachFirstNeutralGrant,readArcadeBleachSecondNeutralGrant,readArcadeBleachThirdNeutralGrant,readArcadeForestNeutralGrant,readArcadeRooftopNeutralGrant,readArcadeWaterfallNeutralGrant,readArcadeUchihaNeutralGrant,readArcadeHotSpringsNeutralGrant,readArcadeFiveKageNeutralGrant,readArcadeMadaraNeutralGrant} from "./stock-arcade-candidate-ai.mjs";
 import {traceStockLevel6Neutral} from "./stock-level6-neutral.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {intersectStockBodies} from "./stock-body-push.mjs";
-const f=Object.freeze,idle=f({left:false,right:false,attack:false}),roles=f(["sasuke","chad","sakura","lee","neji","kakashi","renji","ichigo_zero","gaara","temari","killerbee","sasuke_xz","karin","juggo","itachi","naruto_xianren","jiraiya","orochimaru","pain","konan","madara"]);
+const f=Object.freeze,idle=f({left:false,right:false,attack:false}),roles=f(["sasuke","chad","sakura","lee","neji","kakashi","renji","ichigo_zero","gaara","temari","killerbee","sasuke_xz","karin","juggo","itachi","naruto_xianren","jiraiya","orochimaru","pain","konan","madara","ichigo_wanjie","byakuya"]);
 const keys=f(["attack","skill1","skill2","zhao1","zhao2","zhao3"]);
-const grant=(id,key)=>readArcadeCandidateNeutralGrant(id,key)??readArcadeBleachFirstNeutralGrant(id,key)??readArcadeBleachSecondNeutralGrant(id,key)??readArcadeForestNeutralGrant(id,key)??readArcadeRooftopNeutralGrant(id,key)??readArcadeWaterfallNeutralGrant(id,key)??readArcadeUchihaNeutralGrant(id,key)??readArcadeHotSpringsNeutralGrant(id,key)??readArcadeFiveKageNeutralGrant(id,key)??readArcadeMadaraNeutralGrant(id,key);
+const grant=(id,key)=>readArcadeCandidateNeutralGrant(id,key)??readArcadeBleachFirstNeutralGrant(id,key)??readArcadeBleachSecondNeutralGrant(id,key)??readArcadeBleachThirdNeutralGrant(id,key)??readArcadeForestNeutralGrant(id,key)??readArcadeRooftopNeutralGrant(id,key)??readArcadeWaterfallNeutralGrant(id,key)??readArcadeUchihaNeutralGrant(id,key)??readArcadeHotSpringsNeutralGrant(id,key)??readArcadeFiveKageNeutralGrant(id,key)??readArcadeMadaraNeutralGrant(id,key);
 const place=(rect,a)=>rect&&({x:(a.renderX??a.x)+(a.facing===1?rect.x:-rect.x-rect.width),y:(a.renderY??a.y)+rect.y,width:rect.width,height:rect.height});
 const ready=a=>a?.alive===true&&a.actionState===0&&!a.inAir&&a.grounded===true&&["idle","walk"].includes(a.pose)&&(a.hitGap??0)===0&&
   Number.isFinite(a.x)&&Number.isFinite(a.renderX)&&a.cachedBodyFrame===a.frame&&a.y===570;
