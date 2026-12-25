@@ -18,6 +18,7 @@ import {loadOriginalItachiDash,isOriginalItachiDash} from "./original-stock-itac
 import {loadOriginalJiraiyaDash,isOriginalJiraiyaDash} from "./original-stock-jiraiya.mjs";
 import {loadOriginalKonanDash,isOriginalKonanDash} from "./original-stock-konan.mjs";
 import {loadOriginalKarinDash} from "./original-stock-karin.mjs";
+import {loadOriginalUlquiorraDash,isOriginalUlquiorraDash} from "./original-stock-ulquiorra.mjs";
 import {loadOriginalGroundDashClip} from "./stock-ground-dash-fx.mjs";
 const pins={
  uryuu:"fa33dae3543025960289e6d96e5251903a8aefccf16c2a6a78ce149119593438",
@@ -35,6 +36,17 @@ const pins={
 export const isOriginalArcadeCandidateDash=(s,id)=>owned.has(s)&&(id===undefined||s.id===id);
 export async function loadOriginalArcadeCandidateDash({id,signal}={}){
  if(signal?.aborted)return null;
+ if(id==="ulquiorra"){
+  const [actor,clip]=await Promise.all([loadOriginalUlquiorraDash({signal}),loadOriginalGroundDashClip({signal})]);
+  if(!isOriginalUlquiorraDash(actor)||!clip||signal?.aborted){actor?.dispose();clip?.dispose();return null;}
+  // Original #373: F24 launch at 4×12 and shadow(200,200,0).
+  const pack=Object.freeze({id,first:23,launch:24,brake:29,idle:32,rawSpeed:48,offset:Object.freeze([200,200,0]),audio:clip.audio[18],
+   dust:age=>owned.has(pack)&&clip.read(age),body:({frame,x,y,facing})=>actor.bodyArea(frame,x,y,facing),
+   draw:(ctx,{frame,x,y,facing},shadow=false)=>frame>=23&&frame<32&&actor.draw(ctx,frame,x,y,facing,frame>=30?frame-29:0,shadow),
+   dispose(){if(owned.delete(pack)){actor.dispose();clip.dispose();}}});
+  owned.add(pack);return pack;
+ }
+
  if(id==="mayuri"){
   const [actor,clip]=await Promise.all([loadOriginalMayuriDash({signal}),loadOriginalGroundDashClip({signal})]);
   if(!isOriginalMayuriDash(actor)||!clip||signal?.aborted){actor?.dispose();clip?.dispose();return null;}
