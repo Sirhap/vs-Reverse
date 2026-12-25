@@ -79,7 +79,8 @@ export function createLocalKoRuntime({fx,cardArt,audio,candidateEntry=null,playC
     begin(state,world){
 
       if(ui||!state.ko||state.phase!=="ko-result")return;
-      if(state.ko.candidateEntry&&(!isRoundCandidate(candidateEntry,state.p2?.id)||state.ko.candidateEntry!==candidateEntry||
+      const candidateSeat=state.mode===12&&state.ko.teamCandidateSeat===1?1:2;
+      if(state.ko.candidateEntry&&(!isRoundCandidate(candidateEntry,state[candidateSeat===1?"p1":"p2"]?.id)||state.ko.candidateEntry!==candidateEntry||
           state.ko.forestStage&&state.stage!==state.ko.forestStage||typeof playCandidateBuffer!=="function"||state.ko.mission!==state.arcadeMission))return;
       zhao=ownsNarutoZhao3Death(state.ko);
       if(zhao){

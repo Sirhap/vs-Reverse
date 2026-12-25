@@ -1,4 +1,4 @@
-import {beginStockTeamCandidateGroundKo} from "../core/stock-normal-j-ko.mjs";
+import {beginStockTeamPlayerCandidateGroundKo,beginStockTeamCandidateGroundKo} from "../core/stock-normal-j-ko.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {createStockTeamRosterProjection,projectStockTeamRoundTransition as project} from "../core/stock-team-round-rules.mjs";
@@ -63,4 +63,10 @@ test("A copied roster cannot admit a player-side Chad world or reversed seating"
  const member={id:"chad",seat:1,cacheKey:"p1_chad",pack:{stageTwo:{id:"chad"}}},opponent={id:"naruto",seat:2,cacheKey:"p2_naruto",pack:{}};
  assert.equal(createStockTeamPlayerCandidate({resources:{mode:12,receipt:{completed:10},teams:[[member],[opponent]]},member,opponent,p1Identity:Symbol(),p2Identity:Symbol()}),null);
  assert.equal(createStockTeamPlayerCandidate({member:opponent,opponent:member}),null);
+});
+
+test("Reverse candidate KO cannot arise from a forged team member or lethal damage numbers",()=>{
+ const member={id:"renji",seat:1,cacheKey:"p1_renji"},opponent={id:"naruto",seat:2,cacheKey:"p2_naruto"};
+ assert.equal(beginStockTeamPlayerCandidateGroundKo({resources:{mode:12,receipt:{completed:10},teams:[[member],[opponent]]},
+   member,opponent,entry:{id:"renji"},attacker:{id:"naruto",slot:"p2",alive:true},victim:{id:"renji",slot:"p1",hp:20,alive:true},hit:{kind:"ko",hpBefore:20,hpAfter:0}}),null);
 });

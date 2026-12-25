@@ -208,7 +208,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
         second=Boolean(member(2).pack.candidate??member(2).pack.stageTwo);
         lastDeathKey=null;koRuntime.reset();card=null;koVisual=null;winnerPose=null;sourceOutcome=null;camera=null;settlementPhase=null;
         const candidate=member(swapSeat).pack.candidate??member(swapSeat).pack.stageTwo;
-        koRuntime=createLocalKoRuntime({fx:assets.koEffects,cardArt:assets.ko,audio:koSound,candidateEntry:second?candidate:null,playCandidateBuffer:buffer=>audio.play(buffer)});
+        koRuntime=createLocalKoRuntime({fx:assets.koEffects,cardArt:assets.ko,audio:koSound,candidateEntry:playerCandidate??(second?candidate:null),playCandidateBuffer:buffer=>audio.play(buffer)});
         hudPaint=createLocalDuelHud(assets.hud,playerCandidate?{playerCandidate,playerId:playerCandidate.id}:{candidate});
         intro=introFlow.createStockFirstRoundIntroController({candidate,teamIntroSeat:swapSeat,round:state.battle.clock.snapshot().round});
         if(swapSeat===1)camera=applyStockSettlementCameraCue(createStockSettlementCamera(state.battle.camera),{type:"camera-focus-winner",seat:1});
@@ -249,7 +249,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
         const media=candidateJAudio(playerCandidate);
         if(media&&next.animation&&next.p1.frame!==before.p1.frame)for(const cue of media.cues(next.p1.frame))audio.play(media.buffers[cue]);
         if(media&&next.animation&&media.move)for(const cue of media.move(next.p1)??[])audio.play(media.buffers[cue]);
-        if(media?.hurtId&&next.contacts.some(c=>c.target==="p1"))audio.play(media.buffers[media.hurtId]);
+        if(media?.hurtId&&next.contacts.some(c=>c.target==="p1"&&c.kind!=="ko"))audio.play(media.buffers[media.hurtId]);
       }
       jFx.forEach((fx,i)=>fx.advance({animation:w.animation,swing:next.tick>before.tick&&Boolean(i?(!second&&next.p2.attackEvent):!playerCandidate&&next.p1.attackEvent),
         contact:next.contacts.find(c=>c.kind!=="ko"&&c.attacker===(i?"p2":"p1")&&(i||!playerCandidate||playerCandidate.id==="renji"))}));
@@ -276,6 +276,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
         if(winnerPose?.seat===i+1)ok=drawCell(g,assets.winner.images[a.id],winnerArt.findOriginalWinnerActorRow(assets.winner,a.id,winnerPose.frame,winnerPose.child),a);
         else if(live?.seat===i+1)ok=drawCell(g,assets.intro.images[a.id],introArt.findOriginalIntroActorRow(assets.intro,a.id,live.frame),a);
         else if(swapIntro&&swapIntro.seat===i+1)ok=swapIntro.entry.draw(g,{...a,frame:swapIntro.frame,child:0});
+        else if(playerCandidate&&i===0&&a.pose==="ko-hurt")ok=drawTrainingCandidateActor(playerCandidate,g,a);
         else if(second&&i===1&&a.pose==="ko-hurt")ok=drawTrainingCandidateActor(member(2).pack.candidate??member(2).pack.stageTwo,g,a);
         else if(a.pose==="ko-hurt"&&["bounce","down","dead"].includes(a.phase))ok=drawCell(g,assets.ko.images[a.id],assets.ko.actor[a.id].find(r=>r.frame===a.frame),a);
         else if(second&&i===1)ok=drawTrainingCandidateActor(member(2).pack.candidate??member(2).pack.stageTwo,g,a);

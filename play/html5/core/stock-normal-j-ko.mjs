@@ -1,3 +1,4 @@
+import {claimStockTeamPlayerCandidateContact} from "./stock-team-player-candidate.mjs";
 import {claimStockTeamCandidateContact} from "./stock-training-candidate-lane.mjs";
 import {isArcadeNarutoDownShot,isNarutoDownShotActive} from "./stock-arcade-naruto-down-u.mjs";
 import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
@@ -32,6 +33,7 @@ const fighters = Object.freeze({
 // The outer F2 actors are independent; numbers refer to their own SWF namespace.
 const candidateFighters = Object.freeze({
   uryuu:profile({actorSymbol:387,heavy:2,hurt:985,hurtShape:Object.freeze([368,368,370,370,370,370,370,370]),bounce:1013,bounceShape:372,down:1022,downShape:376,deathVoiceId:2,win:{first:1149,stop:1176}}),
+  renji:profile({actorSymbol:696,heavy:3,hurt:1035,hurtShape:Object.freeze([603,603,605,605,607,607,607,607]),bounce:1063,bounceShape:622,down:1072,downShape:624,deathVoiceId:1,win:{}}),
   chad:profile({actorSymbol:541,heavy:5,hurt:859,hurtShape:Object.freeze([468,468,470,470,472,472,472,472]),bounce:887,bounceShape:485,down:896,downShape:487,deathVoiceId:1,win:{first:1021,stop:1140}}),
   ichigo_zero:profile({actorSymbol:270,heavy:3,hurt:604,hurtShape:Object.freeze([207,207,211,211,213,213,213,213]),bounce:632,bounceShape:228,down:641,downShape:230,deathVoiceId:3,win:{first:767,stop:789}}),
   madara:profile({actorSymbol:906,heavy:4,hurt:935,hurtShape:Object.freeze([762,762,764,764,766,766,764,764]),bounce:963,bounceShape:775,down:972,downShape:777,deathVoiceId:3,win:{first:1114,stop:1148}}),
@@ -161,6 +163,23 @@ export function beginStockTeamCandidateGroundKo({resources,member,entry,attacker
     !claimStockTeamCandidateContact(hit,resources,entry,attacker,victim))return null;
  return makeGroundDeath(12,{fighterId:"ichigo",seat:1},{fighterId:entry.id,seat:2},hit.hitVO,hit.hurtVelocity,candidateFighters[entry.id],
    {teamReadyReceipt:resources.receipt,teamMemberKey:member.cacheKey,candidateEntry:entry});
+}
+
+// Mode12 reverse candidate death: the source Naruto ordinary marker was
+// sampled against the actual signed P1 member's body, not an Arcade mission.
+export function beginStockTeamPlayerCandidateGroundKo({resources,member,opponent,entry,attacker,victim,hit}={}){
+ if(!ownsStockTeamReadyReceipt(resources,resources?.receipt)||!resources.teams[0].includes(member)||!resources.teams[1].includes(opponent)||
+    !["chad","renji"].includes(entry?.id)||member.pack.stageTwo!==entry||!isForestRoundCandidate(entry,member.id)||
+    member.cacheKey!==victim?.teamActorKey||opponent.cacheKey!==attacker?.teamActorKey||opponent.id!=="naruto"||
+    attacker.id!=="naruto"||victim.id!==entry.id||attacker.slot!=="p2"||victim.slot!=="p1"||
+    attacker.alive!==true||victim.alive!==true||![attacker,victim].every(a=>a.grounded===true&&!a.inAir&&a.y===570&&Number.isFinite(a.x)&&a.cachedBodyFrame===a.frame)||
+    attacker.actionState!==10||attacker.actionLabel!=="砍1"||![132,133].includes(attacker.frame)||hit?.kind!=="ko"||
+    hit.attacker!=="p2"||hit.target!=="p1"||hit.sourceFrame!==attacker.frame||hit.hpBefore!==victim.hp||victim.hp<=0||
+    hit.hpAfter!==0||hit.rawDamage!==20||victim.hp>20||!sourceHitKeys.every(key=>hit.hitVO?.[key]===attacks.naruto[0][key])||
+    hit.hurtVelocity?.x!==hit.hitVO.hitx*attacker.facing||hit.hurtVelocity?.y!==0||
+    !claimStockTeamPlayerCandidateContact(hit,resources,member,opponent,entry,attacker,victim))return null;
+ return makeGroundDeath(12,{fighterId:"naruto",seat:2},{fighterId:entry.id,seat:1},hit.hitVO,hit.hurtVelocity,candidateFighters[entry.id],
+    {teamReadyReceipt:resources.receipt,teamMemberKey:member.cacheKey,teamCandidateSeat:1,candidateEntry:entry});
 }
 
 // Candidate admissions are issued ONLY by the matching signed strike; passing a JS hitVO

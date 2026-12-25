@@ -7,7 +7,7 @@ assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash)
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
  const c=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:"block"}),p=await c.newPage();
- const battleMode=process.env.BVN_TEAM_BATTLE,fullSeries=["series","series-ko"].includes(battleMode),playerCombat=battleMode==="p1-combat",playerSeries=battleMode==="p1-series",playerLoss=playerCombat||playerSeries||battleMode==="p1-loss";
+ const battleMode=process.env.BVN_TEAM_BATTLE,fullSeries=["series","series-ko"].includes(battleMode),playerCombat=battleMode==="p1-combat",playerLastKo=battleMode==="p1-series-ko-last",playerSecondKo=battleMode==="p1-series-ko-second",playerSeries=playerLastKo||playerSecondKo||battleMode==="p1-series",playerLoss=playerCombat||playerSeries||battleMode==="p1-loss";
  if(battleMode)await c.addInitScript(()=>{localStorage.setItem("bvn33-native-fight-time","30");localStorage.setItem("bvn33-native-fighter-life","0.5");});
  const errors=[],external=[];let blocked=0;const missing=process.env.BVN_TEAM_MISSING;p.on("pageerror",e=>errors.push(e.message));p.on("console",m=>{if(m.text().startsWith("Mode12"))console.error(m.text());});
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
@@ -101,7 +101,10 @@ try{
          assert(b.p1.qi>=100);
          for(let i=0;i<145&&b.phase==="active";i++){
            const delta=b.p2.x-b.p1.x,playerHit=hits.some(r=>r.contact.attacker==="p1");
-           if(round===3&&!playerHit){
+           if(playerLastKo&&round===3||playerSecondKo&&round===2){
+             if(Math.abs(delta)>65)await pulse(delta>0?"KeyD":"KeyA",Math.min(250,Math.max(80,(Math.abs(delta)-50)*3)));
+             else await p.clock.runFor(550);
+           }else if(round===3&&!playerSecondKo&&!playerHit){
              if(Math.abs(delta)>65)await pulse(delta>0?"KeyD":"KeyA",Math.min(250,Math.max(80,(Math.abs(delta)-50)*3)));
              else await pulse("KeyJ",230);
            }else if(b.p1.hp>=b.p2.hp&&Math.abs(delta)>65)await pulse(delta>0?"KeyD":"KeyA",Math.min(250,Math.max(80,(Math.abs(delta)-50)*3)));
@@ -111,10 +114,11 @@ try{
            if(i%15===0)console.error("Mode12 player series",round,b.clock.displayTime,b.p1.hp,b.p2.hp,b.phase);
          }
          assert(hits.some(r=>r.contact.attacker==="p2"&&[132,133].includes(r.contact.sourceFrame)&&r.contact.hpBefore-r.contact.hpAfter===20));
-         if(round===3)assert(hits.some(r=>r.contact.attacker==="p1"&&[135,136].includes(r.contact.sourceFrame)&&r.contact.hpBefore-r.contact.hpAfter===20));
+         if(round===3&&!playerLastKo&&!playerSecondKo)assert(hits.some(r=>r.contact.attacker==="p1"&&[135,136].includes(r.contact.sourceFrame)&&r.contact.hpBefore-r.contact.hpAfter===20));
          b=await fightWait(b=>b?.events.some(e=>e.type==="team-round-outcome"&&e.raw.frames[0].id===player),"real player timeout "+round);
          const e=b.events.find(e=>e.type==="team-round-outcome"&&e.raw.frames[0].id===player);
-         assert(e.sourceOwned&&e.cause==="time-over"&&e.winner===2&&e.raw.gameTime===0&&e.raw.frames[0].hp<e.raw.frames[1].hp);
+         assert(e.sourceOwned&&e.winner===2&&e.raw.frames[0].hp<e.raw.frames[1].hp);
+         if(playerLastKo&&round===3||playerSecondKo&&round===2){assert.equal(e.cause,"ko");assert.equal(e.raw.frames[0].hp,0);assert(e.raw.gameTime>0);}else{assert.equal(e.cause,"time-over");assert.equal(e.raw.gameTime,0);}
          series.push({outcome:e,contacts:hits.map(r=>[r.contact.attacker,r.contact.sourceFrame,r.contact.hpBefore,r.contact.hpAfter])});
          if(round===2){
            b=await fightWait(b=>b?.round===3&&b.phase==="active","actual third player swap and intro");
@@ -134,7 +138,14 @@ try{
        assert(end.events.some(e=>e.type==="team-selector-return"&&e.returned&&e.oldMediaReleased));
        await tap(40,125);await wait(w=>w.s?.generation>initialSelect&&w.s.seats[0].teamPicks.length===1,"actual next selector");
        const samples=await p.evaluate(()=>window.teamSelectionMedia.samples);assert(samples.includes(8064)&&samples.includes(18432));
-       Object.assign(evidence,{series,exit,painted:end.painted,returned:true,selectorGeneration:w.s.generation,audio:samples.filter(n=>[8064,18432,23040,12960].includes(n)),intro:end.events.filter(e=>e.type==="team-intro-idle")});
+       if(playerLastKo||playerSecondKo){
+         const [id,hurt,bounce,down,voice]=playerLastKo?["renji",1035,1063,1072,18432]:["chad",859,887,896,13824];
+         const death=end.events.filter(e=>e.type==="team-death-source"&&e.id===id);
+         assert(death.some(e=>e.phase==="beaten"&&e.actorFrame===hurt));assert(death.some(e=>e.phase==="bounce"&&e.actorFrame===bounce));
+         assert(death.some(e=>e.phase==="dead"&&e.actorFrame===down&&e.actionState===30));
+         assert([57152,19264,15296,voice].every(n=>samples.includes(n)));evidence.death=death.map(e=>[e.phase,e.actorFrame,e.actionState]).filter((x,i,a)=>!i||x.join()!==a[i-1].join());
+       }
+       Object.assign(evidence,{series,exit,painted:end.painted,returned:true,selectorGeneration:w.s.generation,audio:samples.filter(n=>[8064,13824,18432,23040,12960,57152,19264,15296].includes(n)),intro:end.events.filter(e=>e.type==="team-intro-idle")});
      }else if(playerCombat){
        const combat=[],started=b.clock.displayTime;
        let paint=b.painted;

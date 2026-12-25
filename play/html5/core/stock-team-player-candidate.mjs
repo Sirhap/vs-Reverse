@@ -10,7 +10,15 @@ import {readRenjiFirstJHitVO} from "./stock-renji-first-j.mjs";
 import {readChadFirstJHitVO} from "./stock-chad-first-j.mjs";
 import {resolveStockTeamPlayerCandidateBodyPush,intersectStockBodies} from "./stock-body-push.mjs";
 import {readOriginalNarutoNeutralRange} from "./stock-cpu-opening-trial.mjs";
+import {beginStockTeamPlayerCandidateGroundKo} from "./stock-normal-j-ko.mjs";
 import {traceStockLevel6Neutral} from "./stock-level6-neutral.mjs";
+const fatalContacts=new WeakMap();
+export function claimStockTeamPlayerCandidateContact(hit,resources,member,opponent,entry,attacker,victim){
+ const receipt=fatalContacts.get(hit);
+ if(!receipt||receipt.resources!==resources||receipt.member!==member||receipt.opponent!==opponent||receipt.entry!==entry||
+    receipt.attacker!==attacker||receipt.victim!==victim)return false;
+ fatalContacts.delete(hit);return true;
+}
 const f=Object.freeze,idle=f({left:false,right:false,attack:false});
 const profiles=f({chad:f({symbol:541,heavy:5,hurt:859,first:165,last:166,hit:readChadFirstJHitVO}),
  renji:f({symbol:696,heavy:3,hurt:1035,first:135,last:136,hit:readRenjiFirstJHitVO})});
@@ -39,13 +47,23 @@ export function createStockTeamPlayerCandidate({resources,member,opponent,p1Iden
     narutoVo=ready(b)&&b.active==="attack"&&[132,133].includes(b.frame)&&readStockFirstJHitVO("naruto");
   const fromPlayer=playerVo&&neutral(b)&&intersectStockBodies(entry.firstJ.attackArea(a.frame,a.x,a.y,a.facing),narutoBody(b));
   const fromNaruto=narutoVo&&neutral(a)&&intersectStockBodies(place(readStockFirstJFrame("naruto",b.frame).attack,b),hooks.body(a));
-  // Candidate lethal/trade ownership requires its own source KO receipt.
-  // Until implemented, the precise fatal contact cannot become a fake zero-HP state.
-  if(fromPlayer&&b.hp<=playerVo.power||fromNaruto&&a.hp<=narutoVo.power)return {p1:a,p2:b,teamPlayerLethalBoundary:true};
-  function receive(attacker,victim,hitVO,rect){
-   const hit=f({id:hitVO.id,kind:"hit",attacker:attacker.slot,target:victim.slot,sourceFrame:attacker.frame,hitVO,hitType:hitVO.hitType,
-      hpBefore:victim.hp,hpAfter:victim.hp-hitVO.power,rawDamage:hitVO.power,hitRect:f(rect),
+  // Player-candidate victory pose still requires a separate source boundary.
+  if(fromPlayer&&b.hp<=playerVo.power)return {p1:a,p2:b,teamPlayerLethalBoundary:true};
+  function makeHit(attacker,victim,hitVO,rect,lethal=false){
+   return f({id:hitVO.id,kind:lethal?"ko":"hit",attacker:attacker.slot,target:victim.slot,sourceFrame:attacker.frame,hitVO,hitType:hitVO.hitType,
+      hpBefore:victim.hp,hpAfter:Math.max(0,victim.hp-hitVO.power),rawDamage:hitVO.power,hitRect:f(rect),
       hitCenter:f({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),hurtVelocity:f({x:hitVO.hitx*attacker.facing,y:0})});
+  }
+  if(fromNaruto&&a.hp<=narutoVo.power){
+   if(a.hp<=0||!w.allowOrdinaryGroundKo)return {p1:a,p2:b,teamPlayerLethalBoundary:true};
+   const hit=makeHit(b,a,narutoVo,fromNaruto,true);
+   fatalContacts.set(hit,{resources,member,opponent,entry,attacker:b,victim:a});
+   const death=beginStockTeamPlayerCandidateGroundKo({resources,member,opponent,entry,attacker:b,victim:a,hit});
+   if(!death)return {p1:a,p2:b,teamPlayerLethalBoundary:true};
+   return {p1:{...applyLocalStockHurt(a,hit),alive:false,candidateJ:null,active:"candidate-hurt",frame:profile.hurt,koDeath:death},p2:b,contacts:f([hit]),freeze:0,ko:death};
+  }
+  function receive(attacker,victim,hitVO,rect){
+   const hit=makeHit(attacker,victim,hitVO,rect);
    contacts.push(hit);
    const n=applyLocalStockHurt(victim,hit);
    return {...n,...(victim.id===id?{candidateJ:null,active:"candidate-hurt",frame:profile.hurt}:{}),qi:Math.min(300,n.qi+hitVO.power*.08)};
