@@ -31,7 +31,7 @@ import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 // for training. Naruto stays planted outside his J1 and hurt displacement.
 import {createStockTrainingRestoreState,stepStockTrainingRestore} from "./stock-training-restore.mjs";
 import {applyStockRukiaWalkPush,createStockRukiaWalk,stepStockRukiaWalk} from "./stock-rukia-walk.mjs";
-import {admitsStockRukiaJumpFloor,createStockRukiaJump,stepStockRukiaJump} from "./stock-rukia-jump.mjs";
+import {enterStockRukiaFreeFallJump,admitsStockRukiaJumpFloor,createStockRukiaJump,stepStockRukiaJump} from "./stock-rukia-jump.mjs";
 import {isStockRukiaLandingJ1,applyStockRukiaJ1GuardWallRecoil,applyStockRukiaJ1Push,enterStockRukiaJ1,stepStockRukiaJ1,resolveStockRukiaJ1Contact} from "./stock-rukia-j1.mjs";
 import {enterStockRukiaJ2,stepStockRukiaJ2,resolveStockRukiaJ2Contact,STOCK_RUKIA_J2,applyStockRukiaJ2Push,applyStockRukiaJ2GuardWallRecoil} from "./stock-rukia-j2.mjs";
 import {enterStockRukiaJ3,stepStockRukiaJ3,resolveStockRukiaJ3Contact,applyStockRukiaJ3Push,applyStockRukiaJ3GuardWallRecoil} from "./stock-rukia-j3.mjs";
@@ -298,17 +298,18 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
       (p1Free||p1Mode==="guard"||p1Mode==="dash"||p1Mode==="air-dash"||p1Mode==="j3")&&(p2Free||p2Mode==="guard"||p2Mode==="hurt")&&
       enterStockRukiaSuperBisha(p1,in1,{qi:p1Qi,animation,constrainedX:clamp(p1,camera),speedPlus});
     const landingJ=old.allowAirJ&&p1J&&enabled&&!req2&&enterStockRukiaLandingJ(p1,p1Mode,rawKeys,{enabled,camera,speedPlus});
-    const airJ=old.allowAirJ&&p1Mode==="jump"&&p1J&&enabled&&!req2&&enterStockRukiaAirJ(p1,rawKeys,{enabled,animation,camera,practice:true,speedPlus});
-    const airU=old.allowAirU&&!airJ&&p1U&&enabled&&!req2&&(p1Mode==="jump"||p1Mode==="up-j"||p1Mode==="air-dash")&&enterStockRukiaAirU(p1,rawKeys,{enabled,animation,camera,practice:true,speedPlus,qi:p1Qi});
+    const airJ=old.allowAirJ&&["jump","air-dash","up-j","platform-fall"].includes(p1Mode)&&p1J&&enabled&&!req2&&enterStockRukiaAirJ(p1,rawKeys,{enabled,animation,camera,practice:true,speedPlus});
+    const airU=old.allowAirU&&!airJ&&p1U&&enabled&&!req2&&["jump","up-j","air-dash","platform-fall"].includes(p1Mode)&&enterStockRukiaAirU(p1,rawKeys,{enabled,animation,camera,practice:true,speedPlus,qi:p1Qi});
     const airCast=old.allowAirBisha&&!airJ&&!airU&&enabled&&in1.super&&!req2&&
-      ((p1Mode==="jump"||p1Mode==="air-dash")&&p2Free||p1Mode==="up-j"&&(p2Free||p2Mode==="up-j-hurt"||p2Mode==="hurt"))&&
+      ((p1Mode==="jump"||p1Mode==="air-dash"||p1Mode==="platform-fall")&&p2Free||p1Mode==="up-j"&&(p2Free||p2Mode==="up-j-hurt"||p2Mode==="hurt"))&&
       enterStockRukiaAirBisha(p1,in1,{qi:p1Qi,animation,camera,speedPlus});
     // Classic key mode polls held L every running world. Both throws, skills,
     // ordinary attacks and defense are earlier than dash; jump and walk are later.
     const dash=!enterThrow&&dashHeld&&enabled&&p1Free&&!p1JustResumed&&(p2Free||p2Mode==="guard"||p2Mode==="j1")&&
       !floorThrow&&!start1&&!superCast&&!cast&&!enterDown&&!enterUp&&!enterDownU&&!enterUpU&&!startU&&!in1.assist&&
       enterStockRukiaDash(p1,{...in1,dash:true},{energy:p1Energy,energyOverLoad:p1Overload,animation,constrainedX:clamp(p1,camera),speedPlus});
-    const airDash=old.allowAirDash&&dashHeld&&p1Mode==="jump"&&p2Free&&!req2&&enabled&&!airCast&&!airJ&&!airU&&
+    const fallK=old.allowAirJump&&!airJ&&!airU&&!airCast&&!req2&&(p1Mode==="up-j"||p1Mode==="platform-fall")&&p1K&&enabled&&enterStockRukiaFreeFallJump(p1,rawKeys,{enabled,animation,camera,speedPlus});
+    const airDash=old.allowAirDash&&dashHeld&&!fallK&&(p1Mode==="jump"||p1Mode==="up-j"||p1Mode==="platform-fall")&&p2Free&&!req2&&enabled&&!airCast&&!airJ&&!airU&&
       enterStockRukiaAirDash(p1,{...in1,dash:true},{energy:p1Energy,energyOverLoad:p1Overload,animation,camera,speedPlus});
     const shikaiAirDash=old.allowAirDash&&p1Mode==="shikai-jump"&&dashHeld&&enabled&&p2Free&&!req2&&enterStockRukiaShikaiAirDash(p1,rawKeys,{enabled,animation,camera,speedPlus,energy:p1Energy,energyOverLoad:p1Overload});
     const shikaiGuard=old.allowGuard&&p1Mode==="shikai"&&enabled&&in1.down===true&&!["attack","skill","jump","super","dash","assist","up"].some(k=>rawKeys[k])&&enterStockRukiaShikaiGuard(p1,{hp:p1Hp,energy:p1Energy,qi:p1Qi,energyCooldown:p1EnergyCooldown,energyOverLoad:p1Overload});
@@ -331,7 +332,7 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
     // Normal aerial K precedes aerial shunpo and the horizontal air movement slot.
     const airK=old.allowAirJump&&p1Mode==="jump"&&p1K&&!req2&&enabled&&p1.inAir&&p1.jumpGranted&&p1.jumpTimes>0&&
       !["attack","skill","super","assist","up","down"].some(k=>in1[k]);
-    if(reqK&&!airJ&&!airU&&!shikaiGuardDrop&&!dropChord&&!airK&&!enterThrow&&!dash&&!airDash&&!shikaiAirDash&&!superCast&&!airCast&&!cast&&!startK)events.push(event("blocked",1,{reason:"not-settled-central-floor-or-busy"}));
+    if(reqK&&!fallK&&!airJ&&!airU&&!shikaiGuardDrop&&!dropChord&&!airK&&!enterThrow&&!dash&&!airDash&&!shikaiAirDash&&!superCast&&!airCast&&!cast&&!startK)events.push(event("blocked",1,{reason:"not-settled-central-floor-or-busy"}));
 
     const movingForSuper=old.allowSuperBisha&&p1Free&&p1.pose==="walk"&&in1.down&&in1.super&&enabled&&!req2&&!possibleCatch&&!enterDown&&!enterDownU;
     const startGuard=movingGuard||movingForSuper||old.allowGuard&&p1Free&&p1.pose==="idle"&&p1.vecX===0&&!p1JustResumed&&
@@ -402,6 +403,8 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
       p1=motion.state;p1Mode="super-bisha";p1Warm=false;if(superCast)p1Qi=p1.qi;
       for(const e of motion.receipt.events)events.push(event(e.type,1,{...e,chain:p1Mode}));
       if(p1.phase==="idle"){p1=createStockRukiaWalk({x:p1.x,y:p1.y,facing:p1.facing});p1Mode="walk";p1GuardGrace=6;}
+    }else if(fallK){
+      const from=p1Mode;p1=fallK.state;p1Mode="jump";p1Warm=false;events.push(event("fall-air-k",1,{from,frame:63}),...fallK.receipt.events.map(e=>event(e.type,1,e)));
     }else if(landingJ){
       const from=p1Mode,grantFrame=p1.frame;
       p1=stepStockRukiaJ1(landingJ,{animation});p1Mode="j1";p1Warm=false;
@@ -426,7 +429,7 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
       if(cast)p1Qi=p1.qi;
       for(const e of motion.receipt.events)events.push(event(e.type,1,{...e,chain:p1Mode}));
       if(p1.phase==="idle"){p1=createStockRukiaWalk({x:p1.x,y:p1.y,facing:p1.facing});p1Mode="walk";p1GuardGrace=6;}
-    }else if(enterDownU||p1Mode==="down-u"||edge||enterUp||enterDown||enterUpU||p1Mode==="up-u"||p1Mode==="down-j"||p1Mode==="up-j"||p1Mode==="platform-fall"){
+    }else if(!airDash&&(enterDownU||p1Mode==="down-u"||edge||enterUp||enterDown||enterUpU||p1Mode==="up-u"||p1Mode==="down-j"||p1Mode==="up-j"||p1Mode==="platform-fall")){
       const downU=enterDownU||p1Mode==="down-u",upU=enterUpU||p1Mode==="up-u",falling=edge||p1Mode==="platform-fall",up=falling||enterUp||p1Mode==="up-j";
       motion=enterDownU||edge||enterUp||enterDown||enterUpU||(downU?stepStockRukiaDownU(p1,{animation,constrainedX:clamp(p1,camera)}):upU?stepStockRukiaUpU(p1,{animation,constrainedX:clamp(p1,camera),speedPlus}):up?stepStockRukiaUpJ(p1,{animation,camera,speedPlus,held:enabled?in1:{}}):
         stepStockRukiaDownJ(p1,{animation,target:p2,constrainedX:clamp(p1,camera),speedPlus}));

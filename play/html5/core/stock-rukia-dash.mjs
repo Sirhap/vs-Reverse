@@ -1,3 +1,4 @@
+import {readStockRukiaFreeAirSource} from "./stock-rukia-free-air-source.mjs";
 import {ownsStockRukiaShikaiDownJGrant} from "./stock-rukia-shikai-down-j.mjs";
 import {isStockRukiaShikaiJump} from "./stock-rukia-shikai-jump.mjs";
 import {isStockRukiaShikaiHost} from "./stock-rukia-shikai-host.mjs";
@@ -6,7 +7,7 @@ import {stockSecondJWorldRect} from "./stock-second-j.mjs";
 // F29 calls setBishaUP too, but #499 has no 上必杀 label: checkFrame rejects it.
 import {readStockRukiaWalkBody,STOCK_RUKIA_WALK as W} from "./stock-rukia-walk.mjs";
 import {readStockRukiaPush,isStockRukiaPushForOwner} from "./stock-rukia-body-pair.mjs";
-import {stepStockRukiaJump,STOCK_RUKIA_JUMP as K} from "./stock-rukia-jump.mjs";
+import {STOCK_RUKIA_JUMP as K} from "./stock-rukia-jump.mjs";
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
 import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
 const own=new WeakSet(),f=Object.freeze,ev=(type,frame,extra={})=>f({type,frame,...extra});
@@ -109,13 +110,14 @@ export function stepStockRukiaShikaiAirDash(prior,{animation=false,worldRan=true
  if(animation)animate(s,events);return result(s,events);
 }
 export function enterStockRukiaAirDash(prior,held={}, {energy,energyOverLoad=false,enabled=true,animation=false,camera,speedPlus=.5}={}){
- if(!enabled||!held.dash||held.down||held.attack||held.skill||held.super||!prior||prior.jumpTimes<1||
-    held.jump&&prior.jumpGranted||!["rise","midair","descent"].includes(prior.phase)||!Number.isFinite(energy)||energy<0||energy<30&&energyOverLoad)return null;
- try{stepStockRukiaJump(prior,{},{worldRan:false});}catch{return null;}
+ if(!enabled||!held.dash||held.down||held.attack||held.skill||held.super||!prior||!Number.isFinite(prior.jumpTimes)||prior.jumpTimes<1||
+    held.jump&&prior.jumpGranted||!Number.isFinite(energy)||energy<0||energy<30&&energyOverLoad)return null;
+ const from=readStockRukiaFreeAirSource(prior);
+ if(!from||from==="air-dash-fall"||from==="drop")return null;
  const p=stepStockJumpPhysics(prior,{camera,speedPlus});if(!p.inAir)return null;
  const s={...p,fighterId:"rukia",actorSymbol:499,airDash:true,phase:"air-dash",pose:"dash",frame:28,actionLabel:"瞬步",actionState:15,
    vecX:0,vecY:0,dampingX:0,dampingY:0,jumpTimes:0,isApplyG:false,canBeHit:false,bodyWarm:false,cross:false};
- const events=[ev("air-dash-enter",28,{grantFrame:prior.frame,energyBefore:energy,energyAfter:Math.max(0,energy-30),energyOverLoad:energyOverLoad||energy<30})];
+ const events=[ev("air-dash-enter",28,{from,grantFrame:prior.frame,energyBefore:energy,energyAfter:Math.max(0,energy-30),energyOverLoad:energyOverLoad||energy<30})];
  if(animation)animate(s,events);return result(s,events);
 }
 export function stepStockRukiaAirDash(p,{animation=false,worldRan=true,camera,speedPlus=.5,held={}}={}){

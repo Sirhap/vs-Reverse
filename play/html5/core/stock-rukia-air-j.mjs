@@ -1,3 +1,4 @@
+import {readStockRukiaFreeAirSource} from "./stock-rukia-free-air-source.mjs";
 // Canonical Gigai #499 Air J motion from an owned central-floor K.
 // This one-action lane exports clean tk contact geometry, not shadow or FX paint.
 import {stepStockRukiaJump,STOCK_RUKIA_JUMP as K} from "./stock-rukia-jump.mjs";
@@ -74,21 +75,24 @@ function animate(s,events){
 }
 
 /** Consume the same eligible world that polls Air J, not an extra world.
- * A previous grounded K pose or correction onto the floor returns null. */
+ * The live practice source decides post-velocity airborne admission; an
+ * unowned windup or actual correction onto the floor returns null. */
 export function enterStockRukiaAirJ(jump,held={},{
   animation=false,worldRan=true,enabled=true,preempted=false,camera,practice=false,speedPlus=.5,
 }={}){
-  if(!worldRan||!enabled||preempted||held.attack!==true||(!practice&&offLimits.some(k=>held[k]))||
-    jump?.inAir!==true||!["rise","midair","descent"].includes(jump.phase))return null;
-  try{if(stepStockRukiaJump(jump,{}, {worldRan:false}).state!==jump)return null;}catch{return null;}
+  if(!worldRan||!enabled||preempted||held.attack!==true||(!practice&&(offLimits.some(k=>held[k])||jump?.inAir!==true))||!jump)return null;
+  let from;
+  if(practice){from=readStockRukiaFreeAirSource(jump);if(!from||jump.airHitTimes===0)return null;}
+  else{if(!["rise","midair","descent"].includes(jump.phase))return null;
+    try{if(stepStockRukiaJump(jump,{}, {worldRan:false}).state!==jump)return null;}catch{return null;}}
   const physics=stepStockJumpPhysics(jump,{camera,speedPlus});
   if(!physics.inAir)return null;
   // Source addDamping(0,3) is superseded by doAction's setVelocity(0,0).
-  let s={...physics,...(practice?{fighterId:"rukia",actorSymbol:499,practice:true,bodyWarm:false}:{}),phase:"air-j",pose:"air-j",frame:J.entry,actionLabel:"跳砍",actionState:10,
+  let s={...physics,...(practice?{fighterId:"rukia",actorSymbol:499,practice:true,bodyWarm:false,from}:{}),phase:"air-j",pose:"air-j",frame:J.entry,actionLabel:"跳砍",actionState:10,
     childFrame:null,airHitTimes:J.airCapacity-1,jumpTimes:0,jumpGranted:false,
     quickJumpGranted:false,jumpRegrantDelay:0,vecX:0,vecY:0,dampingX:0,dampingY:0,
-    tick:jump.tick+1,apex:Math.min(jump.apex,physics.y)};
-  const events=[tag("air-j-request",{frame:J.entry})];
+    tick:(jump.tick??0)+1,apex:Math.min(jump.apex??jump.y,physics.y)};
+  const events=[tag("air-j-request",{frame:J.entry,...(practice?{from,grantFrame:jump.frame}:{})})];
   if(animation)s=animate(s,events);
   return finish(s,events);
 }

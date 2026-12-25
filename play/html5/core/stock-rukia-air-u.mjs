@@ -1,5 +1,5 @@
 import {stepStockRukiaUpJ} from "./stock-rukia-up-j.mjs";
-import {isStockRukiaAirDashFall} from "./stock-rukia-dash.mjs";
+import {readStockRukiaFreeAirSource} from "./stock-rukia-free-air-source.mjs";
 // Canonical Gigai #499 far neutral Air U. Motion, authored cues and cyan
 // shine receipt only: no tzatm collision, target mutation, hurt fly or roster.
 import {stepStockRukiaJump,STOCK_RUKIA_JUMP as K} from "./stock-rukia-jump.mjs";
@@ -72,7 +72,7 @@ export function enterStockRukiaAirU(k,held={},{
   let from;
   if(practice&&k.phase==="up-j"&&k.frame>=317&&k.frame<324&&k.actionGrants?.skillAIR==="跳招"){
     try{stepStockRukiaUpJ(k,{worldRan:false});}catch{return null;}from="up-j";
-  }else if(practice&&isStockRukiaAirDashFall(k))from="air-dash-fall";
+  }else if(practice){from=readStockRukiaFreeAirSource(k);if(!from||k.airHitTimes===0)return null;}
   else if(k.inAir===true&&["rise","midair","descent"].includes(k.phase)){
     try{if(stepStockRukiaJump(k,{}, {worldRan:false}).state!==k)return null;}catch{return null;}from="jump";
   }else return null;

@@ -16,6 +16,7 @@ const freeze=Object.freeze,owners=new WeakSet(),none=freeze({});
 const airGrants=freeze({skillAIR:"跳招",bishaAIR:"空中必杀",bishaAIRQi:100});
 const ev=(type,details)=>freeze({type,...details});
 const sealOwner=s=>{freeze(s);owners.add(s);return s;};
+export const isStockRukiaUpJFreeFall=s=>owners.has(s)&&s.phase==="fall"&&s.frame===K.drop;
 function finish(s,log){
   return freeze({state:sealOwner(s),receipt:freeze({sourceFrame:s.frame,phase:s.phase,events:freeze(log)})});
 }
@@ -67,7 +68,7 @@ export function enterStockRukiaUpJ(prior,held={},{
   }
   const spend=prior.vecX*speedPlus;
   const s={id:"rukia",fighterId:"rukia",actorSymbol:499,x:(constrainedX??prior.x)+spend,y:prior.y,facing:prior.facing,
-    ...restPhysics,vecX:0,isTouchBottom:!floor,platformContact:floor,
+    ...restPhysics,jumpTimes:K.capacity,airHitTimes:1,vecX:0,isTouchBottom:!floor,platformContact:floor,
     frame:302,phase:"up-j",pose:"up-j",actionState:11,actionLabel:"砍技2",actionGrants:none,childFrame:0,bodyWarm:false,from,qi};
   const log=[ev("up-j-request",{frame:302,from,spend,...(from==="j2"?{grantFrame:prior.frame}:{})})];
   if(animation)animate(s,log);
@@ -81,7 +82,7 @@ export function enterStockRukiaPlatformFall(prior,{held={},camera,animation=fals
   const floor=platformAtHeight(prior?.y);
   if(!floor)return null;
   try{readStockRukiaWalkBody(prior);}catch{return null;}
-  const base={...prior,...restPhysics,platformContact:floor,isTouchBottom:false};
+  const base={...prior,...restPhysics,jumpTimes:K.capacity,airHitTimes:1,platformContact:floor,isTouchBottom:false};
   if(stageFloorHitTest(floor,constrainStagePosition(stage,base,camera).x,prior.y,5))return null;
   const physics=stepStockJumpPhysics(base,{camera,speedPlus});
   if(!physics.inAir)return null;

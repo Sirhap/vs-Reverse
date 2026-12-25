@@ -1,3 +1,4 @@
+import {readStockRukiaFreeAirSource} from "./stock-rukia-free-air-source.mjs";
 // Canonical first-form Rukia #499, ordinary in-place grounded K on the
 // central Xianshi floor. Signed training also admits the air K and mapped-floor movement.
 import {readStockJump,stepStockJumpPhysics} from "./stock-jump.mjs";
@@ -85,4 +86,14 @@ export function stepStockRukiaJump(prior,input={},{
     x:s.x,y:s.y,vecY:s.vecY,jumpTimes:s.jumpTimes,apex:s.apex,events:Object.freeze(events)});
   receipts.add(receipt);
   return Object.freeze({state:s,receipt});
+}
+
+// A genuine original F63 fall after walking off a roof or ending W+J
+// retains its unused jump count (unlike airborne shunpo/down-drop).
+export function enterStockRukiaFreeFallJump(prior,held,{enabled=true,animation=false,camera,speedPlus=.5}={}){
+ if(!enabled||held.jump!==true||held.attack||!["platform-fall","up-j-fall"].includes(readStockRukiaFreeAirSource(prior))||prior.jumpTimes<=0)return null;
+ if(!stepStockJumpPhysics(prior,{camera,speedPlus}).inAir)return null;
+ const start=own({...prior,id:"rukia",phase:"descent",pose:"jump",jumpGranted:true,jumpDelay:0,jumpRegrantDelay:0,quickJumpGranted:false,frameCallbacks:0,
+   landingAttackDelay:0,landingAttackGranted:false,tick:prior.tick??0,apex:prior.y,actionState:14});
+ return stepStockRukiaJump(start,{jump:true},{enabled,animation,camera,speedPlus,allowAirJump:true});
 }
