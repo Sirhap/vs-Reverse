@@ -1,5 +1,6 @@
 // First-form actor art and original ground #386 + #18. No airborne or alternative fighter data.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
+import {loadOriginalDidalaDash,isOriginalDidalaDash} from "./original-stock-didala.mjs";
 import {loadOriginalMayuriDash,isOriginalMayuriDash} from "./original-stock-mayuri.mjs";
 import {loadOriginalAizenDash,isOriginalAizenDash} from "./original-stock-aizen.mjs";
 import {loadOriginalKenpachiDash,isOriginalKenpachiDash} from "./original-stock-kenpachi.mjs";
@@ -62,6 +63,18 @@ export async function loadOriginalArcadeCandidateDash({id,signal}={}){
   owned.add(pack);return pack;
  }
 
+ if(id==="didala"){
+  const actor=await loadOriginalDidalaDash({signal});
+  if(!isOriginalDidalaDash(actor)||signal?.aborted){actor?.dispose();return null;}
+  // This timeline never calls dash(), dashStop(), shadow() or ground dust.
+  // F30 native #32, F33 movePercent(6), F36 stopMove(), F39 BDMN,
+  // F44 idle restores gravity and allowBeHit. It never sets isCross.
+  const pack=Object.freeze({id,first:29,cue:30,launch:33,brake:36,idle:44,rawSpeed:60,offset:null,sourceMoveOnly:true,audio:actor.sound(30),
+   dust:()=>null,body:({frame,x,y,facing})=>actor.bodyArea(frame,x,y,facing),
+   draw:(ctx,{frame,x,y,facing},shadow=false)=>!shadow&&frame>=29&&frame<44&&actor.draw(ctx,frame,x,y,facing),
+   dispose(){if(owned.delete(pack))actor.dispose();}});
+  owned.add(pack);return pack;
+ }
  if(id==="mayuri"){
   const [actor,clip]=await Promise.all([loadOriginalMayuriDash({signal}),loadOriginalGroundDashClip({signal})]);
   if(!isOriginalMayuriDash(actor)||!clip||signal?.aborted){actor?.dispose();clip?.dispose();return null;}
