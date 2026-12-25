@@ -15,6 +15,7 @@ import {loadOriginalRenjiDash,isOriginalRenjiDash} from "./original-stock-renji.
 import {loadOriginalIkkakuDash,isOriginalIkkakuDash} from "./original-stock-ikkaku.mjs";
 import {loadOriginalYinDash,isOriginalYinDash} from "./original-stock-yin.mjs";
 import {loadOriginalOrihimeDash,isOriginalOrihimeDash} from "./original-stock-orihime.mjs";
+import {loadOriginalNarutoYwDash,isOriginalNarutoYwDash} from "./original-stock-naruto-yw.mjs";
 import {loadOriginalChadDash,isOriginalChadDash} from "./original-stock-chad.mjs";
 import {loadOriginalIchigoZeroDash,isOriginalIchigoZeroDash,ICHIGO_ZERO_SOURCE} from "./original-stock-ichigo-zero.mjs";
 import {loadOriginalMadaraDash,isOriginalMadaraDash} from "./original-stock-madara.mjs";
@@ -196,6 +197,16 @@ export async function loadOriginalArcadeCandidateDash({id,signal}={}){
   const pack=Object.freeze({id,first:34,launch:35,brake:44,idle:49,rawSpeed:16.25,offset:Object.freeze([255,0,255]),audio:clip.audio[18],
    dust:age=>owned.has(pack)&&clip.read(age),body:({frame,x,y,facing})=>actor.bodyArea(frame,x,y,facing),
    draw:(ctx,{frame,x,y,facing},shadow=false)=>frame>=34&&frame<49&&actor.draw(ctx,frame,x,y,facing,0,shadow),
+   dispose(){if(owned.delete(pack)){actor.dispose();clip.dispose();}}});
+  owned.add(pack);return pack;
+ }
+ if(id==="naruto_yw"){
+  const [actor,clip]=await Promise.all([loadOriginalNarutoYwDash({signal}),loadOriginalGroundDashClip({signal})]);
+  if(!isOriginalNarutoYwDash(actor)||!clip||signal?.aborted){actor?.dispose();clip?.dispose();return null;}
+  // F37–45 holds #772, a six-frame independent source child, then F46 brakes.
+  const pack=Object.freeze({id,first:37,launch:38,brake:46,idle:50,rawSpeed:25,offset:Object.freeze([255,0,0]),audio:clip.audio[18],
+   dust:age=>owned.has(pack)&&clip.read(age),body:({frame,x,y,facing})=>actor.bodyArea(frame,x,y,facing),
+   draw:(ctx,{frame,x,y,facing},shadow=false)=>frame>=37&&frame<50&&actor.draw(ctx,frame,x,y,facing,frame<46?frame-37:0,shadow),
    dispose(){if(owned.delete(pack)){actor.dispose();clip.dispose();}}});
   owned.add(pack);return pack;
  }
