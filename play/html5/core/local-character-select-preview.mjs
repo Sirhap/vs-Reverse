@@ -19,7 +19,7 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
   let transfer=loading?.transfer.createStockSelectionLoadingTransfer(mode)??null;
   let mapBeforeConfirm=null,transferBeforeConfirm=null,mapLoadFailed=false;
   let loadingState=null, loadingFrame=1, transferRows=[], transferSignature="";
-  let executor=null, resourceBoundary=null,arcadeResources=null,teamPlan=null,teamLoading=null,teamLoadingFrame=1,teamLoadingPhase=null,teamOrder=null,teamOrderEvents=[],teamResources=null,teamClaimAttempted=false;
+  let executor=null, resourceBoundary=null,arcadeResources=null,teamPlan=null,teamLoading=null,teamLoadingFrame=1,teamLoadingPhase=null,teamOrder=null,teamOrderEvents=[],teamResources=null,teamClaimAttempted=false,teamBattleSession=null,teamBattleAttempted=false;
   let rematchTransfer=null,rematchRows=[],rematchKey="",rematchReceipts=null;
   let trainingTransfer=null,trainingResources=null,trainingReceipts=null;
   const currentAssist=()=>stage==="assist"?assist:null;
@@ -156,6 +156,15 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
           teamResources=teamLoading.takeReady(teamOrder);
           if(teamResources)team.onMediaReady?.(teamResources.receipt);
           else team.onMediaRejected?.();
+        }
+        if(teamResources&&!teamBattleAttempted){
+          const opened=team.startBattle?.(teamResources,{drawLoading:()=>team.draw(teamLoading.snapshot(),teamLoadingFrame,teamOrder),onBuilt(){
+            listeners.abort();input.teardown();loop.pause();audio.destroy();
+          }});
+          // The same owned cache can wait for asynchronously signed intro /
+          // battle media; do not consume or reissue its readiness receipt.
+          if(opened!==null){teamBattleAttempted=true;teamBattleSession=opened||null;}
+          if(teamBattleSession){teamResources=null;return;}
         }
       }
       return;
@@ -381,5 +390,5 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
   audio.start();
   document.addEventListener("visibilitychange",visibility,{signal});
   visibility();
-  return Object.freeze({dispose(){listeners.abort();input.teardown();loop.pause();executor?.dispose();arcadeResources?.dispose();trainingResources?.dispose();teamResources?.dispose();teamLoading?.dispose();audio.destroy();loading?.audio.destroy();}});
+  return Object.freeze({dispose(){listeners.abort();input.teardown();loop.pause();executor?.dispose();arcadeResources?.dispose();trainingResources?.dispose();teamBattleSession?.dispose();teamResources?.dispose();teamLoading?.dispose();audio.destroy();loading?.audio.destroy();}});
 }

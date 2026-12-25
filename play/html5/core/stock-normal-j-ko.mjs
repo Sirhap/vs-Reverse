@@ -1,4 +1,5 @@
 import {isArcadeNarutoDownShot,isNarutoDownShotActive} from "./stock-arcade-naruto-down-u.mjs";
+import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
 import {claimArcadeNarutoFatal} from "./stock-arcade-naruto-player.mjs";
 import {claimBleachNarutoFatal,claimBleachNarutoLockedHit} from "./stock-arcade-bleach-naruto-strike.mjs";
 // Verified ordinary single-mode branch: a source-verified grounded
@@ -86,6 +87,7 @@ export const STOCK_NORMAL_J_KO_SOURCE = Object.freeze({
 });
 const field = Object.freeze({ startState: 21, downState: 23, deadState: 30 });
 const owned = new WeakSet();
+export const ownsStockTeamNormalJKo=(death,resources)=>owned.has(death)&&death.mode===12&&death.teamReadyReceipt===resources?.receipt&&ownsStockTeamReadyReceipt(resources,death.teamReadyReceipt);
 export const ownsStockNormalJKo = (state,mode,mission,entry) => owned.has(state)&&state.mode===mode&&
   (!state.candidateEntry||state.mission===mission&&state.candidateEntry===entry&&isRoundCandidate(entry));
 
@@ -116,7 +118,9 @@ export function beginStockNormalJKo(input) {
     mode, autoEndRoundAble, endLocked, isTimerOver, dieDispatched,
     singleOpposingNormalContact, allowLoseHPBefore, attacker, victim, hit,
   } = input ?? {};
-  if ((mode === 20 ? !isStockArcadeNarutoFirstStage(input.mission) : mode !== 21 && mode !== 22) || autoEndRoundAble !== true || endLocked !== false || isTimerOver !== false ||
+  const team=mode===12&&ownsStockTeamReadyReceipt(input.teamResources,input.teamResources?.receipt)&&
+    input.teamResources.teams[0][0].id==="ichigo"&&input.teamResources.teams[1][0].id==="naruto";
+  if ((mode === 20 ? !isStockArcadeNarutoFirstStage(input.mission) : mode !== 21 && mode !== 22&&!team) || autoEndRoundAble !== true || endLocked !== false || isTimerOver !== false ||
       dieDispatched !== true || singleOpposingNormalContact !== true || allowLoseHPBefore !== true) return null;
   const a = actorProfile(attacker);
   const b = actorProfile(victim);
@@ -125,8 +129,9 @@ export function beginStockNormalJKo(input) {
       attacker.alive !== true || victim.alive !== true ||
       attacker.grounded !== true || victim.grounded !== true || !direction(attacker.facing) ||
       attacker.actionState !== 10 || !Number.isInteger(attacker.frame)) return null;
-  // The Mode22 branch proves the main Xianshi floor, not platform/air deaths.
-  if ((mode === 22 || mode === 20) && (attacker.y !== 570 || victim.y !== 570 ||
+  if(team&&(input.teamResources.teams[attacker.seat-1][0].id!==attacker.fighterId||input.teamResources.teams[victim.seat-1][0].id!==victim.fighterId))return null;
+  // The Mode22 and Mode12 branches prove the main Xianshi floor, not platform/air deaths.
+  if ((mode === 22 || mode === 20 || mode===12) && (attacker.y !== 570 || victim.y !== 570 ||
       !Number.isFinite(attacker.x) || !Number.isFinite(victim.x))) return null;
   const source = attacks[attacker.fighterId].find((row) =>
     row.actionLabel === attacker.actionLabel && row.first <= attacker.frame && attacker.frame <= row.last &&
@@ -136,7 +141,7 @@ export function beginStockNormalJKo(input) {
       hit.hpBefore !== victim.hp || hit.hpAfter !== 0 || hit.rawDamage !== source.power ||
       hit.hurtVelocity?.x !== source.hitx * attacker.facing || hit.hurtVelocity?.y !== 0) return null;
 
-  return makeGroundDeath(mode,attacker,victim,source,hit.hurtVelocity,b);
+  return makeGroundDeath(mode,attacker,victim,source,hit.hurtVelocity,b,team?{teamReadyReceipt:input.teamResources.receipt}:{});
 }
 
 // Candidate admissions are issued ONLY by the matching signed strike; passing a JS hitVO

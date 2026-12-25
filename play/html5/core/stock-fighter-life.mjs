@@ -10,11 +10,13 @@ export function saveStockFighterLife(storage,n){
   if(!stockLifeRates.includes(n))return false;
   try{const s=storage();if(!s)return false;s.setItem(key,String(n));return true;}catch{return false;}
 }
-export function resetMode22FighterLife(actor,rate){
+export function resetStockFighterLife(actor,rate){
   if(!stockLifeRates.includes(rate))throw new RangeError("Unexpected source fighterHP option");
   const hpMax=1000*rate;
   return {...actor,[cap]:hpMax,hp:hpMax,hpMax};
 }
+// Older Mode22 caller is kept on the same source life-reset kernel.
+export const resetMode22FighterLife=resetStockFighterLife;
 // Diagnostic / training contact reducers still admit their original fixed
 // health profile only, unless the ordinary Mode22 bout issued this capacity.
 export const stockFighterHpLimit=actor=>actor?.[cap]??1000;

@@ -1,0 +1,263 @@
+// The first actual Mode12 battle host. Bounded to original Ichigo vs Naruto
+// on Xianshi, with a real ordered second opponent, not the Mode40 host.
+import {createStockTeamBattleWorld,supportsStockTeamFirstFight,ownsStockTeamCombatOutcome,ownsStockTeamSwapReceipt} from "./stock-team-battle-world.mjs";
+import {createNativeLoop} from "./native-loop.mjs";
+import {bindLocalDuelInput} from "./local-duel-input.mjs";
+import {bindSampledTouchControls} from "./touch-controls.mjs";
+import {localStockDrawable} from "./local-duel-actors.mjs";
+import {findOriginalWalkCell} from "./original-walk-pack.mjs";
+import {findOriginalJumpCell} from "./original-jump-pack.mjs";
+import {findOriginalFirstJCell} from "./original-first-j-pack.mjs";
+import {findOriginalSecondJCell} from "./original-second-j-pack.mjs";
+import {findOriginalLocal2pCell} from "./original-local-2p-pack.mjs";
+import {findOriginalNarutoGuardCell} from "./original-naruto-guard-pack.mjs";
+import {drawTrainingCandidateActor} from "./stock-training-candidate-lane.mjs";
+import {paintStagePlanes} from "./stage-paint.mjs";
+import {createStockFighterOpticalAreas} from "./stock-fighter-optical-areas.mjs";
+import {createLocalDuelHud} from "./local-duel-hud.mjs";
+import * as hudArt from "./original-battle-hud.mjs";
+import * as roundArt from "./original-round-opening.mjs";
+import * as roundAudio from "./original-round-audio.mjs";
+import * as resultArt from "./original-round-result.mjs";
+import * as resultAudio from "./original-round-result-audio.mjs";
+import * as introArt from "./original-intro-actors.mjs";
+import * as introAudio from "./original-intro-actor-audio.mjs";
+import * as winnerArt from "./original-winner-actors.mjs";
+import * as winnerAudio from "./original-winner-audio.mjs";
+import * as koArt from "./original-ground-ko-art.mjs";
+import * as koFx from "./original-ground-ko-fx.mjs";
+import * as j1Art from "./original-first-j-fx.mjs";
+import * as j2Art from "./original-naruto-j1-fx.mjs";
+import {createStockLiveIntroActors} from "./stock-live-intro-actors.mjs";
+import {createStockWinnerPose,advanceStockWinnerPose} from "./stock-winner-pose.mjs";
+import {createRoundOpeningPaint} from "./local-duel-opening-paint.mjs";
+import {createRoundResultPaint} from "./local-duel-result-paint.mjs";
+import {createStockResultTransition,applyStockResultTransitionCue,advanceStockResultTransition,createStockSettlementCamera,
+  applyStockSettlementCameraCue,stepStockSettlementCamera} from "./stock-settlement-stage.mjs";
+import * as introFlow from "./stock-first-round-intro.mjs";
+import {createFirstJFx} from "./first-j-fx-playback.mjs";
+import {createLocalRoundAudio} from "./local-round-audio.mjs";
+import {createLocalKoRuntime} from "./local-duel-ko-runtime.mjs";
+import {getOriginalFightBgmBuffer} from "./original-stock-fight-bgm.mjs";
+import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
+const f=Object.freeze;
+export async function loadStockTeamBattlePreviewAssets(){
+ const [hud,round,roundSound,result,resultSound,intro,takes,winner,winnerSound,ko,koEffects,ichigoJ,narutoJ]=await Promise.all([
+  hudArt.loadOriginalBattleHud({expectedManifestSha256:hudArt.ORIGINAL_BATTLE_HUD_MANIFEST_SHA256}),
+  roundArt.loadOriginalRoundOpening({expectedManifestSha256:roundArt.ORIGINAL_ROUND_OPENING_MANIFEST_SHA256}),
+  roundAudio.loadOriginalRoundAudio({expectedManifestSha256:roundAudio.ORIGINAL_ROUND_AUDIO_MANIFEST_SHA256}),
+  resultArt.loadOriginalRoundResult({expectedManifestSha256:resultArt.ORIGINAL_ROUND_RESULT_MANIFEST_SHA256}),
+  resultAudio.loadOriginalRoundResultAudio({expectedManifestSha256:resultAudio.ORIGINAL_ROUND_RESULT_AUDIO_MANIFEST_SHA256}),
+  introArt.loadOriginalIntroActors(),introAudio.loadOriginalIntroActorAudio(),
+  winnerArt.loadOriginalWinnerActors({expectedManifestSha256:winnerArt.ORIGINAL_WINNER_ACTOR_MANIFEST}),
+  winnerAudio.loadOriginalWinnerAudio({expectedManifestSha256:"569372acf735cd2a298f3a2097d1b2d160929d1682fc932c95018ae8c8f6b992"}),
+  koArt.loadOriginalGroundKoArt(),koFx.loadOriginalGroundKoFx(),
+  j1Art.loadOriginalFirstJFx({expectedManifestSha256:"15716c483476b9aecbbe303b477e7b397a3e3de44a90958a181a02c26467b04b"}),
+  j2Art.loadOriginalNarutoJ1Fx({expectedManifestSha256:"feec9939c19ee59917a74f9b1aa4f7b602f6f0986904d207b68bedea94bcf946"}),
+ ]);
+ const all=[hud,round,roundSound,result,resultSound,intro,takes,winner,winnerSound,ko,koEffects,ichigoJ,narutoJ];
+ const guards=[hudArt.isVerifiedOriginalBattleHud,roundArt.isVerifiedOriginalRoundOpening,roundAudio.isVerifiedOriginalRoundAudio,
+  resultArt.isVerifiedOriginalRoundResult,resultAudio.isVerifiedOriginalRoundResultAudio,introArt.isVerifiedOriginalIntroActors,introAudio.isVerifiedOriginalIntroActorAudio,
+  winnerArt.isVerifiedOriginalWinnerActors,winnerAudio.isVerifiedOriginalWinnerAudio,koArt.isVerifiedOriginalGroundKoArt,koFx.isVerifiedOriginalGroundKoFx,
+  j1Art.isVerifiedOriginalFirstJFx,j2Art.isVerifiedOriginalNarutoJ1Fx];
+ const dispose=()=>{for(const p of all){p?.dispose?.();if(!p?.dispose){p?.atlas?.close?.();for(const im of Object.values(p?.images??{}))im?.close?.();}}};
+ if(!guards.every((check,i)=>check(all[i]))){console.warn("Mode12 required original battle resources rejected",guards.map((check,i)=>check(all[i])?null:[i,all[i]?.reason??all[i]?.state]));dispose();return null;}
+ return f({hud,round,roundSound,result,resultSound,intro,takes,winner,winnerSound,ko,koEffects,ichigoJ,narutoJ,dispose});
+}
+function drawCell(world,image,cell,a){
+ if(!cell||!image)return false;
+ world.save();try{world.translate(a.renderX??a.x,a.renderY??a.y);world.scale(a.facing,1);
+  world.drawImage(image,cell.sx,cell.sy,cell.sw,cell.sh,cell.x,cell.y,cell.width,cell.height);}finally{world.restore();}
+ return true;
+}
+function drawBase(world,a,pack){
+ const {id,timeline,visualFrame,childFrame=0}=localStockDrawable(a),naruto=id==="naruto";
+ const reciprocal=naruto&&timeline==="attack"||!naruto&&timeline==="hurt";
+ const [p,cell]=timeline==="guard"?[pack.guard,findOriginalNarutoGuardCell(pack.guard,visualFrame,childFrame)]:
+  timeline==="chain"?[pack.chain,findOriginalSecondJCell(pack.chain,id,visualFrame)]:
+  timeline==="jump"?[pack.jump,findOriginalJumpCell(pack.jump,id,visualFrame,childFrame)]:
+  reciprocal?[pack.reciprocal,findOriginalLocal2pCell(pack.reciprocal,id,timeline,visualFrame,childFrame)]:
+  ["attack","hurt"].includes(timeline)?[pack.basic,findOriginalFirstJCell(pack.basic,id,timeline,visualFrame,childFrame)]:
+  [pack.walk,findOriginalWalkCell(pack.walk,id,timeline,visualFrame)];
+ return drawCell(world,p?.images[id],cell,a);
+}
+function makeAudio({getMusicGain,getSfxGain}){
+ let ctx=null,music=null,track=null;
+ return {unlock(){const AC=globalThis.AudioContext??globalThis.webkitAudioContext;if(AC){ctx??=new AC();void ctx.resume().catch(()=>{});}},
+  play(buffer){if(!buffer||ctx?.state!=="running")return;const src=ctx.createBufferSource(),gain=ctx.createGain();src.buffer=buffer;gain.gain.value=getSfxGain?.()??.7;
+    src.connect(gain).connect(ctx.destination);src.onended=()=>{src.disconnect();gain.disconnect();};src.start();},
+  bgm(resources,id){const pack=resources.bgm.find(p=>p.id===id);const use=pack&&Math.random()<=pack.rate?pack:resources.bgm.find(p=>p.id==="map");
+    if(!use||ctx?.state!=="running")return false;
+    if(music){music.stop();music.disconnect();}const gain=ctx.createGain();music=ctx.createBufferSource();music.buffer=getOriginalFightBgmBuffer(use);music.loop=true;
+    gain.gain.value=getMusicGain?.()??.7;music.connect(gain).connect(ctx.destination);music.onended=()=>gain.disconnect();music.start();track=use.id;return true;},
+  read:()=>track,dispose(){if(music){music.stop();music.disconnect();music=null;}if(ctx&&ctx.state!=="closed")void ctx.close().catch(()=>{});ctx=null;}};
+}
+export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusicGain,getSfxGain,paintTransition,returnToTitle,onNotice}){
+ if(!assets||!controls)return null;
+ const audio=makeAudio({getMusicGain,getSfxGain}),introVoice=createStockLiveIntroActors(assets.intro,assets.takes,{getSfxGain});
+ const koSound=createLocalRoundAudio(assets.koEffects.audio,[2218,2216,22,4,1],{getSfxGain});
+ let session=null,closed=false;
+ const unlock=()=>{audio.unlock();introVoice.unlock();koSound.unlock();};
+ const dispose=()=>{if(closed)return;closed=true;session?.dispose();introVoice.dispose();koSound.destroy();audio.dispose();assets.dispose();};
+ function open({resources,fightTime,life,onBuilt,onBattleBuilt,drawLoading}){
+  if(closed||session||!supportsStockTeamFirstFight(resources))return false;
+  const world=createStockTeamBattleWorld(resources,{fightTime,life});if(!world)return false;
+  let state=world.snapshot(),phase="loading-transition",intro=introFlow.createStockFirstRoundIntroController(),introIdle=null,swapIntro=null;
+  let overlay=applyStockResultTransitionCue(createStockResultTransition({fps:30}),{type:"transition-in"}).state,camera=null;
+  let card=null,koVisual=null,sourceOutcome=null,winnerPose=null,winnerDelay=0,hold=0,settlementPhase=null,settlementStart=null,lastDeathKey=null;
+  let rows=[],events=[],painted=0,hud=null,returning=false,roundActive=false,second=false,disposed=false,hadBattle=false;
+  const control=new AbortController(),{signal}=control;
+  const keyAllowed=()=>phase==="active"&&!document.hidden;
+  const touch=bindSampledTouchControls(controls,{enabled:keyAllowed,bufferTaps:false}),input=bindLocalDuelInput(window,{touch,enabled:keyAllowed,allowP2:false});
+  const jFx=[assets.ichigoJ,assets.narutoJ].map((p,i)=>createFirstJFx({atlas:p.atlas,frames:p.frames,play:name=>audio.play(p.audio[name]),hitType:i?2:1}));
+  const cardPaint=createRoundResultPaint(ctx,assets.result,resultArt.findOriginalRoundResultRow),openingPaint=createRoundOpeningPaint(ctx,assets.round,roundArt.findOriginalRoundOpeningRow);
+  const koRuntime=createLocalKoRuntime({fx:assets.koEffects,cardArt:assets.ko,audio:koSound});
+  const mapLayers=resources.map.layers.map(row=>({...row,image:resources.map.images[row.assetId]})),optical=createStockFighterOpticalAreas();
+  let hudPaint=createLocalDuelHud(assets.hud);
+  const member=seat=>resources.teams[seat-1][state.roster.groups[seat-1].active];
+  const stageActors=()=>koVisual??state.battle,shown=a=>({x:a.renderX??a.x,y:a.renderY??a.y});
+  const record=(type,values={})=>events.push(f({type,...values}));
+  const act=e=>{
+    record(e.type,e);
+    if(e.type==="sound")audio.play(assets.roundSound.audio[e.soundId]);
+    else if(e.type==="camera-focus-intro")camera=applyStockSettlementCameraCue(createStockSettlementCamera(state.battle.camera),{type:"camera-focus-winner",seat:e.seat});
+    else if(e.type==="camera-resume-intro")camera=null;
+    else if(e.type==="actor-intro"){
+      if(second&&e.seat===2){const entry=member(2).pack.candidate??member(2).pack.stageTwo;swapIntro={entry,frame:entry.start,id:entry.id};audio.play(entry.sound?.(entry.start));}
+      else if(!introVoice.start(e))throw Error("Original team intro actor admission failed");
+    }
+    if(e.type==="round-open"){phase=second?"next-member-boundary":"active";roundActive=!second;hadBattle=true;
+      onNotice?.(second?"第二位队员已真实换入并播放原开场；其完整电脑战斗尚未接入。":"小队对电脑首发对战：原普通攻击与时钟已开启。仅限定首发动作已接入。");}
+  };
+  const arrowEvents=step=>{intro=step.state;step.events.forEach(act);};
+  function fireIntro(w){
+    const a=introVoice.step({animation:w.animation});if(a){introIdle=a;record("team-intro-idle",{seat:a.seat,id:a.id,sourceFrame:a.sourceFrame,drained:a.drained});}
+    if(swapIntro&&w.animation){
+      const frame=swapIntro.frame+1;
+      if(frame===swapIntro.entry.idle){introIdle=f({type:"intro-idle",seat:2,id:swapIntro.id,sourceFrame:frame,drained:true});record("team-intro-idle",{seat:introIdle.seat,id:introIdle.id,sourceFrame:introIdle.sourceFrame,drained:introIdle.drained});swapIntro=null;}
+      else{swapIntro={...swapIntro,frame};audio.play(swapIntro.entry.sound?.(frame));}
+    }
+    arrowEvents(introFlow.advanceStockFirstRoundIntroUi(intro,{callback:"round-number"}));
+    if(w.animation)arrowEvents(introFlow.advanceStockFirstRoundIntroUi(intro,{callback:"round-ui"}));
+    const before=state.battle.tick;state=world.sample({},{starting:true});
+    const live=introVoice.read(),actors=[state.battle.p1,state.battle.p2].map((a,i)=>({...a,actionState:live?.seat===i+1||swapIntro&&i===1?60:a.actionState}));
+    arrowEvents(introFlow.advanceStockFirstRoundIntroController(intro,{worldRan:state.battle.tick>before,actors,introIdle}));
+    if(intro.waitingSeat===null)introIdle=null;
+  }
+  function startSettlement(){
+    sourceOutcome=state.receipt;phase="settlement";roundActive=false;settlementStart=state.battle.outerTick;camera=null;winnerPose=null;
+    if(sourceOutcome.cause==="ko"){koVisual=state.battle;koRuntime.begin(koVisual);settlementPhase="ko";}
+    else{card={kind:"timeOver",frame:220};settlementPhase="time-card";}
+    record("team-round-outcome",{cause:sourceOutcome.cause,winner:sourceOutcome.winner,sourceOwned:ownsStockTeamCombatOutcome(sourceOutcome,state.battle),raw:sourceOutcome.raw});
+  }
+  function showWinner(){
+    const seat=sourceOutcome.winner,a=seat===1?state.battle.p1:state.battle.p2;
+    if(seat===null){card={kind:"draw",frame:267};settlementPhase="draw-card";return;}
+    winnerPose=createStockWinnerPose(a.id,seat);card={kind:"winner",frame:1,seat,perfect:a.hp>=a.hpMax};
+    camera=applyStockSettlementCameraCue(createStockSettlementCamera(state.battle.camera),{type:"camera-focus-winner",seat});
+    settlementPhase="winner";hold=180;record("team-winner-pose",{seat,id:a.id,heal:sourceOutcome.projection.healing});
+  }
+  function settle(w){
+    if(settlementPhase==="time-card"&&w.animation){
+      card={...card,frame:card.frame+1};if(card.frame===222)audio.play(assets.resultSound.audio[190]);
+      if(card.frame===263){winnerDelay=60;settlementPhase=sourceOutcome.winner===null?"draw-start":"winner-delay";}
+    }else if(settlementPhase==="draw-start")showWinner();
+    else if(settlementPhase==="draw-card"&&w.animation){
+      card={...card,frame:card.frame+1};if(card.frame===268)audio.play(assets.resultSound.audio[193]);
+      if(card.frame===309){settlementPhase="transition";overlay=applyStockResultTransitionCue(createStockResultTransition(),{type:"transition-in"}).state;}
+    }else if(settlementPhase==="ko"){
+      koVisual={...koVisual,outerTick:koVisual.outerTick+1};const step=koRuntime.advance(koVisual,w);koVisual=step.state;
+      const loser=sourceOutcome.winner===1?koVisual.p2:koVisual.p1;
+      const witness=koRuntime.witness(),key=witness&&witness.phase+":"+witness.actorFrame+":"+witness.sourceFrame;
+      if(key&&key!==lastDeathKey){lastDeathKey=key;record("team-death-source",{...witness,actionState:loser.actionState});}
+      if(loser.actionState===30){winnerDelay=120;settlementPhase="winner-delay";}
+    }else if(settlementPhase==="winner-delay"&&--winnerDelay<=0)showWinner();
+    else if(settlementPhase==="winner"){
+      winnerPose=advanceStockWinnerPose(winnerPose,w.animation);if(winnerPose.soundId)audio.play(assets.winnerSound.audio[winnerPose.soundId]);
+      if(card.frame<(card.perfect?56:29))card={...card,frame:card.frame+1};
+      if(--hold<=0){settlementPhase="transition";overlay=applyStockResultTransitionCue(createStockResultTransition(),{type:"transition-in"}).state;}
+    }else if(settlementPhase==="transition"){
+      const t=advanceStockResultTransition(overlay);overlay=t.state;
+      if(t.events.some(e=>e.type==="transition-complete")){
+        const next=world.applySettlement(sourceOutcome,{presentationComplete:true});
+        if(!next){phase="unverified-swap-boundary";return;}
+        state=next;record("team-swap",{...next.swap,owned:ownsStockTeamSwapReceipt(next.swap,resources)});
+        if(state.phase!=="intro"){phase=state.phase;onNotice?.("本回合真实结束，本组合的下一位演员未通过当前实战接入，未伪造换人；按 ESC 返回标题。");return;}
+        second=true;koRuntime.reset();card=null;koVisual=null;winnerPose=null;sourceOutcome=null;camera=null;settlementPhase=null;
+        const candidate=member(2).pack.candidate??member(2).pack.stageTwo;hudPaint=createLocalDuelHud(assets.hud,{candidate});
+        intro=introFlow.createStockFirstRoundIntroController({candidate,teamIntroSeat:2,round:2});
+        overlay=applyStockResultTransitionCue(overlay,{type:"start-next-round"}).state;phase="battle-transition";
+        audio.bgm(resources,member(2).id);
+      }
+    }
+  }
+  function onStep(w){
+    if(phase==="loading-transition"||phase==="battle-transition"){
+      if(overlay.fps===30&&!w.animation)return;
+      const t=advanceStockResultTransition(overlay);overlay=t.state;
+      if(phase==="loading-transition"&&t.events.some(e=>e.type==="transition-complete")){
+        phase="battle-transition";overlay=applyStockResultTransitionCue(overlay,{type:"start-next-round"}).state;
+        onBattleBuilt?.();audio.bgm(resources,member(2).id);record("team-first-battle-built",{mode:12});
+      }else if(phase==="battle-transition"&&t.events.some(e=>e.type==="detach-transition")){
+        phase="intro";arrowEvents(introFlow.completeStockFirstRoundIntroTransition(intro));
+      }
+      return;
+    }
+    if(phase==="intro")fireIntro(w);
+    else if(phase==="active"){
+      const keys=input.sample()[0],before=state.battle;state=world.sample(keys);
+      const next=state.battle;
+      jFx.forEach((fx,i)=>fx.advance({animation:w.animation,swing:next.tick>before.tick&&Boolean(i?next.p2.attackEvent:next.p1.attackEvent),
+        contact:next.contacts.find(c=>c.kind!=="ko"&&c.attacker===(i?"p2":"p1"))}));
+      if(next.tick>before.tick){
+        for(const c of next.contacts){
+          rows.push(f({tick:next.tick,clock:next.clock.snapshot().displayTime,contact:c}));
+        }
+        rows.push(f({tick:next.tick,cpu:world.cpuEvidence().commandsUsed,p1:{id:next.p1.id,hp:next.p1.hp,x:next.p1.x,frame:next.p1.frame,qi:next.p1.qi},p2:{id:next.p2.id,hp:next.p2.hp,x:next.p2.x,frame:next.p2.frame,qi:next.p2.qi},keys}));
+        if(rows.length>600)rows=rows.slice(-600);
+      }
+      if(state.phase==="settlement")startSettlement();
+      else if(state.phase!=="active")phase=state.phase;
+    }else if(phase==="settlement")settle(w);
+    if(camera){const b=stageActors();camera=stepStockSettlementCamera(camera,{p1:shown(b.p1),p2:shown(b.p2)});}
+  }
+  function paint(){
+    if(phase==="loading-transition"){drawLoading();paintTransition(overlay);return;}
+    const b=stageActors(),live=introVoice.read();
+    ctx.clearRect(0,0,800,600);
+    paintStagePlanes(ctx,{camera:camera?.camera??b.camera,layers:mapLayers,mapBottom:resources.map.stage.bottom,actorAreas:optical([b.p1,b.p2]),drawActors(g){
+      for(const [i,a] of [b.p1,b.p2].entries()){
+        let ok=false;
+        if(winnerPose?.seat===i+1)ok=drawCell(g,assets.winner.images[a.id],winnerArt.findOriginalWinnerActorRow(assets.winner,a.id,winnerPose.frame,winnerPose.child),a);
+        else if(live?.seat===i+1)ok=drawCell(g,assets.intro.images[a.id],introArt.findOriginalIntroActorRow(assets.intro,a.id,live.frame),a);
+        else if(swapIntro&&i===1)ok=swapIntro.entry.draw(g,{...a,frame:swapIntro.frame,child:0});
+        else if(a.pose==="ko-hurt"&&["bounce","down","dead"].includes(a.phase))ok=drawCell(g,assets.ko.images[a.id],assets.ko.actor[a.id].find(r=>r.frame===a.frame),a);
+        else if(second&&i===1)ok=drawTrainingCandidateActor(member(2).pack.candidate??member(2).pack.stageTwo,g,a);
+        else ok=drawBase(g,a,member(i+1).pack);
+        if(!ok)throw Error("Missing verified Mode12 actor: "+a.id+" F"+a.frame);painted++;
+      }
+      jFx.forEach(fx=>fx.draw(g));koRuntime.drawWorld(g);
+    }});
+    const healed=winnerPose&&sourceOutcome?.projection.healing;
+    const show=healed?{...b,[winnerPose.seat===1?"p1":"p2"]:{...b[winnerPose.seat===1?"p1":"p2"],hp:healed.nextClampedHP}}:b;
+    hud=hudPaint(ctx,show);
+    const opening=introFlow.readStockFirstRoundIntro(intro).opening;if(opening)openingPaint(opening);
+    if(card)cardPaint(card);koRuntime.drawShine(ctx);koRuntime.drawCard(ctx);
+    if(overlay.attached)paintTransition(overlay);
+  }
+  const loop=createNativeLoop({onWorldStep:onStep,onPaint:paint,onResetInput:input.reset});
+  function disposeSession(){if(disposed)return;disposed=true;loop.pause();control.abort();input.teardown();touch.teardown();controls.hidden=true;
+    koRuntime.reset();world.dispose();resources.dispose();}
+  window.addEventListener("keydown",e=>{if(e.isTrusted&&e.code==="Escape"&&!e.repeat&&!returning){returning=true;returnToTitle();}},{signal});
+  document.addEventListener("visibilitychange",()=>document.hidden?loop.pause():loop.resume(),{signal});
+  canvas.setAttribute("aria-label","BVN 3.3 小队对电脑");
+  canvas.dataset.selectorStage="team-battle";
+  controls.hidden=false;unlock();session=f({dispose:disposeSession});
+  publishStockEvidenceGeneration(window,"bvnStockTeamBattleEvidence",()=>f({mode:12,phase,round:state.battle.clock.snapshot().round,clock:state.battle.clock.snapshot(),
+    combatAdmission:phase==="active",actualBattleStarted:hadBattle,p1:state.battle.p1,p2:state.battle.p2,roster:state.roster,swap:state.swap,
+    events:f([...events]),rows:f([...rows]),painted,hud,bgm:audio.read(),cpu:world.cpuEvidence(),battleReady:roundActive,
+    sourceOutcome:sourceOutcome?{cause:sourceOutcome.cause,winner:sourceOutcome.winner,raw:sourceOutcome.raw}:null}));
+  onBuilt?.();loop.resume();return session;
+ }
+ return f({open,unlock,dispose});
+}

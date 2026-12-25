@@ -7,7 +7,9 @@ assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash)
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
  const c=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:"block"}),p=await c.newPage();
- const errors=[],external=[];let blocked=0;const missing=process.env.BVN_TEAM_MISSING;p.on("pageerror",e=>errors.push(e.message));
+ const battleMode=process.env.BVN_TEAM_BATTLE;
+ if(battleMode)await c.addInitScript(()=>{localStorage.setItem("bvn33-native-fight-time","30");localStorage.setItem("bvn33-native-fighter-life","0.5");});
+ const errors=[],external=[];let blocked=0;const missing=process.env.BVN_TEAM_MISSING;p.on("pageerror",e=>errors.push(e.message));p.on("console",m=>{if(m.text().startsWith("Mode12"))console.error(m.text());});
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
  if(missing)await c.route("**/assets/"+missing,async r=>{
    const seat=Number(process.env.BVN_TEAM_MISSING_SEAT??0);
@@ -15,14 +17,14 @@ try{
    blocked++;return r.abort();
  });
  await c.addInitScript(()=>{
-   const metric=window.teamSelectionMedia={stacks:0,sfx:0};
+   const metric=window.teamSelectionMedia={stacks:0,sfx:0,samples:[]};
    const draw=CanvasRenderingContext2D.prototype.drawImage;
    CanvasRenderingContext2D.prototype.drawImage=function(...args){
      if(this.canvas.id==="duel"&&this.globalAlpha>0&&this.globalAlpha<.75)metric.stacks++;
      return draw.apply(this,args);
    };
    const start=AudioBufferSourceNode.prototype.start;
-   AudioBufferSourceNode.prototype.start=function(...args){if(this.buffer&&!this.loop)metric.sfx++;return start.apply(this,args);};
+   AudioBufferSourceNode.prototype.start=function(...args){if(this.buffer&&!this.loop){metric.sfx++;metric.samples.push(this.buffer.length);}return start.apply(this,args);};
  });
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,notice:document.querySelector("#asset-status")?.textContent,media:window.teamSelectionMedia,battle:!!window.bvnStockTrainingFightEvidence}));
  async function wait(fn,label){for(let i=0;i<600;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(22);await sleep(4);}throw Error(label+" "+JSON.stringify(await read()));}
@@ -50,6 +52,58 @@ try{
  w=await wait(w=>w.s?.stage==="map"&&w.s.inputReady,"map");assert.deepEqual(w.s.assists,["kon","garra"]);
  await mid(w.s.mapPaint.hitZones.right);w=await wait(w=>w.s.mapId==="xianshi","city");await p.clock.runFor(400);await mid(w.s.mapPaint.hitZones.center);
  w=await wait(w=>w.s?.teamPlan,"selection boundary");const plan=w.s.teamPlan;
+ if(battleMode){
+   const readFight=()=>p.evaluate(()=>{const b=window.bvnStockTeamBattleEvidence;if(!b)return null;
+     return {phase:b.phase,mode:b.mode,clock:b.clock,round:b.round,p1:{x:b.p1.x,hp:b.p1.hp,frame:b.p1.frame,active:b.p1.active,id:b.p1.id,qi:b.p1.qi,facing:b.p1.facing},p2:{x:b.p2.x,hp:b.p2.hp,frame:b.p2.frame,active:b.p2.active,id:b.p2.id,qi:b.p2.qi,facing:b.p2.facing},
+       events:b.events,rows:b.rows.filter(r=>r.contact),painted:b.painted,swap:b.swap,hud:b.hud,bgm:b.bgm,cpu:b.cpu,actual:b.actualBattleStarted};});
+   const panel=async(id,seat)=>{const current=await read(),row=current.s.paint.panels.find(r=>r.role==="fighter"&&r.seat===seat&&r.id===id);assert(row);await tap(row.x+125,row.y+35);await p.clock.runFor(250);};
+   await wait(w=>w.s?.teamOrder?.activeSeat===1&&w.s.inputReady,"P1 ordinary team first slot");
+   await panel("ichigo",1);await panel("rukia",1);
+   await wait(w=>w.s?.teamOrder?.activeSeat===2,"P2 ordinary team first slot");
+   await panel("naruto",2);await panel("sasuke",2);
+   async function fightWait(fn,label,max=1200){for(let i=0;i<max;i++){const b=await readFight();if(errors.length)throw Error(errors.join(";"));if(fn(b))return b;await p.clock.runFor(33);await sleep(2);}throw Error(label+" "+JSON.stringify({fight:await readFight(),select:await p.evaluate(()=>({notice:document.querySelector("#asset-status")?.textContent,order:window.bvnCharacterSelectEvidence?.teamOrder?.order,plan:window.bvnCharacterSelectEvidence?.teamPlan?.fighters,receipt:window.bvnCharacterSelectEvidence?.teamReadyReceipt?.teams?.map(t=>t.map(m=>m.id)),loading:window.bvnCharacterSelectEvidence?.teamLoading?.phase,teamStage:window.bvnCharacterSelectEvidence?.stage}))}));}
+   let b=await fightWait(b=>b?.phase==="active","actual Mode12 world");
+   assert.equal(b.mode,12);assert.equal(b.round,1);assert.equal(b.p1.id,"ichigo");assert.equal(b.p2.id,"naruto");assert.equal(b.p1.hp,500);assert.equal(b.p2.hp,500);assert(b.actual&&b.painted>0);
+   const pulse=async(code,ms)=>{await p.keyboard.down(code);await p.clock.runFor(ms);await p.keyboard.up(code);await p.clock.runFor(25);};
+   const realContacts=[];for(let i=0;i<45&&b.phase==="active";i++){
+     const delta=b.p2.x-b.p1.x;
+     if(Math.abs(delta)>67)await pulse(delta>0?"KeyD":"KeyA",Math.min(280,Math.max(80,(Math.abs(delta)-55)*3)));
+     else await pulse("KeyJ",250);
+     b=await readFight();for(const r of b.rows)if(!realContacts.some(x=>x.tick===r.tick&&x.contact.attacker===r.contact.attacker))realContacts.push(r);
+     if(battleMode==="timeout"&&b.p2.hp<b.p1.hp&&realContacts.some(r=>r.contact.attacker==="p1"&&r.contact.hpAfter<r.contact.hpBefore))break;
+   }
+   assert(realContacts.some(r=>r.contact.attacker==="p1"&&r.contact.hpAfter<r.contact.hpBefore),"real keyboard first J never landed");
+   console.error("Mode12 actual ordinary contact",JSON.stringify({p1:b.p1,p2:b.p2,phase:b.phase,clock:b.clock.displayTime,count:realContacts.length}));
+   if(battleMode==="timeout"&&b.phase==="active"){
+     const delta=b.p2.x-b.p1.x;await pulse(delta>0?"KeyA":"KeyD",700);
+     for(let i=0;i<100&&b.phase==="active";i++){
+       // Keep the earned HP lead while the source CPU/clock continue.
+       if(Math.abs(b.p2.x-b.p1.x)<130)await pulse(b.p2.x>b.p1.x?"KeyA":"KeyD",350);
+       else await p.clock.runFor(550);
+       b=await readFight();if(i%10===0) console.error("Mode12 clock",b.clock.displayTime,b.p1.hp,b.p2.hp,b.phase);
+     }
+   }
+   b=await fightWait(b=>b?.phase==="settlement"||b?.swap,"real round settlement");
+   const outcome=b.events.find(e=>e.type==="team-round-outcome");assert(outcome?.sourceOwned);assert.equal(outcome.winner,1);assert.equal(outcome.cause,battleMode==="ko"?"ko":"time-over");
+   b=await fightWait(b=>b?.phase==="next-member-boundary"||b?.phase==="unsupported-next-actor-boundary","actual losing member replaced",1300);
+   assert.equal(b.phase,"next-member-boundary");assert.equal(b.round,2);assert.deepEqual([b.p1.id,b.p2.id],["ichigo","sasuke"]);assert.equal(b.swap.swaps[0].removed,"naruto");assert.equal(b.swap.swaps[0].added,"sasuke");
+   assert.equal(b.p2.qi,b.swap.swaps[0].inheritedQi);assert.equal(b.p1.hp,b.swap.healing.nextClampedHP);assert.equal(b.p2.hp,500);assert(b.events.some(e=>e.type==="team-swap"&&e.owned));
+   assert.equal(b.clock.displayTime,30);assert(b.painted>0);
+   assert(b.swap.retainedIdentity);assert.deepEqual(b.swap.retiredKeys,["p2_naruto"]);assert.deepEqual(b.swap.activeKeys,["p1_ichigo","p2_sasuke"]);
+   assert(b.events.some(e=>e.type==="team-intro-idle"&&e.seat===2&&e.id==="sasuke"&&e.sourceFrame===950));
+   const actualMedia=await p.evaluate(()=>window.teamSelectionMedia);
+   if(battleMode==="ko"){
+     const death=b.events.filter(e=>e.type==="team-death-source");
+     for(const phase of ["beaten","bounce","down","dead"])assert(death.some(e=>e.phase===phase),phase+" "+JSON.stringify(death.map(e=>[e.phase,e.actorFrame,e.sourceFrame,e.actionState])));
+     assert(death.some(e=>e.actorFrame===1061));assert(death.some(e=>e.actorFrame===1070&&e.actionState===30));
+     assert([57152,19264,15296,10944].every(n=>actualMedia.samples.includes(n)));
+   }else assert(actualMedia.samples.includes(12960));
+assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+   const evidence={outcome,swap:b.swap,p1:b.p1,p2:b.p2,clock:b.clock,painted:b.painted,contacts:realContacts.filter(r=>r.contact.attacker==="p1").map(r=>[r.contact.sourceFrame,r.contact.hpBefore,r.contact.hpAfter]),bgm:b.bgm,death:b.events.filter(e=>e.type==="team-death-source").map(e=>[e.phase,e.actorFrame,e.sourceFrame]).filter((x,i,a)=>i===0||x[0]!==a[i-1][0]),audio:actualMedia.samples.filter(n=>[57152,19264,15296,10944,12960].includes(n))};
+   await p.keyboard.press("Escape");await wait(w=>w.t?.generation>generation&&w.t.titleInput,"return title");
+   console.log(JSON.stringify(evidence));
+ }else{
+
  assert.deepEqual(plan.jobs.map(j=>j.id),["ichigo","rukia","renji","ichigo","sasuke","naruto","kon","garra","xianshi",null]);
  assert.deepEqual(plan.jobs.slice(0,6).map(j=>j.cacheKey),["p1_ichigo","p1_rukia","p1_renji","p2_ichigo","p2_sasuke","p2_naruto"]);
  assert.equal(plan.completed,0);assert.equal(plan.battleReady,false);assert.equal(plan.orderSelected,false);assert.equal(w.battle,false);
@@ -154,4 +208,5 @@ try{
    assert(disposed);
  }
  console.log(JSON.stringify({fighters:plan.fighters,assists:plan.assists,map:plan.mapId,jobs:plan.jobs.length,loading:{phase:load.phase,completed:load.completed,receipts:load.receipts.map(r=>[r.id,r.cacheKey,r.parts]),bgm:load.events.filter(e=>e.type==="team-bgm-track").map(e=>[e.id,e.frames]),error:load.error},blocked,media:w.media,battleReady:plan.battleReady,order:w.s.teamOrder?.order,orderReady:w.s.teamOrder?.readyAt??null,mediaReceipt:w.s.teamReadyReceipt?{cacheKeys:w.s.teamReadyReceipt.teams.map(t=>t.map(m=>m.cacheKey)),distinctPackInstances:w.s.teamReadyReceipt.distinctPackInstances}:null,orderGate:w.s.teamOrderEvents?.find(e=>e.type==="team-order-resource-boundary")??null,returned:true}));
+ }
 }finally{await browser.close();}

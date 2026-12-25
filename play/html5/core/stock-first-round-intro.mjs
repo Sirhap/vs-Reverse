@@ -81,12 +81,13 @@ export function completeStockLoadingToBattleBuild(state,request,{gameBuilt=false
 
 // This isolated controller is intentionally testable without a stage or
 // resources, but creates no loaded battle or transition authority.
-export function createStockFirstRoundIntroController({candidate=null,mission=null}={}){
+export function createStockFirstRoundIntroController({candidate=null,mission=null,teamIntroSeat=null,round=1}={}){
+  if(teamIntroSeat!==null&&(teamIntroSeat!==2||!candidate||round!==2))throw TypeError("Verified next team seat intro required");
   if(candidate!==null&&!isOriginalArcadeCandidateEntry(candidate)&&!isOriginalArcadeSecondFighter(candidate))throw TypeError("A verified first-stage opponent is required");
   const bleach=isStockArcadeBleachFirstStage(mission);
   if(bleach&&(!isOriginalArcadeSecondFighter(candidate,mission.p2.fighter)))throw TypeError("Verified original Naruto route opponent required");
   const profiles=candidate?frozen({1:bleach?frozen({...seatIntro[2],seat:1}):seatIntro[1],2:frozen({seat:2,id:candidate.id,label:"开场",startFrame:candidate.start,idleFrame:candidate.idle,actionState:60})}):seatIntro;
-  return own(introOwners,{profiles,step:-1,hold:0,waitingSeat:null,focusSeat:null,
+  return own(introOwners,{profiles,step:-1,hold:0,teamIntroSeat,round,waitingSeat:null,focusSeat:null,
     transitionDone:false,skipped:false,roundFlow:null,opened:false});
 }
 
@@ -96,7 +97,7 @@ export function completeStockFirstRoundIntroTransition(state){
   if(state.transitionDone||state.opened)return record(state);
   // A user skip during the outgoing animation does not cancel TransUI;
   // its completion can still set the source step back to 0.
-  return put(introOwners,state,{step:0,transitionDone:true,skipped:false},[]);
+  return put(introOwners,state,{step:state.teamIntroSeat===2?2:0,transitionDone:true,skipped:false},[]);
 }
 
 function readActorStates(actors,profiles){
@@ -143,8 +144,8 @@ export function advanceStockFirstRoundIntroController(state,{worldRan=false,acto
     case 4:
       return put(introOwners,state,{...common,step:5,hold:so.cameraResumeHold,focusSeat:null},[mk("camera-resume-intro")]);
     case 5:{
-      const roundFlow=createStockRoundFlow({round:1});
-      return put(introOwners,state,{...common,step:6,roundFlow},[mk("show-start",{round:1,sourceFrame:10})]);
+      const roundFlow=createStockRoundFlow({round:state.round});
+      return put(introOwners,state,{...common,step:6,roundFlow},[mk("show-start",{round:state.round,sourceFrame:10})]);
     }
     case 6:
       return put(introOwners,state,{...common,opened:true},[mk("round-open",{skipped:true,appliesToNextWall:true})]);
