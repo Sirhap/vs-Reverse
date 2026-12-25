@@ -2,6 +2,7 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({dash:"ad9f6dda28ec37f76866db149e7c90daaf42682016de1578c4da6cc8c6210b71",motion:"425b7b4a0ef1df9c52d7732c3a0270ed56a9777f94a96dab95e50376fb11df50",
  j1:"55fdaf1774a2aaba1b2dd549523f26ccbcbd2b651d8639b4639d86652a967a34",
+ "ground-u":"0a037d792d171ab7c02fc4d43da49c92e43dc9950db76e6f2047c7287c9f62ef",
  "direction-j":"831a3213271ddc87a1d7c423fa861e9e253a6bf2cbe71d81e5f3847de888bf9f",
  j23:"3c5d03813c125d4437bcf0a21a49a1424ab61a0d2b194ea1409b2e8edd2dabaa",
  reactions:"e90a927ee4249156a2dd54d5f2f21b7590772cdfef00d1011f89e122c6045f16"});
@@ -11,12 +12,13 @@ export const loadOriginalRenjiMotion=o=>load("motion",o),loadOriginalRenjiFirstJ
 export const isOriginalRenjiMotion=p=>own.get(p)==="motion",isOriginalRenjiDash=p=>own.get(p)==="dash",isOriginalRenjiFirstJ=p=>own.get(p)==="j1",isOriginalRenjiReactions=p=>own.get(p)==="reactions";
 export const loadOriginalRenjiJ23=o=>load("j23",o),isOriginalRenjiJ23=p=>own.get(p)==="j23";
 export const loadOriginalRenjiDirectionJ=o=>load("direction-j",o),isOriginalRenjiDirectionJ=p=>own.get(p)==="direction-j";
+export const loadOriginalRenjiGroundU=o=>load("ground-u",o),isOriginalRenjiGroundU=p=>own.get(p)==="ground-u";
 const transform=(ctx,[a,b,c,d,tx,ty])=>ctx.transform(a/65536,b/65536,c/65536,d/65536,tx/20,ty/20);
 const point=([a,b,c,d,tx,ty],x,y)=>[(a*x+c*y)/65536+tx/20,(b*x+d*y)/65536+ty/20];
 const valid=(x,y,face)=>Number.isFinite(x)&&Number.isFinite(y)&&[1,-1].includes(face);
 async function load(group,{signal,firstJ,j23}={}){
  if(group==="j23"&&!isOriginalRenjiFirstJ(firstJ))return null;
- if(group==="direction-j"&&!isOriginalRenjiJ23(j23))return null;
+ if(["direction-j","ground-u"].includes(group)&&!isOriginalRenjiJ23(j23))return null;
  const url=new URL("../assets/stock-renji-"+group+"/",import.meta.url),image=new Map(),audio=new Map(),voices=new Map();
  const bytes=async(path,type,limit,pin)=>{
    const raw=await readWinnerAssetBytes(new URL(path,url),type,limit,{signal});
@@ -48,6 +50,15 @@ async function load(group,{signal,firstJ,j23}={}){
   if(group==="direction-j"){
     if(m.reuse?.[208]?.j23!==175||m.reuse?.[208]?.soundId!==112||!j23.sound(175))throw Error("Wrong original Renji direction J repeat");
     audio.set(208,j23.sound(175));
+  }
+  if(group==="ground-u"){
+    if(m.reuse?.[297]?.j23!==175||m.reuse?.[297]?.soundId!==112||m.reuse?.[299]?.j23!==176||m.reuse?.[299]?.soundId!==73)throw Error("Wrong original Renji U repeats");
+    audio.set(297,j23.sound(175));audio.set(299,j23.sound(176));
+    const full=j23.sound(154),events=[383,391,397,405];
+    if(full.numberOfChannels!==1||full.sampleRate!==44100||full.length!==8064||
+      !events.every(f=>m.reuse[f]?.j23===154&&m.reuse[f]?.soundId===57&&m.reuse[f]?.inPoint===5286))throw Error("Renji U original in-point");
+    const clipped=new AudioBuffer({length:2778,sampleRate:44100,numberOfChannels:1});
+    clipped.copyToChannel(full.getChannelData(0).subarray(5286),0);for(const f of events)audio.set(f,clipped);
   }
   if(signal?.aborted)throw Error("cancelled");
   const row=f=>Number.isInteger(f)&&Object.hasOwn(m.rows,f)?m.rows[f]:null;
