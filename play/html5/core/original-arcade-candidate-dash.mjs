@@ -1,6 +1,7 @@
 // First-form actor art and original ground #386 + #18. No airborne or alternative fighter data.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 import {loadOriginalDidalaDash,isOriginalDidalaDash} from "./original-stock-didala.mjs";
+import {loadOriginalGrimmjowDash,isOriginalGrimmjowDash} from "./original-stock-grimmjow.mjs";
 import {loadOriginalMayuriDash,isOriginalMayuriDash} from "./original-stock-mayuri.mjs";
 import {loadOriginalAizenDash,isOriginalAizenDash} from "./original-stock-aizen.mjs";
 import {loadOriginalKenpachiDash,isOriginalKenpachiDash} from "./original-stock-kenpachi.mjs";
@@ -100,6 +101,17 @@ export async function loadOriginalArcadeCandidateDash({id,signal}={}){
    dust:()=>null,body:({frame,x,y,facing})=>actor.bodyArea(frame,x,y,facing),
    draw:(ctx,{frame,x,y,facing},shadow=false)=>!shadow&&frame>=29&&frame<44&&actor.draw(ctx,frame,x,y,facing),
    dispose(){if(owned.delete(pack))actor.dispose();}});
+  owned.add(pack);return pack;
+ }
+ if(id==="grimmjow"){
+  const [actor,clip]=await Promise.all([loadOriginalGrimmjowDash({signal}),loadOriginalGroundDashClip({signal})]);
+  if(!isOriginalGrimmjowDash(actor)||!clip||signal?.aborted){actor?.dispose();clip?.dispose();return null;}
+  // Original F35 dash(2.5) at speed12, F43 dashStop(), F47 idle.
+  // BDMN only F34/F44–46, no actor F37–41, and no shadow().
+  const pack=Object.freeze({id,first:34,launch:35,brake:43,idle:47,rawSpeed:30,offset:null,audio:clip.audio[18],
+   dust:age=>owned.has(pack)&&clip.read(age),body:({frame,x,y,facing})=>actor.bodyArea(frame,x,y,facing),
+   draw:(ctx,{frame,x,y,facing},shadow=false)=>!shadow&&frame>=34&&frame<47&&actor.draw(ctx,frame,x,y,facing),
+   dispose(){if(owned.delete(pack)){actor.dispose();clip.dispose();}}});
   owned.add(pack);return pack;
  }
  if(id==="mayuri"){
