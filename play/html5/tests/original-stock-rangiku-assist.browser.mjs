@@ -9,9 +9,9 @@ try{
  await p.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();outside.push(r.request().url());return r.abort();});
  await p.goto(new URL("core/original-stock-rangiku-assist.mjs",url).href);
  const source=await p.evaluate(async()=>{
-  const [M,R,W,C,D,A,PAIR,INPUT,MEDIA,S,N,FJ,H,J,DASH,DASHART]=await Promise.all([
+  const [M,R,W,C,D,A,PAIR,INPUT,MEDIA,S,N,FJ,H,J,DASH,DASHART,GUARD]=await Promise.all([
    "original-stock-rangiku-assist","original-training-rangiku-assist-resources","stock-rangiku-assist-clock","stock-rangiku-assist-contact","local-duel-state","local-duel-actors","local-duel-contact","local-duel-input",
-   "stock-training-rangiku-assist-media","xianshi-stage","stock-naruto-j","stock-first-j","original-first-j-pack","original-jump-pack","stock-ground-dash","stock-ground-dash-art"].map(v=>import("./"+v+".mjs")));
+   "stock-training-rangiku-assist-media","xianshi-stage","stock-naruto-j","stock-first-j","original-first-j-pack","original-jump-pack","stock-ground-dash","stock-ground-dash-art","stock-guard"].map(v=>import("./"+v+".mjs")));
   const pack=await R.loadTrainingRangikuAssistResources({id:"rangiku",seat:1});
   const hurt=await H.loadOriginalFirstJPack({expectedManifestSha256:"88dd8dfaae1643743c106de2c3d9eb718f64b1e983711eb78bb38901f4fdbe0e"});
   const jump=await J.loadOriginalJumpPack({expectedManifestSha256:"7de3d20780d96d6ebd6f611d51e89839aec2c7f3df93fabeeee71dcc41b92519"});
@@ -25,8 +25,8 @@ try{
   const oldStart=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...a){voices.push([this.buffer.length,this.buffer.numberOfChannels,this.buffer.sampleRate]);return oldStart.apply(this,a);};
   canvas.addEventListener("pointerdown",e=>view.unlock(e));const input=INPUT.bindLocalDuelInput(window,{p1Assist:true,dashSeat:"p2"});
   function init(){const w=D.createLocalDuel({createActor:A.createLocalStockActor,mode:40,fightTime:-1,stage:S.XIANSHI_STAGE});return {...w,p1:{...w.p1,qi:0,hpMax:1000,fzqi:100},p2:{...w.p2,qi:0,hpMax:1000}};}
-  let world=init(),assist=W.newTrainingRangiku(),events=[],hits=[],path=[],rows=[],paused=false,actorPaint=0,hurtPaint=0,ashPaint=0,fallPaint=0,dashPaint=0;
-  const base=A.makeLocalStockStep({narutoJ:N,capabilities:{p1:["walk","jump","ground-j1"],p2:["walk","jump","ground-j1"]}});
+  let world=init(),assist=W.newTrainingRangiku(),events=[],hits=[],path=[],rows=[],paused=false,actorPaint=0,hurtPaint=0,ashPaint=0,fallPaint=0,dashPaint=0,guardPaint=0;
+  const base=A.makeLocalStockStep({narutoJ:N,capabilities:{p1:["walk","jump","ground-j1"],p2:["walk","jump","ground-j1","guard"]}});
   function frame(){
    const keys=input.sample(),prior=world,animation=(world.outerTick+1)%2===0;
    const lane=W.beginTrainingRangikuWall(assist,{input:keys[0],paused,effectAnimation:animation,media:pack,stage:world.stage});
@@ -53,12 +53,13 @@ try{
     ctx.save();ctx.translate(v.x,v.y);ctx.scale(v.facing,1);ctx.drawImage(jump.images.naruto,c.sx,c.sy,c.sw,c.sh,c.x,c.y,c.width,c.height);ctx.restore();fallPaint++;
    }
    if(v.active==="dash"){const c=DASHART.findOriginalStockGroundDashCell(dashArt,"naruto",v.frame);if(!c)throw Error("Missing original target dash draw");ctx.save();ctx.translate(v.x,v.y);ctx.scale(v.facing,1);ctx.drawImage(dashArt.images.naruto,c.sx,c.sy,c.sw,c.sh,c.x,c.y,c.width,c.height);ctx.restore();dashPaint++;}
+   guardPaint+=draws.slice(old).filter(z=>z.size.join()==="90,594").length;
    actorPaint+=draws.slice(old).filter(z=>z.size.join()==="106,579"&&z.sh<69&&z.sh!==68).length;
    ashPaint+=draws.slice(old).filter(z=>z.size.join()==="106,579"&&(z.sh===69||z.sh===68)).length;
   }
   window.rangikuTest={advance(n){for(let i=0;i<n;i++)frame();return this.read();},
-   read(){return {actor:assist.actor,attackers:assist.attackers,events,hits,path,rows,hp:[world.p1.hp,world.p2.hp],qi:[world.p1.qi,world.p2.qi],fz:world.p1.fzqi,phase:world.p2.active,x:[world.p1.x,world.p2.x],y:world.p2.y,tick:world.tick,effects:assist.effects.length,actorPaint,hurtPaint,ashPaint,fallPaint,dashPaint,alpha:draws.filter(z=>z.size.join()==="106,579"&&(z.sh===68||z.sh===69)).map(z=>z.alpha),hurtHold:world.p2.rangikuHurtHold??null,hurtAge:world.p2.hurtAge??null,voices,shines,draws:draws.filter(z=>z.size.join()==="237,138").length};},
-   pause(v){paused=v;},reset(){world=init();assist=W.newTrainingRangiku();events=[];hits=[];path=[];rows=[];actorPaint=hurtPaint=ashPaint=fallPaint=dashPaint=0;draws.length=0;voices.length=0;shines.length=0;input.reset();view.dispose();view=MEDIA.createTrainingRangikuAssistMedia({rangiku:pack},{rng:()=>.5});},
+   read(){return {actor:assist.actor,attackers:assist.attackers,events,hits,path,rows,hp:[world.p1.hp,world.p2.hp],qi:[world.p1.qi,world.p2.qi],fz:world.p1.fzqi,phase:world.p2.active,x:[world.p1.x,world.p2.x],y:world.p2.y,tick:world.tick,effects:assist.effects.length,actorPaint,hurtPaint,ashPaint,fallPaint,dashPaint,guardPaint,alpha:draws.filter(z=>z.size.join()==="106,579"&&(z.sh===68||z.sh===69)).map(z=>z.alpha),hurtHold:world.p2.rangikuHurtHold??null,hurtAge:world.p2.hurtAge??null,voices,shines,draws:draws.filter(z=>z.size.join()==="237,138").length};},
+   pause(v){paused=v;},reset(){world=init();assist=W.newTrainingRangiku();events=[];hits=[];path=[];rows=[];actorPaint=hurtPaint=ashPaint=fallPaint=dashPaint=guardPaint=0;draws.length=0;voices.length=0;shines.length=0;input.reset();view.dispose();view=MEDIA.createTrainingRangikuAssistMedia({rangiku:pack},{rng:()=>.5});},
    dispose(){input.teardown();view.dispose();pack.dispose();hurt.dispose?.();jump.dispose?.();dashArt.dispose?.();}
   };
   const spec=actor.attacker(),a={kind:"rangiku-ash",x:100,y:545,direct:1,frame:5,id:1};
@@ -67,18 +68,29 @@ try{
   const sample=d=>C.sampleTrainingRangikuContact(pack,a,{...target,x:edge+d},{animation:true,stage:S.XIANSHI_STAGE});
   const airborne={...target,pose:"jump",frame:64,cachedBodyFrame:64,grounded:false,inAir:true,x:100,y:540};
   const airHit=C.sampleTrainingRangikuContact(pack,a,airborne,{animation:true,stage:S.XIANSHI_STAGE});
+  const attacker={...a,ownerX:0},g=GUARD.createStockGuard({...target,x:100,facing:-1},{freshIdle:true});
+  const front={...g,x:100,y:570,slot:"p2",active:"guard",alive:true,grounded:true,frame:1018,cachedBodyFrame:1018,actionState:20,pose:"guard",defenseActive:true,isDefensing:true,canBeHit:true};
+  const guardCase=energy=>{
+   const v={...front,energy,hp:1000,qi:0},hit=C.sampleTrainingRangikuContact(pack,attacker,v,{animation:true,stage:S.XIANSHI_STAGE}),after=C.applyTrainingRangikuGuard(v,hit);
+   return {hit,after:{hp:after.hp,energy:after.energy,hold:after.defenseHold||after.rangikuHurtHold,hitGap:after.hitGap,active:after.active,vecX:after.vecX},replay:C.applyTrainingRangikuGuard(v,hit),forged:C.applyTrainingRangikuGuard(v,{...hit})};
+  };
+  const rear=C.sampleTrainingRangikuContact(pack,attacker,{...front,facing:1,energy:100},{animation:true,stage:S.XIANSHI_STAGE});
   const alphaFrames=[];
   for(const f of [1,3,5,36,38]){
    ctx.clearRect(0,0,800,600);actor.drawAttacker(ctx,f,300,545,1);
    const pixels=ctx.getImageData(0,0,800,600).data;
    alphaFrames.push([f,pixels.filter((v,i)=>i%4===3&&v>0).length,Math.max(...pixels.filter((_,i)=>i%4===3).filter(v=>v>0).slice(0,10000),0)]);
   }
-  return {spec,face:[actor.face("small").width,actor.face("big").width],near:sample(-.125),far:sample(.001),airHit,alphaFrames,
+  return {spec,face:[actor.face("small").width,actor.face("big").width],near:sample(-.125),far:sample(.001),airHit,alphaFrames,guard:guardCase(2),guardLow:guardCase(1.999),rear,
     cues:[...actor.sounds(37),...actor.sounds(45)].map(({id,buffer:v})=>[id,v.length,v.numberOfChannels,v.sampleRate,v.getChannelData(0).some(x=>Math.abs(x)>.005)])};
  });
  assert.deepEqual(source.face,[50,245]);assert.deepEqual(source.cues,[[15,12964,1,22050,true],[31,31505,1,22050,true]]);
  assert.deepEqual(source.spec.targetOffset,[0,-25]);assert.equal(source.spec.applyG,false);assert.equal(source.spec.remove,39);
  assert(source.alphaFrames[0][1]===0&&source.alphaFrames[1][1]>100&&source.alphaFrames[2][1]>100&&source.alphaFrames[1][2]<=128&&source.alphaFrames[2][2]>128&&source.far===null&&source.near&&Math.abs(source.near.hitRect.width-.125)<1e-6&&source.near.hurtVelocity.y===0&&source.airHit.hurtVelocity.y===-3);
+ assert.equal(source.guard.hit.kind,"block");assert.deepEqual(source.guard.after,{hp:999.5,energy:0,hold:5,hitGap:4,active:"guard",vecX:0});
+ assert.equal(source.guardLow.hit.kind,"break");assert.deepEqual(source.guardLow.after,{hp:998.5,energy:0,hold:42,hitGap:4,active:"rangiku-assist-hurt",vecX:5});
+ for(const g of [source.guard,source.guardLow]){assert.equal(g.replay,null);assert.equal(g.forged,null);}
+ assert.equal(source.rear.kind,"hit");
  await p.locator("canvas").click({position:{x:10,y:10}});
  const step=n=>p.evaluate(n=>window.rangikuTest.advance(n),n);
  await step(6);await p.keyboard.down("o");let r=await step(4);await p.keyboard.up("o");assert(r.actor);
@@ -106,11 +118,17 @@ try{
  await p.keyboard.down("ArrowRight");await p.keyboard.down("Numpad3");
  r=await step(175);await p.keyboard.up("Numpad3");await p.keyboard.up("ArrowRight");r=await step(180);
  assert(r.hits.length===0&&r.hp[1]===1000&&r.dashPaint>10&&r.path.includes(35)&&r.path.includes(44)&&r.events.some(e=>e.type==="retire"&&e.frame===109)&&r.events.some(e=>e.type==="attacker-retire"&&e.reason==="timeline")&&r.actor===null&&r.attackers.length===0,JSON.stringify({hits:r.hits,x:r.x,events:r.events}));const evade=r;
+ await p.evaluate(()=>window.rangikuTest.reset());await p.locator("canvas").click({position:{x:10,y:10}});await step(6);
+ await p.keyboard.down("ArrowDown");await step(8);await p.keyboard.down("o");await step(4);await p.keyboard.up("o");
+ r=await step(320);await p.keyboard.up("ArrowDown");
+ assert.deepEqual(r.hits.map(h=>h.sourceFrame),[5,9,13,17,21,25,29,33]);assert(r.hits.every(h=>h.kind==="block"&&h.chip===.5&&h.energyCost===2));
+ assert.equal(r.hp[1],996);assert.equal(r.qi[0],12);assert(Math.abs(r.qi[1]-6.4)<1e-8);
+ assert(r.voices.some(v=>v[0]===13824)&&!r.voices.some(v=>v[0]===16128));assert(r.guardPaint>10);const block=r;
  const rejected=[];
- for(const route of ["stock-rangiku-assist/actor.png","stock-rangiku-assist/rangiku-b.png","stock-rangiku-assist/sound-15.wav","stock-rangiku-assist/sound-31.wav","kon-effects/portal.png","kon-audio/kon-portal.wav","stock-light-magic-hit-effects/light-magic-hit.png","effects/naruto-j-hit.wav"]){
+ for(const route of ["stock-rangiku-assist/actor.png","stock-rangiku-assist/rangiku-b.png","stock-rangiku-assist/sound-15.wav","stock-rangiku-assist/sound-31.wav","kon-effects/portal.png","kon-audio/kon-portal.wav","stock-light-magic-hit-effects/light-magic-hit.png","effects/naruto-j-hit.wav","stock-light-magic-guard/magic.png","guard/naruto-guard-contact.wav","garra-hit-audio/garra-type5-hit.wav"]){
   const path="**/assets/"+route;assert(await p.evaluate(r=>fetch(new URL("../assets/"+r,location.href)).then(z=>z.ok),route),route);
   await p.route(path,z=>z.abort());assert(await p.evaluate(async()=>!(await(await import("./original-training-rangiku-assist-resources.mjs")).loadTrainingRangikuAssistResources({id:"rangiku",seat:1}))),route);
   await p.unroute(path);rejected.push(route);
  }
- assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);await p.evaluate(()=>window.rangikuTest.dispose());console.log(JSON.stringify({source,good,evade,rejected}));
+ assert.deepEqual(outside,[]);assert.deepEqual(errors,[]);await p.evaluate(()=>window.rangikuTest.dispose());console.log(JSON.stringify({source,good,evade,block,rejected}));
 }finally{await b.close();}

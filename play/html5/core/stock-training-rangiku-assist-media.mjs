@@ -4,8 +4,8 @@ import {createLocalRoundAudio} from "./local-round-audio.mjs";
 import {loadStockQuality,stockQualityProfile,stockShineLoss} from "./stock-effect-quality.mjs";
 export function createTrainingRangikuAssistMedia({rangiku},{getSfxGain,rng=Math.random}={}){
  if(!isTrainingRangikuAssistResources(rangiku))return null;
- const sound=createLocalRoundAudio({...rangiku.sounds,...Object.fromEntries([...rangiku.actor.sounds(37),...rangiku.actor.sounds(45)].map(c=>[c.id,c.buffer]))},[8,20,3,15,31],{getSfxGain});
- const track=createStockHitEffectTrack(m=>rangiku.readImpact(m.age),{spliceOnExpiry:true});
+ const sound=createLocalRoundAudio({...rangiku.sounds,...Object.fromEntries([...rangiku.actor.sounds(37),...rangiku.actor.sounds(45)].map(c=>[c.id,c.buffer]))},[8,20,3,6,14,15,31],{getSfxGain});
+ const track=createStockHitEffectTrack(m=>m.source===678?rangiku.guard.read(m.age):m.source===679?rangiku.breakFx.read(m.age):rangiku.readImpact(m.age),{spliceOnExpiry:true});
  const profile=stockQualityProfile(loadStockQuality());let shines=[];
  const flash=(color,alpha)=>{if(shines.length>3)shines.shift();shines.push({color,alpha:Math.round(alpha*100)});};
  return{
@@ -16,8 +16,12 @@ export function createTrainingRangikuAssistMedia({rangiku},{getSfxGain,rng=Math.
    for(const e of r?.events??[]){if(e.sound)sound.play(e.sound);else if(e.type==="shine")flash(e.color,e.alpha);}
    if(!worldRan)return;
    for(const c of r?.contacts??[]){
-    track.mark({source:690,...c.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});
-    sound.play(3);track.cue(3);
+    if(c.kind==="hit"){
+     track.mark({source:690,...c.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});sound.play(3);track.cue(3);
+    }else{
+     track.mark({source:678,...c.hitCenter,age:0,rotation:0,add:true,facing:c.facing});sound.play(14);track.cue(14);
+     if(c.kind==="break"){track.mark({source:679,...c.hitCenter,age:0,rotation:0,add:true,facing:-c.facing});sound.play(6);track.cue(6);track.startShakeX(6,400);}
+    }
    }
   },
   draw(ctx,{actor,attackers,effects}){
@@ -28,6 +32,6 @@ export function createTrainingRangikuAssistMedia({rangiku},{getSfxGain,rng=Math.
    track.draw(ctx);
   },
   shine(ctx){ctx.save();try{ctx.globalCompositeOperation="lighter";for(const e of shines){ctx.globalAlpha=e.alpha/100;ctx.fillStyle="#"+e.color.toString(16).padStart(6,"0");ctx.fillRect(0,0,800,600);}}finally{ctx.restore();}},
-  shiftY:track.shiftY,witness:track.witness,dispose(){sound.destroy();},
+  shiftY:track.shiftY,shiftX:track.shiftX,witness:track.witness,dispose(){sound.destroy();},
  };
 }

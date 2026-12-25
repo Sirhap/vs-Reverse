@@ -1,5 +1,6 @@
 import {isTrainingRangikuAssistResources} from "./original-training-rangiku-assist-resources.mjs";
-import {sampleTrainingRangikuContact} from "./stock-rangiku-assist-contact.mjs";
+import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
+import {sampleTrainingRangikuContact,applyTrainingRangikuGuard} from "./stock-rangiku-assist-contact.mjs";
 import {beginStockAssistOrdinaryVictim,stepStockAssistOrdinaryVictim} from "./stock-assist-ordinary-hurt.mjs";
 import {stepStockJumpPhysics,STOCK_JUMP_FRAMES as J} from "./stock-jump.mjs";
 import {stepSaiFall} from "./stock-training-sai-lane.mjs";
@@ -7,7 +8,8 @@ import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
 const F=Object.freeze,empty=F([]);
 export const newTrainingRangiku=()=>F({actor:null,effects:empty,attackers:empty,serial:0});
 export function stepRangikuAssistVictim(v,args){
- const n=stepStockAssistOrdinaryVictim(v,args,{holdKey:"rangikuHurtHold",resumeKey:"rangikuResume"});
+ let n=stepStockAssistOrdinaryVictim(v,args,{holdKey:"rangikuHurtHold",resumeKey:"rangikuResume"});
+ if(v.rangikuBreak&&args.animation){const e=stepStockGuardEnergyAnimation({...n,actionState:v.actionState});n={...n,energy:e.energy,energyCooldown:e.energyCooldown,energyOverLoad:e.energyOverLoad,rangikuBreak:n.active==="rangiku-assist-hurt"};}
  if(n.active==="rangiku-assist-hurt"&&n.inAir&&n.hurtAge>n.rangikuHurtHold){
   return {...n,active:"rangiku-fall",pose:"jump",frame:J.fall,childFrame:2,actionLabel:"落",actionState:0,vecX:0,cachedBodyFrame:null,canBeHit:false};
  }
@@ -29,7 +31,7 @@ export function beginTrainingRangikuWall(old,{input={},paused=false,effectAnimat
   if(f===37){actor.cinematic=false;emit("restore",actor,{frame:f});}
   if(f===45){
    if(!pair?.p2)throw Error("Target required for original detached ash spawn");
-   const v=pair.p2,b={id:++serial,kind:"rangiku-ash",frame:1,x:v.x+spec.targetOffset[0]*actor.direct,y:v.y+spec.targetOffset[1],direct:actor.direct};
+   const v=pair.p2,b={id:++serial,kind:"rangiku-ash",frame:1,ownerX:actor.x,x:v.x+spec.targetOffset[0]*actor.direct,y:v.y+spec.targetOffset[1],direct:actor.direct};
    attackers.push(b);emit("add-attacker",b,{frame:f,id:b.id,symbol:30,targetX:v.x,targetY:v.y,applyG:false});
    emit("shine",actor,{frame:f,color:9461816,alpha:.2});
   }
@@ -64,9 +66,9 @@ export function beginTrainingRangikuWall(old,{input={},paused=false,effectAnimat
    if(paused||!world.animation||pair.contacts.length)return pair;
    const v=pair.p2;
    for(const b of attackers){const c=sampleTrainingRangikuContact(media,b,v,{animation:true,stage});if(!c)continue;
-    contacts.push(c);emit("hit",b,{frame:b.frame,id:b.id});
-    const next=beginStockAssistOrdinaryVictim(v,c,{active:"rangiku-assist-hurt",hold:18,holdKey:"rangikuHurtHold"});
-    return {...pair,p1:{...pair.p1,qi:Math.min(300,pair.p1.qi+c.ownerQiDelta)},p2:{...next,qi:Math.min(300,v.qi+c.targetQiDelta)},freeze:c.freeze,contacts:F([c])};
+    const next=c.kind==="hit"?{...beginStockAssistOrdinaryVictim(v,c,{active:"rangiku-assist-hurt",hold:18,holdKey:"rangikuHurtHold"}),qi:Math.min(300,v.qi+c.targetQiDelta),rangikuBreak:false}:applyTrainingRangikuGuard(v,c);
+    if(!next)continue;contacts.push(c);emit(c.kind,b,{frame:b.frame,id:b.id});
+    return {...pair,p1:{...pair.p1,qi:Math.min(300,pair.p1.qi+c.ownerQiDelta)},p2:next,freeze:c.freeze,contacts:F([c])};
    }
    return pair;
   },
