@@ -58,3 +58,7 @@ export function hasRenjiDirectionJGrant(s,direction){
 export function hasRenjiGroundUGrant(s,direction){
  return live.has(s)&&s.actionState===10&&s.actionLabel==="砍2"&&s.frame>=156&&s.frame<162&&["neutral","up"].includes(direction);
 }
+// F185 grants detached 招2 only; F193 endAct cancels the grant.
+export function hasRenjiDownUGrant(s){
+ return live.has(s)&&s.actionState===10&&s.actionLabel==="砍3"&&s.frame>=185&&s.frame<193;
+}
