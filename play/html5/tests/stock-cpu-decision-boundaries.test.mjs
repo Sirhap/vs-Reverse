@@ -45,3 +45,13 @@ test("ordinary hurt state21 skips both catch draws before assist; original neutr
  const b=traceStockLevel6Neutral({cpu,target:{...target,pose:"idle",state:0},fixture:base,moveFrame:0,tape:Array(14).fill(.95)});
  assert(b.draws.some(v=>v.id==="catch1")&&b.draws.some(v=>v.id==="catch2"));
 });
+
+import {stockLevel6GroundDefenseThreshold} from "../core/stock-cpu-live-neutral.mjs";
+test("grounded source J active versus recovery: strict distance 100 for fresh Level6 defense; held recovery threshold only 1",()=>{
+ assert.equal(stockLevel6GroundDefenseThreshold(10,99.999),9);
+ assert.equal(stockLevel6GroundDefenseThreshold(10,100),0);
+ assert.equal(stockLevel6GroundDefenseThreshold(10,100,true),10);
+ assert.equal(stockLevel6GroundDefenseThreshold(40,30),0);
+ assert.equal(stockLevel6GroundDefenseThreshold(40,30,true),1);
+ assert.equal(stockLevel6GroundDefenseThreshold(0,30,true),0);
+});

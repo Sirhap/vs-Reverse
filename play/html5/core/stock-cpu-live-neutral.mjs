@@ -3,6 +3,7 @@
 import { stockOrdinaryGroundJThreshold, traceStockLevel6Neutral } from "./stock-level6-neutral.mjs";
 import { readOriginalNarutoNeutralRange } from "./stock-cpu-opening-trial.mjs";
 import { readIchigoNarutoJ1TargetBody } from "./stock-naruto-j.mjs";
+import {readIchigoSecondJFrame} from "./stock-second-j.mjs";
 import { readStockFirstJFrame } from "./stock-first-j.mjs";
 import { intersectStockBodies } from "./stock-body-push.mjs";
 import { ICHIGO_GUARD_PROFILE, readStockGuardBody, isZeroHpGuardSurvivor } from "./stock-guard.mjs";
@@ -30,20 +31,31 @@ const guarded=a=>a?.active==="guard"&&a.actionState===20&&a.alive===true&&!a.inA
 const firstJ=a=>a?.active==="attack"&&a.actionState===10&&a.actionLabel==="砍1"&&
   a.alive===true&&!a.inAir&&a.cachedBodyFrame===a.frame&&
   readStockFirstJFrame("ichigo",a.frame)?.body!=null;
+const secondJ=a=>a?.active==="attack"&&[10,40].includes(a.actionState)&&a.actionLabel==="砍2"&&
+  a.alive===true&&!a.inAir&&a.cachedBodyFrame===a.frame&&a.frame>=144&&a.frame<=161&&
+  a.actionState===(a.frame>=160?40:10)&&readIchigoSecondJFrame(a.frame)?.body!=null;
 const naturalJump=a=>a?.active==="move"&&a.actionState===14&&a.alive===true&&
   a.inAir===true&&a.grounded===false&&a.canBeHit!==false&&!(a.hitGap>0)&&a.pose==="jump"&&
   a.cachedBodyFrame===a.frame&&[59,64].includes(a.frame)&&a.move?.jumpState?.jumpTimes===1&&
   ["rise","midair","descent"].includes(a.move.jumpState.phase);
+
+// FighterAILogic.updateDefenseAI, first-form Level6, ordinary grounded
+// fighter target only. A held defense samples before any new-start draw.
+export function stockLevel6GroundDefenseThreshold(targetState,dx,held=false){
+ if(held)return targetState===40?1:[0,21,22,23].includes(targetState)?0:10;
+ if(targetState===10)return dx<100?9:0;
+ return [11,12,13].includes(targetState)?10:0;
+}
 
 // Grounded Ichigo J1 pressure and its release, without other live targets.
 // FighterAILogic.render orders action candidates before move/jump/hurt/defense.
 // Its held-defense check can short-circuit the fresh start draw. Native
 // guard is admitted early only: the port doesn't implement late unblocked
 // and guard-break interactions in this cohort.
-function samplePressure({target,cpu,moveFrame,held,rng,groundU=false}){
-  const defensing=guarded(cpu),pressing=firstJ(target);
+function samplePressure({target,cpu,moveFrame,held,rng,groundU=false,chainJ=false}){
+  const defensing=guarded(cpu),pressing=firstJ(target)||chainJ&&target.actionState===10, recovering=chainJ&&target.actionState===40;
   const dx=Math.abs(cpu.x-target.x);
-  const local=readStockFirstJFrame("ichigo",pressing?target.frame:1).body;
+  const local=chainJ?readIchigoSecondJFrame(target.frame).body:readStockFirstJFrame("ichigo",pressing?target.frame:1).body;
   const body=place(local,target);
   const draws=[];
   let valid=true;
@@ -69,11 +81,11 @@ function samplePressure({target,cpu,moveFrame,held,rng,groundU=false}){
   const left=pursue&&cpu.x>target.x+keep,right=pursue&&cpu.x<target.x-keep;
   const nextMoveFrame=defensing?moveFrame:left||right?(moveFrame<60?moveFrame+1:0):60;
   sample("jump",0);sample("jumpDown",0);sample("downJump",groundU?0:5);
-  const stays=held&&sample("defense-hold",pressing||groundU?10:0);
-  const down=stays||sample("defense-start",groundU?10:pressing&&dx<100?9:0);
+  const stays=held&&sample("defense-hold",stockLevel6GroundDefenseThreshold(groundU?11:pressing?10:recovering?40:0,dx,true));
+  const down=stays||sample("defense-start",stockLevel6GroundDefenseThreshold(groundU?11:pressing?10:recovering?40:0,dx));
   if(!valid)return null;
   const boundary=dash?"dash":attack?"attack":competing[0]??selectedCatch;
-  const admit=down&&!boundary&&(stays||(!defensing&&(groundU||target.frame<=129)));
+  const admit=down&&!boundary&&(stays||(!defensing&&(groundU||(chainJ?target.frame<=146:target.frame<=129))));
   const reason=boundary?"competing-action":admit?(stays?"hold":"start"):down?"late-start":pressing?
     (dx>=100?"distance":"roll"):"release";
   return {nextMoveFrame,boundary,pressure:Object.freeze({reason,draws:Object.freeze(draws)}),
@@ -118,7 +130,8 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
         a.alive===true&&!a.inAir&&a.canBeHit!==false&&!(a.hitGap>0)&&gap>=65&&gap<=110&&
         b.x>XIANSHI_STAGE.floors[0].xTo&&b.x<XIANSHI_STAGE.floors[1].xFrom&&
         (b.qi??0)+6.4<100;
-      if(groundU||pressureGuard&&(firstJ(a)||held||guarded(b))){
+      const chainJ=narutoZhao3&&guardTarget&&state.mode===22&&groundUUnassisted&&assistContext?.opposingActive===false&&secondJ(a)&&a.canBeHit!==false;
+      if(groundU||chainJ||pressureGuard&&(firstJ(a)||held||guarded(b))){
         // The command can enter F1015 on the intervening world callback.
         // The genuine body cache still reflects the prior pose until the
         // animator runs; carry only our previous S, never sample that wall.
@@ -135,11 +148,11 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
         // checks stamina. Admit that outcome only when its host can play it.
         const lethalChip=groundU&&groundUGuardLethal&&b.hp>0&&b.hp<=4;
         if(state.mode!==22||a?.id!=="ichigo"||b?.id!=="naruto"||
-          !(groundU||firstJ(a)||warm(a,false))||!(warm(b,false)||guarded(b)||coldGuardEntry)||
+          !(groundU||firstJ(a)||chainJ||warm(a,false))||!(warm(b,false)||guarded(b)||coldGuardEntry)||
           a.grounded!==true||b.grounded!==true||a.y!==570||b.y!==570||
           ![a.x,a.renderX,b.x,b.renderX].every(Number.isFinite)||
-          !Number.isFinite(b.energy)||b.energy<(breaks||lethalChip?0:groundU?16:18)||
-          (!lethalChip&&!(b.hp>(breaks&&!groundUGuardZeroHpBreak?12:groundU?4:4.5)))||
+          !Number.isFinite(b.energy)||b.energy<(breaks||lethalChip?0:chainJ?20:groundU?16:18)||
+          (!lethalChip&&!(b.hp>(breaks&&!groundUGuardZeroHpBreak?12:chainJ?5:groundU?4:4.5)))||
           (!breakLane&&!lethalChip&&b.energyOverLoad)||
           (fresh&&((!groundU&&!(b.hp>40))||a.isTouchSide||b.isTouchSide||
             a.x<=145||a.x>=855||b.x<=145||b.x>=855||Math.abs(a.x-b.x)<8))||
@@ -150,7 +163,7 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
         if(!state.animation){if(!held)commands=idle;return;}
         // Source AI sees the fighter pair before body resolution. The clock
         // adapter records those render positions separately from pushed x.
-        const sampled=samplePressure({target:{...a,x:a.renderX},cpu:{...b,x:b.renderX},moveFrame,held,rng,groundU});
+        const sampled=samplePressure({target:{...a,x:a.renderX},cpu:{...b,x:b.renderX},moveFrame,held,rng,groundU,chainJ});
         if(!sampled){reset();return;}
         moveFrame=sampled.nextMoveFrame;
         commands=sampled.commands;held=commands.down===true;
