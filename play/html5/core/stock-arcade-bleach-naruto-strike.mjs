@@ -1,3 +1,4 @@
+import {isArcadeNarutoDownShot,isNarutoDownShotActive,sampleNarutoDownShot} from "./stock-arcade-naruto-down-u.mjs";
 import {sampleNarutoClone,isArcadeNarutoClone} from "./stock-arcade-naruto-up-j.mjs";
 import {startArcadeNarutoDownJFly,advanceArcadeGroundUFly} from "./stock-arcade-ground-u-fly.mjs";
 // Original Naruto 砍1 contact against a separately signed original
@@ -52,12 +53,12 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
  function airborneContact(attacker,target,shots){
   if(!valid(target)||!target.inAir||!(target.j4Launch||target.active==="j4-fall"||target.active==="down-j-fly")||!target.canBeHit||target.hitGap!==0)return false;
   const b=body(target),j=readArcadeNarutoPlayerJ(attacker,mission);
-  return !!(j&&stockSecondJIntersection(j.rect,b)||shots.some(s=>s.phase==="flight"&&stockSecondJIntersection(resources.p1.narutoGroundU.bulletArea(s.x,s.y,s.facing),b)));
+  return !!(j&&stockSecondJIntersection(j.rect,b)||shots.some(s=>(s.phase==="flight"||isNarutoDownShotActive(s))&&stockSecondJIntersection((isArcadeNarutoDownShot(s)?resources.p1.narutoDownU:resources.p1.narutoGroundU).bulletArea(s.x,s.y,s.facing),b)));
  }
  function sampleShot(attacker,target,shot) {
   if(!valid(target)||!isArcadeNarutoPlayer(attacker,mission)||target.alive!==true||!target.canBeHit||target.hitGap!==0||!floor(target)||target.isTouchSide)return null;
-  const pack=resources.p1.narutoGroundU,r=sampleNarutoGroundShot(pack,shot,body(target));if(!r)return null;
-  const vo=pack.hitVO,hit=f({attacker:"naruto",target:entry.id,frame:408,hitVO:vo,power:vo.power,hpBefore:target.hp,hpAfter:Math.max(0,target.hp-vo.power),hitRect:r.contact,pushX:vo.hitx*shot.facing,hurtTime:vo.hurtTime,detached:true});
+  const isDown=isArcadeNarutoDownShot(shot),pack=isDown?resources.p1.narutoDownU:resources.p1.narutoGroundU,r=isDown?sampleNarutoDownShot(pack,shot,body(target)):sampleNarutoGroundShot(pack,shot,body(target));if(!r)return null;
+  const vo=pack.hitVO,hit=f({attacker:"naruto",target:entry.id,frame:isDown?445:408,hitVO:vo,power:vo.power,hpBefore:target.hp,hpAfter:Math.max(0,target.hp-vo.power),hitRect:r.contact,pushX:vo.hitx*shot.facing,hurtTime:vo.hurtTime,detached:true});
   hits.set(hit,{attacker:shot,target});if(hit.hpAfter===0)terminal.set(hit,{mission,entry,resources,receipts,attacker,victim:target});return {hit,shot:r.updated};
  }
  function sampleClone(attacker,target,clone){

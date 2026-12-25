@@ -29,7 +29,45 @@ try{
  assert.deepEqual(w.g.events.filter(e=>e.type==="actor-intro").map(e=>[e.id,e.startFrame,e.idleFrame]),[["naruto",1118,1179],[rival,...({uryuu:[1069,1139],chad:[944,968],ichigo_zero:[687,730]})[rival]]]);
  const downTrial=trial==="ground-down-j"||trial==="ground-down-j-whiff",downWhiff=trial==="ground-down-j-whiff",j4Series=trial==="ground-j4-series",j4Chain=trial==="ground-j4-chain"||j4Series,jChain=trial==="ground-j-chain"||j4Chain,lockedMode=trial==="ground-u-locked-first"?1:trial==="ground-u-locked-second"?2:0,uSeries=trial==="ground-u-series"||!!lockedMode,isU=trial==="ground-u"||uSeries,shotSeen=new Set(),hpSequence=[],qiSequence=[];let fired=false;let chainStarted=false,chainReleased=false;const chainHits=[],heavyFrames=new Set(),airFrames=new Set();let minY=Infinity,launchY=null,landCue=false;const downFrames=new Set(),downVictimFrames=new Set(),downImpacts=new Set(),downShadows=new Set(),downDust=new Set(),downCues=new Set();let downStarted=false,downPressed=false,downTrigger=false,downSteel=false;const j4DeathPhases=new Set(),j4DeathFrames=new Set(),j4FloorCues=new Set(),j4DeathVoices=new Map(),j4RoundQi=[];let j4LastRound=0;let heldAttackKey=null;const fatalRows=[],roundStarts=[],koCleared=new Set(),lockedRows=new Map(),lockedObserved=new Map();let lastStartRound=0;
  const losing=trial==="cpu-series",series=trial==="series"||uSeries||j4Series||losing,seen=new Set(),rivalFrames=new Set(),winFrames=new Set(),magicFrames=new Set(),breakFrames=new Set(),rounds=new Set(),movingToTarget=isU?82:["block","break"].includes(trial)?(rival==="uryuu"?117:rival==="ichigo_zero"?34:25):(trial==="cpu"||losing)&&rival==="uryuu"?117:36;let blocking=false,moving=null,attack=false,photoRound=0,lastAssist=null,lossProof=null,maxFreeze=0;
- if(trial==="ground-down-j-steel-prewindow"){
+ if(trial==="ground-u-down-u-chain"){
+  await p.keyboard.down("d");for(let i=0;i<180;i++){const q=(await read()).g.ground;if(q.p2.x-q.p1.x<=82)break;await p.clock.runFor(17);}await p.keyboard.up("d");await p.clock.runFor(34);
+  await p.keyboard.down("u");let held=true,linked=false,started=false;const frames=new Set(),shots=new Set();
+  for(let i=0;i<600;i++){
+   w=await read();const g=w.g.ground,a=g.p1,d=g.p2;if(errors.length||g.reason)throw Error(JSON.stringify({errors,g}));
+   if(a.active==="naruto-u"){
+    frames.add(a.frame);
+    if(held){await p.keyboard.up("u");held=false;}
+    if(!linked&&a.frame>=411&&a.frame<420){linked=true;await p.keyboard.down("s");await p.keyboard.down("u");held=true;}
+   }
+   if(a.active==="naruto-down-u"){started=true;frames.add(a.frame);if(held){await p.keyboard.up("s");await p.keyboard.up("u");held=false;}}
+   for(const v of g.shots)shots.add(v.hpMax===200?362:318);
+   if(started&&a.pose==="idle"&&d.pose==="idle"&&!g.shots.length)break;await p.clock.runFor(17);
+  }
+  if(held){await p.keyboard.up("s");await p.keyboard.up("u");}
+  const g=w.g.ground;console.log(JSON.stringify({linked,started,frames:[...frames],shots:[...shots],contacts:g.contacts,hp:[g.p1.hp,g.p2.hp],qi:[g.p1.qi,g.p2.qi]}));
+  assert(linked&&started&&frames.has(411)&&frames.has(445));assert.deepEqual([...shots],[318,362]);
+  assert.deepEqual(g.contacts.map(h=>[h.frame,h.hpAfter]),[[408,480],[408,460],[408,440],[445,420],[445,400],[445,380],[445,360],[445,340]]);
+  assert(Math.abs(g.p1.qi-31)<1e-8&&Math.abs(g.p2.qi-12.8)<1e-8&&g.p1.hp===500&&g.p2.hp===340);
+ }else if(trial==="ground-down-u"||trial==="ground-down-u-timeout"){
+  const whiff=trial==="ground-down-u-timeout";
+  if(whiff){await p.keyboard.down("a");await p.clock.runFor(68);await p.keyboard.up("a");}
+  else{await p.keyboard.down("d");for(let i=0;i<180;i++){const q=(await read()).g.ground;if(q.p2.x-q.p1.x<=Number(process.env.BVN_DOWN_U_GAP??36))break;await p.clock.runFor(17);}await p.keyboard.up("d");await p.clock.runFor(34);}
+  await p.keyboard.down("s");await p.keyboard.down("u");
+  let started=false,held=true,minHp=500,photo=false;const frames=new Set(),shotFrames=new Set(),trace=[];
+  for(let i=0;i<600;i++){
+   w=await read();const g=w.g.ground,a=g.p1,d=g.p2;if(errors.length||g.reason)throw Error(JSON.stringify({errors,g}));
+   if(a.active==="naruto-down-u"){started=true;frames.add(a.frame);if(held){await p.keyboard.up("u");await p.keyboard.up("s");held=false;}}
+   for(const sh of g.shots){shotFrames.add(sh.phase+":"+sh.frame);const before=trace.at(-1);if(!before||sh.hold!==before[0]||sh.frame!==before[1]||sh.left!==before[2])trace.push([sh.hold,sh.frame,sh.left,sh.phase,sh.x,sh.vecX,sh.hp]);}
+   minHp=Math.min(minHp,d.hp);
+   if(process.env.BVN_BLEACH_BATTLE_SHOT&&!photo&&g.shots.length){photo=true;await p.screenshot({path:process.env.BVN_BLEACH_BATTLE_SHOT});}
+   if(started&&a.pose==="idle"&&d.pose==="idle"&&!g.shots.length)break;
+   await p.clock.runFor(17);
+  }
+  const g=w.g.ground,sound=await p.evaluate(()=>window.bleachSound);console.log(JSON.stringify({trial,frames:[...frames],shotFrames:[...shotFrames],trace,hp:[g.p1.hp,g.p2.hp],qi:[g.p1.qi,g.p2.qi],contacts:g.contacts,sound}));
+  assert(started&&frames.has(431)&&frames.has(445)&&frames.has(455)&&frames.has(460));assert.equal(g.shots.length,0);assert.equal(g.p1.hp,500);assert(sound.some(s=>!s[1]&&s[0]===8064&&s[2]===22050));assert(sound.some(s=>!s[1]&&s[0]===11291&&s[2]===22050));
+  if(whiff){assert.equal(g.contacts.length,0);assert.equal(minHp,500);assert.equal(g.p1.qi,10);assert(shotFrames.has("timeout:10")&&shotFrames.has("timeout:18")&&!shotFrames.has("timeout:19"));assert(trace.filter(s=>s[3]==="timeout").every(s=>s[0]===0&&s[2]===5&&s[5]===-10&&s[6]===200));}
+  else{assert.deepEqual(g.contacts.map(h=>[h.frame,h.hpAfter,h.hitType]),[[445,480,1],[445,460,1],[445,440,1],[445,420,1],[445,400,1]]);assert.deepEqual([g.p2.hp,g.p1.qi,g.p2.qi],[400,20,8]);assert(shotFrames.has("hit:10")&&shotFrames.has("hit:18"));}
+ }else if(trial==="ground-down-j-steel-prewindow"){
   // Source Level1 cannot initiate J against state11. Start an earlier
   // original arrow at its authored range: it arrives before F234 steel.
   assert.equal(rival,"uryuu");await p.keyboard.down("a");await p.clock.runFor(68);await p.keyboard.up("a");

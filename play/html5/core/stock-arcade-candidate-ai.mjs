@@ -1,3 +1,4 @@
+import {isArcadeNarutoDownShot,isNarutoDownShotActive} from "./stock-arcade-naruto-down-u.mjs";
 import {isArcadeBleachJ4Fall} from "./stock-arcade-bleach-naruto-strike.mjs";
 import {isArcadeNarutoGroundShot} from "./stock-arcade-naruto-ground-u.mjs";
 import {source as bleachFourthSource} from "./original-arcade-bleach-fourth-ai-data.mjs";
@@ -118,7 +119,7 @@ function sampleNeutral({mission,level,cpu,target,moveFrame,otherTargets,defenseW
   const role=roles.get(cpu?.id),bleachJump=bleach&&isArcadeNarutoPlayerJump(target,mission),bleachFall=bleach&&isArcadeBleachJ4Fall(cpu,mission);
   if(level!==1||!role||cpu.actorSymbol!==roster[cpu.id].actor||!base(cpu,waterfall)&&!bleachFall||!base(target,waterfall)&&!bleachJump||(bleach?!isArcadeNarutoPlayer(target,mission):target.id!=="ichigo"||target.actorSymbol!==642||!targetBodyFrame(target,waterfall))||typeof target.isAllowBeHit!=="boolean"||(!forest&&!bleachFall&&cpu.isTouchBottom!==true&&cpu.pose!=="ground-u-fly")||(!waterfall&&!bleachFall&&!bleachJump&&cpu.y!==target.y&&!(cpu.pose==="ground-u-fly"&&Math.abs(cpu.y-target.y)<=12))||
      !(Number.isFinite(cpu.qi)&&cpu.qi>=0&&cpu.qi<=300&&Number.isFinite(cpu.energy)&&cpu.energy>=0)||
-     !Number.isInteger(moveFrame)||moveFrame<0||moveFrame>60||!(otherTargets===0||Array.isArray(otherTargets)&&otherTargets.every(s=>bleach?isArcadeNarutoGroundShot(s):isStockGroundProjectile(s)&&s.profile===STOCK_ICHIGO_GROUND_U.projectile&&s.owner==="p1"))||typeof defenseWasHeld!=="boolean"||typeof rng!=="function")return null;
+     !Number.isInteger(moveFrame)||moveFrame<0||moveFrame>60||!(otherTargets===0||Array.isArray(otherTargets)&&otherTargets.every(s=>bleach?(isArcadeNarutoGroundShot(s)||isArcadeNarutoDownShot(s)):isStockGroundProjectile(s)&&s.profile===STOCK_ICHIGO_GROUND_U.projectile&&s.owner==="p1"))||typeof defenseWasHeld!=="boolean"||typeof rng!=="function")return null;
   const [walkLast,jStart,jFollow,jEnd,jIdle,extraSkills,extraSupers]=bands[cpu.id];
   const [dashFirst,dashLaunch,dashBrake,dashIdle]=dashBands[cpu.id];
   const cid=["hurt","ground-u-fly"].includes(cpu.pose)?cpu.retainedGrant:cpu.pose;
@@ -170,7 +171,7 @@ function sampleNeutral({mission,level,cpu,target,moveFrame,otherTargets,defenseW
   const deltaY=waterfall||bleach?cpu.y-target.y:0;
   const jump=sample("jump",cont?(targHurt?0:1):deltaY>50?2:.01);const drop=sample("jumpDown",deltaY< -50?2:.01);sample("downJump",0);
   let defense=(defenseWasHeld&&sample("heldDefense",targHurt?0:targJ||targU||targGuard?10:target.actionState===40?5:2))||sample("defense",targU?1:targJ?.5:0);
-  if(!defense&&Array.isArray(otherTargets))for(const shot of otherTargets){if(shot.phase==="flight"&&sample("bulletDefense",2)){defense=true;break;}}
+  if(!defense&&Array.isArray(otherTargets))for(const shot of otherTargets){if((shot.phase==="flight"||bleach&&isNarutoDownShotActive(shot))&&sample("bulletDefense",2)){defense=true;break;}}
   if(cpu.pose==="hurt"&&cpu.qi>=150&&cpu.hp<=cpu.hpMax*.6)sample("specialSkill",0);
   if(cpu.qi>=200&&cpu.actionState===10&&dist<=80&&(!waterfall||Math.abs(deltaY)<=80))sample("ghostStep",0);
   const jumpAction=jumpRole?(grants.has("bishaAIR")?"bishaAIR":grants.has("skillAIR")?"skillAIR":airAttack?"attackAIR":

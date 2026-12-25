@@ -1,3 +1,4 @@
+import {loadOriginalNarutoDownU} from "./original-naruto-down-u.mjs";
 import {loadOriginalNarutoUpJ} from "./original-naruto-up-j.mjs";
 import {loadOriginalStockHeavyHit} from "./original-stock-heavy-hit.mjs";
 import {loadOriginalNarutoDownJCombat} from "./original-naruto-down-j.mjs";
@@ -62,6 +63,7 @@ export async function loadOriginalMode21FighterPacks({id,seat,signal,ichigoGuard
   // Await all results before disposal so that a late successful neighboring
   // request cannot leak bitmaps after a cancellation or a failed admission.
   const magicGuardNeeded=id==="naruto"&&seat===1&&isStockArcadeBleachFirstStage(mission);
+  const downUPromise=magicGuardNeeded?loadOriginalNarutoDownU({signal}):null;
   const upPromise=magicGuardNeeded?loadOriginalNarutoUpJ({signal}):null;
   const downPromise=magicGuardNeeded?loadOriginalNarutoDownJCombat({signal}):null;
   const j4FloorPromise=magicGuardNeeded?loadOriginalNarutoJ4Floor({signal}):null;
@@ -85,6 +87,7 @@ export async function loadOriginalMode21FighterPacks({id,seat,signal,ichigoGuard
     return [name,pack];
   }));
   const packs = outcomes.filter(result => result.status === "fulfilled").map(result => result.value);
+  const downU=await downUPromise;if(downU)packs.push(["narutoDownU",downU]);
   const up=await upPromise;if(up)packs.push(["narutoUpJ",up]);
   const down=await downPromise;if(down)packs.push(["narutoDownJ",down]);
   const j4Floor=await j4FloorPromise;if(j4Floor)packs.push(["narutoJ4Floor",j4Floor]);
@@ -108,7 +111,7 @@ export async function loadOriginalMode21FighterPacks({id,seat,signal,ichigoGuard
   if(hurt)packs.push(["zhao3Hurt",hurt]);
   const zhao3=await skill;
   if(zhao3)packs.push(["narutoZhao3",zhao3]);
-  if (magicGuardNeeded&&(!up||!down||!j4Floor||!j4||!heavyHit||!narutoChain||!u||!magic||!broken||!jump) || packs.length !== plans.length + Number(up!=null)+Number(down!=null)+Number(j4Floor!=null)+Number(j4!=null)+Number(heavyHit!=null)+Number(narutoChain!=null) + Number(u!=null) + Number(magic != null)+Number(broken!=null)+Number(jump!=null) + Number(fall != null) + Number(fx != null) + Number(hurt != null) + Number(zhao3 != null) + Number(guard != null) + Number(groundU != null) + Number(thrown != null) + Number(thrown2 != null) || signal?.aborted) {
+  if (magicGuardNeeded&&(!downU||!up||!down||!j4Floor||!j4||!heavyHit||!narutoChain||!u||!magic||!broken||!jump) || packs.length !== plans.length + Number(downU!=null)+Number(up!=null)+Number(down!=null)+Number(j4Floor!=null)+Number(j4!=null)+Number(heavyHit!=null)+Number(narutoChain!=null) + Number(u!=null) + Number(magic != null)+Number(broken!=null)+Number(jump!=null) + Number(fall != null) + Number(fx != null) + Number(hurt != null) + Number(zhao3 != null) + Number(guard != null) + Number(groundU != null) + Number(thrown != null) + Number(thrown2 != null) || signal?.aborted) {
     for (const [,pack] of packs) pack.dispose();
     return null;
   }

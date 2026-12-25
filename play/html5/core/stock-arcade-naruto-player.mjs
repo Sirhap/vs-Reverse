@@ -1,3 +1,5 @@
+import {isOriginalNarutoDownU} from "./original-naruto-down-u.mjs";
+import {canEnterNarutoDownU,advanceNarutoDownU,spawnNarutoDownShot} from "./stock-arcade-naruto-down-u.mjs";
 import {isOriginalNarutoUpJ} from "./original-naruto-up-j.mjs";
 import {canEnterNarutoUpJ,advanceNarutoUpJ} from "./stock-arcade-naruto-up-j.mjs";
 // Original base Naruto #737 as the player on the opposite-faction SINGLE route.
@@ -40,13 +42,21 @@ export function beginArcadeNarutoPlayer(mission,position,hp=1000){
 }
 export function readArcadeNarutoPlayerBody(a,mission){
  if(!source(a,mission)||a.cachedBodyFrame!==a.frame)return null;
- const local=a.active==="naruto-up-j"?a.upJBody:a.active==="naruto-down-j"?a.downJBody:a.active==="naruto-j-chain"?a.chainBody:a.active==="naruto-u"?a.uBody:isArcadeNarutoPlayerJump(a,mission)?readNarutoSecondJTargetBody(1):a.active==="guard"?readStockGuardBody(a.frame):(a.active==="hurt"||a.active==="ground-u-guard-break")?readNarutoSecondJTargetBody(a.frame):
+ const local=a.active==="naruto-down-u"?a.downUBody:a.active==="naruto-up-j"?a.upJBody:a.active==="naruto-down-j"?a.downJBody:a.active==="naruto-j-chain"?a.chainBody:a.active==="naruto-u"?a.uBody:isArcadeNarutoPlayerJump(a,mission)?readNarutoSecondJTargetBody(1):a.active==="guard"?readStockGuardBody(a.frame):(a.active==="hurt"||a.active==="ground-u-guard-break")?readNarutoSecondJTargetBody(a.frame):
   readStockFirstJFrame("naruto",a.frame)?.body??(a.pose==="walk"&&a.frame>=10&&a.frame<=23?readStockFirstJFrame("naruto",1).body:null);
  return local?stockSecondJWorldRect(local,a):null;
 }
 export function stepArcadeNarutoPlayer(a,mission,opponent,input,context){
  if(!source(a,mission)||!opponent||opponent.id!==mission.p2.fighter||!context?.stage)return null;
  const u=context.narutoGroundU,held=context.actionEnabled!==false,chain=context.narutoChain;
+ const downU=context.narutoDownU,downUEnter=canEnterNarutoDownU(a,input,held);
+ if(isOriginalNarutoDownU(downU)&&(downUEnter||a.active==="naruto-down-u")){
+  const camera={zoom:context.camera.zoom,autoZoomMin:1,screenRect:context.camera.targetRect},moved=advanceStockWalkPosition(resolveStagePosition(a,{stage:context.stage,camera}));
+  const before={...moved,attackEvent:null,swingFrame:null},energy=context.animation?stepStockGuardEnergyAnimation({...before,actionState:downUEnter?11:a.actionState}):before,v=advanceNarutoDownU(downU,energy,{enter:downUEnter,animation:context.animation});
+  if(v.pose==="idle"){const neutral=createLocalStockActor("naruto",v);return f({boundary:null,actor:seal({...v,...neutral,hp:v.hp,qi:v.qi,fzqi:v.fzqi,energy:v.energy,energyMax:v.energyMax,downUBody:null},mission)});}
+  const actor=seal({...v,cachedBodyFrame:context.animation?v.frame:a.cachedBodyFrame,downUBody:downU.body},mission);
+  return f({boundary:null,actor,shot:v.downUFire?spawnNarutoDownShot(downU,actor,mission):null});
+ }
  const up=context.narutoUpJ,upEnter=canEnterNarutoUpJ(a,input,held);
  if(isOriginalNarutoUpJ(up)&&(upEnter||a.active==="naruto-up-j")){
   const camera={zoom:context.camera.zoom,autoZoomMin:1,screenRect:context.camera.targetRect};
