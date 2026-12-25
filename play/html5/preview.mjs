@@ -1145,10 +1145,10 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
         if(homeGuard&&!jumpMedia.isVerifiedOriginalStockAirJumpFx(narutoJumpPack)){
           for(const p of [hudPack,ichigoFx,narutoFx,pause,assistHud,groundDash,narutoJumpPack])p?.dispose?.();return false;
         }
-        const [ichigoJ3,ichigoDownJ]=homeGuard?await Promise.all([(await import("./core/original-stock-ichigo-third-j.mjs")).loadOriginalIchigoThirdJ(),(await import("./core/stock-ichigo-down-j-media.mjs")).loadOriginalIchigoDownJCombat()]):[null,null];
+        const [ichigoJ3,ichigoDownJ,ichigoUpJ]=homeGuard?await Promise.all([(await import("./core/original-stock-ichigo-third-j.mjs")).loadOriginalIchigoThirdJ(),(await import("./core/stock-ichigo-down-j-media.mjs")).loadOriginalIchigoDownJCombat(),(await import("./core/stock-ichigo-up-j-media.mjs")).loadOriginalIchigoUpJCombat()]):[null,null,null];
         training=host.createStockTrainingFightPreview({controls:document.querySelector("#local-duel-controls"),
-          hudPack,ichigoFx,narutoFx,getMusicGain,getSfxGain,pause,kon,garra,assistHud,sequentialAssists,hitstopPause,narutoGuard,groundDash,narutoJumpPack,ichigoJ3,ichigoDownJ});
-        if(!training){for(const p of [hudPack,ichigoFx,narutoFx,pause,assistHud,groundDash,narutoJumpPack,ichigoJ3,ichigoDownJ])p?.dispose?.();return false;}
+          hudPack,ichigoFx,narutoFx,getMusicGain,getSfxGain,pause,kon,garra,assistHud,sequentialAssists,hitstopPause,narutoGuard,groundDash,narutoJumpPack,ichigoJ3,ichigoDownJ,ichigoUpJ});
+        if(!training){for(const p of [hudPack,ichigoFx,narutoFx,pause,assistHud,groundDash,narutoJumpPack,ichigoJ3,ichigoDownJ,ichigoUpJ])p?.dispose?.();return false;}
         if(homeGuard){
           const {createRukiaTrainingRoute}=await import("./core/stock-rukia-training-preview.mjs");
           const base=training,rukia=createRukiaTrainingRoute({controls:document.querySelector("#local-duel-controls"),

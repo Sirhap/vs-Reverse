@@ -1,3 +1,4 @@
+import {enterIchigoUpJ,advanceIchigoUpJ} from "./stock-ichigo-up-j.mjs";
 import {enterIchigoDownJ,advanceIchigoDownJ} from "./stock-ichigo-down-j.mjs";
 import {enterIchigoThirdJ,stepIchigoThirdJ,stepIchigoThirdJHurt} from "./stock-ichigo-third-j.mjs";
 import {enterIchigoThrow,stepIchigoThrow,stepIchigoThrowHeld} from "./stock-ichigo-throw.mjs";
@@ -78,7 +79,7 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
     const { animation, camera, tick, speedPlus=.5 } = context;
     actor=beginIchigoGroundURecoveryCallback(actor,animation);
     if(actor.j3HurtResume&&animation)actor={...actor,j3HurtResume:false,canBeHit:true,isAllowBeHit:true};
-    if(actor.active==="ichigo-j3-hurt")return stepIchigoThirdJHurt(actor,context);
+    if(actor.active==="ichigo-j3-hurt"||actor.active==="ichigo-up-j-hurt")return stepIchigoThirdJHurt(actor,context);
     const accepted = capabilities[actor.slot];
     if(actor.active==="ground-u-fly"&&isStockNarutoGroundUFlyState(actor.groundUFly)){
       const {state,receipt}=stepStockNarutoGroundUFly(actor.groundUFly,{animation,camera:stageCamera(camera)});
@@ -91,6 +92,9 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
     const moved = advanceStockWalkPosition(fixed,{speedPlus});
     const grounded = !moved.inAir;
     let now = { ...moved, grounded, attackEvent: null, swingFrame: null, throwCue:false };
+    if(actor.active==="ichigo-up-j"){
+      const next=advanceIchigoUpJ(now,{animation});return next.active==="move"?neutralActor(next,animation):next;
+    }
     if(actor.active==="ichigo-down-j"){
       const next=advanceIchigoDownJ(now,{animation,speedPlus});return next.active==="move"?neutralActor(next,animation):next;
     }
@@ -127,6 +131,8 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
     }
 
     if (actor.active === "attack") {
+      const up=enterIchigoUpJ(now,sample,{enabled:context.actionEnabled!==false&&context.ichigoUpJ===true});
+      if(up)return advanceIchigoUpJ(up,{animation,entered:true});
       const down=enterIchigoDownJ(now,sample,{enabled:context.actionEnabled!==false&&context.ichigoDownJ===true});
       if(down)return advanceIchigoDownJ(down,{animation,speedPlus,entered:true});
       if(actor.id==="ichigo"&&(now.actionLabel==="砍3"||context.ichigoThirdJ===true)){
@@ -190,6 +196,8 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
       trainingWalkU=!ichigoUBlocked&&(!directional||now.trainingCatchU==="failed"||now.trainingCatchU==="spent");
     }
     if(free&&ichigoTraining){
+      const up=enterIchigoUpJ(now,sample,{enabled:context.actionEnabled!==false&&context.ichigoUpJ===true});
+      if(up)return advanceIchigoUpJ(up,{animation,entered:true});
       const down=enterIchigoDownJ(now,sample,{enabled:context.actionEnabled!==false&&context.ichigoDownJ===true});
       if(down)return advanceIchigoDownJ(down,{animation,speedPlus,entered:true});
     }
@@ -260,7 +268,7 @@ export function localStockDrawable(actor) {
   if(actor.active==="suigetsu-hurt"||actor.active==="obito-hurt"||actor.active==="uryuu-assist-hurt"||actor.active==="yachiru-assist-hurt"||actor.active==="kenpachi-guard-break"||actor.active==="hinata-assist-hurt"||actor.active==="ino-assist-hurt"||actor.active==="stake-assist-hurt"||actor.active==="yin-guard-break"||actor.active==="grimmjow-assist-hurt")return {...actor,timeline:"hurt",visualFrame:actor.frame};
   if(actor.active==="suigetsu-fall"||actor.active==="suigetsu-land")return {...actor,timeline:"jump",visualFrame:actor.frame};
   if(actor.active==="shikamaru-bind")return {...actor,timeline:"hurt",visualFrame:actor.frame};
-  if(actor.active==="ichigo-j3-hurt")return {...actor,timeline:"hurt",visualFrame:actor.frame};
+  if(actor.active==="ichigo-j3-hurt"||actor.active==="ichigo-up-j-hurt")return {...actor,timeline:"hurt",visualFrame:actor.frame};
   if(actor.active==="sai-hurt")return {...actor,timeline:"hurt",visualFrame:actor.frame};
   if(actor.active==="sai-fall"||actor.active==="sai-land")return {...actor,timeline:"jump",visualFrame:actor.frame};
   if(actor.active==="zhao3-interrupted")return {...actor,timeline:"hurt",visualFrame:actor.frame};

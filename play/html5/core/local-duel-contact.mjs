@@ -1,3 +1,4 @@
+import {readIchigoUpJBody,resolveIchigoUpJHit,resolveIchigoUpJCounter,beginIchigoUpJAirHurt} from "./stock-ichigo-up-j.mjs";
 import {readIchigoDownJBody,resolveIchigoDownJHit,resolveIchigoDownJCounter} from "./stock-ichigo-down-j.mjs";
 import {beginStockNarutoIchigoDownJFly} from "./stock-naruto-ground-u-fly.mjs";
 import {readIchigoThirdJBody,resolveIchigoThirdJHit,beginIchigoThirdJHurt} from "./stock-ichigo-third-j.mjs";
@@ -29,6 +30,7 @@ function body(actor) {
     if((actor.active==="zhao3-hurt"||actor.active==="zhao3-fly")&&actor.frame>=777&&actor.frame<=789)
       return readIchigoNarutoJ1TargetBody(778);
     if (actor.active === "hurt"||actor.active==="shikamaru-bind") return readIchigoNarutoJ1TargetBody(actor.frame);
+    if (actor.active === "ichigo-up-j") return readIchigoUpJBody(actor.frame);
     if (actor.active === "ichigo-down-j") return readIchigoDownJBody(actor.frame);
     if (actor.actionLabel === "砍3") return readIchigoThirdJBody(actor.frame);
     if (actor.actionLabel === "砍2") return readIchigoSecondJFrame(actor.frame)?.body ?? null;
@@ -39,7 +41,7 @@ function body(actor) {
   if (actor.dashCrossProof===true&&actor.active==="dash"&&actor.frame>=35&&actor.frame<=48)
     return readStockFirstJFrame(actor.id,1).body;
   if(actor.active==="shikamaru-bind"&&actor.id==="naruto"&&actor.frame===1033)return NARUTO_STOPPED_HURT_BODY;
-  if (actor.active === "hurt" || actor.active==="ichigo-j3-hurt" || actor.active==="suigetsu-hurt" || actor.active === "zhao3-interrupted" || actor.active === "ground-u-guard-break") return readNarutoSecondJTargetBody(actor.frame);
+  if (actor.active === "hurt" || actor.active==="ichigo-j3-hurt" || actor.active==="ichigo-up-j-hurt" || actor.active==="suigetsu-hurt" || actor.active === "zhao3-interrupted" || actor.active === "ground-u-guard-break") return readNarutoSecondJTargetBody(actor.frame);
   return readStockFirstJFrame(actor.id, actor.frame)?.body ??
     (actor.pose === "walk" ? readStockFirstJFrame(actor.id, 1).body : null);
 }
@@ -147,7 +149,7 @@ function applySurvivingStrike(result, hit, attacker, trackQi) {
   return result;
 }
 
-export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowOrdinaryGroundKo = false, arcadeMission=null, konOwnerBuff = null,suppressContacts=false,trackQi=false,timeoutHpLocked=false,ichigoThirdJ=false,ichigoDownJ=false }) {
+export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowOrdinaryGroundKo = false, arcadeMission=null, konOwnerBuff = null,suppressContacts=false,trackQi=false,timeoutHpLocked=false,ichigoThirdJ=false,ichigoDownJ=false,ichigoUpJ=false }) {
   const result = { p1, p2, contacts: [] };
   if (!animation||suppressContacts) return result;
   const a = sourceActor(p1), b = sourceActor(p2);
@@ -167,6 +169,18 @@ export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowO
       result.freeze=24;result.contacts.push(hit);
     }
     if(reverse)applySurvivingStrike(result,reverse,b,trackQi);
+    return result;
+  }
+  if(mode===40&&ichigoUpJ&&a.active==="ichigo-up-j"&&!konOwnerBuff){
+    const hit=resolveIchigoUpJHit(a,b),counter=resolveIchigoUpJCounter(b,a);
+    if(hit){
+      if(hit.kind==="hit"){
+        if(hit.id==="kj2"){
+          const hurt=beginIchigoUpJAirHurt(p2,hit);if(hurt){result.p2=hurt;result.freeze=3;result.contacts.push(hit);}
+        }else applySurvivingStrike(result,hit,a,trackQi);
+      }else{const guarded=applyGuardStrike(result,hit,a,trackQi);result.p1=guarded.p1;result.p2=guarded.p2;result.freeze=guarded.freeze;result.contacts=guarded.contacts;}
+    }
+    if(counter){const freeze=result.freeze;applySurvivingStrike(result,counter,b,trackQi);result.freeze=Math.max(result.freeze,freeze??0);}
     return result;
   }
   if(mode===40&&ichigoDownJ&&a.active==="ichigo-down-j"&&!konOwnerBuff){

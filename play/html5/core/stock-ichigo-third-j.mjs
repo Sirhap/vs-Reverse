@@ -39,12 +39,13 @@ export function beginIchigoThirdJHurt(v,h){
  return {...v,hp:h.hpAfter,active:"ichigo-j3-hurt",pose:"hurt",actionState:21,actionLabel:"被打",frame:1033,cachedBodyFrame:null,hurtAge:0,hurtHold:21,hitGap:4,canBeHit:false,isAllowBeHit:false,
    vecX:h.hurtVelocity.x,vecY:h.hurtVelocity.y,dampingX:.1,dampingY:.5,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,gravity:v.gravity??4,isApplyG:true,isFighter:true,isAlive:true,platformContact:v.platformContact??null,defending:false,defenseActive:false,isDefensing:false,defenseHiting:false,justDefenseFrames:0};
 }
+// Original ordinary hurtType0 launch uses the same physical callback for J3 and W+J; hold is supplied by the signed hit-specific admission.
 export function stepIchigoThirdJHurt(a,{camera,stage,animation,speedPlus=.5}){
  const n=stepStockJumpPhysics(a,{stage,camera:{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect},speedPlus,actorSpeedPlus:speedPlus});
  n.grounded=!n.inAir;
  if(!animation)return n;
  const age=a.hurtAge+1,gap=Math.max(0,4-age);
- if(age<=21)return {...n,hurtAge:age,frame:1033+Math.min(age,7),cachedBodyFrame:1033+Math.min(age,7),hitGap:gap,canBeHit:gap===0,isAllowBeHit:gap===0};
+ if(age<=a.hurtHold)return {...n,hurtAge:age,frame:1033+Math.min(age,7),cachedBodyFrame:1033+Math.min(age,7),hitGap:gap,canBeHit:gap===0,isAllowBeHit:gap===0};
  const walk=createStockWalk("naruto",n);
  let move=createJumpPreviewState(walk);
  if(n.inAir){

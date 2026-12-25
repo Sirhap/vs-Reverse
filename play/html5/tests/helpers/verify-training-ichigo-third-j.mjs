@@ -31,7 +31,7 @@ export async function verifyTrainingIchigoThirdJ({p,cdp,waitFight,born,missing=f
  assert(!(await since(far.last.tick)).some(r=>r.contacts.length));
  // Actual W+J at second grant must not silently enter neutral J3.
  await p.keyboard.down("j");await waitFight(r=>r.p1.admitted===144,"J2 before directional veto");await waitFight(r=>r.p1.frame===151,"pregrant");
- await p.keyboard.down("w");await waitFight(r=>r.p1.frame===161,"W+J veto J3");await p.keyboard.up("w");await p.keyboard.up("j");await idle();
+ await p.keyboard.down("w");await waitFight(r=>r.p1.admitted===238,"W+J now consumes source skill2 grant instead of neutral J3");await p.keyboard.up("w");await p.keyboard.up("j");await idle();
  await p.keyboard.down("d");await p.keyboard.down("ArrowLeft");
  await waitFight(r=>r.p1.facing===1&&r.p2.facing===-1&&Math.abs(r.p1.x-r.p2.x)<=43,"near real original BDMN");
  await p.keyboard.up("d");await p.keyboard.up("ArrowLeft");await p.clock.runFor(55);
