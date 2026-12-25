@@ -1,5 +1,5 @@
 import {claimArcadeNarutoFatal} from "./stock-arcade-naruto-player.mjs";
-import {claimBleachNarutoFatal} from "./stock-arcade-bleach-naruto-strike.mjs";
+import {claimBleachNarutoFatal,claimBleachNarutoLockedHit} from "./stock-arcade-bleach-naruto-strike.mjs";
 // Verified ordinary single-mode branch: a source-verified grounded
 // normal J1/J2 fatal contact, without trades, guard, super, or airborne victims.
 // It does not run movement, the HUD card, the timer, or the existing duel.
@@ -237,4 +237,13 @@ export function readStockNormalJWinnerPose(winner, { winnerUiReleased = false } 
   if (!p || winnerUiReleased !== true || !Number.isInteger(winner.actionState) ||
       winner.actionState === 12 || winner.actionState === 13 || winner.actionState === 50) return null;
   return Object.freeze({ label: "胜利", actionState: 61, ...p.win });
+}
+
+// GameEndCtrl locks HP, not pair collision. doHurt enters the original beaten
+// frame again; the already-issued round result and card remain unchanged.
+export function refreshStockGroundJLockedNarutoHurt(death,hit,attacker,victim){
+ if(!owned.has(death)||death.phase!=="beaten"||death.age<4||death.result.winner!==1||death.winnerFighterId!=="naruto"||!isStockArcadeBleachFirstStage(death.mission)||
+    !claimBleachNarutoLockedHit(hit,death,attacker,victim))return null;
+ const p=candidateFighters[death.loserFighterId];
+ return own({...death,age:0,phase:"beaten",actionState:21,frame:p.hurt,shape:p.hurtShape[0],hurtVelocity:Object.freeze({x:hit.pushX,y:0})});
 }

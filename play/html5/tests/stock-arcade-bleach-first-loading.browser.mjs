@@ -53,6 +53,9 @@ try{
        for(const reject of [{hit:{...h}},{attacker:{...a}},{victim:{...b}},{endLocked:true},{isTimerOver:true},{autoEndRoundAble:false}])ok(!ko.beginArcadeBleachGroundKo({...options,...reject}),"false death");
        const death=ko.beginArcadeBleachGroundKo(options);ok(death&&death.initialHold===12&&death.hurtVelocity.x===3&&!ko.beginArcadeBleachGroundKo(options),"owned exactly-once source lethal");
        ok(damage===hp&&shot.left===3-hp/20,"exact authored hit count");
+       let later=death;for(let i=0;i<4;i++)later=ko.advanceStockGroundJDeath(later,{animationTick:true,grounded:true}).state;
+       const fake={...b,alive:false,hp:0,hitGap:0,frame:later.frame,phase:"beaten"};
+       ok(!lane.sampleLockedShot(a,fake,shot,later)&&!ko.refreshStockGroundJLockedNarutoHurt(later,{...h,hpBefore:0,hpAfter:0},a,fake),"no forged locked KO body or receipt");
        rows.push([hp,damage,shot.left,shot.phase,death.frame,death.hurtVelocity.x]);break;
       }
       b=lane.beginHurt(h,b);ok(b,"real signed nonlethal");
