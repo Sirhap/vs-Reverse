@@ -1,3 +1,4 @@
+import {ownsArcadeNarutoZhao3Fatal,beginArcadeNarutoZhao3Fatal} from "./stock-arcade-naruto-zhao3-death.mjs";
 import {isOriginalNarutoZhao3} from "./original-naruto-zhao3.mjs";
 import {paintOriginalNarutoZhao3Frame} from "./local-naruto-zhao3.mjs";
 import {isOriginalNarutoDownU} from "./original-naruto-down-u.mjs";
@@ -156,7 +157,7 @@ export function createArcadeBleachGround({resources,receipts,cast,camera,clock,e
    if(hit&&(arrowHit||meleeHit)){reason="bleach-first-trade";return {p1,p2};}
    const fatal=hit?.hpAfter===0?hit:arrowHit?.fatal??meleeHit?.fatal;
    if(fatal){
-     if(hit&&["zh3","zh32"].includes(hit.hitVO.id)){reason="naruto-zhao3-fatal";return {p1,p2};}
+     if(hit?.hitVO.id==="zh3"||hit?.hitVO.id==="zh32"&&(shots.some(projectileActive)||clones.length)){reason="naruto-zhao3-fatal";return {p1,p2};}
      const downFatal=hit?.hitVO.id==="zh2"&&detached?.hit===fatal&&isArcadeNarutoDownShot(detached.shot);
      if(downFatal?shots.some((s,i)=>i!==si&&projectileActive(s))||!(p1.active==="naruto-down-u"&&p1.frame>=445||p1.active==="move"&&p1.pose==="idle"):hit?.hitVO.id==="zh2"||shots.some(s=>isNarutoDownShotActive(s))||p1.active==="naruto-down-u"){reason="naruto-down-u-fatal";return {p1,p2};}
      const lastClone=cloneHit===fatal&&admitNarutoLastCloneWindow(up,p1,fatal,clones);
@@ -164,13 +165,13 @@ export function createArcadeBleachGround({resources,receipts,cast,camera,clock,e
      if(lastClone&&shots.some(s=>s.phase==="flight")){reason="naruto-up-j-fatal-shot";return {p1,p2};}
      if(hit?.hitVO.id==="kj1"&&shots.some(s=>s.phase==="flight")){reason="naruto-down-j-fatal-shot";return {p1,p2};}
      if(!result||(hit?.hitVO.hitType===3&&shots.some(s=>s.phase==="flight"))||hit?.hpAfter===0&&(p2.uryuuArrows??[]).some(a=>a.phase==="flight")){reason="bleach-first-fatal";return {p1,p2};}
-     const player=hit===fatal,attacker=player?p1:p2,victim=player?p2:p1,d=(lastClone?beginArcadeNarutoUpJFatal:player&&fatal.hitVO.id==="kj1"?beginArcadeNarutoDownJFatal:player&&fatal.hitVO.hitType===3?beginArcadeNarutoJ4Fatal:beginArcadeBleachGroundKo)({mission,entry,resources,receipts,hit:fatal,victim,attacker,clones,...(downFatal?{downShot:detached.shot}:{}),autoEndRoundAble:ctx.actionEnabled,endLocked:battle.phase!=="battle",isTimerOver:clock.snapshot().isTimerOver});
+     const player=hit===fatal,attacker=player?p1:p2,victim=player?p2:p1,d=(lastClone?beginArcadeNarutoUpJFatal:player&&fatal.hitVO.id==="kj1"?beginArcadeNarutoDownJFatal:player&&fatal.hitVO.id==="zh32"?beginArcadeNarutoZhao3Fatal:player&&fatal.hitVO.hitType===3?beginArcadeNarutoJ4Fatal:beginArcadeBleachGroundKo)({mission,entry,resources,receipts,hit:fatal,victim,attacker,clones,...(downFatal?{downShot:detached.shot}:{}),autoEndRoundAble:ctx.actionEnabled,endLocked:battle.phase!=="battle",isTimerOver:clock.snapshot().isTimerOver});
      if(!d){reason="bleach-first-ko-proof";return {p1,p2};}
      if(player){if(detached)shots[si]=detached.shot;p1=retainArcadeNarutoGauges(p1,mission,{qi:Math.min(300,p1.qi+fatal.power*(lastClone ? .13:detached?.hit===fatal ? .1:.17))});}
-     const dead=(ownsArcadeNarutoJ4Fatal(d)||ownsArcadeNarutoDownJFatal(d)||ownsArcadeNarutoUpJFatal(d))?{...d.actor,koDeath:d}:{...victim, ...(player?{qi:Math.min(300,victim.qi+fatal.power*.08)}:{}),hp:0,alive:false,isAlive:false,actionState:21,active:"hurt",pose:"ko-hurt",frame:d.frame,phase:d.phase,vecX:d.hurtVelocity.x,vecY:0,candidateJ:null,uryuuArrows:f([])};
+     const dead=(ownsArcadeNarutoJ4Fatal(d)||ownsArcadeNarutoDownJFatal(d)||ownsArcadeNarutoUpJFatal(d)||ownsArcadeNarutoZhao3Fatal(d))?{...d.actor,koDeath:d}:{...victim, ...(player?{qi:Math.min(300,victim.qi+fatal.power*.08)}:{}),hp:0,alive:false,isAlive:false,actionState:21,active:"hurt",pose:"ko-hurt",frame:d.frame,phase:d.phase,vecX:d.hurtVelocity.x,vecY:0,candidateJ:null,uryuuArrows:f([])};
      if(player)score+=(fatal.power+(attacker.hp===attacker.hpMax?20000:3000))*(mission.keyMode===0?1:.8);
      const row=f({kind:"ko",attacker:player?"p1":"p2",target:player?"p2":"p1",frame:fatal.frame,...(lastClone?{cloneSymbol:249}:{}),hpAfter:0,hitType:fatal.hitVO.hitType,hitCenter:fatal.hitCenter??f({x:fatal.hitRect.x+fatal.hitRect.width/2,y:fatal.hitRect.y+fatal.hitRect.height/2})});
-     if(ownsArcadeNarutoJ4Fatal(d)||ownsArcadeNarutoUpJFatal(d))heavyEffect(row,false);retain(contacts,{...row,tick:ctx.tick,round:clock.snapshot().round});return {p1:player?p1:dead,p2:player?dead:p2,ko:d,contacts:[row],freeze:ownsArcadeNarutoJ4Fatal(d)||ownsArcadeNarutoDownJFatal(d)||ownsArcadeNarutoUpJFatal(d)?24:3};
+     if(ownsArcadeNarutoJ4Fatal(d)||ownsArcadeNarutoUpJFatal(d)||ownsArcadeNarutoZhao3Fatal(d))heavyEffect(row,false);retain(contacts,{...row,tick:ctx.tick,round:clock.snapshot().round});return {p1:player?p1:dead,p2:player?dead:p2,ko:d,contacts:[row],freeze:ownsArcadeNarutoJ4Fatal(d)||ownsArcadeNarutoDownJFatal(d)||ownsArcadeNarutoUpJFatal(d)||ownsArcadeNarutoZhao3Fatal(d)?24:3};
    }
    if(hit){
     if(detached)shots[si]=detached.shot;p1=retainArcadeNarutoGauges(p1,mission,{qi:Math.min(300,p1.qi+hit.power*(cloneHit ? .13:detached ? .1:.17))});
@@ -210,7 +211,7 @@ export function createArcadeBleachGround({resources,receipts,cast,camera,clock,e
   const pair=mode==="attack"?[pack.reciprocal,findOriginalLocal2pCell(pack.reciprocal,"naruto","attack",frame)]:mode==="hurt"?[pack.basic,findOriginalFirstJCell(pack.basic,"naruto","hurt",frame)]:mode==="guard"?[pack.guard,findOriginalNarutoGuardCell(pack.guard,frame)]:mode==="jump"?[pack.jump,findOriginalJumpCell(pack.jump,"naruto",frame,d.childFrame)]:[pack.walk,findOriginalWalkCell(pack.walk,"naruto",mode==="walk"?"walk":"stand",frame)];
   const [p,c]=pair;if(!c)throw Error("Unqualified Naruto first-stage drawable");ctx.save();ctx.translate(a.renderX??a.x,a.renderY??a.y);ctx.scale(a.facing,1);ctx.drawImage(p.images.naruto,c.sx,c.sy,c.sw,c.sh,c.x,c.y,c.width,c.height);ctx.restore();
  }
- function resultDraw(ctx,a){if((ownsArcadeNarutoJ4Fatal(a.koDeath)||ownsArcadeNarutoDownJFatal(a.koDeath)||ownsArcadeNarutoUpJFatal(a.koDeath))&&a.timeline!=="victory")return entry.reactions.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing,Math.max(0,(a.child??0)-1));if(!a.timeline)return a.id==="naruto"?playerDraw(ctx,a):rivalDraw(ctx,a);if(a.id===entry.id)return drawCandidateRoundActor(entry,ctx,a);
+ function resultDraw(ctx,a){if((ownsArcadeNarutoJ4Fatal(a.koDeath)||ownsArcadeNarutoDownJFatal(a.koDeath)||ownsArcadeNarutoUpJFatal(a.koDeath)||ownsArcadeNarutoZhao3Fatal(a.koDeath))&&a.timeline!=="victory")return entry.reactions.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing,Math.max(0,(a.child??0)-1));if(!a.timeline)return a.id==="naruto"?playerDraw(ctx,a):rivalDraw(ctx,a);if(a.id===entry.id)return drawCandidateRoundActor(entry,ctx,a);
    const x=a.renderX??a.x,y=a.renderY??a.y,role=a.timeline,frame=a.visualFrame;
    const cel=role==="victory"?winnerArt.find(winnerArt.pack,"naruto",frame,a.childFrame):role==="ko-actor"?koPack.cardArt.actor.naruto.find(c=>c.frame===frame):findOriginalFirstJCell(resources.p1.basic,"naruto","hurt",frame);
    if(!cel)return false;const image=role==="victory"?winnerArt.pack.images.naruto:role==="ko-actor"?koPack.cardArt.images.naruto:resources.p1.basic.images.naruto;

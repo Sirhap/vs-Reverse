@@ -84,7 +84,21 @@ try{
        combat={gap,hits,fly:[...fly],floor};break;
       }
      }
-     ok(combat,"two signed actual source contacts in both directions");rows.push({facing,frames:[...frames],phase:[...phase],launch,marker,cues,minY,land,j4Link,steered,combat});
+     ok(combat,"two signed actual source contacts in both directions");
+     const deathApi=await load("stock-arcade-naruto-zhao3-death");
+     let finisher=player.beginArcadeNarutoPlayer(mission,pos,500),weak=lane.beginTarget({x:pos.x+combat.gap*facing,y,facing:-facing,hp:60}),fatal=null;
+     for(let t=1;t<120;t++){
+      const c={...context,animation:t%2===0,tick:t},r=player.stepArcadeNarutoPlayer(finisher,mission,weak,t===1?{up:true,skill:true}:{},c);ok(r&&!r.boundary,"fatal source actor");finisher=r.actor;
+      weak=lane.advance(weak,finisher,{action:"idle",left:false,right:false},c);
+      const hit=c.animation?lane.sample(finisher,weak,{animation:true,opposingPair:true}):null;if(!hit)continue;
+      if(hit.hpAfter>0){weak=lane.beginHurt(hit,weak);continue;}
+      const args={mission,entry:grant.p2.stageTwo,resources:grant,receipts:state.completedReceipts,hit,victim:weak,attacker:finisher,autoEndRoundAble:true,endLocked:false,isTimerOver:false};
+      ok(!deathApi.beginArcadeNarutoZhao3Fatal({...args,attacker:{...finisher}})&&!deathApi.beginArcadeNarutoZhao3Fatal({...args,victim:{...weak}})&&!deathApi.beginArcadeNarutoZhao3Fatal({...args,isTimerOver:true})&&!deathApi.beginArcadeNarutoZhao3Fatal({...args,hit:{...hit}}),"fatal forged or timeout rejected");
+      let d=deathApi.beginArcadeNarutoZhao3Fatal(args);ok(d&&d.actionState===22&&d.actor.vecX===8*facing&&d.actor.vecY===-3&&d.actor.hp===0&&!d.actor.alive&&!deathApi.beginArcadeNarutoZhao3Fatal(args),"signed fatal receipt and exact airborne launch");
+      const phases=new Set([d.phase]),floor=[];for(let i=1;i<420&&d.phase!=="dead";i++){const x=deathApi.advanceArcadeNarutoZhao3Fatal(d,{animationTick:i%4===0,speedPlus:.25,camera:{zoom:camera.zoom,screenRect:camera.targetRect}});d=x.state;phases.add(d.phase);floor.push(...x.events.map(e=>[e.symbolId,e.soundId]));}
+      ok(d.phase==="dead"&&[...phases].join(",")==="beaten,fly,land,bounce,down,dead"&&JSON.stringify(floor)==="[[543,16],[261,22]]","real source death floor and no get-up");fatal={frame:hit.frame,phases:[...phases],floor};break;
+     }
+     ok(fatal,"original second hit lethal");rows.push({facing,frames:[...frames],phase:[...phase],launch,marker,cues,minY,land,j4Link,steered,combat,fatal});
     }
     report.upU=rows;
    }
