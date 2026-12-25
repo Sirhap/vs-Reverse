@@ -39,6 +39,9 @@ const entries=[
  spec("ichigo_neixu",[275,364],1186,186,[177,178],30,1,3),
  spec("ichigo_xuhua_half",[345,364],1101,156,[152,153],30,1,3),
  spec("kenshin",[400,450],993,166,[158,159],20,2,2),
+ spec("kakashi_sw",[620,418],1341,153,[149,150],40,2,3,[10944,8064]),
+ spec("naruto_yw",[525,145],1018,142,[135,136,137],20,1,2),
+ spec("sasuke_zy",[455,145],938,140,[134,135],30,2,4,[11520,8064]),
 ];
 const modes=new Map(entries.map(row=>["open-cpu-"+row.id.replaceAll("_","-"),row]));
 export const readTeamCpuFirstFixture=mode=>modes.get(mode==="open-cpu-ichigo-zero-lethal"?"open-cpu-ichigo-zero":mode)??null;

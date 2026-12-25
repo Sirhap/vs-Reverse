@@ -137,8 +137,9 @@ try{
        if(cpuFixture.hitType===1)assert(cpuType1Paint>0);
        assert(hits.some(r=>r.contact.attacker==="p2"&&r.contact.hitType===cpuFixture.hitType&&Math.abs(r.contact.hurtVelocity.x)===cpuFixture.hitx));
        if(cpuFixture.adjacent){const [a,c]=cpuFixture.adjacent;assert.equal(audio[audio.indexOf(a)+1],c);}
+       if(cpuFixture.id==="kakashi_sw"){const cues=b.events.filter(e=>e.type==="team-candidate-source-sound");assert(cues.some(e=>e.sourceFrame===145&&e.samples===10944)&&cues.some(e=>e.sourceFrame===149&&e.samples===8064));}
      }
-     const evidence={opening:opens,actors:ids,...(cpuFixture?.hitType===1?{cpuType1Paint}:{}),contacts:hits.map(r=>[r.contact.attacker,r.contact.sourceFrame,r.contact.hpBefore,r.contact.hpAfter]),clock:b.clock,painted:b.painted,cpu:b.cpu,p1:b.p1,p2:b.p2,sourceAudio:audio.filter(n=>[23040,11520,8064,13824,18432,16128,2048,3304,5088,2778,29191].includes(n))};
+     const evidence={opening:opens,actors:ids,...(cpuFixture?.hitType===1?{cpuType1Paint}:{}),...(cpuFixture?.id==="kakashi_sw"?{sourceCues:b.events.filter(e=>e.type==="team-candidate-source-sound")}:{}),contacts:hits.map(r=>[r.contact.attacker,r.contact.sourceFrame,r.contact.hpBefore,r.contact.hpAfter]),clock:b.clock,painted:b.painted,cpu:b.cpu,p1:b.p1,p2:b.p2,sourceAudio:audio.filter(n=>[23040,11520,8064,13824,18432,16128,2048,3304,5088,2778,29191,10944].includes(n))};
      await p.keyboard.press("Escape");await wait(w=>w.t?.generation>generation&&w.t.titleInput,"return title");
      evidence.disposed=(await readFight()).events.some(e=>e.type==="team-resource-release"&&e.hadOwnership&&e.mediaReleased);assert(evidence.disposed);
      assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log(JSON.stringify(evidence));
