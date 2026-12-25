@@ -15,6 +15,7 @@ export const STOCK_JUMP_PROFILES = Object.freeze({
   ichigo_zero:Object.freeze({symbolId:270,speed:7,jumpPower:15,jumpCapacity:2,frames:Object.freeze({idle:1,windup:48,launch:53,midair:58,fall:63,land:68,landIdleCallback:73})}),
   madara:Object.freeze({symbolId:906,speed:14,jumpPower:16,jumpCapacity:2,frames:Object.freeze({idle:1,windup:41,launch:46,midair:51,fall:56,land:61,landIdleCallback:66})}),
   byakuya_wanjie:Object.freeze({symbolId:1054,speed:13,jumpPower:17,jumpCapacity:2,frames:Object.freeze({idle:1,windup:41,launch:46,midair:51,fall:56,land:61,landIdleCallback:66})}),
+  soifon:Object.freeze({symbolId:492,speed:12,jumpPower:16,jumpCapacity:2,frames:Object.freeze({idle:1,windup:54,launch:59,midair:64,fall:69,land:74,landIdleCallback:82})}),
   ulquiorra:Object.freeze({symbolId:373,speed:12,jumpPower:15,jumpCapacity:2,frames:Object.freeze({idle:1,windup:40,launch:45,midair:50,fall:55,land:60,landIdleCallback:65})}),
   mayuri:Object.freeze({symbolId:474,speed:6,jumpPower:15,jumpCapacity:2,frames:Object.freeze({idle:1,windup:53,launch:58,midair:63,fall:68,land:73,landIdleCallback:78})}),
   byakuya:Object.freeze({symbolId:640,speed:10,jumpPower:15,jumpCapacity:2,frames:Object.freeze({idle:1,windup:46,launch:51,midair:56,fall:61,land:66,landIdleCallback:71})}),
