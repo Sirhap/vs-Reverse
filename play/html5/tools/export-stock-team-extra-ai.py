@@ -12,6 +12,9 @@ W=runpy.run_path(str(Path(__file__).with_name("export-stock-walk.py")))
 FF="3f1b1993a8ab34d4910192931236074d2c69db23e23d69cd16848c851b1995c3"
 # SWF name, original SHA, root frame, actor, AImain, marker, shape.
 ROLES={
+ "ichigo":("ichigo","8c5f966b54c4f666b0faa193754e851079fcc6cc5ae67b332af7de17dfdddcb2",2,642,17,16,15),
+ "rukia":("rukia","2989b595111317dbbb08d9e7c587f9950f6d6a87be6988ca0ea6158fd39fcd0a",2,499,6,5,4),
+ "rukia_shijie":("rukia","2989b595111317dbbb08d9e7c587f9950f6d6a87be6988ca0ea6158fd39fcd0a",3,952,500,5,4),
  "didala":("didala","3af9755efc048c4d68229105d9faf77080d98df4e7abd94d87d1e3c796ef78c7",2,524,6,5,4),
  "grimmjow":("grimmjow","b8700d6077f980ba5c26f0b5b47708ebc77d5616fb75b7fadc45a54f07b78596",2,515,11,10,9),
  "ichigo_neixu":("ichigo_zero","1da57adae151a84a3f3bfc839c4944a5e1f02e505e0c61b480076ce9a1bfb0e9",3,729,271,15,14),
@@ -59,7 +62,7 @@ def export(directory,jar):
         action_source=re.search(rf"internal function frame{rootframe}\(\)(.*?)(?=\n\s*internal function frame\d+\(|\Z)",script,re.S).group(1)
         hits={key:re.search(r'"isBreakDef":(true|false)',body).group(1)=="true"
               for key,body in re.findall(r'this\.(?:\$fighter_ctrler\.)?defineAction\("([^"]+)",\{(.*?)\}\);',action_source,re.S)}
-        assert len(hits)>=20 and "k1" in hits,(id,hits)
+        assert all(any(action==prefix or action.startswith(prefix) and action[len(prefix):].isdigit() for action in hits) for _,_,prefix in SKILLS.values()),(id,hits)
         output[id]=dict(actor=actor,outer=outer,inner=inner,skills={
           key:dict(frame=labels[label],matrix=matrices[name_],
                    breaks=any(v for action,v in hits.items()

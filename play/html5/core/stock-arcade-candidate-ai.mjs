@@ -35,9 +35,12 @@ import {readIchigoNarutoJ1TargetBody} from "./stock-naruto-j.mjs";
 import {STOCK_ICHIGO_GROUND_U,isStockGroundProjectile} from "./stock-ichigo-ground-u.mjs";
 import {readStockGuardBody,ICHIGO_GUARD_PROFILE,ARCADE_ENEMY_GUARD_PROFILES,isStockArcadeEnemyGuard} from "./stock-guard.mjs";
 import {intersectStockBodies} from "./stock-body-push.mjs";
-const f=Object.freeze, roles=new Map(), stationary=["skill1","skill2","zhao1","zhao2","zhao3"], moving=["skill2","zhao1","zhao3"];
+const f=Object.freeze, roles=new Map(), teamRoles=new Map(), stationary=["skill1","skill2","zhao1","zhao2","zhao3"], moving=["skill2","zhao1","zhao3"];
 const point=([a,b,c,d,tx,ty],[x,y])=>[tx+(a*x+c*y)/65536,ty+(b*x+d*y)/65536];
-for(const [id,role] of Object.entries({...source,...forestSource,...rooftopSource,...waterfallSource,...uchihaSource,...hotSpringsSource,...fiveKageSource,...madaraSource,...bleachFirstSource,...bleachSecondSource,...bleachThirdSource,...bleachFourthSource,...bleachFifthSource,...bleachSixthSource,...bleachSeventhSource,...bleachEighthSource,...teamExtraSource})){
+// Team ground-only records may name a fighter that already has richer
+// signed Arcade grants. Normalize separately so no narrower record replaces
+// an existing super/air marker (including present-but-blank source geometry).
+for(const [catalog,destination] of [[{...source,...forestSource,...rooftopSource,...waterfallSource,...uchihaSource,...hotSpringsSource,...fiveKageSource,...madaraSource,...bleachFirstSource,...bleachSecondSource,...bleachThirdSource,...bleachFourthSource,...bleachFifthSource,...bleachSixthSource,...bleachSeventhSource,...bleachEighthSource},roles],[teamExtraSource,teamRoles]])for(const [id,role] of Object.entries(catalog)){
   const all={};
   for(const [key,g] of Object.entries(role.skills)){
     if(g.matrix===null){all[key]=f({frame:g.frame,breaks:g.breaks,body:null});continue;}
@@ -46,9 +49,9 @@ for(const [id,role] of Object.entries({...source,...forestSource,...rooftopSourc
     const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);const x=Math.min(...xs),y=Math.min(...ys);
     all[key]=f({frame:g.frame,breaks:g.breaks,body:f({x,y,width:Math.max(...xs)-x,height:Math.max(...ys)-y})});
   }
-  roles.set(id,f(all));
+  destination.set(id,f(all));
 }
-export const readStockTeamExtraNeutralGrant=(id,key)=>Object.hasOwn(teamExtraSource,id)?roles.get(id)[key]??null:null;
+export const readStockTeamExtraNeutralGrant=(id,key)=>Object.hasOwn(teamExtraSource,id)?teamRoles.get(id)[key]??null:null;
 export const readArcadeCandidateNeutralGrant=(id,key)=>Object.hasOwn(source,id)?roles.get(id)[key]??null:null;
 export const readArcadeFiveKageNeutralGrant=(id,key)=>Object.hasOwn(fiveKageSource,id)?roles.get(id)[key]??null:null;
 export const readArcadeMadaraNeutralGrant=(id,key)=>Object.hasOwn(madaraSource,id)?roles.get(id)[key]??null:null;
