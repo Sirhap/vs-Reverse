@@ -55,9 +55,19 @@ try{
    }
    results.push({facing,events,hits,frames,shapes:cels.size,motion,summon,idle:s.frame});
   }
-  pack.dispose();second.dispose();third.dispose();return {negative,grant:[...new Set(grant)],results,disposed:!isOriginalSasukeDownJ(pack)&&!pack.draw(ctx,269,0,0,1)&&!pack.sound(115)};
+  const srcCell=m.cells[m.shapes[277-269]],orig=ctx.drawImage.bind(ctx);
+  ctx.drawImage=(img,sx,sy,sw,sh)=>{ctx.resetTransform();ctx.clearRect(0,0,800,180);return orig(img,sx,sy,sw,sh,0,0,sw,sh);};
+  pack.draw(ctx,277,0,0,1);const plain=ctx.getImageData(0,0,srcCell.crop[2],srcCell.crop[3]).data;
+  pack.draw(ctx,277,0,0,1,{shadow:true});const shadow=ctx.getImageData(0,0,srcCell.crop[2],srcCell.crop[3]).data;
+  delete ctx.drawImage;let pixels=0;
+  for(let i=0;i<plain.length;i+=4){
+   if(plain[i+3]!==shadow[i+3])throw Error("Shadow alpha changed");
+   if(!plain[i+3])continue;
+   pixels++;for(const [j,offset] of [28,99,207].entries())if(shadow[i+j]!==Math.min(255,plain[i+j]+offset))throw Error("Source shadow offset mismatch");
+  }
+  pack.dispose();second.dispose();third.dispose();return {pixels,negative,grant:[...new Set(grant)],results,disposed:!isOriginalSasukeDownJ(pack)&&!pack.draw(ctx,269,0,0,1)&&!pack.sound(115)};
  });
- assert(proof.disposed);assert.deepEqual(proof.negative,[null,null,null,null]);assert.deepEqual(proof.grant,[233,234,235,236,237,238,239]);
+ assert(proof.disposed);assert(proof.pixels>100);assert.deepEqual(proof.negative,[null,null,null,null]);assert.deepEqual(proof.grant,[233,234,235,236,237,238,239]);
  for(const r of proof.results){
   assert.deepEqual(r.frames,Array.from({length:31},(_,i)=>269+i));assert.equal(r.idle,1);assert.equal(r.shapes,10);
   assert.deepEqual(r.events,[[274,115,44100,2,20700],[278,118,22050,2,8261]]);

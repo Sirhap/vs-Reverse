@@ -14,7 +14,11 @@ function shockTint(image){
 }
 export function createSasukeXzAirJMedia(entry,j4,{getSfxGain}={}){
  if(!j4||!isOriginalSasukeXzAirJ(entry?.airJ)||!isOriginalStockShockImpact(entry.shock))return null;
- const source=entry.shock,track=createStockHitEffectTrack(e=>source.read(701,Math.max(0,e.age-1)));
+ return createSasukeShockMedia(entry.shock,j4,"tk",{getSfxGain});
+}
+export function createSasukeShockMedia(source,j4,strike,{getSfxGain,fly=false}={}){
+ if(!j4||!isOriginalStockShockImpact(source))return null;
+ const track=createStockHitEffectTrack(e=>source.read(701,Math.max(0,e.age-1)));
  const sound=createLocalRoundAudio({11:source.voice},[11],{getSfxGain}),quality=stockQualityProfile(loadStockQuality());
  let attached=null,shine=0,voiceDecision=null;
  return Object.freeze({unlock:()=>sound.unlock(),tintedImage:(actor,image)=>actor.slot==="p1"&&attached&&!attached.finished?shockTint(image):image,
@@ -27,8 +31,8 @@ export function createSasukeXzAirJMedia(entry,j4,{getSfxGain}={}){
     if(animation){if(!attached.finished&&attached.next===6)attached.next=1;
      if(attached.next>=20)attached=null;else{attached.display=attached.next;attached.next++;}}
    }
-   for(const h of contacts)if(h.attacker==="p2"&&h.id==="tk"&&h.hitType===9){
-    voiceDecision=j4.playHurtVoice();track.mark({source:701,...h.hitCenter,age:0,rotation:0,blendMode:"hard-light"});
+   for(const h of contacts)if(h.attacker==="p2"&&h.id===strike&&h.hitType===9){
+    voiceDecision=fly?j4.playFlyVoice():j4.playHurtVoice();track.mark({source:701,...h.hitCenter,age:0,rotation:0,blendMode:"hard-light"});
     track.startShake(6,400);sound.play(11);track.cue(11);shine=20;
     attached={display:0,next:0,finished:false,x:v.x,y:v.y,facing:v.facing};
    }
