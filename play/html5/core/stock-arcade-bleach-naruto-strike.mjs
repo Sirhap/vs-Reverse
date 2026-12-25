@@ -1,3 +1,4 @@
+import {sampleNarutoClone,isArcadeNarutoClone} from "./stock-arcade-naruto-up-j.mjs";
 import {startArcadeNarutoDownJFly,advanceArcadeGroundUFly} from "./stock-arcade-ground-u-fly.mjs";
 // Original Naruto 砍1 contact against a separately signed original
 // Bleach-faction first-stage actor. The same source contact/target ownership
@@ -59,6 +60,13 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
   const vo=pack.hitVO,hit=f({attacker:"naruto",target:entry.id,frame:408,hitVO:vo,power:vo.power,hpBefore:target.hp,hpAfter:Math.max(0,target.hp-vo.power),hitRect:r.contact,pushX:vo.hitx*shot.facing,hurtTime:vo.hurtTime,detached:true});
   hits.set(hit,{attacker:shot,target});if(hit.hpAfter===0)terminal.set(hit,{mission,entry,resources,receipts,attacker,victim:target});return {hit,shot:r.updated};
  }
+ function sampleClone(attacker,target,clone){
+  const pack=resources.p1.narutoUpJ;
+  if(!valid(target)||!isArcadeNarutoPlayer(attacker,mission)||!isArcadeNarutoClone(pack,clone)||target.alive!==true||!target.canBeHit||target.hitGap!==0||!floor(target)||target.isTouchSide)return null;
+  const r=sampleNarutoClone(pack,clone,body(target));if(!r)return null;
+  const vo=r.hitVO,hit=f({attacker:"naruto",target:entry.id,frame:clone.frame,cloneSymbol:clone.symbol,hitVO:vo,power:vo.power,hpBefore:target.hp,hpAfter:Math.max(0,target.hp-vo.power),hitRect:r.contact,pushX:vo.hitx*attacker.facing,hurtTime:vo.hurtTime,detached:true});
+  hits.set(hit,{attacker:clone,target});return hit;
+ }
  function sampleLockedShot(attacker,target,shot,death){
   if(!live()||!isArcadeNarutoPlayer(attacker,mission)||!ownsRenderedGroundKoVictim(target,death)||death.mission!==mission||death.candidateEntry!==entry||death.phase!=="beaten"||target.id!==entry.id||
      target.hp!==0||target.alive!==false||target.hitGap!==0||target.canBeHit!==true||target.isAllowBeHit!==true||target.isTouchSide||!floor(target))return null;
@@ -117,5 +125,5 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
  }
  function moveArrows(a,animation){if(valid(a)&&entry.id!=="uryuu")return a;return valid(a)?own({...a,uryuuArrows:f((a.uryuuArrows??[]).map(v=>stepUryuuFirstArrow(entry.arrowCombat.arrow,v,{animation,stage})).filter(Boolean))}):null;}
  function arrowContact(a,index,arrow){if(!valid(a)||!a.uryuuArrows?.[index])return null;const list=[...a.uryuuArrows];list[index]=arrow;return own({...a,uryuuArrows:f(list),qi:Math.min(300,a.qi+2)});}
- return f({beginTarget,body,sample,airborneContact,sampleShot,sampleLockedShot,beginHurt,stepHurt,retainGauges,capture,push,advance,moveArrows,arrowContact});
+ return f({beginTarget,body,sample,airborneContact,sampleShot,sampleClone,sampleLockedShot,beginHurt,stepHurt,retainGauges,capture,push,advance,moveArrows,arrowContact});
 }

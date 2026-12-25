@@ -28,7 +28,40 @@ try{
  assert.deepEqual(w.g.events.filter(e=>e.type==="actor-intro").map(e=>[e.id,e.startFrame,e.idleFrame]),[["naruto",1118,1179],[rival,...({uryuu:[1069,1139],chad:[944,968],ichigo_zero:[687,730]})[rival]]]);
  const downTrial=trial==="ground-down-j"||trial==="ground-down-j-whiff",downWhiff=trial==="ground-down-j-whiff",j4Series=trial==="ground-j4-series",j4Chain=trial==="ground-j4-chain"||j4Series,jChain=trial==="ground-j-chain"||j4Chain,lockedMode=trial==="ground-u-locked-first"?1:trial==="ground-u-locked-second"?2:0,uSeries=trial==="ground-u-series"||!!lockedMode,isU=trial==="ground-u"||uSeries,shotSeen=new Set(),hpSequence=[],qiSequence=[];let fired=false;let chainStarted=false,chainReleased=false;const chainHits=[],heavyFrames=new Set(),airFrames=new Set();let minY=Infinity,launchY=null,landCue=false;const downFrames=new Set(),downVictimFrames=new Set(),downImpacts=new Set(),downShadows=new Set(),downDust=new Set(),downCues=new Set();let downStarted=false,downPressed=false,downTrigger=false,downSteel=false;const j4DeathPhases=new Set(),j4DeathFrames=new Set(),j4FloorCues=new Set(),j4DeathVoices=new Map(),j4RoundQi=[];let j4LastRound=0;let heldAttackKey=null;const fatalRows=[],roundStarts=[],koCleared=new Set(),lockedRows=new Map(),lockedObserved=new Map();let lastStartRound=0;
  const losing=trial==="cpu-series",series=trial==="series"||uSeries||j4Series||losing,seen=new Set(),rivalFrames=new Set(),winFrames=new Set(),magicFrames=new Set(),breakFrames=new Set(),rounds=new Set(),movingToTarget=isU?82:["block","break"].includes(trial)?(rival==="uryuu"?117:rival==="ichigo_zero"?34:25):(trial==="cpu"||losing)&&rival==="uryuu"?117:36;let blocking=false,moving=null,attack=false,photoRound=0,lastAssist=null,lossProof=null,maxFreeze=0;
- if(downTrial){
+ if(trial.startsWith("ground-up-j")){
+  const whiff=trial==="ground-up-j-whiff";
+  if(whiff){await p.keyboard.down("a");await p.clock.runFor(68);await p.keyboard.up("a");}
+  else{await p.keyboard.down("d");for(let i=0;i<180;i++){const q=(await read()).g.ground;if(q.p2.x-q.p1.x<=Number(process.env.BVN_NARUTO_UP_J_GAP??36))break;await p.clock.runFor(17);}await p.keyboard.up("d");await p.clock.runFor(34);}
+  await p.keyboard.down("w");await p.keyboard.down("j");
+  const frames=new Set(),cloneFrames={236:new Set(),249:new Set()},cloneTravel={},victimFrames=new Set();let started=false,released=false,photo=false;
+  for(let i=0;i<600;i++){
+   w=await read();const g=w.g.ground,a=g.p1,d=g.p2;if(errors.length||g.reason)throw Error(JSON.stringify({errors,g}));
+   if(a.active==="naruto-up-j"){started=true;frames.add(a.frame);if(!released){await p.keyboard.up("j");await p.keyboard.up("w");released=true;}}
+   for(const c of g.clones??[]){cloneFrames[c.symbol].add(c.frame);cloneTravel[c.symbol]??=[];const last=cloneTravel[c.symbol].at(-1);if(last?.[0]!==c.frame)cloneTravel[c.symbol].push([c.frame,c.x,c.y,c.vecX,c.dampingX]);}
+   victimFrames.add(d.frame);
+   if(process.env.BVN_BLEACH_BATTLE_SHOT&&!photo&&g.clones.length===2&&g.clones.every(c=>c.frame<20)){photo=true;await p.screenshot({path:process.env.BVN_BLEACH_BATTLE_SHOT});}
+   if(started&&a.pose==="idle"&&d.pose==="idle"&&g.clones.length===0)break;
+   await p.clock.runFor(17);
+  }
+  const g=(await read()).g.ground,sound=await p.evaluate(()=>window.bleachSound);
+  console.log(JSON.stringify({trial,frames:[...frames],cloneFrames:{236:[...cloneFrames[236]],249:[...cloneFrames[249]]},cloneTravel,cloneEvents:g.cloneEvents,contacts:g.contacts,hp:[g.p1.hp,g.p2.hp],qi:[g.p1.qi,g.p2.qi],sound,victimFrames:[...victimFrames]}));
+  assert(started&&released&&frames.has(308)&&frames.has(313)&&frames.has(327));
+  assert(cloneFrames[236].has(2)&&cloneFrames[236].has(34)&&cloneFrames[249].has(2)&&cloneFrames[249].has(40));assert.equal(g.clones.length,0);
+  assert.deepEqual(g.cloneEvents.map(c=>[c.kind,c.symbol,c.frame]),[["spawn",236,1],["spawn",249,1],["remove",236,35],["remove",249,41]]);
+  const d=whiff?-1:1;assert(g.cloneEvents.slice(0,2).every(c=>c.d===d));
+  for(const symbol of [236,249]){
+   const move=cloneTravel[symbol].find(c=>c[0]===2),damping=cloneTravel[symbol].find(c=>c[0]===(symbol===236?7:15));
+   assert.equal(move[3],d*15);assert.equal(damping[4],symbol===236?2:4);
+  }
+  assert.equal(sound.filter(s=>!s[1]&&s[0]===7264&&s[2]===22050).length,3);
+  assert.equal(sound.filter(s=>!s[1]&&s[0]===8064&&s[2]===44100).length,3);
+  assert.equal(sound.filter(s=>!s[1]&&s[0]===8261&&s[2]===22050).length,2);
+  // Six includes two earlier original opening smoke sounds plus four W+J puffs.
+  assert.equal(sound.filter(s=>!s[1]&&s[0]===9792&&s[2]===11025).length,6);
+  assert.equal(g.p1.hp,500);
+  if(whiff){assert.equal(g.contacts.length,0);assert.deepEqual([g.p2.hp,g.p1.qi,g.p2.qi],[500,0,0]);}
+  else{assert.deepEqual(g.contacts.map(c=>[c.cloneSymbol??737,c.frame,c.hpAfter,c.hitType]),[[737,297,490,2],[737,303,470,2],[236,7,450,2],[236,14,410,3],[249,15,370,3]]);assert.deepEqual([g.p2.hp,g.p1.qi,g.p2.qi],[370,18.1,10.4]);}
+ }else if(downTrial){
   if(downWhiff){await p.keyboard.down("a");await p.clock.runFor(68);await p.keyboard.up("a");}
   else{await p.keyboard.down("d");for(let i=0;i<180;i++){const q=(await read()).g.ground;if(q.p2.x-q.p1.x<=75)break;await p.clock.runFor(17);}await p.keyboard.up("d");await p.clock.runFor(34);}
   await p.keyboard.down("s");await p.keyboard.down("j");downPressed=true;
