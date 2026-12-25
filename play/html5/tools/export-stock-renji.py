@@ -23,8 +23,8 @@ def decode_sound(g,i,path,clip=None):
     tag=g(14,i);assert tag[2]>>4==2
     hz=(5512,11025,22050,44100)[(tag[2]>>2)&3]; channels=(tag[2]&1)+1
     count,seek=struct.unpack_from('<Ih',tag,3);mp3=tag[9:]
-    if i in (635,645):
-        tail=bytes.fromhex({635:'ff030c00000026',645:'3f0e0e00000001'}[i]);assert mp3.endswith(tail);mp3=mp3[:-len(tail)]
+    if i in (137,635,645):
+        tail=bytes.fromhex({137:'ff030c000000ca',635:'ff030c00000026',645:'3f0e0e00000001'}[i]);assert mp3.endswith(tail);mp3=mp3[:-len(tail)]
     pcm=subprocess.run(['ffmpeg','-v','error','-xerror','-f','mp3','-i','pipe:0','-f','s16le','pipe:1'],input=mp3,capture_output=True,check=True).stdout
     assert 0<=seek and (seek+count)*2*channels<=len(pcm)
     count0=count
