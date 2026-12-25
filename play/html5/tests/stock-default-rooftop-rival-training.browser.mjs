@@ -26,7 +26,7 @@ try{
   const m=window.rooftopObserved={sounds:[],formats:[],actor:0,ink:0,clips:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
   const clip=CanvasRenderingContext2D.prototype.clip;CanvasRenderingContext2D.prototype.clip=function(...a){if(this.canvas.id==="duel"&&a[0] instanceof Path2D&&a[1]==="evenodd")m.clips++;return clip.apply(this,a);};
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop){m.sounds.push(this.buffer.length);m.formats.push([this.buffer.sampleRate,this.buffer.numberOfChannels,this.buffer.length]);}return src.apply(this,a);};
-  CanvasRenderingContext2D.prototype.drawImage=function(image,...a){if(image.width===102&&image.height===1617&&this.canvas.id==="duel")(m.didalaTeleportCells??=[]).push([a[0],a[1]]);if(image.width===art[0]&&image.height===art[1]&&this.canvas.id==="duel"){m.actor++;if(a.length===8){(m.sourceCels??=[]).push(a[1]);(m.sourceCellPairs??=[]).push(a[0]+","+a[1]);}}if(image.width===102&&image.height===1701&&this.canvas.id==="duel"&&a.length===8){(m.ownCells??=[]).push(a[1]);}if(jArt&&image.width===jArt[0]&&image.height===jArt[1]&&this.canvas.id==="duel")m.ink++;if(image.width===512&&image.height===178&&this.canvas.id==="duel")m.chainInk=(m.chainInk??0)+1;if(image.width===512&&image.height===164&&this.canvas.id==="duel")m.j4Ink=(m.j4Ink??0)+1;if(image.width===283&&image.height===2547&&this.canvas.id==="duel")m.j4Fx=(m.j4Fx??0)+1;if(image.width===137&&image.height===5024&&this.canvas.id==="duel")m.bankaiHurt=(m.bankaiHurt??0)+1;if(image.width===137&&image.height===1920&&this.canvas.id==="duel")m.zeroHurt=(m.zeroHurt??0)+1;if(image.width===69&&image.height===1602&&this.canvas.id==="duel")m.orochHurt=(m.orochHurt??0)+1;if(image.width===342&&image.height===22&&this.canvas.id==="duel")m.orochJumpFX=(m.orochJumpFX??0)+1;if(image.width===333&&image.height===17&&this.canvas.id==="duel")m.orochLandFX=(m.orochLandFX??0)+1;if(image.width===512&&image.height===608&&this.canvas.id==="duel"){m.j5Ink=(m.j5Ink??0)+1;if(Math.abs(this.getTransform().b)>.1)m.j5Detached=(m.j5Detached??0)+1;}if(image.width===209&&image.height===1773&&this.canvas.id==="duel")m.j5Fire=(m.j5Fire??0)+1;if(image.width===78&&image.height===1235&&this.canvas.id==="duel")m.j5Attached=(m.j5Attached??0)+1;if(image.width===101&&image.height===649&&this.canvas.id==="duel")m.j5Fly=(m.j5Fly??0)+1;if(image.width===101&&image.height===145&&this.canvas.id==="duel")m.j5Down=(m.j5Down??0)+1;if(image.width===512&&image.height===294&&this.canvas.id==="duel")m.xzAirJ=(m.xzAirJ??0)+1;if(image.width===154&&image.height===725&&this.canvas.id==="duel"&&this.globalCompositeOperation==="hard-light")m.shockHit=(m.shockHit??0)+1;if(image.width===113&&image.height===1283&&this.canvas.id==="duel"&&this.globalCompositeOperation==="lighter")m.shockAttached=(m.shockAttached??0)+1;if(image.width===77&&image.height===269&&image instanceof OffscreenCanvas&&this.canvas.id==="duel")m.shockTint=(m.shockTint??0)+1;if(image.width===102&&image.height===64&&this.canvas.width===110)m.portrait=true;return orig.call(this,image,...a);};
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...a){if(this.canvas.id==="duel"&&image.width===110&&image.height===538)(m.obitoDustCels??=[]).push(a[1]);if(this.canvas.id==="duel"&&image.width===52&&image.height===870)(m.obitoDashCels??=[]).push(a[1]);if(image.width===102&&image.height===1617&&this.canvas.id==="duel")(m.didalaTeleportCells??=[]).push([a[0],a[1]]);if(image.width===art[0]&&image.height===art[1]&&this.canvas.id==="duel"){m.actor++;if(a.length===8){(m.sourceCels??=[]).push(a[1]);(m.sourceCellPairs??=[]).push(a[0]+","+a[1]);}}if(image.width===102&&image.height===1701&&this.canvas.id==="duel"&&a.length===8){(m.ownCells??=[]).push(a[1]);}if(jArt&&image.width===jArt[0]&&image.height===jArt[1]&&this.canvas.id==="duel")m.ink++;if(image.width===512&&image.height===178&&this.canvas.id==="duel")m.chainInk=(m.chainInk??0)+1;if(image.width===512&&image.height===164&&this.canvas.id==="duel")m.j4Ink=(m.j4Ink??0)+1;if(image.width===283&&image.height===2547&&this.canvas.id==="duel")m.j4Fx=(m.j4Fx??0)+1;if(image.width===137&&image.height===5024&&this.canvas.id==="duel")m.bankaiHurt=(m.bankaiHurt??0)+1;if(image.width===137&&image.height===1920&&this.canvas.id==="duel")m.zeroHurt=(m.zeroHurt??0)+1;if(image.width===69&&image.height===1602&&this.canvas.id==="duel")m.orochHurt=(m.orochHurt??0)+1;if(image.width===342&&image.height===22&&this.canvas.id==="duel")m.orochJumpFX=(m.orochJumpFX??0)+1;if(image.width===333&&image.height===17&&this.canvas.id==="duel")m.orochLandFX=(m.orochLandFX??0)+1;if(image.width===512&&image.height===608&&this.canvas.id==="duel"){m.j5Ink=(m.j5Ink??0)+1;if(Math.abs(this.getTransform().b)>.1)m.j5Detached=(m.j5Detached??0)+1;}if(image.width===209&&image.height===1773&&this.canvas.id==="duel")m.j5Fire=(m.j5Fire??0)+1;if(image.width===78&&image.height===1235&&this.canvas.id==="duel")m.j5Attached=(m.j5Attached??0)+1;if(image.width===101&&image.height===649&&this.canvas.id==="duel")m.j5Fly=(m.j5Fly??0)+1;if(image.width===101&&image.height===145&&this.canvas.id==="duel")m.j5Down=(m.j5Down??0)+1;if(image.width===512&&image.height===294&&this.canvas.id==="duel")m.xzAirJ=(m.xzAirJ??0)+1;if(image.width===154&&image.height===725&&this.canvas.id==="duel"&&this.globalCompositeOperation==="hard-light")m.shockHit=(m.shockHit??0)+1;if(image.width===113&&image.height===1283&&this.canvas.id==="duel"&&this.globalCompositeOperation==="lighter")m.shockAttached=(m.shockAttached??0)+1;if(image.width===77&&image.height===269&&image instanceof OffscreenCanvas&&this.canvas.id==="duel")m.shockTint=(m.shockTint??0)+1;if(image.width===102&&image.height===64&&this.canvas.width===110)m.portrait=true;return orig.call(this,image,...a);};
  },{art:spec.art,jArt:spec.jArt});
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,f:window.bvnStockTrainingFightEvidence?.rows?.at(-1),hitRows:window.bvnStockTrainingFightEvidence?.rows?.filter(r=>r.contacts?.length)??[],pause:window.bvnStockTrainingFightEvidence?.pause,admitted:window.bvnStockTrainingFightEvidence?.combatAdmission,returned:window.bvnStockTrainingFightEvidence?.returnedToTitle,notice:document.querySelector("#asset-status")?.textContent}));
  async function wait(fn,label){for(let i=0;i<650;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(22);await sleep(4);}const w=await read();throw Error(label+" "+JSON.stringify({s:w.s?.stage,ids:w.s?.seats?.map(x=>[x.id,x.frame]),loading:w.s?.loading,events:w.s?.events?.slice(-5),notice:w.notice,t:w.t?.phase,f:w.f}));}
@@ -81,7 +81,7 @@ try{
  if(fighter==="jiraiya")assert.deepEqual(w.s.events.find(e=>e.type==="load-complete"&&e.job.kind==="fight-bgm").job.tracks[1],{id:"jiraiya",url:"assets/bgm/naruto.mp3",rate:.7});
  if(fighter==="itachi")assert.deepEqual(w.s.events.find(e=>e.type==="load-complete"&&e.job.kind==="fight-bgm").job.tracks[1],{id:"itachi",url:"assets/bgm/sasuke.mp3",rate:.7});
  w=await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"original training");assert.equal(w.f.p2.id,fighter);assert.equal(w.f.p2.frame,1);
- assert.equal(await p.locator('#local-duel-controls [data-key="Numpad3"]').isHidden(),fighter!=="didala");
+ assert.equal(await p.locator('#local-duel-controls [data-key="Numpad3"]').isHidden(),!["didala","obito"].includes(fighter));
  await p.keyboard.down("ArrowLeft");await wait(w=>w.f?.p2.pose==="walk","keyboard rooftop rival walk");await p.keyboard.up("ArrowLeft");
  await wait(w=>w.f.p2.pose==="idle","settled after walk");
  const start=(await read()).f.p2.x;
@@ -286,6 +286,43 @@ try{
   await wait(w=>w.f.p2.pose==="idle","Byakuya reverse touch J returns standing");
   const after=await p.evaluate(t=>bvnStockTrainingFightEvidence.rows.filter(r=>r.tick>=t),before);
   assert(after.some(r=>r.p2.frame===133));assert(!after.some(r=>r.contacts.length),"reverse Byakuya J must whiff");
+ }
+ if(fighter==="obito"){
+  await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.facing===1&&w.f.p2.pose==="walk","Obito reverse direction");await p.keyboard.up("ArrowRight");
+  await wait(w=>w.f.p2.pose==="idle","Obito reverse stand");
+  const before=(await read()).f.tick;
+  await hold("Numpad1",100);
+  await wait(w=>w.f.p2.pose==="idle","Obito reverse touch J returns standing");
+  const after=await p.evaluate(t=>bvnStockTrainingFightEvidence.rows.filter(r=>r.tick>=t),before);
+  assert(after.some(r=>r.p2.frame===135));assert(!after.some(r=>r.contacts.length),"reverse Obito J must whiff");
+  // True Numpad3 and trusted CDP touch both enter the actor-owned phased displacement
+  // route. Keep departure away from P1; wall clipping may shorten motion.
+  for(const touch of [false,true]){
+   const initial=(await read()).f;
+   if(touch)await hold("Numpad3",80);else{await p.keyboard.down("Numpad3");await wait(w=>w.f.p2.active==="candidate-dash","keyboard source teleport");await p.keyboard.up("Numpad3");}
+   await wait(w=>w.f.p2.active==="candidate-dash","source teleport visible");
+   await wait(w=>w.f.p2.active==="move"&&w.f.p2.pose==="idle","source teleport idle");
+   const traces=await p.evaluate(t=>bvnStockTrainingFightEvidence.rows.filter(r=>r.tick>t),initial.tick);
+   const active=traces.filter(r=>r.p2.sourceTeleport);
+   assert(active.some(r=>r.p2.frame===38&&r.p2.sourceTeleport.soundFrame===38));
+   assert(active.some(r=>r.p2.frame===41&&r.p2.vecX===54));
+   assert(active.some(r=>r.p2.frame===45&&r.p2.vecX===0));
+   assert(active.some(r=>r.p2.frame===49&&r.p2.sourceTeleport.body));
+   assert(active.filter(r=>r.p2.frame<49).every(r=>!r.p2.sourceTeleport.body));
+   assert(active.every(r=>!r.p2.sourceTeleport.cross&&!r.p2.sourceTeleport.allowBeHit&&!r.p2.sourceTeleport.applyG));
+   assert(active.some(r=>Math.abs(r.p2.energy-(initial.p2.energy-20))<.001));
+   assert(traces.at(-1).p2.hp===initial.p2.hp&&traces.at(-1).p1.hp===initial.p1.hp);
+  }
+
+ }
+ if(fighter==="grimmjow"){
+  await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.facing===1&&w.f.p2.pose==="walk","Grimmjow reverse direction");await p.keyboard.up("ArrowRight");
+  await wait(w=>w.f.p2.pose==="idle","Grimmjow reverse stand");
+  const before=(await read()).f.tick;
+  await hold("Numpad1",100);
+  await wait(w=>w.f.p2.pose==="idle","Grimmjow reverse touch J returns standing");
+  const after=await p.evaluate(t=>bvnStockTrainingFightEvidence.rows.filter(r=>r.tick>=t),before);
+  assert(after.some(r=>r.p2.frame===136));assert(!after.some(r=>r.contacts.length),"reverse Grimmjow J must whiff");
  }
  if(fighter==="didala"){
   await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.facing===1&&w.f.p2.pose==="walk","Didala reverse direction");await p.keyboard.up("ArrowRight");
@@ -601,6 +638,8 @@ try{
   assert(d.rows.some(r=>r.contacts.some(c=>c.attacker==="p2"&&c.hitType===1&&c.hitVO.hitx===2)));
  }
  if(fighter==="obito"){
+  assert.equal(d.obs.sounds.filter(n=>n===17952).length,2,"two authentic F38 dash cues");
+  assert(new Set(d.obs.obitoDustCels).size>=4&&new Set(d.obs.obitoDashCels).size>=4,"signed dust and phased actor cels drawn from original atlases");
   assert(d.rows.some(r=>r.p2.frame===61&&r.p2.vecY===-16));assert(d.rows.some(r=>r.p2.vecX===-12&&r.p2.pose==="walk"));
   assert(d.rows.some(r=>r.p2.frame===1042)&&d.rows.some(r=>r.p2.frame===1049));
   assert(d.obs.formats.some(f=>f.join()==="44100,1,8064"));assert(d.obs.orochJumpFX>0&&d.obs.orochLandFX>0);

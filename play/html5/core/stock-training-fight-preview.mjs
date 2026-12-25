@@ -151,7 +151,8 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const konHit=konPainter?createFirstJFx({frames:narutoFx.frames,atlas:narutoFx.atlas,play:()=>{},hitType:2}):null;
     const visible=()=>!disposed&&!document.hidden;
     const enabled=()=>visible()&&sceneTransfer.actionEnabled&&!menu?.state.visible;
-    const didalaDash=candidate?.id==="didala";
+    const didalaDash=["didala","obito"].includes(candidate?.id);
+    const obitoDash=candidate?.id==="obito";let obitoDust=[];
     const dashSeat=groundDash?"p"+groundDash.seat:didalaDash?"p2":null;
     const dashControls=groundDash?.install(controls,dashSeat,{airOnly:groundDash?.airOnly===true})??(didalaDash?installStockTrainingDashControls(controls,dashSeat):null);
     const touch=bindSampledTouchControls(controls,{enabled,bufferTaps:false});
@@ -223,6 +224,8 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
             world.drawImage(xzAirJ?.tintedImage(actor,pack.images[id])??pack.images[id],cell.sx,cell.sy,cell.sw,cell.sh,cell.x,cell.y,cell.width,cell.height);
           }finally{world.restore();}
         }
+        for(const d of obitoDust){const r=candidate.dash.dust(d.age),c=r?.cell;if(!c)continue;
+          world.save();try{world.translate(d.x,d.y);world.scale(d.facing,1);world.drawImage(r.image,c.sx,c.sy,c.width,c.height,c.x,c.y,c.width,c.height);}finally{world.restore();}}
         if(sai)sai.draw(world,state.sai);
         if(tenten)tenten.draw(world,state.tenten);
         if(shikamaru)shikamaru.draw(world,state.shikamaru);
@@ -263,7 +266,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       ...(sai||tenten||shikamaru||suigetsu||itachi||tsunate||obito||orihime||uryuu||yachiru||grimmjow||yin||stake||ino||kenpachi||candidate?{pose:actor.pose,active:actor.active,vecX:actor.vecX,vecY:actor.vecY}:{}),...(shikamaru?{bindHold:actor.bindHold??null}:{}),frame:actor.frame,admitted:actor.attackEvent,actionState:actor.actionState,facing:actor.facing,
       ...(narutoGuard?{down:key?.down===true,guarding:actor.defenseActive===true,energy:actor.energy,energyCooldown:actor.energyCooldown??0}:{}),
       ...((groundDash||didalaDash)?{dashHeld:key?.dash===true,energy:actor.energy,energyCooldown:actor.energyCooldown??0,
-        energyOverLoad:actor.energyOverLoad===true,active:actor.active,vecX:actor.vecX,...(didalaDash&&actor.slot==="p2"?{sourceTeleport:actor.didalaDash?{frame:actor.didalaDash.frame,soundFrame:actor.didalaDash.soundFrame,body:!!candidate.dash.body(actor),cross:actor.isCross===true,allowBeHit:actor.isAllowBeHit!==false,applyG:actor.isApplyG!==false}:null}:{})}:{}),
+        energyOverLoad:actor.energyOverLoad===true,active:actor.active,vecX:actor.vecX,...(didalaDash&&actor.slot==="p2"?{sourceTeleport:(actor.didalaDash??actor.obitoDash)?{frame:(actor.didalaDash??actor.obitoDash).frame,soundFrame:(actor.didalaDash??actor.obitoDash).soundFrame,body:!!candidate.dash.body(actor),cross:actor.isCross===true,allowBeHit:actor.isAllowBeHit!==false,applyG:actor.isApplyG!==false}:null}:{})}:{}),
       ...(groundUPaint?{u:key?.skill===true,energy:actor.energy}:{}),...(actor.id==="uryuu"?{energy:actor.energy,energyMax:actor.energyMax}:{}),...(actor.slot==="p1"?{trainingCatch:actor.trainingCatch??null,trainingCatchU:actor.trainingCatchU??null}:{}),left:key?.left===true,right:key?.right===true,j:key?.attack===true,k:key?.jump===true});
     function record(receipt,[p1,p2]=[]){
       const battle=state.battle;
@@ -367,7 +370,11 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       if(!blocked&&yin)yin.consume(next.receipt.yin,{animation,worldRan:next.receipt.worldRan,battle:state.battle,previous:priorBattle});
       if(!blocked&&grimmjow)grimmjow.consume(next.receipt.grimmjow,{animation,worldRan:next.receipt.worldRan,battle:state.battle,previous:priorBattle});
       if(!blocked&&suigetsu)suigetsu.consume(next.receipt.suigetsu,{animation,battle:state.battle,worldRan:next.receipt.worldRan});
-      if(!blocked&&candidateVoice&&next.receipt.worldRan&&animation){const cue=state.battle.p2.candidateJ?.soundId??state.battle.p2.candidateJ?.soundFrame??state.battle.p2.candidateJ?.cue??state.battle.p2.xzAirJ?.soundFrame??state.battle.p2.didalaDash?.soundFrame;for(const id of [...candidateCues.cues(["ichigo_zero","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kakashi_sw"].includes(candidate?.id)?null:cue),...(candidateCues.move?.(state.battle.p2)??[])])candidateVoice.play(id);}
+      if(!blocked&&obitoDash&&next.receipt.worldRan&&animation){
+        obitoDust=obitoDust.filter(d=>candidate.dash.dust(++d.age));const a=state.battle.p2;
+        if(a.obitoDash?.soundFrame===38&&candidate.dash.dust(0))obitoDust.push({x:a.x,y:a.y,facing:a.facing,age:0});
+      }
+      if(!blocked&&candidateVoice&&next.receipt.worldRan&&animation){const cue=state.battle.p2.candidateJ?.soundId??state.battle.p2.candidateJ?.soundFrame??state.battle.p2.candidateJ?.cue??state.battle.p2.xzAirJ?.soundFrame??state.battle.p2.didalaDash?.soundFrame??state.battle.p2.obitoDash?.soundFrame;for(const id of [...candidateCues.cues(["ichigo_zero","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kakashi_sw"].includes(candidate?.id)?null:cue),...(candidateCues.move?.(state.battle.p2)??[])])candidateVoice.play(id);}
       if(!blocked&&candidateVoice&&next.receipt.worldRan&&["ichigo_zero","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu"].includes(candidate?.id)&&state.battle.p2.ichigoJSource?.soundFrame!=null)
         for(const id of candidateCues.cues(state.battle.p2.ichigoJSource.soundFrame))candidateVoice.play(id);
       // Kamui's StartSound #97 executes on the action-entry world callback,

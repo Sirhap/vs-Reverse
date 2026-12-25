@@ -1,3 +1,4 @@
+import {enterObitoDash,stepObitoDash} from "./stock-obito-dash.mjs";
 import {enterDidalaDash,stepDidalaDash} from "./stock-didala-dash.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 import {enterByakuyaFirstJ,stepByakuyaFirstJ,readByakuyaFirstJHitVO} from "./stock-byakuya-first-j.mjs";
@@ -73,7 +74,7 @@ export function drawTrainingCandidateActor(entry,ctx,a){
  const {id}=entry,x=a.renderX??a.x,y=a.renderY??a.y,child=a.frame===1?a.idleFrame:a.move?.evidence.childFrame??0;
  if(id==="sakura")return entry.actor.draw(ctx,{frame:a.frame,child,x,y,facing:a.facing});
  if(a.active==="xz-air-j"&&id==="sasuke_xz"&&entry.airJ)return entry.airJ.draw(ctx,a.frame,x,y,a.facing);
- if(id==="didala"&&a.active==="candidate-dash")return entry.dash.draw(ctx,{frame:a.frame,x,y,facing:a.facing});
+ if(["didala","obito"].includes(id)&&a.active==="candidate-dash")return entry.dash.draw(ctx,{frame:a.frame,x,y,facing:a.facing});
  if(a.active==="candidate-j")return (id==="sasuke_xz"?xzJPack(entry,a.actionLabel):entry.firstJ).draw(ctx,a.frame,x,y,a.facing,id==="gaara"?a.candidateJ.child:0);
  if(a.active==="candidate-hurt")return (id==="sasuke"?entry.actor:entry.reactions).draw(ctx,a.frame,x,y,a.facing);
  if(id==="sasuke")return entry.movement.draw(ctx,a.frame,child,x,y,a.facing);
@@ -165,8 +166,8 @@ export function candidateJAudio(entry){
  }
  if(entry.id==="obito"){
   const steps=getOriginalStockFootstepBuffers(entry.steps);
-  return {ids:[135,201,202,203],buffers:{135:entry.firstJ.sound(135),201:steps[0],202:steps[1],203:steps[2]},
-    cues:f=>f===135?[135]:[],move:a=>a.pose==="walk"&&[13,22].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[]};
+  return {ids:[135,38,201,202,203],buffers:{135:entry.firstJ.sound(135),38:entry.dash.audio,201:steps[0],202:steps[1],203:steps[2]},
+    cues:f=>f===135||f===38?[f]:[],move:a=>a.pose==="walk"&&[13,22].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[]};
  }
  if(entry.id==="renji"){
   const steps=getOriginalStockFootstepBuffers(entry.steps);
@@ -274,8 +275,8 @@ export function createTrainingCandidateHooks(entry){
  if(!isTrainingCandidateEntry(entry))return null;
  const id=entry.id,exactIchigo=["ichigo_zero","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu"].includes(id),{symbol,hurtFrame,idleFrames,enterJ,stepJ,readHitVO}=profiles[id],forest=id!=="sasuke"&&id!=="sakura",
    reaction=forest?entry.reactions:id==="sakura"?entry.actor.reactions:entry.actor;
- const clear=a=>{const {candidateJ,didalaDash,...old}=a;return {...old,...createLocalStockActor(id,a),hp:a.hp,hpMax:a.hpMax,qi:a.qi,fzqi:a.fzqi,
-   ...(id==="didala"?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true,didalaDash:null}: {})};};
+ const clear=a=>{const {candidateJ,didalaDash,obitoDash,...old}=a;return {...old,...createLocalStockActor(id,a),hp:a.hp,hpMax:a.hpMax,qi:a.qi,fzqi:a.fzqi,
+   ...(["didala","obito"].includes(id)?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true,didalaDash:null,obitoDash:null}: {})};};
  function stepFighter(a,b,input,c){
   if(a.slot==="p1"&&id==="sasuke_xz"&&entry.j5){if(a.zhao3Victim){const n=stepNarutoZhao3Victim(a,c);if(n)return n.active==="move"?{...n,childFrame:0}:n;}a=releaseNarutoZhao3HurtResume(a,c.animation);}
   if(a.slot==="p1"&&id==="sasuke_xz"&&a.xzAirHurt)return stepSasukeXzJ4Hurt(a,c);
@@ -304,6 +305,23 @@ export function createTrainingCandidateHooks(entry){
     if(start){
       const next=stepDidalaDash(start,{animation:c.animation});
       return {...a,...next,dashUsed:true,didalaDash:next,active:"candidate-dash",cachedBodyFrame:c.animation?next.frame:null};
+    }
+   }
+  }
+  if(id==="obito"){
+   const energy={energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true};
+   if(a.obitoDash){
+    const next=stepObitoDash(a.obitoDash,{animation:c.animation,constrainedX:fixed.x});
+    const actor={...a,...next,...energy,dashUsed:input.dash&&a.dashUsed};
+    if(next.pose==="idle")return clear({...actor,active:"move"});
+    return {...actor,obitoDash:next,active:"candidate-dash",cachedBodyFrame:c.animation?next.frame:a.cachedBodyFrame};
+   }
+   if(!input.dash&&a.dashUsed)a={...a,dashUsed:false};
+   if(!a.dashUsed&&a.active==="move"&&!a.move.jumpState&&c.actionEnabled!==false){
+    const start=enterObitoDash(entry.dash,{...a,...energy,actorSymbol:symbol,x:advanceStockWalkPosition(fixed).x},input,{alive:a.alive,grounded:a.grounded});
+    if(start){
+      const next=stepObitoDash(start,{animation:c.animation});
+      return {...a,...next,dashUsed:true,obitoDash:next,active:"candidate-dash",cachedBodyFrame:c.animation?next.frame:null};
     }
    }
   }
@@ -350,7 +368,7 @@ export function createTrainingCandidateHooks(entry){
    return entry.movement.body(pose);
   }
   if(a.active==="xz-air-j"&&id==="sasuke_xz"&&entry.airJ)return entry.airJ.bodyArea(a.frame,a.x,a.y,a.facing);
-  if(id==="didala"&&a.active==="candidate-dash")return entry.dash.body(a);
+  if(["didala","obito"].includes(id)&&a.active==="candidate-dash")return entry.dash.body(a);
   if(a.active==="candidate-j"){if(forest)return (id==="sasuke_xz"?xzJPack(entry,a.actionLabel):entry.firstJ).bodyArea(a.frame,a.x,a.y,a.facing);const r=flat(readSasukeFirstJGeometry(a.candidateJ)?.body);return r?{...r,x:r.x+a.x-a.candidateJ.x}:null;}
   if(a.active==="candidate-hurt")return reaction.bodyArea(a.frame,a.x,a.y,a.facing);
   return entry.movement.bodyArea(a.frame,a.x,a.y,a.facing);

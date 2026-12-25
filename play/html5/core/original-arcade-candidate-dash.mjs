@@ -240,7 +240,7 @@ export async function loadOriginalArcadeCandidateDash({id,signal}={}){
   const [actor,clip]=await Promise.all([loadOriginalObitoDash({signal}),loadOriginalGroundDashClip({signal})]);
   if(!isOriginalObitoDash(actor)||!clip||signal?.aborted){actor?.dispose();clip?.dispose();return null;}
   // Source has a sound cue F38, movePercent(4.5)*12=54 at F41, stopMove() F45, no shadow.
-  const pack=Object.freeze({id,first:37,cue:38,launch:41,brake:45,idle:53,rawSpeed:54,offset:null,audio:clip.audio[18],
+  const pack=Object.freeze({id,first:37,cue:38,launch:41,brake:45,idle:53,rawSpeed:54,offset:null,sourceMoveOnly:true,audio:clip.audio[18],
    dust:age=>owned.has(pack)&&clip.read(age),body:({frame,x,y,facing})=>actor.bodyArea(frame,x,y,facing),
    draw:(ctx,{frame,x,y,facing},shadow=false)=>!shadow&&frame>=37&&frame<53&&actor.draw(ctx,frame,x,y,facing,frame>=49?frame-49:0),
    dispose(){if(owned.delete(pack)){actor.dispose();clip.dispose();}}});
