@@ -6,6 +6,7 @@ import {loadOriginalKenpachiDash,isOriginalKenpachiDash} from "./original-stock-
 import {loadOriginalByakuyaWanjieDash,isOriginalByakuyaWanjieDash} from "./original-stock-byakuya-wanjie.mjs";
 import {loadOriginalByakuyaDash,isOriginalByakuyaDash} from "./original-stock-byakuya.mjs";
 import {ICHIGO_WANJIE_SOURCE,loadOriginalIchigoWanjieDash,isOriginalIchigoWanjieDash} from "./original-stock-ichigo-wanjie.mjs";
+import {ICHIGO_XUHUA_HALF_SOURCE,loadOriginalIchigoXuhuaHalfDash,isOriginalIchigoXuhuaHalfDash} from "./original-stock-ichigo-xuhua-half.mjs";
 import {loadOriginalToushirouDash,isOriginalToushirouDash} from "./original-stock-toushirou.mjs";
 import {loadOriginalToushirouWanjieDash,isOriginalToushirouWanjieDash} from "./original-stock-toushirou-wanjie.mjs";
 import {loadOriginalRenjiDash,isOriginalRenjiDash} from "./original-stock-renji.mjs";
@@ -169,6 +170,18 @@ export async function loadOriginalArcadeCandidateDash({id,signal}={}){
    dust:age=>owned.has(pack)&&clip.read(age)||null,
    body:({frame,x,y,facing})=>owned.has(pack)?actor.bodyArea(frame,x,y,facing):null,
    draw:(ctx,{frame,x,y,facing},shadow=false)=>owned.has(pack)&&actor.draw(ctx,frame,x,y,facing,frame>=48?frame-47:0,shadow),
+   dispose(){if(owned.delete(pack)){actor.dispose();clip.dispose();}}});
+  owned.add(pack);return pack;
+ }
+ if(id==="ichigo_xuhua_half"){
+  const [actor,clip]=await Promise.all([loadOriginalIchigoXuhuaHalfDash({signal}),loadOriginalGroundDashClip({signal})]);
+  if(!isOriginalIchigoXuhuaHalfDash(actor)||!clip||signal?.aborted){actor?.dispose();clip?.dispose();return null;}
+  const source=ICHIGO_XUHUA_HALF_SOURCE.dash;
+  const pack=Object.freeze({id,first:source.start,launch:source.launch,brake:source.brake,idle:source.idle,
+   rawSpeed:ICHIGO_XUHUA_HALF_SOURCE.speed*source.multiplier,offset:source.shadow,audio:clip.audio[18],
+   dust:age=>owned.has(pack)&&clip.read(age)||null,
+   body:({frame,x,y,facing})=>owned.has(pack)?actor.bodyArea(frame,x,y,facing):null,
+   draw:(ctx,{frame,x,y,facing},shadow=false)=>owned.has(pack)&&actor.draw(ctx,frame,x,y,facing,0,shadow),
    dispose(){if(owned.delete(pack)){actor.dispose();clip.dispose();}}});
   owned.add(pack);return pack;
  }
