@@ -187,6 +187,7 @@ async function run(){
     if(process.env.BVN_SHIKAI_AIR_BOUNDARIES==="1"){const {verifySelectedShikaiAirBoundaries}=await import("./helpers/verify-selected-shikai-air-boundaries.mjs");await verifySelectedShikaiAirBoundaries({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_SHIKAI_SWORD_CANCEL==="1"){const {verifyShikaiSwordCancel}=await import("./helpers/verify-shikai-sword-cancel.mjs");await verifyShikaiSwordCancel({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_SHIKAI_THROWS==="1"){const {verifyShikaiThrows}=await import("./helpers/verify-shikai-throws.mjs");await verifyShikaiThrows({p,c,until,down,up,touchCombat});}
+    if(process.env.BVN_GIGAI_GUARD_GRANTS){const {verifyGigaiGuardGrants}=await import("./helpers/verify-gigai-guard-grants.mjs");await verifyGigaiGuardGrants({p,c,until,down,up,touchCombat,recovery:process.env.BVN_GIGAI_GUARD_GRANTS==="recovery"});}
     if(process.env.BVN_SHIKAI_GUARD_GRANT){const {verifyShikaiGuardGrant}=await import("./helpers/verify-shikai-guard-grant.mjs");await verifyShikaiGuardGrant({p,c,until,down,up,touchCombat,grant:process.env.BVN_SHIKAI_GUARD_GRANT});}
     if(process.env.BVN_SHIKAI_GUARD==="1"){const {verifyShikaiGuard}=await import("./helpers/verify-shikai-guard.mjs");await verifyShikaiGuard({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_SHIKAI_AIR_DASH==="1"){const {verifyShikaiAirDash}=await import("./helpers/verify-shikai-air-dash.mjs");await verifyShikaiAirDash({p,c,until,down,up,touchCombat});}
@@ -273,7 +274,7 @@ async function run(){
       await approach();await down("j");await until(w=>w.g.r.p1Mode==="j1","lower street jab");await up("j");
       await until(idle,"street jab recovered");assert.equal((await state()).g.r.p2.hp,1000);
     }
-    const basicCombat=process.env.BVN_GIGAI_TRANSFORM_BOUNDARIES!=="1"&&process.env.BVN_GIGAI_STEEL_INCOMING!=="1"&&!directShikai&&!reciprocal&&!verifyWanKai&&!splitFloor&&!(verifyUpU&&(process.env.BVN_RUKIA_UP_U_SCENARIO??"direct")==="direct");
+    const basicCombat=!process.env.BVN_GIGAI_GUARD_GRANTS&&process.env.BVN_GIGAI_TRANSFORM_BOUNDARIES!=="1"&&process.env.BVN_GIGAI_STEEL_INCOMING!=="1"&&!directShikai&&!reciprocal&&!verifyWanKai&&!splitFloor&&!(verifyUpU&&(process.env.BVN_RUKIA_UP_U_SCENARIO??"direct")==="direct");
     if(basicCombat){
       await approach();await down("j");await until(w=>w.g.r.held.j&&w.g.r.p1.frame>=149&&w.g.r.p1.pose==="attack","own J");await up("j");
       await until(w=>w.g.r.p2.hp===970,"Rukia hit Naruto");await until(w=>idle(w)&&w.g.r.p2.hp===1000,"Naruto recovered");

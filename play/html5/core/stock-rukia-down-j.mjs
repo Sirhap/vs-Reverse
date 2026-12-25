@@ -46,7 +46,7 @@ export function enterStockRukiaDownJ(prior,held={},{
     if(prior.frame<STOCK_RUKIA_J3.grant1||prior.frame>=STOCK_RUKIA_J3.end||prior.actionGrants.skill1!=="砍技1")return null;
     from="j3";
   }else if(isStockRukiaGuardPose(prior)){
-    if(prior.pose!=="guard"||prior.defenseHiting)return null;
+    if(!["guard","guard-recovery"].includes(prior.pose)||prior.defenseHiting)return null;
     from="guard";
   }else{
     if(prior.pose!=="idle"||prior.vecX!==0||!downJClearOfCatch(prior,held,target,constrainedX,speedPlus))return null;
@@ -55,7 +55,7 @@ export function enterStockRukiaDownJ(prior,held={},{
   const spend=prior.vecX*speedPlus;
   const s={fighterId:"rukia",id:"rukia",actorSymbol:499,x:(constrainedX??prior.x)+spend,y:prior.y,facing:prior.facing,
     vecX:0,vecY:0,vec2X:0,qi,from,frame:251,phase:"down-j",pose:"down-j",actionLabel:"砍技1",actionState:11,actionGrants:none};
-  const log=[events("down-j-request",{frame:251,from,spend,...(from==="j3"?{grantFrame:prior.frame}:{})})];
+  const log=[events("down-j-request",{frame:251,from,spend,...(from==="j3"||from==="guard"?{grantFrame:prior.frame}:{})})];
   if(animation)animate(s,log);
   return finish(owners,s,log);
 }

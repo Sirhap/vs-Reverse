@@ -236,7 +236,7 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
     const start2=(p1Free||gigaiSteelPunch||old.allowWanKai&&(p1Mode==="shikai"||p1Mode==="shikai-dash"||p1Mode==="shikai-guard"||shikaiSteelPunch)||old.allowDash&&p1Mode==="dash"||old.allowGuard&&p1Mode==="guard")&&p2Free&&req2&&!req1&&!reqU&&neutral2&&!p1K;
     const dropChord=old.allowAirJump&&old.allowGuard&&p2Free&&enabled&&p1K&&in1.down&&
       !req2&&!["attack","skill","super","dash","assist","left","right","up"].some(k=>in1[k])&&p1.vecX===0&&
-      (p1Free&&p1.pose==="idle"||p1Mode==="guard"&&p1.frame===833&&!p1.defenseHiting);
+      (p1Free&&p1.pose==="idle"||p1Mode==="guard"&&["guard","guard-recovery"].includes(p1.pose)&&!p1.defenseHiting);
     const drop=dropChord&&p1.y!==stage.playerBottom&&admitsStockRukiaJumpFloor(clamp(p1,camera),p1.y,true);
     const movingK=old.allowAirJump&&p1.pose==="walk"&&Math.abs(p1.vecX)===R.speed&&
       !unsupported.some(k=>k!=="left"&&k!=="right"&&in1[k]);

@@ -40,7 +40,7 @@ export function enterStockRukiaDownU(a,held={},{
      !floor(constrainedX??a.x,a.y)||!Number.isFinite(qi)||qi<0||qi>300)return null;
   let from;
   if(isStockRukiaGuardPose(a)){
-    if(a.pose!=="guard"||a.defenseHiting)return null;
+    if(!["guard","guard-recovery"].includes(a.pose)||a.defenseHiting)return null;
     from="guard";
   }else{
     try{readStockRukiaWalkBody(a);}catch{return null;}
@@ -50,7 +50,7 @@ export function enterStockRukiaDownU(a,held={},{
   const spend=a.vecX*speedPlus,s={id:"rukia",fighterId:"rukia",actorSymbol:499,
     x:(constrainedX??a.x)+spend,y:a.y,facing:a.facing,vecX:0,vecY:0,actionState:11,actionLabel:"招2",
     phase:"down-u",pose:"down-u",frame:385,from,bodyWarm:false,qi};
-  const log=[ev("down-u-request",{frame:385,from,spend})];if(animation)animate(s,log);return finish(actions,s,log);
+  const log=[ev("down-u-request",{frame:385,from,spend,...(from==="guard"?{grantFrame:a.frame}:{})})];if(animation)animate(s,log);return finish(actions,s,log);
 }
 function animate(s,log){
   const frame=++s.frame;s.bodyWarm=true;
