@@ -1,3 +1,4 @@
+import {beginStockTeamCandidateGroundKo} from "../core/stock-normal-j-ko.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {createStockTeamRosterProjection,projectStockTeamRoundTransition as project} from "../core/stock-team-round-rules.mjs";
@@ -51,4 +52,8 @@ test("reject stale/mismatched IDs, HP, clock, winner; never converts empty/misma
  assert.equal(project(s,{cause:"ko",winner:1,frames:[actor(s,1,300),{...actor(s,2,0),id:"wrong"}],gameTime:1,gameTimeMax:60}),null);
  assert.equal(project(s,{cause:"ko",winner:1,frames:[actor(s,1,300),actor(s,2,1)],gameTime:1,gameTimeMax:60}),null);
  assert.equal(project(s,{cause:"ko",winner:1,frames:[actor(s,1,300),actor(s,2,0)],gameTime:-1,gameTimeMax:60}),null);
+});
+
+test("Mode12 candidate KO requires the owned team cache and one-shot actual hit, not a forged candidate or lethal numbers",()=>{
+ assert.equal(beginStockTeamCandidateGroundKo({resources:{mode:12,receipt:{completed:10},teams:[[],[]]},member:{id:"chad"},entry:{id:"chad"},attacker:{id:"ichigo",alive:true},victim:{id:"chad",hp:20,alive:true},hit:{kind:"ko",hpBefore:20,hpAfter:0}}),null);
 });

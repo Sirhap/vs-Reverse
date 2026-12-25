@@ -1,3 +1,5 @@
+import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
+import {beginStockTeamCandidateGroundKo} from "./stock-normal-j-ko.mjs";
 import {enterObitoDash,stepObitoDash} from "./stock-obito-dash.mjs";
 import {enterDidalaDash,stepDidalaDash} from "./stock-didala-dash.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
@@ -43,7 +45,8 @@ import {enterJuggoFirstJ,stepJuggoFirstJ,readJuggoFirstJHitVO} from "./stock-jug
 import {enterSasukeXzFirstJ,stepSasukeXzFirstJ,readSasukeXzFirstJHitVO,readSasukeXzChainHitVO,readSasukeXzJ4HitVO} from "./stock-sasuke-xz-first-j.mjs";
 import {getOriginalStockFootstepBuffers} from "./original-stock-footsteps.mjs";
 // Signed ordinary-form candidate practice receiver: source neutral walk/jump/J1.
-// No source AI, later combo, guard or unsupported assist/KO route is claimed.
+// No invented AI, later combo or guard. Mode12 may separately admit a signed
+// ordinary ground fatal contact for its actual team-owned candidate instance.
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {enterStockSakuraJ1,stepStockSakuraJ1,readStockSakuraJ1Hit} from "./stock-sakura-j1.mjs";
@@ -274,8 +277,18 @@ const profiles=F({
  neji:{symbol:539,hurtFrame:962,idleFrames:18,enterJ:enterNejiFirstJ,stepJ:stepNejiFirstJ,readHitVO:readNejiFirstJHitVO},
  kakashi:{symbol:642,hurtFrame:1164,idleFrames:12,enterJ:enterKakashiFirstJ,stepJ:stepKakashiFirstJ,readHitVO:readKakashiFirstJHitVO},
 });
-export function createTrainingCandidateHooks(entry){
+// This private identity can only be registered after this actor's signed
+// marker geometry intersects the actual opposing body in a real Mode12 wall.
+const teamGroundContacts=new WeakMap();
+export function claimStockTeamCandidateContact(hit,resources,entry,attacker,victim){
+ const actual=teamGroundContacts.get(hit);
+ if(!actual||actual.resources!==resources||actual.entry!==entry||actual.attacker!==attacker||actual.victim!==victim)return false;
+ teamGroundContacts.delete(hit);return true;
+}
+export function createTrainingCandidateHooks(entry,{teamResources=null,teamMember=null}={}){
  if(!isTrainingCandidateEntry(entry))return null;
+ const teamKo=ownsStockTeamReadyReceipt(teamResources,teamResources?.receipt)&&teamResources.teams[1].includes(teamMember)&&
+  teamMember.id===entry.id&&(teamMember.pack.candidate??teamMember.pack.stageTwo)===entry&&["chad","sasuke"].includes(entry.id);
  const id=entry.id,exactIchigo=["ichigo_zero","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kenshin"].includes(id),{symbol,hurtFrame,idleFrames,enterJ,stepJ,readHitVO}=profiles[id],forest=id!=="sasuke"&&id!=="sakura",
    reaction=forest?entry.reactions:id==="sakura"?entry.actor.reactions:entry.actor;
  const clear=a=>{const {candidateJ,didalaDash,obitoDash,...old}=a;return {...old,...createLocalStockActor(id,a),hp:a.hp,hpMax:a.hpMax,qi:a.qi,fzqi:a.fzqi,
@@ -412,7 +425,7 @@ export function createTrainingCandidateHooks(entry){
    const h=readSasukeFirstJHit(a.candidateJ,body);
    if(h&&b.hp>h.hitVO.power)return {hitVO:h.hitVO,rect:{...h.rect,x:h.rect.x+dx}};
   }
-  if(a.id==="ichigo"&&a.active==="attack"&&a.actionLabel==="砍1"&&a.cachedBodyFrame===a.frame&&((id==="sasuke_xz"&&entry.chain||exactIchigo)?b.hp>=0&&(b.active==="move"&&b.frame===1||b.active==="candidate-j"||entry.airJ&&b.active==="xz-air-j"||b.active==="candidate-hurt"&&b.frame>hurtFrame)&&(b.hitGap??0)===0&&(!exactIchigo||b.canBeHit!==false&&b.isAllowBeHit!==false)&&b.cachedBodyFrame===b.frame:b.hp>40&&b.active==="move"&&b.frame===1&&b.cachedBodyFrame===1)&&(b.grounded||id==="sasuke_xz"&&entry.airJ&&b.active==="xz-air-j")){
+  if(a.id==="ichigo"&&a.active==="attack"&&a.actionLabel==="砍1"&&a.cachedBodyFrame===a.frame&&((id==="sasuke_xz"&&entry.chain||exactIchigo)?b.hp>=0&&(b.active==="move"&&b.frame===1||b.active==="candidate-j"||entry.airJ&&b.active==="xz-air-j"||b.active==="candidate-hurt"&&b.frame>hurtFrame)&&(b.hitGap??0)===0&&(!exactIchigo||b.canBeHit!==false&&b.isAllowBeHit!==false)&&b.cachedBodyFrame===b.frame:(b.hp>40||teamKo&&world.mode===12&&world.allowOrdinaryGroundKo&&b.hp>0)&&b.active==="move"&&b.frame===1&&b.cachedBodyFrame===1)&&(b.grounded||id==="sasuke_xz"&&entry.airJ&&b.active==="xz-air-j")){
    const marker=readStockFirstJFrame("ichigo",a.frame)?.attack,worldBody=body(b);
    if(!marker||!worldBody)return null;
    const rect=stockSecondJIntersection(stockSecondJWorldRect(marker,a),{left:worldBody.x,top:worldBody.y,right:worldBody.x+worldBody.width,bottom:worldBody.y+worldBody.height});
@@ -422,6 +435,20 @@ export function createTrainingCandidateHooks(entry){
  }
  function resolveContacts(a,b,world){
   const strike=contact(b,a,world),counter=contact(a,b,world);
+  if(teamKo&&world.mode===12&&world.allowOrdinaryGroundKo&&counter&&counter.hitVO.power>=b.hp&&b.hp>0){
+   // Original ordinary single contact only; a simultaneous lethal trade
+   // requires its own source result/KO admission. Do not turn it into
+   // a living-zero practice hit or declare the wrong winner.
+   if(strike)return {p1:a,p2:b,contacts:F([]),freeze:0};
+   const {hitVO,rect}=counter,hit=F({id:hitVO.id,kind:"ko",attacker:"p1",target:"p2",sourceFrame:a.frame,hitVO,hitType:hitVO.hitType,
+     rawDamage:hitVO.power,hpBefore:b.hp,hpAfter:0,hitRect:F(rect),
+     hitCenter:F({x:(rect.x??rect.left)+rect.width/2,y:(rect.y??rect.top)+rect.height/2}),hurtVelocity:F({x:hitVO.hitx*a.facing,y:0})});
+   teamGroundContacts.set(hit,{resources:teamResources,entry,attacker:a,victim:b});
+   const death=beginStockTeamCandidateGroundKo({resources:teamResources,member:teamMember,entry,attacker:a,victim:b,hit});
+   if(!death)return {p1:a,p2:b,contacts:F([]),freeze:0};
+   const loser={...applyLocalStockHurt(b,hit),alive:false,candidateJ:null,active:"candidate-hurt",frame:hurtFrame,koDeath:death};
+   return {p1:a,p2:loser,contacts:F([hit]),freeze:0,ko:death};
+  }
   if(!strike&&!counter&&!(id==="sasuke_xz"&&entry.j5&&b.xzShots?.length)){
    const pair={p1:a,p2:b,contacts:F([]),freeze:0};return id==="uryuu"?advanceUryuuTrainingArrows(entry,pair,world,{sourceOwner:b}):pair;
   }

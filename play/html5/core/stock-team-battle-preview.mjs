@@ -112,7 +112,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
   const touch=bindSampledTouchControls(controls,{enabled:keyAllowed,bufferTaps:false}),input=bindLocalDuelInput(window,{touch,enabled:keyAllowed,allowP2:false});
   const jFx=[assets.ichigoJ,assets.narutoJ].map((p,i)=>createFirstJFx({atlas:p.atlas,frames:p.frames,play:name=>audio.play(p.audio[name]),hitType:i?2:1}));
   const cardPaint=createRoundResultPaint(ctx,assets.result,resultArt.findOriginalRoundResultRow),openingPaint=createRoundOpeningPaint(ctx,assets.round,roundArt.findOriginalRoundOpeningRow);
-  const koRuntime=createLocalKoRuntime({fx:assets.koEffects,cardArt:assets.ko,audio:koSound});
+  let koRuntime=createLocalKoRuntime({fx:assets.koEffects,cardArt:assets.ko,audio:koSound});
   const mapLayers=resources.map.layers.map(row=>({...row,image:resources.map.images[row.assetId]})),optical=createStockFighterOpticalAreas();
   let hudPaint=createLocalDuelHud(assets.hud);
   const member=seat=>resources.teams[seat-1][state.roster.groups[seat-1].active];
@@ -131,7 +131,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
       const entry=second?member(2).pack.candidate??member(2).pack.stageTwo:null;
       const playable=!second||supportsStockTeamCandidateCpu(entry)&&(state.battle.p2.qi??0)<100;
       phase=playable?"active":"next-member-boundary";roundActive=playable;hadBattle=true;
-      onNotice?.(playable?"小队对电脑第"+state.battle.clock.snapshot().round+"回合：已接入原普通攻击与真实时钟，电脑动作限已核原中性范围。":
+      onNotice?.(playable?"小队对电脑第"+state.battle.clock.snapshot().round+"回合：已接入原普通攻击与真实时钟，电脑动作限已核原中性范围；候选反向致死和高气技能尚未接入。":
         "下一位队员真实换入并播放原开场；此角色的电脑高气或其它原动作尚未接入。");
     }
   };
@@ -176,7 +176,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
       koVisual={...koVisual,outerTick:koVisual.outerTick+1};const step=koRuntime.advance(koVisual,w);koVisual=step.state;
       const loser=sourceOutcome.winner===1?koVisual.p2:koVisual.p1;
       const witness=koRuntime.witness(),key=witness&&witness.phase+":"+witness.actorFrame+":"+witness.sourceFrame;
-      if(key&&key!==lastDeathKey){lastDeathKey=key;record("team-death-source",{...witness,actionState:loser.actionState});}
+      if(key&&key!==lastDeathKey){lastDeathKey=key;record("team-death-source",{...witness,actionState:loser.actionState,round:state.battle.clock.snapshot().round,id:loser.id});}
       if(loser.actionState===30){winnerDelay=120;settlementPhase="winner-delay";}
     }else if(settlementPhase==="winner-delay"&&--winnerDelay<=0)showWinner();
     else if(settlementPhase==="winner"){
@@ -200,8 +200,10 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
         }
         record("team-swap",{...next.swap,owned:ownsStockTeamSwapReceipt(next.swap,resources)});
         if(state.phase!=="intro"){phase=state.phase;onNotice?.("本回合真实结束，本组合的下一位演员未通过当前实战接入，未伪造换人；按 ESC 返回标题。");return;}
-        second=true;koRuntime.reset();card=null;koVisual=null;winnerPose=null;sourceOutcome=null;camera=null;settlementPhase=null;
-        const candidate=member(2).pack.candidate??member(2).pack.stageTwo;hudPaint=createLocalDuelHud(assets.hud,{candidate});
+        second=true;lastDeathKey=null;koRuntime.reset();card=null;koVisual=null;winnerPose=null;sourceOutcome=null;camera=null;settlementPhase=null;
+        const candidate=member(2).pack.candidate??member(2).pack.stageTwo;
+        koRuntime=createLocalKoRuntime({fx:assets.koEffects,cardArt:assets.ko,audio:koSound,candidateEntry:candidate,playCandidateBuffer:buffer=>audio.play(buffer)});
+        hudPaint=createLocalDuelHud(assets.hud,{candidate});
         intro=introFlow.createStockFirstRoundIntroController({candidate,teamIntroSeat:2,round:state.battle.clock.snapshot().round});
         overlay=applyStockResultTransitionCue(overlay,{type:"start-next-round"}).state;phase="battle-transition";
         audio.bgm(resources,member(2).id);
@@ -260,6 +262,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
         if(winnerPose?.seat===i+1)ok=drawCell(g,assets.winner.images[a.id],winnerArt.findOriginalWinnerActorRow(assets.winner,a.id,winnerPose.frame,winnerPose.child),a);
         else if(live?.seat===i+1)ok=drawCell(g,assets.intro.images[a.id],introArt.findOriginalIntroActorRow(assets.intro,a.id,live.frame),a);
         else if(swapIntro&&i===1)ok=swapIntro.entry.draw(g,{...a,frame:swapIntro.frame,child:0});
+        else if(second&&i===1&&a.pose==="ko-hurt")ok=drawTrainingCandidateActor(member(2).pack.candidate??member(2).pack.stageTwo,g,a);
         else if(a.pose==="ko-hurt"&&["bounce","down","dead"].includes(a.phase))ok=drawCell(g,assets.ko.images[a.id],assets.ko.actor[a.id].find(r=>r.frame===a.frame),a);
         else if(second&&i===1)ok=drawTrainingCandidateActor(member(2).pack.candidate??member(2).pack.stageTwo,g,a);
         else ok=drawBase(g,a,member(i+1).pack);

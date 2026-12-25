@@ -1,3 +1,4 @@
+import {claimStockTeamCandidateContact} from "./stock-training-candidate-lane.mjs";
 import {isArcadeNarutoDownShot,isNarutoDownShotActive} from "./stock-arcade-naruto-down-u.mjs";
 import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
 import {claimArcadeNarutoFatal} from "./stock-arcade-naruto-player.mjs";
@@ -142,6 +143,24 @@ export function beginStockNormalJKo(input) {
       hit.hurtVelocity?.x !== source.hitx * attacker.facing || hit.hurtVelocity?.y !== 0) return null;
 
   return makeGroundDeath(mode,attacker,victim,source,hit.hurtVelocity,b,team?{teamReadyReceipt:input.teamResources.receipt}:{});
+}
+
+// Team candidates never borrow an Arcade mission receipt. Source geometry is
+// consumed once from the actual active team slot's own signed ordinary-J wall.
+export function beginStockTeamCandidateGroundKo({resources,member,entry,attacker,victim,hit}={}){
+ if(!ownsStockTeamReadyReceipt(resources,resources?.receipt)||!resources.teams[1].includes(member)||
+    !["chad","sasuke"].includes(entry?.id)||(member.pack.candidate??member.pack.stageTwo)!==entry||
+    !isRoundCandidate(entry,member.id)||member.cacheKey!==victim?.teamActorKey||
+    resources.teams[0][0].cacheKey!==attacker?.teamActorKey||attacker.id!=="ichigo"||victim.id!==entry.id||
+    attacker.slot!=="p1"||victim.slot!=="p2"||attacker.alive!==true||victim.alive!==true||
+    ![attacker,victim].every(a=>a.grounded===true&&!a.inAir&&a.y===570&&Number.isFinite(a.x)&&a.cachedBodyFrame===a.frame)||
+    attacker.actionState!==10||attacker.actionLabel!=="砍1"||![131,132].includes(attacker.frame)||
+    hit?.kind!=="ko"||hit.target!=="p2"||hit.attacker!=="p1"||hit.sourceFrame!==attacker.frame||hit.hpBefore!==victim.hp||victim.hp<=0||hit.hpAfter!==0||
+    hit.hitVO?.hurtType!==0||hit.hitVO.hity!==0||hit.hitVO.hitType!==1||hit.hitVO.power<victim.hp||
+    hit.hurtVelocity?.x!==hit.hitVO.hitx*attacker.facing||hit.hurtVelocity?.y!==0||
+    !claimStockTeamCandidateContact(hit,resources,entry,attacker,victim))return null;
+ return makeGroundDeath(12,{fighterId:"ichigo",seat:1},{fighterId:entry.id,seat:2},hit.hitVO,hit.hurtVelocity,candidateFighters[entry.id],
+   {teamReadyReceipt:resources.receipt,teamMemberKey:member.cacheKey,candidateEntry:entry});
 }
 
 // Candidate admissions are issued ONLY by the matching signed strike; passing a JS hitVO

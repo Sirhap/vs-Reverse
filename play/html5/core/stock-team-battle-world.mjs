@@ -42,7 +42,7 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
  function sample(keys,{starting=false}={}){
    if(!live()||pending||!["intro","active"].includes(snapshot.phase))return snapshot;
    const before=battle,second=context.swapped,entry=second?kind(memberAt(2)):null;
-   const candidate=second?createTrainingCandidateHooks(entry):null;
+   const candidate=second?createTrainingCandidateHooks(entry,{teamResources:resources,teamMember:memberAt(2)}):null;
    // A freshly inherited >=100 Qi requires source-super decisions not yet
    // admitted for this candidate. Preserve that true boundary, not a fake AI.
    if(second&&!starting&&(!supportsStockTeamCandidateCpu(entry)||(before.p2.qi??0)>=100))
@@ -51,7 +51,7 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    battle=stepLocalDuel(battle,[keys??{},cpu],{starting,stepActor:candidate?.stepActor??pairHooks,
      pushBodies:candidate?.pushBodies??pushLocalStockBodies,
      resolveContacts:candidate?.resolveContacts??((a,b,c)=>resolveLocalStockContacts(a,b,{...c,teamResources:resources})),
-     trackQi:true,allowOrdinaryGroundKo:!second});
+     trackQi:true,allowOrdinaryGroundKo:!second||["chad","sasuke"].includes(entry?.id)});
    context.cpu.afterWorld(battle,before,!starting);
    if(battle.phase==="time-over"||battle.phase==="ko-result"){
      const clock=battle.clock.snapshot(),isTimeout=battle.phase==="time-over",actual=battle.result??battle.ko?.result;
