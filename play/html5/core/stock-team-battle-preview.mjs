@@ -106,7 +106,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
   let state=world.snapshot(),phase="loading-transition",intro=introFlow.createStockFirstRoundIntroController(),introIdle=null,swapIntro=null;
   let overlay=applyStockResultTransitionCue(createStockResultTransition({fps:30}),{type:"transition-in"}).state,camera=null;
   let card=null,koVisual=null,sourceOutcome=null,winnerPose=null,winnerDelay=0,hold=0,settlementPhase=null,settlementStart=null,lastDeathKey=null;
-  let rows=[],events=[],cpuSamples=[],painted=0,hud=null,returning=false,roundActive=false,second=false,disposed=false,hadBattle=false;
+  let rows=[],events=[],cpuSamples=[],painted=0,hud=null,returning=false,roundActive=false,second=false,playerCandidate=null,disposed=false,hadBattle=false;
   const control=new AbortController(),{signal}=control;
   const keyAllowed=()=>phase==="active"&&!document.hidden;
   const touch=bindSampledTouchControls(controls,{enabled:keyAllowed,bufferTaps:false}),input=bindLocalDuelInput(window,{touch,enabled:keyAllowed,allowP2:false});
@@ -118,21 +118,23 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
   const member=seat=>resources.teams[seat-1][state.roster.groups[seat-1].active];
   const stageActors=()=>koVisual??state.battle,shown=a=>({x:a.renderX??a.x,y:a.renderY??a.y});
   const record=(type,values={})=>events.push(f({type,...values}));
+  const playCandidateIntro=(entry,frame)=>{for(const buffer of entry.sounds?.(frame)??[entry.sound?.(frame)].filter(Boolean))audio.play(buffer);};
   const act=e=>{
     record(e.type,e);
     if(e.type==="sound")audio.play(assets.roundSound.audio[e.soundId]);
     else if(e.type==="camera-focus-intro")camera=applyStockSettlementCameraCue(createStockSettlementCamera(state.battle.camera),{type:"camera-focus-winner",seat:e.seat});
     else if(e.type==="camera-resume-intro")camera=null;
     else if(e.type==="actor-intro"){
-      if(second&&e.seat===2){const entry=member(2).pack.candidate??member(2).pack.stageTwo;swapIntro={entry,frame:entry.start,id:entry.id};audio.play(entry.sound?.(entry.start));}
+      const entry=member(e.seat).pack.candidate??member(e.seat).pack.stageTwo;
+      if(entry){swapIntro={entry,seat:e.seat,frame:entry.start,id:entry.id};playCandidateIntro(entry,entry.start);}
       else if(!introVoice.start(e))throw Error("Original team intro actor admission failed");
     }
     if(e.type==="round-open"){
       const entry=second?member(2).pack.candidate??member(2).pack.stageTwo:null;
-      const playable=!second||supportsStockTeamCandidateCpu(entry)&&(state.battle.p2.qi??0)<100;
+      const playable=!playerCandidate&&(!second||supportsStockTeamCandidateCpu(entry)&&(state.battle.p2.qi??0)<100);
       phase=playable?"active":"next-member-boundary";roundActive=playable;hadBattle=true;
       onNotice?.(playable?"小队对电脑第"+state.battle.clock.snapshot().round+"回合：已接入原普通攻击与真实时钟，电脑动作限已核原中性范围；候选反向致死和高气技能尚未接入。":
-        "下一位队员真实换入并播放原开场；此角色的电脑高气或其它原动作尚未接入。");
+        "下一位队员真实换入并播放原开场；新玩家角色或电脑高气及其它原动作尚未接入。");
     }
   };
   const arrowEvents=step=>{intro=step.state;step.events.forEach(act);};
@@ -140,13 +142,13 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
     const a=introVoice.step({animation:w.animation});if(a){introIdle=a;record("team-intro-idle",{seat:a.seat,id:a.id,sourceFrame:a.sourceFrame,drained:a.drained});}
     if(swapIntro&&w.animation){
       const frame=swapIntro.frame+1;
-      if(frame===swapIntro.entry.idle){introIdle=f({type:"intro-idle",seat:2,id:swapIntro.id,sourceFrame:frame,drained:true});record("team-intro-idle",{seat:introIdle.seat,id:introIdle.id,sourceFrame:introIdle.sourceFrame,drained:introIdle.drained});swapIntro=null;}
-      else{swapIntro={...swapIntro,frame};audio.play(swapIntro.entry.sound?.(frame));}
+      if(frame===swapIntro.entry.idle){introIdle=f({type:"intro-idle",seat:swapIntro.seat,id:swapIntro.id,sourceFrame:frame,drained:true});record("team-intro-idle",{seat:introIdle.seat,id:introIdle.id,sourceFrame:introIdle.sourceFrame,drained:introIdle.drained});swapIntro=null;}
+      else{swapIntro={...swapIntro,frame};playCandidateIntro(swapIntro.entry,frame);}
     }
     arrowEvents(introFlow.advanceStockFirstRoundIntroUi(intro,{callback:"round-number"}));
     if(w.animation)arrowEvents(introFlow.advanceStockFirstRoundIntroUi(intro,{callback:"round-ui"}));
     const before=state.battle.tick;state=world.sample({},{starting:true});
-    const live=introVoice.read(),actors=[state.battle.p1,state.battle.p2].map((a,i)=>({...a,actionState:live?.seat===i+1||swapIntro&&i===1?60:a.actionState}));
+    const live=introVoice.read(),actors=[state.battle.p1,state.battle.p2].map((a,i)=>({...a,actionState:live?.seat===i+1||swapIntro&&swapIntro.seat===i+1?60:a.actionState}));
     arrowEvents(introFlow.advanceStockFirstRoundIntroController(intro,{worldRan:state.battle.tick>before,actors,introIdle}));
     if(intro.waitingSeat===null)introIdle=null;
   }
@@ -200,13 +202,17 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
         }
         record("team-swap",{...next.swap,owned:ownsStockTeamSwapReceipt(next.swap,resources)});
         if(state.phase!=="intro"){phase=state.phase;onNotice?.("本回合真实结束，本组合的下一位演员未通过当前实战接入，未伪造换人；按 ESC 返回标题。");return;}
-        second=true;lastDeathKey=null;koRuntime.reset();card=null;koVisual=null;winnerPose=null;sourceOutcome=null;camera=null;settlementPhase=null;
-        const candidate=member(2).pack.candidate??member(2).pack.stageTwo;
-        koRuntime=createLocalKoRuntime({fx:assets.koEffects,cardArt:assets.ko,audio:koSound,candidateEntry:candidate,playCandidateBuffer:buffer=>audio.play(buffer)});
-        hudPaint=createLocalDuelHud(assets.hud,{candidate});
-        intro=introFlow.createStockFirstRoundIntroController({candidate,teamIntroSeat:2,round:state.battle.clock.snapshot().round});
+        const swapSeat=next.swap.swaps[0].seat;
+        playerCandidate=member(1).pack.candidate??member(1).pack.stageTwo??null;
+        second=Boolean(member(2).pack.candidate??member(2).pack.stageTwo);
+        lastDeathKey=null;koRuntime.reset();card=null;koVisual=null;winnerPose=null;sourceOutcome=null;camera=null;settlementPhase=null;
+        const candidate=member(swapSeat).pack.candidate??member(swapSeat).pack.stageTwo;
+        koRuntime=createLocalKoRuntime({fx:assets.koEffects,cardArt:assets.ko,audio:koSound,candidateEntry:second?candidate:null,playCandidateBuffer:buffer=>audio.play(buffer)});
+        hudPaint=createLocalDuelHud(assets.hud,playerCandidate?{playerCandidate,playerId:playerCandidate.id}:{candidate});
+        intro=introFlow.createStockFirstRoundIntroController({candidate,teamIntroSeat:swapSeat,round:state.battle.clock.snapshot().round});
+        if(swapSeat===1)camera=applyStockSettlementCameraCue(createStockSettlementCamera(state.battle.camera),{type:"camera-focus-winner",seat:1});
         overlay=applyStockResultTransitionCue(overlay,{type:"start-next-round"}).state;phase="battle-transition";
-        audio.bgm(resources,member(2).id);
+        audio.bgm(resources,member(swapSeat).id);record("team-bgm-request",{seat:swapSeat,id:member(swapSeat).id,track:audio.read()});
       }
     }
   }
@@ -261,10 +267,11 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
         let ok=false;
         if(winnerPose?.seat===i+1)ok=drawCell(g,assets.winner.images[a.id],winnerArt.findOriginalWinnerActorRow(assets.winner,a.id,winnerPose.frame,winnerPose.child),a);
         else if(live?.seat===i+1)ok=drawCell(g,assets.intro.images[a.id],introArt.findOriginalIntroActorRow(assets.intro,a.id,live.frame),a);
-        else if(swapIntro&&i===1)ok=swapIntro.entry.draw(g,{...a,frame:swapIntro.frame,child:0});
+        else if(swapIntro&&swapIntro.seat===i+1)ok=swapIntro.entry.draw(g,{...a,frame:swapIntro.frame,child:0});
         else if(second&&i===1&&a.pose==="ko-hurt")ok=drawTrainingCandidateActor(member(2).pack.candidate??member(2).pack.stageTwo,g,a);
         else if(a.pose==="ko-hurt"&&["bounce","down","dead"].includes(a.phase))ok=drawCell(g,assets.ko.images[a.id],assets.ko.actor[a.id].find(r=>r.frame===a.frame),a);
         else if(second&&i===1)ok=drawTrainingCandidateActor(member(2).pack.candidate??member(2).pack.stageTwo,g,a);
+        else if(playerCandidate&&i===0)ok=drawTrainingCandidateActor(playerCandidate,g,a);
         else ok=drawBase(g,a,member(i+1).pack);
         if(!ok)throw Error("Missing verified Mode12 actor: "+a.id+" F"+a.frame);painted++;
       }

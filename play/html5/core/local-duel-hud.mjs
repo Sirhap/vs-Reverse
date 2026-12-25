@@ -6,8 +6,9 @@ const blend = (old, target, fall, rise, threshold) =>
 
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
-export function createLocalDuelHud(pack,{candidate=null,playerId="ichigo"}={}) {
-  if(!["naruto","ichigo"].includes(playerId)||playerId==="naruto"&&!candidate)throw TypeError("Verified original HUD player required");
+export function createLocalDuelHud(pack,{candidate=null,playerId="ichigo",playerCandidate=null}={}) {
+  if(playerCandidate!==null&&(!isOriginalArcadeCandidateEntry(playerCandidate)&&!isOriginalArcadeSecondFighter(playerCandidate)||candidate!==null||playerId!==playerCandidate.id))throw TypeError("Verified HUD player candidate required");
+  if(!playerCandidate&&!["naruto","ichigo"].includes(playerId)||playerId==="naruto"&&!candidate)throw TypeError("Verified original HUD player required");
   if(candidate!==null&&!isOriginalArcadeCandidateEntry(candidate)&&!isOriginalArcadeSecondFighter(candidate))throw TypeError("Verified HUD opponent required");
   if (pack?.state !== "verified" || !pack.manifest?.assets || !pack.images) {
     throw new TypeError("An authenticated original HUD pack is required");
@@ -31,9 +32,10 @@ export function createLocalDuelHud(pack,{candidate=null,playerId="ichigo"}={}) {
       if (!ctx) throw new Error("Could not compose authentic HUD masks");
       const margin = 3;
       for (const idKey of ["portrait-back", "portrait-" + id, "portrait-mask"]) {
-        const useCandidate=candidate&&idKey==="portrait-"+candidate.id;
+        const actorCandidate=[candidate,playerCandidate].find(c=>c&&idKey==="portrait-"+c.id);
+        const useCandidate=Boolean(actorCandidate);
         // All role faces use the original unshifted facebar slot inside #113.
-        const a=useCandidate?{origin:{x:0,y:0}}:assets.get(idKey),image=useCandidate?candidate.face("bar"):pack.images[idKey];
+        const a=useCandidate?{origin:{x:0,y:0}}:assets.get(idKey),image=useCandidate?actorCandidate.face("bar"):pack.images[idKey];
         if (!a || !image) throw new Error("Missing HUD portrait layer: " + idKey);
         ctx.globalCompositeOperation = idKey === "portrait-mask" ? "destination-in" : "source-over";
         ctx.drawImage(image, a.origin.x + margin, a.origin.y + margin);

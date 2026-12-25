@@ -116,3 +116,9 @@ test("fake six-job timer ready or fake stage build cannot create a transfer",()=
   assert.throws(()=>advanceStockLoadingToBattleTransition({phase:"incoming"},{stageCallback:true,stageFps:30}),TypeError);
   assert.throws(()=>completeStockLoadingToBattleBuild({phase:"awaiting-game-build"},{},{gameBuilt:true}),TypeError);
 });
+
+test("a later team seat intro requires an actual signed candidate pack, not a copied actor descriptor",()=>{
+  for(const teamIntroSeat of [1,2])assert.throws(()=>createStockFirstRoundIntroController({
+    candidate:{id:"chad",start:941,idle:965},teamIntroSeat,round:2}),TypeError);
+  assert.throws(()=>createStockFirstRoundIntroController({teamIntroSeat:1,round:2}),TypeError);
+});

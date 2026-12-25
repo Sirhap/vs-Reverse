@@ -27,7 +27,7 @@ export const ownsStockTeamSwapReceipt=(receipt,resources)=>swapOwners.get(receip
 const frame=a=>f({id:a.id,hp:a.hp,hpMax:a.hpMax??1000,qi:a.qi??0});
 export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Math.random}={}){
  if(!supportsStockTeamFirstFight(resources)||![30,60,90,-1].includes(fightTime)||!stockLifeRates.includes(life))return null;
- const context={resources,roster:createStockTeamRosterProjection(resources.receipt),rng,cpu:createStockCpuLiveNeutral({rng}),active:true,swapped:false};
+ const context={resources,roster:createStockTeamRosterProjection(resources.receipt),rng,cpu:createStockCpuLiveNeutral({rng}),active:true};
  const members=resources.teams.flat(),identity=new Map(members.map(m=>[m.cacheKey,Symbol(m.cacheKey)])),retired=new Set();
  const createActor=(id,pos)=>{
    const seat=pos.slot==="p1"?1:2,member=resources.teams[seat-1][context.roster.groups[seat-1].active];
@@ -41,11 +41,11 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
  function live(){return !closed&&ownsStockTeamReadyReceipt(resources,resources.receipt);}
  function sample(keys,{starting=false}={}){
    if(!live()||pending||!["intro","active"].includes(snapshot.phase))return snapshot;
-   const before=battle,second=context.swapped,entry=second?kind(memberAt(2)):null;
+   const before=battle,playerCandidate=kind(memberAt(1)),entry=kind(memberAt(2)),second=Boolean(entry);
    const candidate=second?createTrainingCandidateHooks(entry,{teamResources:resources,teamMember:memberAt(2)}):null;
    // A freshly inherited >=100 Qi requires source-super decisions not yet
    // admitted for this candidate. Preserve that true boundary, not a fake AI.
-   if(second&&!starting&&(!supportsStockTeamCandidateCpu(entry)||(before.p2.qi??0)>=100))
+   if(!starting&&(playerCandidate||second&&(!supportsStockTeamCandidateCpu(entry)||(before.p2.qi??0)>=100)))
      return snapshot=seal(battle,"next-member-boundary",null,snapshot.swap);
    const cpu=context.cpu.next({enabled:!starting,round:before.clock.snapshot().round});
    battle=stepLocalDuel(battle,[keys??{},cpu],{starting,stepActor:candidate?.stepActor??pairHooks,
@@ -89,7 +89,8 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    }
    // Keep the old signed battle and cache membership visible if its actual next
    // actor cannot be built. The source rule alone must not claim a media swap.
-   if(targets[0].id!=="ichigo"||!isTrainingCandidateEntry(kind(targets[1]))){
+   const playerSwap=targets[1].id==="naruto"&&targets[0].id==="chad"&&isTrainingCandidateEntry(kind(targets[0]));
+   if(!playerSwap&&(targets[0].id!=="ichigo"||!isTrainingCandidateEntry(kind(targets[1])))){
       return snapshot=seal(old,"unsupported-next-actor-boundary",null,f(baseSwap));
    }
    context.roster=nextRoster;
@@ -112,7 +113,7 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    old.clock.nextRound();battle=nextBattle;
    const swap=f({...baseSwap,actualSwap:true,retainedIdentity,retiredKeys:f([...retired]),activeKeys:f([battle.p1.teamActorKey,battle.p2.teamActorKey])});
    swapOwners.set(swap,resources);
-   context.swapped=true;context.cpu=createStockTeamCandidateCpu(kind(memberAt(2)),{rng})??createStockCpuLiveNeutral({rng});
+   context.cpu=createStockTeamCandidateCpu(kind(memberAt(2)),{rng})??createStockCpuLiveNeutral({rng});
    return snapshot=seal(battle,"intro",null,swap);
  }
  return f({snapshot:()=>snapshot,sample,applySettlement,dispose(){closed=true;context.active=false;if(pending)outcomeOwners.delete(pending);},
