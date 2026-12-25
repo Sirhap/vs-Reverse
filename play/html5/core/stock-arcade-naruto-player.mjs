@@ -1,6 +1,10 @@
 // Original base Naruto #737 as the player on the opposite-faction SINGLE route.
 // Reuse the already verified local movement, J1 and ground hurt callbacks; no
 // Ichigo actor, animation, collision marker or sound may stand in for Naruto.
+import {isOriginalNarutoGroundU} from "./original-naruto-ground-u.mjs";
+import {narutoUAction,spawnNarutoGroundShot} from "./stock-arcade-naruto-ground-u.mjs";
+import {resolveStagePosition} from "./xianshi-stage.mjs";
+import {advanceStockWalkPosition} from "./stock-walk.mjs";
 import {createLocalStockActor,makeLocalStockStep,applyLocalStockHurt,localStockDrawable} from "./local-duel-actors.mjs";
 import * as narutoJ from "./stock-naruto-j.mjs";
 import {readStockFirstJFrame,readStockFirstJHitVO} from "./stock-first-j.mjs";
@@ -30,12 +34,23 @@ export function beginArcadeNarutoPlayer(mission,position,hp=1000){
 }
 export function readArcadeNarutoPlayerBody(a,mission){
  if(!source(a,mission)||a.cachedBodyFrame!==a.frame)return null;
- const local=isArcadeNarutoPlayerJump(a,mission)?readNarutoSecondJTargetBody(1):a.active==="guard"?readStockGuardBody(a.frame):(a.active==="hurt"||a.active==="ground-u-guard-break")?readNarutoSecondJTargetBody(a.frame):
+ const local=a.active==="naruto-u"?a.uBody:isArcadeNarutoPlayerJump(a,mission)?readNarutoSecondJTargetBody(1):a.active==="guard"?readStockGuardBody(a.frame):(a.active==="hurt"||a.active==="ground-u-guard-break")?readNarutoSecondJTargetBody(a.frame):
   readStockFirstJFrame("naruto",a.frame)?.body??(a.pose==="walk"&&a.frame>=10&&a.frame<=23?readStockFirstJFrame("naruto",1).body:null);
  return local?stockSecondJWorldRect(local,a):null;
 }
 export function stepArcadeNarutoPlayer(a,mission,opponent,input,context){
  if(!source(a,mission)||!opponent||opponent.id!==mission.p2.fighter||!context?.stage)return null;
+ const u=context.narutoGroundU,held=context.actionEnabled!==false;
+ if(isOriginalNarutoGroundU(u)&&(a.active==="naruto-u"||held&&a.alive&&a.active==="move"&&a.actionState===0&&input.skill&&a.grounded&&!a.inAir&&["idle","walk"].includes(a.pose)&&!["attack","left","right","up","down","assist","jump","dash","super","guard"].some(k=>input[k]))){
+  const camera={zoom:context.camera.zoom,autoZoomMin:1,screenRect:context.camera.targetRect};
+  const moved=advanceStockWalkPosition(resolveStagePosition(a,{stage:context.stage,camera}));
+  const current=a.active==="naruto-u"?a.frame:401;
+  if(a.active==="naruto-u"&&held&&current>=411&&current<420&&((a.qi>=100&&input.super&&!input.up&&!input.down)||input.down&&input.skill))return f({boundary:"naruto-ground-u-followup",actor:a});
+  const n=current+Number(context.animation),fire=context.animation&&n===408;
+  if(n===426){const p=createLocalStockActor("naruto",moved);return f({boundary:null,actor:seal({...a,...p,hp:a.hp,qi:a.qi,fzqi:a.fzqi,energy:a.energy,energyMax:a.energyMax,uBody:null,uCue:false},mission)});}
+  const q=narutoUAction(u,{...moved,qi:Math.min(300,a.qi+Number(context.animation&&n===402)*5),uBody:u.body,uCue:context.animation&&n===406},n);
+  return f({boundary:null,actor:seal(q,mission),shot:fire?spawnNarutoGroundShot(u,q):null});
+ }
  // Existing action controller cannot attest directional catches against these
  // different targets. Leave unsupported actions explicit rather than fallback.
  if(context.actionEnabled!==false&&a.actionState===0&&
