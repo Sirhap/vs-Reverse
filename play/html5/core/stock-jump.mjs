@@ -10,6 +10,7 @@ export const STOCK_JUMP_FRAMES = Object.freeze({
   idle: 1, windup: 54, launch: 59, midair: 64, fall: 69, land: 74, landIdleCallback: 79,
 });
 export const STOCK_JUMP_PROFILES = Object.freeze({
+  ichigo_xuhua_half:Object.freeze({symbolId:1855,speed:12,jumpPower:16,jumpCapacity:2,frames:Object.freeze({idle:1,windup:42,launch:47,midair:52,fall:57,land:62,landIdleCallback:67})}),
   ichigo_wanjie:Object.freeze({symbolId:1168,speed:12,jumpPower:17,jumpCapacity:2,frames:Object.freeze({idle:1,windup:55,launch:62,midair:70,fall:76,land:82,landIdleCallback:86})}),
   ichigo_zero:Object.freeze({symbolId:270,speed:7,jumpPower:15,jumpCapacity:2,frames:Object.freeze({idle:1,windup:48,launch:53,midair:58,fall:63,land:68,landIdleCallback:73})}),
   madara:Object.freeze({symbolId:906,speed:14,jumpPower:16,jumpCapacity:2,frames:Object.freeze({idle:1,windup:41,launch:46,midair:51,fall:56,land:61,landIdleCallback:66})}),
