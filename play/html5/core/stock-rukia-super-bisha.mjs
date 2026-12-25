@@ -1,3 +1,4 @@
+import {ownsGigaiIncomingSteelContact} from "./stock-rukia-naruto-practice.mjs";
 import {readStockRukiaPush} from "./stock-rukia-body-pair.mjs";
 import {ownsStockRukiaDashBisha} from "./stock-rukia-dash.mjs";
 import {superBishaWallKick} from "./stock-rukia-super-bisha-hit.mjs";
@@ -17,6 +18,15 @@ const makeVO=(id,power,hitType,hitx,hity,hurtType)=>freeze({id,power,hitType,hit
 export const STOCK_RUKIA_SUPER_BISHA=freeze({actor:499,form:2,first:726,last:822,callback:823,cost:300,
   initial:makeVO("cbs1",20,4,1,0,0),final:makeVO("cbs",450,8,3,-15,1)});
 export const isStockRukiaSuperBishaState=s=>owners.has(s);
+// Original #499 root F768–776 BDMN symbol5, matrix 21528,72356,-66,-416.
+export function readStockRukiaSuperBishaSteelBody(s){
+ if(!owners.has(s)||s.phase!=="super-bisha"||!s.steel||!s.superSteel||!s.bodyWarm||s.casterOnly||s.frame<768||s.frame>776)return null;
+ return freeze({x:(-66-11)/20,y:(-416-474)/20,width:1319*21528/65536/20,height:810*72356/65536/20});
+}
+export function applyStockRukiaSuperBishaSteelHit(s,c){
+ if(!owners.has(s)||!ownsGigaiIncomingSteelContact(c,s))throw Error("Unsigned #499 steel contact");
+ return own({...s,hitGap:4,allowBeHit:false,canBeHit:false});
+}
 export function readStockRukiaSuperBishaMarker(s){
  if(!owners.has(s)||s.phase!=="super-bisha")return null;
  const f=s.frame;return f>=769&&f<=790?small:f>=791&&f<=796?tall[Math.floor((f-791)/2)]:null;
@@ -29,6 +39,7 @@ export function pushStockRukiaSuperBishaPair(a,b,opts){
  const push=readStockRukiaPush(a,b,opts);return push?freeze({p1:own({...a,x:push.xA}),push}):null;
 }
 function animate(s,events){
+ if(s.hitGap>0){s.hitGap--;s.allowBeHit=s.canBeHit=s.hitGap===0;}
  const f=++s.frame;s.bodyWarm=f<=727||f>=768&&f<=822;
  if(f===729){s.casterOnly=true;events.push(ev("super-bisha-start",f,{face:"bsface2",focusOne:true,effect:841,sound:4}));}
  if(f===767){s.casterOnly=false;s.superSteel=s.steel=true;events.push(ev("super-bisha-end",f),ev("steel",f,{on:true,super:true,color:0xffff00}));}
@@ -52,7 +63,7 @@ export function enterStockRukiaSuperBisha(p,held={}, {qi=0,enabled=true,preempte
  }
  const residual=p.vec2X??0;
  const s={id:"rukia",fighterId:"rukia",actorSymbol:499,x:x+(p.vecX+residual)*speedPlus,y:p.y,facing:p.facing,vecX:0,vec2X:damp(residual,.9*speedPlus/.5),
-   frame:726,phase:"super-bisha",pose:"super-bisha",actionState:13,actionLabel:"超必杀",casterOnly:false,bodyWarm:false,steel:false,superSteel:false,from,qi:0};
+   frame:726,phase:"super-bisha",pose:"super-bisha",actionState:13,actionLabel:"超必杀",casterOnly:false,bodyWarm:false,steel:false,superSteel:false,hitGap:0,allowBeHit:true,canBeHit:true,from,qi:0};
  const events=[ev("super-bisha-request",726,{from,grantFrame:p.frame,qiBefore:qi,qiAfter:0}),ev("super-swing",726,{sound:330})];
  if(animation)animate(s,events);return done(s,events);
 }
