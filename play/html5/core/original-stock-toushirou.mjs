@@ -1,0 +1,17 @@
+import {makeIceFormSource} from "./original-toushirou-media.mjs";
+const pack=makeIceFormSource({
+ "id": "toushirou",
+ "actor": 612,
+ "source": "2557a4cb38338a8a20cac2e432a407c2b3811ea88f825c4a13dff5f8702858e9",
+ "outerY": -469,
+ "pins": {
+  "motion": "a726bcf35a55bf77493cefe94c21c84b51164b20b26f19b907c982e04d671f6a",
+  "dash": "5f09a066be4102cabc56ca0c212799d6d7a51040432d43c2929eda36c67fe244",
+  "j1": "81ef2268bfa418bb29e8c4bf0307c33126a4a73f27005aaa8555d0c0d908a0cc",
+  "reactions": "56da0a7639f3ead58d7e2a6f46ccbb018b9034dbb5198986fafbace4061d9501"
+ }
+});
+export const loadOriginalToushirouMotion=o=>pack.load("motion",o),isOriginalToushirouMotion=p=>pack.is("motion",p);
+export const loadOriginalToushirouDash=o=>pack.load("dash",o),isOriginalToushirouDash=p=>pack.is("dash",p);
+export const loadOriginalToushirouFirstJ=o=>pack.load("j1",o),isOriginalToushirouFirstJ=p=>pack.is("j1",p);
+export const loadOriginalToushirouReactions=o=>pack.load("reactions",o),isOriginalToushirouReactions=p=>pack.is("reactions",p);
