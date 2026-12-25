@@ -51,7 +51,7 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,kanFx,pause,
        !ownsStockBattleLoadingReceipts(resources,loadingReceipts)||transfer.overlay.frame!==26)return false;
     const selected=buildRequest.fighters[0],direct=selected==="rukia_shijie";
     if(!isOriginalRukiaTrainingResource(resources.p1.rukia,selected))return false;
-    const {walk,guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,shikaiJump,shikaiHurt,shikaiJ1,stepSounds,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,heavyAudio,steelAudio,cutIn,jump,hurt,cue,jumpFx,portrait}=resources.p1.rukia;
+    const {gigaiAirJ,walk,guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,shikaiJump,shikaiHurt,shikaiJ1,stepSounds,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,heavyAudio,steelAudio,cutIn,jump,hurt,cue,jumpFx,portrait}=resources.p1.rukia;
     const hudPainter=createStockPracticeHudPainter(hudPack,portrait);
     if(!hudPainter)return false;
     let cover=transferApi.completeStockTrainingBattleBuild(transfer,buildRequest).state;
@@ -138,7 +138,7 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,kanFx,pause,
       controls.removeAttribute("data-training-paused");canvas.removeAttribute("data-practice-pause");
       if(toggle)toggle.hidden=true;if(oldLabel)canvas.setAttribute("aria-label",oldLabel);
     }
-    const session=startRukiaNarutoPracticePreview({canvas,controls,camera,initialPortrait:direct?portrait:undefined,stand:walk,guard,guardMedia:resources.p2.guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,shikaiJump,shikaiHurt,shikaiJ1,stepSounds,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,heavyAudio,steelAudio,cutIn,commonEffects:resources.garra.common,jump,rukiaHurt:hurt,cue,
+    const session=startRukiaNarutoPracticePreview({canvas,controls,camera,initialPortrait:direct?portrait:undefined,stand:walk,gigaiAirJ,guard,guardMedia:resources.p2.guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,shikaiJump,shikaiHurt,shikaiJ1,stepSounds,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,heavyAudio,steelAudio,cutIn,commonEffects:resources.garra.common,jump,rukiaHurt:hurt,cue,
       effect:narutoFx,kanFx,jumpFx,dispose:teardown,draw,training,getSfxGain});
     active=session;
     for(const [button] of buttons)button.hidden=!usable.has(button.dataset.key);

@@ -39,8 +39,10 @@ export function advanceStockRukiaAirJTimeline(previousFrame,childFrame){
   return Object.freeze({frame,childFrame:child,looped});
 }
 
+function seal(s){const state=Object.freeze(s);states.add(state);return state;}
+export function sealStockRukiaPracticeAirJ(prior,next){return states.has(prior)&&prior.practice===true?seal(next):null;}
 function finish(s,events){
-  const state=Object.freeze(s);states.add(state);
+  const state=seal(s);
   const receipt=Object.freeze({type:"stock-rukia-air-j-motion",tick:s.tick,sourceFrame:s.frame,
     phase:s.phase,inAir:s.inAir,x:s.x,y:s.y,vecX:s.vecX,vecY:s.vecY,facing:s.facing,
     childFrame:s.childFrame,airHitTimes:s.airHitTimes,jumpTimes:s.jumpTimes,
@@ -50,6 +52,7 @@ function finish(s,events){
 }
 
 function animate(s,events){
+  if(s.practice)s.bodyWarm=true;
   if(s.phase==="air-j"){
     const next=advanceStockRukiaAirJTimeline(s.frame,s.childFrame);
     s={...s,frame:next.frame,childFrame:next.childFrame};
@@ -73,15 +76,15 @@ function animate(s,events){
 /** Consume the same eligible world that polls Air J, not an extra world.
  * A previous grounded K pose or correction onto the floor returns null. */
 export function enterStockRukiaAirJ(jump,held={},{
-  animation=false,worldRan=true,enabled=true,preempted=false,camera,
+  animation=false,worldRan=true,enabled=true,preempted=false,camera,practice=false,speedPlus=.5,
 }={}){
-  if(!worldRan||!enabled||preempted||held.attack!==true||offLimits.some(k=>held[k])||
+  if(!worldRan||!enabled||preempted||held.attack!==true||(!practice&&offLimits.some(k=>held[k]))||
     jump?.inAir!==true||!["rise","midair","descent"].includes(jump.phase))return null;
   try{if(stepStockRukiaJump(jump,{}, {worldRan:false}).state!==jump)return null;}catch{return null;}
-  const physics=stepStockJumpPhysics(jump,{camera});
+  const physics=stepStockJumpPhysics(jump,{camera,speedPlus});
   if(!physics.inAir)return null;
   // Source addDamping(0,3) is superseded by doAction's setVelocity(0,0).
-  let s={...physics,phase:"air-j",pose:"air-j",frame:J.entry,actionLabel:"跳砍",actionState:10,
+  let s={...physics,...(practice?{fighterId:"rukia",actorSymbol:499,practice:true,bodyWarm:false}:{}),phase:"air-j",pose:"air-j",frame:J.entry,actionLabel:"跳砍",actionState:10,
     childFrame:null,airHitTimes:J.airCapacity-1,jumpTimes:0,jumpGranted:false,
     quickJumpGranted:false,jumpRegrantDelay:0,vecX:0,vecY:0,dampingX:0,dampingY:0,
     tick:jump.tick+1,apex:Math.min(jump.apex,physics.y)};
@@ -90,10 +93,10 @@ export function enterStockRukiaAirJ(jump,held={},{
   return finish(s,events);
 }
 
-export function stepStockRukiaAirJ(prior,{animation=false,worldRan=true,camera}={}){
+export function stepStockRukiaAirJ(prior,{animation=false,worldRan=true,camera,speedPlus=.5}={}){
   if(!states.has(prior)||prior.phase==="idle")throw new TypeError("Expected owned Air J or its authored landing");
   if(!worldRan)return Object.freeze({state:prior,receipt:null});
-  let s=stepStockJumpPhysics(prior,{camera});
+  let s=stepStockJumpPhysics(prior,{camera,speedPlus});
   const events=[];
   if(prior.phase==="air-j"&&!s.inAir){
     // Flash corrects the floor first, then spends the old dive vector before

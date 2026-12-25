@@ -38,7 +38,7 @@ export function makeStockRukiaGroundLauncher({type,isActive,sealOwner,attack,hit
       target:freeze({x:v.x,y:v.y,facing:v.facing,frame:v.frame}),attacker:freeze({x:a.x,y:a.y,facing:a.facing,frame:a.frame}),
       attackRect:freeze(attackRect),bodyRect:freeze(bodyRect),hitRect,hitCenter:freeze({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),
       hitVO,hitType:hitVO.hitType,rawDamage:hitVO.power,hpBefore:v.hp,hpAfter:Math.max(0,v.hp-damage),hpLost:Math.min(v.hp,damage),ownerQiDelta:hitVO.power*.17,targetQiDelta:hitVO.power*.08,
-      hurtVelocity:freeze({x:hitVO.hitx*a.facing,y:hitVO.hity-(v.inAir?3:6)}),effect:guard?.meta.guardFx??effect,
+      hurtVelocity:freeze({x:hitVO.hitx*a.facing,y:hitVO.hity-(v.inAir?(hitVO.hity<=0?3:0):hitVO.hity<0?6:0)}),effect:guard?.meta.guardFx??effect,
       ...(guard?{...guard.meta,effectFacing:a.facing}:{} )});
     contacts.set(c,v);
     // FighterMcCtrler.beHit kicks the owner back on the secondary channel only
@@ -49,7 +49,7 @@ export function makeStockRukiaGroundLauncher({type,isActive,sealOwner,attack,hit
   function wallRecoil(a,c){
     if(recoils.get(c)!==a)return a;
     recoils.delete(c);
-    return sealOwner({...a,vec2X:-hitVO.hitx*a.facing*1.4,damping2X:.9});
+    return sealOwner({...a,vec2X:-hitVO.hitx*a.facing*1.4,damping2X:.9},a);
   }
   // This factory is bound by source moves during ESM cycles; the built-in
   // is available before this module's convenience aliases initialize.

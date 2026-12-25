@@ -34,7 +34,7 @@ export function readStockRukiaPush(a,b,{p2Mode,p2Warm,walkWarm=false,p1Wall,p2Wa
   else if(p2Mode==="guard"&&b.cachedBodyFrame===b.frame)local=readStockGuardBody(b.frame);
   else if((p2Mode==="throw-held"||p2Mode==="down-u-hurt")&&b.frame===1033&&b.cachedBodyFrame===1033)local=NARUTO_STOPPED_HURT_BODY;
   else if(p2Mode==="hurt"&&b.hurtAge>0)local=readNarutoSecondJTargetBody(b.frame);
-  else if((p2Mode==="shikai-super-bisha-hurt"||p2Mode==="shikai-up-j-hurt"||p2Mode==="shikai-down-j-hurt"||p2Mode==="shikai-up-u-hurt"||p2Mode==="shikai-chain-hurt"||p2Mode==="throw-mid-hurt"||p2Mode==="throw-j-hurt"||p2Mode==="up-j-hurt"||p2Mode==="down-j-hurt")&&b.cachedBodyFrame===b.frame){
+  else if((p2Mode==="shikai-super-bisha-hurt"||p2Mode==="shikai-up-j-hurt"||p2Mode==="shikai-down-j-hurt"||p2Mode==="shikai-up-u-hurt"||p2Mode==="shikai-chain-hurt"||p2Mode==="throw-mid-hurt"||p2Mode==="throw-j-hurt"||p2Mode==="up-j-hurt"||p2Mode==="down-j-hurt"||p2Mode==="air-j-hurt")&&b.cachedBodyFrame===b.frame){
     local=b.phase==="hurt"?readNarutoSecondJTargetBody(b.frame):
       b.frame===69||b.frame>=74&&b.frame<=78?readNarutoSecondJTargetBody(1):null;
   }
