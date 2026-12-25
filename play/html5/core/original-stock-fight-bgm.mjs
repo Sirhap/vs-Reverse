@@ -29,12 +29,15 @@ const rows=Object.freeze({
     sha:"3edd302c787427dcb5a48221e45cfc3a06c4c6e688a68e78713cc2c020746866"}),
   madara:Object.freeze({file:"narutoboss.mp3",bytes:306828,frames:1113408,rate:1,
     sha:"4b23ac284bb7c6987156c5ba5f56a2472baf1e35cfde567291af206a277717bc"}),
+  mayuri:Object.freeze({file:"bleachboss.mp3",bytes:229783,frames:893952,rate:1,
+    sha:"1d0b4685eb500ad67bc6e20ff4c158577342ad78f03516ad15e7fa5984e26cec"}),
   map:Object.freeze({file:"city.mp3",bytes:126247,frames:479808,
     sha:"18c8cfa46e6fc4501e3121beadeb0304989ce84e43572723fa086c02b31566f4"}),
 });
 const bleachTrackRivals=new Map([["uryuu",.7],["chad",.7],["rukia_shijie",.7],["ikkaku",.7],["toushirou",.7],["toushirou_wanjie",.9],["renji",.7],["byakuya",.7],["byakuya_wanjie",.9],["kenpachi",.8]]); // Original fighter.xml selects bleach.mp3 with exact rates.
 const narutoTrackRivals=new Set(["kakashi","lee","neji","temari","killerbee","gaara","jiraiya","orochimaru","pain","konan"]); // fighter.xml: these base forms explicitly select naruto.mp3 at rate 70.
 const sasukeTrackRivals=new Map([["sasuke_xz",1],["karin",.8],["juggo",.8],["itachi",.7]]); // Original fighter.xml.
+const bleachBossRivals=new Set(["mayuri","ulquiorra","ulquiorra_guiren","aizen","ichigo_neixu_wanjie","kenshin","kenshin_bdz"]); // Seven exact fighter.xml entries; not general roster admission.
 const channels=2;
 
 export const isVerifiedOriginalFightBgmTrack=pack=>audio.has(pack);
@@ -50,9 +53,9 @@ export async function loadOriginalFightBgmTrack(track){
       channels:buffer.numberOfChannels,frames:buffer.length,dispose(){audio.delete(pack);}});
     audio.set(pack,buffer);return pack;
   }
-  if(!(Object.hasOwn(rows,track?.id)||track?.id==="naruto_xianren"||["ichigo_zero","ichigo_wanjie"].includes(track?.id)||bleachTrackRivals.has(track?.id)||narutoTrackRivals.has(track?.id)||sasukeTrackRivals.has(track?.id))||root.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||
+  if(!(Object.hasOwn(rows,track?.id)||bleachBossRivals.has(track?.id)||track?.id==="naruto_xianren"||["ichigo_zero","ichigo_wanjie"].includes(track?.id)||bleachTrackRivals.has(track?.id)||narutoTrackRivals.has(track?.id)||sasukeTrackRivals.has(track?.id))||root.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||
       !globalThis.OfflineAudioContext)return unavailable;
-  const {id,url,rate}=track, source=["ichigo_zero","ichigo_wanjie"].includes(id)?rows.ichigo:bleachTrackRivals.has(id)?rows.rukia:id==="naruto_xianren"?rows.naruto:sasukeTrackRivals.has(id)?rows.sasuke:narutoTrackRivals.has(id)?rows.sakura:rows[id];
+  const {id,url,rate}=track, source=bleachBossRivals.has(id)?rows.mayuri:["ichigo_zero","ichigo_wanjie"].includes(id)?rows.ichigo:bleachTrackRivals.has(id)?rows.rukia:id==="naruto_xianren"?rows.naruto:sasukeTrackRivals.has(id)?rows.sasuke:narutoTrackRivals.has(id)?rows.sakura:rows[id];
   const sampleRate=source.sampleRate??16000;
   if(url!==`assets/bgm/${source.file}`||rate!==(bleachTrackRivals.get(id)??sasukeTrackRivals.get(id)??source.rate??1))return unavailable;
   try{
