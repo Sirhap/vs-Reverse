@@ -1,3 +1,4 @@
+import {isStockRukiaMode40GroundUPair} from "./stock-rukia-naruto-practice.mjs";
 // BVN 3.3 neutral ground U on a warm standing Naruto. Diagnostic positions
 // remain separately pinned; the live match supplies actual positions and HP.
 import {STOCK_RUKIA_GROUND_U,isStockRukiaGroundUState,isStockRukiaGroundUReceipt,isStockRukiaPracticeGroundUMotion} from "./stock-rukia-ground-u.mjs";
@@ -65,12 +66,12 @@ function matchesMotion(a,r,victim,owner){
 // F1018, not F1: (27927,0,0,84608,-295,-537). Only use the warmed frames.
 const hurtBody=readStockGuardBody(1018);
 const warmStanding=v=>v.frame===1&&v.cachedBodyFrame===1&&v.actionLabel==="站立"&&v.actionState===0;
-function cleanTarget(v){
+function cleanTarget(v,livingZero=false){
   return v?.fighterId==="naruto"&&v.actorSymbol===737&&v.alive===true&&v.grounded===true&&
     Number.isFinite(v.x)&&v.y===playerBottom&&(v.facing===1||v.facing===-1)&&
     v.hitGap===0&&v.canBeHit===true&&v.allowLoseHP===true&&
     v.defending===false&&v.steel===false&&v.hurtOverride===false&&v.defenseRate===1&&v.flatDefense===0&&
-    v.hpMax===1000&&Number.isFinite(v.hp)&&v.hp>STOCK_RUKIA_GROUND_U_HIT.hitVO.power&&v.hp<=v.hpMax;
+    v.hpMax===1000&&Number.isFinite(v.hp)&&v.hp>=0&&(v.hp>STOCK_RUKIA_GROUND_U_HIT.hitVO.power||livingZero)&&v.hp<=v.hpMax;
 }
 
 export function readStockRukiaGroundUContact({
@@ -87,14 +88,15 @@ export function readStockRukiaGroundUContact({
  * caller supplies its own warm live target, never substitutes a birth state. */
 export function readStockRukiaPracticeGroundUContact({attacker,receipt,victim,animationTick,opposingPair,counterContact}={}){
   if(animationTick!==true||opposingPair!==true||counterContact!==false||
-     !isStockRukiaPracticeGroundUMotion(attacker,receipt)||!cleanTarget(victim))return null;
-  if(warmStanding(victim))return intersectContact(attacker,victim);
+     !isStockRukiaPracticeGroundUMotion(attacker,receipt)||!cleanTarget(victim,isStockRukiaMode40GroundUPair(attacker,victim)))return null;
+  const livingZero=isStockRukiaMode40GroundUPair(attacker,victim)&&victim.hp<=STOCK_RUKIA_GROUND_U_HIT.hitVO.power;
+  if(warmStanding(victim))return intersectContact(attacker,victim,targetBody,livingZero);
   if(attacker.grantFrame===undefined||victim.actionState!==21||victim.actionLabel!=="被打"||
      victim.cachedBodyFrame!==victim.frame||!Number.isInteger(victim.frame)||victim.frame<1034||victim.frame>1040)return null;
-  return intersectContact(attacker,victim,hurtBody);
+  return intersectContact(attacker,victim,hurtBody,livingZero);
 }
 
-function intersectContact(attacker,victim,body=targetBody){
+function intersectContact(attacker,victim,body=targetBody,livingZero=false){
   const attackRect=stockSecondJWorldRect(readStockRukiaGroundUMarker(attacker.frame),attacker);
   const bodyRect=stockSecondJWorldRect(body,victim);
   const hitRect=stockSecondJIntersection(attackRect,bodyRect);
@@ -109,7 +111,8 @@ function intersectContact(attacker,victim,body=targetBody){
     attackRect:Object.freeze(attackRect),bodyRect:Object.freeze(bodyRect),hitRect,
     hitCenter:Object.freeze({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),
     hitVO,hitType:hitVO.hitType,rawDamage:hitVO.power,
-    hpBefore:victim.hp,hpAfter:victim.hp-hitVO.power,hpLost:hitVO.power,
+    hpBefore:victim.hp,hpAfter:Math.max(0,victim.hp-hitVO.power),hpLost:Math.min(victim.hp,hitVO.power),
+    ...(livingZero?{trainingLivingZero:true}:{}),
     hurtVelocity:Object.freeze({x:hitVO.hitx*attacker.facing,y:hitVO.hity}),
     ownerQiDelta,targetQiDelta,effect,
     ...(attacker.chainOrigin?{proof:attacker.proof,chainOrigin:attacker.chainOrigin}:{}),

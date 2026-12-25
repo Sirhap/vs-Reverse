@@ -95,3 +95,25 @@ test("ground U charges no stamina after real guard chip and regenerates as an ac
   for(let n=0;n<30&&m.state().p1.frame!==341;n++)m.step();
   assert.equal(m.state().p1.frame,341);assert.equal(m.state().p1Energy,97.1);
 });
+test("actual original neutral U and F157→U use distinct signed live-zero ordinary fly without killing Naruto",()=>{
+ for(const link of [false,true]){
+  const m=match({allowDownU:true,allowMode40DownUHp:true,allowChain:true,allowMode40J1Hp:true});
+  let catches=0;
+  for(let t=0;t<3500&&catches<33;t++)if(m.step(t<82?{right:true}:t===82?{}:{down:true,skill:true}).downUContact)catches++;
+  assert.equal(catches,33);assert.equal(m.state().p2Hp,10);
+  for(let i=0;i<180&&(m.state().p1Mode!=="walk"||m.state().p2Mode!=="idle");i++)m.step();
+  if(link){
+   m.step({attack:true});
+   for(let i=0;i<60&&m.state().p1.frame!==157;i++)m.step();assert.equal(m.state().p1.frame,157);assert.equal(m.state().p2Hp,0);
+  }
+  m.step({skill:true});
+  let hit;
+  for(let i=0;i<70&&!hit;i++){const r=m.step();if(r.groundUContact)hit=r;}
+  assert(hit);const c=hit.groundUContact;
+  assert(isStockRukiaGroundUContact(c));assert(!isStockRukiaGroundUContact({...c}));
+  assert.deepEqual([c.hpBefore,c.hpAfter,c.hpLost,c.rawDamage,c.trainingLivingZero,hit.freeze,hit.p2.frame,hit.p2.mode],[link?0:10,0,link?0:10,100,true,24,1033,"ground-u-fly"]);
+  const run=[];for(let i=0;i<230&&m.state().p2Hp<1000;i++)run.push(m.step());
+  assert(run.some(r=>r.p2.frame===1046)&&run.some(r=>r.p2.frame===1070)&&run.some(r=>r.p2.frame===1079));
+  assert.equal(m.state().p2Hp,1000);assert.equal(m.state().p2Mode,"idle");
+ }
+});

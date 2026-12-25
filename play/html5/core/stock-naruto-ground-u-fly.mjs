@@ -58,7 +58,7 @@ export function beginStockNarutoGroundUFly(target,contact){
   if(!ichigo&&!isStockRukiaGroundUContact(contact))return null;
   const victim=ichigo?contact.victim:contact.target;
   const stage=ichigo?ichigoGroundUHitStage(contact,target):XIANSHI_STAGE;
-  const livingZero=ichigo&&contact.trainingLivingZero===true&&contact.hpAfter===0;
+  const livingZero=contact.trainingLivingZero===true&&contact.hpAfter===0;
   if(consumed.has(contact)||!target||
      target.fighterId!=="naruto"||target.actorSymbol!==737||
      target.frame!==victim.frame||target.cachedBodyFrame!==victim.frame||

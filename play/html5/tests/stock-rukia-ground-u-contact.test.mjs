@@ -222,3 +222,13 @@ test("real Air J→Air U recovery authorizes one F342 ground U and the ordinary 
     assert(minY>stage.floors[1].y&&maxX<stage.right-10);
   }
 });
+import {enterStockRukiaPracticeGroundU} from "../core/stock-rukia-ground-u.mjs";
+import {readStockRukiaPracticeGroundUContact} from "../core/stock-rukia-ground-u-contact.mjs";
+test("original low-HP neutral U cannot be granted by a fake mode number, living-zero flag or copied receipt",()=>{
+ const walk=stepStockRukiaWalk(createStockRukiaWalk({x:500,y:stage.playerBottom,facing:1}),{animate:true,targetX:stage.p2pos.x}).state;
+ let r=enterStockRukiaPracticeGroundU(walk,{skill:true});
+ while(r.state.frame<343)r=stepStockRukiaGroundU(r.state,{animation:true});
+ for(const hp of [0,10,100])assert.equal(readStockRukiaPracticeGroundUContact({attacker:r.state,receipt:r.receipt,victim:{...atBirth,hp},animationTick:true,opposingPair:true,counterContact:false,mode:40,trainingLivingZero:true}),null);
+ const high=readStockRukiaPracticeGroundUContact({attacker:r.state,receipt:r.receipt,victim:atBirth,animationTick:true,opposingPair:true,counterContact:false});assert(high);
+ assert(!isStockRukiaGroundUContact({...high,trainingLivingZero:true,hpAfter:0}));
+});
