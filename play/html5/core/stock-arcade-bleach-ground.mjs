@@ -149,7 +149,7 @@ export function createArcadeBleachGround({resources,receipts,cast,camera,clock,e
     }
    }
    let hit=lane.sample(p1,p2,{animation:true,opposingPair:true});
-   const airHit=readArcadeNarutoPlayerAirJHit(p1,mission,airJ);if(airHit&&p2.canBeHit&&p2.hitGap===0&&stockSecondJIntersection(airHit.rect,lane.body(p2))){reason="naruto-air-j-contact";return {p1,p2};}
+   const airHit=readArcadeNarutoPlayerAirJHit(p1,mission,airJ);if(airHit&&!hit&&p2.canBeHit&&p2.hitGap===0&&stockSecondJIntersection(airHit.rect,lane.body(p2))){reason="naruto-air-j-contact";return {p1,p2};}
    const zhaoHit=readArcadeNarutoPlayerZhao3Hit(p1,mission);if(zhaoHit&&!hit&&p2.canBeHit&&p2.hitGap===0&&stockSecondJIntersection(zhaoHit.rect,lane.body(p2))){reason="naruto-zhao3-contact";return {p1,p2};}
    if(lane.airborneContact(p1,p2,shots)){reason="naruto-j4-airborne-contact";return {p1,p2};}
    let detached=null,si=-1;
@@ -167,6 +167,7 @@ export function createArcadeBleachGround({resources,receipts,cast,camera,clock,e
    if(hit&&(arrowHit||meleeHit)){reason="bleach-first-trade";return {p1,p2};}
    const fatal=hit?.hpAfter===0?hit:arrowHit?.fatal??meleeHit?.fatal;
    if(fatal){
+     if(hit?.hitVO.id==="tk"){reason="naruto-air-j-fatal";return {p1,p2};}
      if(["zh3","zh32"].includes(hit?.hitVO.id)&&(shots.some(projectileActive)||clones.length)){reason="naruto-zhao3-fatal";return {p1,p2};}
      const downFatal=hit?.hitVO.id==="zh2"&&detached?.hit===fatal&&isArcadeNarutoDownShot(detached.shot);
      if(downFatal?shots.some((s,i)=>i!==si&&projectileActive(s))||!(p1.active==="naruto-down-u"&&p1.frame>=445||p1.active==="move"&&p1.pose==="idle"):hit?.hitVO.id==="zh2"||shots.some(s=>isNarutoDownShotActive(s))||p1.active==="naruto-down-u"){reason="naruto-down-u-fatal";return {p1,p2};}
