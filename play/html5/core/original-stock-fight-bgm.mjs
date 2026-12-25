@@ -36,7 +36,7 @@ const rows=Object.freeze({
 });
 const bleachTrackRivals=new Map([["uryuu",.7],["chad",.7],["rukia_shijie",.7],["ikkaku",.7],["toushirou",.7],["toushirou_wanjie",.9],["yin",.7],["orihime",.7],["renji",.7],["byakuya",.7],["soifon",.7],["byakuya_wanjie",.9],["kenpachi",.8]]); // Original fighter.xml selects bleach.mp3 with exact rates.
 const narutoTrackRivals=new Set(["didala","kakashi","kakashi_sw","lee","neji","temari","killerbee","gaara","jiraiya","orochimaru","pain","konan"]); // fighter.xml: these base forms explicitly select naruto.mp3 at rate 70.
-const sasukeTrackRivals=new Map([["sasuke_xz",1],["karin",.8],["juggo",.8],["itachi",.7]]); // Original fighter.xml.
+const sasukeTrackRivals=new Map([["sasuke_xz",1],["sasuke_zy",1],["karin",.8],["juggo",.8],["itachi",.7]]); // Original fighter.xml.
 const bleachBossRivals=new Set(["mayuri","ulquiorra","ulquiorra_guiren","aizen","ichigo_neixu_wanjie","kenshin","kenshin_bdz"]); // Seven exact fighter.xml entries; not general roster admission.
 const channels=2;
 

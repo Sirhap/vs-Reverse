@@ -162,7 +162,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     if(groundUAudio)for(const [target,type] of targets)target.addEventListener(type,event=>{
       if(event.isTrusted)groundUAudio.unlock();},{signal:lifecycle.signal});
     const dashReceipts=new WeakSet();
-    const sharedGroundJump=useNarutoJumpPack??(["kakashi_sw","soifon","ulquiorra","mayuri","orochimaru","pain","madara","uryuu","chad","ichigo_zero","aizen","didala","ikkaku","toushirou","toushirou_wanjie","yin","orihime","naruto_yw","renji","byakuya","byakuya_wanjie","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kenpachi"].includes(candidate?.id)?narutoJumpPack:null);
+    const sharedGroundJump=useNarutoJumpPack??(["sasuke_zy","kakashi_sw","soifon","ulquiorra","mayuri","orochimaru","pain","madara","uryuu","chad","ichigo_zero","aizen","didala","ikkaku","toushirou","toushirou_wanjie","yin","orihime","naruto_yw","renji","byakuya","byakuya_wanjie","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kenpachi"].includes(candidate?.id)?narutoJumpPack:null);
     const jumpAudio=sharedGroundJump?createLocalRoundAudio(sharedGroundJump.audio,[7,17],{getSfxGain}):null;
     const jumpFx=jumpAudio?createStockGroundJumpFx(sharedGroundJump,jumpAudio,{seat:candidate?2:null}):null;
     if(jumpAudio)for(const [target,type] of targets)

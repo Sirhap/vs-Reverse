@@ -42,6 +42,7 @@ const CHILD_BY_ROOT = Object.freeze({
   naruto_xianren:Object.freeze({55:40,60:51,65:51}),
   itachi:Object.freeze({}), // direct jump shapes F41–65
   juggo:Object.freeze({49:40,54:40,59:45}),
+  sasuke_zy:Object.freeze({}), // direct jump roots; #575 is the eight-frame walk clip.
   sasuke_xz:Object.freeze({40:38,45:38,50:44}),
   karin:Object.freeze({54:34,59:39,64:39}),
   temari:Object.freeze({51:43}),
@@ -205,10 +206,10 @@ export function stepJumpPreview(state, sample = {}, {
     // #602 F10–13 and #566 F10–22 retain their 12-frame walk MovieClip across the root loop.
     // Source entering goFrame and looping goFrame each render the child
     // immediately; renderAnimate then advances it once on that wall.
-    if((old.id==="sasuke_xz"||old.id==="itachi"||old.id==="pain")&&actor.pose==="walk"){
+    if((old.id==="sasuke_xz"||old.id==="sasuke_zy"||old.id==="itachi"||old.id==="pain")&&actor.pose==="walk"){
       const before=old.pose==="walk"?state.evidence.childFrame:1;
       const advances=Number(old.pose!=="walk")+Number(animation)+Number(animation&&old.frame===STOCK_WALK_PROFILES[old.id].loopFrame-1&&actor.frame===10);
-      childFrame=(Math.max(1,before)-1+advances)%12+1;
+      childFrame=(Math.max(1,before)-1+advances)%(old.id==="sasuke_zy"?8:12)+1;
     }
   }
 

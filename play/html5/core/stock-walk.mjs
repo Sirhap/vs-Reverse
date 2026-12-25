@@ -45,6 +45,7 @@ export const STOCK_WALK_PROFILES = Object.freeze({
   naruto_xianren:Object.freeze({speed:9,sprite:539,walkStart:10,loopFrame:25,footstepFrames:Object.freeze([14,22])}),
   itachi:Object.freeze({speed:10,sprite:566,walkStart:10,loopFrame:23,footstepFrames:Object.freeze([14,20])}),
   juggo:Object.freeze({speed:7,sprite:505,walkStart:10,loopFrame:23,footstepFrames:Object.freeze([15,20])}),
+  sasuke_zy:Object.freeze({speed:10,sprite:966,walkStart:10,loopFrame:16,footstepFrames:Object.freeze([])}),
   sasuke_xz:Object.freeze({speed:12,sprite:602,walkStart:10,loopFrame:14,footstepFrames:Object.freeze([12])}),
   karin:Object.freeze({speed:10,sprite:425,walkStart:10,loopFrame:19,footstepFrames:Object.freeze([12])}),
   temari:Object.freeze({speed:9,sprite:505,walkStart:10,loopFrame:23,footstepFrames:Object.freeze([14,20])}),
