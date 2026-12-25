@@ -1,3 +1,4 @@
+import {ownsArcadeNarutoJ4Fatal} from "./stock-arcade-naruto-j4-death.mjs";
 import {isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage,isStockArcadeWinnerFourthStage,isStockArcadeWinnerFifthStage,isStockArcadeWinnerSixthStage,isStockArcadeWinnerSeventhStage,isStockArcadeWinnerEighthStage} from "./stock-arcade-winner-flow.mjs";
 // BVN 3.3 ordinary single 2P and VS CPU time-over flow. Sources:
 // GameMode.as:14,45–53; GameCtrl.as:362–419,471–506,508–553,577–664;
@@ -187,7 +188,7 @@ export function advanceStockResultWorld(state, {
 
 /** A genuine normal-J or signed candidate Getsuga DIE, already admitted by its KO core. */
 export function settleStockNormalJKoResult(state,death){
-  if((state.mode===20||state.mode===STOCK_CPU_SINGLE_MODE)&&!ownsStockNormalJKo(death,state.mode,state.mission,state.candidateEntry)&&!(state.mode===20&&ownsArcadeGroundUFatal(death,state.mission,state.candidateEntry)))return response(state);
+  if((state.mode===20||state.mode===STOCK_CPU_SINGLE_MODE)&&!ownsStockNormalJKo(death,state.mode,state.mission,state.candidateEntry)&&!(state.mode===20&&(ownsArcadeGroundUFatal(death,state.mission,state.candidateEntry)||ownsArcadeNarutoJ4Fatal(death,state.mission,state.candidateEntry))))return response(state);
   if(state.candidateEntry&&death.candidateEntry!==state.candidateEntry)return response(state);
   return settleStockKoResult(state,death);
 }

@@ -1,3 +1,4 @@
+import {ownsArcadeNarutoJ4Fatal} from "./stock-arcade-naruto-j4-death.mjs";
 import {isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
 import {ownsBattleTimeout} from "./battle-clock.mjs";
 import {createCandidateRoundWinner,advanceCandidateRoundWinner} from "./stock-arcade-candidate-round-actors.mjs";
@@ -34,7 +35,7 @@ function matchesOwnedOrdinaryKo(battle,result){
   const death=battle.ko, loser=death?.result?.loser, actor=loser===1?battle.p1:battle.p2;
   if(battle.phase!=="ko-result"||result?.cause!=="ko"||result.draw!==false||
      death?.result?.winner!==result.winner||loser!==result.loser||actor?.alive!==false||actor.hp!==0)return false;
-  if(ownsArcadeGroundUFatal(death,battle.arcadeMission,death.candidateEntry))return actor.id===death.loserFighterId;
+  if(ownsArcadeGroundUFatal(death,battle.arcadeMission,death.candidateEntry)||ownsArcadeNarutoJ4Fatal(death,battle.arcadeMission,death.candidateEntry))return actor.id===death.loserFighterId;
   try{return advanceStockGroundJDeath(death).state===death;}catch{return false;}
 }
 export function readCompletedStockSeriesClock(receipt){
@@ -96,7 +97,7 @@ export function createStockRematchTimeResult({mode=21,mission=null,resources=nul
     if(candidateEntry&&(!isRoundCandidate(candidateEntry,battle.p2?.id)||battle.arcadeMission!==mission||
       battle.p1?.id!==(isStockArcadeBleachFirstStage(mission)?"naruto":"ichigo")||battle.phase==="time-over"&&!ownsBattleTimeout(battle.clock,battle.result)||battle.phase==="ko-result"&&(battle.ko?.candidateEntry!==candidateEntry||battle.ko?.forestStage&&battle.stage!==battle.ko.forestStage)))return battle;
     if(battle.phase==="ko-result"&&((mode===22&&(!ko||!ownsCpuKo(battle.ko)))||
-        (mode===20&&!ownsStockNormalJKo(battle.ko,20,mission,candidateEntry)&&!ownsArcadeGroundUFatal(battle.ko,mission,candidateEntry))||(battle.ko?.mode!==undefined&&battle.ko.mode!==mode)))return battle;
+        (mode===20&&!ownsStockNormalJKo(battle.ko,20,mission,candidateEntry)&&!ownsArcadeGroundUFatal(battle.ko,mission,candidateEntry)&&!ownsArcadeNarutoJ4Fatal(battle.ko,mission,candidateEntry))||(battle.ko?.mode!==undefined&&battle.ko.mode!==mode)))return battle;
     if(candidateEntry&&battle.phase==="ko-result"){
       const loser=battle.ko.result.loser===1?battle.p1:battle.p2;
       if(loser.alive!==false||loser.hp!==0||loser.id!==battle.ko.loserFighterId)return battle;
@@ -149,7 +150,7 @@ export function createStockRematchTimeResult({mode=21,mission=null,resources=nul
       }
       if(e.type==="arcade-series-finish"){
         const outcome=priorResult,clock=battle.clock.snapshot();
-        const genuine=outcome?.cause==="ko"?(ownsStockNormalJKo(battle.ko,20,mission,candidateEntry)||ownsArcadeGroundUFatal(battle.ko,mission,candidateEntry))&&matchesOwnedOrdinaryKo(battle,outcome):
+        const genuine=outcome?.cause==="ko"?(ownsStockNormalJKo(battle.ko,20,mission,candidateEntry)||ownsArcadeGroundUFatal(battle.ko,mission,candidateEntry)||ownsArcadeNarutoJ4Fatal(battle.ko,mission,candidateEntry))&&matchesOwnedOrdinaryKo(battle,outcome):
           outcome?.cause==="time-over"&&battle.phase==="time-over"&&clock.isTimerOver&&clock.displayTime===0&&battle.result?.outcome?.winner===e.winner;
         if(mode===20&&genuine&&outcome.winner===e.winner&&e.round===clock.round&&
             (e.winner===1?card.core.p1Wins:card.core.p2Wins)===2&&transfer.direction==="in"&&transfer.frame===26&&!transfer.callbackPending){
