@@ -215,7 +215,11 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
     const fallbackJ=horizontalFallback&&!unsupported.some(k=>k!=="left"&&k!=="right"&&jHeld[k]);
     const floorUInput=horizontalFallback?{...in1,left:false,right:false}:in1;
     const start1=!enterThrow&&p1Free&&(p2Free||old.allowJ1Guard&&p2Mode==="guard")&&req1&&!req2&&(neutral1||fallbackJ)&&!p1K;
-    const start2=(p1Free||old.allowWanKai&&(p1Mode==="shikai"||p1Mode==="shikai-dash"||p1Mode==="shikai-guard"||(p1Mode==="shikai-upper-bisha"||p1Mode==="shikai-super-bisha")&&p1.steel&&!p1.casterOnly)||old.allowDash&&p1Mode==="dash"||old.allowGuard&&p1Mode==="guard")&&p2Free&&req2&&!req1&&!reqU&&neutral2&&!p1K;
+    // S+I owns the world only from F801. An already-started opposing J1
+    // must keep its frame through that cut-in and resume after F868.
+    const shikaiSteelPunch=!p1.casterOnly&&(p1Mode==="shikai-upper-bisha"&&p1.steel||
+      p1Mode==="shikai-super-bisha"&&(p1.frame<801||p1.steel));
+    const start2=(p1Free||old.allowWanKai&&(p1Mode==="shikai"||p1Mode==="shikai-dash"||p1Mode==="shikai-guard"||shikaiSteelPunch)||old.allowDash&&p1Mode==="dash"||old.allowGuard&&p1Mode==="guard")&&p2Free&&req2&&!req1&&!reqU&&neutral2&&!p1K;
     const dropChord=old.allowAirJump&&old.allowGuard&&p2Free&&enabled&&p1K&&in1.down&&
       !req2&&!["attack","skill","super","dash","assist","left","right","up"].some(k=>in1[k])&&p1.vecX===0&&
       (p1Free&&p1.pose==="idle"||p1Mode==="guard"&&p1.frame===833&&!p1.defenseHiting);
