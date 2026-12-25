@@ -1,5 +1,6 @@
 // First-form actor art and original ground #386 + #18. No airborne or alternative fighter data.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
+import {loadOriginalMayuriDash,isOriginalMayuriDash} from "./original-stock-mayuri.mjs";
 import {loadOriginalKenpachiDash,isOriginalKenpachiDash} from "./original-stock-kenpachi.mjs";
 import {loadOriginalByakuyaWanjieDash,isOriginalByakuyaWanjieDash} from "./original-stock-byakuya-wanjie.mjs";
 import {loadOriginalByakuyaDash,isOriginalByakuyaDash} from "./original-stock-byakuya.mjs";
@@ -33,6 +34,16 @@ const pins={
 export const isOriginalArcadeCandidateDash=(s,id)=>owned.has(s)&&(id===undefined||s.id===id);
 export async function loadOriginalArcadeCandidateDash({id,signal}={}){
  if(signal?.aborted)return null;
+ if(id==="mayuri"){
+  const [actor,clip]=await Promise.all([loadOriginalMayuriDash({signal}),loadOriginalGroundDashClip({signal})]);
+  if(!isOriginalMayuriDash(actor)||!clip||signal?.aborted){actor?.dispose();clip?.dispose();return null;}
+  // F34 dash(4) at original speed 6; source shadow(50,-255,0), F43 brakes and restores #14.
+  const pack=Object.freeze({id,first:33,launch:34,brake:43,idle:45,rawSpeed:24,offset:Object.freeze([50,-255,0]),audio:clip.audio[18],
+   dust:age=>owned.has(pack)&&clip.read(age),body:({frame,x,y,facing})=>actor.bodyArea(frame,x,y,facing),
+   draw:(ctx,{frame,x,y,facing},shadow=false)=>frame>=33&&frame<45&&actor.draw(ctx,frame,x,y,facing,frame>=43?frame-42:0,shadow),
+   dispose(){if(owned.delete(pack)){actor.dispose();clip.dispose();}}});
+  owned.add(pack);return pack;
+ }
  if(id==="kenpachi"){
   const [actor,clip]=await Promise.all([loadOriginalKenpachiDash({signal}),loadOriginalGroundDashClip({signal})]);
   if(!isOriginalKenpachiDash(actor)||!clip||signal?.aborted){actor?.dispose();clip?.dispose();return null;}
