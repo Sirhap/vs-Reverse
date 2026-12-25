@@ -111,6 +111,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
   const keyAllowed=()=>phase==="active"&&!document.hidden;
   const touch=bindSampledTouchControls(controls,{enabled:keyAllowed,bufferTaps:false}),input=bindLocalDuelInput(window,{touch,enabled:keyAllowed,allowP2:false});
   const jFx=[assets.ichigoJ,assets.narutoJ].map((p,i)=>createFirstJFx({atlas:p.atlas,frames:p.frames,play:name=>audio.play(p.audio[name]),hitType:i?2:1}));
+  const chadFx=createFirstJFx({atlas:assets.narutoJ.atlas,frames:assets.narutoJ.frames,play:name=>audio.play(assets.narutoJ.audio[name]),hitType:2});
   const cardPaint=createRoundResultPaint(ctx,assets.result,resultArt.findOriginalRoundResultRow),openingPaint=createRoundOpeningPaint(ctx,assets.round,roundArt.findOriginalRoundOpeningRow);
   let koRuntime=createLocalKoRuntime({fx:assets.koEffects,cardArt:assets.ko,audio:koSound});
   const mapLayers=resources.map.layers.map(row=>({...row,image:resources.map.images[row.assetId]})),optical=createStockFighterOpticalAreas();
@@ -131,7 +132,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
     }
     if(e.type==="round-open"){
       const entry=second?member(2).pack.candidate??member(2).pack.stageTwo:null;
-      const playable=!playerCandidate&&(!second||supportsStockTeamCandidateCpu(entry)&&(state.battle.p2.qi??0)<100);
+      const playable=playerCandidate?world.playerCandidateReady()&&(state.battle.p2.qi??0)<100:!second||supportsStockTeamCandidateCpu(entry)&&(state.battle.p2.qi??0)<100;
       phase=playable?"active":"next-member-boundary";roundActive=playable;hadBattle=true;
       onNotice?.(playable?"小队对电脑第"+state.battle.clock.snapshot().round+"回合：已接入原普通攻击与真实时钟，电脑动作限已核原中性范围；候选反向致死和高气技能尚未接入。":
         "下一位队员真实换入并播放原开场；新玩家角色或电脑高气及其它原动作尚未接入。");
@@ -244,8 +245,15 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
         if(media&&next.animation&&next.p2.frame!==before.p2.frame)for(const cue of media.cues(next.p2.frame))audio.play(media.buffers[cue]);
         if(media&&next.animation&&media.move)for(const cue of media.move(next.p2)??[])audio.play(media.buffers[cue]);
       }
-      jFx.forEach((fx,i)=>fx.advance({animation:w.animation,swing:next.tick>before.tick&&Boolean(i?(!second&&next.p2.attackEvent):next.p1.attackEvent),
-        contact:next.contacts.find(c=>c.kind!=="ko"&&c.attacker===(i?"p2":"p1"))}));
+      if(playerCandidate&&next.tick>before.tick){
+        const media=candidateJAudio(playerCandidate);
+        if(media&&next.animation&&next.p1.frame!==before.p1.frame)for(const cue of media.cues(next.p1.frame))audio.play(media.buffers[cue]);
+        if(media&&next.animation&&media.move)for(const cue of media.move(next.p1)??[])audio.play(media.buffers[cue]);
+        if(media?.hurtId&&next.contacts.some(c=>c.target==="p1"))audio.play(media.buffers[media.hurtId]);
+      }
+      jFx.forEach((fx,i)=>fx.advance({animation:w.animation,swing:next.tick>before.tick&&Boolean(i?(!second&&next.p2.attackEvent):!playerCandidate&&next.p1.attackEvent),
+        contact:next.contacts.find(c=>c.kind!=="ko"&&c.attacker===(i?"p2":"p1")&&(i||!playerCandidate))}));
+      if(playerCandidate)chadFx.advance({animation:w.animation,contact:next.contacts.find(c=>c.kind!=="ko"&&c.attacker==="p1")});
       if(next.tick>before.tick){
         for(const c of next.contacts){
           rows.push(f({tick:next.tick,round:next.clock.snapshot().round,clock:next.clock.snapshot().displayTime,contact:c}));
@@ -254,7 +262,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
         if(rows.length>600)rows=rows.slice(-600);
       }
       if(state.phase==="settlement")startSettlement();
-      else if(state.phase!=="active"){phase=state.phase;roundActive=false;onNotice?.("此候选进入原高气或未验证动作边界，未模拟缺失电脑行为。");}
+      else if(state.phase!=="active"){phase=state.phase;roundActive=false;onNotice?.("此候选进入原高气或未验证动作/致死边界，未模拟缺失行为。");}
     }else if(phase==="settlement")settle(w);
     if(camera){const b=stageActors();camera=stepStockSettlementCamera(camera,{p1:shown(b.p1),p2:shown(b.p2)});}
   }
@@ -275,7 +283,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
         else ok=drawBase(g,a,member(i+1).pack);
         if(!ok)throw Error("Missing verified Mode12 actor: "+a.id+" F"+a.frame);painted++;
       }
-      jFx.forEach(fx=>fx.draw(g));koRuntime.drawWorld(g);
+      jFx.forEach(fx=>fx.draw(g));if(playerCandidate)chadFx.draw(g);koRuntime.drawWorld(g);
     }});
     const healed=winnerPose&&sourceOutcome?.projection.healing;
     const show=healed?{...b,[winnerPose.seat===1?"p1":"p2"]:{...b[winnerPose.seat===1?"p1":"p2"],hp:healed.nextClampedHP}}:b;

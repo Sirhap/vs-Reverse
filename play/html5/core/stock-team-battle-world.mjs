@@ -10,6 +10,7 @@ import {ownsBattleTimeout} from "./battle-clock.mjs";
 import {ownsStockTeamNormalJKo} from "./stock-normal-j-ko.mjs";
 import {stockLifeRates,resetStockFighterLife} from "./stock-fighter-life.mjs";
 import {createStockCpuLiveNeutral} from "./stock-cpu-live-neutral.mjs";
+import {createStockTeamPlayerChad} from "./stock-team-player-chad.mjs";
 import {createStockTeamCandidateCpu,supportsStockTeamCandidateCpu} from "./stock-team-candidate-neutral.mjs";
 import {isTrainingCandidateEntry,createTrainingCandidateHooks} from "./stock-training-candidate-lane.mjs";
 const f=Object.freeze,owned=new WeakMap(),outcomeOwners=new WeakMap(),swapOwners=new WeakMap(),exitOwners=new WeakMap();
@@ -27,7 +28,7 @@ export const ownsStockTeamSwapReceipt=(receipt,resources)=>swapOwners.get(receip
 const frame=a=>f({id:a.id,hp:a.hp,hpMax:a.hpMax??1000,qi:a.qi??0});
 export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Math.random}={}){
  if(!supportsStockTeamFirstFight(resources)||![30,60,90,-1].includes(fightTime)||!stockLifeRates.includes(life))return null;
- const context={resources,roster:createStockTeamRosterProjection(resources.receipt),rng,cpu:createStockCpuLiveNeutral({rng}),active:true};
+ const context={resources,roster:createStockTeamRosterProjection(resources.receipt),rng,cpu:createStockCpuLiveNeutral({rng}),playerHooks:null,active:true};
  const members=resources.teams.flat(),identity=new Map(members.map(m=>[m.cacheKey,Symbol(m.cacheKey)])),retired=new Set();
  const createActor=(id,pos)=>{
    const seat=pos.slot==="p1"?1:2,member=resources.teams[seat-1][context.roster.groups[seat-1].active];
@@ -42,17 +43,19 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
  function sample(keys,{starting=false}={}){
    if(!live()||pending||!["intro","active"].includes(snapshot.phase))return snapshot;
    const before=battle,playerCandidate=kind(memberAt(1)),entry=kind(memberAt(2)),second=Boolean(entry);
-   const candidate=second?createTrainingCandidateHooks(entry,{teamResources:resources,teamMember:memberAt(2)}):null;
+   const candidate=second?createTrainingCandidateHooks(entry,{teamResources:resources,teamMember:memberAt(2)}):null,
+     hooks=context.playerHooks??candidate;
    // A freshly inherited >=100 Qi requires source-super decisions not yet
    // admitted for this candidate. Preserve that true boundary, not a fake AI.
-   if(!starting&&(playerCandidate||second&&(!supportsStockTeamCandidateCpu(entry)||(before.p2.qi??0)>=100)))
+   if(!starting&&(playerCandidate&&(!context.playerHooks||(before.p2.qi??0)>=100)||second&&(!supportsStockTeamCandidateCpu(entry)||(before.p2.qi??0)>=100)))
      return snapshot=seal(battle,"next-member-boundary",null,snapshot.swap);
    const cpu=context.cpu.next({enabled:!starting,round:before.clock.snapshot().round});
-   battle=stepLocalDuel(battle,[keys??{},cpu],{starting,stepActor:candidate?.stepActor??pairHooks,
-     pushBodies:candidate?.pushBodies??pushLocalStockBodies,
-     resolveContacts:candidate?.resolveContacts??((a,b,c)=>resolveLocalStockContacts(a,b,{...c,teamResources:resources})),
+   battle=stepLocalDuel(battle,[keys??{},cpu],{starting,stepActor:hooks?.stepActor??pairHooks,
+     pushBodies:hooks?.pushBodies??pushLocalStockBodies,
+     resolveContacts:hooks?.resolveContacts??((a,b,c)=>resolveLocalStockContacts(a,b,{...c,teamResources:resources})),
      trackQi:true,allowOrdinaryGroundKo:!second||["chad","sasuke"].includes(entry?.id)});
    context.cpu.afterWorld(battle,before,!starting);
+   if(context.playerHooks?.lethalBoundary())return snapshot=seal(battle,"player-lethal-boundary",null,snapshot.swap);
    if(battle.phase==="time-over"||battle.phase==="ko-result"){
      const clock=battle.clock.snapshot(),isTimeout=battle.phase==="time-over",actual=battle.result??battle.ko?.result;
      const winner=isTimeout?actual?.outcome?.winner:actual?.winner;
@@ -113,9 +116,10 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    old.clock.nextRound();battle=nextBattle;
    const swap=f({...baseSwap,actualSwap:true,retainedIdentity,retiredKeys:f([...retired]),activeKeys:f([battle.p1.teamActorKey,battle.p2.teamActorKey])});
    swapOwners.set(swap,resources);
-   context.cpu=createStockTeamCandidateCpu(kind(memberAt(2)),{rng})??createStockCpuLiveNeutral({rng});
+   context.playerHooks=playerSwap?createStockTeamPlayerChad({resources,member:memberAt(1),opponent:memberAt(2),p1Identity:battle.p1.teamActorIdentity,p2Identity:battle.p2.teamActorIdentity,rng}):null;
+   context.cpu=context.playerHooks?.cpu??createStockTeamCandidateCpu(kind(memberAt(2)),{rng})??createStockCpuLiveNeutral({rng});
    return snapshot=seal(battle,"intro",null,swap);
  }
  return f({snapshot:()=>snapshot,sample,applySettlement,dispose(){closed=true;context.active=false;if(pending)outcomeOwners.delete(pending);},
-   cpuEvidence:()=>context.cpu.read(),resources,ownsSnapshot:s=>owned.get(s)===context});
+   playerCandidateReady:()=>Boolean(context.playerHooks),cpuEvidence:()=>context.cpu.read(),resources,ownsSnapshot:s=>owned.get(s)===context});
 }
