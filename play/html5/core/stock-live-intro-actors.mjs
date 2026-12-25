@@ -1,5 +1,6 @@
 import {isVerifiedOriginalIntroActors,findOriginalIntroActorRow} from "./original-intro-actors.mjs";
 import {isVerifiedOriginalIntroActorAudio,readOriginalIntroActorAudioFrame,originalIntroActorEnvelopeAt} from "./original-intro-actor-audio.mjs";
+import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
 import {STOCK_FIRST_ROUND_INTRO} from "./stock-first-round-intro.mjs";
 
 // Signed first-form actor presentation for a real intro controller. Locked
@@ -46,8 +47,9 @@ export function createStockLiveIntroActors(art,sounds,{getSfxGain}={}){
       const Audio=globalThis.AudioContext??globalThis.webkitAudioContext;
       if(Audio){context??=new Audio();void context.resume().catch(()=>{});}
     },
-    start(event){
-      const authored=STOCK_FIRST_ROUND_INTRO.actors[event?.seat];
+    start(event,{teamResources}={}){
+      const mirror=event?.seat===2&&event.id==="ichigo"&&ownsStockTeamReadyReceipt(teamResources,teamResources?.receipt)&&teamResources.teams.every(t=>t[0].id==="ichigo");
+      const authored=mirror?{...STOCK_FIRST_ROUND_INTRO.actors[1],seat:2}:STOCK_FIRST_ROUND_INTRO.actors[event?.seat];
       if(disposed||live||!authored||used.has(event.seat)||event.type!=="actor-intro"||
         event.id!==authored.id||event.label!==authored.label||event.startFrame!==authored.startFrame||
         event.idleFrame!==authored.idleFrame||event.actionState!==60)return false;

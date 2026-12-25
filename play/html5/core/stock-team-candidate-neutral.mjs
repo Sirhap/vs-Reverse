@@ -2,6 +2,7 @@
 // table as base Naruto. Use exact signed per-fighter marker ranges, NOT an
 // Arcade Level1 mission or a substituted fighter. Only neutral same-floor
 // ordinary J/pursuit is admitted; high-Qi/other skills report boundaries.
+import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
 import {isTrainingCandidateEntry} from "./stock-training-candidate-lane.mjs";
 import {readArcadeCandidateNeutralGrant,readArcadeBleachFirstNeutralGrant,readArcadeBleachSecondNeutralGrant,readArcadeBleachThirdNeutralGrant,readArcadeBleachFourthNeutralGrant,readArcadeBleachSixthNeutralGrant,readArcadeBleachSeventhNeutralGrant,readArcadeBleachEighthNeutralGrant,readArcadeForestNeutralGrant,readArcadeRooftopNeutralGrant,readArcadeWaterfallNeutralGrant,readArcadeUchihaNeutralGrant,readArcadeHotSpringsNeutralGrant,readArcadeFiveKageNeutralGrant,readArcadeMadaraNeutralGrant,readStockTeamExtraNeutralGrant} from "./stock-arcade-candidate-ai.mjs";
 import {traceStockLevel6Neutral} from "./stock-level6-neutral.mjs";
@@ -17,9 +18,15 @@ const snapshot=a=>({state:a.actionState,pose:a.pose,alive:a.alive,inAir:a.inAir=
  facing:a.facing,energy:a.energy,qi:a.qi??0});
 export const supportsStockTeamCandidateCpu=entry=>isTrainingCandidateEntry(entry)&&roles.includes(entry.id)&&keys.every(key=>grant(entry.id,key)!==null);
 export function createStockTeamCandidateCpu(entry,{rng=Math.random}={}){
- if(!supportsStockTeamCandidateCpu(entry))return null;
+ return supportsStockTeamCandidateCpu(entry)?createNeutral(entry.id,rng):null;
+}
+export function createStockTeamIchigoMirrorCpu(resources,opponent,{rng=Math.random}={}){
+ if(!ownsStockTeamReadyReceipt(resources,resources?.receipt)||resources.teams[0][0].id!=="ichigo"||!resources.teams[1].includes(opponent)||opponent.id!=="ichigo")return null;
+ return createNeutral("ichigo",rng);
+}
+function createNeutral(id,rng){
  let commands=idle,commandsUsed=idle,moveFrame=0,lastDecision=null,contacts=0,phase="waiting";
- const ranges=Object.fromEntries(keys.map(k=>[k,grant(entry.id,k)]));
+ const ranges=Object.fromEntries(keys.map(k=>[k,grant(id,k)]));
  return f({next({enabled}){if(!enabled)commands=idle;commandsUsed=commands;return commandsUsed;},
   afterWorld(state,previous,enabled){
    if(!enabled||state.tick===previous.tick||state.phase!=="battle"){commands=idle;return;}
@@ -27,7 +34,7 @@ export function createStockTeamCandidateCpu(entry,{rng=Math.random}={}){
    if(state.freeze>0){commands=idle;return;}
    const a=state.p1,b=state.p2;
    if(!state.animation)return;
-   if(a.id!=="ichigo"||b.id!==entry.id||state.mode!==12||!(ready(a)&&ready(b))||a.facing!==-b.facing||b.facing!==Math.sign(a.x-b.x)){
+   if(a.id!=="ichigo"||b.id!==id||state.mode!==12||!(ready(a)&&ready(b))||a.facing!==-b.facing||b.facing!==Math.sign(a.x-b.x)){
      commands=idle;phase="waiting";return;
    }
    if((b.qi??0)>=100){commands=idle;phase="unsupported-high-qi";lastDecision=f({boundary:"candidate-high-qi",id:b.id,qi:b.qi,commands});return;}
@@ -41,11 +48,11 @@ export function createStockTeamCandidateCpu(entry,{rng=Math.random}={}){
    // A detached-arrow J can be granted while the pursuer is still outside
    // the 40px keep range. FighterMcCtrler dispatches the granted J before
    // directional movement; do not make that source attack a rejected walk.
-   if(entry.id==="uryuu"&&commands.attack)commands=f({...commands,left:false,right:false});
+   if(id==="uryuu"&&commands.attack)commands=f({...commands,left:false,right:false});
    if(result)moveFrame=result.nextMoveFrame;
    phase=result?.boundary?"unsupported-decision":result?"neutral":"waiting";
    lastDecision=result?f({type:"source-level6-candidate-neutral",id:b.id,tick:state.outerTick,
      moves:result.nextMoveFrame,inAttackRange:inRange.attack,draws:result.draws,boundary:result.boundary,commands}):null;
   },
-  read:()=>f({scope:"bounded-team-level6-candidate",id:entry.id,sourceLevel:6,controlledTape:false,aiCertified:false,phase,commandsUsed,contacts,lastDecision})});
+  read:()=>f({scope:"bounded-team-level6-candidate",id,sourceLevel:6,controlledTape:false,aiCertified:false,phase,commandsUsed,contacts,lastDecision})});
 }

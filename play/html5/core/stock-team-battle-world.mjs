@@ -12,11 +12,12 @@ import {stockLifeRates,resetStockFighterLife} from "./stock-fighter-life.mjs";
 import {createStockCpuLiveNeutral} from "./stock-cpu-live-neutral.mjs";
 import {createLocalStockKonRuntime} from "./local-stock-kon-runtime.mjs";
 import {createStockTeamPlayerCandidate} from "./stock-team-player-candidate.mjs";
-import {createStockTeamCandidateCpu,supportsStockTeamCandidateCpu} from "./stock-team-candidate-neutral.mjs";
+import {createStockTeamCandidateCpu,supportsStockTeamCandidateCpu,createStockTeamIchigoMirrorCpu} from "./stock-team-candidate-neutral.mjs";
+import {createStockTeamIchigoMirrorContacts} from "./stock-team-ichigo-mirror.mjs";
 import {isTrainingCandidateEntry,createTrainingCandidateHooks} from "./stock-training-candidate-lane.mjs";
 const f=Object.freeze,owned=new WeakMap(),outcomeOwners=new WeakMap(),swapOwners=new WeakMap(),exitOwners=new WeakMap();
 const caps=f({p1:f(["walk","jump","ground-j1","ground-j2"]),p2:f(["walk","jump","ground-j1","guard"])});
-const pairHooks=makeLocalStockStep({narutoJ,capabilities:caps});
+const pairHooks=makeLocalStockStep({narutoJ,capabilities:caps}),mirrorSteps=makeLocalStockStep({narutoJ,capabilities:{p1:["walk","jump","ground-j1"],p2:["walk","jump","ground-j1"]}});
 const kind=member=>member.pack.candidate??member.pack.stageTwo;
 export function supportsStockTeamFirstFight(resources){
  if(!ownsStockTeamReadyReceipt(resources,resources?.receipt)||resources.map.scene!=="xianshi"||
@@ -24,7 +25,7 @@ export function supportsStockTeamFirstFight(resources){
  const a=resources.teams[0][0],b=resources.teams[1][0];
  // The exact previously witnessed pair kernels may now enter directly as
  // first fighters. Reserve members need signed media, not an invented role.
- if(a.id==="ichigo")return b.id==="naruto"||supportsStockTeamCandidateCpu(kind(b));
+ if(a.id==="ichigo")return ["naruto","ichigo"].includes(b.id)||supportsStockTeamCandidateCpu(kind(b));
  return isTrainingCandidateEntry(kind(a))&&(["chad","renji","sasuke"].includes(a.id)&&b.id==="naruto"||
    a.id==="chad"&&b.id==="sasuke"&&supportsStockTeamCandidateCpu(kind(b)));
 }
@@ -53,7 +54,7 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
      p1Identity:battle.p1.teamActorIdentity,p2Identity:battle.p2.teamActorIdentity,rng});
    if(!context.playerHooks){konRuntime.destroy();return null;}
  }
- context.cpu=context.playerHooks?.cpu??createStockTeamCandidateCpu(kind(memberAt(2)),{rng})??createStockCpuLiveNeutral({rng});
+ context.cpu=context.playerHooks?.cpu??createStockTeamCandidateCpu(kind(memberAt(2)),{rng})??createStockTeamIchigoMirrorCpu(resources,memberAt(2),{rng})??createStockCpuLiveNeutral({rng});
  const seal=(state,phase,receipt=null,swap=null,seriesExit=null)=>{const s=f({battle:state,phase,roster:context.roster,receipt,swap,seriesExit,battleReady:phase==="active",mode:12});owned.set(s,context);return s;};
  let snapshot=seal(battle,"intro"),pending=null,closed=false;
  function live(){return !closed&&ownsStockTeamReadyReceipt(resources,resources.receipt);}
@@ -62,19 +63,19 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    draw:g=>{if(canUseKon())konRuntime.draw(g);},mapVisible:()=>!canUseKon()||konRuntime.mapVisible()});
  function sample(keys,{starting=false,animation=false}={}){
    if(!live()||pending||!["intro","active"].includes(snapshot.phase))return snapshot;
-   const before=battle,playerCandidate=kind(memberAt(1)),entry=kind(memberAt(2)),second=Boolean(entry);
+   const before=battle,playerCandidate=kind(memberAt(1)),entry=kind(memberAt(2)),second=Boolean(entry),mirror=before.p1.id==="ichigo"&&before.p2.id==="ichigo";
    const candidate=second?createTrainingCandidateHooks(entry,{teamResources:resources,teamMember:memberAt(2)}):null,
-     hooks=context.playerHooks??candidate;
+     hooks=context.playerHooks??candidate,mirrorContacts=mirror?createStockTeamIchigoMirrorContacts(resources,memberAt(1),memberAt(2),before.p1.teamActorIdentity,before.p2.teamActorIdentity):null;
    // A freshly inherited >=100 Qi requires source-super decisions not yet
    // admitted for this candidate. Preserve that true boundary, not a fake AI.
-   if(!starting&&(playerCandidate&&(!context.playerHooks||(before.p2.qi??0)>=100)||second&&(!supportsStockTeamCandidateCpu(entry)||(before.p2.qi??0)>=100)))
+   if(!starting&&(mirror&&(!mirrorContacts||(before.p2.qi??0)>=100)||playerCandidate&&(!context.playerHooks||(before.p2.qi??0)>=100)||second&&(!supportsStockTeamCandidateCpu(entry)||(before.p2.qi??0)>=100)))
      return snapshot=seal(battle,"next-member-boundary",null,snapshot.swap);
    const cpu=context.cpu.next({enabled:!starting,round:before.clock.snapshot().round}),konAvailable=canUseKon();
    const pauseWorld=konAvailable&&konRuntime.beforeWorld({animation},before);
-   battle=stepLocalDuel(battle,[keys??{},cpu],{starting,pauseWorld,beforeContacts:konAvailable?(p,c)=>konRuntime.beforeContacts(p,c,keys??{},before.p1):null,stepActor:hooks?.stepActor??pairHooks,
+   battle=stepLocalDuel(battle,[keys??{},cpu],{starting,pauseWorld,beforeContacts:konAvailable?(p,c)=>konRuntime.beforeContacts(p,c,keys??{},before.p1):null,stepActor:hooks?.stepActor??(mirror?mirrorSteps:pairHooks),
      pushBodies:hooks?.pushBodies??pushLocalStockBodies,
-     resolveContacts:hooks?.resolveContacts??((a,b,c)=>resolveLocalStockContacts(a,b,{...c,teamResources:resources})),
-     trackQi:true,allowOrdinaryGroundKo:!second||["chad","sasuke"].includes(entry?.id)});
+     resolveContacts:hooks?.resolveContacts??mirrorContacts?.resolve??((a,b,c)=>resolveLocalStockContacts(a,b,{...c,teamResources:resources})),
+     trackQi:true,allowOrdinaryGroundKo:!mirror&&(!second||["chad","sasuke"].includes(entry?.id))});
    if(konAvailable){
      battle=konRuntime.afterWorld(before,battle,keys??{},!starting,cpu);
      const fzqi=konRuntime.witness().fzqi;
@@ -83,7 +84,7 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
      for(const slot of ["p1","p2"])if((battle[slot].fzqi??100)<100)battle={...battle,[slot]:{...battle[slot],fzqi:Math.min(100,battle[slot].fzqi+.2)}};
    }
    context.cpu.afterWorld(battle,before,!starting);
-   if(context.playerHooks?.lethalBoundary()||candidate?.lethalBoundary?.())return snapshot=seal(battle,"player-lethal-boundary",null,snapshot.swap);
+   if(context.playerHooks?.lethalBoundary()||candidate?.lethalBoundary?.()||mirrorContacts?.lethalBoundary())return snapshot=seal(battle,"player-lethal-boundary",null,snapshot.swap);
    if(battle.phase==="time-over"||battle.phase==="ko-result"){
      const clock=battle.clock.snapshot(),isTimeout=battle.phase==="time-over",actual=battle.result??battle.ko?.result;
      const winner=isTimeout?actual?.outcome?.winner:actual?.winner;
@@ -156,7 +157,7 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    const swap=f({...baseSwap,actualSwap:true,retainedIdentity,retiredKeys:f([...retired]),activeKeys:f([battle.p1.teamActorKey,battle.p2.teamActorKey])});
    swapOwners.set(swap,resources);
    context.playerHooks=playerSwap||dualDraw?createStockTeamPlayerCandidate({resources,member:memberAt(1),opponent:memberAt(2),p1Identity:battle.p1.teamActorIdentity,p2Identity:battle.p2.teamActorIdentity,rng}):null;
-   context.cpu=context.playerHooks?.cpu??createStockTeamCandidateCpu(kind(memberAt(2)),{rng})??createStockCpuLiveNeutral({rng});
+   context.cpu=context.playerHooks?.cpu??createStockTeamCandidateCpu(kind(memberAt(2)),{rng})??createStockTeamIchigoMirrorCpu(resources,memberAt(2),{rng})??createStockCpuLiveNeutral({rng});
    return snapshot=seal(battle,"intro",null,swap);
  }
  return f({snapshot:()=>snapshot,sample,applySettlement,dispose(){if(closed)return;closed=true;context.active=false;konRuntime.destroy();if(pending)outcomeOwners.delete(pending);},

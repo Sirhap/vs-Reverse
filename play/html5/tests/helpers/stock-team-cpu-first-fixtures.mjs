@@ -3,6 +3,7 @@
 const spec=(id,tap,intro,late,hitFrames,damage,hitType,hitx,samples=[8064],extra={})=>
  Object.freeze({id,tap,intro,late,hitFrames,damage,hitType,hitx,samples,...extra});
 const entries=[
+ spec("ichigo",[40,125],922,136,[131,132],40,1,3,[8064,7423]),
  spec("sakura",[690,125],1078,170,[162,163],30,2,3,[8064,16128]),
  spec("lee",[689,267],1139,160,[150,151],20,2,3,[8064,2048]),
  spec("neji",[620,267],1139,133,[124,125],20,2,2,[8064,3304],{adjacent:[3304,8064]}),

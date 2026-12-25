@@ -6,9 +6,10 @@ const blend = (old, target, fall, rise, threshold) =>
 
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
-export function createLocalDuelHud(pack,{candidate=null,playerId="ichigo",playerCandidate=null}={}) {
+export function createLocalDuelHud(pack,{candidate=null,playerId="ichigo",playerCandidate=null,opponentId="naruto"}={}) {
   if(playerCandidate!==null&&(!isOriginalArcadeCandidateEntry(playerCandidate)&&!isOriginalArcadeSecondFighter(playerCandidate)||playerId!==playerCandidate.id))throw TypeError("Verified HUD player candidate required");
   if(!playerCandidate&&!["naruto","ichigo"].includes(playerId)||playerId==="naruto"&&!candidate)throw TypeError("Verified original HUD player required");
+  if(!candidate&&!(["naruto","ichigo"].includes(opponentId)))throw TypeError("Verified original HUD base opponent required");
   if(candidate!==null&&!isOriginalArcadeCandidateEntry(candidate)&&!isOriginalArcadeSecondFighter(candidate))throw TypeError("Verified HUD opponent required");
   if (pack?.state !== "verified" || !pack.manifest?.assets || !pack.images) {
     throw new TypeError("An authenticated original HUD pack is required");
@@ -26,7 +27,7 @@ export function createLocalDuelHud(pack,{candidate=null,playerId="ichigo",player
   // with the corresponding original frame edge.
   const portraitLayers = new Map();
   if (typeof OffscreenCanvas === "function") {
-    for (const id of [playerId, candidate?.id??"naruto"]) {
+    for (const id of [playerId, candidate?.id??opponentId]) {
       const canvas = new OffscreenCanvas(110, 70);
       const ctx = canvas.getContext("2d");
       if (!ctx) throw new Error("Could not compose authentic HUD masks");

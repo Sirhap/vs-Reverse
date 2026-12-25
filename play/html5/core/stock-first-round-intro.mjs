@@ -95,6 +95,7 @@ export function createStockFirstRoundIntroController({candidate=null,mission=nul
     teamProfiles=frozen(Object.fromEntries(teamPair.map((member,i)=>{
       const entry=member.pack.candidate??member.pack.stageTwo,base=seatIntro[i+1];
       if(!entry&&member.id===base.id)return [i+1,base];
+      if(!entry&&i===1&&member.id==="ichigo"&&teamPair[0].id==="ichigo")return [2,frozen({...seatIntro[1],seat:2})];
       if(!validCandidate(entry)||entry.id!==member.id)throw TypeError("Verified actual team actor introduction required");
       return [i+1,frozen({seat:i+1,id:entry.id,label:"开场",startFrame:entry.start,idleFrame:entry.idle,actionState:60})];
     })));
