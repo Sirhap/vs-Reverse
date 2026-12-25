@@ -10,6 +10,7 @@ const sourceHashes=Object.freeze({
   "assist-fill":"b706a394da9d0ae23c51e491a1dad4acbff11d4a3c7a32b24a6fcbaa2d84af5c",
 });
 import {isTrainingKenpachiAssistResources} from "./original-training-kenpachi-assist-resources.mjs";
+import {isTrainingKimimaroAssistResources} from "./original-training-kimimaro-assist-resources.mjs";
 import {isTrainingJiraiyaAssistResources} from "./original-training-jiraiya-assist-resources.mjs";
 import {isTrainingSoifonAssistResources} from "./original-training-soifon-assist-resources.mjs";
 import {isTrainingRangikuAssistResources} from "./original-training-rangiku-assist-resources.mjs";
@@ -38,7 +39,7 @@ const at=(ctx,p,fn,sx=p.scaleX??1,sy=1)=>{
   ctx.save();try{ctx.translate(p.x,p.y);ctx.scale(sx,sy);fn();}finally{ctx.restore();}
 };
 
-export function createStockTrainingAssistHud(base,companion,sai=null,tenten=null,shikamaru=null,suigetsu=null,itachi=null,tsunate=null,obito=null,orihime=null,uryuu=null,yachiru=null,kenpachi=null,grimmjow=null,yin=null,stake=null,ino=null,hinata=null,halibel=null,yoruichi=null,temari=null,padipata=null,yamamoto=null,rangiku=null,soifon=null,jiraiya=null){
+export function createStockTrainingAssistHud(base,companion,sai=null,tenten=null,shikamaru=null,suigetsu=null,itachi=null,tsunate=null,obito=null,orihime=null,uryuu=null,yachiru=null,kenpachi=null,grimmjow=null,yin=null,stake=null,ino=null,hinata=null,halibel=null,yoruichi=null,temari=null,padipata=null,yamamoto=null,rangiku=null,soifon=null,jiraiya=null,kimimaro=null){
   if(sai&&!isSaiSpeedMedia(sai))return null;
   if(tenten&&(!isOriginalTenten(tenten)||sai))return null;
   if(shikamaru&&(!isOriginalShikamaru(shikamaru)||tenten||sai))return null;
@@ -49,6 +50,7 @@ export function createStockTrainingAssistHud(base,companion,sai=null,tenten=null
   if(orihime&&(!isTrainingOrihimeAssistResources(orihime)||obito||tsunate||itachi||suigetsu||shikamaru||tenten||sai))return null;
   if(uryuu&&(!isTrainingUryuuAssistResources(uryuu)||orihime||obito||tsunate||itachi||suigetsu||shikamaru||tenten||sai))return null;
   if(kenpachi&&(!isTrainingKenpachiAssistResources(kenpachi)||yachiru||uryuu||orihime||obito||tsunate||itachi||suigetsu||shikamaru||tenten||sai))return null;
+  if(kimimaro&&(!isTrainingKimimaroAssistResources(kimimaro)||jiraiya||soifon||rangiku||yamamoto||padipata||temari||yoruichi||halibel||hinata||ino||stake||yin||kenpachi||grimmjow||yachiru||uryuu||orihime||obito||tsunate||itachi||suigetsu||shikamaru||tenten||sai))return null;
   if(jiraiya&&(!isTrainingJiraiyaAssistResources(jiraiya)||soifon||rangiku||yamamoto||padipata||temari||yoruichi||halibel||hinata||ino||stake||yin||kenpachi||grimmjow||yachiru||uryuu||orihime||obito||tsunate||itachi||suigetsu||shikamaru||tenten||sai))return null;
   if(soifon&&(!isTrainingSoifonAssistResources(soifon)||rangiku||yamamoto||padipata||temari||yoruichi||halibel||hinata||ino||stake||yin||kenpachi||grimmjow||yachiru||uryuu||orihime||obito||tsunate||itachi||suigetsu||shikamaru||tenten||sai))return null;
   if(rangiku&&(!isTrainingRangikuAssistResources(rangiku)||yamamoto||padipata||temari||yoruichi||halibel||hinata||ino||stake||yin||grimmjow||kenpachi||yachiru||uryuu||orihime||obito||tsunate||itachi||suigetsu||shikamaru||tenten||sai))return null;
@@ -63,7 +65,7 @@ export function createStockTrainingAssistHud(base,companion,sai=null,tenten=null
   if(yin&&(!isTrainingYinAssistResources(yin)||kenpachi||grimmjow||yachiru||uryuu||orihime||obito||tsunate||itachi||suigetsu||shikamaru||tenten||sai))return null;
   if(grimmjow&&(!isTrainingGrimmjowAssistResources(grimmjow)||kenpachi||yachiru||uryuu||orihime||obito||tsunate||itachi||suigetsu||shikamaru||tenten||sai))return null;
   if(yachiru&&(!isTrainingYachiruAssistResources(yachiru)||uryuu||orihime||obito||tsunate||itachi||suigetsu||shikamaru||tenten||sai))return null;
-  const ids=grimmjow?["grimmjow","garra"]:yin?["yin","garra"]:stake?["stake","garra"]:ino?["ino","garra"]:hinata?["hinata","garra"]:halibel?["halibel","garra"]:yoruichi?["yoruichi","garra"]:temari?["temari","garra"]:padipata?["ichigo_padipata","garra"]:yamamoto?["yamamoto","garra"]:rangiku?["rangiku","garra"]:soifon?["soifon","garra"]:jiraiya?["jiraiya","garra"]:kenpachi?["kenpachi","garra"]:yachiru?["yachiru","garra"]:uryuu?["uryuu","garra"]:orihime?["orihime","garra"]:obito?["obito","garra"]:tsunate?["tsunate","garra"]:itachi?["itachi","garra"]:suigetsu?["suigetsu","garra"]:shikamaru?["shikamaru","garra"]:tenten?["tenten","garra"]:sai?["sai","garra"]:["kon","garra"];
+  const ids=grimmjow?["grimmjow","garra"]:yin?["yin","garra"]:stake?["stake","garra"]:ino?["ino","garra"]:hinata?["hinata","garra"]:halibel?["halibel","garra"]:yoruichi?["yoruichi","garra"]:temari?["temari","garra"]:padipata?["ichigo_padipata","garra"]:yamamoto?["yamamoto","garra"]:rangiku?["rangiku","garra"]:soifon?["soifon","garra"]:jiraiya?["jiraiya","garra"]:kimimaro?["kimimaro","garra"]:kenpachi?["kenpachi","garra"]:yachiru?["yachiru","garra"]:uryuu?["uryuu","garra"]:orihime?["orihime","garra"]:obito?["obito","garra"]:tsunate?["tsunate","garra"]:itachi?["itachi","garra"]:suigetsu?["suigetsu","garra"]:shikamaru?["shikamaru","garra"]:tenten?["tenten","garra"]:sai?["sai","garra"]:["kon","garra"];
   const live=()=>isVerifiedOriginalBattleHud(base)&&
     isVerifiedOriginalBattleGaugeCompanion(companion);
   if(!live()||typeof globalThis.OffscreenCanvas!=="function")return null;
@@ -79,7 +81,7 @@ export function createStockTrainingAssistHud(base,companion,sai=null,tenten=null
   };
   const portraits=ids.map(id=>{
     const c=new OffscreenCanvas(58,51),ctx=c.getContext("2d");
-    ctx.imageSmoothingEnabled=false;ctx.drawImage(id==="grimmjow"?grimmjow.face("small"):id==="yin"?yin.face("small"):id==="stake"?stake.face("small"):id==="ino"?ino.face("small"):id==="hinata"?hinata.face("small"):id==="halibel"?halibel.face("small"):id==="yoruichi"?yoruichi.face("small"):id==="temari"?temari.face("small"):id==="ichigo_padipata"?padipata.face("small"):id==="yamamoto"?yamamoto.face("small"):id==="rangiku"?rangiku.face("small"):id==="soifon"?soifon.face("small"):id==="jiraiya"?jiraiya.face("small"):id==="kenpachi"?kenpachi.face("small"):id==="yachiru"?yachiru.face("small"):id==="uryuu"?uryuu.face("small"):id==="orihime"?orihime.face("small"):id==="obito"?obito.face("small"):id==="tsunate"?tsunate.face("small"):id==="itachi"?itachi.actor.face("small"):id==="suigetsu"?suigetsu.face("small"):id==="shikamaru"?shikamaru.face("small"):id==="tenten"?tenten.face("small"):id==="sai"?sai.face:image("assist-face-"+id),0,0,50,50);
+    ctx.imageSmoothingEnabled=false;ctx.drawImage(id==="grimmjow"?grimmjow.face("small"):id==="yin"?yin.face("small"):id==="stake"?stake.face("small"):id==="ino"?ino.face("small"):id==="hinata"?hinata.face("small"):id==="halibel"?halibel.face("small"):id==="yoruichi"?yoruichi.face("small"):id==="temari"?temari.face("small"):id==="ichigo_padipata"?padipata.face("small"):id==="yamamoto"?yamamoto.face("small"):id==="rangiku"?rangiku.face("small"):id==="soifon"?soifon.face("small"):id==="jiraiya"?jiraiya.face("small"):id==="kimimaro"?kimimaro.face("small"):id==="kenpachi"?kenpachi.face("small"):id==="yachiru"?yachiru.face("small"):id==="uryuu"?uryuu.face("small"):id==="orihime"?orihime.face("small"):id==="obito"?obito.face("small"):id==="tsunate"?tsunate.face("small"):id==="itachi"?itachi.actor.face("small"):id==="suigetsu"?suigetsu.face("small"):id==="shikamaru"?shikamaru.face("small"):id==="tenten"?tenten.face("small"):id==="sai"?sai.face:image("assist-face-"+id),0,0,50,50);
     ctx.globalCompositeOperation="destination-in";paint(ctx,"assist-face-mask");
     return c;
   });
