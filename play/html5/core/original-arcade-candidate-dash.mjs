@@ -12,6 +12,7 @@ import {loadOriginalToushirouWanjieDash,isOriginalToushirouWanjieDash} from "./o
 import {loadOriginalRenjiDash,isOriginalRenjiDash} from "./original-stock-renji.mjs";
 import {loadOriginalIkkakuDash,isOriginalIkkakuDash} from "./original-stock-ikkaku.mjs";
 import {loadOriginalYinDash,isOriginalYinDash} from "./original-stock-yin.mjs";
+import {loadOriginalOrihimeDash,isOriginalOrihimeDash} from "./original-stock-orihime.mjs";
 import {loadOriginalChadDash,isOriginalChadDash} from "./original-stock-chad.mjs";
 import {loadOriginalIchigoZeroDash,isOriginalIchigoZeroDash,ICHIGO_ZERO_SOURCE} from "./original-stock-ichigo-zero.mjs";
 import {loadOriginalMadaraDash,isOriginalMadaraDash} from "./original-stock-madara.mjs";
@@ -159,6 +160,16 @@ export async function loadOriginalArcadeCandidateDash({id,signal}={}){
   const pack=Object.freeze({id,first:30,launch:31,brake:42,idle:45,rawSpeed:20,offset:Object.freeze([150,150,150]),audio:clip.audio[18],
    dust:age=>owned.has(pack)&&clip.read(age),body:({frame,x,y,facing})=>actor.bodyArea(frame,x,y,facing),
    draw:(ctx,{frame,x,y,facing},shadow=false)=>frame>=30&&frame<45&&actor.draw(ctx,frame,x,y,facing,0,shadow),
+   dispose(){if(owned.delete(pack)){actor.dispose();clip.dispose();}}});
+  owned.add(pack);return pack;
+ }
+ if(id==="orihime"){
+  const [actor,clip]=await Promise.all([loadOriginalOrihimeDash({signal}),loadOriginalGroundDashClip({signal})]);
+  if(!isOriginalOrihimeDash(actor)||!clip||signal?.aborted){actor?.dispose();clip?.dispose();return null;}
+  // F35 calls dash(2.5) with native raw speed6.5. F44 brakes; F49 idles.
+  const pack=Object.freeze({id,first:34,launch:35,brake:44,idle:49,rawSpeed:16.25,offset:Object.freeze([255,0,255]),audio:clip.audio[18],
+   dust:age=>owned.has(pack)&&clip.read(age),body:({frame,x,y,facing})=>actor.bodyArea(frame,x,y,facing),
+   draw:(ctx,{frame,x,y,facing},shadow=false)=>frame>=34&&frame<49&&actor.draw(ctx,frame,x,y,facing,0,shadow),
    dispose(){if(owned.delete(pack)){actor.dispose();clip.dispose();}}});
   owned.add(pack);return pack;
  }
