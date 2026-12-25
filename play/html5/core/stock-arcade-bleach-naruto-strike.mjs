@@ -48,10 +48,14 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
     target.alive!==true||target.canBeHit!==true||target.hitGap!==0||!["idle","walk","hurt","j1"].includes(target.pose)||!(target.hp>0)||spent.has(attacker))return null;
   const zhao=readArcadeNarutoPlayerZhao3Hit(attacker,mission),air=readArcadeNarutoPlayerAirJHit(attacker,mission,resources.p1.narutoAirJ),dive=readArcadeNarutoPlayerAirUHit(attacker,mission,resources.p1.narutoAirU),attack=zhao??air??dive??readArcadeNarutoPlayerJ(attacker,mission);
   if(!attack)return null;
+  // During tk ordinary hurt, source is grounded but its live +8 Y channel
+  // still places the rendered body below the floor between corrections.
+  // The authorized dive must sample that exact signed body, not snap it.
+  const airJFollow=!!(dive&&target.airJGroundImpact&&target.grounded&&!target.inAir&&target.isTouchBottom&&target.x>stage.left&&target.x<stage.right&&target.y>=stage.playerBottom&&target.y<=stage.playerBottom+4);
   if(zhao){if(!floor(target)&&!(attack.hitVO.id==="zh32"&&target.inAir&&target.j4Launch&&target.zhao3FirstLaunch))return null;}
-  else if(!floor(target)||!air&&!dive&&!floor(attacker))return null;
+  else if(!floor(target)&&!airJFollow||!air&&!dive&&!floor(attacker))return null;
   const contact=stockSecondJIntersection(attack.rect,body(target));if(!contact)return null;
-  const vo=attack.hitVO,hit=f({attacker:"naruto",target:entry.id,frame:attack.frame,hitVO:vo,power:vo.power,hpBefore:target.hp,hpAfter:Math.max(0,target.hp-vo.power),hitRect:contact,pushX:vo.hitx*attacker.facing,hurtTime:vo.hurtTime});
+  const vo=attack.hitVO,hit=f({attacker:"naruto",target:entry.id,frame:attack.frame,hitVO:vo,power:vo.power,hpBefore:target.hp,hpAfter:Math.max(0,target.hp-vo.power),hitRect:contact,pushX:vo.hitx*attacker.facing,hurtTime:vo.hurtTime,...(airJFollow?{airJFollow:true,victimYBefore:target.y}:{})});
   hits.set(hit,{attacker,target});if(hit.hpAfter===0)terminal.set(hit,{mission,entry,resources,receipts,attacker,victim:target});return hit;
  }
  function airborneContact(attacker,target,shots){

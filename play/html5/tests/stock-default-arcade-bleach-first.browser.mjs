@@ -29,7 +29,23 @@ try{
  assert.deepEqual(w.g.events.filter(e=>e.type==="actor-intro").map(e=>[e.id,e.startFrame,e.idleFrame]),[["naruto",1118,1179],[rival,...({uryuu:[1069,1139],chad:[944,968],ichigo_zero:[687,730]})[rival]]]);
  const downTrial=trial==="ground-down-j"||trial==="ground-down-j-whiff",downWhiff=trial==="ground-down-j-whiff",j4Series=trial==="ground-j4-series",j4Chain=trial==="ground-j4-chain"||j4Series,jChain=trial==="ground-j-chain"||j4Chain,lockedMode=trial==="ground-u-locked-first"?1:trial==="ground-u-locked-second"?2:0,uSeries=trial==="ground-u-series"||!!lockedMode,isU=trial==="ground-u"||uSeries,shotSeen=new Set(),hpSequence=[],qiSequence=[];let fired=false;let chainStarted=false,chainReleased=false;const chainHits=[],heavyFrames=new Set(),airFrames=new Set();let minY=Infinity,launchY=null,landCue=false;const downFrames=new Set(),downVictimFrames=new Set(),downImpacts=new Set(),downShadows=new Set(),downDust=new Set(),downCues=new Set();let downStarted=false,downPressed=false,downTrigger=false,downSteel=false;const j4DeathPhases=new Set(),j4DeathFrames=new Set(),j4FloorCues=new Set(),j4DeathVoices=new Map(),j4RoundQi=[];let j4LastRound=0;let heldAttackKey=null;const fatalRows=[],roundStarts=[],koCleared=new Set(),lockedRows=new Map(),lockedObserved=new Map();let lastStartRound=0;
  const losing=trial==="cpu-series",series=trial==="series"||uSeries||j4Series||losing,seen=new Set(),rivalFrames=new Set(),winFrames=new Set(),magicFrames=new Set(),breakFrames=new Set(),rounds=new Set(),movingToTarget=isU?82:["block","break"].includes(trial)?(rival==="uryuu"?117:rival==="ichigo_zero"?34:25):(trial==="cpu"||losing)&&rival==="uryuu"?117:36;let blocking=false,moving=null,attack=false,photoRound=0,lastAssist=null,lossProof=null,maxFreeze=0;
- if(trial==="air-u-hit"){
+ if(trial==="air-j-u-hit-link"){
+  await p.keyboard.down("d");for(let i=0;i<180;i++){const g=(await read()).g.ground;if(g.p2.x-g.p1.x<=Number(process.env.BVN_AIR_J_GAP??36))break;await p.clock.runFor(17);}await p.keyboard.up("d");
+  await p.keyboard.down("k");await wait(r=>r.g?.ground?.p1.inAir&&r.g.ground.p1.y<Number(process.env.BVN_AIR_J_HEIGHT??500),"source higher jump before Air J link");await p.keyboard.up("k");await p.keyboard.down("j");
+  let held="j",linked=false,started=false,landed=false,maxFreeze=0;const jFrames=new Set(),uFrames=new Set(),phases=new Set(),floor=new Set();
+  for(let i=0;i<900;i++){
+   w=await read();const g=w.g.ground,a=g.p1,d=g.p2;if(errors.length||g.reason)throw Error(JSON.stringify({errors,g}));
+   if(a.active==="naruto-air-j"){jFrames.add(a.frame);if(held==="j"){await p.keyboard.up("j");held=null;}if(!linked&&a.frame>=92){linked=true;await p.keyboard.down("u");held="u";}}
+   if(a.active==="naruto-air-u"){started=true;uFrames.add(a.frame);if(held==="u"){await p.keyboard.up("u");held=null;}}
+   if(d.active==="air-u-heavy-down")phases.add(d.flyPhase);for(const e of g.heavyFloorFx.effects)floor.add(e.source);
+   maxFreeze=Math.max(maxFreeze,g.freeze);landed||=g.jumpFx.some(e=>e.seat===1&&e.key==="land");
+   if(started&&a.pose==="idle"&&d.pose==="idle"&&d.y===554)break;await p.clock.runFor(17);
+  }
+  if(held)await p.keyboard.up(held);const g=w.g.ground,sound=await p.evaluate(()=>window.bleachSound);
+  console.log(JSON.stringify({linked,started,jFrames:[...jFrames],uFrames:[...uFrames],phases:[...phases],floor:[...floor],landed,maxFreeze,hp:[g.p1.hp,g.p2.hp],qi:[g.p1.qi,g.p2.qi],contacts:g.contacts,sound}));
+  assert(linked&&started&&jFrames.has(92)&&landed&&maxFreeze===24&&floor.has(280)&&floor.has(246));assert.deepEqual([g.p1.hp,g.p2.hp],[500,390]);assert(Math.abs(g.p1.qi-23.7)<1e-8&&Math.abs(g.p2.qi-8.8)<1e-8);
+  assert.equal(g.contacts.length,2);const [j,u]=g.contacts;assert(j.frame>=89&&j.frame<=92&&j.hitType===2&&j.hpAfter===470&&u.frame>=111&&u.frame<=121&&u.hitType===3&&u.hpAfter===390&&u.airJFollow&&Math.abs(u.victimYBefore-556.25)<1e-8);
+ }else if(trial==="air-u-hit"){
   const targetFloorY=(await read()).g.ground.p2.y;await p.keyboard.down("d");for(let i=0;i<180;i++){const g=(await read()).g.ground;if(g.p2.x-g.p1.x<=Number(process.env.BVN_AIR_U_GAP??36))break;await p.clock.runFor(17);}await p.keyboard.up("d");
   await p.keyboard.down("k");await wait(r=>r.g?.ground?.p1.inAir&&r.g.ground.p1.y<Number(process.env.BVN_AIR_U_HEIGHT??530),"source low jump before dive");await p.keyboard.up("k");await p.keyboard.down("u");
   let held=true,started=false,entry=null,impact=null,maxVictimY=-Infinity,minY=Infinity,landed=false,maxFreeze=0;const frames=new Set(),hurt=new Set(),phases=new Set(),heavy=new Set(),floor=new Set(),downLeft=new Set();

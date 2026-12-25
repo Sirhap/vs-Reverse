@@ -196,7 +196,7 @@ export function createArcadeBleachGround({resources,receipts,cast,camera,clock,e
    if(hit){
     if(detached)shots[si]=detached.shot;p1=retainArcadeNarutoGauges(p1,mission,{qi:Math.min(300,p1.qi+hit.power*(cloneHit ? .13:detached ? .1:.17))});
     const damaged=lane.beginHurt(hit,p2);if(!damaged){reason="bleach-first-hit";return {p1,p2};}p2=lane.retainGauges(damaged,{qi:Math.min(300,damaged.qi+hit.power*.08)});score+=hit.power*(mission.keyMode===0?1:.8);
-    events.push(f({kind:"hit",attacker:"p1",target:"p2",frame:hit.frame,...(cloneHit?{cloneSymbol:cloneHit.cloneSymbol}:{}),hpAfter:hit.hpAfter,hitType:hit.hitVO.hitType,hitCenter:f({x:hit.hitRect.x+hit.hitRect.width/2,y:hit.hitRect.y+hit.hitRect.height/2})}));freeze=[3,5].includes(hit.hitVO.hitType)?24:3;
+    events.push(f({kind:"hit",attacker:"p1",target:"p2",frame:hit.frame,...(cloneHit?{cloneSymbol:cloneHit.cloneSymbol}:{}),...(hit.airJFollow?{airJFollow:true,victimYBefore:hit.victimYBefore}:{}),hpAfter:hit.hpAfter,hitType:hit.hitVO.hitType,hitCenter:f({x:hit.hitRect.x+hit.hitRect.width/2,y:hit.hitRect.y+hit.hitRect.height/2})}));freeze=[3,5].includes(hit.hitVO.hitType)?24:3;
     if(hit.hitVO.hitType===3)heavyEffect(events.at(-1),!["tz","zh32"].includes(hit.hitVO.id));
     if(["kj1","zh32","tz"].includes(hit.hitVO.id)){
      const row=events.at(-1);
