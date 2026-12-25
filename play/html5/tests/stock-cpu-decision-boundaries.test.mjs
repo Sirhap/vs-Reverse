@@ -33,3 +33,15 @@ test("ordinary Level6 lower platform target: strict >50 height and strict .6 jum
   assert.equal(r.draws.find(d=>d.id==="jump").threshold,0);
  }
 });
+test("ordinary hurt state21 skips both catch draws before assist; original neutral retains both",()=>{
+ const target={pose:"hurt",state:21,alive:true,inAir:false,x:580,y:570,facing:1},base={...fixture,ordinaryHurtTarget:true,ordinaryJumpTarget:false,inRange:{...fixture.inRange,attack:true}};
+ const tape=Array(12).fill(.95);
+ const a=traceStockLevel6Neutral({cpu,target,fixture:base,moveFrame:0,tape});
+ assert.equal(a.draws.find(v=>v.id==="attack").threshold,10);assert(a.commands.attack);
+ assert(!a.draws.some(v=>v.id==="catch1"||v.id==="catch2"));assert.equal(a.draws[7].id,"assist");
+ const miss=traceStockLevel6Neutral({cpu,target,fixture:{...base,inRange:{...base.inRange,attack:false}},moveFrame:0,tape});
+ assert(miss.draws.find(v=>v.id==="attack").passed);assert.equal(miss.commands.attack,false);
+ assert.equal(traceStockLevel6Neutral({cpu,target,fixture:base,moveFrame:0,tape:Array(14).fill(.95)}),null);
+ const b=traceStockLevel6Neutral({cpu,target:{...target,pose:"idle",state:0},fixture:base,moveFrame:0,tape:Array(14).fill(.95)});
+ assert(b.draws.some(v=>v.id==="catch1")&&b.draws.some(v=>v.id==="catch2"));
+});

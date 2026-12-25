@@ -2,6 +2,7 @@
 // reconstruction of the original shared Flash RNG.
 import { stockOrdinaryGroundJThreshold, traceStockLevel6Neutral } from "./stock-level6-neutral.mjs";
 import { readOriginalNarutoNeutralRange } from "./stock-cpu-opening-trial.mjs";
+import { readIchigoNarutoJ1TargetBody } from "./stock-naruto-j.mjs";
 import { readStockFirstJFrame } from "./stock-first-j.mjs";
 import { intersectStockBodies } from "./stock-body-push.mjs";
 import { ICHIGO_GUARD_PROFILE, readStockGuardBody, isZeroHpGuardSurvivor } from "./stock-guard.mjs";
@@ -162,6 +163,8 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
         b.y===570&&a.y<=b.y&&a.renderX===a.x&&Number.isFinite(a.x)&&Number.isFinite(a.y)&&
         b.move?.jumpState===null&&!b.move?.releaseRequired&&!a.isTouchSide&&!b.isTouchSide;
       const roof=a=>XIANSHI_STAGE.floors.includes(a.platformContact)&&a.grounded===true&&!a.inAir&&a.y===a.platformContact.y&&a.x>a.platformContact.xFrom+8&&a.x<a.platformContact.xTo-8;
+      const hurtTarget=narutoZhao3&&state.mode===22&&groundUUnassisted&&assistContext?.opposingActive===false&&a?.slot==="p1"&&b?.slot==="p2"&&a.active==="hurt"&&a.pose==="hurt"&&a.actionState===21&&a.alive===true&&a.grounded===true&&!a.inAir&&a.hitGap===0&&a.canBeHit!==false&&a.isAllowBeHit!==false&&
+        a.frame>=777&&a.frame<=784&&a.cachedBodyFrame===a.frame&&a.y===570&&b.y===570&&!a.isTouchSide&&!b.isTouchSide&&a.renderX===a.x;
       const verticalPair=trackJump&&state.mode===22&&warm(a)&&warm(b)&&!a.isTouchSide&&!b.isTouchSide&&b.move?.jumpState===null&&!b.move?.releaseRequired&&groundUUnassisted;
       const roofTarget=verticalPair&&roof(a)&&b.y===570,
         lowerTarget=verticalPair&&roof(b)&&a.y===570&&b.pose==="idle"&&b.vecX===0&&b.vecY===0;
@@ -189,7 +192,7 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
         previous.p2?.pose==="idle"&&warm(previous.p2)&&
         b.pose==="walk"&&b.frame===STOCK_WALK_PROFILES.naruto.walkStart&&
         b.vecX===STOCK_WALK_PROFILES.naruto.speed*(commands.left?-1:1);
-      if(a?.id!=="ichigo"||b?.id!=="naruto"||!(airborneTarget||warmGuardTarget||roofTarget||lowerTarget||(warm(a)&&a.y===b.y))||
+      if(a?.id!=="ichigo"||b?.id!=="naruto"||!(airborneTarget||warmGuardTarget||roofTarget||lowerTarget||hurtTarget||(warm(a)&&a.y===b.y))||
         !warm(b,true,coldWalkEntry?previous.p2.frame:b?.frame)||
         !Number.isFinite(b.energy)||b.energy<0||!Number.isFinite(b.qi??0)||(b.qi??0)<0||(b.qi??0)>=100||
         a.facing!==-b.facing||b.facing!==Math.sign(a.x-b.x)){
@@ -198,7 +201,7 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
       if(!state.animation)return;
       // Canonical Ichigo sprite #642 hidden bdmn in launched F59/F64 is
       // identical to F1: sprite #16, matrix 19817,0,0,72356,-231,-406.
-      const local=warmGuardTarget?readStockGuardBody(a.frame,a.guardProfile):
+      const local=hurtTarget?readIchigoNarutoJ1TargetBody(a.frame):warmGuardTarget?readStockGuardBody(a.frame,a.guardProfile):
         readStockFirstJFrame(a.id,a.frame)?.body??
         (a.pose==="walk"||airborneTarget?readStockFirstJFrame(a.id,1).body:null);
       if(!local){reset();return;}
@@ -207,8 +210,8 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
         [key,Boolean(intersectStockBodies(place(range,b),target))]));
       const sampled=traceStockLevel6Neutral({cpu:actor(b),target:actor(a),moveFrame,rng,
         fixture:{level:6,otherTargets:0,defenseWasHeld:false,targetCanBeHit:true,exactAuthoredGeometry:true,
-          inRange,breaksDefense,ordinaryZhao3:narutoZhao3&&state.mode===22&&!airborneTarget&&!warmGuardTarget&&
-            !a.isTouchSide&&!b.isTouchSide&&(a.hp>90||terminalReady===true&&(a.hp>0||isZeroHpGuardSurvivor(a)))&&b.hp>50&&groundUUnassisted,ordinaryJumpTarget:airborneTarget,ordinaryGuardTarget:warmGuardTarget,ordinaryRoofTarget:roofTarget,ordinaryLowerTarget:lowerTarget,
+          inRange,breaksDefense,ordinaryZhao3:narutoZhao3&&state.mode===22&&!airborneTarget&&!warmGuardTarget&&!hurtTarget&&
+            !a.isTouchSide&&!b.isTouchSide&&(a.hp>90||terminalReady===true&&(a.hp>0||isZeroHpGuardSurvivor(a)))&&b.hp>50&&groundUUnassisted,ordinaryJumpTarget:airborneTarget,ordinaryGuardTarget:warmGuardTarget,ordinaryRoofTarget:roofTarget,ordinaryLowerTarget:lowerTarget,ordinaryHurtTarget:hurtTarget,
           ordinaryAssist:ordinaryAssist&&assistContext?.opposingActive===false&&Number.isFinite(assistContext.fzqi),
           ordinaryGroundDash:ordinaryGroundDash&&state.mode===22&&a.pose==="idle"&&b.pose==="idle"&&a.frame===1&&b.frame===1&&
             a.vecX===0&&b.vecX===0&&a.vecY===0&&b.vecY===0&&!a.platformContact&&!b.platformContact&&a.y===570&&b.y===570&&
@@ -216,7 +219,7 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
       // Against an ordinary airborne target, keep the source pursuit and K.
       // An earlier J candidate still prevents both without substituting a hit.
       commands=(airborneTarget||roofTarget||lowerTarget)&&sampled?.commands?.attack?idle:sampled?.commands??idle;
-      phase=sampled?.boundary?"unsupported-decision":sampled?(lowerTarget?"lower-target":airborneTarget||roofTarget?"higher-target":warmGuardTarget?"guard-target":"neutral"):"waiting";
+      phase=sampled?.boundary?"unsupported-decision":sampled?(hurtTarget?"hurt-target":lowerTarget?"lower-target":airborneTarget||roofTarget?"higher-target":warmGuardTarget?"guard-target":"neutral"):"waiting";
       const height=b.y-a.y;
       const jump=trackJump&&sampled?Object.freeze({height,draws:sampled.draws,
         reason:sampled.boundary||sampled.commands?.attack?"competing-action":commands.jump?"accepted":height>50?"roll":"height"}):null;

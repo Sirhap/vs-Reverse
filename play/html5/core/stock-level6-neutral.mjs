@@ -24,6 +24,7 @@ export function stockOrdinaryGroundJThreshold(level,targetState){
 export function traceStockLevel6Neutral({cpu,target,moveFrame,fixture,tape,rng}={}){
   const targetJump=fixture?.ordinaryJumpTarget===true&&
     target?.state===14&&target?.inAir===true&&target?.pose==="jump";
+  const hurtTarget=fixture?.ordinaryHurtTarget===true&&target?.state===21&&target?.inAir===false&&target?.pose==="hurt"&&cpu?.y===target.y;
   const lowerTarget=fixture?.ordinaryLowerTarget===true&&cpu?.y<target?.y&&target?.state===0&&target?.inAir===false&&["idle","walk"].includes(target?.pose);
   const roofTarget=fixture?.ordinaryRoofTarget===true&&cpu?.y>target?.y&&target?.state===0&&target?.inAir===false&&["idle","walk"].includes(target?.pose);
   const targetGuard=fixture?.ordinaryGuardTarget===true&&
@@ -32,7 +33,7 @@ export function traceStockLevel6Neutral({cpu,target,moveFrame,fixture,tape,rng}=
     fixture?.targetCanBeHit!==true||fixture?.exactAuthoredGeometry!==true||
     cpu?.state!==0||cpu?.alive!==true||target?.alive!==true||
     cpu?.inAir!==false||!["idle","walk"].includes(cpu.pose)||
-    (!targetJump&&!targetGuard&&!lowerTarget&&!roofTarget&&(target.state!==0||target.inAir!==false||!["idle","walk"].includes(target.pose)||cpu.y!==target.y))||
+    (!targetJump&&!targetGuard&&!lowerTarget&&!roofTarget&&!hurtTarget&&(target.state!==0||target.inAir!==false||!["idle","walk"].includes(target.pose)||cpu.y!==target.y))||
     !Number.isFinite(cpu.x)||!Number.isFinite(target.x)||!Number.isFinite(cpu.y)||!Number.isFinite(target.y)||
     (targetJump&&target.y>cpu.y)||![1,-1].includes(cpu.facing)||target.facing!==-cpu.facing||
     !Number.isFinite(cpu.energy)||cpu.energy<0||!Number.isFinite(cpu.qi)||cpu.qi<0||cpu.qi>=100||
@@ -40,7 +41,7 @@ export function traceStockLevel6Neutral({cpu,target,moveFrame,fixture,tape,rng}=
   const skills=cpu.pose==="walk"?walkingSkills:staticSkills;
   if(!["attack",...skills].every(key=>typeof fixture.inRange?.[key]==="boolean")||
     !skills.every(key=>typeof fixture.breaksDefense?.[key]==="boolean"))return null;
-  const expected=14-(staticSkills.length-skills.length)+Number(moveFrame===60);
+  const expected=14-(staticSkills.length-skills.length)+Number(moveFrame===60)-(hurtTarget?2:0);
   const valid=n=>typeof n==="number"&&n>=0&&n<1;
   if(rng===undefined){
     if(!Array.isArray(tape)||tape.length!==expected||!tape.every(valid))return null;
@@ -60,8 +61,9 @@ export function traceStockLevel6Neutral({cpu,target,moveFrame,fixture,tape,rng}=
   const competingSkills=skills.filter(k=>sample(k,targetGuard?(fixture.breaksDefense[k]?2:0):
     (fixture.breaksDefense[k]?0:.2))&&fixture.inRange[k]);
   const catchThreshold=targetGuard?(dx<50?10:2):(dx<50?1:0);
-  const catch1=sample("catch1",catchThreshold);
-  const catch2=sample("catch2",catchThreshold);
+  // updateCache returns before either catch draw for source target actionState 21/22/23.
+  const catch1=!hurtTarget&&sample("catch1",catchThreshold);
+  const catch2=!hurtTarget&&sample("catch2",catchThreshold);
   const assist=sample("assist",targetGuard ? .5 : 0);
   // addContOrder sorts descending. For these positive three-digit priorities
   // the source's default lexicographic sort orders 300, 150, 110 as written.
