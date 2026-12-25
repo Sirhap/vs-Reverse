@@ -289,11 +289,12 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
 }
 
 export function localStockDrawable(actor) {
-  if(actor.active==="suigetsu-hurt"||actor.active==="obito-hurt"||actor.active==="uryuu-assist-hurt"||actor.active==="yachiru-assist-hurt"||actor.active==="kenpachi-guard-break"||actor.active==="yamamoto-guard-break"||actor.active==="padipata-guard-break"||actor.active==="temari-assist-hurt"||actor.active==="hinata-assist-hurt"||actor.active==="ino-assist-hurt"||actor.active==="stake-assist-hurt"||actor.active==="yin-guard-break"||actor.active==="grimmjow-assist-hurt")return {...actor,timeline:"hurt",visualFrame:actor.frame};
+  if(actor.active==="suigetsu-hurt"||actor.active==="obito-hurt"||actor.active==="uryuu-assist-hurt"||actor.active==="yachiru-assist-hurt"||actor.active==="kenpachi-guard-break"||actor.active==="rangiku-assist-hurt"||actor.active==="yamamoto-guard-break"||actor.active==="padipata-guard-break"||actor.active==="temari-assist-hurt"||actor.active==="hinata-assist-hurt"||actor.active==="ino-assist-hurt"||actor.active==="stake-assist-hurt"||actor.active==="yin-guard-break"||actor.active==="grimmjow-assist-hurt")return {...actor,timeline:"hurt",visualFrame:actor.frame};
   if(actor.active==="suigetsu-fall"||actor.active==="suigetsu-land")return {...actor,timeline:"jump",visualFrame:actor.frame};
   if(actor.active==="shikamaru-bind")return {...actor,timeline:"hurt",visualFrame:actor.frame};
   if(actor.active==="ichigo-j3-hurt"||actor.active==="ichigo-up-j-hurt"||actor.active==="ichigo-down-u-hurt")return {...actor,timeline:"hurt",visualFrame:actor.frame};
   if(actor.active==="sai-hurt")return {...actor,timeline:"hurt",visualFrame:actor.frame};
+  if(actor.active==="rangiku-fall"||actor.active==="rangiku-land")return {...actor,timeline:"jump",visualFrame:actor.frame,childFrame:actor.childFrame??0};
   if(actor.active==="temari-fall"||actor.active==="temari-land")return {...actor,timeline:"jump",visualFrame:actor.frame,childFrame:actor.childFrame??0};
   if(actor.active==="sai-fall"||actor.active==="sai-land")return {...actor,timeline:"jump",visualFrame:actor.frame};
   if(actor.active==="zhao3-interrupted")return {...actor,timeline:"hurt",visualFrame:actor.frame};
