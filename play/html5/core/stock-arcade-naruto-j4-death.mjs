@@ -26,17 +26,24 @@ export function beginArcadeNarutoJ4Fatal({mission,entry,resources,receipts,hit,v
    vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,frameCallbacks:0,candidateJ:null,uryuuArrows:[],qi:Math.min(300,victim.qi+4)};
  return own({mode:20,mission,candidateEntry:entry,stage,forestStage:stage,result:f({cause:"ko",winner:1,loser:2,draw:false,isTimerOver:false}),loserAlive:false,loserHp:0,loserFighterId:victim.id,winnerFighterId:"naruto",hit},a);
 }
-export function advanceArcadeNarutoJ4Fatal(death,{animationTick=false,speedPlus=.5,camera}={}){
+export function advanceArcadeNarutoJ4Fatal(death,context={}){
  if(!ownsArcadeNarutoJ4Fatal(death))throw Error("Expected authentic Naruto fourth-strike death");
- const p=profiles[death.loserFighterId],events=[];let s=death.actor;
- if(s.phase==="dead")return {state:death,events};
- s=stepStockJumpPhysics(s,{stage:death.stage,camera,speedPlus});s.grounded=!s.inAir;
+ if(death.phase==="dead")return {state:death,events:[]};
+ const {actor,events}=advanceArcadeNarutoHeavyDeathActor(death.actor,death.stage,context);
+ return {state:own(death,actor),events};
+}
+// Shared authored ordinary heavy hurt clock (hurtType 0, hity -7, 500ms),
+// independently admitted by the fourth strike or the detached last clone.
+export function advanceArcadeNarutoHeavyDeathActor(actor,stage,{animationTick=false,speedPlus=.5,camera}={}){
+ const p=profiles[actor.id],events=[];let s=actor;
+ if(s.phase==="dead")return {actor:s,events};
+ s=stepStockJumpPhysics(s,{stage,camera,speedPlus});s.grounded=!s.inAir;
  if(animationTick){
   if(s.hitGap>0&&--s.hitGap===0){s.canBeHit=true;s.isAllowBeHit=true;}
   if(s.phase==="beaten"){
    const age=++s.age;s.frame=p.beaten+Math.min(age,7);
    if(age>s.hold){
-    if(!s.inAir)throw Error("Naruto J4 source expected an airborne death transition");
+    if(!s.inAir)throw Error("Naruto ordinary heavy source expected an airborne death transition");
     // getVec2() is secondary velocity; zero here. playHurtFly(...,false)
     // takes the direct fly label and sets primary 0/0, damping 0/.5.
     Object.assign(s,{phase:"fly",frame:p.fly,actionState:22,actionLabel:"击飞",vecX:0,vecY:0,dampingX:0,dampingY:.5,flyLeft:15,yMin:s.y,child:1,frameCallbacks:0});
@@ -54,5 +61,5 @@ export function advanceArcadeNarutoJ4Fatal(death,{animationTick=false,speedPlus=
   }else if(s.phase==="down")Object.assign(s,{phase:"dead",actionState:30});
   s.cachedBodyFrame=s.phase==="beaten"?s.frame:null;
  }
- return {state:own(death,{...s,renderX:s.x,renderY:s.y}),events};
+ return {actor:{...s,renderX:s.x,renderY:s.y},events};
 }

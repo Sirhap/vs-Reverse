@@ -20,7 +20,7 @@ const f=Object.freeze,actors=f({uryuu:f({symbol:387,hurt:985,heavy:2,energy:150,
 const fallOwners=new WeakMap(),lockedHits=new WeakMap(),terminal=new WeakMap(),targetOwners=new WeakMap();
 export const isArcadeBleachJ4Fall=(a,mission)=>fallOwners.get(a)===mission&&a.active==="j4-fall"&&a.j4Jump?.fighter===a.id&&a.j4Jump.frame===a.frame;
 export function ownsBleachArcadeTarget(actor,{mission,entry,resources,receipts}={}){const v=targetOwners.get(actor);return !!v&&v.mission===mission&&v.entry===entry&&(!resources||v.resources===resources)&&(!receipts||v.receipts===receipts)&&ownsStockBattleLoadingReceipts(v.resources,v.receipts);}
-export function claimBleachNarutoFatal(hit,{mission,entry,resources,receipts,attacker,victim}={}){const v=terminal.get(hit);if(v?.mission!==mission||v.entry!==entry||v.resources!==resources||v.receipts!==receipts||v.attacker!==attacker||v.victim!==victim)return false;terminal.delete(hit);return true;}
+export function claimBleachNarutoFatal(hit,{mission,entry,resources,receipts,attacker,victim,clone}={}){const v=terminal.get(hit);if(v?.mission!==mission||v.entry!==entry||v.resources!==resources||v.receipts!==receipts||v.attacker!==attacker||v.victim!==victim||v.clone!==clone)return false;terminal.delete(hit);return true;}
 export function claimBleachNarutoLockedHit(hit,death,attacker,victim){
  const v=lockedHits.get(hit);if(!v||v.death!==death||v.attacker!==attacker||v.victim!==victim||!ownsRenderedGroundKoVictim(victim,death))return false;
  lockedHits.delete(hit);return true;
@@ -65,7 +65,7 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
   if(!valid(target)||!isArcadeNarutoPlayer(attacker,mission)||!isArcadeNarutoClone(pack,clone)||target.alive!==true||!target.canBeHit||target.hitGap!==0||!floor(target)||target.isTouchSide)return null;
   const r=sampleNarutoClone(pack,clone,body(target));if(!r)return null;
   const vo=r.hitVO,hit=f({attacker:"naruto",target:entry.id,frame:clone.frame,cloneSymbol:clone.symbol,hitVO:vo,power:vo.power,hpBefore:target.hp,hpAfter:Math.max(0,target.hp-vo.power),hitRect:r.contact,pushX:vo.hitx*attacker.facing,hurtTime:vo.hurtTime,detached:true});
-  hits.set(hit,{attacker:clone,target});return hit;
+  hits.set(hit,{attacker:clone,target});if(hit.hpAfter===0)terminal.set(hit,{mission,entry,resources,receipts,attacker,victim:target,clone});return hit;
  }
  function sampleLockedShot(attacker,target,shot,death){
   if(!live()||!isArcadeNarutoPlayer(attacker,mission)||!ownsRenderedGroundKoVictim(target,death)||death.mission!==mission||death.candidateEntry!==entry||death.phase!=="beaten"||target.id!==entry.id||

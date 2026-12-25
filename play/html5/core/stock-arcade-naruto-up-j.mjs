@@ -27,9 +27,9 @@ export function spawnNarutoClone(pack,a,mission){
  spawned.add(a);
  return seal(pack,{...pos,facing:pos.d,vecX:0,vecY:0,vec2X:0,vec2Y:0,dampingX:0,dampingY:0,damping2X:0,damping2Y:0,gravity:0,isApplyG:true,isFighter:false,allowCrossMapXY:false,allowCrossMapBottom:false,isAttacking:false});
 }
-export function advanceNarutoClone(pack,a,{animation=false,stage}={}){
+export function advanceNarutoClone(pack,a,{animation=false,stage,speedPlus=.5}={}){
  if(!isArcadeNarutoClone(pack,a)||!stage)return null;
- let v=stepStockJumpPhysics(a,{stage});
+ let v=stepStockJumpPhysics(a,{stage,speedPlus});
  if(!animation)return seal(pack,{...v,cue:null});
  const frame=v.frame+1,first=v.symbol===236;
  // Source removes on totalFrames-1 irrespective of endAct. 236 has 36
