@@ -17,6 +17,7 @@ export const STOCK_WALK_PROFILES = Object.freeze({
   ichigo_wanjie:Object.freeze({speed:12,sprite:1168,walkStart:10,loopFrame:18,footstepFrames:Object.freeze([11,15])}),
   ichigo_zero:Object.freeze({speed:7,sprite:270,walkStart:10,loopFrame:26,footstepFrames:Object.freeze([12,20])}),
   madara:Object.freeze({speed:14,sprite:906,walkStart:10,loopFrame:17,footstepFrames:Object.freeze([11,14])}),
+  byakuya_wanjie:Object.freeze({speed:13,sprite:1054,walkStart:10,loopFrame:17,footstepFrames:Object.freeze([])}),
   byakuya:Object.freeze({speed:10,sprite:640,walkStart:10,loopFrame:27,footstepFrames:Object.freeze([12,21])}),
   kenpachi:Object.freeze({speed:10,sprite:503,walkStart:10,loopFrame:19,footstepFrames:Object.freeze([12,16])}),
   ikkaku:Object.freeze({speed:11,sprite:437,walkStart:10,loopFrame:22,footstepFrames:Object.freeze([12,18])}),
