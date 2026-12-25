@@ -3,6 +3,7 @@ import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 import {loadOriginalKenpachiDash,isOriginalKenpachiDash} from "./original-stock-kenpachi.mjs";
 import {loadOriginalByakuyaDash,isOriginalByakuyaDash} from "./original-stock-byakuya.mjs";
 import {ICHIGO_WANJIE_SOURCE,loadOriginalIchigoWanjieDash,isOriginalIchigoWanjieDash} from "./original-stock-ichigo-wanjie.mjs";
+import {loadOriginalToushirouDash,isOriginalToushirouDash} from "./original-stock-toushirou.mjs";
 import {loadOriginalRenjiDash,isOriginalRenjiDash} from "./original-stock-renji.mjs";
 import {loadOriginalIkkakuDash,isOriginalIkkakuDash} from "./original-stock-ikkaku.mjs";
 import {loadOriginalChadDash,isOriginalChadDash} from "./original-stock-chad.mjs";
@@ -49,6 +50,15 @@ export async function loadOriginalArcadeCandidateDash({id,signal}={}){
   const pack=Object.freeze({id,first:30,launch:31,brake:38,idle:41,rawSpeed:30,offset:null,audio:clip.audio[18],
    dust:age=>owned.has(pack)&&clip.read(age),body:({frame,x,y,facing})=>actor.bodyArea(frame,x,y,facing),
    draw:(ctx,{frame,x,y,facing},shadow=false)=>!shadow&&frame>=30&&frame<41&&actor.draw(ctx,frame,x,y,facing,frame>=39?frame-38:0),
+   dispose(){if(owned.delete(pack)){actor.dispose();clip.dispose();}}});
+  owned.add(pack);return pack;
+ }
+ if(id==="toushirou"){
+  const [actor,clip]=await Promise.all([loadOriginalToushirouDash({signal}),loadOriginalGroundDashClip({signal})]);
+  if(!isOriginalToushirouDash(actor)||!clip||signal?.aborted){actor?.dispose();clip?.dispose();return null;}
+  const pack=Object.freeze({id,first:36,launch:37,brake:45,idle:48,rawSpeed:24,offset:Object.freeze([0,100,255]),audio:clip.audio[18],
+   dust:age=>owned.has(pack)&&clip.read(age),body:({frame,x,y,facing})=>actor.bodyArea(frame,x,y,facing),
+   draw:(ctx,{frame,x,y,facing},shadow=false)=>frame>=36&&frame<48&&actor.draw(ctx,frame,x,y,facing,0,shadow),
    dispose(){if(owned.delete(pack)){actor.dispose();clip.dispose();}}});
   owned.add(pack);return pack;
  }
