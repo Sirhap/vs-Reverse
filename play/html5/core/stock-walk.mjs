@@ -26,6 +26,7 @@ export const STOCK_WALK_PROFILES = Object.freeze({
   ikkaku:Object.freeze({speed:11,sprite:437,walkStart:10,loopFrame:22,footstepFrames:Object.freeze([12,18])}),
   toushirou:Object.freeze({speed:8,sprite:612,walkStart:10,loopFrame:27,footstepFrames:Object.freeze([13,20])}),
   toushirou_wanjie:Object.freeze({speed:10,sprite:894,walkStart:10,loopFrame:15,footstepFrames:Object.freeze([12])}),
+  yin:Object.freeze({speed:10,sprite:435,walkStart:10,loopFrame:23,footstepFrames:Object.freeze([14,19])}),
   renji:Object.freeze({speed:8,sprite:696,walkStart:10,loopFrame:27,footstepFrames:Object.freeze([12,20])}),
   chad:Object.freeze({speed:6,sprite:541,walkStart:10,loopFrame:27,footstepFrames:Object.freeze([16,24])}),
   uryuu:Object.freeze({speed:10,sprite:387,walkStart:10,loopFrame:27,footstepFrames:Object.freeze([16,25])}),
