@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {createStockRukiaNarutoPractice as create,stepStockRukiaNarutoPractice as step} from "../core/stock-rukia-naruto-practice.mjs";
-import {isStockRukiaJ1GuardContact} from "../core/stock-rukia-j1-guard.mjs";
+import {isStockRukiaJ1GuardContact,isStockRukiaJ2GuardContact} from "../core/stock-rukia-j1-guard.mjs";
 const J={attack:true},G={down:true};
 function lab(parity=1,opt=true){
   let s=create({training:true,allowChain:true,allowDownU:true,allowJ1Guard:opt}),rows=[];
@@ -82,14 +82,17 @@ test("true late down/startup vs one animation earlier; no duplicate on frozen F1
     }
   }
 });
-test("receipt remains restricted to J1; silent whiff, off-by-default admission and honest J2 response boundary",()=>{
+test("J1 receipt remains restricted to its own action; real separately signed J2 guard, whiff and off-by-default admission",()=>{
   const whiff=lab();for(let i=0;i<55;i++)whiff.go(i===9?J:{},G);
   assert(!whiff.rows.some(r=>r.contact));assert(whiff.rows.some(r=>r.p1.frame===153));
   const off=lab(1,false);for(let i=0;i<90;i++)off.go(i<82?{right:true}:i===83?J:{},G);
   assert(!off.rows.some(r=>r.j1GuardContact||r.p1.mode==="j1"));
   const held=lab();for(let i=0;i<150;i++)held.go(i<82?{right:true}:i>82?J:{},G);
-  assert(held.rows.some(r=>r.p1.mode==="j2"));assert(held.rows.some(r=>r.events.some(e=>e.reason==="p2-guard-response-outside-j2")));
-  assert.equal(held.rows.filter(r=>r.contact).length,1);
+  assert(held.rows.some(r=>r.p1.mode==="j2"));assert(!held.rows.some(r=>r.events.some(e=>e.reason==="p2-guard-response-outside-j2")));
+  const hits=held.rows.filter(r=>r.contact);assert.equal(hits.length,2);
+  assert.deepEqual(hits.map(r=>[r.contact.hitVO.id,r.contact.kind,r.contact.hpAfter,r.contact.energyAfter,r.contact.sourceFrame]),[["k1","block",998.5,94,151],["k2","block",997,88,180]]);
+  assert(isStockRukiaJ1GuardContact(hits[0].j1GuardContact));assert(isStockRukiaJ2GuardContact(hits[1].j2GuardContact));
+  assert(!isStockRukiaJ1GuardContact(hits[1].j2GuardContact)&&!isStockRukiaJ2GuardContact(hits[0].j1GuardContact));
 });
 test("walking from actual spawn advances through all three authentic active frames, D71 still whiffs",()=>{
   for(const [ticks,frame] of [[71,null],[72,153],[73,152],[75,151]]){
@@ -107,4 +110,25 @@ test("timed release: as authored, the delayed guard idle callback reopens a warm
     if(next)expected.push([next,1,"released",968.5]);
     assert.deepEqual(hs.map(h=>[h.sourceFrame,h.victimFrame,h.reason,h.hpAfter]),expected);
   }
+});
+
+import {enterStockRukiaJ2,stepStockRukiaJ2} from "../core/stock-rukia-j2.mjs";
+import {resolveStockRukiaJ2GuardContact,applyStockRukiaJ2GuardContact} from "../core/stock-rukia-j1-guard.mjs";
+test("second-strike independently contacts warm rear guard after genuine initial whiff",()=>{
+ const l=lab();for(let i=0;i<155;i++)l.go(i<69?{right:true}:i>69?J:{},{...G,right:true});
+ const hs=l.rows.filter(r=>r.contact);assert.equal(hs.length,1);
+ const c=hs[0].j2GuardContact;assert(isStockRukiaJ2GuardContact(c));
+ assert.deepEqual([c.sourceFrame,c.kind,c.reason,c.hpAfter,c.effect.symbolId,hs[0].p2.frame,hs[0].p2.energy],[180,"hit","rear",970,662,1033,100]);
+});
+test("second-strike true signed 6 cost, ordinary 15-hold or42-break, wrong signatures refuse",()=>{
+ let a=actor(1,157);let b=enterStockRukiaJ2(a,J);while(b.frame<180)b=stepStockRukiaJ2(b,{animation:true});
+ const base=createStockWalk("naruto",{x:b.x+18,y:570,facing:-1});
+ for(const [energy,kind,hp,hold] of [[6,"block",998.5,5],[5.999,"break",995.5,42]]){
+  let v=base;for(let i=0;i<4;i++)v=guard(v,G,{animation:true,hp:1000,energy,energyCooldown:24});
+  const c=resolveStockRukiaJ2GuardContact(b,v,{...yes,allowBreak:true});assert(isStockRukiaJ2GuardContact(c,v));
+  assert.deepEqual([c.kind,c.hpAfter,c.holdAnimation,c.energyAfter],[kind,hp,hold,0]);assert(!isStockRukiaJ1GuardContact(c));
+  assert.equal(resolveStockRukiaJ2GuardContact({...b},v,{...yes,allowBreak:true}),null);
+  assert.equal(apply(v,c),null);
+  assert(applyStockRukiaJ2GuardContact(v,c));assert.equal(applyStockRukiaJ2GuardContact(v,c),null);
+ }
 });
