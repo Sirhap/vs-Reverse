@@ -10,6 +10,7 @@ export const STOCK_JUMP_FRAMES = Object.freeze({
   idle: 1, windup: 54, launch: 59, midair: 64, fall: 69, land: 74, landIdleCallback: 79,
 });
 export const STOCK_JUMP_PROFILES = Object.freeze({
+  kenshin:Object.freeze({symbolId:618,speed:12,jumpPower:17,jumpCapacity:2,frames:Object.freeze({idle:1,windup:43,launch:48,midair:53,fall:58,land:63,landIdleCallback:68})}),
   ichigo_neixu:Object.freeze({symbolId:729,speed:9,jumpPower:15,jumpCapacity:2,frames:Object.freeze({idle:1,windup:48,launch:52,midair:58,fall:63,land:68,landIdleCallback:73})}),
   ichigo_xuhua:Object.freeze({symbolId:2310,speed:14,jumpPower:19,jumpCapacity:2,frames:Object.freeze({idle:1,windup:44,launch:49,midair:54,fall:60,land:66,landIdleCallback:70})}),
   ichigo_xuhua_half:Object.freeze({symbolId:1855,speed:12,jumpPower:16,jumpCapacity:2,frames:Object.freeze({idle:1,windup:42,launch:47,midair:52,fall:57,land:62,landIdleCallback:67})}),
