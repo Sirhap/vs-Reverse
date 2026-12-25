@@ -101,3 +101,6 @@ export function readSasukeFirstJHit(s,targetBody){const rect=stockSecondJInterse
 
 // Original F203 setSkill2 through F209; F210 endAct clears it.
 export const hasSasukeJ2UpJGrant=s=>active.has(s)&&s.actionLabel==="砍2"&&s.frame>=203&&s.frame<210;
+
+// Original J2 F203 also grants zhao1 through F209.
+export const hasSasukeJ2GroundUGrant=s=>active.has(s)&&s.actionLabel==="砍2"&&s.frame>=203&&s.frame<210;
