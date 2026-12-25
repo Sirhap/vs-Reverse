@@ -20,7 +20,7 @@ test("source J1 and J2 grant timing, alternate actions respect source priority",
  assert(!hasOtherNarutoChainGrant(a,{attack:true,down:true},null)); // no skill1 yet.
  let b=stepNarutoJChain(a,{entry:165,animation:false});
  for(let n=166;n<=178;n++)b=stepNarutoJChain(b,{animation:true});
- assert(hasOtherNarutoChainGrant(b,{attack:true},null)); // unsupported J4, not substitute J1.
+ assert.equal(narutoChainEntry(b,{attack:true},true),194);assert(!hasOtherNarutoChainGrant(b,{attack:true},194));
  assert(hasOtherNarutoChainGrant(b,{attack:true,down:true},null));
  assert(!hasOtherNarutoChainGrant({...b,qi:299},{super:true,down:true},null));
  assert(hasOtherNarutoChainGrant({...b,qi:300},{super:true,down:true},null));

@@ -1,7 +1,7 @@
 // Original base Naruto #737 as the player on the opposite-faction SINGLE route.
 // Reuse the already verified local movement, J1 and ground hurt callbacks; no
 // Ichigo actor, animation, collision marker or sound may stand in for Naruto.
-import {isOriginalNarutoJChain} from "./original-naruto-j-chain.mjs";
+import {isOriginalNarutoJChain,isOriginalNarutoJ4} from "./original-naruto-j-chain.mjs";
 import {narutoChainEntry,stepNarutoJChain,hasOtherNarutoChainGrant} from "./stock-arcade-naruto-j-chain.mjs";
 import {isOriginalNarutoGroundU} from "./original-naruto-ground-u.mjs";
 import {narutoUAction,spawnNarutoGroundShot} from "./stock-arcade-naruto-ground-u.mjs";
@@ -44,6 +44,7 @@ export function stepArcadeNarutoPlayer(a,mission,opponent,input,context){
  if(!source(a,mission)||!opponent||opponent.id!==mission.p2.fighter||!context?.stage)return null;
  const u=context.narutoGroundU,held=context.actionEnabled!==false,chain=context.narutoChain;
  const entry=narutoChainEntry(a,input,held);
+ if(entry===194&&!isOriginalNarutoJ4(context.narutoJ4))return f({boundary:"naruto-j4-source",actor:a});
  if(isOriginalNarutoJChain(chain)&&held&&(a.active==="attack"||a.active==="naruto-j-chain")&&hasOtherNarutoChainGrant(a,input,entry))return f({boundary:"naruto-j-chain-other-grant",actor:a});
  if(isOriginalNarutoJChain(chain)&&(entry||a.active==="naruto-j-chain")){
   const camera={zoom:context.camera.zoom,autoZoomMin:1,screenRect:context.camera.targetRect},fixed=resolveStagePosition(a,{stage:context.stage,camera});
@@ -52,7 +53,7 @@ export function stepArcadeNarutoPlayer(a,mission,opponent,input,context){
   const energy=context.animation?stepStockGuardEnergyAnimation({...before,actionState:entry?10:a.actionState}):before;
   const v=stepNarutoJChain(energy,{entry,animation:context.animation});
   if(v.pose==="idle"){const neutral=createLocalStockActor("naruto",v);return f({boundary:null,actor:seal({...v,...neutral,hp:v.hp,qi:v.qi,fzqi:v.fzqi,energy:v.energy,energyMax:v.energyMax,chainBody:null,chainHit:null,chainCue:null},mission)});}
-  const row=chain.frame(v.frame);if(!row)return f({boundary:"naruto-j-chain-frame",actor:a});
+  const row=(v.frame>=194?context.narutoJ4:chain)?.frame(v.frame);if(!row)return f({boundary:"naruto-j-chain-frame",actor:a});
   return f({boundary:null,actor:seal({...v,cachedBodyFrame:context.animation?v.frame:a.cachedBodyFrame,chainBody:row.body,chainHit:row.hit},mission)});
  }
  if(isOriginalNarutoGroundU(u)&&(a.active==="naruto-u"||held&&a.alive&&a.active==="move"&&a.actionState===0&&input.skill&&a.grounded&&!a.inAir&&["idle","walk"].includes(a.pose)&&!["attack","left","right","up","down","assist","jump","dash","super","guard"].some(k=>input[k]))){

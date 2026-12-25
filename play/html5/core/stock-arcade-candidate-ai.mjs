@@ -1,3 +1,4 @@
+import {isArcadeBleachJ4Fall} from "./stock-arcade-bleach-naruto-strike.mjs";
 import {isArcadeNarutoGroundShot} from "./stock-arcade-naruto-ground-u.mjs";
 import {source as bleachFourthSource} from "./original-arcade-bleach-fourth-ai-data.mjs";
 import {source as bleachFifthSource} from "./original-arcade-bleach-fifth-ai-data.mjs";
@@ -114,8 +115,8 @@ function targetBodyFrame(a,waterfall){
   return false;
 }
 function sampleNeutral({mission,level,cpu,target,moveFrame,otherTargets,defenseWasHeld,rng=Math.random},forest,roster=source,waterfall=false,bleach=false){
-  const role=roles.get(cpu?.id),bleachJump=bleach&&isArcadeNarutoPlayerJump(target,mission);
-  if(level!==1||!role||cpu.actorSymbol!==roster[cpu.id].actor||!base(cpu,waterfall)||!base(target,waterfall)&&!bleachJump||(bleach?!isArcadeNarutoPlayer(target,mission):target.id!=="ichigo"||target.actorSymbol!==642||!targetBodyFrame(target,waterfall))||typeof target.isAllowBeHit!=="boolean"||(!forest&&cpu.isTouchBottom!==true&&cpu.pose!=="ground-u-fly")||(!waterfall&&!bleachJump&&cpu.y!==target.y&&!(cpu.pose==="ground-u-fly"&&Math.abs(cpu.y-target.y)<=12))||
+  const role=roles.get(cpu?.id),bleachJump=bleach&&isArcadeNarutoPlayerJump(target,mission),bleachFall=bleach&&isArcadeBleachJ4Fall(cpu,mission);
+  if(level!==1||!role||cpu.actorSymbol!==roster[cpu.id].actor||!base(cpu,waterfall)&&!bleachFall||!base(target,waterfall)&&!bleachJump||(bleach?!isArcadeNarutoPlayer(target,mission):target.id!=="ichigo"||target.actorSymbol!==642||!targetBodyFrame(target,waterfall))||typeof target.isAllowBeHit!=="boolean"||(!forest&&!bleachFall&&cpu.isTouchBottom!==true&&cpu.pose!=="ground-u-fly")||(!waterfall&&!bleachFall&&!bleachJump&&cpu.y!==target.y&&!(cpu.pose==="ground-u-fly"&&Math.abs(cpu.y-target.y)<=12))||
      !(Number.isFinite(cpu.qi)&&cpu.qi>=0&&cpu.qi<=300&&Number.isFinite(cpu.energy)&&cpu.energy>=0)||
      !Number.isInteger(moveFrame)||moveFrame<0||moveFrame>60||!(otherTargets===0||Array.isArray(otherTargets)&&otherTargets.every(s=>bleach?isArcadeNarutoGroundShot(s):isStockGroundProjectile(s)&&s.profile===STOCK_ICHIGO_GROUND_U.projectile&&s.owner==="p1"))||typeof defenseWasHeld!=="boolean"||typeof rng!=="function")return null;
   const [walkLast,jStart,jFollow,jEnd,jIdle,extraSkills,extraSupers]=bands[cpu.id];
@@ -123,7 +124,7 @@ function sampleNeutral({mission,level,cpu,target,moveFrame,otherTargets,defenseW
   const cid=["hurt","ground-u-fly"].includes(cpu.pose)?cpu.retainedGrant:cpu.pose;
   const free=cid==="idle"||cid==="walk",j1=cid==="j1",dashRole=cid==="dash",at=cpu.frame;
   const recoveryRole=cpu.id==="naruto_xianren"&&cid==="recover"&&([45,46].includes(at)&&cpu.actionState===0||cpu.pose==="hurt"&&[45,46].includes(cpu.retainedGrantFrame)&&cpu.actionState===21);
-  const jumpRole=waterfall&&waterfallJump(cpu),jumpState=jumpRole?cpu.jumpTrack.jumpState:null;
+  const jumpRole=bleachFall||waterfall&&waterfallJump(cpu),jumpState=bleachFall?cpu.j4Jump:jumpRole?cpu.jumpTrack.jumpState:null;
   const airGrant=jumpRole&&["fall","rise","midair","descent"].includes(jumpState.phase)&&jumpState.jumpDelay===0;
   const landingGrant=jumpRole&&jumpState.phase==="landing"&&jumpState.landingAttackGranted;
   const guardRole=(cid==="guard"||cid==="guard-recovery")&&!!ARCADE_ENEMY_GUARD_PROFILES[cpu.id]&&cpu.guardProfile===ARCADE_ENEMY_GUARD_PROFILES[cpu.id]&&
@@ -145,7 +146,7 @@ function sampleNeutral({mission,level,cpu,target,moveFrame,otherTargets,defenseW
   const attackRoll=(free||follow||airGrant||landingGrant)&&target.isAllowBeHit&&sample("attack",targU?0:targGuard?.5:cont&&!targJ?1:.5);
   const attack=attackRoll&&(free||follow||landingGrant)&&(cont||inRange.attack);
   const airAttack=attackRoll&&airGrant&&cpu.y<target.y&&inRange.attackAIR,grants=new Set();
-  const available=airGrant?["skillAIR"]:free?(cid==="walk"?moving:stationary):guardRole?["skill1","zhao2"]:follow?extraSkills:[];
+  const available=airGrant?(role.skillAIR?["skillAIR"]:[]):free?(cid==="walk"?moving:stationary):guardRole?["skill1","zhao2"]:follow?extraSkills:[];
   for(const k of available)if(sample(k,targJ||targU?0:targGuard?(role[k].breaks&&!cont?.1:0):role[k].breaks?(cont?.1:0):(cont?0:.1))&&target.isAllowBeHit&&inRange[k])grants.add(k);
   const supers=airGrant?role.bishaAIR?["bishaAIR"]:[]:dashRole&&!["temari","sasuke_xz"].includes(cpu.id)&&index>=dashLaunch&&index<dashBrake?["bisha","bishaUp","bishaSuper"]:free?["bisha","bishaUp",...(cid==="idle"?["bishaSuper"]:[])]:guardRole?["bishaSuper"]:follow?extraSupers:[];
   for(const k of supers)if(role[k]&&cpu.qi>=(k==="bishaSuper"?300:100)){
