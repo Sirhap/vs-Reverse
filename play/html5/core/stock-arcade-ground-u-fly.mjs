@@ -2,6 +2,9 @@
 // fighter's original authored F2 recovery callbacks. No Naruto substitute.
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
 const defs=Object.freeze({
+ uryuu:{beaten:985,fly:998,land:1003,bounce:1013,down:1022,getUp:1031,idle:1036,children:1},
+ chad:{beaten:859,fly:872,land:877,bounce:887,down:896,getUp:905,idle:914,children:10},
+ ichigo_zero:{beaten:604,fly:617,land:622,bounce:632,down:641,getUp:650,idle:658,children:1},
  temari:{beaten:978,fly:991,land:996,bounce:1006,down:1015,getUp:1024,idle:1029,children:10},
  killerbee:{beaten:1018,fly:1031,land:1036,bounce:1046,down:1055,getUp:1064,idle:1068,children:6,getUpChildren:6},
  gaara:{beaten:1005,fly:1018,land:1025,bounce:1034,down:1041,getUp:1049,idle:1055,children:1},
@@ -68,4 +71,14 @@ export function staysOnArcadeFlyFloor(a,v){
  const floor=a.flyFloor;
  return !!floor&&(v.platformContact===floor||v.inAir&&v.platformContact===null)&&
    v.x>floor.xFrom&&v.x<floor.xTo&&v.y<=floor.y+5;
+}
+
+// Different original HitVO, same FighterMC hurtFly world. The caller admits
+// the live #737 kj1 marker and owns damage/attacker/victim Qi accounting.
+export function startArcadeNarutoDownJFly(v,h){
+ const p=defs[v.id];if(!["uryuu","chad","ichigo_zero"].includes(v.id)||h?.hitVO?.id!=="kj1"||h.hitVO.power!==100||h.hitVO.hitType!==5||h.hitVO.hurtType!==1||h.hitVO.hity!==-1||
+    !v.alive||v.inAir||v.isTouchSide||v.hp<=100||![8,-8].includes(h.pushX))return null;
+ return {...v,hp:v.hp-100,facing:-Math.sign(h.pushX),pose:"down-j-fly",active:"down-j-fly",actionState:22,actionLabel:"被打",frame:p.beaten,child:0,
+  flyPhase:"beaten",flyLeft:15,downLeft:0,flyAge:0,frameCallbacks:0,cachedBodyFrame:null,hitGap:4,isAllowBeHit:false,canBeHit:false,yMin:v.y,
+  vecX:h.pushX,vecY:-7,vec2X:0,vec2Y:0,dampingX:0,dampingY:.5,damping2X:0,damping2Y:0,gravity:4,isApplyG:true,candidateJ:null};
 }

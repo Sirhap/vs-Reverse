@@ -40,3 +40,18 @@ export async function loadOriginalNarutoDownJ({signal}={}){
   });owns.add(pack);return pack;
  }catch{image?.close();return null;}
 }
+
+// Reuse exact former common/original projectile impact and normal dash
+// effect. No new synthetic impact or audio.
+import {loadOriginalType5Impact} from "./original-garra-effects.mjs";
+import {loadOriginalGarraHitAudio,isVerifiedOriginalGarraHitAudio,getOriginalGarraHitAudioBuffer} from "./original-garra-hit-audio.mjs";
+import {loadOriginalStockGroundDashFx,isVerifiedStockGroundDashFx} from "./stock-ground-dash-fx.mjs";
+const combatOwned=new WeakSet();
+export const isOriginalNarutoDownJCombat=p=>combatOwned.has(p);
+export async function loadOriginalNarutoDownJCombat({signal}={}){
+ if(signal?.aborted)return null;
+ const [action,impact,hit,dash]=await Promise.all([loadOriginalNarutoDownJ({signal}),loadOriginalType5Impact({signal}),loadOriginalGarraHitAudio(),loadOriginalStockGroundDashFx()]);
+ const close=()=>{action?.dispose();impact?.dispose();hit?.dispose?.();dash?.dispose();};
+ if(signal?.aborted||!isOriginalNarutoDownJ(action)||!impact||!isVerifiedOriginalGarraHitAudio(hit)||!isVerifiedStockGroundDashFx(dash)){close();return null;}
+ const p=Object.freeze({action,impact,dash,audio:getOriginalGarraHitAudioBuffer(hit),dispose(){if(combatOwned.delete(p))close();}});combatOwned.add(p);return p;
+}

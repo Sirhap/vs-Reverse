@@ -6,10 +6,10 @@ import {createRequire} from "node:module";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL),b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
  const p=await b.newPage({serviceWorkers:"block"}),rival=process.env.BVN_BLEACH_RIVAL??"uryuu",bad=process.env.BVN_BLEACH_BAD??"";
- if(bad)await p.route("**/assets/"+({floor:"stock-normal-floor-audio/normal-floor.wav",j4:"naruto-j4/move.png",heavy:"stock-heavy-hit-effects/heavy-hit.png",chain:"naruto-j-chain/move.png",u:"naruto-ground-u/move.png",player:"walk/naruto.png",magic:"stock-light-magic-guard/magic.png",break:"garra-hit-audio/garra-type5-hit.wav",jumpfx:"stock-jump-ground-effects/jump.png",rival:"stock-"+rival.replace("_","-")+"-motion/manifest.json",assist:"stock-orihime-assist/manifest.json",map:"jianchang/stage.json",bgm:"fight-bgm/bleach.mp3"}[bad]),r=>r.abort());
+ if(bad)await p.route("**/assets/"+({down:"naruto-down-j/move.png",downimpact:"garra-hit-audio/garra-type5-hit.wav",floor:"stock-normal-floor-audio/normal-floor.wav",j4:"naruto-j4/move.png",heavy:"stock-heavy-hit-effects/heavy-hit.png",chain:"naruto-j-chain/move.png",u:"naruto-ground-u/move.png",player:"walk/naruto.png",magic:"stock-light-magic-guard/magic.png",break:"garra-hit-audio/garra-type5-hit.wav",jumpfx:"stock-jump-ground-effects/jump.png",rival:"stock-"+rival.replace("_","-")+"-motion/manifest.json",assist:"stock-orihime-assist/manifest.json",map:"jianchang/stage.json",bgm:"fight-bgm/bleach.mp3"}[bad]),r=>r.abort());
  await p.goto(new URL("core/stock-loading-fighter-executor.mjs",url).href);
  await p.evaluate("globalThis.trialArcadeBleachOrihimeHeal="+trialArcadeBleachOrihimeHeal.toString());await p.exposeFunction("tapOrihimeOriginal",()=>p.locator("#orihime-proof").click({position:{x:5,y:5}}));
- const out=await p.evaluate(async({rival,bad,hitTrial,healTrial,groundTrial,jumpTrial,airHitTrial,uFatalTrial,jChainTrial,j4Trial})=>{
+ const out=await p.evaluate(async({rival,bad,hitTrial,healTrial,groundTrial,jumpTrial,airHitTrial,uFatalTrial,jChainTrial,j4Trial,downTrial})=>{
   const load=n=>import("./"+n+".mjs"),[m,l,cat,ex,fighter,kon,enemy,map,bgm,entry]=await Promise.all(["stock-arcade-mission","stock-initial-loading-state","original-loading-catalog","stock-loading-fighter-executor","original-mode21-fighter-resources","original-mode21-kon-resources","original-arcade-orihime-resources","original-mode40-jianchang-resources","original-stock-fight-bgm","original-arcade-second-stage"].map(load));
   const catalog=await m.loadOriginalArcadeMission(),mission=m.createStockSingleArcade(catalog,{comicType:1,p1:"naruto",assist:"kon",aiLevel:healTrial?6:1},()=>({uryuu:.1,chad:.5,ichigo_zero:.9}[rival]));
   const model=await cat.loadOriginalLoadingCatalog(),ok=(v,msg)=>{if(!v)throw Error(msg);};
@@ -34,6 +34,32 @@ try{
    grant=runtime.takeReady(state);ok(grant&&grant.mission===mission&&grant.map.scene==="jianchang"&&grant.enemyOrihime&&enemy.isOriginalArcadeOrihime(grant.enemyOrihime)&&!grant.enemySai,"exact original six ready");
    ok(ex.ownsStockBattleLoadingReceipts(grant,state.completedReceipts)&&!ex.ownsStockBattleLoadingReceipts({...grant},state.completedReceipts)&&!runtime.takeReady(state),"one ready owner");
    const report={selected:mission.p2.fighter,receipts:state.completedReceipts.map(x=>[x.id,x.scope]),tracks:grant.bgm.map(x=>[x.id,x.url,x.rate,x.frames]),map:[grant.map.stage.p1pos,grant.map.stage.p2pos,grant.map.stage.floors.length],rate:[mission.attackRate,mission.hpRate]};
+   if(downTrial){
+    const [player,strike,cam,rects]=await Promise.all(["stock-arcade-naruto-player","stock-arcade-bleach-naruto-strike","game-camera","stock-second-j"].map(load));
+    const stage=grant.map.stage,pack=grant.p1.narutoDownJ.action,results=[];
+    for(const facing of [1,-1]){
+     const lane=strike.createArcadeBleachNarutoStrike({resources:grant,receipts:state.completedReceipts}),pos={slot:"p1",x:1000,y:stage.playerBottom,facing};
+     let a=player.beginArcadeNarutoPlayer(mission,pos,500),far=lane.beginTarget({x:1000+200*facing,y:pos.y,facing:-facing,hp:500});
+     const camera=cam.stepBattleCamera(cam.createBattleCamera({stageWidth:stage.stageWidth,stageHeight:stage.stageHeight,mapBottom:stage.bottom,playerBottom:stage.playerBottom}),a,far);
+     const step=(actor,b,input,animation)=>player.stepArcadeNarutoPlayer(actor,mission,b,input,{animation,stage,camera,tick:10,mode:20,actionEnabled:true,narutoDownJ:pack,downJTargetBody:lane.body(b)});
+     for(let t=1;t<100;t++){const r=step(a,far,t===1?{down:true,attack:true}:{},t%2===0);ok(r&&!r.boundary,"actual S+J entry");a=r.actor;if(a.frame===234)break;}
+     ok(a.frame===234&&a.downJSteel&&a.downJChecker&&a.downJShadow&&Math.abs(a.vecX*facing-9.6)<1e-8&&a.qi===10&&!player.readArcadeNarutoPlayerJ(a,mission),"checker not hurt marker");
+     const moved={...a,x:a.x+a.vecX*.5},checker=rects.stockSecondJWorldRect(pack.frame(234).checker,moved),body=lane.body(far),edge=facing===1?checker.right-(body.left-far.x):checker.left-(body.right-far.x);
+     const target=x=>lane.beginTarget({x,y:pos.y,facing:-facing,hp:500});
+     const absent=step(a,target(edge+.001*facing),{},false),touch=step(a,target(edge),{},false),found=step(a,target(edge-.001*facing),{},false);
+     ok(!absent.actor.downJTrigger&&!touch.actor.downJTrigger&&found.actor.downJTrigger&&found.actor.frame===252&&found.actor.vecX===0&&!found.actor.downJShadow,"exact world checker edge and transition");
+     const r=step(found.actor,target(edge-.001*facing),{},true);ok(r.actor.frame===253&&!r.actor.downJSteel,"actual F253 retract steel");
+     const hit=player.readArcadeNarutoPlayerJ(r.actor,mission),e=facing===1?hit.rect.right-(body.left-far.x):hit.rect.left-(body.right-far.x);
+     const options={animation:true,opposingPair:true},v=target(e-.001*facing);
+     ok(!lane.sample(r.actor,target(e+.001*facing),options)&&!lane.sample(r.actor,target(e),options),"exact damage edge");
+     const h=lane.sample(r.actor,v,options);ok(h&&h.power===100&&h.hitVO.id==="kj1"&&Math.abs(h.hitRect.width-.001)<1e-6&&!lane.sample({...r.actor},v,options),"actual damage interior");
+     let victim=lane.beginHurt(h,v),phases=new Set(),frames=new Set(),floor=[];ok(victim.vecY===-7&&victim.vecX===8*facing&&victim.hp===400,"source type5 launch");
+     for(let i=1;i<280;i++){victim=lane.advance(victim,r.actor,{action:"idle",left:false,right:false},{animation:i%2===0,camera,actionEnabled:false,tick:i});ok(victim,"source fly step");phases.add(victim.flyPhase);frames.add(victim.frame);for(const e of victim.downJFloorEvents??[])floor.push(e.symbol);if(victim.pose==="idle")break;}
+     ok(victim.pose==="idle"&&victim.hp===400&&victim.y===stage.playerBottom&&floor.join(",")==="543,261","complete authentic fly, down and get-up");
+     results.push({facing,checker:[checker.left,checker.right],damage:h.power,phases:[...phases],frames:[...frames],floor});
+    }
+    report.downJ=results;
+   }
    if(jChainTrial||j4Trial){
     const [player,strike,cam,ai,j4Death,seriesApi]=await Promise.all(["stock-arcade-naruto-player","stock-arcade-bleach-naruto-strike","game-camera","stock-arcade-candidate-ai","stock-arcade-naruto-j4-death","stock-series-result"].map(load));
     const stage=grant.map.stage,lane=strike.createArcadeBleachNarutoStrike({resources:grant,receipts:state.completedReceipts}),chain=grant.p1.narutoChain,results=[];
@@ -190,8 +216,8 @@ try{
    }
    grant.dispose();ok(!ex.ownsStockBattleLoadingReceipts(grant,state.completedReceipts)&&!enemy.isOriginalArcadeOrihime(grant.enemyOrihime),"release all six");return report;
   }finally{clearTimeout(timeout);runtime.dispose();grant?.dispose();}
- },{rival,bad,hitTrial:process.env.BVN_BLEACH_HITS==="1"||process.env.BVN_BLEACH_HEAL==="1",healTrial:process.env.BVN_BLEACH_HEAL==="1",groundTrial:process.env.BVN_BLEACH_GROUND??"",jumpTrial:process.env.BVN_BLEACH_JUMP_BODY==="1",airHitTrial:process.env.BVN_BLEACH_AIR_HIT==="1",uFatalTrial:process.env.BVN_BLEACH_U_FATAL==="1",jChainTrial:process.env.BVN_BLEACH_J_CHAIN==="1",j4Trial:process.env.BVN_BLEACH_J4==="1"});
- if(bad){assert.equal(out.selected,rival);assert.equal(out.completed,{floor:0,j4:0,heavy:0,chain:0,u:0,player:0,magic:0,break:0,jumpfx:0,rival:1,assist:3,map:4,bgm:5}[bad]);}
+ },{rival,bad,hitTrial:process.env.BVN_BLEACH_HITS==="1"||process.env.BVN_BLEACH_HEAL==="1",healTrial:process.env.BVN_BLEACH_HEAL==="1",groundTrial:process.env.BVN_BLEACH_GROUND??"",jumpTrial:process.env.BVN_BLEACH_JUMP_BODY==="1",airHitTrial:process.env.BVN_BLEACH_AIR_HIT==="1",uFatalTrial:process.env.BVN_BLEACH_U_FATAL==="1",jChainTrial:process.env.BVN_BLEACH_J_CHAIN==="1",j4Trial:process.env.BVN_BLEACH_J4==="1",downTrial:process.env.BVN_BLEACH_DOWN_J==="1"});
+ if(bad){assert.equal(out.selected,rival);assert.equal(out.completed,{down:0,downimpact:0,floor:0,j4:0,heavy:0,chain:0,u:0,player:0,magic:0,break:0,jumpfx:0,rival:1,assist:3,map:4,bgm:5}[bad]);}
  else{assert.equal(out.selected,rival);assert.deepEqual(out.receipts.map(r=>r[0]),["naruto",rival,"kon","orihime","jianchang",null]);assert.deepEqual(out.tracks.map(r=>r.slice(0,3)),[["naruto","assets/bgm/minren.mp3",1],[rival,rival==="ichigo_zero"?"assets/bgm/ichigo.mp3":"assets/bgm/bleach.mp3",rival==="ichigo_zero"?1:.7],["map","assets/bgm/wind.mp3",1]]);assert(out.tracks.every(r=>r[3]>0));assert.equal(out.map[2],0);assert.deepEqual(out.rate,[1,1]);}
  console.log(JSON.stringify(out));
 }finally{await b.close();}
