@@ -19,7 +19,7 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
   let transfer=loading?.transfer.createStockSelectionLoadingTransfer(mode)??null;
   let mapBeforeConfirm=null,transferBeforeConfirm=null,mapLoadFailed=false;
   let loadingState=null, loadingFrame=1, transferRows=[], transferSignature="";
-  let executor=null, resourceBoundary=null,arcadeResources=null,teamPlan=null;
+  let executor=null, resourceBoundary=null,arcadeResources=null,teamPlan=null,teamLoading=null,teamLoadingFrame=1,teamLoadingPhase=null;
   let rematchTransfer=null,rematchRows=[],rematchKey="",rematchReceipts=null;
   let trainingTransfer=null,trainingResources=null,trainingReceipts=null;
   const currentAssist=()=>stage==="assist"?assist:null;
@@ -110,6 +110,15 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
   function paintBoard() {
     const extra=currentAssist();
     const elapsed=performance.now()-board.entered;
+    if(teamLoading){
+      const snapshot=teamLoading.snapshot();
+      paint=team.draw(snapshot,teamLoadingFrame);
+      canvas.dataset.selectorPhase=snapshot.phase;
+      canvas.dataset.selectorStage="team-loading";
+      canvas.dataset.selectorInputReady="false";
+      syncMapConfirmButton();
+      return;
+    }
     paint=stage==="loading"?loadPaint(loadingState):stage==="map"?map.draw(ctx,{selectionChrome:chrome,chrome:map.chrome,contents:map.contents,snapshot:board,elapsed}):
       (extra?.draw??drawStockCharacterSelect)(ctx,{chrome,contents:extra?.contents??contents,snapshot:board,elapsed});
     if(transfer?.overlay.attached)loading.paintTransition(transfer.overlay);
@@ -128,6 +137,13 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
     transferSignature="";input.reset();
   }
   function apply(now,animation=false,pointer) {
+    if(teamLoading){
+      if(animation)teamLoadingFrame=teamLoadingFrame%30+1;
+      teamLoading.tick(now);
+      const snapshot=teamLoading.snapshot();
+      if(snapshot.phase!==teamLoadingPhase){teamLoadingPhase=snapshot.phase;team.onLoading?.(snapshot);}
+      return;
+    }
     if(teamPlan)return;
     if(stage==="loading"&&trainingTransfer&&animation){
       const next=training.script.advanceStockTrainingBattleTransfer(trainingTransfer,{uiAnimation:true});
@@ -232,7 +248,13 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
       const cue=stage==="map"&&mode===12&&team&&board.events.find(e=>e.type==="map-confirm");
       if(cue){
         teamPlan=team.plan(cue);
-        if(teamPlan)team.onPlan(teamPlan);
+        if(teamPlan){
+          team.onPlan(teamPlan);
+          if(team.startLoading){
+            teamLoading=team.startLoading(teamPlan,{now,audio});
+            canvas.setAttribute("aria-label","BVN 3.3 原版小队加载画面");
+          }
+        }
         else{board=previous;team.onRejected?.();}
       }
       const confirm=stage==="map"&&transfer&&board.events.find(e=>e.type==="map-confirm");
@@ -309,9 +331,9 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
   canvas.setAttribute("aria-label",mode===12?"BVN 3.3 小队对电脑选队":mode===20?"BVN 3.3 闯关选人":"BVN 3.3 原版双人选人");
   delete canvas.dataset.originalMap;
   const generation=publishStockEvidenceGeneration(window,"bvnCharacterSelectEvidence",()=>Object.freeze({
-    ...([12,40].includes(mode)?{generation}:{}),verified:true,mode,stage,phase:loadingState?.phase??board.phase,inputReady:inputReady(),
+    ...([12,40].includes(mode)?{generation}:{}),verified:true,mode,stage:teamLoading?"team-loading":stage,phase:teamLoading?.snapshot().phase??loadingState?.phase??board.phase,inputReady:inputReady(),
     ...(stage==="map"||stage==="loading"?{mapId:loadingState?.mapId??board.mapId,mapIndex:board.index,selectedMap:board.selected,
-      fighters:fighterChoices,assists:assistChoices,...(stage==="map"?{mapPaint:paint,...(teamPlan?{teamPlan}:{})}:{loading:Object.freeze({
+      fighters:fighterChoices,assists:assistChoices,...(stage==="map"?{mapPaint:paint,...(teamPlan?{teamPlan,...(teamLoading?{teamLoading:teamLoading.snapshot()}:{})}:{})}:{loading:Object.freeze({
         verified:paint?.verified===true,mode:loadingState.mode,phase:loadingState.phase,jobsDispatched:executor?.snapshot().dispatched??0,completed:loadingState.completed,
         total:loadingState.total,activeJob:loadingState.activeJob,message:loadingState.message,paint,boundary:resourceBoundary,
         panelY:loadingState.panelY,panelProgress:loadingState.panelProgress,
@@ -333,5 +355,5 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
   audio.start();
   document.addEventListener("visibilitychange",visibility,{signal});
   visibility();
-  return Object.freeze({dispose(){listeners.abort();input.teardown();loop.pause();executor?.dispose();arcadeResources?.dispose();trainingResources?.dispose();audio.destroy();loading?.audio.destroy();}});
+  return Object.freeze({dispose(){listeners.abort();input.teardown();loop.pause();executor?.dispose();arcadeResources?.dispose();trainingResources?.dispose();teamLoading?.dispose();audio.destroy();loading?.audio.destroy();}});
 }

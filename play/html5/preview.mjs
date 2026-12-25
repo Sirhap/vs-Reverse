@@ -922,7 +922,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
       return;
     }
     let sharedMatchReady;
-    let selector,chrome,contents,mapSkins,maps,assistants,assist,map,selectionAudio,teamCatalog,teamSelection;
+    let selector,chrome,contents,mapSkins,maps,assistants,assist,map,selectionAudio,teamCatalog,teamSelection,teamLoader,teamBoundary;
     let loading,training,preparedReturnAudio,preparedCpu,board,confirmedCpu=false,pendingCpu=null,pendingArcade=null,cpuAudioContext=null;
     function cancelCpuEntry(){
       pendingCpu=null;confirmedCpu=false;
@@ -981,7 +981,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
       returnLogo(){board?.dispose();dispose();void preview({returningToLogo:true}).catch(notReady);},
     }):null;
     const dispose=()=>{sceneLifecycle.abort();arcade?.dispose();localLane?.dispose();cancelCpuEntry();cancelArcadeEntry();preparedReturnAudio?.destroy();preparedCpu?.dispose();selectionAudio?.destroy();
-      training?.dispose();loading?.dispose();for(const p of [pack,chrome,contents,mapSkins,maps,assistants,cold])p?.dispose?.();};
+      training?.dispose();loading?.dispose();teamBoundary?.dispose();for(const p of [pack,chrome,contents,mapSkins,maps,assistants,cold])p?.dispose?.();};
     async function prepareSelection(){
       const [selectChrome,selectorApi,assistMedia,assistState,selectPaint,mapChrome,mapMedia,mapState,mapPaint]=await Promise.all([
         import("./core/original-character-select.mjs"),import("./core/local-character-select-preview.mjs"),
@@ -1004,14 +1004,17 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
       map={chrome:mapSkins,contents:maps,create:mapState.createStockMapSelect,update:mapState.updateStockMapSelect,
         draw:mapPaint.drawStockMapSelection,hitTest:mapPaint.hitTestStockMapSelection};
       selectionAudio=audioFactory.createStockCharacterSelectAudio(contents.audio);
-      if(homeGuard){
-        try{
-          const catalog=await import("./core/original-loading-catalog.mjs");
-          teamSelection=await import("./core/stock-team-selection.mjs");
-          teamCatalog=await catalog.loadOriginalLoadingCatalog();
-        }catch{}
-      }
+      if(homeGuard)void prepareTeam().catch(()=>{});
       return true;
+    }
+    async function prepareTeam(){
+      const [catalog,loader,teamApi]=await Promise.all([import("./core/original-loading-catalog.mjs"),
+        import("./core/original-training-loading-boundary.mjs"),import("./core/stock-team-loading.mjs")]);
+      const [model,boundary]=await Promise.all([catalog.loadOriginalLoadingCatalog(),loader.loadOriginalTrainingLoadingBoundary(ctx,{admitVillage:true})]);
+      if(sceneLifecycle.signal.aborted){boundary?.dispose();return;}
+      teamSelection=await import("./core/stock-team-selection.mjs");
+      if(sceneLifecycle.signal.aborted){boundary?.dispose();return;}
+      teamLoader=teamApi;teamCatalog=model;teamBoundary=boundary;
     }
     async function preparePractice(){
       if(mode!=="training-title"){
@@ -1205,7 +1208,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
       },
       unlockMode(requestedMode){
         if(!defaultEntry)return;
-        if(requestedMode===12){void selectionAudio?.unlock();return;}
+        if(requestedMode===12){void selectionAudio?.unlock();void teamBoundary?.audio.unlock();return;}
         if(requestedMode===20){void arcade?.prepare().then(resumeArcadeEntry);void selectionAudio?.unlock();return;}
         if(requestedMode===21){localLane?.confirm();return;}
         if(requestedMode===22){
@@ -1238,13 +1241,24 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
       openCpu({requestedMode,onBuiltBeforeAudio}){
         if(board)return false;
         if(requestedMode===12){
-          if(!teamCatalog||!selectionAudio||!assist||!map)return false;
+          if(!teamCatalog||!teamBoundary||!selectionAudio||!assist||!map)return false;
           const prefs=homePrefs?.read();
-          if(prefs){selectionAudio.setMusicGain(prefs.bgmVolume);selectionAudio.setSfxGain(prefs.soundVolume);}
+          if(prefs){selectionAudio.setMusicGain(prefs.bgmVolume);selectionAudio.setSfxGain(prefs.soundVolume);teamBoundary.audio.setMusicGain(prefs.bgmVolume);}
           board=selector.startStockCharacterSelect({canvas,ctx,chrome,contents,assist,map,audio:selectionAudio,mode:12,
-            enableStockRandom:true,mapConfirmLabel:"确认队伍",onBuiltBeforeAudio,onTrustedSelect:()=>{void selectionAudio.unlock();},
+            enableStockRandom:true,mapConfirmLabel:"确认队伍",onBuiltBeforeAudio,onTrustedSelect:()=>{void selectionAudio.unlock();void teamBoundary.audio.unlock();},
             team:{plan:cue=>teamSelection.createStockTeamSelectionPlan(cue,teamCatalog,assistants),
-              onPlan(){showCpuNotice("双方三名成员、各一名援助及地图已确认。小队资源加载、先发排序与换人战斗尚未接入。");},
+              onPlan(){showCpuNotice("双方三名成员、各一名援助及地图已确认。正在验证小队资源。");},
+              startLoading(plan,{now,audio}){
+                teamBoundary.audio.handoffFrom(audio);
+                audio.destroy({preserveCues:true});
+                return teamLoader.createStockTeamLoading(plan,{now,loadMap:teamBoundary.resources.loadMap});
+              },
+              draw(state,sourceFrame){return teamBoundary.draw(ctx,{selectionChrome:chrome,contents,assistContents:assistants,
+                chrome:teamBoundary.chrome,panels:teamBoundary.panels,motion:teamBoundary.motion,state,sourceFrame,showStatus:true,elapsed:performance.now()-state.entered});},
+              onLoading(state){
+                if(state.phase==="awaiting-team-order")showCpuNotice("小队资源已验证，先发排序与换人战斗尚未接入。");
+                if(state.phase==="failed")showCpuNotice("小队资源加载失败："+state.error.job.label+"。未进入对战。");
+              },
               onRejected(){showCpuNotice("小队配置未通过原始名单校验，请重新确认。");},
               returnToTitle(){board?.dispose();dispose();void preview({returningToTitle:true}).catch(notReady);}}});
           delete status.dataset.cpuNotice;status.hidden=true;

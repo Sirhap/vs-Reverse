@@ -17,9 +17,13 @@ export function drawStockLoadingEntrance(ctx,{selectionChrome,contents,assistCon
   const {bar,background,selectGroup}=layout;
   const {order}=panels.manifest.layout;
   const panelY=state.panelY??selectGroup.y;
-  const positions=order.map(row=>{
+  // SelectIndexUIGroup uses 100 px spacing per original team member.
+  // Numbered ordering and arrows are not yet admitted in Mode12.
+  const rows=state.mode===12?order.flatMap(row=>row.role==="fighter"?
+    state.fighters[row.seat-1].map((id,index)=>({...row,index,y:row.y+100*index})):[row]):order;
+  const positions=rows.map(row=>{
     const source=row.role==="fighter"?contents:assistContents;
-    const id=(row.role==="fighter"?state.fighters:state.assists)[row.seat-1];
+    const id=row.role==="fighter"&&state.mode===12?state.fighters[row.seat-1][row.index]:(row.role==="fighter"?state.fighters:state.assists)[row.seat-1];
     const slot=source.grid.slots.find(entry=>entry.id===id&&!entry.random&&entry.panel);
     return {...row,source,slot,id,x:selectGroup.x+row.x,y:panelY+row.y};
   });

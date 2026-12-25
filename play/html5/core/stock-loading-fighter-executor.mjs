@@ -190,6 +190,12 @@ function validateGarraPacks(packs){
       readOriginalKonEffectFrame(common,"flash",0)?.cell);
 }
 
+// Team loading owns six resource records instead of the two-player executor's
+// fixed seat slots. Share the exact existing cryptographic/source checks only.
+export const verifyStockTeamFighterMedia=(id,packs)=>validateFighterPacks(id,packs);
+export const verifyStockTeamAssistMedia=(id,packs)=>id==="kon"?validateKonPacks(packs):id==="garra"&&validateGarraPacks(packs);
+export const verifyStockTeamMapMedia=(id,packs)=>mapVerified(packs)&&packs.scene===id;
+
 function sameTrack(a,b){
   return a?.id===b.id&&a.url===b.url&&a.rate===b.rate;
 }
