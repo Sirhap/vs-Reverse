@@ -43,16 +43,18 @@ try{
     const fourth=paint();
     for(let t=4;t<=19;t++) if(!advance(t,t-2,overload,full))throw new Error("consecutive sample");
     const last=paint();
-    const skip=advance(21,18,full,full);
+    const overshoot=advance(20,18,samples(101.9,0,100),full);
+    const invalid=advance(21,19,samples(102,0,100),full);
+    const skip=advance(22,19,full,full);
     const fake=s.createStockBattleGauges({...base},companion,o);
     companion.dispose();base.dispose();
     return {firstToSecond:delta(first,second,20,520,70,62),qi:delta(second,last,80,540,200,42),
       energy:delta(third,fourth,190,45,190,25),ready:delta(fourth,last,705,525,60,30),
-      rightUnchanged:delta(first,second,700,520,75,65),skip,fake,
+      rightUnchanged:delta(first,second,700,520,75,65),overshoot,invalid,skip,fake,
       disposed:!c.isVerifiedOriginalBattleGaugeCompanion(companion)&&!g.drawQi(ctx)&&!g.drawEnergy(ctx)};
   },cols);
   assert(r.firstToSecond>300&&r.qi>500&&r.energy>100&&r.ready>20);
-  assert.equal(r.rightUnchanged,0);
+  assert.equal(r.rightUnchanged,0);assert(r.overshoot);assert.equal(r.invalid,false);
   assert(!r.skip&&!r.fake&&r.disposed);
   await p.route("**/battle-gauge-companion/assist-face-garra.png",async route=>{
     const response=await route.fetch(), body=await response.body();

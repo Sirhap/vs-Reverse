@@ -43,7 +43,8 @@ export function createStockBattleGauges(base,companion,{assists,comicTypes}={}){
         !Number.isInteger(animation)||animation<0||animation<lastAnimation||(last>=0&&animation>lastAnimation+1)||
         !Array.isArray(seats)||seats.length!==2||!seats.every(s=>
           s&&[s.energy,s.energyMax,s.qi,s.fzqi].every(Number.isFinite)&&s.energy>=0&&
-          s.energyMax>0&&s.energy<=s.energyMax&&s.qi>=0&&s.fzqi>=0&&s.fzqi<=100&&
+          // Original renderEnergy adds up to two without clamping after the check.
+          s.energyMax>0&&s.energy<s.energyMax+2&&s.qi>=0&&s.fzqi>=0&&s.fzqi<=100&&
           typeof s.energyOverLoad==="boolean"))return false;
       last=tick;lastAnimation=animation;
       for(const [i,s] of seats.entries()){
