@@ -19,13 +19,14 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
   let transfer=loading?.transfer.createStockSelectionLoadingTransfer(mode)??null;
   let mapBeforeConfirm=null,transferBeforeConfirm=null,mapLoadFailed=false;
   let loadingState=null, loadingFrame=1, transferRows=[], transferSignature="";
-  let executor=null, resourceBoundary=null,arcadeResources=null,teamPlan=null,teamLoading=null,teamLoadingFrame=1,teamLoadingPhase=null;
+  let executor=null, resourceBoundary=null,arcadeResources=null,teamPlan=null,teamLoading=null,teamLoadingFrame=1,teamLoadingPhase=null,teamOrder=null,teamOrderEvents=[];
   let rematchTransfer=null,rematchRows=[],rematchKey="",rematchReceipts=null;
   let trainingTransfer=null,trainingResources=null,trainingReceipts=null;
   const currentAssist=()=>stage==="assist"?assist:null;
-  const inputReady=()=>board.phase===stage&&!document.hidden&&
-    !teamPlan&&(![12,40].includes(mode)||stage==="map"||board.seats.some(seat=>!seat.hidden&&seat.confirmFrame===null));
-  const input=bindLocalDuelInput(window,{inputRole:"select",enabled:()=>!document.hidden&&stage!=="loading"&&!["map-pending","assist-pending","loading-pending","arcade-pending"].includes(board.phase)});
+  const orderReady=()=>!!teamOrder&&teamOrder.activeSeat!==null&&teamLoading?.snapshot().phase!=="failed";
+  const inputReady=()=>!document.hidden&&(teamLoading?orderReady():board.phase===stage&&
+    !teamPlan&&(![12,40].includes(mode)||stage==="map"||board.seats.some(seat=>!seat.hidden&&seat.confirmFrame===null)));
+  const input=bindLocalDuelInput(window,{inputRole:"select",enabled:()=>!document.hidden&&(teamLoading?orderReady():stage!=="loading"&&!["map-pending","assist-pending","loading-pending","arcade-pending"].includes(board.phase))});
   const loadPaint=s=>loading.draw(ctx,{selectionChrome:chrome,contents,assistContents:assist.contents,
     chrome:loading.chrome,panels:loading.panels,motion:loading.motion,state:s,sourceFrame:loadingFrame,
     showStatus:!!executor,elapsed:performance.now()-s.entered});
@@ -112,10 +113,10 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
     const elapsed=performance.now()-board.entered;
     if(teamLoading){
       const snapshot=teamLoading.snapshot();
-      paint=team.draw(snapshot,teamLoadingFrame);
+      paint=team.draw(snapshot,teamLoadingFrame,teamOrder);
       canvas.dataset.selectorPhase=snapshot.phase;
       canvas.dataset.selectorStage="team-loading";
-      canvas.dataset.selectorInputReady="false";
+      canvas.dataset.selectorInputReady=String(inputReady());
       syncMapConfirmButton();
       return;
     }
@@ -141,7 +142,16 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
       if(animation)teamLoadingFrame=teamLoadingFrame%30+1;
       teamLoading.tick(now);
       const snapshot=teamLoading.snapshot();
-      if(snapshot.phase!==teamLoadingPhase){teamLoadingPhase=snapshot.phase;team.onLoading?.(snapshot);}
+      if(snapshot.phase!==teamLoadingPhase){teamLoadingPhase=snapshot.phase;team.onLoading?.(snapshot,teamOrder);}
+      if(teamOrder){
+        const keys=input.sample()[0];
+        teamOrder=team.updateOrder(teamOrder,{now,animation,inputs:{...keys,confirm:keys.attack},pointer,loading:snapshot});
+        if(teamOrder.events.length){
+          teamOrderEvents=[...teamOrderEvents,...teamOrder.events].slice(-128);
+          for(const event of teamOrder.events)if(event.soundId)audio.playDetachedCue(event.soundId);
+          team.onOrder?.(teamOrder,snapshot);
+        }
+      }
       return;
     }
     if(teamPlan)return;
@@ -252,6 +262,9 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
           team.onPlan(teamPlan);
           if(team.startLoading){
             teamLoading=team.startLoading(teamPlan,{now,audio});
+            const keys=inputs[0]??{};
+            teamOrder=team.createOrder(teamPlan,{now,inputs:keys});
+            team.onOrder?.(teamOrder,teamLoading.snapshot());
             canvas.setAttribute("aria-label","BVN 3.3 原版小队加载画面");
           }
         }
@@ -274,13 +287,20 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
   function slotOf(event){
     const r=canvas.getBoundingClientRect();
     const x=(event.clientX-r.left)*800/r.width,y=(event.clientY-r.top)*600/r.height;
+    if(teamLoading){
+      return paint?.panels?.findIndex(row=>row.role==="fighter"&&x>=row.x&&x<row.x+253&&y>=row.y&&y<row.y+70)??-1;
+    }
     if(stage==="loading")return -1;
     if(stage==="map")return map.hitTest(paint,x,y)??-1;
     return board.grid.slots.findIndex(s=>s.id&&x>=s.x&&x<s.x+50&&y>=s.y&&y<s.y+50);
   }
   function pointer(kind,slot){
     if(!inputReady()||slot===-1)return;
-    apply(performance.now(),false,stage==="map"?{kind,target:slot}:{kind,slot});paintBoard();
+    if(teamLoading){
+      const row=paint?.panels?.[slot];
+      if(row)apply(performance.now(),false,{kind,seat:row.seat,id:row.id});
+    }else apply(performance.now(),false,stage==="map"?{kind,target:slot}:{kind,slot});
+    paintBoard();
   }
   canvas.addEventListener("pointermove",e=>{
     if(!e.isTrusted||e.pointerType==="touch"||!inputReady())return;
@@ -333,7 +353,7 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
   const generation=publishStockEvidenceGeneration(window,"bvnCharacterSelectEvidence",()=>Object.freeze({
     ...([12,40].includes(mode)?{generation}:{}),verified:true,mode,stage:teamLoading?"team-loading":stage,phase:teamLoading?.snapshot().phase??loadingState?.phase??board.phase,inputReady:inputReady(),
     ...(stage==="map"||stage==="loading"?{mapId:loadingState?.mapId??board.mapId,mapIndex:board.index,selectedMap:board.selected,
-      fighters:fighterChoices,assists:assistChoices,...(stage==="map"?{mapPaint:paint,...(teamPlan?{teamPlan,...(teamLoading?{teamLoading:teamLoading.snapshot()}:{})}:{})}:{loading:Object.freeze({
+      fighters:fighterChoices,assists:assistChoices,...(stage==="map"?{mapPaint:paint,...(teamPlan?{teamPlan,...(teamLoading?{teamLoading:teamLoading.snapshot(),teamOrder,...(teamOrder?{teamOrderEvents:Object.freeze([...teamOrderEvents])}:{})}:{})}:{})}:{loading:Object.freeze({
         verified:paint?.verified===true,mode:loadingState.mode,phase:loadingState.phase,jobsDispatched:executor?.snapshot().dispatched??0,completed:loadingState.completed,
         total:loadingState.total,activeJob:loadingState.activeJob,message:loadingState.message,paint,boundary:resourceBoundary,
         panelY:loadingState.panelY,panelProgress:loadingState.panelProgress,

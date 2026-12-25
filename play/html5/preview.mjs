@@ -922,7 +922,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
       return;
     }
     let sharedMatchReady;
-    let selector,chrome,contents,mapSkins,maps,assistants,assist,map,selectionAudio,teamCatalog,teamSelection,teamLoader,teamBoundary;
+    let selector,chrome,contents,mapSkins,maps,assistants,assist,map,selectionAudio,teamCatalog,teamSelection,teamLoader,teamBoundary,teamOrderApi;
     let loading,training,preparedReturnAudio,preparedCpu,board,confirmedCpu=false,pendingCpu=null,pendingArcade=null,cpuAudioContext=null;
     function cancelCpuEntry(){
       pendingCpu=null;confirmedCpu=false;
@@ -1008,13 +1008,13 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
       return true;
     }
     async function prepareTeam(){
-      const [catalog,loader,teamApi]=await Promise.all([import("./core/original-loading-catalog.mjs"),
-        import("./core/original-training-loading-boundary.mjs"),import("./core/stock-team-loading.mjs")]);
+      const [catalog,loader,teamApi,orderApi]=await Promise.all([import("./core/original-loading-catalog.mjs"),
+        import("./core/original-training-loading-boundary.mjs"),import("./core/stock-team-loading.mjs"),import("./core/stock-team-order.mjs")]);
       const [model,boundary]=await Promise.all([catalog.loadOriginalLoadingCatalog(),loader.loadOriginalTrainingLoadingBoundary(ctx,{admitVillage:true})]);
       if(sceneLifecycle.signal.aborted){boundary?.dispose();return;}
       teamSelection=await import("./core/stock-team-selection.mjs");
       if(sceneLifecycle.signal.aborted){boundary?.dispose();return;}
-      teamLoader=teamApi;teamCatalog=model;teamBoundary=boundary;
+      teamLoader=teamApi;teamCatalog=model;teamBoundary=boundary;teamOrderApi=orderApi;
     }
     async function preparePractice(){
       if(mode!=="training-title"){
@@ -1250,14 +1250,26 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
               onPlan(){showCpuNotice("双方三名成员、各一名援助及地图已确认。正在验证小队资源。");},
               startLoading(plan,{now,audio}){
                 teamBoundary.audio.handoffFrom(audio);
-                audio.destroy({preserveCues:true});
+                // Original SelectIndexUI still accepts and sounds ordering input during loading.
                 return teamLoader.createStockTeamLoading(plan,{now,loadMap:teamBoundary.resources.loadMap});
               },
-              draw(state,sourceFrame){return teamBoundary.draw(ctx,{selectionChrome:chrome,contents,assistContents:assistants,
-                chrome:teamBoundary.chrome,panels:teamBoundary.panels,motion:teamBoundary.motion,state,sourceFrame,showStatus:true,elapsed:performance.now()-state.entered});},
-              onLoading(state){
-                if(state.phase==="awaiting-team-order")showCpuNotice("小队资源已验证，先发排序与换人战斗尚未接入。");
+              createOrder:teamOrderApi.createStockTeamOrder,updateOrder:teamOrderApi.updateStockTeamOrder,
+              draw(state,sourceFrame,order){return teamBoundary.draw(ctx,{selectionChrome:chrome,contents,assistContents:assistants,
+                chrome:teamBoundary.chrome,panels:teamBoundary.panels,motion:teamBoundary.motion,state,sourceFrame,showStatus:true,elapsed:performance.now()-state.entered,
+                teamOrder:order?{...order,itemY:teamOrderApi.stockTeamOrderItemY}:null,now:performance.now()});},
+              onLoading(state,order){
                 if(state.phase==="failed")showCpuNotice("小队资源加载失败："+state.error.job.label+"。未进入对战。");
+                else if(state.phase==="awaiting-team-order")this.onOrder(order,state);
+              },
+              onOrder(order,state){
+                if(state.phase==="failed")return;
+                if(order?.readyAt!==null&&order?.readyAt!==undefined){
+                  showCpuNotice("队伍资源与先发顺序已确认。真实小队换人与战斗尚未接入。");
+                }else if(order?.activeSeat!==null&&order?.activeSeat!==undefined){
+                  const group=order.groups[order.activeSeat-1],count=group.items.filter(item=>item.index!==null).length;
+                  const focus=group.items[group.focus]?.id,slot=contents.grid.slots.find(s=>s.id===focus);
+                  showCpuNotice((state.resourcesReady?"资源已验证。":"正在加载。")+"P"+order.activeSeat+" 选择第"+(count+1)+"位："+slot?.name+"（原箭头与编号素材缺失，换人战斗尚未接入）。");
+                }else showCpuNotice("先发顺序已选，等待原加载/回调门槛。小队战斗尚未接入。");
               },
               onRejected(){showCpuNotice("小队配置未通过原始名单校验，请重新确认。");},
               returnToTitle(){board?.dispose();dispose();void preview({returningToTitle:true}).catch(notReady);}}});

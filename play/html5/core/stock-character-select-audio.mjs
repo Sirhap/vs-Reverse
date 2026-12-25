@@ -36,8 +36,8 @@ export function createStockCharacterSelectAudio(buffers,{acceptedCueIds=[223,224
     context = null;
   }
 
-  function emit(id, level, loop = false) {
-    if (!active || context?.state !== "running") return;
+  function emit(id, level, loop = false, detached = false) {
+    if ((!active&&!detached) || destroyed || context?.state !== "running") return;
     const source = context.createBufferSource(), gain = context.createGain();
     source.buffer = buffers[id];
     source.loop = loop;
@@ -114,6 +114,13 @@ export function createStockCharacterSelectAudio(buffers,{acceptedCueIds=[223,224
       const voice = emit(id, sfxGain);
       if (voice) cues.add(voice);
       else if (resuming && queued.length < 16) queued.push({id,level:sfxGain});
+    },
+    // Loading's SelectIndexUI still uses the same original menu cues after
+    // SoundCtrl.BGM switches to loading.mp3; never restart selection music.
+    playDetachedCue(id) {
+      if(destroyed||!cueIds.has(id))return;
+      const voice=emit(id,sfxGain,false,true);
+      if(voice)cues.add(voice);
     },
     setMusicGain(value) {
       if (destroyed) return;

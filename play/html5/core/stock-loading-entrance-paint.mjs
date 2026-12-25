@@ -7,7 +7,7 @@ import {isVerifiedOriginalLoadingMotion} from "./original-loading-motion.mjs";
 import {drawOriginalSelectedPortraitPanel} from "./stock-character-select-paint.mjs";
 import {drawStockLoadingStatusText} from "./stock-loading-status-text.mjs";
 
-export function drawStockLoadingEntrance(ctx,{selectionChrome,contents,assistContents,chrome,panels,motion=null,state,sourceFrame=1,showStatus=false,elapsed}){
+export function drawStockLoadingEntrance(ctx,{selectionChrome,contents,assistContents,chrome,panels,motion=null,state,sourceFrame=1,showStatus=false,elapsed,teamOrder=null,now=0}){
   if(!isVerifiedOriginalCharacterSelect(selectionChrome)||!isVerifiedOriginalSelectionContents(contents)||
     !isVerifiedOriginalAssistSelectionContents(assistContents)||!isVerifiedOriginalLoadingChrome(chrome)||
     !isVerifiedOriginalLoadingSelectionPanels(panels)||!Number.isFinite(elapsed))return null;
@@ -20,10 +20,10 @@ export function drawStockLoadingEntrance(ctx,{selectionChrome,contents,assistCon
   // SelectIndexUIGroup uses 100 px spacing per original team member.
   // Numbered ordering and arrows are not yet admitted in Mode12.
   const rows=state.mode===12?order.flatMap(row=>row.role==="fighter"?
-    state.fighters[row.seat-1].map((id,index)=>({...row,index,y:row.y+100*index})):[row]):order;
+    (teamOrder?.groups[row.seat-1].items??state.fighters[row.seat-1].map(id=>({id}))).map((item,index)=>({...row,index,id:item.id,y:row.y+(teamOrder?teamOrder.itemY(item,now):100*index)})):[row]):order;
   const positions=rows.map(row=>{
     const source=row.role==="fighter"?contents:assistContents;
-    const id=row.role==="fighter"&&state.mode===12?state.fighters[row.seat-1][row.index]:(row.role==="fighter"?state.fighters:state.assists)[row.seat-1];
+    const id=row.role==="fighter"&&state.mode===12?row.id:(row.role==="fighter"?state.fighters:state.assists)[row.seat-1];
     const slot=source.grid.slots.find(entry=>entry.id===id&&!entry.random&&entry.panel);
     return {...row,source,slot,id,x:selectGroup.x+row.x,y:panelY+row.y};
   });

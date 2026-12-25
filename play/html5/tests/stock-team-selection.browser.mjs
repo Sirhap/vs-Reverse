@@ -54,7 +54,49 @@ try{
  assert.deepEqual(plan.jobs.slice(0,6).map(j=>j.cacheKey),["p1_ichigo","p1_rukia","p1_renji","p2_ichigo","p2_sasuke","p2_naruto"]);
  assert.equal(plan.completed,0);assert.equal(plan.battleReady,false);assert.equal(plan.orderSelected,false);assert.equal(w.battle,false);
  assert(w.media.stacks>0&&w.media.sfx>=8);
+ const orderMode=process.env.BVN_TEAM_ORDER;
+ async function finishOrder(){
+   const panel=async(id,seat)=>{
+     const current=await read(),row=current.s.paint.panels.find(r=>r.role==="fighter"&&r.seat===seat&&r.id===id);
+     assert(row);await tap(row.x+125,row.y+35);
+   };
+   const key=async(code)=>{await p.keyboard.down(code);await p.clock.runFor(45);await p.keyboard.up(code);await p.clock.runFor(45);};
+   let r=await wait(w=>w.s?.teamOrder?.activeSeat===1&&w.s.inputReady,"P1 order");
+   const sfx=r.media.sfx;
+   await panel("renji",1);r=await wait(w=>w.s.teamOrder.groups[0].items[0].index===1,"P1 non-default first");
+   assert.equal(r.s.teamOrder.groups[0].items[0].id,"renji");
+   await p.clock.runFor(220);await panel("renji",1);assert.equal((await read()).s.teamOrder.groups[0].items.filter(i=>i.index!==null).length,1);
+   await key("KeyS");await key("KeyJ");r=await wait(w=>w.s.teamOrder.activeSeat===2,"P1 automatic last and P2 turn");
+   assert.deepEqual(r.s.teamOrder.groups[0].items.map(i=>[i.id,i.index]),[["renji",1],["rukia",2],["ichigo",3]]);
+   await key("Numpad1");assert.equal((await read()).s.teamOrder.groups[1].items.filter(i=>i.index!==null).length,0);
+   await panel("naruto",2);r=await wait(w=>w.s.teamOrder.groups[1].items[0].index===1,"P2 first");
+   await p.clock.runFor(220);await panel("sasuke",2);
+   r=await wait(w=>w.s.teamOrder.order,"both teams ordered");
+   assert.deepEqual(r.s.teamOrder.order,[["renji","rukia","ichigo"],["naruto","sasuke","ichigo"]]);assert(r.media.sfx>=sfx+4);
+   return r.s.teamOrder.finishedAt;
+ }
+ let finishedAt=null;
+ if(orderMode==="early")finishedAt=await finishOrder();
+
  w=await wait(w=>w.s?.teamLoading?.phase==="awaiting-team-order"&&w.notice.includes("尚未接入")||w.s?.teamLoading?.phase==="failed"&&w.notice.includes("加载失败"),"actual team queue");
+ if(orderMode==="late")finishedAt=await finishOrder();
+ if(orderMode&&!missing){
+   w=await wait(w=>w.s?.teamOrder?.readyAt!==null&&w.s?.teamOrder?.readyAt!==undefined,"both source gates");
+   const o=w.s.teamOrder,gate=o.events.find(e=>e.type==="team-order-resource-boundary")??w.s.teamOrderEvents.find(e=>e.type==="team-order-resource-boundary");
+   assert(gate&&o.readyAt>=gate.loadAt);assert(gate.orderAt===finishedAt);
+   if(orderMode==="late"){assert(gate.loadAt<gate.orderAt);assert(o.readyAt-finishedAt>=1000);}
+   else{assert(gate.loadAt>=gate.orderAt);assert(o.readyAt-gate.loadAt<100);}
+   assert.deepEqual(o.order,[["renji","rukia","ichigo"],["naruto","sasuke","ichigo"]]);
+   assert.deepEqual(w.s.paint.panels.filter(r=>r.role==="fighter").map(r=>r.id),o.order.flat());
+   const proof=await p.evaluate(async()=>{
+     const api=await import("./core/stock-team-order.mjs");
+     const {teamOrder,teamPlan,teamLoading}=window.bvnCharacterSelectEvidence;
+     return {ready:api.isStockTeamOrderReady(teamOrder,teamPlan,teamLoading),
+       orderClone:api.isStockTeamOrderReady({...teamOrder},teamPlan,teamLoading),
+       snapshotClone:api.isStockTeamOrderReady(teamOrder,teamPlan,{...teamLoading})};
+   });
+   assert.deepEqual(proof,{ready:true,orderClone:false,snapshotClone:false});
+ }
  const load=w.s.teamLoading;
  const receiptProof=await p.evaluate(async()=>{
    const api=await import("./core/stock-team-loading.mjs");
@@ -69,6 +111,8 @@ try{
  if(missing){
    assert(blocked>0);assert.equal(load.phase,"failed");assert.equal(load.battleReady,false);assert(load.completed<10);
    assert(load.error);assert(!load.resourcesReady);assert(w.notice.includes("加载失败"));
+   if(orderMode){assert(w.s.teamOrder.orderSelected);assert.equal(w.s.teamOrder.readyAt,null);assert.equal(w.s.teamOrder.battleReady,false);}
+
    const expected={ "stock-renji-motion/actor.png":["renji",2], "fight-bgm/bleach.mp3":[null,9],"walk/ichigo.png":["ichigo",3]}[missing];
    if(expected)assert.deepEqual([load.error.job.id,load.completed],expected);
    assert.equal(load.events.filter(e=>e.type==="team-load-job").length,load.completed+1);
@@ -85,5 +129,5 @@ try{
  }
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  await p.getByRole("button",{name:"返回标题"}).click();await wait(w=>w.t?.generation>generation&&w.t.titleInput,"return title");
- console.log(JSON.stringify({fighters:plan.fighters,assists:plan.assists,map:plan.mapId,jobs:plan.jobs.length,loading:{phase:load.phase,completed:load.completed,receipts:load.receipts.map(r=>[r.id,r.cacheKey,r.parts]),bgm:load.events.filter(e=>e.type==="team-bgm-track").map(e=>[e.id,e.frames]),error:load.error},blocked,media:w.media,battleReady:plan.battleReady,returned:true}));
+ console.log(JSON.stringify({fighters:plan.fighters,assists:plan.assists,map:plan.mapId,jobs:plan.jobs.length,loading:{phase:load.phase,completed:load.completed,receipts:load.receipts.map(r=>[r.id,r.cacheKey,r.parts]),bgm:load.events.filter(e=>e.type==="team-bgm-track").map(e=>[e.id,e.frames]),error:load.error},blocked,media:w.media,battleReady:plan.battleReady,order:w.s.teamOrder?.order,orderReady:w.s.teamOrder?.readyAt??null,orderGate:w.s.teamOrderEvents?.find(e=>e.type==="team-order-resource-boundary")??null,returned:true}));
 }finally{await browser.close();}

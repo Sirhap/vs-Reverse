@@ -9,7 +9,8 @@ import {loadOriginalRukiaTrainingResource} from "./original-rukia-training-resou
 import {loadOriginalMode21KonPacks} from "./original-mode21-kon-resources.mjs";
 import {loadOriginalMode21GarraPacks} from "./original-mode21-garra-resources.mjs";
 import {isVerifiedOriginalFightBgmTrack,getOriginalFightBgmBuffer,loadOriginalFightBgmTrack} from "./original-stock-fight-bgm.mjs";
-const frozen=Object.freeze,receiptsOwned=new WeakMap();
+const frozen=Object.freeze,receiptsOwned=new WeakMap(),snapshotOwners=new WeakMap();
+export const isStockTeamLoadingSnapshot=(snapshot,plan)=>snapshotOwners.get(snapshot)===plan&&isOriginalTeamSelectionPlan(plan);
 export const isStockTeamLoadingReceipt=(receipt,plan)=>receiptsOwned.get(receipt)===plan&&isOriginalTeamSelectionPlan(plan);
 
 async function readFighter({id,signal}){
@@ -90,9 +91,9 @@ export function createStockTeamLoading(plan,{now,clock=()=>performance.now(),loa
      phase="awaiting-team-order";emit("team-loading-ready",{at,completed});
    }
  }
- const state=()=>frozen({mode:12,phase,entered:now,lastNow,fighters:plan.fighters,assists:plan.assists,mapId:plan.mapId,
+ const state=()=>{const snapshot=frozen({mode:12,phase,entered:now,lastNow,fighters:plan.fighters,assists:plan.assists,mapId:plan.mapId,
    total:plan.jobs.length,completed,dispatched,panelY,barScale,message,activeJob,error,orderSelected:false,battleReady:false,
-   resourcesReady:phase==="awaiting-team-order",receipts:frozen([...records]),cacheKeys:frozen([...cache.keys()]),events:frozen([...events])});
+   resourcesReady:phase==="awaiting-team-order",receipts:frozen([...records]),cacheKeys:frozen([...cache.keys()]),events:frozen([...events])});snapshotOwners.set(snapshot,plan);return snapshot;};
  const session=frozen({tick,snapshot:state,dispose(){if(signal.aborted)return;controller.abort();phase="disposed";for(const receipt of records)receiptsOwned.delete(receipt);disposeParts([...retained]);retained.clear();cache.clear();}});
  return session;
 }
