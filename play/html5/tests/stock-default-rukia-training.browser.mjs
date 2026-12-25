@@ -37,6 +37,7 @@ async function run(){
   if(directShikai){const {recordSelectedShikaiPortrait}=await import("./helpers/verify-selected-shikai.mjs");await c.addInitScript(recordSelectedShikaiPortrait);}
   if(process.env.BVN_RUKIA_ROOF_DROP==="1"||process.env.BVN_RUKIA_ROOFTOP==="1"||process.env.BVN_RUKIA_DOUBLE_K==="1"||(verifyWanKai||directShikai)&&process.env.BVN_WANKAI_JUMP==="1"){const {recordShikaiJump}=await import("./helpers/verify-rukia-shikai-jump.mjs");await c.addInitScript(recordShikaiJump);}
   if(process.env.BVN_SHIKAI_THROWS==="1"){const {recordShikaiThrows}=await import("./helpers/verify-shikai-throws.mjs");await c.addInitScript(recordShikaiThrows);}
+  if(process.env.BVN_GIGAI_LANDING_J){const {recordGigaiLandingJ}=await import("./helpers/verify-gigai-landing-j.mjs");await c.addInitScript(recordGigaiLandingJ);}
   if(process.env.BVN_GIGAI_AIR_U){const {recordGigaiAirU}=await import("./helpers/verify-gigai-air-u.mjs");await c.addInitScript(recordGigaiAirU);}
   if(process.env.BVN_GIGAI_AIR_J){const {recordGigaiAirJ}=await import("./helpers/verify-gigai-air-j.mjs");await c.addInitScript(recordGigaiAirJ);}
   if(process.env.BVN_GIGAI_GROUND_MIRROR){const {recordGigaiGroundMirror}=await import("./helpers/verify-gigai-ground-mirror.mjs");await c.addInitScript(recordGigaiGroundMirror);}
@@ -270,6 +271,7 @@ async function run(){
       const {verifyRukiaULinks}=await import("./helpers/verify-rukia-u-links.mjs");
       await verifyRukiaULinks({p,until,down,up,approach});await until(w=>idle(w)&&w.g.r.p2.hp===1000,"linked U recovery");
     }
+    if(process.env.BVN_GIGAI_LANDING_J){const {verifyGigaiLandingJ}=await import("./helpers/verify-gigai-landing-j.mjs");await verifyGigaiLandingJ({p,until,down,up,touchCombat});}
     if(process.env.BVN_GIGAI_AIR_U){const {verifyGigaiAirU}=await import("./helpers/verify-gigai-air-u.mjs");await verifyGigaiAirU({p,until,down,up,touchCombat});}
     if(process.env.BVN_GIGAI_AIR_J){const {verifyGigaiAirJ}=await import("./helpers/verify-gigai-air-j.mjs");await verifyGigaiAirJ({p,until,down,up,touchCombat});}
     if(process.env.BVN_GIGAI_GROUND_MIRROR){const {verifyGigaiGroundMirror}=await import("./helpers/verify-gigai-ground-mirror.mjs");await verifyGigaiGroundMirror({p,c,until,down,up,approach,touchCombat});}
@@ -300,7 +302,7 @@ async function run(){
       await approach();await down("j");await until(w=>w.g.r.p1Mode==="j1","lower street jab");await up("j");
       await until(idle,"street jab recovered");assert.equal((await state()).g.r.p2.hp,1000);
     }
-    const basicCombat=!process.env.BVN_GIGAI_AIR_U&&!process.env.BVN_GIGAI_AIR_J&&!process.env.BVN_GIGAI_GROUND_MIRROR&&!process.env.BVN_GIGAI_UP_U_GUARD&&!process.env.BVN_GIGAI_DIRECTION_GUARD&&!process.env.BVN_GIGAI_DIRECTION_LOW&&!process.env.BVN_GIGAI_GROUND_U_GUARD&&!process.env.BVN_GIGAI_GROUND_U_LOW&&!process.env.BVN_GIGAI_J3_GUARD&&!process.env.BVN_GIGAI_J2_GUARD&&process.env.BVN_GIGAI_CHAIN_LOW_HP!=="1"&&!process.env.BVN_GIGAI_GUARD_INCOMING&&!process.env.BVN_GIGAI_GUARD_GRANTS&&process.env.BVN_GIGAI_TRANSFORM_BOUNDARIES!=="1"&&process.env.BVN_GIGAI_STEEL_INCOMING!=="1"&&!directShikai&&!reciprocal&&!verifyWanKai&&!splitFloor&&!(verifyUpU&&(process.env.BVN_RUKIA_UP_U_SCENARIO??"direct")==="direct");
+    const basicCombat=!process.env.BVN_GIGAI_LANDING_J&&!process.env.BVN_GIGAI_AIR_U&&!process.env.BVN_GIGAI_AIR_J&&!process.env.BVN_GIGAI_GROUND_MIRROR&&!process.env.BVN_GIGAI_UP_U_GUARD&&!process.env.BVN_GIGAI_DIRECTION_GUARD&&!process.env.BVN_GIGAI_DIRECTION_LOW&&!process.env.BVN_GIGAI_GROUND_U_GUARD&&!process.env.BVN_GIGAI_GROUND_U_LOW&&!process.env.BVN_GIGAI_J3_GUARD&&!process.env.BVN_GIGAI_J2_GUARD&&process.env.BVN_GIGAI_CHAIN_LOW_HP!=="1"&&!process.env.BVN_GIGAI_GUARD_INCOMING&&!process.env.BVN_GIGAI_GUARD_GRANTS&&process.env.BVN_GIGAI_TRANSFORM_BOUNDARIES!=="1"&&process.env.BVN_GIGAI_STEEL_INCOMING!=="1"&&!directShikai&&!reciprocal&&!verifyWanKai&&!splitFloor&&!(verifyUpU&&(process.env.BVN_RUKIA_UP_U_SCENARIO??"direct")==="direct");
     if(basicCombat){
       await approach();await down("j");await until(w=>w.g.r.held.j&&w.g.r.p1.frame>=149&&w.g.r.p1.pose==="attack","own J");await up("j");
       await until(w=>w.g.r.p2.hp===970,"Rukia hit Naruto");await until(w=>idle(w)&&w.g.r.p2.hp===1000,"Naruto recovered");

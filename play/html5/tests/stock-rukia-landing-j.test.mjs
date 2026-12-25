@@ -1,0 +1,36 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createStockRukiaNarutoPractice as create,stepStockRukiaNarutoPractice as step} from "../core/stock-rukia-naruto-practice.mjs";
+import {enterStockRukiaLandingJ} from "../core/stock-rukia-landing-j.mjs";
+import {enterStockRukiaJ1} from "../core/stock-rukia-j1.mjs";
+import {createStockRukiaWalk} from "../core/stock-rukia-walk.mjs";
+const cfg={training:true,allowAirJump:true,allowAirJ:true,allowAirU:true,allowAirDash:true,allowDash:true,allowAirBisha:true,allowChain:true,allowFinisher:true,allowMode40J1Hp:true,allowGuard:true,allowJ1Guard:true,allowJ1GuardBreak:true};
+for(const move of ["jump","air-j","air-u","air-dash","air-bisha"])test("original "+move+" F69 cannot preempt; held J gets actual F70 landing grant",()=>{
+ let s=create(cfg),i=0;const rows=[];
+ const tick=(p1={})=>{const r=step(s,{p1},{animation:++i%2===0});s=r.state;rows.push(r.receipt);return r.receipt;};
+ const until=(fn,p1={})=>{for(let n=0;n<900;n++){if(fn())return;tick(p1);}throw Error("source pose not reached");};
+ until(()=>s.p2.x-s.p1.x<=(move==="air-u"?102:32),{right:true});for(let n=0;n<8;n++)tick();
+ tick({jump:true});until(()=>s.p1.inAir&&s.p1.y<551);
+ const k={"air-j":"attack","air-u":"skill","air-dash":"dash","air-bisha":"super"}[move];if(k)tick({[k]:true});
+ until(()=>s.p1.phase==="landing"&&s.p1.frame===69);
+ assert.equal(s.p1.landingAttackGranted,false);const before=rows.length;tick({attack:true});
+ until(()=>s.p1.phase==="landing"&&s.p1.landingAttackGranted===true,{attack:true});assert.equal(s.p1.frame,70);
+ assert(!rows.slice(before).some(r=>r.events.some(e=>e.type==="landing-j")));
+ assert.equal(enterStockRukiaLandingJ({...s.p1},move,{attack:true}),null);
+ tick({attack:true});for(let n=0;n<200;n++)tick();
+ const row=rows.slice(before).find(r=>r.events.some(e=>e.type==="landing-j")),e=row.events.find(e=>e.type==="landing-j");
+ assert.deepEqual([e.from,e.grantFrame,e.frame],[move,70,149]);const h=rows.slice(before).find(r=>r.contact?.hitVO.id==="k1")?.contact;
+ if(move==="jump")assert.deepEqual([h.victimFrame,h.hpAfter],[1,970]);
+ else if(move==="air-j")assert.deepEqual([h.victimFrame,h.hpBefore,h.hpAfter],[1038,960,930]);
+ else assert(!h);
+ assert.equal(s.p2Hp,1000);
+});
+test("fabricated landing grant cannot authorize a source J1, early directional J remains denied",()=>{
+ const w=createStockRukiaWalk({x:608,y:570,facing:1});
+ assert.equal(enterStockRukiaJ1(w,{attack:true},{grounded:true,alive:true,landingGrant:{from:"jump",frame:70}}),null);
+ let s=create(cfg),i=0;const tick=(p1={})=>{const r=step(s,{p1},{animation:++i%2===0});s=r.state;return r.receipt;};
+ tick({jump:true});for(let n=0;n<400&&!(s.p1.phase==="landing"&&s.p1.frame===69);n++)tick();
+ assert.equal(s.p1.frame,69);const early=tick({attack:true});assert(!early.events.some(e=>e.type==="landing-j"));
+ for(let n=0;n<10&&s.p1.frame!==70;n++)tick();
+ const denied=tick({attack:true,up:true});assert(!denied.events.some(e=>e.type==="landing-j"));assert.equal(s.p1Mode,"jump");
+});

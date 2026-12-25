@@ -124,14 +124,15 @@ export function stepStockRukiaAirDash(p,{animation=false,worldRan=true,camera,sp
  const s=stepStockJumpPhysics(p,{camera,speedPlus}),events=[];
  if(s.phase==="fall"){
    if(!s.inAir){
-     Object.assign(s,{phase:"landing",pose:"landing",frame:K.land,actionLabel:"落地",vecX:0,vecY:0,dampingX:0,dampingY:0,airHitTimes:1,jumpTimes:K.capacity});
+     Object.assign(s,{phase:"landing",pose:"landing",frame:K.land,actionLabel:"落地",vecX:0,vecY:0,dampingX:0,dampingY:0,airHitTimes:1,jumpTimes:K.capacity,landingAttackDelay:1,landingAttackGranted:false});
      events.push(ev("land",K.land,{x:s.x,y:s.y,soundId:17,effectId:196}));
    }else s.x+=(Number(!!held.right)-Number(!!held.left))*W.speed*speedPlus;
  }
  if(animation){
    if(s.phase==="air-dash")animate(s,events);
-   else if(s.phase==="landing"&&++s.frame===K.landIdleCallback){
-     Object.assign(s,{phase:"idle",pose:"idle",frame:1,actionLabel:"站立",actionState:0});events.push(ev("idle",1,{callbackFrame:K.landIdleCallback}));
+   else if(s.phase==="landing"){
+     if(!s.landingAttackGranted)s.landingAttackGranted=s.landingAttackDelay--<=0;
+     if(++s.frame===K.landIdleCallback){Object.assign(s,{phase:"idle",pose:"idle",frame:1,actionLabel:"站立",actionState:0,landingAttackGranted:false});events.push(ev("idle",1,{callbackFrame:K.landIdleCallback}));}
    }
  }
  return result(s,events);

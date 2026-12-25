@@ -37,8 +37,9 @@ function animate(s,e){
    if(f===691){s.actionState=40;e.push(event("end-act",f));}
    if(f===700){Object.assign(s,{phase:"fall",pose:"fall",frame:K.drop,actionLabel:"落",actionState:0,vecX:0});
      e.push(event("air-bisha-fall",K.drop,{callbackFrame:f}));}
- }else if(s.phase==="landing"&&++s.frame===K.landIdleCallback){
-   Object.assign(s,{phase:"idle",pose:"idle",frame:1,actionLabel:"站立",actionState:0});e.push(event("idle",1,{callbackFrame:K.landIdleCallback}));
+ }else if(s.phase==="landing"){
+   if(!s.landingAttackGranted)s.landingAttackGranted=s.landingAttackDelay--<=0;
+   if(++s.frame===K.landIdleCallback){Object.assign(s,{phase:"idle",pose:"idle",frame:1,actionLabel:"站立",actionState:0,landingAttackGranted:false});e.push(event("idle",1,{callbackFrame:K.landIdleCallback}));}
  }
 }
 export function enterStockRukiaAirBisha(prior,held={}, {qi=0,enabled=true,preempted=false,worldRan=true,animation=false,camera,speedPlus=.5}={}){
@@ -67,7 +68,7 @@ export function stepStockRukiaAirBisha(prior,{worldRan=true,paused=false,animati
  if(prior.phase==="fall"){
    if(!s.inAir){
      Object.assign(s,{phase:"landing",pose:"landing",frame:K.land,actionLabel:"落地",vecX:0,vecY:0,dampingX:0,dampingY:0,
-       jumpTimes:K.capacity,airHitTimes:1});e.push(event("land",K.land,{soundId:17,effectId:196,x:s.x,y:s.y}));
+       jumpTimes:K.capacity,airHitTimes:1,landingAttackDelay:1,landingAttackGranted:false});e.push(event("land",K.land,{soundId:17,effectId:196,x:s.x,y:s.y}));
    }else s.x+=(Number(!!held.right)-Number(!!held.left))*6*speedPlus;
  }
  if(animation)animate(s,e);return finish(s,e);

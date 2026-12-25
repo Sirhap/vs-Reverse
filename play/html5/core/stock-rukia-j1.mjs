@@ -1,3 +1,5 @@
+import {consumeStockRukiaLandingGrant} from "./stock-rukia-landing-j.mjs";
+import {readStockGuardBody} from "./stock-guard.mjs";
 import {isStockRukiaMode40J1Pair} from "./stock-rukia-naruto-practice.mjs";
 import {stockRukiaJ1GuardWallRecoil} from "./stock-rukia-j1-guard.mjs";
 import {isStockRukiaPushForOwner} from "./stock-rukia-body-pair.mjs";
@@ -29,6 +31,7 @@ export function readStockRukiaJ1HpDebit(hp,kind){
 }
 const own=new WeakSet();
 export const isStockRukiaActiveJ1=s=>own.has(s)&&s.attackActive===true;
+export const isStockRukiaLandingJ1=s=>own.has(s)&&s.fromLanding!==undefined;
 // FighterMcCtrler.checkDoWankai permits only the first two 砍1 animation counts.
 export const ownsStockRukiaEarlyJ1=s=>own.has(s)&&s.pose==="attack"&&s.actionLabel==="砍1"&&s.frame>=J.start&&s.frame<J.start+2;
 const fromSpawn=new WeakSet();
@@ -54,12 +57,13 @@ export function enterStockRukiaJ1FromSpawn(walk,input={},options={}){
 /** Spend old movement before calling; unsupported directional/catch/defense
  * and simultaneous requests fail closed rather than becoming neutral J. */
 export function enterStockRukiaJ1(walk,input={},{
-  enabled=true,grounded=false,alive=false,preempted=false,
+  enabled=true,grounded=false,alive=false,preempted=false,landingGrant=null,
 }={}){
   if(!enabled||!grounded||!alive||preempted||input.attack!==true||
      ["left","right","up","down","jump","dash","skill","super","assist"].some(key=>input[key]))return null;
   try{readStockRukiaWalkBody(walk);}catch{return null;}
-  return state({id:J.fighterId,fighterId:J.fighterId,actorSymbol:J.actorSymbol,
+  if(landingGrant!==null&&!consumeStockRukiaLandingGrant(landingGrant,walk))return null;
+  return state({...(landingGrant?{fromLanding:landingGrant}:{}),id:J.fighterId,fighterId:J.fighterId,actorSymbol:J.actorSymbol,
     x:walk.x,y:walk.y,facing:walk.facing,grounded,alive,pose:"attack",frame:J.start,
     actionLabel:J.label,actionState:10,vecX:0,dampingX:0,actionGrants:none,bodyWarm:false,
     attackActive:false,swingSoundId:null});
@@ -88,22 +92,23 @@ export function stepStockRukiaJ1(prior,{animation=false,worldRan=true,constraine
     attackActive:frame>=J.firstActive&&frame<=J.lastActive,swingSoundId:frame===J.swingFrame?J.swingSoundId:null},sameOrigin);
 }
 
-const standing=readStockFirstJFrame("naruto",1).body;
+const standing=readStockFirstJFrame("naruto",1).body,hurtBody=readStockGuardBody(1018);
 /** Restrict proof to the warm first-form Naruto standing target, no guard or
  * death. Host owns reverse contact arbitration, HP/pose mutation and freeze. */
 export function resolveStockRukiaJ1Contact({attacker,victim,animationTick,opposingPair,counterContact}={}){
   if(!own.has(attacker)||!attacker.attackActive||animationTick!==true||opposingPair!==true||counterContact!==false||
     victim?.fighterId!=="naruto"||victim.actorSymbol!==737||victim.alive!==true||victim.grounded!==true||
-    victim.frame!==1||victim.cachedBodyFrame!==1||victim.actionLabel!=="站立"||victim.actionState!==0||
+    victim.cachedBodyFrame!==victim.frame||
     victim.hitGap!==0||victim.canBeHit!==true||victim.allowLoseHP!==true||
     victim.defending!==false||victim.steel!==false||victim.hurtOverride!==false||
     victim.defenseRate!==1||victim.flatDefense!==0||victim.hpMax!==1000||
     !Number.isFinite(victim.hp)||victim.hp<0||victim.hp>victim.hpMax||victim.hp<=J.hitVO.power&&!isStockRukiaMode40J1Pair(attacker,victim))return null;
-  const hitRect=stockSecondJIntersection(stockSecondJWorldRect(J.attack,attacker),stockSecondJWorldRect(standing,victim));
+  const body=victim.frame===1&&victim.actionState===0&&victim.actionLabel==="站立"?standing:isStockRukiaLandingJ1(attacker)&&victim.frame>=1034&&victim.frame<=1040&&victim.actionState===21&&victim.actionLabel==="被打"?hurtBody:null;
+  const hitRect=stockSecondJIntersection(stockSecondJWorldRect(J.attack,attacker),stockSecondJWorldRect(body,victim));
   if(!hitRect)return null;
   return Object.freeze({hitVO:J.hitVO,rawDamage:J.hitVO.power,...readStockRukiaJ1HpDebit(victim.hp,"hit"),hitRect,hitCenter:Object.freeze({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),
     hurtVelocity:Object.freeze({x:J.hitVO.hitx*attacker.facing,y:J.hitVO.hity}),effect:J.effect,
-    gapBefore:0,victimFrame:1,attackerFrame:attacker.frame});
+    gapBefore:0,victimFrame:victim.frame,attackerFrame:attacker.frame});
 }
 
 export function applyStockRukiaJ1Push(a,push){

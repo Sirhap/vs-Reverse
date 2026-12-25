@@ -25,7 +25,7 @@ function stand(s,log,cb){
 }
 function animate(s,log){
   s.bodyWarm=true;
-  if(s.phase==="landing"){if(++s.frame===K.landIdleCallback)stand(s,log,K.landIdleCallback);return;}
+  if(s.phase==="landing"){if(!s.landingAttackGranted)s.landingAttackGranted=s.landingAttackDelay--<=0;if(++s.frame===K.landIdleCallback){s.landingAttackGranted=false;stand(s,log,K.landIdleCallback);}return;}
   if(s.phase!=="up-j")return;
   const frame=++s.frame;
   s.childFrame=frame>=306&&frame<=310?frame-304:0;
@@ -97,7 +97,7 @@ export function stepStockRukiaUpJ(prior,{worldRan=true,animation=false,camera,sp
   const s=stepStockJumpPhysics(prior,{camera,speedPlus}),log=[];
   if(s.phase==="fall"){
     if(!s.inAir){
-      Object.assign(s,{phase:"landing",pose:"landing",frame:K.land,actionLabel:"落地",vecX:0,vecY:0,dampingX:0,dampingY:0});
+      Object.assign(s,{phase:"landing",pose:"landing",frame:K.land,actionLabel:"落地",vecX:0,vecY:0,dampingX:0,dampingY:0,landingAttackDelay:1,landingAttackGranted:false});
       log.push(ev("land",{frame:K.land,effectId:196,soundId:17,x:s.x,y:s.y}));
     }else{
       s.x+=(Number(!!held.right)-Number(!!held.left))*6*speedPlus;
