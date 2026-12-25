@@ -1,3 +1,4 @@
+import {isArcadeNarutoDownShot} from "./stock-arcade-naruto-down-u.mjs";
 import {claimArcadeNarutoFatal} from "./stock-arcade-naruto-player.mjs";
 import {claimBleachNarutoFatal,claimBleachNarutoLockedHit} from "./stock-arcade-bleach-naruto-strike.mjs";
 // Verified ordinary single-mode branch: a source-verified grounded
@@ -163,12 +164,13 @@ export function beginArcadeCandidateGroundKo({mission,entry,resources,receipts,h
   return makeGroundDeath(20,{fighterId:attacker.id,seat},{fighterId:victim.id,seat:3-seat},hit.hitVO,
     {x:hit.pushX,y:0},candidateFighters[victim.id]??fighters.ichigo,{mission,candidateEntry:entry,...(forest?{forestStage:resources.map.stage}:{})});
 }
-export function beginArcadeBleachGroundKo({mission,entry,resources,receipts,hit,victim,attacker,autoEndRoundAble,endLocked,isTimerOver}={}){
+export function beginArcadeBleachGroundKo({mission,entry,resources,receipts,hit,victim,attacker,downShot,autoEndRoundAble,endLocked,isTimerOver}={}){
   if(!isStockArcadeBleachFirstStage(mission)||!isMatchingForestEnrollment(mission,entry,resources,receipts)||autoEndRoundAble!==true||endLocked!==false||isTimerOver!==false||!hit||hit.hpAfter!==0||victim?.hp!==hit.hpBefore||victim.alive!==true||!(victim.hp>0)||hit.hitVO?.hurtType!==0||hit.hitVO.hity!==0||![1,2,4].includes(hit.hitVO.hitType)||hit.hitVO.power<victim.hp)return null;
   const stage=resources.map.stage,roles=[attacker,victim];
   if(!roles.every(a=>a?.grounded===true&&a.inAir===false&&a.isTouchBottom===true&&!a.isTouchSide&&a.y===stage.playerBottom&&a.x>stage.left&&a.x<stage.right&&(a.id==="naruto"?a.actorSymbol===737&&a.heavy===3:a.id===entry.id&&candidateFighters[a.id]?.actorSymbol===a.actorSymbol&&candidateFighters[a.id]?.heavy===a.heavy)))return null;
-  const seat=attacker.id==="naruto"?1:2;if(hit.hitVO.hitType!==(seat===1?(hit.detached===true&&hit.frame===408&&hit.hitVO.id==="zh1"?1:2):({uryuu:4,chad:2,ichigo_zero:1})[entry.id])||attacker.slot===victim.slot||attacker.slot!==(seat===1?"p1":"p2"))return null;
-  const args={mission,entry,resources,receipts,attacker,victim};
+  const seat=attacker.id==="naruto"?1:2,down=seat===1&&hit.detached===true&&hit.frame===445&&hit.hitVO.id==="zh2"&&hit.hitVO.power===20&&hit.hitVO.hitx===5&&hit.hitVO.hurtTime===300&&isArcadeNarutoDownShot(downShot)&&downShot.phase==="hit"&&downShot.left===0&&downShot.frame===10&&downShot.hp===200&&(attacker.active==="naruto-down-u"&&attacker.frame>=445||attacker.active==="move"&&attacker.pose==="idle");
+  if(hit.hitVO.id==="zh2"&&!down||hit.hitVO.hitType!==(seat===1?(down||hit.detached===true&&hit.frame===408&&hit.hitVO.id==="zh1"?1:2):({uryuu:4,chad:2,ichigo_zero:1})[entry.id])||attacker.slot===victim.slot||attacker.slot!==(seat===1?"p1":"p2"))return null;
+  const args={mission,entry,resources,receipts,attacker,victim,...(down?{downShot}:{})};
   if(!(seat===1?claimBleachNarutoFatal(hit,args):claimArcadeNarutoFatal(hit,args)))return null;
   return makeGroundDeath(20,{fighterId:attacker.id,seat},{fighterId:victim.id,seat:3-seat},hit.hitVO,{x:seat===1?hit.pushX:hit.hurtVelocity.x,y:0},candidateFighters[victim.id]??fighters.naruto,{mission,candidateEntry:entry,forestStage:stage});
 }

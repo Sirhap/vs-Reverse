@@ -21,7 +21,7 @@ const f=Object.freeze,actors=f({uryuu:f({symbol:387,hurt:985,heavy:2,energy:150,
 const fallOwners=new WeakMap(),lockedHits=new WeakMap(),terminal=new WeakMap(),targetOwners=new WeakMap();
 export const isArcadeBleachJ4Fall=(a,mission)=>fallOwners.get(a)===mission&&a.active==="j4-fall"&&a.j4Jump?.fighter===a.id&&a.j4Jump.frame===a.frame;
 export function ownsBleachArcadeTarget(actor,{mission,entry,resources,receipts}={}){const v=targetOwners.get(actor);return !!v&&v.mission===mission&&v.entry===entry&&(!resources||v.resources===resources)&&(!receipts||v.receipts===receipts)&&ownsStockBattleLoadingReceipts(v.resources,v.receipts);}
-export function claimBleachNarutoFatal(hit,{mission,entry,resources,receipts,attacker,victim,clone}={}){const v=terminal.get(hit);if(v?.mission!==mission||v.entry!==entry||v.resources!==resources||v.receipts!==receipts||v.attacker!==attacker||v.victim!==victim||v.clone!==clone)return false;terminal.delete(hit);return true;}
+export function claimBleachNarutoFatal(hit,{mission,entry,resources,receipts,attacker,victim,clone,downShot}={}){const v=terminal.get(hit);if(v?.mission!==mission||v.entry!==entry||v.resources!==resources||v.receipts!==receipts||v.attacker!==attacker||v.victim!==victim||v.clone!==clone||v.downShot!==downShot)return false;terminal.delete(hit);return true;}
 export function claimBleachNarutoLockedHit(hit,death,attacker,victim){
  const v=lockedHits.get(hit);if(!v||v.death!==death||v.attacker!==attacker||v.victim!==victim||!ownsRenderedGroundKoVictim(victim,death))return false;
  lockedHits.delete(hit);return true;
@@ -59,7 +59,7 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
   if(!valid(target)||!isArcadeNarutoPlayer(attacker,mission)||target.alive!==true||!target.canBeHit||target.hitGap!==0||!floor(target)||target.isTouchSide)return null;
   const isDown=isArcadeNarutoDownShot(shot),pack=isDown?resources.p1.narutoDownU:resources.p1.narutoGroundU,r=isDown?sampleNarutoDownShot(pack,shot,body(target)):sampleNarutoGroundShot(pack,shot,body(target));if(!r)return null;
   const vo=pack.hitVO,hit=f({attacker:"naruto",target:entry.id,frame:isDown?445:408,hitVO:vo,power:vo.power,hpBefore:target.hp,hpAfter:Math.max(0,target.hp-vo.power),hitRect:r.contact,pushX:vo.hitx*shot.facing,hurtTime:vo.hurtTime,detached:true});
-  hits.set(hit,{attacker:shot,target});if(hit.hpAfter===0)terminal.set(hit,{mission,entry,resources,receipts,attacker,victim:target});return {hit,shot:r.updated};
+  hits.set(hit,{attacker:shot,target});if(hit.hpAfter===0)terminal.set(hit,{mission,entry,resources,receipts,attacker,victim:target,...(isDown?{downShot:r.updated}:{})});return {hit,shot:r.updated};
  }
  function sampleClone(attacker,target,clone){
   const pack=resources.p1.narutoUpJ;

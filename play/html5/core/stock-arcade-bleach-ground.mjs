@@ -141,13 +141,14 @@ export function createArcadeBleachGround({resources,receipts,cast,camera,clock,e
    if(hit&&(arrowHit||meleeHit)){reason="bleach-first-trade";return {p1,p2};}
    const fatal=hit?.hpAfter===0?hit:arrowHit?.fatal??meleeHit?.fatal;
    if(fatal){
-     if(hit?.hitVO.id==="zh2"||shots.some(s=>isNarutoDownShotActive(s))||p1.active==="naruto-down-u"){reason="naruto-down-u-fatal";return {p1,p2};}
+     const lastDown=hit?.hitVO.id==="zh2"&&detached?.hit===fatal&&detached.shot.phase==="hit"&&detached.shot.left===0;
+     if(lastDown?shots.some((s,i)=>i!==si&&projectileActive(s))||!(p1.active==="naruto-down-u"&&p1.frame>=445||p1.active==="move"&&p1.pose==="idle"):hit?.hitVO.id==="zh2"||shots.some(s=>isNarutoDownShotActive(s))||p1.active==="naruto-down-u"){reason="naruto-down-u-fatal";return {p1,p2};}
      const lastClone=cloneHit===fatal&&admitNarutoLastCloneWindow(up,p1,fatal,clones);
      if((clones.length||p1.active==="naruto-up-j")&&!lastClone){reason="naruto-up-j-fatal";return {p1,p2};}
      if(lastClone&&shots.some(s=>s.phase==="flight")){reason="naruto-up-j-fatal-shot";return {p1,p2};}
      if(hit?.hitVO.id==="kj1"&&shots.some(s=>s.phase==="flight")){reason="naruto-down-j-fatal-shot";return {p1,p2};}
      if(!result||(hit?.hitVO.hitType===3&&shots.some(s=>s.phase==="flight"))||hit?.hpAfter===0&&(p2.uryuuArrows??[]).some(a=>a.phase==="flight")){reason="bleach-first-fatal";return {p1,p2};}
-     const player=hit===fatal,attacker=player?p1:p2,victim=player?p2:p1,d=(lastClone?beginArcadeNarutoUpJFatal:player&&fatal.hitVO.id==="kj1"?beginArcadeNarutoDownJFatal:player&&fatal.hitVO.hitType===3?beginArcadeNarutoJ4Fatal:beginArcadeBleachGroundKo)({mission,entry,resources,receipts,hit:fatal,victim,attacker,clones,autoEndRoundAble:ctx.actionEnabled,endLocked:battle.phase!=="battle",isTimerOver:clock.snapshot().isTimerOver});
+     const player=hit===fatal,attacker=player?p1:p2,victim=player?p2:p1,d=(lastClone?beginArcadeNarutoUpJFatal:player&&fatal.hitVO.id==="kj1"?beginArcadeNarutoDownJFatal:player&&fatal.hitVO.hitType===3?beginArcadeNarutoJ4Fatal:beginArcadeBleachGroundKo)({mission,entry,resources,receipts,hit:fatal,victim,attacker,clones,...(lastDown?{downShot:detached.shot}:{}),autoEndRoundAble:ctx.actionEnabled,endLocked:battle.phase!=="battle",isTimerOver:clock.snapshot().isTimerOver});
      if(!d){reason="bleach-first-ko-proof";return {p1,p2};}
      if(player){if(detached)shots[si]=detached.shot;p1=retainArcadeNarutoGauges(p1,mission,{qi:Math.min(300,p1.qi+fatal.power*(lastClone ? .13:detached?.hit===fatal ? .1:.17))});}
      const dead=(ownsArcadeNarutoJ4Fatal(d)||ownsArcadeNarutoDownJFatal(d)||ownsArcadeNarutoUpJFatal(d))?{...d.actor,koDeath:d}:{...victim, ...(player?{qi:Math.min(300,victim.qi+fatal.power*.08)}:{}),hp:0,alive:false,isAlive:false,actionState:21,active:"hurt",pose:"ko-hurt",frame:d.frame,phase:d.phase,vecX:d.hurtVelocity.x,vecY:0,candidateJ:null,uryuuArrows:f([])};
