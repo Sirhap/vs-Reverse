@@ -34,11 +34,17 @@ export function resumeIchigoAirAction(n,c){
  move={...move,actor:{...move.actor,...v},jumpState:{...move.jumpState,...v},evidence:{...move.evidence,event:n.inAir?null:"land"}};
  return {...n,...move.actor,move,active:"move",grounded:!n.inAir,actionState:0,actionLabel:n.inAir?"落":"跳",cachedBodyFrame:null,airJSkill:false,airJCue:null,airUCue:null,airUFire:false,justDefenseFrames:6};
 }
+const contacts=new WeakSet();
 export function resolveIchigoAirJHit(a,b){
- if(a?.fighterId!=="ichigo"||a.actorSymbol!==642||a.active!=="ichigo-air-j"||a.actionState!==10||!a.alive||a.cachedBodyFrame!==a.frame||a.powerRate!==1||b?.fighterId!=="naruto"||b.actorSymbol!==737||!b.alive||!b.grounded||b.inAir||b.defending||b.steel||b.hurtOverride||!b.canBeHit||b.hitGap!==0||b.cachedBodyFrame!==b.frame||b.defenseRate!==1||b.flatDefense!==0||b.hp<0||b.hp>1000||!Number.isFinite(b.hp)||b.hpMax!==1000)return null;
- let local;if(b.active==="move"&&["idle","walk"].includes(b.pose))local=readStockFirstJFrame("naruto",1).body;
+ if(a?.fighterId!=="ichigo"||a.actorSymbol!==642||a.active!=="ichigo-air-j"||a.actionState!==10||!a.alive||a.cachedBodyFrame!==a.frame||a.powerRate!==1||b?.fighterId!=="naruto"||b.actorSymbol!==737||!b.alive||(!b.grounded&&!b.inAir)||b.defending||b.steel||b.hurtOverride||!b.canBeHit||b.hitGap!==0||b.cachedBodyFrame!==b.frame||b.defenseRate!==1||b.flatDefense!==0||b.hp<0||b.hp>1000||!Number.isFinite(b.hp)||b.hpMax!==1000)return null;
+ let local;if(b.active==="move"&&(b.grounded&&["idle","walk"].includes(b.pose)||b.inAir&&b.pose==="jump"&&b.frame>=54&&b.frame<=78))local=readStockFirstJFrame("naruto",1).body;
  if(b.actionState===21&&b.actionLabel==="被打")local=readNarutoSecondJTargetBody(b.frame);
  const box=stockSecondJIntersection(stockSecondJWorldRect(readIchigoAirJAttack(a.frame),a),stockSecondJWorldRect(local,b));if(!box)return null;
  const hpAfter=Math.max(0,b.hp-30);
- return F({id:"tk",kind:"hit",hitVO:vo,hitType:1,attacker:"p1",target:"p2",rawDamage:30,sourceFrame:a.frame,hitRect:box,hitCenter:F({x:box.x+box.width/2,y:box.y+box.height/2}),hpBefore:b.hp,hpAfter,hpLost:b.hp-hpAfter,hurtVelocity:F({x:2*a.facing,y:6})});
+ const hit=F({id:"tk",kind:"hit",hitVO:vo,hitType:1,attacker:"p1",target:"p2",rawDamage:30,sourceFrame:a.frame,hitRect:box,hitCenter:F({x:box.x+box.width/2,y:box.y+box.height/2}),hpBefore:b.hp,hpAfter,hpLost:b.hp-hpAfter,hurtVelocity:F({x:2*a.facing,y:6}),targetAirborne:b.inAir===true});
+ contacts.add(hit);return hit;
+}
+export function beginIchigoAirJAirHurt(v,h){
+ if(!contacts.has(h)||h.targetAirborne!==true||!v.inAir)return null;
+ return {...v,hp:h.hpAfter,active:"ichigo-air-j-hurt",pose:"hurt",actionState:21,actionLabel:"被打",frame:1033,cachedBodyFrame:null,hurtAge:0,hurtHold:Math.round(350/1000*30)+3,hitGap:4,canBeHit:false,isAllowBeHit:false,vecX:h.hurtVelocity.x,vecY:h.hurtVelocity.y,dampingX:.1,dampingY:.5,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,gravity:v.gravity??0,isApplyG:true,isFighter:true,isAlive:true,platformContact:v.platformContact??null,defending:false,defenseActive:false,isDefensing:false,defenseHiting:false,justDefenseFrames:0};
 }

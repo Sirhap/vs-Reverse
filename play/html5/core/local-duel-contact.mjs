@@ -1,5 +1,5 @@
 import {readIchigoAirUBody} from "./stock-ichigo-air-u.mjs";
-import {readIchigoAirJBody,resolveIchigoAirJHit} from "./stock-ichigo-air-j.mjs";
+import {readIchigoAirJBody,resolveIchigoAirJHit,beginIchigoAirJAirHurt} from "./stock-ichigo-air-j.mjs";
 import {readIchigoUpUBody,resolveIchigoUpUCounter} from "./stock-ichigo-up-u.mjs";
 import {readIchigoDownUBody,resolveIchigoDownUHit,resolveIchigoDownUCounter,beginIchigoDownUAirHurt} from "./stock-ichigo-down-u.mjs";
 import {readIchigoUpJBody,resolveIchigoUpJHit,resolveIchigoUpJCounter,beginIchigoUpJAirHurt} from "./stock-ichigo-up-j.mjs";
@@ -49,7 +49,7 @@ function body(actor) {
   if (actor.dashCrossProof===true&&actor.active==="dash"&&actor.frame>=35&&actor.frame<=48)
     return readStockFirstJFrame(actor.id,1).body;
   if(actor.active==="shikamaru-bind"&&actor.id==="naruto"&&actor.frame===1033)return NARUTO_STOPPED_HURT_BODY;
-  if (actor.active === "hurt" || actor.active==="ichigo-j3-hurt" || actor.active==="ichigo-up-j-hurt" || actor.active==="ichigo-down-u-hurt" || actor.active==="suigetsu-hurt" || actor.active === "zhao3-interrupted" || actor.active === "ground-u-guard-break") return readNarutoSecondJTargetBody(actor.frame);
+  if (actor.active === "hurt" || actor.active==="ichigo-air-j-hurt" || actor.active==="ichigo-j3-hurt" || actor.active==="ichigo-up-j-hurt" || actor.active==="ichigo-down-u-hurt" || actor.active==="suigetsu-hurt" || actor.active === "zhao3-interrupted" || actor.active === "ground-u-guard-break") return readNarutoSecondJTargetBody(actor.frame);
   return readStockFirstJFrame(actor.id, actor.frame)?.body ??
     (actor.pose === "walk" ? readStockFirstJFrame(actor.id, 1).body : null);
 }
@@ -181,7 +181,8 @@ export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowO
   }
   if(mode===40&&ichigoAirJ&&a.active==="ichigo-air-j"&&!konOwnerBuff){
     const hit=resolveIchigoAirJHit(a,b);
-    if(hit)applySurvivingStrike(result,hit,a,trackQi);
+    if(hit?.targetAirborne){const hurt=beginIchigoAirJAirHurt(p2,hit);if(hurt){result.p2=trackQi?awardQi(hurt,2.4):hurt;if(trackQi)result.p1=awardQi(p1,5.1);result.freeze=3;result.contacts.push(hit);}}
+    else if(hit)applySurvivingStrike(result,hit,a,trackQi);
     return result;
   }
   if(mode===40&&ichigoUpU&&a.active==="ichigo-up-u"&&!konOwnerBuff){

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readIchigoAirJAttack,resolveIchigoAirJHit,enterIchigoAirJ,stepIchigoAirJ} from "../core/stock-ichigo-air-j.mjs";
+import {readIchigoAirJAttack,resolveIchigoAirJHit,beginIchigoAirJAirHurt,enterIchigoAirJ,stepIchigoAirJ} from "../core/stock-ichigo-air-j.mjs";
 import {createStockJump} from "../core/stock-jump.mjs";
 import {XIANSHI_STAGE} from "../core/xianshi-stage.mjs";
 const ctx={mode:40,ichigoAirJ:true,animation:false,actionEnabled:true,tick:5,stage:XIANSHI_STAGE,camera:{zoom:1,targetRect:{x:0,y:0,width:1000,height:600}}};
@@ -22,4 +22,16 @@ test("original AIR hit clears old vectors, grants horizontal, rejects spent budg
  const n=enterIchigoAirJ(a,{attack:true,right:true},ctx);assert.equal(n.frame,87);assert.equal(n.x,413);assert.equal(n.y,514.5);
  assert.deepEqual([n.vecX,n.vecY,n.dampingX,n.dampingY,n.jumpTimes,n.airHitTimes],[0,0,0,0,0,0]);
  const next=stepIchigoAirJ(n,{left:true,jump:true},ctx);assert.equal(next.x,410);assert.equal(next.frame,87);assert(next.y>n.y);assert.equal(next.airJSpent,true);
+});
+
+test("air J only uses original Naruto warmed air frames and signed downward ordinary hurt",()=>{
+ const a={fighterId:"ichigo",actorSymbol:642,active:"ichigo-air-j",actionState:10,alive:true,cachedBodyFrame:91,frame:91,powerRate:1,x:400,y:490,facing:1};
+ const b={fighterId:"naruto",actorSymbol:737,active:"move",pose:"jump",grounded:false,inAir:true,alive:true,defending:false,steel:false,hurtOverride:false,canBeHit:true,hitGap:0,cachedBodyFrame:54,frame:54,defenseRate:1,flatDefense:0,hp:1000,hpMax:1000,x:435,y:490,facing:-1,gravity:2};
+ const hit=resolveIchigoAirJHit(a,b);assert(hit.targetAirborne);assert.deepEqual(hit.hurtVelocity,{x:2,y:6});
+ const hurt=beginIchigoAirJAirHurt(b,hit);assert.deepEqual([hurt.frame,hurt.actionState,hurt.hurtHold,hurt.hitGap,hurt.vecX,hurt.vecY,hurt.dampingX,hurt.dampingY],[1033,21,14,4,2,6,.1,.5]);
+ assert.equal(beginIchigoAirJAirHurt(b,{...hit}),null);
+ assert.equal(resolveIchigoAirJHit(a,{...b,frame:53,cachedBodyFrame:53}),null);
+ assert.equal(resolveIchigoAirJHit(a,{...b,cachedBodyFrame:53}),null);
+ assert.equal(resolveIchigoAirJHit(a,{...b,y:600}),null);
+ assert.equal(resolveIchigoAirJHit(a,{...b,hitGap:1}),null);
 });

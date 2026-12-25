@@ -35,7 +35,7 @@ if(badNarutoAir||badNarutoDash)assert(defaultEntry);
 const narutoDash=process.env.BVN_NARUTO_TRAINING_AIR_DASH==="1"?await import("./helpers/training-naruto-air-dash.mjs"):null;
 const airUProof=process.env.BVN_ICHIGO_AIR_U==="1"||process.env.BVN_ICHIGO_AIR_U_MISSING==="1"||process.env.BVN_ICHIGO_AIR_U_FOLLOW==="1"?await import("./helpers/verify-training-ichigo-air-u.mjs"):null;
 const missingAirU=process.env.BVN_ICHIGO_AIR_U_MISSING==="1";
-const airJProof=process.env.BVN_ICHIGO_AIR_J==="1"||process.env.BVN_ICHIGO_AIR_J_MISSING==="1"?await import("./helpers/verify-training-ichigo-air-j.mjs"):null;
+const airJProof=process.env.BVN_ICHIGO_AIR_J==="1"||process.env.BVN_ICHIGO_AIR_J_MISSING==="1"||process.env.BVN_ICHIGO_AIR_J_AIR==="1"?await import("./helpers/verify-training-ichigo-air-j.mjs"):null;
 const missingAirJ=process.env.BVN_ICHIGO_AIR_J_MISSING==="1";
 const ichigoAir=process.env.BVN_ICHIGO_TRAINING_AIR_K==="1"?await import("./helpers/training-ichigo-air-k.mjs"):null;
 const narutoDrop=process.env.BVN_NARUTO_TRAINING_ROOF_DROP==="1"?await import("./helpers/training-naruto-roof-drop.mjs"):null;
@@ -377,7 +377,7 @@ try{
   }else if(airUProof){
     assert(defaultEntry);await airUProof.verifyTrainingIchigoAirU({p,cdp,waitFight,born,missing:missingAirU,follow:process.env.BVN_ICHIGO_AIR_U_FOLLOW==="1"});assert.deepEqual(errors,[]);
   }else if(airJProof){
-    assert(defaultEntry);await airJProof.verifyTrainingIchigoAirJ({p,cdp,waitFight,born,missing:missingAirJ});assert.deepEqual(errors,[]);
+    assert(defaultEntry);await airJProof.verifyTrainingIchigoAirJ({p,cdp,waitFight,born,missing:missingAirJ,air:process.env.BVN_ICHIGO_AIR_J_AIR==="1"});assert.deepEqual(errors,[]);
   }else if(ichigoAir){
     assert(defaultEntry);await ichigoAir.verifyIchigoAirK({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(narutoDash){

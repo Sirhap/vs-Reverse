@@ -83,7 +83,7 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
     const { animation, camera, tick, speedPlus=.5 } = context;
     actor=beginIchigoGroundURecoveryCallback(actor,animation);
     if(actor.j3HurtResume&&animation)actor={...actor,j3HurtResume:false,canBeHit:true,isAllowBeHit:true};
-    if(actor.active==="ichigo-j3-hurt"||actor.active==="ichigo-up-j-hurt"||actor.active==="ichigo-down-u-hurt")return stepIchigoThirdJHurt(actor,context);
+    if(actor.active==="ichigo-air-j-hurt"||actor.active==="ichigo-j3-hurt"||actor.active==="ichigo-up-j-hurt"||actor.active==="ichigo-down-u-hurt")return stepIchigoThirdJHurt(actor,context);
     const accepted = capabilities[actor.slot];
     if(actor.active==="ground-u-fly"&&isStockNarutoGroundUFlyState(actor.groundUFly)){
       const {state,receipt}=stepStockNarutoGroundUFly(actor.groundUFly,{animation,camera:stageCamera(camera)});
@@ -292,7 +292,7 @@ export function localStockDrawable(actor) {
   if(actor.active==="suigetsu-hurt"||actor.active==="obito-hurt"||actor.active==="uryuu-assist-hurt"||actor.active==="yachiru-assist-hurt"||actor.active==="kenpachi-guard-break"||actor.active==="jiraiya-guard-break"||actor.active==="jiraiya-assist-hurt"||actor.active==="soifon-guard-break"||actor.active==="rangiku-assist-hurt"||actor.active==="yamamoto-guard-break"||actor.active==="padipata-guard-break"||actor.active==="temari-assist-hurt"||actor.active==="hinata-assist-hurt"||actor.active==="ino-assist-hurt"||actor.active==="stake-assist-hurt"||actor.active==="yin-guard-break"||actor.active==="grimmjow-assist-hurt")return {...actor,timeline:"hurt",visualFrame:actor.frame};
   if(actor.active==="suigetsu-fall"||actor.active==="suigetsu-land")return {...actor,timeline:"jump",visualFrame:actor.frame};
   if(actor.active==="shikamaru-bind")return {...actor,timeline:"hurt",visualFrame:actor.frame};
-  if(actor.active==="ichigo-j3-hurt"||actor.active==="ichigo-up-j-hurt"||actor.active==="ichigo-down-u-hurt")return {...actor,timeline:"hurt",visualFrame:actor.frame};
+  if(actor.active==="ichigo-air-j-hurt"||actor.active==="ichigo-j3-hurt"||actor.active==="ichigo-up-j-hurt"||actor.active==="ichigo-down-u-hurt")return {...actor,timeline:"hurt",visualFrame:actor.frame};
   if(actor.active==="sai-hurt")return {...actor,timeline:"hurt",visualFrame:actor.frame};
   if(actor.active==="rangiku-fall"||actor.active==="rangiku-land")return {...actor,timeline:"jump",visualFrame:actor.frame,childFrame:actor.childFrame??0};
   if(actor.active==="temari-fall"||actor.active==="temari-land")return {...actor,timeline:"jump",visualFrame:actor.frame,childFrame:actor.childFrame??0};
