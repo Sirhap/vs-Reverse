@@ -1,12 +1,21 @@
 import {isOriginalSasukeXzJ4} from "./original-stock-sasuke-xz.mjs";
+import {isOriginalSasukeThirdJ} from "./original-stock-sasuke-third-j.mjs";
+import {isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
 import {isOriginalTentenType6} from "./original-tenten-type6.mjs";
 import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
 import {createLocalRoundAudio} from "./local-round-audio.mjs";
 // Original shared Type6 #507/#29; victim #642's two ordinary hurt voices are not #737's.
 export function createSasukeXzJ4Media(entry,{getSfxGain}={}){
  if(!isOriginalSasukeXzJ4(entry?.j4)||!isOriginalTentenType6(entry?.j4Impact))return null;
- const track=createStockHitEffectTrack(e=>entry.j4Impact.readImpact(e.age));
- const sound=createLocalRoundAudio({2:entry.j4.sound(2),3:entry.j4.sound(3),29:entry.j4Impact.voice},[2,3,29],{getSfxGain});
+ return createHeavyMedia(entry.j4Impact,{2:entry.j4.sound(2),3:entry.j4.sound(3)},"k4",{getSfxGain});
+}
+export function createSasukeJ3Media(entry,{getSfxGain}={}){
+ if(!isOriginalSasukeThirdJ(entry?.j3)||!isOriginalTentenType6(entry?.j3Impact)||!isOriginalIchigoHurtVoice(entry?.j3HurtVoice))return null;
+ return createHeavyMedia(entry.j3Impact,entry.j3HurtVoice.audio,"k3",{getSfxGain});
+}
+function createHeavyMedia(impact,voice,strike,{getSfxGain}){
+ const track=createStockHitEffectTrack(e=>impact.readImpact(e.age));
+ const sound=createLocalRoundAudio({...voice,29:impact.voice},[2,3,29],{getSfxGain});
  let voiceDecision=null;
  function playHurtVoice(){
   if(!sound.isPlaying(2)&&!sound.isPlaying(3)){
@@ -17,7 +26,7 @@ export function createSasukeXzJ4Media(entry,{getSfxGain}={}){
  }
  return Object.freeze({playHurtVoice,unlock:()=>sound.unlock(),step(animation,contacts){
   track.advance(animation);
-  for(const hit of contacts)if(hit.attacker==="p2"&&hit.id==="k4"&&hit.hitType===6){
+  for(const hit of contacts)if(hit.attacker==="p2"&&hit.id===strike&&hit.hitType===6){
    playHurtVoice();
    track.mark({source:507,...hit.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});
    sound.play(29);track.cue(29);track.flash();track.startShake(6,400);
