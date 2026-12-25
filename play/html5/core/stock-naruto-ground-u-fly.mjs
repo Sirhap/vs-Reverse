@@ -1,4 +1,4 @@
-import {isIchigoAirUHit} from "./stock-ichigo-air-u.mjs";
+import {isIchigoAirUHit,ichigoAirUHitStage} from "./stock-ichigo-air-u.mjs";
 import {isIchigoUpUHit} from "./stock-ichigo-up-u.mjs";
 import {isIchigoDownJHit} from "./stock-ichigo-down-j.mjs";
 import {isStockRukiaShikaiSuperBishaHit} from "./stock-rukia-shikai-super-bisha.mjs";
@@ -100,8 +100,8 @@ export function beginStockNarutoThrowFly(target,c){
   return startOrdinaryFly(target,c);
 }
 export function beginStockNarutoIchigoAirUFly(target,contact){
- if(!isIchigoAirUHit(contact,target)||contact.kind!=="hit"||consumed.has(contact))return null;
- return startOrdinaryFly(target,contact);
+ const stage=ichigoAirUHitStage(contact,target);if(!stage||!isIchigoAirUHit(contact,target)||contact.kind!=="hit"||consumed.has(contact))return null;
+ return startOrdinaryFly(target,contact,stage);
 }
 export function beginStockNarutoIchigoUpUFly(target,contact){
  if(!isIchigoUpUHit(contact,target)||contact.kind!=="hit"||consumed.has(contact))return null;

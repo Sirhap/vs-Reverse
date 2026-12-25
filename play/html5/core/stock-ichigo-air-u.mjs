@@ -1,3 +1,4 @@
+import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
 // Original #642 air U 跳招 and independently detached slanted-down #107.
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
 import {resumeIchigoAirAction} from "./stock-ichigo-air-j.mjs";
@@ -40,8 +41,10 @@ export function advanceIchigoAirUProjectile(p,{animation=false,stage,speedPlus=.
  if(animation){if(++s.frame===4&&s.phase==="flight")s.frame=1;else if(s.phase==="hit"&&s.frame>=8)return null;}
  return seal(s);
 }
-const hits=new WeakMap();export const isIchigoAirUHit=(h,v)=>hits.has(h)&&(v===undefined||hits.get(h)===v);
-export function resolveIchigoAirUProjectile(p,v,owner,{animation=false}={}){
+const hits=new WeakMap(),hitStages=new WeakMap();export const isIchigoAirUHit=(h,v)=>hits.has(h)&&(v===undefined||hits.get(h)===v);
+export const ichigoAirUHitStage=(h,v)=>isIchigoAirUHit(h,v)?hitStages.get(h):undefined;
+export function resolveIchigoAirUProjectile(p,v,owner,{animation=false,stage=XIANSHI_STAGE}={}){
+ if(stage!==XIANSHI_STAGE&&stage?.id!=="senlin")return null;
  if(!isIchigoAirUProjectile(p)||p.phase!=="flight"||!animation||owner?.id!=="ichigo"||owner.slot!=="p1")return null;
  const local=readIchigoProjectileTargetBody(v);if(!local)return null;const hitRect=stockSecondJIntersection(stockSecondJWorldRect(STOCK_ICHIGO_AIR_U_PROJECTILE.rect,p),stockSecondJWorldRect(local,v));if(!hitRect)return null;
  const base={id:"tz",hitType:5,hitVO:vo,attacker:"p1",target:"p2",sourceAction:"air-u",sourceFrame:p.frame,sourceActorFrame:owner.frame,projectileId:p.id,rawDamage:80,hitRect,hitCenter:F({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),hpBefore:v.hp,
@@ -49,5 +52,5 @@ export function resolveIchigoAirUProjectile(p,v,owner,{animation=false}={}){
  let hit;if(v.active==="guard"&&v.defenseActive===true&&!stockGuardRearHit(v,p)){
   const broken=v.energy<16,hpAfter=Math.max(0,v.hp-(broken?12:4));hit=F({...base,kind:broken?"break":"block",hpAfter,hpLost:v.hp-hpAfter,energyBefore:v.energy,energyAfter:Math.max(0,v.energy-16),energyCost:16,hitGap:broken?10:8,holdAnimation:broken?42:10,vectorX:5*p.facing,dampingX:broken?.1:1,victimQiGain:6.4,effectFacing:p.facing});
  }else{const hpAfter=Math.max(0,v.hp-80);hit=F({...base,kind:"hit",hpAfter,hpLost:v.hp-hpAfter});}
- hits.set(hit,v);return F({hit,shot:seal({...p,phase:"hit",frame:5})});
+ hits.set(hit,v);hitStages.set(hit,stage);return F({hit,shot:seal({...p,phase:"hit",frame:5})});
 }

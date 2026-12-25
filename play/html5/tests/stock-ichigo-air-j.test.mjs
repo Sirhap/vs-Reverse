@@ -45,3 +45,10 @@ test("original Type1 air J guard costs 6, chip 1.5 and low-stamina break 4.5",()
  assert.equal(resolveIchigoAirJHit(a,{...b,facing:1}).hpAfter,970);
  assert.equal(resolveIchigoAirJHit(a,{...b,isTouchSide:true}),null);
 });
+test("positive air J hity drops a grounded upper-platform victim through the source threshold",()=>{
+ const floor={xFrom:200,xTo:1400,y:315.05};
+ const a={fighterId:"ichigo",actorSymbol:642,active:"ichigo-air-j",actionState:10,alive:true,cachedBodyFrame:91,frame:91,powerRate:1,x:400,y:295,facing:1};
+ const b={fighterId:"naruto",actorSymbol:737,active:"move",pose:"idle",grounded:true,inAir:false,alive:true,defending:false,steel:false,hurtOverride:false,canBeHit:true,hitGap:0,cachedBodyFrame:1,frame:1,defenseRate:1,flatDefense:0,hp:1000,hpMax:1000,x:430,y:315.05,facing:-1,gravity:4,platformContact:floor};
+ const h=resolveIchigoAirJHit(a,b);assert(h.targetPlatform);assert(!h.targetAirborne);
+ const next=beginIchigoAirJAirHurt(b,h);assert.equal(next.vecY,6);assert.equal(next.platformContact,floor);assert.equal(beginIchigoAirJAirHurt({...b,platformContact:null},h),null);
+});

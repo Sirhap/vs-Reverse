@@ -18,7 +18,7 @@ import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {createStockFighterOpticalAreas} from "./stock-fighter-optical-areas.mjs";
 import {isVerifiedOriginalNarutoGuardPack,findOriginalNarutoGuardCell} from "./original-naruto-guard-pack.mjs";
 import * as script from "./stock-training-battle-transfer.mjs";
-import {createStockTrainingWorld,stepStockTrainingWorld,isStockTrainingGroundDashReceipt,hasTrainingIchigoGroundU,hasTrainingIchigoThirdJ,hasTrainingIchigoThrow,hasTrainingIchigoThrow2} from "./stock-training-world.mjs";
+import {createStockTrainingWorld,stepStockTrainingWorld,isStockTrainingGroundDashReceipt,hasTrainingIchigoGroundU,hasTrainingIchigoThirdJ,hasTrainingIchigoAirActions,hasTrainingIchigoThrow,hasTrainingIchigoThrow2} from "./stock-training-world.mjs";
 import {localStockDrawable} from "./local-duel-actors.mjs";
 import {bindLocalDuelInput} from "./local-duel-input.mjs";
 import {bindSampledTouchControls} from "./touch-controls.mjs";
@@ -145,8 +145,8 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const upJ=hasTrainingIchigoThirdJ(resources)?createIchigoUpJMedia(ichigoUpJ,{getSfxGain,ichigoFx,narutoFx,guardArt,breakFrame:age=>readOriginalGarraEffectFrame(resources.garra.effects,"hit-type5",age),breakAudio:getOriginalGarraHitAudioBuffer(resources.garra.hitAudio)}):null;
     const downU=hasTrainingIchigoThirdJ(resources)&&hasTrainingIchigoGroundU(resources)?createIchigoDownUMedia(ichigoDownU,{getSfxGain,breakFrame:age=>readOriginalGarraEffectFrame(resources.garra.effects,"hit-type5",age),breakAudio:getOriginalGarraHitAudioBuffer(resources.garra.hitAudio)}):null;
     const upU=hasTrainingIchigoThirdJ(resources)&&hasTrainingIchigoGroundU(resources)?createIchigoUpUMedia(ichigoUpU,{getSfxGain,ground:resources.p1.ichigoGroundU,impactFrame:age=>readOriginalGarraEffectFrame(resources.garra.effects,"hit-type5",age),impactAudio:getOriginalGarraHitAudioBuffer(resources.garra.hitAudio)}):null;
-    const airJ=isOriginalIchigoAirJ(ichigoAirJ)&&hasTrainingIchigoThirdJ(resources)&&useNarutoJumpPack?createLocalRoundAudio({73:ichigoAirJ.audio},[73],{getSfxGain}):null;
-    const airU=hasTrainingIchigoThirdJ(resources)&&hasTrainingIchigoGroundU(resources)&&useNarutoJumpPack?createIchigoAirUMedia(ichigoAirU,{getSfxGain,ground:resources.p1.ichigoGroundU,impactFrame:age=>readOriginalGarraEffectFrame(resources.garra.effects,"hit-type5",age),impactAudio:getOriginalGarraHitAudioBuffer(resources.garra.hitAudio)}):null;
+    const airJ=isOriginalIchigoAirJ(ichigoAirJ)&&hasTrainingIchigoAirActions(resources)&&useNarutoJumpPack?createLocalRoundAudio({73:ichigoAirJ.audio},[73],{getSfxGain}):null;
+    const airU=hasTrainingIchigoAirActions(resources)&&hasTrainingIchigoGroundU(resources)&&useNarutoJumpPack?createIchigoAirUMedia(ichigoAirU,{getSfxGain,ground:resources.p1.ichigoGroundU,impactFrame:age=>readOriginalGarraEffectFrame(resources.garra.effects,"hit-type5",age),impactAudio:getOriginalGarraHitAudioBuffer(resources.garra.hitAudio)}):null;
     const ichigoAirDash=groundDash?.airOnly===true&&groundDash.seat===2&&hasTrainingIchigoThirdJ(resources)&&!!useNarutoJumpPack;
     const opening=createStockTrainingWorld({resources,loadingReceipts,ichigoJ3:thirdJ?ichigoJ3:null,ichigoDownJ:downJ?ichigoDownJ:null,ichigoUpJ:upJ?ichigoUpJ:null,ichigoDownU:downU?ichigoDownU:null,ichigoUpU:upU?ichigoUpU:null,ichigoAirJ:airJ?ichigoAirJ:null,ichigoAirU:airU?ichigoAirU:null,
       allowKon:!!konPainter&&!sequentialAssists,allowGarra:!!garraPainter&&!sequentialAssists,

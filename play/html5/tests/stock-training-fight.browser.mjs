@@ -21,7 +21,8 @@ const swordUProof=process.env.BVN_ICHIGO_SWORD_U==="1"?await import("./helpers/v
 const villageUProof=process.env.BVN_ICHIGO_VILLAGE_U==="1"?await import("./helpers/verify-training-ichigo-village-u.mjs"):null;
 const konohaUProof=process.env.BVN_ICHIGO_KONOHA_U==="1"?await import("./helpers/verify-training-ichigo-konoha-u.mjs"):null;
 const forestUProof=process.env.BVN_ICHIGO_FOREST_U==="1"?await import("./helpers/verify-training-ichigo-forest-u.mjs"):null;
-const mapId=swordUProof?"jianchang":villageUProof?"liuhunjie":konohaUProof?"muyecun":forestUProof?"senlin":"xianshi";
+const forestAirProof=process.env.BVN_ICHIGO_FOREST_AIR==="1"?await import("./helpers/verify-training-ichigo-forest-air.mjs"):null;
+const mapId=swordUProof?"jianchang":villageUProof?"liuhunjie":konohaUProof?"muyecun":(forestUProof||forestAirProof)?"senlin":"xianshi";
 const mapAudio=swordUProof?"wind-map":konohaUProof||villageUProof?"village-map":"city-map";
 const uBoundary=process.env.BVN_ICHIGO_U_LOW==="1"?"low":process.env.BVN_ICHIGO_U_REVERSE==="1"?"reverse":null;
 const uBoundaryProof=uBoundary?await import("./helpers/verify-training-ichigo-u-boundaries.mjs"):null;
@@ -105,6 +106,7 @@ try{
   if(uProof)await p.addInitScript(uProof.observeIchigoU);
   if(j1UProof)await p.addInitScript(j1UProof.observeIchigoU);
   if(uBoundaryProof)await p.addInitScript(uBoundaryProof.observeIchigoU);
+  if(forestAirProof)await p.addInitScript(forestAirProof.observeIchigoForestAir);
   if(forestUProof)await p.addInitScript(forestUProof.observeIchigoU);
   if(konohaUProof){await p.addInitScript(konohaUProof.observeIchigoU);await p.addInitScript(konohaUProof.observeKonohaPaint);}
   if(villageUProof){await p.addInitScript(villageUProof.observeIchigoU);await p.addInitScript(villageUProof.observeVillagePaint);}
@@ -296,9 +298,9 @@ try{
     [["ichigo","naruto"],["kon","garra"],"random"]);
   const tapZone=(z,id)=>tap(z.x+z.width/2,z.y+z.height/2,id);
   await tapZone(map.select.mapPaint.hitZones.right,9);
-  if(forestUProof||konohaUProof||villageUProof||swordUProof){
+  if(forestUProof||forestAirProof||konohaUProof||villageUProof||swordUProof){
     assert(defaultEntry);
-    const extra=villageUProof?["xianshi"]:["xianshi","liuhunjie","jingyantin","shuangji","shihunjietongdao",...(swordUProof?[]:["jianchang","zoulang",...(forestUProof?["muyecun","wenquan","pubu","louding","yuzhibocun"]:[])])];
+    const extra=villageUProof?["xianshi"]:["xianshi","liuhunjie","jingyantin","shuangji","shihunjietongdao",...(swordUProof?[]:["jianchang","zoulang",...((forestUProof||forestAirProof)?["muyecun","wenquan","pubu","louding","yuzhibocun"]:[])])];
     for(const [i,id] of extra.entries()){const step=await until(w=>w.select.mapId===id,"Original map "+id);await tapZone(step.select.mapPaint.hitZones.right,40+i);}
   }
   const chosen=await until(w=>w.select.mapId===mapId,"Original right control did not select "+mapId);
@@ -348,7 +350,7 @@ try{
   assert.equal(born.actionEnabled,true);
   if(defaultEntry)assert(await p.locator("#offline-panel").isHidden(),"Offline download utility covers the battle HUD");
   assert.equal(init.hud?.timer,"infinity");
-  assert.equal(init.mapMusic,konohaUProof||villageUProof?"village":forestUProof||swordUProof?"wind":"city");
+  assert.equal(init.mapMusic,konohaUProof||villageUProof?"village":forestUProof||forestAirProof||swordUProof?"wind":"city");
   assert.equal(await p.evaluate(()=>window.__trainingCanvas===document.querySelector("#duel")),true);
   assert(await p.locator("[data-round-start]").isHidden(),"Unexpected synthetic battle Start control");
   const audioAtEntry=(await read()).audio;
@@ -365,6 +367,8 @@ try{
     await villageUProof.verifyTrainingIchigoVillageU({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(konohaUProof){
     await konohaUProof.verifyTrainingIchigoKonohaU({p,cdp,waitFight});assert.deepEqual(errors,[]);
+  }else if(forestAirProof){
+    await forestAirProof.verifyIchigoForestAir({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(forestUProof){
     await forestUProof.verifyTrainingIchigoForestU({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(uBoundaryProof){

@@ -85,6 +85,7 @@ export const hasTrainingIchigoGroundU=resources=>isVerifiedStockBattleResources(
   isVerifiedOriginalIchigoGroundUFloorMedia(resources.p1.ichigoGroundU.floor);
 export const hasTrainingIchigoThirdJ=r=>isVerifiedStockBattleResources(r)&&r.mode===40&&r.map.stage===XIANSHI_STAGE&&!trainingCandidate(r)&&
   isVerifiedOriginalSecondJPack(r.p1?.chain)&&!r.sai&&!r.tenten&&!r.shikamaru&&!r.suigetsu&&!r.itachi&&!r.tsunate&&!r.obito&&!r.orihime&&!r.uryuu&&!r.yachiru&&!r.kenpachi&&!r.jiraiya&&!r.soifon&&!r.rangiku&&!r.yamamoto&&!r.padipata&&!r.temari&&!r.yoruichi&&!r.halibel&&!r.hinata&&!r.ino&&!r.stake&&!r.yin&&!r.grimmjow;
+export const hasTrainingIchigoAirActions=r=>hasTrainingIchigoThirdJ(r)||hasTrainingIchigoGroundU(r)&&isVerifiedOriginalMode40SenlinPack(r.map)&&isVerifiedOriginalSecondJPack(r.p1?.chain);
 export const hasTrainingIchigoThrow=r=>isVerifiedStockBattleResources(r)&&r.mode===40&&r.map.stage===XIANSHI_STAGE&&!r.sai&&!r.tenten&&!r.shikamaru&&!r.suigetsu&&!r.itachi&&!r.tsunate&&!r.obito&&!r.orihime&&!r.uryuu&&!r.yachiru&&!r.kenpachi&&!r.jiraiya&&!r.soifon&&!r.rangiku&&!r.yamamoto&&!r.padipata&&!r.temari&&!r.yoruichi&&!r.halibel&&!r.hinata&&!r.ino&&!r.stake&&!r.yin&&!r.grimmjow&&!trainingCandidate(r)&&isOriginalStockIchigoThrow(r.p1.ichigoThrow);
 export const hasTrainingIchigoThrow2=r=>hasTrainingIchigoThrow(r)&&hasTrainingIchigoGroundU(r)&&isOriginalStockIchigoThrow2(r.p1.ichigoThrow2);
 const dashCapabilities=freeze({
@@ -234,9 +235,9 @@ export function createStockTrainingWorld({resources,loadingReceipts,allowKon=fal
   if(ichigoUpU&&!isOriginalIchigoUpUCombat(ichigoUpU))return null;
   const admittedUpU=ichigoUpU&&hasTrainingIchigoThirdJ(resources)&&hasTrainingIchigoGroundU(resources)?ichigoUpU:null;
   if(ichigoAirJ&&!isOriginalIchigoAirJ(ichigoAirJ))return null;
-  const admittedAirJ=ichigoAirJ&&hasTrainingIchigoThirdJ(resources)&&narutoJumpPack?ichigoAirJ:null;
+  const admittedAirJ=ichigoAirJ&&hasTrainingIchigoAirActions(resources)&&narutoJumpPack?ichigoAirJ:null;
   if(ichigoAirU&&!isOriginalIchigoAirUCombat(ichigoAirU))return null;
-  const admittedAirU=ichigoAirU&&hasTrainingIchigoThirdJ(resources)&&hasTrainingIchigoGroundU(resources)&&narutoJumpPack?ichigoAirU:null;
+  const admittedAirU=ichigoAirU&&hasTrainingIchigoAirActions(resources)&&hasTrainingIchigoGroundU(resources)&&narutoJumpPack?ichigoAirU:null;
   const opened=start(resources,{allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,groundDashSeat,allowGroundDashCross,airDashOnly,allowIchigoAirDash,dashPack,dashFxPack,narutoJumpPack,ichigoJ3:admittedThirdJ,ichigoDownJ:admittedDownJ,ichigoUpJ:admittedUpJ,ichigoDownU:admittedDownU,ichigoUpU:admittedUpU,ichigoAirJ:admittedAirJ,ichigoAirU:admittedAirU});
   usedBundles.add(resources);
   return opened;

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {STOCK_ICHIGO_AIR_U_PROJECTILE,createIchigoAirUProjectile,advanceIchigoAirUProjectile,isIchigoAirUProjectile,resolveIchigoAirUProjectile,enterIchigoAirU,advanceIchigoAirU} from "../core/stock-ichigo-air-u.mjs";
+import {STOCK_ICHIGO_AIR_U_PROJECTILE,createIchigoAirUProjectile,advanceIchigoAirUProjectile,isIchigoAirUProjectile,resolveIchigoAirUProjectile,ichigoAirUHitStage,enterIchigoAirU,advanceIchigoAirU} from "../core/stock-ichigo-air-u.mjs";
 import {createStockJump} from "../core/stock-jump.mjs";
 import {XIANSHI_STAGE} from "../core/xianshi-stage.mjs";
 const ctx={mode:40,ichigoAirU:true,animation:false,actionEnabled:true,tick:5,stage:XIANSHI_STAGE,camera:{zoom:1,targetRect:{x:0,y:0,width:1000,height:600}}};
@@ -20,4 +20,14 @@ test("air U source first qi, original move/air budget and F94 follow",()=>{
  assert.equal(enterIchigoAirU({...chain,frame:93},{skill:true},ctx),null);
  let cur=n;const cues=[];for(let i=0;i<7;i++){cur=advanceIchigoAirU(cur,{...ctx,animation:true});if(cur.airUCue)cues.push(cur.airUCue);}
  assert.deepEqual(cues,[84,87]);assert.equal(cur.airUFire,true);assert.equal(cur.frame,110);
+});
+
+test("signed projectile contact binds its exact stage and refuses a foreign stage",()=>{
+ const owner={id:"ichigo",slot:"p1",active:"ichigo-air-u",frame:110,airUFire:true,facing:1,x:400,y:250};
+ const target={id:"naruto",slot:"p2",active:"move",pose:"idle",actionState:0,alive:true,grounded:true,inAir:false,facing:-1,x:450,y:305,frame:1,cachedBodyFrame:1,hp:1000,hitGap:0,canBeHit:true};
+ const stage={...XIANSHI_STAGE,id:"senlin",playerBottom:556};
+ const shot=advanceIchigoAirUProjectile(createIchigoAirUProjectile(owner,12),{stage,animation:true});
+ const found=resolveIchigoAirUProjectile(shot,target,owner,{stage,animation:true});assert(found);assert.equal(found.hit.hpAfter,920);
+ assert.equal(ichigoAirUHitStage(found.hit,target),stage);assert.equal(ichigoAirUHitStage(found.hit,{...target}),undefined);
+ assert.equal(resolveIchigoAirUProjectile(shot,target,owner,{stage:{...stage,id:"not-admitted"},animation:true}),null);
 });
