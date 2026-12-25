@@ -54,3 +54,14 @@ test("a newly constructed selector does not inherit an earlier scene's held repe
   keyboard(root,"keyup","KeyJ");
   assert.equal(input.sample()[0].attack,false);
 });
+
+test("P2 original Numpad4 skill remains absent unless the specific fight lane admits it",()=>{
+  const root=new EventTarget(),touch=new Set();
+  const base=bindLocalDuelInput(root);assert.equal(keyboard(root,"keydown","Numpad4"),false);
+  assert.equal(Object.hasOwn(base.sample()[1],"skill"),false);base.teardown();
+  const enabled=bindLocalDuelInput(root,{p2Skill:true,touch:{sample:()=>touch,releaseAll:()=>touch.clear()}});
+  assert.equal(keyboard(root,"keydown","Numpad4"),true);assert.equal(enabled.sample()[1].skill,true);
+  assert.equal(Object.hasOwn(enabled.sample()[0],"skill"),false);
+  keyboard(root,"keyup","Numpad4");assert.equal(enabled.sample()[1].skill,false);
+  touch.add("Numpad4");assert.equal(enabled.sample()[1].skill,true);enabled.teardown();
+});

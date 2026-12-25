@@ -7,10 +7,10 @@ export const LOCAL_DUEL_KEYS = Object.freeze([
   Object.freeze({ up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight",
     attack: "Numpad1", jump: "Numpad2" }),
 ]);
-export function bindLocalDuelInput(target, { touch, enabled = () => true, p1Assist = false, p2Assist = false,allowP2 = true,p1Skill = false,p1Super = false,dashSeat = null,keyPlayers=loadStockPlayerKeys(),inputRole="battle" } = {}) {
+export function bindLocalDuelInput(target, { touch, enabled = () => true, p1Assist = false, p2Assist = false,allowP2 = true,p1Skill = false,p2Skill = false,p1Super = false,dashSeat = null,keyPlayers=loadStockPlayerKeys(),inputRole="battle" } = {}) {
   const virtual=[p1Assist||p1Skill?{...LOCAL_DUEL_KEYS[0],...(p1Assist?{assist:"KeyO"}:{}),
     ...(p1Skill?{skill:"KeyU"}:{})}:LOCAL_DUEL_KEYS[0],
-    allowP2?(p2Assist?{...LOCAL_DUEL_KEYS[1],assist:"Numpad6"}:LOCAL_DUEL_KEYS[1]):{}];
+    allowP2?(p2Assist||p2Skill?{...LOCAL_DUEL_KEYS[1],...(p2Assist?{assist:"Numpad6"}:{}),...(p2Skill?{skill:"Numpad4"}:{})}:LOCAL_DUEL_KEYS[1]):{}];
   // Leave old scenes' snapshot shapes untouched. Only one configured human
   // training seat can opt in to the distinct factory dash binding.
   const virtualDash=dashSeat==="p1"?"KeyL":dashSeat==="p2"&&allowP2?"Numpad3":null;
