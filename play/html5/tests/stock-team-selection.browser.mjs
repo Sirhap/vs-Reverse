@@ -65,6 +65,7 @@ try{
    async function fightWait(fn,label,max=1200){for(let i=0;i<max;i++){const b=await readFight();if(errors.length)throw Error(errors.join(";"));if(fn(b))return b;await p.clock.runFor(33);await sleep(2);}throw Error(label+" "+JSON.stringify({fight:await readFight(),select:await p.evaluate(()=>({notice:document.querySelector("#asset-status")?.textContent,order:window.bvnCharacterSelectEvidence?.teamOrder?.order,plan:window.bvnCharacterSelectEvidence?.teamPlan?.fighters,receipt:window.bvnCharacterSelectEvidence?.teamReadyReceipt?.teams?.map(t=>t.map(m=>m.id)),loading:window.bvnCharacterSelectEvidence?.teamLoading?.phase,teamStage:window.bvnCharacterSelectEvidence?.stage}))}));}
    let b=await fightWait(b=>b?.phase==="active","actual Mode12 world");
    assert.equal(b.mode,12);assert.equal(b.round,1);assert.equal(b.p1.id,"ichigo");assert.equal(b.p2.id,"naruto");assert.equal(b.p1.hp,500);assert.equal(b.p2.hp,500);assert(b.actual&&b.painted>0);
+   assert(b.hud.gauges?.verified);assert.deepEqual(b.hud.gauges.actorKeys,["p1_ichigo","p2_naruto"]);
    const pulse=async(code,ms)=>{await p.keyboard.down(code);await p.clock.runFor(ms);await p.keyboard.up(code);await p.clock.runFor(25);};
    if(playerLoss){
      const contacts=[];
@@ -99,6 +100,14 @@ try{
          b=await fightWait(b=>b?.round===round&&b.phase==="active","real player round "+round);
          assert.equal(b.p1.id,player);assert.equal(b.p2.id,"naruto");assert.equal(b.p1.hp,500);assert.equal(b.clock.displayTime,30);
          assert(b.p1.qi>=100);
+         const gauge=b.hud.gauges;assert(gauge?.verified&&gauge.actorKeys[0]==="p1_"+player);
+         assert.equal(Math.trunc(gauge.seats[0].qi/100)+1,round);
+         assert.equal(gauge.seats[0].qiCaptionFrame,round);assert.equal(gauge.seats[0].energy,100);
+         assert(gauge.draws.some(d=>d.seat===1&&d.id==="qi-label-"+round));
+         assert(gauge.draws.some(d=>d.seat===1&&d.id==="qi-segment-"+(round===2?2:3)));
+         assert(gauge.draws.some(d=>d.seat===1&&d.id==="energy-caption-1")&&gauge.draws.some(d=>d.seat===2&&d.id==="energy-caption-2"&&d.scaleX===1));
+         if(round===3&&process.env.BVN_TEAM_GAUGE_CAPTURE)await p.locator("#duel").screenshot({path:process.env.BVN_TEAM_GAUGE_CAPTURE});
+         series.at(-1).nextGauge=gauge;
          for(let i=0;i<145&&b.phase==="active";i++){
            const delta=b.p2.x-b.p1.x,playerHit=hits.some(r=>r.contact.attacker==="p1");
            if(playerLastKo&&round===3||playerSecondKo&&round===2){

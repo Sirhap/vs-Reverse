@@ -15,6 +15,7 @@ import {findOriginalNarutoGuardCell} from "./original-naruto-guard-pack.mjs";
 import {candidateJAudio,drawTrainingCandidateActor} from "./stock-training-candidate-lane.mjs";
 import {paintStagePlanes} from "./stage-paint.mjs";
 import {createStockFighterOpticalAreas} from "./stock-fighter-optical-areas.mjs";
+import {createStockTeamActiveGaugeHud} from "./stock-team-active-gauge-hud.mjs";
 import {createLocalDuelHud} from "./local-duel-hud.mjs";
 import * as hudArt from "./original-battle-hud.mjs";
 import * as roundArt from "./original-round-opening.mjs";
@@ -116,6 +117,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
   let koRuntime=createLocalKoRuntime({fx:assets.koEffects,cardArt:assets.ko,audio:koSound});
   const mapLayers=resources.map.layers.map(row=>({...row,image:resources.map.images[row.assetId]})),optical=createStockFighterOpticalAreas();
   let hudPaint=createLocalDuelHud(assets.hud);
+  const activeGauges=createStockTeamActiveGaugeHud(assets.hud,resources);if(!activeGauges)return false;
   const member=seat=>resources.teams[seat-1][state.roster.groups[seat-1].active];
   const stageActors=()=>koVisual??state.battle,shown=a=>({x:a.renderX??a.x,y:a.renderY??a.y});
   const record=(type,values={})=>events.push(f({type,...values}));
@@ -218,6 +220,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
     }
   }
   function onStep(w){
+    if(phase!=="loading-transition")activeGauges.step(state.battle,state.roster);
     if(phase==="loading-transition"||phase==="battle-transition"){
       if(overlay.fps===30&&!w.animation)return;
       const t=advanceStockResultTransition(overlay);overlay=t.state;
@@ -289,6 +292,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
     const healed=winnerPose&&sourceOutcome?.projection.healing;
     const show=healed?{...b,[winnerPose.seat===1?"p1":"p2"]:{...b[winnerPose.seat===1?"p1":"p2"],hp:healed.nextClampedHP}}:b;
     hud=hudPaint(ctx,show);
+    if(["active","settlement","next-member-boundary","candidate-winner-boundary"].includes(phase))hud=f({...hud,gauges:activeGauges.draw(ctx)});
     const opening=introFlow.readStockFirstRoundIntro(intro).opening;if(opening)openingPaint(opening);
     if(card)cardPaint(card);koRuntime.drawShine(ctx);koRuntime.drawCard(ctx);
     if(overlay.attached)paintTransition(overlay);
