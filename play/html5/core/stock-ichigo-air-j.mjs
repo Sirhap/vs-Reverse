@@ -2,11 +2,12 @@
 import {stepStockJumpPhysics,createStockJump} from "./stock-jump.mjs";
 import {createStockWalk} from "./stock-walk.mjs";
 import {createJumpPreviewState,resumeJumpAfterDash} from "./jump-preview-state.mjs";
+import {readStockGuardBody,stockGuardRearHit,STOCK_NARUTO_LIGHT_GUARD_FX} from "./stock-guard.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {stockSecondJWorldRect,stockSecondJIntersection,readNarutoSecondJTargetBody} from "./stock-second-j.mjs";
 const F=Object.freeze,body=readStockFirstJFrame("ichigo",1).body,
  marker=F({x:21/20,y:-798/20,width:48976*1319/65536/20,height:80168*810/65536/20}),
- vo=F({id:"tk",power:30,hitType:1,hitx:2,hity:6,hurtTime:350,hurtType:0,isBreakDef:false});
+ vo=F({id:"tk",power:30,hitType:1,hitx:2,hity:6,hurtTime:350,hurtType:0,isBreakDef:false,checkDirect:true});
 export const readIchigoAirJBody=f=>Number.isInteger(f)&&f>=87&&f<=98?body:null;
 export const readIchigoAirJAttack=f=>f===91||f===92?marker:null;
 const options=c=>({stage:c.stage,camera:{zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect},speedPlus:c.speedPlus??.5,actorSpeedPlus:c.speedPlus??.5});
@@ -36,12 +37,20 @@ export function resumeIchigoAirAction(n,c){
 }
 const contacts=new WeakSet();
 export function resolveIchigoAirJHit(a,b){
- if(a?.fighterId!=="ichigo"||a.actorSymbol!==642||a.active!=="ichigo-air-j"||a.actionState!==10||!a.alive||a.cachedBodyFrame!==a.frame||a.powerRate!==1||b?.fighterId!=="naruto"||b.actorSymbol!==737||!b.alive||(!b.grounded&&!b.inAir)||b.defending||b.steel||b.hurtOverride||!b.canBeHit||b.hitGap!==0||b.cachedBodyFrame!==b.frame||b.defenseRate!==1||b.flatDefense!==0||b.hp<0||b.hp>1000||!Number.isFinite(b.hp)||b.hpMax!==1000)return null;
- let local;if(b.active==="move"&&(b.grounded&&["idle","walk"].includes(b.pose)||b.inAir&&b.pose==="jump"&&b.frame>=54&&b.frame<=78))local=readStockFirstJFrame("naruto",1).body;
+ if(a?.fighterId!=="ichigo"||a.actorSymbol!==642||a.active!=="ichigo-air-j"||a.actionState!==10||!a.alive||a.cachedBodyFrame!==a.frame||a.powerRate!==1||b?.fighterId!=="naruto"||b.actorSymbol!==737||!b.alive||(!b.grounded&&!b.inAir)||b.steel||b.hurtOverride||!b.canBeHit||b.hitGap!==0||b.cachedBodyFrame!==b.frame||b.defenseRate!==1||b.flatDefense!==0||b.hp<0||b.hp>1000||!Number.isFinite(b.hp)||b.hpMax!==1000)return null;
+ const guarding=b.grounded&&b.active==="guard"&&b.actionState===20&&b.defenseType===1;
+ let local;if(guarding)local=readStockGuardBody(b.frame);
+ if(b.active==="move"&&(b.grounded&&["idle","walk"].includes(b.pose)||b.inAir&&b.pose==="jump"&&b.frame>=54&&b.frame<=78))local=readStockFirstJFrame("naruto",1).body;
  if(b.actionState===21&&b.actionLabel==="被打")local=readNarutoSecondJTargetBody(b.frame);
  const box=stockSecondJIntersection(stockSecondJWorldRect(readIchigoAirJAttack(a.frame),a),stockSecondJWorldRect(local,b));if(!box)return null;
- const hpAfter=Math.max(0,b.hp-30);
- const hit=F({id:"tk",kind:"hit",hitVO:vo,hitType:1,attacker:"p1",target:"p2",rawDamage:30,sourceFrame:a.frame,hitRect:box,hitCenter:F({x:box.x+box.width/2,y:box.y+box.height/2}),hpBefore:b.hp,hpAfter,hpLost:b.hp-hpAfter,hurtVelocity:F({x:2*a.facing,y:6}),targetAirborne:b.inAir===true});
+ const base={id:"tk",hitVO:vo,hitType:1,attacker:"p1",target:"p2",rawDamage:30,sourceFrame:a.frame,hitRect:box,hitCenter:F({x:box.x+box.width/2,y:box.y+box.height/2}),hpBefore:b.hp,hurtVelocity:F({x:2*a.facing,y:6}),targetAirborne:b.inAir===true};
+ let hit;if(guarding&&b.defenseActive===true&&!stockGuardRearHit(b,a)){
+  if(!Number.isFinite(b.energy)||b.energy<0||b.isTouchSide)return null;
+  const energyCost=6,breakGuard=b.energy<energyCost,chip=1.5,extraChip=breakGuard?3:0,hpAfter=Math.max(0,b.hp-chip-extraChip);
+  hit=F({...base,kind:breakGuard?"break":"block",chip,extraChip,hpAfter,hpLost:b.hp-hpAfter,energyCost,energyBefore:b.energy,energyAfter:Math.max(0,b.energy-energyCost),hitGap:4,holdAnimation:breakGuard?42:5,vectorX:(breakGuard?5:2)*a.facing,dampingX:breakGuard?.1:1,guardFx:STOCK_NARUTO_LIGHT_GUARD_FX,effectFacing:a.facing,attackerQiGain:5.1,victimQiGain:2.4,breakFx:breakGuard?F({effectClass:"XG_mfdjx",symbolId:679,soundId:6,freezeMs:500,shakeX:6,shakeMs:400,facing:b.facing}):null});
+ }else{
+  const hpAfter=Math.max(0,b.hp-30);hit=F({...base,kind:"hit",hpAfter,hpLost:b.hp-hpAfter});
+ }
  contacts.add(hit);return hit;
 }
 export function beginIchigoAirJAirHurt(v,h){

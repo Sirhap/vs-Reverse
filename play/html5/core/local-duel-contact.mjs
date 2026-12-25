@@ -181,7 +181,8 @@ export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowO
   }
   if(mode===40&&ichigoAirJ&&a.active==="ichigo-air-j"&&!konOwnerBuff){
     const hit=resolveIchigoAirJHit(a,b);
-    if(hit?.targetAirborne){const hurt=beginIchigoAirJAirHurt(p2,hit);if(hurt){result.p2=trackQi?awardQi(hurt,2.4):hurt;if(trackQi)result.p1=awardQi(p1,5.1);result.freeze=3;result.contacts.push(hit);}}
+    if(hit?.kind==="block"||hit?.kind==="break"){const g=applyGuardStrike(result,hit,a,trackQi);Object.assign(result,g);}
+    else if(hit?.targetAirborne){const hurt=beginIchigoAirJAirHurt(p2,hit);if(hurt){result.p2=trackQi?awardQi(hurt,2.4):hurt;if(trackQi)result.p1=awardQi(p1,5.1);result.freeze=3;result.contacts.push(hit);}}
     else if(hit)applySurvivingStrike(result,hit,a,trackQi);
     return result;
   }

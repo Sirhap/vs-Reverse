@@ -35,3 +35,13 @@ test("air J only uses original Naruto warmed air frames and signed downward ordi
  assert.equal(resolveIchigoAirJHit(a,{...b,y:600}),null);
  assert.equal(resolveIchigoAirJHit(a,{...b,hitGap:1}),null);
 });
+test("original Type1 air J guard costs 6, chip 1.5 and low-stamina break 4.5",()=>{
+ const a={fighterId:"ichigo",actorSymbol:642,active:"ichigo-air-j",actionState:10,alive:true,cachedBodyFrame:91,frame:91,powerRate:1,x:400,y:550,facing:1};
+ const b={fighterId:"naruto",actorSymbol:737,active:"guard",pose:"guard",actionState:20,grounded:true,inAir:false,alive:true,defending:true,defenseType:1,defenseActive:true,energy:100,steel:false,hurtOverride:false,canBeHit:true,hitGap:0,cachedBodyFrame:1018,frame:1018,defenseRate:1,flatDefense:0,hp:1000,hpMax:1000,x:430,y:570,facing:-1};
+ const h=resolveIchigoAirJHit(a,b);assert.deepEqual([h.kind,h.hpAfter,h.energyCost,h.energyAfter,h.holdAnimation,h.hitGap,h.guardFx.symbolId,h.guardFx.soundId],["block",998.5,6,94,5,4,571,14]);
+ const b2=resolveIchigoAirJHit(a,{...b,energy:5.99});assert.deepEqual([b2.kind,b2.hpAfter,b2.energyAfter,b2.holdAnimation,b2.vectorX,b2.breakFx.symbolId,b2.breakFx.freezeMs],["break",995.5,0,42,5,679,500]);
+ assert.equal(resolveIchigoAirJHit(a,{...b,energy:6}).kind,"block");
+ assert.equal(resolveIchigoAirJHit(a,{...b,defenseActive:false}).hpAfter,970);
+ assert.equal(resolveIchigoAirJHit(a,{...b,facing:1}).hpAfter,970);
+ assert.equal(resolveIchigoAirJHit(a,{...b,isTouchSide:true}),null);
+});
