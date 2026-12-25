@@ -36,6 +36,7 @@ export const STOCK_WALK_PROFILES = Object.freeze({
   yin:Object.freeze({speed:10,sprite:435,walkStart:10,loopFrame:23,footstepFrames:Object.freeze([14,19])}),
   orihime:Object.freeze({speed:6.5,sprite:503,walkStart:10,loopFrame:26,footstepFrames:Object.freeze([13,21])}),
   naruto_yw:Object.freeze({speed:10,sprite:1302,walkStart:10,loopFrame:26,footstepFrames:Object.freeze([18,22])}),
+  obito:Object.freeze({speed:12,sprite:449,walkStart:10,loopFrame:30,footstepFrames:Object.freeze([13,22])}),
   renji:Object.freeze({speed:8,sprite:696,walkStart:10,loopFrame:27,footstepFrames:Object.freeze([12,20])}),
   chad:Object.freeze({speed:6,sprite:541,walkStart:10,loopFrame:27,footstepFrames:Object.freeze([16,24])}),
   uryuu:Object.freeze({speed:10,sprite:387,walkStart:10,loopFrame:27,footstepFrames:Object.freeze([16,25])}),

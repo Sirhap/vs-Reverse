@@ -33,6 +33,7 @@ const CHILD_BY_ROOT = Object.freeze({
   yin:Object.freeze({55:34,60:34,65:34,66:39,67:39,68:39,69:39}),
   orihime:Object.freeze({}),
   naruto_yw:Object.freeze({70:781,71:781,72:781,73:781,74:781,75:781}),
+  obito:Object.freeze({}),
   renji:Object.freeze({55:43,60:43,65:48}),
   chad:Object.freeze({57:44,62:49,67:44}),
   uryuu:Object.freeze({53:42,58:47,63:47}),

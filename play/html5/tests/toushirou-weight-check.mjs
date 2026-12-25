@@ -13,7 +13,7 @@ const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM
   const opposing={...actor,x:101,vecX:0,heavy:weight,actorSymbol:symbol,fighterId:id,body:fighter.movement.bodyArea(1,101,550,-1)};
   const push=(v)=>resolveStockForestBodyPush(actor,v,{renderHit:true,gameSpeedPlus:.5},fighter);
   const hit=push(opposing);if(!hit)throw Error("source boxes should overlap");
-  const out={left:hit.dxA,right:hit.dxB,noWrongWeight:!push({...opposing,heavy:3}),zeroOverlap:!push({...opposing,body:{...opposing.body,x:actor.body.x+actor.body.width}})};
+  const out={left:hit.dxA,right:hit.dxB,noWrongWeight:!push({...opposing,heavy:weight===3?2:3}),zeroOverlap:!push({...opposing,body:{...opposing.body,x:actor.body.x+actor.body.width}})};
   fighter.dispose();return out;
  },{id,weight,symbol});
  assert(Math.abs(left-(-8.5*(weight/3*.5)*.5))<1e-10);assert(Math.abs(right-8.5*(1-weight/3*.5)*.5)<1e-10);assert(noWrongWeight&&zeroOverlap);
