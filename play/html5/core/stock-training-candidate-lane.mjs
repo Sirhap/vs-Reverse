@@ -307,8 +307,8 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
  const playerMove=playerRole?makeLocalStockStep({capabilities:{p1:["walk","jump"],p2:[]}}):null;
  const teamKo=ownsStockTeamReadyReceipt(teamResources,teamResources?.receipt)&&teamResources.teams[1].includes(teamMember)&&
   teamMember.id===entry.id&&(teamMember.pack.candidate??teamMember.pack.stageTwo)===entry&&["chad","sasuke"].includes(entry.id);
- const teamType1Boundary=ownsStockTeamReadyReceipt(teamResources,teamResources?.receipt)&&teamResources.teams[1].includes(teamMember)&&
-  teamMember.id===entry.id&&teamMember.pack.stageTwo===entry&&["renji","ichigo_zero"].includes(entry.id);
+ const teamOrdinaryBoundary=ownsStockTeamReadyReceipt(teamResources,teamResources?.receipt)&&teamResources.teams[1].includes(teamMember)&&
+  teamMember.id===entry.id&&teamMember.pack.stageTwo===entry&&["renji","ichigo_zero","gaara","temari","killerbee"].includes(entry.id);
  let lethalBoundary=false;
  const id=entry.id,exactIchigo=["ichigo_zero","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kenshin"].includes(id),{symbol,hurtFrame,idleFrames,enterJ,stepJ,readHitVO}=profiles[id],forest=id!=="sasuke"&&id!=="sakura",
    reaction=forest?entry.reactions:id==="sakura"?entry.actor.reactions:entry.actor;
@@ -582,7 +582,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    if(forest){
     const area=entry.firstJ.attackArea(a.frame,a.x,a.y,a.facing),hitVO=readHitVO(entry.firstJ,a.candidateJ);
     const rect=area&&stockSecondJIntersection({left:area.x,top:area.y,right:area.x+area.width,bottom:area.y+area.height},stockSecondJWorldRect(readStockFirstJFrame("ichigo",1).body,b));
-    return rect&&hitVO&&(b.hp>hitVO.power||teamType1Boundary&&world.mode===12)?{hitVO,rect}:null;
+    return rect&&hitVO&&(b.hp>hitVO.power||teamOrdinaryBoundary&&world.mode===12)?{hitVO,rect}:null;
    }
    const dx=a.x-a.candidateJ.x,body=stockSecondJWorldRect(readStockFirstJFrame("ichigo",1).body,{...b,x:b.x-dx});
    if(id==="sakura"){const h=readStockSakuraJ1Hit(a.candidateJ,flat(body),{animationTick:true,opposed:true,hitGap:0,previousContact:false});return h&&b.hp>h.hit.power?{hitVO:h.hit,rect:{...h.rect,x:h.rect.x+dx}}:null;}
@@ -601,7 +601,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const rect=marker&&target&&stockSecondJIntersection(stockSecondJWorldRect(marker,a),{left:target.x,top:target.y,right:target.x+target.width,bottom:target.y+target.height});
    return rect?{hitVO:readStockFirstJHitVO("ichigo"),rect,steel:b.active==="sasuke-down-j"&&b.steelBody===true&&!b.energyOverLoad}:null;
   }
-  if(a.id==="ichigo"&&a.active==="attack"&&a.actionLabel==="砍1"&&a.cachedBodyFrame===a.frame&&((id==="sasuke_xz"&&entry.chain||exactIchigo||id==="renji"&&entry.renjiChain&&world.mode===40)?b.hp>=0&&(b.active==="move"&&b.frame===1||b.active==="candidate-j"||entry.airJ&&b.active==="xz-air-j"||b.active==="candidate-hurt"&&b.frame>hurtFrame)&&(b.hitGap??0)===0&&(!exactIchigo||b.canBeHit!==false&&b.isAllowBeHit!==false)&&b.cachedBodyFrame===b.frame:(b.hp>40||(teamType1Boundary||teamKo&&world.allowOrdinaryGroundKo)&&world.mode===12&&b.hp>0)&&b.active==="move"&&b.frame===1&&b.cachedBodyFrame===1)&&(b.grounded||id==="sasuke_xz"&&entry.airJ&&b.active==="xz-air-j")){
+  if(a.id==="ichigo"&&a.active==="attack"&&a.actionLabel==="砍1"&&a.cachedBodyFrame===a.frame&&((id==="sasuke_xz"&&entry.chain||exactIchigo||id==="renji"&&entry.renjiChain&&world.mode===40)?b.hp>=0&&(b.active==="move"&&b.frame===1||b.active==="candidate-j"||entry.airJ&&b.active==="xz-air-j"||b.active==="candidate-hurt"&&b.frame>hurtFrame)&&(b.hitGap??0)===0&&(!exactIchigo||b.canBeHit!==false&&b.isAllowBeHit!==false)&&b.cachedBodyFrame===b.frame:(b.hp>40||(teamOrdinaryBoundary||teamKo&&world.allowOrdinaryGroundKo)&&world.mode===12&&b.hp>0)&&b.active==="move"&&b.frame===1&&b.cachedBodyFrame===1)&&(b.grounded||id==="sasuke_xz"&&entry.airJ&&b.active==="xz-air-j")){
    const marker=readStockFirstJFrame("ichigo",a.frame)?.attack,worldBody=body(b);
    if(!marker||!worldBody)return null;
    const rect=stockSecondJIntersection(stockSecondJWorldRect(marker,a),{left:worldBody.x,top:worldBody.y,right:worldBody.x+worldBody.width,bottom:worldBody.y+worldBody.height});
@@ -611,7 +611,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
  }
  function resolveContacts(a,b,world){
   const strike=contact(b,a,world),counter=contact(a,b,world);
-  lethalBoundary=teamType1Boundary&&world.mode===12&&Boolean(strike&&strike.hitVO.power>=a.hp||counter&&counter.hitVO.power>=b.hp);
+  lethalBoundary=teamOrdinaryBoundary&&world.mode===12&&Boolean(strike&&strike.hitVO.power>=a.hp||counter&&counter.hitVO.power>=b.hp);
   if(lethalBoundary)return {p1:a,p2:b,contacts:F([]),freeze:0};
   if(teamKo&&world.mode===12&&world.allowOrdinaryGroundKo&&counter&&counter.hitVO.power>=b.hp&&b.hp>0){
    // Original ordinary single contact only; a simultaneous lethal trade
@@ -655,5 +655,5 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   return id==="uryuu"?advanceUryuuTrainingArrows(entry,pair,world,{sourceOwner:b}):pair;
  }
  if(playerRole)return F({stepActor,body:a=>a?.id===id&&a.slot==="p1"&&a.teamActorKey===teamMember.cacheKey?body(a):null});
- return F({stepActor,pushBodies,resolveContacts,trackQi:true,...(teamType1Boundary?{lethalBoundary:()=>lethalBoundary}:{}),...(teamKo?{body:a=>a?.id===id&&a.slot==="p2"&&a.teamActorKey===teamMember.cacheKey?body(a):null}:{})});
+ return F({stepActor,pushBodies,resolveContacts,trackQi:true,...(teamOrdinaryBoundary?{lethalBoundary:()=>lethalBoundary}:{}),...(teamKo?{body:a=>a?.id===id&&a.slot==="p2"&&a.teamActorKey===teamMember.cacheKey?body(a):null}:{})});
 }
