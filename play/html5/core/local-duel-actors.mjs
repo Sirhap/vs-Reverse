@@ -257,7 +257,7 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
 }
 
 export function localStockDrawable(actor) {
-  if(actor.active==="suigetsu-hurt"||actor.active==="obito-hurt"||actor.active==="uryuu-assist-hurt"||actor.active==="yachiru-assist-hurt"||actor.active==="kenpachi-guard-break"||actor.active==="ino-assist-hurt"||actor.active==="stake-assist-hurt"||actor.active==="yin-guard-break"||actor.active==="grimmjow-assist-hurt")return {...actor,timeline:"hurt",visualFrame:actor.frame};
+  if(actor.active==="suigetsu-hurt"||actor.active==="obito-hurt"||actor.active==="uryuu-assist-hurt"||actor.active==="yachiru-assist-hurt"||actor.active==="kenpachi-guard-break"||actor.active==="hinata-assist-hurt"||actor.active==="ino-assist-hurt"||actor.active==="stake-assist-hurt"||actor.active==="yin-guard-break"||actor.active==="grimmjow-assist-hurt")return {...actor,timeline:"hurt",visualFrame:actor.frame};
   if(actor.active==="suigetsu-fall"||actor.active==="suigetsu-land")return {...actor,timeline:"jump",visualFrame:actor.frame};
   if(actor.active==="shikamaru-bind")return {...actor,timeline:"hurt",visualFrame:actor.frame};
   if(actor.active==="ichigo-j3-hurt")return {...actor,timeline:"hurt",visualFrame:actor.frame};
