@@ -11,6 +11,7 @@ import { DEFAULT_STAGE_SPEED_PLUS, XIANSHI_STAGE } from "./xianshi-stage.mjs";
 // Naruto keeps symbol #49 from F64 into F69 instead of placing it again.
 // These source child clips loop without a "stop": four frames except Killer Bee's six.
 const CHILD_BY_ROOT = Object.freeze({
+  ichigo_neixu:Object.freeze({52:295,58:298,63:298}), // original inner hollow 6/3 frame child loops
   ichigo_xuhua:Object.freeze({60:1895}), // original F5 fall child four frames
   ichigo_xuhua_half:Object.freeze({57:1208}), // original half-hollow four-callback fall child
   ichigo_wanjie:Object.freeze({76:692}), // original Bankai four-callback fall child
@@ -56,7 +57,7 @@ function advanceVisibleChild(fighter, oldRoot, root, prior) {
   const source = CHILD_BY_ROOT[fighter];
   const symbol = source[root];
   if (symbol === undefined) return 0;
-  const length=fighter==="mayuri"?3:fighter==="kenpachi"?(symbol===50?9:6):fighter==="killerbee"||fighter==="juggo"||fighter==="naruto_xianren"&&symbol===51?6:4;
+  const length=fighter==="ichigo_neixu"?(symbol===295?6:3):fighter==="mayuri"?3:fighter==="kenpachi"?(symbol===50?9:6):fighter==="killerbee"||fighter==="juggo"||fighter==="naruto_xianren"&&symbol===51?6:4;
   const before=source[oldRoot]===symbol&&prior>=1&&prior<=length?prior:1;
   return before===length?1:before+1;
 }
