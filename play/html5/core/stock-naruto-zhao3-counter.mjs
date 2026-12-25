@@ -34,12 +34,7 @@ export function sampleZhao3Counter(p1,p2,c){
     victim={...victim,energy:Math.max(0,left),energyMax:100,energyOverLoad:left<0,energyCooldown:24,[steelStamina]:true,
       steelContactFlash:true,vec2X:x,vec2Y:vo.hity,damping2X:Math.abs(x*.1)*3,damping2Y:Math.abs(vo.hity*.1)*3};
   }else{
-    const tag={};interrupted.add(tag);
-    victim={...victim,zhao3Counter:tag,zhao3State:null,zhao3Cell:null,steel:false,steelContactFlash:false,
-      active:"zhao3-interrupted",actionState:21,pose:"hurt",actionLabel:"被打",frame:1033,cachedBodyFrame:null,
-      hurtAge:0,hurtHold:Math.max(4,Math.round(vo.hurtTime/1000*30)+3),attackEvent:null,swingFrame:null,
-      isFighter:true,isApplyG:true,vecX:x,vecY:y,dampingX:.1,dampingY:.5,
-      gravity:p2.gravity??4,vec2X:p2.vec2X??0,vec2Y:p2.vec2Y??0,damping2X:p2.damping2X??0,damping2Y:p2.damping2Y??0};
+    victim=startZhao3InterruptedHurt(victim,{x,y,hurtTime:vo.hurtTime});
   }
   const contact=Object.freeze({id:vo.id,hitVO:vo,sourceAction:"ichigo-j-vs-zhao3",kind:steel?"steel":"hit",
     attacker:"p1",target:"p2",sourceFrame:p1.frame,hitType:vo.hitType,rawDamage:power,hpLost:damage,
@@ -60,10 +55,21 @@ export function stepSteelStamina(before,after,animation){
     stepStockGuardEnergyAnimation({...after,actionState:before.actionState});
   return {...next,actionState:after.actionState,[steelStamina]:next.energyCooldown>0||next.energy<next.energyMax};
 }
-export function stepInterruptedZhao3(prior,{animation,camera,tick}={}){
-  if(!interrupted.has(prior.zhao3Counter))return null;
-  const stage=camera?.targetRect?{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect}:camera;
-  const a=stepStockJumpPhysics(prior,{camera:stage});
+// Signed encounters share the authored #737 ordinary hurt and air-resume
+// motion, while each host owns its admission, damage and opponent identity.
+export const ownsZhao3InterruptedHurt=a=>interrupted.has(a?.zhao3Counter);
+export function startZhao3InterruptedHurt(a,{x,y,hurtTime}){
+  const tag={};interrupted.add(tag);
+  return {...a,zhao3Counter:tag,zhao3State:null,zhao3Cell:null,steel:false,steelContactFlash:false,
+    active:"zhao3-interrupted",actionState:21,pose:"hurt",actionLabel:"被打",frame:1033,cachedBodyFrame:null,
+    hurtAge:0,hurtHold:Math.max(4,Math.round(hurtTime/1000*30)+3),attackEvent:null,swingFrame:null,
+    isFighter:true,isApplyG:true,vecX:x,vecY:y,dampingX:.1,dampingY:.5,
+    gravity:a.gravity??4,vec2X:a.vec2X??0,vec2Y:a.vec2Y??0,damping2X:a.damping2X??0,damping2Y:a.damping2Y??0};
+}
+export function stepInterruptedZhao3(prior,{animation,camera,tick,stage,speedPlus=.5}={}){
+  if(!ownsZhao3InterruptedHurt(prior))return null;
+  const cam=camera?.targetRect?{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect}:camera;
+  const a=stepStockJumpPhysics(prior,{camera:cam,stage,speedPlus});
   a.grounded=!a.inAir;
   if(!animation)return a;
   const age=++a.hurtAge;

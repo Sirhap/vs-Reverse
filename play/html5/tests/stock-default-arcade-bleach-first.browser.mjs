@@ -6,7 +6,7 @@ try{
  const trial=process.env.BVN_BLEACH_GROUND??"player",rival=process.env.BVN_BLEACH_RIVAL??"uryuu";p.on("pageerror",e=>errors.push(e.message));
  await c.addInitScript(({kind,pick,rival})=>{Error.stackTraceLimit=50;const rand=Math.random;let draws=0;Math.random=()=>{const stack=Error().stack;if(stack.includes("initSingle")){draws++;window.missionDraws=draws;return pick;}
   if(stack.includes("sampleArcadeBleachFirstNeutral")){const g=window.bvnStockBleachFirstIntro?.ground;
-   if(["ground-down-j-steel-prewindow","ground-up-u-steel","ground-up-u-counter"].includes(kind)&&g?.p1.actionState===0&&g.p2.actionState===0&&Math.abs(g.p1.x-g.p2.x)<152&&!g.contacts.length)return .0499;
+   if(["ground-down-j-steel-prewindow","ground-up-u-steel","ground-up-u-counter","ground-up-u-air-counter"].includes(kind)&&g?.p1.actionState===0&&g.p2.actionState===0&&Math.abs(g.p1.x-g.p2.x)<152&&!g.contacts.length)return .0499;
    if((kind==="cpu"&&g?.contacts.length===0||kind==="cpu-series"||kind==="block"&&g?.contacts.length===0&&g.p1.defenseActive||kind==="break"&&!g?.contacts.some(c=>c.kind==="break")&&g?.p1.defenseActive)&&g&&["idle","walk"].includes(g.p2.pose)&&Math.abs(g.p1.x-g.p2.x)<(rival==="uryuu"?125:55))return .0499;return .95;}return rand();};
   window.bleachSound=[];const start=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer)window.bleachSound.push([this.buffer.length,this.loop,this.buffer.sampleRate]);return start.apply(this,a);};
  },{kind:trial,pick:{uryuu:.1,chad:.5,ichigo_zero:.9}[rival],rival});
@@ -159,22 +159,22 @@ try{
   assert(started&&frames.has(431)&&frames.has(445)&&frames.has(455)&&frames.has(460));assert.equal(g.shots.length,0);assert.equal(g.p1.hp,500);assert(sound.some(s=>!s[1]&&s[0]===8064&&s[2]===22050));assert(sound.some(s=>!s[1]&&s[0]===11291&&s[2]===22050));
   if(whiff){assert.equal(g.contacts.length,0);assert.equal(minHp,500);assert.equal(g.p1.qi,10);assert(shotFrames.has("timeout:10")&&shotFrames.has("timeout:18")&&!shotFrames.has("timeout:19"));assert(trace.filter(s=>s[3]==="timeout").every(s=>s[0]===0&&s[2]===5&&s[5]===-10&&s[6]===200));}
   else{assert.deepEqual(g.contacts.map(h=>[h.frame,h.hpAfter,h.hitType]),[[445,480,1],[445,460,1],[445,440,1],[445,420,1],[445,400,1]]);assert.deepEqual([g.p2.hp,g.p1.qi,g.p2.qi],[400,20,8]);assert(shotFrames.has("hit:10")&&shotFrames.has("hit:18"));}
- }else if(trial==="ground-up-u-counter"){
-  assert.equal(rival,"uryuu");await p.keyboard.down("a");await p.clock.runFor(68);await p.keyboard.up("a");
-  await wait(r=>r.g?.ground?.p2.candidateJ?.frame>=148,"CPU advances original arrow windup before earlier W+U");
-  await p.keyboard.down("w");await p.keyboard.down("u");let held=true,started=false,interrupted=false,maxFreeze=0,maxHurtAge=0,damage=null;const zhao=new Set(),hurt=new Set();
+ }else if(trial==="ground-up-u-counter"||trial==="ground-up-u-air-counter"){
+  const air=trial==="ground-up-u-air-counter";assert.equal(rival,"uryuu");await p.keyboard.down("a");await p.clock.runFor(68);await p.keyboard.up("a");
+  await wait(r=>r.g?.ground?.p2.candidateJ?.frame>=(air?147:148),"CPU advances original arrow windup before earlier W+U");
+  await p.keyboard.down("w");await p.keyboard.down("u");let held=true,started=false,interrupted=false,maxFreeze=0,maxHurtAge=0,damage=null,minY=Infinity;const zhao=new Set(),hurt=new Set(),recovery=new Set();
   for(let i=0;i<600;i++){
    w=await read();const g=w.g.ground,a=g.p1,d=g.p2;if(errors.length||g.reason)throw Error(JSON.stringify({errors,g}));
    maxFreeze=Math.max(maxFreeze,g.freeze);
    if(a.active==="naruto-zhao3"){started=true;zhao.add(a.frame);if(held){await p.keyboard.up("w");await p.keyboard.up("u");held=false;}}
-   if(a.active==="hurt"){interrupted=true;hurt.add(a.frame);maxHurtAge=Math.max(maxHurtAge,a.hurtAge);if(!damage)damage=[a.frame,a.vecX,a.vecY,a.dampingX,a.dampingY,a.hp,a.hitGap,a.hurtHold,a.actionState,a.zhao3State];}
-   if(interrupted&&a.pose==="idle"&&d.pose==="idle")break;await p.clock.runFor(17);
+   minY=Math.min(minY,a.y);if(a.active==="hurt"||a.active==="zhao3-interrupted"){interrupted=true;hurt.add(a.frame);maxHurtAge=Math.max(maxHurtAge,a.hurtAge);if(!damage)damage=[a.frame,a.vecX,a.vecY,a.dampingX,a.dampingY,a.hp,a.hitGap,a.hurtHold,a.actionState,a.zhao3State];}
+   if(interrupted)recovery.add(a.pose+":"+a.frame);if(interrupted&&a.pose==="idle"&&d.pose==="idle")break;await p.clock.runFor(17);
   }
   if(held){await p.keyboard.up("w");await p.keyboard.up("u");}
-  const g=w.g.ground,sound=await p.evaluate(()=>window.bleachSound);console.log(JSON.stringify({zhao:[...zhao],hurt:[...hurt],maxFreeze,maxHurtAge,damage,hp:[g.p1.hp,g.p2.hp],qi:[g.p1.qi,g.p2.qi],contacts:g.contacts,steelFx:g.steelFx,sound}));
-  assert(started&&interrupted&&Math.max(...zhao)<497&&hurt.has(1033)&&hurt.has(1040)&&maxHurtAge===18&&maxFreeze===3);
-  assert.deepEqual(damage,[1033,-4,0,.1,.5,480,4,18,21,null]);assert.deepEqual([g.p1.hp,g.p2.hp,g.p1.qi,g.p2.qi],[480,500,6.6,2]);
-  assert.equal(g.contacts.length,1);const hit=g.contacts[0];assert(hit.kind==="hit"&&hit.sourceAction==="naruto-zhao3-ground-counter"&&hit.interruptedFrame===496&&hit.detachedArrow);assert.deepEqual(hit.priorVelocity,[16,-19.2]);assert.deepEqual(g.steelFx.cues,[]);assert(!sound.some(s=>!s[1]&&s[0]===30848&&s[2]===22050||!s[1]&&s[0]===8261&&s[2]===22050));
+  const g=w.g.ground,sound=await p.evaluate(()=>window.bleachSound);console.log(JSON.stringify({zhao:[...zhao],hurt:[...hurt],recovery:[...recovery],minY,maxFreeze,maxHurtAge,damage,hp:[g.p1.hp,g.p2.hp],qi:[g.p1.qi,g.p2.qi],contacts:g.contacts,steelFx:g.steelFx,sound}));
+  assert(started&&interrupted&&Math.max(...zhao)<(air?499:497)&&hurt.has(1033)&&hurt.has(1040)&&maxHurtAge===18&&maxFreeze===3);
+  assert.deepEqual(damage,[1033,-4,air?-3:0,.1,.5,480,4,18,21,null]);assert.deepEqual([g.p1.hp,g.p2.hp,g.p1.qi,g.p2.qi],[480,500,6.6,2]);
+  assert.equal(g.contacts.length,1);const hit=g.contacts[0];assert(hit.kind==="hit"&&hit.sourceAction===(air?"naruto-zhao3-air-counter":"naruto-zhao3-ground-counter")&&hit.interruptedFrame===(air?497:496)&&hit.detachedArrow);if(air){assert(Math.abs(hit.priorVelocity[0]-15.2)<1e-8&&Math.abs(hit.priorVelocity[1]+17.6)<1e-8&&Math.abs(minY-529.95)<1e-8);}else assert.deepEqual(hit.priorVelocity,[16,-19.2]);assert.deepEqual(g.steelFx.cues,[]);assert(!sound.some(s=>!s[1]&&s[0]===30848&&s[2]===22050||!s[1]&&s[0]===8261&&s[2]===22050));
  }else if(trial==="ground-up-u-steel"){
   if(rival==="uryuu"){await p.keyboard.down("a");await p.clock.runFor(68);await p.keyboard.up("a");}
   else {await p.keyboard.down("d");await wait(r=>r.g?.ground?.p2.candidateJ,"CPU starts original melee windup");await p.keyboard.up("d");}

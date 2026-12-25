@@ -11,7 +11,7 @@ import {source as bleachThirdSource} from "./original-arcade-bleach-third-ai-dat
 import {source as bleachFirstSource} from "./original-arcade-bleach-first-ai-data.mjs";
 import {isVerifiedOriginalMode40JianchangPack} from "./original-mode40-jianchang-resources.mjs";
 import {isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
-import {isArcadeNarutoPlayer,isArcadeNarutoPlayerJump,isArcadeNarutoPlayerZhao3,readArcadeNarutoPlayerBody} from "./stock-arcade-naruto-player.mjs";
+import {isArcadeNarutoPlayer,isArcadeNarutoPlayerJump,isArcadeNarutoPlayerZhao3,isArcadeNarutoPlayerInterrupted,readArcadeNarutoPlayerBody} from "./stock-arcade-naruto-player.mjs";
 // Grounded neutral first-form CPU vs standing base Ichigo, on the original Level 1 and signed first-form ranges.
 // Reports an original command or an explicit unsupported action. Does not start a game.
 import {isVerifiedOriginalMode40LoudingPack} from "./original-mode40-louding-resources.mjs";
@@ -116,7 +116,7 @@ function targetBodyFrame(a,waterfall){
   return false;
 }
 function sampleNeutral({mission,level,cpu,target,moveFrame,otherTargets,defenseWasHeld,rng=Math.random},forest,roster=source,waterfall=false,bleach=false){
-  const role=roles.get(cpu?.id),bleachJump=bleach&&(isArcadeNarutoPlayerJump(target,mission)||isArcadeNarutoPlayerZhao3(target,mission)),bleachFall=bleach&&isArcadeBleachJ4Fall(cpu,mission);
+  const role=roles.get(cpu?.id),bleachJump=bleach&&(isArcadeNarutoPlayerJump(target,mission)||isArcadeNarutoPlayerZhao3(target,mission)||isArcadeNarutoPlayerInterrupted(target,mission)),bleachFall=bleach&&isArcadeBleachJ4Fall(cpu,mission);
   if(level!==1||!role||cpu.actorSymbol!==roster[cpu.id].actor||!base(cpu,waterfall)&&!bleachFall||!base(target,waterfall)&&!bleachJump||(bleach?!isArcadeNarutoPlayer(target,mission):target.id!=="ichigo"||target.actorSymbol!==642||!targetBodyFrame(target,waterfall))||typeof target.isAllowBeHit!=="boolean"||(!forest&&!bleachFall&&cpu.isTouchBottom!==true&&cpu.pose!=="ground-u-fly")||(!waterfall&&!bleachFall&&!bleachJump&&cpu.y!==target.y&&!(cpu.pose==="ground-u-fly"&&Math.abs(cpu.y-target.y)<=12))||
      !(Number.isFinite(cpu.qi)&&cpu.qi>=0&&cpu.qi<=300&&Number.isFinite(cpu.energy)&&cpu.energy>=0)||
      !Number.isInteger(moveFrame)||moveFrame<0||moveFrame>60||!(otherTargets===0||Array.isArray(otherTargets)&&otherTargets.every(s=>bleach?(isArcadeNarutoGroundShot(s)||isArcadeNarutoDownShot(s)):isStockGroundProjectile(s)&&s.profile===STOCK_ICHIGO_GROUND_U.projectile&&s.owner==="p1"))||typeof defenseWasHeld!=="boolean"||typeof rng!=="function")return null;

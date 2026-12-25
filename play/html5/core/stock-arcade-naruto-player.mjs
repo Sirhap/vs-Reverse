@@ -1,3 +1,5 @@
+import {startZhao3InterruptedHurt,stepInterruptedZhao3,ownsZhao3InterruptedHurt} from "./stock-naruto-zhao3-counter.mjs";
+import {releaseNarutoZhao3HurtResume} from "./stock-naruto-zhao3-victim.mjs";
 import {isOriginalNarutoZhao3} from "./original-naruto-zhao3.mjs";
 import {canEnterArcadeNarutoZhao3,stepArcadeNarutoZhao3,isArcadeNarutoZhao3Motion} from "./stock-arcade-naruto-zhao3.mjs";
 import {isOriginalNarutoDownU} from "./original-naruto-down-u.mjs";
@@ -38,6 +40,7 @@ export const isArcadeNarutoPlayer=source;
 // air poses; the owned movement state, not merely a matching frame, is required.
 export function isArcadeNarutoPlayerJump(a,m){const j=a?.move?.jumpState;return !!(source(a,m)&&a.pose==="jump"&&j?.fighter==="naruto"&&j.frame===a.frame&&j.actionState===a.actionState&&a.frame>=54&&a.frame<=78&&["windup","rise","midair","descent","fall","drop","landing"].includes(j.phase));}
 export function isArcadeNarutoPlayerZhao3(a,m){return !!(source(a,m)&&a.active==="naruto-zhao3"&&isArcadeNarutoZhao3Motion(a.zhao3State,m)&&a.zhao3State.frame===a.frame);}
+export const isArcadeNarutoPlayerInterrupted=(a,m)=>source(a,m)&&a.active==="zhao3-interrupted"&&ownsZhao3InterruptedHurt(a);
 const seal=(a,m)=>{const s=f(a);owned.set(s,m);return s;};
 export function beginArcadeNarutoPlayer(mission,position,hp=1000){
  if(!isStockArcadeBleachFirstStage(mission)||position?.slot!=="p1"||!Number.isFinite(hp)||hp<=0)return null;
@@ -45,12 +48,17 @@ export function beginArcadeNarutoPlayer(mission,position,hp=1000){
 }
 export function readArcadeNarutoPlayerBody(a,mission){
  if(!source(a,mission)||a.cachedBodyFrame!==a.frame)return null;
- const local=a.active==="naruto-zhao3"?a.zhao3Body:a.active==="naruto-down-u"?a.downUBody:a.active==="naruto-up-j"?a.upJBody:a.active==="naruto-down-j"?a.downJBody:a.active==="naruto-j-chain"?a.chainBody:a.active==="naruto-u"?a.uBody:isArcadeNarutoPlayerJump(a,mission)?readNarutoSecondJTargetBody(1):a.active==="guard"?readStockGuardBody(a.frame):(a.active==="hurt"||a.active==="ground-u-guard-break")?readNarutoSecondJTargetBody(a.frame):
+ const local=a.active==="naruto-zhao3"?a.zhao3Body:a.active==="naruto-down-u"?a.downUBody:a.active==="naruto-up-j"?a.upJBody:a.active==="naruto-down-j"?a.downJBody:a.active==="naruto-j-chain"?a.chainBody:a.active==="naruto-u"?a.uBody:isArcadeNarutoPlayerJump(a,mission)?readNarutoSecondJTargetBody(1):a.active==="guard"?readStockGuardBody(a.frame):(a.active==="hurt"||a.active==="zhao3-interrupted"||a.active==="ground-u-guard-break")?readNarutoSecondJTargetBody(a.frame):
   readStockFirstJFrame("naruto",a.frame)?.body??(a.pose==="walk"&&a.frame>=10&&a.frame<=23?readStockFirstJFrame("naruto",1).body:null);
  return local?stockSecondJWorldRect(local,a):null;
 }
 export function stepArcadeNarutoPlayer(a,mission,opponent,input,context){
  if(!source(a,mission)||!opponent||opponent.id!==mission.p2.fighter||!context?.stage)return null;
+ if(isArcadeNarutoPlayerInterrupted(a,mission)){
+  const next=stepInterruptedZhao3(a,context);
+  return f({boundary:null,actor:seal(context.animation?stepStockGuardEnergyAnimation(next):next,mission)});
+ }
+ if(a.active==="move"&&a.zhao3HurtResume&&context.animation)a=seal(releaseNarutoZhao3HurtResume(a,true),mission);
  const u=context.narutoGroundU,held=context.actionEnabled!==false,chain=context.narutoChain;
  const zhao3=context.narutoZhao3,zhaoEnter=canEnterArcadeNarutoZhao3(a,input,held);
  if(isOriginalNarutoZhao3(zhao3)&&(zhaoEnter||a.active==="naruto-zhao3")){
@@ -154,7 +162,7 @@ export function receiveArcadeNarutoArrow(a,m,entry,arrow,{animation=false,attack
  if(!source(a,m)||entry?.id!=="uryuu"||m.p2.fighter!=="uryuu"||!isOriginalArcadeSecondFighter(entry,"uryuu")||!isOriginalUryuuArrowCombat(entry.arrowCombat)||!animation||!a.canBeHit||a.hitGap>0)return null;
  const r=readArcadeNarutoPlayerBody(a,m);if(!r)return null;
  const contact=sampleUryuuFirstArrow(entry.arrowCombat.arrow,arrow,{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top},{animationTick:true,opposingPair:true});if(!contact)return null;
- if(a.inAir||a.pose==="jump")return f({boundary:"naruto-first-airborne-hit"});
+ if((a.inAir||a.pose==="jump")&&!(isArcadeNarutoPlayerZhao3(a,m)&&a.inAir&&!a.steel))return f({boundary:"naruto-first-airborne-hit"});
  if(a.active==="naruto-down-j"&&a.downJSteel||isArcadeNarutoPlayerZhao3(a,m)&&a.steel){
   if(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||!attacker.uryuuArrows?.includes(arrow))return f({boundary:"naruto-arrow-steel"});
   const result=applyNarutoGroundSteel(a,contact.hitVO,contact.rect,arrow.facing,149,{detachedArrow:true});
@@ -167,10 +175,10 @@ export function receiveArcadeNarutoArrow(a,m,entry,arrow,{animation=false,attack
   return f({...block,arrow:contact.arrow});
  }
  const interrupted=isArcadeNarutoPlayerZhao3(a,m);
- if(interrupted&&(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||!attacker.uryuuArrows?.includes(arrow)||!a.grounded||!a.isTouchBottom||a.isTouchSide))return f({boundary:"naruto-zhao3-ground-counter-owner"});
- const h=f({kind:"hit",attacker:"p2",target:"p1",sourceFrame:149,frame:149,hitVO:contact.hitVO,hitType:4,detachedArrow:true,hpBefore:a.hp,hpAfter:Math.max(0,a.hp-contact.hitVO.power),hitRect:contact.rect,hitCenter:f({x:contact.rect.x+contact.rect.width/2,y:contact.rect.y+contact.rect.height/2}),hurtVelocity:f({x:4*arrow.facing,y:0}),...zhao3CounterEvidence(a,interrupted)});
- if(h.hpAfter===0){if(interrupted)return f({boundary:"naruto-zhao3-ground-counter-fatal"});if(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||!attacker.uryuuArrows?.includes(arrow))return f({boundary:"naruto-arrow-fatal"});terminal.set(h,{mission:m,entry,attacker,victim:a});return f({fatal:h,arrow:contact.arrow});}
- return f({actor:seal({...applyLocalStockHurt(a,h),...clearZhao3Counter(interrupted),canBeHit:false,isAllowBeHit:false,qi:Math.min(300,a.qi+1.6)},m),arrow:contact.arrow,hit:h});
+ if(interrupted&&(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||!attacker.uryuuArrows?.includes(arrow)||!a.inAir&&(!a.grounded||!a.isTouchBottom)||a.isTouchSide))return f({boundary:"naruto-zhao3-counter-owner"});
+ const h=f({kind:"hit",attacker:"p2",target:"p1",sourceFrame:149,frame:149,hitVO:contact.hitVO,hitType:4,detachedArrow:true,hpBefore:a.hp,hpAfter:Math.max(0,a.hp-contact.hitVO.power),hitRect:contact.rect,hitCenter:f({x:contact.rect.x+contact.rect.width/2,y:contact.rect.y+contact.rect.height/2}),hurtVelocity:f({x:4*arrow.facing,y:interrupted&&a.inAir?-3:0}),...zhao3CounterEvidence(a,interrupted)});
+ if(h.hpAfter===0){if(interrupted)return f({boundary:a.inAir?"naruto-zhao3-air-counter-fatal":"naruto-zhao3-ground-counter-fatal"});if(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||!attacker.uryuuArrows?.includes(arrow))return f({boundary:"naruto-arrow-fatal"});terminal.set(h,{mission:m,entry,attacker,victim:a});return f({fatal:h,arrow:contact.arrow});}
+ return f({actor:seal({...applyZhao3CounterHurt(a,h,interrupted),canBeHit:false,isAllowBeHit:false,qi:Math.min(300,a.qi+1.6)},m),arrow:contact.arrow,hit:h});
 }
 
 // FighterMcCtrler.doDefenseHit, exact positive routine guard. Naruto type1
@@ -189,7 +197,7 @@ export function receiveArcadeNarutoMelee(a,m,entry,j,{animation=false,attacker=n
  const vo=entry.id==="chad"?readChadFirstJHitVO(entry.firstJ,j):readIchigoZeroFirstJHitVO(entry.firstJ,j);
  const marker=vo&&entry.firstJ.attackArea(j.frame,j.x,j.y,j.facing),body=readArcadeNarutoPlayerBody(a,m);
  const rect=marker&&stockSecondJIntersection({left:marker.x,top:marker.y,right:marker.x+marker.width,bottom:marker.y+marker.height},body);if(!rect)return null;
- if(a.inAir||a.pose==="jump")return f({boundary:"naruto-first-airborne-hit"});
+ if((a.inAir||a.pose==="jump")&&!(isArcadeNarutoPlayerZhao3(a,m)&&a.inAir&&!a.steel))return f({boundary:"naruto-first-airborne-hit"});
  if(a.active==="naruto-down-j"&&a.downJSteel||isArcadeNarutoPlayerZhao3(a,m)&&a.steel){
   if(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||attacker.candidateJ!==j)return f({boundary:"naruto-melee-steel"});
   const result=applyNarutoGroundSteel(a,vo,rect,j.facing,j.frame);
@@ -200,14 +208,19 @@ export function receiveArcadeNarutoMelee(a,m,entry,j,{animation=false,attacker=n
   return lightGuard(a,m,vo,rect,j.facing,j.frame);
  }
  const interrupted=isArcadeNarutoPlayerZhao3(a,m);
- if(interrupted&&(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||attacker.candidateJ!==j||!a.grounded||!a.isTouchBottom||a.isTouchSide))return f({boundary:"naruto-zhao3-ground-counter-owner"});
- const h=f({kind:"hit",attacker:"p2",target:"p1",frame:j.frame,hitVO:vo,hitType:vo.hitType,hpBefore:a.hp,hpAfter:Math.max(0,a.hp-vo.power),hitRect:rect,hitCenter:f({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),hurtVelocity:f({x:vo.hitx*j.facing,y:0}),...zhao3CounterEvidence(a,interrupted)});
- if(h.hpAfter===0){if(interrupted)return f({boundary:"naruto-zhao3-ground-counter-fatal"});if(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||attacker.candidateJ!==j)return f({boundary:"naruto-melee-fatal"});terminal.set(h,{mission:m,entry,attacker,victim:a});return f({fatal:h});}
- return f({actor:seal({...applyLocalStockHurt(a,h),...clearZhao3Counter(interrupted),canBeHit:false,isAllowBeHit:false,qi:Math.min(300,a.qi+vo.power*.08)},m),hit:h});
+ if(interrupted&&(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||attacker.candidateJ!==j||!a.inAir&&(!a.grounded||!a.isTouchBottom)||a.isTouchSide))return f({boundary:"naruto-zhao3-counter-owner"});
+ const h=f({kind:"hit",attacker:"p2",target:"p1",frame:j.frame,hitVO:vo,hitType:vo.hitType,hpBefore:a.hp,hpAfter:Math.max(0,a.hp-vo.power),hitRect:rect,hitCenter:f({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),hurtVelocity:f({x:vo.hitx*j.facing,y:interrupted&&a.inAir?-3:0}),...zhao3CounterEvidence(a,interrupted)});
+ if(h.hpAfter===0){if(interrupted)return f({boundary:a.inAir?"naruto-zhao3-air-counter-fatal":"naruto-zhao3-ground-counter-fatal"});if(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||attacker.candidateJ!==j)return f({boundary:"naruto-melee-fatal"});terminal.set(h,{mission:m,entry,attacker,victim:a});return f({fatal:h});}
+ return f({actor:seal({...applyZhao3CounterHurt(a,h,interrupted),canBeHit:false,isAllowBeHit:false,qi:Math.min(300,a.qi+vo.power*.08)},m),hit:h});
 }
 
 // Source ordinary doHurt clears _doingAction/steel and replaces the primary
 // velocity. On F496 the authored launch has not yet lifted the actor; its
 // old -19.2 vertical channel is cancelled, not resumed as a fake jump.
-const zhao3CounterEvidence=(a,interrupted)=>interrupted?{sourceAction:"naruto-zhao3-ground-counter",interruptedFrame:a.frame,priorVelocity:f([a.vecX,a.vecY])}:{};
+const zhao3CounterEvidence=(a,interrupted)=>interrupted?{sourceAction:a.inAir?"naruto-zhao3-air-counter":"naruto-zhao3-ground-counter",interruptedFrame:a.frame,priorVelocity:f([a.vecX,a.vecY])}:{};
 const clearZhao3Counter=interrupted=>interrupted?{zhao3State:null,zhao3Cell:null,zhao3Body:null,zhao3Sound:null,steel:false,steelContactFlash:false,dampingX:.1,dampingY:.5,isApplyG:true}:{};
+
+function applyZhao3CounterHurt(a,h,interrupted){
+ if(interrupted&&a.inAir)return startZhao3InterruptedHurt({...a,...clearZhao3Counter(true),hp:h.hpAfter,hitGap:4},{...h.hurtVelocity,hurtTime:h.hitVO.hurtTime});
+ return {...applyLocalStockHurt(a,h),...clearZhao3Counter(interrupted)};
+}
