@@ -140,7 +140,7 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    old.clock.nextRound();battle=nextBattle;
    const swap=f({...baseSwap,actualSwap:true,retainedIdentity,retiredKeys:f([...retired]),activeKeys:f([battle.p1.teamActorKey,battle.p2.teamActorKey])});
    swapOwners.set(swap,resources);
-   context.playerHooks=playerSwap?createStockTeamPlayerCandidate({resources,member:memberAt(1),opponent:memberAt(2),p1Identity:battle.p1.teamActorIdentity,p2Identity:battle.p2.teamActorIdentity,rng}):null;
+   context.playerHooks=playerSwap||dualDraw?createStockTeamPlayerCandidate({resources,member:memberAt(1),opponent:memberAt(2),p1Identity:battle.p1.teamActorIdentity,p2Identity:battle.p2.teamActorIdentity,rng}):null;
    context.cpu=context.playerHooks?.cpu??createStockTeamCandidateCpu(kind(memberAt(2)),{rng})??createStockCpuLiveNeutral({rng});
    return snapshot=seal(battle,"intro",null,swap);
  }

@@ -70,15 +70,22 @@ export function resolveStockTeamPlayerCandidateBodyPush(a,b,options,entry){
     b?.fighterId!=="naruto"||b.actorSymbol!==737||b.heavy!==3)return null;
   return push(a,b,options,a);
 }
+// Both actual team seats can be original candidate actors. The authenticated
+// pair is deliberately limited to the currently witnessed Chad/Sasuke roles.
+export function resolveStockTeamDualCandidateBodyPush(a,b,options,p1,p2){
+  if(!isOriginalArcadeSecondFighter(p1,"chad")||!isOriginalArcadeCandidateEntry(p2,"sasuke")||
+    a?.fighterId!=="chad"||a.actorSymbol!==541||a.heavy!==5||b?.fighterId!=="sasuke"||b.actorSymbol!==548||b.heavy!==3)return null;
+  return push(a,b,options,a,b);
+}
 export function resolveStockBleachFirstBodyPush(a,b,options,entry){
   if(!isOriginalArcadeSecondFighter(entry,b?.fighterId)||a?.fighterId!=="naruto"||a.actorSymbol!==737||a.heavy!==3||b.actorSymbol!==({uryuu:387,chad:541,ichigo_zero:270})[entry.id]||b.heavy!==({uryuu:2,chad:5,ichigo_zero:3})[entry.id])return null;
   return push(a,b,options,b);
 }
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
-function push(actorA, actorB, {renderHit,gameSpeedPlus}={},extra){
+function push(actorA, actorB, {renderHit,gameSpeedPlus}={},extra,extraB=extra){
   if (renderHit !== true || !Number.isFinite(gameSpeedPlus) || gameSpeedPlus < 0 ||
-      actorA === actorB || !fighter(actorA) || !fighter(actorB,extra) ||
+      actorA === actorB || !fighter(actorA,extra) || !fighter(actorB,extraB) ||
       actorA.isCross || actorB.isCross) return null;
   const overlap = intersectStockBodies(actorA.body, actorB.body);
   if (!overlap) return null;

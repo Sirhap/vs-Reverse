@@ -529,5 +529,5 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   return id==="uryuu"?advanceUryuuTrainingArrows(entry,pair,world,{sourceOwner:b}):pair;
  }
  if(playerRole)return F({stepActor,body:a=>a?.id===id&&a.slot==="p1"&&a.teamActorKey===teamMember.cacheKey?body(a):null});
- return F({stepActor,pushBodies,resolveContacts,trackQi:true});
+ return F({stepActor,pushBodies,resolveContacts,trackQi:true,...(teamKo?{body:a=>a?.id===id&&a.slot==="p2"&&a.teamActorKey===teamMember.cacheKey?body(a):null}:{})});
 }

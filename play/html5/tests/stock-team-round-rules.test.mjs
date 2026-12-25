@@ -70,3 +70,12 @@ test("Reverse candidate KO cannot arise from a forged team member or lethal dama
  assert.equal(beginStockTeamPlayerCandidateGroundKo({resources:{mode:12,receipt:{completed:10},teams:[[member],[opponent]]},
    member,opponent,entry:{id:"renji"},attacker:{id:"naruto",slot:"p2",alive:true},victim:{id:"renji",slot:"p1",hp:20,alive:true},hit:{kind:"ko",hpBefore:20,hpAfter:0}}),null);
 });
+
+test("dual candidate body push and CPU admission reject copied non-owned actor entries",async()=>{
+ const {createStockTeamPlayerCandidate}=await import("../core/stock-team-player-candidate.mjs");
+ const {resolveStockTeamDualCandidateBodyPush}=await import("../core/stock-body-push.mjs");
+ const a={fighterId:"chad",actorSymbol:541,heavy:5},b={fighterId:"sasuke",actorSymbol:548,heavy:3};
+ assert.equal(resolveStockTeamDualCandidateBodyPush(a,b,{renderHit:true,gameSpeedPlus:.5},{id:"chad"},{id:"sasuke"}),null);
+ const member={id:"chad",seat:1,cacheKey:"p1_chad"},opponent={id:"sasuke",seat:2,cacheKey:"p2_sasuke"};
+ assert.equal(createStockTeamPlayerCandidate({resources:{mode:12,receipt:{completed:10},teams:[[member],[opponent]]},member,opponent,p1Identity:Symbol(),p2Identity:Symbol()}),null);
+});
