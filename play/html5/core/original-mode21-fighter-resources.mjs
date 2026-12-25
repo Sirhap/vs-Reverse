@@ -73,7 +73,7 @@ export async function loadOriginalMode21FighterPacks({id,seat,signal,ichigoGuard
   const magicGuard=magicGuardNeeded?loadOriginalStockLightMagicGuard({signal}):null;
   const guardBreak=magicGuardNeeded?loadOriginalStockGuardBreakEffects({signal}):null;
   const jumpFx=magicGuardNeeded?loadOriginalStockGroundJumpFx({air:true}):null;
-  const skill=narutoZhao3&&id==="naruto"?loadOriginalNarutoZhao3({signal}):null;
+  const skill=(narutoZhao3||magicGuardNeeded)&&id==="naruto"?loadOriginalNarutoZhao3({signal}):null;
   const floor=narutoZhao3&&id==="ichigo"?loadNarutoZhao3FloorMedia({signal}):null;
   const contact=narutoZhao3&&id==="naruto"?loadOriginalZhao3ContactFx({signal}):null;
   const victim=narutoZhao3&&id==="ichigo"?loadOriginalIchigoZhao3Hurt({signal}):null;
@@ -111,7 +111,7 @@ export async function loadOriginalMode21FighterPacks({id,seat,signal,ichigoGuard
   if(hurt)packs.push(["zhao3Hurt",hurt]);
   const zhao3=await skill;
   if(zhao3)packs.push(["narutoZhao3",zhao3]);
-  if (magicGuardNeeded&&(!downU||!up||!down||!j4Floor||!j4||!heavyHit||!narutoChain||!u||!magic||!broken||!jump) || packs.length !== plans.length + Number(downU!=null)+Number(up!=null)+Number(down!=null)+Number(j4Floor!=null)+Number(j4!=null)+Number(heavyHit!=null)+Number(narutoChain!=null) + Number(u!=null) + Number(magic != null)+Number(broken!=null)+Number(jump!=null) + Number(fall != null) + Number(fx != null) + Number(hurt != null) + Number(zhao3 != null) + Number(guard != null) + Number(groundU != null) + Number(thrown != null) + Number(thrown2 != null) || signal?.aborted) {
+  if (magicGuardNeeded&&(!zhao3||!downU||!up||!down||!j4Floor||!j4||!heavyHit||!narutoChain||!u||!magic||!broken||!jump) || packs.length !== plans.length + Number(downU!=null)+Number(up!=null)+Number(down!=null)+Number(j4Floor!=null)+Number(j4!=null)+Number(heavyHit!=null)+Number(narutoChain!=null) + Number(u!=null) + Number(magic != null)+Number(broken!=null)+Number(jump!=null) + Number(fall != null) + Number(fx != null) + Number(hurt != null) + Number(zhao3 != null) + Number(guard != null) + Number(groundU != null) + Number(thrown != null) + Number(thrown2 != null) || signal?.aborted) {
     for (const [,pack] of packs) pack.dispose();
     return null;
   }

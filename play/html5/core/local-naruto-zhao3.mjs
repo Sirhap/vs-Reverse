@@ -82,7 +82,11 @@ export function paintNarutoZhao3(ctx,actor,pack,hurt){
   }
   if(!isOriginalNarutoZhao3(pack)||actor.active!=="zhao3"||!ownsCpuNarutoZhao3(actor.zhao3State)||
      actor.zhao3State.phase!=="zhao3")return false;
-  const row=pack.frame(actor.frame);
+  return paintOriginalNarutoZhao3Frame(ctx,actor,pack);
+}
+// Same signed original #737 cel and steel glow for either admitted seat.
+export function paintOriginalNarutoZhao3Frame(ctx,actor,pack){
+  if(!isOriginalNarutoZhao3(pack))return false;const row=pack.frame(actor.frame);if(!row)return false;
   ctx.save();
   try{
     ctx.translate(actor.renderX??actor.x,actor.renderY??actor.y);ctx.scale(actor.facing,1);
