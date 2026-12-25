@@ -1,6 +1,8 @@
 // Original base Naruto #737 as the player on the opposite-faction SINGLE route.
 // Reuse the already verified local movement, J1 and ground hurt callbacks; no
 // Ichigo actor, animation, collision marker or sound may stand in for Naruto.
+import {isOriginalNarutoJChain} from "./original-naruto-j-chain.mjs";
+import {narutoChainEntry,stepNarutoJChain,hasOtherNarutoChainGrant} from "./stock-arcade-naruto-j-chain.mjs";
 import {isOriginalNarutoGroundU} from "./original-naruto-ground-u.mjs";
 import {narutoUAction,spawnNarutoGroundShot} from "./stock-arcade-naruto-ground-u.mjs";
 import {resolveStagePosition} from "./xianshi-stage.mjs";
@@ -34,13 +36,25 @@ export function beginArcadeNarutoPlayer(mission,position,hp=1000){
 }
 export function readArcadeNarutoPlayerBody(a,mission){
  if(!source(a,mission)||a.cachedBodyFrame!==a.frame)return null;
- const local=a.active==="naruto-u"?a.uBody:isArcadeNarutoPlayerJump(a,mission)?readNarutoSecondJTargetBody(1):a.active==="guard"?readStockGuardBody(a.frame):(a.active==="hurt"||a.active==="ground-u-guard-break")?readNarutoSecondJTargetBody(a.frame):
+ const local=a.active==="naruto-j-chain"?a.chainBody:a.active==="naruto-u"?a.uBody:isArcadeNarutoPlayerJump(a,mission)?readNarutoSecondJTargetBody(1):a.active==="guard"?readStockGuardBody(a.frame):(a.active==="hurt"||a.active==="ground-u-guard-break")?readNarutoSecondJTargetBody(a.frame):
   readStockFirstJFrame("naruto",a.frame)?.body??(a.pose==="walk"&&a.frame>=10&&a.frame<=23?readStockFirstJFrame("naruto",1).body:null);
  return local?stockSecondJWorldRect(local,a):null;
 }
 export function stepArcadeNarutoPlayer(a,mission,opponent,input,context){
  if(!source(a,mission)||!opponent||opponent.id!==mission.p2.fighter||!context?.stage)return null;
- const u=context.narutoGroundU,held=context.actionEnabled!==false;
+ const u=context.narutoGroundU,held=context.actionEnabled!==false,chain=context.narutoChain;
+ const entry=narutoChainEntry(a,input,held);
+ if(isOriginalNarutoJChain(chain)&&held&&(a.active==="attack"||a.active==="naruto-j-chain")&&hasOtherNarutoChainGrant(a,input,entry))return f({boundary:"naruto-j-chain-other-grant",actor:a});
+ if(isOriginalNarutoJChain(chain)&&(entry||a.active==="naruto-j-chain")){
+  const camera={zoom:context.camera.zoom,autoZoomMin:1,screenRect:context.camera.targetRect},fixed=resolveStagePosition(a,{stage:context.stage,camera});
+  const moved=advanceStockWalkPosition(fixed),decay=v=>Math.sign(v)*Math.max(0,Math.abs(v)-(a.dampingX??0));
+  const before={...moved,vecX:decay(moved.vecX),attackEvent:null,swingFrame:null};
+  const energy=context.animation?stepStockGuardEnergyAnimation({...before,actionState:entry?10:a.actionState}):before;
+  const v=stepNarutoJChain(energy,{entry,animation:context.animation});
+  if(v.pose==="idle"){const neutral=createLocalStockActor("naruto",v);return f({boundary:null,actor:seal({...v,...neutral,hp:v.hp,qi:v.qi,fzqi:v.fzqi,energy:v.energy,energyMax:v.energyMax,chainBody:null,chainHit:null,chainCue:null},mission)});}
+  const row=chain.frame(v.frame);if(!row)return f({boundary:"naruto-j-chain-frame",actor:a});
+  return f({boundary:null,actor:seal({...v,cachedBodyFrame:context.animation?v.frame:a.cachedBodyFrame,chainBody:row.body,chainHit:row.hit},mission)});
+ }
  if(isOriginalNarutoGroundU(u)&&(a.active==="naruto-u"||held&&a.alive&&a.active==="move"&&a.actionState===0&&input.skill&&a.grounded&&!a.inAir&&["idle","walk"].includes(a.pose)&&!["attack","left","right","up","down","assist","jump","dash","super","guard"].some(k=>input[k]))){
   const camera={zoom:context.camera.zoom,autoZoomMin:1,screenRect:context.camera.targetRect};
   const moved=advanceStockWalkPosition(resolveStagePosition(a,{stage:context.stage,camera}));
@@ -62,10 +76,11 @@ export function stepArcadeNarutoPlayer(a,mission,opponent,input,context){
  const allowed=next.active==="hurt"?next.hitGap===0:next.canBeHit!==false;
  return f({boundary:null,actor:seal({...next,actorSymbol:737,isFighter:true,isAlive:next.alive===true,isAllowBeHit:allowed,canBeHit:allowed},mission)});
 }
-export function readArcadeNarutoPlayerDrawable(a,mission){return source(a,mission)?localStockDrawable(a):null;}
+export function readArcadeNarutoPlayerDrawable(a,mission){return source(a,mission)?a.active==="naruto-j-chain"?f({timeline:"naruto-j-chain",visualFrame:a.frame}):localStockDrawable(a):null;}
 // Actual active source marker; collision against a different candidate remains
 // the responsibility of its signed source encounter adapter.
 export function readArcadeNarutoPlayerJ(a,mission){
+ if(source(a,mission)&&a.active==="naruto-j-chain"&&a.actionState===10&&a.cachedBodyFrame===a.frame&&a.chainHit)return f({frame:a.frame,rect:f(stockSecondJWorldRect(a.chainHit.rect,a)),hitVO:a.chainHit.vo});
  if(!source(a,mission)||a.active!=="attack"||a.actionLabel!=="砍1"||a.actionState!==10||a.cachedBodyFrame!==a.frame)return null;
  const marker=readStockFirstJFrame("naruto",a.frame)?.attack;
  return marker?f({frame:a.frame,rect:f(stockSecondJWorldRect(marker,a)),hitVO:readStockFirstJHitVO("naruto")}):null;
