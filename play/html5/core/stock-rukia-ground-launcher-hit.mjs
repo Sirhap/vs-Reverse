@@ -12,7 +12,7 @@ function finish(set,data,log){
   const state=freeze(data);set.add(state);
   return freeze({state,receipt:freeze({sourceFrame:state.frame,phase:state.phase,events:freeze(log)})});
 }
-export function makeStockRukiaGroundLauncher({type,isActive,sealOwner,attack,hitVO,effect,heavy,allowAirRepeat=false}){
+export function makeStockRukiaGroundLauncher({type,isActive,sealOwner,attack,hitVO,effect,heavy,allowAirRepeat=false,mode40Pair=()=>false}){
   const contacts=new WeakMap(),recoils=new WeakMap();
   const matches=(c,v)=>contacts.has(c)&&(v===undefined||contacts.get(c)===v);
   const reaction=makeStockNarutoLaunchedHurt({matches,hurtTime:hitVO.hurtTime,heavy});
@@ -23,7 +23,7 @@ export function makeStockRukiaGroundLauncher({type,isActive,sealOwner,attack,hit
     const repeat=allowAirRepeat&&reaction.ownsVictim(v)&&v.phase==="hurt"&&v.inAir===true&&v.grounded===false;
     if(!(ground||repeat)||v.cachedBodyFrame!==v.frame||v.hitGap!==0||v.canBeHit!==true||
       v.allowLoseHP!==true||v.steel!==false||v.defending!==false||v.hurtOverride!==false||
-      v.defenseRate!==1||v.flatDefense!==0||v.hpMax!==1000||!Number.isFinite(v.hp)||v.hp<=60||v.hp>v.hpMax)return null;
+      v.defenseRate!==1||v.flatDefense!==0||v.hpMax!==1000||!Number.isFinite(v.hp)||v.hp<0||v.hp<=hitVO.power&&!mode40Pair(a,v)||v.hp>v.hpMax)return null;
     const body=v.frame===1&&v.actionState===0&&v.actionLabel==="站立"?stand:
       Number.isInteger(v.frame)&&v.frame>=1034&&v.frame<=1040&&v.actionState===21&&v.actionLabel==="被打"?hurt:null;
     const attackRect=stockSecondJWorldRect(attack,a),bodyRect=stockSecondJWorldRect(body,v),hitRect=stockSecondJIntersection(attackRect,bodyRect);
@@ -31,7 +31,7 @@ export function makeStockRukiaGroundLauncher({type,isActive,sealOwner,attack,hit
     const c=freeze({type,kind:"hit",sourceFrame:a.frame,victimFrame:v.frame,
       target:freeze({x:v.x,y:v.y,facing:v.facing,frame:v.frame}),attacker:freeze({x:a.x,y:a.y,facing:a.facing,frame:a.frame}),
       attackRect:freeze(attackRect),bodyRect:freeze(bodyRect),hitRect,hitCenter:freeze({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),
-      hitVO,hitType:hitVO.hitType,rawDamage:60,hpBefore:v.hp,hpAfter:v.hp-60,hpLost:60,ownerQiDelta:60*.17,targetQiDelta:60*.08,
+      hitVO,hitType:hitVO.hitType,rawDamage:hitVO.power,hpBefore:v.hp,hpAfter:Math.max(0,v.hp-hitVO.power),hpLost:Math.min(v.hp,hitVO.power),ownerQiDelta:hitVO.power*.17,targetQiDelta:hitVO.power*.08,
       hurtVelocity:freeze({x:hitVO.hitx*a.facing,y:hitVO.hity-(v.inAir?3:6)}),effect});
     contacts.set(c,v);
     // FighterMcCtrler.beHit kicks the owner back on the secondary channel only

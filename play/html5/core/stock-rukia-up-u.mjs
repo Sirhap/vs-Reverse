@@ -1,3 +1,4 @@
+import {isStockRukiaMode40UpUPair} from "./stock-rukia-naruto-practice.mjs";
 // Original first-form Rukia #499 招3 on original Xianshi floor or raised tile.
 import {XIANSHI_STAGE as stage,stageFloorHitTest} from "./xianshi-stage.mjs";
 import {readStockRukiaPush} from "./stock-rukia-body-pair.mjs";
@@ -64,7 +65,7 @@ export function resolveStockRukiaUpUContact({attacker:a,victim:v,animationTick,o
     counterContact!==false||v?.fighterId!=="naruto"||v.actorSymbol!==737||v.alive!==true||
     v.allowLoseHP!==true||v.canBeHit!==true||v.hitGap!==0||v.cachedBodyFrame!==v.frame||v.defending!==false||
     v.steel!==false||v.hurtOverride!==false||v.flatDefense!==0||v.defenseRate!==1||
-    v.hpMax!==1000||!Number.isFinite(v.hp)||v.hp<=130||v.hp>v.hpMax)return null;
+    v.hpMax!==1000||!Number.isFinite(v.hp)||v.hp<0||v.hp<=hitVO.power&&!isStockRukiaMode40UpUPair(a,v)||v.hp>v.hpMax)return null;
   const warmHurt=v.actionState===21&&v.actionLabel==="被打"&&v.frame>=1034&&v.frame<=1040;
   const air=v.inAir===true&&v.grounded===false;
   if(air?!(warmHurt&&ownsStockNarutoDownJHurt(v)):!(v.grounded===true&&!v.inAir&&grounded(v.x,v.y)&&
@@ -75,7 +76,7 @@ export function resolveStockRukiaUpUContact({attacker:a,victim:v,animationTick,o
   const c=freeze({type:"stock-rukia-up-u-contact",kind:"hit",sourceFrame:a.frame,victimFrame:v.frame,
     target:snapshot(v),attacker:snapshot(a),attackRect:freeze(attackRect),bodyRect:freeze(bodyRect),hitRect,
     hitCenter:freeze({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),
-    hitVO,hitType:5,rawDamage:130,hpLost:130,hpBefore:v.hp,hpAfter:v.hp-130,ownerQiDelta:15,targetQiDelta:130*.08,
+    hitVO,hitType:5,rawDamage:hitVO.power,hpLost:Math.min(v.hp,hitVO.power),hpBefore:v.hp,hpAfter:Math.max(0,v.hp-hitVO.power),ownerQiDelta:15,targetQiDelta:130*.08,
     hurtVelocity:freeze({x:6*a.facing,y:air?-9:-12}),effect});
   contacts.set(c,v);
   if(v.isTouchSide===true&&Math.abs(v.x-a.x)<100)wallOwners.set(c,a);

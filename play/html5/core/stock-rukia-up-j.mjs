@@ -1,3 +1,4 @@
+import {isStockRukiaMode40UpJPair} from "./stock-rukia-naruto-practice.mjs";
 // #499 砍技2; animator owns the source marker, actor world owns gravity/velocity.
 // An admitted ordinary skill is not a jump request; do not spend jump power,
 // show a jump takeoff, or run fall() until F329 idle clears _doingAction.
@@ -110,7 +111,7 @@ export function stepStockRukiaUpJ(prior,{worldRan=true,animation=false,camera,sp
 const attack=freeze({x:(327-810*85099/65536)/20,y:-895/20,
   width:(1319*22307+810*85099)/65536/20,height:(1319*22307+810*85100)/65536/20});
 const hitVO=freeze({id:"kj2",power:60,hitType:4,hitx:9,hity:-5,hurtTime:400,hurtType:0,isBreakDef:false});
-const damage=makeStockRukiaGroundLauncher({type:"stock-rukia-up-j-contact",attack,hitVO,
+const damage=makeStockRukiaGroundLauncher({type:"stock-rukia-up-j-contact",mode40Pair:(a,v)=>isStockRukiaMode40UpJPair(a,v),attack,hitVO,
   effect:STOCK_RUKIA_AIR_J.effect,heavy:false,allowAirRepeat:true,sealOwner,
   isActive:a=>owners.has(a)&&a.phase==="up-j"&&a.frame>=306&&a.frame<=310});
 export const {resolve:resolveStockRukiaUpJContact,wallRecoil:applyStockRukiaUpJWallRecoil,

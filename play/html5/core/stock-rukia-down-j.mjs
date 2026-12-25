@@ -1,3 +1,4 @@
+import {isStockRukiaMode40DownJPair} from "./stock-rukia-naruto-practice.mjs";
 // Canonical #499 ground 砍技1. Host owns the global slow/freeze clock, FX,
 // training restores and arbitration. This target slice is a live grounded #737.
 import {readStockRukiaWalkBody,STOCK_RUKIA_WALK as W} from "./stock-rukia-walk.mjs";
@@ -90,7 +91,7 @@ export function stepStockRukiaDownJ(prior,{worldRan=true,animation=false,target,
 
 export const ownsStockRukiaDownJGrant=a=>owners.has(a)&&a.phase==="down-j"&&a.frame>=270&&a.frame<=275&&a.actionGrants.zhao3==="招3";
 const damage=makeStockRukiaGroundLauncher({
-  type:"stock-rukia-down-j-contact",attack,hitVO,effect:STOCK_RUKIA_AIR_U_HIT.effect,heavy:true,
+  type:"stock-rukia-down-j-contact",mode40Pair:(a,v)=>isStockRukiaMode40DownJPair(a,v),attack,hitVO,effect:STOCK_RUKIA_AIR_U_HIT.effect,heavy:true,
   isActive:a=>owners.has(a)&&a.phase==="down-j"&&a.frame>=266&&a.frame<=267,
   sealOwner:s=>{freeze(s);owners.add(s);return s;},
 });
