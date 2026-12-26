@@ -90,7 +90,7 @@ test("Player candidate admission and body push reject copied original symbols an
  const {createStockTeamPlayerCandidate}=await import("../core/stock-team-player-candidate.mjs");
  const {resolveStockTeamPlayerCandidateBodyPush}=await import("../core/stock-body-push.mjs");
  const {supportsTeamPlayerCandidateEntry}=await import("../core/stock-training-candidate-lane.mjs");
- for(const [id,symbol] of [["sasuke",548],["lee",472],["neji",539],["kakashi",642]]){
+ for(const [id,symbol] of [["sasuke",548],["lee",472],["neji",539],["kakashi",642],["gaara",500],["temari",505],["killerbee",759]]){
   const entry={id},member={id,seat:1,cacheKey:"p1_"+id,pack:{[id==="sasuke"?"candidate":"stageTwo"]:entry}},opponent={id:"naruto",seat:2,cacheKey:"p2_naruto",pack:{}};
   assert.equal(supportsTeamPlayerCandidateEntry(entry),false);
   assert.equal(createStockTeamPlayerCandidate({resources:{mode:12,receipt:{completed:10},teams:[[member],[opponent]]},member,opponent,p1Identity:Symbol(),p2Identity:Symbol()}),null);

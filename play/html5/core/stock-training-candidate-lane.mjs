@@ -313,7 +313,7 @@ export function claimStockTeamCandidateContact(hit,resources,entry,attacker,vict
  if(!actual||actual.resources!==resources||actual.entry!==entry||actual.attacker!==attacker||actual.victim!==victim)return false;
  teamGroundContacts.delete(hit);return true;
 }
-export const supportsTeamPlayerCandidateEntry=entry=>isTrainingCandidateEntry(entry)&&["chad","renji","sasuke","lee","neji","kakashi"].includes(entry.id);
+export const supportsTeamPlayerCandidateEntry=entry=>isTrainingCandidateEntry(entry)&&["chad","renji","sasuke","lee","neji","kakashi","gaara","temari","killerbee"].includes(entry.id);
 export function createTrainingCandidateHooks(entry,{teamResources=null,teamMember=null,teamPlayer=false}={}){
  if(!isTrainingCandidateEntry(entry))return null;
  const playerRole=teamPlayer&&supportsTeamPlayerCandidateEntry(entry)&&ownsStockTeamReadyReceipt(teamResources,teamResources?.receipt)&&

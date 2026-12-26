@@ -22,7 +22,7 @@ export function claimStockTeamPlayerCandidateContact(hit,resources,member,oppone
 const f=Object.freeze,idle=f({left:false,right:false,attack:false});
 // Bounded active windows and mass; the signed actor hook supplies its real
 // symbol, hurt timeline and J-state witness, never a seat-swapped HitVO.
-const profiles=f({lee:[150,151,3],neji:[124,125,3],kakashi:[143,144,3],chad:[165,166,5],renji:[135,136,3],sasuke:[167,169,3]});
+const profiles=f({gaara:[128,129,4],temari:[180,182,3],killerbee:[147,148,5],lee:[150,151,3],neji:[124,125,3],kakashi:[143,144,3],chad:[165,166,5],renji:[135,136,3],sasuke:[167,169,3]});
 const place=(r,a)=>r&&({x:a.x+(a.facing===1?r.x:-r.x-r.width),y:a.y+r.y,width:r.width,height:r.height});
 const ready=a=>a.alive===true&&a.grounded===true&&!a.inAir&&a.y===570&&a.cachedBodyFrame===a.frame&&(a.hitGap??0)===0&&a.canBeHit!==false;
 const neutral=a=>ready(a)&&a.active==="move"&&a.actionState===0&&["idle","walk"].includes(a.pose);
@@ -59,7 +59,7 @@ export function createStockTeamPlayerCandidate({resources,member,opponent,p1Iden
     narutoVo=!dual&&ready(b)&&b.active==="attack"&&[132,133].includes(b.frame)&&readStockFirstJHitVO("naruto");
   // GameMainLogicCtrler.checkHit snapshots BOTH source hit/body intersections
   // before either beHit. Ordinary J is not an invulnerability state.
-  const counter=["lee", "neji", "kakashi"].includes(id),ordinary=(v,isCandidate)=>ready(v)&&v.isAllowBeHit!==false&&v.actionLabel==="砍1"&&
+  const counter=["lee", "neji", "kakashi", "gaara", "temari", "killerbee"].includes(id),ordinary=(v,isCandidate)=>ready(v)&&v.isAllowBeHit!==false&&v.actionLabel==="砍1"&&
     (isCandidate?v.active==="candidate-j"&&Boolean(hooks.activeHit?.(v.candidateJ)):v.active==="attack"&&Boolean(readStockFirstJFrame("naruto",v.frame)));
   const fromPlayer=playerSasukeHit?.rect??(playerVo&&(neutral(b)||counter&&ordinary(b,false))&&intersectStockBodies(entry.firstJ.attackArea(a.frame,a.x,a.y,a.facing),opponentBody(b)));
   const fromNaruto=narutoVo&&(neutral(a)||counter&&ordinary(a,true))&&intersectStockBodies(place(readStockFirstJFrame("naruto",b.frame).attack,b),hooks.body(a));
