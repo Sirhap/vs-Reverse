@@ -564,8 +564,8 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
  }
  function contact(a,b,world){
   if(!world.animation||!a.alive||!b.alive)return null;
-  if(id==="sasuke"&&entry.airU&&a.id===id&&a.active==="sasuke-air-u"&&a.cachedBodyFrame===a.frame&&b.hp>50&&b.grounded&&b.cachedBodyFrame===b.frame&&(b.hitGap??0)===0&&b.canBeHit!==false&&b.isAllowBeHit!==false&&
-    (b.active==="move"&&b.frame===1||b.active==="hurt"&&b.frame>=777&&b.frame<=784||b.active==="attack"&&b.actionLabel==="砍1")){
+  if(id==="sasuke"&&entry.airU&&a.id===id&&a.active==="sasuke-air-u"&&a.cachedBodyFrame===a.frame&&b.hp>50&&b.cachedBodyFrame===b.frame&&(b.hitGap??0)===0&&b.canBeHit!==false&&b.isAllowBeHit!==false&&
+    (b.grounded&&(b.active==="move"&&b.frame===1||b.active==="hurt"&&b.frame>=777&&b.frame<=784||b.active==="attack"&&b.actionLabel==="砍1")||b.inAir&&(ichigoJumpBody(b)||b.active==="hurt"&&b.frame>=777&&b.frame<=784))){
    const target=body(b),dx=a.x-a.sasukeAirU.x,dy=a.y-a.sasukeAirU.y;
    const h=target&&readSasukeAirUHit(entry.airU,a.sasukeAirU,{left:target.x-dx,top:target.y-dy,right:target.x+target.width-dx,bottom:target.y+target.height-dy});
    return h?{hitVO:h.hitVO,rect:{...h.rect,x:h.rect.x+dx,y:h.rect.y+dy}}:null;
