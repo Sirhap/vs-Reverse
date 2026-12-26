@@ -23,7 +23,7 @@ export function tintStockGroundDashShadowPixels(rgba,offset){
   return tinted;
 }
 
-function makeTintedAtlas(image,offset){
+export function makeStockShadowAtlas(image,offset){
   const {width,height}=image;
   const canvas=typeof globalThis.OffscreenCanvas==="function"?new OffscreenCanvas(width,height):
     globalThis.document?.createElement("canvas");
@@ -48,7 +48,7 @@ function makeTintedAtlas(image,offset){
 export function createStockGroundDashShadowPainter(art){
   if(!isVerifiedOriginalStockGroundDashArt(art))throw new TypeError("Signed ground dash atlas required");
   const tinted=freeze(Object.fromEntries(Object.entries(variants)
-    .map(([id,{offset}])=>[id,makeTintedAtlas(art.images[id],offset)])));
+    .map(([id,{offset}])=>[id,makeStockShadowAtlas(art.images[id],offset)])));
   return freeze({
     draw(world,readState){
       if(!isVerifiedOriginalStockGroundDashArt(art)||!isStockGroundDashShadowReadState(readState))return false;
