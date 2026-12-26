@@ -499,9 +499,10 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
     vecX:Math.sign(a.vecX)*Math.max(0,Math.abs(a.vecX)-.1)};
   }
   let j=a.candidateJ;
-  if(!j&&a.active==="move"&&!a.move.jumpState&&c.actionEnabled!==false){
+  const jumpMove=id==="sasuke"&&entry.airJ&&c.mode===40&&a.slot==="p2"&&a.grounded&&a.move?.jumpState?.phase==="landing"?a.move:null;
+  if(!j&&a.active==="move"&&(!a.move.jumpState||jumpMove)&&c.actionEnabled!==false){
    const start=advanceStockWalkPosition(fixed);
-   j=enterJ(start,input,{alive:a.alive,grounded:a.grounded,fromWalk:a.pose==="walk",enabled:true,preempted:false});
+   j=enterJ(start,input,{alive:a.alive,grounded:a.grounded,fromWalk:a.pose==="walk",enabled:true,preempted:false,jumpMove});
   }
   if(!j){const movement=id==="sasuke"&&entry.airU&&c.mode===40?{...c,sasukeAirJump:true}:c;let n=(playerMove??base)(a,b,input,movement);if(id==="sasuke"&&entry.airJ&&n.pose==="idle"&&n.sasukeAirJSpent)n={...n,sasukeAirJSpent:false};if(id==="sasuke_xz"&&entry.airJ&&n.pose==="idle"&&n.xzAirJSpent)n={...n,xzAirJSpent:false};return n.pose==="idle"&&a.pose==="idle"?{...n,idleFrame:c.animation?a.idleFrame%idleFrames+1:a.idleFrame}:n;}
   const s=stepJ(j,{animation:c.animation,constrainedX:a.candidateJ?fixed.x:j.x,input:id==="sasuke_xz"&&entry.chain?input:id==="sasuke"&&!playerRole&&entry.j2&&!input.super?input:id==="renji"&&entry.renjiChain&&c.mode===40?input:{},chainPack:id==="sasuke_xz"?entry.chain:id==="sasuke"?entry.j2:id==="renji"&&c.mode===40?entry.renjiChain:null,j4Pack:id==="sasuke_xz"?entry.j4:null,j5Pack:id==="sasuke_xz"?entry.j5:null,j3Pack:id==="sasuke"?entry.j3:null});

@@ -108,13 +108,20 @@ function prepareStageCamera(camera) {
   return { zoom, autoZoomMin, screenRect };
 }
 
+// Only a live, native landing with the delayed floor-action grant can start J.
+// A copied step or an invented landing frame does not carry this capability.
+const landingAttacks=new WeakSet();
+export const hasJumpLandingAttack=move=>landingAttacks.has(move);
 function seal(actor, jumpState, releaseRequired, row) {
-  return Object.freeze({
+  const sealed=Object.freeze({
     actor: Object.freeze(actor),
     jumpState: jumpState ? Object.freeze(jumpState) : null,
     releaseRequired,
     evidence: Object.freeze(row),
   });
+  if(jumpState?.phase==="landing"&&jumpState.landingAttackGranted&&jumpState.controllerOnFloor&&!jumpState.inAir)
+    landingAttacks.add(sealed);
+  return sealed;
 }
 
 export function createJumpPreviewState(actor) {

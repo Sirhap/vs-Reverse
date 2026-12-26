@@ -64,6 +64,10 @@ try{
   if((await read()).f.p1.x-(await read()).f.p2.x>37){await p.keyboard.down("ArrowRight");await wait(w=>w.f.p1.x-w.f.p2.x<38&&w.f.p1.x>w.f.p2.x+10,"reverse J range");await p.keyboard.up("ArrowRight");}
   await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.facing===1&&w.f.p1.x-w.f.p2.x>15&&w.f.p1.x-w.f.p2.x<40,"reverse near");
  }
+ if(process.env.BVN_SASUKE_LANDING_J==="1"){
+  const {proveSasukeLandingJ}=await import("./stock-sasuke-landing-j-proof.mjs");
+  await proveSasukeLandingJ(p,read,wait,()=>reverse?touchDown("Numpad1"):p.keyboard.down("Numpad1"),()=>reverse?touchUp():p.keyboard.up("Numpad1"));
+ }else{
  // Original active airborne J from real K; use launch altitude, not injected state.
  await p.keyboard.down("Numpad2");await wait(w=>w.f.p2.y<558&&w.f.p2.y>520,"actual jump launch");await p.keyboard.up("Numpad2");
  if(reverse){await touchDown("Numpad1");}else await p.keyboard.down("Numpad1");
@@ -100,5 +104,6 @@ try{
  await p.clock.runFor(3500);assert.equal((await read()).f.tick,exited.f.tick);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  console.log(JSON.stringify({fighter:"sasuke",source:548,frames:[...new Set(d.rows.map(r=>r.p2.frame))],contacts:d.rows.flatMap(r=>r.contacts),paint:d.obs.airJ,impact:d.obs.impact,voices:d.obs.sounds,portrait:true,title:true}));
+ }
  }
 }finally{await b.close();}
