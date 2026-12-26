@@ -1,4 +1,4 @@
-// Only a signed Mode12 P2 member and the original P1 Ichigo, on Xianshi.
+// Signed P2 Rukia vs P1 Ichigo, or signed P1 Rukia vs CPU Naruto on Xianshi.
 // Retain the selected #499 or #952 controller; neither is a reskin or a transformed #499.
 import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
 import {isOriginalRukiaTrainingResource} from "./original-rukia-training-resources.mjs";
@@ -16,25 +16,25 @@ import {resolveStagePosition} from "./xianshi-stage.mjs";
 const f=Object.freeze;
 export const ownsStockTeamRukia=m=>!!m&&isOriginalRukiaTrainingResource(m.pack?.rukia,m.id)&&isOriginalRukiaTeamIntro(m.pack?.rukiaIntro,m.id);
 export function stockTeamRukiaBirth(member,pos){
- if(!ownsStockTeamRukia(member)||member.seat!==2||pos.slot!=="p2")return null;
+ if(!ownsStockTeamRukia(member)||![1,2].includes(member.seat)||pos.slot!=="p"+member.seat)return null;
  return {...pos,id:member.id,frame:1,pose:"idle",active:"move",actionState:0,actionLabel:"站立",alive:true,grounded:true,inAir:false,
   vecX:0,vecY:0,energy:100,idleChildFrame:2,hitGap:0,cachedBodyFrame:null};
 }
 const place=(r,a)=>r&&({x:a.x+(a.facing===1?r.x:-r.x-r.width),y:a.y+r.y,width:r.width,height:r.height});
 const receiving=a=>a.alive&&a.grounded&&!a.inAir&&(a.hitGap??0)===0&&a.canBeHit!==false;
 const target=a=>receiving(a)&&a.cachedBodyFrame===a.frame&&a.active==="move"&&["idle","walk"].includes(a.pose);
-const ichigoBox=a=>a.cachedBodyFrame===a.frame?place((readStockFirstJFrame("ichigo",a.frame)??(a.pose==="walk"?readStockFirstJFrame("ichigo",1):null))?.body,a):null;
+const baseBox=a=>a.cachedBodyFrame===a.frame?place((readStockFirstJFrame(a.id,a.frame)??(a.pose==="walk"?readStockFirstJFrame(a.id,1):null))?.body,a):null;
 export function createTeamRukiaLane(resources,one,two,baseStep,initial){
- if(!ownsStockTeamReadyReceipt(resources,resources?.receipt)||resources.teams[0][0]!==one||resources.teams[1][0]!==two||one.id!=="ichigo"||!ownsStockTeamRukia(two)||
+ if(!ownsStockTeamReadyReceipt(resources,resources?.receipt)||resources.teams[0][0]!==one||resources.teams[1][0]!==two||!(one.id==="ichigo"&&ownsStockTeamRukia(two)||ownsStockTeamRukia(one)&&two.id==="naruto")||
     typeof initial?.p1.teamActorIdentity!=="symbol"||typeof initial?.p2.teamActorIdentity!=="symbol"||initial.p1.teamActorIdentity===initial.p2.teamActorIdentity)return null;
- const p=two.pack.rukia,sh=two.id==="rukia_shijie",profile=sh?STOCK_RUKIA_SHIKAI_J1_PROFILE:STOCK_RUKIA_J1,hurt=sh?950:854;
+ const onLeft=ownsStockTeamRukia(one),r=onLeft?one:two,base=onLeft?two:one;
+ const p=r.pack.rukia,sh=r.id==="rukia_shijie",profile=sh?STOCK_RUKIA_SHIKAI_J1_PROFILE:STOCK_RUKIA_J1,hurt=sh?950:854;
  const start=(x,y,facing)=>sh?createStockRukiaSelectedShikai({x,y,facing,portrait:p.portrait,definition:p.shikai}).state:createStockRukiaWalk({x,y,facing,idleChildFrame:2});
- const ours=a=>a.id===two.id&&a.slot==="p2"&&a.teamActorKey===two.cacheKey&&a.teamActorIdentity===initial.p2.teamActorIdentity;
- const player=a=>a.id===one.id&&a.slot==="p1"&&a.teamActorKey===one.cacheKey&&a.teamActorIdentity===initial.p1.teamActorIdentity;
+ const owns=(member,a)=>a.id===member.id&&a.slot==="p"+member.seat&&a.teamActorKey===member.cacheKey&&a.teamActorIdentity===initial[a.slot].teamActorIdentity;
  let lethal=false;
  function stepActor(a,other,input,ctx){
-  if(player(a))return baseStep(a,other,input,ctx);
-  if(!ours(a))throw Error("Mismatched team Rukia");
+  if(owns(base,a))return baseStep(a,other,input,ctx);
+  if(!owns(r,a))throw Error("Mismatched team Rukia");
   const {animation,stage,camera}=ctx,fixed=resolveStagePosition({...a,isFighter:true},{stage,camera:{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect},speedPlus:.5});
   if(a.active==="rukia-hurt"){
    const x=fixed.x+a.vecX*.5,vecX=Math.sign(a.vecX)*Math.max(0,Math.abs(a.vecX)-.1),age=a.hurtAge+Number(animation);
@@ -62,22 +62,25 @@ export function createTeamRukiaLane(resources,one,two,baseStep,initial){
  }
  const body=b=>b.cachedBodyFrame===b.frame?place(b.active==="rukia-hurt"?STOCK_NARUTO_J_RUKIA_HURT.hurt.body:standing,b):null;
  function pushBodies(a,b){
-  if(!ours(b)||!player(a))return {p1:a,p2:b};
+  if(!owns(one,a)||!owns(two,b))return {p1:a,p2:b};
   const props=(v,id,sym,heavy,box)=>({...v,fighterId:id,actorSymbol:sym,heavy,body:box,destroyed:false,isTouchSide:!!v.isTouchSide,isCross:false,speedPlus:.5});
-  const push=resolveStockBodyPush(props(a,"ichigo",642,3,ichigoBox(a)),props(b,"rukia",sh?952:499,sh?2:1,body(b)),{renderHit:true,gameSpeedPlus:.5});
+  const prop=v=>v.id===r.id?props(v,"rukia",sh?952:499,sh?2:1,body(v)):props(v,base.id,base.id==="ichigo"?642:737,3,baseBox(v));
+  const push=resolveStockBodyPush(prop(a),prop(b),{renderHit:true,gameSpeedPlus:.5});
   return push?{p1:{...a,x:push.xA},p2:{...b,x:push.xB}}:{p1:a,p2:b};
  }
  function resolveContacts(a,b,w){
   const out={p1:a,p2:b,contacts:[],freeze:0};lethal=false;
-  if(!ownsStockTeamReadyReceipt(resources,resources.receipt)||!ours(b)||!player(a)||!w.animation||w.mode!==12)return out;
-  const slash=b.active==="candidate-j"&&(sh?isStockRukiaShikaiJ1(b.rukiaState)&&b.rukiaState.attackActive:isStockRukiaActiveJ1(b.rukiaState));
-  const hits=[[a,b,readStockFirstJHitVO("ichigo"),a.active==="attack"&&a.actionLabel==="砍1"&&target(b)&&intersectStockBodies(place(readStockFirstJFrame("ichigo",a.frame)?.attack,a),body(b))],
-    [b,a,profile.hitVO,slash&&target(a)&&intersectStockBodies(place(profile.attack,b),ichigoBox(a))]];
+  if(!ownsStockTeamReadyReceipt(resources,resources.receipt)||!owns(one,a)||!owns(two,b)||!w.animation||w.mode!==12)return out;
+  const rk=onLeft?a:b,other=onLeft?b:a;
+  const slash=rk.active==="candidate-j"&&(sh?isStockRukiaShikaiJ1(rk.rukiaState)&&rk.rukiaState.attackActive:isStockRukiaActiveJ1(rk.rukiaState));
+  const fromBase=[other,rk,readStockFirstJHitVO(other.id),other.active==="attack"&&other.actionLabel==="砍1"&&target(rk)&&intersectStockBodies(place(readStockFirstJFrame(other.id,other.frame)?.attack,other),body(rk))];
+  const fromRukia=[rk,other,profile.hitVO,slash&&target(other)&&intersectStockBodies(place(profile.attack,rk),baseBox(other))];
+  const hits=onLeft?[fromRukia,fromBase]:[fromBase,fromRukia];
   for(const [owner,v,vo,rect] of hits){
    if(!rect)continue;if(v.hp<=vo.power){lethal=true;return out;}
    const hit=f({kind:"hit",id:"k1",attacker:owner.slot,target:v.slot,sourceFrame:owner.frame,hitType:vo.hitType,hitVO:vo,rawDamage:vo.power,hpBefore:v.hp,hpAfter:v.hp-vo.power,hitRect:rect,
     hitCenter:{x:rect.x+rect.width/2,y:rect.y+rect.height/2},hurtVelocity:{x:vo.hitx*owner.facing,y:0}});
-   out[v.slot]={...applyLocalStockHurt(v,hit),qi:Math.min(300,v.qi+vo.power*.08),...(v===b?{active:"rukia-hurt",frame:hurt,rukiaSwing:false,rukiaFootstep:false}: {})};
+   out[v.slot]={...applyLocalStockHurt(v,hit),qi:Math.min(300,v.qi+vo.power*.08),...(v===rk?{active:"rukia-hurt",frame:hurt,rukiaSwing:false,rukiaFootstep:false}: {})};
    out[owner.slot]={...owner,qi:Math.min(300,owner.qi+vo.power*.17)};out.contacts.push(hit);out.freeze=3;
   }
   return out;

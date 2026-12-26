@@ -4,6 +4,7 @@
 // ordinary J/pursuit is admitted; high-Qi/other skills report boundaries.
 import {isStockTeamExtraBasePair} from "./stock-team-ichigo-mirror.mjs";
 import {readOriginalNarutoNeutralRange} from "./stock-cpu-opening-trial.mjs";
+import {stockNarutoJRukiaStandingBody} from "./stock-naruto-j-rukia-hurt-source.mjs";
 import {ownsStockTeamRukia} from "./stock-team-rukia-cpu.mjs";
 import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
 import {isTrainingCandidateEntry} from "./stock-training-candidate-lane.mjs";
@@ -28,10 +29,13 @@ export function createStockTeamBasePairCpu(resources,opponent,{rng=Math.random}=
  return createNeutral(opponent.id,rng,resources.teams[0][0].id);
 }
 export function createStockTeamRukiaCpu(resources,member,{rng=Math.random}={}){
- if(!ownsStockTeamReadyReceipt(resources,resources?.receipt)||!resources.teams[1].includes(member)||!ownsStockTeamRukia(member)||!keys.every(k=>grant(member.id,k)))return null;
+ if(!ownsStockTeamReadyReceipt(resources,resources?.receipt)||!resources.teams[1].includes(member))return null;
+ const player=resources.teams[0][0];
+ if(ownsStockTeamRukia(player)&&member.id==="naruto")return createNeutral(member.id,rng,player.id,stockNarutoJRukiaStandingBody);
+ if(!ownsStockTeamRukia(member)||!keys.every(k=>grant(member.id,k)))return null;
  return createNeutral(member.id,rng);
 }
-function createNeutral(id,rng,playerId="ichigo"){
+function createNeutral(id,rng,playerId="ichigo",selectedPlayerBody=null){
  let commands=idle,commandsUsed=idle,moveFrame=0,lastDecision=null,contacts=0,phase="waiting";
  const ranges=Object.fromEntries(keys.map(k=>[k,id==="naruto"?{body:readOriginalNarutoNeutralRange(k),breaks:k==="skill1"}:grant(id,k)]));
  return f({next({enabled}){if(!enabled)commands=idle;commandsUsed=commands;return commandsUsed;},
@@ -45,7 +49,7 @@ function createNeutral(id,rng,playerId="ichigo"){
      commands=idle;phase="waiting";return;
    }
    if((b.qi??0)>=100){commands=idle;phase="unsupported-high-qi";lastDecision=f({boundary:"candidate-high-qi",id:b.id,qi:b.qi,commands});return;}
-   const target=place(readStockFirstJFrame(a.id,a.frame)?.body??readStockFirstJFrame(a.id,1)?.body,a);
+   const target=place(selectedPlayerBody??readStockFirstJFrame(a.id,a.frame)?.body??readStockFirstJFrame(a.id,1)?.body,a);
    if(!target){commands=idle;phase="waiting";return;}
    const inRange=Object.fromEntries(keys.map(k=>[k,Boolean(ranges[k].body&&intersectStockBodies(place(ranges[k].body,b),target))]));
    const breaksDefense=Object.fromEntries(keys.map(k=>[k,ranges[k].breaks]));
