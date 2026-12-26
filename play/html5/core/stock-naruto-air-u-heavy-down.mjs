@@ -1,3 +1,4 @@
+import {isTrainingMinatoHeavyDownHit} from "./stock-minato-assist-contact.mjs";
 import {isStockRukiaPracticeAirUContact} from "./stock-rukia-practice-air-u.mjs";
 // Original #737 living heavy-down reaction to Gigai #499 tzatm on Xianshi's
 // main floor. No bounce, quick-wake, KO, or unrelated hurt-fly branch.
@@ -51,12 +52,15 @@ export function applyStockNarutoHeavyDownPush(s,push){
   if(!states.has(s)||!isStockRukiaPushForTarget(push,s))return null;
   const result=Object.freeze({...s,x:push.xB});states.add(result);return result;
 }
+export function beginStockNarutoMinatoHeavyDown(target,contact){
+  return isTrainingMinatoHeavyDownHit(contact,target)&&!consumed.has(contact)?startHeavy(target,contact):null;
+}
 function startHeavy(target,contact){
   consumed.add(contact);
   const {x,y}=target, vector=contact.hurtVelocity;
   return finish({
     id:H.fighterId,fighterId:H.fighterId,actorSymbol:H.actorSymbol,x,y,
-    facing:vector.x>0?-1:1,hp:contact.hpAfter,hpMax:1000,alive:true,isAlive:true,isFighter:true,
+    facing:vector.x===0?target.facing:vector.x>0?-1:1,hp:contact.hpAfter,hpMax:1000,alive:true,isAlive:true,isFighter:true,
     inAir:target.inAir===true,isTouchBottom:target.isTouchBottom??true,platformContact:target.platformContact??null,isApplyG:true,gravity:target.gravity??4,
     vecX:vector.x,vecY:vector.y,vec2X:0,vec2Y:0,
     dampingX:H.dampingBeforeDown.x,dampingY:H.dampingBeforeDown.y,damping2X:0,damping2Y:0,
