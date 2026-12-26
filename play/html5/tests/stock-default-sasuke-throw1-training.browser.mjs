@@ -2,7 +2,7 @@ import assert from "node:assert/strict";import {createRequire} from "node:module
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
 const missing=process.env.BVN_SASUKE_MISSING,parts={capture:"stock-sasuke-throw1/capture.png",contact:"stock-catch-hit/catch-hit.wav"};
-const reverse=process.env.BVN_SASUKE_REVERSED==="1";
+const reverse=process.env.BVN_SASUKE_REVERSED==="1",second=process.env.BVN_SASUKE_THROW==="2",key=second?"Numpad4":"Numpad1";
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
@@ -15,6 +15,7 @@ try{
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop)m.sounds.push(this.buffer.length);return src.apply(this,a);};
   CanvasRenderingContext2D.prototype.drawImage=function(im,...a){if(this.canvas.id==="duel"){
    if(im.width===70&&im.height===82)m.actor++;if(im.width===134&&im.height===630)m.ink++;
+   if(this.globalCompositeOperation==="hard-light")m.shock=(m.shock??0)+1;
   }return orig.call(this,im,...a);};
  });
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,f:window.bvnStockTrainingFightEvidence?.rows?.at(-1),pause:window.bvnStockTrainingFightEvidence?.pause,admitted:window.bvnStockTrainingFightEvidence?.combatAdmission,returned:window.bvnStockTrainingFightEvidence?.returnedToTitle,notice:document.querySelector("#asset-status")?.textContent}));
@@ -49,14 +50,17 @@ try{
  w=await wait(w=>w.s?.loading?.phase==="ready-boundary"&&w.s.loading.completed===6,"six source packages");
  assert.deepEqual(w.s.events.filter(e=>e.type==="load-complete").map(e=>e.job.id),["ichigo","sasuke","kon","garra","xianshi",null]);
  w=await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"original training");assert.equal(w.f.p2.id,"sasuke");assert.equal(w.f.p2.frame,1);
- // A genuine distant direction + J does not latch a future point-blank capture.
- await p.keyboard.down("ArrowLeft");await p.keyboard.down("Numpad1");await p.clock.runFor(170);assert(Math.abs((await read()).f.p2.x-(await read()).f.p1.x)>60);
- await p.keyboard.up("Numpad1");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle","far recovery");
- assert(!(await p.evaluate(()=>bvnStockTrainingFightEvidence.rows.some(r=>r.p2.active==="sasuke-throw1"||r.contacts?.length))));
- if(reverse){
-  await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.x-w.f.p1.x<55,"near cross");await p.keyboard.up("ArrowLeft");
-  await p.keyboard.down("d");await p.keyboard.down("k");await wait(w=>w.f.p1.x>w.f.p2.x+52,"genuine jump over opponent");
-  await p.keyboard.up("d");await p.keyboard.up("k");await wait(w=>w.f.p1.pose==="idle"&&w.f.p2.facing===1,"landing opposite side");
+ // A distant direction + J/U does not latch a future point-blank capture.
+ await p.keyboard.down("ArrowLeft");await p.keyboard.down(key);await p.clock.runFor(170);assert(Math.abs((await read()).f.p2.x-(await read()).f.p1.x)>60);
+ await p.keyboard.up(key);await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle","far recovery");
+ assert(!(await p.evaluate(()=>bvnStockTrainingFightEvidence.rows.some(r=>["sasuke-throw1","sasuke-throw2"].includes(r.p2.active)))));
+ await wait(w=>w.f.p1.pose==="idle"&&w.f.p1.hp===1000,"native post-action refill");
+ const startSide=(await read()).f;
+ if((startSide.p1.x>startSide.p2.x)!==reverse){
+  const towards=reverse?"ArrowLeft":"ArrowRight",cross=reverse?"d":"a",d=reverse?1:-1;
+  if(Math.abs(startSide.p1.x-startSide.p2.x)>55){await p.keyboard.down(towards);await wait(w=>Math.abs(w.f.p2.x-w.f.p1.x)<55,"near cross");await p.keyboard.up(towards);}
+  await p.keyboard.down(cross);await p.keyboard.down("k");await wait(w=>(w.f.p1.x-w.f.p2.x)*d>52,"genuine jump over opponent");
+  await p.keyboard.up(cross);await p.keyboard.up("k");await wait(w=>w.f.p1.pose==="idle"&&w.f.p2.facing===d,"landing opposite side");
  }
  const dir=reverse?"ArrowRight":"ArrowLeft",cdp=await c.newCDPSession(p);
  async function points(keys){return Promise.all(keys.map(async(key,i)=>{const rect=await p.locator('#local-duel-controls [data-key="'+key+'"]').boundingBox();assert(rect,key);return {id:i+1,x:rect.x+rect.width/2,y:rect.y+rect.height/2};}));}
@@ -64,23 +68,29 @@ try{
  // Handled by the real guard host: block is active when sh1 catches, not a manufactured standing target.
  await p.keyboard.down("s");await wait(w=>w.f.p1.frame===756&&w.f.p1.guarding,"guard");
  if(reverse)await press([dir]);else await p.keyboard.down(dir);
- await wait(w=>Math.abs(w.f.p1.x-w.f.p2.x)<45,"approach until the prior walk step can enter the source catch interval");await p.clock.runFor(100);
- if(reverse)await press([dir,"Numpad1"]);else await p.keyboard.down("Numpad1");
- await wait(w=>w.f.p2.active==="sasuke-throw1","direction+J near native #548 catch");
+ // Read the actual two facing source body edges after the pending 4px walk;
+ // teleport-U can leave the defenders planted at a different angle than J.
+ await wait(w=>{const a=w.f.p2,b=w.f.p1,aw=1319*21529/65536/20,bw=1319*23976/65536/20,
+  ax=a.x+a.vecX*.5+(a.facing===1?-11.35:11.35-aw),bx=b.x+(b.facing===1?4.7:-4.7-bw);
+  return a.active==="move"&&a.pose==="walk"&&b.frame===756&&(a.facing===1?ax<bx&&bx-ax-aw<1:ax>=bx&&ax-bx-bw<1);
+ },"approach live native body perimeter, no guessed delay");
+ const catchTick=(await read()).f.tick;await p.evaluate(()=>{sasukeObserved.sounds=[];});
+ if(reverse)await press([dir,key]);else await p.keyboard.down(key);
+ await wait(w=>w.f.p2.active===(second?"sasuke-throw2":"sasuke-throw1"),"direction+J near native #548 catch");
  if(reverse)await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
- else{await p.keyboard.up(dir);await p.keyboard.up("Numpad1");}
+ else{await p.keyboard.up(dir);await p.keyboard.up(key);}
  await wait(w=>w.f.p1.active==="hurt"&&w.f.p1.frame===777,"stopped #642 original held");
- await p.keyboard.up("s");await wait(w=>w.f.p1.hp===950,"independently overlapping sh12");
+ await p.keyboard.up("s");await wait(w=>w.f.p1.hp===(second?850:950),"independently overlapping sh12");
  await wait(w=>w.f.p1.pose==="idle"&&w.f.p2.pose==="idle","natural 2 recoveries");
- const d=await p.evaluate(()=>({rows:bvnStockTrainingFightEvidence.rows,obs:sasukeObserved})),hits=d.rows.flatMap(r=>r.contacts??[]);
- console.log(JSON.stringify({hits,obs:d.obs,casts:d.rows.filter(r=>r.worldRan&&r.p2.active==="sasuke-throw1").map(r=>[r.tick,r.p2.frame,r.p1.frame,r.p1.hp,r.p1.hitGap])}));
- assert.deepEqual(hits.map(h=>[h.id,h.hitType,h.sourceFrame,h.hpAfter]),[["sh1",11,488,1000],["sh12",6,493,950]]);
- assert.equal(hits[1].hurtVelocity.x,reverse?5:-5);assert.equal(hits[1].hurtVelocity.y,0);
+ const d=await p.evaluate(t=>({rows:bvnStockTrainingFightEvidence.rows.filter(r=>r.tick>t),obs:sasukeObserved}),catchTick),hits=d.rows.flatMap(r=>r.contacts??[]);
+ console.log(JSON.stringify({hits,obs:d.obs,casts:d.rows.filter(r=>r.worldRan&&["sasuke-throw1","sasuke-throw2"].includes(r.p2.active)).map(r=>[r.tick,r.p2.frame,r.p1.frame,r.p1.hp,r.p1.hitGap])}));
+ assert.deepEqual(hits.map(h=>[h.id,h.hitType,h.sourceFrame,h.hpAfter]),second?[["sh2",11,508,1000],["sh22",9,515,850]]:[["sh1",11,488,1000],["sh12",6,493,950]]);
+ assert(hits[1].hurtVelocity.x===(second?0:reverse?5:-5));assert.equal(hits[1].hurtVelocity.y,second?-11:0);
  for(const event of hits){const index=d.rows.findIndex(r=>r.contacts?.some(h=>h.id===event.id));let count=0;while(d.rows[index+1+count]?.worldRan===false)count++;assert.equal(count,23,"24-count original hitstop "+event.id);}
- assert(d.rows.some(r=>r.p1.frame===777&&r.p2.frame===492&&r.p1.hitGap===0));
- assert(d.rows.some(r=>r.p1.frame===784&&r.p1.hp===950));assert(d.rows.some(r=>r.sasukeJ3?.effects?.some(e=>e.source===397)));
- assert(d.rows.some(r=>r.sasukeJ3?.effects?.some(e=>e.source===507)));assert(d.obs.ink>0&&d.obs.actor>0);
- for(const length of [8261,5344,9024])assert.equal(d.obs.sounds.filter(n=>n===length).length,1,"one original source sound "+length);
+ assert(d.rows.some(r=>r.p1.frame===777&&r.p2.frame===(second?514:492)&&r.p1.hitGap===0));
+ if(second){assert(d.rows.some(r=>r.p1.actionState===22&&r.p1.y<570&&r.p1.hp===850));assert(d.rows.some(r=>r.sasukeDownJ.shadow.some(s=>s.action==="sasuke-throw2")));assert(d.obs.shock>0);}else assert(d.rows.some(r=>r.p1.frame===784&&r.p1.hp===950));assert(d.rows.some(r=>r.sasukeJ3?.effects?.some(e=>e.source===397)));
+ assert(d.rows.some(r=>second?r.sasukeDownJ.shock.effects.some(e=>e.source===701):r.sasukeJ3?.effects?.some(e=>e.source===507)));assert(d.obs.ink>0&&d.obs.actor>0);
+ for(const length of second?[8261,5344,23040,17792]:[8261,5344,9024])assert.equal(d.obs.sounds.filter(n=>n===length).length,1,"one original source sound "+length);
  await p.keyboard.down("Escape");w=await wait(w=>w.pause?.open,"pause");await p.keyboard.up("Escape");
  const titleRow=w=>w.pause.paint.rows.find(r=>r.key==="game-title");
  await mid(titleRow(w));w=await wait(w=>w.pause?.paint?.focus==="game-title","title focus");await mid(titleRow(w));
@@ -90,6 +100,6 @@ try{
  const exited=await wait(w=>w.t?.generation===titleGeneration+1&&w.returned&&!w.admitted,"return title");assert(await p.locator("#local-duel-controls").isHidden());assert(await p.locator("#local-duel-controls [data-key=ArrowUp]").evaluate(e=>e.hidden));
  await p.clock.runFor(3500);assert.equal((await read()).f.tick,exited.f.tick);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
- console.log(JSON.stringify({source:548,mode:40,reverse,contacts:hits.map(h=>h.id),catchDraws:d.obs.ink,castDraws:d.obs.actor,title:true}));
+ console.log(JSON.stringify({source:548,mode:40,reverse,second,contacts:hits.map(h=>h.id),catchDraws:d.obs.ink,castDraws:d.obs.actor,title:true}));
  }
 }finally{await b.close();}

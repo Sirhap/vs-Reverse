@@ -26,7 +26,7 @@ function createHeavyMedia(impact,voice,strike,{getSfxGain,catchFx}){
  }
  return Object.freeze({playHurtVoice,unlock:()=>sound.unlock(),step(animation,contacts){
   track.advance(animation);
-  for(const hit of contacts)if(catchFx&&hit.attacker==="p2"&&hit.id==="sh1"&&hit.hitType===11){
+  for(const hit of contacts)if(catchFx&&hit.attacker==="p2"&&(hit.id==="sh1"||hit.id==="sh2")&&hit.hitType===11){
    track.mark({source:397,...hit.hitCenter,age:0});sound.play(25);track.cue(25);
   }else if(hit.attacker==="p2"&&(hit.id===strike||catchFx&&hit.id==="sh12")&&hit.hitType===6){
    playHurtVoice();
