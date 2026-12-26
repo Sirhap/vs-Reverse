@@ -7,7 +7,7 @@ import {createStockWalk} from "./stock-walk.mjs";
 import {createJumpPreviewState} from "./jump-preview-state.mjs";
 import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
 const F=Object.freeze,empty=F([]);
-export const newTrainingMinato=()=>F({actor:null,effects:empty});
+export const newTrainingMinato=()=>F({actor:null,effects:empty,stamps:empty,shadowClock:0});
 export function stepTrainingMinatoVictim(v,args){
  if(v.active!=="minato-heavy-down")return stepStockAssistOrdinaryVictim(v,args,{holdKey:"minatoHurtHold",resumeKey:"minatoResume"});
  const {state,receipt}=stepStockNarutoAirUHeavyDown(v.minatoHeavy,{...args,camera:args.camera?.targetRect?{zoom:args.camera.zoom,autoZoomMin:1,screenRect:args.camera.targetRect}:args.camera});
@@ -17,7 +17,7 @@ export function stepTrainingMinatoVictim(v,args){
 }
 export function beginTrainingMinatoWall(old,{input={},paused=false,effectAnimation=false,media,stage}={}){
  if(!isOriginalMinatoAssist(media)||stage!==XIANSHI_STAGE)throw TypeError("Signed original Minato and city required");
- let actor=old.actor?{...old.actor}:null,effects=[...old.effects];const events=[],contacts=[];
+ let actor=old.actor?{...old.actor}:null,effects=[...old.effects],stamps=[...old.stamps],shadowClock=old.shadowClock;const events=[],contacts=[];
  const emit=(type,extra={})=>{const e=F({type,x:actor.x,y:actor.y,direct:actor.direct,frame:actor.frame,...extra});events.push(e);return e;};
  const fx=(type,extra={})=>effects.push(F({...emit(type,extra),age:0}));
  const place=(target,dx,dy)=>{actor.x=target.x+dx*actor.direct;actor.y=target.y+dy;emit("target-position",{targetX:target.x,targetY:target.y,dx,dy});};
@@ -40,6 +40,9 @@ export function beginTrainingMinatoWall(old,{input={},paused=false,effectAnimati
  if(!paused&&effectAnimation){
   effects=effects.map(e=>F({...e,age:e.age+1})).filter(e=>e.age<(e.type==="portal"?10:16));
   if(actor?.cinematic)enter(actor.frame+1,null);
+  if(actor?.shadow&&shadowClock++>1){shadowClock=0;stamps.push(F({frame:actor.frame,x:actor.x,y:actor.y,direct:actor.direct,alpha:.8}));}
+  for(let i=0;i<stamps.length;i++){const a=stamps[i],alpha=a.alpha-.1;if(alpha<=0)stamps.splice(i,1);else stamps[i]=F({...a,alpha});}
+  if(!actor?.shadow&&!stamps.length)shadowClock=0;
  }
  return {
   pauseWorld:actor?.cinematic===true,
@@ -65,6 +68,6 @@ export function beginTrainingMinatoWall(old,{input={},paused=false,effectAnimati
     c.kind==="hit"&&c.hitVO.hurtType===0?{...beginStockAssistOrdinaryVictim(v,c,{active:"minato-assist-hurt",hold:Math.round(c.hitVO.hurtTime*.03)+3,holdKey:"minatoHurtHold"}),minatoHurtHit:c.id,minatoContact:c}:applyTrainingMinatoGuard(v,c);
    if(!next)return pair;contacts.push(c);emit(c.kind,{id:c.id});return {...pair,p1:{...pair.p1,qi:Math.min(300,pair.p1.qi+c.ownerQiDelta)},p2:c.kind==="hit"?{...next,qi:Math.min(300,v.qi+c.targetQiDelta)}:next,freeze:c.freeze,contacts:F([c])};
   },
-  finish(){const state=F({actor:actor?F(actor):null,effects:F(effects)});return F({state,evidence:F({...state,events:F(events),contacts:F(contacts)})});},
+  finish(){const state=F({actor:actor?F(actor):null,effects:F(effects),stamps:F(stamps),shadowClock});return F({state,evidence:F({...state,events:F(events),contacts:F(contacts)})});},
  };
 }

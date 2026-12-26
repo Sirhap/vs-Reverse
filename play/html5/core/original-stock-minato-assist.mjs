@@ -22,16 +22,21 @@ export async function loadOriginalMinatoAssist({signal}={}){
    const buf=await new OfflineAudioContext(1,1,row.hz).decodeAudioData((await bytes(row.path,"audio/wav",44+row.count*2,row.sha256)).buffer);
    if(buf.length!==row.count||buf.sampleRate!==row.hz||buf.numberOfChannels!==1)throw Error("Minato source PCM");sounds.set(+id,buf);
   }
+  // ShadowView adds (200,200,0) to unpremultiplied RGB, preserving original alpha.
+  const shadow=new OffscreenCanvas(m.atlas.width,m.atlas.height),sc=shadow.getContext("2d",{willReadFrequently:true});
+  sc.drawImage(images.get("actor"),0,0);const pixels=sc.getImageData(0,0,shadow.width,shadow.height);
+  for(let i=0;i<pixels.data.length;i+=4)if(pixels.data[i+3]){pixels.data[i]+=200;pixels.data[i+1]+=200;}
+  sc.putImageData(pixels,0,0);images.set("shadow",await createImageBitmap(shadow));
   signal?.throwIfAborted();
   const markers=Object.fromEntries(Object.entries(m.markers).map(([f,[id,x,y,width,height]])=>[f,Object.freeze({id,x,y,width,height})]));
   const pack=Object.freeze({
    face:role=>own.has(pack)?images.get(role)??null:null,
    marker:f=>own.has(pack)?markers[f]??null:null,
    sound:f=>own.has(pack)?sounds.get(m.cues[f])??null:null,
-   drawActor(ctx,f,x,y,direct){
+   drawActor(ctx,f,x,y,direct,shadow=false){
     if(!own.has(pack)||!Object.hasOwn(m.rows,f)||!Number.isInteger(f)||![x,y].every(Number.isFinite)||![1,-1].includes(direct))return false;
     const row=m.rows[f];if(row){const [id,ox,oy]=row,[sx,sy,w,h]=m.cells[id];
-     ctx.save();try{ctx.translate(x,y);ctx.scale(direct,1);ctx.imageSmoothingEnabled=false;ctx.drawImage(images.get("actor"),sx,sy,w,h,ox,oy,w,h);}finally{ctx.restore();}}
+     ctx.save();try{ctx.translate(x,y);ctx.scale(direct,1);ctx.imageSmoothingEnabled=false;ctx.drawImage(images.get(shadow?"shadow":"actor"),sx,sy,w,h,ox,oy,w,h);}finally{ctx.restore();}}
     return true;
    },
    dispose(){if(own.delete(pack))close();},
