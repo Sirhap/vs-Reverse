@@ -49,6 +49,10 @@ try{
  assert.deepEqual(w.s.events.filter(e=>e.type==="load-complete").map(e=>e.job.id),["ichigo","sasuke","kon","garra","xianshi",null]);
  w=await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"original training");assert.equal(w.f.p2.id,"sasuke");assert.equal(w.f.p2.frame,1);
  assert(await p.locator('#local-duel-controls [data-key="Numpad3"]').isHidden());assert.equal(await p.evaluate(()=>bvnStockTrainingFightEvidence.groundDash),undefined);
+ if(process.env.BVN_SASUKE_HIGH==="1"){
+  const {proveSasukeAirHighLoop}=await import("./stock-sasuke-air-high-proof.mjs");
+  await proveSasukeAirHighLoop(p,read,wait);
+ }else{
  const cdp=await c.newCDPSession(p),touchDown=async(key)=>{
   const r=await p.locator('#local-duel-controls [data-key="'+key+'"]').boundingBox();assert(r);
   await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:r.x+r.width/2,y:r.y+r.height/2,id:4}]});
@@ -109,5 +113,6 @@ try{
  await p.clock.runFor(3500);assert.equal((await read()).f.tick,exited.f.tick);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  console.log(JSON.stringify({fighter:"sasuke",source:548,frames:[...new Set(d.rows.map(r=>r.p2.frame))],contacts:d.rows.flatMap(r=>r.contacts),paint:d.obs.airU,impact:d.obs.impact,voices:d.obs.sounds,portrait:true,title:true}));
+ }
  }
 }finally{await b.close();}

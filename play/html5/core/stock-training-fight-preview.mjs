@@ -87,6 +87,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     if(disposed||active||buildRequest?.resources!==resources||transfer?.overlay.frame!==26||
        !script.isStockTrainingBattleBuildRequest(buildRequest))return false;
     const candidate=trainingCandidate(resources);
+    if(candidate?.id==="sasuke"&&candidate.airU&&!isVerifiedOriginalStockAirJumpFx(narutoJumpPack))return false;
     const uryuuMedia=candidate?.id==="uryuu"?createUryuuTrainingArrowMedia(candidate,narutoFx,{getSfxGain}):null;
     if(candidate?.id==="uryuu"&&!uryuuMedia)return false;
     const useNarutoGuard=(narutoGuard||!!resources.kenpachi||!!resources.byakuya||!!resources.white2||!!resources.minato||!!resources.shishio||!!resources.madara||!!resources.nemu||!!resources.tsuchikage||!!resources.kimimaro||!!resources.jiraiya||!!resources.soifon||!!resources.yamamoto||!!resources.padipata||!!resources.yin)&&!candidate;
