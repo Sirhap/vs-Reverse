@@ -39,7 +39,7 @@ try{
    if(a.active==="naruto-throw2"){started=true;if(held){held=false;await p.keyboard.up("u");await p.keyboard.up("d");}frames.add(a.frame);}
    if(a.active==="naruto-u"&&held)throw Error("source catch2 fell through neutral U "+JSON.stringify({a,d}));
    if(d.catchHeld)heldFrames.add(d.frame);if(d.active==="throw2-fly")phases.add(d.flyPhase);for(const x of g.throw2Fx.cues)magic.add(x);for(const x of g.catchFx.cues)catchCues.add(x);for(const x of g.downImpact.cues)floor.add(x);
-   freeze=Math.max(freeze,g.freeze);if(started&&a.pose==="idle"&&d.pose==="idle")break;await p.clock.runFor(17);
+   freeze=Math.max(freeze,g.freeze);if(started&&a.pose==="idle"&&d.pose==="idle")break;await p.clock.runFor(freeze<24?8:17);
   }
   if(held){await p.keyboard.up("u");await p.keyboard.up("d");}const g=w.g.ground,sound=await p.evaluate(()=>window.bleachSound),catchDraw=await p.evaluate(()=>window.bleachCatchDraw),magicDraw=await p.evaluate(()=>window.bleachMagicDraw);
   console.log(JSON.stringify({started,catchDraw,magicDraw,frames:[...frames],heldFrames:[...heldFrames],magic:[...magic],catchCues:[...catchCues],phases:[...phases],floor:[...floor],freeze,hp:[g.p1.hp,g.p2.hp],qi:[g.p1.qi,g.p2.qi],contacts:g.contacts,sound}));
