@@ -167,9 +167,10 @@ export function beginStockTeamCandidateGroundKo({resources,member,entry,attacker
 
 // Mode12 reverse candidate death: the source Naruto ordinary marker was
 // sampled against the actual signed P1 member's body, not an Arcade mission.
+export const supportsTeamPlayerOrdinaryDefeat=id=>["chad","renji","lee"].includes(id);
 export function beginStockTeamPlayerCandidateGroundKo({resources,member,opponent,entry,attacker,victim,hit}={}){
  if(!ownsStockTeamReadyReceipt(resources,resources?.receipt)||!resources.teams[0].includes(member)||!resources.teams[1].includes(opponent)||
-    !["chad","renji"].includes(entry?.id)||member.pack.stageTwo!==entry||!isForestRoundCandidate(entry,member.id)||
+    !supportsTeamPlayerOrdinaryDefeat(entry?.id)||member.pack.stageTwo!==entry||!isForestRoundCandidate(entry,member.id)||
     member.cacheKey!==victim?.teamActorKey||opponent.cacheKey!==attacker?.teamActorKey||opponent.id!=="naruto"||
     attacker.id!=="naruto"||victim.id!==entry.id||attacker.slot!=="p2"||victim.slot!=="p1"||
     attacker.alive!==true||victim.alive!==true||![attacker,victim].every(a=>a.grounded===true&&!a.inAir&&a.y===570&&Number.isFinite(a.x)&&a.cachedBodyFrame===a.frame)||

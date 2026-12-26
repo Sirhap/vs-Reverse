@@ -98,3 +98,12 @@ test("Player candidate admission and body push reject copied original symbols an
   assert.equal(resolveStockTeamPlayerCandidateBodyPush({...fake,fighterId:id,actorSymbol:symbol},{...fake,x:118,fighterId:"naruto",actorSymbol:737},{renderHit:true,gameSpeedPlus:.5},entry),null);
  }
 });
+
+test("a team Lee KO cannot be minted from a cloned HitVO or an unowned roster",async()=>{
+ const {supportsTeamPlayerOrdinaryDefeat,beginStockTeamPlayerCandidateGroundKo}=await import("../core/stock-normal-j-ko.mjs");
+ assert(supportsTeamPlayerOrdinaryDefeat("lee"));assert(!supportsTeamPlayerOrdinaryDefeat("kakashi"));
+ const entry={id:"lee"},member={id:"lee",cacheKey:"p1_lee",pack:{stageTwo:entry}},opponent={id:"naruto",cacheKey:"p2_naruto",pack:{}};
+ const at={grounded:true,inAir:false,y:570,alive:true,frame:132,cachedBodyFrame:132};
+ const hit={kind:"ko",attacker:"p2",target:"p1",sourceFrame:132,hpBefore:20,hpAfter:0,rawDamage:20,hitVO:{id:"k1",power:20,hitType:2,hurtType:0}};
+ assert.equal(beginStockTeamPlayerCandidateGroundKo({resources:{teams:[[member],[opponent]],receipt:{}},member,opponent,entry,attacker:{...at,id:"naruto",slot:"p2",teamActorKey:opponent.cacheKey},victim:{...at,id:"lee",slot:"p1",hp:20,teamActorKey:member.cacheKey},hit}),null);
+});

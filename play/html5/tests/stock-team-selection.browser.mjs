@@ -8,7 +8,7 @@ assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash)
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
  const c=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:"block"}),p=await c.newPage();
- const battleMode=process.env.BVN_TEAM_BATTLE,fullSeries=["series","series-ko"].includes(battleMode),playerCombat=battleMode==="p1-combat",playerLastKo=battleMode==="p1-series-ko-last",playerSecondKo=battleMode==="p1-series-ko-second",playerSeries=playerLastKo||playerSecondKo||battleMode==="p1-series",playerLoss=playerCombat||playerSeries||battleMode==="p1-loss",dualCombat=battleMode==="draw-combat",drawMode=dualCombat||battleMode==="draw",konMode=battleMode==="kon",konMissingCompanion=battleMode==="kon-missing-companion",openChad=["open-chad","open-dual"].includes(battleMode),openSasuke=["open-sasuke","open-dual"].includes(battleMode),openRenji=battleMode==="open-renji",playerRukia=["open-player-rukia","open-player-rukia-shijie"].includes(battleMode),shikaiPlayer=battleMode==="open-player-rukia-shijie",narutoMirror=battleMode==="open-naruto-mirror",reverseBase=narutoMirror||battleMode==="open-player-naruto",openPlayerSasuke=battleMode==="open-player-sasuke",openZeroLethal=battleMode==="open-cpu-ichigo-zero-lethal",cpuFixture=narutoMirror?null:readTeamCpuFirstFixture(reverseBase?"open-cpu-ichigo":battleMode),openIchigoChad=battleMode==="open-ichigo-chad",fieldPlayer=["lee","neji","kakashi","gaara","temari","killerbee"].find(id=>"open-player-"+id===battleMode),playerFixture=fieldPlayer?readTeamCpuFirstFixture("open-cpu-"+fieldPlayer):null,openPair=Boolean(fieldPlayer)||playerRukia||narutoMirror||openChad||openSasuke||openRenji||openIchigoChad||openPlayerSasuke||Boolean(cpuFixture),firstPlayer=fieldPlayer?fieldPlayer:playerRukia?(shikaiPlayer?"rukia_shijie":"rukia"):reverseBase?"naruto":openPlayerSasuke?"sasuke":openRenji?"renji":openChad?"chad":"ichigo",firstOpponent=cpuFixture?.id??(openIchigoChad?"chad":openSasuke?"sasuke":"naruto"),playerChad=fieldPlayer||shikaiPlayer||playerLoss||drawMode||openChad||openPlayerSasuke||["rukia","rukia_shijie"].includes(cpuFixture?.id);
+ const battleMode=process.env.BVN_TEAM_BATTLE,fullSeries=["series","series-ko"].includes(battleMode),playerCombat=battleMode==="p1-combat",playerLastKo=battleMode==="p1-series-ko-last",playerSecondKo=battleMode==="p1-series-ko-second",playerSeries=playerLastKo||playerSecondKo||battleMode==="p1-series",playerLoss=playerCombat||playerSeries||battleMode==="p1-loss",dualCombat=battleMode==="draw-combat",drawMode=dualCombat||battleMode==="draw",konMode=battleMode==="kon",konMissingCompanion=battleMode==="kon-missing-companion",openChad=["open-chad","open-dual"].includes(battleMode),openSasuke=["open-sasuke","open-dual"].includes(battleMode),openRenji=battleMode==="open-renji",playerRukia=["open-player-rukia","open-player-rukia-shijie"].includes(battleMode),shikaiPlayer=battleMode==="open-player-rukia-shijie",narutoMirror=battleMode==="open-naruto-mirror",reverseBase=narutoMirror||battleMode==="open-player-naruto",openPlayerSasuke=battleMode==="open-player-sasuke",openZeroLethal=battleMode==="open-cpu-ichigo-zero-lethal",cpuFixture=narutoMirror?null:readTeamCpuFirstFixture(reverseBase?"open-cpu-ichigo":battleMode),openIchigoChad=battleMode==="open-ichigo-chad",leeDefeat=battleMode==="player-lee-defeat",fieldPlayer=leeDefeat?"lee":["lee","neji","kakashi","gaara","temari","killerbee"].find(id=>"open-player-"+id===battleMode),playerFixture=fieldPlayer?readTeamCpuFirstFixture("open-cpu-"+fieldPlayer):null,openPair=Boolean(fieldPlayer)||playerRukia||narutoMirror||openChad||openSasuke||openRenji||openIchigoChad||openPlayerSasuke||Boolean(cpuFixture),firstPlayer=fieldPlayer?fieldPlayer:playerRukia?(shikaiPlayer?"rukia_shijie":"rukia"):reverseBase?"naruto":openPlayerSasuke?"sasuke":openRenji?"renji":openChad?"chad":"ichigo",firstOpponent=cpuFixture?.id??(openIchigoChad?"chad":openSasuke?"sasuke":"naruto"),playerChad=fieldPlayer||shikaiPlayer||playerLoss||drawMode||openChad||openPlayerSasuke||["rukia","rukia_shijie"].includes(cpuFixture?.id);
  if(battleMode)await c.addInitScript(()=>{localStorage.setItem("bvn33-native-fight-time","30");localStorage.setItem("bvn33-native-fighter-life","0.5");});
  const errors=[],external=[];let blocked=0;const missing=process.env.BVN_TEAM_MISSING;p.on("pageerror",e=>errors.push(e.message));p.on("console",m=>{if(m.text().startsWith("Mode12"))console.error(m.text());});
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
@@ -102,6 +102,31 @@ try{
      await p.keyboard.press("Escape");await wait(w=>w.t?.generation>generation&&w.t.titleInput,"return title");
      evidence.disposed=(await readFight()).events.some(e=>e.type==="team-resource-release"&&e.hadOwnership&&e.mediaReleased);assert(evidence.disposed);
      assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log(JSON.stringify(evidence));
+   }else if(leeDefeat){
+     const hits=new Map();
+     for(let i=0;i<180&&b.phase==="active";i++){
+       const dx=b.p2.x-b.p1.x;
+       if(Math.abs(dx)>47)await pulse(dx>0?"KeyD":"KeyA",Math.min(230,Math.max(50,(Math.abs(dx)-32)*3)));
+       else await p.clock.runFor(350);
+       b=await readFight();for(const row of b.rows)if(row.round===1)hits.set(row.tick,row.contact);
+     }
+     b=await fightWait(b=>b?.events.some(e=>e.type==="team-round-outcome"),"real first-player Lee defeat");
+     const e=b.events.find(e=>e.type==="team-round-outcome");
+     assert.equal(e.cause,"ko");assert.equal(e.winner,2);assert(e.sourceOwned&&e.raw.gameTime>0);
+     assert.deepEqual([...hits.values()].map(h=>[h.attacker,h.target,h.hpAfter]),Array.from({length:25},(_,i)=>["p2","p1",480-i*20]));
+     assert([...hits.values()].every(h=>[132,133].includes(h.sourceFrame)&&h.hitType===2));
+     assert.deepEqual(e.raw.frames.map(a=>[a.id,a.hp]),[["lee",0],["naruto",500]]);
+     b=await fightWait(b=>b?.round===2&&b.phase==="active","authentic P1 Lee → Chad swap");
+     const death=b.events.filter(ev=>ev.type==="team-death-source"&&ev.id==="lee"),frames=death.map(ev=>ev.actorFrame);
+     assert([987,1015,1024].every(n=>frames.includes(n))&&death.some(d=>d.actionState===30));
+     assert(b.swap.actualSwap&&b.swap.retainedIdentity);assert.deepEqual(b.swap.activeKeys,["p1_chad","p2_naruto"]);assert.deepEqual(b.swap.retiredKeys,["p1_lee"]);
+     assert.equal(b.p1.qi,0);assert.equal(b.p1.hp,500);assert.equal(b.p2.qi,e.raw.frames[1].qi);assert.equal(b.p2.hp,b.swap.healing.nextClampedHP);
+     assert(b.events.some(ev=>ev.type==="team-intro-idle"&&ev.seat===1&&ev.id==="chad"&&ev.sourceFrame===968));assert.equal(b.clock.displayTime,30);
+     const audio=await p.evaluate(()=>window.teamSelectionMedia.samples);
+     assert(audio.includes(12744)&&audio.includes(23040));
+     const x={outcome:e,swapped:b.swap.activeKeys,retired:b.swap.retiredKeys,death:[...new Set(frames)],p1:b.p1,p2:b.p2,painted:b.painted,deathVoice:12744,contacts:hits.size};
+     await p.keyboard.press("Escape");await wait(w=>w.t?.generation>generation&&w.t.titleInput,"return title");
+     assert((await readFight()).events.some(e=>e.type==="team-resource-release"&&e.hadOwnership&&e.mediaReleased));assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log(JSON.stringify({...x,returned:true}));
    }else if(openPair){
      const ids=[b.p1.id,b.p2.id],opens=b.events.filter(e=>e.type==="team-intro-idle");
      assert.deepEqual(opens.map(e=>[e.seat,e.id,e.sourceFrame]),[[1,ids[0],fieldPlayer?playerFixture.intro:playerRukia?(shikaiPlayer?1096:997):reverseBase?1179:openPlayerSasuke?950:openRenji?1186:openChad?968:922],[2,ids[1],cpuFixture?.intro??(openIchigoChad?968:openSasuke?950:1179)]]);

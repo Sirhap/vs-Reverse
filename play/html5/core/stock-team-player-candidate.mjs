@@ -10,7 +10,7 @@ import {readSasukeFirstJHit} from "./stock-sasuke-first-j.mjs";
 import {readArcadeCandidateNeutralGrant} from "./stock-arcade-candidate-ai.mjs";
 import {resolveStockTeamPlayerCandidateBodyPush,resolveStockTeamDualCandidateBodyPush,intersectStockBodies} from "./stock-body-push.mjs";
 import {readOriginalNarutoNeutralRange} from "./stock-cpu-opening-trial.mjs";
-import {beginStockTeamPlayerCandidateGroundKo} from "./stock-normal-j-ko.mjs";
+import {beginStockTeamPlayerCandidateGroundKo,supportsTeamPlayerOrdinaryDefeat} from "./stock-normal-j-ko.mjs";
 import {traceStockLevel6Neutral} from "./stock-level6-neutral.mjs";
 const fatalContacts=new WeakMap();
 export function claimStockTeamPlayerCandidateContact(hit,resources,member,opponent,entry,attacker,victim){
@@ -78,7 +78,7 @@ export function createStockTeamPlayerCandidate({resources,member,opponent,p1Iden
       hitCenter:f({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),hurtVelocity:f({x:hitVO.hitx*attacker.facing,y:0})});
   }
   if(fromNaruto&&a.hp<=narutoVo.power){
-   if(!["chad","renji"].includes(id)||a.hp<=0||!w.allowOrdinaryGroundKo)return {p1:a,p2:b,teamPlayerLethalBoundary:true};
+   if(fromPlayer||!supportsTeamPlayerOrdinaryDefeat(id)||a.hp<=0||!w.allowOrdinaryGroundKo)return {p1:a,p2:b,teamPlayerLethalBoundary:true};
    const hit=makeHit(b,a,narutoVo,fromNaruto,true);
    fatalContacts.set(hit,{resources,member,opponent,entry,attacker:b,victim:a});
    const death=beginStockTeamPlayerCandidateGroundKo({resources,member,opponent,entry,attacker:b,victim:a,hit});
