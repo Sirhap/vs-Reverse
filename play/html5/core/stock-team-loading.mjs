@@ -6,6 +6,7 @@ import {verifyStockTeamFighterMedia,verifyStockTeamAssistMedia,verifyStockTeamMa
 import {loadOriginalMode21FighterPacks} from "./original-mode21-fighter-resources.mjs";
 import {loadOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {loadOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
+import {loadOriginalRukiaTeamIntro} from "./original-stock-rukia-team-intro.mjs";
 import {loadOriginalRukiaTrainingResource} from "./original-rukia-training-resources.mjs";
 import {loadOriginalMode21KonPacks} from "./original-mode21-kon-resources.mjs";
 import {loadOriginalMode21GarraPacks} from "./original-mode21-garra-resources.mjs";
@@ -24,7 +25,10 @@ async function readFighter({id,signal}){
  // parameter. Pass only the canonical factory role; cache ownership below always
  // uses the actual selected team seat and creates a fresh pack for each member.
  if(id==="ichigo"||id==="naruto")return loadOriginalMode21FighterPacks({id,seat:id==="ichigo"?1:2,signal});
- if(id==="rukia"||id==="rukia_shijie")return loadOriginalRukiaTrainingResource({id,seat:1,signal});
+ if(id==="rukia"||id==="rukia_shijie"){
+   const [body,rukiaIntro]=await Promise.all([loadOriginalRukiaTrainingResource({id,seat:1,signal}),loadOriginalRukiaTeamIntro({id,signal})]);
+   return {...body,rukiaIntro};
+ }
  if(id==="sasuke"||id==="sakura")return {candidate:await loadOriginalArcadeCandidateEntry({id,seat:2,signal,combat:true})};
  return {stageTwo:await loadOriginalArcadeSecondFighter({id,seat:2,signal})};
 }

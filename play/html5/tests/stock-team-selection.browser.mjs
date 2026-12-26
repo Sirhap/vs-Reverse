@@ -486,16 +486,16 @@ assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
    const key=async(code)=>{await p.keyboard.down(code);await p.clock.runFor(45);await p.keyboard.up(code);await p.clock.runFor(45);};
    let r=await wait(w=>w.s?.teamOrder?.activeSeat===1&&w.s.inputReady,"P1 order");
    const sfx=r.media.sfx;
-   await panel("renji",1);r=await wait(w=>w.s.teamOrder.groups[0].items[0].index===1,"P1 non-default first");
-   assert.equal(r.s.teamOrder.groups[0].items[0].id,"renji");
-   await p.clock.runFor(220);await panel("renji",1);assert.equal((await read()).s.teamOrder.groups[0].items.filter(i=>i.index!==null).length,1);
+   await panel("rukia",1);r=await wait(w=>w.s.teamOrder.groups[0].items[0].index===1,"P1 non-default first");
+   assert.equal(r.s.teamOrder.groups[0].items[0].id,"rukia");
+   await p.clock.runFor(220);await panel("rukia",1);assert.equal((await read()).s.teamOrder.groups[0].items.filter(i=>i.index!==null).length,1);
    await key("KeyS");await key("KeyJ");r=await wait(w=>w.s.teamOrder.activeSeat===2,"P1 automatic last and P2 turn");
-   assert.deepEqual(r.s.teamOrder.groups[0].items.map(i=>[i.id,i.index]),[["renji",1],["rukia",2],["ichigo",3]]);
+   assert.deepEqual(r.s.teamOrder.groups[0].items.map(i=>[i.id,i.index]),[["rukia",1],["renji",2],["ichigo",3]]);
    await key("Numpad1");assert.equal((await read()).s.teamOrder.groups[1].items.filter(i=>i.index!==null).length,0);
    await panel("naruto",2);r=await wait(w=>w.s.teamOrder.groups[1].items[0].index===1,"P2 first");
    await p.clock.runFor(220);await panel("sasuke",2);
    r=await wait(w=>w.s.teamOrder.order,"both teams ordered");
-   assert.deepEqual(r.s.teamOrder.order,[["renji","rukia","ichigo"],["naruto","sasuke","ichigo"]]);assert(r.media.sfx>=sfx+4);
+   assert.deepEqual(r.s.teamOrder.order,[["rukia","renji","ichigo"],["naruto","sasuke","ichigo"]]);assert(r.media.sfx>=sfx+4);
    return r.s.teamOrder.finishedAt;
  }
  let finishedAt=null;
@@ -509,7 +509,7 @@ assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
    assert(gate&&o.readyAt>=gate.loadAt);assert(gate.orderAt===finishedAt);
    if(orderMode==="late"){assert(gate.loadAt<gate.orderAt);assert(o.readyAt-finishedAt>=1000);}
    else{assert(gate.loadAt>=gate.orderAt);assert(o.readyAt-gate.loadAt<100);}
-   assert.deepEqual(o.order,[["renji","rukia","ichigo"],["naruto","sasuke","ichigo"]]);
+   assert.deepEqual(o.order,[["rukia","renji","ichigo"],["naruto","sasuke","ichigo"]]);
    assert.deepEqual(w.s.paint.panels.filter(r=>r.role==="fighter").map(r=>r.id),o.order.flat());
    const proof=await p.evaluate(async()=>{
      const api=await import("./core/stock-team-order.mjs");
@@ -532,11 +532,11 @@ assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
        handoffCount:teamLoading.events.filter(e=>e.type==="team-media-handoff").length};
    });
    assert(handoff&&handoff.live&&handoff.copyRejected&&handoff.earlyRejected&&handoff.transferred);
-   assert.equal(handoff.handoffCount,1);assert.equal(handoff.receipt.distinctPackInstances,38);
+   assert.equal(handoff.handoffCount,1);assert.equal(handoff.receipt.distinctPackInstances,39);
    assert.deepEqual(handoff.receipt.teams.map(t=>t.map(m=>[m.id,m.cacheKey,m.comicType,m.selectionIndex])),[
-      [["renji","p1_renji",0,2],["rukia","p1_rukia",0,1],["ichigo","p1_ichigo",0,0]],
+      [["rukia","p1_rukia",0,1],["renji","p1_renji",0,2],["ichigo","p1_ichigo",0,0]],
       [["naruto","p2_naruto",1,2],["sasuke","p2_sasuke",1,1],["ichigo","p2_ichigo",0,0]]]);
-   assert.deepEqual(handoff.roster.groups.map(g=>[g.members[g.active].id,g.removed]),[["renji",[]],["naruto",[]]]);
+   assert.deepEqual(handoff.roster.groups.map(g=>[g.members[g.active].id,g.removed]),[["rukia",[]],["naruto",[]]]);
    assert.equal(handoff.roster.battleReady,false);
 
  }

@@ -50,6 +50,7 @@ import {isOriginalArcadeSuigetsu} from "./original-arcade-suigetsu-resources.mjs
 import {isVerifiedOriginalStockAirJumpFx} from "./original-stock-ground-jump-fx.mjs";
 import {isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage,isStockArcadeWinnerFourthStage,isStockArcadeWinnerFifthStage,isStockArcadeWinnerSixthStage,isStockArcadeWinnerSeventhStage,isStockArcadeWinnerEighthStage} from "./stock-arcade-winner-flow.mjs";
 import {isTrainingSaiResources} from "./original-training-sai-resources.mjs";
+import {isOriginalRukiaTeamIntro} from "./original-stock-rukia-team-intro.mjs";
 import {isOriginalRukiaTrainingResource} from "./original-rukia-training-resources.mjs";
 // Native resources for the scoped stock Mode21/22/40 Ichigo/Naruto queue.
 // Later-stage behavior and rematch are not admitted.
@@ -224,7 +225,7 @@ function validateGarraPacks(packs){
 
 // Team loading owns six resource records instead of the two-player executor's
 // fixed seat slots. Share the exact existing cryptographic/source checks only.
-export const verifyStockTeamFighterMedia=(id,packs)=>validateFighterPacks(id,packs);
+export const verifyStockTeamFighterMedia=(id,packs)=>validateFighterPacks(id,packs)&&(!["rukia","rukia_shijie"].includes(id)||isOriginalRukiaTeamIntro(packs?.rukiaIntro,id));
 export const verifyStockTeamAssistMedia=(id,packs)=>id==="kon"?validateKonPacks(packs):id==="garra"&&validateGarraPacks(packs);
 export const verifyStockTeamMapMedia=(id,packs)=>mapVerified(packs)&&packs.scene===id;
 
