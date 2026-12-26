@@ -94,6 +94,15 @@ export function startArcadeNarutoZhao3Fly(v,h,{fatal=false,locked=false}={}){
   vecX:h.pushX,vecY:v.inAir?-3:0,vec2X:0,vec2Y:0,dampingX:0,dampingY:.5,damping2X:0,damping2Y:0,gravity:4,isApplyG:true,candidateJ:null,j4Launch:false,zhao3FirstLaunch:false};
 }
 
+// #737 摔2 final marker: pull ten units toward Naruto, hity0 means
+// ordinary 15-animation fly hold, then normal bounce and floor recovery.
+export function startArcadeNarutoThrow2Fly(v,h){
+ const p=defs[v.id],vo=h?.hitVO;
+ if(!["uryuu","chad","ichigo_zero"].includes(v.id)||vo?.id!=="sh22"||vo.power!==20||vo.hitType!==4||vo.hurtType!==1||vo.hity!==0||!v.alive||v.hp<=20||v.inAir||v.isTouchSide||![10,-10].includes(h.pushX))return null;
+ return {...v,hp:v.hp-20,facing:-Math.sign(h.pushX),pose:"throw2-fly",active:"throw2-fly",actionState:22,actionLabel:"被打",frame:p.beaten,child:0,
+  flyPhase:"beaten",flyLeft:15,downLeft:0,flyAge:0,frameCallbacks:0,cachedBodyFrame:null,hitGap:4,isAllowBeHit:false,canBeHit:false,yMin:v.y,
+  vecX:h.pushX,vecY:0,vec2X:0,vec2Y:0,dampingX:0,dampingY:.5,damping2X:0,damping2Y:0,gravity:4,isApplyG:true,candidateJ:null,j4Launch:false,catchHeld:false,airJGroundImpact:false,zhao3FirstLaunch:false};
+}
 // Native #737 Air U uses positive +10; FighterMC's heavy-down branch
 // has zero fly hold, no bounce, 30 down callbacks, dampingX 4 and hitFloor(2).
 export function startArcadeNarutoAirUHeavy(v,h,{fatal=false}={}){

@@ -8,7 +8,7 @@ try{
   if(stack.includes("sampleArcadeBleachFirstNeutral")){const g=window.bvnStockBleachFirstIntro?.ground;
    if(["ground-down-j-steel-prewindow","ground-up-u-steel","ground-up-u-counter","ground-up-u-air-counter"].includes(kind)&&g?.p1.actionState===0&&g.p2.actionState===0&&Math.abs(g.p1.x-g.p2.x)<152&&!g.contacts.length)return .0499;
    if((kind==="cpu"&&g?.contacts.length===0||kind==="cpu-series"||kind==="block"&&g?.contacts.length===0&&g.p1.defenseActive||kind==="break"&&!g?.contacts.some(c=>c.kind==="break")&&g?.p1.defenseActive)&&g&&["idle","walk"].includes(g.p2.pose)&&Math.abs(g.p1.x-g.p2.x)<(rival==="uryuu"?125:55))return .0499;return .95;}return rand();};
-  window.bleachCatchDraw=0;const draw=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(im,...args){if(im?.width===134&&im?.height===630&&args[2]===132&&args[3]===124)window.bleachCatchDraw++;return draw.call(this,im,...args);};
+  window.bleachCatchDraw=0;window.bleachMagicDraw=0;const draw=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(im,...args){if(im?.width===134&&im?.height===630&&args[2]===132&&args[3]===124)window.bleachCatchDraw++;if(im?.width===59&&im?.height===185)window.bleachMagicDraw++;return draw.call(this,im,...args);};
   window.bleachSound=[];const start=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer)window.bleachSound.push([this.buffer.length,this.loop,this.buffer.sampleRate]);return start.apply(this,a);};
  },{kind:trial,pick:{uryuu:.1,chad:.5,ichigo_zero:.9}[rival],rival});
  const now=Date.UTC(2026,0,1);await p.clock.install({time:now});await p.clock.pauseAt(now+1000);await p.goto(url.href);
@@ -30,7 +30,24 @@ try{
  assert.deepEqual(w.g.events.filter(e=>e.type==="actor-intro").map(e=>[e.id,e.startFrame,e.idleFrame]),[["naruto",1118,1179],[rival,...({uryuu:[1069,1139],chad:[944,968],ichigo_zero:[687,730]})[rival]]]);
  const downTrial=trial==="ground-down-j"||trial==="ground-down-j-whiff",downWhiff=trial==="ground-down-j-whiff",j4Series=trial==="ground-j4-series",j4Chain=trial==="ground-j4-chain"||j4Series,jChain=trial==="ground-j-chain"||j4Chain,lockedMode=trial==="ground-u-locked-first"?1:trial==="ground-u-locked-second"?2:0,uSeries=trial==="ground-u-series"||!!lockedMode,isU=trial==="ground-u"||uSeries,shotSeen=new Set(),hpSequence=[],qiSequence=[];let fired=false;let chainStarted=false,chainReleased=false;const chainHits=[],heavyFrames=new Set(),airFrames=new Set();let minY=Infinity,launchY=null,landCue=false;const downFrames=new Set(),downVictimFrames=new Set(),downImpacts=new Set(),downShadows=new Set(),downDust=new Set(),downCues=new Set();let downStarted=false,downPressed=false,downTrigger=false,downSteel=false;const j4DeathPhases=new Set(),j4DeathFrames=new Set(),j4FloorCues=new Set(),j4DeathVoices=new Map(),j4RoundQi=[];let j4LastRound=0;let heldAttackKey=null;const fatalRows=[],roundStarts=[],koCleared=new Set(),lockedRows=new Map(),lockedObserved=new Map();let lastStartRound=0;
  const losing=trial==="cpu-series",series=trial==="series"||uSeries||j4Series||losing,seen=new Set(),rivalFrames=new Set(),winFrames=new Set(),magicFrames=new Set(),breakFrames=new Set(),rounds=new Set(),movingToTarget=isU?82:["block","break"].includes(trial)?(rival==="uryuu"?117:rival==="ichigo_zero"?34:25):(trial==="cpu"||losing)&&rival==="uryuu"?117:36;let blocking=false,moving=null,attack=false,photoRound=0,lastAssist=null,lossProof=null,maxFreeze=0;
- if(trial==="throw1"||trial==="throw1-far"){
+ if(trial==="throw2"){
+  const targetGap=Number(process.env.BVN_THROW2_GAP??(rival==="chad"?30:26));let started=false,held=true,freeze=0;const frames=new Set(),heldFrames=new Set(),magic=new Set(),catchCues=new Set(),phases=new Set(),floor=new Set();
+  await p.keyboard.down("d");for(let i=0;i<400;i++){w=await read();const g=w.g.ground;if(g.p2.x-g.p1.x<=targetGap)break;await p.clock.runFor(17);}
+  await p.keyboard.down("u");
+  for(let i=0;i<1000;i++){
+   w=await read();const g=w.g.ground,a=g.p1,d=g.p2;if(errors.length||g.reason)throw Error(JSON.stringify({errors,g}));
+   if(a.active==="naruto-throw2"){started=true;if(held){held=false;await p.keyboard.up("u");await p.keyboard.up("d");}frames.add(a.frame);}
+   if(a.active==="naruto-u"&&held)throw Error("source catch2 fell through neutral U "+JSON.stringify({a,d}));
+   if(d.catchHeld)heldFrames.add(d.frame);if(d.active==="throw2-fly")phases.add(d.flyPhase);for(const x of g.throw2Fx.cues)magic.add(x);for(const x of g.catchFx.cues)catchCues.add(x);for(const x of g.downImpact.cues)floor.add(x);
+   freeze=Math.max(freeze,g.freeze);if(started&&a.pose==="idle"&&d.pose==="idle")break;await p.clock.runFor(17);
+  }
+  if(held){await p.keyboard.up("u");await p.keyboard.up("d");}const g=w.g.ground,sound=await p.evaluate(()=>window.bleachSound),catchDraw=await p.evaluate(()=>window.bleachCatchDraw),magicDraw=await p.evaluate(()=>window.bleachMagicDraw);
+  console.log(JSON.stringify({started,catchDraw,magicDraw,frames:[...frames],heldFrames:[...heldFrames],magic:[...magic],catchCues:[...catchCues],phases:[...phases],floor:[...floor],freeze,hp:[g.p1.hp,g.p2.hp],qi:[g.p1.qi,g.p2.qi],contacts:g.contacts,sound}));
+  assert(started&&frames.has(603)&&catchDraw>0&&magicDraw>0&&freeze===24&&catchCues.has(25)&&magic.has(3)&&floor.has(16)&&floor.has(22));
+  assert.deepEqual([g.p1.hp,g.p2.hp],[500,380]);assert.deepEqual(g.contacts.map(c=>[c.frame,c.hitType,c.hpAfter]),[[551,11,500],[566,4,480],[570,4,460],[574,4,440],[578,4,420],[582,4,400],[586,4,380]]);
+  assert(Math.abs(g.p1.qi-40.4)<1e-8&&Math.abs(g.p2.qi-9.6)<1e-8&&heldFrames.size===1&&[...phases].join(",")==="beaten,fly,land,bounce,down,get-up");
+  assert([5344,24192,9792,16128].every(n=>sound.some(v=>!v[1]&&v[0]===n)));
+ }else if(trial==="throw1"||trial==="throw1-far"){
   const far=trial==="throw1-far",targetGap=Number(process.env.BVN_THROW1_GAP??(rival==="chad"?30:26));let moved=false,started=false,held=false,freeze=0,heldFrames=new Set(),frames=new Set(),catchCues=new Set(),heavyCues=new Set(),heldX=null;
   if(!far){await p.keyboard.down("d");for(let i=0;i<400;i++){w=await read();const g=w.g.ground;if(g.p2.x-g.p1.x<=targetGap)break;await p.clock.runFor(17);}moved=true;}else{await p.keyboard.down("d");await p.clock.runFor(100);}
   await p.keyboard.down("j");held=true;

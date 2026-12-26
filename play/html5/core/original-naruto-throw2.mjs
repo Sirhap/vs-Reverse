@@ -30,3 +30,14 @@ export async function loadOriginalNarutoThrow2({signal}={}){
   });owned.add(pack);return pack;
  }catch{image?.close();return null;}
 }
+
+// Shared Type4 XG_mfdj #690; snd_hit2 #3 is already signed by Naruto's
+// common Type2 contact pack. Don't borrow a rival-specific arrow.
+import {loadOriginalStockLightMagicHit} from "./original-stock-light-magic-hit.mjs";
+const combat=new WeakSet();
+export const isOriginalNarutoThrow2Combat=p=>combat.has(p);
+export async function loadOriginalNarutoThrow2Combat({signal}={}){
+ const [action,magic]=await Promise.all([loadOriginalNarutoThrow2({signal}),loadOriginalStockLightMagicHit()]);
+ if(!isOriginalNarutoThrow2(action)||!magic||signal?.aborted){action?.dispose();magic?.dispose();return null;}
+ const pack=Object.freeze({action,magic,dispose(){if(combat.delete(pack)){action.dispose();magic.dispose();}}});combat.add(pack);return pack;
+}
