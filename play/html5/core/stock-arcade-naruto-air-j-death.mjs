@@ -31,9 +31,13 @@ function begin({mission,entry,resources,receipts,hit,victim,attacker,autoEndRoun
 }
 export function advanceArcadeNarutoAirJFatal(d,o){if(!ownsArcadeNarutoAirJFatal(d))throw Error("Expected signed Naruto airborne J death");return advance(d,o);}
 export function advanceArcadeNarutoThrow1Fatal(d,o){if(!ownsArcadeNarutoThrow1Fatal(d))throw Error("Expected signed Naruto throw1 death");return advance(d,o);}
-function advance(d,{animationTick=false,speedPlus=.5,camera}={}){
+function advance(d,context={}){
  if(d.phase==="dead")return {state:d,events:[]};
- const p=profiles[d.loserFighterId],s=stepStockJumpPhysics(d.actor,{stage:d.stage,camera,speedPlus}),events=[];s.grounded=!s.inAir;
+ const {actor,events}=advanceArcadeNarutoGroundedOrdinaryDeathActor(d.actor,d.stage,context);
+ return {state:own(d,actor),events};
+}
+export function advanceArcadeNarutoGroundedOrdinaryDeathActor(actor,stage,{animationTick=false,speedPlus=.5,camera}={}){
+ const p=profiles[actor.id],s=stepStockJumpPhysics(actor,{stage,camera,speedPlus}),events=[];s.grounded=!s.inAir;
  if(animationTick){
   if(s.hitGap>0&&--s.hitGap===0){s.canBeHit=true;s.isAllowBeHit=true;}
   const age=++s.age;
@@ -48,5 +52,5 @@ function advance(d,{animationTick=false,speedPlus=.5,camera}={}){
   else if(s.phase==="down")Object.assign(s,{phase:"dead",actionState:30});
   s.cachedBodyFrame=s.phase==="beaten"?s.frame:null;
  }
- return {state:own(d,{...s,renderX:s.x,renderY:s.y}),events};
+ return {actor:{...s,renderX:s.x,renderY:s.y},events};
 }
