@@ -11,7 +11,7 @@ try{
   const response=await context.request.get(new URL("offline-inventory.json",url).href);
   assert(response.ok());
   const pack=await response.json();
-  assert.equal(pack.entries.filter(e=>e.path.startsWith("assets/")).length,2240);
+  assert.equal(pack.entries.filter(e=>e.path.startsWith("assets/")).length,2249);
   assert(!pack.entries.some(e=>e.path.startsWith("original-assets/")));
   const legacy=await context.request.get(new URL("original-assets/assist-select/grid.json",url).href);
   assert.equal(legacy.status(),404);
@@ -31,6 +31,6 @@ try{
   await page.waitForFunction(()=>document.querySelector("#duel")?.dataset.renderReady==="true",{},{timeout:30000});
   assert.equal(await page.locator("#duel").getAttribute("data-original-assets"),"verified");
   assert.equal(await page.locator('meta[name="bvn-release"]').getAttribute("content"),pack.release);
-  console.log(JSON.stringify({release:pack.release,cached:cacheUrls.length,assetCount:2240,queryAssets:true,legacyUrl404:true,offlineRender:true}));
+  console.log(JSON.stringify({release:pack.release,cached:cacheUrls.length,assetCount:2249,queryAssets:true,legacyUrl404:true,offlineRender:true}));
   await context.close();
 }finally{await browser.close();}
