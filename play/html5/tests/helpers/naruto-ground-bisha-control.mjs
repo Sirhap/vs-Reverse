@@ -1,10 +1,10 @@
 // Called in a browser origin where the actual six loading jobs have completed.
-export async function verifyNarutoGroundBishaControl({load,grant,mission,state,ok,fatal=false}){
+export async function verifyNarutoGroundBishaControl({load,grant,mission,state,ok,fatal=false,early=false}){
  const [player,strike,cam]=await Promise.all(["stock-arcade-naruto-player","stock-arcade-bleach-naruto-strike","game-camera"].map(load));
  const stage=grant.map.stage,y=stage.playerBottom,pack=grant.p1.narutoGroundBisha,rows=[];
  const lane=strike.createArcadeBleachNarutoStrike({resources:grant,receipts:state.completedReceipts});
- for(const face of [1,-1])for(const far of fatal?[false]:[false,true]){
-  let victim=lane.beginTarget({x:1000+(far?400:27)*face,y,facing:-face,hp:fatal?300:1000}),attacker=player.beginArcadeNarutoPlayer(mission,{slot:"p1",x:1000,y,facing:face});
+ for(const face of [1,-1])for(const far of fatal||early?[false]:[false,true])for(const life of early?[10,30,60,210,240]:[fatal?300:1000]){
+  let victim=lane.beginTarget({x:1000+(far?400:27)*face,y,facing:-face,hp:life}),attacker=player.beginArcadeNarutoPlayer(mission,{slot:"p1",x:1000,y,facing:face});
   const camera=cam.stepBattleCamera(cam.createBattleCamera({stageWidth:stage.stageWidth,stageHeight:stage.stageHeight,mapBottom:stage.bottom,playerBottom:y}),attacker,victim);
   const base={stage,camera,mode:20,actionEnabled:true,narutoGroundBisha:pack,bishaJustHit:id=>lane.justHit(victim,id)};
   const ctrl={super:true},weak=player.retainArcadeNarutoGauges(attacker,mission,{qi:99.99});
@@ -21,6 +21,24 @@ export async function verifyNarutoGroundBishaControl({load,grant,mission,state,o
    const hit=!prior&&lane.sample(attacker,victim,{animation:c.animation,opposingPair:true});if(hit){
     ok(!lane.sample({...attacker},victim,{animation:true,opposingPair:true})&&!lane.sample(attacker,{...victim},{animation:true,opposingPair:true}),"forged marker/body refused");
     hits.push([attacker.frame,hit.hitVO.id,hit.hpAfter]);
+    if(early&&hit.hpAfter===0){
+     const death=await load("stock-arcade-naruto-bisha-early-death"),args={mission,entry:grant.p2.stageTwo,resources:grant,receipts:state.completedReceipts,attacker,victim,hit,autoEndRoundAble:true,endLocked:false,isTimerOver:false};
+     ok(!death.beginArcadeNarutoBishaEarlyFatal({...args,attacker:{...attacker}})&&!death.beginArcadeNarutoBishaEarlyFatal({...args,endLocked:true}),"unowned first contact");
+     let z=death.beginArcadeNarutoBishaEarlyFatal(args);ok(z&&!death.beginArcadeNarutoBishaEarlyFatal(args)&&!death.ownsArcadeNarutoBishaEarlyFatal({...z}),"one-time early death "+JSON.stringify(hits));
+     const residual=[],cues=[],initialQi=z.actor.qi;
+     for(let j=1;j<=850&&z.phase!=="dead";j++){
+      const tick=j%2===0,old=z;const v=player.stepArcadeNarutoPlayer(attacker,mission,z.actor,{}, {...c,tick:t+j,animation:tick,actionEnabled:false,bishaJustHit:id=>z.phase==="beaten"&&z.actor.lastHurtId===id});
+      ok(v&&!v.boundary,"original winner continues");attacker=v.actor;
+      const step=death.advanceArcadeNarutoBishaEarlyFatal(old,{animationTick:tick,speedPlus:.5,camera:{zoom:camera.zoom,screenRect:camera.targetRect}});
+      z=step.state;cues.push(...step.events.map(e=>e.soundId));
+      if(tick){const h=death.sampleArcadeNarutoBishaLocked(z,attacker);if(h){
+       ok(!death.sampleArcadeNarutoBishaLocked(z,attacker)&&!death.claimArcadeNarutoBishaLocked(h.death,z,{...attacker},h.hit)&&death.claimArcadeNarutoBishaLocked(h.death,z,attacker,h.hit)&&!death.claimArcadeNarutoBishaLocked(h.death,z,attacker,h.hit),"no replay");
+       residual.push([h.hit.frame,h.hit.hitVO.id,h.hit.power]);z=h.death;
+      }}
+     }
+     ok(z.phase==="dead"&&z.actor.hp===0&&!z.actor.alive&&z.lockedFinal&&z.lockedCount===residual.length&&residual.at(-1)?.[1]==="bs"&&attacker.qi===0&&Math.abs(z.actor.qi-initialQi-residual.reduce((n,h)=>n+h[2]*.08,0))<1e-7&&cues.join(",")==="16,22","genuine residual charge and flight "+JSON.stringify({life,hits,residual,cues,phase:z.phase,initialQi,qi:z.actor.qi}));
+     rows.push({face,life,first:hits.at(-1),residual,cues,qi:z.actor.qi});break;
+    }
     if(fatal&&hit.hpAfter===0){
      const death=await load("stock-arcade-naruto-down-j-death"),args={mission,entry:grant.p2.stageTwo,resources:grant,receipts:state.completedReceipts,attacker,victim,hit,autoEndRoundAble:true,endLocked:false,isTimerOver:false};
      ok(hit.hitVO.id==="bs"&&!death.beginArcadeNarutoDownJFatal(args)&&!death.beginArcadeNarutoGroundBishaFatal({...args,attacker:{...attacker}})&&!death.beginArcadeNarutoGroundBishaFatal({...args,isTimerOver:true}),"genuine terminal type-5 bisha only");
@@ -34,7 +52,7 @@ export async function verifyNarutoGroundBishaControl({load,grant,mission,state,o
     victim=lane.beginHurt(hit,victim);ok(victim,"ordinary original victim");}
    if(t>5&&attacker.active==="move"&&victim.active==="move")break;
   }
-  if(fatal){ok(hits.at(-1)?.[2]===0,"reach actual terminal");continue;}
+  if(fatal||early){ok(hits.at(-1)?.[2]===0,"reach actual terminal");continue;}
   ok(attacker.active==="move"&&victim.active==="move"&&frames.has(615)&&frames.has(637)&&frames.has(638)&&frames.has(648)&&frames.has(704)&&frozen.size===1&&attacker.qi===0,"clock and single payment");
   ok(far?hits.length===0&&frames.has(694)&&!frames.has(651)&&!fly.size:hits.length>=3&&hits.at(-1)[1]==="bs"&&frames.has(651)&&frames.has(680)&&fly.has("bounce")&&fly.has("get-up"),"real justHit fork "+JSON.stringify({far,hits,frames:[...frames],fly:[...fly]}));
   rows.push({face,far,hits,frames:[...frames].length,frozen:[...frozen],fly:[...fly],sounds});
