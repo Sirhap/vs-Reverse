@@ -1,5 +1,6 @@
 // Source Sasuke F2/#548, 佐助_1 F165/F169/F175/F178.
 // J1 and signed J2/J3 continuation; later actions are handoffs only; no fight authority.
+import {hasSasukeAirUGroundJGrant} from "./stock-sasuke-air-u.mjs";
 import {STOCK_WALK_SPEED_PLUS,STOCK_WALK_PROFILES} from "./stock-walk.mjs";
 import {stockSecondJWorldRect,stockSecondJIntersection} from "./stock-second-j.mjs";
 import {isOriginalSasukeSecondJ} from "./original-stock-sasuke-second-j.mjs";
@@ -21,10 +22,11 @@ const hit3=Object.freeze({...hitVO,id:"k3",power:80,hitType:6,hitx:8,hurtTime:50
 const attack3=marker([63843,63424,-87,-504]);
 const active=new WeakSet();
 function own(obj){active.add(obj);return Object.freeze(obj);}
-export function enterSasukeFirstJ(walk,input,{grounded,alive,enabled=true,preempted=false,fromWalk=false}={}){
+export function enterSasukeFirstJ(walk,input,{grounded,alive,enabled=true,preempted=false,fromWalk=false,airU=null}={}){
+  const landing=hasSasukeAirUGroundJGrant(airU)&&walk?.frame===airU.frame&&walk.actionLabel==="跳招3"&&walk.facing===airU.facing;
   const moving=fromWalk&&walk?.pose==="walk"&&Number.isInteger(walk.frame)&&walk.frame>=10&&walk.frame<23&&walk.vecX===speed*walk.facing;
   if(!enabled||grounded!==true||alive!==true||preempted||walk?.id!=="sasuke"||
-     (walk.actorSymbol!==undefined&&walk.actorSymbol!==548)||!moving&&(walk.frame!==1||walk.pose!=="idle"||walk.vecX!==0)||
+     (walk.actorSymbol!==undefined&&walk.actorSymbol!==548)||!moving&&!landing&&(walk.frame!==1||walk.pose!=="idle"||walk.vecX!==0)||
      ![1,-1].includes(walk.facing)||![walk.x,walk.y].every(Number.isFinite)||walk.vecY!==0||
      input?.attack!==true||["up","down","left","right","jump","dash","skill","super","assist"].some(k=>input[k]))return null;
   return own({id:"sasuke",actorSymbol:548,frame:161,pose:"attack",actionLabel:"砍1",actionState:10,

@@ -1,6 +1,7 @@
 // Original S+J #548 actor, shared Type9 shock, and #642 flying reaction sheets.
 import {isSasukeType9GuardEntry} from "./stock-sasuke-type9-guard.mjs";
 import {findOriginalStockIchigoGuardCell} from "./original-stock-ichigo-guard.mjs";
+import {isOriginalSasukeAirU} from "./original-stock-sasuke-air-u.mjs";
 import {isOriginalSasukeAirJ} from "./original-stock-sasuke-air-j.mjs";
 import {isOriginalSasukeDownU} from "./original-stock-sasuke-down-u.mjs";
 import {isOriginalSasukeUpU} from "./original-stock-sasuke-up-u.mjs";
@@ -28,13 +29,14 @@ export function createSasukeDownJMedia(entry,heavy,{getSfxGain,slashFx}={}){
  const upAudio=upJ?Object.fromEntries([50,53,115,118,155].map(id=>["up-"+id,upJ.sound(id)])):{};
  const uAudio=groundU?Object.fromEntries([50,53,155].map(id=>["u-"+id,groundU.sound(id)])):{};
  const airJ=isOriginalSasukeAirJ(entry.airJ)?entry.airJ:null,airAudio=airJ?{"air-j-50":airJ.sound(50),"air-j-53":airJ.sound(53)}:{};
+ const airU=isOriginalSasukeAirU(entry.airU)?entry.airU:null,airUAudio=airU?Object.fromEntries([62,65,70].map(id=>["air-u-"+id,airU.sound(id)])):{};
  const upUAudio=upU?Object.fromEntries([53,62,155].map(id=>["up-u-"+id,upU.sound(id)])):{};
  const downAudio=downU?{"down-u-115":downU.sound(115),"down-u-118":downU.sound(118)}:{};
  const guardAudio=guard?{26:entry.shockGuard.audio,6:entry.guardBreak.audio}:{};
- const sound=createLocalRoundAudio({115:entry.downJ.sound(115),118:entry.downJ.sound(118),16:floor.audio[16],22:floor.audio[22],31:entry.steelAudio.audio,...upAudio,...uAudio,...downAudio,...upUAudio,...guardAudio,...airAudio,...(groundU?{"u-heavy":entry.groundUImpact.audio[9]}:{}),...(upJ?{"up-hit":slashFx.audio.hit}:{})},[115,118,16,22,31,...Object.keys(upAudio),...Object.keys(uAudio),...Object.keys(downAudio),...Object.keys(upUAudio),...(guard?[26,6]:[]),...Object.keys(airAudio),...(groundU?["u-heavy"]:[]),...(upJ?["up-hit"]:[])],{getSfxGain});
+ const sound=createLocalRoundAudio({115:entry.downJ.sound(115),118:entry.downJ.sound(118),16:floor.audio[16],22:floor.audio[22],31:entry.steelAudio.audio,...upAudio,...uAudio,...downAudio,...upUAudio,...guardAudio,...airAudio,...airUAudio,...(groundU?{"u-heavy":entry.groundUImpact.audio[9]}:{}),...(upJ?{"up-hit":slashFx.audio.hit}:{})},[115,118,16,22,31,...Object.keys(upAudio),...Object.keys(uAudio),...Object.keys(downAudio),...Object.keys(upUAudio),...(guard?[26,6]:[]),...Object.keys(airAudio),...Object.keys(airUAudio),...(groundU?["u-heavy"]:[]),...(upJ?["up-hit"]:[])],{getSfxGain});
  const quality=stockQualityProfile(loadStockQuality()),play=id=>{sound.play(id);track.cue(id);};
  let shade=[],active=false,retained=false,counter=0,serial=0,cyan=0,guardShine=0;
- const isShadow=a=>a?.active==="sasuke-down-j"&&a.sasukeDownJ?.shadow===true||a?.active==="sasuke-up-u"&&a.sasukeUpU?.shadow===true;
+ const isShadow=a=>a?.active==="sasuke-down-j"&&a.sasukeDownJ?.shadow===true||a?.active==="sasuke-up-u"&&a.sasukeUpU?.shadow===true||a?.active==="sasuke-air-u"&&a.sasukeAirU?.shadow===true;
  return Object.freeze({
   unlock(){sound.unlock();shock.unlock();},
   advance(animation,previous){
@@ -51,6 +53,10 @@ export function createSasukeDownJMedia(entry,heavy,{getSfxGain,slashFx}={}){
    if(receipt.worldRan&&a.active==="sasuke-down-j"){
     if(a.sasukeDownJ.soundId)play(a.sasukeDownJ.soundId);
     if(a.sasukeDownJ.shine)cyan=20;
+   }
+   if(receipt.worldRan&&a.active==="sasuke-air-u"){
+    if(a.sasukeAirU.soundId)play("air-u-"+a.sasukeAirU.soundId);
+    if(a.sasukeAirU.enteredFloor)track.startShake(3,500);
    }
    if(receipt.worldRan&&a.active==="sasuke-air-j"&&a.sasukeAirJ.soundId)play("air-j-"+a.sasukeAirJ.soundId);
    if(receipt.worldRan&&a.active==="sasuke-down-u"){
@@ -70,7 +76,7 @@ export function createSasukeDownJMedia(entry,heavy,{getSfxGain,slashFx}={}){
    for(const h of receipt.contacts)if(guard&&h.attacker==="p2"&&h.id==="zh2"&&["block","break"].includes(h.kind)){
     track.mark({source:828,...h.hitCenter,age:0,facing:h.facing,add:true});track.startShake(6,400);play(26);guardShine=20;
     if(h.kind==="break"){track.mark({source:679,...h.hitCenter,age:0,facing:battle.p1.facing,add:true});track.startShakeX(6,400);play(6);}
-   }else if(h.attacker==="p2"&&h.id==="kj21"&&h.hitType===1){
+   }else if(h.attacker==="p2"&&["kj21","tz"].includes(h.id)&&h.hitType===1&&h.kind==="hit"){
     track.mark({source:519,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});play("up-hit");
    }else if(h.attacker==="p2"&&["zh12","zh3","zh31"].includes(h.id)&&h.hitType===3){
     if(h.id==="zh3")heavy.playHurtVoice();else heavy.playFlyVoice();track.mark({source:651,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});track.flash();track.startShake(6,400);play("u-heavy");
@@ -78,7 +84,7 @@ export function createSasukeDownJMedia(entry,heavy,{getSfxGain,slashFx}={}){
     track.mark({source:507,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});track.flash();play(31);
    }
   },
-  drawShadows(ctx){for(const a of [...shade].reverse()){ctx.save();try{ctx.globalAlpha*=a.alpha;(a.action==="sasuke-up-u"?upU:entry.downJ).draw(ctx,a.frame,a.x,a.y,a.facing,{shadow:true});}finally{ctx.restore();}}},
+  drawShadows(ctx){for(const a of [...shade].reverse()){ctx.save();try{ctx.globalAlpha*=a.alpha;(a.action==="sasuke-air-u"?airU:a.action==="sasuke-up-u"?upU:entry.downJ).draw(ctx,a.frame,a.x,a.y,a.facing,{shadow:true});}finally{ctx.restore();}}},
   drawActor(ctx,a){if(a.slot!=="p2")return false;if(a.active==="sasuke-ground-u")return groundU?.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing)??false;if(a.active==="sasuke-down-u")return downU?.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing)??false;if(a.active==="sasuke-up-u")return upU?.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing)??false;if(a.active==="sasuke-up-j")return upJ?.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing)??false;return a.active==="sasuke-down-j"&&entry.downJ.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing,{glow:a.steelBody});},
   drawReaction(ctx,a){
    if(a.slot!=="p1")return false;
