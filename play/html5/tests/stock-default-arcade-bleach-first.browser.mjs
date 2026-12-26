@@ -25,7 +25,7 @@ try{
  await tap(741,28);await p.clock.runFor(1020);await tap(741,28);await wait(r=>r.s?.mode===20&&r.s.stage==="fighter"&&r.s.inputReady,"original fighter selection");
  await tap(750,125);await tap(750,125);w=await wait(r=>r.s?.stage==="assist"&&r.s.inputReady,"Naruto selection");assert.deepEqual(w.s.fighterChoices,["naruto"]);
  if(trial==="break"){await p.waitForLoadState("networkidle");await sleep(400);}
- await p.evaluate(t=>{localStorage.setItem("bvn33-native-fighter-life",["ground-bisha-final-series","ground-bisha-early-series"].includes(t)?"1":t.startsWith("ground-bisha")?"3":"0.5");localStorage.setItem("bvn33-native-fight-time","60");},trial);await tap(40,125);
+ await p.evaluate(t=>{localStorage.setItem("bvn33-native-fighter-life",t==="ground-bisha-early-series"?"0.5":t==="ground-bisha-final-series"?"1":t.startsWith("ground-bisha")?"3":"0.5");localStorage.setItem("bvn33-native-fight-time","60");},trial);await tap(40,125);
  w=await wait(r=>r.a?.mission,"true opposite faction");assert.deepEqual([w.a.mission.p1.fighter,w.a.mission.p2.fighter,w.a.mission.p1.assister,w.a.mission.p2.assister,w.a.mission.map],["naruto",rival,"kon","orihime","jianchang"]);
  w=await wait(r=>["bleach-first-active","bleach-first-round-boundary","bleach-first-combat-boundary","bleach-first-loaded","loading-failed"].includes(r.a.phase),"actual source intro+round");
  assert.equal(w.a.phase,"bleach-first-active",JSON.stringify(w));assert.equal(w.a.loaded.jobs,6);assert.equal(w.a.loaded.floorCount,0);assert(w.g.hud&&w.g.opening&&w.g.finished&&w.g.playable);

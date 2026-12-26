@@ -19,14 +19,14 @@ export async function trialNarutoGroundBishaFinal(p,read,rival,early=false){
   for(const hit of g.contacts)if(hit.kind==="ko")hits.set(hit.round,hit);else if(hit.kind==="locked-hit")retained.set(hit.round+":"+hit.frame,hit);
   let action=[],delay=can?50:33;
   if(can&&!started){
-   if(!confirm&&d.hp>(early?160:320)){
+   if(!confirm&&(d.hp>(early?200:320)||a.qi<100)){
     const gap=Math.abs(d.x-a.x);
     if(gap>265){if(["idle","walk"].includes(a.pose))action=[d.x>a.x?"d":"a"];delay=28;}
     else{action=["s","u"];delay=70;}
    }
    else if(a.active==="naruto-ground-bisha"){started=true;assert(input.has(g.round));}
    else if(["idle","walk"].includes(a.pose)&&d.pose==="idle"&&!g.shots.length){
-    assert(early?d.hp>0&&d.hp<=160:d.hp>240&&d.hp<=340,JSON.stringify({round:g.round,life:d.hp}));assert(a.qi>=100);
+    assert(early?d.hp>0&&d.hp<=200:d.hp>240&&d.hp<=340,JSON.stringify({round:g.round,life:d.hp}));assert(a.qi>=100);
     confirm=true;const gap=(d.x-a.x)*a.facing;
     if(gap>32){action=[d.x>a.x?"d":"a"];delay=15;}
     else{assert(gap>0);action=["i"];input.set(g.round,[d.hp,a.qi]);delay=16;}
