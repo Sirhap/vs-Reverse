@@ -8,7 +8,7 @@ assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash)
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
  const c=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:"block"}),p=await c.newPage();
- const battleMode=process.env.BVN_TEAM_BATTLE,fullSeries=["series","series-ko"].includes(battleMode),playerCombat=battleMode==="p1-combat",playerLastKo=battleMode==="p1-series-ko-last",playerSecondKo=battleMode==="p1-series-ko-second",playerSeries=playerLastKo||playerSecondKo||battleMode==="p1-series",playerLoss=playerCombat||playerSeries||battleMode==="p1-loss",dualCombat=battleMode==="draw-combat",drawMode=dualCombat||battleMode==="draw",konMode=battleMode==="kon",konMissingCompanion=battleMode==="kon-missing-companion",openChad=["open-chad","open-dual"].includes(battleMode),openSasuke=["open-sasuke","open-dual"].includes(battleMode),openRenji=battleMode==="open-renji",reverseBase=battleMode==="open-player-naruto",openPlayerSasuke=battleMode==="open-player-sasuke",openZeroLethal=battleMode==="open-cpu-ichigo-zero-lethal",cpuFixture=readTeamCpuFirstFixture(reverseBase?"open-cpu-ichigo":battleMode),openIchigoChad=battleMode==="open-ichigo-chad",openPair=openChad||openSasuke||openRenji||openIchigoChad||openPlayerSasuke||Boolean(cpuFixture),firstPlayer=reverseBase?"naruto":openPlayerSasuke?"sasuke":openRenji?"renji":openChad?"chad":"ichigo",firstOpponent=cpuFixture?.id??(openIchigoChad?"chad":openSasuke?"sasuke":"naruto"),playerChad=playerLoss||drawMode||openChad||openPlayerSasuke||["rukia","rukia_shijie"].includes(cpuFixture?.id);
+ const battleMode=process.env.BVN_TEAM_BATTLE,fullSeries=["series","series-ko"].includes(battleMode),playerCombat=battleMode==="p1-combat",playerLastKo=battleMode==="p1-series-ko-last",playerSecondKo=battleMode==="p1-series-ko-second",playerSeries=playerLastKo||playerSecondKo||battleMode==="p1-series",playerLoss=playerCombat||playerSeries||battleMode==="p1-loss",dualCombat=battleMode==="draw-combat",drawMode=dualCombat||battleMode==="draw",konMode=battleMode==="kon",konMissingCompanion=battleMode==="kon-missing-companion",openChad=["open-chad","open-dual"].includes(battleMode),openSasuke=["open-sasuke","open-dual"].includes(battleMode),openRenji=battleMode==="open-renji",narutoMirror=battleMode==="open-naruto-mirror",reverseBase=narutoMirror||battleMode==="open-player-naruto",openPlayerSasuke=battleMode==="open-player-sasuke",openZeroLethal=battleMode==="open-cpu-ichigo-zero-lethal",cpuFixture=narutoMirror?null:readTeamCpuFirstFixture(reverseBase?"open-cpu-ichigo":battleMode),openIchigoChad=battleMode==="open-ichigo-chad",openPair=narutoMirror||openChad||openSasuke||openRenji||openIchigoChad||openPlayerSasuke||Boolean(cpuFixture),firstPlayer=reverseBase?"naruto":openPlayerSasuke?"sasuke":openRenji?"renji":openChad?"chad":"ichigo",firstOpponent=cpuFixture?.id??(openIchigoChad?"chad":openSasuke?"sasuke":"naruto"),playerChad=playerLoss||drawMode||openChad||openPlayerSasuke||["rukia","rukia_shijie"].includes(cpuFixture?.id);
  if(battleMode)await c.addInitScript(()=>{localStorage.setItem("bvn33-native-fight-time","30");localStorage.setItem("bvn33-native-fighter-life","0.5");});
  const errors=[],external=[];let blocked=0;const missing=process.env.BVN_TEAM_MISSING;p.on("pageerror",e=>errors.push(e.message));p.on("console",m=>{if(m.text().startsWith("Mode12"))console.error(m.text());});
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
@@ -118,7 +118,7 @@ try{
      const hits=[];let cpuType1Paint=0,uryuuFar=false,uryuuOwned=false,mirrorFxSeen=false;
      for(let i=0;i<220&&b.phase==="active";i++){
        const delta=b.p2.x-b.p1.x,playerHit=hits.some(r=>r.contact.attacker==="p1"),cpuHit=hits.some(r=>r.contact.attacker==="p2");
-       if(playerHit&&cpuHit&&(!(openChad||openRenji||openPlayerSasuke)||b.cpu.bodyPushCount>0))break;
+       if(playerHit&&cpuHit&&(!narutoMirror||mirrorFxSeen)&&(!(openChad||openRenji||openPlayerSasuke)||b.cpu.bodyPushCount>0))break;
        const enemyAttack=["attack","candidate-j"].includes(b.p2.active),late=cpuFixture?.late??(ids[1]==="naruto"?137:ids[1]==="sasuke"?175:173);
        if(b.p1.active!=="move")await p.clock.runFor(33);
        else if((openChad||openRenji||openPlayerSasuke)&&!b.cpu.bodyPushCount)await pulse(delta>0?"KeyD":"KeyA",Math.min(180,Math.max(50,(Math.abs(delta)-12)*3)));
@@ -127,7 +127,7 @@ try{
        else if(cpuFixture?.id==="uryuu"&&!cpuHit)await p.clock.runFor(80);
        else if(reverseBase&&!playerHit&&Math.abs(delta)>48)await pulse(delta>0?"KeyD":"KeyA",Math.min(150,Math.max(33,(Math.abs(delta)-35)*2)));
        else if(cpuFixture?.id==="ichigo"&&!playerHit&&Math.abs(delta)>74)await pulse(delta>0?"KeyD":"KeyA",Math.min(90,Math.max(33,(Math.abs(delta)-69)*2)));
-       else if(cpuFixture?.id==="ichigo"&&!playerHit)await pulse("KeyJ",160);
+       else if((narutoMirror||cpuFixture?.id==="ichigo")&&!playerHit)await pulse("KeyJ",160);
        else if(Math.abs(delta)>60)await pulse(delta>0?"KeyD":"KeyA",Math.min(180,Math.max(50,(Math.abs(delta)-46)*3)));
        // Let the real CPU land first, then choose its late recovery. Avoid
        // synchronized ordinary trades (not admitted by this narrow lane).
@@ -136,6 +136,7 @@ try{
        else await pulse("KeyJ",190);
        b=await readFight();for(const row of b.rows)if(!hits.some(c=>c.tick===row.tick&&c.contact.attacker===row.contact.attacker))hits.push(row);
        if(cpuFixture?.id==="uryuu"){uryuuOwned ||= Boolean(b.uryuuArrow?.arrows?.length); uryuuFar ||= hits.some(r=>r.contact.attacker==="p2"&&r.contact.detachedArrow&&r.contact.hitType===4&&r.contact.sourceDistance>70);}
+       if(narutoMirror&&b.mirrorHitFx?.source===662)mirrorFxSeen=true;
        if(cpuFixture?.id==="ichigo"&&b.mirrorHitFx?.source===519){mirrorFxSeen=true;cpuType1Paint=await p.evaluate(()=>window.teamSelectionMedia.type1Fx);}
        else if(cpuFixture?.hitType===1&&!hits.some(r=>r.contact.attacker==="p1"))cpuType1Paint=await p.evaluate(()=>window.teamSelectionMedia.type1Fx);
        if(i%20===0)console.error("Mode12 admitted first pair",ids,b.clock.displayTime,b.p1.hp,b.p2.hp,b.p1.frame,b.p2.frame,b.cpu.bodyPushCount??null,...(reverseBase?[b.p1.x,b.p2.x,b.p1.facing,b.p2.facing]:[]));
@@ -151,6 +152,11 @@ try{
      if(openChad)assert([23040,8064,13824].every(n=>audio.includes(n)));
      if(openIchigoChad)assert([23040,8064].every(n=>audio.includes(n)));
      if(openRenji)assert([8064,18432].every(n=>audio.includes(n)));
+     if(narutoMirror){
+       assert.deepEqual([b.p1.teamActorKey,b.p2.teamActorKey],["p1_naruto","p2_naruto"]);
+       assert(mirrorFxSeen&&audio.includes(16128)&&hits.every(r=>r.contact.hitType===2&&r.contact.hpBefore-r.contact.hpAfter===20));
+       for(const seat of ["p1","p2"])assert(Math.abs(b[seat].qi-hits.reduce((v,r)=>v+(r.contact.attacker===seat?3.4:1.6),0))<1e-7);
+     }
      if(cpuFixture){
        assert(b.cpu.contacts>=1&&cpuFixture.samples.every(n=>audio.includes(n)));
        if(["rukia","rukia_shijie"].includes(cpuFixture.id)){

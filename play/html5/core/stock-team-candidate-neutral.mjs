@@ -2,6 +2,8 @@
 // table as base Naruto. Use exact signed per-fighter marker ranges, NOT an
 // Arcade Level1 mission or a substituted fighter. Only neutral same-floor
 // ordinary J/pursuit is admitted; high-Qi/other skills report boundaries.
+import {isStockTeamExtraBasePair} from "./stock-team-ichigo-mirror.mjs";
+import {readOriginalNarutoNeutralRange} from "./stock-cpu-opening-trial.mjs";
 import {ownsStockTeamRukia} from "./stock-team-rukia-cpu.mjs";
 import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
 import {isTrainingCandidateEntry} from "./stock-training-candidate-lane.mjs";
@@ -21,9 +23,9 @@ export const supportsStockTeamCandidateCpu=entry=>isTrainingCandidateEntry(entry
 export function createStockTeamCandidateCpu(entry,{rng=Math.random}={}){
  return supportsStockTeamCandidateCpu(entry)?createNeutral(entry.id,rng):null;
 }
-export function createStockTeamIchigoMirrorCpu(resources,opponent,{rng=Math.random}={}){
- if(!ownsStockTeamReadyReceipt(resources,resources?.receipt)||!["ichigo","naruto"].includes(resources.teams[0][0].id)||!resources.teams[1].includes(opponent)||opponent.id!=="ichigo")return null;
- return createNeutral("ichigo",rng,resources.teams[0][0].id);
+export function createStockTeamBasePairCpu(resources,opponent,{rng=Math.random}={}){
+ if(!ownsStockTeamReadyReceipt(resources,resources?.receipt)||!resources.teams[1].includes(opponent)||!isStockTeamExtraBasePair(resources.teams[0][0].id,opponent.id))return null;
+ return createNeutral(opponent.id,rng,resources.teams[0][0].id);
 }
 export function createStockTeamRukiaCpu(resources,member,{rng=Math.random}={}){
  if(!ownsStockTeamReadyReceipt(resources,resources?.receipt)||!resources.teams[1].includes(member)||!ownsStockTeamRukia(member)||!keys.every(k=>grant(member.id,k)))return null;
@@ -31,7 +33,7 @@ export function createStockTeamRukiaCpu(resources,member,{rng=Math.random}={}){
 }
 function createNeutral(id,rng,playerId="ichigo"){
  let commands=idle,commandsUsed=idle,moveFrame=0,lastDecision=null,contacts=0,phase="waiting";
- const ranges=Object.fromEntries(keys.map(k=>[k,grant(id,k)]));
+ const ranges=Object.fromEntries(keys.map(k=>[k,id==="naruto"?{body:readOriginalNarutoNeutralRange(k),breaks:k==="skill1"}:grant(id,k)]));
  return f({next({enabled}){if(!enabled)commands=idle;commandsUsed=commands;return commandsUsed;},
   afterWorld(state,previous,enabled){
    if(!enabled||state.tick===previous.tick||state.phase!=="battle"){commands=idle;return;}

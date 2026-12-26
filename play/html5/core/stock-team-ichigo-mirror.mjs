@@ -1,13 +1,14 @@
-// A signed Mode12 pair ending with CPU #642 uses the original contact for each actor,
+// A signed Mode12 mirror pair or reversed Naruto/Ichigo pair uses the original contact for each actor,
 // each side retaining its own actor identity and resource ownership. Ordinary
 // #642 F131–132 and #737 F132–133 are supported. Lethal settlement and other actions are not.
 import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
 import {resolveStockFirstJContact} from "./stock-first-j.mjs";
 import {applyLocalStockHurt} from "./local-duel-actors.mjs";
 const f=Object.freeze;
-export function createStockTeamIchigoMirrorContacts(resources,one,two,oneKey,twoKey){
+export const isStockTeamExtraBasePair=(a,b)=>a==="ichigo"&&b==="ichigo"||a==="naruto"&&(b==="ichigo"||b==="naruto");
+export function createStockTeamBasePairContacts(resources,one,two,oneKey,twoKey){
  if(!ownsStockTeamReadyReceipt(resources,resources?.receipt)||!resources.teams[0].includes(one)||!resources.teams[1].includes(two)||
-    !["ichigo","naruto"].includes(one.id)||two.id!=="ichigo"||one.pack===two.pack||typeof oneKey!=="symbol"||typeof twoKey!=="symbol"||oneKey===twoKey)return null;
+    !isStockTeamExtraBasePair(one.id,two.id)||one.pack===two.pack||typeof oneKey!=="symbol"||typeof twoKey!=="symbol"||oneKey===twoKey)return null;
  let lethal=false;
  const same=(a,m,key,slot)=>a.id===m.id&&a.slot===slot&&a.teamActorKey===m.cacheKey&&a.teamActorIdentity===key;
  const sample=a=>({...a,fighterId:a.id,actorSymbol:a.id==="ichigo"?642:737,canBeHit:(a.hitGap??0)===0&&a.canBeHit!==false,defending:false,steel:false,hurtOverride:false,powerRate:1,defenseRate:1,flatDefense:0});

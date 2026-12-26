@@ -1,5 +1,6 @@
 // The first actual Mode12 battle host. Bounded to original Ichigo vs Naruto
 // on Xianshi, with a real ordered second opponent, not the Mode40 host.
+import {isStockTeamExtraBasePair} from "./stock-team-ichigo-mirror.mjs";
 import {ownsStockTeamRukia,stockTeamRukiaPose} from "./stock-team-rukia-cpu.mjs";
 import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
 import {createStockTeamBattleWorld,supportsStockTeamFirstFight,ownsStockTeamCombatOutcome,ownsStockTeamSwapReceipt,ownsStockTeamSeriesExit} from "./stock-team-battle-world.mjs";
@@ -113,7 +114,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
   const initialMembers=resources.teams.map(t=>t[0]),initialCandidates=initialMembers.map(m=>m.pack.candidate??m.pack.stageTwo??null);
   let uryuuMedia=initialCandidates[1]?.id==="uryuu"?createUryuuTrainingArrowMedia(initialCandidates[1],assets.narutoJ,{getSfxGain}):null;
   if(initialCandidates[1]?.id==="uryuu"&&!uryuuMedia){world.dispose();return false;}
-  const initialMirror=["ichigo","naruto"].includes(initialMembers[0].id)&&initialMembers[1].id==="ichigo";
+  const initialMirror=isStockTeamExtraBasePair(initialMembers[0].id,initialMembers[1].id);
   let state=world.snapshot(),phase="loading-transition",intro=introFlow.createStockFirstRoundIntroController(initialMirror||ownsStockTeamRukia(initialMembers[1])||initialCandidates.some(Boolean)?
     {teamPair:initialMembers,teamResources:resources,round:1}:{}),introIdle=null,swapIntro=null;
   let overlay=applyStockResultTransitionCue(createStockResultTransition({fps:30}),{type:"transition-in"}).state,camera=null;
@@ -124,7 +125,8 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
   const touch=bindSampledTouchControls(controls,{enabled:keyAllowed,bufferTaps:false}),input=bindLocalDuelInput(window,{touch,enabled:keyAllowed,allowP2:false,p1Assist:true});
   const assistButton=controls.querySelector('[data-key="KeyO"]');if(assistButton)assistButton.hidden=!world.kon.available();
   const jFx=[assets.ichigoJ,assets.narutoJ].map((p,i)=>createFirstJFx({atlas:p.atlas,frames:p.frames,play:name=>audio.play(p.audio[name]),hitType:i?2:1}));
-  const mirrorFx=createFirstJFx({atlas:assets.ichigoJ.atlas,frames:assets.ichigoJ.frames,play:name=>audio.play(assets.ichigoJ.audio[name]),hitType:1});
+  const initialNarutoMirror=initialMembers.every(m=>m.id==="naruto"),cpuBaseArt=initialNarutoMirror?assets.narutoJ:assets.ichigoJ;
+  const mirrorFx=createFirstJFx({atlas:cpuBaseArt.atlas,frames:cpuBaseArt.frames,play:name=>audio.play(cpuBaseArt.audio[name]),hitType:initialNarutoMirror?2:1});
   const opponentType1Fx=createFirstJFx({atlas:assets.ichigoJ.atlas,frames:assets.ichigoJ.frames,play:name=>audio.play(assets.ichigoJ.audio[name]),hitType:1});
   const chadFx=createFirstJFx({atlas:assets.narutoJ.atlas,frames:assets.narutoJ.frames,play:name=>audio.play(assets.narutoJ.audio[name]),hitType:2});
   const cardPaint=createRoundResultPaint(ctx,assets.result,resultArt.findOriginalRoundResultRow),openingPaint=createRoundOpeningPaint(ctx,assets.round,roundArt.findOriginalRoundOpeningRow);
@@ -151,7 +153,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
       const entry=second?member(2).pack.candidate??member(2).pack.stageTwo:null;
       const playable=playerCandidate?world.playerCandidateReady()&&(state.battle.p2.qi??0)<100:!second||supportsStockTeamCandidateCpu(entry)&&(state.battle.p2.qi??0)<100;
       phase=playable?"active":"next-member-boundary";roundActive=playable;hadBattle=true;
-      const scope=state.battle.p1.id==="naruto"&&state.battle.p2.id==="ichigo"?"玩家鸣人与电脑一护的原普通J已接入；双方致死、其它技能与援助未接入。":ownsStockTeamRukia(member(2))?"双方原普通J已接入；致死、援助和高气技能未接入。":initialMirror&&!second&&state.battle.p2.id==="ichigo"?"双方各自原一护普通J已接入；双方致死、援助和其它技能仍是边界。":playerCandidate&&second?"双候选原普通J已接入；双方未接入的致死、援助、其它技能与高气仍是边界。":
+      const scope=state.battle.p1.id==="naruto"&&state.battle.p2.id==="naruto"?"双方各自原鸣人普通J已接入；双方致死、其它技能与援助未接入。":state.battle.p1.id==="naruto"&&state.battle.p2.id==="ichigo"?"玩家鸣人与电脑一护的原普通J已接入；双方致死、其它技能与援助未接入。":ownsStockTeamRukia(member(2))?"双方原普通J已接入；致死、援助和高气技能未接入。":initialMirror&&!second&&state.battle.p2.id==="ichigo"?"双方各自原一护普通J已接入；双方致死、援助和其它技能仍是边界。":playerCandidate&&second?"双候选原普通J已接入；双方未接入的致死、援助、其它技能与高气仍是边界。":
         playerCandidate?.id==="sasuke"?"原佐助普通J及鸣人反向普通J已接入；双方致死、该阵容援助及其它技能仍是边界。":
         playerCandidate?"原玩家候选普通J及鸣人反向致死已接入；玩家候选胜者、该阵容援助与其它技能仍是边界。":
         second&&entry?.id==="uryuu"?"原石田雨龙远程普通J和一护原普通J已接入；双方致死、援助与其它技能仍是边界。":
@@ -298,7 +300,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
        if(next.p2.rukiaSwing)audio.play(rukia.cue);
        if(next.p2.rukiaFootstep)audio.play(rukia.stepSounds["step"+(1+Math.floor(Math.random()*3))]);
       }
-      const mirror=["ichigo","naruto"].includes(next.p1.id)&&next.p2.id==="ichigo",reverseBase=mirror&&next.p1.id==="naruto";
+      const mirror=isStockTeamExtraBasePair(next.p1.id,next.p2.id),reverseBase=mirror&&next.p1.id==="naruto";
       jFx.forEach((fx,i)=>fx.advance({animation:w.animation,swing:next.tick>before.tick&&Boolean(reverseBase?(i&&next.p1.attackEvent):i?(!mirror&&!second&&next.p2.attackEvent):!playerCandidate&&next.p1.attackEvent),
         contact:next.contacts.find(c=>c.kind!=="ko"&&(reverseBase?i&&c.attacker==="p1":(c.attacker===(i?"p2":"p1")||i&&c.attacker==="kon")&&(i?!mirror:!playerCandidate||playerCandidate.id==="renji")))}));
       mirrorFx.advance({animation:w.animation,swing:mirror&&next.tick>before.tick&&Boolean(next.p2.attackEvent),contact:mirror?next.contacts.find(c=>c.kind!=="ko"&&c.attacker==="p2"):null});

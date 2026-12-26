@@ -1,5 +1,6 @@
 import {isVerifiedOriginalIntroActors,findOriginalIntroActorRow} from "./original-intro-actors.mjs";
 import {isVerifiedOriginalIntroActorAudio,readOriginalIntroActorAudioFrame,originalIntroActorEnvelopeAt} from "./original-intro-actor-audio.mjs";
+import {isStockTeamExtraBasePair} from "./stock-team-ichigo-mirror.mjs";
 import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
 import {STOCK_FIRST_ROUND_INTRO} from "./stock-first-round-intro.mjs";
 
@@ -49,7 +50,7 @@ export function createStockLiveIntroActors(art,sounds,{getSfxGain}={}){
     },
     start(event,{teamResources}={}){
       const pair=ownsStockTeamReadyReceipt(teamResources,teamResources?.receipt)?teamResources.teams.map(t=>t[0].id):null;
-      const role=pair?.[1]==="ichigo"&&["ichigo","naruto"].includes(pair[0])&&pair[event?.seat-1]===event?.id?(event.id==="ichigo"?1:2):null;
+      const role=pair&&isStockTeamExtraBasePair(...pair)&&pair[event?.seat-1]===event?.id?(event.id==="ichigo"?1:2):null;
       const authored=role?{...STOCK_FIRST_ROUND_INTRO.actors[role],seat:event.seat}:STOCK_FIRST_ROUND_INTRO.actors[event?.seat];
       if(disposed||live||!authored||used.has(event.seat)||event.type!=="actor-intro"||
         event.id!==authored.id||event.label!==authored.label||event.startFrame!==authored.startFrame||
