@@ -13,7 +13,7 @@ export function stepTrainingWhite2Victim(v,args){
  const {state,receipt}=stepStockNarutoAirUHeavyDown(v.white2Heavy,{...args,camera:args.camera?.targetRect?{zoom:args.camera.zoom,autoZoomMin:1,screenRect:args.camera.targetRect}:args.camera});
  const s={...v,...state,white2Heavy:state,white2HeavyEvents:receipt?.events??empty};
  if(state.phase!=="idle")return s;
- const walk=createStockWalk("naruto",{x:s.x,y:s.y,facing:s.facing});return {...s,...walk,move:createJumpPreviewState(walk),active:"move",pose:"idle",grounded:true,frame:1,white2Heavy:null,white2Resume:true,canBeHit:false,isAllowBeHit:false,cachedBodyFrame:null};
+ const walk=createStockWalk("naruto",{x:s.x,y:s.y,facing:s.facing});return {...s,...walk,move:createJumpPreviewState(walk),active:"move",pose:"idle",grounded:true,frame:1,childFrame:0,white2Heavy:null,white2Resume:true,canBeHit:false,isAllowBeHit:false,cachedBodyFrame:null};
 }
 export function beginTrainingWhite2Wall(old,{input={},paused=false,effectAnimation=false,media,stage,clock}={}){
  if(typeof clock?.setAnimateFps!=="function"||!isOriginalWhite2Assist(media)||stage!==XIANSHI_STAGE)throw TypeError("Signed original White2 and city required");

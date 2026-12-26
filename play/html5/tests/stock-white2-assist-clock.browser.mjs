@@ -23,7 +23,7 @@ const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});try{
    if(state.actor){const a=state.actor;ctx.clearRect(0,0,900,610);g.drawActor(ctx,a.frame,a.x,a.y,a.direct);}
    history.push([state.actor?.frame??null,w.p2.frame,w.p2.facing,w.tick,w.p2.active,w.p2.white2Heavy?.downLeft??null]);
   }
-  reset();window.test={step(n){for(let i=0;i<n;i++)tick();return {actor:state.actor,hp:w.p2.hp,qi:[w.p1.qi,w.p2.qi],fz:w.p1.fzqi,t:w.tick,p2:w.p2.active};},
+  reset();window.test={drawable:()=>A.localStockDrawable(w.p2),step(n){for(let i=0;i<n;i++)tick();return {actor:state.actor,hp:w.p2.hp,qi:[w.p1.qi,w.p2.qi],fz:w.p1.fzqi,t:w.tick,p2:w.p2.active};},
    result:()=>({events,contacts,path,samples,history,hp:w.p2.hp,x:w.p2.x,qi:[w.p1.qi,w.p2.qi],p2:w.p2.active,actor:state.actor}),reset,pause:v=>paused=v,dispose(){g.dispose();keys.teardown();audio.close();}};
  });
  const step=n=>p.evaluate(n=>window.test.step(n),n),result=()=>p.evaluate(()=>window.test.result()),reset=()=>p.evaluate(()=>window.test.reset());
@@ -38,6 +38,8 @@ const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});try{
  const [one,two]=hit.events.filter(e=>e.type==="target-position");assert(one.x===one.targetX+50&&one.direct===-1&&two.x===two.targetX+30&&two.y===two.targetY-50&&two.direct===-1&&two.targetY<570);
  assert(hit.path.includes(1046)&&hit.path.includes(1051)&&hit.path.includes(1070)&&hit.path.includes(1079)&&!hit.path.includes(1061));
  assert(hit.history.some(z=>z[1]===1070&&z[5]===30)&&hit.history.some(z=>z[1]===1070&&z[5]===1));
+ // Regression: the nonzero F1046 airborne child must not leak into the next static #737 guard.
+ await p.keyboard.down("ArrowDown");await step(8);const nextGuard=await p.evaluate(()=>window.test.drawable());await p.keyboard.up("ArrowDown");assert(nextGuard.timeline==="guard"&&nextGuard.childFrame===0&&nextGuard.visualFrame>=1015);
  await reset();await call();await until(r=>r.actor?.frame===32);await p.keyboard.down("ArrowRight");await step(4);await p.keyboard.up("ArrowRight");await p.keyboard.down("ArrowDown");await step(270);await p.keyboard.up("ArrowDown");
  const blocked=await result();assert.deepEqual(blocked.contacts.map(c=>[c.sourceFrame,c.kind,c.hpAfter,c.energyAfter]),[[40,"block",998.5,94]]);
  assert(blocked.events.some(e=>e.type==="just-hit"&&!e.eligible)&&blocked.events.some(e=>e.type==="retire"&&e.frame===55&&e.portal)&&!blocked.events.some(e=>e.type==="success-branch"));assert.deepEqual(blocked.samples,[10944]);
