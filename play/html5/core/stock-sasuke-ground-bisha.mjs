@@ -4,6 +4,7 @@ import {isOriginalSasukeGroundBisha} from "./original-stock-sasuke-ground-bisha.
 import {readSasukeFirstJGeometry} from "./stock-sasuke-first-j.mjs";
 import {stockSecondJIntersection} from "./stock-second-j.mjs";
 const F=Object.freeze,owner=new WeakMap(),own=(p,s)=>{owner.set(s,p);return F(s);},corners=r=>r&&({left:r.x,top:r.y,right:r.x+r.width,bottom:r.y+r.height});
+export const isSasukeGroundBishaClock=(p,s)=>isOriginalSasukeGroundBisha(p)&&owner.get(s)===p;
 const bs=F({id:"bs",power:300,hitType:9,hitx:15,hity:0,hurtTime:0,hurtType:1,isBreakDef:false});
 export function enterSasukeGroundBisha(pack,a,input,{enabled=true,chain}={}){
  if(!enabled||!isOriginalSasukeGroundBisha(pack)||a?.id!=="sasuke"||a.actorSymbol!=null&&a.actorSymbol!==548||

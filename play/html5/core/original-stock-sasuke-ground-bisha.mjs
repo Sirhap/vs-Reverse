@@ -16,7 +16,7 @@ export async function loadOriginalSasukeGroundBisha({signal}={}){
   }
   if(signal?.aborted)throw Error("Aborted");
   const frame=f=>owned.has(pack)&&Number.isInteger(f)&&f>=538&&f<=599,xy=(x,y,d)=>[x,y].every(Number.isFinite)&&[1,-1].includes(d);
-  const pack=Object.freeze({portrait:()=>owned.has(pack)?images[1]:null,soundAt:f=>frame(f)?sounds.get(f===575?285:f===578?288:0)??null:null,
+  const pack=Object.freeze({get face(){return owned.has(pack)?images[1]:null;},portrait:()=>pack.face,soundAt:f=>frame(f)?sounds.get(f===575?285:f===578?288:0)??null:null,
    draw(ctx,f,x,y,d,{shadow=false,steel=false}={}){
     if(!frame(f)||!xy(x,y,d))return false;const c=m.cells[m.frames[f-538]];
     if(shadow&&!shade)shade=makeStockShadowAtlas(images[0],[28,99,207]);
