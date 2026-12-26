@@ -25,3 +25,11 @@ test("source timelines add qi with no spend, show only original hit zones, signe
   assert.equal(log.at(-1).callbackFrame,first?495:535);if(!first){assert.equal(F515.vecX,-12*f);assert.equal(F522.vecX,12*f);assert(Math.abs(F522.x-F515.x+33*f)<1e-8);assert.deepEqual(log.filter(e=>e.type==="swing").map(e=>[e.frame,e.soundId]),[[522,142],[522,143]]);}
  }
 });
+
+test("a 24-wall hitstop cannot preserve a previous catch edge; an unpolled release is not a new edge",()=>{
+ const start=button(null,true,{wall:100});
+ assert.equal(button(start,true,{wall:105}).left,1);
+ let s=button(start,false,{poll:false,wall:124});assert.equal(s.left,0);assert(s.held);
+ assert.equal(button(s,true,{wall:125}).left,0);
+ s=button(s,false,{wall:125});assert.equal(button(s,true,{wall:126}).left,6);
+});

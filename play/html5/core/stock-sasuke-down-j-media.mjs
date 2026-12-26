@@ -26,6 +26,7 @@ export function createSasukeDownJMedia(entry,heavy,{getSfxGain,slashFx}={}){
  const shock=createSasukeShockMedia(entry.shock,heavy,[...(upJ?["kj1","kj2"]:["kj1"]),...(downU?["zh2"]:[])],{getSfxGain,fly:["kj1","kj2"]});
  if(!shock)return null;
  const guard=isSasukeType9GuardEntry(entry),floor=entry.j3Impact.floor,track=createStockHitEffectTrack(e=>e.source===828?entry.shockGuard.read(e.age):e.source===679?entry.guardBreak.read(e.age):e.source===507?entry.j3Impact.readImpact(e.age):e.source===651?entry.groundUImpact.frames[Math.max(0,e.age-1)]?{image:entry.groundUImpact.image,cell:entry.groundUImpact.frames[Math.max(0,e.age-1)]}:null:e.source===519?slashFx.frames[Math.max(0,e.age-1)]?{image:slashFx.atlas,cell:slashFx.frames[Math.max(0,e.age-1)]}:null:floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age));
+ const throwAudio=entry.throw1?{"throw-118":entry.throw1.soundAt(492)}:{};
  const upAudio=upJ?Object.fromEntries([50,53,115,118,155].map(id=>["up-"+id,upJ.sound(id)])):{};
  const uAudio=groundU?Object.fromEntries([50,53,155].map(id=>["u-"+id,groundU.sound(id)])):{};
  const airJ=isOriginalSasukeAirJ(entry.airJ)?entry.airJ:null,airAudio=airJ?{"air-j-50":airJ.sound(50),"air-j-53":airJ.sound(53)}:{};
@@ -33,7 +34,7 @@ export function createSasukeDownJMedia(entry,heavy,{getSfxGain,slashFx}={}){
  const upUAudio=upU?Object.fromEntries([53,62,155].map(id=>["up-u-"+id,upU.sound(id)])):{};
  const downAudio=downU?{"down-u-115":downU.sound(115),"down-u-118":downU.sound(118)}:{};
  const guardAudio=guard?{26:entry.shockGuard.audio,6:entry.guardBreak.audio}:{};
- const sound=createLocalRoundAudio({115:entry.downJ.sound(115),118:entry.downJ.sound(118),16:floor.audio[16],22:floor.audio[22],31:entry.steelAudio.audio,...upAudio,...uAudio,...downAudio,...upUAudio,...guardAudio,...airAudio,...airUAudio,...(groundU?{"u-heavy":entry.groundUImpact.audio[9]}:{}),...(upJ?{"up-hit":slashFx.audio.hit}:{})},[115,118,16,22,31,...Object.keys(upAudio),...Object.keys(uAudio),...Object.keys(downAudio),...Object.keys(upUAudio),...(guard?[26,6]:[]),...Object.keys(airAudio),...Object.keys(airUAudio),...(groundU?["u-heavy"]:[]),...(upJ?["up-hit"]:[])],{getSfxGain});
+ const sound=createLocalRoundAudio({115:entry.downJ.sound(115),118:entry.downJ.sound(118),16:floor.audio[16],22:floor.audio[22],31:entry.steelAudio.audio,...throwAudio,...upAudio,...uAudio,...downAudio,...upUAudio,...guardAudio,...airAudio,...airUAudio,...(groundU?{"u-heavy":entry.groundUImpact.audio[9]}:{}),...(upJ?{"up-hit":slashFx.audio.hit}:{})},[115,118,16,22,31,...Object.keys(throwAudio),...Object.keys(upAudio),...Object.keys(uAudio),...Object.keys(downAudio),...Object.keys(upUAudio),...(guard?[26,6]:[]),...Object.keys(airAudio),...Object.keys(airUAudio),...(groundU?["u-heavy"]:[]),...(upJ?["up-hit"]:[])],{getSfxGain});
  const quality=stockQualityProfile(loadStockQuality()),play=id=>{sound.play(id);track.cue(id);};
  let shade=[],active=false,retained=false,counter=0,serial=0,cyan=0,guardShine=0;
  const isShadow=a=>a?.active==="sasuke-down-j"&&a.sasukeDownJ?.shadow===true||a?.active==="sasuke-up-u"&&a.sasukeUpU?.shadow===true||a?.active==="sasuke-air-u"&&a.sasukeAirU?.shadow===true;
@@ -50,6 +51,7 @@ export function createSasukeDownJMedia(entry,heavy,{getSfxGain,slashFx}={}){
    const old=previous.p2,a=battle.p2;
    if(!isShadow(old)&&isShadow(a)){if(!retained)counter=0;active=retained=true;}
    if(isShadow(old)&&!isShadow(a))active=false;
+   if(receipt.worldRan&&a.active==="sasuke-throw1"&&a.sasukeThrow1.soundId)play("throw-118");
    if(receipt.worldRan&&a.active==="sasuke-down-j"){
     if(a.sasukeDownJ.soundId)play(a.sasukeDownJ.soundId);
     if(a.sasukeDownJ.shine)cyan=20;

@@ -19,10 +19,7 @@ export const isStockRukiaThrowState=a=>owners.has(a);
 export const isStockRukiaShikaiThrowReturn=a=>owners.has(a)&&a.actorSymbol===952&&a.phase==="idle";
 // GameInputer.render decrements once per main wall, independently of actor
 // hitstop. In classic mode a key is examined only while that grant is polled.
-export function sampleStockThrowButton(previous,down,{poll=true,fps=60}={}){
-  const left=Math.max(0,(previous?.left??0)-1),held=previous?.held===true;
-  return freeze({left:poll&&down&&!held ? .1*fps : left,held:poll?!!down:held});
-}
+export {sampleStockThrowButton} from "./stock-throw-input.mjs";
 export function enterStockRukiaThrow(a,target,held,{attackBuffer,skillBuffer,enabled=true,
   ownerWarm=false,targetWarm=false,animation=false,qi=0,constrainedX=a?.x,speedPlus=.5}={}){
   if(!enabled||!ownerWarm||!targetWarm||!(held?.left||held?.right)||!(attackBuffer?.left>0||skillBuffer?.left>0)||!target||
