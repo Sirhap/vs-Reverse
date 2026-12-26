@@ -2,6 +2,7 @@
 // table as base Naruto. Use exact signed per-fighter marker ranges, NOT an
 // Arcade Level1 mission or a substituted fighter. Only neutral same-floor
 // ordinary J/pursuit is admitted; high-Qi/other skills report boundaries.
+import {ownsStockTeamRukia} from "./stock-team-rukia-cpu.mjs";
 import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
 import {isTrainingCandidateEntry} from "./stock-training-candidate-lane.mjs";
 import {readArcadeCandidateNeutralGrant,readArcadeBleachFirstNeutralGrant,readArcadeBleachSecondNeutralGrant,readArcadeBleachThirdNeutralGrant,readArcadeBleachFourthNeutralGrant,readArcadeBleachSixthNeutralGrant,readArcadeBleachSeventhNeutralGrant,readArcadeBleachEighthNeutralGrant,readArcadeForestNeutralGrant,readArcadeRooftopNeutralGrant,readArcadeWaterfallNeutralGrant,readArcadeUchihaNeutralGrant,readArcadeHotSpringsNeutralGrant,readArcadeFiveKageNeutralGrant,readArcadeMadaraNeutralGrant,readStockTeamExtraNeutralGrant} from "./stock-arcade-candidate-ai.mjs";
@@ -23,6 +24,10 @@ export function createStockTeamCandidateCpu(entry,{rng=Math.random}={}){
 export function createStockTeamIchigoMirrorCpu(resources,opponent,{rng=Math.random}={}){
  if(!ownsStockTeamReadyReceipt(resources,resources?.receipt)||resources.teams[0][0].id!=="ichigo"||!resources.teams[1].includes(opponent)||opponent.id!=="ichigo")return null;
  return createNeutral("ichigo",rng);
+}
+export function createStockTeamRukiaCpu(resources,member,{rng=Math.random}={}){
+ if(!ownsStockTeamReadyReceipt(resources,resources?.receipt)||!resources.teams[1].includes(member)||!ownsStockTeamRukia(member)||!keys.every(k=>grant(member.id,k)))return null;
+ return createNeutral(member.id,rng);
 }
 function createNeutral(id,rng){
  let commands=idle,commandsUsed=idle,moveFrame=0,lastDecision=null,contacts=0,phase="waiting";

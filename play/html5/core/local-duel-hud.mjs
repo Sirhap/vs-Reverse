@@ -6,10 +6,12 @@ const blend = (old, target, fall, rise, threshold) =>
 
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
-export function createLocalDuelHud(pack,{candidate=null,playerId="ichigo",playerCandidate=null,opponentId="naruto"}={}) {
+import {isVerifiedOriginalStockRukiaHudPortrait} from "./original-stock-rukia-hud-portrait.mjs";
+export function createLocalDuelHud(pack,{candidate=null,playerId="ichigo",playerCandidate=null,opponentId="naruto",opponentFace=null}={}) {
   if(playerCandidate!==null&&(!isOriginalArcadeCandidateEntry(playerCandidate)&&!isOriginalArcadeSecondFighter(playerCandidate)||playerId!==playerCandidate.id))throw TypeError("Verified HUD player candidate required");
   if(!playerCandidate&&!["naruto","ichigo"].includes(playerId)||playerId==="naruto"&&!candidate)throw TypeError("Verified original HUD player required");
-  if(!candidate&&!(["naruto","ichigo"].includes(opponentId)))throw TypeError("Verified original HUD base opponent required");
+  if(opponentFace&&!isVerifiedOriginalStockRukiaHudPortrait(opponentFace,opponentId))throw TypeError("Signed opponent portrait required");
+  if(!opponentFace&&!candidate&&!(["naruto","ichigo"].includes(opponentId)))throw TypeError("Verified original HUD base opponent required");
   if(candidate!==null&&!isOriginalArcadeCandidateEntry(candidate)&&!isOriginalArcadeSecondFighter(candidate))throw TypeError("Verified HUD opponent required");
   if (pack?.state !== "verified" || !pack.manifest?.assets || !pack.images) {
     throw new TypeError("An authenticated original HUD pack is required");
@@ -34,9 +36,9 @@ export function createLocalDuelHud(pack,{candidate=null,playerId="ichigo",player
       const margin = 3;
       for (const idKey of ["portrait-back", "portrait-" + id, "portrait-mask"]) {
         const actorCandidate=[candidate,playerCandidate].find(c=>c&&idKey==="portrait-"+c.id);
-        const useCandidate=Boolean(actorCandidate);
+        const useCandidate=Boolean(actorCandidate),isRukia=opponentFace&&idKey==="portrait-"+opponentId;
         // All role faces use the original unshifted facebar slot inside #113.
-        const a=useCandidate?{origin:{x:0,y:0}}:assets.get(idKey),image=useCandidate?actorCandidate.face("bar"):pack.images[idKey];
+        const a=useCandidate||isRukia?{origin:{x:0,y:0}}:assets.get(idKey),image=isRukia?opponentFace.image:useCandidate?actorCandidate.face("bar"):pack.images[idKey];
         if (!a || !image) throw new Error("Missing HUD portrait layer: " + idKey);
         ctx.globalCompositeOperation = idKey === "portrait-mask" ? "destination-in" : "source-over";
         ctx.drawImage(image, a.origin.x + margin, a.origin.y + margin);

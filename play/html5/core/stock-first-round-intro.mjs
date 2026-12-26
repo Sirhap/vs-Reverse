@@ -12,6 +12,7 @@ import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
 import {isStockReceiptedLoadingReady} from "./stock-initial-loading-state.mjs";
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage,isStockArcadeWinnerFourthStage,isStockArcadeWinnerFifthStage,isStockArcadeWinnerSixthStage,isStockArcadeWinnerSeventhStage,isStockArcadeWinnerEighthStage} from "./stock-arcade-winner-flow.mjs";
+import {isOriginalRukiaTeamIntro} from "./original-stock-rukia-team-intro.mjs";
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
 import {isStockArcadeVillageFirstStage,isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
@@ -94,6 +95,7 @@ export function createStockFirstRoundIntroController({candidate=null,mission=nul
       throw TypeError("Actual signed two-seat team intro requires both actors");
     teamProfiles=frozen(Object.fromEntries(teamPair.map((member,i)=>{
       const entry=member.pack.candidate??member.pack.stageTwo,base=seatIntro[i+1];
+      if(i===1&&isOriginalRukiaTeamIntro(member.pack.rukiaIntro,member.id)){const r=member.pack.rukiaIntro;return [2,frozen({seat:2,id:r.id,label:"开场",startFrame:r.start,idleFrame:r.idle,actionState:60})];}
       if(!entry&&member.id===base.id)return [i+1,base];
       if(!entry&&i===1&&member.id==="ichigo"&&teamPair[0].id==="ichigo")return [2,frozen({...seatIntro[1],seat:2})];
       if(!validCandidate(entry)||entry.id!==member.id)throw TypeError("Verified actual team actor introduction required");
