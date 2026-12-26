@@ -10,7 +10,7 @@ async function verified(path,type,max,hash){
  return bytes;
 }
 export async function loadOriginalSasukeDownJ(){
- let image=null,tinted=null;
+ let image=null,tinted=null,throwShadow=null;
  try{
   const m=JSON.parse(new TextDecoder().decode(await verified("manifest.json","application/json",8192,pin)));
   const a=m.atlas,png=await verified(a.path,"image/png",64000,a.sha256);
@@ -31,12 +31,17 @@ export async function loadOriginalSasukeDownJ(){
    draw(ctx,frame,x,y,facing,{shadow=false,glow=false}={}){
     const shape=Number.isInteger(frame)?m.shapes[frame-m.start]:null;
     if(!image||!shape||![1,-1].includes(facing)||!Number.isFinite(x)||!Number.isFinite(y))return false;
+    if(shadow==="throw2"&&!throwShadow){
+     // Same six shapes with the source F512 (+110,-50,+255) ColorTransform.
+     throwShadow=new OffscreenCanvas(image.width,image.height);const tx=throwShadow.getContext("2d",{willReadFrequently:true});tx.drawImage(image,0,0);
+     const rgba=tx.getImageData(0,0,image.width,image.height);rgba.data.set(tintStockGroundDashShadowPixels(rgba.data,[110,-50,255]));tx.putImageData(rgba,0,0);
+    }
     const c=m.cells[shape];
-    ctx.save();try{ctx.translate(x,y);ctx.scale(facing,1);if(glow){ctx.shadowColor="white";ctx.shadowBlur=10;}ctx.drawImage(shadow?tinted:image,...c.crop,c.x,c.y,c.width,c.height);}finally{ctx.restore();}
+    ctx.save();try{ctx.translate(x,y);ctx.scale(facing,1);if(glow){ctx.shadowColor="white";ctx.shadowBlur=10;}ctx.drawImage(shadow==="throw2"?throwShadow:shadow?tinted:image,...c.crop,c.x,c.y,c.width,c.height);}finally{ctx.restore();}
     return true;
    },
    sound(id){return live.has(pack)?audio.get(id)??null:null;},
-   dispose(){if(live.delete(pack)){audio.clear();image?.close();image=null;tinted=null;}}
+   dispose(){if(live.delete(pack)){audio.clear();image?.close();image=null;tinted=null;throwShadow=null;}}
   });
   live.add(pack);return pack;
  }catch{image?.close();return null;}
