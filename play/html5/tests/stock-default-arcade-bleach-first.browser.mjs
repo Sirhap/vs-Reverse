@@ -1,3 +1,4 @@
+import {trialNarutoGroundBisha} from "./helpers/arcade-naruto-ground-bisha.mjs";
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL),b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true});
 assert(!url.search&&!url.hash);
@@ -8,7 +9,7 @@ try{
   if(stack.includes("sampleArcadeBleachFirstNeutral")){const g=window.bvnStockBleachFirstIntro?.ground;
    if(["ground-down-j-steel-prewindow","ground-up-u-steel","ground-up-u-counter","ground-up-u-air-counter"].includes(kind)&&g?.p1.actionState===0&&g.p2.actionState===0&&Math.abs(g.p1.x-g.p2.x)<152&&!g.contacts.length)return .0499;
    if((kind==="cpu"&&g?.contacts.length===0||kind==="cpu-series"||kind==="block"&&g?.contacts.length===0&&g.p1.defenseActive||kind==="break"&&!g?.contacts.some(c=>c.kind==="break")&&g?.p1.defenseActive)&&g&&["idle","walk"].includes(g.p2.pose)&&Math.abs(g.p1.x-g.p2.x)<(rival==="uryuu"?125:55))return .0499;return .95;}return rand();};
-  window.bleachCatchDraw=0;window.bleachMagicDraw=0;const draw=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(im,...args){if(im?.width===134&&im?.height===630&&args[2]===132&&args[3]===124)window.bleachCatchDraw++;if(im?.width===59&&im?.height===185)window.bleachMagicDraw++;return draw.call(this,im,...args);};
+  window.bleachBishaDraw={actor:0,face:0};window.bleachCatchDraw=0;window.bleachMagicDraw=0;const draw=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(im,...args){if(im?.width===512&&im?.height===924)window.bleachBishaDraw.actor++;if(im?.width===169&&im?.height===120&&args[2]===254&&args[3]===180)window.bleachBishaDraw.face++;if(im?.width===134&&im?.height===630&&args[2]===132&&args[3]===124)window.bleachCatchDraw++;if(im?.width===59&&im?.height===185)window.bleachMagicDraw++;return draw.call(this,im,...args);};
   window.bleachSound=[];const start=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer)window.bleachSound.push([this.buffer.length,this.loop,this.buffer.sampleRate]);return start.apply(this,a);};
  },{kind:trial,pick:{uryuu:.1,chad:.5,ichigo_zero:.9}[rival],rival});
  const now=Date.UTC(2026,0,1);await p.clock.install({time:now});await p.clock.pauseAt(now+1000);await p.goto(url.href);
@@ -23,14 +24,15 @@ try{
  await tap(741,28);await p.clock.runFor(1020);await tap(741,28);await wait(r=>r.s?.mode===20&&r.s.stage==="fighter"&&r.s.inputReady,"original fighter selection");
  await tap(750,125);await tap(750,125);w=await wait(r=>r.s?.stage==="assist"&&r.s.inputReady,"Naruto selection");assert.deepEqual(w.s.fighterChoices,["naruto"]);
  if(trial==="break"){await p.waitForLoadState("networkidle");await sleep(400);}
- await p.evaluate(()=>{localStorage.setItem("bvn33-native-fighter-life","0.5");localStorage.setItem("bvn33-native-fight-time","60");});await tap(40,125);
+ await p.evaluate(t=>{localStorage.setItem("bvn33-native-fighter-life",t.startsWith("ground-bisha")?"3":"0.5");localStorage.setItem("bvn33-native-fight-time","60");},trial);await tap(40,125);
  w=await wait(r=>r.a?.mission,"true opposite faction");assert.deepEqual([w.a.mission.p1.fighter,w.a.mission.p2.fighter,w.a.mission.p1.assister,w.a.mission.p2.assister,w.a.mission.map],["naruto",rival,"kon","orihime","jianchang"]);
  w=await wait(r=>["bleach-first-active","bleach-first-round-boundary","bleach-first-combat-boundary","bleach-first-loaded","loading-failed"].includes(r.a.phase),"actual source intro+round");
  assert.equal(w.a.phase,"bleach-first-active",JSON.stringify(w));assert.equal(w.a.loaded.jobs,6);assert.equal(w.a.loaded.floorCount,0);assert(w.g.hud&&w.g.opening&&w.g.finished&&w.g.playable);
  assert.deepEqual(w.g.events.filter(e=>e.type==="actor-intro").map(e=>[e.id,e.startFrame,e.idleFrame]),[["naruto",1118,1179],[rival,...({uryuu:[1069,1139],chad:[944,968],ichigo_zero:[687,730]})[rival]]]);
  const downTrial=trial==="ground-down-j"||trial==="ground-down-j-whiff",downWhiff=trial==="ground-down-j-whiff",j4Series=trial==="ground-j4-series",j4Chain=trial==="ground-j4-chain"||j4Series,jChain=trial==="ground-j-chain"||j4Chain,lockedMode=trial==="ground-u-locked-first"?1:trial==="ground-u-locked-second"?2:0,uSeries=trial==="ground-u-series"||!!lockedMode,isU=trial==="ground-u"||uSeries,shotSeen=new Set(),hpSequence=[],qiSequence=[];let fired=false;let chainStarted=false,chainReleased=false;const chainHits=[],heavyFrames=new Set(),airFrames=new Set();let minY=Infinity,launchY=null,landCue=false;const downFrames=new Set(),downVictimFrames=new Set(),downImpacts=new Set(),downShadows=new Set(),downDust=new Set(),downCues=new Set();let downStarted=false,downPressed=false,downTrigger=false,downSteel=false;const j4DeathPhases=new Set(),j4DeathFrames=new Set(),j4FloorCues=new Set(),j4DeathVoices=new Map(),j4RoundQi=[];let j4LastRound=0;let heldAttackKey=null;const fatalRows=[],roundStarts=[],koCleared=new Set(),lockedRows=new Map(),lockedObserved=new Map();let lastStartRound=0;
  const losing=trial==="cpu-series",series=trial==="series"||uSeries||j4Series||losing,seen=new Set(),rivalFrames=new Set(),winFrames=new Set(),magicFrames=new Set(),breakFrames=new Set(),rounds=new Set(),movingToTarget=isU?82:["block","break"].includes(trial)?(rival==="uryuu"?117:rival==="ichigo_zero"?34:25):(trial==="cpu"||losing)&&rival==="uryuu"?117:36;let blocking=false,moving=null,attack=false,photoRound=0,lastAssist=null,lossProof=null,maxFreeze=0;
- if(trial==="throw2"){
+ if(trial==="ground-bisha"||trial==="ground-bisha-whiff"){await trialNarutoGroundBisha(p,trial==="ground-bisha-whiff");}
+ else if(trial==="throw2"){
   const targetGap=Number(process.env.BVN_THROW2_GAP??(rival==="chad"?30:26));let started=false,held=true,freeze=0;const frames=new Set(),heldFrames=new Set(),magic=new Set(),catchCues=new Set(),phases=new Set(),floor=new Set();
   await p.keyboard.down("d");for(let i=0;i<400;i++){w=await read();const g=w.g.ground;if(g.p2.x-g.p1.x<=targetGap)break;await p.clock.runFor(17);}
   await p.keyboard.down("u");

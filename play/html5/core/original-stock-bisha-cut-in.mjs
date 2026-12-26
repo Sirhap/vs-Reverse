@@ -3,7 +3,8 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 import {isOriginalStockRukiaGroundBisha} from "./original-stock-rukia-ground-bisha.mjs";
 import {isOriginalStockRukiaSuperBisha} from "./original-stock-rukia-super-bisha.mjs";
-const validFace=media=>isOriginalStockRukiaGroundBisha(media)||isOriginalStockRukiaSuperBisha(media);
+import {isOriginalNarutoGroundBisha} from "./original-naruto-ground-bisha.mjs";
+const validFace=media=>isOriginalNarutoGroundBisha(media)||isOriginalStockRukiaGroundBisha(media)||isOriginalStockRukiaSuperBisha(media);
 const dir=new URL("../assets/stock-bisha-cut-in/",import.meta.url);
 const manifestPin="88175024c36a35c8346f2743e07202a090cade2b4a092253e5f0029c8bef1ace";
 const assets=new WeakMap(),states=new WeakSet(),freeze=Object.freeze;

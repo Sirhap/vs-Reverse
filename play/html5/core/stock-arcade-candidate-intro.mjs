@@ -36,7 +36,7 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
   let camera=createStockSettlementCamera({...start,tweenDivisor:5}),openingState=flow.createStockFirstRoundIntroController({candidate:c,mission});
   let transition=transfer,tick=0,showHud=false,finished=false,disposed=false,nowSeat=null,chosen=null,hudProof=null,openingPaint=null;
   const clock=createBattleClock({fightTime}),drawHud=createLocalDuelHud(hud,{candidate:c,playerId:cast[0].id}),events=[],voices=new Set(),owner=new AbortController();
-  let ground=null,input=null,touch=null,active=false,parked=false;
+  let ground=null,input=null,touch=null,superButton=null,active=false,parked=false;
   const firstAreas=createStockFighterOpticalAreas();let enemyArea=null;
   const layers=map.layers.map(l=>({...l,image:map.images[l.assetId]}));
   let activeVoice=null;
@@ -60,7 +60,7 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
   }}
   function paint(){
     const shown=ground?[ground.state().p1,ground.state().p2]:cast;const areas=second?firstAreas(shown):[];if(second){enemyArea=(ground?ground.opponentArea():c.body(cast[1]))??enemyArea;areas[1]=enemyArea;}
-    ctx.clearRect(0,0,800,600);ctx.save();ctx.translate(ground?.shakeX()??0,ground?.shakeY()??0);paintStagePlanes(ctx,{camera:ground?.camera()??camera.camera,layers,mapBottom:stage.bottom,actorAreas:areas,drawActors(world){
+    ctx.clearRect(0,0,800,600);ctx.save();ctx.translate(ground?.shakeX()??0,ground?.shakeY()??0);if(ground?.cinematic?.())ground.drawBack(ctx);paintStagePlanes(ctx,{mapVisible:!ground?.cinematic?.(),camera:ground?.camera()??camera.camera,layers,mapBottom:stage.bottom,actorAreas:areas,drawActors(world){
       if(ground){ground.draw(world);return;}
       for(const a of cast){
         if(a.id===c.id){if(!c.draw(world,{...a,child:a.actionState===60?0:a.child}))throw Error("Missing candidate root frame");continue;}
@@ -107,15 +107,19 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
     if(finished&&!active){
       ground=(bleach?createArcadeBleachGround:createArcadeCandidateGround)({resources,receipts:loadingReceipts,cast,camera:camera.camera,clock,controls,context:audioContext,getSfxGain,playBuffer:audio,playCandidateBuffer:candidateBuffer,isCandidateVoiceBusy:()=>!!activeVoice,koPack,resultPack,winnerArt,effect1,effect2,createFx});
       if(!ground){parked=true;loop.pause();onArcadeRoundOpen(false);return;}
+      if(bleach){
+        superButton=controls.ownerDocument.createElement("button");superButton.type="button";superButton.dataset.key="KeyI";
+        superButton.textContent="必";superButton.setAttribute("aria-label","一号必杀 I");controls.querySelector('.p1 [data-key="KeyU"]').after(superButton);
+      }
       active=true;controls.hidden=false;touch=bindSampledTouchControls(controls,{enabled:()=>active,bufferTaps:false});
-      input=bindLocalDuelInput(window,{touch,enabled:()=>active,allowP2:false,p1Assist:true,p1Skill:true,dashSeat:"p1"});
+      input=bindLocalDuelInput(window,{touch,enabled:()=>active,allowP2:false,p1Assist:true,p1Skill:true,p1Super:bleach,dashSeat:"p1"});
       for(const b of controls.querySelectorAll('[data-key^="Arrow"],[data-key^="Numpad"]'))b.hidden=true;
       for(const b of controls.querySelectorAll('.p1 [data-key]'))b.hidden=false;
       if(bleach||rooftop||waterfall||uchiha||hotSprings||fiveKage||madara){window.addEventListener("keydown",ground.unlock,{signal:owner.signal});controls.addEventListener("pointerdown",ground.unlock,{signal:owner.signal});}
       touch.setEnabled(true);canvas.dataset.matchStage=bleach?"arcade-bleach-first-active":madara?"arcade-madara-active":fiveKage?"arcade-five-kage-active":hotSprings?"arcade-hot-springs-active":uchiha?"arcade-uchiha-active":waterfall?"arcade-waterfall-active":rooftop?"arcade-rooftop-active":second?"arcade-forest-active":"arcade-candidate-active";onArcadeRoundOpen(true);
     }
   },onResetInput:()=>input?.reset()});
-  function dispose(){if(disposed)return;disposed=true;loop.pause();owner.abort();ground?.dispose();input?.teardown();touch?.teardown();if(controls)controls.hidden=true;for(const v of voices){try{v.stop();}catch{}}resources.dispose();}
+  function dispose(){if(disposed)return;disposed=true;loop.pause();owner.abort();ground?.dispose();input?.teardown();touch?.teardown();superButton?.remove();if(controls)controls.hidden=true;for(const v of voices){try{v.stop();}catch{}}resources.dispose();}
   paint();const t=flow.completeStockLoadingToBattleBuild(transfer,buildRequest,{gameBuilt:true});if(t.state===transfer)return false;
   transition=t.state;onBuilt();
   chosen=Math.random()>bgm[1].rate?bgm[2]:bgm[1];audio(getOriginalFightBgmBuffer(chosen),true);
