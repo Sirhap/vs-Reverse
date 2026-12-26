@@ -64,7 +64,10 @@ try{
   if((await read()).f.p1.x-(await read()).f.p2.x>37){await p.keyboard.down("ArrowRight");await wait(w=>w.f.p1.x-w.f.p2.x<38&&w.f.p1.x>w.f.p2.x+10,"reverse J range");await p.keyboard.up("ArrowRight");}
   await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.facing===1&&w.f.p1.x-w.f.p2.x>15&&w.f.p1.x-w.f.p2.x<40,"reverse near");
  }
- if(process.env.BVN_SASUKE_LANDING_J==="1"){
+ if(process.env.BVN_SASUKE_AIR_COUNTER==="1"){
+  const {proveSasukeAirCounter}=await import("./stock-sasuke-air-counter-proof.mjs");
+  await proveSasukeAirCounter(p,read,wait,reverse);
+ }else if(process.env.BVN_SASUKE_LANDING_J==="1"){
   const {proveSasukeLandingJ}=await import("./stock-sasuke-landing-j-proof.mjs");
   await proveSasukeLandingJ(p,read,wait,()=>reverse?touchDown("Numpad1"):p.keyboard.down("Numpad1"),()=>reverse?touchUp():p.keyboard.up("Numpad1"));
  }else{
