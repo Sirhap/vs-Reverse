@@ -48,8 +48,9 @@ export function createStockLiveIntroActors(art,sounds,{getSfxGain}={}){
       if(Audio){context??=new Audio();void context.resume().catch(()=>{});}
     },
     start(event,{teamResources}={}){
-      const mirror=event?.seat===2&&event.id==="ichigo"&&ownsStockTeamReadyReceipt(teamResources,teamResources?.receipt)&&teamResources.teams.every(t=>t[0].id==="ichigo");
-      const authored=mirror?{...STOCK_FIRST_ROUND_INTRO.actors[1],seat:2}:STOCK_FIRST_ROUND_INTRO.actors[event?.seat];
+      const pair=ownsStockTeamReadyReceipt(teamResources,teamResources?.receipt)?teamResources.teams.map(t=>t[0].id):null;
+      const role=pair?.[1]==="ichigo"&&["ichigo","naruto"].includes(pair[0])&&pair[event?.seat-1]===event?.id?(event.id==="ichigo"?1:2):null;
+      const authored=role?{...STOCK_FIRST_ROUND_INTRO.actors[role],seat:event.seat}:STOCK_FIRST_ROUND_INTRO.actors[event?.seat];
       if(disposed||live||!authored||used.has(event.seat)||event.type!=="actor-intro"||
         event.id!==authored.id||event.label!==authored.label||event.startFrame!==authored.startFrame||
         event.idleFrame!==authored.idleFrame||event.actionState!==60)return false;

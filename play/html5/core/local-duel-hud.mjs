@@ -6,10 +6,12 @@ const blend = (old, target, fall, rise, threshold) =>
 
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
+import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
 import {isVerifiedOriginalStockRukiaHudPortrait} from "./original-stock-rukia-hud-portrait.mjs";
-export function createLocalDuelHud(pack,{candidate=null,playerId="ichigo",playerCandidate=null,opponentId="naruto",opponentFace=null}={}) {
+export function createLocalDuelHud(pack,{candidate=null,playerId="ichigo",playerCandidate=null,opponentId="naruto",opponentFace=null,teamResources=null}={}) {
   if(playerCandidate!==null&&(!isOriginalArcadeCandidateEntry(playerCandidate)&&!isOriginalArcadeSecondFighter(playerCandidate)||playerId!==playerCandidate.id))throw TypeError("Verified HUD player candidate required");
-  if(!playerCandidate&&!["naruto","ichigo"].includes(playerId)||playerId==="naruto"&&!candidate)throw TypeError("Verified original HUD player required");
+  const reversed=playerId==="naruto"&&opponentId==="ichigo"&&ownsStockTeamReadyReceipt(teamResources,teamResources?.receipt)&&teamResources.teams.every((t,i)=>t[0].id===[playerId,opponentId][i]);
+  if(!playerCandidate&&!["naruto","ichigo"].includes(playerId)||playerId==="naruto"&&!candidate&&!reversed)throw TypeError("Verified original HUD player required");
   if(opponentFace&&!isVerifiedOriginalStockRukiaHudPortrait(opponentFace,opponentId))throw TypeError("Signed opponent portrait required");
   if(!opponentFace&&!candidate&&!(["naruto","ichigo"].includes(opponentId)))throw TypeError("Verified original HUD base opponent required");
   if(candidate!==null&&!isOriginalArcadeCandidateEntry(candidate)&&!isOriginalArcadeSecondFighter(candidate))throw TypeError("Verified HUD opponent required");

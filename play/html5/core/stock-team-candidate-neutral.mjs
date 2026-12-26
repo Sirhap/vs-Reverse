@@ -22,14 +22,14 @@ export function createStockTeamCandidateCpu(entry,{rng=Math.random}={}){
  return supportsStockTeamCandidateCpu(entry)?createNeutral(entry.id,rng):null;
 }
 export function createStockTeamIchigoMirrorCpu(resources,opponent,{rng=Math.random}={}){
- if(!ownsStockTeamReadyReceipt(resources,resources?.receipt)||resources.teams[0][0].id!=="ichigo"||!resources.teams[1].includes(opponent)||opponent.id!=="ichigo")return null;
- return createNeutral("ichigo",rng);
+ if(!ownsStockTeamReadyReceipt(resources,resources?.receipt)||!["ichigo","naruto"].includes(resources.teams[0][0].id)||!resources.teams[1].includes(opponent)||opponent.id!=="ichigo")return null;
+ return createNeutral("ichigo",rng,resources.teams[0][0].id);
 }
 export function createStockTeamRukiaCpu(resources,member,{rng=Math.random}={}){
  if(!ownsStockTeamReadyReceipt(resources,resources?.receipt)||!resources.teams[1].includes(member)||!ownsStockTeamRukia(member)||!keys.every(k=>grant(member.id,k)))return null;
  return createNeutral(member.id,rng);
 }
-function createNeutral(id,rng){
+function createNeutral(id,rng,playerId="ichigo"){
  let commands=idle,commandsUsed=idle,moveFrame=0,lastDecision=null,contacts=0,phase="waiting";
  const ranges=Object.fromEntries(keys.map(k=>[k,grant(id,k)]));
  return f({next({enabled}){if(!enabled)commands=idle;commandsUsed=commands;return commandsUsed;},
@@ -39,7 +39,7 @@ function createNeutral(id,rng){
    if(state.freeze>0){commands=idle;return;}
    const a=state.p1,b=state.p2;
    if(!state.animation)return;
-   if(a.id!=="ichigo"||b.id!==id||state.mode!==12||!(ready(a)&&ready(b))||a.facing!==-b.facing||b.facing!==Math.sign(a.x-b.x)){
+   if(a.id!==playerId||b.id!==id||state.mode!==12||!(ready(a)&&ready(b))||a.facing!==-b.facing||b.facing!==Math.sign(a.x-b.x)){
      commands=idle;phase="waiting";return;
    }
    if((b.qi??0)>=100){commands=idle;phase="unsupported-high-qi";lastDecision=f({boundary:"candidate-high-qi",id:b.id,qi:b.qi,commands});return;}

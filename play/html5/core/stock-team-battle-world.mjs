@@ -26,6 +26,7 @@ export function supportsStockTeamFirstFight(resources){
  const a=resources.teams[0][0],b=resources.teams[1][0];
  // The exact previously witnessed pair kernels may now enter directly as
  // first fighters. Reserve members need signed media, not an invented role.
+ if(a.id==="naruto")return b.id==="ichigo";
  if(a.id==="ichigo")return ["naruto","ichigo"].includes(b.id)||ownsStockTeamRukia(b)||supportsStockTeamCandidateCpu(kind(b));
  return isTrainingCandidateEntry(kind(a))&&(["chad","renji","sasuke"].includes(a.id)&&b.id==="naruto"||
    a.id==="chad"&&b.id==="sasuke"&&supportsStockTeamCandidateCpu(kind(b)));
@@ -66,7 +67,7 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    draw:g=>{if(canUseKon())konRuntime.draw(g);},mapVisible:()=>!canUseKon()||konRuntime.mapVisible()});
  function sample(keys,{starting=false,animation=false}={}){
    if(!live()||pending||!["intro","active"].includes(snapshot.phase))return snapshot;
-   const before=battle,playerCandidate=kind(memberAt(1)),entry=kind(memberAt(2)),second=Boolean(entry),mirror=before.p1.id==="ichigo"&&before.p2.id==="ichigo";
+   const before=battle,playerCandidate=kind(memberAt(1)),entry=kind(memberAt(2)),second=Boolean(entry),mirror=["ichigo","naruto"].includes(before.p1.id)&&before.p2.id==="ichigo";
    const candidate=second?createTrainingCandidateHooks(entry,{teamResources:resources,teamMember:memberAt(2)}):null,
      hooks=context.playerHooks??(ownsStockTeamRukia(memberAt(2))?rukiaLane:null)??candidate,mirrorContacts=mirror?createStockTeamIchigoMirrorContacts(resources,memberAt(1),memberAt(2),before.p1.teamActorIdentity,before.p2.teamActorIdentity):null;
    // A freshly inherited >=100 Qi requires source-super decisions not yet
