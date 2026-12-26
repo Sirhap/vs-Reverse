@@ -45,8 +45,8 @@ try{
   assert(started);if(far){assert(!frames.size&&!g.contacts.length&&g.p1.qi===0&&g.p2.hp===500);}else{
    assert.deepEqual([g.p1.hp,g.p2.hp],[500,450]);assert(g.contacts.length===2&&g.contacts[0].frame===521&&g.contacts[0].hitType===11&&g.contacts[0].hpAfter===500&&g.contacts[1].frame>=526&&g.contacts[1].frame<=527&&g.contacts[1].hitType===3&&g.contacts[1].hpAfter===450);assert.deepEqual([...heldFrames],[{uryuu:985,chad:859,ichigo_zero:604}[rival]]);assert(Math.abs(g.p1.qi-18.5)<1e-8&&g.p2.qi===4&&freeze===24&&frames.has(539)&&catchCues.has(25)&&heavyCues.has(9)&&catchDraw>0);assert([5344,8064,8261].every(n=>sound.some(v=>!v[1]&&v[0]===n&&v[2]===22050)));
   }
- }else if(trial==="air-u-series"||trial==="air-j-u-series"||trial==="air-j-series"){
-  const link=trial==="air-j-u-series",onlyJ=trial==="air-j-series",deathSource=onlyJ?"naruto-air-j-fatal":"naruto-air-u-fatal";let pendingLink=false,held=null,moving=false,lastRound=0,launch=null,slow=false;const phases=new Set(),frames=new Set(),floorCues=new Set(),deathVoices=new Map(),fatalRows=[],roundQi=[],roundHit=new Map();
+ }else if(trial==="air-u-series"||trial==="air-j-u-series"||trial==="air-j-series"||trial==="throw1-series"){
+  const link=trial==="air-j-u-series",onlyJ=trial==="air-j-series",onlyThrow=trial==="throw1-series",deathSource=onlyThrow?"naruto-throw1-fatal":onlyJ?"naruto-air-j-fatal":"naruto-air-u-fatal";let pendingLink=false,held=null,moving=false,lastRound=0,launch=null,slow=false;const phases=new Set(),frames=new Set(),floorCues=new Set(),deathVoices=new Map(),fatalRows=[],roundQi=[],roundHit=new Map();
   for(let i=0;i<12000;i++){
    w=await read();const g=w.g.ground,a=g.p1,d=g.p2;if(errors.length||g.reason)throw Error(JSON.stringify({errors,g}));
    const ko=g.settle?.ko,active=g.phase==="battle"&&g.settle?.nextRound?.actionEnabled!==false;
@@ -55,23 +55,27 @@ try{
    for(const h of g.contacts.filter(h=>h.kind==="ko"))if(!fatalRows.some(x=>x.round===h.round))fatalRows.push(h);
    if(!roundHit.has(g.round))roundHit.set(g.round,new Map());for(const h of g.contacts.filter(h=>h.round===g.round))roundHit.get(g.round).set(h.tick,h);
    if(w.a.phase==="naruto-winner-asset-boundary")break;
-   if(i%300===0&&process.env.BVN_DEBUG_PROGRESS)console.error(JSON.stringify({i,phase:w.a.phase,round:g.round,hp:[a.hp,d.hp],poses:[a.pose,d.pose],held,ko:ko?.phase}));
+   if(i%300===0&&process.env.BVN_DEBUG_PROGRESS)console.error(JSON.stringify({i,phase:w.a.phase,round:g.round,hp:[a.hp,d.hp],gap:d.x-a.x,poses:[a.pose,d.pose],held,ko:ko?.phase}));
    if(held==="down"&&a.active==="naruto-down-u"){await p.keyboard.up("s");await p.keyboard.up("u");held=null;}
    if(held==="j"&&a.active==="attack"){await p.keyboard.up("j");held=null;}
+   if(held==="throw"&&a.active==="naruto-throw1"){await p.keyboard.up("j");await p.keyboard.up("d");moving=false;held=null;}
+   if(held==="throw"&&a.active==="attack")throw Error("Actual source throw fell through J1 "+JSON.stringify({a,d}));
    if(held==="k"&&a.inAir&&a.y<(link?500:530)){await p.keyboard.up("k");await p.keyboard.down(link||onlyJ?"j":"u");held=link||onlyJ?"airJ":"u";pendingLink=link;}
    if(held==="airJ"&&a.active==="naruto-air-j"){await p.keyboard.up("j");held=null;}
    if(pendingLink&&a.active==="naruto-air-j"&&a.frame>=92&&!held){await p.keyboard.down("u");held="u";pendingLink=false;}
    if(held==="u"&&a.active==="naruto-air-u"){await p.keyboard.up("u");held=null;}
-   const ready=active&&a.pose==="idle"&&d.pose==="idle"&&!g.shots.length,gap=d.x-a.x,want=active&&["idle","walk"].includes(a.pose)&&d.pose==="idle"&&!g.shots.length&&!held&&gap>36;
+   const gap=d.x-a.x,catchGap={chad:23.3,uryuu:27.1,ichigo_zero:25.4}[rival],catchNow=onlyThrow&&active&&d.hp<=40&&!held&&["idle","walk"].includes(a.pose)&&a.facing===1&&a.cachedBodyFrame===a.frame&&d.pose==="idle"&&!g.shots.length&&gap>0&&gap-a.vecX*.5<catchGap;
+   if(catchNow){await p.keyboard.down("d");await p.keyboard.down("j");held="throw";moving=true;await p.clock.runFor(17);continue;}
+   const ready=active&&a.pose==="idle"&&d.pose==="idle"&&!g.shots.length,want=active&&["idle","walk"].includes(a.pose)&&d.pose==="idle"&&!g.shots.length&&!held&&gap>(onlyThrow&&d.hp<=40?catchGap-.1:36);
    if(want!==moving){await p.keyboard[want?"down":"up"]("d");moving=want;}
-   if(ready&&!want&&!held&&gap>0){if(d.hp>100){await p.keyboard.down("s");await p.keyboard.down("u");held="down";}else if(onlyJ?d.hp>20:!link&&d.hp>80){await p.keyboard.down("j");held="j";}else{await p.keyboard.down("k");held="k";}}
+   if(ready&&!want&&!held&&gap>0){if(d.hp>100){await p.keyboard.down("s");await p.keyboard.down("u");held="down";}else if(onlyThrow?d.hp>40:onlyJ?d.hp>20:!link&&d.hp>80){await p.keyboard.down("j");held="j";}else if(!onlyThrow){await p.keyboard.down("k");held="k";}}
    await p.clock.runFor(17);
   }
-  if(held==="down"){await p.keyboard.up("s");await p.keyboard.up("u");}else if(held)await p.keyboard.up(held==="airJ"?"j":held);if(moving)await p.keyboard.up("d");
-  const g=w.g.ground,sound=await p.evaluate(()=>window.bleachSound);console.log(JSON.stringify({phase:w.a.phase,series:w.a.series,score:g.score,qi:[g.p1.qi,g.p2.qi],roundQi,fatalRows,deathPhases:[...phases],deathFrames:[...frames],floorCues:[...floorCues],deathVoices:[...deathVoices],launch,slow,floorPcm:sound.filter(x=>!x[1]&&x[0]===(onlyJ?15296:33888)&&x[2]===22050).length,roundHits:[...roundHit].map(([r,h])=>[r,[...h.values()].map(x=>[x.frame,x.hpAfter])])}));
-  assert.equal(w.a.phase,"naruto-winner-asset-boundary");assert.deepEqual([w.a.series.winner,w.a.series.p1Wins,w.a.series.p2Wins],[1,2,0]);assert.equal(g.score,link||onlyJ?32816:32800);assert(Math.abs(g.p1.qi-(onlyJ?197.4:link?207.4:204))<1e-8&&Math.abs(g.p2.qi-(link||onlyJ?81.6:80))<1e-8);assert(roundQi.length===2&&Math.abs(roundQi[1][1]-(onlyJ?98.7:link?103.7:102))<1e-8&&Math.abs(roundQi[1][2]-(link||onlyJ?40.8:40))<1e-8);
-  assert.deepEqual([...phases],onlyJ?["beaten","bounce","down","dead"]:["beaten","land","heavy-down","dead"]);assert.deepEqual([...floorCues],onlyJ?[22]:[19]);assert.deepEqual([...deathVoices.values()],[1,1]);assert.deepEqual(launch,onlyJ?[21,3,8,3]:[22,10,10,24]);assert(slow!==onlyJ&&fatalRows.length===2&&fatalRows.every(h=>onlyJ?h.frame>=89&&h.frame<=92&&h.hitType===2:(link?h.frame>=111&&h.frame<=121&&h.victimYBefore>554:h.frame===111)&&h.hitType===3&&!!h.airJFollow===link));assert(sound.filter(x=>!x[1]&&x[0]===(onlyJ?15296:33888)&&x[2]===22050).length===2);
-  assert((onlyJ?{uryuu:[985,1013,1022],chad:[859,887,896],ichigo_zero:[604,632,641]}:{uryuu:[985,1003,1022],chad:[859,877,896],ichigo_zero:[604,622,641]})[rival].every(f=>frames.has(f)));
+  if(held==="down"){await p.keyboard.up("s");await p.keyboard.up("u");}else if(held)await p.keyboard.up(held==="airJ"||held==="throw"?"j":held);if(moving)await p.keyboard.up("d");
+  const g=w.g.ground,sound=await p.evaluate(()=>window.bleachSound);console.log(JSON.stringify({phase:w.a.phase,series:w.a.series,score:g.score,qi:[g.p1.qi,g.p2.qi],roundQi,fatalRows,deathPhases:[...phases],deathFrames:[...frames],floorCues:[...floorCues],deathVoices:[...deathVoices],launch,slow,floorPcm:sound.filter(x=>!x[1]&&x[0]===(onlyJ||onlyThrow?15296:33888)&&x[2]===22050).length,roundHits:[...roundHit].map(([r,h])=>[r,[...h.values()].map(x=>[x.frame,x.hpAfter])])}));
+  assert.equal(w.a.phase,"naruto-winner-asset-boundary");assert.deepEqual([w.a.series.winner,w.a.series.p1Wins,w.a.series.p2Wins],[1,2,0]);assert.equal(g.score,link||onlyJ||onlyThrow?32816:32800);assert(Math.abs(g.p1.qi-(onlyThrow?217.4:onlyJ?197.4:link?207.4:204))<1e-8&&Math.abs(g.p2.qi-(link||onlyJ||onlyThrow?81.6:80))<1e-8);assert(roundQi.length===2&&Math.abs(roundQi[1][1]-(onlyThrow?108.7:onlyJ?98.7:link?103.7:102))<1e-8&&Math.abs(roundQi[1][2]-(link||onlyJ||onlyThrow?40.8:40))<1e-8);
+  assert.deepEqual([...phases],onlyJ||onlyThrow?["beaten","bounce","down","dead"]:["beaten","land","heavy-down","dead"]);assert.deepEqual([...floorCues],onlyJ||onlyThrow?[22]:[19]);assert.deepEqual([...deathVoices.values()],[1,1]);assert.deepEqual(launch,onlyThrow?[21,5,0,24]:onlyJ?[21,3,8,3]:[22,10,10,24]);assert(slow!==!!(onlyJ||onlyThrow)&&fatalRows.length===2&&fatalRows.every(h=>onlyThrow?h.frame>=526&&h.frame<=527&&h.hitType===3:onlyJ?h.frame>=89&&h.frame<=92&&h.hitType===2:(link?h.frame>=111&&h.frame<=121&&h.victimYBefore>554:h.frame===111)&&h.hitType===3&&!!h.airJFollow===link));assert(sound.filter(x=>!x[1]&&x[0]===(onlyJ||onlyThrow?15296:33888)&&x[2]===22050).length===2);
+  assert((onlyJ||onlyThrow?{uryuu:[985,1013,1022],chad:[859,887,896],ichigo_zero:[604,632,641]}:{uryuu:[985,1003,1022],chad:[859,877,896],ichigo_zero:[604,622,641]})[rival].every(f=>frames.has(f)));
  }else if(trial==="air-j-u-hit-link"){
   await p.keyboard.down("d");for(let i=0;i<180;i++){const g=(await read()).g.ground;if(g.p2.x-g.p1.x<=Number(process.env.BVN_AIR_J_GAP??36))break;await p.clock.runFor(17);}await p.keyboard.up("d");
   await p.keyboard.down("k");await wait(r=>r.g?.ground?.p1.inAir&&r.g.ground.p1.y<Number(process.env.BVN_AIR_J_HEIGHT??500),"source higher jump before Air J link");await p.keyboard.up("k");await p.keyboard.down("j");
