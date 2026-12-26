@@ -2,7 +2,7 @@ import {isOriginalTentenType6} from "./original-tenten-type6.mjs";
 import {isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
 // Original Renji direction-J effects. Source Type5 #679 and steel Type1
 // #519 use different PCM from the ordinary slash; first-form Ichigo flies.
-import {isOriginalRenjiDirectionJ,isOriginalRenjiGroundU} from "./original-stock-renji.mjs";
+import {isOriginalRenjiDirectionJ,isOriginalRenjiGroundU,isOriginalRenjiDownU} from "./original-stock-renji.mjs";
 import {isOriginalRenjiDirectionMedia} from "./original-stock-renji-direction-media.mjs";
 import {isVerifiedOriginalFirstJFx} from "./original-first-j-fx.mjs";
 import {findOriginalIchigoZhao3HurtCell} from "./original-ichigo-zhao3-hurt.mjs";
@@ -13,12 +13,13 @@ export function createRenjiDirectionJMedia(entry,slash,{getSfxGain}={}){
  if(!isOriginalRenjiDirectionJ(entry?.renjiDirection)||!isOriginalRenjiDirectionMedia(entry.renjiMedia)||!isVerifiedOriginalFirstJFx(slash))return null;
  const {impact,floor,fly,ko,steel}=entry.renjiMedia,source=entry.renjiDirection,events=[208,216,252,254],u=entry.renjiU;
  if(u&&(!isOriginalRenjiGroundU(u)||!isOriginalTentenType6(entry.renjiUImpact)||!isOriginalIchigoHurtVoice(entry.renjiUHurtVoice)))return null;
+ const d=entry.renjiDownU,de=d?[333,336]:[];if(d&&(!u||!isOriginalRenjiDownU(d)))return null;
  const ue=u?[297,299,381,383,391,397,405]:[];
  const track=createStockHitEffectTrack(e=>e.source===679?impact.read(e.age):e.source===507?entry.renjiUImpact?.readImpact(e.age):e.source===519?
    slash.frames[Math.max(0,e.age-1)]?{image:slash.atlas,cell:slash.frames[Math.max(0,e.age-1)]}:null:
    floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age),{spliceOnExpiry:true,stackShine:true});
- const sounds=createLocalRoundAudio({...Object.fromEntries(events.map(f=>[f,source.sound(f)])),...Object.fromEntries(ue.map(f=>[f,u.sound(f)])),2:fly.audio[2],6:impact.audio,16:floor.audio[16],22:floor.audio[22],31:steel.audio,...(u?{3:entry.renjiUHurtVoice.audio[3],29:entry.renjiUImpact.voice}:{})},
-   [...events,...ue,2,6,16,22,31,...(u?[3,29]:[])],{getSfxGain});
+ const sounds=createLocalRoundAudio({...Object.fromEntries(events.map(f=>[f,source.sound(f)])),...Object.fromEntries(ue.map(f=>[f,u.sound(f)])),...Object.fromEntries(de.map(f=>[f,d.sound(f)])),2:fly.audio[2],6:impact.audio,16:floor.audio[16],22:floor.audio[22],31:steel.audio,...(u?{3:entry.renjiUHurtVoice.audio[3],29:entry.renjiUImpact.voice}:{})},
+   [...events,...ue,...de,2,6,16,22,31,...(u?[3,29]:[])],{getSfxGain});
  const profile=stockQualityProfile(loadStockQuality()),play=id=>{track.cue(id);sounds.play(id);};
  let flashes=[];
  const addFlash=(color,alpha)=>{if(flashes.length>3)flashes.shift();flashes.push({color,alpha});};
@@ -30,6 +31,7 @@ export function createRenjiDirectionJMedia(entry,slash,{getSfxGain}={}){
    if(receipt.worldRan){
     const s=battle.p2.renjiDirectionJ;
     if(s?.soundFrame)play(s.soundFrame);
+    if(battle.p2.renjiDownU?.soundFrame)play(battle.p2.renjiDownU.soundFrame);
     if(battle.p2.renjiGroundU?.soundFrame)play(battle.p2.renjiGroundU.soundFrame);
     for(const color of s?.shines??[])addFlash(color,color===16777215?30:20);
     if(s?.shake)track.startShake(2*Math.max(s.shake.x,s.shake.y),0);
@@ -42,7 +44,7 @@ export function createRenjiDirectionJMedia(entry,slash,{getSfxGain}={}){
    for(const h of receipt.contacts){
     if(h.attacker==="p2"&&h.id==="kj1"&&h.hitType===5){
      track.mark({source:679,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});play(6);addFlash(16777215,20);track.startShake(6,400);
-    }else if(u&&h.attacker==="p2"&&h.id==="zh1"&&h.hitType===6){
+    }else if(u&&h.attacker==="p2"&&(h.id==="zh1"||h.detachedSymbol===283&&h.id==="zh2")&&h.hitType===6){
      track.mark({source:507,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});
      play(29);addFlash(16777215,20);track.startShake(6,400);
      if(h.hpAfter>0&&!sounds.isPlaying(2)&&!sounds.isPlaying(3)&&Math.random()<=.5)play(entry.renjiUHurtVoice.order[Math.floor(Math.random()*2)]);
