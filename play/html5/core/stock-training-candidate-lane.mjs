@@ -525,8 +525,11 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   }
   return a.slot==="p2"&&id==="sasuke_xz"&&entry.j5?{...n,xzShots:stepSasukeXzJ5Attackers(entry.j5,a,n,c)}:n;
  }
+ const ichigoJumpBody=a=>a.id==="ichigo"&&a.active==="move"&&a.pose==="jump"&&a.frame>=54&&a.frame<=78&&a.move?.jumpState;
  function body(a){
   if(a.cachedBodyFrame!==a.frame)return null;
+  // F2/#642 F54–78 use the identical #16/#15 BDMN as F1 (source probe).
+  if(id==="sasuke"&&entry.airJ&&ichigoJumpBody(a))return flat(stockSecondJWorldRect(readStockFirstJFrame("ichigo",1).body,a));
   if(a.id==="ichigo"&&a.active==="guard"&&isSasukeType9GuardEntry(entry))return flat(stockSecondJWorldRect(readStockGuardBody(a.frame,a.guardProfile),a));
   if(a.id==="ichigo")return flat(stockSecondJWorldRect((a.active==="hurt"||a.active==="zhao3-fly")?readIchigoNarutoJ1TargetBody(a.frame):readStockFirstJFrame("ichigo",a.frame)?.body??(a.pose==="walk"?readStockFirstJFrame("ichigo",1).body:null),a));
   if(id==="sakura"){
@@ -567,8 +570,8 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const h=target&&readSasukeAirUHit(entry.airU,a.sasukeAirU,{left:target.x-dx,top:target.y-dy,right:target.x+target.width-dx,bottom:target.y+target.height-dy});
    return h?{hitVO:h.hitVO,rect:{...h.rect,x:h.rect.x+dx,y:h.rect.y+dy}}:null;
   }
-  if(id==="sasuke"&&entry.airJ&&a.id===id&&a.active==="sasuke-air-j"&&a.cachedBodyFrame===a.frame&&b.hp>40&&b.grounded&&b.cachedBodyFrame===b.frame&&(b.hitGap??0)===0&&b.canBeHit!==false&&b.isAllowBeHit!==false&&
-    (b.active==="move"&&b.frame===1||b.active==="hurt"&&b.frame>=777&&b.frame<=784||b.active==="attack"&&b.actionLabel==="砍1")){
+  if(id==="sasuke"&&entry.airJ&&a.id===id&&a.active==="sasuke-air-j"&&a.cachedBodyFrame===a.frame&&b.hp>40&&b.cachedBodyFrame===b.frame&&(b.hitGap??0)===0&&b.canBeHit!==false&&b.isAllowBeHit!==false&&
+    (b.grounded&&(b.active==="move"&&b.frame===1||b.active==="hurt"&&b.frame>=777&&b.frame<=784||b.active==="attack"&&b.actionLabel==="砍1")||b.inAir&&ichigoJumpBody(b))){
    const target=body(b),dx=a.x-a.sasukeAirJ.x,dy=a.y-a.sasukeAirJ.y;
    const h=target&&readSasukeAirJHit(entry.airJ,a.sasukeAirJ,{left:target.x-dx,top:target.y-dy,right:target.x+target.width-dx,bottom:target.y+target.height-dy});
    return h?{hitVO:h.hitVO,rect:{...h.rect,x:h.rect.x+dx,y:h.rect.y+dy}}:null;
