@@ -36,7 +36,7 @@ try{
    grant=runtime.takeReady(state);ok(grant&&grant.mission===mission&&grant.map.scene==="jianchang"&&grant.enemyOrihime&&enemy.isOriginalArcadeOrihime(grant.enemyOrihime)&&!grant.enemySai,"exact original six ready");
    ok(ex.ownsStockBattleLoadingReceipts(grant,state.completedReceipts)&&!ex.ownsStockBattleLoadingReceipts({...grant},state.completedReceipts)&&!runtime.takeReady(state),"one ready owner");
    const report={selected:mission.p2.fighter,receipts:state.completedReceipts.map(x=>[x.id,x.scope]),tracks:grant.bgm.map(x=>[x.id,x.url,x.rate,x.frames]),map:[grant.map.stage.p1pos,grant.map.stage.p2pos,grant.map.stage.floors.length],rate:[mission.attackRate,mission.hpRate]};
-   if(groundTrial==="bisha-control")report.bisha=await globalThis.verifyNarutoGroundBishaControl({load,grant,mission,state,ok});
+   if(groundTrial==="bisha-control"||groundTrial==="bisha-fatal-control")report.bisha=await globalThis.verifyNarutoGroundBishaControl({load,grant,mission,state,ok,fatal:groundTrial==="bisha-fatal-control"});
    if(throw2Trial||throw2FatalTrial||throw2EarlyTrial){
     const [player,strike,cam,source]=await Promise.all(["stock-arcade-naruto-player","stock-arcade-bleach-naruto-strike","game-camera","original-naruto-throw2"].map(load)),stage=grant.map.stage,y=stage.playerBottom,lane=strike.createArcadeBleachNarutoStrike({resources:grant,receipts:state.completedReceipts}),pack=grant.p1.narutoThrow2,result=[];
     ok(source.isOriginalNarutoThrow2Combat(pack)&&source.isOriginalNarutoThrow2(pack.action)&&pack.magic.frames.length===10,"signed clone cast and common source Type4");

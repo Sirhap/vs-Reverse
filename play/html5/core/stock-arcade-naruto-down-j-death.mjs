@@ -4,23 +4,31 @@ import {isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
 import {isRoundCandidate,isMatchingForestEnrollment} from "./stock-arcade-round-candidate.mjs";
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
 import {claimBleachNarutoFatal} from "./stock-arcade-bleach-naruto-strike.mjs";
-import {startArcadeNarutoDownJFly,advanceArcadeGroundUFly} from "./stock-arcade-ground-u-fly.mjs";
+import {startArcadeNarutoBishaFly,startArcadeNarutoDownJFly,advanceArcadeGroundUFly} from "./stock-arcade-ground-u-fly.mjs";
 const f=Object.freeze,owners=new WeakSet();
 const own=(fields,actor)=>{const d=f({...fields,actor:f(actor),phase:actor.flyPhase,frame:actor.frame,actionState:actor.actionState});owners.add(d);return d;};
-export const ownsArcadeNarutoDownJFatal=(d,mission=d?.mission,entry=d?.candidateEntry)=>owners.has(d)&&d.mode===20&&d.mission===mission&&d.candidateEntry===entry&&isRoundCandidate(entry,d.loserFighterId);
-export function beginArcadeNarutoDownJFatal({mission,entry,resources,receipts,hit,victim,attacker,autoEndRoundAble,endLocked,isTimerOver}={}){
+export const ownsArcadeNarutoType5Fatal=(d,mission=d?.mission,entry=d?.candidateEntry)=>owners.has(d)&&d.mode===20&&d.mission===mission&&d.candidateEntry===entry&&isRoundCandidate(entry,d.loserFighterId);
+export const ownsArcadeNarutoDownJFatal=(d,...args)=>d?.move==="down-j"&&ownsArcadeNarutoType5Fatal(d,...args);
+export const ownsArcadeNarutoGroundBishaFatal=(d,...args)=>d?.move==="ground-bisha"&&ownsArcadeNarutoType5Fatal(d,...args);
+export const beginArcadeNarutoDownJFatal=args=>begin("down-j",args);
+export const beginArcadeNarutoGroundBishaFatal=args=>begin("ground-bisha",args);
+function begin(move,{mission,entry,resources,receipts,hit,victim,attacker,autoEndRoundAble,endLocked,isTimerOver}={}){
+ const bisha=move==="ground-bisha";
  const stage=resources?.map?.stage,v=hit?.hitVO;
  if(!isStockArcadeBleachFirstStage(mission)||!isMatchingForestEnrollment(mission,entry,resources,receipts)||!ownsStockBattleLoadingReceipts(resources,receipts)||autoEndRoundAble!==true||endLocked!==false||isTimerOver!==false||
-   victim?.id!==entry.id||victim?.alive!==true||victim.hp!==hit?.hpBefore||!([252,253,254,255].includes(hit.frame))||hit.hpAfter!==0||!(victim.hp>0&&victim.hp<=100)||
-   v?.id!=="kj1"||v.power!==100||v.hitType!==5||v.hitx!==8||v.hity!==-1||v.hurtType!==1||v.hurtTime!==0||!v.isBreakDef||
-   attacker?.id!=="naruto"||attacker.actorSymbol!==737||attacker.slot!=="p1"||victim.slot!=="p2"||
+   victim?.id!==entry.id||victim?.alive!==true||victim.hp!==hit?.hpBefore||!(bisha?[680,681,682,683]:[252,253,254,255]).includes(hit.frame)||hit.hpAfter!==0||!(victim.hp>0&&victim.hp<=100)||
+   v?.id!==(bisha?"bs":"kj1")||v.power!==100||v.hitType!==5||v.hitx!==(bisha?10:8)||v.hity!==(bisha?0:-1)||v.hurtType!==1||v.hurtTime!==0||!v.isBreakDef||
+   bisha&&(attacker?.active!=="naruto-ground-bisha"||attacker.frame!==hit.frame||attacker.bishaState?.hit?.vo!==v)||attacker?.id!=="naruto"||attacker.actorSymbol!==737||attacker.slot!=="p1"||victim.slot!=="p2"||
    ![victim,attacker].every(a=>a.grounded===true&&!a.inAir&&a.isTouchBottom&&!a.isTouchSide&&a.y===stage.playerBottom&&a.x>stage.left&&a.x<stage.right))return null;
- const a=startArcadeNarutoDownJFly(victim,hit,{fatal:true});if(!a||!claimBleachNarutoFatal(hit,{mission,entry,resources,receipts,attacker,victim}))return null;
- return own({mode:20,mission,candidateEntry:entry,stage,forestStage:stage,result:f({cause:"ko",winner:1,loser:2,draw:false,isTimerOver:false}),loserAlive:false,loserHp:0,loserFighterId:victim.id,winnerFighterId:"naruto",hit},
+ const a=(bisha?startArcadeNarutoBishaFly:startArcadeNarutoDownJFly)(victim,hit,{fatal:true});if(!a||!claimBleachNarutoFatal(hit,{mission,entry,resources,receipts,attacker,victim}))return null;
+ return own({move,mode:20,mission,candidateEntry:entry,stage,forestStage:stage,result:f({cause:"ko",winner:1,loser:2,draw:false,isTimerOver:false}),loserAlive:false,loserHp:0,loserFighterId:victim.id,winnerFighterId:"naruto",hit},
    {...a,pose:"ko-hurt",active:"hurt",qi:Math.min(300,victim.qi+8),uryuuArrows:f([])});
 }
-export function advanceArcadeNarutoDownJFatal(death,{animationTick=false,speedPlus=.5,camera}={}){
- if(!ownsArcadeNarutoDownJFatal(death))throw Error("Expected authentic Naruto down-strike death");
+export function advanceArcadeNarutoDownJFatal(death,clock){
+ if(!ownsArcadeNarutoDownJFatal(death))throw Error("Expected signed down J death");return advanceArcadeNarutoType5Fatal(death,clock);
+}
+export function advanceArcadeNarutoType5Fatal(death,{animationTick=false,speedPlus=.5,camera}={}){
+ if(!ownsArcadeNarutoType5Fatal(death))throw Error("Expected authentic Naruto down-strike death");
  const events=[],a=advanceArcadeGroundUFly(death.actor,{animation:animationTick,speedPlus,camera:{zoom:camera.zoom,targetRect:camera.screenRect}},death.stage,
   (symbol,a,sound)=>events.push({type:"floor-impact",symbolId:symbol,soundId:sound,x:a.x,y:a.y,shakeY:symbol===543?6:2}));
  return {state:own(death,{...a,canBeHit:a.hitGap===0,renderX:a.x,renderY:a.y}),events};

@@ -1,10 +1,10 @@
 // Called in a browser origin where the actual six loading jobs have completed.
-export async function verifyNarutoGroundBishaControl({load,grant,mission,state,ok}){
+export async function verifyNarutoGroundBishaControl({load,grant,mission,state,ok,fatal=false}){
  const [player,strike,cam]=await Promise.all(["stock-arcade-naruto-player","stock-arcade-bleach-naruto-strike","game-camera"].map(load));
  const stage=grant.map.stage,y=stage.playerBottom,pack=grant.p1.narutoGroundBisha,rows=[];
  const lane=strike.createArcadeBleachNarutoStrike({resources:grant,receipts:state.completedReceipts});
- for(const face of [1,-1])for(const far of [false,true]){
-  let victim=lane.beginTarget({x:1000+(far?400:27)*face,y,facing:-face,hp:1000}),attacker=player.beginArcadeNarutoPlayer(mission,{slot:"p1",x:1000,y,facing:face});
+ for(const face of [1,-1])for(const far of fatal?[false]:[false,true]){
+  let victim=lane.beginTarget({x:1000+(far?400:27)*face,y,facing:-face,hp:fatal?300:1000}),attacker=player.beginArcadeNarutoPlayer(mission,{slot:"p1",x:1000,y,facing:face});
   const camera=cam.stepBattleCamera(cam.createBattleCamera({stageWidth:stage.stageWidth,stageHeight:stage.stageHeight,mapBottom:stage.bottom,playerBottom:y}),attacker,victim);
   const base={stage,camera,mode:20,actionEnabled:true,narutoGroundBisha:pack,bishaJustHit:id=>lane.justHit(victim,id)};
   const ctrl={super:true},weak=player.retainArcadeNarutoGauges(attacker,mission,{qi:99.99});
@@ -20,9 +20,21 @@ export async function verifyNarutoGroundBishaControl({load,grant,mission,state,o
    if(attacker.bishaState?.casterOnly)frozen.add(attacker.x+":"+victim.x+":"+victim.frame);
    const hit=!prior&&lane.sample(attacker,victim,{animation:c.animation,opposingPair:true});if(hit){
     ok(!lane.sample({...attacker},victim,{animation:true,opposingPair:true})&&!lane.sample(attacker,{...victim},{animation:true,opposingPair:true}),"forged marker/body refused");
-    hits.push([attacker.frame,hit.hitVO.id,hit.hpAfter]);victim=lane.beginHurt(hit,victim);ok(victim,"ordinary original victim");}
+    hits.push([attacker.frame,hit.hitVO.id,hit.hpAfter]);
+    if(fatal&&hit.hpAfter===0){
+     const death=await load("stock-arcade-naruto-down-j-death"),args={mission,entry:grant.p2.stageTwo,resources:grant,receipts:state.completedReceipts,attacker,victim,hit,autoEndRoundAble:true,endLocked:false,isTimerOver:false};
+     ok(hit.hitVO.id==="bs"&&!death.beginArcadeNarutoDownJFatal(args)&&!death.beginArcadeNarutoGroundBishaFatal({...args,attacker:{...attacker}})&&!death.beginArcadeNarutoGroundBishaFatal({...args,isTimerOver:true}),"genuine terminal type-5 bisha only");
+     let z=death.beginArcadeNarutoGroundBishaFatal(args),first=z;ok(z&&death.ownsArcadeNarutoGroundBishaFatal(z)&&!death.ownsArcadeNarutoDownJFatal(z)&&!death.ownsArcadeNarutoType5Fatal({...z})&&!death.beginArcadeNarutoGroundBishaFatal(args),"one-time original bisha death "+JSON.stringify({exists:!!z,actor:[attacker.active,attacker.frame,attacker.grounded,attacker.inAir,attacker.isTouchBottom,attacker.isTouchSide,attacker.x,attacker.y,attacker.bishaState?.hit?.vo===hit.hitVO],target:[victim.id,victim.active,victim.hp,victim.grounded,victim.inAir,victim.isTouchBottom,victim.isTouchSide,victim.x,victim.y],hit,stage:[stage.left,stage.right,stage.playerBottom]}));
+     const ph=new Set(),cues=new Set();for(let i=0;i<800&&z.phase!=="dead";i++){
+      ph.add(z.phase);const r=death.advanceArcadeNarutoType5Fatal(z,{animationTick:i%4===0,speedPlus:.25,camera:{zoom:camera.zoom,screenRect:camera.targetRect}});z=r.state;for(const e of r.events)cues.add(e.soundId);
+     }
+     ok(z.phase==="dead"&&first.actor.vecX===10*face&&first.actor.vecY===0&&first.actor.qi===8&&[...cues].join(",")==="16,22"&&!z.actor.alive,"source pull-up stages and death");
+     rows.push({face,hits,phases:[...ph,z.phase],floor:[...cues],qi:attacker.qi});break;
+    }
+    victim=lane.beginHurt(hit,victim);ok(victim,"ordinary original victim");}
    if(t>5&&attacker.active==="move"&&victim.active==="move")break;
   }
+  if(fatal){ok(hits.at(-1)?.[2]===0,"reach actual terminal");continue;}
   ok(attacker.active==="move"&&victim.active==="move"&&frames.has(615)&&frames.has(637)&&frames.has(638)&&frames.has(648)&&frames.has(704)&&frozen.size===1&&attacker.qi===0,"clock and single payment");
   ok(far?hits.length===0&&frames.has(694)&&!frames.has(651)&&!fly.size:hits.length>=3&&hits.at(-1)[1]==="bs"&&frames.has(651)&&frames.has(680)&&fly.has("bounce")&&fly.has("get-up"),"real justHit fork "+JSON.stringify({far,hits,frames:[...frames],fly:[...fly]}));
   rows.push({face,far,hits,frames:[...frames].length,frozen:[...frozen],fly:[...fly],sounds});

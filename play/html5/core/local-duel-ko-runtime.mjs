@@ -6,7 +6,7 @@ import {readOriginalRukiaAirUFloorEffectFrame} from "./original-stock-rukia-air-
 import {ownsArcadeNarutoZhao3Fatal,advanceArcadeNarutoZhao3Fatal,claimArcadeNarutoZhao3Locked} from "./stock-arcade-naruto-zhao3-death.mjs";
 import {ownsArcadeNarutoUpJFatal,advanceArcadeNarutoUpJFatal} from "./stock-arcade-naruto-up-j-death.mjs";
 import {isOriginalNarutoDownJCombat} from "./original-naruto-down-j.mjs";
-import {ownsArcadeNarutoDownJFatal,advanceArcadeNarutoDownJFatal} from "./stock-arcade-naruto-down-j-death.mjs";
+import {ownsArcadeNarutoType5Fatal,advanceArcadeNarutoType5Fatal} from "./stock-arcade-naruto-down-j-death.mjs";
 import {ownsArcadeNarutoJ4Fatal,advanceArcadeNarutoJ4Fatal} from "./stock-arcade-naruto-j4-death.mjs";
 import {isOriginalNarutoJ4Floor} from "./original-naruto-j-chain.mjs";
 import {ownsArcadeGroundUFatal,advanceArcadeGroundUFatal} from "./stock-arcade-ground-u-death.mjs";
@@ -97,7 +97,7 @@ export function createLocalKoRuntime({fx,cardArt,audio,candidateEntry=null,playC
       const fatal=ownsStockGetsugaChipKo(state.ko);
       arcadeFly=ownsArcadeGroundUFatal(state.ko,state.arcadeMission,candidateEntry);
       j4Fatal=ownsArcadeNarutoJ4Fatal(state.ko,state.arcadeMission,candidateEntry);
-      downJFatal=ownsArcadeNarutoDownJFatal(state.ko,state.arcadeMission,candidateEntry);
+      downJFatal=ownsArcadeNarutoType5Fatal(state.ko,state.arcadeMission,candidateEntry);
       upJFatal=ownsArcadeNarutoUpJFatal(state.ko,state.arcadeMission,candidateEntry);
       zhao3Fatal=ownsArcadeNarutoZhao3Fatal(state.ko,state.arcadeMission,candidateEntry);
       airUFatal=ownsArcadeNarutoAirUFatal(state.ko,state.arcadeMission,candidateEntry);
@@ -174,7 +174,7 @@ export function createLocalKoRuntime({fx,cardArt,audio,candidateEntry=null,playC
         if(animationTick)fallDivider=0;
         const source={animationTick,speedPlus:slowMotion?.25:.5,
           camera:camera?{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect}:undefined};
-        const step=throw2Fatal?advanceArcadeNarutoThrow2Fatal(death,source):throw1Fatal?advanceArcadeNarutoThrow1Fatal(death,source):airJFatal?advanceArcadeNarutoAirJFatal(death,source):airUFatal?advanceArcadeNarutoAirUFatal(death,source):zhao3Fatal?advanceArcadeNarutoZhao3Fatal(death,source):upJFatal?advanceArcadeNarutoUpJFatal(death,source):downJFatal?advanceArcadeNarutoDownJFatal(death,source):j4Fatal?advanceArcadeNarutoJ4Fatal(death,source):zhao?advanceNarutoZhao3Death(death,source):arcadeFly?advanceArcadeGroundUFatal(death,source):advanceStockGetsugaChipKo(death,source);
+        const step=throw2Fatal?advanceArcadeNarutoThrow2Fatal(death,source):throw1Fatal?advanceArcadeNarutoThrow1Fatal(death,source):airJFatal?advanceArcadeNarutoAirJFatal(death,source):airUFatal?advanceArcadeNarutoAirUFatal(death,source):zhao3Fatal?advanceArcadeNarutoZhao3Fatal(death,source):upJFatal?advanceArcadeNarutoUpJFatal(death,source):downJFatal?advanceArcadeNarutoType5Fatal(death,source):j4Fatal?advanceArcadeNarutoJ4Fatal(death,source):zhao?advanceNarutoZhao3Death(death,source):arcadeFly?advanceArcadeGroundUFatal(death,source):advanceStockGetsugaChipKo(death,source);
         const worldActors=zhao?{p2:stepWinner(state.p2,state.p1,{...source,camera,tick:state.tick+1})}:arcadeFly||narutoFly()?{p1:advanceCandidateWinner(state.p1,state.p2,{animation:animationTick,speedPlus:source.speedPlus,camera,outerTick:state.outerTick,actionEnabled:false})}:advanceStockGetsugaChipKoWorld(state,{...source,camera});
         death=step.state;
         for(const e of step.events)if((j4Fatal||upJFatal||zhao3Fatal||airJFatal||throw1Fatal)&&e.type==="death-voice"){playNarutoDeathVoice();}else if(zhao&&e.type==="death-voice")zhaoFx.deathVoice(death.actor);
@@ -277,7 +277,7 @@ export function createLocalKoRuntime({fx,cardArt,audio,candidateEntry=null,playC
       return ui?Object.freeze({phase:death?.phase??ui.phase,uiPhase:ui.phase,seat:death.result.loser,
         sourceFrame:ui.frame,actorFrame:death.frame,cause:"ko",impactTick,locked:ui.wallsLocked,
         ...(zhao?{source:death.sourceStage==="mid"?"naruto-zhao3-mid":"naruto-zhao3-terminal",slowMotion,zhaoFx:zhaoFx.witness(),actorChildFrame:death.actor.childFrame}:{}),
-        ...(narutoFly()?{source:throw2Fatal?(death.first?"naruto-throw2-early-fatal":"naruto-throw2-fatal"):throw1Fatal?"naruto-throw1-fatal":airJFatal?"naruto-air-j-fatal":airUFatal?"naruto-air-u-fatal":zhao3Fatal?(death.first?"naruto-up-u-first-fatal":"naruto-up-u-second-fatal"):upJFatal?"naruto-up-j-last-clone-fatal":downJFatal?"naruto-down-j-fatal":"naruto-j4-fatal",slowMotion,actorChildFrame:death.actor.child,deathVoiceCues:j4DeathVoiceCues,floorFx:airUFatal?airUFloorFx.witness():j4FloorFx.witness()}:{}),
+        ...(narutoFly()?{source:throw2Fatal?(death.first?"naruto-throw2-early-fatal":"naruto-throw2-fatal"):throw1Fatal?"naruto-throw1-fatal":airJFatal?"naruto-air-j-fatal":airUFatal?"naruto-air-u-fatal":zhao3Fatal?(death.first?"naruto-up-u-first-fatal":"naruto-up-u-second-fatal"):upJFatal?"naruto-up-j-last-clone-fatal":downJFatal?(death.move==="ground-bisha"?"naruto-ground-bisha-fatal":"naruto-down-j-fatal"):"naruto-j4-fatal",slowMotion,actorChildFrame:death.actor.child,deathVoiceCues:j4DeathVoiceCues,floorFx:airUFatal?airUFloorFx.witness():j4FloorFx.witness()}:{}),
         ...(type5?{source:arcadeFly?"arcade-getsuga-fatal":"getsuga-first-chip",slowMotion,actorChildFrame:arcadeFly?death.actor.child:death.actor.childFrame,...(arcadeFly?{fatalFx:fatalTrack.witness()}:{} )}:{}),
       }):null;
     },
