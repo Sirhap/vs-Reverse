@@ -58,20 +58,8 @@ def export(src,jar,out):
  audio[457]["inPoint44"]=6100
  down=(out.parent/"naruto-down-j"/"sound-75.wav").read_bytes();assert S["sha"](down)=="fbb65b486a24f8b920fdc9c5f037c86137780ccab0ad14711137ad71f9fd5f32"
  audio[75]=dict(file="../naruto-down-j/sound-75.wav",sha256=S["sha"](down),rate=11025,samples=9792,channels=1,envelope=[[0,16532,15646],[33366,0,0]])
- with tempfile.TemporaryDirectory() as temp:
-  tmp=Path(temp);ids=",".join(map(str,sorted(leaves)))
-  for fmt in ("png","svg"):T["ffdec"](jar,src,tmp/fmt,None,ids,"shape",fmt)
-  T["ffdec"](jar,src,tmp/"face",None,"6","image","png")
-  portrait=next((tmp/"face").rglob("*.png")).read_bytes();assert Image.open(io.BytesIO(portrait)).size==(169,120)
-  cells={};x=y=h=0;sheet=Image.new("RGBA",(512,2048))
-  for sid in sorted(leaves):
-   (l,r,t,b),_=S["rect"](get(2,sid),2);assert T["translated_origin"](next((tmp/"svg").rglob(f"{sid}.svg")))==(-l/20,-t/20)
-   im=Image.open(next((tmp/"png").rglob(f"{sid}.png"))).convert("RGBA");assert im.size==(math.ceil((r-l)/20),math.ceil((b-t)/20))
-   box=im.getbbox();im=im.crop(box)
-   if x+im.width+2>sheet.width:x=0;y+=h;h=0
-   cells[sid]=[x+1,y+1,*im.size,l/20+box[0],t/20+box[1],S["sha"](im.tobytes())];sheet.paste(im,(x+1,y+1));x+=im.width+2;h=max(h,im.height+2)
-  assert y+h<=sheet.height;sheet=sheet.crop((0,0,512,y+h));b=io.BytesIO();sheet.save(b,"PNG",compress_level=9);png=b.getvalue()
- manifest=dict(source=S["SOURCE"]["naruto"][0],actor=737,outer=OUT,rows=rows,cells=cells,callbacks=callbacks,hits=hits,audio=audio,frameSounds={622:[152],626:[159],652:[436,296],680:[457],694:[75]},portrait=dict(file="bsface2.png",symbol=6,sha256=S["sha"](portrait),width=169,height=120),atlas=dict(width=sheet.width,height=sheet.height,sha256=S["sha"](png)))
+ png,(aw,ah),cells,portrait=runpy.run_path(str(HERE/"naruto_bisha_art.py"))["art"](src,jar,leaves,get,S,T,6)
+ manifest=dict(source=S["SOURCE"]["naruto"][0],actor=737,outer=OUT,rows=rows,cells=cells,callbacks=callbacks,hits=hits,audio=audio,frameSounds={622:[152],626:[159],652:[436,296],680:[457],694:[75]},portrait=dict(file="bsface2.png",symbol=6,sha256=S["sha"](portrait),width=169,height=120),atlas=dict(width=aw,height=ah,sha256=S["sha"](png)))
  out.mkdir(parents=True,exist_ok=True)
  for name,data in {"manifest.json":(json.dumps(manifest,ensure_ascii=False,separators=(",",":"))+"\n").encode(),"move.png":png,"bsface2.png":portrait,**files}.items():
   (out/name).write_bytes(data);print(name,S["sha"](data),len(data))
