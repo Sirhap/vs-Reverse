@@ -3,10 +3,12 @@
 // FighterMain.renderEnergy, BaseGameSprite.renderVelocity and signed F34–49.
 import {createStockWalk,advanceStockWalkPosition,STOCK_WALK_PROFILES} from "./stock-walk.mjs";
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
-import {createJumpPreviewState,resumeJumpAfterDash} from "./jump-preview-state.mjs";
+import {createJumpPreviewState,resumeJumpAfterDash,hasSasukeAirDashGrant} from "./jump-preview-state.mjs";
 import {resolveXianshiStage,XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 
+import {isOriginalArcadeCandidateDash} from "./original-arcade-candidate-dash.mjs";
+import {isOriginalAirDashClip} from "./stock-ground-dash-fx.mjs";
 const freeze=Object.freeze,empty=freeze([]);
 export const STOCK_GROUND_DASH=freeze({
   ichigo:freeze({seat:1,entry:34,launch:35,stop:46,idle:49,speed:STOCK_WALK_PROFILES.ichigo.speed}),
@@ -37,15 +39,14 @@ function result(actor,d,events=empty){
     events:events===empty?empty:freeze(events)})});
 }
 
-function advanceTimeline(a,context,events){
-  const p=STOCK_GROUND_DASH[a.id];
+function advanceTimeline(a,context,events,p){
   if(!context.animation)return result(a,{seat:p.seat,frame:a.frame,phase:phase(a.frame,p)},events);
   // renderEnergy precedes the fighter timeline (including F49 idle).
   a=stepStockGuardEnergyAnimation(a);
   const frame=a.frame+1;
   const cachedBodyFrame=a.dashCrossProof?frame:null;
   if(frame===p.launch){
-    a={...a,frame,cachedBodyFrame,vecX:a.facing*p.speed*2.5,dampingX:0,
+    a={...a,frame,cachedBodyFrame,vecX:a.facing*p.speed*(p.multiplier??2.5),dampingX:0,
       isDashing:true,isCross:true,canBeHit:false,isAllowBeHit:false,gravityEnabled:false,isApplyG:false};
     events.push(event("dash-launch",frame,a,p.seat));
   }else if(frame===p.stop){
@@ -75,8 +76,10 @@ function advanceTimeline(a,context,events){
 /** Use only through an authenticated training owner (or explicit unsigned
  * kernel fixture). Null returns control to the original local actor. */
 export function stepStockGroundDash(actor,opponent,sample,context,{seat,cross=false,airOnly=false}={}){
+  return stepDash(actor,opponent,sample,context,{seat,cross,airOnly},STOCK_GROUND_DASH[actor.id]);
+}
+function stepDash(actor,opponent,sample,context,{seat,cross,airOnly},p){
   const nearProof=cross===true;
-  const p=STOCK_GROUND_DASH[actor.id];
   if(!p||p.seat!==seat||actor.slot!==`p${seat}`)return null;
   if(actor.active==="dash"){
     // Stage resolution and spending the OLD vector precede damping and the
@@ -84,7 +87,7 @@ export function stepStockGroundDash(actor,opponent,sample,context,{seat,cross=fa
     const fixed=resolveXianshiStage({...actor,isFighter:true},{camera:stageCamera(context.camera)});
     const moved=advanceStockWalkPosition(fixed);
     const vecX=Math.sign(moved.vecX)*Math.max(0,Math.abs(moved.vecX)-moved.dampingX);
-    const step=advanceTimeline({...moved,vecX,grounded:!moved.inAir,swingFrame:null},context,[]);
+    const step=advanceTimeline({...moved,vecX,grounded:!moved.inAir,swingFrame:null},context,[],p);
     if(!nearProof)return step;
     const camera=context.camera;
     const wallStep=freeze({clampedX:fixed.x,touched:fixed.isTouchSide===true,zoom:camera.zoom,
@@ -105,7 +108,7 @@ export function stepStockGroundDash(actor,opponent,sample,context,{seat,cross=fa
         frame:p.entry,cachedBodyFrame:null,actionState:15,actionLabel:"瞬步",attackEvent:null,swingFrame:null,
         vecX:0,vecY:0,dampingX:0,dampingY:0,isDashing:false,isCross:false,canBeHit:false,isAllowBeHit:false,
         gravityEnabled:false,isApplyG:false,...spend(actor,30),dashCrossProof:airOnly};
-      return advanceTimeline(a,context,[event("dash-enter",p.entry,a,seat)]);
+      return advanceTimeline(a,context,[event("dash-enter",p.entry,a,seat)],p);
     }
   }
   if(airOnly||actor.dashUsed||context.actionEnabled===false||sample.dash!==true||sample.down||sample.up||
@@ -118,5 +121,21 @@ export function stepStockGroundDash(actor,opponent,sample,context,{seat,cross=fa
     facing:direction(actor,sample),actionState:15,actionLabel:"瞬步",attackEvent:null,swingFrame:null,
     vecX:0,vecY:0,dampingX:0,dampingY:0,isDashing:false,isCross:false,canBeHit:false,isAllowBeHit:false,
     gravityEnabled:false,isApplyG:false,...spend(actor,20),dashUsed:true,dashCrossProof:nearProof};
-  return advanceTimeline(a,context,[event("dash-enter",p.entry,a,seat)]);
+  return advanceTimeline(a,context,[event("dash-enter",p.entry,a,seat)],p);
+}
+
+const signedSasukeDash=new WeakSet();
+export const isSasukeAirDashReceipt=r=>signedSasukeDash.has(r);
+// Same movement controller, using #548's own F32/33/44/47 and 8*2.3,
+// never #966/#602 or the standing dust clip. No new textures or audio.
+export function stepSasukeAirDash(entry,a,b,input,c){
+  const pack=entry?.dash;
+  if(!isOriginalArcadeCandidateDash(pack,"sasuke")||!isOriginalAirDashClip(entry.airDashFx)||
+    c.mode!==40||c.stage!==XIANSHI_STAGE||a.id!=="sasuke"||a.actorSymbol!=null&&a.actorSymbol!==548||a.slot!=="p2"||!a.alive||
+    !Number.isFinite(a.energy)||a.active==="dash"&&!isSasukeAirDashReceipt(a.sasukeDash)||
+    a.active!=="dash"&&(!hasSasukeAirDashGrant(a.move)||input.skill||input.super))return null;
+  const s=stepDash(a,b,input,c,{seat:2,airOnly:true},{seat:2,entry:pack.first,launch:pack.launch,stop:pack.brake,idle:pack.idle,speed:8,multiplier:2.3});
+  if(!s)return null;
+  signedSasukeDash.add(s.dash);
+  return {...s.actor,sasukeDash:s.dash};
 }
