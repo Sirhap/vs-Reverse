@@ -1,3 +1,4 @@
+import {isTrainingWhite2HeavyDownHit} from "./stock-white2-assist-contact.mjs";
 import {isTrainingMinatoHeavyDownHit} from "./stock-minato-assist-contact.mjs";
 import {isStockRukiaPracticeAirUContact} from "./stock-rukia-practice-air-u.mjs";
 // Original #737 living heavy-down reaction to Gigai #499 tzatm on Xianshi's
@@ -54,6 +55,9 @@ export function applyStockNarutoHeavyDownPush(s,push){
 }
 export function beginStockNarutoMinatoHeavyDown(target,contact){
   return isTrainingMinatoHeavyDownHit(contact,target)&&!consumed.has(contact)?startHeavy(target,contact):null;
+}
+export function beginStockNarutoWhite2HeavyDown(target,contact){
+  return isTrainingWhite2HeavyDownHit(contact,target)&&!consumed.has(contact)?startHeavy(target,contact):null;
 }
 function startHeavy(target,contact){
   consumed.add(contact);
