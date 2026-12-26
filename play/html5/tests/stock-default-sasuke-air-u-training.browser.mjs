@@ -2,7 +2,7 @@ import {XIANSHI_STAGE} from "../core/xianshi-stage.mjs";
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
-const missing=process.env.BVN_SASUKE_MISSING,parts={manifest:"stock-sasuke-air-u/manifest.json",atlas:"stock-sasuke-air-u/air-u.png",fullClip:"stock-sasuke-air-u/sound-65.wav",swing:"stock-sasuke-air-u/sound-70.wav"};
+const missing=process.env.BVN_SASUKE_MISSING,parts={airDash:"stock-air-dash-fx/air.png",manifest:"stock-sasuke-air-u/manifest.json",atlas:"stock-sasuke-air-u/air-u.png",fullClip:"stock-sasuke-air-u/sound-65.wav",swing:"stock-sasuke-air-u/sound-70.wav"};
  const reverse=process.env.BVN_SASUKE_REVERSED==="1",counter=false,walking=false,chain=process.env.BVN_SASUKE_CHAIN==="1";assert(!reverse||!chain);
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
@@ -10,11 +10,11 @@ try{
  const c=await b.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:"block"}),p=await c.newPage();
  const errors=[],external=[];p.on("pageerror",e=>errors.push(e.message));
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
- let blocked=0;if(missing)await c.route("**/assets/"+parts[missing],r=>{blocked++;return r.abort();});
+ let blocked=0,armAssetFailure=missing!=="airDash";if(missing)await c.route("**/assets/"+parts[missing],r=>{if(!armAssetFailure)return r.fallback();blocked++;return r.abort();});
  await c.addInitScript(()=>{
   const m=window.sasukeObserved={sounds:[],actor:0,ink:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop)m.sounds.push(this.buffer.length);return src.apply(this,a);};
-  CanvasRenderingContext2D.prototype.drawImage=function(image,...a){if(image.width===59&&image.height===1110&&this.canvas.id==="duel")m.actor++;if(image.width===72&&image.height===828&&this.canvas.id==="duel")m.airU=(m.airU??0)+1;if(image.width===333&&image.height===17&&this.canvas.id==="duel")m.floor=(m.floor??0)+1;if(this.canvas.id==="duel"&&this.globalCompositeOperation==="hard-light")m.impact=(m.impact??0)+1;if(image.width===102&&image.height===64&&this.canvas.width===110)m.portrait=true;return orig.call(this,image,...a);};
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...a){if(this.canvas.id==="duel"&&image.width===69&&image.height===1028)m.airDust=(m.airDust??0)+1;if(this.canvas.id==="duel"&&image.width===52&&image.height===140)m.dashBody=(m.dashBody??0)+1;if(image.width===59&&image.height===1110&&this.canvas.id==="duel")m.actor++;if(image.width===72&&image.height===828&&this.canvas.id==="duel")m.airU=(m.airU??0)+1;if(image.width===333&&image.height===17&&this.canvas.id==="duel")m.floor=(m.floor??0)+1;if(this.canvas.id==="duel"&&this.globalCompositeOperation==="hard-light")m.impact=(m.impact??0)+1;if(image.width===102&&image.height===64&&this.canvas.width===110)m.portrait=true;return orig.call(this,image,...a);};
  });
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,f:window.bvnStockTrainingFightEvidence?.rows?.at(-1),pause:window.bvnStockTrainingFightEvidence?.pause,admitted:window.bvnStockTrainingFightEvidence?.combatAdmission,returned:window.bvnStockTrainingFightEvidence?.returnedToTitle,notice:document.querySelector("#asset-status")?.textContent}));
  async function wait(fn,label){for(let i=0;i<650;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(22);await sleep(4);}const w=await read();throw Error(label+" "+JSON.stringify({s:w.s?.stage,ids:w.s?.seats?.map(x=>[x.id,x.frame]),loading:w.s?.loading,events:w.s?.events?.slice(-5),notice:w.notice,t:w.t?.phase,f:w.f}));}
@@ -34,7 +34,8 @@ try{
  await tap(40,125);await wait(w=>w.s.seats[0].frame===13&&!w.s.seats[1].hidden,"P1 Kon");await tap(750,125);
  w=await wait(w=>w.s.stage==="map"&&w.s.inputReady,"map");assert.deepEqual(w.s.fighters,["ichigo","sasuke"]);assert.deepEqual(w.s.assists,["kon","garra"]);
  await mid(w.s.mapPaint.hitZones.right);w=await wait(w=>w.s.mapId==="xianshi","map city");await p.clock.runFor(900);
- await mid(w.s.mapPaint.hitZones.center);
+ // Shared #365 is also used by the common practice bootstrap. Drop it only for this load session.
+ armAssetFailure=true;await mid(w.s.mapPaint.hitZones.center);
  if(missing){
   const fail=await wait(w=>w.s?.loading?.phase==="failed","missing Sasuke asset admitted");
   assert(blocked>0);assert.equal(fail.s.loading.completed,1);
@@ -49,7 +50,19 @@ try{
  assert.deepEqual(w.s.events.filter(e=>e.type==="load-complete").map(e=>e.job.id),["ichigo","sasuke","kon","garra","xianshi",null]);
  w=await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"original training");assert.equal(w.f.p2.id,"sasuke");assert.equal(w.f.p2.frame,1);
  assert(await p.locator('#local-duel-controls [data-key="Numpad3"]').isHidden());assert.equal(await p.evaluate(()=>bvnStockTrainingFightEvidence.groundDash),undefined);
- if(process.env.BVN_SASUKE_HIGH==="1"){
+ async function exitToTitle(){
+ await p.keyboard.down("Escape");w=await wait(w=>w.pause?.open,"pause");await p.keyboard.up("Escape");
+ const titleRow=w=>w.pause.paint.rows.find(r=>r.key==="game-title");
+ await mid(titleRow(w));w=await wait(w=>w.pause?.paint?.focus==="game-title","title focus");await mid(titleRow(w));
+ const yesRow=w=>w.pause.titleConfirm.paint.rows.find(r=>r.key==="yes");
+ w=await wait(w=>w.pause?.titleConfirm?.tweenProgress===1,"title confirm");await mid(yesRow(w));
+ w=await wait(w=>w.pause?.titleConfirm?.paint?.focus==="yes","yes focus");await mid(yesRow(w));
+ const exited=await wait(w=>w.t?.generation===titleGeneration+1&&w.returned&&!w.admitted,"return title");assert(await p.locator("#local-duel-controls").isHidden());assert(await p.locator("#local-duel-controls [data-key=ArrowUp]").evaluate(e=>e.hidden));
+ await p.clock.runFor(3500);assert.equal((await read()).f.tick,exited.f.tick);
+ assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ }
+ if(process.env.BVN_SASUKE_AIR_DASH==="1"){await (await import("./stock-sasuke-air-dash-proof.mjs")).proveSasukeAirDash(p,c,read,wait);await exitToTitle();console.log(JSON.stringify({airDashExit:true}));
+ }else if(process.env.BVN_SASUKE_HIGH==="1"){
   const {proveSasukeAirHighLoop}=await import("./stock-sasuke-air-high-proof.mjs");
   await proveSasukeAirHighLoop(p,read,wait);
  }else if(process.env.BVN_SASUKE_ROOF==="1"){
@@ -106,15 +119,7 @@ try{
  await wait(w=>w.f.p2.pose==="idle","far native stand");
  const far=await p.evaluate(tick=>bvnStockTrainingFightEvidence.rows.filter(r=>r.tick>tick),tick);
  assert(far.some(r=>r.p2.frame===133)&&far.some(r=>r.p2.frame===140)&&far.some(r=>r.p2.frame===146));assert(!far.some(r=>r.contacts?.length));
- await p.keyboard.down("Escape");w=await wait(w=>w.pause?.open,"pause");await p.keyboard.up("Escape");
- const titleRow=w=>w.pause.paint.rows.find(r=>r.key==="game-title");
- await mid(titleRow(w));w=await wait(w=>w.pause?.paint?.focus==="game-title","title focus");await mid(titleRow(w));
- const yesRow=w=>w.pause.titleConfirm.paint.rows.find(r=>r.key==="yes");
- w=await wait(w=>w.pause?.titleConfirm?.tweenProgress===1,"title confirm");await mid(yesRow(w));
- w=await wait(w=>w.pause?.titleConfirm?.paint?.focus==="yes","yes focus");await mid(yesRow(w));
- const exited=await wait(w=>w.t?.generation===titleGeneration+1&&w.returned&&!w.admitted,"return title");assert(await p.locator("#local-duel-controls").isHidden());assert(await p.locator("#local-duel-controls [data-key=ArrowUp]").evaluate(e=>e.hidden));
- await p.clock.runFor(3500);assert.equal((await read()).f.tick,exited.f.tick);
- assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ await exitToTitle();
  console.log(JSON.stringify({fighter:"sasuke",source:548,frames:[...new Set(d.rows.map(r=>r.p2.frame))],contacts:d.rows.flatMap(r=>r.contacts),paint:d.obs.airU,impact:d.obs.impact,voices:d.obs.sounds,portrait:true,title:true}));
  }
  }

@@ -16,6 +16,7 @@ import {createSasukeShockMedia} from "./stock-sasuke-xz-air-j-media.mjs";
 import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
 import {createLocalRoundAudio} from "./local-round-audio.mjs";
 import {stockQualityProfile,loadStockQuality,stockShineLoss} from "./stock-effect-quality.mjs";
+import {createSasukeAirDashMedia} from "./stock-sasuke-air-dash-media.mjs";
 export function createSasukeDownJMedia(entry,heavy,{getSfxGain,slashFx}={}){
  if(!isOriginalSasukeDownJ(entry?.downJ)||!isVerifiedOriginalIchigoZhao3Hurt(entry.downJFly)||!isVerifiedOriginalGroundKoArt(entry.downJKo)||!isOriginalRukiaSteelHitAudio(entry.steelAudio))return null;
  const upJ=isOriginalSasukeUpJ(entry.upJ)?entry.upJ:null;
@@ -36,12 +37,13 @@ export function createSasukeDownJMedia(entry,heavy,{getSfxGain,slashFx}={}){
  const throw2Audio=entry.throw2?{"throw2-115":entry.throw2.soundAt(512),"throw2-118":entry.throw2.soundAt(514)}:{};
  const guardAudio=guard?{26:entry.shockGuard.audio,6:entry.guardBreak.audio}:{};
  const sound=createLocalRoundAudio({115:entry.downJ.sound(115),118:entry.downJ.sound(118),16:floor.audio[16],22:floor.audio[22],31:entry.steelAudio.audio,...throw2Audio,...throwAudio,...upAudio,...uAudio,...downAudio,...upUAudio,...guardAudio,...airAudio,...airUAudio,...(groundU?{"u-heavy":entry.groundUImpact.audio[9]}:{}),...(upJ?{"up-hit":slashFx.audio.hit}:{})},[115,118,16,22,31,...Object.keys(throw2Audio),...Object.keys(throwAudio),...Object.keys(upAudio),...Object.keys(uAudio),...Object.keys(downAudio),...Object.keys(upUAudio),...(guard?[26,6]:[]),...Object.keys(airAudio),...Object.keys(airUAudio),...(groundU?["u-heavy"]:[]),...(upJ?["up-hit"]:[])],{getSfxGain});
+ const airDash=entry.airDashFx?createSasukeAirDashMedia(entry,getSfxGain):null;
  const quality=stockQualityProfile(loadStockQuality()),play=id=>{sound.play(id);track.cue(id);};
  let shade=[],active=false,retained=false,counter=0,serial=0,cyan=0,guardShine=0;
  const isShadow=a=>a?.active==="sasuke-throw2"&&a.sasukeThrow?.shadow===true||a?.active==="sasuke-down-j"&&a.sasukeDownJ?.shadow===true||a?.active==="sasuke-up-u"&&a.sasukeUpU?.shadow===true||a?.active==="sasuke-air-u"&&a.sasukeAirU?.shadow===true;
  return Object.freeze({
-  unlock(){sound.unlock();shock.unlock();},
-  advance(animation,previous){
+  unlock(){airDash?.unlock();sound.unlock();shock.unlock();},
+  advance(animation,previous){airDash?.advance(animation,previous);
    if(!animation)return;
    if(active&&counter++>1){counter=0;if(isShadow(previous))shade.push({id:++serial,action:previous.active,frame:previous.frame,x:previous.renderX??previous.x,y:previous.renderY??previous.y,facing:previous.facing,alpha:.8});}
    for(let i=0;i<shade.length;i++){shade[i].alpha-=.1;if(shade[i].alpha<=0)shade.splice(i,1);}
@@ -49,7 +51,7 @@ export function createSasukeDownJMedia(entry,heavy,{getSfxGain,slashFx}={}){
   },
   step(animation,receipt,battle,previous){
    track.advance(animation);shock.step(animation,receipt.contacts,battle);cyan=Math.max(0,cyan-stockShineLoss(quality,animation));guardShine=Math.max(0,guardShine-stockShineLoss(quality,animation));
-   const old=previous.p2,a=battle.p2;
+   const old=previous.p2,a=battle.p2;if(receipt.worldRan)airDash?.consume(a.sasukeDash);
    if(!isShadow(old)&&isShadow(a)){if(!retained)counter=0;active=retained=true;}
    if(isShadow(old)&&!isShadow(a))active=false;
    if(receipt.worldRan&&a.active==="sasuke-throw2"&&a.sasukeThrow.soundId)play("throw2-"+a.sasukeThrow.soundId);
@@ -88,7 +90,7 @@ export function createSasukeDownJMedia(entry,heavy,{getSfxGain,slashFx}={}){
     track.mark({source:507,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});track.flash();play(31);
    }
   },
-  drawShadows(ctx){for(const a of [...shade].reverse()){ctx.save();try{ctx.globalAlpha*=a.alpha;(a.action==="sasuke-throw2"?entry.throw2:a.action==="sasuke-air-u"?airU:a.action==="sasuke-up-u"?upU:entry.downJ).draw(ctx,a.frame,a.x,a.y,a.facing,{shadow:true});}finally{ctx.restore();}}},
+  drawShadows(ctx){airDash?.drawShadows(ctx);for(const a of [...shade].reverse()){ctx.save();try{ctx.globalAlpha*=a.alpha;(a.action==="sasuke-throw2"?entry.throw2:a.action==="sasuke-air-u"?airU:a.action==="sasuke-up-u"?upU:entry.downJ).draw(ctx,a.frame,a.x,a.y,a.facing,{shadow:true});}finally{ctx.restore();}}},
   drawActor(ctx,a){if(a.slot!=="p2")return false;if(a.active==="sasuke-ground-u")return groundU?.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing)??false;if(a.active==="sasuke-down-u")return downU?.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing)??false;if(a.active==="sasuke-up-u")return upU?.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing)??false;if(a.active==="sasuke-up-j")return upJ?.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing)??false;return a.active==="sasuke-down-j"&&entry.downJ.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing,{glow:a.steelBody});},
   drawReaction(ctx,a){
    if(a.slot!=="p1")return false;
@@ -103,10 +105,10 @@ export function createSasukeDownJMedia(entry,heavy,{getSfxGain,slashFx}={}){
    const c=frame.cell;ctx.save();try{ctx.translate(a.renderX??a.x,a.renderY??a.y);ctx.scale(a.facing,1);ctx.drawImage(shock.tintedImage(a,frame.image),c.sx,c.sy,c.sw??c.width,c.sh??c.height,c.x,c.y,c.width??c.sw,c.height??c.sh);}finally{ctx.restore();}
    return true;
   },
-  tintedImage:shock.tintedImage,draw(ctx){track.draw(ctx);shock.draw(ctx);},
+  tintedImage:shock.tintedImage,draw(ctx){airDash?.draw(ctx);track.draw(ctx);shock.draw(ctx);},
   shine(ctx){track.shine(ctx,0);shock.shine(ctx);if(guardShine){ctx.save();try{ctx.globalCompositeOperation="lighter";ctx.globalAlpha=guardShine/100;ctx.fillStyle="#8288d2";ctx.fillRect(0,0,800,600);}finally{ctx.restore();}}if(cyan){ctx.save();try{ctx.globalCompositeOperation="lighter";ctx.globalAlpha=cyan/100;ctx.fillStyle="#09e3e3";ctx.fillRect(0,0,800,600);}finally{ctx.restore();}}},
   shiftX:track.shiftX,shiftY:()=>track.shiftY()+shock.shiftY(),
-  witness:()=>({...track.witness(),shock:shock.witness(),cyan:cyan/100,guardShine:guardShine/100,shadow:shade.map(v=>({...v})),shadowActive:active}),
-  dispose(){sound.destroy();shock.dispose();shade=[];}
+  witness:()=>({...track.witness(),shock:shock.witness(),airDash:airDash?.witness(),cyan:cyan/100,guardShine:guardShine/100,shadow:shade.map(v=>({...v})),shadowActive:active}),
+  dispose(){airDash?.dispose();sound.destroy();shock.dispose();shade=[];}
  });
 }
