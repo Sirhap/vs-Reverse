@@ -52,6 +52,9 @@ try{
  if(process.env.BVN_SASUKE_HIGH==="1"){
   const {proveSasukeAirHighLoop}=await import("./stock-sasuke-air-high-proof.mjs");
   await proveSasukeAirHighLoop(p,read,wait);
+ }else if(process.env.BVN_SASUKE_ROOF==="1"){
+  const {proveSasukeRoof}=await import("./stock-sasuke-roof-proof.mjs");
+  await proveSasukeRoof(p,read,wait);
  }else{
  const cdp=await c.newCDPSession(p),touchDown=async(key)=>{
   const r=await p.locator('#local-duel-controls [data-key="'+key+'"]').boundingBox();assert(r);
