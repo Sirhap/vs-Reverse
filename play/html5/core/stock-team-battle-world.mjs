@@ -15,7 +15,7 @@ import {createLocalStockKonRuntime} from "./local-stock-kon-runtime.mjs";
 import {createStockTeamPlayerCandidate} from "./stock-team-player-candidate.mjs";
 import {createStockTeamCandidateCpu,supportsStockTeamCandidateCpu,createStockTeamBasePairCpu,createStockTeamRukiaCpu} from "./stock-team-candidate-neutral.mjs";
 import {createStockTeamBasePairContacts,isStockTeamExtraBasePair} from "./stock-team-ichigo-mirror.mjs";
-import {isTrainingCandidateEntry,createTrainingCandidateHooks} from "./stock-training-candidate-lane.mjs";
+import {isTrainingCandidateEntry,supportsTeamPlayerCandidateEntry,createTrainingCandidateHooks} from "./stock-training-candidate-lane.mjs";
 const f=Object.freeze,owned=new WeakMap(),outcomeOwners=new WeakMap(),swapOwners=new WeakMap(),exitOwners=new WeakMap();
 const caps=f({p1:f(["walk","jump","ground-j1","ground-j2"]),p2:f(["walk","jump","ground-j1","guard"])});
 const pairHooks=makeLocalStockStep({narutoJ,capabilities:caps}),mirrorSteps=makeLocalStockStep({narutoJ,capabilities:{p1:["walk","jump","ground-j1"],p2:["walk","jump","ground-j1"]}});
@@ -29,7 +29,7 @@ export function supportsStockTeamFirstFight(resources){
  if(ownsStockTeamRukia(a))return b.id==="naruto";
  if(a.id==="naruto")return isStockTeamExtraBasePair(a.id,b.id);
  if(a.id==="ichigo")return ["naruto","ichigo"].includes(b.id)||ownsStockTeamRukia(b)||supportsStockTeamCandidateCpu(kind(b));
- return isTrainingCandidateEntry(kind(a))&&(["chad","renji","sasuke"].includes(a.id)&&b.id==="naruto"||
+ return isTrainingCandidateEntry(kind(a))&&(supportsTeamPlayerCandidateEntry(kind(a))&&b.id==="naruto"||
    a.id==="chad"&&b.id==="sasuke"&&supportsStockTeamCandidateCpu(kind(b)));
 }
 export const ownsStockTeamCombatOutcome=(receipt,battle)=>outcomeOwners.get(receipt)===battle;

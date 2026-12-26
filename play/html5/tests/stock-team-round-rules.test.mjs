@@ -86,10 +86,15 @@ test("direct first-pair support still requires the actual ordered team-media rec
  assert.equal(supportsStockTeamFirstFight({mode:12,receipt:{completed:10},map:{scene:"xianshi"},teams:[[member("chad")],[member("sasuke")]],assists:[{id:"kon"},{id:"garra"}]}),false);
 });
 
-test("P1 Sasuke admission and reverse body push reject unowned candidate media",async()=>{
+test("Player candidate admission and body push reject copied original symbols and unsigned seat ownership",async()=>{
  const {createStockTeamPlayerCandidate}=await import("../core/stock-team-player-candidate.mjs");
  const {resolveStockTeamPlayerCandidateBodyPush}=await import("../core/stock-body-push.mjs");
- const entry={id:"sasuke"},member={id:"sasuke",seat:1,cacheKey:"p1_sasuke",pack:{candidate:entry}},opponent={id:"naruto",seat:2,cacheKey:"p2_naruto",pack:{}};
- assert.equal(createStockTeamPlayerCandidate({resources:{mode:12,receipt:{completed:10},teams:[[member],[opponent]]},member,opponent,p1Identity:Symbol(),p2Identity:Symbol()}),null);
- assert.equal(resolveStockTeamPlayerCandidateBodyPush({fighterId:"sasuke",actorSymbol:548,heavy:3},{fighterId:"naruto",actorSymbol:737,heavy:3},{renderHit:true,gameSpeedPlus:.5},entry),null);
+ const {supportsTeamPlayerCandidateEntry}=await import("../core/stock-training-candidate-lane.mjs");
+ for(const [id,symbol] of [["sasuke",548],["lee",472],["neji",539],["kakashi",642]]){
+  const entry={id},member={id,seat:1,cacheKey:"p1_"+id,pack:{[id==="sasuke"?"candidate":"stageTwo"]:entry}},opponent={id:"naruto",seat:2,cacheKey:"p2_naruto",pack:{}};
+  assert.equal(supportsTeamPlayerCandidateEntry(entry),false);
+  assert.equal(createStockTeamPlayerCandidate({resources:{mode:12,receipt:{completed:10},teams:[[member],[opponent]]},member,opponent,p1Identity:Symbol(),p2Identity:Symbol()}),null);
+  const fake={x:110,y:570,vecX:0,heavy:3,speedPlus:.5,isCross:false,isTouchSide:false,destroyed:false,body:{x:101,y:511,width:23,height:56}};
+  assert.equal(resolveStockTeamPlayerCandidateBodyPush({...fake,fighterId:id,actorSymbol:symbol},{...fake,x:118,fighterId:"naruto",actorSymbol:737},{renderHit:true,gameSpeedPlus:.5},entry),null);
+ }
 });

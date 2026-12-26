@@ -313,9 +313,10 @@ export function claimStockTeamCandidateContact(hit,resources,entry,attacker,vict
  if(!actual||actual.resources!==resources||actual.entry!==entry||actual.attacker!==attacker||actual.victim!==victim)return false;
  teamGroundContacts.delete(hit);return true;
 }
+export const supportsTeamPlayerCandidateEntry=entry=>isTrainingCandidateEntry(entry)&&["chad","renji","sasuke","lee","neji","kakashi"].includes(entry.id);
 export function createTrainingCandidateHooks(entry,{teamResources=null,teamMember=null,teamPlayer=false}={}){
  if(!isTrainingCandidateEntry(entry))return null;
- const playerRole=teamPlayer&&["chad","renji","sasuke"].includes(entry.id)&&ownsStockTeamReadyReceipt(teamResources,teamResources?.receipt)&&
+ const playerRole=teamPlayer&&supportsTeamPlayerCandidateEntry(entry)&&ownsStockTeamReadyReceipt(teamResources,teamResources?.receipt)&&
   teamResources.teams[0].includes(teamMember)&&teamMember.id===entry.id&&(teamMember.pack.stageTwo??teamMember.pack.candidate)===entry;
  if(teamPlayer&&!playerRole)return null;
  const playerMove=playerRole?makeLocalStockStep({capabilities:{p1:["walk","jump"],p2:[]}}):null;
@@ -814,6 +815,6 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   const pair={p1,p2,contacts:F(contacts),freeze:contacts.some(c=>c.kind==="break"&&c.hitType===9)?30:contacts.some(c=>c.kind==="steel"||entry.throw1&&["sh1","sh2"].includes(c.id)&&c.hitType===11||id==="renji"&&c.hitType===5||[6,7,9].includes(c.hitType)||id==="sasuke"&&["zh12","zh3","zh31"].includes(c.id)&&c.hitType===3)?24:contacts.length?3:0};
   return id==="uryuu"?advanceArrowPair(pair,world,b):pair;
  }
- if(playerRole)return F({stepActor,body:a=>a?.id===id&&a.slot==="p1"&&a.teamActorKey===teamMember.cacheKey?body(a):null});
+ if(playerRole)return F({stepActor,symbol,hurtFrame,activeHit:readHitVO?s=>readHitVO(entry.firstJ,s):null,body:a=>a?.id===id&&a.slot==="p1"&&a.teamActorKey===teamMember.cacheKey?body(a):null});
  return F({stepActor,pushBodies,resolveContacts,trackQi:true,...(teamOrdinaryBoundary?{lethalBoundary:()=>lethalBoundary}:{}),...(teamKo?{body:a=>a?.id===id&&a.slot==="p2"&&a.teamActorKey===teamMember.cacheKey?body(a):null}:{})});
 }
