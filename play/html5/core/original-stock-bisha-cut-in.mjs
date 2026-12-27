@@ -1,3 +1,4 @@
+import {isOriginalNarutoFourTailWankai} from "./original-naruto-four-tail-wankai.mjs";
 import {isOriginalNarutoWankai} from "./original-naruto-wankai.mjs";
 import {isOriginalNarutoUpBisha} from "./original-naruto-up-bisha.mjs";
 import {isOriginalStockIchigoHalfTransform} from "./original-stock-ichigo-half-transform.mjs";
@@ -14,7 +15,7 @@ import {isOriginalRenjiBishaFace} from "./original-stock-renji-bisha-faces.mjs";
 import {isOriginalIchigoGroundBisha} from "./original-stock-ichigo-ground-bisha.mjs";
 import {isOriginalIchigoSuperBisha} from "./original-stock-ichigo-super-bisha.mjs";
 
-const validFace=media=>isOriginalSasukeBishaFace1(media)||isOriginalRenjiBishaFace(media)||isOriginalNarutoWankai(media)||isOriginalSasukeGroundBisha(media)||isOriginalNarutoUpBisha(media)||isOriginalNarutoGroundBisha(media)||isOriginalStockRukiaGroundBisha(media)||isOriginalStockRukiaSuperBisha(media)||isOriginalIchigoGroundBisha(media)||isOriginalIchigoSuperBisha(media)||isOriginalStockIchigoBankaiTransform(media)||isOriginalStockIchigoHalfTransform(media);
+const validFace=media=>isOriginalNarutoFourTailWankai(media)||isOriginalSasukeBishaFace1(media)||isOriginalRenjiBishaFace(media)||isOriginalNarutoWankai(media)||isOriginalSasukeGroundBisha(media)||isOriginalNarutoUpBisha(media)||isOriginalNarutoGroundBisha(media)||isOriginalStockRukiaGroundBisha(media)||isOriginalStockRukiaSuperBisha(media)||isOriginalIchigoGroundBisha(media)||isOriginalIchigoSuperBisha(media)||isOriginalStockIchigoBankaiTransform(media)||isOriginalStockIchigoHalfTransform(media);
 const dir=new URL("../assets/stock-bisha-cut-in/",import.meta.url);
 const manifestPin="88175024c36a35c8346f2743e07202a090cade2b4a092253e5f0029c8bef1ace";
 const assets=new WeakMap(),states=new WeakSet(),freeze=Object.freeze;

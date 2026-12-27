@@ -1,3 +1,4 @@
+import {ownsNarutoFourTail} from "./stock-arcade-naruto-four-tail-clock.mjs";
 import {isIchigoDownTransform} from "./stock-ichigo-down-transform.mjs";
 import {isIchigoNeutralBankai} from "./stock-ichigo-neutral-bankai.mjs";
 // Canonical first-form BVN 3.3 local pair. GameMainLogicCtrler.as:95–129
@@ -88,9 +89,9 @@ export function resolveStockTeamDualCandidateBodyPush(a,b,options,p1,p2){
   return push(a,b,options,a,b);
 }
 export function resolveStockBleachFirstBodyPush(a,b,options,entry){
-  if(a?.fighterId==="naruto"&&a.actorSymbol===1302&&a.heavy===4&&a.formHandoff?.phase==="idle"&&ownsNarutoWankai(a.formHandoff,a.wankaiPack)){
+  if(a?.fighterId==="naruto"&&(a.actorSymbol===1302&&a.heavy===4&&a.formHandoff?.phase==="idle"&&ownsNarutoWankai(a.formHandoff,a.wankaiPack)||a.actorSymbol===1858&&a.heavy===5&&a.fourHandoff?.phase==="idle"&&ownsNarutoFourTail(a.fourHandoff,a.fourPack))){
     if(!isOriginalArcadeSecondFighter(entry,b?.fighterId)||b.actorSymbol!==({uryuu:387,chad:541,ichigo_zero:270})[entry.id]||b.heavy!==({uryuu:2,chad:5,ichigo_zero:3})[entry.id])return null;
-    const form={...a,fighterId:"naruto_yw"};return push(form,b,options,form,b);
+    const form={...a,fighterId:a.actorSymbol===1858?"naruto_sw":"naruto_yw"};return push(form,b,options,form,b);
   }
   if(!isOriginalArcadeSecondFighter(entry,b?.fighterId)||a?.fighterId!=="naruto"||a.actorSymbol!==737||a.heavy!==3||b.actorSymbol!==({uryuu:387,chad:541,ichigo_zero:270})[entry.id]||b.heavy!==({uryuu:2,chad:5,ichigo_zero:3})[entry.id])return null;
   return push(a,b,options,b);
