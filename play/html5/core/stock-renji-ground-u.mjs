@@ -37,3 +37,5 @@ export function stepRenjiGroundU(pack,s,{worldRan=true,animation=false,constrain
 export function readRenjiGroundUHitVO(pack,s){
  return isOriginalRenjiGroundU(pack)&&live.has(s)&&pack.attackArea(s.frame,s.x,s.y,s.facing)?cases[s.direction].hit:null;
 }
+// F401 grants ordinary I, removed at F411 endAct.
+export const hasRenjiGroundUBishaGrant=s=>live.has(s)&&s.direction==="up"&&s.frame>=401&&s.frame<411&&s.bishaGrant===true;

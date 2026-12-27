@@ -6,6 +6,7 @@ const pins=Object.freeze({dash:"ad9f6dda28ec37f76866db149e7c90daaf42682016de1578
  "down-u":"9c793b5a4ee3f1791faea325119f6154470791e5f4278a0425f8ad388f0263c2",
  "ground-u":"0a037d792d171ab7c02fc4d43da49c92e43dc9950db76e6f2047c7287c9f62ef",
  "direction-j":"831a3213271ddc87a1d7c423fa861e9e253a6bf2cbe71d81e5f3847de888bf9f",
+ "ground-bisha":"dd001aef355731086135f3fd2f3e695ab20c7bf9a3bbc68e14980aa4f2afd4c8",
  j23:"3c5d03813c125d4437bcf0a21a49a1424ab61a0d2b194ea1409b2e8edd2dabaa",
  reactions:"e90a927ee4249156a2dd54d5f2f21b7590772cdfef00d1011f89e122c6045f16"});
 const own=new WeakMap();
@@ -17,6 +18,7 @@ export const loadOriginalRenjiDirectionJ=o=>load("direction-j",o),isOriginalRenj
 export const loadOriginalRenjiGroundU=o=>load("ground-u",o),isOriginalRenjiGroundU=p=>own.get(p)==="ground-u";
 export const loadOriginalRenjiDownU=o=>load("down-u",o),isOriginalRenjiDownU=p=>own.get(p)==="down-u";
 export const loadOriginalRenjiAir=o=>load("air",o),isOriginalRenjiAir=p=>own.get(p)==="air";
+export const loadOriginalRenjiGroundBisha=o=>load("ground-bisha",o),isOriginalRenjiGroundBisha=p=>own.get(p)==="ground-bisha";
 const identity=[65536,0,0,65536,0,0];
 const transform=(ctx,[a,b,c,d,tx,ty])=>ctx.transform(a/65536,b/65536,c/65536,d/65536,tx/20,ty/20);
 const point=([a,b,c,d,tx,ty],x,y)=>[(a*x+c*y)/65536+tx/20,(b*x+d*y)/65536+ty/20];
@@ -31,7 +33,7 @@ async function load(group,{signal,firstJ,j23,groundU}={}){
    if(await winnerDigest(raw)!==pin)throw Error("Renji source pin"); return raw;
  };
  try{
-  const m=JSON.parse(new TextDecoder().decode(await bytes("manifest.json","application/json",20000,pins[group])));
+  const m=JSON.parse(new TextDecoder().decode(await bytes("manifest.json","application/json",group==="ground-bisha"?33680:20000,pins[group])));
   if(m.schema!=="renji-"+group+"/v1"||m.actor!==696||m.source!=="910797ef738ab44ddd515015183ff3ecfc76d03f638520a7ec4944958ec5b1fd"||m.outer.join()!=="65536,0,0,65582,-10,-469")throw Error("Renji identity");
   if(group==="dash"&&m.shadow?.offset.join()!=="0,0,255")throw Error("Renji original shadow offset");
   for(const [key,info] of Object.entries({actor:m.atlas,...m.faces,...(group==="dash"?{shadow:m.shadow}:{})})){

@@ -1,3 +1,4 @@
+import {stepRenjiCasterOnly} from "./stock-renji-bisha-media.mjs";
 import {isOriginalIchigoAirUCombat} from "./stock-ichigo-air-u-media.mjs";
 import {stepIchigoAirProjectiles} from "./local-ichigo-air-u.mjs";
 import {isOriginalIchigoAirJ} from "./original-stock-ichigo-air-j.mjs";
@@ -281,7 +282,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   const hudBefore=stats(before);
   const manuallyPaused=paused===true;
   const sampled=inputs.slice(0,2).map(sample=>{
-    const fields=["left","right","up","down","jump","attack","assist","dash","skill"];
+    const fields=["left","right","up","down","jump","attack","assist","dash","skill",...(trainingCandidate(owner.resources)?.renjiBisha?["super"]:[])];
     return freeze(Object.fromEntries(fields.map(key=>[key,sample?.[key]===true])));
   });
   // The existing duel clock is mutable and private. Each state can spend it
@@ -510,6 +511,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   }:hitstopScoped?{...activeHooks,continueResidualHitstop:continuing,
     onHitstopRestart(){restarted=true;}}:activeHooks;
   let next=manuallyPaused?{...before,outerTick:before.outerTick+1,animation:false,contacts:none}:
+    before.p2.active==="renji-ground-bisha"&&before.p2.renjiBisha.casterOnly?stepRenjiCasterOnly(trainingCandidate(owner.resources).renjiBisha,before,{animation:effect.effectAnimation}):
     // Both original seats share the same verified common effects pack.
     stepLocalDuel(before,sampled,{...world,narutoAirJump:prior.narutoAirJump,ichigoAirJump:prior.narutoAirJump&&!trainingCandidate(owner.resources),ichigoThrow:hasTrainingIchigoThrow(owner.resources)&&prior.kon?.buff?.finished!==false,ichigoThrow2:hasTrainingIchigoThrow2(owner.resources)&&prior.kon?.buff?.finished!==false,ichigoThirdJ:isOriginalIchigoThirdJ(owner.ichigoJ3)&&prior.kon?.buff?.finished!==false,ichigoDownJ:isOriginalIchigoDownJCombat(owner.ichigoDownJ)&&prior.kon?.buff?.finished!==false,ichigoUpJ:isOriginalIchigoUpJCombat(owner.ichigoUpJ)&&prior.kon?.buff?.finished!==false,ichigoDownU:isOriginalIchigoDownUCombat(owner.ichigoDownU)&&prior.kon?.buff?.finished!==false,ichigoUpU:isOriginalIchigoUpUCombat(owner.ichigoUpU)&&prior.kon?.buff?.finished!==false,ichigoAirJ:isOriginalIchigoAirJ(owner.ichigoAirJ)&&prior.kon?.buff?.finished!==false,stepUpProjectiles:owner.ichigoUpU?stepIchigoUpProjectiles:undefined,ichigoAirU:isOriginalIchigoAirUCombat(owner.ichigoAirU)&&prior.kon?.buff?.finished!==false,stepAirProjectiles:owner.ichigoAirU?stepIchigoAirProjectiles:undefined});
   if((allowGroundDashCross||airDashOnly)&&dashWall&&next[dashSlot].active==="hurt"&&

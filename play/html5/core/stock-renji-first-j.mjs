@@ -67,3 +67,5 @@ export function hasRenjiGroundUGrant(s,direction){
 export function hasRenjiDownUGrant(s){
  return live.has(s)&&s.actionState===10&&s.actionLabel==="砍3"&&s.frame>=185&&s.frame<193;
 }
+// F185 gives ordinary I; F193 removes the grant. J2 grants super I only.
+export const hasRenjiGroundBishaGrant=s=>live.has(s)&&s.actionLabel==="砍3"&&s.actionState===10&&s.frame>=185&&s.frame<193;

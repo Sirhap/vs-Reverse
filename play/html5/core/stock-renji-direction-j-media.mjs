@@ -56,10 +56,10 @@ export function createRenjiDirectionJMedia(entry,slash,{getSfxGain}={}){
      if(h.hpAfter>0&&!sounds.isPlaying(2)&&!sounds.isPlaying(3)&&Math.random()<=.5)play(entry.renjiUHurtVoice.order[Math.floor(Math.random()*2)]);
     }else if(h.attacker==="p2"&&h.id==="kj1"&&h.hitType===5){
      track.mark({source:679,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});play(6);addFlash(16777215,20);track.startShake(6,400);
-    }else if(u&&h.attacker==="p2"&&(h.id==="zh1"||h.id==="tz"||h.id==="sh22"||h.detachedSymbol===283&&h.id==="zh2")&&h.hitType===6){
+    }else if(u&&h.attacker==="p2"&&(h.id==="zh1"||h.id==="tz"||h.id==="sh22"||h.id==="bs2"||h.detachedSymbol===283&&h.id==="zh2")&&h.hitType===6){
      track.mark({source:507,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});
      play(29);addFlash(16777215,20);track.startShake(6,400);
-     if(h.id!=="tz"&&h.id!=="sh22"&&h.hpAfter>0&&!sounds.isPlaying(2)&&!sounds.isPlaying(3)&&Math.random()<=.5)play(entry.renjiUHurtVoice.order[Math.floor(Math.random()*2)]);
+     if(h.id!=="tz"&&h.id!=="sh22"&&h.id!=="bs2"&&h.hpAfter>0&&!sounds.isPlaying(2)&&!sounds.isPlaying(3)&&Math.random()<=.5)play(entry.renjiUHurtVoice.order[Math.floor(Math.random()*2)]);
     }else if(h.target==="p2"&&h.kind==="steel"){
      track.mark({source:519,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});play(31);addFlash(16777215,20);
     }
