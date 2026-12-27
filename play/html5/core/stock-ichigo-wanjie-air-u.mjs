@@ -20,3 +20,10 @@ export function stepIchigoWanjieAirU(p,s,{worldRan=true,animation=false,x=s?.x,y
   cues:advanced&&f===111?F([716]):advanced&&f===123?F([721]):advanced&&f===127?F([728,319]):none});
 }
 export const readIchigoWanjieAirUHitVO=(p,s)=>isIchigoWanjieAirU(s,p)&&s.pose==="impact"&&s.frame>=127&&s.frame<=129?vo:null;
+
+const receipts=new WeakMap();
+export const isBankaiAirUHit=(h,v)=>receipts.get(h)===v&&receipts.has(h);
+export function makeBankaiAirUHit(pack,a,b,h){
+ if(!isIchigoWanjieAirU(a.bankaiAirU,pack)||readIchigoWanjieAirUHitVO(pack,a.bankaiAirU)!==h.hitVO||h.id!=="tz")return null;
+ receipts.set(h,b);return h;
+}

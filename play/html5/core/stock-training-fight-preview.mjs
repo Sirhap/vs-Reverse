@@ -272,7 +272,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const dashReceipts=new WeakSet();
     const sharedGroundJump=useNarutoJumpPack??((candidate?.id==="sasuke"&&candidate.airU||["sasuke_zy","kakashi_sw","soifon","ulquiorra","mayuri","orochimaru","pain","madara","uryuu","chad","ichigo_zero","aizen","didala","grimmjow","ikkaku","toushirou","toushirou_wanjie","yin","orihime","naruto_yw","obito","renji","byakuya","byakuya_wanjie","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kenshin","kenpachi"].includes(candidate?.id))?narutoJumpPack:null);
     const jumpAudio=sharedGroundJump?createLocalRoundAudio(sharedGroundJump.audio,[7,17],{getSfxGain}):null;
-    const jumpFx=jumpAudio?createStockGroundJumpFx(sharedGroundJump,jumpAudio,{seat:candidate?2:null}):null;
+    const jumpFx=jumpAudio?createStockGroundJumpFx(sharedGroundJump,jumpAudio,{seat:candidate?2:null,bankaiAirU:bisha?.bankai?.airU}):null;
     if(jumpAudio)for(const [target,type] of targets)
       target.addEventListener(type,event=>{if(event.isTrusted)jumpAudio.unlock();},{signal:lifecycle.signal});
     const dashAudio=groundDash?createLocalRoundAudio(groundDash.effects.audio,[18],{getSfxGain}):null;
@@ -311,7 +311,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
         paintStagePlanes(ctx,{camera:state.battle.camera,layers,mapVisible:!mapHidden,mapBottom:resources.map.stage.bottom,actorAreas:opticalAreas([state.battle.p1,state.battle.p2]),drawActors(world){
         if(dashShadowPainter&&dashShadow)dashShadowPainter.draw(world,dashShadow.read());
         if(dashShadowPainter&&ichigoDashShadow)dashShadowPainter.draw(world,ichigoDashShadow.read());
-        renjiAirDash?.drawShadows(world);chadDownJ?.draw(world);kenshinWalkShadow?.draw(world);downU?.drawShadow(world);sasukeDownJ?.drawShadows(world);
+        renjiAirDash?.drawShadows(world);chadDownJ?.draw(world);kenshinWalkShadow?.draw(world);downU?.drawShadow(world);bisha?.drawShadows(world);sasukeDownJ?.drawShadows(world);
         for(const actor of [state.battle.p1,state.battle.p2]){
           if(bisha?.drawActor(world,actor)||airU?.drawActor(world,actor))continue;
           if(airJ&&actor.active==="ichigo-air-j"&&ichigoAirJ.draw(world,actor))continue;
@@ -497,7 +497,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
         // GameMainLogicCtrler checks either member of the opposing pair.
         if(next.receipt.worldRan&&[131,148].includes(state.battle.p1.swingFrame))a1.play("swing");
         if(!candidate&&next.receipt.worldRan&&state.battle.p2.swingFrame===132)a2.play("swing");
-        fx1.advance({animation,contact:next.receipt.contacts.find(c=>!(bisha&&["bs","bs1","sbs","cbs"].includes(c.id))&&!(airU&&c.id==="tz"&&c.attacker==="p1")&&!(upU&&c.id==="zh3"&&c.attacker==="p1")&&!(downU&&c.id==="zh2"&&c.attacker==="p1")&&!(upJ&&["kj21","kj2"].includes(c.id)&&c.attacker==="p1")&&!(downJ&&c.id==="kj1"&&c.attacker==="p1")&&!(thirdJ&&c.id==="k3"&&c.attacker==="p1"&&c.hitType===6)&&((c.attacker==="p1"&&!((renjiDirection||chadDownJ)&&["break","block"].includes(c.kind))&&!((sasukeDownJ||renjiDirection||chadDownJ)&&c.kind==="steel"))||c.attacker==="tenten"||c.attacker==="suigetsu"))});
+        fx1.advance({animation,contact:next.receipt.contacts.find(c=>!(bisha&&["bs","bs1","sbs","cbs"].includes(c.id))&&!(bisha&&["tz","zh2","zh1","zh3"].includes(c.id)&&c.hitType===6)&&!(airU&&c.id==="tz"&&c.attacker==="p1")&&!(upU&&c.id==="zh3"&&c.attacker==="p1")&&!(downU&&c.id==="zh2"&&c.attacker==="p1")&&!(upJ&&["kj21","kj2"].includes(c.id)&&c.attacker==="p1")&&!(downJ&&c.id==="kj1"&&c.attacker==="p1")&&!(thirdJ&&c.id==="k3"&&c.attacker==="p1"&&c.hitType===6)&&((c.attacker==="p1"&&!((renjiDirection||chadDownJ)&&["break","block"].includes(c.kind))&&!((sasukeDownJ||renjiDirection||chadDownJ)&&c.kind==="steel"))||c.attacker==="tenten"||c.attacker==="suigetsu"))});
         if(airJ&&next.receipt.worldRan&&state.battle.p1.airJCue===73)airJ.play(73);
         thirdJ?.step(animation,next.receipt,state.battle);downJ?.step(animation,next.receipt,state.battle);upJ?.step(animation,next.receipt,state.battle);downU?.step(animation,next.receipt,state.battle,priorBattle);upU?.step(animation,next.receipt,state.battle);airU?.step(animation,next.receipt,state.battle);
         fx2.advance({animation,contact:next.receipt.contacts.find(c=>c.attacker==="p2"&&!(chadDownJ&&["block","break"].includes(c.kind))&&!(downJ&&c.kind==="steel")&&(!sasukeHeavy||c.hitType!==6&&!(candidate?.throw1&&(c.id==="sh1"||c.id==="sh2")))&&(!sasukeDownJ||c.hitType!==9&&c.kind!=="steel"&&!["kj21","tz"].includes(c.id)&&!["zh12","zh3","zh31"].includes(c.id))&&(!xzJ5||c.hitType!==7)&&(!xzAirJ||c.hitType!==9)&&(!renjiBisha||!["bs2","sbs","cbs2"].includes(c.id)))});

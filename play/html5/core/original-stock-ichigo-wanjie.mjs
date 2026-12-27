@@ -3,6 +3,9 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({motion:"7e8c8d2410e2a4b692fa0d6292a764f7ebf400c4c8b5cfc1c1b804137ac108c0",
  dash:"89b68975f6776efc492e1cd872b2da885720f91618c7258bb2b7fe4f9e9f5a60",
+ "ground-u":"fd802b951fcfa203e548259edaabfed9c91056d1f429125293cb9066fe1e27b7",
+ "up-u":"2a6487d5c67cdfd4921c65433004d9b50d58e38f03d43e74683a8bcc9bfcf97c",
+ "down-u":"2f514c4ae0fe9bc166042ffab066ef4eb3d88c0b883139484a9c7d9c5e0520c5",
  "air-u":"50ce0c9b240fcef002626921a9a19449f0b34f5c122a7658e7e8c516c14d7887",
  "air-j":"36dff06ca58b9fd0187f1f1f4a17f2eab1d4968bb48bc63ba8bbe73a8b215567",
  "up-j":"178738c43e69fd6951eef08dfd9b6a4e1eb325efceae7671fa01f9a18d888a9a",
@@ -35,7 +38,7 @@ async function load(group,{signal}={}){
    const im=await createImageBitmap(new Blob([await bytes(p.path,"image/png",65536,p.sha256)],{type:"image/png"}));images.set(key,im);
    if(im.width!==p.width||im.height!==p.height)throw Error("Bankai dimensions");
   }
-  if(group==="dash"||group==="air-u"){
+  if(group==="dash"||group==="air-u"||group==="down-u"||group==="up-u"||group==="ground-u"){
    // ShadowEffectView applies RGB offsets (-200,-200,-200) to the
    // original actor's bitmap; its transparency and source cels remain intact.
    const actor=images.get("actor"),canvas=new OffscreenCanvas(actor.width,actor.height),c=canvas.getContext("2d",{willReadFrequently:true});
@@ -74,7 +77,7 @@ async function load(group,{signal}={}){
     const chance=random(),choices=m.voiceRoles[role];if(!Number.isFinite(chance)||chance<0||chance>=1||chance>rate)return null;
     const pick=choices.length===1?0:random();return Number.isFinite(pick)&&pick>=0&&pick<1?sounds.get(choices[Math.floor(pick*choices.length)])??null:null;
    },
-   bodyArea:(f,x,y,d)=>box(1,f,x,y,d),attackArea:(f,x,y,d)=>box(2,f,x,y,d),
+   bodyArea:(f,x,y,d)=>box(1,f,x,y,d),attackArea:(f,x,y,d)=>box(2,f,x,y,d),checkerArea:(f,x,y,d)=>group==="ground-u"?box(3,f,x,y,d):null,
    draw(ctx,f,x,y,d,childTick=0,shadow=false){
     const layers=row(f)?.[0],image=images.get(shadow?"shadow":"actor");if(!layers||!image||!valid(x,y,d)||!Number.isSafeInteger(childTick)||childTick<0)return false;
     ctx.save();try{ctx.translate(x,y);ctx.scale(d,1);transform(ctx,m.outer);
@@ -101,3 +104,9 @@ export const loadOriginalIchigoWanjieDownJ=o=>load("down-j",o),isOriginalIchigoW
 export const loadOriginalIchigoWanjieUpJ=o=>load("up-j",o),isOriginalIchigoWanjieUpJ=p=>own.get(p)==="up-j";
 export const loadOriginalIchigoWanjieAirJ=o=>load("air-j",o),isOriginalIchigoWanjieAirJ=p=>own.get(p)==="air-j";
 export const loadOriginalIchigoWanjieAirU=o=>load("air-u",o),isOriginalIchigoWanjieAirU=p=>own.get(p)==="air-u";
+
+export const loadOriginalIchigoWanjieDownU=o=>load("down-u",o),isOriginalIchigoWanjieDownU=p=>own.get(p)==="down-u";
+
+export const loadOriginalIchigoWanjieUpU=o=>load("up-u",o),isOriginalIchigoWanjieUpU=p=>own.get(p)==="up-u";
+
+export const loadOriginalIchigoWanjieGroundU=o=>load("ground-u",o),isOriginalIchigoWanjieGroundU=p=>own.get(p)==="ground-u";

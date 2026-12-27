@@ -30,13 +30,17 @@ export function createIchigoGroundBishaMedia(p,{common,impactFrame,hitAudio,floo
  const sounds=Object.fromEntries(Object.values(cues).map(id=>[id,art.sound(id)]));Object.assign(sounds,{1:floor.audio[1],6:hitAudio,26:guard.audio[26]});
  if(superArt){for(const [f,id] of [[674,4],[675,410],[695,432]])sounds[id]=superArt.cue(f);}
  if(bankai){sounds[601]=bankai.cut.cue(642,1009);sounds[1134]=bankai.cut.cue(1168,938);sounds[703]=bankai.j1.sound(149);}
+ if(bankai?.upU){sounds[761]=bankai.upU.sound(428);sounds[882]=bankai.upU.sound(434);}
+ if(bankai?.groundU){sounds[716]=bankai.groundU.sound(276);sounds[794]=bankai.groundU.sound(294);sounds[319]=bankai.groundU.sound(295);}
+ if(bankai?.downU&&bankai?.downUDash){sounds[761]=bankai.downU.sound(349);sounds[867]=bankai.downU.sound(353);sounds[18]=bankai.downUDash.audio[18];}
+ if(bankai?.airU){sounds[716]=bankai.airU.sound(111);sounds[721]=bankai.airU.sound(123);sounds[728]=bankai.airU.sound(127);sounds[319]=bankai.airU.sound(127,1);}
  if(bankai?.airJ)sounds["air-703"]=bankai.airJ.sound(96); // #703 with authored OutPoint44, unlike J1.
  if(bankai?.upJ&&upperFx?.m&&heavyCut?.impact&&lightHit){sounds[817]=bankai.upJ.sound(239);sounds[319]=bankai.upJ.sound(253);sounds[3]=lightHit;sounds[29]=heavyCut.impact.voice;}
- if(bankai?.downJ){sounds[791]=bankai.downJ.sound(212);sounds[794]=bankai.downJ.sound(213);}
+ if(bankai?.downJ){sounds[791]=bankai.downJ.sound(212);sounds["down-j-794"]=bankai.downJ.sound(213);}
  if(bankai?.j3){sounds[761]=bankai.j3.sound(183);sounds[319]=bankai.j3.sound(184);}
  if(half){sounds[613]=half.cut.cue(642,1103);sounds[73]=half.j1.sound(152);}
- const audio=createLocalRoundAudio(sounds,Object.keys(sounds).map(id=>id==="air-703"?id:Number(id)),{getSfxGain});
- let face=null,flash=null,activePainter=painter;
+ const audio=createLocalRoundAudio(sounds,Object.keys(sounds).map(id=>/^\d+$/.test(id)?Number(id):id),{getSfxGain});
+ let face=null,flash=null,activePainter=painter,shadows=[],shadowCounter=0,dust=[];
  const play=id=>{audio.play(id);track.cue(id);};
  return {art,upper,superArt,bankai,half,unlock:audio.unlock,dispose:audio.destroy,active:()=>!!face,
   step(anim,battle,prev){if(red)red=Math.max(0,red-2);if(black)black=Math.max(0,black-2);if(face)face=advanceStockBishaCutIn(face);if(flash&&anim&&++flash.age>=16)flash=null;track.advance(anim);if(anim&&holdY){offsetY=dirY*holdY;dirY*=-1;}
@@ -51,14 +55,23 @@ export function createIchigoGroundBishaMedia(p,{common,impactFrame,hitAudio,floo
    if(form&&a.active==="bankai-j"&&a.bankaiJ?.soundFrame&&prev.p1.frame!==a.frame)play(chosen===half?73:703);
    if(form&&a.active==="bankai-j2"&&a.bankaiJ2?.soundFrame===166&&prev.p1.frame!==166)play(703);
    if(form&&a.active==="bankai-j3"&&a.bankaiJ3?.soundFrame&&prev.p1.frame!==f){play(f===183?761:319);if(a.bankaiJ3.blackShine){black=16;darkColor="#000000";}}
+   if(anim){
+    if((prev.p1.bankaiAirU?.shadow||prev.p1.bankaiDownU?.shadow||prev.p1.bankaiGroundU?.shadow||prev.p1.bankaiUpU?.shadow)&&shadowCounter++>1){const old=prev.p1;shadowCounter=0;shadows.push({pack:old.bankaiUpU?bankai.upU:old.bankaiGroundU?bankai.groundU:old.bankaiDownU?bankai.downU:bankai.airU,frame:old.frame,x:old.renderX??old.x,y:old.renderY??old.y,facing:old.facing,alpha:.8});}
+    dust=dust.filter(q=>bankai.downUDash.read(++q.age));
+    for(let i=0;i<shadows.length;i++){shadows[i].alpha-=.1;if(shadows[i].alpha<=0)shadows.splice(i,1);}
+   }
+   if(form&&a.active==="bankai-up-u"&&a.bankaiUpU!==prev.p1.bankaiUpU){if(a.bankaiUpU.cue)play(a.bankaiUpU.cue);if(a.bankaiUpU.shine){black=16;darkColor="#000000";}}
+   if(form&&a.active==="bankai-ground-u"&&a.bankaiGroundU!==prev.p1.bankaiGroundU&&a.bankaiGroundU.cue)play(a.bankaiGroundU.cue);
+   if(form&&a.active==="bankai-down-u"&&a.bankaiDownU!==prev.p1.bankaiDownU){const s=a.bankaiDownU;if(s.cue)play(s.cue);if(s.shine){black=16;darkColor="#"+s.shine.toString(16).padStart(6,"0");}if(s.dashEffect){dust.push({x:a.x,y:a.y,facing:a.facing,age:0});play(18);}}
+   if(form&&a.active==="bankai-air-u"&&a.bankaiAirU!==prev.p1.bankaiAirU){for(const id of a.bankaiAirU.cues)play(id);}
    if(form&&a.active==="bankai-air-j"&&a.bankaiAirJ.cue===703&&prev.p1.frame!==96){audio.play("air-703");track.cue(703);}
    if(form&&a.active==="bankai-up-j"&&prev.p1.frame!==f){if(a.bankaiUp.cue)play(f===239?817:319);if(a.bankaiUp.shine){black=16;darkColor="#"+a.bankaiUp.shine.toString(16).padStart(6,"0");}}
-   if(form&&a.active==="bankai-down-j"&&prev.p1.frame!==f){if(a.bankaiDown.soundFrame)play(f===212?791:794);if(a.bankaiDown.shakeY)track.startShake(2*a.bankaiDown.shakeY,0);if(a.bankaiDown.shine){black=16;darkColor="#"+a.bankaiDown.shine.toString(16).padStart(6,"0");}}
+   if(form&&a.active==="bankai-down-j"&&prev.p1.frame!==f){if(a.bankaiDown.soundFrame){if(f===212)play(791);else{audio.play("down-j-794");track.cue(794);}}if(a.bankaiDown.shakeY)track.startShake(2*a.bankaiDown.shakeY,0);if(a.bankaiDown.shine){black=16;darkColor="#"+a.bankaiDown.shine.toString(16).padStart(6,"0");}}
    if(advanced&&f===674){activePainter=superPainter;face=startStockBishaCutIn(a.x,battle.p2.x,prev.camera.zoom);track.mark({source:841,x:a.x,y:a.y-50,age:0,add:true});}
    if(advanced&&(f===488||f===619)){activePainter=painter;face=startStockBishaCutIn(a.x,battle.p2.x,battle.camera.zoom);flash={age:0,x:a.x,y:a.y-50};}
    if(advanced&&(f===516||f===631||f===690))face=null;
    if(advanced&&cues[f])play(cues[f]);if(advanced&&s.sound&&a.active==="ichigo-super-bisha")play(s.sound);if(advanced&&s.shines)track.flash(.2);shine.step(formShine||advanced&&(s.shine||s.shines)?{type:"shine",alpha:.2}:null);
-   for(const h of battle.contacts??[])if(isBankaiTrainingHit(h)&&["kj21","kj2"].includes(h.id)){
+   for(const h of battle.contacts??[])if(isBankaiTrainingHit(h)&&(["kj21","kj2"].includes(h.id)||["tz","zh2","zh1","zh3"].includes(h.id)&&h.hitType===6)){
     const heavy=h.hitType===6;if(heavy&&!audio.isPlaying(1)&&Math.random()<=.5)play(1);track.mark({source:heavy?507:690,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});play(heavy?29:3);if(heavy){track.flash();track.startShake(6,400);}
    }
    for(const h of battle.contacts??[])if(isIchigoGroundBishaHit(h)||isIchigoUpperBishaHit(h)||isIchigoSuperBishaHit(h)||isBankaiTrainingHit(h)&&h.id==="kj1"&&h.hitType===5){
@@ -69,10 +82,11 @@ export function createIchigoGroundBishaMedia(p,{common,impactFrame,hitAudio,floo
   },
   drawActor(ctx,a){const chosen=taggedForm(bankai,a)?bankai:taggedForm(half,a)?half:null;if(chosen){
    const x=a.renderX??a.x,y=a.renderY??a.y;if(a.bankai.pose!=="idle")return chosen.cut.draw(ctx,{...a,actor:a.bankai.actor,x,y});
-   return (a.active==="bankai-air-j"?chosen.airJ:a.active==="bankai-up-j"?chosen.upJ:a.active==="bankai-down-j"?chosen.downJ:a.active==="bankai-j3"?chosen.j3:a.active==="bankai-j2"?chosen.j2:a.active==="bankai-j"?chosen.j1:a.active==="bankai-hurt"?chosen.hurt:chosen.motion).draw(ctx,a.frame,x,y,a.facing,a.pose==="idle"?Math.max(0,(a.idleFrame??1)-1):Math.max(0,a.childFrame??0));
+   return (a.active==="bankai-up-u"?chosen.upU:a.active==="bankai-ground-u"?chosen.groundU:a.active==="bankai-down-u"?chosen.downU:a.active==="bankai-air-u"?chosen.airU:a.active==="bankai-air-j"?chosen.airJ:a.active==="bankai-up-j"?chosen.upJ:a.active==="bankai-down-j"?chosen.downJ:a.active==="bankai-j3"?chosen.j3:a.active==="bankai-j2"?chosen.j2:a.active==="bankai-j"?chosen.j1:a.active==="bankai-hurt"?chosen.hurt:chosen.motion).draw(ctx,a.frame,x,y,a.facing,a.pose==="idle"?Math.max(0,(a.idleFrame??1)-1):Math.max(0,a.childFrame??0));
   }if(a.active==="ichigo-super-bisha"&&isIchigoSuperBishaAction(a.ichigoBisha,superArt))return superArt.draw(ctx,{...a,x:a.renderX??a.x,y:a.renderY??a.y,overlayChild:a.ichigoBisha.overlayChild});if(a.active==="ichigo-upper-bisha"&&isIchigoUpperBishaAction(a.ichigoBisha,upper))return upper.draw(ctx,{...a,x:a.renderX??a.x,y:a.renderY??a.y,overlayChild:a.ichigoBisha.overlayChild});return a.active==="ichigo-ground-bisha"&&isIchigoGroundBishaAction(a.ichigoBisha,art)&&art.drawActor(ctx,{...a,x:a.renderX??a.x,y:a.renderY??a.y});},
+  drawShadows(ctx){for(const q of shadows){ctx.save();try{ctx.globalAlpha=q.alpha;q.pack.draw(ctx,q.frame,q.x,q.y,q.facing,0,true);}finally{ctx.restore();}}},
   drawBack(ctx){return activePainter.draw(ctx,face);},
-  draw(ctx,shots){for(const s of shots??[])if(isIchigoGroundBishaShot(s,art))art.drawMissile(ctx,s);
+  draw(ctx,shots){for(const q of dust){const r=bankai.downUDash.read(q.age);if(r){const c=r.cell;ctx.save();try{ctx.translate(q.x,q.y);ctx.scale(q.facing,1);ctx.drawImage(r.image,c.sx,c.sy,c.width,c.height,c.x,c.y,c.width,c.height);}finally{ctx.restore();}}}for(const s of shots??[])if(isIchigoGroundBishaShot(s,art))art.drawMissile(ctx,s);
    if(flash){const row=readOriginalKonEffectFrame(common,"flash",flash.age),c=row?.cell;if(c){ctx.save();try{ctx.globalCompositeOperation="lighter";ctx.imageSmoothingEnabled=false;ctx.drawImage(row.image,c.sx,c.sy,c.sw,c.sh,flash.x+c.x,flash.y+c.y,c.sw,c.sh);}finally{ctx.restore();}}}
    track.draw(ctx);
   },shine(ctx){shine.draw(ctx);if(red>5||black>5){ctx.save();try{ctx.globalCompositeOperation=red>5?"lighter":"darken";ctx.globalAlpha=Math.max(red,black)/100;ctx.fillStyle=red>5?"#ff0000":darkColor;ctx.fillRect(0,0,800,600);}finally{ctx.restore();}}track.shine(ctx,0);},shiftX:track.shiftX,shiftY:()=>track.shiftY()+offsetY,

@@ -1,7 +1,8 @@
+import {isIchigoWanjieAirU} from "./stock-ichigo-wanjie-air-u.mjs";
 import {groundJumpFxSource,isVerifiedOriginalStockGroundJumpFx,isVerifiedOriginalStockAirJumpFx} from "./original-stock-ground-jump-fx.mjs";
 // The native cache starts at cel 1. Its first subsequent animation callback
 // redraws that cel; the end callback removes rather than painting cel 9.
-export function createStockGroundJumpFx(pack,audio,{seat=null}={}){
+export function createStockGroundJumpFx(pack,audio,{seat=null,bankaiAirU=null}={}){
   if(!isVerifiedOriginalStockGroundJumpFx(pack))throw new TypeError("Verified stock jump FX required");
   let effects=[];
   return {
@@ -13,6 +14,9 @@ export function createStockGroundJumpFx(pack,audio,{seat=null}={}){
       if(state.tick<=previous.tick)return;
       for(const [i,a] of [state.p1,state.p2].entries()){
         if(seat!==null&&seat!==i+1)continue;
+        if(isIchigoWanjieAirU(a.bankaiAirU,bankaiAirU)&&a.bankaiAirU.landEffect&&previous.p1.bankaiAirU!==a.bankaiAirU){
+          effects.push({key:"land",age:0,seat:i+1,x:a.renderX??a.x,y:a.renderY??a.y,tick:state.outerTick});audio.play(17);continue;
+        }
         const row=a.move?.evidence;
         if(row?.tick!==state.tick)continue;
         if(row.event==="air-launch"&&isVerifiedOriginalStockAirJumpFx(pack)){

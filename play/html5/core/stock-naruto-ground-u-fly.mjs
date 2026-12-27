@@ -1,3 +1,6 @@
+import {isBankaiUpUHit} from "./stock-ichigo-wanjie-up-u.mjs";
+import {isBankaiDownUHit} from "./stock-ichigo-wanjie-down-u.mjs";
+import {isBankaiAirUHit} from "./stock-ichigo-wanjie-air-u.mjs";
 import {isIchigoAirUHit,ichigoAirUHitStage} from "./stock-ichigo-air-u.mjs";
 import {isIchigoUpUHit} from "./stock-ichigo-up-u.mjs";
 import {isIchigoDownJHit} from "./stock-ichigo-down-j.mjs";
@@ -205,6 +208,10 @@ import {isIchigoGroundBishaHit} from "./stock-ichigo-ground-bisha.mjs";
 export function beginStockNarutoIchigoGroundBishaFly(target,hit){
  if((!isIchigoGroundBishaHit(hit,target)&&!isIchigoUpperBishaHit(hit,target)&&!isIchigoSuperBishaHit(hit,target))||hit.kind!=="hit"||hit.hitVO.hurtType!==1||consumed.has(hit))return null;
  return startOrdinaryFly(target,hit);
+}
+export function beginStockNarutoBankaiAirUFly(target,h){
+ if(!target||(!isBankaiAirUHit(h,target)&&!isBankaiDownUHit(h,target)&&!isBankaiUpUHit(h,target))||consumed.has(h)||h.hitVO.hurtType!==1||h.hpAfter<=0)return null;
+ return startOrdinaryFly(target,h);
 }
 function startOrdinaryFly(target,contact,stage=XIANSHI_STAGE){
   consumed.add(contact);
