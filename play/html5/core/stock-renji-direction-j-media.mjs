@@ -7,7 +7,7 @@ import {isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs"
 import {isOriginalRenjiDirectionJ,isOriginalRenjiGroundU,isOriginalRenjiDownU} from "./original-stock-renji.mjs";
 import {isOriginalRenjiDirectionMedia} from "./original-stock-renji-direction-media.mjs";
 import {isVerifiedOriginalFirstJFx} from "./original-first-j-fx.mjs";
-import {findOriginalIchigoZhao3HurtCell} from "./original-ichigo-zhao3-hurt.mjs";
+import {drawFirstFormLaunch} from "./stock-first-form-launch-draw.mjs";
 import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
 import {createLocalRoundAudio} from "./local-round-audio.mjs";
 import {loadStockQuality,stockQualityProfile,stockShineLoss} from "./stock-effect-quality.mjs";
@@ -72,15 +72,7 @@ export function createRenjiDirectionJMedia(entry,slash,{getSfxGain}={}){
     }
    }
   },
-  drawReaction(ctx,a){
-   if(a.active!=="zhao3-fly"||a.slot!=="p1")return false;
-   const f=findOriginalIchigoZhao3HurtCell(fly,a.frame,a.childFrame);
-   const k=ko.actor.ichigo.find(c=>c.frame===(a.frame>=805&&a.frame<814?805:a.frame>=814&&a.frame<823?814:a.frame));
-   const cell=f??k,image=f?fly.image:k?ko.images.ichigo:null;
-   if(!cell||!image)return false;
-   ctx.save();try{ctx.translate(a.renderX??a.x,a.renderY??a.y);ctx.scale(a.facing,1);ctx.drawImage(image,cell.sx,cell.sy,cell.sw,cell.sh,cell.x,cell.y,cell.width??cell.sw,cell.height??cell.sh);}finally{ctx.restore();}
-   return true;
-  },
+  drawReaction:(ctx,a)=>drawFirstFormLaunch(ctx,a,{fly,ko}),
   draw:track.draw,shiftY:track.shiftY,shiftX:track.shiftX,
   shine(ctx){
    ctx.save();try{ctx.globalCompositeOperation="lighter";for(const f of flashes){ctx.globalAlpha=f.alpha/100;ctx.fillStyle="#"+f.color.toString(16).padStart(6,"0");ctx.fillRect(0,0,800,600);}}finally{ctx.restore();}
