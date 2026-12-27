@@ -1,5 +1,6 @@
 // Paint only the verified fighter's result rows. Ordinary KOs retain their down cel;
 // doLose (state 62) and living getup are NOT called by GameEndCtrl on a round loss.
+import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
 import {isRoundCandidate,isForestRoundCandidate} from "./stock-arcade-round-candidate.mjs";
 const win=Object.freeze({
   uryuu:{start:1149,stop:1176,sound:1152,children:0,ko:[985,992,1013,1022]},
@@ -25,10 +26,11 @@ const win=Object.freeze({
 });
 const poses=new WeakMap();
 function own(entry,state){const s=Object.freeze(state);poses.set(s,entry);return s;}
-export function createCandidateRoundWinner(entry){
+export function createCandidateRoundWinner(entry,{seat=2,resources=null,member=null}={}){
+  if(seat!==2&&(seat!==1||entry?.id!=="lee"||!ownsStockTeamReadyReceipt(resources,resources?.receipt)||!resources.teams[0].includes(member)||member.pack.stageTwo!==entry||member.seat!==1))return null;
   if(!isRoundCandidate(entry)||!win[entry.id]||entry.id==="sakura"&&!entry.actor.reactions)return null;
   const first=entry.id==="gaara"?entry.reactions.pose("win",0):{frame:win[entry.id].start,child:["madara","ichigo_zero"].includes(entry.id)?2:0};
-  return own(entry,{id:entry.id,seat:2,actionState:61,...first,sound:entry.id==="pain"?entry.reactions.sound(first.frame):null,...(entry.id==="gaara"?{age:0}:{})});
+  return own(entry,{id:entry.id,seat,actionState:61,...first,sound:entry.id==="pain"?entry.reactions.sound(first.frame):null,...(entry.id==="gaara"?{age:0}:{})});
 }
 export function advanceCandidateRoundWinner(entry,pose,animation){
   if(!isRoundCandidate(entry)||poses.get(pose)!==entry)return null;

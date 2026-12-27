@@ -1,3 +1,4 @@
+import {ownsStockTeamSwapReceipt} from "./stock-team-battle-world.mjs";
 // BVN 3.3 LoadingState.gotoGame -> MainGame.goGame -> GameStartCtrl.start1v1.
 // Emits commands only. Real actors, camera, audio, stage build and scene swaps
 // are delegated to the host, never supplied by a synthetic ready flag.
@@ -83,13 +84,18 @@ export function completeStockLoadingToBattleBuild(state,request,{gameBuilt=false
 
 // This isolated controller is intentionally testable without a stage or
 // resources, but creates no loaded battle or transition authority.
-export function createStockFirstRoundIntroController({candidate=null,mission=null,teamIntroSeat=null,teamPair=null,teamResources=null,round=1}={}){
-  if(teamIntroSeat!==null&&(![1,2].includes(teamIntroSeat)||!candidate||!Number.isInteger(round)||round<2))throw TypeError("Verified next team seat intro required");
+export function createStockFirstRoundIntroController({candidate=null,mission=null,teamIntroSeat=null,teamPair=null,teamResources=null,teamSwap=null,round=1}={}){
+  if(teamIntroSeat!==null&&(![1,2].includes(teamIntroSeat)||(!candidate&&teamPair===null)||!Number.isInteger(round)||round<2))throw TypeError("Verified next team seat intro required");
   const validCandidate=c=>isOriginalArcadeCandidateEntry(c)||isOriginalArcadeSecondFighter(c);
   if(candidate!==null&&!validCandidate(candidate))throw TypeError("A verified first-stage opponent is required");
   let teamProfiles=null;
   if(teamPair!==null){
-    if(candidate!==null||mission!==null||teamIntroSeat!==null||!Number.isInteger(round)||round<1||
+    // Only the incoming P2 receives the actor-intro cue after this actual
+    // signed timeout swap; the retained P1 identity is NOT the base Ichigo.
+    const single=teamIntroSeat===2&&round>=2&&ownsStockTeamSwapReceipt(teamSwap,teamResources)&&teamSwap.round===round&&teamSwap.winner===1&&teamSwap.cause==="time-over"&&
+      teamSwap.swaps.length===1&&teamSwap.swaps[0].seat===2&&teamPair[0]?.id==="lee"&&teamPair[1]?.id==="sasuke"&&
+      teamSwap.activeKeys[0]===teamPair[0].cacheKey&&teamSwap.activeKeys[1]===teamPair[1].cacheKey;
+    if(candidate!==null||mission!==null||teamIntroSeat!==null&&!single||!Number.isInteger(round)||round<1||
        !ownsStockTeamReadyReceipt(teamResources,teamResources?.receipt)||!Array.isArray(teamPair)||teamPair.length!==2||
        !teamPair.every((m,i)=>teamResources.teams[i].includes(m)))
       throw TypeError("Actual signed two-seat team intro requires both actors");

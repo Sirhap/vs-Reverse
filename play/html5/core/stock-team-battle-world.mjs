@@ -138,7 +138,8 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    // actor cannot be built. The source rule alone must not claim a media swap.
    const playerSwap=targets[1].id==="naruto"&&["chad","renji"].includes(targets[0].id)&&isTrainingCandidateEntry(kind(targets[0]));
    const dualDraw=baseSwap.winner===null&&swaps.length===2&&targets[0].id==="chad"&&targets[1].id==="sasuke"&&targets.every(m=>isTrainingCandidateEntry(kind(m)));
-   if(!playerSwap&&!dualDraw&&(targets[0].id!=="ichigo"||!isTrainingCandidateEntry(kind(targets[1])))){
+   const leeTimeWin=baseSwap.cause==="time-over"&&baseSwap.winner===1&&swaps.length===1&&swaps[0].seat===2&&old.p1.id==="lee"&&old.p2.id==="naruto"&&targets[0].id==="lee"&&targets[1].id==="sasuke"&&targets.every(m=>isTrainingCandidateEntry(kind(m)));
+   if(!playerSwap&&!dualDraw&&!leeTimeWin&&(targets[0].id!=="ichigo"||!isTrainingCandidateEntry(kind(targets[1])))){
       return snapshot=seal(old,"unsupported-next-actor-boundary",null,f(baseSwap));
    }
    context.roster=nextRoster;
@@ -161,7 +162,7 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    old.clock.nextRound();battle=nextBattle;
    const swap=f({...baseSwap,actualSwap:true,retainedIdentity,retiredKeys:f([...retired]),activeKeys:f([battle.p1.teamActorKey,battle.p2.teamActorKey])});
    swapOwners.set(swap,resources);
-   context.playerHooks=playerSwap||dualDraw?createStockTeamPlayerCandidate({resources,member:memberAt(1),opponent:memberAt(2),p1Identity:battle.p1.teamActorIdentity,p2Identity:battle.p2.teamActorIdentity,rng}):null;
+   context.playerHooks=playerSwap||dualDraw||leeTimeWin?createStockTeamPlayerCandidate({resources,member:memberAt(1),opponent:memberAt(2),p1Identity:battle.p1.teamActorIdentity,p2Identity:battle.p2.teamActorIdentity,rng}):null;
    context.cpu=context.playerHooks?.cpu??createStockTeamCandidateCpu(kind(memberAt(2)),{rng})??createStockTeamBasePairCpu(resources,memberAt(2),{rng})??createStockCpuLiveNeutral({rng});
    return snapshot=seal(battle,"intro",null,swap);
  }

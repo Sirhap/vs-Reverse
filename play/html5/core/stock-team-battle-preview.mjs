@@ -39,6 +39,7 @@ import * as koFx from "./original-ground-ko-fx.mjs";
 import * as j1Art from "./original-first-j-fx.mjs";
 import * as j2Art from "./original-naruto-j1-fx.mjs";
 import {createStockLiveIntroActors} from "./stock-live-intro-actors.mjs";
+import {createCandidateRoundWinner,advanceCandidateRoundWinner,drawCandidateRoundActor} from "./stock-arcade-candidate-round-actors.mjs";
 import {createStockWinnerPose,advanceStockWinnerPose} from "./stock-winner-pose.mjs";
 import {createRoundOpeningPaint} from "./local-duel-opening-paint.mjs";
 import {createRoundResultPaint} from "./local-duel-result-paint.mjs";
@@ -194,8 +195,10 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
   }
   function showWinner(){
     const seat=sourceOutcome.winner,a=seat===1?state.battle.p1:state.battle.p2;
-    if(!["ichigo","naruto"].includes(a.id)){phase="candidate-winner-boundary";onNotice?.("本回合真实结果已确定，候选胜者结算动作尚未接入。");return;}
-    winnerPose=createStockWinnerPose(a.id,seat);card={kind:"winner",frame:1,seat,perfect:a.hp>=a.hpMax};
+    const lee=seat===1&&a.id==="lee"&&sourceOutcome.cause==="time-over"&&state.battle.p2.id==="naruto"&&ownsStockTeamCombatOutcome(sourceOutcome,state.battle);
+    if(lee)winnerPose=createCandidateRoundWinner(playerCandidate,{seat,resources,member:member(1)});
+    if(!winnerPose&&!["ichigo","naruto"].includes(a.id)){phase="candidate-winner-boundary";onNotice?.("本回合真实结果已确定，候选胜者结算动作尚未接入。");return;}
+    winnerPose??=createStockWinnerPose(a.id,seat);card={kind:"winner",frame:1,seat,perfect:a.hp>=a.hpMax};
     camera=applyStockSettlementCameraCue(createStockSettlementCamera(state.battle.camera),{type:"camera-focus-winner",seat});
     settlementPhase="winner";hold=180;record("team-winner-pose",{seat,id:a.id,heal:sourceOutcome.projection.healing});
   }
@@ -218,7 +221,12 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
       if(loser.actionState===30){winnerDelay=120;settlementPhase="winner-delay";}
     }else if(settlementPhase==="winner-delay"&&--winnerDelay<=0)showWinner();
     else if(settlementPhase==="winner"){
-      winnerPose=advanceStockWinnerPose(winnerPose,w.animation);if(winnerPose.soundId)audio.play(assets.winnerSound.audio[winnerPose.soundId]);
+      if(winnerPose.id==="lee"){
+        const previous=winnerPose.frame;winnerPose=advanceCandidateRoundWinner(playerCandidate,winnerPose,w.animation);
+        if(winnerPose.sound)audio.play(winnerPose.sound);
+        if(previous!==winnerPose.frame)record("team-player-victory-frame",{id:"lee",seat:1,frame:winnerPose.frame,samples:winnerPose.sound?.length??null});
+      }else winnerPose=advanceStockWinnerPose(winnerPose,w.animation);
+      if(winnerPose.soundId)audio.play(assets.winnerSound.audio[winnerPose.soundId]);
       if(card.frame<(card.perfect?56:29))card={...card,frame:card.frame+1};
       if(--hold<=0){settlementPhase="transition";overlay=applyStockResultTransitionCue(createStockResultTransition(),{type:"transition-in"}).state;}
     }else if(settlementPhase==="transition"){
@@ -256,7 +264,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
     const candidate=dualDraw?null:member(swapSeat).pack.candidate??member(swapSeat).pack.stageTwo;
     koRuntime=createLocalKoRuntime({fx:assets.koEffects,cardArt:assets.ko,audio:koSound,candidateEntry:dualDraw?null:playerCandidate??(second?candidate:null),playCandidateBuffer});
     hudPaint=createLocalDuelHud(assets.hud,playerCandidate?{playerCandidate,playerId:playerCandidate.id,candidate:opponentCandidate}:{candidate});
-    intro=introFlow.createStockFirstRoundIntroController(dualDraw?{teamPair:[member(1),member(2)],teamResources:resources,round:state.battle.clock.snapshot().round}:{candidate,teamIntroSeat:swapSeat,round:state.battle.clock.snapshot().round});
+    intro=introFlow.createStockFirstRoundIntroController(swapSeat===2&&member(1).id==="lee"&&member(2).id==="sasuke"?{teamIntroSeat:2,teamPair:[member(1),member(2)],teamResources:resources,teamSwap:state.swap,round:state.battle.clock.snapshot().round}:dualDraw?{teamPair:[member(1),member(2)],teamResources:resources,round:state.battle.clock.snapshot().round}:{candidate,teamIntroSeat:swapSeat,round:state.battle.clock.snapshot().round});
     if(swapSeat===1)camera=applyStockSettlementCameraCue(createStockSettlementCamera(state.battle.camera),{type:"camera-focus-winner",seat:1});
     overlay=applyStockResultTransitionCue(overlay,{type:"start-next-round"}).state;phase="battle-transition";
     const bgmSeat=swapSeat??2;audio.bgm(resources,member(bgmSeat).id);record("team-bgm-request",{seat:bgmSeat,id:member(bgmSeat).id,track:audio.read()});
@@ -339,7 +347,8 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
     paintStagePlanes(ctx,{mapVisible,camera:camera?.camera??b.camera,layers:mapLayers,mapBottom:resources.map.stage.bottom,actorAreas:mapVisible?optical([b.p1,b.p2]):[],drawActors(g){
       for(const [i,a] of [b.p1,b.p2].entries()){
         let ok=false;
-        if(winnerPose?.seat===i+1)ok=drawCell(g,assets.winner.images[a.id],winnerArt.findOriginalWinnerActorRow(assets.winner,a.id,winnerPose.frame,winnerPose.child),a);
+        if(winnerPose?.id==="lee"&&winnerPose.seat===i+1)ok=drawCandidateRoundActor(playerCandidate,g,{...a,timeline:"victory",visualFrame:winnerPose.frame,childFrame:winnerPose.child});
+        else if(winnerPose?.seat===i+1)ok=drawCell(g,assets.winner.images[a.id],winnerArt.findOriginalWinnerActorRow(assets.winner,a.id,winnerPose.frame,winnerPose.child),a);
         else if(live?.seat===i+1)ok=drawCell(g,assets.intro.images[a.id],introArt.findOriginalIntroActorRow(assets.intro,a.id,live.frame),a);
         else if(swapIntro&&swapIntro.seat===i+1)ok=swapIntro.entry.draw(g,{...a,frame:swapIntro.frame,child:0});
         else if(playerCandidate&&i===0&&a.pose==="ko-hurt")ok=drawTrainingCandidateActor(playerCandidate,g,a);

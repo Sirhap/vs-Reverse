@@ -107,3 +107,18 @@ test("a team Lee KO cannot be minted from a cloned HitVO or an unowned roster",a
  const hit={kind:"ko",attacker:"p2",target:"p1",sourceFrame:132,hpBefore:20,hpAfter:0,rawDamage:20,hitVO:{id:"k1",power:20,hitType:2,hurtType:0}};
  assert.equal(beginStockTeamPlayerCandidateGroundKo({resources:{teams:[[member],[opponent]],receipt:{}},member,opponent,entry,attacker:{...at,id:"naruto",slot:"p2",teamActorKey:opponent.cacheKey},victim:{...at,id:"lee",slot:"p1",hp:20,teamActorKey:member.cacheKey},hit}),null);
 });
+
+test("a pose label or fabricated team cache cannot grant P1 Lee's source victory timeline",async()=>{
+ const {createCandidateRoundWinner}=await import("../core/stock-arcade-candidate-round-actors.mjs");
+ const entry={id:"lee",reactions:{sound:()=>({length:20000})}},member={id:"lee",seat:1,pack:{stageTwo:entry}};
+ assert.equal(createCandidateRoundWinner(entry,{seat:1,member,resources:{teams:[[member],[]],receipt:{}}}),null);
+ assert.equal(createCandidateRoundWinner(entry,{seat:0}),null);
+});
+
+test("the next P2-only intro may not be authorized by a copied owner, winner, order or swap",async()=>{
+ const {createStockFirstRoundIntroController}=await import("../core/stock-first-round-intro.mjs");
+ const one={id:"lee",cacheKey:"p1_lee"},two={id:"sasuke",cacheKey:"p2_sasuke"};
+ const resources={teams:[[one],[two]],receipt:{completed:10}};
+ const teamSwap={round:2,winner:1,cause:"time-over",swaps:[{seat:2}],activeKeys:[one.cacheKey,two.cacheKey]};
+ assert.throws(()=>createStockFirstRoundIntroController({teamPair:[one,two],teamIntroSeat:2,round:2,teamResources:resources,teamSwap}));
+});
