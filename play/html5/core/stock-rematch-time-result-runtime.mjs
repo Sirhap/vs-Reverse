@@ -1,3 +1,5 @@
+import {ownsStockMode22SasukePlayer} from "./stock-mode22-sasuke-player.mjs";
+import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
 import {ownsArcadeNarutoBishaEarlyFatal} from "./stock-arcade-naruto-bisha-early-death.mjs";
 import {ownsArcadeNarutoThrow2Fatal} from "./stock-arcade-naruto-throw2-death.mjs";
 import {ownsNarutoUpperBishaFatal} from "./stock-arcade-naruto-upper-bisha-death.mjs";
@@ -61,13 +63,14 @@ export function claimCompletedStockSeriesClock(receipt){
 
 // Existing signed result/transition controllers, with new mutable instances
 // scoped to the fresh rematch, including an explicit selector handoff.
-export function createStockRematchTimeResult({mode=21,mission=null,resources=null,receipts=null,arcadeActors=null,arcadeActorRetain=null,candidateEntry=null,playCandidateBuffer=null,ending,victory,transition,roundUi,paintWinMarks=null,ko=null,allowCpuGroundJKo=false,allowCpuGetsugaChipKo=false,allowCpuSeriesReselect=false,returnSelector=false,allowLocalKoClockExit=false}){
+export function createStockRematchTimeResult({mode=21,mission=null,resources=null,receipts=null,arcadeActors=null,arcadeActorRetain=null,mode22Sasuke=null,mode22SasukeVoice=null,candidateEntry=null,playCandidateBuffer=null,ending,victory,transition,roundUi,paintWinMarks=null,ko=null,allowCpuGroundJKo=false,allowCpuGetsugaChipKo=false,allowCpuSeriesReselect=false,returnSelector=false,allowLocalKoClockExit=false}){
   if(mode===22&&(Boolean(ko)!==(allowCpuGroundJKo||allowCpuGetsugaChipKo)||returnSelector||allowLocalKoClockExit)) {
     throw new RangeError("Mode22 requires explicit KO admission and its matching runtime");
   }
   if(allowCpuGetsugaChipKo&&(mode!==22||!ko?.supportsGetsugaChipKo))
     throw new RangeError("Valid explicit Mode22 Getsuga KO admission required");
   if(allowCpuGroundJKo&&mode!==22)throw new RangeError("Valid explicit Mode22 KO admission required");
+  if(mode22Sasuke&&(mode!==22||!ownsStockMode22SasukePlayer(mode22Sasuke,resources)||!ownsStockBattleLoadingReceipts(resources,receipts)||typeof mode22SasukeVoice!=="function"||candidateEntry))throw TypeError("Verified Mode22 Sasuke result source required");
   const canReselectCpu=mode===22&&allowCpuSeriesReselect===true;
   const forest=isForestRoundCandidate(candidateEntry);
   if(forest&&!isMatchingForestEnrollment(mission,candidateEntry,resources,receipts))throw new TypeError("Verified forest round enrollment required");
@@ -83,7 +86,8 @@ export function createStockRematchTimeResult({mode=21,mission=null,resources=nul
   function beforeWorld(world,battle){
     if(camera)camera=victory.camera.stepStockSettlementCamera(camera,{p1:shown(battle.p1),p2:shown(battle.p2)});
     if(winner){
-      if(candidateEntry&&winner.id===candidateEntry.id){
+      if(mode22Sasuke&&winner.id==="sasuke"){winner=mode22Sasuke.stepWinner(winner,world.animation);if(winner.sound)mode22SasukeVoice(winner.sound);}
+      else if(candidateEntry&&winner.id===candidateEntry.id){
         winner=advanceCandidateRoundWinner(candidateEntry,winner,world.animation);
         if(winner?.sound)playCandidateBuffer(winner.sound);
       }else{
@@ -102,6 +106,7 @@ export function createStockRematchTimeResult({mode=21,mission=null,resources=nul
     (allowCpuGetsugaChipKo&&ownsStockGetsugaChipKo(death,22));
   function afterWorld(battle,world,worldRan,previous){
     if((mode===20||mode===22)&&battle.mode!==mode)return battle;
+    if(mode22Sasuke&&(!mode22Sasuke.ownsPair(battle.p1,battle.p2)||battle.stage!==resources.map.stage||battle.phase==="time-over"&&!ownsBattleTimeout(battle.clock,battle.result)))return battle;
     if(forest&&battle.stage!==resources.map.stage)return battle;
     if(candidateEntry&&(!isRoundCandidate(candidateEntry,battle.p2?.id)||battle.arcadeMission!==mission||
       battle.p1?.id!==(isStockArcadeBleachFirstStage(mission)?"naruto":"ichigo")||battle.phase==="time-over"&&!ownsBattleTimeout(battle.clock,battle.result)||battle.phase==="ko-result"&&(battle.ko?.candidateEntry!==candidateEntry||battle.ko?.forestStage&&battle.stage!==battle.ko.forestStage)))return battle;
@@ -140,17 +145,17 @@ export function createStockRematchTimeResult({mode=21,mission=null,resources=nul
       renderGame:battle.phase!=="ko-result"||koStep?.worldRan===true,loserActionStateAtUi,
       koWinnerDelaySeconds:koStep?.winnerDelaySeconds});
     complete=false;
-    if(paintWinMarks)marks=stepStockWinMarks(marks,{events:card.events,p1:battle.p1,p2:battle.p2,candidateEntry});
+    if(paintWinMarks)marks=stepStockWinMarks(marks,{events:card.events,p1:battle.p1,p2:battle.p2,candidateEntry,mode22Entry:mode22Sasuke?.entry});
     for(const e of card.events){
       if(e.type==="sound")ending.play(e.soundId);
       else if(e.type==="camera-focus-winner")camera=victory.camera.applyStockSettlementCameraCue(
         victory.camera.createStockSettlementCamera(battle.camera),e);
-      else if(e.type==="winner-pose"){winner=candidateEntry&&e.seat===2?createCandidateRoundWinner(candidateEntry):victory.pose.createStockWinnerPose(e.seat===1?battle.p1.id:battle.p2.id,e.seat);if(candidateEntry&&e.seat===2&&winner?.sound)playCandidateBuffer(winner.sound);}
+      else if(e.type==="winner-pose"){winner=mode22Sasuke&&e.seat===1?mode22Sasuke.createWinner():candidateEntry&&e.seat===2?createCandidateRoundWinner(candidateEntry):victory.pose.createStockWinnerPose(e.seat===1?battle.p1.id:battle.p2.id,e.seat);if(candidateEntry&&e.seat===2&&winner?.sound)playCandidateBuffer(winner.sound);}
       if(["transition-in","start-next-round","return-select"].includes(e.type))
         transfer=transition.core.applyStockResultTransitionCue(transfer,e).state;
       if(e.type==="start-next-round"){
         const previous=battle;
-        battle=restartLocalDuelRound(battle,{createActor:mode===20?arcadeActors:createLocalStockActor,candidateEntry,
+        battle=restartLocalDuelRound(battle,{createActor:mode22Sasuke?mode22Sasuke.resetActor:mode===20?arcadeActors:createLocalStockActor,candidateEntry,
           verifiedDraw:previous.result?.outcome?.draw===true,verifiedWinnerTransfer:transfer.direction==="out"});
         // The original resetFight retains existing fighter resources and gauges.
         const keep=(fresh,old)=>{const values={qi:old.qi??0,energy:old.energy,energyCooldown:old.energyCooldown??0,energyOverLoad:old.energyOverLoad===true};return arcadeActorRetain?arcadeActorRetain(fresh,values,old):{...fresh,...values};};

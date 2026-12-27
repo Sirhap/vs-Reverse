@@ -34,7 +34,14 @@ try{
     if(hits.some(x=>x.attacker==="p2")&&snap.includes(805)&&s.p1.active==="move")break;
    }
    if(!hits.some(x=>x.attacker==="p2"&&x.hitVO.power===20&&[132,133].includes(x.sourceFrame))||!snap.includes(805))throw Error("CPU contact/hurt "+JSON.stringify({p1:s.p1,p2:s.p2,hits,snap,cpu:h.cpu.read()}));
-   return {hits:hits.map(x=>[x.attacker,x.sourceFrame,x.hpBefore,x.hpAfter]),hurt:[...new Set(snap)],cpu:h.cpu.read()};
+   const canvas=document.createElement("canvas");canvas.width=800;canvas.height=600;const ctx=canvas.getContext("2d"),poses=[],voices=[];
+   let winner=h.createWinner();for(let i=0;i<30;i++){
+    if(!h.entry.actor.draw(ctx,winner.frame,400,570,1,Math.max(0,winner.child-1)))throw Error("missing original victory cel");
+    poses.push([winner.frame,winner.child]);if(winner.sound)voices.push([winner.frame,winner.sound.length,winner.sound.sampleRate,winner.sound.numberOfChannels]);
+    winner=h.stepWinner(winner,true);
+   }
+   if(!poses.some(v=>v[0]===991&&v[1]===4)||JSON.stringify(voices)!==JSON.stringify([[972,87552,44100,2]]))throw Error("incorrect victory sound/clock");
+   return {hits:hits.map(x=>[x.attacker,x.sourceFrame,x.hpBefore,x.hpAfter]),hurt:[...new Set(snap)],cpu:h.cpu.read(),victory:poses.filter(v=>v[0]===969||v[0]===991),voices};
   }finally{resources?.dispose();}
  });
  assert(out.hits.some(x=>x[0]==="p1"));assert(out.hits.some(x=>x[0]==="p2"));assert.deepEqual(out.hurt.slice(0,8),[798,799,800,801,802,803,804,805]);assert.equal(out.cpu.sourceLevel,6);

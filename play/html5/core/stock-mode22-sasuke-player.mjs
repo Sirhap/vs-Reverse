@@ -12,6 +12,8 @@ import {advanceStockWalkPosition} from "./stock-walk.mjs";
 import {resolveStagePosition,XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {readOriginalNarutoNeutralRange} from "./stock-cpu-opening-trial.mjs";
 import {traceStockLevel6Neutral} from "./stock-level6-neutral.mjs";
+const lanes=new WeakMap();
+export const ownsStockMode22SasukePlayer=(lane,resources)=>lanes.get(lane)===resources&&isOriginalMode22SasukePlayerEntry(lane?.entry);
 const F=Object.freeze,idle=F({left:false,right:false,attack:false});
 const stepBase=makeLocalStockStep({narutoJ,capabilities:{p1:["walk","jump"],p2:["walk","jump","ground-j1"]}});
 const flat=r=>r&&({x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top});
@@ -103,7 +105,16 @@ export function createStockMode22SasukePlayer({resources,loadingReceipts,rng=Mat
    phase=r?.boundary?"unsupported-decision":r?"neutral":"waiting";
    lastDecision=r?F({type:"source-level6-mode22-sasuke",id:"naruto",target:"sasuke",tick:s.outerTick,draws:r.draws,boundary:r.boundary,commands}):null;
   },read:()=>F({scope:"bounded-mode22-level6-naruto-vs-sasuke",target:"sasuke",id:"naruto",sourceLevel:6,controlledTape:rng!==Math.random,aiCertified:false,phase,commandsUsed,contacts,lastDecision,boundary})});
- return F({resetActor,stepActor,pushBodies,resolveContacts,cpu,boundary:()=>boundary,entry});
+ const poses=new WeakSet(),ownPose=p=>{const pose=F(p);poses.add(pose);return pose;};
+ const lane=F({resetActor,stepActor,pushBodies,resolveContacts,cpu,boundary:()=>boundary,entry,ownsPair:pair,
+  createWinner:()=>ownPose({id:"sasuke",seat:1,actionState:61,frame:969,child:0,sound:null}),
+  stepWinner(p,animation){
+   if(!poses.has(p))throw TypeError("Expected owned Mode22 Sasuke winner pose");
+   if(!animation)return p.sound?ownPose({...p,sound:null}):p;
+   const frame=Math.min(991,p.frame+1),child=frame===991?(p.frame===991?p.child%4+1:2):0;
+   return ownPose({...p,frame,child,sound:p.frame!==972&&frame===972?entry.sound(972):null});
+  }});
+ lanes.set(lane,resources);return lane;
 }
 
 // One native opener. F889–949 has no StartSound cue in the authorized

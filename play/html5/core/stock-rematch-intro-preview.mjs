@@ -1,3 +1,5 @@
+import {ownsStockMode22SasukePlayer} from "./stock-mode22-sasuke-player.mjs";
+import {isOriginalMode22SasukePlayerEntry} from "./original-arcade-candidate-entry.mjs";
 import {installStockTrainingDashControls} from "./stock-training-dash-controls.mjs";
 import {createNarutoZhao3FloorFx} from "./stock-naruto-zhao3-floor.mjs";
 import {createLocalNarutoZhao3Fx} from "./local-naruto-zhao3-fx.mjs";
@@ -86,6 +88,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   }else if(completedSeriesExit?!ownsCompletedStockSeriesClock(completedSeriesExit,priorClock):
     priorClock?.snapshot().renderTimeFrame!==0||!priorClock.snapshot().isTimerOver)return false;
   const sasukePlayer=initialCpu?play?.mode22Sasuke:null;
+  if((sasukePlayer||initialCpu&&isOriginalMode22SasukePlayerEntry(resources.p1?.candidate))&&!ownsStockMode22SasukePlayer(sasukePlayer,resources))return false;
   const resetActor=sasukePlayer?sasukePlayer.resetActor:initialArcade?createArcadeFirstStageActor(resources.mission):createLocalStockActor;
   let battle=createLocalDuel({createActor:resetActor,mode,fightTime,...(initialArcade?{stage:resources.map.stage}:{}),
     mode22Life:initialCpu?loadStockFighterLife(()=>globalThis.localStorage):undefined});
@@ -102,7 +105,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   let resultPaint=null,returnedToSelect=false,cpuSeriesHandoff=null,cpuHandoffFrame=null,cpuSeriesHandoffFailed=false;
   let pauseOpen=false,menu=null,pausePaint=null,confirmPaint=null,quitRequested=false,returnedToTitle=false;
   let sasukeBoundaryShown=false;
-  const sasukeStopped=()=>!!sasukePlayer&&(!!sasukePlayer.boundary()||battle.phase!=="battle");
+  const sasukeStopped=()=>!!sasukePlayer&&(!!sasukePlayer.boundary()||battle.phase!=="battle"&&!play.result);
   const ordinaryPause=play?.pause??null,pauseToggle=ordinaryPause?document.querySelector("[data-training-pause-toggle]"):null;
   const pauseAudio=ordinaryPause?.assets.audio(ordinaryPause.getSfxGain);
   let pauseTitleAudio=ordinaryPause?.title.createAudio()??null;
