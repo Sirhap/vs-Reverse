@@ -28,10 +28,12 @@ export async function loadRenjiGuard(reactions,{signal}={}){
 }
 const authentic=(p,a)=>owned.has(p)&&isOriginalRenjiReactions(p.reactions)&&a?.id==="renji"&&a.slot==="p2"&&a.alive===true&&a.grounded===true&&a.inAir!==true;
 export function isRenjiGuardLive(a){return guards.has(a?.renjiGuard)&&a.guardProfile===RENJI_GUARD_PROFILE&&a.active==="guard"&&a.frame===a.renjiGuard.frame;}
-export function hasRenjiGuardActionGrant(a){return isRenjiGuardLive(a)&&a.isDefensing&&!a.defenseHiting&&a.actionState===20;}
+// renderDefenseAnimate clears isDefensing at 防御恢复, but the four action
+// slots set by setDefenseAction survive until the recovery idle() callback.
+export function hasRenjiGuardActionGrant(a){return isRenjiGuardLive(a)&&(a.isDefensing||a.pose==="guard-recovery"&&a.frame===RENJI_GUARD_PROFILE.recovery)&&!a.defenseHiting&&a.actionState===20;}
 // Source setDefenseAction grants jumpDown, not a normal/double jump.
 export function prepareRenjiGuardRoofDrop(p,a,input,c,fixed){
- if(!authentic(p,a)||!isRenjiGuardLive(a)||!hasRenjiGuardActionGrant(a)||!a.defenseActive||a.frame!==1020||
+ if(!authentic(p,a)||!hasRenjiGuardActionGrant(a)||
   c.stage!==XIANSHI_STAGE||c.mode!==40||c.actionEnabled===false||!input.down||!input.jump||input.up||input.attack||input.skill||input.super||
   a.vecX!==0||a.vecY!==0||fixed.isTouchBottom||fixed.inAir||!XIANSHI_STAGE.floors.includes(fixed.platformContact))return null;
  return {...createStockWalk("renji",a),actionState:a.actionState};

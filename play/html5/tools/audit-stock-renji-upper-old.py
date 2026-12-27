@@ -33,6 +33,17 @@ def audit(source):
     ctr=root/"main/scripts/net/play5d/game/bvn/fighter/ctrler"
     engine=(ctr/"FighterMcCtrler.as").read_text()
     keys=(ctr/"FighterKeyCtrl.as").read_text()
+    guard=engine.split('private function setDefenseAction(',1)[1].split('private function doDefense()',1)[0]
+    assert re.findall(r'\b(set\w+)\(\);',guard)==['setSkill1','setZhao2','setBishaSUPER','setJumpDown']
+    recover=engine.split('private function renderDefenseAnimate()',1)[1].split('private function setDefenseAction',1)[0]
+    assert '_action.isDefensing = false;' in recover and 'clearAction' not in recover and '"call":idle' in recover and '"delay":1' in recover
+    floor=engine.split('private function renderFloorAction()',1)[1].split('private function renderWanKaiCtrl()',1)[0]
+    order=[floor.index('_action.'+n+' &&') for n in ('bishaSUPER','skill1','zhao2','jumpDown')]
+    assert order==sorted(order)
+    for n,button in (('skill1','attack'),('zhao2','skill'),('jumpDown','jump'),('bishaSUPER','superSkill')):
+        action=keys.split('function '+n+'()',1)[1].split('}',1)[0]
+        assert 'GameInputer.'+button+'(inputType,_justDown)' in action
+        assert 'GameInputer.down(inputType,0)' in action and 'GameInputer.up' not in action
     # Check which exact timeline functions grant an upper bisha and their
     # arguments. No substring-only test: setBishaSUPER cannot count here.
     funcs=re.findall(r'internal function frame(\d+)\(\)\s*:\s*\*\s*\{([^{}]*)\}',script)

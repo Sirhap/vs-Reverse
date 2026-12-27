@@ -12,7 +12,7 @@ const cases=F({
 export function enterRenjiDirectionJ(pack,a,input,{alive,grounded,enabled=true,chain=null}={}){
  if(!isOriginalRenjiDirectionJ(pack)||!enabled||alive!==true||grounded!==true||a?.id!=="renji"||
    a.actorSymbol!=null&&a.actorSymbol!==696||![1,-1].includes(a.facing)||a.vecY!==0||![a.x,a.y,a.vecX].every(Number.isFinite)||
-   input?.attack!==true||input.super||input.jump||input.catch)return null;
+   input?.attack!==true||input.super||input.jump&&!hasRenjiGuardActionGrant(a)||input.catch)return null;
  const idle=a.pose==="idle"&&a.frame===1&&a.vecX===0;
  const walk=a.pose==="walk"&&a.frame>=10&&a.frame<27&&a.vecX===a.facing*8;
  const grant=dir=>hasRenjiDirectionJGrant(chain,dir)&&a.frame===chain.frame&&a.facing===chain.facing&&a.actionLabel===chain.actionLabel;
