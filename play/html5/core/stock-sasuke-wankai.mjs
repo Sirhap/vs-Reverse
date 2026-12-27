@@ -1,6 +1,6 @@
 // Standing source timing only. Full fighter replacement remains a separate signed host transaction.
 import {isOriginalSasukeWankai} from "./original-stock-sasuke-wankai.mjs";
-const F=Object.freeze,owners=new WeakMap(),own=(p,s)=>{owners.set(s,p);return F(s);};
+const F=Object.freeze,owners=new WeakMap(),runs=new WeakMap(),consumed=new WeakSet(),own=(p,s,prior=null)=>{owners.set(s,p);runs.set(s,prior?runs.get(prior):{});return F(s);};
 export const isSasukeWankaiClock=(p,s)=>isOriginalSasukeWankai(p)&&owners.get(s)===p;
 export function enterSasukeWankai(p,a,input,{enabled=true}={}){
  if(!enabled||!isOriginalSasukeWankai(p)||a?.id!=="sasuke"||a.actorSymbol!=null&&a.actorSymbol!==548||!a.alive||!a.grounded||a.inAir||
@@ -22,5 +22,12 @@ export function stepSasukeWankai(p,s,{animation=false,worldRan=true,paused=false
   // release or manufacture an idle #966 actor in this independent source.
   case 1171:n.pose="transfer-boundary";n.event=F({type:"do-wankai",outerFrame:3,actorSymbol:966});break;
  }
- return own(p,n);
+ return own(p,n,s);
+}
+
+// doWanKai may replace this FighterMC only once per activation, even if a
+// caller replays a previous immutable source clock. A copied event is not a grant.
+export function claimSasukeWankaiHandoff(p,s){
+ if(!isSasukeWankaiClock(p,s)||s.pose!=="transfer-boundary"||s.frame!==1171||s.event?.actorSymbol!==966)return false;
+ const key=runs.get(s);if(consumed.has(key))return false;consumed.add(key);return true;
 }

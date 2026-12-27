@@ -14,6 +14,7 @@ import {enterChadDownU,stepChadDownU,readChadDownUHitVO} from "./stock-chad-down
 import {enterChadGroundU,stepChadGroundU,readChadGroundUHitVO} from "./stock-chad-ground-u.mjs";
 import {enterChadUpJ,stepChadUpJ,readChadUpJHitVO,enterChadUpU,stepChadUpU,readChadUpUHitVO} from "./stock-chad-up-j.mjs";
 import {enterChadDownJ,stepChadDownJ,readChadDownJHitVO} from "./stock-chad-down-j.mjs";
+import {ownsTrainingSasukeCurse,stepTrainingSasukeCurse,tickTrainingSasukeCurseCutIn} from "./stock-training-sasuke-curse.mjs";
 import {enterSasukeUpBisha,stepSasukeUpBisha,sampleSasukeUpBisha,isSasukeUpBishaClock} from "./stock-sasuke-up-bisha.mjs";
 import {enterRenjiDownU,stepRenjiDownU,stepRenjiDownUAttackers,sampleRenjiDownUAttacker} from "./stock-renji-down-u.mjs";
 import {enterRenjiGroundU,stepRenjiGroundU,readRenjiGroundUHitVO} from "./stock-renji-ground-u.mjs";
@@ -101,6 +102,7 @@ import {resolveStagePosition} from "./xianshi-stage.mjs";
 import {enterSasukeGroundBisha,stepSasukeGroundBisha,sampleSasukeGroundBishaHit,isSasukeGroundBishaClock} from "./stock-sasuke-ground-bisha.mjs";
 const F=Object.freeze;
 export function advanceTrainingSasukeCutIn(entry,battle,{animation}){
+ const curse=tickTrainingSasukeCurseCutIn(entry,battle,animation);if(curse)return curse;
  const a=battle.p2,s=a.sasukeBisha;
  if(a.active!=="sasuke-bisha"||!s?.casterOnly)return null;
  const upper=isSasukeUpBishaClock(entry?.upBisha,s);
@@ -117,7 +119,13 @@ export function trainingCandidate(resources){
 }
 const xzJPack=(entry,label)=>label==="砍5"?entry.j5:label==="砍4"?entry.j4:label==="砍1"?entry.firstJ:entry.chain;
 export function drawTrainingCandidateActor(entry,ctx,a){
- if(!isTrainingCandidateEntry(entry)||a.id!==entry.id)return false;
+ if(!isTrainingCandidateEntry(entry))return false;
+ if(a.active==="sasuke-transform"){
+  if(ownsTrainingSasukeCurse(entry,a))return entry.curse.movement.draw(ctx,a.frame,a.x,a.y,a.facing,a.sasukeForm.childFrame);
+  return a.id==="sasuke"&&entry.wankai.draw(ctx,a.frame,a.x,a.y,a.facing);
+ }
+ if(ownsTrainingSasukeCurse(entry,a))return drawTrainingCandidateActor(entry.curse,ctx,a);
+ if(a.id!==entry.id)return false;
  const {id}=entry,x=a.renderX??a.x,y=a.renderY??a.y,child=a.frame===1?a.idleFrame:a.move?.evidence.childFrame??0;
  if(id==="sasuke"&&a.active==="sasuke-bisha")return (isSasukeUpBishaClock(entry.upBisha,a.sasukeBisha)?entry.upBisha:entry.bisha).draw(ctx,a.frame,x,y,a.facing,{steel:a.steelBody});
  if(id==="sasuke"&&a.active==="sasuke-throw2")return entry.throw2.draw(ctx,a.frame,x,y,a.facing);
@@ -371,6 +379,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
  const teamOrdinaryBoundary=ownsStockTeamReadyReceipt(teamResources,teamResources?.receipt)&&teamResources.teams[1].includes(teamMember)&&
   teamMember.id===entry.id&&teamMember.pack.stageTwo===entry&&["renji","ichigo_zero","gaara","temari","killerbee","sasuke_xz","karin","juggo","itachi","naruto_xianren","jiraiya","orochimaru","pain","konan","madara","ichigo_wanjie","byakuya","kenpachi","ikkaku","toushirou","toushirou_wanjie","byakuya_wanjie","mayuri","ulquiorra","yin","aizen","didala","grimmjow","soifon","ichigo_neixu","ichigo_xuhua_half","kenshin","kakashi_sw","naruto_yw","sasuke_zy","obito","orihime","uryuu"].includes(entry.id);
  let lethalBoundary=false;
+ const curseHooks=entry.curse&&!teamResources?createTrainingCandidateHooks(entry.curse):null;
  const id=entry.id,exactIchigo=["ichigo_zero","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kenshin"].includes(id),{symbol,hurtFrame,idleFrames,enterJ,stepJ,readHitVO}=profiles[id],forest=id!=="sasuke"&&id!=="sakura",
    reaction=forest?entry.reactions:id==="sakura"?entry.actor.reactions:entry.actor;
  const clear=a=>{const {candidateJ,chadDownJ,chadUpJ,chadUpU,chadDownU,chadGroundU,renjiDirectionJ,renjiGroundU,renjiDownU,didalaDash,obitoDash,sasukeDownJ,sasukeUpJ,sasukeGroundU,sasukeDownU,sasukeUpU,sasukeAirJ,sasukeAirU,...old}=a;return {...old,...createLocalStockActor(id,a),hp:a.hp,hpMax:a.hpMax,qi:a.qi,fzqi:a.fzqi,
@@ -693,6 +702,10 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   return {...a,...s,candidateJ:s,...(exactIchigo?{ichigoJSource:s}:{}),active:"candidate-j",cachedBodyFrame:c.animation?s.frame:a.cachedBodyFrame};
  }
  function stepActor(a,b,input,c){
+  if(curseHooks&&c.mode===40){
+   const transform=stepTrainingSasukeCurse(entry,a,input,c);if(transform)return transform;
+   if(ownsTrainingSasukeCurse(entry,a)||ownsTrainingSasukeCurse(entry,b))return curseHooks.stepActor(a,b,input,c);
+  }
   const burstPack=c.mode===40&&id==="renji"&&a.slot==="p2"?entry.energyBurst:null,prior=a.energyBurst;
   let n=stepFighter(a,b,input,c);
   if(burstPack){
@@ -794,6 +807,8 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
  const props=a=>({...a,body:body(a),fighterId:a.id,actorSymbol:a.id===id?symbol:642,heavy:a.id==="toushirou"||a.id==="kenshin"?2:a.id==="uryuu"||a.id==="ulquiorra"?2:a.id==="konan"||a.id==="soifon"?1:a.id==="sakura"?2:a.id==="killerbee"||a.id==="juggo"||a.id==="chad"||a.id==="kenpachi"?5:a.id==="mayuri"||a.id==="gaara"||a.id==="itachi"||a.id==="jiraiya"||a.id==="madara"?4:3,speedPlus:.5,isTouchSide:a.isTouchSide===true,isCross:a.active==="dash"&&(isSasukeAirDashReceipt(a.sasukeDash)||isRenjiDashReceipt(a.renjiDashReceipt)||isChadDashReceipt(a.chadDash))&&a.isCross===true,destroyed:false});
  function pushBodies(a,b){
   if(b.renjiBisha?.casterOnly)return {p1:a,p2:b};
+  if(b.active==="sasuke-transform")return {p1:a,p2:b};
+  if(curseHooks&&ownsTrainingSasukeCurse(entry,b))return curseHooks.pushBodies(a,b);
   const p=(forest?resolveStockForestBodyPush:resolveStockVillageBodyPush)(props(a),props(b),{renderHit:true,gameSpeedPlus:.5},entry);
   return p?{p1:{...a,x:p.xA},p2:{...b,x:p.xB}}:{p1:a,p2:b};
  }
@@ -995,6 +1010,10 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   if(result?.teamArrowLethalBoundary)lethalBoundary=true;return result;
  }
  function resolveContacts(a,b,world){
+  if(curseHooks&&world.mode===40){
+   if(b.active==="sasuke-transform")return {p1:a,p2:b,contacts:F([]),freeze:0};
+   if(ownsTrainingSasukeCurse(entry,b))return curseHooks.resolveContacts(a,b,world);
+  }
   const strike=contact(b,a,world),counter=contact(a,b,world);
   lethalBoundary=teamOrdinaryBoundary&&world.mode===12&&Boolean(strike&&strike.hitVO.power>=a.hp||counter&&counter.hitVO.power>=b.hp);
   if(lethalBoundary)return {p1:a,p2:b,contacts:F([]),freeze:0};

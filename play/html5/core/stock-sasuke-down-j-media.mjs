@@ -1,3 +1,4 @@
+import {createSasukeCurseMedia} from "./stock-sasuke-curse-media.mjs";
 // Original S+J #548 actor, shared Type9 shock, and #642 flying reaction sheets.
 import {isSasukeType9GuardEntry} from "./stock-sasuke-type9-guard.mjs";
 import {findOriginalStockIchigoGuardCell} from "./original-stock-ichigo-guard.mjs";
@@ -42,14 +43,15 @@ export function createSasukeDownJMedia(entry,heavy,{getSfxGain,slashFx}={}){
  const bishaClips=entry.bisha?new Map([[8,getOriginalKonAudioBuffers(entry.bishaAudio)[8]],[285,entry.bisha.soundAt(575)],[288,entry.bisha.soundAt(578)],...(entry.upBisha?[[118,entry.upBisha.soundAt(625)],[312,entry.upBisha.soundAt(626)]]:[])]):null;
  const bishaAudio=bishaClips?createLocalRoundAudio(Object.fromEntries(bishaClips),[...bishaClips.keys()],{getSfxGain}):null;
  const bisha=entry.bisha?createSasukeBishaPresentation(entry.bisha,entry.bishaCutIn,{audio:entry.bishaAudio,effects:entry.bishaEffects,upper:entry.upBisha,upperFace:entry.bishaFace1},buffer=>{for(const [id,clip] of bishaClips)if(buffer===clip){bishaAudio.play(id);break;}}):null;
- if(entry.bisha&&!bisha)return null;
+ const curse=createSasukeCurseMedia(entry,getSfxGain);
+ if(entry.bisha&&!bisha||entry.wankai&&!curse)return null;
  const airDash=entry.airDashFx?createSasukeAirDashMedia(entry,getSfxGain):null;
  const quality=stockQualityProfile(loadStockQuality()),play=id=>{sound.play(id);track.cue(id);};
  let shade=[],active=false,retained=false,counter=0,serial=0,cyan=0,guardShine=0;
  const isShadow=a=>a?.active==="sasuke-bisha"&&a.sasukeBisha?.shadow||a?.active==="sasuke-throw2"&&a.sasukeThrow?.shadow===true||a?.active==="sasuke-down-j"&&a.sasukeDownJ?.shadow===true||a?.active==="sasuke-up-u"&&a.sasukeUpU?.shadow===true||a?.active==="sasuke-air-u"&&a.sasukeAirU?.shadow===true;
  return Object.freeze({
-  unlock(){bishaAudio?.unlock();airDash?.unlock();sound.unlock();shock.unlock();},
-  advance(animation,previous){bisha?.advance(animation);airDash?.advance(animation,previous);
+  unlock(){curse?.unlock();bishaAudio?.unlock();airDash?.unlock();sound.unlock();shock.unlock();},
+  advance(animation,previous){curse?.advance(animation);bisha?.advance(animation);airDash?.advance(animation,previous);
    if(!animation)return;
    if(active&&counter++>1){counter=0;if(isShadow(previous))shade.push({id:++serial,action:previous.active,frame:previous.frame,x:previous.renderX??previous.x,y:previous.renderY??previous.y,facing:previous.facing,alpha:.8});}
    for(let i=0;i<shade.length;i++){shade[i].alpha-=.1;if(shade[i].alpha<=0)shade.splice(i,1);}
@@ -57,7 +59,7 @@ export function createSasukeDownJMedia(entry,heavy,{getSfxGain,slashFx}={}){
   },
   step(animation,receipt,battle,previous){
    track.advance(animation);shock.step(animation,receipt.contacts,battle);cyan=Math.max(0,cyan-stockShineLoss(quality,animation));guardShine=Math.max(0,guardShine-stockShineLoss(quality,animation));
-   const old=previous.p2,a=battle.p2;if(a.sasukeBisha)bisha?.consume(a.sasukeBisha,battle.p1.x,battle.camera.zoom);if(receipt.worldRan)airDash?.consume(a.sasukeDash);
+   const old=previous.p2,a=battle.p2;curse?.consume(a.sasukeTransform,battle.p1.x,battle.camera.zoom);if(a.sasukeBisha)bisha?.consume(a.sasukeBisha,battle.p1.x,battle.camera.zoom);if(receipt.worldRan)airDash?.consume(a.sasukeDash);
    if(!isShadow(old)&&isShadow(a)){if(!retained)counter=0;active=retained=true;}
    if(isShadow(old)&&!isShadow(a))active=false;
    if(receipt.worldRan&&a.active==="sasuke-throw2"&&a.sasukeThrow.soundId)play("throw2-"+a.sasukeThrow.soundId);
@@ -111,10 +113,10 @@ export function createSasukeDownJMedia(entry,heavy,{getSfxGain,slashFx}={}){
    const c=frame.cell;ctx.save();try{ctx.translate(a.renderX??a.x,a.renderY??a.y);ctx.scale(a.facing,1);ctx.drawImage(shock.tintedImage(a,frame.image),c.sx,c.sy,c.sw??c.width,c.sh??c.height,c.x,c.y,c.width??c.sw,c.height??c.sh);}finally{ctx.restore();}
    return true;
   },
-  bishaHidden:()=>bisha?.hidden()===true,drawBishaBack:ctx=>bisha?.drawBack(ctx),tintedImage:shock.tintedImage,draw(ctx){bisha?.drawFlash(ctx);airDash?.draw(ctx);track.draw(ctx);shock.draw(ctx);},
-  shine(ctx){bisha?.drawShine(ctx);track.shine(ctx,0);shock.shine(ctx);if(guardShine){ctx.save();try{ctx.globalCompositeOperation="lighter";ctx.globalAlpha=guardShine/100;ctx.fillStyle="#8288d2";ctx.fillRect(0,0,800,600);}finally{ctx.restore();}}if(cyan){ctx.save();try{ctx.globalCompositeOperation="lighter";ctx.globalAlpha=cyan/100;ctx.fillStyle="#09e3e3";ctx.fillRect(0,0,800,600);}finally{ctx.restore();}}},
-  shiftX:track.shiftX,shiftY:()=>track.shiftY()+shock.shiftY(),
+  bishaHidden:()=>bisha?.hidden()===true||curse?.hidden()===true,drawBishaBack:ctx=>curse?.back(ctx)||bisha?.drawBack(ctx),tintedImage:shock.tintedImage,draw(ctx){curse?.draw(ctx);bisha?.drawFlash(ctx);airDash?.draw(ctx);track.draw(ctx);shock.draw(ctx);},
+  shine(ctx){curse?.shine(ctx);bisha?.drawShine(ctx);track.shine(ctx,0);shock.shine(ctx);if(guardShine){ctx.save();try{ctx.globalCompositeOperation="lighter";ctx.globalAlpha=guardShine/100;ctx.fillStyle="#8288d2";ctx.fillRect(0,0,800,600);}finally{ctx.restore();}}if(cyan){ctx.save();try{ctx.globalCompositeOperation="lighter";ctx.globalAlpha=cyan/100;ctx.fillStyle="#09e3e3";ctx.fillRect(0,0,800,600);}finally{ctx.restore();}}},
+  shiftX:track.shiftX,shiftY:()=>track.shiftY()+shock.shiftY()+(curse?.shiftY()??0),
   witness:()=>({...track.witness(),shock:shock.witness(),airDash:airDash?.witness(),bisha:bisha?.read(),cyan:cyan/100,guardShine:guardShine/100,shadow:shade.map(v=>({...v})),shadowActive:active}),
-  dispose(){bishaAudio?.destroy();airDash?.dispose();sound.destroy();shock.dispose();shade=[];}
+  dispose(){curse?.dispose();bishaAudio?.destroy();airDash?.dispose();sound.destroy();shock.dispose();shade=[];}
  });
 }
