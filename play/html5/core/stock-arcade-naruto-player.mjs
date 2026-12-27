@@ -1,4 +1,4 @@
-import {enterFourTailMovement,stepFourTailMovement,stepFourTailFirstJ} from "./stock-arcade-naruto-four-tail-form.mjs";
+import {enterFourTailMovement,restoreFourTailRound,stepFourTailMovement,stepFourTailFirstJ} from "./stock-arcade-naruto-four-tail-form.mjs";
 import {beginNarutoFourTail,stepNarutoFourTail,pollNarutoFourTail,ownsNarutoFourTail} from "./stock-arcade-naruto-four-tail-clock.mjs";
 import {beginTransformedNarutoHurt,stepTransformedNarutoHurt} from "./stock-arcade-naruto-wankai-hurt.mjs";
 import {beginNarutoWankai,stepNarutoWankai,readNarutoWankaiPoll,ownsNarutoWankai} from "./stock-arcade-naruto-wankai-clock.mjs";
@@ -81,7 +81,7 @@ export function stepArcadeNarutoPlayer(a,mission,opponent,input,context){
  if(a.active==="naruto-four-tail-wankai"||four==="start"){
   const s=a.active==="naruto-four-tail-wankai"?stepNarutoFourTail(a.bishaState,context):beginNarutoFourTail({pack:fp,actor:a,mission,resources:context.resources,receipts:context.receipts,keys:input,enabled:true});
   if(!s)return f({boundary:"naruto-four-tail-source",actor:a});
-  const v=s.phase==="idle"?enterFourTailMovement(a,s,context.resources.p1.narutoFourMotion):{...a,...s,active:"naruto-four-tail-wankai",pose:"wankai",actionLabel:s.outer===3?"万解":"开场",bishaState:s,fourPack:fp,canBeHit:false,cachedBodyFrame:null,vecX:0,vecY:0};
+  const v=s.phase==="idle"?enterFourTailMovement({...a,fourWinner:context.resources.p1.narutoFourWinner},s,context.resources.p1.narutoFourMotion):{...a,...s,active:"naruto-four-tail-wankai",pose:"wankai",actionLabel:s.outer===3?"万解":"开场",bishaState:s,fourPack:fp,canBeHit:false,cachedBodyFrame:null,vecX:0,vecY:0};
   return v?f({boundary:null,actor:seal(v,mission)}):f({boundary:"naruto-four-tail-form",actor:a});
  }
  if(four==="consume")input={};
@@ -289,7 +289,7 @@ export function readArcadeNarutoPlayerJ(a,mission){
 
 export function retainArcadeNarutoGauges(a,m,values,previous=null){
  if(!source(a,m))return null;
- if(previous?.actorSymbol===1858)return null;
+ if(previous?.actorSymbol===1858){if(a.actorSymbol!==737||!source(previous,m))return null;const form=restoreFourTailRound(a,previous);return form?seal({...form,...values},m):null;}
  if(previous?.actorSymbol===1302){
   if(a.actorSymbol!==737||!source(previous,m)||!ownsNarutoWankai(previous.formHandoff,previous.wankaiPack))return null;
   const form=restoreTransformedNarutoRound(a,previous);return form?seal({...form,...values},m):null;

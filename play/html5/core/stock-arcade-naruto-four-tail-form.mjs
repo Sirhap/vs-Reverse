@@ -1,3 +1,4 @@
+import {isOriginalNarutoFourTailWinner} from "./original-naruto-four-tail-winner.mjs";
 import {isOriginalNarutoFourTailJ4} from "./original-naruto-four-tail-j4.mjs";
 import {isOriginalNarutoFourTailFirstJ} from "./original-naruto-four-tail-first-j.mjs";
 import {ownsNarutoFourTail} from "./stock-arcade-naruto-four-tail-clock.mjs";
@@ -9,6 +10,12 @@ export function enterFourTailMovement(a,s,motion){
  if(!ownsNarutoFourTail(s,a.fourPack)||s.phase!=="idle"||s.outer!==4||s.actorSymbol!==1858||!isOriginalNarutoFourTailMotion(motion))return null;
  return {...a,...s,active:"naruto-sw-move",pose:"idle",actionLabel:"站立",cachedBodyFrame:1,canBeHit:true,grounded:true,inAir:false,vecX:0,vecY:0,
   bishaState:null,fourHandoff:s,fourMotion:motion,formWalk:createStockWalk("naruto_sw",s),formChild:0,move:null,formCut:0,formCue:null};
+}
+export function restoreFourTailRound(fresh,old){
+ const {fourHandoff:s,fourPack,fourMotion,fourWinner,formHandoff,wankaiPack}=old;
+ if(!ownsNarutoFourTail(s,fourPack)||s.phase!=="idle"||s.actorSymbol!==1858||!isOriginalNarutoFourTailMotion(fourMotion)||!isOriginalNarutoFourTailWinner(fourWinner))return null;
+ return {...fresh,outer:4,actorSymbol:1858,active:"naruto-sw-move",pose:"idle",actionLabel:"站立",actionState:0,frame:1,fourHandoff:s,fourPack,fourMotion,fourWinner,formHandoff,wankaiPack,
+  formWalk:createStockWalk("naruto_sw",fresh),formChild:0,formCut:0,speed:s.speed,heavy:s.heavy,jumpPower:s.jumpPower,grounded:true,isAllowBeHit:true,canBeHit:true,cachedBodyFrame:1,fzqi:old.fzqi};
 }
 export function stepFourTailMovement(a,b,keys,c){
  if(!ownsNarutoFourTail(a.fourHandoff,a.fourPack)||!isOriginalNarutoFourTailMotion(a.fourMotion)||a.active!=="naruto-sw-move"||!a.grounded)return null;
