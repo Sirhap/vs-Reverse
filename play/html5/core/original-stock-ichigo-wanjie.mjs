@@ -3,6 +3,8 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({motion:"7e8c8d2410e2a4b692fa0d6292a764f7ebf400c4c8b5cfc1c1b804137ac108c0",
  dash:"89b68975f6776efc492e1cd872b2da885720f91618c7258bb2b7fe4f9e9f5a60",
+ "up-j":"178738c43e69fd6951eef08dfd9b6a4e1eb325efceae7671fa01f9a18d888a9a",
+ "down-j":"409638c588be3d78dbf09ad3114bfd26c0b75d16829f49bb53ff175ed6c20e3c",
  j3:"bb5fabe6ba44450e4f1a69b8a64c917888d70d096cec3012f887cb667d2c61dd",
  j2:"8d34bf839d237277a5e5c13c86686ec03025bc869736a6d383e74bb26b31055e",
  j1:"476ba2780e3d57fdd4118cab2e4529f7c253895074fc646f089b52a2b3c3045f",
@@ -75,7 +77,7 @@ async function load(group,{signal}={}){
       // F912 creates both independent child timelines by source callback.
       // Root F941 removes the effect, without resetting #1132's animation.
       const tick=f>=912&&f<970?f-912+1:childTick;
-      const bank=m.children[sym],[leaf,child]=bank[tick%bank.length],[sx,sy,w,h,l,t]=m.cells[leaf];
+      const clipTick=group==="up-j"&&sym===826?f-240:tick,bank=m.children[sym],[leaf,child]=bank[clipTick%bank.length],[sx,sy,w,h,l,t]=m.cells[leaf];
       ctx.save();try{transform(ctx,mat);transform(ctx,child);ctx.drawImage(image,sx,sy,w,h,l,t,w,h);}finally{ctx.restore();}
      }
     }finally{ctx.restore();}return true;
@@ -90,3 +92,5 @@ export const loadOriginalIchigoWanjieEncounter=o=>load("encounter",o),isOriginal
 
 export const loadOriginalIchigoWanjieSecondJ=o=>load("j2",o),isOriginalIchigoWanjieSecondJ=p=>own.get(p)==="j2";
 export const loadOriginalIchigoWanjieThirdJ=o=>load("j3",o),isOriginalIchigoWanjieThirdJ=p=>own.get(p)==="j3";
+export const loadOriginalIchigoWanjieDownJ=o=>load("down-j",o),isOriginalIchigoWanjieDownJ=p=>own.get(p)==="down-j";
+export const loadOriginalIchigoWanjieUpJ=o=>load("up-j",o),isOriginalIchigoWanjieUpJ=p=>own.get(p)==="up-j";

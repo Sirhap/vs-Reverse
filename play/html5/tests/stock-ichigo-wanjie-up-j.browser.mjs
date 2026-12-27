@@ -1,0 +1,23 @@
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);assert(["localhost","127.0.0.1","[::1]"].includes(url.hostname));
+const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH,args:["--disable-gpu","--disable-dev-shm-usage"]});
+try{const p=await b.newPage();await p.goto(new URL("index.html",url).href);const r=await p.evaluate(async()=>{
+ const A=await import("./core/original-stock-ichigo-wanjie.mjs"),One=await import("./core/stock-ichigo-wanjie-first-j.mjs"),Two=await import("./core/stock-ichigo-wanjie-second-j.mjs"),U=await import("./core/stock-ichigo-wanjie-up-j.mjs");
+ const [p1,p2,up]=await Promise.all([A.loadOriginalIchigoWanjieFirstJ(),A.loadOriginalIchigoWanjieSecondJ(),A.loadOriginalIchigoWanjieUpJ()]);if(!up)throw Error("missing upper skill");
+ const m=await(await fetch("./assets/stock-ichigo-wanjie-up-j/manifest.json")).json(),brush=new OffscreenCanvas(640,500).getContext("2d",{willReadFrequently:true}),old=brush.drawImage.bind(brush);let seen=[],draw=0,min=Infinity;brush.drawImage=(image,...a)=>{seen.push(a.slice(0,4).join());old(image,...a);};const J={attack:true},K={attack:true,up:true},child=[],marks=[],cues=[],gravity=[],air=[],qi=[];
+ for(const facing of [-1,1]){const src={id:"ichigo_wanjie",actorSymbol:1168,alive:true,grounded:true,active:"move",actionState:0,pose:"idle",frame:1,x:310,y:330,vecX:0,vecY:0,facing};
+  let j=One.enterIchigoWanjieFirstJ(src,J,{alive:true,grounded:true});while(j.frame<151)j=One.stepIchigoWanjieFirstJ(j,{animation:true});let j2=Two.enterIchigoWanjieSecondJ(p1,p2,j,J);
+  while(j2.frame<170){if(U.enterIchigoWanjieUpJ(up,j2,K,{secondPack:p2}))throw Error("early J2 grant");j2=Two.stepIchigoWanjieSecondJ(p2,j2,{animation:true});}
+  if(!U.enterIchigoWanjieUpJ(up,j2,K,{secondPack:p2})||U.enterIchigoWanjieUpJ(up,{...j2},K,{secondPack:p2})||U.enterIchigoWanjieUpJ(up,src,J)||U.enterIchigoWanjieUpJ(up,{...src,actorSymbol:642},K))throw Error("bad grant");
+  let s=U.enterIchigoWanjieUpJ(up,src,K);for(let n=0;s.pose!=="handoff"&&n<55;n++){
+   if(U.stepIchigoWanjieUpJ(up,s,{worldRan:false,animation:true})!==s)throw Error("paused state changed");if(n%2===0){brush.clearRect(0,0,640,500);seen=[];if(!up.draw(brush,s.frame,s.x,s.y,facing))throw Error("missing actor");let ink=0;const a=brush.getImageData(0,0,640,500).data;for(let i=3;i<a.length;i+=4)if(a[i])ink++;min=Math.min(min,ink);draw++;
+    if(facing===1){if(s.frame>=241&&s.frame<=247){const id=[821,823,823,825,825,821,821][s.frame-241];if(!seen.includes(m.cells[id].slice(0,4).join()))throw Error("child clock mismatch "+s.frame);child.push(id);}
+     const v=U.readIchigoWanjieUpJHitVO(up,s),marker=up.attackArea(s.frame,s.x,s.y,facing);if(Boolean(v)!==Boolean(marker))throw Error("wrong marker");if(v)marks.push([s.frame,v.id,v.power,v.hitType,v.hity]);if(s.airMove)air.push([s.frame,s.airSkill]);}}
+   if(s.cue)cues.push(s.cue);if(s.velocity||s.damping||s.shine)gravity.push([s.frame,s.velocity??s.damping??s.shine]);if(s.qiDelta)qi.push(s.qiDelta);s=U.stepIchigoWanjieUpJ(up,s,{animation:n%2===1});
+  }if(s.frame!==260||s.pose!=="handoff")throw Error("false idle without host floor");
+ }
+ const sound=[up.sound(239),up.sound(253)].map(x=>[x.sampleRate,x.length,x.numberOfChannels]);for(const a of [p1,p2,up])a.dispose();return {draw,min,child,marks,air,cues,gravity,qi,sound};
+ });assert.equal(r.draw,44);assert(r.min>0);assert.deepEqual(r.sound,[[22050,31744,1],[22050,8261,2]]);assert.deepEqual(r.gravity,[[240,[0,-20]],[241,658063],[248,[0,3]],[240,[0,-20]],[241,658063],[248,[0,3]]]);assert.deepEqual(r.qi,[10,10]);assert.deepEqual(r.cues,[239,253,239,253]);assert.deepEqual(r.air,[[255,null],[256,null],[257,"跳招"],[258,"跳招"],[259,"跳招"]]);assert.deepEqual(r.marks.map(x=>x[0]),[241,242,243,244,245,246,247,253,254]);assert(r.marks.slice(0,7).every(x=>x.slice(1).join()==="kj21,20,4,-14"));assert(r.marks.slice(7).every(x=>x.slice(1).join()==="kj2,70,6,15"));
+ let negative=0;for(const path of ["stock-ichigo-wanjie-up-j/manifest.json","stock-ichigo-wanjie-up-j/actor.png","stock-ichigo-wanjie-up-j/sound-817.wav","stock-ichigo-throw/throw-319.wav"])for(const corrupt of [false,true]){const route="**/"+path;await p.route(route,async o=>{if(!corrupt)return o.abort();const response=await o.fetch(),buf=Buffer.from(await response.body());buf[buf.length>>>1]^=1;await o.fulfill({response,body:buf});});assert(await p.evaluate(async()=>!await(await import("./core/original-stock-ichigo-wanjie.mjs")).loadOriginalIchigoWanjieUpJ()));await p.unroute(route);negative++;}console.log(JSON.stringify({...r,negative}));
+}finally{await b.close();}

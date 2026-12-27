@@ -19,7 +19,7 @@ export function createIchigoDownJMedia(pack,{getSfxGain,narutoFx,breakFrame,brea
  return {unlock:sound.unlock,dispose:sound.destroy,drawActor(ctx,v){if(v.active!=="ichigo-down-j")return false;ctx.save();try{if(v.steelBody){ctx.shadowColor="white";ctx.shadowBlur=10;}return a.draw(ctx,v);}finally{ctx.restore();}},
   step(animation,receipt,battle){track.advance(animation);
    if(receipt.worldRan){if([84,172].includes(battle.p1.downJCue))play(battle.p1.downJCue);if(battle.p1.downJShake)track.startShake(2,500);}
-   for(const c of receipt.contacts??[]){if(c.id==="kj1"&&c.attacker==="p1"){
+   for(const c of receipt.contacts??[]){if(c.id==="kj1"&&c.hitType===3&&c.attacker==="p1"){
      if(c.kind==="hit"){if(!sound.isPlaying(1))play(1);track.mark({source:651,...c.hitCenter,age:0,rotation:Math.trunc(random()*360),add:true});play(9);track.flash();track.startShake(6,400);}
      else{track.mark({source:663,...c.hitCenter,age:0,facing:c.effectFacing,rotation:0,add:true});play(26);track.flash(.1);track.startShake(6,400);
        if(c.kind==="break"){track.mark({source:679,...c.hitCenter,age:0,facing:battle.p2.facing,rotation:0,add:true});play(6);track.startShakeX(6,400);}}
