@@ -24,6 +24,7 @@ try{
     }
    }
    const spans=[737,581].map(id=>Array.from({length:id===737?168:40},(_,i)=>pack.hit(id,id===737?841+i:1+i)).filter(Boolean).length);
+   const rect=pack.body(841);if(!rect||!pack.body(842)||Array.from({length:166},(_,i)=>843+i).some(n=>pack.body(n)))throw Error("exact original caster body window");
    const ownership=isOriginalNarutoDownBishaContact(pack)&&!isOriginalNarutoDownBishaContact({...pack});
    pack.dispose();return {spans,probes:probes.length,qi:pack.qi,removes:pack.autoRemove,ownership,disposed:!pack.hit(581,1)};
   });

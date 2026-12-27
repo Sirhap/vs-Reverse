@@ -63,6 +63,7 @@ export function stepNarutoDownBishaChild(p,{animation=false}={}){
  const ctx=children.get(p);if(!ctx||advanced.has(p))return null;advanced.add(p);
  const frame=p.frame+Number(animation);return frame>=ctx.pack.contact.autoRemove?null:ownChild(ctx,{...p,frame,frameCached:p.frameCached||animation});
 }
+export function readNarutoDownBishaCasterBody(s){const ctx=states.get(s);return ctx?.pack.contact.body(s.frame)??null;}
 export function sampleNarutoDownBishaBody(s,body){const ctx=states.get(s);return ctx&&s.phase==="cast"?ctx.pack.contact.contact(737,s.frame,s,body):null;}
 export function sampleNarutoDownBishaChild(p,body){const ctx=children.get(p);return ctx&&p.frameCached?ctx.pack.contact.contact(581,p.frame,p,body):null;}
 const selfStates=new WeakMap();

@@ -2,7 +2,7 @@
 // FighterAttacker.getBounds(_mainMc) does not include the caster's placement.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 import {stockSecondJWorldRect,stockSecondJIntersection} from "./stock-second-j.mjs";
-const url=new URL("../assets/naruto-down-bisha/contact.json",import.meta.url),pin="5d41be2b39bbae7afee1aa85d53d3c1faa6359f7138504753363154f3ab58f6a";
+const url=new URL("../assets/naruto-down-bisha/contact.json",import.meta.url),pin="ebad7520a2a1d5ab9e42651710b60d29f4bca330f2a0dcbca5201a80abb0f59f";
 const f=Object.freeze,owners=new WeakSet(),identity=[65536,0,0,65536,0,0];
 function mapped([a,b,c,d,x,y],u,v){return [(a*u+c*v)/65536+x/20,(b*u+d*v)/65536+y/20];}
 function bounds([left,right,top,bottom],m,outer){
@@ -23,7 +23,8 @@ export async function loadOriginalNarutoDownBishaContact({signal}={}){
    const action=f({id,...m.hits[id]}),hit=f({vo:action,rect:bounds(m.shape,matrix,symbol===737?m.outer:identity)});
    const rows=table.get(symbol)??new Map();for(let n=lo;n<=hi;n++)rows.set(n,hit);table.set(symbol,rows);
   }
-  const pack=f({qi:m.qi,childSymbol:m.child,autoRemove:m.autoRemove,
+  const body=new Map(m.body.map(([n,matrix])=>[n,bounds(m.shape,matrix,m.outer)]));
+  const pack=f({body:n=>owners.has(pack)?body.get(n)??null:null,qi:m.qi,childSymbol:m.child,autoRemove:m.autoRemove,
    hit:(symbol,n)=>owners.has(pack)?table.get(symbol)?.get(n)??null:null,
    contact(symbol,n,attacker,body){const src=pack.hit(symbol,n),rect=src&&stockSecondJIntersection(stockSecondJWorldRect(src.rect,attacker),body);return rect?f({vo:src.vo,rect}):null;},
    dispose(){owners.delete(pack);}

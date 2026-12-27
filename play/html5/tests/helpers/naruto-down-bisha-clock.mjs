@@ -25,8 +25,22 @@ export async function verifyNarutoDownBishaClock({load,grant,mission,state,ok}){
   ok(guard.active==="guard"&&guard.defenseActive,"actual stable guard");
   const superGuard=player.stepArcadeNarutoPlayer(guard,mission,v,{down:true,super:true},{...opt,tick:20,animation:true});
   ok(!superGuard.boundary&&superGuard.actor.active==="naruto-down-bisha"&&superGuard.actor.qi===0&&!superGuard.actor.defenseActive&&!superGuard.actor.isDefensing,"real original guard super grant and defense exit");
+  if(mission.p2.fighter!=="uryuu"){
+   const seed=player.beginArcadeNarutoPlayer(mission,{slot:"p1",x:1000,y,facing}),q=player.retainArcadeNarutoGauges(seed,mission,{qi:300});
+   const enemy=grant.p2.stageTwo;
+   let struck=null;
+   for(let gap=15;gap<40&&!struck;gap+=4){
+    let foe=lane.beginTarget({x:1000+gap*facing,y,facing:-facing,hp:500});
+    for(let n=1;n<80;n++){foe=lane.advance(foe,q,{action:"attack",left:false,right:false},{animation:n%2===0,camera,actionEnabled:true});
+     if(foe.candidateJ&&enemy.firstJ.attackArea(foe.frame,foe.x,foe.y,foe.facing)){const p=player.retainArcadeNarutoGauges(q,mission,{qi:300}),r=player.stepArcadeNarutoPlayer(p,mission,foe,{down:true,super:true},{...opt,animation:false,tick:n});
+      ok(r.actor.frame===841&&player.readArcadeNarutoPlayerBody(r.actor,mission),"original startup body");
+      struck=player.receiveArcadeNarutoMelee(r.actor,mission,enemy,foe.candidateJ,{animation:true,attacker:foe});if(struck)break;}
+    }
+   }
+   ok(struck?.hit?.kind==="hit"&&struck.actor.pose==="hurt"&&struck.actor.bishaState===null&&struck.actor.hp<1000&&struck.actor.qi<300,"an actual melee interrupts startup; not silent immunity");
+  }
   let s=clock.beginNarutoDownBishaCast(args),child=null,old=null,gone=0,childHits=0,freeze=0,minY=y,anchor,cell=0,land,cues=[],ownHits=[],floors=[],flyFrames=[],lastX=0;
-  ok(s.frame===841&&s.actionState===13&&s.qi===0&&!clock.beginNarutoDownBishaCast(args)&&!clock.beginNarutoDownBishaSelfFly({...s}),"single paid cast");
+  ok(clock.readNarutoDownBishaCasterBody(s)&&s.frame===841&&s.actionState===13&&s.qi===0&&!clock.beginNarutoDownBishaCast(args)&&!clock.beginNarutoDownBishaSelfFly({...s}),"single paid cast");
   const all={left:-10000,top:-10000,right:10000,bottom:10000};
   const renderChild=animation=>{if(!child)return;old=child;child=clock.stepNarutoDownBishaChild(child,{animation});if(!child){gone=old.frame+1;return;}
    ok(child.x===anchor[0]&&child.y===anchor[1]&&!child.isAttacking&&!child.isApplyG,"no target seeking, AI threat or gravity");if(animation&&clock.sampleNarutoDownBishaChild(child,all))childHits++;
@@ -34,6 +48,7 @@ export async function verifyNarutoDownBishaClock({load,grant,mission,state,ok}){
   for(let w=1;w<900&&s.phase==="cast";w++){
    const animation=w%2===0,prev=s,victim=s.frame>=918?moved:v;
    ok(!clock.stepNarutoDownBishaCast({...s},victim,{camera,animation}),"forged cast");s=clock.stepNarutoDownBishaCast(s,victim,{camera,animation});ok(s&&!clock.stepNarutoDownBishaCast(prev,victim,{camera,animation}),"world cannot double advance");
+   if(s.frame>=843)ok(!clock.readNarutoDownBishaCasterBody(s),"no invented body mid-super");
    if(s.casterOnly)freeze++;if(s.cue)cues.push(s.cue);minY=Math.min(minY,s.y);
    if(s.cue===918)ok(s.x===v.x&&s.facing===facing,"real F918 X sample");if(s.frame>=918&&s.frame<1008)ok(s.x===v.x,"no pursuit after sample");
    if(animation&&clock.sampleNarutoDownBishaBody(s,all))ownHits.push(s.frame);

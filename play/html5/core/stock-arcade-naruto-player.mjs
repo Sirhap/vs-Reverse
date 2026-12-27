@@ -1,4 +1,4 @@
-import {hasNarutoDownBishaGrant,beginNarutoDownBishaCast,stepNarutoDownBishaCast,beginNarutoDownBishaSelfFly,stepNarutoDownBishaSelfFly} from "./stock-arcade-naruto-down-bisha-clock.mjs";
+import {readNarutoDownBishaCasterBody,hasNarutoDownBishaGrant,beginNarutoDownBishaCast,stepNarutoDownBishaCast,beginNarutoDownBishaSelfFly,stepNarutoDownBishaSelfFly} from "./stock-arcade-naruto-down-bisha-clock.mjs";
 import {canEnterNarutoUpperBisha,stepNarutoUpperBisha} from "./stock-arcade-naruto-upper-bisha.mjs";
 import {canEnterNarutoGroundBisha,stepNarutoGroundBisha} from "./stock-arcade-naruto-ground-bisha.mjs";
 import {isOriginalNarutoThrow2} from "./original-naruto-throw2.mjs";
@@ -60,7 +60,7 @@ export function beginArcadeNarutoPlayer(mission,position,hp=1000){
 }
 export function readArcadeNarutoPlayerBody(a,mission){
  if(!source(a,mission)||a.cachedBodyFrame!==a.frame)return null;
- const local=["naruto-ground-bisha","naruto-upper-bisha"].includes(a.active)?a.bishaState?.body:a.active==="naruto-throw2"?a.throw2Body:a.active==="naruto-throw1"?a.throw1Body:a.active==="naruto-air-u"?a.airUBody:a.active==="naruto-air-j"?a.airJBody:a.active==="naruto-zhao3"?a.zhao3Body:a.active==="naruto-down-u"?a.downUBody:a.active==="naruto-up-j"?a.upJBody:a.active==="naruto-down-j"?a.downJBody:a.active==="naruto-j-chain"?a.chainBody:a.active==="naruto-u"?a.uBody:isArcadeNarutoPlayerJump(a,mission)?readNarutoSecondJTargetBody(1):a.active==="guard"?readStockGuardBody(a.frame):(a.active==="hurt"||a.active==="zhao3-interrupted"||a.active==="ground-u-guard-break")?readNarutoSecondJTargetBody(a.frame):
+ const local=a.active==="naruto-down-bisha"?readNarutoDownBishaCasterBody(a.bishaState):["naruto-ground-bisha","naruto-upper-bisha"].includes(a.active)?a.bishaState?.body:a.active==="naruto-throw2"?a.throw2Body:a.active==="naruto-throw1"?a.throw1Body:a.active==="naruto-air-u"?a.airUBody:a.active==="naruto-air-j"?a.airJBody:a.active==="naruto-zhao3"?a.zhao3Body:a.active==="naruto-down-u"?a.downUBody:a.active==="naruto-up-j"?a.upJBody:a.active==="naruto-down-j"?a.downJBody:a.active==="naruto-j-chain"?a.chainBody:a.active==="naruto-u"?a.uBody:isArcadeNarutoPlayerJump(a,mission)?readNarutoSecondJTargetBody(1):a.active==="guard"?readStockGuardBody(a.frame):(a.active==="hurt"||a.active==="zhao3-interrupted"||a.active==="ground-u-guard-break")?readNarutoSecondJTargetBody(a.frame):
   readStockFirstJFrame("naruto",a.frame)?.body??(a.pose==="walk"&&a.frame>=10&&a.frame<=23?readStockFirstJFrame("naruto",1).body:null);
  return local?stockSecondJWorldRect(local,a):null;
 }
@@ -82,7 +82,7 @@ export function stepArcadeNarutoPlayer(a,mission,opponent,input,context){
   const s=prior?stepNarutoDownBishaCast(prior,opponent,context):beginNarutoDownBishaCast({pack:p,mission,resources:context.resources,receipts:context.receipts,actor:a,target:opponent,input,actionEnabled:held});
   if(!s)return f({boundary:"naruto-down-bisha-source",actor:a});
   if(s.phase==="self-fly"){const r=beginNarutoDownBishaSelfFly(s);if(!r)return f({boundary:"naruto-down-bisha-self",actor:a});return f({boundary:null,actor:seal({...a,...r.state,qi:a.qi,active:"naruto-down-bisha-self",superFly:r.state,bishaState:s,superFloorEvents:r.receipt.events},mission)});}
-  return f({boundary:null,actor:seal({...a,...s,qi:prior?a.qi:s.qi,active:"naruto-down-bisha",pose:"attack",actionLabel:"超必杀",actionGrants:f({}),defenseActive:false,isDefensing:false,defenseHiting:false,defenseHold:0,defenseHit:null,bishaState:s,cachedBodyFrame:null,grounded:!s.inAir},mission)});
+  return f({boundary:null,actor:seal({...a,...s,qi:prior?a.qi:s.qi,active:"naruto-down-bisha",pose:"attack",actionLabel:"超必杀",actionGrants:f({}),defenseActive:false,isDefensing:false,defenseHiting:false,defenseHold:0,defenseHit:null,bishaState:s,cachedBodyFrame:s.frame,grounded:!s.inAir},mission)});
  }
  if(held&&a.active==="move"&&input.super&&input.down&&a.qi<300)input={...input,super:false};
 
@@ -321,5 +321,5 @@ const clearZhao3Counter=interrupted=>interrupted?{zhao3State:null,zhao3Cell:null
 
 function applyZhao3CounterHurt(a,h,interrupted){
  if(interrupted&&a.inAir)return startZhao3InterruptedHurt({...a,...clearZhao3Counter(true),hp:h.hpAfter,hitGap:4},{...h.hurtVelocity,hurtTime:h.hitVO.hurtTime});
- return {...applyLocalStockHurt(a,h),...clearZhao3Counter(interrupted)};
+ return {...applyLocalStockHurt(a,h),...clearZhao3Counter(interrupted),...(a.active==="naruto-down-bisha"?{bishaState:null}:{} )};
 }
