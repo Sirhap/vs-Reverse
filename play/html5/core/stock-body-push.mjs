@@ -71,10 +71,11 @@ export function resolveStockTeamPlayerCandidateBodyPush(a,b,options,entry){
   return push(a,b,options,a);
 }
 // Both actual team seats can be original candidate actors. The authenticated
-// pair is deliberately limited to the currently witnessed Chad/Sasuke roles.
+// pair is deliberately limited to the witnessed Chad or Lee / Sasuke roles.
 export function resolveStockTeamDualCandidateBodyPush(a,b,options,p1,p2){
-  if(!isOriginalArcadeSecondFighter(p1,"chad")||!isOriginalArcadeCandidateEntry(p2,"sasuke")||
-    a?.fighterId!=="chad"||a.actorSymbol!==541||a.heavy!==5||b?.fighterId!=="sasuke"||b.actorSymbol!==548||b.heavy!==3)return null;
+  const expected=p1?.id==="chad"?[541,5]:p1?.id==="lee"?[472,3]:null;
+  if(!expected||!isOriginalArcadeSecondFighter(p1,a?.fighterId)||!isOriginalArcadeCandidateEntry(p2,"sasuke")||
+    a.fighterId!==p1.id||a.actorSymbol!==expected[0]||a.heavy!==expected[1]||b?.fighterId!=="sasuke"||b.actorSymbol!==548||b.heavy!==3)return null;
   return push(a,b,options,a,b);
 }
 export function resolveStockBleachFirstBodyPush(a,b,options,entry){
