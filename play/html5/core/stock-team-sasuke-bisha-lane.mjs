@@ -1,6 +1,7 @@
 // Mode12 source cast and #472 victim. The caller owns the ordered pair and
 // its body hooks; no seat-swapped training collision or fabricated hit.
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
+import {isOriginalRenjiReactions} from "./original-stock-renji.mjs";
 import {isOriginalLeeEncounter} from "./original-stock-lee.mjs";
 import {isOriginalSasukeGroundBisha} from "./original-stock-sasuke-ground-bisha.mjs";
 import {isOriginalSasukeUpBisha} from "./original-stock-sasuke-up-bisha.mjs";
@@ -10,12 +11,13 @@ import {isVerifiedOriginalKonAudio} from "./original-kon-audio.mjs";
 import {isVerifiedOriginalKonEffects} from "./original-kon-effects.mjs";
 import {enterSasukeGroundBisha,stepSasukeGroundBisha,sampleSasukeGroundBishaHit,isSasukeGroundBishaClock} from "./stock-sasuke-ground-bisha.mjs";
 import {enterSasukeUpBisha,stepSasukeUpBisha,sampleSasukeUpBisha,isSasukeUpBishaClock} from "./stock-sasuke-up-bisha.mjs";
-import {beginStockLeeBishaVictim,stepNarutoZhao3Victim,releaseNarutoZhao3HurtResume} from "./stock-naruto-zhao3-victim.mjs";
+import {beginStockLeeBishaVictim,beginStockRenjiBishaVictim,stepNarutoZhao3Victim,releaseNarutoZhao3HurtResume} from "./stock-naruto-zhao3-victim.mjs";
 import {neutralActor} from "./local-duel-actors.mjs";
 import {resolveStagePosition} from "./xianshi-stage.mjs";
 const f=Object.freeze;
-export function createStockTeamSasukeBishaLane(entry,lee,body){
- if(!isOriginalArcadeCandidateEntry(entry,"sasuke")||!isOriginalLeeEncounter(lee?.reactions)||
+export function createStockTeamSasukeBishaLane(entry,victim,body){
+ const lee=victim?.id==="lee"&&isOriginalLeeEncounter(victim.reactions),renji=victim?.id==="renji"&&isOriginalRenjiReactions(victim.reactions);
+ if(!isOriginalArcadeCandidateEntry(entry,"sasuke")||!lee&&!renji||
     !isOriginalSasukeGroundBisha(entry.bisha)||!isOriginalSasukeUpBisha(entry.upBisha)||
     !isOriginalStockBishaCutIn(entry.bishaCutIn)||!isOriginalSasukeBishaFace1(entry.bishaFace1)||
     !isVerifiedOriginalKonAudio(entry.bishaAudio)||!isVerifiedOriginalKonEffects(entry.bishaEffects)||typeof body!=="function")return null;
@@ -27,7 +29,7 @@ export function createStockTeamSasukeBishaLane(entry,lee,body){
  }
  function stepActor(a,t,input,w){
   if(a.slot==="p1"){
-   if(a.zhao3Victim?.lee)return stepNarutoZhao3Victim(a,w);
+   if(a.zhao3Victim?.[victim.id])return stepNarutoZhao3Victim(a,w);
    return releaseNarutoZhao3HurtResume(a,w.animation);
   }
   const prior=a.sasukeBisha;
@@ -36,7 +38,7 @@ export function createStockTeamSasukeBishaLane(entry,lee,body){
   const source=prior??(upper?enterSasukeUpBisha(entry.upBisha,a,input,{enabled:w.actionEnabled!==false}):
     enterSasukeGroundBisha(entry.bisha,a,input,{enabled:w.actionEnabled!==false}));
   if(!source)return null;
-  const fixed=resolveStagePosition({...a,isFighter:true},{stage:w.stage,camera:w.camera});
+  const fixed=resolveStagePosition({...a,isFighter:true},{stage:w.stage,camera:{zoom:w.camera.zoom,autoZoomMin:1,screenRect:w.camera.targetRect}});
   const next=upper?stepSasukeUpBisha(entry.upBisha,source,{animation:w.animation}):
     stepSasukeGroundBisha(entry.bisha,source,{animation:w.animation,x:fixed.x,speedPlus:w.speedPlus??.5,targetBody:body(t)});
   return update(a,prior,next,w);
@@ -63,5 +65,5 @@ export function createStockTeamSasukeBishaLane(entry,lee,body){
  return f({stepActor,cutIn,sample,body:a=>{
    if(a.active!=="sasuke-bisha"||!isCast(a.sasukeBisha)||a.cachedBodyFrame!==a.frame)return null;
    return (isUpper(a.sasukeBisha)?entry.upBisha:entry.bisha).area(a.frame,a.x,a.y,a.facing,"bdmn");
- },receive:(a,hit)=>beginStockLeeBishaVictim(lee.reactions,a,hit)});
+ },receive:(a,hit)=>(lee?beginStockLeeBishaVictim:beginStockRenjiBishaVictim)(victim.reactions,a,hit)});
 }

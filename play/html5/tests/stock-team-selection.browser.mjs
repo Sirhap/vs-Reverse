@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {playSasukeHighQi,finishHighQiSeries,reachFinalRenji,finishFinalRenji,playFinalRenjiDownU} from "./helpers/stock-team-sasuke-high-qi.mjs";
+import {playSasukeHighQi,finishHighQiSeries,reachFinalRenji,finishFinalRenji,playFinalRenjiDownU,chargeSasukeWithRenji} from "./helpers/stock-team-sasuke-high-qi.mjs";
 import {finishLeeComeback} from "./helpers/stock-team-lee-comeback.mjs";
 import {playNarutoGroundKo} from "./helpers/stock-team-naruto-player-approach.mjs";
 import {readTeamCpuFirstFixture} from "./helpers/stock-team-cpu-first-fixtures.mjs";
@@ -12,7 +12,8 @@ const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
  const c=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:"block"}),p=await c.newPage();
  const battleMode=process.env.BVN_TEAM_BATTLE,fullSeries=["series","series-ko"].includes(battleMode),playerCombat=battleMode==="p1-combat",playerLastKo=battleMode==="p1-series-ko-last",playerSecondKo=battleMode==="p1-series-ko-second",playerSeries=playerLastKo||playerSecondKo||battleMode==="p1-series",playerLoss=playerCombat||playerSeries||battleMode==="p1-loss",dualCombat=battleMode==="draw-combat",drawMode=dualCombat||battleMode==="draw",konMode=battleMode==="kon",konMissingCompanion=battleMode==="kon-missing-companion",openChad=["open-chad","open-dual"].includes(battleMode),leeSeries=battleMode==="player-lee-series",leeRelay=leeSeries||battleMode==="player-lee-ko-relay",leeKo=leeRelay||battleMode==="player-lee-ko-victory",leeWin=leeKo||battleMode==="player-lee-timewin",leeChad=battleMode==="open-lee-chad",leeIchigo=battleMode==="open-lee-ichigo",leafDual=battleMode==="open-lee-sasuke",renjiRemoteDirect=battleMode==="open-renji-sasuke-remote",openSasuke=renjiRemoteDirect||["open-sasuke","open-dual","open-lee-sasuke"].includes(battleMode),openRenji=renjiRemoteDirect||battleMode==="open-renji",playerRukia=["open-player-rukia","open-player-rukia-shijie"].includes(battleMode),shikaiPlayer=battleMode==="open-player-rukia-shijie",mirrorBody=battleMode==="open-naruto-mirror-body",narutoMirror=mirrorBody||battleMode==="open-naruto-mirror",narutoWin=battleMode==="player-naruto-ko",leeComeback=battleMode==="player-lee-full-comeback",leeHighQi=battleMode==="player-naruto-loss-lee-fourth-bisha",leeSafeThird=leeComeback||leeHighQi,leeLateKo=leeSafeThird||battleMode==="player-naruto-loss-lee-third-ko",leeReversal=leeLateKo||battleMode==="player-naruto-loss-lee-reversal",nativeLoss=leeReversal||battleMode==="player-naruto-loss",reverseBase=nativeLoss||narutoMirror||narutoWin||battleMode==="open-player-naruto",openPlayerSasuke=battleMode==="open-player-sasuke",openZeroLethal=battleMode==="open-cpu-ichigo-zero-lethal",cpuFixture=narutoMirror?null:readTeamCpuFirstFixture(reverseBase||leeIchigo?"open-cpu-ichigo":battleMode),openIchigoChad=leeChad||battleMode==="open-ichigo-chad",fieldDefeat=["lee","neji","kakashi"].find(id=>battleMode==="player-"+id+"-defeat"),fieldPlayer=(leeChad||leafDual||leeWin||leeIchigo?"lee":fieldDefeat)??["lee","neji","kakashi","gaara","temari","killerbee","ichigo_zero"].find(id=>"open-player-"+id.replaceAll("_","-")===battleMode),playerFixture=fieldPlayer?readTeamCpuFirstFixture("open-cpu-"+fieldPlayer.replaceAll("_","-")):null,openPair=Boolean(fieldPlayer)||playerRukia||narutoMirror||openChad||openSasuke||openRenji||openIchigoChad||openPlayerSasuke||Boolean(cpuFixture),firstPlayer=fieldPlayer?fieldPlayer:playerRukia?(shikaiPlayer?"rukia_shijie":"rukia"):reverseBase?"naruto":openPlayerSasuke?"sasuke":openRenji?"renji":openChad?"chad":"ichigo",firstOpponent=cpuFixture?.id??(openIchigoChad?"chad":openSasuke?"sasuke":"naruto"),playerChad=fieldPlayer||shikaiPlayer||playerLoss||drawMode||openChad||openPlayerSasuke||["rukia","rukia_shijie"].includes(cpuFixture?.id);
- if(battleMode)await c.addInitScript(()=>{localStorage.setItem("bvn33-native-fight-time","30");localStorage.setItem("bvn33-native-fighter-life","0.5");});
+ const renjiCharge=process.env.BVN_TEAM_RENJI_CHARGE==="1";
+ if(battleMode)await c.addInitScript(charge=>{localStorage.setItem("bvn33-native-fight-time",charge?"-1":"30");localStorage.setItem("bvn33-native-fighter-life",charge?"5":"0.5");},renjiCharge);
  const errors=[],external=[];let blocked=0;const missing=process.env.BVN_TEAM_MISSING;p.on("pageerror",e=>errors.push(e.message));p.on("console",m=>{if(m.text().startsWith("Mode12"))console.error(m.text());});
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
  if(missing)await c.route("**/assets/"+missing,async r=>{
@@ -72,7 +73,7 @@ try{
    console.log(JSON.stringify({blocked,missing,phase:load.phase,completed:load.completed,job:load.error.job,returned:true}));
  }else if(battleMode){
    const readFight=()=>p.evaluate(()=>{const b=window.bvnStockTeamBattleEvidence;if(!b)return null;
-     return {phase:b.phase,mode:b.mode,clock:b.clock,worldTick:b.worldTick,outerTick:b.outerTick,round:b.round,p1:{x:b.p1.x,y:b.p1.y,hp:b.p1.hp,frame:b.p1.frame,active:b.p1.active,id:b.p1.id,qi:b.p1.qi,fzqi:b.p1.fzqi,facing:b.p1.facing,teamActorKey:b.p1.teamActorKey},p2:{x:b.p2.x,y:b.p2.y,hp:b.p2.hp,frame:b.p2.frame,hurtAge:b.p2.hurtAge,hurtHold:b.p2.hurtHold,active:b.p2.active,id:b.p2.id,qi:b.p2.qi,facing:b.p2.facing,teamActorKey:b.p2.teamActorKey},
+     return {phase:b.phase,mode:b.mode,clock:b.clock,worldTick:b.worldTick,outerTick:b.outerTick,round:b.round,p1:{x:b.p1.x,y:b.p1.y,pose:b.p1.pose,vecX:b.p1.vecX,hp:b.p1.hp,frame:b.p1.frame,active:b.p1.active,id:b.p1.id,qi:b.p1.qi,fzqi:b.p1.fzqi,facing:b.p1.facing,teamActorKey:b.p1.teamActorKey},p2:{x:b.p2.x,y:b.p2.y,hp:b.p2.hp,frame:b.p2.frame,hurtAge:b.p2.hurtAge,hurtHold:b.p2.hurtHold,active:b.p2.active,id:b.p2.id,qi:b.p2.qi,facing:b.p2.facing,teamActorKey:b.p2.teamActorKey},
        events:b.events,rows:b.rows.filter(r=>r.contact),cpuSamples:b.cpuSamples,painted:b.painted,kon:b.kon,konPainted:b.konPainted,renjiDownU:b.renjiDownU,uryuuArrow:b.uryuuArrow,mirrorHitFx:b.mirrorHitFx,mapVisible:b.mapVisible,swap:b.swap,seriesExit:b.seriesExit,roster:b.roster,hud:b.hud,bgm:b.bgm,cpu:b.cpu,actual:b.actualBattleStarted};});
    const panel=async(id,seat)=>{const current=await read(),row=current.s.paint.panels.find(r=>r.role==="fighter"&&r.seat===seat&&r.id===id);assert(row);await tap(row.x+125,row.y+35);await p.clock.runFor(250);};
    await wait(w=>w.s?.teamOrder?.activeSeat===1&&w.s.inputReady,"P1 ordinary team first slot");
@@ -87,7 +88,7 @@ try{
      console.log(JSON.stringify({blocked,missing,readyMedia:true,battleStarted:false,returned:true}));
    }else{
    let b=await fightWait(b=>b?.phase==="active","actual Mode12 world");
-   assert.equal(b.mode,12);assert.equal(b.round,1);assert.equal(b.p1.id,firstPlayer);assert.equal(b.p2.id,firstOpponent);assert.equal(b.p1.hp,500);assert.equal(b.p2.hp,500);assert(b.actual&&b.painted>0);
+   assert.equal(b.mode,12);assert.equal(b.round,1);assert.equal(b.p1.id,firstPlayer);assert.equal(b.p2.id,firstOpponent);assert.equal(b.p1.hp,renjiCharge?5000:500);assert.equal(b.p2.hp,renjiCharge?5000:500);assert(b.actual&&b.painted>0);
    assert(b.hud.gauges?.verified);assert.deepEqual(b.hud.gauges.actorKeys,["p1_"+b.p1.id,"p2_"+b.p2.id]);
    const pulse=async(code,ms)=>{await p.keyboard.down(code);await p.clock.runFor(ms);await p.keyboard.up(code);await p.clock.runFor(25);};
    if(leeChad){
@@ -439,6 +440,12 @@ try{
      await p.keyboard.press("Escape");await wait(w=>w.t?.generation>generation&&w.t.titleInput,"return title");assert((await readFight()).events.some(e=>e.type==="team-resource-release"&&e.hadOwnership&&e.mediaReleased));
      }
      assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log(JSON.stringify({...result,returned:true}));
+   }else if(renjiCharge){
+     const charge=await chargeSasukeWithRenji({p,readFight,pulse,targetQi:100});b=await readFight();
+     const hit=await playSasukeHighQi({p,initial:b,readFight,pulse});
+     await p.keyboard.press("Escape");await wait(w=>w.t?.generation>generation&&w.t.titleInput,"return title");
+     assert((await readFight()).events.some(e=>e.type==="team-resource-release"&&e.hadOwnership&&e.mediaReleased));assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+     console.log(JSON.stringify({charge,hit,returned:true}));
    }else if(openPair){
      const ids=[b.p1.id,b.p2.id],opens=b.events.filter(e=>e.type==="team-intro-idle");
      assert.deepEqual(opens.map(e=>[e.seat,e.id,e.sourceFrame]),[[1,ids[0],fieldPlayer?playerFixture.intro:playerRukia?(shikaiPlayer?1096:997):reverseBase?1179:openPlayerSasuke?950:openRenji?1186:openChad?968:922],[2,ids[1],cpuFixture?.intro??(openIchigoChad?968:openSasuke?950:1179)]]);

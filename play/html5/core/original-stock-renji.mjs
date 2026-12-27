@@ -97,8 +97,8 @@ async function load(group,{signal,firstJ,j23,groundU,groundBisha}={}){
    const xx=corners.map(p=>x+face*p[0]),yy=corners.map(p=>y+p[1]);
    return {x:Math.min(...xx),y:Math.min(...yy),width:Math.max(...xx)-Math.min(...xx),height:Math.max(...yy)-Math.min(...yy)};
   }
-  function drawLayers(ctx,layers,outer,x,y,face,childTick,shadow,bladeTicks=null){
-    const im=image.get(shadow?"shadow":"actor");
+  function drawLayers(ctx,layers,outer,x,y,face,childTick,shadow,bladeTicks=null,tint=null){
+    const art=image.get(shadow?"shadow":"actor"),im=art&&tint?tint(art):art;
     if(!layers||!im||!valid(x,y,face)||!Number.isSafeInteger(childTick)||childTick<0)return false;
     ctx.save();
     try{ctx.translate(x,y);ctx.scale(face,1);transform(ctx,outer);
@@ -113,7 +113,7 @@ async function load(group,{signal,firstJ,j23,groundU,groundBisha}={}){
   const pack=Object.freeze({
    face:role=>image.get(role)??null,sound:f=>audio.get(f)??null,voice:key=>["hurt","hurt1","hurtFly","fly","die"].includes(key)?voices.get("hurt")??null:null,
    bodyArea:(f,x,y,face)=>box(row(f)?.[1],m.outer,x,y,face),attackArea:(f,x,y,face)=>box(row(f)?.[2],m.outer,x,y,face),
-   draw:(ctx,f,x,y,face,childTick=0,shadow=false)=>drawLayers(ctx,row(f)?.[0],m.outer,x,y,face,childTick,shadow),
+   draw:(ctx,f,x,y,face,childTick=0,shadow=false,{tint}={})=>drawLayers(ctx,row(f)?.[0],m.outer,x,y,face,childTick,shadow,null,tint),
    ...(group==="upper-bisha"?{
     detachedAttackArea:(f,x,y,face)=>box(detachedRow(f)?.[2],identity,x,y,face),
     bladeDepths:f=>Object.freeze((detachedRow(f)?.[0]??[]).map(r=>r[3])),

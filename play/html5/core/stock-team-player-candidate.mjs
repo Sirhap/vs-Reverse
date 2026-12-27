@@ -41,8 +41,8 @@ export function createStockTeamPlayerCandidate({resources,member,opponent,p1Iden
  const pair=(a,b)=>a?.id===id&&a.slot==="p1"&&a.teamActorKey===member.cacheKey&&a.teamActorIdentity===p1Identity&&b?.id===opponentId&&b.slot==="p2"&&b.teamActorKey===opponent.cacheKey&&b.teamActorIdentity===p2Identity;
  const baseBody=a=>a.cachedBodyFrame===a.frame?place(a.active==="hurt"?(ichigoCpu?narutoJ.readIchigoNarutoJ1TargetBody(a.frame):readNarutoSecondJTargetBody(a.frame)):
     readStockFirstJFrame(opponentId,a.frame)?.body??(a.pose==="walk"?readStockFirstJFrame(opponentId,1).body:null),a):null;
- const playerBody=a=>a.zhao3Victim?.lee&&a.cachedBodyFrame===a.frame?entry.reactions.bodyArea(a.frame,a.x,a.y,a.facing):hooks.body(a);
- const bisha=id==="lee"&&opponentId==="sasuke"?createStockTeamSasukeBishaLane(opponentEntry,entry,playerBody):null;
+ const playerBody=a=>(a.zhao3Victim?.lee||a.zhao3Victim?.renji)&&a.cachedBodyFrame===a.frame?entry.reactions.bodyArea(a.frame,a.x,a.y,a.facing):hooks.body(a);
+ const bisha=["lee","renji"].includes(id)&&opponentId==="sasuke"?createStockTeamSasukeBishaLane(opponentEntry,entry,playerBody):null;
  const highQi=a=>Boolean(bisha&&a?.id==="sasuke"&&a.qi>=100&&a.qi<300);
  const renjiU=id==="renji"&&opponentId==="sasuke"?createStockTeamRenjiDownULane(resources,member,opponent):null;
  const opponentBody=a=>renjiU?.ownsHurt(a)?renjiU.body(a):a.active==="sasuke-bisha"?bisha?.body(a):dual?opponentHooks.body(a):baseBody(a);
@@ -62,7 +62,7 @@ export function createStockTeamPlayerCandidate({resources,member,opponent,p1Iden
    // No fabricated ordinary attack when a super was actually sampled.
    if(b.sasukeBisha.casterOnly)return {p1:a,p2:b};
    const player=a.active==="candidate-j"&&ready(a)&&a.frame>=first&&a.frame<=last&&hooks.activeHit(a.candidateJ);
-   if(player&&intersectStockBodies(entry.firstJ.attackArea(a.frame,a.x,a.y,a.facing),opponentBody(b)))
+   if(renjiU?.sample(a,b,w,opponentBody)||player&&intersectStockBodies(entry.firstJ.attackArea(a.frame,a.x,a.y,a.facing),opponentBody(b)))
      return {p1:a,p2:b,teamPlayerLethalBoundary:true}; // actual steel/counter boundary
    const hit=bisha.sample(a,b);
    if(!hit)return {p1:a,p2:b};
@@ -165,13 +165,14 @@ export function createStockTeamPlayerCandidate({resources,member,opponent,p1Iden
  let lethalBoundary=false;
  return f({cpu,highQi,cutIn:bisha?.cutIn,stepActor(a,b,input,w){
    if(a.slot==="p1"?!pair(a,b):!pair(b,a))throw TypeError("Active Mode12 player/CPU identity mismatch");
-   if(renjiU&&a.slot==="p1"){
-     const acted=renjiU.step(a,input,w)??hooks.stepActor(a,b,input,w);
-     return renjiU.after(a,acted,b,w);
+   if(a.slot==="p1"){
+     const prior=a;let acted=null;
+     if(bisha&&a.zhao3Victim?.[id])acted=bisha.stepActor(a,b,input,w);
+     else if(bisha&&a.zhao3HurtResume)a=bisha.stepActor(a,b,input,w);
+     acted??=renjiU?.step(a,input,w)??hooks.stepActor(a,b,input,w);
+     return renjiU?renjiU.after(prior,acted,b,w):acted;
    }
    if(renjiU&&a.slot==="p2"&&renjiU.ownsHurt(a))return renjiU.stepHurt(a,w);
-   if(bisha&&a.slot==="p1"&&a.zhao3Victim?.lee)return bisha.stepActor(a,b,input,w);
-   if(bisha&&a.slot==="p1"&&a.zhao3HurtResume)a=bisha.stepActor(a,b,input,w);
    if(bisha&&a.slot==="p2"&&(a.sasukeBisha||input.super&&highQi(a))){
      const cast=bisha.stepActor(a,b,input,w);if(cast)return cast;
    }

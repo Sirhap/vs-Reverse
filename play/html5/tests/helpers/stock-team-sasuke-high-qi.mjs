@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 export async function playSasukeHighQi({p,initial,readFight,pulse}){
- let b=initial;const hp=b.p1.hp,qi=b.p2.qi;
+ let b=initial;const hp=b.p1.hp,qi=b.p2.qi,round=b.round,startTick=b.worldTick,victim=b.p1.id;
  assert(b.p2.id==="sasuke"&&qi>=100&&qi<300&&hp>300);
  const upper=process.env.BVN_TEAM_HIGH_WI==="1";
  let cast=null,castQi=null,heldClock=null,heldXY=null,heldTick=null,heldTimeFrame=null,freezeSamples=0,flightCapture=false;const frames=new Set();
@@ -18,27 +18,27 @@ export async function playSasukeHighQi({p,initial,readFight,pulse}){
  }
  for(let i=0;i<350&&b.phase==="active";i++){
   if(!cast&&b.p2.active==="sasuke-bisha"){cast=b.p2.frame<611?"I":"W+I";
-   castQi=qi+b.rows.filter(r=>r.round===4&&r.contact.hitType!==9).reduce((n,r)=>n+r.contact.rawDamage*(r.contact.attacker==="p2"?.17:.08),0)-100;
+   castQi=qi+b.rows.filter(r=>r.round===round&&r.tick>startTick&&r.contact.hitType!==9).reduce((n,r)=>n+r.contact.rawDamage*(r.contact.attacker==="p2"?.17:.08),0)-100;
    assert(Math.abs(b.p2.qi-castQi)<1e-7);}
   if(cast&&!b.mapVisible){
-   if(!heldClock){heldClock=b.clock.displayTime;heldXY=[b.p1.x,b.p1.y];heldTick=b.worldTick;heldTimeFrame=b.clock.renderTimeFrame;
+   if(heldTick===null){heldClock=b.clock.displayTime;heldXY=[b.p1.x,b.p1.y];heldTick=b.worldTick;heldTimeFrame=b.clock.renderTimeFrame;
     if(process.env.BVN_TEAM_HIGH_CAPTURE)await p.locator("#duel").screenshot({path:process.env.BVN_TEAM_HIGH_CAPTURE.replace(/\.png$/,"-cast.png")});}
    assert.equal(b.clock.displayTime,heldClock);assert.deepEqual([b.p1.x,b.p1.y],heldXY);assert.equal(b.worldTick,heldTick);assert.equal(b.clock.renderTimeFrame,heldTimeFrame);freezeSamples++;
   }
   if(b.p1.active==="zhao3-fly"){frames.add(b.p1.frame);
-   if(!flightCapture&&b.p1.frame===1000&&process.env.BVN_TEAM_HIGH_CAPTURE){flightCapture=true;await p.locator("#duel").screenshot({path:process.env.BVN_TEAM_HIGH_CAPTURE.replace(/\.png$/,"-fly.png")});}}
-  const hits=b.rows.filter(r=>r.round===4&&r.contact.hitType===9&&r.contact.attacker==="p2");
+   if(!flightCapture&&b.p1.frame===(victim==="lee"?1000:1048)&&process.env.BVN_TEAM_HIGH_CAPTURE){flightCapture=true;await p.locator("#duel").screenshot({path:process.env.BVN_TEAM_HIGH_CAPTURE.replace(/\.png$/,"-fly.png")});}}
+  const hits=b.rows.filter(r=>r.round===round&&r.tick>startTick&&r.contact.hitType===9&&r.contact.attacker==="p2");
   if(hits.length&&b.p1.active==="move"&&b.p2.active==="move"){
    const h=hits[0].contact;
    assert.equal(hits.length,1);assert.equal(h.rawDamage,cast==="I"?300:250);if(upper)assert.equal(cast,"W+I");
-   const ordinaryBefore=b.rows.filter(r=>r.round===4&&r.contact.target==="p1"&&r.contact.hitType!==9).reduce((n,r)=>n+r.contact.rawDamage,0);
+   const ordinaryBefore=b.rows.filter(r=>r.round===round&&r.tick>startTick&&r.contact.target==="p1"&&r.contact.hitType!==9).reduce((n,r)=>n+r.contact.rawDamage,0);
    assert.equal(b.p1.hp,hp-ordinaryBefore-h.rawDamage);assert(Math.abs(b.p2.qi-castQi)<1e-7);
-   assert([987,1000,1005,1015,1024,1033,1037].every(f=>frames.has(f)));
+   assert((victim==="lee"?[987,1000,1005,1015,1024,1033,1037]:[1035,1048,1053,1063,1072,1081,1088]).every(f=>frames.has(f)));
    const decisions=b.cpuSamples.filter(s=>["bisha","bishaUp"].includes(s.boundary));
    assert(decisions.some(s=>s.nextDecision?.super&&s.draws.some(d=>d.id===(cast==="I"?"bisha":"bishaUp")&&d.threshold===2&&d.passed)));
-   const sounds=b.events.filter(e=>["team-sasuke-bisha-source","team-lee-bisha-floor","team-lee-bisha-voice"].includes(e.type));
-   assert(sounds.some(e=>e.type==="team-lee-bisha-voice"&&e.samples===12744));assert.deepEqual(sounds.filter(e=>e.type==="team-lee-bisha-floor").map(e=>e.source),[543,261]);
-   assert(heldClock!==null&&freezeSamples>=12);
+   const sounds=b.events.filter(e=>["team-sasuke-bisha-source","team-"+victim+"-bisha-floor","team-"+victim+"-bisha-voice"].includes(e.type));
+   assert(sounds.some(e=>e.type==="team-"+victim+"-bisha-voice"&&e.samples===(victim==="lee"?12744:18432)));assert.deepEqual(sounds.filter(e=>e.type==="team-"+victim+"-bisha-floor").map(e=>e.source),[543,261]);
+   assert(heldTick!==null&&freezeSamples>=12);
    if(process.env.BVN_TEAM_HIGH_CAPTURE)await p.locator("#duel").screenshot({path:process.env.BVN_TEAM_HIGH_CAPTURE});
    return {cast,castQi,hit:h,heldClock,heldTick,freezeSamples,frames:[...frames],sounds,painted:b.painted,p1:b.p1,p2:b.p2};
   }
@@ -196,4 +196,59 @@ export async function playFinalRenjiDownU({p,readFight,pulse}){
   await p.clock.runFor(16);
  }
  throw Error("source remote expected "+JSON.stringify({phase:b.phase,p1:b.p1,p2:b.p2,origin,children:[...children],frames:[...frames]}));
+}
+
+// Original 500% life / unlimited time. No mutation of actors or RNG: maintain
+// spacing and use normal S+U to accumulate the source defender's Qi naturally.
+export async function chargeSasukeWithRenji({p,readFight,pulse,targetQi=100}){
+ let b=await readFight();assert.equal(b.p1.hp,5000);assert.equal(b.p2.hp,5000);assert.equal(b.p2.qi,0);
+ assert.equal(b.clock.gameTimeMax,-1);const hits=new Map(),samples=[];let misses=0;
+ const collect=()=>{for(const r of b.rows)if(r.contact.detachedSymbol===283)hits.set(r.tick,r.contact);};
+ for(let attempt=0;attempt<80&&b.phase==="active"&&b.p2.qi<targetQi;attempt++){
+  for(let i=0;i<250&&b.phase==="active";i++){
+   const dx=b.p2.x-b.p1.x,away=dx>0?"KeyA":"KeyD",toward=dx>0?"KeyD":"KeyA";
+   if(Math.abs(dx)>=380&&b.p1.active==="move"&&b.p1.frame===1&&b.p1.y===570&&b.p2.active==="move"&&b.p2.y===570&&!b.renjiDownU?.shots?.length)break;
+   if(b.p1.active==="move"&&b.p1.frame===1&&b.p1.y<570){
+    await p.keyboard.down("KeyS");await p.keyboard.down("KeyK");await p.clock.runFor(45);
+    await p.keyboard.up("KeyK");await p.keyboard.up("KeyS");await p.clock.runFor(60);
+   }else if(b.p1.active!=="move"||b.p1.y!==570||b.p2.active!=="move")await p.clock.runFor(60);
+   else if(Math.abs(dx)<380){
+    const escapeCross=dx>0?b.p1.x<165:b.p1.x>850;
+    if(!escapeCross)await pulse(away,220);
+    else{
+     await p.keyboard.down(toward);await p.keyboard.down("KeyK");await p.clock.runFor(45);await p.keyboard.up("KeyK");
+     await p.clock.runFor(650);await p.keyboard.up(toward);await p.clock.runFor(50);
+    }
+   }else await p.clock.runFor(50);
+   b=await readFight();collect();
+  }
+  assert(b.phase==="active"&&b.p1.frame===1&&b.p1.y===570&&Math.abs(b.p1.x-b.p2.x)>350,JSON.stringify({attempt,phase:b.phase,p1:b.p1,p2:b.p2}));
+  // The authored right roof starts at x712.25. Keep the source knockback
+  // alternating toward the open centre, instead of pushing the CPU onto a
+  // different platform (where this ground-pair decision is not admitted).
+  const facing=b.p2.x>=620?-1:1;
+  if(b.p1.facing!==facing){
+   await pulse(facing>0?"KeyD":"KeyA",25);
+   for(let i=0;i<15;i++){b=await readFight();if(b.p1.frame===1)break;await p.clock.runFor(30);}
+  }
+  assert(b.p1.frame===1&&b.p1.y===570&&Math.abs(b.p1.x-b.p2.x)>350);
+  const count=hits.size,oldQi=b.p2.qi,launchTick=b.worldTick;
+  await p.keyboard.down("KeyS");await p.keyboard.down("KeyU");await p.clock.runFor(50);await p.keyboard.up("KeyU");await p.keyboard.up("KeyS");
+  for(let i=0;i<70&&b.phase==="active";i++){
+   await p.clock.runFor(50);b=await readFight();collect();
+   if(b.p1.frame===1&&b.p2.frame===1&&b.p2.y===570&&!b.renjiDownU?.shots?.length)break;
+  }
+  assert.equal(b.phase,"active");assert.equal(b.p2.y,570,JSON.stringify({attempt,p2:b.p2}));
+  if(hits.size===count){
+   assert(Math.abs(b.p2.qi-oldQi)<1e-7);misses++;
+   const evidence=await p.evaluate(t=>window.bvnStockTeamBattleEvidence.rows.filter(r=>r.tick>t&&r.p1?.id==="renji").slice(0,20).map(r=>[r.tick,r.p1.frame,r.keys]),launchTick);
+   if(misses>=3)throw Error("three genuine remote launch misses "+JSON.stringify({attempt,p1:b.p1,p2:b.p2,source:b.events.slice(-4),evidence}));
+   console.error("Mode12 ranged miss",attempt,b.p1.frame,b.p1.x,b.p2.x,evidence.slice(0,4));continue;
+  }misses=0;
+  assert.equal(hits.size,count+1);assert(Math.abs(b.p2.qi-Math.min(300,oldQi+8.8))<1e-7);
+  samples.push([b.p2.hp,b.p2.qi, [...hits.values()].at(-1).sourceDistance]);
+  console.error("Mode12 Renji genuine ranged charging",attempt,b.p2.hp,b.p2.qi,b.p1.hp);
+ }
+ assert(b.p2.qi>=targetQi&&[...hits.values()].every(h=>[5,6,7].includes(h.sourceFrame)&&h.rawDamage===110&&h.hitType===6));
+ return {charged:b.p2.qi,p1:b.p1,p2:b.p2,samples,shots:hits.size,painted:b.painted};
 }

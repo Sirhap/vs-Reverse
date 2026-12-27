@@ -1,14 +1,16 @@
 // Source #548 cut-ins, original Type9 contact/shock and original #472 voice,
 // floor and actor frame. Media owns no fight/score state.
+import {isOriginalRenjiReactions} from "./original-stock-renji.mjs";
 import {isOriginalLeeEncounter} from "./original-stock-lee.mjs";
 import {createSasukeBishaPresentation} from "./stock-sasuke-bisha-presentation.mjs";
 import {createSasukeShockMedia} from "./stock-sasuke-xz-air-j-media.mjs";
 import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
-export function createStockTeamSasukeBishaMedia(entry,lee,audio,{getSfxGain,record}){
- if(!isOriginalLeeEncounter(lee?.reactions)||!entry?.bisha)return null;
+export function createStockTeamSasukeBishaMedia(entry,victim,audio,{getSfxGain,record}){
+ const lee=victim?.id==="lee"&&isOriginalLeeEncounter(victim.reactions),renji=victim?.id==="renji"&&isOriginalRenjiReactions(victim.reactions);
+ if(!lee&&!renji||!entry?.bisha)return null;
  const bisha=createSasukeBishaPresentation(entry.bisha,entry.bishaCutIn,{audio:entry.bishaAudio,effects:entry.bishaEffects,
    upper:entry.upBisha,upperFace:entry.bishaFace1},audio.play);
- const voice=()=>{const clip=lee.reactions.voice("hurtFly");audio.play(clip);record("team-lee-bisha-voice",{samples:clip.length});return true;};
+ const voice=()=>{const clip=victim.reactions.voice("hurtFly");audio.play(clip);record("team-"+victim.id+"-bisha-voice",{samples:clip.length});return true;};
  const shock=createSasukeShockMedia(entry.shock,{playFlyVoice:voice,playHurtVoice:voice},["bs","sbs","sbs2"],{getSfxGain,fly:true});
  const floor=entry.j3Impact?.floor,track=floor&&createStockHitEffectTrack(e=>floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age));
  if(!bisha||!shock||!track)return null;
@@ -28,12 +30,13 @@ export function createStockTeamSasukeBishaMedia(entry,lee,audio,{getSfxGain,reco
    if(next.tick!==previous.tick)for(const e of next.p1.zhao3Events??[]){
     if(e.type!=="normal-floor"&&e.type!=="low-floor")continue;
     track.mark({source:e.symbol,x:e.x,y:e.y,age:0});track.startShake(e.shakeY,500);audio.play(floor.audio[e.soundId]);
-    record("team-lee-bisha-floor",{frame:next.p1.frame,source:e.symbol,samples:floor.audio[e.soundId].length});
+    record("team-"+victim.id+"-bisha-floor",{frame:next.p1.frame,source:e.symbol,samples:floor.audio[e.soundId].length});
    }
   },
-  drawLee(g,a){
-   return a.active==="zhao3-fly"&&a.zhao3Victim?.lee===true&&lee.reactions.draw(g,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing,0,
-      {tint:im=>shock.tintedImage(a,im)});
+  drawVictim(g,a){
+   if(a.active!=="zhao3-fly"||a.zhao3Victim?.[victim.id]!==true)return false;
+   const args=[g,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing,Math.max(0,(a.childFrame??1)-1)],tint={tint:im=>shock.tintedImage(a,im)};
+   return lee?victim.reactions.draw(...args,tint):victim.reactions.draw(...args,false,tint);
   },
   drawShadows(g){for(const a of [...shade].reverse()){g.save();try{g.globalAlpha*=a.alpha;entry.bisha.draw(g,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing,{shadow:true});}finally{g.restore();}}},
   draw(g){bisha.drawFlash(g);track.draw(g);shock.draw(g);},shine(g){bisha.drawShine(g);shock.shine(g);},

@@ -151,7 +151,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
   const member=seat=>resources.teams[seat-1][state.roster.groups[seat-1].active];
   const stageActors=()=>koVisual??state.battle,shown=a=>({x:a.renderX??a.x,y:a.renderY??a.y});
   const record=(type,values={})=>events.push(f({type,...values}));
-  const makeBishaMedia=(a,b)=>a?.id==="lee"&&b?.id==="sasuke"&&b.bisha?createStockTeamSasukeBishaMedia(b,a,audio,{getSfxGain,record}):null;
+  const makeBishaMedia=(a,b)=>["lee","renji"].includes(a?.id)&&b?.id==="sasuke"&&b.bisha?createStockTeamSasukeBishaMedia(b,a,audio,{getSfxGain,record}):null;
   let sasukeBishaMedia=makeBishaMedia(initialCandidates[0],initialCandidates[1]);
   const makeRenjiUMedia=(a,b)=>a?.id==="renji"&&b?.id==="sasuke"?createStockTeamRenjiDownUMedia(a,b,audio,record):null;
   let renjiDownUMedia=makeRenjiUMedia(initialCandidates[0],initialCandidates[1]);if(skillButton)skillButton.hidden=!renjiDownUMedia;
@@ -170,7 +170,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
       const entry=second?member(2).pack.candidate??member(2).pack.stageTwo:null;
       const playable=playerCandidate?world.playerCandidateReady()&&((state.battle.p2.qi??0)<100||world.playerCandidateHighQi()&&Boolean(sasukeBishaMedia)):!second||supportsStockTeamCandidateCpu(entry)&&(state.battle.p2.qi??0)<100;
       phase=playable?"active":"next-member-boundary";roundActive=playable;hadBattle=true;
-      const scope=playerCandidate?.id==="lee"&&state.battle.p2.id==="ichigo"?"原李与一护的普通 J 已接入；此对的致死、援助和其它技能尚未验证。":playerCandidate?.id==="lee"&&state.battle.p2.id==="naruto"?"原李与鸣人的普通 J、独立致死、胜姿和指定继任者已接入；其它技能与整队路线尚未验证。":ownsStockTeamRukia(member(1))?"玩家露琪亚与电脑鸣人双方原普通J已接入；双方致死、其它技能与援助未接入。":state.battle.p1.id==="naruto"&&state.battle.p2.id==="naruto"?"双方各自原鸣人普通J已接入；双方致死、其它技能与援助未接入。":state.battle.p1.id==="naruto"&&state.battle.p2.id==="ichigo"?"鸣人与一护都可用原普通 J 击倒对方；仅已验证的下一位队员可继续。相杀、高气与其它技能未验证。":ownsStockTeamRukia(member(2))?"双方原普通J已接入；致死、援助和高气技能未接入。":initialMirror&&!second&&state.battle.p2.id==="ichigo"?"双方各自原一护普通J已接入；双方致死、援助和其它技能仍是边界。":playerCandidate?.id==="renji"&&state.battle.p2.id==="sasuke"&&renjiDownUMedia?"恋次与佐助普通J、恋次原S+U远程非致死及佐助空中普通受击已接入；其余动作仍是边界。":playerCandidate?.id==="lee"&&state.battle.p2.id==="sasuke"&&sasukeBishaMedia?"小李和佐助原普通J、佐助100至不足300气的 I/W+I 与小李非致死飞倒已接入；超必杀、钢体反击和致死仍是边界。":playerCandidate&&second?"双候选原普通J已接入；双方未接入的致死、援助、其它技能与高气仍是边界。":
+      const scope=playerCandidate?.id==="lee"&&state.battle.p2.id==="ichigo"?"原李与一护的普通 J 已接入；此对的致死、援助和其它技能尚未验证。":playerCandidate?.id==="lee"&&state.battle.p2.id==="naruto"?"原李与鸣人的普通 J、独立致死、胜姿和指定继任者已接入；其它技能与整队路线尚未验证。":ownsStockTeamRukia(member(1))?"玩家露琪亚与电脑鸣人双方原普通J已接入；双方致死、其它技能与援助未接入。":state.battle.p1.id==="naruto"&&state.battle.p2.id==="naruto"?"双方各自原鸣人普通J已接入；双方致死、其它技能与援助未接入。":state.battle.p1.id==="naruto"&&state.battle.p2.id==="ichigo"?"鸣人与一护都可用原普通 J 击倒对方；仅已验证的下一位队员可继续。相杀、高气与其它技能未验证。":ownsStockTeamRukia(member(2))?"双方原普通J已接入；致死、援助和高气技能未接入。":initialMirror&&!second&&state.battle.p2.id==="ichigo"?"双方各自原一护普通J已接入；双方致死、援助和其它技能仍是边界。":playerCandidate?.id==="renji"&&state.battle.p2.id==="sasuke"&&renjiDownUMedia?"恋次与佐助普通J、恋次原S+U远程非致死及佐助100至不足300气I/W+I原非致死已接入；超必杀、致死与其余动作仍是边界。":playerCandidate?.id==="lee"&&state.battle.p2.id==="sasuke"&&sasukeBishaMedia?"小李和佐助原普通J、佐助100至不足300气的 I/W+I 与小李非致死飞倒已接入；超必杀、钢体反击和致死仍是边界。":playerCandidate&&second?"双候选原普通J已接入；双方未接入的致死、援助、其它技能与高气仍是边界。":
         ["sasuke","gaara","temari","killerbee","ichigo_zero"].includes(playerCandidate?.id)?"玩家和鸣人的原普通J已接入；双方致死、该阵容援助及其它技能仍是边界。":
         playerCandidate?"原玩家候选普通J及鸣人反向致死已接入；玩家候选胜者、该阵容援助与其它技能仍是边界。":
         second&&entry?.id==="uryuu"?"原石田雨龙远程普通J和一护原普通J已接入；双方致死、援助与其它技能仍是边界。":
@@ -389,7 +389,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
         else if(a.pose==="ko-hurt"&&["bounce","down","dead"].includes(a.phase))ok=drawCell(g,assets.ko.images[a.id],assets.ko.actor[a.id].find(r=>r.frame===a.frame),a);
         else if(ownsStockTeamRukia(member(i+1))){const pose=stockTeamRukiaPose(member(i+1),a);ok=pose&&drawCell(g,pose.image,pose.cell,a);}
         else if(second&&i===1)ok=drawTrainingCandidateActor(member(2).pack.candidate??member(2).pack.stageTwo,g,a);
-        else if(playerCandidate&&i===0)ok=sasukeBishaMedia?.drawLee(g,a)||drawTrainingCandidateActor(playerCandidate,g,a);
+        else if(playerCandidate&&i===0)ok=sasukeBishaMedia?.drawVictim(g,a)||drawTrainingCandidateActor(playerCandidate,g,a);
         else ok=drawBase(g,a,member(i+1).pack);
         if(!ok)throw Error("Missing verified Mode12 actor: "+a.id+" F"+a.frame);painted++;
       }
