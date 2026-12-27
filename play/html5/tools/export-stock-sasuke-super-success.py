@@ -33,6 +33,14 @@ def write_sound(out,root,sid,count,key,saved,envelope=False):
     if saved:assert (out/saved).read_bytes()==wav
     else:saved=key+".wav";(out/saved).write_bytes(wav)
     return dict(path=saved,rate=rate,count=count,channels=ch,sha256=W["sha"](wav))
+def export_shadow(out):
+    # ShadowEffectView offsets RGB on unassociated source bytes. Runtime GPU
+    # canvases lose information in translucent filtered #333 pixels.
+    src=Image.open(out/"actor.png").convert("RGBA")
+    r,g,b,a=src.split()
+    sh=Image.merge("RGBA",tuple(c.point(lambda v,off=n:min(255,v+off)) for c,n in zip((r,g,b),(28,99,207)))+(a,))
+    sh.paste((0,0,0,0),mask=a.point(lambda v:0 if v else 255))
+    sh.save(out/"shadow.png",compress_level=9)
 def export(source,jar,out):
     aud=A["audit"](source);raw=source.read_bytes();root=W["load_timeline"](raw);assert W["sha"](jar.read_bytes())==S["T"]["FFDEC_SHA"]
     defs=b"".join(tag(k,d) for k,d in root if k==36 or k in (2,39) and int.from_bytes(d[:2],"little") in ART)
@@ -61,7 +69,7 @@ def export(source,jar,out):
             if fid==f:clips[f]=(*clip.size,px,None,(bounds[0]-256,bounds[1]-256))
             frames.append(fid)
     assert len(frames)==70 and frames[:5]==[684,684,None,None,684] and frames[5]!=frames[6]
-    png,w,h,crops=W["build_atlas"](clips);(out/"actor.png").write_bytes(png)
+    png,w,h,crops=W["build_atlas"](clips);(out/"actor.png").write_bytes(png);export_shadow(out)
     cells={f:dict(crop=crops[f],x=x,y=y,alpha=W["sha"](px[3::4])) for f,(sw,sh,px,_,(x,y)) in clips.items()}
     snd={}
     for sid,count,key,saved,env in [(155,19584,"155","../stock-sasuke-up-j/sound-155.wav",False),(50,11520,"50","../stock-sasuke-first-j/sound-50.wav",False),(115,23040,"115","../stock-sasuke-up-j/sound-115.wav",False),(118,8261,"118-env","../stock-sasuke-third-j/sound-118.wav",True),(118,8261,"118",None,False),(368,50840,"368",None,False)]:

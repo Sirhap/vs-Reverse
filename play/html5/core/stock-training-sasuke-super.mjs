@@ -1,0 +1,29 @@
+// Mode40's actual #548 input and world host. No CPU/TEAM or KO admission.
+import {enterSasukeSuper,stepSasukeSuper,isSasukeSuperClock,stepSasukeSuperFire,isSasukeSuperFire} from "./stock-sasuke-super-branch.mjs";
+import {beginStockSingleFocus,stepStockSingleFocus} from "./stock-settlement-stage.mjs";
+import {createStockWalk} from "./stock-walk.mjs";
+import {createStockJump} from "./stock-jump.mjs";
+import {createJumpPreviewState,resumeJumpAfterDash} from "./jump-preview-state.mjs";
+const F=Object.freeze;
+function adopt(a,s,qi){return {...a,...s,qi,active:"sasuke-super",sasukeSuper:s,sasukeSuperFire:s.fire??a.sasukeSuperFire,steelBody:s.superSteel,
+ isApplyG:s.gravityOn,cachedBodyFrame:s.bodyWarm?s.frame:null,candidateJ:null};}
+export function tickSasukeSuperCutIn(entry,battle,animation){
+ const a=battle.p2,s=a.sasukeSuper;if(!s?.casterOnly||a.active!=="sasuke-super"||!isSasukeSuperClock(entry,s))return null;
+ const only=stepSasukeSuper(entry,s,{animation,worldRan:false});
+ const cam=battle.camera.zoom===3.5?battle.camera:beginStockSingleFocus(battle.camera);
+ return {...battle,p2:adopt(a,only,a.qi),outerTick:battle.outerTick+1,animation:false,contacts:F([]),camera:stepStockSingleFocus(cam,a)};
+}
+export function stepTrainingSasukeSuper(e,a,b,input,c,fixed,clear){
+ if(c.mode!==40||a.slot!=="p2"||!e.superEntry)return null;
+ const prev=a.active==="sasuke-super"?a.sasukeSuper:null,s=prev??enterSasukeSuper(e,a,input,c.actionEnabled!==false);if(!s)return null;
+ const n=stepSasukeSuper(e,s,{animation:c.animation,x:fixed.x,y:fixed.y,target:b,hurtReceipt:b.xzAirHurt?b.sasukeSuperHurtHit:null});
+ const actor=adopt({...a,inAir:fixed.inAir,grounded:!fixed.inAir},n,prev?a.qi:s.qi);if(n.pose!=="idle")return actor;
+ const clean=clear({...actor,sasukeSuper:null,sasukeSuperFire:actor.sasukeSuperFire,steelBody:false,gravityOn:true});
+ if(!fixed.inAir)return clean;
+ const seed=createJumpPreviewState(createStockWalk("sasuke",actor)),jump=createStockJump("sasuke",{x:n.x,y:n.y,facing:n.facing,inAir:true,controllerOnFloor:false,jumpTimes:0});
+ const move=resumeJumpAfterDash(seed,jump,c.tick);return {...clean,...move.actor,move,inAir:true,grounded:false,active:"move",actionState:0,actionLabel:"落",cachedBodyFrame:null};
+}
+export function tickTrainingSasukeFire(e,a,c){
+ const s=a.sasukeSuperFire;if(!s||!isSasukeSuperFire(e,s))return a;
+ const n=stepSasukeSuperFire(e,s,{animation:c.animation,worldRan:true});return {...a,sasukeSuperFire:n.removed?null:n};
+}

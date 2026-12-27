@@ -11,9 +11,9 @@ export function createSasukeXzJ4Media(entry,{getSfxGain}={}){
 }
 export function createSasukeJ3Media(entry,{getSfxGain}={}){
  if(!isOriginalSasukeThirdJ(entry?.j3)||!isOriginalTentenType6(entry?.j3Impact)||!isOriginalIchigoHurtVoice(entry?.j3HurtVoice))return null;
- return createHeavyMedia(entry.j3Impact,entry.j3HurtVoice.audio,"k3",{getSfxGain,catchFx:entry.throwHit});
+ return createHeavyMedia(entry.j3Impact,entry.j3HurtVoice.audio,"k3",{getSfxGain,catchFx:entry.throwHit,superFinish:!!entry.superEntry});
 }
-function createHeavyMedia(impact,voice,strike,{getSfxGain,catchFx}){
+function createHeavyMedia(impact,voice,strike,{getSfxGain,catchFx,superFinish=false}){
  const track=createStockHitEffectTrack(e=>e.source===397?catchFx.read(e.age):impact.readImpact(e.age));
  const sound=createLocalRoundAudio({...voice,29:impact.voice,...(catchFx?{25:catchFx.audio}:{})},[2,3,29,...(catchFx?[25]:[])],{getSfxGain});
  let voiceDecision=null;
@@ -28,7 +28,7 @@ function createHeavyMedia(impact,voice,strike,{getSfxGain,catchFx}){
   track.advance(animation);
   for(const hit of contacts)if(catchFx&&hit.attacker==="p2"&&(hit.id==="sh1"||hit.id==="sh2")&&hit.hitType===11){
    track.mark({source:397,...hit.hitCenter,age:0});sound.play(25);track.cue(25);
-  }else if(hit.attacker==="p2"&&(hit.id===strike||catchFx&&hit.id==="sh12")&&hit.hitType===6){
+  }else if(hit.attacker==="p2"&&(hit.id===strike||catchFx&&hit.id==="sh12"||superFinish&&hit.id==="cbs3")&&hit.hitType===6){
    playHurtVoice();
    track.mark({source:507,...hit.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});
    sound.play(29);track.cue(29);track.flash();track.startShake(6,400);

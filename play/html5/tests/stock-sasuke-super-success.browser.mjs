@@ -11,6 +11,14 @@ try{
    let ink=0,blur=0,l=400,r=0;for(let n=0;n<img.length;n+=4){if(!img[n+3])continue;ink++;if(img[n+3]<246)blur++;l=Math.min(l,n/4%400);r=Math.max(r,n/4%400);}
    if((f!==686&&f!==687)!==art||art!==Boolean(ink))throw Error("authored blank "+f);
    if(f===684||f===688)rows.push([d,f,ink,blur,l,r]);
+   if(f===688){
+    ctx.clearRect(0,0,400,370);assertShadow(p.draw(ctx,f,200,210,d,{shadow:true}),img,ctx.getImageData(0,0,400,370).data);
+   }
+   function assertShadow(drawn,orig,shade){
+    if(!drawn)throw Error("Missing native blue shadow");let raised=0;
+    for(let i=0;i<orig.length;i+=4){if(orig[i+3]!==shade[i+3])throw Error("Shadow changed source opacity");if(shade[i+3]>120&&shade[i+2]>orig[i+2]+20)raised++;}
+    if(raised<100)throw Error("Missing blue RGB offset");
+   }
    const a=p.area(f,200,210,d,"cbs2atm"),z=p.area(f,200,210,d,"cbs3atm");
    if(!!p.area(f,200,210,d,"bdmn")!==(f>=691)||!!a!==[691,692,693,700,701,702,709,710,711,718,719,720].includes(f)||!!z!==(f===725||f===726)||(p.childAt(f)===401)!==(f>=739&&f<=743))throw Error("source depth "+f);
    if(f===691||f===700||f===725)points.push([f,d,(a??z).x,(a??z).width]);
