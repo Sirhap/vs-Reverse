@@ -139,8 +139,9 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
     audio.play(buffer);
     if(role==="die"&&buffer)record("team-candidate-death-voice",{id:state.battle.ko?.loserFighterId,samples:buffer.length});
   }
-  let koRuntime=createLocalKoRuntime({fx:assets.koEffects,cardArt:assets.ko,audio:koSound,
-    candidateEntry:initialCandidates.every(Boolean)?null:initialCandidates.find(Boolean)??null,playCandidateBuffer,advanceCandidateWinner:world.advanceKoWinner});
+  const makeTeamKoRuntime=candidateEntry=>createLocalKoRuntime({fx:assets.koEffects,cardArt:assets.ko,audio:koSound,
+    candidateEntry,playCandidateBuffer,advanceCandidateWinner:world.advanceKoWinner});
+  let koRuntime=makeTeamKoRuntime(initialCandidates.every(Boolean)?null:initialCandidates.find(Boolean)??null);
   const mapLayers=resources.map.layers.map(row=>({...row,image:resources.map.images[row.assetId]})),optical=createStockFighterOpticalAreas();
   let hudPaint=createLocalDuelHud(assets.hud,playerCandidate?{playerCandidate,playerId:playerCandidate.id,candidate:initialCandidates[1],opponentId:initialMembers[1].id}:{playerId:initialMembers[0].id,playerFace:initialMembers[0].pack.rukia?.portrait,teamResources:resources,candidate:initialCandidates[1],opponentId:ownsStockTeamRukia(initialMembers[1])?initialMembers[1].id:initialMembers[1].id==="ichigo"?"ichigo":"naruto",opponentFace:initialMembers[1].pack.rukia?.portrait});
   const activeGauges=createStockTeamActiveGaugeHud(assets.hud,resources),assistHud=createStockTrainingAssistHud(assets.hud,assets.gaugeCompanion);if(!activeGauges||!assistHud)return false;
@@ -217,9 +218,9 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
     else if(settlementPhase==="ko"){
       koVisual={...koVisual,outerTick:koVisual.outerTick+1};const step=koRuntime.advance(koVisual,w);koVisual=step.state;
       const loser=sourceOutcome.winner===1?koVisual.p2:koVisual.p1;
-      const winner=sourceOutcome.winner===1?koVisual.p1:koVisual.p2;
-      if(step.worldRan&&(koVisual.ko?.teamWinnerEntry||koVisual.ko?.teamBaseWinner)&&winner.active==="move"&&!events.some(e=>e.type==="team-ko-player-idle"&&e.id===winner.id)){
-        record("team-ko-player-idle",{id:winner.id,frame:winner.frame,qi:winner.qi,loserQiNow:loser.qi});
+      const winner=sourceOutcome.winner===1?koVisual.p1:koVisual.p2,round=sourceOutcome.round;
+      if(step.worldRan&&(koVisual.ko?.teamWinnerEntry||koVisual.ko?.teamBaseWinner)&&winner.active==="move"&&!events.some(e=>e.type==="team-ko-player-idle"&&e.round===round)){
+        record("team-ko-player-idle",{round,id:winner.id,frame:winner.frame,qi:winner.qi,loserQiNow:loser.qi});
       }
       const witness=koRuntime.witness(),key=witness&&witness.phase+":"+witness.actorFrame+":"+witness.sourceFrame;
       if(key&&key!==lastDeathKey){lastDeathKey=key;record("team-death-source",{...witness,actionState:loser.actionState,round:state.battle.clock.snapshot().round,id:loser.id});}
@@ -267,7 +268,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
     uryuuMedia?.dispose();uryuuMedia=opponentCandidate?.id==="uryuu"?createUryuuTrainingArrowMedia(opponentCandidate,assets.narutoJ,{getSfxGain}):null;
     if(opponentCandidate?.id==="uryuu"&&!uryuuMedia){phase="unsupported-next-actor-boundary";return;}uryuuMedia?.unlock();
     const candidate=dualDraw?null:member(swapSeat).pack.candidate??member(swapSeat).pack.stageTwo;
-    koRuntime=createLocalKoRuntime({fx:assets.koEffects,cardArt:assets.ko,audio:koSound,candidateEntry:dualDraw?null:playerCandidate??(second?candidate:null),playCandidateBuffer});
+    koRuntime=makeTeamKoRuntime(dualDraw?null:playerCandidate??(second?candidate:null));
     const baseRelay=swapSeat===2&&member(1).id==="naruto"&&member(2).id==="naruto"&&next.swap.swaps[0].removed==="ichigo";
     if(baseRelay)mirrorFx=makeEnemyBaseFx(true);
     hudPaint=createLocalDuelHud(assets.hud,baseRelay?{playerId:"naruto",opponentId:"naruto",teamResources:resources,teamSwap:next.swap}:playerCandidate?{playerCandidate,playerId:playerCandidate.id,candidate:opponentCandidate,opponentId:member(2).id}:{candidate});
