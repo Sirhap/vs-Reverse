@@ -74,7 +74,7 @@ try{
  }
  await attack();
  if(!rear){
- const first=(await p.evaluate(()=>bvnStockTrainingFightEvidence.rows.flatMap(r=>r.contacts??[]))).at(-1);console.log(JSON.stringify({first}));assert.equal(first.kind,"block");assert.equal(first.hpAfter,996.5);assert.equal(first.energyCost,90);assert.equal(first.energyBefore,100);assert.equal(first.energyAfter,10);
+ const first=(await p.evaluate(()=>bvnStockTrainingFightEvidence.rows.flatMap(r=>r.contacts??[]))).at(-1);console.log(JSON.stringify({first}));assert.equal(first.kind,"block");assert.equal(first.hpAfter,996.5);assert.equal(first.holdAnimation,6);assert.equal(first.energyCost,90);assert.equal(first.energyBefore,100);assert.equal(first.energyAfter,10);
  // Do not refill energy; stay facing the same rival and physically approach.
  await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.x-w.f.p1.x<55,"real second strike range");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.guarding,"still guarding");
  await attack();

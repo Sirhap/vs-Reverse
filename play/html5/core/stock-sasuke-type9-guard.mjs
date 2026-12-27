@@ -1,4 +1,5 @@
-// Ichigo #642 ground guard against the signed ordinary Sasuke Type9 marker.
+import {isChadGuardEntry,isOwnedChadGuardSample} from "./stock-chad-guard.mjs";
+// Ichigo #642 ground guard against the signed Sasuke Type9 or Chad ordinary markers.
 import {isVerifiedOriginalStockIchigoGuard} from "./original-stock-ichigo-guard.mjs";
 import {isOriginalShockGuard} from "./original-stock-shock-guard.mjs";
 import {isOriginalStockGuardBreakEffects} from "./original-stock-guard-break-effects.mjs";
@@ -14,8 +15,9 @@ export function isSasukeType9GuardEntry(e){
  return e?.id==="sasuke"&&isVerifiedOriginalStockIchigoGuard(e.ichigoGuard)&&isOriginalShockGuard(e.shockGuard)&&isOriginalStockGuardBreakEffects(e.guardBreak);
 }
 const idle=a=>{const stand=createStockWalk("ichigo",a);return {...a,...stand,vecX:0,vecY:0,active:"move",move:createJumpPreviewState(stand),frame:1,actionLabel:"站立",actionState:0,idleFrame:2,childFrame:0,cachedBodyFrame:null,justDefenseFrames:6,defenseHit:null,currentHurtDamage:0,sasukeGuardBreakHold:null};};
-export function stepSasukeType9Guard(entry,a,input,c){
- if(!isSasukeType9GuardEntry(entry)||a.id!=="ichigo"||a.slot!=="p1"||c.mode!==40)return null;
+export const isTrainingIchigoGuardEntry=e=>isSasukeType9GuardEntry(e)||isChadGuardEntry(e);
+export function stepTrainingIchigoGuard(entry,a,input,c){
+ if(!isTrainingIchigoGuardEntry(entry)||a.id!=="ichigo"||a.slot!=="p1"||c.mode!==40)return null;
  const camera={zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect};
  if(a.sasukeGuardBreakHold!=null){
   const moved=advanceStockWalkPosition(resolveStagePosition({...a,isFighter:true},{stage:c.stage,camera}));
@@ -23,7 +25,8 @@ export function stepSasukeType9Guard(entry,a,input,c){
   if(!c.animation)return n;
   const hold=a.sasukeGuardBreakHold-1,gap=Math.max(0,a.hitGap-1),e=stepStockGuardEnergyAnimation(n);
   if(hold<0)return {...idle(e),canBeHit:false,isAllowBeHit:false,sasukeGuardResume:true};
-  return {...e,frame:784,cachedBodyFrame:784,sasukeGuardBreakHold:hold,hitGap:gap,canBeHit:gap===0,isAllowBeHit:gap===0};
+  const frame=isChadGuardEntry(entry)?Math.min(784,777+42-hold):784;
+  return {...e,frame,cachedBodyFrame:frame,sasukeGuardBreakHold:hold,hitGap:gap,canBeHit:gap===0,isAllowBeHit:gap===0};
  }
  if(a.active!=="guard"&&!(c.actionEnabled!==false&&a.active==="move"&&!a.move.jumpState&&a.grounded&&input.down&&!input.up&&!input.attack&&!input.skill&&!input.jump&&!input.assist))return null;
  const fixed=advanceStockWalkPosition(resolveStagePosition({...a,isFighter:true},{stage:c.stage,camera}));
@@ -36,23 +39,32 @@ export function stepSasukeType9Guard(entry,a,input,c){
 }
 // The caller samples a verified, overlapping original marker in the normal
 // Mode40 pair. No unowned hit is exposed as a public application function.
-export function resolveSasukeType9Guard(entry,sample,owner,victim){
- if(!isSasukeType9GuardEntry(entry)||!sample||sample.hitVO.id!=="zh2"||owner.active!=="sasuke-down-u"||victim.active!=="guard"||
+export function resolveTrainingIchigoGuard(entry,sample,owner,victim){
+ if(!isTrainingIchigoGuardEntry(entry)||!sample||victim.active!=="guard"||
     !victim.defenseActive||victim.guardProfile!==ICHIGO_GUARD_PROFILE||stockGuardRearHit(victim,owner))return null;
- const target=stockSecondJWorldRect(readStockGuardBody(victim.frame,victim.guardProfile),victim),dx=owner.x-owner.sasukeDownU.x;
- const actual=target&&readSasukeDownUHit(entry.downU,owner.sasukeDownU,{...target,left:target.left-dx,right:target.right-dx});
- if(!actual||actual.hitVO!==sample.hitVO||Math.abs(actual.rect.x+dx-sample.rect.x)>1e-9||actual.rect.y!==sample.rect.y||actual.rect.width!==sample.rect.width||actual.rect.height!==sample.rect.height)return null;
+ if(isChadGuardEntry(entry)){
+  if(!isOwnedChadGuardSample(entry,sample,owner,victim))return null;
+ }else{
+  if(sample.hitVO.id!=="zh2"||owner.active!=="sasuke-down-u")return null;
+  const target=stockSecondJWorldRect(readStockGuardBody(victim.frame,victim.guardProfile),victim),dx=owner.x-owner.sasukeDownU.x;
+  const actual=target&&readSasukeDownUHit(entry.downU,owner.sasukeDownU,{...target,left:target.left-dx,right:target.right-dx});
+  if(!actual||actual.hitVO!==sample.hitVO||Math.abs(actual.rect.x+dx-sample.rect.x)>1e-9||actual.rect.y!==sample.rect.y||actual.rect.width!==sample.rect.width||actual.rect.height!==sample.rect.height)return null;
+ }
  const vo=sample.hitVO,cost=vo.isBreakDef?90:Math.min(Math.trunc(vo.power/5),50),chip=vo.power*.05,broken=victim.energy<cost,extra=broken?vo.power*.1:0;
  if(victim.hp<=chip+extra)return null;
  const vectorX=(broken?Math.min(10,Math.max(5,vo.hitx)):vo.hitx)*owner.facing,r=sample.rect,
- c=F({id:vo.id,attacker:"p2",target:"p1",sourceFrame:owner.frame,kind:broken?"break":"block",hitVO:vo,hitType:9,
+ c=F({id:vo.id,attacker:"p2",target:"p1",sourceFrame:owner.frame,kind:broken?"break":"block",hitVO:vo,hitType:vo.hitType,
    hpBefore:victim.hp,hpAfter:victim.hp-chip-extra,chip,extraChip:extra,energyCost:cost,energyBefore:victim.energy,energyAfter:Math.max(0,victim.energy-cost),
    victimQiGain:Math.min(20,vo.power*.08),hitGap:vo.hurtType===1?(broken?10:8):4,
-   holdAnimation:broken?42:vo.hurtType===1?10:Math.max(5,Math.min(10,vo.hurtTime/1000*30/5)),vectorX,dampingX:broken?.1:1,
+   holdAnimation:broken?42:vo.hurtType===1?10:Math.max(5,Math.min(10,Math.trunc(vo.hurtTime/1000*60/5))),vectorX,dampingX:broken?.1:1,
    hitRect:F(r),hitCenter:F({x:r.x+r.width/2,y:r.y+r.height/2}),facing:owner.facing,hurtVelocity:F({x:vectorX,y:0})});
  const next=broken?{...victim,hp:c.hpAfter,energy:0,energyCooldown:24,energyOverLoad:false,qi:Math.min(300,victim.qi+c.victimQiGain),
-  currentHurtDamage:appendStockHurtDamage(victim,c),active:"hurt",pose:"hurt",frame:784,cachedBodyFrame:null,actionState:21,actionLabel:"被打",sasukeGuardBreakHold:42,
+  currentHurtDamage:appendStockHurtDamage(victim,c),active:"hurt",pose:"hurt",frame:isChadGuardEntry(entry)?777:784,cachedBodyFrame:null,actionState:21,actionLabel:"被打",sasukeGuardBreakHold:42,
   vecX:vectorX,vecY:0,dampingX:.1,dampingY:0,defenseActive:false,defending:false,isDefensing:false,defenseHiting:false,defenseHold:0,
   canBeHit:false,isAllowBeHit:false,hitGap:c.hitGap,defenseHit:vo,justDefenseFrames:0}:applyStockGuardContact(victim,c);
  return next?{actor:{...next,isAllowBeHit:false},contact:c}:null;
 }
+
+// Preserve the narrower, existing Type9 public adapter.
+export const stepSasukeType9Guard=(e,...args)=>isSasukeType9GuardEntry(e)?stepTrainingIchigoGuard(e,...args):null;
+export const resolveSasukeType9Guard=(e,...args)=>isSasukeType9GuardEntry(e)?resolveTrainingIchigoGuard(e,...args):null;
