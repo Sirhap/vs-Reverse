@@ -2,7 +2,7 @@ import {XIANSHI_STAGE} from "../core/xianshi-stage.mjs";
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
-const missing=process.env.BVN_SASUKE_MISSING,parts={airDash:"stock-air-dash-fx/air.png",manifest:"stock-sasuke-air-u/manifest.json",atlas:"stock-sasuke-air-u/air-u.png",fullClip:"stock-sasuke-air-u/sound-65.wav",swing:"stock-sasuke-air-u/sound-70.wav"};
+const missing=process.env.BVN_SASUKE_MISSING,parts={upBisha:"stock-sasuke-up-bisha/actor.png",upFace:"stock-sasuke-bisha-face1/face.png",bisha:"stock-sasuke-ground-bisha/manifest.json",airDash:"stock-air-dash-fx/air.png",manifest:"stock-sasuke-air-u/manifest.json",atlas:"stock-sasuke-air-u/air-u.png",fullClip:"stock-sasuke-air-u/sound-65.wav",swing:"stock-sasuke-air-u/sound-70.wav"};
  const reverse=process.env.BVN_SASUKE_REVERSED==="1",counter=false,walking=false,chain=process.env.BVN_SASUKE_CHAIN==="1";assert(!reverse||!chain);
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
@@ -14,7 +14,7 @@ try{
  await c.addInitScript(()=>{
   const m=window.sasukeObserved={sounds:[],actor:0,ink:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop)m.sounds.push(this.buffer.length);return src.apply(this,a);};
-  CanvasRenderingContext2D.prototype.drawImage=function(image,...a){if(this.canvas.id==="duel"&&image.width===69&&image.height===1028)m.airDust=(m.airDust??0)+1;if(this.canvas.id==="duel"&&image.width===52&&image.height===140)m.dashBody=(m.dashBody??0)+1;if(image.width===59&&image.height===1110&&this.canvas.id==="duel")m.actor++;if(image.width===72&&image.height===828&&this.canvas.id==="duel")m.airU=(m.airU??0)+1;if(image.width===333&&image.height===17&&this.canvas.id==="duel")m.floor=(m.floor??0)+1;if(this.canvas.id==="duel"&&this.globalCompositeOperation==="hard-light")m.impact=(m.impact??0)+1;if(image.width===102&&image.height===64&&this.canvas.width===110)m.portrait=true;return orig.call(this,image,...a);};
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...a){if(this.canvas.id==="duel"&&image.width===182&&image.height===1947)m.upperActor=(m.upperActor??0)+1;if(this.canvas.id==="duel"&&image.width===230&&image.height===1827)m.bishaActor=(m.bishaActor??0)+1;if(this.canvas.id==="duel"&&image.width===800&&image.height===669)m.bishaFace=(m.bishaFace??0)+1;if(this.canvas.id==="duel"&&image.width===738&&image.height===424)m.bishaFlash=(m.bishaFlash??0)+1;if(this.canvas.id==="duel"&&image.width===69&&image.height===1028)m.airDust=(m.airDust??0)+1;if(this.canvas.id==="duel"&&image.width===52&&image.height===140)m.dashBody=(m.dashBody??0)+1;if(image.width===59&&image.height===1110&&this.canvas.id==="duel")m.actor++;if(image.width===72&&image.height===828&&this.canvas.id==="duel")m.airU=(m.airU??0)+1;if(image.width===333&&image.height===17&&this.canvas.id==="duel")m.floor=(m.floor??0)+1;if(this.canvas.id==="duel"&&this.globalCompositeOperation==="hard-light")m.impact=(m.impact??0)+1;if(image.width===102&&image.height===64&&this.canvas.width===110)m.portrait=true;return orig.call(this,image,...a);};
  });
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,f:window.bvnStockTrainingFightEvidence?.rows?.at(-1),pause:window.bvnStockTrainingFightEvidence?.pause,admitted:window.bvnStockTrainingFightEvidence?.combatAdmission,returned:window.bvnStockTrainingFightEvidence?.returnedToTitle,notice:document.querySelector("#asset-status")?.textContent}));
  async function wait(fn,label){for(let i=0;i<650;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(22);await sleep(4);}const w=await read();throw Error(label+" "+JSON.stringify({s:w.s?.stage,ids:w.s?.seats?.map(x=>[x.id,x.frame]),loading:w.s?.loading,events:w.s?.events?.slice(-5),notice:w.notice,t:w.t?.phase,f:w.f}));}
@@ -61,7 +61,9 @@ try{
  await p.clock.runFor(3500);assert.equal((await read()).f.tick,exited.f.tick);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  }
- if(process.env.BVN_SASUKE_AIR_DASH==="1"){await (await import("./stock-sasuke-air-dash-proof.mjs")).proveSasukeAirDash(p,c,read,wait);await exitToTitle();console.log(JSON.stringify({airDashExit:true}));
+ if(process.env.BVN_SASUKE_UP_BISHA==="1"){await (await import("./stock-sasuke-up-bisha-proof.mjs")).proveSasukeUpper(p,c,read,wait);await exitToTitle();console.log(JSON.stringify({upperExit:true}));
+ }else if(process.env.BVN_SASUKE_BISHA==="1"){await (await import("./stock-sasuke-bisha-proof.mjs")).proveSasukeBisha(p,c,read,wait);await exitToTitle();
+ }else if(process.env.BVN_SASUKE_AIR_DASH==="1"){await (await import("./stock-sasuke-air-dash-proof.mjs")).proveSasukeAirDash(p,c,read,wait);await exitToTitle();console.log(JSON.stringify({airDashExit:true}));
  }else if(process.env.BVN_SASUKE_HIGH==="1"){
   const {proveSasukeAirHighLoop}=await import("./stock-sasuke-air-high-proof.mjs");
   await proveSasukeAirHighLoop(p,read,wait);

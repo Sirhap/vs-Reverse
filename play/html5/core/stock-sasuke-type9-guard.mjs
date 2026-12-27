@@ -1,9 +1,11 @@
+import {sampleSasukeUpBisha} from "./stock-sasuke-up-bisha.mjs";
 import {isChadGuardEntry,isOwnedChadGuardSample} from "./stock-chad-guard.mjs";
 // Ichigo #642 ground guard against the signed Sasuke Type9 or Chad ordinary markers.
 import {isVerifiedOriginalStockIchigoGuard} from "./original-stock-ichigo-guard.mjs";
 import {isOriginalShockGuard} from "./original-stock-shock-guard.mjs";
 import {isOriginalStockGuardBreakEffects} from "./original-stock-guard-break-effects.mjs";
 import {readStockGuardBody,ICHIGO_GUARD_PROFILE,createStockGuard,pollStockGuard,stepStockGuardAnimation,stockGuardRearHit,applyStockGuardContact,stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
+import {sampleSasukeGroundBishaHit} from "./stock-sasuke-ground-bisha.mjs";
 import {readSasukeDownUHit} from "./stock-sasuke-down-u.mjs";
 import {stockSecondJWorldRect} from "./stock-second-j.mjs";
 import {createStockWalk,advanceStockWalkPosition} from "./stock-walk.mjs";
@@ -45,9 +47,9 @@ export function resolveTrainingIchigoGuard(entry,sample,owner,victim){
  if(isChadGuardEntry(entry)){
   if(!isOwnedChadGuardSample(entry,sample,owner,victim))return null;
  }else{
-  if(sample.hitVO.id!=="zh2"||owner.active!=="sasuke-down-u")return null;
-  const target=stockSecondJWorldRect(readStockGuardBody(victim.frame,victim.guardProfile),victim),dx=owner.x-owner.sasukeDownU.x;
-  const actual=target&&readSasukeDownUHit(entry.downU,owner.sasukeDownU,{...target,left:target.left-dx,right:target.right-dx});
+  if(!(sample.hitVO.id==="zh2"&&owner.active==="sasuke-down-u"||["bs","sbs2","sbs"].includes(sample.hitVO.id)&&owner.active==="sasuke-bisha"))return null;
+  const bisha=owner.active==="sasuke-bisha",upper=bisha&&sample.hitVO.id!=="bs",target=stockSecondJWorldRect(readStockGuardBody(victim.frame,victim.guardProfile),victim),dx=owner.x-(bisha?owner.sasukeBisha.x:owner.sasukeDownU.x);
+  const actual=target&&(bisha?(upper?sampleSasukeUpBisha:sampleSasukeGroundBishaHit)(upper?entry.upBisha:entry.bisha,owner.sasukeBisha,{x:target.left-dx,y:target.top,width:target.right-target.left,height:target.bottom-target.top}):readSasukeDownUHit(entry.downU,owner.sasukeDownU,{...target,left:target.left-dx,right:target.right-dx}));
   if(!actual||actual.hitVO!==sample.hitVO||Math.abs(actual.rect.x+dx-sample.rect.x)>1e-9||actual.rect.y!==sample.rect.y||actual.rect.width!==sample.rect.width||actual.rect.height!==sample.rect.height)return null;
  }
  const vo=sample.hitVO,cost=vo.isBreakDef?90:Math.min(Math.trunc(vo.power/5),50),chip=vo.power*.05,broken=victim.energy<cost,extra=broken?vo.power*.1:0;

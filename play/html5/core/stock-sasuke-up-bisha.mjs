@@ -25,8 +25,10 @@ export function stepSasukeUpBisha(p,s,{animation=false,worldRan=true,paused=fals
  return own(p,n);
 }
 const rect=r=>r&&({left:r.x,top:r.y,right:r.x+r.width,bottom:r.y+r.height});
+const upperHit=id=>F({id,power:250,hitType:9,hitx:10,hity:-10,hurtTime:0,hurtType:1,isBreakDef:id==="sbs2"});
+const hits=F({sbs:upperHit("sbs"),sbs2:upperHit("sbs2")});
 export function sampleSasukeUpBisha(p,s,target){
  if(!isSasukeUpBishaClock(p,s)||s.casterOnly||s.pose!=="bisha"||s.frame<627||s.frame>642)return null;
  const isBreakDef=s.frame<=628,id=isBreakDef?"sbs2":"sbs",r=stockSecondJIntersection(rect(p.area(s.frame,s.x,s.y,s.facing,id+"atm")),rect(target));
- return r?F({sourceFrame:s.frame,rect:r,hitVO:F({id,power:250,hitType:9,hitx:10,hity:-10,hurtTime:0,hurtType:1,isBreakDef})}):null;
+ return r?F({sourceFrame:s.frame,rect:r,hitVO:hits[id]}):null;
 }

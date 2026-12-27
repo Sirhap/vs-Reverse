@@ -94,7 +94,7 @@ import {newTrainingTsunate,beginTrainingTsunateWall} from "./stock-tsunate-assis
 import {newTrainingItachiAssist,beginTrainingItachiAssistWall} from "./stock-itachi-assist-clock.mjs";
 import {beginSuigetsuWall,newSuigetsu,stepSuigetsuVictim} from "./stock-suigetsu-clock.mjs";
 import {beginShikamaruWall,newShikamaru,stepShikamaruVictim} from "./stock-shikamaru-clock.mjs";
-import {createTrainingCandidateHooks,trainingCandidate} from "./stock-training-candidate-lane.mjs";
+import {createTrainingCandidateHooks,trainingCandidate,advanceTrainingSasukeCutIn} from "./stock-training-candidate-lane.mjs";
 const freeze=Object.freeze;
 const privateState=new WeakMap(),usedStates=new WeakSet(),usedBundles=new WeakSet(),konReceipts=new WeakMap(),garraReceipts=new WeakMap(),dashReceipts=new WeakMap();
 const capabilities=freeze({
@@ -299,7 +299,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   const hudBefore=stats(before);
   const manuallyPaused=paused===true;
   const sampled=inputs.slice(0,2).map(sample=>{
-    const fields=["left","right","up","down","jump","attack","assist","dash","skill",...((ichigoBishaPack||trainingCandidate(owner.resources)?.renjiBisha)?["super"]:[])];
+    const fields=["left","right","up","down","jump","attack","assist","dash","skill",...((ichigoBishaPack||trainingCandidate(owner.resources)?.renjiBisha||trainingCandidate(owner.resources)?.bisha)?["super"]:[])];
     return freeze(Object.fromEntries(fields.map(key=>[key,sample?.[key]===true])));
   });
   // The existing duel clock is mutable and private. Each state can spend it
@@ -538,7 +538,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
     before.p2.energyBurst?.hold>0&&ownsStockEnergyBurst(trainingCandidate(owner.resources)?.energyBurst,before.p2.energyBurst)?{...before,outerTick:before.outerTick+1,animation:false,contacts:none,p2:{...before.p2,energyBurst:stepStockEnergyBurst(trainingCandidate(owner.resources).energyBurst,before.p2.energyBurst,{effectAnimation:effect.effectAnimation})}}:
     ["renji-ground-bisha","renji-upper-bisha","renji-super-bisha"].includes(before.p2.active)&&before.p2.renjiBisha.casterOnly?stepRenjiCasterOnly(trainingCandidate(owner.resources).renjiBisha,before,{animation:effect.effectAnimation}):
     // Both original seats share the same verified common effects pack.
-    stepLocalDuel(before,sampled,{...withForms,narutoAirJump:prior.narutoAirJump,ichigoAirJump:prior.narutoAirJump&&!trainingCandidate(owner.resources),ichigoThrow:hasTrainingIchigoThrow(owner.resources)&&prior.kon?.buff?.finished!==false,ichigoThrow2:hasTrainingIchigoThrow2(owner.resources)&&prior.kon?.buff?.finished!==false,ichigoThirdJ:isOriginalIchigoThirdJ(owner.ichigoJ3)&&prior.kon?.buff?.finished!==false,ichigoDownJ:isOriginalIchigoDownJCombat(owner.ichigoDownJ)&&prior.kon?.buff?.finished!==false,ichigoUpJ:isOriginalIchigoUpJCombat(owner.ichigoUpJ)&&prior.kon?.buff?.finished!==false,ichigoDownU:isOriginalIchigoDownUCombat(owner.ichigoDownU)&&prior.kon?.buff?.finished!==false,ichigoUpU:isOriginalIchigoUpUCombat(owner.ichigoUpU)&&prior.kon?.buff?.finished!==false,ichigoAirJ:isOriginalIchigoAirJ(owner.ichigoAirJ)&&prior.kon?.buff?.finished!==false,stepUpProjectiles:owner.ichigoUpU?stepIchigoUpProjectiles:undefined,ichigoAirU:isOriginalIchigoAirUCombat(owner.ichigoAirU)&&prior.kon?.buff?.finished!==false,stepAirProjectiles:owner.ichigoAirU?stepIchigoAirProjectiles:undefined});
+    advanceTrainingSasukeCutIn(trainingCandidate(owner.resources),before,{animation:effect.effectAnimation})??stepLocalDuel(before,sampled,{...withForms,narutoAirJump:prior.narutoAirJump,ichigoAirJump:prior.narutoAirJump&&!trainingCandidate(owner.resources),ichigoThrow:hasTrainingIchigoThrow(owner.resources)&&prior.kon?.buff?.finished!==false,ichigoThrow2:hasTrainingIchigoThrow2(owner.resources)&&prior.kon?.buff?.finished!==false,ichigoThirdJ:isOriginalIchigoThirdJ(owner.ichigoJ3)&&prior.kon?.buff?.finished!==false,ichigoDownJ:isOriginalIchigoDownJCombat(owner.ichigoDownJ)&&prior.kon?.buff?.finished!==false,ichigoUpJ:isOriginalIchigoUpJCombat(owner.ichigoUpJ)&&prior.kon?.buff?.finished!==false,ichigoDownU:isOriginalIchigoDownUCombat(owner.ichigoDownU)&&prior.kon?.buff?.finished!==false,ichigoUpU:isOriginalIchigoUpUCombat(owner.ichigoUpU)&&prior.kon?.buff?.finished!==false,ichigoAirJ:isOriginalIchigoAirJ(owner.ichigoAirJ)&&prior.kon?.buff?.finished!==false,stepUpProjectiles:owner.ichigoUpU?stepIchigoUpProjectiles:undefined,ichigoAirU:isOriginalIchigoAirUCombat(owner.ichigoAirU)&&prior.kon?.buff?.finished!==false,stepAirProjectiles:owner.ichigoAirU?stepIchigoAirProjectiles:undefined});
   const frozenForm=bankaiFrozen(bankaiPack,before.p1)?bankaiPack:bankaiFrozen(halfFormPack,before.p1)?halfFormPack:null;
   if(!manuallyPaused&&bp&&!world.pauseWorld&&frozenForm)next={...next,p1:stepFrozenBankai(frozenForm,before.p1,effect.effectAnimation)};
   if(!manuallyPaused&&bp&&!world.pauseWorld&&ichigoBishaFrozen(bp,before.p1,ichigoUpperPack,ichigoSuperPack))next={...next,p1:stepFrozenIchigoBisha(bp,before.p1,effect.effectAnimation,ichigoUpperPack,ichigoSuperPack)};
