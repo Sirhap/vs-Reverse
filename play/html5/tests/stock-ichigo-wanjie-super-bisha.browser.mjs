@@ -11,9 +11,9 @@ try{
   const draw=ctx.drawImage.bind(ctx);let parts=[];ctx.drawImage=(...args)=>{parts.push(ctx.globalAlpha);return draw(...args);};
   if(!old.draw(ctx,551,250,270,1)||parts.length!==2)throw Error("regressed original one-frame-child source");
   for(const facing of [-1,1]){
-   const a={alive:true,id:"ichigo_wanjie",actorSymbol:1168,actionState:0,active:"move",pose:"idle",grounded:true,facing,x:500,y:270,qi:300},input={super:true,down:true};
+   const a={alive:true,id:"ichigo_wanjie",actorSymbol:1168,actionState:0,active:"move",pose:"idle",frame:1,grounded:true,facing,x:500,y:270,qi:300},input={super:true,down:true};
    let s=B.enterIchigoWanjieSuperBisha(p,a,input);if(!s||s.qi!==0)throw Error("source cost");
-   for(const variant of [{id:"ichigo"},{qi:299.999},{actorSymbol:642},{inAir:true},{active:"hurt"}])if(B.enterIchigoWanjieSuperBisha(p,{...a,...variant},input))throw Error("wrong source");
+   for(const variant of [{id:"ichigo"},{pose:"walk",frame:10},{qi:299.999},{actorSymbol:642},{inAir:true},{active:"hurt"}])if(B.enterIchigoWanjieSuperBisha(p,{...a,...variant},input))throw Error("wrong source");
    if(B.enterIchigoWanjieSuperBisha({...p},a,input)||B.enterIchigoWanjieSuperBisha(p,a,{super:true}))throw Error("forged or wrong direction");
    while(s.pose!=="idle"){
     ctx.clearRect(0,0,1000,420);parts=[];if(!p.draw(ctx,s.frame,s.x,s.y,s.facing))throw Error("missing original draw");let n=0,px=ctx.getImageData(0,0,1000,420).data;for(let i=3;i<px.length;i+=4)if(px[i])n++;min=Math.min(min,n);draws++;

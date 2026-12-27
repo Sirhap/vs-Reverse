@@ -1,3 +1,4 @@
+import {isStockIchigoWanjieDash} from "./stock-ichigo-wanjie-dash.mjs";
 // #1168 超必杀; dedicated actor and registered bsface4.
 import {isOriginalIchigoWanjieSuperBisha} from "./original-stock-ichigo-wanjie.mjs";
 import {isIchigoWanjieSecondJ} from "./stock-ichigo-wanjie-second-j.mjs";
@@ -5,8 +6,9 @@ const F=Object.freeze,owned=new WeakMap(),own=(p,v)=>{const s=F(v);owned.set(s,p
 const vo=F({id:"cbs",power:600,hitType:5,hitx:30,hity:0,hurtTime:0,hurtType:1,isBreakDef:false});
 export const isIchigoWanjieSuperBisha=(s,p)=>owned.has(s)&&owned.get(s)===p&&isOriginalIchigoWanjieSuperBisha(p);
 export function enterIchigoWanjieSuperBisha(p,a,input,{secondPack,enabled=true,worldRan=true}={}){
+ const fromDash=a?.active==="bankai-dash"&&isStockIchigoWanjieDash(a.bankaiDash)&&a.frame>=36&&a.frame<45&&a.bankaiDash.bishaSuperGranted;
  const chain=a?.active==="bankai-j2"&&isIchigoWanjieSecondJ(a.bankaiJ2,secondPack)&&a.frame>=170&&a.frame<177&&a.bankaiJ2.grants?.bishaSUPER==="超必杀";
- if(!isOriginalIchigoWanjieSuperBisha(p)||!enabled||!worldRan||a?.id!=="ichigo_wanjie"||a.actorSymbol!==1168||!a.alive||!a.grounded||a.inAir||!(chain||a.active==="move"&&a.actionState===0&&!a.move?.jumpState&&["idle","walk"].includes(a.pose))||![1,-1].includes(a.facing)||![a.x,a.y,a.qi].every(Number.isFinite)||a.qi<300||!input?.super||!input.down||input.up||input.jump||input.attack||input.skill||input.dash||input.catch)return null;
+ if(!isOriginalIchigoWanjieSuperBisha(p)||!enabled||!worldRan||a?.id!=="ichigo_wanjie"||a.actorSymbol!==1168||!a.alive||!a.grounded||a.inAir||!(fromDash||chain||a.active==="move"&&a.actionState===0&&!a.move?.jumpState&&a.pose==="idle"&&a.frame===1)||![1,-1].includes(a.facing)||![a.x,a.y,a.qi].every(Number.isFinite)||a.qi<300||!input?.super||!input.down||input.up||input.jump||input.attack||input.skill||input.dash&&!fromDash||input.catch)return null;
  return own(p,{frame:696,pose:"attack",actionLabel:"超必杀",actionState:13,x:a.x,y:a.y,facing:a.facing,qi:a.qi-300,casterOnly:false,focusOne:false,cutIn:null,cue:null,shadow:false,shake:false,shine:false,dark:null});
 }
 export function stepIchigoWanjieSuperBisha(p,s,{animation=false,worldRan=true,x=s?.x,y=s?.y}={}){

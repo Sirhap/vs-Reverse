@@ -139,10 +139,10 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
     }
     if (actor.active === "hurt") {
       const hurtAge = actor.hurtAge + Number(animation);
-      if (hurtAge > actor.hurtHold) return neutralActor({...now,downJGuardBreak:false}, animation);
+      if (hurtAge > actor.hurtHold) return neutralActor({...now,downJGuardBreak:false,bankaiBishaGuardBreak:false}, animation);
       const frame = (actor.id === "ichigo" ? 777 : 1033) + Math.min(hurtAge, 7);
       return { ...now, frame, hurtAge, actionState: 21, actionLabel: "被打",
-        vecX: decay(now.vecX, 0.1*speedPlus/.5), hitGap: Math.max(0, (actor.downJGuardBreak?10:4) - hurtAge),
+        vecX: decay(now.vecX, 0.1*speedPlus/.5), hitGap: Math.max(0, (actor.downJGuardBreak||actor.bankaiBishaGuardBreak?10:4) - hurtAge),
         cachedBodyFrame: animation ? frame : now.cachedBodyFrame };
     }
 

@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 export function observe(){
  const draw=CanvasRenderingContext2D.prototype.drawImage,start=AudioBufferSourceNode.prototype.start;
- let source=0,form=0,effect=0,secondArt=0,half=0,halfForm=0,red=0,thirdArt=0,black=0,downArt=0,purple=0,upperArt=0,upperDark=0,airArt=0,diveArt=0,diveShadow=0,downUArt=0,downUShadow=0,groundUArt=0,groundUShadow=0,upUArt=0,upUShadow=0,jumpArt=0,jumpAirArt=0,jumpLandArt=0,bankaiBishaArt=0,bankaiBishaShadow=0,bankaiFace=0,throwArt=0,throwShadow=0,riseArt=0,riseShadow=0,ultimateArt=0,ultimateAlpha=0,fullOld=0,fullMotion=0,fullJ=0,fullHurt=0,noFaceBack=0;const sounds=[];
+ let source=0,form=0,effect=0,secondArt=0,half=0,halfForm=0,red=0,thirdArt=0,black=0,downArt=0,purple=0,upperArt=0,upperDark=0,airArt=0,diveArt=0,diveShadow=0,downUArt=0,downUShadow=0,groundUArt=0,groundUShadow=0,upUArt=0,upUShadow=0,jumpArt=0,jumpAirArt=0,jumpLandArt=0,bankaiBishaArt=0,bankaiBishaShadow=0,bankaiFace=0,throwArt=0,throwShadow=0,riseArt=0,riseShadow=0,ultimateArt=0,ultimateAlpha=0,fullOld=0,fullMotion=0,fullJ=0,fullHurt=0,noFaceBack=0,bankaiDashArt=0,bankaiDashGray=0,bankaiDashDust=0;const sounds=[];
  const fill=CanvasRenderingContext2D.prototype.fillRect;CanvasRenderingContext2D.prototype.fillRect=function(...args){if(this.canvas.id==="duel"&&this.fillStyle==="#000000"&&this.globalCompositeOperation==="source-over"&&args[2]===800&&args[3]===600)noFaceBack++;if(this.canvas.id==="duel"&&this.fillStyle==="#0a0a8f"&&this.globalCompositeOperation==="darken")upperDark++;if(this.canvas.id==="duel"&&this.fillStyle==="#120d26"&&this.globalCompositeOperation==="darken")purple++;if(this.canvas.id==="duel"&&this.fillStyle==="#000000"&&this.globalCompositeOperation==="darken")black++;if(this.canvas.id==="duel"&&this.fillStyle==="#ff0000"&&this.globalCompositeOperation==="lighter")red++;return Reflect.apply(fill,this,args);};
- CanvasRenderingContext2D.prototype.drawImage=function(img,...args){if(this.canvas.id==="duel"&&img.width===152&&img.height===530)fullOld++;if(this.canvas.id==="duel"&&img.width===466&&img.height===2445)fullMotion++;if(this.canvas.id==="duel"&&img.width===95&&img.height===340)fullJ++;if(this.canvas.id==="duel"&&img.width===329&&img.height===2509)fullHurt++;if(this.canvas.id==="duel"&&img.width===227&&img.height===3332){ultimateArt++;if(this.globalAlpha<1)ultimateAlpha++;}if(this.canvas.id==="duel"&&img.width===252&&img.height===7561){riseArt++;if(this.globalAlpha<1)riseShadow++;}if(this.canvas.id==="duel"&&img.width===252&&img.height===1029){throwArt++;if(this.globalAlpha<1)throwShadow++;}if(this.canvas.id==="duel"&&img.width===352&&img.height===1611){bankaiBishaArt++;if(this.globalAlpha<1)bankaiBishaShadow++;}if(this.canvas.id==="duel"&&img.width===169&&img.height===120)bankaiFace++;if(this.canvas.id==="duel"&&img.width===342&&img.height===22)jumpArt++;if(this.canvas.id==="duel"&&img.width===111&&img.height===101&&this.globalCompositeOperation==="lighter")jumpAirArt++;if(this.canvas.id==="duel"&&img.width===333&&img.height===17)jumpLandArt++;if(this.canvas.id==="duel"&&img.width===270&&img.height===2721){upUArt++;if(this.globalAlpha<1)upUShadow++;}if(this.canvas.id==="duel"&&img.width===202&&img.height===838){groundUArt++;if(this.globalAlpha<1)groundUShadow++;}if(this.canvas.id==="duel"&&img.width===252&&img.height===1001){downUArt++;if(this.globalAlpha<1)downUShadow++;}if(this.canvas.id==="duel"&&img.width===132&&img.height===1161){diveArt++;if(this.globalAlpha<1)diveShadow++;}if(this.canvas.id==="duel"&&img.width===137&&img.height===787)airArt++;if(this.canvas.id==="duel"&&img.width===305&&img.height===1422)upperArt++;if(this.canvas.id==="duel"&&img.width===152&&img.height===1276)downArt++;if(this.canvas.id==="duel"&&img.width===270&&img.height===1750)thirdArt++;if(this.canvas.id==="duel"&&img.width===323&&img.height===3781)half++;if(this.canvas.id==="duel"&&img.width===263&&img.height===11118)halfForm++;if(this.canvas.id==="duel"&&img.width===132&&img.height===499)secondArt++;if(this.canvas.id==="duel"&&img.width===306&&img.height===397)source++;if(this.canvas.id==="duel"&&img.width===941&&img.height===1166&&this.globalCompositeOperation==="lighter")effect++;if(this.canvas.id==="duel"&&img.width===306&&img.height===3641)form++;return Reflect.apply(draw,this,[img,...args]);};
+ CanvasRenderingContext2D.prototype.drawImage=function(img,...args){if(this.canvas.id==="duel"&&img.width===60&&img.height===523){bankaiDashArt++;if(this.globalAlpha<1)bankaiDashGray++;}if(this.canvas.id==="duel"&&img.width===110&&img.height===538)bankaiDashDust++;if(this.canvas.id==="duel"&&img.width===152&&img.height===530)fullOld++;if(this.canvas.id==="duel"&&img.width===466&&img.height===2445)fullMotion++;if(this.canvas.id==="duel"&&img.width===95&&img.height===340)fullJ++;if(this.canvas.id==="duel"&&img.width===329&&img.height===2509)fullHurt++;if(this.canvas.id==="duel"&&img.width===227&&img.height===3332){ultimateArt++;if(this.globalAlpha<1)ultimateAlpha++;}if(this.canvas.id==="duel"&&img.width===252&&img.height===7561){riseArt++;if(this.globalAlpha<1)riseShadow++;}if(this.canvas.id==="duel"&&img.width===252&&img.height===1029){throwArt++;if(this.globalAlpha<1)throwShadow++;}if(this.canvas.id==="duel"&&img.width===352&&img.height===1611){bankaiBishaArt++;if(this.globalAlpha<1)bankaiBishaShadow++;}if(this.canvas.id==="duel"&&img.width===169&&img.height===120)bankaiFace++;if(this.canvas.id==="duel"&&img.width===342&&img.height===22)jumpArt++;if(this.canvas.id==="duel"&&img.width===111&&img.height===101&&this.globalCompositeOperation==="lighter")jumpAirArt++;if(this.canvas.id==="duel"&&img.width===333&&img.height===17)jumpLandArt++;if(this.canvas.id==="duel"&&img.width===270&&img.height===2721){upUArt++;if(this.globalAlpha<1)upUShadow++;}if(this.canvas.id==="duel"&&img.width===202&&img.height===838){groundUArt++;if(this.globalAlpha<1)groundUShadow++;}if(this.canvas.id==="duel"&&img.width===252&&img.height===1001){downUArt++;if(this.globalAlpha<1)downUShadow++;}if(this.canvas.id==="duel"&&img.width===132&&img.height===1161){diveArt++;if(this.globalAlpha<1)diveShadow++;}if(this.canvas.id==="duel"&&img.width===137&&img.height===787)airArt++;if(this.canvas.id==="duel"&&img.width===305&&img.height===1422)upperArt++;if(this.canvas.id==="duel"&&img.width===152&&img.height===1276)downArt++;if(this.canvas.id==="duel"&&img.width===270&&img.height===1750)thirdArt++;if(this.canvas.id==="duel"&&img.width===323&&img.height===3781)half++;if(this.canvas.id==="duel"&&img.width===263&&img.height===11118)halfForm++;if(this.canvas.id==="duel"&&img.width===132&&img.height===499)secondArt++;if(this.canvas.id==="duel"&&img.width===306&&img.height===397)source++;if(this.canvas.id==="duel"&&img.width===941&&img.height===1166&&this.globalCompositeOperation==="lighter")effect++;if(this.canvas.id==="duel"&&img.width===306&&img.height===3641)form++;return Reflect.apply(draw,this,[img,...args]);};
  AudioBufferSourceNode.prototype.start=function(...args){const b=this.buffer,id=b&&!this.loop&&({"22050/27445":1028,"22050/31505":1031,"22050/12647":320,"11025/13248":8,"22050/21909":924,"22050/31744":817,"11025/9216":791,"22050/12750":794,"22050/20000":761,"22050/8261":319,"22050/29952":4,"22050/81489":601,"22050/29372":613,"22050/34919":1134,"11025/8064":7,"22050/3990":17,"22050/15868":79401,"22050/19584":882,"22050/21946":867,"22050/17952":18,"11025/9792":716,"22050/4700":721,"22050/17518":728,"44100/5286":960703,"44100/8064":703})[[b.sampleRate,b.length].join("/")];if(id&&(id!==791||b.numberOfChannels===2))sounds.push(id);return Reflect.apply(start,this,args);};
- Object.defineProperty(window,"__bankaiProof",{get:()=>({source,form,effect,secondArt,thirdArt,black,downArt,purple,upperArt,upperDark,airArt,diveArt,diveShadow,downUArt,downUShadow,groundUArt,groundUShadow,upUArt,upUShadow,jumpArt,jumpAirArt,jumpLandArt,bankaiBishaArt,bankaiBishaShadow,bankaiFace,throwArt,throwShadow,riseArt,riseShadow,ultimateArt,ultimateAlpha,fullOld,fullMotion,fullJ,fullHurt,noFaceBack,half,halfForm,red,sounds:sounds.slice()})});
+ Object.defineProperty(window,"__bankaiProof",{get:()=>({source,form,effect,secondArt,thirdArt,black,downArt,purple,upperArt,upperDark,airArt,diveArt,diveShadow,downUArt,downUShadow,groundUArt,groundUShadow,upUArt,upUShadow,jumpArt,jumpAirArt,jumpLandArt,bankaiBishaArt,bankaiBishaShadow,bankaiFace,throwArt,throwShadow,riseArt,riseShadow,ultimateArt,ultimateAlpha,fullOld,fullMotion,fullJ,fullHurt,noFaceBack,bankaiDashArt,bankaiDashGray,bankaiDashDust,half,halfForm,red,sounds:sounds.slice()})});
 }
-export async function verify({p,cdp,waitFight,born,missing=false,second=false,missingJ2=false,third=false,missingJ3=false,down=false,downMissing=false,upper=false,air=false,dive=false,groundDownU=false,groundNeutralU=false,groundUpU=false,neutralUFollow=false,upperToAirU=false,thirdToUpperU=false,secondToUpperJ=false,bankaiDoubleJump=false,bankaiRoofDrop=false,bankaiGroundBisha=false,bankaiThrow=false,bankaiUpperBisha=false,bankaiSuperBisha=false,bankaiFullTransform=false}){
+export async function verify({p,cdp,waitFight,born,missing=false,second=false,missingJ2=false,third=false,missingJ3=false,down=false,downMissing=false,upper=false,air=false,dive=false,groundDownU=false,groundNeutralU=false,groundUpU=false,neutralUFollow=false,upperToAirU=false,thirdToUpperU=false,secondToUpperJ=false,bankaiDoubleJump=false,bankaiRoofDrop=false,bankaiGroundBisha=false,bankaiThrow=false,bankaiUpperBisha=false,bankaiSuperBisha=false,bankaiFullTransform=false,bankaiBishaCancels=false,bankaiBishaGuard=false,bankaiDash=false}){
  const rows=()=>p.evaluate(()=>bvnStockTrainingFightEvidence.rows),form=r=>r.groundBisha?.form;
  if(missing){await p.keyboard.down("j");await p.keyboard.down("k");await p.clock.runFor(300);await p.keyboard.up("j");await p.keyboard.up("k");assert(!(await rows()).some(r=>form(r)));await waitFight(r=>r.p1.frame===1,"basic timeline released");await p.keyboard.down("i");await waitFight(r=>r.p1.admitted===486,"ordinary I still plays");await p.keyboard.up("i");return;}
  await p.keyboard.down("j");await p.keyboard.down("k");const enter=await waitFight(r=>r.groundBisha?.form?.[0]===2,"original neutral JK #642");await p.keyboard.up("k");await p.keyboard.up("j");assert.equal(enter.last.p1.qi,0);
@@ -15,6 +15,92 @@ export async function verify({p,cdp,waitFight,born,missing=false,second=false,mi
  const all=await rows(),old=all.filter(r=>r.groundBisha?.form?.[3]),opening=all.find(r=>r.groundBisha?.form?.[1]===1168);
  assert(old.length>=260);assert.equal(new Set(old.map(r=>r.world)).size,1);assert.equal(opening.p1.frame,912);assert.equal(opening.p1.hp,born.p1.hp);assert(old.every(r=>r.groundBisha.zoom===3.5));
  await p.keyboard.down("d");await waitFight(r=>r.groundBisha?.form?.[5]==="ichigo_wanjie"&&r.p2.x-r.p1.x<55&&r.p1.facing===1,"move toward real opponent after transformation");await p.keyboard.up("d");await waitFight(r=>r.p1.frame===1,"new form returns to stand");
+ if(bankaiDash){
+  await waitFight(r=>r.p1.frame===1&&r.p1.qi===300,"original training restore");
+  const before=(await rows()).at(-1);assert(before.p1.x>300);
+  await p.keyboard.down("a");await p.keyboard.down("l");
+  const open=(await waitFight(r=>r.p1.active==="bankai-dash","true transformed ground dash")).last;await p.keyboard.up("a");await p.keyboard.up("l");
+  const launch=(await waitFight(r=>r.groundBisha.bankaiDash?.frame===36,"original F36 raw dash")).last;
+  assert.deepEqual([launch.groundBisha.bankaiDash.cross,launch.groundBisha.bankaiDash.allowBeHit,launch.groundBisha.bankaiDash.grants],[true,false,[true,true,true]]);
+  assert(Math.abs(launch.p1.vecX+27.6)<1e-8);assert.equal(open.p1.energy,before.p1.energy-20);
+  const brake=(await waitFight(r=>r.groundBisha.bankaiDash?.frame===45,"original F45 brake")).last;assert.deepEqual([brake.groundBisha.bankaiDash.cross,brake.groundBisha.bankaiDash.allowBeHit,brake.groundBisha.bankaiDash.grants],[false,true,[false,false,false]]);
+  const end=(await waitFight(r=>r.p1.frame===1&&r.p1.active==="move","F50 idle")).last;assert(Math.abs(end.p1.x-open.p1.x+269.1)<1e-7);
+  await waitFight(r=>!r.groundBisha.bankaiDashShadow.retained,"original shadow fade");
+  // Loaded ground dash must not be substituted for missing 鬼步, or grant walking 超必杀.
+  const negative=(await rows()).at(-1).tick;await p.keyboard.down("s");await p.keyboard.down("l");await p.clock.runFor(90);await p.keyboard.up("l");await p.keyboard.up("s");assert(!(await rows()).some(r=>r.tick>negative&&r.p1.active==="bankai-dash"));
+  await p.keyboard.down("d");await waitFight(r=>r.p1.frame>=10&&r.p1.frame<18,"real walk before super");
+  const walking=(await rows()).at(-1).tick;await p.keyboard.down("s");await p.keyboard.down("i");await p.clock.runFor(90);await p.keyboard.up("i");await p.keyboard.up("s");await p.keyboard.up("d");assert(!(await rows()).some(r=>r.tick>walking&&r.p1.active==="bankai-super-bisha"));
+  await waitFight(r=>r.p1.frame===1,"original standing");
+  const results=[];
+  const cast=async(kind)=>{
+   await waitFight(r=>r.p1.frame===1&&r.p2.frame===1&&r.p2.hp===1000&&r.p1.qi===300,"original both recover");
+   const idle=(await rows()).at(-1),sign=Math.sign(idle.p2.x-idle.p1.x),gap=Math.abs(idle.p2.x-idle.p1.x);
+   if(gap>90||gap<60){const toward=gap>90,move=(sign===1)===toward?"ArrowLeft":"ArrowRight";await p.keyboard.down(move);await waitFight(r=>toward?Math.abs(r.p2.x-r.p1.x)<85:Math.abs(r.p2.x-r.p1.x)>75,"original P2 gap");await p.keyboard.up(move);}
+   await waitFight(r=>r.p2.frame===1&&r.p1.frame===1&&r.p1.facing===sign,"real direction and stance");
+   const initial=(await rows()).at(-1);
+   await p.keyboard.down("l");const admitted=(await waitFight(r=>r.groundBisha.bankaiDash?.frame===36,"actual F36 bisha grants")).last;assert.equal(admitted.p1.energy,initial.p1.energy-20);
+   const dir=kind==="upper"?"w":kind==="super"?"s":null;if(dir)await p.keyboard.down(dir);await p.keyboard.down("i");
+   const chosen=(await waitFight(r=>r.p1.active==="bankai-"+kind+"-bisha","actual dash cancellation")).last;
+   await p.keyboard.up("i");if(dir)await p.keyboard.up(dir);await p.keyboard.up("l");
+   assert.equal(chosen.groundBisha.bankaiDash,null);assert(!chosen.groundBisha.bankaiDashShadow.active);assert.equal(chosen.p1.qi,kind==="super"?0:200);
+   assert(Math.abs(chosen.p1.x-admitted.p1.x)>0);
+   const id=kind==="ground"?"bs":kind==="upper"?"sbs":"cbs";
+   const hit=(await waitFight(r=>r.contacts.some(h=>h.id===id),"actual signed cancelled super damage")).last.contacts.find(h=>h.id===id);
+   assert.equal(hit.rawDamage,kind==="ground"?300:kind==="super"?600:20);
+   if(kind==="upper")await waitFight(r=>r.contacts.some(h=>h.id==="sbs2"),"upper final real hurtType1");
+   await waitFight(r=>r.p1.frame===1&&r.p2.frame===1&&r.p2.hp===1000,"native cancelled super recovery");
+   results.push([kind,admitted.p1.frame,chosen.p1.frame,hit.sourceFrame,hit.hpAfter,chosen.p1.x-admitted.p1.x]);
+  };
+  await cast("ground");await cast("upper");await cast("super");
+  const pf=await p.evaluate(()=>__bankaiProof);assert(pf.bankaiDashArt>25&&pf.bankaiDashGray>0&&pf.bankaiDashDust>0);assert.equal(pf.sounds.filter(v=>v===18).length,4);
+  console.log(JSON.stringify({normal:[open.p1.x,end.p1.x,launch.p1.vecX],results,ghostDenied:true,walkSuperDenied:true,art:pf.bankaiDashArt,gray:pf.bankaiDashGray,dust:pf.bankaiDashDust,sounds:pf.sounds.filter(v=>v===18)}));return;
+ }
+ if(bankaiBishaGuard){
+  const reach=async()=>{
+   await waitFight(r=>r.p1.frame===1&&r.p2.frame===1&&r.p1.qi===300&&r.p2.hp===1000&&r.p2.energy>=100,"original full recovery");
+   await p.keyboard.down("ArrowLeft");await waitFight(r=>r.p2.facing===-1&&r.p2.x-r.p1.x<45,"real P2 approaches");await p.keyboard.up("ArrowLeft");await waitFight(r=>r.p2.frame===1,"P2 stand");
+   await p.keyboard.down("ArrowDown");await waitFight(r=>r.p2.active==="guard"&&r.p2.guarding,"real front guard");
+  };
+  const cast=async(kind="ground",result="block")=>{
+   const dir=kind==="super"?"s":kind==="up"?"w":null;if(dir)await p.keyboard.down(dir);await p.keyboard.down("i");
+   await waitFight(r=>r.p1.active==="bankai-"+(kind==="up"?"upper":kind)+"-bisha","real " + kind + " super");
+   await p.keyboard.up("i");if(dir)await p.keyboard.up(dir);
+   const id=kind==="super"?"cbs":kind==="up"?"sbs":"bs",row=(await waitFight(r=>r.contacts.some(h=>h.id===id&&h.kind===result),"original " + kind + " guard result")).last,h=row.contacts.find(h=>h.id===id);
+   return {h,row};
+  };
+  const release=async()=>{await p.keyboard.up("ArrowDown");await waitFight(r=>r.p1.frame===1&&r.p2.frame===1&&r.p2.hp===1000,"native guarded recovery");};
+  await reach();let {h,row}=await cast();assert.deepEqual([h.rawDamage,h.hpLost,h.energyCost,h.hitGap,h.holdAnimation,h.vectorX],[300,15,50,8,10,25]);assert.equal(h.energyBefore-h.energyAfter,50);const ground=h;await release();
+  await reach();await p.keyboard.down("s");await p.keyboard.down("j");await waitFight(r=>r.p1.active==="bankai-down-j","actual original S+J guard drain");await p.keyboard.up("j");await p.keyboard.up("s");await waitFight(r=>r.contacts.some(h=>h.id==="kj1"&&h.kind==="block"&&h.energyAfter<50),"actual S+J spends90");
+  await waitFight(r=>r.p1.frame===1,"actual S+J ends");({h,row}=await cast("ground","break"));assert.deepEqual([h.hpLost,h.energyCost,h.energyAfter,h.hitGap,h.holdAnimation,h.vectorX],[45,50,0,10,42,10]);assert(h.energyBefore<50);const broken=h;await p.keyboard.up("ArrowDown");await waitFight(r=>r.p2.frame===1033||r.p2.frame===1034,"original break ordinary hurt");await release();
+  await reach();({h,row}=await cast("super"));assert.deepEqual([h.rawDamage,h.hpLost,h.energyCost,h.hitGap,h.holdAnimation,h.vectorX],[600,30,50,8,10,30]);const ultimate=h;await release();
+  await reach();({h,row}=await cast("up"));const start=row.tick;assert.deepEqual([h.rawDamage,h.hpLost,h.energyCost,h.hitGap,h.holdAnimation,h.vectorX],[20,1,4,4,5,0]);
+  const last=(await waitFight(r=>r.contacts.some(h=>h.id==="sbs2"&&h.kind==="block"),"final true upper guard")).last;
+  const hits=(await rows()).filter(r=>r.tick>=start&&r.tick<=last.tick).flatMap(r=>r.contacts).filter(h=>["sbs","sbs2"].includes(h.id));assert(hits.length>=8&&hits.every(h=>h.kind==="block"&&h.hpLost===1&&h.energyCost===4));assert.equal(hits.at(-1).hitGap,8);assert.equal(hits.at(-1).holdAnimation,10);await release();
+  console.log(JSON.stringify({ground:[ground.energyBefore,ground.energyAfter,ground.hpAfter],broken:[broken.energyBefore,broken.energyAfter,broken.hpAfter,broken.hitGap],ultimate:[ultimate.energyBefore,ultimate.energyAfter,ultimate.hpAfter],upper:hits.map(h=>[h.sourceFrame,h.id,h.hpAfter,h.energyAfter])}));return;
+ }
+ if(bankaiBishaCancels){
+  const jab=async(id,after,active,grant)=>{
+   await p.keyboard.down("j");await waitFight(r=>r.p1.active===active,"real "+id+" entry");await p.keyboard.up("j");
+   await waitFight(r=>r.contacts.some(h=>h.id===id&&h.hpAfter===after),"real "+id+" contact");
+   return (await waitFight(r=>r.p1.frame===grant,"original "+id+" grant")).last;
+  };
+  await waitFight(r=>r.p1.frame===1&&r.p1.qi===300,"native training qi restoration");
+  const j1=await jab("k1",970,"bankai-j",151);await p.keyboard.down("i");const low=(await waitFight(r=>r.p1.frame===532&&r.p1.active==="bankai-ground-bisha","actual F151 J1→I")).last;await p.keyboard.up("i");assert(low.tick>j1.tick&&low.p1.qi===200);
+  const first=(await waitFight(r=>r.contacts.some(h=>h.id==="bs"),"original ground Bisha after cancel")).last.contacts.find(h=>h.id==="bs");assert.deepEqual([first.hpBefore,first.hpAfter,first.rawDamage],[970,670,300]);
+  await waitFight(r=>r.p1.frame===1&&r.p2.frame===1&&r.p2.hp===1000&&r.p1.qi===300,"original restoration");
+  await p.keyboard.down("ArrowLeft");await waitFight(r=>r.p2.facing===-1&&r.p2.x-r.p1.x<45,"real target approach");await p.keyboard.up("ArrowLeft");await waitFight(r=>r.p2.frame===1,"ready");
+  await jab("k1",970,"bankai-j",151);await jab("k2",940,"bankai-j2",170);
+  await p.keyboard.down("j");await waitFight(r=>r.p1.active==="bankai-j3","real J3");await p.keyboard.up("j");
+  await waitFight(r=>r.contacts.some(h=>h.id==="k3"&&h.hpAfter===900),"real J3 damage");
+  await waitFight(r=>r.p1.frame===188,"early before upper grant");await p.keyboard.down("w");await p.keyboard.down("i");await p.clock.runFor(10);await p.keyboard.up("i");await p.keyboard.up("w");assert((await rows()).at(-1).p1.active==="bankai-j3");
+  const grant=(await waitFight(r=>r.p1.frame===191,"true W+I grant")).last;
+  await p.keyboard.down("w");await p.keyboard.down("i");const high=(await waitFight(r=>r.p1.frame===601&&r.p1.active==="bankai-upper-bisha","true F191 J3→W+I")).last;await p.keyboard.up("i");await p.keyboard.up("w");assert(high.tick>grant.tick&&high.p1.qi===200);
+  await waitFight(r=>r.contacts.some(h=>h.id==="sbs"),"real upper Bisha contact after J3");
+  await waitFight(r=>r.p1.frame===1&&r.p2.frame===1&&r.p2.hp===1000,"both original recover");
+  const trace=(await rows()).filter(r=>r.tick>=high.tick),hits=trace.flatMap(r=>r.contacts).filter(h=>["sbs","sbs2"].includes(h.id));assert(hits.length>4);assert(hits.every(h=>h.rawDamage===20&&h.sourceFrame>=622&&h.sourceFrame<=671));assert.equal(hits[0].hpBefore,900);assert(!trace.some(r=>r.p1.active==="bankai-j3"));
+  const pf=await p.evaluate(()=>__bankaiProof);assert(pf.bankaiBishaArt&&pf.riseArt&&pf.riseShadow);
+  console.log(JSON.stringify({j1Grant:j1.p1.frame,first:[first.sourceFrame,first.hpAfter],j3Grant:grant.p1.frame,earlyDenied:true,upper:hits.map(h=>[h.sourceFrame,h.id,h.hpAfter])}));return;
+ }
  if(bankaiFullTransform){
   const start=(await rows()).at(-1);assert(start.p1.qi<300);
   await p.keyboard.down("j");await p.keyboard.down("k");await p.clock.runFor(90);await p.keyboard.up("k");await p.keyboard.up("j");

@@ -11,10 +11,11 @@ const empty=seal([]);
 const initialAlpha=.8,alphaLoss=.1,addGap=1;
 export const isStockGroundDashShadowReadState=value=>ownedRead.has(value);
 
-export function createStockGroundDashShadow({acceptReceipt,candidatePack}={}){
+export function createStockGroundDashShadow({acceptReceipt,candidatePack,candidateSeat=2}={}){
   if(typeof acceptReceipt!=="function")throw new TypeError("Owned ground dash receipt admission required");
   if(candidatePack!==undefined&&!isOriginalArcadeCandidateDash(candidatePack))throw TypeError("Verified candidate dash pack required");
-  const specs=candidatePack?{[candidatePack.id]:{seat:2,launch:candidatePack.launch,idle:candidatePack.idle,shadowStop:candidatePack.shadowStop,rgbOffset:candidatePack.offset}}:defaults;
+  if(candidatePack&&!(candidateSeat===2||candidateSeat===1&&candidatePack.id==="ichigo_wanjie"))throw new TypeError("Verified candidate shadow seat required");
+  const specs=candidatePack?{[candidatePack.id]:{seat:candidateSeat,launch:candidatePack.launch,idle:candidatePack.idle,shadowStop:candidatePack.shadowStop,rgbOffset:candidatePack.offset}}:defaults;
   let owner=null,active=false,retained=false,entered=false,finished=false;
   let fxTick=0,addCounter=0,nextId=1,cels=[],events=[];
   const consumed=new WeakSet();

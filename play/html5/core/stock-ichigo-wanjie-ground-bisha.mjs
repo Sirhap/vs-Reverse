@@ -1,13 +1,15 @@
+import {isStockIchigoWanjieDash} from "./stock-ichigo-wanjie-dash.mjs";
 // Original external F3/#1168 ground Bisha. No first-form projectiles are created.
 import {isOriginalIchigoWanjieGroundBisha} from "./original-stock-ichigo-wanjie.mjs";
 import {readIchigoWanjieFirstJHitVO} from "./stock-ichigo-wanjie-first-j.mjs";
 const F=Object.freeze,owned=new WeakMap(),own=(p,v)=>{const s=F(v);owned.set(s,p);return s;},vo=F({id:"bs",power:300,hitType:5,hitx:25,hity:0,hurtTime:0,hurtType:1,isBreakDef:false});
 export const isIchigoWanjieGroundBisha=(s,p)=>owned.has(s)&&owned.get(s)===p&&isOriginalIchigoWanjieGroundBisha(p);
 export function enterIchigoWanjieGroundBisha(p,a,input,{firstJPack,enabled=true,worldRan=true}={}){
+ const fromDash=a?.active==="bankai-dash"&&isStockIchigoWanjieDash(a.bankaiDash)&&a.frame>=36&&a.frame<45&&a.bankaiDash.bishaGranted;
  const fromJ=a?.active==="bankai-j"&&a.frame>=151&&a.frame<157&&readIchigoWanjieFirstJHitVO(firstJPack,a.bankaiJ);
  if(!isOriginalIchigoWanjieGroundBisha(p)||!enabled||!worldRan||a?.id!=="ichigo_wanjie"||a.actorSymbol!==1168||!a.alive||!a.grounded||a.inAir||
-   !(fromJ||a.active==="move"&&a.actionState===0&&!a.move?.jumpState&&["idle","walk"].includes(a.pose))||![1,-1].includes(a.facing)||![a.x,a.y,a.qi].every(Number.isFinite)||a.qi<100||
-   !input?.super||input.up||input.down||input.jump||input.attack||input.skill||input.dash||input.catch)return null;
+   !(fromDash||fromJ||a.active==="move"&&a.actionState===0&&!a.move?.jumpState&&["idle","walk"].includes(a.pose))||![1,-1].includes(a.facing)||![a.x,a.y,a.qi].every(Number.isFinite)||a.qi<100||
+   !input?.super||input.up||input.down||input.jump||input.attack||input.skill||input.dash&&!fromDash||input.catch)return null;
  return own(p,{id:a.id,actorSymbol:1168,x:a.x,y:a.y,facing:a.facing,qi:a.qi-100,frame:532,pose:"attack",actionLabel:"必杀",actionState:12,casterOnly:false,
   shadow:false,cutIn:null,cue:null,dark:null,shine:false});
 }
