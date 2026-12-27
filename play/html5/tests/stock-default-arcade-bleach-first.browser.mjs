@@ -1,3 +1,4 @@
+import {trialNarutoDownBisha} from "./helpers/arcade-naruto-down-bisha-live.mjs";
 import {trialNarutoUpperBisha} from "./helpers/arcade-naruto-upper-bisha.mjs";
 import {trialNarutoGroundBishaFinal} from "./helpers/arcade-naruto-ground-bisha-final.mjs";
 import {trialNarutoGroundBisha} from "./helpers/arcade-naruto-ground-bisha.mjs";
@@ -33,7 +34,8 @@ try{
  assert.deepEqual(w.g.events.filter(e=>e.type==="actor-intro").map(e=>[e.id,e.startFrame,e.idleFrame]),[["naruto",1118,1179],[rival,...({uryuu:[1069,1139],chad:[944,968],ichigo_zero:[687,730]})[rival]]]);
  const downTrial=trial==="ground-down-j"||trial==="ground-down-j-whiff",downWhiff=trial==="ground-down-j-whiff",j4Series=trial==="ground-j4-series",j4Chain=trial==="ground-j4-chain"||j4Series,jChain=trial==="ground-j-chain"||j4Chain,lockedMode=trial==="ground-u-locked-first"?1:trial==="ground-u-locked-second"?2:0,uSeries=trial==="ground-u-series"||!!lockedMode,isU=trial==="ground-u"||uSeries,shotSeen=new Set(),hpSequence=[],qiSequence=[];let fired=false;let chainStarted=false,chainReleased=false;const chainHits=[],heavyFrames=new Set(),airFrames=new Set();let minY=Infinity,launchY=null,landCue=false;const downFrames=new Set(),downVictimFrames=new Set(),downImpacts=new Set(),downShadows=new Set(),downDust=new Set(),downCues=new Set();let downStarted=false,downPressed=false,downTrigger=false,downSteel=false;const j4DeathPhases=new Set(),j4DeathFrames=new Set(),j4FloorCues=new Set(),j4DeathVoices=new Map(),j4RoundQi=[];let j4LastRound=0;let heldAttackKey=null;const fatalRows=[],roundStarts=[],koCleared=new Set(),lockedRows=new Map(),lockedObserved=new Map();let lastStartRound=0;
  const losing=trial==="cpu-series",series=trial==="series"||uSeries||j4Series||losing,seen=new Set(),rivalFrames=new Set(),winFrames=new Set(),magicFrames=new Set(),breakFrames=new Set(),rounds=new Set(),movingToTarget=isU?82:["block","break"].includes(trial)?(rival==="uryuu"?117:rival==="ichigo_zero"?34:25):(trial==="cpu"||losing)&&rival==="uryuu"?117:36;let blocking=false,moving=null,attack=false,photoRound=0,lastAssist=null,lossProof=null,maxFreeze=0;
- if(trial==="ground-bisha-upper"){await trialNarutoUpperBisha(p);}
+ if(trial==="ground-bisha-down"){await trialNarutoDownBisha(p);}
+ else if(trial==="ground-bisha-upper"){await trialNarutoUpperBisha(p);}
  else if(["ground-bisha-final-series","ground-bisha-early-series","ground-bisha-upper-final","ground-bisha-upper-early"].includes(trial)){await trialNarutoGroundBishaFinal(p,read,rival,trial.endsWith("early-series")||trial.endsWith("upper-early"),trial.includes("upper"));}
  else if(trial==="ground-bisha"||trial==="ground-bisha-whiff"){await trialNarutoGroundBisha(p,trial==="ground-bisha-whiff");}
  else if(trial==="throw2"){
