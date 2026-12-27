@@ -9,6 +9,7 @@ import {resolveXianshiStage,XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 
 import {isOriginalArcadeCandidateDash} from "./original-arcade-candidate-dash.mjs";
+import {hasChadGroundChainGrant} from "./stock-chad-first-j.mjs";
 import {isOriginalAirDashClip} from "./stock-ground-dash-fx.mjs";
 const freeze=Object.freeze,empty=freeze([]);
 export const STOCK_GROUND_DASH=freeze({
@@ -148,4 +149,37 @@ export function stepSasukeAirDash(entry,a,b,input,c){
   if(!s)return null;
   signedSasukeDash.add(s.dash);
   return {...s.actor,sasukeDash:s.dash};
+}
+
+const chadReceipts=new WeakSet();
+export const isChadDashReceipt=r=>chadReceipts.has(r);
+export function interruptChadDash(r,actor){
+ if(!isChadDashReceipt(r)||actor.active!=="dash"||r.frame!==actor.frame||actor.id!=="chad"||r.phase!=="brake")return null;
+ const end=freeze({...r,phase:"hurt",events:freeze([event("dash-hurt",r.frame,actor,2)])});chadReceipts.add(end);return end;
+}
+// #541 F33 dash(3) on its own speed six. Default classic controls poll
+// held dash; down suppresses it. J4's source setDash is live only 231..235.
+export function stepChadGroundDash(entry,a,b,i,c){
+ const pack=entry?.dash,p={seat:2,entry:32,launch:33,stop:44,idle:47,speed:6,multiplier:3};
+ if(!entry?.chadChain||!isOriginalArcadeCandidateDash(pack,"chad")||c.mode!==40||c.stage!==XIANSHI_STAGE||
+    a.id!=="chad"||a.slot!=="p2"||a.actorSymbol!=null&&a.actorSymbol!==541||!a.alive)return null;
+ let out;
+ if(a.active==="dash"){
+  if(!isChadDashReceipt(a.chadDash))return null;
+  out=stepDash(a,b,i,c,{seat:2,cross:true},p);
+ }else{
+  if(c.actionEnabled===false||!i.dash||i.down||i.skill||i.super||i.assist||!a.grounded||a.inAir||
+     !Number.isFinite(a.energy)||!canSpend(a,20))return null;
+  const chain=a.active==="candidate-j"&&a.frame===a.candidateJ?.frame&&a.facing===a.candidateJ.facing&&hasChadGroundChainGrant(a.candidateJ,"dash"),
+   free=a.active==="move"&&!a.move.jumpState&&["idle","walk"].includes(a.pose)&&a.actionState===0;
+  if(!chain&&!free||free&&i.attack)return null;
+  // Actor and any previous strike advance their old velocity before doAction.
+  const moved=advanceStockWalkPosition(resolveXianshiStage({...a,isFighter:true},{camera:stageCamera(c.camera)})),
+   facing=i.right?1:i.left?-1:a.facing,v={...moved,facing,active:"dash",pose:"dash",frame:p.entry,candidateJ:null,actionLabel:"瞬步",actionState:15,airDash:false,
+   vecX:0,vecY:0,dampingX:0,dampingY:0,gravityEnabled:false,isApplyG:false,isDashing:false,isCross:false,canBeHit:false,isAllowBeHit:false,
+   cachedBodyFrame:null,attackEvent:null,swingFrame:null,dashCrossProof:true,...spend(a,20)};
+  out=advanceTimeline(v,c,[event("dash-enter",32,v,2)],p);
+ }
+ if(!out)return null;
+ chadReceipts.add(out.dash);return {...out.actor,chadDash:out.dash};
 }

@@ -1,10 +1,11 @@
+import {verifyChadDash} from "./verify-chad-dash.mjs";
 import {verifyChadDefense} from "./verify-chad-defense.mjs";
 import {verifyChadGuard} from "./verify-chad-guard.mjs";
 import {verifyChadGroundGrants} from "./verify-chad-ground-grants.mjs";
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
-const missing=process.env.BVN_CHAD_DU_MISSING,parts={guard:"zhao3-contact-fx/guard-554.png",manifest:"stock-chad-down-u/manifest.json",atlas:"stock-chad-down-u/actor.png",shadow:"stock-chad-down-u/shadow.png",cue:"stock-chad-down-u/sound-197.wav"};
+const missing=process.env.BVN_CHAD_DU_MISSING,parts={dashShadow:"stock-chad-dash/shadow.png",guard:"zhao3-contact-fx/guard-554.png",manifest:"stock-chad-down-u/manifest.json",atlas:"stock-chad-down-u/actor.png",shadow:"stock-chad-down-u/shadow.png",cue:"stock-chad-down-u/sound-197.wav"};
 
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
@@ -16,7 +17,7 @@ try{
  await c.addInitScript(()=>{
   const m=window.chadObserved={sounds:[],formats:[],actor:0,ink:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop){m.sounds.push(this.buffer.length);m.formats.push([this.buffer.length,this.buffer.sampleRate,this.buffer.numberOfChannels]);}return src.apply(this,a);};
-  CanvasRenderingContext2D.prototype.drawImage=function(image,...a){if(image.width===52&&image.height===462&&this.canvas.id==="duel")m.chadGuardSpark=(m.chadGuardSpark??0)+1;if(image.width===152&&image.height===3170&&this.canvas.id==="duel")m.chadDefender=(m.chadDefender??0)+1;if(image.width===64&&image.height===119&&this.canvas.id==="duel")m.guardDraws=(m.guardDraws??0)+1;if(image.width===220&&image.height===1051&&this.canvas.id==="duel")m.guard554=(m.guard554??0)+1;if(image.width===257&&image.height===3356&&this.canvas.id==="duel"){if(this.globalAlpha<1)m.stamps=(m.stamps??0)+1;else m.actor++;}if(image.width===197&&image.height===1773&&this.canvas.id==="duel")m.ink++;if(image.width===102&&image.height===64&&this.canvas.width===110)m.portrait=true;return orig.call(this,image,...a);};
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...a){if(image.width===82&&image.height===567&&this.canvas.id==="duel"){const k=this.globalAlpha<1?"dashShadow":"dashActor";m[k]=(m[k]??0)+1;}if(image.width===110&&image.height===538&&this.canvas.id==="duel")m.dashInk=(m.dashInk??0)+1;if(image.width===52&&image.height===462&&this.canvas.id==="duel")m.chadGuardSpark=(m.chadGuardSpark??0)+1;if(image.width===152&&image.height===3170&&this.canvas.id==="duel")m.chadDefender=(m.chadDefender??0)+1;if(image.width===64&&image.height===119&&this.canvas.id==="duel")m.guardDraws=(m.guardDraws??0)+1;if(image.width===220&&image.height===1051&&this.canvas.id==="duel")m.guard554=(m.guard554??0)+1;if(image.width===257&&image.height===3356&&this.canvas.id==="duel"){if(this.globalAlpha<1)m.stamps=(m.stamps??0)+1;else m.actor++;}if(image.width===197&&image.height===1773&&this.canvas.id==="duel")m.ink++;if(image.width===102&&image.height===64&&this.canvas.width===110)m.portrait=true;return orig.call(this,image,...a);};
  });
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,f:window.bvnStockTrainingFightEvidence?.rows?.at(-1),pause:window.bvnStockTrainingFightEvidence?.pause,admitted:window.bvnStockTrainingFightEvidence?.combatAdmission,returned:window.bvnStockTrainingFightEvidence?.returnedToTitle,notice:document.querySelector("#asset-status")?.textContent}));
  async function wait(fn,label){for(let i=0;i<650;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(22);await sleep(4);}const w=await read();throw Error(label+" "+JSON.stringify({s:w.s?.stage,ids:w.s?.seats?.map(x=>[x.id,x.frame]),loading:w.s?.loading,events:w.s?.events?.slice(-5),notice:w.notice,t:w.t?.phase,f:w.f}));}
@@ -66,6 +67,7 @@ try{
  const up=await p.locator('#local-duel-controls [data-key="ArrowDown"]').boundingBox();assert(up);await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:7,x:box.x+box.width/2,y:box.y+box.height/2},{id:8,x:up.x+up.width/2,y:up.y+up.height/2}]});
  await wait(w=>w.f.p2.frame>=373&&w.f.p2.frame<=381,"real reversed touch S+U");await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});await wait(idle,"reverse exits");
  const misses=(await trace()).filter(r=>r.tick>farStart);assert(misses.some(r=>r.p2.frame===369)&&misses.some(r=>r.p2.frame===372)&&!misses.some(r=>r.contacts?.length));
+ if(process.env.BVN_CHAD_DASH==="1")await verifyChadDash({p,c,read,wait,trace});
  if(process.env.BVN_CHAD_DEFENSE==="1")await verifyChadDefense({p,read,wait,trace});
  if(process.env.BVN_CHAD_VERIFY_GUARD==="1")await verifyChadGuard({p,read,wait,idle,trace});
  if(process.env.BVN_CHAD_VERIFY_GRANTS==="1")await verifyChadGroundGrants({p,read,wait,idle,trace});

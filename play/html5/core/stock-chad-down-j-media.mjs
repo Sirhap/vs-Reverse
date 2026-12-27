@@ -1,3 +1,5 @@
+import {isChadDashReceipt} from "./stock-ground-dash.mjs";
+import {createStockGroundDashShadow} from "./stock-ground-dash-shadow.mjs";
 import {findOriginalStockIchigoGuardCell} from "./original-stock-ichigo-guard.mjs";
 import {isOriginalChadGuard} from "./original-stock-chad-guard.mjs";
 import {loadStockQuality,stockQualityProfile,stockShineLoss} from "./stock-effect-quality.mjs";
@@ -11,6 +13,7 @@ import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
 export function createChadDownJMedia(entry,{getSfxGain,slash}={}){
  if(entry?.id!=="chad"||!isOriginalChadDownJ(entry.chadDownJ)||!isOriginalChadUpJ(entry.chadUpJ)||!isOriginalStockGuardBreakEffects(entry.chadType5)||!isOriginalChadDownU(entry.chadDownU)||!isOriginalChadUpU(entry.chadUpU)||!isOriginalChadGroundU(entry.chadGroundU)||!isOriginalLaunchImpactMedia(entry.chadLaunch)||!isVerifiedOriginalFirstJFx(slash)||!isOriginalChadGuard(entry.chadGuard)||!entry.dash?.dust||!entry.dash.audio)return null;
  const g=entry.chadDownJ,u=entry.chadUpJ,z=entry.chadGroundU,zu=entry.chadUpU,zd=entry.chadDownU,{floor,fly,steel}=entry.chadLaunch,impact=entry.chadType5,sound=createLocalRoundAudio({...entry.chadGuard.audio,2:fly.audio[2],16:floor.audio[16],22:floor.audio[22],31:steel.audio,361:zd.sound(361),373:zd.sound(373),433:zu.sound(433),434:zu.sound(434),320:z.sound(320),321:z.sound(321),6:impact.audio,405:u.sound(405),4051:u.sound(4051),18:entry.dash.audio,269:g.sound(269),270:g.sound(270)},[2,6,14,16,18,22,26,31,269,270,320,321,405,4051,433,434,361,373],{getSfxGain});
+ const dashShadow=createStockGroundDashShadow({candidatePack:entry.dash,acceptReceipt:isChadDashReceipt}),dashDust=createStockHitEffectTrack(m=>entry.dash.dust(m.age));let lastDash=null;
  const dust=createStockHitEffectTrack(m=>entry.dash.dust(m.age));const fx=createStockHitEffectTrack(m=>{
   if(m.source===679)return impact.read(m.age);
   if(m.guardType)return entry.chadGuard.frame(m.guardType,m.age);
@@ -19,7 +22,11 @@ export function createChadDownJMedia(entry,{getSfxGain,slash}={}){
  },{spliceOnExpiry:true});const quality=stockQualityProfile(loadStockQuality());let stamps=[],count=0,seen=null,gold=0;
  return {
   unlock:()=>sound.unlock(),
-  step(animation,receipt,battle){
+  step(animation,receipt,battle,previous){
+   dashShadow.advance(animation,previous?.p2);dashDust.advance(animation);
+   const dr=battle.p2.chadDash;if(receipt.worldRan&&isChadDashReceipt(dr)&&lastDash!==dr){lastDash=dr;dashShadow.consume(dr);
+    for(const e of dr.events)if(e.type==="dash-launch"){dashDust.mark({source:386,...e,age:0});dashDust.cue(18);sound.play(18);}
+   }
    const a=battle.p2,up=a.active==="chad-up-j",ground=a.active==="chad-ground-u",upperU=a.active==="chad-up-u",downU=a.active==="chad-down-u",src=downU?a.chadDownU:upperU?a.chadUpU:ground?a.chadGroundU:up?a.chadUpJ:a.active==="chad-down-j"?a.chadDownJ:null;
    fx.advance(animation);gold=Math.max(0,gold-stockShineLoss(quality,animation));for(const h of receipt.contacts)if(h.attacker==="p2"&&["kj2","zh1","zh3"].includes(h.id)&&h.hitType===5&&h.kind==="hit"){fx.mark({source:679,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});fx.flash(.2);fx.startShake(6,400);sound.play(6);fx.cue(6);}
    else if((h.target==="p1"||h.target==="p2"&&h.effectType===2)&&(h.kind==="block"||h.kind==="break")){
@@ -42,13 +49,13 @@ export function createChadDownJMedia(entry,{getSfxGain,slash}={}){
    if(src.event==="dash-shadow"){sound.play(18);dust.cue(18);dust.mark({source:386,x:a.x,y:a.y,facing:a.facing,age:0,add:false});}
    if(src.soundFrame){sound.play(src.soundFrame);if(src.soundFrame===405)sound.play(4051);dust.cue(src.soundFrame);}
   },
-  draw(ctx){for(const s of stamps){ctx.save();ctx.globalAlpha*=s.alpha;(s.downU?zd:s.upperU?zu:s.ground?z:s.up?u:g).draw(ctx,s.frame,s.x,s.y,s.facing,s.child,true);ctx.restore();}dust.draw(ctx);},
+  draw(ctx){for(const sh of dashShadow.read().paintOrder){ctx.save();try{ctx.globalAlpha*=sh.alpha;entry.dash.draw(ctx,sh,true);}finally{ctx.restore();}}for(const s of stamps){ctx.save();ctx.globalAlpha*=s.alpha;(s.downU?zd:s.upperU?zu:s.ground?z:s.up?u:g).draw(ctx,s.frame,s.x,s.y,s.facing,s.child,true);ctx.restore();}dust.draw(ctx);},
   drawReaction(ctx,a){
    if(a.slot!=="p1"||a.active!=="guard")return drawFirstFormLaunch(ctx,a,entry.chadLaunch);
    const c=findOriginalStockIchigoGuardCell(entry.ichigoGuard,a.frame);if(!c)return false;
    ctx.save();try{ctx.translate(a.renderX??a.x,a.renderY??a.y);ctx.scale(a.facing,1);ctx.drawImage(entry.ichigoGuard.image,c.sx,c.sy,c.sw,c.sh,c.x,c.y,c.sw,c.sh);}finally{ctx.restore();}return true;
-  },shiftX:fx.shiftX,drawImpact:fx.draw,shine(ctx){fx.shine(ctx);if(gold>5){ctx.save();try{ctx.globalCompositeOperation="lighter";ctx.globalAlpha=gold/100;ctx.fillStyle="#"+(15852727).toString(16);ctx.fillRect(0,0,800,600);}finally{ctx.restore();}}},shiftY:fx.shiftY,impactWitness:fx.witness,
-  witness:()=>({gold,stamps:stamps.map(s=>({...s})),...dust.witness()}),
-  dispose(){stamps=[];seen=null;sound.destroy();}
+  },shiftX:fx.shiftX,drawImpact(ctx){fx.draw(ctx);dashDust.draw(ctx);},shine(ctx){fx.shine(ctx);if(gold>5){ctx.save();try{ctx.globalCompositeOperation="lighter";ctx.globalAlpha=gold/100;ctx.fillStyle="#"+(15852727).toString(16);ctx.fillRect(0,0,800,600);}finally{ctx.restore();}}},shiftY:fx.shiftY,impactWitness:fx.witness,
+  witness:()=>({gold,dash:lastDash?{frame:lastDash.frame,phase:lastDash.phase,events:lastDash.events,shadows:dashShadow.read().paintOrder.map(s=>s.frame),dust:dashDust.witness()}:null,stamps:stamps.map(s=>({...s})),...dust.witness()}),
+  dispose(){dashShadow.clear();dashDust.reset();stamps=[];seen=null;sound.destroy();}
  };
 }
