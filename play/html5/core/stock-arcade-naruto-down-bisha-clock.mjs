@@ -23,7 +23,7 @@ export function beginNarutoDownBishaCast({pack,mission,resources,receipts,actor,
 }
 export function stepNarutoDownBishaCast(s,target,{animation=false,camera,speedPlus=.5}={}){
  const ctx=states.get(s);
- if(!ctx||advanced.has(s)||s.phase!=="cast"||!ownsBleachArcadeTarget(target,{mission:ctx.mission,entry:ctx.entry})||!camera||!Number.isFinite(speedPlus)||speedPlus<=0)return null;
+ if(!ctx||advanced.has(s)||s.phase!=="cast"||s.frame<918&&!ownsBleachArcadeTarget(target,{mission:ctx.mission,entry:ctx.entry})||!camera||!Number.isFinite(speedPlus)||speedPlus<=0)return null;
  advanced.add(s);const a=s.casterOnly?{...s}:stepStockJumpPhysics(s,{stage:ctx.stage,camera:{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect},speedPlus});
  a.cue=null;if(a.floorArmed&&a.inAir)a.sawAir=true;
  if(a.floorArmed&&a.sawAir&&!a.inAir){
@@ -51,6 +51,7 @@ export function spawnNarutoDownBishaChild(s){
  // and -23.9 Y translation is added directly; only the authored local X mirrors.
  return ownChild(ctx,{symbol:581,frame:1,x:s.x-125.65*s.facing-.65,y:s.y-150.85-23.9,facing:s.facing,frameCached:false,isAttacking:false,isApplyG:false});
 }
+export const sameNarutoDownBishaChild=(a,b)=>children.has(a)&&children.get(a)===children.get(b);
 export const isNarutoDownBishaChild=(p,c)=>children.get(c)?.pack===p&&isOriginalNarutoDownBisha(p);
 export function stepNarutoDownBishaChild(p,{animation=false}={}){
  const ctx=children.get(p);if(!ctx||advanced.has(p))return null;advanced.add(p);
