@@ -14,7 +14,7 @@ import {isStockReceiptedLoadingReady} from "./stock-initial-loading-state.mjs";
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage,isStockArcadeWinnerFourthStage,isStockArcadeWinnerFifthStage,isStockArcadeWinnerSixthStage,isStockArcadeWinnerSeventhStage,isStockArcadeWinnerEighthStage} from "./stock-arcade-winner-flow.mjs";
 import {isOriginalRukiaTeamIntro} from "./original-stock-rukia-team-intro.mjs";
-import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
+import {isOriginalArcadeCandidateEntry,isOriginalMode22SasukePlayerEntry} from "./original-arcade-candidate-entry.mjs";
 import {isStockArcadeVillageFirstStage,isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
 const frozen=Object.freeze, mk=(type,fields={})=>frozen({type,...fields});
@@ -32,14 +32,14 @@ export const STOCK_FIRST_ROUND_INTRO=frozen({stageFps:60,transitionLatchedFps:30
   focusHold:30,postIntroHold:18,cameraResumeHold:6,skipHold:30,actors:seatIntro});
 const so=STOCK_FIRST_ROUND_INTRO;
 
-function validateReady(state,receipts,mode){
+function validateReady(state,receipts,mode,playerId="ichigo"){
   return [21,22].includes(mode)&&state?.mode===mode&&state.phase==="ready-boundary"&&state.completed===6&&state.total===6&&
     state.activeJob===null&&state.panelY===80&&state.panelProgress===1&&Number.isFinite(state.panelStarted)&&
     Number.isFinite(state.lastNow)&&state.lastNow>=state.panelStarted+3000&&
     state.events?.some(e=>e.type==="loading-ready-boundary"&&e.at===state.panelStarted+3000)===true&&
-    pair(state.fighters,"ichigo","naruto")&&pair(state.assists,"kon","garra")&&state.mapId==="xianshi"&&
+    pair(state.fighters,playerId,"naruto")&&pair(state.assists,"kon","garra")&&state.mapId==="xianshi"&&
     Array.isArray(receipts)&&receipts.length===6&&
-    isVerifiedStockFighterLoadingReceipt(receipts[0])&&receipts[0].id==="ichigo"&&receipts[0].seat===1&&
+    isVerifiedStockFighterLoadingReceipt(receipts[0])&&receipts[0].id===playerId&&receipts[0].seat===1&&
     isVerifiedStockFighterLoadingReceipt(receipts[1])&&receipts[1].id==="naruto"&&receipts[1].seat===2&&
     isVerifiedStockKonLoadingReceipt(receipts[2])&&receipts[2].id==="kon"&&receipts[2].seat===1&&
     isVerifiedStockGarraLoadingReceipt(receipts[3])&&receipts[3].id==="garra"&&receipts[3].seat===2&&
@@ -52,7 +52,8 @@ export function createStockLoadingToBattle({loadingState,receipts,mode=21,resour
   const arcade=mode===20&&isStockReceiptedLoadingReady(loadingState)&&loadingState.mode===20&&
     resources?.mode===20&&(isStockArcadeVillageFirstStage(resources.mission)||isStockArcadeBleachFirstStage(resources.mission)&&isOriginalArcadeSecondFighter(resources.p2?.stageTwo,resources.mission.p2.fighter)||(isStockArcadeWinnerNextStage(resources.mission)||isStockArcadeWinnerThirdStage(resources.mission)||isStockArcadeWinnerFourthStage(resources.mission)||(isStockArcadeWinnerFifthStage(resources.mission)||isStockArcadeWinnerSixthStage(resources.mission)||isStockArcadeWinnerSeventhStage(resources.mission)||isStockArcadeWinnerEighthStage(resources.mission)))&&isOriginalArcadeSecondFighter(resources.p2?.stageTwo,resources.mission.p2.fighter))&&ownsStockBattleLoadingReceipts(resources,receipts)&&
     receipts.every((r,i)=>r===loadingState.completedReceipts[i])&&loadingState.events.some(e=>e.type==="loading-ready-boundary");
-  if(!arcade&&!validateReady(loadingState,receipts,mode))throw new TypeError("The canonical native Mode21 loading sequence is not complete");
+  const sasukeMode22=mode===22&&isStockReceiptedLoadingReady(loadingState)&&validateReady(loadingState,receipts,mode,"sasuke")&&receipts.every((r,i)=>r===loadingState.completedReceipts[i]);
+  if(!arcade&&!sasukeMode22&&!validateReady(loadingState,receipts,mode))throw new TypeError("The canonical native Mode21 loading sequence is not complete");
   const result=applyStockResultTransitionCue(createStockResultTransition({fps:so.transitionLatchedFps}),{type:"transition-in"});
   return record(own(transferOwners,{phase:"incoming",mode,enemyId:loadingState.fighters[1],mapId:loadingState.mapId,overlay:result.state,stageFps:so.loadingFps,buildRequest:null}),result.events);
 }
@@ -84,7 +85,7 @@ export function completeStockLoadingToBattleBuild(state,request,{gameBuilt=false
 
 // This isolated controller is intentionally testable without a stage or
 // resources, but creates no loaded battle or transition authority.
-export function createStockFirstRoundIntroController({candidate=null,mission=null,teamIntroSeat=null,teamPair=null,teamResources=null,teamSwap=null,round=1}={}){
+export function createStockFirstRoundIntroController({candidate=null,mission=null,teamIntroSeat=null,teamPair=null,teamResources=null,teamSwap=null,mode22Resources=null,mode22Receipts=null,round=1}={}){
   if(teamIntroSeat!==null&&(![1,2].includes(teamIntroSeat)||(!candidate&&teamPair===null)||!Number.isInteger(round)||round<2))throw TypeError("Verified next team seat intro required");
   const validCandidate=c=>isOriginalArcadeCandidateEntry(c)||isOriginalArcadeSecondFighter(c);
   if(candidate!==null&&!validCandidate(candidate))throw TypeError("A verified first-stage opponent is required");
@@ -115,7 +116,10 @@ export function createStockFirstRoundIntroController({candidate=null,mission=nul
   const bleach=isStockArcadeBleachFirstStage(mission);
   if(bleach&&(!isOriginalArcadeSecondFighter(candidate,mission.p2.fighter)))throw TypeError("Verified original Naruto route opponent required");
   const candidateProfile=candidate&&frozen({seat:teamIntroSeat??2,id:candidate.id,label:"开场",startFrame:candidate.start,idleFrame:candidate.idle,actionState:60});
-  const profiles=teamProfiles??(candidate?frozen({1:teamIntroSeat===1?candidateProfile:bleach?frozen({...seatIntro[2],seat:1}):seatIntro[1],
+  const mode22Entry=mode22Resources?.p1?.candidate;
+  if(mode22Resources&&(!ownsStockBattleLoadingReceipts(mode22Resources,mode22Receipts)||mode22Resources.mode!==22||!isOriginalMode22SasukePlayerEntry(mode22Entry)||mode22Receipts[1]?.id!=="naruto"||candidate||teamPair))throw TypeError("Verified original Mode22 player required");
+  const mode22Profiles=mode22Resources?frozen({1:frozen({seat:1,id:"sasuke",label:"开场",startFrame:mode22Entry.start,idleFrame:mode22Entry.idle,actionState:60}),2:seatIntro[2]}):null;
+  const profiles=mode22Profiles??teamProfiles??(candidate?frozen({1:teamIntroSeat===1?candidateProfile:bleach?frozen({...seatIntro[2],seat:1}):seatIntro[1],
     2:teamIntroSeat===1?seatIntro[2]:candidateProfile}):seatIntro);
   return own(introOwners,{profiles,step:-1,hold:0,teamIntroSeat,round,waitingSeat:null,focusSeat:null,
     transitionDone:false,skipped:false,roundFlow:null,opened:false});

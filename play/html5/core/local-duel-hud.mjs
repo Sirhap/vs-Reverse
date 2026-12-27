@@ -1,3 +1,4 @@
+import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
 // Original stable top HUD painter: #112 mirrored HP components and #132
 // real timer symbol/digits. No textual or generated art fallback.
 const n = v => Math.max(0, Math.min(1, v));
@@ -5,12 +6,13 @@ const blend = (old, target, fall, rise, threshold) =>
   Math.abs(target - old) <= threshold ? target : old + (target - old) * (old > target ? fall : rise);
 
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
-import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
+import {isOriginalArcadeCandidateEntry,isOriginalMode22SasukePlayerEntry} from "./original-arcade-candidate-entry.mjs";
 import {ownsStockTeamSwapReceipt} from "./stock-team-battle-world.mjs";
 import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
 import {isVerifiedOriginalStockRukiaHudPortrait} from "./original-stock-rukia-hud-portrait.mjs";
-export function createLocalDuelHud(pack,{candidate=null,playerId="ichigo",playerCandidate=null,opponentId="naruto",opponentFace=null,playerFace=null,teamResources=null,teamSwap=null}={}) {
-  if(playerCandidate!==null&&(!isOriginalArcadeCandidateEntry(playerCandidate)&&!isOriginalArcadeSecondFighter(playerCandidate)||playerId!==playerCandidate.id))throw TypeError("Verified HUD player candidate required");
+export function createLocalDuelHud(pack,{candidate=null,playerId="ichigo",playerCandidate=null,opponentId="naruto",opponentFace=null,playerFace=null,teamResources=null,teamSwap=null,mode22Resources=null,mode22Receipts=null}={}) {
+  const mode22Player=mode22Resources?.mode===22&&ownsStockBattleLoadingReceipts(mode22Resources,mode22Receipts)&&mode22Resources.p1.candidate===playerCandidate&&isOriginalMode22SasukePlayerEntry(playerCandidate)&&playerId==="sasuke"&&opponentId==="naruto";
+  if(playerCandidate!==null&&(!mode22Player&&!isOriginalArcadeCandidateEntry(playerCandidate)&&!isOriginalArcadeSecondFighter(playerCandidate)||playerId!==playerCandidate.id))throw TypeError("Verified HUD player candidate required");
   const teamNaruto=playerId==="naruto"&&["ichigo","naruto"].includes(opponentId)&&ownsStockTeamReadyReceipt(teamResources,teamResources?.receipt)&&(teamResources.teams.every((t,i)=>t[0].id===[playerId,opponentId][i])||ownsStockTeamSwapReceipt(teamSwap,teamResources)&&teamSwap.active[0]===playerId&&teamSwap.active[1]===opponentId);
   if(playerFace&&!isVerifiedOriginalStockRukiaHudPortrait(playerFace,playerId))throw TypeError("Signed player portrait required");
   if(!playerFace&&!playerCandidate&&!["naruto","ichigo"].includes(playerId)||playerId==="naruto"&&!candidate&&!teamNaruto)throw TypeError("Verified original HUD player required");

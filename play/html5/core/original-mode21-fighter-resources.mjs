@@ -1,4 +1,5 @@
 import {loadOriginalNarutoFourTailJ4} from "./original-naruto-four-tail-j4.mjs";
+import {loadOriginalMode22SasukePlayerEntry} from "./original-arcade-candidate-entry.mjs";
 import {loadOriginalNarutoFourTailFirstJ} from "./original-naruto-four-tail-first-j.mjs";
 import {loadOriginalNarutoFourTailMotion} from "./original-naruto-four-tail-motion.mjs";
 import {loadOriginalNarutoFourTailWankai} from "./original-naruto-four-tail-wankai.mjs";
@@ -73,7 +74,8 @@ async function loadOptionalIchigoGuard(signal) {
   }
 }
 
-export async function loadOriginalMode21FighterPacks({id,seat,signal,ichigoGuard=false,ichigoGroundU=false,ichigoGroundUContact=false,ichigoThrow=false,narutoZhao3=false,mission=null} = {}) {
+export async function loadOriginalMode21FighterPacks({id,seat,mode,signal,ichigoGuard=false,ichigoGroundU=false,ichigoGroundUContact=false,ichigoThrow=false,narutoZhao3=false,mission=null} = {}) {
+  if(mode===22&&id==="sasuke"&&seat===1){const candidate=await loadOriginalMode22SasukePlayerEntry({id,seat,mode,signal});return candidate?Object.freeze({candidate}):null;}
   if (!((id === "ichigo" && seat === 1) || (id === "naruto" && (seat === 2 || seat===1&&isStockArcadeBleachFirstStage(mission)))) || signal?.aborted) return null;
   // Await all results before disposal so that a late successful neighboring
   // request cannot leak bitmaps after a cancellation or a failed admission.

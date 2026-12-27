@@ -1,3 +1,4 @@
+import {isOriginalMode22SasukePlayerEntry} from "./original-arcade-candidate-entry.mjs";
 import {ownsNarutoFourTail} from "./stock-arcade-naruto-four-tail-clock.mjs";
 import {isIchigoDownTransform} from "./stock-ichigo-down-transform.mjs";
 import {isIchigoNeutralBankai} from "./stock-ichigo-neutral-bankai.mjs";
@@ -70,6 +71,11 @@ export function resolveStockForestBodyPush(a,b,options,entry){
 export function resolveStockTransformedBankaiBodyPush(a,b,options,pack,end){
   const form=isIchigoNeutralBankai(end,pack)?["ichigo_wanjie",1168]:isIchigoDownTransform(end,pack)?["ichigo_xuhua_half",1855]:null;
   if(!form||end.pose!=="idle"||end.actor!==form[1]||a?.fighterId!==form[0]||a.actorSymbol!==form[1]||a.heavy!==3||b?.fighterId!=="naruto"||b.actorSymbol!==737||b.heavy!==3)return null;
+  return push(a,b,options,a);
+}
+// Actual Mode22 source role, without borrowing a TEAM/P2 admission.
+export function resolveStockMode22SasukeBodyPush(a,b,options,entry){
+  if(!isOriginalMode22SasukePlayerEntry(entry)||a?.fighterId!=="sasuke"||a.actorSymbol!==548||a.heavy!==3||b?.fighterId!=="naruto"||b.actorSymbol!==737||b.heavy!==3)return null;
   return push(a,b,options,a);
 }
 export function resolveStockTeamPlayerCandidateBodyPush(a,b,options,entry){

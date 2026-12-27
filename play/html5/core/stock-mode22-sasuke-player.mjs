@@ -1,0 +1,133 @@
+// Signed, normal Mode22 #548 P1 versus #737 P2. Reuse source physics/J
+// and the Level6 decision order, not a training or TEAM battle receipt.
+import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
+import {isOriginalMode22SasukePlayerEntry} from "./original-arcade-candidate-entry.mjs";
+import {makeLocalStockStep,createLocalStockActor,applyLocalStockHurt,neutralActor} from "./local-duel-actors.mjs";
+import * as narutoJ from "./stock-naruto-j.mjs";
+import {readNarutoSecondJTargetBody,stockSecondJWorldRect} from "./stock-second-j.mjs";
+import {readStockFirstJFrame,readStockFirstJHitVO} from "./stock-first-j.mjs";
+import {enterSasukeFirstJ,stepSasukeFirstJ,readSasukeFirstJHit,readSasukeFirstJGeometry} from "./stock-sasuke-first-j.mjs";
+import {resolveStockMode22SasukeBodyPush,intersectStockBodies} from "./stock-body-push.mjs";
+import {advanceStockWalkPosition} from "./stock-walk.mjs";
+import {resolveStagePosition,XIANSHI_STAGE} from "./xianshi-stage.mjs";
+import {readOriginalNarutoNeutralRange} from "./stock-cpu-opening-trial.mjs";
+import {traceStockLevel6Neutral} from "./stock-level6-neutral.mjs";
+const F=Object.freeze,idle=F({left:false,right:false,attack:false});
+const stepBase=makeLocalStockStep({narutoJ,capabilities:{p1:["walk","jump"],p2:["walk","jump","ground-j1"]}});
+const flat=r=>r&&({x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top});
+const place=(r,a)=>flat(stockSecondJWorldRect(r,a));
+const ready=a=>a.alive===true&&a.grounded===true&&!a.inAir&&a.y===570&&a.cachedBodyFrame===a.frame&&(a.hitGap??0)===0&&a.canBeHit!==false;
+const neutral=a=>ready(a)&&a.active==="move"&&a.actionState===0&&["idle","walk"].includes(a.pose);
+const attackKeys=["attack","skill1","skill2","zhao1","zhao2","zhao3"],ranges=Object.fromEntries(attackKeys.map(k=>[k,readOriginalNarutoNeutralRange(k)]));
+const breaksDefense=F({skill1:true,skill2:false,zhao1:false,zhao2:false,zhao3:false});
+const view=a=>({...a,state:a.actionState,x:a.renderX??a.x,y:a.renderY??a.y});
+
+export function createStockMode22SasukePlayer({resources,loadingReceipts,rng=Math.random}={}){
+ const entry=resources?.p1?.candidate;
+ if(resources?.mode!==22||!ownsStockBattleLoadingReceipts(resources,loadingReceipts)||!isOriginalMode22SasukePlayerEntry(entry)||resources.map.stage!==XIANSHI_STAGE||resources.p2?.candidate||
+    loadingReceipts[0]?.id!=="sasuke"||loadingReceipts[0]?.seat!==1||loadingReceipts[1]?.id!=="naruto"||loadingReceipts[1]?.seat!==2)return null;
+ const identity=Symbol("mode22-sasuke");
+ const pair=(a,b)=>a?.id==="sasuke"&&a.slot==="p1"&&a.mode22Identity===identity&&b?.id==="naruto"&&b.slot==="p2"&&b.mode22Identity===identity&&isOriginalMode22SasukePlayerEntry(entry);
+ const resetActor=(_id,pos)=>({...createLocalStockActor(pos.slot==="p1"?"sasuke":"naruto",pos),mode22Identity:identity,qi:0,fzqi:100});
+ function body(a){
+  if(a.cachedBodyFrame!==a.frame)return null;
+  if(a.id==="naruto")return place(a.active==="hurt"?readNarutoSecondJTargetBody(a.frame):readStockFirstJFrame("naruto",a.frame)?.body??(a.pose==="walk"?readStockFirstJFrame("naruto",1).body:null),a);
+  if(a.active==="candidate-j"){
+   const r=flat(readSasukeFirstJGeometry(a.candidateJ)?.body);return r?{...r,x:r.x+a.x-a.candidateJ.x}:null;
+  }
+  return (a.active==="candidate-hurt"?entry.actor:entry.movement).bodyArea(a.frame,a.x,a.y,a.facing);
+ }
+ function stepActor(a,b,input,w){
+  if(w.mode!==22||(a.slot==="p1"?!pair(a,b):!pair(b,a)))throw TypeError("Expected live Mode22 source seats");
+  if(a.slot==="p2")return stepBase(a,b,input,w);
+  const camera={zoom:w.camera.zoom,autoZoomMin:1,screenRect:w.camera.targetRect},fixed=resolveStagePosition({...a,isFighter:true},{stage:w.stage,camera});
+  if(a.active==="candidate-hurt"){
+   const age=a.hurtAge+Number(w.animation),m=advanceStockWalkPosition(fixed);
+   if(age>a.hurtHold)return {...neutralActor(m,w.animation),candidateJ:null,canBeHit:true,isAllowBeHit:true,hitGap:0};
+   const frame=798+Math.min(7,age),gap=Math.max(0,4-age);
+   return {...m,hurtAge:age,frame,cachedBodyFrame:w.animation?frame:a.cachedBodyFrame,hitGap:gap,canBeHit:gap===0,
+      vecX:Math.sign(a.vecX)*Math.max(0,Math.abs(a.vecX)-.1)};
+  }
+  let j=a.candidateJ;
+  if(!j&&a.active==="move"&&!a.move.jumpState&&w.actionEnabled!==false)
+   j=enterSasukeFirstJ(advanceStockWalkPosition(fixed),input,{alive:a.alive,grounded:a.grounded,fromWalk:a.pose==="walk"});
+  if(j){
+   const s=stepSasukeFirstJ(j,{animation:w.animation,constrainedX:a.candidateJ?fixed.x:j.x});
+   return s.pose==="idle"?{...neutralActor({...a,...s},w.animation),candidateJ:null}:
+     {...a,...s,candidateJ:s,active:"candidate-j",cachedBodyFrame:w.animation?s.frame:a.cachedBodyFrame};
+  }
+  const n=stepBase(a,b,input,w);
+  return n.pose==="idle"&&a.pose==="idle"?{...n,idleFrame:w.animation?a.idleFrame%8+1:a.idleFrame}:n;
+ }
+ function pushBodies(a,b){
+  if(!pair(a,b))return {p1:a,p2:b};
+  const fmt=(v,symbol)=>({...v,body:body(v),fighterId:v.id,actorSymbol:symbol,heavy:3,speedPlus:.5,isTouchSide:v.isTouchSide===true,isCross:false,destroyed:false});
+  const p=resolveStockMode22SasukeBodyPush(fmt(a,548),fmt(b,737),{renderHit:true,gameSpeedPlus:.5},entry);
+  return p?{p1:{...a,x:p.xA},p2:{...b,x:p.xB}}:{p1:a,p2:b};
+ }
+ let contacts=0,boundary=null;
+ function resolveContacts(a,b,w){
+  if(w.mode!==22||!w.animation||!pair(a,b))return {p1:a,p2:b};
+  const eligible=(v,attack)=>neutral(v)||ready(v)&&v.actionLabel==="砍1"&&v.active===attack;
+  const target=body(b),dx=a.x-a.candidateJ?.x;
+  const fromPlayer=ready(a)&&a.active==="candidate-j"&&eligible(b,"attack")&&target&&Number.isFinite(dx)?readSasukeFirstJHit(a.candidateJ,{left:target.x-dx,top:target.y,right:target.x-dx+target.width,bottom:target.y+target.height}):null;
+  const vo2=ready(b)&&b.active==="attack"&&[132,133].includes(b.frame)?readStockFirstJHitVO("naruto"):null;
+  const fromCpu=vo2&&eligible(a,"candidate-j")&&intersectStockBodies(place(readStockFirstJFrame("naruto",b.frame).attack,b),body(a));
+  if(fromPlayer&&b.hp<=fromPlayer.hitVO.power||fromCpu&&a.hp<=vo2.power){boundary="ordinary-ground-ko-unbound";return {p1:a,p2:b};}
+  const hits=[];
+  function receive(owner,victim,vo,r){
+   const hit=F({id:vo.id,kind:"hit",attacker:owner.slot,target:victim.slot,sourceFrame:owner.frame,hitVO:vo,hitType:vo.hitType,
+     targetFrame:victim.frame,hpBefore:victim.hp,hpAfter:victim.hp-vo.power,hitRect:F(r),hitCenter:F({x:r.x+r.width/2,y:r.y+r.height/2}),hurtVelocity:F({x:vo.hitx*owner.facing,y:0})});
+   hits.push(hit);
+   const n=applyLocalStockHurt(victim,hit);
+   return {...n,...(victim.slot==="p1"?{candidateJ:null,frame:798,active:"candidate-hurt",canBeHit:false}:{}),qi:Math.min(300,(n.qi??0)+vo.power*.08)};
+  }
+  let p1=a,p2=b;
+  if(fromPlayer){const r=fromPlayer.rect;p2=receive(a,b,fromPlayer.hitVO,{x:r.x+dx,y:r.y,width:r.width,height:r.height});}
+  if(fromCpu){p1=receive(b,a,vo2,fromCpu);p2={...p2,qi:Math.min(300,p2.qi+vo2.power*.17)};contacts++;}
+  if(fromPlayer)p1={...p1,qi:Math.min(300,p1.qi+fromPlayer.hitVO.power*.17)};
+  return {p1,p2,contacts:F(hits),freeze:hits.length?3:0};
+ }
+ let commands=idle,commandsUsed=idle,moveFrame=0,lastDecision=null,phase="waiting";
+ const cpu=F({next({enabled}){commandsUsed=enabled?commands:idle;return commandsUsed;},
+  afterWorld(s,prev,enabled){
+   const a=s.p1,b=s.p2;
+   if(!enabled||s.tick===prev.tick||s.freeze>0||s.phase!=="battle"||!pair(a,b)||!neutral(a)||!neutral(b)||a.facing!==-b.facing||b.facing!==Math.sign(a.x-b.x)||boundary){commands=idle;phase="waiting";return;}
+   if((b.qi??0)>=100){commands=idle;phase="unsupported-high-qi";return;}
+   if(!s.animation)return;
+   const target=body({...a,x:a.renderX??a.x,y:a.renderY??a.y});
+   if(!target){commands=idle;return;}
+   const at={...b,x:b.renderX??b.x,y:b.renderY??b.y},inRange=Object.fromEntries(attackKeys.map(k=>[k,!!intersectStockBodies(place(ranges[k],at),target)]));
+   const r=traceStockLevel6Neutral({cpu:view(b),target:view(a),moveFrame,rng,fixture:{level:6,otherTargets:0,defenseWasHeld:false,targetCanBeHit:true,exactAuthoredGeometry:true,inRange,breaksDefense}});
+   commands=r?.commands??idle;if(r)moveFrame=r.nextMoveFrame;
+   phase=r?.boundary?"unsupported-decision":r?"neutral":"waiting";
+   lastDecision=r?F({type:"source-level6-mode22-sasuke",id:"naruto",target:"sasuke",tick:s.outerTick,draws:r.draws,boundary:r.boundary,commands}):null;
+  },read:()=>F({scope:"bounded-mode22-level6-naruto-vs-sasuke",target:"sasuke",id:"naruto",sourceLevel:6,controlledTape:rng!==Math.random,aiCertified:false,phase,commandsUsed,contacts,lastDecision,boundary})});
+ return F({resetActor,stepActor,pushBodies,resolveContacts,cpu,boundary:()=>boundary,entry});
+}
+
+// One native opener. F889–949 has no StartSound cue in the authorized
+// source; do not copy Naruto's voice. P2 retains its original live presenter.
+export function createStockMode22SasukeIntroActors(base,resources,receipts){
+ const entry=resources?.p1?.candidate;
+ if(resources?.mode!==22||!ownsStockBattleLoadingReceipts(resources,receipts)||!isOriginalMode22SasukePlayerEntry(entry))return null;
+ let live=null,used=false,disposed=false;
+ return F({
+  unlock:()=>base.unlock(),
+  start(e){
+   if(disposed||live||base.read())return false;
+   if(e?.seat===2)return base.start(e);
+   if(used||e?.type!=="actor-intro"||e.seat!==1||e.id!=="sasuke"||e.label!=="开场"||e.startFrame!==entry.start||e.idleFrame!==entry.idle||e.actionState!==60)return false;
+   used=true;live=F({...e,frame:e.startFrame,sounds:F([])});return true;
+  },
+  step({animation=false}={}){
+   if(!live)return base.step({animation});
+   if(!animation)return null;
+   const frame=live.frame+1;
+   if(frame===entry.idle){live=null;return F({type:"intro-idle",seat:1,id:"sasuke",sourceFrame:frame,drained:true,idleChildFrame:3});}
+   live=F({...live,frame});return null;
+  },
+  read:()=>live??base.read(),
+  dispose(){if(disposed)return;disposed=true;live=null;base.dispose();}
+ });
+}

@@ -45,10 +45,22 @@ import {loadOriginalSasukeGroundBisha,isOriginalSasukeGroundBisha} from "./origi
 import {loadOriginalStockBishaCutIn,isOriginalStockBishaCutIn} from "./original-stock-bisha-cut-in.mjs";
 import {loadOriginalKonAudio,isVerifiedOriginalKonAudio} from "./original-kon-audio.mjs";
 import {loadOriginalKonEffects,isVerifiedOriginalKonEffects} from "./original-kon-effects.mjs";
-const live=new WeakSet();
-export const isOriginalArcadeCandidateEntry=(pack,id)=>live.has(pack)&&(id===undefined||pack.id===id);
+const live=new WeakSet(),mode22Players=new WeakSet();
+export const isOriginalArcadeCandidateEntry=(pack,id)=>live.has(pack)&&!mode22Players.has(pack)&&(id===undefined||pack.id===id);
+export const isOriginalMode22SasukePlayerEntry=pack=>live.has(pack)&&mode22Players.has(pack)&&pack.id==="sasuke";
 export async function loadOriginalArcadeCandidateEntry({id,seat,signal,includeReactions=false,combat=false,groundChain=false}={}){
   if(seat!==2||!["sakura","sasuke"].includes(id)||signal?.aborted)return null;
+  return loadCandidateEntry({id,signal,includeReactions,combat,groundChain});
+}
+// Fresh native P1 source, separate from the P2/Arcade and TEAM entry brand.
+export async function loadOriginalMode22SasukePlayerEntry({id,seat,mode,signal}={}){
+  if(mode!==22||id!=="sasuke"||seat!==1||signal?.aborted)return null;
+  const entry=await loadCandidateEntry({id,signal,combat:true,includeReactions:true});
+  if(!entry)return null;
+  mode22Players.add(entry);
+  return entry;
+}
+async function loadCandidateEntry({id,signal,includeReactions=false,combat=false,groundChain=false}){
   const sakura=id==="sakura";
   const [actor,base,j1]=sakura?[await loadOriginalSakuraArcadeActor({signal,includeReactions:includeReactions||combat})]:await Promise.all([
     loadOriginalSasukeEncounter({signal}),loadOriginalSasukeMovement(),loadOriginalSasukeFirstJ(),

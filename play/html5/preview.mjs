@@ -50,10 +50,11 @@ const PRACTICE_UNAVAILABLE_NOTICE="暂时无法进入练习，可以返回菜单
 const HOME_PREVIEW_LINEUP={fighter:["ichigo","naruto"],assist:["kon","garra"],map:["xianshi"]};
 const HOME_PREVIEW_LABELS={fighter:["一护","鸣人"],assist:["魂","我爱罗"],map:["现世"]};
 
-function boundedHomeSelection(modeLabel,mapConfirmLabel,{rukia=false,training=false}={}){
+function boundedHomeSelection(modeLabel,mapConfirmLabel,{rukia=false,training=false,sasukeCpu=false}={}){
   return {
     enableStockRandom:true,mapConfirmLabel,
     canConfirmSelection({stage,seat,id,fighters,assists}){
+      if(sasukeCpu&&stage==="fighter"&&seat===1&&id==="sasuke")return true;
       if(training&&stage==="fighter"&&seat===2&&fighters?.[0]==="ichigo"&&["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz","sasuke_zy","juggo","itachi","naruto_xianren","orochimaru","jiraiya","pain","konan","madara","uryuu","chad","ichigo_zero","aizen","didala","grimmjow","ikkaku","toushirou","toushirou_wanjie","yin","orihime","naruto_yw","obito","renji","byakuya","mayuri","ulquiorra","soifon","kakashi_sw","byakuya_wanjie","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kenshin","kenpachi"].includes(id))return true;
       if(training&&stage==="assist"&&seat===1&&fighters?.[0]==="ichigo"&&!["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz","sasuke_zy","juggo","itachi","naruto_xianren","orochimaru","jiraiya","pain","konan","madara","uryuu","chad","ichigo_zero","aizen","didala","grimmjow","ikkaku","toushirou","toushirou_wanjie","yin","orihime","naruto_yw","obito","renji","byakuya","mayuri","ulquiorra","soifon","kakashi_sw","byakuya_wanjie","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kenshin","kenpachi"].includes(fighters?.[1])&&["sai","tenten","shikamaru","suigetsu","itachi","tsunate","obito","orihime","uryuu","yachiru","kenpachi","byakuya","ichigo_white2","minato","shishio","madara","nemu","tsuchikage","kimimaro","jiraiya","soifon","rangiku","yamamoto","ichigo_padipata","temari","yoruichi","halibel","hinata","ino","stake","yin","grimmjow"].includes(id))return true;
       if(training&&stage==="map"&&!["sai","tenten","shikamaru","suigetsu","itachi","tsunate","obito","orihime","uryuu","yachiru","kenpachi","byakuya","ichigo_white2","minato","shishio","madara","nemu","tsuchikage","kimimaro","jiraiya","soifon","rangiku","yamamoto","ichigo_padipata","temari","yoruichi","halibel","hinata","ino","stake","yin","grimmjow"].includes(assists?.[0])&&["liuhunjie","muyecun","jianchang","senlin","louding","pubu","yuzhibocun","wenquan","wuyingcun","zoulang","shihunjietongdao","shuangji","jingyantin"].includes(id)&&fighters?.[0]==="ichigo"&&!["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz","sasuke_zy","juggo","itachi","naruto_xianren","orochimaru","jiraiya","pain","konan","madara","uryuu","chad","ichigo_zero","aizen","didala","grimmjow","ikkaku","toushirou","toushirou_wanjie","yin","orihime","naruto_yw","obito","renji","byakuya","mayuri","ulquiorra","soifon","kakashi_sw","byakuya_wanjie","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kenshin","kenpachi"].includes(fighters?.[1]))return true;
@@ -61,7 +62,7 @@ function boundedHomeSelection(modeLabel,mapConfirmLabel,{rukia=false,training=fa
         rukia&&stage==="fighter"&&seat===1&&["rukia","rukia_shijie"].includes(id);
     },
     onUnsupportedSelection({stage,seat,fighters,assists,randomTile,poolHasSupported,previewId,name}){
-      const required=training&&stage==="fighter"&&seat===2&&fighters?.[0]==="ichigo"?"鸣人、佐助、李洛克、宁次、卡卡西、小樱、手鞠、奇拉比、我爱罗、香磷、须佐能乎佐助、重吾、宇智波·鼬、仙人鸣人、大蛇丸、自来也、佩恩、小南、斑、雨龙、茶渡、零段一护、恋次、白哉、卍解一护、葛力姆乔、市丸银、史塔克、山中·井野、日向·雏田、蒂雅·赫丽贝尔、四枫院·夜一、手鞠、黑崎·一护·修行、山本元柳斎重国、松本·乱菊、碎蜂援助、自来也援助、君麻吕援助、土影援助、涅音梦援助、宇智波斑援助、志志雄·真实援助或更木·剑八":rukia&&stage==="fighter"&&seat===1?"一护、露琪亚（义骸）或露琪亚（始解）":
+      const required=sasukeCpu&&stage==="fighter"&&seat===1?"一护或佐助":training&&stage==="fighter"&&seat===2&&fighters?.[0]==="ichigo"?"鸣人、佐助、李洛克、宁次、卡卡西、小樱、手鞠、奇拉比、我爱罗、香磷、须佐能乎佐助、重吾、宇智波·鼬、仙人鸣人、大蛇丸、自来也、佩恩、小南、斑、雨龙、茶渡、零段一护、恋次、白哉、卍解一护、葛力姆乔、市丸银、史塔克、山中·井野、日向·雏田、蒂雅·赫丽贝尔、四枫院·夜一、手鞠、黑崎·一护·修行、山本元柳斎重国、松本·乱菊、碎蜂援助、自来也援助、君麻吕援助、土影援助、涅音梦援助、宇智波斑援助、志志雄·真实援助或更木·剑八":rukia&&stage==="fighter"&&seat===1?"一护、露琪亚（义骸）或露琪亚（始解）":
         training&&stage==="assist"&&seat===1&&fighters?.[0]==="ichigo"&&!["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz","sasuke_zy","juggo","itachi","naruto_xianren","orochimaru","jiraiya","pain","konan","madara","uryuu","chad","ichigo_zero","aizen","didala","grimmjow","ikkaku","toushirou","toushirou_wanjie","yin","orihime","naruto_yw","obito","renji","byakuya","mayuri","ulquiorra","soifon","kakashi_sw","byakuya_wanjie","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kenshin","kenpachi"].includes(fighters?.[1])?"魂、佐井、天天、鹿丸、水月、宇智波·鼬、纲手、宇智波·带土、井上·织姬、石田·雨龙、草鹿·八千流、葛力姆乔、市丸银、史塔克、山中·井野、日向·雏田、蒂雅·赫丽贝尔、四枫院·夜一、手鞠、黑崎·一护·修行、山本元柳斎重国、松本·乱菊、碎蜂援助、自来也援助、君麻吕援助、土影援助、涅音梦援助、宇智波斑援助、朽木·白哉援助、四代火影援助、志志雄·真实援助或更木·剑八":
         training&&stage==="map"&&fighters?.[0]==="ichigo"&&!["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz","sasuke_zy","juggo","itachi","naruto_xianren","orochimaru","jiraiya","pain","konan","madara","uryuu","chad","ichigo_zero","aizen","didala","grimmjow","ikkaku","toushirou","toushirou_wanjie","yin","orihime","naruto_yw","obito","renji","byakuya","mayuri","ulquiorra","soifon","kakashi_sw","byakuya_wanjie","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kenshin","kenpachi"].includes(fighters?.[1])&&!["sai","tenten","shikamaru","suigetsu","itachi","tsunate","obito","orihime","uryuu","yachiru","kenpachi","byakuya","ichigo_white2","minato","shishio","madara","nemu","tsuchikage","kimimaro","jiraiya","soifon","rangiku","yamamoto","ichigo_padipata","temari","yoruichi","halibel","hinata","ino","stake","yin","grimmjow"].includes(assists?.[0])?"现世、流魂街、木叶村、斩魂刀冢、森林、楼顶、火影瀑布、宇智波村、温泉、水影村、十三番队、尸魂界通道、双极或静涎亭":HOME_PREVIEW_LABELS[stage]?.[seat-1];
       if(stage==="map"&&previewId==="random"){showCpuNotice(`随机抽到「${name}」，此地图在当前对局尚不能入场。可再抽一次，或用箭头选${required}。`);return;}
@@ -1358,7 +1359,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
   const preparing=prepareCpu||prepareLocal;
   if(prepareCpu)for(const key of ["cpu-continuous","cpu-time-result","cpu-ground-j-ko","cpu-series-reselect"])params.set(key,"original");
   const publicCpuSelection=prepareCpu?{
-    ...boundedHomeSelection("对战电脑","开始对战"),
+    ...boundedHomeSelection("对战电脑","开始对战",{sasukeCpu:homeGuard}),
     onTrustedSelect(){
       if(status.textContent!==cpuSelectionNotice)showCpuNotice(cpuSelectionNotice);
     },
@@ -1743,6 +1744,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
             postLocal.roundSound.destroy();postLocal.ko?.audio.destroy();postLocal.result?.dispose();
           });
           const cpuFlowApi=cpuFlow&&!cpuContinuous?await import("./core/stock-cpu-opening-trial.mjs"):null;
+          const mode22SasukeApi=prepareCpu&&homeGuard?await import("./core/stock-mode22-sasuke-player.mjs"):null;
           const candidateIntro=prepareCpu?await import("./core/stock-arcade-candidate-intro.mjs"):null;
           const arcadeLevel1=prepareCpu?await import("./core/stock-arcade-level1-neutral.mjs"):null;
           const cpuContinuousApi=cpuContinuous?await import("./core/stock-cpu-live-neutral.mjs"):null;
@@ -1862,6 +1864,36 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
               const fightKo=initialCpu&&!cpuGroundJKo?null:primary?stagedKo:other.ko,fightResult=initialCpu&&!cpuTimeResult?null:primary?stagedResult:other.result;
               const stageArt=handoff.resources.map;
               const admittedLayers=stageArt.layers.map(layer=>({...layer,image:stageArt.images[layer.assetId]}));
+              if(initialCpu&&handoff.resources.p1.candidate){
+                const mod=mode22SasukeApi,lane=mod?.createStockMode22SasukePlayer(handoff);if(!lane||!battleCpuAudio)return false;
+                const source=lane.entry,p2=handoff.resources.p2,intro=mod.createStockMode22SasukeIntroActors(fightIntro,handoff.resources,handoff.loadingReceipts);
+                if(!intro)return false;
+                const voice=audioFactory.createLocalRoundAudio({50:source.firstJ.sound(50),53:source.firstJ.sound(53),1:source.actor.voice("hurt")},[50,53,1],{getSfxGain});
+                const unlock=e=>{if(e.isTrusted)voice.unlock();};
+                window.addEventListener("keydown",unlock);controls.addEventListener("pointerdown",unlock);
+                const liveAction={drawActor(world,a){
+                  if(a.id!=="sasuke")return false;
+                  const {x,y}=a.anchor??a,facing=a.facing;
+                  const frame=a.timeline==="stand"?1:a.visualFrame;
+                  const ok=a.timeline==="candidate-j"?source.firstJ.draw(world,frame,x,y,facing):
+                    ["stand","walk","jump"].includes(a.timeline)?source.movement.draw(world,frame,a.timeline==="stand"?a.visualFrame:a.childFrame??0,x,y,facing):source.draw(world,{frame,x,y,facing});
+                  if(!ok)throw Error("Missing signed Mode22 Sasuke drawing "+frame);return true;
+                },find:(id,label,frame)=>reciprocalRole(id,label)?reciprocalModule.findOriginalLocal2pCell(p2.reciprocal,id,label,frame):firstJModule.findOriginalFirstJCell(p2.basic,id,label,frame),
+                  image:(id,label)=>reciprocalRole(id,label)?p2.reciprocal.images[id]:p2.basic.images[id]};
+                const fx=()=>player.createFirstJFx({atlas:narutoEffect.atlas,frames:narutoEffect.frames,hitType:2,play:cue=>battleCpuAudio.play(cue==="swing"?58:cue==="hit"?3:-1)});
+                const freshHud=painter.createLocalDuelHud(hud,{playerId:"sasuke",playerCandidate:source,mode22Resources:handoff.resources,mode22Receipts:handoff.loadingReceipts});
+                const livePlay={controls,mode22Sasuke:lane,cpuController:lane.cpu,fx:fx(),narutoFx:fx(),
+                  mode22Boundary(){showCpuNotice("本场普通佐助的终局尚未接入；可通过暂停菜单返回标题。");},
+                  mode22Audio(b,prior){if(b.tick===prior.tick)return;if(b.p1.candidateJ?.soundId)voice.play(b.p1.candidateJ.soundId);if(b.contacts.some(h=>h.target==="p1"))voice.play(1);},
+                  disposeAudio(){window.removeEventListener("keydown",unlock);controls.removeEventListener("pointerdown",unlock);voice.destroy();battleCpuAudio.destroy();}};
+                if(ordinaryPause)livePlay.pause={assets:ordinaryPause,title:ordinaryTitleReturn,getMusicGain,getSfxGain,touch:true};
+                return runtime.startStockRematchIntroPreview({...handoff,canvas,initialCpu:true,cpuBout:cpuBout?.bout??1,fightTime:loadStockFightTime(homeStorage),introActors:intro,music:fightMusic,narutoJ,play:livePlay,
+                  onBuilt(){handoff.onBuilt();showCpuNotice("佐助对鸣人：移动、跳跃、普攻。高级招式与连续胜负尚未接入。");},
+                  roundUi:{paint:opening.paint,play:fightRoundSound.play,destroy:fightRoundSound.destroy,retire:fightRoundSound.retire},drawTransition:transition.paint,
+                  drawHud:s=>freshHud(ctx,s),draw:(camera,fighters,drawEffects,mapVisible,shiftY)=>drawScene(camera,fighters,{imagesByActor:{naruto:p2.walk.images.naruto}},
+                    (_atlas,id,label,frame)=>walkModule.findOriginalWalkCell(p2.walk,id,label,frame),
+                    {pack:p2.jump,find:jumpModule.findOriginalJumpCell},liveAction,drawEffects,shiftY,mapVisible,{pack:poses,find:visuals.findOriginalIntroActorRow},admittedLayers)});
+              }
               const actors={ichigo:handoff.resources.p1.walk,naruto:handoff.resources.p2.walk};
               const freshAtlas={imagesByActor:{ichigo:actors.ichigo.images.ichigo,naruto:actors.naruto.images.naruto}};
               const byId={ichigo:handoff.resources.p1,naruto:handoff.resources.p2};

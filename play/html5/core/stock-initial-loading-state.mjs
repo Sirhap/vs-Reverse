@@ -10,9 +10,9 @@ const readonly=arr=>Object.freeze(arr);
 const unit=value=>Math.max(0,Math.min(1,value));
 const identity=value=>Number.isFinite(value)?value:null;
 const ownedStates=new WeakSet();
-const receiptMode=mode=>mode===40||mode===20;
+const receiptMode=(mode,fighters)=>mode===40||mode===20||mode===22&&fighters?.[0]==="sasuke";
 function completeState(state){
-  if(!receiptMode(state.mode))return state;
+  if(!receiptMode(state.mode,state.fighters))return state;
   const owned=Object.freeze(state);ownedStates.add(owned);return owned;
 }
 export const isStockMode40InitialLoadingState=state=>state?.mode===40&&ownedStates.has(state);
@@ -55,7 +55,7 @@ export function createStockInitialLoading({fighters,assists,mapId,fighterModel,m
   return completeState({mode,phase:"delay",entered:now,lastNow:now,fighters,assists,mapId,queue:readonly(jobs),
     index:-1,total:jobs.length,completed:0,bgmTracks:readonly(bgmTracks),mapBgm,activeJob:null,message:null,
     barScale:identity(barScale),panelStartY:identity(panelY),panelY:identity(panelY),panelProgress:0,panelStarted:null,
-    ...(receiptMode(mode)?{completedJobs:readonly([]),completedReceipts:readonly([])}:{}),error:null,events:readonly([])});
+    ...(receiptMode(mode,fighters)?{completedJobs:readonly([]),completedReceipts:readonly([])}:{}),error:null,events:readonly([])});
 }
 
 function next(s,now,events){
@@ -84,7 +84,7 @@ function onCallback(s,now,cb,events){
       s.bgmTracks=readonly([...s.bgmTracks,Object.freeze({id:"map",url:s.mapBgm,rate:1})]);
     }
     s.completed++;
-    if(receiptMode(s.mode)){
+    if(receiptMode(s.mode,s.fighters)){
       s.completedJobs=readonly([...s.completedJobs,resultJob]);
       // Resource verification belongs to the signed executor. Preserve
       // the actual evidence object identity; do not manufacture a token.
@@ -101,7 +101,7 @@ function onCallback(s,now,cb,events){
 }
 
 export function updateStockInitialLoading(previous,{now,callback,cancel=false}={}){
-  if(receiptMode(previous.mode)&&!ownedStates.has(previous))throw new TypeError("Expected owned Mode40 loading state");
+  if(receiptMode(previous.mode,previous.fighters)&&!ownedStates.has(previous))throw new TypeError("Expected owned Mode40 loading state");
   if(!Number.isFinite(now)||now<previous.lastNow)throw new TypeError("Nondecreasing loading clock required");
   const s={...previous,lastNow:now},events=[];
   // Ignore disposed or out-of-order callbacks even if a mirrored ID is equal.

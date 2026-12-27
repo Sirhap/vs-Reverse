@@ -1,0 +1,42 @@
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
+assert(["127.0.0.1","localhost"].includes(url.hostname));
+const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+try{
+ const p=await b.newPage({serviceWorkers:"block"});await p.goto(new URL("core/stock-mode22-sasuke-player.mjs",url).href);
+ const out=await p.evaluate(async()=>{
+  const [E,L,C,F,K,G,M,B,D,S]=await Promise.all(["stock-loading-fighter-executor","stock-initial-loading-state","original-loading-catalog","original-mode21-fighter-resources","original-mode21-kon-resources","original-mode21-garra-resources","original-mode21-xianshi-resources","original-stock-fight-bgm","local-duel-state","stock-mode22-sasuke-player"].map(x=>import("./"+x+".mjs")));
+  const model=await C.loadOriginalLoadingCatalog();let now=1000,state=L.createStockInitialLoading({fighters:["sasuke","naruto"],assists:["kon","garra"],mapId:"xianshi",fighterModel:model.fighterModel,mapModel:model.mapModel},{mode:22});
+  const {promise,resolve,reject}=Promise.withResolvers();
+  const executor=E.createStockLoadingFighterExecutor({mode:22,loadFighterPacks:F.loadOriginalMode21FighterPacks,loadKonPacks:K.loadOriginalMode21KonPacks,loadGarraPacks:G.loadOriginalMode21GarraPacks,loadMapPack:M.loadOriginalMode21XianshiPack,loadBgmTrack:B.loadOriginalFightBgmTrack,onCallback(cb){state=L.updateStockInitialLoading(state,{now:++now,callback:cb});if(cb.type==="fail")reject(Error("load failed"));for(const e of state.events){if(e.type==="load-job"&&!executor.dispatch(e))reject(Error("job rejected"));if(e.type==="loading-panel-in")resolve();}},onBoundary(e){reject(Error(e.reason));}});
+  state=L.updateStockInitialLoading(state,{now});executor.dispatch(state.events[0]);await promise;
+  state=L.updateStockInitialLoading(state,{now:state.panelStarted+3000});const loadingReceipts=executor.snapshot().receipts,resources=executor.takeReady(state);
+  executor.dispose();
+  try{
+   const h=S.createStockMode22SasukePlayer({resources,loadingReceipts,rng:()=>.98});
+   if(!h||S.createStockMode22SasukePlayer({resources:{...resources},loadingReceipts}))throw Error("unsigned lane");
+   const newWorld=()=>D.createLocalDuel({createActor:h.resetActor,mode:22,mode22Life:1}),world={...h,trackQi:true};
+   let s=newWorld();const hits=[],snap=[];
+   if(s.p1.id!=="sasuke"||s.p2.id!=="naruto")throw Error("wrong seats");
+   for(let i=0;i<280;i++){
+    const d=s.p2.x-s.p1.x,k=d>54?{right:true}:i>30?{attack:true}:{};
+    s=D.stepLocalDuel(s,[k,{}],world);
+    if(s.contacts.length){hits.push(...s.contacts);if(hits.some(x=>x.attacker==="p1"))break;}
+   }
+   if(!hits.some(x=>x.attacker==="p1"&&x.hitVO.power===20&&x.sourceFrame>=167&&x.sourceFrame<=169))throw Error("P1 contact "+JSON.stringify({p1:s.p1,p2:s.p2,hits}));
+   for(let i=0;i<70;i++){s=D.stepLocalDuel(s,[{},{}],world);if(s.p2.frame===1&&s.p2.active==="move")break;}
+   s=newWorld();
+   for(let i=0;i<500;i++){
+    const prev=s;s=D.stepLocalDuel(s,[{},h.cpu.next({enabled:true})],world);h.cpu.afterWorld(s,prev,true);
+    if(s.p1.active==="candidate-hurt")snap.push(s.p1.frame);
+    if(s.contacts.length)hits.push(...s.contacts);
+    if(hits.some(x=>x.attacker==="p2")&&snap.includes(805)&&s.p1.active==="move")break;
+   }
+   if(!hits.some(x=>x.attacker==="p2"&&x.hitVO.power===20&&[132,133].includes(x.sourceFrame))||!snap.includes(805))throw Error("CPU contact/hurt "+JSON.stringify({p1:s.p1,p2:s.p2,hits,snap,cpu:h.cpu.read()}));
+   return {hits:hits.map(x=>[x.attacker,x.sourceFrame,x.hpBefore,x.hpAfter]),hurt:[...new Set(snap)],cpu:h.cpu.read()};
+  }finally{resources?.dispose();}
+ });
+ assert(out.hits.some(x=>x[0]==="p1"));assert(out.hits.some(x=>x[0]==="p2"));assert.deepEqual(out.hurt.slice(0,8),[798,799,800,801,802,803,804,805]);assert.equal(out.cpu.sourceLevel,6);
+ console.log(JSON.stringify(out));
+}finally{await b.close();}
