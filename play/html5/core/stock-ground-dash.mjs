@@ -14,6 +14,7 @@ export const STOCK_GROUND_DASH=freeze({
   ichigo:freeze({seat:1,entry:34,launch:35,stop:46,idle:49,speed:STOCK_WALK_PROFILES.ichigo.speed}),
   naruto:freeze({seat:2,entry:34,launch:35,stop:44,idle:49,speed:STOCK_WALK_PROFILES.naruto.speed}),
 });
+const renjiAirProfile=freeze({seat:2,entry:31,launch:32,stop:43,idle:46,speed:STOCK_WALK_PROFILES.renji.speed,multiplier:2.3});
 const birth=seat=>seat===1?XIANSHI_STAGE.p1pos:XIANSHI_STAGE.p2pos;
 const near=(a,b)=>Math.abs(a-b)<1e-8;
 const mainFloor=a=>a.alive===true&&a.grounded===true&&a.y===XIANSHI_STAGE.playerBottom&&
@@ -76,7 +77,7 @@ function advanceTimeline(a,context,events,p){
 /** Use only through an authenticated training owner (or explicit unsigned
  * kernel fixture). Null returns control to the original local actor. */
 export function stepStockGroundDash(actor,opponent,sample,context,{seat,cross=false,airOnly=false}={}){
-  return stepDash(actor,opponent,sample,context,{seat,cross,airOnly},STOCK_GROUND_DASH[actor.id]);
+  return stepDash(actor,opponent,sample,context,{seat,cross,airOnly},actor.id==="renji"&&airOnly?renjiAirProfile:STOCK_GROUND_DASH[actor.id]);
 }
 function stepDash(actor,opponent,sample,context,{seat,cross,airOnly},p){
   const nearProof=cross===true;

@@ -85,7 +85,7 @@ try{
  if(fighter==="itachi")assert.deepEqual(w.s.events.find(e=>e.type==="load-complete"&&e.job.kind==="fight-bgm").job.tracks[1],{id:"itachi",url:"assets/bgm/sasuke.mp3",rate:.7});
  if(fighter==="kenshin")assert.deepEqual(w.s.events.find(e=>e.type==="load-complete"&&e.job.kind==="fight-bgm").job.tracks[1],{id:"kenshin",url:"assets/bgm/bleachboss.mp3",rate:1});
  w=await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"original training");assert.equal(w.f.p2.id,fighter);assert.equal(w.f.p2.frame,1);
- assert.equal(await p.locator('#local-duel-controls [data-key="Numpad3"]').isHidden(),!["didala","obito"].includes(fighter));
+ assert.equal(await p.locator('#local-duel-controls [data-key="Numpad3"]').isHidden(),!["didala","obito","renji"].includes(fighter));
  await p.keyboard.down("ArrowLeft");await wait(w=>w.f?.p2.pose==="walk","keyboard rooftop rival walk");await p.keyboard.up("ArrowLeft");
  await wait(w=>w.f.p2.pose==="idle","settled after walk");
  const start=(await read()).f.p2.x;
@@ -747,6 +747,7 @@ try{
  if(fighter==="renji"&&process.env.BVN_RENJI_LANDING_J==="1"){const {verifyRenjiLandingJ}=await import("./verify-renji-landing-j.mjs");await verifyRenjiLandingJ({p,wait,read});}
  if(fighter==="renji"&&process.env.BVN_RENJI_AIR_COUNTER==="1"){const {verifyRenjiAirCounter}=await import("./verify-renji-air-counter.mjs");await verifyRenjiAirCounter({p,wait,read});}
  if(fighter==="renji"&&process.env.BVN_RENJI_SECOND_JUMP==="1"){const {verifyRenjiSecondJump}=await import("./verify-renji-second-jump.mjs");await verifyRenjiSecondJump({p,cdp,wait,read});}
+ if(fighter==="renji"&&process.env.BVN_RENJI_AIR_DASH==="1"){const {verifyRenjiAirDash}=await import("./verify-renji-air-dash.mjs");await verifyRenjiAirDash({p,cdp,wait,read});}
  if(renjiUGroundTest){const {verifyRenjiGroundUTraining}=await import("./verify-renji-ground-u-training.mjs");await verifyRenjiGroundUTraining({p,cdp,wait,read});}
  if(renjiDirectionTest){const {verifyRenjiDirectionTraining}=await import("./verify-renji-direction-training.mjs");await verifyRenjiDirectionTraining({p,c,cdp,wait,read});}
  if(renjiChainTest){const {verifyRenjiJ23Training}=await import("./verify-renji-j23-training.mjs");await verifyRenjiJ23Training({p,c,cdp,wait,read});}

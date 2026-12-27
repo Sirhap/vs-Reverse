@@ -26,3 +26,5 @@
 - 原文件 F2/#696 共1264帧、36个主标签。有空J(85)/空U(101)，没有“空中必杀”标签；`setBishaAIR` 先 `checkFrame`，不能把地必杀F475/上必杀F603搬上天。空中 `renderAirAction` 没有 `doDefense`，防御F1017是地面项。默认 classic 的 `jumpQuick()` 原本返回 false，不用它伪造二跳。可用 `export-stock-renji-air.py` 的签名原包追到同一 actor；鬼跳则有独立原动作，不能当作“原版没有”，见下游主包原声约束。
 
 - 仅原空中输入内核：#696 无“空中必杀”，I 单按不发招；但 I 不是空 J/U 的禁用键。`FighterKeyCtrl.attackAIR/skillAIR` 各自只读原按键，真实签名来源下 I+J→跳砍、I+U→跳招、I+J+U→先跳砍清另一授权。原错误四项皆空，红绿复验 `stock-renji-air-clock.browser.mjs`。不代表地面必杀按键已通。
+
+- 正常 Mode40 P2 原版空中瞬步（非地冲、非上下鬼跳）：真触控右向/键盘左向，在 F31→32 起动，原速度 ±18.4，体力 100→70，空额归0；F43 恢复可受击及制动，F46 回 F65。右向横移216.2、地面y570；左向在空中 y467.5 撞墙，先原始x0.8，下一步夹至10后落原左平台y493.2。两次原#18（22050Hz/17952），#365空冲特效画88次，蓝影146次；地面Numpad3此条不冒充地冲。独立签名源另测体29可透支一次、相当30不溢出、错误场景/人物包及已耗空额拒绝。复验：`BVN_ROOFTOP_FIGHTER=renji BVN_RENJI_AIR_DASH=1`、`stock-renji-air-dash.browser.mjs`；鬼跳依赖另一个主文件内嵌原声。
