@@ -1,3 +1,4 @@
+import {isOriginalNarutoFourTailJ4} from "./original-naruto-four-tail-j4.mjs";
 import {isOriginalNarutoFourTailFirstJ} from "./original-naruto-four-tail-first-j.mjs";
 import {ownsNarutoFourTail} from "./stock-arcade-naruto-four-tail-clock.mjs";
 import {isOriginalNarutoFourTailMotion} from "./original-naruto-four-tail-motion.mjs";
@@ -18,19 +19,30 @@ export function stepFourTailMovement(a,b,keys,c){
   actionLabel:w.pose==="idle"?"站立":"走",actionState:0,cachedBodyFrame:c.animation?w.frame:a.cachedBodyFrame,fzqi:Math.min(100,a.fzqi+(c.animation?.2:0))};
 }
 
-// Source 砍1 only: neutral J on the ground; an unimplemented F136 cancel must
-// never fall back to first-form combat or repeat this move.
+// The three source windows are distinct. Holding J may only consume the
+// immediately following grant; other special cancels remain explicit boundaries.
+const cuts={
+ 1:{start:130,end:144,move:132,raw:3,damping:.3,grant:136,sound:132},
+ 2:{start:149,end:167,move:152,raw:5,damping:.5,grant:161,release:164,sound:153},
+ 3:{start:169,end:192,move:173,raw:13,damping:1,grant:179,release:185,sound:171},
+ 4:{start:200,end:234,move:200,raw:5,damping:.5,grant:222,release:229,sound:201}
+};
 export function stepFourTailFirstJ(a,keys,c){
- const pack=c.resources?.p1?.narutoFourJ,enter=a.active==="naruto-sw-move",enabled=c.actionEnabled!==false;
+ const pack=c.resources?.p1?.narutoFourJ,j4=c.resources?.p1?.narutoFourJ4,enter=a.active==="naruto-sw-move",enabled=c.actionEnabled!==false;
  if(!ownsNarutoFourTail(a.fourHandoff,a.fourPack)||!isOriginalNarutoFourTailFirstJ(pack)||!a.grounded||a.inAir||
     !(enter?enabled&&a.actionState===0&&keys.attack&&["idle","walk"].includes(a.pose):a.active==="naruto-sw-j"&&a.fourJ===pack))return null;
  const other=["up","down","jump","dash","skill","super","assist","guard","catch"];
- if(enter&&["left","right",...other].some(k=>keys[k])||!enter&&enabled&&a.frame>=136&&(keys.attack||keys.super||keys.skill))return null;
+ if(enter&&["left","right",...other].some(k=>keys[k]))return null;
+ const old=cuts[a.formCut],granted=!enter&&old&&a.frame>=old.grant&&a.frame<(old.release??old.end);
+ if(granted&&enabled&&(keys.super||keys.skill))return null;
+ if(granted&&enabled&&a.formCut===4&&keys.dash)return null;
+ const next=granted&&enabled&&a.formCut<4&&keys.attack&&!other.some(k=>keys[k]);
+ const cut=enter?1:next?a.formCut+1:a.formCut,rule=cuts[cut];if(!rule||cut===4&&!isOriginalNarutoFourTailJ4(j4))return null;
  const fixed=resolveStagePosition(a,{stage:c.stage,camera:{zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect}});
- const x=fixed.x+a.vecX*(c.speedPlus??.5),frame=(enter?130:a.frame)+Number(c.animation),idle=frame===144;
- let vx=enter?0:Math.sign(a.vecX)*Math.max(0,Math.abs(a.vecX)-a.dampingX),damping=enter?0:a.dampingX;
- if(c.animation&&frame===132){vx=3*a.facing;damping=.3;}
- return {...(c.animation?stepStockGuardEnergyAnimation(fixed):fixed),x,active:idle?"naruto-sw-move":"naruto-sw-j",frame:idle?1:frame,actionState:idle?0:10,actionLabel:idle?"站立":"砍1",pose:idle?"idle":"attack",
-  vecX:idle?0:vx,dampingX:idle?0:damping,vecY:0,formWalk:idle?createStockWalk("naruto_sw",{...a,x}):a.formWalk,formChild:0,fourJ:pack,formCue:c.animation&&frame===132?132:null,
+ const x=fixed.x+a.vecX*(c.speedPlus??.5),frame=(enter||next?rule.start:a.frame)+Number(c.animation),idle=frame===rule.end;
+ let vx=enter||next?0:Math.sign(a.vecX)*Math.max(0,Math.abs(a.vecX)-a.dampingX),damping=enter||next?0:a.dampingX;
+ if(c.animation&&frame===rule.move||cut===4&&next){vx=rule.raw*a.facing;damping=rule.damping;}
+ return {...(c.animation?stepStockGuardEnergyAnimation(fixed):fixed),x,active:idle?"naruto-sw-move":"naruto-sw-j",frame:idle?1:frame,actionState:idle?0:rule.release&&frame>=rule.release?40:10,actionLabel:idle?"站立":"砍"+cut,pose:idle?"idle":"attack",
+  vecX:idle?0:vx,dampingX:idle?0:damping,vecY:0,formWalk:idle?createStockWalk("naruto_sw",{...a,x}):a.formWalk,formChild:0,fourJ:pack,fourJ4:j4,fourSpawn:cut===4&&c.animation&&frame===208,formCut:idle?0:cut,formCue:c.animation&&frame===rule.sound?frame:null,
   footstepFrame:null,cachedBodyFrame:c.animation?(idle?1:frame):a.cachedBodyFrame,fzqi:Math.min(100,a.fzqi+(c.animation?.2:0))};
 }

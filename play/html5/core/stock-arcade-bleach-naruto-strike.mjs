@@ -1,3 +1,4 @@
+import {isFourTailHand,sampleFourTailHand} from "./stock-arcade-naruto-four-tail-j4.mjs";
 import {sampleNarutoDownBishaBody,sampleNarutoDownBishaChild} from "./stock-arcade-naruto-down-bisha-clock.mjs";
 import {isNarutoUpperClone,sampleNarutoUpperClone} from "./stock-arcade-naruto-upper-bisha.mjs";
 import {isArcadeNarutoDownShot,isNarutoDownShotActive,sampleNarutoDownShot,claimNarutoDownArrowClash} from "./stock-arcade-naruto-down-u.mjs";
@@ -82,10 +83,11 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
    const vo=r.vo,hit=f({attacker:"naruto",target:entry.id,frame:clone.frame,cloneSymbol:581,hitVO:vo,power:vo.power,hpBefore:target.hp,hpAfter:Math.max(0,target.hp-vo.power),hitRect:r.rect,pushX:vo.hitx*clone.facing,hurtTime:vo.hurtTime,detached:true});
    hits.set(hit,{attacker:clone,target});if(hit.hpAfter===0)terminal.set(hit,{mission,entry,resources,receipts,attacker,victim:target,clone});return hit;
   }
+  const four=resources.p1.narutoFourJ4,isFour=isFourTailHand(four,clone);
   const upper=resources.p1.narutoUpperBisha,isUpper=isNarutoUpperClone(upper,clone),pack=isUpper?upper:resources.p1.narutoUpJ;
   const pushed=isUpper&&target.upperFloorImpact&&target.grounded&&!target.inAir&&target.isTouchBottom&&target.y>=stage.playerBottom&&target.y<=stage.playerBottom+1;
-  if(!valid(target)||!isArcadeNarutoPlayer(attacker,mission)||!(isUpper||isArcadeNarutoClone(pack,clone))||target.alive!==true||!target.canBeHit||target.hitGap!==0||!floor(target)&&!pushed||target.isTouchSide)return null;
-  const r=(isUpper?sampleNarutoUpperClone:sampleNarutoClone)(pack,clone,body(target));if(!r)return null;
+  if(!valid(target)||!isArcadeNarutoPlayer(attacker,mission)||!(isFour||isUpper||isArcadeNarutoClone(pack,clone))||target.alive!==true||!target.canBeHit||target.hitGap!==0||!floor(target)&&!pushed||target.isTouchSide)return null;
+  const r=isFour?sampleFourTailHand(four,clone,body(target)):(isUpper?sampleNarutoUpperClone:sampleNarutoClone)(pack,clone,body(target));if(!r)return null;
   const vo=r.hitVO,hit=f({attacker:"naruto",target:entry.id,frame:clone.frame,cloneSymbol:clone.symbol,hitVO:vo,power:vo.power,hpBefore:target.hp,hpAfter:Math.max(0,target.hp-vo.power),hitRect:r.contact,pushX:vo.hitx*clone.facing,hurtTime:vo.hurtTime,detached:true});
   hits.set(hit,{attacker:clone,target});if(hit.hpAfter===0)terminal.set(hit,{mission,entry,resources,receipts,attacker,victim:target,clone});return hit;
  }
