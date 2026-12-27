@@ -105,3 +105,19 @@
 - 仅增加原验签剑场舞台；原 GameLogic 主地 y554 的空J正6要经过原 stage clamp→移动→阻尼，短暂实际 y556.75 而下一世界回钳，不能把正纵冲永久丢弃。原 FighterMcCtrler.beHit：BaseGameSprite实体攻击、对方touchSide及中心距<100才付原副速度 -2*1.4*facing、阻尼.3*.5*6=.9；原斜弹 Bullet 非实体，不付施术者墙反冲。仅准入实际稳定站姿的原剑场墙标，其他瞬态墙标/守势仍拒。
 - 无参冷首页原选剑场→六载入、原 wind BGM；真实靠近、K+触屏J真30至970，观察原普通被打实际 y556.75，活体回站恢复。真实 K+D 跨越、反向走位、K+触屏U真80至920，原(-5,+5)及原F1051落地，非改坐标。P2再真实K跨回另一侧，双方走至右墙x2037，P1 K+触屏J→真30，原副速度 -2.8/.9，施术者实际每world逆移1.4；回站恢复。再真走位K+触屏U→真80、原(5,5)、稳定墙接触无施术者反冲，F1051为(2039.5,554)，原倒地起回站HP1000。
 - 实原图284次、反向原斜弹、音73,27；84,87,1,6,16,22；73,27；84,87,1,6,16,22。复验 BVN_DEFAULT_ENTRY=1 BVN_ICHIGO_SWORD_AIR=1 node play/html5/tests/stock-training-fight.browser.mjs；12项空J/U/W+U单测；不扩大墙守势及其他地图门。
+
+## 原F76提前落地接普通J，而非等F79回站
+
+- 原 FighterMcCtrler.touchFloor 若落地调用 doAction("落地",false,{call:setAttack,delay:1})，FighterMC以delay--<=0兑现；原#642 F74–78落地，实际F76仅普通攻击grant，非方向技、投、技能、跳、防御或瞬步。此前训练内核要求jumpState=null才可普通J，真实控制器单测F76按J为null；改为只在已签一护空战/同原鸣人且实际站地的原 landing grant 消费F127，保留原F75前拒绝及F79通常站姿分支。
+- 冷首页真实现世Mode40，从K、原空J、原空U、原空瞬步L、真实西屋顶S+K下穿五条真运动路径分别按键/可信触屏，实际前一world原F76、直接原F127且没有中间F1；第一条原F131真40/HP960，五条各原普通J发声，原空J/U/dash/触地真实画754次，实际对应原PCM。W+J在F75–78真实未准入普通J（不是无等待的合成调用）；其他未授技能和锁/错误Mode同单测拒。复验 BVN_DEFAULT_ENTRY=1 BVN_ICHIGO_LANDING_J=1 node play/html5/tests/stock-training-fight.browser.mjs；原未支持空战组合仍保留未接边界，不虚标整票。
+
+## 原F69自由落下的动作授权与已消耗预算反例
+
+- 原 FighterMcCtrler.fall() 清当前动作并setAirAllAct/setJump；并不补充 _action.airHitTimes/jumpTimes。doAirAttack／doAirSkill 本体消耗空打并清跳预算，doDashAir清跳预算不消耗本次空打；原S+K先清状态/跳预算并从台底下一world进入fall。依现有真实原动作实现补独立浏览验收，不改动作逻辑。
+- 无参冷首页实际现世训练：原K→L→F69，jumpTimes0，此处真实再次K+L不准入；随后可信触屏J真实F87、airHitTimes0、恢复。真实原西屋顶双跳/S+K F69及实际下穿一world后，可信触屏U F103、airHitTimes0/实际#107、恢复。真实另两段K高空J完成F98进入F69仍spent，实际同时保持J/U/K/L 165ms，持续在空中但无第二F87/F103/二跳/瞬步。实际原画446次、音7/18/air73/17、7/7/17/84/87/17、7/7/air73/17；非注入位置/预算。
+- 复验 BVN_DEFAULT_ENTRY=1 BVN_ICHIGO_FALL_AIR=1 node play/html5/tests/stock-training-fight.browser.mjs。原自然台缘落下、单世界同按动作优先、其他场景仍可独立继续核实。
+
+## 原单world同按优先权及无空中必杀实际反例
+
+- 原 FighterMcCtrler.renderAirAction 先attackAIR再skillAIR，再jump/quickJump，末尾dash；doAction清后续动作grant。原FighterKeyCtrl.dash仅排除↓，不是优先于U。真实回归：同一可信双触屏U+L在原K升空时错误先F34/action15、耐力100→70；修复仅已签P1空U的瞬步调度优先，不改其他席位/未签动作。
+- 无参真实Mode40，可信同一touchStart U+L→F103，J+L→F87，J+U→F87，U+K→F103；每次耐力100、无多余瞬步/二跳/空U派生。实际键盘I原空中没有独立原标签，保持原自然跳/落地、无虚构动作。原画346次，原音7/84/87/17、7/air73/17两次、7/84/87/17、末次无空I原7/17，无#18误播放。复验 BVN_DEFAULT_ENTRY=1 BVN_ICHIGO_AIR_PRIORITY=1 node play/html5/tests/stock-training-fight.browser.mjs。

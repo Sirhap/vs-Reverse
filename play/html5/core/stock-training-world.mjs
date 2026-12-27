@@ -310,7 +310,10 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
       // The close-pass lane admits ordinary approach and J, not partner specials.
       const partnerInput=dashWall&&!airDashOnly?(allowGroundDashCross?{left:input.left,right:input.right,attack:input.attack}:{}):input;
       if(ichigoDash&&actor.slot==="p1"){
-        const d=actor.active==="dash"||prior.kon?.buff?.finished!==false?stepStockGroundDash(actor,opponent,partnerInput,context,{seat:1,airOnly:true}):null;
+        // renderAirAction polls attackAIR/skillAIR before dash; doAction
+        // clears the later dash grant. A held U+L must not pay dash stamina.
+        const skillFirst=actor.active!=="dash"&&context.ichigoAirU===true&&partnerInput.skill&&!partnerInput.attack&&!partnerInput.super;
+        const d=!skillFirst&&(actor.active==="dash"||prior.kon?.buff?.finished!==false)?stepStockGroundDash(actor,opponent,partnerInput,context,{seat:1,airOnly:true}):null;
         if(d){ichigoDash=d.dash;return {...d.actor,ichigoDashRecovery:true};}
         const next=dashBase.stepActor(actor,opponent,partnerInput,context);
         if(!context.animation||!actor.ichigoDashRecovery||actor.downJEnergyRecovery)return next;

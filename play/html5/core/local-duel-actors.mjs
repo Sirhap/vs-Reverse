@@ -175,10 +175,18 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
         { ...next, active: "attack", cachedBodyFrame: animation ? next.frame : now.cachedBodyFrame };
     }
 
-    // Only the grounded branch can begin a normal attack/guard. Existing
-    // natural K animation, including landing, retains ownership until idle.
-    const free = !actor.move.jumpState && grounded;
+    // touchFloor("落地") schedules setAttack after delay1; at #642 F76
+    // only the basic attack is granted, not catch, skill, defense or walk.
     const ichigoTraining=context.mode===40&&actor.slot==="p1"&&actor.id==="ichigo"&&opponent.id==="naruto";
+    const landing=actor.move?.jumpState;
+    if(ichigoTraining&&context.ichigoAirJ===true&&context.actionEnabled!==false&&actor.alive&&grounded&&
+      actor.active==="move"&&landing?.phase==="landing"&&landing.landingAttackGranted===true&&actor.frame>=76&&actor.frame<79&&
+      accepted.includes("ground-j1")&&sample.attack&&!sample.up&&!sample.down&&!sample.jump){
+      const entered=ichigoJ.enterStockJAction({...now,pose:"idle",actionState:0});
+      const next=stockAttack({actor:entered,sample:{},animation},narutoJ);
+      return {...next,active:"attack",cachedBodyFrame:animation?next.frame:now.cachedBodyFrame,attackEvent:127,airJSpent:false};
+    }
+    const free = !actor.move.jumpState && grounded;
     let ichigoCatchUnknown=false;
     if(ichigoTraining){
       if(!sample.attack&&now.trainingCatch!==undefined)now={...now,trainingCatch:undefined};

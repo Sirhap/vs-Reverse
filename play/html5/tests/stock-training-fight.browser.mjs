@@ -21,6 +21,9 @@ const swordUProof=process.env.BVN_ICHIGO_SWORD_U==="1"?await import("./helpers/v
 const villageUProof=process.env.BVN_ICHIGO_VILLAGE_U==="1"?await import("./helpers/verify-training-ichigo-village-u.mjs"):null;
 const konohaUProof=process.env.BVN_ICHIGO_KONOHA_U==="1"?await import("./helpers/verify-training-ichigo-konoha-u.mjs"):null;
 const forestUProof=process.env.BVN_ICHIGO_FOREST_U==="1"?await import("./helpers/verify-training-ichigo-forest-u.mjs"):null;
+const airPriorityProof=process.env.BVN_ICHIGO_AIR_PRIORITY==="1"?await import("./helpers/verify-training-ichigo-air-priority.mjs"):null;
+const fallAirProof=process.env.BVN_ICHIGO_FALL_AIR==="1"?await import("./helpers/verify-training-ichigo-fall-air.mjs"):null;
+const landingJProof=process.env.BVN_ICHIGO_LANDING_J==="1"?await import("./helpers/verify-training-ichigo-landing-j.mjs"):null;
 const swordAirProof=process.env.BVN_ICHIGO_SWORD_AIR==="1"?await import("./helpers/verify-training-ichigo-sword-air.mjs"):null;
 const villageAirProof=process.env.BVN_ICHIGO_VILLAGE_AIR==="1"?await import("./helpers/verify-training-ichigo-village-air.mjs"):null;
 const konohaAirProof=process.env.BVN_ICHIGO_KONOHA_AIR==="1"?await import("./helpers/verify-training-ichigo-konoha-air.mjs"):null;
@@ -109,6 +112,9 @@ try{
   if(uProof)await p.addInitScript(uProof.observeIchigoU);
   if(j1UProof)await p.addInitScript(j1UProof.observeIchigoU);
   if(uBoundaryProof)await p.addInitScript(uBoundaryProof.observeIchigoU);
+  if(airPriorityProof)await p.addInitScript(airPriorityProof.observeIchigoAirPriority);
+  if(fallAirProof)await p.addInitScript(fallAirProof.observeIchigoFallAir);
+  if(landingJProof)await p.addInitScript(landingJProof.observeIchigoLandingJ);
   if(swordAirProof){await p.addInitScript(swordAirProof.observeIchigoForestAir);await p.addInitScript(swordAirProof.observeJianchang);}
   if(villageAirProof)await p.addInitScript(villageAirProof.observeIchigoForestAir);
   if(konohaAirProof)await p.addInitScript(konohaAirProof.observeIchigoForestAir);
@@ -367,6 +373,12 @@ try{
   if(lifecycleTest){
     const {verifyFightLifecycle}=await import("./helpers/verify-training-lifecycle.mjs");
     await verifyFightLifecycle(p,cdp,waitFight,born);assert.deepEqual(errors,[]);
+  }else if(airPriorityProof){
+    await airPriorityProof.verifyIchigoAirPriority({p,cdp,waitFight});assert.deepEqual(errors,[]);
+  }else if(fallAirProof){
+    await fallAirProof.verifyIchigoFallAir({p,cdp,waitFight});assert.deepEqual(errors,[]);
+  }else if(landingJProof){
+    await landingJProof.verifyIchigoLandingJ({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(swordAirProof){
     await swordAirProof.verifyIchigoSwordAir({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(swordUProof){
