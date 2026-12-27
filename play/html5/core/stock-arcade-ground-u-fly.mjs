@@ -107,9 +107,9 @@ export function startArcadeNarutoBishaFly(v,h,{fatal=false,locked=false}={}){
    !(locked?fatal&&!v.alive&&v.hp===0:v.alive&&(fatal?v.hp>0&&v.hp<=100:v.hp>100))||v.inAir||v.isTouchSide||![10,-10].includes(h.pushX))return null;
  return beginHorizontalFly(v,h,p,fatal,"bisha-fly");
 }
-export function startArcadeNarutoUpperBishaFly(v,h,{fatal=false}={}){
+export function startArcadeNarutoUpperBishaFly(v,h,{fatal=false,locked=false}={}){
  const vo=h?.hitVO;if(!defs[v.id]||vo?.id!=="sbs2"||vo.power!==30||vo.hitType!==1||vo.hurtType!==1||vo.hity!==0||vo.checkDirect!==false||
- !v.alive||!(fatal?v.hp>0&&v.hp<=30:v.hp>30)||v.inAir||v.isTouchSide||![10,-10].includes(h.pushX))return null;
+ !(locked?fatal&&v.hp===0&&!v.alive:v.alive&&(fatal?v.hp>0&&v.hp<=30:v.hp>30))||v.inAir||v.isTouchSide||![10,-10].includes(h.pushX))return null;
  return beginHorizontalFly(v,h,defs[v.id],fatal,"upper-bisha-fly");
 }
 function beginHorizontalFly(v,h,p,fatal,active){
