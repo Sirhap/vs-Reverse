@@ -55,7 +55,7 @@ try{
  console.log(JSON.stringify({hits:hits.map(h=>[h.id,h.sourceFrame,h.hpBefore,h.hpAfter,h.hitType]),frames:[...new Set(rows.map(r=>r.p2.frame))],samples:await p.evaluate(()=>window.chadObserved.sounds),fx:rows.flatMap(r=>r.chadType5?.effects??[]).map(x=>x.source).slice(0,20)}));
  assert.deepEqual(hits.map(h=>[h.id,h.hpBefore,h.hpAfter]),[["kj2",1000,920]]);
  assert(rows.some(r=>r.chadType5?.effects.some(x=>x.source===679)));
- const proof=await p.evaluate(()=>window.chadObserved);console.log("observed",JSON.stringify(proof));assert(proof.formats.some(x=>x.join()==="9792,11025,2")&&proof.formats.some(x=>x.join()==="9216,11025,1")&&proof.formats.some(x=>x.join()==="8064,44100,1")&&proof.actor>40&&proof.ink>5&&proof.stamps>0);
+ const proof=await p.evaluate(()=>window.chadObserved);console.log("observed",JSON.stringify(proof));assert(proof.formats.some(x=>x.join()==="9792,11025,2")&&proof.formats.some(x=>x.join()==="9216,11025,1")&&proof.formats.some(x=>x.join()==="8064,44100,1")&&proof.actor>40&&proof.ink>5&&proof.stamps>0&&proof.sounds.includes(3990));
  assert(rows.some(r=>r.p1.frame>=777&&r.p1.frame<=784&&r.p1.y<540)&&rows.some(r=>r.p2.frame===67)&&rows.some(r=>r.p2.frame===72));
  const finalQi=rows.find(r=>r.contacts?.some(h=>h.id==="kj2")).p2.qi;assert(finalQi>=initial.p2.qi&&finalQi<=300);
  await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.pose==="walk"&&w.f.p2.x-w.f.p1.x>280,"reverse remote");await p.keyboard.up("ArrowRight");await wait(idle,"reverse idle");

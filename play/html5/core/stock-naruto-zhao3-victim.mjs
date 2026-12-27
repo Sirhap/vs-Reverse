@@ -15,7 +15,7 @@ export function appendStockHurtDamage(a,hit){
 }
 export function beginNarutoZhao3Victim(a,c){
   const heavyY=c.hitVO?.hurtType===1&&c.hurtVelocity?.y>5?c.hurtVelocity.y:0;
-  const broken=c.kind==="break",mid=c.id==="zh3"||broken,v=broken?{x:c.vectorX,y:0}:c.hurtVelocity;
+  const broken=c.kind==="break",mid=c.id==="zh3"&&c.hitVO?.hurtType!==1||broken,v=broken?{x:c.vectorX,y:0}:c.hurtVelocity;
   return {...a,active:mid?"zhao3-hurt":"zhao3-fly",pose:"hurt",frame:F.beaten,childFrame:null,
     zhao3Victim:action(broken?"guard-break":mid?"hurt":"beaten",{age:0,yMin:a.y,flyLeft:heavyY?0:15,...(heavyY?{heavyY}:{})}),
     zhao3Events:mid||c.kind==="ko"?empty:[Object.freeze({type:"victim-voice",voiceType:1,soundId:2})],
