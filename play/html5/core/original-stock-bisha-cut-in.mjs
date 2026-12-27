@@ -1,5 +1,6 @@
 import {isOriginalNarutoWankai} from "./original-naruto-wankai.mjs";
 import {isOriginalNarutoUpBisha} from "./original-naruto-up-bisha.mjs";
+import {isOriginalStockIchigoBankaiTransform} from "./original-stock-ichigo-bankai-transform.mjs";
 // BlackBackView and bisha_face_mc (#926) are stage children, not cached EffectVOs.
 // The authored SWF is not loaded or executed. All transforms refer to the signed trace.
 import {isOriginalSasukeGroundBisha} from "./original-stock-sasuke-ground-bisha.mjs";
@@ -10,7 +11,8 @@ import {isOriginalNarutoGroundBisha} from "./original-naruto-ground-bisha.mjs";
 import {isOriginalRenjiBishaFace} from "./original-stock-renji-bisha-faces.mjs";
 import {isOriginalIchigoGroundBisha} from "./original-stock-ichigo-ground-bisha.mjs";
 import {isOriginalIchigoSuperBisha} from "./original-stock-ichigo-super-bisha.mjs";
-const validFace=media=>isOriginalRenjiBishaFace(media)||isOriginalNarutoWankai(media)||isOriginalSasukeGroundBisha(media)||isOriginalNarutoUpBisha(media)||isOriginalNarutoGroundBisha(media)||isOriginalStockRukiaGroundBisha(media)||isOriginalStockRukiaSuperBisha(media)||isOriginalIchigoGroundBisha(media)||isOriginalIchigoSuperBisha(media);
+
+const validFace=media=>isOriginalRenjiBishaFace(media)||isOriginalNarutoWankai(media)||isOriginalSasukeGroundBisha(media)||isOriginalNarutoUpBisha(media)||isOriginalNarutoGroundBisha(media)||isOriginalStockRukiaGroundBisha(media)||isOriginalStockRukiaSuperBisha(media)||isOriginalIchigoGroundBisha(media)||isOriginalIchigoSuperBisha(media)||isOriginalStockIchigoBankaiTransform(media);
 const dir=new URL("../assets/stock-bisha-cut-in/",import.meta.url);
 const manifestPin="88175024c36a35c8346f2743e07202a090cade2b4a092253e5f0029c8bef1ace";
 const assets=new WeakMap(),states=new WeakSet(),freeze=Object.freeze;
