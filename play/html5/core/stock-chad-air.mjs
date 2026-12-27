@@ -1,5 +1,6 @@
 // Ordinary Chad F2 #541: 跳砍 F80, 跳招 F108, real floor-triggered 跳招2 F121.
 // The animation timeline doesn't own stage displacement. F119 stops root only.
+import {applyLocalStockHurt} from "./local-duel-actors.mjs";
 import {isOriginalChadAir} from "./original-stock-chad.mjs";
 import {createStockWalk} from "./stock-walk.mjs";
 import {createJumpPreviewState,resumeJumpAfterDash} from "./jump-preview-state.mjs";
@@ -56,10 +57,37 @@ export function readChadAirHitVO(pack,s){
 export const isChadAirFloorReceipt=s=>states.has(s)&&s.phase==="floor"&&s.event==="floor-impact";
 export function resumeChadAir(a,s,tick){
  if(!states.has(s)||s.phase!=="fall")throw TypeError("Expected signed original Chad fall");
+ return projectFall(a,s,tick,0,0,"chad-air-return");
+}
+function projectFall(a,s,tick,jumpTimes,airHitTimes,event){
  const prior=createJumpPreviewState(createStockWalk("chad",s));
  const body=createStockJump("chad",{x:s.x,y:s.y,facing:s.facing,inAir:true,controllerOnFloor:false,platformContact:s.platformContact});
  let move=resumeJumpAfterDash(prior,body,tick);
  const v={gravity:s.gravity,vecY:s.vecY,dampingY:s.dampingY,inAir:s.inAir};
- move={...move,actor:{...move.actor,...v},jumpState:{...move.jumpState,...v,jumpTimes:0,airHitTimes:0},evidence:{...move.evidence,jumpTimes:0,event:"chad-air-return"}};
- return {...a,...s,...move.actor,move,active:"move",actionState:0,actionLabel:"落",grounded:!s.inAir,chadAir:null,chadAirSpent:true,cachedBodyFrame:null};
+ move={...move,actor:{...move.actor,...v},jumpState:{...move.jumpState,...v,jumpTimes,airHitTimes},evidence:{...move.evidence,jumpTimes,event}};
+ return {...a,...s,...move.actor,move,active:"move",actionState:0,actionLabel:"落",grounded:!s.inAir,chadAir:null,chadAirSpent:airHitTimes===0,cachedBodyFrame:null};
+}
+
+export function isChadAirCounterTarget(pack,a){
+ if(!isOriginalChadAir(pack)||a?.id!=="chad"||a.slot!=="p2"||!a.alive||a.hp<=40||!a.inAir||a.grounded||a.cachedBodyFrame!==a.frame||a.canBeHit===false||a.isAllowBeHit===false||(a.hitGap??0)>0)return false;
+ return a.active==="move"&&a.pose==="jump"&&[57,62,67].includes(a.frame)&&a.move?.jumpState?.fighter==="chad"||
+   a.active==="chad-air"&&states.get(a.chadAir)===pack&&a.chadAir.bodyWarm;
+}
+export function beginChadAirCounter(pack,a,h){
+ if(!isChadAirCounterTarget(pack,a)||h.attacker!=="p1"||![131,132].includes(h.sourceFrame)||h.hitVO.hurtType!==0||h.hitVO.id!=="k1")throw TypeError("Expected source P1 J against airborne Chad");
+ const k=a.chadAir??a.move.jumpState;
+ return {...applyLocalStockHurt(a,h),active:"candidate-hurt",frame:859,chadAir:null,chadCounter:{jumpTimes:k.jumpTimes,airHitTimes:k.airHitTimes??Number(!a.chadAirSpent)},
+  candidateJ:null,canBeHit:false,isAllowBeHit:false,isFighter:true,isAlive:true,gravity:k.gravity??4,isApplyG:true,platformContact:k.platformContact,
+  dampingX:.1,dampingY:.5,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0};
+}
+export function stepChadAirCounter(a,{stage,camera,animation,tick}){
+ const n=stepStockJumpPhysics(a,{stage,camera}),age=a.hurtAge+Number(animation),gap=Math.max(0,4-age);
+ if(age<=a.hurtHold){
+  const f=859+Math.min(7,age);return {...n,hurtAge:age,grounded:!n.inAir,frame:f,cachedBodyFrame:animation?f:a.cachedBodyFrame,hitGap:gap,canBeHit:!gap,isAllowBeHit:!gap};
+ }
+ const {jumpTimes,airHitTimes}=a.chadCounter;
+ const out={...n,chadCounter:null,chadCounterResume:true,justDefenseFrames:6,canBeHit:false,isAllowBeHit:false,hitGap:0};
+ if(n.inAir)return projectFall(out,out,tick,jumpTimes,airHitTimes,"chad-hurt-resume");
+ const standing=createStockWalk(a.id,n);
+ return {...out,...standing,active:"move",grounded:true,actionState:0,actionLabel:"站立",move:createJumpPreviewState(standing),idleFrame:2,childFrame:0,chadAirSpent:false,cachedBodyFrame:null};
 }

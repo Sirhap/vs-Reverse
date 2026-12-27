@@ -8,7 +8,9 @@ import {readChadGroundUHitVO} from "./stock-chad-ground-u.mjs";
 import {readChadDownUHitVO} from "./stock-chad-down-u.mjs";
 import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
 import {readStockGuardBody} from "./stock-guard.mjs";
+import {readChadAirHitVO} from "./stock-chad-air.mjs";
 const specs=Object.freeze({
+ "chad-air":["chadAir",readChadAirHitVO],
  "chad-down-j":["chadDownJ",readChadDownJHitVO],"chad-up-j":["chadUpJ",readChadUpJHitVO],
  "chad-ground-u":["chadGroundU",readChadGroundUHitVO],"chad-up-u":["chadUpU",readChadUpUHitVO],"chad-down-u":["chadDownU",readChadDownUHitVO]
 });

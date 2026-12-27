@@ -33,7 +33,7 @@ export function createChadDownJMedia(entry,{getSfxGain,slash,narutoFx}={}){
    fx.advance(animation);gold=Math.max(0,gold-stockShineLoss(quality,animation));for(const h of receipt.contacts)if(h.attacker==="p2"&&["kj2","zh1","zh3","tz"].includes(h.id)&&h.hitType===5&&h.kind==="hit"){fx.mark({source:679,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});fx.flash(.2);fx.startShake(6,400);sound.play(6);fx.cue(6);}
    else if(air&&h.attacker==="p2"&&h.id==="tz1"&&h.kind==="hit"&&h.hitType===4){fx.mark({source:690,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});sound.play(3);fx.cue(3);}
    else if((h.target==="p1"||h.target==="p2"&&h.effectType===2)&&(h.kind==="block"||h.kind==="break")){
-    const type=h.effectType??h.hitType,heavy=type!==2;fx.mark({source:type===2?571:type===3?554:663,guardType:type,...h.hitCenter,age:0,add:true,facing:h.facing});
+    const type=h.effectType??h.hitType,heavy=type!==2&&type!==4;fx.mark({source:type===2?571:type===3?554:type===4?678:663,guardType:type,...h.hitCenter,age:0,add:true,facing:h.facing});
     const cue=heavy?26:14;sound.play(cue);fx.cue(cue);if(heavy){fx.flash(h.hitType===3?.1:.15);fx.startShake(6,400);}
     if(h.kind==="break"){fx.mark({source:679,...h.hitCenter,age:0,add:true,facing:battle[h.target].facing});fx.startShakeX(6,400);sound.play(6);fx.cue(6);}
    }

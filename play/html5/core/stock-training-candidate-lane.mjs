@@ -1,4 +1,4 @@
-import {enterChadAir,stepChadAir,readChadAirHitVO,resumeChadAir} from "./stock-chad-air.mjs";
+import {enterChadAir,stepChadAir,readChadAirHitVO,resumeChadAir,isChadAirCounterTarget,beginChadAirCounter,stepChadAirCounter} from "./stock-chad-air.mjs";
 import {startStockEnergyBurst,stepStockEnergyBurst,ownsStockEnergyBurst,readStockEnergyBurstHit} from "./stock-energy-burst.mjs";
 import {prepareRenjiGuardRoofDrop,stepRenjiGuard,isRenjiGuardLive,resolveRenjiGuard,isRenjiBlockContact} from "./stock-renji-guard.mjs";
 import {enterRenjiSuperBisha,stepRenjiSuperBisha,readRenjiSuperBishaHit} from "./stock-renji-super-bisha.mjs";
@@ -419,6 +419,8 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   }
   const camera={zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect};
   if(id==="chad"&&entry.chadAir&&c.mode===40){
+   if(a.chadCounter)return stepChadAirCounter(a,{...c,camera});
+   if(a.chadCounterResume&&c.animation)a={...a,chadCounterResume:false,canBeHit:true,isAllowBeHit:true};
    const opts={...c,camera,enabled:c.actionEnabled!==false,x:a.x,y:a.y},src=a.active==="chad-air"?stepChadAir(entry.chadAir,a.chadAir,input,opts):enterChadAir(entry.chadAir,{...a,actorSymbol:symbol},input,opts);
    if(src){
     if(src.phase==="fall")return resumeChadAir(a,src,c.tick);
@@ -785,7 +787,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
  function body(a){
   if(a.cachedBodyFrame!==a.frame)return null;
   // F2/#642 F54–78 use the identical #16/#15 BDMN as F1 (source probe).
-  if(id==="sasuke"&&entry.airJ&&ichigoJumpBody(a))return flat(stockSecondJWorldRect(readStockFirstJFrame("ichigo",1).body,a));
+  if((id==="sasuke"&&entry.airJ||id==="chad"&&entry.chadAir)&&ichigoJumpBody(a))return flat(stockSecondJWorldRect(readStockFirstJFrame("ichigo",1).body,a));
   // Original #642 F777 and F778 have identical #16 BDMN; only a stopped, warmed catch keeps F777 collidable.
   if(a.id==="ichigo"&&a.active==="hurt"&&a.sasukeThrowHeld&&a.frame===777)
    return flat(stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(778),a));
@@ -959,7 +961,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   }
   if(id==="chad"&&entry.chadAir&&world.mode===40&&a.id===id&&a.active==="chad-air"&&a.cachedBodyFrame===a.frame&&
      b.id==="ichigo"&&b.hp>=0&&b.cachedBodyFrame===b.frame&&(b.hitGap??0)===0&&b.canBeHit!==false&&b.isAllowBeHit!==false&&
-     (b.active==="move"||b.active==="hurt"||b.active==="attack"&&b.actionLabel==="砍1")){
+     (b.active==="move"||b.active==="hurt"||b.active==="attack"&&b.actionLabel==="砍1"||b.active==="guard"&&isTrainingIchigoGuardEntry(entry))){
    const hitVO=readChadAirHitVO(entry.chadAir,a.chadAir),marker=entry.chadAir.attackArea(a.frame,a.x,a.y,a.facing),target=body(b);
    const rect=marker&&target&&stockSecondJIntersection({left:marker.x,top:marker.y,right:marker.x+marker.width,bottom:marker.y+marker.height},{left:target.x,top:target.y,right:target.x+target.width,bottom:target.y+target.height});
    return rect&&hitVO?{hitVO,rect}:null;
@@ -1035,6 +1037,10 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const marker=readStockFirstJFrame("ichigo",a.frame)?.attack,target=body(b);
    const rect=marker&&target&&stockSecondJIntersection(stockSecondJWorldRect(marker,a),{left:target.x,top:target.y,right:target.x+target.width,bottom:target.y+target.height});
    return rect?{hitVO:readStockFirstJHitVO("ichigo"),rect,steel:b.sasukeSuper?.superSteel===true||["sasuke-down-j","sasuke-bisha"].includes(b.active)&&b.steelBody===true&&!b.energyOverLoad}:null;
+  }
+  if(id==="chad"&&world.mode===40&&a.id==="ichigo"&&a.active==="attack"&&a.actionLabel==="砍1"&&a.cachedBodyFrame===a.frame&&isChadAirCounterTarget(entry.chadAir,b)){
+   const marker=readStockFirstJFrame("ichigo",a.frame)?.attack,target=body(b),r=marker&&target&&stockSecondJIntersection(stockSecondJWorldRect(marker,a),{left:target.x,top:target.y,right:target.x+target.width,bottom:target.y+target.height});
+   return r?{hitVO:readStockFirstJHitVO("ichigo"),rect:r,chadCounter:true}:null;
   }
   if(id==="renji"&&world.mode===40&&a.id==="ichigo"&&a.active==="attack"&&a.actionLabel==="砍1"&&a.cachedBodyFrame===a.frame&&isRenjiAirCounterTarget(entry.renjiAir,b)){
    const marker=readStockFirstJFrame("ichigo",a.frame)?.attack,target=body(b);
@@ -1112,6 +1118,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    if(id==="renji"&&["bs2","sbs","cbs2"].includes(hitVO.id))return {...beginNarutoZhao3Victim({...victim,renjiThrowHold:null,xzAirHurt:false},hit),qi:Math.min(300,victim.qi+hitVO.power*.08)};
    if(h.renjiThrow&&hitVO.id==="sh22")return {...beginNarutoZhao3Victim({...victim,renjiThrowHold:null,renjiCatchStopped:false,xzAirHurt:false},hit),qi:Math.min(300,victim.qi+hitVO.power*.08)};
    if(h.renjiThrow)return {...beginStockAssistOrdinaryVictim(victim,hit,{active:"hurt",hold:33,holdKey:"renjiThrowHold"}),renjiCatchStopped:hitVO.hitType===11,qi:Math.min(300,victim.qi+hitVO.power*.08)};
+   if(h.chadCounter)return {...beginChadAirCounter(entry.chadAir,victim,hit),qi:Math.min(300,victim.qi+hitVO.power*.08)};
    if(h.renjiCounter)return {...beginRenjiAirCounter(entry.renjiAir,victim,hit),qi:Math.min(300,victim.qi+hitVO.power*.08)};
    if(entry.throw1&&world.mode===40&&owner.slot==="p2"&&["sh1","sh2"].includes(hitVO.id))
     return {...applyLocalStockHurt(victim,hit),sasukeThrowHeld:true,xzAirHurt:false,isAllowBeHit:false,canBeHit:false};
