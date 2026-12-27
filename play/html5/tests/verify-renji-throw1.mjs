@@ -1,7 +1,17 @@
 import assert from "node:assert/strict";
 export async function verifyRenjiThrow1({p,read,wait}){
  const idle=w=>w.f.p1.pose==="idle"&&w.f.p2.pose==="idle"&&w.f.p1.hp===1000;
- await wait(idle,"recover");const f=(await read()).f,toward=f.p2.x>f.p1.x?"ArrowLeft":"ArrowRight",away=toward==="ArrowLeft"?"ArrowRight":"ArrowLeft";
+ await wait(idle,"recover");const previous=(await read()).f.p1;
+ // A preceding upward launch can legitimately leave P1 atop a city roof.
+ // Walk P1 off that real ledge before asking for a same-floor catch.
+ if(previous.y<569){const prior=(await read()).f,side=prior.p2.x>previous.x?"ArrowLeft":"ArrowRight";
+  await p.keyboard.down(side);await wait(w=>w.f.p2.pose==="walk"&&Math.abs(w.f.p2.x-w.f.p1.x)<26&&Math.abs(w.f.p1.y-w.f.p2.y)>50,"same x on different floors");
+  const floorStart=(await read()).f.tick;await p.keyboard.down("Numpad1");await p.clock.runFor(110);await p.keyboard.up("Numpad1");await p.keyboard.up(side);await wait(idle,"ordinary remote J");
+  const cross=await p.evaluate(t=>bvnStockTrainingFightEvidence.rows.filter(r=>r.tick>=t).some(r=>r.p2.active==="renji-throw"||r.contacts.some(c=>c.id==="sh2")),floorStart);
+  assert.equal(cross,false,"the same X on two floors does not grant a catch");console.log(JSON.stringify({wrongFloor:previous.y,ground:prior.p2.y,caught:cross}));
+  const k=previous.x<500?"KeyD":"KeyA";await p.keyboard.down(k);
+  await wait(w=>w.f.p1.y===570&&Math.abs(w.f.p1.x-500)<120,"P1 descends from original roof");await p.keyboard.up(k);await wait(idle,"P1 floor");}
+ const f=(await read()).f,toward=f.p2.x>f.p1.x?"ArrowLeft":"ArrowRight",away=toward==="ArrowLeft"?"ArrowRight":"ArrowLeft";
  const from=()=>p.evaluate(()=>bvnStockTrainingFightEvidence.rows.at(-1).tick),rowsSince=start=>p.evaluate(start=>bvnStockTrainingFightEvidence.rows.filter(r=>r.tick>=start),start);
  const ix=await p.evaluate(()=>{const m=rooftopObserved;m.catchInk=m.heavyInk=0;const draw=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(i,...a){if(this.canvas.id==="duel"&&i.width===134&&i.height===630)m.catchInk++;if(this.canvas.id==="duel"&&i.width===197&&i.height===1773&&this.globalCompositeOperation==="lighter")m.heavyInk++;return draw.call(this,i,...a);};return m.formats.length;});
  await p.keyboard.down(away);await wait(w=>Math.abs(w.f.p2.x-w.f.p1.x)>160,"away");await p.keyboard.up(away);await wait(idle,"remote");
