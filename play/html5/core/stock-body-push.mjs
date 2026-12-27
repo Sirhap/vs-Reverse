@@ -79,9 +79,14 @@ export function resolveStockTeamDualCandidateBodyPush(a,b,options,p1,p2){
   return push(a,b,options,a,b);
 }
 export function resolveStockBleachFirstBodyPush(a,b,options,entry){
+  if(a?.fighterId==="naruto"&&a.actorSymbol===1302&&a.heavy===4&&a.formHandoff?.phase==="idle"&&ownsNarutoWankai(a.formHandoff,a.wankaiPack)){
+    if(!isOriginalArcadeSecondFighter(entry,b?.fighterId)||b.actorSymbol!==({uryuu:387,chad:541,ichigo_zero:270})[entry.id]||b.heavy!==({uryuu:2,chad:5,ichigo_zero:3})[entry.id])return null;
+    const form={...a,fighterId:"naruto_yw"};return push(form,b,options,form,b);
+  }
   if(!isOriginalArcadeSecondFighter(entry,b?.fighterId)||a?.fighterId!=="naruto"||a.actorSymbol!==737||a.heavy!==3||b.actorSymbol!==({uryuu:387,chad:541,ichigo_zero:270})[entry.id]||b.heavy!==({uryuu:2,chad:5,ichigo_zero:3})[entry.id])return null;
   return push(a,b,options,b);
 }
+import {ownsNarutoWankai} from "./stock-arcade-naruto-wankai-clock.mjs";
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
 function push(actorA, actorB, {renderHit,gameSpeedPlus}={},extra,extraB=extra){

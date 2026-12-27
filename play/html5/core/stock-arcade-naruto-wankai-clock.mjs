@@ -25,7 +25,7 @@ export function stepNarutoWankai(s,{animation=false}={}){
  const pack=owners.get(s);if(!isOriginalNarutoWankai(pack)||spent.has(s)||s.phase==="idle"||typeof animation!=="boolean")return null;
  spent.add(s);const a={...(animation?stepStockGuardEnergyAnimation(s):s),cue:null};
  if(!animation)return seal(a,pack);
- a.energy=Math.min(a.energyMax,a.energy);a.fzqi=Math.min(100,a.fzqi+.2);a.frame++;
+ a.fzqi=Math.min(100,a.fzqi+.2);a.frame++;
  if(a.outer===2){
   if(a.frame===1264){a.casterOnly=true;a.cue="start";}
   else if(a.frame===1286){a.shake=true;a.cue="shine";}

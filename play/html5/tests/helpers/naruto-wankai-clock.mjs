@@ -12,6 +12,9 @@ export async function verifyNarutoWankaiClock({load,grant,mission,state,ok}){
    ok(clock.readNarutoWankaiPoll(j,key,true)===(early?"start":null)&&clock.readNarutoWankaiPoll(j,{...key,down:true},true)===(early?"consume":null),"original early chord "+JSON.stringify([at,j.active,j.actionState]));
    ok(Boolean(clock.beginNarutoWankai({...args,actor:j}))===early,"J1 official grant");
   }
+  const almost=player.retainArcadeNarutoGauges(make(),mission,{energy:99.5,energyCooldown:0});
+  const raised=clock.stepNarutoWankai(clock.beginNarutoWankai({...args,actor:almost}),{animation:true});
+  ok(raised.energy===101.5,"renderEnergy tests threshold before adding; no invented stamina clamp");
   let s=clock.beginNarutoWankai(args),frozen=0,wall=0;const cues=[],audio=[];
   ok(s&&s.frame===1258&&s.qi===0&&!clock.beginNarutoWankai(args)&&!clock.stepNarutoWankai({...s}),"original single payment");
   while(s.phase!=="idle"&&wall<600){
@@ -21,6 +24,11 @@ export async function verifyNarutoWankaiClock({load,grant,mission,state,ok}){
   }
   ok(JSON.stringify(cues)===JSON.stringify([[11,2,1264,"start"],[55,2,1286,"shine"],[285,3,902,"swap"],[393,3,956,"end-shake"],[483,3,1001,"end-shake"],[495,3,1007,"end"],[515,3,1,"idle"]]),"source callback order "+JSON.stringify(cues));
   ok(frozen===484&&s.actionState===0&&s.isAllowBeHit&&s.energy===100&&s.fzqi===100&&s.speed===10&&s.jumpPower===15&&s.heavy===4&&audio.join()==="85114,185321"&&!clock.stepNarutoWankai(s),"real new outer definition");
+  const {resolveStockBleachFirstBodyPush}=await load("stock-body-push"),entry=grant.p2.stageTwo,opts={renderHit:true,gameSpeedPlus:.5};
+  const base={x:100,vecX:0,isCross:false,isTouchSide:false,destroyed:false,speedPlus:.5},a={...base,fighterId:"naruto",actorSymbol:1302,heavy:4,body:{x:90,y:0,width:20,height:30},formHandoff:s,wankaiPack:pack};
+  const b={...base,x:103,fighterId:entry.id,actorSymbol:v.actorSymbol,heavy:v.heavy,body:{x:93,y:0,width:20,height:30}};
+  const push=resolveStockBleachFirstBodyPush(a,b,opts,entry),share=.5*v.heavy/4;
+  ok(push&&push.xA===100-1.25*share&&push.xB===103+1.25*(1-share)&&!resolveStockBleachFirstBodyPush({...a,formHandoff:{...s}},b,opts,entry),"new body uses signed weight 4 in same pair order");
   results.push({facing,frozen,cues,audio,hp:s.hp,selected:s.id,actor:s.actorSymbol});
  }return results;}finally{pack?.dispose();}
 }
