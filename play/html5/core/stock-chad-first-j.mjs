@@ -45,3 +45,12 @@ export function sampleChadFirstJContact(pack,s,t,{animationTick,opposingPair}={}
  const rect=a&&stockSecondJIntersection({left:a.x,right:a.x+a.width,top:a.y,bottom:a.y+a.height},stockSecondJWorldRect(readStockFirstJFrame(t.id,1).body,t));
  return rect?Object.freeze({frame:s.frame,rect,hitVO}):null;
 }
+
+// FighterMC grants originate on only these callbacks; endAct clears them.
+export function hasChadGroundChainGrant(s,next){
+ if(!live.has(s))return false;
+ const between=(lo,hi)=>s.frame>=lo&&s.frame<hi;
+ if(next==="ground-u")return s.actionLabel==="砍1"&&between(169,174)||s.actionLabel==="砍3"&&between(205,209)||s.actionLabel==="砍4"&&between(231,236);
+ if(next==="down-u")return s.actionLabel==="砍4"&&between(231,236);
+ return next==="up-j"&&s.actionLabel==="砍3"&&between(205,209);
+}

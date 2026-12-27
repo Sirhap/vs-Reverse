@@ -1,3 +1,4 @@
+import {verifyChadGroundGrants} from "./verify-chad-ground-grants.mjs";
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
@@ -63,6 +64,7 @@ try{
  const up=await p.locator('#local-duel-controls [data-key="ArrowDown"]').boundingBox();assert(up);await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:7,x:box.x+box.width/2,y:box.y+box.height/2},{id:8,x:up.x+up.width/2,y:up.y+up.height/2}]});
  await wait(w=>w.f.p2.frame>=373&&w.f.p2.frame<=381,"real reversed touch S+U");await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});await wait(idle,"reverse exits");
  const misses=(await trace()).filter(r=>r.tick>farStart);assert(misses.some(r=>r.p2.frame===369)&&misses.some(r=>r.p2.frame===372)&&!misses.some(r=>r.contacts?.length));
+ if(process.env.BVN_CHAD_VERIFY_GRANTS==="1")await verifyChadGroundGrants({p,read,wait,idle,trace});
  await p.keyboard.down("Escape");w=await wait(w=>w.pause?.open,"pause");await p.keyboard.up("Escape");
  const tr=w=>w.pause.paint.rows.find(r=>r.key==="game-title");await mid(tr(w));w=await wait(w=>w.pause?.paint?.focus==="game-title","title focus");await mid(tr(w));
  const yr=w=>w.pause.titleConfirm.paint.rows.find(r=>r.key==="yes");w=await wait(w=>w.pause?.titleConfirm?.tweenProgress===1,"confirm");await mid(yr(w));w=await wait(w=>w.pause?.titleConfirm?.paint?.focus==="yes","yes focus");await mid(yr(w));

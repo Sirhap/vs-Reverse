@@ -7,7 +7,7 @@ function signed(pack,s){const q=F(s);states.set(q,pack);return q;}
 const sourceId=541,decay=(v,d)=>Math.sign(v)*Math.max(0,Math.abs(v)-d);
 export function enterChadDownJ(pack,a,input,{enabled}={}){
  if(!isOriginalChadDownJ(pack)||enabled!==true||a?.id!=="chad"||a.actorSymbol!==sourceId||!a.alive||!a.grounded||a.inAir||![1,-1].includes(a.facing)||!input?.attack||!input.down||input.up||input.jump||input.super||input.assist||
-  !(a.active==="move"&&a.actionState===0&&["idle","walk"].includes(a.pose)))return null;
+  !(a.active==="move"&&a.actionState===0&&a.pose==="idle"))return null;
  return signed(pack,{id:"chad",actorSymbol:sourceId,x:a.x,y:a.y,facing:a.facing,frame:244,pose:"attack",actionLabel:"砍技1",actionState:11,vecX:0,vecY:0,dampingX:0,shadow:false,checking:false,qiDelta:0,soundFrame:null,event:null});
 }
 function overlapping(a,b){return a&&b&&stockSecondJIntersection({left:a.x,top:a.y,right:a.x+a.width,bottom:a.y+a.height},{left:b.x,top:b.y,right:b.x+b.width,bottom:b.y+b.height});}
@@ -34,3 +34,5 @@ export function stepChadDownJ(pack,s,{animation=false,worldRan=true,constrainedX
  return signed(pack,{...s,x,frame,vecX,dampingX,checking,shadow,actionLabel,actionState,event,qiDelta,soundFrame});
 }
 export const readChadDownJHitVO=(pack,s)=>isOriginalChadDownJ(pack)&&states.get(s)===pack&&[271,272].includes(s.frame)?hit:null;
+
+export const hasChadDownJGrant=(pack,s,next)=>isOriginalChadDownJ(pack)&&states.get(s)===pack&&s.frame>=280&&s.frame<284&&["j1","ground-u","up-j"].includes(next);

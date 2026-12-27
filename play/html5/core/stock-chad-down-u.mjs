@@ -6,7 +6,7 @@ const states=new WeakMap(),hit=Object.freeze({id:"zh2",power:80,hitType:3,hitx:5
 function own(pack,s){states.set(s,pack);return Object.freeze(s);}
 export function enterChadDownU(pack,a,input,{enabled}={}){
  if(!isOriginalChadDownU(pack)||enabled!==true||!a?.alive||a.id!=="chad"||a.actorSymbol!==541||!a.grounded||a.inAir||a.vecY!==0||
-  ![a.x,a.y].every(Number.isFinite)||![1,-1].includes(a.facing)||a.active!=="move"||a.actionState!==0||!["idle","walk"].includes(a.pose)||
+  ![a.x,a.y].every(Number.isFinite)||![1,-1].includes(a.facing)||a.active!=="move"||a.actionState!==0||a.pose!=="idle"||
   input?.skill!==true||!input.down||input.up||input.attack||input.super||input.jump||input.catch||input.assist)return null;
  return own(pack,{id:"chad",actorSymbol:541,x:a.x,y:a.y,facing:a.facing,pose:"attack",frame:360,actionLabel:"招2",actionState:11,
   vecX:10*a.facing,vecY:-10,dampingX:0,dampingY:1,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,gravity:a.gravity??4,
@@ -33,4 +33,4 @@ export function stepChadDownU(pack,s,{animation=false,worldRan=true,stage,camera
 }
 export const readChadDownUHitVO=(pack,s)=>isOriginalChadDownU(pack)&&states.get(s)===pack&&[372,373].includes(s.frame)?hit:null;
 
-export const hasChadDownUUpUGrant=(pack,s)=>isOriginalChadDownU(pack)&&states.get(s)===pack&&s.followGrant===true;
+export const hasChadDownUGrant=(pack,s,next)=>isOriginalChadDownU(pack)&&states.get(s)===pack&&s.followGrant===true&&["up-u","up-j"].includes(next);

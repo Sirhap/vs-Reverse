@@ -57,6 +57,7 @@ try{
  assert(rows.some(r=>r.chadType5?.effects.some(x=>x.source===679)));
  const proof=await p.evaluate(()=>window.chadObserved);console.log("observed",JSON.stringify(proof));assert(proof.formats.some(x=>x.join()==="22932,22050,1")&&proof.formats.some(x=>x.join()==="9216,11025,1")&&proof.formats.some(x=>x.join()==="16128,44100,1")&&proof.actor>20&&proof.ink>5&&proof.stamps>0&&[3990,17952,26262,15296].every(n=>proof.sounds.includes(n)));
  assert(rows.some(r=>r.p1.frame===790)&&rows.some(r=>r.p1.frame===805)&&rows.some(r=>r.p1.frame===814)&&rows.some(r=>r.chadType5?.effects.some(e=>e.source===543))&&rows.some(r=>r.chadType5?.effects.some(e=>e.source===261)));
+ const landed=rows.findIndex(r=>r.contacts?.some(h=>h.id==="zh3")),held=rows.slice(landed+1,landed+24);assert(landed>=0&&held.length===23&&held.every(r=>!r.worldRan&&r.p2.frame===rows[landed].p2.frame)&&rows[landed+24]?.worldRan);
  const finalQi=rows.find(r=>r.contacts?.some(h=>h.id==="zh3")).p2.qi;assert(finalQi>=initial.p2.qi&&finalQi<=300);
  await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.pose==="walk"&&Math.abs(w.f.p2.x-w.f.p1.x)>280,"reverse remote");await p.keyboard.up("ArrowRight");await wait(idle,"reverse idle");
  const farStart=(await read()).f.tick,cdp=await c.newCDPSession(p),box=await p.locator('#local-duel-controls [data-key="Numpad4"]').boundingBox();assert(box?.width);

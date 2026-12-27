@@ -7,7 +7,8 @@ import {stepRenjiAirDash,stepRenjiGroundDash,isRenjiDashReceipt,endRenjiDashOnBi
 import {enterRenjiThrow1,stepRenjiThrow1,readRenjiThrow1Hit,enterRenjiThrow2,stepRenjiThrow2,readRenjiThrow2Hit} from "./stock-renji-throw1.mjs";
 import {beginStockAssistOrdinaryVictim,stepStockAssistOrdinaryVictim} from "./stock-assist-ordinary-hurt.mjs";
 import {enterRenjiAir,stepRenjiAir,readRenjiAirHitVO,resumeRenjiAir,isRenjiAirCounterTarget,beginRenjiAirCounter,stepRenjiAirCounter} from "./stock-renji-air.mjs";
-import {enterChadDownU,stepChadDownU,readChadDownUHitVO,hasChadDownUUpUGrant} from "./stock-chad-down-u.mjs";
+import {readChadGroundGrant} from "./stock-chad-ground-grants.mjs";
+import {enterChadDownU,stepChadDownU,readChadDownUHitVO} from "./stock-chad-down-u.mjs";
 import {enterChadGroundU,stepChadGroundU,readChadGroundUHitVO} from "./stock-chad-ground-u.mjs";
 import {enterChadUpJ,stepChadUpJ,readChadUpJHitVO,enterChadUpU,stepChadUpU,readChadUpUHitVO} from "./stock-chad-up-j.mjs";
 import {enterChadDownJ,stepChadDownJ,readChadDownJHitVO} from "./stock-chad-down-j.mjs";
@@ -452,6 +453,11 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
     }
    }
   }
+  if(id==="chad"&&entry.chadGroundU&&c.mode===40&&c.actionEnabled!==false&&readChadGroundGrant(entry,a,input)){
+   // BaseGameSprite.renderVelocity occurs before doAction resets primary velocity.
+   const prior=resolveStagePosition({...a,isFighter:true},{stage:c.stage,camera});
+   a=clear({...a,x:prior.x+((a.vecX??0)+(a.vec2X??0))*(c.speedPlus??.5)});
+  }
   const fixed=resolveStagePosition({...a,isFighter:true},{stage:c.stage,camera});
   if(id==="sasuke"&&entry.throw1&&c.mode===40&&a.slot==="p2"){
    const poll={wall:c.outerTick,poll:c.actionEnabled!==false&&a.active==="move"&&!a.move.jumpState},buffer=sampleStockThrowButton(a.sasukeThrowButton,input.attack,poll);
@@ -530,8 +536,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
     return n.pose==="idle"?clear(actor):{...actor,active:"chad-ground-u",chadGroundU:n};
    }
   }
-  const downUFollow=id==="chad"&&a.active==="chad-down-u"&&input.skill&&input.up&&!input.attack&&!input.down&&!input.super&&!input.catch&&!input.jump&&!input.assist&&c.actionEnabled!==false&&hasChadDownUUpUGrant(entry.chadDownU,a.chadDownU);
-  if(id==="chad"&&entry.chadDownU&&c.mode===40&&!downUFollow){
+  if(id==="chad"&&entry.chadDownU&&c.mode===40){
    const prior=a.active==="chad-down-u"?a.chadDownU:null;
    const src=prior??(a.active==="move"&&!a.move.jumpState?enterChadDownU(entry.chadDownU,{...a,actorSymbol:symbol,x:advanceStockWalkPosition(fixed).x},input,{enabled:c.actionEnabled!==false}):null);
    if(src){
@@ -542,8 +547,8 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    }
   }
   if(id==="chad"&&entry.chadUpJ&&c.mode===40){
-   const u=downUFollow||!!a.chadUpU||a.active==="move"&&input.skill&&input.up,pack=u?entry.chadUpU:entry.chadUpJ,prior=u?a.chadUpU:a.chadUpJ;
-   const src=prior??((downUFollow||a.active==="move"&&!a.move.jumpState)?(u?enterChadUpU:enterChadUpJ)(pack,{...a,actorSymbol:symbol,x:downUFollow?fixed.x:advanceStockWalkPosition(fixed).x},input,{enabled:c.actionEnabled!==false,downPack:entry.chadDownU}):null);
+   const u=!!a.chadUpU||a.active==="move"&&input.skill&&input.up,pack=u?entry.chadUpU:entry.chadUpJ,prior=u?a.chadUpU:a.chadUpJ;
+   const src=prior??(a.active==="move"&&!a.move.jumpState?(u?enterChadUpU:enterChadUpJ)(pack,{...a,actorSymbol:symbol,x:advanceStockWalkPosition(fixed).x},input,{enabled:c.actionEnabled!==false}):null);
    if(src){
     const n=(u?stepChadUpU:stepChadUpJ)(pack,src,{animation:c.animation,stage:c.stage,camera,speedPlus:c.speedPlus??.5});
     const actor={...a,...n,qi:Math.min(300,a.qi+n.qiDelta),candidateJ:null,cachedBodyFrame:c.animation?n.frame:a.cachedBodyFrame};
@@ -1014,7 +1019,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const h=sampleRenjiDownUAttacker(entry.renjiDownU,shot,p1,body(p1),world);if(!h)continue;
    p1=apply(h,{...p2,facing:shot.facing},p1);p2={...p2,qi:Math.min(300,p2.qi+h.hitVO.power*.13)};
   }
-  const pair={p1,p2,contacts:F(contacts),freeze:contacts.some(c=>c.kind==="break"&&(c.hitType===9||id==="renji"&&c.target==="p2"))?30:contacts.some(c=>c.kind==="steel"||id==="chad"&&c.hitType===3&&c.attacker==="p2"||entry.throw1&&["sh1","sh2"].includes(c.id)&&c.hitType===11||id==="renji"&&(["sh2","sh12"].includes(c.id)||c.hitType===5)||[6,7,9].includes(c.hitType)||id==="sasuke"&&["zh12","zh3","zh31"].includes(c.id)&&c.hitType===3)?24:contacts.length?3:0};
+  const pair={p1,p2,contacts:F(contacts),freeze:contacts.some(c=>c.kind==="break"&&(c.hitType===9||id==="renji"&&c.target==="p2"))?30:contacts.some(c=>c.kind==="steel"||id==="chad"&&[3,5].includes(c.hitType)&&c.attacker==="p2"||entry.throw1&&["sh1","sh2"].includes(c.id)&&c.hitType===11||id==="renji"&&(["sh2","sh12"].includes(c.id)||c.hitType===5)||[6,7,9].includes(c.hitType)||id==="sasuke"&&["zh12","zh3","zh31"].includes(c.id)&&c.hitType===3)?24:contacts.length?3:0};
   return id==="uryuu"?advanceArrowPair(pair,world,b):pair;
  }
  if(playerRole)return F({stepActor,symbol,hurtFrame,activeHit:readHitVO?s=>readHitVO(entry.firstJ,s):null,body:a=>a?.id===id&&a.slot==="p1"&&a.teamActorKey===teamMember.cacheKey?body(a):null});
