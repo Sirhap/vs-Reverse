@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-export async function verifyRenjiGuardBreak({p,cdp,read,wait}){
+export async function verifyRenjiGuardBreak({p,cdp,read,wait,followup=false}){
  const idle=w=>w.f.p1.pose==="idle"&&w.f.p2.pose==="idle"&&w.f.p1.y===570&&w.f.p2.y===570;
  await wait(idle,"two standing bodies");await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.x-w.f.p1.x<32,"genuine close front");await p.keyboard.up("ArrowLeft");await wait(idle,"lined up");
  const point=async(k,id)=>{const b=await p.locator('[data-key="'+k+'"]').boundingBox();return {x:b.x+b.width/2,y:b.y+b.height/2,id};},levels=[];
@@ -11,6 +11,15 @@ export async function verifyRenjiGuardBreak({p,cdp,read,wait}){
  await p.keyboard.down("KeyJ");const r=await wait(w=>w.hitRows.some(r=>r.tick>=start&&r.contacts.some(h=>h.target==="p2"&&h.kind==="break")),"real authored break on insufficient energy");await p.keyboard.up("KeyJ");await p.keyboard.up("ArrowDown");
  const impact=r.hitRows.find(r=>r.tick>=start&&r.contacts.some(h=>h.kind==="break")),h=impact.contacts.find(h=>h.kind==="break");
  assert.deepEqual([h.hpBefore,h.hpAfter,h.chip,h.extraChip,h.energyAfter,h.hitGap,h.holdAnimation,h.vectorX,impact.p2.frame,impact.p2.actionState],[1000,994,2,4,0,4,42,5,1035,21]);assert(h.energyBefore<8);
+ if(followup){
+  await p.keyboard.down("KeyD");await wait(w=>w.f.p1.pose==="walk"&&w.f.p2.active==="candidate-hurt"&&w.f.p2.allowBeHit&&w.f.p2.x-w.f.p1.x<35,"walk up after the guard flinch, before its recovery");
+  await p.keyboard.up("KeyD");await p.keyboard.down("KeyJ");const next=await wait(w=>w.hitRows.some(r=>r.tick>impact.tick&&r.contacts.some(h=>h.kind==="hit"&&h.attacker==="p1")),"second signed light strike");await p.keyboard.up("KeyJ");
+  const row=next.hitRows.find(r=>r.tick>impact.tick&&r.contacts.some(h=>h.kind==="hit"&&h.attacker==="p1")),c=row.contacts[0];
+  const prior=await p.evaluate(t=>bvnStockTrainingFightEvidence.rows.filter(r=>r.tick<t).at(-1),row.tick);
+  assert.equal(prior.p2.active,"candidate-hurt");assert(prior.p2.allowBeHit&&prior.p2.hitGap===0);
+  assert.deepEqual([c.sourceFrame,c.hpBefore,c.hpAfter,row.p2.frame,row.p2.hitGap,row.p2.allowBeHit],[131,994,954,1035,4,false]);
+  await wait(w=>w.f.p2.frame===1039&&w.f.p2.allowBeHit&&w.f.p2.hitGap===0,"new light hit has its own four-frame gap");console.log("real break rehit",JSON.stringify({impact:impact.tick,renewed:row.tick,hp:c.hpAfter}));
+ }
  await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.hp===1000&&w.f.p2.allowBeHit,"hurt and native training recovery");const data=await p.evaluate(n=>rooftopObserved.formats.slice(n).map(a=>a.join()),watch);
  const hist=await p.evaluate(t=>bvnStockTrainingFightEvidence.rows.filter(r=>r.tick>=t),impact.tick),hurt=hist.filter(r=>r.p2.active==="candidate-hurt");
  assert(hurt.some(r=>r.p2.frame===1039&&r.p2.hitGap===0&&r.p2.allowBeHit),"native four animation ticks restore hit permission during break hurt");const recovered=hist.findIndex((r,i)=>i>0&&r.p2.active==="move"&&hist[i-1].p2.active==="candidate-hurt");
