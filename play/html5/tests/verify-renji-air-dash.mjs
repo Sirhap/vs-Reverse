@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 export async function verifyRenjiAirDash({p,cdp,read,wait}){
  const idle=w=>w.f.p1.pose==="idle"&&w.f.p2.pose==="idle",rowsSince=b=>p.evaluate(b=>bvnStockTrainingFightEvidence.rows.filter(r=>r.tick>=b),b);
  const observe=await p.evaluate(()=>{const m=rooftopObserved;m.dust365=0;m.ghost696=0;const draw=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(i,...a){if(this.canvas.id==="duel"&&i.width===69&&i.height===1028)m.dust365++;if(this.canvas.id==="duel"&&i.width===72&&i.height===103&&this.globalAlpha<1)m.ghost696++;return draw.call(this,i,...a);};return m.formats.length;});
- const control=p.locator('[data-training-dash="p2"]');assert(await control.isVisible());assert.equal(await control.textContent(),"空冲");
+ const control=p.locator('[data-training-dash="p2"]');assert(await control.isVisible());assert.equal(await control.textContent(),"冲");
  await wait(idle,"recovered");
  for(const dir of ["ArrowRight","ArrowLeft"]){
   await p.keyboard.down(dir);await wait(w=>w.f.p2.pose==="walk"&&w.f.p2.facing===(dir==="ArrowRight"?1:-1)&&(dir==="ArrowRight"||w.f.p2.x<85),"actual facing and walk to western wall");await p.keyboard.up(dir);await wait(idle,"new side");
-  const start=(await read()).f.tick;await p.keyboard.down("Numpad3");await p.clock.runFor(44);await p.keyboard.up("Numpad3");assert(!(await rowsSince(start)).some(r=>r.p2.active==="dash"),"this route does not inject ground dash");
+  const start=(await read()).f.tick;
   await p.keyboard.down("Numpad2");await wait(w=>w.f.p2.y<475&&w.f.p2.frame===55,"genuine height");await p.keyboard.up("Numpad2");
   const facing=(await read()).f.p2.facing,energy=(await read()).f.p2.energy;
   const b=await control.boundingBox(),pt={id:7,x:b.x+b.width/2,y:b.y+b.height/2};

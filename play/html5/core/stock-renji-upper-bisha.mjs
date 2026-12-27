@@ -1,6 +1,7 @@
 // F603 #696 upper bisha. Only the detached #359 owns sbs1/sbs;
 // its collision anchors track target position, while its visual position
 // follows BaseGameSprite.render's pre-update display write.
+import {hasRenjiDashBishaGrant} from "./stock-renji-air-dash.mjs";
 import {isOriginalRenjiUpperBisha} from "./original-stock-renji.mjs";
 import {hasRenjiDirectionUpperBishaGrant} from "./stock-renji-direction-j.mjs";
 import {hasRenjiDownUUpperBishaGrant} from "./stock-renji-down-u.mjs";
@@ -16,10 +17,10 @@ export function enterRenjiUpperBisha(pack,a,input,{enabled=true,constrainedX=a?.
  const walk=a.active==="move"&&a.pose==="walk"&&a.frame>=10&&a.frame<27&&a.vecX===8*a.facing;
  const j=a.active==="renji-direction-j"&&hasRenjiDirectionUpperBishaGrant(a.renjiDirectionJ)&&a.frame===a.renjiDirectionJ.frame&&a.facing===a.renjiDirectionJ.facing;
  const u=a.active==="renji-down-u"&&hasRenjiDownUUpperBishaGrant(a.renjiDownU)&&a.frame===a.renjiDownU.frame&&a.facing===a.renjiDownU.facing;
- if(!stand&&!walk&&!j&&!u)return null;
+ const dash=hasRenjiDashBishaGrant(a);if(!dash&&!stand&&!walk&&!j&&!u)return null;
  return own(live,{id:"renji",actorSymbol:696,phase:"bisha",pose:"attack",actionState:12,actionLabel:"上必杀",
   x:constrainedX+a.vecX/2,y:a.y,facing:a.facing,vecX:0,vecY:0,dampingX:0,frame:603+Number(animation),
-  qiDelta:-100,from:j?"up-j":u?"down-u":walk?"walk":"stand",casterOnly:false,cueFrame:null,cutInStart:false,cutInEnd:false,spawn:false,shine:null});
+  qiDelta:-100,from:dash?"dash":j?"up-j":u?"down-u":walk?"walk":"stand",casterOnly:false,cueFrame:null,cutInStart:false,cutInEnd:false,spawn:false,shine:null});
 }
 export function stepRenjiUpperBisha(pack,s,{worldRan=true,animation=false,constrainedX=s.x,paused=false}={}){
  if(!isOriginalRenjiUpperBisha(pack)||!live.has(s)||!Number.isFinite(constrainedX))throw TypeError("Expected live Renji upper bisha");

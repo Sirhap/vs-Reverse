@@ -84,7 +84,8 @@ export function createStockGroundDashShadow({acceptReceipt,candidatePack}={}){
       }
       // FighterMcCtrler.doHurt ends emission immediately, without clearing the retained bitmaps.
       const hurt=receipt.phase==="hurt"&&receipt.events.some(e=>e.type==="dash-hurt"&&e.frame===receipt.frame&&e.seat===p.seat);
-      if((idle||hurt||authoredStop)&&entered&&!finished&&owner.seat===p.seat&&owner.fighterId===receipt.fighter){
+      const cancel=receipt.phase==="cancel"&&receipt.events.some(e=>e.type==="dash-cancel"&&e.frame===receipt.frame&&e.seat===p.seat);
+      if((idle||hurt||cancel||authoredStop)&&entered&&!finished&&owner.seat===p.seat&&owner.fighterId===receipt.fighter){
         consumed.add(receipt);
         active=false;finished=true;
         report("shadow-stop",{seat:owner.seat,fighterId:owner.fighterId,frame:receipt.frame});

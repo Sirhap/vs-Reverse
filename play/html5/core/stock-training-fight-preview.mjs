@@ -236,7 +236,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const sasukeAirDash=candidate?.id==="sasuke"&&!!candidate.airDashFx&&resources.map.stage===XIANSHI_STAGE;
     const sasukeDashButton=sasukeAirDash?controls.querySelector('[data-training-dash="p2"]'):null;
     const dashSeat=groundDash?"p"+groundDash.seat:didalaDash||sasukeAirDash||renjiAirDash?"p2":null;
-    const dashControls=groundDash?.install(controls,ichigoAirDash?"both":dashSeat,{airOnly:groundDash?.airOnly===true})??(didalaDash||sasukeAirDash||renjiAirDash?installStockTrainingDashControls(controls,dashSeat,{airOnly:sasukeAirDash||!!renjiAirDash}):null);
+    const dashControls=groundDash?.install(controls,ichigoAirDash?"both":dashSeat,{airOnly:groundDash?.airOnly===true})??(didalaDash||sasukeAirDash||renjiAirDash?installStockTrainingDashControls(controls,dashSeat,{airOnly:!!sasukeAirDash}):null);
     const touch=bindSampledTouchControls(controls,{enabled,bufferTaps:false});
     const input=bindLocalDuelInput(window,{touch,enabled,p1Assist:!!(konPainter||sai||tenten||shikamaru||suigetsu||itachi||tsunate||obito||orihime||uryuu||yachiru||grimmjow||yin||stake||ino||hinata||halibel||yoruichi||temari||padipata||yamamoto||rangiku||soifon||jiraiya||kimimaro||tsuchikage||nemu||madara||byakuya||white2||minato||shishio||kenpachi),p2Assist:!!garraPainter,p1Skill:!!groundUPaint,p2Super:!!renjiBisha,p2Skill:!!(sasukeDownJ&&candidate.groundU||renjiDirection&&candidate.renjiU),dashSeat:ichigoAirDash?"both":dashSeat});
     const lifecycle=new AbortController();

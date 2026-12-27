@@ -79,6 +79,12 @@ function advanceTimeline(a,context,events,p){
 export function stepStockGroundDash(actor,opponent,sample,context,{seat,cross=false,airOnly=false}={}){
   return stepDash(actor,opponent,sample,context,{seat,cross,airOnly},actor.id==="renji"&&airOnly?renjiAirProfile:STOCK_GROUND_DASH[actor.id]);
 }
+// #696 warm main-floor opener only. Keep candidate authorization outside the
+// generic kernel: an unsigned caller cannot select a Renji ground profile.
+export function stepStockRenjiGroundDash(pack,actor,opponent,input,c){
+  if(!isOriginalArcadeCandidateDash(pack,"renji")||actor.id!=="renji"||c.mode!==40||c.stage!==XIANSHI_STAGE||actor.move?.jumpState)return null;
+  return stepDash(actor,opponent,input,c,{seat:2,cross:true,airOnly:false},renjiAirProfile);
+}
 function stepDash(actor,opponent,sample,context,{seat,cross,airOnly},p){
   const nearProof=cross===true;
   if(!p||p.seat!==seat||actor.slot!==`p${seat}`)return null;

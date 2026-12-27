@@ -1,5 +1,6 @@
 // #696 native ordinary I: distinct from 上必杀, 超必杀, and undeployed bs1.
 // F477 pauses the world, F511 resumes it; only the caster timeline advances meanwhile.
+import {hasRenjiDashBishaGrant} from "./stock-renji-air-dash.mjs";
 import {isOriginalRenjiGroundBisha} from "./original-stock-renji.mjs";
 import {hasRenjiGroundBishaGrant} from "./stock-renji-first-j.mjs";
 import {hasRenjiGroundUBishaGrant} from "./stock-renji-ground-u.mjs";
@@ -15,10 +16,10 @@ export function enterRenjiGroundBisha(pack,a,input,{enabled=true,constrainedX=a?
  const walk=a.active==="move"&&a.pose==="walk"&&a.frame>=10&&a.frame<27&&a.vecX===8*a.facing;
  const j=a.active==="candidate-j"&&hasRenjiGroundBishaGrant(a.candidateJ)&&a.frame===a.candidateJ.frame&&a.facing===a.candidateJ.facing;
  const u=a.active==="renji-ground-u"&&hasRenjiGroundUBishaGrant(a.renjiGroundU)&&a.frame===a.renjiGroundU.frame&&a.facing===a.renjiGroundU.facing;
- if(!stand&&!walk&&!j&&!u)return null;
+ const dash=hasRenjiDashBishaGrant(a);if(!dash&&!stand&&!walk&&!j&&!u)return null;
  return own({id:"renji",actorSymbol:696,phase:"bisha",pose:"attack",actionState:12,actionLabel:"必杀",
   x:constrainedX+a.vecX/2,y:a.y,facing:a.facing,vecX:0,vecY:0,dampingX:0,frame:475+Number(animation),
-  qiDelta:-100,from:j?"j3":u?"up-u":walk?"walk":"stand",casterOnly:false,cueFrame:null,cutInStart:false,cutInEnd:false});
+  qiDelta:-100,from:dash?"dash":j?"j3":u?"up-u":walk?"walk":"stand",casterOnly:false,cueFrame:null,cutInStart:false,cutInEnd:false});
 }
 export function stepRenjiGroundBisha(pack,s,{worldRan=true,animation=false,constrainedX=s.x,paused=false}={}){
  if(!isOriginalRenjiGroundBisha(pack)||!live.has(s)||s.phase!=="bisha"||!Number.isFinite(constrainedX))throw TypeError("Expected signed live Renji bisha");

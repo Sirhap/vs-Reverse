@@ -1,5 +1,6 @@
 // #696 ground S+I: original super charge, caster-only focus, and rotated
 // cbs/cbs2 source rectangles. Body clip is absent F800 through F999.
+import {hasRenjiDashBishaGrant} from "./stock-renji-air-dash.mjs";
 import {isOriginalRenjiSuperBisha} from "./original-stock-renji.mjs";
 import {hasRenjiGuardActionGrant} from "./stock-renji-guard.mjs";
 import {hasRenjiSuperBishaGrant} from "./stock-renji-first-j.mjs";
@@ -13,10 +14,10 @@ export function enterRenjiSuperBisha(pack,a,input,{enabled=true,constrainedX=a?.
  const idle=a.active==="move"&&a.pose==="idle"&&a.frame===1&&a.vecX===0;
  const j=a.active==="candidate-j"&&hasRenjiSuperBishaGrant(a.candidateJ)&&a.frame===a.candidateJ.frame&&a.facing===a.candidateJ.facing;
  // Renji's ordinary move action does NOT grant super; ground dash/guard
- // have distinct unbound native grant states and must not be inferred from pose.
- const guard=hasRenjiGuardActionGrant(a);if(!idle&&!j&&!guard)return null;
+ // require a signed native grant and cannot be inferred from the pose.
+ const guard=hasRenjiGuardActionGrant(a),dash=hasRenjiDashBishaGrant(a);if(!idle&&!j&&!guard&&!dash)return null;
  return own({id:"renji",actorSymbol:696,phase:"bisha",pose:"attack",actionLabel:"超必杀",actionState:13,x:constrainedX+a.vecX/2,y:a.y,facing:a.facing,vecX:0,vecY:0,dampingX:0,
-  frame:798+Number(animation),qiDelta:-300,from:j?"j2":guard?"guard":"stand",casterOnly:false,cueFrame:null,cutInStart:false,cutInEnd:false,shines:none,shakeHold:false,bodyWarm:true});
+  frame:798+Number(animation),qiDelta:-300,from:dash?"dash":j?"j2":guard?"guard":"stand",casterOnly:false,cueFrame:null,cutInStart:false,cutInEnd:false,shines:none,shakeHold:false,bodyWarm:true});
 }
 export function stepRenjiSuperBisha(pack,s,{worldRan=true,animation=false,constrainedX=s.x,paused=false}={}){
  if(!isOriginalRenjiSuperBisha(pack)||!live.has(s)||!Number.isFinite(constrainedX))throw TypeError("Expected signed Renji super bisha");
