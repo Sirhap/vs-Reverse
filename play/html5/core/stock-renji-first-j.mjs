@@ -13,10 +13,15 @@ const cases=Object.freeze({
 });
 const neutralJ=i=>i?.attack===true&&!i.up&&!i.down&&!i.jump;
 const attack=i=>i?.attack===true&&!["left","right","up","down","guard","catch","jump","dash","skill","super","assist"].some(k=>i[k]);
-export function enterRenjiFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false}={}){
+function landed(a){
+ const j=a?.move?.jumpState;
+ return a?.active==="move"&&a.pose==="jump"&&a.vecX===0&&j?.fighter==="renji"&&j.phase==="landing"&&j.landingAttackGranted===true&&
+  j.controllerOnFloor===true&&j.inAir===false&&j.frame===a.frame&&j.frame>=72&&j.frame<75&&j.x===a.x&&j.y===a.y&&j.facing===a.facing;
+}
+export function enterRenjiFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false,fromLanding=false}={}){
  if(!enabled||preempted||alive!==true||grounded!==true||!attack(input)||a?.id!=="renji"||
    a.actorSymbol!=null&&a.actorSymbol!==696||![1,-1].includes(a.facing)||a.vecY!==0||![a.x,a.y].every(Number.isFinite)||
-   !(a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<27&&a.vecX===8*a.facing))return null;
+   !(fromLanding&&landed(a)||a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<27&&a.vecX===8*a.facing))return null;
  return own({id:"renji",actorSymbol:696,pose:"attack",actionLabel:"砍1",actionState:10,frame:131,
   x:a.x,y:a.y,facing:a.facing,vecX:16*a.facing,dampingX:1.6,vecY:0,pendingEntry:true,soundFrame:null});
 }
