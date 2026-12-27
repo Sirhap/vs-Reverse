@@ -4,7 +4,7 @@ import {stockFighterHpLimit} from "./stock-fighter-life.mjs";
 import {applyStockGuardContact,readStockGuardBody,stepStockGuardEnergyAnimation,stockGuardRearHit} from "./stock-guard.mjs";
 import {STOCK_ICHIGO_GROUND_U,isStockGroundProjectile,resolveStockGroundProjectileContact} from "./stock-ichigo-ground-u.mjs";
 import {stockSecondJWorldRect} from "./stock-second-j.mjs";
-import {STOCK_RUKIA_AIR_U_HIT} from "./stock-rukia-air-u-contact.mjs";
+import {STOCK_RUKIA_AIR_U_HIT} from "./stock-rukia-air-u-hit-spec.mjs";
 import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
 
 const profile=STOCK_ICHIGO_GROUND_U.projectile;

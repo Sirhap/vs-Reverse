@@ -2,7 +2,7 @@
 // unlike neutral U the owner earns NO qi, and victim qi caps at twenty.
 import {isStockRukiaMode40BishaPair} from "./stock-rukia-naruto-practice.mjs";
 import {STOCK_RUKIA_GROUND_BISHA as BS,readStockRukiaBishaMarker} from "./stock-rukia-ground-bisha.mjs";
-import {STOCK_RUKIA_AIR_U_HIT} from "./stock-rukia-air-u-contact.mjs";
+import {STOCK_RUKIA_AIR_U_HIT} from "./stock-rukia-air-u-hit-spec.mjs";
 import {stockSecondJWorldRect,stockSecondJIntersection,readNarutoSecondJTargetBody} from "./stock-second-j.mjs";
 import {XIANSHI_STAGE,stageFloorHitTest} from "./xianshi-stage.mjs";
 const contacts=new WeakMap(),freeze=Object.freeze;

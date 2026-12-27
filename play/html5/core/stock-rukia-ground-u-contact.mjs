@@ -3,7 +3,7 @@ import {isStockRukiaMode40GroundUPair} from "./stock-rukia-naruto-practice.mjs";
 // BVN 3.3 neutral ground U on a warm standing Naruto. Diagnostic positions
 // remain separately pinned; the live match supplies actual positions and HP.
 import {STOCK_RUKIA_GROUND_U,isStockRukiaGroundUState,isStockRukiaGroundUReceipt,isStockRukiaPracticeGroundUMotion} from "./stock-rukia-ground-u.mjs";
-import {STOCK_RUKIA_AIR_U_HIT} from "./stock-rukia-air-u-contact.mjs";
+import {STOCK_RUKIA_AIR_U_HIT} from "./stock-rukia-air-u-hit-spec.mjs";
 import {readStockGuardBody} from "./stock-guard.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {stockSecondJWorldRect,stockSecondJIntersection} from "./stock-second-j.mjs";

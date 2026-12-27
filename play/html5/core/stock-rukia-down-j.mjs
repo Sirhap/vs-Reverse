@@ -7,7 +7,7 @@ import {isStockRukiaJ3Action,STOCK_RUKIA_J3} from "./stock-rukia-j3.mjs";
 import {XIANSHI_STAGE as stage} from "./xianshi-stage.mjs";
 import {stockSecondJWorldRect} from "./stock-second-j.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
-import {STOCK_RUKIA_AIR_U_HIT} from "./stock-rukia-air-u-contact.mjs";
+import {STOCK_RUKIA_AIR_U_HIT} from "./stock-rukia-air-u-hit-spec.mjs";
 import {stockJAllowsCatch} from "./stock-j-action.mjs";
 import {makeStockRukiaGroundLauncher} from "./stock-rukia-ground-launcher-hit.mjs";
 

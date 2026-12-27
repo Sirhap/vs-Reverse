@@ -7,7 +7,7 @@ import {readStockRukiaPush} from "./stock-rukia-body-pair.mjs";
 import {readStockRukiaWalkBody} from "./stock-rukia-walk.mjs";
 import {downJClearOfCatch,ownsStockRukiaDownJGrant,ownsStockNarutoDownJHurt} from "./stock-rukia-down-j.mjs";
 import {readNarutoSecondJTargetBody,stockSecondJWorldRect,stockSecondJIntersection} from "./stock-second-j.mjs";
-import {STOCK_RUKIA_AIR_U_HIT} from "./stock-rukia-air-u-contact.mjs";
+import {STOCK_RUKIA_AIR_U_HIT} from "./stock-rukia-air-u-hit-spec.mjs";
 
 const freeze=Object.freeze,actions=new WeakSet(),contacts=new WeakMap(),wallOwners=new WeakMap();
 const ev=(type,details)=>freeze({type,...details});

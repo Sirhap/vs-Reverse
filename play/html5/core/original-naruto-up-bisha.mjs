@@ -18,7 +18,7 @@ export async function loadOriginalNarutoUpBisha({signal}={}){
   for(const s of [737,518]){
    const x=s===737?ox:0,y=s===737?oy:0,ys=s===737?sy:1,area=v=>v?f({x:x+v[4]/20,y:y+ys*v[5]/20,width:1319/20*v[0]/65536,height:810/20*v[3]/65536*ys}):null;
    for(const [n,r] of Object.entries(m.rows[s]))rows[s][n]=f({body:area(r.body),hit:r.hit?f({vo:f({id:r.hit[0],...m.hits[r.hit[0]]}),rect:area(r.hit.slice(1))}):null,
-    spawn:r.spawn?f({symbol:r.spawn[0],x:x+r.spawn[5]/20,y:y+ys*r.spawn[6]/20}):null,layers:r.paint.length});
+    spawn:r.spawn?f({symbol:r.spawn[0],initY:y+r.spawn[6]/20,x:x+r.spawn[5]/20,y:y+ys*r.spawn[6]/20}):null,layers:r.paint.length});
   }
   const pack=f({face,frame:(s,n)=>owned.has(pack)&&Number.isInteger(n)?rows[s]?.[n]??null:null,sounds:(s,n)=>owned.has(pack)?(m.frameSounds[s]?.[n]??[]).map(i=>audio[i]):[],
    draw(ctx,s,n,x,y,d){if(!pack.frame(s,n)||![x,y].every(Number.isFinite)||![1,-1].includes(d))return false;return drawNarutoBishaLayers(ctx,image,m.cells,m.rows[s][n].paint,x,y,d,s===737?ox:0,s===737?oy:0,s===737?sy:1);},

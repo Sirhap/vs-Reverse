@@ -6,7 +6,7 @@ import {isStockRukiaMode40ShikaiBishaPair} from "./stock-rukia-naruto-practice.m
 import {isStockRukiaPushForOwner} from "./stock-rukia-body-pair.mjs";
 import {XIANSHI_STAGE as stage} from "./xianshi-stage.mjs";
 import {stockSecondJWorldRect,stockSecondJIntersection,readNarutoSecondJTargetBody} from "./stock-second-j.mjs";
-import {STOCK_RUKIA_AIR_U_HIT} from "./stock-rukia-air-u-contact.mjs";
+import {STOCK_RUKIA_AIR_U_HIT} from "./stock-rukia-air-u-hit-spec.mjs";
 const f=Object.freeze,states=new WeakSet(),hits=new WeakMap(),used=new WeakSet();
 const marker=(sx,sy,x,y)=>f({x:(x-11)/20,y:(y-474)/20,width:1319*sx/65536/20,height:810*sy/65536/20});
 const body1=marker(21528,72356,-316,-616),body2=marker(21528,72356,-176,-351);

@@ -5,7 +5,7 @@ import {STOCK_WALK_PROFILES} from "./stock-walk.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {stockSecondJWorldRect,readNarutoSecondJTargetBody} from "./stock-second-j.mjs";
 import {STOCK_ICHIGO_GROUND_U,isStockGroundProjectile,isTrainingIchigoGroundFloor,resolveStockGroundProjectileContact} from "./stock-ichigo-ground-u.mjs";
-import {STOCK_RUKIA_AIR_U_HIT} from "./stock-rukia-air-u-contact.mjs";
+import {STOCK_RUKIA_AIR_U_HIT} from "./stock-rukia-air-u-hit-spec.mjs";
 import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
 
 const contacts=new WeakMap(),targets=new WeakMap();

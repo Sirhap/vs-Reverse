@@ -2,7 +2,7 @@
 // to the historical fixed-birth diagnostic lane or a stationary full-HP target.
 import {isStockRukiaAirUState,sealStockRukiaPracticeAirU} from "./stock-rukia-air-u.mjs";
 import {readStockRukiaAirUMarker} from "./stock-rukia-air-u-overlap.mjs";
-import {STOCK_RUKIA_AIR_U_HIT as U} from "./stock-rukia-air-u-contact.mjs";
+import {STOCK_RUKIA_AIR_U_HIT as U} from "./stock-rukia-air-u-hit-spec.mjs";
 import {isStockNarutoPracticeGuard} from "./stock-rukia-j1-guard.mjs";
 import {readStockRukiaGroundSkillGuard} from "./stock-rukia-ground-skill-guard.mjs";
 import {isStockRukiaMode40AirUPair} from "./stock-rukia-naruto-practice.mjs";

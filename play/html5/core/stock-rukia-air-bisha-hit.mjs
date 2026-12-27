@@ -4,7 +4,7 @@ import {isStockRukiaMode40AirBishaPair} from "./stock-rukia-naruto-practice.mjs"
 import {readStockRukiaAirBishaMarker,STOCK_RUKIA_AIR_BISHA} from "./stock-rukia-air-bisha.mjs";
 import {ownsStockNarutoUpJVictim} from "./stock-rukia-up-j.mjs";
 import {stockSecondJIntersection,stockSecondJWorldRect,readNarutoSecondJTargetBody} from "./stock-second-j.mjs";
-import {STOCK_RUKIA_AIR_U_HIT} from "./stock-rukia-air-u-contact.mjs";
+import {STOCK_RUKIA_AIR_U_HIT} from "./stock-rukia-air-u-hit-spec.mjs";
 import {XIANSHI_STAGE,stageFloorHitTest} from "./xianshi-stage.mjs";
 const freeze=Object.freeze,pairs=new WeakMap();
 export const isStockRukiaAirBishaHit=(c,v)=>pairs.has(c)&&(v===undefined||pairs.get(c).v===v);
