@@ -4,13 +4,14 @@ import {isOriginalRenjiDownU} from "./original-stock-renji.mjs";
 import {hasRenjiDownUGrant} from "./stock-renji-first-j.mjs";
 import {resolveStagePosition} from "./xianshi-stage.mjs";
 import {stockSecondJIntersection} from "./stock-second-j.mjs";
+import {hasRenjiGuardActionGrant} from "./stock-renji-guard.mjs";
 const F=Object.freeze,live=new WeakSet(),shots=new WeakSet(),own=(set,s)=>{set.add(s);return F(s);},none=F([]);
 const hitVO=F({id:"zh2",power:110,hitType:6,hitx:4,hity:-10,hurtTime:800,hurtType:0,isBreakDef:false});
 export function enterRenjiDownU(pack,a,input,{alive,grounded,enabled=true,chain=null}={}){
  if(!isOriginalRenjiDownU(pack)||!enabled||alive!==true||grounded!==true||a?.id!=="renji"||a.actorSymbol!=null&&a.actorSymbol!==696||
     ![1,-1].includes(a.facing)||a.vecY!==0||![a.x,a.y,a.vecX].every(Number.isFinite)||input?.skill!==true||!input.down||input.up||input.super||input.catch)return null;
  const idle=a.pose==="idle"&&a.frame===1&&a.vecX===0,grant=hasRenjiDownUGrant(chain)&&a.frame===chain.frame&&a.actionLabel===chain.actionLabel&&a.facing===chain.facing;
- if(!idle&&!grant)return null;
+ if(!idle&&!grant&&!hasRenjiGuardActionGrant(a))return null;
  return own(live,{id:"renji",actorSymbol:696,x:a.x,y:a.y,facing:a.facing,pose:"attack",actionLabel:"招2",actionState:11,frame:331,vecX:0,vecY:0,dampingX:0,
   steelBody:false,soundFrame:null,qiDelta:0,spawn:false,upBishaGrant:false});
 }

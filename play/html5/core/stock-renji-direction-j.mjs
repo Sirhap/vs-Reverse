@@ -3,6 +3,7 @@
 import {isOriginalRenjiDirectionJ} from "./original-stock-renji.mjs";
 import {hasRenjiDirectionJGrant} from "./stock-renji-first-j.mjs";
 import {STOCK_WALK_SPEED_PLUS} from "./stock-walk.mjs";
+import {hasRenjiGuardActionGrant} from "./stock-renji-guard.mjs";
 const F=Object.freeze,live=new WeakSet(),own=s=>{live.add(s);return F(s);},none=F([]);
 const cases=F({
  down:F({label:"砍技1",entry:203,end:224,idle:235,qi:204,sounds:[208,216],hit:F({id:"kj1",power:150,hitType:5,hitx:8,hity:-2,hurtTime:0,hurtType:1,isBreakDef:true})}),
@@ -16,7 +17,7 @@ export function enterRenjiDirectionJ(pack,a,input,{alive,grounded,enabled=true,c
  const walk=a.pose==="walk"&&a.frame>=10&&a.frame<27&&a.vecX===a.facing*8;
  const grant=dir=>hasRenjiDirectionJGrant(chain,dir)&&a.frame===chain.frame&&a.facing===chain.facing&&a.actionLabel===chain.actionLabel;
  // renderAction evaluates Skill2 before Skill1; setMoveAction grants only Skill2.
- const direction=input.up&&(idle||walk||grant("up"))?"up":input.down&&(idle||grant("down"))?"down":null;
+ const direction=input.up&&(idle||walk||grant("up"))?"up":input.down&&(idle||grant("down")||hasRenjiGuardActionGrant(a))?"down":null;
  if(!direction)return null;
  const p=cases[direction];
  return own({id:"renji",actorSymbol:696,x:a.x,y:a.y,facing:a.facing,pose:"attack",direction,actionLabel:p.label,actionState:11,frame:p.entry,

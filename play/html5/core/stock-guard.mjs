@@ -78,8 +78,9 @@ export const RUKIA_SHIKAI_GUARD_PROFILE = Object.freeze({
   fighterId:"rukia",actorSymbol:952,defenseType:0,speed:9,start:926,hold:929,recovery:932,
   body:marker([21528,72356,-66,-416],[65536,65536,-11,-474]),
 });
+export const RENJI_GUARD_PROFILE=Object.freeze({fighterId:"renji",actorSymbol:696,defenseType:0,speed:8,start:1017,hold:1020,recovery:1023,body:marker([20561,72356,-175,-416],[65536,65582,-10,-469])});
 const isKnownProfile = profile => profile === NARUTO_GUARD_PROFILE || profile === ICHIGO_GUARD_PROFILE ||
-  profile===RUKIA_SHIKAI_GUARD_PROFILE||Object.values(ARCADE_ENEMY_GUARD_PROFILES).includes(profile);
+  profile===RENJI_GUARD_PROFILE||profile===RUKIA_SHIKAI_GUARD_PROFILE||Object.values(ARCADE_ENEMY_GUARD_PROFILES).includes(profile);
 export function isStockArcadeEnemyGuard(actor){
   const p=ARCADE_ENEMY_GUARD_PROFILES[actor?.id];
   return !!p&&actor.guardProfile===p&&actor.active==="guard"&&actor.actionState===20&&

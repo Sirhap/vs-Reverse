@@ -742,6 +742,7 @@ try{
  if(airJTest&&!airJMissing){assert(d.obs.xzAirJ>0&&d.obs.shockHit>0&&d.obs.shockAttached>0&&d.obs.shockTint>0);for(const f of [[11025,1,5645],[22050,1,17792]])assert(d.obs.formats.some(v=>v.join()===f.join()),"Missing original air J/Type9 sound "+f);}
  if(airJMissing)assert(!d.obs.xzAirJ&&!d.obs.shockHit&&!d.obs.shockAttached);
  if(fighter==="sasuke_xz"&&(!airJTest||airJMissing)){for(const format of [[44100,1,8064],[11025,2,8064],[22050,1,7423]])assert(d.obs.formats.some(f=>f.join()===format.join()),"Missing authored sound format "+format);}
+ if(fighter==="renji"&&process.env.BVN_RENJI_GUARD==="1"){const {verifyRenjiGuard}=await import("./verify-renji-guard.mjs");await verifyRenjiGuard({p,cdp,wait,read});}
  if(fighter==="renji"&&process.env.BVN_RENJI_SUPER_BISHA==="1"){const {verifyRenjiSuperBisha}=await import("./verify-renji-super-bisha.mjs");await verifyRenjiSuperBisha({p,cdp,wait,read});}
  if(fighter==="renji"&&process.env.BVN_RENJI_UPPER_BISHA==="1"){const {verifyRenjiUpperBisha}=await import("./verify-renji-upper-bisha.mjs");await verifyRenjiUpperBisha({p,cdp,wait,read});}
  if(fighter==="renji"&&process.env.BVN_RENJI_BISHA==="1"){const {verifyRenjiGroundBisha}=await import("./verify-renji-ground-bisha.mjs");await verifyRenjiGroundBisha({p,cdp,wait,read});}
