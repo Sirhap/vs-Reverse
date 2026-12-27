@@ -145,7 +145,17 @@ export function beginStockNormalJKo(input) {
       hit.hpBefore !== victim.hp || hit.hpAfter !== 0 || hit.rawDamage !== source.power ||
       hit.hurtVelocity?.x !== source.hitx * attacker.facing || hit.hurtVelocity?.y !== 0) return null;
 
-  return makeGroundDeath(mode,attacker,victim,source,hit.hurtVelocity,b,team?{teamReadyReceipt:input.teamResources.receipt}:{});
+  return makeGroundDeath(mode,attacker,victim,source,hit.hurtVelocity,b,team?teamTerminal(input.teamResources,attacker,victim,source.power):{});
+}
+
+// GameEndCtrl stores the defeated fighter *inside* DIE. The actual fighter
+// then finishes beHit(), and the attacker hit(). Never infer these three
+// different quantities from HP loss (overkill is charged at authored power).
+function teamTerminal(resources,attacker,victim,power){
+ if(![attacker.qi,victim.qi].every(q=>Number.isFinite(q)&&q>=0&&q<=300))return null;
+ const after=(before,delta)=>Math.min(300,before+delta);
+ return {teamReadyReceipt:resources.receipt,loserQiAtDie:victim.qi,
+   loserQiAfter:after(victim.qi,Math.min(20,power*.08)),winnerQiAfter:after(attacker.qi,Math.min(15,power*.17))};
 }
 
 // Team candidates never borrow an Arcade mission receipt. Source geometry is
@@ -163,7 +173,7 @@ export function beginStockTeamCandidateGroundKo({resources,member,entry,attacker
     hit.hurtVelocity?.x!==hit.hitVO.hitx*attacker.facing||hit.hurtVelocity?.y!==0||
     !claimStockTeamCandidateContact(hit,resources,entry,attacker,victim))return null;
  return makeGroundDeath(12,{fighterId:"ichigo",seat:1},{fighterId:entry.id,seat:2},hit.hitVO,hit.hurtVelocity,candidateFighters[entry.id],
-   {teamReadyReceipt:resources.receipt,teamMemberKey:member.cacheKey,candidateEntry:entry});
+   {...teamTerminal(resources,attacker,victim,hit.hitVO.power),teamMemberKey:member.cacheKey,candidateEntry:entry});
 }
 
 // Mode12 reverse candidate death: the source Naruto ordinary marker was
@@ -181,7 +191,7 @@ export function beginStockTeamPlayerCandidateGroundKo({resources,member,opponent
     hit.hurtVelocity?.x!==hit.hitVO.hitx*attacker.facing||hit.hurtVelocity?.y!==0||
     !claimStockTeamPlayerCandidateContact(hit,resources,member,opponent,entry,attacker,victim))return null;
  return makeGroundDeath(12,{fighterId:"naruto",seat:2},{fighterId:entry.id,seat:1},hit.hitVO,hit.hurtVelocity,candidateFighters[entry.id],
-    {teamReadyReceipt:resources.receipt,teamMemberKey:member.cacheKey,teamCandidateSeat:1,candidateEntry:entry,loserQiAtDie:victim.qi});
+    {...teamTerminal(resources,attacker,victim,hit.hitVO.power),teamMemberKey:member.cacheKey,teamCandidateSeat:1,candidateEntry:entry});
 }
 
 // Reverse roles: the signed P1 Lee J1 kills native P2 Naruto. Preserve the
@@ -197,7 +207,7 @@ export function beginStockTeamLeeVictoryKo({resources,member,opponent,entry,atta
     hit.hurtVelocity?.x!==hit.hitVO.hitx*attacker.facing||hit.hurtVelocity?.y!==0||
     !claimStockTeamPlayerCandidateContact(hit,resources,member,opponent,entry,attacker,victim))return null;
  return makeGroundDeath(12,{fighterId:"lee",seat:1},{fighterId:"naruto",seat:2},hit.hitVO,hit.hurtVelocity,fighters.naruto,
-    {teamReadyReceipt:resources.receipt,teamMemberKey:opponent.cacheKey,teamWinnerEntry:entry,loserQiAtDie:victim.qi});
+    {...teamTerminal(resources,attacker,victim,hit.hitVO.power),teamMemberKey:opponent.cacheKey,teamWinnerEntry:entry});
 }
 
 // Candidate admissions are issued ONLY by the matching signed strike; passing a JS hitVO
@@ -245,6 +255,7 @@ function staysOnFloor(victim,hit,floor){
   return true;
 }
 function makeGroundDeath(mode,attacker,victim,source,velocity,b,extra={}){
+  if(mode===12&&!extra?.teamReadyReceipt)return null;
   // Controller lost raw HP, dispatched DIE, and then entered normal hurt.
   // 300ms->12; 400ms->15, with renderHurtAnimate's post-decrement.
   const initialHold = Math.max(4, Math.round(source.hurtTime / 1000 * 30) + 3);

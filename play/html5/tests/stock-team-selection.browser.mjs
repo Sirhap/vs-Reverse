@@ -533,7 +533,7 @@ try{
      async function fightOne(round){
        const contacts=[];
        let x=await fightWait(b=>b?.phase==="active"&&b.round===round,"original round "+round);
-       assert.equal(x.p2.id,opponents[round-1]);assert.equal(x.p2.hp,500);assert.equal(x.p2.qi,0);assert.equal(x.clock.displayTime,30);
+       const startQi=x.p1.qi;assert.equal(x.p2.id,opponents[round-1]);assert.equal(x.p2.hp,500);assert.equal(x.p2.qi,0);assert.equal(x.clock.displayTime,30);
        for(let i=0;i<160&&x.phase==="active";i++){
          const delta=x.p2.x-x.p1.x,lead=x.p1.hp>x.p2.hp;
          if(!lead||battleMode==="series-ko"){
@@ -549,6 +549,17 @@ try{
        const e=x.events.find(e=>e.type==="team-round-outcome"&&e.raw.frames[1].id===opponents[round-1]);
        assert(e.sourceOwned&&e.cause===(battleMode==="series-ko"?"ko":"time-over"));assert.equal(e.winner,1);if(battleMode==="series")assert.equal(e.raw.gameTime,0);else assert.equal(e.raw.frames[1].hp,0);
        assert(contacts.some(r=>r.contact.attacker==="p1"&&r.contact.hpAfter<r.contact.hpBefore),opponents[round-1]+" not hit by real key");
+       if(battleMode==="series-ko"){
+         const lethal=contacts.filter(r=>r.contact.kind==="ko");assert.equal(lethal.length,1);assert.equal(lethal[0].contact.attacker,"p1");
+         let winQi=startQi,loseQi=0;
+         for(const {contact:h} of contacts){
+           const p=h.hitVO.power;
+           winQi=Math.min(300,winQi+(h.attacker==="p1"?Math.min(15,p*.17):Math.min(20,p*.08)));
+           if(h.kind!=="ko")loseQi=Math.min(300,loseQi+(h.attacker==="p2"?Math.min(15,p*.17):Math.min(20,p*.08)));
+         }
+         assert(Math.abs(e.raw.frames[0].qi-winQi)<1e-6&&Math.abs(e.raw.frames[1].qi-loseQi)<1e-6);
+         assert(Math.abs(x.p2.qi-Math.min(300,loseQi+lethal[0].contact.hitVO.power*.08))<1e-6);
+       }
        evidence.push({round,opponent:opponents[round-1],outcome:e,contacts:contacts.filter(r=>r.contact.attacker==="p1").map(r=>[r.contact.sourceFrame,r.contact.hpBefore,r.contact.hpAfter])});
        if(round<3){
          x=await fightWait(b=>b?.phase==="active"&&b.round===round+1,"true next actor "+(round+1));

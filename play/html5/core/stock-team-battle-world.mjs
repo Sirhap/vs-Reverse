@@ -89,6 +89,10 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    }else if(battle.tick>before.tick&&battle.animation){
      for(const slot of ["p1","p2"])if((battle[slot].fzqi??100)<100)battle={...battle,[slot]:{...battle[slot],fzqi:Math.min(100,battle[slot].fzqi+.2)}};
    }
+   if(battle.phase==="ko-result"&&ownsStockTeamNormalJKo(battle.ko,resources)){
+     const d=battle.ko,won="p"+d.result.winner,lost="p"+d.result.loser;
+     battle={...battle,[won]:{...battle[won],qi:d.winnerQiAfter},[lost]:{...battle[lost],qi:d.loserQiAfter}};
+   }
    context.cpu.afterWorld(battle,before,!starting);
    if(rukiaLane?.lethalBoundary()||context.playerHooks?.lethalBoundary()||candidate?.lethalBoundary?.()||mirrorContacts?.lethalBoundary())return snapshot=seal(battle,"player-lethal-boundary",null,snapshot.swap);
    if(battle.phase==="time-over"||battle.phase==="ko-result"){

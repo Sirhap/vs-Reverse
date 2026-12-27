@@ -80,7 +80,7 @@ export function createStockTeamPlayerCandidate({resources,member,opponent,p1Iden
    const hit=makeHit(a,b,playerVo,fromPlayer,true);
    fatalContacts.set(hit,{resources,member,opponent,entry,attacker:a,victim:b});
    const death=beginStockTeamLeeVictoryKo({resources,member,opponent,entry,attacker:a,victim:b,hit});
-   return death?{p1:{...a,qi:Math.min(300,a.qi+playerVo.power*.17)},p2:{...applyLocalStockHurt(b,hit),qi:Math.min(300,b.qi+playerVo.power*.08),alive:false,koDeath:death},contacts:f([hit]),freeze:0,ko:death}:
+   return death?{p1:a,p2:{...applyLocalStockHurt(b,hit),alive:false,koDeath:death},contacts:f([hit]),freeze:0,ko:death}:
      {p1:a,p2:b,teamPlayerLethalBoundary:true};
   }
   if(fromBase&&a.hp<=baseVo.power){
@@ -89,7 +89,7 @@ export function createStockTeamPlayerCandidate({resources,member,opponent,p1Iden
    fatalContacts.set(hit,{resources,member,opponent,entry,attacker:b,victim:a});
    const death=beginStockTeamPlayerCandidateGroundKo({resources,member,opponent,entry,attacker:b,victim:a,hit});
    if(!death)return {p1:a,p2:b,teamPlayerLethalBoundary:true};
-   return {p1:{...applyLocalStockHurt(a,hit),qi:Math.min(300,a.qi+baseVo.power*.08),alive:false,candidateJ:null,active:"candidate-hurt",frame:hooks.hurtFrame,koDeath:death},p2:{...b,qi:Math.min(300,b.qi+baseVo.power*.17)},contacts:f([hit]),freeze:0,ko:death};
+   return {p1:{...applyLocalStockHurt(a,hit),alive:false,candidateJ:null,active:"candidate-hurt",frame:hooks.hurtFrame,koDeath:death},p2:b,contacts:f([hit]),freeze:0,ko:death};
   }
   function receive(attacker,victim,hitVO,rect){
    const hit=makeHit(attacker,victim,hitVO,rect);
