@@ -22,15 +22,16 @@ def decode_sound(g,i,path,clip=None):
     tag=g(14,i);assert tag[2]>>4==2 and not tag[2]&1
     hz=(5512,11025,22050,44100)[(tag[2]>>2)&3]; count,seek=struct.unpack_from('<Ih',tag,3)
     mp3=tag[9:]
-    if i==230:
-        # Complete 17 original MPEG frames, followed by seven non-audio bytes.
-        assert count==17*576 and seek==0 and mp3[-7:].hex()=='ff030c0000002b'
+    if i in (93,230):
+        # Original MPEG frames followed by the exact seven non-audio bytes.
+        frame_count,trailer={93:(16,'ff030c000000ca'),230:(17,'ff030c0000002b')}[i]
+        assert count==frame_count*576 and seek==0 and mp3[-7:].hex()==trailer
         pos=0;frames=0
         while pos<len(mp3)-7:
             header=int.from_bytes(mp3[pos:pos+4],'big');assert header>>21==2047 and (header>>19)&3==0 and (header>>17)&3==1
             kb=(0,8,16,24,32,40,48,56,64,80,96,112,128,144,160,0)[(header>>12)&15];rate=(44100,48000,32000)[(header>>10)&3]//4
             assert rate==hz and kb;pos+=72000*kb//rate+((header>>9)&1);frames+=1
-        assert frames==17 and pos==len(mp3)-7;mp3=mp3[:pos]
+        assert frames==frame_count and pos==len(mp3)-7;mp3=mp3[:pos]
     pcm=subprocess.run(['ffmpeg','-v','error','-xerror','-f','mp3','-i','pipe:0','-f','s16le','pipe:1'],input=mp3,capture_output=True,check=True).stdout
     assert 0<=seek and (seek+count)*2<=len(pcm)
     count0=count

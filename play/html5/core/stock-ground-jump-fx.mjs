@@ -1,3 +1,4 @@
+import {isChadAirFloorReceipt} from "./stock-chad-air.mjs";
 import {isIchigoWanjieAirU} from "./stock-ichigo-wanjie-air-u.mjs";
 import {groundJumpFxSource,isVerifiedOriginalStockGroundJumpFx,isVerifiedOriginalStockAirJumpFx} from "./original-stock-ground-jump-fx.mjs";
 // The native cache starts at cel 1. Its first subsequent animation callback
@@ -17,6 +18,7 @@ export function createStockGroundJumpFx(pack,audio,{seat=null,bankaiAirU=null}={
         if(isIchigoWanjieAirU(a.bankaiAirU,bankaiAirU)&&a.bankaiAirU.landEffect&&previous.p1.bankaiAirU!==a.bankaiAirU){
           effects.push({key:"land",age:0,seat:i+1,x:a.renderX??a.x,y:a.renderY??a.y,tick:state.outerTick});audio.play(17);continue;
         }
+        if(isChadAirFloorReceipt(a.chadAir)&&a.chadAir!==previous[a.slot]?.chadAir){effects.push({key:"land",age:0,seat:i+1,x:a.x,y:a.y,tick:state.outerTick});audio.play(groundJumpFxSource.land.sound);continue;}
         const row=a.move?.evidence;
         if(row?.tick!==state.tick)continue;
         if(row.event==="air-launch"&&isVerifiedOriginalStockAirJumpFx(pack)){

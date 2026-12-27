@@ -13,10 +13,10 @@ const cases=Object.freeze({
  "砍4":{start:219,launch:225,move:15,damp:1.2,end:236,idle:242,sound:225,hit:Object.freeze({...hit,id:"k4",power:60,hitx:10,hitType:3,hurtTime:500})},
 });
 const attack=i=>i?.attack===true&&!["left","right","up","down","guard","catch","jump","dash","skill","super","assist"].some(k=>i[k]);
-export function enterChadFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false}={}){
+export function enterChadFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false,fromLanding=false}={}){
  if(!enabled||preempted||alive!==true||grounded!==true||!attack(input)||a?.id!=="chad"||
    a.actorSymbol!=null&&a.actorSymbol!==541||![1,-1].includes(a.facing)||a.vecY!==0||![a.x,a.y].every(Number.isFinite)||
-   !(a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<27&&a.vecX===6*a.facing))return null;
+   !(fromLanding&&a.active==="move"&&a.pose==="jump"&&a.move?.jumpState?.fighter==="chad"&&a.move.jumpState.phase==="landing"&&a.move.jumpState.landingAttackGranted===true&&a.move.jumpState.controllerOnFloor&&a.frame===a.move.jumpState.frame&&a.vecX===0||a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<27&&a.vecX===6*a.facing))return null;
  return own({id:"chad",actorSymbol:541,pose:"attack",actionLabel:"砍1",actionState:10,frame:162,
   x:a.x,y:a.y,facing:a.facing,vecX:0,dampingX:0,vecY:0,soundFrame:null});
 }
