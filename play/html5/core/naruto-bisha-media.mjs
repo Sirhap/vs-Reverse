@@ -15,6 +15,6 @@ export async function narutoBishaAudio(spec,read){
 }
 export function drawNarutoBishaLayers(ctx,image,cells,layers,x,y,d,ox=0,oy=0,sy=1){
  ctx.save();try{ctx.translate(x,y);ctx.scale(d,1);ctx.translate(ox,oy);ctx.scale(1,sy);
-  for(const [,sid,a,b,c,e,tx,ty] of layers){const [sx,acy,w,h,l,t]=cells[sid];ctx.save();try{ctx.transform(a/65536,b/65536,c/65536,e/65536,tx/20,ty/20);ctx.drawImage(image,sx,acy,w,h,l,t,w,h);}finally{ctx.restore();}}
+  for(const [,sid,a,b,c,e,tx,ty,opacity=256] of layers){const [sx,acy,w,h,l,t]=cells[sid];ctx.save();try{if(opacity!==256)ctx.globalAlpha*=opacity/256;ctx.transform(a/65536,b/65536,c/65536,e/65536,tx/20,ty/20);ctx.drawImage(image,sx,acy,w,h,l,t,w,h);}finally{ctx.restore();}}
  }finally{ctx.restore();}return true;
 }
