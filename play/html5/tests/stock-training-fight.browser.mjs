@@ -41,6 +41,7 @@ const konohaAirProof=process.env.BVN_ICHIGO_KONOHA_AIR==="1"?await import("./hel
 const forestAirProof=process.env.BVN_ICHIGO_FOREST_AIR==="1"?await import("./helpers/verify-training-ichigo-forest-air.mjs"):null;
 const mapId=flatAirProof?flatAirId:(swordUProof||swordAirProof||swordGuardProof)?"jianchang":(villageUProof||villageAirProof)?"liuhunjie":(konohaUProof||konohaAirProof)?"muyecun":(forestUProof||forestAirProof)?"senlin":"xianshi";
 const mapAudio=flatAirProof?flatAirMusic+"-map":(swordUProof||swordAirProof||swordGuardProof)?"wind-map":konohaUProof||konohaAirProof||villageUProof||villageAirProof?"village-map":"city-map";
+const superMode=process.env.BVN_ICHIGO_SUPER_BISHA,superProof=superMode?await import("./helpers/training-ichigo-super-bisha.mjs"):null;
 const upperMode=process.env.BVN_ICHIGO_UPPER_BISHA,upperProof=upperMode?await import("./helpers/training-ichigo-upper-bisha.mjs"):null;
 const bishaMode=process.env.BVN_ICHIGO_GROUND_BISHA,bishaProof=bishaMode?await import("./helpers/training-ichigo-ground-bisha.mjs"):null;
 const uBoundary=process.env.BVN_ICHIGO_U_LOW==="1"?"low":process.env.BVN_ICHIGO_U_REVERSE==="1"?"reverse":null;
@@ -113,6 +114,7 @@ try{
   if(narutoDrop)await p.addInitScript(narutoDrop.observeNarutoAirK);
   if(airUProof)await p.addInitScript(airUProof.observeIchigoAirU);
   if(missingAirU)await p.route("**/stock-ichigo-air-u/actor.png",r=>r.abort());
+  if(superProof){await p.addInitScript(superProof.observeIchigoSuper);if(superMode==="missing")await p.route("**/stock-ichigo-super-bisha/face.png",r=>r.abort());}
   if(upperProof){await p.addInitScript((await import("./helpers/training-ichigo-ground-bisha.mjs")).observeIchigoBisha);await p.addInitScript(upperProof.observeIchigoUpper);if(upperMode==="missing")await p.route("**/stock-ichigo-upper-bisha/upper.png",r=>r.abort());}
   if(bishaProof){await p.addInitScript(bishaProof.observeIchigoBisha);if(bishaMode==="missing")await p.route("**/stock-ichigo-ground-bisha/actor.png",r=>r.abort());}
   if(airJProof)await p.addInitScript(airJProof.observeIchigoAirJ);
@@ -433,6 +435,7 @@ try{
     if(uBoundary==="low")await uBoundaryProof.verifyTrainingIchigoULow({p,waitFight});
     else await uBoundaryProof.verifyTrainingIchigoUReverse({p,cdp,waitFight,born});
     assert.deepEqual(errors,[]);
+  }else if(superProof){assert(defaultEntry);await superProof.verifyIchigoSuper({p,cdp,waitFight,born,missing:superMode==="missing"});assert.deepEqual(errors,[]);
   }else if(upperProof){assert(defaultEntry);await upperProof.verifyIchigoUpper({p,cdp,waitFight,missing:upperMode==="missing"});assert.deepEqual(errors,[]);
   }else if(bishaProof){assert(defaultEntry);await bishaProof.verifyIchigoGroundBisha({p,cdp,waitFight,born,missing:bishaMode==="missing"});assert.deepEqual(errors,[]);
   }else if(j1UProof){

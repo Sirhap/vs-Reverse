@@ -1,5 +1,6 @@
 // Original first-form neutral I on the normal Xianshi training seats. No shared pause or shot state.
 import {enterIchigoGroundBisha,stepIchigoGroundBisha,isIchigoGroundBishaAction,fireIchigoGroundBishaShot,advanceIchigoGroundBishaShot,resolveIchigoGroundBishaContact} from "./stock-ichigo-ground-bisha.mjs";
+import {enterIchigoSuperBisha,stepIchigoSuperBisha,isIchigoSuperBishaAction,probeIchigoSuperBishaHit} from "./stock-ichigo-super-bisha.mjs";
 import {enterIchigoUpperBisha,stepIchigoUpperBisha,isIchigoUpperBishaAction,probeIchigoUpperBishaHit} from "./stock-ichigo-upper-bisha.mjs";
 import {isOriginalIchigoGroundBisha} from "./original-stock-ichigo-ground-bisha.mjs";
 import {beginStockNarutoIchigoGroundBishaFly} from "./stock-naruto-ground-u-fly.mjs";
@@ -18,34 +19,37 @@ function reactBisha(p2,target,h){let victim;
      if(!victim)throw Error("Missing authentic bisha reaction");
  return h.kind==="block"?victim:credit(victim,h.targetQiDelta);
 }
-function sync(actor,s,entry=false,upper=false){
- const next={...actor,active:upper?"ichigo-upper-bisha":"ichigo-ground-bisha",pose:"bisha",actionLabel:upper?"上必杀":"必杀",actionState:s.actionState,frame:s.frame,cachedBodyFrame:s.frame,
-  ichigoBisha:s,x:s.x,y:s.y,vecX:s.vecX??0,vec2X:s.vec2X,dampingX:s.dampingX??0,attackEvent:entry?(upper?617:486):null,
+const skills={
+ "ichigo-ground-bisha":{start:486,label:"必杀",owns:isIchigoGroundBishaAction,enter:enterIchigoGroundBisha,advance:stepIchigoGroundBisha},
+ "ichigo-upper-bisha":{start:617,label:"上必杀",owns:isIchigoUpperBishaAction,enter:enterIchigoUpperBisha,advance:stepIchigoUpperBisha,contact:probeIchigoUpperBishaHit},
+ "ichigo-super-bisha":{start:671,label:"超必杀",owns:isIchigoSuperBishaAction,enter:enterIchigoSuperBisha,advance:stepIchigoSuperBisha,contact:probeIchigoSuperBishaHit}
+};
+const packFor=(name,ground,upper,superArt)=>name==="ichigo-upper-bisha"?upper:name==="ichigo-super-bisha"?superArt:ground;
+function sync(actor,s,name,entry=false){
+ const k=skills[name],next={...actor,active:name,pose:"bisha",actionLabel:k.label,actionState:s.actionState,frame:s.frame,cachedBodyFrame:s.frame,
+  ichigoBisha:s,x:s.x,y:s.y,vecX:s.vecX??0,vec2X:s.vec2X,dampingX:s.dampingX??0,attackEvent:entry?k.start:null,
   actionGrants:null,swingFrame:null,cue:null,...(entry?{qi:s.qi}:{})};
  return s.frame===1?neutralActor({...next,ichigoBisha:null},true):next;
 }
-export function ichigoBishaFrozen(pack,a,upper){if(a?.active==="ichigo-upper-bisha")return isIchigoUpperBishaAction(a.ichigoBisha,upper)&&a.ichigoBisha.casterOnly;return a?.active==="ichigo-ground-bisha"&&isIchigoGroundBishaAction(a.ichigoBisha,pack)&&a.ichigoBisha.casterOnly;}
-export function stepFrozenIchigoBisha(pack,a,animation,upper){if(a.active==="ichigo-upper-bisha")return sync(a,stepIchigoUpperBisha(upper,a.ichigoBisha,{animation,worldRan:false}),false,true);return sync(a,stepIchigoGroundBisha(pack,a.ichigoBisha,{animation,worldRan:false}));}
-export function wrapIchigoGroundBishaWorld(world,pack,prior,{allowEntry=true,upper=null}={}){
+export function ichigoBishaFrozen(pack,a,upper,superArt){const n=a?.active,p=packFor(n,pack,upper,superArt);return !!p&&skills[n]?.owns(a.ichigoBisha,p)&&a.ichigoBisha.casterOnly;}
+export function stepFrozenIchigoBisha(pack,a,animation,upper,superArt){const n=a.active,p=packFor(n,pack,upper,superArt);return sync(a,skills[n].advance(p,a.ichigoBisha,{animation,worldRan:false}),n);}
+export function wrapIchigoGroundBishaWorld(world,pack,prior,{allowEntry=true,upper=null,superArt=null}={}){
  if(!isOriginalIchigoGroundBisha(pack)||prior.stage!==XIANSHI_STAGE||prior.mode!==40)return world;
- return {...world,pauseWorld:world.pauseWorld||ichigoBishaFrozen(pack,prior.p1,upper),
+ return {...world,pauseWorld:world.pauseWorld||ichigoBishaFrozen(pack,prior.p1,upper,superArt),
   stepActor(a,opp,input,c){
-   if(a.slot!=="p1"||a.id!=="ichigo"||!c.actionEnabled||!["ichigo-ground-bisha","ichigo-upper-bisha"].includes(a.active)&&(!allowEntry||!input.super))return world.stepActor(a,opp,input,c);
+   if(a.slot!=="p1"||a.id!=="ichigo"||!c.actionEnabled||!skills[a.active]&&(!allowEntry||!input.super))return world.stepActor(a,opp,input,c);
+   const n=skills[a.active]?a.active:input.down?"ichigo-super-bisha":input.up?"ichigo-upper-bisha":"ichigo-ground-bisha",k=skills[n],p=packFor(n,pack,upper,superArt);
+   if(!p)return world.stepActor(a,opp,input,c);
    const fixed=resolveStagePosition({...a,isFighter:true},{stage:c.stage,camera:{zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect},speedPlus:c.speedPlus??.5});
-   if(upper&&(a.active==="ichigo-upper-bisha"||input.up&&input.super)){
-    const has=a.active==="ichigo-upper-bisha"&&isIchigoUpperBishaAction(a.ichigoBisha,upper),opts={animation:c.animation,constrainedX:fixed.x};
-    const u=has?stepIchigoUpperBisha(upper,a.ichigoBisha,opts):enterIchigoUpperBisha(upper,a,input,{...opts,enabled:allowEntry});
-    if(u)return sync(a,u,!has,true);
-   }
-   const active=a.active==="ichigo-ground-bisha"&&isIchigoGroundBishaAction(a.ichigoBisha,pack);
-   let s=active?stepIchigoGroundBisha(pack,a.ichigoBisha,{animation:c.animation,constrainedX:fixed.x}):enterIchigoGroundBisha(pack,a,input,{enabled:true,animation:c.animation,constrainedX:fixed.x});
-   if(!s)return world.stepActor(a,opp,input,c);
-   return sync(a,s,!active);
+   const has=k.owns(a.ichigoBisha,p)&&a.active===n,opts={animation:c.animation,constrainedX:fixed.x};
+   const s=has?k.advance(p,a.ichigoBisha,opts):k.enter(p,a,input,{...opts,enabled:allowEntry});
+   return s?sync(a,s,n,!has):world.stepActor(a,opp,input,c);
   },
   resolveContacts(p1,p2,c){
-   const pair=world.resolveContacts(p1,p2,c);if(!upper||p1.active!=="ichigo-upper-bisha"||pair.contacts?.length||c.suppressContacts||c.timeoutHpLocked)return pair;
-   const h=probeIchigoUpperBishaHit(upper,p1.ichigoBisha,p2,c);
-   return h?{...pair,p1:pair.p1,p2:reactBisha(pair.p2,p2,h),freeze:h.kind==="break"?30:24,contacts:[h]}:pair;
+   const pair=world.resolveContacts(p1,p2,c),k=skills[p1.active],p=packFor(p1.active,pack,upper,superArt);
+   if(!p||!k?.contact||pair.contacts?.length||c.suppressContacts||c.timeoutHpLocked)return pair;
+   const h=k.contact(p,p1.ichigoBisha,p2,c);
+   return h?{...pair,p2:reactBisha(pair.p2,p2,h),freeze:h.kind==="break"?30:24,contacts:[h]}:pair;
   },
   stepBishaProjectiles(old,rendered,pushed,pair,c){
    const owner=rendered.p1,emitted=owner.active==="ichigo-ground-bisha"&&c.animation?fireIchigoGroundBishaShot(pack,owner.ichigoBisha):null;

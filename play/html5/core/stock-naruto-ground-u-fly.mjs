@@ -199,10 +199,11 @@ export function beginStockNarutoHalibelFly(target,contact){
  if(!isTrainingHalibelFlyHit(contact,target)||consumed.has(contact))return null;
  return startOrdinaryFly(target,contact);
 }
+import {isIchigoSuperBishaHit} from "./stock-ichigo-super-bisha.mjs";
 import {isIchigoUpperBishaHit} from "./stock-ichigo-upper-bisha.mjs";
 import {isIchigoGroundBishaHit} from "./stock-ichigo-ground-bisha.mjs";
 export function beginStockNarutoIchigoGroundBishaFly(target,hit){
- if((!isIchigoGroundBishaHit(hit,target)&&!isIchigoUpperBishaHit(hit,target))||hit.kind!=="hit"||hit.hitVO.hurtType!==1||consumed.has(hit))return null;
+ if((!isIchigoGroundBishaHit(hit,target)&&!isIchigoUpperBishaHit(hit,target)&&!isIchigoSuperBishaHit(hit,target))||hit.kind!=="hit"||hit.hitVO.hurtType!==1||consumed.has(hit))return null;
  return startOrdinaryFly(target,hit);
 }
 function startOrdinaryFly(target,contact,stage=XIANSHI_STAGE){

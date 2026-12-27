@@ -1,5 +1,6 @@
 import {readIchigoAirUBody} from "./stock-ichigo-air-u.mjs";
 import {readIchigoAirJBody,resolveIchigoAirJHit,beginIchigoAirJHurt} from "./stock-ichigo-air-j.mjs";
+import {readIchigoSuperBishaBody} from "./stock-ichigo-super-bisha.mjs";
 import {readIchigoUpperBishaBody} from "./stock-ichigo-upper-bisha.mjs";
 import {isIchigoGroundBishaAction} from "./stock-ichigo-ground-bisha.mjs";
 import {readIchigoUpUBody,resolveIchigoUpUCounter,resolveOriginalNarutoJOnIchigoBody} from "./stock-ichigo-up-u.mjs";
@@ -30,6 +31,7 @@ function body(actor) {
   if (actor.active === "guard" && (actor.id === "naruto" || actor.guardProfile === ICHIGO_GUARD_PROFILE))
     return readStockGuardBody(actor.frame, actor.guardProfile);
   if (actor.id === "ichigo") {
+    if(actor.active==="ichigo-super-bisha"&&actor.ichigoBisha?.frame===actor.frame)return readIchigoSuperBishaBody(actor.ichigoBisha);
     if(actor.active==="ichigo-upper-bisha"&&actor.ichigoBisha?.frame===actor.frame)return readIchigoUpperBishaBody(actor.ichigoBisha);
     if(actor.active==="ichigo-ground-bisha"&&isIchigoGroundBishaAction(actor.ichigoBisha)&&actor.frame===actor.ichigoBisha.frame)return readStockFirstJFrame("ichigo",1).body;
     if(actor.dashCrossProof===true&&actor.active==="dash"&&actor.frame>=34&&actor.frame<=48)return readStockFirstJFrame("ichigo",1).body;
@@ -193,7 +195,7 @@ export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowO
     if(hit?.wallRecoil&&result.contacts.length)result.p1={...result.p1,vec2X:hit.wallRecoil.x,vec2Y:0,damping2X:hit.wallRecoil.dampingX,damping2Y:0};
     return result;
   }
-  if(mode===40&&["ichigo-ground-bisha","ichigo-upper-bisha"].includes(a.active)&&!konOwnerBuff){
+  if(mode===40&&["ichigo-ground-bisha","ichigo-upper-bisha","ichigo-super-bisha"].includes(a.active)&&!konOwnerBuff){
     const counter=resolveOriginalNarutoJOnIchigoBody(b,a,body(a));if(counter)applySurvivingStrike(result,counter,b,trackQi);return result;
   }
   if(mode===40&&ichigoUpU&&a.active==="ichigo-up-u"&&!konOwnerBuff){
