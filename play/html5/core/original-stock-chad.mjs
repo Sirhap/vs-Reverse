@@ -1,9 +1,13 @@
 // Ordinary Chad F2 #541: exact signed outer matrix, nested source cels and original audio.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({dash:"c1a07fdf431f4c31bb17acc2af23ee15503d6094027db5c9b95ad66cd21b8286",motion:"23b5d037fd719cd29b45cbde8e29904722543858b21a00f2e2968e3af0938ae0",
+ "down-j":"0c4aa1943db26953a5288d7c39c13fd85f31a73127d52c9798421bcefee8793f",
+ j234:"c9fd8aa0b176e9326f8f95aa3bc651f7add9c625d4d90e89f64545dbc3aec8f6",
  j1:"c3bad7caff08985044153448bd47a4137fd9d5f79c7a275e595dd9b89515bedc",
  reactions:"d8fd8fc34706115da624c4c3e92c863d65c19ac6da6446da577de1b7076cba2f"});
 const own=new WeakMap();
+export const loadOriginalChadDownJ=o=>load("down-j",o),isOriginalChadDownJ=p=>own.get(p)==="down-j";
+export const loadOriginalChadJ234=o=>load("j234",o),isOriginalChadJ234=p=>own.get(p)==="j234";
 export const loadOriginalChadDash=o=>load("dash",o);
 export const loadOriginalChadMotion=o=>load("motion",o),loadOriginalChadFirstJ=o=>load("j1",o),loadOriginalChadReactions=o=>load("reactions",o);
 export const isOriginalChadMotion=p=>own.get(p)==="motion",isOriginalChadDash=p=>own.get(p)==="dash",isOriginalChadFirstJ=p=>own.get(p)==="j1",isOriginalChadReactions=p=>own.get(p)==="reactions";
@@ -19,8 +23,8 @@ async function load(group,{signal}={}){
  try{
   const m=JSON.parse(new TextDecoder().decode(await bytes("manifest.json","application/json",20000,pins[group])));
   if(m.schema!=="chad-"+group+"/v1"||m.actor!==541||m.source!=="3c3657e1784f322ad5bb0c1eb44781b034c4f8da925e466c99fb8ddea210e50a"||m.outer.join()!=="65536,0,0,65536,-10,-485")throw Error("Chad identity");
-  if(group==="dash"&&m.shadow?.offset.join()!=="100,0,-100")throw Error("Chad original shadow offset");
-  for(const [key,info] of Object.entries({actor:m.atlas,...m.faces,...(group==="dash"?{shadow:m.shadow}:{})})){
+  if((group==="dash"||group==="down-j")&&m.shadow?.offset.join()!=="100,0,-100")throw Error("Chad original shadow offset");
+  for(const [key,info] of Object.entries({actor:m.atlas,...m.faces,...(group==="dash"||group==="down-j"?{shadow:m.shadow}:{})})){
    const b=await bytes(info.path,"image/png",100000,info.sha256),im=await createImageBitmap(new Blob([b],{type:"image/png"}));
    image.set(key,im);if(im.width!==info.width||im.height!==info.height)throw Error("Chad image dimensions");
   }
@@ -45,7 +49,7 @@ async function load(group,{signal}={}){
   }
   const pack=Object.freeze({
    face:role=>image.get(role)??null,sound:f=>audio.get(f)??null,voice:key=>["hurt","hurt1","hurtFly","fly","die"].includes(key)?voices.get("hurt")??null:null,
-   bodyArea:(f,x,y,face)=>box(1,f,x,y,face),attackArea:(f,x,y,face)=>box(2,f,x,y,face),
+   bodyArea:(f,x,y,face)=>box(1,f,x,y,face),attackArea:(f,x,y,face)=>box(2,f,x,y,face),...(group==="down-j"?{checkerArea:(f,x,y,face)=>box(3,f,x,y,face)}:{}),
    draw(ctx,f,x,y,face,childTick=0,shadow=false){
     const layers=row(f)?.[0],im=image.get(shadow?"shadow":"actor");
     if(!layers||!im||!valid(x,y,face)||!Number.isSafeInteger(childTick)||childTick<0)return false;
