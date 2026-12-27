@@ -828,7 +828,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   if(a.sasukeBisha?.casterOnly||b.sasukeBisha?.casterOnly||a.sasukeSuper?.casterOnly||b.sasukeSuper?.casterOnly)return null;
   if(id==="sasuke"&&world.mode===40&&a.slot==="p2"&&a.active==="sasuke-super"&&b.canBeHit!==false&&b.isAllowBeHit!==false&&!(b.hitGap>0)){
    const t=body(b),dx=a.x-a.sasukeSuper.x,dy=a.y-a.sasukeSuper.y,h=t&&sampleSasukeSuper(entry,a.sasukeSuper,{...t,x:t.x-dx,y:t.y-dy},b.slot);
-   return h&&h.hitVO.power<b.hp?{...h,superSample:h,rect:{...h.rect,x:h.rect.x+dx,y:h.rect.y+dy}}:null;
+   return h?{...h,superSample:h,rect:{...h.rect,x:h.rect.x+dx,y:h.rect.y+dy}}:null;
   }
   if(world.mode===40&&entry.energyBurst&&a.slot==="p2"&&a.id==="renji"&&b.slot==="p1"&&b.id==="ichigo"&&b.hp>50&&b.canBeHit!==false&&b.isAllowBeHit!==false&&!b.hitGap){
    const v=readStockEnergyBurstHit(entry.energyBurst,a.energyBurst),target=v&&body(b);
@@ -844,7 +844,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const rect=marker&&target&&stockSecondJIntersection({left:marker.x,top:marker.y,right:marker.x+marker.width,bottom:marker.y+marker.height},{left:target.x,top:target.y,right:target.x+target.width,bottom:target.y+target.height});return rect&&hitVO?{hitVO,rect}:null;
   }
   if(id==="sasuke"&&world.mode===40&&entry.bisha&&a.slot==="p2"&&a.active==="sasuke-bisha"&&
-     b.hp>(isSasukeUpBishaClock(entry.upBisha,a.sasukeBisha)?250:300)&&b.canBeHit!==false&&b.isAllowBeHit!==false&&!(b.hitGap>0)){
+     b.canBeHit!==false&&b.isAllowBeHit!==false&&!(b.hitGap>0)){
    const t=body(b),dx=a.x-a.sasukeBisha.x,target=t&&{...t,x:t.x-dx},h=target&&(isSasukeUpBishaClock(entry.upBisha,a.sasukeBisha)?sampleSasukeUpBisha(entry.upBisha,a.sasukeBisha,target):a.cachedBodyFrame===a.frame&&sampleSasukeGroundBishaHit(entry.bisha,a.sasukeBisha,target));
    return h?{...h,rect:{...h.rect,x:h.rect.x+dx}}:null;
   }
@@ -1061,8 +1061,9 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    if(h.energyBurst)return {...beginNarutoZhao3Victim(victim,hit),qi:Math.min(300,victim.qi+4)};
    if(h.superSteel)return {...victim,hp:hit.hpAfter,energy:Math.max(0,victim.energy-8),energyOverLoad:victim.energyOverLoad||victim.energy<8,energyCooldown:24,
      qi:Math.min(300,victim.qi+3.2),hitGap:4,burstSteelGap:4,canBeHit:false,isAllowBeHit:false};
-   if(steel)return {...victim,hp:hit.hpAfter,energy:Math.max(0,victim.energy-hitVO.power*(superSteel?.2:.4)),energyCooldown:24,energyOverLoad:victim.energy<hitVO.power*(superSteel?.2:.4),
-     qi:Math.min(300,victim.qi+hitVO.power*.08),hitGap:4,canBeHit:false,isAllowBeHit:false,vec2X:hit.hurtVelocity.x,damping2X:Math.abs(hit.hurtVelocity.x*.1)};
+   if(steel)return {...victim,hp:hit.hpAfter,energy:Math.max(0,victim.energy-hitVO.power*(superSteel?.2:.4)),energyCooldown:24,energyOverLoad:victim.energyOverLoad===true||victim.energy<hitVO.power*(superSteel?.2:.4),
+     qi:Math.min(300,victim.qi+Math.min(20,hitVO.power*.08)),hitGap:hitVO.hurtType===1?10:4,canBeHit:false,isAllowBeHit:false,
+     ...(superSteel?{}:{vec2X:hit.hurtVelocity.x,damping2X:Math.abs(hit.hurtVelocity.x*.1)})};
    if(entry.superEntry&&world.mode===40&&owner.slot==="p2"&&["cbs1","cbs2","cbs3"].includes(hitVO.id)){
     const victimHurt=beginSasukeXzJ4Hurt(victim,hit),receipt=hitVO.id==="cbs1"?acceptSasukeSuperHit(entry,owner.sasukeSuper,h.superSample,hit):null;
     return {...victimHurt,isAllowBeHit:false,sasukeSuperHurtHit:receipt,qi:Math.min(300,victim.qi+Math.min(20,hitVO.power*.08))};
@@ -1104,7 +1105,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   }
   if(id==="sasuke"&&world.mode===40&&world.animation&&p2.sasukeSuperFire&&p1.canBeHit!==false&&p1.isAllowBeHit!==false&&!(p1.hitGap>0)){
    const fire=p2.sasukeSuperFire,h=sampleSasukeSuperFire(entry,fire,body(p1),p1.slot);
-   if(h&&h.hitVO.power<p1.hp){
+   if(h){
     const gain=h.hitVO.power*.13,after=Math.min(300,p2.qi+gain);
     p1=apply({...h,detachedSymbol:401,sourceQi:F({before:p2.qi,gain,after})},{...p2,facing:fire.facing},p1);p2={...p2,qi:after};
    }

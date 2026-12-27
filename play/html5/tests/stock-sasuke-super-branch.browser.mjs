@@ -27,7 +27,7 @@ const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});try{
      const old=s;s=M.stepSasukeSuper(e,s,{animation,worldRan,target,hurtReceipt:receipt});if(!animation&&s.frame!==old.frame)throw Error("subframe");
      if(animation){frames.push(s.frame);if(s.cues.length)cues.push([s.frame,s.cues.map(x=>x.length)]);
       if(s.frame===669){const t=superEntry.area(s.frame,s.x,s.y,dir,"cbs1atm"),h=M.sampleSasukeSuper(e,s,t,target.slot),live={...h,kind:"hit",target:target.slot,hpBefore:1000,hpAfter:900};
-       if(!h||M.acceptSasukeSuperHit(e,s,{...h},live)||M.acceptSasukeSuperHit(e,s,h,{...live,kind:"block"})||M.acceptSasukeSuperHit(e,other,h,live))throw Error("contact ownership");if(success)receipt=M.acceptSasukeSuperHit(e,s,h,live);}
+       if(!h||M.acceptSasukeSuperHit(e,s,{...h},live)||M.acceptSasukeSuperHit(e,s,h,{...live,kind:"block"})||M.acceptSasukeSuperHit(e,other,h,live)||M.acceptSasukeSuperHit(e,s,h,{...live,hpBefore:50,hpAfter:0}))throw Error("contact ownership");if(success)receipt=M.acceptSasukeSuperHit(e,s,h,live);}
       if(s.frame===688){if(s.x!==target.x-30*dir||s.y!==target.y+30||s.vecX!==4*dir||s.vecY!==-5.6||s.gravityOn)throw Error("target snapshot");}
       if(s.frame>=684){const r=superSuccess.area(s.frame,s.x,s.y,dir,s.frame===725||s.frame===726?"cbs3atm":"cbs2atm");if(r){const h=M.sampleSasukeSuper(e,s,r,target.slot);if(!h)throw Error("collision");marks.push([s.frame,h.hitVO.power]);}
        if(superSuccess.draw(ctx,s.frame,s.x,s.y,dir)!==![686,687].includes(s.frame))throw Error("filtered drawing");}

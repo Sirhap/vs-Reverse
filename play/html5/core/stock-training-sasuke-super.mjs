@@ -16,11 +16,13 @@ export function tickSasukeSuperCutIn(entry,battle,animation){
 }
 export function stepTrainingSasukeSuper(e,a,b,input,c,fixed,clear){
  if(c.mode!==40||a.slot!=="p2"||!e.superEntry)return null;
- const prev=a.active==="sasuke-super"?a.sasukeSuper:null,s=prev??enterSasukeSuper(e,a,input,c.actionEnabled!==false);if(!s)return null;
+ const prev=a.active==="sasuke-super"?a.sasukeSuper:null,s=prev??enterSasukeSuper(e,a,input,c.actionEnabled!==false,{training:true});if(!s)return null;
  // GameLogic fixed position and old fighter velocity precede FighterCtrl.doAction.
  const x=fixed.x+(!prev?(a.vecX??0)*(c.speedPlus??.5):0);
  const n=stepSasukeSuper(e,s,{animation:c.animation,x,y:fixed.y,target:b,hurtReceipt:b.xzAirHurt?b.sasukeSuperHurtHit:null});
- const actor=adopt({...a,...(!prev?stopSasukeGroundDashForBisha(a):{}),inAir:fixed.inAir,grounded:!fixed.inAir},n,prev?a.qi:s.qi);if(n.pose!=="idle")return actor;
+ const gap=c.animation&&a.hitGap>0?a.hitGap-1:a.hitGap;
+ const release=a.hitGap>0&&gap===0;
+ const actor=adopt({...a,hitGap:gap,...(release?{canBeHit:true,isAllowBeHit:true}:{}),...(!prev?stopSasukeGroundDashForBisha(a):{}),inAir:fixed.inAir,grounded:!fixed.inAir},n,prev?a.qi:s.qi);if(n.pose!=="idle")return actor;
  const clean=clear({...actor,sasukeSuper:null,sasukeSuperFire:actor.sasukeSuperFire,steelBody:false,gravityOn:true});
  if(!fixed.inAir)return clean;
  const seed=createJumpPreviewState(createStockWalk("sasuke",actor)),jump=createStockJump("sasuke",{x:n.x,y:n.y,facing:n.facing,inAir:true,controllerOnFloor:false,jumpTimes:0});

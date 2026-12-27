@@ -66,3 +66,18 @@ export async function proveSasukeDashBisha(p,read,wait){
  await wait(w=>w.f.p2.active==="move"&&w.f.p2.frame===1,"end of cancelled bisha");
  console.log(JSON.stringify({attack,cost,from:b.frame,dx:a.x-b.x,vector:b.vecX,energy:started.f.p2.energy,cancel:a.sasukeDash}));
 }
+
+export async function proveSasukeSuperSteel(p,read,wait){
+ await p.keyboard.down("ArrowLeft");await wait(w=>Math.abs(w.f.p2.x-w.f.p1.x)<34,"near true body overlap");await p.keyboard.up("ArrowLeft");
+ await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","both warmed");
+ const t=(await read()).f.tick;
+ await p.keyboard.down("j");await wait(w=>w.f.p1.active==="attack"&&w.f.p1.frame===129,"P1 true prelaunch J");await p.keyboard.up("j");
+ await p.keyboard.down("ArrowDown");await p.keyboard.down("Numpad5");await wait(w=>w.f.p2.active==="sasuke-super","S+I before original J hit");await p.keyboard.up("Numpad5");await p.keyboard.up("ArrowDown");
+ const result=await wait(w=>w.f.contacts?.some(v=>v.kind==="steel"&&v.attacker==="p1"),"actual super steel absorbs P1 J");
+ const hit=result.f.contacts.find(v=>v.kind==="steel");
+ assert.equal(result.f.p2.hp,988);assert.equal(result.f.p2.energy,92);assert(result.f.p2.sasukeSuper.steel);assert(result.f.p2.frame>=667&&result.f.p2.frame<=672);
+ await wait(w=>w.f.p2.frame>=673,"original super steel removed");const rows=await p.evaluate(t=>bvnStockTrainingFightEvidence.rows.filter(r=>r.tick>=t),t);
+ const r=rows.filter(r=>r.p2.frame>=667&&r.p2.frame<=673),recovered=r.find(r=>r.p2.frame===result.f.p2.frame+4);assert(recovered&&recovered.p2.hitGap===0);
+ const before=r.find(r=>r.contacts.some(h=>h.kind==="steel")),i=r.indexOf(before);const prev=r[i+1];assert(prev.p2.x===before.p2.x||Math.abs(prev.p2.x-(before.p2.x+before.p2.vecX*.5))<1e-6);
+ console.log(JSON.stringify({hit,rows:r.map(r=>[r.p1.frame,r.p2.frame,r.p2.hp,r.p2.energy,r.p2.hitGap,r.p2.x])}));
+}

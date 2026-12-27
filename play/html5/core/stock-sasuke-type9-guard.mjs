@@ -54,10 +54,10 @@ export function resolveTrainingIchigoGuard(entry,sample,owner,victim){
   if(!actual||actual.hitVO!==sample.hitVO||Math.abs(actual.rect.x+dx-sample.rect.x)>1e-9||actual.rect.y!==sample.rect.y||actual.rect.width!==sample.rect.width||actual.rect.height!==sample.rect.height)return null;
  }
  const vo=sample.hitVO,cost=vo.isBreakDef?90:Math.min(Math.trunc(vo.power/5),50),chip=vo.power*.05,broken=victim.energy<cost,extra=broken?vo.power*.1:0;
- if(victim.hp<=chip+extra)return null;
+ if(!Number.isFinite(victim.hp)||victim.hp<0)return null;
  const vectorX=(broken?Math.min(10,Math.max(5,vo.hitx)):vo.hitx)*owner.facing,r=sample.rect,
  c=F({id:vo.id,attacker:"p2",target:"p1",sourceFrame:owner.frame,kind:broken?"break":"block",hitVO:vo,hitType:vo.hitType,
-   hpBefore:victim.hp,hpAfter:victim.hp-chip-extra,chip,extraChip:extra,energyCost:cost,energyBefore:victim.energy,energyAfter:Math.max(0,victim.energy-cost),
+   hpBefore:victim.hp,hpAfter:Math.max(0,victim.hp-chip-extra),chip,extraChip:extra,energyCost:cost,energyBefore:victim.energy,energyAfter:Math.max(0,victim.energy-cost),
    victimQiGain:Math.min(20,vo.power*.08),hitGap:vo.hurtType===1?(broken?10:8):4,
    holdAnimation:broken?42:vo.hurtType===1?10:Math.max(5,Math.min(10,Math.trunc(vo.hurtTime/1000*60/5))),vectorX,dampingX:broken?.1:1,
    hitRect:F(r),hitCenter:F({x:r.x+r.width/2,y:r.y+r.height/2}),facing:owner.facing,hurtVelocity:F({x:vectorX,y:0})});

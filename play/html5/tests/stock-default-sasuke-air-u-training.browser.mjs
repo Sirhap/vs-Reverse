@@ -61,7 +61,8 @@ try{
  await p.clock.runFor(3500);assert.equal((await read()).f.tick,exited.f.tick);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  }
- if(process.env.BVN_SASUKE_DASH_BISHA){await (await import("./stock-sasuke-super-proof.mjs")).proveSasukeDashBisha(p,read,wait);await exitToTitle();console.log(JSON.stringify({dashBishaExit:true}));
+ if(process.env.BVN_SASUKE_SUPER_STEEL==="1"){await (await import("./stock-sasuke-super-proof.mjs")).proveSasukeSuperSteel(p,read,wait);await exitToTitle();console.log(JSON.stringify({superSteelExit:true}));
+ }else if(process.env.BVN_SASUKE_DASH_BISHA){await (await import("./stock-sasuke-super-proof.mjs")).proveSasukeDashBisha(p,read,wait);await exitToTitle();console.log(JSON.stringify({dashBishaExit:true}));
  }else if(process.env.BVN_SASUKE_J2_SUPER==="1"){await (await import("./stock-sasuke-super-proof.mjs")).proveSasukeJ2Super(p,read,wait);await exitToTitle();console.log(JSON.stringify({j2SuperExit:true}));
  }else if(process.env.BVN_SASUKE_SUPER==="1"){await (await import("./stock-sasuke-super-proof.mjs")).proveSasukeSuper(p,c,read,wait);await exitToTitle();console.log(JSON.stringify({superExit:true}));
  }else if(process.env.BVN_SASUKE_CURSE==="1"){await (await import("./stock-sasuke-curse-proof.mjs")).proveSasukeCurse(p,c,read,wait);await exitToTitle();console.log(JSON.stringify({curseExit:true}));

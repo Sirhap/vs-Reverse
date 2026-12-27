@@ -13,13 +13,13 @@ const valid=e=>isOriginalSasukeSuperEntry(e?.superEntry)&&isOriginalSasukeSuperS
 const put=(map,key,s)=>{map.set(s,key);return F(s);};
 export const isSasukeSuperClock=(e,s)=>valid(e)&&clocks.get(s)?.entry===e;
 export const isSasukeSuperFire=(e,s)=>valid(e)&&shots.get(s)?.entry===e;
-export function enterSasukeSuper(e,a,input,enabled=true){
+export function enterSasukeSuper(e,a,input,enabled=true,{training=false}={}){
  if(!valid(e)||!enabled||a?.id!=="sasuke"||a.actorSymbol!=null&&a.actorSymbol!==548||!a.alive||!a.grounded||a.inAir||
   ![a.x,a.y,a.qi].every(Number.isFinite)||a.qi<300||![1,-1].includes(a.facing)||!input?.super||!input.down||input.up)return null;
  const idle=a.active==="move"&&a.actionState===0&&["idle","walk"].includes(a.pose),j=a.candidateJ;
  const grant=a.active==="candidate-j"&&a.actionState===10&&a.actionLabel==="砍2"&&hasSasukeJ2SuperGrant(j)&&a.frame===j.frame&&a.facing===j.facing;
  if(!idle&&!grant&&!hasSasukeGroundDashBishaGrant(a))return null;
- return put(clocks,{entry:e},{frame:653,pose:"super",actionState:13,actionLabel:"超必杀",qi:a.qi-300,x:a.x,y:a.y,facing:a.facing,
+ return put(clocks,{entry:e,training:training===true},{frame:653,pose:"super",actionState:13,actionLabel:"超必杀",qi:a.qi-300,x:a.x,y:a.y,facing:a.facing,
   vecX:0,vecY:0,dampingX:0,dampingY:0,casterOnly:false,gravityOn:true,superSteel:false,shadow:false,bodyWarm:false,shine:648163,fire:null,cues:F([])});
 }
 const decay=(v,d,rate)=>Math.sign(v)*Math.max(0,Math.abs(v)-d*rate/.5);
@@ -66,7 +66,8 @@ export function sampleSasukeSuper(e,s,target,slot){
 export function acceptSasukeSuperHit(e,s,sample,live){
  const a=samples.get(sample);
  if(!isSasukeSuperClock(e,s)||!a||a.key!==clocks.get(s)||sample.hitVO!==vo.cbs1||s.frame!==sample.sourceFrame||live?.target!==a.slot||live.hitVO!==sample.hitVO||
-  live.kind!=="hit"||live.sourceFrame!==s.frame||live.hpBefore-live.hpAfter!==100||live.hpAfter<=0)return null;
+  live.kind!=="hit"||live.sourceFrame!==s.frame||!Number.isFinite(live.hpBefore)||live.hpBefore<0||
+  live.hpAfter!==Math.max(0,live.hpBefore-100)||(!a.key.training&&live.hpAfter<=0))return null;
  return put(credits,a,{id:"cbs1",frame:s.frame});
 }
 export function stepSasukeSuperFire(e,s,{animation=false,worldRan=true,paused=false}={}){
