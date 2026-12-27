@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {playNarutoGroundKo} from "./helpers/stock-team-naruto-player-approach.mjs";
 import {readTeamCpuFirstFixture} from "./helpers/stock-team-cpu-first-fixtures.mjs";
 import {createRequire} from "node:module";
 import {setTimeout as sleep} from "node:timers/promises";
@@ -68,7 +69,7 @@ try{
    console.log(JSON.stringify({blocked,missing,phase:load.phase,completed:load.completed,job:load.error.job,returned:true}));
  }else if(battleMode){
    const readFight=()=>p.evaluate(()=>{const b=window.bvnStockTeamBattleEvidence;if(!b)return null;
-     return {phase:b.phase,mode:b.mode,clock:b.clock,round:b.round,p1:{x:b.p1.x,hp:b.p1.hp,frame:b.p1.frame,active:b.p1.active,id:b.p1.id,qi:b.p1.qi,fzqi:b.p1.fzqi,facing:b.p1.facing,teamActorKey:b.p1.teamActorKey},p2:{x:b.p2.x,hp:b.p2.hp,frame:b.p2.frame,hurtAge:b.p2.hurtAge,hurtHold:b.p2.hurtHold,active:b.p2.active,id:b.p2.id,qi:b.p2.qi,facing:b.p2.facing,teamActorKey:b.p2.teamActorKey},
+     return {phase:b.phase,mode:b.mode,clock:b.clock,round:b.round,p1:{x:b.p1.x,y:b.p1.y,hp:b.p1.hp,frame:b.p1.frame,active:b.p1.active,id:b.p1.id,qi:b.p1.qi,fzqi:b.p1.fzqi,facing:b.p1.facing,teamActorKey:b.p1.teamActorKey},p2:{x:b.p2.x,hp:b.p2.hp,frame:b.p2.frame,hurtAge:b.p2.hurtAge,hurtHold:b.p2.hurtHold,active:b.p2.active,id:b.p2.id,qi:b.p2.qi,facing:b.p2.facing,teamActorKey:b.p2.teamActorKey},
        events:b.events,rows:b.rows.filter(r=>r.contact),cpuSamples:b.cpuSamples,painted:b.painted,kon:b.kon,konPainted:b.konPainted,uryuuArrow:b.uryuuArrow,mirrorHitFx:b.mirrorHitFx,mapVisible:b.mapVisible,swap:b.swap,seriesExit:b.seriesExit,roster:b.roster,hud:b.hud,bgm:b.bgm,cpu:b.cpu,actual:b.actualBattleStarted};});
    const panel=async(id,seat)=>{const current=await read(),row=current.s.paint.panels.find(r=>r.role==="fighter"&&r.seat===seat&&r.id===id);assert(row);await tap(row.x+125,row.y+35);await p.clock.runFor(250);};
    await wait(w=>w.s?.teamOrder?.activeSeat===1&&w.s.inputReady,"P1 ordinary team first slot");
@@ -190,18 +191,7 @@ try{
      await p.keyboard.press("Escape");await wait(w=>w.t?.generation>generation&&w.t.titleInput,"return title");assert((await readFight()).events.some(e=>e.type==="team-resource-release"&&e.hadOwnership&&e.mediaReleased));
      assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log(JSON.stringify({...out,returned:true}));
    }else if(narutoWin){
-     const first=new Map();
-     await p.keyboard.down("KeyD");await p.keyboard.down("KeyK");await p.clock.runFor(55);await p.keyboard.up("KeyK");
-     for(let t=0;t<80;t++){b=await readFight();if(b.p2.x-b.p1.x<32)break;await p.clock.runFor(16);}
-     await p.keyboard.up("KeyD");await p.keyboard.down("KeyJ");await p.clock.runFor(600);await p.keyboard.up("KeyJ");b=await readFight();
-     for(let i=0;i<820&&b.phase==="active";i++){
-       const d=b.p2.x-b.p1.x;
-       if(b.p1.active!=="move")await p.clock.runFor(35);
-       else if(Math.abs(d)>38)await pulse(d>0?"KeyD":"KeyA",Math.min(100,Math.max(25,(Math.abs(d)-23)*2.5)));
-       else await pulse("KeyJ",112);
-       b=await readFight();for(const r of b.rows)if(r.round===1)first.set(r.tick+":"+r.contact.attacker,r.contact);
-       if(i%64===0)console.error("Mode12 original Naruto KO",i,b.p1.frame,b.p2.frame,b.p1.active,b.p2.active,b.p1.facing,b.p2.facing,b.p1.hp,b.p2.hp,b.clock.displayTime,b.p1.x,b.p2.x,b.phase);
-     }
+     const {battle,first}=await playNarutoGroundKo(p,readFight,b);b=battle;
      assert.equal(b.phase,"settlement");const result=b.events.find(v=>v.type==="team-round-outcome");
      assert(result.sourceOwned&&result.winner===1&&result.cause==="ko"&&result.raw.gameTime>0);
      const dealt=[...first.values()].filter(h=>h.attacker==="p1"),received=[...first.values()].filter(h=>h.attacker==="p2");
