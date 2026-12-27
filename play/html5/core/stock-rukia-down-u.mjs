@@ -36,7 +36,7 @@ export function downUClearOfCatch(a,held,b,x=a.x,speedPlus=.5){
 export function enterStockRukiaDownU(a,held={},{
   enabled=true,preempted=false,animation=false,qi=0,constrainedX,speedPlus=.5,target,
 }={}){
-  if(!a||!enabled||preempted||held.down!==true||held.skill!==true||held.attack||held.assist||held.super||
+  if(!a||!enabled||preempted||held.down!==true||held.skill!==true||held.attack||held.assist||held.super&&(!isStockRukiaGuardPose(a)||qi===300)||
      !floor(constrainedX??a.x,a.y)||!Number.isFinite(qi)||qi<0||qi>300)return null;
   let from;
   if(isStockRukiaGuardPose(a)){

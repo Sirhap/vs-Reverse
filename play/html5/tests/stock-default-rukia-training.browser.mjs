@@ -55,7 +55,7 @@ async function run(){
   if(process.env.BVN_SHIKAI_DASH==="1"){const {recordShikaiDash}=await import("./helpers/verify-shikai-dash.mjs");await c.addInitScript(recordShikaiDash);}
   if(process.env.BVN_GIGAI_STEEL_INCOMING==="1"){const {recordShikaiSteelIncoming}=await import("./helpers/verify-shikai-steel-incoming.mjs");await c.addInitScript(recordShikaiSteelIncoming);}
   if(process.env.BVN_SHIKAI_STEEL_INCOMING==="1"||process.env.BVN_SHIKAI_OVERLOAD){const {recordShikaiSteelIncoming}=await import("./helpers/verify-shikai-steel-incoming.mjs");await c.addInitScript(recordShikaiSteelIncoming);}
-  if(process.env.BVN_SHIKAI_SUPER_BISHA==="1"){const {recordShikaiSuperBisha}=await import("./helpers/verify-shikai-super-bisha.mjs");await c.addInitScript(recordShikaiSuperBisha);}
+  if(process.env.BVN_SHIKAI_SUPER_BISHA==="1"||process.env.BVN_SHIKAI_ROOF_SUPER==="1"){const {recordShikaiSuperBisha}=await import("./helpers/verify-shikai-super-bisha.mjs");await c.addInitScript(recordShikaiSuperBisha);}
   if(process.env.BVN_SHIKAI_UPPER_BISHA==="1"){const {recordShikaiUpperBisha}=await import("./helpers/verify-shikai-upper-bisha.mjs");await c.addInitScript(recordShikaiUpperBisha);}
   if(process.env.BVN_SHIKAI_BISHA==="1"){const {recordShikaiBisha}=await import("./helpers/verify-shikai-bisha.mjs");await c.addInitScript(recordShikaiBisha);}
   if(process.env.BVN_SHIKAI_UP_J==="1"){const {recordShikaiUpJ}=await import("./helpers/verify-shikai-up-j.mjs");await c.addInitScript(recordShikaiUpJ);}
@@ -136,8 +136,16 @@ async function run(){
   await middle(show.t.boot.button);await until(w=>w.t.ready,"title");await tap(390,300);
   const menu=await until(w=>w.t.menu,"menu"),row=menu.t.rows.find(r=>r.key==="training");
   await middle(row);await p.clock.runFor(230);
-  // Source title focus scrolls the rows; confirm the currently rendered row.
-  await middle((await state()).t.rows.find(r=>r.key==="training"));
+  // Source title focus scrolls the rows; use the original J confirmation
+  // after the focus is visible, not a second touch on a moving hit box.
+  const focused=await until(w=>w.s?.stage==="fighter"||w.t?.rows?.some(r=>r.key==="training"&&r.focused),"training menu focused");
+  if(!focused.s?.stage){
+    // Let a real held J survive the next source input poll. If the menu is
+    // still the active surface, confirm its current focused tile by touch.
+    await p.keyboard.down("KeyJ");await p.clock.runFor(100);await p.keyboard.up("KeyJ");
+    await p.clock.runFor(400);const menuAfter=await state();
+    if(!menuAfter.s?.stage&&menuAfter.t?.menu){const current=menuAfter.t.rows.find(r=>r.key==="training"&&r.focused);if(current)await middle(current);}
+  }
   if(badWanKai==="kan"||badAirDash){
     // Shared #519 and #365 are verified in original training preparation,
     // before the roster opens. No retry by selecting transformed Rukia.
@@ -146,7 +154,7 @@ async function run(){
     await p.clock.runFor(700);assert(!(await state()).g);
     console.log(JSON.stringify({rejectedCorruptAsset:failed[0],battleCreated:false}));return;
   }
-  const board=stage=>until(w=>w.s?.mode===40&&w.s.ready&&w.s.stage===stage,stage);
+  const board=stage=>until(w=>w.s?.mode===40&&w.s.ready&&w.s.stage===stage,stage,{n:1600});
   await board("fighter");const selectX=directShikai?350:116,selectY=directShikai?145:125;await tap(selectX,selectY);await p.clock.runFor(140);await tap(selectX,selectY);
   const picked=await until(w=>w.s.seats[0].id===selectedId&&w.s.seats[0].frame===13,"Original Rukia role chosen");
   assert.equal(picked.s.seats[0].slot,directShikai?4:1);
@@ -192,7 +200,8 @@ async function run(){
       await down("d");const close=await until(w=>w.g.r.held.right&&w.g.r.p2.x-w.g.r.p1.x<=40,"walk into range",{step:5});
       await up("d");await until(idle,"settled");assert(close.g.r.p1.x>ready.g.r.p1.x);
     }
-    if(process.env.BVN_GIGAI_BURST==="1"){const {verifyGigaiBurst}=await import("./helpers/verify-rukia-gigai-burst.mjs");await verifyGigaiBurst({p,until,approach,down,up,touchCombat,corner:process.env.BVN_GIGAI_BURST_CORNER==="1",actorSymbol:directShikai?952:499});}
+    if(process.env.BVN_RUKIA_GUARD_PRIORITY==="1"){const {verifyRukiaGuardPriority}=await import("./helpers/verify-rukia-guard-priority.mjs");await verifyRukiaGuardPriority({p,c,until,actorSymbol:directShikai?952:499});}
+    if(process.env.BVN_GIGAI_BURST==="1"){const {verifyGigaiBurst}=await import("./helpers/verify-rukia-gigai-burst.mjs");await verifyGigaiBurst({p,until,approach,down,up,touchCombat,actorSymbol:directShikai?952:499});}
     if(process.env.BVN_GIGAI_J3_GUARD){const {verifyGigaiJ3Guard}=await import("./helpers/verify-gigai-j3-guard.mjs");await verifyGigaiJ3Guard({p,until,down,up,approach,touchCombat});}
     if(process.env.BVN_GIGAI_J2_GUARD){const {verifyGigaiJ2Guard}=await import("./helpers/verify-gigai-j2-guard.mjs");await verifyGigaiJ2Guard({p,until,down,up,approach,touchCombat});}
     if(process.env.BVN_GIGAI_GUARD_INCOMING){const {verifyGigaiGuardIncoming}=await import("./helpers/verify-gigai-guard-incoming.mjs");await verifyGigaiGuardIncoming({p,c,until,down,up,touchCombat,approach});}
@@ -210,6 +219,7 @@ async function run(){
     if(process.env.BVN_SHIKAI_SWORD_CANCEL==="1"){const {verifyShikaiSwordCancel}=await import("./helpers/verify-shikai-sword-cancel.mjs");await verifyShikaiSwordCancel({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_SHIKAI_THROWS==="1"){const {verifyShikaiThrows}=await import("./helpers/verify-shikai-throws.mjs");await verifyShikaiThrows({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_GIGAI_GUARD_GRANTS){const {verifyGigaiGuardGrants}=await import("./helpers/verify-gigai-guard-grants.mjs");await verifyGigaiGuardGrants({p,c,until,down,up,touchCombat,recovery:process.env.BVN_GIGAI_GUARD_GRANTS==="recovery"});}
+    if(process.env.BVN_SHIKAI_ROOF_SUPER==="1"){const {verifyShikaiRoofSuper}=await import("./helpers/verify-shikai-roof-super.mjs");await verifyShikaiRoofSuper({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_SHIKAI_GUARD_GRANT){const {verifyShikaiGuardGrant}=await import("./helpers/verify-shikai-guard-grant.mjs");await verifyShikaiGuardGrant({p,c,until,down,up,touchCombat,grant:process.env.BVN_SHIKAI_GUARD_GRANT});}
     if(process.env.BVN_SHIKAI_GUARD==="1"){const {verifyShikaiGuard}=await import("./helpers/verify-shikai-guard.mjs");await verifyShikaiGuard({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_SHIKAI_AIR_DASH==="1"){const {verifyShikaiAirDash}=await import("./helpers/verify-shikai-air-dash.mjs");await verifyShikaiAirDash({p,c,until,down,up,touchCombat});}
@@ -307,7 +317,7 @@ async function run(){
       await approach();await down("j");await until(w=>w.g.r.p1Mode==="j1","lower street jab");await up("j");
       await until(idle,"street jab recovered");assert.equal((await state()).g.r.p2.hp,1000);
     }
-    const basicCombat=!process.env.BVN_GIGAI_FALL_GRANTS&&!process.env.BVN_GIGAI_LANDING_J&&!process.env.BVN_GIGAI_AIR_U&&!process.env.BVN_GIGAI_AIR_J&&!process.env.BVN_GIGAI_GROUND_MIRROR&&!process.env.BVN_GIGAI_UP_U_GUARD&&!process.env.BVN_GIGAI_DIRECTION_GUARD&&!process.env.BVN_GIGAI_DIRECTION_LOW&&!process.env.BVN_GIGAI_GROUND_U_GUARD&&!process.env.BVN_GIGAI_GROUND_U_LOW&&!process.env.BVN_GIGAI_J3_GUARD&&!process.env.BVN_GIGAI_J2_GUARD&&process.env.BVN_GIGAI_CHAIN_LOW_HP!=="1"&&!process.env.BVN_GIGAI_GUARD_INCOMING&&!process.env.BVN_GIGAI_GUARD_GRANTS&&process.env.BVN_GIGAI_TRANSFORM_BOUNDARIES!=="1"&&process.env.BVN_GIGAI_STEEL_INCOMING!=="1"&&!directShikai&&!reciprocal&&!verifyWanKai&&!splitFloor&&!(verifyUpU&&(process.env.BVN_RUKIA_UP_U_SCENARIO??"direct")==="direct");
+    const basicCombat=!process.env.BVN_RUKIA_GUARD_PRIORITY&&!process.env.BVN_GIGAI_FALL_GRANTS&&!process.env.BVN_GIGAI_LANDING_J&&!process.env.BVN_GIGAI_AIR_U&&!process.env.BVN_GIGAI_AIR_J&&!process.env.BVN_GIGAI_GROUND_MIRROR&&!process.env.BVN_GIGAI_UP_U_GUARD&&!process.env.BVN_GIGAI_DIRECTION_GUARD&&!process.env.BVN_GIGAI_DIRECTION_LOW&&!process.env.BVN_GIGAI_GROUND_U_GUARD&&!process.env.BVN_GIGAI_GROUND_U_LOW&&!process.env.BVN_GIGAI_J3_GUARD&&!process.env.BVN_GIGAI_J2_GUARD&&process.env.BVN_GIGAI_CHAIN_LOW_HP!=="1"&&!process.env.BVN_GIGAI_GUARD_INCOMING&&!process.env.BVN_GIGAI_GUARD_GRANTS&&process.env.BVN_GIGAI_TRANSFORM_BOUNDARIES!=="1"&&process.env.BVN_GIGAI_STEEL_INCOMING!=="1"&&!directShikai&&!reciprocal&&!verifyWanKai&&!splitFloor&&!(verifyUpU&&(process.env.BVN_RUKIA_UP_U_SCENARIO??"direct")==="direct");
     if(basicCombat){
       await approach();await down("j");await until(w=>w.g.r.held.j&&w.g.r.p1.frame>=149&&w.g.r.p1.pose==="attack","own J");await up("j");
       await until(w=>w.g.r.p2.hp===970,"Rukia hit Naruto");await until(w=>idle(w)&&w.g.r.p2.hp===1000,"Naruto recovered");

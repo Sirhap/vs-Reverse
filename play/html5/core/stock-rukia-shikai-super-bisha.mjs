@@ -8,6 +8,7 @@ import {isStockRukiaShikaiHost} from "./stock-rukia-shikai-host.mjs";
 import {ownsShikaiIncomingContact,isStockRukiaMode40ShikaiSuperBishaPair} from "./stock-rukia-naruto-practice.mjs";
 import {isStockRukiaPushForOwner} from "./stock-rukia-body-pair.mjs";
 import {XIANSHI_STAGE as stage} from "./xianshi-stage.mjs";
+import {admitsStockRukiaJumpFloor} from "./stock-rukia-jump.mjs";
 import {stockSecondJWorldRect,stockSecondJIntersection,readNarutoSecondJTargetBody} from "./stock-second-j.mjs";
 import {makeStockNarutoLaunchedHurt} from "./stock-rukia-ground-launcher-hit.mjs";
 const f=Object.freeze,states=new WeakSet(),hits=new WeakMap(),walls=new WeakMap();
@@ -42,7 +43,10 @@ function animate(s,e){
 export function pollStockRukiaShikaiSuperBisha(a,held={},opts={}){
  const {enabled=true,animation=false,constrainedX,speedPlus=.5,qi}=opts;
  const fromDash=ownsStockRukiaShikaiDashBisha(a),fromGuard=ownsStockRukiaShikaiGuardGrant(a),fromUpJ=ownsStockRukiaShikaiUpJGrant(a,"superBisha"),fromSword=ownsStockRukiaShikaiSwordGrant(a,"bishaSUPER");
- if(!fromDash&&!fromGuard&&!fromUpJ&&!fromSword&&(!isStockRukiaShikaiHost(a)||a.phase!=="idle")||a.casterOnly||a.y!==stage.playerBottom||!enabled||held.super!==true||held.down!==true||held.assist||qi!==300||!Number.isFinite(constrainedX??a.x)||!Number.isFinite(speedPlus)||speedPlus<=0)return null;
+ // A signed stationary guard on an authored platform is grounded too.
+ // This source S+I is stationary; moving platform departures remain separate.
+ const floor=a?.y===stage.playerBottom||fromGuard&&a.vecX===0&&a.vec2X===0&&admitsStockRukiaJumpFloor(a.x,a.y,true);
+ if(!fromDash&&!fromGuard&&!fromUpJ&&!fromSword&&(!isStockRukiaShikaiHost(a)||a.phase!=="idle")||a.casterOnly||!floor||!enabled||held.super!==true||held.down!==true||held.assist||qi!==300||!Number.isFinite(constrainedX??a.x)||!Number.isFinite(speedPlus)||speedPlus<=0)return null;
  const s={...a,x:(constrainedX??a.x)+(a.vecX+a.vec2X)*speedPlus,vec2X:decay(a.vec2X,.9*speedPlus/.5),vecX:0,vecY:0,
   cross:false,hitGap:0,allowBeHit:true,canBeHit:true,isApplyG:true,childFrame:null,defenseActive:false,defenseHiting:false,isDefensing:false,phase:"shikai-super-bisha",pose:"shikai-super-bisha",frame:798,actionLabel:"超必杀",actionState:13,bodyWarm:false,idleChildFrame:null,steel:false,superSteel:false,qi:0};
  const e=[ev("shikai-super-bisha-request",798,{qiBefore:qi,qiAfter:0,...(fromDash||fromGuard||fromUpJ||fromSword?{from:fromDash?"shikai-dash":fromGuard?"shikai-guard":fromUpJ?"shikai-up-j":"shikai-j1",grantFrame:a.frame}:{})}),ev("super-swing",798,{sound:330})];if(animation)animate(s,e);return finish(s,e);

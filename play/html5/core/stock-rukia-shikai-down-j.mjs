@@ -42,10 +42,11 @@ function animate(s,e){
  if(s.frame===335){Object.assign(s,{phase:"return",pose:"idle",actionLabel:"站立",actionState:0,bodyWarm:false,vecX:0,dampingX:0});e.push(emit("shikai-down-j-end",335));}
 }
 export function pollStockRukiaShikaiDownJ(a,held={},opts={}){
- const {enabled=true,animation=false,constrainedX,speedPlus=.5}=opts;
+ const {enabled=true,animation=false,constrainedX,speedPlus=.5,qi=300}=opts;
  const fromGuard=ownsStockRukiaShikaiGuardGrant(a),fromUpJ=ownsStockRukiaShikaiUpJGrant(a,"downJ"),fromSword=ownsStockRukiaShikaiSwordGrant(a,"skill1");
+ // A live defense slot is polled before ungranted upper or later jump inputs.
  if(!fromGuard&&!fromUpJ&&!fromSword&&(!isStockRukiaShikaiHost(a)||a.phase!=="idle")||a.casterOnly||a.y!==stage.playerBottom||!enabled||held.down!==true||held.attack!==true||
-  ["left","right","up","jump","dash","skill","super","assist"].some(k=>held[k])||!Number.isFinite(constrainedX??a.x)||!Number.isFinite(speedPlus)||speedPlus<=0)return null;
+  (fromGuard?held.assist||held.super&&qi===300:["left","right","up","jump","dash","skill","super","assist"].some(k=>held[k]))||!Number.isFinite(constrainedX??a.x)||!Number.isFinite(speedPlus)||speedPlus<=0)return null;
  const s={...a,x:(constrainedX??a.x)+(a.vecX+a.vec2X)*speedPlus,vec2X:decay(a.vec2X,.9*speedPlus/.5),vecX:0,vecY:0,dampingX:0,
   defenseActive:false,defenseHiting:false,isDefensing:false,phase:"shikai-down-j",pose:"shikai-down-j",frame:292,actionLabel:"砍技1",actionState:11,bodyWarm:false,idleChildFrame:null};
  const e=[emit("shikai-down-j-request",292,fromGuard||fromUpJ||fromSword?{from:fromGuard?"shikai-guard":fromSword?"shikai-j1":"shikai-up-j",grantFrame:a.frame}:{})];if(animation)animate(s,e);return finish(s,e);

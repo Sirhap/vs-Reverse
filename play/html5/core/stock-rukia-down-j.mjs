@@ -40,7 +40,11 @@ export function downJClearOfCatch(actor,held,target,constrainedX=actor.x,speedPl
 export function enterStockRukiaDownJ(prior,held={},{
   enabled=true,preempted=false,qi=0,animation=false,constrainedX,speedPlus=.5,target,
 }={}){
-  if(!enabled||preempted||!held.down||!held.attack||["up","jump","skill","dash","super","assist"].some(k=>held[k])||
+  const guardGrant=isStockRukiaGuardPose(prior)&&["guard","guard-recovery"].includes(prior.pose)&&!prior.defenseHiting;
+  // setDefenseAction grants skill1 before zhao2 and jumpDown; no upper skill
+  // exists in a guard. A failed super payment does not consume the skill1 slot.
+  const conflict=guardGrant?held.assist||held.super&&qi===300:["up","jump","skill","dash","super","assist"].some(k=>held[k]);
+  if(!enabled||preempted||!held.down||!held.attack||conflict||
      prior?.y!==stage.playerBottom||!Number.isFinite(qi)||qi<0||qi>300)return null;
   let from="stand";
   if(isStockRukiaJ3Action(prior)){
