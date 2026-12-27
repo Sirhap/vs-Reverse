@@ -3,6 +3,7 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({motion:"7e8c8d2410e2a4b692fa0d6292a764f7ebf400c4c8b5cfc1c1b804137ac108c0",
  dash:"89b68975f6776efc492e1cd872b2da885720f91618c7258bb2b7fe4f9e9f5a60",
+ "super-bisha":"72d77cba7e56cedfb8c93f721c60a63bfdfa99811452fdd304e52a3fa0093125",
  "upper-bisha":"df67f49652ebd8ffeef8df5383d6ea48548da37c8305a592365eb40cba2e1eac",
  throw:"75c3de5f2e226ebe7971420902e5da40bd93eef00c2783c31861fec05e4240f9",
  "ground-bisha":"86c789255e646050860fbc97d597a848bf97d94634a32c9cac17cce69b937a91",
@@ -41,7 +42,7 @@ async function load(group,{signal}={}){
    const im=await createImageBitmap(new Blob([await bytes(p.path,"image/png",65536,p.sha256)],{type:"image/png"}));images.set(key,im);
    if(im.width!==p.width||im.height!==p.height)throw Error("Bankai dimensions");
   }
-  if(group==="dash"||group==="air-u"||group==="down-u"||group==="up-u"||group==="ground-u"||group==="ground-bisha"||group==="throw"||group==="upper-bisha"){
+  if(group==="dash"||group==="air-u"||group==="down-u"||group==="up-u"||group==="ground-u"||group==="ground-bisha"||group==="throw"||group==="upper-bisha"||group==="super-bisha"){
    // ShadowEffectView applies RGB offsets (-200,-200,-200) to the
    // original actor's bitmap; its transparency and source cels remain intact.
    const actor=images.get("actor"),canvas=new OffscreenCanvas(actor.width,actor.height),c=canvas.getContext("2d",{willReadFrequently:true});
@@ -74,7 +75,7 @@ async function load(group,{signal}={}){
    const xx=corners.map(p=>x+d*p[0]),yy=corners.map(p=>y+p[1]);
    return {x:Math.min(...xx),y:Math.min(...yy),width:Math.max(...xx)-Math.min(...xx),height:Math.max(...yy)-Math.min(...yy)};
   }
-  const pack=F({face:["ground-bisha","upper-bisha"].includes(group)?images.get("bisha"):r=>own.has(pack)&&Object.hasOwn(m.faces,r)?images.get(r)??null:null,sound:(f,layer=0)=>own.has(pack)&&Number.isInteger(f)?(layer===0?sounds.get(f):layer===1&&(f===127&&group==="air-u"||f===465&&group==="throw")?sounds.get(f+"-side"):null)??null:null,
+  const pack=F({face:["ground-bisha","upper-bisha","super-bisha"].includes(group)?images.get("bisha"):r=>own.has(pack)&&Object.hasOwn(m.faces,r)?images.get(r)??null:null,sound:(f,layer=0)=>own.has(pack)&&Number.isInteger(f)?(layer===0?sounds.get(f):layer===1&&(f===127&&group==="air-u"||f===465&&group==="throw")?sounds.get(f+"-side"):null)??null:null,
    voice(role,{busy=false,rate=1,random=Math.random}={}){
     if(!own.has(pack)||!m.voiceRoles||busy||!Object.hasOwn(m.voiceRoles,role)||!Number.isFinite(rate)||rate<0||rate>1||typeof random!=="function")return null;
     const chance=random(),choices=m.voiceRoles[role];if(!Number.isFinite(chance)||chance<0||chance>=1||chance>rate)return null;
@@ -84,12 +85,12 @@ async function load(group,{signal}={}){
    draw(ctx,f,x,y,d,childTick=0,shadow=false){
     const layers=row(f)?.[0],image=images.get(shadow?"shadow":"actor");if(!layers||!image||!valid(x,y,d)||!Number.isSafeInteger(childTick)||childTick<0)return false;
     ctx.save();try{ctx.translate(x,y);ctx.scale(d,1);transform(ctx,m.outer);
-     for(const [sym,mat] of layers){
+     for(const [sym,mat,alpha=256] of layers){
       // F912 creates both independent child timelines by source callback.
       // Root F941 removes the effect, without resetting #1132's animation.
       const tick=f>=912&&f<970?f-912+1:childTick;
-      const clipTick=group==="up-j"&&sym===826?f-240:group==="ground-bisha"&&sym===923?f-551:tick,bank=m.children[sym],[leaf,child]=bank[clipTick%bank.length],[sx,sy,w,h,l,t]=m.cells[leaf];
-      ctx.save();try{transform(ctx,mat);transform(ctx,child);ctx.drawImage(image,sx,sy,w,h,l,t,w,h);}finally{ctx.restore();}
+      const clipTick=group==="up-j"&&sym===826?f-240:group==="ground-bisha"&&sym===923?f-551:group==="super-bisha"&&sym===1016?f-704:group==="super-bisha"&&sym===1025?f-722:tick,bank=m.children[sym],frame=bank[clipTick%bank.length],parts=sym===1025?frame:[frame];
+      ctx.save();try{ctx.globalAlpha*=alpha/256;transform(ctx,mat);for(const [leaf,child] of parts){const [sx,sy,w,h,l,t]=m.cells[leaf];ctx.save();try{transform(ctx,child);ctx.drawImage(image,sx,sy,w,h,l,t,w,h);}finally{ctx.restore();}}}finally{ctx.restore();}
      }
     }finally{ctx.restore();}return true;
    },dispose(){if(own.delete(pack))close();}
@@ -119,3 +120,5 @@ export const loadOriginalIchigoWanjieGroundBisha=o=>load("ground-bisha",o),isOri
 export const loadOriginalIchigoWanjieThrow=o=>load("throw",o),isOriginalIchigoWanjieThrow=p=>own.get(p)==="throw";
 
 export const loadOriginalIchigoWanjieUpperBisha=o=>load("upper-bisha",o),isOriginalIchigoWanjieUpperBisha=p=>own.get(p)==="upper-bisha";
+
+export const loadOriginalIchigoWanjieSuperBisha=o=>load("super-bisha",o),isOriginalIchigoWanjieSuperBisha=p=>own.get(p)==="super-bisha";

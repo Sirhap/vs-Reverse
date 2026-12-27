@@ -19,3 +19,7 @@ export function stepIchigoWanjieUpperBisha(p,s,{animation=false,worldRan=true,x=
   shine:shine.has(f),shadow:f>=622&&f<672});
 }
 export const readIchigoWanjieUpperBishaHitVO=(p,s)=>isIchigoWanjieUpperBisha(s,p)&&s.frame>=622&&s.frame<=671?s.frame>=669?last:vo:null;
+
+const flyHits=new WeakMap();
+export function bindBankaiUpperBishaHit(p,s,h,v){if(!isIchigoWanjieUpperBisha(s,p)||readIchigoWanjieUpperBishaHitVO(p,s)!==h.hitVO||h.id!=="sbs2")return null;flyHits.set(h,v);return h;}
+export const isBankaiUpperBishaHit=(h,v)=>flyHits.has(h)&&flyHits.get(h)===v;

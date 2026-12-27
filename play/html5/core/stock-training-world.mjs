@@ -1,6 +1,6 @@
 import {stepStockEnergyBurst,ownsStockEnergyBurst} from "./stock-energy-burst.mjs";
 import {stepRenjiCasterOnly} from "./stock-renji-bisha-media.mjs";
-import {wrapBankaiPlayerWorld,bankaiFrozen,stepFrozenBankai,bankaiGroundBishaFrozen,stepFrozenBankaiGroundBisha} from "./stock-ichigo-bankai-player.mjs";
+import {wrapBankaiPlayerWorld,bankaiFrozen,stepFrozenBankai,bankaiGroundBishaFrozen,stepFrozenBankaiGroundBisha,bankaiUpperBishaFrozen,stepFrozenBankaiUpperBisha,bankaiSuperBishaFrozen,stepFrozenBankaiSuperBisha} from "./stock-ichigo-bankai-player.mjs";
 import {isVerifiedOriginalMode40LoudingPack} from "./original-mode40-louding-resources.mjs";
 import {isVerifiedOriginalMode40PubuPack} from "./original-mode40-pubu-resources.mjs";
 import {isVerifiedOriginalMode40ShuangjiPack} from "./original-mode40-shuangji-resources.mjs";
@@ -540,6 +540,8 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
     // Both original seats share the same verified common effects pack.
     advanceTrainingSasukeCutIn(trainingCandidate(owner.resources),before,{animation:effect.effectAnimation})??stepLocalDuel(before,sampled,{...withForms,narutoAirJump:prior.narutoAirJump,ichigoAirJump:prior.narutoAirJump&&!trainingCandidate(owner.resources),ichigoThrow:hasTrainingIchigoThrow(owner.resources)&&prior.kon?.buff?.finished!==false,ichigoThrow2:hasTrainingIchigoThrow2(owner.resources)&&prior.kon?.buff?.finished!==false,ichigoThirdJ:isOriginalIchigoThirdJ(owner.ichigoJ3)&&prior.kon?.buff?.finished!==false,ichigoDownJ:isOriginalIchigoDownJCombat(owner.ichigoDownJ)&&prior.kon?.buff?.finished!==false,ichigoUpJ:isOriginalIchigoUpJCombat(owner.ichigoUpJ)&&prior.kon?.buff?.finished!==false,ichigoDownU:isOriginalIchigoDownUCombat(owner.ichigoDownU)&&prior.kon?.buff?.finished!==false,ichigoUpU:isOriginalIchigoUpUCombat(owner.ichigoUpU)&&prior.kon?.buff?.finished!==false,ichigoAirJ:isOriginalIchigoAirJ(owner.ichigoAirJ)&&prior.kon?.buff?.finished!==false,stepUpProjectiles:owner.ichigoUpU?stepIchigoUpProjectiles:undefined,ichigoAirU:isOriginalIchigoAirUCombat(owner.ichigoAirU)&&prior.kon?.buff?.finished!==false,stepAirProjectiles:owner.ichigoAirU?stepIchigoAirProjectiles:undefined});
   const frozenForm=bankaiFrozen(bankaiPack,before.p1)?bankaiPack:bankaiFrozen(halfFormPack,before.p1)?halfFormPack:null;
+  if(!manuallyPaused&&bp&&!world.pauseWorld&&bankaiSuperBishaFrozen(bankaiPack,before.p1))next={...next,p1:stepFrozenBankaiSuperBisha(bankaiPack,before.p1,effect.effectAnimation)};
+  if(!manuallyPaused&&bp&&!world.pauseWorld&&bankaiUpperBishaFrozen(bankaiPack,before.p1))next={...next,p1:stepFrozenBankaiUpperBisha(bankaiPack,before.p1,effect.effectAnimation)};
   if(!manuallyPaused&&bp&&!world.pauseWorld&&bankaiGroundBishaFrozen(bankaiPack,before.p1))next={...next,p1:stepFrozenBankaiGroundBisha(bankaiPack,before.p1,effect.effectAnimation)};
   if(!manuallyPaused&&bp&&!world.pauseWorld&&frozenForm)next={...next,p1:stepFrozenBankai(frozenForm,before.p1,effect.effectAnimation)};
   if(!manuallyPaused&&bp&&!world.pauseWorld&&ichigoBishaFrozen(bp,before.p1,ichigoUpperPack,ichigoSuperPack))next={...next,p1:stepFrozenIchigoBisha(bp,before.p1,effect.effectAnimation,ichigoUpperPack,ichigoSuperPack)};
@@ -560,8 +562,8 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   }
   if(!manuallyPaused&&bp&&ichigoSuperPack){
     const old=before.p1.ichigoBisha,s=next.p1.ichigoBisha;
-    if(frozenForm||isIchigoSuperBishaAction(old,ichigoSuperPack)&&old.focusOne)next={...next,camera:stepStockSingleFocus(before.camera,anchor(before.p1))};
-    else if(bankaiFrozen(bankaiPack,next.p1)||bankaiFrozen(halfFormPack,next.p1)||isIchigoSuperBishaAction(s,ichigoSuperPack)&&s.focusOne)next={...next,camera:beginStockSingleFocus(next.camera)};
+    if(frozenForm||bankaiSuperBishaFrozen(bankaiPack,before.p1)||isIchigoSuperBishaAction(old,ichigoSuperPack)&&old.focusOne)next={...next,camera:stepStockSingleFocus(before.camera,anchor(before.p1))};
+    else if(bankaiSuperBishaFrozen(bankaiPack,next.p1)||bankaiFrozen(bankaiPack,next.p1)||bankaiFrozen(halfFormPack,next.p1)||isIchigoSuperBishaAction(s,ichigoSuperPack)&&s.focusOne)next={...next,camera:beginStockSingleFocus(next.camera)};
   }
   const recovery=stepStockTrainingRestore(prior.restore,stats(next),{worldRan,flags});
   const installed=install(next,recovery.receipt.patches);

@@ -11,14 +11,16 @@ J=T["_SPRITES"]
 PIN="8c5f966b54c4f666b0faa193754e851079fcc6cc5ae67b332af7de17dfdddcb2"
 OUTER=(65536,0,0,65536,-10,-486)
 GROUPS={"motion":{1,*range(10,18),*range(55,86),*range(912,970)},
-        "dash":set(range(35,50)),"j1":set(range(145,157)),"j2":set(range(162,180)),"j3":set(range(182,201)),"down-j":set(range(204,232)),"up-j":set(range(238,260)),"air-j":set(range(94,105)),"air-u":set(range(110,139)),"down-u":set(range(347,373)),"up-u":set(range(427,453)),"ground-u":{*range(274,309),*range(318,338)},"ground-bisha":set(range(532,581)),"throw":{*range(460,476),*range(489,515)},"upper-bisha":set(range(601,686)),
+        "dash":set(range(35,50)),"j1":set(range(145,157)),"j2":set(range(162,180)),"j3":set(range(182,201)),"down-j":set(range(204,232)),"up-j":set(range(238,260)),"air-j":set(range(94,105)),"air-u":set(range(110,139)),"down-u":set(range(347,373)),"up-u":set(range(427,453)),"ground-u":{*range(274,309),*range(318,338)},"ground-bisha":set(range(532,581)),"throw":{*range(460,476),*range(489,515)},"upper-bisha":set(range(601,686)),"super-bisha":set(range(696,778)),
         "encounter":{*range(802,899),*range(989,1012),*range(1029,1056)}}
-CUES={"motion":{938:1134},"dash":{},"j1":{149:703},"j2":{166:703},"j3":{183:761,184:319},"down-j":{212:791,213:794},"up-j":{239:817,253:319},"air-j":{96:703},"air-u":{111:716,123:721,127:728,"127-side":319},"down-u":{349:761,353:867},"up-u":{428:761,434:882},"ground-u":{276:716,294:794,295:319,323:794,324:319},"ground-bisha":{551:794,552:924},"throw":{465:794,"465-side":319,495:761,496:867},"upper-bisha":{615:320,**{f:937 for f in (616,623,627,631,635,639,644,649,655,660,665)}},"encounter":{840:1071,888:1086,898:721,994:1141}}
+CUES={"motion":{938:1134},"dash":{},"j1":{149:703},"j2":{166:703},"j3":{183:761,184:319},"down-j":{212:791,213:794},"up-j":{239:817,253:319},"air-j":{96:703},"air-u":{111:716,123:721,127:728,"127-side":319},"down-u":{349:761,353:867},"up-u":{428:761,434:882},"ground-u":{276:716,294:794,295:319,323:794,324:319},"ground-bisha":{551:794,552:924},"throw":{465:794,"465-side":319,495:761,496:867},"upper-bisha":{615:320,**{f:937 for f in (616,623,627,631,635,639,644,649,655,660,665)}},"super-bisha":{722:1028,725:1031},"encounter":{840:1071,888:1086,898:721,994:1141}}
 VOICES={"voice-3":3,"voice-2":2,"voice-4":4}
 VOICE_ROLES={"hurt":["voice-3"],"hurtFly":["voice-2"],"die":["voice-4"]}
-NESTED={923:4,826:6,782:1,653:12,692:4,1070:10,1132:36,1133:4}
+NESTED={1016:6,923:4,826:6,782:1,653:12,692:4,1070:10,1132:36,1133:4}
 ENVELOPES={465:"03d00700006c6b0000","465-side":"080100000000914fb950",495:"02509c0000",551:"03d00700006c6b0000",552:"022aab0000",276:"08020000000094401e3d5682000000000000",295:"080100000000914fb950",324:"080100000000914fb950",428:"02509c0000",434:"0200990000",349:"02509c0000",111:"08020000000094401e3d5682000000000000",123:"0ab8240000010000000007535555","127-side":"080100000000914fb950",96:"02a6140000",253:"080100000000914fb950",212:"080100000000453e6c3f",213:"03d00700006c6b0000",183:"02509c0000",184:"080100000000914fb950",888:"080100000000e433bd32",898:"0ab8240000010000000007535555"}
 AUDIO={
+ 1028:(22050,27445,1633,"33663433449231f23399cb2f342411ede82b3c9be341e1589af0caaf75188e36",None),
+ 1031:(22050,31505,1633,"f07ea735d630593048f8f026231e90adb7cd24df22e4153406c07b943edcba9c",None),
   882:(22050,19584,1633,"e71842f85b405befdc485bbbbbe7c115b54ab668acdbcfbe14360471d2808882",None),
   867:(22050,21946,1633,"277ef6d164ee3315c53180b4e90201b710dcb505173d4413cb6aeea06590458c",None),
   2:(22050,11635,1633,"fadcb35612bb6b0df5c29029c4645d80c0cc2a5576666bccb124abee512b594c",None),
@@ -59,6 +61,7 @@ def export(assets,jar,out):
  root=W["load_timeline"](raw);g=lambda k,i:W["definition"](root,k,i)
  assert W["frame_states"](root,5)==[(None,{}),(None,{1:(642,(65536,0,0,65536,20,-479),"mc")}),(None,{1:(1168,OUTER,"mc")}),(None,{1:(1855,(65536,0,0,65536,20,-479),"mc")}),(None,{1:(2310,(65536,0,0,65536,-10,-485),"mc")})]
  assert all(W["frame_states"](W["tags"](g(39,i),4),1)[0][1]=={1:(15,W["IDENTITY"],None)} for i in (16,643))
+ assert W["frame_states"](W["tags"](g(39,1027),4),1)[0][1]=={1:(1026,W["IDENTITY"],None)} and W["rect"](g(32,1026),2)[0]==(0,1319,0,810)
  assert W["rect"](g(32,15),2)[0]==(0,1319,0,810)
  assert any(k==76 and b'\x04\0snd_die\0\x03\0snd_hurt2\0\x02\0snd_hurt1\0' in b for k,b in root)
  wanted=set.union(*GROUPS.values());cues={};tags=[];f=1;filtered=set()
@@ -87,16 +90,27 @@ def export(assets,jar,out):
   visual=[];marks={}
   for depth,(sym,mat,name,color) in sorted(slots.items()):
    if name:
-    assert name in ("AImain","bdmn","k1atm","k2atm","k3atm","kj1atm","kj21atm","kj2atm","tkatm","tzatm","zh2atm","zh3atm","zh10atm","zh1atm","bsatm","sh1atm","sh12atm","sh2atm","sh22atm","sbsatm","sbs2atm") and sym==(644 if name=="AImain" else 16 if name.startswith("sh") else 643)
+    assert name in ("AImain","bdmn","k1atm","k2atm","k3atm","kj1atm","kj21atm","kj2atm","tkatm","tzatm","zh2atm","zh3atm","zh10atm","zh1atm","bsatm","sh1atm","sh12atm","sh2atm","sh22atm","sbsatm","sbs2atm","cbsatm") and sym==(644 if name=="AImain" else 16 if name.startswith("sh") else 1027 if name=="cbsatm" else 643)
     if name!="AImain":marks[name]=mat
     continue
    if 215<=f<=225 and depth==23:
     assert color==((256,256,256,256),(-202,-185,0,0));blue.add(sym)
+   elif 753<=f<=757 and depth==24 and sym==1025:
+    assert color==((256,256,256,[205,154,102,51,0][f-753]),(0,0,0,0));uncolored.add(sym)
    elif color!=J["COLOR_IDENTITY"]:
     assert (184<=f<=190 and depth==24 or 434<=f<=440 and depth==23) and color==((0,0,0,256),(0,0,0,0));black.add(sym)
    else:uncolored.add(sym)
-   visual.append([sym,mat])
+   visual.append([sym,mat,color[0][3]] if 753<=f<=757 and depth==24 and sym==1025 else [sym,mat])
    if sym not in children:
+    if sym==1025:
+     clip=g(39,sym);assert W["u16"](clip,2)==4
+     anim=[]
+     for index,(lab,layer) in enumerate(J["tracked_frames"](W["tags"](clip,4),set(range(1,5))).values()):
+      assert lab is None and set(layer)==({1,2,3,4,10} if index<2 else {1,2,3,4,12})
+      assert all(n is None and color==J["COLOR_IDENTITY"] for leaf,cm,n,color in layer.values())
+      anim.append([[leaf,cm] for depth,(leaf,cm,_,_) in sorted(layer.items())])
+     children[sym]=anim;leaves.update(leaf for frame in anim for leaf,cm in frame)
+     continue
     if sym in NESTED:
      clip=g(39,sym);count=W["u16"](clip,2);assert count==NESTED[sym]
      anim=[]
@@ -112,9 +126,9 @@ def export(assets,jar,out):
     else:anim=[[sym,W["IDENTITY"]]]
     children[sym]=anim;leaves.update(leaf for leaf,_ in anim)
   assert visual or 618<=f<=620
-  rows[f]=[visual,marks.get("bdmn"),marks.get("k1atm") or marks.get("k2atm") or marks.get("k3atm") or marks.get("kj1atm") or marks.get("kj21atm") or marks.get("kj2atm") or marks.get("tkatm") or marks.get("tzatm") or marks.get("zh2atm") or marks.get("zh3atm") or marks.get("zh1atm") or marks.get("bsatm") or marks.get("sh1atm") or marks.get("sh12atm") or marks.get("sh2atm") or marks.get("sh22atm") or marks.get("sbsatm") or marks.get("sbs2atm")]
+  rows[f]=[visual,marks.get("bdmn"),marks.get("k1atm") or marks.get("k2atm") or marks.get("k3atm") or marks.get("kj1atm") or marks.get("kj21atm") or marks.get("kj2atm") or marks.get("tkatm") or marks.get("tzatm") or marks.get("zh2atm") or marks.get("zh3atm") or marks.get("zh1atm") or marks.get("bsatm") or marks.get("sh1atm") or marks.get("sh12atm") or marks.get("sh2atm") or marks.get("sh22atm") or marks.get("sbsatm") or marks.get("sbs2atm") or marks.get("cbsatm")]
   if f in GROUPS["ground-u"]:rows[f].append(marks.get("zh10atm"))
- assert [f for f in sorted(wanted) if rows[f][2]]==[97,98,127,128,129,148,149,166,167,168,169,*range(184,190),216,217,218,*range(241,248),253,254,294,295,323,324,354,355,*range(434,438),461,462,466,467,490,491,496,497,498,*range(551,558),*range(622,672)] and rows[149][2]==(61904,0,0,38343,-332,-137)
+ assert [f for f in sorted(wanted) if rows[f][2]]==[97,98,127,128,129,148,149,166,167,168,169,*range(184,190),216,217,218,*range(241,248),253,254,294,295,323,324,354,355,*range(434,438),461,462,466,467,490,491,496,497,498,*range(551,558),*range(622,672),*range(722,753)] and rows[149][2]==(61904,0,0,38343,-332,-137)
  assert all(rows[f][1]==(22743,0,0,90400,-206,-593) for f in {1,*range(10,18),*range(45,50),*range(55,86),*range(145,157),*range(162,180),*range(182,201)})
  assert all(rows[f][1] is None for f in range(35,45))
  assert all(rows[f][1]==(27927,0,0,67456,-185,-385) for f in range(802,839))
@@ -139,7 +153,7 @@ def export(assets,jar,out):
    rasters[i]=(*im.size,im.tobytes(),None,(l,top))
  for group,frames in GROUPS.items():
   dest=out/("stock-ichigo-wanjie-"+group);dest.mkdir(parents=True)
-  used={s for f in frames for s,_ in rows[f][0]};used_leaves={l for s in used for l,_ in children[s]};tiles={l:rasters[l] for l in sorted(used_leaves)}
+  used={layer[0] for f in frames for layer in rows[f][0]};used_leaves={l for s in used for l,_ in (sum(children[s],[]) if s==1025 else children[s])};tiles={l:rasters[l] for l in sorted(used_leaves)}
   png,width,height,rects=W["build_atlas"](tiles);(dest/"actor.png").write_bytes(png)
   cells={l:[*rects[l],xy[0]/20,xy[1]/20] for l,(_,_,_,_,xy) in tiles.items()}
   faces={};audio={}
@@ -147,6 +161,11 @@ def export(assets,jar,out):
    for role,field in (("small","url"),("big","big_url"),("bar","bar_url"),("win","win_url")):
     src=fighter.find("face").get(field);raw=(assets.parent/src).read_bytes();im=Image.open(io.BytesIO(raw));path=Path(src).name.replace("_","-");(dest/path).write_bytes(raw)
     faces[role]=dict(path=path,source=src,width=im.width,height=im.height,sha256=W["sha"](raw))
+  if group=="super-bisha":
+   assert any(k==76 and b"\x0a\x00bsface4\0" in b for k,b in root)
+   with TemporaryDirectory() as t:
+    t=Path(t);T["ffdec"](jar,assets/"fighter/ichigo.swf",t,None,"10","image","png");portrait=next(t.rglob("*.png")).read_bytes()
+   path=dest/"face.png";path.write_bytes(portrait);im=Image.open(io.BytesIO(portrait));faces["bisha"]=dict(path=path.name,source="bsface4",width=im.width,height=im.height,sha256=W["sha"](portrait))
   if group in ("ground-bisha","upper-bisha"):
    # F3 defineBishaFace("一户1",bsface1) references the same original #14
    # bitmap used in F2, not a portrait regenerated from the current actor.

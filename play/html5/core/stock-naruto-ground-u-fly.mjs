@@ -1,4 +1,6 @@
+import {isBankaiSuperBishaHit} from "./stock-ichigo-wanjie-super-bisha.mjs";
 import {isRukiaBurstContact} from "./stock-rukia-burst-lane.mjs";
+import {isBankaiUpperBishaHit} from "./stock-ichigo-wanjie-upper-bisha.mjs";
 import {isBankaiThrowFlyHit} from "./stock-ichigo-wanjie-throw.mjs";
 import {isBankaiGroundBishaHit} from "./stock-ichigo-wanjie-ground-bisha.mjs";
 import {isBankaiUpUHit} from "./stock-ichigo-wanjie-up-u.mjs";
@@ -213,7 +215,7 @@ export function beginStockNarutoIchigoGroundBishaFly(target,hit){
  return startOrdinaryFly(target,hit);
 }
 export function beginStockNarutoBankaiAirUFly(target,h){
- if(!target||(!isBankaiAirUHit(h,target)&&!isBankaiDownUHit(h,target)&&!isBankaiUpUHit(h,target)&&!isBankaiGroundBishaHit(h,target)&&!isBankaiThrowFlyHit(h,target))||consumed.has(h)||h.hitVO.hurtType!==1||h.hpAfter<=0)return null;
+ if(!target||(!isBankaiAirUHit(h,target)&&!isBankaiDownUHit(h,target)&&!isBankaiUpUHit(h,target)&&!isBankaiGroundBishaHit(h,target)&&!isBankaiThrowFlyHit(h,target)&&!isBankaiUpperBishaHit(h,target)&&!isBankaiSuperBishaHit(h,target))||consumed.has(h)||h.hitVO.hurtType!==1||h.hpAfter<=0)return null;
  return startOrdinaryFly(target,h);
 }
 export function beginStockNarutoRukiaBurstFly(target,contact){
@@ -224,7 +226,7 @@ function startOrdinaryFly(target,contact,stage=XIANSHI_STAGE){
   consumed.add(contact);
   const {x,y}=target;
   return finish({
-    [flyStage]:stage,id:"naruto",fighterId:"naruto",actorSymbol:737,x,y,facing:-Math.sign(contact.hurtVelocity.x),
+    [flyStage]:stage,id:"naruto",fighterId:"naruto",actorSymbol:737,x,y,facing:contact.hurtVelocity.x===0?target.facing:-Math.sign(contact.hurtVelocity.x),
     hp:contact.hpAfter,hpMax:target.hpMax??1000,alive:true,isAlive:true,isFighter:true,grounded:!target.inAir,
     inAir:target.inAir===true,isTouchBottom:target.isTouchBottom??true,platformContact:target.platformContact??null,isApplyG:true,gravity:target.gravity??4,
     vecX:contact.hurtVelocity.x,vecY:contact.hurtVelocity.y,vec2X:0,vec2Y:0,dampingX:0,dampingY:.5,damping2X:0,damping2Y:0,
