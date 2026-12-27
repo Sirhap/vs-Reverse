@@ -15,8 +15,13 @@ export function tickSasukeSuperCutIn(entry,battle,animation){
  return {...battle,p2:adopt(a,only,a.qi),outerTick:battle.outerTick+1,animation:false,contacts:F([]),camera:stepStockSingleFocus(cam,a)};
 }
 export function stepTrainingSasukeSuper(e,a,b,input,c,fixed,clear){
- if(c.mode!==40||a.slot!=="p2"||!e.superEntry)return null;
- const prev=a.active==="sasuke-super"?a.sasukeSuper:null,s=prev??enterSasukeSuper(e,a,input,c.actionEnabled!==false,{training:true});if(!s)return null;
+ if(c.mode!==40)return null;
+ return stepStockSasukeSuperActor(e,a,b,input,c,fixed,clear,{training:true});
+}
+// Shared actor source, with non-training hit authorization kept independent.
+export function stepStockSasukeSuperActor(e,a,b,input,c,fixed,clear,{training=false}={}){
+ if(a.slot!=="p2"||!e.superEntry)return null;
+ const prev=a.active==="sasuke-super"?a.sasukeSuper:null,s=prev??enterSasukeSuper(e,a,input,c.actionEnabled!==false,{training});if(!s)return null;
  // GameLogic fixed position and old fighter velocity precede FighterCtrl.doAction.
  const x=fixed.x+(!prev?(a.vecX??0)*(c.speedPlus??.5):0);
  const n=stepSasukeSuper(e,s,{animation:c.animation,x,y:fixed.y,target:b,hurtReceipt:b.xzAirHurt?b.sasukeSuperHurtHit:null});
@@ -28,7 +33,9 @@ export function stepTrainingSasukeSuper(e,a,b,input,c,fixed,clear){
  const seed=createJumpPreviewState(createStockWalk("sasuke",actor)),jump=createStockJump("sasuke",{x:n.x,y:n.y,facing:n.facing,inAir:true,controllerOnFloor:false,jumpTimes:0});
  const move=resumeJumpAfterDash(seed,jump,c.tick);return {...clean,...move.actor,move,inAir:true,grounded:false,active:"move",actionState:0,actionLabel:"落",cachedBodyFrame:null};
 }
-export function tickTrainingSasukeFire(e,a,c){
+export function tickStockSasukeFire(e,a,c){
  const s=a.sasukeSuperFire;if(!s||!isSasukeSuperFire(e,s))return a;
  const n=stepSasukeSuperFire(e,s,{animation:c.animation,worldRan:true});return {...a,sasukeSuperFire:n.removed?null:n};
 }
+
+export const tickTrainingSasukeFire=tickStockSasukeFire;

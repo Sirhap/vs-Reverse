@@ -30,7 +30,7 @@ export async function playSasukeHighQi({p,initial,readFight,pulse}){
   const hits=b.rows.filter(r=>r.round===round&&r.tick>startTick&&r.contact.hitType===9&&r.contact.attacker==="p2");
   if(hits.length&&b.p1.active==="move"&&b.p2.active==="move"){
    const h=hits[0].contact;
-   assert.equal(hits.length,1);assert.equal(h.rawDamage,cast==="I"?300:250);if(upper)assert.equal(cast,"W+I");
+   assert.equal(hits.length,1);assert.equal(h.rawDamage,cast==="I"?300:250);if(upper)assert.equal(cast,"W+I",JSON.stringify({initial:[initial.p1,initial.p2],draws:b.cpuSamples.filter(s=>["bisha","bishaUp"].includes(s.boundary)).slice(-3)}));
    const ordinaryBefore=b.rows.filter(r=>r.round===round&&r.tick>startTick&&r.contact.target==="p1"&&r.contact.hitType!==9).reduce((n,r)=>n+r.contact.rawDamage,0);
    assert.equal(b.p1.hp,hp-ordinaryBefore-h.rawDamage);assert(Math.abs(b.p2.qi-castQi)<1e-7);
    assert((victim==="lee"?[987,1000,1005,1015,1024,1033,1037]:[1035,1048,1053,1063,1072,1081,1088]).every(f=>frames.has(f)));
@@ -251,4 +251,68 @@ export async function chargeSasukeWithRenji({p,readFight,pulse,targetQi=100}){
  }
  assert(b.p2.qi>=targetQi&&[...hits.values()].every(h=>[5,6,7].includes(h.sourceFrame)&&h.rawDamage===110&&h.hitType===6));
  return {charged:b.p2.qi,p1:b.p1,p2:b.p2,samples,shots:hits.size,painted:b.painted};
+}
+
+
+// Charge the last few points in the original short neutral-J range so the
+// source upper super has a real opportunity before a long-range I.
+export async function closeRenjiCharge({p,readFight,pulse,charge}){
+ let b=await readFight();assert(b.p2.qi>=96&&b.p2.qi<100);
+ const from=b.worldTick,initial=b.p2.qi;
+ for(let i=0;i<900&&b.phase==="active";i++){
+  if(b.p2.qi>=100)break;
+  const dx=b.p2.x-b.p1.x;
+  if(b.p1.active!=="move"||b.p1.y!==570)await p.clock.runFor(16);
+  else if(Math.abs(dx)>36)await pulse(dx>0?"KeyD":"KeyA",Math.min(45,Math.max(16,(Math.abs(dx)-30)*2)));
+  else await p.clock.runFor(16);
+  b=await readFight();
+ }
+ assert(b.p2.qi>=100&&b.p2.qi<200&&Math.abs(b.p2.x-b.p1.x)<90,JSON.stringify({p1:b.p1,p2:b.p2}));
+ const ordinary=b.rows.filter(r=>r.tick>from&&r.contact.attacker==="p2");
+ assert(ordinary.length&&ordinary.every(r=>r.contact.hitType===2&&r.contact.rawDamage===20));
+ assert(Math.abs(b.p2.qi-(initial+ordinary.length*3.4))<1e-7);
+ return {...charge,charged:b.p2.qi,closeCharge:ordinary.map(r=>r.contact),p1:b.p1,p2:b.p2};
+}
+
+// From genuinely earned maximum Qi, approach through ordinary jump controls.
+// The Level6 source still chooses; do not override its random draw.
+export async function playSasukeMaximumQi({p,readFight,pulse}){
+ let b=await readFight(),start=b,cast=null,held=null,freezeSamples=0;const frames=new Set(),victimFrames=new Set(),fireFrames=new Set();
+ assert.equal(b.p2.qi,300);assert(b.p1.id==="renji"&&b.p2.id==="sasuke"&&b.p1.hp>555);
+ for(let i=0;i<600&&b.phase==="active";i++){
+  if(!cast&&b.p2.active==="sasuke-super"){cast="S+I";assert.equal(b.p2.qi,0);}
+  else if(!cast&&b.p2.active==="sasuke-bisha")throw Error("genuine maximum Qi CPU chose "+(b.p2.frame<611?"I":"W+I")+" this time");
+  if(cast&&!b.mapVisible){
+   held??=[b.worldTick,b.clock.renderTimeFrame,b.p1.x,b.p1.y];
+   assert.deepEqual([b.worldTick,b.clock.renderTimeFrame,b.p1.x,b.p1.y],held);freezeSamples++;
+  }
+  if(cast){frames.add(b.p2.frame);victimFrames.add(b.p1.frame);if(b.sasukeSuper?.super?.fire)fireFrames.add(b.sasukeSuper.super.fire);}
+  const hits=b.rows.filter(r=>r.round===start.round&&r.tick>start.worldTick&&r.contact.attacker==="p2"&&["cbs1","cbs2","cbs3","cbs"].includes(r.contact.id));
+  if(hits.length&&b.p2.active==="move"&&b.p1.active==="move"&&!b.sasukeSuper?.super?.fire){
+   const contacts=hits.map(r=>r.contact);
+   assert.deepEqual(contacts.map(h=>[h.id,h.rawDamage,h.hitType]),[["cbs1",100,9],["cbs2",30,1],["cbs2",30,1],["cbs2",30,1],["cbs2",30,1],["cbs3",55,6],["cbs",280,7]]);
+   assert.equal(contacts.at(-1).detachedSymbol,401);assert.equal(contacts.at(-1).sourceFrame,3);
+   assert.equal(contacts[0].hpBefore-contacts.at(-1).hpAfter,555);
+   assert(Math.abs(b.p2.qi-36.4)<1e-7);
+   assert(held&&freezeSamples>=12);
+   assert(b.cpuSamples.some(s=>s.boundary==="bishaSuper"&&s.draws.some(d=>d.id==="bishaSuper"&&d.threshold===2&&d.passed)));
+   const trace=await p.evaluate(t=>window.bvnStockTeamBattleEvidence.rows.filter(r=>r.tick>t&&r.p1?.id==="renji").map(r=>[r.p1.frame,r.p2.frame]),start.worldTick);
+   for(const [a,c] of trace){victimFrames.add(a);frames.add(c);}
+   assert([1035,1042,1048,1053,1072,1081,1088].every(f=>victimFrames.has(f)),JSON.stringify([...victimFrames]));
+   assert.deepEqual([...fireFrames],Array.from({length:33},(_,i)=>i+1));
+   const sounds=b.events.filter(e=>e.type.includes("-super-"));assert(sounds.some(e=>e.type==="team-renji-super-voice"&&e.samples===18432));assert(sounds.some(e=>e.type==="team-renji-super-floor"&&e.source===280));
+   if(process.env.BVN_TEAM_HIGH_CAPTURE)await p.locator("#duel").screenshot({path:process.env.BVN_TEAM_HIGH_CAPTURE});
+   return {cast,held,freezeSamples,contacts,frames:[...frames],victimFrames:[...victimFrames],fireFrames:[...fireFrames],sounds,p1:b.p1,p2:b.p2,painted:b.painted};
+  }
+  if(!cast){
+   const dx=b.p2.x-b.p1.x,go=Math.abs(dx)>66,dir=dx>0?"KeyD":"KeyA";
+   if(go)await p.keyboard.down(dir);
+   if(go&&b.p1.y===570&&b.p1.frame<40){await p.keyboard.down("KeyK");await p.clock.runFor(20);await p.keyboard.up("KeyK");}
+   else if(!go&&b.p1.y<570&&b.p1.frame===1){await p.keyboard.down("KeyS");await p.keyboard.down("KeyK");await p.clock.runFor(25);await p.keyboard.up("KeyK");await p.keyboard.up("KeyS");}
+   else await p.clock.runFor(16);
+   if(go)await p.keyboard.up(dir);
+  }else await p.clock.runFor(16);
+  b=await readFight();if(i%50===0)console.error("Mode12 natural maximum",i,b.phase,b.p1.x,b.p1.y,b.p2.x,b.p2.frame,b.p2.qi,b.p1.hp,cast,hits.length);
+ }
+ throw Error("native maximum Qi source route not completed "+JSON.stringify({cast,frames:[...frames],victimFrames:[...victimFrames],fireFrames:[...fireFrames],p1:b.p1,p2:b.p2,last:b.rows.slice(-7),events:b.events.slice(-8)}));
 }

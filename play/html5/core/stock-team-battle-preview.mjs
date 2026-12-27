@@ -15,6 +15,7 @@ import {findOriginalFirstJCell} from "./original-first-j-pack.mjs";
 import {findOriginalSecondJCell} from "./original-second-j-pack.mjs";
 import {findOriginalLocal2pCell} from "./original-local-2p-pack.mjs";
 import {findOriginalNarutoGuardCell} from "./original-naruto-guard-pack.mjs";
+import {createStockTeamSasukeSuperMedia} from "./stock-team-sasuke-super-media.mjs";
 import {createStockTeamRenjiDownUMedia} from "./stock-team-renji-down-u-media.mjs";
 import {createStockTeamSasukeBishaMedia} from "./stock-team-sasuke-bisha-media.mjs";
 import {createUryuuTrainingArrowMedia} from "./stock-uryuu-training-arrow-media.mjs";
@@ -153,6 +154,8 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
   const record=(type,values={})=>events.push(f({type,...values}));
   const makeBishaMedia=(a,b)=>["lee","renji"].includes(a?.id)&&b?.id==="sasuke"&&b.bisha?createStockTeamSasukeBishaMedia(b,a,audio,{getSfxGain,record}):null;
   let sasukeBishaMedia=makeBishaMedia(initialCandidates[0],initialCandidates[1]);
+  const makeSuperMedia=(a,b)=>["lee","renji"].includes(a?.id)&&b?.id==="sasuke"&&b.superEntry?createStockTeamSasukeSuperMedia(b,a,audio,{getSfxGain,record}):null;
+  let sasukeSuperMedia=makeSuperMedia(initialCandidates[0],initialCandidates[1]);
   const makeRenjiUMedia=(a,b)=>a?.id==="renji"&&b?.id==="sasuke"?createStockTeamRenjiDownUMedia(a,b,audio,record):null;
   let renjiDownUMedia=makeRenjiUMedia(initialCandidates[0],initialCandidates[1]);if(skillButton)skillButton.hidden=!renjiDownUMedia;
   const playCandidateIntro=(entry,frame)=>{if([1,2].some(seat=>ownsStockTeamRukia(member(seat))&&member(seat).pack.rukiaIntro===entry)){for(const c of entry.cues(frame))audio.play(c.buffer,c.offset,c.duration);return;}for(const buffer of entry.sounds?.(frame)??[entry.sound?.(frame)].filter(Boolean))audio.play(buffer);};
@@ -280,6 +283,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
     uryuuMedia?.dispose();uryuuMedia=opponentCandidate?.id==="uryuu"?createUryuuTrainingArrowMedia(opponentCandidate,assets.narutoJ,{getSfxGain}):null;
     if(opponentCandidate?.id==="uryuu"&&!uryuuMedia){phase="unsupported-next-actor-boundary";return;}uryuuMedia?.unlock();
     sasukeBishaMedia?.dispose();sasukeBishaMedia=makeBishaMedia(playerCandidate,opponentCandidate);sasukeBishaMedia?.unlock();
+    sasukeSuperMedia?.dispose();sasukeSuperMedia=makeSuperMedia(playerCandidate,opponentCandidate);sasukeSuperMedia?.unlock();
     renjiDownUMedia?.dispose();renjiDownUMedia=makeRenjiUMedia(playerCandidate,opponentCandidate);if(skillButton)skillButton.hidden=!renjiDownUMedia;
     const candidate=dualDraw?null:member(swapSeat).pack.candidate??member(swapSeat).pack.stageTwo;
     koRuntime=makeTeamKoRuntime(dualDraw?null:playerCandidate??(second?candidate:null));
@@ -310,7 +314,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
     else if(phase==="active"){
       const sampled=input.sample()[0],keys=renjiDownUMedia?sampled:{...sampled,skill:false},before=state.battle;state=world.sample(keys,{animation:w.animation});
       const next=state.battle,kon=world.kon.read();
-      sasukeBishaMedia?.step(w.animation,next,before);renjiDownUMedia?.step(w.animation,next,before);
+      sasukeBishaMedia?.step(w.animation,next,before);sasukeSuperMedia?.step(w.animation,next,before);renjiDownUMedia?.step(w.animation,next,before);
       if(kon)for(const event of kon.events)record("team-kon-source",{...event,type:"team-kon-source",sourceType:event.type,round:next.clock.snapshot().round,clock:next.clock.snapshot().displayTime,
         worldTick:next.tick,ownerKey:next.p1.teamActorKey,fzqi:kon.fzqi});
       const evidence=world.cpuEvidence(),decision=evidence.lastDecision;
@@ -331,7 +335,10 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
       }
       if(playerCandidate&&next.tick>before.tick){
         const media=candidateJAudio(playerCandidate);
-        if(media&&next.animation&&next.p1.frame!==before.p1.frame)for(const cue of media.cues(next.p1.id==="sasuke"?next.p1.candidateJ?.soundId:next.p1.frame))audio.play(media.buffers[cue]);
+        if(media&&next.animation&&next.p1.frame!==before.p1.frame)for(const cue of media.cues(next.p1.id==="sasuke"?next.p1.candidateJ?.soundId:next.p1.frame)){
+          const buffer=media.buffers[cue];audio.play(buffer);
+          if(next.p1.id==="renji"&&next.p1.active==="candidate-j")record("team-renji-chain-sound",{frame:next.p1.frame,samples:buffer.length,label:next.p1.actionLabel});
+        }
         if(media&&next.animation&&media.move)for(const cue of media.move(next.p1)??[]){
           const buffer=media.buffers[cue];audio.play(buffer);
           if(playerCandidate.id==="ichigo_zero"&&buffer&&next.p1.footstepFrame===next.p1.frame)
@@ -341,7 +348,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
           const buffer=fieldSteps[Math.floor(Math.random()*3)];audio.play(buffer);
           record("team-player-footstep",{seat:1,id:next.p1.id,sourceFrame:next.p1.frame,worldTick:next.tick,samples:buffer.length});
         }
-        if(media?.hurtId&&next.contacts.some(c=>c.target==="p1"&&c.kind!=="ko"&&c.hitType!==9)){
+        if(media?.hurtId&&next.contacts.some(c=>c.target==="p1"&&c.kind!=="ko"&&c.hitType!==9&&!["cbs2","cbs3","cbs"].includes(c.id))){
           for(const cue of Array.isArray(media.hurtId)?media.hurtId:[media.hurtId])audio.play(media.buffers[cue]);
         }
         if(next.p1.id==="sasuke"&&next.contacts.some(c=>c.target==="p1"&&c.kind!=="ko"))audio.play(playerCandidate.actor.voice("hurt"));
@@ -374,10 +381,10 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
     if(phase==="loading-transition"){drawLoading();paintTransition(overlay);return;}
     const b=stageActors(),live=introVoice.read();
     ctx.clearRect(0,0,800,600);
-    const mapVisible=world.kon.mapVisible()&&!sasukeBishaMedia?.hidden();if(!mapVisible){ctx.save();ctx.fillStyle="#000";ctx.fillRect(0,0,800,600);ctx.restore();}
-    sasukeBishaMedia?.drawBack(ctx);ctx.save();ctx.translate(0,(sasukeBishaMedia?.shiftY()??0)+(renjiDownUMedia?.shiftY()??0));
+    const mapVisible=world.kon.mapVisible()&&!sasukeBishaMedia?.hidden()&&!sasukeSuperMedia?.hidden();if(!mapVisible){ctx.save();ctx.fillStyle="#000";ctx.fillRect(0,0,800,600);ctx.restore();}
+    sasukeBishaMedia?.drawBack(ctx);sasukeSuperMedia?.drawBack(ctx);ctx.save();ctx.translate(0,(sasukeBishaMedia?.shiftY()??0)+(sasukeSuperMedia?.shiftY()??0)+(renjiDownUMedia?.shiftY()??0));
     paintStagePlanes(ctx,{mapVisible,camera:camera?.camera??b.camera,layers:mapLayers,mapBottom:resources.map.stage.bottom,actorAreas:mapVisible?optical([b.p1,b.p2]):[],drawActors(g){
-      sasukeBishaMedia?.drawShadows(g);
+      sasukeBishaMedia?.drawShadows(g);sasukeSuperMedia?.drawShadows(g);
       for(const [i,a] of [b.p1,b.p2].entries()){
         let ok=false;
         if(["lee","sasuke","renji"].includes(winnerPose?.id)&&winnerPose.seat===i+1)ok=drawCandidateRoundActor(i===0?playerCandidate:member(2).pack.candidate,g,{...a,timeline:"victory",visualFrame:winnerPose.frame,childFrame:winnerPose.child});
@@ -389,13 +396,13 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
         else if(a.pose==="ko-hurt"&&["bounce","down","dead"].includes(a.phase))ok=drawCell(g,assets.ko.images[a.id],assets.ko.actor[a.id].find(r=>r.frame===a.frame),a);
         else if(ownsStockTeamRukia(member(i+1))){const pose=stockTeamRukiaPose(member(i+1),a);ok=pose&&drawCell(g,pose.image,pose.cell,a);}
         else if(second&&i===1)ok=drawTrainingCandidateActor(member(2).pack.candidate??member(2).pack.stageTwo,g,a);
-        else if(playerCandidate&&i===0)ok=sasukeBishaMedia?.drawVictim(g,a)||drawTrainingCandidateActor(playerCandidate,g,a);
+        else if(playerCandidate&&i===0)ok=sasukeSuperMedia?.drawVictim(g,a)||sasukeBishaMedia?.drawVictim(g,a)||drawTrainingCandidateActor(playerCandidate,g,a);
         else ok=drawBase(g,a,member(i+1).pack);
         if(!ok)throw Error("Missing verified Mode12 actor: "+a.id+" F"+a.frame);painted++;
       }
-      uryuuMedia?.drawArrows(g,b);uryuuMedia?.drawImpact(g);sasukeBishaMedia?.draw(g);renjiDownUMedia?.draw(g,b);
+      uryuuMedia?.drawArrows(g,b);uryuuMedia?.drawImpact(g);sasukeBishaMedia?.draw(g);sasukeSuperMedia?.draw(g);renjiDownUMedia?.draw(g,b);
       if(world.kon.read()?.visible){konPainted++;}world.kon.draw(g);jFx.forEach(fx=>fx.draw(g));mirrorFx.draw(g);if(second||ownsStockTeamRukia(member(2)))opponentType1Fx.draw(g);if(["chad","sasuke","lee","neji","kakashi","gaara","temari","killerbee"].includes(playerCandidate?.id)||member(1).id==="rukia")chadFx.draw(g);koRuntime.drawWorld(g);
-    }});ctx.restore();sasukeBishaMedia?.shine(ctx);renjiDownUMedia?.shine(ctx);
+    }});ctx.restore();sasukeBishaMedia?.shine(ctx);sasukeSuperMedia?.shine(ctx);renjiDownUMedia?.shine(ctx);
     const healed=winnerPose&&sourceOutcome?.projection.healing;
     const show=healed?{...b,[winnerPose.seat===1?"p1":"p2"]:{...b[winnerPose.seat===1?"p1":"p2"],hp:healed.nextClampedHP}}:b;
     hud=hudPaint(ctx,show);
@@ -408,16 +415,16 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
   const loop=createNativeLoop({onWorldStep:onStep,onPaint:paint,onResetInput:input.reset});
   function disposeSession(){if(disposed)return;disposed=true;loop.pause();control.abort();input.teardown();touch.teardown();controls.hidden=true;if(assistButton)assistButton.hidden=true;if(skillButton)skillButton.hidden=true;
     const hadOwnership=ownsStockTeamReadyReceipt(resources,resources.receipt);
-    koRuntime.reset();uryuuMedia?.dispose();sasukeBishaMedia?.dispose();renjiDownUMedia?.dispose();world.dispose();resources.dispose();
+    koRuntime.reset();uryuuMedia?.dispose();sasukeBishaMedia?.dispose();sasukeSuperMedia?.dispose();renjiDownUMedia?.dispose();world.dispose();resources.dispose();
     record("team-resource-release",{hadOwnership,mediaReleased:!ownsStockTeamReadyReceipt(resources,resources.receipt)});}
   window.addEventListener("keydown",e=>{if(e.isTrusted&&e.code==="Escape"&&!e.repeat&&!returning){returning=true;returnToTitle();}},{signal});
   document.addEventListener("visibilitychange",()=>document.hidden?loop.pause():loop.resume(),{signal});
   canvas.setAttribute("aria-label","BVN 3.3 小队对电脑");
   canvas.dataset.selectorStage="team-battle";
-  controls.hidden=false;unlock();world.kon.unlock();uryuuMedia?.unlock();sasukeBishaMedia?.unlock();session=f({dispose:disposeSession,unlock:()=>{uryuuMedia?.unlock();sasukeBishaMedia?.unlock();}});
+  controls.hidden=false;unlock();world.kon.unlock();uryuuMedia?.unlock();sasukeBishaMedia?.unlock();sasukeSuperMedia?.unlock();session=f({dispose:disposeSession,unlock:()=>{uryuuMedia?.unlock();sasukeBishaMedia?.unlock();sasukeSuperMedia?.unlock();}});
   publishStockEvidenceGeneration(window,"bvnStockTeamBattleEvidence",()=>f({mode:12,phase,round:state.battle.clock.snapshot().round,worldTick:state.battle.tick,outerTick:state.battle.outerTick,clock:state.battle.clock.snapshot(),
     combatAdmission:phase==="active",actualBattleStarted:hadBattle,p1:state.battle.p1,p2:state.battle.p2,roster:state.roster,swap:state.swap,seriesExit:state.seriesExit,
-    events:f([...events]),rows:f([...rows]),cpuSamples:f([...cpuSamples]),painted,konPainted,kon:world.kon.read(),mirrorHitFx:mirrorFx.witness(),uryuuArrow:uryuuMedia?f({...uryuuMedia.witness(),arrows:state.battle.p2.uryuuArrows??[]}):null,mapVisible:world.kon.mapVisible()&&!sasukeBishaMedia?.hidden(),sasukeBisha:sasukeBishaMedia?.read()??null,renjiDownU:renjiDownUMedia?f({...renjiDownUMedia.read(),shots:state.battle.p1.renjiDownUShots??[]}):null,hud,bgm:audio.read(),cpu:world.cpuEvidence(),battleReady:roundActive,
+    events:f([...events]),rows:f([...rows]),cpuSamples:f([...cpuSamples]),painted,konPainted,kon:world.kon.read(),mirrorHitFx:mirrorFx.witness(),uryuuArrow:uryuuMedia?f({...uryuuMedia.witness(),arrows:state.battle.p2.uryuuArrows??[]}):null,mapVisible:world.kon.mapVisible()&&!sasukeBishaMedia?.hidden()&&!sasukeSuperMedia?.hidden(),sasukeBisha:sasukeBishaMedia?.read()??null,sasukeSuper:sasukeSuperMedia?.read()??null,renjiDownU:renjiDownUMedia?f({...renjiDownUMedia.read(),shots:state.battle.p1.renjiDownUShots??[]}):null,hud,bgm:audio.read(),cpu:world.cpuEvidence(),battleReady:roundActive,
     sourceOutcome:sourceOutcome?{cause:sourceOutcome.cause,winner:sourceOutcome.winner,raw:sourceOutcome.raw}:null}));
   onBuilt?.();loop.resume();return session;
  }

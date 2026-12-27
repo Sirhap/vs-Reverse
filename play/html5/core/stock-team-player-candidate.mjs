@@ -6,12 +6,14 @@ import {makeLocalStockStep,applyLocalStockHurt} from "./local-duel-actors.mjs";
 import * as narutoJ from "./stock-naruto-j.mjs";
 import {readStockFirstJFrame,readStockFirstJHitVO} from "./stock-first-j.mjs";
 import {readNarutoSecondJTargetBody} from "./stock-second-j.mjs";
+import {readRenjiJ23HitVO} from "./stock-renji-first-j.mjs";
 import {readChadFirstJHitVO} from "./stock-chad-first-j.mjs";
 import {readSasukeFirstJHit} from "./stock-sasuke-first-j.mjs";
 import {readArcadeCandidateNeutralGrant,readArcadeBleachFirstNeutralGrant,readStockTeamExtraNeutralGrant} from "./stock-arcade-candidate-ai.mjs";
 import {resolveStockTeamPlayerCandidateBodyPush,resolveStockTeamDualCandidateBodyPush,intersectStockBodies} from "./stock-body-push.mjs";
 import {readOriginalNarutoNeutralRange} from "./stock-cpu-opening-trial.mjs";
 import {beginStockTeamLeeVictoryKo,beginStockTeamPlayerCandidateGroundKo,supportsTeamPlayerOrdinaryDefeat} from "./stock-normal-j-ko.mjs";
+import {createStockTeamSasukeSuperLane} from "./stock-team-sasuke-super-lane.mjs";
 import {createStockTeamRenjiDownULane} from "./stock-team-renji-down-u-lane.mjs";
 import {createStockTeamSasukeBishaLane} from "./stock-team-sasuke-bisha-lane.mjs";
 import {traceStockLevel6Neutral} from "./stock-level6-neutral.mjs";
@@ -41,11 +43,16 @@ export function createStockTeamPlayerCandidate({resources,member,opponent,p1Iden
  const pair=(a,b)=>a?.id===id&&a.slot==="p1"&&a.teamActorKey===member.cacheKey&&a.teamActorIdentity===p1Identity&&b?.id===opponentId&&b.slot==="p2"&&b.teamActorKey===opponent.cacheKey&&b.teamActorIdentity===p2Identity;
  const baseBody=a=>a.cachedBodyFrame===a.frame?place(a.active==="hurt"?(ichigoCpu?narutoJ.readIchigoNarutoJ1TargetBody(a.frame):readNarutoSecondJTargetBody(a.frame)):
     readStockFirstJFrame(opponentId,a.frame)?.body??(a.pose==="walk"?readStockFirstJFrame(opponentId,1).body:null),a):null;
- const playerBody=a=>(a.zhao3Victim?.lee||a.zhao3Victim?.renji)&&a.cachedBodyFrame===a.frame?entry.reactions.bodyArea(a.frame,a.x,a.y,a.facing):hooks.body(a);
+ const playerBody=a=>{
+   if((a.zhao3Victim?.lee||a.zhao3Victim?.renji||a.leeSuperHurtSource||a.renjiSuperHurtSource)&&a.cachedBodyFrame===a.frame)
+     return (a.active==="xz-hurt-fall"||a.active==="xz-hurt-land"?entry.movement:entry.reactions).bodyArea(a.frame,a.x,a.y,a.facing);
+   return hooks.body(a);
+ };
  const bisha=["lee","renji"].includes(id)&&opponentId==="sasuke"?createStockTeamSasukeBishaLane(opponentEntry,entry,playerBody):null;
- const highQi=a=>Boolean(bisha&&a?.id==="sasuke"&&a.qi>=100&&a.qi<300);
+ const superLane=bisha?createStockTeamSasukeSuperLane(opponentEntry,entry,playerBody):null;
+ const highQi=a=>Boolean(bisha&&a?.id==="sasuke"&&a.qi>=100&&(a.qi<300||a.qi===300&&superLane));
  const renjiU=id==="renji"&&opponentId==="sasuke"?createStockTeamRenjiDownULane(resources,member,opponent):null;
- const opponentBody=a=>renjiU?.ownsHurt(a)?renjiU.body(a):a.active==="sasuke-bisha"?bisha?.body(a):dual?opponentHooks.body(a):baseBody(a);
+ const opponentBody=a=>renjiU?.ownsHurt(a)?renjiU.body(a):a.active==="sasuke-super"?superLane?.body(a):a.active==="sasuke-bisha"?bisha?.body(a):dual?opponentHooks.body(a):baseBody(a);
  const props=(a,body,id,symbol,heavy)=>({...a,body,fighterId:id,actorSymbol:symbol,heavy,speedPlus:.5,isTouchSide:a.isTouchSide===true,isCross:false,destroyed:false});
  let bodyPushCount=0,lastBodyPush=null;
  function pushBodies(a,b){
@@ -58,11 +65,35 @@ export function createStockTeamPlayerCandidate({resources,member,opponent,p1Iden
  function resolveContacts(a,b,w){
   if(w.mode!==12||!w.animation||!pair(a,b))return {p1:a,p2:b};
   const contacts=[];
+  // Original signed Renji J2/J3 intervals are admitted only for this
+  // ordered pair. A ready ordinary hurt body can receive the next strike.
+  const playerChain=id==="renji"&&opponentId==="sasuke"&&entry.renjiChain&&ready(a)&&a.active==="candidate-j"&&["砍2","砍3"].includes(a.actionLabel);
+  const chainVo=playerChain&&readRenjiJ23HitVO(entry.renjiChain,a.candidateJ);
+  const chainRect=chainVo&&entry.renjiChain.attackArea(a.frame,a.x,a.y,a.facing);
+  const ordinaryPlayer=a.active==="candidate-j"&&ready(a)&&a.frame>=first&&a.frame<=last&&hooks.activeHit(a.candidateJ);
+  const playerAttackRect=playerChain?chainRect:ordinaryPlayer&&entry.firstJ.attackArea(a.frame,a.x,a.y,a.facing);
+  if(superLane&&(b.active==="sasuke-super"||b.sasukeSuperFire)){
+   if(b.sasukeSuper?.casterOnly)return {p1:a,p2:b};
+   if(renjiU?.sample(a,b,w,opponentBody)||playerAttackRect&&intersectStockBodies(playerAttackRect,opponentBody(b)))
+      return {p1:a,p2:b,teamPlayerLethalBoundary:true};
+   let victim=a,caster=b,freeze=0;
+   const resolve=h=>{
+     if(!h)return true;
+     const next=superLane.receive(victim,h);if(!next)return false;
+     victim={...next,qi:Math.min(300,victim.qi+Math.min(20,h.rawDamage*.08))};
+     if(h.detachedSymbol===401)caster={...caster,qi:Math.min(300,caster.qi+h.rawDamage*.13)};
+     contacts.push(h);freeze=Math.max(freeze,[6,7,9].includes(h.hitType)?24:3);return true;
+   };
+   if(!resolve(superLane.sample(victim,b)))return {p1:a,p2:b,teamPlayerLethalBoundary:true};
+   if(!resolve(superLane.sample(victim,b,true)))return {p1:a,p2:b,teamPlayerLethalBoundary:true};
+   if(b.active==="sasuke-super"||contacts.length)return {p1:victim,p2:caster,contacts:f(contacts),freeze};
+   // When the parent has returned to ordinary movement, a live independent
+   // fire with no hit must not suppress the original ordinary J solver.
+  }
   if(bisha&&b.active==="sasuke-bisha"){
    // No fabricated ordinary attack when a super was actually sampled.
    if(b.sasukeBisha.casterOnly)return {p1:a,p2:b};
-   const player=a.active==="candidate-j"&&ready(a)&&a.frame>=first&&a.frame<=last&&hooks.activeHit(a.candidateJ);
-   if(renjiU?.sample(a,b,w,opponentBody)||player&&intersectStockBodies(entry.firstJ.attackArea(a.frame,a.x,a.y,a.facing),opponentBody(b)))
+   if(renjiU?.sample(a,b,w,opponentBody)||playerAttackRect&&intersectStockBodies(playerAttackRect,opponentBody(b)))
      return {p1:a,p2:b,teamPlayerLethalBoundary:true}; // actual steel/counter boundary
    const hit=bisha.sample(a,b);
    if(!hit)return {p1:a,p2:b};
@@ -74,13 +105,14 @@ export function createStockTeamPlayerCandidate({resources,member,opponent,p1Iden
    const hit=readSasukeFirstJHit(actor.candidateJ,{left:target.x-dx,top:target.y,right:target.x-dx+target.width,bottom:target.y+target.height});
    return hit?{hitVO:hit.hitVO,rect:{...hit.rect,x:hit.rect.x+dx}}:null;};
   const playerSasukeHit=id==="sasuke"&&ready(a)&&a.active==="candidate-j"&&a.frame>=first&&a.frame<=last&&neutral(b)?sasukeStrike(a,opponentBody(b)):null;
-  const playerVo=playerSasukeHit?.hitVO??(hooks.activeHit&&ready(a)&&a.active==="candidate-j"&&a.frame>=first&&a.frame<=last&&hooks.activeHit(a.candidateJ)),
+  const playerVo=playerSasukeHit?.hitVO??(playerChain?chainVo:hooks.activeHit&&ready(a)&&a.active==="candidate-j"&&a.frame>=first&&a.frame<=last&&hooks.activeHit(a.candidateJ)),
     baseVo=!dual&&ready(b)&&b.active==="attack"&&(ichigoCpu?[131,132]:[132,133]).includes(b.frame)&&readStockFirstJHitVO(opponentId);
   // GameMainLogicCtrler.checkHit snapshots BOTH source hit/body intersections
   // before either beHit. Ordinary J is not an invulnerability state.
   const counter=["lee", "neji", "kakashi", "gaara", "temari", "killerbee","ichigo_zero"].includes(id)||id==="renji"&&opponentId==="sasuke",ordinary=(v,isCandidate)=>ready(v)&&v.isAllowBeHit!==false&&v.actionLabel==="砍1"&&
     (isCandidate?v.active==="candidate-j"&&Boolean(hooks.activeHit?.(v.candidateJ)):dual?v.active==="candidate-j"&&v.candidateJ?.frame===v.frame&&Boolean(opponentHooks.body(v)):v.active==="attack"&&Boolean(readStockFirstJFrame(opponentId,v.frame)));
-  const fromPlayer=playerSasukeHit?.rect??(playerVo&&(neutral(b)||counter&&ordinary(b,false))&&intersectStockBodies(entry.firstJ.attackArea(a.frame,a.x,a.y,a.facing),opponentBody(b)));
+  const chainTarget=playerChain&&ready(b)&&b.active==="candidate-hurt"&&b.frame>=798&&b.frame<=805&&b.isAllowBeHit!==false;
+  const fromPlayer=playerSasukeHit?.rect??(playerVo&&(neutral(b)||counter&&ordinary(b,false)||chainTarget)&&playerAttackRect&&intersectStockBodies(playerAttackRect,opponentBody(b)));
   const fromBase=baseVo&&(neutral(a)||counter&&ordinary(a,true))&&intersectStockBodies(place(readStockFirstJFrame(opponentId,b.frame).attack,b),hooks.body(a));
   // Sasuke's signed actor-local strike state predates body push; transform the
   // actual target by that displacement, then restore the world hit center.
@@ -155,28 +187,33 @@ export function createStockTeamPlayerCandidate({resources,member,opponent,p1Iden
    const at={...b,x:b.renderX,y:b.renderY},inRange=Object.fromEntries(keys.map(k=>[k,Boolean(intersectStockBodies(place(ranges[k].body,at),target))]));
    const r=traceStockLevel6Neutral({cpu:view(b),target:view(a),moveFrame,rng,fixture:{level:6,otherTargets:0,defenseWasHeld:false,
      targetCanBeHit:true,exactAuthoredGeometry:true,inRange,breaksDefense,ordinarySasukeHighQi:highQi(b)}});
-   const admittedBisha=highQi(b)&&["bisha","bishaUp"].includes(r?.boundary);
-   commands=admittedBisha?f({...idle,super:true,up:r.boundary==="bishaUp"}):r?.commands??idle;
+   const admittedBisha=highQi(b)&&["bisha","bishaUp",...(superLane?["bishaSuper"]:[])].includes(r?.boundary);
+   commands=admittedBisha?f({...idle,super:true,up:r.boundary==="bishaUp",down:r.boundary==="bishaSuper"}):r?.commands??idle;
    if(r)moveFrame=r.nextMoveFrame;
    phase=admittedBisha?"original-bisha":r?.boundary?"unsupported-decision":r?"neutral":"waiting";
    lastDecision=r?f({type:"source-level6-candidate-neutral",id:opponentId,target:id,tick:state.outerTick,draws:r.draws,boundary:r.boundary,commands}):null;
   },
   read:()=>f({scope:"bounded-team-level6-opponent-vs-player-candidate",target:id,id:opponentId,sourceLevel:6,controlledTape:false,aiCertified:false,phase,commandsUsed,contacts,lastDecision,bodyPushCount,lastBodyPush})});
  let lethalBoundary=false;
- return f({cpu,highQi,cutIn:bisha?.cutIn,stepActor(a,b,input,w){
+ return f({cpu,highQi,cutIn:(battle,animation)=>superLane?.cutIn(battle,animation)??bisha?.cutIn(battle,animation),stepActor(a,b,input,w){
    if(a.slot==="p1"?!pair(a,b):!pair(b,a))throw TypeError("Active Mode12 player/CPU identity mismatch");
    if(a.slot==="p1"){
      const prior=a;let acted=null;
-     if(bisha&&a.zhao3Victim?.[id])acted=bisha.stepActor(a,b,input,w);
+     if(superLane?.ownsHurt(a))acted=superLane.stepHurt(a,w);
+     else if(bisha&&a.zhao3Victim?.[id])acted=bisha.stepActor(a,b,input,w);
      else if(bisha&&a.zhao3HurtResume)a=bisha.stepActor(a,b,input,w);
      acted??=renjiU?.step(a,input,w)??hooks.stepActor(a,b,input,w);
      return renjiU?renjiU.after(prior,acted,b,w):acted;
    }
-   if(renjiU&&a.slot==="p2"&&renjiU.ownsHurt(a))return renjiU.stepHurt(a,w);
-   if(bisha&&a.slot==="p2"&&(a.sasukeBisha||input.super&&highQi(a))){
-     const cast=bisha.stepActor(a,b,input,w);if(cast)return cast;
-   }
-   return a.slot==="p1"?hooks.stepActor(a,b,input,w):dual?opponentHooks.stepActor(a,b,input,w):steps(a,b,input,w);},
+   // Advance an existing independent #401 before its parent action,
+   // exactly once on each world animation. A just-spawned F1 must not tick twice.
+   if(superLane)a=superLane.tickFire(a,w);
+   let acted=null;
+   if(renjiU?.ownsHurt(a))acted=renjiU.stepHurt(a,w);
+   else if(superLane&&(a.active==="sasuke-super"||input.super&&input.down&&highQi(a)))acted=superLane.step(a,b,input,w);
+   else if(bisha&&(a.sasukeBisha||input.super&&!input.down&&highQi(a)))acted=bisha.stepActor(a,b,input,w);
+   acted??=dual?opponentHooks.stepActor(a,b,input,w):steps(a,b,input,w);
+   return acted;},
    pushBodies,resolveContacts(a,b,w){const result=resolveContacts(a,b,w);lethalBoundary=result.teamPlayerLethalBoundary===true;contacts+=result.contacts?.filter(c=>c.attacker==="p2").length??0;return result;},
    lethalBoundary:()=>lethalBoundary});
 }
