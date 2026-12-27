@@ -29,7 +29,7 @@ export function supportsStockTeamFirstFight(resources){
  if(ownsStockTeamRukia(a))return b.id==="naruto";
  if(a.id==="naruto")return isStockTeamExtraBasePair(a.id,b.id);
  if(a.id==="ichigo")return ["naruto","ichigo"].includes(b.id)||ownsStockTeamRukia(b)||supportsStockTeamCandidateCpu(kind(b));
- return isTrainingCandidateEntry(kind(a))&&(supportsTeamPlayerCandidateEntry(kind(a))&&b.id==="naruto"||
+ return isTrainingCandidateEntry(kind(a))&&(supportsTeamPlayerCandidateEntry(kind(a))&&b.id==="naruto"||a.id==="lee"&&b.id==="ichigo"||
    ["chad","lee"].includes(a.id)&&b.id==="sasuke"&&supportsStockTeamCandidateCpu(kind(b)));
 }
 export const ownsStockTeamCombatOutcome=(receipt,battle)=>outcomeOwners.get(receipt)===battle;
