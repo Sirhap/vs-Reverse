@@ -311,6 +311,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
         if(media&&next.p2.id==="kakashi_sw")for(const cue of media.cues(next.p2.candidateJ?.soundFrame)){audio.play(media.buffers[cue]);record("team-candidate-source-sound",{seat:2,id:next.p2.id,sourceFrame:cue,worldTick:next.tick,samples:media.buffers[cue].length});}
         else if(media&&next.animation&&next.p2.frame!==before.p2.frame)for(const cue of media.cues(next.p2.id==="sasuke"?next.p2.candidateJ?.soundId:next.p2.id==="sakura"?next.p2.candidateJ?.cue:next.p2.frame))audio.play(media.buffers[cue]);
         if(media&&next.animation&&media.move)for(const cue of media.move(next.p2)??[])audio.play(media.buffers[cue]);
+        if(playerCandidate?.id==="lee"&&next.p2.id==="chad"&&media?.hurtId&&next.contacts.some(c=>c.target==="p2"&&c.kind!=="ko"))audio.play(media.buffers[media.hurtId]);
         if(next.p2.id==="sasuke"&&next.contacts.some(c=>c.target==="p2"&&c.kind!=="ko"))audio.play(member(2).pack.candidate?.actor.voice("hurt"));
       }
       if(playerCandidate&&next.tick>before.tick){

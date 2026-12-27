@@ -74,8 +74,10 @@ export function resolveStockTeamPlayerCandidateBodyPush(a,b,options,entry){
 // pair is deliberately limited to the witnessed Chad or Lee / Sasuke roles.
 export function resolveStockTeamDualCandidateBodyPush(a,b,options,p1,p2){
   const expected=p1?.id==="chad"?[541,5]:p1?.id==="lee"?[472,3]:null;
-  if(!expected||!isOriginalArcadeSecondFighter(p1,a?.fighterId)||!isOriginalArcadeCandidateEntry(p2,"sasuke")||
-    a.fighterId!==p1.id||a.actorSymbol!==expected[0]||a.heavy!==expected[1]||b?.fighterId!=="sasuke"||b.actorSymbol!==548||b.heavy!==3)return null;
+  const signedOpponent=p2?.id==="sasuke"?isOriginalArcadeCandidateEntry(p2,"sasuke")&&b?.fighterId==="sasuke"&&b.actorSymbol===548&&b.heavy===3:
+    p1?.id==="lee"&&isOriginalArcadeSecondFighter(p2,"chad")&&b?.fighterId==="chad"&&b.actorSymbol===541&&b.heavy===5;
+  if(!expected||!signedOpponent||!isOriginalArcadeSecondFighter(p1,a?.fighterId)||
+    a.fighterId!==p1.id||a.actorSymbol!==expected[0]||a.heavy!==expected[1])return null;
   return push(a,b,options,a,b);
 }
 export function resolveStockBleachFirstBodyPush(a,b,options,entry){
