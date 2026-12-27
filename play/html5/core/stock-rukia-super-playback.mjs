@@ -1,3 +1,4 @@
+import {stockSteelGlow as glow} from "./stock-steel-glow.mjs";
 import {startStockBishaCutIn,advanceStockBishaCutIn,createStockBishaCutInPainter} from "./original-stock-bisha-cut-in.mjs";
 import {isOriginalStockRukiaSuperBisha} from "./original-stock-rukia-super-bisha.mjs";
 import {isOriginalStockRukiaSuperBishaAudio} from "./original-stock-rukia-super-bisha-audio.mjs";
@@ -7,18 +8,6 @@ import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
 import {loadStockQuality,stockQualityProfile} from "./stock-effect-quality.mjs";
 const freeze=Object.freeze;
 function canvas(w,h){return new OffscreenCanvas(w,h).getContext("2d",{willReadFrequently:true});}
-// FighterEffectCtrl uses a knockout yellow GlowFilter (20 × 20, strength 2,
-// quality 1). Apply one separable box pass to the signed pose's actual alpha.
-function glow(bitmap,c,color){
-  const pad=10,W=c.sw+2*pad,H=c.sh+2*pad,g=canvas(W,H);g.drawImage(bitmap,c.sx,c.sy,c.sw,c.sh,pad,pad,c.sw,c.sh);
-  const p=g.getImageData(0,0,W,H),a=p.data,tmp=new Uint16Array(W*H);
-  for(let y=0;y<H;y++){let sum=0;for(let x=-pad;x<W;x++){
-    if(x+pad<W)sum+=a[(y*W+x+pad)*4+3];if(x-pad>=0)sum-=a[(y*W+x-pad)*4+3];if(x>=0)tmp[y*W+x]=sum;}}
-  for(let x=0;x<W;x++){let sum=0;for(let y=-pad;y<H;y++){
-    if(y+pad<H)sum+=tmp[(y+pad)*W+x];if(y-pad>=0)sum-=tmp[(y-pad)*W+x];if(y<0)continue;
-    const i=(y*W+x)*4;a[i]=a[i+1]=255;a[i+2]=color===0xffffff?255:0;a[i+3]=Math.min(255,sum/200)*(1-a[i+3]/255);}}
-  g.putImageData(p,0,0);return g.canvas;
-}
 function blue(bitmap,c){
   const g=canvas(c.sw,c.sh);g.drawImage(bitmap,c.sx,c.sy,c.sw,c.sh,0,0,c.sw,c.sh);
   const p=g.getImageData(0,0,c.sw,c.sh);for(let i=2;i<p.data.length;i+=4)p.data[i]=255;

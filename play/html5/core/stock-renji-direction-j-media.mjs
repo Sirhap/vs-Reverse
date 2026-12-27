@@ -61,7 +61,7 @@ export function createRenjiDirectionJMedia(entry,slash,{getSfxGain}={}){
     }else if(th&&h.attacker==="p2"&&h.id==="sh12"&&h.hitType===3){
      track.mark({source:651,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});play(9);addFlash(16777215,20);track.startShake(6,400);
      if(h.hpAfter>0&&!sounds.isPlaying(2)&&!sounds.isPlaying(3)&&Math.random()<=.5)play(entry.renjiUHurtVoice.order[Math.floor(Math.random()*2)]);
-    }else if(h.attacker==="p2"&&["kj1","cbs2"].includes(h.id)&&h.hitType===5){
+    }else if(h.attacker==="p2"&&(["kj1","cbs2"].includes(h.id)||h.id===null&&entry.energyBurst)&&h.hitType===5){
      track.mark({source:679,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});play(6);addFlash(16777215,20);track.startShake(6,400);
     }else if(u&&h.attacker==="p2"&&(h.id==="zh1"||h.id==="tz"||h.id==="sh22"||h.id==="bs2"||h.id==="sbs"||h.detachedSymbol===283&&h.id==="zh2")&&h.hitType===6){
      track.mark({source:507,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});

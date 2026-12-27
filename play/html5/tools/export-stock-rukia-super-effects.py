@@ -15,11 +15,11 @@ def ice_audio(source,out):
     with wave.open(buf,'wb') as w:w.setparams((1,2,22050,0,'NONE','not compressed'));w.writeframes(pcm[1671*2:(1671+32128)*2])
     data=buf.getvalue();need(sha(data)=='90f684631f171b6107c4d52a64433a0f8833866c04ef3c04471c6608173b5433','wrong #13 PCM')
     (out/'ice.wav').write_bytes(data)
-def export(source,jar,out):
+def export(source,jar,out,*,specs=S,schema='bvn33-rukia-super-effects/v1',write_audio=ice_audio):
     need(not out.exists() and not out.resolve().is_relative_to(Path(__file__).resolve().parents[3]),'new private directory required')
     raw,body,items=fx['unpack_source'](source);need(sha(raw)==fx['EFFECT_SHA'] and sha(jar.read_bytes())==K['FFDEC'],'input mismatch')
     classes=K['selection']['symbol_class']([(k,d) for k,d,*_ in items]);recipes={};ids={};labels={}
-    for i,(sym,(name,count,digest)) in enumerate(S.items()):
+    for i,(sym,(name,count,digest)) in enumerate(specs.items()):
         sprite,*_=fx['definition'](items,39,sym);need(classes[name]==sym and sha(sprite)==digest and fx['u16'](sprite,2)==count,'wrong effect')
         p=None;m=c=b'';frames=[];ls={}
         for k,d,*_ in fx['tags'](sprite,4):
@@ -60,8 +60,10 @@ def export(source,jar,out):
         pos.append((x+1,y+1));x+=im.width+2;h=max(h,im.height+2);w=max(w,x)
     sheet=Image.new('RGBA',(w,y+h));cells=[]
     for (sx,sy),(ox,oy,im) in zip(pos,parts):sheet.paste(im,(sx,sy));cells.append(dict(sx=sx,sy=sy,sw=im.width,sh=im.height,x=ox,y=oy))
-    b=io.BytesIO();sheet.save(b,'PNG',compress_level=9);png=b.getvalue();out.mkdir();ice_audio(source,out);(out/'effects.png').write_bytes(png)
-    meta=dict(schema='bvn33-rukia-super-effects/v1',source=fx['EFFECT_SHA'],effects=effects,cells=cells,art=dict(width=w,height=sheet.height,sha256=sha(png)));data=(json.dumps(meta,separators=(',',':'))+'\n').encode();(out/'manifest.json').write_bytes(data);print(sha(data),meta['art'],len(cells))
+    b=io.BytesIO();sheet.save(b,'PNG',compress_level=9);png=b.getvalue();out.mkdir();audio=write_audio(source,out);(out/'effects.png').write_bytes(png)
+    meta=dict(schema=schema,source=fx['EFFECT_SHA'],effects=effects,cells=cells,art=dict(width=w,height=sheet.height,sha256=sha(png)))
+    if audio:meta['sounds']=audio
+    data=(json.dumps(meta,separators=(',',':'))+'\n').encode();(out/'manifest.json').write_bytes(data);print(sha(data),meta['art'],len(cells))
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for k in ('source','jar','out'):p.add_argument(k,type=Path)
