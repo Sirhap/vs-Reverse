@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 // Keep the ordinary round playing: all 600 qi for the two transformations
 // comes from real attacks, not a test write to either fighter.
-export async function trialNarutoFourTail(p,{read,run,cdp,pts}){
+export async function trialNarutoFourTail(p,{read,run,cdp,pts},firstJ=false,hurt=false){
  let r=await read(),cuts=0;const startHp=r.vhp,startLife=r.hp,rows=[];
  const approach=async()=>{const key=r.vx>=r.x?"d":"a";if(Math.abs(r.vx-r.x)<45){const back=key==="d"?"a":"d";await p.keyboard.down(back);for(let n=0;n<100&&Math.abs(r.vx-r.x)<65;n++)r=await run(17);await p.keyboard.up(back);}
   await p.keyboard.down(key);
@@ -24,4 +24,27 @@ export async function trialNarutoFourTail(p,{read,run,cdp,pts}){
  assert(walk.vec===-10&&walk.sym===1858&&r.x<x&&r.frame===1&&r.id==="naruto");
  const steps=await p.evaluate(n=>window.bleachSound.slice(n).map(v=>v[0]),stepStart);assert(steps.filter(n=>[16128,13824].includes(n)).length>=2,JSON.stringify(steps));
  const pixels=await p.evaluate(()=>window.wankaiDraw);assert(pixels.second>100&&pixels.four>2);console.log(JSON.stringify({cuts,rows,frozen:[...frozen],syms:[...syms],hp:r.hp,frame:r.frame,id:r.id,vec:walk.vec,pcm,steps,pixels}));
+ if(hurt){
+  await approach();const life=r.hp,qi=r.qi,vhp=r.vhp,vqi=r.vqi,frames=new Set(),gaps=new Set();let h;
+  await p.evaluate(()=>window.fourCpu=true);for(let i=0;i<350;i++){r=await run(9);h??=r.contacts.find(v=>v.sourceAction==="naruto-four-tail-hurt");
+   if(r.phase==="naruto-sw-hurt"){frames.add(r.frame);gaps.add(r.gap);if(r.gap)assert(!r.allow);}
+   if(h&&r.phase==="naruto-sw-move"&&r.allow)break;}
+  await p.evaluate(()=>window.fourCpu=false);
+  assert(h&&r.sym===1858&&r.id==="naruto"&&r.frame===1&&r.phase==="naruto-sw-move"&&frames.has(940)&&frames.has(947)&&gaps.has(4)&&gaps.has(0),JSON.stringify({r,frames:[...frames],gaps:[...gaps],h}));
+  assert.equal(h.hitType,2);assert.equal(r.hp,life-20);assert.equal(r.vhp,vhp);assert.equal(r.qi,qi+1.6);assert.equal(r.vqi,vqi+3.4);
+  console.log(JSON.stringify({form:r.sym,id:r.id,hp:[life,r.hp],type:h.hitType,frames:[...frames],gaps:[...gaps],ownQi:r.qi,otherQi:r.vqi}));return;
+ }
+ if(firstJ){
+  const strike=async far=>{const cues=await p.evaluate(()=>window.bleachSound.length),before=r.vhp,tick=r.tick,qi=r.qi,frames=new Set(),hits=new Map(),speeds=[];
+   await p.keyboard.down("j");await p.clock.runFor(17);await p.keyboard.up("j");
+   for(let i=0;i<130;i++){r=await run(9);if(r.phase==="naruto-sw-j"){frames.add(r.frame);if(r.frame===132)speeds.push(r.vec*r.dir);}
+    for(const h of r.contacts)if(h.tick>tick&&h.attacker==="p1")hits.set(h.tick,h);
+    if(frames.size&&r.phase==="naruto-sw-move"&&r.frame===1&&r.vpose==="idle")break;}
+   const pcm=await p.evaluate(n=>window.bleachSound.slice(n).map(z=>z[0]),cues);assert(frames.has(132)&&frames.has(143)&&speeds.includes(3)&&r.sym===1858&&r.frame===1&&r.id==="naruto"&&pcm.filter(n=>n===8064).length===1,JSON.stringify({r,frames:[...frames],speeds,pcm}));
+   assert.equal(r.vhp,before-(far?0:25));assert.equal(r.qi,qi+(far?0:4.25));assert.equal(hits.size,far?0:1);
+   if(!far){const h=[...hits.values()][0];assert(h.frame>=132&&h.frame<=135&&h.hitType===1);}
+   return {before,after:r.vhp,qi:r.qi,frames:[...frames],hits:[...hits.values()].map(h=>[h.frame,h.hitType,h.hpAfter]),pcm};};
+  const far=await strike(true);await approach();const near=await strike(false);
+  console.log(JSON.stringify({actor:1858,id:r.id,far,near}));
+ }
 }

@@ -1,3 +1,4 @@
+import {loadOriginalNarutoFourTailFirstJ} from "./original-naruto-four-tail-first-j.mjs";
 import {loadOriginalNarutoFourTailMotion} from "./original-naruto-four-tail-motion.mjs";
 import {loadOriginalNarutoFourTailWankai} from "./original-naruto-four-tail-wankai.mjs";
 import {loadOriginalNarutoOneTailChain} from "./original-naruto-j-chain.mjs";
@@ -80,6 +81,7 @@ export async function loadOriginalMode21FighterPacks({id,seat,signal,ichigoGuard
   const airUPromise=magicGuardNeeded?loadOriginalNarutoAirU({signal}):null;
   const transformPromise=magicGuardNeeded?loadOriginalNarutoWankai({signal}):null;
   const formPromise=magicGuardNeeded?loadOriginalNarutoYwMotion({signal}):null;
+  const fourJPromise=magicGuardNeeded?loadOriginalNarutoFourTailFirstJ({signal}):null;
   const fourPromise=magicGuardNeeded?loadOriginalNarutoFourTailWankai({signal}):null,fourMotionPromise=magicGuardNeeded?loadOriginalNarutoFourTailMotion({signal}):null;
   const formChainPromise=magicGuardNeeded?loadOriginalNarutoOneTailChain({signal}):null;
   const formJPromise=magicGuardNeeded?loadOriginalNarutoYwFirstJ({signal}):null;
@@ -114,6 +116,7 @@ export async function loadOriginalMode21FighterPacks({id,seat,signal,ichigoGuard
   const packs = outcomes.filter(result => result.status === "fulfilled").map(result => result.value);
   const airUFloor=await airUFloorPromise;if(airUFloor)packs.push(["narutoAirUFloor",airUFloor]);
   const airU=await airUPromise;if(airU)packs.push(["narutoAirU",airU]);
+  const fourJ=await fourJPromise;if(fourJ)packs.push(["narutoFourJ",fourJ]);
   const four=await fourPromise,fourMotion=await fourMotionPromise;if(four)packs.push(["narutoFourTail",four]);if(fourMotion)packs.push(["narutoFourMotion",fourMotion]);
   const transform=await transformPromise,form=await formPromise,formChain=await formChainPromise,formJ=await formJPromise,formHurt=await formHurtPromise;if(formChain)packs.push(["narutoFormChain",formChain]);if(formHurt)packs.push(["narutoFormHurt",formHurt]);if(formJ)packs.push(["narutoFormJ",formJ]);if(transform)packs.push(["narutoWankai",transform]);if(form)packs.push(["narutoFormMotion",form]);
   const superPack=await superPromise;if(superPack)packs.push(["narutoDownBisha",superPack]);
@@ -146,7 +149,7 @@ export async function loadOriginalMode21FighterPacks({id,seat,signal,ichigoGuard
   if(hurt)packs.push(["zhao3Hurt",hurt]);
   const zhao3=await skill;
   if(zhao3)packs.push(["narutoZhao3",zhao3]);
-  if (magicGuardNeeded&&(!four||!fourMotion||!transform||!form||!formJ||!formChain||!formHurt||!superPack||!upper||!bisha||!cutIn||!throw2||!throw1||!throw1Contact||!airUFloor||!airU||!airJ||!zhao3||!downU||!up||!down||!j4Floor||!j4||!heavyHit||!narutoChain||!u||!magic||!broken||!jump) || packs.length !== plans.length + Number(four!=null)+Number(fourMotion!=null)+Number(transform!=null)+Number(form!=null)+Number(formJ!=null)+Number(formChain!=null)+Number(formHurt!=null)+Number(superPack!=null)+Number(upper!=null)+Number(bisha!=null)+Number(cutIn!=null)+Number(throw2!=null)+Number(throw1!=null)+Number(throw1Contact!=null)+Number(airUFloor!=null)+Number(airU!=null)+Number(airJ!=null)+Number(downU!=null)+Number(up!=null)+Number(down!=null)+Number(j4Floor!=null)+Number(j4!=null)+Number(heavyHit!=null)+Number(narutoChain!=null) + Number(u!=null) + Number(magic != null)+Number(broken!=null)+Number(jump!=null) + Number(fall != null) + Number(fx != null) + Number(hurt != null) + Number(zhao3 != null) + Number(guard != null) + Number(groundU != null) + Number(thrown != null) + Number(thrown2 != null) || signal?.aborted) {
+  if (magicGuardNeeded&&(!fourJ||!four||!fourMotion||!transform||!form||!formJ||!formChain||!formHurt||!superPack||!upper||!bisha||!cutIn||!throw2||!throw1||!throw1Contact||!airUFloor||!airU||!airJ||!zhao3||!downU||!up||!down||!j4Floor||!j4||!heavyHit||!narutoChain||!u||!magic||!broken||!jump) || packs.length !== plans.length + Number(fourJ!=null)+Number(four!=null)+Number(fourMotion!=null)+Number(transform!=null)+Number(form!=null)+Number(formJ!=null)+Number(formChain!=null)+Number(formHurt!=null)+Number(superPack!=null)+Number(upper!=null)+Number(bisha!=null)+Number(cutIn!=null)+Number(throw2!=null)+Number(throw1!=null)+Number(throw1Contact!=null)+Number(airUFloor!=null)+Number(airU!=null)+Number(airJ!=null)+Number(downU!=null)+Number(up!=null)+Number(down!=null)+Number(j4Floor!=null)+Number(j4!=null)+Number(heavyHit!=null)+Number(narutoChain!=null) + Number(u!=null) + Number(magic != null)+Number(broken!=null)+Number(jump!=null) + Number(fall != null) + Number(fx != null) + Number(hurt != null) + Number(zhao3 != null) + Number(guard != null) + Number(groundU != null) + Number(thrown != null) + Number(thrown2 != null) || signal?.aborted) {
     for (const [,pack] of packs) pack.dispose();
     return null;
   }

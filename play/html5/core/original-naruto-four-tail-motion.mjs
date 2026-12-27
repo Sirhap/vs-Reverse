@@ -8,9 +8,9 @@ export async function loadOriginalNarutoFourTailMotion({signal}={}){
  try{
   signal?.throwIfAborted();if(root.origin!==globalThis.location?.origin)return null;
   const read=async(path,type,limit,pin)=>{const data=await readWinnerAssetBytes(new URL(path,root),type,limit,{signal});if(await winnerDigest(data)!==pin)throw Error("Four-tail motion member");return data;};
-  const m=JSON.parse(new TextDecoder().decode(await read("manifest.json","application/json",3079,"da33ee78bc044be67a665184b2fde399532da3487437bd9c754f5257eb17a49f")));
-  image=await createImageBitmap(new Blob([await read("motion.png","image/png",16809,m.atlas.sha256)]));
-  if(image.width!==512||image.height!==188)throw Error("Four-tail motion atlas");signal?.throwIfAborted();
+  const m=JSON.parse(new TextDecoder().decode(await read("manifest.json","application/json",3721,"ccbf49175f5e2d0130d5ad487865c5b72eb171c9ad9203420d03e20cadd5e0ed")));
+  image=await createImageBitmap(new Blob([await read("motion.png","image/png",21120,m.atlas.sha256)]));
+  if(image.width!==512||image.height!==195)throw Error("Four-tail motion atlas");signal?.throwIfAborted();
   const valid=(frame,x,y,d)=>owners.has(pack)&&Number.isInteger(frame)&&Object.hasOwn(m.rows,frame)&&Number.isFinite(x)&&Number.isFinite(y)&&(d===1||d===-1);
   const pack=Object.freeze({
    bodyArea(frame,x,y,d){if(!valid(frame,x,y,d))return null;const w=1319*m.body[0]/(20*65536),h=810*m.body[3]/(20*65536),l=(m.outer[4]+m.body[4])/20,t=(m.outer[5]+m.body[5])/20;return {x:d===1?x+l:x-l-w,y:y+t,width:w,height:h};},
