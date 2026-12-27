@@ -14,7 +14,7 @@ export const isStockGroundDashShadowReadState=value=>ownedRead.has(value);
 export function createStockGroundDashShadow({acceptReceipt,candidatePack,candidateSeat=2}={}){
   if(typeof acceptReceipt!=="function")throw new TypeError("Owned ground dash receipt admission required");
   if(candidatePack!==undefined&&!isOriginalArcadeCandidateDash(candidatePack))throw TypeError("Verified candidate dash pack required");
-  if(candidatePack&&!(candidateSeat===2||candidateSeat===1&&candidatePack.id==="ichigo_wanjie"))throw new TypeError("Verified candidate shadow seat required");
+  if(candidatePack&&!(candidateSeat===2||candidateSeat===1&&["ichigo_wanjie","sasuke"].includes(candidatePack.id)))throw new TypeError("Verified candidate shadow seat required");
   const specs=candidatePack?{[candidatePack.id]:{seat:candidateSeat,launch:candidatePack.launch,idle:candidatePack.idle,shadowStop:candidatePack.shadowStop,rgbOffset:candidatePack.offset}}:defaults;
   let owner=null,active=false,retained=false,entered=false,finished=false;
   let fxTick=0,addCounter=0,nextId=1,cels=[],events=[];

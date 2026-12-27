@@ -1,3 +1,6 @@
+import {stepMode22SasukeGroundDash,isMode22SasukeGroundDashReceipt,interruptMode22SasukeGroundDash} from "./stock-ground-dash.mjs";
+import {isMode22SasukeGuard,stepMode22SasukeGuard,resolveMode22SasukeGuard} from "./stock-mode22-sasuke-guard.mjs";
+import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 import {beginStockMode22SasukeGroundKo} from "./stock-normal-j-ko.mjs";
 // Signed, normal Mode22 #548 P1 versus #737 P2. Reuse source physics/J
 // and the Level6 decision order, not a training or TEAM battle receipt.
@@ -36,10 +39,12 @@ export function createStockMode22SasukePlayer({resources,loadingReceipts,rng=Mat
     loadingReceipts[0]?.id!=="sasuke"||loadingReceipts[0]?.seat!==1||loadingReceipts[1]?.id!=="naruto"||loadingReceipts[1]?.seat!==2)return null;
  const identity=Symbol("mode22-sasuke");
  const pair=(a,b)=>a?.id==="sasuke"&&a.slot==="p1"&&a.mode22Identity===identity&&b?.id==="naruto"&&b.slot==="p2"&&b.mode22Identity===identity&&isOriginalMode22SasukePlayerEntry(entry);
- const resetActor=(_id,pos)=>({...createLocalStockActor(pos.slot==="p1"?"sasuke":"naruto",pos),mode22Identity:identity,qi:0,fzqi:100});
+ const resetActor=(_id,pos)=>({...createLocalStockActor(pos.slot==="p1"?"sasuke":"naruto",pos),mode22Identity:identity,qi:0,fzqi:100,energyMax:100,energyCooldown:0,energyOverLoad:false});
  function body(a){
   if(a.cachedBodyFrame!==a.frame)return null;
   if(a.id==="naruto")return place(a.active==="hurt"?readNarutoSecondJTargetBody(a.frame):readStockFirstJFrame("naruto",a.frame)?.body??(a.pose==="walk"?readStockFirstJFrame("naruto",1).body:null),a);
+  if(isMode22SasukeGuard(a,entry))return place(entry.ownGuard.body(a.frame),a);
+  if(a.active==="dash"&&isMode22SasukeGroundDashReceipt(a.mode22Dash,entry))return entry.dash.body(a);
   if(a.active==="candidate-j"){
    const r=flat(readSasukeFirstJGeometry(a.candidateJ)?.body);return r?{...r,x:r.x+a.x-a.candidateJ.x}:null;
   }
@@ -48,6 +53,10 @@ export function createStockMode22SasukePlayer({resources,loadingReceipts,rng=Mat
  function stepActor(a,b,input,w){
   if(w.mode!==22||(a.slot==="p1"?!pair(a,b):!pair(b,a)))throw TypeError("Expected live Mode22 source seats");
   if(a.slot==="p2")return stepBase(a,b,input,w);
+  if(a.dashUsed&&!input.dash)a={...a,dashUsed:false};
+  const dash=stepMode22SasukeGroundDash(entry,a,b,input,w);if(dash)return dash;
+  const guarding=stepMode22SasukeGuard(entry,a,input,w);if(guarding)return guarding;
+  if(w.animation)a=stepStockGuardEnergyAnimation(a);
   const camera={zoom:w.camera.zoom,autoZoomMin:1,screenRect:w.camera.targetRect},fixed=resolveStagePosition({...a,isFighter:true},{stage:w.stage,camera});
   if(a.active==="candidate-hurt"){
    const age=a.hurtAge+Number(w.animation),m=advanceStockWalkPosition(fixed);
@@ -69,14 +78,14 @@ export function createStockMode22SasukePlayer({resources,loadingReceipts,rng=Mat
  }
  function pushBodies(a,b){
   if(!pair(a,b))return {p1:a,p2:b};
-  const fmt=(v,symbol)=>({...v,body:body(v),fighterId:v.id,actorSymbol:symbol,heavy:3,speedPlus:.5,isTouchSide:v.isTouchSide===true,isCross:false,destroyed:false});
+  const fmt=(v,symbol)=>({...v,body:body(v),fighterId:v.id,actorSymbol:symbol,heavy:3,speedPlus:.5,isTouchSide:v.isTouchSide===true,isCross:v.isCross===true,destroyed:false});
   const p=resolveStockMode22SasukeBodyPush(fmt(a,548),fmt(b,737),{renderHit:true,gameSpeedPlus:.5},entry);
   return p?{p1:{...a,x:p.xA},p2:{...b,x:p.xB}}:{p1:a,p2:b};
  }
  let contacts=0,boundary=null;
  function resolveContacts(a,b,w){
   if(w.mode!==22||!w.animation||!pair(a,b))return {p1:a,p2:b};
-  const eligible=(v,attack)=>neutral(v)||ready(v)&&(v.active===attack&&["砍1","砍2","砍3"].includes(v.actionLabel)||["hurt","candidate-hurt"].includes(v.active)&&v.actionState===21);
+  const eligible=(v,attack)=>neutral(v)||ready(v)&&(isMode22SasukeGuard(v,entry)||v.active==="dash"&&v.actionState===0&&isMode22SasukeGroundDashReceipt(v.mode22Dash,entry)||v.active===attack&&["砍1","砍2","砍3"].includes(v.actionLabel)||["hurt","candidate-hurt"].includes(v.active)&&v.actionState===21);
   const target=body(b),dx=a.x-a.candidateJ?.x;
   const fromPlayer=ready(a)&&a.active==="candidate-j"&&eligible(b,"attack")&&target&&Number.isFinite(dx)?readSasukeFirstJHit(a.candidateJ,{left:target.x-dx,top:target.y,right:target.x-dx+target.width,bottom:target.y+target.height}):null;
   const vo2=ready(b)&&b.active==="attack"&&[132,133].includes(b.frame)?readStockFirstJHitVO("naruto"):null;
@@ -84,18 +93,22 @@ export function createStockMode22SasukePlayer({resources,loadingReceipts,rng=Mat
   const hits=[];
   const makeHit=(owner,victim,vo,r,lethal=false)=>F({id:vo.id,kind:lethal?"ko":"hit",attacker:owner.slot,target:victim.slot,sourceFrame:owner.frame,hitVO:vo,hitType:vo.hitType,
      targetFrame:victim.frame,hpBefore:victim.hp,hpAfter:Math.max(0,victim.hp-vo.power),rawDamage:vo.power,hitRect:F(r),hitCenter:F({x:r.x+r.width/2,y:r.y+r.height/2}),hurtVelocity:F({x:vo.hitx*owner.facing,y:0})});
+  if(fromCpu&&isMode22SasukeGuard(a,entry)){
+   const guard=resolveMode22SasukeGuard(entry,b,a);
+   if(guard?.boundary){boundary=guard.boundary;return {p1:a,p2:b};}
+   if(guard){contacts++;return {p1:guard.actor,p2:{...b,qi:Math.min(300,b.qi+guard.contact.attackerQiGain)},contacts:F([guard.contact]),freeze:guard.freeze};}
+  }
   const lethal1=fromPlayer&&b.hp<=fromPlayer.hitVO.power,lethal2=fromCpu&&a.hp<=vo2.power;
   if(lethal1||lethal2){
    // The verified non-trade ground branch owns exactly one sampled contact.
    // Do not mint a result for simultaneous fatal or unrelated ordinary trades.
-   if(lethal1&&fromPlayer.hitVO.id!=="k1"){boundary="ordinary-chain-ko-unbound";return {p1:a,p2:b};}
    if(!w.allowOrdinaryGroundKo||fromPlayer&&fromCpu){boundary="ordinary-ground-ko-trade";return {p1:a,p2:b};}
    const attacker=lethal1?a:b,victim=lethal1?b:a,vo=lethal1?fromPlayer.hitVO:vo2,r=lethal1?{...fromPlayer.rect,x:fromPlayer.rect.x+dx}:fromCpu;
    const hit=makeHit(attacker,victim,vo,r,true);
    fatalContacts.set(hit,{resources,entry,attacker,victim});
    const death=beginStockMode22SasukeGroundKo({resources,receipts:loadingReceipts,entry,attacker,victim,hit});
    if(!death){fatalContacts.delete(hit);boundary="ordinary-ground-ko-unbound";return {p1:a,p2:b};}
-   const loser={...applyLocalStockHurt(victim,hit),alive:false,koDeath:death,frame:death.frame,...(lethal2?{candidateJ:null,active:"candidate-hurt",canBeHit:false}:{}),qi:Math.min(300,victim.qi+vo.power*.08)};
+   const loser={...applyLocalStockHurt(victim,hit),alive:false,koDeath:death,frame:death.frame,...(lethal2?{candidateJ:null,mode22Dash:interruptMode22SasukeGroundDash(victim),active:"candidate-hurt",canBeHit:false}:{}),qi:Math.min(300,victim.qi+vo.power*.08)};
    const winner={...attacker,qi:Math.min(300,attacker.qi+vo.power*.17)};
    if(lethal2)contacts++;
    return {p1:lethal1?winner:loser,p2:lethal1?loser:winner,contacts:F([hit]),freeze:0,ko:death};
@@ -104,7 +117,7 @@ export function createStockMode22SasukePlayer({resources,loadingReceipts,rng=Mat
    const hit=makeHit(owner,victim,vo,r);
    hits.push(hit);
    const n=applyLocalStockHurt(victim,hit);
-   return {...n,...(victim.slot==="p1"?{candidateJ:null,frame:798,active:"candidate-hurt",canBeHit:false}:{}),qi:Math.min(300,(n.qi??0)+vo.power*.08)};
+   return {...n,...(victim.slot==="p1"?{candidateJ:null,mode22Dash:interruptMode22SasukeGroundDash(victim),frame:798,active:"candidate-hurt",canBeHit:false}:{}),qi:Math.min(300,(n.qi??0)+vo.power*.08)};
   }
   let p1=a,p2=b;
   if(fromPlayer){const r=fromPlayer.rect;p2=receive(a,b,fromPlayer.hitVO,{x:r.x+dx,y:r.y,width:r.width,height:r.height});}
@@ -116,13 +129,13 @@ export function createStockMode22SasukePlayer({resources,loadingReceipts,rng=Mat
  const cpu=F({next({enabled}){commandsUsed=enabled?commands:idle;return commandsUsed;},
   afterWorld(s,prev,enabled){
    const a=s.p1,b=s.p2;
-   if(!enabled||s.tick===prev.tick||s.freeze>0||s.phase!=="battle"||!pair(a,b)||!neutral(a)||!neutral(b)||a.facing!==-b.facing||b.facing!==Math.sign(a.x-b.x)||boundary){commands=idle;phase="waiting";return;}
+   if(!enabled||s.tick===prev.tick||s.freeze>0||s.phase!=="battle"||!pair(a,b)||!(neutral(a)||ready(a)&&isMode22SasukeGuard(a,entry)&&a.pose==="guard")||!neutral(b)||a.facing!==-b.facing||b.facing!==Math.sign(a.x-b.x)||boundary){commands=idle;phase="waiting";return;}
    if((b.qi??0)>=100){commands=idle;phase="unsupported-high-qi";return;}
    if(!s.animation)return;
    const target=body({...a,x:a.renderX??a.x,y:a.renderY??a.y});
    if(!target){commands=idle;return;}
    const at={...b,x:b.renderX??b.x,y:b.renderY??b.y},inRange=Object.fromEntries(attackKeys.map(k=>[k,!!intersectStockBodies(place(ranges[k],at),target)]));
-   const r=traceStockLevel6Neutral({cpu:view(b),target:view(a),moveFrame,rng,fixture:{level:6,otherTargets:0,defenseWasHeld:false,targetCanBeHit:true,exactAuthoredGeometry:true,inRange,breaksDefense}});
+   const r=traceStockLevel6Neutral({cpu:view(b),target:view(a),moveFrame,rng,fixture:{level:6,otherTargets:0,defenseWasHeld:false,targetCanBeHit:true,exactAuthoredGeometry:true,inRange,breaksDefense,ordinaryGuardTarget:isMode22SasukeGuard(a,entry)}});
    commands=r?.commands??idle;if(r)moveFrame=r.nextMoveFrame;
    phase=r?.boundary?"unsupported-decision":r?"neutral":"waiting";
    lastDecision=r?F({type:"source-level6-mode22-sasuke",id:"naruto",target:"sasuke",tick:s.outerTick,draws:r.draws,boundary:r.boundary,commands}):null;
@@ -165,4 +178,5 @@ export function createStockMode22SasukeIntroActors(base,resources,receipts){
  });
 }
 
+export {createMode22SasukeDashMedia} from "./stock-mode22-sasuke-dash-media.mjs";
 export {createMode22SasukeChainMedia} from "./stock-mode22-sasuke-chain-media.mjs";

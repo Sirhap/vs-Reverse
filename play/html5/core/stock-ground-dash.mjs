@@ -9,6 +9,7 @@ import {resolveXianshiStage,XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 
 import {isOriginalArcadeCandidateDash} from "./original-arcade-candidate-dash.mjs";
+import {isOriginalMode22SasukePlayerEntry} from "./original-arcade-candidate-entry.mjs";
 import {isOriginalChadAir} from "./original-stock-chad.mjs";
 import {hasChadGroundChainGrant} from "./stock-chad-first-j.mjs";
 import {isOriginalAirDashClip} from "./stock-ground-dash-fx.mjs";
@@ -160,6 +161,23 @@ export function stepSasukeAirDash(entry,a,b,input,c){
   if(!s)return null;
   signedSasukeDash.add(s.dash);
   return {...s.actor,sasukeDash:s.dash};
+}
+
+// Native Mode22 P1 source receipt; no Mode40 or TEAM grant can open it.
+const mode22SasukeReceipts=new WeakMap();
+export const isMode22SasukeGroundDashReceipt=(r,entry)=>mode22SasukeReceipts.has(r)&&(entry===undefined||mode22SasukeReceipts.get(r)===entry);
+export function interruptMode22SasukeGroundDash(a){
+ const r=a.mode22Dash;
+ if(!isMode22SasukeGroundDashReceipt(r)||a.id!=="sasuke"||a.slot!=="p1"||a.active!=="dash"||a.frame!==r.frame||r.phase!=="brake")return null;
+ const end=freeze({...r,phase:"hurt",events:freeze([event("dash-hurt",r.frame,a,1)])});mode22SasukeReceipts.set(end,mode22SasukeReceipts.get(r));return end;
+}
+export function stepMode22SasukeGroundDash(entry,a,b,input,c){
+ const pack=entry?.dash;
+ if(!isOriginalMode22SasukePlayerEntry(entry)||!isOriginalArcadeCandidateDash(pack,"sasuke")||c.mode!==22||c.stage!==XIANSHI_STAGE||a.id!=="sasuke"||a.slot!=="p1"||a.actorSymbol!=null&&a.actorSymbol!==548||!a.alive||!a.grounded||a.inAir||a.move?.jumpState||
+    !Number.isFinite(a.energy)||a.active==="dash"&&!isMode22SasukeGroundDashReceipt(a.mode22Dash,entry)||a.active!=="dash"&&(input.skill||input.super))return null;
+ const s=stepDash(a,b,input,c,{seat:1,airOnly:false,candidateGround:true},{seat:1,entry:pack.first,launch:pack.launch,stop:pack.brake,idle:pack.idle,speed:8,multiplier:2.3});
+ if(!s)return null;
+ mode22SasukeReceipts.set(s.dash,entry);return {...s.actor,mode22Dash:s.dash};
 }
 
 const chadReceipts=new WeakSet();

@@ -25,13 +25,20 @@ try{
    draw.push([d,f]);
   }
   for(const d of [-1,1])if(!a.firstJ.draw(ctx,167,400,570,d))throw Error("missing first J");
+  const guard=[];for(const d of [-1,1])for(const f of [780,781,782,783,786]){
+   ctx.clearRect(0,0,800,600);
+   if(!a.ownGuard.draw(ctx,f,400,570,d)||!ctx.getImageData(0,0,800,600).data.some((v,i)=>i%4===3&&v))throw Error("guard source pixels "+f);
+   guard.push([d,f]);
+  }
+  const guardPcm=[a.mode22GuardContact.audio.contact,a.mode22GuardBreak.audio].map(v=>[v.length,v.sampleRate,v.numberOfChannels]);
+  if(JSON.stringify(guardPcm)!==JSON.stringify([[13824,22050,1],[9216,11025,1]]))throw Error("guard PCM mismatch "+JSON.stringify(guardPcm));
   const pcm=[a.sound(889),a.firstJ.sound(50),a.firstJ.sound(53),a.actor.voice("hurt")].filter(Boolean).map(s=>[s.length,s.sampleRate,s.numberOfChannels]);
   if(pcm.length<3)throw Error("missing original PCM");
-  const face=a.face("bar");const result={draw,pcm,face:[face.width,face.height],intro:[a.start,a.idle]};
+  const face=a.face("bar");const result={draw,guard,guardPcm,pcm,face:[face.width,face.height],intro:[a.start,a.idle]};
   a.dispose();enemy.dispose();if(api.isOriginalMode22SasukePlayerEntry(a))throw Error("disposed source brand");
   return result;
  },process.env.BVN_MODE22_SASUKE_MISSING||null);
  if(process.env.BVN_MODE22_SASUKE_MISSING)assert.deepEqual(out,{rejected:true});
- else {assert.equal(out.draw.length,12);assert.deepEqual(out.intro,[889,950]);assert.deepEqual(out.face,[102,64]);}
+ else {assert.equal(out.draw.length,12);assert.equal(out.guard.length,10);assert.deepEqual(out.intro,[889,950]);assert.deepEqual(out.face,[102,64]);}
  console.log(JSON.stringify(out));
 }finally{await b.close();}

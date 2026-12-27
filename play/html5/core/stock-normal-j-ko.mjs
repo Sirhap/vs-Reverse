@@ -159,13 +159,19 @@ export function beginStockNormalJKo(input) {
 // sampled geometry contact may issue one DIE; no structural receipt or TEAM
 // qualification can be borrowed into this single-match owner.
 export const ownsStockMode22SasukeGroundKo=(death,resources)=>owned.has(death)&&death.mode===22&&death.mode22Resources===resources&&isOriginalMode22SasukePlayerEntry(death.mode22Entry);
+const sasukeMode22GroundJ=Object.freeze({
+ k1:Object.freeze({label:"砍1",frames:[167,168,169],power:20,hitType:2,hitx:4,hurtTime:300}),
+ k2:Object.freeze({label:"砍2",frames:[192,193,198,199],power:30,hitType:2,hitx:6,hurtTime:500}),
+ k3:Object.freeze({label:"砍3",frames:[230,231,232],power:80,hitType:6,hitx:8,hurtTime:500})
+});
 export function beginStockMode22SasukeGroundKo({resources,receipts,entry,attacker,victim,hit}={}){
- if(resources?.mode!==22||!ownsStockBattleLoadingReceipts(resources,receipts)||resources.p1.candidate!==entry||!isOriginalMode22SasukePlayerEntry(entry)||
+ const vo=hit?.hitVO,source=attacker?.id==="sasuke"?sasukeMode22GroundJ[vo?.id]:attacker?.id==="naruto"&&vo?.id==="k1"?{label:"砍1",frames:[132,133],power:20,hitType:2,hitx:2,hurtTime:300}:null;
+ if(!source||resources?.mode!==22||!ownsStockBattleLoadingReceipts(resources,receipts)||resources.p1.candidate!==entry||!isOriginalMode22SasukePlayerEntry(entry)||
     ![attacker,victim].every(a=>a?.alive===true&&a.grounded===true&&!a.inAir&&a.y===570&&Number.isFinite(a.x)&&a.cachedBodyFrame===a.frame)||
     attacker.slot===victim.slot||!(attacker.slot==="p1"&&attacker.id==="sasuke"&&victim.slot==="p2"&&victim.id==="naruto"||attacker.slot==="p2"&&attacker.id==="naruto"&&victim.slot==="p1"&&victim.id==="sasuke")||
-    attacker.actionState!==10||attacker.actionLabel!=="砍1"||!(attacker.id==="sasuke"?[167,168,169].includes(attacker.frame):[132,133].includes(attacker.frame))||
-    hit?.kind!=="ko"||hit.attacker!==attacker.slot||hit.target!==victim.slot||hit.sourceFrame!==attacker.frame||hit.hitVO?.id!=="k1"||hit.hitVO.power!==20||hit.hitVO.hitType!==2||hit.hitVO.hurtType!==0||hit.hitVO.hurtTime!==300||hit.hitVO.isBreakDef!==false||
-    hit.hpBefore!==victim.hp||victim.hp<=0||victim.hp>20||hit.hpAfter!==0||hit.rawDamage!==20||hit.hurtVelocity?.x!==(attacker.id==="sasuke"?4:2)*attacker.facing||hit.hurtVelocity?.y!==0||
+    attacker.actionState!==10||attacker.actionLabel!==source.label||!source.frames.includes(attacker.frame)||
+    hit?.kind!=="ko"||hit.attacker!==attacker.slot||hit.target!==victim.slot||hit.sourceFrame!==attacker.frame||vo.power!==source.power||vo.hitType!==source.hitType||vo.hitx!==source.hitx||vo.hity!==0||vo.hurtType!==0||vo.hurtTime!==source.hurtTime||vo.isBreakDef!==false||
+    hit.hpBefore!==victim.hp||victim.hp<=0||victim.hp>source.power||hit.hpAfter!==0||hit.rawDamage!==source.power||hit.hurtVelocity?.x!==source.hitx*attacker.facing||hit.hurtVelocity?.y!==0||
     !claimMode22SasukeFatal(hit,resources,entry,attacker,victim))return null;
  const seat=attacker.slot==="p1"?1:2;
  return makeGroundDeath(22,{fighterId:attacker.id,seat},{fighterId:victim.id,seat:3-seat},hit.hitVO,hit.hurtVelocity,candidateFighters[victim.id]??fighters.naruto,
