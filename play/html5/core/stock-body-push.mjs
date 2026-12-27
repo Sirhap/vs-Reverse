@@ -1,3 +1,4 @@
+import {isBankaiFullTransform} from "./stock-ichigo-wanjie-full-transform.mjs";
 import {isOriginalMode22SasukePlayerEntry} from "./original-arcade-candidate-entry.mjs";
 import {ownsNarutoFourTail} from "./stock-arcade-naruto-four-tail-clock.mjs";
 import {isIchigoDownTransform} from "./stock-ichigo-down-transform.mjs";
@@ -69,8 +70,8 @@ export function resolveStockForestBodyPush(a,b,options,entry){
 // Exact reverse team order: candidate P1 and Naruto P2. Keep A/B source
 // physics order; swapping the Arcade roles would change equal-X/push cases.
 export function resolveStockTransformedBankaiBodyPush(a,b,options,pack,end){
-  const form=isIchigoNeutralBankai(end,pack)?["ichigo_wanjie",1168]:isIchigoDownTransform(end,pack)?["ichigo_xuhua_half",1855]:null;
-  if(!form||end.pose!=="idle"||end.actor!==form[1]||a?.fighterId!==form[0]||a.actorSymbol!==form[1]||a.heavy!==3||b?.fighterId!=="naruto"||b.actorSymbol!==737||b.heavy!==3)return null;
+  const form=isIchigoNeutralBankai(end,pack)?["ichigo_wanjie",1168,3]:isIchigoDownTransform(end,pack)?["ichigo_xuhua_half",1855,3]:isBankaiFullTransform(end,pack)?["ichigo_xuhua",2310,4]:null;
+  if(!form||end.pose!=="idle"||end.actor!==form[1]||a?.fighterId!==form[0]||a.actorSymbol!==form[1]||a.heavy!==form[2]||b?.fighterId!=="naruto"||b.actorSymbol!==737||b.heavy!==3)return null;
   return push(a,b,options,a);
 }
 // Actual Mode22 source role, without borrowing a TEAM/P2 admission.

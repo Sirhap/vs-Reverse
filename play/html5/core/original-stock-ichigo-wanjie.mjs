@@ -3,6 +3,7 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({motion:"7e8c8d2410e2a4b692fa0d6292a764f7ebf400c4c8b5cfc1c1b804137ac108c0",
  dash:"89b68975f6776efc492e1cd872b2da885720f91618c7258bb2b7fe4f9e9f5a60",
+ "full-transform":"62d07d57e8e184b773e677a7b9fd98428cb5c0945da95191aa4f31cc3d1f97f1",
  "super-bisha":"72d77cba7e56cedfb8c93f721c60a63bfdfa99811452fdd304e52a3fa0093125",
  "upper-bisha":"df67f49652ebd8ffeef8df5383d6ea48548da37c8305a592365eb40cba2e1eac",
  throw:"75c3de5f2e226ebe7971420902e5da40bd93eef00c2783c31861fec05e4240f9",
@@ -122,3 +123,5 @@ export const loadOriginalIchigoWanjieThrow=o=>load("throw",o),isOriginalIchigoWa
 export const loadOriginalIchigoWanjieUpperBisha=o=>load("upper-bisha",o),isOriginalIchigoWanjieUpperBisha=p=>own.get(p)==="upper-bisha";
 
 export const loadOriginalIchigoWanjieSuperBisha=o=>load("super-bisha",o),isOriginalIchigoWanjieSuperBisha=p=>own.get(p)==="super-bisha";
+
+export const loadOriginalIchigoWanjieFullTransform=o=>load("full-transform",o),isOriginalIchigoWanjieFullTransform=p=>own.get(p)==="full-transform";
