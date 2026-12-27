@@ -11,17 +11,18 @@ J=T["_SPRITES"]
 PIN="8c5f966b54c4f666b0faa193754e851079fcc6cc5ae67b332af7de17dfdddcb2"
 OUTER=(65536,0,0,65536,-10,-486)
 GROUPS={"motion":{1,*range(10,18),*range(55,86),*range(912,970)},
-        "dash":set(range(35,50)),"j1":set(range(145,157)),"j2":set(range(162,180)),"j3":set(range(182,201)),"down-j":set(range(204,232)),"up-j":set(range(238,260)),
+        "dash":set(range(35,50)),"j1":set(range(145,157)),"j2":set(range(162,180)),"j3":set(range(182,201)),"down-j":set(range(204,232)),"up-j":set(range(238,260)),"air-j":set(range(94,105)),"air-u":set(range(110,139)),
         "encounter":{*range(802,899),*range(989,1012),*range(1029,1056)}}
-CUES={"motion":{938:1134},"dash":{},"j1":{149:703},"j2":{166:703},"j3":{183:761,184:319},"down-j":{212:791,213:794},"up-j":{239:817,253:319},"encounter":{840:1071,888:1086,898:721,994:1141}}
+CUES={"motion":{938:1134},"dash":{},"j1":{149:703},"j2":{166:703},"j3":{183:761,184:319},"down-j":{212:791,213:794},"up-j":{239:817,253:319},"air-j":{96:703},"air-u":{111:716,123:721,127:728,"127-side":319},"encounter":{840:1071,888:1086,898:721,994:1141}}
 VOICES={"voice-3":3,"voice-2":2,"voice-4":4}
 VOICE_ROLES={"hurt":["voice-3"],"hurtFly":["voice-2"],"die":["voice-4"]}
 NESTED={826:6,782:1,653:12,692:4,1070:10,1132:36,1133:4}
-ENVELOPES={253:"080100000000914fb950",212:"080100000000453e6c3f",213:"03d00700006c6b0000",183:"02509c0000",184:"080100000000914fb950",888:"080100000000e433bd32",898:"0ab8240000010000000007535555"}
+ENVELOPES={111:"08020000000094401e3d5682000000000000",123:"0ab8240000010000000007535555","127-side":"080100000000914fb950",96:"02a6140000",253:"080100000000914fb950",212:"080100000000453e6c3f",213:"03d00700006c6b0000",183:"02509c0000",184:"080100000000914fb950",888:"080100000000e433bd32",898:"0ab8240000010000000007535555"}
 AUDIO={
   2:(22050,11635,1633,"fadcb35612bb6b0df5c29029c4645d80c0cc2a5576666bccb124abee512b594c",None),
   3:(22050,15868,1633,"e18db7f254b3e40b71085a38a7310864f133206a7c8703b75e3a2ff020696793",None),
   4:(22050,70905,1633,"a76aed56af113dc1fea5267ca05b3f434aa731a0504ea407f23ece102c59440a",None),
+  728:(22050,17518,1633,"c55830c67dd6f8946ec3d2f9c8ee2578034bcc29d1aaf20f069f0277c8dda1a7",None),
   817:(22050,31744,1633,"7dde172fb55fd9d860311781372447b3e474749e13b752bb2e4e10aac0a2cf31",None),
   703:(44100,8064,0,"369de2228ca3bf2d5f1da9b046b106a1f4e994dd9a0e7f69eb4846995b720826",None),
   1071:(22050,11635,1633,"fadcb35612bb6b0df5c29029c4645d80c0cc2a5576666bccb124abee512b594c",None),
@@ -71,7 +72,8 @@ def export(assets,jar,out):
     raise AssertionError((f,k,dep,"unexpected source filter"))
   elif k==28:filtered.discard(W["u16"](b))
   if k==15 and f in wanted:
-   assert b[2:]==bytes.fromhex(ENVELOPES.get(f,"00"));cues[f]=W["u16"](b)
+   key="127-side" if f==127 and f in cues else f
+   assert key not in cues and b[2:]==bytes.fromhex(ENVELOPES.get(key,"00"));cues[key]=W["u16"](b)
   tags.append((k,b))
   if k==1:
    assert f not in wanted or not filtered
@@ -82,7 +84,7 @@ def export(assets,jar,out):
   visual=[];marks={}
   for depth,(sym,mat,name,color) in sorted(slots.items()):
    if name:
-    assert name in ("AImain","bdmn","k1atm","k2atm","k3atm","kj1atm","kj21atm","kj2atm") and sym==(644 if name=="AImain" else 643)
+    assert name in ("AImain","bdmn","k1atm","k2atm","k3atm","kj1atm","kj21atm","kj2atm","tkatm","tzatm") and sym==(644 if name=="AImain" else 643)
     if name!="AImain":marks[name]=mat
     continue
    if 215<=f<=225 and depth==23:
@@ -102,8 +104,8 @@ def export(assets,jar,out):
     else:anim=[[sym,W["IDENTITY"]]]
     children[sym]=anim;leaves.update(leaf for leaf,_ in anim)
   assert visual
-  rows[f]=[visual,marks.get("bdmn"),marks.get("k1atm") or marks.get("k2atm") or marks.get("k3atm") or marks.get("kj1atm") or marks.get("kj21atm") or marks.get("kj2atm")]
- assert [f for f in sorted(wanted) if rows[f][2]]==[148,149,166,167,168,169,*range(184,190),216,217,218,*range(241,248),253,254] and rows[149][2]==(61904,0,0,38343,-332,-137)
+  rows[f]=[visual,marks.get("bdmn"),marks.get("k1atm") or marks.get("k2atm") or marks.get("k3atm") or marks.get("kj1atm") or marks.get("kj21atm") or marks.get("kj2atm") or marks.get("tkatm") or marks.get("tzatm")]
+ assert [f for f in sorted(wanted) if rows[f][2]]==[97,98,127,128,129,148,149,166,167,168,169,*range(184,190),216,217,218,*range(241,248),253,254] and rows[149][2]==(61904,0,0,38343,-332,-137)
  assert all(rows[f][1]==(22743,0,0,90400,-206,-593) for f in {1,*range(10,18),*range(45,50),*range(55,86),*range(145,157),*range(162,180),*range(182,201)})
  assert all(rows[f][1] is None for f in range(35,45))
  assert all(rows[f][1]==(27927,0,0,67456,-185,-385) for f in range(802,839))
@@ -137,7 +139,20 @@ def export(assets,jar,out):
     src=fighter.find("face").get(field);raw=(assets.parent/src).read_bytes();im=Image.open(io.BytesIO(raw));path=Path(src).name.replace("_","-");(dest/path).write_bytes(raw)
     faces[role]=dict(path=path,source=src,width=im.width,height=im.height,sha256=W["sha"](raw))
   for key,i in {**CUES[group],**(VOICES if group=="encounter" else {})}.items():
-   if group=="down-j":
+   if group=="air-u" and i in (716,721):
+    if i==716:
+     src="f06b8d112d96c544b09bf2bbf898832592630e6529b800a33a2efa87a24b38a7";pin="fbb65b486a24f8b920fdc9c5f037c86137780ccab0ad14711137ad71f9fd5f32";path="../stock-naruto-xianren-motion/sound-163.wav"
+     tag=bytes.fromhex(ENVELOPES[111]);assert list(struct.unpack_from("<IHHIHH",tag,2))==[0,16532,15646,33366,0,0]
+     cue=dict(path=path,id=i,hz=11025,count=9792,source=src,sha256=pin,points=[[0,16532,15646],[33366,0,0]])
+    else:
+     src=AUDIO[721][3];pin="6a38263036be7eaad41a42925036c6d1a8a7f719c7c29be619b5ff47968970ce";path="../stock-ichigo-wanjie-encounter/sound-721.wav";assert ENVELOPES[123]==ENVELOPES[898]
+     cue=dict(path=path,id=i,hz=22050,count=6336,source=src,sha256=pin,envelope=[21255,21845],out44=9400)
+    assert W["sha"](g(14,i)[9:])==src and W["sha"]((Path(__file__).resolve().parent.parent/"assets"/"stock-ichigo-wanjie-j1"/path).read_bytes())==pin
+    audio[key]=cue
+   elif group=="air-j":
+    path="../stock-ichigo-wanjie-j1/sound-703.wav";assert key==96 and i==703 and W["sha"](g(14,i)[9:])==AUDIO[703][3]
+    base=out/"stock-ichigo-wanjie-j1"/"sound-703.wav";audio[key]=dict(path=path,id=i,hz=44100,count=8064,source=AUDIO[703][3],sha256=W["sha"](base.read_bytes()),out44=struct.unpack_from("<I",bytes.fromhex(ENVELOPES[key]),1)[0])
+   elif group=="down-j":
     if i==791:
      path="../stock-sasuke-xz-air-u/sound-102.wav";src="4a552c907c80aa453f5a1ceee3e446eed0d1bb6708fbe96fa1a7de649a368478";pin="ab1e997b9a70c61d86e8fa4afa98547dca487b77a113fa6b7c7e3734224e29cf"
      cue=dict(path=path,id=i,hz=11025,count=9216,source=src,sha256=pin,envelope=list(struct.unpack("<HH",bytes.fromhex(ENVELOPES[key])[-4:])))
@@ -147,7 +162,7 @@ def export(assets,jar,out):
      cue=dict(path=path,id=i,hz=22050,count=12750,source=src,sha256=pin)
     assert W["sha"](g(14,i)[9:])==src and W["sha"]((Path(__file__).resolve().parent.parent/"assets"/"stock-ichigo-wanjie-j1"/path).read_bytes())==pin
     audio[key]=cue
-   elif group=="j3" or group=="up-j" and i==319:
+   elif group=="j3" or group in ("up-j","air-u") and i==319:
     # Both encoded sounds are identical to existing throw exports. #761, however,
     # requests an earlier 44.1kHz out point than #146; never play the spare eight samples.
     path,hz,n,ch,source,pin=({

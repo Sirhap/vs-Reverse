@@ -25,7 +25,7 @@ export function createIchigoUpJMedia(pack,{getSfxGain,ichigoFx,narutoFx,guardArt
  return {unlock:sound.unlock,dispose:sound.destroy,drawActor:(ctx,v)=>v.active==="ichigo-up-j"&&a.draw(ctx,v),
   step(animation,receipt,battle){track.advance(animation);const cue=receipt.worldRan&&battle.p1.upJCue;
    shine=receipt.worldRan&&battle.p1.upJShine?20:Math.max(0,shine-2);if([221,230].includes(cue))play(cue);
-   for(const c of receipt.contacts??[])if(c.attacker==="p1"&&["kj21","kj2"].includes(c.id)){
+   for(const c of receipt.contacts??[])if(c.attacker==="p1"&&(c.id==="kj21"&&c.hitType===1||c.id==="kj2"&&c.hitType===4)){
     const light=c.id==="kj21";
     if(c.kind==="hit"){track.mark({source:light?519:690,...c.hitCenter,age:0,rotation:Math.trunc(random()*360),add:true});play(light?27:3);}
     else{track.mark({source:light?571:678,...c.hitCenter,age:0,rotation:0,facing:c.effectFacing,add:true});play(14);

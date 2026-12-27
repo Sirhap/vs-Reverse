@@ -246,14 +246,16 @@ export function stepJumpPreview(state, sample = {}, {
 // An airborne F49 idle() calls fall(), not the grounded idle projection.
 // Rejoin the real jump timeline at its current physical position.
 export function resumeJumpAfterDash(previous,physics,world){
+  return resumeJumpFromAction(previous,{...physics,vecX:0,vecY:0,dampingX:0,dampingY:0,gravity:0},world,{fromFrame:49,jumpTimes:0,event:"dash-end"});
+}
+export function resumeJumpFromAction(previous,physics,world,{fromFrame,jumpTimes,event="action-end"}){
   const jump=pollStockJump({...physics,actionState:0,controllerOnFloor:false,
-    jumping:false,falling:false,landingGrant:true,jumpTimes:0,isApplyG:true,
-    vecX:0,vecY:0,dampingX:0,dampingY:0,gravity:0});
+    jumping:false,falling:false,landingGrant:true,jumpTimes,isApplyG:true});
   const actor=projectJump(previous.actor,jump);
-  const childFrame=advanceVisibleChild(jump.fighter,49,jump.frame,0);
+  const childFrame=advanceVisibleChild(jump.fighter,fromFrame,jump.frame,0);
   return seal(actor,jump,false,{...previous.evidence,tick:world,animation:true,
     x:jump.x,y:jump.y,frame:jump.frame,phase:jump.phase,action:jump.actionState,
-    childFrame,jumpTimes:jump.jumpTimes,inAir:jump.inAir,event:"dash-end"});
+    childFrame,jumpTimes:jump.jumpTimes,inAir:jump.inAir,event});
 }
 
 export function jumpPreviewDrawable(state, idleFrame = 2) {

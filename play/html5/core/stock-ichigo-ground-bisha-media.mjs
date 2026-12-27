@@ -20,9 +20,9 @@ export async function loadIchigoGroundBishaCombat(){
  const [upper,superArt,superFx,bankai,half]=await Promise.all([loadOriginalIchigoUpperBisha(art),loadOriginalIchigoSuperBisha(),loadOriginalStockRukiaSuperEffects(),loadBankaiPlayerPack(),loadHalfPlayerPack()]);
  const pack={art,upper,superArt,superFx,bankai,half,cut,guard,dispose(){if(owned.delete(pack))for(const p of [upper,superArt,superFx,bankai,half,art,cut,guard])p?.dispose();}};owned.add(pack);return Object.freeze(pack);
 }
-export function createIchigoGroundBishaMedia(p,{common,impactFrame,hitAudio,floor,getSfxGain}={}){
+export function createIchigoGroundBishaMedia(p,{common,impactFrame,hitAudio,floor,getSfxGain,upperFx,heavyCut,lightHit}={}){
  if(!owned.has(p)||!isOriginalIchigoGroundBisha(p.art)||!isVerifiedOriginalKonEffects(common)||!floor?.audio[1]||!hitAudio||!impactFrame)return null;
- const {art,guard,upper,superFx}=p,superArt=superFx?p.superArt:null,superPainter=superArt?createStockBishaCutInPainter(p.cut,superArt):null,painter=createStockBishaCutInPainter(p.cut,art),shine=createIchigoGroundUShine(),track=createStockHitEffectTrack(e=>e.source===841?superFx.sample(841,e.age):e.source===663?guard.readGuard(e.age):impactFrame(e.age),{spliceOnExpiry:true});
+ const {art,guard,upper,superFx}=p,superArt=superFx?p.superArt:null,superPainter=superArt?createStockBishaCutInPainter(p.cut,superArt):null,painter=createStockBishaCutInPainter(p.cut,art),shine=createIchigoGroundUShine(),track=createStockHitEffectTrack(e=>e.source===690?(upperFx?.m.frames[e.age-1]?{image:upperFx.m.image,cell:upperFx.m.frames[e.age-1]}:null):e.source===507?heavyCut?.impact.readImpact(e.age):e.source===841?superFx.sample(841,e.age):e.source===663?guard.readGuard(e.age):impactFrame(e.age),{spliceOnExpiry:true});
  if(!painter)return null;
  const bankai=isBankaiPlayerPack(p.bankai)&&superFx&&superArt?p.bankai:null,bankaiPainter=bankai?createStockBishaCutInPainter(p.cut,bankai.cut):null;
  const half=isBankaiPlayerPack(p.half)&&superFx&&superArt?p.half:null,halfPainter=half?createStockBishaCutInPainter(p.cut,half.cut):null;
@@ -30,10 +30,12 @@ export function createIchigoGroundBishaMedia(p,{common,impactFrame,hitAudio,floo
  const sounds=Object.fromEntries(Object.values(cues).map(id=>[id,art.sound(id)]));Object.assign(sounds,{1:floor.audio[1],6:hitAudio,26:guard.audio[26]});
  if(superArt){for(const [f,id] of [[674,4],[675,410],[695,432]])sounds[id]=superArt.cue(f);}
  if(bankai){sounds[601]=bankai.cut.cue(642,1009);sounds[1134]=bankai.cut.cue(1168,938);sounds[703]=bankai.j1.sound(149);}
+ if(bankai?.airJ)sounds["air-703"]=bankai.airJ.sound(96); // #703 with authored OutPoint44, unlike J1.
+ if(bankai?.upJ&&upperFx?.m&&heavyCut?.impact&&lightHit){sounds[817]=bankai.upJ.sound(239);sounds[319]=bankai.upJ.sound(253);sounds[3]=lightHit;sounds[29]=heavyCut.impact.voice;}
  if(bankai?.downJ){sounds[791]=bankai.downJ.sound(212);sounds[794]=bankai.downJ.sound(213);}
  if(bankai?.j3){sounds[761]=bankai.j3.sound(183);sounds[319]=bankai.j3.sound(184);}
  if(half){sounds[613]=half.cut.cue(642,1103);sounds[73]=half.j1.sound(152);}
- const audio=createLocalRoundAudio(sounds,Object.keys(sounds).map(Number),{getSfxGain});
+ const audio=createLocalRoundAudio(sounds,Object.keys(sounds).map(id=>id==="air-703"?id:Number(id)),{getSfxGain});
  let face=null,flash=null,activePainter=painter;
  const play=id=>{audio.play(id);track.cue(id);};
  return {art,upper,superArt,bankai,half,unlock:audio.unlock,dispose:audio.destroy,active:()=>!!face,
@@ -49,11 +51,16 @@ export function createIchigoGroundBishaMedia(p,{common,impactFrame,hitAudio,floo
    if(form&&a.active==="bankai-j"&&a.bankaiJ?.soundFrame&&prev.p1.frame!==a.frame)play(chosen===half?73:703);
    if(form&&a.active==="bankai-j2"&&a.bankaiJ2?.soundFrame===166&&prev.p1.frame!==166)play(703);
    if(form&&a.active==="bankai-j3"&&a.bankaiJ3?.soundFrame&&prev.p1.frame!==f){play(f===183?761:319);if(a.bankaiJ3.blackShine){black=16;darkColor="#000000";}}
+   if(form&&a.active==="bankai-air-j"&&a.bankaiAirJ.cue===703&&prev.p1.frame!==96){audio.play("air-703");track.cue(703);}
+   if(form&&a.active==="bankai-up-j"&&prev.p1.frame!==f){if(a.bankaiUp.cue)play(f===239?817:319);if(a.bankaiUp.shine){black=16;darkColor="#"+a.bankaiUp.shine.toString(16).padStart(6,"0");}}
    if(form&&a.active==="bankai-down-j"&&prev.p1.frame!==f){if(a.bankaiDown.soundFrame)play(f===212?791:794);if(a.bankaiDown.shakeY)track.startShake(2*a.bankaiDown.shakeY,0);if(a.bankaiDown.shine){black=16;darkColor="#"+a.bankaiDown.shine.toString(16).padStart(6,"0");}}
    if(advanced&&f===674){activePainter=superPainter;face=startStockBishaCutIn(a.x,battle.p2.x,prev.camera.zoom);track.mark({source:841,x:a.x,y:a.y-50,age:0,add:true});}
    if(advanced&&(f===488||f===619)){activePainter=painter;face=startStockBishaCutIn(a.x,battle.p2.x,battle.camera.zoom);flash={age:0,x:a.x,y:a.y-50};}
    if(advanced&&(f===516||f===631||f===690))face=null;
    if(advanced&&cues[f])play(cues[f]);if(advanced&&s.sound&&a.active==="ichigo-super-bisha")play(s.sound);if(advanced&&s.shines)track.flash(.2);shine.step(formShine||advanced&&(s.shine||s.shines)?{type:"shine",alpha:.2}:null);
+   for(const h of battle.contacts??[])if(isBankaiTrainingHit(h)&&["kj21","kj2"].includes(h.id)){
+    const heavy=h.hitType===6;if(heavy&&!audio.isPlaying(1)&&Math.random()<=.5)play(1);track.mark({source:heavy?507:690,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});play(heavy?29:3);if(heavy){track.flash();track.startShake(6,400);}
+   }
    for(const h of battle.contacts??[])if(isIchigoGroundBishaHit(h)||isIchigoUpperBishaHit(h)||isIchigoSuperBishaHit(h)||isBankaiTrainingHit(h)&&h.id==="kj1"&&h.hitType===5){
     if(h.kind==="hit"){if(!audio.isPlaying(1)&&(!isBankaiTrainingHit(h)||Math.random()<=.5))play(1);track.mark({source:679,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});play(6);track.flash();track.startShake(6,400);}
     else{track.mark({source:663,...h.hitCenter,age:0,rotation:0,facing:h.effectFacing,add:true});play(26);track.flash(.15);track.startShake(6,400);
@@ -62,7 +69,7 @@ export function createIchigoGroundBishaMedia(p,{common,impactFrame,hitAudio,floo
   },
   drawActor(ctx,a){const chosen=taggedForm(bankai,a)?bankai:taggedForm(half,a)?half:null;if(chosen){
    const x=a.renderX??a.x,y=a.renderY??a.y;if(a.bankai.pose!=="idle")return chosen.cut.draw(ctx,{...a,actor:a.bankai.actor,x,y});
-   return (a.active==="bankai-down-j"?chosen.downJ:a.active==="bankai-j3"?chosen.j3:a.active==="bankai-j2"?chosen.j2:a.active==="bankai-j"?chosen.j1:a.active==="bankai-hurt"?chosen.hurt:chosen.motion).draw(ctx,a.frame,x,y,a.facing,a.pose==="idle"?Math.max(0,(a.idleFrame??1)-1):Math.max(0,a.childFrame??0));
+   return (a.active==="bankai-air-j"?chosen.airJ:a.active==="bankai-up-j"?chosen.upJ:a.active==="bankai-down-j"?chosen.downJ:a.active==="bankai-j3"?chosen.j3:a.active==="bankai-j2"?chosen.j2:a.active==="bankai-j"?chosen.j1:a.active==="bankai-hurt"?chosen.hurt:chosen.motion).draw(ctx,a.frame,x,y,a.facing,a.pose==="idle"?Math.max(0,(a.idleFrame??1)-1):Math.max(0,a.childFrame??0));
   }if(a.active==="ichigo-super-bisha"&&isIchigoSuperBishaAction(a.ichigoBisha,superArt))return superArt.draw(ctx,{...a,x:a.renderX??a.x,y:a.renderY??a.y,overlayChild:a.ichigoBisha.overlayChild});if(a.active==="ichigo-upper-bisha"&&isIchigoUpperBishaAction(a.ichigoBisha,upper))return upper.draw(ctx,{...a,x:a.renderX??a.x,y:a.renderY??a.y,overlayChild:a.ichigoBisha.overlayChild});return a.active==="ichigo-ground-bisha"&&isIchigoGroundBishaAction(a.ichigoBisha,art)&&art.drawActor(ctx,{...a,x:a.renderX??a.x,y:a.renderY??a.y});},
   drawBack(ctx){return activePainter.draw(ctx,face);},
   draw(ctx,shots){for(const s of shots??[])if(isIchigoGroundBishaShot(s,art))art.drawMissile(ctx,s);

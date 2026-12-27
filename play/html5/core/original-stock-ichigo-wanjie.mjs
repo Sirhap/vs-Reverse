@@ -3,6 +3,8 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({motion:"7e8c8d2410e2a4b692fa0d6292a764f7ebf400c4c8b5cfc1c1b804137ac108c0",
  dash:"89b68975f6776efc492e1cd872b2da885720f91618c7258bb2b7fe4f9e9f5a60",
+ "air-u":"50ce0c9b240fcef002626921a9a19449f0b34f5c122a7658e7e8c516c14d7887",
+ "air-j":"36dff06ca58b9fd0187f1f1f4a17f2eab1d4968bb48bc63ba8bbe73a8b215567",
  "up-j":"178738c43e69fd6951eef08dfd9b6a4e1eb325efceae7671fa01f9a18d888a9a",
  "down-j":"409638c588be3d78dbf09ad3114bfd26c0b75d16829f49bb53ff175ed6c20e3c",
  j3:"bb5fabe6ba44450e4f1a69b8a64c917888d70d096cec3012f887cb667d2c61dd",
@@ -33,7 +35,7 @@ async function load(group,{signal}={}){
    const im=await createImageBitmap(new Blob([await bytes(p.path,"image/png",65536,p.sha256)],{type:"image/png"}));images.set(key,im);
    if(im.width!==p.width||im.height!==p.height)throw Error("Bankai dimensions");
   }
-  if(group==="dash"){
+  if(group==="dash"||group==="air-u"){
    // ShadowEffectView applies RGB offsets (-200,-200,-200) to the
    // original actor's bitmap; its transparency and source cels remain intact.
    const actor=images.get("actor"),canvas=new OffscreenCanvas(actor.width,actor.height),c=canvas.getContext("2d",{willReadFrequently:true});
@@ -45,8 +47,11 @@ async function load(group,{signal}={}){
    const raw=await bytes(p.path,"audio/wav",44+2*p.count*(p.channels??1),p.sha256);
    const pcm=await new OfflineAudioContext(1,1,p.hz).decodeAudioData(raw.buffer);
    if(pcm.sampleRate!==p.hz||pcm.numberOfChannels!==(p.channels??1)||pcm.length!==p.count)throw Error("Bankai original PCM");
-   const key=f.startsWith("voice-")?f:Number(f);
-   if(p.envelope){
+   const key=f.startsWith("voice-")||f==="127-side"?f:Number(f);
+   if(p.points){
+    const [from,to]=p.points,b=new AudioBuffer({numberOfChannels:2,sampleRate:p.hz,length:p.count}),raw=pcm.getChannelData(0);
+    for(let ch=0;ch<2;ch++){const out=b.getChannelData(ch);for(let n=0;n<out.length;n++){const t=Math.min(1,n*44100/p.hz/to[0]);out[n]=raw[n]*(from[ch+1]+t*(to[ch+1]-from[ch+1]))/32768;}}sounds.set(key,b);
+   }else if(p.envelope){
     const b=new AudioBuffer({numberOfChannels:2,sampleRate:p.hz,length:p.out44===undefined?p.count:p.out44*p.hz/44100});
     p.envelope.forEach((level,i)=>{const out=b.getChannelData(i),data=pcm.getChannelData(0);for(let n=0;n<out.length;n++)out[n]=data[n]*level/32768;});sounds.set(key,b);
    }else if(p.out44!==undefined){
@@ -63,7 +68,7 @@ async function load(group,{signal}={}){
    const xx=corners.map(p=>x+d*p[0]),yy=corners.map(p=>y+p[1]);
    return {x:Math.min(...xx),y:Math.min(...yy),width:Math.max(...xx)-Math.min(...xx),height:Math.max(...yy)-Math.min(...yy)};
   }
-  const pack=F({face:r=>own.has(pack)&&Object.hasOwn(m.faces,r)?images.get(r)??null:null,sound:f=>own.has(pack)&&Number.isInteger(f)?sounds.get(f)??null:null,
+  const pack=F({face:r=>own.has(pack)&&Object.hasOwn(m.faces,r)?images.get(r)??null:null,sound:(f,layer=0)=>own.has(pack)&&Number.isInteger(f)?(layer===0?sounds.get(f):layer===1&&f===127&&group==="air-u"?sounds.get("127-side"):null)??null:null,
    voice(role,{busy=false,rate=1,random=Math.random}={}){
     if(!own.has(pack)||!m.voiceRoles||busy||!Object.hasOwn(m.voiceRoles,role)||!Number.isFinite(rate)||rate<0||rate>1||typeof random!=="function")return null;
     const chance=random(),choices=m.voiceRoles[role];if(!Number.isFinite(chance)||chance<0||chance>=1||chance>rate)return null;
@@ -94,3 +99,5 @@ export const loadOriginalIchigoWanjieSecondJ=o=>load("j2",o),isOriginalIchigoWan
 export const loadOriginalIchigoWanjieThirdJ=o=>load("j3",o),isOriginalIchigoWanjieThirdJ=p=>own.get(p)==="j3";
 export const loadOriginalIchigoWanjieDownJ=o=>load("down-j",o),isOriginalIchigoWanjieDownJ=p=>own.get(p)==="down-j";
 export const loadOriginalIchigoWanjieUpJ=o=>load("up-j",o),isOriginalIchigoWanjieUpJ=p=>own.get(p)==="up-j";
+export const loadOriginalIchigoWanjieAirJ=o=>load("air-j",o),isOriginalIchigoWanjieAirJ=p=>own.get(p)==="air-j";
+export const loadOriginalIchigoWanjieAirU=o=>load("air-u",o),isOriginalIchigoWanjieAirU=p=>own.get(p)==="air-u";
