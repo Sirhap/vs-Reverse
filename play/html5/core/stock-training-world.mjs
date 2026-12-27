@@ -287,7 +287,7 @@ export function createUnverifiedStockTrainingSimulation({allowKon=false,allowGar
 import {beginStockSingleFocus,stepStockSingleFocus} from "./stock-settlement-stage.mjs";
 import {isIchigoSuperBishaAction} from "./stock-ichigo-super-bisha.mjs";
 import {wrapIchigoGroundBishaWorld,ichigoBishaFrozen,stepFrozenIchigoBisha} from "./local-ichigo-ground-bisha.mjs";
-export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,effectAnimation,resumeHitstop=false,ichigoBishaPack=null,ichigoUpperPack=null,ichigoSuperPack=null,bankaiPack=null}={}){
+export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,effectAnimation,resumeHitstop=false,ichigoBishaPack=null,ichigoUpperPack=null,ichigoSuperPack=null,bankaiPack=null,halfFormPack=null}={}){
   const owner=privateState.get(prior);
   if(!owner||usedStates.has(prior)||(owner.resources&&(!isVerifiedStockBattleResources(owner.resources)||
     (prior.groundDashSeat!==null&&!isVerifiedOriginalStockGroundDashArt(owner.dashPack))||
@@ -532,13 +532,15 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
     onHitstopRestart(){restarted=true;}}:activeHooks;
   const bp=hasTrainingIchigoThirdJ(owner.resources)&&hasTrainingIchigoGroundU(owner.resources)?ichigoBishaPack:null;
   const withBisha=bp?wrapIchigoGroundBishaWorld(world,bp,before,{upper:ichigoUpperPack,superArt:ichigoSuperPack,allowEntry:prior.kon?.buff?.finished!==false&&!world.pauseWorld}):world;
-  const withForms=bp&&bankaiPack?wrapBankaiPlayerWorld(withBisha,bankaiPack,before,{allowEntry:prior.kon?.buff?.finished!==false&&!world.pauseWorld}):withBisha;
+  const withBankai=bp&&bankaiPack?wrapBankaiPlayerWorld(withBisha,bankaiPack,before,{allowEntry:prior.kon?.buff?.finished!==false&&!world.pauseWorld}):withBisha;
+  const withForms=bp&&halfFormPack?wrapBankaiPlayerWorld(withBankai,halfFormPack,before,{allowEntry:prior.kon?.buff?.finished!==false&&!world.pauseWorld}):withBankai;
   let next=manuallyPaused?{...before,outerTick:before.outerTick+1,animation:false,contacts:none}:
     before.p2.energyBurst?.hold>0&&ownsStockEnergyBurst(trainingCandidate(owner.resources)?.energyBurst,before.p2.energyBurst)?{...before,outerTick:before.outerTick+1,animation:false,contacts:none,p2:{...before.p2,energyBurst:stepStockEnergyBurst(trainingCandidate(owner.resources).energyBurst,before.p2.energyBurst,{effectAnimation:effect.effectAnimation})}}:
     ["renji-ground-bisha","renji-upper-bisha","renji-super-bisha"].includes(before.p2.active)&&before.p2.renjiBisha.casterOnly?stepRenjiCasterOnly(trainingCandidate(owner.resources).renjiBisha,before,{animation:effect.effectAnimation}):
     // Both original seats share the same verified common effects pack.
     stepLocalDuel(before,sampled,{...withForms,narutoAirJump:prior.narutoAirJump,ichigoAirJump:prior.narutoAirJump&&!trainingCandidate(owner.resources),ichigoThrow:hasTrainingIchigoThrow(owner.resources)&&prior.kon?.buff?.finished!==false,ichigoThrow2:hasTrainingIchigoThrow2(owner.resources)&&prior.kon?.buff?.finished!==false,ichigoThirdJ:isOriginalIchigoThirdJ(owner.ichigoJ3)&&prior.kon?.buff?.finished!==false,ichigoDownJ:isOriginalIchigoDownJCombat(owner.ichigoDownJ)&&prior.kon?.buff?.finished!==false,ichigoUpJ:isOriginalIchigoUpJCombat(owner.ichigoUpJ)&&prior.kon?.buff?.finished!==false,ichigoDownU:isOriginalIchigoDownUCombat(owner.ichigoDownU)&&prior.kon?.buff?.finished!==false,ichigoUpU:isOriginalIchigoUpUCombat(owner.ichigoUpU)&&prior.kon?.buff?.finished!==false,ichigoAirJ:isOriginalIchigoAirJ(owner.ichigoAirJ)&&prior.kon?.buff?.finished!==false,stepUpProjectiles:owner.ichigoUpU?stepIchigoUpProjectiles:undefined,ichigoAirU:isOriginalIchigoAirUCombat(owner.ichigoAirU)&&prior.kon?.buff?.finished!==false,stepAirProjectiles:owner.ichigoAirU?stepIchigoAirProjectiles:undefined});
-  if(!manuallyPaused&&bp&&!world.pauseWorld&&bankaiFrozen(bankaiPack,before.p1))next={...next,p1:stepFrozenBankai(bankaiPack,before.p1,effect.effectAnimation)};
+  const frozenForm=bankaiFrozen(bankaiPack,before.p1)?bankaiPack:bankaiFrozen(halfFormPack,before.p1)?halfFormPack:null;
+  if(!manuallyPaused&&bp&&!world.pauseWorld&&frozenForm)next={...next,p1:stepFrozenBankai(frozenForm,before.p1,effect.effectAnimation)};
   if(!manuallyPaused&&bp&&!world.pauseWorld&&ichigoBishaFrozen(bp,before.p1,ichigoUpperPack,ichigoSuperPack))next={...next,p1:stepFrozenIchigoBisha(bp,before.p1,effect.effectAnimation,ichigoUpperPack,ichigoSuperPack)};
   if((allowGroundDashCross||airDashOnly)&&dashWall&&next[dashSlot].active==="hurt"&&
       next.contacts.some(contact=>contact.kind==="hit"&&contact.target===dashSlot)){
@@ -557,8 +559,8 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   }
   if(!manuallyPaused&&bp&&ichigoSuperPack){
     const old=before.p1.ichigoBisha,s=next.p1.ichigoBisha;
-    if(bankaiFrozen(bankaiPack,before.p1)||isIchigoSuperBishaAction(old,ichigoSuperPack)&&old.focusOne)next={...next,camera:stepStockSingleFocus(before.camera,anchor(before.p1))};
-    else if(bankaiFrozen(bankaiPack,next.p1)||isIchigoSuperBishaAction(s,ichigoSuperPack)&&s.focusOne)next={...next,camera:beginStockSingleFocus(next.camera)};
+    if(frozenForm||isIchigoSuperBishaAction(old,ichigoSuperPack)&&old.focusOne)next={...next,camera:stepStockSingleFocus(before.camera,anchor(before.p1))};
+    else if(bankaiFrozen(bankaiPack,next.p1)||bankaiFrozen(halfFormPack,next.p1)||isIchigoSuperBishaAction(s,ichigoSuperPack)&&s.focusOne)next={...next,camera:beginStockSingleFocus(next.camera)};
   }
   const recovery=stepStockTrainingRestore(prior.restore,stats(next),{worldRan,flags});
   const installed=install(next,recovery.receipt.patches);

@@ -462,7 +462,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
         dashShadow?.advance(effectPulse,priorBattle[dashSeat]);
         ichigoDashShadow?.advance(effectPulse,priorBattle.p1);
       }
-      const next=stepStockTrainingWorld(state,keys,{paused:blocked,effectAnimation:animation,ichigoBishaPack:bisha?.art,ichigoUpperPack:bisha?.upper,bankaiPack:bisha?.bankai,ichigoSuperPack:bisha?.superArt,
+      const next=stepStockTrainingWorld(state,keys,{paused:blocked,effectAnimation:animation,ichigoBishaPack:bisha?.art,ichigoUpperPack:bisha?.upper,bankaiPack:bisha?.bankai,halfFormPack:bisha?.half,ichigoSuperPack:bisha?.superArt,
         resumeHitstop:pendingManualResume&&!blocked});
       if(!blocked)pendingManualResume=false;
       state=next.state;

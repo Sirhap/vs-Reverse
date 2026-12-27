@@ -115,7 +115,7 @@ try{
   if(narutoDrop)await p.addInitScript(narutoDrop.observeNarutoAirK);
   if(airUProof)await p.addInitScript(airUProof.observeIchigoAirU);
   if(missingAirU)await p.route("**/stock-ichigo-air-u/actor.png",r=>r.abort());
-  if(formProof){await p.addInitScript(formProof.observe);if(formMode==="missing")await p.route("**/stock-ichigo-bankai-transform/face.png",r=>r.abort());}
+  if(formProof){await p.addInitScript(formProof.observe);if(formMode==="half-missing")await p.route("**/stock-ichigo-half-transform/transform.png",r=>r.abort());if(formMode==="j2-missing")await p.route("**/stock-ichigo-wanjie-j2/actor.png",r=>r.abort());if(formMode==="missing")await p.route("**/stock-ichigo-bankai-transform/face.png",r=>r.abort());}
   if(superProof){await p.addInitScript(superProof.observeIchigoSuper);if(superMode==="missing")await p.route("**/stock-ichigo-super-bisha/face.png",r=>r.abort());}
   if(upperProof){await p.addInitScript((await import("./helpers/training-ichigo-ground-bisha.mjs")).observeIchigoBisha);await p.addInitScript(upperProof.observeIchigoUpper);if(upperMode==="missing")await p.route("**/stock-ichigo-upper-bisha/upper.png",r=>r.abort());}
   if(bishaProof){await p.addInitScript(bishaProof.observeIchigoBisha);if(bishaMode==="missing")await p.route("**/stock-ichigo-ground-bisha/actor.png",r=>r.abort());}
@@ -437,7 +437,7 @@ try{
     if(uBoundary==="low")await uBoundaryProof.verifyTrainingIchigoULow({p,waitFight});
     else await uBoundaryProof.verifyTrainingIchigoUReverse({p,cdp,waitFight,born});
     assert.deepEqual(errors,[]);
-  }else if(formProof){assert(defaultEntry);await formProof.verify({p,cdp,waitFight,born,missing:formMode==="missing"});assert.deepEqual(errors,[]);
+  }else if(formProof){assert(defaultEntry);await (formMode?.startsWith("half")?formProof.verifyHalf:formProof.verify)({p,cdp,waitFight,born,halfMissing:formMode==="half-missing",missing:formMode==="missing",second:formMode==="j2"||formMode==="j2-missing",missingJ2:formMode==="j2-missing"});assert.deepEqual(errors,[]);
   }else if(superProof){assert(defaultEntry);await superProof.verifyIchigoSuper({p,cdp,waitFight,born,missing:superMode==="missing"});assert.deepEqual(errors,[]);
   }else if(upperProof){assert(defaultEntry);await upperProof.verifyIchigoUpper({p,cdp,waitFight,missing:upperMode==="missing"});assert.deepEqual(errors,[]);
   }else if(bishaProof){assert(defaultEntry);await bishaProof.verifyIchigoGroundBisha({p,cdp,waitFight,born,missing:bishaMode==="missing"});assert.deepEqual(errors,[]);

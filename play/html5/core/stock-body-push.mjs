@@ -1,3 +1,4 @@
+import {isIchigoDownTransform} from "./stock-ichigo-down-transform.mjs";
 import {isIchigoNeutralBankai} from "./stock-ichigo-neutral-bankai.mjs";
 // Canonical first-form BVN 3.3 local pair. GameMainLogicCtrler.as:95–129
 // performs both actor updates before checkBodyHit; its lines 148–273 are
@@ -66,7 +67,8 @@ export function resolveStockForestBodyPush(a,b,options,entry){
 // Exact reverse team order: candidate P1 and Naruto P2. Keep A/B source
 // physics order; swapping the Arcade roles would change equal-X/push cases.
 export function resolveStockTransformedBankaiBodyPush(a,b,options,pack,end){
-  if(!isIchigoNeutralBankai(end,pack)||end.pose!=="idle"||end.actor!==1168||a?.fighterId!=="ichigo_wanjie"||a.actorSymbol!==1168||a.heavy!==3||b?.fighterId!=="naruto"||b.actorSymbol!==737||b.heavy!==3)return null;
+  const form=isIchigoNeutralBankai(end,pack)?["ichigo_wanjie",1168]:isIchigoDownTransform(end,pack)?["ichigo_xuhua_half",1855]:null;
+  if(!form||end.pose!=="idle"||end.actor!==form[1]||a?.fighterId!==form[0]||a.actorSymbol!==form[1]||a.heavy!==3||b?.fighterId!=="naruto"||b.actorSymbol!==737||b.heavy!==3)return null;
   return push(a,b,options,a);
 }
 export function resolveStockTeamPlayerCandidateBodyPush(a,b,options,entry){

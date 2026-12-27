@@ -11,13 +11,13 @@ J=T["_SPRITES"]
 PIN="8c5f966b54c4f666b0faa193754e851079fcc6cc5ae67b332af7de17dfdddcb2"
 OUTER=(65536,0,0,65536,-10,-486)
 GROUPS={"motion":{1,*range(10,18),*range(55,86),*range(912,970)},
-        "dash":set(range(35,50)),"j1":set(range(145,157)),
+        "dash":set(range(35,50)),"j1":set(range(145,157)),"j2":set(range(162,180)),"j3":set(range(182,201)),
         "encounter":{*range(802,899),*range(989,1012),*range(1029,1056)}}
-CUES={"motion":{938:1134},"dash":{},"j1":{149:703},"encounter":{840:1071,888:1086,898:721,994:1141}}
+CUES={"motion":{938:1134},"dash":{},"j1":{149:703},"j2":{166:703},"j3":{183:761,184:319},"encounter":{840:1071,888:1086,898:721,994:1141}}
 VOICES={"voice-3":3,"voice-2":2,"voice-4":4}
 VOICE_ROLES={"hurt":["voice-3"],"hurtFly":["voice-2"],"die":["voice-4"]}
-NESTED={653:12,692:4,1070:10,1132:36,1133:4}
-ENVELOPES={888:"080100000000e433bd32",898:"0ab8240000010000000007535555"}
+NESTED={782:1,653:12,692:4,1070:10,1132:36,1133:4}
+ENVELOPES={183:"02509c0000",184:"080100000000914fb950",888:"080100000000e433bd32",898:"0ab8240000010000000007535555"}
 AUDIO={
   2:(22050,11635,1633,"fadcb35612bb6b0df5c29029c4645d80c0cc2a5576666bccb124abee512b594c",None),
   3:(22050,15868,1633,"e18db7f254b3e40b71085a38a7310864f133206a7c8703b75e3a2ff020696793",None),
@@ -76,15 +76,17 @@ def export(assets,jar,out):
    assert f not in wanted or not filtered
    f+=1
  assert f==1084 and cues=={f:i for c in CUES.values() for f,i in c.items()}
- states=J["tracked_frames"](tags,wanted);rows={};children={};leaves=set()
+ states=J["tracked_frames"](tags,wanted);rows={};children={};leaves=set();black=set();uncolored=set()
  for f,(label,slots) in states.items():
   visual=[];marks={}
   for depth,(sym,mat,name,color) in sorted(slots.items()):
    if name:
-    assert name in ("AImain","bdmn","k1atm") and sym==(644 if name=="AImain" else 643)
+    assert name in ("AImain","bdmn","k1atm","k2atm","k3atm") and sym==(644 if name=="AImain" else 643)
     if name!="AImain":marks[name]=mat
     continue
-   assert color==J["COLOR_IDENTITY"]
+   if color!=J["COLOR_IDENTITY"]:
+    assert 184<=f<=190 and depth==24 and color==((0,0,0,256),(0,0,0,0));black.add(sym)
+   else:uncolored.add(sym)
    visual.append([sym,mat])
    if sym not in children:
     if sym in NESTED:
@@ -97,14 +99,15 @@ def export(assets,jar,out):
     else:anim=[[sym,W["IDENTITY"]]]
     children[sym]=anim;leaves.update(leaf for leaf,_ in anim)
   assert visual
-  rows[f]=[visual,marks.get("bdmn"),marks.get("k1atm")]
- assert [f for f in sorted(wanted) if rows[f][2]]==[148,149] and rows[149][2]==(61904,0,0,38343,-332,-137)
- assert all(rows[f][1]==(22743,0,0,90400,-206,-593) for f in {1,*range(10,18),*range(45,50),*range(55,86),*range(145,157)})
+  rows[f]=[visual,marks.get("bdmn"),marks.get("k1atm") or marks.get("k2atm") or marks.get("k3atm")]
+ assert [f for f in sorted(wanted) if rows[f][2]]==[148,149,166,167,168,169,*range(184,190)] and rows[149][2]==(61904,0,0,38343,-332,-137)
+ assert all(rows[f][1]==(22743,0,0,90400,-206,-593) for f in {1,*range(10,18),*range(45,50),*range(55,86),*range(145,157),*range(162,180),*range(182,201)})
  assert all(rows[f][1] is None for f in range(35,45))
  assert all(rows[f][1]==(27927,0,0,67456,-185,-385) for f in range(802,839))
  assert all(rows[f][1] is None for f in {*range(839,899),*range(912,970),*range(989,1012),*range(1029,1056)})
  assert rows[912][0][0][0]==1132 and rows[912][0][1][0]==1133 and rows[941][0]==rows[969][0]
  assert rows[1011][0][0][0]==1132 and rows[1055][0]==rows[1051][0]
+ assert black=={765,767,771,773,775,777,779} and not black&uncolored
  rasters={}
  with TemporaryDirectory() as tmp:
   t=Path(tmp);ids=",".join(map(str,sorted(leaves)))
@@ -114,6 +117,8 @@ def export(assets,jar,out):
    l,r,top,bot=W["rect"](shape[0],2)[0]
    assert T["translated_origin"](next((t/"svg").rglob(f"{i}.svg")))==(-l/20,-top/20)
    im=Image.open(next((t/"png").rglob(f"{i}.png"))).convert("RGBA");assert im.size==(math.ceil((r-l)/20),math.ceil((bot-top)/20))
+   if i in black:
+    a=im.getchannel("A");im=Image.new("RGBA",im.size);im.putalpha(a)
    rasters[i]=(*im.size,im.tobytes(),None,(l,top))
  for group,frames in GROUPS.items():
   dest=out/("stock-ichigo-wanjie-"+group);dest.mkdir(parents=True)
@@ -125,7 +130,21 @@ def export(assets,jar,out):
    for role,field in (("small","url"),("big","big_url"),("bar","bar_url"),("win","win_url")):
     src=fighter.find("face").get(field);raw=(assets.parent/src).read_bytes();im=Image.open(io.BytesIO(raw));path=Path(src).name.replace("_","-");(dest/path).write_bytes(raw)
     faces[role]=dict(path=path,source=src,width=im.width,height=im.height,sha256=W["sha"](raw))
-  for key,i in {**CUES[group],**(VOICES if group=="encounter" else {})}.items():audio[key]=sound(g,key,i,dest/f"sound-{i}.wav")
+  for key,i in {**CUES[group],**(VOICES if group=="encounter" else {})}.items():
+   if group=="j3":
+    # Both encoded sounds are identical to existing throw exports. #761, however,
+    # requests an earlier 44.1kHz out point than #146; never play the spare eight samples.
+    path,hz,n,ch,source,pin=({
+      761:("../stock-ichigo-throw2/throw-146.wav",22050,20008,1,"920390f8e0b217d84100d6152294f5f179fc2de22354a908bf8492a45f4ceb68","6cc426d5aa6f9487aec2d1a6b746b496a495458d7bc1ca55330bfe6d0c8e5fd0"),
+      319:("../stock-ichigo-throw/throw-319.wav",22050,8261,2,"af08a0aa1dd77821b4d0b649ee1206e6600126d1be6be565236a729fb1dde4c3","65798624d74db9584936336baba60b0827e1a780857c4d95f9189808a96df4b1")})[i]
+    shared=Path(__file__).resolve().parent.parent/"assets"/"stock-ichigo-wanjie-j1"/path
+    assert W["sha"](g(14,i)[9:])==source and W["sha"](shared.read_bytes())==pin
+    audio[key]=dict(path=path,id=i,hz=hz,count=n,channels=ch,source=source,sha256=pin,**({"out44":40000} if i==761 else {}))
+   elif group=="j2":
+    # Same original 703 with the identical StartSound INFO as grounded J1; share the signed WAV.
+    base=out/"stock-ichigo-wanjie-j1"/"sound-703.wav";assert key==166 and i==703 and base.is_file()
+    audio[key]={**sound(g,key,i,base),"path":"../stock-ichigo-wanjie-j1/sound-703.wav"}
+   else:audio[key]=sound(g,key,i,dest/f"sound-{i}.wav")
   m=dict(schema="ichigo-wanjie-"+group+"/v1",actor=1168,source=PIN,outer=OUTER,rows={f:rows[f] for f in sorted(frames)},children={s:children[s] for s in sorted(used)},
          cells=cells,faces=faces,audio=audio,**({"voiceRoles":VOICE_ROLES} if group=="encounter" else {}),atlas=dict(path="actor.png",width=width,height=height,sha256=W["sha"](png)))
   b=(json.dumps(m,separators=(",",":"))+"\n").encode();(dest/"manifest.json").write_bytes(b);print(group,W["sha"](b),len(b),len(png),flush=True)

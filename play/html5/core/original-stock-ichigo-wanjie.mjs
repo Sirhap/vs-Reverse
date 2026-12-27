@@ -3,6 +3,8 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({motion:"7e8c8d2410e2a4b692fa0d6292a764f7ebf400c4c8b5cfc1c1b804137ac108c0",
  dash:"89b68975f6776efc492e1cd872b2da885720f91618c7258bb2b7fe4f9e9f5a60",
+ j3:"bb5fabe6ba44450e4f1a69b8a64c917888d70d096cec3012f887cb667d2c61dd",
+ j2:"8d34bf839d237277a5e5c13c86686ec03025bc869736a6d383e74bb26b31055e",
  j1:"476ba2780e3d57fdd4118cab2e4529f7c253895074fc646f089b52a2b3c3045f",
  encounter:"f0be8a61aec21a26aec656f6b4448acb2d57ed478f0315cec135a09f978a27d9"});
 const own=new WeakMap(),F=Object.freeze;
@@ -38,13 +40,17 @@ async function load(group,{signal}={}){
    c.putImageData(pixels,0,0);images.set("shadow",await createImageBitmap(canvas));
   }
   for(const [f,p] of Object.entries(m.audio)){
-   const raw=await bytes(p.path,"audio/wav",44+2*p.count,p.sha256);
+   const raw=await bytes(p.path,"audio/wav",44+2*p.count*(p.channels??1),p.sha256);
    const pcm=await new OfflineAudioContext(1,1,p.hz).decodeAudioData(raw.buffer);
-   if(pcm.sampleRate!==p.hz||pcm.numberOfChannels!==1||pcm.length!==p.count)throw Error("Bankai original PCM");
+   if(pcm.sampleRate!==p.hz||pcm.numberOfChannels!==(p.channels??1)||pcm.length!==p.count)throw Error("Bankai original PCM");
    const key=f.startsWith("voice-")?f:Number(f);
    if(p.envelope){
     const b=new AudioBuffer({numberOfChannels:2,sampleRate:p.hz,length:p.out44===undefined?p.count:p.out44*p.hz/44100});
     p.envelope.forEach((level,i)=>{const out=b.getChannelData(i),data=pcm.getChannelData(0);for(let n=0;n<out.length;n++)out[n]=data[n]*level/32768;});sounds.set(key,b);
+   }else if(p.out44!==undefined){
+    const slice=new AudioBuffer({numberOfChannels:pcm.numberOfChannels,sampleRate:p.hz,length:p.out44*p.hz/44100});
+    for(let i=0;i<pcm.numberOfChannels;i++)slice.copyToChannel(pcm.getChannelData(i).subarray(0,slice.length),i);
+    sounds.set(key,slice);
    }else sounds.set(key,pcm);
   }
   signal?.throwIfAborted();
@@ -81,3 +87,6 @@ export const loadOriginalIchigoWanjieMotion=o=>load("motion",o),isOriginalIchigo
 export const loadOriginalIchigoWanjieDash=o=>load("dash",o),isOriginalIchigoWanjieDash=p=>own.get(p)==="dash";
 export const loadOriginalIchigoWanjieFirstJ=o=>load("j1",o),isOriginalIchigoWanjieFirstJ=p=>own.get(p)==="j1";
 export const loadOriginalIchigoWanjieEncounter=o=>load("encounter",o),isOriginalIchigoWanjieEncounter=p=>own.get(p)==="encounter";
+
+export const loadOriginalIchigoWanjieSecondJ=o=>load("j2",o),isOriginalIchigoWanjieSecondJ=p=>own.get(p)==="j2";
+export const loadOriginalIchigoWanjieThirdJ=o=>load("j3",o),isOriginalIchigoWanjieThirdJ=p=>own.get(p)==="j3";
