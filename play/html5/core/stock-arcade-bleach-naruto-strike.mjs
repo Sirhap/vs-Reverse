@@ -3,7 +3,7 @@ import {sampleNarutoDownBishaBody,sampleNarutoDownBishaChild} from "./stock-arca
 import {isNarutoUpperClone,sampleNarutoUpperClone} from "./stock-arcade-naruto-upper-bisha.mjs";
 import {isArcadeNarutoDownShot,isNarutoDownShotActive,sampleNarutoDownShot,claimNarutoDownArrowClash} from "./stock-arcade-naruto-down-u.mjs";
 import {sampleNarutoClone,isArcadeNarutoClone} from "./stock-arcade-naruto-up-j.mjs";
-import {startArcadeNarutoDownBishaFly,startArcadeNarutoDownJFly,startArcadeNarutoZhao3Fly,startArcadeNarutoBishaFly,startArcadeNarutoUpperBishaFly,startArcadeNarutoThrow2Fly,startArcadeNarutoAirUHeavy,advanceArcadeNarutoAirUHeavy,advanceArcadeGroundUFly} from "./stock-arcade-ground-u-fly.mjs";
+import {startArcadeNarutoFourTailDownUFly,startArcadeNarutoDownBishaFly,startArcadeNarutoDownJFly,startArcadeNarutoZhao3Fly,startArcadeNarutoBishaFly,startArcadeNarutoUpperBishaFly,startArcadeNarutoThrow2Fly,startArcadeNarutoAirUHeavy,advanceArcadeNarutoAirUHeavy,advanceArcadeGroundUFly} from "./stock-arcade-ground-u-fly.mjs";
 // Original Naruto 砍1 contact against a separately signed original
 // Bleach-faction first-stage actor. The same source contact/target ownership
 // used by the normal battle must also be used by component acceptance.
@@ -102,6 +102,7 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
  function beginHurt(hit,target){
   const authority=hits.get(hit);if(!valid(target)||authority?.target!==target||spent.has(authority.attacker)||!(hit.hpAfter>0))return null;
   hits.delete(hit);spent.add(authority.attacker);
+  if(authority.attacker.actorSymbol===1858&&authority.attacker.active==="naruto-sw-down-u"){const a=startArcadeNarutoFourTailDownUFly(target,hit);return a?own(a):null;}
   if(hit.hitVO.id==="cbs"){const a=startArcadeNarutoDownBishaFly(target,hit);return a?own(a):null;}
   if(hit.hitVO.id==="tz"){const a=startArcadeNarutoAirUHeavy(target,hit);return a?own(a):null;}
   if(hit.hitVO.id==="sbs2"){const a=startArcadeNarutoUpperBishaFly(target,hit);return a?own(a):null;}

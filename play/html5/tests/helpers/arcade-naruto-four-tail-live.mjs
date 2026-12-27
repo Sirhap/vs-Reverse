@@ -2,7 +2,7 @@ import {trialFourTailKo} from "./arcade-naruto-four-tail-ko-live.mjs";
 import assert from "node:assert/strict";
 // Keep the ordinary round playing: all 600 qi for the two transformations
 // comes from real attacks, not a test write to either fighter.
-export async function trialNarutoFourTail(p,{read,run,cdp,pts},firstJ=false,hurt=false,chain=false,fourth=false,ko=false){
+export async function trialNarutoFourTail(p,{read,run,cdp,pts},firstJ=false,hurt=false,chain=false,fourth=false,ko=false,downU=false){
  let r=await read(),cuts=0;const startHp=r.vhp,startLife=r.hp,rows=[];
  const approach=async()=>{const key=r.vx>=r.x?"d":"a";if(Math.abs(r.vx-r.x)<45){const back=key==="d"?"a":"d";await p.keyboard.down(back);for(let n=0;n<100&&Math.abs(r.vx-r.x)<65;n++)r=await run(17);await p.keyboard.up(back);}
   await p.keyboard.down(key);
@@ -25,6 +25,24 @@ export async function trialNarutoFourTail(p,{read,run,cdp,pts},firstJ=false,hurt
  assert(walk.vec===-10&&walk.sym===1858&&r.x<x&&r.frame===1&&r.id==="naruto");
  const steps=await p.evaluate(n=>window.bleachSound.slice(n).map(v=>v[0]),stepStart);assert(steps.filter(n=>[16128,13824].includes(n)).length>=2,JSON.stringify(steps));
  const pixels=await p.evaluate(()=>window.wankaiDraw);assert(pixels.second>100&&pixels.four>2);console.log(JSON.stringify({cuts,rows,frozen:[...frozen],syms:[...syms],hp:r.hp,frame:r.frame,id:r.id,vec:walk.vec,pcm,steps,pixels}));
+ if(downU){
+  const cast=async(far,fromJ3=false)=>{const before=r.vhp,qi=r.qi,tick=r.tick,cues=await p.evaluate(()=>window.bleachSound.length),frames=new Set(),hits=new Map(),steel=new Set(),fly=new Set();let shine=false,seen=false,released=false,pts2=[];
+   if(fromJ3){await p.keyboard.down("j");for(let i=0;i<140;i++){r=await run(9);if(r.phase==="naruto-sw-j"&&r.frame===178){await p.keyboard.up("j");break;}}}
+   if(far||fromJ3){await p.keyboard.down("s");await p.keyboard.down("u");}
+   else {for(const [i,k] of ["KeyS","KeyU"].entries()){const z=await p.locator('#local-duel-controls .p1 [data-key="'+k+'"]').boundingBox();assert(z);pts2.push({id:i+7,x:z.x+z.width/2,y:z.y+z.height/2});}await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:pts2});}
+   for(let i=0;i<460;i++){try{r=await run(9);}catch(e){console.log("fourDownU state",JSON.stringify(await read()),"far",far,"fromJ3",fromJ3);throw e;}if(r.phase==="naruto-sw-down-u"){seen=true;frames.add(r.frame);if(r.steel)steel.add(r.frame);shine||=r.shine==="#f81020";
+    if(!released){released=true;if(far||fromJ3){await p.keyboard.up("s");await p.keyboard.up("u");}else await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});}}
+    for(const h of r.contacts)if(h.tick>tick&&h.attacker==="p1")hits.set(h.tick,h);if(r.vpose==="bisha-fly")fly.add(r.vframe);
+    if(seen&&r.phase==="naruto-sw-move"&&r.vpose==="idle")break;
+   }
+   const pcm=await p.evaluate(n=>window.bleachSound.slice(n).map(z=>z[0]),cues),rows=[...hits.values()].map(h=>[h.frame,h.hitType,h.hpAfter]),expected=far?0:fromJ3?100:110;
+   assert(seen&&released&&shine&&r.phase==="naruto-sw-move"&&r.frame===1&&r.sym===1858&&[404,409,410,411,421,425].every(n=>frames.has(n))&&steel.size===7,JSON.stringify({r,frames:[...frames],steel:[...steel],shine,rows,pcm}));
+   assert.equal(r.vhp,before-expected,JSON.stringify({rows,pcm,r}));assert(Math.abs(r.qi-qi-10-expected*.17)<1e-6);assert.equal(pcm.filter(n=>n===11291).length,1);
+   const ownRows=rows.filter(h=>h[0]>=403&&h[0]<=425);assert.equal(ownRows.length,far||fromJ3?0:1);if(!far&&!fromJ3)assert(ownRows[0][0]>=409&&ownRows[0][0]<=418&&ownRows[0][1]===5&&fly.size>=4);
+   return {before,after:r.vhp,qi:r.qi,frames:[...frames],steel:[...steel],shine,rows,pcm,fly:[...fly]};};
+  const retreat=r.vx>r.x?"a":"d";await p.keyboard.down(retreat);for(let i=0;i<300&&Math.abs(r.vx-r.x)<260;i++)r=await run(17);await p.keyboard.up(retreat);r=await run(68);assert(Math.abs(r.vx-r.x)>220,JSON.stringify(r));const far=await cast(true);await approach();const near=await cast(false);await approach();const derived=await cast(false,true);
+  console.log(JSON.stringify({actor:1858,id:r.id,far,near,derived}));return;
+ }
  if(ko){await trialFourTailKo(p,{read,run,approach},ko===4?4:ko===3?3:1);return;}
  if(hurt){
   await approach();const life=r.hp,qi=r.qi,vhp=r.vhp,vqi=r.vqi,frames=new Set(),gaps=new Set();let h;

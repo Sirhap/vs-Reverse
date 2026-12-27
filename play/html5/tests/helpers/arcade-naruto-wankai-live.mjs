@@ -1,9 +1,9 @@
 import {trialNarutoFourTail} from "./arcade-naruto-four-tail-live.mjs";
 import {trialNarutoFormJSeries} from "./arcade-naruto-form-j-series.mjs";
 import assert from "node:assert/strict";
-export async function trialNarutoWankai(p,jProof=false,hurtRival=null,jumpProof=false,roundProof=false,fatalProof=false,j2Proof=false,j4Proof=false,fourProof=false,fourJ=false,fourHurt=false,fourChain=false,fourFourth=false,fourKo=false){
+export async function trialNarutoWankai(p,jProof=false,hurtRival=null,jumpProof=false,roundProof=false,fatalProof=false,j2Proof=false,j4Proof=false,fourProof=false,fourJ=false,fourHurt=false,fourChain=false,fourFourth=false,fourKo=false,fourDownU=false){
  const read=()=>p.evaluate(()=>{const g=window.bvnStockBleachFirstIntro.ground,a=g.p1,v=g.p2;
-  return {gamePhase:window.bvnStockArcadeEvidence.phase,score:g.score,death:g.settle?.ko?{phase:g.settle.ko.phase,voice:g.settle.ko.deathVoiceCues}:null,vwall:v.isTouchSide,vvy:v.vecY,vyPos:v.y,vair:v.inAir,dir:a.facing,vchild:v.child,battlePhase:g.phase,round:g.round,settle:g.settle?{phase:g.settle.phase,pose:g.settle.pose,wins:g.settle.p1Wins,next:g.settle.nextRound?.actionEnabled}:null,reason:g.reason,tick:g.tick,id:a.id,frame:a.frame,phase:a.active,sym:a.actorSymbol,pose:a.pose,cue:a.bishaState?.cue,cut:a.bishaState?.casterOnly,shake:a.bishaState?.shake,
+  return {gamePhase:window.bvnStockArcadeEvidence.phase,score:g.score,death:g.settle?.ko?{phase:g.settle.ko.phase,voice:g.settle.ko.deathVoiceCues}:null,steel:a.steel,vwall:v.isTouchSide,vvy:v.vecY,vyPos:v.y,vair:v.inAir,dir:a.facing,vchild:v.child,battlePhase:g.phase,round:g.round,settle:g.settle?{phase:g.settle.phase,pose:g.settle.pose,wins:g.settle.p1Wins,next:g.settle.nextRound?.actionEnabled}:null,reason:g.reason,tick:g.tick,id:a.id,frame:a.frame,phase:a.active,sym:a.actorSymbol,pose:a.pose,cue:a.bishaState?.cue,cut:a.bishaState?.casterOnly,shake:a.bishaState?.shake,
    hp:a.hp,hpMax:a.hpMax,qi:a.qi,y:a.y,x:a.x,vx:v.x,vframe:v.frame,vhp:v.hp,vpose:v.pose,clones:g.clones.map(v=>({symbol:v.symbol,frame:v.frame,x:v.x,y:v.y})),shots:g.shots.length,face:g.bisha.face,shine:g.bisha.shine?.color,vec:a.vecX,heavy:a.heavy,air:a.inAir,vy:a.vecY,je:a.move?.evidence?.event,jumpTimes:a.move?.evidence?.jumpTimes,child:a.formChild,vqi:v.qi,hurtAge:a.formHurtAge,gap:a.hitGap,allow:a.isAllowBeHit,contacts:g.contacts.slice(-3)};});
  const run=async ms=>{await p.clock.runFor(ms);const r=await read();assert(!r.reason,JSON.stringify(r));return r;};
  let r=await read();await p.keyboard.down("s");await p.keyboard.down("u");
@@ -25,7 +25,7 @@ export async function trialNarutoWankai(p,jProof=false,hurtRival=null,jumpProof=
  const evidence=await p.evaluate(n=>({samples:window.bleachSound.slice(n).map(v=>v[0]),art:window.wankaiDraw}),startAudio);
  assert([29952,85114,185321].every(v=>evidence.samples.includes(v)));assert(evidence.art.cast>240&&evidence.art.form>1);
  console.log(JSON.stringify({symbols:[...symbols],freeze:[...frozen],hp:r.hp,id:r.id,walk:walking.vec,steps,face,shone,...evidence}));
- if(fourProof||fourJ||fourHurt||fourChain||fourFourth||fourKo){await trialNarutoFourTail(p,{read,run,cdp,pts},fourJ,fourHurt,fourChain,fourFourth,fourKo);return;}
+ if(fourProof||fourJ||fourHurt||fourChain||fourFourth||fourKo||fourDownU){await trialNarutoFourTail(p,{read,run,cdp,pts},fourJ,fourHurt,fourChain,fourFourth,fourKo,fourDownU);return;}
  if(fatalProof){await trialNarutoFormJSeries(p);return;}
  if(roundProof){
   // Let the native fight clock expire with the trained-up P1 ahead and both

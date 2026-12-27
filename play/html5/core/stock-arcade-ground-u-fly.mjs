@@ -117,6 +117,12 @@ export function startArcadeNarutoDownBishaFly(v,h,{fatal=false,locked=false}={})
  !(locked?fatal&&v.hp===0&&!v.alive:v.alive&&(fatal?v.hp>0&&v.hp<=100:v.hp>100))||v.isTouchSide||![20,-20].includes(h.pushX))return null;
  return beginHorizontalFly(v,h,defs[v.id],fatal,"bisha-fly");
 }
+export function startArcadeNarutoFourTailDownUFly(v,h){
+ const vo=h?.hitVO;
+ if(!["uryuu","chad","ichigo_zero"].includes(v.id)||vo?.id!=="zh2"||vo.power!==110||vo.hitType!==5||vo.hurtType!==1||vo.hity!==0||vo.hurtTime!==0||vo.isBreakDef||
+    !v.alive||v.hp<=110||v.inAir||v.isTouchSide||![10,-10].includes(h.pushX))return null;
+ return {...beginHorizontalFly(v,h,defs[v.id],false,"bisha-fly"),lastHurtId:"zh2"};
+}
 function beginHorizontalFly(v,h,p,fatal,active){
  return {...v,hp:Math.max(0,v.hp-h.hitVO.power),alive:!fatal,isAlive:!fatal,facing:-Math.sign(h.pushX),pose:active,active,actionState:22,actionLabel:"被打",frame:p.beaten,child:0,
   flyPhase:"beaten",flyLeft:15,downLeft:0,flyAge:0,frameCallbacks:0,cachedBodyFrame:null,hitGap:4,isAllowBeHit:false,canBeHit:false,yMin:v.y,

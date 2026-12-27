@@ -15,6 +15,7 @@ export function createArcadeNarutoBishaPresentation(action,cutIn,kon,play,upper=
   advance(animation){if(animation&&shake){offsetY=3*shakeDir;shakeDir*=-1;}if(face)face=advanceStockBishaCutIn(face);if(fx&&animation&&++fx.age>=16)fx=null;if(superFx&&animation&&!superPack.effects.sample(841,++superFx.age))superFx=null;
    if(shine){shine.alpha-=stockShineLoss(quality,animation);if(shine.alpha<=5)shine=null;}},
   consume(a,target,cam){
+   if(a.active==="naruto-sw-down-u"){if(a.formCue===410)shine={color:"#f81020",alpha:20};return;}
    if(a.active==="naruto-wankai"||a.active==="naruto-four-tail-wankai"){
     const second=a.active==="naruto-four-tail-wankai";
     const s=a.bishaState,c=s.cue;
