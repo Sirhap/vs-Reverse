@@ -181,7 +181,7 @@ export function beginStockTeamPlayerCandidateGroundKo({resources,member,opponent
     hit.hurtVelocity?.x!==hit.hitVO.hitx*attacker.facing||hit.hurtVelocity?.y!==0||
     !claimStockTeamPlayerCandidateContact(hit,resources,member,opponent,entry,attacker,victim))return null;
  return makeGroundDeath(12,{fighterId:"naruto",seat:2},{fighterId:entry.id,seat:1},hit.hitVO,hit.hurtVelocity,candidateFighters[entry.id],
-    {teamReadyReceipt:resources.receipt,teamMemberKey:member.cacheKey,teamCandidateSeat:1,candidateEntry:entry});
+    {teamReadyReceipt:resources.receipt,teamMemberKey:member.cacheKey,teamCandidateSeat:1,candidateEntry:entry,loserQiAtDie:victim.qi});
 }
 
 // Reverse roles: the signed P1 Lee J1 kills native P2 Naruto. Preserve the

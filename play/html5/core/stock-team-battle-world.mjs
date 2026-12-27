@@ -97,7 +97,11 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
         !actual||(winner!==null&&![1,2].includes(winner))||starting){
        return snapshot=seal(battle,"unverified-combat-boundary");
      }
-     const raw=f({cause:isTimeout?"time-over":"ko",winner,frames:f([frame(battle.p1),frame(!isTimeout&&battle.ko.teamWinnerEntry?{...battle.p2,qi:battle.ko.loserQiAtDie}:battle.p2)]),
+     // FighterEventCtrl.onDie captures the defeated actor before beHit pays
+     // its Qi; the surviving actor itself keeps the subsequent hit() award.
+     const actors=[battle.p1,battle.p2],captured=!isTimeout&&Number.isFinite(battle.ko.loserQiAtDie);
+     const raw=f({cause:isTimeout?"time-over":"ko",winner,frames:f(actors.map((a,i)=>
+       frame(captured&&battle.ko.result.loser===i+1?{...a,qi:battle.ko.loserQiAtDie}:a))),
        gameTime:clock.gameTime,gameTimeMax:clock.gameTimeMax});
      const projection=projectStockTeamRoundTransition(context.roster,raw);
      if(!projection)return snapshot=seal(battle,"unverified-combat-boundary");

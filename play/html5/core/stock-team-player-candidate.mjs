@@ -89,7 +89,7 @@ export function createStockTeamPlayerCandidate({resources,member,opponent,p1Iden
    fatalContacts.set(hit,{resources,member,opponent,entry,attacker:b,victim:a});
    const death=beginStockTeamPlayerCandidateGroundKo({resources,member,opponent,entry,attacker:b,victim:a,hit});
    if(!death)return {p1:a,p2:b,teamPlayerLethalBoundary:true};
-   return {p1:{...applyLocalStockHurt(a,hit),alive:false,candidateJ:null,active:"candidate-hurt",frame:hooks.hurtFrame,koDeath:death},p2:b,contacts:f([hit]),freeze:0,ko:death};
+   return {p1:{...applyLocalStockHurt(a,hit),qi:Math.min(300,a.qi+narutoVo.power*.08),alive:false,candidateJ:null,active:"candidate-hurt",frame:hooks.hurtFrame,koDeath:death},p2:{...b,qi:Math.min(300,b.qi+narutoVo.power*.17)},contacts:f([hit]),freeze:0,ko:death};
   }
   function receive(attacker,victim,hitVO,rect){
    const hit=makeHit(attacker,victim,hitVO,rect);

@@ -117,6 +117,8 @@ try{
      assert.deepEqual([...hits.values()].map(h=>[h.attacker,h.target,h.hpAfter]),Array.from({length:25},(_,i)=>["p2","p1",480-i*20]));
      assert([...hits.values()].every(h=>[132,133].includes(h.sourceFrame)&&h.hitType===2));
      assert.deepEqual(e.raw.frames.map(a=>[a.id,a.hp]),[[fieldDefeat,0],["naruto",500]]);
+     assert(Math.abs(e.raw.frames[0].qi-24*1.6)<1e-6&&Math.abs(e.raw.frames[1].qi-25*3.4)<1e-6);
+     assert(Math.abs(b.p1.qi-25*1.6)<1e-6&&Math.abs(b.p2.qi-85)<1e-6);
      b=await fightWait(b=>b?.round===2&&b.phase==="active","authentic P1 "+fieldDefeat+" → Chad swap");
      const death=b.events.filter(ev=>ev.type==="team-death-source"&&ev.id===fieldDefeat),frames=death.map(ev=>ev.actorFrame);
      assert([hurt,bounce,down].every(n=>frames.includes(n))&&death.some(d=>d.actionState===30));
