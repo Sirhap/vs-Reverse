@@ -4,11 +4,12 @@
 import {createStockWalk,advanceStockWalkPosition,STOCK_WALK_PROFILES} from "./stock-walk.mjs";
 import {readRenjiGroundDashEntry} from "./stock-renji-ground-dash-entry.mjs";
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
-import {createJumpPreviewState,resumeJumpAfterDash,hasSasukeAirDashGrant} from "./jump-preview-state.mjs";
+import {createJumpPreviewState,resumeJumpAfterDash,hasSasukeAirDashGrant,hasChadAirDashGrant} from "./jump-preview-state.mjs";
 import {resolveXianshiStage,XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 
 import {isOriginalArcadeCandidateDash} from "./original-arcade-candidate-dash.mjs";
+import {isOriginalChadAir} from "./original-stock-chad.mjs";
 import {hasChadGroundChainGrant} from "./stock-chad-first-j.mjs";
 import {isOriginalAirDashClip} from "./stock-ground-dash-fx.mjs";
 const freeze=Object.freeze,empty=freeze([]);
@@ -176,7 +177,10 @@ export function stepChadGroundDash(entry,a,b,i,c){
  let out;
  if(a.active==="dash"){
   if(!isChadDashReceipt(a.chadDash))return null;
-  out=stepDash(a,b,i,c,{seat:2,cross:true},p);
+  out=stepDash(a,b,i,c,{seat:2,cross:true,airOnly:a.airDash===true},p);
+ }else if(a.inAir){
+  if(!isOriginalChadAir(entry.chadAir)||!isOriginalAirDashClip(entry.chadAirDashClip)||!hasChadAirDashGrant(a.move)||a.chadAirSpent||i.up||i.down||i.skill||i.super||!Number.isFinite(a.energy))return null;
+  out=stepDash(a,b,i,c,{seat:2,cross:true,airOnly:true},p);
  }else{
   if(c.actionEnabled===false||!i.dash||i.down||i.skill||i.super||i.assist||!a.grounded||a.inAir||
      !Number.isFinite(a.energy)||!canSpend(a,20))return null;

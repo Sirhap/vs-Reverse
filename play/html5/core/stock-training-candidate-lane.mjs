@@ -502,6 +502,10 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const dash=stepChadGroundDash(entry,a,b,input,c);if(dash)return dash;
    if(a.chadDefenseResume&&c.animation)a={...a,chadDefenseResume:false,isAllowBeHit:true,canBeHit:true};
    const fixed=resolveStagePosition({...a,isFighter:true},{stage:c.stage,camera}),guard=stepChadDefense(entry,a,input,c,fixed,clear);
+   if(guard?.grant==="roof-drop"){
+    const walk={...createStockWalk("chad",a),actionState:a.actionState},reset={...a,active:"move",chadDefenseGrant:null,guardProfile:null,defenseActive:false,defending:false,isDefensing:false,defenseHiting:false,defenseHold:0,defenseHit:null,move:createJumpPreviewState(walk)};
+    return base(reset,b,input,{...c,narutoAirJump:true});
+   }
    if(guard?.grant){
     a=leaveChadDefense(advanceStockWalkPosition(fixed),clear);
     if(guard.grant==="down-j"&&input.skill)input={...input,skill:false};

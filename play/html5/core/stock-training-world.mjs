@@ -1,3 +1,4 @@
+import {isOriginalChadAir} from "./original-stock-chad.mjs";
 import {stepStockEnergyBurst,ownsStockEnergyBurst} from "./stock-energy-burst.mjs";
 import {stepRenjiCasterOnly} from "./stock-renji-bisha-media.mjs";
 import {wrapBankaiPlayerWorld,bankaiFrozen,stepFrozenBankai,bankaiGroundBishaFrozen,stepFrozenBankaiGroundBisha,bankaiUpperBishaFrozen,stepFrozenBankaiUpperBisha,bankaiSuperBishaFrozen,stepFrozenBankaiSuperBisha} from "./stock-ichigo-bankai-player.mjs";
@@ -250,7 +251,7 @@ export function createStockTrainingWorld({resources,loadingReceipts,allowKon=fal
   if(typeof allowIchigoAirDash!=="boolean"||typeof airDashOnly!=="boolean"||typeof allowGroundDashCross!=="boolean"||(allowGroundDashCross&&(groundDashSeat!==2||airDashOnly))||conflictingOptions(allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,groundDashSeat,airDashOnly)||!isVerifiedStockBattleResources(resources)||resources.mode!==40||usedBundles.has(resources)||
      !ownsStockBattleLoadingReceipts(resources,loadingReceipts)||
      ((resources.p2.candidate||resources.p2.stageTwo)&&!trainingCandidate(resources))||
-     (trainingCandidate(resources)&&(!createTrainingCandidateHooks(trainingCandidate(resources))||allowKon||allowGarra&&!trainingCandidate(resources).energyBurst||allowSequentialAssists||allowNarutoGuard||groundDashSeat!==null||narutoJumpPack!==null&&!trainingCandidate(resources).renjiAir))||
+     (trainingCandidate(resources)&&(!createTrainingCandidateHooks(trainingCandidate(resources))||allowKon||allowGarra&&!trainingCandidate(resources).energyBurst||allowSequentialAssists||allowNarutoGuard||groundDashSeat!==null||narutoJumpPack!==null&&!trainingCandidate(resources).renjiAir&&!(trainingCandidate(resources).id==="chad"&&isOriginalChadAir(trainingCandidate(resources).chadAir))))||
      (airDashOnly&&(resources.map.stage!==XIANSHI_STAGE||!isVerifiedStockGroundDashFx(dashFxPack)||!isVerifiedOriginalStockAirJumpFx(narutoJumpPack)))||
      (allowNarutoGuard===true&&![1015,1016,1017,1018,1021].every(frame=>findOriginalNarutoGuardCell(resources.p2.guard,frame)))||
      (groundDashSeat!==null&&!validDashPack(dashPack,groundDashSeat))||(narutoJumpPack!==null&&!isVerifiedOriginalStockAirJumpFx(narutoJumpPack)))return null;

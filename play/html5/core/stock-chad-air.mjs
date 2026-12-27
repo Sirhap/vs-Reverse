@@ -1,5 +1,6 @@
 // Ordinary Chad F2 #541: 跳砍 F80, 跳招 F108, real floor-triggered 跳招2 F121.
 // The animation timeline doesn't own stage displacement. F119 stops root only.
+import {isChadDashReceipt,interruptChadDash} from "./stock-ground-dash.mjs";
 import {applyLocalStockHurt} from "./local-duel-actors.mjs";
 import {isOriginalChadAir} from "./original-stock-chad.mjs";
 import {createStockWalk} from "./stock-walk.mjs";
@@ -71,12 +72,13 @@ function projectFall(a,s,tick,jumpTimes,airHitTimes,event){
 export function isChadAirCounterTarget(pack,a){
  if(!isOriginalChadAir(pack)||a?.id!=="chad"||a.slot!=="p2"||!a.alive||a.hp<=40||!a.inAir||a.grounded||a.cachedBodyFrame!==a.frame||a.canBeHit===false||a.isAllowBeHit===false||(a.hitGap??0)>0)return false;
  return a.active==="move"&&a.pose==="jump"&&[57,62,67].includes(a.frame)&&a.move?.jumpState?.fighter==="chad"||
-   a.active==="chad-air"&&states.get(a.chadAir)===pack&&a.chadAir.bodyWarm;
+   a.active==="chad-air"&&states.get(a.chadAir)===pack&&a.chadAir.bodyWarm||
+   a.active==="dash"&&a.airDash&&isChadDashReceipt(a.chadDash)&&a.chadDash.phase==="brake";
 }
 export function beginChadAirCounter(pack,a,h){
  if(!isChadAirCounterTarget(pack,a)||h.attacker!=="p1"||![131,132].includes(h.sourceFrame)||h.hitVO.hurtType!==0||h.hitVO.id!=="k1")throw TypeError("Expected source P1 J against airborne Chad");
  const k=a.chadAir??a.move.jumpState;
- return {...applyLocalStockHurt(a,h),active:"candidate-hurt",frame:859,chadAir:null,chadCounter:{jumpTimes:k.jumpTimes,airHitTimes:k.airHitTimes??Number(!a.chadAirSpent)},
+ return {...applyLocalStockHurt(a,h),...(a.active==="dash"?{chadDash:interruptChadDash(a.chadDash,a),airDash:false,isCross:false,gravityEnabled:true}:{}),active:"candidate-hurt",frame:859,chadAir:null,chadCounter:{jumpTimes:k.jumpTimes,airHitTimes:k.airHitTimes??Number(!a.chadAirSpent)},
   candidateJ:null,canBeHit:false,isAllowBeHit:false,isFighter:true,isAlive:true,gravity:k.gravity??4,isApplyG:true,platformContact:k.platformContact,
   dampingX:.1,dampingY:.5,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0};
 }

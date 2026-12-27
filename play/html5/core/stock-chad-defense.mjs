@@ -4,12 +4,13 @@
 import {isOriginalChadReactions} from "./original-stock-chad.mjs";
 import {isChadGuardEntry} from "./stock-chad-guard.mjs";
 import {CHAD_GUARD_PROFILE,createStockGuard,pollStockGuard,stepStockGuardAnimation,stockGuardRearHit,applyStockGuardContact} from "./stock-guard.mjs";
+import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {advanceStockWalkPosition} from "./stock-walk.mjs";
 import {readStockFirstJFrame,readStockFirstJHitVO} from "./stock-first-j.mjs";
 import {stockSecondJWorldRect,stockSecondJIntersection} from "./stock-second-j.mjs";
-const F=Object.freeze;
+const F=Object.freeze,guardReceipts=new WeakSet();
 export const isChadDefenseEntry=e=>isChadGuardEntry(e)&&isOriginalChadReactions(e.reactions);
-const leave=(a,clear)=>({...clear(a),chadDefenseBreak:null,guardProfile:null,defending:false,defenseActive:false,isDefensing:false,defenseHiting:false,defenseHold:0,defenseHit:null,hitGap:0,canBeHit:true,isAllowBeHit:true});
+const leave=(a,clear)=>({...clear(a),chadDefenseBreak:null,chadDefenseGrant:null,guardProfile:null,defending:false,defenseActive:false,isDefensing:false,defenseHiting:false,defenseHold:0,defenseHit:null,hitGap:0,canBeHit:true,isAllowBeHit:true});
 export const leaveChadDefense=leave;
 export function stepChadDefense(e,a,input,c,fixed,clear){
  if(!isChadDefenseEntry(e)||a.id!=="chad"||a.slot!=="p2"||c.mode!==40||!a.alive||!a.grounded)return null;
@@ -23,6 +24,9 @@ export function stepChadDefense(e,a,input,c,fixed,clear){
  // Non-hitstun guard grants only ground skill1 and zhao2 (supers/jumpDown
  // have different source admissions). F841 clears isDefensing only, not
  // these grants, until its delayed idle callback.
+ if(guarding&&c.stage===XIANSHI_STAGE&&c.actionEnabled!==false&&a.actionState===20&&a.guardProfile===CHAD_GUARD_PROFILE&&guardReceipts.has(a.chadDefenseGrant)&&a.chadDefenseGrant.frame===a.frame&&
+    !a.defenseHiting&&(a.isDefensing||a.pose==="guard-recovery"&&a.frame===CHAD_GUARD_PROFILE.recovery)&&input.down&&input.jump&&!input.up&&!input.attack&&!input.skill&&!input.super&&
+    a.vecX===0&&a.vecY===0&&!fixed.inAir&&!fixed.isTouchBottom&&XIANSHI_STAGE.floors.includes(fixed.platformContact))return {grant:"roof-drop"};
  if(guarding&&c.actionEnabled!==false&&!a.defenseHiting&&lower)return {grant:input.attack?"down-j":"down-u"};
  const moved=advanceStockWalkPosition(fixed);
  let seed=guarding?moved:{...moved,...createStockGuard(moved,{profile:CHAD_GUARD_PROFILE}),justDefenseFrames:a.justDefenseFrames??0};
@@ -30,7 +34,8 @@ export function stepChadDefense(e,a,input,c,fixed,clear){
  let n=pollStockGuard(seed,input,{enabled:c.actionEnabled!==false});
  if(c.animation)n=stepStockGuardAnimation(n,input,{enabled:c.actionEnabled!==false});
  if(n.pose==="idle")return {...leave(n,clear),justDefenseFrames:6};
- return {...n,active:"chad-guard",defending:n.defenseActive,isAllowBeHit:n.canBeHit,cachedBodyFrame:c.animation?n.frame:a.cachedBodyFrame};
+ const grant=F({frame:n.frame});guardReceipts.add(grant);
+ return {...n,active:"chad-guard",chadDefenseGrant:grant,defending:n.defenseActive,isAllowBeHit:n.canBeHit,cachedBodyFrame:c.animation?n.frame:a.cachedBodyFrame};
 }
 export function readIchigoJAgainstChadGuard(e,p1,p2){
  if(!isChadDefenseEntry(e)||!["chad-guard","chad-guard-break"].includes(p2.active)||p2.guardProfile!==CHAD_GUARD_PROFILE||p1.slot!=="p1"||p1.id!=="ichigo"||p1.active!=="attack"||p1.actionLabel!=="砍1"||p1.frame!==p1.cachedBodyFrame||p2.frame!==p2.cachedBodyFrame||p2.canBeHit===false||p2.isAllowBeHit===false||p2.hitGap||!p2.grounded||!p2.alive)return null;
