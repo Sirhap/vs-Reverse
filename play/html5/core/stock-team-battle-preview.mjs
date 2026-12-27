@@ -139,7 +139,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
     if(role==="die"&&buffer)record("team-candidate-death-voice",{id:state.battle.ko?.loserFighterId,samples:buffer.length});
   }
   let koRuntime=createLocalKoRuntime({fx:assets.koEffects,cardArt:assets.ko,audio:koSound,
-    candidateEntry:initialCandidates.every(Boolean)?null:initialCandidates.find(Boolean)??null,playCandidateBuffer});
+    candidateEntry:initialCandidates.every(Boolean)?null:initialCandidates.find(Boolean)??null,playCandidateBuffer,advanceCandidateWinner:world.advanceKoWinner});
   const mapLayers=resources.map.layers.map(row=>({...row,image:resources.map.images[row.assetId]})),optical=createStockFighterOpticalAreas();
   let hudPaint=createLocalDuelHud(assets.hud,playerCandidate?{playerCandidate,playerId:playerCandidate.id,candidate:initialCandidates[1]}:{playerId:initialMembers[0].id,playerFace:initialMembers[0].pack.rukia?.portrait,teamResources:resources,candidate:initialCandidates[1],opponentId:ownsStockTeamRukia(initialMembers[1])?initialMembers[1].id:initialMembers[1].id==="ichigo"?"ichigo":"naruto",opponentFace:initialMembers[1].pack.rukia?.portrait});
   const activeGauges=createStockTeamActiveGaugeHud(assets.hud,resources),assistHud=createStockTrainingAssistHud(assets.hud,assets.gaugeCompanion);if(!activeGauges||!assistHud)return false;
@@ -195,7 +195,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
   }
   function showWinner(){
     const seat=sourceOutcome.winner,a=seat===1?state.battle.p1:state.battle.p2;
-    const lee=seat===1&&a.id==="lee"&&sourceOutcome.cause==="time-over"&&state.battle.p2.id==="naruto"&&ownsStockTeamCombatOutcome(sourceOutcome,state.battle);
+    const lee=seat===1&&a.id==="lee"&&(sourceOutcome.cause==="time-over"||sourceOutcome.cause==="ko"&&sourceOutcome.source.teamWinnerEntry===playerCandidate)&&state.battle.p2.id==="naruto"&&ownsStockTeamCombatOutcome(sourceOutcome,state.battle);
     if(lee)winnerPose=createCandidateRoundWinner(playerCandidate,{seat,resources,member:member(1)});
     if(!winnerPose&&!["ichigo","naruto"].includes(a.id)){phase="candidate-winner-boundary";onNotice?.("本回合真实结果已确定，候选胜者结算动作尚未接入。");return;}
     winnerPose??=createStockWinnerPose(a.id,seat);card={kind:"winner",frame:1,seat,perfect:a.hp>=a.hpMax};
@@ -216,6 +216,9 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
     else if(settlementPhase==="ko"){
       koVisual={...koVisual,outerTick:koVisual.outerTick+1};const step=koRuntime.advance(koVisual,w);koVisual=step.state;
       const loser=sourceOutcome.winner===1?koVisual.p2:koVisual.p1;
+      if(step.worldRan&&koVisual.ko?.teamWinnerEntry&&koVisual.p1.active==="move"&&!events.some(e=>e.type==="team-ko-player-idle")){
+        record("team-ko-player-idle",{id:koVisual.p1.id,frame:koVisual.p1.frame,qi:koVisual.p1.qi,loserQiNow:koVisual.p2.qi});
+      }
       const witness=koRuntime.witness(),key=witness&&witness.phase+":"+witness.actorFrame+":"+witness.sourceFrame;
       if(key&&key!==lastDeathKey){lastDeathKey=key;record("team-death-source",{...witness,actionState:loser.actionState,round:state.battle.clock.snapshot().round,id:loser.id});}
       if(loser.actionState===30){winnerDelay=120;settlementPhase="winner-delay";}

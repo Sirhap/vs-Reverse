@@ -122,3 +122,12 @@ test("the next P2-only intro may not be authorized by a copied owner, winner, or
  const teamSwap={round:2,winner:1,cause:"time-over",swaps:[{seat:2}],activeKeys:[one.cacheKey,two.cacheKey]};
  assert.throws(()=>createStockFirstRoundIntroController({teamPair:[one,two],teamIntroSeat:2,round:2,teamResources:resources,teamSwap}));
 });
+
+test("source DIE records loser Qi before the last beHit award; the winner keeps its later hit award",async()=>{
+ const {beginStockTeamLeeVictoryKo}=await import("../core/stock-normal-j-ko.mjs");
+ const p1=members(1,[["lee",1],["chad",0],["renji",0]]),p2=members(2,[["naruto",1],["sasuke",1],["ichigo",0]]);
+ const base=roster(),initial={...base,groups:base.groups.map((g,i)=>({...g,members:[p1,p2][i]}))};
+ const observed=project(initial,{cause:"ko",winner:1,frames:[{id:"lee",hp:460,hpMax:500,qi:88.2},{id:"naruto",hp:0,hpMax:500,qi:45.2}],gameTime:12,gameTimeMax:30});
+ assert.equal(observed.result.lastLoser.qi,45);assert.equal(observed.swaps[0].inheritedQi,145);assert.equal(observed.healing.nextClampedHP,500);
+ assert.equal(beginStockTeamLeeVictoryKo({resources:{teams:[p1,p2],receipt:{}},member:p1[0],opponent:p2[0],entry:{id:"lee"},hit:{kind:"ko",hpBefore:20,hpAfter:0,hitVO:{power:20}}}),null);
+});

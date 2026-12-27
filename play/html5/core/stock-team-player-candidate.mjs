@@ -10,7 +10,7 @@ import {readSasukeFirstJHit} from "./stock-sasuke-first-j.mjs";
 import {readArcadeCandidateNeutralGrant} from "./stock-arcade-candidate-ai.mjs";
 import {resolveStockTeamPlayerCandidateBodyPush,resolveStockTeamDualCandidateBodyPush,intersectStockBodies} from "./stock-body-push.mjs";
 import {readOriginalNarutoNeutralRange} from "./stock-cpu-opening-trial.mjs";
-import {beginStockTeamPlayerCandidateGroundKo,supportsTeamPlayerOrdinaryDefeat} from "./stock-normal-j-ko.mjs";
+import {beginStockTeamLeeVictoryKo,beginStockTeamPlayerCandidateGroundKo,supportsTeamPlayerOrdinaryDefeat} from "./stock-normal-j-ko.mjs";
 import {traceStockLevel6Neutral} from "./stock-level6-neutral.mjs";
 const fatalContacts=new WeakMap();
 export function claimStockTeamPlayerCandidateContact(hit,resources,member,opponent,entry,attacker,victim){
@@ -70,12 +70,18 @@ export function createStockTeamPlayerCandidate({resources,member,opponent,p1Iden
    sasukeHit=sasukeStrike(b,hooks.body(a));
   }
   if(sasukeHit&&a.hp<=sasukeHit.hitVO.power)return {p1:a,p2:b,teamPlayerLethalBoundary:true};
-  // Player-candidate victory pose still requires a separate source boundary.
-  if(fromPlayer&&b.hp<=playerVo.power)return {p1:a,p2:b,teamPlayerLethalBoundary:true};
   function makeHit(attacker,victim,hitVO,rect,lethal=false){
    return f({id:hitVO.id,kind:lethal?"ko":"hit",attacker:attacker.slot,target:victim.slot,sourceFrame:attacker.frame,hitVO,hitType:hitVO.hitType,
       targetFrame:victim.frame,targetActionLabel:victim.actionLabel,hpBefore:victim.hp,hpAfter:Math.max(0,victim.hp-hitVO.power),rawDamage:hitVO.power,hitRect:f(rect),
       hitCenter:f({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),hurtVelocity:f({x:hitVO.hitx*attacker.facing,y:0})});
+  }
+  if(fromPlayer&&b.hp<=playerVo.power){
+   if(id!=="lee"||dual||fromNaruto||!w.allowOrdinaryGroundKo)return {p1:a,p2:b,teamPlayerLethalBoundary:true};
+   const hit=makeHit(a,b,playerVo,fromPlayer,true);
+   fatalContacts.set(hit,{resources,member,opponent,entry,attacker:a,victim:b});
+   const death=beginStockTeamLeeVictoryKo({resources,member,opponent,entry,attacker:a,victim:b,hit});
+   return death?{p1:{...a,qi:Math.min(300,a.qi+playerVo.power*.17)},p2:{...applyLocalStockHurt(b,hit),qi:Math.min(300,b.qi+playerVo.power*.08),alive:false,koDeath:death},contacts:f([hit]),freeze:0,ko:death}:
+     {p1:a,p2:b,teamPlayerLethalBoundary:true};
   }
   if(fromNaruto&&a.hp<=narutoVo.power){
    if(fromPlayer||!supportsTeamPlayerOrdinaryDefeat(id)||a.hp<=0||!w.allowOrdinaryGroundKo)return {p1:a,p2:b,teamPlayerLethalBoundary:true};

@@ -230,7 +230,7 @@ export function createLocalKoRuntime({fx,cardArt,audio,candidateEntry=null,playC
       if(death.phase==="dead")vecX=0;
       let actor={...fixed,x,y,renderX:x,renderY:y,vecX,frame:death.frame,actionState:death.actionState,
         alive:false,pose:"ko-hurt",phase:death.phase,hitGap:Math.max(0,4-death.age),...(afterCandidateGroundKoRender?{canBeHit:death.age>=4,isAllowBeHit:death.age>=4}:{})};
-      const winnerSlot=seat===1?"p2":"p1";let winner=death.candidateEntry&&advanceCandidateWinner?advanceCandidateWinner(state[winnerSlot],actor,{animation:ownAnimation,camera,outerTick:state.outerTick,actionEnabled:false}):null;
+      const winnerSlot=seat===1?"p2":"p1";let winner=(death.candidateEntry||death.mode===12&&death.teamWinnerEntry)&&advanceCandidateWinner?advanceCandidateWinner(state[winnerSlot],actor,{animation:ownAnimation,camera,tick:state.tick+resumed,outerTick:state.outerTick,actionEnabled:false}):null;
       if(winner&&afterCandidateGroundKoRender&&ownAnimation){
         const victim=actor;renderedVictims.set(victim,death);
         const c=afterCandidateGroundKoRender(winner,actor,death);

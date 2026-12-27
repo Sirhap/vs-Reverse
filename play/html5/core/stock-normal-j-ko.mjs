@@ -1,3 +1,4 @@
+import {readLeeFirstJHitVO} from "./stock-lee-first-j.mjs";
 import {claimStockTeamPlayerCandidateContact} from "./stock-team-player-candidate.mjs";
 import {claimStockTeamCandidateContact} from "./stock-training-candidate-lane.mjs";
 import {isArcadeNarutoDownShot,isNarutoDownShotActive} from "./stock-arcade-naruto-down-u.mjs";
@@ -181,6 +182,22 @@ export function beginStockTeamPlayerCandidateGroundKo({resources,member,opponent
     !claimStockTeamPlayerCandidateContact(hit,resources,member,opponent,entry,attacker,victim))return null;
  return makeGroundDeath(12,{fighterId:"naruto",seat:2},{fighterId:entry.id,seat:1},hit.hitVO,hit.hurtVelocity,candidateFighters[entry.id],
     {teamReadyReceipt:resources.receipt,teamMemberKey:member.cacheKey,teamCandidateSeat:1,candidateEntry:entry});
+}
+
+// Reverse roles: the signed P1 Lee J1 kills native P2 Naruto. Preserve the
+// native victim's pose/voice table; P1 owns the strike, not the death art.
+export function beginStockTeamLeeVictoryKo({resources,member,opponent,entry,attacker,victim,hit}={}){
+ if(!ownsStockTeamReadyReceipt(resources,resources?.receipt)||!resources.teams[0].includes(member)||!resources.teams[1].includes(opponent)||
+    member.id!=="lee"||member.pack.stageTwo!==entry||!isForestRoundCandidate(entry,"lee")||opponent.id!=="naruto"||
+    attacker?.id!=="lee"||victim?.id!=="naruto"||attacker.slot!=="p1"||victim.slot!=="p2"||attacker.teamActorKey!==member.cacheKey||victim.teamActorKey!==opponent.cacheKey||
+    ![attacker,victim].every(a=>a.alive===true&&a.grounded===true&&!a.inAir&&a.y===570&&Number.isFinite(a.x)&&a.cachedBodyFrame===a.frame)||
+    attacker.actionState!==10||attacker.actionLabel!=="砍1"||![150,151].includes(attacker.frame)||attacker.candidateJ?.frame!==attacker.frame||
+    !hit?.hitVO||hit.hitVO!==readLeeFirstJHitVO(entry.firstJ,attacker.candidateJ)||hit.kind!=="ko"||hit.attacker!=="p1"||hit.target!=="p2"||
+    hit.sourceFrame!==attacker.frame||hit.hpBefore!==victim.hp||!(victim.hp>0&&victim.hp<=20)||hit.hpAfter!==0||hit.rawDamage!==20||
+    hit.hurtVelocity?.x!==hit.hitVO.hitx*attacker.facing||hit.hurtVelocity?.y!==0||
+    !claimStockTeamPlayerCandidateContact(hit,resources,member,opponent,entry,attacker,victim))return null;
+ return makeGroundDeath(12,{fighterId:"lee",seat:1},{fighterId:"naruto",seat:2},hit.hitVO,hit.hurtVelocity,fighters.naruto,
+    {teamReadyReceipt:resources.receipt,teamMemberKey:opponent.cacheKey,teamWinnerEntry:entry,loserQiAtDie:victim.qi});
 }
 
 // Candidate admissions are issued ONLY by the matching signed strike; passing a JS hitVO

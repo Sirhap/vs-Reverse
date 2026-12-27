@@ -97,7 +97,7 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
         !actual||(winner!==null&&![1,2].includes(winner))||starting){
        return snapshot=seal(battle,"unverified-combat-boundary");
      }
-     const raw=f({cause:isTimeout?"time-over":"ko",winner,frames:f([frame(battle.p1),frame(battle.p2)]),
+     const raw=f({cause:isTimeout?"time-over":"ko",winner,frames:f([frame(battle.p1),frame(!isTimeout&&battle.ko.teamWinnerEntry?{...battle.p2,qi:battle.ko.loserQiAtDie}:battle.p2)]),
        gameTime:clock.gameTime,gameTimeMax:clock.gameTimeMax});
      const projection=projectStockTeamRoundTransition(context.roster,raw);
      if(!projection)return snapshot=seal(battle,"unverified-combat-boundary");
@@ -138,8 +138,8 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    // actor cannot be built. The source rule alone must not claim a media swap.
    const playerSwap=targets[1].id==="naruto"&&["chad","renji"].includes(targets[0].id)&&isTrainingCandidateEntry(kind(targets[0]));
    const dualDraw=baseSwap.winner===null&&swaps.length===2&&targets[0].id==="chad"&&targets[1].id==="sasuke"&&targets.every(m=>isTrainingCandidateEntry(kind(m)));
-   const leeTimeWin=baseSwap.cause==="time-over"&&baseSwap.winner===1&&swaps.length===1&&swaps[0].seat===2&&old.p1.id==="lee"&&old.p2.id==="naruto"&&targets[0].id==="lee"&&targets[1].id==="sasuke"&&targets.every(m=>isTrainingCandidateEntry(kind(m)));
-   if(!playerSwap&&!dualDraw&&!leeTimeWin&&(targets[0].id!=="ichigo"||!isTrainingCandidateEntry(kind(targets[1])))){
+   const leeWin=(baseSwap.cause==="time-over"||baseSwap.cause==="ko"&&old.ko?.teamWinnerEntry===kind(memberAt(1,oldRoster)))&&baseSwap.winner===1&&swaps.length===1&&swaps[0].seat===2&&old.p1.id==="lee"&&old.p2.id==="naruto"&&targets[0].id==="lee"&&targets[1].id==="sasuke"&&targets.every(m=>isTrainingCandidateEntry(kind(m)));
+   if(!playerSwap&&!dualDraw&&!leeWin&&(targets[0].id!=="ichigo"||!isTrainingCandidateEntry(kind(targets[1])))){
       return snapshot=seal(old,"unsupported-next-actor-boundary",null,f(baseSwap));
    }
    context.roster=nextRoster;
@@ -162,10 +162,15 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    old.clock.nextRound();battle=nextBattle;
    const swap=f({...baseSwap,actualSwap:true,retainedIdentity,retiredKeys:f([...retired]),activeKeys:f([battle.p1.teamActorKey,battle.p2.teamActorKey])});
    swapOwners.set(swap,resources);
-   context.playerHooks=playerSwap||dualDraw||leeTimeWin?createStockTeamPlayerCandidate({resources,member:memberAt(1),opponent:memberAt(2),p1Identity:battle.p1.teamActorIdentity,p2Identity:battle.p2.teamActorIdentity,rng}):null;
+   context.playerHooks=playerSwap||dualDraw||leeWin?createStockTeamPlayerCandidate({resources,member:memberAt(1),opponent:memberAt(2),p1Identity:battle.p1.teamActorIdentity,p2Identity:battle.p2.teamActorIdentity,rng}):null;
    context.cpu=context.playerHooks?.cpu??createStockTeamCandidateCpu(kind(memberAt(2)),{rng})??createStockTeamBasePairCpu(resources,memberAt(2),{rng})??createStockCpuLiveNeutral({rng});
    return snapshot=seal(battle,"intro",null,swap);
  }
  return f({snapshot:()=>snapshot,sample,applySettlement,dispose(){if(closed)return;closed=true;context.active=false;konRuntime.destroy();if(pending)outcomeOwners.delete(pending);},
-   kon,playerCandidateReady:()=>Boolean(context.playerHooks),cpuEvidence:()=>context.cpu.read(),resources,ownsSnapshot:s=>owned.get(s)===context});
+   advanceKoWinner(a,b,options){
+    if(!pending||pending.source!==battle.ko||!ownsStockTeamCombatOutcome(pending,battle)||battle.ko?.teamWinnerEntry!==kind(memberAt(1))||
+       a.teamActorIdentity!==battle.p1.teamActorIdentity||b.teamActorIdentity!==battle.p2.teamActorIdentity)return null;
+    const out=context.playerHooks.stepActor(a,b,{}, {...options,stage:battle.stage,mode:12,actionEnabled:false});
+    return {...out,renderX:out.x,renderY:out.y};
+   },kon,playerCandidateReady:()=>Boolean(context.playerHooks),cpuEvidence:()=>context.cpu.read(),resources,ownsSnapshot:s=>owned.get(s)===context});
 }
