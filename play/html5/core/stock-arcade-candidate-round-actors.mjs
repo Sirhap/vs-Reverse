@@ -1,5 +1,6 @@
 // Paint only the verified fighter's result rows. Ordinary KOs retain their down cel;
 // doLose (state 62) and living getup are NOT called by GameEndCtrl on a round loss.
+import {ownsStockTeamFinalRenji} from "./stock-team-battle-world.mjs";
 import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
 import {isRoundCandidate,isForestRoundCandidate} from "./stock-arcade-round-candidate.mjs";
 const win=Object.freeze({
@@ -19,6 +20,7 @@ const win=Object.freeze({
   gaara:{start:1192,stop:1214,sound:1195,children:6,ko:[1005,1012,1034,1041]},
   temari:{start:1141,stop:1178,sounds:[1158,1172],children:0,ko:[978,985,1006,1015]},
   killerbee:{start:1182,stop:1204,sound:1184,children:0,ko:[1018,1025,1046,1055]},
+  renji:{start:1205,stop:1227,sound:1208,children:4,childrenFrom:1227,ko:[1035,1042,1063,1072]},
   lee:{start:1158,stop:1180,sound:1161,children:0,ko:[987,994,1015,1024]},
   kakashi:{start:1329,stop:1351,sound:null,children:4,ko:[1164,1171,1193,1200]},
   neji:{start:1158,stop:1172,sound:1161,children:8,ko:[962,969,990,999]},
@@ -26,8 +28,9 @@ const win=Object.freeze({
 });
 const poses=new WeakMap();
 function own(entry,state){const s=Object.freeze(state);poses.set(s,entry);return s;}
-export function createCandidateRoundWinner(entry,{seat=2,resources=null,member=null}={}){
-  if(seat!==2&&(seat!==1||entry?.id!=="lee"||!ownsStockTeamReadyReceipt(resources,resources?.receipt)||!resources.teams[0].includes(member)||member.pack.stageTwo!==entry||member.seat!==1))return null;
+export function createCandidateRoundWinner(entry,{seat=2,resources=null,member=null,teamSwap=null}={}){
+  if(entry?.id==="renji"&&(seat!==1||!ownsStockTeamFinalRenji(teamSwap,resources)))return null;
+  if(seat!==2&&(seat!==1||!["lee","renji"].includes(entry?.id)||!ownsStockTeamReadyReceipt(resources,resources?.receipt)||!resources.teams[0].includes(member)||member.pack.stageTwo!==entry||member.seat!==1))return null;
   if(!isRoundCandidate(entry)||!win[entry.id]||entry.id==="sakura"&&!entry.actor.reactions)return null;
   const first=entry.id==="gaara"?entry.reactions.pose("win",0):{frame:win[entry.id].start,child:["madara","ichigo_zero"].includes(entry.id)?2:0};
   return own(entry,{id:entry.id,seat,actionState:61,...first,sound:entry.id==="pain"?entry.reactions.sound(first.frame):null,...(entry.id==="gaara"?{age:0}:{})});

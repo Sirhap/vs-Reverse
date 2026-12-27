@@ -87,7 +87,7 @@ export function resolveStockTeamPlayerCandidateBodyPush(a,b,options,entry){
 // Both actual team seats can be original candidate actors. The authenticated
 // pair is deliberately limited to the witnessed Chad or Lee / Sasuke roles.
 export function resolveStockTeamDualCandidateBodyPush(a,b,options,p1,p2){
-  const expected=p1?.id==="chad"?[541,5]:p1?.id==="lee"?[472,3]:null;
+  const expected=p1?.id==="chad"?[541,5]:p1?.id==="lee"?[472,3]:p1?.id==="renji"?[696,3]:null;
   const signedOpponent=p2?.id==="sasuke"?isOriginalArcadeCandidateEntry(p2,"sasuke")&&b?.fighterId==="sasuke"&&b.actorSymbol===548&&b.heavy===3:
     p1?.id==="lee"&&isOriginalArcadeSecondFighter(p2,"chad")&&b?.fighterId==="chad"&&b.actorSymbol===541&&b.heavy===5;
   if(!expected||!signedOpponent||!isOriginalArcadeSecondFighter(p1,a?.fighterId)||

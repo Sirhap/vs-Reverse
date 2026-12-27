@@ -32,7 +32,7 @@ const view=a=>({...a,state:a.actionState,x:a.renderX,y:a.renderY});
 const steps=makeLocalStockStep({narutoJ,capabilities:{p1:[],p2:["walk","jump","ground-j1"]}});
 export function createStockTeamPlayerCandidate({resources,member,opponent,p1Identity,p2Identity,rng=Math.random}={}){
  if(!ownsStockTeamReadyReceipt(resources,resources?.receipt)||!resources.teams[0].includes(member)||!resources.teams[1].includes(opponent)||
-    !Object.hasOwn(profiles,member.id)||!(opponent.id==="naruto"||member.id==="lee"&&["ichigo","chad"].includes(opponent.id)||["chad","lee"].includes(member.id)&&opponent.id==="sasuke")||typeof p1Identity!=="symbol"||typeof p2Identity!=="symbol"||p1Identity===p2Identity)return null;
+    !Object.hasOwn(profiles,member.id)||!(opponent.id==="naruto"||member.id==="lee"&&["ichigo","chad"].includes(opponent.id)||["chad","lee","renji"].includes(member.id)&&opponent.id==="sasuke")||typeof p1Identity!=="symbol"||typeof p2Identity!=="symbol"||p1Identity===p2Identity)return null;
  const [first,last,heavy]=profiles[member.id],id=member.id,entry=member.pack.stageTwo??member.pack.candidate,hooks=createTrainingCandidateHooks(entry,{teamResources:resources,teamMember:member,teamPlayer:true});
  const opponentId=opponent.id,ichigoCpu=opponentId==="ichigo",chadCpu=opponentId==="chad",dual=chadCpu||opponentId==="sasuke",opponentEntry=dual?opponent.pack.candidate??opponent.pack.stageTwo:null;
  const opponentHooks=dual?createTrainingCandidateHooks(opponentEntry,{teamResources:resources,teamMember:opponent}):null;
@@ -76,7 +76,7 @@ export function createStockTeamPlayerCandidate({resources,member,opponent,p1Iden
     baseVo=!dual&&ready(b)&&b.active==="attack"&&(ichigoCpu?[131,132]:[132,133]).includes(b.frame)&&readStockFirstJHitVO(opponentId);
   // GameMainLogicCtrler.checkHit snapshots BOTH source hit/body intersections
   // before either beHit. Ordinary J is not an invulnerability state.
-  const counter=["lee", "neji", "kakashi", "gaara", "temari", "killerbee","ichigo_zero"].includes(id),ordinary=(v,isCandidate)=>ready(v)&&v.isAllowBeHit!==false&&v.actionLabel==="砍1"&&
+  const counter=["lee", "neji", "kakashi", "gaara", "temari", "killerbee","ichigo_zero"].includes(id)||id==="renji"&&opponentId==="sasuke",ordinary=(v,isCandidate)=>ready(v)&&v.isAllowBeHit!==false&&v.actionLabel==="砍1"&&
     (isCandidate?v.active==="candidate-j"&&Boolean(hooks.activeHit?.(v.candidateJ)):dual?v.active==="candidate-j"&&v.candidateJ?.frame===v.frame&&Boolean(opponentHooks.body(v)):v.active==="attack"&&Boolean(readStockFirstJFrame(opponentId,v.frame)));
   const fromPlayer=playerSasukeHit?.rect??(playerVo&&(neutral(b)||counter&&ordinary(b,false))&&intersectStockBodies(entry.firstJ.attackArea(a.frame,a.x,a.y,a.facing),opponentBody(b)));
   const fromBase=baseVo&&(neutral(a)||counter&&ordinary(a,true))&&intersectStockBodies(place(readStockFirstJFrame(opponentId,b.frame).attack,b),hooks.body(a));

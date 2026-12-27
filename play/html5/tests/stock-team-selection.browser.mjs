@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {playSasukeHighQi} from "./helpers/stock-team-sasuke-high-qi.mjs";
+import {playSasukeHighQi,finishHighQiSeries,reachFinalRenji,finishFinalRenji} from "./helpers/stock-team-sasuke-high-qi.mjs";
 import {finishLeeComeback} from "./helpers/stock-team-lee-comeback.mjs";
 import {playNarutoGroundKo} from "./helpers/stock-team-naruto-player-approach.mjs";
 import {readTeamCpuFirstFixture} from "./helpers/stock-team-cpu-first-fixtures.mjs";
@@ -235,13 +235,21 @@ try{
          assert.equal(b.p1.qi,terminal.raw.frames[0].qi);assert.equal(b.p1.hp,b.swap.healing.nextClampedHP);
          assert.equal(b.clock.displayTime,30);assert.equal(b.round,4);
          reversal.thirdKO={terminal,hits:strikes.length,death:[...new Set(finalDeath.map(e=>e.actorFrame))],p1:b.p1,p2:b.p2,boundary:b.phase};
-         if(leeHighQi)reversal.highQi=await playSasukeHighQi({p,initial:b,readFight,pulse});
+         if(leeHighQi){
+           reversal.highQi=await playSasukeHighQi({p,initial:b,readFight,pulse});
+           if(process.env.BVN_TEAM_HIGH_SERIES==="1")reversal.highSeries=await finishHighQiSeries({p,readFight,pulse,fightWait,wait,tap});
+           if(process.env.BVN_TEAM_HIGH_RENJI==="1"){
+             reversal.finalRenji=await reachFinalRenji({p,readFight,pulse,fightWait});
+             const finalWinner=Number(process.env.BVN_TEAM_HIGH_RENJI_RESULT);
+             if([1,2].includes(finalWinner))reversal.lastSeries=await finishFinalRenji({p,readFight,pulse,fightWait,wait,tap,winner:finalWinner});
+           }
+         }
          if(leeComeback)reversal.final=await finishLeeComeback({p,initial:b,readFight,pulse,fightWait,wait,tap});
        }
      }
      if(process.env.BVN_TEAM_SCREEN)await p.screenshot({path:process.env.BVN_TEAM_SCREEN});
      const out={...(reversal?{reversal}:{}),result:e,first:landed.map(h=>h.hpAfter),atStart,second:[...rows.values()].map(h=>[h.attacker,h.sourceFrame,h.hpAfter]),death:[...new Set(death.map(v=>v.actorFrame))],painted:b.painted};
-     if(!leeComeback){await p.keyboard.press("Escape");await wait(w=>w.t?.generation>generation&&w.t.titleInput,"return title");assert((await readFight()).events.some(e=>e.type==="team-resource-release"&&e.hadOwnership&&e.mediaReleased));}
+     if(!leeComeback&&!reversal?.highSeries&&!reversal?.lastSeries){await p.keyboard.press("Escape");await wait(w=>w.t?.generation>generation&&w.t.titleInput,"return title");assert((await readFight()).events.some(e=>e.type==="team-resource-release"&&e.hadOwnership&&e.mediaReleased));}
      assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log(JSON.stringify({...out,returned:true}));
    }else if(narutoWin){
      const {battle,first}=await playNarutoGroundKo(p,readFight,b);b=battle;

@@ -42,6 +42,12 @@ const leeReversals=new WeakSet();
 export const ownsStockTeamFinalChad=(swap,resources)=>ownsStockTeamSwapReceipt(swap,resources)&&swap.round===4&&swap.winner===1&&swap.cause==="ko"&&
   swap.activeKeys.join(":")==="p1_lee:p2_chad"&&swap.retiredKeys.join(":")==="p1_naruto:p2_ichigo:p2_naruto"&&
   swap.swaps.length===1&&swap.swaps[0].seat===2&&swap.swaps[0].removed==="naruto"&&swap.swaps[0].added==="chad";
+export const ownsStockTeamFinalSasukeEntry=(swap,resources)=>ownsStockTeamSwapReceipt(swap,resources)&&swap.round===4&&swap.winner===1&&swap.cause==="ko"&&
+  swap.activeKeys.join(":")==="p1_lee:p2_sasuke"&&swap.retiredKeys.join(":")==="p1_naruto:p2_ichigo:p2_naruto"&&
+  swap.swaps.length===1&&swap.swaps[0].seat===2&&swap.swaps[0].removed==="naruto"&&swap.swaps[0].added==="sasuke";
+export const ownsStockTeamFinalRenji=(swap,resources)=>ownsStockTeamSwapReceipt(swap,resources)&&swap.round===5&&swap.winner===2&&swap.cause==="time-over"&&
+  swap.activeKeys.join(":")==="p1_renji:p2_sasuke"&&swap.retiredKeys.join(":")==="p1_naruto:p2_ichigo:p2_naruto:p1_lee"&&
+  swap.swaps.length===1&&swap.swaps[0].seat===1&&swap.swaps[0].removed==="lee"&&swap.swaps[0].added==="renji";
 export const ownsStockTeamLeeReversal=(swap,resources)=>leeReversals.has(swap)&&ownsStockTeamSwapReceipt(swap,resources);
 const frame=a=>f({id:a.id,hp:a.hp,hpMax:a.hpMax??1000,qi:a.qi??0});
 export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Math.random,getSfxGain}={}){
@@ -128,7 +134,7 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
  }
  function applySettlement(receipt,{presentationComplete=false}={}){
    if(!live()||!pending||receipt!==pending||!ownsStockTeamCombatOutcome(receipt,battle)||presentationComplete!==true)return null;
-   const projection=pending.projection,oldRoster=context.roster,nextRoster=projection.result,old=battle;
+   const openingSwap=pending.openingSwap,projection=pending.projection,oldRoster=context.roster,nextRoster=projection.result,old=battle;
    const targets=[memberAt(1,nextRoster),memberAt(2,nextRoster)];
    const swaps=projection.swaps.map(change=>f({...change,removedId:change.removed,addedId:change.added}));
    const baseSwap={mode:12,sourceRound:pending.round,round:pending.round+1,cause:pending.cause,winner:pending.winner,
@@ -164,11 +170,14 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    const finalChad=baseSwap.round===4&&retired.has("p1_naruto")&&retired.has("p2_ichigo")&&baseSwap.cause==="ko"&&baseSwap.winner===1&&
      old.ko?.teamWinnerEntry===kind(memberAt(1,oldRoster))&&swaps.length===1&&swaps[0].seat===2&&
      old.p1.id==="lee"&&old.p2.id==="naruto"&&targets[0].id==="lee"&&targets[1].id==="chad"&&isTrainingCandidateEntry(kind(targets[1]));
+   const finalRenji=ownsStockTeamFinalSasukeEntry(openingSwap,resources)&&baseSwap.round===5&&baseSwap.cause==="time-over"&&baseSwap.winner===2&&
+     swaps.length===1&&swaps[0].seat===1&&old.p1.id==="lee"&&old.p2.id==="sasuke"&&
+     targets[0].id==="renji"&&targets[1].id==="sasuke"&&targets.every(m=>isTrainingCandidateEntry(kind(m)));
    const baseRelay=baseSwap.cause==="ko"&&baseSwap.winner===1&&old.ko?.teamBaseWinner==="naruto"&&old.p2.id==="ichigo"&&
      swaps.length===1&&swaps[0].seat===2&&targets.every(m=>m.id==="naruto"&&isVerifiedOriginalFirstJPack(m.pack.basic))&&targets[0].pack!==targets[1].pack;
    const leafRecovery=baseSwap.cause==="ko"&&baseSwap.winner===2&&old.ko?.teamBaseWinner==="ichigo"&&old.p1.id==="naruto"&&
      swaps.length===1&&swaps[0].seat===1&&targets[0].id==="lee"&&isTrainingCandidateEntry(kind(targets[0]))&&targets[1].id==="ichigo"&&isVerifiedOriginalFirstJPack(targets[1].pack.basic);
-   if(!playerSwap&&!dualDraw&&!leeWin&&!leeReversal&&!finalChad&&!baseRelay&&!leafRecovery&&(targets[0].id!=="ichigo"||!isTrainingCandidateEntry(kind(targets[1])))){
+   if(!playerSwap&&!dualDraw&&!leeWin&&!leeReversal&&!finalChad&&!finalRenji&&!baseRelay&&!leafRecovery&&(targets[0].id!=="ichigo"||!isTrainingCandidateEntry(kind(targets[1])))){
       return snapshot=seal(old,"unsupported-next-actor-boundary",null,f(baseSwap));
    }
    context.roster=nextRoster;
@@ -191,7 +200,7 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    old.clock.nextRound();battle=nextBattle;
    const swap=f({...baseSwap,actualSwap:true,retainedIdentity,retiredKeys:f([...retired]),activeKeys:f([battle.p1.teamActorKey,battle.p2.teamActorKey])});
    swapOwners.set(swap,resources);if(leeReversal)leeReversals.add(swap);
-   context.playerHooks=playerSwap||dualDraw||leeWin||leeReversal||finalChad||leafRecovery?createStockTeamPlayerCandidate({resources,member:memberAt(1),opponent:memberAt(2),p1Identity:battle.p1.teamActorIdentity,p2Identity:battle.p2.teamActorIdentity,rng}):null;
+   context.playerHooks=playerSwap||dualDraw||leeWin||leeReversal||finalChad||finalRenji||leafRecovery?createStockTeamPlayerCandidate({resources,member:memberAt(1),opponent:memberAt(2),p1Identity:battle.p1.teamActorIdentity,p2Identity:battle.p2.teamActorIdentity,rng}):null;
    context.cpu=context.playerHooks?.cpu??createStockTeamCandidateCpu(kind(memberAt(2)),{rng})??createStockTeamBasePairCpu(resources,memberAt(2),{rng})??createStockCpuLiveNeutral({rng});
    return snapshot=seal(battle,"intro",null,swap);
  }

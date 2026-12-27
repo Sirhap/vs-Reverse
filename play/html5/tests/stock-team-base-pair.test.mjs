@@ -53,3 +53,10 @@ test("even matching retired keys cannot authorize a copied last-member entry",as
  const swap={round:4,winner:1,cause:"ko",activeKeys:["p1_lee","p2_chad"],retiredKeys:["p1_naruto","p2_ichigo","p2_naruto"],swaps:[{seat:2,removed:"naruto",added:"chad"}]};
  assert.equal(ownsStockTeamFinalChad(swap,{}),false);
 });
+
+test("copied final Sasuke entry or Lee defeat cannot re-enter Renji",async()=>{
+ const {ownsStockTeamFinalSasukeEntry,ownsStockTeamFinalRenji}=await import("../core/stock-team-battle-world.mjs");
+ const swap={round:4,winner:1,cause:"ko",activeKeys:["p1_lee","p2_sasuke"],retiredKeys:["p1_naruto","p2_ichigo","p2_naruto"],swaps:[{seat:2,removed:"naruto",added:"sasuke"}]};
+ assert.equal(ownsStockTeamFinalSasukeEntry(swap,{}),false);
+ assert.equal(ownsStockTeamFinalRenji({round:5,winner:2,cause:"time-over",activeKeys:["p1_renji","p2_sasuke"],retiredKeys:[...swap.retiredKeys,"p1_lee"],swaps:[{seat:1,removed:"lee",added:"renji"}]},{}),false);
+});

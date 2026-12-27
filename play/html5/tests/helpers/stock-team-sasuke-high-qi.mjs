@@ -3,13 +3,13 @@ export async function playSasukeHighQi({p,initial,readFight,pulse}){
  let b=initial;const hp=b.p1.hp,qi=b.p2.qi;
  assert(b.p2.id==="sasuke"&&qi>=100&&qi<300&&hp>300);
  const upper=process.env.BVN_TEAM_HIGH_WI==="1";
- let cast=null,heldClock=null,heldXY=null,heldTick=null,heldTimeFrame=null,freezeSamples=0,flightCapture=false;const frames=new Set();
+ let cast=null,castQi=null,heldClock=null,heldXY=null,heldTick=null,heldTimeFrame=null,freezeSamples=0,flightCapture=false;const frames=new Set();
  // Real aerial movement before the neutral grant gets Lee into the original
  // W+I range, instead of inviting the much longer-range I beforehand.
  if(upper)for(let t=0;t<350&&b.phase==="active"&&b.p2.active!=="sasuke-bisha";t++){
   const dx=b.p2.x-b.p1.x;
-  if(Math.abs(dx)<=45&&b.p1.y===570&&b.p1.frame===1)break;
-  const go=Math.abs(dx)>35,dir=dx>0?"KeyD":"KeyA";
+  if(Math.abs(dx)<=72&&b.p1.y===570&&b.p1.frame===1)break;
+  const go=Math.abs(dx)>67,dir=dx>0?"KeyD":"KeyA";
   if(go)await p.keyboard.down(dir);
   if(go&&b.p1.y===570&&b.p1.frame<40){await p.keyboard.down("KeyK");await p.clock.runFor(20);await p.keyboard.up("KeyK");}
   else await p.clock.runFor(20);
@@ -17,7 +17,9 @@ export async function playSasukeHighQi({p,initial,readFight,pulse}){
   b=await readFight();
  }
  for(let i=0;i<350&&b.phase==="active";i++){
-  if(!cast&&b.p2.active==="sasuke-bisha"){cast=b.p2.frame<611?"I":"W+I";assert.equal(b.p2.qi,qi-100);}
+  if(!cast&&b.p2.active==="sasuke-bisha"){cast=b.p2.frame<611?"I":"W+I";
+   castQi=qi+b.rows.filter(r=>r.round===4&&r.contact.hitType!==9).reduce((n,r)=>n+r.contact.rawDamage*(r.contact.attacker==="p2"?.17:.08),0)-100;
+   assert(Math.abs(b.p2.qi-castQi)<1e-7);}
   if(cast&&!b.mapVisible){
    if(!heldClock){heldClock=b.clock.displayTime;heldXY=[b.p1.x,b.p1.y];heldTick=b.worldTick;heldTimeFrame=b.clock.renderTimeFrame;
     if(process.env.BVN_TEAM_HIGH_CAPTURE)await p.locator("#duel").screenshot({path:process.env.BVN_TEAM_HIGH_CAPTURE.replace(/\.png$/,"-cast.png")});}
@@ -29,7 +31,8 @@ export async function playSasukeHighQi({p,initial,readFight,pulse}){
   if(hits.length&&b.p1.active==="move"&&b.p2.active==="move"){
    const h=hits[0].contact;
    assert.equal(hits.length,1);assert.equal(h.rawDamage,cast==="I"?300:250);if(upper)assert.equal(cast,"W+I");
-   assert.equal(b.p1.hp,hp-h.rawDamage);assert.equal(b.p2.qi,qi-100);
+   const ordinaryBefore=b.rows.filter(r=>r.round===4&&r.contact.target==="p1"&&r.contact.hitType!==9).reduce((n,r)=>n+r.contact.rawDamage,0);
+   assert.equal(b.p1.hp,hp-ordinaryBefore-h.rawDamage);assert(Math.abs(b.p2.qi-castQi)<1e-7);
    assert([987,1000,1005,1015,1024,1033,1037].every(f=>frames.has(f)));
    const decisions=b.cpuSamples.filter(s=>["bisha","bishaUp"].includes(s.boundary));
    assert(decisions.some(s=>s.nextDecision?.super&&s.draws.some(d=>d.id===(cast==="I"?"bisha":"bishaUp")&&d.threshold===2&&d.passed)));
@@ -37,7 +40,7 @@ export async function playSasukeHighQi({p,initial,readFight,pulse}){
    assert(sounds.some(e=>e.type==="team-lee-bisha-voice"&&e.samples===12744));assert.deepEqual(sounds.filter(e=>e.type==="team-lee-bisha-floor").map(e=>e.source),[543,261]);
    assert(heldClock!==null&&freezeSamples>=12);
    if(process.env.BVN_TEAM_HIGH_CAPTURE)await p.locator("#duel").screenshot({path:process.env.BVN_TEAM_HIGH_CAPTURE});
-   return {cast,hit:h,heldClock,heldTick,freezeSamples,frames:[...frames],sounds,painted:b.painted,p1:b.p1,p2:b.p2};
+   return {cast,castQi,hit:h,heldClock,heldTick,freezeSamples,frames:[...frames],sounds,painted:b.painted,p1:b.p1,p2:b.p2};
   }
   if(!cast&&b.p1.active==="move"&&Math.abs(b.p1.x-b.p2.x)>32){
    const dx=b.p2.x-b.p1.x;
@@ -47,4 +50,111 @@ export async function playSasukeHighQi({p,initial,readFight,pulse}){
   if(i%50===0)console.error("Mode12 Sasuke high qi",i,b.phase,b.p2.frame,b.p2.qi,b.p1.hp,b.clock.displayTime,cast);
  }
  throw Error("original high Qi cast and complete Lee recovery "+JSON.stringify({phase:b.phase,p1:b.p1,p2:b.p2,cast,frames:[...frames]}));
+}
+
+// After the authentic super and Lee's get-up, continue the same real
+// fighters until the original time-over. No rematch, HP writes or RNG tape.
+export async function finishHighQiSeries({p,readFight,pulse,fightWait,wait,tap}){
+ let b=await readFight();const hits=new Map();
+ for(let i=0;i<1100&&b.phase==="active";i++){
+  const dx=b.p2.x-b.p1.x,go=dx>0?"KeyD":"KeyA",back=dx>0?"KeyA":"KeyD";
+  if(b.p1.hp>b.p2.hp){
+   if(Math.abs(dx)<180&&(dx>0?b.p1.x<165:b.p1.x>850)){
+    await p.keyboard.down(go);await p.keyboard.down("KeyK");await p.clock.runFor(45);await p.keyboard.up("KeyK");await p.clock.runFor(600);await p.keyboard.up(go);
+   }else if(Math.abs(dx)<195)await pulse(back,325);else await p.clock.runFor(450);
+  }else if(b.p1.active!=="move")await p.clock.runFor(32);
+  else if(Math.abs(dx)>33)await pulse(go,Math.min(110,Math.max(28,(Math.abs(dx)-22)*2.5)));
+  else if(b.p2.active==="candidate-hurt")await p.clock.runFor(35);else await pulse("KeyJ",75);
+  b=await readFight();for(const row of b.rows)if(row.round===4)hits.set(row.tick+":"+row.contact.attacker,row.contact);
+  if(i%100===0)console.error("Mode12 high-Qi fourth entire round",i,b.p1.hp,b.p2.hp,b.p2.qi,b.clock.displayTime,b.phase);
+ }
+ const outcome=b.events.filter(e=>e.type==="team-round-outcome").at(-1);
+ assert(b.phase==="settlement"&&outcome?.sourceOwned&&outcome.winner===1&&outcome.cause==="time-over"&&outcome.raw.gameTime===0,
+    JSON.stringify({phase:b.phase,p1:b.p1,p2:b.p2,clock:b.clock,round:b.round,contacts:[...hits.values()].length}));
+ assert([...hits.values()].some(h=>h.attacker==="p2"&&h.hitType===9));
+ assert([...hits.values()].filter(h=>h.attacker==="p1"&&h.sourceFrame===150&&h.rawDamage===20).length>=13);
+ const end=await fightWait(v=>v?.phase==="return-select"&&v.seriesExit,"original high-Qi fourth-round series exit");
+ const exit=end.events.find(e=>e.type==="team-series-exit");assert(exit?.owned&&exit.winnerTeam===1);
+ assert.deepEqual(exit.wins,[3,1]);assert.deepEqual(exit.finalActive,["p1_lee","p2_sasuke"]);
+ assert.deepEqual(exit.retiredKeys,["p1_naruto","p2_ichigo","p2_naruto"]);
+ const selector=await wait(w=>w.s?.mode===12&&w.s.stage==="fighter"&&w.s.inputReady,"clean new selector after genuine high-Qi series");
+ assert(end.events.some(e=>e.type==="team-selector-return"&&e.returned&&e.oldMediaReleased));
+ await tap(40,125);await wait(w=>w.s?.seats?.[0]?.teamPicks.length===1,"new select accepted");
+ return {outcome,exit,selectorGeneration:selector.s.generation,painted:end.painted,hits:[...hits.values()].map(h=>[h.attacker,h.sourceFrame,h.hpAfter])};
+}
+
+// Choose a different real fourth-round outcome. The source game must keep the
+// winning Sasuke and introduce only the last P1 Renji, not start a new match.
+export async function reachFinalRenji({p,readFight,pulse,fightWait}){
+ let b=await readFight();
+ assert(b.round===4&&b.p1.hp<b.p2.hp);
+ for(let i=0;i<350&&b.phase==="active";i++){
+  const dx=b.p2.x-b.p1.x,go=dx>0?"KeyD":"KeyA",back=dx>0?"KeyA":"KeyD";
+  if(b.p1.active!=="move")await p.clock.runFor(32);
+  else if(Math.abs(dx)<180&&(dx>0?b.p1.x<165:b.p1.x>850)){
+   await p.keyboard.down(go);await p.keyboard.down("KeyK");await p.clock.runFor(45);await p.keyboard.up("KeyK");await p.clock.runFor(600);await p.keyboard.up(go);
+  }else if(Math.abs(dx)<195)await pulse(back,325);else await p.clock.runFor(450);
+  b=await readFight();
+ }
+ const outcome=b.events.filter(e=>e.type==="team-round-outcome").at(-1);
+ assert(b.phase==="settlement"&&outcome?.sourceOwned&&outcome.winner===2&&outcome.cause==="time-over"&&outcome.raw.gameTime===0,
+   JSON.stringify({phase:b.phase,clock:b.clock,p1:b.p1,p2:b.p2}));
+ b=await fightWait(v=>v?.round===5&&v.phase==="active","source Sasuke victory and retained actor with final Renji");
+ const swap=b.swap;
+ assert(swap.actualSwap&&swap.retainedIdentity&&swap.swaps.length===1&&swap.swaps[0].removed==="lee"&&swap.swaps[0].added==="renji"&&swap.swaps[0].seat===1);
+ assert.deepEqual(swap.retiredKeys,["p1_naruto","p2_ichigo","p2_naruto","p1_lee"]);assert.deepEqual(swap.activeKeys,["p1_renji","p2_sasuke"]);
+ assert.equal(b.p1.hp,500);assert.equal(b.p1.qi,0);assert.equal(swap.swaps[0].inheritance,"new-fighter-own-qi");
+ assert.equal(b.p2.hp,Math.min(500,outcome.raw.frames[1].hp+25));assert.equal(b.p2.qi,outcome.raw.frames[1].qi);
+ assert.deepEqual(b.roster.wins,[2,2]);
+ const pose=b.events.filter(e=>e.type==="team-candidate-victory-frame");
+ assert(pose.some(e=>e.id==="sasuke"&&e.seat===2&&e.frame===972&&e.samples===87552));
+ assert(pose.some(e=>e.frame===991));
+ assert.deepEqual(b.events.filter(e=>e.type==="team-intro-idle").map(e=>[e.seat,e.id,e.sourceFrame]),[[1,"naruto",1179],[2,"ichigo",922],[1,"lee",1139],[2,"naruto",1179],[2,"sasuke",950],[1,"renji",1186]]);
+ const start={p1:b.p1,p2:b.p2,swap},hits=new Map();
+ for(let i=0;i<500&&b.phase==="active";i++){
+  const dx=b.p2.x-b.p1.x,p1Hit=[...hits.values()].some(h=>h.attacker==="p1"),p2Hit=[...hits.values()].some(h=>h.attacker==="p2");
+  if(p1Hit&&p2Hit&&b.cpu.bodyPushCount>0)break;
+  if(b.p1.active!=="move")await p.clock.runFor(33);
+  else if(Math.abs(dx)>55)await pulse(dx>0?"KeyD":"KeyA",Math.min(100,Math.max(33,(Math.abs(dx)-40)*3)));
+  else if(!p1Hit&&(!p2Hit||b.p2.active==="move"))await pulse("KeyJ",150);
+  else if(!b.cpu.bodyPushCount&&Math.abs(dx)>25)await pulse(dx>0?"KeyD":"KeyA",65);else await p.clock.runFor(40);
+  b=await readFight();for(const row of b.rows)if(row.round===5)hits.set(row.tick+":"+row.contact.attacker,row.contact);
+ }
+ assert(b.phase==="active"&&b.cpu.bodyPushCount>0);
+ assert([...hits.values()].some(h=>h.attacker==="p1"&&[135,136].includes(h.sourceFrame)&&h.rawDamage===20&&h.hitType===1));
+ assert([...hits.values()].some(h=>h.attacker==="p2"&&[167,168,169].includes(h.sourceFrame)&&h.rawDamage===20&&h.hitType===2));
+ const audio=await p.evaluate(()=>window.teamSelectionMedia.samples);
+ assert(audio.includes(87552)&&audio.includes(8064)&&audio.includes(11520));
+ return {outcome,start,pose:pose.map(e=>[e.frame,e.samples]),hits:[...hits.values()].map(h=>[h.attacker,h.sourceFrame,h.hpAfter]),p1:b.p1,p2:b.p2,body:b.cpu.bodyPushCount,painted:b.painted};
+}
+
+export async function finishFinalRenji({p,readFight,pulse,fightWait,wait,tap,winner}){
+ let b=await readFight();assert(b.round===5&&b.p1.id==="renji"&&b.p2.id==="sasuke");
+ let hits=new Map();
+ for(let i=0;i<850&&b.phase==="active";i++){
+  const dx=b.p2.x-b.p1.x,go=dx>0?"KeyD":"KeyA",back=dx>0?"KeyA":"KeyD";
+  const intendedLead=winner===1?b.p1.hp>b.p2.hp:b.p2.hp>b.p1.hp;
+  if(b.p1.active!=="move")await p.clock.runFor(32);
+  else if(intendedLead){
+   if(Math.abs(dx)<180&&(dx>0?b.p1.x<165:b.p1.x>850)){
+    await p.keyboard.down(go);await p.keyboard.down("KeyK");await p.clock.runFor(45);await p.keyboard.up("KeyK");await p.clock.runFor(600);await p.keyboard.up(go);
+   }else if(Math.abs(dx)<195)await pulse(back,325);else await p.clock.runFor(450);
+  }else if(Math.abs(dx)>(winner===1?45:50))await pulse(go,Math.min(100,Math.max(30,(Math.abs(dx)-36)*3)));
+  else if(winner===1&&b.p2.active!=="candidate-hurt")await pulse("KeyJ",85);else await p.clock.runFor(33);
+  b=await readFight();for(const row of b.rows)if(row.round===5)hits.set(row.tick+":"+row.contact.attacker,row.contact);
+ }
+ const outcome=b.events.filter(e=>e.type==="team-round-outcome").at(-1);
+ assert(b.phase==="settlement"&&outcome?.sourceOwned&&outcome.winner===winner&&outcome.cause==="time-over"&&outcome.raw.gameTime===0,
+   JSON.stringify({phase:b.phase,p1:b.p1,p2:b.p2,clock:b.clock,round:b.round}));
+ const end=await fightWait(v=>v?.phase==="return-select"&&v.seriesExit,"source fifth round complete");
+ const pose=end.events.filter(e=>e.type===(winner===1?"team-player-victory-frame":"team-candidate-victory-frame")&&e.round===5&&e.id===(winner===1?"renji":"sasuke"));
+ assert(pose.some(e=>e.frame===(winner===1?1208:972)&&e.samples===(winner===1?171648:87552)));
+ assert(pose.some(e=>e.frame===(winner===1?1227:991)));
+ const exit=end.events.find(e=>e.type==="team-series-exit");assert(exit?.owned&&exit.winnerTeam===winner);
+ assert.deepEqual(exit.wins,winner===1?[3,2]:[2,3]);assert.deepEqual(exit.finalActive,["p1_renji","p2_sasuke"]);
+ assert.deepEqual(exit.retiredKeys,["p1_naruto","p2_ichigo","p2_naruto","p1_lee"]);
+ const selector=await wait(w=>w.s?.mode===12&&w.s.stage==="fighter"&&w.s.inputReady,"original clean selector after final duel");
+ assert(end.events.some(e=>e.type==="team-selector-return"&&e.returned&&e.oldMediaReleased));
+ await tap(40,125);await wait(w=>w.s?.seats?.[0]?.teamPicks.length===1,"new team input");
+ return {outcome,pose:pose.map(e=>[e.frame,e.samples]),exit,painted:end.painted,selectorGeneration:selector.s.generation,hits:[...hits.values()].map(h=>[h.attacker,h.sourceFrame,h.hpAfter])};
 }
