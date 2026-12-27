@@ -60,3 +60,13 @@ test("copied final Sasuke entry or Lee defeat cannot re-enter Renji",async()=>{
  assert.equal(ownsStockTeamFinalSasukeEntry(swap,{}),false);
  assert.equal(ownsStockTeamFinalRenji({round:5,winner:2,cause:"time-over",activeKeys:["p1_renji","p2_sasuke"],retiredKeys:[...swap.retiredKeys,"p1_lee"],swaps:[{seat:1,removed:"lee",added:"renji"}]},{}),false);
 });
+
+test("a detached Renji attacker or copied Sasuke/Lee actor cannot acquire a Mode12 remote source",async()=>{
+ const {sampleStockTeamRenjiDownUAttacker}=await import("../core/stock-renji-down-u.mjs");
+ const {createStockTeamRenjiDownULane}=await import("../core/stock-team-renji-down-u-lane.mjs");
+ const {beginStockSasukeRenjiDownUHurt}=await import("../core/stock-sasuke-xz-j4-hurt.mjs");
+ const pack={},a={id:"renji",pack:{stageTwo:{renjiDownU:pack}}},b={id:"sasuke",cacheKey:"p2_sasuke"},resources={receipt:{},teams:[[a],[b]]};
+ assert.equal(createStockTeamRenjiDownULane(resources,a,b),null);
+ assert.equal(sampleStockTeamRenjiDownUAttacker(pack,{symbol:283,frame:5},{id:"sasuke",slot:"p2",teamActorKey:"p2_sasuke"}, {x:1,y:2,width:3,height:4},{animation:true,resources,ownerMember:a,targetMember:b}),null);
+ assert.equal(beginStockSasukeRenjiDownUHurt({}, {id:"sasuke",slot:"p2",alive:true,grounded:true,hp:500}, {kind:"hit",attacker:"p1",target:"p2",detachedSymbol:283,hpBefore:500,hpAfter:390,hitVO:{id:"zh2",power:110,hitType:6,hurtType:0,hurtTime:800},hurtVelocity:{x:4,y:-16}}),null);
+});

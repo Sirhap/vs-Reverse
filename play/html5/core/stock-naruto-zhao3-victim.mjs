@@ -1,4 +1,5 @@
 // FighterMcCtrler.doHurt, FighterMC.playHurtFly/renderHurtFly; #642 and signed #472 fly.
+import {isOriginalRenjiReactions} from "./original-stock-renji.mjs";
 import {isOriginalLeeEncounter} from "./original-stock-lee.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 import {stepStockJumpPhysics,createStockJump} from "./stock-jump.mjs";
@@ -6,25 +7,36 @@ import {createStockWalk} from "./stock-walk.mjs";
 import {createJumpPreviewState,resumeJumpAfterDash} from "./jump-preview-state.mjs";
 const F=Object.freeze({beaten:777,fly:790,land:795,bounce:805,down:814,getup:823,idle:832});
 const leeFrames=Object.freeze({beaten:987,fly:1000,land:1005,bounce:1015,down:1024,getup:1033,idle:1038});
+const renjiFrames=Object.freeze({beaten:1035,fly:1048,land:1053,bounce:1063,down:1072,getup:1081,idle:1089});
+export function stockTeamSasukeVictimProfile(encounter,a){
+  if(a?.slot!=="p1")return null;
+  if(a.id==="lee"&&(a.actorSymbol==null||a.actorSymbol===472)&&isOriginalLeeEncounter(encounter))return "lee";
+  if(a.id==="renji"&&(a.actorSymbol==null||a.actorSymbol===696)&&isOriginalRenjiReactions(encounter))return "renji";
+  return null;
+}
 // Only the two original Sasuke ordinary super HitVOs give this Lee
 // nonlethal trajectory. Their minimum damage exceeds the 240 breakfall limit.
-export function beginStockLeeSuperHeavyVictim(encounter,a,hit){
+export const beginStockLeeSuperHeavyVictim=(encounter,a,hit)=>beginStockCandidateSuperHeavyVictim(encounter,a,hit,"lee");
+export const beginStockRenjiSuperHeavyVictim=(encounter,a,hit)=>beginStockCandidateSuperHeavyVictim(encounter,a,hit,"renji");
+function beginStockCandidateSuperHeavyVictim(encounter,a,hit,role){
   const vo=hit?.hitVO,x=hit?.hurtVelocity?.x;
-  if(!isOriginalLeeEncounter(encounter)||a?.id!=="lee"||a.slot!=="p1"||a.actorSymbol!=null&&a.actorSymbol!==472||
+  if(stockTeamSasukeVictimProfile(encounter,a)!==role||
      !a.alive||hit?.attacker!=="p2"||hit.target!=="p1"||hit.kind!=="hit"||hit.detachedSymbol!==401||
      hit.hpBefore!==a.hp||hit.hpAfter!==a.hp-280||hit.hpAfter<=0||vo?.id!=="cbs"||vo.power!==280||
      vo.hurtType!==1||vo.hitType!==7||Math.abs(x)!==30||hit.hurtVelocity.y!==20||![a.x,a.y].every(Number.isFinite))return null;
-  return beginFly({...a,candidateJ:null,xzAirHurt:false,leeSuperHurtSource:null,sasukeSuperHurtHit:null},hit,true);
+  return beginFly({...a,candidateJ:null,xzAirHurt:false,leeSuperHurtSource:null,renjiSuperHurtSource:null,sasukeSuperHurtHit:null,...(role==="renji"?{renjiDownU:null}:{})},hit,role==="lee",role==="renji");
 }
-export function beginStockLeeBishaVictim(encounter,a,hit){
+export const beginStockLeeBishaVictim=(encounter,a,hit)=>beginStockCandidateBishaVictim(encounter,a,hit,"lee");
+export const beginStockRenjiBishaVictim=(encounter,a,hit)=>beginStockCandidateBishaVictim(encounter,a,hit,"renji");
+function beginStockCandidateBishaVictim(encounter,a,hit,role){
   const vo=hit?.hitVO,x=hit?.hurtVelocity?.x;
-  if(!isOriginalLeeEncounter(encounter)||a?.id!=="lee"||a.slot!=="p1"||a.actorSymbol!=null&&a.actorSymbol!==472||
+  if(stockTeamSasukeVictimProfile(encounter,a)!==role||
      !a.alive||!a.grounded||a.inAir||hit?.attacker!=="p2"||hit.target!=="p1"||hit.kind!=="hit"||
      ![a.hp,a.x,a.y,x].every(Number.isFinite)||hit.hpBefore!==a.hp||hit.hpAfter!==a.hp-vo?.power||hit.hpAfter<=0||
      vo?.hitType!==9||vo.hurtType!==1||
      !(vo.id==="bs"&&vo.power===300&&Math.abs(x)===15&&hit.hurtVelocity.y===0||
        ["sbs","sbs2"].includes(vo.id)&&vo.power===250&&Math.abs(x)===10&&hit.hurtVelocity.y===-16))return null;
-  return beginFly({...a,candidateJ:null},hit,true);
+  return beginFly({...a,candidateJ:null,...(role==="renji"?{renjiDownU:null}:{})},hit,role==="lee",role==="renji");
 }
 const owns=new WeakSet(),empty=Object.freeze([]);
 const action=(phase,props={})=>{const s=Object.freeze({phase,...props});owns.add(s);return s;};
@@ -36,13 +48,13 @@ export function appendStockHurtDamage(a,hit){
   return Number.isFinite(prior)&&Number.isFinite(power)&&Number.isFinite(rate)?prior+Math.trunc(power*rate):null;
 }
 export function beginNarutoZhao3Victim(a,c){return beginFly(a,c,false);}
-function beginFly(a,c,lee){
-  const frames=lee?leeFrames:F;
+function beginFly(a,c,lee,renji=false){
+  const frames=lee?leeFrames:renji?renjiFrames:F;
   const heavyY=c.hitVO?.hurtType===1&&c.hurtVelocity?.y>5?c.hurtVelocity.y:0;
   const broken=c.kind==="break",mid=c.id==="zh3"&&c.hitVO?.hurtType!==1||broken,v=broken?{x:c.vectorX,y:0}:c.hurtVelocity;
   return {...a,active:mid?"zhao3-hurt":"zhao3-fly",pose:"hurt",frame:frames.beaten,childFrame:null,
-    zhao3Victim:action(broken?"guard-break":mid?"hurt":"beaten",{age:0,yMin:a.y,flyLeft:heavyY?0:15,...(heavyY?{heavyY}:{}),...(lee?{lee:true}:{})}),
-    zhao3Events:mid||c.kind==="ko"?empty:[Object.freeze({type:"victim-voice",voiceType:1,soundId:lee?1:2})],
+    zhao3Victim:action(broken?"guard-break":mid?"hurt":"beaten",{age:0,yMin:a.y,flyLeft:heavyY?0:15,...(heavyY?{heavyY}:{}),...(lee?{lee:true}:renji?{renji:true}:{})}),
+    zhao3Events:mid||c.kind==="ko"?empty:[Object.freeze({type:"victim-voice",voiceType:1,soundId:lee||renji?1:2})],
     currentHurtDamage:appendStockHurtDamage(a,c),hurtDownFrame:0,breakfallWitness:null,
     hp:c.hpAfter,actionState:mid?21:22,actionLabel:"被打",facing:mid?a.facing:(v.x>0?-1:1),
     vecX:v.x,vecY:v.y,dampingX:mid?.1:0,dampingY:.5,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,
@@ -89,8 +101,8 @@ export function stepNarutoZhao3Victim(prior,{animation,worldRan=true,camera,stag
   const sc=camera?.targetRect?{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect}:camera;
   let a={...stepStockJumpPhysics(prior,{camera:sc,stage,speedPlus}),zhao3Events:empty};
   a.grounded=!a.inAir;
-  let {phase,age,yMin,flyLeft,heavyY,lee}=prior.zhao3Victim;
-  const frames=lee?leeFrames:F;
+  let {phase,age,yMin,flyLeft,heavyY,lee,renji}=prior.zhao3Victim;
+  const frames=lee?leeFrames:renji?renjiFrames:F;
   // renderHurtFlying runs after movement at 60 Hz, before animation/energy at 30 Hz.
   if(prior.alive===true&&a.hp>0&&a.allowLoseHP!==false&&["beaten","fly","fly-land","bounce","down","getup"].includes(phase)){
     let counter=prior.actionState===24?1:a.hurtDownFrame??0;
@@ -153,6 +165,6 @@ export function stepNarutoZhao3Victim(prior,{animation,worldRan=true,camera,stag
     if(a.alive===false){phase="dead";a.actionState=30;}
     else if(age>=(heavyY?30:15)){phase="getup";age=0;a.frame=frames.getup;a.actionLabel="击飞_起";}
   }else if(phase==="getup"&&++a.frame===frames.idle)return resume(a);
-  a.zhao3Victim=action(phase,{age,yMin,flyLeft,...(heavyY?{heavyY}:{}),...(lee?{lee:true}:{})});a.cachedBodyFrame=a.frame;
+  a.zhao3Victim=action(phase,{age,yMin,flyLeft,...(heavyY?{heavyY}:{}),...(lee?{lee:true}:renji?{renji:true}:{})});a.cachedBodyFrame=a.frame;
   return a;
 }

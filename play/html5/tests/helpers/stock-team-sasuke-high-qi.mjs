@@ -158,3 +158,42 @@ export async function finishFinalRenji({p,readFight,pulse,fightWait,wait,tap,win
  await tap(40,125);await wait(w=>w.s?.seats?.[0]?.teamPicks.length===1,"new team input");
  return {outcome,pose:pose.map(e=>[e.frame,e.samples]),exit,painted:end.painted,selectorGeneration:selector.s.generation,hits:[...hits.values()].map(h=>[h.attacker,h.sourceFrame,h.hpAfter])};
 }
+
+export async function playFinalRenjiDownU({p,readFight,pulse}){
+ let b=await readFight();const round=b.round;assert([1,5].includes(round)&&b.p1.id==="renji"&&b.p2.id==="sasuke");
+ assert(await p.locator('#local-duel-controls [data-key="KeyU"]').isVisible());
+ for(let i=0;i<200;i++){
+  const dx=b.p2.x-b.p1.x,go=dx>0?"KeyD":"KeyA",back=dx>0?"KeyA":"KeyD";
+  if(Math.abs(dx)>170&&b.p1.active==="move"&&b.p1.frame===1)break;
+  if(b.p1.active!=="move"||b.p1.y!==570)await p.clock.runFor(33);
+  else if(Math.abs(dx)<180&&(dx>0?b.p1.x<165:b.p1.x>850)){
+   await p.keyboard.down(go);await p.keyboard.down("KeyK");await p.clock.runFor(45);await p.keyboard.up("KeyK");await p.clock.runFor(600);await p.keyboard.up(go);
+  }else if(Math.abs(dx)<170)await pulse(back,190);else await p.clock.runFor(33);
+  b=await readFight();
+ }
+ const before=b;assert(Math.abs(b.p1.x-b.p2.x)>140&&b.p1.active==="move"&&b.p1.frame===1);
+ await p.keyboard.down("KeyS");await p.keyboard.down("KeyU");await p.clock.runFor(45);await p.keyboard.up("KeyU");await p.keyboard.up("KeyS");
+ const frames=new Set(),victimFrames=new Set(),children=new Set();let origin=null,minY=570;
+ for(let wall=0;wall<280&&b.phase==="active";wall++){
+  b=await readFight();frames.add(b.p1.frame);victimFrames.add(b.p2.frame);minY=Math.min(minY,b.p2.y);
+  for(const shot of b.renjiDownU?.shots??[]){children.add(shot.frame);origin??=[shot.x,shot.y,shot.symbol];assert.deepEqual([shot.x,shot.y,shot.symbol],origin);}
+  const hits=b.rows.filter(r=>r.round===round&&r.contact.detachedSymbol===283);
+  if(hits.length&&b.p1.active==="move"&&b.p2.active==="move"&&!b.renjiDownU?.shots?.length){
+   assert.equal(hits.length,1);const h=hits[0].contact;
+   assert(h.hitType===6&&h.rawDamage===110&&h.sourceDistance>120&&h.hurtVelocity.y===-16);
+   assert.equal(h.hpAfter,h.hpBefore-110);assert.equal(b.p2.hp,h.hpAfter);
+   assert(Math.abs(b.p1.qi-(before.p1.qi+10+14.3))<1e-7);assert(Math.abs(b.p2.qi-(before.p2.qi+8.8))<1e-7);
+   const traced=await p.evaluate(tick=>window.bvnStockTeamBattleEvidence.rows.filter(r=>r.tick>tick&&r.p1?.id==="renji").map(r=>[r.p1.frame,r.p2.frame]),before.worldTick);
+   for(const [f,g] of traced){frames.add(f);victimFrames.add(g);}
+   assert([332,336,343,363].every(f=>frames.has(f)),JSON.stringify([...frames]));assert(origin[1]===570&&origin[2]===283&&children.has(5)&&children.has(35),JSON.stringify({origin,children:[...children]}));
+   assert(victimFrames.has(798)&&victimFrames.has(805)&&minY<540&&b.p2.y===570);
+   assert.deepEqual(b.events.filter(e=>e.type==="team-renji-down-u-source").map(e=>e.frame),[333,336]);
+   assert(b.events.some(e=>e.type==="team-renji-down-u-impact"&&e.source===507&&e.samples===9024));
+   assert(b.events.some(e=>e.type==="team-renji-down-u-remove"&&e.lastFrame===35));
+   if(process.env.BVN_TEAM_RENJI_REMOTE_CAPTURE)await p.locator("#duel").screenshot({path:process.env.BVN_TEAM_RENJI_REMOTE_CAPTURE});
+   return {origin,hit:h,before:{p1:before.p1,p2:before.p2},after:{p1:b.p1,p2:b.p2},frames:[...frames],victimFrames:[...victimFrames],children:[...children],minY,painted:b.painted};
+  }
+  await p.clock.runFor(16);
+ }
+ throw Error("source remote expected "+JSON.stringify({phase:b.phase,p1:b.p1,p2:b.p2,origin,children:[...children],frames:[...frames]}));
+}

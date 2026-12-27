@@ -1,5 +1,6 @@
 // Original Renji #696 招2 creates independent attacker #283 at F336.
 // The actor never owns zh2atm; it is exclusively on the detached clip.
+import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
 import {isOriginalRenjiDownU} from "./original-stock-renji.mjs";
 import {hasRenjiDownUGrant} from "./stock-renji-first-j.mjs";
 import {resolveStagePosition} from "./xianshi-stage.mjs";
@@ -39,7 +40,19 @@ export function stepRenjiDownUAttackers(pack,prior,actor,target,{animation,stage
 }
 const rect=r=>({left:r.x,top:r.y,right:r.x+r.width,bottom:r.y+r.height});
 export function sampleRenjiDownUAttacker(pack,s,target,body,{animation}={}){
- if(!animation||!isOriginalRenjiDownU(pack)||!shots.has(s)||target?.id!=="ichigo"||!target.alive||target.canBeHit===false||target.isAllowBeHit===false||(target.hitGap??0)!==0||!body)return null;
+ if(target?.id!=="ichigo")return null;
+ return sample(pack,s,target,body,animation);
+}
+// Only actual receipted source roles from the ordered Mode12 team receipt;
+// no expansion of the old Mode40 target check.
+export function sampleStockTeamRenjiDownUAttacker(pack,s,target,body,{animation,resources,ownerMember,targetMember}={}){
+ if(!ownsStockTeamReadyReceipt(resources,resources?.receipt)||!resources.teams[0].includes(ownerMember)||!resources.teams[1].includes(targetMember)||
+    ownerMember.id!=="renji"||ownerMember.pack.stageTwo?.renjiDownU!==pack||targetMember.id!=="sasuke"||
+    target?.id!=="sasuke"||target.slot!=="p2"||target.teamActorKey!==targetMember.cacheKey)return null;
+ return sample(pack,s,target,body,animation);
+}
+function sample(pack,s,target,body,animation){
+ if(!animation||!isOriginalRenjiDownU(pack)||!shots.has(s)||!target.alive||target.canBeHit===false||target.isAllowBeHit===false||(target.hitGap??0)!==0||!body)return null;
  const mark=pack.detachedAttackArea(s.frame,s.x,s.y,s.facing),overlap=mark&&stockSecondJIntersection(rect(mark),rect(body));
  return overlap?F({hitVO,rect:overlap,sourceFrame:s.frame,detachedSymbol:283}):null;
 }

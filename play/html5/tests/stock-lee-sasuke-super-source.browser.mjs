@@ -4,18 +4,21 @@ const {chromium}=createRequire(import.meta.url)("playwright"),root=new URL(proce
 const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
  const p=await browser.newPage({serviceWorkers:"block"});await p.goto(new URL("core/stock-sasuke-super-branch.mjs",root).href);
- const rows=await p.evaluate(async()=>{
+ const victimId=process.env.BVN_TEAM_SOURCE_VICTIM==="renji"?"renji":"lee";
+ const rows=await p.evaluate(async victimId=>{
   const M=await import(location.href),{loadOriginalSasukeSuperEntry:E}=await import("./original-stock-sasuke-super-entry.mjs"),
     {loadOriginalSasukeSuperSuccess:S}=await import("./original-stock-sasuke-super-success.mjs"),{loadOriginalSasukeSuperHuo:H}=await import("./original-stock-sasuke-super-huo.mjs");
-  const {loadOriginalLeeEncounter,loadOriginalLeeMotion}=await import("./original-stock-lee.mjs");
-  const {beginStockLeeSuperChainHurt:ordinary,stepSasukeXzJ4Hurt:stepOrdinary}=await import("./stock-sasuke-xz-j4-hurt.mjs"),
-    {beginStockLeeSuperHeavyVictim:heavy,stepNarutoZhao3Victim:stepHeavy,releaseNarutoZhao3HurtResume:release}=await import("./stock-naruto-zhao3-victim.mjs");
+  const {loadOriginalLeeEncounter,loadOriginalLeeMotion}=await import("./original-stock-lee.mjs"),{loadOriginalRenjiReactions,loadOriginalRenjiMotion}=await import("./original-stock-renji.mjs");
+  const lee=victimId==="lee",getEncounter=lee?loadOriginalLeeEncounter:loadOriginalRenjiReactions,getMotion=lee?loadOriginalLeeMotion:loadOriginalRenjiMotion;
+  const {beginStockLeeSuperChainHurt,beginStockRenjiSuperChainHurt,stepSasukeXzJ4Hurt:stepOrdinary}=await import("./stock-sasuke-xz-j4-hurt.mjs"),
+    {beginStockLeeSuperHeavyVictim,beginStockRenjiSuperHeavyVictim,stepNarutoZhao3Victim:stepHeavy,releaseNarutoZhao3HurtResume:release}=await import("./stock-naruto-zhao3-victim.mjs");
+  const ordinary=lee?beginStockLeeSuperChainHurt:beginStockRenjiSuperChainHurt,heavy=lee?beginStockLeeSuperHeavyVictim:beginStockRenjiSuperHeavyVictim;
   const {createLocalStockActor}=await import("./local-duel-actors.mjs"),{createBattleCamera,stepBattleCamera}=await import("./game-camera.mjs"),{XIANSHI_STAGE:stage,resolveStagePosition}=await import("./xianshi-stage.mjs");
-  const [superEntry,superSuccess,superHuo,reactions,motion]=await Promise.all([E(),S(),H(),loadOriginalLeeEncounter(),loadOriginalLeeMotion()]);
+  const [superEntry,superSuccess,superHuo,reactions,motion]=await Promise.all([E(),S(),H(),getEncounter(),getMotion()]);
   if(!superEntry||!superSuccess||!superHuo||!reactions||!motion)throw Error("missing source");
   const e={superEntry,superSuccess,superHuo},rows=[],ctx=new OffscreenCanvas(800,600).getContext("2d");
   for(const dir of [-1,1])for(const gap of [45,60,75]){
-   let actor={...createLocalStockActor("sasuke",{slot:"p2",x:430,y:570,facing:dir}),qi:300},v={...createLocalStockActor("lee",{slot:"p1",x:430+gap*dir,y:570,facing:-dir}),hp:1000};
+   let actor={...createLocalStockActor("sasuke",{slot:"p2",x:430,y:570,facing:dir}),qi:300},v={...createLocalStockActor(victimId,{slot:"p1",x:430+gap*dir,y:570,facing:-dir}),hp:1000};
    let s=M.enterSasukeSuper(e,actor,{super:true,down:true}),shot=null,receipt=null,freeze=0,world=0,down=new Set(),frames=new Set(),contacts=[],floor=[],castFrames=[];
    let camera=createBattleCamera({stageWidth:stage.stageWidth,stageHeight:stage.stageHeight,mapBottom:stage.bottom,playerBottom:stage.playerBottom});
    const body=()=>v.cachedBodyFrame===v.frame?(v.active==="hurt"||v.active==="zhao3-fly"?reactions:motion).bodyArea(v.frame,v.x,v.y,v.facing):null;
@@ -57,12 +60,12 @@ try{
   }
   for(const p of [superEntry,superSuccess,superHuo,reactions,motion])p.dispose();
   return rows;
- });
+ },victimId);
  console.log(JSON.stringify(rows));
  // Source branch and at least one actual heavy child contact in each direction.
  for(const dir of [-1,1]){
   const hits=rows.filter(r=>r.dir===dir&&r.branch&&r.contacts.some(h=>h[0]==="cbs"));
   assert(hits.length>0);
-  for(const r of hits){assert.equal(r.down,30);assert.deepEqual(r.floor,[19]);assert(!r.frames.includes(1015));assert(r.frames.includes(1024)&&r.frames.includes(1037));assert.equal(r.final,1);}
+  for(const r of hits){assert.equal(r.down,30);assert.deepEqual(r.floor,[19]);assert(!r.frames.includes(victimId==="lee"?1015:1063));assert(r.frames.includes(victimId==="lee"?1024:1072)&&r.frames.includes(victimId==="lee"?1037:1088));assert.equal(r.final,1);}
  }
 }finally{await browser.close();}

@@ -31,7 +31,7 @@ export function supportsStockTeamFirstFight(resources){
  if(a.id==="naruto")return isStockTeamExtraBasePair(a.id,b.id);
  if(a.id==="ichigo")return ["naruto","ichigo"].includes(b.id)||ownsStockTeamRukia(b)||supportsStockTeamCandidateCpu(kind(b));
  return isTrainingCandidateEntry(kind(a))&&(supportsTeamPlayerCandidateEntry(kind(a))&&b.id==="naruto"||a.id==="lee"&&["ichigo","chad"].includes(b.id)||
-   ["chad","lee"].includes(a.id)&&b.id==="sasuke"&&supportsStockTeamCandidateCpu(kind(b)));
+   ["chad","lee","renji"].includes(a.id)&&b.id==="sasuke"&&supportsStockTeamCandidateCpu(kind(b)));
 }
 export const ownsStockTeamCombatOutcome=(receipt,battle)=>outcomeOwners.get(receipt)===battle;
 export const ownsStockTeamSeriesExit=(receipt,resources)=>exitOwners.get(receipt)===resources&&ownsStockTeamReadyReceipt(resources,resources.receipt);
@@ -153,7 +153,7 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    // summon/buff may still animate during settlement; do not silently carry or
    // drop it into unverified candidate combat.
    // A live detached arrow has separate ownership; its cross-round source lifetime is not yet signed.
-   if(old.p2.id==="uryuu"&&old.p2.uryuuArrows?.length)return snapshot=seal(old,"projectile-settlement-boundary",null,f(baseSwap));
+   if(old.p2.id==="uryuu"&&old.p2.uryuuArrows?.length||old.p1.renjiDownUShots?.length)return snapshot=seal(old,"projectile-settlement-boundary",null,f(baseSwap));
    if(canUseKon()){
      const assist=konRuntime.witness();
      if(assist.visible||assist.buff&&!assist.buff.finished)return snapshot=seal(old,"assist-settlement-boundary",null,f(baseSwap));

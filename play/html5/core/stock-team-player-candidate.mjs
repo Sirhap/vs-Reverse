@@ -12,6 +12,7 @@ import {readArcadeCandidateNeutralGrant,readArcadeBleachFirstNeutralGrant,readSt
 import {resolveStockTeamPlayerCandidateBodyPush,resolveStockTeamDualCandidateBodyPush,intersectStockBodies} from "./stock-body-push.mjs";
 import {readOriginalNarutoNeutralRange} from "./stock-cpu-opening-trial.mjs";
 import {beginStockTeamLeeVictoryKo,beginStockTeamPlayerCandidateGroundKo,supportsTeamPlayerOrdinaryDefeat} from "./stock-normal-j-ko.mjs";
+import {createStockTeamRenjiDownULane} from "./stock-team-renji-down-u-lane.mjs";
 import {createStockTeamSasukeBishaLane} from "./stock-team-sasuke-bisha-lane.mjs";
 import {traceStockLevel6Neutral} from "./stock-level6-neutral.mjs";
 const fatalContacts=new WeakMap();
@@ -43,7 +44,8 @@ export function createStockTeamPlayerCandidate({resources,member,opponent,p1Iden
  const playerBody=a=>a.zhao3Victim?.lee&&a.cachedBodyFrame===a.frame?entry.reactions.bodyArea(a.frame,a.x,a.y,a.facing):hooks.body(a);
  const bisha=id==="lee"&&opponentId==="sasuke"?createStockTeamSasukeBishaLane(opponentEntry,entry,playerBody):null;
  const highQi=a=>Boolean(bisha&&a?.id==="sasuke"&&a.qi>=100&&a.qi<300);
- const opponentBody=a=>a.active==="sasuke-bisha"?bisha?.body(a):dual?opponentHooks.body(a):baseBody(a);
+ const renjiU=id==="renji"&&opponentId==="sasuke"?createStockTeamRenjiDownULane(resources,member,opponent):null;
+ const opponentBody=a=>renjiU?.ownsHurt(a)?renjiU.body(a):a.active==="sasuke-bisha"?bisha?.body(a):dual?opponentHooks.body(a):baseBody(a);
  const props=(a,body,id,symbol,heavy)=>({...a,body,fighterId:id,actorSymbol:symbol,heavy,speedPlus:.5,isTouchSide:a.isTouchSide===true,isCross:false,destroyed:false});
  let bodyPushCount=0,lastBodyPush=null;
  function pushBodies(a,b){
@@ -90,6 +92,15 @@ export function createStockTeamPlayerCandidate({resources,member,opponent,p1Iden
     const hitVO=readChadFirstJHitVO(opponentEntry.firstJ,b.candidateJ);
     const rect=hitVO&&intersectStockBodies(opponentEntry.firstJ.attackArea(b.frame,b.x,b.y,b.facing),hooks.body(a));
     if(rect)opponentHit={hitVO,rect};
+  }
+  const detached=renjiU?.sample(a,b,w,opponentBody);
+  if(detached){
+   // Two independently sampled collisions need their actual order, not a
+   // fabricated simultaneous hit. This first admission is isolated remote.
+   if(fromPlayer||fromBase||opponentHit)return {p1:a,p2:b,teamPlayerLethalBoundary:true};
+   const victim=renjiU.receive(b,detached);
+   if(!victim)return {p1:a,p2:b,teamPlayerLethalBoundary:true};
+   return {p1:{...a,qi:Math.min(300,a.qi+detached.rawDamage*.13)},p2:{...victim,qi:Math.min(300,b.qi+Math.min(20,detached.rawDamage*.08))},contacts:f([detached]),freeze:24};
   }
   if(opponentHit&&a.hp<=opponentHit.hitVO.power)return {p1:a,p2:b,teamPlayerLethalBoundary:true};
   function makeHit(attacker,victim,hitVO,rect,lethal=false){
@@ -154,6 +165,11 @@ export function createStockTeamPlayerCandidate({resources,member,opponent,p1Iden
  let lethalBoundary=false;
  return f({cpu,highQi,cutIn:bisha?.cutIn,stepActor(a,b,input,w){
    if(a.slot==="p1"?!pair(a,b):!pair(b,a))throw TypeError("Active Mode12 player/CPU identity mismatch");
+   if(renjiU&&a.slot==="p1"){
+     const acted=renjiU.step(a,input,w)??hooks.stepActor(a,b,input,w);
+     return renjiU.after(a,acted,b,w);
+   }
+   if(renjiU&&a.slot==="p2"&&renjiU.ownsHurt(a))return renjiU.stepHurt(a,w);
    if(bisha&&a.slot==="p1"&&a.zhao3Victim?.lee)return bisha.stepActor(a,b,input,w);
    if(bisha&&a.slot==="p1"&&a.zhao3HurtResume)a=bisha.stepActor(a,b,input,w);
    if(bisha&&a.slot==="p2"&&(a.sasukeBisha||input.super&&highQi(a))){

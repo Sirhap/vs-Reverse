@@ -1,0 +1,40 @@
+// Exact Mode12 P1 Renji attack and P2 Sasuke receiver. The detached source
+// keeps the captured target X and independently expires at F36.
+import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
+import {isOriginalRenjiDownU} from "./original-stock-renji.mjs";
+import {isOriginalSasukeEncounter} from "./original-stock-sasuke-encounter.mjs";
+import {enterRenjiDownU,stepRenjiDownU,stepRenjiDownUAttackers,sampleStockTeamRenjiDownUAttacker} from "./stock-renji-down-u.mjs";
+import {beginStockSasukeRenjiDownUHurt,ownsStockSasukeRenjiHurt,stepSasukeXzJ4Hurt} from "./stock-sasuke-xz-j4-hurt.mjs";
+import {neutralActor} from "./local-duel-actors.mjs";
+const f=Object.freeze;
+export function createStockTeamRenjiDownULane(resources,ownerMember,targetMember){
+ if(!ownsStockTeamReadyReceipt(resources,resources?.receipt)||!resources.teams[0].includes(ownerMember)||!resources.teams[1].includes(targetMember)||
+    ownerMember.id!=="renji"||targetMember.id!=="sasuke")return null;
+ const entry=ownerMember.pack.stageTwo,opponent=targetMember.pack.candidate,pack=entry?.renjiDownU;
+ if(!isOriginalRenjiDownU(pack)||!isOriginalSasukeEncounter(opponent?.actor))return null;
+ function step(a,input,w){
+  const prior=a.active==="renji-down-u"?a.renjiDownU:null;
+  const s=prior??(a.active==="move"&&enterRenjiDownU(pack,a,input,{alive:a.alive,grounded:a.grounded,enabled:w.actionEnabled!==false}));
+  if(!s)return null;
+  const n=stepRenjiDownU(pack,s,{animation:w.animation,constrainedX:a.x}),actor={...a,...n,qi:Math.min(300,(a.qi??0)+n.qiDelta),candidateJ:null,
+    renjiDownU:n,cachedBodyFrame:w.animation?n.frame:a.cachedBodyFrame};
+  return n.pose==="idle"?{...neutralActor(actor,w.animation),renjiDownU:null}: {...actor,active:"renji-down-u"};
+ }
+ function after(a,n,b,w){
+  return {...n,renjiDownUShots:stepRenjiDownUAttackers(pack,a,n,b,{animation:w.animation,stage:w.stage,camera:{zoom:w.camera.zoom,autoZoomMin:1,screenRect:w.camera.targetRect}})};
+ }
+ const body=b=>b.cachedBodyFrame===b.frame?(b.active==="hurt"?opponent.actor:opponent.movement).bodyArea(b.frame,b.x,b.y,b.facing):null;
+ function sample(a,b,w,bodyOf){
+  for(const shot of a.renjiDownUShots??[]){
+   const hit=sampleStockTeamRenjiDownUAttacker(pack,shot,b,bodyOf(b),{animation:w.animation,resources,ownerMember,targetMember});
+   if(!hit)continue;
+   const vo=hit.hitVO,r=f(hit.rect);
+   return f({id:vo.id,kind:b.hp<=vo.power?"ko":"hit",attacker:"p1",target:"p2",sourceFrame:hit.sourceFrame,detachedSymbol:283,
+     sourceDistance:Math.abs(a.x-b.x),targetFrame:b.frame,targetActionLabel:b.actionLabel,hitVO:vo,hitType:vo.hitType,hpBefore:b.hp,hpAfter:Math.max(0,b.hp-vo.power),rawDamage:vo.power,
+     hitRect:r,hitCenter:f({x:r.x+r.width/2,y:r.y+r.height/2}),hurtVelocity:f({x:vo.hitx*shot.facing,y:b.inAir?-13:-16})});
+  }
+  return null;
+ }
+ return f({step,after,sample,body,receive:(a,hit)=>beginStockSasukeRenjiDownUHurt(opponent.actor,a,hit),
+   ownsHurt:ownsStockSasukeRenjiHurt,stepHurt:stepSasukeXzJ4Hurt});
+}
