@@ -5,6 +5,8 @@ import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.m
 import {isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
 import {isRoundCandidate,isMatchingForestEnrollment} from "./stock-arcade-round-candidate.mjs";
 import {claimBleachNarutoFatal} from "./stock-arcade-bleach-naruto-strike.mjs";
+import {isFourTailHand} from "./stock-arcade-naruto-four-tail-j4.mjs";
+import {isArcadeNarutoPlayer} from "./stock-arcade-naruto-player.mjs";
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
 const f=Object.freeze,owned=new WeakSet(),profiles=f({
  uryuu:f({symbol:387,beaten:985,fly:998,land:1003,bounce:1013,down:1022,children:1}),
@@ -13,18 +15,25 @@ const f=Object.freeze,owned=new WeakSet(),profiles=f({
 });
 function own(fields,actor){const v=f({...fields,actor:f(actor),phase:actor.phase,frame:actor.frame,actionState:actor.actionState});owned.add(v);return v;}
 export const ownsArcadeNarutoJ4Fatal=(d,mission=d?.mission,entry=d?.candidateEntry)=>owned.has(d)&&d.mode===20&&d.mission===mission&&d.candidateEntry===entry&&isRoundCandidate(entry,d.loserFighterId);
-export function beginArcadeNarutoJ4Fatal({mission,entry,resources,receipts,hit,victim,attacker,autoEndRoundAble,endLocked,isTimerOver}={}){
+export function beginArcadeNarutoJ4Fatal({mission,entry,resources,receipts,hit,victim,attacker,clones,autoEndRoundAble,endLocked,isTimerOver}={}){
  const p=profiles[victim?.id],stage=resources?.map?.stage,v=hit?.hitVO;
+ const hand=attacker?.actorSymbol===1858&&v?.id==="k3",clone=hand&&clones?.length===1?clones[0]:undefined,power=hand?80:50;
+ const baseHit=!hand&&[202,203].includes(hit?.frame)&&v?.id==="k4"&&v.power===50&&v.hitType===3&&v.hitx===5&&v.hurtTime===500&&attacker?.actorSymbol===737;
+ // Original hand detached at F208. Neither a parent HIT rectangle nor a
+ // fabricated clone can stand for its original three-frame k3 marker.
+ const handSample=hand&&isFourTailHand(resources?.p1?.narutoFourJ4,clone)&&attacker.active==="naruto-sw-j"&&attacker.formCut===4&&attacker.frame>=208&&
+   hit?.cloneSymbol===1460&&hit.detached===true&&[1,2,3].includes(hit.frame)&&hit.frame===clone.frame&&
+   v.power===80&&v.hitType===6&&v.hitx===-7&&v.hurtTime===600&&hit.pushX===v.hitx*clone.facing;
  if(!p||!isStockArcadeBleachFirstStage(mission)||!isMatchingForestEnrollment(mission,entry,resources,receipts)||!ownsStockBattleLoadingReceipts(resources,receipts)||
-    autoEndRoundAble!==true||endLocked!==false||isTimerOver!==false||victim?.alive!==true||victim.hp!==hit?.hpBefore||!(victim.hp>0&&victim.hp<=50)||
-    hit.hpAfter!==0||![202,203].includes(hit.frame)||v?.id!=="k4"||v.power!==50||v.hitType!==3||v.hitx!==5||v.hity!==-7||v.hurtTime!==500||v.hurtType!==0||v.isBreakDef||
-    attacker?.id!=="naruto"||attacker.actorSymbol!==737||attacker.slot!=="p1"||victim.slot!=="p2"||victim.actorSymbol!==p.symbol||
+    autoEndRoundAble!==true||endLocked!==false||isTimerOver!==false||victim?.alive!==true||victim.hp!==hit?.hpBefore||!(victim.hp>0&&victim.hp<=power)||
+    hit.hpAfter!==0||!(baseHit||handSample)||v.hity!==-7||v.hurtType!==0||v.isBreakDef||
+    attacker?.id!=="naruto"||attacker.slot!=="p1"||victim.slot!=="p2"||victim.actorSymbol!==p.symbol||hand&&!isArcadeNarutoPlayer(attacker,mission)||
     ![attacker,victim].every(a=>a.inAir===false&&a.grounded&&a.isTouchBottom&&!a.isTouchSide&&a.y===stage.playerBottom&&a.x>stage.left&&a.x<stage.right)||
-    !claimBleachNarutoFatal(hit,{mission,entry,resources,receipts,attacker,victim}))return null;
- const a={...victim,hp:0,alive:false,isAlive:false,pose:"ko-hurt",active:"hurt",actionState:21,actionLabel:"被打",phase:"beaten",frame:p.beaten,age:0,hold:18,child:0,
+    !claimBleachNarutoFatal(hit,{mission,entry,resources,receipts,attacker,victim,...(hand?{clone}:{})}))return null;
+ const a={...victim,hp:0,alive:false,isAlive:false,pose:"ko-hurt",active:"hurt",actionState:21,actionLabel:"被打",phase:"beaten",frame:p.beaten,age:0,hold:Math.max(4,Math.round(v.hurtTime*.03)+3),child:0,
    cachedBodyFrame:null,hitGap:4,canBeHit:false,isAllowBeHit:false,isApplyG:true,gravity:4,vecX:hit.pushX,vecY:-13,dampingX:.1,dampingY:.5,
-   vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,frameCallbacks:0,candidateJ:null,uryuuArrows:[],qi:Math.min(300,victim.qi+4)};
- return own({mode:20,mission,candidateEntry:entry,stage,forestStage:stage,result:f({cause:"ko",winner:1,loser:2,draw:false,isTimerOver:false}),loserAlive:false,loserHp:0,loserFighterId:victim.id,winnerFighterId:"naruto",hit},a);
+   vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,frameCallbacks:0,candidateJ:null,uryuuArrows:[],qi:Math.min(300,victim.qi+power*.08)};
+ return own({mode:20,mission,candidateEntry:entry,stage,forestStage:stage,result:f({cause:"ko",winner:1,loser:2,draw:false,isTimerOver:false}),loserAlive:false,loserHp:0,loserFighterId:victim.id,winnerFighterId:"naruto",hit,...(hand?{hand:1460}:{})},a);
 }
 export function advanceArcadeNarutoJ4Fatal(death,context={}){
  if(!ownsArcadeNarutoJ4Fatal(death))throw Error("Expected authentic Naruto fourth-strike death");

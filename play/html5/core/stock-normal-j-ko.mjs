@@ -260,17 +260,17 @@ export function beginArcadeCandidateGroundKo({mission,entry,resources,receipts,h
     {x:hit.pushX,y:0},candidateFighters[victim.id]??fighters.ichigo,{mission,candidateEntry:entry,...(forest?{forestStage:resources.map.stage}:{})});
 }
 export function beginArcadeBleachGroundKo({mission,entry,resources,receipts,hit,victim,attacker,downShot,autoEndRoundAble,endLocked,isTimerOver}={}){
-  if(!isStockArcadeBleachFirstStage(mission)||!isMatchingForestEnrollment(mission,entry,resources,receipts)||autoEndRoundAble!==true||endLocked!==false||isTimerOver!==false||!hit||hit.hpAfter!==0||victim?.hp!==hit.hpBefore||victim.alive!==true||!(victim.hp>0)||hit.hitVO?.hurtType!==0||hit.hitVO.hity!==0||![1,2,4].includes(hit.hitVO.hitType)||hit.hitVO.power<victim.hp)return null;
+  if(!isStockArcadeBleachFirstStage(mission)||!isMatchingForestEnrollment(mission,entry,resources,receipts)||autoEndRoundAble!==true||endLocked!==false||isTimerOver!==false||!hit||hit.hpAfter!==0||victim?.hp!==hit.hpBefore||victim.alive!==true||!(victim.hp>0)||hit.hitVO?.hurtType!==0||hit.hitVO.hity!==0||![1,2,3,4].includes(hit.hitVO.hitType)||hit.hitVO.power<victim.hp)return null;
   const stage=resources.map.stage,roles=[attacker,victim];
   // The transformed player is still the same Naruto. A first-form source or
   // rebadged one-tail character must never authorize this F135–137 contact.
   const form=attacker?.actorSymbol===1302&&attacker.slot==="p1"&&isArcadeNarutoPlayer(attacker,mission)&&
     [135,136,137].includes(hit.frame)&&hit.frame===attacker.frame&&hit.hitVO===readArcadeNarutoPlayerJ(attacker,mission)?.hitVO&&hit.detached!==true;
-  const fourth=attacker?.actorSymbol===1858&&attacker.slot==="p1"&&isArcadeNarutoPlayer(attacker,mission)&&attacker.formCut>=1&&attacker.formCut<=2&&
-    (attacker.formCut===1?[132,133,134,135]:[155,156]).includes(hit.frame)&&hit.frame===attacker.frame&&hit.hitVO===readArcadeNarutoPlayerJ(attacker,mission)?.hitVO&&hit.detached!==true;
+  const fourth=attacker?.actorSymbol===1858&&attacker.slot==="p1"&&isArcadeNarutoPlayer(attacker,mission)&&attacker.formCut>=1&&attacker.formCut<=3&&
+    (attacker.formCut===1?[132,133,134,135]:attacker.formCut===2?[155,156]:[174,175,176]).includes(hit.frame)&&hit.frame===attacker.frame&&hit.hitVO===readArcadeNarutoPlayerJ(attacker,mission)?.hitVO&&hit.detached!==true;
   if(!roles.every(a=>a?.grounded===true&&a.inAir===false&&a.isTouchBottom===true&&!a.isTouchSide&&a.y===stage.playerBottom&&a.x>stage.left&&a.x<stage.right&&(a.id==="naruto"?(a.actorSymbol===737&&a.heavy===3||a===attacker&&(form&&a.heavy===4||fourth&&a.heavy===5)):a.id===entry.id&&candidateFighters[a.id]?.actorSymbol===a.actorSymbol&&candidateFighters[a.id]?.heavy===a.heavy)))return null;
   const seat=attacker.id==="naruto"?1:2,down=seat===1&&hit.detached===true&&hit.frame===445&&hit.hitVO.id==="zh2"&&hit.hitVO.power===20&&hit.hitVO.hitx===5&&hit.hitVO.hurtTime===300&&isArcadeNarutoDownShot(downShot)&&((downShot.phase==="hit"&&downShot.left===0&&downShot.frame===10)||(isNarutoDownShotActive(downShot)&&Number.isInteger(downShot.left)&&downShot.left>=1&&downShot.left<=4))&&downShot.hpMax===200&&downShot.hp>0&&downShot.hp<=200&&(attacker.active==="naruto-down-u"&&attacker.frame>=445||attacker.active==="move"&&attacker.pose==="idle");
-  if(hit.hitVO.id==="zh2"&&!down||hit.hitVO.hitType!==(seat===1?(form||fourth||down||hit.detached===true&&hit.frame===408&&hit.hitVO.id==="zh1"?1:2):({uryuu:4,chad:2,ichigo_zero:1})[entry.id])||attacker.slot===victim.slot||attacker.slot!==(seat===1?"p1":"p2"))return null;
+  if(hit.hitVO.id==="zh2"&&!down||hit.hitVO.hitType!==(seat===1?(fourth&&attacker.formCut===3?3:form||fourth||down||hit.detached===true&&hit.frame===408&&hit.hitVO.id==="zh1"?1:2):({uryuu:4,chad:2,ichigo_zero:1})[entry.id])||attacker.slot===victim.slot||attacker.slot!==(seat===1?"p1":"p2"))return null;
   const args={mission,entry,resources,receipts,attacker,victim,...(down?{downShot}:{})};
   if(!(seat===1?claimBleachNarutoFatal(hit,args):claimArcadeNarutoFatal(hit,args)))return null;
   return makeGroundDeath(20,{fighterId:attacker.id,seat},{fighterId:victim.id,seat:3-seat},hit.hitVO,{x:seat===1?hit.pushX:hit.hurtVelocity.x,y:0},candidateFighters[victim.id]??fighters.naruto,{mission,candidateEntry:entry,forestStage:stage});

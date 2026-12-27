@@ -25,7 +25,7 @@ export async function trialNarutoFourTail(p,{read,run,cdp,pts},firstJ=false,hurt
  assert(walk.vec===-10&&walk.sym===1858&&r.x<x&&r.frame===1&&r.id==="naruto");
  const steps=await p.evaluate(n=>window.bleachSound.slice(n).map(v=>v[0]),stepStart);assert(steps.filter(n=>[16128,13824].includes(n)).length>=2,JSON.stringify(steps));
  const pixels=await p.evaluate(()=>window.wankaiDraw);assert(pixels.second>100&&pixels.four>2);console.log(JSON.stringify({cuts,rows,frozen:[...frozen],syms:[...syms],hp:r.hp,frame:r.frame,id:r.id,vec:walk.vec,pcm,steps,pixels}));
- if(ko){await trialFourTailKo(p,{read,run,approach});return;}
+ if(ko){await trialFourTailKo(p,{read,run,approach},ko===4?4:ko===3?3:1);return;}
  if(hurt){
   await approach();const life=r.hp,qi=r.qi,vhp=r.vhp,vqi=r.vqi,frames=new Set(),gaps=new Set();let h;
   await p.evaluate(()=>window.fourCpu=true);for(let i=0;i<350;i++){r=await run(9);h??=r.contacts.find(v=>v.sourceAction==="naruto-four-tail-hurt");
