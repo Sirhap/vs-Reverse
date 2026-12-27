@@ -10,6 +10,21 @@ export async function verifyNarutoDownBishaClock({load,grant,mission,state,ok}){
   const walked=player.stepArcadeNarutoPlayer(actor,mission,v,{right:true},{mode:20,stage,camera,tick:1,animation:true,actionEnabled:true}).actor;
   ok(walked.pose==="walk"&&!clock.beginNarutoDownBishaCast({...args,actor:walked}),"setMoveAction has no super grant");
   for(const bad of [{resources:{...grant}},{actor:{...actor}},{actor:player.retainArcadeNarutoGauges(a,mission,{qi:299.99})},{pack:{...pack}},{target:{...v}},{input:{up:true,super:true}},{actionEnabled:false}])ok(!clock.beginNarutoDownBishaCast({...args,...bad}),"bounded original cast");
+  // Drive the actual J1→J2→J3 controller and inspect the original F178 grant.
+  for(const at of [177,178,184,185]){
+   let j=player.beginArcadeNarutoPlayer(mission,{slot:"p1",x:1000,y,facing});j=player.retainArcadeNarutoGauges(j,mission,{qi:300});
+   const opts={camera,mode:20,stage,resources:grant,receipts:state.completedReceipts,narutoChain:grant.p1.narutoChain,narutoJ4:grant.p1.narutoJ4,narutoDownBisha:pack,actionEnabled:true};
+   for(let n=1;n<220;n++){const r=player.stepArcadeNarutoPlayer(j,mission,v,j.actionLabel==="砍3"?{}:{attack:true},{...opts,tick:n,animation:n%2===0});ok(r&&!r.boundary,"real J3 chain");j=r.actor;if(j.frame===at)break;}
+   ok(j.frame===at,"J3 frame "+at);const r=player.stepArcadeNarutoPlayer(j,mission,v,{down:true,super:true},{...opts,tick:221,animation:false});
+   if(at===178||at===184)ok(r.actor.active==="naruto-down-bisha"&&r.actor.qi===0&&!r.boundary,"real J3 grant consumed");
+   else ok(r.actor.active==="naruto-j-chain"&&r.actor.qi===300,"J3 outside source window rejected");
+  }
+  let guard=player.beginArcadeNarutoPlayer(mission,{slot:"p1",x:1000,y,facing});guard=player.retainArcadeNarutoGauges(guard,mission,{qi:300});
+  const opt={camera,mode:20,stage,resources:grant,receipts:state.completedReceipts,narutoDownBisha:pack,actionEnabled:true};
+  for(let n=1;n<20;n++){guard=player.stepArcadeNarutoPlayer(guard,mission,v,{down:true},{...opt,tick:n,animation:n%2===0}).actor;if(guard.defenseActive)break;}
+  ok(guard.active==="guard"&&guard.defenseActive,"actual stable guard");
+  const superGuard=player.stepArcadeNarutoPlayer(guard,mission,v,{down:true,super:true},{...opt,tick:20,animation:true});
+  ok(!superGuard.boundary&&superGuard.actor.active==="naruto-down-bisha"&&superGuard.actor.qi===0&&!superGuard.actor.defenseActive&&!superGuard.actor.isDefensing,"real original guard super grant and defense exit");
   let s=clock.beginNarutoDownBishaCast(args),child=null,old=null,gone=0,childHits=0,freeze=0,minY=y,anchor,cell=0,land,cues=[],ownHits=[],floors=[],flyFrames=[],lastX=0;
   ok(s.frame===841&&s.actionState===13&&s.qi===0&&!clock.beginNarutoDownBishaCast(args)&&!clock.beginNarutoDownBishaSelfFly({...s}),"single paid cast");
   const all={left:-10000,top:-10000,right:10000,bottom:10000};

@@ -10,12 +10,17 @@ import {stepStockJumpPhysics} from "./stock-jump.mjs";
 const states=new WeakMap(),children=new WeakMap(),spent=new WeakSet(),selfSpent=new WeakSet(),castOwners=new WeakSet(),advanced=new WeakSet(),f=Object.freeze;
 function seal(context,s){const n=f(s);states.set(n,context);return n;}
 function ownChild(context,s){const n=f(s);children.set(n,context);return n;}
+export function hasNarutoDownBishaGrant(a){
+ return a.active==="move"&&a.actionState===0&&a.pose==="idle"||
+ a.active==="naruto-j-chain"&&a.actionLabel==="砍3"&&a.actionState===10&&a.frame>=178&&a.frame<=184&&a.actionGrants?.bishaSuper==="超必杀"&&a.actionGrants.bishaSuperQi===300||
+ a.active==="guard"&&a.pose==="guard"&&a.actionState===20&&a.isDefensing&&a.defenseActive&&!a.defenseHiting;
+}
 export function beginNarutoDownBishaCast({pack,mission,resources,receipts,actor,target,input,actionEnabled}={}){
  const entry=resources?.p2?.stageTwo,stage=resources?.map?.stage;
  if(!isOriginalNarutoDownBisha(pack)||!isMatchingForestEnrollment(mission,entry,resources,receipts)||!isStockArcadeBleachFirstStage(mission)||
   !isArcadeNarutoPlayer(actor,mission)||castOwners.has(actor)||!ownsBleachArcadeTarget(target,{mission,entry})||actionEnabled!==true||!input?.super||!input.down||["up","attack","skill","jump","dash","assist"].some(n=>input[n])||
   !actor.alive||actor.inAir||!actor.grounded||actor.isTouchSide||actor.qi!==pack.contact.qi||
-  !(actor.active==="move"&&actor.actionState===0&&actor.pose==="idle"))return null;
+  !hasNarutoDownBishaGrant(actor))return null;
  castOwners.add(actor);const ctx={pack,mission,entry,stage,owner:actor};
  return seal(ctx,{frame:841,phase:"cast",actionState:13,qi:0,hp:actor.hp,x:actor.x,y:actor.y,facing:actor.facing,vecX:0,vecY:0,vec2X:actor.vec2X??0,vec2Y:actor.vec2Y??0,
   dampingX:0,dampingY:0,damping2X:actor.damping2X??0,damping2Y:actor.damping2Y??0,gravity:actor.gravity??4,isApplyG:true,isFighter:true,allowCrossMapXY:false,allowCrossMapBottom:false,
