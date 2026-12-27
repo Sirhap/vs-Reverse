@@ -13,15 +13,24 @@ J = T['_SPRITES']
 SHA = '3c3657e1784f322ad5bb0c1eb44781b034c4f8da925e466c99fb8ddea210e50a'
 OUTER = (65536, 0, 0, 65536, -10, -485)
 GROUPS = {'dash':set(range(32,47)), 'motion':{1,*range(10,27),*range(52,77),*range(944,968)},
-          'j1':set(range(162,176)), 'j234':{*range(179,195),*range(199,214),*range(219,242)},'down-j':{*range(244,262),*range(268,288)},
+          'j1':set(range(162,176)), 'j234':{*range(179,195),*range(199,214),*range(219,242)},'down-j':{*range(244,262),*range(268,288)}, 'up-j':set(range(402,420)),
           'reactions':{*range(835,914),*range(922,932),*range(1021,1168)}}
-CUES = {'dash':{},'motion':{944:505},'j1':{165:114},'j234':{181:114,201:114,225:56,2251:57},'down-j':{269:80,270:57},'reactions':{1029:524}}
+CUES = {'dash':{},'motion':{944:505},'j1':{165:114},'j234':{181:114,201:114,225:56,2251:57},'down-j':{269:80,270:57},'up-j':{405:56,4051:230},'reactions':{1029:524}}
 VOICES = {'hurt':1}
 NESTED={14:12,35:4,44:4,49:4,145:36,481:10}
 def decode_sound(g,i,path,clip=None):
     tag=g(14,i);assert tag[2]>>4==2 and not tag[2]&1
     hz=(5512,11025,22050,44100)[(tag[2]>>2)&3]; count,seek=struct.unpack_from('<Ih',tag,3)
     mp3=tag[9:]
+    if i==230:
+        # Complete 17 original MPEG frames, followed by seven non-audio bytes.
+        assert count==17*576 and seek==0 and mp3[-7:].hex()=='ff030c0000002b'
+        pos=0;frames=0
+        while pos<len(mp3)-7:
+            header=int.from_bytes(mp3[pos:pos+4],'big');assert header>>21==2047 and (header>>19)&3==0 and (header>>17)&3==1
+            kb=(0,8,16,24,32,40,48,56,64,80,96,112,128,144,160,0)[(header>>12)&15];rate=(44100,48000,32000)[(header>>10)&3]//4
+            assert rate==hz and kb;pos+=72000*kb//rate+((header>>9)&1);frames+=1
+        assert frames==17 and pos==len(mp3)-7;mp3=mp3[:pos]
     pcm=subprocess.run(['ffmpeg','-v','error','-xerror','-f','mp3','-i','pipe:0','-f','s16le','pipe:1'],input=mp3,capture_output=True,check=True).stdout
     assert 0<=seek and (seek+count)*2<=len(pcm)
     count0=count
@@ -60,7 +69,9 @@ def export(assets,jar,out):
                 k,b=26,bytes([flag])+b[2:n] if k==70 else bytes([flag])+b[1:n]
         elif k==28:filtered.discard(W['u16'](b))
         if k==15 and f in wanted:
-            if f in (225,270) and W['u16'](b)==57:
+            if f==405 and W['u16'](b)==230:
+                assert b.hex()=='e60008020000000094401e3d5682000000000000';cues[4051]=230
+            elif f in (225,270) and W['u16'](b)==57:
                 assert b.hex()=='3900080100000000914fb950';cues[2251 if f==225 else 270]=57
             else:
                 assert b[2:]==b'\0'
@@ -76,7 +87,7 @@ def export(assets,jar,out):
         visual=[];markers={}
         for dep,(sym,mat,name,color) in sorted(slots.items()):
             if name:
-                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','k4atm','kj10atm','kj1atm') and (name=='AImain' or sym==4)
+                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','k4atm','kj10atm','kj1atm','kj2atm') and (name=='AImain' or sym==4)
                 if name!='AImain':markers[name]=mat
                 continue
             assert color[0][:3]==(256,256,256) and color[1]==(0,0,0,0) and 0<=color[0][3]<=256
@@ -92,9 +103,9 @@ def export(assets,jar,out):
                 else:anim=[[sym,W['IDENTITY']]]
                 children[sym]=anim;leaves.update(leaf for leaf,_ in anim)
         assert visual
-        rows[f]=[visual,markers.get('bdmn'),next((markers[k] for k in ('k1atm','k2atm','k3atm','k4atm','kj1atm') if k in markers),None)]
+        rows[f]=[visual,markers.get('bdmn'),next((markers[k] for k in ('k1atm','k2atm','k3atm','k4atm','kj1atm','kj2atm') if k in markers),None)]
         if f in GROUPS['down-j']:rows[f].append(markers.get('kj10atm'))
-    assert sorted(f for f in wanted if rows[f][2] is not None)==[165,166,181,182,201,202,226,227,271,272]
+    assert sorted(f for f in wanted if rows[f][2] is not None)==[165,166,181,182,201,202,226,227,271,272,406,407]
     assert [f for f in sorted(GROUPS['down-j']) if rows[f][3] is not None]==list(range(246,255))
     assert rows[165][2]==(36698,0,0,38343,-78,-396)
     rasters={}
@@ -119,7 +130,7 @@ def export(assets,jar,out):
         # Original ShadowEffectView ColorTransform: (100,0,-100).
         # Preserve straight RGBA and clamp channels before browser blending.
         shadow={}
-        if group in ('dash','down-j'):
+        if group in ('dash','down-j','up-j'):
             offset=(100,0,-100)
             def tint(raw):
                 rgba=bytearray(raw)
@@ -140,6 +151,7 @@ def export(assets,jar,out):
         for sf,i in CUES[group].items():
             audio[sf]=decode_sound(g,i,dest/f'sound-{i}.wav')
             if group=='j234' and sf==2251 or group=='down-j' and sf==270:audio[sf]['levels']=[20369,20665]
+            if group=='up-j' and sf==4051:audio[sf]['envelope']=[[0,16532,15646],[33366,0,0]]
         voices={}
         if group=='reactions':
             for key,i in VOICES.items():voices[key]=decode_sound(g,i,dest/f'sound-{i}.wav')

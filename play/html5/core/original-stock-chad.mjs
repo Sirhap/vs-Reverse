@@ -1,11 +1,13 @@
 // Ordinary Chad F2 #541: exact signed outer matrix, nested source cels and original audio.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({dash:"c1a07fdf431f4c31bb17acc2af23ee15503d6094027db5c9b95ad66cd21b8286",motion:"23b5d037fd719cd29b45cbde8e29904722543858b21a00f2e2968e3af0938ae0",
+ "up-j":"28eed9a38eaa8fa83a9217efb2dce96f3829caad167c29bbcf2222b66856c141",
  "down-j":"0c4aa1943db26953a5288d7c39c13fd85f31a73127d52c9798421bcefee8793f",
  j234:"c9fd8aa0b176e9326f8f95aa3bc651f7add9c625d4d90e89f64545dbc3aec8f6",
  j1:"c3bad7caff08985044153448bd47a4137fd9d5f79c7a275e595dd9b89515bedc",
  reactions:"d8fd8fc34706115da624c4c3e92c863d65c19ac6da6446da577de1b7076cba2f"});
 const own=new WeakMap();
+export const loadOriginalChadUpJ=o=>load("up-j",o),isOriginalChadUpJ=p=>own.get(p)==="up-j";
 export const loadOriginalChadDownJ=o=>load("down-j",o),isOriginalChadDownJ=p=>own.get(p)==="down-j";
 export const loadOriginalChadJ234=o=>load("j234",o),isOriginalChadJ234=p=>own.get(p)==="j234";
 export const loadOriginalChadDash=o=>load("dash",o);
@@ -23,8 +25,8 @@ async function load(group,{signal}={}){
  try{
   const m=JSON.parse(new TextDecoder().decode(await bytes("manifest.json","application/json",20000,pins[group])));
   if(m.schema!=="chad-"+group+"/v1"||m.actor!==541||m.source!=="3c3657e1784f322ad5bb0c1eb44781b034c4f8da925e466c99fb8ddea210e50a"||m.outer.join()!=="65536,0,0,65536,-10,-485")throw Error("Chad identity");
-  if((group==="dash"||group==="down-j")&&m.shadow?.offset.join()!=="100,0,-100")throw Error("Chad original shadow offset");
-  for(const [key,info] of Object.entries({actor:m.atlas,...m.faces,...(group==="dash"||group==="down-j"?{shadow:m.shadow}:{})})){
+  if((group==="dash"||group==="down-j"||group==="up-j")&&m.shadow?.offset.join()!=="100,0,-100")throw Error("Chad original shadow offset");
+  for(const [key,info] of Object.entries({actor:m.atlas,...m.faces,...(group==="dash"||group==="down-j"||group==="up-j"?{shadow:m.shadow}:{})})){
    const b=await bytes(info.path,"image/png",100000,info.sha256),im=await createImageBitmap(new Blob([b],{type:"image/png"}));
    image.set(key,im);if(im.width!==info.width||im.height!==info.height)throw Error("Chad image dimensions");
   }
@@ -33,7 +35,13 @@ async function load(group,{signal}={}){
    const b=await bytes(info.path,"audio/wav",info.bytes,info.sha256);
    const pcm=await new OfflineAudioContext(1,1,info.hz).decodeAudioData(b.buffer);
    if(pcm.numberOfChannels!==1||pcm.sampleRate!==info.hz||pcm.length!==info.count)throw Error("Chad PCM dimensions");
-   if(info.levels){
+   if(info.envelope){
+    // SWF SoundEnvelope positions are on the original 44.1 kHz reference clock.
+    const rows=info.envelope;if(rows.length!==2||rows[0][0]!==0||rows[1][0]!==33366)throw Error("original Chad source sound envelope");
+    const stereo=new AudioBuffer({length:pcm.length,sampleRate:info.hz,numberOfChannels:2}),raw=pcm.getChannelData(0);
+    for(let c=0;c<2;c++){const out=stereo.getChannelData(c);for(let i=0;i<raw.length;i++){const t=Math.min(1,i*44100/info.hz/rows[1][0]);out[i]=raw[i]*(rows[0][1+c]*(1-t)+rows[1][1+c]*t)/32768;}}
+    map.set(f,stereo);
+   }else if(info.levels){
     const stereo=new AudioBuffer({length:pcm.length,sampleRate:info.hz,numberOfChannels:2});
     info.levels.forEach((level,c)=>{const out=stereo.getChannelData(c),raw=pcm.getChannelData(0);for(let i=0;i<out.length;i++)out[i]=raw[i]*level/32768;});
     map.set(f,stereo);

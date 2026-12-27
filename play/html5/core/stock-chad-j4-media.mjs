@@ -10,8 +10,12 @@ export function createChadJ4Media(entry,{getSfxGain,rng=Math.random}={}){
  return {
   unlock:()=>player.unlock(),step(animation,contacts){
    track.advance(animation);
-   for(const c of contacts)if(c.attacker==="p2"&&["k4","kj1"].includes(c.id)&&c.hitType===3&&c.kind==="hit"){
+   for(const c of contacts)if(c.attacker==="p2"&&c.kind==="hit"){
+    const heavy=["k4","kj1"].includes(c.id)&&c.hitType===3;
+    if(!heavy&&!(c.id==="kj2"&&c.hitType===5))continue;
+    if(heavy){
     track.mark({source:651,...c.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});track.flash(.2);track.startShake(6,400);player.play(9);
+    }
     if(!player.isPlaying(3)&&!player.isPlaying(2)&&rng()<=.5){const order=entry.chadVoice.order;player.play(order[Math.floor(rng()*order.length)]);}
    }
   },
