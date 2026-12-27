@@ -45,7 +45,7 @@ export function resolveIchigoAirJHit(a,b){
  const box=stockSecondJIntersection(stockSecondJWorldRect(readIchigoAirJAttack(a.frame),a),stockSecondJWorldRect(local,b));if(!box)return null;
  const base={id:"tk",hitVO:vo,hitType:1,attacker:"p1",target:"p2",rawDamage:30,sourceFrame:a.frame,hitRect:box,hitCenter:F({x:box.x+box.width/2,y:box.y+box.height/2}),hpBefore:b.hp,hurtVelocity:F({x:2*a.facing,y:6}),targetAirborne:b.inAir===true,targetPlatform:b.grounded===true&&b.platformContact?.y===b.y,wallRecoil:b.isTouchSide===true&&Math.abs(b.x-a.x)<100?F({x:-2*a.facing*1.4,y:0,dampingX:.9}):null};
  let hit;if(guarding&&b.defenseActive===true&&!stockGuardRearHit(b,a)){
-  if(!Number.isFinite(b.energy)||b.energy<0||b.isTouchSide)return null;
+  if(!Number.isFinite(b.energy)||b.energy<0)return null;
   const energyCost=6,breakGuard=b.energy<energyCost,chip=1.5,extraChip=breakGuard?3:0,hpAfter=Math.max(0,b.hp-chip-extraChip);
   hit=F({...base,kind:breakGuard?"break":"block",chip,extraChip,hpAfter,hpLost:b.hp-hpAfter,energyCost,energyBefore:b.energy,energyAfter:Math.max(0,b.energy-energyCost),hitGap:4,holdAnimation:breakGuard?42:5,vectorX:(breakGuard?5:2)*a.facing,dampingX:breakGuard?.1:1,guardFx:STOCK_NARUTO_LIGHT_GUARD_FX,effectFacing:a.facing,attackerQiGain:5.1,victimQiGain:2.4,breakFx:breakGuard?F({effectClass:"XG_mfdjx",symbolId:679,soundId:6,freezeMs:500,shakeX:6,shakeMs:400,facing:b.facing}):null});
  }else{

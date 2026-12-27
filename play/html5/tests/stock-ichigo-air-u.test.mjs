@@ -31,3 +31,13 @@ test("signed projectile contact binds its exact stage and refuses a foreign stag
  assert.equal(ichigoAirUHitStage(found.hit,target),stage);assert.equal(ichigoAirUHitStage(found.hit,{...target}),undefined);
  assert.equal(resolveIchigoAirUProjectile(shot,target,owner,{stage:{...stage,id:"not-admitted"},animation:true}),null);
 });
+test("only an actual stable signed Sword Tomb wall guard admits the original heavy bullet",()=>{
+ const stage={...XIANSHI_STAGE,id:"jianchang",left:0,right:2047,playerBottom:554};
+ const owner={id:"ichigo",slot:"p1",active:"ichigo-air-u",frame:110,airUFire:true,facing:1,x:1987,y:499};
+ const target={id:"naruto",slot:"p2",active:"guard",pose:"guard",actionState:20,defenseType:1,defenseActive:true,alive:true,grounded:true,inAir:false,facing:-1,x:2037,y:554,frame:1018,cachedBodyFrame:1018,hp:1000,energy:100,hitGap:0,canBeHit:true,isTouchSide:true,vecX:0,vecY:0};
+ const shot=advanceIchigoAirUProjectile(createIchigoAirUProjectile(owner,12),{stage,animation:true});const h=resolveIchigoAirUProjectile(shot,target,owner,{stage,animation:true})?.hit;
+ assert.deepEqual([h.kind,h.hpAfter,h.energyAfter,h.stableWall,h.wallRecoil],["block",996,84,true,undefined]);
+ assert.equal(resolveIchigoAirUProjectile(shot,{...target,vecX:.001},owner,{stage,animation:true}),null);
+ assert.equal(resolveIchigoAirUProjectile(shot,{...target,x:2036.9},owner,{stage,animation:true}),null);
+ assert.equal(resolveIchigoAirUProjectile(shot,{...target,cachedBodyFrame:1017},owner,{stage,animation:true}),null);
+});

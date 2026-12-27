@@ -43,7 +43,7 @@ test("original Type1 air J guard costs 6, chip 1.5 and low-stamina break 4.5",()
  assert.equal(resolveIchigoAirJHit(a,{...b,energy:6}).kind,"block");
  assert.equal(resolveIchigoAirJHit(a,{...b,defenseActive:false}).hpAfter,970);
  assert.equal(resolveIchigoAirJHit(a,{...b,facing:1}).hpAfter,970);
- assert.equal(resolveIchigoAirJHit(a,{...b,isTouchSide:true}),null);
+ assert.deepEqual(resolveIchigoAirJHit(a,{...b,isTouchSide:true}).wallRecoil,{x:-2.8,y:0,dampingX:.9});
 });
 test("positive air J hity drops a grounded upper-platform victim through the source threshold",()=>{
  const floor={xFrom:200,xTo:1400,y:315.05};

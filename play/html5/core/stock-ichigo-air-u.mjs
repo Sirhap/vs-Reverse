@@ -46,7 +46,7 @@ export const ichigoAirUHitStage=(h,v)=>isIchigoAirUHit(h,v)?hitStages.get(h):und
 export function resolveIchigoAirUProjectile(p,v,owner,{animation=false,stage=XIANSHI_STAGE}={}){
  if(stage!==XIANSHI_STAGE&&!["senlin","muyecun","liuhunjie","jianchang"].includes(stage?.id))return null;
  if(!isIchigoAirUProjectile(p)||p.phase!=="flight"||!animation||owner?.id!=="ichigo"||owner.slot!=="p1")return null;
- const stableWall=stage?.id==="jianchang"&&v?.grounded===true&&v?.active==="move"&&v.pose==="idle"&&v.frame===1&&v.vecX===0&&v.vecY===0&&(v.x===stage.left+10||v.x===stage.right-10);
+ const stableWall=stage?.id==="jianchang"&&v?.grounded===true&&(v?.active==="move"&&v.pose==="idle"&&v.frame===1||v?.active==="guard"&&v.pose==="guard"&&v.frame===1018&&v.defenseActive===true)&&v.vecX===0&&v.vecY===0&&(v.x===stage.left+10||v.x===stage.right-10);
  const local=readIchigoProjectileTargetBody(v,{stableWall});if(!local)return null;const hitRect=stockSecondJIntersection(stockSecondJWorldRect(STOCK_ICHIGO_AIR_U_PROJECTILE.rect,p),stockSecondJWorldRect(local,v));if(!hitRect)return null;
  const base={id:"tz",hitType:5,hitVO:vo,attacker:"p1",target:"p2",sourceAction:"air-u",sourceFrame:p.frame,sourceActorFrame:owner.frame,projectileId:p.id,...(stableWall?{stableWall:true}:{}),rawDamage:80,hitRect,hitCenter:F({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),hpBefore:v.hp,
   hurtVelocity:F({x:5*p.facing,y:5}),ownerQiDelta:8,targetQiDelta:6.4};

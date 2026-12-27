@@ -4,7 +4,7 @@
 
 **阻塞任务：** [R-ichigo](039-r-ichigo.md)
 
-**状态：** 进行中（2026-12-24；正常训练原形态一护 K、二段跳、空中横移、原屋顶落地及下穿、普通现世空J/空U对地命中、空J与空U空空/守势、F94原接续、原P1空瞬步、原森林/木叶/流魂街空J/U与物理穿台已验证）
+**状态：** 进行中（2026-12-25；普通现世原K/二跳/横移/下穿/空L、空J/U/F94派生/真实空空/正背守势及低耐破防/低血0/落地F76/F69预算/同按优先已实证；森林、木叶、流魂街、剑场原签名地图空攻击已实证；鬼步主SWF原音缺件，其他地图/模式仍未整体验收）
 
 ## 验收
 
@@ -21,9 +21,10 @@
 | A/D 空中横移 | 原 doAirMove 每次速度6，60/30系数 .5，横移不重写朝向；真实键盘两向已通过 |
 | S+K 平台下穿 | 原 F69 与落地；现世正常 Mode40 的平台/主地面不同门槛已通过 |
 | L 空中瞬步 | 原doDashAir/30体力/清二跳预算；正常P1真实触屏及反向键盘、原P2回归已验 |
-| 空中 J（跳砍，tk=30） | 已接普通现世原空J，反向空挥/真实对地及空空命中；正面守备已验，破防/其他场景仍待补 |
-| 空中 U（跳招，tz=80） | 普通现世原F103/F110，真地面/空中80、原地板空弹、F94实际派生及真守势；其他边界待补 |
-| 空中 I（若原形态标签存在）与空中动作之间/落地取消 | 原#642完整标签无空中必杀；直接空中I不适用。地面必杀与其原派生仍按042另验 |
+| 空中 J（跳砍，tk=30） | 已验证普通现世空挥/对地/空空/反向背守/正守破防/HP0原活体；森林、木叶、流魂街、剑场另有真实路径 |
+| 空中 U（跳招，tz=80） | 原F103/F110，普通现世地/空80、地板空弹、F94实际派生、正背守/破防/HP0原活体；另原森林/木叶/流魂街/剑场真路径 |
+| W+L / S+L 鬼上/鬼下（引擎公共动作） | 原FighterMcCtrler.renderAirAction末尾原ghostJump／ghostJumpDown；主SWF独立内嵌snd_ghost_jump缺失，非普通空L或effect.swf另一snd_ghost_step，未准入完整原音画 |
+| 空中 I（若原形态标签存在）与空中动作之间/落地取消 | 原#642完整标签无空中必杀；直接空中I真实反例。原F76落地J等五条真实续接、F69预算及同按优先已验；地面必杀与其原派生按042另验 |
 
 ## 本轮正常训练真实证据
 
@@ -121,3 +122,32 @@
 
 - 原 FighterMcCtrler.renderAirAction 先attackAIR再skillAIR，再jump/quickJump，末尾dash；doAction清后续动作grant。原FighterKeyCtrl.dash仅排除↓，不是优先于U。真实回归：同一可信双触屏U+L在原K升空时错误先F34/action15、耐力100→70；修复仅已签P1空U的瞬步调度优先，不改其他席位/未签动作。
 - 无参真实Mode40，可信同一touchStart U+L→F103，J+L→F87，J+U→F87，U+K→F103；每次耐力100、无多余瞬步/二跳/空U派生。实际键盘I原空中没有独立原标签，保持原自然跳/落地、无虚构动作。原画346次，原音7/84/87/17、7/air73/17两次、7/84/87/17、末次无空I原7/17，无#18误播放。复验 BVN_DEFAULT_ENTRY=1 BVN_ICHIGO_AIR_PRIORITY=1 node play/html5/tests/stock-training-fight.browser.mjs。
+
+## 原空J/U真实低血至0与训练活体恢复
+
+- 正常Mode40首次冷入后，只用真实键盘走位和原J1→J2十组（每组40+50）及原J1，原HP1000→100→60（原空U线路）；另真前移再J1到20（空J线路），不设置HP或坐标。真空U线路实际双方x587.1/652.85、K→F103→独立斜弹F2/power80，HP60→0；继续原活体飞F1046、落F1051、倒F1070、起F1079，回站HP1000。空J线路实际x644.1/674.3、原K→F87，F91/power30、HP20→0，仍真普通state21受击及HP1000回站；两次都无KO且正常训练操作保留。
+- 原空U/空J各307/296次实际原J/空动作画，真原J声音及空U84/87、空J原73/27、公共起落音。只补真实验收，不扩展生命状态模拟；复验 BVN_DEFAULT_ENTRY=1 BVN_ICHIGO_AIR_LOW=U 或 J node play/html5/tests/stock-training-fight.browser.mjs。
+
+## 原真实背侧守势按普通伤害及镜向
+
+- 同原现世Mode40冷入，真实鸣人在左向守势保持↓，一护K+D跨人→地面真实反向贴近，目标仍左向守；一护再K+触屏J原F91背侧交叠，不套正面1.5损血/6耐力门，实际HP970、(-2,+6)、耐100不变。真实回站、鸣人右向守，一护另一方向K+A跨人→真朝右原K+触屏U，真实背侧原斜弹HP920、(+5,+5)、耐100不变，活体飞落F1051、倒起/训练恢复。
+- 原角色/飞弹等真实绘制328次，左向空J、右向空U均原图；实际起落/空J73、受击27、空U84/87。复验 BVN_DEFAULT_ENTRY=1 BVN_ICHIGO_AIR_REAR=1 node play/html5/tests/stock-training-fight.browser.mjs，仅验真实背侧普通伤害入口及反向J，不把仍未验的墙边守势当成功。
+
+## 原空J/U真实前守低耐破防
+
+- 两次无参数冷入实际原现世Mode40。P2保持真实↓，P1实际S+J原守势先付90耐力（100→10），真实尾帧与恢复量后，经原键盘走位、自然K及J/U反复接触；不改耐力。空J实际四次命中：耐22→16→10→4前三次5%损血1.5/4gap/5hold，第四次原4<6破防、损血4.5、耐0、4gap/42hold。真#571轻防及原#679破防画226次、实际原PCM四组air73/14和末次6。
+- 空U另独立原场同S+J付90，随后两次原自然K→U：第一次耐22.8→6.8、损血4/8gap/10hold，真实恢复至10.8但仍<16，第二次破防损血12、耐0、10gap/42hold。真#663重防及原#679实际画197次、实际PCM84/87/26两组及末次6。两路原普通破防受击后活体回站/训练HP1000恢复。
+- 复验 BVN_DEFAULT_ENTRY=1 BVN_ICHIGO_AIR_BREAK=J 或 U node play/html5/tests/stock-training-fight.browser.mjs；依现有源行为补实际耗耐链，非直接低值注入；墙守势仍另验。
+
+
+## 空中动作源核补记：独立鬼步及非默认按键模式的边界
+
+- 原默认按键模式为1（decompiled/main/scripts/bleachvsnaruto_2.as L69、ConfigVO.as L34）；GameCtrl.as L324/L336据此设置FighterKeyCtrl.classicMode，jumpQuick在classicMode明确false。故目前真实默认K/二跳验证不冒充非默认按键模式0的quickJump。
+- 原FighterMcCtrler.renderAirAction末尾还读ghostJump和ghostJumpDown（FighterKeyCtrl.as L199–207：W+L/S+L）。源startGhostStep要气≥60/耐力80原门，扣气60/耐80、转目标、12动画计数，禁受击/可穿越，原蓝残影；doGhostJump原move(0,-12)与damping(0,.1)且减jumpTimes，doGhostJumpDown原move(0,+15)且真实触底提前结束。原时钟EffectCtrl.ghostStep暂停普通世界但justRender和justRenderAnimate本体、黑底/地图隐藏；末尾恢复。W+L先经历原普通dash优先，不能简单替换普通L。
+- 独立原音来自主SWF内嵌snd_ghost_jump，decompiled/main/scripts/snd_ghost_jump.as明示资源/_assets/2213_snd_ghost_jump.mp3。当前用户ZIP407条仅含effect.swf和原step1–3等；仓库全部历史未见本原声文件，effect.swf的另一个snd_ghost_step明确是走路循环的VO声音，不能替换主SWF原声。不引入假声/外部取源。目前全局鬼步原音画/完整动作未恢复，041不勾整票；原主SWF或用户提供的确切原嵌入素材到位后再恢复并验收。
+
+## 剑场原墙边守势及先于防御的owner反冲
+
+- 原 FighterMcCtrler.beHit 先按touchSide/BaseGameSprite owner/中心距<100写原第二速度，之后才分流doDefenseHit/doHurt。此前墙边已签F1018原守势空J误拒：真实剑场x2005.1与原右墙2037、实际K+触屏J后目标HP1000/耐100保持不变。现在原空J真实守势保留正常1.5损血/6耐力并同先前原副速度-2.8、阻尼.9；斜弹原Bullet没有该owner反冲，仅准入签名剑场确切墙x2037或左墙、静止、原暖F1018激活守势，仍拒瞬态/异常缓存。
+- 无参实际原剑场→六载入/原wind BGM，双方真实走至右墙，鸣人真实左守，P1自然K+触屏J源实际轻守：原1.5/6、施术者实际逆移1.4。保留真实守势，再原走位/自然K+触屏U，真实稳定墙重守4/16、无owner反冲；守势释放、活体训练HP1000恢复。121原画，轻防原#571/重防原#663，实际音air73/14/84/87/26，无替代材质。
+- 复验 BVN_DEFAULT_ENTRY=1 BVN_ICHIGO_SWORD_GUARD=1 node play/html5/tests/stock-training-fight.browser.mjs；18/18相关单测，原墙错位、带速度、冷图拒绝。

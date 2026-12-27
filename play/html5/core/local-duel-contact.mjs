@@ -183,7 +183,10 @@ export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowO
   if(mode===40&&ichigoAirJ&&a.active==="ichigo-air-j"&&!konOwnerBuff){
     const hit=resolveIchigoAirJHit(a,b);
     if(hit?.kind==="block"||hit?.kind==="break"){const g=applyGuardStrike(result,hit,a,trackQi);Object.assign(result,g);}
-    else if(hit?.kind==="hit"){const hurt=beginIchigoAirJHurt(p2,hit);if(hurt){result.p2=trackQi?awardQi(hurt,2.4):hurt;if(trackQi)result.p1=awardQi(p1,5.1);if(hit.wallRecoil)result.p1={...result.p1,vec2X:hit.wallRecoil.x,vec2Y:0,damping2X:hit.wallRecoil.dampingX,damping2Y:0};result.freeze=3;result.contacts.push(hit);}}
+    else if(hit?.kind==="hit"){const hurt=beginIchigoAirJHurt(p2,hit);if(hurt){result.p2=trackQi?awardQi(hurt,2.4):hurt;if(trackQi)result.p1=awardQi(p1,5.1);result.freeze=3;result.contacts.push(hit);}}
+    // Original FighterMcCtrler.beHit pays owner wall recoil before
+    // selecting normal/guard/steel hurt; admitted guard contacts also pay.
+    if(hit?.wallRecoil&&result.contacts.length)result.p1={...result.p1,vec2X:hit.wallRecoil.x,vec2Y:0,damping2X:hit.wallRecoil.dampingX,damping2Y:0};
     return result;
   }
   if(mode===40&&ichigoUpU&&a.active==="ichigo-up-u"&&!konOwnerBuff){
