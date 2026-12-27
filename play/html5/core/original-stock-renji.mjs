@@ -2,6 +2,7 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({dash:"ad9f6dda28ec37f76866db149e7c90daaf42682016de1578c4da6cc8c6210b71",motion:"425b7b4a0ef1df9c52d7732c3a0270ed56a9777f94a96dab95e50376fb11df50",
  j1:"55fdaf1774a2aaba1b2dd549523f26ccbcbd2b651d8639b4639d86652a967a34",
+ air:"76651dfcab056f9c028d6047200cf4af93b9980de87c2cad27373cd31482145b",
  "down-u":"9c793b5a4ee3f1791faea325119f6154470791e5f4278a0425f8ad388f0263c2",
  "ground-u":"0a037d792d171ab7c02fc4d43da49c92e43dc9950db76e6f2047c7287c9f62ef",
  "direction-j":"831a3213271ddc87a1d7c423fa861e9e253a6bf2cbe71d81e5f3847de888bf9f",
@@ -15,11 +16,13 @@ export const loadOriginalRenjiJ23=o=>load("j23",o),isOriginalRenjiJ23=p=>own.get
 export const loadOriginalRenjiDirectionJ=o=>load("direction-j",o),isOriginalRenjiDirectionJ=p=>own.get(p)==="direction-j";
 export const loadOriginalRenjiGroundU=o=>load("ground-u",o),isOriginalRenjiGroundU=p=>own.get(p)==="ground-u";
 export const loadOriginalRenjiDownU=o=>load("down-u",o),isOriginalRenjiDownU=p=>own.get(p)==="down-u";
+export const loadOriginalRenjiAir=o=>load("air",o),isOriginalRenjiAir=p=>own.get(p)==="air";
 const identity=[65536,0,0,65536,0,0];
 const transform=(ctx,[a,b,c,d,tx,ty])=>ctx.transform(a/65536,b/65536,c/65536,d/65536,tx/20,ty/20);
 const point=([a,b,c,d,tx,ty],x,y)=>[(a*x+c*y)/65536+tx/20,(b*x+d*y)/65536+ty/20];
 const valid=(x,y,face)=>Number.isFinite(x)&&Number.isFinite(y)&&[1,-1].includes(face);
-async function load(group,{signal,firstJ,j23}={}){
+async function load(group,{signal,firstJ,j23,groundU}={}){
+ if(group==="air"&&!isOriginalRenjiGroundU(groundU))return null;
  if(group==="j23"&&!isOriginalRenjiFirstJ(firstJ))return null;
  if(["direction-j","ground-u","down-u"].includes(group)&&!isOriginalRenjiJ23(j23))return null;
  const url=new URL("../assets/stock-renji-"+group+"/",import.meta.url),image=new Map(),audio=new Map(),voices=new Map();
@@ -62,6 +65,10 @@ async function load(group,{signal,firstJ,j23}={}){
       !events.every(f=>m.reuse[f]?.j23===154&&m.reuse[f]?.soundId===57&&m.reuse[f]?.inPoint===5286))throw Error("Renji U original in-point");
     const clipped=new AudioBuffer({length:2778,sampleRate:44100,numberOfChannels:1});
     clipped.copyToChannel(full.getChannelData(0).subarray(5286),0);for(const f of events)audio.set(f,clipped);
+  }
+  if(group==="air"){
+    if(m.reuse?.[87]?.groundU!==383||m.reuse[87].inPoint!==5286||m.reuse?.[107]?.j23!==176||!groundU.sound(383)||!groundU.sound(299))throw Error("Wrong original Renji air cues");
+    audio.set(87,groundU.sound(383));audio.set(107,groundU.sound(299));
   }
   if(group==="down-u"){
     const a=m.attacker;

@@ -14,9 +14,10 @@ export function appendStockHurtDamage(a,hit){
   return Number.isFinite(prior)&&Number.isFinite(power)&&Number.isFinite(rate)?prior+Math.trunc(power*rate):null;
 }
 export function beginNarutoZhao3Victim(a,c){
+  const heavyY=c.hitVO?.hurtType===1&&c.hurtVelocity?.y>5?c.hurtVelocity.y:0;
   const broken=c.kind==="break",mid=c.id==="zh3"||broken,v=broken?{x:c.vectorX,y:0}:c.hurtVelocity;
   return {...a,active:mid?"zhao3-hurt":"zhao3-fly",pose:"hurt",frame:F.beaten,childFrame:null,
-    zhao3Victim:action(broken?"guard-break":mid?"hurt":"beaten",{age:0,yMin:a.y,flyLeft:15}),
+    zhao3Victim:action(broken?"guard-break":mid?"hurt":"beaten",{age:0,yMin:a.y,flyLeft:heavyY?0:15,...(heavyY?{heavyY}:{})}),
     zhao3Events:mid||c.kind==="ko"?empty:[Object.freeze({type:"victim-voice",voiceType:1,soundId:2})],
     currentHurtDamage:appendStockHurtDamage(a,c),hurtDownFrame:0,breakfallWitness:null,
     hp:c.hpAfter,actionState:mid?21:22,actionLabel:"被打",facing:mid?a.facing:(v.x>0?-1:1),
@@ -64,7 +65,7 @@ export function stepNarutoZhao3Victim(prior,{animation,worldRan=true,camera,stag
   const sc=camera?.targetRect?{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect}:camera;
   let a={...stepStockJumpPhysics(prior,{camera:sc,stage,speedPlus}),zhao3Events:empty};
   a.grounded=!a.inAir;
-  let {phase,age,yMin,flyLeft}=prior.zhao3Victim;
+  let {phase,age,yMin,flyLeft,heavyY}=prior.zhao3Victim;
   // renderHurtFlying runs after movement at 60 Hz, before animation/energy at 30 Hz.
   if(prior.alive===true&&a.hp>0&&a.allowLoseHP!==false&&["beaten","fly","fly-land","bounce","down","getup"].includes(phase)){
     let counter=prior.actionState===24?1:a.hurtDownFrame??0;
@@ -108,7 +109,10 @@ export function stepNarutoZhao3Victim(prior,{animation,worldRan=true,camera,stag
     }else if(phase==="fly")a.childFrame=a.childFrame%10+1;
   }else if(phase==="fly-land"){
     if(age<3)a.frame++;
-    else{
+    else if(heavyY){
+      phase="down";age=0;a.frame=F.down;a.actionState=23;a.actionLabel="击飞_倒";a.dampingX=4;a.dampingY=0;
+      a.zhao3Events=[{type:"heavy-floor",symbol:280,soundId:19,x:a.x,y:a.y,shakeY:Math.max(2,Math.min(5,(a.y-yMin)/25*(1+heavyY*.1)))}];
+    }else{
       phase="bounce";age=1;a.frame=F.bounce;a.actionState=24;a.actionLabel="击飞_弹";
       a.vecY=-Math.max(3,Math.min(8,(a.y-yMin)/25));a.zhao3Events=[{type:"normal-floor",soundId:16,symbol:543,shakeY:Math.max(.5,Math.min(3,-a.vecY)),x:a.x,y:a.y}];
     }
@@ -122,8 +126,8 @@ export function stepNarutoZhao3Victim(prior,{animation,worldRan=true,camera,stag
     if(age===3){phase="down";age=0;a.frame=F.down;a.actionState=23;a.actionLabel="击飞_倒";}
   }else if(phase==="down"){
     if(a.alive===false){phase="dead";a.actionState=30;}
-    else if(age>=15){phase="getup";age=0;a.frame=F.getup;a.actionLabel="击飞_起";}
+    else if(age>=(heavyY?30:15)){phase="getup";age=0;a.frame=F.getup;a.actionLabel="击飞_起";}
   }else if(phase==="getup"&&++a.frame===F.idle)return resume(a);
-  a.zhao3Victim=action(phase,{age,yMin,flyLeft});a.cachedBodyFrame=a.frame;
+  a.zhao3Victim=action(phase,{age,yMin,flyLeft,...(heavyY?{heavyY}:{})});a.cachedBodyFrame=a.frame;
   return a;
 }
