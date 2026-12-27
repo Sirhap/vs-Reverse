@@ -10,6 +10,17 @@ OUTER=(65536,0,0,65536,20,-479)
 BODY=(22012,0,0,72356,-126,-416)
 MARKERS={519:(107,(65536,0,0,65536,1229,-140),'bs1atm'),530:(107,(65536,0,0,-65536,1134,-415),'bs1atm'),551:(340,(65536,0,0,65536,1369,-335),'bsatm')}
 CUES={495:(320,'00'),516:(84,'03d00700006c6b0000'),519:(87,'01f00a0000'),527:(84,'03d00700006c6b0000'),530:(87,'01f00a0000'),544:(329,'00'),551:(341,'02faa80000')}
+def rasterize(source,jar,g,leaves,tmp):
+ rasters={}
+ ids=','.join(map(str,sorted(leaves)))
+ for fmt in ['svg','png']:
+  p=subprocess.run(['java','-Djava.awt.headless=true','-Xmx400m','-jar',str(jar),'-selectid',ids,'-zoom','1','-format','shape:'+fmt,'-export','shape',str(tmp/fmt),str(source)],capture_output=True,check=True,timeout=180)
+  assert b'Export finished.' in p.stdout
+ for i in sorted(leaves):
+  l,r,t,b=W['rect'](g(2,i),2)[0];assert T['translated_origin'](next((tmp/'svg').rglob(f'{i}.svg')))==(-l/20,-t/20)
+  im=Image.open(next((tmp/'png').rglob(f'{i}.png'))).convert('RGBA');assert im.size==(math.ceil((r-l)/20),math.ceil((b-t)/20))
+  rasters[i]=(*im.size,im.tobytes(),None,(l,t))
+ return rasters
 def export(source,jar,out):
  raw=source.read_bytes();assert W['sha'](raw)==SOURCE and W['sha'](jar.read_bytes())==T['FFDEC_SHA']
  root=W['load_timeline'](raw);g=lambda k,i:W['definition'](root,k,i)
@@ -44,18 +55,11 @@ def export(source,jar,out):
   children[id]=dict(layers=layers,loop=loop,hit=hit,main=rect)
  rasters={}
  with tempfile.TemporaryDirectory() as temp:
-  tmp=Path(temp);ids=','.join(map(str,sorted(leaves)))
-  for fmt in ['svg','png']:
-   p=subprocess.run(['java','-Djava.awt.headless=true','-Xmx400m','-jar',str(jar),'-selectid',ids,'-zoom','1','-format','shape:'+fmt,'-export','shape',str(tmp/fmt),str(source)],capture_output=True,check=True,timeout=180)
-   assert b'Export finished.' in p.stdout
+  tmp=Path(temp);rasters=rasterize(source,jar,g,leaves,tmp)
   assert any(k==76 and b'\x0e\x00bsface1\0' in b for k,b in root)
   T['ffdec'](jar,source,tmp/'face',None,'14','image','png')
   face=next((tmp/'face').rglob('*.png')).read_bytes()
   assert Image.open(io.BytesIO(face)).size==(169,120)
-  for i in sorted(leaves):
-   l,r,t,b=W['rect'](g(2,i),2)[0];assert T['translated_origin'](next((tmp/'svg').rglob(f'{i}.svg')))==(-l/20,-t/20)
-   im=Image.open(next((tmp/'png').rglob(f'{i}.png'))).convert('RGBA');assert im.size==(math.ceil((r-l)/20),math.ceil((b-t)/20))
-   rasters[i]=(*im.size,im.tobytes(),None,(l,t))
  png,w,h,rects=W['build_atlas'](rasters);out.mkdir(parents=True,exist_ok=True);(out/'actor.png').write_bytes(png)
  cells={i:[*rects[i],xy[0]/20,xy[1]/20] for i,(_,_,_,_,xy) in rasters.items()}
  (out/'face.png').write_bytes(face)
