@@ -10,9 +10,10 @@ try{
  await p.route("**/stock-bisha-cut-in/**",r=>{const path=new URL(r.request().url()).pathname;seen.add(path);
    return corrupt?.path===path?(corrupt.missing?r.abort():r.fulfill({status:200,body:"broken"})):r.continue();});
  await p.goto(new URL("cut-in-check",base).href);
- await p.evaluate(async()=>{
-   const m=await import("./core/original-stock-bisha-cut-in.mjs"),v=await import("./core/original-stock-rukia-ground-bisha.mjs");
-   const [pack,media]=await Promise.all([m.loadOriginalStockBishaCutIn(),v.loadOriginalStockRukiaGroundBisha()]);
+ await p.evaluate(async ichigo=>{
+   const m=await import("./core/original-stock-bisha-cut-in.mjs");
+   const loadMedia=ichigo?(await import("./core/original-stock-ichigo-ground-bisha.mjs")).loadOriginalIchigoGroundBisha:(await import("./core/original-stock-rukia-ground-bisha.mjs")).loadOriginalStockRukiaGroundBisha;
+   const [pack,media]=await Promise.all([m.loadOriginalStockBishaCutIn(),loadMedia()]);
    const paint=m.createStockBishaCutInPainter(pack,media);if(!paint||m.createStockBishaCutInPainter({...pack},media))throw Error("unsigned");
    const c=document.querySelector("canvas"),g=c.getContext("2d",{willReadFrequently:true});
    const frame=(s)=>{if(!paint.draw(g,s))throw Error("draw");return g.getImageData(0,0,800,600).data;};
@@ -35,7 +36,7 @@ try{
      s.onended=async()=>{const played=s.buffer.length;await a.close();pack.dispose();media.dispose();window.done={played,closed:!paint.draw(g,l)&&!m.isOriginalStockBishaCutIn(pack)};};
      s.start();
    };
- });
+ },process.env.BVN_CUT_IN_ICHIGO==="1");
  const rows=await p.evaluate(()=>window.rows);
  assert.equal(rows.length,70);assert(rows.every(x=>!x.centerDifferent&&!x.below));
  assert(rows[0].diff.every(x=>x>100)&&rows[2].diff.every(x=>x>5000));assert(rows[2].ink>rows[0].ink);

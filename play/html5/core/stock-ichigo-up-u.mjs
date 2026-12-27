@@ -53,9 +53,10 @@ export function resolveIchigoUpUProjectile(p,v,owner,{animation=false}={}){
  }else{const hpAfter=Math.max(0,v.hp-80);hit=F({...base,kind:"hit",hpAfter,hpLost:v.hp-hpAfter});}
  hits.set(hit,v);return F({hit,shot:seal({...p,phase:"hit",frame:5})});
 }
-export function resolveIchigoUpUCounter(a,b){
- if(a?.fighterId!=="naruto"||a.actorSymbol!==737||!a.alive||!a.grounded||a.actionLabel!=="砍1"||a.actionState!==10||a.powerRate!==1||![132,133].includes(a.frame)||b?.active!=="ichigo-up-u"||!b.grounded||!b.alive||b.hitGap!==0||b.cachedBodyFrame!==b.frame||!b.canBeHit)return null;
+export function resolveIchigoUpUCounter(a,b){return b?.active==="ichigo-up-u"?resolveOriginalNarutoJOnIchigoBody(a,b,body):null;}
+export function resolveOriginalNarutoJOnIchigoBody(a,b,targetBody){
+ if(!targetBody||!b||a?.fighterId!=="naruto"||a.actorSymbol!==737||!a.alive||!a.grounded||a.actionLabel!=="砍1"||a.actionState!==10||a.powerRate!==1||![132,133].includes(a.frame)||!b.grounded||!b.alive||b.hitGap!==0||b.cachedBodyFrame!==b.frame||!b.canBeHit)return null;
  const h=readStockFirstJHitVO("naruto"),marker=readStockFirstJFrame("naruto",a.frame)?.attack;if(!h||!marker)return null;
- const overlap=stockSecondJIntersection(stockSecondJWorldRect(marker,a),stockSecondJWorldRect(body,b));if(!overlap)return null;const hpAfter=Math.max(0,b.hp-h.power);
+ const overlap=stockSecondJIntersection(stockSecondJWorldRect(marker,a),stockSecondJWorldRect(targetBody,b));if(!overlap)return null;const hpAfter=Math.max(0,b.hp-h.power);
  return F({id:h.id,hitVO:h,hitType:h.hitType,kind:"hit",attacker:"p2",target:"p1",sourceFrame:a.frame,rawDamage:h.power,hitRect:overlap,hitCenter:F({x:overlap.x+overlap.width/2,y:overlap.y+overlap.height/2}),hpBefore:b.hp,hpAfter,hpLost:b.hp-hpAfter,hurtVelocity:F({x:h.hitx*a.facing,y:0})});
 }

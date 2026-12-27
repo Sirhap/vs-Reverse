@@ -8,7 +8,8 @@ import {isOriginalStockRukiaGroundBisha} from "./original-stock-rukia-ground-bis
 import {isOriginalStockRukiaSuperBisha} from "./original-stock-rukia-super-bisha.mjs";
 import {isOriginalNarutoGroundBisha} from "./original-naruto-ground-bisha.mjs";
 import {isOriginalRenjiBishaFace} from "./original-stock-renji-bisha-faces.mjs";
-const validFace=media=>isOriginalRenjiBishaFace(media)||isOriginalNarutoWankai(media)||isOriginalSasukeGroundBisha(media)||isOriginalNarutoUpBisha(media)||isOriginalNarutoGroundBisha(media)||isOriginalStockRukiaGroundBisha(media)||isOriginalStockRukiaSuperBisha(media);
+import {isOriginalIchigoGroundBisha} from "./original-stock-ichigo-ground-bisha.mjs";
+const validFace=media=>isOriginalRenjiBishaFace(media)||isOriginalNarutoWankai(media)||isOriginalSasukeGroundBisha(media)||isOriginalNarutoUpBisha(media)||isOriginalNarutoGroundBisha(media)||isOriginalStockRukiaGroundBisha(media)||isOriginalStockRukiaSuperBisha(media)||isOriginalIchigoGroundBisha(media);
 const dir=new URL("../assets/stock-bisha-cut-in/",import.meta.url);
 const manifestPin="88175024c36a35c8346f2743e07202a090cade2b4a092253e5f0029c8bef1ace";
 const assets=new WeakMap(),states=new WeakSet(),freeze=Object.freeze;

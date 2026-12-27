@@ -41,6 +41,7 @@ const konohaAirProof=process.env.BVN_ICHIGO_KONOHA_AIR==="1"?await import("./hel
 const forestAirProof=process.env.BVN_ICHIGO_FOREST_AIR==="1"?await import("./helpers/verify-training-ichigo-forest-air.mjs"):null;
 const mapId=flatAirProof?flatAirId:(swordUProof||swordAirProof||swordGuardProof)?"jianchang":(villageUProof||villageAirProof)?"liuhunjie":(konohaUProof||konohaAirProof)?"muyecun":(forestUProof||forestAirProof)?"senlin":"xianshi";
 const mapAudio=flatAirProof?flatAirMusic+"-map":(swordUProof||swordAirProof||swordGuardProof)?"wind-map":konohaUProof||konohaAirProof||villageUProof||villageAirProof?"village-map":"city-map";
+const bishaMode=process.env.BVN_ICHIGO_GROUND_BISHA,bishaProof=bishaMode?await import("./helpers/training-ichigo-ground-bisha.mjs"):null;
 const uBoundary=process.env.BVN_ICHIGO_U_LOW==="1"?"low":process.env.BVN_ICHIGO_U_REVERSE==="1"?"reverse":null;
 const uBoundaryProof=uBoundary?await import("./helpers/verify-training-ichigo-u-boundaries.mjs"):null;
 const j1UProof=process.env.BVN_ICHIGO_J1_U==="1"?await import("./helpers/verify-training-ichigo-j1-u.mjs"):null;
@@ -111,6 +112,7 @@ try{
   if(narutoDrop)await p.addInitScript(narutoDrop.observeNarutoAirK);
   if(airUProof)await p.addInitScript(airUProof.observeIchigoAirU);
   if(missingAirU)await p.route("**/stock-ichigo-air-u/actor.png",r=>r.abort());
+  if(bishaProof){await p.addInitScript(bishaProof.observeIchigoBisha);if(bishaMode==="missing")await p.route("**/stock-ichigo-ground-bisha/actor.png",r=>r.abort());}
   if(airJProof)await p.addInitScript(airJProof.observeIchigoAirJ);
   if(missingAirJ||ichigoAir)await p.route("**/stock-ichigo-air-j/actor.png",r=>r.abort());
   if(ichigoAir)await p.addInitScript(ichigoAir.observeIchigoAirK);
@@ -429,6 +431,7 @@ try{
     if(uBoundary==="low")await uBoundaryProof.verifyTrainingIchigoULow({p,waitFight});
     else await uBoundaryProof.verifyTrainingIchigoUReverse({p,cdp,waitFight,born});
     assert.deepEqual(errors,[]);
+  }else if(bishaProof){assert(defaultEntry);await bishaProof.verifyIchigoGroundBisha({p,cdp,waitFight,born,missing:bishaMode==="missing"});assert.deepEqual(errors,[]);
   }else if(j1UProof){
     assert(defaultEntry);await j1UProof.verifyTrainingIchigoJ1U({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(directionalU){

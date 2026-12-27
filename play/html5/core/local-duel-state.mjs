@@ -84,9 +84,11 @@ export function stepLocalDuel(state, inputs = [], world = {}) {
   if(upDetached)pair={...pair,...upDetached};
   const airDetached=!inputLocked&&world.stepAirProjectiles?.(state.ichigoAirShots,{p1,p2},pushed,pair,contactContext);
   if(airDetached)pair={...pair,...airDetached};
+  const bisha=!inputLocked&&world.stepBishaProjectiles?.(state.ichigoBishaShots,{p1,p2},pushed,pair,contactContext);
+  if(bisha)pair={...pair,...bisha};
   if(pair.freeze>0)onHitstopRestart?.(pair.freeze);
   return { ...state, tick, outerTick, camera, animation: result.animation, p1: pair.p1, p2: pair.p2,
-    ...(detached?{ichigoGroundShots:detached.ichigoGroundShots}:{}),...(upDetached?{ichigoUpShots:upDetached.ichigoUpShots}:{}),...(airDetached?{ichigoAirShots:airDetached.ichigoAirShots}:{}),
+    ...(bisha?{ichigoBishaShots:bisha.ichigoBishaShots}:state.ichigoBishaShots?.length?{ichigoBishaShots:[]}:{}),...(detached?{ichigoGroundShots:detached.ichigoGroundShots}:{}),...(upDetached?{ichigoUpShots:upDetached.ichigoUpShots}:{}),...(airDetached?{ichigoAirShots:airDetached.ichigoAirShots}:{}),
     ...(world.followGuardBreakCamera ? { guardBreakHitstop: pair.contacts?.some(
       hit => hit.kind === "break" && (isIchigoGroundUGuardHit(hit) ||
         hit.attacker === "p2" && hit.target === "p1")) === true } : {}),

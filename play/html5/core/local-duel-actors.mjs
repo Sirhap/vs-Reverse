@@ -33,7 +33,7 @@ export function createLocalStockActor(id, position) {
     active: "move", move: createJumpPreviewState(current), idleFrame: 2, justDefenseFrames: 0, attackEvent: null };
 }
 
-function neutralActor(actor, animation) {
+export function neutralActor(actor, animation) {
   const current = createStockWalk(actor.id, { x: actor.x, y: actor.y, facing: actor.facing });
   return { ...actor, ...current, ...primaryStop, grounded: true, active: "move", childFrame:0,
     move: createJumpPreviewState(current), actionState: 0, cachedBodyFrame: 1,
