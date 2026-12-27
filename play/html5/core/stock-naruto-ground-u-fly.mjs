@@ -1,4 +1,5 @@
 import {isRukiaBurstContact} from "./stock-rukia-burst-lane.mjs";
+import {isBankaiThrowFlyHit} from "./stock-ichigo-wanjie-throw.mjs";
 import {isBankaiGroundBishaHit} from "./stock-ichigo-wanjie-ground-bisha.mjs";
 import {isBankaiUpUHit} from "./stock-ichigo-wanjie-up-u.mjs";
 import {isBankaiDownUHit} from "./stock-ichigo-wanjie-down-u.mjs";
@@ -212,7 +213,7 @@ export function beginStockNarutoIchigoGroundBishaFly(target,hit){
  return startOrdinaryFly(target,hit);
 }
 export function beginStockNarutoBankaiAirUFly(target,h){
- if(!target||(!isBankaiAirUHit(h,target)&&!isBankaiDownUHit(h,target)&&!isBankaiUpUHit(h,target)&&!isBankaiGroundBishaHit(h,target))||consumed.has(h)||h.hitVO.hurtType!==1||h.hpAfter<=0)return null;
+ if(!target||(!isBankaiAirUHit(h,target)&&!isBankaiDownUHit(h,target)&&!isBankaiUpUHit(h,target)&&!isBankaiGroundBishaHit(h,target)&&!isBankaiThrowFlyHit(h,target))||consumed.has(h)||h.hitVO.hurtType!==1||h.hpAfter<=0)return null;
  return startOrdinaryFly(target,h);
 }
 export function beginStockNarutoRukiaBurstFly(target,contact){

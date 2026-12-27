@@ -31,6 +31,7 @@ export function createIchigoGroundBishaMedia(p,{common,impactFrame,hitAudio,floo
  const sounds=Object.fromEntries(Object.values(cues).map(id=>[id,art.sound(id)]));Object.assign(sounds,{1:floor.audio[1],6:hitAudio,26:guard.audio[26]});
  if(superArt){for(const [f,id] of [[674,4],[675,410],[695,432]])sounds[id]=superArt.cue(f);}
  if(bankai){sounds[601]=bankai.cut.cue(642,1009);sounds[1134]=bankai.cut.cue(1168,938);sounds[703]=bankai.j1.sound(149);}
+ if(bankai?.throw){for(const [f,l,id] of [[465,0,794],[465,1,319],[495,0,761],[496,0,867]])sounds["throw-"+id]=bankai.throw.sound(f,l);}
  if(bankaiGroundPainter){sounds["bankai-bisha-794"]=bankai.groundBisha.sound(551);sounds[924]=bankai.groundBisha.sound(552);}
  if(bankai?.upU){sounds[761]=bankai.upU.sound(428);sounds[882]=bankai.upU.sound(434);}
  if(bankai?.groundU){sounds[716]=bankai.groundU.sound(276);sounds[794]=bankai.groundU.sound(294);sounds[319]=bankai.groundU.sound(295);}
@@ -58,10 +59,11 @@ export function createIchigoGroundBishaMedia(p,{common,impactFrame,hitAudio,floo
    if(form&&a.active==="bankai-j2"&&a.bankaiJ2?.soundFrame===166&&prev.p1.frame!==166)play(703);
    if(form&&a.active==="bankai-j3"&&a.bankaiJ3?.soundFrame&&prev.p1.frame!==f){play(f===183?761:319);if(a.bankaiJ3.blackShine){black=16;darkColor="#000000";}}
    if(anim){
-    if((prev.p1.bankaiAirU?.shadow||prev.p1.bankaiDownU?.shadow||prev.p1.bankaiGroundU?.shadow||prev.p1.bankaiUpU?.shadow||prev.p1.bankaiGroundBisha?.shadow)&&shadowCounter++>1){const old=prev.p1;shadowCounter=0;shadows.push({pack:old.bankaiGroundBisha?bankai.groundBisha:old.bankaiUpU?bankai.upU:old.bankaiGroundU?bankai.groundU:old.bankaiDownU?bankai.downU:bankai.airU,frame:old.frame,x:old.renderX??old.x,y:old.renderY??old.y,facing:old.facing,alpha:.8});}
+    if((prev.p1.bankaiAirU?.shadow||prev.p1.bankaiDownU?.shadow||prev.p1.bankaiGroundU?.shadow||prev.p1.bankaiUpU?.shadow||prev.p1.bankaiGroundBisha?.shadow||prev.p1.bankaiThrow?.shadow)&&shadowCounter++>1){const old=prev.p1;shadowCounter=0;shadows.push({pack:old.bankaiThrow?bankai.throw:old.bankaiGroundBisha?bankai.groundBisha:old.bankaiUpU?bankai.upU:old.bankaiGroundU?bankai.groundU:old.bankaiDownU?bankai.downU:bankai.airU,frame:old.frame,x:old.renderX??old.x,y:old.renderY??old.y,facing:old.facing,alpha:.8});}
     dust=dust.filter(q=>bankai.downUDash.read(++q.age));
     for(let i=0;i<shadows.length;i++){shadows[i].alpha-=.1;if(shadows[i].alpha<=0)shadows.splice(i,1);}
    }
+   if(form&&a.active==="bankai-throw"&&a.bankaiThrow!==prev.p1.bankaiThrow)for(const id of a.bankaiThrow.cues){audio.play("throw-"+id);track.cue(id);}
    if(form&&a.active==="bankai-ground-bisha"&&a.bankaiGroundBisha!==prev.p1.bankaiGroundBisha){
     const v=a.bankaiGroundBisha;if(v.cutIn==="start"){activePainter=bankaiGroundPainter;face=startStockBishaCutIn(a.x,battle.p2.x,battle.camera.zoom);flash={age:0,x:a.x,y:a.y-50};}
     if(v.cutIn==="end")face=null;
@@ -90,7 +92,7 @@ export function createIchigoGroundBishaMedia(p,{common,impactFrame,hitAudio,floo
   },
   drawActor(ctx,a){const chosen=taggedForm(bankai,a)?bankai:taggedForm(half,a)?half:null;if(chosen){
    const x=a.renderX??a.x,y=a.renderY??a.y;if(a.bankai.pose!=="idle")return chosen.cut.draw(ctx,{...a,actor:a.bankai.actor,x,y});
-   return (a.active==="bankai-ground-bisha"?chosen.groundBisha:a.active==="bankai-up-u"?chosen.upU:a.active==="bankai-ground-u"?chosen.groundU:a.active==="bankai-down-u"?chosen.downU:a.active==="bankai-air-u"?chosen.airU:a.active==="bankai-air-j"?chosen.airJ:a.active==="bankai-up-j"?chosen.upJ:a.active==="bankai-down-j"?chosen.downJ:a.active==="bankai-j3"?chosen.j3:a.active==="bankai-j2"?chosen.j2:a.active==="bankai-j"?chosen.j1:a.active==="bankai-hurt"?chosen.hurt:chosen.motion).draw(ctx,a.frame,x,y,a.facing,a.pose==="idle"?Math.max(0,(a.idleFrame??1)-1):Math.max(0,a.childFrame??0));
+   return (a.active==="bankai-throw"?chosen.throw:a.active==="bankai-ground-bisha"?chosen.groundBisha:a.active==="bankai-up-u"?chosen.upU:a.active==="bankai-ground-u"?chosen.groundU:a.active==="bankai-down-u"?chosen.downU:a.active==="bankai-air-u"?chosen.airU:a.active==="bankai-air-j"?chosen.airJ:a.active==="bankai-up-j"?chosen.upJ:a.active==="bankai-down-j"?chosen.downJ:a.active==="bankai-j3"?chosen.j3:a.active==="bankai-j2"?chosen.j2:a.active==="bankai-j"?chosen.j1:a.active==="bankai-hurt"?chosen.hurt:chosen.motion).draw(ctx,a.frame,x,y,a.facing,a.pose==="idle"?Math.max(0,(a.idleFrame??1)-1):Math.max(0,a.childFrame??0));
   }if(a.active==="ichigo-super-bisha"&&isIchigoSuperBishaAction(a.ichigoBisha,superArt))return superArt.draw(ctx,{...a,x:a.renderX??a.x,y:a.renderY??a.y,overlayChild:a.ichigoBisha.overlayChild});if(a.active==="ichigo-upper-bisha"&&isIchigoUpperBishaAction(a.ichigoBisha,upper))return upper.draw(ctx,{...a,x:a.renderX??a.x,y:a.renderY??a.y,overlayChild:a.ichigoBisha.overlayChild});return a.active==="ichigo-ground-bisha"&&isIchigoGroundBishaAction(a.ichigoBisha,art)&&art.drawActor(ctx,{...a,x:a.renderX??a.x,y:a.renderY??a.y});},
   drawShadows(ctx){for(const q of shadows){ctx.save();try{ctx.globalAlpha=q.alpha;q.pack.draw(ctx,q.frame,q.x,q.y,q.facing,0,true);}finally{ctx.restore();}}},
   drawBack(ctx){return activePainter.draw(ctx,face);},
