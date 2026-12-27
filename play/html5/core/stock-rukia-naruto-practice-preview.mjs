@@ -1,3 +1,5 @@
+import {isRukiaBurstContact} from "./stock-rukia-burst-lane.mjs";
+import {stockSteelGlow} from "./stock-steel-glow.mjs";
 import {isOriginalRukiaTrainingAirU} from "./original-rukia-training-air-u.mjs";
 import {isStockRukiaPracticeAirUContact} from "./stock-rukia-practice-air-u.mjs";
 import {isOriginalRukiaTrainingAirJ} from "./original-rukia-training-air-j.mjs";
@@ -67,7 +69,7 @@ import {createFirstJFx} from "./first-j-fx-playback.mjs";
 import {groundJumpFxSource} from "./original-stock-ground-jump-fx.mjs";
 
 export function startRukiaNarutoPracticePreview({
-  canvas,controls,hpOutput,playerHp,camera,initialPortrait,stand,attack,gigaiAirJ=null,gigaiAirU=null,secondJ=null,finisher=null,groundU=null,downJ=null,upJ=null,upU=null,downU=null,dash=null,airDash=null,throwsMedia=null,wankai=null,shikai=null,shikaiWalk=null,shikaiJump=null,shikaiHurt=null,shikaiJ1=null,kanFx=null,stepSounds=null,bisha=null,airBisha=null,superArt=null,superAudio=null,superEffects=null,heavyAudio=null,steelAudio=null,heavyFloor=null,cutIn=null,commonEffects=null,jump,rukiaHurt,cue,effect,jumpFx,dispose,draw,guard=null,guardMedia=null,staminaOutput=null,training=null,getSfxGain,
+  canvas,controls,hpOutput,playerHp,camera,initialPortrait,burstPack=null,stand,attack,gigaiAirJ=null,gigaiAirU=null,secondJ=null,finisher=null,groundU=null,downJ=null,upJ=null,upU=null,downU=null,dash=null,airDash=null,throwsMedia=null,wankai=null,shikai=null,shikaiWalk=null,shikaiJump=null,shikaiHurt=null,shikaiJ1=null,kanFx=null,stepSounds=null,bisha=null,airBisha=null,superArt=null,superAudio=null,superEffects=null,heavyAudio=null,steelAudio=null,heavyFloor=null,cutIn=null,commonEffects=null,jump,rukiaHurt,cue,effect,jumpFx,dispose,draw,guard=null,guardMedia=null,staminaOutput=null,training=null,getSfxGain,
 }){
   if(gigaiAirU&&(!training||!airBisha||!isOriginalRukiaTrainingAirU(gigaiAirU)))throw new TypeError("Signed original training Air U required");
   if(gigaiAirJ&&(!training||!upJ||!isOriginalRukiaTrainingAirJ(gigaiAirJ)))throw new TypeError("Signed original training Air J required");
@@ -112,12 +114,13 @@ export function startRukiaNarutoPracticePreview({
   const formCues=wankai?[...wankai.cue(499,1080),...wankai.cue(952,1037)]:[];
   const formIds=formCues.map(c=>"wankai"+c.id),formBuffers=Object.fromEntries(formCues.map((c,i)=>[formIds[i],c.buffer])),
     formSegments=Object.fromEntries(formCues.map((c,i)=>[formIds[i],c]));
-  let current=createStockRukiaNarutoPractice({initialPortrait,initialDefinition:shikai,idleChildFrame:stand.initialChildFrame,allowDash:!!dash,allowAirJump:isOriginalStockRukiaShikaiJump(shikaiJump),allowAirJ:!!gigaiAirJ,allowAirU:!!gigaiAirU,allowAirDash:!!airDash,allowThrows:!!throwsMedia,allowWanKai:!!wankai,allowSuperBisha:!!superView,allowAirBisha:!!airBisha,allowGroundBisha:!!cinema,allowGuard,allowJ1Guard,allowJ1GuardBreak,allowMode40J1Hp:!!training,allowMode40DownUHp:!!(training&&downU),training:!!training,allowChain:!!(training&&secondJ),allowFinisher:!!(training&&finisher),allowGroundU:!!groundU,allowDownJ:!!downJ,allowUpJ:!!upJ,allowUpU:!!upU,allowDownU:!!downU});
+  let current=createStockRukiaNarutoPractice({initialPortrait,initialDefinition:shikai,burstPack,idleChildFrame:stand.initialChildFrame,allowDash:!!dash,allowAirJump:isOriginalStockRukiaShikaiJump(shikaiJump),allowAirJ:!!gigaiAirJ,allowAirU:!!gigaiAirU,allowAirDash:!!airDash,allowThrows:!!throwsMedia,allowWanKai:!!wankai,allowSuperBisha:!!superView,allowAirBisha:!!airBisha,allowGroundBisha:!!cinema,allowGuard,allowJ1Guard,allowJ1GuardBreak,allowMode40J1Hp:!!training,allowMode40DownUHp:!!(training&&downU),training:!!training,allowChain:!!(training&&secondJ),allowFinisher:!!(training&&finisher),allowGroundU:!!groundU,allowDownJ:!!downJ,allowUpJ:!!upJ,allowUpU:!!upU,allowDownU:!!downU});
   let ready=false,pending=[],rows=Object.freeze([]),painted=null,dust=[];
   const lifecycle=new AbortController();
   const enabled=()=>ready&&!training?.paused();
   const touch=bindSampledTouchControls(controls,{enabled,bufferTaps:false});
-  const input=bindLocalDuelInput(window,{touch,enabled,p1Skill:!!(groundU||downU),p1Super:!!cinema,dashSeat:dash?"p1":null});
+  const input=bindLocalDuelInput(window,{touch,enabled,p1Assist:!!burstPack,p1Skill:!!(groundU||downU),p1Super:!!cinema,dashSeat:dash?"p1":null});
+  const burstAudio=burstPack?createLocalRoundAudio(burstPack.sounds,[12,24],{getSfxGain}):null;
   const voices=createLocalRoundAudio({...(gigaiAirU?{"air-u-77":gigaiAirU.audio[77],"air-u-82":gigaiAirU.audio[82]}:{}),...(gigaiAirJ?{"air-j-71":gigaiAirJ.audio[71],"air-j-72":gigaiAirJ.audio[72]}:{}),...(steelAudio?{31:steelAudio.audio}:{}),...(kanFx?{27:kanFx.audio.hit}:{}),...shikaiJ1?.chain?.audio,...firePack?.audio,...(shikaiCatchPack?{633:shikaiCatchPack.sound}:{}),...(shikaiUpUPack?{"shikai-up-u-729":shikaiUpUPack.sound}:{}),...(shikaiUpJPack?{"shikai-up-j-670":shikaiUpJPack.sound}:{}),...(shikaiSuperBishaPack?{"shikai-super-851":shikaiSuperBishaPack.sound}:{}),...(shikaiJump?{"air-u-563":shikaiJump.airUSound}:{}),72:cue,58:effect.audio.swing,3:effect.audio.hit,...jumpFx.audio,...(airBisha?{19:heavyAudio}:{}),...formBuffers,...stepSounds,...superView?.buffers,...cinema?.audio,...finisher?.cues,...finisher?.heavy.audio,...groundU?.audio,...downU?.audio,
     ...(downJ?{18:downJ.dash.audio[18],"down-j-152":downJ.actor.audio[152],"down-j-82":downJ.actor.audio[82]}:{}),...(guardAudio?{14:guardMedia.audio.contact}:{})},[72,58,3,7,17,...(gigaiAirU?["air-u-77","air-u-82"]:[]),...(gigaiAirJ?["air-j-71","air-j-72"]:[]),...(steelAudio?[31]:[]),...(kanFx?[27]:[]),...(shikaiJ1?[13]:[]),...(firePack?[558,563,15]:[]),...(shikaiCatchPack?[633]:[]),...(shikaiUpUPack?["shikai-up-u-729"]:[]),...(shikaiUpJPack?["shikai-up-j-670"]:[]),...(shikaiSuperBishaPack?["shikai-super-851"]:[]),...(shikaiJump?["air-u-563"]:[]),...formIds,...Object.keys(stepSounds??{}),...(superView?.ids??[]),...(airBisha?[19]:[]),...(cinema?["bs8","bs284","bs285","bs82"]:[]),...(guardAudio?[14]:[]),...(finisher?[142,143,9,1]:[]),...(groundU?[77,82,1,6,16,22]:[]),...(downU?[222,229,25]:[]),...(downJ?[18,"down-j-152","down-j-82"]:[])],{getSfxGain,segments:{...superView?.segments,...formSegments}});
   let ice=null,fire=null,steelTint=null;
@@ -130,8 +133,8 @@ export function startRukiaNarutoPracticePreview({
     guardFrames:guardMedia?.layout.contact,guardAtlas:guardMedia?.images.contact,guardBreakFrame:allowJ1GuardBreak?groundU.readImpact:null,
     play:id=>{if(id==="hit")voices.play(3);else if(id==="contact"&&guardAudio)voices.play(14);else if(id==="break"&&allowJ1GuardBreak)voices.play(6);}});
   for(let i=0;i<90;i++)camera=stepBattleCamera(camera,current.p1,current.p2);
-  const keyUnlock=new Set(stockGestureCodes([...(dash?["KeyL"]:[]),...(cinema?["KeyI"]:[]),"KeyJ","KeyK","KeyS","Numpad1",...((groundU||downU)?["KeyU"]:[])]));
-  const unlock=e=>{if(e.isTrusted&&(e.type!=="keydown"||keyUnlock.has(stockKeyEvent(e)?.code)))voices.unlock();};
+  const keyUnlock=new Set(stockGestureCodes([...(dash?["KeyL"]:[]),...(cinema?["KeyI"]:[]),...(burstPack?["KeyO"]:[]),"KeyJ","KeyK","KeyS","Numpad1",...((groundU||downU)?["KeyU"]:[])]));
+  const unlock=e=>{if(e.isTrusted&&(e.type!=="keydown"||keyUnlock.has(stockKeyEvent(e)?.code))){voices.unlock();burstAudio?.unlock();}};
   window.addEventListener("keydown",unlock,{signal:lifecycle.signal});
   controls.addEventListener("pointerdown",unlock,{signal:lifecycle.signal});
 
@@ -170,9 +173,11 @@ export function startRukiaNarutoPracticePreview({
     const slash=kind==="finish"?finisher.slash.find(a.frame):null;
     return {cell:slash??art?.find(kind,kind==="stand"?a.idleChildFrame??2:a.frame),image:slash?.image??art?.image};
   }
+  let burstGlowKey=null,burstGlowImage=null;
   function paint(){
     const {p1:a,p2:b}=current;
     const {cell,image}=rukiaPose(a,current.p1Mode);
+    const burst=current.p1Burst,burstFrame=burst?.fx?burstPack.sample(burst.fx,burst.fxAge):null;
     if(!cell)throw new Error("Missing signed two-seat Rukia pose");
     const flying=(current.p2Mode==="shikai-super-bisha-fly"||current.p2Mode==="shikai-upper-bisha-fly"||current.p2Mode==="shikai-bisha-fly"||current.p2Mode==="shikai-up-u-fly"||current.p2Mode==="shikai-u-fly"||current.p2Mode==="throw-u-fly"||current.p2Mode==="super-bisha-fly"||current.p2Mode==="air-bisha-heavy"||current.p2Mode==="air-u-heavy"||current.p2Mode==="ground-u-fly"||current.p2Mode==="up-u-fly"||current.p2Mode==="ground-bisha-fly")&&b.frame!==1;
     let victimCell=flying?groundU.victimCell(b.frame,b.childFrame??0):null;
@@ -198,9 +203,13 @@ export function startRukiaNarutoPracticePreview({
       for(const b of current.shikaiBullets){const c=firePack.bulletCell(b.frame);if(!c)throw Error("Missing original fire projectile cell");world.save();world.translate(b.x,b.y);world.scale(b.facing,1);if(b.air){const r=46340/65536;world.transform(r,r,-r,r,0,0);}world.drawImage(firePack.bullet,c.sx,c.sy,c.sw,c.sh,c.x,c.y,c.width,c.height);world.restore();}
       if(fire){const frame=firePack.effect(73,fire.display);if(frame){const c=frame.cell;world.save();world.translate(fire.x,fire.y);world.globalCompositeOperation="lighter";world.drawImage(frame.image,c.sx,c.sy,c.width,c.height,c.x,c.y,c.width,c.height);world.restore();}}
       if(ice){const frame=shikaiJ1.chain.effect(48,ice.display);if(frame){const c=frame.cell;world.save();world.translate(ice.x,ice.y);world.globalCompositeOperation="lighter";world.drawImage(frame.image,c.sx,c.sy,c.width,c.height,c.x,c.y,c.width,c.height);world.restore();}}
+      if(burstFrame){const c=burstFrame.cell;world.drawImage(burstFrame.image,c.sx,c.sy,c.sw,c.sh,burst.x+c.x,burst.y+c.y,c.sw,c.sh);}
       cinema?.drawFlash(world);hit.draw(world);steelFx?.draw(world);kan?.draw(world);heavy?.draw(world);groundFx?.draw(world);fallFx?.draw(world);catchFx?.draw(world);superView?.draw(world);
     },groundFx?{shakeX:hit.shiftX()+groundFx.shiftX()+(superView?.shiftX()??0),shakeY:(superView?.shiftY()??0)+(heavyScreen?.shakeY??0)+groundScreen.shakeY,shine:Math.max(heavyScreen?.shine??0,groundScreen.shine),
-      skillShine:skillShine/100,skillColor,catchShines,steelTint,...(light?{p1Overlay:{image:shikaiDownJPack.light,cell:light.cell,operation:shikaiDownJPack.operation}}:{}),iceTint:ice&&!ice.finished,fireTint:fire&&!fire.finished}:downU?{...heavyScreen,catchShines}:heavyScreen,victimCell,world=>{upShadow?.draw(world);airJShadow?.draw(world);dashShadow?.draw(world);shikaiDashShadow?.draw(world);throwShadow?.draw(world);shikaiCatchShadow?.draw(world);if(a.superSteel||a.steel&&current.p1Mode==="shikai-super-bisha")superView?.glowBefore(world,a,cell,image);},superView?.active()?superView:cinema?.active()?cinema:null);
+      skillShine:skillShine/100,skillColor,catchShines,steelTint,...(light?{p1Overlay:{image:shikaiDownJPack.light,cell:light.cell,operation:shikaiDownJPack.operation}}:{}),iceTint:ice&&!ice.finished,fireTint:fire&&!fire.finished}:downU?{...heavyScreen,catchShines}:heavyScreen,victimCell,world=>{upShadow?.draw(world);airJShadow?.draw(world);dashShadow?.draw(world);shikaiDashShadow?.draw(world);throwShadow?.draw(world);shikaiCatchShadow?.draw(world);if(a.superSteel||a.steel&&current.p1Mode==="shikai-super-bisha")superView?.glowBefore(world,a,cell,image);
+        if(burst?.steelFrames){const key=[a.actorSymbol??499,cell.sx,cell.sy,cell.sw,cell.sh,a.frame,a.idleChildFrame].join("/");
+          if(key!==burstGlowKey){burstGlowKey=key;burstGlowImage=stockSteelGlow(image,cell,0xffff00);}world.save();world.translate(a.x,a.y);world.scale(a.facing,1);world.drawImage(burstGlowImage,cell.x-10,cell.y-10);world.restore();}
+      },burst?.hold?{drawBack(ctx){ctx.save();ctx.fillStyle="#000";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore();}}:superView?.active()?superView:cinema?.active()?cinema:null);
     if(hpOutput)hpOutput.value=String(b.hp);if(playerHp)playerHp.value=String(a.hp);if(staminaOutput)staminaOutput.value=String(a.energy);
     painted=Object.freeze({rukiaFrame:a.frame,narutoFrame:b.frame,rukiaX:a.x,narutoX:b.x,rukiaHp:a.hp,narutoHp:b.hp,stamina:a.energy??null});
     if(pending.length){rows=Object.freeze([...rows,...pending].slice(-700));pending=[];}
@@ -220,9 +229,11 @@ export function startRukiaNarutoPracticePreview({
       else if(!current.p1.casterOnly&&(cameraTween!==null||heavy||current.p1Mode==="throw"||current.p2Mode==="throw-u-fly"||current.p1Mode==="shikai-super-bisha"||current.p1Mode==="super-bisha"||current.p2Mode==="super-bisha-fly"||current.p2Mode==="ground-u-fly"||current.p2Mode==="shikai-super-bisha-fly"||current.p2Mode==="shikai-upper-bisha-fly"||current.p2Mode==="shikai-bisha-fly"||current.p2Mode==="shikai-up-u-fly"||current.p2Mode==="shikai-u-fly"||current.p2Mode==="up-u-fly"||current.p2Mode==="ground-bisha-fly"||current.freeze<=1))camera=stepBattleCamera(camera,current.p1,current.p2);
       const {state,receipt}=stepStockRukiaNarutoPractice(current,{p1,p2:{
         attack:p2.attack,left:p2.left,right:p2.right,up:p2.up,down:p2.down,jump:p2.jump,
-      }},{animation:current.p1.casterOnly?effectAnimation:animation,speedPlus,camera:{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect}});
+      }},{animation:current.p1.casterOnly?effectAnimation:animation,effectAnimation,speedPlus,camera:{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect}});
       if(!isStockRukiaNarutoPracticeReceipt(receipt))throw new Error("Two-seat source receipt required");
-      current=state;cinema?.advance(effectAnimation);
+      const priorBurst=current.p1Burst;current=state;cinema?.advance(effectAnimation);
+      if(state.p1Burst!==priorBurst&&state.p1Burst?.playSound)burstAudio?.play(state.p1Burst.playSound);
+      if(receipt.burstContact){const c=receipt.burstContact;groundFx.mark({source:679,owner:"energy-burst",...c.hitCenter,rotation:Math.trunc(Math.random()*360),age:0,add:true});voices.play(6);groundFx.startShake(6,400);shineOwner="energy-burst";skillColor="#ffffff";skillShine=20;}
       const incomingSteel=receipt.gigaiSteelContact??receipt.shikaiSteelContact;
       const steelContact=incomingSteel?.kind==="steel"?incomingSteel:null;
       if(!steelContact&&!state.freeze)steelTint=null;
@@ -373,7 +384,7 @@ export function startRukiaNarutoPracticePreview({
           if(!groundU||e.color!==0x2ab3fb||e.alpha!==.2)throw new Error("Unexpected Rukia ground U shine");
           shineOwner="ground-u";skillColor="#2ab3fb";skillShine=16;
         }else if(e.type==="hurt-fly-voice"){
-          const ownedFly=e.chain==="shikai-super-bisha"?isStockRukiaShikaiSuperBishaHit(receipt.shikaiSuperBishaHit):e.chain==="shikai-upper-bisha"?isStockRukiaShikaiUpperBishaHit(receipt.shikaiUpperBishaHit):e.chain==="shikai-bisha"?isStockRukiaShikaiGroundBishaHit(receipt.shikaiBishaHit):e.chain==="shikai-up-u"?isStockRukiaShikaiUpUContact(receipt.shikaiUpUHit):e.chain==="shikai-u"?isStockRukiaShikaiBulletHit(receipt.shikaiUHit):e.chain==="throw"?isStockRukiaThrowHit(receipt.throwContact)&&(receipt.throwContact.hitType===5||receipt.throwContact.hitType===8&&receipt.throwContact.hitVO.hurtType===1):e.chain==="super-bisha"?isStockRukiaSuperBishaHit(receipt.superContact):e.chain==="air-u"?isStockRukiaPracticeAirUContact(receipt.airUContact):e.chain==="air-bisha"?isStockRukiaAirBishaHit(receipt.airBishaContact):e.chain==="ground-bisha"?isStockRukiaGroundBishaHit(receipt.bishaContact):e.chain==="up-u"?isStockRukiaUpUContact(receipt.upUContact):isStockRukiaGroundUContact(receipt.groundUContact);
+          const ownedFly=e.chain==="energy-burst"?isRukiaBurstContact(receipt.burstContact):e.chain==="shikai-super-bisha"?isStockRukiaShikaiSuperBishaHit(receipt.shikaiSuperBishaHit):e.chain==="shikai-upper-bisha"?isStockRukiaShikaiUpperBishaHit(receipt.shikaiUpperBishaHit):e.chain==="shikai-bisha"?isStockRukiaShikaiGroundBishaHit(receipt.shikaiBishaHit):e.chain==="shikai-up-u"?isStockRukiaShikaiUpUContact(receipt.shikaiUpUHit):e.chain==="shikai-u"?isStockRukiaShikaiBulletHit(receipt.shikaiUHit):e.chain==="throw"?isStockRukiaThrowHit(receipt.throwContact)&&(receipt.throwContact.hitType===5||receipt.throwContact.hitType===8&&receipt.throwContact.hitVO.hurtType===1):e.chain==="super-bisha"?isStockRukiaSuperBishaHit(receipt.superContact):e.chain==="air-u"?isStockRukiaPracticeAirUContact(receipt.airUContact):e.chain==="air-bisha"?isStockRukiaAirBishaHit(receipt.airBishaContact):e.chain==="ground-bisha"?isStockRukiaGroundBishaHit(receipt.bishaContact):e.chain==="up-u"?isStockRukiaUpUContact(receipt.upUContact):isStockRukiaGroundUContact(receipt.groundUContact);
           if(!ownedFly||e.soundId!==1||e.probability!==1)throw new Error("Unexpected ordinary fly voice");
           if(!voices.isPlaying(1)&&Math.random()<e.probability)voices.play(1);
         }else if(e.type==="heavy-floor"){
@@ -530,7 +541,7 @@ export function startRukiaNarutoPracticePreview({
       if(!hitUpdated)hit.advance({animation:effectAnimation});
       const skillFx=groundFx?.witness();
       const {p1:a,p2:b}=current;
-      pending.push(Object.freeze({world,animation,...(fire?{fireStatus:Object.freeze({...fire,tinted:!fire.finished})}:{}),...(firePack?{shikaiBullets:state.shikaiBullets,fireShines:catchShines.filter(e=>e.owner==="shikai-u").map(({frame,color,alpha})=>({frame,color,alpha}))}:{}),...(ice?{iceStatus:Object.freeze({...ice,tinted:!ice.finished})}:{}),...(cameraTween!==null?{skillClock:timing}:{}),freeze:state.freeze,p1Mode:state.p1Mode,p2Mode:state.p2Mode,
+      pending.push(Object.freeze({world,animation,...(burstPack?{burst:receipt.burst??null,burstContact:receipt.burstContact??null,p1Qi:state.p1Qi,burstWorldRan:receipt.worldRan}:{}),...(fire?{fireStatus:Object.freeze({...fire,tinted:!fire.finished})}:{}),...(firePack?{shikaiBullets:state.shikaiBullets,fireShines:catchShines.filter(e=>e.owner==="shikai-u").map(({frame,color,alpha})=>({frame,color,alpha}))}:{}),...(ice?{iceStatus:Object.freeze({...ice,tinted:!ice.finished})}:{}),...(cameraTween!==null?{skillClock:timing}:{}),freeze:state.freeze,p1Mode:state.p1Mode,p2Mode:state.p2Mode,
         p1:Object.freeze({...(wankai?{fighterId:a.fighterId??"rukia",actorSymbol:a.actorSymbol??499,outerFrame:a.actorSymbol===952?3:2,actionState:a.actionState??0,casterOnly:!!a.casterOnly}:{}),x:a.x,y:a.y,facing:a.facing,frame:a.frame,pose:a.pose,phase:a.phase??null,...((current.p1Mode==="shikai-jump"||current.p1Mode==="shikai-air-dash")?{jumpTimes:a.jumpTimes,bodyWarm:a.bodyWarm,isApplyG:a.isApplyG}:{}),...(a.phase==="air-u"?{isApplyG:a.isApplyG,gravity:a.gravity,dampingX:a.dampingX,dampingY:a.dampingY}:{}),...(current.p1Mode==="shikai-guard"?{bodyWarm:a.bodyWarm,allowBeHit:a.allowBeHit,hitGap:a.hitGap,defenseHold:a.defenseHold}:{}),...((current.p1Mode==="shikai-dash"||current.p1Mode==="shikai-air-dash")?{bodyWarm:a.bodyWarm,allowBeHit:a.allowBeHit,dampingX:a.dampingX,childFrame:a.childFrame}:{}),...((current.p1Mode==="shikai-super-bisha"||current.p1Mode==="super-bisha")?{bodyWarm:a.bodyWarm,steel:!!a.steel,superSteel:!!a.superSteel,allowBeHit:a.allowBeHit,hitGap:a.hitGap,vec2X:a.vec2X,damping2X:a.damping2X}:{}),...(current.p1Mode==="shikai-upper-bisha"?{bodyWarm:a.bodyWarm,steel:!!a.steel,superSteel:!!a.superSteel,allowBeHit:a.allowBeHit,hitGap:a.hitGap,vec2X:a.vec2X,damping2X:a.damping2X}:{}),...(current.p1Mode==="shikai-bisha"?{bodyWarm:a.bodyWarm}:{}),...(current.p1Mode==="shikai-up-j"?{bodyWarm:a.bodyWarm}:{}),...(current.p1Mode==="shikai-up-u"?{bodyWarm:a.bodyWarm,gravity:a.gravity,dampingX:a.dampingX,dampingY:a.dampingY}:{}),...(upJ?{childFrame:a.childFrame??0,vecY:a.vecY??0,inAir:a.inAir===true}:{}),hp:a.hp,vecX:a.vecX??0,energy:a.energy??null,defenseActive:!!a.defenseActive,defenseHiting:!!a.defenseHiting}),
         p2:Object.freeze({x:b.x,y:b.y,facing:b.facing,frame:b.frame,pose:b.pose,hp:b.hp,...((downU||allowJ1Guard)?{defenseActive:b.defenseActive===true,defenseHiting:b.defenseHiting===true,defenseHold:b.defenseHold??0,energy:b.energy??null}:{}),vecX:b.vecX??0,...(groundU?{childFrame:b.childFrame??null,phase:b.phase??null,inAir:b.inAir===true,vecY:b.vecY??0}:{})}),
         held:Object.freeze({...(dash?{l:p1.dash}:{}),...(cinema?{i:p1.super}:{}),left:p1.left,right:p1.right,k:p1.jump,j:p1.attack,s:p1.down,...((upJ||upU)?{w:p1.up}:{}),...((groundU||downU)?{u:p1.skill}:{}),...((downU||allowJ1Guard)?{p2Down:p2.down}:{}),p2J:p2.attack}),events:receipt.events,
@@ -572,7 +583,7 @@ export function startRukiaNarutoPracticePreview({
   document.addEventListener("visibilitychange",sync,{signal:lifecycle.signal});
   function teardown(){
     if(lifecycle.signal.aborted)return;
-    lifecycle.abort();ready=false;loop.pause();touch.teardown();input.teardown();voices.destroy();dispose();
+    lifecycle.abort();ready=false;loop.pause();touch.teardown();input.teardown();voices.destroy();burstAudio?.destroy();dispose();
   }
   window.addEventListener("pagehide",e=>{if(!e.persisted)teardown();},{signal:lifecycle.signal});
   paint();sync();

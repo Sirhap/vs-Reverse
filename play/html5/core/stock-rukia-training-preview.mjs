@@ -51,7 +51,7 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,kanFx,pause,
        !ownsStockBattleLoadingReceipts(resources,loadingReceipts)||transfer.overlay.frame!==26)return false;
     const selected=buildRequest.fighters[0],direct=selected==="rukia_shijie";
     if(!isOriginalRukiaTrainingResource(resources.p1.rukia,selected))return false;
-    const {gigaiAirJ,gigaiAirU,walk,guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,shikaiJump,shikaiHurt,shikaiJ1,stepSounds,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,heavyAudio,steelAudio,cutIn,jump,hurt,cue,jumpFx,portrait}=resources.p1.rukia;
+    const {burstPack,gigaiAirJ,gigaiAirU,walk,guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,shikaiJump,shikaiHurt,shikaiJ1,stepSounds,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,heavyAudio,steelAudio,cutIn,jump,hurt,cue,jumpFx,portrait}=resources.p1.rukia;
     const hudPainter=createStockPracticeHudPainter(hudPack,portrait);
     if(!hudPainter)return false;
     let cover=transferApi.completeStockTrainingBattleBuild(transfer,buildRequest).state;
@@ -72,6 +72,7 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,kanFx,pause,
     const dashControls=installStockTrainingDashControls(controls,"p1");
     const downButton=controls.querySelector('[data-key="KeyS"]');
     const downLabel=downButton.getAttribute("aria-label"),downText=downButton.textContent;
+    const burstButton=controls.querySelector('[data-key="KeyO"]'),burstLabel=burstButton?.getAttribute("aria-label"),burstText=burstButton?.textContent;
     const training={
       paused:()=>menu?.state.visible===true,
       bind({resetInput,setPaused}){
@@ -135,13 +136,15 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,kanFx,pause,
       music.dispose();resources.dispose();controls.hidden=true;superButton.remove();
       for(const [button,hidden] of buttons)button.hidden=hidden;
       downButton.setAttribute("aria-label",downLabel);downButton.textContent=downText;
+      if(burstButton){burstButton.setAttribute("aria-label",burstLabel);burstButton.textContent=burstText;}
       controls.removeAttribute("data-training-paused");canvas.removeAttribute("data-practice-pause");
       if(toggle)toggle.hidden=true;if(oldLabel)canvas.setAttribute("aria-label",oldLabel);
     }
-    const session=startRukiaNarutoPracticePreview({canvas,controls,camera,initialPortrait:direct?portrait:undefined,stand:walk,gigaiAirJ,gigaiAirU,guard,guardMedia:resources.p2.guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,shikaiJump,shikaiHurt,shikaiJ1,stepSounds,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,heavyAudio,steelAudio,cutIn,commonEffects:resources.garra.common,jump,rukiaHurt:hurt,cue,
+    const session=startRukiaNarutoPracticePreview({canvas,controls,camera,initialPortrait:direct?portrait:undefined,burstPack,stand:walk,gigaiAirJ,gigaiAirU,guard,guardMedia:resources.p2.guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,shikaiJump,shikaiHurt,shikaiJ1,stepSounds,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,heavyAudio,steelAudio,cutIn,commonEffects:resources.garra.common,jump,rukiaHurt:hurt,cue,
       effect:narutoFx,kanFx,jumpFx,dispose:teardown,draw,training,getSfxGain});
     active=session;
-    for(const [button] of buttons)button.hidden=!usable.has(button.dataset.key);
+    for(const [button] of buttons)button.hidden=!usable.has(button.dataset.key)&&!(burstPack&&button.dataset.key==="KeyO");
+    if(burstPack&&burstButton){burstButton.textContent="爆气";burstButton.setAttribute("aria-label","一号受击爆气 O");}
     downButton.setAttribute("aria-label","一号向下防御，可配合普攻或技能");downButton.textContent="↓防";
     if(toggle){toggle.hidden=false;canvas.dataset.practicePause="training";}
     canvas.setAttribute("aria-label",direct?"露琪亚始解与鸣人：练习":"露琪亚义骸与鸣人：练习");

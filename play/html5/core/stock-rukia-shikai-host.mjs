@@ -1,3 +1,4 @@
+import {ownsStockEnergyBurst} from "./stock-energy-burst.mjs";
 import {isVerifiedOriginalStockRukiaHudPortrait} from "./original-stock-rukia-hud-portrait.mjs";
 import {isOriginalStockRukiaShikaiDefinition} from "./original-stock-rukia-shikai-definition.mjs";
 import {isStockRukiaShikaiThrowReturn} from "./stock-rukia-throws.mjs";
@@ -75,8 +76,13 @@ export function readStockRukiaShikaiBody(s){
 }
 export function enterStockRukiaShikaiHurt(p,contact){
  if(!owned.has(p)&&!isStockRukiaShikaiDash(p)&&!isStockRukiaShikaiGuard(p)&&!(contact?.kind==="steel-break"&&ownsShikaiIncomingContact(contact,p))||!ownsShikaiIncomingContact(contact,p)&&!(isStockRukiaShikaiGuardContact(contact,p)&&contact.kind!=="block"))return null;
- return emit({...p,phase:"hurt",pose:"hurt",frame:950,actionLabel:"被打",actionState:21,vecX:contact.hurtVelocity.x,vecY:0,hurtAge:0,hurtHold:contact.kind==="break"?43:13,defenseActive:false,defenseHiting:false,
+ return emit({...p,burstHistory:contact.kind===undefined?freeze([contact.hitVO]):null,phase:"hurt",pose:"hurt",frame:950,actionLabel:"被打",actionState:21,vecX:contact.hurtVelocity.x,vecY:0,hurtAge:0,hurtHold:contact.kind==="break"?43:13,defenseActive:false,defenseHiting:false,
    hitGap:4,steel:false,superSteel:false,casterOnly:false,allowBeHit:false,bodyWarm:!!(p.hurtCache&1),idleChildFrame:null,cross:false,canBeHit:false,isApplyG:true},[event("shikai-hurt",950)]);
+}
+export function acceptStockRukiaShikaiBurstIdle(p,pack,burst){
+ if(!owned.has(p)||p.phase!=="hurt"||!ownsStockEnergyBurst(pack,burst)||!burst.idleNow)return null;
+ return emit({...p,burstHistory:null,phase:"idle",pose:"idle",frame:1,actionLabel:"站立",actionState:0,vecX:0,idleChildFrame:2,
+   idleFacingTicks:0,justHurtResumed:true,allowBeHit:false,guardGrace:6,bodyWarm:!!(p.bodyCache&1)},[]);
 }
 export function stepStockRukiaShikaiHost(p,{animation=false,worldRan=true,paused=false,constrainedX,speedPlus=.5,targetX,left=false,right=false,actionEnabled=true}={}){
  if(!owned.has(p))throw TypeError("Expected in-match Rukia Shikai host");
@@ -93,7 +99,7 @@ export function stepStockRukiaShikaiHost(p,{animation=false,worldRan=true,paused
        if(s.hurtAge===(s.hurtHold??13)){
          // renderHurtAnimate runs after the MovieClip's renderChildren: unlike
          // F1096's in-MC callback, goFrame("站立",false) leaves #509 on 2 here.
-         Object.assign(s,{phase:"idle",pose:"idle",frame:1,actionLabel:"站立",actionState:0,vecX:0,idleChildFrame:2,idleFacingTicks:0,
+         Object.assign(s,{burstHistory:null,phase:"idle",pose:"idle",frame:1,actionLabel:"站立",actionState:0,vecX:0,idleChildFrame:2,idleFacingTicks:0,
            justHurtResumed:true,allowBeHit:false,guardGrace:6,bodyWarm:!!(s.bodyCache&1)});events.push(event("shikai-hurt-resume",1,{hurtAge:13}));
        }else{s.frame=950+Math.min(7,s.hurtAge);s.hurtCache=(s.hurtCache??0)|(1<<(s.frame-950));s.bodyWarm=true;}
      }

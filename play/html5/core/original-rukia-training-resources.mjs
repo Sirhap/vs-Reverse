@@ -1,3 +1,4 @@
+import {loadOriginalStockEnergyBurst} from "./original-stock-energy-burst.mjs";
 import {loadOriginalRukiaTrainingAirU} from "./original-rukia-training-air-u.mjs";
 import {loadOriginalRukiaTrainingAirJ} from "./original-rukia-training-air-j.mjs";
 import {loadOriginalRukiaSteelHitAudio} from "./original-stock-rukia-steel-hit.mjs";
@@ -33,6 +34,7 @@ const owners=new WeakSet();
 export const isOriginalRukiaTrainingResource=(pack,id)=>owners.has(pack)&&(id===undefined||pack.id===id);
 export async function loadOriginalRukiaTrainingResource({id,seat,signal}){
   if(!["rukia","rukia_shijie"].includes(id)||seat!==1||signal?.aborted)return null;
+  const burstPack=await loadOriginalStockEnergyBurst({signal});
   const shikaiAttack=loadOriginalStockRukiaShikaiJ1({signal});
   const airU=id==="rukia"?loadOriginalRukiaTrainingAirU({signal}):null;
   const airJ=id==="rukia"?loadOriginalRukiaTrainingAirJ({signal}):null;
@@ -46,10 +48,10 @@ export async function loadOriginalRukiaTrainingResource({id,seat,signal}){
   let closed=false;
   function dispose(){
     if(closed)return;closed=true;owners.delete(rukia);
-    for(const x of [gigaiAirJ,gigaiAirU,walk,guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,shikaiJump,shikaiHurt,shikaiJ1,stepSounds,bisha,airBisha,superArt,superEffects,heavyFloor,cutIn,jump,hurt,portrait,steelAudio])x?.dispose?.();
+    for(const x of [burstPack,gigaiAirJ,gigaiAirU,walk,guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,shikaiJump,shikaiHurt,shikaiJ1,stepSounds,bisha,airBisha,superArt,superEffects,heavyFloor,cutIn,jump,hurt,portrait,steelAudio])x?.dispose?.();
     for(const image of Object.values(jumpFx?.images??{}))image.close();
   }
-  const rukia=Object.freeze({id,gigaiAirJ,gigaiAirU,walk,guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,shikaiJump,shikaiHurt,shikaiJ1,stepSounds,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,cutIn,jump,hurt,portrait,cue,jumpFx,heavyAudio,steelAudio,dispose});
-  if(signal?.aborted||id==="rukia"&&(!gigaiAirJ||!gigaiAirU)||![walk,guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,shikaiJump,shikaiHurt,shikaiJ1,stepSounds,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,cutIn,jump,hurt,portrait,cue,jumpFx,heavyAudio,steelAudio].every(Boolean)){dispose();return null;}
+  const rukia=Object.freeze({id,burstPack,gigaiAirJ,gigaiAirU,walk,guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,shikaiJump,shikaiHurt,shikaiJ1,stepSounds,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,cutIn,jump,hurt,portrait,cue,jumpFx,heavyAudio,steelAudio,dispose});
+  if(signal?.aborted||!burstPack||id==="rukia"&&(!gigaiAirJ||!gigaiAirU)||![walk,guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,shikaiJump,shikaiHurt,shikaiJ1,stepSounds,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,cutIn,jump,hurt,portrait,cue,jumpFx,heavyAudio,steelAudio].every(Boolean)){dispose();return null;}
   owners.add(rukia);return Object.freeze({rukia});
 }

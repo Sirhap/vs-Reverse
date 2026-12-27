@@ -60,3 +60,6 @@
 | 无额外变身、空中必杀或独立反击技 | #952 没有 #499 的「万解」或「空中必杀」标签。doWaiKaiAction 先 checkFrame、后扣300；#952 的 F1085 是入场 endWanKai 而非新的变身入口。始解角色脚本在 F731 和 F868 提供两种钢体而非另外的反击技；空中按 I 保持300气的独立反例见057。本票不把通用援助/格挡等同于专属反击。 |
 
 复核 `tests/stock-default-rukia-training.browser.mjs`：BVN_RUKIA_SHIKAI_DIRECT=1、BVN_RUKIA_SHIKAI_DIRECT_SLICE=1，分别运行 BVN_SHIKAI_DASH、BISHA、UPPER_BISHA、SUPER_BISHA、DOWN_J_CANCEL、UP_J_CANCEL（均使用完整的 BVN_SHIKAI_ 前缀，值1），触控加 BVN_RUKIA_TOUCH=1。这里只验独立 P1 Mode40 的原主动机制及已列出的真实受击边界，不将该票解读为任意援助/CPU/多席同时放必杀或抓投的验收。
+
+
+- 补充原Bleach共通受击O，限真正原始解F3/#952对签名鸣人地J：直接选始解、另一次原J+K（#499 F1096交接#952 F1035，F1085放行）后复位300气，两场独立真实键操作均为F950受20伤触发，气300→200、精力100→0、42外帧世界静止；源固定爆气50→950，实际58原效果绘、115932始解自身黄光、21572/31505原PCM各一次。独立#952 F1/#509回站，始终actorSymbol952且绝不借#499受击/站姿；原鸣人飞倒起/HP恢复，返回标题。仅已签首地J受击，其他受击族/钢体额外实际来袭/主动援助/TEAM/KO另验。
