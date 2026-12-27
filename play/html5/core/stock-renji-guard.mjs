@@ -5,7 +5,8 @@ import {isOriginalRenjiReactions} from "./original-stock-renji.mjs";
 import {RENJI_GUARD_PROFILE,createStockGuard,pollStockGuard,stepStockGuardAnimation,applyStockGuardContact,stockGuardRearHit} from "./stock-guard.mjs";
 import {readStockFirstJFrame,readStockFirstJHitVO} from "./stock-first-j.mjs";
 import {stockSecondJWorldRect,stockSecondJIntersection} from "./stock-second-j.mjs";
-import {advanceStockWalkPosition} from "./stock-walk.mjs";
+import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
+import {advanceStockWalkPosition,createStockWalk} from "./stock-walk.mjs";
 const F=Object.freeze,owned=new WeakSet(),guards=new WeakSet(),contacts=new WeakSet();
 const root=new URL("../assets/zhao3-contact-fx/",import.meta.url),pin="1e5a591d954a8f2fbf7d0ef2cf94f7526e157ed08004b605c3c96b9ed393b586";
 export async function loadRenjiGuard(reactions,{signal}={}){
@@ -28,6 +29,13 @@ export async function loadRenjiGuard(reactions,{signal}={}){
 const authentic=(p,a)=>owned.has(p)&&isOriginalRenjiReactions(p.reactions)&&a?.id==="renji"&&a.slot==="p2"&&a.alive===true&&a.grounded===true&&a.inAir!==true;
 export function isRenjiGuardLive(a){return guards.has(a?.renjiGuard)&&a.guardProfile===RENJI_GUARD_PROFILE&&a.active==="guard"&&a.frame===a.renjiGuard.frame;}
 export function hasRenjiGuardActionGrant(a){return isRenjiGuardLive(a)&&a.isDefensing&&!a.defenseHiting&&a.actionState===20;}
+// Source setDefenseAction grants jumpDown, not a normal/double jump.
+export function prepareRenjiGuardRoofDrop(p,a,input,c,fixed){
+ if(!authentic(p,a)||!isRenjiGuardLive(a)||!hasRenjiGuardActionGrant(a)||!a.defenseActive||a.frame!==1020||
+  c.stage!==XIANSHI_STAGE||c.mode!==40||c.actionEnabled===false||!input.down||!input.jump||input.up||input.attack||input.skill||input.super||
+  a.vecX!==0||a.vecY!==0||fixed.isTouchBottom||fixed.inAir||!XIANSHI_STAGE.floors.includes(fixed.platformContact))return null;
+ return {...createStockWalk("renji",a),actionState:a.actionState};
+}
 export function stepRenjiGuard(p,a,input,c,fixed){
  if(c.mode!==40||!authentic(p,a))return null;
  const active=isRenjiGuardLive(a);

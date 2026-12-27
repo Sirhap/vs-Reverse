@@ -753,6 +753,9 @@ try{
  if(fighter==="renji"&&process.env.BVN_RENJI_LANDING_J==="1"){const {verifyRenjiLandingJ}=await import("./verify-renji-landing-j.mjs");await verifyRenjiLandingJ({p,wait,read});}
  if(fighter==="renji"&&process.env.BVN_RENJI_AIR_COUNTER==="1"){const {verifyRenjiAirCounter}=await import("./verify-renji-air-counter.mjs");await verifyRenjiAirCounter({p,wait,read});}
  if(fighter==="renji"&&process.env.BVN_RENJI_SECOND_JUMP==="1"){const {verifyRenjiSecondJump}=await import("./verify-renji-second-jump.mjs");await verifyRenjiSecondJump({p,cdp,wait,read});}
+ if(fighter==="renji"&&process.env.BVN_RENJI_GUARD_ACTIONS==="1"){const {verifyRenjiGuardActions}=await import("./verify-renji-guard-actions.mjs");await verifyRenjiGuardActions({p,cdp,read,wait});}
+ if(fighter==="renji"&&process.env.BVN_RENJI_GUARD_DROP==="1"){const {verifyRenjiGuardDrop}=await import("./verify-renji-guard-drop.mjs");await verifyRenjiGuardDrop({p,cdp,read,wait});}
+ if(fighter==="renji"&&process.env.BVN_RENJI_FRESH_GUARD==="1"){const {verifyRenjiFreshGuard}=await import("./verify-renji-fresh-guard.mjs");await verifyRenjiFreshGuard({p,read,wait});}
  if(fighter==="renji"&&process.env.BVN_RENJI_DASH_GRANTS==="1"){const {verifyRenjiDashGrants}=await import("./verify-renji-dash-grants.mjs");await verifyRenjiDashGrants({p,cdp,wait,read});}
  if(fighter==="renji"&&process.env.BVN_RENJI_DASH_BISHA==="1"){const {verifyRenjiDashBisha}=await import("./verify-renji-dash-bisha.mjs");await verifyRenjiDashBisha({p,cdp,read,wait});}
  if(fighter==="renji"&&process.env.BVN_RENJI_GUARD_BREAK==="1"){const {verifyRenjiGuardBreak}=await import("./verify-renji-guard-break.mjs");await verifyRenjiGuardBreak({p,cdp,read,wait});}

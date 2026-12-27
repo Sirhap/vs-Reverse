@@ -1,4 +1,4 @@
-import {stepRenjiGuard,isRenjiGuardLive,resolveRenjiGuard,isRenjiBlockContact} from "./stock-renji-guard.mjs";
+import {prepareRenjiGuardRoofDrop,stepRenjiGuard,isRenjiGuardLive,resolveRenjiGuard,isRenjiBlockContact} from "./stock-renji-guard.mjs";
 import {enterRenjiSuperBisha,stepRenjiSuperBisha,readRenjiSuperBishaHit} from "./stock-renji-super-bisha.mjs";
 import {enterRenjiUpperBisha,stepRenjiUpperBisha,stepRenjiUpperBishaAttackers,sampleRenjiUpperBishaAttacker} from "./stock-renji-upper-bisha.mjs";
 import {enterRenjiGroundBisha,stepRenjiGroundBisha,readRenjiGroundBishaHit} from "./stock-renji-ground-bisha.mjs";
@@ -570,7 +570,11 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
     }
    }
   }
-  if(entry.renjiGuard){const n=stepRenjiGuard(entry.renjiGuard,a,input,c,fixed);if(n)return n.pose==="idle"?{...clear(n),justDefenseFrames:6}:n;}
+  if(entry.renjiGuard){
+   const roof=prepareRenjiGuardRoofDrop(entry.renjiGuard,a,input,c,fixed);
+   if(roof){const reset={...a,active:"move",renjiGuard:null,guardProfile:null,defenseActive:false,defending:false,isDefensing:false,defenseHiting:false,defenseHold:0,defenseHit:null,move:createJumpPreviewState(roof)};
+    return base(reset,b,input,{...c,narutoAirJump:true});}
+   const n=stepRenjiGuard(entry.renjiGuard,a,input,c,fixed);if(n)return n.pose==="idle"?{...clear(n),justDefenseFrames:6}:n;}
   if(a.active==="candidate-hurt"){
    const age=a.hurtAge+Number(c.animation),m=advanceStockWalkPosition(fixed);
    const broken=id==="renji"&&a.renjiBrokenGuard?.kind==="break"&&isRenjiBlockContact(a.renjiBrokenGuard);
@@ -593,9 +597,13 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
  }
  function stepActor(a,b,input,c){
   let n=stepFighter(a,b,input,c);
+  // #696 idle() sets _justDefenseFrame=.1*FPS_GAME (six 60 Hz polls).
+  // An authored action's idle callback is different from continuous standing;
+  // never refresh on later stationary polls.
+  if(c.mode===40&&id==="renji"&&a.slot==="p2"&&entry.renjiGuard&&a.active!=="move"&&n.active==="move"&&n.pose==="idle"&&n.frame===1)n={...n,justDefenseFrames:6};
   if(a.slot==="p2"&&entry.renjiBisha&&c.mode===40)n={...n,renjiUpperBishaShots:stepRenjiUpperBishaAttackers(entry.renjiBisha.upper,a,n,b,c)};
   if(a.slot==="p2"&&entry.renjiDownU&&c.mode===40)n={...n,renjiDownUShots:stepRenjiDownUAttackers(entry.renjiDownU,a,n,b,{animation:c.animation,stage:c.stage,camera:{zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect}})};
-  if(a.slot==="p2"&&id==="renji"&&c.mode===40&&(n.active==="dash"||a.active==="dash"&&n.active==="move"||a.active==="guard"||n.active==="guard"))return n; // dash kernel owns this animation's energy tick
+  if(a.slot==="p2"&&id==="renji"&&c.mode===40&&(n.active==="dash"||a.active==="dash"&&n.active==="move"||a.active==="guard"&&n.move?.evidence?.event!=="drop"||n.active==="guard"))return n; // dash kernel owns this animation's energy tick
   if(a.slot==="p2"&&(id==="didala"||id==="sasuke"&&entry.downJ||id==="renji"&&entry.renjiDirection&&c.mode===40)){
    if(!c.animation||isSasukeAirDashReceipt(n.sasukeDash)&&n.sasukeDash!==a.sasukeDash||n.active==="candidate-dash"&&a.active!=="candidate-dash")return n;
    const actionState=n.active==="move"&&a.active!=="move"?a.actionState:n.actionState;
