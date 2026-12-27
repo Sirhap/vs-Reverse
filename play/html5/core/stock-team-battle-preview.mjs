@@ -155,7 +155,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
     else if(e.type==="actor-intro"){
       const entry=member(e.seat).pack.candidate??member(e.seat).pack.stageTwo??member(e.seat).pack.rukiaIntro;
       if(entry){swapIntro={entry,seat:e.seat,frame:entry.start,id:entry.id};playCandidateIntro(entry,entry.start);}
-      else if(!introVoice.start(e,{teamResources:resources}))throw Error("Original team intro actor admission failed");
+      else if(!introVoice.start(e,{teamResources:resources,teamSwap:state.swap}))throw Error("Original team intro actor admission failed");
     }
     if(e.type==="round-open"){
       const entry=second?member(2).pack.candidate??member(2).pack.stageTwo:null;
@@ -266,8 +266,8 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
     if(opponentCandidate?.id==="uryuu"&&!uryuuMedia){phase="unsupported-next-actor-boundary";return;}uryuuMedia?.unlock();
     const candidate=dualDraw?null:member(swapSeat).pack.candidate??member(swapSeat).pack.stageTwo;
     koRuntime=createLocalKoRuntime({fx:assets.koEffects,cardArt:assets.ko,audio:koSound,candidateEntry:dualDraw?null:playerCandidate??(second?candidate:null),playCandidateBuffer});
-    hudPaint=createLocalDuelHud(assets.hud,playerCandidate?{playerCandidate,playerId:playerCandidate.id,candidate:opponentCandidate}:{candidate});
-    intro=introFlow.createStockFirstRoundIntroController(swapSeat===2&&member(1).id==="lee"&&member(2).id==="sasuke"?{teamIntroSeat:2,teamPair:[member(1),member(2)],teamResources:resources,teamSwap:state.swap,round:state.battle.clock.snapshot().round}:dualDraw?{teamPair:[member(1),member(2)],teamResources:resources,round:state.battle.clock.snapshot().round}:{candidate,teamIntroSeat:swapSeat,round:state.battle.clock.snapshot().round});
+    hudPaint=createLocalDuelHud(assets.hud,playerCandidate?{playerCandidate,playerId:playerCandidate.id,candidate:opponentCandidate,opponentId:member(2).id}:{candidate});
+    intro=introFlow.createStockFirstRoundIntroController(swapSeat===2&&member(1).id==="lee"&&["sasuke","ichigo"].includes(member(2).id)?{teamIntroSeat:2,teamPair:[member(1),member(2)],teamResources:resources,teamSwap:state.swap,round:state.battle.clock.snapshot().round}:dualDraw?{teamPair:[member(1),member(2)],teamResources:resources,round:state.battle.clock.snapshot().round}:{candidate,teamIntroSeat:swapSeat,round:state.battle.clock.snapshot().round});
     if(swapSeat===1)camera=applyStockSettlementCameraCue(createStockSettlementCamera(state.battle.camera),{type:"camera-focus-winner",seat:1});
     overlay=applyStockResultTransitionCue(overlay,{type:"start-next-round"}).state;phase="battle-transition";
     const bgmSeat=swapSeat??2;audio.bgm(resources,member(bgmSeat).id);record("team-bgm-request",{seat:bgmSeat,id:member(bgmSeat).id,track:audio.read()});

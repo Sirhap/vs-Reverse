@@ -123,6 +123,15 @@ test("the next P2-only intro may not be authorized by a copied owner, winner, or
  assert.throws(()=>createStockFirstRoundIntroController({teamPair:[one,two],teamIntroSeat:2,round:2,teamResources:resources,teamSwap}));
 });
 
+test("copying a cross-comic substitution cannot replay a native P2-only entrance",async()=>{
+ const {createStockFirstRoundIntroController}=await import("../core/stock-first-round-intro.mjs");
+ const one={id:"lee",cacheKey:"p1_lee",pack:{}},two={id:"ichigo",cacheKey:"p2_ichigo",pack:{}};
+ const resources={teams:[[one],[two]],receipt:{completed:10}};
+ const swap={round:2,winner:1,cause:"ko",actualSwap:true,retainedIdentity:true,active:["lee","ichigo"],
+   swaps:[{seat:2,removed:"naruto",added:"ichigo",addedCacheKey:two.cacheKey}],activeKeys:[one.cacheKey,two.cacheKey]};
+ assert.throws(()=>createStockFirstRoundIntroController({teamPair:[one,two],teamResources:resources,teamSwap:swap,teamIntroSeat:2,round:2}));
+});
+
 test("source DIE records loser Qi before the last beHit award; the winner keeps its later hit award",async()=>{
  const {beginStockTeamLeeVictoryKo}=await import("../core/stock-normal-j-ko.mjs");
  const p1=members(1,[["lee",1],["chad",0],["renji",0]]),p2=members(2,[["naruto",1],["sasuke",1],["ichigo",0]]);

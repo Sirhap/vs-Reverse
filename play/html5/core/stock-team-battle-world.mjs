@@ -1,6 +1,7 @@
 // Mode12 original team duel. Reuses only the low-level two-actor world/contact
 // source kernels; no training world, single-mode series or two-win result.
 import {ownsStockTeamRukia,stockTeamRukiaBirth,createTeamRukiaLane} from "./stock-team-rukia-cpu.mjs";
+import {isVerifiedOriginalFirstJPack} from "./original-first-j-pack.mjs";
 import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
 import {createStockTeamRosterProjection,projectStockTeamRoundTransition} from "./stock-team-round-rules.mjs";
 import {createLocalDuel,stepLocalDuel} from "./local-duel-state.mjs";
@@ -142,7 +143,7 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    // actor cannot be built. The source rule alone must not claim a media swap.
    const playerSwap=targets[1].id==="naruto"&&["chad","renji"].includes(targets[0].id)&&isTrainingCandidateEntry(kind(targets[0]));
    const dualDraw=baseSwap.winner===null&&swaps.length===2&&targets[0].id==="chad"&&targets[1].id==="sasuke"&&targets.every(m=>isTrainingCandidateEntry(kind(m)));
-   const leeWin=(baseSwap.cause==="time-over"||baseSwap.cause==="ko"&&old.ko?.teamWinnerEntry===kind(memberAt(1,oldRoster)))&&baseSwap.winner===1&&swaps.length===1&&swaps[0].seat===2&&old.p1.id==="lee"&&old.p2.id==="naruto"&&targets[0].id==="lee"&&targets[1].id==="sasuke"&&targets.every(m=>isTrainingCandidateEntry(kind(m)));
+   const leeWin=(baseSwap.cause==="time-over"||baseSwap.cause==="ko"&&old.ko?.teamWinnerEntry===kind(memberAt(1,oldRoster)))&&baseSwap.winner===1&&swaps.length===1&&swaps[0].seat===2&&old.p1.id==="lee"&&old.p2.id==="naruto"&&targets[0].id==="lee"&&isTrainingCandidateEntry(kind(targets[0]))&&(targets[1].id==="sasuke"&&isTrainingCandidateEntry(kind(targets[1]))||baseSwap.cause==="ko"&&targets[1].id==="ichigo"&&isVerifiedOriginalFirstJPack(targets[1].pack.basic));
    if(!playerSwap&&!dualDraw&&!leeWin&&(targets[0].id!=="ichigo"||!isTrainingCandidateEntry(kind(targets[1])))){
       return snapshot=seal(old,"unsupported-next-actor-boundary",null,f(baseSwap));
    }
