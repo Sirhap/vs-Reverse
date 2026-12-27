@@ -1,3 +1,4 @@
+import {beginNarutoDownBishaCast,stepNarutoDownBishaCast,beginNarutoDownBishaSelfFly,stepNarutoDownBishaSelfFly} from "./stock-arcade-naruto-down-bisha-clock.mjs";
 import {canEnterNarutoUpperBisha,stepNarutoUpperBisha} from "./stock-arcade-naruto-upper-bisha.mjs";
 import {canEnterNarutoGroundBisha,stepNarutoGroundBisha} from "./stock-arcade-naruto-ground-bisha.mjs";
 import {isOriginalNarutoThrow2} from "./original-naruto-throw2.mjs";
@@ -71,6 +72,20 @@ export function stepArcadeNarutoPlayer(a,mission,opponent,input,context){
  }
  if(a.active==="move"&&a.zhao3HurtResume&&context.animation)a=seal(releaseNarutoZhao3HurtResume(a,true),mission);
  const u=context.narutoGroundU,held=context.actionEnabled!==false,chain=context.narutoChain;
+ if(a.active==="naruto-down-bisha-self"){
+  const r=stepNarutoDownBishaSelfFly(a.superFly,{...context,camera:{zoom:context.camera.zoom,screenRect:context.camera.targetRect}});if(!r)return f({boundary:"naruto-down-bisha-self",actor:a});
+  const s=r.state;if(s.phase==="idle"){const neutral=createLocalStockActor("naruto",{...a,x:s.x,y:s.y});return f({boundary:null,actor:seal({...a,...neutral,hp:a.hp,qi:a.qi,fzqi:a.fzqi,superFly:null,bishaState:null},mission)});}
+  return f({boundary:null,actor:seal({...a,...s,active:a.active,qi:a.qi,superFly:s,superFloorEvents:r.receipt.events},mission)});
+ }
+ if(a.active==="naruto-down-bisha"||held&&a.active==="move"&&a.pose==="idle"&&a.qi===300&&input.super&&input.down){
+  const prior=a.active==="naruto-down-bisha"?a.bishaState:null,p=context.narutoDownBisha;
+  const s=prior?stepNarutoDownBishaCast(prior,opponent,context):beginNarutoDownBishaCast({pack:p,mission,resources:context.resources,receipts:context.receipts,actor:a,target:opponent,input,actionEnabled:held});
+  if(!s)return f({boundary:"naruto-down-bisha-source",actor:a});
+  if(s.phase==="self-fly"){const r=beginNarutoDownBishaSelfFly(s);if(!r)return f({boundary:"naruto-down-bisha-self",actor:a});return f({boundary:null,actor:seal({...a,...r.state,qi:a.qi,active:"naruto-down-bisha-self",superFly:r.state,bishaState:s,superFloorEvents:r.receipt.events},mission)});}
+  return f({boundary:null,actor:seal({...a,...s,qi:prior?a.qi:s.qi,active:"naruto-down-bisha",pose:"attack",actionLabel:"超必杀",bishaState:s,cachedBodyFrame:null,grounded:!s.inAir},mission)});
+ }
+ if(held&&a.active==="move"&&input.super&&input.down&&a.qi<300)input={...input,super:false};
+
  if(held&&a.active==="move"&&a.grounded&&a.actionState===0&&input.super&&a.qi<100&&!input.down&&!input.attack&&!input.skill&&!input.assist&&!input.jump&&!input.dash)input={...input,super:false};
  const upper=a.active==="naruto-upper-bisha"||canEnterNarutoUpperBisha(a,input,held);
  if(upper||a.active==="naruto-ground-bisha"||canEnterNarutoGroundBisha(a,input,held)){

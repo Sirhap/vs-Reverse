@@ -1,7 +1,8 @@
+import {sampleNarutoDownBishaBody,sampleNarutoDownBishaChild} from "./stock-arcade-naruto-down-bisha-clock.mjs";
 import {isNarutoUpperClone,sampleNarutoUpperClone} from "./stock-arcade-naruto-upper-bisha.mjs";
 import {isArcadeNarutoDownShot,isNarutoDownShotActive,sampleNarutoDownShot,claimNarutoDownArrowClash} from "./stock-arcade-naruto-down-u.mjs";
 import {sampleNarutoClone,isArcadeNarutoClone} from "./stock-arcade-naruto-up-j.mjs";
-import {startArcadeNarutoDownJFly,startArcadeNarutoZhao3Fly,startArcadeNarutoBishaFly,startArcadeNarutoUpperBishaFly,startArcadeNarutoThrow2Fly,startArcadeNarutoAirUHeavy,advanceArcadeNarutoAirUHeavy,advanceArcadeGroundUFly} from "./stock-arcade-ground-u-fly.mjs";
+import {startArcadeNarutoDownBishaFly,startArcadeNarutoDownJFly,startArcadeNarutoZhao3Fly,startArcadeNarutoBishaFly,startArcadeNarutoUpperBishaFly,startArcadeNarutoThrow2Fly,startArcadeNarutoAirUHeavy,advanceArcadeNarutoAirUHeavy,advanceArcadeGroundUFly} from "./stock-arcade-ground-u-fly.mjs";
 // Original Naruto 砍1 contact against a separately signed original
 // Bleach-faction first-stage actor. The same source contact/target ownership
 // used by the normal battle must also be used by component acceptance.
@@ -47,6 +48,10 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
  function sample(attacker,target,{animation=false,opposingPair=false,earlierContact=false,simultaneous=false}={}){
   if(!valid(target)||!animation||!opposingPair||earlierContact||simultaneous||target.isTouchSide||attacker?.isTouchSide||
     target.alive!==true||target.canBeHit!==true||target.hitGap!==0||!["idle","walk","hurt","j1"].includes(target.pose)||!(target.hp>0)||spent.has(attacker))return null;
+  if(attacker.active==="naruto-down-bisha"&&isArcadeNarutoPlayer(attacker,mission)){
+   const r=sampleNarutoDownBishaBody(attacker.bishaState,body(target));if(!r)return null;const vo=r.vo,hit=f({attacker:"naruto",target:entry.id,frame:attacker.frame,hitVO:vo,power:vo.power,hpBefore:target.hp,hpAfter:Math.max(0,target.hp-vo.power),hitRect:r.rect,pushX:vo.hitx*attacker.facing,hurtTime:vo.hurtTime});
+   hits.set(hit,{attacker,target});if(hit.hpAfter===0)terminal.set(hit,{mission,entry,resources,receipts,attacker,victim:target});return hit;
+  }
   const zhao=readArcadeNarutoPlayerZhao3Hit(attacker,mission),air=readArcadeNarutoPlayerAirJHit(attacker,mission,resources.p1.narutoAirJ),dive=readArcadeNarutoPlayerAirUHit(attacker,mission,resources.p1.narutoAirU),attack=zhao??air??dive??readArcadeNarutoPlayerJ(attacker,mission);
   if(!attack)return null;
   // During tk ordinary hurt, source is grounded but its live +8 Y channel
@@ -71,6 +76,12 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
   hits.set(hit,{attacker:shot,target});if(hit.hpAfter===0)terminal.set(hit,{mission,entry,resources,receipts,attacker,victim:target,...(isDown?{downShot:r.updated}:{})});return {hit,shot:r.updated};
  }
  function sampleClone(attacker,target,clone){
+  if(clone?.symbol===581){
+   if(!valid(target)||!isArcadeNarutoPlayer(attacker,mission)||!target.alive||!target.canBeHit||target.hitGap!==0||target.isTouchSide)return null;
+   const r=sampleNarutoDownBishaChild(clone,body(target));if(!r)return null;
+   const vo=r.vo,hit=f({attacker:"naruto",target:entry.id,frame:clone.frame,cloneSymbol:581,hitVO:vo,power:vo.power,hpBefore:target.hp,hpAfter:Math.max(0,target.hp-vo.power),hitRect:r.rect,pushX:vo.hitx*clone.facing,hurtTime:vo.hurtTime,detached:true});
+   hits.set(hit,{attacker:clone,target});if(hit.hpAfter===0)terminal.set(hit,{mission,entry,resources,receipts,attacker,victim:target,clone});return hit;
+  }
   const upper=resources.p1.narutoUpperBisha,isUpper=isNarutoUpperClone(upper,clone),pack=isUpper?upper:resources.p1.narutoUpJ;
   const pushed=isUpper&&target.upperFloorImpact&&target.grounded&&!target.inAir&&target.isTouchBottom&&target.y>=stage.playerBottom&&target.y<=stage.playerBottom+1;
   if(!valid(target)||!isArcadeNarutoPlayer(attacker,mission)||!(isUpper||isArcadeNarutoClone(pack,clone))||target.alive!==true||!target.canBeHit||target.hitGap!==0||!floor(target)&&!pushed||target.isTouchSide)return null;
@@ -89,14 +100,15 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
  function beginHurt(hit,target){
   const authority=hits.get(hit);if(!valid(target)||authority?.target!==target||spent.has(authority.attacker)||!(hit.hpAfter>0))return null;
   hits.delete(hit);spent.add(authority.attacker);
+  if(hit.hitVO.id==="cbs"){const a=startArcadeNarutoDownBishaFly(target,hit);return a?own(a):null;}
   if(hit.hitVO.id==="tz"){const a=startArcadeNarutoAirUHeavy(target,hit);return a?own(a):null;}
   if(hit.hitVO.id==="sbs2"){const a=startArcadeNarutoUpperBishaFly(target,hit);return a?own(a):null;}
   if(hit.hitVO.id==="bs"){const a=startArcadeNarutoBishaFly(target,hit);return a?own(a):null;}
   if(hit.hitVO.id==="sh22"){const a=startArcadeNarutoThrow2Fly(target,hit);return a?own(a):null;}
   if(hit.hitVO.id==="zh32"){const a=startArcadeNarutoZhao3Fly(target,hit);return a?own(a):null;}
   if(hit.hitVO.id==="kj1"){const a=startArcadeNarutoDownJFly(target,hit);return a?own(a):null;}
-  const airJ=hit.hitVO.id==="tk",upperFloorImpact=hit.hitVO.id==="sbs",positiveGround=airJ||upperFloorImpact,catchHeld=["sh1","sh2"].includes(hit.hitVO.id);
-  return own({...target,lastHurtId:hit.hitVO.id,candidateJ:null,hp:hit.hpAfter,frame:profile.hurt,child:0,active:"hurt",pose:"hurt",actionState:21,actionLabel:"被打",age:0,catchHeld,hitGap:4,canBeHit:false,isAllowBeHit:false,cachedBodyFrame:null,vecX:hit.pushX,vecY:hit.hitVO.hity<0?hit.hitVO.hity-6:positiveGround?hit.hitVO.hity:0,airJGroundImpact:airJ,upperFloorImpact,
+  const airJ=hit.hitVO.id==="tk",upperFloorImpact=hit.hitVO.id==="sbs",positiveGround=airJ||upperFloorImpact||hit.hitVO.id==="cbs3"||hit.hitVO.id==="cbs4",catchHeld=["sh1","sh2"].includes(hit.hitVO.id);
+  return own({...target,lastHurtId:hit.hitVO.id,candidateJ:null,hp:hit.hpAfter,frame:profile.hurt,child:0,active:"hurt",pose:"hurt",actionState:21,actionLabel:"被打",age:0,catchHeld,hitGap:4,canBeHit:false,isAllowBeHit:false,cachedBodyFrame:null,vecX:hit.pushX,vecY:hit.hitVO.hity<0?hit.hitVO.hity-6:positiveGround?hit.hitVO.hity:0,airJGroundImpact:airJ||hit.hitVO.id==="cbs3"||hit.hitVO.id==="cbs4",upperFloorImpact,
    ...(hit.hitVO.hity<0?{j4Launch:true,zhao3FirstLaunch:hit.hitVO.id==="zh3",isApplyG:true,dampingX:.1,dampingY:.5,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,gravity:4}:positiveGround?{j4Launch:false,zhao3FirstLaunch:false,isApplyG:true,dampingX:.1,dampingY:.5,vec2X:target.vec2X??0,vec2Y:target.vec2Y??0,damping2X:target.damping2X??0,damping2Y:target.damping2Y??0,gravity:4}:{}),hurtHold:Math.max(4,Math.round(hit.hurtTime/1000*30)+3)});
  }
  function stepHurt(a,{animation=false,worldRan=true,camera,tick}={}){

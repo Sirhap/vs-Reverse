@@ -20,6 +20,7 @@ export function createNarutoDownJFx(pack,dash,play){
     dust.push({age:0,x:actor.renderX??actor.x,y:actor.renderY??actor.y,facing:actor.facing});play(dash.audio[18]);
    }
   },
+  dustAt(actor){dust.push({age:0,x:actor.x,y:actor.y,facing:actor.facing});play(dash.audio[18]);},
   drawShadows(ctx){for(const e of [...shadow].reverse()){ctx.save();try{ctx.globalAlpha=e.alpha;ctx.globalCompositeOperation="source-over";ctx.imageSmoothingEnabled=false;pack.draw(ctx,e.frame,e.x,e.y,e.facing,{shadow:true});}finally{ctx.restore();}}},
   drawDust(ctx){for(const e of dust){const c=dash.frames[stockGroundDashSourceFrame(e.age)-1];ctx.save();try{ctx.globalCompositeOperation="source-over";ctx.imageSmoothingEnabled=false;ctx.translate(e.x,e.y);ctx.scale(e.facing,1);ctx.drawImage(dash.image,c.sx,c.sy,c.width,c.height,c.x,c.y,c.width,c.height);}finally{ctx.restore();}}},
   read:()=>Object.freeze({active,shadow:shadow.map(x=>({...x})),dust:dust.map(e=>({...e,frame:stockGroundDashSourceFrame(e.age)}))}),

@@ -1,3 +1,4 @@
+import {loadOriginalNarutoDownBisha} from "./original-naruto-down-bisha.mjs";
 import {loadOriginalNarutoUpBisha} from "./original-naruto-up-bisha.mjs";
 import {loadOriginalNarutoGroundBisha} from "./original-naruto-ground-bisha.mjs";
 import {loadOriginalStockBishaCutIn} from "./original-stock-bisha-cut-in.mjs";
@@ -72,7 +73,7 @@ export async function loadOriginalMode21FighterPacks({id,seat,signal,ichigoGuard
   const magicGuardNeeded=id==="naruto"&&seat===1&&isStockArcadeBleachFirstStage(mission);
   const airUFloorPromise=magicGuardNeeded?loadOriginalNarutoAirUFloor({signal}):null;
   const airUPromise=magicGuardNeeded?loadOriginalNarutoAirU({signal}):null;
-  const upperPromise=magicGuardNeeded?loadOriginalNarutoUpBisha({signal}):null,bishaPromise=magicGuardNeeded?loadOriginalNarutoGroundBisha({signal}):null,cutInPromise=magicGuardNeeded?loadOriginalStockBishaCutIn({signal}):null;
+  const superPromise=magicGuardNeeded?loadOriginalNarutoDownBisha({signal}):null,upperPromise=magicGuardNeeded?loadOriginalNarutoUpBisha({signal}):null,bishaPromise=magicGuardNeeded?loadOriginalNarutoGroundBisha({signal}):null,cutInPromise=magicGuardNeeded?loadOriginalStockBishaCutIn({signal}):null;
   const throw2Promise=magicGuardNeeded?loadOriginalNarutoThrow2Combat({signal}):null;
   const throw1Promise=magicGuardNeeded?loadOriginalNarutoThrow1({signal}):null,throw1ContactPromise=magicGuardNeeded?loadOriginalNarutoThrow1Contact({signal}):null;
   const airJPromise=magicGuardNeeded?loadOriginalNarutoAirJ({signal}):null;
@@ -102,6 +103,7 @@ export async function loadOriginalMode21FighterPacks({id,seat,signal,ichigoGuard
   const packs = outcomes.filter(result => result.status === "fulfilled").map(result => result.value);
   const airUFloor=await airUFloorPromise;if(airUFloor)packs.push(["narutoAirUFloor",airUFloor]);
   const airU=await airUPromise;if(airU)packs.push(["narutoAirU",airU]);
+  const superPack=await superPromise;if(superPack)packs.push(["narutoDownBisha",superPack]);
   const upper=await upperPromise;if(upper)packs.push(["narutoUpperBisha",upper]);
   const bisha=await bishaPromise,cutIn=await cutInPromise;if(bisha)packs.push(["narutoGroundBisha",bisha]);if(cutIn)packs.push(["narutoCutIn",cutIn]);
   const throw2=await throw2Promise;if(throw2)packs.push(["narutoThrow2",throw2]);
@@ -131,7 +133,7 @@ export async function loadOriginalMode21FighterPacks({id,seat,signal,ichigoGuard
   if(hurt)packs.push(["zhao3Hurt",hurt]);
   const zhao3=await skill;
   if(zhao3)packs.push(["narutoZhao3",zhao3]);
-  if (magicGuardNeeded&&(!upper||!bisha||!cutIn||!throw2||!throw1||!throw1Contact||!airUFloor||!airU||!airJ||!zhao3||!downU||!up||!down||!j4Floor||!j4||!heavyHit||!narutoChain||!u||!magic||!broken||!jump) || packs.length !== plans.length + Number(upper!=null)+Number(bisha!=null)+Number(cutIn!=null)+Number(throw2!=null)+Number(throw1!=null)+Number(throw1Contact!=null)+Number(airUFloor!=null)+Number(airU!=null)+Number(airJ!=null)+Number(downU!=null)+Number(up!=null)+Number(down!=null)+Number(j4Floor!=null)+Number(j4!=null)+Number(heavyHit!=null)+Number(narutoChain!=null) + Number(u!=null) + Number(magic != null)+Number(broken!=null)+Number(jump!=null) + Number(fall != null) + Number(fx != null) + Number(hurt != null) + Number(zhao3 != null) + Number(guard != null) + Number(groundU != null) + Number(thrown != null) + Number(thrown2 != null) || signal?.aborted) {
+  if (magicGuardNeeded&&(!superPack||!upper||!bisha||!cutIn||!throw2||!throw1||!throw1Contact||!airUFloor||!airU||!airJ||!zhao3||!downU||!up||!down||!j4Floor||!j4||!heavyHit||!narutoChain||!u||!magic||!broken||!jump) || packs.length !== plans.length + Number(superPack!=null)+Number(upper!=null)+Number(bisha!=null)+Number(cutIn!=null)+Number(throw2!=null)+Number(throw1!=null)+Number(throw1Contact!=null)+Number(airUFloor!=null)+Number(airU!=null)+Number(airJ!=null)+Number(downU!=null)+Number(up!=null)+Number(down!=null)+Number(j4Floor!=null)+Number(j4!=null)+Number(heavyHit!=null)+Number(narutoChain!=null) + Number(u!=null) + Number(magic != null)+Number(broken!=null)+Number(jump!=null) + Number(fall != null) + Number(fx != null) + Number(hurt != null) + Number(zhao3 != null) + Number(guard != null) + Number(groundU != null) + Number(thrown != null) + Number(thrown2 != null) || signal?.aborted) {
     for (const [,pack] of packs) pack.dispose();
     return null;
   }

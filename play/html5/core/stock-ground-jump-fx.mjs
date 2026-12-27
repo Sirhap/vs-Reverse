@@ -26,6 +26,7 @@ export function createStockGroundJumpFx(pack,audio,{seat=null}={}){
         audio.play(s.sound);
       }
     },
+    landAt(a,tick){effects.push({key:"land",age:0,seat:1,x:a.x,y:a.y,tick});audio.play(groundJumpFxSource.land.sound);},
     draw(ctx){
       for(const e of effects){
         const frame=Math.max(1,e.age);
