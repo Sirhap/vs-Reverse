@@ -1,4 +1,4 @@
-import {enterRenjiAir,stepRenjiAir,readRenjiAirHitVO,resumeRenjiAir} from "./stock-renji-air.mjs";
+import {enterRenjiAir,stepRenjiAir,readRenjiAirHitVO,resumeRenjiAir,isRenjiAirCounterTarget,beginRenjiAirCounter,stepRenjiAirCounter} from "./stock-renji-air.mjs";
 import {enterRenjiDownU,stepRenjiDownU,stepRenjiDownUAttackers,sampleRenjiDownUAttacker} from "./stock-renji-down-u.mjs";
 import {enterRenjiGroundU,stepRenjiGroundU,readRenjiGroundUHitVO} from "./stock-renji-ground-u.mjs";
 import {enterRenjiDirectionJ,stepRenjiDirectionJ,readRenjiDirectionJHitVO} from "./stock-renji-direction-j.mjs";
@@ -350,6 +350,8 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   }
   const camera={zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect};
   if(id==="renji"&&entry.renjiAir&&c.mode===40){
+   if(a.renjiCounter)return stepRenjiAirCounter(a,{...c,camera});
+   if(a.renjiCounterResume&&c.animation)a={...a,renjiCounterResume:false,canBeHit:true,isAllowBeHit:true};
    const opts={...c,camera,enabled:c.actionEnabled!==false,x:a.x,y:a.y},s=a.active==="renji-air"?stepRenjiAir(entry.renjiAir,a.renjiAir,input,opts):enterRenjiAir(entry.renjiAir,a,input,opts);
    if(s){if(s.phase==="fall")return resumeRenjiAir(a,s,c.tick);
     return {...a,...s,active:"renji-air",renjiAir:s,renjiAirSpent:true,grounded:!s.inAir,qi:Math.min(300,a.qi+s.qiDelta),cachedBodyFrame:s.bodyWarm?s.frame:null};}
@@ -750,6 +752,11 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const rect=marker&&target&&stockSecondJIntersection(stockSecondJWorldRect(marker,a),{left:target.x,top:target.y,right:target.x+target.width,bottom:target.y+target.height});
    return rect?{hitVO:readStockFirstJHitVO("ichigo"),rect,steel:b.active==="sasuke-down-j"&&b.steelBody===true&&!b.energyOverLoad}:null;
   }
+  if(id==="renji"&&world.mode===40&&a.id==="ichigo"&&a.active==="attack"&&a.actionLabel==="砍1"&&a.cachedBodyFrame===a.frame&&isRenjiAirCounterTarget(entry.renjiAir,b)){
+   const marker=readStockFirstJFrame("ichigo",a.frame)?.attack,target=body(b);
+   const r=marker&&target&&stockSecondJIntersection(stockSecondJWorldRect(marker,a),{left:target.x,top:target.y,right:target.x+target.width,bottom:target.y+target.height});
+   return r?{hitVO:readStockFirstJHitVO("ichigo"),rect:r,renjiCounter:true}:null;
+  }
   // In the signed Mode12 ranged lane, the defender has no melee strike.
   // Its original F144–165 firing-pose body is still hittable, and the
   // already-fired projectile retains ownership independently.
@@ -800,6 +807,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    contacts.push(hit);
    if(steel)return {...victim,hp:hit.hpAfter,energy:Math.max(0,victim.energy-hitVO.power*.4),energyCooldown:24,energyOverLoad:victim.energy<hitVO.power*.4,
      qi:Math.min(300,victim.qi+hitVO.power*.08),hitGap:4,canBeHit:false,isAllowBeHit:false,vec2X:hit.hurtVelocity.x,damping2X:Math.abs(hit.hurtVelocity.x*.1)};
+   if(h.renjiCounter)return {...beginRenjiAirCounter(entry.renjiAir,victim,hit),qi:Math.min(300,victim.qi+hitVO.power*.08)};
    if(entry.throw1&&world.mode===40&&owner.slot==="p2"&&["sh1","sh2"].includes(hitVO.id))
     return {...applyLocalStockHurt(victim,hit),sasukeThrowHeld:true,xzAirHurt:false,isAllowBeHit:false,canBeHit:false};
    if(entry.throw2&&world.mode===40&&owner.slot==="p2"&&hitVO.id==="sh22"){
