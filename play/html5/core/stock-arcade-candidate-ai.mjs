@@ -1,3 +1,4 @@
+import {arcadeSourceDifficultyThreshold} from "./stock-arcade-difficulty-thresholds.mjs";
 import {isArcadeNarutoDownShot,isNarutoDownShotActive} from "./stock-arcade-naruto-down-u.mjs";
 import {isArcadeBleachJ4Fall} from "./stock-arcade-bleach-naruto-strike.mjs";
 import {isArcadeNarutoGroundShot} from "./stock-arcade-naruto-ground-u.mjs";
@@ -98,7 +99,7 @@ export function sampleArcadeRooftopNeutral(args={}){return samplePlatform(args,r
 export function sampleArcadeCandidateNeutral(args={}){return Object.hasOwn(source,args.cpu?.id)?sampleNeutral(args,false):null;}
 export function sampleArcadeBleachFirstNeutral(args={}){
  const {mission,map,cpu,target}=args;
- if(!isStockArcadeBleachFirstStage(mission)||!isVerifiedOriginalMode40JianchangPack(map)||!Object.hasOwn(bleachFirstSource,cpu?.id)||cpu.id!==mission.p2.fighter||!isArcadeNarutoPlayer(target,mission))return null;
+ if(!isStockArcadeBleachFirstStage(mission)||args.level!==mission.aiLevel||!isVerifiedOriginalMode40JianchangPack(map)||!Object.hasOwn(bleachFirstSource,cpu?.id)||cpu.id!==mission.p2.fighter||!isArcadeNarutoPlayer(target,mission))return null;
  return sampleNeutral(args,false,bleachFirstSource,false,true);
 }
 const world=(body,a)=>({...body,x:a.x+body.x*a.facing-(a.facing<0?body.width:0),y:a.y+body.y});
@@ -122,7 +123,7 @@ function targetBodyFrame(a,waterfall){
 }
 function sampleNeutral({mission,level,cpu,target,moveFrame,otherTargets,defenseWasHeld,rng=Math.random},forest,roster=source,waterfall=false,bleach=false){
   const role=roles.get(cpu?.id),bleachJump=bleach&&(isArcadeNarutoPlayerJump(target,mission)||isArcadeNarutoPlayerZhao3(target,mission)||isArcadeNarutoPlayerInterrupted(target,mission)||isArcadeNarutoPlayerAirJ(target,mission)||isArcadeNarutoPlayerAirU(target,mission)),bleachFall=bleach&&isArcadeBleachJ4Fall(cpu,mission);
-  if(level!==1||!role||cpu.actorSymbol!==roster[cpu.id].actor||!base(cpu,waterfall)&&!bleachFall||!base(target,waterfall)&&!bleachJump||(bleach?!isArcadeNarutoPlayer(target,mission):target.id!=="ichigo"||target.actorSymbol!==642||!targetBodyFrame(target,waterfall))||typeof target.isAllowBeHit!=="boolean"||(!forest&&!bleachFall&&cpu.isTouchBottom!==true&&cpu.pose!=="ground-u-fly")||(!waterfall&&!bleachFall&&!bleachJump&&cpu.y!==target.y&&!(cpu.pose==="ground-u-fly"&&Math.abs(cpu.y-target.y)<=12))||
+  if((level!==1&&(!bleach||!Number.isInteger(level)||level<2||level>6||level!==mission?.aiLevel))||!role||cpu.actorSymbol!==roster[cpu.id].actor||!base(cpu,waterfall)&&!bleachFall||!base(target,waterfall)&&!bleachJump||(bleach?!isArcadeNarutoPlayer(target,mission):target.id!=="ichigo"||target.actorSymbol!==642||!targetBodyFrame(target,waterfall))||typeof target.isAllowBeHit!=="boolean"||(!forest&&!bleachFall&&cpu.isTouchBottom!==true&&cpu.pose!=="ground-u-fly")||(!waterfall&&!bleachFall&&!bleachJump&&cpu.y!==target.y&&!(cpu.pose==="ground-u-fly"&&Math.abs(cpu.y-target.y)<=12))||
      !(Number.isFinite(cpu.qi)&&cpu.qi>=0&&cpu.qi<=300&&Number.isFinite(cpu.energy)&&cpu.energy>=0)||
      !Number.isInteger(moveFrame)||moveFrame<0||moveFrame>60||!(otherTargets===0||Array.isArray(otherTargets)&&otherTargets.every(s=>bleach?(isArcadeNarutoGroundShot(s)||isArcadeNarutoDownShot(s)):isStockGroundProjectile(s)&&s.profile===STOCK_ICHIGO_GROUND_U.projectile&&s.owner==="p1"))||typeof defenseWasHeld!=="boolean"||typeof rng!=="function")return null;
   const [walkLast,jStart,jFollow,jEnd,jIdle,extraSkills,extraSupers]=bands[cpu.id];
@@ -148,37 +149,41 @@ function sampleNeutral({mission,level,cpu,target,moveFrame,otherTargets,defenseW
   const targJ=target.actionState===10,targU=target.actionState===11,targHurt=target.actionState===21,targGuard=target.actionState===20,cont=cpu.actionState===10;
   const index=["hurt","ground-u-fly"].includes(cpu.pose)?cpu.retainedGrantFrame:at;
   const follow=j1&&index>=jFollow&&index<jEnd;
-  const dist=Math.abs(cpu.x-target.x),dash=sample("dash",!targJ&&!targU&&cpu.energy>=40&&dist>200&&cpu.facing!==target.facing?.5:0);
-  const attackRoll=(free||follow||airGrant||landingGrant)&&target.isAllowBeHit&&sample("attack",targU?0:targGuard?.5:cont&&!targJ?1:.5);
+  const dist=Math.abs(cpu.x-target.x),deltaY=waterfall||bleach?cpu.y-target.y:0;
+  // The established Level1 route keeps its signed historical draw order. For
+  // other levels only the actual opposite-faction first-stage mission admits
+  // the source table; consumers still explicitly reject unsupported actions.
+  const prob=(key,legacy,extra={})=>level===1?legacy:arcadeSourceDifficultyThreshold(key,{level,state:target.actionState,cont,dist,deltaY,energy:cpu.energy,opposite:cpu.facing!==target.facing,toward:cpu.facing===(target.x>cpu.x?1:-1),...extra});
+  const dash=sample("dash",prob("dash",!targJ&&!targU&&cpu.energy>=40&&dist>200&&cpu.facing!==target.facing?.5:0));
+  const attackRoll=(free||follow||airGrant||landingGrant)&&target.isAllowBeHit&&sample("attack",prob("attack",targU?0:targGuard?.5:cont&&!targJ?1:.5));
   const attack=attackRoll&&(free||follow||landingGrant)&&(cont||inRange.attack);
   const airAttack=attackRoll&&airGrant&&cpu.y<target.y&&inRange.attackAIR,grants=new Set();
   const available=airGrant?(role.skillAIR?["skillAIR"]:[]):free?(cid==="walk"?moving:stationary):guardRole?["skill1","zhao2"]:follow?extraSkills:[];
-  for(const k of available)if(sample(k,targJ||targU?0:targGuard?(role[k].breaks&&!cont?.1:0):role[k].breaks?(cont?.1:0):(cont?0:.1))&&target.isAllowBeHit&&inRange[k])grants.add(k);
+  for(const k of available)if(sample(k,prob("skill",targJ||targU?0:targGuard?(role[k].breaks&&!cont?.1:0):role[k].breaks?(cont?.1:0):(cont?0:.1),{breaks:role[k].breaks}))&&target.isAllowBeHit&&inRange[k])grants.add(k);
   const supers=airGrant?role.bishaAIR?["bishaAIR"]:[]:dashRole&&!["temari","sasuke_xz"].includes(cpu.id)&&index>=dashLaunch&&index<dashBrake?["bisha","bishaUp","bishaSuper"]:free?["bisha","bishaUp",...(cid==="idle"?["bishaSuper"]:[])]:guardRole?["bishaSuper"]:follow?extraSupers:[];
   for(const k of supers)if(role[k]&&cpu.qi>=(k==="bishaSuper"?300:100)){
-    const prob=targJ||targU?0:role[k].breaks?(cont?0:.1):targHurt||targGuard?.2:(cont?0:.2);
-    if(sample(k,prob)&&target.isAllowBeHit&&inRange[k])grants.add(k);
+    const threshold=prob("super",targJ||targU?0:role[k].breaks?(cont?0:.1):targHurt||targGuard?.2:(cont?0:.2),{breaks:role[k].breaks});
+    if(sample(k,threshold)&&target.isAllowBeHit&&inRange[k])grants.add(k);
   }
   let catch1=false,catch2=false;
-  if(!targHurt){catch1=sample("catch1",targGuard?1:0)&&target.isAllowBeHit;catch2=sample("catch2",targGuard?1:0)&&target.isAllowBeHit;}sample("assist",0);
+  if(!targHurt){catch1=sample("catch1",prob("catch",targGuard?1:0))&&target.isAllowBeHit;catch2=sample("catch2",prob("catch",targGuard?1:0))&&target.isAllowBeHit;}sample("assist",prob("assist",0));
   // ContOrder removes lower-ranked catch flags when ordinary J was selected.
   if(attack||airAttack){catch1=false;catch2=false;}else if(catch1)catch2=false;
   let left=false,right=false,nextMoveFrame=moveFrame;
   if(cpu.actionState===20){
-    const turn=sample("guardTurn",1);
+    const turn=sample("guardTurn",prob("guardTurn",1));
     left=turn&&cpu.x>target.x+1;right=turn&&cpu.x<target.x-1;
   }else{
-    const pursue=moveFrame<60||sample("move",targJ||targU?2:3),keep=catch1||catch2?15:40;
+    const pursue=moveFrame<60||sample("move",prob("move",targJ||targU?2:3)),keep=catch1||catch2?15:40;
     left=pursue&&cpu.x>target.x+keep;right=pursue&&cpu.x<target.x-keep;
     nextMoveFrame=left||right?(moveFrame<60?moveFrame+1:0):60;
     if(!left&&!right&&cpu.facing===target.facing){left=cpu.x>target.x;right=!left;}
   }
-  const deltaY=waterfall||bleach?cpu.y-target.y:0;
-  const jump=sample("jump",cont?(targHurt?0:1):deltaY>50?2:.01);const drop=sample("jumpDown",deltaY< -50?2:.01);sample("downJump",0);
-  let defense=(defenseWasHeld&&sample("heldDefense",targHurt?0:targJ||targU||targGuard?10:target.actionState===40?5:2))||sample("defense",targU?1:targJ?.5:0);
-  if(!defense&&Array.isArray(otherTargets))for(const shot of otherTargets){if((shot.phase==="flight"||bleach&&isNarutoDownShotActive(shot))&&sample("bulletDefense",2)){defense=true;break;}}
-  if(cpu.pose==="hurt"&&cpu.qi>=150&&cpu.hp<=cpu.hpMax*.6)sample("specialSkill",0);
-  if(cpu.qi>=200&&cpu.actionState===10&&dist<=80&&(!waterfall||Math.abs(deltaY)<=80))sample("ghostStep",0);
+  const jump=sample("jump",prob("jump",cont?(targHurt?0:1):deltaY>50?2:.01));const drop=sample("jumpDown",prob("jumpDown",deltaY< -50?2:.01));sample("downJump",prob("downJump",0));
+  let defense=(defenseWasHeld&&sample("heldDefense",prob("heldDefense",targHurt?0:targJ||targU||targGuard?10:target.actionState===40?5:2)))||sample("defense",prob("defense",targU?1:targJ?.5:0));
+  if(!defense&&Array.isArray(otherTargets))for(const shot of otherTargets){if((shot.phase==="flight"||bleach&&isNarutoDownShotActive(shot))&&sample("bulletDefense",prob("bulletDefense",2,{bulletDx:Math.abs(shot.x-cpu.x),bulletDy:Math.abs(shot.y-cpu.y)}))){defense=true;break;}}
+  if(cpu.pose==="hurt"&&cpu.qi>=150&&cpu.hp<=cpu.hpMax*.6)sample("specialSkill",prob("specialSkill",0));
+  if(cpu.qi>=200&&cpu.actionState===10&&dist<=80&&(!waterfall||Math.abs(deltaY)<=80))sample("ghostStep",prob("ghostStep",0));
   const jumpAction=jumpRole?(grants.has("bishaAIR")?"bishaAIR":grants.has("skillAIR")?"skillAIR":airAttack?"attackAIR":
     landingGrant&&attack?"landing-j":airGrant&&dash?"air-dash":jump&&jumpState.jumpGranted&&jumpState.jumpTimes>0?"jump":"jump-motion"):null;
   const baseAction=jumpRole?jumpAction:["hurt","ground-u-fly"].includes(cpu.pose)?"hurt":recoveryRole?"recover":(["bishaSuper","bishaUp","bisha","skill2","skill1","zhao3","zhao2",...(attack?["attack"]:[]),"zhao1"].find(k=>k==="attack"||grants.has(k))??
