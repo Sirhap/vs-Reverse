@@ -4,6 +4,7 @@ import {pollStockRukiaWanKai,stepStockRukiaWanKai} from "../core/stock-rukia-wan
 import {acceptStockRukiaShikaiHandoff,acceptStockRukiaShikaiJumpLanding,isStockRukiaShikaiHost,stepStockRukiaShikaiHost} from "../core/stock-rukia-shikai-host.mjs";
 import {enterStockRukiaShikaiEdgeFall as edge,enterStockRukiaShikaiJump as enter,stepStockRukiaShikaiJump as step,readStockRukiaShikaiJumpBody as body,isStockRukiaShikaiJump as is} from "../core/stock-rukia-shikai-jump.mjs";
 import {spawnStockRukiaShikaiBullet,stepStockRukiaShikaiBullet,resolveStockRukiaShikaiBullet} from "../core/stock-rukia-shikai-ground-u.mjs";
+import {pollStockRukiaShikaiJ1,stepStockRukiaShikaiJ1} from "../core/stock-rukia-shikai-j1.mjs";
 import {XIANSHI_STAGE as stage} from "../core/xianshi-stage.mjs";
 function host(x=400,y=570,facing=1){
  const old=createStockRukiaWalk({x,y,facing});assert(!enter(old,{jump:true}));let w=pollStockRukiaWanKai(old,{attack:true,jump:true},{qi:300}).motion.state;
@@ -97,4 +98,14 @@ test("the prior airborne slash admits original U only after its F95 grant while 
  const events=t.flatMap(v=>v.e);const u=events.find(e=>e.type==="shikai-air-u");
  assert(u?.fromAirJ===true);assert(events.some(e=>e.type==="shikai-u-fire"&&e.frame===122));
  assert.equal(t.slice(1).find(s=>s.e.some(e=>e.type==="shikai-air-u")).s.frame,111);
+});
+
+test("original #952 landed attack grant crosses into its own F151 slash before F78 idle",()=>{
+ const t=run(host(400,570,1),i=>({jump:i===1})),land=t.slice(1).filter(x=>x.s.phase==="landing");
+ const early=land.find(x=>!x.s.landingAttackGranted).s,g=land.find(x=>x.s.landingAttackGranted).s;
+ assert.equal(early.frame,74);assert.equal(g.frame,75);const j={attack:true};
+ assert(!pollStockRukiaShikaiJ1(early,j));assert(!pollStockRukiaShikaiJ1({...g},j));assert(!pollStockRukiaShikaiJ1(g,j,{enabled:false}));assert(!pollStockRukiaShikaiJ1(g,j,{worldRan:false}));
+ const hit=pollStockRukiaShikaiJ1(g,j);assert(hit);assert.equal(hit.state.frame,151);assert.equal(hit.state.actorSymbol,952);assert.equal(hit.state.y,570);assert.equal(hit.receipt.events[0].grantFrame,g.frame);assert.equal(hit.receipt.events[0].from,"landing");
+ let a=hit.state;const e=[];while(a.phase==="shikai-j1"){const q=stepStockRukiaShikaiJ1(a,{animation:true});a=q.state;e.push(...q.receipt.events);}
+ assert(e.some(x=>x.type==="swing"&&x.frame===154&&x.soundId===72));assert.equal(a.frame,171);
 });

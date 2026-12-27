@@ -2,7 +2,7 @@
 // renders, body separation and this sweep; flash effects never grant contact.
 import {isStockRukiaMode40J1Pair} from "./stock-rukia-naruto-practice.mjs";
 import {isStockRukiaShikaiAirJ} from "./stock-rukia-shikai-jump.mjs";
-import {isStockRukiaShikaiJ1,shikaiChainIndex} from "./stock-rukia-shikai-j1.mjs";
+import {isStockRukiaShikaiJ1,isStockRukiaShikaiLandingJ1,shikaiChainIndex} from "./stock-rukia-shikai-j1.mjs";
 import {readNarutoSecondJTargetBody,stockSecondJWorldRect,stockSecondJIntersection} from "./stock-second-j.mjs";
 import {makeStockNarutoLaunchedHurt} from "./stock-rukia-ground-launcher-hit.mjs";
 import {XIANSHI_STAGE as stage,stageFloorHitTest} from "./xianshi-stage.mjs";
@@ -25,7 +25,7 @@ export function shikaiJ1WallRecoil(s,c){
 export function resolveStockRukiaShikaiJ1Hit({attacker:a,victim:v,animationTick,opposingPair,counterContact}={}){
  const air=isStockRukiaShikaiAirJ(a),i=air?"air":shikaiChainIndex(a),profile=hits[i];if(!profile)return null;
  const {hitVO:vo,attack,effect}=profile,standing=v?.frame===1&&v.cachedBodyFrame===1&&v.actionState===0&&v.actionLabel==="站立"&&v.grounded===true&&!v.inAir,
-   hurt=(air||i>1)&&v?.frame>=1034&&v.frame<=1040&&v.cachedBodyFrame===v.frame&&v.actionState===21&&v.actionLabel==="被打";
+   hurt=(air||i>1||isStockRukiaShikaiLandingJ1(a)&&stockShikaiChainNarutoHurt.air.ownsVictim(v))&&v?.frame>=1034&&v.frame<=1040&&v.cachedBodyFrame===v.frame&&v.actionState===21&&v.actionLabel==="被打";
  if(!(air?a.frame>=91&&a.frame<=93:isStockRukiaShikaiJ1(a)&&a.attackActive)||animationTick!==true||opposingPair!==true||counterContact!==false||
     v?.fighterId!=="naruto"||v.actorSymbol!==737||!standing&&!hurt||
     v.alive!==true||v.canBeHit!==true||v.allowLoseHP!==true||v.hitGap!==0||v.defending!==false||

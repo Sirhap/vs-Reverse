@@ -30,11 +30,11 @@ export function recoilStockRukiaShikaiAirJ(s,contact){
  const vec2X=shikaiJ1WallRecoil(s,contact);if(vec2X===null)return s;
  const next=f({...s,vec2X,damping2X:.9});owned.add(next);return next;
 }
-const canSlash=(s,held,enabled)=>enabled&&s.airHitTimes!==0&&s.inAir&&["rise","midair","descent","fall"].includes(s.phase)&&held.attack===true&&
+const canSlash=(s,held,enabled)=>enabled&&s.airHitTimes>0&&s.inAir&&["rise","midair","descent","fall"].includes(s.phase)&&held.attack===true&&
  !["left","right","up","down","jump","dash","skill","super","assist"].some(k=>held[k]);
 export const pollsStockRukiaShikaiAirJ=(s,held,enabled)=>owned.has(s)&&canSlash(s,held,enabled);
 const canAirU=(s,held,enabled)=>enabled&&s.inAir&&
- (s.phase==="air-j"&&s.frame>=95||s.airHitTimes!==0&&["rise","midair","descent","fall"].includes(s.phase))&&held.skill===true&&
+ (s.phase==="air-j"&&s.frame>=95||s.airHitTimes>0&&["rise","midair","descent","fall"].includes(s.phase))&&held.skill===true&&
  !["left","right","up","down","jump","dash","attack","super","assist"].some(k=>held[k]);
 export const pollsStockRukiaShikaiAirU=(s,held,enabled)=>owned.has(s)&&canAirU(s,held,enabled);
 function advanceAirU(physics,opts,events,starting){
@@ -67,7 +67,7 @@ function advanceAirJ(physics,opts,events,starting){
  if(starting){
   Object.assign(s,{pose:"air-j",phase:"air-j",frame:87,actionLabel:"跳砍",actionState:10,vecX:0,vecY:0,dampingX:0,dampingY:0,
    airHitTimes:0,jumpTimes:0,jumping:false,falling:false,jumpGranted:false,quickJumpGranted:false,jumpRegrantDelay:0,
-   horizontalAirGrant:false,landingGrant:false,bodyWarm:false});
+   horizontalAirGrant:false,landingGrant:false,bodyWarm:false,childFrame:0});
   events.push(ev("shikai-air-j",87,s));
  }
  // Source F95 is the first callback granting touchFloor; until then the
@@ -75,7 +75,7 @@ function advanceAirJ(physics,opts,events,starting){
  if(!s.inAir&&s.frame>=95){
   Object.assign(s,{pose:"jump",phase:"landing",frame:73,actionLabel:"落地",vecX:0,vecY:0,dampingX:0,dampingY:0,
    controllerOnFloor:true,falling:false,jumping:false,landingGrant:false,jumpGranted:false,jumpTimes:2,airHitTimes:1,
-   landingAttackDelay:1,landingAttackGranted:false,bodyWarm:false});
+   landingAttackDelay:1,landingAttackGranted:false,bodyWarm:false,childFrame:0});
   events.push(ev("shikai-jump-land",73,s,{soundId:17,effectId:196}));
   if(opts.animation){s=stepStockJumpAnimation(s);s.bodyWarm=true;s.jumpBodyCache|=bit(s.frame);}
   s=f(s);owned.add(s);return f({state:s,receipt:f({sourceFrame:s.frame,events:f(events)})});
@@ -153,7 +153,7 @@ export function enterStockRukiaShikaiJump(host,held={},opts={}){
  return advance(host,fromHost(guardedDrop?{...host,defenseActive:false,defenseHiting:false,isDefensing:false}:host),held,opts,"ground");
 }
 function fromHost(host){return createStockJump(key,{...host,damping2X:.9,gravity:4,platformContact:host.platformContact??null,
- jumpBodyCache:host.jumpBodyCache??0,phase:"idle",frame:1,controllerOnFloor:true,jumpTimes:2,jumpGranted:true,dropGranted:true});}
+ jumpBodyCache:host.jumpBodyCache??0,phase:"idle",frame:1,controllerOnFloor:true,jumpTimes:2,airHitTimes:1,jumpGranted:true,dropGranted:true});}
 // A standing host occasionally leaves its platform at the end of world N.
 // The *next* floor test selects fall() before polling airborne controls. This
 // check is not an invented jump and does not play a ground takeoff effect.

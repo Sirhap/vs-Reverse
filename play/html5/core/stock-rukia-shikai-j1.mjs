@@ -3,6 +3,9 @@
 import {stockRukiaJ1GuardWallRecoil} from "./stock-rukia-j1-guard.mjs";
 import {shikaiJ1WallRecoil} from "./stock-rukia-shikai-j1-hit.mjs";
 import {isStockRukiaPushForOwner} from "./stock-rukia-body-pair.mjs";
+import {isStockRukiaShikaiJump} from "./stock-rukia-shikai-jump.mjs";
+import {stepStockJumpPhysics} from "./stock-jump.mjs";
+import {XIANSHI_STAGE as stage} from "./xianshi-stage.mjs";
 import {isStockRukiaShikaiHost} from "./stock-rukia-shikai-host.mjs";
 import {stockSecondJWorldRect} from "./stock-second-j.mjs";
 const f=Object.freeze,owned=new WeakSet(),none=f({});
@@ -12,6 +15,7 @@ const body=f({x:-227/20,y:-890/20,width:1319*21528/65536/20,height:810*72356/655
 const seal=s=>{owned.add(s);return f(s);},event=(type,frame,extra={})=>f({type,frame,...extra});
 const emit=(s,e)=>f({state:seal(s),receipt:f({sourceFrame:s.frame,events:f(e)})});
 export const isStockRukiaShikaiJ1=s=>owned.has(s);
+export const isStockRukiaShikaiLandingJ1=s=>owned.has(s)&&s.phase==="shikai-j1"&&s.chainIndex===1&&s.landingSlash===true;
 export function ownsStockRukiaShikaiSwordGrant(s,grant){
  return owned.has(s)&&s.phase==="shikai-j1"&&Object.hasOwn(s.actionGrants,grant);
 }
@@ -48,14 +52,20 @@ function stepFrame(s,events){
  }
 }
 export function pollStockRukiaShikaiJ1(host,held={},{
- enabled=true,worldRan=true,paused=false,alive=true,grounded=true,preempted=false,animation=false,constrainedX,speedPlus=.5,
+ enabled=true,worldRan=true,paused=false,alive=true,grounded=true,preempted=false,animation=false,constrainedX,speedPlus=.5,camera,
 }={}){
- if(!isStockRukiaShikaiHost(host)||!["idle","walk"].includes(host.phase)||host.casterOnly||!enabled||!alive||!grounded||paused||!worldRan||preempted||
-   held.attack!==true||["left","right","up","down","jump","dash","skill","super","assist"].some(k=>held[k])||
+ const landing=isStockRukiaShikaiJump(host)&&host.phase==="landing"&&host.inAir===false&&host.landingAttackGranted===true&&host.frame>=75&&host.frame<78&&host.y===stage.playerBottom;
+ if(!landing&&(!isStockRukiaShikaiHost(host)||!["idle","walk"].includes(host.phase))||host.casterOnly||!enabled||!alive||!grounded||paused||!worldRan||preempted||
+   held.attack!==true||(landing?["up","down","jump","assist"]:["left","right","up","down","jump","dash","skill","super","assist"]).some(k=>held[k])||
    !Number.isFinite(constrainedX??host.x)||!Number.isFinite(speedPlus)||speedPlus<=0)return null;
+ // The delayed touchFloor grant is owned by this landing, not a new idle.
+ // Pay one original physics callback; doAction then clears that grant.
+ const physical=landing?stepStockJumpPhysics({...host,x:constrainedX??host.x},{camera,speedPlus}):null;
+ if(physical&&(physical.inAir||physical.y!==stage.playerBottom))return null;
  // World moves on the old vectors BEFORE doAction/砍1's immediate F151 callback.
- const s={...host,x:(constrainedX??host.x)+(host.vecX+host.vec2X)*speedPlus,vec2X:decay(host.vec2X,.9*speedPlus/.5),
-   phase:"shikai-j1",pose:"attack",chainIndex:1,frame:151,actionLabel:"砍1",actionState:10,vecX:18*host.facing,dampingX:1.8,
+ const s={...host,...(physical??{}),x:physical?.x??(constrainedX??host.x)+(host.vecX+host.vec2X)*speedPlus,vec2X:physical?.vec2X??decay(host.vec2X,.9*speedPlus/.5),
+   ...(landing?{landingAttackGranted:false,landingAttackDelay:0,vecY:0,childFrame:null}:{}),
+   phase:"shikai-j1",pose:"attack",chainIndex:1,landingSlash:landing,frame:151,actionLabel:"砍1",actionState:10,vecX:18*host.facing,dampingX:1.8,
    bodyWarm:false,idleChildFrame:null,idleFacingTicks:0,attackActive:false,actionGrants:none};
  const e=[event("shikai-j1",151,{from:host.phase,grantFrame:host.frame})];
  if(animation)stepFrame(s,e);return emit(s,e);

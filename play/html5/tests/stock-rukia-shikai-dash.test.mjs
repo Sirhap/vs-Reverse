@@ -44,7 +44,8 @@ test("transformed airborne dash uses source facing, one remaining jump, air-spec
   assert(!a.cross&&a.allowBeHit&&a.dampingX===11.25);
   while(a.phase==="air-dash")a=stepStockRukiaShikaiAirDash(a,{animation:true}).state;
   assert.equal(a.frame,68);assert(a.isApplyG&&a.jumpTimes===0);assert(!acceptStockRukiaShikaiAirDashFall({...a}));
-  j=acceptStockRukiaShikaiAirDashFall(a).state;assert(!enterStockRukiaShikaiAirDash(j,held,{energy:100}));
+  j=acceptStockRukiaShikaiAirDashFall(a).state;assert(!enterStockRukiaShikaiAirDash(j,held,{energy:100}));assert.equal(j.airHitTimes,1);
+  const slash=stepStockRukiaShikaiJump(j,{attack:true},{animation:true}).state;assert.deepEqual([slash.phase,slash.airHitTimes,slash.jumpTimes,slash.childFrame],["air-j",0,0,0]);
   assert.equal(stepStockRukiaShikaiJump(j,{skill:true},{animation:true}).state.phase,"air-u");
   let n;for(let i=0;i<400&&j.phase!=="idle";i++){n=stepStockRukiaShikaiJump(j,{},{animation:i%2===0});j=n.state;}
   assert.equal(j.actorSymbol,952);assert.equal(j.frame,1);assert(j.y>=0);

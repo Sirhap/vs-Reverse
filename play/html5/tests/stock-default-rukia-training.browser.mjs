@@ -51,7 +51,7 @@ async function run(){
   if(process.env.BVN_GIGAI_J2_GUARD){const {recordGigaiJ2Guard}=await import("./helpers/verify-gigai-j2-guard.mjs");await c.addInitScript(recordGigaiJ2Guard);}
   if(process.env.BVN_GIGAI_GUARD_INCOMING){const {recordGigaiGuardIncoming}=await import("./helpers/verify-gigai-guard-incoming.mjs");await c.addInitScript(recordGigaiGuardIncoming);}
   if(process.env.BVN_SHIKAI_GUARD==="1"){const {recordShikaiGuard}=await import("./helpers/verify-shikai-guard.mjs");await c.addInitScript(recordShikaiGuard);}
-  if(process.env.BVN_SHIKAI_AIR_DASH==="1"){const {recordShikaiAirDash}=await import("./helpers/verify-shikai-air-dash.mjs");await c.addInitScript(recordShikaiAirDash);}
+  if(process.env.BVN_SHIKAI_AIR_DASH==="1"||process.env.BVN_SHIKAI_DASH_AIR_LINK){const {recordShikaiAirDash}=await import("./helpers/verify-shikai-air-dash.mjs");await c.addInitScript(recordShikaiAirDash);}
   if(process.env.BVN_SHIKAI_DASH==="1"){const {recordShikaiDash}=await import("./helpers/verify-shikai-dash.mjs");await c.addInitScript(recordShikaiDash);}
   if(process.env.BVN_GIGAI_STEEL_INCOMING==="1"){const {recordShikaiSteelIncoming}=await import("./helpers/verify-shikai-steel-incoming.mjs");await c.addInitScript(recordShikaiSteelIncoming);}
   if(process.env.BVN_SHIKAI_STEEL_INCOMING==="1"||process.env.BVN_SHIKAI_OVERLOAD){const {recordShikaiSteelIncoming}=await import("./helpers/verify-shikai-steel-incoming.mjs");await c.addInitScript(recordShikaiSteelIncoming);}
@@ -62,9 +62,9 @@ async function run(){
   if(process.env.BVN_SHIKAI_DOWN_J==="1"){const {recordShikaiDownJ}=await import("./helpers/verify-shikai-down-j.mjs");await c.addInitScript(recordShikaiDownJ);}
   if(process.env.BVN_SHIKAI_UP_U==="1"){const {recordShikaiUpU}=await import("./helpers/verify-shikai-up-u.mjs");await c.addInitScript(recordShikaiUpU);}
   if(process.env.BVN_SHIKAI_DOWN_U==="1"){const {recordShikaiDownU}=await import("./helpers/verify-shikai-down-u.mjs");await c.addInitScript(recordShikaiDownU);}
-  if(process.env.BVN_SHIKAI_AIR_U==="1"){const {recordShikaiAirU}=await import("./helpers/verify-shikai-air-u.mjs");await c.addInitScript(recordShikaiAirU);}
+  if(process.env.BVN_SHIKAI_AIR_U==="1"||process.env.BVN_SHIKAI_DASH_AIR_LINK){const {recordShikaiAirU}=await import("./helpers/verify-shikai-air-u.mjs");await c.addInitScript(recordShikaiAirU);}
   if(process.env.BVN_SHIKAI_GROUND_U==="1"){const {recordShikaiGroundU}=await import("./helpers/verify-shikai-ground-u.mjs");await c.addInitScript(recordShikaiGroundU);}
-  if(process.env.BVN_SHIKAI_AIR_J==="1"){const {recordShikaiAirJ}=await import("./helpers/verify-shikai-air-j.mjs");await c.addInitScript(recordShikaiAirJ);}
+  if(process.env.BVN_SHIKAI_AIR_J==="1"||process.env.BVN_SHIKAI_DASH_AIR_LINK){const {recordShikaiAirJ}=await import("./helpers/verify-shikai-air-j.mjs");await c.addInitScript(recordShikaiAirJ);}
   if(process.env.BVN_SHIKAI_CHAIN==="1"){const {recordShikaiChain}=await import("./helpers/verify-shikai-chain.mjs");await c.addInitScript(recordShikaiChain);}
   if(verifyWanKai){const {recordWanKai}=await import("./helpers/verify-rukia-wankai.mjs");await c.addInitScript(recordWanKai);}
   if(verifyAirDash){const {recordRukiaAirDash}=await import("./helpers/verify-rukia-air-dash.mjs");await c.addInitScript(recordRukiaAirDash);}
@@ -219,6 +219,8 @@ async function run(){
     if(process.env.BVN_SHIKAI_SWORD_CANCEL==="1"){const {verifyShikaiSwordCancel}=await import("./helpers/verify-shikai-sword-cancel.mjs");await verifyShikaiSwordCancel({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_SHIKAI_THROWS==="1"){const {verifyShikaiThrows}=await import("./helpers/verify-shikai-throws.mjs");await verifyShikaiThrows({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_GIGAI_GUARD_GRANTS){const {verifyGigaiGuardGrants}=await import("./helpers/verify-gigai-guard-grants.mjs");await verifyGigaiGuardGrants({p,c,until,down,up,touchCombat,recovery:process.env.BVN_GIGAI_GUARD_GRANTS==="recovery"});}
+    if(process.env.BVN_SHIKAI_DASH_AIR_LINK){const {verifyShikaiDashAirLink}=await import("./helpers/verify-shikai-dash-air-link.mjs");await verifyShikaiDashAirLink({p,until,down,up,touchCombat,high:process.env.BVN_SHIKAI_DASH_AIR_LINK==="high"});}
+    if(process.env.BVN_SHIKAI_LANDING_J==="1"){const {verifyShikaiLandingJ}=await import("./helpers/verify-shikai-landing-j.mjs");await verifyShikaiLandingJ({p,until,down,up,touchCombat});}
     if(process.env.BVN_SHIKAI_ROOF_SUPER==="1"){const {verifyShikaiRoofSuper}=await import("./helpers/verify-shikai-roof-super.mjs");await verifyShikaiRoofSuper({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_SHIKAI_GUARD_GRANT){const {verifyShikaiGuardGrant}=await import("./helpers/verify-shikai-guard-grant.mjs");await verifyShikaiGuardGrant({p,c,until,down,up,touchCombat,grant:process.env.BVN_SHIKAI_GUARD_GRANT});}
     if(process.env.BVN_SHIKAI_GUARD==="1"){const {verifyShikaiGuard}=await import("./helpers/verify-shikai-guard.mjs");await verifyShikaiGuard({p,c,until,down,up,touchCombat});}
