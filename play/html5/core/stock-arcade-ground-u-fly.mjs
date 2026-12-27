@@ -107,10 +107,10 @@ export function startArcadeNarutoBishaFly(v,h,{fatal=false,locked=false}={}){
    !(locked?fatal&&!v.alive&&v.hp===0:v.alive&&(fatal?v.hp>0&&v.hp<=100:v.hp>100))||v.inAir||v.isTouchSide||![10,-10].includes(h.pushX))return null;
  return beginHorizontalFly(v,h,p,fatal,"bisha-fly");
 }
-export function startArcadeNarutoUpperBishaFly(v,h){
+export function startArcadeNarutoUpperBishaFly(v,h,{fatal=false}={}){
  const vo=h?.hitVO;if(!defs[v.id]||vo?.id!=="sbs2"||vo.power!==30||vo.hitType!==1||vo.hurtType!==1||vo.hity!==0||vo.checkDirect!==false||
- !v.alive||v.hp<=30||v.inAir||v.isTouchSide||![10,-10].includes(h.pushX))return null;
- return beginHorizontalFly(v,h,defs[v.id],false,"upper-bisha-fly");
+ !v.alive||!(fatal?v.hp>0&&v.hp<=30:v.hp>30)||v.inAir||v.isTouchSide||![10,-10].includes(h.pushX))return null;
+ return beginHorizontalFly(v,h,defs[v.id],fatal,"upper-bisha-fly");
 }
 function beginHorizontalFly(v,h,p,fatal,active){
  return {...v,hp:Math.max(0,v.hp-h.hitVO.power),alive:!fatal,isAlive:!fatal,facing:-Math.sign(h.pushX),pose:active,active,actionState:22,actionLabel:"被打",frame:p.beaten,child:0,

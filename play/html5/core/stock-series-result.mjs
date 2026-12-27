@@ -1,5 +1,6 @@
 import {ownsArcadeNarutoBishaEarlyFatal} from "./stock-arcade-naruto-bisha-early-death.mjs";
 import {ownsArcadeNarutoThrow2Fatal} from "./stock-arcade-naruto-throw2-death.mjs";
+import {ownsNarutoUpperBishaFatal} from "./stock-arcade-naruto-upper-bisha-death.mjs";
 import {ownsArcadeNarutoThrow1Fatal,ownsArcadeNarutoAirJFatal} from "./stock-arcade-naruto-air-j-death.mjs";
 import {ownsArcadeNarutoAirUFatal} from "./stock-arcade-naruto-air-u-death.mjs";
 import {ownsArcadeNarutoZhao3Fatal} from "./stock-arcade-naruto-zhao3-death.mjs";
@@ -195,7 +196,7 @@ export function advanceStockResultWorld(state, {
 
 /** A genuine normal-J or signed candidate Getsuga DIE, already admitted by its KO core. */
 export function settleStockNormalJKoResult(state,death){
-  if((state.mode===20||state.mode===STOCK_CPU_SINGLE_MODE)&&!ownsStockNormalJKo(death,state.mode,state.mission,state.candidateEntry)&&!(state.mode===20&&(ownsArcadeGroundUFatal(death,state.mission,state.candidateEntry)||ownsArcadeNarutoJ4Fatal(death,state.mission,state.candidateEntry)||ownsArcadeNarutoType5Fatal(death,state.mission,state.candidateEntry)||ownsArcadeNarutoUpJFatal(death,state.mission,state.candidateEntry)||ownsArcadeNarutoZhao3Fatal(death,state.mission,state.candidateEntry)||ownsArcadeNarutoAirUFatal(death,state.mission,state.candidateEntry)||ownsArcadeNarutoAirJFatal(death,state.mission,state.candidateEntry)||ownsArcadeNarutoThrow1Fatal(death,state.mission,state.candidateEntry)||ownsArcadeNarutoThrow2Fatal(death,state.mission,state.candidateEntry)||ownsArcadeNarutoBishaEarlyFatal(death,state.mission,state.candidateEntry))))return response(state);
+  if((state.mode===20||state.mode===STOCK_CPU_SINGLE_MODE)&&!ownsStockNormalJKo(death,state.mode,state.mission,state.candidateEntry)&&!(state.mode===20&&(ownsArcadeGroundUFatal(death,state.mission,state.candidateEntry)||ownsArcadeNarutoJ4Fatal(death,state.mission,state.candidateEntry)||ownsArcadeNarutoType5Fatal(death,state.mission,state.candidateEntry)||ownsArcadeNarutoUpJFatal(death,state.mission,state.candidateEntry)||ownsArcadeNarutoZhao3Fatal(death,state.mission,state.candidateEntry)||ownsArcadeNarutoAirUFatal(death,state.mission,state.candidateEntry)||ownsArcadeNarutoAirJFatal(death,state.mission,state.candidateEntry)||ownsArcadeNarutoThrow1Fatal(death,state.mission,state.candidateEntry)||ownsArcadeNarutoThrow2Fatal(death,state.mission,state.candidateEntry)||ownsArcadeNarutoBishaEarlyFatal(death,state.mission,state.candidateEntry)||ownsNarutoUpperBishaFatal(death,state.mission,state.candidateEntry))))return response(state);
   if(state.candidateEntry&&death.candidateEntry!==state.candidateEntry)return response(state);
   return settleStockKoResult(state,death);
 }
