@@ -39,3 +39,6 @@ export function readRenjiGroundUHitVO(pack,s){
 }
 // F401 grants ordinary I, removed at F411 endAct.
 export const hasRenjiGroundUBishaGrant=s=>live.has(s)&&s.direction==="up"&&s.frame>=401&&s.frame<411&&s.bishaGrant===true;
+
+// F413 restores jump and dash after F411 endAct, until F419 idle.
+export const hasRenjiGroundUDashGrant=s=>live.has(s)&&s.direction==="up"&&s.frame>=413&&s.frame<419&&s.dashGrant===true;

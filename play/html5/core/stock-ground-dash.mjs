@@ -2,6 +2,7 @@
 // FighterMcCtrler.doDash/dash/dashStop/idle, FighterMC.goFrame/renderAnimate,
 // FighterMain.renderEnergy, BaseGameSprite.renderVelocity and signed F34–49.
 import {createStockWalk,advanceStockWalkPosition,STOCK_WALK_PROFILES} from "./stock-walk.mjs";
+import {readRenjiGroundDashEntry} from "./stock-renji-ground-dash-entry.mjs";
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
 import {createJumpPreviewState,resumeJumpAfterDash,hasSasukeAirDashGrant} from "./jump-preview-state.mjs";
 import {resolveXianshiStage,XIANSHI_STAGE} from "./xianshi-stage.mjs";
@@ -82,10 +83,11 @@ export function stepStockGroundDash(actor,opponent,sample,context,{seat,cross=fa
 // #696 warm main-floor opener only. Keep candidate authorization outside the
 // generic kernel: an unsigned caller cannot select a Renji ground profile.
 export function stepStockRenjiGroundDash(pack,actor,opponent,input,c){
-  if(!isOriginalArcadeCandidateDash(pack,"renji")||actor.id!=="renji"||c.mode!==40||c.stage!==XIANSHI_STAGE||actor.move?.jumpState)return null;
-  return stepDash(actor,opponent,input,c,{seat:2,cross:true,airOnly:false},renjiAirProfile);
+  if(!isOriginalArcadeCandidateDash(pack,"renji")||actor.id!=="renji"||actor.actorSymbol!=null&&actor.actorSymbol!==696||c.mode!==40||c.stage!==XIANSHI_STAGE||actor.move?.jumpState)return null;
+  const from=readRenjiGroundDashEntry(actor);
+  return stepDash(actor,opponent,input,c,{seat:2,cross:true,airOnly:false,from},renjiAirProfile);
 }
-function stepDash(actor,opponent,sample,context,{seat,cross,airOnly},p){
+function stepDash(actor,opponent,sample,context,{seat,cross,airOnly,from=null},p){
   const nearProof=cross===true;
   if(!p||p.seat!==seat||actor.slot!==`p${seat}`)return null;
   if(actor.active==="dash"){
@@ -120,11 +122,12 @@ function stepDash(actor,opponent,sample,context,{seat,cross,airOnly},p){
   }
   if(airOnly||actor.dashUsed||context.actionEnabled===false||sample.dash!==true||sample.down||sample.up||
      sample.attack||sample.jump||sample.assist||!canSpend(actor,20)||
-     !warmAnchor(actor,seat,null)||!warmAnchor(opponent,3-seat,nearProof?null:undefined)||
+     !(from?mainFloor(actor)&&!actor.hitGap:warmAnchor(actor,seat,null))||!warmAnchor(opponent,3-seat,nearProof?null:undefined)||
      (nearProof&&(seat!==2||opponent.id!=="ichigo")))return null;
-  // This proof starts with both seats warm and stationary, so spending the
-  // admission wall's old vector really costs no movement.
-  const a={...actor,active:"dash",pose:"dash",frame:p.entry,cachedBodyFrame:null,
+  // Signed walk/attack cancels pay the previous velocity once before
+  // doAction zeroes both axes. Ordinary warmed stand has no old vector.
+  const prior=from?advanceStockWalkPosition(resolveXianshiStage({...actor,isFighter:true},{camera:stageCamera(context.camera)})):actor;
+  const a={...prior,...(from?{candidateJ:null,renjiDirectionJ:null,renjiGroundU:null,renjiDashFrom:from}:actor.id==="renji"?{renjiDashFrom:"stand"}:{}),active:"dash",pose:"dash",frame:p.entry,cachedBodyFrame:null,
     facing:direction(actor,sample),actionState:15,actionLabel:"瞬步",attackEvent:null,swingFrame:null,
     vecX:0,vecY:0,dampingX:0,dampingY:0,isDashing:false,isCross:false,canBeHit:false,isAllowBeHit:false,
     gravityEnabled:false,isApplyG:false,...spend(actor,20),dashUsed:true,dashCrossProof:nearProof};
