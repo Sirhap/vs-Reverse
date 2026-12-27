@@ -166,7 +166,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   const cpuDash=play?.cpuDash??null;
   const regularActor=play?wrapNarutoZhao3Actor(makeLocalStockStep({narutoJ,
     capabilities:{p1:["walk","jump","ground-j1","ground-j2",...(ichigoGuard?["ichigo-guard"]:[]),...(groundU?["ichigo-ground-u"]:[])],p2:["walk","jump","ground-j1","guard"]}}),zhao3?.pack,zhao3?.audio.play,zhao3?.breakfall):null;
-  const activeHandlers=sasukePlayer?{...handlers,starting:false,trackQi:true}:play?{...handlers,starting:false,
+  const activeHandlers=sasukePlayer?{...handlers,starting:false,trackQi:true,allowOrdinaryGroundKo:!!play.ko}:play?{...handlers,starting:false,
     resolveContacts:(p1,p2,c)=>{
       if(!skillContact||!ownsCpuNarutoZhao3(p2.zhao3State))return resolveLocalStockContacts(p1,p2,c);
       const counter=sampleZhao3Counter(p1,p2,{...c,samplingBoth:true});

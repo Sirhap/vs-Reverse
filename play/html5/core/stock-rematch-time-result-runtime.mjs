@@ -21,7 +21,7 @@ import {createStockWinMarks,stepStockWinMarks} from "./stock-win-marks.mjs";
 import {createLocalStockActor} from "./local-duel-actors.mjs";
 import {ownsArcadeGroundUFatal} from "./stock-arcade-ground-u-death.mjs";
 import {ownsStockGetsugaChipKo} from "./stock-getsuga-chip-ko.mjs";
-import {advanceStockGroundJDeath,ownsStockNormalJKo} from "./stock-normal-j-ko.mjs";
+import {advanceStockGroundJDeath,ownsStockNormalJKo,ownsStockMode22SasukeGroundKo} from "./stock-normal-j-ko.mjs";
 
 // A narrow one-shot bridge for a later build. It is not a selector state
 // or a loading receipt. Only this live result owner can register an exit.
@@ -102,7 +102,7 @@ export function createStockRematchTimeResult({mode=21,mission=null,resources=nul
     }
     return round?readStockRoundFlow(round):null;
   }
-  const ownsCpuKo=death=>(allowCpuGroundJKo&&(ownsStockNormalJKo(death,22)||ownsNarutoZhao3Death(death)))||
+  const ownsCpuKo=death=>mode22Sasuke?allowCpuGroundJKo&&ownsStockMode22SasukeGroundKo(death,resources):(allowCpuGroundJKo&&!death?.mode22Entry&&(ownsStockNormalJKo(death,22)||ownsNarutoZhao3Death(death)))||
     (allowCpuGetsugaChipKo&&ownsStockGetsugaChipKo(death,22));
   function afterWorld(battle,world,worldRan,previous){
     if((mode===20||mode===22)&&battle.mode!==mode)return battle;

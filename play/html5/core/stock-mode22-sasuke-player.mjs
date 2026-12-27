@@ -1,3 +1,4 @@
+import {beginStockMode22SasukeGroundKo} from "./stock-normal-j-ko.mjs";
 // Signed, normal Mode22 #548 P1 versus #737 P2. Reuse source physics/J
 // and the Level6 decision order, not a training or TEAM battle receipt.
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
@@ -12,7 +13,12 @@ import {advanceStockWalkPosition} from "./stock-walk.mjs";
 import {resolveStagePosition,XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {readOriginalNarutoNeutralRange} from "./stock-cpu-opening-trial.mjs";
 import {traceStockLevel6Neutral} from "./stock-level6-neutral.mjs";
-const lanes=new WeakMap();
+const lanes=new WeakMap(),fatalContacts=new WeakMap();
+export function claimMode22SasukeFatal(hit,resources,entry,attacker,victim){
+ const claim=fatalContacts.get(hit);
+ if(!claim||claim.resources!==resources||claim.entry!==entry||claim.attacker!==attacker||claim.victim!==victim)return false;
+ fatalContacts.delete(hit);return true;
+}
 export const ownsStockMode22SasukePlayer=(lane,resources)=>lanes.get(lane)===resources&&isOriginalMode22SasukePlayerEntry(lane?.entry);
 const F=Object.freeze,idle=F({left:false,right:false,attack:false});
 const stepBase=makeLocalStockStep({narutoJ,capabilities:{p1:["walk","jump"],p2:["walk","jump","ground-j1"]}});
@@ -75,11 +81,26 @@ export function createStockMode22SasukePlayer({resources,loadingReceipts,rng=Mat
   const fromPlayer=ready(a)&&a.active==="candidate-j"&&eligible(b,"attack")&&target&&Number.isFinite(dx)?readSasukeFirstJHit(a.candidateJ,{left:target.x-dx,top:target.y,right:target.x-dx+target.width,bottom:target.y+target.height}):null;
   const vo2=ready(b)&&b.active==="attack"&&[132,133].includes(b.frame)?readStockFirstJHitVO("naruto"):null;
   const fromCpu=vo2&&eligible(a,"candidate-j")&&intersectStockBodies(place(readStockFirstJFrame("naruto",b.frame).attack,b),body(a));
-  if(fromPlayer&&b.hp<=fromPlayer.hitVO.power||fromCpu&&a.hp<=vo2.power){boundary="ordinary-ground-ko-unbound";return {p1:a,p2:b};}
   const hits=[];
+  const makeHit=(owner,victim,vo,r,lethal=false)=>F({id:vo.id,kind:lethal?"ko":"hit",attacker:owner.slot,target:victim.slot,sourceFrame:owner.frame,hitVO:vo,hitType:vo.hitType,
+     targetFrame:victim.frame,hpBefore:victim.hp,hpAfter:Math.max(0,victim.hp-vo.power),rawDamage:vo.power,hitRect:F(r),hitCenter:F({x:r.x+r.width/2,y:r.y+r.height/2}),hurtVelocity:F({x:vo.hitx*owner.facing,y:0})});
+  const lethal1=fromPlayer&&b.hp<=fromPlayer.hitVO.power,lethal2=fromCpu&&a.hp<=vo2.power;
+  if(lethal1||lethal2){
+   // The verified non-trade ground branch owns exactly one sampled contact.
+   // Do not mint a result for simultaneous fatal or unrelated ordinary trades.
+   if(!w.allowOrdinaryGroundKo||fromPlayer&&fromCpu){boundary="ordinary-ground-ko-trade";return {p1:a,p2:b};}
+   const attacker=lethal1?a:b,victim=lethal1?b:a,vo=lethal1?fromPlayer.hitVO:vo2,r=lethal1?{...fromPlayer.rect,x:fromPlayer.rect.x+dx}:fromCpu;
+   const hit=makeHit(attacker,victim,vo,r,true);
+   fatalContacts.set(hit,{resources,entry,attacker,victim});
+   const death=beginStockMode22SasukeGroundKo({resources,receipts:loadingReceipts,entry,attacker,victim,hit});
+   if(!death){fatalContacts.delete(hit);boundary="ordinary-ground-ko-unbound";return {p1:a,p2:b};}
+   const loser={...applyLocalStockHurt(victim,hit),alive:false,koDeath:death,frame:death.frame,...(lethal2?{candidateJ:null,active:"candidate-hurt",canBeHit:false}:{}),qi:Math.min(300,victim.qi+vo.power*.08)};
+   const winner={...attacker,qi:Math.min(300,attacker.qi+vo.power*.17)};
+   if(lethal2)contacts++;
+   return {p1:lethal1?winner:loser,p2:lethal1?loser:winner,contacts:F([hit]),freeze:0,ko:death};
+  }
   function receive(owner,victim,vo,r){
-   const hit=F({id:vo.id,kind:"hit",attacker:owner.slot,target:victim.slot,sourceFrame:owner.frame,hitVO:vo,hitType:vo.hitType,
-     targetFrame:victim.frame,hpBefore:victim.hp,hpAfter:victim.hp-vo.power,hitRect:F(r),hitCenter:F({x:r.x+r.width/2,y:r.y+r.height/2}),hurtVelocity:F({x:vo.hitx*owner.facing,y:0})});
+   const hit=makeHit(owner,victim,vo,r);
    hits.push(hit);
    const n=applyLocalStockHurt(victim,hit);
    return {...n,...(victim.slot==="p1"?{candidateJ:null,frame:798,active:"candidate-hurt",canBeHit:false}:{}),qi:Math.min(300,(n.qi??0)+vo.power*.08)};

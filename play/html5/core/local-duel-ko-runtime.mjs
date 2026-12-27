@@ -17,7 +17,7 @@ import {isRoundCandidate,isForestRoundCandidate} from "./stock-arcade-round-cand
 import {createZhao3KoFx} from "./stock-zhao3-ko-fx.mjs";
 import {ownsNarutoZhao3Death,ownsNarutoZhao3Fatal,advanceNarutoZhao3Death} from "./stock-naruto-zhao3-death.mjs";
 import {beginStockNormalKoShow, releaseStockNormalKoDelay, advanceStockNormalKoUi} from "./stock-normal-ko-show.mjs";
-import {advanceStockGroundJDeath,refreshStockGroundJLockedNarutoHurt} from "./stock-normal-j-ko.mjs";
+import {advanceStockGroundJDeath,refreshStockGroundJLockedNarutoHurt,ownsStockMode22SasukeGroundKo} from "./stock-normal-j-ko.mjs";
 import {advanceStockGetsugaChipKo,ownsStockGetsugaChipKo} from "./stock-getsuga-chip-ko.mjs";
 import {advanceStockGetsugaChipKoWorld} from "./stock-getsuga-chip-ko-post-world.mjs";
 import {isIchigoGroundUFatalChip} from "./stock-ichigo-ground-u-guard.mjs";
@@ -28,7 +28,7 @@ import {resolveXianshiStage,DEFAULT_STAGE_SPEED_PLUS} from "./xianshi-stage.mjs"
  * actor/cue output; normal local play never touches this controller. */
 const renderedVictims=new WeakMap();
 export const ownsRenderedGroundKoVictim=(actor,death)=>renderedVictims.get(actor)===death;
-export function createLocalKoRuntime({fx,cardArt,audio,candidateEntry=null,playCandidateBuffer=null,isCandidateVoiceBusy=()=>false,advanceCandidateWinner=null,afterCandidateGroundKoRender=null,afterArcadeNarutoZhao3KoRender=null,afterArcadeNarutoThrow2KoRender=null,afterNarutoUpperKoRender=null,afterNarutoDownKoRender=null,narutoJ4Floor=null,narutoDownJ=null,narutoAirUFloor=null,getsuga=null,arcadeGetsuga=null,schedule=(callback,ms)=>setTimeout(callback,ms),now=()=>performance.now(),random=Math.random}) {
+export function createLocalKoRuntime({fx,cardArt,audio,mode22Resources=null,playMode22SasukeBuffer=null,advanceMode22Winner=null,candidateEntry=null,playCandidateBuffer=null,isCandidateVoiceBusy=()=>false,advanceCandidateWinner=null,afterCandidateGroundKoRender=null,afterArcadeNarutoZhao3KoRender=null,afterArcadeNarutoThrow2KoRender=null,afterNarutoUpperKoRender=null,afterNarutoDownKoRender=null,narutoJ4Floor=null,narutoDownJ=null,narutoAirUFloor=null,getsuga=null,arcadeGetsuga=null,schedule=(callback,ms)=>setTimeout(callback,ms),now=()=>performance.now(),random=Math.random}) {
   let postFreeze=0;
   let ui=null, death=null, impactTick=null, resumed=0, shine=0, effects=[], frames=null;
   let cue=null, floorShake=0, shiftY=0, generation=0;
@@ -88,6 +88,7 @@ export function createLocalKoRuntime({fx,cardArt,audio,candidateEntry=null,playC
     begin(state,world){
 
       if(ui||!state.ko||state.phase!=="ko-result")return;
+      if(state.ko.mode22Entry&&(!ownsStockMode22SasukeGroundKo(state.ko,mode22Resources)||typeof playMode22SasukeBuffer!=="function"||typeof advanceMode22Winner!=="function"))return;
       const candidateSeat=state.mode===12&&state.ko.teamCandidateSeat===1?1:2;
       if(state.ko.candidateEntry&&(!isRoundCandidate(candidateEntry,state[candidateSeat===1?"p1":"p2"]?.id)||state.ko.candidateEntry!==candidateEntry||
           state.ko.forestStage&&state.stage!==state.ko.forestStage||typeof playCandidateBuffer!=="function"||state.ko.mission!==state.arcadeMission))return;
@@ -235,14 +236,16 @@ export function createLocalKoRuntime({fx,cardArt,audio,candidateEntry=null,playC
           if(buffer)playCandidateBuffer(buffer,"die");continue;
         }
         random(); // FighterVoiceCtrler checks its one rate draw even if no array is registered.
-        if(death.candidateEntry&&death.loserFighterId===candidateEntry.id){
+        if(death.mode22Entry&&death.loserFighterId==="sasuke"){const buffer=death.mode22Entry.actor.voice("die");if(buffer)playMode22SasukeBuffer(buffer);}
+        else if(death.candidateEntry&&death.loserFighterId===candidateEntry.id){
           const buffer=candidateEntry.actor.voice?.("die");if(buffer)playCandidateBuffer(buffer,"die");
         }else audio.play(e.soundId);
       }
       if(death.phase==="dead")vecX=0;
       let actor={...fixed,x,y,renderX:x,renderY:y,vecX,frame:death.frame,actionState:death.actionState,
         alive:false,pose:"ko-hurt",phase:death.phase,hitGap:Math.max(0,4-death.age),...(afterCandidateGroundKoRender?{canBeHit:death.age>=4,isAllowBeHit:death.age>=4}:{})};
-      const winnerSlot=seat===1?"p2":"p1";let winner=(death.candidateEntry||death.mode===12&&(death.teamWinnerEntry||death.teamBaseWinner))&&advanceCandidateWinner?advanceCandidateWinner(state[winnerSlot],actor,{animation:ownAnimation,camera,tick:state.tick+resumed,outerTick:state.outerTick,actionEnabled:false}):null;
+      const winnerSlot=seat===1?"p2":"p1",advanceWinner=death.mode22Entry?advanceMode22Winner:(death.candidateEntry||death.mode===12&&(death.teamWinnerEntry||death.teamBaseWinner))?advanceCandidateWinner:null;
+      let winner=advanceWinner?advanceWinner(state[winnerSlot],actor,{animation:ownAnimation,camera,tick:state.tick+resumed,outerTick:state.outerTick,actionEnabled:false}):null;
       if(winner&&afterCandidateGroundKoRender&&ownAnimation){
         const victim=actor;renderedVictims.set(victim,death);
         const c=afterCandidateGroundKoRender(winner,actor,death);

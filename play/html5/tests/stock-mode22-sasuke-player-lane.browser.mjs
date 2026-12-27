@@ -41,7 +41,40 @@ try{
     winner=h.stepWinner(winner,true);
    }
    if(!poses.some(v=>v[0]===991&&v[1]===4)||JSON.stringify(voices)!==JSON.stringify([[972,87552,44100,2]]))throw Error("incorrect victory sound/clock");
-   return {hits:hits.map(x=>[x.attacker,x.sourceFrame,x.hpBefore,x.hpAfter]),hurt:[...new Set(snap)],cpu:h.cpu.read(),victory:poses.filter(v=>v[0]===969||v[0]===991),voices};
+   const deaths=[],presentations=[];const Q=await import("./stock-normal-j-ko.mjs"),R=await import("./local-duel-ko-runtime.mjs"),ART=await import("./original-ground-ko-art.mjs"),FX=await import("./original-ground-ko-fx.mjs");
+   const [cardArt,fx]=await Promise.all([ART.loadOriginalGroundKoArt(),FX.loadOriginalGroundKoFx()]);
+   if(!ART.isVerifiedOriginalGroundKoArt(cardArt)||!FX.isVerifiedOriginalGroundKoFx(fx))throw Error("KO art refused");
+
+   for(const seat of [1,2]){
+    const H=S.createStockMode22SasukePlayer({resources,loadingReceipts,rng:()=>.98});let duel=D.createLocalDuel({createActor:H.resetActor,mode:22,mode22Life:.5});
+    const hitRows=[];
+    for(let i=0;i<8000&&duel.phase!=="ko-result";i++){
+     const prior=duel,d=duel.p2.x-duel.p1.x,keys=seat===1?[Math.abs(d)>54?d>0?{right:true}:{left:true}:{attack:true},{}]:[{},H.cpu.next({enabled:true})];
+     duel=D.stepLocalDuel(duel,keys,{...H,trackQi:true,allowOrdinaryGroundKo:true});
+     if(seat===2)H.cpu.afterWorld(duel,prior,true);
+     hitRows.push(...duel.contacts);
+    }
+    if(!Q.ownsStockMode22SasukeGroundKo(duel.ko,resources)||duel.ko.result.winner!==seat||hitRows.length!==25||hitRows.some(h=>h.hitVO.power!==20)||duel[seat===1?"p2":"p1"].hp!==0)throw Error("ordinary KO missing "+JSON.stringify({seat,hits:hitRows.length,phase:duel.phase,boundary:H.boundary()}));
+    let death=duel.ko;const frames=[death.frame],events=[];
+    while(death.phase!=="dead"){const n=Q.advanceStockGroundJDeath(death,{animationTick:true,grounded:true});death=n.state;frames.push(death.frame);events.push(...n.events.map(e=>e.type));}
+    if(!frames.includes(seat===1?1061:826)||!frames.includes(seat===1?1070:835)||!events.includes("death-voice")||!events.includes("dead"))throw Error("native death sequence");
+    deaths.push({seat,hpBefore:hitRows.at(-1).hpBefore,hitCount:hitRows.length,frames:[...new Set(frames)],events});
+    const sounds=[],queued=[],voice=[];
+    const r=R.createLocalKoRuntime({fx,cardArt,audio:{unlock(){},play(id){if(!fx.audio[id])throw Error("unverified original KO sound");sounds.push(id);}},mode22Resources:resources,playMode22SasukeBuffer:b=>voice.push(b.length),advanceMode22Winner:(a,b,c)=>H.stepActor(a,b,{}, {...c,mode:22,stage:resources.map.stage,speedPlus:.5}),schedule:(callback,ms)=>{if(ms!==500)throw Error("not original delay");queued.push(callback);}});
+    r.begin(duel,{animation:true});if(queued.length!==1)throw Error("KO did not schedule original card");queued.shift()();
+    const uiFrames=[r.witness().sourceFrame];let next={state:duel};
+    for(let i=0;i<250;i++){
+     const w={animation:i%2===0};next=r.advance(next.state,w,next.state.camera);
+     const k=r.witness();if(k)uiFrames.push(k.sourceFrame);
+     r.drawWorld(ctx);r.drawCard(ctx);
+     if(k?.phase==="dead")break;
+    }
+    const ko=r.witness(),loser=next.state[seat===1?"p2":"p1"];
+    if(ko?.phase!=="dead"||loser.actionState!==30||!uiFrames.includes(145)||!uiFrames.includes(190)||!sounds.includes(2218)||!sounds.includes(2216)||!sounds.includes(22)||seat===2&&voice.join()!=="23040")throw Error("native presentation incomplete "+JSON.stringify({ko,sounds,voice,frames:uiFrames.slice(-5)}));
+    presentations.push({seat,ui:[145,190],actor:loser.frame,sounds,voice});r.reset();
+   }
+   cardArt.dispose?.();fx.dispose?.();
+   return {hits:hits.map(x=>[x.attacker,x.sourceFrame,x.hpBefore,x.hpAfter]),hurt:[...new Set(snap)],cpu:h.cpu.read(),victory:poses.filter(v=>v[0]===969||v[0]===991),voices,deaths,presentations};
   }finally{resources?.dispose();}
  });
  assert(out.hits.some(x=>x[0]==="p1"));assert(out.hits.some(x=>x[0]==="p2"));assert.deepEqual(out.hurt.slice(0,8),[798,799,800,801,802,803,804,805]);assert.equal(out.cpu.sourceLevel,6);
