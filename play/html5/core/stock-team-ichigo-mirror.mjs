@@ -4,6 +4,7 @@
 import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
 import {resolveStockFirstJContact} from "./stock-first-j.mjs";
 import {resolveNarutoJ1Contact} from "./stock-naruto-j.mjs";
+import {resolveStockNarutoMirrorBodyJ} from "./stock-naruto-mirror-body-j.mjs";
 import {beginStockNormalJKo} from "./stock-normal-j-ko.mjs";
 import {applyLocalStockHurt} from "./local-duel-actors.mjs";
 const f=Object.freeze,terminal=new WeakMap();
@@ -27,10 +28,11 @@ export function createStockTeamBasePairContacts(resources,one,two,oneKey,twoKey)
   const both=ready(a)&&ready(b);
   const nativeTarget=a.id==="naruto"&&b.id==="ichigo"&&ready(a)&&a.active==="attack"&&
     (b.active==="hurt"||b.active==="move"&&b.pose==="walk");
-  if(!both&&!nativeTarget)return result;
-  const reverse=both&&resolveStockFirstJContact({animationTick:true,attacker:bb,victim:aa});
+  const narutoMirror=a.id==="naruto"&&b.id==="naruto";
+  if(!both&&!nativeTarget&&!narutoMirror)return result;
+  const reverse=both?resolveStockFirstJContact({animationTick:true,attacker:bb,victim:aa}):narutoMirror?resolveStockNarutoMirrorBodyJ(bb,aa):null;
   const strike=both?resolveStockFirstJContact({animationTick:true,attacker:aa,victim:bb}):
-    resolveNarutoJ1Contact({animationTick:true,opposingPair:true,counterContact:false,attacker:aa,victim:bb});
+    narutoMirror?resolveStockNarutoMirrorBodyJ(aa,bb):resolveNarutoJ1Contact({animationTick:true,opposingPair:true,counterContact:false,attacker:aa,victim:bb});
   const strikes=[[a,b,strike],[b,a,reverse]];
   if(strikes.some(([, ,hit])=>hit&&hit.hpAfter===0)){
     lethal=true;
@@ -46,7 +48,7 @@ export function createStockTeamBasePairContacts(resources,one,two,oneKey,twoKey)
   }
   for(const [owner,victim,hit] of strikes){
    if(!hit)continue;
-   const contact=f({...hit,id:"k1",kind:"hit",attacker:owner.slot,target:victim.slot,sourceFrame:owner.frame,hitType:hit.hitVO.hitType});
+   const contact=f({...hit,id:"k1",kind:"hit",attacker:owner.slot,target:victim.slot,targetFrame:victim.frame,sourceFrame:owner.frame,hitType:hit.hitVO.hitType});
    result[victim.slot]=award(applyLocalStockHurt(result[victim.slot],contact),hit.hitVO.power*.08);result[owner.slot]=award(result[owner.slot],hit.hitVO.power*.17);
    result.contacts.push(contact);result.freeze=3;
   }
