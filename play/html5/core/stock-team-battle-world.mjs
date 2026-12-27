@@ -81,8 +81,11 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
      hooks=context.playerHooks??(ownsStockTeamRukia(memberAt(1))||ownsStockTeamRukia(memberAt(2))?rukiaLane:null)??candidate,mirrorContacts=mirror?createStockTeamBasePairContacts(resources,memberAt(1),memberAt(2),before.p1.teamActorIdentity,before.p2.teamActorIdentity):null;
    // A freshly inherited >=100 Qi requires source-super decisions not yet
    // admitted for this candidate. Preserve that true boundary, not a fake AI.
-   if(!starting&&((ownsStockTeamRukia(memberAt(1))||ownsStockTeamRukia(memberAt(2)))&&(before.p2.qi??0)>=100||mirror&&(!mirrorContacts||(before.p2.qi??0)>=100)||playerCandidate&&(!context.playerHooks||(before.p2.qi??0)>=100)||second&&(!supportsStockTeamCandidateCpu(entry)||(before.p2.qi??0)>=100)))
+   const highUnsupported=(before.p2.qi??0)>=100&&!context.playerHooks?.highQi?.(before.p2);
+   if(!starting&&((ownsStockTeamRukia(memberAt(1))||ownsStockTeamRukia(memberAt(2)))&&(before.p2.qi??0)>=100||mirror&&(!mirrorContacts||(before.p2.qi??0)>=100)||playerCandidate&&(!context.playerHooks||highUnsupported)||second&&(!supportsStockTeamCandidateCpu(entry)||highUnsupported)))
      return snapshot=seal(battle,"next-member-boundary",null,snapshot.swap);
+   const castOnly=context.playerHooks?.cutIn?.(before,animation);
+   if(castOnly){battle=castOnly;return snapshot=seal(battle,"active",null,snapshot.swap);}
    const cpu=context.cpu.next({enabled:!starting,round:before.clock.snapshot().round}),konAvailable=canUseKon();
    const pauseWorld=konAvailable&&konRuntime.beforeWorld({animation},before);
    battle=stepLocalDuel(battle,[keys??{},cpu],{starting,pauseWorld,beforeContacts:konAvailable?(p,c)=>konRuntime.beforeContacts(p,c,keys??{},before.p1):null,stepActor:hooks?.stepActor??(mirror?mirrorSteps:pairHooks),
@@ -200,5 +203,5 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
     const advance=battle.ko.teamBaseWinner?mirrorSteps:context.playerHooks.stepActor;
     const out=advance(a,b,{}, {...options,stage:battle.stage,mode:12,actionEnabled:false});
     return {...out,renderX:out.x,renderY:out.y};
-   },kon,playerCandidateReady:()=>Boolean(context.playerHooks),cpuEvidence:()=>context.cpu.read(),resources,ownsSnapshot:s=>owned.get(s)===context});
+   },kon,playerCandidateReady:()=>Boolean(context.playerHooks),playerCandidateHighQi:()=>Boolean(context.playerHooks?.highQi?.(battle.p2)),cpuEvidence:()=>context.cpu.read(),resources,ownsSnapshot:s=>owned.get(s)===context});
 }

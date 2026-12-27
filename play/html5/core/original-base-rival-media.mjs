@@ -48,8 +48,8 @@ export function createBaseRivalMedia(fighter,actor,pins){
     return sounds.get(choices[Math.floor(pick*choices.length)])??null;
    },
    bodyArea:(f,x,y,face)=>box(5,f,x,y,face),attackArea:(f,x,y,face)=>box(6,f,x,y,face),
-   draw(ctx,f,x,y,face,childTick=0){
-    const r=get(f),im=images.get("actor");
+   draw(ctx,f,x,y,face,childTick=0,{tint}={}){
+    const r=get(f),art=images.get("actor"),im=art&&tint?tint(art):art;
     if(!r||!im||!args(x,y,face)||!Number.isSafeInteger(childTick)||childTick<0)return false;
     const [mx,my,dx,dy,ids,,,offsets]=r,index=childTick%ids.length,[sx,sy,w,h,l,t]=m.cells[ids[index]];
     const [childX,childY]=offsets?.[index]??[0,0];

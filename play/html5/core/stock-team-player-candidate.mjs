@@ -12,6 +12,7 @@ import {readArcadeCandidateNeutralGrant,readArcadeBleachFirstNeutralGrant,readSt
 import {resolveStockTeamPlayerCandidateBodyPush,resolveStockTeamDualCandidateBodyPush,intersectStockBodies} from "./stock-body-push.mjs";
 import {readOriginalNarutoNeutralRange} from "./stock-cpu-opening-trial.mjs";
 import {beginStockTeamLeeVictoryKo,beginStockTeamPlayerCandidateGroundKo,supportsTeamPlayerOrdinaryDefeat} from "./stock-normal-j-ko.mjs";
+import {createStockTeamSasukeBishaLane} from "./stock-team-sasuke-bisha-lane.mjs";
 import {traceStockLevel6Neutral} from "./stock-level6-neutral.mjs";
 const fatalContacts=new WeakMap();
 export function claimStockTeamPlayerCandidateContact(hit,resources,member,opponent,entry,attacker,victim){
@@ -39,12 +40,15 @@ export function createStockTeamPlayerCandidate({resources,member,opponent,p1Iden
  const pair=(a,b)=>a?.id===id&&a.slot==="p1"&&a.teamActorKey===member.cacheKey&&a.teamActorIdentity===p1Identity&&b?.id===opponentId&&b.slot==="p2"&&b.teamActorKey===opponent.cacheKey&&b.teamActorIdentity===p2Identity;
  const baseBody=a=>a.cachedBodyFrame===a.frame?place(a.active==="hurt"?(ichigoCpu?narutoJ.readIchigoNarutoJ1TargetBody(a.frame):readNarutoSecondJTargetBody(a.frame)):
     readStockFirstJFrame(opponentId,a.frame)?.body??(a.pose==="walk"?readStockFirstJFrame(opponentId,1).body:null),a):null;
- const opponentBody=a=>dual?opponentHooks.body(a):baseBody(a);
+ const playerBody=a=>a.zhao3Victim?.lee&&a.cachedBodyFrame===a.frame?entry.reactions.bodyArea(a.frame,a.x,a.y,a.facing):hooks.body(a);
+ const bisha=id==="lee"&&opponentId==="sasuke"?createStockTeamSasukeBishaLane(opponentEntry,entry,playerBody):null;
+ const highQi=a=>Boolean(bisha&&a?.id==="sasuke"&&a.qi>=100&&a.qi<300);
+ const opponentBody=a=>a.active==="sasuke-bisha"?bisha?.body(a):dual?opponentHooks.body(a):baseBody(a);
  const props=(a,body,id,symbol,heavy)=>({...a,body,fighterId:id,actorSymbol:symbol,heavy,speedPlus:.5,isTouchSide:a.isTouchSide===true,isCross:false,destroyed:false});
  let bodyPushCount=0,lastBodyPush=null;
  function pushBodies(a,b){
   if(!pair(a,b))return {p1:a,p2:b};
-  const aa=props(a,hooks.body(a),id,hooks.symbol,heavy),bb=props(b,opponentBody(b),opponentId,chadCpu?541:dual?548:ichigoCpu?642:737,chadCpu?5:3),opts={renderHit:true,gameSpeedPlus:.5};
+  const aa=props(a,playerBody(a),id,hooks.symbol,heavy),bb=props(b,opponentBody(b),opponentId,chadCpu?541:dual?548:ichigoCpu?642:737,chadCpu?5:3),opts={renderHit:true,gameSpeedPlus:.5};
   const p=dual?resolveStockTeamDualCandidateBodyPush(aa,bb,opts,entry,opponentEntry):resolveStockTeamPlayerCandidateBodyPush(aa,bb,opts,entry);
   if(p){bodyPushCount++;lastBodyPush=f({dxA:p.dxA,dxB:p.dxB,overlap:p.overlap,actors:f([a.id,b.id])});}
   return p?{p1:{...a,x:p.xA},p2:{...b,x:p.xB}}:{p1:a,p2:b};
@@ -52,6 +56,18 @@ export function createStockTeamPlayerCandidate({resources,member,opponent,p1Iden
  function resolveContacts(a,b,w){
   if(w.mode!==12||!w.animation||!pair(a,b))return {p1:a,p2:b};
   const contacts=[];
+  if(bisha&&b.active==="sasuke-bisha"){
+   // No fabricated ordinary attack when a super was actually sampled.
+   if(b.sasukeBisha.casterOnly)return {p1:a,p2:b};
+   const player=a.active==="candidate-j"&&ready(a)&&a.frame>=first&&a.frame<=last&&hooks.activeHit(a.candidateJ);
+   if(player&&intersectStockBodies(entry.firstJ.attackArea(a.frame,a.x,a.y,a.facing),opponentBody(b)))
+     return {p1:a,p2:b,teamPlayerLethalBoundary:true}; // actual steel/counter boundary
+   const hit=bisha.sample(a,b);
+   if(!hit)return {p1:a,p2:b};
+   const victim=bisha.receive(a,hit);
+   if(!victim)return {p1:a,p2:b,teamPlayerLethalBoundary:true}; // nonlethal grounded slice only
+   return {p1:{...victim,qi:Math.min(300,a.qi+Math.min(20,hit.rawDamage*.08))},p2:b,contacts:f([hit]),freeze:24};
+  }
   const sasukeStrike=(actor,target)=>{const dx=actor.x-actor.candidateJ?.x;if(!target||!Number.isFinite(dx)||actor.actionLabel!=="砍1")return null;
    const hit=readSasukeFirstJHit(actor.candidateJ,{left:target.x-dx,top:target.y,right:target.x-dx+target.width,bottom:target.y+target.height});
    return hit?{hitVO:hit.hitVO,rect:{...hit.rect,x:hit.rect.x+dx}}:null;};
@@ -112,7 +128,7 @@ export function createStockTeamPlayerCandidate({resources,member,opponent,p1Iden
   }
   return {p1:a,p2:b};
  }
- const keys=["attack","skill1","skill2","zhao1","zhao2","zhao3"],ranges=Object.fromEntries(keys.map(k=>[k,chadCpu?readArcadeBleachFirstNeutralGrant(opponentId,k):dual?readArcadeCandidateNeutralGrant(opponentId,k):ichigoCpu?readStockTeamExtraNeutralGrant(opponentId,k):{body:readOriginalNarutoNeutralRange(k),breaks:k==="skill1"}]));
+ const keys=["attack","skill1","skill2","zhao1","zhao2","zhao3",...(bisha?["bisha","bishaUp","bishaSuper"]:[])],ranges=Object.fromEntries(keys.map(k=>[k,chadCpu?readArcadeBleachFirstNeutralGrant(opponentId,k):dual?readArcadeCandidateNeutralGrant(opponentId,k):ichigoCpu?readStockTeamExtraNeutralGrant(opponentId,k):{body:readOriginalNarutoNeutralRange(k),breaks:k==="skill1"}]));
  if(keys.some(k=>!ranges[k]))return null;
  const breaksDefense=Object.fromEntries(keys.map(k=>[k,ranges[k].breaks]));
  let commands=idle,commandsUsed=idle,moveFrame=0,lastDecision=null,phase="waiting",contacts=0;
@@ -121,21 +137,28 @@ export function createStockTeamPlayerCandidate({resources,member,opponent,p1Iden
    const a=state.p1,b=state.p2;
    if(!enabled||state.tick===previous.tick||state.freeze>0||state.phase!=="battle"||!pair(a,b)||!neutral(a)||!neutral(b)||
      a.facing!==-b.facing||b.facing!==Math.sign(a.x-b.x)){commands=idle;phase="waiting";return;}
-   if((b.qi??0)>=100){commands=idle;phase="unsupported-high-qi";return;}
+   if((b.qi??0)>=100&&!highQi(b)){commands=idle;phase="unsupported-high-qi";return;}
    if(!state.animation)return;
    const target=hooks.body({...a,x:a.renderX,y:a.renderY});
    if(!target){commands=idle;return;}
    const at={...b,x:b.renderX,y:b.renderY},inRange=Object.fromEntries(keys.map(k=>[k,Boolean(intersectStockBodies(place(ranges[k].body,at),target))]));
    const r=traceStockLevel6Neutral({cpu:view(b),target:view(a),moveFrame,rng,fixture:{level:6,otherTargets:0,defenseWasHeld:false,
-     targetCanBeHit:true,exactAuthoredGeometry:true,inRange,breaksDefense}});
-   commands=r?.commands??idle;if(r)moveFrame=r.nextMoveFrame;
-   phase=r?.boundary?"unsupported-decision":r?"neutral":"waiting";
+     targetCanBeHit:true,exactAuthoredGeometry:true,inRange,breaksDefense,ordinarySasukeHighQi:highQi(b)}});
+   const admittedBisha=highQi(b)&&["bisha","bishaUp"].includes(r?.boundary);
+   commands=admittedBisha?f({...idle,super:true,up:r.boundary==="bishaUp"}):r?.commands??idle;
+   if(r)moveFrame=r.nextMoveFrame;
+   phase=admittedBisha?"original-bisha":r?.boundary?"unsupported-decision":r?"neutral":"waiting";
    lastDecision=r?f({type:"source-level6-candidate-neutral",id:opponentId,target:id,tick:state.outerTick,draws:r.draws,boundary:r.boundary,commands}):null;
   },
   read:()=>f({scope:"bounded-team-level6-opponent-vs-player-candidate",target:id,id:opponentId,sourceLevel:6,controlledTape:false,aiCertified:false,phase,commandsUsed,contacts,lastDecision,bodyPushCount,lastBodyPush})});
  let lethalBoundary=false;
- return f({cpu,stepActor(a,b,input,w){
+ return f({cpu,highQi,cutIn:bisha?.cutIn,stepActor(a,b,input,w){
    if(a.slot==="p1"?!pair(a,b):!pair(b,a))throw TypeError("Active Mode12 player/CPU identity mismatch");
+   if(bisha&&a.slot==="p1"&&a.zhao3Victim?.lee)return bisha.stepActor(a,b,input,w);
+   if(bisha&&a.slot==="p1"&&a.zhao3HurtResume)a=bisha.stepActor(a,b,input,w);
+   if(bisha&&a.slot==="p2"&&(a.sasukeBisha||input.super&&highQi(a))){
+     const cast=bisha.stepActor(a,b,input,w);if(cast)return cast;
+   }
    return a.slot==="p1"?hooks.stepActor(a,b,input,w):dual?opponentHooks.stepActor(a,b,input,w):steps(a,b,input,w);},
    pushBodies,resolveContacts(a,b,w){const result=resolveContacts(a,b,w);lethalBoundary=result.teamPlayerLethalBoundary===true;contacts+=result.contacts?.filter(c=>c.attacker==="p2").length??0;return result;},
    lethalBoundary:()=>lethalBoundary});

@@ -20,7 +20,7 @@ export const isStockTeamBattleResources=bundle=>bundlesOwned.has(bundle);
 export const ownsStockTeamReadyReceipt=(bundle,receipt)=>bundlesOwned.has(bundle)&&bundlesOwned.get(bundle)===receipt&&readyOwned.get(receipt)===bundle;
 export const isStockTeamLoadingReceipt=(receipt,plan)=>receiptsOwned.get(receipt)===plan&&isOriginalTeamSelectionPlan(plan);
 
-async function readFighter({id,signal}){
+async function readFighter({id,signal,seat}){
  // These existing factories expose source roles through their old preview seat
  // parameter. Pass only the canonical factory role; cache ownership below always
  // uses the actual selected team seat and creates a fresh pack for each member.
@@ -29,7 +29,7 @@ async function readFighter({id,signal}){
    const [body,rukiaIntro]=await Promise.all([loadOriginalRukiaTrainingResource({id,seat:1,signal}),loadOriginalRukiaTeamIntro({id,signal})]);
    return {...body,rukiaIntro};
  }
- if(id==="sasuke"||id==="sakura")return {candidate:await loadOriginalArcadeCandidateEntry({id,seat:2,signal,combat:true})};
+ if(id==="sasuke"||id==="sakura")return {candidate:await loadOriginalArcadeCandidateEntry({id,seat:2,signal,combat:true,groundChain:id==="sasuke"&&seat===2})};
  return {stageTwo:await loadOriginalArcadeSecondFighter({id,seat:2,signal})};
 }
 const readAssist=({id,signal})=>id==="kon"?loadOriginalMode21KonPacks({id,seat:1,signal}):

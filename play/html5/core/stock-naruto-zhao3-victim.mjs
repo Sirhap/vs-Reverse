@@ -1,9 +1,23 @@
-// FighterMcCtrler.doHurt, FighterMC.playHurtFly/renderHurtFly; first-form #642.
+// FighterMcCtrler.doHurt, FighterMC.playHurtFly/renderHurtFly; #642 and signed #472 fly.
+import {isOriginalLeeEncounter} from "./original-stock-lee.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 import {stepStockJumpPhysics,createStockJump} from "./stock-jump.mjs";
 import {createStockWalk} from "./stock-walk.mjs";
 import {createJumpPreviewState,resumeJumpAfterDash} from "./jump-preview-state.mjs";
 const F=Object.freeze({beaten:777,fly:790,land:795,bounce:805,down:814,getup:823,idle:832});
+const leeFrames=Object.freeze({beaten:987,fly:1000,land:1005,bounce:1015,down:1024,getup:1033,idle:1038});
+// Only the two original Sasuke ordinary super HitVOs give this Lee
+// nonlethal trajectory. Their minimum damage exceeds the 240 breakfall limit.
+export function beginStockLeeBishaVictim(encounter,a,hit){
+  const vo=hit?.hitVO,x=hit?.hurtVelocity?.x;
+  if(!isOriginalLeeEncounter(encounter)||a?.id!=="lee"||a.slot!=="p1"||a.actorSymbol!=null&&a.actorSymbol!==472||
+     !a.alive||!a.grounded||a.inAir||hit?.attacker!=="p2"||hit.target!=="p1"||hit.kind!=="hit"||
+     ![a.hp,a.x,a.y,x].every(Number.isFinite)||hit.hpBefore!==a.hp||hit.hpAfter!==a.hp-vo?.power||hit.hpAfter<=0||
+     vo?.hitType!==9||vo.hurtType!==1||
+     !(vo.id==="bs"&&vo.power===300&&Math.abs(x)===15&&hit.hurtVelocity.y===0||
+       ["sbs","sbs2"].includes(vo.id)&&vo.power===250&&Math.abs(x)===10&&hit.hurtVelocity.y===-16))return null;
+  return beginFly({...a,candidateJ:null},hit,true);
+}
 const owns=new WeakSet(),empty=Object.freeze([]);
 const action=(phase,props={})=>{const s=Object.freeze({phase,...props});owns.add(s);return s;};
 // FighterMain.beHit records HitVO.getDamage() while in states 21/22; idle clears the chain.
@@ -13,12 +27,14 @@ export function appendStockHurtDamage(a,hit){
   const power=hit?.hitVO?.power,rate=hit?.hitVO?.powerRate??1;
   return Number.isFinite(prior)&&Number.isFinite(power)&&Number.isFinite(rate)?prior+Math.trunc(power*rate):null;
 }
-export function beginNarutoZhao3Victim(a,c){
+export function beginNarutoZhao3Victim(a,c){return beginFly(a,c,false);}
+function beginFly(a,c,lee){
+  const frames=lee?leeFrames:F;
   const heavyY=c.hitVO?.hurtType===1&&c.hurtVelocity?.y>5?c.hurtVelocity.y:0;
   const broken=c.kind==="break",mid=c.id==="zh3"&&c.hitVO?.hurtType!==1||broken,v=broken?{x:c.vectorX,y:0}:c.hurtVelocity;
-  return {...a,active:mid?"zhao3-hurt":"zhao3-fly",pose:"hurt",frame:F.beaten,childFrame:null,
-    zhao3Victim:action(broken?"guard-break":mid?"hurt":"beaten",{age:0,yMin:a.y,flyLeft:heavyY?0:15,...(heavyY?{heavyY}:{})}),
-    zhao3Events:mid||c.kind==="ko"?empty:[Object.freeze({type:"victim-voice",voiceType:1,soundId:2})],
+  return {...a,active:mid?"zhao3-hurt":"zhao3-fly",pose:"hurt",frame:frames.beaten,childFrame:null,
+    zhao3Victim:action(broken?"guard-break":mid?"hurt":"beaten",{age:0,yMin:a.y,flyLeft:heavyY?0:15,...(heavyY?{heavyY}:{}),...(lee?{lee:true}:{})}),
+    zhao3Events:mid||c.kind==="ko"?empty:[Object.freeze({type:"victim-voice",voiceType:1,soundId:lee?1:2})],
     currentHurtDamage:appendStockHurtDamage(a,c),hurtDownFrame:0,breakfallWitness:null,
     hp:c.hpAfter,actionState:mid?21:22,actionLabel:"被打",facing:mid?a.facing:(v.x>0?-1:1),
     vecX:v.x,vecY:v.y,dampingX:mid?.1:0,dampingY:.5,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,
@@ -65,7 +81,8 @@ export function stepNarutoZhao3Victim(prior,{animation,worldRan=true,camera,stag
   const sc=camera?.targetRect?{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect}:camera;
   let a={...stepStockJumpPhysics(prior,{camera:sc,stage,speedPlus}),zhao3Events:empty};
   a.grounded=!a.inAir;
-  let {phase,age,yMin,flyLeft,heavyY}=prior.zhao3Victim;
+  let {phase,age,yMin,flyLeft,heavyY,lee}=prior.zhao3Victim;
+  const frames=lee?leeFrames:F;
   // renderHurtFlying runs after movement at 60 Hz, before animation/energy at 30 Hz.
   if(prior.alive===true&&a.hp>0&&a.allowLoseHP!==false&&["beaten","fly","fly-land","bounce","down","getup"].includes(phase)){
     let counter=prior.actionState===24?1:a.hurtDownFrame??0;
@@ -99,35 +116,35 @@ export function stepNarutoZhao3Victim(prior,{animation,worldRan=true,camera,stag
       const {phase:next,events,flyLeft:left,...fields}=readExpiredIchigoZhao3Hurt(a);
       Object.assign(a,fields,{active:"zhao3-fly",zhao3Events:events});
       phase=next;age=0;flyLeft=left??0;yMin=a.y;
-    }else a.frame=F.beaten+Math.min(7,age);
+    }else a.frame=frames.beaten+Math.min(7,age);
   }else if(phase==="beaten"||phase==="fly"){
     yMin=Math.min(yMin,a.y);
     if(--flyLeft<=0&&!a.inAir){
-      phase="fly-land";age=1;a.frame=F.land;a.childFrame=null;a.actionLabel="击飞_落";
+      phase="fly-land";age=1;a.frame=frames.land;a.childFrame=null;a.actionLabel="击飞_落";
     }else if(phase==="beaten"&&age===2){
-      phase="fly";age=0;a.frame=F.fly;a.childFrame=2;a.actionLabel="击飞";
-    }else if(phase==="fly")a.childFrame=a.childFrame%10+1;
+      phase="fly";age=0;a.frame=frames.fly;a.childFrame=lee?null:2;a.actionLabel="击飞";
+    }else if(phase==="fly"&&!lee)a.childFrame=a.childFrame%10+1;
   }else if(phase==="fly-land"){
     if(age<3)a.frame++;
     else if(heavyY){
-      phase="down";age=0;a.frame=F.down;a.actionState=23;a.actionLabel="击飞_倒";a.dampingX=4;a.dampingY=0;
+      phase="down";age=0;a.frame=frames.down;a.actionState=23;a.actionLabel="击飞_倒";a.dampingX=4;a.dampingY=0;
       a.zhao3Events=[{type:"heavy-floor",symbol:280,soundId:19,x:a.x,y:a.y,shakeY:Math.max(2,Math.min(5,(a.y-yMin)/25*(1+heavyY*.1)))}];
     }else{
-      phase="bounce";age=1;a.frame=F.bounce;a.actionState=24;a.actionLabel="击飞_弹";
+      phase="bounce";age=1;a.frame=frames.bounce;a.actionState=24;a.actionLabel="击飞_弹";
       a.vecY=-Math.max(3,Math.min(8,(a.y-yMin)/25));a.zhao3Events=[{type:"normal-floor",soundId:16,symbol:543,shakeY:Math.max(.5,Math.min(3,-a.vecY)),x:a.x,y:a.y}];
     }
   }else if(phase==="bounce"){
     if(age>=3&&!a.inAir){
-      phase="down";age=0;a.frame=F.down;a.actionState=23;a.actionLabel="击飞_倒";a.dampingX=2;a.dampingY=0;
+      phase="down";age=0;a.frame=frames.down;a.actionState=23;a.actionLabel="击飞_倒";a.dampingX=2;a.dampingY=0;
       a.zhao3Events=[{type:"low-floor",soundId:22,symbol:261,shakeY:1,x:a.x,y:a.y}];
     }
   }else if(phase==="direct-down"){
     // _goFrameDelay.delay-- <= 0 on delay 2 fires on its third real callback.
-    if(age===3){phase="down";age=0;a.frame=F.down;a.actionState=23;a.actionLabel="击飞_倒";}
+    if(age===3){phase="down";age=0;a.frame=frames.down;a.actionState=23;a.actionLabel="击飞_倒";}
   }else if(phase==="down"){
     if(a.alive===false){phase="dead";a.actionState=30;}
-    else if(age>=(heavyY?30:15)){phase="getup";age=0;a.frame=F.getup;a.actionLabel="击飞_起";}
-  }else if(phase==="getup"&&++a.frame===F.idle)return resume(a);
-  a.zhao3Victim=action(phase,{age,yMin,flyLeft,...(heavyY?{heavyY}:{})});a.cachedBodyFrame=a.frame;
+    else if(age>=(heavyY?30:15)){phase="getup";age=0;a.frame=frames.getup;a.actionLabel="击飞_起";}
+  }else if(phase==="getup"&&++a.frame===frames.idle)return resume(a);
+  a.zhao3Victim=action(phase,{age,yMin,flyLeft,...(heavyY?{heavyY}:{}),...(lee?{lee:true}:{})});a.cachedBodyFrame=a.frame;
   return a;
 }
