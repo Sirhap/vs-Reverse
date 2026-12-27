@@ -29,13 +29,18 @@ const airLowProof=airLowType?await import("./helpers/verify-training-ichigo-air-
 const airPriorityProof=process.env.BVN_ICHIGO_AIR_PRIORITY==="1"?await import("./helpers/verify-training-ichigo-air-priority.mjs"):null;
 const fallAirProof=process.env.BVN_ICHIGO_FALL_AIR==="1"?await import("./helpers/verify-training-ichigo-fall-air.mjs"):null;
 const landingJProof=process.env.BVN_ICHIGO_LANDING_J==="1"?await import("./helpers/verify-training-ichigo-landing-j.mjs"):null;
+const flatAirId=process.env.BVN_ICHIGO_FLAT_AIR;
+const flatAirMusic=({zoulang:"village",shihunjietongdao:"shandong",jingyantin:"wind",wenquan:"water",yuzhibocun:"village",wuyingcun:"village",shuangji:"wind",pubu:"pubu",louding:"wind"})[flatAirId];
+const flatAirOrder=["xianshi","liuhunjie","jingyantin","shuangji","shihunjietongdao","jianchang","zoulang","muyecun","wenquan","pubu","louding","yuzhibocun","senlin","wuyingcun"];
+if(flatAirId)assert(flatAirMusic&&flatAirOrder.includes(flatAirId));
+const flatAirProof=flatAirId?await import("./helpers/verify-training-ichigo-flat-air.mjs"):null;
 const swordGuardProof=process.env.BVN_ICHIGO_SWORD_GUARD==="1"?await import("./helpers/verify-training-ichigo-sword-guard.mjs"):null;
 const swordAirProof=process.env.BVN_ICHIGO_SWORD_AIR==="1"?await import("./helpers/verify-training-ichigo-sword-air.mjs"):null;
 const villageAirProof=process.env.BVN_ICHIGO_VILLAGE_AIR==="1"?await import("./helpers/verify-training-ichigo-village-air.mjs"):null;
 const konohaAirProof=process.env.BVN_ICHIGO_KONOHA_AIR==="1"?await import("./helpers/verify-training-ichigo-konoha-air.mjs"):null;
 const forestAirProof=process.env.BVN_ICHIGO_FOREST_AIR==="1"?await import("./helpers/verify-training-ichigo-forest-air.mjs"):null;
-const mapId=(swordUProof||swordAirProof||swordGuardProof)?"jianchang":(villageUProof||villageAirProof)?"liuhunjie":(konohaUProof||konohaAirProof)?"muyecun":(forestUProof||forestAirProof)?"senlin":"xianshi";
-const mapAudio=(swordUProof||swordAirProof||swordGuardProof)?"wind-map":konohaUProof||konohaAirProof||villageUProof||villageAirProof?"village-map":"city-map";
+const mapId=flatAirProof?flatAirId:(swordUProof||swordAirProof||swordGuardProof)?"jianchang":(villageUProof||villageAirProof)?"liuhunjie":(konohaUProof||konohaAirProof)?"muyecun":(forestUProof||forestAirProof)?"senlin":"xianshi";
+const mapAudio=flatAirProof?flatAirMusic+"-map":(swordUProof||swordAirProof||swordGuardProof)?"wind-map":konohaUProof||konohaAirProof||villageUProof||villageAirProof?"village-map":"city-map";
 const uBoundary=process.env.BVN_ICHIGO_U_LOW==="1"?"low":process.env.BVN_ICHIGO_U_REVERSE==="1"?"reverse":null;
 const uBoundaryProof=uBoundary?await import("./helpers/verify-training-ichigo-u-boundaries.mjs"):null;
 const j1UProof=process.env.BVN_ICHIGO_J1_U==="1"?await import("./helpers/verify-training-ichigo-j1-u.mjs"):null;
@@ -124,6 +129,7 @@ try{
   if(airPriorityProof)await p.addInitScript(airPriorityProof.observeIchigoAirPriority);
   if(fallAirProof)await p.addInitScript(fallAirProof.observeIchigoFallAir);
   if(landingJProof)await p.addInitScript(landingJProof.observeIchigoLandingJ);
+  if(flatAirProof){await p.addInitScript(flatAirProof.observeIchigoFlatAir);if(flatAirMusic==="wind")await p.addInitScript(flatAirProof.observeJianchang);}
   if(swordGuardProof){await p.addInitScript(swordGuardProof.observeIchigoSwordGuard);await p.addInitScript(swordGuardProof.observeJianchang);}
   if(swordAirProof){await p.addInitScript(swordAirProof.observeIchigoForestAir);await p.addInitScript(swordAirProof.observeJianchang);}
   if(villageAirProof)await p.addInitScript(villageAirProof.observeIchigoForestAir);
@@ -142,9 +148,12 @@ try{
         if(a.length===893952)return "op";
         if(a.length===929088)return "select";
         if(a.length===991872)return "loading";
+        if(a.length===488448)return "pubu-map";
+        if(a.length===542592)return "water-map";
         if(a.length===479808)return window.__windBuffers?.has(a)?"wind-map":"city-map";
       }
       if(n.loop&&a.sampleRate===22050&&a.numberOfChannels===2&&a.length===661248)return "village-map";
+      if(n.loop&&a.sampleRate===22050&&a.numberOfChannels===2&&a.length===354816)return "shandong-map";
       if(a.sampleRate===22050&&a.numberOfChannels===1){
         return ({37216:"opener",6341:"focus",13750:"confirm"})[a.length]??null;
       }
@@ -320,9 +329,9 @@ try{
     [["ichigo","naruto"],["kon","garra"],"random"]);
   const tapZone=(z,id)=>tap(z.x+z.width/2,z.y+z.height/2,id);
   await tapZone(map.select.mapPaint.hitZones.right,9);
-  if(forestUProof||forestAirProof||konohaUProof||konohaAirProof||villageUProof||villageAirProof||swordUProof||swordAirProof||swordGuardProof){
+  if(flatAirProof||forestUProof||forestAirProof||konohaUProof||konohaAirProof||villageUProof||villageAirProof||swordUProof||swordAirProof||swordGuardProof){
     assert(defaultEntry);
-    const extra=(villageUProof||villageAirProof)?["xianshi"]:["xianshi","liuhunjie","jingyantin","shuangji","shihunjietongdao",...((swordUProof||swordAirProof||swordGuardProof)?[]:["jianchang","zoulang",...((forestUProof||forestAirProof)?["muyecun","wenquan","pubu","louding","yuzhibocun"]:[])])];
+    const extra=flatAirProof?flatAirOrder.slice(0,flatAirOrder.indexOf(flatAirId)):(villageUProof||villageAirProof)?["xianshi"]:["xianshi","liuhunjie","jingyantin","shuangji","shihunjietongdao",...((swordUProof||swordAirProof||swordGuardProof)?[]:["jianchang","zoulang",...((forestUProof||forestAirProof)?["muyecun","wenquan","pubu","louding","yuzhibocun"]:[])])];
     for(const [i,id] of extra.entries()){const step=await until(w=>w.select.mapId===id,"Original map "+id);await tapZone(step.select.mapPaint.hitZones.right,40+i);}
   }
   const chosen=await until(w=>w.select.mapId===mapId,"Original right control did not select "+mapId);
@@ -372,7 +381,7 @@ try{
   assert.equal(born.actionEnabled,true);
   if(defaultEntry)assert(await p.locator("#offline-panel").isHidden(),"Offline download utility covers the battle HUD");
   assert.equal(init.hud?.timer,"infinity");
-  assert.equal(init.mapMusic,konohaUProof||konohaAirProof||villageUProof||villageAirProof?"village":forestUProof||forestAirProof||swordUProof||swordAirProof||swordGuardProof?"wind":"city");
+  assert.equal(init.mapMusic,flatAirProof?flatAirMusic:konohaUProof||konohaAirProof||villageUProof||villageAirProof?"village":forestUProof||forestAirProof||swordUProof||swordAirProof||swordGuardProof?"wind":"city");
   assert.equal(await p.evaluate(()=>window.__trainingCanvas===document.querySelector("#duel")),true);
   assert(await p.locator("[data-round-start]").isHidden(),"Unexpected synthetic battle Start control");
   const audioAtEntry=(await read()).audio;
@@ -395,6 +404,8 @@ try{
     await fallAirProof.verifyIchigoFallAir({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(landingJProof){
     await landingJProof.verifyIchigoLandingJ({p,cdp,waitFight});assert.deepEqual(errors,[]);
+  }else if(flatAirProof){
+    await flatAirProof.verifyIchigoFlatAir({p,cdp,waitFight,mapId});assert.deepEqual(errors,[]);
   }else if(swordGuardProof){
     await swordGuardProof.verifyIchigoSwordGuard({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(swordAirProof){

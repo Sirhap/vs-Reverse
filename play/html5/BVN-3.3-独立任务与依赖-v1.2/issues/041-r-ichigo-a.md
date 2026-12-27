@@ -151,3 +151,49 @@
 - 原 FighterMcCtrler.beHit 先按touchSide/BaseGameSprite owner/中心距<100写原第二速度，之后才分流doDefenseHit/doHurt。此前墙边已签F1018原守势空J误拒：真实剑场x2005.1与原右墙2037、实际K+触屏J后目标HP1000/耐100保持不变。现在原空J真实守势保留正常1.5损血/6耐力并同先前原副速度-2.8、阻尼.9；斜弹原Bullet没有该owner反冲，仅准入签名剑场确切墙x2037或左墙、静止、原暖F1018激活守势，仍拒瞬态/异常缓存。
 - 无参实际原剑场→六载入/原wind BGM，双方真实走至右墙，鸣人真实左守，P1自然K+触屏J源实际轻守：原1.5/6、施术者实际逆移1.4。保留真实守势，再原走位/自然K+触屏U，真实稳定墙重守4/16、无owner反冲；守势释放、活体训练HP1000恢复。121原画，轻防原#571/重防原#663，实际音air73/14/84/87/26，无替代材质。
 - 复验 BVN_DEFAULT_ENTRY=1 BVN_ICHIGO_SWORD_GUARD=1 node play/html5/tests/stock-training-fight.browser.mjs；18/18相关单测，原墙错位、带速度、冷图拒绝。
+
+## 原走廊地图独立空战门与原飞倒素材分离
+
+- 原走廊签名map，主地554、原村庄BGM。与之前地面U门分离：仍需已签原角色/独立空动作及完整原Naruto受击/飞倒+原地板FX，不能因为拥有同一个投射物/飞倒素材而默认授地面U。首实际扩图复现斜弹命中后渲染报 Missing authenticated Mode40 frame: naruto,ground-u-fly,1033（旧飞倒绘制仅随ground U动作启用）；现在原空U共享已签飞倒/落地画音，不改ground U准入和空瞬步门。
+- 无参真实原选走廊，原六加载/原村庄BGM。地面按U 400ms真实无动作/无弹，后真实键盘相向靠近、自然K及可信触屏J→原F91真30 HP970、普通正6受击实际支付后回站恢复。真实K+D跨越、反向原走位、K+触屏U→原F2真80 HP920、(-5,+5)，原F1051实际落(556.6,554)、F1070倒起和训练恢复。142原画含反向原斜弹，实际PCM73/27/84/87/1/6/16/22。
+- 复验 BVN_DEFAULT_ENTRY=1 BVN_ICHIGO_FLAT_AIR=zoulang node play/html5/tests/stock-training-fight.browser.mjs；16/16相关单测。仅加入签名走廊原空J/U；该图未核的地面U、其他特殊图/空瞬步照旧拒绝。
+
+## 原尸魂界通道主地空J/U
+
+- 只增加独立验签原尸魂界通道地图（主地570、原山洞BGM，22050Hz立体声354816样本），使用上述独立空动作/真实飞倒素材门，不扩该图地面U或其他派生。无参实际冷入选原图、六加载；真实地面U 400ms继续拒绝无弹。原相向走近→K+触屏J原F91真30至HP970，普通正6受击恢复；再原K+D跨过真反向、自然K+触屏U独立F2真80至HP920、(-5,+5)，原F1051实际落(436.6,570)、F1070倒地及活体起身恢复1000。
+- 实原画142次，反向原弹真实矩阵，实际源声音73/27/84/87/1/6/16/22。复验 BVN_DEFAULT_ENTRY=1 BVN_ICHIGO_FLAT_AIR=shihunjietongdao node play/html5/tests/stock-training-fight.browser.mjs；16/16相关Node，其他地图/空瞬步/原鬼步继续分别核验。
+
+## 原静灵庭主地空J/U（非所有台层）
+
+- 仅增加原验签静灵庭地图的现有空动作门，主地570、原wind BGM字节签名与city区分，未扩大地面U。无参冷入六加载、真实地面U 400ms拒绝；实际走近→K+触屏J F91真30与正6向地面支付后恢复；实际K+D跨越、反向走位、自然K+触屏U F2真80/(-5,+5)，原F1051落(436.6,570)、倒起恢复。实际原画142次含反向斜弹、音73/27/84/87/1/6/16/22。
+- 复验 BVN_DEFAULT_ENTRY=1 BVN_ICHIGO_FLAT_AIR=jingyantin node play/html5/tests/stock-training-fight.browser.mjs；仍仅真实主地与自然K所及的上述路径，11个台层未逐一验收。
+
+## 原温泉中央底层空J/U
+
+- 只新增原签名温泉地图空动作门（原中央底层570，原water BGM为16000Hz立体声542592样本）。无参真实原选图六加载及原水声BGM；真实地面U 400ms继续拒绝、无弹。相向走近→自然K+触屏J F91真30/正6普通受击；真实跨越及反向走位→K+触屏U F2真80/(-5,+5)，原F1051落(436.6,570)、原倒起及HP1000恢复。实际原画142次、原PCM73/27/84/87/1/6/16/22。
+- 复验 BVN_DEFAULT_ENTRY=1 BVN_ICHIGO_FLAT_AIR=wenquan node play/html5/tests/stock-training-fight.browser.mjs；16/16相关Node。只验中央底层，原十层台、高低边缘和其他动作仍分别核验。
+
+## 原宇智波村空 J/U
+
+- 无参数冷入 Mode40，从原版选图完成六项加载。中央主地面570；真实地面 U 拒绝；自然 K + 触屏 J 造成30普通受击；从另一侧自然 K + 触屏 U 造成80，倒地坐标[516.6, 570]，真实回站及训练HP1000恢复。实际原画142次，原 PCM 73/27/84/87/1/6/16/22。仅核验以上路径，不代替全图所有台层或其他招式。
+- 复验：BVN_DEFAULT_ENTRY=1 BVN_ICHIGO_FLAT_AIR=yuzhibocun node play/html5/tests/stock-training-fight.browser.mjs。
+
+## 原雾影村空 J/U
+
+- 无参数冷入 Mode40，从原版选图完成六项加载。中央主地面569.5；真实地面 U 拒绝；自然 K + 触屏 J 造成30普通受击；从另一侧自然 K + 触屏 U 造成80，倒地坐标[796.6, 569.5]，真实回站及训练HP1000恢复。实际原画142次，原 PCM 73/27/84/87/1/6/16/22。仅核验以上路径，不代替全图所有台层或其他招式。
+- 复验：BVN_DEFAULT_ENTRY=1 BVN_ICHIGO_FLAT_AIR=wuyingcun node play/html5/tests/stock-training-fight.browser.mjs。
+
+## 原双殛空 J/U
+
+- 无参数冷入 Mode40，从原版选图完成六项加载。中央主地面572；真实地面 U 拒绝；自然 K + 触屏 J 造成30普通受击；从另一侧自然 K + 触屏 U 造成80，倒地坐标[436.6, 572]，真实回站及训练HP1000恢复。实际原画149次，原 PCM 73/27/84/87/1/6/16/22。仅核验以上路径，不代替全图所有台层或其他招式。
+- 复验：BVN_DEFAULT_ENTRY=1 BVN_ICHIGO_FLAT_AIR=shuangji node play/html5/tests/stock-training-fight.browser.mjs。
+
+## 原瀑布空 J/U
+
+- 无参数冷入 Mode40，从原版选图完成六项加载。双方原出生石台478.75/469.75，实际同步S+K下穿至主地571，再回站。真实地面 U 拒绝；自然 K + 触屏 J 造成30普通受击；从另一侧自然 K + 触屏 U 造成80，倒地坐标[429.85, 571]，真实回站及训练HP1000恢复。实际原画142次，原 PCM 73/27/84/87/1/6/16/22。仅核验以上路径，不代替全图所有台层或其他招式。
+- 复验：BVN_DEFAULT_ENTRY=1 BVN_ICHIGO_FLAT_AIR=pubu node play/html5/tests/stock-training-fight.browser.mjs。
+
+## 原楼顶空 J/U
+
+- 无参数冷入 Mode40，从原版选图完成六项加载。两席从原出生平台115.5以真实S+K依次下穿203.55、287.5、384.5、489.5并在主地578站稳。真实地面 U 拒绝；自然 K + 触屏 J 造成30普通受击；从另一侧自然 K + 触屏 U 造成80，倒地坐标[436.6, 578]，真实回站及训练HP1000恢复。实际原画150次，原 PCM 73/27/84/87/1/6/16/22。仅核验以上路径，不代替全图所有台层或其他招式。
+- 复验：BVN_DEFAULT_ENTRY=1 BVN_ICHIGO_FLAT_AIR=louding node play/html5/tests/stock-training-fight.browser.mjs。

@@ -1,5 +1,13 @@
 import {stepStockEnergyBurst,ownsStockEnergyBurst} from "./stock-energy-burst.mjs";
 import {stepRenjiCasterOnly} from "./stock-renji-bisha-media.mjs";
+import {isVerifiedOriginalMode40LoudingPack} from "./original-mode40-louding-resources.mjs";
+import {isVerifiedOriginalMode40PubuPack} from "./original-mode40-pubu-resources.mjs";
+import {isVerifiedOriginalMode40ShuangjiPack} from "./original-mode40-shuangji-resources.mjs";
+import {isVerifiedOriginalMode40WuyingcunPack} from "./original-mode40-wuyingcun-resources.mjs";
+import {isVerifiedOriginalMode40YuzhibocunPack} from "./original-mode40-yuzhibocun-resources.mjs";
+import {isVerifiedOriginalMode40WenquanPack} from "./original-mode40-wenquan-resources.mjs";
+import {isVerifiedOriginalMode40JingyantinPack} from "./original-mode40-jingyantin-resources.mjs";
+import {isVerifiedOriginalMode40ShihunjietongdaoPack} from "./original-mode40-shihunjietongdao-resources.mjs";
 import {isOriginalIchigoAirUCombat} from "./stock-ichigo-air-u-media.mjs";
 import {stepIchigoAirProjectiles} from "./local-ichigo-air-u.mjs";
 import {isOriginalIchigoAirJ} from "./original-stock-ichigo-air-j.mjs";
@@ -18,6 +26,7 @@ import {isVerifiedOriginalStockAirJumpFx} from "./original-stock-ground-jump-fx.
 import {isVerifiedOriginalMode22IchigoGroundU} from "./original-mode22-ichigo-ground-u.mjs";
 import {isVerifiedOriginalIchigoGroundUFloorMedia} from "./original-ichigo-ground-u-floor-media.mjs";
 import {stepIchigoGroundProjectiles} from "./local-ichigo-ground-u.mjs";
+import {isVerifiedOriginalMode40ZoulangPack} from "./original-mode40-zoulang-resources.mjs";
 import {isVerifiedOriginalMode40JianchangPack} from "./original-mode40-jianchang-resources.mjs";
 import {isVerifiedOriginalMode40LiuhunjiePack} from "./original-mode40-liuhunjie-resources.mjs";
 import {isVerifiedOriginalMode40MuyecunPack} from "./original-mode40-muyecun-resources.mjs";
@@ -98,12 +107,15 @@ const didalaCapabilities=freeze({...candidateCapabilities,p2:freeze([...candidat
 const groundUCapabilities=freeze({...capabilities,p1:freeze([...capabilities.p1,"ichigo-ground-u"])});
 const groundUHooks=freeze({...hooks,stepActor:makeLocalStockStep({narutoJ,capabilities:groundUCapabilities}),
   stepGroundProjectiles:(...args)=>stepIchigoGroundProjectiles(...args,{mainFloor:true})});
-export const hasTrainingIchigoGroundU=resources=>isVerifiedStockBattleResources(resources)&&resources.mode===40&&
-  (resources.map.stage===XIANSHI_STAGE||isVerifiedOriginalMode40SenlinPack(resources.map)||isVerifiedOriginalMode40MuyecunPack(resources.map)||isVerifiedOriginalMode40LiuhunjiePack(resources.map)||isVerifiedOriginalMode40JianchangPack(resources.map))&&!resources.sai&&!resources.tenten&&!resources.shikamaru&&!resources.suigetsu&&!resources.itachi&&!resources.tsunate&&!resources.obito&&!resources.orihime&&!resources.uryuu&&!resources.yachiru&&!resources.kenpachi&&!resources.byakuya&&!resources.white2&&!resources.minato&&!resources.shishio&&!resources.madara&&!resources.nemu&&!resources.tsuchikage&&!resources.kimimaro&&!resources.jiraiya&&!resources.soifon&&!resources.rangiku&&!resources.yamamoto&&!resources.padipata&&!resources.temari&&!resources.yoruichi&&!resources.halibel&&!resources.hinata&&!resources.ino&&!resources.stake&&!resources.yin&&!resources.grimmjow&&!trainingCandidate(resources)&&isVerifiedOriginalMode22IchigoGroundU(resources.p1.ichigoGroundU)&&
+const groundUMap=r=>r.map.stage===XIANSHI_STAGE||isVerifiedOriginalMode40SenlinPack(r.map)||isVerifiedOriginalMode40MuyecunPack(r.map)||isVerifiedOriginalMode40LiuhunjiePack(r.map)||isVerifiedOriginalMode40JianchangPack(r.map);
+const extraAirMap=r=>isVerifiedOriginalMode40ZoulangPack(r.map)||isVerifiedOriginalMode40ShihunjietongdaoPack(r.map)||isVerifiedOriginalMode40JingyantinPack(r.map)||isVerifiedOriginalMode40WenquanPack(r.map)||isVerifiedOriginalMode40YuzhibocunPack(r.map)||isVerifiedOriginalMode40WuyingcunPack(r.map)||isVerifiedOriginalMode40ShuangjiPack(r.map)||isVerifiedOriginalMode40PubuPack(r.map)||isVerifiedOriginalMode40LoudingPack(r.map);
+const hasTrainingIchigoGroundUMedia=resources=>isVerifiedStockBattleResources(resources)&&resources.mode===40&&!resources.sai&&!resources.tenten&&!resources.shikamaru&&!resources.suigetsu&&!resources.itachi&&!resources.tsunate&&!resources.obito&&!resources.orihime&&!resources.uryuu&&!resources.yachiru&&!resources.kenpachi&&!resources.byakuya&&!resources.white2&&!resources.minato&&!resources.shishio&&!resources.madara&&!resources.nemu&&!resources.tsuchikage&&!resources.kimimaro&&!resources.jiraiya&&!resources.soifon&&!resources.rangiku&&!resources.yamamoto&&!resources.padipata&&!resources.temari&&!resources.yoruichi&&!resources.halibel&&!resources.hinata&&!resources.ino&&!resources.stake&&!resources.yin&&!resources.grimmjow&&!trainingCandidate(resources)&&isVerifiedOriginalMode22IchigoGroundU(resources.p1.ichigoGroundU)&&
   isVerifiedOriginalIchigoGroundUFloorMedia(resources.p1.ichigoGroundU.floor);
+export const hasTrainingIchigoGroundU=r=>hasTrainingIchigoGroundUMedia(r)&&groundUMap(r);
 export const hasTrainingIchigoThirdJ=r=>isVerifiedStockBattleResources(r)&&r.mode===40&&r.map.stage===XIANSHI_STAGE&&!trainingCandidate(r)&&
   isVerifiedOriginalSecondJPack(r.p1?.chain)&&!r.sai&&!r.tenten&&!r.shikamaru&&!r.suigetsu&&!r.itachi&&!r.tsunate&&!r.obito&&!r.orihime&&!r.uryuu&&!r.yachiru&&!r.kenpachi&&!r.byakuya&&!r.white2&&!r.minato&&!r.shishio&&!r.madara&&!r.nemu&&!r.tsuchikage&&!r.kimimaro&&!r.jiraiya&&!r.soifon&&!r.rangiku&&!r.yamamoto&&!r.padipata&&!r.temari&&!r.yoruichi&&!r.halibel&&!r.hinata&&!r.ino&&!r.stake&&!r.yin&&!r.grimmjow;
-export const hasTrainingIchigoAirActions=r=>hasTrainingIchigoThirdJ(r)||hasTrainingIchigoGroundU(r)&&(isVerifiedOriginalMode40SenlinPack(r.map)||isVerifiedOriginalMode40MuyecunPack(r.map)||isVerifiedOriginalMode40LiuhunjiePack(r.map)||isVerifiedOriginalMode40JianchangPack(r.map))&&isVerifiedOriginalSecondJPack(r.p1?.chain);
+export const hasTrainingIchigoAirActions=r=>hasTrainingIchigoThirdJ(r)||hasTrainingIchigoGroundUMedia(r)&&(groundUMap(r)||extraAirMap(r))&&isVerifiedOriginalSecondJPack(r.p1?.chain);
+export const hasTrainingIchigoAirU=r=>hasTrainingIchigoAirActions(r)&&hasTrainingIchigoGroundUMedia(r);
 export const hasTrainingIchigoThrow=r=>isVerifiedStockBattleResources(r)&&r.mode===40&&r.map.stage===XIANSHI_STAGE&&!r.sai&&!r.tenten&&!r.shikamaru&&!r.suigetsu&&!r.itachi&&!r.tsunate&&!r.obito&&!r.orihime&&!r.uryuu&&!r.yachiru&&!r.kenpachi&&!r.byakuya&&!r.white2&&!r.minato&&!r.shishio&&!r.madara&&!r.nemu&&!r.tsuchikage&&!r.kimimaro&&!r.jiraiya&&!r.soifon&&!r.rangiku&&!r.yamamoto&&!r.padipata&&!r.temari&&!r.yoruichi&&!r.halibel&&!r.hinata&&!r.ino&&!r.stake&&!r.yin&&!r.grimmjow&&!trainingCandidate(r)&&isOriginalStockIchigoThrow(r.p1.ichigoThrow);
 export const hasTrainingIchigoThrow2=r=>hasTrainingIchigoThrow(r)&&hasTrainingIchigoGroundU(r)&&isOriginalStockIchigoThrow2(r.p1.ichigoThrow2);
 const dashCapabilities=freeze({
@@ -255,7 +267,7 @@ export function createStockTrainingWorld({resources,loadingReceipts,allowKon=fal
   if(ichigoAirJ&&!isOriginalIchigoAirJ(ichigoAirJ))return null;
   const admittedAirJ=ichigoAirJ&&hasTrainingIchigoAirActions(resources)&&narutoJumpPack?ichigoAirJ:null;
   if(ichigoAirU&&!isOriginalIchigoAirUCombat(ichigoAirU))return null;
-  const admittedAirU=ichigoAirU&&hasTrainingIchigoAirActions(resources)&&hasTrainingIchigoGroundU(resources)&&narutoJumpPack?ichigoAirU:null;
+  const admittedAirU=ichigoAirU&&hasTrainingIchigoAirU(resources)&&narutoJumpPack?ichigoAirU:null;
   const opened=start(resources,{allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,groundDashSeat,allowGroundDashCross,airDashOnly,allowIchigoAirDash,dashPack,dashFxPack,narutoJumpPack,ichigoJ3:admittedThirdJ,ichigoDownJ:admittedDownJ,ichigoUpJ:admittedUpJ,ichigoDownU:admittedDownU,ichigoUpU:admittedUpU,ichigoAirJ:admittedAirJ,ichigoAirU:admittedAirU});
   usedBundles.add(resources);
   return opened;
