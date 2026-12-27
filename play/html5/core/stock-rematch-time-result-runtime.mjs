@@ -153,7 +153,7 @@ export function createStockRematchTimeResult({mode=21,mission=null,resources=nul
         battle=restartLocalDuelRound(battle,{createActor:mode===20?arcadeActors:createLocalStockActor,candidateEntry,
           verifiedDraw:previous.result?.outcome?.draw===true,verifiedWinnerTransfer:transfer.direction==="out"});
         // The original resetFight retains existing fighter resources and gauges.
-        const keep=(fresh,old)=>{const values={qi:old.qi??0,energy:old.energy,energyCooldown:old.energyCooldown??0,energyOverLoad:old.energyOverLoad===true};return arcadeActorRetain?arcadeActorRetain(fresh,values):{...fresh,...values};};
+        const keep=(fresh,old)=>{const values={qi:old.qi??0,energy:old.energy,energyCooldown:old.energyCooldown??0,energyOverLoad:old.energyOverLoad===true};return arcadeActorRetain?arcadeActorRetain(fresh,values,old):{...fresh,...values};};
         battle={...battle,...(mode===20?{arcadeMission:mission}:{}),p1:keep(battle.p1,previous.p1),p2:keep(battle.p2,previous.p2),camera:camera?.camera??previous.camera};
         round=createStockRoundFlow({round:e.round});winner=null;camera=null;activeCandidateKo=null;ko?.reset();
       }

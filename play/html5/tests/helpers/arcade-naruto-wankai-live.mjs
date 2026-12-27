@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-export async function trialNarutoWankai(p,jProof=false){
+export async function trialNarutoWankai(p,jProof=false,hurtRival=null,jumpProof=false,roundProof=false){
  const read=()=>p.evaluate(()=>{const g=window.bvnStockBleachFirstIntro.ground,a=g.p1,v=g.p2;
-  return {reason:g.reason,tick:g.tick,id:a.id,frame:a.frame,phase:a.active,sym:a.actorSymbol,pose:a.pose,cue:a.bishaState?.cue,cut:a.bishaState?.casterOnly,shake:a.bishaState?.shake,
-   hp:a.hp,hpMax:a.hpMax,qi:a.qi,y:a.y,x:a.x,vx:v.x,vframe:v.frame,vhp:v.hp,vpose:v.pose,shots:g.shots.length,face:g.bisha.face,shine:g.bisha.shine?.color,vec:a.vecX,heavy:a.heavy,contacts:g.contacts.slice(-3)};});
+  return {vchild:v.child,battlePhase:g.phase,round:g.round,settle:g.settle?{phase:g.settle.phase,pose:g.settle.pose,wins:g.settle.p1Wins,next:g.settle.nextRound?.actionEnabled}:null,reason:g.reason,tick:g.tick,id:a.id,frame:a.frame,phase:a.active,sym:a.actorSymbol,pose:a.pose,cue:a.bishaState?.cue,cut:a.bishaState?.casterOnly,shake:a.bishaState?.shake,
+   hp:a.hp,hpMax:a.hpMax,qi:a.qi,y:a.y,x:a.x,vx:v.x,vframe:v.frame,vhp:v.hp,vpose:v.pose,shots:g.shots.length,face:g.bisha.face,shine:g.bisha.shine?.color,vec:a.vecX,heavy:a.heavy,air:a.inAir,vy:a.vecY,je:a.move?.evidence?.event,jumpTimes:a.move?.evidence?.jumpTimes,child:a.formChild,vqi:v.qi,hurtAge:a.formHurtAge,gap:a.hitGap,allow:a.isAllowBeHit,contacts:g.contacts.slice(-3)};});
  const run=async ms=>{await p.clock.runFor(ms);const r=await read();assert(!r.reason,JSON.stringify(r));return r;};
  let r=await read();await p.keyboard.down("s");await p.keyboard.down("u");
  for(let i=0;i<450&&r.qi<300;i++)r=await run(180);assert.equal(r.qi,300);await p.keyboard.up("s");await p.keyboard.up("u");
@@ -23,6 +23,68 @@ export async function trialNarutoWankai(p,jProof=false){
  const evidence=await p.evaluate(n=>({samples:window.bleachSound.slice(n).map(v=>v[0]),art:window.wankaiDraw}),startAudio);
  assert([29952,85114,185321].every(v=>evidence.samples.includes(v)));assert(evidence.art.cast>240&&evidence.art.form>1);
  console.log(JSON.stringify({symbols:[...symbols],freeze:[...frozen],hp:r.hp,id:r.id,walk:walking.vec,steps,face,shone,...evidence}));
+ if(roundProof){
+  // Let the native fight clock expire with the trained-up P1 ahead and both
+  // neutral. There is no forced counter, timer write, or fabricated KO.
+  await p.keyboard.down("d");for(let i=0;i<245;i++){r=await run(17);if(r.vx-r.x<=32)break;}await p.keyboard.up("d");r=await run(72);
+  const before=await p.evaluate(()=>window.bleachSound.length);const frames=new Set(),children=new Set(),rivalChildren=new Set();let second=false,won=false;
+  for(let i=0;i<1700;i++){
+   r=await run(r.battlePhase==="battle"&&r.round===1?160:17);
+   const pose=r.settle?.pose;if(pose){rivalChildren.add(r.vchild);assert.equal(pose.actorSymbol,1302);assert.equal(pose.seat,1);assert.equal(pose.actionState,61);frames.add(pose.frame);if(pose.frame===1058)children.add(pose.child);won=true;}
+   if(r.round===2&&r.settle?.next===true){second=true;break;}
+  }
+  const pcm=await p.evaluate(i=>window.bleachSound.slice(i).map(v=>v[0]),before);
+  assert(won&&second&&r.id==="naruto"&&r.sym===1302&&r.frame===1&&r.hp===r.hpMax&&r.vhp===r.hpMax&&r.settle.wins===1&&r.phase==="naruto-yw-move",JSON.stringify({r,frames:[...frames],children:[...children],pcm}));
+  assert(frames.has(1037)&&frames.has(1058)&&children.size===22&&rivalChildren.size>2&&pcm.filter(n=>n===41904).length===1,JSON.stringify({frames:[...frames],children:[...children],pcm}));
+  await p.keyboard.down("j");let fired=false;for(let i=0;i<25;i++){r=await run(17);if(r.phase==="naruto-yw-j"&&r.frame===135){fired=true;break;}}await p.keyboard.up("j");assert(fired&&r.sym===1302&&r.id==="naruto");
+  console.log(JSON.stringify({nextRound:r.round,id:r.id,actor:r.sym,hp:r.hp,vhp:r.vhp,frame:r.frame,winFrames:[...frames],children:children.size,rivalChildren:rivalChildren.size,voice:41904}));return;
+ }
+ if(jumpProof){
+  const y=r.y;await p.keyboard.down("k");const events=new Set(),frames=new Set(),vel=new Set();let released=false,reJumped=false,leftFloor=false,land=false,min=y;
+  const before=await p.evaluate(()=>window.bleachSound.length);
+  for(let i=0;i<600;i++){r=await run(8);if(r.je)events.add(r.je);if(r.phase==="naruto-yw-jump"){frames.add(r.frame);vel.add(r.vy);min=Math.min(min,r.y);leftFloor||=r.air;
+   if(!released&&r.frame===60){released=true;await p.keyboard.up("k");}
+   if(released&&!reJumped&&r.air&&r.y<y-40){reJumped=true;await p.keyboard.down("k");}
+   if(reJumped&&r.je==="air-launch")await p.keyboard.up("k");
+  }else if(leftFloor&&r.phase==="naruto-yw-move"&&r.frame===1){land=true;break;}}
+  await p.keyboard.up("k");assert(reJumped&&land&&events.has("launch")&&events.has("air-launch")&&events.has("land")&&min<y-75&&r.y===y&&r.id==="naruto"&&r.sym===1302,JSON.stringify({r,events:[...events],frames:[...frames],min}));
+  console.log(JSON.stringify({jumpFrames:[...frames],velocities:[...vel],events:[...events],floor:y,min,end:r.y}));
+  // land polls F76 before FighterMC renders that same animation tick, returning F77.
+  assert(vel.has(-15)&&[55,60,65,77,78,79,80].every(f=>frames.has(f)));
+  const pcm=await p.evaluate(n=>window.bleachSound.slice(n).map(v=>v[0]),before);assert(pcm.filter(n=>n===8064).length===2&&pcm.filter(n=>n===3990).length===1,JSON.stringify(pcm));
+  console.log(JSON.stringify({form:r.sym,hp:r.hp,events:[...events],frames:[...frames],height:y-min,pcm}));return;
+ }
+ if(hurtRival){
+  const health=r.hp,otherHp=r.vhp,otherQi=r.vqi,ownQi=r.qi;
+  await p.keyboard.down("d");for(let i=0;i<270;i++){r=await run(17);if(r.vx-r.x<(hurtRival==="uryuu"?106:33))break;}await p.keyboard.up("d");await run(34);
+  await p.evaluate(()=>{window.wankaiCpu=true;});const frames=new Set(),gaps=new Set();let receipt=null,resumed=false;
+  for(let i=0;i<250;i++){r=await run(17);receipt??=r.contacts.find(h=>h.sourceAction==="naruto-wankai-hurt");
+   if(r.phase==="naruto-yw-hurt"){frames.add(r.frame);gaps.add(r.gap);assert(!r.gap||!r.allow);}
+   else if(receipt&&r.pose==="idle"&&r.allow){resumed=true;break;}
+  }
+  if(hurtRival==="uryuu"){
+   // The detached horizontal #72 flies above F3 idle on the same ground.
+   // Measure a real source launch from F149; never enlarge the target to force a hit.
+   const flights=await p.evaluate(async({x,y})=>{
+    const {loadOriginalUryuuFirstJ,loadOriginalUryuuArrow}=await import("./core/original-stock-uryuu.mjs"),{loadOriginalNarutoYwMotion}=await import("./core/original-stock-naruto-yw.mjs");
+    const {enterUryuuFirstJ,stepUryuuFirstJ,spawnUryuuFirstArrow,stepUryuuFirstArrow,sampleUryuuFirstArrow}=await import("./core/stock-uryuu-first-j.mjs");
+    const [j,arrow,body]=await Promise.all([loadOriginalUryuuFirstJ(),loadOriginalUryuuArrow(),loadOriginalNarutoYwMotion()]);
+    try{return [-1,1].map(d=>{
+     let a=enterUryuuFirstJ({id:"uryuu",actorSymbol:387,pose:"idle",frame:1,vecX:0,vecY:0,x:x-d*80,y,facing:d},{attack:true},{alive:true,grounded:true});
+     while(a.frame<149)a=stepUryuuFirstJ(a,{animation:true});let shot=spawnUryuuFirstArrow(j,arrow,a),cross=0,hits=0,clear=null;
+     const b=body.bodyArea(1,x,y,-d);while(shot){const z=arrow.bulletArea(shot.x,shot.y,d);if(z.x<b.x+b.width&&z.x+z.width>b.x){cross++;clear=b.y-z.y-z.height;}
+      if(sampleUryuuFirstArrow(arrow,shot,b,{animationTick:true,opposingPair:true}))hits++;shot=stepUryuuFirstArrow(arrow,shot,{animation:true});}
+     return {d,cross,hits,clear};});}finally{j.dispose();arrow.dispose();body.dispose();}
+   },{x:r.x,y:r.y});
+   assert(!receipt&&frames.size===0&&r.hp===health&&r.qi===ownQi&&r.vhp===otherHp&&r.id==="naruto"&&r.sym===1302);
+   for(const f of flights)assert(f.cross>2&&f.hits===0&&f.clear>3&&f.clear<4,JSON.stringify(f));
+   console.log(JSON.stringify({hurtRival,hp:r.hp,id:r.id,sym:r.sym,flights}));return;
+  }
+  const power=hurtRival==="ichigo_zero"?40:20,kind={chad:2,ichigo_zero:1}[hurtRival];
+  assert(receipt&&resumed&&frames.has(801)&&frames.has(808)&&gaps.has(4)&&gaps.has(0)&&r.pose==="idle"&&r.frame===1,JSON.stringify({r,receipt,frames:[...frames],gaps:[...gaps]}));
+  assert.equal(r.hp,health-power);assert.equal(r.vhp,otherHp);assert(Math.abs(r.qi-ownQi-power*.08)<1e-7);assert(Math.abs(r.vqi-Math.min(300,otherQi+power*.17))<1e-7);assert.equal(receipt.hitType,kind);
+  console.log(JSON.stringify({form:r.sym,id:r.id,hurtRival,hp:[health,r.hp],kind,frames:[...frames],gaps:[...gaps],ownQi:r.qi,otherQi:r.vqi}));return;
+ }
  if(!jProof)return;
  const controls=async key=>{await p.keyboard.down(key);const out=await run(17);await p.keyboard.up(key);return out;};
  const punch=async()=>{let row=await controls("j"),frames=new Set();for(let i=0;i<62;i++){if(row.phase==="naruto-yw-j")frames.add(row.frame);if(row.phase==="naruto-yw-move"&&frames.size)break;row=await run(17);}
