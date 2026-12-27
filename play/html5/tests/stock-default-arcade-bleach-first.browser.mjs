@@ -27,7 +27,7 @@ try{
  await tap(741,28);await p.clock.runFor(1020);await tap(741,28);await wait(r=>r.s?.mode===20&&r.s.stage==="fighter"&&r.s.inputReady,"original fighter selection");
  await tap(750,125);await tap(750,125);w=await wait(r=>r.s?.stage==="assist"&&r.s.inputReady,"Naruto selection");assert.deepEqual(w.s.fighterChoices,["naruto"]);
  if(trial==="break"){await p.waitForLoadState("networkidle");await sleep(400);}
- await p.evaluate(t=>{localStorage.setItem("bvn33-native-fighter-life",["ground-bisha-early-series","ground-bisha-upper-early"].includes(t)?"0.5":["ground-bisha-final-series","ground-bisha-upper-final"].includes(t)?"1":t.startsWith("ground-bisha")?"3":"0.5");localStorage.setItem("bvn33-native-fight-time","60");},trial);await tap(40,125);
+ await p.evaluate(t=>{localStorage.setItem("bvn33-native-fighter-life",t==="ground-bisha-down-final"?"1":t==="ground-bisha-down-early"?"1":["ground-bisha-early-series","ground-bisha-upper-early"].includes(t)?"0.5":["ground-bisha-final-series","ground-bisha-upper-final","ground-bisha-down-final"].includes(t)?"1":t.startsWith("ground-bisha")?"3":"0.5");localStorage.setItem("bvn33-native-fight-time",t.includes("ground-bisha-down-")?"90":"60");},trial);await tap(40,125);
  w=await wait(r=>r.a?.mission,"true opposite faction");assert.deepEqual([w.a.mission.p1.fighter,w.a.mission.p2.fighter,w.a.mission.p1.assister,w.a.mission.p2.assister,w.a.mission.map],["naruto",rival,"kon","orihime","jianchang"]);
  w=await wait(r=>["bleach-first-active","bleach-first-round-boundary","bleach-first-combat-boundary","bleach-first-loaded","loading-failed"].includes(r.a.phase),"actual source intro+round");
  assert.equal(w.a.phase,"bleach-first-active",JSON.stringify(w));assert.equal(w.a.loaded.jobs,6);assert.equal(w.a.loaded.floorCount,0);assert(w.g.hud&&w.g.opening&&w.g.finished&&w.g.playable);
@@ -36,7 +36,7 @@ try{
  const losing=trial==="cpu-series",series=trial==="series"||uSeries||j4Series||losing,seen=new Set(),rivalFrames=new Set(),winFrames=new Set(),magicFrames=new Set(),breakFrames=new Set(),rounds=new Set(),movingToTarget=isU?82:["block","break"].includes(trial)?(rival==="uryuu"?117:rival==="ichigo_zero"?34:25):(trial==="cpu"||losing)&&rival==="uryuu"?117:36;let blocking=false,moving=null,attack=false,photoRound=0,lastAssist=null,lossProof=null,maxFreeze=0;
  if(trial==="ground-bisha-down"){await trialNarutoDownBisha(p);}
  else if(trial==="ground-bisha-upper"){await trialNarutoUpperBisha(p);}
- else if(["ground-bisha-final-series","ground-bisha-early-series","ground-bisha-upper-final","ground-bisha-upper-early"].includes(trial)){await trialNarutoGroundBishaFinal(p,read,rival,trial.endsWith("early-series")||trial.endsWith("upper-early"),trial.includes("upper"));}
+ else if(["ground-bisha-final-series","ground-bisha-early-series","ground-bisha-upper-final","ground-bisha-upper-early","ground-bisha-down-final","ground-bisha-down-early"].includes(trial)){await trialNarutoGroundBishaFinal(p,read,rival,trial.endsWith("early-series")||trial.endsWith("upper-early")||trial.endsWith("down-early"),trial.includes("upper"),trial.includes("down-"));}
  else if(trial==="ground-bisha"||trial==="ground-bisha-whiff"){await trialNarutoGroundBisha(p,trial==="ground-bisha-whiff");}
  else if(trial==="throw2"){
   const targetGap=Number(process.env.BVN_THROW2_GAP??(rival==="chad"?30:26));let started=false,held=true,freeze=0;const frames=new Set(),heldFrames=new Set(),magic=new Set(),catchCues=new Set(),phases=new Set(),floor=new Set();
