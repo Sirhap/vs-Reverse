@@ -1,3 +1,4 @@
+import {verifyNarutoDownBishaClock} from "./helpers/naruto-down-bisha-clock.mjs";
 import {verifyNarutoUpperBisha} from "./helpers/naruto-upper-bisha-control.mjs";
 import {verifyNarutoGroundBishaControl} from "./helpers/naruto-ground-bisha-control.mjs";
 // Actual original Mode20 opposite-faction six-job receipt chain, without
@@ -10,6 +11,7 @@ try{
  const p=await b.newPage({serviceWorkers:"block"}),rival=process.env.BVN_BLEACH_RIVAL??"uryuu",bad=process.env.BVN_BLEACH_BAD??"";
  if(bad)await p.route("**/assets/"+({upper:"naruto-up-bisha/move.png",upperFace:"naruto-up-bisha/bsface1.png",upperAudio:"naruto-up-bisha/sound-493.wav",bisha:"naruto-ground-bisha/move.png",bishaface:"naruto-ground-bisha/bsface2.png",bishacutin:"stock-bisha-cut-in/strip.png",bishaaudio:"naruto-ground-bisha/sound-152.wav",throw2:"naruto-throw2/move.png",throw2audio:"naruto-throw2/sound-387.wav",throw2magic:"stock-light-magic-hit-effects/light-magic-hit.png",throw1:"naruto-throw1/move.png",catch1:"stock-catch-hit/catch-hit.png",catch1audio:"stock-catch-hit/catch-hit.wav",airufloor:"rukia-air-u-floor-effects/heavy-floor.png",airuflooraudio:"stock-rukia-air-u-floor-audio/heavy-floor.wav",airu:"naruto-air-u/move.png",airj:"naruto-air-j/move.png",upumedia:"naruto-zhao3/naruto.png",downu:"naruto-down-u/move.png",downumanifest:"naruto-down-u/manifest.json",steel:"zhao3-contact-fx/sound-31.wav",up:"naruto-up-j/move.png",upmanifest:"naruto-up-j/manifest.json",down:"naruto-down-j/move.png",downimpact:"garra-hit-audio/garra-type5-hit.wav",floor:"stock-normal-floor-audio/normal-floor.wav",j4:"naruto-j4/move.png",heavy:"stock-heavy-hit-effects/heavy-hit.png",chain:"naruto-j-chain/move.png",u:"naruto-ground-u/move.png",player:"walk/naruto.png",magic:"stock-light-magic-guard/magic.png",break:"garra-hit-audio/garra-type5-hit.wav",jumpfx:"stock-jump-ground-effects/jump.png",rival:"stock-"+rival.replace("_","-")+"-motion/manifest.json",assist:"stock-orihime-assist/manifest.json",map:"jianchang/stage.json",bgm:"fight-bgm/bleach.mp3"}[bad]),r=>r.abort());
  await p.goto(new URL("core/stock-loading-fighter-executor.mjs",url).href);
+ await p.evaluate("globalThis.verifyNarutoDownBishaClock="+verifyNarutoDownBishaClock.toString());
  await p.evaluate("globalThis.verifyNarutoUpperBisha="+verifyNarutoUpperBisha.toString());
  await p.evaluate("globalThis.verifyNarutoGroundBishaControl="+verifyNarutoGroundBishaControl.toString());
  await p.evaluate("globalThis.trialArcadeBleachOrihimeHeal="+trialArcadeBleachOrihimeHeal.toString());await p.exposeFunction("tapOrihimeOriginal",()=>p.locator("#orihime-proof").click({position:{x:5,y:5}}));
@@ -38,6 +40,7 @@ try{
    grant=runtime.takeReady(state);ok(grant&&grant.mission===mission&&grant.map.scene==="jianchang"&&grant.enemyOrihime&&enemy.isOriginalArcadeOrihime(grant.enemyOrihime)&&!grant.enemySai,"exact original six ready");
    ok(ex.ownsStockBattleLoadingReceipts(grant,state.completedReceipts)&&!ex.ownsStockBattleLoadingReceipts({...grant},state.completedReceipts)&&!runtime.takeReady(state),"one ready owner");
    const report={selected:mission.p2.fighter,receipts:state.completedReceipts.map(x=>[x.id,x.scope]),tracks:grant.bgm.map(x=>[x.id,x.url,x.rate,x.frames]),map:[grant.map.stage.p1pos,grant.map.stage.p2pos,grant.map.stage.floors.length],rate:[mission.attackRate,mission.hpRate]};
+   if(groundTrial==="down-bisha-clock")report.downCast=await globalThis.verifyNarutoDownBishaClock({load,grant,mission,state,ok});
    if(["upper-bisha","upper-final","upper-early"].includes(groundTrial))report.upper=await globalThis.verifyNarutoUpperBisha({load,grant,mission,state,ok,fatal:groundTrial==="upper-final",early:groundTrial==="upper-early"});
    if(["bisha-control","bisha-fatal-control","bisha-early-control"].includes(groundTrial))report.bisha=await globalThis.verifyNarutoGroundBishaControl({load,grant,mission,state,ok,fatal:groundTrial==="bisha-fatal-control",early:groundTrial==="bisha-early-control"});
    if(throw2Trial||throw2FatalTrial||throw2EarlyTrial){

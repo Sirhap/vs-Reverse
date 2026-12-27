@@ -213,11 +213,16 @@ function startOrdinaryFly(target,contact,stage=XIANSHI_STAGE){
   },[event("hurt-fly-voice",{soundId:1,voiceType:1,probability:1,frame:F.beaten})]);
 }
 
-export function stepStockNarutoGroundUFly(prior,{animation=false,worldRan=true,camera,speedPlus=.5}={}){
+export function stepStockNarutoGroundUFly(prior,options={}){
   if(!states.has(prior))throw new TypeError("Expected owned Naruto ordinary ground-U fly state");
+  return advanceNarutoLivingFly(prior,options,prior[flyStage],finish);
+}
+// Shared mechanics, not a source of signed combat states: the caller owns
+// validation and receipts. This avoids making ordinary reactions load arcade.
+export function advanceNarutoLivingFly(prior,{animation=false,worldRan=true,camera,speedPlus=.5},stage,finish){
   if(!worldRan)return Object.freeze({state:prior,receipt:null});
   const events=[];
-  let s={...stepStockJumpPhysics(prior,{camera,speedPlus,stage:prior[flyStage]}),tick:prior.tick+1};
+  let s={...stepStockJumpPhysics(prior,{camera,speedPlus,stage}),tick:prior.tick+1};
   s.grounded=!s.inAir;
   if(!animation)return finish(s,events);
   if(s.hitGap>0&&--s.hitGap===0)s.canBeHit=true;
