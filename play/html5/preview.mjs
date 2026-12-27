@@ -1896,29 +1896,29 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
               const admittedLayers=stageArt.layers.map(layer=>({...layer,image:stageArt.images[layer.assetId]}));
               if(initialCpu&&handoff.resources.p1.candidate){
                 const mod=mode22SasukeApi,lane=mod?.createStockMode22SasukePlayer(handoff);if(!lane||!battleCpuAudio)return false;
-                const source=lane.entry,p2=handoff.resources.p2,intro=mod.createStockMode22SasukeIntroActors(fightIntro,handoff.resources,handoff.loadingReceipts);
-                if(!intro)return false;
-                const voice=audioFactory.createLocalRoundAudio({50:source.firstJ.sound(50),53:source.firstJ.sound(53),1:source.actor.voice("hurt"),465:source.sound(972)},[50,53,1,465],{getSfxGain});
+                const source=lane.entry,p2=handoff.resources.p2,chainMedia=mod.createMode22SasukeChainMedia(source,{getSfxGain}),intro=mod.createStockMode22SasukeIntroActors(fightIntro,handoff.resources,handoff.loadingReceipts);
+                if(!intro||!chainMedia)return false;
+                const voice=audioFactory.createLocalRoundAudio({50:source.firstJ.sound(50),53:source.firstJ.sound(53),115:source.j3.sound(115),118:source.j3.sound(118),1:source.actor.voice("hurt"),465:source.sound(972)},[50,53,115,118,1,465],{getSfxGain});
                 // The real trusted roster/map choice unlocks this fresh bout
                 // as well, including passive P1 hurt before its first key.
-                if(navigator.userActivation?.hasBeenActive)voice.unlock();
-                const unlock=e=>{if(e.isTrusted)voice.unlock();};
+                if(navigator.userActivation?.hasBeenActive){voice.unlock();chainMedia.unlock();}
+                const unlock=e=>{if(e.isTrusted){voice.unlock();chainMedia.unlock();}};
                 window.addEventListener("keydown",unlock);controls.addEventListener("pointerdown",unlock);
                 const liveAction={drawActor(world,a){
                   if(a.id!=="sasuke")return false;
                   const {x,y}=a.anchor??a,facing=a.facing;
                   const frame=a.timeline==="stand"?1:a.visualFrame;
-                  const ok=a.timeline==="candidate-j"?source.firstJ.draw(world,frame,x,y,facing):
+                  const ok=a.timeline==="candidate-j"?(frame>=224?source.j3:frame>=187?source.j2:source.firstJ).draw(world,frame,x,y,facing):
                     ["stand","walk","jump"].includes(a.timeline)?source.movement.draw(world,frame,a.timeline==="stand"?a.visualFrame:a.childFrame??0,x,y,facing):a.timeline==="victory"?source.actor.draw(world,frame,x,y,facing,Math.max(0,(a.childFrame??0)-1)):source.draw(world,{frame,x,y,facing});
                   if(!ok)throw Error("Missing signed Mode22 Sasuke drawing "+frame);return true;
                 },find:(id,label,frame,child)=>label==="ko-actor"?fightKo?.cardArt.actor[id].find(r=>r.frame===frame):label==="victory"?winnerArt.find(winnerArt.pack,id,frame,child):reciprocalRole(id,label)?reciprocalModule.findOriginalLocal2pCell(p2.reciprocal,id,label,frame):firstJModule.findOriginalFirstJCell(p2.basic,id,label,frame),
                   image:(id,label)=>label==="ko-actor"?fightKo?.cardArt.images[id]:label==="victory"?winnerArt.pack.images[id]:reciprocalRole(id,label)?p2.reciprocal.images[id]:p2.basic.images[id]};
                 const fx=()=>player.createFirstJFx({atlas:narutoEffect.atlas,frames:narutoEffect.frames,hitType:2,play:cue=>battleCpuAudio.play(cue==="swing"?58:cue==="hit"?3:-1)});
                 const freshHud=painter.createLocalDuelHud(hud,{playerId:"sasuke",playerCandidate:source,mode22Resources:handoff.resources,mode22Receipts:handoff.loadingReceipts});
-                const livePlay={controls,mode22Sasuke:lane,cpuController:lane.cpu,fx:fx(),narutoFx:fx(),
+                const livePlay={controls,mode22Sasuke:lane,mode22Chain:chainMedia,cpuController:lane.cpu,fx:fx(),narutoFx:fx(),
                   mode22Boundary(){showCpuNotice("本场普通佐助的终局尚未接入；可通过暂停菜单返回标题。");},
                   mode22Audio(b,prior){if(b.tick===prior.tick)return;if(b.p1.candidateJ?.soundId)voice.play(b.p1.candidateJ.soundId);if(b.contacts.some(h=>h.target==="p1"&&h.kind!=="ko"))voice.play(1);},
-                  disposeAudio(){window.removeEventListener("keydown",unlock);controls.removeEventListener("pointerdown",unlock);voice.destroy();battleCpuAudio.destroy();}};
+                  disposeAudio(){window.removeEventListener("keydown",unlock);controls.removeEventListener("pointerdown",unlock);voice.destroy();chainMedia.dispose();battleCpuAudio.destroy();}};
                 if(fightKo){const controller=fightKo.api.createLocalKoRuntime({...fightKo,mode22Resources:handoff.resources,playMode22SasukeBuffer:()=>voice.play(1),
                     advanceMode22Winner:(a,b,c)=>lane.stepActor(a,b,{}, {...c,mode:22,stage:handoff.resources.map.stage,speedPlus:.5})});
                   livePlay.ko={...controller,drawShine:()=>controller.drawShine(ctx),drawCard:()=>controller.drawCard(ctx)};
@@ -1929,7 +1929,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
                 }
                 if(ordinaryPause)livePlay.pause={assets:ordinaryPause,title:ordinaryTitleReturn,getMusicGain,getSfxGain,touch:true};
                 return runtime.startStockRematchIntroPreview({...handoff,canvas,initialCpu:true,allowCpuTimeResult:!!livePlay.result,allowCpuGroundJKo:!!livePlay.ko,cpuBout:cpuBout?.bout??1,fightTime:loadStockFightTime(homeStorage),introActors:intro,music:fightMusic,narutoJ,play:livePlay,
-                  onBuilt(){handoff.onBuilt();showCpuNotice("佐助对鸣人：移动、跳跃、普攻。高级招式和同时倒地分支尚未接入。");},
+                  onBuilt(){handoff.onBuilt();showCpuNotice("佐助对鸣人：移动、跳跃、普攻三段。高级招式和同时倒地分支尚未接入。");},
                   roundUi:{paint:opening.paint,play:fightRoundSound.play,destroy:fightRoundSound.destroy,retire:fightRoundSound.retire},drawTransition:transition.paint,
                   drawHud:s=>freshHud(ctx,s),draw:(camera,fighters,drawEffects,mapVisible,shiftY)=>drawScene(camera,fighters,{imagesByActor:{naruto:p2.walk.images.naruto}},
                     (_atlas,id,label,frame)=>walkModule.findOriginalWalkCell(p2.walk,id,label,frame),

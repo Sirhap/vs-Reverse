@@ -34,6 +34,20 @@ try{
     if(hits.some(x=>x.attacker==="p2")&&snap.includes(805)&&s.p1.active==="move")break;
    }
    if(!hits.some(x=>x.attacker==="p2"&&x.hitVO.power===20&&[132,133].includes(x.sourceFrame))||!snap.includes(805))throw Error("CPU contact/hurt "+JSON.stringify({p1:s.p1,p2:s.p2,hits,snap,cpu:h.cpu.read()}));
+   const chain= S.createStockMode22SasukePlayer({resources,loadingReceipts,rng:()=>.98});let cs=D.createLocalDuel({createActor:chain.resetActor,mode:22,mode22Life:1});
+   const chainHits=[],chainFrames=[],chainSounds=[];let engaged=false,third=false;
+   for(let i=0;i<500;i++){
+    const dx=cs.p2.x-cs.p1.x;if(dx<42)engaged=true;
+    const k=!engaged?{right:true}:!third?{attack:true}:{};
+    cs=D.stepLocalDuel(cs,[k,{}],{...chain,trackQi:true});
+    if(cs.p1.actionLabel==="砍3")third=true;
+    chainFrames.push([cs.p1.actionLabel,cs.p1.frame]);
+    if(cs.animation&&cs.p1.candidateJ?.soundId)chainSounds.push(cs.p1.candidateJ.soundId);
+    chainHits.push(...cs.contacts);
+    if(third&&cs.p1.frame===1&&cs.p1.active==="move")break;
+   }
+   if(chainHits.map(h=>h.hitVO.power).join()!=="20,30,30,80"||cs.p2.hp!==840||!third)throw Error("native chain "+JSON.stringify({hp:cs.p2.hp,hits:chainHits.map(h=>[h.id,h.sourceFrame,h.hpAfter]),actions:[...new Set(chainFrames.map(f=>f[0]))],pos:[cs.p1.x,cs.p2.x]}));
+   if(!chainSounds.includes(115)||!chainSounds.includes(118))throw Error("missing J3 source sound events");
    const canvas=document.createElement("canvas");canvas.width=800;canvas.height=600;const ctx=canvas.getContext("2d"),poses=[],voices=[];
    let winner=h.createWinner();for(let i=0;i<30;i++){
     if(!h.entry.actor.draw(ctx,winner.frame,400,570,1,Math.max(0,winner.child-1)))throw Error("missing original victory cel");
@@ -49,7 +63,7 @@ try{
     const H=S.createStockMode22SasukePlayer({resources,loadingReceipts,rng:()=>.98});let duel=D.createLocalDuel({createActor:H.resetActor,mode:22,mode22Life:.5});
     const hitRows=[];
     for(let i=0;i<8000&&duel.phase!=="ko-result";i++){
-     const prior=duel,d=duel.p2.x-duel.p1.x,keys=seat===1?[Math.abs(d)>54?d>0?{right:true}:{left:true}:{attack:true},{}]:[{},H.cpu.next({enabled:true})];
+     const prior=duel,d=duel.p2.x-duel.p1.x,keys=seat===1?[Math.abs(d)>54?d>0?{right:true}:{left:true}:duel.p1.active==="move"?{attack:true}:{},{}]:[{},H.cpu.next({enabled:true})];
      duel=D.stepLocalDuel(duel,keys,{...H,trackQi:true,allowOrdinaryGroundKo:true});
      if(seat===2)H.cpu.afterWorld(duel,prior,true);
      hitRows.push(...duel.contacts);
@@ -74,7 +88,7 @@ try{
     presentations.push({seat,ui:[145,190],actor:loser.frame,sounds,voice});r.reset();
    }
    cardArt.dispose?.();fx.dispose?.();
-   return {hits:hits.map(x=>[x.attacker,x.sourceFrame,x.hpBefore,x.hpAfter]),hurt:[...new Set(snap)],cpu:h.cpu.read(),victory:poses.filter(v=>v[0]===969||v[0]===991),voices,deaths,presentations};
+   return {hits:hits.map(x=>[x.attacker,x.sourceFrame,x.hpBefore,x.hpAfter]),hurt:[...new Set(snap)],cpu:h.cpu.read(),victory:poses.filter(v=>v[0]===969||v[0]===991),voices,deaths,presentations,chain:chainHits.map(h=>[h.id,h.sourceFrame,h.hpAfter]),chainSounds};
   }finally{resources?.dispose();}
  });
  assert(out.hits.some(x=>x[0]==="p1"));assert(out.hits.some(x=>x[0]==="p2"));assert.deepEqual(out.hurt.slice(0,8),[798,799,800,801,802,803,804,805]);assert.equal(out.cpu.sourceLevel,6);

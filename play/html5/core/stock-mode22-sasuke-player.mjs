@@ -60,7 +60,7 @@ export function createStockMode22SasukePlayer({resources,loadingReceipts,rng=Mat
   if(!j&&a.active==="move"&&!a.move.jumpState&&w.actionEnabled!==false)
    j=enterSasukeFirstJ(advanceStockWalkPosition(fixed),input,{alive:a.alive,grounded:a.grounded,fromWalk:a.pose==="walk"});
   if(j){
-   const s=stepSasukeFirstJ(j,{animation:w.animation,constrainedX:a.candidateJ?fixed.x:j.x});
+   const s=stepSasukeFirstJ(j,{animation:w.animation,constrainedX:a.candidateJ?fixed.x:j.x,input:w.actionEnabled!==false?input:{},chainPack:entry.j2,j3Pack:entry.j3});
    return s.pose==="idle"?{...neutralActor({...a,...s},w.animation),candidateJ:null}:
      {...a,...s,candidateJ:s,active:"candidate-j",cachedBodyFrame:w.animation?s.frame:a.cachedBodyFrame};
   }
@@ -76,7 +76,7 @@ export function createStockMode22SasukePlayer({resources,loadingReceipts,rng=Mat
  let contacts=0,boundary=null;
  function resolveContacts(a,b,w){
   if(w.mode!==22||!w.animation||!pair(a,b))return {p1:a,p2:b};
-  const eligible=(v,attack)=>neutral(v)||ready(v)&&v.actionLabel==="砍1"&&v.active===attack;
+  const eligible=(v,attack)=>neutral(v)||ready(v)&&(v.active===attack&&["砍1","砍2","砍3"].includes(v.actionLabel)||["hurt","candidate-hurt"].includes(v.active)&&v.actionState===21);
   const target=body(b),dx=a.x-a.candidateJ?.x;
   const fromPlayer=ready(a)&&a.active==="candidate-j"&&eligible(b,"attack")&&target&&Number.isFinite(dx)?readSasukeFirstJHit(a.candidateJ,{left:target.x-dx,top:target.y,right:target.x-dx+target.width,bottom:target.y+target.height}):null;
   const vo2=ready(b)&&b.active==="attack"&&[132,133].includes(b.frame)?readStockFirstJHitVO("naruto"):null;
@@ -88,6 +88,7 @@ export function createStockMode22SasukePlayer({resources,loadingReceipts,rng=Mat
   if(lethal1||lethal2){
    // The verified non-trade ground branch owns exactly one sampled contact.
    // Do not mint a result for simultaneous fatal or unrelated ordinary trades.
+   if(lethal1&&fromPlayer.hitVO.id!=="k1"){boundary="ordinary-chain-ko-unbound";return {p1:a,p2:b};}
    if(!w.allowOrdinaryGroundKo||fromPlayer&&fromCpu){boundary="ordinary-ground-ko-trade";return {p1:a,p2:b};}
    const attacker=lethal1?a:b,victim=lethal1?b:a,vo=lethal1?fromPlayer.hitVO:vo2,r=lethal1?{...fromPlayer.rect,x:fromPlayer.rect.x+dx}:fromCpu;
    const hit=makeHit(attacker,victim,vo,r,true);
@@ -109,7 +110,7 @@ export function createStockMode22SasukePlayer({resources,loadingReceipts,rng=Mat
   if(fromPlayer){const r=fromPlayer.rect;p2=receive(a,b,fromPlayer.hitVO,{x:r.x+dx,y:r.y,width:r.width,height:r.height});}
   if(fromCpu){p1=receive(b,a,vo2,fromCpu);p2={...p2,qi:Math.min(300,p2.qi+vo2.power*.17)};contacts++;}
   if(fromPlayer)p1={...p1,qi:Math.min(300,p1.qi+fromPlayer.hitVO.power*.17)};
-  return {p1,p2,contacts:F(hits),freeze:hits.length?3:0};
+  return {p1,p2,contacts:F(hits),freeze:hits.some(h=>h.hitType===6)?24:hits.length?3:0};
  }
  let commands=idle,commandsUsed=idle,moveFrame=0,lastDecision=null,phase="waiting";
  const cpu=F({next({enabled}){commandsUsed=enabled?commands:idle;return commandsUsed;},
@@ -163,3 +164,5 @@ export function createStockMode22SasukeIntroActors(base,resources,receipts){
   dispose(){if(disposed)return;disposed=true;live=null;base.dispose();}
  });
 }
+
+export {createMode22SasukeChainMedia} from "./stock-mode22-sasuke-chain-media.mjs";

@@ -8,7 +8,7 @@ await withDefaultCpuFight(async({p,errors,state,until})=>{
  let fatal=null,last;
  try{for(let i=0;i<1250&&!fatal;i++){
   last=await sample(70);
-  if(p1Win){const d=last.p2.x-last.p1.x;await set(Math.abs(d)>65?(d>0?"d":"a"):"j");}
+  if(p1Win){const d=last.p2.x-last.p1.x;await set(last.p1.pose==="attack"?null:Math.abs(d)>65?(d>0?"d":"a"):"j");}
   fatal=[...seen.values()].flatMap(r=>r.contacts??[]).find(h=>h.kind==="ko");
   if(last.gamePhase==="time-over"||last.cpu?.boundary)break;
  }}finally{await set(null);}
