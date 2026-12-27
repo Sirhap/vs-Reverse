@@ -1,3 +1,5 @@
+import {createStockTrainingGarraPainter} from "./stock-training-garra-paint.mjs";
+import {createStockTrainingGarraVoices} from "./stock-training-garra-voices.mjs";
 import {createStockActorSteelGlow} from "./stock-steel-glow.mjs";
 import {createRenjiBishaPlayback} from "./stock-renji-bisha-media.mjs";
 import {createRenjiAirDashMedia} from "./stock-renji-air-dash.mjs";
@@ -167,7 +169,9 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     if(resources.itachi&&(!itachi||!fzPainter||!paintHud))return false;
     if(resources.suigetsu&&(!suigetsu||!fzPainter||!paintHud))return false;
     const konPainter=!candidate&&!sai&&!tenten&&!shikamaru&&!suigetsu&&!itachi&&!tsunate&&!obito&&!orihime&&!uryuu&&!yachiru&&!kenpachi&&!byakuya&&!white2&&!minato&&!shishio&&!madara&&!nemu&&!tsuchikage&&!kimimaro&&!jiraiya&&!soifon&&!rangiku&&!yamamoto&&!padipata&&!temari&&!yoruichi&&!halibel&&!hinata&&!ino&&!stake&&!yin&&!grimmjow&&kon?kon.paint(resources.kon):null;
-    const garraPainter=candidate?null:garra?.paint(resources.garra)??null;
+    const garraRuntime=candidate?.energyBurst?{paint:createStockTrainingGarraPainter,voices:createStockTrainingGarraVoices}:candidate?null:garra;
+    const garraPainter=garraRuntime?.paint(resources.garra)??null;
+    if(candidate?.energyBurst&&!garraPainter)return false;
     if(!candidate&&((kon&&!konPainter&&!sai&&!tenten&&!shikamaru&&!suigetsu&&!itachi&&!tsunate&&!obito&&!orihime&&!uryuu&&!yachiru&&!kenpachi&&!byakuya&&!white2&&!minato&&!shishio&&!madara&&!nemu&&!tsuchikage&&!kimimaro&&!jiraiya&&!soifon&&!rangiku&&!yamamoto&&!padipata&&!temari&&!yoruichi&&!halibel&&!hinata&&!ino&&!stake&&!yin&&!grimmjow)||(garra&&!garraPainter)||sequentialAssists!==Boolean(konPainter&&garraPainter)))return false;
     const guardArt=useNarutoGuard?resources.p2.guard:null;
     if(useNarutoGuard&&!isVerifiedOriginalNarutoGuardPack(guardArt))return false;
@@ -229,7 +233,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       guardFrames:guardArt?.layout.contact,guardAtlas:guardArt?.images.contact,guardBreakFrame:breakFrame});
     const fx2=createFirstJFx({frames:(candidateSlash?ichigoFx:narutoFx).frames,atlas:(candidateSlash?ichigoFx:narutoFx).atlas,play:a2.play,hitType:candidateSlash?1:2});
     const konVoice=konPainter?kon.voices(resources,{getSfxGain,narutoJ1Fx:narutoFx}):null;
-    const garraVoice=garraPainter?garra.voices(resources,{getSfxGain}):null;
+    const garraVoice=garraPainter?garraRuntime.voices(resources,{getSfxGain}):null;
     const konHit=konPainter?createFirstJFx({frames:narutoFx.frames,atlas:narutoFx.atlas,play:()=>{},hitType:2}):null;
     const visible=()=>!disposed&&!document.hidden;
     const enabled=()=>visible()&&sceneTransfer.actionEnabled&&!menu?.state.visible;
@@ -556,7 +560,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     record(opening.receipt);draw();
     onBuilt();
     mapMusic=music.startMap(resources.bgm[2])?resources.bgm[2].url.split("/").at(-1).slice(0,-4):null;
-    controls.hidden=false;if(super2)super2.hidden=!renjiBisha;if(upControl){upControl.hidden=!(upJ||upU);if(upJ||upU)upControl.setAttribute("aria-label","一号向上，配合攻击或技能");}if(downControl){downControl.hidden=!(downJ||downU||candidate?.ichigoGuard);if(downJ||downU){downControl.textContent="↓";downControl.setAttribute("aria-label","一号向下，配合攻击或技能");}else if(candidate?.ichigoGuard){downControl.textContent="防";downControl.setAttribute("aria-label","一号防御（按住）");}}if(skill)skill.hidden=!groundUPaint;if(skill2)skill2.hidden=!(sasukeDownJ&&candidate.groundU||renjiDirection&&candidate.renjiU);if(up2)up2.hidden=!(renjiDirection||sasukeDownJ&&candidate.upJ);guard.hidden=!useNarutoGuard&&!sasukeDownJ&&!renjiDirection;if(sasukeDownJ||renjiDirection){guard.textContent="↓";guard.setAttribute("aria-label","二号向下，配合攻击或技能");}attack.hidden=false;if(assist)assist.hidden=!(konPainter||sai||tenten||shikamaru||suigetsu||itachi||tsunate||obito||orihime||uryuu||yachiru||grimmjow||yin||stake||ino||hinata||halibel||yoruichi||temari||padipata||yamamoto||rangiku||soifon||jiraiya||kimimaro||tsuchikage||nemu||madara||byakuya||white2||minato||shishio||kenpachi);if(assist2){assist2.hidden=!(garraPainter||burstAudio);if(burstAudio){assist2.textContent="爆";assist2.setAttribute("aria-label","二号受击爆气 O");}}
+    controls.hidden=false;if(super2)super2.hidden=!renjiBisha;if(upControl){upControl.hidden=!(upJ||upU);if(upJ||upU)upControl.setAttribute("aria-label","一号向上，配合攻击或技能");}if(downControl){downControl.hidden=!(downJ||downU||candidate?.ichigoGuard);if(downJ||downU){downControl.textContent="↓";downControl.setAttribute("aria-label","一号向下，配合攻击或技能");}else if(candidate?.ichigoGuard){downControl.textContent="防";downControl.setAttribute("aria-label","一号防御（按住）");}}if(skill)skill.hidden=!groundUPaint;if(skill2)skill2.hidden=!(sasukeDownJ&&candidate.groundU||renjiDirection&&candidate.renjiU);if(up2)up2.hidden=!(renjiDirection||sasukeDownJ&&candidate.upJ);guard.hidden=!useNarutoGuard&&!sasukeDownJ&&!renjiDirection;if(sasukeDownJ||renjiDirection){guard.textContent="↓";guard.setAttribute("aria-label","二号向下，配合攻击或技能");}attack.hidden=false;if(assist)assist.hidden=!(konPainter||sai||tenten||shikamaru||suigetsu||itachi||tsunate||obito||orihime||uryuu||yachiru||grimmjow||yin||stake||ino||hinata||halibel||yoruichi||temari||padipata||yamamoto||rangiku||soifon||jiraiya||kimimaro||tsuchikage||nemu||madara||byakuya||white2||minato||shishio||kenpachi);if(assist2){assist2.hidden=!(garraPainter||burstAudio);if(burstAudio){assist2.textContent="援";assist2.setAttribute("aria-label","二号召唤援助或受击爆气 O");}}
     if(pauseToggle){pauseToggle.hidden=false;canvas.dataset.practicePause="training";}
     canvas.setAttribute("aria-label","BVN 3.3 原版练习对战");
     const generation=publishStockEvidenceGeneration(window,"bvnStockTrainingFightEvidence",()=>freeze({

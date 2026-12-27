@@ -3,6 +3,7 @@
 import {createStockGarraAssist,advanceStockGarraAssist,
   createStockGarraDetached,advanceStockGarraDetached} from "./stock-garra-assist-state.mjs";
 import {resolveStockGarraStandingContact} from "./stock-garra-assist-contact.mjs";
+import {isRenjiGuardLive} from "./stock-renji-guard.mjs";
 import {applyLocalStockHurt} from "./local-duel-actors.mjs";
 
 const freeze=Object.freeze,empty=freeze([]);
@@ -11,12 +12,13 @@ export const createTrainingGarraLane=()=>freeze({actor:null,child:null,held:fals
   visualEffects:empty,shines:empty,shake:null,stageShiftY:0});
 const event=(type,details)=>freeze({type,...details});
 const award=(a,q)=>({...a,qi:Math.min(300,a.qi+q)});
-const ownerReady=(a,k)=>a.id==="naruto"&&a.active==="move"&&a.pose==="idle"&&a.frame===1&&
+const ownerReady=(a,k,renji)=>renji&&a.id==="renji"?a.alive===true&&a.grounded===true&&
+  (a.active==="move"&&a.actionState===0||isRenjiGuardLive(a)&&a.actionState===20&&!a.defenseHiting):a.id==="naruto"&&a.active==="move"&&a.pose==="idle"&&a.frame===1&&
   a.cachedBodyFrame===1&&a.actionState===0&&a.alive===true&&a.grounded===true&&a.y===570&&a.vecX===0&&
   !k.left&&!k.right&&!k.up&&!k.down&&!k.attack&&!k.jump;
 
 export function beginTrainingGarraWall(old,{
-  input={},paused=false,effectAnimation=false,effectRandom=Math.random,
+  input={},paused=false,effectAnimation=false,effectRandom=Math.random,renji=false,
 }={}){
   let {actor,child,shake,stageShiftY,contactEligible}=old;
   let visualEffects=[...old.visualEffects],shines=[...old.shines];
@@ -54,7 +56,7 @@ export function beginTrainingGarraWall(old,{
     get spawned(){return spawned;},
     beforeActor(owner,opponent,keys,{allowSummon=true}={}){
       if(!allowSummon||owner.slot!=="p2"||!held||old.held||actor?.active||child?.active||owner.fzqi<100||
-        !ownerReady(owner,keys)||opponent.id!=="ichigo")return owner;
+        !ownerReady(owner,keys,renji)||opponent.id!=="ichigo")return owner;
       spawned=true;
       contactEligible=true;
       events.push(event("garra-summon",{frame:2,owner:"p2",fzqiBefore:owner.fzqi,fzqiAfter:0}));

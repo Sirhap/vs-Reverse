@@ -237,7 +237,7 @@ export function createStockTrainingWorld({resources,loadingReceipts,allowKon=fal
   if(typeof allowIchigoAirDash!=="boolean"||typeof airDashOnly!=="boolean"||typeof allowGroundDashCross!=="boolean"||(allowGroundDashCross&&(groundDashSeat!==2||airDashOnly))||conflictingOptions(allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,groundDashSeat,airDashOnly)||!isVerifiedStockBattleResources(resources)||resources.mode!==40||usedBundles.has(resources)||
      !ownsStockBattleLoadingReceipts(resources,loadingReceipts)||
      ((resources.p2.candidate||resources.p2.stageTwo)&&!trainingCandidate(resources))||
-     (trainingCandidate(resources)&&(!createTrainingCandidateHooks(trainingCandidate(resources))||allowKon||allowGarra||allowSequentialAssists||allowNarutoGuard||groundDashSeat!==null||narutoJumpPack!==null&&!trainingCandidate(resources).renjiAir))||
+     (trainingCandidate(resources)&&(!createTrainingCandidateHooks(trainingCandidate(resources))||allowKon||allowGarra&&!trainingCandidate(resources).energyBurst||allowSequentialAssists||allowNarutoGuard||groundDashSeat!==null||narutoJumpPack!==null&&!trainingCandidate(resources).renjiAir))||
      (airDashOnly&&(resources.map.stage!==XIANSHI_STAGE||!isVerifiedStockGroundDashFx(dashFxPack)||!isVerifiedOriginalStockAirJumpFx(narutoJumpPack)))||
      (allowNarutoGuard===true&&![1015,1016,1017,1018,1021].every(frame=>findOriginalNarutoGuardCell(resources.p2.guard,frame)))||
      (groundDashSeat!==null&&!validDashPack(dashPack,groundDashSeat))||(narutoJumpPack!==null&&!isVerifiedOriginalStockAirJumpFx(narutoJumpPack)))return null;
@@ -376,7 +376,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   const tsunateLane=prior.tsunate?beginTrainingTsunateWall(prior.tsunate,{...effect,input:sampled[0],media:owner.resources.tsunate,stage:owner.resources.map.stage}):null;
   const itachiLane=prior.itachi?beginTrainingItachiAssistWall(prior.itachi,{...effect,input:sampled[0],media:owner.resources.itachi.actor,stage:owner.resources.map.stage,random:owner.effectRandom}):null;
   const suigetsuLane=prior.suigetsu?beginSuigetsuWall(prior.suigetsu,{...effect,input:sampled[0],media:owner.resources.suigetsu,stage:owner.resources.map.stage,clock:before.clock}):null;
-  const garraLane=prior.garra?beginTrainingGarraWall(prior.garra,{...effect,input:sampled[1],effectRandom:owner.effectRandom}):null;
+  const garraLane=prior.garra?beginTrainingGarraWall(prior.garra,{...effect,input:sampled[1],effectRandom:owner.effectRandom,renji:trainingCandidate(owner.resources)?.energyBurst!=null}):null;
 
   // The reservation is a bounded experiment, not original overlapping
   // bisha semantics. Reserve at wall entry even on the terminal drain wall.
@@ -503,7 +503,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
         suppressContacts:conflict||!!(kenpachi?.suppressContacts||byakuya?.suppressContacts||white2?.suppressContacts||minato?.suppressContacts||shishio?.suppressContacts||madara?.suppressContacts||nemu?.suppressContacts||tsuchikage?.suppressContacts||kimimaro?.suppressContacts||jiraiya?.suppressContacts||soifon?.suppressContacts||rangiku?.suppressContacts||yamamoto?.suppressContacts||padipata?.suppressContacts||temari?.suppressContacts||yoruichi?.suppressContacts||halibel?.suppressContacts||hinata?.suppressContacts||ino?.suppressContacts||stake?.suppressContacts||yin?.suppressContacts||grimmjow?.suppressContacts||yachiru?.suppressContacts||uryuu?.suppressContacts||orihime?.suppressContacts||obito?.suppressContacts||kon?.suppressContacts||garra?.suppressContacts||saiLane?.beforeContacts(pair,context)?.suppressContacts||tentenLane?.beforeContacts(pair,context)?.suppressContacts||shikamaruLane?.beforeContacts(pair,context)?.suppressContacts||suigetsuLane?.beforeContacts(pair,context)?.suppressContacts||itachiLane?.beforeContacts(pair,context)?.suppressContacts)};
     },
     resolveContacts(p1,p2,context){
-      const pair=resolveLocalStockContacts(orihimeLane?.applyOwnerHeal(p1)??tsunateLane?.applyOwnerHeal(p1)??p1,p2,context);
+      const pair=(garraLane&&candidateHooks?candidateHooks.resolveContacts:resolveLocalStockContacts)(orihimeLane?.applyOwnerHeal(p1)??tsunateLane?.applyOwnerHeal(p1)??p1,p2,context);
       if(conflict)return pair;
       const lane=sequential?(reservationSeat===1?konLane:reservationSeat===2?garraLane:null):
         kenpachiLane??byakuyaLane??white2Lane??minatoLane??shishioLane??madaraLane??nemuLane??tsuchikageLane??kimimaroLane??jiraiyaLane??soifonLane??rangikuLane??yamamotoLane??padipataLane??temariLane??yoruichiLane??halibelLane??hinataLane??inoLane??stakeLane??yinLane??grimmjowLane??yachiruLane??uryuuLane??obitoLane??tsunateLane??itachiLane??suigetsuLane??shikamaruLane??konLane??garraLane??saiLane??tentenLane;
