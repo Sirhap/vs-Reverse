@@ -53,12 +53,13 @@ export function createStockLiveIntroActors(art,sounds,{getSfxGain}={}){
       const pair=ownsStockTeamReadyReceipt(teamResources,teamResources?.receipt)?teamResources.teams.map(t=>t[0].id):null;
       // A newly admitted native fighter occupies a seat already seen this match.
       // Its signed swap is one-use; a repeated seat or plain id is insufficient.
-      const relay=event?.seat===2&&event.id==="ichigo"&&teamSwap&&ownsStockTeamSwapReceipt(teamSwap,teamResources)&&
-        teamSwap.active.join(":")==="lee:ichigo"&&teamSwap.cause==="ko"&&teamSwap.actualSwap&&teamSwap.retainedIdentity&&teamSwap.swaps.length===1&&
-        teamSwap.swaps[0].seat===2&&teamSwap.swaps[0].removed==="naruto"&&teamSwap.swaps[0].added==="ichigo"&&
+      const relay=event?.seat===2&&teamSwap&&ownsStockTeamSwapReceipt(teamSwap,teamResources)&&
+        teamSwap.cause==="ko"&&teamSwap.actualSwap&&teamSwap.retainedIdentity&&teamSwap.swaps.length===1&&teamSwap.swaps[0].seat===2&&
+        (event.id==="ichigo"&&teamSwap.active.join(":")==="lee:ichigo"&&teamSwap.swaps[0].removed==="naruto"||
+         event.id==="naruto"&&teamSwap.active.join(":")==="naruto:naruto"&&teamSwap.swaps[0].removed==="ichigo")&&teamSwap.swaps[0].added===event.id&&
         teamSwap.swaps[0].addedCacheKey===teamSwap.activeKeys[1]&&teamSwap.winner===1;
       const once=relay?teamSwap:event?.seat;
-      const role=relay?1:pair&&(isStockTeamExtraBasePair(...pair)||pair[0]==="lee"&&pair[1]==="ichigo"&&event?.seat===2)&&pair[event?.seat-1]===event?.id?(event.id==="ichigo"?1:2):null;
+      const role=relay?(event.id==="ichigo"?1:2):pair&&(isStockTeamExtraBasePair(...pair)||pair[0]==="lee"&&pair[1]==="ichigo"&&event?.seat===2)&&pair[event?.seat-1]===event?.id?(event.id==="ichigo"?1:2):null;
       const authored=role?{...STOCK_FIRST_ROUND_INTRO.actors[role],seat:event.seat}:STOCK_FIRST_ROUND_INTRO.actors[event?.seat];
       if(disposed||live||!authored||used.has(once)||event.type!=="actor-intro"||
         event.id!==authored.id||event.label!==authored.label||event.startFrame!==authored.startFrame||

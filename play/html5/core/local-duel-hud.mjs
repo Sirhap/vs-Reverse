@@ -6,11 +6,12 @@ const blend = (old, target, fall, rise, threshold) =>
 
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {isOriginalArcadeCandidateEntry} from "./original-arcade-candidate-entry.mjs";
+import {ownsStockTeamSwapReceipt} from "./stock-team-battle-world.mjs";
 import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
 import {isVerifiedOriginalStockRukiaHudPortrait} from "./original-stock-rukia-hud-portrait.mjs";
-export function createLocalDuelHud(pack,{candidate=null,playerId="ichigo",playerCandidate=null,opponentId="naruto",opponentFace=null,playerFace=null,teamResources=null}={}) {
+export function createLocalDuelHud(pack,{candidate=null,playerId="ichigo",playerCandidate=null,opponentId="naruto",opponentFace=null,playerFace=null,teamResources=null,teamSwap=null}={}) {
   if(playerCandidate!==null&&(!isOriginalArcadeCandidateEntry(playerCandidate)&&!isOriginalArcadeSecondFighter(playerCandidate)||playerId!==playerCandidate.id))throw TypeError("Verified HUD player candidate required");
-  const teamNaruto=playerId==="naruto"&&["ichigo","naruto"].includes(opponentId)&&ownsStockTeamReadyReceipt(teamResources,teamResources?.receipt)&&teamResources.teams.every((t,i)=>t[0].id===[playerId,opponentId][i]);
+  const teamNaruto=playerId==="naruto"&&["ichigo","naruto"].includes(opponentId)&&ownsStockTeamReadyReceipt(teamResources,teamResources?.receipt)&&(teamResources.teams.every((t,i)=>t[0].id===[playerId,opponentId][i])||ownsStockTeamSwapReceipt(teamSwap,teamResources)&&teamSwap.active[0]===playerId&&teamSwap.active[1]===opponentId);
   if(playerFace&&!isVerifiedOriginalStockRukiaHudPortrait(playerFace,playerId))throw TypeError("Signed player portrait required");
   if(!playerFace&&!playerCandidate&&!["naruto","ichigo"].includes(playerId)||playerId==="naruto"&&!candidate&&!teamNaruto)throw TypeError("Verified original HUD player required");
   if(opponentFace&&!isVerifiedOriginalStockRukiaHudPortrait(opponentFace,opponentId))throw TypeError("Signed opponent portrait required");

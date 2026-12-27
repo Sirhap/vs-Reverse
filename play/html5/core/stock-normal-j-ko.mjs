@@ -1,3 +1,4 @@
+import {claimStockTeamReversedBaseJ} from "./stock-team-ichigo-mirror.mjs";
 import {readLeeFirstJHitVO} from "./stock-lee-first-j.mjs";
 import {claimStockTeamPlayerCandidateContact} from "./stock-team-player-candidate.mjs";
 import {claimStockTeamCandidateContact} from "./stock-training-candidate-lane.mjs";
@@ -122,8 +123,9 @@ export function beginStockNormalJKo(input) {
     mode, autoEndRoundAble, endLocked, isTimerOver, dieDispatched,
     singleOpposingNormalContact, allowLoseHPBefore, attacker, victim, hit,
   } = input ?? {};
-  const team=mode===12&&ownsStockTeamReadyReceipt(input.teamResources,input.teamResources?.receipt)&&
-    input.teamResources.teams[0][0].id==="ichigo"&&input.teamResources.teams[1][0].id==="naruto";
+  const pair=mode===12&&ownsStockTeamReadyReceipt(input.teamResources,input.teamResources?.receipt)?input.teamResources.teams.map(t=>t[0].id).join(":"):null;
+  const reverse=pair==="naruto:ichigo"&&attacker?.seat===1&&attacker.fighterId==="naruto"&&victim?.fighterId==="ichigo";
+  const team=pair==="ichigo:naruto"||reverse;
   if ((mode === 20 ? !isStockArcadeNarutoFirstStage(input.mission) : mode !== 21 && mode !== 22&&!team) || autoEndRoundAble !== true || endLocked !== false || isTimerOver !== false ||
       dieDispatched !== true || singleOpposingNormalContact !== true || allowLoseHPBefore !== true) return null;
   const a = actorProfile(attacker);
@@ -145,7 +147,9 @@ export function beginStockNormalJKo(input) {
       hit.hpBefore !== victim.hp || hit.hpAfter !== 0 || hit.rawDamage !== source.power ||
       hit.hurtVelocity?.x !== source.hitx * attacker.facing || hit.hurtVelocity?.y !== 0) return null;
 
-  return makeGroundDeath(mode,attacker,victim,source,hit.hurtVelocity,b,team?teamTerminal(input.teamResources,attacker,victim,source.power):{});
+  if(reverse&&!claimStockTeamReversedBaseJ(hit,input.teamResources,attacker,victim))return null;
+  const issued=team?teamTerminal(input.teamResources,attacker,victim,source.power):{};
+  return makeGroundDeath(mode,attacker,victim,source,hit.hurtVelocity,b,reverse?{...issued,teamBaseWinner:"naruto"}:issued);
 }
 
 // GameEndCtrl stores the defeated fighter *inside* DIE. The actual fighter

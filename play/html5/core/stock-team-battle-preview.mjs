@@ -129,8 +129,9 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
   const touch=bindSampledTouchControls(controls,{enabled:keyAllowed,bufferTaps:false}),input=bindLocalDuelInput(window,{touch,enabled:keyAllowed,allowP2:false,p1Assist:true});
   const assistButton=controls.querySelector('[data-key="KeyO"]');if(assistButton)assistButton.hidden=!world.kon.available();
   const jFx=[assets.ichigoJ,assets.narutoJ].map((p,i)=>createFirstJFx({atlas:p.atlas,frames:p.frames,play:name=>audio.play(p.audio[name]),hitType:i?2:1}));
-  const initialNarutoMirror=initialMembers.every(m=>m.id==="naruto"),cpuBaseArt=initialNarutoMirror?assets.narutoJ:assets.ichigoJ;
-  const mirrorFx=createFirstJFx({atlas:cpuBaseArt.atlas,frames:cpuBaseArt.frames,play:name=>audio.play(cpuBaseArt.audio[name]),hitType:initialNarutoMirror?2:1});
+  const makeEnemyBaseFx=(naruto)=>{const art=naruto?assets.narutoJ:assets.ichigoJ;
+    return createFirstJFx({atlas:art.atlas,frames:art.frames,play:name=>audio.play(art.audio[name]),hitType:naruto?2:1});};
+  let mirrorFx=makeEnemyBaseFx(initialMembers.every(m=>m.id==="naruto"));
   const opponentType1Fx=createFirstJFx({atlas:assets.ichigoJ.atlas,frames:assets.ichigoJ.frames,play:name=>audio.play(assets.ichigoJ.audio[name]),hitType:1});
   const chadFx=createFirstJFx({atlas:assets.narutoJ.atlas,frames:assets.narutoJ.frames,play:name=>audio.play(assets.narutoJ.audio[name]),hitType:2});
   const cardPaint=createRoundResultPaint(ctx,assets.result,resultArt.findOriginalRoundResultRow),openingPaint=createRoundOpeningPaint(ctx,assets.round,roundArt.findOriginalRoundOpeningRow);
@@ -161,7 +162,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
       const entry=second?member(2).pack.candidate??member(2).pack.stageTwo:null;
       const playable=playerCandidate?world.playerCandidateReady()&&(state.battle.p2.qi??0)<100:!second||supportsStockTeamCandidateCpu(entry)&&(state.battle.p2.qi??0)<100;
       phase=playable?"active":"next-member-boundary";roundActive=playable;hadBattle=true;
-      const scope=playerCandidate?.id==="lee"&&state.battle.p2.id==="ichigo"?"原李与一护的普通 J 已接入；此对的致死、援助和其它技能尚未验证。":playerCandidate?.id==="lee"&&state.battle.p2.id==="naruto"?"原李与鸣人的普通 J、独立致死、胜姿和指定继任者已接入；其它技能与整队路线尚未验证。":ownsStockTeamRukia(member(1))?"玩家露琪亚与电脑鸣人双方原普通J已接入；双方致死、其它技能与援助未接入。":state.battle.p1.id==="naruto"&&state.battle.p2.id==="naruto"?"双方各自原鸣人普通J已接入；双方致死、其它技能与援助未接入。":state.battle.p1.id==="naruto"&&state.battle.p2.id==="ichigo"?"玩家鸣人与电脑一护的原普通J已接入；双方致死、其它技能与援助未接入。":ownsStockTeamRukia(member(2))?"双方原普通J已接入；致死、援助和高气技能未接入。":initialMirror&&!second&&state.battle.p2.id==="ichigo"?"双方各自原一护普通J已接入；双方致死、援助和其它技能仍是边界。":playerCandidate&&second?"双候选原普通J已接入；双方未接入的致死、援助、其它技能与高气仍是边界。":
+      const scope=playerCandidate?.id==="lee"&&state.battle.p2.id==="ichigo"?"原李与一护的普通 J 已接入；此对的致死、援助和其它技能尚未验证。":playerCandidate?.id==="lee"&&state.battle.p2.id==="naruto"?"原李与鸣人的普通 J、独立致死、胜姿和指定继任者已接入；其它技能与整队路线尚未验证。":ownsStockTeamRukia(member(1))?"玩家露琪亚与电脑鸣人双方原普通J已接入；双方致死、其它技能与援助未接入。":state.battle.p1.id==="naruto"&&state.battle.p2.id==="naruto"?"双方各自原鸣人普通J已接入；双方致死、其它技能与援助未接入。":state.battle.p1.id==="naruto"&&state.battle.p2.id==="ichigo"?"鸣人与一护的原普通 J 已接入；玩家鸣人可用普通 J 结束本局。电脑反杀、相杀、高气和其它技能未验证。":ownsStockTeamRukia(member(2))?"双方原普通J已接入；致死、援助和高气技能未接入。":initialMirror&&!second&&state.battle.p2.id==="ichigo"?"双方各自原一护普通J已接入；双方致死、援助和其它技能仍是边界。":playerCandidate&&second?"双候选原普通J已接入；双方未接入的致死、援助、其它技能与高气仍是边界。":
         ["sasuke","gaara","temari","killerbee"].includes(playerCandidate?.id)?"玩家和鸣人的原普通J已接入；双方致死、该阵容援助及其它技能仍是边界。":
         playerCandidate?"原玩家候选普通J及鸣人反向致死已接入；玩家候选胜者、该阵容援助与其它技能仍是边界。":
         second&&entry?.id==="uryuu"?"原石田雨龙远程普通J和一护原普通J已接入；双方致死、援助与其它技能仍是边界。":
@@ -216,7 +217,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
     else if(settlementPhase==="ko"){
       koVisual={...koVisual,outerTick:koVisual.outerTick+1};const step=koRuntime.advance(koVisual,w);koVisual=step.state;
       const loser=sourceOutcome.winner===1?koVisual.p2:koVisual.p1;
-      if(step.worldRan&&koVisual.ko?.teamWinnerEntry&&koVisual.p1.active==="move"&&!events.some(e=>e.type==="team-ko-player-idle")){
+      if(step.worldRan&&(koVisual.ko?.teamWinnerEntry||koVisual.ko?.teamBaseWinner)&&koVisual.p1.active==="move"&&!events.some(e=>e.type==="team-ko-player-idle")){
         record("team-ko-player-idle",{id:koVisual.p1.id,frame:koVisual.p1.frame,qi:koVisual.p1.qi,loserQiNow:koVisual.p2.qi});
       }
       const witness=koRuntime.witness(),key=witness&&witness.phase+":"+witness.actorFrame+":"+witness.sourceFrame;
@@ -266,8 +267,10 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
     if(opponentCandidate?.id==="uryuu"&&!uryuuMedia){phase="unsupported-next-actor-boundary";return;}uryuuMedia?.unlock();
     const candidate=dualDraw?null:member(swapSeat).pack.candidate??member(swapSeat).pack.stageTwo;
     koRuntime=createLocalKoRuntime({fx:assets.koEffects,cardArt:assets.ko,audio:koSound,candidateEntry:dualDraw?null:playerCandidate??(second?candidate:null),playCandidateBuffer});
-    hudPaint=createLocalDuelHud(assets.hud,playerCandidate?{playerCandidate,playerId:playerCandidate.id,candidate:opponentCandidate,opponentId:member(2).id}:{candidate});
-    intro=introFlow.createStockFirstRoundIntroController(swapSeat===2&&member(1).id==="lee"&&["sasuke","ichigo"].includes(member(2).id)?{teamIntroSeat:2,teamPair:[member(1),member(2)],teamResources:resources,teamSwap:state.swap,round:state.battle.clock.snapshot().round}:dualDraw?{teamPair:[member(1),member(2)],teamResources:resources,round:state.battle.clock.snapshot().round}:{candidate,teamIntroSeat:swapSeat,round:state.battle.clock.snapshot().round});
+    const baseRelay=swapSeat===2&&member(1).id==="naruto"&&member(2).id==="naruto"&&next.swap.swaps[0].removed==="ichigo";
+    if(baseRelay)mirrorFx=makeEnemyBaseFx(true);
+    hudPaint=createLocalDuelHud(assets.hud,baseRelay?{playerId:"naruto",opponentId:"naruto",teamResources:resources,teamSwap:next.swap}:playerCandidate?{playerCandidate,playerId:playerCandidate.id,candidate:opponentCandidate,opponentId:member(2).id}:{candidate});
+    intro=introFlow.createStockFirstRoundIntroController(baseRelay||swapSeat===2&&member(1).id==="lee"&&["sasuke","ichigo"].includes(member(2).id)?{teamIntroSeat:2,teamPair:[member(1),member(2)],teamResources:resources,teamSwap:state.swap,round:state.battle.clock.snapshot().round}:dualDraw?{teamPair:[member(1),member(2)],teamResources:resources,round:state.battle.clock.snapshot().round}:{candidate,teamIntroSeat:swapSeat,round:state.battle.clock.snapshot().round});
     if(swapSeat===1)camera=applyStockSettlementCameraCue(createStockSettlementCamera(state.battle.camera),{type:"camera-focus-winner",seat:1});
     overlay=applyStockResultTransitionCue(overlay,{type:"start-next-round"}).state;phase="battle-transition";
     const bgmSeat=swapSeat??2;audio.bgm(resources,member(bgmSeat).id);record("team-bgm-request",{seat:bgmSeat,id:member(bgmSeat).id,track:audio.read()});

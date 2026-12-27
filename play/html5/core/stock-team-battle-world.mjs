@@ -81,7 +81,7 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    battle=stepLocalDuel(battle,[keys??{},cpu],{starting,pauseWorld,beforeContacts:konAvailable?(p,c)=>konRuntime.beforeContacts(p,c,keys??{},before.p1):null,stepActor:hooks?.stepActor??(mirror?mirrorSteps:pairHooks),
      pushBodies:hooks?.pushBodies??pushLocalStockBodies,
      resolveContacts:hooks?.resolveContacts??mirrorContacts?.resolve??((a,b,c)=>resolveLocalStockContacts(a,b,{...c,teamResources:resources})),
-     trackQi:true,allowOrdinaryGroundKo:!mirror&&(!second||["chad","sasuke"].includes(entry?.id))});
+     trackQi:true,allowOrdinaryGroundKo:(!mirror||before.p1.id==="naruto"&&before.p2.id==="ichigo")&&(!second||["chad","sasuke"].includes(entry?.id))});
    if(konAvailable){
      battle=konRuntime.afterWorld(before,battle,keys??{},!starting,cpu);
      const fzqi=konRuntime.witness().fzqi;
@@ -148,7 +148,9 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    const playerSwap=targets[1].id==="naruto"&&["chad","renji"].includes(targets[0].id)&&isTrainingCandidateEntry(kind(targets[0]));
    const dualDraw=baseSwap.winner===null&&swaps.length===2&&targets[0].id==="chad"&&targets[1].id==="sasuke"&&targets.every(m=>isTrainingCandidateEntry(kind(m)));
    const leeWin=(baseSwap.cause==="time-over"||baseSwap.cause==="ko"&&old.ko?.teamWinnerEntry===kind(memberAt(1,oldRoster)))&&baseSwap.winner===1&&swaps.length===1&&swaps[0].seat===2&&old.p1.id==="lee"&&(old.p2.id==="naruto"||old.p2.id==="ichigo"&&targets[1].id==="sasuke"&&baseSwap.cause==="time-over")&&targets[0].id==="lee"&&isTrainingCandidateEntry(kind(targets[0]))&&(targets[1].id==="sasuke"&&isTrainingCandidateEntry(kind(targets[1]))||baseSwap.cause==="ko"&&targets[1].id==="ichigo"&&isVerifiedOriginalFirstJPack(targets[1].pack.basic));
-   if(!playerSwap&&!dualDraw&&!leeWin&&(targets[0].id!=="ichigo"||!isTrainingCandidateEntry(kind(targets[1])))){
+   const baseRelay=baseSwap.cause==="ko"&&baseSwap.winner===1&&old.ko?.teamBaseWinner==="naruto"&&old.p2.id==="ichigo"&&
+     swaps.length===1&&swaps[0].seat===2&&targets.every(m=>m.id==="naruto"&&isVerifiedOriginalFirstJPack(m.pack.basic))&&targets[0].pack!==targets[1].pack;
+   if(!playerSwap&&!dualDraw&&!leeWin&&!baseRelay&&(targets[0].id!=="ichigo"||!isTrainingCandidateEntry(kind(targets[1])))){
       return snapshot=seal(old,"unsupported-next-actor-boundary",null,f(baseSwap));
    }
    context.roster=nextRoster;
@@ -177,9 +179,11 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
  }
  return f({snapshot:()=>snapshot,sample,applySettlement,dispose(){if(closed)return;closed=true;context.active=false;konRuntime.destroy();if(pending)outcomeOwners.delete(pending);},
    advanceKoWinner(a,b,options){
-    if(!pending||pending.source!==battle.ko||!ownsStockTeamCombatOutcome(pending,battle)||battle.ko?.teamWinnerEntry!==kind(memberAt(1))||
+    if(!pending||pending.source!==battle.ko||!ownsStockTeamCombatOutcome(pending,battle)||
+       !(battle.ko.teamBaseWinner==="naruto"||battle.ko.teamWinnerEntry&&battle.ko.teamWinnerEntry===kind(memberAt(1)))||
        a.teamActorIdentity!==battle.p1.teamActorIdentity||b.teamActorIdentity!==battle.p2.teamActorIdentity)return null;
-    const out=context.playerHooks.stepActor(a,b,{}, {...options,stage:battle.stage,mode:12,actionEnabled:false});
+    const advance=battle.ko.teamBaseWinner==="naruto"?mirrorSteps:context.playerHooks.stepActor;
+    const out=advance(a,b,{}, {...options,stage:battle.stage,mode:12,actionEnabled:false});
     return {...out,renderX:out.x,renderY:out.y};
    },kon,playerCandidateReady:()=>Boolean(context.playerHooks),cpuEvidence:()=>context.cpu.read(),resources,ownsSnapshot:s=>owned.get(s)===context});
 }
