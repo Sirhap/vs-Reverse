@@ -20,3 +20,7 @@
 - 本体 #696 落地 F70 后原 F72 开放地面攻击：真实键盘在收势前按住 J，旧版只能等到 F1 再出手；修复后原 F72 直接接 F131，F135 原 J1 命中，HP1000→960（空 J）→940（地 J）。只有签名跳跃实例的 F72–74 且在匹配地面及朝向时可接，F70/71、离地与反面假状态不放行。复验：`BVN_ROOFTOP_FIGHTER=renji BVN_RENJI_LANDING_J=1` 和 `stock-renji-landing-j.test.mjs`。
 
 - P1 一护地面 J 的原 F131 在离地恋次 y555.25 命中（P2 已起跳，实际按住 ↓）。HP1000→960、击退(+3,−3)、本人 F1035–1042 普通受击，不进防御/击飞，落地 hurtResume 回站，不发假落地声；远端同键零命中。独立已签来源还验证 F132 命中高度360的普通跳/空J/空U，26个世界回调→空落F65，原普通跳余一次二跳，空招已消费则零；低处先接地则回F1，恢复当帧不能再受击。复验 `BVN_ROOFTOP_FIGHTER=renji BVN_RENJI_AIR_COUNTER=1` 与 `stock-renji-air-counter.browser.mjs`；不据此扩展为任意招反击或 KO。
+
+- 真实普通 P2 恋次首次 F55 后按键再跳原 F55（y470.25→354），两跳各播放原 #7（11025Hz/8064），落地只一次 #17（22050Hz/3990），原 #172 以 lighter 混合实际绘制；跳数 2→1→0，第三次按键拒绝。走到原左平台，正常跃过并站稳 y493.2；可信双指↓+K原 F65/Y速度5，落回570而非原地上跳。该完整测试对正常 P1 或其他候选不放开再跳。复验 `BVN_ROOFTOP_FIGHTER=renji BVN_RENJI_SECOND_JUMP=1` 和 `stock-renji-double-jump.test.mjs`。
+
+- 原文件 F2/#696 共1264帧、36个主标签。有空J(85)/空U(101)，没有“空中必杀”标签；`setBishaAIR` 先 `checkFrame`，不能把地必杀F475/上必杀F603搬上天。空中 `renderAirAction` 没有 `doDefense`，防御F1017是地面项。默认 classic 的 `jumpQuick()` 原本返回 false，不用它伪造二跳。可用 `export-stock-renji-air.py` 的签名原包追到同一 actor；鬼跳则有独立原动作，不能当作“原版没有”，见下游主包原声约束。

@@ -91,7 +91,9 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const uryuuMedia=candidate?.id==="uryuu"?createUryuuTrainingArrowMedia(candidate,narutoFx,{getSfxGain}):null;
     if(candidate?.id==="uryuu"&&!uryuuMedia)return false;
     const useNarutoGuard=(narutoGuard||!!resources.kenpachi||!!resources.byakuya||!!resources.white2||!!resources.minato||!!resources.shishio||!!resources.madara||!!resources.nemu||!!resources.tsuchikage||!!resources.kimimaro||!!resources.jiraiya||!!resources.soifon||!!resources.yamamoto||!!resources.padipata||!!resources.yin)&&!candidate;
-    const useNarutoJumpPack=candidate?null:narutoJumpPack;
+    const useNarutoJumpPack=!candidate||candidate.id==="renji"&&candidate.renjiAir?narutoJumpPack:null;
+    if(candidate?.renjiAir&&!useNarutoJumpPack)return false;
+
     const groundDash=resources.p2.candidate||resources.p2.stageTwo||
       configuredDash?.airOnly&&resources.map.stage!==XIANSHI_STAGE?null:configuredDash;
     const sai=resources.sai?createTrainingSaiMedia(resources,{getSfxGain,narutoFx}):null;

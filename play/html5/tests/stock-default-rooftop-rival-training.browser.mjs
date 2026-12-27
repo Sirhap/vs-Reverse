@@ -746,6 +746,7 @@ try{
  if(fighter==="renji"&&process.env.BVN_RENJI_DOWN_U==="1"){const {verifyRenjiDownUTraining}=await import("./verify-renji-down-u-training.mjs");await verifyRenjiDownUTraining({p,cdp,wait,read});}
  if(fighter==="renji"&&process.env.BVN_RENJI_LANDING_J==="1"){const {verifyRenjiLandingJ}=await import("./verify-renji-landing-j.mjs");await verifyRenjiLandingJ({p,wait,read});}
  if(fighter==="renji"&&process.env.BVN_RENJI_AIR_COUNTER==="1"){const {verifyRenjiAirCounter}=await import("./verify-renji-air-counter.mjs");await verifyRenjiAirCounter({p,wait,read});}
+ if(fighter==="renji"&&process.env.BVN_RENJI_SECOND_JUMP==="1"){const {verifyRenjiSecondJump}=await import("./verify-renji-second-jump.mjs");await verifyRenjiSecondJump({p,cdp,wait,read});}
  if(renjiUGroundTest){const {verifyRenjiGroundUTraining}=await import("./verify-renji-ground-u-training.mjs");await verifyRenjiGroundUTraining({p,cdp,wait,read});}
  if(renjiDirectionTest){const {verifyRenjiDirectionTraining}=await import("./verify-renji-direction-training.mjs");await verifyRenjiDirectionTraining({p,c,cdp,wait,read});}
  if(renjiChainTest){const {verifyRenjiJ23Training}=await import("./verify-renji-j23-training.mjs");await verifyRenjiJ23Training({p,c,cdp,wait,read});}
