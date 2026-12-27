@@ -785,7 +785,21 @@ try{
     }
     const g=host.read();ok(!g.reason&&g.contacts.length===1,"one actual reciprocal normal event "+JSON.stringify(g));
     ok(groundTrial==="cpu"?g.contacts[0].hitType===(rival==="uryuu"?4:rival==="chad"?2:1)&&g.p1.hp===(rival==="ichigo_zero"?960:980)&&g.p2.hp===1000:g.contacts[0].hitType===2&&g.p2.hp===980&&g.p1.hp===1000,"actual HP");
-    report.groundProof={type:groundTrial,hit:g.contacts[0],p1:g.p1.hp,p2:g.p2.hp,sounds,assist:g.orihime.decision};host.dispose();fx.dispose();firstFx.dispose();for(const b of buffers)try{b.stop();}catch{};void ac.close();
+    report.groundProof={type:groundTrial,hit:g.contacts[0],p1:g.p1.hp,p2:g.p2.hp,sounds,assist:g.orihime.decision};
+    if(groundTrial==="upper-host"){
+     let start=null,seen=false,charged=false;
+     for(let t=0;t<2600;t++){
+      const v=host.read();ok(!v.reason,"upper host "+v.reason);let input={};
+      if(!charged&&v.p1.qi<100)input={down:true,skill:true};else charged=true;
+      if(charged&&!start&&v.p1.pose==="idle"&&v.p2.pose==="idle"&&!v.shots.length){start=[v.p1.qi,v.p2.hp];input={super:true,up:true};}
+      if(start&&!seen)input={super:true,up:true};seen||=v.p1.active==="naruto-upper-bisha";
+      if(seen&&v.p1.pose==="idle"&&v.p2.pose==="idle"&&v.cloneEvents.some(e=>e.kind==="remove"&&e.symbol===518))break;
+      host.step(input,{animation:t%2===0});
+      if(t%8===0)host.draw(ctx);
+     }
+     const v=host.read(),h=v.contacts.filter(r=>r.cloneSymbol===518);ok(seen&&h.length===11&&v.p2.hp===start[1]-330&&Math.abs(v.p1.qi-start[0]+100-42.9)<1e-7,"host #518 spawn/contact/draw "+JSON.stringify({start,h,reason:v.reason,events:v.cloneEvents,pose:v.p1.pose}));
+     report.upperHost={start,hits:h.map(r=>[r.frame,r.hpAfter]),end:[v.p1.qi,v.p2.hp],events:v.cloneEvents};
+    }host.dispose();fx.dispose();firstFx.dispose();for(const b of buffers)try{b.stop();}catch{};void ac.close();
    }
    grant.dispose();ok(!ex.ownsStockBattleLoadingReceipts(grant,state.completedReceipts)&&!enemy.isOriginalArcadeOrihime(grant.enemyOrihime),"release all six");return report;
   }finally{clearTimeout(timeout);runtime.dispose();grant?.dispose();}
