@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""Audit #696's legacy label against its signed SWF and stock input/controller.
+Usage: python tools/audit-stock-renji-upper-old.py <path/to/renji.swf>
+Only normal first-form keyboard inputs are assessed, not external/debug seeks.
+"""
+import argparse
+import hashlib
+from pathlib import Path
+import re
+import runpy
+
+def audit(source):
+    tools=Path(__file__).resolve().parent
+    r=runpy.run_path(str(tools/"export-stock-renji.py")); w=r["W"]
+    raw=source.read_bytes()
+    assert hashlib.sha256(raw).hexdigest()==r["SHA"]
+    root=w["load_timeline"](raw)
+    assert w["frame_states"](root,2)[1][1]=={1:(696,r["OUTER"],"mc")}
+    labels={}; frame=1
+    for kind,data in w["tags"](w["definition"](root,39,696),4):
+        if kind==43: labels[data.rstrip(b"\0").decode()]=frame
+        if kind==1: frame+=1
+    assert [labels[k] for k in ("必杀","上必杀","上必杀old","超必杀")]==[475,603,707,798]
+    root=tools.parents[2]/"decompiled"
+    script=(root/"fighters/renji/scripts/renji_fla/一护全动作_1.as").read_text()
+    ctr=root/"main/scripts/net/play5d/game/bvn/fighter/ctrler"
+    engine=(ctr/"FighterMcCtrler.as").read_text()
+    keys=(ctr/"FighterKeyCtrl.as").read_text()
+    # Check which exact timeline functions grant an upper bisha and their
+    # arguments. No substring-only test: setBishaSUPER cannot count here.
+    funcs=re.findall(r'internal function frame(\d+)\(\)\s*:\s*\*\s*\{([^{}]*)\}',script)
+    grants=[(int(frame),args.strip()) for frame,body in funcs
+            for args in re.findall(r'\$mc_ctrler\.setBishaUP\((.*?)\);',body)]
+    assert grants==[(32,""),(267,""),(355,"")]
+    timeline=dict(funcs)
+    assert timeline["692"].strip()=="parent.$mc_ctrler.idle();"
+    assert timeline["785"].strip()=="parent.$mc_ctrler.idle();"
+    assert not re.search(r'\b(?:gotoAndPlay|gotoAndStop|goFrame)\s*\(',script)
+    assert 'function bishaUP() : Boolean' in keys and 'return GameInputer.superSkill(inputType,_justDown) && GameInputer.up(inputType,0);' in keys
+    assert 'function setBishaUP(param1:String = "上必杀", param2:int = 100)' in engine
+    assert re.findall(r'(?<!function )\bsetBishaUP\(([^)]*)\)',engine)==["",""]
+    assert re.findall(r'_action\.bishaUP\s*=\s*([^;]+);',engine)==["param1"]
+    assert engine.count('doBisha(_action.bishaUP,_action.bishaUPQi);')==2
+    assert 'private function doBisha(' in engine and 'doAction(param1);' in engine.split('private function doBisha(',1)[1].split('private function',1)[0]
+    assert 'function idle(param1:String = "站立")' in engine and '_mc.goFrame(param1,_loc2_);' in engine
+    assert all('上必杀old' not in p.read_text() for d in (root/'fighters/renji/scripts',root/'main/scripts') for p in d.rglob('*.as'))
+    return f"#696: W+I -> 上必杀 F603; F692 idle; 上必杀old F707 is an authored, unbound label; native grants {grants}"
+if __name__=="__main__":
+    cli=argparse.ArgumentParser(description=__doc__);cli.add_argument("swf",type=Path)
+    print(audit(cli.parse_args().swf))

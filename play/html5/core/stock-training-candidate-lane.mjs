@@ -1,4 +1,4 @@
-import {stepRenjiGuard,isRenjiGuardLive,resolveRenjiGuard} from "./stock-renji-guard.mjs";
+import {stepRenjiGuard,isRenjiGuardLive,resolveRenjiGuard,isRenjiBlockContact} from "./stock-renji-guard.mjs";
 import {enterRenjiSuperBisha,stepRenjiSuperBisha,readRenjiSuperBishaHit} from "./stock-renji-super-bisha.mjs";
 import {enterRenjiUpperBisha,stepRenjiUpperBisha,stepRenjiUpperBishaAttackers,sampleRenjiUpperBishaAttacker} from "./stock-renji-upper-bisha.mjs";
 import {enterRenjiGroundBisha,stepRenjiGroundBisha,readRenjiGroundBishaHit} from "./stock-renji-ground-bisha.mjs";
@@ -371,7 +371,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   const camera={zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect};
   if(id==="renji"&&entry.renjiAir&&c.mode===40){
    if(a.renjiCounter)return stepRenjiAirCounter(a,{...c,camera});
-   if(a.renjiCounterResume&&c.animation)a={...a,renjiCounterResume:false,canBeHit:true,isAllowBeHit:true};
+   if((a.renjiCounterResume||a.renjiGuardResume)&&c.animation)a={...a,renjiCounterResume:false,renjiGuardResume:false,canBeHit:true,isAllowBeHit:true};
    if(a.dashUsed&&!input.dash)a={...a,dashUsed:false};
    const dash=stepRenjiAirDash(entry,a,b,input,c)??stepRenjiGroundDash(entry,a,b,input,c);if(dash)return dash;
    const opts={...c,camera,enabled:c.actionEnabled!==false,x:a.x,y:a.y},s=a.active==="renji-air"?stepRenjiAir(entry.renjiAir,a.renjiAir,input,opts):enterRenjiAir(entry.renjiAir,a,input,opts);
@@ -573,9 +573,10 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   if(entry.renjiGuard){const n=stepRenjiGuard(entry.renjiGuard,a,input,c,fixed);if(n)return n.pose==="idle"?{...clear(n),justDefenseFrames:6}:n;}
   if(a.active==="candidate-hurt"){
    const age=a.hurtAge+Number(c.animation),m=advanceStockWalkPosition(fixed);
-   if(age>a.hurtHold)return clear(m);
+   const broken=id==="renji"&&a.renjiBrokenGuard?.kind==="break"&&isRenjiBlockContact(a.renjiBrokenGuard);
+   if(age>a.hurtHold){const n=clear(m);return broken?{...n,renjiBrokenGuard:null,renjiGuardResume:true,canBeHit:false,isAllowBeHit:false}:n;}
    const frame=hurtFrame+Math.min(7,age);
-   return {...m,hurtAge:age,frame,cachedBodyFrame:c.animation?frame:a.cachedBodyFrame,hitGap:Math.max(0,4-age),
+   return {...m,...(broken?{canBeHit:age>=4,isAllowBeHit:age>=4}:{}),hurtAge:age,frame,cachedBodyFrame:c.animation?frame:a.cachedBodyFrame,hitGap:Math.max(0,4-age),
     vecX:Math.sign(a.vecX)*Math.max(0,Math.abs(a.vecX)-.1)};
   }
   let j=a.candidateJ;

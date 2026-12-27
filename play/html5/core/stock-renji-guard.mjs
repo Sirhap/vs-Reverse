@@ -52,6 +52,6 @@ export function resolveRenjiGuard(p,s,attacker,victim){
   hpBefore:victim.hp,hpAfter:victim.hp-chip-extra,chip,extraChip:extra,energyCost:cost,energyBefore:victim.energy,energyAfter:Math.max(0,victim.energy-cost),
   hitGap:4,holdAnimation:broken?42:5,vectorX,dampingX:broken?.1:1,victimQiGain:3.2,hitRect:F(rect),hitCenter:F({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),effectFacing:attacker.facing,breakFacing:victim.facing,hurtVelocity:F({x:vectorX,y:0})});
  const n=broken?{...victim,active:"candidate-hurt",pose:"hurt",actionLabel:"被打",actionState:21,frame:1035,hurtAge:0,hurtHold:42,hitGap:4,cachedBodyFrame:null,vecX:vectorX,vecY:0,dampingX:.1,dampingY:0,energy:0,energyCooldown:24,energyOverLoad:false,hp:hit.hpAfter,qi:Math.min(300,victim.qi+hit.victimQiGain),renjiGuard:null,justDefenseFrames:0,isDefensing:false,defenseActive:false,defending:false,defenseHiting:false,defenseHold:0,canBeHit:false}:applyStockGuardContact(victim,hit);
- if(!n)return null;contacts.add(hit);return {actor:{...n,isAllowBeHit:false},contact:hit};
+ if(!n)return null;contacts.add(hit);return {actor:{...n,...(broken?{renjiBrokenGuard:hit}:{}),isAllowBeHit:false},contact:hit};
 }
 export const isRenjiBlockContact=h=>contacts.has(h);
