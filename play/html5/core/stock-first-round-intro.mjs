@@ -1,4 +1,4 @@
-import {ownsStockTeamSwapReceipt} from "./stock-team-battle-world.mjs";
+import {ownsStockTeamLeeReversal,ownsStockTeamSwapReceipt} from "./stock-team-battle-world.mjs";
 // BVN 3.3 LoadingState.gotoGame -> MainGame.goGame -> GameStartCtrl.start1v1.
 // Emits commands only. Real actors, camera, audio, stage build and scene swaps
 // are delegated to the host, never supplied by a synthetic ready flag.
@@ -93,7 +93,7 @@ export function createStockFirstRoundIntroController({candidate=null,mission=nul
     // Only the incoming fighter receives the original cue after a signed swap.
     // A retained winner never replays its opener.
     const onP2=teamIntroSeat===2&&round>=2&&ownsStockTeamSwapReceipt(teamSwap,teamResources)&&teamSwap.round===round&&teamSwap.winner===1&&["time-over","ko"].includes(teamSwap.cause)&&
-      teamSwap.swaps.length===1&&teamSwap.swaps[0].seat===2&&(teamPair[0]?.id==="lee"&&["sasuke","ichigo"].includes(teamPair[1]?.id)||teamSwap.cause==="ko"&&teamSwap.swaps[0].removed==="ichigo"&&teamSwap.swaps[0].added==="naruto"&&teamPair.every(m=>m.id==="naruto"))&&
+      teamSwap.swaps.length===1&&teamSwap.swaps[0].seat===2&&(ownsStockTeamLeeReversal(teamSwap,teamResources)||teamPair[0]?.id==="lee"&&["sasuke","ichigo"].includes(teamPair[1]?.id)||teamSwap.cause==="ko"&&teamSwap.swaps[0].removed==="ichigo"&&teamSwap.swaps[0].added==="naruto"&&teamPair.every(m=>m.id==="naruto"))&&
       teamSwap.activeKeys[0]===teamPair[0].cacheKey&&teamSwap.activeKeys[1]===teamPair[1].cacheKey;
     const onP1=teamIntroSeat===1&&round>=2&&ownsStockTeamSwapReceipt(teamSwap,teamResources)&&teamSwap.round===round&&teamSwap.winner===2&&teamSwap.cause==="ko"&&
       teamSwap.swaps.length===1&&teamSwap.swaps[0].seat===1&&teamSwap.swaps[0].removed==="naruto"&&teamSwap.swaps[0].added==="lee"&&

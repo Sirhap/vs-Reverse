@@ -41,3 +41,9 @@ test("a copied Lee re-entry receipt cannot skip the retained Ichigo intro",async
  const resources={receipt:{},teams:pair.map(m=>[m])},swap={round:2,cause:"ko",winner:2,activeKeys:pair.map(m=>m.cacheKey),swaps:[{seat:1,removed:"naruto",added:"lee"}]};
  assert.throws(()=>createStockFirstRoundIntroController({teamIntroSeat:1,teamPair:pair,teamResources:resources,teamSwap:swap,round:2}),/actual signed/i);
 });
+
+test("a description or copy of a two-sided reversal cannot start the new Naruto's intro",async()=>{
+ const {ownsStockTeamLeeReversal}=await import("../core/stock-team-battle-world.mjs");
+ const swap={mode:12,round:3,cause:"time-over",winner:1,actualSwap:true,retainedIdentity:true,active:["lee","naruto"],retiredKeys:["p1_naruto","p2_ichigo"],swaps:[{seat:2,removed:"ichigo",added:"naruto"}]};
+ assert.equal(ownsStockTeamLeeReversal(swap,{}),false);
+});

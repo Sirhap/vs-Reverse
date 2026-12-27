@@ -1,6 +1,6 @@
 import {isVerifiedOriginalIntroActors,findOriginalIntroActorRow} from "./original-intro-actors.mjs";
 import {isVerifiedOriginalIntroActorAudio,readOriginalIntroActorAudioFrame,originalIntroActorEnvelopeAt} from "./original-intro-actor-audio.mjs";
-import {ownsStockTeamSwapReceipt} from "./stock-team-battle-world.mjs";
+import {ownsStockTeamLeeReversal,ownsStockTeamSwapReceipt} from "./stock-team-battle-world.mjs";
 import {isStockTeamExtraBasePair} from "./stock-team-ichigo-mirror.mjs";
 import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
 import {STOCK_FIRST_ROUND_INTRO} from "./stock-first-round-intro.mjs";
@@ -53,7 +53,7 @@ export function createStockLiveIntroActors(art,sounds,{getSfxGain}={}){
       const pair=ownsStockTeamReadyReceipt(teamResources,teamResources?.receipt)?teamResources.teams.map(t=>t[0].id):null;
       // A newly admitted native fighter occupies a seat already seen this match.
       // Its signed swap is one-use; a repeated seat or plain id is insufficient.
-      const relay=event?.seat===2&&teamSwap&&ownsStockTeamSwapReceipt(teamSwap,teamResources)&&
+      const relay=event?.seat===2&&event.id==="naruto"&&ownsStockTeamLeeReversal(teamSwap,teamResources)||event?.seat===2&&teamSwap&&ownsStockTeamSwapReceipt(teamSwap,teamResources)&&
         teamSwap.cause==="ko"&&teamSwap.actualSwap&&teamSwap.retainedIdentity&&teamSwap.swaps.length===1&&teamSwap.swaps[0].seat===2&&
         (event.id==="ichigo"&&teamSwap.active.join(":")==="lee:ichigo"&&teamSwap.swaps[0].removed==="naruto"||
          event.id==="naruto"&&teamSwap.active.join(":")==="naruto:naruto"&&teamSwap.swaps[0].removed==="ichigo")&&teamSwap.swaps[0].added===event.id&&
