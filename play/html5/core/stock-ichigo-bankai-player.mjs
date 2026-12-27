@@ -122,7 +122,7 @@ function advancePlayer(p,a,b,input,c){
   return s.pose==="idle"?neutralActor({...a,...s,bankaiJ:null,bankaiJ2:null},c.animation):{...a,...s,active:"bankai-j2",bankaiJ:null,bankaiJ2:s,cachedBodyFrame:c.animation?s.frame:a.cachedBodyFrame,attackEvent:a.bankaiJ2?null:162};
  }
  const old=j??(a.active==="move"&&!a.move.jumpState&&c.actionEnabled!==false?p.profile.first(advanceStockWalkPosition({...a,...fixed}),input,{alive:a.alive,grounded:a.grounded,fromWalk:a.pose==="walk"}):null);
- if(!old)return move(a,b,input,c);
+ if(!old)return move(a,b,input,{...c,bankaiAirJump:p.profile===bankai&&isOriginalIchigoWanjieMotion(p.motion)});
  const s=p.profile.stepJ(old,{animation:c.animation,constrainedX:j?fixed.x:old.x});
  return s.pose==="idle"?neutralActor({...a,...s,bankaiJ:null},c.animation):{...a,...s,active:"bankai-j",bankaiJ:s,cachedBodyFrame:c.animation?s.frame:a.cachedBodyFrame,attackEvent:!j?p.profile.jFrame:null};
 }
