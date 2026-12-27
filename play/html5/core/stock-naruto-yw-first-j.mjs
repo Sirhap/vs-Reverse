@@ -2,6 +2,8 @@ import {STOCK_WALK_SPEED_PLUS} from "./stock-walk.mjs";
 import {isOriginalNarutoYwFirstJ} from "./original-stock-naruto-yw.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
+const handoffs=new WeakMap(),claimed=new WeakSet();
+export function takeNarutoYwJ2Grant(h){const source=handoffs.get(h);if(!source||claimed.has(source))return false;claimed.add(source);handoffs.delete(h);return true;}
 const live=new WeakSet(),own=s=>{live.add(s);return Object.freeze(s);};
 const hit=Object.freeze({id:"k1",power:20,hitType:1,hitx:2,hity:0,hurtTime:300,hurtType:0,isBreakDef:false});
 const attack=i=>i?.attack===true&&!["left","right","up","down","guard","catch","jump","dash","skill","super","assist"].some(k=>i[k]);
@@ -16,7 +18,7 @@ export function stepNarutoYwFirstJ(s,{worldRan=true,animation=false,constrainedX
  if(!live.has(s))throw TypeError("Expected original NarutoYw J1");
  if(!worldRan)return s;if(!Number.isFinite(constrainedX))throw TypeError("Invalid stage clamp");
  const x=constrainedX+(s.pendingEntry?0:s.vecX*STOCK_WALK_SPEED_PLUS),vecX=s.pendingEntry?s.vecX:Math.sign(s.vecX)*Math.max(0,Math.abs(s.vecX)-s.dampingX);
- if(s.frame>=138&&s.frame<146&&attack(input))return Object.freeze({...s,x,frame:151,pose:"handoff",actionLabel:"砍2",soundFrame:null});
+ if(s.frame>=138&&s.frame<146&&attack(input)){const next=Object.freeze({...s,x,frame:151,pose:"handoff",actionLabel:"砍2",soundFrame:null});handoffs.set(next,s);return next;}
  const frame=s.frame+Number(animation);
  if(frame===146)return Object.freeze({...s,x,frame:1,pose:"idle",actionState:0,actionLabel:"站立",vecX:0,vecY:0,dampingX:0,soundFrame:null});
  return own({...s,x,frame,vecX:animation&&frame===134?3*s.facing:vecX,dampingX:animation&&frame===134?.3:s.dampingX,pendingEntry:false,actionState:10,soundFrame:animation&&frame===134?134:null});

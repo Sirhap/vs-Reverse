@@ -1,17 +1,22 @@
-// First-form Naruto #737, original 砍2/砍3 visible cels and named collision rectangles.
+// Same SWF, distinct original action movies: F2 #737 vs transformed F3 #1302.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const owned=new WeakMap();
-const pins={chain:"c23f1090c0957726e5752406ec0f21e375cb13340d58d286a0e23be809ae1e21",j4:"5af6e7ec4fdfb92e915571b35bebae403e012fc7cff5678d7fb259383ec67eff"};
+const profiles={
+ chain:{dir:"naruto-j-chain",sha:"c23f1090c0957726e5752406ec0f21e375cb13340d58d286a0e23be809ae1e21",cue:{149:[58],167:[84,115]}},
+ j4:{dir:"naruto-j4",sha:"5af6e7ec4fdfb92e915571b35bebae403e012fc7cff5678d7fb259383ec67eff",cue:{200:[84,115]}},
+ oneTail:{dir:"naruto-one-tail-j-chain",sha:"5e4393da687eecfd71707ea9a6154785be19b4f0ceba0346f1a5f17bce35c943",cue:{155:[58],173:[84,115],206:[84,115]}}
+};
+export const loadOriginalNarutoOneTailChain=o=>load("oneTail",o),isOriginalNarutoOneTailChain=p=>owned.get(p)==="oneTail";
 export const isOriginalNarutoJChain=p=>owned.get(p)==="chain",isOriginalNarutoJ4=p=>owned.get(p)==="j4";
 export const loadOriginalNarutoJChain=o=>load("chain",o),loadOriginalNarutoJ4=o=>load("j4",o);
 async function load(group,{signal}={}){
- const root=new URL(group==="chain"?"../assets/naruto-j-chain/":"../assets/naruto-j4/",import.meta.url),pin=pins[group];
+ const profile=profiles[group],root=new URL("../assets/"+profile.dir+"/",import.meta.url),pin=profile.sha;
  if(signal?.aborted||root.origin!==globalThis.location?.origin)return null;
  async function read(path,mime,max,digest){const b=await readWinnerAssetBytes(new URL(path,root),mime,max,{signal});if(await winnerDigest(b)!==digest)throw Error("Naruto J chain source mismatch");return b;}
  let image;
  try{
-  const m=JSON.parse(new TextDecoder().decode(await read("manifest.json","application/json",8192,pin)));
-  image=await createImageBitmap(new Blob([await read("move.png","image/png",8192,m.atlas.sha256)],{type:"image/png"}));
+  const m=JSON.parse(new TextDecoder().decode(await read("manifest.json","application/json",group==="oneTail"?9359:8192,pin)));
+  image=await createImageBitmap(new Blob([await read("move.png","image/png",group==="oneTail"?21453:8192,m.atlas.sha256)],{type:"image/png"}));
   if(image.width!==m.atlas.width||image.height!==m.atlas.height)throw Error("Wrong Naruto chain atlas");
   const audio={};
   for(const [id,s] of Object.entries(m.audio)){
@@ -26,7 +31,7 @@ async function load(group,{signal}={}){
   const marker=v=>f({x:ox+v[4]/20,y:oy+sy*v[5]/20,width:1319/20*v[0]/65536,height:810/20*v[3]/65536*sy});
   const rows={};
   for(const [n,r] of Object.entries(m.rows)){const cell=m.cells[r.shape];rows[n]=f({body:marker(r.body),hit:r.hit?f({rect:marker(r.hit),vo:f({id:r.id,...m.hits[r.id]})}):null,cel:f({sx:cell[0],sy:cell[1],w:cell[2],h:cell[3],x:ox+r.place[0]/20+cell[4],y:oy+sy*(r.place[1]/20+cell[5]),scaleY:sy})});}
-  const pack=f({frame:n=>owned.has(pack)&&Number.isInteger(n)?rows[n]??null:null,sounds:n=>owned.has(pack)?group==="chain"&&n===149?[audio[58]]:n===(group==="chain"?167:200)?[audio[84],audio[115]]:[]:[],
+  const pack=f({frame:n=>owned.has(pack)&&Number.isInteger(n)?rows[n]??null:null,sounds:n=>owned.has(pack)&&Number.isInteger(n)?(profile.cue[n]??[]).map(id=>audio[id]):[],
    draw(ctx,n,x,y,d){const r=pack.frame(n);if(!r||![x,y].every(Number.isFinite)||![1,-1].includes(d))return false;const c=r.cel;ctx.save();try{ctx.translate(x,y);ctx.scale(d,1);ctx.drawImage(image,c.sx,c.sy,c.w,c.h,c.x,c.y,c.w,c.h*c.scaleY);}finally{ctx.restore();}return true;},
    dispose(){if(owned.delete(pack))image.close();}
   });owned.set(pack,group);return pack;

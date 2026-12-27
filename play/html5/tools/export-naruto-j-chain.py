@@ -35,6 +35,9 @@ def export(src,jar,out,group):
   if f in frames and k in (15,89):starts.append((f,k,b.hex()))
   f+=k==1
  assert starts==([(200,15,"540001c4090000"),(200,15,"7300080100000000914fb950")] if j4 else [(149,15,"3a0000"),(167,15,"540001c4090000"),(167,15,"7300080100000000914fb950")])
+ write_chain_bundle(src,jar,out,get,737,OUT,rows,leaves,callbacks,hits,j4)
+
+def write_chain_bundle(src,jar,out,get,actor,outer,rows,leaves,callbacks,hits,j4):
  # All three original audio files already exist in the release from source
  # 招3 + J1. Reuse signed PCM; apply the different placement controls at load.
  audio={}
@@ -55,9 +58,7 @@ def export(src,jar,out,group):
    if x+im.width+2>sheet.width:x=0;y+=h;h=0
    cells[sid]=[x+1,y+1,*im.size,l/20+box[0],t/20+box[1],S["sha"](im.tobytes())];sheet.paste(im,(x+1,y+1));x+=im.width+2;h=max(h,im.height+2)
   assert y+h<=512;sheet=sheet.crop((0,0,512,y+h));buf=io.BytesIO();sheet.save(buf,"PNG",compress_level=9)
- png=buf.getvalue();manifest=dict(source=pin,actor=737,outer=OUT,rows=rows,cells=cells,callbacks=callbacks,hits=hits,audio=audio,atlas=dict(width=sheet.width,height=sheet.height,sha256=S["sha"](png)))
- # The source SWF pin must not be replaced by the audio-loop hash.
- manifest["source"]=S["SOURCE"]["naruto"][0]
+ png=buf.getvalue();manifest=dict(source=S["SOURCE"]["naruto"][0],actor=actor,outer=outer,rows=rows,cells=cells,callbacks=callbacks,hits=hits,audio=audio,atlas=dict(width=sheet.width,height=sheet.height,sha256=S["sha"](png)))
  out.mkdir(parents=True,exist_ok=True);m=(json.dumps(manifest,ensure_ascii=False,separators=(",",":"))+"\n").encode()
  for name,data in [("manifest.json",m),("move.png",png)]:(out/name).write_bytes(data);print(name,S["sha"](data),len(data))
 if __name__=="__main__":

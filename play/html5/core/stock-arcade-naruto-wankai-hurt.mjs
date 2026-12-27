@@ -6,7 +6,7 @@ import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 import {createStockWalk} from "./stock-walk.mjs";
 const f=Object.freeze;
 export function beginTransformedNarutoHurt(a,vo,r,d,frame,arrow){
- if(!isOriginalNarutoYwReactions(a.formReactions)||a.actorSymbol!==1302||!["naruto-yw-move","naruto-yw-j","naruto-yw-hurt"].includes(a.active)||a.inAir||!a.grounded||
+ if(!isOriginalNarutoYwReactions(a.formReactions)||a.actorSymbol!==1302||!["naruto-yw-move","naruto-yw-j","naruto-yw-chain","naruto-yw-hurt"].includes(a.active)||a.inAir||!a.grounded||
     a.hp<=vo.power||vo.hurtType!==0||![1,2,4].includes(vo.hitType)||vo.hity!==0||!a.canBeHit||a.hitGap>0)return null;
  const h=f({kind:"hit",attacker:"p2",target:"p1",frame,sourceAction:"naruto-wankai-hurt",...(arrow?{detachedArrow:true,sourceFrame:frame}:{}),
   hitVO:vo,hitType:vo.hitType,hpBefore:a.hp,hpAfter:a.hp-vo.power,hitRect:r,hitCenter:f({x:r.x+r.width/2,y:r.y+r.height/2}),hurtVelocity:f({x:vo.hitx*d,y:0})});
