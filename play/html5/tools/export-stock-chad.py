@@ -13,9 +13,9 @@ J = T['_SPRITES']
 SHA = '3c3657e1784f322ad5bb0c1eb44781b034c4f8da925e466c99fb8ddea210e50a'
 OUTER = (65536, 0, 0, 65536, -10, -485)
 GROUPS = {'dash':set(range(32,47)), 'motion':{1,*range(10,27),*range(52,77),*range(944,968)},
-          'j1':set(range(162,176)), 'j234':{*range(179,195),*range(199,214),*range(219,242)},'down-j':{*range(244,262),*range(268,288)}, 'up-j':set(range(402,420)),'ground-u':set(range(314,338)),'up-u':set(range(429,449)),
+          'j1':set(range(162,176)), 'j234':{*range(179,195),*range(199,214),*range(219,242)},'down-j':{*range(244,262),*range(268,288)}, 'up-j':set(range(402,420)),'ground-u':set(range(314,338)),'up-u':set(range(429,449)),'down-u':{*range(360,370),*range(372,399)},
           'reactions':{*range(835,914),*range(922,932),*range(1021,1168)}}
-CUES = {'dash':{},'motion':{944:505},'j1':{165:114},'j234':{181:114,201:114,225:56,2251:57},'down-j':{269:80,270:57},'up-j':{405:56,4051:230},'ground-u':{320:80,321:86},'up-u':{433:80,434:86},'reactions':{1029:524}}
+CUES = {'dash':{},'motion':{944:505},'j1':{165:114},'j234':{181:114,201:114,225:56,2251:57},'down-j':{269:80,270:57},'up-j':{405:56,4051:230},'ground-u':{320:80,321:86},'up-u':{433:80,434:86},'down-u':{361:188,373:197},'reactions':{1029:524}}
 VOICES = {'hurt':1}
 NESTED={85:4,14:12,35:4,44:4,49:4,145:36,481:10}
 def decode_sound(g,i,path,clip=None):
@@ -71,6 +71,9 @@ def export(assets,jar,out):
         if k==15 and f in wanted:
             if f==405 and W['u16'](b)==230:
                 assert b.hex()=='e60008020000000094401e3d5682000000000000';cues[4051]=230
+            elif f==373 and W['u16'](b)==197:
+                assert b.hex()=='c5000ad07e000001000000007c3eb23f'
+                cues[373]=197
             elif f in (225,270) and W['u16'](b)==57:
                 assert b.hex()=='3900080100000000914fb950';cues[2251 if f==225 else 270]=57
             else:
@@ -87,7 +90,7 @@ def export(assets,jar,out):
         visual=[];markers={}
         for dep,(sym,mat,name,color) in sorted(slots.items()):
             if name:
-                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','k4atm','kj10atm','kj1atm','kj2atm','zh1atm','zh3atm') and (name=='AImain' or sym==4)
+                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','k4atm','kj10atm','kj1atm','kj2atm','zh1atm','zh2atm','zh3atm') and (name=='AImain' or sym==4)
                 if name!='AImain':markers[name]=mat
                 continue
             assert color[0][:3]==(256,256,256) and color[1]==(0,0,0,0) and 0<=color[0][3]<=256
@@ -103,9 +106,9 @@ def export(assets,jar,out):
                 else:anim=[[sym,W['IDENTITY']]]
                 children[sym]=anim;leaves.update(leaf for leaf,_ in anim)
         assert visual
-        rows[f]=[visual,markers.get('bdmn'),next((markers[k] for k in ('k1atm','k2atm','k3atm','k4atm','kj1atm','kj2atm','zh1atm','zh3atm') if k in markers),None)]
+        rows[f]=[visual,markers.get('bdmn'),next((markers[k] for k in ('k1atm','k2atm','k3atm','k4atm','kj1atm','kj2atm','zh1atm','zh2atm','zh3atm') if k in markers),None)]
         if f in GROUPS['down-j']:rows[f].append(markers.get('kj10atm'))
-    assert sorted(f for f in wanted if rows[f][2] is not None)==[165,166,181,182,201,202,226,227,271,272,*range(321,329),406,407,*range(434,441)]
+    assert sorted(f for f in wanted if rows[f][2] is not None)==[165,166,181,182,201,202,226,227,271,272,*range(321,329),372,373,406,407,*range(434,441)]
     assert [f for f in sorted(GROUPS['down-j']) if rows[f][3] is not None]==list(range(246,255))
     assert rows[165][2]==(36698,0,0,38343,-78,-396)
     rasters={}
@@ -130,7 +133,7 @@ def export(assets,jar,out):
         # Original ShadowEffectView ColorTransform: (100,0,-100).
         # Preserve straight RGBA and clamp channels before browser blending.
         shadow={}
-        if group in ('dash','down-j','up-j','ground-u','up-u'):
+        if group in ('dash','down-j','up-j','ground-u','up-u','down-u'):
             offset=(100,0,-100)
             def tint(raw):
                 rgba=bytearray(raw)
@@ -157,8 +160,9 @@ def export(assets,jar,out):
                 assert src['id']==i and W['sha']((base/src['path']).read_bytes())==src['sha256']
                 audio[sf]={**src,'path':'../stock-chad-ground-u/'+src['path']}
             else:
-                audio[sf]=decode_sound(g,i,dest/f'sound-{i}.wav')
+                audio[sf]=decode_sound(g,i,dest/f'sound-{i}.wav',32464 if group=='down-u' and sf==373 else None)
             if group=='j234' and sf==2251 or group=='down-j' and sf==270:audio[sf]['levels']=[20369,20665]
+            if group=='down-u' and sf==373:audio[sf]['levels']=[15996,16306]
             if group=='up-j' and sf==4051:audio[sf]['envelope']=[[0,16532,15646],[33366,0,0]]
         voices={}
         if group=='reactions':

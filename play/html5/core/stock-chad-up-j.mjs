@@ -1,13 +1,15 @@
 // Chad original #541 upper-J; after F420 idle() must enter the stock fall when still airborne.
 import {isOriginalChadUpJ,isOriginalChadUpU} from "./original-stock-chad.mjs";
+import {hasChadDownUUpUGrant} from "./stock-chad-down-u.mjs";
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
 const F=Object.freeze,states=new WeakMap();
 const zhit=F({id:"zh3",power:150,hitType:5,hitx:10,hity:-10,hurtTime:0,hurtType:1,isBreakDef:false});
 const hit=F({id:"kj2",power:80,hitType:5,hitx:5,hity:-7,hurtTime:800,hurtType:0,isBreakDef:false});
 function own(pack,v){const s=F(v);states.set(s,pack);return s;}
-function enter(pack,a,input,{enabled}={},u=false){
+function enter(pack,a,input,{enabled,downPack}={},u=false){
+ const follow=u&&a?.active==="chad-down-u"&&hasChadDownUUpUGrant(downPack,a.chadDownU)&&a.chadDownU.frame===a.frame&&a.actionState===11;
  if(!(u?isOriginalChadUpU(pack):isOriginalChadUpJ(pack))||enabled!==true||a?.id!=="chad"||a.actorSymbol!==541||!a.alive||!a.grounded||a.inAir||![1,-1].includes(a.facing)||
- !(u?input?.skill&&!input.attack:input?.attack&&!input.skill)||!input.up||input.down||input.jump||input.super||input.assist||input.catch||a.active!=="move"||a.actionState!==0||!["idle","walk"].includes(a.pose))return null;
+ !(u?input?.skill&&!input.attack:input?.attack&&!input.skill)||!input.up||input.down||input.jump||input.super||input.assist||input.catch||!(follow||a.active==="move"&&a.actionState===0&&["idle","walk"].includes(a.pose)))return null;
  return own(pack,{id:"chad",actorSymbol:541,x:a.x,y:a.y,facing:a.facing,frame:u?429:402,childFrame:0,pose:"attack",phase:"attack",actionLabel:u?"招3":"砍技2",actionState:11,vecX:0,vecY:0,dampingX:0,dampingY:0,vec2X:0,vec2Y:0,
   damping2X:0,damping2Y:0,platformContact:a.platformContact??null,inAir:false,grounded:true,isApplyG:true,gravity:a.gravity??4,isFighter:true,isAlive:true,shadow:false,qiDelta:0,soundFrame:null});
 }
