@@ -65,7 +65,7 @@ export function resolveStockForestBodyPush(a,b,options,entry){
 // Exact reverse team order: candidate P1 and Naruto P2. Keep A/B source
 // physics order; swapping the Arcade roles would change equal-X/push cases.
 export function resolveStockTeamPlayerCandidateBodyPush(a,b,options,entry){
-  const profile=({chad:[541,5],renji:[696,3],sasuke:[548,3],lee:[472,3],neji:[539,3],kakashi:[642,3],gaara:[500,4],temari:[505,3],killerbee:[759,5]})[entry?.id];
+  const profile=({ichigo_zero:[270,3],chad:[541,5],renji:[696,3],sasuke:[548,3],lee:[472,3],neji:[539,3],kakashi:[642,3],gaara:[500,4],temari:[505,3],killerbee:[759,5]})[entry?.id];
   if(!profile||!(entry.id==="sasuke"?isOriginalArcadeCandidateEntry(entry,a?.fighterId):isOriginalArcadeSecondFighter(entry,a?.fighterId))||a.actorSymbol!==profile[0]||a.heavy!==profile[1]||
     !(b?.fighterId==="naruto"&&b.actorSymbol===737||entry.id==="lee"&&b?.fighterId==="ichigo"&&b.actorSymbol===642)||b.heavy!==3)return null;
   return push(a,b,options,a);

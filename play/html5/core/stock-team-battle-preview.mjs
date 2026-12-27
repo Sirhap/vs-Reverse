@@ -164,7 +164,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
       const playable=playerCandidate?world.playerCandidateReady()&&(state.battle.p2.qi??0)<100:!second||supportsStockTeamCandidateCpu(entry)&&(state.battle.p2.qi??0)<100;
       phase=playable?"active":"next-member-boundary";roundActive=playable;hadBattle=true;
       const scope=playerCandidate?.id==="lee"&&state.battle.p2.id==="ichigo"?"原李与一护的普通 J 已接入；此对的致死、援助和其它技能尚未验证。":playerCandidate?.id==="lee"&&state.battle.p2.id==="naruto"?"原李与鸣人的普通 J、独立致死、胜姿和指定继任者已接入；其它技能与整队路线尚未验证。":ownsStockTeamRukia(member(1))?"玩家露琪亚与电脑鸣人双方原普通J已接入；双方致死、其它技能与援助未接入。":state.battle.p1.id==="naruto"&&state.battle.p2.id==="naruto"?"双方各自原鸣人普通J已接入；双方致死、其它技能与援助未接入。":state.battle.p1.id==="naruto"&&state.battle.p2.id==="ichigo"?"鸣人与一护都可用原普通 J 击倒对方；仅已验证的下一位队员可继续。相杀、高气与其它技能未验证。":ownsStockTeamRukia(member(2))?"双方原普通J已接入；致死、援助和高气技能未接入。":initialMirror&&!second&&state.battle.p2.id==="ichigo"?"双方各自原一护普通J已接入；双方致死、援助和其它技能仍是边界。":playerCandidate&&second?"双候选原普通J已接入；双方未接入的致死、援助、其它技能与高气仍是边界。":
-        ["sasuke","gaara","temari","killerbee"].includes(playerCandidate?.id)?"玩家和鸣人的原普通J已接入；双方致死、该阵容援助及其它技能仍是边界。":
+        ["sasuke","gaara","temari","killerbee","ichigo_zero"].includes(playerCandidate?.id)?"玩家和鸣人的原普通J已接入；双方致死、该阵容援助及其它技能仍是边界。":
         playerCandidate?"原玩家候选普通J及鸣人反向致死已接入；玩家候选胜者、该阵容援助与其它技能仍是边界。":
         second&&entry?.id==="uryuu"?"原石田雨龙远程普通J和一护原普通J已接入；双方致死、援助与其它技能仍是边界。":
         second&&["sakura","lee","neji","kakashi","gaara","temari","killerbee","renji","ichigo_zero","gaara","temari","killerbee","sasuke_xz","karin","juggo","itachi","naruto_xianren","jiraiya","orochimaru","pain","konan","madara","ichigo_wanjie","byakuya","kenpachi","ikkaku","toushirou","toushirou_wanjie","byakuya_wanjie","mayuri","ulquiorra","yin","aizen","didala","grimmjow","soifon","ichigo_neixu","ichigo_xuhua_half","kenshin","kakashi_sw","naruto_yw","sasuke_zy","obito","orihime"].includes(entry?.id)?"原候选及一护普通J已接入；双方致死、该阵容援助与高气技能仍是边界。":
@@ -317,12 +317,18 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
       if(playerCandidate&&next.tick>before.tick){
         const media=candidateJAudio(playerCandidate);
         if(media&&next.animation&&next.p1.frame!==before.p1.frame)for(const cue of media.cues(next.p1.id==="sasuke"?next.p1.candidateJ?.soundId:next.p1.frame))audio.play(media.buffers[cue]);
-        if(media&&next.animation&&media.move)for(const cue of media.move(next.p1)??[])audio.play(media.buffers[cue]);
+        if(media&&next.animation&&media.move)for(const cue of media.move(next.p1)??[]){
+          const buffer=media.buffers[cue];audio.play(buffer);
+          if(playerCandidate.id==="ichigo_zero"&&buffer&&next.p1.footstepFrame===next.p1.frame)
+            record("team-player-footstep",{seat:1,id:next.p1.id,sourceFrame:next.p1.frame,worldTick:next.tick,samples:buffer.length});
+        }
         if(fieldSteps&&next.animation&&next.p1.id===initialMembers[0].id&&next.p1.pose==="walk"&&next.p1.footstepFrame===next.p1.frame&&STOCK_WALK_PROFILES[next.p1.id].footstepFrames.includes(next.p1.frame)){
           const buffer=fieldSteps[Math.floor(Math.random()*3)];audio.play(buffer);
           record("team-player-footstep",{seat:1,id:next.p1.id,sourceFrame:next.p1.frame,worldTick:next.tick,samples:buffer.length});
         }
-        if(media?.hurtId&&next.contacts.some(c=>c.target==="p1"&&c.kind!=="ko"))audio.play(media.buffers[media.hurtId]);
+        if(media?.hurtId&&next.contacts.some(c=>c.target==="p1"&&c.kind!=="ko")){
+          for(const cue of Array.isArray(media.hurtId)?media.hurtId:[media.hurtId])audio.play(media.buffers[cue]);
+        }
         if(next.p1.id==="sasuke"&&next.contacts.some(c=>c.target==="p1"&&c.kind!=="ko"))audio.play(playerCandidate.actor.voice("hurt"));
       }
       if(next.tick>before.tick&&next.animation)for(const seat of [1,2]){
@@ -332,7 +338,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
       }
       const mirror=isStockTeamExtraBasePair(next.p1.id,next.p2.id),leeIchigo=next.p1.id==="lee"&&next.p2.id==="ichigo",baseFx=mirror||leeIchigo,reverseBase=mirror&&next.p1.id==="naruto";
       jFx.forEach((fx,i)=>fx.advance({animation:w.animation,swing:next.tick>before.tick&&Boolean(reverseBase?(i&&next.p1.attackEvent):i?(!baseFx&&!second&&next.p2.attackEvent):!playerCandidate&&next.p1.attackEvent),
-        contact:next.contacts.find(c=>c.kind!=="ko"&&(reverseBase?i&&c.attacker==="p1":(c.attacker===(i?"p2":"p1")||i&&c.attacker==="kon")&&(i?!baseFx:!playerCandidate||playerCandidate.id==="renji")))}));
+        contact:next.contacts.find(c=>c.kind!=="ko"&&(reverseBase?i&&c.attacker==="p1":(c.attacker===(i?"p2":"p1")||i&&c.attacker==="kon")&&(i?!baseFx:!playerCandidate||["renji","ichigo_zero"].includes(playerCandidate.id))))}));
       mirrorFx.advance({animation:w.animation,swing:baseFx&&next.tick>before.tick&&Boolean(next.p2.attackEvent),contact:baseFx?next.contacts.find(c=>c.kind!=="ko"&&c.attacker==="p2"):null});
       uryuuMedia?.step(w.animation,next.contacts);
       if(second||ownsStockTeamRukia(member(2)))opponentType1Fx.advance({animation:w.animation,contact:next.contacts.find(c=>c.kind!=="ko"&&c.attacker==="p2"&&c.hitType===1)});
