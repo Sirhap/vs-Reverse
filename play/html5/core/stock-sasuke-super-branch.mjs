@@ -1,9 +1,11 @@
+import {hasSasukeGroundDashBishaGrant} from "./stock-ground-dash.mjs";
 // #548 original S+I. A signed strike on this victim, and not a guarded
 // overlap or a strike from another activation, is required by justHitToPlay.
 import {isOriginalSasukeSuperEntry} from "./original-stock-sasuke-super-entry.mjs";
 import {isOriginalSasukeSuperSuccess} from "./original-stock-sasuke-super-success.mjs";
 import {isOriginalSasukeSuperHuo} from "./original-stock-sasuke-super-huo.mjs";
 import {stockSecondJIntersection} from "./stock-second-j.mjs";
+import {hasSasukeJ2SuperGrant} from "./stock-sasuke-first-j.mjs";
 const F=Object.freeze,clocks=new WeakMap(),shots=new WeakMap(),samples=new WeakMap(),credits=new WeakMap();
 const spec=(id,power,hitType,hitx,hity,hurtTime,hurtType,isBreakDef)=>F({id,power,hitType,hitx,hity,hurtTime,hurtType,isBreakDef});
 const vo={cbs1:spec("cbs1",100,9,10,-9,800,0,true),cbs2:spec("cbs2",30,1,1,-4,1000,0,false),cbs3:spec("cbs3",55,6,3,0,1000,0,false),cbs:spec("cbs",280,7,30,20,0,1,false)};
@@ -13,8 +15,10 @@ export const isSasukeSuperClock=(e,s)=>valid(e)&&clocks.get(s)?.entry===e;
 export const isSasukeSuperFire=(e,s)=>valid(e)&&shots.get(s)?.entry===e;
 export function enterSasukeSuper(e,a,input,enabled=true){
  if(!valid(e)||!enabled||a?.id!=="sasuke"||a.actorSymbol!=null&&a.actorSymbol!==548||!a.alive||!a.grounded||a.inAir||
-  ![a.x,a.y,a.qi].every(Number.isFinite)||a.qi<300||![1,-1].includes(a.facing)||a.active!=="move"||a.actionState!==0||
-  !["idle","walk"].includes(a.pose)||!input?.super||!input.down||input.up)return null;
+  ![a.x,a.y,a.qi].every(Number.isFinite)||a.qi<300||![1,-1].includes(a.facing)||!input?.super||!input.down||input.up)return null;
+ const idle=a.active==="move"&&a.actionState===0&&["idle","walk"].includes(a.pose),j=a.candidateJ;
+ const grant=a.active==="candidate-j"&&a.actionState===10&&a.actionLabel==="砍2"&&hasSasukeJ2SuperGrant(j)&&a.frame===j.frame&&a.facing===j.facing;
+ if(!idle&&!grant&&!hasSasukeGroundDashBishaGrant(a))return null;
  return put(clocks,{entry:e},{frame:653,pose:"super",actionState:13,actionLabel:"超必杀",qi:a.qi-300,x:a.x,y:a.y,facing:a.facing,
   vecX:0,vecY:0,dampingX:0,dampingY:0,casterOnly:false,gravityOn:true,superSteel:false,shadow:false,bodyWarm:false,shine:648163,fire:null,cues:F([])});
 }

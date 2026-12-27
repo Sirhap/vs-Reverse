@@ -1,3 +1,4 @@
+import {hasSasukeGroundDashBishaGrant} from "./stock-ground-dash.mjs";
 // #548: the non-damaging detector runs on the world clock, after old motion
 // and before the root animation callback. Only its destination has a HitVO.
 import {isOriginalSasukeGroundBisha} from "./original-stock-sasuke-ground-bisha.mjs";
@@ -13,7 +14,7 @@ export function enterSasukeGroundBisha(pack,a,input,{enabled=true,chain}={}){
  const ordinary=a.active==="move"&&a.actionState===0&&["idle","walk"].includes(a.pose);
  const grant=a.active==="candidate-j"&&a.frame===chain?.frame&&a.actionState===10&&readSasukeFirstJGeometry(chain)&&
   (chain.actionLabel==="砍1"&&a.frame>=169&&a.frame<175||chain.actionLabel==="砍3"&&a.frame>=233&&a.frame<240);
- if(!ordinary&&!grant)return null;
+ if(!ordinary&&!grant&&!hasSasukeGroundDashBishaGrant(a))return null;
  return own(pack,{x:a.x,y:a.y,facing:a.facing,qi:a.qi-100,pose:"bisha",actionState:12,actionLabel:"必杀",frame:538,
   casterOnly:false,checker:false,steel:false,shadow:false,vecX:0,dampingX:0,bodyWarm:false,cues:F([]),branch:false,shine:null});
 }

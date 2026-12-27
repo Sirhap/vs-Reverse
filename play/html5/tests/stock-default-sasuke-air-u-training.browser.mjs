@@ -49,7 +49,7 @@ try{
  w=await wait(w=>w.s?.loading?.phase==="ready-boundary"&&w.s.loading.completed===6,"six source packages");
  assert.deepEqual(w.s.events.filter(e=>e.type==="load-complete").map(e=>e.job.id),["ichigo","sasuke","kon","garra","xianshi",null]);
  w=await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"original training");assert.equal(w.f.p2.id,"sasuke");assert.equal(w.f.p2.frame,1);
- assert(await p.locator('#local-duel-controls [data-key="Numpad3"]').isHidden());assert.equal(await p.evaluate(()=>bvnStockTrainingFightEvidence.groundDash),undefined);
+ assert(await p.locator('#local-duel-controls [data-key="Numpad3"]').isVisible());assert.equal(await p.evaluate(()=>bvnStockTrainingFightEvidence.groundDash),undefined);
  async function exitToTitle(){
  await p.keyboard.down("Escape");w=await wait(w=>w.pause?.open,"pause");await p.keyboard.up("Escape");
  const titleRow=w=>w.pause.paint.rows.find(r=>r.key==="game-title");
@@ -61,7 +61,9 @@ try{
  await p.clock.runFor(3500);assert.equal((await read()).f.tick,exited.f.tick);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  }
- if(process.env.BVN_SASUKE_SUPER==="1"){await (await import("./stock-sasuke-super-proof.mjs")).proveSasukeSuper(p,c,read,wait);await exitToTitle();console.log(JSON.stringify({superExit:true}));
+ if(process.env.BVN_SASUKE_DASH_BISHA){await (await import("./stock-sasuke-super-proof.mjs")).proveSasukeDashBisha(p,read,wait);await exitToTitle();console.log(JSON.stringify({dashBishaExit:true}));
+ }else if(process.env.BVN_SASUKE_J2_SUPER==="1"){await (await import("./stock-sasuke-super-proof.mjs")).proveSasukeJ2Super(p,read,wait);await exitToTitle();console.log(JSON.stringify({j2SuperExit:true}));
+ }else if(process.env.BVN_SASUKE_SUPER==="1"){await (await import("./stock-sasuke-super-proof.mjs")).proveSasukeSuper(p,c,read,wait);await exitToTitle();console.log(JSON.stringify({superExit:true}));
  }else if(process.env.BVN_SASUKE_CURSE==="1"){await (await import("./stock-sasuke-curse-proof.mjs")).proveSasukeCurse(p,c,read,wait);await exitToTitle();console.log(JSON.stringify({curseExit:true}));
  }else if(process.env.BVN_SASUKE_UP_BISHA==="1"){await (await import("./stock-sasuke-up-bisha-proof.mjs")).proveSasukeUpper(p,c,read,wait);await exitToTitle();console.log(JSON.stringify({upperExit:true}));
  }else if(process.env.BVN_SASUKE_BISHA==="1"){await (await import("./stock-sasuke-bisha-proof.mjs")).proveSasukeBisha(p,c,read,wait);await exitToTitle();

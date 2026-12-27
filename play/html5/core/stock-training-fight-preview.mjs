@@ -253,7 +253,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const sasukeDashButton=sasukeAirDash?controls.querySelector('[data-training-dash="p2"]'):null;
     const chadDash=!!chadDownJ&&resources.map.stage===XIANSHI_STAGE;
     const dashSeat=groundDash?"p"+groundDash.seat:didalaDash||sasukeAirDash||renjiAirDash||chadDash?"p2":null;
-    const dashControls=groundDash?.install(controls,ichigoAirDash?"both":dashSeat,{airOnly:groundDash?.airOnly===true})??(didalaDash||sasukeAirDash||renjiAirDash||chadDash?installStockTrainingDashControls(controls,dashSeat,{airOnly:!!sasukeAirDash}):null);
+    const dashControls=groundDash?.install(controls,ichigoAirDash?"both":dashSeat,{airOnly:groundDash?.airOnly===true})??(didalaDash||sasukeAirDash||renjiAirDash||chadDash?installStockTrainingDashControls(controls,dashSeat,{airOnly:false}):null);
     const bishaButton=bisha?document.createElement("button"):null;
     if(bishaButton){bishaButton.type="button";bishaButton.dataset.key="KeyI";bishaButton.textContent="必杀";bishaButton.setAttribute("aria-label",bisha.superArt?(bisha.upper?"I 地面必杀，W+I 上必杀，S+I 超必杀":"I 地面必杀，S+I 超必杀"):bisha.upper?"一号地面必杀 I，W 加 I 为上必杀":"一号地面必杀 I");controls.querySelector('[data-key="KeyU"]').after(bishaButton);}
     const touch=bindSampledTouchControls(controls,{enabled,bufferTaps:false});
@@ -413,7 +413,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       ...(groundUPaint?{u:key?.skill===true,energy:actor.energy}:{}),...(actor.id==="uryuu"?{energy:actor.energy,energyMax:actor.energyMax}:{}),...(airJ&&actor.slot==="p1"?{airJSpent:actor.airJSpent===true,airJSkill:actor.airJSkill===true,airHitTimes:actor.airHitTimes??null}:{}),...(downJ&&actor.slot==="p1"?{steelBody:actor.steelBody===true}:{}),...(downU&&actor.slot==="p1"?{downUTriggered:actor.downUTriggered===true,downUChecker:actor.downUChecker===true}:{}),...(actor.slot==="p1"?{trainingCatch:actor.trainingCatch??null,trainingCatchU:actor.trainingCatchU??null}:{}),left:key?.left===true,right:key?.right===true,j:key?.attack===true,k:key?.jump===true});
     function record(receipt,[p1,p2]=[]){
       const battle=state.battle;
-      if(sasukeDashButton)sasukeDashButton.hidden=!(battle.p2.inAir&&(battle.p2.airDash||battle.p2.move?.jumpState?.jumpTimes>0));
+      if(sasukeDashButton)sasukeDashButton.hidden=battle.p2.inAir&&!(battle.p2.airDash||battle.p2.move?.jumpState?.jumpTimes>0);
       const jumpEvidence=seat=>{
         const actor=battle["p"+seat],source=actor.move?.evidence;
         return freeze({event:source?.tick===battle.tick&&receipt.worldRan?source.event:null,

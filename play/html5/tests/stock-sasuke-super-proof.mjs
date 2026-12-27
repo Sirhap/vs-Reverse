@@ -29,3 +29,40 @@ export async function proveSasukeSuper(p,c,read,wait){
   const q=hits.at(-1).sourceQi;assert(q&&Math.abs(q.gain-36.4)<1e-8&&q.after===Math.min(300,q.before+q.gain),"pre-training-restore detached source Qi");assert(!rows.some(r=>r.p1.frame===805));assert(rows.some(r=>r.p1.frame===814)&&rows.some(r=>r.p1.frame===823));assert([50840,51350,33888].every(v=>media.sounds.includes(v)));}
  const a=finished.f.p2;assert(a.y===XIANSHI_STAGE.playerBottom||XIANSHI_STAGE.floors.some(f=>f.y===a.y&&a.x>f.xFrom&&a.x<f.xTo),"actual floor or rooftop at actor x");assert(media.sounds.includes(31104)&&media.sounds.includes(8261));
 }
+
+
+export async function proveSasukeJ2Super(p,read,wait){
+ const last=(await read()).f.tick;
+ await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.active==="candidate-j"&&w.f.p2.frame===190,"real J1 grant to J2");await p.keyboard.up("Numpad1");
+ // Before F203: tap S+I entirely inside the pre-grant interval and release.
+ await p.keyboard.down("ArrowDown");await p.keyboard.down("Numpad5");await p.clock.runFor(45);await p.keyboard.up("Numpad5");await p.keyboard.up("ArrowDown");
+ const pre=await read();assert(pre.f.p2.active==="candidate-j"&&pre.f.p2.frame<203&&pre.f.p2.qi===300);
+ await wait(w=>w.f.p2.frame===203,"original F203 setBishaSUPER");await p.keyboard.down("ArrowDown");await p.keyboard.down("Numpad5");
+ const begun=await wait(w=>w.f.p2.active==="sasuke-super","real J2 into S+I");await p.keyboard.up("Numpad5");await p.keyboard.up("ArrowDown");
+ const rows=await p.evaluate(t=>bvnStockTrainingFightEvidence.rows.filter(r=>r.tick>t),last),i=rows.findIndex(r=>r.p2.active==="sasuke-super"),prev=rows[i-1].p2,cur=rows[i].p2;
+ assert(prev.frame>=203&&prev.frame<210);assert.equal(prev.active,"candidate-j");assert.equal(cur.qi,0);assert.equal(begun.f.p2.qi,0);
+ assert(Math.abs(cur.x-prev.x-prev.vecX*.5)<1e-7,"old native world displacement lost on cancel");
+ await wait(w=>w.f.p2.sasukeSuper?.only,"caster-only");await wait(w=>w.f.p2.active==="move"&&w.f.p2.frame===1,"miss ends, no phantom continuation");
+ const end=await p.evaluate(t=>bvnStockTrainingFightEvidence.rows.filter(r=>r.tick>t),last);assert(!end.some(r=>r.contacts?.length||r.p2.frame===684));
+ console.log(JSON.stringify({accepted:prev.frame,pre:pre.f.p2.frame,dx:cur.x-prev.x,raw:prev.vecX,qi:cur.qi,cut:end.filter(r=>r.p2.sasukeSuper?.only).length}));
+}
+
+export async function proveSasukeDashBisha(p,read,wait){
+ const attack=process.env.BVN_SASUKE_DASH_BISHA,keys=attack==="upper"?["ArrowUp","Numpad5"]:attack==="super"?["ArrowDown","Numpad5"]:["Numpad5"];
+ const action=attack==="super"?"sasuke-super":"sasuke-bisha",cost=attack==="super"?300:100;
+ // Dash away from P1 so only the cancellation is evaluated, not a lethal or near-contact branch.
+ await p.keyboard.down("ArrowRight");await p.keyboard.down("Numpad3");
+ const started=await wait(w=>w.f.p2.active==="dash"&&w.f.p2.frame===33,"native ground F33");
+ await p.keyboard.up("Numpad3");await p.keyboard.up("ArrowRight");
+ assert.equal(started.f.p2.energy,80);assert.equal(started.f.p2.vecX,18.4);assert(started.f.p2.sasukeDash.cross);
+ const t=started.f.tick;
+ for(const k of keys)await p.keyboard.down(k);
+ const start=await wait(w=>w.f.p2.active===action,"F33 original cancel to "+attack);
+ for(const k of keys)await p.keyboard.up(k);
+ const rows=await p.evaluate(t=>bvnStockTrainingFightEvidence.rows.filter(r=>r.tick>=t),t),i=rows.findIndex(r=>r.p2.active===action),a=rows[i].p2,b=rows[i-1].p2;
+ assert(b.frame>=33&&b.frame<44);assert.equal(a.qi,300-cost);
+ assert(rows.some(r=>r.sasukeDownJ?.airDash?.groundDust?.length)&&!rows.some(r=>r.sasukeDownJ?.airDash?.dust?.length));assert((await p.evaluate(()=>sasukeObserved.sounds)).includes(17952));
+ assert(Math.abs(a.x-b.x-b.vecX*.5)<1e-7);assert.equal(a.sasukeDash.phase,"cancel");assert(!a.sasukeDash.cross&&!a.sasukeDash.invulnerable&&a.sasukeDash.gravity);
+ await wait(w=>w.f.p2.active==="move"&&w.f.p2.frame===1,"end of cancelled bisha");
+ console.log(JSON.stringify({attack,cost,from:b.frame,dx:a.x-b.x,vector:b.vecX,energy:started.f.p2.energy,cancel:a.sasukeDash}));
+}

@@ -88,7 +88,7 @@ export function stepStockRenjiGroundDash(pack,actor,opponent,input,c){
   const from=readRenjiGroundDashEntry(actor);
   return stepDash(actor,opponent,input,c,{seat:2,cross:true,airOnly:false,from},renjiAirProfile);
 }
-function stepDash(actor,opponent,sample,context,{seat,cross,airOnly,from=null},p){
+function stepDash(actor,opponent,sample,context,{seat,cross,airOnly,from=null,candidateGround=false},p){
   const nearProof=cross===true;
   if(!p||p.seat!==seat||actor.slot!==`p${seat}`)return null;
   if(actor.active==="dash"){
@@ -123,20 +123,30 @@ function stepDash(actor,opponent,sample,context,{seat,cross,airOnly,from=null},p
   }
   if(airOnly||actor.dashUsed||context.actionEnabled===false||sample.dash!==true||sample.down||sample.up||
      sample.attack||sample.jump||sample.assist||!canSpend(actor,20)||
-     !(from?mainFloor(actor)&&!actor.hitGap:warmAnchor(actor,seat,null))||!warmAnchor(opponent,3-seat,nearProof?null:undefined)||
+     !(candidateGround?actor.active==="move"&&["idle","walk"].includes(actor.pose)&&actor.grounded&&!actor.inAir&&actor.actionState===0&&!actor.hitGap:from?mainFloor(actor)&&!actor.hitGap:warmAnchor(actor,seat,null))||!candidateGround&&!warmAnchor(opponent,3-seat,nearProof?null:undefined)||
      (nearProof&&(seat!==2||opponent.id!=="ichigo")))return null;
   // Signed walk/attack cancels pay the previous velocity once before
   // doAction zeroes both axes. Ordinary warmed stand has no old vector.
-  const prior=from?advanceStockWalkPosition(resolveXianshiStage({...actor,isFighter:true},{camera:stageCamera(context.camera)})):actor;
+  const prior=from||candidateGround?advanceStockWalkPosition(resolveXianshiStage({...actor,isFighter:true},{camera:stageCamera(context.camera)})):actor;
   const a={...prior,...(from?{candidateJ:null,renjiDirectionJ:null,renjiGroundU:null,renjiDashFrom:from}:actor.id==="renji"?{renjiDashFrom:"stand"}:{}),active:"dash",pose:"dash",frame:p.entry,cachedBodyFrame:null,
     facing:direction(actor,sample),actionState:15,actionLabel:"瞬步",attackEvent:null,swingFrame:null,
     vecX:0,vecY:0,dampingX:0,dampingY:0,isDashing:false,isCross:false,canBeHit:false,isAllowBeHit:false,
-    gravityEnabled:false,isApplyG:false,...spend(actor,20),dashUsed:true,dashCrossProof:nearProof};
+    gravityEnabled:false,isApplyG:false,...spend(actor,20),dashUsed:true,dashCrossProof:nearProof||candidateGround};
   return advanceTimeline(a,context,[event("dash-enter",p.entry,a,seat)],p);
 }
 
 const signedSasukeDash=new WeakSet();
 export const isSasukeAirDashReceipt=r=>signedSasukeDash.has(r);
+export function hasSasukeGroundDashBishaGrant(a){
+  const r=a?.sasukeDash;
+  return isSasukeAirDashReceipt(r)&&a.active==="dash"&&r.fighter==="sasuke"&&r.phase==="motion"&&r.frame===a.frame&&a.frame>=33&&a.frame<44&&a.grounded&&!a.inAir&&!a.airDash&&a.actionState===15&&a.isDashing===true;
+}
+export function stopSasukeGroundDashForBisha(a){
+  if(!hasSasukeGroundDashBishaGrant(a))return {};
+  const {sasukeDash:r}=a,stopped=freeze({...r,phase:"cancel",events:freeze([event("dash-cancel",a.frame,a,2)])});
+  signedSasukeDash.add(stopped);
+  return {sasukeDash:stopped,isDashing:false,isCross:false,canBeHit:true,isAllowBeHit:true,isApplyG:true,gravityEnabled:true};
+}
 // Same movement controller, using #548's own F32/33/44/47 and 8*2.3,
 // never #966/#602 or the standing dust clip. No new textures or audio.
 export function stepSasukeAirDash(entry,a,b,input,c){
@@ -144,8 +154,8 @@ export function stepSasukeAirDash(entry,a,b,input,c){
   if(!isOriginalArcadeCandidateDash(pack,"sasuke")||!isOriginalAirDashClip(entry.airDashFx)||
     c.mode!==40||c.stage!==XIANSHI_STAGE||a.id!=="sasuke"||a.actorSymbol!=null&&a.actorSymbol!==548||a.slot!=="p2"||!a.alive||
     !Number.isFinite(a.energy)||a.active==="dash"&&!isSasukeAirDashReceipt(a.sasukeDash)||
-    a.active!=="dash"&&(!hasSasukeAirDashGrant(a.move)||input.skill||input.super))return null;
-  const s=stepDash(a,b,input,c,{seat:2,airOnly:true},{seat:2,entry:pack.first,launch:pack.launch,stop:pack.brake,idle:pack.idle,speed:8,multiplier:2.3});
+    a.active!=="dash"&&((a.inAir&&!hasSasukeAirDashGrant(a.move))||input.skill||input.super))return null;
+  const s=stepDash(a,b,input,c,{seat:2,airOnly:a.inAir,candidateGround:true},{seat:2,entry:pack.first,launch:pack.launch,stop:pack.brake,idle:pack.idle,speed:8,multiplier:2.3});
   if(!s)return null;
   signedSasukeDash.add(s.dash);
   return {...s.actor,sasukeDash:s.dash};

@@ -79,7 +79,7 @@ import {beginSasukeXzJ4Hurt,stepSasukeXzJ4Hurt} from "./stock-sasuke-xz-j4-hurt.
 import {enterNarutoXianrenFirstJ,stepNarutoXianrenFirstJ,readNarutoXianrenFirstJHitVO} from "./stock-naruto-xianren-first-j.mjs";
 import {enterJuggoFirstJ,stepJuggoFirstJ,readJuggoFirstJHitVO} from "./stock-juggo-first-j.mjs";
 import {enterSasukeXzFirstJ,stepSasukeXzFirstJ,readSasukeXzFirstJHitVO,readSasukeXzChainHitVO,readSasukeXzJ4HitVO} from "./stock-sasuke-xz-first-j.mjs";
-import {stepSasukeAirDash,isSasukeAirDashReceipt} from "./stock-ground-dash.mjs";
+import {stepSasukeAirDash,isSasukeAirDashReceipt,hasSasukeGroundDashBishaGrant,stopSasukeGroundDashForBisha} from "./stock-ground-dash.mjs";
 import {getOriginalStockFootstepBuffers} from "./original-stock-footsteps.mjs";
 // Signed ordinary-form candidate practice receiver: source neutral walk/jump/J1.
 // No invented AI, later combo or guard. Mode12 may separately admit a signed
@@ -434,7 +434,9 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   if(id==="sasuke"&&entry.airDashFx){
    // The F47 release is a one-wall event; never keep it on the next idle or jump.
    if(a.sasukeDash&&a.active!=="dash")a={...a,sasukeDash:null};
-   const d=stepSasukeAirDash(entry,a,b,input,c);if(d)return d;
+   if(a.dashUsed&&!input.dash)a={...a,dashUsed:false};
+   const cancel=c.actionEnabled!==false&&hasSasukeGroundDashBishaGrant(a)&&input.super&&!(input.up&&input.down)&&a.qi>=(input.down?300:100);
+   const d=cancel?null:stepSasukeAirDash(entry,a,b,input,c);if(d)return d;
   }
   if(id==="sasuke"&&entry.airU&&c.mode===40){
    const active=a.active==="sasuke-air-u"?a.sasukeAirU:null,jump=a.active==="move"?a.move?.jumpState:null,chain=a.active==="sasuke-air-j"?a.sasukeAirJ:null;
@@ -503,8 +505,10 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const src=prior??(upper?enterSasukeUpBisha(entry.upBisha,a,input,{enabled:c.actionEnabled!==false}):enterSasukeGroundBisha(entry.bisha,a,input,{enabled:c.actionEnabled!==false,chain:a.candidateJ}));
    if(src){
     // Old signed velocity is applied only by the action clock. Keep fighter Qi earned by contacts.
-    const n=upper?stepSasukeUpBisha(entry.upBisha,src,{animation:c.animation}):stepSasukeGroundBisha(entry.bisha,src,{animation:c.animation,x:fixed.x,speedPlus:c.speedPlus??.5,targetBody:body(b)});
-    const actor={...a,...n,qi:prior?a.qi:src.qi,candidateJ:null,sasukeBisha:n,steelBody:n.steel,cachedBodyFrame:n.bodyWarm?n.frame:null};
+    const dashCancel=!prior&&hasSasukeGroundDashBishaGrant(a),x=fixed.x+(dashCancel?a.vecX*(c.speedPlus??.5):0);
+    // F33 opens all three moves; velocity of the admission wall was already spent before doAction.
+    const n=upper?stepSasukeUpBisha(entry.upBisha,src,{animation:c.animation,x:dashCancel?x:src.x}):stepSasukeGroundBisha(entry.bisha,src,{animation:c.animation,x,speedPlus:c.speedPlus??.5,targetBody:body(b)});
+    const actor={...a,...n,...(dashCancel?stopSasukeGroundDashForBisha(a):{}),qi:prior?a.qi:src.qi,candidateJ:null,sasukeBisha:n,steelBody:n.steel,cachedBodyFrame:n.bodyWarm?n.frame:null};
     return n.pose==="idle"?clear({...actor,sasukeBisha:null}):{...actor,active:"sasuke-bisha"};
    }
   }

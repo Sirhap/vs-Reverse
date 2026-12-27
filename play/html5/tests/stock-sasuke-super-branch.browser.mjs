@@ -4,6 +4,17 @@ const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});try{
  const p=await b.newPage({serviceWorkers:"block"});await p.goto(new URL("core/stock-sasuke-super-branch.mjs",root).href);
  const out=await p.evaluate(async()=>{
   const M=await import(location.href),{loadOriginalSasukeSuperEntry:E}=await import("./original-stock-sasuke-super-entry.mjs"),{loadOriginalSasukeSuperSuccess:S}=await import("./original-stock-sasuke-super-success.mjs"),{loadOriginalSasukeSuperHuo:H}=await import("./original-stock-sasuke-super-huo.mjs"),[superEntry,superSuccess,superHuo]=await Promise.all([E(),S(),H()]),e={superEntry,superSuccess,superHuo},rows=[];
+  const J=await import("./stock-sasuke-first-j.mjs"),j2=await(await import("./original-stock-sasuke-second-j.mjs")).loadOriginalSasukeSecondJ(),j3=await(await import("./original-stock-sasuke-third-j.mjs")).loadOriginalSasukeThirdJ();
+  for(const d of [-1,1]){
+   const a={id:"sasuke",actorSymbol:548,x:400,y:570,facing:d,vecX:0,vecY:0,active:"move",pose:"idle",frame:1,alive:true,grounded:true,actionState:0,qi:300},downI={super:true,down:true},grants=[];
+   let j=J.enterSasukeFirstJ(a,{attack:true},{grounded:true,alive:true});
+   while(j.pose!=="idle"){
+    const caster={...a,...j,active:"candidate-j",candidateJ:j},s=M.enterSasukeSuper(e,caster,downI);
+    if(s){grants.push(j.frame);if(s.qi!==0||M.enterSasukeSuper(e,{...caster,candidateJ:{...j}},downI)||M.enterSasukeSuper(e,{...caster,facing:-d},downI)||M.enterSasukeSuper(e,{...caster,frame:j.frame+1},downI)||M.enterSasukeSuper(e,{...caster,actionLabel:"砍3"},downI)||M.enterSasukeSuper(e,{...caster,qi:299.999},downI))throw Error("copied/mismatched/low-Qi J2 super grant");}
+    j=J.stepSasukeFirstJ(j,{animation:true,input:{attack:j.actionLabel==="砍1"},chainPack:j2,j3Pack:j3});
+   }
+   if(grants.join(",")!=="203,204,205,206,207,208,209")throw Error("J2 down-I grant "+grants);
+  }
   for(const dir of [-1,1])for(const success of [false,true]){
    const a={id:"sasuke",actorSymbol:548,x:400,y:500,alive:true,grounded:true,facing:dir,pose:"idle",active:"move",actionState:0,qi:300},input={super:true,down:true},enter=()=>M.enterSasukeSuper(e,a,input);
    if(M.enterSasukeSuper(e,{...a,qi:299},input)||M.enterSasukeSuper({...e,superSuccess:{}},a,input)||M.enterSasukeSuper(e,{...a,id:"sasuke_zy"},input)||M.enterSasukeSuper(e,a,{...input,up:true}))throw Error("grant");
