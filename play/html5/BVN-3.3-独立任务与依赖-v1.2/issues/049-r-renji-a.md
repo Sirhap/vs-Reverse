@@ -24,3 +24,5 @@
 - 真实普通 P2 恋次首次 F55 后按键再跳原 F55（y470.25→354），两跳各播放原 #7（11025Hz/8064），落地只一次 #17（22050Hz/3990），原 #172 以 lighter 混合实际绘制；跳数 2→1→0，第三次按键拒绝。走到原左平台，正常跃过并站稳 y493.2；可信双指↓+K原 F65/Y速度5，落回570而非原地上跳。该完整测试对正常 P1 或其他候选不放开再跳。复验 `BVN_ROOFTOP_FIGHTER=renji BVN_RENJI_SECOND_JUMP=1` 和 `stock-renji-double-jump.test.mjs`。
 
 - 原文件 F2/#696 共1264帧、36个主标签。有空J(85)/空U(101)，没有“空中必杀”标签；`setBishaAIR` 先 `checkFrame`，不能把地必杀F475/上必杀F603搬上天。空中 `renderAirAction` 没有 `doDefense`，防御F1017是地面项。默认 classic 的 `jumpQuick()` 原本返回 false，不用它伪造二跳。可用 `export-stock-renji-air.py` 的签名原包追到同一 actor；鬼跳则有独立原动作，不能当作“原版没有”，见下游主包原声约束。
+
+- 仅原空中输入内核：#696 无“空中必杀”，I 单按不发招；但 I 不是空 J/U 的禁用键。`FighterKeyCtrl.attackAIR/skillAIR` 各自只读原按键，真实签名来源下 I+J→跳砍、I+U→跳招、I+J+U→先跳砍清另一授权。原错误四项皆空，红绿复验 `stock-renji-air-clock.browser.mjs`。不代表地面必杀按键已通。

@@ -29,7 +29,7 @@ function advance(s,input,{animation,enabled,speedPlus}){
 export function enterRenjiAir(pack,a,input,{animation=false,enabled=true,speedPlus=.5,stage,camera}={}){
  const jump=a?.move?.jumpState;
  if(!enabled||!isOriginalRenjiAir(pack)||a.id!=="renji"||!a.alive||a.active!=="move"||a.renjiAirSpent===true||!jump||
-    (jump.airHitTimes??1)<=0||!["rise","midair","descent","fall"].includes(jump.phase)||(!input.attack&&!input.skill)||input.super)return null;
+    (jump.airHitTimes??1)<=0||!["rise","midair","descent","fall"].includes(jump.phase)||(!input.attack&&!input.skill))return null;
  const phys=stepStockJumpPhysics({...jump,x:a.x,y:a.y,facing:a.facing},{stage,camera,speedPlus});
  if(!phys.inAir)return null;
  // Engine tests attackAIR first; its doAction clears the old skillAIR.

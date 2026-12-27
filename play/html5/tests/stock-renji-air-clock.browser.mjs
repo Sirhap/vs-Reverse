@@ -22,9 +22,13 @@ try{const p=await browser.newPage();await p.goto(new URL("assets/stock-renji-air
    runs.push({kind,face,start,cues,hits,motions,end:[s.phase,s.frame,s.jumpTimes,s.airHitTimes],landed});
   }
   const actor=a(1),opt={attack:true},neg=[m.enterRenjiAir(pack,{...actor,y:570},opt),m.enterRenjiAir(pack,{...actor,renjiAirSpent:true},opt),m.enterRenjiAir(pack,{...actor,move:{jumpState:{...actor.move.jumpState,airHitTimes:0}}},opt),m.enterRenjiAir({...pack},actor,opt)];
-  pack.dispose();groundU.dispose();j23.dispose();j1.dispose();return {runs,neg};
+  // #696 has no 空中必杀 label. The original attackAIR and skillAIR
+  // independent key readers still admit their button with I held.
+  const mixed=[[{super:true},null],[{attack:true,super:true},"跳砍"],[{skill:true,super:true},"跳招"],[{attack:true,skill:true,super:true},"跳砍"]]
+    .map(([input,expect])=>[m.enterRenjiAir(pack,actor,input)?.actionLabel??null,expect]);
+  pack.dispose();groundU.dispose();j23.dispose();j1.dispose();return {runs,neg,mixed};
  },new URL("core/",url).href);
- assert(result.neg.every(v=>v===null));
+ assert(result.neg.every(v=>v===null));assert.deepEqual(result.mixed.map(x=>x[0]),result.mixed.map(x=>x[1]));
  for(const r of result.runs){
   assert.deepEqual(r.end,["fall",65,0,0]);assert.deepEqual(r.start,r.kind==="u"?[101,11,405,0,0]:[85,10,405+4*r.face,0,0]);
   assert.deepEqual(r.cues,r.kind==="u"?[101,107]:r.kind==="j"?[87]:[87,101,107]);
