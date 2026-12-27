@@ -22,7 +22,7 @@ export function stepTrainingSasukeSuper(e,a,b,input,c,fixed,clear){
  const n=stepSasukeSuper(e,s,{animation:c.animation,x,y:fixed.y,target:b,hurtReceipt:b.xzAirHurt?b.sasukeSuperHurtHit:null});
  const gap=c.animation&&a.hitGap>0?a.hitGap-1:a.hitGap;
  const release=a.hitGap>0&&gap===0;
- const actor=adopt({...a,hitGap:gap,...(release?{canBeHit:true,isAllowBeHit:true}:{}),...(!prev?stopSasukeGroundDashForBisha(a):{}),inAir:fixed.inAir,grounded:!fixed.inAir},n,prev?a.qi:s.qi);if(n.pose!=="idle")return actor;
+ const actor=adopt({...a,hitGap:gap,...(release?{canBeHit:true,isAllowBeHit:true}:{}),...(!prev?{...stopSasukeGroundDashForBisha(a),...(a.active==="guard"?{ownGuardGrant:null,defenseActive:false,defenseHiting:false,isDefensing:false,defenseHit:null}: {})}:{}),inAir:fixed.inAir,grounded:!fixed.inAir},n,prev?a.qi:s.qi);if(n.pose!=="idle")return actor;
  const clean=clear({...actor,sasukeSuper:null,sasukeSuperFire:actor.sasukeSuperFire,steelBody:false,gravityOn:true});
  if(!fixed.inAir)return clean;
  const seed=createJumpPreviewState(createStockWalk("sasuke",actor)),jump=createStockJump("sasuke",{x:n.x,y:n.y,facing:n.facing,inAir:true,controllerOnFloor:false,jumpTimes:0});

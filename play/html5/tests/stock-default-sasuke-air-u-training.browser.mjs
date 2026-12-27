@@ -2,7 +2,7 @@ import {XIANSHI_STAGE} from "../core/xianshi-stage.mjs";
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
-const missing=process.env.BVN_SASUKE_MISSING,parts={superShade:"stock-sasuke-super-success/shadow.png",superParent:"stock-sasuke-super-success/actor.png",superChild:"stock-sasuke-super-huo/huo.png",curse:"stock-sasuke-wankai/actor.png",curseForm:"stock-sasuke-zy-motion/manifest.json",upBisha:"stock-sasuke-up-bisha/actor.png",upFace:"stock-sasuke-bisha-face1/face.png",bisha:"stock-sasuke-ground-bisha/manifest.json",airDash:"stock-air-dash-fx/air.png",manifest:"stock-sasuke-air-u/manifest.json",atlas:"stock-sasuke-air-u/air-u.png",fullClip:"stock-sasuke-air-u/sound-65.wav",swing:"stock-sasuke-air-u/sound-70.wav"};
+const missing=process.env.BVN_SASUKE_MISSING,parts={ownGuard:"stock-sasuke-guard/guard.png",slashGuard:"zhao3-contact-fx/sound-2.wav",superShade:"stock-sasuke-super-success/shadow.png",superParent:"stock-sasuke-super-success/actor.png",superChild:"stock-sasuke-super-huo/huo.png",curse:"stock-sasuke-wankai/actor.png",curseForm:"stock-sasuke-zy-motion/manifest.json",upBisha:"stock-sasuke-up-bisha/actor.png",upFace:"stock-sasuke-bisha-face1/face.png",bisha:"stock-sasuke-ground-bisha/manifest.json",airDash:"stock-air-dash-fx/air.png",manifest:"stock-sasuke-air-u/manifest.json",atlas:"stock-sasuke-air-u/air-u.png",fullClip:"stock-sasuke-air-u/sound-65.wav",swing:"stock-sasuke-air-u/sound-70.wav"};
  const reverse=process.env.BVN_SASUKE_REVERSED==="1",counter=false,walking=false,chain=process.env.BVN_SASUKE_CHAIN==="1";assert(!reverse||!chain);
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
@@ -61,7 +61,12 @@ try{
  await p.clock.runFor(3500);assert.equal((await read()).f.tick,exited.f.tick);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  }
- if(process.env.BVN_SASUKE_SUPER_STEEL==="1"){await (await import("./stock-sasuke-super-proof.mjs")).proveSasukeSuperSteel(p,read,wait);await exitToTitle();console.log(JSON.stringify({superSteelExit:true}));
+ if(process.env.BVN_SASUKE_GUARD_BREAK==="1"){await (await import("./stock-sasuke-own-guard-proof.mjs")).proveSasukeGuardBreak(p,read,wait);await exitToTitle();console.log(JSON.stringify({guardBreakExit:true}));
+ }else if(process.env.BVN_SASUKE_GUARD_REAR==="1"){await (await import("./stock-sasuke-own-guard-proof.mjs")).proveSasukeGuardRear(p,read,wait);await exitToTitle();console.log(JSON.stringify({guardRearExit:true}));
+ }else if(process.env.BVN_SASUKE_GUARD_DROP==="1"){await (await import("./stock-sasuke-own-guard-proof.mjs")).proveSasukeGuardDrop(p,read,wait);await exitToTitle();console.log(JSON.stringify({guardDropExit:true}));
+ }else if(process.env.BVN_SASUKE_GUARD_DERIVE==="1"){await (await import("./stock-sasuke-own-guard-proof.mjs")).proveSasukeGuardDerive(p,read,wait);await exitToTitle();console.log(JSON.stringify({guardDeriveExit:true}));
+ }else if(process.env.BVN_SASUKE_OWN_GUARD==="1"){await (await import("./stock-sasuke-own-guard-proof.mjs")).proveOwnSasukeGuard(p,read,wait);await exitToTitle();console.log(JSON.stringify({ownGuardExit:true}));
+ }else if(process.env.BVN_SASUKE_SUPER_STEEL==="1"){await (await import("./stock-sasuke-super-proof.mjs")).proveSasukeSuperSteel(p,read,wait);await exitToTitle();console.log(JSON.stringify({superSteelExit:true}));
  }else if(process.env.BVN_SASUKE_DASH_BISHA){await (await import("./stock-sasuke-super-proof.mjs")).proveSasukeDashBisha(p,read,wait);await exitToTitle();console.log(JSON.stringify({dashBishaExit:true}));
  }else if(process.env.BVN_SASUKE_J2_SUPER==="1"){await (await import("./stock-sasuke-super-proof.mjs")).proveSasukeJ2Super(p,read,wait);await exitToTitle();console.log(JSON.stringify({j2SuperExit:true}));
  }else if(process.env.BVN_SASUKE_SUPER==="1"){await (await import("./stock-sasuke-super-proof.mjs")).proveSasukeSuper(p,c,read,wait);await exitToTitle();console.log(JSON.stringify({superExit:true}));

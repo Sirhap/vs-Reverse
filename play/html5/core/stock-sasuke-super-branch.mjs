@@ -1,3 +1,4 @@
+import {hasSasukeOwnGuardGrant} from "./stock-sasuke-own-guard.mjs";
 import {hasSasukeGroundDashBishaGrant} from "./stock-ground-dash.mjs";
 // #548 original S+I. A signed strike on this victim, and not a guarded
 // overlap or a strike from another activation, is required by justHitToPlay.
@@ -18,7 +19,7 @@ export function enterSasukeSuper(e,a,input,enabled=true,{training=false}={}){
   ![a.x,a.y,a.qi].every(Number.isFinite)||a.qi<300||![1,-1].includes(a.facing)||!input?.super||!input.down||input.up)return null;
  const idle=a.active==="move"&&a.actionState===0&&["idle","walk"].includes(a.pose),j=a.candidateJ;
  const grant=a.active==="candidate-j"&&a.actionState===10&&a.actionLabel==="砍2"&&hasSasukeJ2SuperGrant(j)&&a.frame===j.frame&&a.facing===j.facing;
- if(!idle&&!grant&&!hasSasukeGroundDashBishaGrant(a))return null;
+ if(!idle&&!grant&&!hasSasukeGroundDashBishaGrant(a)&&!hasSasukeOwnGuardGrant(a))return null;
  return put(clocks,{entry:e,training:training===true},{frame:653,pose:"super",actionState:13,actionLabel:"超必杀",qi:a.qi-300,x:a.x,y:a.y,facing:a.facing,
   vecX:0,vecY:0,dampingX:0,dampingY:0,casterOnly:false,gravityOn:true,superSteel:false,shadow:false,bodyWarm:false,shine:648163,fire:null,cues:F([])});
 }
