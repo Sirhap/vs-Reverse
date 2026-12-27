@@ -47,3 +47,9 @@ test("a description or copy of a two-sided reversal cannot start the new Naruto'
  const swap={mode:12,round:3,cause:"time-over",winner:1,actualSwap:true,retainedIdentity:true,active:["lee","naruto"],retiredKeys:["p1_naruto","p2_ichigo"],swaps:[{seat:2,removed:"ichigo",added:"naruto"}]};
  assert.equal(ownsStockTeamLeeReversal(swap,{}),false);
 });
+
+test("even matching retired keys cannot authorize a copied last-member entry",async()=>{
+ const {ownsStockTeamFinalChad}=await import("../core/stock-team-battle-world.mjs");
+ const swap={round:4,winner:1,cause:"ko",activeKeys:["p1_lee","p2_chad"],retiredKeys:["p1_naruto","p2_ichigo","p2_naruto"],swaps:[{seat:2,removed:"naruto",added:"chad"}]};
+ assert.equal(ownsStockTeamFinalChad(swap,{}),false);
+});

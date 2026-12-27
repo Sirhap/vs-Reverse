@@ -39,6 +39,9 @@ export const ownsStockTeamSwapReceipt=(receipt,resources)=>swapOwners.get(receip
 // Only this exact third round has verified the reversal: P1 Naruto retired,
 // Lee defeated the retained P2 Ichigo on time, then P2 Naruto entered.
 const leeReversals=new WeakSet();
+export const ownsStockTeamFinalChad=(swap,resources)=>ownsStockTeamSwapReceipt(swap,resources)&&swap.round===4&&swap.winner===1&&swap.cause==="ko"&&
+  swap.activeKeys.join(":")==="p1_lee:p2_chad"&&swap.retiredKeys.join(":")==="p1_naruto:p2_ichigo:p2_naruto"&&
+  swap.swaps.length===1&&swap.swaps[0].seat===2&&swap.swaps[0].removed==="naruto"&&swap.swaps[0].added==="chad";
 export const ownsStockTeamLeeReversal=(swap,resources)=>leeReversals.has(swap)&&ownsStockTeamSwapReceipt(swap,resources);
 const frame=a=>f({id:a.id,hp:a.hp,hpMax:a.hpMax??1000,qi:a.qi??0});
 export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Math.random,getSfxGain}={}){
@@ -115,7 +118,7 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
      const projection=projectStockTeamRoundTransition(context.roster,raw);
      if(!projection)return snapshot=seal(battle,"unverified-combat-boundary");
      pending=f({mode:12,cause:raw.cause,winner,raw,round:clock.round,clock:clock.displayTime,
-       activeKeys:f([memberAt(1).cacheKey,memberAt(2).cacheKey]),source: isTimeout?battle.result:battle.ko,projection});
+       activeKeys:f([memberAt(1).cacheKey,memberAt(2).cacheKey]),openingSwap:snapshot.swap,source: isTimeout?battle.result:battle.ko,projection});
      outcomeOwners.set(pending,battle);return snapshot=seal(battle,"settlement",pending);
    }
    return snapshot=seal(battle,starting?"intro":"active",null,snapshot.swap);
@@ -155,11 +158,14 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    const leeReversal=baseSwap.round===3&&retired.has("p1_naruto")&&baseSwap.cause==="time-over"&&baseSwap.winner===1&&
       swaps.length===1&&swaps[0].seat===2&&old.p1.id==="lee"&&old.p2.id==="ichigo"&&targets[0].id==="lee"&&
       isTrainingCandidateEntry(kind(targets[0]))&&targets[1].id==="naruto"&&isVerifiedOriginalFirstJPack(targets[1].pack.basic);
+   const finalChad=baseSwap.round===4&&retired.has("p1_naruto")&&retired.has("p2_ichigo")&&baseSwap.cause==="ko"&&baseSwap.winner===1&&
+     old.ko?.teamWinnerEntry===kind(memberAt(1,oldRoster))&&swaps.length===1&&swaps[0].seat===2&&
+     old.p1.id==="lee"&&old.p2.id==="naruto"&&targets[0].id==="lee"&&targets[1].id==="chad"&&isTrainingCandidateEntry(kind(targets[1]));
    const baseRelay=baseSwap.cause==="ko"&&baseSwap.winner===1&&old.ko?.teamBaseWinner==="naruto"&&old.p2.id==="ichigo"&&
      swaps.length===1&&swaps[0].seat===2&&targets.every(m=>m.id==="naruto"&&isVerifiedOriginalFirstJPack(m.pack.basic))&&targets[0].pack!==targets[1].pack;
    const leafRecovery=baseSwap.cause==="ko"&&baseSwap.winner===2&&old.ko?.teamBaseWinner==="ichigo"&&old.p1.id==="naruto"&&
      swaps.length===1&&swaps[0].seat===1&&targets[0].id==="lee"&&isTrainingCandidateEntry(kind(targets[0]))&&targets[1].id==="ichigo"&&isVerifiedOriginalFirstJPack(targets[1].pack.basic);
-   if(!playerSwap&&!dualDraw&&!leeWin&&!leeReversal&&!baseRelay&&!leafRecovery&&(targets[0].id!=="ichigo"||!isTrainingCandidateEntry(kind(targets[1])))){
+   if(!playerSwap&&!dualDraw&&!leeWin&&!leeReversal&&!finalChad&&!baseRelay&&!leafRecovery&&(targets[0].id!=="ichigo"||!isTrainingCandidateEntry(kind(targets[1])))){
       return snapshot=seal(old,"unsupported-next-actor-boundary",null,f(baseSwap));
    }
    context.roster=nextRoster;
@@ -182,7 +188,7 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    old.clock.nextRound();battle=nextBattle;
    const swap=f({...baseSwap,actualSwap:true,retainedIdentity,retiredKeys:f([...retired]),activeKeys:f([battle.p1.teamActorKey,battle.p2.teamActorKey])});
    swapOwners.set(swap,resources);if(leeReversal)leeReversals.add(swap);
-   context.playerHooks=playerSwap||dualDraw||leeWin||leeReversal||leafRecovery?createStockTeamPlayerCandidate({resources,member:memberAt(1),opponent:memberAt(2),p1Identity:battle.p1.teamActorIdentity,p2Identity:battle.p2.teamActorIdentity,rng}):null;
+   context.playerHooks=playerSwap||dualDraw||leeWin||leeReversal||finalChad||leafRecovery?createStockTeamPlayerCandidate({resources,member:memberAt(1),opponent:memberAt(2),p1Identity:battle.p1.teamActorIdentity,p2Identity:battle.p2.teamActorIdentity,rng}):null;
    context.cpu=context.playerHooks?.cpu??createStockTeamCandidateCpu(kind(memberAt(2)),{rng})??createStockTeamBasePairCpu(resources,memberAt(2),{rng})??createStockCpuLiveNeutral({rng});
    return snapshot=seal(battle,"intro",null,swap);
  }

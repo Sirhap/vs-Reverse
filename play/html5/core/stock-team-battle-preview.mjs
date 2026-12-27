@@ -3,7 +3,7 @@
 import {isStockTeamExtraBasePair} from "./stock-team-ichigo-mirror.mjs";
 import {ownsStockTeamRukia,stockTeamRukiaPose} from "./stock-team-rukia-cpu.mjs";
 import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
-import {createStockTeamBattleWorld,supportsStockTeamFirstFight,ownsStockTeamCombatOutcome,ownsStockTeamLeeReversal,ownsStockTeamSwapReceipt,ownsStockTeamSeriesExit} from "./stock-team-battle-world.mjs";
+import {createStockTeamBattleWorld,supportsStockTeamFirstFight,ownsStockTeamCombatOutcome,ownsStockTeamFinalChad,ownsStockTeamLeeReversal,ownsStockTeamSwapReceipt,ownsStockTeamSeriesExit} from "./stock-team-battle-world.mjs";
 import {supportsStockTeamCandidateCpu} from "./stock-team-candidate-neutral.mjs";
 import {createNativeLoop} from "./native-loop.mjs";
 import {bindLocalDuelInput} from "./local-duel-input.mjs";
@@ -197,7 +197,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
   }
   function showWinner(){
     const seat=sourceOutcome.winner,a=seat===1?state.battle.p1:state.battle.p2;
-    const lee=seat===1&&a.id==="lee"&&(sourceOutcome.cause==="time-over"&&["naruto","ichigo","sasuke"].includes(state.battle.p2.id)||sourceOutcome.cause==="ko"&&sourceOutcome.source.teamWinnerEntry===playerCandidate&&state.battle.p2.id==="naruto")&&ownsStockTeamCombatOutcome(sourceOutcome,state.battle);
+    const lee=seat===1&&a.id==="lee"&&(sourceOutcome.cause==="time-over"&&(["naruto","ichigo","sasuke"].includes(state.battle.p2.id)||ownsStockTeamFinalChad(sourceOutcome.openingSwap,resources)&&state.battle.p2.id==="chad")||sourceOutcome.cause==="ko"&&sourceOutcome.source.teamWinnerEntry===playerCandidate&&state.battle.p2.id==="naruto")&&ownsStockTeamCombatOutcome(sourceOutcome,state.battle);
     if(lee)winnerPose=createCandidateRoundWinner(playerCandidate,{seat,resources,member:member(1)});
     if(!winnerPose&&!["ichigo","naruto"].includes(a.id)){phase="candidate-winner-boundary";onNotice?.("本回合真实结果已确定，候选胜者结算动作尚未接入。");return;}
     winnerPose??=createStockWinnerPose(a.id,seat);card={kind:"winner",frame:1,seat,perfect:a.hp>=a.hpMax};
@@ -273,7 +273,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
     if(baseRelay)mirrorFx=makeEnemyBaseFx(true);
     hudPaint=createLocalDuelHud(assets.hud,baseRelay?{playerId:"naruto",opponentId:"naruto",teamResources:resources,teamSwap:next.swap}:playerCandidate?{playerCandidate,playerId:playerCandidate.id,candidate:opponentCandidate,opponentId:member(2).id}:{candidate});
     const incomingLee=swapSeat===1&&member(1).id==="lee"&&member(2).id==="ichigo"&&next.swap.swaps[0].removed==="naruto";
-    intro=introFlow.createStockFirstRoundIntroController(ownsStockTeamLeeReversal(next.swap,resources)||incomingLee||baseRelay||swapSeat===2&&member(1).id==="lee"&&["sasuke","ichigo"].includes(member(2).id)?{teamIntroSeat:swapSeat,teamPair:[member(1),member(2)],teamResources:resources,teamSwap:state.swap,round:state.battle.clock.snapshot().round}:dualDraw?{teamPair:[member(1),member(2)],teamResources:resources,round:state.battle.clock.snapshot().round}:{candidate,teamIntroSeat:swapSeat,round:state.battle.clock.snapshot().round});
+    intro=introFlow.createStockFirstRoundIntroController(ownsStockTeamFinalChad(next.swap,resources)||ownsStockTeamLeeReversal(next.swap,resources)||incomingLee||baseRelay||swapSeat===2&&member(1).id==="lee"&&["sasuke","ichigo"].includes(member(2).id)?{teamIntroSeat:swapSeat,teamPair:[member(1),member(2)],teamResources:resources,teamSwap:state.swap,round:state.battle.clock.snapshot().round}:dualDraw?{teamPair:[member(1),member(2)],teamResources:resources,round:state.battle.clock.snapshot().round}:{candidate,teamIntroSeat:swapSeat,round:state.battle.clock.snapshot().round});
     if(swapSeat===1)camera=applyStockSettlementCameraCue(createStockSettlementCamera(state.battle.camera),{type:"camera-focus-winner",seat:1});
     overlay=applyStockResultTransitionCue(overlay,{type:"start-next-round"}).state;phase="battle-transition";
     const bgmSeat=swapSeat??2;audio.bgm(resources,member(bgmSeat).id);record("team-bgm-request",{seat:bgmSeat,id:member(bgmSeat).id,track:audio.read()});
