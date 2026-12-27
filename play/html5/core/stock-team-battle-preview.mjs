@@ -195,7 +195,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
   }
   function showWinner(){
     const seat=sourceOutcome.winner,a=seat===1?state.battle.p1:state.battle.p2;
-    const lee=seat===1&&a.id==="lee"&&(sourceOutcome.cause==="time-over"||sourceOutcome.cause==="ko"&&sourceOutcome.source.teamWinnerEntry===playerCandidate)&&state.battle.p2.id==="naruto"&&ownsStockTeamCombatOutcome(sourceOutcome,state.battle);
+    const lee=seat===1&&a.id==="lee"&&(sourceOutcome.cause==="time-over"&&["naruto","ichigo","sasuke"].includes(state.battle.p2.id)||sourceOutcome.cause==="ko"&&sourceOutcome.source.teamWinnerEntry===playerCandidate&&state.battle.p2.id==="naruto")&&ownsStockTeamCombatOutcome(sourceOutcome,state.battle);
     if(lee)winnerPose=createCandidateRoundWinner(playerCandidate,{seat,resources,member:member(1)});
     if(!winnerPose&&!["ichigo","naruto"].includes(a.id)){phase="candidate-winner-boundary";onNotice?.("本回合真实结果已确定，候选胜者结算动作尚未接入。");return;}
     winnerPose??=createStockWinnerPose(a.id,seat);card={kind:"winner",frame:1,seat,perfect:a.hp>=a.hpMax};
