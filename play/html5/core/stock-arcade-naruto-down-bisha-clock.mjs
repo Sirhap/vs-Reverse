@@ -51,6 +51,7 @@ export function spawnNarutoDownBishaChild(s){
  // and -23.9 Y translation is added directly; only the authored local X mirrors.
  return ownChild(ctx,{symbol:581,frame:1,x:s.x-125.65*s.facing-.65,y:s.y-150.85-23.9,facing:s.facing,frameCached:false,isAttacking:false,isApplyG:false});
 }
+export const sameNarutoDownBishaCast=(a,b)=>states.has(a)&&states.get(a)===(states.get(b)??children.get(b));
 export const sameNarutoDownBishaChild=(a,b)=>children.has(a)&&children.get(a)===children.get(b);
 export const isNarutoDownBishaChild=(p,c)=>children.get(c)?.pack===p&&isOriginalNarutoDownBisha(p);
 export function stepNarutoDownBishaChild(p,{animation=false}={}){
