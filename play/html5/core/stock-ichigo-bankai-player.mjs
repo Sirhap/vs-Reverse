@@ -95,6 +95,10 @@ function advancePlayer(p,a,b,input,c){
  const camera={zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect},fixed=resolveStagePosition({...a,isFighter:true},{stage:c.stage,camera}),j=a.bankaiJ;
  if(a.active==="bankai-hurt"){const age=a.hurtAge+Number(c.animation),m=advanceStockWalkPosition({...a,...fixed});if(age>a.hurtHold)return neutralActor({...m,canBeHit:true},c.animation);
   const frame=p.profile.hurt+Math.min(age,7);return {...m,frame,hurtAge:age,cachedBodyFrame:c.animation?frame:a.cachedBodyFrame,hitGap:Math.max(0,4-age),vecX:Math.sign(a.vecX)*Math.max(0,Math.abs(a.vecX)-.1)};}
+ if(a.bankaiGroundU){
+  const fromU=p.profile.first(advanceStockWalkPosition({...a,...fixed}),input,{alive:a.alive,grounded:a.grounded,enabled:c.actionEnabled!==false,groundU:p.groundU,groundUAction:a.bankaiGroundU});
+  if(fromU){const s=p.profile.stepJ(fromU,{animation:c.animation,constrainedX:fromU.x});return {...a,...s,bankaiGroundU:null,bankaiJ:s,isCross:false,active:"bankai-j",cachedBodyFrame:c.animation?s.frame:a.cachedBodyFrame,attackEvent:145};}
+ }
  const neutralU=advanceBankaiGroundU(p,a,b,input,c);if(neutralU)return neutralU;
  const groundU=advanceBankaiDownU(p,a,input,c);if(groundU)return groundU;
  const airU=advanceBankaiAirU(p,a,input,c);if(airU)return airU;

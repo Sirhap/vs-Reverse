@@ -1,5 +1,6 @@
 // Original Bankai #1168 F145, F146 raw speed 3, F151 stop/authorize J2.
 // Existing walk pays before entry; new F146 movement pays on the next world.
+import {isIchigoWanjieGroundU} from "./stock-ichigo-wanjie-ground-u.mjs";
 import {STOCK_WALK_SPEED_PLUS} from "./stock-walk.mjs";
 import {isOriginalIchigoWanjieFirstJ} from "./original-stock-ichigo-wanjie.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
@@ -8,10 +9,11 @@ const F=Object.freeze,live=new WeakSet(),own=s=>{live.add(s);return F(s);};
 const hit=F({id:"k1",power:30,hitType:1,hitx:2,hity:0,hurtTime:300,hurtType:0,isBreakDef:false});
 const neutral=i=>![ "left","right","up","down","guard","catch","jump","dash","super","assist"].some(k=>i?.[k]);
 const attack=i=>i?.attack===true&&neutral(i)&&!i.skill;
-export function enterIchigoWanjieFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false}={}){
+export function enterIchigoWanjieFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false,groundU=null,groundUAction=null}={}){
+ const fromGroundU=isIchigoWanjieGroundU(groundUAction,groundU)&&groundUAction.attackGrant==="砍1"&&a?.active==="bankai-ground-u"&&a.frame===groundUAction.frame&&a.facing===groundUAction.facing;
  if(!enabled||preempted||alive!==true||grounded!==true||!attack(input)||a?.id!=="ichigo_wanjie"||
    a.actorSymbol!=null&&a.actorSymbol!==1168||![1,-1].includes(a.facing)||a.vecY!==0||![a.x,a.y].every(Number.isFinite)||
-   !(a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<=17&&a.vecX===12*a.facing))return null;
+   !(fromGroundU||a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<=17&&a.vecX===12*a.facing))return null;
  return own({id:"ichigo_wanjie",actorSymbol:1168,pose:"attack",actionLabel:"砍1",actionState:10,frame:145,x:a.x,y:a.y,facing:a.facing,vecX:0,vecY:0,dampingX:0,soundFrame:null});
 }
 export function stepIchigoWanjieFirstJ(s,{worldRan=true,animation=false,constrainedX=s.x,input={}}={}){

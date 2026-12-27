@@ -7,7 +7,7 @@ export function observe(){
  AudioBufferSourceNode.prototype.start=function(...args){const b=this.buffer,id=b&&!this.loop&&({"22050/31744":817,"11025/9216":791,"22050/12750":794,"22050/20000":761,"22050/8261":319,"22050/29952":4,"22050/81489":601,"22050/29372":613,"22050/34919":1134,"22050/15868":79401,"22050/19584":882,"22050/21946":867,"22050/17952":18,"11025/9792":716,"22050/4700":721,"22050/17518":728,"44100/5286":960703,"44100/8064":703})[[b.sampleRate,b.length].join("/")];if(id&&(id!==791||b.numberOfChannels===2))sounds.push(id);return Reflect.apply(start,this,args);};
  Object.defineProperty(window,"__bankaiProof",{get:()=>({source,form,effect,secondArt,thirdArt,black,downArt,purple,upperArt,upperDark,airArt,diveArt,diveShadow,downUArt,downUShadow,groundUArt,groundUShadow,upUArt,upUShadow,half,halfForm,red,sounds:sounds.slice()})});
 }
-export async function verify({p,cdp,waitFight,born,missing=false,second=false,missingJ2=false,third=false,missingJ3=false,down=false,downMissing=false,upper=false,air=false,dive=false,groundDownU=false,groundNeutralU=false,groundUpU=false}){
+export async function verify({p,cdp,waitFight,born,missing=false,second=false,missingJ2=false,third=false,missingJ3=false,down=false,downMissing=false,upper=false,air=false,dive=false,groundDownU=false,groundNeutralU=false,groundUpU=false,neutralUFollow=false,upperToAirU=false,thirdToUpperU=false,secondToUpperJ=false}){
  const rows=()=>p.evaluate(()=>bvnStockTrainingFightEvidence.rows),form=r=>r.groundBisha?.form;
  if(missing){await p.keyboard.down("j");await p.keyboard.down("k");await p.clock.runFor(300);await p.keyboard.up("j");await p.keyboard.up("k");assert(!(await rows()).some(r=>form(r)));await waitFight(r=>r.p1.frame===1,"basic timeline released");await p.keyboard.down("i");await waitFight(r=>r.p1.admitted===486,"ordinary I still plays");await p.keyboard.up("i");return;}
  await p.keyboard.down("j");await p.keyboard.down("k");const enter=await waitFight(r=>r.groundBisha?.form?.[0]===2,"original neutral JK #642");await p.keyboard.up("k");await p.keyboard.up("j");assert.equal(enter.last.p1.qi,0);
@@ -15,6 +15,29 @@ export async function verify({p,cdp,waitFight,born,missing=false,second=false,mi
  const all=await rows(),old=all.filter(r=>r.groundBisha?.form?.[3]),opening=all.find(r=>r.groundBisha?.form?.[1]===1168);
  assert(old.length>=260);assert.equal(new Set(old.map(r=>r.world)).size,1);assert.equal(opening.p1.frame,912);assert.equal(opening.p1.hp,born.p1.hp);assert(old.every(r=>r.groundBisha.zoom===3.5));
  await p.keyboard.down("d");await waitFight(r=>r.groundBisha?.form?.[5]==="ichigo_wanjie"&&r.p2.x-r.p1.x<55&&r.p1.facing===1,"move toward real opponent after transformation");await p.keyboard.up("d");await waitFight(r=>r.p1.frame===1,"new form returns to stand");
+ if(upperToAirU){
+  // Reverse first so a true W+J launches clear of the opponent. No fake input
+  // or fabricated air state; F257 is the only native transition under test.
+  await p.keyboard.down("a");await waitFight(r=>r.p1.facing===-1&&r.p2.x-r.p1.x>160,"true retreat");await p.keyboard.up("a");await waitFight(r=>r.p1.frame===1,"stand away");
+  await p.keyboard.down("w");await p.keyboard.down("j");await waitFight(r=>r.p1.frame===238&&r.groundBisha?.form?.[4]==="bankai-up-j","real upper J");await p.keyboard.up("j");await p.keyboard.up("w");
+  await waitFight(r=>r.p1.frame===254,"not yet grant");await p.keyboard.down("u");await p.clock.runFor(24);await p.keyboard.up("u");assert((await rows()).at(-1).p1.active==="bankai-up-j","early U refused");
+  const grant=(await waitFight(r=>r.p1.frame===257,"upper J true air-U authorization")).last;await p.keyboard.down("u");const dive=(await waitFight(r=>r.p1.frame===110&&r.groundBisha?.form?.[4]==="bankai-air-u","true W+J→U")).last;await p.keyboard.up("u");assert(dive.tick>grant.tick&&dive.p1.y<born.p1.y);
+  const floor=(await waitFight(r=>r.p1.frame===123,"actual landing impact")).last;await waitFight(r=>r.p1.frame===127,"actual strike aperture");await waitFight(r=>r.p1.frame===1,"actual return");
+  const all=await rows();assert(!all.some(r=>r.tick>grant.tick&&r.contacts.length));const pf=await p.evaluate(()=>__bankaiProof);assert(pf.upperArt>10&&pf.diveArt>10&&pf.diveShadow>0);assert.deepEqual(pf.sounds.filter(v=>[817,319,716,721,728].includes(v)),[817,319,716,721,728,319]);console.log(JSON.stringify({floor:floor.p1.y,upperDraw:pf.upperArt,diveDraw:pf.diveArt,shadow:pf.diveShadow,sounds:pf.sounds,empty:true}));return;
+ }
+ if(neutralUFollow){
+  async function strike(){await p.keyboard.down("u");await waitFight(r=>r.p1.frame===274&&r.groundBisha?.form?.[4]==="bankai-ground-u","neutral U");await p.keyboard.up("u");}
+  async function confirmFollow(frame,earlier){
+   await waitFight(r=>r.p1.frame===earlier,"before original attack grant");await p.keyboard.down("j");await p.clock.runFor(24);await p.keyboard.up("j");assert(!(await rows()).at(-1).p1.active.includes("bankai-j"),"early J refused");
+   const grant=(await waitFight(r=>r.p1.frame===frame,"original ground-U J grant")).last;await p.keyboard.down("j");const next=(await waitFight(r=>r.p1.admitted===145&&r.p1.active==="bankai-j","true U→J1")).last;await p.keyboard.up("j");assert(next.tick>grant.tick);
+   await waitFight(r=>r.p1.frame===1&&r.p2.hp===1000&&r.p2.frame===1,"recover");return [frame,next.p1.frame,next.p1.x-grant.p1.x];
+  }
+  await strike();await waitFight(r=>r.p1.frame===318,"true hitTarget label");await waitFight(r=>r.contacts.some(h=>h.id==="zh1"&&h.hpAfter===950),"original first hit");
+  const hit=await confirmFollow(329,326);
+  const now=(await rows()).at(-1),away=now.p1.x<now.p2.x?-1:1,key=away===-1?"a":"d";await p.keyboard.down(key);await waitFight(r=>r.p1.facing===away&&Math.abs(r.p1.x-r.p2.x)>180,"true retreat");await p.keyboard.up(key);await waitFight(r=>r.p1.frame===1,"stand away");
+  await strike();const miss=(await waitFight(r=>r.p1.frame===289,"authored non-contact path")).last;const empty=await confirmFollow(300,297);
+  const all=await rows();assert(!(all.some(r=>r.tick>miss.tick&&r.contacts.length)));const pf=await p.evaluate(()=>__bankaiProof);assert.deepEqual(pf.sounds.filter(v=>[716,79401,319,703].includes(v)),[716,79401,319,703,716,79401,319,703]);console.log(JSON.stringify({hit,empty,originalSounds:pf.sounds}));return;
+ }
  if(groundUpU){
   async function strike(){await p.keyboard.down("w");await p.keyboard.down("u");const enter=(await waitFight(r=>r.p1.frame===427&&r.groundBisha?.form?.[4]==="bankai-up-u","real ground up U")).last;await p.keyboard.up("u");await p.keyboard.up("w");return enter;}
   const first=await strike();const h=(await waitFight(r=>r.contacts.some(h=>h.id==="zh3"&&h.hitType===6),"signed up U aperture")).last.contacts.find(h=>h.id==="zh3");assert.deepEqual([h.sourceFrame,h.hpAfter,h.hurtVelocity.x,h.hurtVelocity.y,h.hitVO.hurtType],[434,920,4,-10,1]);
@@ -98,12 +121,24 @@ export async function verify({p,cdp,waitFight,born,missing=false,second=false,mi
   if(missingJ2){await p.clock.runFor(200);await p.keyboard.up("j");assert(!(await rows()).some(r=>r.groundBisha?.form?.[4]==="bankai-j2"));assert((await rows()).some(r=>r.contacts.some(h=>h.id==="k1"&&h.hpAfter===970)));console.log("missing Bankai J2 preserves real transform and new J1");return;}
   await waitFight(r=>r.groundBisha?.form?.[4]==="bankai-j2","genuine J1 → J2");await p.keyboard.up("j");
   const h2=await waitFight(r=>r.contacts.some(h=>h.id==="k2"&&h.target==="p2"),"second genuine SWF box contact");let k=h2.last.contacts.find(h=>h.id==="k2");assert.deepEqual([k.hpBefore,k.hpAfter,k.hitVO.hurtTime],[970,940,400]);assert(k.sourceFrame>=166&&k.sourceFrame<=169);
+  if(secondToUpperJ){
+    await waitFight(r=>r.p1.frame===168,"before original W+J grant");await p.keyboard.down("w");await p.keyboard.down("j");await p.clock.runFor(15);await p.keyboard.up("j");await p.keyboard.up("w");assert((await rows()).at(-1).p1.active==="bankai-j2","early W+J refused");
+    const grant=(await waitFight(r=>r.p1.frame===170,"actual original upper-J grant")).last;await p.keyboard.down("w");await p.keyboard.down("j");const s=(await waitFight(r=>r.p1.frame===238&&r.groundBisha?.form?.[4]==="bankai-up-j","true J2→W+J")).last;await p.keyboard.up("j");await p.keyboard.up("w");assert(s.tick>grant.tick);
+    await waitFight(r=>r.p1.frame===255,"native upper J air movement");await waitFight(r=>r.p1.active==="move"&&r.p1.frame===76,"source actual fall");await waitFight(r=>r.p1.frame===1&&r.p2.frame===1&&r.p2.hp===1000,"real full recovery");
+    const pf=await p.evaluate(()=>__bankaiProof);assert(pf.secondArt&&pf.upperArt&&pf.upperDark);assert.deepEqual(pf.sounds.filter(v=>[703,817,319].includes(v)),[703,703,817,319]);console.log(JSON.stringify({grant:grant.p1.frame,entry:s.p1.frame,secondDamage:k.hpAfter,upperArt:pf.upperArt,sounds:pf.sounds}));return;
+  }
   if(third){
    await waitFight(r=>r.p1.frame===170,"authored J2 grant");await p.keyboard.down("j");
    if(missingJ3){await p.clock.runFor(300);await p.keyboard.up("j");assert(!(await rows()).some(r=>r.groundBisha?.form?.[4]==="bankai-j3"));await waitFight(r=>r.p1.frame===1,"J2 full recovery");console.log("missing J3 preserves real J1→J2 contacts");return;}
    await waitFight(r=>r.p1.frame===182&&r.groundBisha?.form?.[4]==="bankai-j3","genuine second grant to third");await p.keyboard.up("j");
    const jab=(await waitFight(r=>r.contacts.some(h=>h.id==="k3"&&h.attacker==="p1"),"real six-frame third marker")).last,h3=jab.contacts.find(h=>h.id==="k3");
    assert.deepEqual([h3.hpBefore,h3.hpAfter,h3.hitVO.hurtTime,h3.hurtVelocity.x,h3.hurtVelocity.y],[940,900,500,7,-13]);assert(h3.sourceFrame>=184&&h3.sourceFrame<=189);assert.equal(jab.p2.frame,1033);
+   if(thirdToUpperU){
+    await waitFight(r=>r.p1.frame===188,"before original upper U grant");await p.keyboard.down("w");await p.keyboard.down("u");await p.clock.runFor(24);await p.keyboard.up("u");await p.keyboard.up("w");assert((await rows()).at(-1).p1.active==="bankai-j3","early upper U refused");
+    const grant=(await waitFight(r=>r.p1.frame===191,"true upper-U authorization")).last;await p.keyboard.down("w");await p.keyboard.down("u");const s=(await waitFight(r=>r.p1.frame===427&&r.groundBisha?.form?.[4]==="bankai-up-u","true J3→W+U")).last;await p.keyboard.up("u");await p.keyboard.up("w");assert(s.tick>grant.tick);
+    await waitFight(r=>r.p1.frame===445,"upper U authored air grant");await waitFight(r=>r.p1.active==="move"&&r.p1.frame===76,"true upper U fall");await waitFight(r=>r.p1.frame===1&&r.p2.frame===1&&r.p2.hp===1000,"both recover");
+    const pf=await p.evaluate(()=>__bankaiProof);assert(pf.thirdArt&&pf.black&&pf.upUArt&&pf.upUShadow);assert.deepEqual(pf.sounds.filter(v=>[703,761,319,882].includes(v)),[703,703,761,319,761,882]);console.log(JSON.stringify({grant:grant.p1.frame,entry:s.p1.frame,thirdDamage:h3.hpAfter,upperArt:pf.upUArt,sounds:pf.sounds}));return;
+   }
    await waitFight(r=>r.p2.active==="ichigo-j3-hurt"&&r.p2.y<jab.p2.y,"ordinary hurt lifts");await waitFight(r=>r.p1.frame===1&&r.p2.frame===1&&r.p2.hp===1000,"third original normal recovery");
    const hist=(await rows()).filter(r=>r.tick>=jab.tick);assert(!hist.some(r=>r.p2.active?.includes("fly")||r.p2.active?.includes("down")));
    const pf=await p.evaluate(()=>__bankaiProof);assert(pf.thirdArt&&pf.black);assert.deepEqual(pf.sounds.filter(id=>id===761||id===319),[761,319]);console.log(JSON.stringify({...pf,hp:[970,940,900],source:h3.sourceFrame,lift:jab.p2.y-Math.min(...hist.map(r=>r.p2.y)),noKnockdown:true}));return;
