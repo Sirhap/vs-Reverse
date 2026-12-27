@@ -42,3 +42,5 @@ export function sampleRenjiDownUAttacker(pack,s,target,body,{animation}={}){
  const mark=pack.detachedAttackArea(s.frame,s.x,s.y,s.facing),overlap=mark&&stockSecondJIntersection(rect(mark),rect(body));
  return overlap?F({hitVO,rect:overlap,sourceFrame:s.frame,detachedSymbol:283}):null;
 }
+// F355 deliberately reintroduces upper-bisha after F343 endAct.
+export const hasRenjiDownUUpperBishaGrant=s=>live.has(s)&&s.frame>=355&&s.frame<364&&s.upBishaGrant===true;

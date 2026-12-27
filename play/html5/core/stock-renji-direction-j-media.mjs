@@ -31,6 +31,8 @@ export function createRenjiDirectionJMedia(entry,slash,{getSfxGain}={}){
   step(animation,receipt,battle){
    track.advance(animation);const loss=stockShineLoss(profile,animation);
    if(loss)flashes=flashes.map(f=>({...f,alpha:f.alpha-loss})).filter(f=>f.alpha>5);
+   const bisha=battle.p2.renjiBisha;
+   if(animation&&bisha?.shines?.length)for(const color of bisha.shines)addFlash(color,color===16777215?30:20);
    if(receipt.worldRan){
     const s=battle.p2.renjiDirectionJ;
     if([456,457].includes(battle.p2.renjiThrow?.cueFrame))play(battle.p2.renjiThrow.cueFrame);
@@ -39,6 +41,7 @@ export function createRenjiDirectionJMedia(entry,slash,{getSfxGain}={}){
     if(battle.p2.renjiAir?.soundFrame)play(battle.p2.renjiAir.soundFrame);
     if(battle.p2.renjiDownU?.soundFrame)play(battle.p2.renjiDownU.soundFrame);
     if(battle.p2.renjiGroundU?.soundFrame)play(battle.p2.renjiGroundU.soundFrame);
+    if(battle.p2.renjiBisha?.shine!=null)addFlash(battle.p2.renjiBisha.shine,20);
     for(const color of s?.shines??[])addFlash(color,color===16777215?30:20);
     if(s?.shake)track.startShake(2*Math.max(s.shake.x,s.shake.y),0);
     for(const e of battle.p1.zhao3Events??[]){
@@ -54,12 +57,12 @@ export function createRenjiDirectionJMedia(entry,slash,{getSfxGain}={}){
     }else if(th&&h.attacker==="p2"&&h.id==="sh12"&&h.hitType===3){
      track.mark({source:651,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});play(9);addFlash(16777215,20);track.startShake(6,400);
      if(h.hpAfter>0&&!sounds.isPlaying(2)&&!sounds.isPlaying(3)&&Math.random()<=.5)play(entry.renjiUHurtVoice.order[Math.floor(Math.random()*2)]);
-    }else if(h.attacker==="p2"&&h.id==="kj1"&&h.hitType===5){
+    }else if(h.attacker==="p2"&&["kj1","cbs2"].includes(h.id)&&h.hitType===5){
      track.mark({source:679,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});play(6);addFlash(16777215,20);track.startShake(6,400);
-    }else if(u&&h.attacker==="p2"&&(h.id==="zh1"||h.id==="tz"||h.id==="sh22"||h.id==="bs2"||h.detachedSymbol===283&&h.id==="zh2")&&h.hitType===6){
+    }else if(u&&h.attacker==="p2"&&(h.id==="zh1"||h.id==="tz"||h.id==="sh22"||h.id==="bs2"||h.id==="sbs"||h.detachedSymbol===283&&h.id==="zh2")&&h.hitType===6){
      track.mark({source:507,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});
      play(29);addFlash(16777215,20);track.startShake(6,400);
-     if(h.id!=="tz"&&h.id!=="sh22"&&h.id!=="bs2"&&h.hpAfter>0&&!sounds.isPlaying(2)&&!sounds.isPlaying(3)&&Math.random()<=.5)play(entry.renjiUHurtVoice.order[Math.floor(Math.random()*2)]);
+     if(h.id!=="tz"&&h.id!=="sh22"&&h.id!=="bs2"&&h.id!=="sbs"&&h.hpAfter>0&&!sounds.isPlaying(2)&&!sounds.isPlaying(3)&&Math.random()<=.5)play(entry.renjiUHurtVoice.order[Math.floor(Math.random()*2)]);
     }else if(h.target==="p2"&&h.kind==="steel"){
      track.mark({source:519,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});play(31);addFlash(16777215,20);
     }

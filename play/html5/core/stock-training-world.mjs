@@ -27,7 +27,7 @@ import {createLocalStockActor,makeLocalStockStep} from "./local-duel-actors.mjs"
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 import {findOriginalNarutoGuardCell} from "./original-naruto-guard-pack.mjs";
 import {pushLocalStockBodies,resolveLocalStockContacts} from "./local-duel-contact.mjs";
-import {stepBattleCamera} from "./game-camera.mjs";
+import {stepBattleCamera,stepBattleCameraOne} from "./game-camera.mjs";
 import * as narutoJ from "./stock-naruto-j.mjs";
 import {isVerifiedStockBattleResources,ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
 import {createStockTrainingRestoreState,stepStockTrainingRestore} from "./stock-training-restore.mjs";
@@ -511,7 +511,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   }:hitstopScoped?{...activeHooks,continueResidualHitstop:continuing,
     onHitstopRestart(){restarted=true;}}:activeHooks;
   let next=manuallyPaused?{...before,outerTick:before.outerTick+1,animation:false,contacts:none}:
-    before.p2.active==="renji-ground-bisha"&&before.p2.renjiBisha.casterOnly?stepRenjiCasterOnly(trainingCandidate(owner.resources).renjiBisha,before,{animation:effect.effectAnimation}):
+    ["renji-ground-bisha","renji-upper-bisha","renji-super-bisha"].includes(before.p2.active)&&before.p2.renjiBisha.casterOnly?stepRenjiCasterOnly(trainingCandidate(owner.resources).renjiBisha,before,{animation:effect.effectAnimation}):
     // Both original seats share the same verified common effects pack.
     stepLocalDuel(before,sampled,{...world,narutoAirJump:prior.narutoAirJump,ichigoAirJump:prior.narutoAirJump&&!trainingCandidate(owner.resources),ichigoThrow:hasTrainingIchigoThrow(owner.resources)&&prior.kon?.buff?.finished!==false,ichigoThrow2:hasTrainingIchigoThrow2(owner.resources)&&prior.kon?.buff?.finished!==false,ichigoThirdJ:isOriginalIchigoThirdJ(owner.ichigoJ3)&&prior.kon?.buff?.finished!==false,ichigoDownJ:isOriginalIchigoDownJCombat(owner.ichigoDownJ)&&prior.kon?.buff?.finished!==false,ichigoUpJ:isOriginalIchigoUpJCombat(owner.ichigoUpJ)&&prior.kon?.buff?.finished!==false,ichigoDownU:isOriginalIchigoDownUCombat(owner.ichigoDownU)&&prior.kon?.buff?.finished!==false,ichigoUpU:isOriginalIchigoUpUCombat(owner.ichigoUpU)&&prior.kon?.buff?.finished!==false,ichigoAirJ:isOriginalIchigoAirJ(owner.ichigoAirJ)&&prior.kon?.buff?.finished!==false,stepUpProjectiles:owner.ichigoUpU?stepIchigoUpProjectiles:undefined,ichigoAirU:isOriginalIchigoAirUCombat(owner.ichigoAirU)&&prior.kon?.buff?.finished!==false,stepAirProjectiles:owner.ichigoAirU?stepIchigoAirProjectiles:undefined});
   if((allowGroundDashCross||airDashOnly)&&dashWall&&next[dashSlot].active==="hurt"&&
@@ -521,7 +521,9 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   }
   if(ichigoDash&&before.p1.active==="dash"&&next.p1.active==="hurt"&&next.contacts.some(c=>c.kind==="hit"&&c.target==="p1"))ichigoDash=freeze({...ichigoDash,phase:"hurt",events:freeze([...ichigoDash.events,freeze({type:"dash-hurt",frame:ichigoDash.frame,seat:1})])});
   const worldRan=next.tick>before.tick;
-  if(!manuallyPaused&&!worldRan){
+  if(!manuallyPaused&&next.p2.active==="renji-super-bisha"&&next.p2.renjiBisha?.casterOnly){
+    next={...next,camera:stepBattleCameraOne(before.camera,anchor(next.p2))};
+  }else if(!manuallyPaused&&!worldRan){
     // Native GameState.render (camera/HUD/map) still runs on held hitstop
     // before the _isRenderGame check, even when actors do not advance.
     next={...next,camera:stepBattleCamera((white2Lane?.cameraTween??obitoLane?.cameraTween??suigetsuLane?.cameraTween)?{...before.camera,tweenDivisor:white2Lane?.cameraTween??obitoLane?.cameraTween??suigetsuLane?.cameraTween}:before.camera,anchor(before.p1),anchor(before.p2))};

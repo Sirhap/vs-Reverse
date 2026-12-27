@@ -37,3 +37,5 @@ export function stepRenjiDirectionJ(pack,s,{worldRan=true,animation=false,constr
 export function readRenjiDirectionJHitVO(pack,s){
  return isOriginalRenjiDirectionJ(pack)&&live.has(s)&&pack.attackArea(s.frame,s.x,s.y,s.facing)?cases[s.direction].hit:null;
 }
+// F267 opens the upper-bisha grant before F273 clears inputs.
+export const hasRenjiDirectionUpperBishaGrant=s=>live.has(s)&&s.direction==="up"&&s.frame>=267&&s.frame<273&&s.upBishaGrant===true;

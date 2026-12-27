@@ -93,9 +93,16 @@ export function stepBattleCamera(camera, p1, p2) {
   // Division by zero deliberately yields Infinity, then the other axis or
   // the max zoom wins, just as in GameCamera.renderTwo/renderAutoZoom.
   const zoom = clamp(Math.min(SCREEN_WIDTH / dx * 0.8, SCREEN_HEIGHT / dy * 0.8), ZOOM_MIN, ZOOM_MAX);
-  const target = targetRect(camera.stageWidth, camera.stageHeight, zoom,
-    left + dx / 2 - SCREEN_WIDTH / 2 / zoom,
-    top + dy / 2 - (SCREEN_HEIGHT / 2 / zoom + camera.offsetY));
+  return stepFocus(camera,left+dx/2,top+dy/2,zoom);
+}
+
+/** Original GameState.cameraFocusOne: one display anchor, not two colocated fighters. */
+export function stepBattleCameraOne(camera,actor) {
+  return stepFocus(camera,number(actor.x,"actor.x"),number(actor.y,"actor.y"),3.5);
+}
+function stepFocus(camera,x,y,zoom) {
+  const target=targetRect(camera.stageWidth,camera.stageHeight,zoom,
+    x-SCREEN_WIDTH/2/zoom,y-(SCREEN_HEIGHT/2/zoom+camera.offsetY));
   const { rect, tweenDivisor } = camera;
   const zoomChanged = camera.scale !== zoom;
   const scale = zoomChanged ? toward(camera.scale, zoom, tweenDivisor) : camera.scale;

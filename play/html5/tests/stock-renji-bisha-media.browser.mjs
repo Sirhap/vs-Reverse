@@ -19,7 +19,7 @@ try{
   view.dispose();pack.dispose();return res;
  },root);
  assert.deepEqual(result,{index:68,frame:511,view:{face:null,slot:null,flash:null,starts:[8,481]},visible:true,slot:-1});
- const cases=["stock-renji-ground-bisha/manifest.json","stock-renji-ground-bisha/actor.png","stock-renji-ground-bisha/sound-331.wav","stock-renji-bisha-faces/bsface1.png","stock-bisha-cut-in/strip.png","kon-effects/flash.png","kon-audio/kon-bisha.wav"];
+ const cases=["stock-renji-super-bisha/manifest.json","stock-renji-super-bisha/actor.png","stock-renji-super-bisha/sound-445.wav","stock-renji-super-bisha/sound-498.wav","stock-renji-bisha-faces/bsface3.png","stock-rukia-super-bisha-audio/super.wav","stock-renji-upper-bisha/manifest.json","stock-renji-upper-bisha/actor.png","stock-renji-bisha-faces/bsface2.png","stock-renji-ground-bisha/manifest.json","stock-renji-ground-bisha/actor.png","stock-renji-ground-bisha/sound-331.wav","stock-renji-bisha-faces/bsface1.png","stock-bisha-cut-in/strip.png","kon-effects/flash.png","kon-audio/kon-bisha.wav"];
  for(const path of cases){const b=await browser.newPage();await b.route("**/assets/"+path,r=>r.fulfill({status:404,body:"missing"}));await b.goto(new URL("core/",url).href);assert.equal(await b.evaluate(async root=>!!await (await import(root+"stock-renji-bisha-media.mjs")).loadRenjiBishaMedia(),root),false,path);await b.close();}
  console.log(JSON.stringify({result,missing:cases.length}));
 }finally{await browser.close();}

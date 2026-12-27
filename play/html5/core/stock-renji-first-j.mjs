@@ -69,3 +69,5 @@ export function hasRenjiDownUGrant(s){
 }
 // F185 gives ordinary I; F193 removes the grant. J2 grants super I only.
 export const hasRenjiGroundBishaGrant=s=>live.has(s)&&s.actionLabel==="砍3"&&s.actionState===10&&s.frame>=185&&s.frame<193;
+// F156 grants super bisha only; F162 ends that attack's authorization.
+export const hasRenjiSuperBishaGrant=s=>live.has(s)&&s.actionLabel==="砍2"&&s.actionState===10&&s.frame>=156&&s.frame<162;
