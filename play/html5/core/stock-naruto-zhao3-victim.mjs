@@ -8,6 +8,14 @@ const F=Object.freeze({beaten:777,fly:790,land:795,bounce:805,down:814,getup:823
 const leeFrames=Object.freeze({beaten:987,fly:1000,land:1005,bounce:1015,down:1024,getup:1033,idle:1038});
 // Only the two original Sasuke ordinary super HitVOs give this Lee
 // nonlethal trajectory. Their minimum damage exceeds the 240 breakfall limit.
+export function beginStockLeeSuperHeavyVictim(encounter,a,hit){
+  const vo=hit?.hitVO,x=hit?.hurtVelocity?.x;
+  if(!isOriginalLeeEncounter(encounter)||a?.id!=="lee"||a.slot!=="p1"||a.actorSymbol!=null&&a.actorSymbol!==472||
+     !a.alive||hit?.attacker!=="p2"||hit.target!=="p1"||hit.kind!=="hit"||hit.detachedSymbol!==401||
+     hit.hpBefore!==a.hp||hit.hpAfter!==a.hp-280||hit.hpAfter<=0||vo?.id!=="cbs"||vo.power!==280||
+     vo.hurtType!==1||vo.hitType!==7||Math.abs(x)!==30||hit.hurtVelocity.y!==20||![a.x,a.y].every(Number.isFinite))return null;
+  return beginFly({...a,candidateJ:null,xzAirHurt:false,leeSuperHurtSource:null,sasukeSuperHurtHit:null},hit,true);
+}
 export function beginStockLeeBishaVictim(encounter,a,hit){
   const vo=hit?.hitVO,x=hit?.hurtVelocity?.x;
   if(!isOriginalLeeEncounter(encounter)||a?.id!=="lee"||a.slot!=="p1"||a.actorSymbol!=null&&a.actorSymbol!==472||
