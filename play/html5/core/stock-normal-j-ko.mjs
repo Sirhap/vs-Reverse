@@ -124,7 +124,7 @@ export function beginStockNormalJKo(input) {
     singleOpposingNormalContact, allowLoseHPBefore, attacker, victim, hit,
   } = input ?? {};
   const pair=mode===12&&ownsStockTeamReadyReceipt(input.teamResources,input.teamResources?.receipt)?input.teamResources.teams.map(t=>t[0].id).join(":"):null;
-  const reverse=pair==="naruto:ichigo"&&attacker?.seat===1&&attacker.fighterId==="naruto"&&victim?.fighterId==="ichigo";
+  const reverse=pair==="naruto:ichigo"&&(attacker?.seat===1&&attacker.fighterId==="naruto"&&victim?.fighterId==="ichigo"||attacker?.seat===2&&attacker.fighterId==="ichigo"&&victim?.fighterId==="naruto");
   const team=pair==="ichigo:naruto"||reverse;
   if ((mode === 20 ? !isStockArcadeNarutoFirstStage(input.mission) : mode !== 21 && mode !== 22&&!team) || autoEndRoundAble !== true || endLocked !== false || isTimerOver !== false ||
       dieDispatched !== true || singleOpposingNormalContact !== true || allowLoseHPBefore !== true) return null;
@@ -149,7 +149,7 @@ export function beginStockNormalJKo(input) {
 
   if(reverse&&!claimStockTeamReversedBaseJ(hit,input.teamResources,attacker,victim))return null;
   const issued=team?teamTerminal(input.teamResources,attacker,victim,source.power):{};
-  return makeGroundDeath(mode,attacker,victim,source,hit.hurtVelocity,b,reverse?{...issued,teamBaseWinner:"naruto"}:issued);
+  return makeGroundDeath(mode,attacker,victim,source,hit.hurtVelocity,b,reverse?{...issued,teamBaseWinner:attacker.fighterId}:issued);
 }
 
 // GameEndCtrl stores the defeated fighter *inside* DIE. The actual fighter

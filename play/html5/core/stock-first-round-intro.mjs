@@ -90,12 +90,15 @@ export function createStockFirstRoundIntroController({candidate=null,mission=nul
   if(candidate!==null&&!validCandidate(candidate))throw TypeError("A verified first-stage opponent is required");
   let teamProfiles=null;
   if(teamPair!==null){
-    // Only the incoming P2 receives the actor-intro cue after this actual
-    // signed timeout swap; the retained P1 identity is NOT the base Ichigo.
-    const single=teamIntroSeat===2&&round>=2&&ownsStockTeamSwapReceipt(teamSwap,teamResources)&&teamSwap.round===round&&teamSwap.winner===1&&["time-over","ko"].includes(teamSwap.cause)&&
+    // Only the incoming fighter receives the original cue after a signed swap.
+    // A retained winner never replays its opener.
+    const onP2=teamIntroSeat===2&&round>=2&&ownsStockTeamSwapReceipt(teamSwap,teamResources)&&teamSwap.round===round&&teamSwap.winner===1&&["time-over","ko"].includes(teamSwap.cause)&&
       teamSwap.swaps.length===1&&teamSwap.swaps[0].seat===2&&(teamPair[0]?.id==="lee"&&["sasuke","ichigo"].includes(teamPair[1]?.id)||teamSwap.cause==="ko"&&teamSwap.swaps[0].removed==="ichigo"&&teamSwap.swaps[0].added==="naruto"&&teamPair.every(m=>m.id==="naruto"))&&
       teamSwap.activeKeys[0]===teamPair[0].cacheKey&&teamSwap.activeKeys[1]===teamPair[1].cacheKey;
-    if(candidate!==null||mission!==null||teamIntroSeat!==null&&!single||!Number.isInteger(round)||round<1||
+    const onP1=teamIntroSeat===1&&round>=2&&ownsStockTeamSwapReceipt(teamSwap,teamResources)&&teamSwap.round===round&&teamSwap.winner===2&&teamSwap.cause==="ko"&&
+      teamSwap.swaps.length===1&&teamSwap.swaps[0].seat===1&&teamSwap.swaps[0].removed==="naruto"&&teamSwap.swaps[0].added==="lee"&&
+      teamPair[0]?.id==="lee"&&teamPair[1]?.id==="ichigo"&&teamSwap.activeKeys[0]===teamPair[0].cacheKey&&teamSwap.activeKeys[1]===teamPair[1].cacheKey;
+    if(candidate!==null||mission!==null||teamIntroSeat!==null&&!onP1&&!onP2||!Number.isInteger(round)||round<1||
        !ownsStockTeamReadyReceipt(teamResources,teamResources?.receipt)||!Array.isArray(teamPair)||teamPair.length!==2||
        !teamPair.every((m,i)=>teamResources.teams[i].includes(m)))
       throw TypeError("Actual signed two-seat team intro requires both actors");

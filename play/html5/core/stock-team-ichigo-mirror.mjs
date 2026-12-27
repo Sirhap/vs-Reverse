@@ -1,6 +1,6 @@
 // A signed Mode12 mirror pair or reversed Naruto/Ichigo pair uses the original contact for each actor,
 // each side retaining its own actor identity and resource ownership. Ordinary
-// #642 F131–132 and #737 F132–133 are supported. Only the single P1 Naruto J death of native P2 Ichigo is admitted.
+// #642 F131–132 and #737 F132–133 are supported. A single native Naruto/Ichigo ordinary J may settle the first round from either seat; mirror and simultaneous deaths remain outside this path.
 import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
 import {resolveStockFirstJContact} from "./stock-first-j.mjs";
 import {resolveNarutoJ1Contact} from "./stock-naruto-j.mjs";
@@ -33,14 +33,16 @@ export function createStockTeamBasePairContacts(resources,one,two,oneKey,twoKey)
     resolveNarutoJ1Contact({animationTick:true,opposingPair:true,counterContact:false,attacker:aa,victim:bb});
   const strikes=[[a,b,strike],[b,a,reverse]];
   if(strikes.some(([, ,hit])=>hit&&hit.hpAfter===0)){
-    const hit=strikes[0][2];lethal=true;
-    if(!w.allowOrdinaryGroundKo||a.id!=="naruto"||b.id!=="ichigo"||!hit||hit.hpAfter!==0||!b.hp||strikes[1][2])return result;
-    const attacker={...aa,seat:1},victim={...bb,seat:2};terminal.set(hit,{resources,attacker,victim});
+    lethal=true;
+    if(!w.allowOrdinaryGroundKo||a.id!=="naruto"||b.id!=="ichigo"||strikes.filter(([, ,h])=>h).length!==1)return result;
+    const [owner,target,hit]=strikes.find(([, ,h])=>h);
+    if(!target.hp||hit.hpAfter!==0)return result;
+    const seat=owner===a?1:2,attacker={...(seat===1?aa:bb),seat},victim={...(seat===1?bb:aa),seat:3-seat};terminal.set(hit,{resources,attacker,victim});
     const death=beginStockNormalJKo({mode:12,teamResources:resources,autoEndRoundAble:true,endLocked:false,isTimerOver:false,
       dieDispatched:true,singleOpposingNormalContact:true,allowLoseHPBefore:true,attacker,victim,hit});
     if(!death)return result;
-    lethal=false;return {p1:a,p2:{...applyLocalStockHurt(b,hit),alive:false,koDeath:death},ko:death,freeze:0,
-       contacts:f([f({...hit,id:"k1",kind:"ko",attacker:"p1",target:"p2",sourceFrame:a.frame,hitType:hit.hitVO.hitType})])};
+    lethal=false;return {...result,[target.slot]:{...applyLocalStockHurt(target,hit),alive:false,koDeath:death},ko:death,
+       contacts:f([f({...hit,id:"k1",kind:"ko",attacker:owner.slot,target:target.slot,sourceFrame:owner.frame,hitType:hit.hitVO.hitType})])};
   }
   for(const [owner,victim,hit] of strikes){
    if(!hit)continue;

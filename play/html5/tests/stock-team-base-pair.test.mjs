@@ -23,3 +23,21 @@ test("the reverse Naruto fatal requires the exact one-use original strike and or
  assert.equal(claimStockTeamReversedBaseJ(hit,resources,a,v),false);
  assert.equal(beginStockNormalJKo({mode:12,teamResources:resources,dieDispatched:true,endLocked:false,autoEndRoundAble:true,singleOpposingNormalContact:true,isTimerOver:false,allowLoseHPBefore:true,attacker:a,victim:v,hit}),null);
 });
+
+test("a copied native CPU reject receipt cannot settle a real player's Naruto defeat",async()=>{
+ const {claimStockTeamReversedBaseJ}=await import("../core/stock-team-ichigo-mirror.mjs");
+ const {beginStockNormalJKo}=await import("../core/stock-normal-j-ko.mjs");
+ const a={id:"ichigo",fighterId:"ichigo",actorSymbol:642,seat:2,facing:-1,actionState:10,actionLabel:"砍1",frame:131,grounded:true,alive:true,x:425,y:570,qi:81.6};
+ const v={id:"naruto",fighterId:"naruto",actorSymbol:737,seat:1,facing:1,frame:1,grounded:true,alive:true,hp:20,x:392,y:570,qi:38.4};
+ const hit={hitVO:{id:"k1",power:40,hitType:1,hitx:3,hity:0,hurtTime:300,hurtType:0,isBreakDef:false},hpBefore:20,hpAfter:0,rawDamage:40,hurtVelocity:{x:-3,y:0}};
+ const resources={teams:[[{id:v.id}],[{id:a.id}]],receipt:{}};
+ assert.equal(claimStockTeamReversedBaseJ(hit,resources,a,v),false);
+ assert.equal(beginStockNormalJKo({mode:12,teamResources:resources,dieDispatched:true,endLocked:false,autoEndRoundAble:true,singleOpposingNormalContact:true,isTimerOver:false,allowLoseHPBefore:true,attacker:a,victim:v,hit}),null);
+});
+
+test("a copied Lee re-entry receipt cannot skip the retained Ichigo intro",async()=>{
+ const {createStockFirstRoundIntroController}=await import("../core/stock-first-round-intro.mjs");
+ const pair=[{id:"lee",cacheKey:"p1_lee"},{id:"ichigo",cacheKey:"p2_ichigo"}];
+ const resources={receipt:{},teams:pair.map(m=>[m])},swap={round:2,cause:"ko",winner:2,activeKeys:pair.map(m=>m.cacheKey),swaps:[{seat:1,removed:"naruto",added:"lee"}]};
+ assert.throws(()=>createStockFirstRoundIntroController({teamIntroSeat:1,teamPair:pair,teamResources:resources,teamSwap:swap,round:2}),/actual signed/i);
+});
