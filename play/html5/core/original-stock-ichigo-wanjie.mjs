@@ -3,6 +3,7 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({motion:"7e8c8d2410e2a4b692fa0d6292a764f7ebf400c4c8b5cfc1c1b804137ac108c0",
  dash:"89b68975f6776efc492e1cd872b2da885720f91618c7258bb2b7fe4f9e9f5a60",
+ "ground-bisha":"86c789255e646050860fbc97d597a848bf97d94634a32c9cac17cce69b937a91",
  "ground-u":"fd802b951fcfa203e548259edaabfed9c91056d1f429125293cb9066fe1e27b7",
  "up-u":"2a6487d5c67cdfd4921c65433004d9b50d58e38f03d43e74683a8bcc9bfcf97c",
  "down-u":"2f514c4ae0fe9bc166042ffab066ef4eb3d88c0b883139484a9c7d9c5e0520c5",
@@ -38,7 +39,7 @@ async function load(group,{signal}={}){
    const im=await createImageBitmap(new Blob([await bytes(p.path,"image/png",65536,p.sha256)],{type:"image/png"}));images.set(key,im);
    if(im.width!==p.width||im.height!==p.height)throw Error("Bankai dimensions");
   }
-  if(group==="dash"||group==="air-u"||group==="down-u"||group==="up-u"||group==="ground-u"){
+  if(group==="dash"||group==="air-u"||group==="down-u"||group==="up-u"||group==="ground-u"||group==="ground-bisha"){
    // ShadowEffectView applies RGB offsets (-200,-200,-200) to the
    // original actor's bitmap; its transparency and source cels remain intact.
    const actor=images.get("actor"),canvas=new OffscreenCanvas(actor.width,actor.height),c=canvas.getContext("2d",{willReadFrequently:true});
@@ -71,7 +72,7 @@ async function load(group,{signal}={}){
    const xx=corners.map(p=>x+d*p[0]),yy=corners.map(p=>y+p[1]);
    return {x:Math.min(...xx),y:Math.min(...yy),width:Math.max(...xx)-Math.min(...xx),height:Math.max(...yy)-Math.min(...yy)};
   }
-  const pack=F({face:r=>own.has(pack)&&Object.hasOwn(m.faces,r)?images.get(r)??null:null,sound:(f,layer=0)=>own.has(pack)&&Number.isInteger(f)?(layer===0?sounds.get(f):layer===1&&f===127&&group==="air-u"?sounds.get("127-side"):null)??null:null,
+  const pack=F({face:group==="ground-bisha"?images.get("bisha"):r=>own.has(pack)&&Object.hasOwn(m.faces,r)?images.get(r)??null:null,sound:(f,layer=0)=>own.has(pack)&&Number.isInteger(f)?(layer===0?sounds.get(f):layer===1&&f===127&&group==="air-u"?sounds.get("127-side"):null)??null:null,
    voice(role,{busy=false,rate=1,random=Math.random}={}){
     if(!own.has(pack)||!m.voiceRoles||busy||!Object.hasOwn(m.voiceRoles,role)||!Number.isFinite(rate)||rate<0||rate>1||typeof random!=="function")return null;
     const chance=random(),choices=m.voiceRoles[role];if(!Number.isFinite(chance)||chance<0||chance>=1||chance>rate)return null;
@@ -85,7 +86,7 @@ async function load(group,{signal}={}){
       // F912 creates both independent child timelines by source callback.
       // Root F941 removes the effect, without resetting #1132's animation.
       const tick=f>=912&&f<970?f-912+1:childTick;
-      const clipTick=group==="up-j"&&sym===826?f-240:tick,bank=m.children[sym],[leaf,child]=bank[clipTick%bank.length],[sx,sy,w,h,l,t]=m.cells[leaf];
+      const clipTick=group==="up-j"&&sym===826?f-240:group==="ground-bisha"&&sym===923?f-551:tick,bank=m.children[sym],[leaf,child]=bank[clipTick%bank.length],[sx,sy,w,h,l,t]=m.cells[leaf];
       ctx.save();try{transform(ctx,mat);transform(ctx,child);ctx.drawImage(image,sx,sy,w,h,l,t,w,h);}finally{ctx.restore();}
      }
     }finally{ctx.restore();}return true;
@@ -110,3 +111,5 @@ export const loadOriginalIchigoWanjieDownU=o=>load("down-u",o),isOriginalIchigoW
 export const loadOriginalIchigoWanjieUpU=o=>load("up-u",o),isOriginalIchigoWanjieUpU=p=>own.get(p)==="up-u";
 
 export const loadOriginalIchigoWanjieGroundU=o=>load("ground-u",o),isOriginalIchigoWanjieGroundU=p=>own.get(p)==="ground-u";
+
+export const loadOriginalIchigoWanjieGroundBisha=o=>load("ground-bisha",o),isOriginalIchigoWanjieGroundBisha=p=>own.get(p)==="ground-bisha";
