@@ -1,3 +1,4 @@
+import {verifyBleachNativeJump} from "./helpers/bleach-native-jump.mjs";
 import {verifyOneTailUpU} from "./helpers/naruto-one-tail-up-u.mjs";
 import {verifyOneTailDownU} from "./helpers/naruto-one-tail-down-u.mjs";
 import {verifyOneTailU} from "./helpers/naruto-one-tail-u.mjs";
@@ -39,6 +40,7 @@ try{
  await p.goto(new URL("core/stock-loading-fighter-executor.mjs",url).href);
  await p.evaluate("globalThis.verifyNarutoDownBishaFinal="+verifyNarutoDownBishaFinal.toString());
  await p.evaluate("globalThis.verifyFourTailDownUSteel="+verifyFourTailDownUSteel.toString());
+ await p.evaluate("globalThis.verifyBleachNativeJump="+verifyBleachNativeJump.toString());
  await p.evaluate("globalThis.verifyOneTailUpU="+verifyOneTailUpU.toString());
  await p.evaluate("globalThis.verifyOneTailDownU="+verifyOneTailDownU.toString());
  await p.evaluate("globalThis.verifyOneTailU="+verifyOneTailU.toString());
@@ -94,6 +96,7 @@ try{
    const report={selected:mission.p2.fighter,receipts:state.completedReceipts.map(x=>[x.id,x.scope]),tracks:grant.bgm.map(x=>[x.id,x.url,x.rate,x.frames]),map:[grant.map.stage.p1pos,grant.map.stage.p2pos,grant.map.stage.floors.length],rate:[mission.attackRate,mission.hpRate]};
    if(["down-bisha-final","down-bisha-early","down-bisha-body-fatal"].includes(groundTrial))report.downFatal=await globalThis.verifyNarutoDownBishaFinal({load,grant,mission,state,ok,early:groundTrial==="down-bisha-early",body:groundTrial==="down-bisha-body-fatal"});
    if(groundTrial==="four-tail-down-u-steel")report.fourSteel=await globalThis.verifyFourTailDownUSteel({load,grant,mission,state,ok});
+   if(groundTrial==="cpu-native-jump")report.cpuNativeJump=await globalThis.verifyBleachNativeJump({load,grant,mission,state,ok});
    if(groundTrial==="one-tail-up-u")report.oneTailUpU=await globalThis.verifyOneTailUpU({load,grant,mission,state,ok});
    if(groundTrial==="one-tail-down-u")report.oneTailDownU=await globalThis.verifyOneTailDownU({load,grant,mission,state,ok});
    if(groundTrial==="one-tail-u")report.oneTailU=await globalThis.verifyOneTailU({load,grant,mission,state,ok});

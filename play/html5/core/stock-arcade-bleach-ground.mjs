@@ -163,10 +163,10 @@ export function createArcadeBleachGround({resources,receipts,cast,camera,clock,e
    if(!next){reason="bleach-first-ai";return a;}
    command=next;moveFrame=next.nextMoveFrame;defense=next.defense;
    const assistRoll=next.draws.find(d=>d.key==="assist");if(assistRoll)assist.sample(b,assistRoll.roll);
-   retain(decisions,{tick:ctx.tick,action:next.action,rolls:next.draws.length,...(next.action==="dash"||next.action==="dashing"?{dashDraw:next.draws.find(d=>d.key==="dash"),energy:a.energy,gap:Math.abs(a.x-b.x)}:{})});
-   if(!["walk","idle","attack","j1","hurt","dash","dashing",...(a.active==="j4-fall"?["jump-motion"]:[])].includes(next.action)){reason="bleach-first-"+next.action;return a;}
+   retain(decisions,{tick:ctx.tick,action:next.action,rolls:next.draws.length,...(next.action==="jump"?{jumpDraw:next.draws.find(d=>d.key==="jump"),deltaY:a.y-b.y}:{}),...(next.action==="dash"||next.action==="dashing"?{dashDraw:next.draws.find(d=>d.key==="dash"),energy:a.energy,gap:Math.abs(a.x-b.x)}:{})});
+   if(!["walk","idle","attack","j1","hurt","dash","dashing",...(a.active==="j4-fall"?["jump-motion"]:a.active==="native-jump"?["jump","jump-motion"]:["idle","walk"].includes(a.pose)?["jump"]:[])].includes(next.action)){reason="bleach-first-"+next.action;return a;}
   }
-  if(a.pose==="dash"||ctx.actionEnabled!==false&&command.action==="dash"){
+  if(a.pose==="dash"||a.active!=="native-jump"&&ctx.actionEnabled!==false&&command.action==="dash"){
    if(a.pose!=="dash"&&!["walk","idle"].includes(a.pose)){reason="bleach-first-dash-grant";return a;}
    const fixed=lane.retainGauges(a,resolveStagePosition({...a,isFighter:true},{stage,camera:{zoom:ctx.camera.zoom,autoZoomMin:1,screenRect:ctx.camera.targetRect}}));
    const moved=a.pose==="dash"?dash.step(fixed,ctx.animation,ctx.speedPlus??.5):dash.enter(fixed,command,ctx.animation,ctx.speedPlus??.5);
@@ -220,7 +220,7 @@ export function createArcadeBleachGround({resources,receipts,cast,camera,clock,e
    const airHit=readArcadeNarutoPlayerAirJHit(p1,mission,airJ);if(airHit&&!hit&&p2.canBeHit&&p2.hitGap===0&&stockSecondJIntersection(airHit.rect,lane.body(p2))){reason="naruto-air-j-contact";return {p1,p2};}
    const zhaoHit=readArcadeNarutoPlayerZhao3Hit(p1,mission);if(zhaoHit&&!hit&&p2.canBeHit&&p2.hitGap===0&&stockSecondJIntersection(zhaoHit.rect,lane.body(p2))){reason="naruto-zhao3-contact";return {p1,p2};}
    if(hit?.airborneVictim&&hit.hpAfter===0){reason="naruto-four-tail-airborne-fatal";return {p1,p2};}
-   if(!(hit&&p1.active==="naruto-sw-wu")&&lane.airborneContact(p1,p2,shots,{skipBody:hit?.airborneVictim===true||!!(hit&&p1.active==="naruto-yw-up-u")})){reason=["naruto-sw-air-j","naruto-sw-air-u"].includes(p1.active)?"naruto-four-tail-airborne-contact":"naruto-j4-airborne-contact";return {p1,p2};}
+   if(!(hit&&p1.active==="naruto-sw-wu")&&lane.airborneContact(p1,p2,shots,{skipBody:hit?.airborneVictim===true||!!(hit&&p1.active==="naruto-yw-up-u")})){reason=p2.active==="native-jump"?"naruto-native-jump-contact":["naruto-sw-air-j","naruto-sw-air-u"].includes(p1.active)?"naruto-four-tail-airborne-contact":"naruto-j4-airborne-contact";return {p1,p2};}
    let detached=null,si=-1;
    for(const [i,s] of shots.entries()){const c=lane.sampleShot(p1,p2,s);if(c){if(hit||detached){reason="naruto-shot-trade";return {p1,p2};}detached=c;si=i;}}
    if(detached)hit=detached.hit;
@@ -376,7 +376,7 @@ export function createArcadeBleachGround({resources,receipts,cast,camera,clock,e
  function rivalDraw(ctx,a){const x=a.renderX??a.x,y=a.renderY??a.y;
   if(["down-j-fly","zhao3-fly","throw2-fly","bisha-fly","upper-bisha-fly","air-u-heavy-down"].includes(a.active))return entry.reactions.draw(ctx,a.frame,x,y,a.facing,Math.max(0,(a.child??0)-1));
   if(a.pose==="dash")return entry.dash.draw(ctx,{...a,x,y});
-  if(a.active==="j4-fall")return entry.movement.draw(ctx,a.frame,x,y,a.facing,a.child);
+  if(a.active==="j4-fall"||a.active==="native-jump")return entry.movement.draw(ctx,a.frame,x,y,a.facing,a.child);
   if(a.pose==="j1")return entry.firstJ.draw(ctx,a.frame,x,y,a.facing);
   if(a.pose==="hurt"&&a.frame!==1)return entry.reactions.draw(ctx,a.frame,x,y,a.facing);
   return entry.draw(ctx,{...a,x,y});}
