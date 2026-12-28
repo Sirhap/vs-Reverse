@@ -35,4 +35,4 @@ export function stepChadDownJ(pack,s,{animation=false,worldRan=true,constrainedX
 }
 export const readChadDownJHitVO=(pack,s)=>isOriginalChadDownJ(pack)&&states.get(s)===pack&&[271,272].includes(s.frame)?hit:null;
 
-export const hasChadDownJGrant=(pack,s,next)=>isOriginalChadDownJ(pack)&&states.get(s)===pack&&s.frame>=280&&s.frame<284&&["j1","ground-u","up-j"].includes(next);
+export const hasChadDownJGrant=(pack,s,next)=>isOriginalChadDownJ(pack)&&states.get(s)===pack&&s.frame>=280&&s.frame<284&&["j1","ground-u","up-j","neutral-bisha"].includes(next);

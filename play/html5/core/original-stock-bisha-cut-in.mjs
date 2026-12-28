@@ -1,3 +1,4 @@
+import {isOriginalChadNeutralBisha} from "./original-stock-chad.mjs";
 import {isOriginalIchigoWanjieGroundBisha,isOriginalIchigoWanjieUpperBisha,isOriginalIchigoWanjieSuperBisha} from "./original-stock-ichigo-wanjie.mjs";
 import {isOriginalNarutoFourTailWankai} from "./original-naruto-four-tail-wankai.mjs";
 import {isOriginalNarutoWankai} from "./original-naruto-wankai.mjs";
@@ -16,7 +17,7 @@ import {isOriginalRenjiBishaFace} from "./original-stock-renji-bisha-faces.mjs";
 import {isOriginalIchigoGroundBisha} from "./original-stock-ichigo-ground-bisha.mjs";
 import {isOriginalIchigoSuperBisha} from "./original-stock-ichigo-super-bisha.mjs";
 
-const validFace=media=>isOriginalIchigoWanjieSuperBisha(media)||isOriginalIchigoWanjieUpperBisha(media)||isOriginalIchigoWanjieGroundBisha(media)||isOriginalNarutoFourTailWankai(media)||isOriginalSasukeBishaFace1(media)||isOriginalRenjiBishaFace(media)||isOriginalNarutoWankai(media)||isOriginalSasukeGroundBisha(media)||isOriginalNarutoUpBisha(media)||isOriginalNarutoGroundBisha(media)||isOriginalStockRukiaGroundBisha(media)||isOriginalStockRukiaSuperBisha(media)||isOriginalIchigoGroundBisha(media)||isOriginalIchigoSuperBisha(media)||isOriginalStockIchigoBankaiTransform(media)||isOriginalStockIchigoHalfTransform(media);
+const validFace=media=>isOriginalChadNeutralBisha(media)||isOriginalIchigoWanjieSuperBisha(media)||isOriginalIchigoWanjieUpperBisha(media)||isOriginalIchigoWanjieGroundBisha(media)||isOriginalNarutoFourTailWankai(media)||isOriginalSasukeBishaFace1(media)||isOriginalRenjiBishaFace(media)||isOriginalNarutoWankai(media)||isOriginalSasukeGroundBisha(media)||isOriginalNarutoUpBisha(media)||isOriginalNarutoGroundBisha(media)||isOriginalStockRukiaGroundBisha(media)||isOriginalStockRukiaSuperBisha(media)||isOriginalIchigoGroundBisha(media)||isOriginalIchigoSuperBisha(media)||isOriginalStockIchigoBankaiTransform(media)||isOriginalStockIchigoHalfTransform(media);
 const dir=new URL("../assets/stock-bisha-cut-in/",import.meta.url);
 const manifestPin="88175024c36a35c8346f2743e07202a090cade2b4a092253e5f0029c8bef1ace";
 const assets=new WeakMap(),states=new WeakSet(),freeze=Object.freeze;
@@ -55,11 +56,12 @@ function canvas(w,h){const c=new OffscreenCanvas(w,h);return c.getContext("2d",{
 // Black on its own is intentional from terminal face frame 71 until endBisha.
 export function createStockBishaCutInPainter(pack,media){
   if(!assets.has(pack)||!validFace(media))return null;
-  const raw=canvas(169,120),tint=canvas(169,120);raw.drawImage(media.face,0,0);
+  const originalFace=isOriginalChadNeutralBisha(media)?media.face("bisha"):media.face;
+  const raw=canvas(169,120),tint=canvas(169,120);raw.drawImage(originalFace,0,0);
   const pixels=raw.getImageData(0,0,169,120),scratch=tint.createImageData(169,120);
   let key;
   function face(r,g,b){
-    if(!(r||g||b))return media.face;
+    if(!(r||g||b))return originalFace;
     const next=(r<<16)|(g<<8)|b;
     if(key!==next){
       const src=pixels.data,d=scratch.data;

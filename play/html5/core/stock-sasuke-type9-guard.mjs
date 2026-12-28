@@ -56,7 +56,7 @@ export function resolveTrainingIchigoGuard(entry,sample,owner,victim){
  const vo=sample.hitVO,cost=vo.isBreakDef?90:Math.min(Math.trunc(vo.power/5),50),chip=vo.power*.05,broken=victim.energy<cost,extra=broken?vo.power*.1:0;
  if(!Number.isFinite(victim.hp)||victim.hp<0)return null;
  const vectorX=(broken?Math.min(10,Math.max(5,vo.hitx)):vo.hitx)*owner.facing,r=sample.rect,
- c=F({id:vo.id,attacker:"p2",target:"p1",sourceFrame:owner.frame,kind:broken?"break":"block",hitVO:vo,hitType:vo.hitType,
+ c=F({id:vo.id,attacker:"p2",target:"p1",sourceFrame:sample.detachedSymbol===327?sample.sourceFrame:owner.frame,...(sample.detachedSymbol===327?{detachedSymbol:327}:{}),kind:broken?"break":"block",hitVO:vo,hitType:vo.hitType,
    hpBefore:victim.hp,hpAfter:Math.max(0,victim.hp-chip-extra),chip,extraChip:extra,energyCost:cost,energyBefore:victim.energy,energyAfter:Math.max(0,victim.energy-cost),
    victimQiGain:Math.min(20,vo.power*.08),hitGap:vo.hurtType===1?(broken?10:8):4,
    holdAnimation:broken?42:vo.hurtType===1?10:Math.max(5,Math.min(10,Math.trunc(vo.hurtTime/1000*60/5))),vectorX,dampingX:broken?.1:1,

@@ -1,3 +1,4 @@
+import {ownsChadNeutralProjectileContact} from "./stock-chad-neutral-bisha.mjs";
 // Refuse forged contacts and independently recheck the victim's real guard
 // BDMN against the owning Chad marker at its current physical position.
 import {isOriginalChadGuard} from "./original-stock-chad-guard.mjs";
@@ -17,6 +18,7 @@ const specs=Object.freeze({
 export const isChadGuardEntry=e=>e?.id==="chad"&&isOriginalChadGuard(e.chadGuard);
 export function isOwnedChadGuardSample(entry,sample,owner,victim){
  if(!isChadGuardEntry(entry)||owner?.id!=="chad"||owner.slot!=="p2"||victim?.id!=="ichigo"||victim.slot!=="p1"||owner.frame!==owner.cachedBodyFrame||victim.frame!==victim.cachedBodyFrame)return false;
+ if(sample.detachedSymbol===327){const t=readStockGuardBody(victim.frame,victim.guardProfile),r=t&&stockSecondJWorldRect(t,victim);return !!r&&owner.chadBishaShots?.includes(sample.chadShot)&&ownsChadNeutralProjectileContact(entry.chadNeutralBisha,sample.chadShot,sample.chadShotContact,{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top});}
  let pack,state,read;
  if(owner.active==="candidate-j"){const first=owner.actionLabel==="砍1";pack=first?entry.firstJ:entry.chadChain;state=owner.candidateJ;read=first?readChadFirstJHitVO:readChadJ234HitVO;}
  else{const spec=specs[owner.active];if(!spec)return false;pack=entry[spec[0]];state=owner[spec[0]];read=spec[1];}

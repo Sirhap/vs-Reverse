@@ -33,7 +33,7 @@ export function createChadDownJMedia(entry,{getSfxGain,slash,narutoFx}={}){
     for(const e of dr.events)if(e.type==="dash-launch"){dashDust.mark({source:e.airborne?365:386,...e,age:0});dashDust.cue(18);sound.play(18);}
    }
    const a=battle.p2,airborne=a.active==="chad-air",up=a.active==="chad-up-j",ground=a.active==="chad-ground-u",upperU=a.active==="chad-up-u",downU=a.active==="chad-down-u",src=airborne?a.chadAir:downU?a.chadDownU:upperU?a.chadUpU:ground?a.chadGroundU:up?a.chadUpJ:a.active==="chad-down-j"?a.chadDownJ:null;
-   fx.advance(animation);gold=Math.max(0,gold-stockShineLoss(quality,animation));for(const h of receipt.contacts)if(h.attacker==="p2"&&["kj2","zh1","zh3","tz"].includes(h.id)&&h.hitType===5&&h.kind==="hit"){fx.mark({source:679,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});fx.flash(.2);fx.startShake(6,400);sound.play(6);fx.cue(6);}
+   fx.advance(animation);gold=Math.max(0,gold-stockShineLoss(quality,animation));for(const h of receipt.contacts)if(h.attacker==="p2"&&["kj2","zh1","zh3","tz","bs"].includes(h.id)&&h.hitType===5&&h.kind==="hit"){fx.mark({source:679,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});fx.flash(.2);fx.startShake(6,400);sound.play(6);fx.cue(6);}
    else if(th&&h.attacker==="p2"&&["sh1","sh2"].includes(h.id)&&h.hitType===11){fx.mark({source:397,...h.hitCenter,age:0});sound.play(25);fx.cue(25);}
    else if(air&&h.attacker==="p2"&&h.id==="tz1"&&h.kind==="hit"&&h.hitType===4){fx.mark({source:690,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});sound.play(3);fx.cue(3);}
    else if((h.target==="p1"||h.target==="p2"&&h.effectType===2)&&(h.kind==="block"||h.kind==="break")){
