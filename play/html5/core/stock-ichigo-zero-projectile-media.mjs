@@ -19,7 +19,7 @@ export function createZeroProjectileMedia(entry,{getSfxGain,slash}={}){
   const airAction=battle.p2.zeroAirJ;if(airAction&&airAction!==prior?.p2.zeroAirJ&&airAction.cue)play(airAction.cue);
   const th=battle.p2.zeroThrow;if(th&&th!==prior?.p2.zeroThrow&&th.cueFrame){play(th.cueFrame);play(th.cueFrame+1000);}
   const low=battle.p2.zeroDownU;if(low&&low!==prior?.p2.zeroDownU&&low.cue)play(low.cue);
-  if(battle.p1!==prior?.p1)for(const e of battle.p1.zhao3Events??[]){
+  if(battle.p1!==prior?.p1&&!battle.p1.neixuFireHit)for(const e of battle.p1.zhao3Events??[]){
    if(e.type==="victim-voice"){if(!sound.isPlaying(2))play(2);continue;}
    if(e.type!=="normal-floor"&&e.type!=="low-floor")continue;
    track.mark({source:e.symbol,x:e.x,y:e.y,age:0});track.startShake(e.shakeY,500);play(e.soundId);

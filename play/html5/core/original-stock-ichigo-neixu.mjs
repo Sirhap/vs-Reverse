@@ -4,7 +4,7 @@ import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({motion:"c95ab2b83ad101458047eeb302e9e338e6ab0b5b535ecea4830591aa27434716",
  dash:"533501ff16fc38ca4822493df1b45e3a545ee3357759ab4c7b265d5b9a700b0e",
  j1:"7d0278db8c9ab43a9aad654e4f330aac014da6c443526fd8b5350475e775b98f",
- encounter:"2c650d7565d3302d6f076d859dec6c1dfba1518efac14f62e1665cf6451ef214",chain:"3d0860cf520b5dc363e09b0bfc52069763753532c12f4d6c6d2f10c48126e675"});
+ encounter:"2c650d7565d3302d6f076d859dec6c1dfba1518efac14f62e1665cf6451ef214",chain:"3d0860cf520b5dc363e09b0bfc52069763753532c12f4d6c6d2f10c48126e675","direction-j":"157e0cce32d36fad4aec67432e6c58892937c9134839e34bccd1c494f7f38e8a"});
 const own=new WeakMap(),F=Object.freeze;
 export const ICHIGO_NEIXU_SOURCE=F({id:"ichigo_neixu",actor:729,outerFrame:3,speed:9,jumpPower:15,heavy:3,bgm:F({id:"ichigo_neixu",url:"assets/bgm/ichigo.mp3",rate:1}),
  idleChildren:12,walk:F({first:10,last:25,loop:26,footsteps:F([12,20])}),
@@ -83,3 +83,5 @@ export const loadOriginalIchigoNeixuFirstJ=o=>load("j1",o),isOriginalIchigoNeixu
 export const loadOriginalIchigoNeixuEncounter=o=>load("encounter",o),isOriginalIchigoNeixuEncounter=p=>own.get(p)==="encounter";
 
 export const loadOriginalIchigoNeixuChain=o=>load("chain",o),isOriginalIchigoNeixuChain=p=>own.get(p)==="chain";
+
+export const loadOriginalIchigoNeixuDirectionJ=o=>load("direction-j",o),isOriginalIchigoNeixuDirectionJ=p=>own.get(p)==="direction-j";

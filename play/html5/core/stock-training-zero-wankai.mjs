@@ -1,3 +1,4 @@
+import {enterNeixuDirection,stepNeixuDirection} from "./stock-ichigo-neixu-direction-j.mjs";
 import {pollZeroWanKai,stepZeroWanKai,isZeroWanKaiClock} from "./stock-ichigo-zero-wankai.mjs";
 import {createStockWalk,advanceStockWalkPosition} from "./stock-walk.mjs";
 import {createJumpPreviewState,stepJumpPreview} from "./jump-preview-state.mjs";
@@ -19,6 +20,10 @@ function stepNeixu(entry,a,b,input,c){
  if(a.active==="candidate-hurt"){
   const age=a.hurtAge+Number(c.animation);if(age>a.hurtHold)return createZeroNeixuIdle(moved);
   const frame=1038+Math.min(7,age);return {...moved,hurtAge:age,frame,cachedBodyFrame:c.animation?frame:a.cachedBodyFrame,hitGap:Math.max(0,4-age),canBeHit:age>=4,isAllowBeHit:age>=4,vecX:Math.sign(a.vecX)*Math.max(0,Math.abs(a.vecX)-.1)};
+ }
+ const directionPrior=a.neixuDirectionJ,src=directionPrior??enterNeixuDirection(e.neixuDirectionJ,a.active==="zero-neixu-j"?{...a,active:"candidate-j",candidateJ:a.zeroNeixuJ}:a,input,{enabled:c.actionEnabled!==false,x:moved.x});
+ if(src){const n=directionPrior?stepNeixuDirection(e.neixuDirectionJ,src,input,{animation:c.animation,x:fixed.x,enabled:c.actionEnabled!==false}):src,state={...a,...n,zeroNeixuJ:null,qi:Math.min(300,a.qi+n.qiDelta)};
+  return n.pose==="idle"?createZeroNeixuIdle({...state,neixuDirectionJ:null}):{...state,active:"neixu-direction-j",neixuDirectionJ:n,cachedBodyFrame:c.animation||n.frame!==directionPrior?.frame?n.frame:a.cachedBodyFrame};
  }
  const old=a.zeroNeixuJ,start=old??(a.active==="move"&&!a.move?.jumpState?enterIchigoNeixuFirstJ({...a,id:"ichigo_neixu",x:moved.x},input,{alive:a.alive,grounded:a.grounded,enabled:c.actionEnabled!==false,fromWalk:a.pose==="walk"}):null);
  if(start){
