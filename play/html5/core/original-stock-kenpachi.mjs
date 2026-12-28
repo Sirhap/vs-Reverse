@@ -2,9 +2,11 @@
 // Never omit the concave victory clip from F1202–1220.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({dash:"9cf8adbed59cb31014f8c13f0208971d8780d8ab344bdf5f91de93eab2942d6a",motion:"cf9c52efb52929e61ca5ee2b510722dc7702a9356964a24c0c19094fde2b86aa",
- chain:"8ac1c54ee34f722515a50e38abf74641907c0033d0fbb3d9252501524a4d113d",j1:"6be30eac8c8044809450b6eb4126314c0b76bfa9a406e733571da912d94f470c",
+ "down-j":"472d99983a9f9b53dd09ea6cc7839a4d41fa01d63e8e7976012c944c1bddbea9","up-j":"6e3e92840eba8a70fc308006a5250de64e823ca576721b4f163347e6c70e9e49","up-j-22":"e72fef55c011b4eaf9f7a559d90fb8628a2dce63e6691d988038b8ed871e297f",u:"e89dfc02894c2bcbac665889ddda454fefdeb46f48a4b8d4a56aee192d50eeee",chain:"8ac1c54ee34f722515a50e38abf74641907c0033d0fbb3d9252501524a4d113d",j1:"6be30eac8c8044809450b6eb4126314c0b76bfa9a406e733571da912d94f470c",
  reactions:"29e79994486efa9f6bfc68e5c718c315744e2887af75ebeab8272a32afd289af"});
 const own=new WeakMap();
+const groundGroups=Object.freeze(["down-j","up-j","up-j-22","u"]);
+export const loadOriginalKenpachiGround=(g,o)=>groundGroups.includes(g)?load(g,o):null,isOriginalKenpachiGround=(p,g)=>groundGroups.includes(g)&&own.get(p)===g;
 export const loadOriginalKenpachiChain=o=>load("chain",o),isOriginalKenpachiChain=p=>own.get(p)==="chain";
 export const loadOriginalKenpachiDash=o=>load("dash",o),isOriginalKenpachiDash=p=>own.get(p)==="dash";
 export const loadOriginalKenpachiMotion=o=>load("motion",o),loadOriginalKenpachiFirstJ=o=>load("j1",o),loadOriginalKenpachiReactions=o=>load("reactions",o);
@@ -49,7 +51,9 @@ async function load(group,{signal}={}){
    return [+id,path];
   }));
   const pack=Object.freeze({
-   face:role=>image.get(role)??null,sound:f=>audio.get(f)??null,voice:key=>["hurt","hurt1","hurtFly","fly","die"].includes(key)?voices.get("hurt")??null:null,
+   face:role=>image.get(role)??null,sound:f=>audio.get(f)??null,
+   soundSegment:f=>{const b=audio.get(f),i=m.audio[f];if(!b||!i?.inPoint44)return null;const offset=i.inPoint44/44100;return Object.freeze({offset,duration:b.duration-offset});},
+   attackLabel:f=>row(f)?.[4]??null,voice:key=>["hurt","hurt1","hurtFly","fly","die"].includes(key)?voices.get("hurt")??null:null,
    bodyArea:(f,x,y,face)=>box(1,f,x,y,face),attackArea:(f,x,y,face)=>box(2,f,x,y,face),
    draw(ctx,f,x,y,face,childTick=0){
     const layers=row(f)?.[0],im=image.get("actor");

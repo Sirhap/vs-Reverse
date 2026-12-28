@@ -18,7 +18,7 @@ export function createSasukeJ3Media(entry,{getSfxGain}={}){
 }
 export function createKenpachiJ3Media(entry,{getSfxGain}={}){
  if(entry?.id!=="kenpachi"||!isOriginalKenpachiChain(entry.kenpachiChain)||!isOriginalTentenType6(entry.kenpachiType6)||!isOriginalIchigoHurtVoice(entry.kenpachiHurtVoice))return null;
- return createHeavyMedia(entry.kenpachiType6,entry.kenpachiHurtVoice.audio,"k3",{getSfxGain});
+ return createHeavyMedia(entry.kenpachiType6,entry.kenpachiHurtVoice.audio,["k3","kj2","kj21"],{getSfxGain});
 }
 export function createZeroJ3Media(entry,{getSfxGain}={}){
  if(entry?.id!=="ichigo_zero"||!isOriginalIchigoZeroChain(entry.zeroChain)||!isOriginalTentenType6(entry.zeroHeavy)||!isOriginalIchigoHurtVoice(entry.zeroHurtVoice))return null;
