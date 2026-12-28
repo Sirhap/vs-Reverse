@@ -52,7 +52,7 @@ async function run(){
   if(process.env.BVN_GIGAI_J2_GUARD){const {recordGigaiJ2Guard}=await import("./helpers/verify-gigai-j2-guard.mjs");await c.addInitScript(recordGigaiJ2Guard);}
   if(process.env.BVN_GIGAI_GUARD_INCOMING){const {recordGigaiGuardIncoming}=await import("./helpers/verify-gigai-guard-incoming.mjs");await c.addInitScript(recordGigaiGuardIncoming);}
   if(process.env.BVN_SHIKAI_GUARD==="1"){const {recordShikaiGuard}=await import("./helpers/verify-shikai-guard.mjs");await c.addInitScript(recordShikaiGuard);}
-  if(process.env.BVN_SHIKAI_AIR_DASH==="1"||process.env.BVN_SHIKAI_DASH_AIR_LINK){const {recordShikaiAirDash}=await import("./helpers/verify-shikai-air-dash.mjs");await c.addInitScript(recordShikaiAirDash);}
+  if(process.env.BVN_SHIKAI_AIR_DASH==="1"||process.env.BVN_SHIKAI_DASH_AIR_LINK||directShikai&&process.env.BVN_RUKIA_AIR_OVERLOAD){const {recordShikaiAirDash}=await import("./helpers/verify-shikai-air-dash.mjs");await c.addInitScript(recordShikaiAirDash);}
   if(process.env.BVN_SHIKAI_DASH==="1"){const {recordShikaiDash}=await import("./helpers/verify-shikai-dash.mjs");await c.addInitScript(recordShikaiDash);}
   if(process.env.BVN_GIGAI_STEEL_INCOMING==="1"){const {recordShikaiSteelIncoming}=await import("./helpers/verify-shikai-steel-incoming.mjs");await c.addInitScript(recordShikaiSteelIncoming);}
   if(process.env.BVN_SHIKAI_STEEL_INCOMING==="1"||process.env.BVN_SHIKAI_OVERLOAD){const {recordShikaiSteelIncoming}=await import("./helpers/verify-shikai-steel-incoming.mjs");await c.addInitScript(recordShikaiSteelIncoming);}
@@ -68,10 +68,10 @@ async function run(){
   if(process.env.BVN_SHIKAI_AIR_J==="1"||process.env.BVN_SHIKAI_DASH_AIR_LINK){const {recordShikaiAirJ}=await import("./helpers/verify-shikai-air-j.mjs");await c.addInitScript(recordShikaiAirJ);}
   if(process.env.BVN_SHIKAI_CHAIN==="1"){const {recordShikaiChain}=await import("./helpers/verify-shikai-chain.mjs");await c.addInitScript(recordShikaiChain);}
   if(verifyWanKai){const {recordWanKai}=await import("./helpers/verify-rukia-wankai.mjs");await c.addInitScript(recordWanKai);}
-  if(verifyAirDash){const {recordRukiaAirDash}=await import("./helpers/verify-rukia-air-dash.mjs");await c.addInitScript(recordRukiaAirDash);}
+  if(verifyAirDash||!directShikai&&process.env.BVN_RUKIA_AIR_OVERLOAD){const {recordRukiaAirDash}=await import("./helpers/verify-rukia-air-dash.mjs");await c.addInitScript(recordRukiaAirDash);}
   if(verifyDash){const {recordRukiaDash}=await import("./helpers/verify-rukia-dash.mjs");await c.addInitScript(recordRukiaDash);}
   if(verifyThrows){const {recordThrows}=await import("./helpers/verify-rukia-throws.mjs");await c.addInitScript(recordThrows);}
-  if(verifySuper){const {recordSuperBisha}=await import("./helpers/verify-rukia-super-bisha.mjs");await c.addInitScript(recordSuperBisha);}
+  if(verifySuper||process.env.BVN_GIGAI_ROOF_SUPER==="1"){const {recordSuperBisha}=await import("./helpers/verify-rukia-super-bisha.mjs");await c.addInitScript(recordSuperBisha);}
   if(verifyAirBisha){const {recordAirBishaDraws}=await import("./helpers/verify-rukia-air-bisha.mjs");await c.addInitScript(recordAirBishaDraws);}
   if(verifyBisha||verifyAirBisha){const {recordBishaAudio}=await import("./helpers/verify-rukia-bisha.mjs");await c.addInitScript(recordBishaAudio);}
   if(verifyChain||verifyFinisher||process.env.BVN_GIGAI_CHAIN_LOW_HP==="1")await c.addInitScript(()=>{
@@ -201,6 +201,7 @@ async function run(){
       await down("d");const close=await until(w=>w.g.r.held.right&&w.g.r.p2.x-w.g.r.p1.x<=40,"walk into range",{step:5});
       await up("d");await until(idle,"settled");assert(close.g.r.p1.x>ready.g.r.p1.x);
     }
+    if(process.env.BVN_RUKIA_AIR_OVERLOAD){const {verifyRukiaAirOverload}=await import("./helpers/verify-rukia-air-overload.mjs");await verifyRukiaAirOverload({p,c,until,down,up,touchCombat,actorSymbol:directShikai?952:499});}
     if(process.env.BVN_RUKIA_NEUTRAL_AIR_HURT){const {verifyRukiaNeutralAirHurt}=await import("./helpers/verify-rukia-neutral-air-hurt.mjs");await verifyRukiaNeutralAirHurt({p,until,down,up,touchCombat,actorSymbol:directShikai?952:499});}
     if(process.env.BVN_RUKIA_GUARD_PRIORITY==="1"){const {verifyRukiaGuardPriority}=await import("./helpers/verify-rukia-guard-priority.mjs");await verifyRukiaGuardPriority({p,c,until,actorSymbol:directShikai?952:499});}
     if(process.env.BVN_GIGAI_BURST==="1"){const {verifyGigaiBurst}=await import("./helpers/verify-rukia-gigai-burst.mjs");await verifyGigaiBurst({p,until,approach,down,up,touchCombat,actorSymbol:directShikai?952:499});}
@@ -223,7 +224,7 @@ async function run(){
     if(process.env.BVN_GIGAI_GUARD_GRANTS){const {verifyGigaiGuardGrants}=await import("./helpers/verify-gigai-guard-grants.mjs");await verifyGigaiGuardGrants({p,c,until,down,up,touchCombat,recovery:process.env.BVN_GIGAI_GUARD_GRANTS==="recovery"});}
     if(process.env.BVN_SHIKAI_DASH_AIR_LINK){const {verifyShikaiDashAirLink}=await import("./helpers/verify-shikai-dash-air-link.mjs");await verifyShikaiDashAirLink({p,until,down,up,touchCombat,high:process.env.BVN_SHIKAI_DASH_AIR_LINK==="high"});}
     if(process.env.BVN_SHIKAI_LANDING_J==="1"){const {verifyShikaiLandingJ}=await import("./helpers/verify-shikai-landing-j.mjs");await verifyShikaiLandingJ({p,until,down,up,touchCombat});}
-    if(process.env.BVN_SHIKAI_ROOF_SUPER==="1"){const {verifyShikaiRoofSuper}=await import("./helpers/verify-shikai-roof-super.mjs");await verifyShikaiRoofSuper({p,c,until,down,up,touchCombat});}
+    if(process.env.BVN_SHIKAI_ROOF_SUPER==="1"){const {verifyRukiaRoofSuper}=await import("./helpers/verify-rukia-roof-super.mjs");await verifyRukiaRoofSuper({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_SHIKAI_GUARD_GRANT){const {verifyShikaiGuardGrant}=await import("./helpers/verify-shikai-guard-grant.mjs");await verifyShikaiGuardGrant({p,c,until,down,up,touchCombat,grant:process.env.BVN_SHIKAI_GUARD_GRANT});}
     if(process.env.BVN_SHIKAI_GUARD==="1"){const {verifyShikaiGuard}=await import("./helpers/verify-shikai-guard.mjs");await verifyShikaiGuard({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_SHIKAI_AIR_DASH==="1"){const {verifyShikaiAirDash}=await import("./helpers/verify-shikai-air-dash.mjs");await verifyShikaiAirDash({p,c,until,down,up,touchCombat});}
@@ -249,6 +250,7 @@ async function run(){
     if(verifyAirDash){const {verifyRukiaAirDash}=await import("./helpers/verify-rukia-air-dash.mjs");await verifyRukiaAirDash({p,until,down,up});}
     if(verifyDash){const {verifyRukiaDash}=await import("./helpers/verify-rukia-dash.mjs");await verifyRukiaDash({p,until,down,up,approach});}
     if(verifyThrows){const {verifyRukiaThrows}=await import("./helpers/verify-rukia-throws.mjs");await verifyRukiaThrows({p,until,down,up,approach});}
+    if(process.env.BVN_GIGAI_ROOF_SUPER==="1"){const {verifyRukiaRoofSuper}=await import("./helpers/verify-rukia-roof-super.mjs");await verifyRukiaRoofSuper({p,c,until,down,up,touchCombat,actorSymbol:499});}
     if(verifySuper){const {verifyRukiaSuperBisha}=await import("./helpers/verify-rukia-super-bisha.mjs");await verifyRukiaSuperBisha({p,until,down,up,approach});}
     if(verifyAirBisha){const {verifyRukiaAirBisha}=await import("./helpers/verify-rukia-air-bisha.mjs");await verifyRukiaAirBisha({p,until,down,up,approach});}
     if(verifyBisha){const {verifyRukiaBisha}=await import("./helpers/verify-rukia-bisha.mjs");await verifyRukiaBisha({p,until,down,up,approach});}
@@ -321,7 +323,7 @@ async function run(){
       await approach();await down("j");await until(w=>w.g.r.p1Mode==="j1","lower street jab");await up("j");
       await until(idle,"street jab recovered");assert.equal((await state()).g.r.p2.hp,1000);
     }
-    const basicCombat=!process.env.BVN_RUKIA_NEUTRAL_AIR_HURT&&!process.env.BVN_RUKIA_GUARD_PRIORITY&&!process.env.BVN_GIGAI_FALL_GRANTS&&!process.env.BVN_GIGAI_LANDING_J&&!process.env.BVN_GIGAI_AIR_U&&!process.env.BVN_GIGAI_AIR_J&&!process.env.BVN_GIGAI_GROUND_MIRROR&&!process.env.BVN_GIGAI_UP_U_GUARD&&!process.env.BVN_GIGAI_DIRECTION_GUARD&&!process.env.BVN_GIGAI_DIRECTION_LOW&&!process.env.BVN_GIGAI_GROUND_U_GUARD&&!process.env.BVN_GIGAI_GROUND_U_LOW&&!process.env.BVN_GIGAI_J3_GUARD&&!process.env.BVN_GIGAI_J2_GUARD&&process.env.BVN_GIGAI_CHAIN_LOW_HP!=="1"&&!process.env.BVN_GIGAI_GUARD_INCOMING&&!process.env.BVN_GIGAI_GUARD_GRANTS&&process.env.BVN_GIGAI_TRANSFORM_BOUNDARIES!=="1"&&process.env.BVN_GIGAI_STEEL_INCOMING!=="1"&&!directShikai&&!reciprocal&&!verifyWanKai&&!splitFloor&&!(verifyUpU&&(process.env.BVN_RUKIA_UP_U_SCENARIO??"direct")==="direct");
+    const basicCombat=!process.env.BVN_RUKIA_AIR_OVERLOAD&&!process.env.BVN_RUKIA_NEUTRAL_AIR_HURT&&!process.env.BVN_RUKIA_GUARD_PRIORITY&&!process.env.BVN_GIGAI_FALL_GRANTS&&!process.env.BVN_GIGAI_LANDING_J&&!process.env.BVN_GIGAI_AIR_U&&!process.env.BVN_GIGAI_AIR_J&&!process.env.BVN_GIGAI_GROUND_MIRROR&&!process.env.BVN_GIGAI_UP_U_GUARD&&!process.env.BVN_GIGAI_DIRECTION_GUARD&&!process.env.BVN_GIGAI_DIRECTION_LOW&&!process.env.BVN_GIGAI_GROUND_U_GUARD&&!process.env.BVN_GIGAI_GROUND_U_LOW&&!process.env.BVN_GIGAI_J3_GUARD&&!process.env.BVN_GIGAI_J2_GUARD&&process.env.BVN_GIGAI_CHAIN_LOW_HP!=="1"&&!process.env.BVN_GIGAI_GUARD_INCOMING&&!process.env.BVN_GIGAI_GUARD_GRANTS&&process.env.BVN_GIGAI_TRANSFORM_BOUNDARIES!=="1"&&process.env.BVN_GIGAI_STEEL_INCOMING!=="1"&&!directShikai&&!reciprocal&&!verifyWanKai&&!splitFloor&&!(verifyUpU&&(process.env.BVN_RUKIA_UP_U_SCENARIO??"direct")==="direct");
     if(basicCombat){
       await approach();await down("j");await until(w=>w.g.r.held.j&&w.g.r.p1.frame>=149&&w.g.r.p1.pose==="attack","own J");await up("j");
       await until(w=>w.g.r.p2.hp===970,"Rukia hit Naruto");await until(w=>idle(w)&&w.g.r.p2.hp===1000,"Naruto recovered");

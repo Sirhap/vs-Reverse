@@ -33,3 +33,23 @@ test("38 held source pulses, steel at 767..776, disjoint small and escalating gi
    assert.deepEqual([S.initial.power,S.initial.hitType,S.final.power,S.final.hitType],[20,4,450,8]);
  }
 });
+
+test("owned Gigai warm roof guard spends original 300 qi but does not project its ice into lower street",async()=>{
+ const {XIANSHI_STAGE:stage}=await import("../core/xianshi-stage.mjs");
+ const {resolveStockRukiaSuperBishaHit:resolve}=await import("../core/stock-rukia-super-bisha-hit.mjs");
+ for(const [floor,facing] of [[stage.floors[0],1],[stage.floors[1],-1]]){
+  const x=(floor.xFrom+floor.xTo)/2,w=createStockRukiaWalk({x,y:floor.y,facing});
+  let g=enterStockRukiaGuardPose(w,{hp:1000,energy:100,qi:300});
+  for(let i=0;i<6;i++)g=stepStockRukiaGuardPose(g,{animation:true,down:true}).state;
+  assert.equal(g.frame,833);assert(g.defenseActive);
+  assert(!enter({...g},si,{qi:300}));assert(!enter(g,si,{qi:299}));
+  const cast=enter(g,si,{qi:300});assert.equal(cast.receipt.events[0].grantFrame,833);
+  let a=cast.state;assert.equal(a.qi,0);
+  const v={fighterId:"naruto",actorSymbol:737,x:x+40*facing,y:570,facing:-facing,frame:1,cachedBodyFrame:1,actionState:0,actionLabel:"站立",hp:1000,hpMax:1000,alive:true,grounded:true,inAir:false,canBeHit:true,hitGap:0,allowLoseHP:true,defending:false,steel:false,hurtOverride:false,defenseRate:1,flatDefense:0};
+  while(a.frame!==1){
+   assert(!resolve({attacker:a,victim:v,animationTick:true,opposingPair:true,counterContact:false}));
+   a=step(a,{animation:true,worldRan:!a.casterOnly}).state;
+   assert.equal(a.x,x);assert.equal(a.y,floor.y);
+  }
+ }
+});
