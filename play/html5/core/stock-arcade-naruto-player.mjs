@@ -9,7 +9,7 @@ import {canEnterFourTailWU,stepFourTailWU} from "./stock-arcade-naruto-four-tail
 import {canEnterFourTailWJ,stepFourTailWJ} from "./stock-arcade-naruto-four-tail-wj.mjs";
 import {canEnterFourTailU,stepFourTailU,spawnFourTailGroundShot} from "./stock-arcade-naruto-four-tail-u.mjs";
 import {canEnterFourTailDownU,stepFourTailDownU} from "./stock-arcade-naruto-four-tail-down-u.mjs";
-import {enterFourTailMovement,restoreFourTailRound,stepFourTailMovement,stepFourTailFirstJ} from "./stock-arcade-naruto-four-tail-form.mjs";
+import {enterFourTailMovement,restoreFourTailRound,stepFourTailMovement,stepFourTailFirstJ,canEnterFourTailJump,stepFourTailJump} from "./stock-arcade-naruto-four-tail-form.mjs";
 import {beginNarutoFourTail,stepNarutoFourTail,pollNarutoFourTail,ownsNarutoFourTail} from "./stock-arcade-naruto-four-tail-clock.mjs";
 import {beginTransformedNarutoHurt,stepTransformedNarutoHurt} from "./stock-arcade-naruto-wankai-hurt.mjs";
 import {beginNarutoWankai,stepNarutoWankai,readNarutoWankaiPoll,ownsNarutoWankai} from "./stock-arcade-naruto-wankai-clock.mjs";
@@ -64,7 +64,7 @@ export const isArcadeNarutoPlayer=source;
 // The original F2 #737 BDMN depth32/#9 retains its exact F1 matrix
 // (26443,0,0,72356,-245,-416) throughout F54..78, including the nested
 // air poses; the owned movement state, not merely a matching frame, is required.
-export function isArcadeNarutoPlayerJump(a,m){const j=a?.move?.jumpState;return !!(source(a,m)&&a.pose==="jump"&&(j?.fighter==="naruto"&&a.actorSymbol===737&&a.frame>=54&&a.frame<=78||j?.fighter==="naruto_yw"&&a.active==="naruto-yw-jump"&&a.actorSymbol===1302&&a.frame>=55&&a.frame<=80)&&j.frame===a.frame&&j.actionState===a.actionState&&["windup","rise","midair","descent","fall","drop","landing"].includes(j.phase));}
+export function isArcadeNarutoPlayerJump(a,m){const j=a?.move?.jumpState;return !!(source(a,m)&&a.pose==="jump"&&(j?.fighter==="naruto"&&a.actorSymbol===737&&a.frame>=54&&a.frame<=78||j?.fighter==="naruto_yw"&&a.active==="naruto-yw-jump"&&a.actorSymbol===1302&&a.frame>=55&&a.frame<=80||j?.fighter==="naruto_sw"&&a.active==="naruto-sw-jump"&&a.actorSymbol===1858&&a.frame>=48&&a.frame<80)&&j.frame===a.frame&&j.actionState===a.actionState&&["windup","rise","midair","descent","fall","drop","landing"].includes(j.phase));}
 export function isArcadeNarutoPlayerZhao3(a,m){return !!(source(a,m)&&a.active==="naruto-zhao3"&&isArcadeNarutoZhao3Motion(a.zhao3State,m)&&a.zhao3State.frame===a.frame);}
 export const isArcadeNarutoPlayerAirU=(a,m)=>source(a,m)&&a.active==="naruto-air-u"&&ownsArcadeNarutoAirU(a.airUState,m)&&a.airUState.frame===a.frame;
 export const isArcadeNarutoPlayerAirJ=(a,m)=>source(a,m)&&a.active==="naruto-air-j"&&ownsArcadeNarutoAirJ(a.airJState,m)&&a.airJState.frame===a.frame;
@@ -77,6 +77,7 @@ export function beginArcadeNarutoPlayer(mission,position,hp=1000){
 export function readArcadeNarutoPlayerBody(a,mission){
  if(!source(a,mission)||a.cachedBodyFrame!==a.frame)return null;
  if(a.active==="naruto-wankai"||a.active==="naruto-four-tail-wankai")return null;
+ if(a.active==="naruto-sw-jump"){const r=a.fourJump?.frame(a.frame)?.body;return r?f(stockSecondJWorldRect(r,a)):null;}
  if(a.active==="naruto-sw-dash"){const r=a.fourDash?.frame(a.frame)?.body;return r?f(stockSecondJWorldRect(r,a)):null;}
  if(["naruto-sw-throw1","naruto-sw-throw2"].includes(a.active)){const r=(a.active==="naruto-sw-throw2"?a.fourThrow2:a.fourThrow1)?.frame(a.frame)?.body;return r?f(stockSecondJWorldRect(r,a)):null;}
  if(a.active==="naruto-sw-si"){const r=a.fourSI?.frame(a.frame)?.body;return r?f(stockSecondJWorldRect(r,a)):null;}
@@ -148,6 +149,7 @@ export function stepArcadeNarutoPlayer(a,mission,opponent,input,context){
  if(a.active==="naruto-sw-wu"||canEnterFourTailWU(a,input,context.actionEnabled!==false)){const v=stepFourTailWU(a,input,context);return v?f({boundary:null,actor:seal(v,mission)}):f({boundary:"naruto-four-tail-wu-source",actor:a});}
  if(a.active==="naruto-sw-wj"||canEnterFourTailWJ(a,input,context.actionEnabled!==false)){const v=stepFourTailWJ(a,input,context);return v?f({boundary:null,actor:seal(v,mission)}):f({boundary:"naruto-four-tail-wj-source",actor:a});}
  if(a.active==="naruto-sw-u"||canEnterFourTailU(a,input,context.actionEnabled!==false)){const v=stepFourTailU(a,input,context);if(!v)return f({boundary:"naruto-four-tail-u-source",actor:a});const actor=seal(v,mission);return f({boundary:null,actor,shot:v.fourUFire?spawnFourTailGroundShot(v.fourU,actor,mission):null});}
+ if(a.active==="naruto-sw-jump"||canEnterFourTailJump(a,input,context.actionEnabled!==false)){const v=stepFourTailJump(a,opponent,input,context);return v?f({boundary:null,actor:seal(v,mission)}):f({boundary:"naruto-four-tail-jump-source",actor:a});}
  if(a.active==="naruto-sw-j"||a.active==="naruto-sw-move"&&context.actionEnabled!==false&&input.attack){const v=stepFourTailFirstJ(a,input,context);return v?f({boundary:null,actor:seal(v,mission)}):f({boundary:"naruto-four-tail-j-grant",actor:a});}
  if(a.active==="naruto-sw-move"){const v=stepFourTailMovement(a,opponent,input,context);return v?f({boundary:null,actor:seal(v,mission)}):f({boundary:"naruto-four-tail-form-action",actor:a});}
  if(a.active==="naruto-yw-hurt"||a.active==="naruto-sw-hurt"){const next=stepTransformedNarutoHurt(a,context);return next?f({boundary:null,actor:seal(next,mission)}):f({boundary:"naruto-wankai-hurt-physics",actor:a});}

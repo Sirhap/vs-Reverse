@@ -308,6 +308,7 @@ export function createArcadeBleachGround({resources,receipts,cast,camera,clock,e
  }
  function playerDraw(ctx,a){
   if(a.active==="naruto-four-tail-wankai")return a.fourPack.draw(ctx,a.actorSymbol,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing);
+  if(a.active==="naruto-sw-jump")return a.fourJump.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing,a.formChild);
   if(a.active==="naruto-sw-dash")return a.fourDash.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing,a.fourDashState.child);
   if(a.active==="naruto-sw-throw2")return a.fourThrow2.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing);
   if(a.active==="naruto-sw-throw1")return a.fourThrow1.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing);
