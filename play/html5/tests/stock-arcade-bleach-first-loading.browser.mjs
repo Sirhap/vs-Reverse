@@ -1,3 +1,4 @@
+import {verifyFourTailU} from "./helpers/naruto-four-tail-u.mjs";
 import {verifyFourTailDownUSteel} from "./helpers/naruto-four-tail-down-u-steel.mjs";
 import {verifyFourTailDownU} from "./helpers/naruto-four-tail-down-u.mjs";
 import {verifyFourTailHandFatal} from "./helpers/naruto-four-tail-hand-fatal.mjs";
@@ -20,6 +21,7 @@ try{
  await p.goto(new URL("core/stock-loading-fighter-executor.mjs",url).href);
  await p.evaluate("globalThis.verifyNarutoDownBishaFinal="+verifyNarutoDownBishaFinal.toString());
  await p.evaluate("globalThis.verifyFourTailDownUSteel="+verifyFourTailDownUSteel.toString());
+ await p.evaluate("globalThis.verifyFourTailU="+verifyFourTailU.toString());
  await p.evaluate("globalThis.verifyFourTailDownU="+verifyFourTailDownU.toString());
  await p.evaluate("globalThis.verifyFourTailHandFatal="+verifyFourTailHandFatal.toString());
  await p.evaluate("globalThis.verifyFourTailWinner="+verifyFourTailWinner.toString());
@@ -56,6 +58,7 @@ try{
    const report={selected:mission.p2.fighter,receipts:state.completedReceipts.map(x=>[x.id,x.scope]),tracks:grant.bgm.map(x=>[x.id,x.url,x.rate,x.frames]),map:[grant.map.stage.p1pos,grant.map.stage.p2pos,grant.map.stage.floors.length],rate:[mission.attackRate,mission.hpRate]};
    if(["down-bisha-final","down-bisha-early","down-bisha-body-fatal"].includes(groundTrial))report.downFatal=await globalThis.verifyNarutoDownBishaFinal({load,grant,mission,state,ok,early:groundTrial==="down-bisha-early",body:groundTrial==="down-bisha-body-fatal"});
    if(groundTrial==="four-tail-down-u-steel")report.fourSteel=await globalThis.verifyFourTailDownUSteel({load,grant,mission,state,ok});
+   if(groundTrial==="four-tail-u")report.fourU=await globalThis.verifyFourTailU({load,grant,mission,state,ok});
    if(groundTrial==="four-tail-down-u")report.fourDownU=await globalThis.verifyFourTailDownU({load,grant,mission,state,ok});
    if(groundTrial==="four-tail-hand-fatal")report.fourHand=await globalThis.verifyFourTailHandFatal({load,grant,mission,state,ok});
    if(groundTrial==="four-tail-winner"||groundTrial==="four-tail-j3-fatal")report.fourWinner=await globalThis.verifyFourTailWinner({load,grant,mission,state,ok,endCut:groundTrial==="four-tail-j3-fatal"?3:1});

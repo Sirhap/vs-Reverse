@@ -2,7 +2,7 @@ import {trialFourTailKo} from "./arcade-naruto-four-tail-ko-live.mjs";
 import assert from "node:assert/strict";
 // Keep the ordinary round playing: all 600 qi for the two transformations
 // comes from real attacks, not a test write to either fighter.
-export async function trialNarutoFourTail(p,{read,run,cdp,pts},firstJ=false,hurt=false,chain=false,fourth=false,ko=false,downU=false,steelProof=false){
+export async function trialNarutoFourTail(p,{read,run,cdp,pts},firstJ=false,hurt=false,chain=false,fourth=false,ko=false,downU=false,steelProof=false,neutralU=false){
  let r=await read(),cuts=0;const startHp=r.vhp,startLife=r.hp,rows=[];
  const approach=async()=>{const key=r.vx>=r.x?"d":"a";if(Math.abs(r.vx-r.x)<45){const back=key==="d"?"a":"d";await p.keyboard.down(back);for(let n=0;n<100&&Math.abs(r.vx-r.x)<65;n++)r=await run(17);await p.keyboard.up(back);}
   await p.keyboard.down(key);
@@ -25,6 +25,20 @@ export async function trialNarutoFourTail(p,{read,run,cdp,pts},firstJ=false,hurt
  assert(walk.vec===-10&&walk.sym===1858&&r.x<x&&r.frame===1&&r.id==="naruto");
  const steps=await p.evaluate(n=>window.bleachSound.slice(n).map(v=>v[0]),stepStart);assert(steps.filter(n=>[16128,13824].includes(n)).length>=2,JSON.stringify(steps));
  const pixels=await p.evaluate(()=>window.wankaiDraw);assert(pixels.second>100&&pixels.four>2);console.log(JSON.stringify({cuts,rows,frozen:[...frozen],syms:[...syms],hp:r.hp,frame:r.frame,id:r.id,vec:walk.vec,pcm,steps,pixels}));
+ if(neutralU){
+  await approach();
+  const start=r.vhp,qi=r.qi,tick=r.tick,cues=await p.evaluate(()=>window.bleachSound.length),frames=new Set(),hits=new Map();
+  const z=await p.locator('#local-duel-controls .p1 [data-key="KeyU"]').boundingBox();assert(z);
+  await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:7,x:z.x+z.width/2,y:z.y+z.height/2}]});
+  let seen=false;
+  for(let i=0;i<400;i++){r=await run(8);if(r.phase==="naruto-sw-u"){frames.add(r.frame);if(!seen){seen=true;await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});}}
+   for(const h of r.contacts)if(h.tick>tick&&h.attacker==="p1")hits.set(h.tick,h);
+   if(seen&&r.phase==="naruto-sw-move"&&r.vpose==="idle"&&!r.shots)break;
+  }
+  const pcm=await p.evaluate(n=>window.bleachSound.slice(n).map(v=>v[0]),cues);
+  assert(seen&&r.vhp===start-60&&Math.abs(r.qi-qi-16)<1e-7&&hits.size===1&&[...hits.values()][0].frame===389&&pcm.includes(12691)&&r.phase==="naruto-sw-move"&&r.frame===1,JSON.stringify({r,frames:[...frames],hits:[...hits.values()],pcm,start,qi}));
+  console.log(JSON.stringify({start,after:r.vhp,qi:r.qi,frames:[...frames],pcm,hits:[...hits.values()]}));return;
+ }
  if(steelProof){
   await approach();const hp=r.hp,baseQi=r.qi,tick=r.tick,cues=await p.evaluate(()=>window.bleachSound.length);
   await p.evaluate(()=>window.fourSteelCpu=true);let ready=false;

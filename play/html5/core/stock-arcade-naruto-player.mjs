@@ -1,3 +1,4 @@
+import {canEnterFourTailU,stepFourTailU,spawnFourTailGroundShot} from "./stock-arcade-naruto-four-tail-u.mjs";
 import {canEnterFourTailDownU,stepFourTailDownU} from "./stock-arcade-naruto-four-tail-down-u.mjs";
 import {enterFourTailMovement,restoreFourTailRound,stepFourTailMovement,stepFourTailFirstJ} from "./stock-arcade-naruto-four-tail-form.mjs";
 import {beginNarutoFourTail,stepNarutoFourTail,pollNarutoFourTail,ownsNarutoFourTail} from "./stock-arcade-naruto-four-tail-clock.mjs";
@@ -67,6 +68,7 @@ export function beginArcadeNarutoPlayer(mission,position,hp=1000){
 export function readArcadeNarutoPlayerBody(a,mission){
  if(!source(a,mission)||a.cachedBodyFrame!==a.frame)return null;
  if(a.active==="naruto-wankai"||a.active==="naruto-four-tail-wankai")return null;
+ if(a.active==="naruto-sw-u"){const r=a.fourU?.frame(a.frame)?.body;return r?f(stockSecondJWorldRect(r,a)):null;}
  if(a.active==="naruto-sw-down-u"){const r=a.fourDownU?.frame(a.frame)?.body;return r?f(stockSecondJWorldRect(r,a)):null;}
  if(a.active==="naruto-sw-j"){const r=(a.formCut===4?a.fourJ4:a.fourJ)?.frame(a.frame)?.body;return r?f(stockSecondJWorldRect(r,a)):null;}
  if(a.actorSymbol===1858){const r=a.fourMotion?.bodyArea(a.frame,a.x,a.y,a.facing);return r?f({left:r.x,top:r.y,right:r.x+r.width,bottom:r.y+r.height}):null;}
@@ -88,6 +90,7 @@ export function stepArcadeNarutoPlayer(a,mission,opponent,input,context){
  }
  if(four==="consume")input={};
  if(a.active==="naruto-sw-down-u"||canEnterFourTailDownU(a,input,context.actionEnabled!==false)){const v=stepFourTailDownU(a,input,context);return v?f({boundary:null,actor:seal(v,mission)}):f({boundary:"naruto-four-tail-down-u-source",actor:a});}
+ if(a.active==="naruto-sw-u"||canEnterFourTailU(a,input,context.actionEnabled!==false)){const v=stepFourTailU(a,input,context);if(!v)return f({boundary:"naruto-four-tail-u-source",actor:a});const actor=seal(v,mission);return f({boundary:null,actor,shot:v.fourUFire?spawnFourTailGroundShot(v.fourU,actor,mission):null});}
  if(a.active==="naruto-sw-j"||a.active==="naruto-sw-move"&&context.actionEnabled!==false&&input.attack){const v=stepFourTailFirstJ(a,input,context);return v?f({boundary:null,actor:seal(v,mission)}):f({boundary:"naruto-four-tail-j-grant",actor:a});}
  if(a.active==="naruto-sw-move"){const v=stepFourTailMovement(a,opponent,input,context);return v?f({boundary:null,actor:seal(v,mission)}):f({boundary:"naruto-four-tail-form-action",actor:a});}
  if(a.active==="naruto-yw-hurt"||a.active==="naruto-sw-hurt"){const next=stepTransformedNarutoHurt(a,context);return next?f({boundary:null,actor:seal(next,mission)}):f({boundary:"naruto-wankai-hurt-physics",actor:a});}
