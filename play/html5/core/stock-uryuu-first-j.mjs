@@ -1,6 +1,7 @@
 // Original #387 F144–167 and F171–193; F149 #72 and F180 #99 detach.
 // This is not a melee marker. Bullet render/hit/animation follow Bullet.as.
-import {isOriginalUryuuFirstJ,isOriginalUryuuArrow,isOriginalUryuuSecondJ,isOriginalUryuuSecondArrow,isOriginalUryuuThirdJ} from "./original-stock-uryuu.mjs";
+import {isOriginalUryuuFirstJ,isOriginalUryuuArrow,isOriginalUryuuSecondJ,isOriginalUryuuSecondArrow,isOriginalUryuuThirdJ,isOriginalUryuuGroundArrow} from "./original-stock-uryuu.mjs";
+import {groundUryuuArrowSeed} from "./stock-uryuu-ground.mjs";
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
 import {stockSecondJIntersection} from "./stock-second-j.mjs";
 const live=new WeakSet(),arrows=new WeakMap(),consumed=new WeakSet();
@@ -8,8 +9,9 @@ const own=(set,v)=>{set.add(v);return Object.freeze(v);};
 const arrowOwn=(pack,v)=>{arrows.set(v,pack);return Object.freeze(v);};
 const hitVO=Object.freeze({id:"k1",power:20,hitType:4,hitx:4,hity:0,hurtTime:500,hurtType:0,isBreakDef:false});
 const thirdHitVO=Object.freeze(Object.fromEntries(["k3","k31","k32"].map(id=>[id,Object.freeze({...hitVO,id,power:30,hitx:7})])));
+const groundUHitVO=Object.freeze({id:"zh1",power:130,hitType:5,hitx:10,hity:0,hurtTime:0,hurtType:1,isBreakDef:false});
 const secondHitVO=Object.freeze({...hitVO,id:"k2",power:40,hitx:6,hurtTime:700});
-const legalArrow=p=>isOriginalUryuuArrow(p)||isOriginalUryuuSecondArrow(p);
+const legalArrow=p=>isOriginalUryuuArrow(p)||isOriginalUryuuSecondArrow(p)||isOriginalUryuuGroundArrow(p);
 export function enterUryuuFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false}={}){
  if(!enabled||preempted||alive!==true||grounded!==true||a?.id!=="uryuu"||a.actorSymbol!=null&&a.actorSymbol!==387||
     !(a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&a.frame>=10&&a.frame<27&&a.vecX===10*a.facing)||
@@ -77,6 +79,11 @@ export function spawnUryuuThirdArrows(jPack,arrowPack,a){
  if(made.some(v=>!v))return [];
  consumed.add(a);return made;
 }
+export function spawnUryuuGroundArrow(jPack,arrowPack,a){
+ if(!isOriginalUryuuGroundArrow(arrowPack)||consumed.has(a))return null;
+ const p=groundUryuuArrowSeed(jPack,a);if(!p)return null;consumed.add(a);
+ return arrowOwn(arrowPack,{...p,kind:"zh1",hold:60,frame:1,facing:a.facing,phase:"flight",hp:100,hpMax:100,hitTimes:1,vecX:30*a.facing});
+}
 export function stepUryuuFirstArrow(pack,a,{animation=false,worldRan=true,stage,speedPlus=.5}={}){
  if(!legalArrow(pack)||arrows.get(a)!==pack)throw new TypeError("Live original Uryuu arrow required");
  if(!worldRan)return a;
@@ -101,8 +108,8 @@ export function sampleUryuuFirstArrow(pack,a,target,{animationTick,opposingPair}
  const b=a.bounds?{x:a.x+(a.facing===1?a.bounds[0]:-a.bounds[0]-a.bounds[2]),y:a.y+a.bounds[1],width:a.bounds[2],height:a.bounds[3]}:pack.bulletArea(a.x,a.y,a.facing);if(!b)return null;
  const rect=stockSecondJIntersection({left:b.x,top:b.y,right:b.x+b.width,bottom:b.y+b.height},
    {left:target.x,top:target.y,right:target.x+target.width,bottom:target.y+target.height});
- const second=isOriginalUryuuSecondArrow(pack),third=thirdHitVO[a.kind];
- return rect?Object.freeze({sourceFrame:third?214:second?180:149,hitVO:third??(second?secondHitVO:hitVO),rect,arrow:arrowOwn(pack,{...a,phase:"hit",frame:5,hitTimes:0})}):null;
+ const second=isOriginalUryuuSecondArrow(pack),third=thirdHitVO[a.kind],ground=isOriginalUryuuGroundArrow(pack);
+ return rect?Object.freeze({sourceFrame:ground?336:third?214:second?180:149,hitVO:ground?groundUHitVO:third??(second?secondHitVO:hitVO),rect,arrow:arrowOwn(pack,{...a,phase:"hit",frame:5,hitTimes:0})}):null;
 }
 
 
@@ -117,3 +124,5 @@ export function hitUryuuFirstArrowByDownShot(pack,arrow){
 export const isOwnedUryuuFirstArrow=(pack,arrow)=>isOriginalUryuuArrow(pack)&&arrows.get(arrow)===pack;
 
 export const hasUryuuUpUGrant=s=>live.has(s)&&(s.actionLabel==="砍2"&&s.frame>=185&&s.frame<=192||s.actionLabel==="砍32"&&s.frame>=230&&s.frame<=241&&!s.inAir);
+
+export const hasUryuuGroundUGrant=s=>live.has(s)&&(s.actionLabel==="砍1"&&s.frame>=155&&s.frame<=160||s.actionLabel==="砍2"&&s.frame>=185&&s.frame<=192);

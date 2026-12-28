@@ -6,6 +6,8 @@ const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object
  j2:"dcc1609f93a34e6ac185916906ebca603c9521ce74ec8bb50a5808f06f188de4",
  j3:"d902a0dc6c9f35710375f3f10af25b6bcca75361ef23a6dd50842c13b32ebf15",
  "up-u":"305e5de1bb43b5f0468b363d5242304518e86409679a418e08d3683ed4983eed",
+ "ground-u":"d9eddc09c2bdf6f4b2089ad30da6c88a4ce5699950d0bed71fd1d827046eac7d",
+ "arrow-u":"4fc1125a2339e7c469b8542ecd781a26ef7798900cef5060bf495de92b25cbad",
  arrow2:"718fa466bb0a3aa5cad2eae2d4af44a1a2059694b95a1dd9a7dc35d2a73e2830",
  encounter:"1c38925fdf04c3934da290884660a3a9758ef6171914548bf9e867fc81d2e87b",
  arrow:"9447623037c8d3ddaeb10c54398e8ed1e8445546b14c1c6ccf10971264803623",
@@ -23,8 +25,8 @@ async function load(group,{signal}={}){
  }
  try{
   const m=deepFreeze(JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await bytes("manifest.json","application/json",pins[group],64000))));
-  if(m.schema!=="uryuu-"+group+"/v1"||m.actor!==({arrow:72,arrow2:99}[group]??387)||m.source!==source)throw Error("wrong original Uryuu form");
-  for(const [key,p] of Object.entries({actor:m.atlas,...m.faces})){
+  if(m.schema!=="uryuu-"+group+"/v1"||m.actor!==({arrow:72,arrow2:99,"arrow-u":88}[group]??387)||m.source!==source)throw Error("wrong original Uryuu form");
+  for(const [key,p] of Object.entries({actor:m.atlas,...m.faces,...(m.sharedAtlas?{shared:m.sharedAtlas}:{})})){
    const i=await createImageBitmap(new Blob([await bytes(p.path,"image/png",p.sha256)],{type:"image/png"}));
    images.set(key,i);if(i.width!==p.width||i.height!==p.height)throw Error("source dimensions");
   }
@@ -59,7 +61,8 @@ async function load(group,{signal}={}){
    ...(group==="up-u"?{attackArea:(f,x,y,d)=>box("hitMarker",f,x,y,d)}:{}),
    ...(["j1","j2"].includes(group)?{isArrowLaunch:f=>Boolean(row(f)?.arrowMarker&&f===(group==="j2"?180:149))}:{}),
    ...(group==="j3"?{arrowSeed:(name,x,y,d)=>{if(!owned.has(pack)||!valid(x,y,d))return null;const a=m.arrows[name];if(!a)return null;return {x:x+d*a.spawn[0]+a.spawn[2],y:y+a.spawn[1]+a.spawn[3],bounds:a.bounds,render:a.render};}}:{}),
-   ...(group.startsWith("arrow")?{
+   ...(group==="ground-u"?{groundArrowSeed:(x,y,d)=>{if(!owned.has(pack)||!valid(x,y,d))return null;const a=m.groundArrow;return {x:x+d*a.spawn[0]+a.spawn[2],y:y+a.spawn[1]+a.spawn[3],bounds:a.bounds,render:a.render};}}:{}),
+   ...(["arrow","arrow2"].includes(group)?{
     spawn:(x,y,d)=>owned.has(pack)&&valid(x,y,d)?{x:x+d*m.spawn[0]+m.spawn[2],y:y+m.spawn[1]+m.spawn[3],hold:m.hold}:null,
     bulletArea:(x,y,d)=>{if(!owned.has(pack)||!valid(x,y,d))return null;const [l,t,width,height]=m.bulletBounds;return {x:x+(d===1?l:-l-width),y:y+t,width,height};}
    }:{}),
@@ -74,7 +77,7 @@ async function load(group,{signal}={}){
        // Root placement and authored nested translations are independent.
        for(const [,leaf,childX,childY] of layers){
         const cell=m.cells[leaf];if(!cell)throw Error("source leaf missing");
-        const [cx,cy,w,h,l,t]=cell;ctx.drawImage(image,cx,cy,w,h,l+childX,t+childY,w,h);
+        const [cx,cy,w,h,l,t,,shared]=cell;ctx.drawImage(shared?images.get(shared):image,cx,cy,w,h,l+childX,t+childY,w,h);
        }
       }finally{ctx.restore();}
      }
@@ -94,3 +97,5 @@ export const loadOriginalUryuuSecondJ=o=>load("j2",o),isOriginalUryuuSecondJ=p=>
 export const loadOriginalUryuuSecondArrow=o=>load("arrow2",o),isOriginalUryuuSecondArrow=p=>owned.get(p)==="arrow2";
 export const loadOriginalUryuuThirdJ=o=>load("j3",o),isOriginalUryuuThirdJ=p=>owned.get(p)==="j3";
 export const loadOriginalUryuuUpU=o=>load("up-u",o),isOriginalUryuuUpU=p=>owned.get(p)==="up-u";
+export const loadOriginalUryuuGroundU=o=>load("ground-u",o),isOriginalUryuuGroundU=p=>owned.get(p)==="ground-u";
+export const loadOriginalUryuuGroundArrow=o=>load("arrow-u",o),isOriginalUryuuGroundArrow=p=>owned.get(p)==="arrow-u";
