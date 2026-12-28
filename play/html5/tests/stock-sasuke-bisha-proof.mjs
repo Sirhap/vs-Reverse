@@ -31,3 +31,33 @@ export async function proveSasukeBisha(p,c,read,wait){
  assert.equal(pcm.filter(x=>x===13248).length,2);assert.equal(pcm.filter(x=>x===6696).length,1);assert.equal(pcm.filter(x=>x===11291).length,1);
  console.log(JSON.stringify({miss:true,frames:[...new Set(far.map(x=>x.p2.frame))],pcm}));
 }
+
+export async function proveSasukeBishaCancel(p,c,read,wait){
+ const route=process.env.BVN_SASUKE_I_CANCEL,walking=route==="walk"||route==="upper-walk",upper=route==="upper-walk",frame=Number(route),third=frame>=233;
+ const cdp=await c.newCDPSession(p),button=p.locator('#local-duel-controls [data-key="Numpad5"]');
+ const t=(await read()).f.tick;
+ if(walking){
+  await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.pose==="walk"&&w.f.p2.vecX===-8,"actual walk grant");
+ }else{
+  await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.x-w.f.p1.x<38,"near real J marker");await p.keyboard.up("ArrowLeft");
+  await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","warm stance");
+  await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.frame===(third?224:161)||w.f.p2.frame===(third?225:162),"real ordinary J entry");await p.keyboard.up("Numpad1");
+  await wait(w=>w.f.p2.frame===frame,"exact original I grant");
+ }
+ if(upper)await p.keyboard.down("ArrowUp");
+ if([174,239].includes(frame)){const r=await button.boundingBox();await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:7,x:r.x+r.width/2,y:r.y+r.height/2}]});}
+ else await p.keyboard.down("Numpad5");
+ const start=await wait(w=>w.f.p2.active==="sasuke-bisha","native I cancel");
+ await p.keyboard.up("ArrowLeft");await p.keyboard.up("ArrowUp");await p.keyboard.up("Numpad5");if([174,239].includes(frame))await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+ const rows=await p.evaluate(t=>bvnStockTrainingFightEvidence.rows.filter(r=>r.tick>t),t),i=rows.findIndex(r=>r.p2.active==="sasuke-bisha"),before=rows[i-1].p2,after=rows[i].p2;
+ assert.equal(after.qi,200);assert.equal(start.f.p2.qi,200);assert(walking?before.pose==="walk":before.frame===frame);
+ assert(Math.abs(after.x-before.x-before.vecX*.5)<1e-7,"native paid old velocity "+JSON.stringify({route,frame:before.frame,v:before.vecX,dx:after.x-before.x}));
+ await wait(w=>w.f.p2.sasukeBisha?.casterOnly,"source cut-in");
+ await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle"&&w.f.p1.hp===1000,"actual recovery");
+ const end=await p.evaluate(t=>bvnStockTrainingFightEvidence.rows.filter(r=>r.tick>t),t),hits=end.flatMap(r=>r.contacts??[]).filter(h=>h.attacker==="p2");
+ if(!walking){const expected=third?[20,30,30,80,300]:[20,300];assert.deepEqual(hits.map(h=>h.hitVO.power),expected);}
+ else if(upper)assert(hits.every(h=>h.hitVO.power===250));else assert(hits.every(h=>h.hitVO.power===300));
+ const proof=await p.evaluate(()=>({sounds:sasukeObserved.sounds,actor:sasukeObserved.bishaActor??0,upper:sasukeObserved.upperActor??0,face:sasukeObserved.bishaFace??0,flash:sasukeObserved.bishaFlash??0}));
+ assert(proof.face>0&&proof.flash>0&&(upper?proof.upper:proof.actor)>0);assert(proof.sounds.includes(13248));if(!walking){assert(proof.sounds.includes(6696)&&proof.sounds.includes(11291));assert(end.some(r=>r.p2.frame===577));}
+ console.log(JSON.stringify({route,from:before.frame,raw:before.vecX,delta:after.x-before.x,qi:after.qi,hits:hits.map(h=>[h.id,h.sourceFrame,h.hpAfter]),proof}));
+}

@@ -725,10 +725,10 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const upper=prior?isSasukeUpBishaClock(entry.upBisha,prior):input.up===true;
    const src=prior??(upper?enterSasukeUpBisha(entry.upBisha,a,input,{enabled:c.actionEnabled!==false}):enterSasukeGroundBisha(entry.bisha,a,input,{enabled:c.actionEnabled!==false,chain:a.candidateJ}));
    if(src){
-    // Old signed velocity is applied only by the action clock. Keep fighter Qi earned by contacts.
-    const dashCancel=!prior&&hasSasukeGroundDashBishaGrant(a),x=fixed.x+(dashCancel?a.vecX*(c.speedPlus??.5):0);
-    // F33 opens all three moves; velocity of the admission wall was already spent before doAction.
-    const n=upper?stepSasukeUpBisha(entry.upBisha,src,{animation:c.animation,x:dashCancel?x:src.x}):stepSasukeGroundBisha(entry.bisha,src,{animation:c.animation,x,speedPlus:c.speedPlus??.5,targetBody:body(b)});
+    // BaseGameSprite.renderVelocity precedes doAction for all original admissions,
+    // including walking and the signed J1/J3 windows, not just F33 ground dash.
+    const dashCancel=!prior&&hasSasukeGroundDashBishaGrant(a),x=prior?fixed.x:advanceStockWalkPosition(fixed,{speedPlus:c.speedPlus??.5}).x;
+    const n=upper?stepSasukeUpBisha(entry.upBisha,src,{animation:c.animation,x:prior?src.x:x}):stepSasukeGroundBisha(entry.bisha,src,{animation:c.animation,x,speedPlus:c.speedPlus??.5,targetBody:body(b)});
     const actor={...a,...n,...(dashCancel?stopSasukeGroundDashForBisha(a):{}),qi:prior?a.qi:src.qi,candidateJ:null,sasukeBisha:n,steelBody:n.steel,cachedBodyFrame:n.bodyWarm?n.frame:null};
     return n.pose==="idle"?clear({...actor,sasukeBisha:null}):{...actor,active:"sasuke-bisha"};
    }

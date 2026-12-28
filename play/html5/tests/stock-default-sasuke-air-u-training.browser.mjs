@@ -72,6 +72,7 @@ try{
  }else if(process.env.BVN_SASUKE_SUPER==="1"){await (await import("./stock-sasuke-super-proof.mjs")).proveSasukeSuper(p,c,read,wait);await exitToTitle();console.log(JSON.stringify({superExit:true}));
  }else if(process.env.BVN_SASUKE_CURSE==="1"){await (await import("./stock-sasuke-curse-proof.mjs")).proveSasukeCurse(p,c,read,wait);await exitToTitle();console.log(JSON.stringify({curseExit:true}));
  }else if(process.env.BVN_SASUKE_UP_BISHA==="1"){await (await import("./stock-sasuke-up-bisha-proof.mjs")).proveSasukeUpper(p,c,read,wait);await exitToTitle();console.log(JSON.stringify({upperExit:true}));
+ }else if(process.env.BVN_SASUKE_I_CANCEL){await (await import("./stock-sasuke-bisha-proof.mjs")).proveSasukeBishaCancel(p,c,read,wait);await exitToTitle();
  }else if(process.env.BVN_SASUKE_BISHA==="1"){await (await import("./stock-sasuke-bisha-proof.mjs")).proveSasukeBisha(p,c,read,wait);await exitToTitle();
  }else if(process.env.BVN_SASUKE_AIR_DASH==="1"){await (await import("./stock-sasuke-air-dash-proof.mjs")).proveSasukeAirDash(p,c,read,wait);await exitToTitle();console.log(JSON.stringify({airDashExit:true}));
  }else if(process.env.BVN_SASUKE_HIGH==="1"){
