@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";import {createRequire} from "node:module";
+const {chromium}=createRequire(import.meta.url)("playwright"),b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+try{for(const bad of [null,"manifest.json","move.png","sound-84.wav","sound-296.wav","tamper","abort"]){
+ const p=await b.newPage({serviceWorkers:"block"});
+ if(bad==="tamper")await p.route("**/naruto-one-tail-down-u/manifest.json",r=>r.fulfill({status:200,contentType:"application/json",body:"{}"}));else if(bad&&bad!=="abort")await p.route("**/"+bad,r=>r.abort());
+ await p.goto(new URL("core/original-naruto-one-tail-down-u.mjs",process.env.BVN_PREVIEW_URL).href);
+ const r=await p.evaluate(async abort=>{const m=await import("./original-naruto-one-tail-down-u.mjs"),ctl=new AbortController();if(abort)ctl.abort();const v=await m.loadOriginalNarutoOneTailDownU({signal:ctl.signal});if(!v)return null;
+  const ctx=new OffscreenCanvas(600,480).getContext("2d",{willReadFrequently:true}),counts=[],hits=[],tints=[],cues=[];
+  for(const d of [1,-1]){const set=new Set();let red=0;for(let n=366;n<=385;n++){ctx.clearRect(0,0,600,480);if(!v.draw(ctx,n,300,400,d))throw Error("missing art");const a=ctx.getImageData(0,0,600,480).data;if(!a.some((x,i)=>i%4===3&&x))throw Error("blank");set.add(a.reduce((h,x)=>(h*31+x)|0,0));if(n>=371&&n<=384){for(let i=0;i<a.length;i+=4)if(Math.abs(a[i]-200)<=2&&a[i+1]===0&&a[i+2]===0&&a[i+3]>=140&&a[i+3]<=154)red++;}}counts.push(set.size);tints.push(red);}
+  for(let n=366;n<=385;n++){const row=v.frame(n);if(!row.body)throw Error("body missing");if(row.hit)hits.push([n,row.hit.vo,row.hit.rect]);const s=v.sound(n);if(s)cues.push([n,s.length,s.sampleRate,s.numberOfChannels]);}
+  const raw=await new OfflineAudioContext(1,1,22050).decodeAudioData(await(await fetch("../assets/naruto-ground-bisha/sound-296.wav")).arrayBuffer()),pcm=v.sound(372),mono=raw.getChannelData(0);let maxError=0;for(let i=0;i<pcm.length;i++)maxError=Math.max(maxError,Math.abs(pcm.getChannelData(0)[i]-mono[i+1400]));
+  const own=m.isOriginalNarutoOneTailDownU(v)&&!m.isOriginalNarutoOneTailDownU({...v}),deny=!v.frame(365)&&!v.frame(386);v.dispose();return {counts,hits,cues,tints,own,deny,maxError,dead:!v.frame(366)&&!v.sound(370)};
+ },bad==="abort");if(bad)assert.equal(r,null);else{assert(r.own&&r.deny&&r.dead&&r.maxError===0);assert(r.counts.every(n=>n>=10)&&r.tints.every(n=>n>500));assert.deepEqual(r.hits.map(h=>[h[0],h[1].power,h[1].hitType,h[1].hitx,h[1].hity,h[1].hurtType]),Array.from({length:8},(_,i)=>[371+i,60,3,10,0,1]));assert.deepEqual(r.cues,[[370,8064,22050,2],[372,11291,22050,1]]);for(let i=2;i<8;i+=2)assert(r.hits[i][2].width>r.hits[i-2][2].width&&r.hits[i][2].height>r.hits[i-2][2].height);console.log(JSON.stringify(r));}await p.close();
+}}finally{await b.close();}
