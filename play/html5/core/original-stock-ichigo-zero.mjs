@@ -6,6 +6,7 @@ const pins=Object.freeze({motion:"dae611ce32d94da6a387a420a607f81243e3adc4bf2757
  dash:"bdf8b308d42eec33e6383d820e2db520aefe0100c506f82fc1e9040f807e3a41",
  j1:"77fb4e0471618e231232553d85c3bd4bba0fd5f9899a420018ed709f786e69dc",
  chain:"4b2d32943013e4819e1d7386b93ec1f0bee63d6f446ca452472be0c0cc635c50",
+ "direction-j":"71f951e02cd4b82ab5c5eaf6a96d07cc96cb57913e94bc22cd47e9f4711caed3",
  encounter:"2f08e437c1b5510980745c90885a82b2ba1115ae7b331f3f00a7b9abbdc81074"});
 const own=new WeakMap(),F=Object.freeze;
 export const ICHIGO_ZERO_SOURCE=F({id:"ichigo_zero",actor:270,outerFrame:2,speed:7,jumpPower:15,heavy:3,bgm:F({id:"ichigo_zero",url:"assets/bgm/ichigo.mp3",rate:1}),
@@ -63,7 +64,7 @@ async function load(group,{signal}={}){
     const chance=random(),choices=m.voiceRoles[role];if(!Number.isFinite(chance)||chance<0||chance>=1||chance>rate)return null;
     const pick=choices.length===1?0:random();return Number.isFinite(pick)&&pick>=0&&pick<1?sounds.get(choices[Math.floor(pick*choices.length)])??null:null;
    },
-   bodyArea:(f,x,y,d)=>box(1,f,x,y,d),attackArea:(f,x,y,d)=>box(2,f,x,y,d),
+   bodyArea:(f,x,y,d)=>box(1,f,x,y,d),attackArea:(f,x,y,d)=>box(2,f,x,y,d),checkerArea:(f,x,y,d)=>box(3,f,x,y,d),
    draw(ctx,f,x,y,d,childTick=0,shadow=false){
     const layers=row(f)?.[0],image=images.get(shadow?"shadow":"actor");if(!layers||!image||!valid(x,y,d)||!Number.isSafeInteger(childTick)||childTick<0)return false;
     ctx.save();try{ctx.translate(x,y);ctx.scale(d,1);transform(ctx,m.outer);
@@ -82,3 +83,4 @@ export const loadOriginalIchigoZeroFirstJ=o=>load("j1",o),isOriginalIchigoZeroFi
 export const loadOriginalIchigoZeroEncounter=o=>load("encounter",o),isOriginalIchigoZeroEncounter=p=>own.get(p)==="encounter";
 
 export const loadOriginalIchigoZeroChain=o=>load("chain",o),isOriginalIchigoZeroChain=p=>own.get(p)==="chain";
+export const loadOriginalIchigoZeroDirectionJ=o=>load("direction-j",o),isOriginalIchigoZeroDirectionJ=p=>own.get(p)==="direction-j";

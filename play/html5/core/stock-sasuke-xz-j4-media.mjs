@@ -1,4 +1,5 @@
-import {isOriginalIchigoZeroChain} from "./original-stock-ichigo-zero.mjs";
+import {loadStockQuality,stockQualityProfile,stockShineLoss} from "./stock-effect-quality.mjs";
+import {isOriginalIchigoZeroChain,isOriginalIchigoZeroDirectionJ} from "./original-stock-ichigo-zero.mjs";
 import {isOriginalSasukeXzJ4} from "./original-stock-sasuke-xz.mjs";
 import {isOriginalSasukeThirdJ} from "./original-stock-sasuke-third-j.mjs";
 import {isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
@@ -16,7 +17,23 @@ export function createSasukeJ3Media(entry,{getSfxGain}={}){
 }
 export function createZeroJ3Media(entry,{getSfxGain}={}){
  if(entry?.id!=="ichigo_zero"||!isOriginalIchigoZeroChain(entry.zeroChain)||!isOriginalTentenType6(entry.zeroHeavy)||!isOriginalIchigoHurtVoice(entry.zeroHurtVoice))return null;
- return createHeavyMedia(entry.zeroHeavy,entry.zeroHurtVoice.audio,"k3",{getSfxGain});
+ const heavy=createHeavyMedia(entry.zeroHeavy,entry.zeroHurtVoice.audio,["k3","kj1","kj2"],{getSfxGain});
+ const d=entry.zeroDirectionJ,dust=entry.zeroDirectionDust;
+ if(!isOriginalIchigoZeroDirectionJ(d)||!dust)return heavy;
+ const frames=[163,164,199,205],sound=createLocalRoundAudio({18:dust.audio[18],...Object.fromEntries(frames.map(f=>[f,d.sound(f)]))},[18,...frames],{getSfxGain});
+ const effect=createStockHitEffectTrack(e=>dust.read(e.age)),profile=stockQualityProfile(loadStockQuality());
+ let shine=0;const play=id=>{sound.play(id);effect.cue(id);};
+ return Object.freeze({...heavy,unlock(){heavy.unlock();sound.unlock();},step(animation,contacts,battle,prior){
+  heavy.step(animation,contacts);effect.advance(animation);const loss=stockShineLoss(profile,animation);if(loss)shine=Math.max(0,shine-loss);
+  const a=battle?.p2,q=a?.zeroDirectionJ;
+  if(q&&q!==prior?.p2.zeroDirectionJ){
+   if(q.soundFrame)play(q.soundFrame);
+   if(q.dashCue){effect.mark({source:386,x:a.renderX??a.x,y:a.renderY??a.y,facing:a.facing,age:0});play(18);}
+   if(q.shine===9697014)shine=20;
+  }
+ },draw(ctx){effect.draw(ctx);heavy.draw(ctx);},shine(ctx){if(shine>5){ctx.save();try{ctx.globalCompositeOperation="lighter";ctx.globalAlpha=shine/100;ctx.fillStyle="#93f6f6";ctx.fillRect(0,0,800,600);}finally{ctx.restore();}}heavy.shine(ctx);},
+ witness:()=>({...heavy.witness(),directionEffects:effect.witness(),directionShine:shine}),dispose(){heavy.dispose();sound.destroy();}});
+
 }
 function createHeavyMedia(impact,voice,strike,{getSfxGain,catchFx,superFinish=false}){
  const track=createStockHitEffectTrack(e=>e.source===397?catchFx.read(e.age):impact.readImpact(e.age));
@@ -33,7 +50,7 @@ function createHeavyMedia(impact,voice,strike,{getSfxGain,catchFx,superFinish=fa
   track.advance(animation);
   for(const hit of contacts)if(catchFx&&hit.attacker==="p2"&&(hit.id==="sh1"||hit.id==="sh2")&&hit.hitType===11){
    track.mark({source:397,...hit.hitCenter,age:0});sound.play(25);track.cue(25);
-  }else if(hit.attacker==="p2"&&(hit.id===strike||catchFx&&hit.id==="sh12"||superFinish&&hit.id==="cbs3")&&hit.hitType===6){
+  }else if(hit.attacker==="p2"&&((Array.isArray(strike)?strike.includes(hit.id):hit.id===strike)||catchFx&&hit.id==="sh12"||superFinish&&hit.id==="cbs3")&&hit.hitType===6){
    playHurtVoice();
    track.mark({source:507,...hit.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});
    sound.play(29);track.cue(29);track.flash();track.startShake(6,400);
