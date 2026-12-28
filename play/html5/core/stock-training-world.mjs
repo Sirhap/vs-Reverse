@@ -36,6 +36,7 @@ import {isVerifiedOriginalMode40LiuhunjiePack} from "./original-mode40-liuhunjie
 import {isVerifiedOriginalMode40MuyecunPack} from "./original-mode40-muyecun-resources.mjs";
 import {isVerifiedOriginalMode40SenlinPack} from "./original-mode40-senlin-resources.mjs";
 import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
+import {isSasukeXzUpJ} from "./stock-sasuke-xz-up-j.mjs";
 import {createLocalDuel,stepLocalDuel} from "./local-duel-state.mjs";
 import {createLocalStockActor,makeLocalStockStep} from "./local-duel-actors.mjs";
 import {stepStockGuardEnergyAnimation,ICHIGO_GUARD_PROFILE} from "./stock-guard.mjs";
@@ -369,9 +370,9 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
     (authorized||prior.resumingHitstop===true);
   let restarted=false;
   const effect={paused:manuallyPaused,effectAnimation:effectAnimation??((before.outerTick+1)%2===0)};
-  // #373 F190 slowDown(.5) maps to original ratio 1.5 for 500ms.
+  // #373 F190 and #602 F479 slowDown(.5) both map to ratio 1.5 for 500ms.
   // GameCtrl's fighter divider resets on changes; EffectCtrl keeps its residue.
-  const slowCandidate=trainingCandidate(owner.resources),slowKey=slowCandidate?.ulquiorraGround?"ulqSlow":slowCandidate?.uryuuDownJ?"uryuuSlow":null;
+  const slowCandidate=trainingCandidate(owner.resources),slowKey=slowCandidate?.ulquiorraGround?"ulqSlow":slowCandidate?.uryuuDownJ?"uryuuSlow":slowCandidate?.xzUpJ?"xzUpJSlow":null;
   let ulqSlow=null;
   if(slowKey){
    ulqSlow={...(before[slowKey]??{left:0,occurred:false,residual:0}),effectAnimation:effect.effectAnimation};
@@ -576,7 +577,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   if(ichigoDash&&before.p1.active==="dash"&&next.p1.active.includes("bisha")){const stopped=cancelIchigoFloorDash(before.p1);if(stopped)ichigoDash=stopped;}
   if(ichigoDash&&before.p1.active==="dash"&&next.p1.active==="hurt"&&next.contacts.some(c=>c.kind==="hit"&&c.target==="p1"))ichigoDash=freeze({...ichigoDash,phase:"hurt",events:freeze([...ichigoDash.events,freeze({type:"dash-hurt",frame:ichigoDash.frame,seat:1})])});
   const worldRan=next.tick>before.tick;
-  if(ulqSlow){if(!manuallyPaused&&worldRan&&(next.p2.ulquiorraGround?.slowCue||next.p2.uryuuDownJ?.slowCue)){before.clock.setAnimateFps(20);ulqSlow={...ulqSlow,left:30,occurred:true};}next={...next,[slowKey]:freeze(ulqSlow)};}
+  if(ulqSlow){const xzCue=slowKey==="xzUpJSlow"&&isSasukeXzUpJ(slowCandidate.xzUpJ,next.p2.xzUpJ)&&next.p2.xzUpJ.slow?.factor===1.5&&next.p2.xzUpJ.slow.durationMs===500;if(!manuallyPaused&&worldRan&&(next.p2.ulquiorraGround?.slowCue||next.p2.uryuuDownJ?.slowCue||xzCue)){before.clock.setAnimateFps(20);ulqSlow={...ulqSlow,left:30,occurred:true};}next={...next,[slowKey]:freeze(ulqSlow)};}
   if(!manuallyPaused&&!worldRan&&before.p1.energyBurst?.hold===0&&ownsStockEnergyBurst(bankaiPack?.burst,before.p1.energyBurst))next={...next,p1:{...next.p1,energyBurst:stepStockEnergyBurst(bankaiPack.burst,before.p1.energyBurst,{effectAnimation:effect.effectAnimation})}};
   if(!manuallyPaused&&!worldRan&&before.p2.energyBurst?.hold===0&&ownsStockEnergyBurst(trainingCandidate(owner.resources)?.energyBurst,before.p2.energyBurst))next={...next,p2:{...next.p2,energyBurst:stepStockEnergyBurst(trainingCandidate(owner.resources).energyBurst,before.p2.energyBurst,{effectAnimation:effect.effectAnimation})}};
   if(!manuallyPaused&&!worldRan&&before.p2.narutoReplacement?.hold===0&&ownsStockNarutoReplacement(trainingCandidate(owner.resources)?.narutoReplacement,before.p2.narutoReplacement))next={...next,p2:{...next.p2,narutoReplacement:stepStockNarutoReplacement(trainingCandidate(owner.resources).narutoReplacement,before.p2.narutoReplacement,{effectAnimation:effect.effectAnimation})}};
@@ -602,7 +603,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   const state=seal(installed,recovery.state,owner.resources,{kon:kon?.state,garra:garra?.state,sai:sai?.state,tenten:tenten?.state,shikamaru:shikamaru?.state,suigetsu:suigetsu?.state,itachi:itachi?.state,tsunate:tsunate?.state,obito:obito?.state,orihime:orihime?.state,uryuu:uryuu?.state,yachiru:yachiru?.state,kenpachi:kenpachi?.state,byakuya:byakuya?.state,white2:white2?.state,minato:minato?.state,shishio:shishio?.state,madara:madara?.state,nemu:nemu?.state,tsuchikage:tsuchikage?.state,kimimaro:kimimaro?.state,jiraiya:jiraiya?.state,soifon:soifon?.state,rangiku:rangiku?.state,yamamoto:yamamoto?.state,padipata:padipata?.state,temari:temari?.state,yoruichi:yoruichi?.state,halibel:halibel?.state,hinata:hinata?.state,ino:ino?.state,stake:stake?.state,yin:yin?.state,grimmjow:grimmjow?.state},owner.effectRandom,sequential,
     {manuallyPaused,resumingHitstop,allowNarutoGuard:prior.allowNarutoGuard,groundDashSeat,allowGroundDashCross,airDashOnly,dashPack:owner.dashPack,dashFxPack:owner.dashFxPack,dash,ichigoDash,narutoJumpPack:owner.narutoJumpPack,ichigoJ3:owner.ichigoJ3,ichigoDownJ:owner.ichigoDownJ,ichigoUpJ:owner.ichigoUpJ,ichigoDownU:owner.ichigoDownU,ichigoUpU:owner.ichigoUpU,ichigoAirJ:owner.ichigoAirJ,ichigoAirU:owner.ichigoAirU});
   const receipt=freeze({kind:"training-step",verified:state.verified,paused:manuallyPaused,worldRan,
-    hudRan:!manuallyPaused,hudBefore,restore:recovery.receipt,contacts:state.battle.contacts,...(ulqSlow?{[slowKey==="ulqSlow"?"ulquiorraSlow":"uryuuSlow"]:freeze({...ulqSlow,speedPlus:ulqSlow.left>0?1/3:.5,animateGap:next.clock.snapshot().renderAnimateGap})}:{}),
+    hudRan:!manuallyPaused,hudBefore,restore:recovery.receipt,contacts:state.battle.contacts,...(ulqSlow?{[slowKey==="ulqSlow"?"ulquiorraSlow":slowKey]:freeze({...ulqSlow,speedPlus:ulqSlow.left>0?1/3:.5,animateGap:next.clock.snapshot().renderAnimateGap})}:{}),
     ...(hitstopScoped?{hitstop:freeze({before:before.freeze,after:installed.freeze,authorized,throughResidual,restarted})}:{}),
     ...(sai?{sai:sai.evidence}:{}),...(tenten?{tenten:tenten.evidence}:{}),...(shikamaru?{shikamaru:shikamaru.evidence}:{}),...(suigetsu?{suigetsu:suigetsu.evidence}:{}),...(itachi?{itachi:itachi.evidence}:{}),...(tsunate?{tsunate:tsunate.evidence}:{}),...(obito?{obito:obito.evidence}:{}),...(orihime?{orihime:orihime.evidence}:{}),...(uryuu?{uryuu:uryuu.evidence}:{}),...(yachiru?{yachiru:yachiru.evidence}:{}),...(kenpachi?{kenpachi:kenpachi.evidence}:{}),...(byakuya?{byakuya:byakuya.evidence}:{}),...(white2?{white2:white2.evidence}:{}),...(minato?{minato:minato.evidence}:{}),...(shishio?{shishio:shishio.evidence}:{}),...(madara?{madara:madara.evidence}:{}),...(nemu?{nemu:nemu.evidence}:{}),...(tsuchikage?{tsuchikage:tsuchikage.evidence}:{}),...(kimimaro?{kimimaro:kimimaro.evidence}:{}),...(jiraiya?{jiraiya:jiraiya.evidence}:{}),...(soifon?{soifon:soifon.evidence}:{}),...(rangiku?{rangiku:rangiku.evidence}:{}),...(yamamoto?{yamamoto:yamamoto.evidence}:{}),...(padipata?{padipata:padipata.evidence}:{}),...(temari?{temari:temari.evidence}:{}),...(yoruichi?{yoruichi:yoruichi.evidence}:{}),...(halibel?{halibel:halibel.evidence}:{}),...(hinata?{hinata:hinata.evidence}:{}),...(ino?{ino:ino.evidence}:{}),...(stake?{stake:stake.evidence}:{}),...(yin?{yin:yin.evidence}:{}),...(grimmjow?{grimmjow:grimmjow.evidence}:{}),
     kon:kon?signed(konReceipts,kon.evidence,owner.resources):null,

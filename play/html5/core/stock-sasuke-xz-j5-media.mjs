@@ -11,10 +11,10 @@ import {createLocalRoundAudio} from "./local-round-audio.mjs";
 import {stockQualityProfile,loadStockQuality,stockShineLoss} from "./stock-effect-quality.mjs";
 export function createSasukeXzJ5Media(entry,j4,{getSfxGain,narutoFx}={}){
  if(!j4||!isOriginalSasukeXzJ5(entry?.j5)||!isOriginalStockFireImpact(entry.j5Fire)||
-  (entry.xzGroundU||entry.xzUpU)&&!isVerifiedOriginalNarutoJ1Fx(narutoFx)||!isVerifiedOriginalIchigoZhao3Hurt(entry.j5Fly)||!isVerifiedOriginalGroundKoArt(entry.j5Ko))return null;
+  (entry.xzGroundU||entry.xzUpU||entry.xzUpJ)&&!isVerifiedOriginalNarutoJ1Fx(narutoFx)||!isVerifiedOriginalIchigoZhao3Hurt(entry.j5Fly)||!isVerifiedOriginalGroundKoArt(entry.j5Ko))return null;
  const floor=entry.j4Impact.floor,firePack=entry.j5Fire,track=createStockHitEffectTrack(e=>e.source===651?(entry.xzUpUHeavy?.frames[Math.max(0,e.age-1)]?{image:entry.xzUpUHeavy.image,cell:entry.xzUpUHeavy.frames[Math.max(0,e.age-1)]}:null):e.source===679?entry.xzDownUType5?.read(e.age):e.source===662?(narutoFx?.frames[Math.max(0,e.age-1)]?{image:narutoFx.atlas,cell:narutoFx.frames[Math.max(0,e.age-1)]}:null):e.source===825?
   e.age<22?firePack.read(825,Math.max(0,e.age-1)):null:[280,246].includes(e.source)?readOriginalRukiaAirUFloorEffectFrame(entry.xzHeavyFloor.floor,e.source===280?"heavy-floor":"floor-smoke",e.age):floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age));
- const sound=createLocalRoundAudio({15:firePack.voice,16:floor.audio[16],22:floor.audio[22],...(entry.xzHeavyFloor?{19:entry.xzHeavyFloor.audio}:{}),...(entry.xzGroundU||entry.xzUpU?{3:narutoFx.audio.hit}:{}),...(entry.xzUpU?{9:entry.xzUpUHeavy.audio[9]}:{}),...(entry.xzDownU?{6:entry.xzDownUType5.audio}:{}),...(entry.xzAirBisha?{8:getOriginalKonAudioBuffers(entry.xzBishaAudio)[8],278:entry.xzAirBisha.sound(1087),320:entry.xzAirBisha.sound(1089)}:{})},[15,16,22,...(entry.xzDownU?[6]:[]),...(entry.xzGroundU||entry.xzUpU?[3]:[]),...(entry.xzUpU?[9]:[]),...(entry.xzHeavyFloor?[19]:[]),...(entry.xzAirBisha?[8,278,320]:[])],{getSfxGain});
+ const sound=createLocalRoundAudio({15:firePack.voice,16:floor.audio[16],22:floor.audio[22],...(entry.xzHeavyFloor?{19:entry.xzHeavyFloor.audio}:{}),...(entry.xzGroundU||entry.xzUpU||entry.xzUpJ?{3:narutoFx.audio.hit}:{}),...(entry.xzUpU?{9:entry.xzUpUHeavy.audio[9]}:{}),...(entry.xzDownU?{6:entry.xzDownUType5.audio}:{}),...(entry.xzAirBisha?{8:getOriginalKonAudioBuffers(entry.xzBishaAudio)[8],278:entry.xzAirBisha.sound(1087),320:entry.xzAirBisha.sound(1089)}:{})},[15,16,22,...(entry.xzDownU?[6]:[]),...(entry.xzGroundU||entry.xzUpU||entry.xzUpJ?[3]:[]),...(entry.xzUpU?[9]:[]),...(entry.xzHeavyFloor?[19]:[]),...(entry.xzAirBisha?[8,278,320]:[])],{getSfxGain});
  const quality=stockQualityProfile(loadStockQuality());
  let upShine=0,seenUp=null,downShine=0,seenDown=null,attached=null,shine=0,voicePlayed=null,blue=0,stamps=[],count=0,seen=null,lastBisha=null,black=false,bishaFlash=null,bishaShine=0;
  const tinted=a=>a?.slot==="p1"&&!!attached&&!attached.finished;
@@ -60,11 +60,11 @@ export function createSasukeXzJ5Media(entry,j4,{getSfxGain,narutoFx}={}){
    track.mark({source:679,...h.hitCenter,age:0,rotation:Math.floor(Math.random()*360),add:true});track.flash(.2);track.startShake(6,400);sound.play(6);track.cue(6);if(h.id!=="zh22")j4.playHurtVoice();
   }else if(entry.xzUpU&&h.detachedSymbol===289&&h.kind==="hit"&&h.hitType===3){
    track.mark({source:651,...h.hitCenter,age:0,rotation:Math.floor(Math.random()*360),add:true});track.flash(.2);track.startShake(6,400);sound.play(9);track.cue(9);j4.playHurtVoice();
-  }else if(entry.xzUpU&&h.detachedSymbol===289&&h.kind==="hit"&&h.hitType===2){
+  }else if((entry.xzUpU&&h.detachedSymbol===289||entry.xzUpJ&&h.detachedSymbol===233&&h.id==="kj21")&&h.kind==="hit"&&h.hitType===2){
    track.mark({source:662,...h.hitCenter,age:0,rotation:Math.floor(Math.random()*360),add:true});sound.play(3);track.cue(3);j4.playHurtVoice();
   }else if(entry.xzGroundU&&h.detachedSymbol===253&&h.id==="zh11"&&h.hitType===2&&h.kind==="hit"){
    track.mark({source:662,...h.hitCenter,age:0,rotation:Math.floor(Math.random()*360),add:true});sound.play(3);track.cue(3);j4.playHurtVoice();
-  }else if((h.detachedSymbol===166&&h.id==="k5"||entry.xzDownJEnd&&h.detachedSymbol===202&&h.id==="kj12"||h.attacker==="p2"&&h.kind==="hit"&&(entry.xzAirU&&h.id==="tz"||entry.xzAirBisha&&h.id==="kbs"||entry.xzGroundU&&h.detachedSymbol===253&&h.id==="zh1"))&&h.hitType===7){
+  }else if((h.detachedSymbol===166&&h.id==="k5"||entry.xzDownJEnd&&h.detachedSymbol===202&&h.id==="kj12"||entry.xzUpJ&&h.detachedSymbol===233&&h.id==="kj2"||h.attacker==="p2"&&h.kind==="hit"&&(entry.xzAirU&&h.id==="tz"||entry.xzAirBisha&&h.id==="kbs"||entry.xzGroundU&&h.detachedSymbol===253&&h.id==="zh1"))&&h.hitType===7){
    track.mark({source:825,...h.hitCenter,age:0,rotation:0,add:true});track.startShake(6,400);sound.play(15);track.cue(15);
    attached={display:0,next:0,finished:false,x:v.x,y:v.y};shine=20;
   }
@@ -76,6 +76,7 @@ export function createSasukeXzJ5Media(entry,j4,{getSfxGain,narutoFx}={}){
   if(!frame)return false;drawCell(ctx,frame,a.renderX??a.x,a.renderY??a.y,a.facing,tinted(a));return true;
  },hidden:()=>black,drawBack(ctx){if(black){ctx.save();try{ctx.fillStyle="black";ctx.globalAlpha=1;ctx.fillRect(0,0,800,600);}finally{ctx.restore();}}},draw(ctx,battle){
   for(const s of stamps){ctx.save();try{ctx.globalAlpha*=s.alpha;entry.xzAirU.draw(ctx,s.frame,s.x,s.y,s.facing,0);}finally{ctx.restore();}}
+  for(const shot of battle.p2.xzUpJShots??[])if(!entry.xzUpJ.drawDetached(ctx,shot.frame,shot.x,shot.y,shot.facing))throw Error("Missing detached source #233");
   for(const shot of battle.p2.xzDownJEndShots??[])if(!entry.xzDownJEnd.drawDetached(ctx,shot.frame,shot.x,shot.y,shot.facing))throw Error("Missing detached source #202");
   for(const shot of battle.p2.xzUpUShots??[])if(!entry.xzUpU.drawDetached(ctx,shot.frame,shot.x,shot.y,shot.facing))throw Error("Missing detached source #289");
   for(const shot of battle.p2.xzGroundUShots??[])if(!entry.xzGroundU.drawDetached(ctx,shot.frame,shot.x,shot.y,shot.facing))throw Error("Missing detached source #253");

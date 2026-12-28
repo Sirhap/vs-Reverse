@@ -1,6 +1,7 @@
 // Original sasuke_xz #602; separate layered source, not base Sasuke #548 or old form.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object.freeze({
+ "up-j":"35d60893c89c98039755cfc21972a9af9a5823aa6067fc0fbd6f4170e5c29d55",
  "down-j-end":"367c173a29f06f84569c6e4ad46068be6ee61c469badb88324ce86c953f6561e",
  "down-j-start":"65cdb6b0a85ac9b84c41f970a6fe3e7437b8fdd10a563ddcd2c23345caf80775",
  "up-u":"ff4fab3171a01cc593980a14ce7d25e5c0c293f4fb0de9c0910749cac454d343",
@@ -25,6 +26,7 @@ async function load(group,{signal}={}){
   const m=deepFreeze(JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await bytes("manifest.json","application/json",pins[group],64000))));
   if(m.schema!=="sasuke_xz-"+group+"/v1"||m.actor!==602||m.source!=="3ef0a63e67b47b1ed8bfe469c06ecd6959fab589795fc7a99a7d53d502cebb94")throw Error("wrong Susanoo form");
   if(group==="j5"&&(m.birth?.join()!=="320,166,327,-672"||m.removeAt!==18||Object.keys(m.rows).length!==24||Object.keys(m.detached).length!==19))throw Error("wrong J5 authoring");
+  if(group==="up-j"&&(Object.keys(m.rows).length!==37||m.rows[474]?.label!=="砍技2"||m.rows[477]?.paint.length!==0||m.rows[480]?.filter?.rgbaSha256!=="c123db3056b73f12a36fce588684e896155f2edcba12f8febe84147af9238a34"||m.birth?.join()!=="485,233,1014,807"||m.removeAt!==34||Object.keys(m.detached).length!==35))throw Error("wrong W+J source");
   if(group==="down-j-end"&&(Object.keys(m.rows).length!==24||m.rows[417]?.label!=="砍技12"||m.birth?.join()!=="422,202,1680,398"||m.removeAt!==28||Object.keys(m.detached).length!==29||m.audio[418]?.in44!==41607))throw Error("wrong 砍技12 source");
   if(group==="down-j-start"&&(Object.keys(m.rows).length!==46||m.rows[359]?.label!=="砍技1"||m.rows[363]?.label!=="砍技1x"||m.rows[388]?.label!=="砍技11"||!m.rows[363]?.checker||m.rows[363]?.hit||m.rows[390]?.hit==null))throw Error("wrong S+J source");
   if(group==="up-u"&&(Object.keys(m.rows).length!==33||m.rows[700]?.label!=="招30"||m.rows[701]?.label!=="招3"||m.birth?.join()!=="707,289,442,408"||m.removeAt!==24||Object.keys(m.detached).length!==25))throw Error("wrong W+U source");
@@ -88,12 +90,12 @@ async function load(group,{signal}={}){
    voice:role=>owned.has(pack)&&["hurt","hurtFly","die"].includes(role)?sounds.get("voice")??null:null,
    bodyArea:(f,x,y,d)=>box("body",f,x,y,d),checkerArea:(f,x,y,d)=>box("checker",f,x,y,d),attackArea:(f,x,y,d)=>box("hit",f,x,y,d),
    detachedAttackArea(f,x,y,d,name){
-    const r=owned.has(pack)&&m.detached?.[f],mtx=["ground-u","up-u","down-j-end"].includes(group)?r?.hits?.[name]:r?.hit;if(!mtx||!valid(x,y,d))return null;
+    const r=owned.has(pack)&&m.detached?.[f],mtx=["ground-u","up-u","down-j-end","up-j"].includes(group)?r?.hits?.[name]:r?.hit;if(!mtx||!valid(x,y,d))return null;
     const [a,b,c,e,dx,dy]=mtx,xs=[0,a*1319,c*810,a*1319+c*810],ys=[0,b*1319,e*810,b*1319+e*810];
     const left=(dx+Math.min(...xs)/65536)/20,top=(dy+Math.min(...ys)/65536)/20,width=(Math.max(...xs)-Math.min(...xs))/(65536*20),height=(Math.max(...ys)-Math.min(...ys))/(65536*20);
     return {x:x+(d===1?left:-left-width),y:y+top,width,height};
    },
-   detachedRow:f=>owned.has(pack)&&["ground-u","up-u","down-j-end"].includes(group)?m.detached?.[f]??null:null,
+   detachedRow:f=>owned.has(pack)&&["ground-u","up-u","down-j-end","up-j"].includes(group)?m.detached?.[f]??null:null,
    drawDetached(ctx,f,x,y,d){
     const row=owned.has(pack)&&m.detached?.[f],image=images.get("actor");if(!row||f>=m.removeAt||!image||!valid(x,y,d))return false;
     ctx.save();try{ctx.translate(x,y);ctx.scale(d,1);
@@ -140,3 +142,5 @@ export const loadOriginalSasukeXzUpU=o=>load("up-u",o),isOriginalSasukeXzUpU=p=>
 export const loadOriginalSasukeXzDownJStart=o=>load("down-j-start",o),isOriginalSasukeXzDownJStart=p=>owned.get(p)==="down-j-start";
 
 export const loadOriginalSasukeXzDownJEnd=o=>load("down-j-end",o),isOriginalSasukeXzDownJEnd=p=>owned.get(p)==="down-j-end";
+
+export const loadOriginalSasukeXzUpJ=o=>load("up-j",o),isOriginalSasukeXzUpJ=p=>owned.get(p)==="up-j";

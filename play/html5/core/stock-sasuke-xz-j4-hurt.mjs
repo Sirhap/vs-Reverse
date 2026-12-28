@@ -53,9 +53,9 @@ function idle(a){
  return {...a,...standing,xzAirHurt:false,...(ownsStockLeeSuperHurt(a)?{leeSuperHurtSource:null,sasukeSuperHurtHit:null,isAllowBeHit:true,currentHurtDamage:0}:{}),...(ownsStockRenjiSuperHurt(a)?{renjiSuperHurtSource:null,sasukeSuperHurtHit:null,isAllowBeHit:true,currentHurtDamage:0}:{}),...(ownsStockSasukeRenjiHurt(a)?{sasukeRenjiHurtSource:null,isAllowBeHit:true,currentHurtDamage:0}:{}),inAir:false,grounded:true,active:"move",actionState:0,actionLabel:"站立",move:createJumpPreviewState(standing),
   idleFrame:2,childFrame:0,cachedBodyFrame:null,hitGap:0,canBeHit:true,justDefenseFrames:6};
 }
-export function stepSasukeXzJ4Hurt(a,{camera,stage,animation}){
+export function stepSasukeXzJ4Hurt(a,{camera,stage,animation,speedPlus=.5}){
  const lee=ownsStockLeeSuperHurt(a),renji=ownsStockRenjiSuperHurt(a),sasuke=ownsStockSasukeRenjiHurt(a),frames=lee||renji||sasuke?STOCK_JUMP_PROFILES[a.id].frames:J,hurtStart=lee?987:renji?1035:sasuke?798:777;
- const n=stepStockJumpPhysics(a,{stage,camera:{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect}});
+ const n=stepStockJumpPhysics(a,{stage,camera:{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect},speedPlus});
  n.grounded=!n.inAir;
  if(a.active==="hurt"&&animation){
   const age=a.hurtAge+1,frame=hurtStart+Math.min(age,7),hitGap=Math.max(0,4-age);
