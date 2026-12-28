@@ -1,8 +1,8 @@
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
 // Original Uryuu #387 F292–327 upper ground U. The F303–304 zh3
 // rectangle belongs to the fighter, not a detached projectile.
-import {isOriginalUryuuUpU,isOriginalUryuuGroundU,isOriginalUryuuUpJ} from "./original-stock-uryuu.mjs";
-import {hasUryuuUpUGrant,hasUryuuGroundUGrant} from "./stock-uryuu-first-j.mjs";
+import {isOriginalUryuuUpU,isOriginalUryuuGroundU,isOriginalUryuuUpJ,isOriginalUryuuDownJ} from "./original-stock-uryuu.mjs";
+import {hasUryuuUpUGrant,hasUryuuGroundUGrant,hasUryuuDownJGrant} from "./stock-uryuu-first-j.mjs";
 import {stockSecondJIntersection} from "./stock-second-j.mjs";
 const F=Object.freeze,states=new WeakMap(),own=(p,s)=>(states.set(s,p),F(s));
 const hitVO=F({id:"zh3",power:150,hitType:5,hitx:10,hity:-10,hurtTime:0,hurtType:1,isBreakDef:false});
@@ -84,4 +84,44 @@ export function sampleUryuuUpJ(pack,a,actor,target){
  const marker=pack.attackArea(a.frame,actor.x,actor.y,actor.facing);
  const r=marker&&stockSecondJIntersection({left:marker.x,top:marker.y,right:marker.x+marker.width,bottom:marker.y+marker.height},{left:target.x,top:target.y,right:target.x+target.width,bottom:target.y+target.height});
  return r?{hitVO:upJHit,rect:r}:null;
+}
+
+// F254 moves to the actual target 100 px beyond it and turns back.
+// The move is not a teleport to the nearest floor or a generic dash.
+const downJHit=F({id:"kj1",power:130,hitType:5,hitx:8,hity:-2,hurtTime:0,hurtType:1,isBreakDef:false});
+export function enterUryuuDownJ(pack,a,input,{enabled=false}={}){
+ if(!enabled||!isOriginalUryuuDownJ(pack)||a?.id!=="uryuu"||a.slot!=="p2"||a.actorSymbol!==387||!a.alive||!a.grounded||a.inAir||
+   ![a.x,a.y].every(Number.isFinite)||![1,-1].includes(a.facing)||!input?.down||!input.attack||input.up||input.super||input.left||input.right)return null;
+ const free=a.active==="move"&&a.actionState===0&&a.pose==="idle",grant=a.active==="candidate-j"&&hasUryuuDownJGrant(a.candidateJ)&&a.frame===a.candidateJ.frame;
+ if(!free&&!grant)return null;
+ return own(pack,{id:"uryuu",actorSymbol:387,frame:251,x:a.x,y:a.y,facing:a.facing,pose:"attack",phase:"attack",actionState:11,actionLabel:"砍技1",vecX:0,vecY:0,dampingX:0,dampingY:0,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,grounded:true,inAir:false,isApplyG:true,gravity:a.gravity??4,isFighter:true,isAlive:true,platformContact:a.platformContact??null,qiDelta:0,soundFrame:null,childFrame:0,shadow:false,slowCue:false,from:free?a.pose:a.candidateJ.actionLabel});
+}
+export function stepUryuuDownJ(pack,a,{animation=false,worldRan=true,stage,camera,speedPlus=.5,target,constrainedX=a.x,constrainedY=a.y}={}){
+ if(!isOriginalUryuuDownJ(pack)||states.get(a)!==pack)throw TypeError("authentic original down J required");
+ if(!worldRan)return a;
+ let q=stepStockJumpPhysics({...a,x:constrainedX,y:constrainedY},{stage,camera,speedPlus,actorSpeedPlus:speedPlus});
+ q={...q,grounded:!q.inAir,qiDelta:0,soundFrame:null,event:null,slowCue:false};
+ const idle=()=>F({...q,frame:1,phase:"idle",pose:"idle",actionState:0,actionLabel:"站立",vecX:0,vecY:0,dampingX:0,dampingY:0,childFrame:0,shadow:false});
+ if(q.phase==="fall"&&!q.inAir)return own(pack,{...q,phase:"land",frame:68,actionLabel:"落地",vecX:0,vecY:0,childFrame:0,event:"land"});
+ if(!animation)return own(pack,q);
+ if(q.phase==="land"){q.frame++;return q.frame>=71?idle():own(pack,q);}
+ if(q.phase==="fall"){q.childFrame=(q.childFrame+1)%4;return own(pack,q);}
+ q.frame++;
+ switch(q.frame){
+ case 252:Object.assign(q,{shadow:true,slowCue:true,event:"dash-shadow"});break;
+ case 254:if(target&&[target.x,target.y,stage?.right].every(Number.isFinite)){
+  const x=target.x<100?target.x+100:target.x>stage.right-100?target.x-100:target.x+100*q.facing;
+  Object.assign(q,{x,y:target.y-40,facing:x<target.x?1:-1,event:"target-step"});
+ }break;
+ case 256:Object.assign(q,{vecX:-5*q.facing,vecY:-1,soundFrame:256});break;
+ case 264:Object.assign(q,{vecX:-10*q.facing,vecY:-5,dampingX:.2,dampingY:.2,shadow:false,soundFrame:264});break;
+ case 286:if(!q.inAir)return idle();return own(pack,{...q,phase:"fall",frame:63,pose:"jump",actionState:0,actionLabel:"落",vecX:0,childFrame:0,shadow:false});
+ }
+ return own(pack,q);
+}
+export function sampleUryuuDownJ(pack,a,actor,target){
+ if(!isOriginalUryuuDownJ(pack)||states.get(a)!==pack||a.phase!=="attack"||![265,266,267].includes(a.frame)||!target)return null;
+ const marker=pack.attackArea(a.frame,actor.x,actor.y,actor.facing);
+ const r=marker&&stockSecondJIntersection({left:marker.x,top:marker.y,right:marker.x+marker.width,bottom:marker.y+marker.height},{left:target.x,top:target.y,right:target.x+target.width,bottom:target.y+target.height});
+ return r?{hitVO:downJHit,rect:r}:null;
 }
