@@ -1,3 +1,4 @@
+import {ownsFourTailAirJ} from "./stock-arcade-naruto-four-tail-air-j.mjs";
 import {isFourTailIBullet} from "./stock-arcade-naruto-four-tail-i.mjs";
 import {isFourTailGroundShot} from "./stock-arcade-naruto-four-tail-u.mjs";
 import {arcadeSourceDifficultyThreshold} from "./stock-arcade-difficulty-thresholds.mjs";
@@ -124,7 +125,7 @@ function targetBodyFrame(a,waterfall){
   return false;
 }
 function sampleNeutral({mission,level,cpu,target,moveFrame,otherTargets,defenseWasHeld,rng=Math.random},forest,roster=source,waterfall=false,bleach=false){
-  const role=roles.get(cpu?.id),bleachJump=bleach&&(isArcadeNarutoPlayerJump(target,mission)||isArcadeNarutoPlayerZhao3(target,mission)||isArcadeNarutoPlayerInterrupted(target,mission)||isArcadeNarutoPlayerAirJ(target,mission)||isArcadeNarutoPlayerAirU(target,mission)),bleachFall=bleach&&isArcadeBleachJ4Fall(cpu,mission);
+  const role=roles.get(cpu?.id),bleachJump=bleach&&(isArcadeNarutoPlayerJump(target,mission)||isArcadeNarutoPlayerZhao3(target,mission)||isArcadeNarutoPlayerInterrupted(target,mission)||isArcadeNarutoPlayerAirJ(target,mission)||isArcadeNarutoPlayerAirU(target,mission)||target.active==="naruto-sw-air-j"&&ownsFourTailAirJ(target,mission)),bleachFall=bleach&&isArcadeBleachJ4Fall(cpu,mission);
   if((level!==1&&(!bleach||!Number.isInteger(level)||level<2||level>6||level!==mission?.aiLevel))||!role||cpu.actorSymbol!==roster[cpu.id].actor||!base(cpu,waterfall)&&!bleachFall||!base(target,waterfall)&&!bleachJump||(bleach?!isArcadeNarutoPlayer(target,mission):target.id!=="ichigo"||target.actorSymbol!==642||!targetBodyFrame(target,waterfall))||typeof target.isAllowBeHit!=="boolean"||(!forest&&!bleachFall&&cpu.isTouchBottom!==true&&cpu.pose!=="ground-u-fly")||(!waterfall&&!bleachFall&&!bleachJump&&cpu.y!==target.y&&!(cpu.pose==="ground-u-fly"&&Math.abs(cpu.y-target.y)<=12))||
      !(Number.isFinite(cpu.qi)&&cpu.qi>=0&&cpu.qi<=300&&Number.isFinite(cpu.energy)&&cpu.energy>=0)||
      !Number.isInteger(moveFrame)||moveFrame<0||moveFrame>60||!(otherTargets===0||Array.isArray(otherTargets)&&otherTargets.every(s=>bleach?(isArcadeNarutoGroundShot(s)||isArcadeNarutoDownShot(s)||isFourTailGroundShot(s)||isFourTailIBullet(s,mission)):isStockGroundProjectile(s)&&s.profile===STOCK_ICHIGO_GROUND_U.projectile&&s.owner==="p1"))||typeof defenseWasHeld!=="boolean"||typeof rng!=="function")return null;

@@ -1,3 +1,4 @@
+import {readFourTailAirJHit} from "./stock-arcade-naruto-four-tail-air-j.mjs";
 import {isFourTailIBullet,sampleFourTailIBullet} from "./stock-arcade-naruto-four-tail-i.mjs";
 import {isFourTailClaw,sampleFourTailClaw} from "./stock-arcade-naruto-four-tail-wj.mjs";
 import {isFourTailGroundShot,sampleFourTailGroundShot} from "./stock-arcade-naruto-four-tail-u.mjs";
@@ -57,7 +58,7 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
    const r=sampleNarutoDownBishaBody(attacker.bishaState,body(target));if(!r)return null;const vo=r.vo,hit=f({attacker:"naruto",target:entry.id,frame:attacker.frame,hitVO:vo,power:vo.power,hpBefore:target.hp,hpAfter:Math.max(0,target.hp-vo.power),hitRect:r.rect,pushX:vo.hitx*attacker.facing,hurtTime:vo.hurtTime});
    hits.set(hit,{attacker,target});if(hit.hpAfter===0)terminal.set(hit,{mission,entry,resources,receipts,attacker,victim:target});return hit;
   }
-  const zhao=readArcadeNarutoPlayerZhao3Hit(attacker,mission),air=readArcadeNarutoPlayerAirJHit(attacker,mission,resources.p1.narutoAirJ),dive=readArcadeNarutoPlayerAirUHit(attacker,mission,resources.p1.narutoAirU),attack=zhao??air??dive??readArcadeNarutoPlayerJ(attacker,mission);
+  const zhao=readArcadeNarutoPlayerZhao3Hit(attacker,mission),air=readFourTailAirJHit(attacker,mission)??readArcadeNarutoPlayerAirJHit(attacker,mission,resources.p1.narutoAirJ),dive=readArcadeNarutoPlayerAirUHit(attacker,mission,resources.p1.narutoAirU),attack=zhao??air??dive??readArcadeNarutoPlayerJ(attacker,mission);
   if(!attack)return null;
   // During tk ordinary hurt, source is grounded but its live +8 Y channel
   // still places the rendered body below the floor between corrections.

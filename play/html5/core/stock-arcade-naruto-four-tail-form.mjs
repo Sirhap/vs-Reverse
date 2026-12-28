@@ -40,7 +40,7 @@ export function stepFourTailJump(a,b,k,c){
  const prior={...old,actor:{...old.actor,x:a.x,y:a.y},jumpState:old.jumpState?{...old.jumpState,x:a.x,y:a.y}:null};
  const motion=stepJumpPreview(prior,input,{world:c.tick,animation:c.animation,enabled,targetX:b.x,stage:c.stage,camera:{zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect},speedPlus:c.speedPlus??.5,actorSpeedPlus:c.speedPlus??.5,jumpEnabled:true,airJumpEnabled:true});
  const w=motion.actor,j=motion.jumpState,root=w.frame,gap=Math.max(0,(a.hitGap??0)-Number(c.animation));
- return {...(c.animation?stepStockGuardEnergyAnimation(a):a),...w,id:a.id,active:j?"naruto-sw-jump":"naruto-sw-move",move:motion,fourJump:p,formWalk:w,formChild:j?Math.max(0,motion.evidence.childFrame-1):w.pose==="idle"?0:a.formChild,
+ return {...(c.animation?stepStockGuardEnergyAnimation(a):a),...w,id:a.id,active:j?"naruto-sw-jump":"naruto-sw-move",move:motion,fourJump:p,formWalk:w,formChild:j?Math.max(0,motion.evidence.childFrame-1):w.pose==="idle"?0:a.formChild,fourAirSpent:j&&j.phase!=="landing"?a.fourAirSpent===true:false,
   actionLabel:j?root===48?"起跳":root===55?"跳":root===63?"跳中":j.phase==="landing"?"落地":root===69?"落":"跳":w.pose==="idle"?"站立":"走",actionState:motion.evidence.action??0,grounded:!w.inAir,
   hitGap:gap,canBeHit:gap===0,isAllowBeHit:gap===0,formCue:null,cachedBodyFrame:c.animation?w.frame:a.cachedBodyFrame,fzqi:Math.min(100,a.fzqi+(c.animation?.2:0))};
 }

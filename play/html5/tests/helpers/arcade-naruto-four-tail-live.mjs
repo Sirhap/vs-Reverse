@@ -1,10 +1,11 @@
+import {trialFourTailAirJLive} from "./arcade-naruto-four-tail-air-j-live.mjs";
 import {trialFourTailJumpLive} from "./arcade-naruto-four-tail-jump-live.mjs";
 import {trialFourTailDashLive} from "./arcade-naruto-four-tail-dash-live.mjs";
 import {trialFourTailKo} from "./arcade-naruto-four-tail-ko-live.mjs";
 import assert from "node:assert/strict";
 // Keep the ordinary round playing: all 600 qi for the two transformations
 // comes from real attacks, not a test write to either fighter.
-export async function trialNarutoFourTail(p,{read,run,cdp,pts},firstJ=false,hurt=false,chain=false,fourth=false,ko=false,downU=false,steelProof=false,neutralU=false,upJ=false,upU=false,downJ=false,upI=false,neutralI=false,downI=false,throw1=false,throw2=false,dashProof=false,jumpProof=false){
+export async function trialNarutoFourTail(p,{read,run,cdp,pts},firstJ=false,hurt=false,chain=false,fourth=false,ko=false,downU=false,steelProof=false,neutralU=false,upJ=false,upU=false,downJ=false,upI=false,neutralI=false,downI=false,throw1=false,throw2=false,dashProof=false,jumpProof=false,airJProof=false){
  let r=await read(),cuts=0;const startHp=r.vhp,startLife=r.hp,rows=[];
  const approach=async()=>{const key=r.vx>=r.x?"d":"a";if(Math.abs(r.vx-r.x)<45){const back=key==="d"?"a":"d";await p.keyboard.down(back);for(let n=0;n<100&&Math.abs(r.vx-r.x)<65;n++)r=await run(17);await p.keyboard.up(back);}
   await p.keyboard.down(key);
@@ -28,6 +29,7 @@ export async function trialNarutoFourTail(p,{read,run,cdp,pts},firstJ=false,hurt
  const steps=await p.evaluate(n=>window.bleachSound.slice(n).map(v=>v[0]),stepStart);assert(steps.filter(n=>[16128,13824].includes(n)).length>=2,JSON.stringify(steps));
  const pixels=await p.evaluate(()=>window.wankaiDraw);assert(pixels.second>100&&pixels.four>2);console.log(JSON.stringify({cuts,rows,frozen:[...frozen],syms:[...syms],hp:r.hp,frame:r.frame,id:r.id,vec:walk.vec,pcm,steps,pixels}));
 
+ if(airJProof){await trialFourTailAirJLive(p,{read,run});return;}
  if(jumpProof){await trialFourTailJumpLive(p,{read,run});return;}
  if(dashProof){await trialFourTailDashLive(p,{read,run,cdp},dashProof);return;}
  if(throw1||throw2){
