@@ -1,3 +1,4 @@
+import {isStockIchigoWanjieDash} from "./stock-ichigo-wanjie-dash.mjs";
 import {loadOriginalStockEnergyBurst} from "./original-stock-energy-burst.mjs";
 import {stepBankaiBurstPlayer,resolveBankaiBurstContact,resolveBankaiBurstSteel} from "./stock-ichigo-bankai-burst.mjs";
 import {advanceBankaiOwnGuard,resolveBankaiOwnGuard,finishBankaiOwnGuard,isBankaiOwnGuard} from "./stock-ichigo-bankai-own-guard.mjs";
@@ -93,7 +94,9 @@ function contact(p,a,b,c){
  if(a.active==="bankai-throw")return resolveBankaiThrowContact(p,a,b,c);
  if(a.active==="bankai-upper-bisha")return resolveBankaiUpperBishaContact(p,a,b,c);
  const upper=a.active==="bankai-up-j",air=a.active==="bankai-air-j",dive=a.active==="bankai-air-u",downU=a.active==="bankai-down-u",groundU=a.active==="bankai-ground-u",upU=a.active==="bankai-up-u",groundBisha=a.active==="bankai-ground-bisha",superBisha=a.active==="bankai-super-bisha";
- const incomingAir=a.id==="ichigo_wanjie"&&a.actorSymbol===1168&&a.active==="move"&&a.inAir&&!a.grounded&&hasBankaiNeutralAir(a.move)&&a.frame===a.move.actor.frame&&a.cachedBodyFrame===a.frame&&b.id==="naruto"&&b.grounded&&!b.inAir;
+ const neutralAir=a.active==="move"&&hasBankaiNeutralAir(a.move)&&a.frame===a.move.actor.frame;
+ const brakedAir=a.active==="bankai-dash"&&a.airDash&&isStockIchigoWanjieDash(a.bankaiDash)&&a.bankaiDash.airDash&&a.frame===a.bankaiDash.frame&&a.frame>=45&&a.frame<50&&a.move?.jumpState?.jumpTimes===0;
+ const incomingAir=a.id==="ichigo_wanjie"&&a.actorSymbol===1168&&(neutralAir||brakedAir)&&a.inAir&&!a.grounded&&a.cachedBodyFrame===a.frame&&b.id==="naruto"&&b.grounded&&!b.inAir;
  if(!c.animation||!a.alive||!b.alive||!incomingAir&&!upU&&!upper&&!air&&(!a.grounded||!b.grounded||a.inAir||b.inAir))return {p1:a,p2:b};
  const down=a.active==="bankai-down-j",third=a.active==="bankai-j3",second=a.active==="bankai-j2",jab=superBisha?readIchigoWanjieSuperBishaHitVO(p.superBisha,a.bankaiSuperBisha):groundBisha?readIchigoWanjieGroundBishaHitVO(p.groundBisha,a.bankaiGroundBisha):upU?readIchigoWanjieUpUHitVO(p.upU,a.bankaiUpU):groundU?readIchigoWanjieGroundUHitVO(p.groundU,a.bankaiGroundU):downU?readIchigoWanjieDownUHitVO(p.downU,a.bankaiDownU):dive?readIchigoWanjieAirUHitVO(p.airU,a.bankaiAirU):air?readIchigoWanjieAirJHitVO(p.airJ,a.bankaiAirJ):upper?readIchigoWanjieUpJHitVO(p.upJ,a.bankaiUp):down?readIchigoWanjieDownJHitVO(p.downJ,a.bankaiDown):third?readIchigoWanjieThirdJHitVO(p.j3,a.bankaiJ3):second?readIchigoWanjieSecondJHitVO(p.j2,a.bankaiJ2):p.profile.read(p.j1,a.bankaiJ),marker=jab&&(superBisha?p.superBisha:groundBisha?p.groundBisha:upU?p.upU:groundU?p.groundU:downU?p.downU:dive?p.airU:air?p.airJ:upper?p.upJ:down?p.downJ:third?p.j3:second?p.j2:p.j1).attackArea(a.frame,a.x,a.y,a.facing),target=readIchigoProjectileTargetBody(b,{stableWall:true});
  const nMarker=b.active==="attack"&&[132,133].includes(b.frame)&&b.cachedBodyFrame===b.frame&&readStockFirstJFrame("naruto",b.frame)?.attack;
@@ -110,7 +113,7 @@ function contact(p,a,b,c){
   // hurtType=0: ordinary signed Naruto hurt frames, with gravity; never the knockdown/bounce route.
   if(groundU||air||third||upper)Object.assign(hurt,{active:"ichigo-j3-hurt",canBeHit:false,isAllowBeHit:false,dampingX:.1,dampingY:.5,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,gravity:b.gravity??4,isApplyG:true,isFighter:true,isAlive:true,platformContact:b.platformContact??null,defending:false,defenseActive:false,isDefensing:false,defenseHiting:false,justDefenseFrames:0});
   return {p1:{...a,qi:Math.min(300,a.qi+.17*jab.power)},p2:{...hurt,qi:Math.min(300,b.qi+.08*jab.power)},contacts:F([h]),freeze:groundU||down||upper&&jab.hitType===6?24:3};}
- if(r2){const vo=readStockFirstJHitVO("naruto"),h=hit(b,a,vo,r2),guarded=isBankaiOwnGuard(a,p.hurt)?resolveBankaiOwnGuard(p,a,b,h):null;if(guarded)return {p1:{...guarded.target,bankaiBurstHurt:null},p2:{...b,qi:Math.min(300,b.qi+.17*vo.power)},contacts:F([guarded.hit]),freeze:guarded.freeze};
+ if(r2){const vo=readStockFirstJHitVO("naruto"),raw=hit(b,a,vo,r2),h=brakedAir?F({...raw,victimFrame:a.frame,victimAction:"bankai-dash"}):raw;if(brakedAir)hits.add(h);const guarded=isBankaiOwnGuard(a,p.hurt)?resolveBankaiOwnGuard(p,a,b,h):null;if(guarded)return {p1:{...guarded.target,bankaiBurstHurt:null},p2:{...b,qi:Math.min(300,b.qi+.17*vo.power)},contacts:F([guarded.hit]),freeze:guarded.freeze};
   const steel=resolveBankaiBurstSteel(p,a,b,h);if(steel)return steel;
   const victim={...applyLocalStockHurt(a,h),active:"bankai-hurt",frame:p.profile.hurt,bankaiJ:null,bankaiBurstHurt:h,...(incomingAir?{bankaiAirHurt:true,dampingX:.1,dampingY:.5,gravity:0,isApplyG:true,canBeHit:false,isAllowBeHit:false}:{}),qi:Math.min(300,a.qi+.08*vo.power)};return {p1:finishBankaiOwnGuard(a,finishBankaiDash(p,a,victim,"hurt")),p2:{...b,qi:Math.min(300,b.qi+.17*vo.power)},contacts:F([h]),freeze:3};}
  return {p1:a,p2:b};

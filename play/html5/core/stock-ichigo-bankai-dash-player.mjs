@@ -14,5 +14,5 @@ export function advanceBankaiDash(p,a,input,c){
 export function finishBankaiDash(p,old,actor,kind){
  if(!old.bankaiDash)return actor;
  const receipt=interruptIchigoWanjieDash(p.dash,old.bankaiDash,kind);if(!receipt)return actor;
- return {...actor,bankaiDash:null,bankaiDashReceipt:receipt,isCross:false,isDashing:false,isApplyG:true,canBeHit:true,isAllowBeHit:true,bishaGranted:false,bishaUpGranted:false,bishaSuperGranted:false};
+ return {...actor,bankaiDash:null,bankaiDashReceipt:receipt,airDash:false,isCross:false,isDashing:false,isApplyG:true,canBeHit:kind==="hurt"?actor.canBeHit!==false:true,isAllowBeHit:kind==="hurt"?actor.isAllowBeHit!==false:true,bishaGranted:false,bishaUpGranted:false,bishaSuperGranted:false};
 }
