@@ -1,4 +1,5 @@
 import {hasUlquiorraDefenseGrant} from "./stock-ulquiorra-defense.mjs";
+import {hasSasukeOwnGuardGrant} from "./stock-sasuke-own-guard.mjs";
 import {hasChadDefenseSuperGrant} from "./stock-chad-defense.mjs";
 // One independent Mode40 Garra lane. P2 actor owns FZ, fairly separate from
 // assist, detached child, and effect clocks. No Kon/shared-assist runner.
@@ -14,8 +15,8 @@ export const createTrainingGarraLane=()=>freeze({actor:null,child:null,held:fals
   visualEffects:empty,shines:empty,shake:null,stageShiftY:0});
 const event=(type,details)=>freeze({type,...details});
 const award=(a,q)=>({...a,qi:Math.min(300,a.qi+q)});
-const ownerReady=(a,k,renji)=>renji&&["renji","chad","ulquiorra"].includes(a.id)?a.alive===true&&a.grounded===true&&
-  (a.active==="move"&&a.actionState===0||(isRenjiGuardLive(a)||hasChadDefenseSuperGrant(a)||hasUlquiorraDefenseGrant(a))&&a.actionState===20&&!a.defenseHiting):a.id==="naruto"&&a.active==="move"&&a.pose==="idle"&&a.frame===1&&
+const ownerReady=(a,k,renji)=>renji&&["renji","chad","ulquiorra","sasuke"].includes(a.id)?a.alive===true&&a.grounded===true&&
+  (a.active==="move"&&a.actionState===0||(isRenjiGuardLive(a)||hasChadDefenseSuperGrant(a)||hasUlquiorraDefenseGrant(a)||hasSasukeOwnGuardGrant(a))&&a.actionState===20&&!a.defenseHiting):a.id==="naruto"&&a.active==="move"&&a.pose==="idle"&&a.frame===1&&
   a.cachedBodyFrame===1&&a.actionState===0&&a.alive===true&&a.grounded===true&&a.y===570&&a.vecX===0&&
   !k.left&&!k.right&&!k.up&&!k.down&&!k.attack&&!k.jump;
 

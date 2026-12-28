@@ -252,7 +252,7 @@ export function createStockTrainingWorld({resources,loadingReceipts,allowKon=fal
   if(typeof allowIchigoAirDash!=="boolean"||typeof airDashOnly!=="boolean"||typeof allowGroundDashCross!=="boolean"||(allowGroundDashCross&&(groundDashSeat!==2||airDashOnly))||conflictingOptions(allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,groundDashSeat,airDashOnly)||!isVerifiedStockBattleResources(resources)||resources.mode!==40||usedBundles.has(resources)||
      !ownsStockBattleLoadingReceipts(resources,loadingReceipts)||
      ((resources.p2.candidate||resources.p2.stageTwo)&&!trainingCandidate(resources))||
-     (trainingCandidate(resources)&&(!createTrainingCandidateHooks(trainingCandidate(resources))||allowKon||allowGarra&&!trainingCandidate(resources).energyBurst||allowSequentialAssists||allowNarutoGuard||groundDashSeat!==null||narutoJumpPack!==null&&!trainingCandidate(resources).renjiAir&&!(trainingCandidate(resources).id==="chad"&&isOriginalChadAir(trainingCandidate(resources).chadAir))))||
+     (trainingCandidate(resources)&&(!createTrainingCandidateHooks(trainingCandidate(resources))||allowKon||allowGarra&&!trainingCandidate(resources).energyBurst&&!trainingCandidate(resources).narutoReplacement||allowSequentialAssists||allowNarutoGuard||groundDashSeat!==null||narutoJumpPack!==null&&!trainingCandidate(resources).renjiAir&&!(trainingCandidate(resources).id==="chad"&&isOriginalChadAir(trainingCandidate(resources).chadAir))))||
      (airDashOnly&&(resources.map.stage!==XIANSHI_STAGE||!isVerifiedStockGroundDashFx(dashFxPack)||!isVerifiedOriginalStockAirJumpFx(narutoJumpPack)))||
      (allowNarutoGuard===true&&![1015,1016,1017,1018,1021].every(frame=>findOriginalNarutoGuardCell(resources.p2.guard,frame)))||
      (groundDashSeat!==null&&!validDashPack(dashPack,groundDashSeat))||(narutoJumpPack!==null&&!isVerifiedOriginalStockAirJumpFx(narutoJumpPack)))return null;
@@ -413,7 +413,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   const tsunateLane=prior.tsunate?beginTrainingTsunateWall(prior.tsunate,{...effect,input:sampled[0],media:owner.resources.tsunate,stage:owner.resources.map.stage}):null;
   const itachiLane=prior.itachi?beginTrainingItachiAssistWall(prior.itachi,{...effect,input:sampled[0],media:owner.resources.itachi.actor,stage:owner.resources.map.stage,random:owner.effectRandom}):null;
   const suigetsuLane=prior.suigetsu?beginSuigetsuWall(prior.suigetsu,{...effect,input:sampled[0],media:owner.resources.suigetsu,stage:owner.resources.map.stage,clock:before.clock}):null;
-  const garraLane=prior.garra?beginTrainingGarraWall(prior.garra,{...effect,input:sampled[1],effectRandom:owner.effectRandom,renji:trainingCandidate(owner.resources)?.energyBurst!=null}):null;
+  const garraLane=prior.garra?beginTrainingGarraWall(prior.garra,{...effect,input:sampled[1],effectRandom:owner.effectRandom,renji:trainingCandidate(owner.resources)?.energyBurst!=null||trainingCandidate(owner.resources)?.narutoReplacement!=null}):null;
 
   // The reservation is a bounded experiment, not original overlapping
   // bisha semantics. Reserve at wall entry even on the terminal drain wall.

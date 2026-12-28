@@ -181,9 +181,9 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     if(resources.itachi&&(!itachi||!fzPainter||!paintHud))return false;
     if(resources.suigetsu&&(!suigetsu||!fzPainter||!paintHud))return false;
     const konPainter=!candidate&&!sai&&!tenten&&!shikamaru&&!suigetsu&&!itachi&&!tsunate&&!obito&&!orihime&&!uryuu&&!yachiru&&!kenpachi&&!byakuya&&!white2&&!minato&&!shishio&&!madara&&!nemu&&!tsuchikage&&!kimimaro&&!jiraiya&&!soifon&&!rangiku&&!yamamoto&&!padipata&&!temari&&!yoruichi&&!halibel&&!hinata&&!ino&&!stake&&!yin&&!grimmjow&&kon?kon.paint(resources.kon):null;
-    const garraRuntime=candidate?.energyBurst?{paint:createStockTrainingGarraPainter,voices:createStockTrainingGarraVoices}:candidate?null:garra;
+    const garraRuntime=(candidate?.energyBurst||candidate?.narutoReplacement)?{paint:createStockTrainingGarraPainter,voices:createStockTrainingGarraVoices}:candidate?null:garra;
     const garraPainter=garraRuntime?.paint(resources.garra)??null;
-    if(candidate?.energyBurst&&!garraPainter)return false;
+    if((candidate?.energyBurst||candidate?.narutoReplacement)&&!garraPainter)return false;
     if(!candidate&&((kon&&!konPainter&&!sai&&!tenten&&!shikamaru&&!suigetsu&&!itachi&&!tsunate&&!obito&&!orihime&&!uryuu&&!yachiru&&!kenpachi&&!byakuya&&!white2&&!minato&&!shishio&&!madara&&!nemu&&!tsuchikage&&!kimimaro&&!jiraiya&&!soifon&&!rangiku&&!yamamoto&&!padipata&&!temari&&!yoruichi&&!halibel&&!hinata&&!ino&&!stake&&!yin&&!grimmjow)||(garra&&!garraPainter)||sequentialAssists!==Boolean(konPainter&&garraPainter)))return false;
     const guardArt=useNarutoGuard?resources.p2.guard:null;
     if(useNarutoGuard&&!isVerifiedOriginalNarutoGuardPack(guardArt))return false;
