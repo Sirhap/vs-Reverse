@@ -1,3 +1,4 @@
+import {isFirstIchigoBurstFlyHit} from "./stock-ichigo-first-burst.mjs";
 import {isBankaiBurstFlyHit} from "./stock-ichigo-bankai-burst.mjs";
 import {claimMode22SasukeUFly} from "./stock-mode22-sasuke-player.mjs";
 import {isBankaiSuperBishaHit} from "./stock-ichigo-wanjie-super-bisha.mjs";
@@ -219,6 +220,10 @@ export function beginStockNarutoIchigoGroundBishaFly(target,hit){
 export function beginStockNarutoBankaiAirUFly(target,h){
  if(!target||(!isBankaiAirUHit(h,target)&&!isBankaiDownUHit(h,target)&&!isBankaiUpUHit(h,target)&&!isBankaiGroundBishaHit(h,target)&&!isBankaiThrowFlyHit(h,target)&&!isBankaiUpperBishaHit(h,target)&&!isBankaiSuperBishaHit(h,target)&&!isBankaiBurstFlyHit(h,target))||consumed.has(h)||h.hitVO.hurtType!==1||!target.alive||h.hpBefore!==target.hp||h.hpAfter!==Math.max(0,target.hp-h.hitVO.power))return null;
  return startOrdinaryFly(target,h);
+}
+export function beginStockNarutoFirstIchigoBurstFly(target,contact){
+ if(!isFirstIchigoBurstFlyHit(contact,target)||consumed.has(contact))return null;
+ return startOrdinaryFly(target,contact);
 }
 export function beginStockNarutoRukiaBurstFly(target,contact){
  if(!isRukiaBurstContact(contact,target)||consumed.has(contact))return null;

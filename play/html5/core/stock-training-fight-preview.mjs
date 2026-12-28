@@ -2,7 +2,7 @@ import {createUlquiorraGroundMedia} from "./stock-ulquiorra-ground-media.mjs";
 import {createChadNeutralBishaPlayback} from "./stock-chad-neutral-bisha-media.mjs";
 import {createStockTrainingGarraPainter} from "./stock-training-garra-paint.mjs";
 import {createStockTrainingGarraVoices} from "./stock-training-garra-voices.mjs";
-import {createStockActorSteelGlow} from "./stock-steel-glow.mjs";
+import {createStockActorSteelGlow,stockSteelGlow} from "./stock-steel-glow.mjs";
 import {createRenjiBishaPlayback} from "./stock-renji-bisha-media.mjs";
 import {createRenjiAirDashMedia} from "./stock-renji-air-dash.mjs";
 import {createChadDownJMedia} from "./stock-chad-down-j-media.mjs";
@@ -229,6 +229,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const chadJ4=createChadJ4Media(candidate,{getSfxGain}),chadDownJ=createChadDownJMedia(candidate,{getSfxGain,slash:ichigoFx,narutoFx});
     const candidateSlash=["sasuke_xz","itachi","orochimaru","pain","ichigo_zero","aizen","ikkaku","toushirou","toushirou_wanjie","naruto_yw","renji","byakuya","byakuya_wanjie","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kenpachi"].includes(candidate?.id),sasukeHeavy=candidate?.id==="sasuke_xz"?createSasukeXzJ4Media(candidate,{getSfxGain}):candidate?.id==="sasuke"?createSasukeJ3Media(candidate,{getSfxGain}):null;
     const burstAudio=candidate?.energyBurst?createLocalRoundAudio(candidate.energyBurst.sounds,[12,24],{getSfxGain}):null;
+    const ordinaryBurstGlowCells=new WeakMap();
     const bankaiBurstGlow=bisha?.bankai?.burst?createStockActorSteelGlow((g,a)=>bisha.drawActor(g,a)):null;
     const burstGlow=burstAudio?createStockActorSteelGlow((g,a)=>drawTrainingCandidateActor(candidate,g,a)):null;
     const chadBisha=candidate?.chadNeutralBisha?createChadNeutralBishaPlayback(candidate,{getSfxGain}):null;
@@ -320,7 +321,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
         if(dashShadowPainter&&ichigoDashShadow)dashShadowPainter.draw(world,ichigoDashShadow.read());
         renjiAirDash?.drawShadows(world);chadDownJ?.draw(world);kenshinWalkShadow?.draw(world);downU?.drawShadow(world);bisha?.drawShadows(world);sasukeDownJ?.drawShadows(world);
         for(const actor of [state.battle.p1,state.battle.p2]){
-          if(actor.slot==="p1"&&actor.isSuperSteelBody)bankaiBurstGlow?.(world,actor);
+          if(actor.slot==="p1"&&actor.isSuperSteelBody&&actor.id!=="ichigo")bankaiBurstGlow?.(world,actor);
           if(bisha?.drawActor(world,actor)||airU?.drawActor(world,actor))continue;
           if(airJ&&actor.active==="ichigo-air-j"&&ichigoAirJ.draw(world,actor))continue;
           if(upU?.drawActor(world,actor)||downU?.drawActor(world,actor)||upJ?.drawActor(world,actor)||downJ?.drawActor(world,actor)||thirdJ?.drawActor(world,actor)||groundUPaint?.drawActor(world,actor)||tenten?.drawReaction(world,actor)||itachi?.drawReaction(world,actor)||tsunate?.drawReaction(world,actor)||padipata?.drawReaction(world,actor)||yamamoto?.drawReaction(world,actor)||soifon?.drawReaction(world,actor)||jiraiya?.drawReaction(world,actor)||tsuchikage?.drawReaction(world,actor)||madara?.drawReaction(world,actor)||white2?.drawReaction(world,actor)||minato?.drawReaction(world,actor)||shishio?.drawReaction(world,actor)||kenpachi?.drawReaction(world,actor)||halibel?.drawReaction(world,actor)||stake?.drawReaction(world,actor)||yin?.drawReaction(world,actor)||grimmjow?.drawReaction(world,actor)||throwMedia?.drawActor(world,actor)||xzJ5?.drawReaction(world,actor)||chadDownJ?.drawReaction(world,actor)||renjiDirection?.drawReaction(world,actor)||sasukeDownJ?.drawReaction(world,actor)||sasukeDownJ?.drawActor(world,actor))continue;
@@ -344,6 +345,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
           world.save();
           try{
             world.translate(actor.renderX??actor.x,actor.renderY??actor.y);world.scale(facing,1);if(xzJ5?.tinted(actor)||obito?.tintActive(actor))world.filter="brightness(0)";
+            if(actor.id==="ichigo"&&actor.isSuperSteelBody){let glow=ordinaryBurstGlowCells.get(cell);if(!glow){glow=stockSteelGlow(pack.images[id],cell,0xffff00);ordinaryBurstGlowCells.set(cell,glow);}world.drawImage(glow,cell.x-10,cell.y-10,cell.width+20,cell.height+20);}
             world.drawImage(sasukeDownJ?.tintedImage(actor,pack.images[id])??xzAirJ?.tintedImage(actor,pack.images[id])??pack.images[id],cell.sx,cell.sy,cell.sw,cell.sh,cell.x,cell.y,cell.width,cell.height);
           }finally{world.restore();}
         }
@@ -506,7 +508,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
         // GameMainLogicCtrler checks either member of the opposing pair.
         if(next.receipt.worldRan&&[131,148].includes(state.battle.p1.swingFrame))a1.play("swing");
         if(!candidate&&next.receipt.worldRan&&state.battle.p2.swingFrame===132)a2.play("swing");
-        fx1.advance({animation,contact:next.receipt.contacts.find(c=>c.type!=="bankai-burst"&&!(bisha&&["bs","bs1","sbs","cbs"].includes(c.id)&&c.hitType!==1)&&!(bisha&&["tz","zh2","zh1","zh3"].includes(c.id)&&c.hitType===6)&&!(airU&&c.id==="tz"&&c.attacker==="p1")&&!(upU&&c.id==="zh3"&&c.attacker==="p1")&&!(downU&&c.id==="zh2"&&c.attacker==="p1")&&!(upJ&&["kj21","kj2"].includes(c.id)&&c.attacker==="p1")&&!(downJ&&c.id==="kj1"&&c.attacker==="p1")&&!(thirdJ&&c.id==="k3"&&c.attacker==="p1"&&c.hitType===6)&&((c.attacker==="p1"&&!((renjiDirection||chadDownJ)&&["break","block"].includes(c.kind))&&!((sasukeDownJ||renjiDirection||chadDownJ)&&c.kind==="steel"))||c.attacker==="tenten"||c.attacker==="suigetsu"))});
+        fx1.advance({animation,contact:next.receipt.contacts.find(c=>!["bankai-burst","ichigo-burst"].includes(c.type)&&!(bisha&&["bs","bs1","sbs","cbs"].includes(c.id)&&c.hitType!==1)&&!(bisha&&["tz","zh2","zh1","zh3"].includes(c.id)&&c.hitType===6)&&!(airU&&c.id==="tz"&&c.attacker==="p1")&&!(upU&&c.id==="zh3"&&c.attacker==="p1")&&!(downU&&c.id==="zh2"&&c.attacker==="p1")&&!(upJ&&["kj21","kj2"].includes(c.id)&&c.attacker==="p1")&&!(downJ&&c.id==="kj1"&&c.attacker==="p1")&&!(thirdJ&&c.id==="k3"&&c.attacker==="p1"&&c.hitType===6)&&((c.attacker==="p1"&&!((renjiDirection||chadDownJ)&&["break","block"].includes(c.kind))&&!((sasukeDownJ||renjiDirection||chadDownJ)&&c.kind==="steel"))||c.attacker==="tenten"||c.attacker==="suigetsu"))});
         if(airJ&&next.receipt.worldRan&&state.battle.p1.airJCue===73)airJ.play(73);
         thirdJ?.step(animation,next.receipt,state.battle);downJ?.step(animation,next.receipt,state.battle);upJ?.step(animation,next.receipt,state.battle);downU?.step(animation,next.receipt,state.battle,priorBattle);upU?.step(animation,next.receipt,state.battle);airU?.step(animation,next.receipt,state.battle);
         fx2.advance({animation,contact:next.receipt.contacts.find(c=>c.attacker==="p2"&&!(candidate?.chadAir&&["tk","tz1","tz"].includes(c.id))&&!(chadDownJ&&["block","break"].includes(c.kind))&&!(downJ&&c.kind==="steel")&&(!sasukeHeavy||c.hitType!==6&&!(candidate?.throw1&&(c.id==="sh1"||c.id==="sh2")))&&(!sasukeDownJ||c.hitType!==9&&c.kind!=="steel"&&!["kj21","tz"].includes(c.id)&&!["zh12","zh3","zh31"].includes(c.id))&&!(candidate?.superEntry&&["cbs","cbs1","cbs2","cbs3"].includes(c.id))&&(!xzJ5||c.hitType!==7)&&(!xzAirJ||c.hitType!==9)&&(!renjiBisha||!["bs2","sbs","cbs2"].includes(c.id)))});
