@@ -60,7 +60,7 @@ export function createUryuuTrainingArrowMedia(entry,narutoFx,{getSfxGain,random=
     track.mark({source:type.symbol,...c.hitCenter,age:0,rotation:Math.floor(random()*360),add:true});sound.play(type.cue);track.cue(type.cue);track.flash(.2);track.startShake(6,400);
     if(voice&&!sound.isPlaying(31)&&!sound.isPlaying(32)&&random()<=.5)sound.play(voice.order[Math.floor(random()*voice.order.length)]===2?31:32);
    }
-   if(launch)for(const c of contacts)if(c.attacker==="p2"&&c.kind==="hit"&&(c.id==="zh3"||c.id==="kj1"||c.id==="zh1"&&c.detachedArrow)&&c.hitType===5){
+   if(launch)for(const c of contacts)if(c.attacker==="p2"&&c.kind==="hit"&&(c.id==="zh3"||c.id==="kj1"||["zh1","tz"].includes(c.id)&&c.detachedArrow)&&c.hitType===5){
     track.mark({source:679,...c.hitCenter,age:0,rotation:Math.floor(random()*360),add:true});track.cue(6);sound.play(6);track.flash(.2);track.startShake(6,400);
    }
    if(worldRan&&launch)for(const e of battle?.p1?.zhao3Events??[]){
@@ -72,7 +72,7 @@ export function createUryuuTrainingArrowMedia(entry,narutoFx,{getSfxGain,random=
   drawArrows(ctx,battle){
    for(const a of battle?.p2?.uryuuRain??[])entry.uryuuRainArrow.draw(ctx,a.frame,a.x,a.y,a.facing);
    for(const a of battle?.p2?.uryuuArrows??[]){
-    if(a.render){ctx.save();try{ctx.translate(a.x,a.y);ctx.scale(a.facing,1);ctx.rotate(a.render[2]*Math.PI/180);ctx.scale(a.render[0],a.render[1]);(a.kind==="zh1"?entry.uryuuGroundArrow:arrow).draw(ctx,a.frame,0,0,1);}finally{ctx.restore();}}
+    if(a.render){ctx.save();try{ctx.translate(a.x,a.y);ctx.scale(a.facing,1);ctx.rotate(a.render[2]*Math.PI/180);ctx.scale(a.render[0],a.render[1]);(["zh1","tz"].includes(a.kind)?entry.uryuuGroundArrow:arrow).draw(ctx,a.frame,0,0,1);}finally{ctx.restore();}}
     else (a.kind==="k2"?entry.uryuuArrow2:arrow).draw(ctx,a.frame,a.x,a.y,a.facing);
    }
   },

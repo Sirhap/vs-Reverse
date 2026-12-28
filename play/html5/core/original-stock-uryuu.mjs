@@ -5,6 +5,8 @@ const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object
  j1:"1f2dcdc1023c61d4d622f611a6d9b13b0b61911dd2dcc7d90551675414d4de95",
  j2:"dcc1609f93a34e6ac185916906ebca603c9521ce74ec8bb50a5808f06f188de4",
  j3:"d902a0dc6c9f35710375f3f10af25b6bcca75361ef23a6dd50842c13b32ebf15",
+ "air-j":"db4ce724444e69d334e7df8a01e44a880a02167b32bfbe811e5ad8893d46241a",
+ "air-u":"17822d1e009983322a5e7e6d068c3b15421bd799a342889318ccd3a28e7e748c",
  "down-u":"0914a997b97a774cec4fbcdbe45d3ef0dea8fdb46e18b1ff89356ccea0f4cb81",
  "rain-arrow":"ce124de53e300e0e4e212d2977fe23a5e46453a38f110e1a320da968dfa7d603",
  "down-j":"134c38120418c21bb37d4c91d4f97356926a03b04d2126f1d6a7371541ce2643",
@@ -66,6 +68,7 @@ async function load(group,{signal}={}){
    ...(group==="rain-arrow"?{attackLabel:f=>row(f)?.attackLabel??null}:{}),
    ...(["j1","j2"].includes(group)?{isArrowLaunch:f=>Boolean(row(f)?.arrowMarker&&f===(group==="j2"?180:149))}:{}),
    ...(group==="j3"?{arrowSeed:(name,x,y,d)=>{if(!owned.has(pack)||!valid(x,y,d))return null;const a=m.arrows[name];if(!a)return null;return {x:x+d*a.spawn[0]+a.spawn[2],y:y+a.spawn[1]+a.spawn[3],bounds:a.bounds,render:a.render};}}:{}),
+   ...(["air-j","air-u"].includes(group)?{airArrowSeed:(f,x,y,d)=>{if(!owned.has(pack)||!valid(x,y,d)||!row(f)?.airMarker)return null;const a=m.airArrow;return {x:x+d*a.spawn[0]+a.spawn[2],y:y+a.spawn[1]+a.spawn[3],bounds:a.bounds,render:a.render};}}:{}),
    ...(group==="ground-u"?{groundArrowSeed:(x,y,d)=>{if(!owned.has(pack)||!valid(x,y,d))return null;const a=m.groundArrow;return {x:x+d*a.spawn[0]+a.spawn[2],y:y+a.spawn[1]+a.spawn[3],bounds:a.bounds,render:a.render};}}:{}),
    ...(["arrow","arrow2"].includes(group)?{
     spawn:(x,y,d)=>owned.has(pack)&&valid(x,y,d)?{x:x+d*m.spawn[0]+m.spawn[2],y:y+m.spawn[1]+m.spawn[3],hold:m.hold}:null,
@@ -111,3 +114,6 @@ export const loadOriginalUryuuDownJ=o=>load("down-j",o),isOriginalUryuuDownJ=p=>
 
 export const loadOriginalUryuuDownU=o=>load("down-u",o),isOriginalUryuuDownU=p=>owned.get(p)==="down-u";
 export const loadOriginalUryuuRainArrow=o=>load("rain-arrow",o),isOriginalUryuuRainArrow=p=>owned.get(p)==="rain-arrow";
+
+export const loadOriginalUryuuAirJ=o=>load("air-j",o),isOriginalUryuuAirJ=p=>owned.get(p)==="air-j";
+export const loadOriginalUryuuAirU=o=>load("air-u",o),isOriginalUryuuAirU=p=>owned.get(p)==="air-u";

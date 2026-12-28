@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
-const walkGates=process.env.BVN_URYUU_TRAIN_WALK_GATES==="1",rain=process.env.BVN_URYUU_TRAIN_RAIN==="1",rainWhiff=process.env.BVN_URYUU_TRAIN_RAIN_WHIFF==="1",downJ=process.env.BVN_URYUU_TRAIN_DOWN_J==="1",downJReverse=process.env.BVN_URYUU_TRAIN_DOWN_J_REVERSE==="1",downJWhiff=process.env.BVN_URYUU_TRAIN_DOWN_J_WHIFF==="1",downJCancel=process.env.BVN_URYUU_TRAIN_DOWN_J_CANCEL==="1",upJCancel=process.env.BVN_URYUU_TRAIN_UP_J_CANCEL==="1",upJ=process.env.BVN_URYUU_TRAIN_UP_J==="1",groundU=process.env.BVN_URYUU_TRAIN_GROUND_U==="1",groundCancel=process.env.BVN_URYUU_TRAIN_GROUND_U_CANCEL==="1",upper=process.env.BVN_URYUU_TRAIN_UP_U==="1",upperCancel=process.env.BVN_URYUU_TRAIN_UP_U_CANCEL==="1",nearThird=process.env.BVN_URYUU_TRAIN_THIRD_NEAR==="1",third=nearThird||process.env.BVN_URYUU_TRAIN_THIRD==="1",chain=third||process.env.BVN_URYUU_TRAIN_CHAIN==="1",missing=process.env.BVN_URYUU_TRAIN_MISSING,parts={rain:"stock-uryuu-rain-arrow/manifest.json",downJ:"stock-uryuu-down-j/actor.png",upJ:"stock-uryuu-up-j/actor.png",arrow:"stock-uryuu-arrow/actor.png",impact:"stock-light-magic-hit-effects/light-magic-hit.png",voice:"stock-uryuu-j1/sound-73.wav",face:"stock-uryuu-motion/uryuu-m.png",dash:"candidate-dash/uryuu/shadow.png",hurt:"stock-uryuu-encounter/sound-3.wav",j2:"stock-uryuu-j2/actor.png",arrow2:"stock-uryuu-arrow2/manifest.json",j2voice:"stock-uryuu-j2/sound-98.wav",j3:"stock-uryuu-j3/actor.png",upU:"stock-uryuu-up-u/actor.png",groundU:"stock-uryuu-ground-u/actor.png",arrowU:"stock-uryuu-arrow-u/manifest.json"};
+const airChain=process.env.BVN_URYUU_TRAIN_AIR_CHAIN==="1",airDirect=process.env.BVN_URYUU_TRAIN_AIR_DIRECT==="1",airThird=process.env.BVN_URYUU_TRAIN_AIR_THIRD==="1",airGrants=process.env.BVN_URYUU_TRAIN_AIR_GRANTS==="1",airCounter=process.env.BVN_URYUU_TRAIN_AIR_COUNTER==="1",walkGates=process.env.BVN_URYUU_TRAIN_WALK_GATES==="1",rain=process.env.BVN_URYUU_TRAIN_RAIN==="1",rainWhiff=process.env.BVN_URYUU_TRAIN_RAIN_WHIFF==="1",downJ=process.env.BVN_URYUU_TRAIN_DOWN_J==="1",downJReverse=process.env.BVN_URYUU_TRAIN_DOWN_J_REVERSE==="1",downJWhiff=process.env.BVN_URYUU_TRAIN_DOWN_J_WHIFF==="1",downJCancel=process.env.BVN_URYUU_TRAIN_DOWN_J_CANCEL==="1",upJCancel=process.env.BVN_URYUU_TRAIN_UP_J_CANCEL==="1",upJ=process.env.BVN_URYUU_TRAIN_UP_J==="1",groundU=process.env.BVN_URYUU_TRAIN_GROUND_U==="1",groundCancel=process.env.BVN_URYUU_TRAIN_GROUND_U_CANCEL==="1",upper=process.env.BVN_URYUU_TRAIN_UP_U==="1",upperCancel=process.env.BVN_URYUU_TRAIN_UP_U_CANCEL==="1",nearThird=process.env.BVN_URYUU_TRAIN_THIRD_NEAR==="1",third=nearThird||process.env.BVN_URYUU_TRAIN_THIRD==="1",chain=third||process.env.BVN_URYUU_TRAIN_CHAIN==="1",missing=process.env.BVN_URYUU_TRAIN_MISSING,parts={airJ:"stock-uryuu-air-j/actor.png",airU:"stock-uryuu-air-u/actor.png",rain:"stock-uryuu-rain-arrow/manifest.json",downJ:"stock-uryuu-down-j/actor.png",upJ:"stock-uryuu-up-j/actor.png",arrow:"stock-uryuu-arrow/actor.png",impact:"stock-light-magic-hit-effects/light-magic-hit.png",voice:"stock-uryuu-j1/sound-73.wav",face:"stock-uryuu-motion/uryuu-m.png",dash:"candidate-dash/uryuu/shadow.png",hurt:"stock-uryuu-encounter/sound-3.wav",j2:"stock-uryuu-j2/actor.png",arrow2:"stock-uryuu-arrow2/manifest.json",j2voice:"stock-uryuu-j2/sound-98.wav",j3:"stock-uryuu-j3/actor.png",upU:"stock-uryuu-up-u/actor.png",groundU:"stock-uryuu-ground-u/actor.png",arrowU:"stock-uryuu-arrow-u/manifest.json"};
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
@@ -184,6 +184,61 @@ try{
     console.log("actual W+J cancel",JSON.stringify({target,old:old.f.tick,next:next.f.tick,landing:done.f.p2.y}));
    }
   }
+  if(airChain||airDirect){
+   await p.keyboard.down("ArrowRight");await wait(w=>gap(w)>205&&w.f.p2.facing===1,"true air projectile range");await p.keyboard.up("ArrowRight");await wait(w=>w.f.p2.pose==="idle","air spacing ready");
+   if(airChain){await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.facing===-1&&w.f.p2.pose==="walk","air forward direction");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle","true air standing");}
+   const from=(await read()).f.tick,pcm0=(await p.evaluate(()=>uryuuObserved.sounds)).length;
+   if(airChain){await p.keyboard.down("Numpad2");await wait(w=>w.f.p2.pose==="jump"&&w.f.p2.y<470,"real key K rising");await p.keyboard.up("Numpad2");}
+   else await hold("Numpad2",120);
+   await wait(w=>w.f.p2.pose==="jump"&&w.f.p2.y<480,"source actual airborne");
+   if(airChain){
+    await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.active==="uryuu-air"&&w.f.uryuuAir.phase==="air-j","real key air J");await p.keyboard.up("Numpad1");
+    const grant=await wait(w=>w.f.uryuuAir?.skillGrant===true,"native F98 air-U grant");await p.keyboard.down("Numpad4");const cast=await wait(w=>w.f.uryuuAir?.phase==="air-u","real native air J→U");await p.keyboard.up("Numpad4");
+    assert(cast.f.tick-grant.f.tick<=2);assert.equal(cast.f.uryuuAir.from,"跳砍");
+   }else{await hold("Numpad4",120);await wait(w=>w.f.uryuuAir?.phase==="air-u","true touch direct air U");}
+   const end=await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle"&&w.f.p1.hp===1000&&!w.f.uryuuArrow.arrows.length,"source air return and independent arrows clean");
+   const trace=end.rows.filter(r=>r.tick>=from),hits=trace.flatMap(r=>r.contacts).filter(c=>["tk","tz"].includes(c.id)),shots=trace.flatMap(r=>r.uryuuArrow.arrows).filter(a=>["tk","tz"].includes(a.kind)),pcm=(await p.evaluate(()=>uryuuObserved.sounds)).slice(pcm0);
+   console.log("actual Uryuu air route",JSON.stringify({chain:airChain,hits,shots:[...new Set(shots.map(a=>a.sourceFrame))],raw:shots.filter(a=>a.hold>=27).slice(0,10).map(a=>[a.kind,a.sourceFrame,a.hold,a.vecX,a.vecY,a.render?.[2]]),frames:[...new Set(trace.map(r=>r.p2.frame))],pcm,actor:end.f.p2,victim:end.f.p1}));
+   if(airChain){assert.deepEqual([...new Set(shots.map(a=>a.sourceFrame))],[86,91,96,119]);assert(shots.filter(a=>a.kind==="tk").every(a=>a.render[2]===40&&a.vecY===13));assert(hits.some(h=>h.id==="tk")&&hits.some(h=>h.id==="tz"));}
+   else{assert.deepEqual([...new Set(shots.map(a=>a.sourceFrame))],[119]);assert.equal(hits.length,0);}
+   assert(shots.some(a=>a.kind==="tz"&&a.render[2]===0&&a.vecY===10));assert(trace.some(r=>r.p2.frame===63)&&trace.some(r=>r.p2.frame===68));assert(pcm.some(a=>a[2]===12172)&&pcm.some(a=>a[2]===18897));
+  }
+  if(airThird){
+   const from=(await read()).f.tick,pcm0=(await p.evaluate(()=>uryuuObserved.sounds)).length;
+   await p.keyboard.down("Numpad2");await wait(w=>w.f.p2.pose==="jump"&&w.f.p2.y<470,"real closer K");await p.keyboard.up("Numpad2");
+   await hold("Numpad1",120);await wait(w=>w.f.uryuuAir?.phase==="air-j","true third-arrow independent touch");
+   const end=await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle"&&w.f.p1.hp===1000&&!w.f.uryuuArrow.arrows.length,"third-arrow real recovery"),trace=end.rows.filter(r=>r.tick>=from),hits=trace.flatMap(r=>r.contacts).filter(c=>c.id==="tk"),shots=trace.flatMap(r=>r.uryuuArrow.arrows).filter(a=>a.kind==="tk");
+   console.log("actual closer air J",JSON.stringify({hits,shots:[...new Set(shots.map(a=>a.sourceFrame))],starts:[86,91,96].map(f=>{const a=shots.find(a=>a.sourceFrame===f);return [f,a?.x,a?.y,a?.hold];}),pcm:(await p.evaluate(()=>uryuuObserved.sounds)).slice(pcm0)}));
+   assert.deepEqual([...new Set(shots.map(a=>a.sourceFrame))],[86,91,96]);assert(hits.some(h=>h.sourceFrame===96&&h.hitVO.power===20));assert(trace.some(r=>r.p2.frame===68));
+  }
+  if(airGrants){
+   await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.pose==="walk"&&w.f.p2.facing===1,"isolated reverse air grants");await p.keyboard.up("ArrowRight");await wait(w=>w.f.p2.pose==="idle","native stance");
+   for(const [upper,skill] of [[true,false],[true,true],[false,true]]){
+    const from=(await read()).f.tick;
+    if(upper){await p.keyboard.down("ArrowUp");await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.active==="uryuu-up-j","native W+J launch");await p.keyboard.up("Numpad1");await p.keyboard.up("ArrowUp");}
+    else{await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.frame===204,"original J1→J2→J3");await p.keyboard.up("Numpad1");}
+    const grant=await wait(w=>w.f.p2.frame===(upper?371:217),"actual ground-to-air source grant");
+    if(skill)await hold("Numpad4",100);else{await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.active==="uryuu-air","real upper J air J");await p.keyboard.up("Numpad1");}
+    const cast=await wait(w=>w.f.p2.active==="uryuu-air"&&w.f.uryuuAir?.phase===(skill?"air-u":"air-j"),"native actual air follow-up");
+    assert.equal(cast.f.uryuuAir.from,upper?"砍技2":"砍3");
+    const done=await wait(w=>w.f.p2.pose==="idle"&&!w.f.uryuuArrow.arrows.length,"original independent arrows and air follow-up recover"),trace=done.rows.filter(r=>r.tick>=from);
+    assert(!trace.some(r=>r.tick>grant.f.tick&&r.tick<cast.f.tick&&r.p2.frame===1));assert(!trace.some(r=>r.contacts.length));
+    assert(trace.some(r=>r.p2.frame===63)&&trace.some(r=>r.p2.frame>=68&&r.p2.frame<=70&&r.p2.y===570));
+    console.log("actual ground-to-air grant",JSON.stringify({upper,skill,origin:grant.f.p2.frame,entry:cast.f.uryuuAir.from,frame:cast.f.p2.frame,landing:done.f.p2.y,landingFrames:[...new Set(trace.filter(r=>r.p2.frame>=68&&r.p2.frame<=70).map(r=>r.p2.frame))]}));
+   }
+  }
+  if(airCounter){
+   await p.keyboard.down("ArrowLeft");await wait(w=>gap(w)<35,"actual near source counter");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle","counter ready");
+   const from=(await read()).f.tick;
+   await p.keyboard.down("j");await wait(w=>w.f.p1.frame===128,"P1 real original ground J");await p.keyboard.up("j");
+   await p.keyboard.down("Numpad2");await wait(w=>w.f.p2.frame===48&&w.f.p2.pose==="jump","actual source K windup before counter overlap");await p.keyboard.up("Numpad2");await p.keyboard.down("ArrowDown");
+   await wait(w=>w.f.p1.frame>=133&&w.f.p1.frame<=140,"actual counter window finishes");await p.keyboard.up("ArrowDown");const got=await read(),window=got.rows.filter(r=>r.tick>=from),hit=window.flatMap(r=>r.contacts).find(h=>h.attacker==="p1");
+   console.log("actual counter window",JSON.stringify(window.filter(r=>r.p1.frame>=128&&r.p1.frame<=133).map(r=>[r.tick,r.p1.frame,r.p2.frame,r.p1.x,r.p2.x,r.p2.y,r.p2.pose,r.contacts])));assert(hit,"actual overlap hit");
+   console.log("actual Uryuu air counter",JSON.stringify(hit));
+   assert.equal(hit.kind,"hit");assert.equal(hit.hurtVelocity.y,-3);
+   const end=await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.hp===1000,"air hurt and actual landing recovery");const trace=end.rows.filter(r=>r.tick>=from);
+   assert(trace.some(r=>r.p2.frame===985)&&trace.some(r=>r.p2.frame===992));assert(trace.some(r=>r.p2.frame>=985&&r.p2.frame<=992&&r.p2.y===570));assert.equal(end.f.p2.y,570);assert(!trace.some(r=>r.p2.pose==="guard"||r.p2.frame===68));
+  }
   if(walkGates){
    for(const [label,key,up,active,first] of [["砍1","Numpad1",false,"candidate-j",144],["招1","Numpad4",false,"uryuu-ground-u",328],["招3","Numpad4",true,"uryuu-up-u",292],["砍技2","Numpad1",true,"uryuu-up-j",361]]){
     await p.keyboard.down("ArrowRight");
@@ -287,7 +342,7 @@ try{
    await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:points});await wait(w=>w.f.p2.active==="uryuu-up-u","true reverse touch W+U");await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
    const ended=await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.frame===1,"reverse W+U returns");assert(!ended.rows.some(r=>r.tick>=rev&&r.contacts.length));assert(ended.rows.some(r=>r.tick>=rev&&r.p2.frame===303));
   }
-  if(!upJ&&!downJ&&!downJReverse&&!downJWhiff&&!downJCancel&&!rain&&!rainWhiff&&!walkGates){
+  if(!upJ&&!downJ&&!downJReverse&&!downJWhiff&&!downJCancel&&!rain&&!rainWhiff&&!walkGates&&!airChain&&!airDirect&&!airCounter&&!airThird&&!airGrants){
   await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.pose==="walk"&&w.f.p2.facing===1,"reverse physical direction");await p.keyboard.up("ArrowRight");
   w=await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.facing===1,"reverse stand");const reverse=w.f.tick;
   if(chain){const b=await p.locator('#local-duel-controls [data-key="Numpad1"]').boundingBox();await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:b.x+b.width/2,y:b.y+b.height/2,id:4}]});await wait(w=>third?w.f.p2.frame===204&&w.f.p2.vecX===-5:w.f.p2.frame===171&&w.f.p2.vecX===15,"reverse real touch original follow-on");await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});}
@@ -304,9 +359,9 @@ try{
   const d=await p.evaluate(()=>({rows:bvnStockTrainingFightEvidence.rows,hud:bvnStockTrainingFightEvidence.hud,obs:uryuuObserved}));
   assert(d.hud.draws.some(r=>r.id==="portrait-uryuu"&&r.seat==="p2"));assert(d.rows.every(r=>r.p2.energy===150&&r.p2.energyMax===150));if(d.hud.energy)assert.deepEqual([d.hud.energy[1].energy,d.hud.energy[1].energyMax],[150,150]);assert(d.obs.actor&&d.obs.j1&&d.obs.arrow&&d.obs.impact);
   assert(new Set(d.obs.projectiveCells).size>=4);
-  if(!upJ&&!downJ&&!downJReverse&&!downJWhiff&&!downJCancel&&!rain&&!rainWhiff&&!walkGates)assert(d.rows.some(r=>r.p2.frame===985));if(third)for(const face of [-1,1])for(const angle of [7,25,46])assert(d.obs.rotatedArrows.some(v=>v[0]===face&&v[1]===angle),"actual rotated arrow "+face+"/"+angle);
-  if(!upJ&&!downJ&&!downJReverse&&!downJWhiff&&!downJCancel&&!rain&&!rainWhiff&&!walkGates)for(const fmt of [[22050,1,9868],[22050,1,16128],[22050,1,7423]])assert(d.obs.sounds.some(a=>a.join()===fmt.join()),"missing source sound "+fmt);
-  if(!upJ&&!downJ&&!downJReverse&&!downJWhiff&&!downJCancel&&!rain&&!rainWhiff&&!walkGates)assert(d.obs.sounds.some(f=>f[0]===44100&&f[1]===2&&[13824,16128].includes(f[2])));
+  if(!upJ&&!downJ&&!downJReverse&&!downJWhiff&&!downJCancel&&!rain&&!rainWhiff&&!walkGates&&!airChain&&!airDirect&&!airCounter&&!airThird&&!airGrants)assert(d.rows.some(r=>r.p2.frame===985));if(third)for(const face of [-1,1])for(const angle of [7,25,46])assert(d.obs.rotatedArrows.some(v=>v[0]===face&&v[1]===angle),"actual rotated arrow "+face+"/"+angle);
+  if(!upJ&&!downJ&&!downJReverse&&!downJWhiff&&!downJCancel&&!rain&&!rainWhiff&&!walkGates&&!airChain&&!airDirect&&!airCounter&&!airThird&&!airGrants)for(const fmt of [[22050,1,9868],[22050,1,16128],[22050,1,7423]])assert(d.obs.sounds.some(a=>a.join()===fmt.join()),"missing source sound "+fmt);
+  if(!upJ&&!downJ&&!downJReverse&&!downJWhiff&&!downJCancel&&!rain&&!rainWhiff&&!walkGates&&!airChain&&!airDirect&&!airCounter&&!airThird&&!airGrants)assert(d.obs.sounds.some(f=>f[0]===44100&&f[1]===2&&[13824,16128].includes(f[2])));
   await p.keyboard.down("Escape");w=await wait(w=>w.pause?.open,"pause");await p.keyboard.up("Escape");
   const title=w=>w.pause.paint.rows.find(r=>r.key==="game-title");
   await mid(title(w));w=await wait(w=>w.pause.paint.focus==="game-title","title focus");await mid(title(w));

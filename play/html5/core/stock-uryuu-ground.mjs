@@ -125,3 +125,5 @@ export function sampleUryuuDownJ(pack,a,actor,target){
  const r=marker&&stockSecondJIntersection({left:marker.x,top:marker.y,right:marker.x+marker.width,bottom:marker.y+marker.height},{left:target.x,top:target.y,right:target.x+target.width,bottom:target.y+target.height});
  return r?{hitVO:downJHit,rect:r}:null;
 }
+
+export const hasUryuuUpJAirGrant=(pack,s)=>isOriginalUryuuUpJ(pack)&&states.get(s)===pack&&s.phase==="attack"&&s.airGrant===true&&s.inAir;
