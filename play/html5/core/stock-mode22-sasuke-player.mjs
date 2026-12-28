@@ -81,8 +81,8 @@ export function createStockMode22SasukePlayer({resources,loadingReceipts,rng=Mat
   const guarding=guardDown||guardSJ?null:stepMode22SasukeGuard(entry,a,input,w);if(guarding)return guarding;
   if(w.animation)a=stepStockGuardEnergyAnimation(a);
   const camera={zoom:w.camera.zoom,autoZoomMin:1,screenRect:w.camera.targetRect};
-  const sj=a.active==="sasuke-down-j"?a.mode22DownJ:null,sjSource=sj??guardSJ??(a.active==="move"&&!a.move.jumpState?enterSasukeDownJ(entry.mode22DownJ,a,input,{enabled:w.actionEnabled!==false,alive:a.alive,grounded:a.grounded}):null);
-  if(sjSource){const fixed=resolveStagePosition({...a,isFighter:true},{stage:w.stage,camera}),extra=a.vec2X??0,gap=Math.max(0,(a.hitGap??0)-Number(w.animation)),n=stepSasukeDownJ(entry.mode22DownJ,sjSource,{animation:w.animation,constrainedX:(guardSJ?advanceStockWalkPosition(fixed).x:sj?fixed.x:sjSource.x)+extra*.5});
+  const sj=a.active==="sasuke-down-j"?a.mode22DownJ:null,sjSource=sj??guardSJ??(a.active==="move"&&!a.move.jumpState||a.active==="candidate-j"?enterSasukeDownJ(entry.mode22DownJ,a,input,{enabled:w.actionEnabled!==false,alive:a.alive,grounded:a.grounded,j3:a.candidateJ}):null);
+  if(sjSource){const fixed=resolveStagePosition({...a,isFighter:true},{stage:w.stage,camera}),extra=a.vec2X??0,gap=Math.max(0,(a.hitGap??0)-Number(w.animation)),n=stepSasukeDownJ(entry.mode22DownJ,sjSource,{animation:w.animation,constrainedX:(sj?fixed.x:advanceStockWalkPosition(fixed).x)+extra*.5});
    const next={...a,...n,...(guardSJ?{mode22GuardGrant:null,defenseActive:false,defenseHiting:false,isDefensing:false,defenseHit:null}:{}),mode22DownJ:n,candidateJ:null,active:"sasuke-down-j",cachedBodyFrame:w.animation?n.frame:a.cachedBodyFrame,grounded:true,qi:Math.min(300,a.qi+n.qiDelta),hitGap:gap,canBeHit:gap===0,isAllowBeHit:gap===0,vec2X:Math.sign(extra)*Math.max(0,Math.abs(extra)-(a.damping2X??0))};
    return n.pose==="idle"?{...neutralActor(next,w.animation),mode22DownJ:null,steelBody:false}:next;
   }
