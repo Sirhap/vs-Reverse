@@ -106,6 +106,7 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
     if(actor.active==="ichigo-down-u"){
       const upU=enterIchigoUpU(now,sample,{enabled:context.actionEnabled!==false&&context.ichigoUpU===true});
       if(upU)return advanceIchigoUpU(upU,{animation,entered:true});
+      if(accepted.includes("ichigo-ground-u")){const skill=enterLocalIchigoGroundU(now,sample,context);if(skill)return skill;}
       const next=advanceIchigoDownU(now,{animation,speedPlus,target:opponent});return next.active==="move"?neutralActor(next,animation):next;
     }
     if(actor.active==="ichigo-up-j"){

@@ -2,6 +2,8 @@
 import {stockSecondJWorldRect,stockSecondJIntersection,readNarutoSecondJTargetBody} from "./stock-second-j.mjs";
 import {readStockFirstJFrame,readStockFirstJHitVO} from "./stock-first-j.mjs";
 import {readStockGuardBody,stockGuardRearHit} from "./stock-guard.mjs";
+const downUActionTag=Symbol("Original #642 S+U");
+export const hasIchigoDownUGroundUGrant=a=>a?.[downUActionTag]===true&&a.active==="ichigo-down-u"&&a.actionLabel==="招21"&&a.actionState===11&&a.pose==="ground-u"&&(a.actorSymbol==null||a.actorSymbol===642)&&Number.isInteger(a.frame)&&a.frame>=328&&a.frame<=340&&a.actionGrants?.zhao1==="招1";
 const F=Object.freeze,none=F({}),vo=F({id:"zh2",power:80,hitType:6,hitx:8,hity:-3,hurtTime:600,hurtType:0,isBreakDef:false,checkDirect:true});
 const rect=(a,d,x,y)=>F({x:(20+x)/20,y:(-479+y)/20,width:1319*a/65536/20,height:810*d/65536/20});
 const check=rect(79422,196598,-474,-1951),attack=rect(142454,196598,-460,-2011),body=readStockFirstJFrame("ichigo",1).body;
@@ -11,7 +13,7 @@ export const readIchigoDownUBody=f=>Number.isInteger(f)&&f>=306&&f<=340?body:nul
 export function enterIchigoDownU(a,input,{enabled}={}){
  if(enabled!==true||a?.id!=="ichigo"||a.slot!=="p1"||!a.alive||!a.grounded||a.inAir||![1,-1].includes(a.facing)||!input?.down||!input.skill||input.up||input.left||input.right||input.attack||input.jump||input.super||input.assist||
   !((a.active==="move"&&a.actionState===0&&a.pose==="idle")||a.active==="attack"&&a.actionGrants?.zhao2==="招2"&&(a.actionLabel==="砍2"&&a.frame>=152&&a.frame<160||a.actionLabel==="砍3"&&a.frame>=173&&a.frame<=183)))return null;
- return {...a,active:"ichigo-down-u",pose:"ground-u",frame:306,actionLabel:"招2",actionState:11,vecX:0,vecY:0,dampingX:0,dampingY:0,actionGrants:none,downUCue:null,downULaunch:false,downUChecker:false,downUTriggered:false,downUShadow:false,j2Active:false,j3Active:false,j3Sound:null,swingFrame:null,attackEvent:306};
+ return {...a,[downUActionTag]:true,active:"ichigo-down-u",pose:"ground-u",frame:306,actionLabel:"招2",actionState:11,vecX:0,vecY:0,dampingX:0,dampingY:0,actionGrants:none,downUCue:null,downULaunch:false,downUChecker:false,downUTriggered:false,downUShadow:false,j2Active:false,j3Active:false,j3Sound:null,swingFrame:null,attackEvent:306};
 }
 function targetBody(v){
  if(v?.id!=="naruto"||!v.alive||v.cachedBodyFrame!==v.frame)return null;

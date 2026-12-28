@@ -1,5 +1,6 @@
 import {XIANSHI_STAGE,stageFloorHitTest} from "./xianshi-stage.mjs";
 import {STOCK_WALK_PROFILES} from "./stock-walk.mjs";
+import {hasIchigoDownUGroundUGrant} from "./stock-ichigo-down-u.mjs";
 import {STOCK_J_ACTION} from "./stock-j-action.mjs";
 import { stockSecondJIntersection, stockSecondJWorldRect } from "./stock-second-j.mjs";
 
@@ -57,29 +58,29 @@ const neutral=a=>a?.actionState===0&&a.active==="move"&&a.pose==="idle"&&a.frame
 const walking=a=>a?.actionState===0&&a.active==="move"&&a.pose==="walk"&&
   Number.isInteger(a.frame)&&a.frame>=STOCK_WALK_PROFILES.ichigo.walkStart&&a.frame<STOCK_WALK_PROFILES.ichigo.loopFrame&&
   a.vecX===STOCK_WALK_PROFILES.ichigo.speed*a.facing&&a.vecY===0;
-// First-form grounded neutral, explicitly admitted walk or F135 follow grant.
-export function enterStockIchigoGroundU(actor, sample, { actionEnabled = false, animation = false, allowJ1Link = false, allowWalk = false } = {}) {
-  const j1=allowJ1Link&&hasJ1GroundUGrant(actor);
-  if (!actionEnabled || sample?.skill !== true || sample.up || sample.down || (sample.attack&&(!j1||!sample.jump)) ||
+// First-form grounded neutral, explicitly admitted walk or source F135/F328 follow grant.
+export function enterStockIchigoGroundU(actor, sample, { actionEnabled = false, animation = false, allowJ1Link = false, allowDownULink = false, allowWalk = false } = {}) {
+  const j1=allowJ1Link&&hasJ1GroundUGrant(actor),downU=allowDownULink&&hasIchigoDownUGroundUGrant(actor);
+  if (!actionEnabled || sample?.skill !== true || sample.up || sample.down || (sample.attack&&!downU&&(!j1||!sample.jump)) ||
       actor?.id !== "ichigo" || !validFacing(actor.facing) || !actor.alive || !actor.grounded ||
-      actor.inAir || (!neutral(actor)&&!j1&&!(allowWalk&&walking(actor)))) return null;
+      actor.inAir || (!neutral(actor)&&!j1&&!downU&&!(allowWalk&&walking(actor)))) return null;
   const entered = { ...actor, active: "ground-u", pose: "ground-u", frame: STOCK_ICHIGO_GROUND_U.entry,
     actionLabel: STOCK_ICHIGO_GROUND_U.actionLabel, actionState: 11, vecX: 0, vecY: 0,dampingX:0,dampingY:0,
     actionGrants:Object.freeze({}),j1Active:false,j2Active:false,swingFrame:null,swingSoundId:null,
-    attackEvent: null, steelBody: false, cue: null };
+    attackEvent: null, steelBody: false, cue: null, ...(downU?{downUCue:null,downULaunch:false,downUChecker:false,downUTriggered:false,downUShadow:false}:{}) };
   return animation ? advanceStockIchigoGroundU(entered, { animation }) : entered;
 }
 
 // Keep the native command admission separate from the pure timeline above:
 // constructing a standalone sprite fixture cannot impersonate the live P1.
 export function enterLocalIchigoGroundU(actor,sample,context){
-  const j1=context.mode===40&&hasJ1GroundUGrant(actor);
+  const j1=context.mode===40&&hasJ1GroundUGrant(actor),downU=context.mode===40&&hasIchigoDownUGroundUGrant(actor);
   const walk=context.mode===40&&context.trainingWalkU===true;
   if(![22,40].includes(context.mode)||actor.slot!=="p1"||!context.actionEnabled||
-    (!j1&&(sample.jump||sample.dash||!walk&&(sample.left||sample.right)))||sample.assist||sample.super||
+    (!j1&&!downU&&(sample.jump||sample.dash||!walk&&(sample.left||sample.right)))||sample.assist||sample.super||
     sample.special||sample.burst)return null;
   if(context.mode===40&&!isTrainingIchigoGroundFloor(actor,context.stage))return null;
-  const skill=enterStockIchigoGroundU(actor,sample,{...context,allowJ1Link:j1,allowWalk:walk});
+  const skill=enterStockIchigoGroundU(actor,sample,{...context,allowJ1Link:j1,allowDownULink:downU,allowWalk:walk});
   return skill?{...skill,[ichigoGroundUActionTag]:true,
     cachedBodyFrame:context.animation?skill.frame:actor.cachedBodyFrame}:null;
 }

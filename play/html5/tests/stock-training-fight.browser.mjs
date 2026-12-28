@@ -47,6 +47,8 @@ const upperMode=process.env.BVN_ICHIGO_UPPER_BISHA,upperProof=upperMode?await im
 const bishaMode=process.env.BVN_ICHIGO_GROUND_BISHA,bishaProof=bishaMode?await import("./helpers/training-ichigo-ground-bisha.mjs"):null;
 const uBoundary=process.env.BVN_ICHIGO_U_LOW==="1"?"low":process.env.BVN_ICHIGO_U_REVERSE==="1"?"reverse":null;
 const uBoundaryProof=uBoundary?await import("./helpers/verify-training-ichigo-u-boundaries.mjs"):null;
+const groundMirror=process.env.BVN_ICHIGO_GROUND_MIRROR==="1"?await import("./helpers/verify-training-ichigo-ground-mirror.mjs"):null;
+const downULink=process.env.BVN_ICHIGO_DOWN_U_GROUND_LINK==="1"?await import("./helpers/verify-training-ichigo-down-u-ground-link.mjs"):null;
 const j1UProof=process.env.BVN_ICHIGO_J1_U==="1"?await import("./helpers/verify-training-ichigo-j1-u.mjs"):null;
 const missingIchigoU=process.env.BVN_ICHIGO_U_MISSING==="1";
 const directionalU=process.env.BVN_ICHIGO_DIRECTIONAL_U==="1"?await import("./helpers/training-ichigo-directional-u.mjs"):null;
@@ -130,6 +132,8 @@ try{
   if(directionalU)await p.addInitScript(directionalU.observeIchigoU);
   if(uProof)await p.addInitScript(uProof.observeIchigoU);
   if(j1UProof)await p.addInitScript(j1UProof.observeIchigoU);
+  if(downULink)await p.addInitScript(downULink.observeIchigoU);
+  if(groundMirror)await p.addInitScript(groundMirror.observeIchigoGroundMirror);
   if(uBoundaryProof)await p.addInitScript(uBoundaryProof.observeIchigoU);
   if(airBreakProof)await p.addInitScript(airBreakProof.observeIchigoAirBreak);
   if(airRearProof)await p.addInitScript(airRearProof.observeIchigoAirRear);
@@ -441,6 +445,10 @@ try{
   }else if(superProof){assert(defaultEntry);await superProof.verifyIchigoSuper({p,cdp,waitFight,born,missing:superMode==="missing"});assert.deepEqual(errors,[]);
   }else if(upperProof){assert(defaultEntry);await upperProof.verifyIchigoUpper({p,cdp,waitFight,missing:upperMode==="missing"});assert.deepEqual(errors,[]);
   }else if(bishaProof){assert(defaultEntry);await bishaProof.verifyIchigoGroundBisha({p,cdp,waitFight,born,missing:bishaMode==="missing"});assert.deepEqual(errors,[]);
+  }else if(groundMirror){
+    assert(defaultEntry);await groundMirror.verifyTrainingIchigoGroundMirror({p,cdp,waitFight});assert.deepEqual(errors,[]);
+  }else if(downULink){
+    assert(defaultEntry);await downULink.verifyTrainingIchigoDownUGroundLink({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(j1UProof){
     assert(defaultEntry);await j1UProof.verifyTrainingIchigoJ1U({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(directionalU){
