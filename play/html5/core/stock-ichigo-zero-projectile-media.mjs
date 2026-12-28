@@ -1,0 +1,30 @@
+import {isOriginalIchigoZeroGroundProjectiles} from "./original-stock-ichigo-zero.mjs";
+import {isOriginalLaunchImpactMedia} from "./original-stock-renji-direction-media.mjs";
+import {drawFirstFormLaunch} from "./stock-first-form-launch-draw.mjs";
+import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
+import {createLocalRoundAudio} from "./local-round-audio.mjs";
+import {loadStockQuality,stockQualityProfile,stockShineLoss} from "./stock-effect-quality.mjs";
+export function createZeroProjectileMedia(entry,{getSfxGain}={}){
+ const pack=entry?.zeroGroundProjectiles,m=entry?.zeroProjectileLaunch;
+ if(!isOriginalIchigoZeroGroundProjectiles(pack)||!isOriginalLaunchImpactMedia(m))return null;
+ const frames=[232,236,310,313],sound=createLocalRoundAudio({...Object.fromEntries(frames.map(f=>[f,pack.sound(f)])),2:m.fly.audio[2],6:m.impact.audio,16:m.floor.audio[16],22:m.floor.audio[22]},[...frames,2,6,16,22],{getSfxGain}),profile=stockQualityProfile(loadStockQuality());
+ const track=createStockHitEffectTrack(e=>e.source===679?m.impact.read(e.age):m.floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age));
+ let flashes=[],shots=[];const play=id=>{track.cue(id);sound.play(id);};
+ return Object.freeze({unlock:sound.unlock,step(animation,contacts,battle,prior){
+  track.advance(animation);shots=battle.p2.zeroShots??[];
+  const loss=stockShineLoss(profile,animation);if(loss)flashes=flashes.map(f=>({...f,alpha:f.alpha-loss})).filter(f=>f.alpha>5);
+  const q=battle.p2.zeroGroundProjectile;if(q&&q!==prior?.p2.zeroGroundProjectile){
+   if(q.cue)play(q.cue);if(q.shine)flashes.push({color:q.shine,alpha:20});
+  }
+  if(battle.p1!==prior?.p1)for(const e of battle.p1.zhao3Events??[]){
+   if(e.type==="victim-voice"){if(!sound.isPlaying(2))play(2);continue;}
+   if(e.type!=="normal-floor"&&e.type!=="low-floor")continue;
+   track.mark({source:e.symbol,x:e.x,y:e.y,age:0});track.startShake(e.shakeY,500);play(e.soundId);
+  }
+  for(const h of contacts)if(h.attacker==="p2"&&[108,129].includes(h.detachedSymbol)&&h.hitType===5){
+   track.mark({source:679,...h.hitCenter,rotation:Math.trunc(Math.random()*360),age:0,add:true});play(6);flashes.push({color:16777215,alpha:20});track.startShake(6,400);
+  }
+ },draw(ctx){for(const shot of shots)pack.drawBullet(ctx,shot);track.draw(ctx);},drawReaction:(ctx,a)=>drawFirstFormLaunch(ctx,a,m),
+ shine(ctx){ctx.save();try{ctx.globalCompositeOperation="lighter";for(const f of flashes){ctx.globalAlpha=f.alpha/100;ctx.fillStyle="#"+f.color.toString(16).padStart(6,"0");ctx.fillRect(0,0,800,600);}}finally{ctx.restore();}},
+ shiftY:track.shiftY,witness:()=>({...track.witness(),shots:shots.map(s=>({...s})),flashes}),dispose:sound.destroy});
+}

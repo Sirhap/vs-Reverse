@@ -7,6 +7,7 @@ const pins=Object.freeze({motion:"dae611ce32d94da6a387a420a607f81243e3adc4bf2757
  j1:"77fb4e0471618e231232553d85c3bd4bba0fd5f9899a420018ed709f786e69dc",
  chain:"4b2d32943013e4819e1d7386b93ec1f0bee63d6f446ca452472be0c0cc635c50",
  "direction-j":"71f951e02cd4b82ab5c5eaf6a96d07cc96cb57913e94bc22cd47e9f4711caed3",
+ "ground-projectiles":"9fb29421a8edebe6939a56f468df749f5bf60eaaf59eb65697526f968c84cfb2",
  encounter:"2f08e437c1b5510980745c90885a82b2ba1115ae7b331f3f00a7b9abbdc81074"});
 const own=new WeakMap(),F=Object.freeze;
 export const ICHIGO_ZERO_SOURCE=F({id:"ichigo_zero",actor:270,outerFrame:2,speed:7,jumpPower:15,heavy:3,bgm:F({id:"ichigo_zero",url:"assets/bgm/ichigo.mp3",rate:1}),
@@ -58,7 +59,20 @@ async function load(group,{signal}={}){
    const xx=corners.map(p=>x+d*p[0]),yy=corners.map(p=>y+p[1]);
    return {x:Math.min(...xx),y:Math.min(...yy),width:Math.max(...xx)-Math.min(...xx),height:Math.max(...yy)-Math.min(...yy)};
   }
-  const pack=F({face:r=>own.has(pack)&&Object.hasOwn(m.faces,r)?images.get(r)??null:null,sound:f=>own.has(pack)&&Number.isInteger(f)?sounds.get(f)??null:null,
+  const projectile=kind=>{
+   if(!own.has(pack)||!m.bullets||!Object.hasOwn(m.bullets,kind))return null;
+   const b=m.bullets[kind],[a,c1,c2,d,x,y]=b.placement,[l,r,t,bt]=b.markerRect,
+    pts=[[l,t],[r,t],[l,bt],[r,bt]].map(([u,v])=>point([a,c1,c2,d,0,0],...point(b.marker,u/20,v/20))),
+    xx=pts.map(q=>q[0]),yy=pts.map(q=>q[1]),sx=Math.hypot(a,c1)/65536;
+   return F({symbol:b.symbol,x:x/20,y:y/20,rotation:Math.trunc(Math.atan2(c1,a)*180/Math.PI),scaleX:sx,scaleY:Math.sign(a*d-c1*c2)*Math.hypot(c2,d)/65536,
+    rect:F({x:Math.min(...xx),y:Math.min(...yy),width:Math.max(...xx)-Math.min(...xx),height:Math.max(...yy)-Math.min(...yy)})});
+  };
+  const pack=F({projectile,drawBullet(ctx,shot){
+   const spec=projectile(shot?.kind),layers=spec&&m.bullets[shot.kind].rows[shot.frame],image=images.get("actor");if(!layers||!valid(shot.x,shot.y,shot.facing)||shot.symbol!==spec.symbol)return false;
+   ctx.save();try{ctx.translate(shot.x,shot.y);ctx.scale(shot.facing,1);ctx.rotate(spec.rotation*Math.PI/180);ctx.scale(spec.scaleX,spec.scaleY);
+    for(const [leaf,mat] of layers){const [sx,sy,w,h,l,t]=m.cells[leaf];ctx.save();try{transform(ctx,mat);ctx.drawImage(image,sx,sy,w,h,l,t,w,h);}finally{ctx.restore();}}
+   }finally{ctx.restore();}return true;
+  },face:r=>own.has(pack)&&Object.hasOwn(m.faces,r)?images.get(r)??null:null,sound:f=>own.has(pack)&&Number.isInteger(f)?sounds.get(f)??null:null,
    voice(role,{busy=false,rate=1,random=Math.random}={}){
     if(!own.has(pack)||!m.voiceRoles||busy||!Object.hasOwn(m.voiceRoles,role)||!Number.isFinite(rate)||rate<0||rate>1||typeof random!=="function")return null;
     const chance=random(),choices=m.voiceRoles[role];if(!Number.isFinite(chance)||chance<0||chance>=1||chance>rate)return null;
@@ -84,3 +98,5 @@ export const loadOriginalIchigoZeroEncounter=o=>load("encounter",o),isOriginalIc
 
 export const loadOriginalIchigoZeroChain=o=>load("chain",o),isOriginalIchigoZeroChain=p=>own.get(p)==="chain";
 export const loadOriginalIchigoZeroDirectionJ=o=>load("direction-j",o),isOriginalIchigoZeroDirectionJ=p=>own.get(p)==="direction-j";
+
+export const loadOriginalIchigoZeroGroundProjectiles=o=>load("ground-projectiles",o),isOriginalIchigoZeroGroundProjectiles=p=>own.get(p)==="ground-projectiles";
