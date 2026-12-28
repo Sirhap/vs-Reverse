@@ -2,7 +2,7 @@ import {trialFourTailKo} from "./arcade-naruto-four-tail-ko-live.mjs";
 import assert from "node:assert/strict";
 // Keep the ordinary round playing: all 600 qi for the two transformations
 // comes from real attacks, not a test write to either fighter.
-export async function trialNarutoFourTail(p,{read,run,cdp,pts},firstJ=false,hurt=false,chain=false,fourth=false,ko=false,downU=false,steelProof=false,neutralU=false,upJ=false,upU=false,downJ=false,upI=false){
+export async function trialNarutoFourTail(p,{read,run,cdp,pts},firstJ=false,hurt=false,chain=false,fourth=false,ko=false,downU=false,steelProof=false,neutralU=false,upJ=false,upU=false,downJ=false,upI=false,neutralI=false){
  let r=await read(),cuts=0;const startHp=r.vhp,startLife=r.hp,rows=[];
  const approach=async()=>{const key=r.vx>=r.x?"d":"a";if(Math.abs(r.vx-r.x)<45){const back=key==="d"?"a":"d";await p.keyboard.down(back);for(let n=0;n<100&&Math.abs(r.vx-r.x)<65;n++)r=await run(17);await p.keyboard.up(back);}
   await p.keyboard.down(key);
@@ -25,7 +25,7 @@ export async function trialNarutoFourTail(p,{read,run,cdp,pts},firstJ=false,hurt
  assert(walk.vec===-10&&walk.sym===1858&&r.x<x&&r.frame===1&&r.id==="naruto");
  const steps=await p.evaluate(n=>window.bleachSound.slice(n).map(v=>v[0]),stepStart);assert(steps.filter(n=>[16128,13824].includes(n)).length>=2,JSON.stringify(steps));
  const pixels=await p.evaluate(()=>window.wankaiDraw);assert(pixels.second>100&&pixels.four>2);console.log(JSON.stringify({cuts,rows,frozen:[...frozen],syms:[...syms],hp:r.hp,frame:r.frame,id:r.id,vec:walk.vec,pcm,steps,pixels}));
- if(upI){
+ if(upI||neutralI){
   // The skill costs 100 native qi; earn it from ten real reverse whiffs,
   // not from a modified life bar or a synthesized actor.
   const before=r.vhp,charges=[];
@@ -38,6 +38,19 @@ export async function trialNarutoFourTail(p,{read,run,cdp,pts},firstJ=false,hurt
    charges.push([r.qi,r.vhp]);assert(r.qi===(i+1)*10&&r.vhp===before&&r.phase==="naruto-sw-move",JSON.stringify({r,charges}));
   }
   await approach();const start=r.vhp,qi=r.qi,vqi=r.vqi,tick=r.tick,cues=await p.evaluate(()=>window.bleachSound.length),frames=new Set(),hits=new Map(),frozen=new Set(),steel=new Set(),shines=new Set(),ys=[];
+  if(neutralI){
+   const baseline=await p.evaluate(()=>window.wankaiDraw.iFace),z=await p.locator('#local-duel-controls .p1 [data-key="KeyI"]').boundingBox();assert(z);
+   await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:7,x:z.x+z.width/2,y:z.y+z.height/2}]});let seen=false,face=false;const bullets=new Map(),ordinals=new Set();
+   for(let i=0;i<700;i++){r=await run(8);if(r.phase==="naruto-sw-i"){
+     frames.add(r.frame);if(!seen){seen=true;await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});}
+     if(r.cut)frozen.add([r.tick,r.vframe,r.vx,r.vhp].join(":"));if(r.shine)shines.add(r.shine);face||=r.face>=2;
+    }for(const s of r.superShots){ordinals.add(s.originFrame);if(!bullets.has(s.originFrame))bullets.set(s.originFrame,new Set());bullets.get(s.originFrame).add(s.frame);}
+    for(const h of r.contacts)if(h.tick>tick&&h.attacker==="p1")hits.set(h.tick,h);if(r.vair)ys.push([r.vvy,r.vyPos]);
+    if(seen&&r.phase==="naruto-sw-move"&&r.vpose==="idle"&&!r.shots)break;
+   }
+   const pcm=await p.evaluate(n=>window.bleachSound.slice(n).map(v=>v[0]),cues),art=await p.evaluate(()=>window.wankaiDraw),data={r,start,qi,vqi,charges,frames:[...frames],hits:[...hits.values()],frozen:[...frozen],shines:[...shines],face,ys,pcm,art,baseline,bullets:[...bullets].map(([k,v])=>[k,[...v]])};
+   assert(seen&&face&&frozen.size===1&&r.vhp===start-350&&r.qi===35&&Math.abs(r.vqi-vqi-28)<1e-7&&hits.size===3&&[...hits.values()].map(h=>h.sourceId).join()==="bs,bs,bs1"&&[...hits.values()].map(h=>h.frame).join()==="631,637,643"&&[...ordinals].join()==="631,637,643"&&shines.has("#650a0c")&&pcm.filter(n=>n===12691).length===3&&art.i>30&&art.iFace-baseline>2&&r.phase==="naruto-sw-move"&&r.frame===1,JSON.stringify(data));console.log(JSON.stringify(data));return;
+  }
   const pts2=[];for(const [i,key] of ["KeyW","KeyI"].entries()){const z=await p.locator('#local-duel-controls .p1 [data-key="'+key+'"]').boundingBox();assert(z);pts2.push({id:7+i,x:z.x+z.width/2,y:z.y+z.height/2});}
   await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:pts2});let seen=false,face=false,stacked=false;
   for(let i=0;i<650;i++){r=await run(8);if(r.phase==="naruto-sw-wi"){

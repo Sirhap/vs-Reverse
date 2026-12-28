@@ -2,21 +2,24 @@ import {startStockBishaCutIn,advanceStockBishaCutIn,createStockBishaCutInPainter
 import {readOriginalKonEffectFrame,isVerifiedOriginalKonEffects} from "./original-kon-effects.mjs";
 import {getOriginalKonAudioBuffers} from "./original-kon-audio.mjs";
 import {loadStockQuality,stockQualityProfile,stockShineLoss} from "./stock-effect-quality.mjs";
-export function createArcadeNarutoBishaPresentation(action,cutIn,kon,play,upper=null,superPack=null,transform=null,four=null,wi=null){
+export function createArcadeNarutoBishaPresentation(action,cutIn,kon,play,upper=null,superPack=null,transform=null,four=null,wi=null,neutralI=null){
  const painter=createStockBishaCutInPainter(cutIn,action),upPainter=upper&&createStockBishaCutInPainter(cutIn,upper),audio=getOriginalKonAudioBuffers(kon?.audio);
  const wankaiPainter=transform&&createStockBishaCutInPainter(cutIn,transform);
+ const iPainter=neutralI&&createStockBishaCutInPainter(cutIn,neutralI);
  const wiPainter=wi&&createStockBishaCutInPainter(cutIn,wi);
  const fourPainter=four&&createStockBishaCutInPainter(cutIn,four);
- if(wi&&!wiPainter||four&&!fourPainter||transform&&!wankaiPainter||!painter||upper&&!upPainter||!audio?.[8]||!isVerifiedOriginalKonEffects(kon?.effects))return null;
+ if(neutralI&&!iPainter||wi&&!wiPainter||four&&!fourPainter||transform&&!wankaiPainter||!painter||upper&&!upPainter||!audio?.[8]||!isVerifiedOriginalKonEffects(kon?.effects))return null;
  const quality=stockQualityProfile(loadStockQuality());
- let wiShines=[],wiFace=false,wankaiFace=false,shake=false,shakeDir=1,offsetY=0,upperFace=false,face=null,fx=null,shine=null,superFx=null;
+ let iShines=[],iFace=false,wiShines=[],wiFace=false,wankaiFace=false,shake=false,shakeDir=1,offsetY=0,upperFace=false,face=null,fx=null,shine=null,superFx=null;
  return Object.freeze({
   hidden:()=>!!face,
   shiftY:()=>offsetY,
   advance(animation){if(animation&&shake){offsetY=3*shakeDir;shakeDir*=-1;}if(face)face=advanceStockBishaCutIn(face);if(fx&&animation&&++fx.age>=16)fx=null;if(superFx&&animation&&!superPack.effects.sample(841,++superFx.age))superFx=null;
    if(shine){shine.alpha-=stockShineLoss(quality,animation);if(shine.alpha<=5)shine=null;}
+   for(let i=0;i<iShines.length;i++){iShines[i].alpha-=stockShineLoss(quality,animation);if(iShines[i].alpha<=5)iShines.splice(i,1);}
    for(let i=0;i<wiShines.length;i++){wiShines[i].alpha-=stockShineLoss(quality,animation);if(wiShines[i].alpha<=5)wiShines.splice(i,1);}},
   consume(a,target,cam){
+   if(a.active==="naruto-sw-i"){const n=a.bishaState.cueFrame;for(const snd of neutralI.sounds(n))play(snd);if(n===604){iFace=true;face=startStockBishaCutIn(a.x,target.x,cam.zoom);fx={age:0,x:a.x,y:a.y-50};play(audio[8]);}if(n===630){face=null;iFace=false;}if([631,637,643].includes(n))iShines.push({color:"#650a0c",alpha:16,blend:"darken"});return;}
    if(a.active==="naruto-sw-wi"){const n=a.bishaState.cueFrame;for(const snd of wi.sounds(n))play(snd);if(n===721){wiFace=true;face=startStockBishaCutIn(a.x,target.x,cam.zoom);fx={age:0,x:a.x,y:a.y-50};play(audio[8]);}if(n===742){face=null;wiFace=false;}if(n===747||n===748)wiShines.push({color:n===747?"#ffffff":"#600018",alpha:n===747?30:16,blend:n===747?"lighter":"darken"});return;}
    if(a.active==="naruto-sw-down-u"){if(a.formCue===410)shine={color:"#f81020",alpha:20};return;}
    if(a.active==="naruto-wankai"||a.active==="naruto-four-tail-wankai"){
@@ -39,9 +42,9 @@ export function createArcadeNarutoBishaPresentation(action,cutIn,kon,play,upper=
    if(n===653||n===680||n===791)shine={color:n===653?"#049ff7":"#ffffff",alpha:n===653?20:30};
    if(n)for(const s of a.active==="naruto-upper-bisha"?upper.sounds(737,n):action.sounds(n))play(s);
   },
-  drawBack:ctx=>face?(wiFace?wiPainter:wankaiFace===4?fourPainter:wankaiFace?wankaiPainter:upperFace?upPainter:painter).draw(ctx,face):false,
+  drawBack:ctx=>face?(iFace?iPainter:wiFace?wiPainter:wankaiFace===4?fourPainter:wankaiFace?wankaiPainter:upperFace?upPainter:painter).draw(ctx,face):false,
   drawFlash(ctx){if(superFx){const r=superPack.effects.sample(841,superFx.age),c=r?.cell;if(c){ctx.save();ctx.globalCompositeOperation="lighter";ctx.drawImage(r.image,c.sx,c.sy,c.sw,c.sh,superFx.x+c.x,superFx.y+c.y,c.sw,c.sh);ctx.restore();}}if(!fx)return;const r=readOriginalKonEffectFrame(kon.effects,"flash",fx.age),c=r?.cell;if(!c)return;ctx.save();ctx.globalCompositeOperation="lighter";ctx.imageSmoothingEnabled=false;ctx.drawImage(r.image,c.sx,c.sy,c.sw,c.sh,fx.x+c.x,fx.y+c.y,c.sw,c.sh);ctx.restore();},
-  drawShine(ctx){if(!shine&&!wiShines.length)return;ctx.save();if(shine){ctx.globalAlpha=shine.alpha/100;ctx.fillStyle=shine.color;ctx.fillRect(0,0,800,600);}for(const layer of wiShines){ctx.globalCompositeOperation=layer.blend;ctx.globalAlpha=layer.alpha/100;ctx.fillStyle=layer.color;ctx.fillRect(0,0,800,600);}ctx.restore();},
-  read:()=>({face:face?.frame??null,flash:fx?.age??null,shine:wiShines.length?{...wiShines.at(-1)}:shine&&{...shine},wiShines:wiShines.map(v=>({...v}))})
+  drawShine(ctx){if(!shine&&!wiShines.length&&!iShines.length)return;ctx.save();if(shine){ctx.globalAlpha=shine.alpha/100;ctx.fillStyle=shine.color;ctx.fillRect(0,0,800,600);}for(const layer of [...wiShines,...iShines]){ctx.globalCompositeOperation=layer.blend;ctx.globalAlpha=layer.alpha/100;ctx.fillStyle=layer.color;ctx.fillRect(0,0,800,600);}ctx.restore();},
+  read:()=>({face:face?.frame??null,flash:fx?.age??null,shine:iShines.length?{...iShines.at(-1)}:wiShines.length?{...wiShines.at(-1)}:shine&&{...shine},wiShines:wiShines.map(v=>({...v})),iShines:iShines.map(v=>({...v}))})
  });
 }
