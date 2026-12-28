@@ -577,8 +577,8 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   if(ulqSlow){if(!manuallyPaused&&worldRan&&next.p2.ulquiorraGround?.slowCue){before.clock.setAnimateFps(20);ulqSlow={...ulqSlow,left:30,occurred:true};}next={...next,ulqSlow:freeze(ulqSlow)};}
   if(!manuallyPaused&&!worldRan&&before.p1.energyBurst?.hold===0&&ownsStockEnergyBurst(bankaiPack?.burst,before.p1.energyBurst))next={...next,p1:{...next.p1,energyBurst:stepStockEnergyBurst(bankaiPack.burst,before.p1.energyBurst,{effectAnimation:effect.effectAnimation})}};
   if(!manuallyPaused&&!worldRan&&before.p2.energyBurst?.hold===0&&ownsStockEnergyBurst(trainingCandidate(owner.resources)?.energyBurst,before.p2.energyBurst))next={...next,p2:{...next.p2,energyBurst:stepStockEnergyBurst(trainingCandidate(owner.resources).energyBurst,before.p2.energyBurst,{effectAnimation:effect.effectAnimation})}};
-  if(!manuallyPaused&&next.p2.active==="chad-super-bisha"&&next.p2.chadSuperBisha?.casterOnly){
-    const camera=before.p2.chadSuperBisha?.casterOnly?before.camera:beginStockSingleFocus(before.camera);next={...next,camera:stepStockSingleFocus(camera,anchor(next.p2))};
+  if(!manuallyPaused&&(next.p2.active==="chad-super-bisha"&&next.p2.chadSuperBisha?.casterOnly||next.p2.active==="ulquiorra-super-bisha"&&next.p2.ulquiorraSuperBisha?.casterOnly)){
+    const camera=(before.p2.chadSuperBisha?.casterOnly||before.p2.ulquiorraSuperBisha?.casterOnly)?before.camera:beginStockSingleFocus(before.camera);next={...next,camera:stepStockSingleFocus(camera,anchor(next.p2))};
   }else if(!manuallyPaused&&next.p2.active==="renji-super-bisha"&&next.p2.renjiBisha?.casterOnly){
     next={...next,camera:stepBattleCameraOne(before.camera,anchor(next.p2))};
   }else if(!manuallyPaused&&!worldRan){
