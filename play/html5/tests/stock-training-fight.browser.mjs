@@ -453,7 +453,7 @@ try{
   }else if(superProof){assert(defaultEntry);await superProof.verifyIchigoSuper({p,cdp,waitFight,born,missing:superMode==="missing"});assert.deepEqual(errors,[]);
   }else if(upperProof){assert(defaultEntry);await upperProof.verifyIchigoUpper({p,cdp,waitFight,missing:upperMode==="missing"});assert.deepEqual(errors,[]);
   }else if(firstGuard){assert(defaultEntry);await firstGuard.verifyIchigoFirstGuard({p,cdp,waitFight,mode:firstGuardMode});assert.deepEqual(errors,[]);
-  }else if(firstBurst){assert(defaultEntry);await firstBurst.verifyIchigoFirstBurst({p,cdp,waitFight,low:firstBurstMode==="low",touch:firstBurstMode==="touch",preGuard:firstBurstMode==="guard"});assert.deepEqual(errors,[]);
+  }else if(firstBurst){assert(defaultEntry);await firstBurst.verifyIchigoFirstBurst({p,cdp,waitFight,low:firstBurstMode==="low",touch:firstBurstMode==="touch",preGuard:firstBurstMode==="guard",corner:firstBurstMode==="steel",lowQi:firstBurstMode==="low-qi",overload:firstBurstMode==="overload",assistGuard:firstBurstMode==="assist-guard"});assert.deepEqual(errors,[]);
   }else if(floorDashGrants){assert(defaultEntry);await floorDashGrants.verifyIchigoFloorDashGrants({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(bishaGrants){assert(defaultEntry);await bishaGrants.verifyIchigoBishaGrants({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(bishaProof){assert(defaultEntry);await bishaProof.verifyIchigoGroundBisha({p,cdp,waitFight,born,missing:bishaMode==="missing"});assert.deepEqual(errors,[]);
