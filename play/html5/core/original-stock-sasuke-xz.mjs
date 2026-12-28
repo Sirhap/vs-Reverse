@@ -1,6 +1,10 @@
 // Original sasuke_xz #602; separate layered source, not base Sasuke #548 or old form.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object.freeze({
+ "down-j-start":"65cdb6b0a85ac9b84c41f970a6fe3e7437b8fdd10a563ddcd2c23345caf80775",
+ "up-u":"ff4fab3171a01cc593980a14ce7d25e5c0c293f4fb0de9c0910749cac454d343",
+ "down-u":"8011337f0985ca6a72dd881a18216037b5a2e12f6d247c27f2a971dd19920801",
+ "ground-u":"248ee126bbbd64f0223a40f9cee752823014c893a0fccbd27c27eb7080ffc2cf",
  "air-bisha":"f98499581d0b647d30729ab3b0aada5de87fd90d16131b81882b4da9b4f3f1db",
  "air-u":"261455b2352d81ab50f10c38f333d213cfe34e684b3efee10965f5acfb00a1cd",
  "air-j":"21fea191001d08fc0315f6138aca2418ac96070155d78fc102d1a392fb9d5392",
@@ -20,16 +24,20 @@ async function load(group,{signal}={}){
   const m=deepFreeze(JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await bytes("manifest.json","application/json",pins[group],64000))));
   if(m.schema!=="sasuke_xz-"+group+"/v1"||m.actor!==602||m.source!=="3ef0a63e67b47b1ed8bfe469c06ecd6959fab589795fc7a99a7d53d502cebb94")throw Error("wrong Susanoo form");
   if(group==="j5"&&(m.birth?.join()!=="320,166,327,-672"||m.removeAt!==18||Object.keys(m.rows).length!==24||Object.keys(m.detached).length!==19))throw Error("wrong J5 authoring");
+  if(group==="down-j-start"&&(Object.keys(m.rows).length!==46||m.rows[359]?.label!=="砍技1"||m.rows[363]?.label!=="砍技1x"||m.rows[388]?.label!=="砍技11"||!m.rows[363]?.checker||m.rows[363]?.hit||m.rows[390]?.hit==null))throw Error("wrong S+J source");
+  if(group==="up-u"&&(Object.keys(m.rows).length!==33||m.rows[700]?.label!=="招30"||m.rows[701]?.label!=="招3"||m.birth?.join()!=="707,289,442,408"||m.removeAt!==24||Object.keys(m.detached).length!==25))throw Error("wrong W+U source");
+  if(group==="down-u"&&(Object.keys(m.rows).length!==71||m.rows[596]?.label!=="招2"||m.rows[603]?.label!=="招20"||m.rows[629]?.label!=="招21"||m.rows[610]?.hitId!=="zh2"||m.rows[631]?.hitId!=="zh21"||m.rows[644]?.hitId!=="zh22"))throw Error("wrong S+U source");
+  if(group==="ground-u"&&(Object.keys(m.rows).length!==26||m.rows[539]?.label!=="招1"||m.birth?.join()!=="544,253,500,409"||m.removeAt!==66||m.missRemoveAt!==37||m.hitFrame!==38||m.detached?.[38]?.label!=="hit"||Object.keys(m.detached).length!==66))throw Error("wrong ground U source");
   if(group==="air-bisha"&&(Object.keys(m.rows).length!==56||m.rows[1065]?.label!=="空中必杀"||m.rows[1087]?.body==null||m.rows[1089]?.hit==null||m.rows[1097]?.hit!=null||m.rows[1086]?.body!=null||Object.keys(m.faces).length!==0))throw Error("wrong air bisha source");
   if(group==="air-u"&&(Object.keys(m.rows).length!==51||m.rows[98]?.label!=="跳招"||m.rows[112]?.label!=="跳招loop"||m.rows[139]?.label!=="跳招2"||m.children[101]?.length!==17||m.children[101][16]!==null))throw Error("wrong air U source");
   if(group==="air-j"&&(Object.keys(m.rows).length!==16||m.audio[75]?.in44!==2800))throw Error("wrong source air J authoring");
   if(group==="j4"&&(m.sharedSounds?.[277]!==73||Object.keys(m.rows).length!==27))throw Error("wrong J4 authoring");
   if(group==="chain"&&(m.sharedSounds?.[207]!==105||Object.keys(m.rows).length!==43))throw Error("wrong source chain authoring");
   for(const [key,p] of Object.entries({actor:m.atlas,...m.faces})){
-   const i=await createImageBitmap(new Blob([await bytes(p.path,"image/png",p.sha256)],{type:"image/png"}));images.set(key,i);
+   const i=await createImageBitmap(new Blob([await bytes(p.path,"image/png",p.sha256,group==="down-u"&&key==="actor"?550000:300000)],{type:"image/png"}));images.set(key,i);
    if(i.width!==p.width||i.height!==p.height)throw Error("source dimensions");
   }
-  if(group==="air-u"||group==="air-bisha"){
+  if(group==="air-u"||group==="air-bisha"||group==="ground-u"){
    // Source #101 has zero RGB multipliers and unchanged alpha. Keep its raw
    // signed leaves, derive the tint from them (never another effect sprite).
    const image=images.get("actor"),canvas=new OffscreenCanvas(image.width,image.height),ctx=canvas.getContext("2d");
@@ -66,17 +74,19 @@ async function load(group,{signal}={}){
   const pack=Object.freeze({row,face:r=>owned.has(pack)&&Object.hasOwn(m.faces,r)?images.get(r)??null:null,
    sound:f=>owned.has(pack)?sounds.get(f)??null:null,
    voice:role=>owned.has(pack)&&["hurt","hurtFly","die"].includes(role)?sounds.get("voice")??null:null,
-   bodyArea:(f,x,y,d)=>box("body",f,x,y,d),attackArea:(f,x,y,d)=>box("hit",f,x,y,d),
-   detachedAttackArea(f,x,y,d){
-    const mtx=owned.has(pack)&&m.detached?.[f]?.hit;if(!mtx||!valid(x,y,d))return null;
-    const left=mtx[4]/20,top=mtx[5]/20,width=mtx[0]*1319/(65536*20),height=mtx[3]*810/(65536*20);
+   bodyArea:(f,x,y,d)=>box("body",f,x,y,d),checkerArea:(f,x,y,d)=>box("checker",f,x,y,d),attackArea:(f,x,y,d)=>box("hit",f,x,y,d),
+   detachedAttackArea(f,x,y,d,name){
+    const r=owned.has(pack)&&m.detached?.[f],mtx=["ground-u","up-u"].includes(group)?r?.hits?.[name]:r?.hit;if(!mtx||!valid(x,y,d))return null;
+    const [a,b,c,e,dx,dy]=mtx,xs=[0,a*1319,c*810,a*1319+c*810],ys=[0,b*1319,e*810,b*1319+e*810];
+    const left=(dx+Math.min(...xs)/65536)/20,top=(dy+Math.min(...ys)/65536)/20,width=(Math.max(...xs)-Math.min(...xs))/(65536*20),height=(Math.max(...ys)-Math.min(...ys))/(65536*20);
     return {x:x+(d===1?left:-left-width),y:y+top,width,height};
    },
+   detachedRow:f=>owned.has(pack)&&["ground-u","up-u"].includes(group)?m.detached?.[f]??null:null,
    drawDetached(ctx,f,x,y,d){
     const row=owned.has(pack)&&m.detached?.[f],image=images.get("actor");if(!row||f>=m.removeAt||!image||!valid(x,y,d))return false;
     ctx.save();try{ctx.translate(x,y);ctx.scale(d,1);
-    for(const [id,a,b,c,dd,dx,dy] of row.paint){const [sx,sy,w,h,l,t]=m.cells[id];
-     ctx.save();try{ctx.transform(a/65536,b/65536,c/65536,dd/65536,dx/20,dy/20);ctx.drawImage(image,sx,sy,w,h,l,t,w,h);}finally{ctx.restore();}
+    for(const [id,a,b,c,dd,dx,dy,black] of row.paint){const [sx,sy,w,h,l,t]=m.cells[id];
+     ctx.save();try{ctx.transform(a/65536,b/65536,c/65536,dd/65536,dx/20,dy/20);ctx.drawImage(black?images.get("black"):image,sx,sy,w,h,l,t,w,h);}finally{ctx.restore();}
     }}finally{ctx.restore();}
     return true;
    },
@@ -108,3 +118,11 @@ export const loadOriginalSasukeXzAirJ=o=>load("air-j",o),isOriginalSasukeXzAirJ=
 export const loadOriginalSasukeXzAirU=o=>load("air-u",o),isOriginalSasukeXzAirU=p=>owned.get(p)==="air-u";
 
 export const loadOriginalSasukeXzAirBisha=o=>load("air-bisha",o),isOriginalSasukeXzAirBisha=p=>owned.get(p)==="air-bisha";
+
+export const loadOriginalSasukeXzGroundU=o=>load("ground-u",o),isOriginalSasukeXzGroundU=p=>owned.get(p)==="ground-u";
+
+export const loadOriginalSasukeXzDownU=o=>load("down-u",o),isOriginalSasukeXzDownU=p=>owned.get(p)==="down-u";
+
+export const loadOriginalSasukeXzUpU=o=>load("up-u",o),isOriginalSasukeXzUpU=p=>owned.get(p)==="up-u";
+
+export const loadOriginalSasukeXzDownJStart=o=>load("down-j-start",o),isOriginalSasukeXzDownJStart=p=>owned.get(p)==="down-j-start";
