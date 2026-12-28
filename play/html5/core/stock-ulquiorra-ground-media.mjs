@@ -19,7 +19,7 @@ export function createUlquiorraGroundMedia(entry,slash,{getSfxGain,rng=Math.rand
  let green=0,lastShineState=null;const quality=stockQualityProfile(loadStockQuality());
  return {unlock:player.unlock,step(animation,contacts,battle,worldRan=true){track.advance(animation);green=Math.max(0,green-stockShineLoss(quality,animation));
   const source=battle?.p2.ulquiorraGround;if(source?.shine===38656&&lastShineState!==source){green=20;lastShineState=source;}
-  for(const h of contacts)if(h.attacker==="p2"&&h.kind==="hit"&&["k2","k3","kj1","kj12","kj2","zh1","zh2","zh3"].includes(h.id)){
+  for(const h of contacts)if(h.attacker==="p2"&&h.kind==="hit"&&["k2","k3","kj1","kj12","kj2","zh1","zh2","zh3","bs"].includes(h.id)){
    const src={1:519,3:651,4:690,5:679,6:507}[h.hitType],cue={1:1,3:9,4:4,5:6,6:29}[h.hitType];if(!src)continue;
    track.mark({source:src,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});track.cue(cue);player.play(cue);
    if([3,5,6].includes(h.hitType)){track.flash(.2);track.startShake(6,400);if(h.hitType!==5&&!player.isPlaying(3)&&!player.isPlaying(2)&&rng()<=.5)player.play(voice.order[Math.floor(rng()*voice.order.length)]);}
