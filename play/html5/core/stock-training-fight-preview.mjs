@@ -23,7 +23,7 @@ import {createSasukeXzAirJMedia} from "./stock-sasuke-xz-air-j-media.mjs";
 import {playCandidateGroundHurtVoice} from "./stock-candidate-hurt-voice.mjs";
 import {createSasukeXzJ5Media} from "./stock-sasuke-xz-j5-media.mjs";
 import {createSasukeDownJMedia} from "./stock-sasuke-down-j-media.mjs";
-import {createSasukeXzJ4Media,createSasukeJ3Media} from "./stock-sasuke-xz-j4-media.mjs";
+import {createSasukeXzJ4Media,createSasukeJ3Media,createZeroJ3Media} from "./stock-sasuke-xz-j4-media.mjs";
 import {createIchigoThrowMedia} from "./stock-ichigo-throw-paint.mjs";
 import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {createStockFighterOpticalAreas} from "./stock-fighter-optical-areas.mjs";
@@ -228,7 +228,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const a1=createFirstJAudio(guardArt?{...ichigoFx.audio,...guardArt.audio,break:getOriginalGarraHitAudioBuffer(resources.garra.hitAudio)}:ichigoFx.audio,targets,tenten||suigetsu?["KeyJ","KeyO"]:["KeyJ"],{getSfxGain});
     const ulquiorraGround=createUlquiorraGroundMedia(candidate,ichigoFx,{getSfxGain});if(candidate?.ulquiorraChain&&!ulquiorraGround)return false;
     const chadJ4=createChadJ4Media(candidate,{getSfxGain}),chadDownJ=createChadDownJMedia(candidate,{getSfxGain,slash:ichigoFx,narutoFx});
-    const candidateSlash=["sasuke_xz","itachi","orochimaru","pain","ichigo_zero","aizen","ikkaku","toushirou","toushirou_wanjie","naruto_yw","renji","byakuya","byakuya_wanjie","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kenpachi"].includes(candidate?.id),sasukeHeavy=candidate?.id==="sasuke_xz"?createSasukeXzJ4Media(candidate,{getSfxGain}):candidate?.id==="sasuke"?createSasukeJ3Media(candidate,{getSfxGain}):null;
+    const candidateSlash=["sasuke_xz","itachi","orochimaru","pain","ichigo_zero","aizen","ikkaku","toushirou","toushirou_wanjie","naruto_yw","renji","byakuya","byakuya_wanjie","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kenpachi"].includes(candidate?.id),sasukeHeavy=candidate?.id==="sasuke_xz"?createSasukeXzJ4Media(candidate,{getSfxGain}):candidate?.id==="sasuke"?createSasukeJ3Media(candidate,{getSfxGain}):candidate?.id==="ichigo_zero"?createZeroJ3Media(candidate,{getSfxGain}):null;
     const burstAudio=candidate?.energyBurst?createLocalRoundAudio(candidate.energyBurst.sounds,[12,24],{getSfxGain}):null;
     const ordinaryBurstGlowCells=new WeakMap();
     const bankaiBurstGlow=bisha?.bankai?.burst?createStockActorSteelGlow((g,a)=>bisha.drawActor(g,a)):null;

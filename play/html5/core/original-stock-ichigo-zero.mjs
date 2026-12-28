@@ -5,6 +5,7 @@ import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({motion:"dae611ce32d94da6a387a420a607f81243e3adc4bf2757d1640bad4a3572d83d",
  dash:"bdf8b308d42eec33e6383d820e2db520aefe0100c506f82fc1e9040f807e3a41",
  j1:"77fb4e0471618e231232553d85c3bd4bba0fd5f9899a420018ed709f786e69dc",
+ chain:"4b2d32943013e4819e1d7386b93ec1f0bee63d6f446ca452472be0c0cc635c50",
  encounter:"2f08e437c1b5510980745c90885a82b2ba1115ae7b331f3f00a7b9abbdc81074"});
 const own=new WeakMap(),F=Object.freeze;
 export const ICHIGO_ZERO_SOURCE=F({id:"ichigo_zero",actor:270,outerFrame:2,speed:7,jumpPower:15,heavy:3,bgm:F({id:"ichigo_zero",url:"assets/bgm/ichigo.mp3",rate:1}),
@@ -39,9 +40,9 @@ async function load(group,{signal}={}){
    c.putImageData(pixels,0,0);images.set("shadow",await createImageBitmap(canvas));
   }
   for(const [f,p] of Object.entries(m.audio)){
-   const raw=await bytes(p.path,"audio/wav",44+2*p.count,p.sha256);
-   const pcm=await new OfflineAudioContext(1,1,p.hz).decodeAudioData(raw.buffer);
-   if(pcm.sampleRate!==p.hz||pcm.numberOfChannels!==1||pcm.length!==p.count)throw Error("Zero original PCM");
+   const channels=p.channels??1,raw=await bytes(p.path,"audio/wav",44+2*channels*p.count,p.sha256);
+   const pcm=await new OfflineAudioContext(channels,1,p.hz).decodeAudioData(raw.buffer);
+   if(pcm.sampleRate!==p.hz||pcm.numberOfChannels!==channels||pcm.length!==p.count)throw Error("Zero original PCM");
    const key=f.startsWith("voice-")?f:Number(f);
    if(p.envelope){
     const b=new AudioBuffer({numberOfChannels:2,sampleRate:p.hz,length:p.out44===undefined?p.count:p.out44*p.hz/44100});
@@ -79,3 +80,5 @@ export const loadOriginalIchigoZeroMotion=o=>load("motion",o),isOriginalIchigoZe
 export const loadOriginalIchigoZeroDash=o=>load("dash",o),isOriginalIchigoZeroDash=p=>own.get(p)==="dash";
 export const loadOriginalIchigoZeroFirstJ=o=>load("j1",o),isOriginalIchigoZeroFirstJ=p=>own.get(p)==="j1";
 export const loadOriginalIchigoZeroEncounter=o=>load("encounter",o),isOriginalIchigoZeroEncounter=p=>own.get(p)==="encounter";
+
+export const loadOriginalIchigoZeroChain=o=>load("chain",o),isOriginalIchigoZeroChain=p=>own.get(p)==="chain";

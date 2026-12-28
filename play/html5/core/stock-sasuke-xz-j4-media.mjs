@@ -1,3 +1,4 @@
+import {isOriginalIchigoZeroChain} from "./original-stock-ichigo-zero.mjs";
 import {isOriginalSasukeXzJ4} from "./original-stock-sasuke-xz.mjs";
 import {isOriginalSasukeThirdJ} from "./original-stock-sasuke-third-j.mjs";
 import {isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
@@ -12,6 +13,10 @@ export function createSasukeXzJ4Media(entry,{getSfxGain}={}){
 export function createSasukeJ3Media(entry,{getSfxGain}={}){
  if(!isOriginalSasukeThirdJ(entry?.j3)||!isOriginalTentenType6(entry?.j3Impact)||!isOriginalIchigoHurtVoice(entry?.j3HurtVoice))return null;
  return createHeavyMedia(entry.j3Impact,entry.j3HurtVoice.audio,"k3",{getSfxGain,catchFx:entry.throwHit,superFinish:!!entry.superEntry});
+}
+export function createZeroJ3Media(entry,{getSfxGain}={}){
+ if(entry?.id!=="ichigo_zero"||!isOriginalIchigoZeroChain(entry.zeroChain)||!isOriginalTentenType6(entry.zeroHeavy)||!isOriginalIchigoHurtVoice(entry.zeroHurtVoice))return null;
+ return createHeavyMedia(entry.zeroHeavy,entry.zeroHurtVoice.audio,"k3",{getSfxGain});
 }
 function createHeavyMedia(impact,voice,strike,{getSfxGain,catchFx,superFinish=false}){
  const track=createStockHitEffectTrack(e=>e.source===397?catchFx.read(e.age):impact.readImpact(e.age));
