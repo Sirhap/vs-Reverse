@@ -215,7 +215,7 @@ export function beginStockNarutoIchigoGroundBishaFly(target,hit){
  return startOrdinaryFly(target,hit);
 }
 export function beginStockNarutoBankaiAirUFly(target,h){
- if(!target||(!isBankaiAirUHit(h,target)&&!isBankaiDownUHit(h,target)&&!isBankaiUpUHit(h,target)&&!isBankaiGroundBishaHit(h,target)&&!isBankaiThrowFlyHit(h,target)&&!isBankaiUpperBishaHit(h,target)&&!isBankaiSuperBishaHit(h,target))||consumed.has(h)||h.hitVO.hurtType!==1||h.hpAfter<=0)return null;
+ if(!target||(!isBankaiAirUHit(h,target)&&!isBankaiDownUHit(h,target)&&!isBankaiUpUHit(h,target)&&!isBankaiGroundBishaHit(h,target)&&!isBankaiThrowFlyHit(h,target)&&!isBankaiUpperBishaHit(h,target)&&!isBankaiSuperBishaHit(h,target))||consumed.has(h)||h.hitVO.hurtType!==1||!target.alive||h.hpBefore!==target.hp||h.hpAfter!==Math.max(0,target.hp-h.hitVO.power))return null;
  return startOrdinaryFly(target,h);
 }
 export function beginStockNarutoRukiaBurstFly(target,contact){

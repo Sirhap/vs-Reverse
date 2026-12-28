@@ -7,7 +7,7 @@ try{
  const result=await page.evaluate(async()=>{
   const A=await import("./core/original-stock-ichigo-wanjie.mjs"),B=await import("./core/stock-ichigo-wanjie-super-bisha.mjs"),p=await A.loadOriginalIchigoWanjieSuperBisha();
   if(!p||p.face.width!==169||p.face.height!==120)throw Error("missing original source");
-  const old=await A.loadOriginalIchigoWanjieGroundBisha(),ctx=new OffscreenCanvas(1000,420).getContext("2d",{willReadFrequently:true});let draws=0,min=Infinity,events=[],hits=[],noBody=[],frozen=0,layerCounts=[],alpha=[];
+  const fly=await import("./core/stock-naruto-ground-u-fly.mjs"),old=await A.loadOriginalIchigoWanjieGroundBisha(),ctx=new OffscreenCanvas(1000,420).getContext("2d",{willReadFrequently:true});let draws=0,min=Infinity,events=[],hits=[],noBody=[],frozen=0,layerCounts=[],alpha=[];
   const draw=ctx.drawImage.bind(ctx);let parts=[];ctx.drawImage=(...args)=>{parts.push(ctx.globalAlpha);return draw(...args);};
   if(!old.draw(ctx,551,250,270,1)||parts.length!==2)throw Error("regressed original one-frame-child source");
   for(const facing of [-1,1]){
@@ -19,6 +19,15 @@ try{
     ctx.clearRect(0,0,1000,420);parts=[];if(!p.draw(ctx,s.frame,s.x,s.y,s.facing))throw Error("missing original draw");let n=0,px=ctx.getImageData(0,0,1000,420).data;for(let i=3;i<px.length;i+=4)if(px[i])n++;min=Math.min(min,n);draws++;
     if(facing===1&&[704,722,724,753,754,755,756,757].includes(s.frame)){layerCounts.push([s.frame,parts.length]);alpha.push([s.frame,...parts]);}
     const h=B.readIchigoWanjieSuperBishaHitVO(p,s),r=p.attackArea(s.frame,s.x,s.y,facing);if(Boolean(h)!==Boolean(r))throw Error("wrong original marker");if(h)hits.push([facing,s.frame,h.power,h.hitType,h.hitx,h.hurtType,r.width,r.height]);
+    if(s.frame===722){
+     const target={id:"naruto",x:550,y:270,hp:580,hpMax:1000,facing:-facing,alive:true};
+     const raw={id:"cbs",hitVO:h,hpBefore:580,hpAfter:0,hurtVelocity:{x:30*facing,y:0}};
+     if(fly.beginStockNarutoBankaiAirUFly(target,raw))throw Error("unsigned living zero");
+     const signed=B.bindBankaiSuperBishaHit(p,s,raw,target);
+     if(fly.beginStockNarutoBankaiAirUFly({...target},signed))throw Error("copy living zero");
+     const f=fly.beginStockNarutoBankaiAirUFly(target,signed);
+     if(f?.state.hp!==0||!f.state.alive||f.state.frame!==1033||fly.beginStockNarutoBankaiAirUFly(target,signed))throw Error("living zero fly or replay");
+    }
     if(!p.bodyArea(s.frame,s.x,s.y,facing)&&facing===1)noBody.push(s.frame);
     if(s.cutIn||s.cue||s.shine)events.push([facing,s.frame,s.cutIn,s.cue,s.dark,s.shine]);
     if(s.casterOnly){if(!s.focusOne)throw Error("not super focus");frozen++;s=B.stepIchigoWanjieSuperBisha(p,s,{animation:true,worldRan:false,x:0,y:0});if(s.x!==500||s.y!==270)throw Error("private movement");}
