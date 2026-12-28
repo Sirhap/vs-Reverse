@@ -36,7 +36,8 @@ import {loadOriginalStockIchigoBankaiTransform,isOriginalStockIchigoBankaiTransf
 import {isIchigoNeutralBankai,stepIchigoNeutralBankai,pollIchigoNeutralBankai} from "./stock-ichigo-neutral-bankai.mjs";
 import {enterIchigoWanjieFirstJ,stepIchigoWanjieFirstJ,readIchigoWanjieFirstJHitVO} from "./stock-ichigo-wanjie-first-j.mjs";
 import {makeLocalStockStep,neutralActor,createLocalStockActor,applyLocalStockHurt} from "./local-duel-actors.mjs";
-import {advanceStockWalkPosition} from "./stock-walk.mjs";
+import {advanceStockWalkPosition,createStockWalk} from "./stock-walk.mjs";
+import {createJumpPreviewState} from "./jump-preview-state.mjs";
 import {readStockFirstJFrame,readStockFirstJHitVO} from "./stock-first-j.mjs";
 import {intersectStockBodies,resolveStockTransformedBankaiBodyPush} from "./stock-body-push.mjs";
 import {XIANSHI_STAGE,resolveStagePosition} from "./xianshi-stage.mjs";
@@ -133,6 +134,11 @@ function advancePlayer(p,a,b,input,c){
   const s=a.bankaiDown?stepIchigoWanjieDownJ(p.downJ,down,{animation:c.animation,constrainedX:fixed.x}):down;
   if(s.pose==="idle")return neutralActor({...a,...s,qi:a.qi,bankaiDown:null},c.animation);
   return finishBankaiOwnGuard(a,{...a,...s,qi:Math.min(300,a.qi+(a.bankaiDown&&c.animation&&s.frame===205?10:0)),active:"bankai-down-j",bankaiDown:s,cachedBodyFrame:c.animation?s.frame:a.cachedBodyFrame,attackEvent:a.bankaiDown?null:204});
+ }
+ // Original setDefenseAction grants jumpDown while warm and not in hit-hold.
+ if(isBankaiOwnGuard(a,p.hurt)&&a.pose==="guard"&&a.frame===805&&a.isDefensing&&a.defenseActive&&!a.defenseHiting&&a.actionState===20&&a.alive&&a.vecX===0&&a.vecY===0&&!fixed.inAir&&!fixed.isTouchBottom&&fixed.platformContact&&c.actionEnabled!==false&&input.down&&input.jump&&!input.attack&&!input.skill&&!input.super&&!input.dash&&!input.assist){
+  const seed=finishBankaiOwnGuard(a,{...a,active:"move",move:createJumpPreviewState({...createStockWalk(a.id,fixed),actionState:20,platformContact:fixed.platformContact})});
+  const drop=move(seed,b,input,{...c,bankaiAirJump:true});if(drop.move.evidence.event==="drop")return drop;
  }
  const guard=b.id==="naruto"?advanceBankaiOwnGuard(p,a,input,c,fixed):null;if(guard)return guard;
  const j2=a.bankaiJ2??(j&&p.j2?enterIchigoWanjieSecondJ(p.j1,p.j2,j,input,{enabled:c.actionEnabled!==false,constrainedX:fixed.x}):null);

@@ -7,7 +7,7 @@ export function observe(){
  AudioBufferSourceNode.prototype.start=function(...args){const b=this.buffer,id=b&&!this.loop&&({"22050/13824":14,"22050/27445":1028,"22050/31505":1031,"22050/12647":320,"11025/13248":8,"22050/21909":924,"22050/31744":817,"11025/9216":791,"22050/12750":794,"22050/20000":761,"22050/8261":319,"22050/29952":4,"22050/81489":601,"22050/29372":613,"22050/34919":1134,"11025/8064":7,"22050/3990":17,"22050/15868":79401,"22050/19584":882,"22050/21946":867,"22050/17952":18,"11025/9792":716,"22050/4700":721,"22050/17518":728,"44100/5286":960703,"44100/8064":703})[[b.sampleRate,b.length].join("/")];if(id&&(id!==791||b.numberOfChannels===2))sounds.push(id);return Reflect.apply(start,this,args);};
  Object.defineProperty(window,"__bankaiProof",{get:()=>({source,form,effect,secondArt,thirdArt,black,downArt,purple,upperArt,upperDark,airArt,diveArt,diveShadow,downUArt,downUShadow,groundUArt,groundUShadow,upUArt,upUShadow,jumpArt,jumpAirArt,jumpLandArt,bankaiBishaArt,bankaiBishaShadow,bankaiFace,throwArt,throwShadow,riseArt,riseShadow,ultimateArt,ultimateAlpha,fullOld,fullMotion,fullJ,fullHurt,noFaceBack,bankaiDashArt,bankaiDashGray,bankaiDashDust,ownGuardArt,ownGuardFx,half,halfForm,red,sounds:sounds.slice()})});
 }
-export async function verify({p,cdp,waitFight,born,missing=false,second=false,missingJ2=false,third=false,missingJ3=false,down=false,downMissing=false,upper=false,air=false,dive=false,groundDownU=false,groundNeutralU=false,groundUpU=false,neutralUFollow=false,upperToAirU=false,thirdToUpperU=false,secondToUpperJ=false,bankaiDoubleJump=false,bankaiRoofDrop=false,bankaiGroundBisha=false,bankaiThrow=false,bankaiUpperBisha=false,bankaiSuperBisha=false,bankaiFullTransform=false,bankaiBishaCancels=false,bankaiBishaGuard=false,bankaiDash=false,bankaiOwnGuard=false,bankaiLivingZero=false}){
+export async function verify({p,cdp,waitFight,born,missing=false,second=false,missingJ2=false,third=false,missingJ3=false,down=false,downMissing=false,upper=false,air=false,dive=false,groundDownU=false,groundNeutralU=false,groundUpU=false,neutralUFollow=false,upperToAirU=false,thirdToUpperU=false,secondToUpperJ=false,bankaiDoubleJump=false,bankaiRoofDrop=false,bankaiGroundBisha=false,bankaiThrow=false,bankaiUpperBisha=false,bankaiSuperBisha=false,bankaiFullTransform=false,bankaiBishaCancels=false,bankaiBishaGuard=false,bankaiDash=false,bankaiOwnGuard=false,bankaiLivingZero=false,bankaiJ3Dash=false,bankaiRoofGuardDrop=false}){
  const rows=()=>p.evaluate(()=>bvnStockTrainingFightEvidence.rows),form=r=>r.groundBisha?.form;
  if(missing){await p.keyboard.down("j");await p.keyboard.down("k");await p.clock.runFor(300);await p.keyboard.up("j");await p.keyboard.up("k");assert(!(await rows()).some(r=>form(r)));await waitFight(r=>r.p1.frame===1,"basic timeline released");await p.keyboard.down("i");await waitFight(r=>r.p1.admitted===486,"ordinary I still plays");await p.keyboard.up("i");return;}
  await p.keyboard.down("j");await p.keyboard.down("k");const enter=await waitFight(r=>r.groundBisha?.form?.[0]===2,"original neutral JK #642");await p.keyboard.up("k");await p.keyboard.up("j");assert.equal(enter.last.p1.qi,0);
@@ -15,6 +15,26 @@ export async function verify({p,cdp,waitFight,born,missing=false,second=false,mi
  const all=await rows(),old=all.filter(r=>r.groundBisha?.form?.[3]),opening=all.find(r=>r.groundBisha?.form?.[1]===1168);
  assert(old.length>=260);assert.equal(new Set(old.map(r=>r.world)).size,1);assert.equal(opening.p1.frame,912);assert.equal(opening.p1.hp,born.p1.hp);assert(old.every(r=>r.groundBisha.zoom===3.5));
  await p.keyboard.down("d");await waitFight(r=>r.groundBisha?.form?.[5]==="ichigo_wanjie"&&r.p2.x-r.p1.x<55&&r.p1.facing===1,"move toward real opponent after transformation");await p.keyboard.up("d");await waitFight(r=>r.p1.frame===1,"new form returns to stand");
+ if(bankaiJ3Dash){
+  await p.keyboard.down("j");await waitFight(r=>r.p1.active==="bankai-j","J1");await p.keyboard.up("j");
+  await waitFight(r=>r.p1.frame===151,"J2 grant");await p.keyboard.down("j");await waitFight(r=>r.p1.active==="bankai-j2","J2");await p.keyboard.up("j");
+  await waitFight(r=>r.p1.frame===170,"J3 grant");await p.keyboard.down("j");await waitFight(r=>r.p1.active==="bankai-j3","J3");await p.keyboard.up("j");
+  await waitFight(r=>r.contacts.some(h=>h.id==="k3"&&h.hpAfter===900),"real J3 impact");
+  await waitFight(r=>r.p1.frame===188,"pre grant");
+  await p.keyboard.down("l");await p.clock.runFor(24);await p.keyboard.up("l");assert.equal((await rows()).at(-1).p1.active,"bankai-j3");
+  const grant=(await waitFight(r=>r.p1.frame===191,"real dash grant")).last;
+  await p.keyboard.down("a");await p.keyboard.down("l");
+  const enter=(await waitFight(r=>r.groundBisha.bankaiDash?.frame===35,"real dash enter")).last;
+  await p.keyboard.up("l");await p.keyboard.up("a");assert.equal(enter.p1.energy,grant.p1.energy-20);
+  const launch=(await waitFight(r=>r.p1.frame===36&&r.groundBisha.bankaiDash,"launch")).last;
+  assert(Math.abs(launch.p1.vecX+27.6)<1e-9);const brake=(await waitFight(r=>r.p1.frame===45&&r.groundBisha.bankaiDash,"brake")).last;
+  assert.deepEqual(brake.groundBisha.bankaiDash.grants,[false,false,false]);
+  const end=(await waitFight(r=>r.p1.frame===1&&!r.groundBisha.bankaiDash,"dash recovery")).last;
+  assert(Math.abs(enter.p1.x-end.p1.x-269.1)<1e-6);
+  const proof=await p.evaluate(()=>__bankaiProof);assert(proof.thirdArt>0&&proof.bankaiDashArt>20&&proof.bankaiDashGray>0&&proof.bankaiDashDust>0);
+  assert(!(await rows()).some(r=>r.tick>enter.tick&&r.p1.active==="bankai-j3"));
+  console.log(JSON.stringify({frame:grant.p1.frame,energy:[grant.p1.energy,enter.p1.energy],movement:[enter.p1.x,end.p1.x],art:proof.bankaiDashArt,gray:proof.bankaiDashGray,dust:proof.bankaiDashDust,sounds:proof.sounds}));return;
+ }
  if(bankaiLivingZero){
   await waitFight(r=>r.p1.frame===1&&r.p1.qi===300,"training qi");
   for(let n=0;n<10;n++){
@@ -276,13 +296,14 @@ export async function verify({p,cdp,waitFight,born,missing=false,second=false,mi
   all=(await rows()).filter(r=>r.tick>=positive.tick);assert(!all.some(r=>r.groundBisha.shots.length));const pf=await p.evaluate(()=>__bankaiProof);assert(pf.bankaiBishaArt>100&&pf.bankaiBishaShadow>0&&pf.bankaiFace>0&&pf.purple>0);assert.deepEqual(pf.sounds.filter(v=>[8,794,924].includes(v)),[8,794,924,8,794,924]);
   console.log(JSON.stringify({damage:[h.sourceFrame,h.hpAfter,h.hurtVelocity],private:frozen.length,art:pf.bankaiBishaArt,shadow:pf.bankaiBishaShadow,face:pf.bankaiFace,dark:pf.purple,sounds:pf.sounds,reverse:true,touch:true}));return;
  }
- if(bankaiRoofDrop){
+ if(bankaiRoofDrop||bankaiRoofGuardDrop){
   const base=(await rows()).at(-1),before=await p.evaluate(()=>__bankaiProof);
   await p.keyboard.down("k");await waitFight(r=>r.ichigoJump?.event==="launch"&&r.p1.frame===62,"native launch");await p.keyboard.down("a");
   await waitFight(r=>r.ichigoJump?.event==="air-launch"&&r.ichigoJump.jumpTimes===0,"true second launch");await p.keyboard.up("k");
   await waitFight(r=>r.p1.x<260,"steer over actual left roof");await p.keyboard.up("a");
   const roof=(await waitFight(r=>r.p1.frame===1&&Math.abs(r.p1.y-493.2)<.01,"stand on actual roof")).last;assert(roof.p1.facing===base.p1.facing);
-  await p.keyboard.down("s");await p.keyboard.down("k");const drop=(await waitFight(r=>r.ichigoJump?.event==="drop"&&r.p1.frame===76,"true F76 platform drop")).last;await p.keyboard.up("k");await p.keyboard.up("s");assert.equal(drop.ichigoJump.jumpTimes,0);
+  if(bankaiRoofGuardDrop){await p.keyboard.down("s");await waitFight(r=>r.p1.frame===805&&r.p1.guarding,"true roof guard");}
+  await p.keyboard.down("s");await p.keyboard.down("k");const drop=(await waitFight(r=>r.ichigoJump?.event==="drop"&&r.p1.frame===76,"true F76 platform drop")).last;await p.keyboard.up("k");await p.keyboard.up("s");assert.equal(drop.ichigoJump.jumpTimes,0);if(bankaiRoofGuardDrop)assert.equal(drop.p1.actionState,20);
   const ground=(await waitFight(r=>r.p1.frame===1&&r.p1.y===570,"main-floor actual landing")).last;assert.equal(ground.ichigoJump.jumpTimes,2);
   const trace=(await rows()).filter(r=>r.tick>base.tick);assert.deepEqual(trace.filter(r=>["launch","air-launch","land","drop"].includes(r.ichigoJump?.event)).map(r=>r.ichigoJump.event),["launch","air-launch","land","drop","land"]);assert(!trace.some(r=>r.contacts.length));
   const after=await p.evaluate(()=>__bankaiProof);const media=after.sounds.slice(before.sounds.length).filter(v=>v===7||v===17);assert.deepEqual(media,[7,7,17,17]);console.log(JSON.stringify({roof:[roof.p1.x,roof.p1.y],drop:[drop.p1.frame,drop.ichigoJump.jumpTimes],floor:ground.p1.y,audio:media}));return;

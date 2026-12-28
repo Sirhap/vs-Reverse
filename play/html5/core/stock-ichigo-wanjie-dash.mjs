@@ -1,5 +1,6 @@
 // Independent Bankai #1168 ground dash source clock; the stage pays the old vector
 // before FighterMcCtrler's F36/F45 callbacks. No ordinary Ichigo timeline.
+import {isIchigoWanjieThirdJ} from "./stock-ichigo-wanjie-third-j.mjs";
 import {isIchigoNeutralBankai} from "./stock-ichigo-neutral-bankai.mjs";
 import {isOriginalArcadeCandidateDash} from "./original-arcade-candidate-dash.mjs";
 import {resolveStagePosition,XIANSHI_STAGE} from "./xianshi-stage.mjs";
@@ -33,13 +34,14 @@ const physics=(a,{stage=XIANSHI_STAGE,camera,speedPlus=.5}={})=>{
  return {...advanceStockWalkPosition(fixed,{speedPlus}),grounded:!fixed.inAir};
 };
 export function enterIchigoWanjieDash(pack,a,input,opts={}){
+ const fromThird=a?.slot==="p1"&&a.active==="bankai-j3"&&isIchigoWanjieThirdJ(a.bankaiJ3,opts.thirdPack)&&a.frame===a.bankaiJ3.frame&&a.frame>=191&&a.frame<201&&a.bankaiJ3.grants?.dash==="瞬步";
  if(!isOriginalArcadeCandidateDash(pack,"ichigo_wanjie")||opts.enabled===false||a?.id!=="ichigo_wanjie"||!(a.slot==="p2"||a.slot==="p1"&&isIchigoNeutralBankai(a.bankai,opts.transformPack))||a.actorSymbol!=null&&a.actorSymbol!==1168||
-  !a.alive||!a.grounded||a.active!=="move"||!["idle","walk"].includes(a.pose)||a.actionState!==0||
+  !a.alive||!a.grounded||!(fromThird||a.active==="move"&&["idle","walk"].includes(a.pose)&&a.actionState===0)||
   input?.dash!==true||input.down||input.attack||input.skill||input.super||input.assist||
   !Number.isFinite(a.energy)||(a.energy<20&&a.energyOverLoad)||a.dashUsed===true)return null;
  const p=physics(a,opts);if(!p.grounded)return null;
  const facing=Number(input.right===true)-Number(input.left===true)||a.facing;
- const energy=p.energy-20,s={...p,frame:35,active:"dash",pose:"dash",actionLabel:"瞬步",actionState:15,facing,vecX:0,vecY:0,dampingX:0,dampingY:0,
+ const energy=p.energy-20,s={...p,...(fromThird?{bankaiJ3:null}:{}),frame:35,active:"dash",pose:"dash",actionLabel:"瞬步",actionState:15,facing,vecX:0,vecY:0,dampingX:0,dampingY:0,
   energy:Math.max(0,energy),energyMax:p.energyMax??100,energyOverLoad:p.energyOverLoad||energy<0,energyCooldown:24,
   cachedBodyFrame:null,isDashing:false,isCross:false,isApplyG:false,canBeHit:false,isAllowBeHit:false,bishaGranted:false,bishaUpGranted:false,bishaSuperGranted:false,dashUsed:true};
  return animation(s,opts,[event("dash-enter",s)]);
