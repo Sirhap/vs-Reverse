@@ -21,7 +21,7 @@ import {enterUlquiorraGround,stepUlquiorraGround,sampleUlquiorraGround,hasUlquio
 import {stepZeroAirDash,isZeroAirDashReceipt} from "./stock-ground-dash.mjs";
 import {enterZeroAirJ,stepZeroAirJ,readZeroAirJHitVO,resumeZeroAirJ,isZeroAirCounterTarget,beginZeroAirCounter,stepZeroAirCounter} from "./stock-ichigo-zero-air-j.mjs";
 import {enterZeroDownU,stepZeroDownU,readZeroDownUHitVO} from "./stock-ichigo-zero-down-u.mjs";
-import {enterZeroGroundProjectile,stepZeroGroundProjectile,fireZeroGroundProjectile,advanceZeroShot,sampleZeroShot,hitZeroShot} from "./stock-ichigo-zero-ground-projectiles.mjs";
+import {hasZeroProjectileGrant,enterZeroGroundProjectile,stepZeroGroundProjectile,fireZeroGroundProjectile,advanceZeroShot,sampleZeroShot,hitZeroShot} from "./stock-ichigo-zero-ground-projectiles.mjs";
 import {enterIchigoZeroDirectionJ,stepIchigoZeroDirectionJ,readIchigoZeroDirectionJHitVO} from "./stock-ichigo-zero-direction-j.mjs";
 import {enterChadSuperBisha,stepChadSuperBisha,isChadSuperBishaClock,sampleChadSuperBisha} from "./stock-chad-super-bisha.mjs";
 import {beginStockSingleFocus,stepStockSingleFocus} from "./stock-settlement-stage.mjs";
@@ -1097,7 +1097,11 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    }
   }
   if(id==="ichigo_zero"&&entry.zeroGroundProjectiles&&c.mode===40&&a.slot==="p2"){
-   const pack=entry.zeroGroundProjectiles,old=a.zeroGroundProjectile,start=old??enterZeroGroundProjectile(pack,{...a,actorSymbol:symbol},input,{chainPack:entry.zeroChain,directionPack:entry.zeroDirectionJ,downPack:entry.zeroDownU,enabled:c.actionEnabled!==false,x:advanceStockWalkPosition(fixed).x});
+   const pack=entry.zeroGroundProjectiles,old=a.zeroGroundProjectile;
+   if(old&&a.active==="zero-ground-projectile"&&a.frame===old.frame&&a.grounded&&input.jump&&!input.attack&&c.actionEnabled!==false&&hasZeroProjectileGrant(pack,old,"跳")){
+    const seed=clear(a);return base(seed,b,input,{...c,zeroAirJump:true});
+   }
+   const start=old??enterZeroGroundProjectile(pack,{...a,actorSymbol:symbol},input,{chainPack:entry.zeroChain,directionPack:entry.zeroDirectionJ,downPack:entry.zeroDownU,enabled:c.actionEnabled!==false,x:advanceStockWalkPosition(fixed).x});
    if(start){const next=old?stepZeroGroundProjectile(pack,start,{animation:c.animation,x:fixed.x}):start;
     const state={...a,...next,candidateJ:null,zeroDirectionJ:null,zeroDownU:null,qi:Math.min(300,a.qi+next.qiDelta)};
     return next.pose==="idle"?clear({...state,zeroGroundProjectile:null}):{...state,active:"zero-ground-projectile",zeroGroundProjectile:next,cachedBodyFrame:c.animation?next.frame:old?a.cachedBodyFrame:null};

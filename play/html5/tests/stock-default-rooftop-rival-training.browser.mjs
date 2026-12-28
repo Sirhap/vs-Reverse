@@ -1188,6 +1188,7 @@ try{
  if(fighter==="renji"&&process.env.BVN_RENJI_AIR_DASH==="1"){const {verifyRenjiAirDash}=await import("./verify-renji-air-dash.mjs");await verifyRenjiAirDash({p,cdp,wait,read});}
  if(renjiUGroundTest){const {verifyRenjiGroundUTraining}=await import("./verify-renji-ground-u-training.mjs");await verifyRenjiGroundUTraining({p,cdp,wait,read});}
  if(renjiDirectionTest){const {verifyRenjiDirectionTraining}=await import("./verify-renji-direction-training.mjs");await verifyRenjiDirectionTraining({p,c,cdp,wait,read});}
+ if(fighter==="ichigo_zero"&&process.env.BVN_ZERO_WANKAI_EARLY==="1"){const {verifyIchigoZeroWanKaiEarly}=await import("./verify-ichigo-zero-wankai-early.mjs");await verifyIchigoZeroWanKaiEarly({p,read,wait});}
  if(fighter==="ichigo_zero"&&process.env.BVN_ZERO_WANKAI==="1"){const {verifyIchigoZeroWanKaiTraining}=await import("./verify-ichigo-zero-wankai-training.mjs");await verifyIchigoZeroWanKaiTraining({p,cdp,read,wait});}
  if(fighter==="ichigo_zero"&&process.env.BVN_ZERO_GROUND_BISHA==="1"){const {verifyIchigoZeroGroundBishaTraining}=await import("./verify-ichigo-zero-ground-bisha-training.mjs");await verifyIchigoZeroGroundBishaTraining({p,cdp,read,wait});}
  if(fighter==="ichigo_zero"&&process.env.BVN_ZERO_UPPER_BISHA==="1"){const {verifyIchigoZeroUpperBishaTraining}=await import("./verify-ichigo-zero-upper-bisha-training.mjs");await verifyIchigoZeroUpperBishaTraining({p,cdp,read,wait});}
