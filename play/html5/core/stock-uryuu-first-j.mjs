@@ -48,7 +48,9 @@ function stepThirdJ(a,{animation,actorSnapshot,stage,camera,speedPlus}){
   return own(live,{...s,frame:229,actionLabel:"砍32",vecX:0,vecY:0,dampingX:0,dampingY:0,touchFloorGranted:false,childTick:0,event:"land"});
  if(!animation)return own(live,s);
  if(a.actionLabel==="砍3"){
-  const frame=Math.min(228,a.frame+1);s.frame=frame;s.childTick=frame<=208?(frame-204)%4:0;
+  // F223 calls FighterMcCtrler.stop(): pause only the root MovieClip.
+  // Old velocities and gravity remain owned by the physical world.
+  const frame=Math.min(223,a.frame+1);s.frame=frame;s.childTick=frame<=208?(frame-204)%4:0;
   if(frame===209&&a.frame!==209)s.soundFrame=209;
   if(frame===214&&a.frame!==214){s.fire=true;s.soundFrame=214;s.touchFloorGranted=true;}
   if(frame===223&&a.frame!==223){s.vecX=0;s.vecY=0;}
