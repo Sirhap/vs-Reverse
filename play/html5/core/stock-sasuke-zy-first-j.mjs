@@ -42,3 +42,5 @@ export function sampleSasukeZyFirstJContact(pack,s,t,{animationTick,opposingPair
 
 export const readSasukeZyChainHitVO=(pack,s)=>live.has(s)&&isOriginalSasukeZyChain(pack)&&((s.actionLabel==="砍2"&&[154,155].includes(s.frame))||(s.actionLabel==="砍3"&&[187,188].includes(s.frame)))?chainHits[s.actionLabel]:null;
 export const isSasukeZyChainClock=s=>live.has(s)&&Object.hasOwn(chainHits,s.actionLabel);
+
+export const isSasukeZyJClock=s=>live.has(s);

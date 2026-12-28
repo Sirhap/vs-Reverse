@@ -1,7 +1,8 @@
 // SasukeZy F3 #966. Preserve signed source affine registration, envelope gains and original simultaneous opening cues and isolated custom dash voice.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
-const pins=Object.freeze({"motion":"ba770bd1bbb049af242c45a790eae3bcdd89ddd6dc8abcfe12a7e5e721cf3126","reactions":"f2175d9af0fd888bbd63d4305962822b0ca5d2b1ba4a098ad1772de527cc06e9","dash":"0fad346b718be34817d9d7bf42c08c4e25034f81545258585c41bc0e6e3cc226","j1":"52427786630769bb77f2911e8164a31db09a290f1223bd70d1e0e74d3bedc376","chain":"71da925b07ce6821463508e3161d32d355fd275af4c10c98b4b415fd1f496860","downj":"0eca3e284007b24f488e48ac8f0ae1cc66a7d5fad64041a605efbb1a44ff2eb6","upj":"b3f074f12b49a6799eddca694b1d7869748c156dbdd829403a3168a6240f00ab","downu":"606c2170f641d6bae2ce2035bab49ee4a51fb30e95f4c47fb54881190275c683"});
+const pins=Object.freeze({"motion":"ba770bd1bbb049af242c45a790eae3bcdd89ddd6dc8abcfe12a7e5e721cf3126","reactions":"f2175d9af0fd888bbd63d4305962822b0ca5d2b1ba4a098ad1772de527cc06e9","dash":"0fad346b718be34817d9d7bf42c08c4e25034f81545258585c41bc0e6e3cc226","j1":"52427786630769bb77f2911e8164a31db09a290f1223bd70d1e0e74d3bedc376","chain":"71da925b07ce6821463508e3161d32d355fd275af4c10c98b4b415fd1f496860","downj":"0eca3e284007b24f488e48ac8f0ae1cc66a7d5fad64041a605efbb1a44ff2eb6","upj":"b3f074f12b49a6799eddca694b1d7869748c156dbdd829403a3168a6240f00ab","downu":"606c2170f641d6bae2ce2035bab49ee4a51fb30e95f4c47fb54881190275c683","groundu":"3a05e875df543541143bf97b0bae45b4504b19d873450b1484e79ecd96e5aee8"});
 const own=new WeakMap();
+export const loadOriginalSasukeZyGroundU=o=>load("groundu",o),isOriginalSasukeZyGroundU=p=>own.get(p)==="groundu";
 export const loadOriginalSasukeZyDownU=o=>load("downu",o),isOriginalSasukeZyDownU=p=>own.get(p)==="downu";
 export const loadOriginalSasukeZyUpJ=o=>load("upj",o),isOriginalSasukeZyUpJ=p=>own.get(p)==="upj";
 export const loadOriginalSasukeZyDownJ=o=>load("downj",o),isOriginalSasukeZyDownJ=p=>own.get(p)==="downj";
@@ -43,7 +44,17 @@ async function load(group,{signal}={}){
    const xx=corners.map(p=>x+face*p[0]),yy=corners.map(p=>y+p[1]);
    return {x:Math.min(...xx),y:Math.min(...yy),width:Math.max(...xx)-Math.min(...xx),height:Math.max(...yy)-Math.min(...yy)};
   }
+  const shot=m.shot;
+  let shotInfo=null;
+  if(group==="groundu"){
+   if(shot?.symbol!==615||shot.spawn.join()!=="65536,0,0,65536,309,-76"||shot.main.join()!=="40481,0,0,71972,-426,-432"||shot.rect.join()!=="0,1319,0,810"||shot.loop!==16||shot.hit!==17||shot.remove!==24)throw Error("Native #615 shot identity");
+   const [l,r,t,b]=shot.rect,cc=[[l/20,t/20],[r/20,t/20],[l/20,b/20],[r/20,b/20]].map(p=>point(m.outer,...point(shot.spawn,...point(shot.main,...p))));
+   const xs=cc.map(p=>p[0]),ys=cc.map(p=>p[1]),x=shot.spawn[4]/20,ox=m.outer[4]/20,y=shot.spawn[5]/20+m.outer[5]/20;
+   shotInfo=Object.freeze({symbol:615,x,outerX:ox,y,rect:Object.freeze({x:Math.min(...xs)-x-ox,y:Math.min(...ys)-y,width:Math.max(...xs)-Math.min(...xs),height:Math.max(...ys)-Math.min(...ys)})});
+  }
   const pack=Object.freeze({
+   bullet:()=>image.size?shotInfo:null,
+   drawBullet(ctx,f,x,y,face){const layers=shot?.frames[f],im=image.get("actor");if(!shotInfo||!layers||!im||!valid(x,y,face))return false;ctx.save();try{ctx.translate(x,y);ctx.scale(face,1);for(const [sym,mat] of layers){const [sx,sy,w,h,ox,oy]=m.cells[sym];ctx.save();try{transform(ctx,mat);ctx.drawImage(im,sx,sy,w,h,ox,oy,w,h);}finally{ctx.restore();}}}finally{ctx.restore();}return true;},
    face:role=>image.get(role)??null,sound:f=>audio.get(f)?.[0]??null,sounds:f=>audio.get(f)??Object.freeze([]),voice:key=>voices.get(key)??null,
    bodyArea:(f,x,y,face)=>box(1,f,x,y,face),attackArea:(f,x,y,face)=>box(2,f,x,y,face),
    draw(ctx,f,x,y,face,childTick=0,shadow=false){

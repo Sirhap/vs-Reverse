@@ -1,3 +1,4 @@
+import {sampleSasukeZyBullet,isOwnedSasukeZyBulletSample} from "./stock-sasuke-zy-ground-u.mjs";
 // Real #642 guard intersection against the original #966 ground markers.
 import {isOriginalChadGuard} from "./original-stock-chad-guard.mjs";
 import {isOriginalShockGuard} from "./original-stock-shock-guard.mjs";
@@ -11,7 +12,13 @@ import {readStockGuardBody,ICHIGO_GUARD_PROFILE} from "./stock-guard.mjs";
 import {stockSecondJWorldRect,stockSecondJIntersection} from "./stock-second-j.mjs";
 export const isSasukeZyGuardEntry=e=>e?.id==="sasuke_zy"&&isOriginalChadGuard(e.zyGuard)&&isOriginalShockGuard(e.zyShockGuard)&&isOriginalStockGuardBreakEffects(e.zyLaunch?.impact)&&isOriginalSasukeZyUpJ(e.zyUpJ)&&isOriginalSasukeZyDownU(e.zyDownU);
 export function isOwnedSasukeZyGuardSample(e,s,a,b){
- if(!isSasukeZyGuardEntry(e)||a?.id!=="sasuke_zy"||a.slot!=="p2"||a.cachedBodyFrame!==a.frame||b?.id!=="ichigo"||b.slot!=="p1"||b.active!=="guard"||b.guardProfile!==ICHIGO_GUARD_PROFILE||!b.defenseActive||b.cachedBodyFrame!==b.frame)return false;
+ if(!isSasukeZyGuardEntry(e)||a?.id!=="sasuke_zy"||a.slot!=="p2"||b?.id!=="ichigo"||b.slot!=="p1"||b.active!=="guard"||b.guardProfile!==ICHIGO_GUARD_PROFILE||!b.defenseActive||b.cachedBodyFrame!==b.frame)return false;
+ if(s?.detachedSymbol===615){
+  const shot=s.bullet;if(!a.zyBullets?.includes(shot)||!isOwnedSasukeZyBulletSample(e.zyGroundU,shot,s))return false;
+  const g=stockSecondJWorldRect(readStockGuardBody(b.frame,b.guardProfile),b),body={x:g.left,y:g.top,width:g.right-g.left,height:g.bottom-g.top},actual=sampleSasukeZyBullet(e.zyGroundU,shot,b,body,{animation:true});
+  return actual?.hitVO===s.hitVO&&["x","y","width","height"].every(k=>Math.abs(actual.rect[k]-s.rect?.[k])<1e-9);
+ }
+ if(a.cachedBodyFrame!==a.frame)return false;
  let p,vo;
  if(a.active==="candidate-j"){
   p=a.actionLabel==="砍1"?e.firstJ:e.zyChain;vo=a.actionLabel==="砍1"?readSasukeZyFirstJHitVO(p,a.candidateJ):readSasukeZyChainHitVO(p,a.candidateJ);
