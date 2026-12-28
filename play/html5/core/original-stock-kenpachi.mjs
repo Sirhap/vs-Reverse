@@ -2,10 +2,10 @@
 // Never omit the concave victory clip from F1202–1220.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({dash:"9cf8adbed59cb31014f8c13f0208971d8780d8ab344bdf5f91de93eab2942d6a",motion:"cf9c52efb52929e61ca5ee2b510722dc7702a9356964a24c0c19094fde2b86aa",
- "down-j":"472d99983a9f9b53dd09ea6cc7839a4d41fa01d63e8e7976012c944c1bddbea9","up-j":"6e3e92840eba8a70fc308006a5250de64e823ca576721b4f163347e6c70e9e49","up-j-22":"e72fef55c011b4eaf9f7a559d90fb8628a2dce63e6691d988038b8ed871e297f",u:"e89dfc02894c2bcbac665889ddda454fefdeb46f48a4b8d4a56aee192d50eeee",chain:"8ac1c54ee34f722515a50e38abf74641907c0033d0fbb3d9252501524a4d113d",j1:"6be30eac8c8044809450b6eb4126314c0b76bfa9a406e733571da912d94f470c",
+ "down-j":"472d99983a9f9b53dd09ea6cc7839a4d41fa01d63e8e7976012c944c1bddbea9","up-j":"6e3e92840eba8a70fc308006a5250de64e823ca576721b4f163347e6c70e9e49","up-j-22":"e72fef55c011b4eaf9f7a559d90fb8628a2dce63e6691d988038b8ed871e297f",u:"e89dfc02894c2bcbac665889ddda454fefdeb46f48a4b8d4a56aee192d50eeee","down-u":"ebfab87d23c1780a230e65148d2563ae5444384467fd14e43b58091cec26b234","down-u-21":"c319192112d8fe80c3c74c5fe5f33c7349b88151a5502600788cf938ba432f66","up-u":"2491e54762477e3aa764bccd57ff1027489fdd24050331dc8004b9d3810fab44",chain:"8ac1c54ee34f722515a50e38abf74641907c0033d0fbb3d9252501524a4d113d",j1:"6be30eac8c8044809450b6eb4126314c0b76bfa9a406e733571da912d94f470c",
  reactions:"29e79994486efa9f6bfc68e5c718c315744e2887af75ebeab8272a32afd289af"});
 const own=new WeakMap();
-const groundGroups=Object.freeze(["down-j","up-j","up-j-22","u"]);
+const groundGroups=Object.freeze(["down-j","up-j","up-j-22","u","down-u","down-u-21","up-u"]);
 export const loadOriginalKenpachiGround=(g,o)=>groundGroups.includes(g)?load(g,o):null,isOriginalKenpachiGround=(p,g)=>groundGroups.includes(g)&&own.get(p)===g;
 export const loadOriginalKenpachiChain=o=>load("chain",o),isOriginalKenpachiChain=p=>own.get(p)==="chain";
 export const loadOriginalKenpachiDash=o=>load("dash",o),isOriginalKenpachiDash=p=>own.get(p)==="dash";
@@ -53,14 +53,14 @@ async function load(group,{signal}={}){
   const pack=Object.freeze({
    face:role=>image.get(role)??null,sound:f=>audio.get(f)??null,
    soundSegment:f=>{const b=audio.get(f),i=m.audio[f];if(!b||!i?.inPoint44)return null;const offset=i.inPoint44/44100;return Object.freeze({offset,duration:b.duration-offset});},
-   attackLabel:f=>row(f)?.[4]??null,voice:key=>["hurt","hurt1","hurtFly","fly","die"].includes(key)?voices.get("hurt")??null:null,
+   attackLabel:f=>row(f)?.[4]??null,soundCues:f=>Object.freeze([...(m.cues?.[f]??(audio.has(f)?[f]:[]))]),voice:key=>["hurt","hurt1","hurtFly","fly","die"].includes(key)?voices.get("hurt")??null:null,
    bodyArea:(f,x,y,face)=>box(1,f,x,y,face),attackArea:(f,x,y,face)=>box(2,f,x,y,face),
    draw(ctx,f,x,y,face,childTick=0){
     const layers=row(f)?.[0],im=image.get("actor");
     if(!layers||!im||!valid(x,y,face)||!Number.isSafeInteger(childTick)||childTick<0)return false;
     ctx.save();
     try{ctx.translate(x,y);ctx.scale(face,1);transform(ctx,m.outer);
-     for(const [depth,sym,mat,alpha] of layers){
+     for(const [depth,sym,mat,alpha,blend] of layers){
       const chain=m.children[sym],[leaf,nested]=chain[childTick%chain.length],[sx,sy,w,h,ox,oy]=m.cells[leaf];
       ctx.save();try{
        // Clip uses the depth mask's affine transform, not the bitmap
@@ -71,7 +71,7 @@ async function load(group,{signal}={}){
         const initial=ctx.getTransform();transform(ctx,maskMatrix);
         ctx.clip(masks.get(id),"evenodd");ctx.setTransform(initial);
        }
-       transform(ctx,mat);transform(ctx,nested);ctx.globalAlpha*=alpha/256;ctx.drawImage(im,sx,sy,w,h,ox,oy,w,h);
+       transform(ctx,mat);transform(ctx,nested);ctx.globalAlpha*=alpha/256;if(blend==="hard-light")ctx.globalCompositeOperation="hard-light";ctx.drawImage(im,sx,sy,w,h,ox,oy,w,h);
       }finally{ctx.restore();}
      }
     }finally{ctx.restore();}

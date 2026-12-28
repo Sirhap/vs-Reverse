@@ -7,6 +7,8 @@ try{
   const m=await import("./original-stock-kenpachi.mjs"),g=await import("./stock-kenpachi-ground.mjs"),j=await import("./stock-kenpachi-first-j.mjs"),ids=["down-j","up-j","up-j-22","u"],packs=Object.fromEntries(await Promise.all(ids.map(async k=>[k,await m.loadOriginalKenpachiGround(k)]))),js=await m.loadOriginalKenpachiChain(),out=[];
   for(const face of [1,-1]){
    const a={id:"kenpachi",actorSymbol:503,slot:"p2",alive:true,grounded:true,inAir:false,active:"move",pose:"idle",actionState:0,frame:1,x:400,y:570,facing:face,vecX:0,vecY:0};
+   const moving={...a,pose:"walk",frame:12,vecX:10*face};
+   if(g.kenpachiGroundInput(packs,moving,{down:true,attack:true})||g.kenpachiGroundInput(packs,moving,{up:true,attack:true})!=="up-j"||g.kenpachiGroundInput(packs,moving,{skill:true})!=="u")throw Error("source walk grants");
    const walk=(input,stop)=>{let q=g.enterKenpachiGround(packs,a,input),rows=[];const pack=packs[q.group],target={x:500,y:570};while(q.frame!==stop){const f=q.frame;
      q=g.stepKenpachiGround(pack,q,{animation:true,stage:{right:1000},target,speedPlus:f>=258&&f<269?1/3:.5});rows.push({frame:q.frame,x:q.x,y:q.y,facing:q.facing,raw:q.vecX,damp:q.dampingX,qi:q.qiDelta,body:q.bodyWarm,shadow:q.shadow,dust:q.dustCue,slow:q.slowCue,shine:q.shine,steel:q.steelBody,cue:q.soundFrame,vo:g.readKenpachiGroundHitVO(pack,q)});
      if(rows.length>50)throw Error("clock");
