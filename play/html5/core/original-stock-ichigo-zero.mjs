@@ -12,6 +12,7 @@ const pins=Object.freeze({motion:"dae611ce32d94da6a387a420a607f81243e3adc4bf2757
  "air-j":"c48e48479681ea92d33be0571cf65dcaa2c8adc85fe1ce55f0fd42d08c7082c3",
  throws:"bf8a5c593e5c5a70127bb84de717b2a7f8cb48c8f1bfade2d6f76e2c8ba48f7e",
  "upper-bisha":"80723b89cac7da7c7c5d17a4038c3106773a7a6c1d70921fed4761b909ba1cf9",
+ "ground-bisha":"efd13ec82808da40deb018d5cfe9b2831e60c917f3001353c3069fcc134a2e2a",
  encounter:"2f08e437c1b5510980745c90885a82b2ba1115ae7b331f3f00a7b9abbdc81074"});
 const own=new WeakMap(),F=Object.freeze;
 export const ICHIGO_ZERO_SOURCE=F({id:"ichigo_zero",actor:270,outerFrame:2,speed:7,jumpPower:15,heavy:3,bgm:F({id:"ichigo_zero",url:"assets/bgm/ichigo.mp3",rate:1}),
@@ -112,3 +113,5 @@ export const loadOriginalIchigoZeroAirJ=o=>load("air-j",o),isOriginalIchigoZeroA
 export const loadOriginalIchigoZeroThrows=o=>load("throws",o),isOriginalIchigoZeroThrows=p=>own.get(p)==="throws";
 
 export const loadOriginalIchigoZeroUpperBisha=o=>load("upper-bisha",o),isOriginalIchigoZeroUpperBisha=p=>own.get(p)==="upper-bisha";
+
+export const loadOriginalIchigoZeroGroundBisha=o=>load("ground-bisha",o),isOriginalIchigoZeroGroundBisha=p=>own.get(p)==="ground-bisha";

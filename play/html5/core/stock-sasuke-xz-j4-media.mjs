@@ -25,7 +25,8 @@ export function createZeroJ3Media(entry,{getSfxGain}={}){
  let shine=0;const play=id=>{sound.play(id);effect.cue(id);};
  return Object.freeze({...heavy,unlock(){heavy.unlock();sound.unlock();},step(animation,contacts,battle,prior){
   heavy.step(animation,contacts);effect.advance(animation);const loss=stockShineLoss(profile,animation);if(loss)shine=Math.max(0,shine-loss);
-  const a=battle?.p2,q=a?.zeroDirectionJ;
+  const a=battle?.p2,q=a?.zeroDirectionJ,gb=a?.zeroGroundBisha;
+  if(gb?.dashCue&&gb!==prior?.p2.zeroGroundBisha){effect.mark({source:386,x:a.renderX??a.x,y:a.renderY??a.y,facing:a.facing,age:0});play(18);}
   if(q&&q!==prior?.p2.zeroDirectionJ){
    if(q.soundFrame)play(q.soundFrame);
    if(q.dashCue){effect.mark({source:386,x:a.renderX??a.x,y:a.renderY??a.y,facing:a.facing,age:0});play(18);}
