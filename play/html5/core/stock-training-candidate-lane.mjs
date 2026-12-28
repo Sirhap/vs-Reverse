@@ -857,6 +857,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const spawn=spawnChadNeutralBisha(entry.chadNeutralBisha,n.chadNeutralBisha);if(spawn)shots.push(spawn);n={...n,chadBishaShots:shots};
   }
   if(a.slot==="p2"&&entry.renjiBisha&&c.mode===40)n={...n,renjiUpperBishaShots:stepRenjiUpperBishaAttackers(entry.renjiBisha.upper,a,n,b,c)};
+  if(a.slot==="p2"&&id==="sasuke_xz"&&entry.j5)n={...n,xzShots:stepSasukeXzJ5Attackers(entry.j5,a,n,c)};
   if(isChadDashReceipt(n.chadDash)&&n.chadDash!==a.chadDash||n.active==="chad-guard")return n; // guard clocks already advance energy on animation
   if(id==="chad"&&entry.chadGuard&&a.slot==="p2"&&c.mode===40&&n.active==="move"&&n.pose==="idle"){
    const entered=a.active!=="move"||a.pose!=="idle";
@@ -876,7 +877,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const petals=s=>s.active==="move"&&(s.pose==="idle"||s.pose==="walk");
    return {...n,petalTick:petals(n)?((petals(a)?a.petalTick??0:0)+Number(c.animation))%12:0};
   }
-  return a.slot==="p2"&&id==="sasuke_xz"&&entry.j5?{...n,xzShots:stepSasukeXzJ5Attackers(entry.j5,a,n,c)}:n;
+  return n;
  }
  const ichigoJumpBody=a=>a.id==="ichigo"&&a.active==="move"&&a.pose==="jump"&&a.frame>=54&&a.frame<=78&&a.move?.jumpState;
  function body(a){
