@@ -32,6 +32,7 @@ export function stepUlquiorraFirstJ(s,{worldRan=true,animation=false,constrained
 }
 export function readUlquiorraFirstJHitVO(pack,s){return live.has(s)&&s.actionLabel==="砍1"&&isOriginalUlquiorraFirstJ(pack)?hit:null;}
 export function readUlquiorraChainHitVO(pack,s){return live.has(s)&&s.actionLabel!=="砍1"&&isOriginalUlquiorraChain(pack)?cases[s.actionLabel]?.hit??null:null;}
+export const hasUlquiorraEarlyWanKaiGrant=s=>live.has(s)&&s.actionLabel==="砍1"&&s.frame>=118&&s.frame<120;
 export function hasUlquiorraGroundChainGrant(s,next){
  if(!live.has(s))return false;
  if(s.actionLabel==="砍1"&&s.frame>=122&&s.frame<127)return next==="ground-u";

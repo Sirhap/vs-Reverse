@@ -21,6 +21,7 @@ const CHILD_BY_ROOT = Object.freeze({
   byakuya_wanjie:Object.freeze({46:672,51:672,56:49}),
   kakashi_sw:Object.freeze({65:42}),
   soifon:Object.freeze({}), // source jump shapes are direct.
+  ulquiorra_guiren:Object.freeze({46:399,47:399,48:399,49:399,50:399,56:399,57:399,58:399,59:399,60:399}),
   ulquiorra:Object.freeze({40:29,45:29}),
   mayuri:Object.freeze({73:40,74:40,75:40,76:40,77:40}),
   byakuya:Object.freeze({51:44,56:44,61:49}),
