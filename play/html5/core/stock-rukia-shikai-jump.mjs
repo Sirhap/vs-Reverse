@@ -11,6 +11,7 @@ import {ownsStockRukiaShikaiGuardGrant} from "./stock-rukia-shikai-guard.mjs";
 const f=Object.freeze,owned=new WeakSet(),lands=new WeakSet(),airUBirths=new WeakSet(),key="rukia_shikai";
 const ev=(type,frame,s,extra={})=>f({type,frame,x:s.x,y:s.y,...extra});
 export const isStockRukiaShikaiJump=s=>owned.has(s);
+export const isStockRukiaShikaiNeutralAir=s=>owned.has(s)&&s.inAir&&s.bodyWarm===true&&["rise","midair","descent"].includes(s.phase)&&[58,63].includes(s.frame);
 export const isStockRukiaShikaiJumpLanding=s=>lands.has(s);
 export function readStockRukiaShikaiJumpBody(s){
  if(!owned.has(s)||!s.bodyWarm)return null;

@@ -27,6 +27,8 @@ export function createStockRukiaJump({x=XIANSHI_STAGE.p1pos.x,y=XIANSHI_STAGE.pl
     landingAttackGranted:false,quickJumpGranted:false,frameCallbacks:0,tick:0,apex:y});
 }
 
+export const isStockRukiaNeutralAir=s=>states.has(s)&&s.inAir&&s.frameCallbacks>0&&["rise","midair","descent"].includes(s.phase)&&[53,58].includes(s.frame);
+
 export function isStockRukiaJumpReceipt(receipt){return receipts.has(receipt);}
 
 export function stepStockRukiaJump(prior,input={},{

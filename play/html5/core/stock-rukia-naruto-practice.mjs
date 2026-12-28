@@ -14,7 +14,7 @@ import {pollStockRukiaShikaiDownJ,stepStockRukiaShikaiDownJ,pushStockRukiaShikai
 import {pollStockRukiaShikaiUpU,stepStockRukiaShikaiUpU,pushStockRukiaShikaiUpU,isStockRukiaShikaiUpUReturn,resolveStockRukiaShikaiUpUContact,stockShikaiUpUNarutoHurt,applyStockRukiaShikaiUpURecoil} from "./stock-rukia-shikai-up-u.mjs";
 import {pollStockRukiaShikaiDownU,stepStockRukiaShikaiDownU,pushStockRukiaShikaiDownU,isStockRukiaShikaiDownUReturn,resolveStockRukiaShikaiDownUContact} from "./stock-rukia-shikai-down-u.mjs";
 import {pollStockRukiaShikaiGroundU,stepStockRukiaShikaiGroundU,isStockRukiaShikaiGroundUReturn,pushStockRukiaShikaiGroundU,spawnStockRukiaShikaiBullet,stepStockRukiaShikaiBullet,resolveStockRukiaShikaiBullet} from "./stock-rukia-shikai-ground-u.mjs";
-import {acceptStockRukiaShikaiAirDashFall,acceptStockRukiaShikaiUpUFall,enterStockRukiaShikaiEdgeFall,enterStockRukiaShikaiJump,stepStockRukiaShikaiJump,isStockRukiaShikaiJump,isStockRukiaShikaiAirJ,isStockRukiaShikaiAirAttack,pollsStockRukiaShikaiAirJ,pollsStockRukiaShikaiAirU,pushStockRukiaShikaiAirAttack,recoilStockRukiaShikaiAirJ} from "./stock-rukia-shikai-jump.mjs";
+import {isStockRukiaShikaiNeutralAir,readStockRukiaShikaiJumpBody,acceptStockRukiaShikaiAirDashFall,acceptStockRukiaShikaiUpUFall,enterStockRukiaShikaiEdgeFall,enterStockRukiaShikaiJump,stepStockRukiaShikaiJump,isStockRukiaShikaiJump,isStockRukiaShikaiAirJ,isStockRukiaShikaiAirAttack,pollsStockRukiaShikaiAirJ,pollsStockRukiaShikaiAirU,pushStockRukiaShikaiAirAttack,recoilStockRukiaShikaiAirJ} from "./stock-rukia-shikai-jump.mjs";
 import {enterStockRukiaShikaiAirDash,stepStockRukiaShikaiAirDash,isStockRukiaShikaiAirDashFall,enterStockRukiaShikaiDash,isStockRukiaShikaiDashReturn,readStockRukiaShikaiDashBody,pushStockRukiaShikaiDash,enterStockRukiaDash,stepStockRukiaDash,enterStockRukiaAirDash,stepStockRukiaAirDash,pushStockRukiaDashPair,dashCanReceiveAttack} from "./stock-rukia-dash.mjs";
 import {enterStockRukiaThrow,stepStockRukiaThrow,sampleStockThrowButton,applyStockRukiaThrowRecoil,applyStockRukiaThrowPush} from "./stock-rukia-throws.mjs";
 import {resolveStockRukiaThrowHit,beginStockNarutoThrowHeld,stepStockNarutoThrowHeld,pushStockNarutoThrowHeld,stockThrowJReaction,stockThrowMidReaction} from "./stock-rukia-throw-hit.mjs";
@@ -33,7 +33,8 @@ import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 // for training. Naruto stays planted outside his J1 and hurt displacement.
 import {createStockTrainingRestoreState,stepStockTrainingRestore} from "./stock-training-restore.mjs";
 import {applyStockRukiaWalkPush,createStockRukiaWalk,stepStockRukiaWalk} from "./stock-rukia-walk.mjs";
-import {enterStockRukiaFreeFallJump,admitsStockRukiaJumpFloor,createStockRukiaJump,stepStockRukiaJump} from "./stock-rukia-jump.mjs";
+import {stepStockJumpPhysics} from "./stock-jump.mjs";
+import {isStockRukiaNeutralAir,enterStockRukiaFreeFallJump,admitsStockRukiaJumpFloor,createStockRukiaJump,stepStockRukiaJump} from "./stock-rukia-jump.mjs";
 import {isStockRukiaLandingJ1,applyStockRukiaJ1GuardWallRecoil,applyStockRukiaJ1Push,enterStockRukiaJ1,stepStockRukiaJ1,resolveStockRukiaJ1Contact} from "./stock-rukia-j1.mjs";
 import {enterStockRukiaJ2,stepStockRukiaJ2,resolveStockRukiaJ2Contact,STOCK_RUKIA_J2,applyStockRukiaJ2Push,applyStockRukiaJ2GuardWallRecoil} from "./stock-rukia-j2.mjs";
 import {enterStockRukiaJ3,stepStockRukiaJ3,resolveStockRukiaJ3Contact,applyStockRukiaJ3Push,applyStockRukiaJ3GuardWallRecoil} from "./stock-rukia-j3.mjs";
@@ -151,27 +152,29 @@ function gigaiSteelJReceived(a,v,hp,animation,energy,overLoad){
  gigaiIncomingSteel.set(hit,v);return hit;
 }
 function shikaiJReceived(a,v,hp,animation,steelEnergy=null,energyOverLoad=false){
- if(!narutoAttacks.has(a)||!animation||!a.j1Active||!(a.frame===132||a.frame===133)||!v.allowBeHit||v.casterOnly||hp<0)return null;
- const body=readStockRukiaShikaiBody(v)??readStockRukiaShikaiDashBody(v)??(steelEnergy!==null&&v.steel&&(readStockRukiaShikaiUpperBishaBody(v)??readStockRukiaShikaiSuperBishaBody(v)));if(!body)return null;
+ const air=isStockRukiaShikaiNeutralAir(v);
+ if(!narutoAttacks.has(a)||!animation||!a.j1Active||!(a.frame===132||a.frame===133)||(!air&&!v.allowBeHit)||v.casterOnly||hp<0)return null;
+ const body=(air?readStockRukiaShikaiJumpBody(v):null)??readStockRukiaShikaiBody(v)??readStockRukiaShikaiDashBody(v)??(steelEnergy!==null&&v.steel&&(readStockRukiaShikaiUpperBishaBody(v)??readStockRukiaShikaiSuperBishaBody(v)));if(!body)return null;
  const hitRect=stockSecondJIntersection(stockSecondJWorldRect(readStockFirstJFrame("naruto",a.frame).attack,a),{left:body.x,top:body.y,right:body.x+body.width,bottom:body.y+body.height});
  if(!hitRect)return null;
  const steel=steelEnergy!==null&&v.steel===true&&(v.superSteel||!energyOverLoad);
  const damage=N.hitVO.power*(steel?(v.superSteel ? .3 : .65):1),cost=steel?N.hitVO.power*(v.superSteel ? .2 : .4):0;
- const hpAfter=Math.max(0,hp-damage),hit=freeze({...(steel?{kind:"steel",superSteel:v.superSteel,energyBefore:steelEnergy,energyAfter:Math.max(0,steelEnergy-cost),energyCost:cost,energyOverLoad:energyOverLoad||steelEnergy<cost,hitGap:4}:steelEnergy!==null?{kind:"steel-break"}:{}),sourceActor:737,targetActor:952,sourceFrame:a.frame,victimFrame:v.frame,hitType:2,hitVO:N.hitVO,hpBefore:hp,hpAfter,hpLost:hp-hpAfter,
-   hitRect,hitCenter:freeze({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),hurtVelocity:freeze({x:a.facing*N.hitVO.hitx,y:0}),effect:steel?steelFistFx:N.effect,
+ const hpAfter=Math.max(0,hp-damage),hit=freeze({...(steel?{kind:"steel",superSteel:v.superSteel,energyBefore:steelEnergy,energyAfter:Math.max(0,steelEnergy-cost),energyCost:cost,energyOverLoad:energyOverLoad||steelEnergy<cost,hitGap:4}:steelEnergy!==null?{kind:"steel-break"}:{}),sourceActor:737,targetActor:952,sourceFrame:a.frame,victimFrame:v.frame,hitType:2,hitVO:N.hitVO,hpBefore:hp,hpAfter,hpLost:hp-hpAfter,airHurt:air,
+   hitRect,hitCenter:freeze({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),hurtVelocity:freeze({x:a.facing*N.hitVO.hitx,y:air?-3:0}),effect:steel?steelFistFx:N.effect,
    attackerQiGain:3.4,victimQiGain:1.6,attackerSeat:2,targetSeat:1});
  shikaiIncoming.set(hit,v);return hit;
 }
 function narutoHit(attacker,rukia,hp,warm,animation,training){
-  if(!narutoAttacks.has(attacker)||!(attacker.frame===N.sourceContactFrame||dashCanReceiveAttack(rukia)&&attacker.frame===133)||!animation||
-     !(warm&&rukia.pose==="idle"&&rukia.frame===1||dashCanReceiveAttack(rukia))||hp<0||!training&&hp<=N.hitVO.power)return null;
+  const air=training&&isStockRukiaNeutralAir(rukia);
+  if(!narutoAttacks.has(attacker)||!(attacker.frame===N.sourceContactFrame||(dashCanReceiveAttack(rukia)||air)&&attacker.frame===133)||!animation||
+     !(warm&&rukia.pose==="idle"&&rukia.frame===1||dashCanReceiveAttack(rukia)||air)||hp<0||!training&&hp<=N.hitVO.power)return null;
   const hitRect=stockSecondJIntersection(stockSecondJWorldRect(readStockFirstJFrame("naruto",attacker.frame).attack,attacker),
     stockSecondJWorldRect(stand,rukia));
   if(!hitRect)return null;
-  return freeze({hitVO:N.hitVO,hitType:N.hitVO.hitType,sourceFrame:attacker.frame,
+  return freeze({hitVO:N.hitVO,hitType:N.hitVO.hitType,sourceFrame:attacker.frame,airHurt:air,victimFrame:rukia.frame,
     hitRect,hitCenter:freeze({x:hitRect.x+hitRect.width/2,y:hitRect.y+hitRect.height/2}),
     hpBefore:hp,hpAfter:Math.max(0,hp-N.hitVO.power),hpLost:Math.min(hp,N.hitVO.power),
-    hurtVelocity:freeze({x:attacker.facing*N.hitVO.hitx,y:0}),effect:N.effect});
+    hurtVelocity:freeze({x:attacker.facing*N.hitVO.hitx,y:air?-3:0}),effect:N.effect});
 }
 
 export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
@@ -201,7 +204,7 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
   const cinematic=(p1Mode==="wankai"||p1Mode==="shikai"||p1Mode==="super-bisha"||p1Mode==="ground-bisha"||p1Mode==="air-bisha"||p1Mode==="shikai-super-bisha"||p1Mode==="shikai-upper-bisha"||p1Mode==="shikai-bisha")&&p1.casterOnly;
   let burst=old.p1Burst,burstContact=null,burstGap=old.burstGap??0;
   if(worldRan&&animation&&freezeCount===0&&burst?.hold===0&&burstGap>0)burstGap--;
-  const launch=worldRan&&enabled&&freezeCount===0&&!burst&&(old.p1Mode==="hurt"||old.p1Mode==="shikai"&&p1.phase==="hurt")&&old.burstPack?startRukiaBurst(old.burstPack,{...p1,x:clamp(p1,camera)+(p1.vecX+(p1.vec2X??0))*speedPlus},rawKeys,{qi:p1Qi,energy:p1Energy,overload:p1Overload}):null;
+  const launch=worldRan&&enabled&&freezeCount===0&&!burst&&!p1.airHurt&&(old.p1Mode==="hurt"||old.p1Mode==="shikai"&&p1.phase==="hurt")&&old.burstPack?startRukiaBurst(old.burstPack,{...p1,x:clamp(p1,camera)+(p1.vecX+(p1.vec2X??0))*speedPlus},rawKeys,{qi:p1Qi,energy:p1Energy,overload:p1Overload}):null;
   const burstHold=!!(launch||burst?.hold>0);
   if(launch){burst=launch;p1=p1.actorSymbol===952?stepStockRukiaShikaiHost(p1,{animation:false,constrainedX:clamp(p1,camera),speedPlus}).state:freeze({...p1,x:launch.x});p1Qi=launch.paidQi;p1Energy=launch.paidEnergy;p1EnergyCooldown=24;p1Overload=launch.overload;}
   else if(burst&&worldRan)burst=stepStockEnergyBurst(old.burstPack,burst,{effectAnimation,fighterAnimation:animation&&freezeCount===0&&!cinematic});
@@ -255,7 +258,7 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
     const shikaiSteelPunch=!p1.casterOnly&&(p1Mode==="shikai-upper-bisha"&&p1.steel||
       p1Mode==="shikai-super-bisha"&&(p1.frame<801||p1.steel));
     const gigaiSteelPunch=p1Mode==="super-bisha"&&!p1.casterOnly&&(p1.frame<729||p1.superSteel);
-    const start2=(p1Free||gigaiSteelPunch||old.allowWanKai&&(p1Mode==="shikai"||p1Mode==="shikai-dash"||p1Mode==="shikai-guard"||shikaiSteelPunch)||old.allowDash&&p1Mode==="dash"||old.allowGuard&&p1Mode==="guard")&&p2Free&&req2&&!req1&&!reqU&&neutral2&&!p1K;
+    const start2=(p1Free||old.allowAirJump&&(p1Mode==="shikai-jump"&&isStockRukiaShikaiNeutralAir(p1)||p1Mode==="jump"&&isStockRukiaNeutralAir(p1))||gigaiSteelPunch||old.allowWanKai&&(p1Mode==="shikai"||p1Mode==="shikai-dash"||p1Mode==="shikai-guard"||shikaiSteelPunch)||old.allowDash&&p1Mode==="dash"||old.allowGuard&&p1Mode==="guard")&&p2Free&&req2&&!req1&&!reqU&&neutral2&&!p1K;
     const dropChord=old.allowAirJump&&old.allowGuard&&p2Free&&enabled&&p1K&&in1.down&&
       !req2&&!["attack","skill","super","dash","assist","left","right","up"].some(k=>in1[k])&&p1.vecX===0&&
       (p1Free&&p1.pose==="idle"||p1Mode==="guard"&&["guard","guard-recovery"].includes(p1.pose)&&!p1.defenseHiting);
@@ -484,15 +487,16 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
       if(burst?.idleNow){p1=createStockRukiaWalk({x:clamp(p1,camera)+p1.vecX*.5,y:p1.y,facing:p1.facing});p1Mode="walk";p1Warm=false;p1JustResumed=true;p1GuardGrace=6;}
       else{
       let age=p1.hurtAge,frame=p1.frame,hitGap=p1.hitGap,cachedBodyFrame=p1.cachedBodyFrame;
-      const x=clamp(p1,camera)+p1.vecX*.5,vecX=Math.sign(p1.vecX)*Math.max(0,Math.abs(p1.vecX)-H.dampingX);
+      const physics=p1.airHurt?stepStockJumpPhysics(p1,{camera,speedPlus}):p1;
+      const x=p1.airHurt?physics.x:clamp(p1,camera)+p1.vecX*.5,vecX=p1.airHurt?physics.vecX:Math.sign(p1.vecX)*Math.max(0,Math.abs(p1.vecX)-H.dampingX);
       if(animation){
         age++;
         frame=H.entry+Math.min(7,age);cachedBodyFrame=frame;hitGap=Math.max(0,H.gap-age);
       }
       if(age===(p1.hurtHold??H.resumeCallback)){
-        p1=createStockRukiaWalk({x,y:p1.y,facing:p1.facing});p1Mode="walk";p1Warm=false;p1JustResumed=true;p1GuardGrace=6;
+        p1=createStockRukiaWalk({x,y:physics.y,facing:p1.facing});p1Mode="walk";p1Warm=false;p1JustResumed=true;p1GuardGrace=6;
         events.push(event("hurt-resume",1,{frame:1,hp:p1Hp}));
-      }else p1=freeze({...p1,x,vecX,frame,hurtAge:age,hitGap,cachedBodyFrame,canBeHit:hitGap===0});}
+      }else p1=freeze({...physics,x,vecX,frame,hurtAge:age,hitGap,cachedBodyFrame,canBeHit:hitGap===0});}
     }else if(p1Mode==="jump"){
       const next=stepStockRukiaJump(p1,{jump:airK,left:in1.left,right:in1.right},{animation,enabled,camera,speedPlus,allowAirJump:old.allowAirJump});
       p1=next.state;events.push(...next.receipt.events.map(e=>event(e.type,1,e)));
@@ -918,7 +922,7 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
           p1=p1Mode==="shikai-upper-bisha"?applyStockRukiaShikaiUpperSteelHit(p1,c):applyStockRukiaShikaiSuperSteelHit(p1,c);
         }else applyFormMotion(enterStockRukiaShikaiHurt(p1,c),"shikai");
       }
-    }else if(p2Mode==="j1"&&!burst?.hitFrames&&!burstGap&&(p1Mode==="shikai"||p1Mode==="shikai-dash")){
+    }else if(p2Mode==="j1"&&!burst?.hitFrames&&!burstGap&&(p1Mode==="shikai"||p1Mode==="shikai-dash"||p1Mode==="shikai-jump"&&isStockRukiaShikaiNeutralAir(p1))){
       const hit=shikaiJReceived(p2,p1,p1Hp,animation);
       if(hit&&burst?.steelFrames){
         const hpAfter=Math.max(0,p1Hp-N.hitVO.power*.3),cost=N.hitVO.power*.2,energyAfter=Math.max(0,p1Energy-cost);
@@ -947,7 +951,7 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
             defenseActive:false,defenseHiting:false,cachedBodyFrame:null,idleChildFrame:null,actionState:21,actionLabel:"被打",vecX:c.hurtVelocity.x,vecY:0});
         }
       }
-    }else if(p2Mode==="j1"&&!burst?.hitFrames&&!burstGap&&(p1Mode==="walk"||p1Mode==="dash")){
+    }else if(p2Mode==="j1"&&!burst?.hitFrames&&!burstGap&&(p1Mode==="walk"||p1Mode==="dash"||p1Mode==="jump"&&isStockRukiaNeutralAir(p1))){
       const hit=narutoHit(p2,p1,p1Hp,p1Warm,animation,!!old.restore);
       if(hit&&burst?.steelFrames){
         const hpAfter=Math.max(0,p1Hp-N.hitVO.power*.3),cost=N.hitVO.power*.2,energyAfter=Math.max(0,p1Energy-cost);
@@ -960,7 +964,7 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
         if(p1Mode==="dash")events.push(event("dash-hurt",1,{chain:"dash",frame:p1.frame}));
         p1Hp=hit.hpAfter;p1Mode="hurt";p1Warm=false;
         p1=freeze({...p1,burstHistory:freeze([hit.hitVO]),pose:"hurt",frame:H.entry,hurtAge:0,hitGap:H.gap,canBeHit:false,
-          cachedBodyFrame:null,idleChildFrame:null,actionState:21,actionLabel:"被打",vecX:hit.hurtVelocity.x,vecY:0});
+          cachedBodyFrame:null,idleChildFrame:null,actionState:21,actionLabel:"被打",vecX:hit.hurtVelocity.x,vecY:hit.hurtVelocity.y,airHurt:hit.airHurt,...(hit.airHurt?{dampingX:.1,dampingY:.5,gravity:0}:{})});
       }
     }
     // The detached projectile persists independently of the caster's later

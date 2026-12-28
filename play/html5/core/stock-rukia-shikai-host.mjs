@@ -12,7 +12,8 @@ import {isStockRukiaShikaiUpJReturn} from "./stock-rukia-shikai-up-j.mjs";
 // uses true FighterVO identity and never runs the transformation callbacks.
 // FighterCtrler.initMc creates a new FighterMC on the SAME FighterMain. Its
 // setMc() calls idle() before goFrame("开场"); no old #499 frame survives.
-import {isStockRukiaShikaiJumpLanding} from "./stock-rukia-shikai-jump.mjs";
+import {stepStockJumpPhysics} from "./stock-jump.mjs";
+import {isStockRukiaShikaiNeutralAir,isStockRukiaShikaiJumpLanding} from "./stock-rukia-shikai-jump.mjs";
 import {isStockRukiaWanKaiHandoff} from "./stock-rukia-wankai.mjs";
 import {isStockRukiaPushForOwner} from "./stock-rukia-body-pair.mjs";
 import {ownsShikaiIncomingContact} from "./stock-rukia-naruto-practice.mjs";
@@ -75,31 +76,31 @@ export function readStockRukiaShikaiBody(s){
  return freeze({x:s.x+(s.facing===1?left:-left-width),y:s.y+y,width,height});
 }
 export function enterStockRukiaShikaiHurt(p,contact){
- if(!owned.has(p)&&!isStockRukiaShikaiDash(p)&&!isStockRukiaShikaiGuard(p)&&!(contact?.kind==="steel-break"&&ownsShikaiIncomingContact(contact,p))||!ownsShikaiIncomingContact(contact,p)&&!(isStockRukiaShikaiGuardContact(contact,p)&&contact.kind!=="block"))return null;
- return emit({...p,burstHistory:contact.kind===undefined?freeze([contact.hitVO]):null,phase:"hurt",pose:"hurt",frame:950,actionLabel:"被打",actionState:21,vecX:contact.hurtVelocity.x,vecY:0,hurtAge:0,hurtHold:contact.kind==="break"?43:13,defenseActive:false,defenseHiting:false,
-   hitGap:4,steel:false,superSteel:false,casterOnly:false,allowBeHit:false,bodyWarm:!!(p.hurtCache&1),idleChildFrame:null,cross:false,canBeHit:false,isApplyG:true},[event("shikai-hurt",950)]);
+ if(!owned.has(p)&&!isStockRukiaShikaiDash(p)&&!isStockRukiaShikaiGuard(p)&&!isStockRukiaShikaiNeutralAir(p)&&!(contact?.kind==="steel-break"&&ownsShikaiIncomingContact(contact,p))||!ownsShikaiIncomingContact(contact,p)&&!(isStockRukiaShikaiGuardContact(contact,p)&&contact.kind!=="block"))return null;
+ return emit({...p,burstHistory:contact.kind===undefined?freeze([contact.hitVO]):null,phase:"hurt",pose:"hurt",frame:950,actionLabel:"被打",actionState:21,vecX:contact.hurtVelocity.x,vecY:contact.hurtVelocity.y,airHurt:contact.airHurt===true,...(contact.airHurt?{dampingX:.1,dampingY:.5,gravity:0}:{}),hurtAge:0,hurtHold:contact.kind==="break"?43:13,defenseActive:false,defenseHiting:false,
+   hitGap:4,steel:false,superSteel:false,casterOnly:false,allowBeHit:false,bodyWarm:!!(p.hurtCache&1),idleChildFrame:null,childFrame:null,cross:false,canBeHit:false,isApplyG:true},[event("shikai-hurt",950)]);
 }
 export function acceptStockRukiaShikaiBurstIdle(p,pack,burst){
  if(!owned.has(p)||p.phase!=="hurt"||!ownsStockEnergyBurst(pack,burst)||!burst.idleNow)return null;
  return emit({...p,burstHistory:null,phase:"idle",pose:"idle",frame:1,actionLabel:"站立",actionState:0,vecX:0,idleChildFrame:2,
    idleFacingTicks:0,justHurtResumed:true,allowBeHit:false,guardGrace:6,bodyWarm:!!(p.bodyCache&1)},[]);
 }
-export function stepStockRukiaShikaiHost(p,{animation=false,worldRan=true,paused=false,constrainedX,speedPlus=.5,targetX,left=false,right=false,actionEnabled=true}={}){
+export function stepStockRukiaShikaiHost(p,{animation=false,worldRan=true,paused=false,constrainedX,camera,speedPlus=.5,targetX,left=false,right=false,actionEnabled=true}={}){
  if(!owned.has(p))throw TypeError("Expected in-match Rukia Shikai host");
  if(paused||(!worldRan&&!p.casterOnly))return freeze({state:p,receipt:null});
  if(!Number.isFinite(speedPlus)||speedPlus<0||!Number.isFinite(constrainedX??p.x))throw TypeError("Invalid host world step");
- const s={...p},events=[];s.guardGrace=Math.max(0,(s.guardGrace??0)-1);
+ const s=p.airHurt?stepStockJumpPhysics(p,{camera,speedPlus}):{...p},events=[];s.guardGrace=Math.max(0,(s.guardGrace??0)-1);
  if(!p.casterOnly){
-   s.x=(constrainedX??p.x)+(p.vecX+p.vec2X)*speedPlus;
-   s.vec2X=Math.sign(p.vec2X)*Math.max(0,Math.abs(p.vec2X)-.9*speedPlus/.5);
+   if(!p.airHurt)s.x=(constrainedX??p.x)+(p.vecX+p.vec2X)*speedPlus;
+   if(!p.airHurt)s.vec2X=Math.sign(p.vec2X)*Math.max(0,Math.abs(p.vec2X)-.9*speedPlus/.5);
    if(s.phase==="hurt"){
-     s.vecX=Math.sign(p.vecX)*Math.max(0,Math.abs(p.vecX)-.1*speedPlus/.5);
+     if(!p.airHurt)s.vecX=Math.sign(p.vecX)*Math.max(0,Math.abs(p.vecX)-.1*speedPlus/.5);
      if(animation){
        s.hurtAge++;s.hitGap=Math.max(0,4-s.hurtAge);s.allowBeHit=!s.hitGap;
        if(s.hurtAge===(s.hurtHold??13)){
          // renderHurtAnimate runs after the MovieClip's renderChildren: unlike
          // F1096's in-MC callback, goFrame("站立",false) leaves #509 on 2 here.
-         Object.assign(s,{burstHistory:null,phase:"idle",pose:"idle",frame:1,actionLabel:"站立",actionState:0,vecX:0,idleChildFrame:2,idleFacingTicks:0,
+         Object.assign(s,{burstHistory:null,airHurt:false,phase:"idle",pose:"idle",frame:1,actionLabel:"站立",actionState:0,vecX:0,vecY:0,idleChildFrame:2,idleFacingTicks:0,
            justHurtResumed:true,allowBeHit:false,guardGrace:6,bodyWarm:!!(s.bodyCache&1)});events.push(event("shikai-hurt-resume",1,{hurtAge:13}));
        }else{s.frame=950+Math.min(7,s.hurtAge);s.hurtCache=(s.hurtCache??0)|(1<<(s.frame-950));s.bodyWarm=true;}
      }
