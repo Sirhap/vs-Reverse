@@ -1,3 +1,5 @@
+import {drawFirstFormLaunch} from "./stock-first-form-launch-draw.mjs";
+import {loadStockQuality,stockQualityProfile,stockShineLoss} from "./stock-effect-quality.mjs";
 import {isOriginalUryuuArrowCombat} from "./original-uryuu-arrow-combat.mjs";
 import {isVerifiedOriginalNarutoJ1Fx} from "./original-naruto-j1-fx.mjs";
 import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
@@ -6,18 +8,29 @@ import {createLocalRoundAudio} from "./local-round-audio.mjs";
 // 10 visible source cels and remove before F11, no heavy victim voice.
 export function createUryuuTrainingArrowMedia(entry,narutoFx,{getSfxGain,random=Math.random}={}){
  if(entry?.id!=="uryuu"||!isOriginalUryuuArrowCombat(entry.arrowCombat)||!isVerifiedOriginalNarutoJ1Fx(narutoFx)||typeof random!=="function")return null;
- const {arrow,magic}=entry.arrowCombat,track=createStockHitEffectTrack(e=>{
+ const {arrow,magic}=entry.arrowCombat,launch=entry.uryuuLaunch,track=createStockHitEffectTrack(e=>{
+  if(e.source===679)return launch.impact.read(e.age);
+  if(e.source===543||e.source===261)return launch.floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age);
   const c=magic.frames[Math.max(0,e.age-1)];return c?{image:magic.image,cell:c}:null;
  });
- const sound=createLocalRoundAudio({3:narutoFx.audio.hit},[3],{getSfxGain});
+ const sound=createLocalRoundAudio({3:narutoFx.audio.hit,...(launch?{6:launch.impact.audio,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2]}:{})},[3,...(launch?[6,16,22,23]:[])],{getSfxGain});
+ const quality=stockQualityProfile(loadStockQuality());let gray=0,lastShine=null;
  return Object.freeze({
   unlock:()=>sound.unlock(),
   step(animation,contacts,battle,worldRan){
-   track.advance(animation);
+   track.advance(animation);gray=Math.max(0,gray-stockShineLoss(quality,animation));
+   const source=battle?.p2?.uryuuUpU;if(source?.shine===11382189&&source!==lastShine){gray=20;lastShine=source;}
    if(worldRan&&(battle?.p2?.uryuuArrows??[]).some(a=>a.floorEvent))track.startShake(1,200);
    for(const c of contacts)if(c.attacker==="p2"&&c.detachedArrow===true&&c.hitType===4){
     track.mark({source:690,...c.hitCenter,age:0,rotation:Math.floor(random()*360),add:true});
     sound.play(3);track.cue(3);
+   }
+   if(launch)for(const c of contacts)if(c.attacker==="p2"&&c.kind==="hit"&&c.id==="zh3"&&c.hitType===5){
+    track.mark({source:679,...c.hitCenter,age:0,rotation:Math.floor(random()*360),add:true});track.cue(6);sound.play(6);track.flash(.2);track.startShake(6,400);
+   }
+   if(worldRan&&launch)for(const e of battle?.p1?.zhao3Events??[]){
+    if(e.type==="victim-voice"){if(!sound.isPlaying(23))sound.play(23);}
+    else if(e.type==="normal-floor"||e.type==="low-floor"){track.mark({source:e.symbol,x:e.x,y:e.y,age:0});track.startShake(e.shakeY,500);track.cue(e.soundId);sound.play(e.soundId);}
    }
   },
   drawArrows(ctx,battle){
@@ -26,6 +39,6 @@ export function createUryuuTrainingArrowMedia(entry,narutoFx,{getSfxGain,random=
     else (a.kind==="k2"?entry.uryuuArrow2:arrow).draw(ctx,a.frame,a.x,a.y,a.facing);
    }
   },
-  drawImpact:ctx=>track.draw(ctx),shiftY:track.shiftY,witness:track.witness,dispose:()=>sound.destroy(),
+  drawImpact:ctx=>track.draw(ctx),drawReaction:(ctx,a)=>launch?drawFirstFormLaunch(ctx,a,launch):false,shiftY:track.shiftY,shine(ctx){track.shine(ctx);if(gray){ctx.save();try{ctx.globalCompositeOperation="lighter";ctx.globalAlpha=gray/100;ctx.fillStyle="#adadad";ctx.fillRect(0,0,800,600);}finally{ctx.restore();}}},witness:()=>({...track.witness(),gray}),dispose:()=>sound.destroy(),
  });
 }

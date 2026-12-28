@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
-const nearThird=process.env.BVN_URYUU_TRAIN_THIRD_NEAR==="1",third=nearThird||process.env.BVN_URYUU_TRAIN_THIRD==="1",chain=third||process.env.BVN_URYUU_TRAIN_CHAIN==="1",missing=process.env.BVN_URYUU_TRAIN_MISSING,parts={arrow:"stock-uryuu-arrow/actor.png",impact:"stock-light-magic-hit-effects/light-magic-hit.png",voice:"stock-uryuu-j1/sound-73.wav",face:"stock-uryuu-motion/uryuu-m.png",dash:"candidate-dash/uryuu/shadow.png",hurt:"stock-uryuu-encounter/sound-3.wav",j2:"stock-uryuu-j2/actor.png",arrow2:"stock-uryuu-arrow2/manifest.json",j2voice:"stock-uryuu-j2/sound-98.wav",j3:"stock-uryuu-j3/actor.png"};
+const upper=process.env.BVN_URYUU_TRAIN_UP_U==="1",upperCancel=process.env.BVN_URYUU_TRAIN_UP_U_CANCEL==="1",nearThird=process.env.BVN_URYUU_TRAIN_THIRD_NEAR==="1",third=nearThird||process.env.BVN_URYUU_TRAIN_THIRD==="1",chain=third||process.env.BVN_URYUU_TRAIN_CHAIN==="1",missing=process.env.BVN_URYUU_TRAIN_MISSING,parts={arrow:"stock-uryuu-arrow/actor.png",impact:"stock-light-magic-hit-effects/light-magic-hit.png",voice:"stock-uryuu-j1/sound-73.wav",face:"stock-uryuu-motion/uryuu-m.png",dash:"candidate-dash/uryuu/shadow.png",hurt:"stock-uryuu-encounter/sound-3.wav",j2:"stock-uryuu-j2/actor.png",arrow2:"stock-uryuu-arrow2/manifest.json",j2voice:"stock-uryuu-j2/sound-98.wav",j3:"stock-uryuu-j3/actor.png",upU:"stock-uryuu-up-u/actor.png"};
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
@@ -112,6 +112,46 @@ try{
    const trace=end.rows.filter(r=>r.tick>=from),hits=trace.flatMap(r=>r.contacts.filter(h=>h.detachedArrow));
    console.log("actual near J3",JSON.stringify({gap:gap(close),hits:hits.map(h=>[h.id,h.hpBefore,h.hpAfter,h.sourceDistance]),floor:trace.filter(r=>r.uryuuArrow.arrows.some(a=>a.floorEvent)).map(r=>r.uryuuArrow.arrows.filter(a=>a.floorEvent).map(a=>a.kind))}));
    assert(hits.some(h=>h.id==="k32"&&h.sourceFrame===214&&h.hitVO.power===30));
+  }
+  if(upperCancel){
+   await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.facing===1&&w.f.p2.pose==="walk","actual reverse for cancel isolation");await p.keyboard.up("ArrowRight");await wait(w=>w.f.p2.pose==="idle","original reverse stance");
+   for(const landing of [false,true]){
+    const from=(await read()).f.tick;
+    await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.frame===(landing?204:171),"source prior actual J entry");await p.keyboard.up("Numpad1");
+    const grant=await wait(w=>w.f.p2.frame===(landing?230:185),"tight authentic upper U grant");
+    if(landing){
+     const points=await Promise.all(["ArrowUp","Numpad4"].map(async(k,i)=>{const r=await p.locator('#local-duel-controls [data-key="'+k+'"]').boundingBox();assert(r);return {id:i+1,x:r.x+r.width/2,y:r.y+r.height/2};}));
+     await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:points});
+    }else{await p.keyboard.down("ArrowUp");await p.keyboard.down("Numpad4");}
+    const cast=await wait(w=>w.f.p2.active==="uryuu-up-u","true upper U cancel, no fabricated stand");
+    if(landing)await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});else{await p.keyboard.up("Numpad4");await p.keyboard.up("ArrowUp");}
+    const done=await wait(w=>w.f.p2.pose==="idle"&&!w.f.uryuuArrow.arrows.length,"canceled source returns and clears all prior arrows");
+    const between=done.rows.filter(r=>r.tick>=grant.f.tick&&r.tick<cast.f.tick);
+    assert(between.length>0&&between.every(r=>r.p2.frame!==1));assert(!done.rows.some(r=>r.tick>=from&&r.contacts.length));
+    if(landing)assert(done.rows.some(r=>r.tick>=from&&r.p2.frame===229&&r.p2.y===570));
+    console.log(JSON.stringify({upperCancel:landing?"F230":"F185",touch:landing,source:grant.f.p2.frame,entered:cast.f.p2.frame,worlds:between.length}));
+   }
+  }
+  if(upper){
+   if(gap(await read())>90){await p.keyboard.down("ArrowLeft");await wait(w=>gap(w)<85,"physical upper U contact distance");await p.keyboard.up("ArrowLeft");}
+   const stance=await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.facing===-1&&w.f.p1.hp===1000,"true upper U stance");
+   const from=stance.f.tick,pcm0=(await p.evaluate(()=>uryuuObserved.sounds)).length;
+   await p.keyboard.down("ArrowUp");await p.keyboard.down("Numpad4");await wait(w=>w.f.p2.frame>=292&&w.f.p2.frame<303&&w.f.p2.active==="uryuu-up-u","original W+U source entry");await p.keyboard.up("Numpad4");await p.keyboard.up("ArrowUp");
+   const h=await wait(w=>w.rows.some(r=>r.tick>=from&&r.contacts.some(c=>c.id==="zh3"&&c.attacker==="p2")),"true F303/304 original attached HitVO");
+   const hit=h.rows.filter(r=>r.tick>=from).flatMap(r=>r.contacts).find(c=>c.id==="zh3");assert.deepEqual([hit.hpBefore,hit.hpAfter,hit.hitVO.power,hit.hitType,hit.hurtVelocity.x,hit.hurtVelocity.y],[1000,850,150,5,-10,-16]);
+   await wait(w=>w.f.p1.frame===790,"source Ichigo true F790 fly");
+   await wait(w=>w.f.p1.frame===795,"source Ichigo true F795 land");
+   const recover=await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle"&&w.f.p1.hp===1000,"original W+U natural recovery");
+   const trace=recover.rows.filter(r=>r.tick>=from),pcm=(await p.evaluate(()=>uryuuObserved.sounds)).slice(pcm0);
+   assert(trace.some(r=>r.p2.frame===311&&r.p2.actionState===40));assert(trace.some(r=>r.uryuuArrow.gray===20));assert(pcm.some(a=>a[2]===14818)&&pcm.some(a=>a[2]===27078));
+   console.log("actual upper U",JSON.stringify({hit,land:recover.f.p1.y,gray:trace.some(r=>r.uryuuArrow.gray===20),pcm}));
+   if(recover.f.p1.y<570){await p.keyboard.down("d");await wait(w=>w.f.p1.y===570,"P1 actually walks off source roof before next route");await p.keyboard.up("d");await wait(w=>w.f.p1.pose==="idle","P1 floor ready");}
+   if(gap(await read())<45){await p.keyboard.down("ArrowRight");await wait(w=>gap(w)>80&&w.f.p2.facing===1,"P2 turns away at range");await p.keyboard.up("ArrowRight");}
+   else{await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.facing===1&&w.f.p2.pose==="walk","P2 turns reverse");await p.keyboard.up("ArrowRight");}
+   const neutral=await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.facing===1,"reverse W+U neutral"),rev=neutral.f.tick;
+   const points=await Promise.all(["ArrowUp","Numpad4"].map(async(k,i)=>{const r=await p.locator('#local-duel-controls [data-key="'+k+'"]').boundingBox();assert(r);return {id:i+1,x:r.x+r.width/2,y:r.y+r.height/2};}));
+   await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:points});await wait(w=>w.f.p2.active==="uryuu-up-u","true reverse touch W+U");await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+   const ended=await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.frame===1,"reverse W+U returns");assert(!ended.rows.some(r=>r.tick>=rev&&r.contacts.length));assert(ended.rows.some(r=>r.tick>=rev&&r.p2.frame===303));
   }
   await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.pose==="walk"&&w.f.p2.facing===1,"reverse physical direction");await p.keyboard.up("ArrowRight");
   w=await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.facing===1,"reverse stand");const reverse=w.f.tick;

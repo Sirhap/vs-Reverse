@@ -115,3 +115,5 @@ export function hitUryuuFirstArrowByDownShot(pack,arrow){
  return arrowOwn(pack,{...arrow,hp,...(first?{phase:"hit",frame:5}: {})});
 }
 export const isOwnedUryuuFirstArrow=(pack,arrow)=>isOriginalUryuuArrow(pack)&&arrows.get(arrow)===pack;
+
+export const hasUryuuUpUGrant=s=>live.has(s)&&(s.actionLabel==="砍2"&&s.frame>=185&&s.frame<=192||s.actionLabel==="砍32"&&s.frame>=230&&s.frame<=241&&!s.inAir);
