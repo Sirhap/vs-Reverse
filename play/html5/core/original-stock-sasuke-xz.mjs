@@ -1,6 +1,7 @@
 // Original sasuke_xz #602; separate layered source, not base Sasuke #548 or old form.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object.freeze({
+ "upper-bisha":"2fb9aa953aba07c49e0771077bb771a36841b5a4abceed31987267137be5de33",
  "ground-bisha":"b522de1407774d6b02172cfd65c72cb73b18f85fc7f3b4f3c0711920fa7a68ea",
  "up-j":"35d60893c89c98039755cfc21972a9af9a5823aa6067fc0fbd6f4170e5c29d55",
  "down-j-end":"367c173a29f06f84569c6e4ad46068be6ee61c469badb88324ce86c953f6561e",
@@ -27,6 +28,7 @@ async function load(group,{signal}={}){
   const m=deepFreeze(JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await bytes("manifest.json","application/json",pins[group],64000))));
   if(m.schema!=="sasuke_xz-"+group+"/v1"||m.actor!==602||m.source!=="3ef0a63e67b47b1ed8bfe469c06ecd6959fab589795fc7a99a7d53d502cebb94")throw Error("wrong Susanoo form");
   if(group==="j5"&&(m.birth?.join()!=="320,166,327,-672"||m.removeAt!==18||Object.keys(m.rows).length!==24||Object.keys(m.detached).length!==19))throw Error("wrong J5 authoring");
+  if(group==="upper-bisha"&&(Object.keys(m.rows).length!==72||m.rows[944]?.label!=="上必杀"||m.rows[947]?.label!=="上必杀1"||m.birth?.join()!=="978,382,1071,432"||m.removeAt!==87||Object.keys(m.detached).length!==88||m.detachedColorAdd?.join()!=="-100,-100,-100,0"||m.faces.face2?.source!==2))throw Error("wrong original upper I");
   if(group==="ground-bisha"&&(Object.keys(m.rows).length!==58||m.rows[833]?.label!=="必杀"||m.birth?.join()!=="865,319,240,409"||m.rawPlacementScale!==48815||m.removeAt!==44||Object.keys(m.detached).length!==45||m.detached[25]?.label!=="hit"||m.faces.face1?.source!==3))throw Error("wrong original neutral I");
   if(group==="up-j"&&(Object.keys(m.rows).length!==37||m.rows[474]?.label!=="砍技2"||m.rows[477]?.paint.length!==0||m.rows[480]?.filter?.rgbaSha256!=="c123db3056b73f12a36fce588684e896155f2edcba12f8febe84147af9238a34"||m.birth?.join()!=="485,233,1014,807"||m.removeAt!==34||Object.keys(m.detached).length!==35))throw Error("wrong W+J source");
   if(group==="down-j-end"&&(Object.keys(m.rows).length!==24||m.rows[417]?.label!=="砍技12"||m.birth?.join()!=="422,202,1680,398"||m.removeAt!==28||Object.keys(m.detached).length!==29||m.audio[418]?.in44!==41607))throw Error("wrong 砍技12 source");
@@ -40,7 +42,7 @@ async function load(group,{signal}={}){
   if(group==="j4"&&(m.sharedSounds?.[277]!==73||Object.keys(m.rows).length!==27))throw Error("wrong J4 authoring");
   if(group==="chain"&&(m.sharedSounds?.[207]!==105||Object.keys(m.rows).length!==43))throw Error("wrong source chain authoring");
   for(const [key,p] of Object.entries({actor:m.atlas,...m.faces})){
-   const i=await createImageBitmap(new Blob([await bytes(p.path,"image/png",p.sha256,group==="down-u"&&key==="actor"?550000:300000)],{type:"image/png"}));images.set(key,i);
+   const i=await createImageBitmap(new Blob([await bytes(p.path,"image/png",p.sha256,(group==="down-u"||group==="upper-bisha")&&key==="actor"?550000:300000)],{type:"image/png"}));images.set(key,i);
    if(i.width!==p.width||i.height!==p.height)throw Error("source dimensions");
   }
   if(group==="air-u"||group==="air-bisha"||group==="ground-u"){
@@ -92,12 +94,12 @@ async function load(group,{signal}={}){
    voice:role=>owned.has(pack)&&["hurt","hurtFly","die"].includes(role)?sounds.get("voice")??null:null,
    bodyArea:(f,x,y,d)=>box("body",f,x,y,d),checkerArea:(f,x,y,d)=>box("checker",f,x,y,d),attackArea:(f,x,y,d)=>box("hit",f,x,y,d),
    detachedAttackArea(f,x,y,d,name){
-    const r=owned.has(pack)&&m.detached?.[f],mtx=["ground-u","up-u","down-j-end","up-j","ground-bisha"].includes(group)?r?.hits?.[name]:r?.hit;if(!mtx||!valid(x,y,d))return null;
+    const r=owned.has(pack)&&m.detached?.[f],mtx=["ground-u","up-u","down-j-end","up-j","ground-bisha","upper-bisha"].includes(group)?r?.hits?.[name]:r?.hit;if(!mtx||!valid(x,y,d))return null;
     const [a,b,c,e,dx,dy]=mtx,xs=[0,a*1319,c*810,a*1319+c*810],ys=[0,b*1319,e*810,b*1319+e*810];
     const left=(dx+Math.min(...xs)/65536)/20,top=(dy+Math.min(...ys)/65536)/20,width=(Math.max(...xs)-Math.min(...xs))/(65536*20),height=(Math.max(...ys)-Math.min(...ys))/(65536*20);
     return {x:x+(d===1?left:-left-width),y:y+top,width,height};
    },
-   detachedRow:f=>owned.has(pack)&&["ground-u","up-u","down-j-end","up-j","ground-bisha"].includes(group)?m.detached?.[f]??null:null,
+   detachedRow:f=>owned.has(pack)&&["ground-u","up-u","down-j-end","up-j","ground-bisha","upper-bisha"].includes(group)?m.detached?.[f]??null:null,
    drawDetached(ctx,f,x,y,d){
     const row=owned.has(pack)&&m.detached?.[f],image=images.get("actor");if(!row||f>=m.removeAt||!image||!valid(x,y,d))return false;
     ctx.save();try{ctx.translate(x,y);ctx.scale(d,group==="ground-bisha"?m.rawPlacementScale/65536:1);
@@ -148,3 +150,5 @@ export const loadOriginalSasukeXzDownJEnd=o=>load("down-j-end",o),isOriginalSasu
 export const loadOriginalSasukeXzUpJ=o=>load("up-j",o),isOriginalSasukeXzUpJ=p=>owned.get(p)==="up-j";
 
 export const loadOriginalSasukeXzGroundBisha=o=>load("ground-bisha",o),isOriginalSasukeXzGroundBisha=p=>owned.get(p)==="ground-bisha";
+
+export const loadOriginalSasukeXzUpperBisha=o=>load("upper-bisha",o),isOriginalSasukeXzUpperBisha=p=>owned.get(p)==="upper-bisha";
