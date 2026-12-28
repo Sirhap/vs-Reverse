@@ -1,3 +1,5 @@
+import {enterUlquiorraUpperBisha,stepUlquiorraUpperBisha,sampleUlquiorraUpperBisha,isUlquiorraUpperBishaClock} from "./stock-ulquiorra-upper-bisha.mjs";
+import {enterUlquiorraThrow1,enterUlquiorraThrow2,stepUlquiorraThrow1,stepUlquiorraThrow2,readUlquiorraThrow1Hit,readUlquiorraThrow2Hit,isUlquiorraThrowClock} from "./stock-ulquiorra-throws.mjs";
 import {enterUlquiorraNeutralBisha,stepUlquiorraNeutralBisha,sampleUlquiorraNeutralBisha,isUlquiorraNeutralBishaClock} from "./stock-ulquiorra-neutral-bisha.mjs";
 import {enterUlquiorraGround,stepUlquiorraGround,sampleUlquiorraGround,hasUlquiorraDirectionGrant} from "./stock-ulquiorra-ground.mjs";
 import {enterIchigoZeroDirectionJ,stepIchigoZeroDirectionJ,readIchigoZeroDirectionJHitVO} from "./stock-ichigo-zero-direction-j.mjs";
@@ -79,7 +81,7 @@ import {enterSasukeDownU,stepSasukeDownU,readSasukeDownUGeometry,readSasukeDownU
 import {enterSasukeUpU,stepSasukeUpU,readSasukeUpUGeometry,readSasukeUpUHit} from "./stock-sasuke-up-u.mjs";
 import {enterSasukeGroundU,stepSasukeGroundU,readSasukeGroundUGeometry,readSasukeGroundUHit} from "./stock-sasuke-ground-u.mjs";
 import {stepStockJumpPhysics,createStockJump} from "./stock-jump.mjs";
-import {createJumpPreviewState,resumeJumpAfterDash} from "./jump-preview-state.mjs";
+import {createJumpPreviewState,resumeJumpAfterDash,resumeJumpFromAction} from "./jump-preview-state.mjs";
 import {enterSasukeUpJ,stepSasukeUpJ,readSasukeUpJGeometry,readSasukeUpJHit} from "./stock-sasuke-up-j.mjs";
 import {enterSasukeDownJ,stepSasukeDownJ,readSasukeDownJGeometry,readSasukeDownJHit} from "./stock-sasuke-down-j.mjs";
 import {beginNarutoZhao3Victim,stepNarutoZhao3Victim,releaseNarutoZhao3HurtResume,appendStockHurtDamage} from "./stock-naruto-zhao3-victim.mjs";
@@ -116,6 +118,10 @@ import {resolveStagePosition} from "./xianshi-stage.mjs";
 import {enterSasukeGroundBisha,stepSasukeGroundBisha,sampleSasukeGroundBishaHit,isSasukeGroundBishaClock} from "./stock-sasuke-ground-bisha.mjs";
 const F=Object.freeze;
 export function advanceTrainingSasukeCutIn(entry,battle,{animation}){
+ const uu=battle.p2.ulquiorraUpperBisha;if(uu?.casterOnly&&isUlquiorraUpperBishaClock(entry?.ulquiorraUpperBisha,uu)){
+  const n=stepUlquiorraUpperBisha(entry.ulquiorraUpperBisha,uu,{animation,worldRan:false});
+  return {...battle,outerTick:battle.outerTick+1,animation:false,contacts:F([]),p2:{...battle.p2,...n,qi:battle.p2.qi,ulquiorraUpperBisha:n,cachedBodyFrame:n.bodyWarm?n.frame:null}};
+ }
  const us=battle.p2.ulquiorraNeutralBisha;if(us?.casterOnly&&isUlquiorraNeutralBishaClock(entry?.ulquiorraNeutralBisha,us)){
   const n=stepUlquiorraNeutralBisha(entry.ulquiorraNeutralBisha,us,{animation,worldRan:false});
   return {...battle,outerTick:battle.outerTick+1,animation:false,contacts:F([]),p2:{...battle.p2,...n,qi:battle.p2.qi,ulquiorraNeutralBisha:n,cachedBodyFrame:n.bodyWarm?n.frame:null}};
@@ -188,6 +194,8 @@ export function drawTrainingCandidateActor(entry,ctx,a){
  if(id==="renji"&&a.active==="renji-ground-u"&&entry.renjiU)return entry.renjiU.draw(ctx,a.frame,x,y,a.facing);
  if(id==="chad"&&a.active==="dash"&&isChadDashReceipt(a.chadDash))return entry.dash.draw(ctx,{frame:a.frame,x,y,facing:a.facing});
  if(id==="chad"&&["chad-guard","chad-guard-break"].includes(a.active))return entry.reactions.draw(ctx,a.frame,x,y,a.facing);
+ if(id==="ulquiorra"&&a.active==="ulquiorra-throw")return (a.ulquiorraThrow.throwKind===2?entry.ulquiorraThrow2:entry.ulquiorraThrow1).draw(ctx,a.frame,x,y,a.facing);
+ if(id==="ulquiorra"&&a.active==="ulquiorra-upper-bisha")return entry.ulquiorraUpperBisha.draw(ctx,a.frame,x,y,a.facing);
  if(id==="ulquiorra"&&a.active==="ulquiorra-neutral-bisha")return entry.ulquiorraNeutralBisha.draw(ctx,a.frame,x,y,a.facing);
  if(id==="ulquiorra"&&a.active==="ulquiorra-ground")return entry.ulquiorraGround[a.ulquiorraGround.group].draw(ctx,a.frame,x,y,a.facing);
  if(id==="chad"&&a.active==="chad-super-bisha"){ctx.save();try{if(a.steelBody&&!entry.energyBurst){ctx.shadowColor="#ff0";ctx.shadowBlur=10;}return entry.chadSuperBisha.draw(ctx,a.frame,x,y,a.facing,a.chadSuperBisha.childTick);}finally{ctx.restore();}}
@@ -434,13 +442,17 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
  const curseHooks=entry.curse&&!teamResources?createTrainingCandidateHooks(entry.curse):null;
  const id=entry.id,exactIchigo=["ichigo_zero","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kenshin"].includes(id),{symbol,hurtFrame,idleFrames,enterJ,stepJ,readHitVO}=profiles[id],forest=id!=="sasuke"&&id!=="sakura",
    reaction=forest?entry.reactions:id==="sakura"?entry.actor.reactions:entry.actor;
- const clear=a=>{const {candidateJ,zeroDirectionJ,ulquiorraGround,ulquiorraNeutralBisha,chadSuperBisha,chadUpperBisha,chadNeutralBisha,chadThrow,chadAir,chadDownJ,chadUpJ,chadUpU,chadDownU,chadGroundU,renjiDirectionJ,renjiGroundU,renjiDownU,didalaDash,obitoDash,sasukeDownJ,sasukeUpJ,sasukeGroundU,sasukeDownU,sasukeUpU,sasukeAirJ,sasukeAirU,xzAirU,xzAirBisha,...old}=a;return {...old,...createLocalStockActor(id,a),hp:a.hp,hpMax:a.hpMax,qi:a.qi,fzqi:a.fzqi,
+ const clear=a=>{const {candidateJ,zeroDirectionJ,ulquiorraGround,ulquiorraNeutralBisha,ulquiorraUpperBisha,ulquiorraThrow,chadSuperBisha,chadUpperBisha,chadNeutralBisha,chadThrow,chadAir,chadDownJ,chadUpJ,chadUpU,chadDownU,chadGroundU,renjiDirectionJ,renjiGroundU,renjiDownU,didalaDash,obitoDash,sasukeDownJ,sasukeUpJ,sasukeGroundU,sasukeDownU,sasukeUpU,sasukeAirJ,sasukeAirU,xzAirU,xzAirBisha,...old}=a;return {...old,...createLocalStockActor(id,a),hp:a.hp,hpMax:a.hpMax,qi:a.qi,fzqi:a.fzqi,
    ...((["didala","obito"].includes(id)||id==="sasuke_xz"&&entry.xzAirDashFx)?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true,didalaDash:null,obitoDash:null}: {}),...(id==="chad"&&entry.chadGroundU?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true,steelBody:false,isSuperSteelBody:false,vec2X:0,damping2X:0}:{}),...(id==="renji"&&entry.renjiDirection?{renjiDirectionJ:null,renjiGroundU:null,renjiDownU:null,energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true,steelBody:false,vec2X:0,damping2X:0}:{}),...(id==="sasuke"&&entry.downJ?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true,sasukeDownJ:null,sasukeUpJ:null,sasukeGroundU:null,sasukeDownU:null,sasukeUpU:null,sasukeAirJ:null,sasukeAirU:null,sasukeAirULandedJ:false,sasukeAirJSpent:false,vec2X:0,damping2X:0,steelBody:false}: {})};};
  function stepFighter(a,b,input,c){
   if(c.mode===40&&entry.throw1&&a.slot==="p1"&&a.sasukeThrowHeld){
    // Reuse the original hurt timeout and movement; Type11 stops the root on its first hurt drawing.
    const n=base(a,b,input,c),held=n.active==="hurt",ready=!held||n.hitGap===0;
    return {...n,sasukeThrowHeld:held,canBeHit:ready,isAllowBeHit:ready,...(held?{frame:777,cachedBodyFrame:c.animation?777:a.cachedBodyFrame}:{})};
+  }
+  if(c.mode===40&&entry.ulquiorraThrow1&&a.slot==="p1"){
+   if(a.ulquiorraThrowHold!=null){const n=stepStockAssistOrdinaryVictim(a,c,{holdKey:"ulquiorraThrowHold",resumeKey:"ulquiorraThrowResume"});return a.ulquiorraCatchStopped&&n.active==="hurt"&&c.animation?{...n,frame:777,cachedBodyFrame:777}:n;}
+   if(a.ulquiorraThrowResume&&c.animation)a={...a,ulquiorraThrowResume:false,ulquiorraCatchStopped:false,canBeHit:true,isAllowBeHit:true};
   }
   if(c.mode===40&&entry.chadThrow1&&a.slot==="p1"){
    if(a.chadThrowHold!=null){const n=stepStockAssistOrdinaryVictim(a,c,{holdKey:"chadThrowHold",resumeKey:"chadThrowResume"});return a.chadCatchStopped&&n.active==="hurt"&&c.animation?{...n,frame:777,cachedBodyFrame:777}:n;}
@@ -611,6 +623,21 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const active=superMove?"renji-super-bisha":upper?"renji-upper-bisha":"renji-ground-bisha",step=superMove?stepRenjiSuperBisha:upper?stepRenjiUpperBisha:stepRenjiGroundBisha,enter=superMove?enterRenjiSuperBisha:upper?enterRenjiUpperBisha:enterRenjiGroundBisha;
    const n=a.active===active?step(pack,a.renjiBisha,options):enter(pack,a,input,options);
    if(n){const actor={...a,...n,...(n.from==="dash"&&a.active==="dash"?endRenjiDashOnBisha(a):{}),...(isRenjiGuardLive(a)?{renjiGuard:null,guardProfile:null,defending:false,defenseActive:false,isDefensing:false}:{}),qi:a.qi+n.qiDelta,active,candidateJ:null,renjiDirectionJ:null,renjiDownU:null,renjiGroundU:null,renjiBisha:n,cachedBodyFrame:n.bodyWarm===false?null:c.animation?n.frame:a.cachedBodyFrame};return n.phase==="idle"?{...clear(actor),renjiBisha:null}:actor;}
+  }
+  if(c.mode===40&&entry.ulquiorraThrow1&&a.slot==="p2"){
+   const poll={wall:c.outerTick,poll:c.actionEnabled!==false&&a.active==="move"&&a.grounded===true};
+   const attackBuffer=sampleStockThrowButton(a.ulquiorraCatchBuffer,input.attack,poll),skillBuffer=sampleStockThrowButton(a.ulquiorraCatchSkill,input.skill,poll);
+   a={...a,ulquiorraCatchBuffer:attackBuffer,ulquiorraCatchSkill:skillBuffer};
+   const options={...c,constrainedX:fixed.x,enabled:c.actionEnabled!==false,body:body(a),targetBody:body(b),attackBuffer,skillBuffer},actor={...a,actorSymbol:symbol};
+   const n=a.active==="ulquiorra-throw"?(a.ulquiorraThrow.throwKind===2?stepUlquiorraThrow2(entry.ulquiorraThrow2,a.ulquiorraThrow,options):stepUlquiorraThrow1(entry.ulquiorraThrow1,a.ulquiorraThrow,options)):
+    enterUlquiorraThrow1(entry.ulquiorraThrow1,actor,b,input,options)??enterUlquiorraThrow2(entry.ulquiorraThrow2,actor,b,input,options);
+   if(n){const actor={...a,...n,qi:Math.min(300,a.qi+n.qiDelta),ulquiorraThrow:n,active:"ulquiorra-throw",cachedBodyFrame:n.bodyWarm?n.frame:null};return n.phase==="idle"?{...clear(actor),ulquiorraThrow:null,isCross:false}:actor;}
+  }
+  if(c.mode===40&&entry.ulquiorraUpperBisha&&a.slot==="p2"){
+   const prior=a.active==="ulquiorra-upper-bisha"?a.ulquiorraUpperBisha:null,src=prior??enterUlquiorraUpperBisha(entry.ulquiorraUpperBisha,{...a,actorSymbol:symbol,x:fixed.x},input,{enabled:c.actionEnabled!==false,speedPlus:c.speedPlus??.5,entry});
+   if(src){const n=stepUlquiorraUpperBisha(entry.ulquiorraUpperBisha,src,{animation:c.animation,stage:c.stage,camera,speedPlus:c.speedPlus??.5,x:prior?a.x:src.x,y:prior?a.y:src.y});const actor={...a,...n,qi:prior?a.qi:src.qi,ulquiorraUpperBisha:n,ulquiorraGround:null,candidateJ:null,active:"ulquiorra-upper-bisha",grounded:!n.inAir,cachedBodyFrame:n.bodyWarm?n.frame:null,isCross:false,isApplyG:true,isAllowBeHit:true,canBeHit:true};
+    if(n.phase==="fall"){const walk=createJumpPreviewState(createStockWalk(id,n)),j=createStockJump(id,{...n,fighter:id,isApplyG:true,controllerOnFloor:false});const move=resumeJumpFromAction(walk,j,c.tick,{fromFrame:591,jumpTimes:a.move?.jumpState?.jumpTimes??2});return {...actor,...move.actor,move,active:"move",pose:"jump",frame:move.actor.frame,grounded:false,cachedBodyFrame:c.animation?move.actor.frame:null,ulquiorraUpperBisha:null};}
+    return n.phase==="idle"?clear(actor):actor;}
   }
   if(c.mode===40&&entry.ulquiorraNeutralBisha&&a.slot==="p2"){
    const prior=a.active==="ulquiorra-neutral-bisha"?a.ulquiorraNeutralBisha:null,src=prior??enterUlquiorraNeutralBisha(entry.ulquiorraNeutralBisha,{...a,actorSymbol:symbol,x:fixed.x},input,{enabled:c.actionEnabled!==false,speedPlus:c.speedPlus??.5});
@@ -837,7 +864,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const start=advanceStockWalkPosition(fixed);
    // FighterKeyCtrl.attack() excludes W/S/K, not horizontal movement. Only
    // now that the earlier signed catch branch had its chance may ordinary J win.
-   const jInput=id==="chad"&&entry.chadThrow1&&c.mode===40&&a.grounded&&!fromLanding&&input.attack?{...input,left:false,right:false}:input;
+   const jInput=(id==="chad"&&entry.chadThrow1||id==="ulquiorra"&&entry.ulquiorraThrow1)&&c.mode===40&&a.grounded&&!fromLanding&&input.attack?{...input,left:false,right:false}:input;
    j=enterJ(start,jInput,{alive:a.alive,grounded:a.grounded,fromWalk:a.pose==="walk",fromLanding,enabled:true,preempted:false,jumpMove});
   }
   if(!j){const movement=c.mode===40&&id==="sasuke"&&entry.airU?{...c,sasukeAirJump:true}:c.mode===40&&id==="sasuke_xz"?{...c,sasukeXzAirJump:true}:c;let n=(playerMove??base)(a,b,input,movement);if(id==="chad"&&entry.chadAir&&n.pose==="idle"&&n.chadAirSpent)n={...n,chadAirSpent:false};if(id==="renji"&&entry.renjiAir&&n.pose==="idle"&&n.renjiAirSpent)n={...n,renjiAirSpent:false};if(id==="sasuke"&&entry.airJ&&n.pose==="idle"&&n.sasukeAirJSpent)n={...n,sasukeAirJSpent:false};if(id==="sasuke_xz"&&entry.airJ&&n.pose==="idle"&&n.xzAirJSpent)n={...n,xzAirJSpent:false};return n.pose==="idle"&&a.pose==="idle"?{...n,idleFrame:c.animation?a.idleFrame%idleFrames+1:a.idleFrame}:n;}
@@ -911,7 +938,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   // #16 bdmn, identical to F1 even through rise, descent and landing.
   if(entry.renjiDownU&&a.id==="ichigo"&&a.active==="move"&&a.pose==="jump"&&a.frame>=54&&a.frame<=78)return flat(stockSecondJWorldRect(readStockFirstJFrame("ichigo",1).body,a));
   // #642 F777 and F778 have the same depth52 #16 bdmn matrix (23976,67456,-166,-385).
-  if(a.id==="ichigo"&&a.active==="hurt"&&(a.renjiCatchStopped||a.chadCatchStopped)&&a.frame===777)return flat(stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(778),a));
+  if(a.id==="ichigo"&&a.active==="hurt"&&(a.renjiCatchStopped||a.chadCatchStopped||a.ulquiorraCatchStopped)&&a.frame===777)return flat(stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(778),a));
   if(a.id==="ichigo"&&a.active==="guard"&&isTrainingIchigoGuardEntry(entry))return flat(stockSecondJWorldRect(readStockGuardBody(a.frame,a.guardProfile),a));
   if(a.id==="ichigo")return flat(stockSecondJWorldRect((a.active==="hurt"||a.active==="zhao3-fly")?readIchigoNarutoJ1TargetBody(a.frame):readStockFirstJFrame("ichigo",a.frame)?.body??(a.pose==="walk"?readStockFirstJFrame("ichigo",1).body:null),a));
   if(id==="sakura"){
@@ -943,6 +970,8 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   if(a.active==="sasuke-up-j"&&id==="sasuke"&&entry.upJ){const r=flat(readSasukeUpJGeometry(entry.upJ,a.sasukeUpJ)?.body);return r?{...r,x:r.x+a.x-a.sasukeUpJ.x}:null;}
   if(a.active==="sasuke-down-j"&&id==="sasuke"&&entry.downJ){const r=flat(readSasukeDownJGeometry(entry.downJ,a.sasukeDownJ)?.body);return r?{...r,x:r.x+a.x-a.sasukeDownJ.x}:null;}
   if(id==="renji"&&isRenjiGuardLive(a))return entry.reactions.bodyArea(a.frame,a.x,a.y,a.facing);
+  if(id==="ulquiorra"&&a.active==="ulquiorra-throw")return (a.ulquiorraThrow.throwKind===2?entry.ulquiorraThrow2:entry.ulquiorraThrow1).bodyArea(a.frame,a.x,a.y,a.facing);
+  if(id==="ulquiorra"&&entry.ulquiorraUpperBisha&&a.active==="ulquiorra-upper-bisha")return entry.ulquiorraUpperBisha.bodyArea(a.frame,a.x,a.y,a.facing);
   if(id==="ulquiorra"&&entry.ulquiorraNeutralBisha&&a.active==="ulquiorra-neutral-bisha")return entry.ulquiorraNeutralBisha.bodyArea(a.frame,a.x,a.y,a.facing);
   if(id==="ulquiorra"&&entry.ulquiorraGround&&a.active==="ulquiorra-ground")return entry.ulquiorraGround[a.ulquiorraGround.group].bodyArea(a.frame,a.x,a.y,a.facing);
   if(id==="chad"&&entry.chadSuperBisha&&a.active==="chad-super-bisha")return entry.chadSuperBisha.bodyArea(a.frame,a.x,a.y,a.facing);
@@ -969,7 +998,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   if(a.active==="candidate-hurt")return reaction.bodyArea(a.frame,a.x,a.y,a.facing);
   return entry.movement.bodyArea(a.frame,a.x,a.y,a.facing);
  }
- const props=a=>({...a,body:body(a),fighterId:a.id,actorSymbol:a.id===id?symbol:642,heavy:a.id==="toushirou"||a.id==="kenshin"?2:a.id==="uryuu"||a.id==="ulquiorra"?2:a.id==="konan"||a.id==="soifon"?1:a.id==="sakura"?2:a.id==="killerbee"||a.id==="juggo"||a.id==="chad"||a.id==="kenpachi"?5:a.id==="mayuri"||a.id==="gaara"||a.id==="itachi"||a.id==="jiraiya"||a.id==="madara"?4:3,speedPlus:.5,isTouchSide:a.isTouchSide===true,isCross:a.active==="dash"&&(isSasukeAirDashReceipt(a.sasukeDash)||isSasukeXzAirDashReceipt(a.xzAirDash)||isRenjiDashReceipt(a.renjiDashReceipt)||isChadDashReceipt(a.chadDash))&&a.isCross===true,destroyed:false});
+ const props=a=>({...a,body:body(a),fighterId:a.id,actorSymbol:a.id===id?symbol:642,heavy:a.id==="toushirou"||a.id==="kenshin"?2:a.id==="uryuu"||a.id==="ulquiorra"?2:a.id==="konan"||a.id==="soifon"?1:a.id==="sakura"?2:a.id==="killerbee"||a.id==="juggo"||a.id==="chad"||a.id==="kenpachi"?5:a.id==="mayuri"||a.id==="gaara"||a.id==="itachi"||a.id==="jiraiya"||a.id==="madara"?4:3,speedPlus:.5,isTouchSide:a.isTouchSide===true,isCross:(a.active==="ulquiorra-throw"&&isUlquiorraThrowClock(entry.ulquiorraThrow1,a.ulquiorraThrow)||a.active==="dash"&&(isSasukeAirDashReceipt(a.sasukeDash)||isSasukeXzAirDashReceipt(a.xzAirDash)||isRenjiDashReceipt(a.renjiDashReceipt)||isChadDashReceipt(a.chadDash)))&&a.isCross===true,destroyed:false});
  function pushBodies(a,b){
   if(b.renjiBisha?.casterOnly)return {p1:a,p2:b};
   if(b.active==="sasuke-transform")return {p1:a,p2:b};
@@ -1025,6 +1054,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const t=body(b),dx=a.x-a.sasukeThrow.x,h=t&&sample(second?entry.throw2:entry.throw1,a.sasukeThrow,{...t,x:t.x-dx});
    return h&&b.hp>h.hitVO.power?{...h,rect:{...h.rect,x:h.rect.x+dx}}:null;
   }
+  if(world.mode===40&&entry.ulquiorraThrow1&&a.active==="ulquiorra-throw"){const h=a.ulquiorraThrow.throwKind===2?readUlquiorraThrow2Hit(entry.ulquiorraThrow2,a.ulquiorraThrow,a,b,body(b),world):readUlquiorraThrow1Hit(entry.ulquiorraThrow1,a.ulquiorraThrow,a,b,body(b),world);return h&&{...h,ulquiorraThrow:true};}
   if(world.mode===40&&entry.chadThrow1&&a.active==="chad-throw"){const h=a.chadThrow.throwKind===2?readChadThrow2Hit(entry.chadThrow2,a.chadThrow,a,b,body(b),world):readChadThrow1Hit(entry.chadThrow1,a.chadThrow,a,b,body(b),world);return h&&{...h,chadThrow:true};}
   if(world.mode===40&&entry.renjiThrow1&&a.active==="renji-throw"){const h=a.renjiThrow.throwKind===2?readRenjiThrow2Hit(entry.renjiThrow2,a.renjiThrow,a,b,body(b),world):readRenjiThrow1Hit(entry.renjiThrow1,a.renjiThrow,a,b,body(b),world);return h&&{...h,renjiThrow:true};}
   if(id==="sasuke_xz"&&entry.xzAirBisha&&a.id===id&&a.active==="xz-air-bisha")return sampleSasukeXzAirBisha(entry.xzAirBisha,a.xzAirBisha,a,b,body(b),world);
@@ -1105,6 +1135,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const rect=marker&&target&&stockSecondJIntersection({left:marker.x,top:marker.y,right:marker.x+marker.width,bottom:marker.y+marker.height},{left:target.x,top:target.y,right:target.x+target.width,bottom:target.y+target.height});
    return rect&&hitVO?{hitVO,rect}:null;
   }
+  if(id==="ulquiorra"&&entry.ulquiorraUpperBisha&&world.mode===40&&a.id===id&&a.active==="ulquiorra-upper-bisha"&&b.id==="ichigo"&&b.hp>=0&&b.cachedBodyFrame===b.frame&&(b.hitGap??0)===0&&b.canBeHit!==false&&b.isAllowBeHit!==false)return sampleUlquiorraUpperBisha(entry.ulquiorraUpperBisha,a.ulquiorraUpperBisha,a,body(b));
   if(id==="ulquiorra"&&entry.ulquiorraNeutralBisha&&world.mode===40&&a.id===id&&a.active==="ulquiorra-neutral-bisha"&&a.cachedBodyFrame===a.frame&&b.id==="ichigo"&&b.hp>=0&&b.cachedBodyFrame===b.frame&&(b.hitGap??0)===0&&b.canBeHit!==false&&b.isAllowBeHit!==false)return sampleUlquiorraNeutralBisha(entry.ulquiorraNeutralBisha,a.ulquiorraNeutralBisha,a,body(b));
   if(id==="ulquiorra"&&entry.ulquiorraGround&&world.mode===40&&a.id===id&&a.active==="ulquiorra-ground"&&a.cachedBodyFrame===a.frame&&b.id==="ichigo"&&b.hp>=0&&b.cachedBodyFrame===b.frame&&(b.hitGap??0)===0&&b.canBeHit!==false&&b.isAllowBeHit!==false)return sampleUlquiorraGround(entry.ulquiorraGround[a.ulquiorraGround.group],a.ulquiorraGround,a,body(b));
   if(id==="ulquiorra"&&entry.ulquiorraChain&&world.mode===40&&a.id===id&&a.active==="candidate-j"&&a.cachedBodyFrame===a.frame&&b.id==="ichigo"&&b.hp>=0&&b.grounded&&b.cachedBodyFrame===b.frame&&(b.hitGap??0)===0&&b.canBeHit!==false&&b.isAllowBeHit!==false){
@@ -1158,7 +1189,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const h=readSasukeFirstJHit(a.candidateJ,body);
    if(h&&b.hp>h.hitVO.power)return {hitVO:h.hitVO,rect:{...h.rect,x:h.rect.x+dx}};
   }
-  if(id==="ulquiorra"&&entry.ulquiorraGround&&world.mode===40&&a.id==="ichigo"&&a.active==="attack"&&a.actionLabel==="砍1"&&a.cachedBodyFrame===a.frame&&["ulquiorra-ground","ulquiorra-neutral-bisha"].includes(b.active)&&b.cachedBodyFrame===b.frame&&b.canBeHit!==false&&b.isAllowBeHit!==false&&!b.hitGap){const marker=readStockFirstJFrame("ichigo",a.frame)?.attack,target=body(b),r=marker&&target&&stockSecondJIntersection(stockSecondJWorldRect(marker,a),{left:target.x,top:target.y,right:target.x+target.width,bottom:target.y+target.height});return r?{hitVO:readStockFirstJHitVO("ichigo"),rect:r}:null;}
+  if(id==="ulquiorra"&&entry.ulquiorraGround&&world.mode===40&&a.id==="ichigo"&&a.active==="attack"&&a.actionLabel==="砍1"&&a.cachedBodyFrame===a.frame&&["ulquiorra-ground","ulquiorra-neutral-bisha","ulquiorra-upper-bisha","ulquiorra-throw"].includes(b.active)&&b.cachedBodyFrame===b.frame&&b.canBeHit!==false&&b.isAllowBeHit!==false&&!b.hitGap){const marker=readStockFirstJFrame("ichigo",a.frame)?.attack,target=body(b),r=marker&&target&&stockSecondJIntersection(stockSecondJWorldRect(marker,a),{left:target.x,top:target.y,right:target.x+target.width,bottom:target.y+target.height});return r?{hitVO:readStockFirstJHitVO("ichigo"),rect:r}:null;}
   if(id==="chad"&&entry.chadGuard&&world.mode===40&&a.id==="ichigo"&&["chad-guard","chad-guard-break"].includes(b.active))return readIchigoJAgainstChadGuard(entry,a,b);
   if((id==="renji"&&entry.renjiDirection||id==="chad"&&entry.chadGroundU)&&world.mode===40&&a.id==="ichigo"&&a.active==="attack"&&a.actionLabel==="砍1"&&a.cachedBodyFrame===a.frame&&
       (isRenjiGuardLive(b)||b.active==="renji-super-bisha"||b.active==="renji-ground-bisha"||b.active==="renji-upper-bisha"||b.active==="chad-super-bisha"||b.active==="chad-ground-u"||b.active==="chad-down-u"||b.active==="chad-throw"||b.active==="dash"&&isChadDashReceipt(b.chadDash)&&b.chadDash.phase==="brake"||b.active==="renji-direction-j"||entry.renjiU&&b.active==="renji-ground-u"||entry.renjiDownU&&b.active==="renji-down-u")&&b.hp>=0&&b.grounded&&b.cachedBodyFrame===b.frame&&(b.hitGap??0)===0&&b.canBeHit!==false&&b.isAllowBeHit!==false){
@@ -1260,6 +1291,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    }
    if(id==="renji"&&["bs","sbs1","cbs"].includes(hitVO.id))return {...beginStockAssistOrdinaryVictim(victim,hit,{active:"hurt",hold:Math.max(4,Math.round(hitVO.hurtTime*0.03)+3),holdKey:"renjiThrowHold"}),renjiCatchStopped:false,qi:Math.min(300,victim.qi+hitVO.power*.08)};
    if(id==="renji"&&["bs2","sbs","cbs2"].includes(hitVO.id))return {...beginNarutoZhao3Victim({...victim,renjiThrowHold:null,xzAirHurt:false},hit),qi:Math.min(300,victim.qi+hitVO.power*.08)};
+   if(id==="ulquiorra"&&owner.active==="ulquiorra-upper-bisha"){if(hitVO.id==="sbs")return {...beginSasukeXzJ4Hurt(victim,hit),isAllowBeHit:false,qi:Math.min(300,victim.qi+.8)};if(hitVO.id==="sbs1")return {...beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit),qi:Math.min(300,victim.qi+16)};}
    if(id==="ulquiorra"&&owner.active==="ulquiorra-neutral-bisha"&&hitVO.id==="bs")return {...beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit),qi:Math.min(300,victim.qi+20)};
    if(id==="ulquiorra"&&owner.active==="ulquiorra-ground"){
     if(["kj12","zh1","zh3"].includes(hitVO.id))return {...beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit),qi:Math.min(300,victim.qi+Math.min(20,hitVO.power*.08))};
@@ -1270,6 +1302,8 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    if(id==="chad"&&hitVO.id==="sbs1")return {...beginSasukeXzJ4Hurt(victim,hit),isAllowBeHit:false,qi:Math.min(300,victim.qi+8)};
    if(id==="chad"&&hitVO.id==="sbs")return {...beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit),qi:Math.min(300,victim.qi+9.6)};
    if(h.detachedSymbol===327)return {...beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit),qi:Math.min(300,victim.qi+20)};
+   if(h.ulquiorraThrow&&hitVO.id==="sh22")return {...beginNarutoZhao3Victim({...victim,ulquiorraThrowHold:null,ulquiorraCatchStopped:false,xzAirHurt:false},hit),qi:Math.min(300,victim.qi+hitVO.power*.08)};
+   if(h.ulquiorraThrow)return {...beginStockAssistOrdinaryVictim(victim,hit,{active:"hurt",hold:33,holdKey:"ulquiorraThrowHold"}),ulquiorraCatchStopped:hitVO.hitType===11,currentHurtDamage:appendStockHurtDamage(victim,hit),qi:Math.min(300,victim.qi+hitVO.power*.08)};
    if(h.chadThrow&&hitVO.id==="sh22")return {...beginNarutoZhao3Victim({...victim,chadThrowHold:null,chadCatchStopped:false,xzAirHurt:false},hit),qi:Math.min(300,victim.qi+hitVO.power*.08)};
    if(h.chadThrow)return {...beginStockAssistOrdinaryVictim(victim,hit,{active:"hurt",hold:33,holdKey:"chadThrowHold"}),chadCatchStopped:hitVO.hitType===11,currentHurtDamage:appendStockHurtDamage(victim,hit),qi:Math.min(300,victim.qi+hitVO.power*.08)};
    if(h.renjiThrow&&hitVO.id==="sh22")return {...beginNarutoZhao3Victim({...victim,renjiThrowHold:null,renjiCatchStopped:false,xzAirHurt:false},hit),qi:Math.min(300,victim.qi+hitVO.power*.08)};
@@ -1321,7 +1355,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const h=sampleRenjiDownUAttacker(entry.renjiDownU,shot,p1,body(p1),world);if(!h)continue;
    p1=apply(h,{...p2,facing:shot.facing},p1);p2={...p2,qi:Math.min(300,p2.qi+h.hitVO.power*.13)};
   }
-  const pair={p1,p2,contacts:F(contacts),freeze:contacts.some(c=>c.kind==="break"&&(c.hitType===9||id==="chad"||id==="renji"&&c.target==="p2"||id==="sasuke"&&c.target==="p2"&&c.id==="k1"))?30:contacts.some(c=>c.kind==="steel"||id==="ulquiorra"&&[3,5].includes(c.hitType)&&c.attacker==="p2"||id==="chad"&&([3,5].includes(c.hitType)||entry.chadThrow1&&c.hitType===11&&["sh1","sh2"].includes(c.id))&&c.attacker==="p2"||entry.throw1&&["sh1","sh2"].includes(c.id)&&c.hitType===11||id==="renji"&&(["sh2","sh12"].includes(c.id)||c.hitType===5)||[6,7,9].includes(c.hitType)||id==="sasuke"&&["zh12","zh3","zh31"].includes(c.id)&&c.hitType===3)?24:contacts.some(c=>!(id==="chad"&&entry.chadThrow2&&c.id==="sh22"&&c.hitType===0))?3:0};
+  const pair={p1,p2,contacts:F(contacts),freeze:contacts.some(c=>c.kind==="break"&&(c.hitType===9||id==="chad"||id==="renji"&&c.target==="p2"||id==="sasuke"&&c.target==="p2"&&c.id==="k1"))?30:contacts.some(c=>c.kind==="steel"||id==="ulquiorra"&&([3,5].includes(c.hitType)||[11].includes(c.hitType)&&["sh1","sh2"].includes(c.id))&&c.attacker==="p2"||id==="chad"&&([3,5].includes(c.hitType)||entry.chadThrow1&&c.hitType===11&&["sh1","sh2"].includes(c.id))&&c.attacker==="p2"||entry.throw1&&["sh1","sh2"].includes(c.id)&&c.hitType===11||id==="renji"&&(["sh2","sh12"].includes(c.id)||c.hitType===5)||[6,7,9].includes(c.hitType)||id==="sasuke"&&["zh12","zh3","zh31"].includes(c.id)&&c.hitType===3)?24:contacts.some(c=>!(c.hitType===0&&(id==="chad"&&entry.chadThrow2&&c.id==="sh22"||id==="ulquiorra"&&entry.ulquiorraThrow1&&c.id==="sh12")))?3:0};
   return id==="uryuu"?advanceArrowPair(pair,world,b):pair;
  }
  if(playerRole)return F({stepActor,symbol,hurtFrame,activeHit:readHitVO?s=>readHitVO(entry.firstJ,s):null,body:a=>a?.id===id&&a.slot==="p1"&&a.teamActorKey===teamMember.cacheKey?body(a):null});

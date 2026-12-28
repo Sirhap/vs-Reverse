@@ -1,4 +1,4 @@
-import {isOriginalUlquiorraNeutralBisha} from "./original-stock-ulquiorra.mjs";
+import {isOriginalUlquiorraNeutralBisha,isOriginalUlquiorraUpperBisha} from "./original-stock-ulquiorra.mjs";
 import {isOriginalNarutoFourTailSI} from "./original-naruto-four-tail-si.mjs";
 import {isOriginalNarutoFourTailI} from "./original-naruto-four-tail-i.mjs";
 import {isOriginalNarutoFourTailWI} from "./original-naruto-four-tail-wi.mjs";
@@ -21,7 +21,7 @@ import {isOriginalRenjiBishaFace} from "./original-stock-renji-bisha-faces.mjs";
 import {isOriginalIchigoGroundBisha} from "./original-stock-ichigo-ground-bisha.mjs";
 import {isOriginalIchigoSuperBisha} from "./original-stock-ichigo-super-bisha.mjs";
 
-const validFace=media=>isOriginalUlquiorraNeutralBisha(media)||isOriginalNarutoFourTailSI(media)||isOriginalNarutoFourTailI(media)||isOriginalNarutoFourTailWI(media)||isOriginalChadSuperBisha(media)||isOriginalChadUpperBisha(media)||isOriginalChadNeutralBisha(media)||isOriginalIchigoWanjieSuperBisha(media)||isOriginalIchigoWanjieUpperBisha(media)||isOriginalIchigoWanjieGroundBisha(media)||isOriginalNarutoFourTailWankai(media)||isOriginalSasukeBishaFace1(media)||isOriginalRenjiBishaFace(media)||isOriginalNarutoWankai(media)||isOriginalSasukeGroundBisha(media)||isOriginalNarutoUpBisha(media)||isOriginalNarutoGroundBisha(media)||isOriginalStockRukiaGroundBisha(media)||isOriginalStockRukiaSuperBisha(media)||isOriginalIchigoGroundBisha(media)||isOriginalIchigoSuperBisha(media)||isOriginalStockIchigoBankaiTransform(media)||isOriginalStockIchigoHalfTransform(media);
+const validFace=media=>isOriginalUlquiorraNeutralBisha(media)||isOriginalUlquiorraUpperBisha(media)||isOriginalNarutoFourTailSI(media)||isOriginalNarutoFourTailI(media)||isOriginalNarutoFourTailWI(media)||isOriginalChadSuperBisha(media)||isOriginalChadUpperBisha(media)||isOriginalChadNeutralBisha(media)||isOriginalIchigoWanjieSuperBisha(media)||isOriginalIchigoWanjieUpperBisha(media)||isOriginalIchigoWanjieGroundBisha(media)||isOriginalNarutoFourTailWankai(media)||isOriginalSasukeBishaFace1(media)||isOriginalRenjiBishaFace(media)||isOriginalNarutoWankai(media)||isOriginalSasukeGroundBisha(media)||isOriginalNarutoUpBisha(media)||isOriginalNarutoGroundBisha(media)||isOriginalStockRukiaGroundBisha(media)||isOriginalStockRukiaSuperBisha(media)||isOriginalIchigoGroundBisha(media)||isOriginalIchigoSuperBisha(media)||isOriginalStockIchigoBankaiTransform(media)||isOriginalStockIchigoHalfTransform(media);
 const dir=new URL("../assets/stock-bisha-cut-in/",import.meta.url);
 const manifestPin="88175024c36a35c8346f2743e07202a090cade2b4a092253e5f0029c8bef1ace";
 const assets=new WeakMap(),states=new WeakSet(),freeze=Object.freeze;
@@ -60,7 +60,7 @@ function canvas(w,h){const c=new OffscreenCanvas(w,h);return c.getContext("2d",{
 // Black on its own is intentional from terminal face frame 71 until endBisha.
 export function createStockBishaCutInPainter(pack,media){
   if(!assets.has(pack)||!validFace(media))return null;
-  const originalFace=(isOriginalUlquiorraNeutralBisha(media)||isOriginalChadSuperBisha(media)||isOriginalChadNeutralBisha(media)||isOriginalChadUpperBisha(media))?media.face("bisha"):media.face;
+  const originalFace=(isOriginalUlquiorraNeutralBisha(media)||isOriginalUlquiorraUpperBisha(media)||isOriginalChadSuperBisha(media)||isOriginalChadNeutralBisha(media)||isOriginalChadUpperBisha(media))?media.face("bisha"):media.face;
   const {width,height}=originalFace,raw=canvas(width,height),tint=canvas(width,height);raw.drawImage(originalFace,0,0);
   const pixels=raw.getImageData(0,0,width,height),scratch=tint.createImageData(width,height);
   let key;

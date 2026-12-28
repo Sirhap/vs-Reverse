@@ -1,3 +1,4 @@
+import {isOriginalNarutoThrow1Contact} from "./original-naruto-throw1.mjs";
 import {drawFirstFormLaunch} from "./stock-first-form-launch-draw.mjs";
 import {loadStockQuality,stockQualityProfile,stockShineLoss} from "./stock-effect-quality.mjs";
 // Shared authentic hit effects applied only to #373 ground receipts.
@@ -10,16 +11,20 @@ import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
 export function createUlquiorraGroundMedia(entry,slash,{getSfxGain,rng=Math.random,magicAudio}={}){
  if(entry?.id!=="ulquiorra"||!isOriginalUlquiorraChain(entry.ulquiorraChain)||!isOriginalStockHeavyContact(entry.ulquiorraHeavy)||!isOriginalIchigoHurtVoice(entry.ulquiorraVoice)||!isVerifiedOriginalFirstJFx(slash))return null;
  const heavy=entry.ulquiorraHeavy,voice=entry.ulquiorraVoice,launch=entry.ulquiorraLaunch,magic=entry.ulquiorraMagic,type6=entry.ulquiorraType6;
- const player=createLocalRoundAudio({1:slash.audio.hit,9:heavy.audio[9],...voice.audio,...(launch?{6:launch.impact.audio,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2]}:{}),...(magic?{4:magicAudio}:{}),...(type6?{29:type6.voice}:{})},[1,9,2,3,...(launch?[6,16,22,23]:[]),...(magic?[4]:[]),...(type6?[29]:[])],{getSfxGain});
+ const hasThrow=!!entry.ulquiorraThrow1;if(hasThrow&&!isOriginalNarutoThrow1Contact(entry.ulquiorraCatchFx))return null;
+ const player=createLocalRoundAudio({...(hasThrow?{25:entry.ulquiorraCatchFx.audio,458:entry.ulquiorraThrow1.sound(458),430:entry.ulquiorraThrow2.sound(430),4301:entry.ulquiorraThrow2.voice("throw2-second")}:{}) ,1:slash.audio.hit,9:heavy.audio[9],...voice.audio,...(launch?{6:launch.impact.audio,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2]}:{}),...(magic?{4:magicAudio}:{}),...(type6?{29:type6.voice}:{})},[1,9,2,3,...(hasThrow?[25,458,430,4301]:[]),...(launch?[6,16,22,23]:[]),...(magic?[4]:[]),...(type6?[29]:[])],{getSfxGain});
  const track=createStockHitEffectTrack(m=>{
+  if(m.source===397)return entry.ulquiorraCatchFx.read(m.age);
   if(m.source===679)return launch.impact.read(m.age);
   if(m.source===507)return type6.readImpact(m.age);
   if(m.source===543||m.source===261)return launch.floor.readFloor(m.source===543?"normal-floor":"low-floor",m.age);
   const pack=m.source===519?slash:m.source===690?magic:heavy,c=pack.frames[Math.max(0,m.age-1)];return c?{image:m.source===519?pack.atlas:pack.image,cell:c}:null;});
- let green=0,lastShineState=null;const quality=stockQualityProfile(loadStockQuality());
+ let green=0,lastShineState=null,lastThrowCue=null;const quality=stockQualityProfile(loadStockQuality());
  return {unlock:player.unlock,step(animation,contacts,battle,worldRan=true){track.advance(animation);green=Math.max(0,green-stockShineLoss(quality,animation));
+  const th=battle?.p2.ulquiorraThrow;if(worldRan&&th?.cueFrame!=null&&lastThrowCue!==th){lastThrowCue=th;player.play(th.cueFrame);track.cue(th.cueFrame);if(th.cueFrame===430){player.play(4301);track.cue(4301);}}
   const source=battle?.p2.ulquiorraGround;if(source?.shine===38656&&lastShineState!==source){green=20;lastShineState=source;}
-  for(const h of contacts)if(h.attacker==="p2"&&h.kind==="hit"&&["k2","k3","kj1","kj12","kj2","zh1","zh2","zh3","bs"].includes(h.id)){
+  for(const h of contacts)if(hasThrow&&h.attacker==="p2"&&h.kind==="hit"&&["sh1","sh2"].includes(h.id)&&h.hitType===11){track.mark({source:397,...h.hitCenter,age:0});player.play(25);track.cue(25);}
+  for(const h of contacts)if(h.attacker==="p2"&&h.kind==="hit"&&["k2","k3","kj1","kj12","kj2","zh1","zh2","zh3","bs","sh22","sbs","sbs1"].includes(h.id)){
    const src={1:519,3:651,4:690,5:679,6:507}[h.hitType],cue={1:1,3:9,4:4,5:6,6:29}[h.hitType];if(!src)continue;
    track.mark({source:src,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});track.cue(cue);player.play(cue);
    if([3,5,6].includes(h.hitType)){track.flash(.2);track.startShake(6,400);if(h.hitType!==5&&!player.isPlaying(3)&&!player.isPlaying(2)&&rng()<=.5)player.play(voice.order[Math.floor(rng()*voice.order.length)]);}
