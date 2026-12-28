@@ -1,3 +1,5 @@
+import {canEnterOneTailU,stepOneTailU,hasOneTailUToJGrant,readOneTailUHit,ownsOneTailU} from "./stock-arcade-naruto-one-tail-u.mjs";
+import {enterNarutoYwGrantedFirstJ} from "./stock-naruto-yw-first-j.mjs";
 import {canEnterFourTailGuard,stepFourTailGuard,isFourTailGuard,clearFourTailGuard} from "./stock-arcade-naruto-four-tail-guard.mjs";
 import {canEnterFourTailAirU,stepFourTailAirU} from "./stock-arcade-naruto-four-tail-air-u.mjs";
 import {canEnterFourTailAirJ,stepFourTailAirJ} from "./stock-arcade-naruto-four-tail-air-j.mjs";
@@ -96,6 +98,7 @@ export function readArcadeNarutoPlayerBody(a,mission){
  if(a.active==="naruto-sw-down-u"){const r=a.fourDownU?.frame(a.frame)?.body;return r?f(stockSecondJWorldRect(r,a)):null;}
  if(a.active==="naruto-sw-j"){const r=(a.formCut===4?a.fourJ4:a.fourJ)?.frame(a.frame)?.body;return r?f(stockSecondJWorldRect(r,a)):null;}
  if(a.actorSymbol===1858){const r=a.fourMotion?.bodyArea(a.frame,a.x,a.y,a.facing);return r?f({left:r.x,top:r.y,right:r.x+r.width,bottom:r.y+r.height}):null;}
+ if(a.active==="naruto-yw-u"){const r=ownsOneTailU(a,mission)&&a.formU.frame(a.frame)?.body;return r?f(stockSecondJWorldRect(r,a)):null;}
  if(a.active==="naruto-yw-chain"){const r=a.formChain?.frame(a.frame)?.body;return r?f(stockSecondJWorldRect(r,a)):null;}
  if(a.actorSymbol===1302){const r=(a.active==="naruto-yw-hurt"?a.formReactions:a.active==="naruto-yw-j"?a.formJMedia:a.formMotion)?.bodyArea(a.frame,a.x,a.y,a.facing);return r?f({left:r.x,top:r.y,right:r.x+r.width,bottom:r.y+r.height}):null;}
  const local=a.active==="naruto-down-bisha"?readNarutoDownBishaCasterBody(a.bishaState):["naruto-ground-bisha","naruto-upper-bisha"].includes(a.active)?a.bishaState?.body:a.active==="naruto-throw2"?a.throw2Body:a.active==="naruto-throw1"?a.throw1Body:a.active==="naruto-air-u"?a.airUBody:a.active==="naruto-air-j"?a.airJBody:a.active==="naruto-zhao3"?a.zhao3Body:a.active==="naruto-down-u"?a.downUBody:a.active==="naruto-up-j"?a.upJBody:a.active==="naruto-down-j"?a.downJBody:a.active==="naruto-j-chain"?a.chainBody:a.active==="naruto-u"?a.uBody:isArcadeNarutoPlayerJump(a,mission)?readNarutoSecondJTargetBody(1):a.active==="guard"?readStockGuardBody(a.frame):(a.active==="hurt"||a.active==="zhao3-interrupted"||a.active==="ground-u-guard-break")?readNarutoSecondJTargetBody(a.frame):
@@ -168,6 +171,9 @@ function stepArcadeNarutoPlayerOwned(a,mission,opponent,input,context){
  if(a.active==="naruto-sw-j"||a.active==="naruto-sw-move"&&context.actionEnabled!==false&&input.attack){const v=stepFourTailFirstJ(a,input,context);return v?f({boundary:null,actor:seal(v,mission)}):f({boundary:"naruto-four-tail-j-grant",actor:a});}
  if(a.active==="naruto-sw-move"){const v=stepFourTailMovement(a,opponent,input,context);return v?f({boundary:null,actor:seal(v,mission)}):f({boundary:"naruto-four-tail-form-action",actor:a});}
  if(a.active==="naruto-yw-hurt"||a.active==="naruto-sw-hurt"){const next=stepTransformedNarutoHurt(a,context);return next?f({boundary:null,actor:seal(next,mission)}):f({boundary:"naruto-wankai-hurt-physics",actor:a});}
+ if(a.active==="naruto-yw-u"&&context.actionEnabled!==false&&hasOneTailUToJGrant(a,mission)&&input.attack){
+  const j=enterNarutoYwGrantedFirstJ(a,input,mission,a.x);if(j){const next=advanceTransformedNaruto({...a,active:"naruto-yw-j",formJ:j,formUState:null},opponent,input,context);return next?f({boundary:null,actor:seal(next,mission)}):f({boundary:"naruto-one-tail-u-j",actor:a});}}
+ if(a.active==="naruto-yw-u"||canEnterOneTailU(a,input,context.actionEnabled!==false)){const next=stepOneTailU(a,mission,input,context);return next?f({boundary:null,actor:seal(next,mission)}):f({boundary:"naruto-one-tail-u-source",actor:a});}
  if(["naruto-yw-move","naruto-yw-j","naruto-yw-jump","naruto-yw-chain"].includes(a.active)){const next=advanceTransformedNaruto(a,opponent,input,context);return next?f({boundary:null,actor:seal(next,mission)}):f({boundary:"naruto-wankai-form-action",actor:a});}
  const transform=context.resources?.p1?.narutoWankai,poll=readNarutoWankaiPoll(a,input,context.actionEnabled!==false);
  if(a.active==="naruto-wankai"||poll==="start"){
@@ -358,7 +364,7 @@ export function readArcadeNarutoPlayerJ(a,mission){
  if(source(a,mission)&&a.active==="naruto-sw-wi")return readFourTailWIHit(a,mission);
  if(source(a,mission)&&a.active==="naruto-sw-sj")return readFourTailSJHit(a,a.fourSJ,mission);
  if(source(a,mission)&&a.actorSymbol===1858){const h=a.cachedBodyFrame===a.frame&&(a.active==="naruto-sw-throw2"?a.fourThrow2?.frame(a.frame)?.hit:a.active==="naruto-sw-throw1"?a.fourThrow1?.frame(a.frame)?.hit:a.active==="naruto-sw-wu"?a.fourWU?.frame(a.frame)?.hit:a.active==="naruto-sw-down-u"?a.fourDownU?.frame(a.frame)?.hit:a.active==="naruto-sw-j"?a.fourJ?.frame(a.frame)?.hit:null);return h?f({frame:a.frame,hitVO:h.vo,rect:f(stockSecondJWorldRect(h.rect,a))}):null;}
- if(source(a,mission)&&a.actorSymbol===1302)return readTransformedNarutoJ(a);
+ if(source(a,mission)&&a.actorSymbol===1302)return a.active==="naruto-yw-u"?readOneTailUHit(a,mission):readTransformedNarutoJ(a);
  if(source(a,mission)&&a.active==="naruto-ground-bisha"&&a.cachedBodyFrame===a.frame&&a.bishaState?.hit){const h=a.bishaState.hit;return f({frame:a.frame,rect:f(stockSecondJWorldRect(h.rect,a)),hitVO:h.vo});}
  if(source(a,mission)&&a.active==="naruto-throw2"&&a.actionState===11&&a.cachedBodyFrame===a.frame&&a.throw2Hit)return f({frame:a.frame,rect:f(stockSecondJWorldRect(a.throw2Hit.rect,a)),hitVO:a.throw2Hit.vo});
  if(source(a,mission)&&a.active==="naruto-throw1"&&a.actionState===11&&a.cachedBodyFrame===a.frame&&a.throw1Hit)return f({frame:a.frame,rect:f(stockSecondJWorldRect(a.throw1Hit.rect,a)),hitVO:a.throw1Hit.vo});

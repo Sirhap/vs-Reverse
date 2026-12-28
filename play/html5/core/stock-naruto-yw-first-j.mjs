@@ -1,3 +1,4 @@
+import {hasOneTailUToJGrant} from "./stock-arcade-naruto-one-tail-u.mjs";
 import {STOCK_WALK_SPEED_PLUS} from "./stock-walk.mjs";
 import {isOriginalNarutoYwFirstJ} from "./original-stock-naruto-yw.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
@@ -11,9 +12,11 @@ export function enterNarutoYwFirstJ(a,input,{alive,grounded,enabled=true,preempt
  if(!enabled||preempted||alive!==true||grounded!==true||!attack(input)||a?.id!=="naruto_yw"||
    a.actorSymbol!=null&&a.actorSymbol!==1302||![1,-1].includes(a.facing)||a.vecY!==0||![a.x,a.y].every(Number.isFinite)||
    !(a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<26&&a.vecX===10*a.facing))return null;
- return own({id:"naruto_yw",actorSymbol:1302,pose:"attack",actionLabel:"砍1",actionState:10,frame:132,
-  x:a.x,y:a.y,facing:a.facing,vecX:0,dampingX:0,vecY:0,pendingEntry:true,soundFrame:null});
+ return begin(a,a.x);
 }
+function begin(a,x){return own({id:"naruto_yw",actorSymbol:1302,pose:"attack",actionLabel:"砍1",actionState:10,frame:132,
+  x,y:a.y,facing:a.facing,vecX:0,dampingX:0,vecY:0,pendingEntry:true,soundFrame:null});}
+export function enterNarutoYwGrantedFirstJ(a,input,mission,x){return hasOneTailUToJGrant(a,mission)&&attack(input)&&Number.isFinite(x)?begin(a,x):null;}
 export function stepNarutoYwFirstJ(s,{worldRan=true,animation=false,constrainedX=s.x,input}={}){
  if(!live.has(s))throw TypeError("Expected original NarutoYw J1");
  if(!worldRan)return s;if(!Number.isFinite(constrainedX))throw TypeError("Invalid stage clamp");
