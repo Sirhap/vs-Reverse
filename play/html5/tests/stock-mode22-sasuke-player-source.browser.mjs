@@ -48,12 +48,18 @@ try{
    ctx.clearRect(0,0,800,600);if(!a.mode22DownU.draw(ctx,f,400,570,d)||!ctx.getImageData(0,0,800,600).data.some((v,i)=>i%4===3&&v))throw Error("S+U pixels "+f);
    down.push([d,f]);
   }
+  const downJ=[];for(const d of [-1,1])for(const f of [269,274,277,279,282,287,289,299]){
+   ctx.clearRect(0,0,800,600);if(!a.mode22DownJ.draw(ctx,f,400,570,d,{glow:f>=277&&f<287})||!ctx.getImageData(0,0,800,600).data.some((v,i)=>i%4===3&&v))throw Error("S+J pixels "+f);
+   downJ.push([d,f]);
+  }
+  const downJPcm=[a.mode22DownJ.sound(115),a.mode22DownJ.sound(118),a.mode22SteelAudio.audio].map(s=>[s.length,s.sampleRate,s.numberOfChannels]);
+  if(downJPcm[0].join()!=="20700,44100,2"||downJPcm[1].join()!=="8261,22050,2"||!downJPcm[2][0])throw Error("S+J PCM");
   if(a.mode22Shock.voice.length!==17792)throw Error("Type9 PCM");
-  const face=a.face("bar");const result={draw,guard,guardPcm,pcm,groundU,upper,down,face:[face.width,face.height],intro:[a.start,a.idle]};
+  const face=a.face("bar");const result={draw,guard,guardPcm,pcm,groundU,upper,down,downJ,downJPcm,face:[face.width,face.height],intro:[a.start,a.idle]};
   a.dispose();enemy.dispose();if(api.isOriginalMode22SasukePlayerEntry(a))throw Error("disposed source brand");
   return result;
  },process.env.BVN_MODE22_SASUKE_MISSING||null);
  if(process.env.BVN_MODE22_SASUKE_MISSING)assert.deepEqual(out,{rejected:true});
- else {assert.equal(out.draw.length,12);assert.equal(out.guard.length,10);assert.equal(out.groundU.length,18);assert.equal(out.upper.length,12);assert.equal(out.down.length,12);assert.deepEqual(out.intro,[889,950]);assert.deepEqual(out.face,[102,64]);}
+ else {assert.equal(out.draw.length,12);assert.equal(out.guard.length,10);assert.equal(out.groundU.length,18);assert.equal(out.upper.length,12);assert.equal(out.down.length,12);assert.equal(out.downJ.length,16);assert.deepEqual(out.intro,[889,950]);assert.deepEqual(out.face,[102,64]);}
  console.log(JSON.stringify(out));
 }finally{await b.close();}

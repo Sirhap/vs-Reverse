@@ -1,3 +1,4 @@
+import {isMode22SasukeGuard} from "./stock-mode22-sasuke-guard.mjs";
 import {hasSasukeOwnGuardGrant} from "./stock-sasuke-own-guard.mjs";
 // Standing original Sasuke F2/#548 skill1 (S+J), also granted by F233 J3.
 // Clock and markers only. Contact/steel/knockdown/effects authority belongs to a signed host.
@@ -11,11 +12,11 @@ function marker([a,d,x,y]){
 }
 const body=marker([21529,89026,-216,-638]),a1=marker([90202,44321,-697,-215]),a2=marker([70767,52449,123,-436]);
 const hitVO=F({id:"kj1",power:110,hitType:9,hitx:6,hity:0,hurtTime:0,hurtType:1,isBreakDef:false});
-export function enterSasukeDownJ(pack,a,input,{enabled=true,alive,grounded,j3=null}={}){
+export function enterSasukeDownJ(pack,a,input,{enabled=true,alive,grounded,j3=null,mode22Entry=null}={}){
  if(!isOriginalSasukeDownJ(pack)||!enabled||alive!==true||grounded!==true||a?.id!=="sasuke"||
     a.actorSymbol!=null&&a.actorSymbol!==548||![1,-1].includes(a.facing)||![a.x,a.y,a.vecX,a.vecY].every(Number.isFinite)||
     a.vecY!==0||input?.attack!==true||input.down!==true||input.up||input.jump||input.super||
-    !(a.pose==="idle"&&a.frame===1&&a.vecX===0||hasSasukeJ3DownJGrant(j3)&&a.frame===j3.frame&&a.actionLabel==="砍3"&&a.facing===j3.facing||hasSasukeOwnGuardGrant(a)))return null;
+    !(a.pose==="idle"&&a.frame===1&&a.vecX===0||hasSasukeJ3DownJGrant(j3)&&a.frame===j3.frame&&a.actionLabel==="砍3"&&a.facing===j3.facing||hasSasukeOwnGuardGrant(a)||isMode22SasukeGuard(a,mode22Entry)&&a.pose==="guard"&&a.defenseActive&&!a.defenseHiting&&a.cachedBodyFrame===a.frame))return null;
  return own({id:"sasuke",actorSymbol:548,x:a.x,y:a.y,facing:a.facing,frame:269,pose:"attack",actionState:11,actionLabel:"砍技1",
   vecX:0,vecY:0,dampingX:0,steelBody:false,superSteelBody:false,glow:false,shadow:false,soundId:null,qiDelta:0,shine:null});
 }
