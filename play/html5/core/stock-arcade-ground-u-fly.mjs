@@ -123,6 +123,7 @@ export function startArcadeNarutoFourTailDownUFly(v,h){
     !v.alive||v.hp<=110||v.inAir||v.isTouchSide||![10,-10].includes(h.pushX))return null;
  return {...beginHorizontalFly(v,h,defs[v.id],false,"bisha-fly"),lastHurtId:"zh2"};
 }
+export function startArcadeNarutoFourTailWJFly(v,h){const vo=h?.hitVO;if(!defs[v.id]||!["kj12","kj1"].includes(vo?.id)||vo.power!==120||vo.hitType!==3||vo.hity!==-10||v.hp<=120||!v.alive||v.inAir)return null;return {...beginHorizontalFly(v,h,defs[v.id],false,"bisha-fly"),facing:v.facing,vecY:-16,lastHurtId:vo.id};}
 export function startArcadeNarutoFourTailUFly(v,h){const vo=h?.hitVO;if(!defs[v.id]||vo?.id!=="zh1"||vo.power!==60||vo.hitType!==3||vo.hity!==-3||v.hp<=60||!v.alive||v.inAir)return null;return {...beginHorizontalFly(v,h,defs[v.id],false,"bisha-fly"),vecY:-9,lastHurtId:"zh1"};}
 function beginHorizontalFly(v,h,p,fatal,active){
  return {...v,hp:Math.max(0,v.hp-h.hitVO.power),alive:!fatal,isAlive:!fatal,facing:-Math.sign(h.pushX),pose:active,active,actionState:22,actionLabel:"被打",frame:p.beaten,child:0,
