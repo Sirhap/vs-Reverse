@@ -14,8 +14,9 @@ await withDefaultCpuFight(async({p,errors})=>{
  }}finally{await set(null);}
  assert(hit,"missing W+U "+JSON.stringify({started,hits:seen.flatMap(r=>r.contacts??[]).map(h=>[h.id,h.sourceFrame,h.hpAfter])}));
  assert.deepEqual(hit.map(h=>h.hitVO.power),[50,60]);assert.equal(hit.at(-1).hpAfter,890);assert(seen.every(r=>!r.p2HumanInput&&r.cpu.controlledTape===false));
+ const final=(await read()).r;assert(Math.abs(final.p1.qi-23.7)<1e-8&&Math.abs(final.p2.qi-8.8)<1e-8,"original W+U Qi");assert(seen.every(r=>r.p1.energy===100&&r.p2.energy===100),"ordinary W+U consumed no stamina");
  const proof=(await read()).proof;assert(proof.draws.wu>0&&proof.draws.fly>0&&proof.draws.floor>0&&proof.draws.heavy>0&&proof.draws.shadow>0);assert(proof.audio.includes(19584)&&proof.audio.includes(31104)&&proof.audio.includes(26262)&&proof.audio.includes(15296));
- console.log(JSON.stringify({hits:hit.map(h=>[h.id,h.sourceFrame,h.hpBefore,h.hpAfter,h.hurtVelocity]),proof}));
+ console.log(JSON.stringify({hits:hit.map(h=>[h.id,h.sourceFrame,h.hpBefore,h.hpAfter,h.hurtVelocity]),qi:[final.p1.qi,final.p2.qi],energy:[final.p1.energy,final.p2.energy],proof}));
 },{expectedFirstFighter:"sasuke",confirmSeat:async({tap,state,until,stage,seat})=>{
  const x=stage==="fighter"&&seat===1?620:seat===1?40:750;await tap(x,125);
  if(stage==="fighter"&&seat===1){await until(s=>s.board?.seats[0].slot===7,"Sasuke");if(!(await state()).board.seats[0].frame)await tap(x,125);}

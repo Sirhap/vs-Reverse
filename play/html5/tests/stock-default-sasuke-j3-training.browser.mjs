@@ -47,7 +47,8 @@ try{
  w=await wait(w=>w.s?.loading?.phase==="ready-boundary"&&w.s.loading.completed===6,"six source packages");
  assert.deepEqual(w.s.events.filter(e=>e.type==="load-complete").map(e=>e.job.id),["ichigo","sasuke","kon","garra","xianshi",null]);
  w=await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"original training");assert.equal(w.f.p2.id,"sasuke");assert.equal(w.f.p2.frame,1);
- assert(await p.locator('#local-duel-controls [data-key="Numpad3"]').isHidden());assert.equal(await p.evaluate(()=>bvnStockTrainingFightEvidence.groundDash),undefined);
+ // Native ordinary Sasuke dash has since been source-admitted; do not require the older hidden control.
+ assert(await p.locator('#local-duel-controls [data-key="Numpad3"]').isVisible());
  const cdp=await c.newCDPSession(p),touchDown=async(key)=>{
   const r=await p.locator('#local-duel-controls [data-key="'+key+'"]').boundingBox();assert(r);
   await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:r.x+r.width/2,y:r.y+r.height/2,id:4}]});
