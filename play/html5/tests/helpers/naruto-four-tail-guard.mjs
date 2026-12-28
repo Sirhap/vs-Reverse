@@ -11,7 +11,7 @@ export async function verifyFourTailGuard({load,grant,mission,state,ok}){
   const roots=new Set(),children=new Set(),at={};let active=false;
   for(let t=1;t<=30;t++){a=step(a,{down:true},t);roots.add(a.frame);if(a.frame===919)children.add(a.formChild);if(!at[a.frame])at[a.frame]=a;active||=a.defenseActive;}
   ok(roots.has(916)&&roots.has(917)&&roots.has(918)&&roots.has(919)&&children.size===4&&active&&!at[916].defenseActive&&a.actionState===20&&G.hasFourTailGuardGrant(a),"source stopped root/nested clock "+JSON.stringify({roots:[...roots],children:[...children],first:at[916].defenseActive,active}));
-  const guard=a,branches=[];
+  const guard=a,branches=[];const low=step(player.retainArcadeNarutoGauges(guard,mission,{qi:299}),{down:true,super:true},1);ok(low.active==="naruto-sw-guard"&&low.defenseActive&&low.qi===299,"299 qi remains guard, no super");
   for(const [keys,name,qi] of [[{down:true,attack:true},"naruto-sw-sj",0],[{down:true,skill:true},"naruto-sw-down-u",0],[{down:true,super:true},"naruto-sw-si",300]]){
    const r=step(player.retainArcadeNarutoGauges(guard,mission,{qi}),keys,1);
    ok(r.active===name&&!r.defenseActive&&!r.isDefensing&&!r.defenseHiting&&r.qi===0,"genuine guard grant "+name);branches.push([name,r.frame]);}

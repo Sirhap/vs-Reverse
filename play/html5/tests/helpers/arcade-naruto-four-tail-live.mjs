@@ -35,7 +35,7 @@ export async function trialNarutoFourTail(p,{read,run,cdp,pts},firstJ=false,hurt
 
  if(airContactProof){await trialFourTailAirContactLive(p,{read,run});return;}
  if(airHurtProof){await trialFourTailAirHurtLive(p,{read,run});return;}
- if(guardProof){await trialFourTailGuardLive(p,{read,run});return;}
+ if(guardProof){await trialFourTailGuardLive(p,{read,run},guardProof);return;}
  if(airUProof){await trialFourTailAirULive(p,{read,run});return;}
  if(airJProof){await trialFourTailAirJLive(p,{read,run});return;}
  if(jumpProof){await trialFourTailJumpLive(p,{read,run});return;}
