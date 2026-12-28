@@ -11,6 +11,7 @@ const pins=Object.freeze({motion:"dae611ce32d94da6a387a420a607f81243e3adc4bf2757
  "down-u":"5f9c4908859670fa8cdcf0d69f22ca36ad23070b01efec7732afc346596c3086",
  "air-j":"c48e48479681ea92d33be0571cf65dcaa2c8adc85fe1ce55f0fd42d08c7082c3",
  throws:"bf8a5c593e5c5a70127bb84de717b2a7f8cb48c8f1bfade2d6f76e2c8ba48f7e",
+ "upper-bisha":"80723b89cac7da7c7c5d17a4038c3106773a7a6c1d70921fed4761b909ba1cf9",
  encounter:"2f08e437c1b5510980745c90885a82b2ba1115ae7b331f3f00a7b9abbdc81074"});
 const own=new WeakMap(),F=Object.freeze;
 export const ICHIGO_ZERO_SOURCE=F({id:"ichigo_zero",actor:270,outerFrame:2,speed:7,jumpPower:15,heavy:3,bgm:F({id:"ichigo_zero",url:"assets/bgm/ichigo.mp3",rate:1}),
@@ -33,7 +34,7 @@ async function load(group,{signal}={}){
   if(m.schema!=="ichigo-zero-"+group+"/v1"||m.actor!==270||m.source!=="1da57adae151a84a3f3bfc839c4944a5e1f02e505e0c61b480076ce9a1bfb0e9"||
    m.outer.join()!=="65536,0,0,65536,20,-479")throw Error("Wrong Ichigo form");
   for(const [key,p] of Object.entries({actor:m.atlas,...m.faces})){
-   const im=await createImageBitmap(new Blob([await bytes(p.path,"image/png",65536,p.sha256)],{type:"image/png"}));images.set(key,im);
+   const im=await createImageBitmap(new Blob([await bytes(p.path,"image/png",group==="upper-bisha"?131072:65536,p.sha256)],{type:"image/png"}));images.set(key,im);
    if(im.width!==p.width||im.height!==p.height)throw Error("Zero image dimensions");
   }
   if(group==="dash"){
@@ -85,9 +86,9 @@ async function load(group,{signal}={}){
    draw(ctx,f,x,y,d,childTick=0,shadow=false){
     const layers=row(f)?.[0],image=images.get(shadow?"shadow":"actor");if(!layers||!image||!valid(x,y,d)||!Number.isSafeInteger(childTick)||childTick<0)return false;
     ctx.save();try{ctx.translate(x,y);ctx.scale(d,1);transform(ctx,m.outer);
-     for(const [sym,mat] of layers){
+     for(const [sym,mat,blend] of layers){
       const bank=m.children[sym],[leaf,child]=bank[childTick%bank.length],[sx,sy,w,h,l,t]=m.cells[leaf];
-      ctx.save();try{transform(ctx,mat);transform(ctx,child);ctx.drawImage(image,sx,sy,w,h,l,t,w,h);}finally{ctx.restore();}
+      ctx.save();try{if(blend==="screen")ctx.globalCompositeOperation="screen";transform(ctx,mat);transform(ctx,child);ctx.drawImage(image,sx,sy,w,h,l,t,w,h);}finally{ctx.restore();}
      }
     }finally{ctx.restore();}return true;
    },dispose(){if(own.delete(pack))close();}
@@ -109,3 +110,5 @@ export const loadOriginalIchigoZeroDownU=o=>load("down-u",o),isOriginalIchigoZer
 export const loadOriginalIchigoZeroAirJ=o=>load("air-j",o),isOriginalIchigoZeroAirJ=p=>own.get(p)==="air-j";
 
 export const loadOriginalIchigoZeroThrows=o=>load("throws",o),isOriginalIchigoZeroThrows=p=>own.get(p)==="throws";
+
+export const loadOriginalIchigoZeroUpperBisha=o=>load("upper-bisha",o),isOriginalIchigoZeroUpperBisha=p=>own.get(p)==="upper-bisha";

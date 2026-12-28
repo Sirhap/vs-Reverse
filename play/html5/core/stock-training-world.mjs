@@ -302,7 +302,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   const hudBefore=stats(before);
   const manuallyPaused=paused===true;
   const sampled=inputs.slice(0,2).map(sample=>{
-    const fields=["left","right","up","down","jump","attack","assist","dash","skill",...((ichigoBishaPack||trainingCandidate(owner.resources)?.renjiBisha||trainingCandidate(owner.resources)?.chadNeutralBisha||trainingCandidate(owner.resources)?.ulquiorraNeutralBisha||trainingCandidate(owner.resources)?.bisha||trainingCandidate(owner.resources)?.xzAirBisha)?["super"]:[])];
+    const fields=["left","right","up","down","jump","attack","assist","dash","skill",...((ichigoBishaPack||trainingCandidate(owner.resources)?.renjiBisha||trainingCandidate(owner.resources)?.chadNeutralBisha||trainingCandidate(owner.resources)?.ulquiorraNeutralBisha||trainingCandidate(owner.resources)?.zeroUpperBisha||trainingCandidate(owner.resources)?.bisha||trainingCandidate(owner.resources)?.xzAirBisha)?["super"]:[])];
     return freeze(Object.fromEntries(fields.map(key=>[key,sample?.[key]===true])));
   });
   // The existing duel clock is mutable and private. Each state can spend it
