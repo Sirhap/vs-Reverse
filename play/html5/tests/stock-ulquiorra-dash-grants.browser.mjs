@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";import {createRequire} from "node:module";
+const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL),b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+try{const p=await b.newPage();await p.goto(new URL("core/stock-training-candidate-lane.mjs",url).href);
+const all=await p.evaluate(async()=>{const R=await import("./original-arcade-second-stage.mjs"),H=await import("./stock-training-candidate-lane.mjs"),D=await import("./local-duel-state.mjs"),A=await import("./local-duel-actors.mjs"),S=await import("./xianshi-stage.mjs"),entry=await R.loadOriginalArcadeSecondFighter({id:"ulquiorra",seat:2,training:true}),hooks=H.createTrainingCandidateHooks(entry),result=[];
+ for(const facing of [-1,1])for(const type of ["dash","neutral","upper","super","denied"]){
+ let w=D.createLocalDuel({mode:40,fightTime:-1,stage:S.XIANSHI_STAGE,createActor:(id,pos)=>({...A.createLocalStockActor(pos.slot==="p1"?"ichigo":"ulquiorra",{...pos,x:500+(pos.slot==="p1"?-300*facing:0),facing:pos.slot==="p2"?facing:-facing}),hp:1000,hpMax:1000,qi:pos.slot==="p2"?(type==="denied"?99:300):0,fzqi:100})}),rows=[],hit=false,seen=new Set(),events=[],start=w.p2.x;const i=type==="upper"?{up:true,super:true}:type==="super"?{down:true,super:true}:{super:true};
+ for(let wall=0;wall<1000;wall++){const a=w.p2,trigger=a.active==="dash"&&a.frame===24&&type!=="dash"&&!hit;if(trigger)hit=true;const cut=H.advanceTrainingSasukeCutIn(entry,w,{animation:wall%2===0});w=cut??D.stepLocalDuel(w,[{},wall===0?{dash:true}:trigger?i:{}],hooks);const n=w.p2,r=n.ulquiorraDashReceipt;if(r&&!seen.has(r)){seen.add(r);events.push(...r.events.map(e=>e.type));}
+ rows.push({frame:n.frame,active:n.active,x:n.x,vec:n.vecX,qi:n.qi,energy:n.energy,cross:n.isCross,allowed:n.isAllowBeHit});
+ if(wall>1&&n.active==="move"&&n.pose==="idle")break;
+ }
+ result.push({facing,type,start,events,frames:rows.map(r=>r.frame),dash:rows.filter(r=>r.active==="dash"),skill:rows.find(r=>r.active.startsWith("ulquiorra-")&&r.active.endsWith("bisha")),final:rows.at(-1)});
+ }entry.dispose();return result;});
+for(const r of all){assert(r.dash.some(a=>a.frame===24&&a.vec===48*r.facing&&a.cross&&!a.allowed));assert(r.events.includes("dash-launch"));if(r.type==="dash"||r.type==="denied"){assert.equal(r.skill,undefined);assert(r.events.includes("dash-stop")&&r.events.includes("dash-idle"));assert.equal(r.final.x-r.start,276*r.facing);}else{assert(r.skill);assert(r.events.includes("dash-cancel"));assert.equal(r.skill.qi,r.type==="super"?0:200);assert.equal(r.skill.x-r.start,24*r.facing);}}
+console.log(JSON.stringify(all.map(r=>({facing:r.facing,type:r.type,events:r.events,delta:r.final.x-r.start,skill:r.skill,frames:[...new Set(r.dash.map(a=>a.frame))]}))));}finally{await b.close();}

@@ -6,11 +6,12 @@ import {advanceStockWalkPosition} from "./stock-walk.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 const F=Object.freeze,live=new WeakSet(),receipts=new WeakSet();
 const own=s=>{live.add(s);return F(s);};
-export const isStockUlquiorraDash=s=>live.has(s)&&s.active==="dash";
+export const isStockUlquiorraDash=s=>s?.active==="dash"&&(live.has(s)||live.has(s.ulquiorraDash)&&s.ulquiorraDash.frame===s.frame);
 export const isStockUlquiorraDashReceipt=r=>receipts.has(r);
 const event=(type,a,frame=a.frame)=>F({type,frame,seat:2,x:a.x,y:a.y,facing:a.facing});
 function finish(s,events){
- const actor=own(s),r=F({fighter:"ulquiorra",seat:2,frame:events.at(-1)?.type==="dash-idle"?32:s.frame,
+ const {ulquiorraDash,ulquiorraDashReceipt,...clean}=s;
+ const actor=own(clean),r=F({fighter:"ulquiorra",seat:2,frame:events.at(-1)?.type==="dash-idle"?32:s.frame,
   phase:s.active==="move"?"idle":s.frame<24?"startup":s.frame<29?"motion":"brake",events:F(events)});
  receipts.add(r);return F({actor,receipt:r});
 }
@@ -49,4 +50,15 @@ export function stepUlquiorraDash(pack,s,opts={}){
  if(!p.grounded)return null; // This independent proof owns ground only.
  const direction=Math.sign(p.vecX);p.vecX=direction*Math.max(0,Math.abs(p.vecX)-(p.dampingX??0));
  return animation(p,opts,[]);
+}
+
+export function cancelUlquiorraDash(a,kind="cancel"){
+ if(!isStockUlquiorraDash(a))return null;
+ const r=F({fighter:"ulquiorra",seat:2,frame:a.frame,phase:kind,events:F([event("dash-"+kind,a)])});receipts.add(r);return r;
+}
+export function stepTrainingUlquiorraDash(pack,a,input,c){
+ if(a.slot!=="p2"||a.id!=="ulquiorra"||a.actorSymbol!=null&&a.actorSymbol!==373||c.mode!==40)return null;
+ const prior=isStockUlquiorraDash(a),opts={stage:c.stage,camera:c.camera,speedPlus:c.speedPlus??.5,animation:c.animation,enabled:c.actionEnabled!==false},r=prior?stepUlquiorraDash(pack,{...a,ulquiorraDash:a.ulquiorraDash},opts):enterUlquiorraDash(pack,a,input,opts);
+ if(!r)return null;
+ return {...a,...r.actor,ulquiorraDash:r.actor.active==="dash"?r.actor:null,ulquiorraDashReceipt:r.receipt,dashUsed:input.dash===true,grounded:r.actor.grounded,actionState:r.actor.actionState};
 }
