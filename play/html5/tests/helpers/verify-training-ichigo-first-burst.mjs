@@ -10,11 +10,12 @@ export function observeIchigoFirstBurst(){
  AudioBufferSourceNode.prototype.start=function(...args){if(this.buffer&&!this.loop)audio.push(this.buffer.length);return Reflect.apply(start,this,args);};
  Object.defineProperty(window,"__firstBurst",{get:()=>({art,gold,audio:audio.slice()})});
 }
-export async function verifyIchigoFirstBurst({p,cdp,waitFight,low=false,touch=false}){
+export async function verifyIchigoFirstBurst({p,cdp,waitFight,low=false,touch=false,preGuard=false}){
  const rows=()=>p.evaluate(()=>bvnStockTrainingFightEvidence.rows),idle=()=>waitFight(r=>r.p1.frame===1&&r.p2.frame===1&&r.p1.qi===300&&r.p2.hp===1000&&!r.p1.burst,"ordinary source stand");
  await idle();
  // Actual warm close frontal target with no assistance summoned.
  await p.keyboard.down("d");await p.keyboard.down("ArrowLeft");await waitFight(r=>r.p2.x-r.p1.x<40&&r.p1.facing===1&&r.p2.facing===-1,"same live bodies close");await p.keyboard.up("d");await p.keyboard.up("ArrowLeft");await idle();
+ if(preGuard){await p.keyboard.down("s");await waitFight(r=>r.p1.frame===756&&r.p1.guarding,"true prior original guard");await p.keyboard.up("s");await idle();}
  if(low){
   const paid=[];
   for(const dir of ["a","d","a","d"]){await p.keyboard.down(dir);await p.keyboard.down("l");const w=await waitFight(r=>r.p1.active==="dash"&&r.p1.frame===35,"real 20 energy dash");paid.push(w.last.p1.energy);await p.keyboard.up("l");await p.keyboard.up(dir);await waitFight(r=>r.p1.frame===1,"real dash returns");await p.clock.runFor(35);}
@@ -34,6 +35,8 @@ export async function verifyIchigoFirstBurst({p,cdp,waitFight,low=false,touch=fa
  assert.equal(strike.p2.hp,950);assert.equal(strike.p1.qi,208.5);assert.equal(strike.p1.frame,1);
  await waitFight(r=>r.p2.frame===1051,"true original burst heavy fly landing");
  const end=(await waitFight(r=>r.p1.frame===1&&r.p1.hp===1000&&r.p2.frame===1&&r.p2.hp===1000&&!r.p1.burst,"both normal recover")).last;
+ const trace=(await rows()).filter(r=>r.tick>=resume.tick&&r.tick<=end.tick);
+ if(preGuard){for(let i=1;i<trace.length;i++)assert(trace[i-1].p1.energyCooldown-trace[i].p1.energyCooldown<=1,"one stamina callback, never double from old guard");}
  const m=await p.evaluate(()=>__firstBurst),pcm=m.audio.slice(media.audio.length);
  console.log(JSON.stringify({touch,start:[start.p1.frame,start.p1.qi,start.p1.energy,start.p1.fzqi],hold:held.length,hit:[strike.p1.frame,strike.p1.qi,strike.p2.hp],end:[end.p1.hp,end.p2.hp],art:m.art-media.art,gold:m.gold-media.gold,pcm}));
  assert(m.art-media.art>=40&&m.gold-media.gold>0);assert.equal(pcm.filter(n=>n===21572).length,1);assert.equal(pcm.filter(n=>n===31505).length,1);

@@ -126,12 +126,11 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
       if(next.active==="ground-u")return next;
       return neutralActor(next,animation);
     }
-    const ichigoGuard = context.mode === 22 && actor.id === "ichigo" && actor.slot === "p1" &&
-      accepted.includes("ichigo-guard");
+    const ichigoGuard = actor.id === "ichigo" && actor.slot === "p1" && (context.mode===22&&accepted.includes("ichigo-guard")||context.mode===40&&context.ichigoOwnGuard===true);
     const enterIchigoGuard = ichigoGuard && context.actionEnabled !== false && actor.alive &&
       actor.active === "move" && actor.actionState === 0 && !actor.move.jumpState &&
       grounded && sample.down && !sample.jump;
-    if (animation && ichigoGuard && now.guardProfile === guard.ICHIGO_GUARD_PROFILE &&
+    if (animation && ichigoGuard && now.guardProfile === guard.ICHIGO_GUARD_PROFILE && !actor.downJEnergyRecovery &&
         now.active !== "guard" && !enterIchigoGuard) now = guard.stepStockGuardEnergyAnimation(now);
 
     if (actor.active === "ground-u-guard-break") {
@@ -224,7 +223,7 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
       }
       trainingWalkU=!ichigoUBlocked&&(!directional||now.trainingCatchU==="failed"||now.trainingCatchU==="spent");
     }
-    if(free&&ichigoTraining){
+    if(free&&ichigoTraining&&actor.active!=="guard"){
       const upU=enterIchigoUpU(now,sample,{enabled:context.actionEnabled!==false&&context.ichigoUpU===true});
       if(upU)return advanceIchigoUpU(upU,{animation,entered:true});
       const downU=enterIchigoDownU(now,sample,{enabled:context.actionEnabled!==false&&context.ichigoDownU===true});
@@ -255,11 +254,16 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
     // setDefenseAction grants jumpDown; render() excludes guard-hit stun,
     // then doJumpDown clears defense, enters F69, and keeps actionState until
     // the landing idle() callback. Only the signed stable roof guard is here.
+    const firstGuard=ichigoTraining&&context.ichigoOwnGuard===true&&guard.hasFirstIchigoGuardGrant(now);
+    if(firstGuard){
+      const downJ=enterIchigoDownJ(now,sample,{enabled:context.actionEnabled!==false&&context.ichigoDownJ===true});if(downJ)return advanceIchigoDownJ(downJ,{animation,speedPlus,entered:true});
+      const downU=enterIchigoDownU(now,sample,{enabled:context.actionEnabled!==false&&context.ichigoDownU===true});if(downU)return advanceIchigoDownU(downU,{animation,speedPlus,target:opponent,entered:true});
+    }
     const guardRoofDrop=actor.active==="guard"&&actor.pose==="guard"&&actor.frame===1018&&
       actor.isDefensing&&actor.defenseActive&&!actor.defenseHiting&&actor.alive&&
       actor.vecX===0&&actor.vecY===0&&free&&!moved.isTouchBottom&&
       context.mode===40&&context.narutoAirJump===true&&actor.slot==="p2"&&actor.id==="naruto"&&
-      context.actionEnabled!==false&&accepted.includes("jump")&&sample.down&&sample.jump;
+      context.actionEnabled!==false&&accepted.includes("jump")&&sample.down&&sample.jump||firstGuard&&free&&!moved.isTouchBottom&&context.actionEnabled!==false&&accepted.includes("jump")&&sample.down&&sample.jump;
     if (!guardRoofDrop && (actor.active === "guard" || enterIchigoGuard ||
         (free && actor.id === "naruto" && accepted.includes("guard") && sample.down &&
          (!sample.jump||context.mode===40&&context.narutoAirJump===true&&moved.isTouchBottom)))) {

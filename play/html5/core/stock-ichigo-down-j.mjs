@@ -1,7 +1,7 @@
 // Original normal #642 S+J (砍技1): two independent marker windows, source steel and EndAct.
 import {readStockFirstJFrame,readStockFirstJHitVO} from "./stock-first-j.mjs";
 import {readNarutoSecondJTargetBody,stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
-import {readStockGuardBody,stockGuardRearHit} from "./stock-guard.mjs";
+import {readStockGuardBody,stockGuardRearHit,hasFirstIchigoGuardGrant,clearFirstIchigoGuard} from "./stock-guard.mjs";
 const F=Object.freeze,none=F({}),vo=F({id:"kj1",power:80,hitType:3,hitx:8,hity:0,hurtTime:0,hurtType:1,isBreakDef:true,checkDirect:true});
 const r=(a,d,x,y)=>F({x:(20+x)/20,y:(-479+y)/20,width:1319*a/65536/20,height:810*d/65536/20});
 const small=r(40652,119532,-417,-936),wide=r(177990,119532,-1743,-936),markers=F({197:small,198:small,201:wide,202:wide});
@@ -9,10 +9,11 @@ const body=readStockFirstJFrame("ichigo",1).body;
 export const readIchigoDownJAttack=f=>markers[f]??null;
 export const readIchigoDownJBody=f=>Number.isInteger(f)&&f>=186&&f<=226?body:null;
 export function enterIchigoDownJ(a,input,{enabled}={}){
+ const guard=hasFirstIchigoGuardGrant(a);
  if(enabled!==true||a?.id!=="ichigo"||a.slot!=="p1"||!a.alive||!a.grounded||a.inAir||![1,-1].includes(a.facing)||
-   !input?.attack||!input.down||input.up||input.jump||input.super||input.assist||!((a.active==="move"&&a.actionState===0&&["idle","walk"].includes(a.pose))||
+   !input?.attack||!input.down||!guard&&(input.up||input.jump||input.super||input.assist)||!(guard||(a.active==="move"&&a.actionState===0&&["idle","walk"].includes(a.pose))||
      a.active==="attack"&&a.actionLabel==="砍3"&&a.frame>=173&&a.frame<=183&&a.actionGrants?.skill1==="砍技1"))return null;
- return {...a,active:"ichigo-down-j",pose:"attack",frame:186,actionLabel:"砍技1",actionState:11,actionGrants:none,vecX:0,vecY:0,dampingX:0,dampingY:0,steelBody:false,downJCue:null,downJShake:false,swingFrame:null,j3Active:false,j3Sound:null,attackEvent:186};
+ return {...a,...(guard?clearFirstIchigoGuard():{}),active:"ichigo-down-j",pose:"attack",frame:186,actionLabel:"砍技1",actionState:11,actionGrants:none,vecX:0,vecY:0,dampingX:0,dampingY:0,steelBody:false,downJCue:null,downJShake:false,swingFrame:null,j3Active:false,j3Sound:null,attackEvent:186};
 }
 export function advanceIchigoDownJ(a,{animation=false,speedPlus=.5,entered=false}={}){
  const vec2=a.vec2X??0,hitGap=animation?Math.max(0,(a.hitGap??0)-1):a.hitGap??0;

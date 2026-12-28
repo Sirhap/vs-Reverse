@@ -1,7 +1,7 @@
 // Original #642 S+U: frame308 movement/checker; checker transfers to 320 without damage.
 import {stockSecondJWorldRect,stockSecondJIntersection,readNarutoSecondJTargetBody} from "./stock-second-j.mjs";
 import {readStockFirstJFrame,readStockFirstJHitVO} from "./stock-first-j.mjs";
-import {readStockGuardBody,stockGuardRearHit} from "./stock-guard.mjs";
+import {readStockGuardBody,stockGuardRearHit,hasFirstIchigoGuardGrant,clearFirstIchigoGuard} from "./stock-guard.mjs";
 const downUActionTag=Symbol("Original #642 S+U");
 const hasIchigoDownUGrantFrame=a=>a?.[downUActionTag]===true&&a.active==="ichigo-down-u"&&a.actionLabel==="招21"&&a.actionState===11&&a.pose==="ground-u"&&(a.actorSymbol==null||a.actorSymbol===642)&&Number.isInteger(a.frame)&&a.frame>=328&&a.frame<=340;
 export const hasIchigoDownUGroundUGrant=a=>hasIchigoDownUGrantFrame(a)&&a.actionGrants?.zhao1==="招1";
@@ -13,9 +13,10 @@ export const readIchigoDownUChecker=f=>Number.isInteger(f)&&f>=308&&f<=318?check
 export const readIchigoDownUAttack=f=>Number.isInteger(f)&&f>=321&&f<=323?attack:null;
 export const readIchigoDownUBody=f=>Number.isInteger(f)&&f>=306&&f<=340?body:null;
 export function enterIchigoDownU(a,input,{enabled}={}){
- if(enabled!==true||a?.id!=="ichigo"||a.slot!=="p1"||!a.alive||!a.grounded||a.inAir||![1,-1].includes(a.facing)||!input?.down||!input.skill||input.up||input.left||input.right||input.attack||input.jump||input.super||input.assist||
-  !((a.active==="move"&&a.actionState===0&&a.pose==="idle")||a.active==="attack"&&a.actionGrants?.zhao2==="招2"&&(a.actionLabel==="砍2"&&a.frame>=152&&a.frame<160||a.actionLabel==="砍3"&&a.frame>=173&&a.frame<=183)))return null;
- return {...a,[downUActionTag]:true,active:"ichigo-down-u",pose:"ground-u",frame:306,actionLabel:"招2",actionState:11,vecX:0,vecY:0,dampingX:0,dampingY:0,actionGrants:none,downUCue:null,downULaunch:false,downUChecker:false,downUTriggered:false,downUShadow:false,j2Active:false,j3Active:false,j3Sound:null,swingFrame:null,attackEvent:306};
+ const guard=hasFirstIchigoGuardGrant(a);
+ if(enabled!==true||a?.id!=="ichigo"||a.slot!=="p1"||!a.alive||!a.grounded||a.inAir||![1,-1].includes(a.facing)||!input?.down||!input.skill||!guard&&(input.up||input.left||input.right||input.attack||input.jump||input.super||input.assist)||
+  !(guard||(a.active==="move"&&a.actionState===0&&a.pose==="idle")||a.active==="attack"&&a.actionGrants?.zhao2==="招2"&&(a.actionLabel==="砍2"&&a.frame>=152&&a.frame<160||a.actionLabel==="砍3"&&a.frame>=173&&a.frame<=183)))return null;
+ return {...a,...(guard?clearFirstIchigoGuard():{}),[downUActionTag]:true,active:"ichigo-down-u",pose:"ground-u",frame:306,actionLabel:"招2",actionState:11,vecX:0,vecY:0,dampingX:0,dampingY:0,actionGrants:none,downUCue:null,downULaunch:false,downUChecker:false,downUTriggered:false,downUShadow:false,j2Active:false,j3Active:false,j3Sound:null,swingFrame:null,attackEvent:306};
 }
 function targetBody(v){
  if(v?.id!=="naruto"||!v.alive||v.cachedBodyFrame!==v.frame)return null;

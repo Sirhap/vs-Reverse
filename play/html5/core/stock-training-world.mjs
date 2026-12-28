@@ -1,3 +1,4 @@
+import {isVerifiedOriginalStockIchigoGuard} from "./original-stock-ichigo-guard.mjs";
 import {isOriginalChadAir} from "./original-stock-chad.mjs";
 import {stepStockEnergyBurst,ownsStockEnergyBurst} from "./stock-energy-burst.mjs";
 import {stepRenjiCasterOnly} from "./stock-renji-bisha-media.mjs";
@@ -36,7 +37,7 @@ import {isVerifiedOriginalMode40SenlinPack} from "./original-mode40-senlin-resou
 import {XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {createLocalDuel,stepLocalDuel} from "./local-duel-state.mjs";
 import {createLocalStockActor,makeLocalStockStep} from "./local-duel-actors.mjs";
-import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
+import {stepStockGuardEnergyAnimation,ICHIGO_GUARD_PROFILE} from "./stock-guard.mjs";
 import {findOriginalNarutoGuardCell} from "./original-naruto-guard-pack.mjs";
 import {pushLocalStockBodies,resolveLocalStockContacts} from "./local-duel-contact.mjs";
 import {stepBattleCamera,stepBattleCameraOne} from "./game-camera.mjs";
@@ -289,7 +290,7 @@ import {beginStockSingleFocus,stepStockSingleFocus} from "./stock-settlement-sta
 import {isIchigoSuperBishaAction} from "./stock-ichigo-super-bisha.mjs";
 import {wrapFirstIchigoBurstWorld} from "./stock-ichigo-first-burst.mjs";
 import {wrapIchigoGroundBishaWorld,ichigoBishaFrozen,stepFrozenIchigoBisha} from "./local-ichigo-ground-bisha.mjs";
-export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,effectAnimation,resumeHitstop=false,ichigoBishaPack=null,ichigoUpperPack=null,ichigoSuperPack=null,bankaiPack=null,halfFormPack=null}={}){
+export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,effectAnimation,resumeHitstop=false,ichigoBishaPack=null,ichigoUpperPack=null,ichigoSuperPack=null,bankaiPack=null,halfFormPack=null,ichigoOwnGuardPack=null}={}){
   const owner=privateState.get(prior);
   if(!owner||usedStates.has(prior)||(owner.resources&&(!isVerifiedStockBattleResources(owner.resources)||
     (prior.groundDashSeat!==null&&!isVerifiedOriginalStockGroundDashArt(owner.dashPack))||
@@ -337,7 +338,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
         const d=!skillFirst&&(actor.active==="dash"||prior.kon?.buff?.finished!==false)?stepStockGroundDash(actor,opponent,partnerInput,context,{seat:1,airOnly:true}):null;
         if(d){ichigoDash=d.dash;return {...d.actor,ichigoDashRecovery:true};}
         const next=dashBase.stepActor(actor,opponent,partnerInput,context);
-        if(!context.animation||!actor.ichigoDashRecovery||actor.downJEnergyRecovery)return next;
+        if(!context.animation||!actor.ichigoDashRecovery||actor.downJEnergyRecovery||context.ichigoOwnGuard&&next.guardProfile===ICHIGO_GUARD_PROFILE)return next;
         const e=stepStockGuardEnergyAnimation({...next,actionState:next.active==="move"?actor.actionState:next.actionState});
         return {...next,energy:e.energy,energyCooldown:e.energyCooldown,energyOverLoad:e.energyOverLoad,ichigoDashRecovery:e.energyCooldown>0||e.energy<e.energyMax};
       }
@@ -545,7 +546,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
     before.p2.energyBurst?.hold>0&&ownsStockEnergyBurst(trainingCandidate(owner.resources)?.energyBurst,before.p2.energyBurst)?{...before,outerTick:before.outerTick+1,animation:false,contacts:none,p2:{...before.p2,energyBurst:stepStockEnergyBurst(trainingCandidate(owner.resources).energyBurst,before.p2.energyBurst,{effectAnimation:effect.effectAnimation})}}:
     ["renji-ground-bisha","renji-upper-bisha","renji-super-bisha"].includes(before.p2.active)&&before.p2.renjiBisha.casterOnly?stepRenjiCasterOnly(trainingCandidate(owner.resources).renjiBisha,before,{animation:effect.effectAnimation}):
     // Both original seats share the same verified common effects pack.
-    advanceTrainingSasukeCutIn(trainingCandidate(owner.resources),before,{animation:effect.effectAnimation})??stepLocalDuel(before,sampled,{...withBurst,narutoAirJump:prior.narutoAirJump,ichigoAirJump:prior.narutoAirJump&&!trainingCandidate(owner.resources),ichigoThrow:hasTrainingIchigoThrow(owner.resources)&&prior.kon?.buff?.finished!==false,ichigoThrow2:hasTrainingIchigoThrow2(owner.resources)&&prior.kon?.buff?.finished!==false,ichigoThirdJ:isOriginalIchigoThirdJ(owner.ichigoJ3)&&prior.kon?.buff?.finished!==false,ichigoDownJ:isOriginalIchigoDownJCombat(owner.ichigoDownJ)&&prior.kon?.buff?.finished!==false,ichigoUpJ:isOriginalIchigoUpJCombat(owner.ichigoUpJ)&&prior.kon?.buff?.finished!==false,ichigoDownU:isOriginalIchigoDownUCombat(owner.ichigoDownU)&&prior.kon?.buff?.finished!==false,ichigoUpU:isOriginalIchigoUpUCombat(owner.ichigoUpU)&&prior.kon?.buff?.finished!==false,ichigoAirJ:isOriginalIchigoAirJ(owner.ichigoAirJ)&&prior.kon?.buff?.finished!==false,stepUpProjectiles:owner.ichigoUpU?stepIchigoUpProjectiles:undefined,ichigoAirU:isOriginalIchigoAirUCombat(owner.ichigoAirU)&&prior.kon?.buff?.finished!==false,stepAirProjectiles:owner.ichigoAirU?stepIchigoAirProjectiles:undefined});
+    advanceTrainingSasukeCutIn(trainingCandidate(owner.resources),before,{animation:effect.effectAnimation})??stepLocalDuel(before,sampled,{...withBurst,ichigoOwnGuard:!!bp&&isVerifiedOriginalStockIchigoGuard(ichigoOwnGuardPack),narutoAirJump:prior.narutoAirJump,ichigoAirJump:prior.narutoAirJump&&!trainingCandidate(owner.resources),ichigoThrow:hasTrainingIchigoThrow(owner.resources)&&prior.kon?.buff?.finished!==false,ichigoThrow2:hasTrainingIchigoThrow2(owner.resources)&&prior.kon?.buff?.finished!==false,ichigoThirdJ:isOriginalIchigoThirdJ(owner.ichigoJ3)&&prior.kon?.buff?.finished!==false,ichigoDownJ:isOriginalIchigoDownJCombat(owner.ichigoDownJ)&&prior.kon?.buff?.finished!==false,ichigoUpJ:isOriginalIchigoUpJCombat(owner.ichigoUpJ)&&prior.kon?.buff?.finished!==false,ichigoDownU:isOriginalIchigoDownUCombat(owner.ichigoDownU)&&prior.kon?.buff?.finished!==false,ichigoUpU:isOriginalIchigoUpUCombat(owner.ichigoUpU)&&prior.kon?.buff?.finished!==false,ichigoAirJ:isOriginalIchigoAirJ(owner.ichigoAirJ)&&prior.kon?.buff?.finished!==false,stepUpProjectiles:owner.ichigoUpU?stepIchigoUpProjectiles:undefined,ichigoAirU:isOriginalIchigoAirUCombat(owner.ichigoAirU)&&prior.kon?.buff?.finished!==false,stepAirProjectiles:owner.ichigoAirU?stepIchigoAirProjectiles:undefined});
   const frozenForm=bankaiFrozen(bankaiPack,before.p1)?bankaiPack:bankaiFrozen(halfFormPack,before.p1)?halfFormPack:null;
   if(!manuallyPaused&&bp&&!world.pauseWorld&&bankaiFullFrozen(bankaiPack,before.p1))next={...next,p1:stepFrozenBankaiFullPlayer(bankaiPack,before.p1,effect.effectAnimation)};
   if(!manuallyPaused&&bp&&!world.pauseWorld&&bankaiSuperBishaFrozen(bankaiPack,before.p1))next={...next,p1:stepFrozenBankaiSuperBisha(bankaiPack,before.p1,effect.effectAnimation)};

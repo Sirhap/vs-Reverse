@@ -2,7 +2,7 @@
 import {isOriginalStockEnergyBurst} from "./original-stock-energy-burst.mjs";
 import {startStockEnergyBurst,stepStockEnergyBurst,ownsStockEnergyBurst,readStockEnergyBurstHit} from "./stock-energy-burst.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
-import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
+import {stepStockGuardEnergyAnimation,ICHIGO_GUARD_PROFILE} from "./stock-guard.mjs";
 import {neutralActor} from "./local-duel-actors.mjs";
 import {intersectStockBodies} from "./stock-body-push.mjs";
 import {readIchigoProjectileTargetBody} from "./stock-ichigo-up-u.mjs";
@@ -24,7 +24,7 @@ function step(pack,a,b,input,c,next){
  const prior=a.energyBurst;if(prior.hold)return a;
  const burst=stepStockEnergyBurst(pack,prior,{effectAnimation:c.animation,fighterAnimation:c.animation});
  let n=burst.idleNow?neutralActor({...a,firstBurstHurt:null},c.animation):prior.hitFrames>8?a:next(a,b,input,c);
- if(c.animation&&(burst.idleNow||prior.hitFrames>8||!a.ichigoDashRecovery)&&a.active!=="guard"&&n.active!=="guard")n=stepStockGuardEnergyAnimation(n);
+ if(c.animation&&(burst.idleNow||prior.hitFrames>8||!a.ichigoDashRecovery&&!(c.ichigoOwnGuard&&a.guardProfile===ICHIGO_GUARD_PROFILE))&&a.active!=="guard"&&n.active!=="guard")n=stepStockGuardEnergyAnimation(n);
  const gap=Math.max(0,(a.firstBurstSteelGap??0)-Number(c.animation)),protectedNow=burst.hitFrames>0||gap>0,release=!protectedNow&&(prior.hitFrames>0||a.firstBurstSteelGap>0);
  return {...n,energyBurst:burst.steelFrames||burst.fx?burst:null,firstBurstSteelGap:gap,isSuperSteelBody:burst.steelFrames>0,
   steelBody:burst.steelFrames>0||!prior.steelFrames&&n.steelBody,...(protectedNow?{canBeHit:false,isAllowBeHit:false,hitGap:gap}:release?{canBeHit:true,isAllowBeHit:true,hitGap:0}:{})};

@@ -131,6 +131,10 @@ const guardProfileFor = (actor) => actor.guardProfile ?? NARUTO_GUARD_PROFILE;
 const isGuardFrame = (f, profile) => Number.isInteger(f) && f >= profile.start && f <= profile.hold;
 const expire = (count) => count > 0 ? count - 1 : count;
 
+const firstIchigoGuardTag=Symbol("Original #642 defense action");
+export const hasFirstIchigoGuardGrant=a=>a?.[firstIchigoGuardTag]===true&&a.active==="guard"&&a.id==="ichigo"&&a.slot==="p1"&&a.actorSymbol===642&&a.guardProfile===ICHIGO_GUARD_PROFILE&&a.alive&&a.grounded&&!a.inAir&&!a.defenseHiting&&a.actionState===20&&
+ ((a.pose==="guard"&&isGuardFrame(a.frame,ICHIGO_GUARD_PROFILE))||(a.pose==="guard-recovery"&&a.frame===ICHIGO_GUARD_PROFILE.recovery));
+export const clearFirstIchigoGuard=()=>({defenseActive:false,isDefensing:false,defending:false,defenseHiting:false,defenseHold:0,defenseHit:null});
 export function createStockGuard(actor, {
   freshIdle = false, energy = actor?.energy ?? 100, profile = NARUTO_GUARD_PROFILE,
 } = {}) {
@@ -162,7 +166,7 @@ export function createStockGuard(actor, {
 }
 
 function enterGuard(s, facing, forceActive = false) {
-  return { ...s, facing, pose: "guard", frame: guardProfileFor(s).start, actionLabel: "防御", actionState: 20,
+  return { ...s, ...(guardProfileFor(s)===ICHIGO_GUARD_PROFILE?{[firstIchigoGuardTag]:true}:{}),facing, pose: "guard", frame: guardProfileFor(s).start, actionLabel: "防御", actionState: 20,
     defenseDelay: 1, guardAdvance: 3, isDefensing: forceActive ? s.isDefensing : true,
     defenseActive: forceActive || s.justDefenseFrames > 0 };
 }

@@ -283,7 +283,7 @@ export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowO
       return applyGuardStrike(result,block,a,trackQi);
     if (mode !== 40 || block?.kind !== "unblocked") return result;
     hit = unblockedGuardHit(block,a,b);
-  } else if (mode === 22 && narutoActive && a.active === "guard" && a.guardProfile === ICHIGO_GUARD_PROFILE) {
+  } else if ((mode===22||mode===40) && narutoActive && a.active === "guard" && a.guardProfile === ICHIGO_GUARD_PROFILE) {
     const contact = resolveIchigoGuardJ1(a, b, allowOrdinaryGroundKo);
     if (!contact) return result;
     if (contact.kind === "block" || contact.kind === "break") return applyGuardStrike(result, contact, b, trackQi);
