@@ -68,9 +68,33 @@ export async function verifyRenjiDirectionTraining({p,cdp,wait,read}){
  // W+J can legitimately leave Ichigo on the left roof and Renji on the floor.
  let base;
  if(process.env.BVN_RENJI_STEEL_ONLY==="1"){
- await moveGap(34);let sf=(await read()).f;const p1dir=sf.p1.x<sf.p2.x?"KeyD":"KeyA";if(sf.p1.facing!==(p1dir==="KeyD"?1:-1)){await p.keyboard.down(p1dir);await wait(w=>w.f.p1.pose==="walk","P1 aims steel target");await p.keyboard.up(p1dir);await wait(idle,"steel close aim idle");}assert.equal((await read()).f.p1.y,(await read()).f.p2.y,"steel same-height origin");base=(await read()).f.tick;const energy=(await read()).f.p2.energy;
+ await moveGap(34);
+ const overload=process.env.BVN_RENJI_STEEL_OVERLOAD==="1";
+ if(overload){
+  const levels=[],point=async(k,id)=>{const b=await p.locator('[data-key="'+k+'"]').boundingBox();assert(b);return {x:b.x+b.width/2,y:b.y+b.height/2,id};};
+  for(let i=0;i<6;i++){
+    const dir=i%2?"ArrowLeft":"ArrowRight";await p.clock.runFor(70);
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[await point(dir,1),await point("Numpad3",2)]});
+    const w=await wait(w=>w.f.p2.active==="dash"&&w.f.p2.frame===32,"real steel exhaust dash "+i);levels.push(w.f.p2.energy);
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});await wait(idle,"dash returns original stand");
+  }
+  assert.deepEqual(levels,[80,60,40,20,0,0]);assert((await read()).f.p2.energy<8);
+ }
+ let sf=(await read()).f;const p1dir=sf.p1.x<sf.p2.x?"KeyD":"KeyA";if(sf.p1.facing!==(p1dir==="KeyD"?1:-1)){await p.keyboard.down(p1dir);await wait(w=>w.f.p1.pose==="walk","P1 aims steel target");await p.keyboard.up(p1dir);await wait(idle,"steel close aim idle");}assert.equal((await read()).f.p1.y,(await read()).f.p2.y,"steel same-height origin");base=(await read()).f.tick;const energy=(await read()).f.p2.energy;
  await keys("down",true,touch);await wait(w=>w.f.p2.frame>=204&&w.f.p2.frame<=205,"steel startup");await keys("down",false,touch);
- await p.keyboard.down("KeyJ");await wait(w=>w.hitRows.some(r=>r.tick>=base&&r.contacts.some(h=>h.kind==="steel"))||w.f.p1.frame>=133&&w.f.p1.frame<=140,"actual counter J window");await p.keyboard.up("KeyJ");
+ await p.keyboard.down("KeyJ");
+ if(overload){
+   const w=await wait(w=>w.hitRows.some(r=>r.tick>=base&&r.contacts.some(h=>h.kind==="hit"&&h.attacker==="p1")),"ordinary hit interrupts overloaded original white steel");
+   await p.keyboard.up("KeyJ");
+   const receipt=w.hitRows.find(r=>r.tick>=base&&r.contacts.some(h=>h.kind==="hit"&&h.attacker==="p1")),h=receipt.contacts.find(h=>h.kind==="hit"&&h.attacker==="p1"),rows=(await trace()).filter(r=>r.tick>=base),before=rows.filter(r=>r.tick<receipt.tick).at(-1);
+   console.log(JSON.stringify({overloadSteel:true,sourceP2:before.p2.frame,priorSteel:before.p2.steelBody,hp:[h.hpBefore,h.hpAfter],energy:[before.p2.energy,receipt.p2.energy],frame:receipt.p2.frame,audio:receipt.renjiDirection.cues,freeze:receipt.freeze}));
+   assert(before.p2.steelBody&&before.p2.frame>=207&&before.p2.frame<216);
+   assert.equal(h.sourceFrame,131);assert.equal(h.hpBefore-h.hpAfter,40);
+   assert.equal(receipt.p2.frame,1035);assert.equal(receipt.p2.active,"candidate-hurt");assert(!receipt.p2.steelBody);
+   assert(!receipt.renjiDirection.cues.includes(31));
+   await wait(idle,"normal hurt after overloaded steel recovers");return;
+ }
+ await wait(w=>w.hitRows.some(r=>r.tick>=base&&r.contacts.some(h=>h.kind==="steel"))||w.f.p1.frame>=133&&w.f.p1.frame<=140,"actual counter J window");await p.keyboard.up("KeyJ");
  let steel=(await trace()).filter(r=>r.tick>=base).flatMap(r=>r.contacts).find(h=>h.kind==="steel");if(!steel)console.log(JSON.stringify({steelFailure:(await trace()).filter(r=>r.tick>=base).map(r=>[r.p1.frame,r.p1.x,r.p1.facing,r.p2.frame,r.p2.x,r.p2.facing,r.p2.steelBody,r.contacts])}));assert(steel,"incoming contact in original F207–215 steel window");
  assert.equal(steel.hpBefore-steel.hpAfter,26);
  const steelRows=(await trace()).filter(r=>r.tick>=base),receipt=steelRows.find(r=>r.contacts.includes(steel)||r.contacts.some(h=>h.kind==="steel"));
