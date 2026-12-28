@@ -9,13 +9,13 @@ import {ownsNarutoFourTail} from "./stock-arcade-naruto-four-tail-clock.mjs";
 const f=Object.freeze,one=f({prefix:"naruto-yw",key:"naruto_yw",first:801,source:"naruto-wankai-hurt"}),four=f({prefix:"naruto-sw",key:"naruto_sw",first:940,source:"naruto-four-tail-hurt"});
 const profile=a=>a.actorSymbol===1302&&isOriginalNarutoYwReactions(a.formReactions)?one:a.actorSymbol===1858&&ownsNarutoFourTail(a.fourHandoff,a.fourPack)&&isOriginalNarutoFourTailMotion(a.fourMotion)?four:null;
 export function beginTransformedNarutoHurt(a,vo,r,d,frame,arrow){
- const p=profile(a);if(!p||!(a.active===p.prefix+"-move"||a.active===p.prefix+"-j"||a.active===p.prefix+"-hurt"||p===one&&a.active==="naruto-yw-chain")||a.inAir||!a.grounded||
+ const p=profile(a);if(!p||!(a.active===p.prefix+"-move"||a.active===p.prefix+"-j"||a.active===p.prefix+"-hurt"||p===one&&a.active==="naruto-yw-chain"||p===four&&a.active==="naruto-sw-dash"&&a.frame>=41&&a.frame<43)||a.inAir||!a.grounded||
     a.hp<=vo.power||vo.hurtType!==0||![1,2,4].includes(vo.hitType)||vo.hity!==0||!a.canBeHit||a.hitGap>0)return null;
  const h=f({kind:"hit",attacker:"p2",target:"p1",frame,sourceAction:p.source,...(arrow?{detachedArrow:true,sourceFrame:frame}:{}),
   hitVO:vo,hitType:vo.hitType,hpBefore:a.hp,hpAfter:a.hp-vo.power,hitRect:r,hitCenter:f({x:r.x+r.width/2,y:r.y+r.height/2}),hurtVelocity:f({x:vo.hitx*d,y:0})});
  return {hit:h,actor:{...a,active:p.prefix+"-hurt",pose:"hurt",actionLabel:"被打",frame:p.first,actionState:21,hp:h.hpAfter,qi:Math.min(300,a.qi+vo.power*.08),
   formJ:null,formCue:null,formHurtAge:0,formHurtHold:Math.max(4,Math.round(vo.hurtTime*.03)+3),hitGap:4,canBeHit:false,isAllowBeHit:false,cachedBodyFrame:null,
-  vecX:h.hurtVelocity.x,vecY:0,dampingX:.1,dampingY:.5,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,isApplyG:true,isFighter:true,gravity:a.gravity??4}};
+  isCross:false,isDashing:false,vecX:h.hurtVelocity.x,vecY:0,dampingX:.1,dampingY:.5,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,isApplyG:true,isFighter:true,gravity:a.gravity??4}};
 }
 export function stepTransformedNarutoHurt(a,c){
  const p=profile(a);if(!p||a.active!==p.prefix+"-hurt"||!c.stage||!c.camera)return null;

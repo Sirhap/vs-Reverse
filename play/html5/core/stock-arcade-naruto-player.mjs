@@ -1,3 +1,4 @@
+import {hasFourTailDashEntry,canSpendFourTailDash,isFourTailDashChord,stepFourTailDash} from "./stock-arcade-naruto-four-tail-dash.mjs";
 import {isOriginalNarutoFourTailThrow2} from "./original-naruto-four-tail-throw2.mjs";
 import {isOriginalNarutoFourTailThrow1} from "./original-naruto-four-tail-throw1.mjs";
 import {canEnterFourTailSI,hasFourTailSIGrant,isFourTailSIChord,stepFourTailSI,readFourTailSIHit,applyFourTailSISuperSteel} from "./stock-arcade-naruto-four-tail-si.mjs";
@@ -76,6 +77,7 @@ export function beginArcadeNarutoPlayer(mission,position,hp=1000){
 export function readArcadeNarutoPlayerBody(a,mission){
  if(!source(a,mission)||a.cachedBodyFrame!==a.frame)return null;
  if(a.active==="naruto-wankai"||a.active==="naruto-four-tail-wankai")return null;
+ if(a.active==="naruto-sw-dash"){const r=a.fourDash?.frame(a.frame)?.body;return r?f(stockSecondJWorldRect(r,a)):null;}
  if(["naruto-sw-throw1","naruto-sw-throw2"].includes(a.active)){const r=(a.active==="naruto-sw-throw2"?a.fourThrow2:a.fourThrow1)?.frame(a.frame)?.body;return r?f(stockSecondJWorldRect(r,a)):null;}
  if(a.active==="naruto-sw-si"){const r=a.fourSI?.frame(a.frame)?.body;return r?f(stockSecondJWorldRect(r,a)):null;}
  if(a.active==="naruto-sw-i"){const r=a.fourI?.frame(a.frame)?.body;return r?f(stockSecondJWorldRect(r,a)):null;}
@@ -139,6 +141,8 @@ export function stepArcadeNarutoPlayer(a,mission,opponent,input,context){
  if(a.actorSymbol===1858&&a.qi<100&&hasFourTailIGrant(a)&&isFourTailIChord(input))input={...input,super:false};
  if(a.active==="naruto-sw-wi"||canEnterFourTailWI(a,input,context.actionEnabled!==false)){const v=stepFourTailWI(a,mission,input,context);return v?f({boundary:null,actor:seal(v,mission)}):f({boundary:"naruto-four-tail-wi-source",actor:a});}
  if(a.actorSymbol===1858&&a.qi<100&&hasFourTailWIGrant(a)&&isFourTailWIChord(input))input={...input,super:false};
+ if(a.actorSymbol===1858&&hasFourTailDashEntry(a)&&isFourTailDashChord(input)&&!canSpendFourTailDash(a))input={...input,dash:false};
+ if(a.active==="naruto-sw-dash"||context.actionEnabled!==false&&hasFourTailDashEntry(a)&&isFourTailDashChord(input)){const v=stepFourTailDash(a,mission,input,context);return v?f({boundary:null,actor:seal(v,mission)}):f({boundary:"naruto-four-tail-dash-source",actor:a});}
  if(a.active==="naruto-sw-sj"||canEnterFourTailSJ(a,input,context.actionEnabled!==false)){const v=stepFourTailSJ(a,opponent,input,context,{mission,entry:context.resources?.p2?.stageTwo,resources:context.resources,receipts:context.receipts,pack:context.resources?.p1?.narutoFourSJ});return v?f({boundary:null,actor:seal({...v,sjSource:v.active==="naruto-sw-sj"?v:null},mission)}):f({boundary:"naruto-four-tail-sj-source",actor:a});}
  if(a.active==="naruto-sw-down-u"||canEnterFourTailDownU(a,input,context.actionEnabled!==false)){const v=stepFourTailDownU(a,input,context);return v?f({boundary:null,actor:seal(v,mission)}):f({boundary:"naruto-four-tail-down-u-source",actor:a});}
  if(a.active==="naruto-sw-wu"||canEnterFourTailWU(a,input,context.actionEnabled!==false)){const v=stepFourTailWU(a,input,context);return v?f({boundary:null,actor:seal(v,mission)}):f({boundary:"naruto-four-tail-wu-source",actor:a});}

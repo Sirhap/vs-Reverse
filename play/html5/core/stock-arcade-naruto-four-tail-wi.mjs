@@ -1,3 +1,4 @@
+import {hasFourTailDashBishaGrant,stopFourTailDashForBisha} from "./stock-arcade-naruto-four-tail-dash.mjs";
 import {ownsNarutoFourTail} from "./stock-arcade-naruto-four-tail-clock.mjs";
 import {isOriginalNarutoFourTailWI} from "./original-naruto-four-tail-wi.mjs";
 import {isArcadeNarutoPlayer} from "./stock-arcade-naruto-player.mjs";
@@ -7,7 +8,7 @@ import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 import {stockSecondJWorldRect} from "./stock-second-j.mjs";
 const f=Object.freeze,states=new WeakMap();
 export const isFourTailWIChord=k=>k.up&&k.super&&!["down","skill","attack","dash","assist","jump","guard","catch"].some(n=>k[n]);
-export const hasFourTailWIGrant=a=>a.active==="naruto-sw-move"&&a.actionState===0&&["idle","walk"].includes(a.pose)||a.active==="naruto-sw-j"&&a.formCut===4&&a.frame>=222&&a.frame<229;
+export const hasFourTailWIGrant=a=>hasFourTailDashBishaGrant(a)||a.active==="naruto-sw-move"&&a.actionState===0&&["idle","walk"].includes(a.pose)||a.active==="naruto-sw-j"&&a.formCut===4&&a.frame>=222&&a.frame<229;
 export const canEnterFourTailWI=(a,k,enabled)=>enabled&&a.actorSymbol===1858&&a.alive&&a.grounded&&!a.inAir&&a.qi>=100&&hasFourTailWIGrant(a)&&isFourTailWIChord(k);
 export function stepFourTailWI(a,m,k,c){
  const p=c.resources?.p1?.narutoFourWI,prior=a.active==="naruto-sw-wi"?a.bishaState:null;
@@ -20,7 +21,7 @@ export function stepFourTailWI(a,m,k,c){
  const cueFrame=!prior?719:c.animation&&[721,742,747,748].includes(frame)?frame:null;
  const s=f({frame,casterOnly,cueFrame});states.set(s,p);
  const e=c.animation&&!prior?.casterOnly?stepStockGuardEnergyAnimation(old):old;
- return {...e,x,active:idle?"naruto-sw-move":"naruto-sw-wi",pose:idle?"idle":"attack",frame:idle?1:frame,actionLabel:idle?"站立":"上必杀",actionState:idle?0:frame>=762?40:12,
+ return {...e,...(prior?{}:stopFourTailDashForBisha(a,m)),x,active:idle?"naruto-sw-move":"naruto-sw-wi",pose:idle?"idle":"attack",frame:idle?1:frame,actionLabel:idle?"站立":"上必杀",actionState:idle?0:frame>=762?40:12,
   bishaState:idle?null:s,fourWI:p,formWalk:idle?createStockWalk("naruto_sw",{...e,x}):a.formWalk,formChild:0,formCut:0,formCue:null,vecX:0,vecY:0,dampingX:0,dampingY:0,
   steel:frame>=743&&frame<762,superSteel:frame>=743&&frame<762,steelContactFlash:false,hitGap:gap,canBeHit:!casterOnly&&gap===0,isAllowBeHit:!casterOnly&&gap===0,
   qi:prior?a.qi:a.qi-100,cachedBodyFrame:c.animation?(idle?1:frame):a.cachedBodyFrame,fzqi:Math.min(100,a.fzqi+((c.animation&&!prior?.casterOnly)? .2 : 0))};
