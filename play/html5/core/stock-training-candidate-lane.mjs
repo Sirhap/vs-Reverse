@@ -1,4 +1,4 @@
-import {enterSasukeZyUpU,stepSasukeZyUpU,fireSasukeZyUpU,advanceSasukeZyUpUChild,sampleSasukeZyUpUChild,hitSasukeZyUpUChild} from "./stock-sasuke-zy-up-u.mjs";
+import {enterSasukeZyUpU,stepSasukeZyUpU,fireSasukeZyUpU,advanceSasukeZyUpUChild,sampleSasukeZyUpUChild,hitSasukeZyUpUChild,sasukeZyUpUGrant} from "./stock-sasuke-zy-up-u.mjs";
 import {enterUryuuBisha,stepUryuuBisha,resumeUryuuBisha,isUryuuBishaClock,sampleUryuuBisha} from "./stock-uryuu-bisha.mjs";
 import {enterNeixuGroundProjectile,stepNeixuGroundProjectile,sampleNeixuGroundProjectileRoot,fireNeixuShot,advanceNeixuShot,sampleNeixuShot,hitNeixuShot} from "./stock-ichigo-neixu-ground-projectiles.mjs";
 import {enterNeixuDownU,stepNeixuDownU,sampleNeixuDownU} from "./stock-ichigo-neixu-down-u.mjs";
@@ -78,7 +78,7 @@ import {enterSasukeZyGroundU,stepSasukeZyGroundU,fireSasukeZyGroundU,advanceSasu
 import {enterSasukeZyDownU,stepSasukeZyDownU,readSasukeZyDownUHitVO} from "./stock-sasuke-zy-down-u.mjs";
 import {enterSasukeZyUpJ,stepSasukeZyUpJ,readSasukeZyUpJHitVO} from "./stock-sasuke-zy-up-j.mjs";
 import {enterSasukeZyDownJ,stepSasukeZyDownJ,readSasukeZyDownJHitVO} from "./stock-sasuke-zy-down-j.mjs";
-import {enterSasukeZyFirstJ,stepSasukeZyFirstJ,readSasukeZyFirstJHitVO,readSasukeZyChainHitVO} from "./stock-sasuke-zy-first-j.mjs";
+import {isSasukeZyChainClock,enterSasukeZyFirstJ,stepSasukeZyFirstJ,readSasukeZyFirstJHitVO,readSasukeZyChainHitVO} from "./stock-sasuke-zy-first-j.mjs";
 import {enterKakashiSwFirstJ,stepKakashiSwFirstJ,readKakashiSwFirstJHitVO} from "./stock-kakashi-sw-first-j.mjs";
 import {enterByakuyaWanjieFirstJ,stepByakuyaWanjieFirstJ,readByakuyaWanjieFirstJHitVO} from "./stock-byakuya-wanjie-first-j.mjs";
 import {enterKenpachiVariant,stepKenpachiVariant,sampleKenpachiVariant,hasKenpachiVariantLandingAttackGrant,hasKenpachiCounterGrant,triggerKenpachiCounter} from "./stock-kenpachi-u-variants.mjs";
@@ -804,8 +804,16 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    a=clear({...a,x:prior.x+((a.vecX??0)+(a.vec2X??0))*(c.speedPlus??.5)});
   }
   const fixed=resolveStagePosition({...a,isFighter:true},{stage:c.stage,camera});
+  if(id==="sasuke_zy"&&entry.zyUpU&&c.mode===40&&a.slot==="p2"&&c.actionEnabled!==false&&a.grounded&&input.jump&&!input.attack&&!input.skill&&!input.super&&!input.dash&&!input.down){
+   const j3=a.active==="candidate-j"&&a.actionLabel==="砍3"&&a.frame>=193&&a.frame<201&&a.candidateJ?.frame===a.frame&&isSasukeZyChainClock(a.candidateJ);
+   const wu=a.active==="zy-up-u"&&a.frame===a.zyUpU?.frame&&sasukeZyUpUGrant(entry.zyUpU,a.zyUpU,"jump");
+   if(j3||wu)return base(clear({...a,x:advanceStockWalkPosition(fixed).x,y:fixed.y}),b,input,c);
+  }
   if(id==="sasuke_zy"&&entry.zyUpU&&c.mode===40&&a.slot==="p2"){
    const prior=a.active==="zy-up-u"?a.zyUpU:null,src=prior??enterSasukeZyUpU(entry.zyUpU,{...a,actorSymbol:symbol,x:advanceStockWalkPosition(fixed).x,y:fixed.y},input,{enabled:c.actionEnabled!==false,upJPack:entry.zyUpJ});
+   if(prior&&c.actionEnabled!==false){const j=enterSasukeZyUpJ(entry.zyUpJ,{...a,actorSymbol:symbol,x:fixed.x,y:fixed.y},input,{upUPack:entry.zyUpU});
+    if(j){const n=stepSasukeZyUpJ(entry.zyUpJ,j,{animation:c.animation,constrainedX:j.x});return {...a,...n,zyUpU:null,zyUpJ:n,qi:Math.min(300,a.qi+n.qiDelta),active:"zy-up-j",cachedBodyFrame:n.bodyWarm?n.frame:null};}
+   }
    if(src){const n=stepSasukeZyUpU(entry.zyUpU,src,{animation:c.animation,constrainedX:prior?fixed.x:src.x}),next={...a,...n,candidateJ:null,zyUpJ:null,zyUpU:n,qi:Math.min(300,a.qi+n.qiDelta),active:"zy-up-u",cachedBodyFrame:n.bodyWarm?n.frame:null};return n.pose==="idle"?clear(next):next;}
   }
   if(id==="sasuke_zy"&&entry.zyGroundU&&c.mode===40&&a.slot==="p2"){
