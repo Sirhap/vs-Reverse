@@ -1,3 +1,4 @@
+import {isBankaiBurstFlyHit} from "./stock-ichigo-bankai-burst.mjs";
 import {isBankaiOwnGuardContact} from "./stock-ichigo-bankai-own-guard.mjs";
 import {isVerifiedOriginalNarutoGuardPack} from "./original-naruto-guard-pack.mjs";
 import {createStockGroundDashShadow} from "./stock-ground-dash-shadow.mjs";
@@ -38,6 +39,7 @@ export function createIchigoGroundBishaMedia(p,{common,impactFrame,hitAudio,floo
  let red=0,black=0,darkColor="#000000",holdY=0,dirY=1,offsetY=0;
  const sounds=Object.fromEntries(Object.values(cues).map(id=>[id,art.sound(id)]));Object.assign(sounds,{1:floor.audio[1],6:hitAudio,26:guard.audio[26]});if(lightGuard)sounds[14]=lightGuard.audio.contact;
  if(superArt){for(const [f,id] of [[674,4],[675,410],[695,432]])sounds[id]=superArt.cue(f);}
+ if(bankai?.burst){sounds["burst-12"]=bankai.burst.sounds[12];sounds["burst-24"]=bankai.burst.sounds[24];}
  if(bankai){sounds[601]=bankai.cut.cue(642,1009);sounds[1134]=bankai.cut.cue(1168,938);sounds[703]=bankai.j1.sound(149);}
  if(bankai?.throw){for(const [f,l,id] of [[465,0,794],[465,1,319],[495,0,761],[496,0,867]])sounds["throw-"+id]=bankai.throw.sound(f,l);}
  if(bankai?.full){const pair=bankai.full.cut.sounds(990);sounds["full-1028"]=pair[0];sounds["full-2213"]=pair[1];sounds[1906]=bankai.full.j1.sound(130);}
@@ -62,6 +64,7 @@ export function createIchigoGroundBishaMedia(p,{common,impactFrame,hitAudio,floo
   step(anim,battle,prev){if(red)red=Math.max(0,red-2);if(black)black=Math.max(0,black-2);if(face)face=advanceStockBishaCutIn(face);if(flash&&anim&&++flash.age>=16)flash=null;track.advance(anim);if(anim&&holdY){offsetY=dirY*holdY;dirY*=-1;}
    const a=battle.p1,s=a.ichigoBisha,f=a.frame,advanced=prev.p1.frame!==f&&(a.active==="ichigo-ground-bisha"&&isIchigoGroundBishaAction(s,art)||a.active==="ichigo-upper-bisha"&&isIchigoUpperBishaAction(s,upper)||a.active==="ichigo-super-bisha"&&isIchigoSuperBishaAction(s,superArt));
    const chosen=taggedForm(bankai,a)?bankai:taggedForm(half,a)?half:null,full=bankaiFullOwned(bankai,a),form=chosen?a.bankai:null,formChanged=form&&form!==prev.p1.bankai;
+   if(form&&a.energyBurst!==prev.p1.energyBurst&&a.energyBurst?.playSound)audio.play("burst-"+a.energyBurst.playSound);
    let formShine=false;
    if(formChanged)for(const e of form.events){
     if(e.type==="cut-in"){activePainter=chosen===half?halfPainter:bankaiPainter;face=startStockBishaCutIn(a.x,battle.p2.x,prev.camera.zoom);track.mark({source:841,x:a.x,y:a.y-50,age:0,add:true});play(4);}
@@ -107,7 +110,7 @@ export function createIchigoGroundBishaMedia(p,{common,impactFrame,hitAudio,floo
    for(const h of battle.contacts??[])if(isBankaiTrainingHit(h)&&(["kj21","kj2"].includes(h.id)||["tz","zh2","zh1","zh3"].includes(h.id)&&h.hitType===6)){
     const heavy=h.hitType===6;if(heavy&&!audio.isPlaying(1)&&Math.random()<=.5)play(1);track.mark({source:heavy?507:690,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});play(heavy?29:3);if(heavy){track.flash();track.startShake(6,400);}
    }
-   for(const h of battle.contacts??[])if(isIchigoGroundBishaHit(h)||isIchigoUpperBishaHit(h)||isIchigoSuperBishaHit(h)||isBankaiTrainingHit(h)&&["kj1","bs","cbs"].includes(h.id)&&h.hitType===5){
+   for(const h of battle.contacts??[])if(isBankaiBurstFlyHit(h)||isIchigoGroundBishaHit(h)||isIchigoUpperBishaHit(h)||isIchigoSuperBishaHit(h)||isBankaiTrainingHit(h)&&["kj1","bs","cbs"].includes(h.id)&&h.hitType===5){
     if(h.kind==="hit"){if(!audio.isPlaying(1)&&(!isBankaiTrainingHit(h)||Math.random()<=.5))play(1);track.mark({source:679,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});play(6);track.flash();track.startShake(6,400);}
     else{track.mark({source:663,...h.hitCenter,age:0,rotation:0,facing:h.effectFacing,add:true});play(26);track.flash(.15);track.startShake(6,400);
      if(h.kind==="break"){track.mark({source:679,...h.hitCenter,age:0,rotation:0,facing:battle.p2.facing,add:true});play(6);track.startShakeX(6,400);}}

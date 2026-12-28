@@ -536,6 +536,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   const withBankai=bp&&bankaiPack?wrapBankaiPlayerWorld(withBisha,bankaiPack,before,{allowEntry:prior.kon?.buff?.finished!==false&&!world.pauseWorld,guardArt:owner.resources.p2.guard}):withBisha;
   const withForms=bp&&halfFormPack?wrapBankaiPlayerWorld(withBankai,halfFormPack,before,{allowEntry:prior.kon?.buff?.finished!==false&&!world.pauseWorld}):withBankai;
   let next=manuallyPaused?{...before,outerTick:before.outerTick+1,animation:false,contacts:none}:
+    before.p1.energyBurst?.hold>0&&ownsStockEnergyBurst(bankaiPack?.burst,before.p1.energyBurst)?{...before,outerTick:before.outerTick+1,animation:false,contacts:none,p1:{...before.p1,energyBurst:stepStockEnergyBurst(bankaiPack.burst,before.p1.energyBurst,{effectAnimation:effect.effectAnimation})}}:
     before.p2.energyBurst?.hold>0&&ownsStockEnergyBurst(trainingCandidate(owner.resources)?.energyBurst,before.p2.energyBurst)?{...before,outerTick:before.outerTick+1,animation:false,contacts:none,p2:{...before.p2,energyBurst:stepStockEnergyBurst(trainingCandidate(owner.resources).energyBurst,before.p2.energyBurst,{effectAnimation:effect.effectAnimation})}}:
     ["renji-ground-bisha","renji-upper-bisha","renji-super-bisha"].includes(before.p2.active)&&before.p2.renjiBisha.casterOnly?stepRenjiCasterOnly(trainingCandidate(owner.resources).renjiBisha,before,{animation:effect.effectAnimation}):
     // Both original seats share the same verified common effects pack.
@@ -554,6 +555,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   }
   if(ichigoDash&&before.p1.active==="dash"&&next.p1.active==="hurt"&&next.contacts.some(c=>c.kind==="hit"&&c.target==="p1"))ichigoDash=freeze({...ichigoDash,phase:"hurt",events:freeze([...ichigoDash.events,freeze({type:"dash-hurt",frame:ichigoDash.frame,seat:1})])});
   const worldRan=next.tick>before.tick;
+  if(!manuallyPaused&&!worldRan&&before.p1.energyBurst?.hold===0&&ownsStockEnergyBurst(bankaiPack?.burst,before.p1.energyBurst))next={...next,p1:{...next.p1,energyBurst:stepStockEnergyBurst(bankaiPack.burst,before.p1.energyBurst,{effectAnimation:effect.effectAnimation})}};
   if(!manuallyPaused&&!worldRan&&before.p2.energyBurst?.hold===0&&ownsStockEnergyBurst(trainingCandidate(owner.resources)?.energyBurst,before.p2.energyBurst))next={...next,p2:{...next.p2,energyBurst:stepStockEnergyBurst(trainingCandidate(owner.resources).energyBurst,before.p2.energyBurst,{effectAnimation:effect.effectAnimation})}};
   if(!manuallyPaused&&next.p2.active==="chad-super-bisha"&&next.p2.chadSuperBisha?.casterOnly){
     const camera=before.p2.chadSuperBisha?.casterOnly?before.camera:beginStockSingleFocus(before.camera);next={...next,camera:stepStockSingleFocus(camera,anchor(next.p2))};
