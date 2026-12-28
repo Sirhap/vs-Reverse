@@ -1,10 +1,11 @@
-// Real cold menu, selected high difficulty, natural AI RNG. Only choose roster
+// Real cold menu, selected original difficulty, natural AI RNG. Only choose roster
 // deterministically; no AI random tape, fake frame, player teleport, or forced action.
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(!url.search&&!url.hash);
+const level=Number(process.env.BVN_BLEACH_CPU_LEVEL??6);assert([1,6].includes(level));
 const rival=process.env.BVN_BLEACH_RIVAL??"chad",spec={uryuu:{pick:.1,frames:[30,31,38,43],speed:30,size:[61,156]},chad:{pick:.5,frames:[32,33,44,47],speed:18,size:[82,567]},ichigo_zero:{pick:.9,frames:[28,29,38,43],speed:17.5,size:[78,92]}}[rival];assert(spec);
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true});
 try{
@@ -28,17 +29,17 @@ try{
  w=await wait(r=>r.t.menuInput,"menu");
  const enter=async()=>{await mid((await read()).t.rows.find(x=>x.key==="option"));await p.clock.runFor(220);await mid((await read()).t.rows.find(x=>x.key==="option"));await p.clock.runFor(1150);};
  await enter();await wait(r=>r.t.settings?.values.AI_level===1,"original option");
- await p.keyboard.press("s");await p.keyboard.press("s");await p.keyboard.press("a");await p.clock.runFor(32);
- assert.equal((await read()).t.settings.values.AI_level,6);
+ await p.keyboard.press("s");await p.keyboard.press("s");if(level===6)await p.keyboard.press("a");await p.clock.runFor(32);
+ assert.equal((await read()).t.settings.values.AI_level,level);
  for(let i=0;i<7;i++)await p.keyboard.press("s");await p.keyboard.press("j");await wait(r=>r.t.titleInput,"applied option");await tap(396,300);
- w=await wait(r=>r.t.menuInput,"reopened menu");assert.equal(await p.evaluate(()=>localStorage.getItem("bvn33-native-com-level")),"6");
+ w=await wait(r=>r.t.menuInput,"reopened menu");assert.equal(await p.evaluate(()=>localStorage.getItem("bvn33-native-com-level")),String(level));
  await mid(w.t.rows.find(r=>r.key==="single"));w=await wait(r=>r.t.section==="single"&&r.t.rows.some(t=>t.key==="arcade"),"single");
  async function arcade(){await p.clock.runFor(260);await mid((await read()).t.rows.find(r=>r.key==="arcade"));await p.clock.runFor(230);if((await read()).t.phase==="ready")await mid((await read()).t.rows.find(r=>r.key==="arcade"));}
  await arcade();w=await wait(r=>r.a?.phase==="tutorial"||r.t.phase==="ready"&&r.notice.includes("再选一次"),"tutorial");
  if(!w.a){await arcade();await wait(r=>r.a?.phase==="tutorial","retry");}
  await tap(741,28);await p.clock.runFor(1020);await tap(741,28);await wait(r=>r.s?.mode===20&&r.s.stage==="fighter"&&r.s.inputReady,"original fighter selection");
  await tap(750,125);await tap(750,125);await wait(r=>r.s?.stage==="assist"&&r.s.inputReady,"Naruto selection");await tap(40,125);
- w=await wait(r=>r.a?.mission,"true opposite faction");assert.deepEqual([w.a.mission.p1.fighter,w.a.mission.p2.fighter,w.a.mission.map,w.a.mission.aiLevel],["naruto",rival,"jianchang",6]);
+ w=await wait(r=>r.a?.mission,"true opposite faction");assert.deepEqual([w.a.mission.p1.fighter,w.a.mission.p2.fighter,w.a.mission.map,w.a.mission.aiLevel],["naruto",rival,"jianchang",level]);
  w=await wait(r=>["bleach-first-active","bleach-first-combat-boundary","bleach-first-loaded","loading-failed"].includes(r.a.phase),"actual source intro+round");
  assert.equal(w.a.phase,"bleach-first-active",JSON.stringify(w.a));assert.equal(w.a.loaded.jobs,6);
  const rows=[],decisions=new Map();let initial=null,recovered=null;
@@ -59,7 +60,7 @@ try{
  const g=w.g.ground,obs=await p.evaluate(()=>dashObserved),events=g.cpuDash.events;
  console.log(JSON.stringify({rival,level:w.a.mission.aiLevel,initial,recovered:recovered&&{frame:recovered.frame,x:recovered.x,y:recovered.y,energy:recovered.energy,energyCooldown:recovered.energyCooldown,hp:recovered.hp},events,decisions:[...decisions.values()],rows,obs}));
  assert(initial&&recovered&&recovered.frame===1&&recovered.hp===initial.hp);assert.equal(g.cpuDash.launches,1);
- const d=[...decisions.values()].find(d=>d.action==="dash");assert(d&&d.gap>200&&d.dashDraw.threshold===9&&d.dashDraw.pass&&d.dashDraw.roll*10<9);
+ const d=[...decisions.values()].find(d=>d.action==="dash");assert(d&&d.gap>200&&d.dashDraw.threshold===(level===6?9:.5)&&d.dashDraw.pass&&d.dashDraw.roll*10<d.dashDraw.threshold);
  assert.deepEqual(events.map(e=>[e.type,e.frame]),[["dash-enter",spec.frames[0]],["dash-launch",spec.frames[1]],["dash-stop",spec.frames[2]],["dash-idle",spec.frames[3]]]);
  const launch=events[1],brake=events[2];assert(Math.abs((brake.x-launch.x)*initial.face-spec.speed*(spec.frames[2]-spec.frames[1]))<1e-7,"source cross-world displacement");
  assert(rows.some(r=>r.frame===spec.frames[1]&&r.vx===initial.face*spec.speed&&r.cross&&!r.hittable&&!r.canBeHit));
