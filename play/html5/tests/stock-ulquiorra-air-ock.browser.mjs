@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";import {createRequire} from "node:module";
+const {chromium}=createRequire(import.meta.url)("playwright"),u=new URL(process.env.BVN_PREVIEW_URL),b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+try{const p=await b.newPage();await p.goto(new URL("core/stock-training-candidate-lane.mjs",u).href);
+const r=await p.evaluate(async()=>{const R=await import("./original-arcade-second-stage.mjs"),H=await import("./stock-training-candidate-lane.mjs"),D=await import("./local-duel-state.mjs"),A=await import("./local-duel-actors.mjs"),S=await import("./xianshi-stage.mjs"),E=await import("./stock-energy-burst.mjs"),entry=await R.loadOriginalArcadeSecondFighter({id:"ulquiorra",seat:2,training:true}),hooks=H.createTrainingCandidateHooks(entry),out=[];
+for(const facing of [-1,1])for(const [qi,energy] of [[300,100],[90,100],[300,40]]){let w=D.createLocalDuel({mode:40,fightTime:-1,stage:S.XIANSHI_STAGE,createActor:(id,pos)=>({...A.createLocalStockActor(pos.slot==="p1"?"ichigo":"ulquiorra",{...pos,x:500+(pos.slot==="p2"?30*facing:0),facing:pos.slot==="p1"?facing:-facing}),hp:1000,hpMax:1000,qi:pos.slot==="p2"?qi:0,energy:pos.slot==="p2"?energy:100,energyCooldown:energy<100?120:0,fzqi:100})}),started=false,entered=false,hold=[],hits=[],paid=null,resume=null;
+for(let i=0;i<500;i++){if(w.p2.energyBurst?.hold>0){hold.push(w.p2.y);w={...w,outerTick:w.outerTick+1,animation:false,contacts:[],p2:{...w.p2,energyBurst:E.stepStockEnergyBurst(entry.energyBurst,w.p2.energyBurst,{effectAnimation:i%2===0})}};continue;}
+ const want=!started&&w.p1.frame===128;if(want)started=true;const prior=w.p2;w=D.stepLocalDuel(w,[i===0?{attack:true}:{},want?{jump:true}:prior.ulquiorraAirCounter&&!entered?{assist:true}:{}],hooks);
+ if(w.p2.ulquiorraAirCounter)entered=entered||!!w.p2.energyBurst;
+ if(w.p2.energyBurst&&!paid)paid=[w.p2.qi,w.p2.energy,w.p2.y,w.p2.energyBurst.hold];
+ if(prior.ulquiorraAirCounter&&!w.p2.ulquiorraAirCounter)resume=[w.p2.pose,w.p2.frame,w.p2.y,w.p2.move?.jumpState?.jumpTimes??null];
+ hits.push(...w.contacts);if(started&&i>40&&w.p2.pose==="idle"&&w.p2.y===570&&!w.p2.energyBurst)break;}
+ out.push({facing,qi,energy,paid,hold:[hold.length,...new Set(hold)],resume,hits:hits.map(h=>[h.attacker,h.hpAfter,h.hitVO.power]),final:[w.p2.frame,w.p2.y]});}entry.dispose();return out;});
+for(const x of r){assert.deepEqual(x.final,[1,570]);assert(x.hits.some(h=>h[0]==="p1"&&h[1]===960));if(x.qi===300&&x.energy===100){assert.equal(x.paid[0],200);assert.equal(x.paid[1],0);assert(x.paid[2]<570);assert.equal(x.hold[0],42);assert.equal(x.hold.length,2);assert.equal(x.resume[0],"jump");assert(x.resume[2]<570);assert(x.hits.some(h=>h[0]==="p2"&&h[2]===50));}else{assert.equal(x.paid,null);assert(!x.hits.some(h=>h[0]==="p2"));}}
+console.log(JSON.stringify(r));}finally{await b.close();}

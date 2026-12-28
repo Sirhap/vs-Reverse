@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";import {createRequire} from "node:module";
+const {chromium}=createRequire(import.meta.url)("playwright"),u=new URL(process.env.BVN_PREVIEW_URL),b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+try{const p=await b.newPage();await p.goto(new URL("core/stock-ulquiorra-air-counter.mjs",u).href);
+const r=await p.evaluate(async()=>{const R=await import("./original-arcade-second-stage.mjs"),C=await import("./stock-ulquiorra-air-counter.mjs"),J=await import("./stock-jump.mjs"),AJ=await import("./stock-ulquiorra-air-j.mjs"),AU=await import("./stock-ulquiorra-air-u.mjs"),entry=await R.loadOriginalArcadeSecondFighter({id:"ulquiorra",seat:2,training:true}),out=[];
+for(const facing of [-1,1])for(const kind of ["move","j","u"]){const k=J.createStockJump("ulquiorra",{x:500,y:350,facing,phase:"rise",frame:45,inAir:true,controllerOnFloor:false,jumpTimes:1,airHitTimes:1}),a={...k,id:"ulquiorra",actorSymbol:373,slot:"p2",active:"move",pose:"jump",alive:true,hp:1000,grounded:false,cachedBodyFrame:45,move:{jumpState:k}};let t=a;
+if(kind==="j"){const s=AJ.enterUlquiorraAirJ(entry.ulquiorraAirJ,a,{attack:true},{animation:true});t={...a,...s,active:"ulquiorra-air-j",ulquiorraAirJ:s,cachedBodyFrame:s.frame};}
+if(kind==="u"){const s=AU.enterUlquiorraAirU(entry.ulquiorraAirU,a,{skill:true},{animation:true});t={...a,...s,active:"ulquiorra-air-u",ulquiorraAirU:s,cachedBodyFrame:s.frame};}
+if(C.isUlquiorraAirCounterTarget(entry,{...t,grounded:true})||C.isUlquiorraAirCounterTarget(entry,{...t,cachedBodyFrame:null}))throw Error("fake counter target");
+const h={attacker:"p1",sourceFrame:131,hpAfter:960,hurtVelocity:{x:-3*facing,y:-3},hitVO:{id:"k1",hurtType:0,hurtTime:300}};
+let n=C.beginUlquiorraAirCounter(entry,t,h),rows=[];for(let i=0;i<50&&n.ulquiorraAirCounter;i++){n=C.stepUlquiorraAirCounter(n,{tick:i+1,animation:i%2===1});rows.push([n.frame,n.y,n.hitGap,n.canBeHit]);}out.push({facing,kind,rows,finish:[n.frame,n.grounded,n.canBeHit,n.move?.jumpState?.jumpTimes,n.move?.jumpState?.airHitTimes,n.hp]});}entry.dispose();return out;});
+for(const x of r){assert.equal(x.rows.length,26);assert(x.rows.some(q=>q[0]===835&&q[2]===0&&q[3]));assert(x.rows.some(q=>q[0]===838));assert.deepEqual(x.finish,[55,false,false,x.kind==="move"?1:0,x.kind==="move"?1:0,960]);}
+console.log(JSON.stringify(r.map(x=>({facing:x.facing,kind:x.kind,finish:x.finish}))));}finally{await b.close();}
