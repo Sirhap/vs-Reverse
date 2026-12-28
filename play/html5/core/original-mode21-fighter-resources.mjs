@@ -1,3 +1,4 @@
+import {loadOriginalNarutoOneTailDownJ} from "./original-naruto-one-tail-down-j.mjs";
 import {loadOriginalNarutoOneTailUpU} from "./original-naruto-one-tail-up-u.mjs";
 import {loadOriginalNarutoOneTailDownU} from "./original-naruto-one-tail-down-u.mjs";
 import {loadOriginalNarutoOneTailU} from "./original-naruto-one-tail-u.mjs";
@@ -104,6 +105,7 @@ export async function loadOriginalMode21FighterPacks({id,seat,mode,signal,ichigo
   const transformPromise=magicGuardNeeded?loadOriginalNarutoWankai({signal}):null;
   const formPromise=magicGuardNeeded?loadOriginalNarutoYwMotion({signal}):null;
   const formUpUPromise=magicGuardNeeded?loadOriginalNarutoOneTailUpU({signal}):null;
+  const formDownJPromise=magicGuardNeeded?loadOriginalNarutoOneTailDownJ({signal}):null;
   const formDownUPromise=magicGuardNeeded?loadOriginalNarutoOneTailDownU({signal}):null;
   const formUPromise=magicGuardNeeded?loadOriginalNarutoOneTailU({signal}):null;
   const fourGuardPromise=magicGuardNeeded?loadOriginalNarutoFourTailGuard({signal}):null;
@@ -159,6 +161,7 @@ export async function loadOriginalMode21FighterPacks({id,seat,mode,signal,ichigo
   const airUFloor=await airUFloorPromise;if(airUFloor)packs.push(["narutoAirUFloor",airUFloor]);
   const airU=await airUPromise;if(airU)packs.push(["narutoAirU",airU]);
   const formUpU=await formUpUPromise;if(formUpU)packs.push(["narutoFormUpU",formUpU]);
+  const formDownJ=await formDownJPromise;if(formDownJ)packs.push(["narutoFormDownJ",formDownJ]);
   const formDownU=await formDownUPromise;if(formDownU)packs.push(["narutoFormDownU",formDownU]);
   const formU=await formUPromise;if(formU)packs.push(["narutoFormU",formU]);
   const fourGuard=await fourGuardPromise;if(fourGuard)packs.push(["narutoFourGuard",fourGuard]);
@@ -211,7 +214,7 @@ export async function loadOriginalMode21FighterPacks({id,seat,mode,signal,ichigo
   if(hurt)packs.push(["zhao3Hurt",hurt]);
   const zhao3=await skill;
   if(zhao3)packs.push(["narutoZhao3",zhao3]);
-  if (magicGuardNeeded&&(!formUpU||!formDownU||!formU||!fourGuard||!fourAirU||!fourAirJ||!fourJump||!fourDash||!fourThrow2||!fourThrow1||!fourSI||!fourI||!fourWI||!fourSJ||!fourWU||!fourWJ||!fourU||!fourDownU||!fourWinner||!fourJ4||!fourJ||!four||!fourMotion||!transform||!form||!formJ||!formChain||!formHurt||!superPack||!upper||!bisha||!cutIn||!throw2||!throw1||!throw1Contact||!airUFloor||!airU||!airJ||!zhao3||!downU||!up||!down||!j4Floor||!j4||!heavyHit||!narutoChain||!u||!magic||!broken||!jump) || packs.length !== plans.length + Number(formUpU!=null)+Number(formDownU!=null)+Number(formU!=null)+Number(fourGuard!=null)+Number(fourAirU!=null)+Number(fourAirJ!=null)+Number(fourJump!=null)+Number(fourDash!=null)+Number(fourThrow2!=null)+Number(fourThrow1!=null)+Number(fourSI!=null)+Number(fourI!=null)+Number(fourWI!=null)+Number(fourSJ!=null)+Number(fourWU!=null)+Number(fourWJ!=null)+Number(fourU!=null)+Number(fourDownU!=null)+Number(fourWinner!=null)+Number(fourJ4!=null)+Number(fourJ!=null)+Number(four!=null)+Number(fourMotion!=null)+Number(transform!=null)+Number(form!=null)+Number(formJ!=null)+Number(formChain!=null)+Number(formHurt!=null)+Number(superPack!=null)+Number(upper!=null)+Number(bisha!=null)+Number(cutIn!=null)+Number(throw2!=null)+Number(throw1!=null)+Number(throw1Contact!=null)+Number(airUFloor!=null)+Number(airU!=null)+Number(airJ!=null)+Number(downU!=null)+Number(up!=null)+Number(down!=null)+Number(j4Floor!=null)+Number(j4!=null)+Number(heavyHit!=null)+Number(narutoChain!=null) + Number(u!=null) + Number(magic != null)+Number(broken!=null)+Number(jump!=null) + Number(fall != null) + Number(fx != null) + Number(hurt != null) + Number(zhao3 != null) + Number(guard != null) + Number(groundU != null) + Number(thrown != null) + Number(thrown2 != null) || signal?.aborted) {
+  if (magicGuardNeeded&&(!formDownJ||!formUpU||!formDownU||!formU||!fourGuard||!fourAirU||!fourAirJ||!fourJump||!fourDash||!fourThrow2||!fourThrow1||!fourSI||!fourI||!fourWI||!fourSJ||!fourWU||!fourWJ||!fourU||!fourDownU||!fourWinner||!fourJ4||!fourJ||!four||!fourMotion||!transform||!form||!formJ||!formChain||!formHurt||!superPack||!upper||!bisha||!cutIn||!throw2||!throw1||!throw1Contact||!airUFloor||!airU||!airJ||!zhao3||!downU||!up||!down||!j4Floor||!j4||!heavyHit||!narutoChain||!u||!magic||!broken||!jump) || packs.length !== plans.length + Number(formDownJ!=null)+Number(formUpU!=null)+Number(formDownU!=null)+Number(formU!=null)+Number(fourGuard!=null)+Number(fourAirU!=null)+Number(fourAirJ!=null)+Number(fourJump!=null)+Number(fourDash!=null)+Number(fourThrow2!=null)+Number(fourThrow1!=null)+Number(fourSI!=null)+Number(fourI!=null)+Number(fourWI!=null)+Number(fourSJ!=null)+Number(fourWU!=null)+Number(fourWJ!=null)+Number(fourU!=null)+Number(fourDownU!=null)+Number(fourWinner!=null)+Number(fourJ4!=null)+Number(fourJ!=null)+Number(four!=null)+Number(fourMotion!=null)+Number(transform!=null)+Number(form!=null)+Number(formJ!=null)+Number(formChain!=null)+Number(formHurt!=null)+Number(superPack!=null)+Number(upper!=null)+Number(bisha!=null)+Number(cutIn!=null)+Number(throw2!=null)+Number(throw1!=null)+Number(throw1Contact!=null)+Number(airUFloor!=null)+Number(airU!=null)+Number(airJ!=null)+Number(downU!=null)+Number(up!=null)+Number(down!=null)+Number(j4Floor!=null)+Number(j4!=null)+Number(heavyHit!=null)+Number(narutoChain!=null) + Number(u!=null) + Number(magic != null)+Number(broken!=null)+Number(jump!=null) + Number(fall != null) + Number(fx != null) + Number(hurt != null) + Number(zhao3 != null) + Number(guard != null) + Number(groundU != null) + Number(thrown != null) + Number(thrown2 != null) || signal?.aborted) {
     for (const [,pack] of packs) pack.dispose();
     return null;
   }

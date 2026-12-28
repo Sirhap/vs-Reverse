@@ -117,6 +117,7 @@ export function startArcadeNarutoDownBishaFly(v,h,{fatal=false,locked=false}={})
  !(locked?fatal&&v.hp===0&&!v.alive:v.alive&&(fatal?v.hp>0&&v.hp<=100:v.hp>100))||v.isTouchSide||![20,-20].includes(h.pushX))return null;
  return beginHorizontalFly(v,h,defs[v.id],fatal,"bisha-fly");
 }
+export function startArcadeNarutoOneTailDownJFly(v,h){const vo=h?.hitVO;if(!["uryuu","chad","ichigo_zero"].includes(v.id)||vo?.id!=="kj1"||vo.power!==200||vo.hitType!==3||vo.hurtType!==1||vo.hity!==0||vo.hurtTime!==0||vo.isBreakDef||!v.alive||v.hp<=200||v.inAir||v.isTouchSide||![10,-10].includes(h.pushX))return null;return {...beginHorizontalFly(v,h,defs[v.id],false,"bisha-fly"),lastHurtId:"kj1"};}
 export function startArcadeNarutoOneTailDownUFly(v,h){const vo=h?.hitVO;if(!["uryuu","chad","ichigo_zero"].includes(v.id)||vo?.id!=="zh2"||vo.power!==60||vo.hitType!==3||vo.hurtType!==1||vo.hity!==0||vo.hurtTime!==0||vo.isBreakDef||!v.alive||v.hp<=60||v.inAir||v.isTouchSide||![10,-10].includes(h.pushX))return null;return {...beginHorizontalFly(v,h,defs[v.id],false,"bisha-fly"),lastHurtId:"zh2"};}
 export function startArcadeNarutoFourTailDownUFly(v,h){
  const vo=h?.hitVO;
