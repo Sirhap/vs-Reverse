@@ -1,3 +1,4 @@
+import {verifyFourTailAirHurt} from "./helpers/naruto-four-tail-air-hurt.mjs";
 import {verifyFourTailGuard} from "./helpers/naruto-four-tail-guard.mjs";
 import {verifyFourTailAirU} from "./helpers/naruto-four-tail-air-u.mjs";
 import {verifyFourTailAirJ} from "./helpers/naruto-four-tail-air-j.mjs";
@@ -34,6 +35,7 @@ try{
  await p.goto(new URL("core/stock-loading-fighter-executor.mjs",url).href);
  await p.evaluate("globalThis.verifyNarutoDownBishaFinal="+verifyNarutoDownBishaFinal.toString());
  await p.evaluate("globalThis.verifyFourTailDownUSteel="+verifyFourTailDownUSteel.toString());
+ await p.evaluate("globalThis.verifyFourTailAirHurt="+verifyFourTailAirHurt.toString());
  await p.evaluate("globalThis.verifyFourTailGuard="+verifyFourTailGuard.toString());
  await p.evaluate("globalThis.verifyFourTailAirU="+verifyFourTailAirU.toString());
  await p.evaluate("globalThis.verifyFourTailAirJ="+verifyFourTailAirJ.toString());
@@ -84,6 +86,7 @@ try{
    const report={selected:mission.p2.fighter,receipts:state.completedReceipts.map(x=>[x.id,x.scope]),tracks:grant.bgm.map(x=>[x.id,x.url,x.rate,x.frames]),map:[grant.map.stage.p1pos,grant.map.stage.p2pos,grant.map.stage.floors.length],rate:[mission.attackRate,mission.hpRate]};
    if(["down-bisha-final","down-bisha-early","down-bisha-body-fatal"].includes(groundTrial))report.downFatal=await globalThis.verifyNarutoDownBishaFinal({load,grant,mission,state,ok,early:groundTrial==="down-bisha-early",body:groundTrial==="down-bisha-body-fatal"});
    if(groundTrial==="four-tail-down-u-steel")report.fourSteel=await globalThis.verifyFourTailDownUSteel({load,grant,mission,state,ok});
+   if(groundTrial==="four-tail-air-hurt")report.fourAirHurt=await globalThis.verifyFourTailAirHurt({load,grant,mission,state,ok});
    if(groundTrial==="four-tail-guard")report.fourGuard=await globalThis.verifyFourTailGuard({load,grant,mission,state,ok});
    if(groundTrial==="four-tail-air-u")report.fourAirU=await globalThis.verifyFourTailAirU({load,grant,mission,state,ok});
    if(groundTrial==="four-tail-air-j")report.fourAirJ=await globalThis.verifyFourTailAirJ({load,grant,mission,state,ok});
