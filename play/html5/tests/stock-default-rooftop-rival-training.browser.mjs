@@ -852,6 +852,26 @@ try{
     console.log("XZ BISHA",JSON.stringify({hits,black: black.length,paint:[obs.xzAirBisha,obs.xzBlack,obs.xzFlash,obs.xzFaceStrip??0],sound:obs.formats.slice(-7)}));
    }
  }
+ if(fighter==="sasuke_xz"&&process.env.BVN_XZ_AIR_BISHA_CHAIN==="1"){
+   await wait(w=>w.f.p1.hp===1000&&w.f.p2.qi===300&&w.f.p1.pose==="idle"&&w.f.p2.pose==="idle","Air chain ready");
+   await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.x-w.f.p1.x<29,"Close chain I");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle","Chain idle");
+   const start=(await read()).f.tick,trace=()=>p.evaluate(()=>bvnStockTrainingFightEvidence.rows);
+   await p.keyboard.down("Numpad2");await wait(w=>w.f.p2.pose==="jump"&&w.f.p2.y<565&&w.f.p2.y>540,"Chain K");await p.keyboard.up("Numpad2");
+   await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.frame===76,"Chain original air J");await p.keyboard.up("Numpad1");
+   await wait(w=>w.f.p2.frame===82,"F82 original air Bisha authorization");await p.keyboard.down("Numpad5");await wait(w=>w.f.p2.active==="xz-air-bisha","Air I granted by J");await p.keyboard.up("Numpad5");
+   await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","Chain + heavy fall recovery");
+   const rows=(await trace()).filter(r=>r.tick>=start),hits=rows.flatMap(r=>r.contacts);console.log("XZ JI",JSON.stringify(hits));
+   assert.deepEqual(hits.map(h=>[h.id,h.hpBefore,h.hpAfter]),[["tk",1000,970],["kbs",970,710]]);assert.equal(hits[0].sourceFrame,76);assert(hits[1].sourceFrame>=1089&&hits[1].sourceFrame<=1096);
+   assert(rows.some(r=>r.p2.frame===82)&&rows.some(r=>r.p2.frame===1067&&r.xzJ5?.black)&&rows.some(r=>r.p2.frame===1087&&!r.xzJ5?.black));
+   await wait(w=>w.f.p1.hp===1000&&w.f.p2.qi===300,"Chain resources restored");
+   await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.x-w.f.p1.x<29,"Early I close");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle","Early I idle");
+   const early=(await read()).f.tick;await p.keyboard.down("Numpad2");await wait(w=>w.f.p2.pose==="jump"&&w.f.p2.y<565&&w.f.p2.y>540,"Early K");await p.keyboard.up("Numpad2");
+   await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.frame===76,"Early original air J");await p.keyboard.up("Numpad1");
+   await wait(w=>w.f.p2.frame===78,"I ungranted at F78");await p.keyboard.down("Numpad5");await p.clock.runFor(18);await p.keyboard.up("Numpad5");
+   await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","Ungrant I recovers normally");
+   const denied=(await trace()).filter(r=>r.tick>=early);assert(!denied.some(r=>r.p2.active==="xz-air-bisha"||r.xzJ5?.black||r.p2.qi!==300)&&denied.flatMap(r=>r.contacts).every(h=>h.id==="tk"));
+
+ }
  if(fighter==="renji"&&process.env.BVN_RENJI_AIR==="1"){const {verifyRenjiAirTraining}=await import("./verify-renji-air-training.mjs");await verifyRenjiAirTraining({p,cdp,wait,read});}
  if(fighter==="renji"&&process.env.BVN_RENJI_DOWN_U==="1"){const {verifyRenjiDownUTraining}=await import("./verify-renji-down-u-training.mjs");await verifyRenjiDownUTraining({p,cdp,wait,read});}
  if(fighter==="renji"&&process.env.BVN_RENJI_LANDING_J==="1"){const {verifyRenjiLandingJ}=await import("./verify-renji-landing-j.mjs");await verifyRenjiLandingJ({p,wait,read});}
