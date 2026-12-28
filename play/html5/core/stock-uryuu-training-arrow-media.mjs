@@ -8,14 +8,15 @@ import {createLocalRoundAudio} from "./local-round-audio.mjs";
 // 10 visible source cels and remove before F11, no heavy victim voice.
 export function createUryuuTrainingArrowMedia(entry,narutoFx,{getSfxGain,random=Math.random}={}){
  if(entry?.id!=="uryuu"||!isOriginalUryuuArrowCombat(entry.arrowCombat)||!isVerifiedOriginalNarutoJ1Fx(narutoFx)||typeof random!=="function")return null;
- const {arrow,magic}=entry.arrowCombat,launch=entry.uryuuLaunch,heavy=entry.uryuuHeavy,voice=entry.uryuuVoice,track=createStockHitEffectTrack(e=>{
+ const {arrow,magic}=entry.arrowCombat,launch=entry.uryuuLaunch,heavy=entry.uryuuHeavy,voice=entry.uryuuVoice,rainType6=entry.uryuuRainType6,track=createStockHitEffectTrack(e=>{
+  if(e.source===507)return rainType6.readImpact(e.age);
   if(e.source===386)return entry.dash.dust(e.age);
   if(e.source===651){const c=heavy.frames[Math.max(0,e.age-1)];return c?{image:heavy.image,cell:c}:null;}
   if(e.source===679)return launch.impact.read(e.age);
   if(e.source===543||e.source===261)return launch.floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age);
   const c=magic.frames[Math.max(0,e.age-1)];return c?{image:magic.image,cell:c}:null;
  });
- const sound=createLocalRoundAudio({3:narutoFx.audio.hit,...(launch?{6:launch.impact.audio,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2]}:{}),...(heavy&&voice?{9:heavy.audio[9],31:voice.audio[2],32:voice.audio[3]}:{}),...(entry.uryuuDownJ?{18:entry.dash.audio}:{})},[3,...(launch?[6,16,22,23]:[]),...(heavy&&voice?[9,31,32]:[]),...(entry.uryuuDownJ?[18]:[])],{getSfxGain});
+ const sound=createLocalRoundAudio({3:narutoFx.audio.hit,...(launch?{6:launch.impact.audio,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2]}:{}),...(heavy&&voice?{9:heavy.audio[9],31:voice.audio[2],32:voice.audio[3]}:{}),...(entry.uryuuDownJ?{18:entry.dash.audio}:{}),...(entry.uryuuRainArrow?{29:rainType6.voice,61:entry.uryuuRainArrow.sound(8)}:{})},[3,...(launch?[6,16,22,23]:[]),...(heavy&&voice?[9,31,32]:[]),...(entry.uryuuDownJ?[18]:[]),...(entry.uryuuRainArrow?[29,61]:[])],{getSfxGain});
  const quality=stockQualityProfile(loadStockQuality());let gray=0,lastShine=null,stamps=[],shadowCounter=0,lastDash=null;
  return Object.freeze({
   unlock:()=>sound.unlock(),
@@ -41,6 +42,10 @@ export function createUryuuTrainingArrowMedia(entry,narutoFx,{getSfxGain,random=
     track.mark({source:386,x:down.x,y:down.y,facing:down.facing,age:0});track.cue(18);sound.play(18);
    }
    const source=battle?.p2?.uryuuUpU;if(source?.shine===11382189&&source!==lastShine){gray=20;lastShine=source;}
+   if(worldRan&&entry.uryuuRainArrow)for(const a of battle?.p2?.uryuuRain??[]){
+    if(a.event==="land-shake")track.startShake(6,0);
+    if(a.soundFrame===8){track.cue(61);sound.play(61);}
+   }
    if(worldRan&&(battle?.p2?.uryuuArrows??[]).some(a=>a.floorEvent))track.startShake(1,200);
    for(const c of contacts)if(c.attacker==="p2"&&c.detachedArrow===true&&c.hitType===4){
     track.mark({source:690,...c.hitCenter,age:0,rotation:Math.floor(random()*360),add:true});
@@ -49,6 +54,11 @@ export function createUryuuTrainingArrowMedia(entry,narutoFx,{getSfxGain,random=
    if(heavy&&voice)for(const c of contacts)if(c.attacker==="p2"&&c.kind==="hit"&&c.id==="kj2"&&c.hitType===3){
     track.mark({source:651,...c.hitCenter,age:0,rotation:Math.floor(random()*360),add:true});track.cue(9);sound.play(9);track.flash(.2);track.startShake(6,400);
     if(!sound.isPlaying(31)&&!sound.isPlaying(32)&&random()<=.5)sound.play(voice.order[Math.floor(random()*voice.order.length)]===2?31:32);
+   }
+   if(rainType6)for(const c of contacts)if(c.attacker==="p2"&&c.kind==="hit"&&c.detachedSymbol===207){
+    const type=c.hitType===6?{symbol:507,cue:29}:c.hitType===5?{symbol:679,cue:6}:null;if(!type)continue;
+    track.mark({source:type.symbol,...c.hitCenter,age:0,rotation:Math.floor(random()*360),add:true});sound.play(type.cue);track.cue(type.cue);track.flash(.2);track.startShake(6,400);
+    if(voice&&!sound.isPlaying(31)&&!sound.isPlaying(32)&&random()<=.5)sound.play(voice.order[Math.floor(random()*voice.order.length)]===2?31:32);
    }
    if(launch)for(const c of contacts)if(c.attacker==="p2"&&c.kind==="hit"&&(c.id==="zh3"||c.id==="kj1"||c.id==="zh1"&&c.detachedArrow)&&c.hitType===5){
     track.mark({source:679,...c.hitCenter,age:0,rotation:Math.floor(random()*360),add:true});track.cue(6);sound.play(6);track.flash(.2);track.startShake(6,400);
@@ -60,6 +70,7 @@ export function createUryuuTrainingArrowMedia(entry,narutoFx,{getSfxGain,random=
   },
   drawShadows(ctx){for(const s of [...stamps].reverse()){ctx.save();try{ctx.globalAlpha*=s.alpha;ctx.translate(s.x,s.y);ctx.scale(s.facing,1);ctx.drawImage(s.canvas,-256,-300);}finally{ctx.restore();}}},
   drawArrows(ctx,battle){
+   for(const a of battle?.p2?.uryuuRain??[])entry.uryuuRainArrow.draw(ctx,a.frame,a.x,a.y,a.facing);
    for(const a of battle?.p2?.uryuuArrows??[]){
     if(a.render){ctx.save();try{ctx.translate(a.x,a.y);ctx.scale(a.facing,1);ctx.rotate(a.render[2]*Math.PI/180);ctx.scale(a.render[0],a.render[1]);(a.kind==="zh1"?entry.uryuuGroundArrow:arrow).draw(ctx,a.frame,0,0,1);}finally{ctx.restore();}}
     else (a.kind==="k2"?entry.uryuuArrow2:arrow).draw(ctx,a.frame,a.x,a.y,a.facing);

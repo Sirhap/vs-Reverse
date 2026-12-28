@@ -5,6 +5,8 @@ const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object
  j1:"1f2dcdc1023c61d4d622f611a6d9b13b0b61911dd2dcc7d90551675414d4de95",
  j2:"dcc1609f93a34e6ac185916906ebca603c9521ce74ec8bb50a5808f06f188de4",
  j3:"d902a0dc6c9f35710375f3f10af25b6bcca75361ef23a6dd50842c13b32ebf15",
+ "down-u":"0914a997b97a774cec4fbcdbe45d3ef0dea8fdb46e18b1ff89356ccea0f4cb81",
+ "rain-arrow":"ce124de53e300e0e4e212d2977fe23a5e46453a38f110e1a320da968dfa7d603",
  "down-j":"134c38120418c21bb37d4c91d4f97356926a03b04d2126f1d6a7371541ce2643",
  "up-j":"0e5f68cfdb90bea45eadb1edce3cbf86fa77b2942f1db225c285a39555ed8061",
  "up-u":"305e5de1bb43b5f0468b363d5242304518e86409679a418e08d3683ed4983eed",
@@ -27,7 +29,7 @@ async function load(group,{signal}={}){
  }
  try{
   const m=deepFreeze(JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await bytes("manifest.json","application/json",pins[group],64000))));
-  if(m.schema!=="uryuu-"+group+"/v1"||m.actor!==({arrow:72,arrow2:99,"arrow-u":88}[group]??387)||m.source!==source)throw Error("wrong original Uryuu form");
+  if(m.schema!=="uryuu-"+group+"/v1"||m.actor!==({arrow:72,arrow2:99,"arrow-u":88,"rain-arrow":207}[group]??387)||m.source!==source)throw Error("wrong original Uryuu form");
   for(const [key,p] of Object.entries({actor:m.atlas,...m.faces,...(m.sharedAtlas?{shared:m.sharedAtlas}:{})})){
    const i=await createImageBitmap(new Blob([await bytes(p.path,"image/png",p.sha256)],{type:"image/png"}));
    images.set(key,i);if(i.width!==p.width||i.height!==p.height)throw Error("source dimensions");
@@ -60,7 +62,8 @@ async function load(group,{signal}={}){
    sound:f=>owned.has(pack)?sounds.get(f)??null:null,
    voices:role=>owned.has(pack)?(role==="hurt"?["voice4","voice1"]:role==="hurtFly"?["voice3"]:role==="die"?["voice2"]:[]).map(k=>sounds.get(k)).filter(Boolean):[],
    bodyArea:(f,x,y,d)=>box("body",f,x,y,d),
-   ...(["up-u","up-j","down-j"].includes(group)?{attackArea:(f,x,y,d)=>box("hitMarker",f,x,y,d)}:{}),
+   ...(["up-u","up-j","down-j","rain-arrow"].includes(group)?{attackArea:(f,x,y,d)=>box("hitMarker",f,x,y,d)}:{}),
+   ...(group==="rain-arrow"?{attackLabel:f=>row(f)?.attackLabel??null}:{}),
    ...(["j1","j2"].includes(group)?{isArrowLaunch:f=>Boolean(row(f)?.arrowMarker&&f===(group==="j2"?180:149))}:{}),
    ...(group==="j3"?{arrowSeed:(name,x,y,d)=>{if(!owned.has(pack)||!valid(x,y,d))return null;const a=m.arrows[name];if(!a)return null;return {x:x+d*a.spawn[0]+a.spawn[2],y:y+a.spawn[1]+a.spawn[3],bounds:a.bounds,render:a.render};}}:{}),
    ...(group==="ground-u"?{groundArrowSeed:(x,y,d)=>{if(!owned.has(pack)||!valid(x,y,d))return null;const a=m.groundArrow;return {x:x+d*a.spawn[0]+a.spawn[2],y:y+a.spawn[1]+a.spawn[3],bounds:a.bounds,render:a.render};}}:{}),
@@ -105,3 +108,6 @@ export const loadOriginalUryuuGroundArrow=o=>load("arrow-u",o),isOriginalUryuuGr
 export const loadOriginalUryuuUpJ=o=>load("up-j",o),isOriginalUryuuUpJ=p=>owned.get(p)==="up-j";
 
 export const loadOriginalUryuuDownJ=o=>load("down-j",o),isOriginalUryuuDownJ=p=>owned.get(p)==="down-j";
+
+export const loadOriginalUryuuDownU=o=>load("down-u",o),isOriginalUryuuDownU=p=>owned.get(p)==="down-u";
+export const loadOriginalUryuuRainArrow=o=>load("rain-arrow",o),isOriginalUryuuRainArrow=p=>owned.get(p)==="rain-arrow";

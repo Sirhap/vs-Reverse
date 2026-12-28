@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
-const downJ=process.env.BVN_URYUU_TRAIN_DOWN_J==="1",downJReverse=process.env.BVN_URYUU_TRAIN_DOWN_J_REVERSE==="1",downJWhiff=process.env.BVN_URYUU_TRAIN_DOWN_J_WHIFF==="1",downJCancel=process.env.BVN_URYUU_TRAIN_DOWN_J_CANCEL==="1",upJCancel=process.env.BVN_URYUU_TRAIN_UP_J_CANCEL==="1",upJ=process.env.BVN_URYUU_TRAIN_UP_J==="1",groundU=process.env.BVN_URYUU_TRAIN_GROUND_U==="1",groundCancel=process.env.BVN_URYUU_TRAIN_GROUND_U_CANCEL==="1",upper=process.env.BVN_URYUU_TRAIN_UP_U==="1",upperCancel=process.env.BVN_URYUU_TRAIN_UP_U_CANCEL==="1",nearThird=process.env.BVN_URYUU_TRAIN_THIRD_NEAR==="1",third=nearThird||process.env.BVN_URYUU_TRAIN_THIRD==="1",chain=third||process.env.BVN_URYUU_TRAIN_CHAIN==="1",missing=process.env.BVN_URYUU_TRAIN_MISSING,parts={downJ:"stock-uryuu-down-j/actor.png",upJ:"stock-uryuu-up-j/actor.png",arrow:"stock-uryuu-arrow/actor.png",impact:"stock-light-magic-hit-effects/light-magic-hit.png",voice:"stock-uryuu-j1/sound-73.wav",face:"stock-uryuu-motion/uryuu-m.png",dash:"candidate-dash/uryuu/shadow.png",hurt:"stock-uryuu-encounter/sound-3.wav",j2:"stock-uryuu-j2/actor.png",arrow2:"stock-uryuu-arrow2/manifest.json",j2voice:"stock-uryuu-j2/sound-98.wav",j3:"stock-uryuu-j3/actor.png",upU:"stock-uryuu-up-u/actor.png",groundU:"stock-uryuu-ground-u/actor.png",arrowU:"stock-uryuu-arrow-u/manifest.json"};
+const walkGates=process.env.BVN_URYUU_TRAIN_WALK_GATES==="1",rain=process.env.BVN_URYUU_TRAIN_RAIN==="1",rainWhiff=process.env.BVN_URYUU_TRAIN_RAIN_WHIFF==="1",downJ=process.env.BVN_URYUU_TRAIN_DOWN_J==="1",downJReverse=process.env.BVN_URYUU_TRAIN_DOWN_J_REVERSE==="1",downJWhiff=process.env.BVN_URYUU_TRAIN_DOWN_J_WHIFF==="1",downJCancel=process.env.BVN_URYUU_TRAIN_DOWN_J_CANCEL==="1",upJCancel=process.env.BVN_URYUU_TRAIN_UP_J_CANCEL==="1",upJ=process.env.BVN_URYUU_TRAIN_UP_J==="1",groundU=process.env.BVN_URYUU_TRAIN_GROUND_U==="1",groundCancel=process.env.BVN_URYUU_TRAIN_GROUND_U_CANCEL==="1",upper=process.env.BVN_URYUU_TRAIN_UP_U==="1",upperCancel=process.env.BVN_URYUU_TRAIN_UP_U_CANCEL==="1",nearThird=process.env.BVN_URYUU_TRAIN_THIRD_NEAR==="1",third=nearThird||process.env.BVN_URYUU_TRAIN_THIRD==="1",chain=third||process.env.BVN_URYUU_TRAIN_CHAIN==="1",missing=process.env.BVN_URYUU_TRAIN_MISSING,parts={rain:"stock-uryuu-rain-arrow/manifest.json",downJ:"stock-uryuu-down-j/actor.png",upJ:"stock-uryuu-up-j/actor.png",arrow:"stock-uryuu-arrow/actor.png",impact:"stock-light-magic-hit-effects/light-magic-hit.png",voice:"stock-uryuu-j1/sound-73.wav",face:"stock-uryuu-motion/uryuu-m.png",dash:"candidate-dash/uryuu/shadow.png",hurt:"stock-uryuu-encounter/sound-3.wav",j2:"stock-uryuu-j2/actor.png",arrow2:"stock-uryuu-arrow2/manifest.json",j2voice:"stock-uryuu-j2/sound-98.wav",j3:"stock-uryuu-j3/actor.png",upU:"stock-uryuu-up-u/actor.png",groundU:"stock-uryuu-ground-u/actor.png",arrowU:"stock-uryuu-arrow-u/manifest.json"};
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
@@ -10,11 +10,12 @@ try{
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
  let blocked=0;if(missing)await c.route("**/assets/"+parts[missing],r=>{blocked++;return r.abort();});
  await c.addInitScript(()=>{
-  const m=window.uryuuObserved={sounds:[],actor:0,j1:0,arrow:0,impact:0,projectiveCells:[],jumpCells:[],rotatedArrows:[],portrait:0,upJ:0,upJMirror:0,downJShadowPaint:0,downJShadowBlue:0};
+  const m=window.uryuuObserved={sounds:[],actor:0,j1:0,arrow:0,impact:0,projectiveCells:[],jumpCells:[],rotatedArrows:[],portrait:0,upJ:0,upJMirror:0,downJShadowPaint:0,downJShadowBlue:0,rainGlow:0};
   const src=AudioBufferSourceNode.prototype.start,draw=CanvasRenderingContext2D.prototype.drawImage;
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop)m.sounds.push([this.buffer.sampleRate,this.buffer.numberOfChannels,this.buffer.length]);return src.apply(this,a);};
   CanvasRenderingContext2D.prototype.drawImage=function(im,...a){
    if(this.canvas.id==="duel"){
+    if(a[2]===44&&a[3]===13)m.rainGlow++;
     if(im instanceof HTMLCanvasElement&&im.width===512&&im.height===512){m.downJShadowPaint++;if(!m.downJShadowBlue){const a=im.getContext("2d").getImageData(0,0,512,512).data;for(let i=0;i<a.length;i+=4)if(a[i+3]>128&&a[i+2]>248&&a[i+1]>145)m.downJShadowBlue++;}}
     if(im.width===512&&im.height===344){m.upJ++;if(this.getTransform().d<0)m.upJMirror++;}
     if(im.width===512&&im.height===108){m.actor++;m.jumpCells.push(a.slice(0,4).join());}
@@ -183,6 +184,41 @@ try{
     console.log("actual W+J cancel",JSON.stringify({target,old:old.f.tick,next:next.f.tick,landing:done.f.p2.y}));
    }
   }
+  if(walkGates){
+   for(const [label,key,up,active,first] of [["砍1","Numpad1",false,"candidate-j",144],["招1","Numpad4",false,"uryuu-ground-u",328],["招3","Numpad4",true,"uryuu-up-u",292],["砍技2","Numpad1",true,"uryuu-up-j",361]]){
+    await p.keyboard.down("ArrowRight");
+    const walking=await wait(w=>w.f.p2.pose==="walk"&&w.f.p2.vecX===10&&w.f.p2.facing===1,"original walk grants "+label),old=walking.f;
+    await p.keyboard.up("ArrowRight");if(up)await p.keyboard.down("ArrowUp");await p.keyboard.down(key);
+    const cast=await wait(w=>w.f.p2.active===active,"true original walking route "+label);
+    await p.keyboard.up(key);if(up)await p.keyboard.up("ArrowUp");
+    const done=await wait(w=>w.f.p2.pose==="idle"&&!w.f.uryuuArrow.arrows.length,"real walking route returns "+label),trace=done.rows.filter(r=>r.tick>old.tick&&r.tick<=cast.f.tick);
+    assert(trace.length>0&&trace.every(r=>r.p2.frame!==1));assert(cast.f.tick-old.tick<=2);assert([first,first+1].includes(cast.f.p2.frame));
+    assert(!done.rows.some(r=>r.tick>old.tick&&r.contacts.length));console.log("actual walking grant",JSON.stringify({label,old:old.p2.frame,cast:cast.f.p2.frame,worlds:cast.f.tick-old.tick}));
+   }
+  }
+  if(rain||rainWhiff){
+   if(rainWhiff){await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.pose==="walk"&&w.f.p2.facing===1,"reverse rain setup");await p.keyboard.up("ArrowRight");await wait(w=>w.f.p2.pose==="idle","rain reverse idle");}
+   const from=(await read()).f.tick,pcm0=(await p.evaluate(()=>uryuuObserved.sounds)).length;
+   if(rain){await p.keyboard.down("ArrowDown");await p.keyboard.down("Numpad4");}else{
+    const points=await Promise.all(["ArrowDown","Numpad4"].map(async(k,i)=>{const r=await p.locator('#local-duel-controls [data-key="'+k+'"]').boundingBox();assert(r);return {id:i+1,x:r.x+r.width/2,y:r.y+r.height/2};}));
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:points});
+   }
+   await wait(w=>w.f.p2.active==="uryuu-down-u","true S+U entry");
+   if(rain){await p.keyboard.up("Numpad4");await p.keyboard.up("ArrowDown");}else await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+   const spawn=await wait(w=>w.f.uryuuArrow.rain?.some(a=>a.symbolId===207),"F434 independent #207 source"),child=spawn.f.uryuuArrow.rain[0];
+   console.log("actual rain spawn",JSON.stringify({owner:spawn.f.p2,target:spawn.f.p1,child}));
+   assert.equal(child.x,spawn.f.p1.x);assert(child.y>=spawn.f.p1.y-500&&child.y<spawn.f.p1.y-495);assert.equal(child.facing,spawn.f.p2.facing);
+   if(rainWhiff)await p.keyboard.down("a");
+   const floor=await wait(w=>w.rows.some(r=>r.tick>=from&&r.uryuuArrow.rain?.some(a=>a.event==="land-shake")),"real source floor triggers F7");
+   const floorRow=floor.rows.find(r=>r.tick>=from&&r.uryuuArrow.rain?.some(a=>a.event==="land-shake"));
+   if(rainWhiff){await wait(w=>w.f.p2.pose==="idle"&&!w.f.uryuuArrow.rain?.length,"physical miss independent timeout");await p.keyboard.up("a");}
+   const done=await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle"&&w.f.p1.hp===1000&&!w.f.uryuuArrow.rain?.length,"rain owner and child cleanly end + source target restores");
+   const trace=done.rows.filter(r=>r.tick>=from),hits=trace.flatMap(r=>r.contacts).filter(c=>c.detachedSymbol===207),pcm=(await p.evaluate(()=>uryuuObserved.sounds)).slice(pcm0),frames=trace.flatMap(r=>r.uryuuArrow.rain??[]);
+   console.log("actual rain result",JSON.stringify({hits,floor:floorRow.uryuuArrow.rain[0],frames:[...new Set(frames.map(a=>a.frame))],paused:frames.filter(a=>a.frame===6).map(a=>a.y),pcm,glow:await p.evaluate(()=>uryuuObserved.rainGlow),victim:done.f.p1}));
+   assert(frames.filter(a=>a.frame===6).length>15&&frames.some(a=>a.frame===30&&!a.attacking));assert.equal(floorRow.uryuuArrow.rain[0].y,585);assert(frames.every(a=>a.x===child.x));assert(await p.evaluate(()=>uryuuObserved.rainGlow)>0);for(const n of [21168,14576,18897,24768])assert(pcm.some(a=>a[2]===n));
+   if(rain){assert.deepEqual(hits.map(h=>[h.id,h.hpBefore,h.hpAfter,h.hitType,h.hurtVelocity.y,h.hitVO.hurtType,h.hitVO.isBreakDef]),[["zh21",1000,950,6,20,0,false],["zh2",950,850,5,-14,0,true]]);assert(!trace.some(r=>r.p1.frame===790));}
+   else{assert.equal(hits.length,0);assert(Math.abs(floorRow.p1.x-child.x)>50);}
+  }
   if(downJ||downJReverse||downJWhiff||downJCancel){
    if(downJReverse||downJWhiff||downJCancel){await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.pose==="walk"&&w.f.p2.facing===1,"true reverse S+J setup");await p.keyboard.up("ArrowRight");await wait(w=>w.f.p2.pose==="idle","source reverse idle");}
    let from=(await read()).f.tick,grant=null;
@@ -251,7 +287,7 @@ try{
    await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:points});await wait(w=>w.f.p2.active==="uryuu-up-u","true reverse touch W+U");await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
    const ended=await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.frame===1,"reverse W+U returns");assert(!ended.rows.some(r=>r.tick>=rev&&r.contacts.length));assert(ended.rows.some(r=>r.tick>=rev&&r.p2.frame===303));
   }
-  if(!upJ&&!downJ&&!downJReverse&&!downJWhiff&&!downJCancel){
+  if(!upJ&&!downJ&&!downJReverse&&!downJWhiff&&!downJCancel&&!rain&&!rainWhiff&&!walkGates){
   await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.pose==="walk"&&w.f.p2.facing===1,"reverse physical direction");await p.keyboard.up("ArrowRight");
   w=await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.facing===1,"reverse stand");const reverse=w.f.tick;
   if(chain){const b=await p.locator('#local-duel-controls [data-key="Numpad1"]').boundingBox();await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:b.x+b.width/2,y:b.y+b.height/2,id:4}]});await wait(w=>third?w.f.p2.frame===204&&w.f.p2.vecX===-5:w.f.p2.frame===171&&w.f.p2.vecX===15,"reverse real touch original follow-on");await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});}
@@ -268,9 +304,9 @@ try{
   const d=await p.evaluate(()=>({rows:bvnStockTrainingFightEvidence.rows,hud:bvnStockTrainingFightEvidence.hud,obs:uryuuObserved}));
   assert(d.hud.draws.some(r=>r.id==="portrait-uryuu"&&r.seat==="p2"));assert(d.rows.every(r=>r.p2.energy===150&&r.p2.energyMax===150));if(d.hud.energy)assert.deepEqual([d.hud.energy[1].energy,d.hud.energy[1].energyMax],[150,150]);assert(d.obs.actor&&d.obs.j1&&d.obs.arrow&&d.obs.impact);
   assert(new Set(d.obs.projectiveCells).size>=4);
-  if(!upJ&&!downJ&&!downJReverse&&!downJWhiff&&!downJCancel)assert(d.rows.some(r=>r.p2.frame===985));if(third)for(const face of [-1,1])for(const angle of [7,25,46])assert(d.obs.rotatedArrows.some(v=>v[0]===face&&v[1]===angle),"actual rotated arrow "+face+"/"+angle);
-  if(!upJ&&!downJ&&!downJReverse&&!downJWhiff&&!downJCancel)for(const fmt of [[22050,1,9868],[22050,1,16128],[22050,1,7423]])assert(d.obs.sounds.some(a=>a.join()===fmt.join()),"missing source sound "+fmt);
-  if(!upJ&&!downJ&&!downJReverse&&!downJWhiff&&!downJCancel)assert(d.obs.sounds.some(f=>f[0]===44100&&f[1]===2&&[13824,16128].includes(f[2])));
+  if(!upJ&&!downJ&&!downJReverse&&!downJWhiff&&!downJCancel&&!rain&&!rainWhiff&&!walkGates)assert(d.rows.some(r=>r.p2.frame===985));if(third)for(const face of [-1,1])for(const angle of [7,25,46])assert(d.obs.rotatedArrows.some(v=>v[0]===face&&v[1]===angle),"actual rotated arrow "+face+"/"+angle);
+  if(!upJ&&!downJ&&!downJReverse&&!downJWhiff&&!downJCancel&&!rain&&!rainWhiff&&!walkGates)for(const fmt of [[22050,1,9868],[22050,1,16128],[22050,1,7423]])assert(d.obs.sounds.some(a=>a.join()===fmt.join()),"missing source sound "+fmt);
+  if(!upJ&&!downJ&&!downJReverse&&!downJWhiff&&!downJCancel&&!rain&&!rainWhiff&&!walkGates)assert(d.obs.sounds.some(f=>f[0]===44100&&f[1]===2&&[13824,16128].includes(f[2])));
   await p.keyboard.down("Escape");w=await wait(w=>w.pause?.open,"pause");await p.keyboard.up("Escape");
   const title=w=>w.pause.paint.rows.find(r=>r.key==="game-title");
   await mid(title(w));w=await wait(w=>w.pause.paint.focus==="game-title","title focus");await mid(title(w));
