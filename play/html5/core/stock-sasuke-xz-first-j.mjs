@@ -50,3 +50,5 @@ export function sampleSasukeXzFirstJContact(pack,a,target,{animationTick,opposin
  const rect=hit&&stockSecondJIntersection({left:hit.x,top:hit.y,right:hit.x+hit.width,bottom:hit.y+hit.height},stockSecondJWorldRect(readStockFirstJFrame("ichigo",1).body,target));
  return rect?Object.freeze({sourceFrame:a.frame,hitVO,rect}):null;
 }
+
+export const hasSasukeXzDashGrant=(pack,a)=>isOriginalSasukeXzJ5(pack)&&live.has(a)&&a.actionLabel==="砍5"&&a.frame>=332&&a.frame<335&&a.actionState===10;

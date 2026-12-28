@@ -11,6 +11,7 @@ import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 import {isOriginalArcadeCandidateDash} from "./original-arcade-candidate-dash.mjs";
 import {isOriginalMode22SasukePlayerEntry} from "./original-arcade-candidate-entry.mjs";
 import {isOriginalChadAir} from "./original-stock-chad.mjs";
+import {hasSasukeXzDashGrant} from "./stock-sasuke-xz-first-j.mjs";
 import {hasChadGroundChainGrant} from "./stock-chad-first-j.mjs";
 import {isOriginalAirDashClip} from "./stock-ground-dash-fx.mjs";
 const freeze=Object.freeze,empty=freeze([]);
@@ -249,13 +250,23 @@ export function stepChadGroundDash(entry,a,b,i,c){
  chadReceipts.add(out.dash);return {...out.actor,chadDash:out.dash};
 }
 
-// #602 air dash F20/23/28/30: original speed12*3.5, no shadow call.
+// #602 F20/23/28/30: original speed12*3.5, no shadow call.
 const xzAirDashReceipts=new WeakSet();
 export const isSasukeXzAirDashReceipt=r=>xzAirDashReceipts.has(r);
 export function stepSasukeXzAirDash(entry,a,b,input,c){
- const pack=entry?.dash;
+ const pack=entry?.dash,p={seat:2,entry:pack?.first,launch:pack?.launch,stop:pack?.brake,idle:pack?.idle,speed:12,multiplier:3.5};
  if(!isOriginalArcadeCandidateDash(pack,"sasuke_xz")||pack.offset!==null||!isOriginalAirDashClip(entry.xzAirDashFx)||c.mode!==40||c.stage!==XIANSHI_STAGE||a.id!=="sasuke_xz"||a.actorSymbol!=null&&a.actorSymbol!==602||a.slot!=="p2"||!a.alive||!Number.isFinite(a.energy)||
-    a.active==="dash"&&(!a.airDash||!isSasukeXzAirDashReceipt(a.xzAirDash))||a.active!=="dash"&&(!a.inAir||!hasSasukeXzAirDashGrant(a.move)||a.xzAirJSpent||input.skill||input.super||input.up||input.down))return null;
- const s=stepDash(a,b,input,c,{seat:2,airOnly:true,cross:true},{seat:2,entry:pack.first,launch:pack.launch,stop:pack.brake,idle:pack.idle,speed:12,multiplier:3.5});
+    a.active==="dash"&&!isSasukeXzAirDashReceipt(a.xzAirDash)||a.active!=="dash"&&(input.skill||input.super||input.up||input.down))return null;
+ let s;
+ if(a.active==="dash")s=stepDash(a,b,input,c,{seat:2,airOnly:a.airDash===true,cross:true,candidateGround:true},p);
+ else if(a.inAir){
+  if(!hasSasukeXzAirDashGrant(a.move)||a.xzAirJSpent)return null;
+  s=stepDash(a,b,input,c,{seat:2,airOnly:true,cross:true,candidateGround:true},p);
+ }else if(a.active==="candidate-j"&&a.frame===a.candidateJ?.frame&&hasSasukeXzDashGrant(entry.j5,a.candidateJ)){
+  if(!input.dash||input.attack||input.jump||input.assist||a.dashUsed||!a.grounded||c.actionEnabled===false||!canSpend(a,20))return null;
+  const old=advanceStockWalkPosition(resolveXianshiStage({...a,isFighter:true},{camera:stageCamera(c.camera)})),v={...old,facing:direction(a,input),active:"dash",pose:"dash",frame:p.entry,candidateJ:null,actionLabel:"瞬步",actionState:15,airDash:false,dashUsed:true,
+   vecX:0,vecY:0,dampingX:0,dampingY:0,gravityEnabled:false,isApplyG:false,isDashing:false,isCross:false,canBeHit:false,isAllowBeHit:false,cachedBodyFrame:null,attackEvent:null,dashCrossProof:true,...spend(a,20)};
+  s=advanceTimeline(v,c,[event("dash-enter",p.entry,v,2)],p);
+ }else s=stepDash(a,b,input,c,{seat:2,airOnly:false,cross:true,candidateGround:true},p);
  if(!s)return null;xzAirDashReceipts.add(s.dash);return {...s.actor,xzAirDash:s.dash};
 }
