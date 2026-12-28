@@ -9,6 +9,7 @@ import {createLocalRoundAudio} from "./local-round-audio.mjs";
 export function createUryuuTrainingArrowMedia(entry,narutoFx,{getSfxGain,random=Math.random}={}){
  if(entry?.id!=="uryuu"||!isOriginalUryuuArrowCombat(entry.arrowCombat)||!isVerifiedOriginalNarutoJ1Fx(narutoFx)||typeof random!=="function")return null;
  const {arrow,magic}=entry.arrowCombat,launch=entry.uryuuLaunch,heavy=entry.uryuuHeavy,voice=entry.uryuuVoice,rainType6=entry.uryuuRainType6,track=createStockHitEffectTrack(e=>{
+  if(e.source===397)return entry.uryuuCatchFx.read(e.age);
   if(e.source===507)return rainType6.readImpact(e.age);
   if(e.source===386)return entry.dash.dust(e.age);
   if(e.source===651){const c=heavy.frames[Math.max(0,e.age-1)];return c?{image:heavy.image,cell:c}:null;}
@@ -16,7 +17,7 @@ export function createUryuuTrainingArrowMedia(entry,narutoFx,{getSfxGain,random=
   if(e.source===543||e.source===261)return launch.floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age);
   const c=magic.frames[Math.max(0,e.age-1)];return c?{image:magic.image,cell:c}:null;
  });
- const sound=createLocalRoundAudio({3:narutoFx.audio.hit,...(launch?{6:launch.impact.audio,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2]}:{}),...(heavy&&voice?{9:heavy.audio[9],31:voice.audio[2],32:voice.audio[3]}:{}),...(entry.uryuuDownJ?{18:entry.dash.audio}:{}),...(entry.uryuuRainArrow?{29:rainType6.voice,61:entry.uryuuRainArrow.sound(8)}:{})},[3,...(launch?[6,16,22,23]:[]),...(heavy&&voice?[9,31,32]:[]),...(entry.uryuuDownJ?[18]:[]),...(entry.uryuuRainArrow?[29,61]:[])],{getSfxGain});
+ const sound=createLocalRoundAudio({... (entry.uryuuCatchFx?{25:entry.uryuuCatchFx.audio}:{}),3:narutoFx.audio.hit,...(launch?{6:launch.impact.audio,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2]}:{}),...(heavy&&voice?{9:heavy.audio[9],31:voice.audio[2],32:voice.audio[3]}:{}),...(entry.uryuuDownJ?{18:entry.dash.audio}:{}),...(entry.uryuuRainArrow?{29:rainType6.voice,61:entry.uryuuRainArrow.sound(8)}:{})},[3,...(entry.uryuuCatchFx?[25]:[]),...(launch?[6,16,22,23]:[]),...(heavy&&voice?[9,31,32]:[]),...(entry.uryuuDownJ?[18]:[]),...(entry.uryuuRainArrow?[29,61]:[])],{getSfxGain});
  const quality=stockQualityProfile(loadStockQuality());let gray=0,lastShine=null,stamps=[],shadowCounter=0,lastDash=null;
  return Object.freeze({
   unlock:()=>sound.unlock(),
@@ -51,7 +52,8 @@ export function createUryuuTrainingArrowMedia(entry,narutoFx,{getSfxGain,random=
     track.mark({source:690,...c.hitCenter,age:0,rotation:Math.floor(random()*360),add:true});
     sound.play(3);track.cue(3);
    }
-   if(heavy&&voice)for(const c of contacts)if(c.attacker==="p2"&&c.kind==="hit"&&c.id==="kj2"&&c.hitType===3){
+   if(entry.uryuuCatchFx)for(const c of contacts)if(c.attacker==="p2"&&c.kind==="hit"&&["sh1","sh2"].includes(c.id)&&c.hitType===11){track.mark({source:397,...c.hitCenter,age:0});sound.play(25);track.cue(25);}
+   if(heavy&&voice)for(const c of contacts)if(c.attacker==="p2"&&c.kind==="hit"&&["kj2","sh12"].includes(c.id)&&c.hitType===3){
     track.mark({source:651,...c.hitCenter,age:0,rotation:Math.floor(random()*360),add:true});track.cue(9);sound.play(9);track.flash(.2);track.startShake(6,400);
     if(!sound.isPlaying(31)&&!sound.isPlaying(32)&&random()<=.5)sound.play(voice.order[Math.floor(random()*voice.order.length)]===2?31:32);
    }
@@ -60,7 +62,7 @@ export function createUryuuTrainingArrowMedia(entry,narutoFx,{getSfxGain,random=
     track.mark({source:type.symbol,...c.hitCenter,age:0,rotation:Math.floor(random()*360),add:true});sound.play(type.cue);track.cue(type.cue);track.flash(.2);track.startShake(6,400);
     if(voice&&!sound.isPlaying(31)&&!sound.isPlaying(32)&&random()<=.5)sound.play(voice.order[Math.floor(random()*voice.order.length)]===2?31:32);
    }
-   if(launch)for(const c of contacts)if(c.attacker==="p2"&&c.kind==="hit"&&(c.id==="zh3"||c.id==="kj1"||["zh1","tz"].includes(c.id)&&c.detachedArrow)&&c.hitType===5){
+   if(launch)for(const c of contacts)if(c.attacker==="p2"&&c.kind==="hit"&&(c.id==="sh23"||c.id==="zh3"||c.id==="kj1"||["zh1","tz"].includes(c.id)&&c.detachedArrow)&&c.hitType===5){
     track.mark({source:679,...c.hitCenter,age:0,rotation:Math.floor(random()*360),add:true});track.cue(6);sound.play(6);track.flash(.2);track.startShake(6,400);
    }
    if(worldRan&&launch)for(const e of battle?.p1?.zhao3Events??[]){

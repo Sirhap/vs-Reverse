@@ -1,6 +1,8 @@
 // Original Uryuu F2 #387, nested source cel transforms and detached #72 arrow.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object.freeze({
+ "throw-1":"9f757e9918c85fe65125148bfbec83f8baa85c13f398d00e423570f0c4709726",
+ "throw-2":"e0009a1b8b9997ab3f2e1bf70c4418a0f483e3c7c9967b533c272f4d65708d6c",
  motion:"1ef6046e5e3c80bd70ea7fa9d242955ad7c7f5403102d856cc5e22ee2afadfc7",
  j1:"1f2dcdc1023c61d4d622f611a6d9b13b0b61911dd2dcc7d90551675414d4de95",
  j2:"dcc1609f93a34e6ac185916906ebca603c9521ce74ec8bb50a5808f06f188de4",
@@ -64,8 +66,8 @@ async function load(group,{signal}={}){
    sound:f=>owned.has(pack)?sounds.get(f)??null:null,
    voices:role=>owned.has(pack)?(role==="hurt"?["voice4","voice1"]:role==="hurtFly"?["voice3"]:role==="die"?["voice2"]:[]).map(k=>sounds.get(k)).filter(Boolean):[],
    bodyArea:(f,x,y,d)=>box("body",f,x,y,d),
-   ...(["up-u","up-j","down-j","rain-arrow"].includes(group)?{attackArea:(f,x,y,d)=>box("hitMarker",f,x,y,d)}:{}),
-   ...(group==="rain-arrow"?{attackLabel:f=>row(f)?.attackLabel??null}:{}),
+   ...(["up-u","up-j","down-j","rain-arrow","throw-1","throw-2"].includes(group)?{attackArea:(f,x,y,d)=>box("hitMarker",f,x,y,d)}:{}),
+   ...(["rain-arrow","throw-1","throw-2"].includes(group)?{attackLabel:f=>row(f)?.attackLabel??null}:{}),
    ...(["j1","j2"].includes(group)?{isArrowLaunch:f=>Boolean(row(f)?.arrowMarker&&f===(group==="j2"?180:149))}:{}),
    ...(group==="j3"?{arrowSeed:(name,x,y,d)=>{if(!owned.has(pack)||!valid(x,y,d))return null;const a=m.arrows[name];if(!a)return null;return {x:x+d*a.spawn[0]+a.spawn[2],y:y+a.spawn[1]+a.spawn[3],bounds:a.bounds,render:a.render};}}:{}),
    ...(["air-j","air-u"].includes(group)?{airArrowSeed:(f,x,y,d)=>{if(!owned.has(pack)||!valid(x,y,d)||!row(f)?.airMarker)return null;const a=m.airArrow;return {x:x+d*a.spawn[0]+a.spawn[2],y:y+a.spawn[1]+a.spawn[3],bounds:a.bounds,render:a.render};}}:{}),
@@ -117,3 +119,4 @@ export const loadOriginalUryuuRainArrow=o=>load("rain-arrow",o),isOriginalUryuuR
 
 export const loadOriginalUryuuAirJ=o=>load("air-j",o),isOriginalUryuuAirJ=p=>owned.get(p)==="air-j";
 export const loadOriginalUryuuAirU=o=>load("air-u",o),isOriginalUryuuAirU=p=>owned.get(p)==="air-u";
+export const loadOriginalUryuuThrow=(kind,o)=>[1,2].includes(kind)?load(`throw-${kind}`,o):null,isOriginalUryuuThrow=(p,k)=>[1,2].includes(k)&&owned.get(p)===`throw-${k}`;
