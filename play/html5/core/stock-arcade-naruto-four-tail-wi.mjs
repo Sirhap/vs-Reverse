@@ -29,6 +29,11 @@ export function readFourTailWIHit(a,m){const p=a.fourWI;if(!isArcadeNarutoPlayer
  const h=p.frame(a.frame)?.hit;return h?f({frame:a.frame,hitVO:h.vo,rect:f(stockSecondJWorldRect(h.rect,a))}):null;}
 export function applyFourTailWISuperSteel(a,m,vo,rect,frame,extra={}){
  if(!isArcadeNarutoPlayer(a,m)||a.active!=="naruto-sw-wi"||!a.superSteel||states.get(a.bishaState)!==a.fourWI||a.bishaState.frame!==a.frame||a.frame<743||a.frame>=762||!isOriginalNarutoFourTailWI(a.fourWI)||!a.alive||a.inAir||!a.canBeHit||a.hitGap!==0||a.hp<=vo.power*.3)return f({boundary:"naruto-four-tail-wi-steel-unsupported"});
+ return applyFourTailSuperSteelDamage(a,vo,rect,frame,extra);
+}
+// Source FighterMcCtrler.doSteelHurt super-body damage, shared only after
+// the active action has validated its own signed root frame.
+export function applyFourTailSuperSteelDamage(a,vo,rect,frame,extra={}){
  const hp=a.hp-vo.power*.3,cost=vo.power*.2,energy=Math.max(0,a.energy-cost),qi=Math.min(300,a.qi+Math.min(20,vo.power*.08)),gap=vo.hurtType===1?10:4;
  const hit=f({kind:"steel",attacker:"p2",target:"p1",frame,hitVO:vo,hitType:vo.hitType,hpBefore:a.hp,hpAfter:hp,energyBefore:a.energy,energyAfter:energy,qiBefore:a.qi,qiAfter:qi,actionFrame:a.frame,
   primaryX:a.vecX,vec2X:a.vec2X??0,damping2X:a.damping2X??0,hitGap:gap,hitRect:rect,hitCenter:f({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),...extra});
