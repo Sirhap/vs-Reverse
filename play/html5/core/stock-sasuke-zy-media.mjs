@@ -6,6 +6,8 @@ import {isOriginalStockHeavyContact} from "./original-stock-heavy-hit.mjs";
 import {isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
 import {isOriginalStockShockImpact} from "./original-stock-shock-impact.mjs";
 import {isOriginalTentenType6} from "./original-tenten-type6.mjs";
+import {isSasukeZyGuardEntry} from "./stock-sasuke-zy-guard-sample.mjs";
+import {findOriginalStockIchigoGuardCell} from "./original-stock-ichigo-guard.mjs";
 import {findOriginalIchigoZhao3HurtCell} from "./original-ichigo-zhao3-hurt.mjs";
 import {createSasukeShockMedia} from "./stock-sasuke-xz-air-j-media.mjs";
 import {createLocalRoundAudio} from "./local-round-audio.mjs";
@@ -15,11 +17,13 @@ export function createSasukeZyJ3Media(entry,{getSfxGain,rng=Math.random}={}){
  if(entry?.id!=="sasuke_zy"||!isOriginalSasukeZyChain(entry.zyChain)||!isOriginalStockHeavyContact(entry.zyHeavy)||!isOriginalIchigoHurtVoice(entry.zyVoice))return null;
  const heavy=entry.zyHeavy,voice=entry.zyVoice,launch=entry.zyLaunch,down=isOriginalSasukeZyDownJ(entry.zyDownJ)&&isOriginalLaunchImpactMedia(launch),
    up=isOriginalSasukeZyUpJ(entry.zyUpJ)&&isOriginalStockShockImpact(entry.zyShock)&&isOriginalTentenType6(entry.zySteelFx)&&isOriginalLaunchImpactMedia(launch);
- const sound=createLocalRoundAudio({...voice.audio,9:heavy.audio[9],...(down?{6:launch.impact.audio}:{}),...(up?{16:launch.floor.audio[16],22:launch.floor.audio[22],31:launch.steel.audio}:{})},[2,3,9,...(down?[6]:[]),...(up?[16,22,31]:[])],{getSfxGain});
+ const guard=isSasukeZyGuardEntry(entry)?entry.zyGuard:null;
+ const sound=createLocalRoundAudio({...voice.audio,9:heavy.audio[9],...(guard?{14:guard.audio[14],26:guard.audio[26],"shock-guard":entry.zyShockGuard.audio}:{}),...(down?{6:launch.impact.audio}:{}),...(up?{16:launch.floor.audio[16],22:launch.floor.audio[22],31:launch.steel.audio}:{})},[2,3,9,...(guard?[14,26,"shock-guard"]:[]),...(down?[6]:[]),...(up?[16,22,31]:[])],{getSfxGain});
  const playHurtVoice=()=>{if(!sound.isPlaying(2)&&!sound.isPlaying(3)&&rng()<=.5){const id=voice.order[Math.floor(rng()*voice.order.length)];sound.play(id);return id;}return null;};
  const playFlyVoice=()=>{if(sound.isPlaying(2)||sound.isPlaying(3))return false;sound.play(2);return true;};
- const shock=up?createSasukeShockMedia(entry.zyShock,{playHurtVoice,playFlyVoice},"kj2",{getSfxGain,fly:true}):null;
+ const shock=up?createSasukeShockMedia(entry.zyShock,{playHurtVoice,playFlyVoice},["kj2","zh2"],{getSfxGain,fly:true}):null;
  const track=createStockHitEffectTrack(e=>{
+  if(e.guardType===9)return entry.zyShockGuard.read(e.age);if(e.guardType)return guard.frame(e.guardType,e.age);
   if(e.source===679)return launch.impact.read(e.age);
   if(e.source===507)return entry.zySteelFx.readImpact(e.age);
   if([543,261].includes(e.source))return launch.floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age);
@@ -28,8 +32,12 @@ export function createSasukeZyJ3Media(entry,{getSfxGain,rng=Math.random}={}){
  let cyan=0;const quality=stockQualityProfile(loadStockQuality());
  return Object.freeze({unlock(){sound.unlock();shock?.unlock();},step(animation,contacts,battle,prior){track.advance(animation);shock?.step(animation,contacts,battle);cyan=Math.max(0,cyan-stockShineLoss(quality,animation));
   if(down&&battle?.p2.zyDownJ!==prior?.p2.zyDownJ&&battle?.p2.zyDownJ?.shine===16777215)track.flash(.2);
-  if(up&&battle?.p2.zyUpJ!==prior?.p2.zyUpJ&&battle?.p2.zyUpJ?.shine===9720574)cyan=20;
-  for(const h of contacts)if(h.attacker==="p2"&&h.kind==="hit"&&h.id==="k3"&&h.hitType===3){
+  if(up&&battle?.p2.zyUpJ!==prior?.p2.zyUpJ&&battle?.p2.zyUpJ?.shine===9720574||battle?.p2.zyDownU!==prior?.p2.zyDownU&&battle?.p2.zyDownU?.shine===9720574)cyan=20;
+  for(const h of contacts)if(guard&&h.attacker==="p2"&&["block","break"].includes(h.kind)){
+   const type=h.hitType,cue=type===2?14:type===9?"shock-guard":26;track.mark({source:{2:571,3:554,5:663,9:828}[type],guardType:type,...h.hitCenter,age:0,add:true,facing:h.facing});sound.play(cue);track.cue(cue);
+   if(type!==2){track.flash(.15);track.startShake(6,400);}
+   if(h.kind==="break"){track.mark({source:679,...h.hitCenter,age:0,add:true,facing:battle.p1.facing});sound.play(6);track.cue(6);track.startShakeX(6,400);}
+  }else if(h.attacker==="p2"&&h.kind==="hit"&&h.id==="k3"&&h.hitType===3){
    track.mark({source:651,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});sound.play(9);track.cue(9);track.flash(.2);track.startShake(6,400);playHurtVoice();
   }else if(down&&h.attacker==="p2"&&h.kind==="hit"&&h.id==="kj1"&&h.hitType===5){
    track.mark({source:679,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});sound.play(6);track.cue(6);track.flash(.2);track.startShake(6,400);
@@ -41,6 +49,9 @@ export function createSasukeZyJ3Media(entry,{getSfxGain,rng=Math.random}={}){
    track.mark({source:e.symbol,x:e.x,y:e.y,age:0});track.startShake(e.shakeY,500);sound.play(e.soundId);track.cue(e.soundId);
   }
  },drawReaction(ctx,a){
+  if(guard&&a.slot==="p1"&&a.active==="guard"){
+   const c=findOriginalStockIchigoGuardCell(guard.actor,a.frame);if(!c)return false;ctx.save();try{ctx.translate(a.renderX??a.x,a.renderY??a.y);ctx.scale(a.facing,1);ctx.drawImage(guard.actor.image,c.sx,c.sy,c.sw,c.sh,c.x,c.y,c.sw,c.sh);}finally{ctx.restore();}return true;
+  }
   if(!up||a.active!=="zhao3-fly"||a.slot!=="p1")return false;
   const f=findOriginalIchigoZhao3HurtCell(launch.fly,a.frame,a.childFrame),k=launch.ko.actor.ichigo.find(c=>c.frame===(a.frame>=805&&a.frame<814?805:a.frame>=814&&a.frame<823?814:a.frame)),cell=f??k,image=f?launch.fly.image:k?launch.ko.images.ichigo:null;
   if(!cell||!image)return false;ctx.save();try{ctx.translate(a.renderX??a.x,a.renderY??a.y);ctx.scale(a.facing,1);ctx.drawImage(shock.tintedImage(a,image),cell.sx,cell.sy,cell.sw,cell.sh,cell.x,cell.y,cell.width??cell.sw,cell.height??cell.sh);}finally{ctx.restore();}return true;

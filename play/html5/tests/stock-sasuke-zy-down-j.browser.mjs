@@ -18,6 +18,7 @@ try{
    if(J.enterSasukeZyDownJ(first,a,input)||J.enterSasukeZyDownJ(pack,a,{attack:true})||J.enterSasukeZyDownJ(pack,a,{...input,up:true}))throw Error("wrong pack/keys");
    let s=J.enterSasukeZyDownJ(pack,a,input),cues=[],marks=[],grants=[],qi=0,paint=0;
    while(s.pose!=="idle"){
+    if(s.actionState!==(s.frame>=271?40:11))throw Error("native doSkill/endAct state");
     ctx.clearRect(0,0,500,250);if(!pack.draw(ctx,s.frame,250,200,d)||!ctx.getImageData(0,0,500,250).data.some((v,i)=>i%4===3&&v>0))throw Error("ordinary source frame");paint++;
     if(J.readSasukeZyDownJHitVO(pack,s)){marks.push(s.frame);const h=J.readSasukeZyDownJHitVO(pack,s);if(h.power!==80||h.hitx!==-10||h.hitType!==5||h.hurtType!==0||J.readSasukeZyDownJHitVO(pack,{...s}))throw Error("Type5 ordinary pull sign");}
     if(J.sasukeZyDownJGrant(pack,s,"j1"))grants.push(s.frame);

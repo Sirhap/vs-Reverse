@@ -23,6 +23,7 @@ try{
    }
    let s=J.enterSasukeZyUpJ(pack,a,input),cues=[],marks=[],grants=[],steel=[],qi=0,paint=0;
    while(s.pose!=="idle"){
+    if(s.actionState!==(s.frame>=239?40:11))throw Error("native doSkill/endAct state");
     ctx.clearRect(0,0,600,350);if(!pack.draw(ctx,s.frame,300,300,d)||!ctx.getImageData(0,0,600,350).data.some((v,i)=>i%4===3&&v>0))throw Error("source frame");paint++;
     if(s.steelBody)steel.push(s.frame);
     if(J.readSasukeZyUpJHitVO(pack,s)){marks.push(s.frame);const h=J.readSasukeZyUpJHitVO(pack,s);if(h.power!==100||h.hitType!==9||h.hity!==-5||h.hurtType!==1||J.readSasukeZyUpJHitVO(pack,{...s}))throw Error("true Type9");}

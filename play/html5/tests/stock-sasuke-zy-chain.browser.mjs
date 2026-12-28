@@ -23,9 +23,9 @@ try{
    if(vo2.power!==40||vo2.hitType!==2||J.readSasukeZyChainHitVO(first,hit2)||J.readSasukeZyChainHitVO(pack,{...hit2}))throw Error("J2 identity");
    const q=get(s,159),earlyJ3=J.stepSasukeZyFirstJ(q,{animation:true,input:{attack:true},chainPack:pack});if(earlyJ3.frame!==160)throw Error("early J3");
    for(const f of [160,166]){const a=get(s,f),n=J.stepSasukeZyFirstJ(a,{animation:true,input:{attack:true},chainPack:pack});if(n.frame!==181||n.vecX!==20*d)throw Error("native J3 grant");}
-   const cutoff=get(s,167);if(J.stepSasukeZyFirstJ(cutoff,{animation:true,input:{attack:true},chainPack:pack}).frame!==168)throw Error("expired J3 grant");
+   const cutoff=get(s,167);if(cutoff.actionState!==40)throw Error("J2 endAct state");if(J.stepSasukeZyFirstJ(cutoff,{animation:true,input:{attack:true},chainPack:pack}).frame!==168)throw Error("expired J3 grant");
    s=J.stepSasukeZyFirstJ(get(s,160),{animation:true,input:{attack:true},chainPack:pack});
-   const hit3=get(s,187),vo3=J.readSasukeZyChainHitVO(pack,hit3);
+   if(get(s,201).actionState!==40)throw Error("J3 endAct state");const hit3=get(s,187),vo3=J.readSasukeZyChainHitVO(pack,hit3);
    if(vo3.power!==70||vo3.hitType!==3||vo3.hity!==-6||get(s,1).pose!=="idle")throw Error("J3 native hit/return");
    let paints=0;for(const f of [...Array.from({length:22},(_,i)=>150+i),...Array.from({length:27},(_,i)=>181+i)]){ctx.clearRect(0,0,500,240);if(!pack.draw(ctx,f,250,200,d)||!ctx.getImageData(0,0,500,240).data.some((v,i)=>i%4===3&&v>0))throw Error("original frame "+f);paints++;}
    const markers=Array.from({length:58},(_,i)=>150+i).filter(f=>pack.attackArea(f,100,200,d));

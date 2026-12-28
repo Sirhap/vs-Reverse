@@ -12,13 +12,13 @@ export function enterSasukeZyUpJ(p,a,input,{enabled=true}={}){
  const walk=a.active==="move"&&a.pose==="walk"&&a.frame>=10&&a.frame<=15&&a.vecX===10*a.facing;
  const j3=a.active==="candidate-j"&&a.actionLabel==="砍3"&&a.frame>=193&&a.frame<201&&a.candidateJ?.frame===a.frame&&isSasukeZyChainClock(a.candidateJ);
  if(!stand&&!walk&&!j3)return null;
- return own(p,{pose:"attack",actionLabel:"砍技2",actionState:10,frame:212,x:a.x,y:a.y,facing:a.facing,vecX:0,vecY:0,dampingX:0,bodyWarm:false,qiDelta:0,soundFrame:null,shine:null,steelBody:false,from:stand?"stand":walk?"walk":"j3"});
+ return own(p,{pose:"attack",actionLabel:"砍技2",actionState:11,frame:212,x:a.x,y:a.y,facing:a.facing,vecX:0,vecY:0,dampingX:0,bodyWarm:false,qiDelta:0,soundFrame:null,shine:null,steelBody:false,from:stand?"stand":walk?"walk":"j3"});
 }
 export function stepSasukeZyUpJ(p,s,{worldRan=true,animation=false,constrainedX=s?.x}={}){
  if(!ownsSasukeZyUpJ(p,s)||!Number.isFinite(constrainedX))return null;if(!worldRan)return s;
  const frame=s.frame+Number(animation);
  if(frame===249)return own(p,{...s,x:constrainedX,frame:1,pose:"idle",actionLabel:"站立",actionState:0,qiDelta:0,soundFrame:null,shine:null,bodyWarm:false,steelBody:false});
- return own(p,{...s,x:constrainedX,frame,qiDelta:animation&&frame===213?10:0,soundFrame:animation&&[213,217,221].includes(frame)?frame:null,shine:animation&&frame===221?9720574:null,bodyWarm:animation||s.bodyWarm,steelBody:frame>=213&&frame<220});
+ return own(p,{...s,x:constrainedX,frame,actionState:frame>=239?40:11,qiDelta:animation&&frame===213?10:0,soundFrame:animation&&[213,217,221].includes(frame)?frame:null,shine:animation&&frame===221?9720574:null,bodyWarm:animation||s.bodyWarm,steelBody:frame>=213&&frame<220});
 }
 export const readSasukeZyUpJHitVO=(p,s)=>ownsSasukeZyUpJ(p,s)&&s.bodyWarm&&[221,222,223].includes(s.frame)?hit:null;
-export const sasukeZyUpJGrant=(p,s,kind)=>ownsSasukeZyUpJ(p,s)&&s.frame>=230&&s.frame<239&&["up-u","dash","upper-bisha"].includes(kind);
+export const sasukeZyUpJGrant=(p,s,kind)=>ownsSasukeZyUpJ(p,s)&&s.actionState===11&&s.frame>=230&&s.frame<239&&["up-u","dash","upper-bisha"].includes(kind);

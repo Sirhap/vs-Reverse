@@ -1,3 +1,4 @@
+import {isSasukeZyGuardEntry,isOwnedSasukeZyGuardSample} from "./stock-sasuke-zy-guard-sample.mjs";
 import {isUlquiorraDefenseEntry} from "./stock-ulquiorra-defense.mjs";
 import {isOwnedUlquiorraGuardSample} from "./stock-ulquiorra-guard-sample.mjs";
 import {sampleSasukeSuper} from "./stock-sasuke-super-branch.mjs";
@@ -20,7 +21,7 @@ export function isSasukeType9GuardEntry(e){
  return e?.id==="sasuke"&&isVerifiedOriginalStockIchigoGuard(e.ichigoGuard)&&isOriginalShockGuard(e.shockGuard)&&isOriginalStockGuardBreakEffects(e.guardBreak);
 }
 const idle=a=>{const stand=createStockWalk("ichigo",a);return {...a,...stand,vecX:0,vecY:0,active:"move",move:createJumpPreviewState(stand),frame:1,actionLabel:"站立",actionState:0,idleFrame:2,childFrame:0,cachedBodyFrame:null,justDefenseFrames:6,defenseHit:null,currentHurtDamage:0,sasukeGuardBreakHold:null};};
-export const isTrainingIchigoGuardEntry=e=>isSasukeType9GuardEntry(e)||isChadGuardEntry(e)||isUlquiorraDefenseEntry(e);
+export const isTrainingIchigoGuardEntry=e=>isSasukeType9GuardEntry(e)||isChadGuardEntry(e)||isUlquiorraDefenseEntry(e)||isSasukeZyGuardEntry(e);
 export function stepTrainingIchigoGuard(entry,a,input,c){
  if(!isTrainingIchigoGuardEntry(entry)||a.id!=="ichigo"||a.slot!=="p1"||c.mode!==40)return null;
  const camera={zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect};
@@ -30,7 +31,7 @@ export function stepTrainingIchigoGuard(entry,a,input,c){
   if(!c.animation)return n;
   const hold=a.sasukeGuardBreakHold-1,gap=Math.max(0,a.hitGap-1),e=stepStockGuardEnergyAnimation(n);
   if(hold<0)return {...idle(e),canBeHit:false,isAllowBeHit:false,sasukeGuardResume:true};
-  const frame=(isChadGuardEntry(entry)||isUlquiorraDefenseEntry(entry))?Math.min(784,777+42-hold):784;
+  const frame=(isChadGuardEntry(entry)||isUlquiorraDefenseEntry(entry)||isSasukeZyGuardEntry(entry))?Math.min(784,777+42-hold):784;
   return {...e,frame,cachedBodyFrame:frame,sasukeGuardBreakHold:hold,hitGap:gap,canBeHit:gap===0,isAllowBeHit:gap===0};
  }
  if(a.active!=="guard"&&!(c.actionEnabled!==false&&a.active==="move"&&!a.move.jumpState&&a.grounded&&input.down&&!input.up&&!input.attack&&!input.skill&&!input.jump&&!input.assist))return null;
@@ -49,6 +50,8 @@ export function resolveTrainingIchigoGuard(entry,sample,owner,victim){
     !victim.defenseActive||victim.guardProfile!==ICHIGO_GUARD_PROFILE||stockGuardRearHit(victim,owner))return null;
  if(isUlquiorraDefenseEntry(entry)){
   if(!isOwnedUlquiorraGuardSample(entry,sample,owner,victim))return null;
+ }else if(isSasukeZyGuardEntry(entry)){
+  if(!isOwnedSasukeZyGuardSample(entry,sample,owner,victim))return null;
  }else if(isChadGuardEntry(entry)){
   if(!isOwnedChadGuardSample(entry,sample,owner,victim))return null;
  }else{
@@ -66,7 +69,7 @@ export function resolveTrainingIchigoGuard(entry,sample,owner,victim){
    holdAnimation:broken?42:vo.hurtType===1?10:Math.max(5,Math.min(10,Math.trunc(vo.hurtTime/1000*60/5))),vectorX,dampingX:broken?.1:1,
    hitRect:F(r),hitCenter:F({x:r.x+r.width/2,y:r.y+r.height/2}),facing:owner.facing,hurtVelocity:F({x:vectorX,y:0})});
  const next=broken?{...victim,hp:c.hpAfter,energy:0,energyCooldown:24,energyOverLoad:false,qi:Math.min(300,victim.qi+c.victimQiGain),
-  currentHurtDamage:appendStockHurtDamage(victim,c),active:"hurt",pose:"hurt",frame:(isChadGuardEntry(entry)||isUlquiorraDefenseEntry(entry))?777:784,cachedBodyFrame:null,actionState:21,actionLabel:"被打",sasukeGuardBreakHold:42,
+  currentHurtDamage:appendStockHurtDamage(victim,c),active:"hurt",pose:"hurt",frame:(isChadGuardEntry(entry)||isUlquiorraDefenseEntry(entry)||isSasukeZyGuardEntry(entry))?777:784,cachedBodyFrame:null,actionState:21,actionLabel:"被打",sasukeGuardBreakHold:42,
   vecX:vectorX,vecY:0,dampingX:.1,dampingY:0,defenseActive:false,defending:false,isDefensing:false,defenseHiting:false,defenseHold:0,
   canBeHit:false,isAllowBeHit:false,hitGap:c.hitGap,defenseHit:vo,justDefenseFrames:0}:applyStockGuardContact(victim,c);
  return next?{actor:{...next,isAllowBeHit:false},contact:c}:null;

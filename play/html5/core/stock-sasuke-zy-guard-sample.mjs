@@ -1,0 +1,25 @@
+// Real #642 guard intersection against the original #966 ground markers.
+import {isOriginalChadGuard} from "./original-stock-chad-guard.mjs";
+import {isOriginalShockGuard} from "./original-stock-shock-guard.mjs";
+import {isOriginalStockGuardBreakEffects} from "./original-stock-guard-break-effects.mjs";
+import {isOriginalSasukeZyUpJ,isOriginalSasukeZyDownU} from "./original-stock-sasuke-zy.mjs";
+import {readSasukeZyFirstJHitVO,readSasukeZyChainHitVO} from "./stock-sasuke-zy-first-j.mjs";
+import {readSasukeZyDownJHitVO} from "./stock-sasuke-zy-down-j.mjs";
+import {readSasukeZyUpJHitVO} from "./stock-sasuke-zy-up-j.mjs";
+import {readSasukeZyDownUHitVO} from "./stock-sasuke-zy-down-u.mjs";
+import {readStockGuardBody,ICHIGO_GUARD_PROFILE} from "./stock-guard.mjs";
+import {stockSecondJWorldRect,stockSecondJIntersection} from "./stock-second-j.mjs";
+export const isSasukeZyGuardEntry=e=>e?.id==="sasuke_zy"&&isOriginalChadGuard(e.zyGuard)&&isOriginalShockGuard(e.zyShockGuard)&&isOriginalStockGuardBreakEffects(e.zyLaunch?.impact)&&isOriginalSasukeZyUpJ(e.zyUpJ)&&isOriginalSasukeZyDownU(e.zyDownU);
+export function isOwnedSasukeZyGuardSample(e,s,a,b){
+ if(!isSasukeZyGuardEntry(e)||a?.id!=="sasuke_zy"||a.slot!=="p2"||a.cachedBodyFrame!==a.frame||b?.id!=="ichigo"||b.slot!=="p1"||b.active!=="guard"||b.guardProfile!==ICHIGO_GUARD_PROFILE||!b.defenseActive||b.cachedBodyFrame!==b.frame)return false;
+ let p,vo;
+ if(a.active==="candidate-j"){
+  p=a.actionLabel==="砍1"?e.firstJ:e.zyChain;vo=a.actionLabel==="砍1"?readSasukeZyFirstJHitVO(p,a.candidateJ):readSasukeZyChainHitVO(p,a.candidateJ);
+ }else if(a.active==="zy-down-j"){p=e.zyDownJ;vo=readSasukeZyDownJHitVO(p,a.zyDownJ);}
+ else if(a.active==="zy-up-j"){p=e.zyUpJ;vo=readSasukeZyUpJHitVO(p,a.zyUpJ);}
+ else if(a.active==="zy-down-u"){p=e.zyDownU;vo=readSasukeZyDownUHitVO(p,a.zyDownU);}
+ if(!vo||vo!==s?.hitVO)return false;
+ const m=p.attackArea(a.frame,a.x,a.y,a.facing),target=stockSecondJWorldRect(readStockGuardBody(b.frame,b.guardProfile),b);
+ const r=m&&target&&stockSecondJIntersection({left:m.x,top:m.y,right:m.x+m.width,bottom:m.y+m.height},target);
+ return !!r&&["x","y","width","height"].every(k=>Math.abs(r[k]-s.rect?.[k])<1e-9);
+}
