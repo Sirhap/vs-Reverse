@@ -1,4 +1,4 @@
-// FighterEffectCtrl uses a knockout yellow GlowFilter (20 × 20, strength 2,
+// FighterEffectCtrl uses a knockout white/yellow GlowFilter (20 × 20, strength 2,
 // quality 1). Apply one separable box pass to the signed pose's actual alpha.
 export function stockSteelGlow(bitmap,c,color){
   const pad=10,W=c.sw+2*pad,H=c.sh+2*pad,g=new OffscreenCanvas(W,H).getContext("2d",{willReadFrequently:true});g.drawImage(bitmap,c.sx,c.sy,c.sw,c.sh,pad,pad,c.sw,c.sh);
@@ -13,7 +13,7 @@ export function stockSteelGlow(bitmap,c,color){
 // BitmapFilterView renders the target display itself, not its collision box.
 // Measure the signed actor's transformed raster draws before applying the
 // shared filter to the assembled alpha, so a multi-part pose has one outline.
-export function createStockActorSteelGlow(drawActor){
+export function createStockActorSteelGlow(drawActor,color=0xffff00){
  const measure=new OffscreenCanvas(1,1).getContext("2d");let key=null,ink=null,left=0,top=0;
  return (world,a)=>{
   const next=a.frame+":"+a.active+":"+a.facing;
@@ -30,7 +30,7 @@ export function createStockActorSteelGlow(drawActor){
    if(x1>x0&&y1>y0){
     left=Math.floor(x0);top=Math.floor(y0);const sw=Math.ceil(x1)-left,sh=Math.ceil(y1)-top;
     const image=new OffscreenCanvas(sw,sh),g=image.getContext("2d");g.imageSmoothingEnabled=false;g.translate(-left,-top);drawActor(g,pose);
-    ink=stockSteelGlow(image,{sx:0,sy:0,sw,sh},0xffff00);
+    ink=stockSteelGlow(image,{sx:0,sy:0,sw,sh},color);
    }
   }
   if(ink)world.drawImage(ink,(a.renderX??a.x)+left-10,(a.renderY??a.y)+top-10);

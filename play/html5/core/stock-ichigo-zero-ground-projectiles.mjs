@@ -1,5 +1,6 @@
 // Native #270 招1/F237 and 招3/F315 fire actual detached Bullet children.
 import {isOriginalIchigoZeroGroundProjectiles,isOriginalIchigoZeroChain,isOriginalIchigoZeroDirectionJ} from "./original-stock-ichigo-zero.mjs";
+import {hasZeroDownUGrant} from "./stock-ichigo-zero-down-u.mjs";
 import {hasIchigoZeroGroundGrant} from "./stock-ichigo-zero-first-j.mjs";
 import {hasIchigoZeroDirectionJGrant} from "./stock-ichigo-zero-direction-j.mjs";
 import {intersectStockBodies} from "./stock-body-push.mjs";
@@ -9,14 +10,15 @@ const neutralVO=F({id:"zh1",power:80,hitType:5,hitx:3,hity:0,hurtTime:0,hurtType
 const upperVO=F({...neutralVO,id:"zh3",hity:-3});
 export const ownsZeroGroundProjectileAction=(p,s)=>actions.get(s)===p&&isOriginalIchigoZeroGroundProjectiles(p);
 export const ownsZeroShot=(p,s)=>shots.get(s)===p&&isOriginalIchigoZeroGroundProjectiles(p);
-export function enterZeroGroundProjectile(p,a,input,{chainPack,directionPack,enabled=true,x=a?.x}={}){
+export function enterZeroGroundProjectile(p,a,input,{chainPack,directionPack,downPack,enabled=true,x=a?.x}={}){
  const upper=Boolean(input?.up),label=upper?"招3":"招1";
  if(!isOriginalIchigoZeroGroundProjectiles(p)||!enabled||a?.id!=="ichigo_zero"||a.actorSymbol!==270||!a.alive||!a.grounded||a.inAir||!input?.skill||
   input.down||input.attack||input.jump||input.dash||input.super||input.assist||input.catch||![1,-1].includes(a.facing)||![x,a.y].every(Number.isFinite))return null;
  const chain=a.active==="candidate-j"&&isOriginalIchigoZeroChain(chainPack)&&a.frame===a.candidateJ?.frame&&hasIchigoZeroGroundGrant(a.candidateJ,label);
  const direction=a.active==="zero-direction-j"&&isOriginalIchigoZeroDirectionJ(directionPack)&&a.frame===a.zeroDirectionJ?.frame&&hasIchigoZeroDirectionJGrant(directionPack,a.zeroDirectionJ,label);
  const neutral=a.active==="move"&&a.actionState===0&&!a.move?.jumpState&&["idle","walk"].includes(a.pose);
- if(!chain&&!direction&&!neutral)return null;
+ const down=upper&&a.active==="zero-down-u"&&hasZeroDownUGrant(downPack,a.zeroDownU,label)&&a.frame===a.zeroDownU.frame;
+ if(!chain&&!direction&&!down&&!neutral)return null;
  return own(actions,p,{id:a.id,actorSymbol:270,kind:upper?"zh3":"zh1",frame:upper?308:230,pose:"attack",actionLabel:label,actionState:11,
   x,y:a.y,facing:a.facing,vecX:0,vecY:0,dampingX:0,qiDelta:0,cue:null,shine:null,fire:false});
 }
