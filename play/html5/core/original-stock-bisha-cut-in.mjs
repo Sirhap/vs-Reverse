@@ -1,3 +1,4 @@
+import {isOriginalNarutoFourTailWI} from "./original-naruto-four-tail-wi.mjs";
 import {isOriginalChadSuperBisha,isOriginalChadNeutralBisha,isOriginalChadUpperBisha} from "./original-stock-chad.mjs";
 import {isOriginalIchigoWanjieGroundBisha,isOriginalIchigoWanjieUpperBisha,isOriginalIchigoWanjieSuperBisha} from "./original-stock-ichigo-wanjie.mjs";
 import {isOriginalNarutoFourTailWankai} from "./original-naruto-four-tail-wankai.mjs";
@@ -17,7 +18,7 @@ import {isOriginalRenjiBishaFace} from "./original-stock-renji-bisha-faces.mjs";
 import {isOriginalIchigoGroundBisha} from "./original-stock-ichigo-ground-bisha.mjs";
 import {isOriginalIchigoSuperBisha} from "./original-stock-ichigo-super-bisha.mjs";
 
-const validFace=media=>isOriginalChadSuperBisha(media)||isOriginalChadUpperBisha(media)||isOriginalChadNeutralBisha(media)||isOriginalIchigoWanjieSuperBisha(media)||isOriginalIchigoWanjieUpperBisha(media)||isOriginalIchigoWanjieGroundBisha(media)||isOriginalNarutoFourTailWankai(media)||isOriginalSasukeBishaFace1(media)||isOriginalRenjiBishaFace(media)||isOriginalNarutoWankai(media)||isOriginalSasukeGroundBisha(media)||isOriginalNarutoUpBisha(media)||isOriginalNarutoGroundBisha(media)||isOriginalStockRukiaGroundBisha(media)||isOriginalStockRukiaSuperBisha(media)||isOriginalIchigoGroundBisha(media)||isOriginalIchigoSuperBisha(media)||isOriginalStockIchigoBankaiTransform(media)||isOriginalStockIchigoHalfTransform(media);
+const validFace=media=>isOriginalNarutoFourTailWI(media)||isOriginalChadSuperBisha(media)||isOriginalChadUpperBisha(media)||isOriginalChadNeutralBisha(media)||isOriginalIchigoWanjieSuperBisha(media)||isOriginalIchigoWanjieUpperBisha(media)||isOriginalIchigoWanjieGroundBisha(media)||isOriginalNarutoFourTailWankai(media)||isOriginalSasukeBishaFace1(media)||isOriginalRenjiBishaFace(media)||isOriginalNarutoWankai(media)||isOriginalSasukeGroundBisha(media)||isOriginalNarutoUpBisha(media)||isOriginalNarutoGroundBisha(media)||isOriginalStockRukiaGroundBisha(media)||isOriginalStockRukiaSuperBisha(media)||isOriginalIchigoGroundBisha(media)||isOriginalIchigoSuperBisha(media)||isOriginalStockIchigoBankaiTransform(media)||isOriginalStockIchigoHalfTransform(media);
 const dir=new URL("../assets/stock-bisha-cut-in/",import.meta.url);
 const manifestPin="88175024c36a35c8346f2743e07202a090cade2b4a092253e5f0029c8bef1ace";
 const assets=new WeakMap(),states=new WeakSet(),freeze=Object.freeze;
@@ -57,8 +58,8 @@ function canvas(w,h){const c=new OffscreenCanvas(w,h);return c.getContext("2d",{
 export function createStockBishaCutInPainter(pack,media){
   if(!assets.has(pack)||!validFace(media))return null;
   const originalFace=(isOriginalChadSuperBisha(media)||isOriginalChadNeutralBisha(media)||isOriginalChadUpperBisha(media))?media.face("bisha"):media.face;
-  const raw=canvas(169,120),tint=canvas(169,120);raw.drawImage(originalFace,0,0);
-  const pixels=raw.getImageData(0,0,169,120),scratch=tint.createImageData(169,120);
+  const {width,height}=media.face,raw=canvas(width,height),tint=canvas(width,height);raw.drawImage(originalFace,0,0);
+  const pixels=raw.getImageData(0,0,width,height),scratch=tint.createImageData(width,height);
   let key;
   function face(r,g,b){
     if(!(r||g||b))return originalFace;

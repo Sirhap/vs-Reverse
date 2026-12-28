@@ -123,6 +123,7 @@ export function startArcadeNarutoFourTailDownUFly(v,h){
     !v.alive||v.hp<=110||v.inAir||v.isTouchSide||![10,-10].includes(h.pushX))return null;
  return {...beginHorizontalFly(v,h,defs[v.id],false,"bisha-fly"),lastHurtId:"zh2"};
 }
+export function startArcadeNarutoFourTailWIFly(v,h){const vo=h?.hitVO;if(!defs[v.id]||vo?.id!=="sbs"||vo.power!==350||vo.hitType!==3||vo.hurtType!==1||vo.hity!==-15||v.hp<=350||!v.alive||v.inAir||v.isTouchSide||![10,-10].includes(h.pushX))return null;return {...beginHorizontalFly(v,h,defs[v.id],false,"bisha-fly"),vecY:-21,lastHurtId:vo.id};}
 export function startArcadeNarutoFourTailSJFly(v,h){const vo=h?.hitVO;if(!defs[v.id]||vo?.id!=="kj2"||vo.power!==100||vo.hitType!==5||vo.hurtType!==1||vo.hity!==-5||v.hp<=100||!v.alive||v.inAir||v.isTouchSide||![8,-8].includes(h.pushX))return null;return {...beginHorizontalFly(v,h,defs[v.id],false,"down-j-fly"),vecY:-11,lastHurtId:vo.id};}
 export function startArcadeNarutoFourTailWUFly(v,h){const vo=h?.hitVO;if(!defs[v.id]||vo?.id!=="zh33"||vo.power!==30||vo.hitType!==1||vo.hity!==-8||v.hp<=30||!v.alive)return null;return {...beginHorizontalFly(v,h,defs[v.id],false,"bisha-fly"),vecY:vo.hity-(v.inAir?3:6),lastHurtId:vo.id};}
 export function startArcadeNarutoFourTailWJFly(v,h){const vo=h?.hitVO;if(!defs[v.id]||!["kj12","kj1"].includes(vo?.id)||vo.power!==120||vo.hitType!==3||vo.hity!==-10||v.hp<=120||!v.alive||v.inAir)return null;return {...beginHorizontalFly(v,h,defs[v.id],false,"bisha-fly"),facing:v.facing,vecY:-16,lastHurtId:vo.id};}

@@ -2,7 +2,7 @@ import {trialFourTailKo} from "./arcade-naruto-four-tail-ko-live.mjs";
 import assert from "node:assert/strict";
 // Keep the ordinary round playing: all 600 qi for the two transformations
 // comes from real attacks, not a test write to either fighter.
-export async function trialNarutoFourTail(p,{read,run,cdp,pts},firstJ=false,hurt=false,chain=false,fourth=false,ko=false,downU=false,steelProof=false,neutralU=false,upJ=false,upU=false,downJ=false){
+export async function trialNarutoFourTail(p,{read,run,cdp,pts},firstJ=false,hurt=false,chain=false,fourth=false,ko=false,downU=false,steelProof=false,neutralU=false,upJ=false,upU=false,downJ=false,upI=false){
  let r=await read(),cuts=0;const startHp=r.vhp,startLife=r.hp,rows=[];
  const approach=async()=>{const key=r.vx>=r.x?"d":"a";if(Math.abs(r.vx-r.x)<45){const back=key==="d"?"a":"d";await p.keyboard.down(back);for(let n=0;n<100&&Math.abs(r.vx-r.x)<65;n++)r=await run(17);await p.keyboard.up(back);}
   await p.keyboard.down(key);
@@ -25,6 +25,33 @@ export async function trialNarutoFourTail(p,{read,run,cdp,pts},firstJ=false,hurt
  assert(walk.vec===-10&&walk.sym===1858&&r.x<x&&r.frame===1&&r.id==="naruto");
  const steps=await p.evaluate(n=>window.bleachSound.slice(n).map(v=>v[0]),stepStart);assert(steps.filter(n=>[16128,13824].includes(n)).length>=2,JSON.stringify(steps));
  const pixels=await p.evaluate(()=>window.wankaiDraw);assert(pixels.second>100&&pixels.four>2);console.log(JSON.stringify({cuts,rows,frozen:[...frozen],syms:[...syms],hp:r.hp,frame:r.frame,id:r.id,vec:walk.vec,pcm,steps,pixels}));
+ if(upI){
+  // The skill costs 100 native qi; earn it from ten real reverse whiffs,
+  // not from a modified life bar or a synthesized actor.
+  const before=r.vhp,charges=[];
+  assert(r.dir===-1&&r.vx>r.x,JSON.stringify(r));
+  for(let i=0;i<10;i++){
+   // Idle auto-facing is source-native; face away again by real walking.
+   await p.keyboard.down("a");r=await run(50);await p.keyboard.up("a");assert(r.dir===-1&&r.vx>r.x);
+   await p.keyboard.down("u");r=await run(34);await p.keyboard.up("u");
+   for(let j=0;j<260&&(r.phase!=="naruto-sw-move"||r.shots||r.qi<(i+1)*10);j++)r=await run(15);
+   charges.push([r.qi,r.vhp]);assert(r.qi===(i+1)*10&&r.vhp===before&&r.phase==="naruto-sw-move",JSON.stringify({r,charges}));
+  }
+  await approach();const start=r.vhp,qi=r.qi,vqi=r.vqi,tick=r.tick,cues=await p.evaluate(()=>window.bleachSound.length),frames=new Set(),hits=new Map(),frozen=new Set(),steel=new Set(),shines=new Set(),ys=[];
+  const pts2=[];for(const [i,key] of ["KeyW","KeyI"].entries()){const z=await p.locator('#local-duel-controls .p1 [data-key="'+key+'"]').boundingBox();assert(z);pts2.push({id:7+i,x:z.x+z.width/2,y:z.y+z.height/2});}
+  await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:pts2});let seen=false,face=false,stacked=false;
+  for(let i=0;i<650;i++){r=await run(8);if(r.phase==="naruto-sw-wi"){
+    frames.add(r.frame);if(!seen){seen=true;await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});}
+    if(r.cut)frozen.add([r.tick,r.vframe,r.vx,r.vhp].join(":"));if(r.superSteel)steel.add(r.frame);if(r.shine)shines.add(r.shine);face||=r.face>=2;stacked||=r.wiShines?.length===2;
+   }for(const h of r.contacts)if(h.tick>tick&&h.attacker==="p1")hits.set(h.tick,h);if(r.vair)ys.push([r.vvy,r.vyPos]);
+   if(seen&&r.phase==="naruto-sw-move"&&r.vpose==="idle")break;
+  }
+  const pcm=await p.evaluate(n=>window.bleachSound.slice(n).map(v=>v[0]),cues),art=await p.evaluate(()=>window.wankaiDraw);
+  const data={r,start,qi,vqi,charges,frames:[...frames],hits:[...hits.values()],frozen:[...frozen],steel:[...steel],shines:[...shines],face,stacked,ys,pcm,art};
+  // F747 contact freezes 24 wall callbacks; the white flash naturally expires before F748.
+  const hitFrame=[...hits.values()][0]?.frame;
+  assert(seen&&face&&(hitFrame===747?!stacked:stacked)&&frozen.size===1&&r.vhp===start-350&&r.qi===0&&r.vqi===vqi+20&&hits.size===1&&[...hits.values()][0].hitType===3&&steel.has(743)&&steel.has(761)&&!steel.has(762)&&shines.has("#ffffff")&&shines.has("#600018")&&pcm.includes(12691)&&pcm.includes(9216)&&art.wi>30&&art.wiFace>2&&r.phase==="naruto-sw-move"&&r.frame===1,JSON.stringify(data));console.log(JSON.stringify(data));return;
+ }
  if(downJ){
   await approach();const start=r.vhp,qi=r.qi,tick=r.tick,cues=await p.evaluate(()=>window.bleachSound.length),frames=new Set(),hits=new Map(),slows=new Set(),shadows=new Set(),dust=new Set(),ys=[];
   const pts2=[];for(const [i,key] of ["KeyS","KeyJ"].entries()){const z=await p.locator('#local-duel-controls .p1 [data-key="'+key+'"]').boundingBox();assert(z);pts2.push({id:7+i,x:z.x+z.width/2,y:z.y+z.height/2});}
