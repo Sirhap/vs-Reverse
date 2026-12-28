@@ -1,0 +1,7 @@
+import assert from "node:assert/strict";import {createRequire} from "node:module";
+const {chromium}=createRequire(import.meta.url)("playwright"),u=new URL(process.env.BVN_PREVIEW_URL),b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+try{const p=await b.newPage();await p.goto(new URL("core/original-stock-ulquiorra.mjs",u).href);
+const r=await p.evaluate(async()=>{const M=await import("./original-stock-ulquiorra.mjs"),pack=await M.loadOriginalUlquiorraAirU(),g=new OffscreenCanvas(800,600).getContext("2d");if(!M.isOriginalUlquiorraAirU(pack))throw Error("missing source");let ink=0,hit=[];
+for(let f=93;f<112;f++){g.clearRect(0,0,800,600);if(!pack.draw(g,f,400,400,1))throw Error(f);const v=g.getImageData(0,0,800,600).data;for(let i=3;i<v.length;i+=4)if(v[i])ink++;if(pack.attackArea(f,400,400,1))hit.push(f);}
+const a=pack.sound(96),q=pack.sound(103),v=a.getChannelData(0),b=a.getChannelData(1),end=Math.max(...v.slice(8342).map(Math.abs)),idx=v.findIndex(x=>Math.abs(x)>.005),ratio=v[idx]/b[idx],idx2=q.getChannelData(0).findIndex(x=>Math.abs(x)>.005);return {ink,hit,formats:[[a.length,a.sampleRate,a.numberOfChannels],[q.length,q.sampleRate,q.numberOfChannels]],end,ratio,ratio2:q.getChannelData(0)[idx2]/q.getChannelData(1)[idx2]};});
+assert(r.ink>10000);assert.deepEqual(r.formats,[[9792,11025,2],[8261,22050,2]]);assert.equal(r.end,0);assert(Math.abs(r.ratio-16532/15646)<1e-5);assert(Math.abs(r.ratio2-20369/20665)<1e-5);assert(r.hit.length>0);console.log(JSON.stringify(r));}finally{await b.close();}

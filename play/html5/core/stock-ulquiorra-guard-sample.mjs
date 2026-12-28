@@ -1,3 +1,4 @@
+import {sampleUlquiorraAirU} from "./stock-ulquiorra-air-u.mjs";
 import {sampleUlquiorraAirJ} from "./stock-ulquiorra-air-j.mjs";
 import {sampleUlquiorraGuirenJ} from "./stock-ulquiorra-guiren-entry.mjs";
 // Recheck #373's signed contact against the real #642 guarding rectangle.
@@ -11,7 +12,7 @@ import {sampleUlquiorraSuperBisha} from "./stock-ulquiorra-super-bisha.mjs";
 import {readUlquiorraThrow1Hit,readUlquiorraThrow2Hit} from "./stock-ulquiorra-throws.mjs";
 import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
 import {readStockGuardBody} from "./stock-guard.mjs";
-const specs=Object.freeze({"ulquiorra-air-j":["ulquiorraAirJ",sampleUlquiorraAirJ],"ulquiorra-neutral-bisha":["ulquiorraNeutralBisha",sampleUlquiorraNeutralBisha],"ulquiorra-upper-bisha":["ulquiorraUpperBisha",sampleUlquiorraUpperBisha],"ulquiorra-air-bisha":["ulquiorraAirBisha",sampleUlquiorraAirBisha],"ulquiorra-super-bisha":["ulquiorraSuperBisha",sampleUlquiorraSuperBisha]});
+const specs=Object.freeze({"ulquiorra-air-u":["ulquiorraAirU",sampleUlquiorraAirU],"ulquiorra-air-j":["ulquiorraAirJ",sampleUlquiorraAirJ],"ulquiorra-neutral-bisha":["ulquiorraNeutralBisha",sampleUlquiorraNeutralBisha],"ulquiorra-upper-bisha":["ulquiorraUpperBisha",sampleUlquiorraUpperBisha],"ulquiorra-air-bisha":["ulquiorraAirBisha",sampleUlquiorraAirBisha],"ulquiorra-super-bisha":["ulquiorraSuperBisha",sampleUlquiorraSuperBisha]});
 export function isOwnedUlquiorraGuardSample(e,s,a,b){
  if(!isUlquiorraDefenseEntry(e)||a?.id!=="ulquiorra"||a.slot!=="p2"||b?.id!=="ichigo"||b.slot!=="p1"||b.frame!==b.cachedBodyFrame||s.hitVO.hitType===11&&s.hitVO.isBreakDef)return false;
  const raw=readStockGuardBody(b.frame,b.guardProfile),t=raw&&stockSecondJWorldRect(raw,b);if(!t)return false;const body={x:t.left,y:t.top,width:t.right-t.left,height:t.bottom-t.top};
