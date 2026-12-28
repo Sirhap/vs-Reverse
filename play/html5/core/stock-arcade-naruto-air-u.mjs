@@ -1,3 +1,4 @@
+import {isOriginalNarutoFourTailAirU} from "./original-naruto-four-tail-air-u.mjs";
 // #737 modern 跳招, 跳招2 and 跳招3. Source floor callback replaces the
 // looping dive with its authored landing; no obsolete F101 or normal land cel.
 import {isArcadeNarutoPlayer} from "./stock-arcade-naruto-player.mjs";
@@ -40,14 +41,15 @@ export function stepArcadeNarutoAirU(pack,mission,a,{enter=false,animation=false
 
 // Same source three-animation capture and alpha decay as the ground shadow.
 export function createNarutoAirUShadow(pack){
- if(!isOriginalNarutoAirU(pack))return null;
+ const fourTail=isOriginalNarutoFourTailAirU(pack);if(!fourTail&&!isOriginalNarutoAirU(pack))return null;
+ const isOn=a=>fourTail?a.active==="naruto-sw-air-u"&&a.fourAirUState?.shadow:a.active==="naruto-air-u"&&a.airUState?.shadow;
  let active=false,retained=false,counter=0,shadows=[];
  return f({
   advance(animation,a){if(!animation||!retained)return;if(!active&&!shadows.length){retained=false;return;}
-   if(active&&counter++>1){counter=0;if(a.active==="naruto-air-u"&&a.airUState?.shadow&&pack.frame(a.frame))shadows.push({frame:a.frame,x:a.renderX??a.x,y:a.renderY??a.y,facing:a.facing,alpha:.8});}
+   if(active&&counter++>1){counter=0;if(isOn(a)&&pack.frame(a.frame))shadows.push({frame:a.frame,x:a.renderX??a.x,y:a.renderY??a.y,facing:a.facing,alpha:.8});}
    for(let i=0;i<shadows.length;i++){shadows[i].alpha-=.1;if(shadows[i].alpha<=0)shadows.splice(i,1);}
   },
-  observe(a){const on=a.active==="naruto-air-u"&&a.airUState?.shadow;if(on&&!active){if(!retained)counter=0;active=retained=true;}else if(!on)active=false;},
+  observe(a){const on=isOn(a);if(on&&!active){if(!retained)counter=0;active=retained=true;}else if(!on)active=false;},
   draw(ctx){for(const e of [...shadows].reverse()){ctx.save();try{ctx.globalAlpha=e.alpha;ctx.imageSmoothingEnabled=false;pack.draw(ctx,e.frame,e.x,e.y,e.facing,{shadowed:true});}finally{ctx.restore();}}},
   read:()=>f({active,shadows:shadows.map(x=>({...x}))}),clear(){active=retained=false;shadows=[];counter=0;}
  });

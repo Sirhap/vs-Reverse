@@ -256,15 +256,16 @@ export function stepJumpPreview(state, sample = {}, {
 export function resumeJumpAfterDash(previous,physics,world){
   return resumeJumpFromAction(previous,{...physics,vecX:0,vecY:0,dampingX:0,dampingY:0,gravity:0},world,{fromFrame:49,jumpTimes:0,event:"dash-end"});
 }
-export function resumeJumpFromAction(previous,physics,world,{fromFrame,jumpTimes,event="action-end",deferLanding=false}){
-  const base={...physics,actionState:0,controllerOnFloor:false,jumping:false,falling:false,landingGrant:true,jumpTimes,isApplyG:true};
+export function resumeJumpFromAction(previous,physics,world,{fromFrame,jumpTimes,event="action-end",deferLanding=false,actionState=0,landAnimation=false}){
+  const base={...physics,actionState,controllerOnFloor:false,jumping:false,falling:false,landingGrant:true,jumpTimes,isApplyG:true};
   // Source idle() of an air attack first calls fall() when the controller
   // has not received a floor callback, even if physics already reached Y.
-  const jump=deferLanding&&!physics.inAir?{...base,phase:"fall",frame:STOCK_JUMP_PROFILES[physics.fighter].frames.fall,frameCallbacks:0,
+  let jump=deferLanding&&!physics.inAir?{...base,phase:"fall",frame:STOCK_JUMP_PROFILES[physics.fighter].frames.fall,frameCallbacks:0,
     falling:true,jumpGranted:true,dropGranted:false,quickJumpGranted:false,horizontalAirGrant:true,vecX:0}:pollStockJump(base);
+  if(landAnimation&&jump.phase==="landing")jump=stepStockJumpAnimation(jump);
   const actor=projectJump(previous.actor,jump);
   const childFrame=advanceVisibleChild(jump.fighter,fromFrame,jump.frame,0);
-  return seal(actor,jump,false,{...previous.evidence,tick:world,animation:true,
+  return seal(actor,jump,false,{...previous.evidence,tick:world,animation:event==="land"?landAnimation:true,
     x:jump.x,y:jump.y,frame:jump.frame,phase:jump.phase,action:jump.actionState,
     childFrame,jumpTimes:jump.jumpTimes,inAir:jump.inAir,event});
 }
