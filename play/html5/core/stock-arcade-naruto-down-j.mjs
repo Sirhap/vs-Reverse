@@ -33,9 +33,10 @@ export function advanceNarutoDownJ(pack,a,{enter=false,animation=false,targetBod
 // actual hit marker. This slice admits only living, grounded, non-overload
 // normal steel against the three supported ordinary first-stage hits.
 export function applyNarutoGroundSteel(a,vo,rect,facing,frame,extra={}){
+ const four=a.actorSymbol===1858&&a.active==="naruto-sw-down-u"&&a.steel&&a.frame>=404&&a.frame<=410;
  const down=a.active==="naruto-down-j"&&a.downJSteel,up=a.active==="naruto-zhao3"&&a.steel&&a.zhao3State?.phase==="zhao3"&&a.frame>=491&&a.frame<=495;
- if(!down&&!up||!a.alive||a.inAir||a.isTouchSide||!a.canBeHit||a.hitGap!==0||
-   a.energyOverLoad||vo.hurtType!==0||vo.hity!==0||![1,2,4].includes(vo.hitType)||vo.isBreakDef||![1,-1].includes(facing)||a.hp<=vo.power*.65)return f({boundary:up?"naruto-up-u-steel-unsupported":"naruto-down-j-steel-unsupported"});
+ if(!down&&!up&&!four||!a.alive||a.inAir||a.isTouchSide||!a.canBeHit||a.hitGap!==0||
+   a.energyOverLoad||vo.hurtType!==0||vo.hity!==0||![1,2,4].includes(vo.hitType)||vo.isBreakDef||![1,-1].includes(facing)||a.hp<=vo.power*.65)return f({boundary:four?"naruto-four-tail-down-u-steel-unsupported":up?"naruto-up-u-steel-unsupported":"naruto-down-j-steel-unsupported"});
  const cost=vo.power*.4,hp=a.hp-vo.power*.65,energy=Math.max(0,a.energy-cost),qi=Math.min(300,a.qi+vo.power*.08),vec2X=vo.hitx*facing,damping2X=Math.abs(vo.hitx*.1)*3;
  const hit=f({kind:"steel",attacker:"p2",target:"p1",frame,hitVO:vo,hitType:vo.hitType,hpBefore:a.hp,hpAfter:hp,energyBefore:a.energy,energyAfter:energy,qiBefore:a.qi,qiAfter:qi,actionFrame:a.frame,
   primaryX:a.vecX,vec2X,damping2X,hitGap:4,hitRect:rect,hitCenter:f({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),...extra});

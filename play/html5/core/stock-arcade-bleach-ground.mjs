@@ -291,7 +291,7 @@ export function createArcadeBleachGround({resources,receipts,cast,camera,clock,e
  }
  function playerDraw(ctx,a){
   if(a.active==="naruto-four-tail-wankai")return a.fourPack.draw(ctx,a.actorSymbol,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing);
-  if(a.active==="naruto-sw-down-u"){ctx.save();try{if(a.steel){ctx.shadowColor="white";ctx.shadowBlur=10;}return a.fourDownU.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing);}finally{ctx.restore();}}
+  if(a.active==="naruto-sw-down-u"){ctx.save();try{if(a.steel){ctx.shadowColor="white";ctx.shadowBlur=10;}return a.fourDownU.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing,{steelContactFlash:a.steelContactFlash===true});}finally{ctx.restore();}}
   if(a.active==="naruto-sw-j")return (a.formCut===4?a.fourJ4:a.fourJ).draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing);
   if(a.active==="naruto-sw-move"||a.active==="naruto-sw-hurt")return a.fourMotion.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing,a.formChild);
   if(a.active==="naruto-wankai")return resources.p1.narutoWankai.draw(ctx,a.actorSymbol,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing);
