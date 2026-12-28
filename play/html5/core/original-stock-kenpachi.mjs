@@ -2,9 +2,10 @@
 // Never omit the concave victory clip from F1202–1220.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({dash:"9cf8adbed59cb31014f8c13f0208971d8780d8ab344bdf5f91de93eab2942d6a",motion:"cf9c52efb52929e61ca5ee2b510722dc7702a9356964a24c0c19094fde2b86aa",
- j1:"6be30eac8c8044809450b6eb4126314c0b76bfa9a406e733571da912d94f470c",
+ chain:"8ac1c54ee34f722515a50e38abf74641907c0033d0fbb3d9252501524a4d113d",j1:"6be30eac8c8044809450b6eb4126314c0b76bfa9a406e733571da912d94f470c",
  reactions:"29e79994486efa9f6bfc68e5c718c315744e2887af75ebeab8272a32afd289af"});
 const own=new WeakMap();
+export const loadOriginalKenpachiChain=o=>load("chain",o),isOriginalKenpachiChain=p=>own.get(p)==="chain";
 export const loadOriginalKenpachiDash=o=>load("dash",o),isOriginalKenpachiDash=p=>own.get(p)==="dash";
 export const loadOriginalKenpachiMotion=o=>load("motion",o),loadOriginalKenpachiFirstJ=o=>load("j1",o),loadOriginalKenpachiReactions=o=>load("reactions",o);
 export const isOriginalKenpachiMotion=p=>own.get(p)==="motion",isOriginalKenpachiFirstJ=p=>own.get(p)==="j1",isOriginalKenpachiReactions=p=>own.get(p)==="reactions";
