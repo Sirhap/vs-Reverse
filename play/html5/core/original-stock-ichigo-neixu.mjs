@@ -4,7 +4,7 @@ import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({motion:"c95ab2b83ad101458047eeb302e9e338e6ab0b5b535ecea4830591aa27434716",
  dash:"533501ff16fc38ca4822493df1b45e3a545ee3357759ab4c7b265d5b9a700b0e",
  j1:"7d0278db8c9ab43a9aad654e4f330aac014da6c443526fd8b5350475e775b98f",
- encounter:"2c650d7565d3302d6f076d859dec6c1dfba1518efac14f62e1665cf6451ef214",chain:"3d0860cf520b5dc363e09b0bfc52069763753532c12f4d6c6d2f10c48126e675","direction-j":"157e0cce32d36fad4aec67432e6c58892937c9134839e34bccd1c494f7f38e8a","down-u":"a7df9ce4bb760affdf75a632931da45f6b9eea9b84dc200f09e8d6edcdb37611"});
+ encounter:"2c650d7565d3302d6f076d859dec6c1dfba1518efac14f62e1665cf6451ef214",chain:"3d0860cf520b5dc363e09b0bfc52069763753532c12f4d6c6d2f10c48126e675","direction-j":"157e0cce32d36fad4aec67432e6c58892937c9134839e34bccd1c494f7f38e8a","down-u":"a7df9ce4bb760affdf75a632931da45f6b9eea9b84dc200f09e8d6edcdb37611","ground-projectiles":"873d00b8452d00aa559e544fa1a9d58d6fb4641d3b54436c3b075545f09e5dad"});
 const own=new WeakMap(),F=Object.freeze;
 export const ICHIGO_NEIXU_SOURCE=F({id:"ichigo_neixu",actor:729,outerFrame:3,speed:9,jumpPower:15,heavy:3,bgm:F({id:"ichigo_neixu",url:"assets/bgm/ichigo.mp3",rate:1}),
  idleChildren:12,walk:F({first:10,last:25,loop:26,footsteps:F([12,20])}),
@@ -29,7 +29,7 @@ async function load(group,{signal}={}){
    const im=await createImageBitmap(new Blob([await bytes(p.path,"image/png",131072,p.sha256)],{type:"image/png"}));images.set(key,im);
    if(im.width!==p.width||im.height!==p.height)throw Error("Inner-Hollow dimensions");
   }
-  if(group==="dash"){
+  if(group==="dash"||group==="ground-projectiles"){
    // ShadowEffectView applies RGB offsets (+255,-100,-100) to the
    // original actor's bitmap; its transparency and source cels remain intact.
    const actor=images.get("actor"),canvas=new OffscreenCanvas(actor.width,actor.height),c=canvas.getContext("2d",{willReadFrequently:true});
@@ -55,6 +55,27 @@ async function load(group,{signal}={}){
    const xx=corners.map(p=>x+d*p[0]),yy=corners.map(p=>y+p[1]);
    return {x:Math.min(...xx),y:Math.min(...yy),width:Math.max(...xx)-Math.min(...xx),height:Math.max(...yy)-Math.min(...yy)};
   }
+  const bulletSpec=kind=>{
+   if(group!=="ground-projectiles"||!own.has(pack)||!['zh12','zh3'].includes(kind))return null;
+   const mat=m.placements[kind+"atm"],marker=m.bulletMarker,art=m.bulletRows[1][0][1],points=[];
+   // Bullet.setHitVO checks "main"; #340 actually names its marker "mian".
+   // The cached body is the union of the frame-1 artist and transparent marker,
+   // each transformed separately, not the guessed marker alone.
+   for(const [id,local] of [[14,marker],[329,art]]){
+    const [l,r,t,b]=m.bulletInitialBounds[id];for(const [u,v] of [[l,t],[r,t],[l,b],[r,b]]){
+     const [px,py]=point(mat,...point(local,u/20,v/20));points.push([px-mat[4]/20,py-mat[5]/20]);
+    }
+   }
+   const xx=points.map(p=>p[0]),yy=points.map(p=>p[1]),x=Math.min(...xx),y=Math.min(...yy);
+   const sx=Math.hypot(mat[0],mat[1])/65536,sy=(mat[0]*mat[3]-mat[1]*mat[2])/(65536*65536*sx),rotation=Math.trunc(Math.atan2(mat[1],mat[0])*180/Math.PI);
+   return F({symbol:340,x:mat[4]/20,y:mat[5]/20,sx,sy,rotation,rect:F({x,y,width:Math.max(...xx)-x,height:Math.max(...yy)-y})});
+  };
+  function drawBullet(ctx,s){
+   const q=bulletSpec(s?.kind),row=q&&m.bulletRows[s.frame];if(!q||!row||!valid(s.x,s.y,s.facing))return false;
+   const image=images.get("actor");ctx.save();try{ctx.translate(s.x,s.y);ctx.rotate(q.rotation*s.facing*Math.PI/180);ctx.scale(q.sx*s.facing,q.sy);
+    for(const [key,mat] of row){const leaf=key==="loop"?m.bulletLoop[s.child]:key,c=m.cells[leaf];if(!c)continue;const [sx,sy,w,h,l,t]=c;ctx.save();try{transform(ctx,mat);ctx.drawImage(image,sx,sy,w,h,l,t,w,h);}finally{ctx.restore();}}
+   }finally{ctx.restore();}return true;
+  }
   const pack=F({face:r=>own.has(pack)&&Object.hasOwn(m.faces,r)?images.get(r)??null:null,sound:f=>own.has(pack)&&Number.isInteger(f)?sounds.get(f)??null:null,
    sounds:f=>own.has(pack)&&Number.isInteger(f)?(f===1132?[sounds.get(1132),sounds.get("1132-ordinary")].filter(Boolean):[sounds.get(f)].filter(Boolean)):[],
    voice(role,{busy=false,rate=1,random=Math.random}={}){
@@ -62,7 +83,7 @@ async function load(group,{signal}={}){
     const chance=random(),choices=m.voiceRoles[role];if(!Number.isFinite(chance)||chance<0||chance>=1||chance>rate)return null;
     const pick=choices.length===1?0:random();return Number.isFinite(pick)&&pick>=0&&pick<1?sounds.get(choices[Math.floor(pick*choices.length)])??null:null;
    },
-   bodyArea:(f,x,y,d)=>box(1,f,x,y,d),attackArea:(f,x,y,d)=>box(2,f,x,y,d),
+   bodyArea:(f,x,y,d)=>box(1,f,x,y,d),attackArea:(f,x,y,d)=>box(2,f,x,y,d),checkArea:(f,x,y,d)=>box(3,f,x,y,d),projectile:bulletSpec,drawBullet,
    draw(ctx,f,x,y,d,childTick=0,shadow=false){
     const layers=row(f)?.[0],image=images.get(shadow?"shadow":"actor");if(!layers||!image||!valid(x,y,d)||!Number.isSafeInteger(childTick)||childTick<0)return false;
     ctx.save();try{ctx.translate(x,y);ctx.scale(d,1);transform(ctx,m.outer);
@@ -87,3 +108,5 @@ export const loadOriginalIchigoNeixuChain=o=>load("chain",o),isOriginalIchigoNei
 export const loadOriginalIchigoNeixuDirectionJ=o=>load("direction-j",o),isOriginalIchigoNeixuDirectionJ=p=>own.get(p)==="direction-j";
 
 export const loadOriginalIchigoNeixuDownU=o=>load("down-u",o),isOriginalIchigoNeixuDownU=p=>own.get(p)==="down-u";
+
+export const loadOriginalIchigoNeixuGroundProjectiles=o=>load("ground-projectiles",o),isOriginalIchigoNeixuGroundProjectiles=p=>own.get(p)==="ground-projectiles";

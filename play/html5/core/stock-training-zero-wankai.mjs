@@ -1,3 +1,4 @@
+import {enterNeixuGroundProjectile,stepNeixuGroundProjectile} from "./stock-ichigo-neixu-ground-projectiles.mjs";
 import {enterNeixuDownU,stepNeixuDownU} from "./stock-ichigo-neixu-down-u.mjs";
 import {enterNeixuDirection,stepNeixuDirection} from "./stock-ichigo-neixu-direction-j.mjs";
 import {pollZeroWanKai,stepZeroWanKai,isZeroWanKaiClock} from "./stock-ichigo-zero-wankai.mjs";
@@ -21,6 +22,10 @@ function stepNeixu(entry,a,b,input,c){
  if(a.active==="candidate-hurt"){
   const age=a.hurtAge+Number(c.animation);if(age>a.hurtHold)return createZeroNeixuIdle(moved);
   const frame=1038+Math.min(7,age);return {...moved,hurtAge:age,frame,cachedBodyFrame:c.animation?frame:a.cachedBodyFrame,hitGap:Math.max(0,4-age),canBeHit:age>=4,isAllowBeHit:age>=4,vecX:Math.sign(a.vecX)*Math.max(0,Math.abs(a.vecX)-.1)};
+ }
+ const groundPrior=a.neixuGroundProjectile,groundSource=groundPrior??enterNeixuGroundProjectile(e.neixuGroundProjectiles,a.active==="zero-neixu-j"?{...a,active:"candidate-j",candidateJ:a.zeroNeixuJ}:a,input,{entry:e,enabled:c.actionEnabled!==false,x:moved.x});
+ if(groundSource){const n=groundPrior?stepNeixuGroundProjectile(e.neixuGroundProjectiles,groundSource,input,{animation:c.animation,x:fixed.x,targetBody:c.neixuTargetBody,enabled:c.actionEnabled!==false}):groundSource,state={...a,...n,zeroNeixuJ:null,neixuDownU:null,neixuDirectionJ:null,qi:Math.min(300,a.qi+n.qiDelta)};
+  return n.pose==="idle"?createZeroNeixuIdle({...state,neixuGroundProjectile:null}):{...state,active:"neixu-ground-projectile",neixuGroundProjectile:n,cachedBodyFrame:c.animation||n.frame!==groundPrior?.frame?n.frame:a.cachedBodyFrame};
  }
  const downPrior=a.neixuDownU,downSource=downPrior??enterNeixuDownU(e.neixuDownU,a.active==="zero-neixu-j"?{...a,active:"candidate-j",candidateJ:a.zeroNeixuJ}:a,input,{entry:e,enabled:c.actionEnabled!==false,x:moved.x});
  if(downSource){const n=downPrior?stepNeixuDownU(e.neixuDownU,downSource,{animation:c.animation,x:fixed.x}):downSource,state={...a,...n,zeroNeixuJ:null,neixuDirectionJ:null,qi:Math.min(300,a.qi+n.qiDelta)};
