@@ -56,7 +56,7 @@ export function createIchigoGroundBishaMedia(p,{common,impactFrame,hitAudio,floo
  if(half){sounds[613]=half.cut.cue(642,1103);sounds[73]=half.j1.sound(152);}
  const audio=createLocalRoundAudio(sounds,Object.keys(sounds).map(id=>/^\d+$/.test(id)?Number(id):id),{getSfxGain});
  let face=null,noFace=false,flash=null,activePainter=painter,shadows=[],shadowCounter=0,dust=[];
- const dustFrame=q=>q.pack?q.pack.dust(q.age):bankai.downUDash.read(q.age);
+ const dustFrame=q=>q.airborne?bankai.airDashClip?.read(q.age):q.pack?q.pack.dust(q.age):bankai.downUDash.read(q.age);
  const play=id=>{audio.play(id);track.cue(id);};
  return {art,upper,superArt,bankai,half,unlock:audio.unlock,dispose:audio.destroy,active:()=>!!face||noFace,
   step(anim,battle,prev){if(red)red=Math.max(0,red-2);if(black)black=Math.max(0,black-2);if(face)face=advanceStockBishaCutIn(face);if(flash&&anim&&++flash.age>=16)flash=null;track.advance(anim);if(anim&&holdY){offsetY=dirY*holdY;dirY*=-1;}
@@ -83,7 +83,7 @@ export function createIchigoGroundBishaMedia(p,{common,impactFrame,hitAudio,floo
     for(let i=0;i<shadows.length;i++){shadows[i].alpha-=.1;if(shadows[i].alpha<=0)shadows.splice(i,1);}
    }
    if(form&&a.active==="bankai-throw"&&a.bankaiThrow!==prev.p1.bankaiThrow)for(const id of a.bankaiThrow.cues){audio.play("throw-"+id);track.cue(id);}
-   if(form&&a.bankaiDashReceipt!==prev.p1.bankaiDashReceipt&&isStockIchigoWanjieDashReceipt(a.bankaiDashReceipt)){const r=a.bankaiDashReceipt;dashShadow?.consume(r);for(const e of r.events)if(e.type==="dash-launch"){dust.push({x:e.x,y:e.y,facing:e.facing,age:0,pack:bankai.dash});play(18);}}
+   if(form&&a.bankaiDashReceipt!==prev.p1.bankaiDashReceipt&&isStockIchigoWanjieDashReceipt(a.bankaiDashReceipt)){const r=a.bankaiDashReceipt;dashShadow?.consume(r);for(const e of r.events)if(e.type==="dash-launch"){dust.push({x:e.x,y:e.y,facing:e.facing,age:0,pack:bankai.dash,airborne:e.airborne});play(18);}}
    if(form&&a.active==="bankai-super-bisha"&&a.bankaiSuperBisha!==prev.p1.bankaiSuperBisha){const v=a.bankaiSuperBisha;if(v.cutIn==="start"){activePainter=bankaiSuperPainter;face=startStockBishaCutIn(a.x,battle.p2.x,prev.camera.zoom);track.mark({source:841,x:a.x,y:a.y-50,age:0,add:true});}if(v.cutIn==="end")face=null;if(v.cue)play(v.cue);if(v.shake&&!prev.p1.bankaiSuperBisha?.shake)holdY=3;if(!v.shake&&prev.p1.bankaiSuperBisha?.shake){holdY=offsetY=0;}if(v.shine){formShine=true;black=16;darkColor="#"+v.dark.toString(16).padStart(6,"0");}}
    if(form&&a.active==="bankai-upper-bisha"&&a.bankaiUpperBisha!==prev.p1.bankaiUpperBisha){const u=a.bankaiUpperBisha;if(u.cutIn==="start"){activePainter=bankaiUpperPainter;face=startStockBishaCutIn(a.x,battle.p2.x,battle.camera.zoom);flash={age:0,x:a.x,y:a.y-50};}if(u.cutIn==="end")face=null;if(u.cue)play(u.cue);if(u.shine)formShine=true;}
    if(form&&a.active==="bankai-ground-bisha"&&a.bankaiGroundBisha!==prev.p1.bankaiGroundBisha){

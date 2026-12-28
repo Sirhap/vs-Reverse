@@ -19,7 +19,7 @@ import {readIchigoWanjieUpUHitVO,makeBankaiUpUHit} from "./stock-ichigo-wanjie-u
 import {advanceBankaiDownU,advanceBankaiGroundU} from "./stock-ichigo-bankai-ground-player.mjs";
 import {readIchigoWanjieGroundUHitVO} from "./stock-ichigo-wanjie-ground-u.mjs";
 import {readIchigoWanjieDownUHitVO,makeBankaiDownUHit} from "./stock-ichigo-wanjie-down-u.mjs";
-import {loadOriginalGroundDashClip} from "./stock-ground-dash-fx.mjs";
+import {loadOriginalGroundDashClip,loadOriginalAirDashClip} from "./stock-ground-dash-fx.mjs";
 import {advanceBankaiAirU} from "./stock-ichigo-bankai-air-player.mjs";
 import {readIchigoWanjieAirUHitVO,makeBankaiAirUHit} from "./stock-ichigo-wanjie-air-u.mjs";
 import {beginStockNarutoBankaiAirUFly} from "./stock-naruto-ground-u-fly.mjs";
@@ -37,7 +37,8 @@ import {isIchigoNeutralBankai,stepIchigoNeutralBankai,pollIchigoNeutralBankai} f
 import {enterIchigoWanjieFirstJ,stepIchigoWanjieFirstJ,readIchigoWanjieFirstJHitVO} from "./stock-ichigo-wanjie-first-j.mjs";
 import {makeLocalStockStep,neutralActor,createLocalStockActor,applyLocalStockHurt} from "./local-duel-actors.mjs";
 import {advanceStockWalkPosition,createStockWalk} from "./stock-walk.mjs";
-import {createJumpPreviewState} from "./jump-preview-state.mjs";
+import {stepStockJumpPhysics} from "./stock-jump.mjs";
+import {createJumpPreviewState,hasBankaiNeutralAir,resumeJumpFromAction} from "./jump-preview-state.mjs";
 import {readStockFirstJFrame,readStockFirstJHitVO} from "./stock-first-j.mjs";
 import {intersectStockBodies,resolveStockTransformedBankaiBodyPush} from "./stock-body-push.mjs";
 import {XIANSHI_STAGE,resolveStagePosition} from "./xianshi-stage.mjs";
@@ -52,9 +53,9 @@ const half=F({id:"ichigo_xuhua_half",actor:1855,jFrame:148,hurt:964,loadCut:load
  action:isIchigoDownTransform,poll:pollIchigoDownTransform,step:stepIchigoDownTransform,first:enterIchigoXuhuaHalfFirstJ,stepJ:stepIchigoXuhuaHalfFirstJ,read:readIchigoXuhuaHalfFirstJHitVO});
 export const isBankaiPlayerPack=p=>owned.has(p)&&p.profile.cut(p.cut)&&p.profile.check.every((check,i)=>check([p.motion,p.j1,p.hurt][i]));
 async function loadFormPlayer(profile,{signal}={}){
- const [motion,j1,hurt,j2,j3,downJ,upJ,airJ,airU,downU,downUDash,groundU,upU,groundBisha,throwPack,upperBisha,superBisha,full,dash]=await Promise.all([...profile.load.map(fn=>fn({signal})),profile===bankai?loadOriginalIchigoWanjieSecondJ({signal}):null,profile===bankai?loadOriginalIchigoWanjieThirdJ({signal}):null,profile===bankai?loadOriginalIchigoWanjieDownJ({signal}):null,profile===bankai?loadOriginalIchigoWanjieUpJ({signal}):null,profile===bankai?loadOriginalIchigoWanjieAirJ({signal}):null,profile===bankai?loadOriginalIchigoWanjieAirU({signal}):null,profile===bankai?loadOriginalIchigoWanjieDownU({signal}):null,profile===bankai?loadOriginalGroundDashClip({signal}):null,profile===bankai?loadOriginalIchigoWanjieGroundU({signal}):null,profile===bankai?loadOriginalIchigoWanjieUpU({signal}):null,profile===bankai?loadOriginalIchigoWanjieGroundBisha({signal}):null,profile===bankai?loadOriginalIchigoWanjieThrow({signal}):null,profile===bankai?loadOriginalIchigoWanjieUpperBisha({signal}):null,profile===bankai?loadOriginalIchigoWanjieSuperBisha({signal}):null,profile===bankai?loadBankaiFullPlayer({signal}):null,profile===bankai?loadOriginalArcadeCandidateDash({id:"ichigo_wanjie",signal}):null]),cut=await profile.loadCut(motion,{signal});
- if(!motion||!j1||!hurt||!cut){for(const p of [cut,motion,j1,hurt,j2,j3,downJ,upJ,airJ,airU,downU,downUDash,groundU,upU,groundBisha,throwPack,upperBisha,superBisha,full,dash])p?.dispose();return null;}
- const p=F({profile,motion,j1,hurt,j2,j3,downJ,upJ,airJ,airU,downU,downUDash,groundU,upU,groundBisha,throw:throwPack,upperBisha,superBisha,full,dash,cut,dispose(){if(owned.delete(p))for(const q of [cut,motion,j1,hurt,j2,j3,downJ,upJ,airJ,airU,downU,downUDash,groundU,upU,groundBisha,throwPack,upperBisha,superBisha,full,dash])q?.dispose();}});owned.add(p);return p;
+ const [motion,j1,hurt,j2,j3,downJ,upJ,airJ,airU,downU,downUDash,groundU,upU,groundBisha,throwPack,upperBisha,superBisha,full,dash,airDashClip]=await Promise.all([...profile.load.map(fn=>fn({signal})),profile===bankai?loadOriginalIchigoWanjieSecondJ({signal}):null,profile===bankai?loadOriginalIchigoWanjieThirdJ({signal}):null,profile===bankai?loadOriginalIchigoWanjieDownJ({signal}):null,profile===bankai?loadOriginalIchigoWanjieUpJ({signal}):null,profile===bankai?loadOriginalIchigoWanjieAirJ({signal}):null,profile===bankai?loadOriginalIchigoWanjieAirU({signal}):null,profile===bankai?loadOriginalIchigoWanjieDownU({signal}):null,profile===bankai?loadOriginalGroundDashClip({signal}):null,profile===bankai?loadOriginalIchigoWanjieGroundU({signal}):null,profile===bankai?loadOriginalIchigoWanjieUpU({signal}):null,profile===bankai?loadOriginalIchigoWanjieGroundBisha({signal}):null,profile===bankai?loadOriginalIchigoWanjieThrow({signal}):null,profile===bankai?loadOriginalIchigoWanjieUpperBisha({signal}):null,profile===bankai?loadOriginalIchigoWanjieSuperBisha({signal}):null,profile===bankai?loadBankaiFullPlayer({signal}):null,profile===bankai?loadOriginalArcadeCandidateDash({id:"ichigo_wanjie",signal}):null,profile===bankai?loadOriginalAirDashClip({signal}):null]),cut=await profile.loadCut(motion,{signal});
+ if(!motion||!j1||!hurt||!cut){for(const p of [cut,motion,j1,hurt,j2,j3,downJ,upJ,airJ,airU,downU,downUDash,groundU,upU,groundBisha,throwPack,upperBisha,superBisha,full,dash,airDashClip])p?.dispose();return null;}
+ const p=F({profile,motion,j1,hurt,j2,j3,downJ,upJ,airJ,airU,downU,downUDash,groundU,upU,groundBisha,throw:throwPack,upperBisha,superBisha,full,dash,airDashClip,cut,dispose(){if(owned.delete(p))for(const q of [cut,motion,j1,hurt,j2,j3,downJ,upJ,airJ,airU,downU,downUDash,groundU,upU,groundBisha,throwPack,upperBisha,superBisha,full,dash,airDashClip])q?.dispose();}});owned.add(p);return p;
 }
 export const loadBankaiPlayerPack=o=>loadFormPlayer(bankai,o),loadHalfPlayerPack=o=>loadFormPlayer(half,o);
 export const taggedForm=(p,a)=>isBankaiPlayerPack(p)&&a?.slot==="p1"&&p.profile.action(a.bankai,p.cut);
@@ -75,7 +76,7 @@ const place=(r,a)=>r&&({x:a.x+(a.facing===1?r.x:-r.x-r.width),y:a.y+r.y,width:r.
 function bankaiBody(p,a){if(a.cachedBodyFrame!==a.frame)return null;if(a.active==="bankai-dash")return p.dash?.body(a)??null;const r=a.active==="bankai-super-bisha"?p.superBisha:a.active==="bankai-upper-bisha"?p.upperBisha:a.active==="bankai-throw"?p.throw:a.active==="bankai-ground-bisha"?p.groundBisha:a.active==="bankai-up-u"?p.upU:a.active==="bankai-ground-u"?p.groundU:a.active==="bankai-down-u"?p.downU:a.active==="bankai-air-u"?p.airU:a.active==="bankai-air-j"?p.airJ:a.active==="bankai-up-j"?p.upJ:a.active==="bankai-down-j"?p.downJ:a.active==="bankai-j3"?p.j3:a.active==="bankai-j2"?p.j2:a.active==="bankai-j"?p.j1:["bankai-hurt","bankai-guard"].includes(a.active)?p.hurt:p.motion;return r.bodyArea(a.frame,a.x,a.y,a.facing);}
 const props=(a,body,fighterId,actorSymbol,heavy=3)=>({...a,body,fighterId,actorSymbol,heavy,speedPlus:.5,isTouchSide:a.isTouchSide===true,isCross:a.isCross===true,destroyed:false});
 function hit(a,b,vo,rect){
- const h=F({id:vo.id,kind:"hit",hitType:vo.hitType,hitVO:vo,attacker:a.slot,target:b.slot,sourceFrame:a.frame,rawDamage:vo.power,hpBefore:b.hp,hpAfter:Math.max(0,b.hp-vo.power),hitRect:F(rect),hitCenter:F({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),hurtVelocity:F({x:vo.hitx*a.facing,y:vo.hity<0?vo.hity-(b.inAir?3:6):vo.hity})});hits.add(h);return h;
+ const h=F({id:vo.id,kind:"hit",hitType:vo.hitType,hitVO:vo,attacker:a.slot,target:b.slot,sourceFrame:a.frame,rawDamage:vo.power,hpBefore:b.hp,hpAfter:Math.max(0,b.hp-vo.power),hitRect:F(rect),hitCenter:F({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),hurtVelocity:F({x:vo.hitx*a.facing,y:b.inAir&&vo.hity<=0?vo.hity-3:!b.inAir&&vo.hity<0?vo.hity-6:vo.hity})});hits.add(h);return h;
 }
 // The source floor guard consumes 90 for isBreakDef regardless of attack power.
 function guardedDown(a,b,vo,r){
@@ -89,7 +90,8 @@ function contact(p,a,b,c){
  if(a.active==="bankai-throw")return resolveBankaiThrowContact(p,a,b,c);
  if(a.active==="bankai-upper-bisha")return resolveBankaiUpperBishaContact(p,a,b,c);
  const upper=a.active==="bankai-up-j",air=a.active==="bankai-air-j",dive=a.active==="bankai-air-u",downU=a.active==="bankai-down-u",groundU=a.active==="bankai-ground-u",upU=a.active==="bankai-up-u",groundBisha=a.active==="bankai-ground-bisha",superBisha=a.active==="bankai-super-bisha";
- if(!c.animation||!a.alive||!b.alive||!upU&&!upper&&!air&&(!a.grounded||!b.grounded||a.inAir||b.inAir))return {p1:a,p2:b};
+ const incomingAir=a.id==="ichigo_wanjie"&&a.actorSymbol===1168&&a.active==="move"&&a.inAir&&!a.grounded&&hasBankaiNeutralAir(a.move)&&a.frame===a.move.actor.frame&&a.cachedBodyFrame===a.frame&&b.id==="naruto"&&b.grounded&&!b.inAir;
+ if(!c.animation||!a.alive||!b.alive||!incomingAir&&!upU&&!upper&&!air&&(!a.grounded||!b.grounded||a.inAir||b.inAir))return {p1:a,p2:b};
  const down=a.active==="bankai-down-j",third=a.active==="bankai-j3",second=a.active==="bankai-j2",jab=superBisha?readIchigoWanjieSuperBishaHitVO(p.superBisha,a.bankaiSuperBisha):groundBisha?readIchigoWanjieGroundBishaHitVO(p.groundBisha,a.bankaiGroundBisha):upU?readIchigoWanjieUpUHitVO(p.upU,a.bankaiUpU):groundU?readIchigoWanjieGroundUHitVO(p.groundU,a.bankaiGroundU):downU?readIchigoWanjieDownUHitVO(p.downU,a.bankaiDownU):dive?readIchigoWanjieAirUHitVO(p.airU,a.bankaiAirU):air?readIchigoWanjieAirJHitVO(p.airJ,a.bankaiAirJ):upper?readIchigoWanjieUpJHitVO(p.upJ,a.bankaiUp):down?readIchigoWanjieDownJHitVO(p.downJ,a.bankaiDown):third?readIchigoWanjieThirdJHitVO(p.j3,a.bankaiJ3):second?readIchigoWanjieSecondJHitVO(p.j2,a.bankaiJ2):p.profile.read(p.j1,a.bankaiJ),marker=jab&&(superBisha?p.superBisha:groundBisha?p.groundBisha:upU?p.upU:groundU?p.groundU:downU?p.downU:dive?p.airU:air?p.airJ:upper?p.upJ:down?p.downJ:third?p.j3:second?p.j2:p.j1).attackArea(a.frame,a.x,a.y,a.facing),target=readIchigoProjectileTargetBody(b,{stableWall:true});
  const nMarker=b.active==="attack"&&[132,133].includes(b.frame)&&b.cachedBodyFrame===b.frame&&readStockFirstJFrame("naruto",b.frame)?.attack;
  const r1=(superBisha||groundBisha||upU||groundU||downU||dive||air||upper||down||third||second||a.active==="bankai-j")&&a.cachedBodyFrame===a.frame&&(b.active==="move"||(third||second||down||upper||groundBisha||superBisha)&&b.active==="hurt"||upper&&b.active==="ichigo-j3-hurt"||(down||groundBisha||superBisha)&&b.active==="guard")&&intersectStockBodies(marker,place(target,b));
@@ -106,14 +108,19 @@ function contact(p,a,b,c){
   if(groundU||air||third||upper)Object.assign(hurt,{active:"ichigo-j3-hurt",canBeHit:false,isAllowBeHit:false,dampingX:.1,dampingY:.5,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,gravity:b.gravity??4,isApplyG:true,isFighter:true,isAlive:true,platformContact:b.platformContact??null,defending:false,defenseActive:false,isDefensing:false,defenseHiting:false,justDefenseFrames:0});
   return {p1:{...a,qi:Math.min(300,a.qi+.17*jab.power)},p2:{...hurt,qi:Math.min(300,b.qi+.08*jab.power)},contacts:F([h]),freeze:groundU||down||upper&&jab.hitType===6?24:3};}
  if(r2){const vo=readStockFirstJHitVO("naruto"),h=hit(b,a,vo,r2),guarded=isBankaiOwnGuard(a,p.hurt)?resolveBankaiOwnGuard(p,a,b,h):null;if(guarded)return {p1:guarded.target,p2:{...b,qi:Math.min(300,b.qi+.17*vo.power)},contacts:F([guarded.hit]),freeze:guarded.freeze};
-  const victim={...applyLocalStockHurt(a,h),active:"bankai-hurt",frame:p.profile.hurt,bankaiJ:null,qi:Math.min(300,a.qi+.08*vo.power)};return {p1:finishBankaiOwnGuard(a,finishBankaiDash(p,a,victim,"hurt")),p2:{...b,qi:Math.min(300,b.qi+.17*vo.power)},contacts:F([h]),freeze:3};}
+  const victim={...applyLocalStockHurt(a,h),active:"bankai-hurt",frame:p.profile.hurt,bankaiJ:null,...(incomingAir?{bankaiAirHurt:true,dampingX:.1,dampingY:.5,gravity:0,isApplyG:true,canBeHit:false,isAllowBeHit:false}:{}),qi:Math.min(300,a.qi+.08*vo.power)};return {p1:finishBankaiOwnGuard(a,finishBankaiDash(p,a,victim,"hurt")),p2:{...b,qi:Math.min(300,b.qi+.17*vo.power)},contacts:F([h]),freeze:3};}
  return {p1:a,p2:b};
 }
 function advancePlayer(p,a,b,input,c){
  if(a.dashUsed&&!input.dash&&!a.bankaiDash)a={...a,dashUsed:false};
  const camera={zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect},fixed=resolveStagePosition({...a,isFighter:true},{stage:c.stage,camera}),j=a.bankaiJ;
- if(a.active==="bankai-hurt"){const age=a.hurtAge+Number(c.animation),m=advanceStockWalkPosition({...a,...fixed});if(age>a.hurtHold)return neutralActor({...m,canBeHit:true},c.animation);
-  const frame=p.profile.hurt+Math.min(age,7);return {...m,frame,hurtAge:age,cachedBodyFrame:c.animation?frame:a.cachedBodyFrame,hitGap:Math.max(0,4-age),vecX:Math.sign(a.vecX)*Math.max(0,Math.abs(a.vecX)-.1)};}
+ if(a.active==="bankai-hurt"){
+  const age=a.hurtAge+Number(c.animation),m=a.bankaiAirHurt?stepStockJumpPhysics({...a.move.jumpState,...a},{stage:c.stage,camera,speedPlus:c.speedPlus??.5}):advanceStockWalkPosition({...a,...fixed});
+  if(age>a.hurtHold){
+   if(a.bankaiAirHurt&&m.inAir){const move=resumeJumpFromAction(a.move,m,c.tick,{fromFrame:a.frame,jumpTimes:a.move.jumpState.jumpTimes});return {...m,...move.actor,move,bankaiAirHurt:false,active:"move",actionState:0,actionLabel:"落",grounded:false,canBeHit:true,isAllowBeHit:true,cachedBodyFrame:c.animation?move.actor.frame:null};}
+   return neutralActor({...m,bankaiAirHurt:false,canBeHit:true,isAllowBeHit:true},c.animation);
+  }
+  const frame=p.profile.hurt+Math.min(age,7);return {...m,grounded:!m.inAir,frame,hurtAge:age,cachedBodyFrame:c.animation?frame:a.cachedBodyFrame,hitGap:Math.max(0,4-age),vecX:a.bankaiAirHurt?m.vecX:Math.sign(a.vecX)*Math.max(0,Math.abs(a.vecX)-.1)};}
  if(a.bankaiGroundU){
   const fromU=p.profile.first(advanceStockWalkPosition({...a,...fixed}),input,{alive:a.alive,grounded:a.grounded,enabled:c.actionEnabled!==false,groundU:p.groundU,groundUAction:a.bankaiGroundU});
   if(fromU){const s=p.profile.stepJ(fromU,{animation:c.animation,constrainedX:fromU.x});return {...a,...s,bankaiGroundU:null,bankaiJ:s,isCross:false,active:"bankai-j",cachedBodyFrame:c.animation?s.frame:a.cachedBodyFrame,attackEvent:145};}

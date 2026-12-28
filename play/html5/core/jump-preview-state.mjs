@@ -110,9 +110,11 @@ function prepareStageCamera(camera) {
 
 // Only a live, native landing with the delayed floor-action grant can start J.
 // A copied step or an invented landing frame does not carry this capability.
-const landingAttacks=new WeakSet(),sasukeAirDashGrants=new WeakSet(),chadAirDashGrants=new WeakSet();
+const landingAttacks=new WeakSet(),sasukeAirDashGrants=new WeakSet(),chadAirDashGrants=new WeakSet(),bankaiAirDashGrants=new WeakSet(),bankaiNeutralAir=new WeakSet();
 export const hasSasukeAirDashGrant=move=>sasukeAirDashGrants.has(move);
 export const hasChadAirDashGrant=move=>chadAirDashGrants.has(move);
+export const hasBankaiAirDashGrant=move=>bankaiAirDashGrants.has(move);
+export const hasBankaiNeutralAir=move=>bankaiNeutralAir.has(move);
 export const hasJumpLandingAttack=move=>landingAttacks.has(move);
 function seal(actor, jumpState, releaseRequired, row) {
   const sealed=Object.freeze({
@@ -125,6 +127,7 @@ function seal(actor, jumpState, releaseRequired, row) {
     landingAttacks.add(sealed);
   if(actor.id==="sasuke"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)sasukeAirDashGrants.add(sealed);
   if(actor.id==="chad"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)chadAirDashGrants.add(sealed);
+  if(actor.id==="ichigo_wanjie"&&jumpState?.inAir&&["rise","midair","descent","fall"].includes(jumpState.phase)){bankaiNeutralAir.add(sealed);if(jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)bankaiAirDashGrants.add(sealed);}
   return sealed;
 }
 
