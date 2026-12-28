@@ -1,3 +1,4 @@
+import {hasFourTailGuardGrant} from "./stock-arcade-naruto-four-tail-guard.mjs";
 import {hasFourTailDashBishaGrant,stopFourTailDashForBisha} from "./stock-arcade-naruto-four-tail-dash.mjs";
 // #1858 maximum-energy super is the real root timeline, not the #737
 // detached super. Authored cbs2/cbs3 windows do not bypass target hit gaps.
@@ -11,7 +12,7 @@ import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 import {stockSecondJWorldRect} from "./stock-second-j.mjs";
 const f=Object.freeze,states=new WeakMap();
 export const isFourTailSIChord=k=>k.down&&k.super&&!["up","skill","attack","dash","assist","jump","guard","catch"].some(n=>k[n]);
-export const hasFourTailSIGrant=a=>hasFourTailDashBishaGrant(a)||a.active==="naruto-sw-move"&&a.actionState===0&&["idle","walk"].includes(a.pose)||a.active==="naruto-sw-j"&&a.formCut===3&&a.frame>=179&&a.frame<185;
+export const hasFourTailSIGrant=a=>hasFourTailGuardGrant(a)||hasFourTailDashBishaGrant(a)||a.active==="naruto-sw-move"&&a.actionState===0&&["idle","walk"].includes(a.pose)||a.active==="naruto-sw-j"&&a.formCut===3&&a.frame>=179&&a.frame<185;
 export const canEnterFourTailSI=(a,k,enabled)=>enabled&&a.actorSymbol===1858&&a.alive&&a.grounded&&!a.inAir&&a.qi===300&&hasFourTailSIGrant(a)&&isFourTailSIChord(k);
 export function stepFourTailSI(a,m,k,c){
  const p=c.resources?.p1?.narutoFourSI,prior=a.active==="naruto-sw-si"?a.bishaState:null;

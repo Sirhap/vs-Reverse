@@ -86,7 +86,8 @@ export const RUKIA_SHIKAI_GUARD_PROFILE = Object.freeze({
 // Ordinary F2/#548, not his cursed #966.
 export const SASUKE_GUARD_PROFILE = Object.freeze({fighterId:"sasuke",actorSymbol:548,defenseType:0,speed:8,start:780,hold:783,recovery:786,body:marker([21529,89026,-216,-638],[65536,65582,-11,-454])});
 export const RENJI_GUARD_PROFILE=Object.freeze({fighterId:"renji",actorSymbol:696,defenseType:0,speed:8,start:1017,hold:1020,recovery:1023,body:marker([20561,72356,-175,-416],[65536,65582,-10,-469])});
-const isKnownProfile = profile => profile===SASUKE_GUARD_PROFILE || profile === NARUTO_GUARD_PROFILE || profile === ICHIGO_GUARD_PROFILE ||
+export const NARUTO_FOUR_TAIL_GUARD_PROFILE=Object.freeze({fighterId:"naruto",actorSymbol:1858,defenseType:1,speed:10,start:916,hold:919,recovery:922,body:marker([30447,43076,-194,-22],[65536,65536,-15,-486])});
+const isKnownProfile = profile => profile===NARUTO_FOUR_TAIL_GUARD_PROFILE|| profile===SASUKE_GUARD_PROFILE || profile === NARUTO_GUARD_PROFILE || profile === ICHIGO_GUARD_PROFILE ||
   profile===ICHIGO_WANJIE_GUARD_PROFILE||profile===RENJI_GUARD_PROFILE||profile===CHAD_GUARD_PROFILE||profile===RUKIA_SHIKAI_GUARD_PROFILE||Object.values(ARCADE_ENEMY_GUARD_PROFILES).includes(profile);
 export function isStockArcadeEnemyGuard(actor){
   const p=ARCADE_ENEMY_GUARD_PROFILES[actor?.id];

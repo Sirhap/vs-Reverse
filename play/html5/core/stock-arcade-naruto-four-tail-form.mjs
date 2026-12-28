@@ -11,7 +11,7 @@ import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 export function enterFourTailMovement(a,s,motion){
  if(!ownsNarutoFourTail(s,a.fourPack)||s.phase!=="idle"||s.outer!==4||s.actorSymbol!==1858||!isOriginalNarutoFourTailMotion(motion))return null;
  return {...a,...s,active:"naruto-sw-move",pose:"idle",actionLabel:"站立",cachedBodyFrame:1,canBeHit:true,grounded:true,inAir:false,vecX:0,vecY:0,
-  bishaState:null,fourHandoff:s,fourMotion:motion,formWalk:createStockWalk("naruto_sw",s),formChild:0,move:null,formCut:0,formCue:null};
+  bishaState:null,fourHandoff:s,fourMotion:motion,formWalk:createStockWalk("naruto_sw",s),formChild:0,move:null,formCut:0,formCue:null,justDefenseFrames:6};
 }
 export function restoreFourTailRound(fresh,old){
  const {fourHandoff:s,fourPack,fourMotion,fourWinner,formHandoff,wankaiPack}=old;
@@ -25,7 +25,7 @@ export function stepFourTailMovement(a,b,keys,c){
  const fixed=resolveStagePosition({...a.formWalk,x:a.x,y:a.y,isFighter:true,platformContact:a.platformContact},{stage:c.stage,camera:{zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect}});
  const w=stepStockWalk(advanceStockWalkPosition(fixed,{speedPlus:c.speedPlus??.5}),{...keys,actionEnabled:enabled,animate:c.animation,targetX:b.x});
  return {...(c.animation?stepStockGuardEnergyAnimation(a):a),...w,id:a.id,active:"naruto-sw-move",formWalk:w,formChild:w.pose==="idle"?(a.pose==="idle"?(a.formChild+Number(c.animation))%18:0):0,
-  actionLabel:w.pose==="idle"?"站立":"走",actionState:0,cachedBodyFrame:c.animation?w.frame:a.cachedBodyFrame,fzqi:Math.min(100,a.fzqi+(c.animation?.2:0))};
+  actionLabel:w.pose==="idle"?"站立":"走",actionState:0,justDefenseFrames:Math.max(0,(a.justDefenseFrames??0)-1),cachedBodyFrame:c.animation?w.frame:a.cachedBodyFrame,fzqi:Math.min(100,a.fzqi+(c.animation?.2:0))};
 }
 
 // The source's #1858 jump profile uses the shared engine controller but

@@ -1,10 +1,11 @@
+import {hasFourTailGuardGrant} from "./stock-arcade-naruto-four-tail-guard.mjs";
 // Source ground 招2 F403–426. Neutral S+U or the actual J3 F179–184 grant.
 import {ownsNarutoFourTail} from "./stock-arcade-naruto-four-tail-clock.mjs";
 import {isOriginalNarutoFourTailDownU} from "./original-naruto-four-tail-down-u.mjs";
 import {createStockWalk} from "./stock-walk.mjs";
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
-export const hasFourTailDownUGrant=a=>a.active==="naruto-sw-move"&&a.actionState===0&&["idle","walk"].includes(a.pose)||
+export const hasFourTailDownUGrant=a=>hasFourTailGuardGrant(a)||a.active==="naruto-sw-move"&&a.actionState===0&&["idle","walk"].includes(a.pose)||
  a.active==="naruto-sw-j"&&a.formCut===3&&a.frame>=179&&a.frame<185&&a.actionState===10;
 export function canEnterFourTailDownU(a,keys,enabled){
  return enabled&&a.actorSymbol===1858&&a.grounded&&!a.inAir&&a.alive&&hasFourTailDownUGrant(a)&&keys.down&&keys.skill&&

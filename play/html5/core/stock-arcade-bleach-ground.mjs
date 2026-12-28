@@ -299,7 +299,7 @@ export function createArcadeBleachGround({resources,receipts,cast,camera,clock,e
      }
      if(cloneHit?.cloneSymbol!==1612&&(fourSIHit&&hit.hitVO.id==="cbs3"||fourIHit&&hit.hitVO.id==="bs1"||["cbs","bs","kj1","kj2"].includes(hit.hitVO.id)||p1.actorSymbol===1858&&p1.active==="naruto-sw-down-u")){downStrikeEffect(row);}
     }
-   }else if(meleeHit){if(meleeHit.boundary){reason=meleeHit.boundary;return {p1,p2};}p1=meleeHit.actor;events.push(meleeHit.hit);if(meleeHit.hit.kind==="steel"){steelFx.contact(meleeHit.hit);p2=lane.retainGauges(p2,{qi:Math.min(300,p2.qi+meleeHit.hit.hitVO.power*.17)});freeze=24;}else{if(["naruto-zhao3-ground-counter","naruto-zhao3-air-counter","naruto-wankai-hurt","naruto-four-tail-hurt"].includes(meleeHit.hit.sourceAction))p2=lane.retainGauges(p2,{qi:Math.min(300,p2.qi+meleeHit.hit.hitVO.power*.17)});freeze=meleeHit.hit.kind==="break"?30:3;}
+   }else if(meleeHit){if(meleeHit.boundary){reason=meleeHit.boundary;return {p1,p2};}p1=meleeHit.actor;events.push(meleeHit.hit);if(meleeHit.hit.kind==="steel"){steelFx.contact(meleeHit.hit);p2=lane.retainGauges(p2,{qi:Math.min(300,p2.qi+meleeHit.hit.hitVO.power*.17)});freeze=24;}else{if(["naruto-zhao3-ground-counter","naruto-zhao3-air-counter","naruto-wankai-hurt","naruto-four-tail-hurt","naruto-four-tail-guard"].includes(meleeHit.hit.sourceAction))p2=lane.retainGauges(p2,{qi:Math.min(300,p2.qi+meleeHit.hit.hitVO.power*.17)});freeze=meleeHit.hit.kind==="break"?30:3;}
    }else if(arrowHit){
     if(arrowHit.boundary){reason=arrowHit.boundary;return {p1,p2};}
     p1=arrowHit.actor;p2=lane.arrowContact(p2,arrowIndex,arrowHit.arrow);events.push(arrowHit.hit);if(arrowHit.hit.kind==="steel"){steelFx.contact(arrowHit.hit);freeze=24;}else freeze=arrowHit.hit.kind==="break"?30:3;
@@ -310,6 +310,7 @@ export function createArcadeBleachGround({resources,receipts,cast,camera,clock,e
  }
  function playerDraw(ctx,a){
   if(a.active==="naruto-four-tail-wankai")return a.fourPack.draw(ctx,a.actorSymbol,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing);
+  if(a.active==="naruto-sw-guard")return a.fourGuard.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing,a.formChild);
   if(a.active==="naruto-sw-air-u")return a.fourAirU.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing);
   if(a.active==="naruto-sw-air-j")return a.fourAirJ.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing);
   if(a.active==="naruto-sw-jump")return a.fourJump.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing,a.formChild);

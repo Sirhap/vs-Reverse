@@ -1,3 +1,4 @@
+import {hasFourTailGuardGrant} from "./stock-arcade-naruto-four-tail-guard.mjs";
 // Signed ground S+J action, with host-owned copies retaining the source receipt.
 import {ownsNarutoFourTail} from "./stock-arcade-naruto-four-tail-clock.mjs";
 import {isOriginalNarutoFourTailSJ} from "./original-naruto-four-tail-sj.mjs";
@@ -11,7 +12,7 @@ const owned=new WeakMap(),f=Object.freeze;
 const seal=(p,m,v)=>{v=f(v);owned.set(v,{p,m});return v;};
 export const ownsFourTailSJ=(a,p,m)=>owned.get(a)?.p===p&&owned.get(a)?.m===m&&isOriginalNarutoFourTailSJ(p);
 export function canEnterFourTailSJ(a,k,enabled){
- return enabled&&a.actorSymbol===1858&&a.grounded&&!a.inAir&&a.alive&&a.active==="naruto-sw-move"&&a.actionState===0&&["idle","walk"].includes(a.pose)&&k.down&&k.attack&&
+ return enabled&&a.actorSymbol===1858&&a.grounded&&!a.inAir&&a.alive&&(hasFourTailGuardGrant(a)||a.active==="naruto-sw-move"&&a.actionState===0&&["idle","walk"].includes(a.pose))&&k.down&&k.attack&&
  !["left","right","up","skill","jump","dash","super","assist","guard","catch"].some(x=>k[x]);
 }
 export function stepFourTailSJ(a,target,k,c,{mission,entry,resources,receipts,pack:sourcePack}){
