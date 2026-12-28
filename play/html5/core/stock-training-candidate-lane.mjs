@@ -818,7 +818,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    if(!isStockUlquiorraDash(a)||!input.super){const dash=stepTrainingUlquiorraDash(entry.dash,a,input,c,entry.ulquiorraAirDashClip);if(dash)return dash;}
    if(a.ulquiorraDefenseResume&&c.animation)a={...a,ulquiorraDefenseResume:false,canBeHit:true,isAllowBeHit:true};
    const guard=stepUlquiorraDefense(entry,a,input,c,fixed,clear);
-   if(guard?.grant==="roof-drop"){const walk={...createStockWalk(id,a),actionState:a.actionState},reset={...a,active:"move",guardProfile:null,ulquiorraDefenseGrant:null,defending:false,defenseActive:false,isDefensing:false,move:createJumpPreviewState(walk)};return base(reset,b,input,{...c,narutoAirJump:true});}
+   if(guard?.grant==="roof-drop"){const walk={...createStockWalk(id,a),actionState:a.actionState},reset={...a,active:"move",guardProfile:null,ulquiorraDefenseGrant:null,defending:false,defenseActive:false,isDefensing:false,move:createJumpPreviewState(walk)};return base(reset,b,input,{...c,ulquiorraAirJump:true});}
    if(guard&&!guard.grant)return guard;
   }
   if(c.mode===40&&entry.ulquiorraThrow1&&a.slot==="p2"){
