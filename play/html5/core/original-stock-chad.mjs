@@ -1,6 +1,6 @@
 // Ordinary Chad F2 #541: exact signed outer matrix, nested source cels and original audio.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
-const pins=Object.freeze({"upper-bisha":"87e5342b5cafa80bf03a58cc1a0f8e5d3acc712b30678593ad04215aea87204c","neutral-bisha":"96174d484c41019a4f10772b9e01bd907d6e873aeff5dd02b60cbbf17f9c286b","throw2":"15c9caaf332da8608dbb8fa174db0ae38efcdec13a41ab766b2ba167bebeeca9","throw1":"9e2cee6b759b81e316c83061c956160136cc41af4af8d517f5434261776ae4b7",air:"2aa2b5fb8c852087ffcf8c017399f947acdc9387b4723bd16f10eb11272a0c1a",dash:"c1a07fdf431f4c31bb17acc2af23ee15503d6094027db5c9b95ad66cd21b8286",motion:"23b5d037fd719cd29b45cbde8e29904722543858b21a00f2e2968e3af0938ae0",
+const pins=Object.freeze({"super-bisha":"887b6d469d5b14da9ebeb738fa79ac0e36177508a2c00b10a7e93299e2a14a8f","upper-bisha":"87e5342b5cafa80bf03a58cc1a0f8e5d3acc712b30678593ad04215aea87204c","neutral-bisha":"96174d484c41019a4f10772b9e01bd907d6e873aeff5dd02b60cbbf17f9c286b","throw2":"15c9caaf332da8608dbb8fa174db0ae38efcdec13a41ab766b2ba167bebeeca9","throw1":"9e2cee6b759b81e316c83061c956160136cc41af4af8d517f5434261776ae4b7",air:"2aa2b5fb8c852087ffcf8c017399f947acdc9387b4723bd16f10eb11272a0c1a",dash:"c1a07fdf431f4c31bb17acc2af23ee15503d6094027db5c9b95ad66cd21b8286",motion:"23b5d037fd719cd29b45cbde8e29904722543858b21a00f2e2968e3af0938ae0",
  "down-u":"8454b9760548a902582fa00c5288f01abe669cd7c3bd35f2327c1c517a815634",
  "up-u":"b416a89e0e6accf322bbe461bc2f9d315cf84110ef6b00b31241ee326fd81c3d",
  "ground-u":"30a665202f8623a6b792b420aace58560a1f1237077e8e6148d4c2c6e0c25389",
@@ -10,6 +10,7 @@ const pins=Object.freeze({"upper-bisha":"87e5342b5cafa80bf03a58cc1a0f8e5d3acc712
  j1:"c3bad7caff08985044153448bd47a4137fd9d5f79c7a275e595dd9b89515bedc",
  reactions:"d8fd8fc34706115da624c4c3e92c863d65c19ac6da6446da577de1b7076cba2f"});
 const own=new WeakMap();
+export const loadOriginalChadSuperBisha=o=>load("super-bisha",o),isOriginalChadSuperBisha=p=>own.get(p)==="super-bisha";
 export const loadOriginalChadUpperBisha=o=>load("upper-bisha",o),isOriginalChadUpperBisha=p=>own.get(p)==="upper-bisha";
 export const loadOriginalChadNeutralBisha=o=>load("neutral-bisha",o),isOriginalChadNeutralBisha=p=>own.get(p)==="neutral-bisha";
 export const loadOriginalChadThrow2=o=>load("throw2",o),isOriginalChadThrow2=p=>own.get(p)==="throw2";
@@ -36,9 +37,9 @@ async function load(group,{signal}={}){
  try{
   const m=JSON.parse(new TextDecoder().decode(await bytes("manifest.json","application/json",20000,pins[group])));
   if(m.schema!=="chad-"+group+"/v1"||m.actor!==541||m.source!=="3c3657e1784f322ad5bb0c1eb44781b034c4f8da925e466c99fb8ddea210e50a"||m.outer.join()!=="65536,0,0,65536,-10,-485")throw Error("Chad identity");
-  if((group==="air"||group==="dash"||group==="down-j"||group==="up-j"||group==="ground-u"||group==="up-u"||group==="down-u")&&m.shadow?.offset.join()!=="100,0,-100")throw Error("Chad original shadow offset");
-  for(const [key,info] of Object.entries({actor:m.atlas,...m.faces,...(group==="neutral-bisha"?{projectile:m.projectile.atlas}:{}),...(group==="air"||group==="dash"||group==="down-j"||group==="up-j"||group==="ground-u"||group==="up-u"||group==="down-u"?{shadow:m.shadow}:{})})){
-   const b=await bytes(info.path,"image/png",100000,info.sha256),im=await createImageBitmap(new Blob([b],{type:"image/png"}));
+  if((group==="super-bisha"||group==="air"||group==="dash"||group==="down-j"||group==="up-j"||group==="ground-u"||group==="up-u"||group==="down-u")&&m.shadow?.offset.join()!=="100,0,-100")throw Error("Chad original shadow offset");
+  for(const [key,info] of Object.entries({actor:m.atlas,...m.faces,...(group==="neutral-bisha"?{projectile:m.projectile.atlas}:{}),...(group==="super-bisha"||group==="air"||group==="dash"||group==="down-j"||group==="up-j"||group==="ground-u"||group==="up-u"||group==="down-u"?{shadow:m.shadow}:{})})){
+   const b=await bytes(info.path,"image/png",group==="super-bisha"?300000:100000,info.sha256),im=await createImageBitmap(new Blob([b],{type:"image/png"}));
    image.set(key,im);if(im.width!==info.width||im.height!==info.height)throw Error("Chad image dimensions");
   }
   for(const [key,info] of Object.entries({...m.audio,...m.voices})){
@@ -72,15 +73,15 @@ async function load(group,{signal}={}){
     projectileArea(x,y,face){if(!image.size||!valid(x,y,face))return null;const [ox,oy,w,h]=m.projectile.body;return {x:x+ox*face-(face<0?w:0),y:y+oy,width:w,height:h};},
     drawProjectile(ctx,f,x,y,face){const im=image.get("projectile"),r=m.projectile.rows[f];if(!im||!r||!valid(x,y,face))return false;const [id,mat]=r,[sx,sy,w,h,ox,oy]=m.projectile.cells[id];ctx.save();try{ctx.translate(x,y);ctx.scale(face,1);transform(ctx,mat);ctx.globalCompositeOperation=m.projectile.blend;ctx.drawImage(im,sx,sy,w,h,ox,oy,w,h);}finally{ctx.restore();}return true;}
    }:{}),sound:f=>audio.get(f)??null,voice:key=>["hurt","hurt1","hurtFly","fly","die"].includes(key)?voices.get("hurt")??null:null,
-   attackLabel:f=>group==="upper-bisha"?row(f)?.[3]??null:null,bodyArea:(f,x,y,face)=>box(1,f,x,y,face),attackArea:(f,x,y,face)=>box(2,f,x,y,face),...(group==="down-j"?{checkerArea:(f,x,y,face)=>box(3,f,x,y,face)}:{}),
+   attackLabel:f=>(group==="upper-bisha"||group==="super-bisha")?row(f)?.[3]??null:null,bodyArea:(f,x,y,face)=>box(1,f,x,y,face),attackArea:(f,x,y,face)=>box(2,f,x,y,face),...(group==="super-bisha"?{checkerArea:(f,x,y,face)=>box(4,f,x,y,face)}:{}),...(group==="down-j"?{checkerArea:(f,x,y,face)=>box(3,f,x,y,face)}:{}),
    draw(ctx,f,x,y,face,childTick=0,shadow=false){
     const layers=row(f)?.[0],im=image.get(shadow?"shadow":"actor");
     if(!layers||!im||!valid(x,y,face)||!Number.isSafeInteger(childTick)||childTick<0)return false;
     ctx.save();
     try{ctx.translate(x,y);ctx.scale(face,1);transform(ctx,m.outer);
-     for(const [sym,mat,alpha] of layers){
-      const chain=m.children[sym],[leaf,nested]=chain[childTick%chain.length],[sx,sy,w,h,ox,oy]=m.cells[leaf];
-      ctx.save();try{transform(ctx,mat);transform(ctx,nested);ctx.globalAlpha*=alpha/256;ctx.drawImage(im,sx,sy,w,h,ox,oy,w,h);}finally{ctx.restore();}
+     for(const [sym,mat,alpha,blend] of layers){
+      const chain=m.children[sym],cel=blend?chain[Math.min(chain.length-1,childTick)]:chain[childTick%chain.length];if(!cel)continue;const [leaf,nested]=cel,[sx,sy,w,h,ox,oy]=m.cells[leaf];
+      ctx.save();try{transform(ctx,mat);transform(ctx,nested);ctx.globalAlpha*=alpha/256;if(blend)ctx.globalCompositeOperation=blend;ctx.drawImage(im,sx,sy,w,h,ox,oy,w,h);}finally{ctx.restore();}
      }
     }finally{ctx.restore();}
     return true;

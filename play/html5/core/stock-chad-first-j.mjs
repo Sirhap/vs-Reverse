@@ -51,6 +51,7 @@ export function hasChadGroundChainGrant(s,next){
  if(!live.has(s))return false;
  const between=(lo,hi)=>s.frame>=lo&&s.frame<hi;
  if(next==="neutral-bisha")return s.actionLabel==="砍2"&&between(187,191)||s.actionLabel==="砍4"&&between(231,236);
+ if(next==="super-bisha")return s.actionLabel==="砍4"&&between(231,236);
  if(next==="ground-u")return s.actionLabel==="砍1"&&between(169,174)||s.actionLabel==="砍3"&&between(205,209)||s.actionLabel==="砍4"&&between(231,236);
  if(next==="down-u"||next==="dash")return s.actionLabel==="砍4"&&between(231,236);
  return next==="up-j"&&s.actionLabel==="砍3"&&between(205,209);

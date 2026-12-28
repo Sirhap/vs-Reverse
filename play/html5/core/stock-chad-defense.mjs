@@ -12,6 +12,9 @@ const F=Object.freeze,guardReceipts=new WeakSet();
 export const isChadDefenseEntry=e=>isChadGuardEntry(e)&&isOriginalChadReactions(e.reactions);
 const leave=(a,clear)=>({...clear(a),chadDefenseBreak:null,chadDefenseGrant:null,guardProfile:null,defending:false,defenseActive:false,isDefensing:false,defenseHiting:false,defenseHold:0,defenseHit:null,hitGap:0,canBeHit:true,isAllowBeHit:true});
 export const leaveChadDefense=leave;
+export function hasChadDefenseSuperGrant(a){
+ return a?.id==="chad"&&a.active==="chad-guard"&&a.actionState===20&&a.guardProfile===CHAD_GUARD_PROFILE&&guardReceipts.has(a.chadDefenseGrant)&&a.chadDefenseGrant.frame===a.frame&&!a.defenseHiting&&(a.isDefensing||a.pose==="guard-recovery"&&a.frame===CHAD_GUARD_PROFILE.recovery);
+}
 export function stepChadDefense(e,a,input,c,fixed,clear){
  if(!isChadDefenseEntry(e)||a.id!=="chad"||a.slot!=="p2"||c.mode!==40||!a.alive||!a.grounded)return null;
  if(a.chadDefenseBreak!=null){
@@ -19,11 +22,11 @@ export function stepChadDefense(e,a,input,c,fixed,clear){
   if(age>42)return {...leave(moved,clear),chadDefenseBreak:null,canBeHit:false,isAllowBeHit:false,chadDefenseResume:true};
   return {...moved,chadDefenseBreak:age,vecX:Math.sign(a.vecX)*Math.max(0,Math.abs(a.vecX)-.1),frame:859+Math.min(age,7),cachedBodyFrame:c.animation?859+Math.min(age,7):a.cachedBodyFrame,hitGap:gap,canBeHit:!gap,isAllowBeHit:!gap};
  }
- const guarding=a.active==="chad-guard",lower=input.down&&!input.up&&!input.jump&&!input.super&&!input.assist&&(input.attack||input.skill);
+ const guarding=a.active==="chad-guard",lower=input.down&&!(input.super&&a.qi>=300)&&!input.assist&&(input.attack||input.skill);
  if(!guarding&&(c.actionEnabled===false||a.active!=="move"||a.move.jumpState||!input.down||input.up||input.jump||input.super||input.assist||lower&&a.pose!=="walk"))return null;
- // Non-hitstun guard grants only ground skill1 and zhao2 (supers/jumpDown
- // have different source admissions). F841 clears isDefensing only, not
- // these grants, until its delayed idle callback.
+ // Native setDefenseAction grants S+J/S+U/S+I/jumpDown; F841 clears
+ // isDefensing only, not these grants, until the delayed idle callback.
+ if(c.actionEnabled!==false&&hasChadDefenseSuperGrant(a)&&input.down&&input.super&&a.qi>=300)return {grant:"super-bisha"};
  if(guarding&&c.stage===XIANSHI_STAGE&&c.actionEnabled!==false&&a.actionState===20&&a.guardProfile===CHAD_GUARD_PROFILE&&guardReceipts.has(a.chadDefenseGrant)&&a.chadDefenseGrant.frame===a.frame&&
     !a.defenseHiting&&(a.isDefensing||a.pose==="guard-recovery"&&a.frame===CHAD_GUARD_PROFILE.recovery)&&input.down&&input.jump&&!input.up&&!input.attack&&!input.skill&&!input.super&&
     a.vecX===0&&a.vecY===0&&!fixed.inAir&&!fixed.isTouchBottom&&XIANSHI_STAGE.floors.includes(fixed.platformContact))return {grant:"roof-drop"};

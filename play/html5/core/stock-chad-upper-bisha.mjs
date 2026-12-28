@@ -7,10 +7,10 @@ const first=F({id:"sbs1",power:100,hitType:5,hitx:10,hity:-10,hurtTime:1000,hurt
 const last=F({id:"sbs",power:120,hitType:5,hitx:10,hity:-10,hurtTime:0,hurtType:1,isBreakDef:false,isBisha:true});
 export const isChadUpperBishaClock=(p,s)=>isOriginalChadUpperBisha(p)&&states.get(s)===p;
 export function enterChadUpperBisha(pack,a,i,{enabled=true}={}){
- if(!enabled||!isOriginalChadUpperBisha(pack)||a?.id!=="chad"||a.actorSymbol!==541||a.slot!=="p2"||!a.alive||!a.grounded||a.inAir||![a.x,a.y,a.qi].every(Number.isFinite)||a.qi<100||![1,-1].includes(a.facing)||i?.super!==true||i.up!==true||i.down||i.jump)return null;
+ if(!enabled||!isOriginalChadUpperBisha(pack)||a?.id!=="chad"||a.actorSymbol!==541||a.slot!=="p2"||!a.alive||!a.grounded||a.inAir||![a.x,a.y,a.qi].every(Number.isFinite)||a.qi<100||![1,-1].includes(a.facing)||i?.super!==true||i.up!==true)return null;
  const ordinary=a.active==="move"&&a.actionState===0&&["idle","walk"].includes(a.pose),dash=a.active==="dash"&&isChadDashReceipt(a.chadDash)&&a.chadDash.frame===a.frame&&a.frame>=33&&a.frame<44;
  if(!ordinary&&!dash)return null;
- return own(pack,{id:"chad",actorSymbol:541,x:a.x+(dash?(a.vecX??0)*.5:0),y:a.y,facing:a.facing,qi:a.qi-100,frame:628,pose:"bisha",actionLabel:"上必杀",actionState:12,vecX:0,casterOnly:false,bodyWarm:true,cues:F([]),shine:null});
+ return own(pack,{id:"chad",actorSymbol:541,x:a.x+(dash||a.pose==="walk"?(a.vecX??0)*.5:0),y:a.y,facing:a.facing,qi:a.qi-100,frame:628,pose:"bisha",actionLabel:"上必杀",actionState:12,vecX:0,casterOnly:false,bodyWarm:true,cues:F([]),shine:null});
 }
 export function stepChadUpperBisha(pack,s,{animation=false,worldRan=true,paused=false}={}){
  if(!isChadUpperBishaClock(pack,s)||s.pose!=="bisha")throw TypeError("Original Chad W+I");

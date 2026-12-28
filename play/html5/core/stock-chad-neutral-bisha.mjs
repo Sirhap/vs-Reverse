@@ -10,10 +10,10 @@ const hit=F({id:"bs",power:290,hitType:5,hitx:10,hity:0,hurtTime:0,hurtType:1,is
 export const isChadNeutralBishaClock=(p,s)=>isOriginalChadNeutralBisha(p)&&casts.get(s)===p;
 export const isChadNeutralBishaShot=(p,s)=>isOriginalChadNeutralBisha(p)&&shots.get(s)===p;
 export function enterChadNeutralBisha(pack,a,input,{enabled=true,entry}={}){
- if(!enabled||!isOriginalChadNeutralBisha(pack)||a?.id!=="chad"||a.actorSymbol!==541||a.slot!=="p2"||!a.alive||!a.grounded||a.inAir||![a.x,a.y,a.qi].every(Number.isFinite)||a.qi<100||![1,-1].includes(a.facing)||input?.super!==true||input.up||input.down||input.jump)return null;
+ if(!enabled||!isOriginalChadNeutralBisha(pack)||a?.id!=="chad"||a.actorSymbol!==541||a.slot!=="p2"||!a.alive||!a.grounded||a.inAir||![a.x,a.y,a.qi].every(Number.isFinite)||a.qi<100||![1,-1].includes(a.facing)||input?.super!==true||input.up||input.down)return null;
  const ordinary=a.active==="move"&&a.actionState===0&&["idle","walk"].includes(a.pose),chain=a.active==="candidate-j"&&a.candidateJ?.frame===a.frame&&hasChadGroundChainGrant(a.candidateJ,"neutral-bisha"),down=a.active==="chad-down-j"&&a.chadDownJ?.frame===a.frame&&hasChadDownJGrant(entry?.chadDownJ,a.chadDownJ,"neutral-bisha"),dash=a.active==="dash"&&isChadDashReceipt(a.chadDash)&&a.chadDash.frame===a.frame&&a.frame>=33&&a.frame<44;
  if(!ordinary&&!chain&&!down&&!dash)return null;
- return own(casts,pack,{id:"chad",actorSymbol:541,x:a.x+(dash||chain||down?(a.vecX??0)*.5:0),y:a.y,facing:a.facing,qi:a.qi-100,frame:559,pose:"bisha",actionLabel:"必杀",actionState:12,vecX:0,casterOnly:false,bodyWarm:true,cues:F([]),shine:null,spawn:false});
+ return own(casts,pack,{id:"chad",actorSymbol:541,x:a.x+(dash||chain||down||a.pose==="walk"?(a.vecX??0)*.5:0),y:a.y,facing:a.facing,qi:a.qi-100,frame:559,pose:"bisha",actionLabel:"必杀",actionState:12,vecX:0,casterOnly:false,bodyWarm:true,cues:F([]),shine:null,spawn:false});
 }
 export function stepChadNeutralBisha(pack,s,{animation=false,worldRan=true,paused=false}={}){
  if(!isChadNeutralBishaClock(pack,s)||s.pose!=="bisha")throw TypeError("Original Chad I clock");
