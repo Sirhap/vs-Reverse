@@ -1,3 +1,4 @@
+import {readOriginalRukiaAirUFloorEffectFrame} from "./original-stock-rukia-air-u-floor-effects.mjs";
 import {drawFirstFormLaunch} from "./stock-first-form-launch-draw.mjs";
 import {loadStockQuality,stockQualityProfile,stockShineLoss} from "./stock-effect-quality.mjs";
 import {isOriginalUryuuArrowCombat} from "./original-uryuu-arrow-combat.mjs";
@@ -10,6 +11,7 @@ export function createUryuuTrainingArrowMedia(entry,narutoFx,{getSfxGain,random=
  if(entry?.id!=="uryuu"||!isOriginalUryuuArrowCombat(entry.arrowCombat)||!isVerifiedOriginalNarutoJ1Fx(narutoFx)||typeof random!=="function")return null;
  const {arrow,magic}=entry.arrowCombat,launch=entry.uryuuLaunch,heavy=entry.uryuuHeavy,voice=entry.uryuuVoice,rainType6=entry.uryuuRainType6,track=createStockHitEffectTrack(e=>{
   if(e.source===397)return entry.uryuuCatchFx.read(e.age);
+  if(e.source===280||e.source===246)return readOriginalRukiaAirUFloorEffectFrame(entry.uryuuHeavyFloor.floor,e.source===280?"heavy-floor":"floor-smoke",e.age);
   if(e.source===507)return rainType6.readImpact(e.age);
   if(e.source===386)return entry.dash.dust(e.age);
   if(e.source===651){const c=heavy.frames[Math.max(0,e.age-1)];return c?{image:heavy.image,cell:c}:null;}
@@ -17,7 +19,7 @@ export function createUryuuTrainingArrowMedia(entry,narutoFx,{getSfxGain,random=
   if(e.source===543||e.source===261)return launch.floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age);
   const c=magic.frames[Math.max(0,e.age-1)];return c?{image:magic.image,cell:c}:null;
  });
- const sound=createLocalRoundAudio({... (entry.uryuuCatchFx?{25:entry.uryuuCatchFx.audio}:{}),3:narutoFx.audio.hit,...(launch?{6:launch.impact.audio,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2]}:{}),...(heavy&&voice?{9:heavy.audio[9],31:voice.audio[2],32:voice.audio[3]}:{}),...(entry.uryuuDownJ?{18:entry.dash.audio}:{}),...(entry.uryuuRainArrow?{29:rainType6.voice,61:entry.uryuuRainArrow.sound(8)}:{})},[3,...(entry.uryuuCatchFx?[25]:[]),...(launch?[6,16,22,23]:[]),...(heavy&&voice?[9,31,32]:[]),...(entry.uryuuDownJ?[18]:[]),...(entry.uryuuRainArrow?[29,61]:[])],{getSfxGain});
+ const sound=createLocalRoundAudio({...(entry.uryuuHeavyFloor?{19:entry.uryuuHeavyFloor.audio}:{}),... (entry.uryuuCatchFx?{25:entry.uryuuCatchFx.audio}:{}),3:narutoFx.audio.hit,...(launch?{6:launch.impact.audio,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2]}:{}),...(heavy&&voice?{9:heavy.audio[9],31:voice.audio[2],32:voice.audio[3]}:{}),...(entry.uryuuDownJ?{18:entry.dash.audio}:{}),...(entry.uryuuRainArrow?{29:rainType6.voice,61:entry.uryuuRainArrow.sound(8)}:{})},[3,...(entry.uryuuHeavyFloor?[19]:[]),...(entry.uryuuCatchFx?[25]:[]),...(launch?[6,16,22,23]:[]),...(heavy&&voice?[9,31,32]:[]),...(entry.uryuuDownJ?[18]:[]),...(entry.uryuuRainArrow?[29,61]:[])],{getSfxGain});
  const quality=stockQualityProfile(loadStockQuality());let gray=0,lastShine=null,stamps=[],shadowCounter=0,lastDash=null;
  return Object.freeze({
   unlock:()=>sound.unlock(),
@@ -62,11 +64,12 @@ export function createUryuuTrainingArrowMedia(entry,narutoFx,{getSfxGain,random=
     track.mark({source:type.symbol,...c.hitCenter,age:0,rotation:Math.floor(random()*360),add:true});sound.play(type.cue);track.cue(type.cue);track.flash(.2);track.startShake(6,400);
     if(voice&&!sound.isPlaying(31)&&!sound.isPlaying(32)&&random()<=.5)sound.play(voice.order[Math.floor(random()*voice.order.length)]===2?31:32);
    }
-   if(launch)for(const c of contacts)if(c.attacker==="p2"&&c.kind==="hit"&&(c.id==="sh23"||c.id==="zh3"||c.id==="kj1"||["zh1","tz"].includes(c.id)&&c.detachedArrow)&&c.hitType===5){
+   if(launch)for(const c of contacts)if(c.attacker==="p2"&&c.kind==="hit"&&(["bs","sbs"].includes(c.id)||c.id==="sh23"||c.id==="zh3"||c.id==="kj1"||["zh1","tz"].includes(c.id)&&c.detachedArrow)&&c.hitType===5){
     track.mark({source:679,...c.hitCenter,age:0,rotation:Math.floor(random()*360),add:true});track.cue(6);sound.play(6);track.flash(.2);track.startShake(6,400);
    }
    if(worldRan&&launch)for(const e of battle?.p1?.zhao3Events??[]){
     if(e.type==="victim-voice"){if(!sound.isPlaying(23))sound.play(23);}
+    else if(e.type==="heavy-floor"&&entry.uryuuHeavyFloor){track.mark({source:280,x:e.x,y:e.y,age:0});track.mark({source:246,x:e.x,y:e.y,age:0,blendMode:"lighten"});track.startShake(2*e.shakeY,500);track.cue(19);sound.play(19);}
     else if(e.type==="normal-floor"||e.type==="low-floor"){track.mark({source:e.symbol,x:e.x,y:e.y,age:0});track.startShake(e.shakeY,500);track.cue(e.soundId);sound.play(e.soundId);}
    }
   },

@@ -82,3 +82,5 @@ export function stepUryuuAirCounter(a,{stage,camera,animation,tick}){
  const standing=createStockWalk(a.id,q);
  return {...out,...standing,active:"move",grounded:true,actionState:0,actionLabel:"站立",move:createJumpPreviewState(standing),idleFrame:2,childFrame:0,uryuuAirSpent:false,cachedBodyFrame:null};
 }
+
+export const hasUryuuAirBishaGrant=(entry,a)=>a?.active==="uryuu-air"&&a.frame===a.uryuuAir?.frame&&valid(entry.uryuuAirJ,a.uryuuAir)&&a.uryuuAir.phase==="air-j"&&a.uryuuAir.skillGrant===true;
