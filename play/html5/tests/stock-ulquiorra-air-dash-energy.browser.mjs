@@ -1,0 +1,12 @@
+import assert from "node:assert/strict";import {createRequire} from "node:module";
+const {chromium}=createRequire(import.meta.url)("playwright"),u=new URL(process.env.BVN_PREVIEW_URL),b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+try{const p=await b.newPage();await p.goto(new URL("core/stock-ulquiorra-dash.mjs",u).href);
+const r=await p.evaluate(async()=>{const R=await import("./original-arcade-candidate-dash.mjs"),F=await import("./stock-ground-dash-fx.mjs"),J=await import("./stock-jump.mjs"),D=await import("./stock-ulquiorra-dash.mjs"),G=await import("./stock-guard.mjs"),pack=await R.loadOriginalArcadeCandidateDash({id:"ulquiorra"}),clip=await F.loadOriginalAirDashClip(),out=[];
+for(const facing of [-1,1])for(const [energy,overload] of [[100,false],[30,false],[20,false],[20,true]]){const k=J.createStockJump("ulquiorra",{x:500,y:480,facing,phase:"rise",frame:45,inAir:true,controllerOnFloor:false,horizontalAirGrant:true,jumpTimes:1,airHitTimes:1}),a={...k,id:"ulquiorra",actorSymbol:373,slot:"p2",active:"move",pose:"jump",alive:true,hp:1000,grounded:false,cachedBodyFrame:45,energy,energyMax:100,energyOverLoad:overload,energyCooldown:0,move:{jumpState:k}},s=D.enterUlquiorraAirDash(pack,clip,a,{dash:true},{animation:false});
+ if(!s){out.push({facing,energy,overload,denied:true});continue;}
+ let n=s.actor,clock=[];for(let i=0;i<25&&n.active==="dash";i++){n=D.stepUlquiorraDash(pack,n,{animation:i%2===0}).actor;clock.push([n.frame,n.energy,n.energyCooldown]);}
+ let g=n,recovery=[];for(let i=0;i<90;i++){g=G.stepStockGuardEnergyAnimation(g);recovery.push([g.energy,g.energyCooldown,g.energyOverLoad]);if(!g.energyOverLoad&&g.energy>30)break;}
+ out.push({facing,energy,overload,paid:[s.actor.energy,s.actor.energyOverLoad,s.actor.energyCooldown],clock,recovery});}
+pack.dispose();clip.dispose();return out;});
+for(const x of r){if(x.overload){assert(x.denied);continue;}assert.deepEqual(x.paid,[Math.max(0,x.energy-30),x.energy<30,24]);const c=x.clock;assert(c.some(q=>q[0]===24&&q[2]===23));assert.equal(c.at(-1)[2],15);assert(x.recovery.slice(0,15).every(q=>q[0]===x.paid[0]));if(x.energy<30){assert.equal(x.recovery[15][0],.6);assert(x.recovery.at(-1)[0]>30&&!x.recovery.at(-1)[2]);}}
+console.log(JSON.stringify(r.map(x=>({facing:x.facing,energy:x.energy,overload:x.overload,denied:x.denied,paid:x.paid,last:x.recovery?.at(-1)}))));}finally{await b.close();}
