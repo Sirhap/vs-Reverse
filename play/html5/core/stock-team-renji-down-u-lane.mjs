@@ -1,7 +1,8 @@
+import {enterRenjiGroundU,stepRenjiGroundU,readRenjiGroundUHitVO} from "./stock-renji-ground-u.mjs";
 // Exact Mode12 P1 Renji attack and P2 Sasuke receiver. The detached source
 // keeps the captured target X and independently expires at F36.
 import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
-import {isOriginalRenjiDownU} from "./original-stock-renji.mjs";
+import {isOriginalRenjiDownU,isOriginalRenjiGroundU} from "./original-stock-renji.mjs";
 import {isOriginalSasukeEncounter} from "./original-stock-sasuke-encounter.mjs";
 import {enterRenjiDownU,stepRenjiDownU,stepRenjiDownUAttackers,sampleStockTeamRenjiDownUAttacker} from "./stock-renji-down-u.mjs";
 import {beginStockSasukeRenjiDownUHurt,ownsStockSasukeRenjiHurt,stepSasukeXzJ4Hurt} from "./stock-sasuke-xz-j4-hurt.mjs";
@@ -11,8 +12,17 @@ export function createStockTeamRenjiDownULane(resources,ownerMember,targetMember
  if(!ownsStockTeamReadyReceipt(resources,resources?.receipt)||!resources.teams[0].includes(ownerMember)||!resources.teams[1].includes(targetMember)||
     ownerMember.id!=="renji"||targetMember.id!=="sasuke")return null;
  const entry=ownerMember.pack.stageTwo,opponent=targetMember.pack.candidate,pack=entry?.renjiDownU;
- if(!isOriginalRenjiDownU(pack)||!isOriginalSasukeEncounter(opponent?.actor))return null;
+ if(!isOriginalRenjiDownU(pack)||!isOriginalRenjiGroundU(entry.renjiU)||!isOriginalSasukeEncounter(opponent?.actor))return null;
  function step(a,input,w){
+  if(a.active==="renji-ground-u"||a.active==="move"&&!input.down&&!input.attack&&!a.move.jumpState){
+   const prior=a.active==="renji-ground-u"?a.renjiGroundU:null;
+   const u=prior??enterRenjiGroundU(entry.renjiU,a,input,{alive:a.alive,grounded:a.grounded,enabled:w.actionEnabled!==false});
+   if(u){
+    const n=stepRenjiGroundU(entry.renjiU,u,{animation:w.animation,constrainedX:a.x+(prior?0:(a.vecX??0)*.5),input:{}});
+    const actor={...a,...n,qi:Math.min(300,(a.qi??0)+n.qiDelta),candidateJ:null,renjiGroundU:n,cachedBodyFrame:w.animation?n.frame:a.cachedBodyFrame};
+    return n.pose==="idle"?{...neutralActor(actor,w.animation),renjiGroundU:null}:{...actor,active:"renji-ground-u"};
+   }
+  }
   const prior=a.active==="renji-down-u"?a.renjiDownU:null;
   const s=prior??(a.active==="move"&&enterRenjiDownU(pack,a,input,{alive:a.alive,grounded:a.grounded,enabled:w.actionEnabled!==false}));
   if(!s)return null;
