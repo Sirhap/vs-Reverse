@@ -5,7 +5,7 @@ import {neutralActor} from "./local-duel-actors.mjs";
 export function advanceBankaiDownU(p,a,input,c){
  const prior=a.bankaiDownU;
  if(!p.downU||!p.downUDash)return null;
- const entry=prior??enterIchigoWanjieDownU(p.downU,a,input,{enabled:c.actionEnabled!==false});
+ const entry=prior??enterIchigoWanjieDownU(p.downU,a,input,{guardPack:p.hurt,enabled:c.actionEnabled!==false});
  if(!entry)return null;
  const n=stepStockJumpPhysics({vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,gravity:4,...a,isApplyG:true,isAlive:true,isFighter:true},{stage:c.stage,camera:{zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect},speedPlus:c.speedPlus??.5});
  if(!prior)Object.assign(n,{vecX:0,vecY:0,dampingX:0,dampingY:0});

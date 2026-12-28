@@ -17,7 +17,7 @@ export function advanceBankaiSuperBisha(p,a,input,c){
  if(!prior&&!input?.super||!p.superBisha)return null;
  const camera={zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect},stage=resolveStagePosition({...a,isFighter:true},{stage:c.stage,camera});
  const n=advanceStockWalkPosition(stage,{speedPlus:c.speedPlus??.5});
- const start=prior??enterIchigoWanjieSuperBisha(p.superBisha,n,input,{secondPack:p.j2,enabled:c.actionEnabled!==false});
+ const start=prior??enterIchigoWanjieSuperBisha(p.superBisha,n,input,{secondPack:p.j2,guardPack:p.hurt,enabled:c.actionEnabled!==false});
  if(!start)return null;
  const s=prior?stepIchigoWanjieSuperBisha(p.superBisha,prior,{animation:c.animation,x:n.x,y:n.y}):start;
  return sync(a,s,!prior,c.animation,{x:n.x,y:n.y,inAir:n.inAir});

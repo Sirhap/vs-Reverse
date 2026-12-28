@@ -46,6 +46,8 @@ export const ICHIGO_GUARD_PROFILE = Object.freeze({
   fighterId: "ichigo", actorSymbol: 642, defenseType: 0, speed: 6, start: 753, hold: 756, recovery: 759,
   body: marker([23976, 67456, 74, -385], ICHIGO_OUTER),
 });
+// Original transformed #1168 F802–805/F809, same persistent #643 marker.
+export const ICHIGO_WANJIE_GUARD_PROFILE=Object.freeze({fighterId:"ichigo_wanjie",actorSymbol:1168,defenseType:0,speed:12,start:802,hold:805,recovery:809,body:marker([27927,67456,-185,-385],[65536,65536,-10,-486])});
 // Original Chad F2 #541: inner #4 rectangle and outer mc registration.
 export const CHAD_GUARD_PROFILE=Object.freeze({fighterId:"chad",actorSymbol:541,defenseType:1,speed:6,start:835,hold:838,recovery:841,
   body:marker([27927,67456,-185,-385],[65536,65536,-10,-485])});
@@ -85,7 +87,7 @@ export const RUKIA_SHIKAI_GUARD_PROFILE = Object.freeze({
 export const SASUKE_GUARD_PROFILE = Object.freeze({fighterId:"sasuke",actorSymbol:548,defenseType:0,speed:8,start:780,hold:783,recovery:786,body:marker([21529,89026,-216,-638],[65536,65582,-11,-454])});
 export const RENJI_GUARD_PROFILE=Object.freeze({fighterId:"renji",actorSymbol:696,defenseType:0,speed:8,start:1017,hold:1020,recovery:1023,body:marker([20561,72356,-175,-416],[65536,65582,-10,-469])});
 const isKnownProfile = profile => profile===SASUKE_GUARD_PROFILE || profile === NARUTO_GUARD_PROFILE || profile === ICHIGO_GUARD_PROFILE ||
-  profile===RENJI_GUARD_PROFILE||profile===CHAD_GUARD_PROFILE||profile===RUKIA_SHIKAI_GUARD_PROFILE||Object.values(ARCADE_ENEMY_GUARD_PROFILES).includes(profile);
+  profile===ICHIGO_WANJIE_GUARD_PROFILE||profile===RENJI_GUARD_PROFILE||profile===CHAD_GUARD_PROFILE||profile===RUKIA_SHIKAI_GUARD_PROFILE||Object.values(ARCADE_ENEMY_GUARD_PROFILES).includes(profile);
 export function isStockArcadeEnemyGuard(actor){
   const p=ARCADE_ENEMY_GUARD_PROFILES[actor?.id];
   return !!p&&actor.guardProfile===p&&actor.active==="guard"&&actor.actionState===20&&

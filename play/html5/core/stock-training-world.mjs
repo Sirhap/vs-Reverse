@@ -533,7 +533,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
     onHitstopRestart(){restarted=true;}}:activeHooks;
   const bp=hasTrainingIchigoThirdJ(owner.resources)&&hasTrainingIchigoGroundU(owner.resources)?ichigoBishaPack:null;
   const withBisha=bp?wrapIchigoGroundBishaWorld(world,bp,before,{upper:ichigoUpperPack,superArt:ichigoSuperPack,allowEntry:prior.kon?.buff?.finished!==false&&!world.pauseWorld}):world;
-  const withBankai=bp&&bankaiPack?wrapBankaiPlayerWorld(withBisha,bankaiPack,before,{allowEntry:prior.kon?.buff?.finished!==false&&!world.pauseWorld}):withBisha;
+  const withBankai=bp&&bankaiPack?wrapBankaiPlayerWorld(withBisha,bankaiPack,before,{allowEntry:prior.kon?.buff?.finished!==false&&!world.pauseWorld,guardArt:owner.resources.p2.guard}):withBisha;
   const withForms=bp&&halfFormPack?wrapBankaiPlayerWorld(withBankai,halfFormPack,before,{allowEntry:prior.kon?.buff?.finished!==false&&!world.pauseWorld}):withBankai;
   let next=manuallyPaused?{...before,outerTick:before.outerTick+1,animation:false,contacts:none}:
     before.p2.energyBurst?.hold>0&&ownsStockEnergyBurst(trainingCandidate(owner.resources)?.energyBurst,before.p2.energyBurst)?{...before,outerTick:before.outerTick+1,animation:false,contacts:none,p2:{...before.p2,energyBurst:stepStockEnergyBurst(trainingCandidate(owner.resources).energyBurst,before.p2.energyBurst,{effectAnimation:effect.effectAnimation})}}:
