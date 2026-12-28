@@ -1,7 +1,8 @@
 // Ulquiorra F2 #373. Preserve signed source affine registration, envelope gains and absence of dedicated hurt voices.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
-const pins=Object.freeze({"motion":"7ccf62aaa2e13b6bd506063674002f05120c2ab90ff41b0670ea3d629baa80e4","dash":"7ba7b8c799327e75d7c717346f4a10cf30c033fec030265e94ac338dc45ea55b","reactions":"cdc2144d87e5a7280cfd565d7f433c735245bc06ad025f80caf1e62583607071","j1":"a755584d8023855bc6cefacdcd60e1df9ab967605127684185c04e057f8b0511"});
+const pins=Object.freeze({"chain":"9e960de76f2e3afb4b6030b36abbcb4cc7c2a53bb870c2369f65996c3c890f5b","motion":"7ccf62aaa2e13b6bd506063674002f05120c2ab90ff41b0670ea3d629baa80e4","dash":"7ba7b8c799327e75d7c717346f4a10cf30c033fec030265e94ac338dc45ea55b","reactions":"cdc2144d87e5a7280cfd565d7f433c735245bc06ad025f80caf1e62583607071","j1":"a755584d8023855bc6cefacdcd60e1df9ab967605127684185c04e057f8b0511"});
 const own=new WeakMap();
+export const loadOriginalUlquiorraChain=o=>load("chain",o),isOriginalUlquiorraChain=p=>own.get(p)==="chain";
 export const loadOriginalUlquiorraDash=o=>load("dash",o),isOriginalUlquiorraDash=p=>own.get(p)==="dash";
 export const loadOriginalUlquiorraMotion=o=>load("motion",o),loadOriginalUlquiorraFirstJ=o=>load("j1",o),loadOriginalUlquiorraReactions=o=>load("reactions",o);
 export const isOriginalUlquiorraMotion=p=>own.get(p)==="motion",isOriginalUlquiorraFirstJ=p=>own.get(p)==="j1",isOriginalUlquiorraReactions=p=>own.get(p)==="reactions";
@@ -48,7 +49,7 @@ async function load(group,{signal}={}){
   }
   const pack=Object.freeze({
    face:role=>image.get(role)??null,sound:f=>audio.get(f)??null,voice:key=>voices.get(key)??null,
-   bodyArea:(f,x,y,face)=>box(1,f,x,y,face),attackArea:(f,x,y,face)=>box(2,f,x,y,face),
+   attackLabel:f=>group==="chain"?row(f)?.[3]??null:null,bodyArea:(f,x,y,face)=>box(1,f,x,y,face),attackArea:(f,x,y,face)=>box(2,f,x,y,face),
    draw(ctx,f,x,y,face,childTick=0,shadow=false){
     const layers=row(f)?.[0],im=image.get(shadow?"shadow":"actor");
     if(shadow&&group==="motion"&&(f<10||f>16))return false;

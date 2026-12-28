@@ -1,0 +1,9 @@
+import assert from "node:assert/strict";import {createRequire} from "node:module";
+const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL),b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+try{const p=await b.newPage();await p.goto(new URL("core/original-stock-ulquiorra.mjs",url).href);const all=await p.evaluate(async()=>{const media=await import("./original-stock-ulquiorra.mjs"),m=await import("./stock-ulquiorra-first-j.mjs"),p=await media.loadOriginalUlquiorraChain(),results=[];
+ for(const d of [-1,1]){let s=m.enterUlquiorraFirstJ({id:"ulquiorra",actorSymbol:373,pose:"idle",frame:1,x:400,y:570,vecX:0,vecY:0,facing:d},{attack:true},{alive:true,grounded:true}),frames=[],cues=[],hits=[],grants=[];
+ for(let i=0;i<180&&s.pose!=="idle";i++){const animation=i%2===0;s=m.stepUlquiorraFirstJ(s,{animation,input:{attack:true},chainPack:p});if(frames.at(-1)?.frame!==s.frame){frames.push({frame:s.frame,v:s.vecX,x:s.x,d:s.dampingX});if(s.soundFrame)cues.push(s.soundFrame);const h=m.readUlquiorraChainHitVO(p,s);if(h&&p.attackArea(s.frame,s.x,s.y,d))hits.push([s.frame,h.power,h.hitType]);const grant=["ground-u","up-j","down-j","neutral-bisha","super-bisha"].filter(g=>m.hasUlquiorraGroundChainGrant(s,g));if(grant.length)grants.push([s.frame,grant]);}}
+ results.push({d,frames,cues,hits,grants});}return results;});
+ for(const q of all){assert.deepEqual(q.cues,[120,137,152]);assert.deepEqual(q.hits,[[134,30,1],[135,30,1],[136,30,1],[137,30,1],[153,70,3],[154,70,3]]);assert.equal(q.frames.find(x=>x.frame===134).v,6*q.d);const launch=q.frames.find(x=>x.frame>=151&&x.frame<=152);assert.equal(launch.v,12*q.d);assert.equal(q.frames.at(-1).frame,1);assert(q.grants.some(x=>x[0]===157&&x[1].includes("down-j")));assert(!q.grants.some(x=>x[0]>=163));}
+ console.log(JSON.stringify(all.map(q=>({face:q.d,cues:q.cues,hits:q.hits,grants:q.grants,frames:q.frames.map(x=>x.frame)}))));
+}finally{await b.close()}
