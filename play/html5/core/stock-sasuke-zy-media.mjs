@@ -18,12 +18,12 @@ export function createSasukeZyJ3Media(entry,{getSfxGain,rng=Math.random,slash}={
  const heavy=entry.zyHeavy,voice=entry.zyVoice,launch=entry.zyLaunch,down=isOriginalSasukeZyDownJ(entry.zyDownJ)&&isOriginalLaunchImpactMedia(launch),
    up=isOriginalSasukeZyUpJ(entry.zyUpJ)&&isOriginalStockShockImpact(entry.zyShock)&&isOriginalTentenType6(entry.zySteelFx)&&isOriginalLaunchImpactMedia(launch);
  const guard=isSasukeZyGuardEntry(entry)?entry.zyGuard:null,bullet=!!entry.zyGroundU&&!!slash;
- const sound=createLocalRoundAudio({...voice.audio,9:heavy.audio[9],...(bullet?{1:slash.audio.hit}:{}),...(guard?{14:guard.audio[14],26:guard.audio[26],"shock-guard":entry.zyShockGuard.audio,...(entry.zySlashGuard?{"slash-guard":entry.zySlashGuard.audio}:{})}:{}),...(down?{6:launch.impact.audio}:{}),...(up?{16:launch.floor.audio[16],22:launch.floor.audio[22],31:launch.steel.audio}:{})},[2,3,9,...(bullet?[1]:[]),...(guard?[14,26,"shock-guard",...(entry.zySlashGuard?["slash-guard"]:[])]:[]),...(down?[6]:[]),...(up?[16,22,31]:[])],{getSfxGain});
+ const sound=createLocalRoundAudio({...voice.audio,9:heavy.audio[9],...(bullet?{1:slash.audio.hit}:{}),...(entry.zyUpU?{29:entry.zySteelFx.voice,"heavy-slash-guard":entry.zyHeavySlashGuard.audio}:{}),...(guard?{14:guard.audio[14],26:guard.audio[26],"shock-guard":entry.zyShockGuard.audio,...(entry.zySlashGuard?{"slash-guard":entry.zySlashGuard.audio}:{})}:{}),...(down?{6:launch.impact.audio}:{}),...(up?{16:launch.floor.audio[16],22:launch.floor.audio[22],31:launch.steel.audio}:{})},[2,3,9,...(bullet?[1]:[]),...(entry.zyUpU?[29,"heavy-slash-guard"]:[]),...(guard?[14,26,"shock-guard",...(entry.zySlashGuard?["slash-guard"]:[])]:[]),...(down?[6]:[]),...(up?[16,22,31]:[])],{getSfxGain});
  const playHurtVoice=()=>{if(!sound.isPlaying(2)&&!sound.isPlaying(3)&&rng()<=.5){const id=voice.order[Math.floor(rng()*voice.order.length)];sound.play(id);return id;}return null;};
  const playFlyVoice=()=>{if(sound.isPlaying(2)||sound.isPlaying(3))return false;sound.play(2);return true;};
  const shock=up?createSasukeShockMedia(entry.zyShock,{playHurtVoice,playFlyVoice},["kj2","zh2"],{getSfxGain,fly:true}):null;
  const track=createStockHitEffectTrack(e=>{
-  if(e.guardType===1)return entry.zySlashGuard.read(e.age);if(e.guardType===9)return entry.zyShockGuard.read(e.age);if(e.guardType)return guard.frame(e.guardType,e.age);
+  if(e.guardType===6)return entry.zyHeavySlashGuard.read(e.age);if(e.guardType===1)return entry.zySlashGuard.read(e.age);if(e.guardType===9)return entry.zyShockGuard.read(e.age);if(e.guardType)return guard.frame(e.guardType,e.age);
   if(e.source===519){const cell=slash.frames[Math.max(0,e.age-1)];return cell?{image:slash.atlas,cell}:null;}if(e.source===679)return launch.impact.read(e.age);
   if(e.source===507)return entry.zySteelFx.readImpact(e.age);
   if([543,261].includes(e.source))return launch.floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age);
@@ -34,9 +34,11 @@ export function createSasukeZyJ3Media(entry,{getSfxGain,rng=Math.random,slash}={
   if(down&&battle?.p2.zyDownJ!==prior?.p2.zyDownJ&&battle?.p2.zyDownJ?.shine===16777215)track.flash(.2);
   if(up&&battle?.p2.zyUpJ!==prior?.p2.zyUpJ&&battle?.p2.zyUpJ?.shine===9720574||battle?.p2.zyDownU!==prior?.p2.zyDownU&&battle?.p2.zyDownU?.shine===9720574)cyan=20;
   for(const h of contacts)if(guard&&h.attacker==="p2"&&["block","break"].includes(h.kind)){
-   const type=h.hitType,cue=type===1?"slash-guard":type===2?14:type===9?"shock-guard":26;track.mark({source:{1:603,2:571,3:554,5:663,9:828}[type],guardType:type,...h.hitCenter,age:0,add:true,facing:h.facing});sound.play(cue);track.cue(cue);
+   const type=h.hitType,cue=type===6?"heavy-slash-guard":type===1?"slash-guard":type===2?14:type===9?"shock-guard":26;track.mark({source:{1:603,2:571,3:554,5:663,6:602,9:828}[type],guardType:type,...h.hitCenter,age:0,add:true,facing:h.facing});sound.play(cue);track.cue(cue);
    if(type!==1&&type!==2){track.flash(.15);track.startShake(6,400);}
    if(h.kind==="break"){track.mark({source:679,...h.hitCenter,age:0,add:true,facing:battle.p1.facing});sound.play(6);track.cue(6);track.startShakeX(6,400);}
+  }else if(entry.zyUpU&&h.attacker==="p2"&&h.kind==="hit"&&h.detachedSymbol===764&&h.hitType===6){
+   track.mark({source:507,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});sound.play(29);track.cue(29);track.flash(.2);track.startShake(6,400);playHurtVoice();
   }else if(bullet&&h.attacker==="p2"&&h.kind==="hit"&&h.detachedSymbol===615&&h.hitType===1){
    track.mark({source:519,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});sound.play(1);track.cue(1);
   }else if(h.attacker==="p2"&&h.kind==="hit"&&h.id==="k3"&&h.hitType===3){
