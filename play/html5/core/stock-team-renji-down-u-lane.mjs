@@ -31,13 +31,13 @@ export function createStockTeamRenjiDownULane(resources,ownerMember,targetMember
  const entry=ownerMember.pack.stageTwo,opponent=targetMember.pack.candidate,pack=entry?.renjiDownU;
  if(!isOriginalRenjiDownU(pack)||!isOriginalRenjiGroundU(entry.renjiU)||!isOriginalRenjiDirectionJ(entry.renjiDirection)||!isOriginalSasukeEncounter(opponent?.actor))return null;
  function step(a,input,w){
-  if(a.active==="renji-direction-j"||a.active==="move"&&(input.up!==input.down)&&(input.up||input.down)&&!input.skill&&!a.move.jumpState){
+  if(a.active==="renji-direction-j"||["move","candidate-j"].includes(a.active)&&(input.up!==input.down)&&(input.up||input.down)&&!input.skill&&!a.move.jumpState){
    const prior=a.active==="renji-direction-j"?a.renjiDirectionJ:null;
-   const j=prior??enterRenjiDirectionJ(entry.renjiDirection,a,input,{alive:a.alive,grounded:a.grounded,enabled:w.actionEnabled!==false});
+   const j=prior??enterRenjiDirectionJ(entry.renjiDirection,a,input,{alive:a.alive,grounded:a.grounded,enabled:w.actionEnabled!==false,chain:a.candidateJ});
    if(j){
     const n=stepRenjiDirectionJ(entry.renjiDirection,j,{animation:w.animation,constrainedX:a.x+(prior?0:(a.vecX??0)*.5)});
-    const actor={...a,...n,qi:Math.min(300,(a.qi??0)+n.qiDelta),candidateJ:null,renjiDirectionJ:n,cachedBodyFrame:w.animation?n.frame:a.cachedBodyFrame};
-    return n.pose==="idle"?{...neutralActor(actor,w.animation),renjiDirectionJ:null}:{...actor,active:"renji-direction-j"};
+    const actor={...a,...n,qi:Math.min(300,(a.qi??0)+n.qiDelta),candidateJ:null,renjiDirectionJ:n,renjiDirectionChain:prior?a.renjiDirectionChain===true:a.active==="candidate-j",cachedBodyFrame:w.animation?n.frame:a.cachedBodyFrame};
+    return n.pose==="idle"?{...neutralActor(actor,w.animation),renjiDirectionJ:null,renjiDirectionChain:false}:{...actor,active:"renji-direction-j"};
    }
   }
   if(a.active==="renji-ground-u"||[ "move","candidate-j"].includes(a.active)&&!input.down&&!input.attack&&!a.move.jumpState){
@@ -50,9 +50,9 @@ export function createStockTeamRenjiDownULane(resources,ownerMember,targetMember
    }
   }
   const prior=a.active==="renji-down-u"?a.renjiDownU:null;
-  const s=prior??(a.active==="move"&&enterRenjiDownU(pack,a,input,{alive:a.alive,grounded:a.grounded,enabled:w.actionEnabled!==false}));
+  const s=prior??(["move","candidate-j"].includes(a.active)&&enterRenjiDownU(pack,a,input,{alive:a.alive,grounded:a.grounded,enabled:w.actionEnabled!==false,chain:a.candidateJ}));
   if(!s)return null;
-  const n=stepRenjiDownU(pack,s,{animation:w.animation,constrainedX:a.x}),actor={...a,...n,qi:Math.min(300,(a.qi??0)+n.qiDelta),candidateJ:null,
+  const n=stepRenjiDownU(pack,s,{animation:w.animation,constrainedX:a.x+(prior?0:(a.vecX??0)*.5)}),actor={...a,...n,qi:Math.min(300,(a.qi??0)+n.qiDelta),candidateJ:null,
     renjiDownU:n,cachedBodyFrame:w.animation?n.frame:a.cachedBodyFrame};
   return n.pose==="idle"?{...neutralActor(actor,w.animation),renjiDownU:null}: {...actor,active:"renji-down-u"};
  }

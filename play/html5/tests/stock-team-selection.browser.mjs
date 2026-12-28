@@ -440,6 +440,73 @@ try{
      await p.keyboard.press("Escape");await wait(w=>w.t?.generation>generation&&w.t.titleInput,"return title");assert((await readFight()).events.some(e=>e.type==="team-resource-release"&&e.hadOwnership&&e.mediaReleased));
      }
      assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log(JSON.stringify({...result,returned:true}));
+   }else if(process.env.BVN_TEAM_RENJI_J_DIRECTION){
+     assert(b.p1.id==="renji"&&b.p2.id==="sasuke");
+     const [from,dir]=process.env.BVN_TEAM_RENJI_J_DIRECTION.split("-"),down=dir==="down",grant=from==="j1"?137:from==="j2"?156:185,release=grant-2,preDamage=from==="j1"?20:from==="j2"?50:110;
+     let complete=null;
+     for(let trial=0;trial<10&&b.phase==="active"&&!complete;trial++){
+       for(let i=0;i<240&&b.phase==="active";i++){
+         const dx=b.p2.x-b.p1.x;
+         if(b.p1.active==="move"&&b.p1.y===570&&b.p2.y===570&&Math.abs(dx)<=67&&b.p1.facing===Math.sign(dx))break;
+         if(b.p1.active==="move"&&b.p1.y===570)await pulse(dx>0?"KeyD":"KeyA",Math.min(45,Math.max(18,(Math.abs(dx)-35)*2)));
+         else await p.clock.runFor(25);b=await readFight();
+       }
+       const start=b.worldTick,startHp=b.p2.hp,startQi=b.p1.qi,startEvents=b.events.length,hits=new Map(),frames=[];
+       await p.keyboard.down("KeyJ");let released=false,entered=false,cancel=null;
+       for(let i=0;i<300&&b.phase==="active";i++){
+         b=await readFight();frames.push(b.p1.frame);
+         for(const r of b.rows)if(r.tick>start&&r.contact.attacker==="p1")hits.set(r.tick,r.contact);
+         if(!released&&b.p1.frame>=release&&b.p1.frame<grant){await p.keyboard.up("KeyJ");released=true;}
+         if(released&&cancel===null&&b.p1.frame===grant){cancel={frame:b.p1.frame,x:b.p1.x};await p.keyboard.down(down?"KeyS":"KeyW");await p.keyboard.down("KeyJ");}
+         if(b.p1.active==="renji-direction-j"&&!entered){entered=true;await p.keyboard.up("KeyJ");await p.keyboard.up(down?"KeyS":"KeyW");}
+         if(entered&&b.p1.active==="move"&&b.p2.active==="move"||b.p1.active==="candidate-hurt")break;
+         await p.clock.runFor(16);
+       }
+       await p.keyboard.up("KeyJ");await p.keyboard.up("KeyS");await p.keyboard.up("KeyW");
+       const seq=[...hits.values()],pre=seq.filter(h=>h.id.startsWith("k")&&!h.id.startsWith("kj")),special=seq.filter(h=>h.id===(down?"kj1":"kj2"));
+       console.error("Mode12 Renji J direction cancel",JSON.stringify({from,dir,cancel,entered,frames:[...new Set(frames)],hits:seq.map(h=>[h.id,h.sourceFrame,h.hpBefore,h.hpAfter]),p1:b.p1,p2:b.p2}));
+       if(entered&&cancel&&pre.reduce((n,h)=>n+h.rawDamage,0)===preDamage&&special.length>0&&b.p1.frame===1&&b.p2.frame===1){
+        assert(special.every(h=>h.rawDamage===(down?150:50)&&h.hitType===(down?5:1)));
+        assert.equal(special[0].sourceFrame,down?217:259);
+        const damage=preDamage+special.reduce((n,h)=>n+h.rawDamage,0);assert.equal(b.p2.hp,startHp-damage);assert(Math.abs(b.p1.qi-(startQi+10+damage*.17))<1e-7);
+        const cues=b.events.slice(startEvents).filter(e=>e.type==="team-renji-up-j-source");assert.deepEqual(cues.map(e=>e.frame),down?[208,216]:[252,254]);assert(cues.every(e=>e.samples>0));
+        complete={cancel,seq:seq.map(h=>[h.id,h.sourceFrame,h.hpBefore,h.hpAfter]),cues,painted:b.painted};
+       }
+     }
+     assert(complete,"native Renji J direction cancel");
+     await p.keyboard.press("Escape");await wait(w=>w.t?.generation>generation&&w.t.titleInput,"return title");assert((await readFight()).events.some(e=>e.type==="team-resource-release"&&e.mediaReleased));assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log(JSON.stringify({complete,returned:true}));
+   }else if(process.env.BVN_TEAM_RENJI_J3_DOWN_U==="1"){
+     assert(b.p1.id==="renji"&&b.p2.id==="sasuke");
+     let complete=null;
+     for(let trial=0;trial<10&&b.phase==="active"&&!complete;trial++){
+       for(let i=0;i<240&&b.phase==="active";i++){
+         const dx=b.p2.x-b.p1.x;
+         if(b.p1.active==="move"&&b.p1.y===570&&b.p2.y===570&&Math.abs(dx)<=67&&b.p1.facing===Math.sign(dx))break;
+         if(b.p1.active==="move"&&b.p1.y===570)await pulse(dx>0?"KeyD":"KeyA",Math.min(45,Math.max(18,(Math.abs(dx)-35)*2)));
+         else await p.clock.runFor(25);b=await readFight();
+       }
+       const start=b.worldTick,startHp=b.p2.hp,startQi=b.p1.qi,startEvents=b.events.length,hits=new Map();
+       await p.keyboard.down("KeyJ");let released=false,entered=false,cancel=null,xAfter=null;
+       for(let i=0;i<340&&b.phase==="active";i++){
+         b=await readFight();
+         for(const r of b.rows)if(r.tick>start&&r.contact.attacker==="p1")hits.set(r.tick,r.contact);
+         if(!released&&b.p1.frame===183){await p.keyboard.up("KeyJ");released=true;}
+         if(released&&cancel===null&&b.p1.frame===185){cancel={frame:b.p1.frame,x:b.p1.x,vecX:b.p1.vecX};await p.keyboard.down("KeyS");await p.keyboard.down("KeyU");}
+         if(b.p1.active==="renji-down-u"&&!entered){entered=true;xAfter=b.p1.x;await p.keyboard.up("KeyU");await p.keyboard.up("KeyS");}
+         if(entered&&b.p1.active==="move"&&b.p2.active==="move"&&!b.renjiDownU.shots.length||b.p1.active==="candidate-hurt")break;
+         await p.clock.runFor(16);
+       }
+       await p.keyboard.up("KeyJ");await p.keyboard.up("KeyS");await p.keyboard.up("KeyU");
+       const seq=[...hits.values()];console.error("Mode12 Renji J3 down U cancel",JSON.stringify({cancel,xAfter,entered,hits:seq.map(h=>[h.id,h.sourceFrame,h.hpBefore,h.hpAfter]),p1:b.p1,p2:b.p2}));
+       if(entered&&cancel&&seq.length===5&&seq.slice(0,4).map(h=>h.sourceFrame).join()==="135,154,177,183"&&seq[4].id==="zh2"&&b.p1.frame===1&&b.p2.frame===1){
+        assert.equal(seq[4].detachedSymbol,283);assert([5,6,7].includes(seq[4].sourceFrame));assert.equal(seq[4].rawDamage,110);assert.equal(b.p2.hp,startHp-220);
+        assert(Math.abs(b.p1.qi-(startQi+110*.17+10+110*.13))<1e-7);assert(Math.abs(xAfter-cancel.x-cancel.vecX*.5)<1e-7);
+        const events=b.events.slice(startEvents),cues=events.filter(e=>e.type==="team-renji-down-u-source");assert.deepEqual(cues.map(e=>e.frame),[333,336]);assert(events.some(e=>e.type==="team-renji-down-u-spawn")&&events.some(e=>e.type==="team-renji-down-u-remove"));
+        complete={cancel,xAfter,seq:seq.map(h=>[h.id,h.sourceFrame,h.hpBefore,h.hpAfter]),cues,painted:b.painted};
+       }
+     }
+     assert(complete,"native J3 down U cancel");
+     await p.keyboard.press("Escape");await wait(w=>w.t?.generation>generation&&w.t.titleInput,"return title");assert((await readFight()).events.some(e=>e.type==="team-resource-release"&&e.mediaReleased));assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log(JSON.stringify({complete,returned:true}));
    }else if(process.env.BVN_TEAM_RENJI_J2_U){
      assert(b.p1.id==="renji"&&b.p2.id==="sasuke");const up=process.env.BVN_TEAM_RENJI_J2_U==="up",late=process.env.BVN_TEAM_RENJI_J2_U==="late";
      let complete=null;

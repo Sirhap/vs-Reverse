@@ -120,7 +120,8 @@ export function createStockTeamPlayerCandidate({resources,member,opponent,p1Iden
     (isCandidate?v.active==="candidate-j"&&Boolean(hooks.activeHit?.(v.candidateJ)):dual?v.active==="candidate-j"&&v.candidateJ?.frame===v.frame&&Boolean(opponentHooks.body(v)):v.active==="attack"&&Boolean(readStockFirstJFrame(opponentId,v.frame)));
   const chainTarget=(playerChain||groundVo)&&ready(b)&&b.active==="candidate-hurt"&&b.frame>=798&&b.frame<=805&&b.isAllowBeHit!==false;
   const directionContinuation=directionVo?.id==="kj2"&&ownsStockSasukeRenjiUpJHurt(b)&&b.active==="hurt"&&b.inAir===true&&!b.grounded&&b.frame>=798&&b.frame<=805&&b.cachedBodyFrame===b.frame&&(b.hitGap??0)===0&&b.canBeHit===true&&b.isAllowBeHit===true;
-  const fromPlayer=playerSasukeHit?.rect??(playerVo&&(neutral(b)||counter&&ordinary(b,false)||chainTarget||directionContinuation)&&playerAttackRect&&intersectStockBodies(playerAttackRect,opponentBody(b)));
+  const directionTarget=directionVo&&a.renjiDirectionChain===true&&ready(b)&&b.active==="candidate-hurt"&&b.frame>=798&&b.frame<=805&&b.isAllowBeHit!==false;
+  const fromPlayer=playerSasukeHit?.rect??(playerVo&&(neutral(b)||counter&&ordinary(b,false)||chainTarget||directionContinuation||directionTarget)&&playerAttackRect&&intersectStockBodies(playerAttackRect,opponentBody(b)));
   const fromBase=baseVo&&(neutral(a)||counter&&ordinary(a,true))&&intersectStockBodies(place(readStockFirstJFrame(opponentId,b.frame).attack,b),hooks.body(a));
   // Sasuke's signed actor-local strike state predates body push; transform the
   // actual target by that displacement, then restore the world hit center.
@@ -144,7 +145,7 @@ export function createStockTeamPlayerCandidate({resources,member,opponent,p1Iden
    return {p1:{...a,qi:Math.min(300,a.qi+detached.rawDamage*.13)},p2:{...victim,qi:Math.min(300,b.qi+Math.min(20,detached.rawDamage*.08))},contacts:f([detached]),freeze:24};
   }
   if(directionVo&&fromPlayer){
-   if(!neutral(b)&&!directionContinuation)return {p1:a,p2:b,teamPlayerLethalBoundary:true};
+   if(!neutral(b)&&!directionContinuation&&!directionTarget)return {p1:a,p2:b,teamPlayerLethalBoundary:true};
    const hit=f({...makeHit(a,b,directionVo,fromPlayer),hurtVelocity:f(directionVo.id==="kj1"?{x:directionVo.hitx*a.facing,y:-8}:{x:0,y:directionContinuation?-10:-13})});
    const victim=renjiU.receive(b,hit);
    if(!victim)return {p1:a,p2:b,teamPlayerLethalBoundary:true};
