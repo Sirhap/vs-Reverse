@@ -234,7 +234,7 @@ export function createArcadeBleachGround({resources,receipts,cast,camera,clock,e
    if(p2.pose==="dash"&&hit){reason="bleach-first-dash-brake-contact";return {p1,p2};}
    let arrowHit=null,arrowIndex=-1;const airCounter=p2.active==="native-air-j"?receiveArcadeChadAirJ(p1,mission,entry,p2,{animation:true}):null,meleeHit=airCounter??(entry.id!=="uryuu"&&p2.candidateJ?receiveArcadeNarutoMelee(p1,mission,entry,p2.candidateJ,{animation:true,attacker:p2}):null);
    for(const [i,a] of (p2.uryuuArrows??[]).entries()){const v=receiveArcadeNarutoArrow(p1,mission,entry,a,{animation:true,attacker:p2});if(v){arrowHit=v;arrowIndex=i;break;}}
-   if(["naruto-throw2","naruto-sw-throw2"].includes(p1.active)&&(arrowHit||meleeHit)){reason="naruto-throw2-counter";return {p1,p2};}
+   if(["naruto-throw2","naruto-sw-throw2","naruto-yw-throw2"].includes(p1.active)&&(arrowHit||meleeHit)){reason="naruto-throw2-counter";return {p1,p2};}
    if(["naruto-throw1","naruto-sw-throw1","naruto-yw-throw1"].includes(p1.active)&&(arrowHit||meleeHit)){reason="naruto-throw1-counter";return {p1,p2};}
    if(p1.active==="naruto-air-u"&&(arrowHit||meleeHit)){reason="naruto-air-u-counter";return {p1,p2};}
    if(p1.active==="naruto-air-j"&&(arrowHit||meleeHit)){reason="naruto-air-j-counter";return {p1,p2};}
@@ -271,6 +271,7 @@ export function createArcadeBleachGround({resources,receipts,cast,camera,clock,e
      if(hit?.hitVO.id==="kj1"&&shots.some(s=>s.phase==="flight")){reason="naruto-down-j-fatal-shot";return {p1,p2};}
      if(fatal===hit&&p1.actorSymbol===1858&&!fourHandFatal&&(![1,2,3].includes(p1.formCut)||shots.length||clones.length)){reason="naruto-four-tail-j-fatal";return {p1,p2};}
      if(fatal===hit&&p1.active==="naruto-yw-up-u"){reason="naruto-one-tail-up-u-fatal";return {p1,p2};}
+     if(fatal===hit&&p1.active==="naruto-yw-throw2"){reason="naruto-one-tail-throw2-fatal";return {p1,p2};}
      if(fatal===hit&&p1.active==="naruto-yw-throw1"){reason="naruto-one-tail-throw1-fatal";return {p1,p2};}
      if(fatal===hit&&p1.active==="naruto-yw-up-j"){reason="naruto-one-tail-up-j-fatal";return {p1,p2};}
      if(fatal===hit&&p1.active==="naruto-yw-down-j"){reason="naruto-one-tail-down-j-fatal";return {p1,p2};}
@@ -294,8 +295,8 @@ export function createArcadeBleachGround({resources,receipts,cast,camera,clock,e
     events.push(f({kind:"hit",attacker:"p1",target:"p2",frame:hit.frame,...(fourIHit?{sourceId:hit.hitVO.id,bulletSymbol:1644}:hit.hitVO.id.startsWith("cbs")?{sourceId:hit.hitVO.id}:{}),...(cloneHit?{cloneSymbol:cloneHit.cloneSymbol}:{}),...(hit.airJFollow?{airJFollow:true,victimYBefore:hit.victimYBefore}:{}),...(hit.airborneVictim?{airborneVictim:true,victimYBefore:hit.victimYBefore,attackerInAir:hit.attackerInAir}:{}),hpAfter:hit.hpAfter,hitType:hit.hitVO.hitType,hitCenter:f({x:hit.hitRect.x+hit.hitRect.width/2,y:hit.hitRect.y+hit.hitRect.height/2})}));freeze=[3,5,11].includes(hit.hitVO.hitType)||["naruto-sw-throw1","naruto-yw-throw1"].includes(p1.active)&&hit.hitVO.hitType===6?24:3;
     if(["sh1","sh2"].includes(hit.hitVO.id)||p1.active==="naruto-yw-up-j"&&hit.hitVO.id==="kj2"){catchFx.mark({source:397,...events.at(-1).hitCenter,age:0});catchFx.cue(25);playBuffer(catchMedia.audio);}
     if(hit.hitVO.hitType===6){slashFx.mark({source:507,...events.at(-1).hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});slashFx.cue(29);playBuffer(superPack.slash.voice);if(["naruto-sw-throw1","naruto-yw-throw1"].includes(p1.active)){slashFx.flash(.2);slashFx.startShake(6,400);}if(p1.active==="naruto-sw-throw1"&&!isCandidateVoiceBusy()){let voice;if(entry.id==="ichigo_zero")voice=entry.reactions.voice("hurt",{rate:.5,random:rng});else if(rng()<=.5)voice=entry.id==="uryuu"?entry.reactions.voices("hurt")[Math.floor(rng()*2)]:entry.reactions.voice("hurt");if(voice)playCandidateBuffer(voice,"hurt");}}
-    if(p1.active!=="naruto-sw-throw2"&&!fourIHit&&!fourSIHit&&["bs1","bs3","sh21","sh22","cbs3","cbs4"].includes(hit.hitVO.id))throw2Effect(events.at(-1));
-    if(hit.hitVO.hitType===3)heavyEffect(events.at(-1),p1.active!=="naruto-yw-up-j"&&p1.active!=="naruto-yw-down-j"&&p1.active!=="naruto-sw-wi"&&p1.active!=="naruto-sw-throw2"&&(!["tz","zh32"].includes(hit.hitVO.id)||p1.active==="naruto-sw-air-u"));
+    if(!["naruto-sw-throw2","naruto-yw-throw2"].includes(p1.active)&&!fourIHit&&!fourSIHit&&["bs1","bs3","sh21","sh22","cbs3","cbs4"].includes(hit.hitVO.id))throw2Effect(events.at(-1));
+    if(hit.hitVO.hitType===3)heavyEffect(events.at(-1),p1.active!=="naruto-yw-up-j"&&p1.active!=="naruto-yw-down-j"&&p1.active!=="naruto-sw-wi"&&!["naruto-sw-throw2","naruto-yw-throw2"].includes(p1.active)&&(!["tz","zh32"].includes(hit.hitVO.id)||p1.active==="naruto-sw-air-u"));
     if(fourSIHit&&hit.hitVO.id==="cbs2"){if(!isCandidateVoiceBusy()){let voice;if(entry.id==="ichigo_zero")voice=entry.reactions.voice("hurt",{rate:.5,random:rng});else if(rng()<=.5)voice=entry.id==="uryuu"?entry.reactions.voices("hurt")[Math.floor(rng()*2)]:entry.reactions.voice("hurt");if(voice)playCandidateBuffer(voice,"hurt");}downStrikeEffect(events.at(-1));}
     if(p1.active==="naruto-yw-up-j"?hit.hitVO.id==="kj21":fourSIHit?hit.hitVO.id==="cbs3":fourIHit?hit.hitVO.id==="bs1":p1.active==="naruto-sw-wi"||(p1.active!=="naruto-sw-air-u"||hit.hitVO.id!=="tz")&&["cbs","sbs2","bs","kj1","kj2","zh32","tz","sh22"].includes(hit.hitVO.id)||cloneHit?.cloneSymbol===1612||detached&&isFourTailGroundShot(detached.shot)||p1.actorSymbol===1858&&p1.active==="naruto-sw-down-u"||p1.active==="naruto-yw-down-u"){
      const row=events.at(-1);
@@ -337,6 +338,7 @@ export function createArcadeBleachGround({resources,receipts,cast,camera,clock,e
   if(a.active==="naruto-wankai")return resources.p1.narutoWankai.draw(ctx,a.actorSymbol,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing);
   if(a.active==="naruto-yw-hurt")return a.formReactions.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing);
   if(a.active==="naruto-yw-up-u")return a.formUpU.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing);
+  if(a.active==="naruto-yw-throw2")return a.formThrow2.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing);
   if(a.active==="naruto-yw-throw1")return a.formThrow1.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing);
   if(a.active==="naruto-yw-up-j")return a.formUpJ.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing);
   if(a.active==="naruto-yw-down-j"){ctx.save();try{if(a.steel){ctx.shadowColor=a.steelContactFlash?"white":"#ffff00";ctx.shadowBlur=10;}return a.formDownJ.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing);}finally{ctx.restore();}}
