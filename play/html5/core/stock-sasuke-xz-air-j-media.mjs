@@ -14,7 +14,7 @@ function shockTint(image){
 }
 export function createSasukeXzAirJMedia(entry,j4,{getSfxGain}={}){
  if(!j4||!(isOriginalSasukeXzAirJ(entry?.airJ)||isOriginalSasukeXzDownJStart(entry?.xzDownJStart))||!isOriginalStockShockImpact(entry.shock))return null;
- return createSasukeShockMedia(entry.shock,j4,["tk","kj11"],{getSfxGain});
+ return createSasukeShockMedia(entry.shock,j4,["tk","kj11","sh12"],{getSfxGain});
 }
 export function createSasukeShockMedia(source,j4,strike,{getSfxGain,fly=false,attackerSeat="p2"}={}){
  if(!j4||!isOriginalStockShockImpact(source))return null;

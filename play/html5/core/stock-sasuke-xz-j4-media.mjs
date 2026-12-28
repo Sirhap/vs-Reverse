@@ -10,7 +10,7 @@ import {createLocalRoundAudio} from "./local-round-audio.mjs";
 // Original shared Type6 #507/#29; victim #642's two ordinary hurt voices are not #737's.
 export function createSasukeXzJ4Media(entry,{getSfxGain}={}){
  if(!isOriginalSasukeXzJ4(entry?.j4)||!isOriginalTentenType6(entry?.j4Impact))return null;
- return createHeavyMedia(entry.j4Impact,{2:entry.j4.sound(2),3:entry.j4.sound(3)},"k4",{getSfxGain});
+ return createHeavyMedia(entry.j4Impact,{2:entry.j4.sound(2),3:entry.j4.sound(3)},"k4",{getSfxGain,catchFx:entry.xzCatchFx});
 }
 export function createSasukeJ3Media(entry,{getSfxGain}={}){
  if(!isOriginalSasukeThirdJ(entry?.j3)||!isOriginalTentenType6(entry?.j3Impact)||!isOriginalIchigoHurtVoice(entry?.j3HurtVoice))return null;

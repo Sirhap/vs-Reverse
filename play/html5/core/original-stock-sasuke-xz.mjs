@@ -1,6 +1,7 @@
 // Original sasuke_xz #602; separate layered source, not base Sasuke #548 or old form.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object.freeze({
+ "throw1":"bb0b10643f5ce9ef226388d62a5fbd0bac4052d46e6b3e107649a7d0e6966eee",
  "upper-bisha":"2fb9aa953aba07c49e0771077bb771a36841b5a4abceed31987267137be5de33",
  "ground-bisha":"b522de1407774d6b02172cfd65c72cb73b18f85fc7f3b4f3c0711920fa7a68ea",
  "up-j":"35d60893c89c98039755cfc21972a9af9a5823aa6067fc0fbd6f4170e5c29d55",
@@ -28,6 +29,7 @@ async function load(group,{signal}={}){
   const m=deepFreeze(JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await bytes("manifest.json","application/json",pins[group],64000))));
   if(m.schema!=="sasuke_xz-"+group+"/v1"||m.actor!==602||m.source!=="3ef0a63e67b47b1ed8bfe469c06ecd6959fab589795fc7a99a7d53d502cebb94")throw Error("wrong Susanoo form");
   if(group==="j5"&&(m.birth?.join()!=="320,166,327,-672"||m.removeAt!==18||Object.keys(m.rows).length!==24||Object.keys(m.detached).length!==19))throw Error("wrong J5 authoring");
+  if(group==="throw1"&&(Object.keys(m.rows).length!==16||m.rows[749]?.label!=="摔1"||!m.rows[750]?.throwCatch||!m.rows[757]?.throwHit||m.children[12]?.length!==8))throw Error("wrong original throw1");
   if(group==="upper-bisha"&&(Object.keys(m.rows).length!==72||m.rows[944]?.label!=="上必杀"||m.rows[947]?.label!=="上必杀1"||m.birth?.join()!=="978,382,1071,432"||m.removeAt!==87||Object.keys(m.detached).length!==88||m.detachedColorAdd?.join()!=="-100,-100,-100,0"||m.faces.face2?.source!==2))throw Error("wrong original upper I");
   if(group==="ground-bisha"&&(Object.keys(m.rows).length!==58||m.rows[833]?.label!=="必杀"||m.birth?.join()!=="865,319,240,409"||m.rawPlacementScale!==48815||m.removeAt!==44||Object.keys(m.detached).length!==45||m.detached[25]?.label!=="hit"||m.faces.face1?.source!==3))throw Error("wrong original neutral I");
   if(group==="up-j"&&(Object.keys(m.rows).length!==37||m.rows[474]?.label!=="砍技2"||m.rows[477]?.paint.length!==0||m.rows[480]?.filter?.rgbaSha256!=="c123db3056b73f12a36fce588684e896155f2edcba12f8febe84147af9238a34"||m.birth?.join()!=="485,233,1014,807"||m.removeAt!==34||Object.keys(m.detached).length!==35))throw Error("wrong W+J source");
@@ -92,7 +94,7 @@ async function load(group,{signal}={}){
   const pack=Object.freeze({row,face:r=>owned.has(pack)&&Object.hasOwn(m.faces,r)?images.get(r)??null:null,
    sound:f=>owned.has(pack)?sounds.get(f)??null:null,
    voice:role=>owned.has(pack)&&["hurt","hurtFly","die"].includes(role)?sounds.get("voice")??null:null,
-   bodyArea:(f,x,y,d)=>box("body",f,x,y,d),checkerArea:(f,x,y,d)=>box("checker",f,x,y,d),attackArea:(f,x,y,d)=>box("hit",f,x,y,d),
+   bodyArea:(f,x,y,d)=>box("body",f,x,y,d),throwArea:(f,x,y,d,kind)=>kind==="catch"||kind==="finish"?box(kind==="catch"?"throwCatch":"throwHit",f,x,y,d):null,checkerArea:(f,x,y,d)=>box("checker",f,x,y,d),attackArea:(f,x,y,d)=>box("hit",f,x,y,d),
    detachedAttackArea(f,x,y,d,name){
     const r=owned.has(pack)&&m.detached?.[f],mtx=["ground-u","up-u","down-j-end","up-j","ground-bisha","upper-bisha"].includes(group)?r?.hits?.[name]:r?.hit;if(!mtx||!valid(x,y,d))return null;
     const [a,b,c,e,dx,dy]=mtx,xs=[0,a*1319,c*810,a*1319+c*810],ys=[0,b*1319,e*810,b*1319+e*810];
@@ -152,3 +154,5 @@ export const loadOriginalSasukeXzUpJ=o=>load("up-j",o),isOriginalSasukeXzUpJ=p=>
 export const loadOriginalSasukeXzGroundBisha=o=>load("ground-bisha",o),isOriginalSasukeXzGroundBisha=p=>owned.get(p)==="ground-bisha";
 
 export const loadOriginalSasukeXzUpperBisha=o=>load("upper-bisha",o),isOriginalSasukeXzUpperBisha=p=>owned.get(p)==="upper-bisha";
+
+export const loadOriginalSasukeXzThrow1=o=>load("throw1",o),isOriginalSasukeXzThrow1=p=>owned.get(p)==="throw1";
