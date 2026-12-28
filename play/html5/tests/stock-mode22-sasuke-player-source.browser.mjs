@@ -34,11 +34,17 @@ try{
   if(JSON.stringify(guardPcm)!==JSON.stringify([[13824,22050,1],[9216,11025,1]]))throw Error("guard PCM mismatch "+JSON.stringify(guardPcm));
   const pcm=[a.sound(889),a.firstJ.sound(50),a.firstJ.sound(53),a.actor.voice("hurt")].filter(Boolean).map(s=>[s.length,s.sampleRate,s.numberOfChannels]);
   if(pcm.length<3)throw Error("missing original PCM");
-  const face=a.face("bar");const result={draw,guard,guardPcm,pcm,face:[face.width,face.height],intro:[a.start,a.idle]};
+  const groundU=[];for(const d of [-1,1])for(const f of [360,362,366,367,368,370,373,378,380]){
+   ctx.clearRect(0,0,800,600);if(!a.mode22U.draw(ctx,f,400,570,d))throw Error("ground U source frame "+f);
+   const pixels=ctx.getImageData(0,0,800,600).data.some((v,i)=>i%4===3&&v);
+   if(pixels===[366,367,368].includes(f))throw Error("ground U original blank contract "+f);
+   groundU.push([d,f,pixels]);
+  }
+  const face=a.face("bar");const result={draw,guard,guardPcm,pcm,groundU,face:[face.width,face.height],intro:[a.start,a.idle]};
   a.dispose();enemy.dispose();if(api.isOriginalMode22SasukePlayerEntry(a))throw Error("disposed source brand");
   return result;
  },process.env.BVN_MODE22_SASUKE_MISSING||null);
  if(process.env.BVN_MODE22_SASUKE_MISSING)assert.deepEqual(out,{rejected:true});
- else {assert.equal(out.draw.length,12);assert.equal(out.guard.length,10);assert.deepEqual(out.intro,[889,950]);assert.deepEqual(out.face,[102,64]);}
+ else {assert.equal(out.draw.length,12);assert.equal(out.guard.length,10);assert.equal(out.groundU.length,18);assert.deepEqual(out.intro,[889,950]);assert.deepEqual(out.face,[102,64]);}
  console.log(JSON.stringify(out));
 }finally{await b.close();}

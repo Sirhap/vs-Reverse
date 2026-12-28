@@ -149,9 +149,9 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   // Keep movement and ordinary actions held-only. A completed quick tap on「援」
   // reaches one world callback and still obeys the original Kon action and meter gates.
   const touch=controls?bindSampledTouchControls(controls,{enabled:()=>enabled&&!pauseOpen,bufferTaps:false,
-    bufferTapCodes:[...(assistants?.konRuntime?["KeyO"]:[]),...(groundU?["KeyU"]:[])]}):null;
+    bufferTapCodes:[...(assistants?.konRuntime?["KeyO"]:[]),...(groundU||sasukePlayer?["KeyU"]:[])]}):null;
   const input=controls?bindLocalDuelInput(window,{touch,enabled:()=>enabled&&!pauseOpen,p1Assist:!!assistants?.konRuntime,
-    p2Assist:!!assistants?.garraRuntime,p1Skill:!!groundU,dashSeat:zhao3?.breakfall||sasukePlayer?"p1":null,allowP2:!initialCpu&&!initialArcade}):null;
+    p2Assist:!!assistants?.garraRuntime,p1Skill:!!groundU||!!sasukePlayer,dashSeat:zhao3?.breakfall||sasukePlayer?"p1":null,allowP2:!initialCpu&&!initialArcade}):null;
   const pauseController=ordinaryPause?.assets.create({canvas,toggleButton:pauseToggle,
     isReady:()=>enabled&&activeFight&&!halted&&(battle.phase==="battle"||sasukeStopped())&&play.result?.read().nextRound?.starting!==true,
     resetCombatInput:()=>input?.reset(),onPaused(open){
@@ -197,7 +197,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   }
   function render(){
     // The source shakes GameState itself, including the HUD but not touch controls.
-    const x=(play?.ko?.shiftX?.()??0)+(play?.fx?.shiftX?.()??0)+(getsugaFx?.shiftX?.()??0)+(zhaoFx?.shiftX()??0),y=(getsugaFx?.shiftY()??0)+(zhaoFx?.shiftY()??0)+(zhaoFloor?.shiftY()??0)+(play?.mode22Chain?.shiftY()??0);
+    const x=(play?.ko?.shiftX?.()??0)+(play?.fx?.shiftX?.()??0)+(getsugaFx?.shiftX?.()??0)+(zhaoFx?.shiftX()??0),y=(getsugaFx?.shiftY()??0)+(zhaoFx?.shiftY()??0)+(zhaoFloor?.shiftY()??0)+(play?.mode22Chain?.shiftY()??0)+(play?.mode22U?.shiftY()??0);
     if(!x&&!y){paintStage();paintPause();return;}
     const ctx=canvas.getContext("2d");
     ctx.clearRect(0,0,canvas.width,canvas.height);ctx.save();
@@ -216,7 +216,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
     const kon=assistants?.konRuntime,garra=assistants?.garraRuntime;
     draw(activeFight?(play?.result?.camera()??battle.camera):camera.camera,current().map((a,i)=>live?.seat===i+1?
       {...a,timeline:"intro",visualFrame:live.frame}:play?.result?play.result.drawable(a,i,localStockDrawable):localStockDrawable(a)),
-      world=>{groundU?.painter.drawProjectiles(world,battle.ichigoGroundShots);kon?.draw(world);garra?.draw(world);play?.fx?.draw(world);play?.narutoFx?.draw(world);play?.mode22Chain?.draw(world);play?.mode22Dash?.drawDust(world);play?.ko?.drawWorld(world);getsugaFx?.draw(world);zhaoFx?.draw(world);zhaoFloor?.draw(world);cpuDash?.draw(world);},
+      world=>{groundU?.painter.drawProjectiles(world,battle.ichigoGroundShots);kon?.draw(world);garra?.draw(world);play?.fx?.draw(world);play?.narutoFx?.draw(world);play?.mode22Chain?.draw(world);play?.mode22U?.draw(world);play?.mode22Dash?.drawDust(world);play?.ko?.drawWorld(world);getsugaFx?.draw(world);zhaoFx?.draw(world);zhaoFloor?.draw(world);cpuDash?.draw(world);},
       (kon?.mapVisible()??true)&&(garra?.mapVisible()??true),(play?.ko?.shiftY()??0)+(garra?.shiftY()??0));
     groundU?.painter.shine.draw(canvas.getContext("2d"));
     assistants?.drawShine?.();
@@ -226,7 +226,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
     openingPaint=now.opening?roundUi.paint(now.opening):null;
     const cards=play?.result?.paintCards();
     if(showHud){gaugesPainted=play?.drawGauges?.(battle.phase!=="battle")===true;drawHud(battle);}
-    getsugaFx?.shine(canvas.getContext("2d"));zhaoFx?.shine(canvas.getContext("2d"));play?.mode22Chain?.shine(canvas.getContext("2d"));
+    getsugaFx?.shine(canvas.getContext("2d"));zhaoFx?.shine(canvas.getContext("2d"));play?.mode22Chain?.shine(canvas.getContext("2d"));play?.mode22U?.shine(canvas.getContext("2d"));
     if(fatalChipShine)play?.ko?.drawShine();
     const koPaint=play?.ko?.drawCard();
     const winMarks=showHud?play?.result?.paintWinMarks():null;
@@ -342,7 +342,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
         if(kon)battle=kon.afterWorld(previous,battle,p1,true,keys[1]);
         if(garra)battle=garra.afterWorld(previous,battle,gateStockSharedAssistInput(shared.wall,{seat:2,input:p2,peerNow:kon?.witness()}),true);
       }
-      if(sasukePlayer){play.mode22Audio?.(battle,previous);play.mode22Chain?.advance(world.animation,battle.contacts);if(battle.tick!==previous.tick)play.mode22Dash?.consume(battle.p1.mode22Dash);}
+      if(sasukePlayer){play.mode22Audio?.(battle,previous);play.mode22Chain?.advance(world.animation,battle.contacts);play.mode22U?.advance(world.animation,battle,previous);if(battle.tick!==previous.tick)play.mode22Dash?.consume(battle.p1.mode22Dash);}
       cpuDash?.afterWorld(previous.p2,battle.p2);
       if(initialCpu||initialArcade){
         const assist=zhao3||groundU?.guardContact&&battle.p1.active==="ground-u"?kon?.witness():null;
@@ -379,7 +379,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
       const cpuSwingFirst=playerGuardContact?.kind==="break"||!!sasukePlayer&&!!playerGuardContact;
       if(cpuSwingFirst)advanceNarutoFx();
       play.fx?.advance({animation:world.animation,swing:battle.tick!==previous.tick&&[131,148].includes(battle.p1.swingFrame),
-        contact:playerGuardContact??((contact?.attacker==="p1"&&contact.sourceAction!=="ground-u")||(contact?.attacker==="kon"&&contact.kind==="block")?contact:null)});
+        contact:playerGuardContact??((contact?.attacker==="p1"&&(contact.sourceAction!=="ground-u"||sasukePlayer&&contact.hitType===2))||(contact?.attacker==="kon"&&contact.kind==="block")?contact:null)});
       if(!cpuSwingFirst)advanceNarutoFx();
       zhaoFx?.advance(world.animation,battle.contacts.filter(c=>c.kind!=="ko"));
       if(initialArcade&&battle.tick!==previous.tick)for(const h of battle.contacts){
@@ -405,7 +405,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
         p1:witness(battle.p1,keys[0]),p2:witness(battle.p2,keys[1]),contacts:battle.contacts,
         ...((initialCpu||initialArcade)?{cpu:cpu.read(),p2HumanInput:Object.values(human[1]).some(Boolean),
           ...(["naruto-zhao3-terminal","naruto-zhao3-mid"].includes(play.ko?.witness()?.source)?{zhao3Ko:play.ko.witness()}:{}),
-          effects:Object.freeze({p1:play.fx?.witness()??null,p2:play.narutoFx?.witness()??null,...(play.mode22Chain?{mode22Chain:play.mode22Chain.witness()}:{}),...(play.mode22Dash?{mode22Dash:play.mode22Dash.witness()}:{}),...(zhaoFx?{zhao3:zhaoFx.witness(),zhao3Floor:zhaoFloor.read()}:{})})}:{}),
+          effects:Object.freeze({p1:play.fx?.witness()??null,p2:play.narutoFx?.witness()??null,...(play.mode22Chain?{mode22Chain:play.mode22Chain.witness()}:{}),...(play.mode22U?{mode22U:play.mode22U.witness()}:{}),...(play.mode22Dash?{mode22Dash:play.mode22Dash.witness()}:{}),...(zhaoFx?{zhao3:zhaoFx.witness(),zhao3Floor:zhaoFloor.read()}:{})})}:{}),
         ...(cpuDash?{cpuDash:cpuDash.read(),cpuDashState:Object.freeze({energyCooldown:battle.p2.energyCooldown??0,vecX:battle.p2.vecX,canBeHit:battle.p2.canBeHit,isCross:battle.p2.isCross===true})}:{}),
         ...(groundU?{groundUShots:battle.ichigoGroundShots?.map(s=>({id:s.id,frame:s.frame,phase:s.phase,x:s.x}))??[]}:{}),
         ...(shared?{...(kon?{kon:kon.witness()}:{}),...(garra?{garra:garra.witness()}:{}),assistPauseAtWorldStart:shared.registered,
@@ -457,7 +457,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
         if(recoveryButton){recoveryControl=installStockTrainingDashControls(controls,"p1");
           if(!sasukePlayer){recoveryButton.textContent="受";recoveryButton.setAttribute("aria-label","一号受身");}}
         if(guardButton)guardButton.hidden=!ichigoGuard&&!sasukePlayer;
-        if(skillButton)skillButton.hidden=!groundU;
+        if(skillButton)skillButton.hidden=!groundU&&!sasukePlayer;
         touch.setEnabled(true);canvas.dataset.matchStage="rematch-active";
         battle={...battle,camera:camera.camera};
       }else{halted=true;if(initialArcade)onArcadeRoundOpen(false);}

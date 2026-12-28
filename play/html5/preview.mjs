@@ -1896,19 +1896,20 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
               const admittedLayers=stageArt.layers.map(layer=>({...layer,image:stageArt.images[layer.assetId]}));
               if(initialCpu&&handoff.resources.p1.candidate){
                 const mod=mode22SasukeApi,lane=mod?.createStockMode22SasukePlayer(handoff);if(!lane||!battleCpuAudio)return false;
-                const source=lane.entry,p2=handoff.resources.p2,chainMedia=mod.createMode22SasukeChainMedia(source,{getSfxGain}),dashMedia=mod.createMode22SasukeDashMedia(source,{getSfxGain}),intro=mod.createStockMode22SasukeIntroActors(fightIntro,handoff.resources,handoff.loadingReceipts);
-                if(!intro||!chainMedia||!dashMedia)return false;
+                const source=lane.entry,p2=handoff.resources.p2,chainMedia=mod.createMode22SasukeChainMedia(source,{getSfxGain}),uMedia=mod.createMode22SasukeUMedia(source,{getSfxGain}),dashMedia=mod.createMode22SasukeDashMedia(source,{getSfxGain}),intro=mod.createStockMode22SasukeIntroActors(fightIntro,handoff.resources,handoff.loadingReceipts);
+                if(!intro||!chainMedia||!dashMedia||!uMedia)return false;
                 const voice=audioFactory.createLocalRoundAudio({50:source.firstJ.sound(50),53:source.firstJ.sound(53),115:source.j3.sound(115),118:source.j3.sound(118),1:source.actor.voice("hurt"),465:source.sound(972),14:source.mode22GuardContact.audio.contact,6:source.mode22GuardBreak.audio},[50,53,115,118,1,465,14,6],{getSfxGain});
                 // The real trusted roster/map choice unlocks this fresh bout
                 // as well, including passive P1 hurt before its first key.
-                if(navigator.userActivation?.hasBeenActive){voice.unlock();chainMedia.unlock();dashMedia.unlock();}
-                const unlock=e=>{if(e.isTrusted){voice.unlock();chainMedia.unlock();dashMedia.unlock();}};
+                if(navigator.userActivation?.hasBeenActive){voice.unlock();chainMedia.unlock();dashMedia.unlock();uMedia.unlock();}
+                const unlock=e=>{if(e.isTrusted){voice.unlock();chainMedia.unlock();dashMedia.unlock();uMedia.unlock();}};
                 window.addEventListener("keydown",unlock);controls.addEventListener("pointerdown",unlock);
                 const liveAction={drawBeforeActors:world=>dashMedia.drawShadows(world),drawActor(world,a){
+                  if(a.id==="naruto"&&uMedia.drawReaction(world,a))return true;
                   if(a.id!=="sasuke")return false;
                   const {x,y}=a.anchor??a,facing=a.facing;
                   const frame=a.timeline==="stand"?1:a.visualFrame;
-                  const ok=a.timeline==="dash"?source.dash.draw(world,{frame,x,y,facing}):a.timeline==="guard"?source.ownGuard.draw(world,frame,x,y,facing):a.timeline==="candidate-j"?(frame>=224?source.j3:frame>=187?source.j2:source.firstJ).draw(world,frame,x,y,facing):
+                  const ok=a.timeline==="sasuke-ground-u"?source.mode22U.draw(world,frame,x,y,facing):a.timeline==="dash"?source.dash.draw(world,{frame,x,y,facing}):a.timeline==="guard"?source.ownGuard.draw(world,frame,x,y,facing):a.timeline==="candidate-j"?(frame>=224?source.j3:frame>=187?source.j2:source.firstJ).draw(world,frame,x,y,facing):
                     ["stand","walk","jump"].includes(a.timeline)?source.movement.draw(world,frame,a.timeline==="stand"?a.visualFrame:a.childFrame??0,x,y,facing):a.timeline==="victory"?source.actor.draw(world,frame,x,y,facing,Math.max(0,(a.childFrame??0)-1)):source.draw(world,{frame,x,y,facing});
                   if(!ok)throw Error("Missing signed Mode22 Sasuke drawing "+frame);return true;
                 },find:(id,label,frame,child)=>label==="ko-actor"?fightKo?.cardArt.actor[id].find(r=>r.frame===frame):label==="victory"?winnerArt.find(winnerArt.pack,id,frame,child):reciprocalRole(id,label)?reciprocalModule.findOriginalLocal2pCell(p2.reciprocal,id,label,frame):firstJModule.findOriginalFirstJCell(p2.basic,id,label,frame),
@@ -1917,10 +1918,10 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
                   guardFrames:source.mode22GuardContact.layout.contact,guardAtlas:source.mode22GuardContact.images.contact,guardBreakFrame:source.mode22GuardBreak.read,
                   play:cue=>cue==="contact"?voice.play(14):cue==="break"?voice.play(6):battleCpuAudio.play(cue==="swing"?58:cue==="hit"?3:-1)});
                 const freshHud=painter.createLocalDuelHud(hud,{playerId:"sasuke",playerCandidate:source,mode22Resources:handoff.resources,mode22Receipts:handoff.loadingReceipts});
-                const livePlay={controls,mode22Sasuke:lane,mode22Chain:chainMedia,mode22Dash:dashMedia,guardBreak:true,cpuController:lane.cpu,fx:fx(),narutoFx:fx(),
+                const livePlay={controls,mode22Sasuke:lane,mode22Chain:chainMedia,mode22U:uMedia,mode22Dash:dashMedia,guardBreak:true,cpuController:lane.cpu,fx:fx(),narutoFx:fx(),
                   mode22Boundary(){showCpuNotice("本场普通佐助的终局尚未接入；可通过暂停菜单返回标题。");},
                   mode22Audio(b,prior){if(b.tick===prior.tick)return;if(b.p1.candidateJ?.soundId)voice.play(b.p1.candidateJ.soundId);if(b.contacts.some(h=>h.target==="p1"&&h.kind==="hit"))voice.play(1);},
-                  disposeAudio(){window.removeEventListener("keydown",unlock);controls.removeEventListener("pointerdown",unlock);voice.destroy();chainMedia.dispose();dashMedia.dispose();battleCpuAudio.destroy();}};
+                  disposeAudio(){window.removeEventListener("keydown",unlock);controls.removeEventListener("pointerdown",unlock);voice.destroy();chainMedia.dispose();uMedia.dispose();dashMedia.dispose();battleCpuAudio.destroy();}};
                 if(fightKo){const controller=fightKo.api.createLocalKoRuntime({...fightKo,mode22Resources:handoff.resources,playMode22SasukeBuffer:()=>voice.play(1),
                     advanceMode22Winner:(a,b,c)=>lane.stepActor(a,b,{}, {...c,mode:22,stage:handoff.resources.map.stage,speedPlus:.5})});
                   livePlay.ko={...controller,drawShine:()=>controller.drawShine(ctx),drawCard:()=>controller.drawCard(ctx)};

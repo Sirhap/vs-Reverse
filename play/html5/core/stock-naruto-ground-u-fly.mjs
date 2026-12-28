@@ -1,3 +1,4 @@
+import {claimMode22SasukeUFly} from "./stock-mode22-sasuke-player.mjs";
 import {isBankaiSuperBishaHit} from "./stock-ichigo-wanjie-super-bisha.mjs";
 import {isRukiaBurstContact} from "./stock-rukia-burst-lane.mjs";
 import {isBankaiUpperBishaHit} from "./stock-ichigo-wanjie-upper-bisha.mjs";
@@ -220,6 +221,10 @@ export function beginStockNarutoBankaiAirUFly(target,h){
 }
 export function beginStockNarutoRukiaBurstFly(target,contact){
  if(!isRukiaBurstContact(contact,target)||consumed.has(contact))return null;
+ return startOrdinaryFly(target,contact);
+}
+export function beginStockNarutoMode22SasukeU(target,contact){
+ if(consumed.has(contact)||!claimMode22SasukeUFly(target,contact))return null;
  return startOrdinaryFly(target,contact);
 }
 function startOrdinaryFly(target,contact,stage=XIANSHI_STAGE){
