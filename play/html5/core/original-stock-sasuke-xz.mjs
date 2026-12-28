@@ -1,6 +1,7 @@
 // Original sasuke_xz #602; separate layered source, not base Sasuke #548 or old form.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object.freeze({
+ "air-bisha":"f98499581d0b647d30729ab3b0aada5de87fd90d16131b81882b4da9b4f3f1db",
  "air-u":"261455b2352d81ab50f10c38f333d213cfe34e684b3efee10965f5acfb00a1cd",
  "air-j":"21fea191001d08fc0315f6138aca2418ac96070155d78fc102d1a392fb9d5392",
  motion:"8f31aef3ecfc632f558fd8dbb831ce0ae4d481b47a0e960d397e0964ca79ff7b",
@@ -19,6 +20,7 @@ async function load(group,{signal}={}){
   const m=deepFreeze(JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await bytes("manifest.json","application/json",pins[group],64000))));
   if(m.schema!=="sasuke_xz-"+group+"/v1"||m.actor!==602||m.source!=="3ef0a63e67b47b1ed8bfe469c06ecd6959fab589795fc7a99a7d53d502cebb94")throw Error("wrong Susanoo form");
   if(group==="j5"&&(m.birth?.join()!=="320,166,327,-672"||m.removeAt!==18||Object.keys(m.rows).length!==24||Object.keys(m.detached).length!==19))throw Error("wrong J5 authoring");
+  if(group==="air-bisha"&&(Object.keys(m.rows).length!==56||m.rows[1065]?.label!=="空中必杀"||m.rows[1087]?.body==null||m.rows[1089]?.hit==null||m.rows[1097]?.hit!=null||m.rows[1086]?.body!=null||Object.keys(m.faces).length!==0))throw Error("wrong air bisha source");
   if(group==="air-u"&&(Object.keys(m.rows).length!==51||m.rows[98]?.label!=="跳招"||m.rows[112]?.label!=="跳招loop"||m.rows[139]?.label!=="跳招2"||m.children[101]?.length!==17||m.children[101][16]!==null))throw Error("wrong air U source");
   if(group==="air-j"&&(Object.keys(m.rows).length!==16||m.audio[75]?.in44!==2800))throw Error("wrong source air J authoring");
   if(group==="j4"&&(m.sharedSounds?.[277]!==73||Object.keys(m.rows).length!==27))throw Error("wrong J4 authoring");
@@ -27,7 +29,7 @@ async function load(group,{signal}={}){
    const i=await createImageBitmap(new Blob([await bytes(p.path,"image/png",p.sha256)],{type:"image/png"}));images.set(key,i);
    if(i.width!==p.width||i.height!==p.height)throw Error("source dimensions");
   }
-  if(group==="air-u"){
+  if(group==="air-u"||group==="air-bisha"){
    // Source #101 has zero RGB multipliers and unchanged alpha. Keep its raw
    // signed leaves, derive the tint from them (never another effect sprite).
    const image=images.get("actor"),canvas=new OffscreenCanvas(image.width,image.height),ctx=canvas.getContext("2d");
@@ -81,12 +83,12 @@ async function load(group,{signal}={}){
    draw(ctx,f,x,y,d,childTick=0){
     const r=row(f),image=images.get("actor");if(!r||!image||!valid(x,y,d)||!Number.isSafeInteger(childTick)||childTick<0)return false;
     ctx.save();try{ctx.translate(x,y);ctx.scale(d,1);ctx.translate(ox/20,oy/20);ctx.scale(oa/65536,od/65536);
-     for(const [depth,id,sx,sy,dx,dy,alpha,tint] of r.paint){
+     for(const [depth,id,sx,sy,dx,dy,alpha,tint,skewY=0,skewX=0] of r.paint){
       const bank=m.children[id],leaf=bank?bank[id===101?Math.min(childTick,bank.length-1):childTick%bank.length]:[id,0,0];
       if(leaf===null)continue; // original #101 F17 terminal empty
       const cell=m.cells[leaf[0]];
       if(!cell)throw Error("source leaf missing");
-      const [cx,cy,w,h,l,t]=cell;ctx.save();try{ctx.translate(dx,dy);ctx.scale(sx,sy);ctx.globalAlpha*=alpha;
+      const [cx,cy,w,h,l,t]=cell;ctx.save();try{ctx.transform(sx,skewY,skewX,sy,dx,dy);ctx.globalAlpha*=alpha;
        ctx.drawImage(tint==="black"?images.get("black"):image,cx,cy,w,h,l+leaf[1],t+leaf[2],w,h);}finally{ctx.restore();}
      }
     }finally{ctx.restore();}
@@ -104,3 +106,5 @@ export const loadOriginalSasukeXzJ4=o=>load("j4",o),isOriginalSasukeXzJ4=p=>owne
 export const loadOriginalSasukeXzJ5=o=>load("j5",o),isOriginalSasukeXzJ5=p=>owned.get(p)==="j5";
 export const loadOriginalSasukeXzAirJ=o=>load("air-j",o),isOriginalSasukeXzAirJ=p=>owned.get(p)==="air-j";
 export const loadOriginalSasukeXzAirU=o=>load("air-u",o),isOriginalSasukeXzAirU=p=>owned.get(p)==="air-u";
+
+export const loadOriginalSasukeXzAirBisha=o=>load("air-bisha",o),isOriginalSasukeXzAirBisha=p=>owned.get(p)==="air-bisha";
