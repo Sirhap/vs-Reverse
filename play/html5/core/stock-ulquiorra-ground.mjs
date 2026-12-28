@@ -1,3 +1,4 @@
+import {hasUlquiorraDefenseGrant} from "./stock-ulquiorra-defense.mjs";
 // F2/#373 five root ground attacks; no detached attacker or invented hit branch.
 import {isOriginalUlquiorraGround} from "./original-stock-ulquiorra.mjs";
 import {hasUlquiorraGroundChainGrant} from "./stock-ulquiorra-first-j.mjs";
@@ -18,7 +19,7 @@ export function hasUlquiorraDirectionGrant(p,s,next){
 export function ulquiorraGroundInput(entry,a,i,{enabled=true}={}){
  if(!enabled||a?.id!=="ulquiorra"||a.slot!=="p2"||!a.alive||!a.grounded||a.inAir||!i)return null;
  const stand=a.active==="move"&&a.actionState===0&&a.pose==="idle",walk=a.active==="move"&&a.actionState===0&&a.pose==="walk",chain=a.active==="candidate-j"&&a.candidateJ?.frame===a.frame,current=a.active==="ulquiorra-ground"&&a.ulquiorraGround?.frame===a.frame;
- const can=g=>stand||walk&&["up-j","u","up-u"].includes(g)||chain&&hasUlquiorraGroundChainGrant(a.candidateJ,g==="u"?"ground-u":g)||current&&hasUlquiorraDirectionGrant(entry[a.ulquiorraGround.group],a.ulquiorraGround,g);
+ const can=g=>hasUlquiorraDefenseGrant(a)&&["down-j","down-u"].includes(g)||stand||walk&&["up-j","u","up-u"].includes(g)||chain&&hasUlquiorraGroundChainGrant(a.candidateJ,g==="u"?"ground-u":g)||current&&hasUlquiorraDirectionGrant(entry[a.ulquiorraGround.group],a.ulquiorraGround,g);
  for(const [g,held] of [["up-j",i.up&&i.attack],["down-j",i.down&&i.attack],["up-u",i.up&&i.skill],["down-u",i.down&&i.skill],["u",i.skill&&!i.up&&!i.down]])if(held&&can(g)&&isOriginalUlquiorraGround(entry[g],g))return g;
  return null;
 }

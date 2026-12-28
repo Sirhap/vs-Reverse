@@ -51,6 +51,8 @@ export const ICHIGO_WANJIE_GUARD_PROFILE=Object.freeze({fighterId:"ichigo_wanjie
 // Original Chad F2 #541: inner #4 rectangle and outer mc registration.
 export const CHAD_GUARD_PROFILE=Object.freeze({fighterId:"chad",actorSymbol:541,defenseType:1,speed:6,start:835,hold:838,recovery:841,
   body:marker([27927,67456,-185,-385],[65536,65536,-10,-485])});
+// Ordinary F2/#373, defenseType=1 and persistent #12 BDMN.
+export const ULQUIORRA_GUARD_PROFILE=Object.freeze({fighterId:"ulquiorra",actorSymbol:373,defenseType:1,speed:12,start:816,hold:819,recovery:822,body:marker([30392,72356,-405,-416],[65536,65536,-10,-485])});
 // Signed original forest encounter roots and BDMN transforms (base F2, not transformed actors).
 export const ARCADE_ENEMY_GUARD_PROFILES = Object.freeze({
   gaara:Object.freeze({fighterId:"gaara",actorSymbol:500,defenseType:1,speed:8,start:981,hold:984,recovery:988,
@@ -88,7 +90,7 @@ export const SASUKE_GUARD_PROFILE = Object.freeze({fighterId:"sasuke",actorSymbo
 export const RENJI_GUARD_PROFILE=Object.freeze({fighterId:"renji",actorSymbol:696,defenseType:0,speed:8,start:1017,hold:1020,recovery:1023,body:marker([20561,72356,-175,-416],[65536,65582,-10,-469])});
 export const NARUTO_FOUR_TAIL_GUARD_PROFILE=Object.freeze({fighterId:"naruto",actorSymbol:1858,defenseType:1,speed:10,start:916,hold:919,recovery:922,body:marker([30447,43076,-194,-22],[65536,65536,-15,-486])});
 const isKnownProfile = profile => profile===NARUTO_FOUR_TAIL_GUARD_PROFILE|| profile===SASUKE_GUARD_PROFILE || profile === NARUTO_GUARD_PROFILE || profile === ICHIGO_GUARD_PROFILE ||
-  profile===ICHIGO_WANJIE_GUARD_PROFILE||profile===RENJI_GUARD_PROFILE||profile===CHAD_GUARD_PROFILE||profile===RUKIA_SHIKAI_GUARD_PROFILE||Object.values(ARCADE_ENEMY_GUARD_PROFILES).includes(profile);
+  profile===ICHIGO_WANJIE_GUARD_PROFILE||profile===RENJI_GUARD_PROFILE||profile===CHAD_GUARD_PROFILE||profile===ULQUIORRA_GUARD_PROFILE||profile===RUKIA_SHIKAI_GUARD_PROFILE||Object.values(ARCADE_ENEMY_GUARD_PROFILES).includes(profile);
 export function isStockArcadeEnemyGuard(actor){
   const p=ARCADE_ENEMY_GUARD_PROFILES[actor?.id];
   return !!p&&actor.guardProfile===p&&actor.active==="guard"&&actor.actionState===20&&

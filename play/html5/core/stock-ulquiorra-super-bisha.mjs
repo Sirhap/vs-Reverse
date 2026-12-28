@@ -1,3 +1,4 @@
+import {hasUlquiorraDefenseGrant} from "./stock-ulquiorra-defense.mjs";
 // #373 S+I expands its own root attack matrix; no detached projectile or checker branch.
 import {isOriginalUlquiorraSuperBisha} from "./original-stock-ulquiorra.mjs";
 import {hasUlquiorraGroundChainGrant} from "./stock-ulquiorra-first-j.mjs";
@@ -9,8 +10,8 @@ export const isUlquiorraSuperBishaClock=(p,s)=>isOriginalUlquiorraSuperBisha(p)&
 export function enterUlquiorraSuperBisha(p,a,i,{enabled=true,speedPlus=.5}={}){
  if(!enabled||!isOriginalUlquiorraSuperBisha(p)||a?.id!=="ulquiorra"||a.actorSymbol!==373||a.slot!=="p2"||!a.alive||!a.grounded||a.inAir||![a.x,a.y,a.qi].every(Number.isFinite)||a.qi<300||![1,-1].includes(a.facing)||i?.super!==true||i.down!==true||i.up)return null;
  const stand=a.active==="move"&&a.pose==="idle"&&a.actionState===0,chain=a.active==="candidate-j"&&a.candidateJ?.frame===a.frame&&hasUlquiorraGroundChainGrant(a.candidateJ,"super-bisha"),dash=isStockUlquiorraDash(a)&&a.bishaSuperGranted===true&&a.frame>=24&&a.frame<29;
- if(!stand&&!chain&&!dash)return null;
- return own(p,{id:"ulquiorra",actorSymbol:373,x:a.x+(chain||dash?(a.vecX??0)*speedPlus:0),y:a.y,facing:a.facing,qi:a.qi-300,frame:674,pose:"bisha",actionLabel:"超必杀",actionState:13,vecX:0,vecY:0,dampingX:0,casterOnly:false,focusOne:false,bodyWarm:true,cues:F([]),shine:null,childFrame:null});
+ const guard=hasUlquiorraDefenseGrant(a);if(!stand&&!chain&&!dash&&!guard)return null;
+ return own(p,{id:"ulquiorra",actorSymbol:373,x:a.x+(chain||dash||guard?(a.vecX??0)*speedPlus:0),y:a.y,facing:a.facing,qi:a.qi-300,frame:674,pose:"bisha",actionLabel:"超必杀",actionState:13,vecX:0,vecY:0,dampingX:0,casterOnly:false,focusOne:false,bodyWarm:true,cues:F([]),shine:null,childFrame:null});
 }
 export function stepUlquiorraSuperBisha(p,s,{animation=false,worldRan=true,paused=false}={}){
  if(!isUlquiorraSuperBishaClock(p,s)||s.pose!=="bisha")throw TypeError("Original Ulquiorra S+I clock");
