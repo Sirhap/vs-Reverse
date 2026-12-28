@@ -1045,6 +1045,32 @@ try{
     for(const f of [[44100,1,71289],[11025,1,8732],[22050,1,51350]])assert(obs.formats.slice(oldAudio).some(v=>v.join()===f.join()),"Original continuation PCM "+f);
    }
  }
+ if(fighter==="sasuke_xz"&&process.env.BVN_XZ_DERIVED_U){
+   const route=process.env.BVN_XZ_DERIVED_U,trace=()=>p.evaluate(()=>bvnStockTrainingFightEvidence.rows);
+   await wait(w=>w.f.p1.hp===1000&&w.f.p1.pose==="idle"&&w.f.p2.pose==="idle","Derived ordinary U ready");
+   if(route==="j4"){
+    await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.x-w.f.p1.x<29,"J4 close");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle","J4 anchor");
+    await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.frame===278,"Original J4 contact");await p.keyboard.up("Numpad1");
+    await wait(w=>w.f.p2.frame===283,"Original J4 upper-U gate");
+   }else{
+    await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.x-w.f.p1.x>140,"S+J anchor");await p.keyboard.up("ArrowRight");await wait(w=>w.f.p2.pose==="idle","S+J stand");
+    await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.pose==="walk"&&w.f.p2.facing===-1,"S+J face");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle","S+J ready");
+    await p.keyboard.down("ArrowDown");await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.active==="xz-down-j-start","S+J source");await p.keyboard.up("Numpad1");await p.keyboard.up("ArrowDown");
+    await wait(w=>w.f.p2.frame===(route==="late"?402:394),"Original S+J cancel gate");
+   }
+   const t=(await read()).f.tick,up=route!=="u";
+   if(up)await p.keyboard.down("ArrowUp");await p.keyboard.down("Numpad4");
+   if(route==="late"){await p.clock.runFor(100);await p.keyboard.up("Numpad4");await p.keyboard.up("ArrowUp");await wait(w=>w.f.p2.pose==="idle","Late ordinary U refusal");assert(!(await trace()).filter(r=>r.tick>=t).some(r=>r.p2.active==="xz-up-u"));console.log("XZ DERIVED U LATE REFUSED");}
+   else{
+    await wait(w=>w.f.p2.active===(up?"xz-up-u":"xz-ground-u"),"Original authenticated ordinary cancel");await p.keyboard.up("Numpad4");if(up)await p.keyboard.up("ArrowUp");
+    await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","Derived ordinary U recovery");
+    const rows=(await trace()).filter(r=>r.tick>=t),f=rows.find(r=>r.p2.active===(up?"xz-up-u":"xz-ground-u")),hits=rows.flatMap(r=>r.contacts);
+    assert(f&&((route==="j4"&&f.p2.frame>=701&&f.p2.facing===-1)||(route==="wu"&&f.p2.frame>=700&&f.p2.facing===1)||(route==="u"&&f.p2.frame>=539&&f.p2.facing===1)));assert(rows.some(r=>r.p2.frame===(up?707:544)));assert(rows.every(r=>r.p2.active!=="xz-down-j-end"));
+    const expected=route==="u"?[["zh11",950],["zh11",940],["zh1",840]]:route==="wu"?[["zh31",930],["zh31",900],["zh3",840]]:[["zh31",830],["zh3",770]];
+    assert.deepEqual(hits.map(h=>[h.id,h.hpAfter]),expected);assert(hits.every(h=>h.detachedSymbol===(up?289:253)));
+    console.log("XZ DERIVED U",JSON.stringify({route,start:f.p2,frames:rows.filter((r,i)=>i===0||r.p2.frame!==rows[i-1].p2.frame).map(r=>[r.p2.frame,r.p2.x,r.p2.facing]),hits}));
+   }
+ }
  if(xzDownJStartTest){
    await wait(w=>w.f.p1.hp===1000&&w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","S+J ready");
    await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.x-w.f.p1.x>140,"Original approach anchor");await p.keyboard.up("ArrowRight");await wait(w=>w.f.p2.pose==="idle","Approach stand");

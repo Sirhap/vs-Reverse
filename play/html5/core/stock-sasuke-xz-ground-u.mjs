@@ -1,5 +1,6 @@
 // Signed #602 neutral ground U F539–565 with detached #253 checker/hit branch.
-import {isOriginalSasukeXzGroundU} from "./original-stock-sasuke-xz.mjs";
+import {isOriginalSasukeXzGroundU,isOriginalSasukeXzDownJStart} from "./original-stock-sasuke-xz.mjs";
+import {isSasukeXzDownJStart} from "./stock-sasuke-xz-down-j-start.mjs";
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
 import {stockSecondJIntersection} from "./stock-second-j.mjs";
 const F=Object.freeze,clocks=new WeakMap(),children=new WeakMap();
@@ -21,9 +22,11 @@ function advance(p,s,animation){
  }
  return own(clocks,p,n);
 }
-export function enterSasukeXzGroundU(p,a,b,input,{animation=false,enabled=true,constrainedX=a?.x,speedPlus=.5}={}){
- if(!enabled||!isOriginalSasukeXzGroundU(p)||a?.id!=="sasuke_xz"||a.actorSymbol!=null&&a.actorSymbol!==602||!a.alive||!a.grounded||a.inAir||a.active!=="move"||!["idle","walk"].includes(a.pose)||a.actionState!==0||
+export function enterSasukeXzGroundU(p,a,b,input,{animation=false,enabled=true,constrainedX=a?.x,speedPlus=.5,downJPack=null}={}){
+ if(!enabled||!isOriginalSasukeXzGroundU(p)||a?.id!=="sasuke_xz"||a.actorSymbol!=null&&a.actorSymbol!==602||!a.alive||!a.grounded||a.inAir||
   input?.skill!==true||["up","down","attack","super","dash","assist","jump"].some(k=>input[k]))return null;
+ const d=a.xzDownJStart,downJ=a.active==="xz-down-j-start"&&isOriginalSasukeXzDownJStart(downJPack)&&isSasukeXzDownJStart(d)&&d.frame>=394&&d.frame<402&&d.grants.includes("招1");
+ if(!downJ&&(a.active!=="move"||!["idle","walk"].includes(a.pose)||a.actionState!==0))return null;
  const x=constrainedX+a.vecX*speedPlus,facing=b.x<x?-1:b.x>x?1:a.facing;
  return advance(p,{frame:539,phase:"ground-u",pose:"skill",actionLabel:"招1",actionState:11,x,y:a.y,facing,vecX:0,vecY:0,dampingX:0,dampingY:0,bodyWarm:false},animation);
 }

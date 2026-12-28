@@ -602,12 +602,6 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    if(q){const next={...a,...q};
     return q.phase==="idle"?clear(next):{...next,active:"xz-down-j-end",candidateJ:null,xzDownJStart:null,xzDownJEnd:q,cachedBodyFrame:q.bodyWarm?q.frame:null};}
   }
-  if(id==="sasuke_xz"&&entry.xzDownJStart&&c.mode===40){
-   const opts={...c,enabled:c.actionEnabled!==false,constrainedX:resolveStagePosition({...a,isFighter:true},{stage:c.stage,camera}).x,targetBody:body(b),chainPack:entry.chain};
-   const q=a.active==="xz-down-j-start"?stepSasukeXzDownJStart(entry.xzDownJStart,a.xzDownJStart,opts):enterSasukeXzDownJStart(entry.xzDownJStart,a,input,opts);
-   if(q){const next={...a,...q,qi:Math.min(300,a.qi+q.qiDelta)};
-    return q.phase==="idle"?clear(next):{...next,active:"xz-down-j-start",candidateJ:null,xzDownJStart:q,cachedBodyFrame:q.bodyWarm?q.frame:null};}
-  }
   if(id==="sasuke_xz"&&entry.xzDownU&&c.mode===40){
    const targetReceipt=b.active==="hurt"&&b.xzDownUHit?.hp===b.hp&&b.xzDownUHit?.damage===b.currentHurtDamage?b.xzDownUHit.sample:null;
    const opts={...c,enabled:c.actionEnabled!==false,x:a.x,constrainedX:resolveStagePosition({...a,isFighter:true},{stage:c.stage,camera}).x,targetReceipt};
@@ -616,14 +610,20 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
     return q.phase==="idle"?clear(next):{...next,active:"xz-down-u",xzDownU:q,cachedBodyFrame:q.bodyWarm?q.frame:null};}
   }
   if(id==="sasuke_xz"&&entry.xzUpU&&c.mode===40){
-   const opts={...c,enabled:c.actionEnabled!==false,x:a.x,constrainedX:resolveStagePosition({...a,isFighter:true},{stage:c.stage,camera}).x},q=a.active==="xz-up-u"?stepSasukeXzUpU(entry.xzUpU,a.xzUpU,opts):enterSasukeXzUpU(entry.xzUpU,a,input,opts);
+   const opts={...c,enabled:c.actionEnabled!==false,x:a.x,constrainedX:resolveStagePosition({...a,isFighter:true},{stage:c.stage,camera}).x,j4Pack:entry.j4,downJPack:entry.xzDownJStart,target:b},q=a.active==="xz-up-u"?stepSasukeXzUpU(entry.xzUpU,a.xzUpU,opts):enterSasukeXzUpU(entry.xzUpU,a,input,opts);
    if(q){const next={...a,...q,qi:Math.min(300,a.qi+q.qiDelta)};
-    return q.phase==="idle"?clear(next):{...next,active:"xz-up-u",xzUpU:q,cachedBodyFrame:q.bodyWarm?q.frame:null};}
+    return q.phase==="idle"?clear(next):{...next,active:"xz-up-u",candidateJ:null,xzDownJStart:null,xzUpU:q,cachedBodyFrame:q.bodyWarm?q.frame:null};}
   }
   if(id==="sasuke_xz"&&entry.xzGroundU&&c.mode===40){
-   const opts={...c,enabled:c.actionEnabled!==false,constrainedX:resolveStagePosition({...a,isFighter:true},{stage:c.stage,camera}).x},s=a.active==="xz-ground-u"?stepSasukeXzGroundU(entry.xzGroundU,a.xzGroundU,opts):enterSasukeXzGroundU(entry.xzGroundU,a,b,input,opts);
+   const opts={...c,enabled:c.actionEnabled!==false,x:a.x,constrainedX:resolveStagePosition({...a,isFighter:true},{stage:c.stage,camera}).x,downJPack:entry.xzDownJStart},s=a.active==="xz-ground-u"?stepSasukeXzGroundU(entry.xzGroundU,a.xzGroundU,opts):enterSasukeXzGroundU(entry.xzGroundU,a,b,input,opts);
    if(s){const next={...a,...s,qi:Math.min(300,a.qi+s.qiDelta)};
-    return s.phase==="idle"?clear(next):{...next,active:"xz-ground-u",xzGroundU:s,cachedBodyFrame:s.bodyWarm?s.frame:null};}
+    return s.phase==="idle"?clear(next):{...next,active:"xz-ground-u",candidateJ:null,xzDownJStart:null,xzGroundU:s,cachedBodyFrame:s.bodyWarm?s.frame:null};}
+  }
+  if(id==="sasuke_xz"&&entry.xzDownJStart&&c.mode===40){
+   const opts={...c,enabled:c.actionEnabled!==false,constrainedX:resolveStagePosition({...a,isFighter:true},{stage:c.stage,camera}).x,targetBody:body(b),chainPack:entry.chain};
+   const q=a.active==="xz-down-j-start"?stepSasukeXzDownJStart(entry.xzDownJStart,a.xzDownJStart,opts):enterSasukeXzDownJStart(entry.xzDownJStart,a,input,opts);
+   if(q){const next={...a,...q,qi:Math.min(300,a.qi+q.qiDelta)};
+    return q.phase==="idle"?clear(next):{...next,active:"xz-down-j-start",candidateJ:null,xzDownJStart:q,cachedBodyFrame:q.bodyWarm?q.frame:null};}
   }
   if(id==="sasuke_xz"&&entry.xzAirDashFx){if(a.dashUsed&&!input.dash)a={...a,dashUsed:false};const dash=stepSasukeXzAirDash(entry,a,b,input,c);if(dash)return dash;}
   if(id==="sasuke_xz"&&entry.xzAirBisha&&c.mode===40){
