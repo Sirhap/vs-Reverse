@@ -5,14 +5,20 @@ import {createLocalRoundAudio} from "./local-round-audio.mjs";
 export function createMode22SasukeUMedia(entry,{getSfxGain}={}){
  if(!isOriginalMode22SasukePlayerEntry(entry))return null;
  const floor=entry.mode22UFloor,heavy=entry.mode22UImpact;
- const audio=createLocalRoundAudio({...floor.audio,...heavy.audio,...Object.fromEntries([155,53,50].map(id=>[id,entry.mode22U.sound(id)]))},[1,9,16,22,155,53,50],{getSfxGain});
+ const audio=createLocalRoundAudio({...floor.audio,...heavy.audio,...Object.fromEntries([155,53,50].map(id=>[id,entry.mode22U.sound(id)])),62:entry.mode22UpU.sound(62)},[1,9,16,22,155,53,50,62],{getSfxGain});
  const track=createStockHitEffectTrack(m=>m.source===651?heavy.frames[Math.max(0,m.age-1)]&&{image:heavy.image,cell:heavy.frames[Math.max(0,m.age-1)],blendMode:"add"}:floor.readFloor(m.source===543?"normal-floor":"low-floor",m.age));
  const play=id=>{audio.play(id);track.cue(id);};
+ let shadows=[],active=false,retained=false,counter=0;const isShadow=a=>a.active==="sasuke-up-u"&&a.mode22UpU?.shadow===true;
  return Object.freeze({unlock:()=>audio.unlock(),advance(animation,battle,previous){
-  track.advance(animation);if(battle.tick===previous.tick)return;
+  track.advance(animation);
+  if(animation){if(active&&counter++>1){counter=0;if(isShadow(previous.p1)){const a=previous.p1;shadows.push({frame:a.frame,x:a.renderX??a.x,y:a.renderY??a.y,facing:a.facing,alpha:.8});}}for(let i=0;i<shadows.length;i++){shadows[i].alpha-=.1;if(shadows[i].alpha<=0)shadows.splice(i,1);}if(!active&&!shadows.length)retained=false;}
+  if(battle.tick===previous.tick)return;
+  if(!isShadow(previous.p1)&&isShadow(battle.p1)){if(!retained)counter=0;active=retained=true;}
+  if(isShadow(previous.p1)&&!isShadow(battle.p1))active=false;
+  for(const id of battle.p1.mode22UpU?.soundIds??[])play(id);
   const u=battle.p1.mode22GroundU;if(u?.soundId)play(u.soundId);
-  for(const h of battle.contacts)if(h.sourceAction==="ground-u"&&h.id==="zh12"){
-   if(!audio.isPlaying(1))play(1);play(9);track.mark({source:651,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});track.flash();track.startShake(6,400);
+  for(const h of battle.contacts)if(h.sourceAction==="ground-u"&&["zh12","zh3","zh31"].includes(h.id)){
+   if(!audio.isPlaying(1)&&(h.hitVO.hurtType===1||Math.random()<=.5))play(1);play(9);track.mark({source:651,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});track.flash();track.startShake(6,400);
   }
   const a=battle.p2;
   if(a.groundUFly!==previous.p2.groundUFly&&isStockNarutoGroundUFlyState(a.groundUFly))for(const e of a.groundUFlyEvents??[])if(e.type==="normal-floor"||e.type==="low-floor"){
@@ -24,5 +30,5 @@ export function createMode22SasukeUMedia(entry,{getSfxGain}={}){
   if(!c)throw Error("Missing original Naruto U reaction "+a.frame);
   ctx.save();try{ctx.translate(a.x,a.y);ctx.scale(a.facing,1);ctx.drawImage(m.image,c.sx,c.sy,c.sw,c.sh,c.x,c.y,c.width,c.height);}finally{ctx.restore();}
   return true;
- },draw:track.draw,shiftY:track.shiftY,shine:ctx=>track.shine(ctx,0),witness:track.witness,dispose:()=>audio.destroy()});
+ },drawShadows(ctx){for(const a of [...shadows].reverse()){ctx.save();try{ctx.globalAlpha*=a.alpha;entry.mode22UpU.draw(ctx,a.frame,a.x,a.y,a.facing,{shadow:true});}finally{ctx.restore();}}},draw:track.draw,shiftY:track.shiftY,shine:ctx=>track.shine(ctx,0),witness:track.witness,dispose:()=>audio.destroy()});
 }

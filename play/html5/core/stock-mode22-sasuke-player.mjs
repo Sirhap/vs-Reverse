@@ -1,3 +1,4 @@
+import {enterSasukeUpU,stepSasukeUpU,readSasukeUpUGeometry,readSasukeUpUHit} from "./stock-sasuke-up-u.mjs";
 import {enterSasukeGroundU,stepSasukeGroundU,readSasukeGroundUGeometry,readSasukeGroundUHit} from "./stock-sasuke-ground-u.mjs";
 import {stepStockJumpPhysics,createStockJump} from "./stock-jump.mjs";
 import {createStockWalk} from "./stock-walk.mjs";
@@ -51,7 +52,7 @@ export function createStockMode22SasukePlayer({resources,loadingReceipts,rng=Mat
   if(a.id==="naruto")return place(a.active==="hurt"?readNarutoSecondJTargetBody(a.frame):readStockFirstJFrame("naruto",a.frame)?.body??(a.pose==="walk"?readStockFirstJFrame("naruto",1).body:null),a);
   if(isMode22SasukeGuard(a,entry))return place(entry.ownGuard.body(a.frame),a);
   if(a.active==="dash"&&isMode22SasukeGroundDashReceipt(a.mode22Dash,entry))return entry.dash.body(a);
-  if(a.active==="sasuke-ground-u"){const r=flat(readSasukeGroundUGeometry(entry.mode22U,a.mode22GroundU)?.body);return r?{...r,x:r.x+a.x-a.mode22GroundU.x,y:r.y+a.y-a.mode22GroundU.y}:null;}
+  if(a.active==="sasuke-ground-u"||a.active==="sasuke-up-u"){const up=a.active==="sasuke-up-u",state=up?a.mode22UpU:a.mode22GroundU,r=flat((up?readSasukeUpUGeometry(entry.mode22UpU,state):readSasukeGroundUGeometry(entry.mode22U,state))?.body);return r?{...r,x:r.x+a.x-state.x,y:r.y+a.y-state.y}:null;}
   if(a.active==="candidate-j"){
    const r=flat(readSasukeFirstJGeometry(a.candidateJ)?.body);return r?{...r,x:r.x+a.x-a.candidateJ.x}:null;
   }
@@ -72,15 +73,17 @@ export function createStockMode22SasukePlayer({resources,loadingReceipts,rng=Mat
   const guarding=stepMode22SasukeGuard(entry,a,input,w);if(guarding)return guarding;
   if(w.animation)a=stepStockGuardEnergyAnimation(a);
   const camera={zoom:w.camera.zoom,autoZoomMin:1,screenRect:w.camera.targetRect};
-  const existing=a.active==="sasuke-ground-u"?a.mode22GroundU:null,eligible=a.active==="move"&&!a.move.jumpState||a.active==="candidate-j";
-  const source=existing??(eligible?enterSasukeGroundU(entry.mode22U,a,input,{enabled:w.actionEnabled!==false,alive:a.alive,grounded:a.grounded,j2:a.candidateJ}):null);
+  const groundState=a.active==="sasuke-ground-u"?a.mode22GroundU:null,upState=a.active==="sasuke-up-u"?a.mode22UpU:null,eligible=a.active==="move"&&!a.move.jumpState||a.active==="candidate-j";
+  const gate={enabled:w.actionEnabled!==false,alive:a.alive,grounded:a.grounded};
+  const upSource=upState??(eligible||groundState?enterSasukeUpU(entry.mode22UpU,a,input,{...gate,groundU:groundState}):null);
+  const existing=upSource?upState:groundState,source=upSource??groundState??(eligible?enterSasukeGroundU(entry.mode22U,a,input,{...gate,j2:a.candidateJ}):null);
   if(source){
    let physics=stepStockJumpPhysics({...a,isApplyG:true,isFighter:true,isAlive:true,gravity:a.gravity??4,vec2X:a.vec2X??0,vec2Y:a.vec2Y??0,damping2X:a.damping2X??0,damping2Y:a.damping2Y??0,dampingX:a.dampingX??0,dampingY:a.dampingY??0},{stage:w.stage,camera,speedPlus:w.speedPlus??.5});
    if(!existing)physics={...physics,...source,x:physics.x,y:physics.y};
-   const n=stepSasukeGroundU(entry.mode22U,source,{animation:w.animation,physical:physics,target:b});
-   const next={...a,...physics,...n,mode22GroundU:n,candidateJ:null,active:"sasuke-ground-u",cachedBodyFrame:w.animation?n.frame:a.cachedBodyFrame,grounded:!n.inAir,qi:Math.min(300,a.qi+n.qiDelta)};
-   if(n.pose==="idle")return {...neutralActor(next,w.animation),mode22GroundU:null};
-   if(n.pose==="handoff"){let move=resumeJumpAfterDash(createJumpPreviewState(createStockWalk(a.id,next)),createStockJump(a.id,{x:n.x,y:n.y,facing:n.facing,inAir:true,controllerOnFloor:false}),w.tick);const v={gravity:physics.gravity,vecY:n.vecY,dampingY:n.dampingY};move={...move,actor:{...move.actor,...v},jumpState:{...move.jumpState,...v}};return {...next,...move.actor,move,active:"move",mode22GroundU:null,grounded:false,cachedBodyFrame:null};}
+   const n=upSource?stepSasukeUpU(entry.mode22UpU,source,{animation:w.animation,physical:physics}):stepSasukeGroundU(entry.mode22U,source,{animation:w.animation,physical:physics,target:b});
+   const next={...a,...physics,...n,mode22GroundU:upSource?null:n,mode22UpU:upSource?n:null,candidateJ:null,active:upSource?"sasuke-up-u":"sasuke-ground-u",cachedBodyFrame:w.animation?n.frame:a.cachedBodyFrame,grounded:!n.inAir,qi:Math.min(300,a.qi+n.qiDelta)};
+   if(n.pose==="idle")return {...neutralActor(next,w.animation),mode22GroundU:null,mode22UpU:null};
+   if(n.pose==="handoff"){let move=resumeJumpAfterDash(createJumpPreviewState(createStockWalk(a.id,next)),createStockJump(a.id,{x:n.x,y:n.y,facing:n.facing,inAir:true,controllerOnFloor:false}),w.tick);const v={gravity:physics.gravity,vecY:n.vecY,dampingY:n.dampingY};move={...move,actor:{...move.actor,...v},jumpState:{...move.jumpState,...v}};return {...next,...move.actor,move,active:"move",mode22GroundU:null,mode22UpU:null,grounded:false,cachedBodyFrame:null};}
    return next;
   }
   const fixed=resolveStagePosition({...a,isFighter:true},{stage:w.stage,camera});
@@ -114,17 +117,17 @@ export function createStockMode22SasukePlayer({resources,loadingReceipts,rng=Mat
   const eligible=(v,attack)=>neutral(v)||ready(v)&&(isMode22SasukeGuard(v,entry)||v.active==="dash"&&v.actionState===0&&isMode22SasukeGroundDashReceipt(v.mode22Dash,entry)||v.active===attack&&["砍1","砍2","砍3"].includes(v.actionLabel)||["hurt","candidate-hurt"].includes(v.active)&&v.actionState===21);
   const target=body(b),dx=a.x-a.candidateJ?.x;
   const fromPlayer=ready(a)&&a.active==="candidate-j"&&eligible(b,"attack")&&target&&Number.isFinite(dx)?readSasukeFirstJHit(a.candidateJ,{left:target.x-dx,top:target.y,right:target.x-dx+target.width,bottom:target.y+target.height}):null;
-  const u=a.active==="sasuke-ground-u"&&a.cachedBodyFrame===a.frame&&target&&b.canBeHit!==false&&b.isAllowBeHit!==false&&(b.hitGap??0)===0&&(eligible(b,"attack")||b.mode22UOrdinary&&b.active==="hurt")?readSasukeGroundUHit(entry.mode22U,a.mode22GroundU,{left:target.x-(a.x-a.mode22GroundU.x),top:target.y-(a.y-a.mode22GroundU.y),right:target.x+target.width-(a.x-a.mode22GroundU.x),bottom:target.y+target.height-(a.y-a.mode22GroundU.y)}):null;
+  const up=a.active==="sasuke-up-u",uState=up?a.mode22UpU:a.mode22GroundU,u=(a.active==="sasuke-ground-u"||up)&&a.cachedBodyFrame===a.frame&&target&&b.canBeHit!==false&&b.isAllowBeHit!==false&&(b.hitGap??0)===0&&(eligible(b,"attack")||b.mode22UOrdinary&&b.active==="hurt")?(up?readSasukeUpUHit:readSasukeGroundUHit)(up?entry.mode22UpU:entry.mode22U,uState,{left:target.x-(a.x-uState.x),top:target.y-(a.y-uState.y),right:target.x+target.width-(a.x-uState.x),bottom:target.y+target.height-(a.y-uState.y)}):null;
   const vo2=ready(b)&&b.active==="attack"&&[132,133].includes(b.frame)?readStockFirstJHitVO("naruto"):null;
-  const fromCpu=vo2&&(eligible(a,"candidate-j")||a.active==="sasuke-ground-u"&&ready(a))&&intersectStockBodies(place(readStockFirstJFrame("naruto",b.frame).attack,b),body(a));
+  const fromCpu=vo2&&(eligible(a,"candidate-j")||["sasuke-ground-u","sasuke-up-u"].includes(a.active)&&ready(a))&&intersectStockBodies(place(readStockFirstJFrame("naruto",b.frame).attack,b),body(a));
   if(u){
    if(b.hp<=u.hitVO.power||fromCpu){boundary="ordinary-ground-u-ko-or-trade";return {p1:a,p2:b};}
-   const vo=u.hitVO,r=u.rect,x=r.x+a.x-a.mode22GroundU.x,y=r.y+a.y-a.mode22GroundU.y;
+   const vo=u.hitVO,r=u.rect,x=r.x+a.x-uState.x,y=r.y+a.y-uState.y;
    const rect=F({x,y,width:r.width,height:r.height}),hit=F({id:vo.id,kind:"hit",sourceAction:"ground-u",attacker:"p1",target:"p2",sourceFrame:a.frame,targetFrame:b.frame,hitVO:vo,hitType:vo.hitType,hpBefore:b.hp,hpAfter:b.hp-vo.power,rawDamage:vo.power,hitRect:rect,hitCenter:F({x:x+rect.width/2,y:y+rect.height/2}),hurtVelocity:F({x:vo.hitx*a.facing,y:vo.hity-(b.inAir?3:6)})});
    let victim;
    if(vo.hurtType===1){uFly.set(hit,b);const fly=beginStockNarutoMode22SasukeU(b,hit);if(!fly)throw Error("unbound Mode22 fly");victim={...b,...fly.state,active:"ground-u-fly",groundUFly:fly.state,groundUFlyEvents:fly.receipt.events,isAllowBeHit:true,mode22UOrdinary:false};}
    else victim={...applyLocalStockHurt(b,hit),mode22UOrdinary:true,canBeHit:false,isAllowBeHit:false,dampingX:.1,dampingY:.5,isApplyG:true,isFighter:true,isAlive:true,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,gravity:b.gravity??4};
-   return {p1:{...a,qi:Math.min(300,a.qi+vo.power*.17)},p2:{...victim,qi:Math.min(300,b.qi+vo.power*.08)},contacts:F([hit]),freeze:vo.hurtType===1?24:3};
+   return {p1:{...a,qi:Math.min(300,a.qi+vo.power*.17)},p2:{...victim,qi:Math.min(300,b.qi+vo.power*.08)},contacts:F([hit]),freeze:vo.hitType===3?24:3};
   }
   const hits=[];
   const makeHit=(owner,victim,vo,r,lethal=false)=>F({id:vo.id,kind:lethal?"ko":"hit",attacker:owner.slot,target:victim.slot,sourceFrame:owner.frame,hitVO:vo,hitType:vo.hitType,
@@ -144,7 +147,7 @@ export function createStockMode22SasukePlayer({resources,loadingReceipts,rng=Mat
    fatalContacts.set(hit,{resources,entry,attacker,victim});
    const death=beginStockMode22SasukeGroundKo({resources,receipts:loadingReceipts,entry,attacker,victim,hit});
    if(!death){fatalContacts.delete(hit);boundary="ordinary-ground-ko-unbound";return {p1:a,p2:b};}
-   const loser={...applyLocalStockHurt(victim,hit),alive:false,koDeath:death,frame:death.frame,...(lethal2?{candidateJ:null,mode22GroundU:null,mode22Dash:interruptMode22SasukeGroundDash(victim),active:"candidate-hurt",canBeHit:false}:{}),qi:Math.min(300,victim.qi+vo.power*.08)};
+   const loser={...applyLocalStockHurt(victim,hit),alive:false,koDeath:death,frame:death.frame,...(lethal2?{candidateJ:null,mode22GroundU:null,mode22UpU:null,mode22Dash:interruptMode22SasukeGroundDash(victim),active:"candidate-hurt",canBeHit:false}:{}),qi:Math.min(300,victim.qi+vo.power*.08)};
    const winner={...attacker,qi:Math.min(300,attacker.qi+vo.power*.17)};
    if(lethal2)contacts++;
    return {p1:lethal1?winner:loser,p2:lethal1?loser:winner,contacts:F([hit]),freeze:0,ko:death};
@@ -153,7 +156,7 @@ export function createStockMode22SasukePlayer({resources,loadingReceipts,rng=Mat
    const hit=makeHit(owner,victim,vo,r);
    hits.push(hit);
    const n=applyLocalStockHurt(victim,hit);
-   return {...n,...(victim.slot==="p1"?{candidateJ:null,mode22GroundU:null,mode22Dash:interruptMode22SasukeGroundDash(victim),frame:798,active:"candidate-hurt",canBeHit:false}:{}),qi:Math.min(300,(n.qi??0)+vo.power*.08)};
+   return {...n,...(victim.slot==="p1"?{candidateJ:null,mode22GroundU:null,mode22UpU:null,mode22Dash:interruptMode22SasukeGroundDash(victim),frame:798,active:"candidate-hurt",canBeHit:false}:{}),qi:Math.min(300,(n.qi??0)+vo.power*.08)};
   }
   let p1=a,p2=b;
   if(fromPlayer){const r=fromPlayer.rect;p2=receive(a,b,fromPlayer.hitVO,{x:r.x+dx,y:r.y,width:r.width,height:r.height});}

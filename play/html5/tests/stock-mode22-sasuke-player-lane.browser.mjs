@@ -33,6 +33,32 @@ try{
     if(hits.some(h=>Math.sign(h.hurtVelocity.x)!==turn)||hits.map(h=>h.hitVO.power).join()!=="40,70"||duel.p2.hp!==890||!rows.some(r=>r[1]===1046)||!rows.some(r=>r[1]===1079))throw Error("native U "+JSON.stringify({turn,hits,rows:rows.slice(-40),p1:duel.p1.frame,p2:duel.p2.frame}));
     us.push({turn,hits:hits.map(h=>[h.sourceFrame,h.hpAfter,h.hurtVelocity]),frames:[...new Set(rows.map(r=>r[1]))]});
    }
+   const wu=[];for(const facing of [1,-1]){
+    const H=S.createStockMode22SasukePlayer({resources,loadingReceipts,rng:()=>.98});let duel=D.createLocalDuel({createActor:H.resetActor,mode:22,mode22Life:1});
+    if(facing===-1){for(let i=0;i<200&&duel.p2.x-duel.p1.x>60;i++)duel=D.stepLocalDuel(duel,[{right:true},{}],{...H,trackQi:true});for(let i=0;i<80;i++){duel=D.stepLocalDuel(duel,[i===0?{dash:true,right:true}:{},{}],{...H,trackQi:true});if(duel.p1.frame===1&&duel.p1.active==="move")break;}}
+    let started=false;const h=[],frames=[],motions=[],shade=[];
+    for(let i=0;i<500;i++){
+      const dx=duel.p2.x-duel.p1.x;const k=!started?Math.abs(dx)>67?(dx>0?{right:true}:{left:true}):{skill:true,up:true}:{};
+      duel=D.stepLocalDuel(duel,[k,{}],{...H,trackQi:true});started ||= duel.p1.active==="sasuke-up-u";h.push(...duel.contacts);if(duel.p1.mode22UpU?.motion)motions.push(duel.p1.mode22UpU.motion);if(duel.p1.mode22UpU?.shadow)shade.push(duel.p1.frame);frames.push([duel.p1.frame,duel.p2.frame,duel.p1.x,duel.p2.x,duel.p1.y,duel.p2.y]);
+      if(started&&duel.p1.active==="move"&&duel.p2.active==="move")break;
+    }
+    if(!motions.some(m=>Math.abs(m.x-facing*13.6)<1e-8&&m.y===-8)||!shade.includes(456)||!shade.includes(472)||shade.includes(473)||h.map(x=>x.hitVO.power).join()!=="50,60"||h.some(x=>Math.sign(x.hurtVelocity.x)!==facing)||duel.p2.hp!==890||duel.p2.frame!==1||!frames.some(r=>r[1]===1046)||!frames.some(r=>r[1]===1079))throw Error("W+U source "+JSON.stringify({facing,h,final:frames.at(-1)}));
+    wu.push({facing,motions,shade:[...new Set(shade)],hits:h.map(x=>[x.id,x.sourceFrame,x.hpAfter,x.hurtVelocity]),frames:[...new Set(frames.map(x=>x[1]))],final:frames.at(-1)});
+   }
+   const wuCancel=[];for(const trigger of [383,384,388]){
+    const H=S.createStockMode22SasukePlayer({resources,loadingReceipts,rng:()=>.98});let duel=D.createLocalDuel({createActor:H.resetActor,mode:22,mode22Life:1});
+    let entered=false,requested=false,started=false;const hits=[],frames=[];
+    for(let i=0;i<500;i++){
+     let k=!started?{skill:true}:{};
+     if(!requested&&duel.p1.active==="sasuke-ground-u"&&duel.p1.frame===trigger){requested=true;k={skill:true,up:true};}
+     duel=D.stepLocalDuel(duel,[k,{}],{...H,trackQi:true});started ||= duel.p1.active==="sasuke-ground-u";
+     entered ||= duel.p1.active==="sasuke-up-u";hits.push(...duel.contacts);frames.push([duel.p1.frame,duel.p2.frame,duel.p1.y]);
+     if(requested&&duel.p1.active==="move"&&duel.p2.active==="move")break;
+    }
+    if(!requested||entered!==(trigger>=384)||hits.slice(0,2).map(h=>h.hitVO.power).join()!=="40,70")throw Error("WU cancellation "+JSON.stringify({trigger,entered,requested,hits}));
+    wuCancel.push({trigger,entered,hits:hits.map(h=>[h.id,h.sourceFrame,h.hpAfter]),frames:[...new Set(frames.map(r=>r[0]))]});
+   }
+   console.log(JSON.stringify({wu,wuCancel}));
    const cancels=[];for(const frame of [202,203,209,210]){
     const H=S.createStockMode22SasukePlayer({resources,loadingReceipts,rng:()=>.98});let duel=D.createLocalDuel({createActor:H.resetActor,mode:22,mode22Life:1});let engaged=false,requested=false,entered=false,preX=null,entryDelta=null;const hits=[];
     for(let i=0;i<650;i++){
@@ -220,7 +246,7 @@ try{
     if(!dashBreak.contact||dashBreak.contact.energyBefore>=4||dashBreak.contact.hpAfter!==997||duel.p1.frame!==798||duel.freeze!==30)throw Error("dash-to-break "+JSON.stringify({energy:dashBreak.energy,actor:duel.p1,enemy:duel.p2,contact:dashBreak.contact}));
    }
    cardArt.dispose?.();fx.dispose?.();
-   return {us,cancels,hits:hits.map(x=>[x.attacker,x.sourceFrame,x.hpBefore,x.hpAfter]),hurt:[...new Set(snap)],cpu:h.cpu.read(),victory:poses.filter(v=>v[0]===969||v[0]===991),voices,deaths,presentations,chainDeaths,dashRuns,cross,dashBreak:{energy:dashBreak.energy,contact:[dashBreak.contact.sourceFrame,dashBreak.contact.hpBefore,dashBreak.contact.hpAfter,dashBreak.contact.energyBefore]},rear:rear.map(g=>[g.kind,g.sourceFrame,g.hpAfter]),guard:[guards[0],guards.at(-1)].map(g=>[g.kind,g.hpBefore,g.hpAfter,g.energyBefore,g.energyAfter,g.holdAnimation]),chain:chainHits.map(h=>[h.id,h.sourceFrame,h.hpAfter]),chainSounds};
+   return {us,wu,wuCancel,cancels,hits:hits.map(x=>[x.attacker,x.sourceFrame,x.hpBefore,x.hpAfter]),hurt:[...new Set(snap)],cpu:h.cpu.read(),victory:poses.filter(v=>v[0]===969||v[0]===991),voices,deaths,presentations,chainDeaths,dashRuns,cross,dashBreak:{energy:dashBreak.energy,contact:[dashBreak.contact.sourceFrame,dashBreak.contact.hpBefore,dashBreak.contact.hpAfter,dashBreak.contact.energyBefore]},rear:rear.map(g=>[g.kind,g.sourceFrame,g.hpAfter]),guard:[guards[0],guards.at(-1)].map(g=>[g.kind,g.hpBefore,g.hpAfter,g.energyBefore,g.energyAfter,g.holdAnimation]),chain:chainHits.map(h=>[h.id,h.sourceFrame,h.hpAfter]),chainSounds};
   }finally{resources?.dispose();}
  });
  assert(out.hits.some(x=>x[0]==="p1"));assert(out.hits.some(x=>x[0]==="p2"));assert.deepEqual(out.hurt.slice(0,8),[798,799,800,801,802,803,804,805]);assert.equal(out.cpu.sourceLevel,6);
