@@ -58,7 +58,7 @@ function canvas(w,h){const c=new OffscreenCanvas(w,h);return c.getContext("2d",{
 export function createStockBishaCutInPainter(pack,media){
   if(!assets.has(pack)||!validFace(media))return null;
   const originalFace=(isOriginalChadSuperBisha(media)||isOriginalChadNeutralBisha(media)||isOriginalChadUpperBisha(media))?media.face("bisha"):media.face;
-  const {width,height}=media.face,raw=canvas(width,height),tint=canvas(width,height);raw.drawImage(originalFace,0,0);
+  const {width,height}=originalFace,raw=canvas(width,height),tint=canvas(width,height);raw.drawImage(originalFace,0,0);
   const pixels=raw.getImageData(0,0,width,height),scratch=tint.createImageData(width,height);
   let key;
   function face(r,g,b){
