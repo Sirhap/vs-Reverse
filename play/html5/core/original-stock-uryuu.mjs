@@ -3,6 +3,8 @@ import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object.freeze({
  motion:"1ef6046e5e3c80bd70ea7fa9d242955ad7c7f5403102d856cc5e22ee2afadfc7",
  j1:"1f2dcdc1023c61d4d622f611a6d9b13b0b61911dd2dcc7d90551675414d4de95",
+ j2:"dcc1609f93a34e6ac185916906ebca603c9521ce74ec8bb50a5808f06f188de4",
+ arrow2:"718fa466bb0a3aa5cad2eae2d4af44a1a2059694b95a1dd9a7dc35d2a73e2830",
  encounter:"1c38925fdf04c3934da290884660a3a9758ef6171914548bf9e867fc81d2e87b",
  arrow:"9447623037c8d3ddaeb10c54398e8ed1e8445546b14c1c6ccf10971264803623",
 });
@@ -19,7 +21,7 @@ async function load(group,{signal}={}){
  }
  try{
   const m=deepFreeze(JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await bytes("manifest.json","application/json",pins[group],64000))));
-  if(m.schema!=="uryuu-"+group+"/v1"||m.actor!==(group==="arrow"?72:387)||m.source!==source)throw Error("wrong original Uryuu form");
+  if(m.schema!=="uryuu-"+group+"/v1"||m.actor!==({arrow:72,arrow2:99}[group]??387)||m.source!==source)throw Error("wrong original Uryuu form");
   for(const [key,p] of Object.entries({actor:m.atlas,...m.faces})){
    const i=await createImageBitmap(new Blob([await bytes(p.path,"image/png",p.sha256)],{type:"image/png"}));
    images.set(key,i);if(i.width!==p.width||i.height!==p.height)throw Error("source dimensions");
@@ -52,8 +54,8 @@ async function load(group,{signal}={}){
    sound:f=>owned.has(pack)?sounds.get(f)??null:null,
    voices:role=>owned.has(pack)?(role==="hurt"?["voice4","voice1"]:role==="hurtFly"?["voice3"]:role==="die"?["voice2"]:[]).map(k=>sounds.get(k)).filter(Boolean):[],
    bodyArea:(f,x,y,d)=>box("body",f,x,y,d),
-   ...(group==="j1"?{isArrowLaunch:f=>Boolean(row(f)?.arrowMarker&&f===149)}:{}),
-   ...(group==="arrow"?{
+   ...(["j1","j2"].includes(group)?{isArrowLaunch:f=>Boolean(row(f)?.arrowMarker&&f===(group==="j2"?180:149))}:{}),
+   ...(group.startsWith("arrow")?{
     spawn:(x,y,d)=>owned.has(pack)&&valid(x,y,d)?{x:x+d*m.spawn[0]+m.spawn[2],y:y+m.spawn[1]+m.spawn[3],hold:m.hold}:null,
     bulletArea:(x,y,d)=>{if(!owned.has(pack)||!valid(x,y,d))return null;const [l,t,width,height]=m.bulletBounds;return {x:x+(d===1?l:-l-width),y:y+t,width,height};}
    }:{}),
@@ -83,3 +85,6 @@ export const loadOriginalUryuuMotion=o=>load("motion",o),isOriginalUryuuMotion=p
 export const loadOriginalUryuuFirstJ=o=>load("j1",o),isOriginalUryuuFirstJ=p=>owned.get(p)==="j1";
 export const loadOriginalUryuuEncounter=o=>load("encounter",o),isOriginalUryuuEncounter=p=>owned.get(p)==="encounter";
 export const loadOriginalUryuuArrow=o=>load("arrow",o),isOriginalUryuuArrow=p=>owned.get(p)==="arrow";
+
+export const loadOriginalUryuuSecondJ=o=>load("j2",o),isOriginalUryuuSecondJ=p=>owned.get(p)==="j2";
+export const loadOriginalUryuuSecondArrow=o=>load("arrow2",o),isOriginalUryuuSecondArrow=p=>owned.get(p)==="arrow2";

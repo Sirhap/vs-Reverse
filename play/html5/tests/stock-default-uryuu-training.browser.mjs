@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
-const missing=process.env.BVN_URYUU_TRAIN_MISSING,parts={arrow:"stock-uryuu-arrow/actor.png",impact:"stock-light-magic-hit-effects/light-magic-hit.png",voice:"stock-uryuu-j1/sound-73.wav",face:"stock-uryuu-motion/uryuu-m.png",dash:"candidate-dash/uryuu/shadow.png",hurt:"stock-uryuu-encounter/sound-3.wav"};
+const chain=process.env.BVN_URYUU_TRAIN_CHAIN==="1",missing=process.env.BVN_URYUU_TRAIN_MISSING,parts={arrow:"stock-uryuu-arrow/actor.png",impact:"stock-light-magic-hit-effects/light-magic-hit.png",voice:"stock-uryuu-j1/sound-73.wav",face:"stock-uryuu-motion/uryuu-m.png",dash:"candidate-dash/uryuu/shadow.png",hurt:"stock-uryuu-encounter/sound-3.wav",j2:"stock-uryuu-j2/actor.png",arrow2:"stock-uryuu-arrow2/manifest.json",j2voice:"stock-uryuu-j2/sound-98.wav"};
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
@@ -75,13 +75,26 @@ try{
   const hitRow=w.rows.find(r=>r.tick>=before&&r.contacts.some(h=>h.detachedArrow)),hit=hitRow.contacts[0];
   assert(hitRow.p2.x-hitRow.p1.x>70);assert.equal(hit.sourceFrame,149);assert.equal(hit.hitType,4);assert.equal(hitRow.uryuuArrow.effects[0].source,690);assert.equal(hitRow.p2.qi,300); // Practice restores full Qi; isolated source test proves +2.
   await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle"&&!w.f.uryuuArrow.arrows.length&&w.f.p1.hp===1000,"ranged recovery and restoration");
+  if(chain){
+   const from=(await read()).f.tick;
+   await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.frame===171&&w.f.p2.vecX===-15,"real source F155 follow-on to F171");await p.keyboard.up("Numpad1");
+   const shot=await wait(w=>w.f.uryuuArrow.arrows.some(a=>a.kind==="k2"&&a.phase==="flight"),"distinct original F180 #99 arrow");
+   const k2=shot.f.uryuuArrow.arrows.find(a=>a.kind==="k2");assert.equal(k2.hpMax,100);assert(k2.hold<=30&&k2.hold>0);
+   const result=await wait(w=>w.rows.some(r=>r.tick>=from&&r.contacts.some(h=>h.id==="k2"&&h.detachedArrow)),"true second projectile contact");
+   const hits=result.rows.filter(r=>r.tick>=from).flatMap(r=>r.contacts.filter(h=>h.detachedArrow));
+   console.log("actual J2 route",JSON.stringify({hits,source:shot.f.p2,raw:result.rows.filter(r=>r.tick>=from&&r.p2.frame===171).map(r=>r.p2.vecX),k2}));
+   assert.deepEqual(hits.map(h=>[h.id,h.sourceFrame,h.hpBefore,h.hpAfter,h.hurtVelocity.x]),[["k1",149,1000,980,-4],["k2",180,980,940,-6]]);
+   await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle"&&!w.f.uryuuArrow.arrows.length&&w.f.p1.hp===1000,"actual second arrow recover");
+   const observed=await p.evaluate(()=>uryuuObserved);assert(observed.sounds.some(a=>a.join()===[22050,1,10054].join()));
+  }
   await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.pose==="walk"&&w.f.p2.facing===1,"reverse physical direction");await p.keyboard.up("ArrowRight");
   w=await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.facing===1,"reverse stand");const reverse=w.f.tick;
-  await hold("Numpad1",100);
+  if(chain){const b=await p.locator('#local-duel-controls [data-key="Numpad1"]').boundingBox();await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:b.x+b.width/2,y:b.y+b.height/2,id:4}]});await wait(w=>w.f.p2.frame===171&&w.f.p2.vecX===15,"reverse real touch F171 follow-on");await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});}
+  else await hold("Numpad1",100);
   await wait(w=>w.f.uryuuArrow.arrows.some(a=>a.facing===1&&a.phase==="flight"),"reverse touched J launches real arrow");
   w=await wait(w=>w.f.p2.pose==="idle"&&!w.f.uryuuArrow.arrows.length,"reverse arrow timeout and return");
   assert(!w.rows.some(r=>r.tick>=reverse&&r.contacts.length));assert(w.rows.some(r=>r.tick>=reverse&&r.p2.frame===149));
-  assert(w.rows.some(r=>r.tick>=reverse&&r.uryuuArrow.arrows.some(a=>a.facing===1&&a.hold===1)));
+  assert(w.rows.some(r=>r.tick>=reverse&&r.uryuuArrow.arrows.some(a=>a.facing===1&&a.hold===1)));if(chain)assert(w.rows.some(r=>r.tick>=reverse&&r.uryuuArrow.arrows.some(a=>a.kind==="k2"&&a.facing===1&&a.hold===1)));
   await p.keyboard.down("ArrowLeft");await wait(w=>gap(w)<31,"close Ichigo response");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle","close ready");
   await p.keyboard.down("j");await wait(w=>w.f.p1.pose==="attack","P1 key J");await p.keyboard.up("j");
   w=await wait(w=>w.rows.some(r=>r.contacts.some(h=>h.attacker==="p1"&&h.sourceFrame===131&&h.hpAfter===960)),"source P1 retaliation");

@@ -20,7 +20,7 @@ export function createUryuuTrainingArrowMedia(entry,narutoFx,{getSfxGain,random=
    }
   },
   drawArrows(ctx,battle){
-   for(const a of battle?.p2?.uryuuArrows??[])arrow.draw(ctx,a.frame,a.x,a.y,a.facing);
+   for(const a of battle?.p2?.uryuuArrows??[])(a.kind==="k2"?entry.uryuuArrow2:arrow).draw(ctx,a.frame,a.x,a.y,a.facing);
   },
   drawImpact:ctx=>track.draw(ctx),witness:track.witness,dispose:()=>sound.destroy(),
  });
