@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";import {createRequire} from "node:module";
+const {chromium}=createRequire(import.meta.url)("playwright"),b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+try{for(const bad of [null,"manifest.json","move.png","sound-84.wav","sound-115.wav","tamper","abort"]){
+ const p=await b.newPage({serviceWorkers:"block"});
+ if(bad==="tamper")await p.route("**/naruto-one-tail-up-u/manifest.json",r=>r.fulfill({status:200,contentType:"application/json",body:"{}"}));else if(bad&&bad!=="abort")await p.route("**/"+bad,r=>r.abort());
+ await p.goto(new URL("core/original-naruto-one-tail-up-u.mjs",process.env.BVN_PREVIEW_URL).href);
+ const r=await p.evaluate(async abort=>{const m=await import("./original-naruto-one-tail-up-u.mjs"),ctl=new AbortController();if(abort)ctl.abort();const v=await m.loadOriginalNarutoOneTailUpU({signal:ctl.signal});if(!v)return null;
+  const ctx=new OffscreenCanvas(600,440).getContext("2d",{willReadFrequently:true}),counts=[],hits=[],cues=[],boxes=[];
+  for(const d of [1,-1]){const set=new Set(),bb=[];for(let n=403;n<=431;n++){ctx.clearRect(0,0,600,440);if(!v.draw(ctx,n,300,350,d))throw Error("missing art");const a=ctx.getImageData(0,0,600,440).data;let l=600,r=-1,t=440,b=-1;for(let i=0;i<a.length;i+=4)if(a[i+3]){const x=i/4%600,y=Math.floor(i/4/600);l=Math.min(l,x);r=Math.max(r,x);t=Math.min(t,y);b=Math.max(b,y);}if(r<0)throw Error("blank");set.add(a.reduce((h,x)=>(h*31+x)|0,0));bb.push([l,r,t,b]);}counts.push(set.size);boxes.push(bb);}
+  for(let n=403;n<=431;n++){const row=v.frame(n);if(!row.body)throw Error("body missing");if(row.hit)hits.push([n,row.hit.vo,row.hit.rect]);const s=v.sound(n);if(s)cues.push([n,s.length,s.sampleRate,s.numberOfChannels]);}
+  const own=m.isOriginalNarutoOneTailUpU(v)&&!m.isOriginalNarutoOneTailUpU({...v}),deny=!v.frame(402)&&!v.frame(432);v.dispose();return {counts,hits,cues,boxes,own,deny,dead:!v.frame(403)&&!v.sound(407)};
+ },bad==="abort");if(bad)assert.equal(r,null);else{assert(r.own&&r.deny&&r.dead);assert(r.counts.every(n=>n>=19));assert.deepEqual(r.hits.map(h=>[h[0],h[1].power,h[1].hitType,h[1].hitx,h[1].hity,h[1].hurtType]),[413,414,415,416,419,420,421,422].map(n=>[n,20,1,0,-5,0]));assert.deepEqual(r.cues,[[407,8064,22050,2],[411,8261,22050,1],[418,8261,22050,1]]);assert(Math.abs(r.hits[4][2].x-r.hits[0][2].x-53)<1e-8&&r.hits[4][2].width===r.hits[0][2].width);for(let i=0;i<29;i++){const a=r.boxes[0][i],b=r.boxes[1][i];assert(Math.abs(a[0]+b[1]-599)<=1&&Math.abs(a[1]+b[0]-599)<=1&&a[2]===b[2]&&a[3]===b[3],JSON.stringify([i,a,b]));}console.log(JSON.stringify({counts:r.counts,hits:r.hits,cues:r.cues,sourceBoxes:r.boxes.map(x=>x.slice(8,22))}));}await p.close();
+}}finally{await b.close();}
