@@ -4,6 +4,7 @@ const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object
  motion:"1ef6046e5e3c80bd70ea7fa9d242955ad7c7f5403102d856cc5e22ee2afadfc7",
  j1:"1f2dcdc1023c61d4d622f611a6d9b13b0b61911dd2dcc7d90551675414d4de95",
  j2:"dcc1609f93a34e6ac185916906ebca603c9521ce74ec8bb50a5808f06f188de4",
+ j3:"d902a0dc6c9f35710375f3f10af25b6bcca75361ef23a6dd50842c13b32ebf15",
  arrow2:"718fa466bb0a3aa5cad2eae2d4af44a1a2059694b95a1dd9a7dc35d2a73e2830",
  encounter:"1c38925fdf04c3934da290884660a3a9758ef6171914548bf9e867fc81d2e87b",
  arrow:"9447623037c8d3ddaeb10c54398e8ed1e8445546b14c1c6ccf10971264803623",
@@ -55,6 +56,7 @@ async function load(group,{signal}={}){
    voices:role=>owned.has(pack)?(role==="hurt"?["voice4","voice1"]:role==="hurtFly"?["voice3"]:role==="die"?["voice2"]:[]).map(k=>sounds.get(k)).filter(Boolean):[],
    bodyArea:(f,x,y,d)=>box("body",f,x,y,d),
    ...(["j1","j2"].includes(group)?{isArrowLaunch:f=>Boolean(row(f)?.arrowMarker&&f===(group==="j2"?180:149))}:{}),
+   ...(group==="j3"?{arrowSeed:(name,x,y,d)=>{if(!owned.has(pack)||!valid(x,y,d))return null;const a=m.arrows[name];if(!a)return null;return {x:x+d*a.spawn[0]+a.spawn[2],y:y+a.spawn[1]+a.spawn[3],bounds:a.bounds,render:a.render};}}:{}),
    ...(group.startsWith("arrow")?{
     spawn:(x,y,d)=>owned.has(pack)&&valid(x,y,d)?{x:x+d*m.spawn[0]+m.spawn[2],y:y+m.spawn[1]+m.spawn[3],hold:m.hold}:null,
     bulletArea:(x,y,d)=>{if(!owned.has(pack)||!valid(x,y,d))return null;const [l,t,width,height]=m.bulletBounds;return {x:x+(d===1?l:-l-width),y:y+t,width,height};}
@@ -63,10 +65,10 @@ async function load(group,{signal}={}){
     const r=row(f),image=images.get("actor");if(!r||!image||!valid(x,y,d)||!Number.isSafeInteger(childTick)||childTick<0)return false;
     ctx.save();try{
      ctx.translate(x,y);ctx.scale(d,1);ctx.translate(ox/20,oy/20);ctx.scale(oa/65536,od/65536);
-     for(const [,id,sx,sy,dx,dy,alpha] of r.paint){
+     for(const [,id,sx,sy,dx,dy,alpha,rb=0,rc=0] of r.paint){
       const bank=m.children[id],layers=bank?bank[childTick%bank.length]:[[1,id,0,0]];
       ctx.save();try{
-       ctx.translate(dx,dy);ctx.scale(sx,sy);ctx.globalAlpha*=alpha;
+       ctx.translate(dx,dy);ctx.transform(sx,rb,rc,sy,0,0);ctx.globalAlpha*=alpha;
        // Root placement and authored nested translations are independent.
        for(const [,leaf,childX,childY] of layers){
         const cell=m.cells[leaf];if(!cell)throw Error("source leaf missing");
@@ -88,3 +90,4 @@ export const loadOriginalUryuuArrow=o=>load("arrow",o),isOriginalUryuuArrow=p=>o
 
 export const loadOriginalUryuuSecondJ=o=>load("j2",o),isOriginalUryuuSecondJ=p=>owned.get(p)==="j2";
 export const loadOriginalUryuuSecondArrow=o=>load("arrow2",o),isOriginalUryuuSecondArrow=p=>owned.get(p)==="arrow2";
+export const loadOriginalUryuuThirdJ=o=>load("j3",o),isOriginalUryuuThirdJ=p=>owned.get(p)==="j3";

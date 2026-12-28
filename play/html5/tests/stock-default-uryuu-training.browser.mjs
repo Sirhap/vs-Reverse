@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
-const chain=process.env.BVN_URYUU_TRAIN_CHAIN==="1",missing=process.env.BVN_URYUU_TRAIN_MISSING,parts={arrow:"stock-uryuu-arrow/actor.png",impact:"stock-light-magic-hit-effects/light-magic-hit.png",voice:"stock-uryuu-j1/sound-73.wav",face:"stock-uryuu-motion/uryuu-m.png",dash:"candidate-dash/uryuu/shadow.png",hurt:"stock-uryuu-encounter/sound-3.wav",j2:"stock-uryuu-j2/actor.png",arrow2:"stock-uryuu-arrow2/manifest.json",j2voice:"stock-uryuu-j2/sound-98.wav"};
+const nearThird=process.env.BVN_URYUU_TRAIN_THIRD_NEAR==="1",third=nearThird||process.env.BVN_URYUU_TRAIN_THIRD==="1",chain=third||process.env.BVN_URYUU_TRAIN_CHAIN==="1",missing=process.env.BVN_URYUU_TRAIN_MISSING,parts={arrow:"stock-uryuu-arrow/actor.png",impact:"stock-light-magic-hit-effects/light-magic-hit.png",voice:"stock-uryuu-j1/sound-73.wav",face:"stock-uryuu-motion/uryuu-m.png",dash:"candidate-dash/uryuu/shadow.png",hurt:"stock-uryuu-encounter/sound-3.wav",j2:"stock-uryuu-j2/actor.png",arrow2:"stock-uryuu-arrow2/manifest.json",j2voice:"stock-uryuu-j2/sound-98.wav",j3:"stock-uryuu-j3/actor.png"};
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
@@ -10,14 +10,14 @@ try{
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
  let blocked=0;if(missing)await c.route("**/assets/"+parts[missing],r=>{blocked++;return r.abort();});
  await c.addInitScript(()=>{
-  const m=window.uryuuObserved={sounds:[],actor:0,j1:0,arrow:0,impact:0,projectiveCells:[],jumpCells:[],portrait:0};
+  const m=window.uryuuObserved={sounds:[],actor:0,j1:0,arrow:0,impact:0,projectiveCells:[],jumpCells:[],rotatedArrows:[],portrait:0};
   const src=AudioBufferSourceNode.prototype.start,draw=CanvasRenderingContext2D.prototype.drawImage;
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop)m.sounds.push([this.buffer.sampleRate,this.buffer.numberOfChannels,this.buffer.length]);return src.apply(this,a);};
   CanvasRenderingContext2D.prototype.drawImage=function(im,...a){
    if(this.canvas.id==="duel"){
     if(im.width===512&&im.height===108){m.actor++;m.jumpCells.push(a.slice(0,4).join());}
     if(im.width===512&&im.height===64)m.j1++;
-    if(im.width===512&&im.height===22){m.arrow++;m.projectiveCells.push(a.slice(0,4).join());}
+    if(im.width===512&&im.height===22){m.arrow++;m.projectiveCells.push(a.slice(0,4).join());const q=this.getTransform();if(Math.abs(q.b)>.01)m.rotatedArrows.push([Math.sign(q.a),Math.round(Math.atan2(Math.abs(q.b),Math.abs(q.a))*180/Math.PI)]);}
     if(im.width===59&&im.height===185&&this.globalCompositeOperation==="lighter")m.impact++;
    }
    if(im.width===102&&im.height===64&&this.canvas.width===110)m.portrait++;
@@ -63,6 +63,7 @@ try{
   };
   await hold("ArrowLeft",300);await wait(w=>w.f.p2.pose==="idle","source touch move");assert((await read()).f.p2.x<x0);
   await hold("Numpad2",120);await wait(w=>w.f.p2.pose==="jump"&&w.f.p2.y<570,"real touch K");await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.y===570,"real original land");
+  const motionProof=(await read()).rows;assert(motionProof.some(r=>r.p2.frame===16&&r.p2.vecX===-10));assert(motionProof.some(r=>r.p2.frame===53&&r.p2.vecY===-15));
   const gap=w=>w.f.p2.x-w.f.p1.x;
   if(gap(await read())>120){await p.keyboard.down("ArrowLeft");await wait(w=>gap(w)<=120,"source standing arrow range");await p.keyboard.up("ArrowLeft");}
   w=await wait(w=>w.f.p2.pose==="idle"&&gap(w)>80&&gap(w)<165&&w.f.p2.facing===-1,"ranged neutral");
@@ -75,6 +76,7 @@ try{
   const hitRow=w.rows.find(r=>r.tick>=before&&r.contacts.some(h=>h.detachedArrow)),hit=hitRow.contacts[0];
   assert(hitRow.p2.x-hitRow.p1.x>70);assert.equal(hit.sourceFrame,149);assert.equal(hit.hitType,4);assert.equal(hitRow.uryuuArrow.effects[0].source,690);assert.equal(hitRow.p2.qi,300); // Practice restores full Qi; isolated source test proves +2.
   await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle"&&!w.f.uryuuArrow.arrows.length&&w.f.p1.hp===1000,"ranged recovery and restoration");
+  const originalJ1Proof=(await read()).rows;assert(originalJ1Proof.some(r=>r.p2.frame===161));
   if(chain){
    const from=(await read()).f.tick;
    await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.frame===171&&w.f.p2.vecX===-15,"real source F155 follow-on to F171");await p.keyboard.up("Numpad1");
@@ -87,14 +89,38 @@ try{
    await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle"&&!w.f.uryuuArrow.arrows.length&&w.f.p1.hp===1000,"actual second arrow recover");
    const observed=await p.evaluate(()=>uryuuObserved);assert(observed.sounds.some(a=>a.join()===[22050,1,10054].join()));
   }
+  if(third){
+   const g=gap(await read());if(g>165){await p.keyboard.down("ArrowLeft");await wait(w=>gap(w)<155,"actual third approach to source range");await p.keyboard.up("ArrowLeft");}
+   await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.hp===1000&&w.f.p2.facing===-1,"actual J3 neutral range");
+   const from=(await read()).f.tick,pcm0=(await p.evaluate(()=>uryuuObserved.sounds)).length;
+   await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.frame===204&&w.f.p2.vecX===5&&w.f.p2.vecY===-8,"authored F185 third J launches backwards");await p.keyboard.up("Numpad1");
+   const launch=await wait(w=>w.f.uryuuArrow.arrows.filter(a=>a.kind?.startsWith("k3")).length===3,"three real F214 arrows");
+   const emitted=launch.rows.find(r=>r.tick>=from&&r.uryuuArrow.arrows.filter(a=>a.kind?.startsWith("k3")).length===3);assert.equal(emitted.p2.frame,214);assert([537.8,539].includes(emitted.p2.y));assert.deepEqual(emitted.uryuuArrow.arrows.filter(a=>a.kind?.startsWith("k3")).map(a=>[a.kind,a.vecX,a.vecY,a.hp]),[["k3",-15,5,50],["k31",-18,2,50],["k32",-12,8,50]]);
+   const land=await wait(w=>w.f.p2.frame===229&&w.f.p2.y===570,"actual source landing label F229");
+   const end=await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle"&&w.f.p1.hp===1000&&!w.f.uryuuArrow.arrows.length,"original third J and detached shots recover");
+   const trace=end.rows.filter(r=>r.tick>=from),hits=trace.flatMap(r=>r.contacts.filter(h=>h.detachedArrow)),thirdHits=hits.filter(h=>h.id.startsWith("k3"));
+   console.log("actual J3 route",JSON.stringify({launch:emitted.p2,arrows:emitted.uryuuArrow.arrows,land:land.f.p2,fx:land.f.narutoJump,minimum:Math.min(...trace.map(r=>r.p2.y)),hits,pcm:(await p.evaluate(()=>uryuuObserved.sounds)).slice(pcm0)}));
+   assert(thirdHits.length>0&&thirdHits.every(h=>h.sourceFrame===214&&h.hitVO.power===30&&h.hurtVelocity.x===-7));assert.equal(Math.min(...trace.map(r=>r.p2.y)),536);assert(!trace.some(r=>r.p2.frame===219));assert(land.f.narutoJump.fx.some(e=>e.key==="land"));
+   const pcm=(await p.evaluate(()=>uryuuObserved.sounds)).slice(pcm0);assert(pcm.some(a=>a.join()===[22050,1,14288].join())&&pcm.some(a=>a[2]===3990));
+  }
+  if(nearThird){
+   if(gap(await read())>82){await p.keyboard.down("ArrowLeft");await wait(w=>gap(w)<78,"actual nearby short steep arrow range");await p.keyboard.up("ArrowLeft");}
+   const close=await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.hp===1000&&w.f.p2.facing===-1,"near third neutral source");
+   const from=close.f.tick;await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.frame===204,"near native third J");await p.keyboard.up("Numpad1");
+   await wait(w=>w.f.uryuuArrow.arrows.filter(a=>a.kind?.startsWith("k3")).length===3,"near three native arrows");
+   const end=await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle"&&w.f.p1.hp===1000&&!w.f.uryuuArrow.arrows.length,"near native third recovery");
+   const trace=end.rows.filter(r=>r.tick>=from),hits=trace.flatMap(r=>r.contacts.filter(h=>h.detachedArrow));
+   console.log("actual near J3",JSON.stringify({gap:gap(close),hits:hits.map(h=>[h.id,h.hpBefore,h.hpAfter,h.sourceDistance]),floor:trace.filter(r=>r.uryuuArrow.arrows.some(a=>a.floorEvent)).map(r=>r.uryuuArrow.arrows.filter(a=>a.floorEvent).map(a=>a.kind))}));
+   assert(hits.some(h=>h.id==="k32"&&h.sourceFrame===214&&h.hitVO.power===30));
+  }
   await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.pose==="walk"&&w.f.p2.facing===1,"reverse physical direction");await p.keyboard.up("ArrowRight");
   w=await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.facing===1,"reverse stand");const reverse=w.f.tick;
-  if(chain){const b=await p.locator('#local-duel-controls [data-key="Numpad1"]').boundingBox();await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:b.x+b.width/2,y:b.y+b.height/2,id:4}]});await wait(w=>w.f.p2.frame===171&&w.f.p2.vecX===15,"reverse real touch F171 follow-on");await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});}
+  if(chain){const b=await p.locator('#local-duel-controls [data-key="Numpad1"]').boundingBox();await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:b.x+b.width/2,y:b.y+b.height/2,id:4}]});await wait(w=>third?w.f.p2.frame===204&&w.f.p2.vecX===-5:w.f.p2.frame===171&&w.f.p2.vecX===15,"reverse real touch original follow-on");await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});}
   else await hold("Numpad1",100);
   await wait(w=>w.f.uryuuArrow.arrows.some(a=>a.facing===1&&a.phase==="flight"),"reverse touched J launches real arrow");
   w=await wait(w=>w.f.p2.pose==="idle"&&!w.f.uryuuArrow.arrows.length,"reverse arrow timeout and return");
   assert(!w.rows.some(r=>r.tick>=reverse&&r.contacts.length));assert(w.rows.some(r=>r.tick>=reverse&&r.p2.frame===149));
-  assert(w.rows.some(r=>r.tick>=reverse&&r.uryuuArrow.arrows.some(a=>a.facing===1&&a.hold===1)));if(chain)assert(w.rows.some(r=>r.tick>=reverse&&r.uryuuArrow.arrows.some(a=>a.kind==="k2"&&a.facing===1&&a.hold===1)));
+  assert(w.rows.some(r=>r.tick>=reverse&&r.uryuuArrow.arrows.some(a=>a.facing===1&&a.hold===1)));if(chain)assert(w.rows.some(r=>r.tick>=reverse&&r.uryuuArrow.arrows.some(a=>a.kind==="k2"&&a.facing===1&&a.hold===1)));if(third)assert(w.rows.some(r=>r.tick>=reverse&&r.uryuuArrow.arrows.filter(a=>a.kind?.startsWith("k3")&&a.facing===1).length===3));
   await p.keyboard.down("ArrowLeft");await wait(w=>gap(w)<31,"close Ichigo response");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle","close ready");
   await p.keyboard.down("j");await wait(w=>w.f.p1.pose==="attack","P1 key J");await p.keyboard.up("j");
   w=await wait(w=>w.rows.some(r=>r.contacts.some(h=>h.attacker==="p1"&&h.sourceFrame===131&&h.hpAfter===960)),"source P1 retaliation");
@@ -102,7 +128,7 @@ try{
   const d=await p.evaluate(()=>({rows:bvnStockTrainingFightEvidence.rows,hud:bvnStockTrainingFightEvidence.hud,obs:uryuuObserved}));
   assert(d.hud.draws.some(r=>r.id==="portrait-uryuu"&&r.seat==="p2"));assert(d.rows.every(r=>r.p2.energy===150&&r.p2.energyMax===150));if(d.hud.energy)assert.deepEqual([d.hud.energy[1].energy,d.hud.energy[1].energyMax],[150,150]);assert(d.obs.actor&&d.obs.j1&&d.obs.arrow&&d.obs.impact);
   assert(new Set(d.obs.projectiveCells).size>=4);
-  assert(d.rows.some(r=>r.p2.frame===16&&r.p2.vecX===-10));assert(d.rows.some(r=>r.p2.frame===53&&r.p2.vecY===-15));assert(d.rows.some(r=>r.p2.frame===985));assert(d.rows.some(r=>r.p2.frame===161));
+  assert(d.rows.some(r=>r.p2.frame===985));if(third)for(const face of [-1,1])for(const angle of [7,25,46])assert(d.obs.rotatedArrows.some(v=>v[0]===face&&v[1]===angle),"actual rotated arrow "+face+"/"+angle);
   for(const fmt of [[22050,1,9868],[22050,1,16128],[22050,1,7423]])assert(d.obs.sounds.some(a=>a.join()===fmt.join()),"missing source sound "+fmt);
   assert(d.obs.sounds.some(f=>f[0]===44100&&f[1]===2&&[13824,16128].includes(f[2])));
   await p.keyboard.down("Escape");w=await wait(w=>w.pause?.open,"pause");await p.keyboard.up("Escape");

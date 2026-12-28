@@ -1,3 +1,4 @@
+import {isUryuuJ3FloorReceipt} from "./stock-uryuu-first-j.mjs";
 import {isChadAirFloorReceipt} from "./stock-chad-air.mjs";
 import {isIchigoWanjieAirU} from "./stock-ichigo-wanjie-air-u.mjs";
 import {groundJumpFxSource,isVerifiedOriginalStockGroundJumpFx,isVerifiedOriginalStockAirJumpFx} from "./original-stock-ground-jump-fx.mjs";
@@ -19,6 +20,7 @@ export function createStockGroundJumpFx(pack,audio,{seat=null,bankaiAirU=null}={
           effects.push({key:"land",age:0,seat:i+1,x:a.renderX??a.x,y:a.renderY??a.y,tick:state.outerTick});audio.play(17);continue;
         }
         if(isChadAirFloorReceipt(a.chadAir)&&a.chadAir!==previous[a.slot]?.chadAir){effects.push({key:"land",age:0,seat:i+1,x:a.x,y:a.y,tick:state.outerTick});audio.play(groundJumpFxSource.land.sound);continue;}
+        if(isUryuuJ3FloorReceipt(a.candidateJ)&&a.candidateJ!==previous[a.slot]?.candidateJ){effects.push({key:"land",age:0,seat:i+1,x:a.x,y:a.y,tick:state.outerTick});audio.play(groundJumpFxSource.land.sound);continue;}
         const row=a.move?.evidence;
         if(row?.tick!==state.tick)continue;
         if(row.event==="air-launch"&&isVerifiedOriginalStockAirJumpFx(pack)){
