@@ -1,3 +1,4 @@
+import {hasUlquiorraAirJBishaGrant} from "./stock-ulquiorra-air-j.mjs";
 // #373 aerial I: F628 downward root move, true floor-gated F643; not a timer landing.
 import {isOriginalUlquiorraAirBisha} from "./original-stock-ulquiorra.mjs";
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
@@ -16,9 +17,9 @@ function advance(p,s,animation){const n={...s,cues:[],floorEvent:false,loopEvent
  }}
  n.cues=F(n.cues);return own(p,n);
 }
-export function enterUlquiorraAirBisha(p,a,input,{enabled=true,animation=false,stage,camera,speedPlus=.5}={}){
- const k=a?.move?.jumpState;
- if(!enabled||!isOriginalUlquiorraAirBisha(p)||a?.id!=="ulquiorra"||a.actorSymbol!==373||a.slot!=="p2"||!a.alive||!a.inAir||a.grounded||a.active!=="move"||!k||k.fighter!=="ulquiorra"||!["rise","midair","descent","fall"].includes(k.phase)||a.ulquiorraAirSpent||(k.airHitTimes??1)<=0||input?.super!==true||input.attack||input.skill||!Number.isFinite(a.qi)||a.qi<100)return null;
+export function enterUlquiorraAirBisha(p,a,input,{enabled=true,animation=false,stage,camera,speedPlus=.5,airJPack}={}){
+ const grant=hasUlquiorraAirJBishaGrant(airJPack,a),k=grant?a.ulquiorraAirJ:a?.move?.jumpState;
+ if(!enabled||!isOriginalUlquiorraAirBisha(p)||a?.id!=="ulquiorra"||a.actorSymbol!==373||a.slot!=="p2"||!a.alive||!a.inAir||a.grounded||!grant&&(a.active!=="move"||!k||k.fighter!=="ulquiorra"||!["rise","midair","descent","fall"].includes(k.phase)||a.ulquiorraAirSpent||(k.airHitTimes??1)<=0)||input?.super!==true||input.attack||input.skill||!Number.isFinite(a.qi)||a.qi<100)return null;
  const phys=stepStockJumpPhysics({...k,x:a.x,y:a.y,facing:a.facing},{stage,camera,speedPlus});if(!phys.inAir)return null;
  return advance(p,{...phys,id:"ulquiorra",actorSymbol:373,phase:"air-bisha",frame:604,actionLabel:"空中必杀",actionState:12,pose:"air-bisha",qi:a.qi-100,vecX:0,vecY:0,dampingX:0,dampingY:0,isApplyG:true,airHitTimes:0,jumping:false,falling:false,bodyWarm:true,casterOnly:false,floorGrant:false,shadow:false},animation);
 }
