@@ -13,10 +13,10 @@ const phases=F({
 });
 const neutral=i=>![ "left","right","up","down","guard","catch","jump","dash","super","assist"].some(k=>i?.[k]);
 const attack=i=>i?.attack===true&&neutral(i)&&!i.skill;
-export function enterIchigoZeroFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false}={}){
+export function enterIchigoZeroFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false,fromLanding=false}={}){
  if(!enabled||preempted||alive!==true||grounded!==true||!attack(input)||a?.id!=="ichigo_zero"||
    a.actorSymbol!=null&&a.actorSymbol!==270||![1,-1].includes(a.facing)||a.vecY!==0||![a.x,a.y].every(Number.isFinite)||
-   !(a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<=25&&a.vecX===7*a.facing))return null;
+   !(a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<=25&&a.vecX===7*a.facing||fromLanding&&a.pose==="jump"&&a.frame>=68&&a.frame<73&&a.move?.jumpState?.landingAttackGranted===true))return null;
  return own({id:"ichigo_zero",actorSymbol:270,pose:"attack",actionLabel:"砍1",actionState:10,frame:98,x:a.x,y:a.y,facing:a.facing,vecX:0,vecY:0,dampingX:0,soundFrame:null});
 }
 export function stepIchigoZeroFirstJ(s,{worldRan=true,animation=false,constrainedX=s.x,speedPlus=STOCK_WALK_SPEED_PLUS,input={},chainPack=null}={}){

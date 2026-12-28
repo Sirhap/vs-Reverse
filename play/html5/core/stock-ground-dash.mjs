@@ -4,7 +4,7 @@
 import {createStockWalk,advanceStockWalkPosition,STOCK_WALK_PROFILES} from "./stock-walk.mjs";
 import {readRenjiGroundDashEntry} from "./stock-renji-ground-dash-entry.mjs";
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
-import {createJumpPreviewState,resumeJumpAfterDash,hasSasukeAirDashGrant,hasSasukeXzAirDashGrant,hasChadAirDashGrant} from "./jump-preview-state.mjs";
+import {createJumpPreviewState,resumeJumpAfterDash,hasZeroAirDashGrant,hasSasukeAirDashGrant,hasSasukeXzAirDashGrant,hasChadAirDashGrant} from "./jump-preview-state.mjs";
 import {resolveXianshiStage,XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 
@@ -269,4 +269,21 @@ export function stepSasukeXzAirDash(entry,a,b,input,c){
   s=advanceTimeline(v,c,[event("dash-enter",p.entry,v,2)],p);
  }else s=stepDash(a,b,input,c,{seat:2,airOnly:false,cross:true,candidateGround:true},p);
  if(!s)return null;xzAirDashReceipts.add(s.dash);return {...s.actor,xzAirDash:s.dash};
+}
+
+
+// Original F2/#270 airborne-only instant step, shared source dash clock.
+const zeroAirDashReceipts=new WeakSet();
+export const isZeroAirDashReceipt=r=>zeroAirDashReceipts.has(r);
+export function interruptZeroAirDash(a){
+ const r=a.zeroAirDash;if(!isZeroAirDashReceipt(r)||a.id!=="ichigo_zero"||a.active!=="dash"||r.phase!=="brake"||r.frame!==a.frame)return null;
+ const end=freeze({...r,phase:"hurt",events:freeze([event("dash-hurt",r.frame,a,2)])});zeroAirDashReceipts.add(end);return end;
+}
+export function stepZeroAirDash(entry,a,b,input,c){
+ const pack=entry?.dash;
+ if(entry?.id!=="ichigo_zero"||!isOriginalArcadeCandidateDash(pack,"ichigo_zero")||!isOriginalAirDashClip(entry.zeroAirDashClip)||c.mode!==40||c.stage!==XIANSHI_STAGE||
+  a.id!=="ichigo_zero"||a.actorSymbol!=null&&a.actorSymbol!==270||a.slot!=="p2"||!a.alive||!Number.isFinite(a.energy)||
+  (a.active==="dash"?(!a.airDash||!isZeroAirDashReceipt(a.zeroAirDash)):(!a.inAir||!hasZeroAirDashGrant(a.move)||a.zeroAirSpent||input.skill||input.super)))return null;
+ const s=stepDash(a,b,input,c,{seat:2,airOnly:true,cross:true,candidateGround:true},{seat:2,entry:pack.first,launch:pack.launch,stop:pack.brake,idle:pack.idle,speed:7,multiplier:2.5});
+ if(!s)return null;zeroAirDashReceipts.add(s.dash);return {...s.actor,zeroAirDash:s.dash};
 }

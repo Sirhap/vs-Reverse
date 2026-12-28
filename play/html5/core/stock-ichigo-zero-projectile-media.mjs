@@ -7,7 +7,7 @@ import {loadStockQuality,stockQualityProfile,stockShineLoss} from "./stock-effec
 export function createZeroProjectileMedia(entry,{getSfxGain,slash}={}){
  const pack=entry?.zeroGroundProjectiles,m=entry?.zeroProjectileLaunch;
  if(!isOriginalIchigoZeroGroundProjectiles(pack)||!isOriginalLaunchImpactMedia(m))return null;
- const d=entry.zeroDownU,frames=[232,236,310,313],sound=createLocalRoundAudio({...Object.fromEntries(frames.map(f=>[f,pack.sound(f)])),...(d?{266:d.sound(266),271:d.sound(271),31:m.steel.audio,3:entry.zeroHurtVoice.audio[3]}:{}),2:m.fly.audio[2],6:m.impact.audio,16:m.floor.audio[16],22:m.floor.audio[22]},[...frames,...(d?[266,271,31,3]:[]),2,6,16,22],{getSfxGain}),profile=stockQualityProfile(loadStockQuality());
+ const d=entry.zeroDownU,air=entry.zeroAirJ,frames=[232,236,310,313],sound=createLocalRoundAudio({...Object.fromEntries(frames.map(f=>[f,pack.sound(f)])),...(air?{83:air.sound(83)}:{}),...(d?{266:d.sound(266),271:d.sound(271),31:m.steel.audio,3:entry.zeroHurtVoice.audio[3]}:{}),2:m.fly.audio[2],6:m.impact.audio,16:m.floor.audio[16],22:m.floor.audio[22]},[...frames,...(air?[83]:[]),...(d?[266,271,31,3]:[]),2,6,16,22],{getSfxGain}),profile=stockQualityProfile(loadStockQuality());
  const track=createStockHitEffectTrack(e=>e.source===679?m.impact.read(e.age):e.source===519?slash?.frames[e.age-1]?{image:slash.atlas,cell:slash.frames[e.age-1]}:null:m.floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age));
  let flashes=[],shots=[];const play=id=>{track.cue(id);sound.play(id);};
  return Object.freeze({unlock:sound.unlock,step(animation,contacts,battle,prior){
@@ -16,6 +16,7 @@ export function createZeroProjectileMedia(entry,{getSfxGain,slash}={}){
   const q=battle.p2.zeroGroundProjectile;if(q&&q!==prior?.p2.zeroGroundProjectile){
    if(q.cue)play(q.cue);if(q.shine)flashes.push({color:q.shine,alpha:20});
   }
+  const airAction=battle.p2.zeroAirJ;if(airAction&&airAction!==prior?.p2.zeroAirJ&&airAction.cue)play(airAction.cue);
   const low=battle.p2.zeroDownU;if(low&&low!==prior?.p2.zeroDownU&&low.cue)play(low.cue);
   if(battle.p1!==prior?.p1)for(const e of battle.p1.zhao3Events??[]){
    if(e.type==="victim-voice"){if(!sound.isPlaying(2))play(2);continue;}
