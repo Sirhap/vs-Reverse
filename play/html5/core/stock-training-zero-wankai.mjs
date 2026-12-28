@@ -3,7 +3,7 @@ import {createStockWalk,advanceStockWalkPosition} from "./stock-walk.mjs";
 import {createJumpPreviewState,stepJumpPreview} from "./jump-preview-state.mjs";
 import {resolveStagePosition} from "./xianshi-stage.mjs";
 import {beginStockSingleFocus,stepStockSingleFocus} from "./stock-settlement-stage.mjs";
-import {enterIchigoNeixuFirstJ,stepIchigoNeixuFirstJ,readIchigoNeixuFirstJHitVO} from "./stock-ichigo-neixu-first-j.mjs";
+import {enterIchigoNeixuFirstJ,stepIchigoNeixuFirstJ,readIchigoNeixuFirstJHitVO,readIchigoNeixuChainHitVO} from "./stock-ichigo-neixu-first-j.mjs";
 import {stockSecondJIntersection} from "./stock-second-j.mjs";
 const F=Object.freeze;
 export function createZeroNeixuIdle(a){
@@ -22,7 +22,7 @@ function stepNeixu(entry,a,b,input,c){
  }
  const old=a.zeroNeixuJ,start=old??(a.active==="move"&&!a.move?.jumpState?enterIchigoNeixuFirstJ({...a,id:"ichigo_neixu",x:moved.x},input,{alive:a.alive,grounded:a.grounded,enabled:c.actionEnabled!==false,fromWalk:a.pose==="walk"}):null);
  if(start){
-  const n=stepIchigoNeixuFirstJ(start,{animation:c.animation,constrainedX:old?fixed.x:start.x,input:{...input,attack:false}});
+  const n=stepIchigoNeixuFirstJ(start,{animation:c.animation,constrainedX:old?fixed.x:start.x,input,chainPack:e.neixuChain});
   if(n.pose==="idle")return createZeroNeixuIdle({...a,...n,id:"ichigo_zero"});
   return {...a,...n,id:"ichigo_zero",active:"zero-neixu-j",zeroNeixuJ:n,cachedBodyFrame:c.animation?n.frame:a.cachedBodyFrame};
  }
@@ -45,8 +45,8 @@ export function advanceTrainingZeroWanKai(entry,battle,animation){
  const cam=battle.camera.zoom===3.5?battle.camera:beginStockSingleFocus(battle.camera);
  return {...battle,camera:stepStockSingleFocus(cam,a),p2:advance(entry,a,s,animation,false),outerTick:battle.outerTick+1,animation:false,contacts:F([])};
 }
-export function sampleZeroNeixuJ(p,a,b){
- const hitVO=readIchigoNeixuFirstJHitVO(p,a.zeroNeixuJ);if(!hitVO||a.cachedBodyFrame!==a.frame||!b)return null;
+export function sampleZeroNeixuJ(entry,a,b){
+ const chain=a.actionLabel!=="砍1",p=chain?entry.neixuChain:entry.firstJ,hitVO=chain?readIchigoNeixuChainHitVO(p,a.zeroNeixuJ):readIchigoNeixuFirstJHitVO(p,a.zeroNeixuJ);if(!hitVO||a.cachedBodyFrame!==a.frame||!b)return null;
  const r=p.attackArea(a.frame,a.x,a.y,a.facing);if(!r)return null;
  const box=o=>({left:o.x,top:o.y,right:o.x+o.width,bottom:o.y+o.height}),rect=stockSecondJIntersection(box(r),box(b));return rect?F({hitVO,rect}):null;
 }
