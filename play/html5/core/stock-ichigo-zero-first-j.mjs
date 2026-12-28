@@ -57,3 +57,4 @@ export function sampleIchigoZeroFirstJContact(pack,s,target,{animationTick,oppos
  const rect=m&&stockSecondJIntersection({left:m.x,top:m.y,right:m.x+m.width,bottom:m.y+m.height},t);
  return rect?F({frame:s.frame,rect,hitVO:vo}):null;
 }
+export const hasZeroEarlyWanKaiGrant=s=>live.has(s)&&s.actionLabel==="砍1"&&s.actionState===10&&(s.frame===98||s.frame===99);
