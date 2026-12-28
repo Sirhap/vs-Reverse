@@ -14,3 +14,10 @@
 
 ## #602原普通地瞬步
 - 真实无参Mode40 P2普通站立L，源F20/23 raw−42（speed12×3.5），体力100→80，真实x409.65→168.15 /241.5且不推P1，F28原刹车、F30回站立。原#386地尘与#18 PCM22050/1/17952，无原shadow调用/不伪造残影。J5 F332–334原授L实际F332进入，见116；空瞬步与空必杀分别见117。此范围不声称其它必杀、投技、全地面取消、鬼步或地防。复跑 BVN_ROOFTOP_FIGHTER=sasuke_xz BVN_XZ_GROUND_DASH=1。
+
+## 原地面中性必杀 I（#602 F833）和独立加具土命 #319
+- 原F833“必杀”100气，F835原 bisha(false,"须佐助1")，不是空必杀未注册的"佐助1"。源frame835–863无bdmn，29原动画回调保护窗口，F845原303 PCM11025/1/30958；F864 endBisha、先原move(6,0)/damping(.4,0)再setDirectToTarget，恢复源bdmn，F865 shine(0)、原320 PCM15752（与空必杀同字节签复用），本体移出fenshen #319，F891回站。58源主体/17原叶，实际原bsface1来自同SWF SymbolClass #3，169×120 BitmapData（非普通佐助/旧档脸），原PNG SHA e46db753…。
+- #319原45子帧，F2 move(13,0)和setHitTarget("mian","hit")，F1–24只检查不扣血；F24未中removeSelf。F25 hit 原move(5,0)/damping(.1,0)，F25–27 bsatm Type7 280力、hitx10/hity−10/hurtTime0/hurtType1、不破防，F28 endAct、F41–43空绘尾，F44总帧−1通用移除。原出生x=owner+12*facing−.55，y=owner−2.25；BaseGameSprite.direct覆盖子scaleX为±1但源scaleY仍48815/65536，绘画保留原非均匀比例；真实碰撞取getBounds(_mainMc)本地矩形不错误缩小。
+- 独立真实Chromium源绘58主体、43子采样（40可见）、原脸169×120、双原真实PCM；#319真实checker转hit、F25 Type7 280原四角.125交框、外.001不交、未中F23后删除、已中F43后删除；原100气门、不足99.99/错#966拒、缺原主体/303原音/脸分别拒签。签源测试 original-stock-sasuke-xz-ground-bisha.browser.mjs；原J3/J5/S+J授普通I源码窗口亦已定位，但真实普通宿主、实击/派生尚未接入，不闭票。
+- 正常无参Mode40真实键盘中性I：原29源帧切入（外回调57/58按相位，原脸条122实际绘制），P1真实冻结、气300→200。F864原−6旧朝向、F865 #319出生x391.3/y567.75、raw−13向目标，原checker→F25 raw−5，再F26真Type7 280使HP1000→720, raw−10/−16，攻击方真气236.4（原独立子280×.13）；原视觉附着火、落地/起身、原303/320/切入/Type7/角色恢复PCM，主/子分离自然寿命。真远距>550双触I：原自动转向而子旅行不足，F23后自删、HP1000不变；独立缺actor/303/bsface1分别拒中性I且保留普通入场退出。
+- 原J3 F247真实按I→F833，原前三砍920→#319 F26 280→640；J5 F332原按I进入真F833，旧五砍目标真实位置令#319旅行空挥、原F23终止，无假扣血；S+J原F394真按I→F833/834，源F864先旧向速度再朝目标，真F26 280使960→680，原正向raw+10/−16。四组切入/画/原音/真恢复均通过。回归 BVN_XZ_GROUND_BISHA=1；另配 BVN_XZ_GROUND_BISHA_ROUTE=miss/j3/j5/sj，缺件用 BVN_XZ_GROUND_BISHA_MISSING=actor/voice/face。原其余W+I/超I/投技/防御未由本片验收。

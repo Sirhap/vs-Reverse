@@ -32,6 +32,7 @@ try{
  const errors=[],external=[];p.on("pageerror",e=>errors.push(e.message));
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
  let blocked=0;if(chainMissing)await c.route("**/assets/stock-sasuke-xz-chain/actor.png",r=>{blocked++;return r.abort();});
+ if(fighter==="sasuke_xz"&&process.env.BVN_XZ_GROUND_BISHA_MISSING){const file={actor:"actor.png",voice:"sound-303.wav",face:"face.png"}[process.env.BVN_XZ_GROUND_BISHA_MISSING];assert(file);await c.route("**/assets/stock-sasuke-xz-ground-bisha/"+file,r=>{blocked++;return r.abort();});}
  if(j4Missing)await c.route("**/assets/stock-sasuke-xz-j4/actor.png",r=>{blocked++;return r.abort();});
  if(j5Missing)await c.route("**/assets/stock-sasuke-xz-j5/actor.png",r=>{blocked++;return r.abort();});
  if(airJMissing)await c.route("**/assets/"+(airJMissing==="shock"?"stock-shock-impact/shock-701.png":"stock-sasuke-xz-air-j/actor.png"),r=>{blocked++;return r.abort();});
@@ -842,6 +843,38 @@ try{
    const result=await p.evaluate(()=>rooftopObserved),sound=result.formats;
    if(process.env.BVN_XZ_ROOF_DROP==="1"){assert(rows.some(r=>r.narutoJump?.fx?.some(f=>f.key==="launch"))&&rows.some(r=>r.narutoJump?.fx?.some(f=>f.key==="air"))&&rows.some(r=>r.narutoJump?.fx?.some(f=>f.key==="land")));const added=sound.slice(oldAudio.length);assert.equal(added.filter(f=>f.join()==="11025,1,8064").length,2);assert.equal(added.filter(f=>f.join()==="11025,2,8064").length,1);assert.equal(added.filter(f=>f.join()==="22050,1,3990").length,1);assert(result.xzGroundJumpPaint>0&&result.xzAirJumpPaint>0&&result.xzLandPaint>0);}
    console.log("XZ K",JSON.stringify({launch:launch.map(r=>[r.p2.frame,r.p2.y,r.p2.vecY]),apex:Math.min(...rows.map(r=>r.p2.y)),sound}));
+ }
+ if(fighter==="sasuke_xz"&&process.env.BVN_XZ_GROUND_BISHA==="1"){
+   await wait(w=>w.f.p1.hp===1000&&w.f.p2.qi===300&&w.f.p1.pose==="idle"&&w.f.p2.pose==="idle","Neutral I ready");
+   const route=process.env.BVN_XZ_GROUND_BISHA_ROUTE,missing=process.env.BVN_XZ_GROUND_BISHA_MISSING,trace=()=>p.evaluate(()=>bvnStockTrainingFightEvidence.rows);
+   if(route==="miss"){
+    await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.x-w.f.p1.x>550,"Remote original I anchor");await p.keyboard.up("ArrowRight");await wait(w=>w.f.p2.pose==="idle","Far idle");
+   }else if(route==="j3"||route==="j5"){
+    await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.x-w.f.p1.x<29,"Chain close");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle","Chain anchor");
+    await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.frame===(route==="j3"?241:330),"Original chain strike");await p.keyboard.up("Numpad1");await wait(w=>w.f.p2.frame===(route==="j3"?247:332),"Original I grant");
+   }else if(route==="sj"){
+    await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.x-w.f.p1.x>140,"S+J anchor");await p.keyboard.up("ArrowRight");await wait(w=>w.f.p2.pose==="idle","S+J stand");
+    await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.pose==="walk"&&w.f.p2.facing===-1,"S+J face");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle","S+J ready");
+    await p.keyboard.down("ArrowDown");await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.active==="xz-down-j-start","S+J source");await p.keyboard.up("Numpad1");await p.keyboard.up("ArrowDown");await wait(w=>w.f.p2.frame===394,"Original I grant");
+   }
+   const start=(await read()).f.tick,audio0=await p.evaluate(()=>rooftopObserved.formats.length);
+   if(route==="miss"){const r=await p.locator('#local-duel-controls [data-key="Numpad5"]').boundingBox();assert(r);await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:5,x:r.x+r.width/2,y:r.y+r.height/2}]});}else await p.keyboard.down("Numpad5");
+   if(missing){await p.clock.runFor(180);await p.keyboard.up("Numpad5");await p.clock.runFor(600);assert(blocked>0);assert(!(await trace()).filter(r=>r.tick>=start).some(r=>r.p2.active==="xz-ground-bisha"||r.xzJ5?.groundBishaShots?.length));}
+   else{
+    await wait(w=>w.f.p2.active==="xz-ground-bisha","Original neutral I");if(route==="miss")await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});else await p.keyboard.up("Numpad5");
+    await wait(w=>w.f.xzJ5?.groundFace!=null,"Original registered face");await wait(w=>w.f.xzJ5?.groundBishaShots?.length,"Original #319");
+    await wait(w=>w.f.p1.pose==="idle"&&w.f.p2.pose==="idle"&&!w.f.xzJ5?.groundBishaShots?.length,"Original I recovery");
+    const rows=(await trace()).filter(r=>r.tick>=start),hits=rows.flatMap(r=>r.contacts),obs=await p.evaluate(()=>rooftopObserved),cut=rows.filter(r=>r.xzJ5?.groundFace!=null),shot=rows.flatMap(r=>r.xzJ5?.groundBishaShots??[]);
+    console.log("XZ GROUND BISHA",JSON.stringify({route,hits,cut:cut.length,face:cut.map(r=>r.xzJ5.groundFace),p2:rows.filter((r,i)=>i===0||r.p2.frame!==rows[i-1].p2.frame).map(r=>[r.p2.frame,r.p2.x,r.p2.qi,r.p2.vecX,r.xzJ5?.groundBishaShots?.[0]?.frame]),shot:shot.slice(0,10),audio:obs.formats.slice(audio0),facePixels:obs.xzFaceStrip}));
+    assert([57,58].includes(cut.length));assert.deepEqual([...new Set(cut.map(r=>r.xzJ5.groundBisha?.frame))],Array.from({length:29},(_,i)=>835+i));assert(cut.slice(1).every(r=>!r.worldRan&&r.p1.frame===cut[0].p1.frame&&r.p2.qi===200));assert(obs.xzFaceStrip>0);
+    const own=hits.filter(h=>h.detachedSymbol===319);
+    if(route==="miss"){assert.equal(own.length,0);assert.equal(Math.max(...shot.map(s=>s.frame)),23);assert.equal(rows.at(-1).p1.hp,1000);}
+    else if(!route){assert.deepEqual(own.map(h=>[h.id,h.detachedSymbol,h.hpBefore,h.hpAfter]),[["bs",319,1000,720]]);assert(rows.some(r=>r.p2.frame===864&&r.p2.vecX<0));assert(Math.max(...shot.map(s=>s.frame))===43);assert(rows.some(r=>Math.abs(r.p2.qi-236.4)<1e-7));}
+    else if(route==="j3")assert.deepEqual(own.map(h=>[h.id,h.hpBefore,h.hpAfter]),[["bs",920,640]]);
+    else if(route==="j5"){assert.equal(own.length,0);assert.equal(Math.max(...shot.map(s=>s.frame)),23);assert(rows.some(r=>r.p2.qi===200));}
+    else if(route==="sj")assert.deepEqual(own.map(h=>[h.id,h.hpBefore,h.hpAfter]),[["bs",960,680]]);
+    for(const f of [[11025,1,13248],[11025,1,30958],[11025,1,15752]])assert(obs.formats.slice(audio0).some(v=>v.join()===f.join()));
+   }
  }
  if(xzAirBishaTest){
    await wait(w=>w.f.p1.hp===1000&&w.f.p2.qi===300&&w.f.p1.pose==="idle"&&w.f.p2.pose==="idle","Air Bisha ready");
