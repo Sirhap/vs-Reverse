@@ -1,3 +1,4 @@
+import {hasZeroGroundDashBishaGrant} from "./stock-ichigo-zero-dash.mjs";
 // #270 original I F411, conditional true target hurtHit branches F446/F457 and physical floor F468.
 import {isOriginalIchigoZeroGroundBisha} from "./original-stock-ichigo-zero.mjs";
 import {hasIchigoZeroGroundGrant} from "./stock-ichigo-zero-first-j.mjs";
@@ -14,7 +15,7 @@ export function enterZeroGroundBisha(p,a,input,{entry,enabled=true,speedPlus=.5}
  const free=a.active==="move"&&a.actionState===0&&["idle","walk"].includes(a.pose),
   j3=a.active==="candidate-j"&&a.frame===a.candidateJ?.frame&&hasIchigoZeroGroundGrant(a.candidateJ,"必杀"),
   sj=a.active==="zero-direction-j"&&a.frame===a.zeroDirectionJ?.frame&&hasIchigoZeroDirectionJGrant(entry?.zeroDirectionJ,a.zeroDirectionJ,"必杀");
- if(!free&&!j3&&!sj)return null;
+ if(!free&&!j3&&!sj&&!hasZeroGroundDashBishaGrant(a))return null;
  return own(p,{id:a.id,actorSymbol:270,cast:F({}),x:a.x+(a.vecX??0)*speedPlus,y:a.y,facing:a.facing,qi:a.qi-100,frame:411,phase:"cast",pose:"bisha",actionLabel:"必杀",actionState:12,
   vecX:0,vecY:0,dampingX:0,dampingY:0,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,inAir:false,grounded:true,isFighter:true,isAlive:true,isApplyG:true,gravity:a.gravity??4,platformContact:a.platformContact??null,
   casterOnly:false,bodyWarm:true,steelBody:false,floorGrant:false,cues:F([]),dashCue:false,event:null});

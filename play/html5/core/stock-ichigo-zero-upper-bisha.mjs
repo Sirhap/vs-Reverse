@@ -1,3 +1,4 @@
+import {hasZeroGroundDashBishaGrant} from "./stock-ichigo-zero-dash.mjs";
 // F2/#270 native 上必杀: #12 face and screen blend4 #201 inside root. 100 qi.
 import {isOriginalIchigoZeroUpperBisha} from "./original-stock-ichigo-zero.mjs";
 import {hasIchigoZeroDirectionJGrant} from "./stock-ichigo-zero-direction-j.mjs";
@@ -10,7 +11,7 @@ export function enterZeroUpperBisha(p,a,input,{entry,enabled=true,speedPlus=.5}=
  if(!isOriginalIchigoZeroUpperBisha(p)||!enabled||a?.id!=="ichigo_zero"||a.actorSymbol!==270||a.slot!=="p2"||!a.alive||!a.grounded||a.inAir||a.qi<100||![a.x,a.y,a.qi].every(Number.isFinite)||![1,-1].includes(a.facing)||!input?.super||!input.up||input.down)return null;
  const free=a.active==="move"&&a.actionState===0&&["idle","walk"].includes(a.pose),wj=a.active==="zero-direction-j"&&a.frame===a.zeroDirectionJ?.frame&&hasIchigoZeroDirectionJGrant(entry?.zeroDirectionJ,a.zeroDirectionJ,"上必杀"),
   su=a.active==="zero-down-u"&&a.frame===a.zeroDownU?.frame&&hasZeroDownUGrant(entry?.zeroDownU,a.zeroDownU,"上必杀");
- if(!free&&!wj&&!su)return null;
+ if(!free&&!wj&&!su&&!hasZeroGroundDashBishaGrant(a))return null;
  return own(p,{id:a.id,actorSymbol:270,x:a.x+(a.vecX??0)*speedPlus,y:a.y,facing:a.facing,qi:a.qi-100,frame:496,pose:"bisha",phase:"cast",actionLabel:"上必杀",actionState:12,
   vecX:0,vecY:0,dampingX:0,dampingY:0,casterOnly:false,bodyWarm:true,cues:F([])});
 }
