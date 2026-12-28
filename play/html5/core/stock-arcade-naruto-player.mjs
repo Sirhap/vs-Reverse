@@ -1,3 +1,4 @@
+import {readChadAirHitVO} from "./stock-chad-air.mjs";
 import {canEnterOneTailUpU,stepOneTailUpU,ownsOneTailUpU,readOneTailUpUHit} from "./stock-arcade-naruto-one-tail-up-u.mjs";
 import {canEnterOneTailDownU,stepOneTailDownU,ownsOneTailDownU,readOneTailDownUHit} from "./stock-arcade-naruto-one-tail-down-u.mjs";
 import {canEnterOneTailU,stepOneTailU,hasOneTailUToJGrant,readOneTailUHit,ownsOneTailU} from "./stock-arcade-naruto-one-tail-u.mjs";
@@ -439,6 +440,20 @@ function lightGuard(a,m,vo,rect,facing,frame,extra={}){
  const blocked=applyStockGuardContact(a,hit);return blocked?f({actor:seal({...blocked,isAllowBeHit:false},m),hit}):f({boundary:"naruto-light-guard"});
 }
 
+const chadCounterContacts=new WeakMap();
+export function claimArcadeChadAirContact(hit,attacker,m,entry){
+ const o=chadCounterContacts.get(hit);if(o?.attacker!==attacker||o.mission!==m||o.entry!==entry)return false;
+ chadCounterContacts.delete(hit);return true;
+}
+export function receiveArcadeChadAirJ(a,m,entry,attacker,{animation=false}={}){
+ if(!source(a,m)||!animation||!a.canBeHit||a.hitGap>0||entry?.id!=="chad"||!isOriginalArcadeSecondFighter(entry,m.p2.fighter)||attacker?.active!=="native-air-j"||attacker.nativeAirHit)return null;
+ if(!ownsBleachArcadeTarget(attacker,{mission:m,entry}))return null;
+ const j=attacker.chadAir,vo=readChadAirHitVO(entry.arcadeChadAir,j),marker=vo&&entry.arcadeChadAir.attackArea(j.frame,attacker.x,attacker.y,j.facing),b=readArcadeNarutoPlayerBody(a,m);
+ const rect=marker&&stockSecondJIntersection({left:marker.x,top:marker.y,right:marker.x+marker.width,bottom:marker.y+marker.height},b);if(!rect)return null;
+ const r=a.actorSymbol===1858&&j.inAir&&a.inAir&&a.y>attacker.y?beginTransformedNarutoHurt(a,vo,rect,j.facing,j.frame,false,true):null;
+ if(!r)return f({boundary:"chad-native-air-j-contact"});
+ chadCounterContacts.set(r.hit,{mission:m,entry,attacker});return f({actor:seal(r.actor,m),hit:r.hit});
+}
 export function receiveArcadeNarutoMelee(a,m,entry,j,{animation=false,attacker=null}={}){
  if(!source(a,m)||!animation||!a.canBeHit||a.hitGap>0||!isOriginalArcadeSecondFighter(entry,m.p2.fighter)||!["chad","ichigo_zero"].includes(entry.id)||j?.id!==entry.id)return null;
  const vo=entry.id==="chad"?readChadFirstJHitVO(entry.firstJ,j):readIchigoZeroFirstJHitVO(entry.firstJ,j);

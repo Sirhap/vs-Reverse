@@ -136,7 +136,7 @@ function sampleNeutral({mission,level,cpu,target,moveFrame,otherTargets,defenseW
   const free=cid==="idle"||cid==="walk",j1=cid==="j1",dashRole=cid==="dash",at=cpu.frame;
   const recoveryRole=cpu.id==="naruto_xianren"&&cid==="recover"&&([45,46].includes(at)&&cpu.actionState===0||cpu.pose==="hurt"&&[45,46].includes(cpu.retainedGrantFrame)&&cpu.actionState===21);
   const jumpRole=bleachFall||waterfall&&waterfallJump(cpu),jumpState=bleachFall?(cpu.nativeJump??cpu.j4Jump):jumpRole?cpu.jumpTrack.jumpState:null;
-  const airGrant=jumpRole&&["fall","rise","midair","descent"].includes(jumpState.phase)&&jumpState.jumpDelay===0;
+  const airGrant=jumpRole&&!cpu.chadAirSpent&&["fall","rise","midair","descent"].includes(jumpState.phase)&&jumpState.jumpDelay===0;
   const landingGrant=jumpRole&&jumpState.phase==="landing"&&jumpState.landingAttackGranted;
   const guardRole=(cid==="guard"||cid==="guard-recovery")&&!!ARCADE_ENEMY_GUARD_PROFILES[cpu.id]&&cpu.guardProfile===ARCADE_ENEMY_GUARD_PROFILES[cpu.id]&&
     (isStockArcadeEnemyGuard(cpu)||["hurt","ground-u-fly"].includes(cpu.pose));
