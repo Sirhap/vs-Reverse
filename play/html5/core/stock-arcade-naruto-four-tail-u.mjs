@@ -27,10 +27,10 @@ export function spawnFourTailGroundShot(p,a,m){
  const v=p.frame(389)?.spawn;if(!v)return null;
  spawned.add(a);return seal(p,{symbol:1533,x:a.x+v.x*a.facing,y:a.y+v.y,facing:a.facing,frame:1,left:1,hold:42,vecX:30*a.facing,phase:"flight"});
 }
-export function advanceFourTailGroundShot(p,s,animation,stage){
+export function advanceFourTailGroundShot(p,s,animation,stage,{speedPlus=.5}={}){
  if(!isOriginalNarutoFourTailU(p)||shots.get(s)!==p)return null;
  let {frame,x,hold,phase,vecX}=s;
- if(phase==="flight"){vecX=Math.sign(vecX)*Math.max(10,Math.abs(vecX)-.5);x+=vecX*.5;if(--hold<=0||x>stage.right+20||x<stage.left-20||s.y>stage.bottom+20)return null;}
+ if(phase==="flight"){vecX=Math.sign(vecX)*Math.max(10,Math.abs(vecX)-speedPlus);x+=vecX*speedPlus;if(--hold<=0||x>stage.right+20||x<stage.left-20||s.y>stage.bottom+20)return null;}
  if(animation){frame++;if(phase==="flight"&&frame===4)frame=1;else if(phase==="hit"&&frame===7)return null;}
  return seal(p,{...s,frame,x,hold,vecX,phase});
 }

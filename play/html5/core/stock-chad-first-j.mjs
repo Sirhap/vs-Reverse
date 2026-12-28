@@ -20,12 +20,12 @@ export function enterChadFirstJ(a,input,{alive,grounded,enabled=true,preempted=f
  return own({id:"chad",actorSymbol:541,pose:"attack",actionLabel:"砍1",actionState:10,frame:162,
   x:a.x,y:a.y,facing:a.facing,vecX:0,dampingX:0,vecY:0,soundFrame:null});
 }
-export function stepChadFirstJ(s,{worldRan=true,animation=false,constrainedX=s.x,input,chainPack=null}={}){
+export function stepChadFirstJ(s,{worldRan=true,animation=false,constrainedX=s.x,speedPlus=STOCK_WALK_SPEED_PLUS,input,chainPack=null}={}){
  if(!live.has(s))throw TypeError("Expected original Chad J1");
  if(!worldRan)return s;if(!Number.isFinite(constrainedX))throw TypeError("Invalid stage clamp");
  const p=cases[s.actionLabel],chain=isOriginalChadJ234(chainPack);
  if(!p||s.actionLabel!=="砍1"&&!chain)throw TypeError("Missing authenticated Chad J234");
- const x=constrainedX+s.vecX*STOCK_WALK_SPEED_PLUS,vecX=Math.sign(s.vecX)*Math.max(0,Math.abs(s.vecX)-s.dampingX);
+ const x=constrainedX+s.vecX*speedPlus,vecX=Math.sign(s.vecX)*Math.max(0,Math.abs(s.vecX)-s.dampingX*speedPlus/STOCK_WALK_SPEED_PLUS);
  if(p.next&&s.frame>=p.grant&&s.frame<p.end&&attack(input)){
   if(!chain)return Object.freeze({...s,x,frame:179,pose:"handoff",actionLabel:"砍2",soundFrame:null});
   return own({...s,x,frame:cases[p.next].start+Number(animation),actionLabel:p.next,actionState:10,vecX:0,dampingX:0,soundFrame:null});

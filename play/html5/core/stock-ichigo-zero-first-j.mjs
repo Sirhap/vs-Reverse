@@ -14,10 +14,10 @@ export function enterIchigoZeroFirstJ(a,input,{alive,grounded,enabled=true,preem
    !(a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<=25&&a.vecX===7*a.facing))return null;
  return own({id:"ichigo_zero",actorSymbol:270,pose:"attack",actionLabel:"砍1",actionState:10,frame:98,x:a.x,y:a.y,facing:a.facing,vecX:0,vecY:0,dampingX:0,soundFrame:null});
 }
-export function stepIchigoZeroFirstJ(s,{worldRan=true,animation=false,constrainedX=s.x,input={}}={}){
+export function stepIchigoZeroFirstJ(s,{worldRan=true,animation=false,constrainedX=s.x,speedPlus=STOCK_WALK_SPEED_PLUS,input={}}={}){
  if(!live.has(s))throw Error("Expected Zero form #270 first strike");
  if(!worldRan)return s;if(!Number.isFinite(constrainedX))throw Error("Invalid stage clamp");
- const x=constrainedX+s.vecX*STOCK_WALK_SPEED_PLUS,vecX=Math.sign(s.vecX)*Math.max(0,Math.abs(s.vecX)-s.dampingX);
+ const x=constrainedX+s.vecX*speedPlus,vecX=Math.sign(s.vecX)*Math.max(0,Math.abs(s.vecX)-s.dampingX*speedPlus/STOCK_WALK_SPEED_PLUS);
  // F106 allows J2 or neutral U; later resources must be signed, not simulated here.
  if(s.frame>=106&&s.frame<110&&neutral(input)&&(input.attack||input.skill)){
   const j=input.attack===true;

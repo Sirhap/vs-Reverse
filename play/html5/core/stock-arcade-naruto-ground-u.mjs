@@ -14,11 +14,11 @@ export function spawnNarutoGroundShot(pack,a){
  const pos=pack.spawn(a.x,a.y,a.facing);if(!pos)return null;spawned.add(a);
  return shot(pack,{...pos,facing:a.facing,vecX:a.facing*15,frame:1,left:3,hold:30,phase:"flight"});
 }
-export function advanceNarutoGroundShot(pack,s,animation,stage){
+export function advanceNarutoGroundShot(pack,s,animation,stage,{speedPlus=.5}={}){
  if(!live(pack)||shots.get(s)!==pack)return null;
  let {frame,x,hold}=s;
  if(s.phase==="flight"){
-  x+=s.vecX*.5;
+  x+=s.vecX*speedPlus;
   if(--hold<=0||x>stage.right+20||x<stage.left-20||s.y>stage.bottom+20)return null;
  }
  if(animation){frame++;if(frame===9)frame=3;if(frame===15)return null;}

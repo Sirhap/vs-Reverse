@@ -1,3 +1,4 @@
+import {isOriginalNarutoFourTailSJ} from "./original-naruto-four-tail-sj.mjs";
 import {isVerifiedOriginalFirstJFx} from "./original-first-j-fx.mjs";
 import {isVerifiedOriginalNarutoJ1Fx} from "./original-naruto-j1-fx.mjs";
 import {isOriginalUryuuArrowCombat} from "./original-uryuu-arrow-combat.mjs";
@@ -6,17 +7,18 @@ import {isOriginalNarutoDownJCombat,isOriginalNarutoDownJ} from "./original-naru
 import {isVerifiedStockGroundDashFx,stockGroundDashSourceFrame} from "./stock-ground-dash-fx.mjs";
 // Original ShadowEffectView uses the preceding displayed actor every third
 // effect-animation callback, starts at alpha .8, and fades on the same beat.
-export function createNarutoDownJFx(pack,dash,play){
- if(!isOriginalNarutoDownJ(pack)||!isVerifiedStockGroundDashFx(dash)||typeof play!=="function")return null;
+export function createNarutoDownJFx(pack,dash,play,fourSJ=false){
+ if(!(fourSJ?isOriginalNarutoFourTailSJ(pack):isOriginalNarutoDownJ(pack))||!isVerifiedStockGroundDashFx(dash)||typeof play!=="function")return null;
+ const isOn=a=>fourSJ?a.active==="naruto-sw-sj"&&a.sjShadow:a.active==="naruto-down-j"&&a.downJShadow;
  let shadow=[],dust=[],active=false,retained=false,counter=0;
  return Object.freeze({
   advance(animation,actor){if(!animation)return;dust=dust.filter(e=>stockGroundDashSourceFrame(++e.age)!==null);
    if(!retained)return;if(!active&&!shadow.length){retained=false;return;}
-   if(active&&counter++>1){counter=0;if(actor.active==="naruto-down-j"&&actor.downJShadow&&pack.frame(actor.frame))shadow.push({frame:actor.frame,x:actor.renderX??actor.x,y:actor.renderY??actor.y,facing:actor.facing,alpha:.8});}
+   if(active&&counter++>1){counter=0;if(isOn(actor)&&pack.frame(actor.frame)&&(!fourSJ||pack.frame(actor.frame).visible))shadow.push({frame:actor.frame,x:actor.renderX??actor.x,y:actor.renderY??actor.y,facing:actor.facing,alpha:.8});}
    for(let i=0;i<shadow.length;i++){shadow[i].alpha-=.1;if(shadow[i].alpha<=0)shadow.splice(i,1);}
   },
-  observe(actor,prior){const on=actor.active==="naruto-down-j"&&actor.downJShadow;if(on&&!active){if(!retained)counter=0;active=retained=true;}else if(!on)active=false;
-   if(actor.active==="naruto-down-j"&&actor.downJLaunch&&!prior.downJLaunch){
+  observe(actor,prior){const on=isOn(actor);if(on&&!active){if(!retained)counter=0;active=retained=true;}else if(!on)active=false;
+   if(fourSJ?actor.active==="naruto-sw-sj"&&actor.frame===312&&prior.frame!==312:actor.active==="naruto-down-j"&&actor.downJLaunch&&!prior.downJLaunch){
     dust.push({age:0,x:actor.renderX??actor.x,y:actor.renderY??actor.y,facing:actor.facing});play(dash.audio[18]);
    }
   },

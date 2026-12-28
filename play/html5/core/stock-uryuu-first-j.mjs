@@ -28,13 +28,13 @@ export function spawnUryuuFirstArrow(jPack,arrowPack,a){
  consumed.add(a);
  return arrowOwn(arrowPack,{...p,frame:1,facing:a.facing,phase:"flight",hp:50,hpMax:50,hitTimes:1,vecX:15*a.facing});
 }
-export function stepUryuuFirstArrow(pack,a,{animation=false,worldRan=true,stage}={}){
+export function stepUryuuFirstArrow(pack,a,{animation=false,worldRan=true,stage,speedPlus=.5}={}){
  if(!isOriginalUryuuArrow(pack)||arrows.get(a)!==pack)throw new TypeError("Live original Uryuu arrow required");
  if(!worldRan)return a;
  if(stage&&![stage.left,stage.right,stage.bottom,stage.playerBottom].every(Number.isFinite))throw new TypeError("Invalid source map");
  let v={...a};
  if(v.phase==="flight"){
-  v.x+=v.vecX*.5;v.hold--;
+  v.x+=v.vecX*speedPlus;v.hold--;
   if(v.hold<=0)return null; // #72 has no timeout label.
   if(stage&&v.y>stage.playerBottom)v={...v,phase:"hit",frame:5,hitTimes:0};
   else if(stage&&(v.x>stage.right+20||v.x<stage.left-20||v.y>stage.bottom+20))return null;

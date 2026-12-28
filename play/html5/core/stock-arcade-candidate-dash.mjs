@@ -37,13 +37,13 @@ export function createArcadeCandidateDash({mission,pack,play,resources,receipts}
     vecX:0,dampingX:0,cachedBodyFrame:1,isAllowBeHit:true,isCross:false,isApplyG:true,idleFacingTicks:1};}
   return a;
  }
- return f({enter(a,key,anim){if(!isOriginalArcadeCandidateDash(pack,a?.id)||a.slot!=="p2"||!a.alive||a.actionState!==0||
+ return f({enter(a,key,anim,speedPlus=.5){if(!isOriginalArcadeCandidateDash(pack,a?.id)||a.slot!=="p2"||!a.alive||a.actionState!==0||
     !["idle","walk"].includes(a.pose)||(bleach?!signed(a)||!onPlatform(a):forest?!onPlatform(a):!a.isTouchBottom||a.y!==570)||!Number.isFinite(a.energy)||key?.action!=="dash"||a.energy<20&&a.energyOverLoad)return null;
   const facing=key.right?1:key.left?-1:a.facing;
-  const v={...a,x:a.x+a.vecX*.5,frame:pack.first,child:0,vecX:0,dampingX:0,facing,pose:"dash",active:"dash",actionLabel:"瞬步",actionState:15,
+  const v={...a,x:a.x+a.vecX*speedPlus,frame:pack.first,child:0,vecX:0,dampingX:0,facing,pose:"dash",active:"dash",actionLabel:"瞬步",actionState:15,
    isApplyG:false,isCross:false,isAllowBeHit:false,...(bleach?{canBeHit:false}:{}),cachedBodyFrame:null,energy:Math.max(0,a.energy-20),energyOverLoad:a.energyOverLoad||a.energy<20,energyCooldown:24};
   cue("dash-enter",pack.first,"start",v);const next=move(v,anim);if(bleach)ownedDash.add(next);return next;},
- step(a,anim){if(!isOriginalArcadeCandidateDash(pack,a.id)||a.pose!=="dash"||!onPlatform(a)||bleach&&!ownedDash.has(a)&&!signed(a))return null;const next=move({...a,x:a.x+a.vecX*.5,vecX:Math.sign(a.vecX)*Math.max(0,Math.abs(a.vecX)-a.dampingX)},anim);if(bleach)ownedDash.add(next);return next;},
+ step(a,anim,speedPlus=.5){if(!isOriginalArcadeCandidateDash(pack,a.id)||a.pose!=="dash"||!onPlatform(a)||bleach&&!ownedDash.has(a)&&!signed(a))return null;const next=move({...a,x:a.x+a.vecX*speedPlus,vecX:Math.sign(a.vecX)*Math.max(0,Math.abs(a.vecX)-a.dampingX*speedPlus/.5)},anim);if(bleach)ownedDash.add(next);return next;},
  interrupt(a){if(a.id===pack.id&&a.pose==="dash")cue("dash-hurt",a.frame,"hurt",a);},
  advance(anim,prior){shadow?.advance(anim,prior);if(anim)dust=dust.filter(d=>pack.dust(++d.age));},
  drawShadows(ctx){for(const p of shadow?.read().paintOrder??[]){ctx.save();ctx.globalAlpha*=p.alpha;pack.draw(ctx,p,true);ctx.restore();}},
