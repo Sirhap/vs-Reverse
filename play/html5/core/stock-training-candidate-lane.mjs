@@ -63,6 +63,7 @@ import {enterIchigoZeroFirstJ,stepIchigoZeroFirstJ,readIchigoZeroFirstJHitVO} fr
 import {enterMadaraFirstJ,stepMadaraFirstJ,readMadaraFirstJHitVO} from "./stock-madara-first-j.mjs";
 import {enterKonanFirstJ,stepKonanFirstJ,readKonanFirstJHitVO} from "./stock-konan-first-j.mjs";
 import {enterPainFirstJ,stepPainFirstJ,readPainFirstJHitVO} from "./stock-pain-first-j.mjs";
+import {enterSasukeXzAirU,stepSasukeXzAirU,sampleSasukeXzAirU} from "./stock-sasuke-xz-air-u.mjs";
 import {enterSasukeXzAirJ,stepSasukeXzAirJ,resumeSasukeXzAirJ,sampleSasukeXzAirJ,beginSasukeXzAirJCounter,stepSasukeXzAirJCounter} from "./stock-sasuke-xz-air-j.mjs";
 import {enterJiraiyaFirstJ,stepJiraiyaFirstJ,readJiraiyaFirstJHitVO} from "./stock-jiraiya-first-j.mjs";
 import {enterOrochimaruFirstJ,stepOrochimaruFirstJ,readOrochimaruFirstJHitVO} from "./stock-orochimaru-first-j.mjs";
@@ -156,6 +157,7 @@ export function drawTrainingCandidateActor(entry,ctx,a){
  if(id==="sasuke"&&a.active==="dash"&&isSasukeAirDashReceipt(a.sasukeDash))return entry.dash.draw(ctx,{frame:a.frame,x,y,facing:a.facing});
  if(a.active==="sasuke-air-u"&&id==="sasuke"&&entry.airU)return entry.airU.draw(ctx,a.frame,x,y,a.facing);
  if(a.active==="sasuke-air-j"&&id==="sasuke"&&entry.airJ)return entry.airJ.draw(ctx,a.frame,x,y,a.facing);
+ if(a.active==="xz-air-u"&&id==="sasuke_xz"&&entry.xzAirU)return entry.xzAirU.draw(ctx,a.frame,x,y,a.facing,a.xzAirU.childTick);
  if(a.active==="xz-air-j"&&id==="sasuke_xz"&&entry.airJ)return entry.airJ.draw(ctx,a.frame,x,y,a.facing);
  if(["didala","obito"].includes(id)&&a.active==="candidate-dash")return entry.dash.draw(ctx,{frame:a.frame,x,y,facing:a.facing});
  if(id==="renji"&&a.active==="renji-direction-j"&&entry.renjiDirection){
@@ -329,7 +331,7 @@ export function candidateJAudio(entry){
  if(entry.id==="sasuke_xz"){
   const steps=getOriginalStockFootstepBuffers(entry.steps);
   const chain=entry.chain?{207:entry.firstJ.sound(180),239:entry.chain.sound(239),240:entry.chain.sound(240),...(entry.j4?{276:entry.j4.sound(276),277:entry.chain.sound(240),...(entry.j5?{318:entry.j5.sound(318),320:entry.j5.sound(320)}:{})}:{})}:{};
-  const air=entry.airJ?{75:entry.airJ.sound(75)}:{};
+  const air={...(entry.airJ?{75:entry.airJ.sound(75)}:{}),...(entry.xzAirU?Object.fromEntries([100,103,140].map(f=>[f,entry.xzAirU.sound(f)])): {})};
   return {ids:[180,37,201,202,203,...Object.keys(chain).map(Number),...Object.keys(air).map(Number)],buffers:{180:entry.firstJ.sound(180),37:entry.movement.sound(37),201:steps[0],202:steps[1],203:steps[2],...chain,...air},
     cues:f=>f===180||Object.hasOwn(chain,f)||Object.hasOwn(air,f)?[f]:[],move:a=>a.pose==="jump"&&a.move?.evidence.event==="launch"?[37]:a.pose==="walk"&&a.footstepFrame===12?[201+Math.floor(Math.random()*3)]:[]};
  }
@@ -414,7 +416,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
  const curseHooks=entry.curse&&!teamResources?createTrainingCandidateHooks(entry.curse):null;
  const id=entry.id,exactIchigo=["ichigo_zero","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kenshin"].includes(id),{symbol,hurtFrame,idleFrames,enterJ,stepJ,readHitVO}=profiles[id],forest=id!=="sasuke"&&id!=="sakura",
    reaction=forest?entry.reactions:id==="sakura"?entry.actor.reactions:entry.actor;
- const clear=a=>{const {candidateJ,chadSuperBisha,chadUpperBisha,chadNeutralBisha,chadThrow,chadAir,chadDownJ,chadUpJ,chadUpU,chadDownU,chadGroundU,renjiDirectionJ,renjiGroundU,renjiDownU,didalaDash,obitoDash,sasukeDownJ,sasukeUpJ,sasukeGroundU,sasukeDownU,sasukeUpU,sasukeAirJ,sasukeAirU,...old}=a;return {...old,...createLocalStockActor(id,a),hp:a.hp,hpMax:a.hpMax,qi:a.qi,fzqi:a.fzqi,
+ const clear=a=>{const {candidateJ,chadSuperBisha,chadUpperBisha,chadNeutralBisha,chadThrow,chadAir,chadDownJ,chadUpJ,chadUpU,chadDownU,chadGroundU,renjiDirectionJ,renjiGroundU,renjiDownU,didalaDash,obitoDash,sasukeDownJ,sasukeUpJ,sasukeGroundU,sasukeDownU,sasukeUpU,sasukeAirJ,sasukeAirU,xzAirU,...old}=a;return {...old,...createLocalStockActor(id,a),hp:a.hp,hpMax:a.hpMax,qi:a.qi,fzqi:a.fzqi,
    ...(["didala","obito"].includes(id)?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true,didalaDash:null,obitoDash:null}: {}),...(id==="chad"&&entry.chadGroundU?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true,steelBody:false,isSuperSteelBody:false,vec2X:0,damping2X:0}:{}),...(id==="renji"&&entry.renjiDirection?{renjiDirectionJ:null,renjiGroundU:null,renjiDownU:null,energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true,steelBody:false,vec2X:0,damping2X:0}:{}),...(id==="sasuke"&&entry.downJ?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true,sasukeDownJ:null,sasukeUpJ:null,sasukeGroundU:null,sasukeDownU:null,sasukeUpU:null,sasukeAirJ:null,sasukeAirU:null,sasukeAirULandedJ:false,sasukeAirJSpent:false,vec2X:0,damping2X:0,steelBody:false}: {})};};
  function stepFighter(a,b,input,c){
   if(c.mode===40&&entry.throw1&&a.slot==="p1"&&a.sasukeThrowHeld){
@@ -466,6 +468,11 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   }
   if(exactIchigo)a={...a,ichigoJSource:null};
   if(id==="sasuke"&&entry.airJ&&c.mode===40&&a.xzAirCounter)return stepSasukeXzAirJCounter(a,{...c,camera});
+  if(id==="sasuke_xz"&&entry.xzAirU&&c.mode===40){
+   const opts={...c,camera,enabled:c.actionEnabled!==false,x:a.x,y:a.y},s=a.active==="xz-air-u"?stepSasukeXzAirU(entry.xzAirU,a.xzAirU,opts):enterSasukeXzAirU(entry.xzAirU,a,input,opts);
+   if(s){const next={...a,...s,grounded:!s.inAir,xzAirJ:null};
+    return s.phase==="idle"?clear({...next,xzAirJSpent:false}):{...next,active:"xz-air-u",xzAirU:s,xzAirJSpent:true,cachedBodyFrame:s.bodyWarm?s.frame:null};}
+  }
   if(id==="sasuke_xz"&&entry.airJ){
    if(a.xzAirCounter)return stepSasukeXzAirJCounter(a,{...c,camera});
    const opts={...c,camera,enabled:c.actionEnabled!==false};
@@ -871,6 +878,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   if(id==="sasuke"&&a.active==="dash"&&isSasukeAirDashReceipt(a.sasukeDash))return entry.dash.body(a);
   if(a.active==="sasuke-air-u"&&id==="sasuke"&&entry.airU){const r=flat(readSasukeAirUGeometry(entry.airU,a.sasukeAirU)?.body);return r?{...r,x:r.x+a.x-a.sasukeAirU.x,y:r.y+a.y-a.sasukeAirU.y}:null;}
   if(a.active==="sasuke-air-j"&&id==="sasuke"&&entry.airJ){const r=flat(readSasukeAirJGeometry(entry.airJ,a.sasukeAirJ)?.body);return r?{...r,x:r.x+a.x-a.sasukeAirJ.x,y:r.y+a.y-a.sasukeAirJ.y}:null;}
+  if(a.active==="xz-air-u"&&id==="sasuke_xz"&&entry.xzAirU)return entry.xzAirU.bodyArea(a.frame,a.x,a.y,a.facing);
   if(a.active==="xz-air-j"&&id==="sasuke_xz"&&entry.airJ)return entry.airJ.bodyArea(a.frame,a.x,a.y,a.facing);
   if(id==="renji"&&a.active==="dash"&&isRenjiDashReceipt(a.renjiDashReceipt))return entry.dash.body(a);
   if(["didala","obito"].includes(id)&&a.active==="candidate-dash")return entry.dash.body(a);
@@ -969,6 +977,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   }
   if(world.mode===40&&entry.chadThrow1&&a.active==="chad-throw"){const h=a.chadThrow.throwKind===2?readChadThrow2Hit(entry.chadThrow2,a.chadThrow,a,b,body(b),world):readChadThrow1Hit(entry.chadThrow1,a.chadThrow,a,b,body(b),world);return h&&{...h,chadThrow:true};}
   if(world.mode===40&&entry.renjiThrow1&&a.active==="renji-throw"){const h=a.renjiThrow.throwKind===2?readRenjiThrow2Hit(entry.renjiThrow2,a.renjiThrow,a,b,body(b),world):readRenjiThrow1Hit(entry.renjiThrow1,a.renjiThrow,a,b,body(b),world);return h&&{...h,renjiThrow:true};}
+  if(id==="sasuke_xz"&&entry.xzAirU&&a.id===id&&a.active==="xz-air-u")return sampleSasukeXzAirU(entry.xzAirU,a.xzAirU,a,b,body(b),world);
   if(id==="sasuke_xz"&&entry.airJ&&a.id===id&&a.active==="xz-air-j")return sampleSasukeXzAirJ(entry.airJ,a.xzAirJ,a,b,body(b),world);
   if(id==="sasuke_xz"&&entry.chain&&a.id===id&&a.active==="candidate-j"&&a.cachedBodyFrame===a.frame&&b.hp>=0&&(b.grounded||a.actionLabel==="砍4"&&b.active==="hurt"&&b.xzAirHurt)&&
      b.cachedBodyFrame===b.frame&&(b.hitGap??0)===0&&b.canBeHit!==false&&
@@ -1128,7 +1137,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const rect=marker&&target&&stockSecondJIntersection(stockSecondJWorldRect(marker,a),{left:target.x,top:target.y,right:target.x+target.width,bottom:target.y+target.height});
    return rect?{hitVO:readStockFirstJHitVO("ichigo"),rect}:null;
   }
-  if(a.id==="ichigo"&&a.active==="attack"&&a.actionLabel==="砍1"&&a.cachedBodyFrame===a.frame&&((id==="sasuke_xz"&&entry.chain||exactIchigo||id==="renji"&&entry.renjiChain&&world.mode===40)?b.hp>=0&&(b.active==="move"&&b.frame===1||b.active==="candidate-j"||entry.airJ&&b.active==="xz-air-j"||b.active==="candidate-hurt"&&b.frame>hurtFrame)&&(b.hitGap??0)===0&&(!(exactIchigo||id==="renji"&&world.mode===40)||b.canBeHit!==false&&b.isAllowBeHit!==false)&&b.cachedBodyFrame===b.frame:(b.hp>40||(teamOrdinaryBoundary||teamKo&&world.allowOrdinaryGroundKo)&&world.mode===12&&b.hp>0)&&b.active==="move"&&b.frame===1&&b.cachedBodyFrame===1)&&(b.grounded||id==="sasuke_xz"&&entry.airJ&&b.active==="xz-air-j")){
+  if(a.id==="ichigo"&&a.active==="attack"&&a.actionLabel==="砍1"&&a.cachedBodyFrame===a.frame&&((id==="sasuke_xz"&&entry.chain||exactIchigo||id==="renji"&&entry.renjiChain&&world.mode===40)?b.hp>=0&&(b.active==="move"&&b.frame===1||b.active==="candidate-j"||entry.airJ&&b.active==="xz-air-j"||entry.xzAirU&&b.active==="xz-air-u"||b.active==="candidate-hurt"&&b.frame>hurtFrame)&&(b.hitGap??0)===0&&(!(exactIchigo||id==="renji"&&world.mode===40)||b.canBeHit!==false&&b.isAllowBeHit!==false)&&b.cachedBodyFrame===b.frame:(b.hp>40||(teamOrdinaryBoundary||teamKo&&world.allowOrdinaryGroundKo)&&world.mode===12&&b.hp>0)&&b.active==="move"&&b.frame===1&&b.cachedBodyFrame===1)&&(b.grounded||id==="sasuke_xz"&&(entry.airJ&&b.active==="xz-air-j"||entry.xzAirU&&b.active==="xz-air-u"))){
    const marker=readStockFirstJFrame("ichigo",a.frame)?.attack,worldBody=body(b);
    if(!marker||!worldBody)return null;
    const rect=stockSecondJIntersection(stockSecondJWorldRect(marker,a),{left:worldBody.x,top:worldBody.y,right:worldBody.x+worldBody.width,bottom:worldBody.y+worldBody.height});
@@ -1208,7 +1217,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    if(entry.throw1&&world.mode===40&&owner.slot==="p2"&&hitVO.id==="sh12"){
     const n=beginSasukeXzJ4Hurt({...victim,sasukeThrowHeld:false},hit);return {...n,isAllowBeHit:false,qi:Math.min(300,n.qi+hitVO.power*.08)};
    }
-   const v=id==="chad"&&entry.chadAir&&hitVO.id==="tz"&&owner.slot==="p2"?beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit):id==="chad"&&entry.chadAir&&["tk","tz1"].includes(hitVO.id)&&owner.slot==="p2"?{...beginSasukeXzJ4Hurt(victim,hit),isAllowBeHit:false}:id==="chad"&&entry.chadGroundU&&["zh1","zh3"].includes(hitVO.id)&&owner.slot==="p2"?beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit):id==="chad"&&entry.chadUpJ&&["kj2","zh2"].includes(hitVO.id)&&owner.slot==="p2"?{...beginSasukeXzJ4Hurt(victim,hit),isAllowBeHit:false}:id==="renji"&&entry.renjiDirection&&owner.slot==="p2"&&["kj1","tz"].includes(hitVO.id)?beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit):id==="renji"&&entry.renjiDirection&&owner.slot==="p2"&&["kj2","zh1","zh2","zh3","tk"].includes(hitVO.id)?{...beginSasukeXzJ4Hurt(victim,hit),isAllowBeHit:false}:id==="sasuke"&&entry.groundU&&["zh1","zh2","zh3","tk","tz"].includes(hitVO.id)&&owner.slot==="p2"?{...beginSasukeXzJ4Hurt(victim,hit),isAllowBeHit:false}:id==="sasuke"&&entry.downJ&&["kj1","kj2","zh12","zh31"].includes(hitVO.id)&&owner.slot==="p2"?beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit):h.detachedSymbol===166?beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit):id==="sasuke_xz"&&["k4","tk"].includes(hitVO.id)?beginSasukeXzJ4Hurt(victim,hit):(id==="sasuke_xz"&&victim.active==="xz-air-j"||id==="sasuke"&&entry.airJ&&victim.id===id&&victim.active==="move"&&victim.inAir&&world.mode===40)?beginSasukeXzAirJCounter(victim,hit):applyLocalStockHurt(victim,hit);
+   const v=id==="sasuke_xz"&&entry.xzAirU&&owner.slot==="p2"&&hitVO.id==="tz"?beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit):id==="chad"&&entry.chadAir&&hitVO.id==="tz"&&owner.slot==="p2"?beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit):id==="chad"&&entry.chadAir&&["tk","tz1"].includes(hitVO.id)&&owner.slot==="p2"?{...beginSasukeXzJ4Hurt(victim,hit),isAllowBeHit:false}:id==="chad"&&entry.chadGroundU&&["zh1","zh3"].includes(hitVO.id)&&owner.slot==="p2"?beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit):id==="chad"&&entry.chadUpJ&&["kj2","zh2"].includes(hitVO.id)&&owner.slot==="p2"?{...beginSasukeXzJ4Hurt(victim,hit),isAllowBeHit:false}:id==="renji"&&entry.renjiDirection&&owner.slot==="p2"&&["kj1","tz"].includes(hitVO.id)?beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit):id==="renji"&&entry.renjiDirection&&owner.slot==="p2"&&["kj2","zh1","zh2","zh3","tk"].includes(hitVO.id)?{...beginSasukeXzJ4Hurt(victim,hit),isAllowBeHit:false}:id==="sasuke"&&entry.groundU&&["zh1","zh2","zh3","tk","tz"].includes(hitVO.id)&&owner.slot==="p2"?{...beginSasukeXzJ4Hurt(victim,hit),isAllowBeHit:false}:id==="sasuke"&&entry.downJ&&["kj1","kj2","zh12","zh31"].includes(hitVO.id)&&owner.slot==="p2"?beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit):h.detachedSymbol===166?beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit):id==="sasuke_xz"&&["k4","tk"].includes(hitVO.id)?beginSasukeXzJ4Hurt(victim,hit):(id==="sasuke_xz"&&["xz-air-j","xz-air-u"].includes(victim.active)||id==="sasuke"&&entry.airJ&&victim.id===id&&victim.active==="move"&&victim.inAir&&world.mode===40)?beginSasukeXzAirJCounter(victim,hit):applyLocalStockHurt(victim,hit);
    const light=world.mode===40&&id==="renji"&&victim.id===id&&victim.slot==="p2"&&owner.id==="ichigo"&&owner.slot==="p1"&&victim.grounded&&hitVO===readStockFirstJHitVO("ichigo")&&hit.hpAfter>0;
    if(light){
     renjiLightHurts.set(hit,entry);
@@ -1216,7 +1225,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
     // An unknown preceding hurt/guard break is never an authenticated empty chain.
     if(prior)renjiHurtHistory.set(hit,F([...prior,hitVO]));
    }
-   return {...v,...(victim.active==="dash"&&isChadDashReceipt(victim.chadDash)?{chadDash:interruptChadDash(victim.chadDash,victim),isCross:false,isApplyG:true,gravityEnabled:true}:{}),...(["chad-guard","chad-guard-break"].includes(victim.active)?{chadDefenseBreak:null,defenseActive:false,defending:false,isDefensing:false,defenseHiting:false,defenseHit:null}:{}),...(light?{renjiBrokenGuard:null,renjiGuard:null,renjiLightHurt:hit,canBeHit:false,isAllowBeHit:false,defending:false,isDefensing:false}:{}),...(victim.id===id?{candidateJ:null,chadSuperBisha:null,chadUpperBisha:null,chadNeutralBisha:null,chadThrow:null,chadAir:null,chadDownJ:null,chadUpJ:null,chadUpU:null,chadDownU:null,chadGroundU:null,renjiBisha:null,renjiDirectionJ:null,renjiGroundU:null,renjiDownU:null,sasukeDownJ:null,sasukeUpJ:null,sasukeGroundU:null,sasukeDownU:null,sasukeUpU:null,sasukeAirJ:null,sasukeAirU:null,sasukeBisha:null,...(victim.sasukeSuper?{sasukeSuper:null,steelBody:false,isApplyG:true}:{}),sasukeAirULandedJ:false,active:"candidate-hurt",frame:hurtFrame}:{}),qi:Math.min(300,v.qi+hitVO.power*.08)};
+   return {...v,...(victim.active==="dash"&&isChadDashReceipt(victim.chadDash)?{chadDash:interruptChadDash(victim.chadDash,victim),isCross:false,isApplyG:true,gravityEnabled:true}:{}),...(["chad-guard","chad-guard-break"].includes(victim.active)?{chadDefenseBreak:null,defenseActive:false,defending:false,isDefensing:false,defenseHiting:false,defenseHit:null}:{}),...(light?{renjiBrokenGuard:null,renjiGuard:null,renjiLightHurt:hit,canBeHit:false,isAllowBeHit:false,defending:false,isDefensing:false}:{}),...(victim.id===id?{candidateJ:null,chadSuperBisha:null,chadUpperBisha:null,chadNeutralBisha:null,chadThrow:null,chadAir:null,chadDownJ:null,chadUpJ:null,chadUpU:null,chadDownU:null,chadGroundU:null,renjiBisha:null,renjiDirectionJ:null,renjiGroundU:null,renjiDownU:null,sasukeDownJ:null,sasukeUpJ:null,sasukeGroundU:null,sasukeDownU:null,sasukeUpU:null,sasukeAirJ:null,sasukeAirU:null,xzAirU:null,sasukeBisha:null,...(victim.sasukeSuper?{sasukeSuper:null,steelBody:false,isApplyG:true}:{}),sasukeAirULandedJ:false,active:"candidate-hurt",frame:hurtFrame}:{}),qi:Math.min(300,v.qi+hitVO.power*.08)};
   }
   let p1,p2;
   if(id==="sasuke_xz"&&entry.chain||exactIchigo){p2=counter?apply(counter,a,b):b;p1=strike?apply(strike,b,a):a;}

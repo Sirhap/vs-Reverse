@@ -4,7 +4,7 @@
 
 **阻塞任务：** [R-sasuke_xz](115-r-sasuke_xz.md)
 
-**状态：** 进行中（普通 Mode40 原空J已验，剩余空技及落地续接未闭合）
+**状态：** 进行中（普通 Mode40 原空J、空U及重倒/落地已验，空必杀、二段跳和空中派生余项未闭合）
 
 ## 验收
 
@@ -18,9 +18,16 @@
 - F70停重力且仅在F70–77源方向授权内每world raw12×.5位移、不改朝向，F78 endAct/F82恢复重力；持续按J仅一次空J，F86→原F50，F55–59落地/F60站立，恢复真实地面。远处真模拟双触控 K→左方向+J，原空J横移>40且仍右朝向、真实F76/77空挥不伤害；随后一护原反击F131→960、返回标题旧world停止。
 - 签名实际训练kernel HP20→0、HP0→0均保持活体；P1 F131与P2 F76同帧真实互击分别扣960/970，P2原空中hity0修正−3，原F1312–1319被打/真实落地回站；提前P1 J打断空J仅原反击命中，不补任何电击。
 - 缺airJ自身PNG或原共享shock PNG时仅该动作拒绝：仍真选人加载、正常起跳/回落，原地面F181 J1命中1000→980；不画电击/不播缺件替代音。复跑 stock-default-rooftop-rival-training.browser.mjs 设 BVN_ROOFTOP_FIGHTER=sasuke_xz、BVN_SASUKE_XZ_AIR_J=1，缺件追加 BVN_SASUKE_XZ_AIR_J_MISSING=actor/shock。原源PCM/图/接触独立测试 original-stock-sasuke-xz-air-j.browser.mjs。
-- 空U、空必杀、其他方向技能、二段跳和非训练模式仍未闭合。
+- 空必杀、空中派生、其他方向技能、二段跳和非训练模式仍未闭合；空U见下节。
 
-## 空U独立原源（普通宿主尚未接线）
+## 空U独立原源（普通宿主见下节）
 - 原形态 #602 F98 跳招、actionState11/消耗空中次数与跳数，move(0,-5) damping(0,.5)；F100/F103 #72/#73 PCM11025/1/4718、4130原声（#73此处无地J3的立体声包络）；F106 movePercent(0,1) 即raw12下降并开启RGB偏移均0的原残影，F110 授触地跳招2、#52bdf7 20%闪屏；未触地F128真正回F112，触底后的world执行F139跳招2、停主速度/残影，F140 #102原PCM11025/1/9216，F147 endAct，F159返回站立。F82–85空J授予的原空U取消窗口独立核已验证；无参实际组合仍待接线。
 - 51原actor行、19原叶子，F106–128与F139–140旋转tzatm真实四角getBounds，F108宽221.919367981/高230.821170447，镜像、0.125真实交叠/0.001间距。原tz 130力/Type7/hitx5/hity10/hurtTime0/hurtType1（飞击，未冒充地面J5）。#101 F139新生即子2，17原子帧且F17空并stop，原全黑RGB变换保留alpha；实际Chrome Canvas源像素与独立三原音均通过，缺actor或声#102拒签名；高空四轮实际F128→112、低空不循环均触地后真F159→站立，地形物理支付、动画与world分离。复跑 original-stock-sasuke-xz-air-u.browser.mjs。
-- 此片仅独立源/物理时间线与精确接触采样；真训练活体命中、Type7向下击飞、残影/触地媒体及键盘触摸宿主不能据此闭票。
+- 此片仅独立源/物理时间线与精确接触采样；真训练活体命中、Type7向下击飞、残影/触地媒体及键盘触摸宿主须由下节单独证实。
+
+
+## 正常 Mode40 P2 原空U
+- 真实无参标题→训练选人 #602，在原普通 K 起跳后真 Numpad4。F98源动作→F100/F103原声、F106 raw12 下降＋零 RGB 偏移残影、F110 原蓝闪、F139/140 #101黑色子件落地、F147 endAct、F159站立，保持原物理而非伪地面技能。
+- 第一有效旋转源框 F108，真实一护 HP1000→870，原 tz Type7/130/hurtType1、raw(-5,+10)。火焰#825／附着#73及原PCM，目标F777→795/796→814重倒30→823–831→F1，原#280/#246及重落地声；明确没有F805反弹。真实 Canvas 原空U atlas 375次、其中透明残影采样178次；原PCM 11025/1/4718、4130、9216，22050/1/51350、33888。F140 StartSound 依据源独立世界回调消费，不依赖外层错相动画脉冲。
+- 真远距反向可信触控 K→U 空挥，两方不掉血；缺空U actor或原重落声仅禁用空U，真实原K/地J仍可用。无新增臆造材料，完整 Node 1201/1201；复跑 stock-default-rooftop-rival-training.browser.mjs 设 BVN_ROOFTOP_FIGHTER=sasuke_xz、BVN_XZ_AIR_U=1，缺件再加 BVN_XZ_AIR_U_MISSING=actor/floor。
+- 原SWF #602 标签明确 F70 跳砍、F98 跳招、F112 跳招loop、F139 跳招2、F1065 空中必杀。F1067原cut-in“佐助1”，F1087 endBisha，F1089 move(-5,-10)/damping(.3,.3)/shine(15663104)，F1121 idle；kbs为260 Type7、hitx10/hity10、hurtType1。此空必杀、空J→U真宿主派生、电击/落地组合与二段跳仍须独立验收，当前不闭整票。
