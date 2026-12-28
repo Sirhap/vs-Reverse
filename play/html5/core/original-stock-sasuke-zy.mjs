@@ -1,7 +1,8 @@
 // SasukeZy F3 #966. Preserve signed source affine registration, envelope gains and original simultaneous opening cues and isolated custom dash voice.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
-const pins=Object.freeze({"motion":"ba770bd1bbb049af242c45a790eae3bcdd89ddd6dc8abcfe12a7e5e721cf3126","reactions":"f2175d9af0fd888bbd63d4305962822b0ca5d2b1ba4a098ad1772de527cc06e9","dash":"0fad346b718be34817d9d7bf42c08c4e25034f81545258585c41bc0e6e3cc226","j1":"52427786630769bb77f2911e8164a31db09a290f1223bd70d1e0e74d3bedc376","chain":"71da925b07ce6821463508e3161d32d355fd275af4c10c98b4b415fd1f496860","downj":"0eca3e284007b24f488e48ac8f0ae1cc66a7d5fad64041a605efbb1a44ff2eb6"});
+const pins=Object.freeze({"motion":"ba770bd1bbb049af242c45a790eae3bcdd89ddd6dc8abcfe12a7e5e721cf3126","reactions":"f2175d9af0fd888bbd63d4305962822b0ca5d2b1ba4a098ad1772de527cc06e9","dash":"0fad346b718be34817d9d7bf42c08c4e25034f81545258585c41bc0e6e3cc226","j1":"52427786630769bb77f2911e8164a31db09a290f1223bd70d1e0e74d3bedc376","chain":"71da925b07ce6821463508e3161d32d355fd275af4c10c98b4b415fd1f496860","downj":"0eca3e284007b24f488e48ac8f0ae1cc66a7d5fad64041a605efbb1a44ff2eb6","upj":"b3f074f12b49a6799eddca694b1d7869748c156dbdd829403a3168a6240f00ab"});
 const own=new WeakMap();
+export const loadOriginalSasukeZyUpJ=o=>load("upj",o),isOriginalSasukeZyUpJ=p=>own.get(p)==="upj";
 export const loadOriginalSasukeZyDownJ=o=>load("downj",o),isOriginalSasukeZyDownJ=p=>own.get(p)==="downj";
 export const loadOriginalSasukeZyChain=o=>load("chain",o),isOriginalSasukeZyChain=p=>own.get(p)==="chain";
 export const loadOriginalSasukeZyDash=o=>load("dash",o),isOriginalSasukeZyDash=p=>own.get(p)==="dash";

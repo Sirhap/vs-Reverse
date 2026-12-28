@@ -1,20 +1,49 @@
-// #966 K3 uses the original shared Type3 #651 and sound9; the first two
-// ordinary Type2 impacts retain the existing authentic fist contact.
+// Signed #966 source contacts: native Type3 K3, Type5 down J pull and
+// Type9 upward J with its original attached lightning and real fly recovery.
 import {isOriginalLaunchImpactMedia} from "./original-stock-renji-direction-media.mjs";
-import {isOriginalSasukeZyChain,isOriginalSasukeZyDownJ} from "./original-stock-sasuke-zy.mjs";
+import {isOriginalSasukeZyChain,isOriginalSasukeZyDownJ,isOriginalSasukeZyUpJ} from "./original-stock-sasuke-zy.mjs";
 import {isOriginalStockHeavyContact} from "./original-stock-heavy-hit.mjs";
 import {isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
+import {isOriginalStockShockImpact} from "./original-stock-shock-impact.mjs";
+import {isOriginalTentenType6} from "./original-tenten-type6.mjs";
+import {findOriginalIchigoZhao3HurtCell} from "./original-ichigo-zhao3-hurt.mjs";
+import {createSasukeShockMedia} from "./stock-sasuke-xz-air-j-media.mjs";
 import {createLocalRoundAudio} from "./local-round-audio.mjs";
 import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
+import {stockQualityProfile,loadStockQuality,stockShineLoss} from "./stock-effect-quality.mjs";
 export function createSasukeZyJ3Media(entry,{getSfxGain,rng=Math.random}={}){
  if(entry?.id!=="sasuke_zy"||!isOriginalSasukeZyChain(entry.zyChain)||!isOriginalStockHeavyContact(entry.zyHeavy)||!isOriginalIchigoHurtVoice(entry.zyVoice))return null;
- const heavy=entry.zyHeavy,voice=entry.zyVoice,launch=entry.zyLaunch,down=isOriginalSasukeZyDownJ(entry.zyDownJ)&&isOriginalLaunchImpactMedia(launch),sound=createLocalRoundAudio({...voice.audio,9:heavy.audio[9],...(down?{6:launch.impact.audio}:{})},[2,3,9,...(down?[6]:[])],{getSfxGain});
- const track=createStockHitEffectTrack(e=>{if(e.source===679)return launch.impact.read(e.age);const cell=heavy.frames[Math.max(0,e.age-1)];return cell?{image:heavy.image,cell}:null;});
- return Object.freeze({unlock:sound.unlock,step(animation,contacts,battle,prior){track.advance(animation);
+ const heavy=entry.zyHeavy,voice=entry.zyVoice,launch=entry.zyLaunch,down=isOriginalSasukeZyDownJ(entry.zyDownJ)&&isOriginalLaunchImpactMedia(launch),
+   up=isOriginalSasukeZyUpJ(entry.zyUpJ)&&isOriginalStockShockImpact(entry.zyShock)&&isOriginalTentenType6(entry.zySteelFx)&&isOriginalLaunchImpactMedia(launch);
+ const sound=createLocalRoundAudio({...voice.audio,9:heavy.audio[9],...(down?{6:launch.impact.audio}:{}),...(up?{16:launch.floor.audio[16],22:launch.floor.audio[22],31:launch.steel.audio}:{})},[2,3,9,...(down?[6]:[]),...(up?[16,22,31]:[])],{getSfxGain});
+ const playHurtVoice=()=>{if(!sound.isPlaying(2)&&!sound.isPlaying(3)&&rng()<=.5){const id=voice.order[Math.floor(rng()*voice.order.length)];sound.play(id);return id;}return null;};
+ const playFlyVoice=()=>{if(sound.isPlaying(2)||sound.isPlaying(3))return false;sound.play(2);return true;};
+ const shock=up?createSasukeShockMedia(entry.zyShock,{playHurtVoice,playFlyVoice},"kj2",{getSfxGain,fly:true}):null;
+ const track=createStockHitEffectTrack(e=>{
+  if(e.source===679)return launch.impact.read(e.age);
+  if(e.source===507)return entry.zySteelFx.readImpact(e.age);
+  if([543,261].includes(e.source))return launch.floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age);
+  const cell=heavy.frames[Math.max(0,e.age-1)];return cell?{image:heavy.image,cell}:null;
+ });
+ let cyan=0;const quality=stockQualityProfile(loadStockQuality());
+ return Object.freeze({unlock(){sound.unlock();shock?.unlock();},step(animation,contacts,battle,prior){track.advance(animation);shock?.step(animation,contacts,battle);cyan=Math.max(0,cyan-stockShineLoss(quality,animation));
   if(down&&battle?.p2.zyDownJ!==prior?.p2.zyDownJ&&battle?.p2.zyDownJ?.shine===16777215)track.flash(.2);
+  if(up&&battle?.p2.zyUpJ!==prior?.p2.zyUpJ&&battle?.p2.zyUpJ?.shine===9720574)cyan=20;
   for(const h of contacts)if(h.attacker==="p2"&&h.kind==="hit"&&h.id==="k3"&&h.hitType===3){
-   track.mark({source:651,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});sound.play(9);track.cue(9);track.flash(.2);track.startShake(6,400);
-   if(!sound.isPlaying(2)&&!sound.isPlaying(3)&&rng()<=.5)sound.play(voice.order[Math.floor(rng()*voice.order.length)]);
-  }else if(down&&h.attacker==="p2"&&h.kind==="hit"&&h.id==="kj1"&&h.hitType===5){track.mark({source:679,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});sound.play(6);track.cue(6);track.flash(.2);track.startShake(6,400);}
- },draw:track.draw,shine:track.shine,shiftY:track.shiftY,witness:track.witness,dispose:sound.destroy});
+   track.mark({source:651,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});sound.play(9);track.cue(9);track.flash(.2);track.startShake(6,400);playHurtVoice();
+  }else if(down&&h.attacker==="p2"&&h.kind==="hit"&&h.id==="kj1"&&h.hitType===5){
+   track.mark({source:679,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});sound.play(6);track.cue(6);track.flash(.2);track.startShake(6,400);
+  }else if(up&&h.kind==="steel"&&h.target==="p2"){
+   track.mark({source:507,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});sound.play(31);track.cue(31);track.flash();
+  }
+  if(up&&battle.p1!==prior?.p1)for(const e of battle.p1.zhao3Events??[]){
+   if(e.type!=="normal-floor"&&e.type!=="low-floor")continue;
+   track.mark({source:e.symbol,x:e.x,y:e.y,age:0});track.startShake(e.shakeY,500);sound.play(e.soundId);track.cue(e.soundId);
+  }
+ },drawReaction(ctx,a){
+  if(!up||a.active!=="zhao3-fly"||a.slot!=="p1")return false;
+  const f=findOriginalIchigoZhao3HurtCell(launch.fly,a.frame,a.childFrame),k=launch.ko.actor.ichigo.find(c=>c.frame===(a.frame>=805&&a.frame<814?805:a.frame>=814&&a.frame<823?814:a.frame)),cell=f??k,image=f?launch.fly.image:k?launch.ko.images.ichigo:null;
+  if(!cell||!image)return false;ctx.save();try{ctx.translate(a.renderX??a.x,a.renderY??a.y);ctx.scale(a.facing,1);ctx.drawImage(shock.tintedImage(a,image),cell.sx,cell.sy,cell.sw,cell.sh,cell.x,cell.y,cell.width??cell.sw,cell.height??cell.sh);}finally{ctx.restore();}return true;
+ },draw(ctx){track.draw(ctx);shock?.draw(ctx);},shine(ctx){track.shine(ctx);shock?.shine(ctx);if(cyan){ctx.save();try{ctx.globalCompositeOperation="lighter";ctx.globalAlpha=cyan/100;ctx.fillStyle="#9452fe";ctx.fillRect(0,0,800,600);}finally{ctx.restore();}}},shiftY:()=>track.shiftY()+(shock?.shiftY()??0),
+ witness:()=>({...track.witness(),shock:shock?.witness(),cyan}),dispose(){sound.destroy();shock?.dispose();}});
 }
