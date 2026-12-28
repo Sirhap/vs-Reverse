@@ -1,3 +1,4 @@
+import {ownsStockTeamRenjiDownJFly} from "./stock-team-renji-down-u-lane.mjs";
 // The first actual Mode12 battle host. Bounded to original Ichigo vs Naruto
 // on Xianshi, with a real ordered second opponent, not the Mode40 host.
 import {isStockTeamExtraBasePair} from "./stock-team-ichigo-mirror.mjs";
@@ -331,7 +332,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
         else if(media&&next.animation&&next.p2.frame!==before.p2.frame)for(const cue of media.cues(next.p2.id==="sasuke"?next.p2.candidateJ?.soundId:next.p2.id==="sakura"?next.p2.candidateJ?.cue:next.p2.frame))audio.play(media.buffers[cue]);
         if(media&&next.animation&&media.move)for(const cue of media.move(next.p2)??[])audio.play(media.buffers[cue]);
         if(playerCandidate?.id==="lee"&&next.p2.id==="chad"&&media?.hurtId&&next.contacts.some(c=>c.target==="p2"&&c.kind!=="ko"))audio.play(media.buffers[media.hurtId]);
-        if(next.p2.id==="sasuke"&&next.contacts.some(c=>c.target==="p2"&&c.kind!=="ko"&&c.detachedSymbol!==283))audio.play(member(2).pack.candidate?.actor.voice("hurt"));
+        if(next.p2.id==="sasuke"&&next.contacts.some(c=>c.target==="p2"&&c.kind!=="ko"&&c.detachedSymbol!==283&&c.id!=="kj1"))audio.play(member(2).pack.candidate?.actor.voice("hurt"));
       }
       if(playerCandidate&&next.tick>before.tick){
         const media=candidateJAudio(playerCandidate);
@@ -395,6 +396,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
         else if(second&&i===1&&a.pose==="ko-hurt")ok=drawTrainingCandidateActor(member(2).pack.candidate??member(2).pack.stageTwo,g,a);
         else if(a.pose==="ko-hurt"&&["bounce","down","dead"].includes(a.phase))ok=drawCell(g,assets.ko.images[a.id],assets.ko.actor[a.id].find(r=>r.frame===a.frame),a);
         else if(ownsStockTeamRukia(member(i+1))){const pose=stockTeamRukiaPose(member(i+1),a);ok=pose&&drawCell(g,pose.image,pose.cell,a);}
+        else if(second&&i===1&&ownsStockTeamRenjiDownJFly(a))ok=member(2).pack.candidate.actor.draw(g,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing,Math.max(0,(a.child??1)-1));
         else if(second&&i===1)ok=drawTrainingCandidateActor(member(2).pack.candidate??member(2).pack.stageTwo,g,a);
         else if(playerCandidate&&i===0)ok=sasukeSuperMedia?.drawVictim(g,a)||sasukeBishaMedia?.drawVictim(g,a)||drawTrainingCandidateActor(playerCandidate,g,a);
         else ok=drawBase(g,a,member(i+1).pack);

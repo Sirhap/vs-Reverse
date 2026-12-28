@@ -5,7 +5,7 @@ import {isOriginalSasukeEncounter} from "./original-stock-sasuke-encounter.mjs";
 import {stepStockJumpPhysics,STOCK_JUMP_FRAMES as J,STOCK_JUMP_PROFILES} from "./stock-jump.mjs";
 import {createStockWalk} from "./stock-walk.mjs";
 import {createJumpPreviewState} from "./jump-preview-state.mjs";
-const leeHurtSources=new WeakSet(),renjiHurtSources=new WeakSet(),sasukeHurtSources=new WeakSet();
+const leeHurtSources=new WeakSet(),renjiHurtSources=new WeakSet(),sasukeHurtSources=new WeakSet(),sasukeRenjiUpJHurtSources=new WeakSet();
 export function beginStockSasukeRenjiDownUHurt(encounter,a,hit){
  const vo=hit?.hitVO,x=hit?.hurtVelocity?.x,y=hit?.hurtVelocity?.y;
  if(!isOriginalSasukeEncounter(encounter)||a?.id!=="sasuke"||a.slot!=="p2"||a.actorSymbol!=null&&a.actorSymbol!==548||
@@ -15,6 +15,17 @@ export function beginStockSasukeRenjiDownUHurt(encounter,a,hit){
  const token=Object.freeze({});sasukeHurtSources.add(token);
  return {...beginSasukeXzJ4Hurt({...a,candidateJ:null},hit),frame:798,sasukeRenjiHurtSource:token,isAllowBeHit:false,currentHurtDamage:appendStockHurtDamage(a,hit)};
 }
+export function beginStockSasukeRenjiUpJHurt(encounter,a,hit){
+ const vo=hit?.hitVO,x=hit?.hurtVelocity?.x,y=hit?.hurtVelocity?.y;
+ const continuation=ownsStockSasukeRenjiUpJHurt(a)&&a.active==="hurt"&&a.inAir===true&&a.grounded===false&&a.frame>=798&&a.frame<=805&&a.cachedBodyFrame===a.frame&&a.hitGap===0&&a.canBeHit===true&&a.isAllowBeHit===true;
+ if(!isOriginalSasukeEncounter(encounter)||a?.id!=="sasuke"||a.slot!=="p2"||a.actorSymbol!=null&&a.actorSymbol!==548||
+    !a.alive||!(continuation||a.grounded&&!a.inAir)||hit?.kind!=="hit"||hit.attacker!=="p1"||hit.target!=="p2"||
+    ![259,260,261,262,263,264,265,266].includes(hit.sourceFrame)||vo?.id!=="kj2"||vo.power!==50||
+    vo.hitType!==1||vo.hurtType!==0||vo.hurtTime!==450||x!==0||y!==(continuation?-10:-13)||hit.hpBefore!==a.hp||hit.hpAfter!==a.hp-50||hit.hpAfter<=0)return null;
+ const token=Object.freeze({});sasukeHurtSources.add(token);sasukeRenjiUpJHurtSources.add(token);
+ return {...beginSasukeXzJ4Hurt({...a,candidateJ:null},hit),frame:798,sasukeRenjiHurtSource:token,isAllowBeHit:false,currentHurtDamage:appendStockHurtDamage(a,hit)};
+}
+export function ownsStockSasukeRenjiUpJHurt(a){return a?.id==="sasuke"&&sasukeRenjiUpJHurtSources.has(a.sasukeRenjiHurtSource);}
 export function ownsStockSasukeRenjiHurt(a){return a?.id==="sasuke"&&sasukeHurtSources.has(a.sasukeRenjiHurtSource);}
 
 export const beginStockLeeSuperChainHurt=(encounter,a,hit)=>beginStockCandidateSuperChainHurt(encounter,a,hit,"lee");
