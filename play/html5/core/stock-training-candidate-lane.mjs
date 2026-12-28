@@ -1,7 +1,7 @@
 import {enterUryuuUpU,stepUryuuUpU,sampleUryuuUpU,enterUryuuGroundU,stepUryuuGroundU} from "./stock-uryuu-ground.mjs";
 import {stepTrainingUlquiorraDash,isStockUlquiorraDash,cancelUlquiorraDash} from "./stock-ulquiorra-dash.mjs";
 import {stepTrainingUlquiorraWanKai,advanceTrainingUlquiorraWanKai} from "./stock-training-ulquiorra-wankai.mjs";
-import {sampleUlquiorraGuirenJ} from "./stock-ulquiorra-guiren-entry.mjs";
+import {sampleUlquiorraGuirenJ,createUlquiorraGuirenIdle} from "./stock-ulquiorra-guiren-entry.mjs";
 import {stepUlquiorraDefense,readIchigoJAgainstUlquiorraGuard,resolveUlquiorraDefense,leaveUlquiorraDefense} from "./stock-ulquiorra-defense.mjs";
 import {enterUlquiorraSuperBisha,stepUlquiorraSuperBisha,sampleUlquiorraSuperBisha,isUlquiorraSuperBishaClock} from "./stock-ulquiorra-super-bisha.mjs";
 import {enterUlquiorraAirBisha,stepUlquiorraAirBisha,sampleUlquiorraAirBisha,isUlquiorraAirBishaClock} from "./stock-ulquiorra-air-bisha.mjs";
@@ -1004,7 +1004,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
       candidateLightHurt:null,renjiBrokenGuard:null,steelBody:true,isSuperSteelBody:true,canBeHit:false,isAllowBeHit:false};
    }else if(ownsStockEnergyBurst(burstPack,prior)&&!prior.hold){
     const burst=stepStockEnergyBurst(burstPack,prior,{effectAnimation:c.animation,fighterAnimation:c.animation});
-    if(burst.idleNow)n={...clear(n),justDefenseFrames:6,candidateLightHurt:null,renjiBrokenGuard:null,...(id==="chad"?{chadDefenseResume:true}:id==="ulquiorra"?{ulquiorraDefenseResume:true}:{renjiGuardResume:true})};
+    if(burst.idleNow)n={...(id==="ulquiorra"&&n.actorSymbol===814?createUlquiorraGuirenIdle(n):clear(n)),justDefenseFrames:6,candidateLightHurt:null,renjiBrokenGuard:null,...(id==="chad"?{chadDefenseResume:true}:id==="ulquiorra"?{ulquiorraDefenseResume:true}:{renjiGuardResume:true})};
     const gap=Math.max(0,(a.burstSteelGap??0)-Number(c.animation)),protectedNow=burst.hitFrames>0||gap>0,release=!protectedNow&&(prior.hitFrames>0||a.burstSteelGap>0);
     n={...n,energyBurst:burst.steelFrames||burst.fx?burst:null,burstSteelGap:gap,steelBody:burst.steelFrames>0||(!prior.steelFrames&&n.steelBody),
       isSuperSteelBody:burst.steelFrames>0,...(protectedNow?{canBeHit:false,isAllowBeHit:false,hitGap:gap}:release?{canBeHit:true,isAllowBeHit:true,hitGap:0}:{})};
