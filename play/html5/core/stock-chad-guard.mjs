@@ -1,3 +1,4 @@
+import {readChadUpperBishaHitVO} from "./stock-chad-upper-bisha.mjs";
 import {ownsChadNeutralProjectileContact} from "./stock-chad-neutral-bisha.mjs";
 // Refuse forged contacts and independently recheck the victim's real guard
 // BDMN against the owning Chad marker at its current physical position.
@@ -11,6 +12,7 @@ import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.m
 import {readStockGuardBody} from "./stock-guard.mjs";
 import {readChadAirHitVO} from "./stock-chad-air.mjs";
 const specs=Object.freeze({
+ "chad-upper-bisha":["chadUpperBisha",readChadUpperBishaHitVO],
  "chad-air":["chadAir",readChadAirHitVO],
  "chad-down-j":["chadDownJ",readChadDownJHitVO],"chad-up-j":["chadUpJ",readChadUpJHitVO],
  "chad-ground-u":["chadGroundU",readChadGroundUHitVO],"chad-up-u":["chadUpU",readChadUpUHitVO],"chad-down-u":["chadDownU",readChadDownUHitVO]
