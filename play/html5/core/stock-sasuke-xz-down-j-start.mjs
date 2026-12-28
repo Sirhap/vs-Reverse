@@ -1,3 +1,4 @@
+import {hasSasukeXzGuardGrant} from "./stock-sasuke-xz-guard.mjs";
 // Original #602 S+J approach/checker then F388→411, no invented F417 branch.
 import {isOriginalSasukeXzDownJStart} from "./original-stock-sasuke-xz.mjs";
 import {readSasukeXzChainHitVO} from "./stock-sasuke-xz-first-j.mjs";
@@ -30,10 +31,10 @@ function advance(p,s,{animation=false,worldRan=true,constrainedX=s.x,targetBody=
  return own(n);
 }
 const inputOK=i=>i?.attack===true&&i.down===true&&!["up","jump","skill","dash","super","assist"].some(k=>i[k]);
-export function enterSasukeXzDownJStart(p,a,input,{animation=false,enabled=true,constrainedX=a?.x,speedPlus=.5,chainPack=null}={}){
+export function enterSasukeXzDownJStart(p,a,input,{animation=false,enabled=true,constrainedX=a?.x,speedPlus=.5,chainPack=null,guardEntry=null}={}){
  if(!enabled||!isOriginalSasukeXzDownJStart(p)||a?.id!=="sasuke_xz"||a.actorSymbol!=null&&a.actorSymbol!==602||!a.alive||!a.grounded||a.inAir||!inputOK(input))return null;
  const combo=a.active==="candidate-j"&&a.candidateJ?.actionLabel==="砍2"&&a.candidateJ.frame>=213&&a.candidateJ.frame<216&&readSasukeXzChainHitVO(chainPack,a.candidateJ);
- if(!combo&&(a.active!=="move"||!["idle","walk"].includes(a.pose)||a.actionState!==0))return null;
+ if(!combo&&!hasSasukeXzGuardGrant(guardEntry,a)&&(a.active!=="move"||!["idle","walk"].includes(a.pose)||a.actionState!==0))return null;
  const x=constrainedX+a.vecX*speedPlus;
  return advance(p,{frame:combo?363:359,phase:"approach",pose:"attack",actionLabel:combo?"砍技1x":"砍技1",actionState:11,x,y:a.y,facing:a.facing,vecX:combo?0:24*a.facing,vecY:0,dampingX:0,dampingY:0,shadow:!combo,checker:!!combo,grants:F([]),bodyWarm:false},{animation,move:false,constrainedX:x});
 }

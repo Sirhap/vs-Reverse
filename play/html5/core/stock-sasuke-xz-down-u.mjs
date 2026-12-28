@@ -1,3 +1,4 @@
+import {hasSasukeXzGuardGrant} from "./stock-sasuke-xz-guard.mjs";
 // Original #602 down U F596→627, conditional branch F629→669.
 import {isOriginalSasukeXzDownU} from "./original-stock-sasuke-xz.mjs";
 import {stockSecondJIntersection} from "./stock-second-j.mjs";
@@ -22,8 +23,8 @@ function advance(p,s,{animation=false,worldRan=true,x=s.x,targetReceipt=null}={}
  }
  return own(p,n);
 }
-export function enterSasukeXzDownU(p,a,input,{animation=false,enabled=true,constrainedX=a?.x,speedPlus=.5}={}){
- if(!enabled||!isOriginalSasukeXzDownU(p)||a?.id!=="sasuke_xz"||a.actorSymbol!=null&&a.actorSymbol!==602||!a.alive||!a.grounded||a.inAir||a.active!=="move"||!["idle","walk"].includes(a.pose)||a.actionState!==0||
+export function enterSasukeXzDownU(p,a,input,{animation=false,enabled=true,constrainedX=a?.x,speedPlus=.5,guardEntry=null}={}){
+ if(!enabled||!isOriginalSasukeXzDownU(p)||a?.id!=="sasuke_xz"||a.actorSymbol!=null&&a.actorSymbol!==602||!a.alive||!a.grounded||a.inAir||(!hasSasukeXzGuardGrant(guardEntry,a)&&(a.active!=="move"||!["idle","walk"].includes(a.pose)||a.actionState!==0))||
  input?.skill!==true||input.down!==true||["up","attack","super","dash","assist","jump"].some(k=>input[k]))return null;
  return advance(p,{frame:596,phase:"down-u",pose:"skill",actionLabel:"招2",actionState:11,x:constrainedX+a.vecX*speedPlus,y:a.y,facing:a.facing,vecX:0,vecY:0,dampingX:0,dampingY:0,childTick:0,bodyWarm:false},{animation});
 }

@@ -903,6 +903,22 @@ try{
     for(const f of [[11025,1,2044],[11025,1,4130],[22050,1,17792],[22050,1,5344]])assert(obs.formats.slice(audio0).some(v=>v.join()===f.join()));
    }
  }
+ if(fighter==="sasuke_xz"&&process.env.BVN_XZ_GUARD==="1"){
+   const route=process.env.BVN_XZ_GUARD_ROUTE;
+   await wait(w=>w.f.p1.hp===1000&&w.f.p2.hp===1000&&w.f.p2.energy===100&&w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","Guard ready");
+   if(route==="break"){
+    const targetX=(await read()).f.p2.x-241.5;
+    await p.keyboard.down("KeyA");await wait(w=>w.f.p1.x<targetX-18,"Guard break P1 anchor");await p.keyboard.up("KeyA");await wait(w=>w.f.p1.pose==="idle"&&w.f.p1.facing===1,"Guard break P1 face");
+    for(let i=0;i<5;i++){const dir=i%2?"ArrowRight":"ArrowLeft";await p.keyboard.down(dir);await p.keyboard.down("Numpad3");await wait(w=>w.f.p2.frame===23,"Original spend dash "+i);await p.keyboard.up("Numpad3");await p.keyboard.up(dir);await wait(w=>w.f.p2.pose==="idle","Dash idle "+i);}
+    let now=(await read()).f;console.log("XZ GUARD BREAK ANCHOR",JSON.stringify({x:[now.p1.x,now.p2.x],energy:now.p2.energy,faces:[now.p1.facing,now.p2.facing],cooldown:now.p2.energyCooldown}));assert(now.p2.energy<8);
+    if(now.p2.x-now.p1.x>29){await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.x-w.f.p1.x<29,"Break guard close");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle","Break guard anchor");}
+   }else{await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.x-w.f.p1.x<30,"Guard close");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle","Guard anchor");}
+   const t=(await read()).f.tick,trace=()=>p.evaluate(()=>bvnStockTrainingFightEvidence.rows),audio0=await p.evaluate(()=>rooftopObserved.formats.length);
+   await p.keyboard.down("ArrowDown");await wait(w=>w.f.p2.active==="guard"&&w.f.p2.guarding&&w.f.p2.frame===1297,"True front hold");if(route==="rear"){await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.frame===1297&&w.f.p2.facing===1&&w.f.p2.guarding,"Guard reface actual");await p.keyboard.up("ArrowRight");}await p.keyboard.down("KeyJ");await wait(w=>w.f.p1.active==="attack","True P1 J");await p.keyboard.up("KeyJ");await wait(w=>w.f.p2.hp===(route==="rear"?960:route==="break"?994:998),"Fist guard contact");await p.keyboard.up("ArrowDown");
+   await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","Original guard recovery");
+   const rows=(await trace()).filter(r=>r.tick>=t),hits=rows.flatMap(r=>r.contacts),obs=await p.evaluate(()=>rooftopObserved);console.log("XZ GUARD",JSON.stringify({hits,frames:rows.filter((r,i)=>i===0||r.p2.frame!==rows[i-1].p2.frame).map(r=>[r.p2.frame,r.p2.energy,r.p2.ownGuard]),audio:obs.formats.slice(audio0)}));
+   if(route==="rear"){assert.deepEqual(hits.map(h=>[h.kind,h.hpBefore,h.hpAfter]),[["hit",1000,960]]);assert.equal(rows.at(-1).p2.energy,100);assert(!rows.some(r=>r.xzJ5?.effects?.some(e=>e.source===571)));}else if(route==="break"){assert.deepEqual(hits.map(h=>[h.kind,h.hpBefore,h.hpAfter]),[["break",1000,994]]);assert(hits[0].energyBefore<8&&hits[0].energyAfter===0);assert(rows.some(r=>r.xzJ5?.effects?.some(e=>e.source===679)));}else{assert.deepEqual(hits.map(h=>[h.kind,h.hpBefore,h.hpAfter,h.energyBefore,h.energyAfter]),[["block",1000,998,100,92]]);assert(rows.some(r=>r.p2.frame===1300));assert(rows.some(r=>r.xzJ5?.effects?.some(e=>e.source===571)));assert(obs.formats.slice(audio0).some(f=>f.join()==="22050,1,13824"));}
+ }
  if(fighter==="sasuke_xz"&&process.env.BVN_XZ_GROUND_BISHA==="1"){
    await wait(w=>w.f.p1.hp===1000&&w.f.p2.qi===300&&w.f.p1.pose==="idle"&&w.f.p2.pose==="idle","Neutral I ready");
    const route=process.env.BVN_XZ_GROUND_BISHA_ROUTE,missing=process.env.BVN_XZ_GROUND_BISHA_MISSING,trace=()=>p.evaluate(()=>bvnStockTrainingFightEvidence.rows);
@@ -1043,12 +1059,13 @@ try{
    await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.y===570,"Below left roof");
    await hold("Numpad2",100);await wait(w=>w.f.p2.pose==="idle"&&Math.abs(w.f.p2.y-493.2)<1e-6,"Original left roof");
    const start=(await read()).f.tick,oldAudio=await p.evaluate(()=>rooftopObserved.formats),rect1=await p.locator('#local-duel-controls [data-key="ArrowDown"]').boundingBox(),rect2=await p.locator('#local-duel-controls [data-key="Numpad2"]').boundingBox();assert(rect1&&rect2);
+   if(process.env.BVN_XZ_GUARD_CANCEL==="1"){await p.keyboard.down("ArrowDown");await wait(w=>w.f.p2.frame===1297&&w.f.p2.guarding,"Actual rooftop guard");}
    await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:1,x:rect1.x+rect1.width/2,y:rect1.y+rect1.height/2},{id:2,x:rect2.x+rect2.width/2,y:rect2.y+rect2.height/2}]});
-   await p.clock.runFor(80);await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+   await p.clock.runFor(80);await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});if(process.env.BVN_XZ_GUARD_CANCEL==="1")await p.keyboard.up("ArrowDown");
    await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.y===570,"Original rooftop down K landing");
    const rows=(await trace()).filter(r=>r.tick>=start),drop=rows.find(r=>r.narutoJump?.event==="drop"),land=rows.find(r=>r.narutoJump?.event==="land"),obs=await p.evaluate(()=>rooftopObserved);
    console.log("XZ DROP",JSON.stringify({drop,land,frames:rows.map(r=>[r.p2.frame,r.p2.y,r.p2.vecY,r.narutoJump?.event]),audio:obs.formats.slice(-6)}));
-   assert.equal(drop.p2.vecY,5);assert(drop.p2.y>493.2&&drop.p2.y<495);assert.equal(land.p2.y,570);
+   if(process.env.BVN_XZ_GUARD_CANCEL==="1")assert(rows.some(r=>r.p2.frame===1297&&r.p2.guarding)&&!drop.p2.guarding);assert.equal(drop.p2.vecY,5);assert(drop.p2.y>493.2&&drop.p2.y<495);assert.equal(land.p2.y,570);
    assert(rows.some(r=>r.p2.frame===59));assert(rows.some(r=>r.narutoJump?.fx?.some(f=>f.key==="land")));assert(!rows.some(r=>r.contacts.length));assert.deepEqual(obs.formats.slice(oldAudio.length),[[22050,1,3990]]);
  }
  if(fighter==="sasuke_xz"&&process.env.BVN_XZ_GROUND_DASH==="1"){
@@ -1168,12 +1185,13 @@ try{
    await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.x-w.f.p1.x>140,"Original approach anchor");await p.keyboard.up("ArrowRight");await wait(w=>w.f.p2.pose==="idle","Approach stand");
    await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.pose==="walk"&&w.f.p2.facing===-1,"Original face");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle","Reverse anchor");
    const start=(await read()).f.tick,oldAudio=await p.evaluate(()=>rooftopObserved.formats.length),trace=()=>p.evaluate(()=>bvnStockTrainingFightEvidence.rows);
-   await p.keyboard.down("ArrowDown");await p.keyboard.down("Numpad1");
+   await p.keyboard.down("ArrowDown");if(process.env.BVN_XZ_GUARD_CANCEL==="1")await wait(w=>w.f.p2.frame===1297&&w.f.p2.guarding,"Actual guard before S+J");await p.keyboard.down("Numpad1");
    if(xzDownJStartMissing){await p.clock.runFor(250);await p.keyboard.up("Numpad1");await p.keyboard.up("ArrowDown");await p.clock.runFor(900);assert(blocked>0);assert(!(await trace()).filter(r=>r.tick>=start).some(r=>r.p2.active==="xz-down-j-start"||r.contacts.length));assert(!(await p.evaluate(()=>rooftopObserved)).xzDownJPaint);}
    else{
     await wait(w=>w.f.p2.active==="xz-down-j-start","True S+J");await p.keyboard.up("Numpad1");await p.keyboard.up("ArrowDown");await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","S+J recover");
     const rows=(await trace()).filter(r=>r.tick>=start),h=rows.flatMap(r=>r.contacts),obs=await p.evaluate(()=>rooftopObserved);
     console.log("XZ DOWN J",JSON.stringify({hits:h,frames:rows.filter((r,i)=>i===0||r.p2.frame!==rows[i-1].p2.frame||r.p2.x!==rows[i-1].p2.x).map(r=>[r.p2.frame,r.p2.x,r.p2.vecX,r.p1.x,r.xzDownJStart?.source?.checkerHit,r.xzDownJStart?.source?.moveOnce,r.xzDownJStart?.shadow?.length]),audio:obs.formats.slice(oldAudio),paint:obs.xzDownJPaint}));
+    if(process.env.BVN_XZ_GUARD_CANCEL==="1")assert(rows.some(r=>r.p2.frame===1297&&r.p2.guarding)&&rows.some(r=>r.p2.active==="xz-down-j-start"&&!r.p2.guarding));
     assert.deepEqual(h.map(q=>[q.id,q.sourceFrame,q.hpBefore,q.hpAfter,q.hurtVelocity.x||0,q.hurtVelocity.y]),[["kj11",390,1000,960,0,0]]);
     const event=rows.find(r=>r.xzDownJStart?.source?.checkerHit),prev=rows[rows.indexOf(event)-1];assert(event.xzDownJStart.source.moveOnce===-100&&event.p2.vecX===0&&Math.abs(event.p2.x-prev.p2.x+112)<1e-6);
     assert(rows.some(r=>(r.p2.frame===359||r.p2.frame===360)&&r.p2.vecX===-24)&&rows.some(r=>r.p2.frame===394&&r.xzDownJStart.source.grants.length===4)&&rows.some(r=>r.p2.frame===402&&!r.xzDownJStart.source.grants.length));
@@ -1199,12 +1217,13 @@ try{
  }
  if(xzDownUTest){
    await wait(w=>w.f.p1.hp===1000&&w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","S+U ready");const start=(await read()).f.tick,oldAudio=await p.evaluate(()=>rooftopObserved.formats.length),trace=()=>p.evaluate(()=>bvnStockTrainingFightEvidence.rows);
-   await p.keyboard.down("ArrowDown");await p.keyboard.down("Numpad4");
+   await p.keyboard.down("ArrowDown");if(process.env.BVN_XZ_GUARD_CANCEL==="1")await wait(w=>w.f.p2.frame===1297&&w.f.p2.guarding,"Actual guard before S+U");await p.keyboard.down("Numpad4");
    if(xzDownUMissing){await p.clock.runFor(250);await p.keyboard.up("Numpad4");await p.keyboard.up("ArrowDown");await p.clock.runFor(900);assert(blocked>0);assert(!(await trace()).filter(r=>r.tick>=start).some(r=>r.p2.active==="xz-down-u"||r.contacts.length));assert(!(await p.evaluate(()=>rooftopObserved)).xzDownUPaint);}
    else{
     await wait(w=>w.f.p2.active==="xz-down-u","True S+U");await p.keyboard.up("Numpad4");await p.keyboard.up("ArrowDown");
     await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","S+U recovery");const rows=(await trace()).filter(r=>r.tick>=start),h=rows.flatMap(r=>r.contacts),obs=await p.evaluate(()=>rooftopObserved);
     console.log("XZ DOWN U",JSON.stringify({hits:h,frames:rows.filter((r,i)=>i===0||r.p2.frame!==rows[i-1].p2.frame||r.p1.frame!==rows[i-1].p1.frame).map(r=>[r.p2.frame,r.p1.frame,r.p1.x,r.p1.y,r.p1.actionState]),audio:obs.formats.slice(-12),paint:[obs.xzDownUPaint,obs.xzDownUType5]}));
+    if(process.env.BVN_XZ_GUARD_CANCEL==="1")assert(rows.some(r=>r.p2.frame===1297&&r.p2.guarding)&&rows.some(r=>r.p2.active==="xz-down-u"&&!r.p2.guarding));
     assert.deepEqual(h.map(q=>[q.id,q.sourceFrame,q.hpBefore,q.hpAfter,q.hurtVelocity.x,q.hurtVelocity.y]),[["zh2",610,1000,950,-4,0],["zh21",631,950,900,-4,-13],["zh22",644,900,850,-7,9]]);
     assert(rows.some(r=>r.p2.frame===629)&&!rows.some(r=>r.p2.frame===620));assert(obs.xzDownUPaint>0&&obs.xzDownUType5>0&&obs.j5Fly>0&&obs.j5Down>0);
     assert(rows.some(r=>r.xzJ5?.downShine>0)&&rows.some(r=>r.xzJ5?.effects?.some(e=>e.source===679)));for(const id of [280,246])assert(rows.some(r=>r.xzJ5?.effects?.some(e=>e.source===id)));
