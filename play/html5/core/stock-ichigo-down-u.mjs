@@ -3,7 +3,9 @@ import {stockSecondJWorldRect,stockSecondJIntersection,readNarutoSecondJTargetBo
 import {readStockFirstJFrame,readStockFirstJHitVO} from "./stock-first-j.mjs";
 import {readStockGuardBody,stockGuardRearHit} from "./stock-guard.mjs";
 const downUActionTag=Symbol("Original #642 S+U");
-export const hasIchigoDownUGroundUGrant=a=>a?.[downUActionTag]===true&&a.active==="ichigo-down-u"&&a.actionLabel==="招21"&&a.actionState===11&&a.pose==="ground-u"&&(a.actorSymbol==null||a.actorSymbol===642)&&Number.isInteger(a.frame)&&a.frame>=328&&a.frame<=340&&a.actionGrants?.zhao1==="招1";
+const hasIchigoDownUGrantFrame=a=>a?.[downUActionTag]===true&&a.active==="ichigo-down-u"&&a.actionLabel==="招21"&&a.actionState===11&&a.pose==="ground-u"&&(a.actorSymbol==null||a.actorSymbol===642)&&Number.isInteger(a.frame)&&a.frame>=328&&a.frame<=340;
+export const hasIchigoDownUGroundUGrant=a=>hasIchigoDownUGrantFrame(a)&&a.actionGrants?.zhao1==="招1";
+export const hasIchigoDownUBishaGrant=(a,key="bisha")=>hasIchigoDownUGrantFrame(a)&&(key==="bisha"?a.actionGrants?.bisha==="必杀"&&a.actionGrants.bishaQi===100:key==="bishaSUPER"&&a.actionGrants?.bishaSUPER==="超必杀"&&a.actionGrants.bishaSUPERQi===300);
 const F=Object.freeze,none=F({}),vo=F({id:"zh2",power:80,hitType:6,hitx:8,hity:-3,hurtTime:600,hurtType:0,isBreakDef:false,checkDirect:true});
 const rect=(a,d,x,y)=>F({x:(20+x)/20,y:(-479+y)/20,width:1319*a/65536/20,height:810*d/65536/20});
 const check=rect(79422,196598,-474,-1951),attack=rect(142454,196598,-460,-2011),body=readStockFirstJFrame("ichigo",1).body;

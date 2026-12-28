@@ -2,6 +2,8 @@
 import {readStockFirstJFrame,readStockFirstJHitVO} from "./stock-first-j.mjs";
 import {readNarutoSecondJTargetBody,stockSecondJWorldRect,stockSecondJIntersection} from "./stock-second-j.mjs";
 import {readStockGuardBody,stockGuardRearHit} from "./stock-guard.mjs";
+const upUTag=Symbol("Original #642 W+U");
+export const hasIchigoUpUDashGrant=a=>a?.[upUTag]===true&&a.active==="ichigo-up-u"&&a.actionLabel==="招3"&&a.actionState===40&&Number.isInteger(a.frame)&&a.frame>=383&&a.frame<=390&&a.actionGrants?.dash==="瞬步";
 const F=Object.freeze,none=F({}),body=readStockFirstJFrame("ichigo",1).body;
 const vo=F({id:"zh3",power:80,hitType:5,hitx:5,hity:-5,hurtTime:300,hurtType:1,isBreakDef:false,checkDirect:true});
 const m=[36420,-53915,-53915,-36420],sx=-946/20,sy=-729/20,w=1319*52412/65536/20,h=810*119652/65536/20;
@@ -12,7 +14,7 @@ export const readIchigoUpUBody=f=>Number.isInteger(f)&&f>=368&&f<=390?body:null;
 export function enterIchigoUpU(a,input,{enabled}={}){
  if(enabled!==true||a?.id!=="ichigo"||a.slot!=="p1"||!a.alive||!a.grounded||a.inAir||![1,-1].includes(a.facing)||!input?.up||!input.skill||input.down||input.left||input.right||input.attack||input.jump||input.super||input.assist||
   !((a.active==="move"&&a.actionState===0&&["idle","walk"].includes(a.pose))||a.active==="attack"&&a.actionLabel==="砍3"&&a.frame>=173&&a.frame<=183&&a.actionGrants?.zhao3==="招3"||a.active==="ichigo-down-u"&&a.frame>=328&&a.frame<=340&&a.actionGrants?.zhao3==="招3"))return null;
- return {...a,active:"ichigo-up-u",pose:"ground-u",frame:368,actionLabel:"招3",actionState:11,vecX:0,vecY:0,dampingX:0,dampingY:0,actionGrants:none,upUCue:null,upUFire:false,upUShine:false,j3Sound:null,j3Active:false,downUChecker:false,downUShadow:false,swingFrame:null,attackEvent:368};
+ return {...a,[upUTag]:true,active:"ichigo-up-u",pose:"ground-u",frame:368,actionLabel:"招3",actionState:11,vecX:0,vecY:0,dampingX:0,dampingY:0,actionGrants:none,upUCue:null,upUFire:false,upUShine:false,j3Sound:null,j3Active:false,downUChecker:false,downUShadow:false,swingFrame:null,attackEvent:368};
 }
 export function advanceIchigoUpU(a,{animation=false,entered=false}={}){
  const s={...a,upUCue:null,upUFire:false,upUShine:false};if(!animation)return s;

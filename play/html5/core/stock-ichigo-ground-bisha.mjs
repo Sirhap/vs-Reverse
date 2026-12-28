@@ -1,4 +1,6 @@
 // Original #642 ordinary 必杀. This clock does not advance the opposing fighter during justRenderAnimate.
+import {hasIchigoFloorDashBishaGrant} from "./stock-ground-dash.mjs";
+import {hasIchigoDownUBishaGrant} from "./stock-ichigo-down-u.mjs";
 import {readIchigoProjectileTargetBody} from "./stock-ichigo-up-u.mjs";
 import {stockSecondJWorldRect,stockSecondJIntersection} from "./stock-second-j.mjs";
 import {stockGuardRearHit} from "./stock-guard.mjs";
@@ -11,13 +13,14 @@ export const isIchigoGroundBishaAction=(s,p)=>!!s&&owners.has(s)&&(!p||owners.ge
 export const isIchigoGroundBishaShot=(s,p)=>!!s&&shots.has(s)&&(!p||shots.get(s)===p);
 export function enterIchigoGroundBisha(pack,a,input,{enabled=false,animation=false,constrainedX=a?.x}={}){
  if(!isOriginalIchigoGroundBisha(pack)||!enabled||a?.id!=="ichigo"||a.slot!=="p1"||a.alive!==true||!a.grounded||a.inAir||a.actorSymbol!=null&&a.actorSymbol!==642||![1,-1].includes(a.facing)||
-  ![constrainedX,a.y,a.qi,a.vecX??0,a.vec2X??0].every(Number.isFinite)||a.qi<100||a.qi>300||!input?.super||input.up||input.down||input.assist||input.attack||input.skill||input.jump||input.dash)return null;
+  ![constrainedX,a.y,a.qi,a.vecX??0,a.vec2X??0].every(Number.isFinite)||a.qi<100||a.qi>300||!input?.super||input.up||input.down||input.assist)return null;
  const neutral=a.active==="move"&&["idle","walk"].includes(a.pose)&&a.actionState===0;
  const j1=a.active==="attack"&&a.actionState===10&&a.actionLabel==="砍1"&&a.frame>=135&&a.frame<=138&&a.actionGrants?.bisha==="必杀"&&a.actionGrants.bishaQi===100;
- if(!neutral&&!j1)return null;
+ const downU=hasIchigoDownUBishaGrant(a),dash=hasIchigoFloorDashBishaGrant(a);
+ if(!neutral&&!j1&&!downU&&!dash||!j1&&!downU&&!dash&&(input.attack||input.skill||input.jump||input.dash))return null;
  const v2=a.vec2X??0;
  return own(owners,pack,{frame:animation?487:486,x:constrainedX+((a.vecX??0)+v2)*.5,y:a.y,facing:a.facing,vecX:0,vec2X:damp(v2,.9),dampingX:0,qi:a.qi-100,
-  actionState:12,casterOnly:false,cue:null,issuedAt:null,shine:null,from:j1?"j1":a.pose});
+  actionState:12,casterOnly:false,cue:null,issuedAt:null,shine:null,from:j1?"j1":downU?"down-u":dash?"dash":a.pose});
 }
 export function stepIchigoGroundBisha(pack,s,{animation=false,worldRan=true,paused=false,constrainedX=s?.x}={}){
  if(!isOriginalIchigoGroundBisha(pack)||!isIchigoGroundBishaAction(s,pack)||s.frame<486||s.frame>=600||!Number.isFinite(constrainedX))return null;

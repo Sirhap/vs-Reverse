@@ -1,4 +1,5 @@
 // Source 上必杀 clock for the normal F2 #642. No autonomous cloned attacker or missile.
+import {hasIchigoFloorDashBishaGrant} from "./stock-ground-dash.mjs";
 import {isOriginalIchigoUpperBisha} from "./original-stock-ichigo-upper-bisha.mjs";
 import {stockSecondJWorldRect,stockSecondJIntersection} from "./stock-second-j.mjs";
 import {readIchigoProjectileTargetBody} from "./stock-ichigo-up-u.mjs";
@@ -9,12 +10,13 @@ export const isIchigoUpperBishaAction=(s,pack)=>owners.has(s)&&(!pack||owners.ge
 export const readIchigoUpperBishaBody=s=>isIchigoUpperBishaAction(s)&&s.bodyWarm?owners.get(s).body(s.frame):null;
 export function enterIchigoUpperBisha(pack,a,i,{enabled=false,animation=false,constrainedX=a?.x}={}){
  if(!enabled||!isOriginalIchigoUpperBisha(pack)||a?.id!=="ichigo"||a.slot!=="p1"||a.actorSymbol!=null&&a.actorSymbol!==642||a.alive!==true||!a.grounded||a.inAir||
-  ![constrainedX,a.y,a.qi,a.vecX??0,a.vec2X??0].every(Number.isFinite)||a.qi<100||a.qi>300||![1,-1].includes(a.facing)||!i?.super||!i.up||i.down||i.attack||i.assist||i.dash||i.jump||i.skill)return null;
+  ![constrainedX,a.y,a.qi,a.vecX??0,a.vec2X??0].every(Number.isFinite)||a.qi<100||a.qi>300||![1,-1].includes(a.facing)||!i?.super||!i.up||i.down||i.assist)return null;
  const neutral=a.active==="move"&&a.actionState===0&&["idle","walk"].includes(a.pose);
  const upJ=a.active==="ichigo-up-j"&&a.actionState===40&&a.actionLabel==="砍技2"&&a.frame>=259&&a.frame<=264&&a.actionGrants?.bishaUP==="上必杀"&&a.actionGrants.bishaUPQi===100;
- if(!neutral&&!upJ)return null;
+ const dash=hasIchigoFloorDashBishaGrant(a);
+ if(!neutral&&!upJ&&!dash||!upJ&&!dash&&(i.attack||i.dash||i.jump||i.skill))return null;
  const v2=a.vec2X??0;return seal(pack,{frame:animation?618:617,x:constrainedX+((a.vecX??0)+v2)*.5,y:a.y,vec2X:damp(v2),facing:a.facing,
-  qi:a.qi-100,actionState:12,casterOnly:false,bodyWarm:animation,overlayChild:1,sound:null,shine:null,from:upJ?"up-j":a.pose});
+  qi:a.qi-100,actionState:12,casterOnly:false,bodyWarm:animation,overlayChild:1,sound:null,shine:null,from:upJ?"up-j":dash?"dash":a.pose});
 }
 export function stepIchigoUpperBisha(pack,s,{worldRan=true,animation=false,paused=false,constrainedX=s?.x}={}){
  if(!isIchigoUpperBishaAction(s,pack)||s.frame===1||!Number.isFinite(constrainedX))return null;

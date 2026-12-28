@@ -28,11 +28,17 @@ try{
    }
   }
   let c=j.enterStockJAction(base),window=[];while(c.frame<=138&&c.frame!==1){const attached=go({...c,active:"attack"});if(attached)window.push(c.frame);c=j.advanceStockJAction(c,{animation:true});if(!c||c.pose==="idle")break;}
+  const down=await import("./core/stock-ichigo-down-u.mjs");let d=down.enterIchigoDownU({...base,qi:150},{down:true,skill:true},{enabled:true}),downWindow=[];
+  while(d.frame!==1){
+   const granted=go(d);if(granted){downWindow.push(d.frame);if(granted.from!=="down-u"||granted.qi!==d.qi-100)throw Error("wrong actual down-U bisha ownership");}
+   if(d.frame>=328){if(go(JSON.parse(JSON.stringify(d)))||go({...d,qi:99.999})||go({...d,actorSymbol:1168}))throw Error("forged/wrong shape or low Qi accepted");}
+   d=down.advanceIchigoDownU(d,{animation:true});
+  }
   const west=go({...base,facing:-1,pose:"walk",vecX:-6});let w=west;while(w.frame!==530)w=m.stepIchigoGroundBisha(pack,w,{animation:true,worldRan:!w.casterOnly});const wq=m.fireIchigoGroundBishaShot(pack,w);
   const forged=!m.fireIchigoGroundBishaShot(pack,{...w})&&!m.advanceIchigoGroundBishaShot(pack,{...wq},{stage});pack.dispose();
-  return {invalid,samples,states,markers,movement,shotChecks,frozen,window,west:[west.x,west.qi,wq.x-w.x,wq.y-w.y,wq.vx],forged,revoked:!m.stepIchigoGroundBisha(pack,w,{animation:true})};
+  return {invalid,samples,states,markers,movement,shotChecks,frozen,window,downWindow,west:[west.x,west.qi,wq.x-w.x,wq.y-w.y,wq.vx],forged,revoked:!m.stepIchigoGroundBisha(pack,w,{animation:true})};
  });
- assert(r.invalid&&r.frozen&&r.forged&&r.revoked);assert.deepEqual(r.window,[135,136,137,138]);
+ assert(r.invalid&&r.frozen&&r.forged&&r.revoked);assert.deepEqual(r.window,[135,136,137,138]);assert.deepEqual(r.downWindow,Array.from({length:13},(_,i)=>328+i));
  assert.deepEqual(r.states,[[488,12,true],[516,12,false],[580,40,false],[1,0,false]]);
  assert.deepEqual(r.samples.map(x=>x[0]),[488,495,516,519,527,530,544,551]);assert.deepEqual(r.movement,[[3,.3],[3,.3],[3,.3]]);
  const rounded=x=>Number(x.toFixed(4));

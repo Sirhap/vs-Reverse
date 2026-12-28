@@ -5,7 +5,7 @@ import {enterIchigoUpperBisha,stepIchigoUpperBisha,isIchigoUpperBishaAction,prob
 import {isOriginalIchigoGroundBisha} from "./original-stock-ichigo-ground-bisha.mjs";
 import {beginStockNarutoIchigoGroundBishaFly} from "./stock-naruto-ground-u-fly.mjs";
 import {applyLocalStockHurt,neutralActor} from "./local-duel-actors.mjs";
-import {applyStockGuardContact} from "./stock-guard.mjs";
+import {applyStockGuardContact,stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 import {resolveStagePosition,XIANSHI_STAGE} from "./xianshi-stage.mjs";
 const credit=(a,n)=>({...a,qi:Math.min(300,a.qi+n)});
 function reactBisha(p2,target,h){let victim;
@@ -25,14 +25,15 @@ const skills={
  "ichigo-super-bisha":{start:671,label:"超必杀",owns:isIchigoSuperBishaAction,enter:enterIchigoSuperBisha,advance:stepIchigoSuperBisha,contact:probeIchigoSuperBishaHit}
 };
 const packFor=(name,ground,upper,superArt)=>name==="ichigo-upper-bisha"?upper:name==="ichigo-super-bisha"?superArt:ground;
-function sync(actor,s,name,entry=false){
- const k=skills[name],next={...actor,active:name,pose:"bisha",actionLabel:k.label,actionState:s.actionState,frame:s.frame,cachedBodyFrame:s.frame,
+function sync(actor,s,name,entry=false,animation=false){
+ const k=skills[name];let next={...actor,active:name,pose:"bisha",actionLabel:k.label,actionState:s.actionState,frame:s.frame,cachedBodyFrame:s.frame,
   ichigoBisha:s,x:s.x,y:s.y,vecX:s.vecX??0,vec2X:s.vec2X,dampingX:s.dampingX??0,attackEvent:entry?k.start:null,
-  actionGrants:null,swingFrame:null,cue:null,...(entry?{qi:s.qi}:{})};
+  actionGrants:null,swingFrame:null,cue:null,...(entry?{qi:s.qi}:{}),...(entry&&s.from==="dash"?{isDashing:false,isCross:false,canBeHit:true,isAllowBeHit:true,isApplyG:true,gravityEnabled:true,dashCrossProof:false,ichigoFloorDash:null}:{})};
+ if(animation&&actor.ichigoDashRecovery){const e=stepStockGuardEnergyAnimation({...next,actionState:actor.actionState});next={...next,energy:e.energy,energyCooldown:e.energyCooldown,energyOverLoad:e.energyOverLoad,ichigoDashRecovery:e.energyCooldown>0||e.energy<e.energyMax};}
  return s.frame===1?neutralActor({...next,ichigoBisha:null},true):next;
 }
 export function ichigoBishaFrozen(pack,a,upper,superArt){const n=a?.active,p=packFor(n,pack,upper,superArt);return !!p&&skills[n]?.owns(a.ichigoBisha,p)&&a.ichigoBisha.casterOnly;}
-export function stepFrozenIchigoBisha(pack,a,animation,upper,superArt){const n=a.active,p=packFor(n,pack,upper,superArt);return sync(a,skills[n].advance(p,a.ichigoBisha,{animation,worldRan:false}),n);}
+export function stepFrozenIchigoBisha(pack,a,animation,upper,superArt){const n=a.active,p=packFor(n,pack,upper,superArt);return sync(a,skills[n].advance(p,a.ichigoBisha,{animation,worldRan:false}),n,false,animation);}
 export function wrapIchigoGroundBishaWorld(world,pack,prior,{allowEntry=true,upper=null,superArt=null}={}){
  if(!isOriginalIchigoGroundBisha(pack)||prior.stage!==XIANSHI_STAGE||prior.mode!==40)return world;
  return {...world,pauseWorld:world.pauseWorld||ichigoBishaFrozen(pack,prior.p1,upper,superArt),
@@ -43,7 +44,7 @@ export function wrapIchigoGroundBishaWorld(world,pack,prior,{allowEntry=true,upp
    const fixed=resolveStagePosition({...a,isFighter:true},{stage:c.stage,camera:{zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect},speedPlus:c.speedPlus??.5});
    const has=k.owns(a.ichigoBisha,p)&&a.active===n,opts={animation:c.animation,constrainedX:fixed.x};
    const s=has?k.advance(p,a.ichigoBisha,opts):k.enter(p,a,input,{...opts,enabled:allowEntry});
-   return s?sync(a,s,n,!has):world.stepActor(a,opp,input,c);
+   return s?sync(a,s,n,!has,c.animation):world.stepActor(a,opp,input,c);
   },
   resolveContacts(p1,p2,c){
    const pair=world.resolveContacts(p1,p2,c),k=skills[p1.active],p=packFor(p1.active,pack,upper,superArt);

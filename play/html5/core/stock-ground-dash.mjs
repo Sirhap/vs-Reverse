@@ -14,6 +14,39 @@ import {isOriginalChadAir} from "./original-stock-chad.mjs";
 import {hasChadGroundChainGrant} from "./stock-chad-first-j.mjs";
 import {isOriginalAirDashClip} from "./stock-ground-dash-fx.mjs";
 const freeze=Object.freeze,empty=freeze([]);
+// Signed first-form P1 ground dash on the ordinary Mode40 host; separate
+// from the old birth-only fixture and the already-admitted air dash.
+import {isVerifiedOriginalStockGroundDashArt} from "./stock-ground-dash-art.mjs";
+import {hasIchigoThirdJDashGrant} from "./stock-ichigo-third-j.mjs";
+import {hasIchigoUpUDashGrant} from "./stock-ichigo-up-u.mjs";
+const ichigoFloorDashReceipts=new WeakSet();
+export const isIchigoFloorDashReceipt=r=>ichigoFloorDashReceipts.has(r);
+export function hasIchigoFloorDashBishaGrant(a){
+ const r=a?.ichigoFloorDash;return isIchigoFloorDashReceipt(r)&&a.active==="dash"&&a.grounded&&!a.inAir&&!a.airDash&&a.id==="ichigo"&&a.slot==="p1"&&r.frame===a.frame&&r.phase==="motion"&&a.frame>=35&&a.frame<46;
+}
+export function cancelIchigoFloorDash(a){
+ if(!hasIchigoFloorDashBishaGrant(a))return null;
+ const r=freeze({...a.ichigoFloorDash,phase:"cancel",events:freeze([event("dash-cancel",a.frame,a,1)])});ichigoFloorDashReceipts.add(r);return r;
+}
+export function stepIchigoFloorDash(pack,a,input,c){
+ if(!isVerifiedOriginalStockGroundDashArt(pack)||c.mode!==40||c.stage!==XIANSHI_STAGE||a.id!=="ichigo"||a.slot!=="p1"||a.actorSymbol!=null&&a.actorSymbol!==642||!a.alive)return null;
+ let out;
+ const p=STOCK_GROUND_DASH.ichigo;
+ if(a.active==="dash"&&!a.airDash){if(!isIchigoFloorDashReceipt(a.ichigoFloorDash))return null;out=stepDash(a,null,input,c,{seat:1,cross:false,airOnly:false},p);}
+ else{
+  if(c.actionEnabled===false||!input.dash||input.down||input.skill||input.super||input.assist||!a.grounded||a.inAir||a.y!==XIANSHI_STAGE.playerBottom||!Number.isFinite(a.energy)||!canSpend(a,20)||a.dashUsed)return null;
+  const from=hasIchigoThirdJDashGrant(a)?"j3":hasIchigoUpUDashGrant(a)?"up-u":null,free=a.active==="move"&&!a.move?.jumpState&&["idle","walk"].includes(a.pose)&&a.actionState===0;
+  if(!from&&!free||free&&input.attack)return null;
+  const moved=advanceStockWalkPosition(resolveXianshiStage({...a,isFighter:true},{camera:stageCamera(c.camera)}));
+  if(moved.inAir)return null;
+  const n={...moved,facing:direction(a,input),active:"dash",pose:"dash",frame:34,cachedBodyFrame:null,actionState:15,actionLabel:"瞬步",airDash:false,
+   actionGrants:null,attackEvent:null,swingFrame:null,j3Active:false,j3Sound:null,upUCue:null,upUFire:false,upUShine:false,
+   vecX:0,vecY:0,dampingX:0,dampingY:0,isDashing:false,isCross:false,canBeHit:false,isAllowBeHit:false,gravityEnabled:false,isApplyG:false,...spend(a,20),dashUsed:true,dashCrossProof:true,ichigoDashFrom:from??a.pose};
+  out=advanceTimeline(n,c,[event("dash-enter",34,n,1)],p);
+ }
+ if(!out)return null;ichigoFloorDashReceipts.add(out.dash);return {...out,actor:{...out.actor,ichigoFloorDash:out.dash}};
+}
+
 export const STOCK_GROUND_DASH=freeze({
   ichigo:freeze({seat:1,entry:34,launch:35,stop:46,idle:49,speed:STOCK_WALK_PROFILES.ichigo.speed}),
   naruto:freeze({seat:2,entry:34,launch:35,stop:44,idle:49,speed:STOCK_WALK_PROFILES.naruto.speed}),

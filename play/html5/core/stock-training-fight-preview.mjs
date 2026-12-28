@@ -258,7 +258,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const sasukeDashButton=sasukeAirDash?controls.querySelector('[data-training-dash="p2"]'):null;
     const chadDash=!!chadDownJ&&resources.map.stage===XIANSHI_STAGE;
     const dashSeat=groundDash?"p"+groundDash.seat:didalaDash||sasukeAirDash||renjiAirDash||chadDash?"p2":null;
-    const dashControls=groundDash?.install(controls,ichigoAirDash?"both":dashSeat,{airOnly:groundDash?.airOnly===true})??(didalaDash||sasukeAirDash||renjiAirDash||chadDash?installStockTrainingDashControls(controls,dashSeat,{airOnly:false}):null);
+    const dashControls=groundDash?.install(controls,ichigoAirDash?"both":dashSeat,{airOnly:groundDash?.airOnly===true,groundSeats:ichigoAirDash?["p1"]:[]})??(didalaDash||sasukeAirDash||renjiAirDash||chadDash?installStockTrainingDashControls(controls,dashSeat,{airOnly:false}):null);
     const bishaButton=bisha?document.createElement("button"):null;
     if(bishaButton){bishaButton.type="button";bishaButton.dataset.key="KeyI";bishaButton.textContent="必杀";bishaButton.setAttribute("aria-label",bisha.superArt?(bisha.upper?"I 地面必杀，W+I 上必杀，S+I 超必杀":"I 地面必杀，S+I 超必杀"):bisha.upper?"一号地面必杀 I，W 加 I 为上必杀":"一号地面必杀 I");controls.querySelector('[data-key="KeyU"]').after(bishaButton);}
     const touch=bindSampledTouchControls(controls,{enabled,bufferTaps:false});

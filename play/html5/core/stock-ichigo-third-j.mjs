@@ -5,6 +5,8 @@ import {stepStockJumpPhysics,createStockJump} from "./stock-jump.mjs";
 import {createStockWalk} from "./stock-walk.mjs";
 import {createJumpPreviewState,resumeJumpAfterDash} from "./jump-preview-state.mjs";
 const F=Object.freeze,HIT=F({id:"k3",power:70,hitType:6,hitx:7,hity:-7,hurtTime:600,hurtType:0,isBreakDef:false});
+const thirdJTag=Symbol("Original #642 J3");
+export const hasIchigoThirdJDashGrant=a=>a?.[thirdJTag]===true&&a.active==="attack"&&a.actionLabel==="砍3"&&a.actionState===10&&Number.isInteger(a.frame)&&a.frame>=173&&a.frame<=183&&a.actionGrants?.dash==="瞬步";
 const none=F({}),grant=F({skill1:"砍技1",zhao3:"招3",zhao2:"招2",dash:"瞬步"});
 const active=[167,168,169],body=readStockFirstJFrame("ichigo",1).body;
 const make=([a,d,x,y])=>F({x:(20+x)/20,y:(-479+y)/20,width:a*1319/65536/20,height:d*810/65536/20});
@@ -14,7 +16,7 @@ export const readIchigoThirdJAttack=frame=>Number.isInteger(frame)?attacks[frame
 export function enterIchigoThirdJ(a,input,{enabled}={}){
  if(enabled!==true||a?.id!=="ichigo"||a.actionLabel!=="砍2"||a.actionState!==10||!Number.isInteger(a.frame)||a.frame<152||a.frame>=160||a.actionGrants?.attack!=="砍3"||!a.grounded||![1,-1].includes(a.facing)||
    input?.attack!==true||["up","down","jump","skill","super"].some(k=>input[k]))return null;
- return {...a,frame:164,actionLabel:"砍3",actionState:10,vecX:0,vecY:0,dampingX:0,dampingY:0,actionGrants:none,swingFrame:null,j2Active:false,j3Active:false,j3Sound:null};
+ return {...a,[thirdJTag]:true,frame:164,actionLabel:"砍3",actionState:10,vecX:0,vecY:0,dampingX:0,dampingY:0,actionGrants:none,swingFrame:null,j2Active:false,j3Active:false,j3Sound:null};
 }
 export function stepIchigoThirdJ(a,{animation}={}){
  const frame=a.frame+Number(animation),vecX=Math.sign(a.vecX)*Math.max(0,Math.abs(a.vecX)-(a.dampingX??0));

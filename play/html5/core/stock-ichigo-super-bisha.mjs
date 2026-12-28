@@ -1,4 +1,5 @@
 // F2 #642 floor S+I. Paid actionState 13; true focus-one and two flashes belong to its own timeline.
+import {hasIchigoFloorDashBishaGrant} from "./stock-ground-dash.mjs";
 import {isOriginalIchigoSuperBisha} from "./original-stock-ichigo-super-bisha.mjs";
 import {readIchigoProjectileTargetBody} from "./stock-ichigo-up-u.mjs";
 import {stockSecondJWorldRect,stockSecondJIntersection} from "./stock-second-j.mjs";
@@ -8,15 +9,16 @@ export const isIchigoSuperBishaAction=(s,p)=>owners.has(s)&&(!p||p===owners.get(
 export const readIchigoSuperBishaBody=s=>isIchigoSuperBishaAction(s)&&s.bodyWarm?owners.get(s).body(s.frame):null;
 export function enterIchigoSuperBisha(pack,a,input,{enabled=false,animation=false,constrainedX=a?.x}={}){
  if(!enabled||!isOriginalIchigoSuperBisha(pack)||a?.id!=="ichigo"||a.slot!=="p1"||a.actorSymbol!=null&&a.actorSymbol!==642||a.alive!==true||!a.grounded||a.inAir||
-  ![constrainedX,a.y,a.vecX??0,a.vec2X??0].every(Number.isFinite)||a.qi!==300||![1,-1].includes(a.facing)||!input?.down||!input.super||input.up||input.jump||input.assist||input.attack||input.skill||input.dash)return null;
+  ![constrainedX,a.y,a.vecX??0,a.vec2X??0].every(Number.isFinite)||a.qi!==300||![1,-1].includes(a.facing)||!input?.down||!input.super||input.up||input.assist)return null;
  // setAllAct in idle provides SUPER; setMoveAction in a walk does not.
  const stand=a.active==="move"&&a.pose==="idle"&&a.actionState===0;
  const grant=a.actionGrants?.bishaSUPER==="超必杀"&&a.actionGrants.bishaSUPERQi===300;
  const j2=grant&&a.active==="attack"&&a.actionLabel==="砍2"&&a.actionState===10&&a.frame>=152&&a.frame<=159;
  const downU=grant&&a.active==="ichigo-down-u"&&a.actionLabel==="招21"&&a.frame>=328&&a.frame<=340;
- if(!stand&&!j2&&!downU)return null;
+ const dash=hasIchigoFloorDashBishaGrant(a);
+ if(!stand&&!j2&&!downU&&!dash||!j2&&!downU&&!dash&&(input.jump||input.attack||input.skill||input.dash))return null;
  const v=a.vec2X??0;return seal(pack,{frame:animation?672:671,x:constrainedX+((a.vecX??0)+v)*.5,y:a.y,facing:a.facing,vec2X:damp(v),qi:0,actionState:13,
-  casterOnly:false,focusOne:false,bodyWarm:animation,overlayChild:1,sound:null,shines:null,from:stand?"stand":j2?"j2":"down-u"});
+  casterOnly:false,focusOne:false,bodyWarm:animation,overlayChild:1,sound:null,shines:null,from:stand?"stand":j2?"j2":dash?"dash":"down-u"});
 }
 export function stepIchigoSuperBisha(pack,s,{worldRan=true,animation=false,paused=false,constrainedX=s?.x}={}){
  if(!isIchigoSuperBishaAction(s,pack)||s.frame===1||!Number.isFinite(constrainedX))return null;

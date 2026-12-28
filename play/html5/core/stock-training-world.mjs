@@ -45,7 +45,7 @@ import {isVerifiedStockBattleResources,ownsStockBattleLoadingReceipts} from "./s
 import {createStockTrainingRestoreState,stepStockTrainingRestore} from "./stock-training-restore.mjs";
 import {createTrainingKonLane,beginTrainingKonWall} from "./stock-training-kon-lane.mjs";
 import {createTrainingGarraLane,beginTrainingGarraWall} from "./stock-training-garra-lane.mjs";
-import {stepStockGroundDash,STOCK_GROUND_DASH} from "./stock-ground-dash.mjs";
+import {stepStockGroundDash,STOCK_GROUND_DASH,stepIchigoFloorDash,cancelIchigoFloorDash} from "./stock-ground-dash.mjs";
 import {isVerifiedOriginalStockGroundDashArt,findOriginalStockGroundDashCell} from "./stock-ground-dash-art.mjs";
 import {isVerifiedStockGroundDashFx} from "./stock-ground-dash-fx.mjs";
 
@@ -327,6 +327,9 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
       // The close-pass lane admits ordinary approach and J, not partner specials.
       const partnerInput=dashWall&&!airDashOnly?(allowGroundDashCross?{left:input.left,right:input.right,attack:input.attack}:{}):input;
       if(ichigoDash&&actor.slot==="p1"){
+        if(actor.dashUsed&&!partnerInput.dash)actor={...actor,dashUsed:false};
+        const ground=!actor.inAir&&!actor.airDash&&prior.kon?.buff?.finished!==false?stepIchigoFloorDash(owner.dashPack,actor,partnerInput,context):null;
+        if(ground){ichigoDash=ground.dash;return {...ground.actor,ichigoDashRecovery:true};}
         // renderAirAction polls attackAIR/skillAIR before dash; doAction
         // clears the later dash grant. A held U+L must not pay dash stamina.
         const skillFirst=actor.active!=="dash"&&context.ichigoAirU===true&&partnerInput.skill&&!partnerInput.attack&&!partnerInput.super;
@@ -553,6 +556,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
     const event=freeze({type:"dash-hurt",frame:dash.frame,seat:groundDashSeat});
     dash=freeze({...dash,phase:"hurt",events:freeze([...dash.events,event])});
   }
+  if(ichigoDash&&before.p1.active==="dash"&&next.p1.active.includes("bisha")){const stopped=cancelIchigoFloorDash(before.p1);if(stopped)ichigoDash=stopped;}
   if(ichigoDash&&before.p1.active==="dash"&&next.p1.active==="hurt"&&next.contacts.some(c=>c.kind==="hit"&&c.target==="p1"))ichigoDash=freeze({...ichigoDash,phase:"hurt",events:freeze([...ichigoDash.events,freeze({type:"dash-hurt",frame:ichigoDash.frame,seat:1})])});
   const worldRan=next.tick>before.tick;
   if(!manuallyPaused&&!worldRan&&before.p1.energyBurst?.hold===0&&ownsStockEnergyBurst(bankaiPack?.burst,before.p1.energyBurst))next={...next,p1:{...next.p1,energyBurst:stepStockEnergyBurst(bankaiPack.burst,before.p1.energyBurst,{effectAnimation:effect.effectAnimation})}};
