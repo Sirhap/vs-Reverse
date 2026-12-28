@@ -1,4 +1,4 @@
-import {isOriginalSasukeXzAirJ} from "./original-stock-sasuke-xz.mjs";
+import {isOriginalSasukeXzAirJ,isOriginalSasukeXzDownJStart} from "./original-stock-sasuke-xz.mjs";
 import {isOriginalStockShockImpact} from "./original-stock-shock-impact.mjs";
 import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
 import {createLocalRoundAudio} from "./local-round-audio.mjs";
@@ -13,8 +13,8 @@ function shockTint(image){
  ctx.putImageData(p,0,0);tinted.set(image,cv);return cv;
 }
 export function createSasukeXzAirJMedia(entry,j4,{getSfxGain}={}){
- if(!j4||!isOriginalSasukeXzAirJ(entry?.airJ)||!isOriginalStockShockImpact(entry.shock))return null;
- return createSasukeShockMedia(entry.shock,j4,"tk",{getSfxGain});
+ if(!j4||!(isOriginalSasukeXzAirJ(entry?.airJ)||isOriginalSasukeXzDownJStart(entry?.xzDownJStart))||!isOriginalStockShockImpact(entry.shock))return null;
+ return createSasukeShockMedia(entry.shock,j4,["tk","kj11"],{getSfxGain});
 }
 export function createSasukeShockMedia(source,j4,strike,{getSfxGain,fly=false,attackerSeat="p2"}={}){
  if(!j4||!isOriginalStockShockImpact(source))return null;
