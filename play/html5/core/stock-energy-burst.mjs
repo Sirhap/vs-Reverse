@@ -2,8 +2,8 @@
 // the current, uninterrupted native hurt history, not an accumulated HP delta.
 import {isOriginalStockEnergyBurst} from "./original-stock-energy-burst.mjs";
 const F=Object.freeze,owners=new WeakMap(),own=(p,s)=>(owners.set(s,p),F(s));
-export function allowsStockEnergyBurst(a,input,hits){
- if(!a||a.alive!==true||a.comicType!==0||![21,22,23,24].includes(a.actionState)||input?.assist!==true||
+export function allowsStockHurtBreak(a,input,hits,comicType){
+ if(!a||a.alive!==true||![0,1].includes(comicType)||a.comicType!==comicType||![21,22,23,24].includes(a.actionState)||input?.assist!==true||
   !Number.isFinite(a.energy)||a.energy<50||!Number.isFinite(a.qi)||a.qi<100||!Array.isArray(hits)||!hits.length)return false;
  const last=hits.at(-1);if(typeof last?.id==="string"&&last.id.includes("bs"))return false;
  let damage=0;
@@ -13,6 +13,7 @@ export function allowsStockEnergyBurst(a,input,hits){
  }
  return damage<=210;
 }
+export const allowsStockEnergyBurst=(a,input,hits)=>allowsStockHurtBreak(a,input,hits,0);
 export function startStockEnergyBurst(p,a,input,hits){
  if(!isOriginalStockEnergyBurst(p)||!allowsStockEnergyBurst(a,input,hits)||![1,-1].includes(a.facing)||![a.x,a.y].every(Number.isFinite))return null;
  // Element has a fixed world-space rectangle and natural default HitVO values.

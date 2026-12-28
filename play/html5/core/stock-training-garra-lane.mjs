@@ -58,7 +58,8 @@ export function beginTrainingGarraWall(old,{
     pauseWorld:actor?.cinematic===true,
     get spawned(){return spawned;},
     beforeActor(owner,opponent,keys,{allowSummon=true}={}){
-      if(!allowSummon||owner.slot!=="p2"||!held||old.held||actor?.active||child?.active||owner.fzqi<100||
+      // Ordinary Sasuke uses native special(inputType,0), a held key rather than justDown.
+      if(!allowSummon||owner.slot!=="p2"||!held||(old.held&&owner.id!=="sasuke")||actor?.active||child?.active||owner.fzqi<100||
         !ownerReady(owner,keys,renji)||opponent.id!=="ichigo")return owner;
       spawned=true;
       contactEligible=true;

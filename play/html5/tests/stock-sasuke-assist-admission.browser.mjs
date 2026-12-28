@@ -17,9 +17,14 @@ try{
    const a=mk("sasuke",500,d,"p2"),enemy=mk("ichigo",500+d*40,-d,"p1");
    const idle=start(a,enemy);if(!idle.spawned||idle.n.fzqi!==0||idle.n.qi!==300)throw Error("native stand O");
    let g=a;for(let i=1;i<20;i++){g=h.stepActor(g,enemy,{down:true},{stage,mode:40,tick:i,outerTick:i,animation:i%2===0,actionEnabled:true,camera});if(g.frame===783&&g.defenseActive)break;}
+   let w=a;for(let i=1;i<12;i++){w=h.stepActor(w,enemy,d===1?{right:true}:{left:true},{stage,mode:40,tick:i,outerTick:i,animation:i%2===0,actionEnabled:true,camera});if(w.pose==="walk")break;}
+   const walking=start(w,enemy);if(w.pose!=="walk"||w.actionState!==0||!walking.spawned||walking.n.fzqi!==0||walking.n.qi!==300)throw Error("native walking O");
+   const pending=beginTrainingGarraWall(createTrainingGarraLane(),{input:{assist:true},renji:true});
+   pending.beforeActor({...a,active:"attack",actionState:10},enemy,{assist:true});if(pending.spawned)throw Error("attack O unexpectedly summoned");
+   const stillHeld=beginTrainingGarraWall(pending.finish().state,{input:{assist:true},renji:true}),eligible=stillHeld.beforeActor(a,enemy,{assist:true});if(!stillHeld.spawned||eligible.fzqi!==0)throw Error("held O lost on subsequent native state0");
    const guard=start(g,enemy);if(!guard.spawned||guard.n.fzqi!==0||guard.n.qi!==300||g.frame!==783)throw Error("native guard O");
    for(const forged of [{...g,ownGuardGrant:{}},{...a,active:"candidate-hurt",actionState:21},{...a,fzqi:99.999}])if(start(forged,enemy).spawned)throw Error("invalid O summoned assist");
-   rows.push({d,stand:[idle.n.fzqi,idle.n.qi],guard:[guard.n.fzqi,guard.n.qi],frame:g.frame});
+   rows.push({d,stand:[idle.n.fzqi,idle.n.qi],walk:[walking.n.fzqi,walking.n.qi],guard:[guard.n.fzqi,guard.n.qi],frame:g.frame});
   }
   e.dispose();return rows;
  });
