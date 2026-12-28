@@ -44,11 +44,16 @@ try{
    ctx.clearRect(0,0,800,600);if(!a.mode22UpU.draw(ctx,f,400,570,d)||!ctx.getImageData(0,0,800,600).data.some((v,i)=>i%4===3&&v))throw Error("W+U pixels "+f);
    upper.push([d,f]);
   }
-  const face=a.face("bar");const result={draw,guard,guardPcm,pcm,groundU,upper,face:[face.width,face.height],intro:[a.start,a.idle]};
+  const down=[];for(const d of [-1,1])for(const f of [416,417,428,432,433,441]){
+   ctx.clearRect(0,0,800,600);if(!a.mode22DownU.draw(ctx,f,400,570,d)||!ctx.getImageData(0,0,800,600).data.some((v,i)=>i%4===3&&v))throw Error("S+U pixels "+f);
+   down.push([d,f]);
+  }
+  if(a.mode22Shock.voice.length!==17792)throw Error("Type9 PCM");
+  const face=a.face("bar");const result={draw,guard,guardPcm,pcm,groundU,upper,down,face:[face.width,face.height],intro:[a.start,a.idle]};
   a.dispose();enemy.dispose();if(api.isOriginalMode22SasukePlayerEntry(a))throw Error("disposed source brand");
   return result;
  },process.env.BVN_MODE22_SASUKE_MISSING||null);
  if(process.env.BVN_MODE22_SASUKE_MISSING)assert.deepEqual(out,{rejected:true});
- else {assert.equal(out.draw.length,12);assert.equal(out.guard.length,10);assert.equal(out.groundU.length,18);assert.equal(out.upper.length,12);assert.deepEqual(out.intro,[889,950]);assert.deepEqual(out.face,[102,64]);}
+ else {assert.equal(out.draw.length,12);assert.equal(out.guard.length,10);assert.equal(out.groundU.length,18);assert.equal(out.upper.length,12);assert.equal(out.down.length,12);assert.deepEqual(out.intro,[889,950]);assert.deepEqual(out.face,[102,64]);}
  console.log(JSON.stringify(out));
 }finally{await b.close();}

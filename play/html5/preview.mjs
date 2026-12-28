@@ -1909,11 +1909,11 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
                   if(a.id!=="sasuke")return false;
                   const {x,y}=a.anchor??a,facing=a.facing;
                   const frame=a.timeline==="stand"?1:a.visualFrame;
-                  const ok=a.timeline==="sasuke-up-u"?source.mode22UpU.draw(world,frame,x,y,facing):a.timeline==="sasuke-ground-u"?source.mode22U.draw(world,frame,x,y,facing):a.timeline==="dash"?source.dash.draw(world,{frame,x,y,facing}):a.timeline==="guard"?source.ownGuard.draw(world,frame,x,y,facing):a.timeline==="candidate-j"?(frame>=224?source.j3:frame>=187?source.j2:source.firstJ).draw(world,frame,x,y,facing):
+                  const ok=a.timeline==="sasuke-down-u"?source.mode22DownU.draw(world,frame,x,y,facing):a.timeline==="sasuke-up-u"?source.mode22UpU.draw(world,frame,x,y,facing):a.timeline==="sasuke-ground-u"?source.mode22U.draw(world,frame,x,y,facing):a.timeline==="dash"?source.dash.draw(world,{frame,x,y,facing}):a.timeline==="guard"?source.ownGuard.draw(world,frame,x,y,facing):a.timeline==="candidate-j"?(frame>=224?source.j3:frame>=187?source.j2:source.firstJ).draw(world,frame,x,y,facing):
                     ["stand","walk","jump"].includes(a.timeline)?source.movement.draw(world,frame,a.timeline==="stand"?a.visualFrame:a.childFrame??0,x,y,facing):a.timeline==="victory"?source.actor.draw(world,frame,x,y,facing,Math.max(0,(a.childFrame??0)-1)):source.draw(world,{frame,x,y,facing});
                   if(!ok)throw Error("Missing signed Mode22 Sasuke drawing "+frame);return true;
                 },find:(id,label,frame,child)=>label==="ko-actor"?fightKo?.cardArt.actor[id].find(r=>r.frame===frame):label==="victory"?winnerArt.find(winnerArt.pack,id,frame,child):reciprocalRole(id,label)?reciprocalModule.findOriginalLocal2pCell(p2.reciprocal,id,label,frame):firstJModule.findOriginalFirstJCell(p2.basic,id,label,frame),
-                  image:(id,label)=>label==="ko-actor"?fightKo?.cardArt.images[id]:label==="victory"?winnerArt.pack.images[id]:reciprocalRole(id,label)?p2.reciprocal.images[id]:p2.basic.images[id]};
+                  image:(id,label)=>label==="ko-actor"?fightKo?.cardArt.images[id]:label==="victory"?winnerArt.pack.images[id]:uMedia.tintedImage(reciprocalRole(id,label)?p2.reciprocal.images[id]:p2.basic.images[id])};
                 const fx=()=>player.createFirstJFx({atlas:narutoEffect.atlas,frames:narutoEffect.frames,hitType:2,
                   guardFrames:source.mode22GuardContact.layout.contact,guardAtlas:source.mode22GuardContact.images.contact,guardBreakFrame:source.mode22GuardBreak.read,
                   play:cue=>cue==="contact"?voice.play(14):cue==="break"?voice.play(6):battleCpuAudio.play(cue==="swing"?58:cue==="hit"?3:-1)});
