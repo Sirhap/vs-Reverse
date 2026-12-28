@@ -7,7 +7,7 @@ export function observe(){
  AudioBufferSourceNode.prototype.start=function(...args){const b=this.buffer;if(b&&!this.loop)airHurtPcm.push(b.length);const id=b&&!this.loop&&({"22050/13824":14,"22050/27445":1028,"22050/31505":1031,"22050/12647":320,"11025/13248":8,"22050/21909":924,"22050/31744":817,"11025/9216":791,"22050/12750":794,"22050/20000":761,"22050/8261":319,"22050/29952":4,"22050/81489":601,"22050/29372":613,"22050/34919":1134,"11025/8064":7,"22050/3990":17,"22050/15868":79401,"22050/19584":882,"22050/21946":867,"22050/17952":18,"11025/9792":716,"22050/4700":721,"22050/17518":728,"44100/5286":960703,"44100/8064":703})[[b.sampleRate,b.length].join("/")];if(id===791&&b.numberOfChannels===1)ownBreakAudio++;if(id&&(id!==791||b.numberOfChannels===2))sounds.push(id);return Reflect.apply(start,this,args);};
  Object.defineProperty(window,"__bankaiProof",{get:()=>({burstArt,burstGold,source,form,effect,secondArt,thirdArt,black,downArt,purple,upperArt,upperDark,airArt,diveArt,diveShadow,downUArt,downUShadow,groundUArt,groundUShadow,upUArt,upUShadow,jumpArt,jumpAirArt,jumpLandArt,bankaiBishaArt,bankaiBishaShadow,bankaiFace,throwArt,throwShadow,riseArt,riseShadow,ultimateArt,ultimateAlpha,fullOld,fullMotion,fullJ,fullHurt,noFaceBack,bankaiDashArt,bankaiDashGray,bankaiDashDust,ownGuardArt,ownGuardFx,ownBreakFx,ownBreakAudio,bankaiAirDust,airHurtFx,airHurtPcm:airHurtPcm.slice(),half,halfForm,red,sounds:sounds.slice()})});
 }
-export async function verify({p,cdp,waitFight,born,missing=false,second=false,missingJ2=false,third=false,missingJ3=false,down=false,downMissing=false,upper=false,air=false,dive=false,groundDownU=false,groundNeutralU=false,groundUpU=false,neutralUFollow=false,upperToAirU=false,thirdToUpperU=false,secondToUpperJ=false,bankaiDoubleJump=false,bankaiRoofDrop=false,bankaiGroundBisha=false,bankaiThrow=false,bankaiThrowGuard=false,bankaiUpperBisha=false,bankaiSuperBisha=false,bankaiFullTransform=false,bankaiBishaCancels=false,bankaiBishaGuard=false,bankaiDash=false,bankaiOwnGuard=false,bankaiLivingZero=false,bankaiJ3Dash=false,bankaiRoofGuardDrop=false,bankaiOwnBreak=false,bankaiAirDash=false,bankaiAirDashReverse=false,bankaiAirDashChain=false,bankaiNeutralAirHurt=false,bankaiBurst=false,bankaiBurstLow=false}){
+export async function verify({p,cdp,waitFight,born,missing=false,second=false,missingJ2=false,third=false,missingJ3=false,down=false,downMissing=false,upper=false,air=false,dive=false,groundDownU=false,groundNeutralU=false,groundUpU=false,neutralUFollow=false,upperToAirU=false,thirdToUpperU=false,secondToUpperJ=false,bankaiDoubleJump=false,bankaiRoofDrop=false,bankaiGroundBisha=false,bankaiThrow=false,bankaiThrowGuard=false,bankaiUpperBisha=false,bankaiSuperBisha=false,bankaiFullTransform=false,bankaiBishaCancels=false,bankaiBishaGuard=false,bankaiDash=false,bankaiOwnGuard=false,bankaiLivingZero=false,bankaiJ3Dash=false,bankaiRoofGuardDrop=false,bankaiOwnBreak=false,bankaiAirDash=false,bankaiAirDashReverse=false,bankaiAirDashChain=false,bankaiNeutralAirHurt=false,bankaiBurst=false,bankaiBurstLow=false,bankaiGroundReverse=false,bankaiWalkGates=false}){
  const rows=()=>p.evaluate(()=>bvnStockTrainingFightEvidence.rows),form=r=>r.groundBisha?.form;
  if(missing){await p.keyboard.down("j");await p.keyboard.down("k");await p.clock.runFor(300);await p.keyboard.up("j");await p.keyboard.up("k");assert(!(await rows()).some(r=>form(r)));await waitFight(r=>r.p1.frame===1,"basic timeline released");await p.keyboard.down("i");await waitFight(r=>r.p1.admitted===486,"ordinary I still plays");await p.keyboard.up("i");return;}
  await p.keyboard.down("j");await p.keyboard.down("k");const enter=await waitFight(r=>r.groundBisha?.form?.[0]===2,"original neutral JK #642");await p.keyboard.up("k");await p.keyboard.up("j");assert.equal(enter.last.p1.qi,0);
@@ -15,6 +15,37 @@ export async function verify({p,cdp,waitFight,born,missing=false,second=false,mi
  const all=await rows(),old=all.filter(r=>r.groundBisha?.form?.[3]),opening=all.find(r=>r.groundBisha?.form?.[1]===1168);
  assert(old.length>=260);assert.equal(new Set(old.map(r=>r.world)).size,1);assert.equal(opening.p1.frame,912);assert.equal(opening.p1.hp,born.p1.hp);assert(old.every(r=>r.groundBisha.zoom===3.5));
  await p.keyboard.down("d");await waitFight(r=>r.groundBisha?.form?.[5]==="ichigo_wanjie"&&r.p2.x-r.p1.x<55&&r.p1.facing===1,"move toward real opponent after transformation");await p.keyboard.up("d");await waitFight(r=>r.p1.frame===1,"new form returns to stand");
+ if(bankaiWalkGates){
+  const warmFromWalk=async(key,frame)=>{
+   await p.keyboard.down("a");await waitFight(r=>r.p1.facing===-1&&r.p1.frame>=10&&r.p1.frame<18&&r.p2.x-r.p1.x>145,"true reverse walking");
+   const begin=(await rows()).at(-1).tick;await p.keyboard.down("s");await p.keyboard.down(key);
+   const guard=(await waitFight(r=>r.p1.active==="bankai-guard"&&r.p1.frame>=802&&r.p1.frame<=805,"walking down chord enters defense first")).last;
+   await p.keyboard.up(key);await p.keyboard.up("a");const gate=(await waitFight(r=>r.p1.active==="bankai-guard"&&r.p1.frame===805,"native warm defense")).last;
+   assert(!(await rows()).some(r=>r.tick>begin&&r.tick<=gate.tick&&r.p1.admitted===frame));
+   await p.keyboard.down(key);const entry=(await waitFight(r=>r.p1.admitted===frame,"fresh true warm-guard grant")).last;await p.keyboard.up(key);await p.keyboard.up("s");
+   await waitFight(r=>r.p1.frame===1&&r.p1.active==="move","native action returns standing");return [guard.p1.frame,gate.p1.frame,entry.p1.frame];
+  };
+  const j=await warmFromWalk("j",204),u=await warmFromWalk("u",347);
+  const proof=await p.evaluate(()=>__bankaiProof);assert(proof.ownGuardArt>0&&proof.downArt>0&&proof.downUArt>0&&!((await rows()).some(r=>r.contacts.length)));
+  assert.deepEqual(proof.sounds.filter(v=>[791,794,761,867,18].includes(v)),[791,794,761,867,18]);
+  console.log(JSON.stringify({j,u,guard:proof.ownGuardArt,jArt:proof.downArt,uArt:proof.downUArt,sounds:proof.sounds}));return;
+ }
+ if(bankaiGroundReverse){
+  await p.keyboard.down("a");await waitFight(r=>r.p1.facing===-1&&r.p2.x-r.p1.x>160,"true retreat opposite target");await p.keyboard.up("a");await waitFight(r=>r.p1.frame===1,"reverse standing");
+  const begin=(await rows()).at(-1).tick;
+  await p.keyboard.down("j");const first=(await waitFight(r=>r.p1.frame===145&&r.p1.active==="bankai-j","original reverse J1")).last;await p.keyboard.up("j");assert.equal(first.p1.facing,-1);
+  await waitFight(r=>r.p1.frame===151,"original J2 grant");await p.keyboard.down("j");const second=(await waitFight(r=>r.p1.frame===162&&r.p1.active==="bankai-j2","original reverse J2")).last;await p.keyboard.up("j");assert.equal(second.p1.facing,-1);
+  await waitFight(r=>r.p1.frame===170,"original J3 grant");await p.keyboard.down("j");const third=(await waitFight(r=>r.p1.frame===182&&r.p1.active==="bankai-j3","original reverse J3")).last;await p.keyboard.up("j");assert.equal(third.p1.facing,-1);
+  await waitFight(r=>r.p1.frame===191,"complete reverse source J3");await waitFight(r=>r.p1.frame===1,"original reverse J3 recovery");
+  const tail1=(await rows()).filter(r=>r.tick>begin);assert(!tail1.some(r=>r.contacts.length));
+  const d=(await rows()).at(-1);if(d.p1.facing!==-1){await p.keyboard.down("a");await waitFight(r=>r.p1.facing===-1,"reverse direction");await p.keyboard.up("a");await waitFight(r=>r.p1.frame===1,"reverse stand");}
+  await p.keyboard.down("w");await p.keyboard.down("j");const upper=(await waitFight(r=>r.p1.frame===238&&r.p1.active==="bankai-up-j","true reverse upper J")).last;await p.keyboard.up("j");await p.keyboard.up("w");assert.equal(upper.p1.facing,-1);
+  await waitFight(r=>r.p1.frame===255,"native upper aerial grant");await waitFight(r=>r.p1.active==="move"&&r.p1.frame===76,"native gravity resumes");await waitFight(r=>r.p1.frame===1,"native landing");
+  const after=(await rows()).filter(r=>r.tick>begin);assert(!after.some(r=>r.contacts.length));assert(after.every(r=>r.p2.hp===1000));
+  const pf=await p.evaluate(()=>__bankaiProof);assert(pf.secondArt&&pf.thirdArt&&pf.upperArt&&pf.black&&pf.upperDark);
+  assert.deepEqual(pf.sounds.filter(v=>[703,761,319,817].includes(v)),[703,703,761,319,817,319]);
+  console.log(JSON.stringify({frames:[first.p1.frame,second.p1.frame,third.p1.frame,upper.p1.frame],reverse:[first.p1.facing,second.p1.facing,third.p1.facing,upper.p1.facing],draw:[pf.secondArt,pf.thirdArt,pf.upperArt],hp:after.at(-1).p2.hp,sounds:pf.sounds}));return;
+ }
  if(bankaiBurst){
   await waitFight(r=>r.p1.qi===300&&r.p1.frame===1,"training restore full qi");
   const before=(await rows()).at(-1).tick;

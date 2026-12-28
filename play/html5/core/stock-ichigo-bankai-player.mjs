@@ -151,7 +151,11 @@ function advancePlayer(p,a,b,input,c){
   const seed=finishBankaiOwnGuard(a,{...a,active:"move",move:createJumpPreviewState({...createStockWalk(a.id,fixed),actionState:20,platformContact:fixed.platformContact})});
   const drop=move(seed,b,input,{...c,bankaiAirJump:true});if(drop.move.evidence.event==="drop")return drop;
  }
- const guard=b.id==="naruto"?advanceBankaiOwnGuard(p,a,input,c,fixed):null;if(guard)return guard;
+ // setMoveAction grants defense but not skill1/zhao2. A down chord from
+ // real walking therefore first enters guard rather than borrowing idle grants.
+ const walkDown=a.active==="move"&&a.pose==="walk"&&input.down&&!input.up&&Boolean(input.attack)!==Boolean(input.skill)&&!input.jump&&!input.super&&!input.assist&&!input.dash;
+ const guardInput=walkDown?{...input,attack:false,skill:false}:input;
+ const guard=b.id==="naruto"?advanceBankaiOwnGuard(p,a,guardInput,c,fixed):null;if(guard)return guard;
  const j2=a.bankaiJ2??(j&&p.j2?enterIchigoWanjieSecondJ(p.j1,p.j2,j,input,{enabled:c.actionEnabled!==false,constrainedX:fixed.x}):null);
  const j3=a.bankaiJ3??(j2&&p.j3?enterIchigoWanjieThirdJ(p.j2,p.j3,j2,input,{enabled:c.actionEnabled!==false,constrainedX:fixed.x}):null);
  if(j3&&isIchigoWanjieThirdJ(j3,p.j3)){

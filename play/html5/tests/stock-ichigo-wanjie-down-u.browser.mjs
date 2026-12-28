@@ -6,7 +6,7 @@ try{const page=await b.newPage();await page.goto(new URL("index.html",url).href)
  const proof=await page.evaluate(async()=>{
  const A=await import("./core/original-stock-ichigo-wanjie.mjs"),U=await import("./core/stock-ichigo-wanjie-down-u.mjs"),p=await A.loadOriginalIchigoWanjieDownU(),brush=new OffscreenCanvas(420,320).getContext("2d");
  const actor={id:"ichigo_wanjie",actorSymbol:1168,x:210,y:200,alive:true,grounded:true,active:"move",actionState:0,pose:"idle",frame:1,facing:1},key={skill:true,down:true};let n=0,min=Infinity,trace=[],hits=[];
- for(const v of [{id:"ichigo"},{inAir:true},{grounded:false},{actorSymbol:1855},{actionState:11}])if(U.enterIchigoWanjieDownU(p,{...actor,...v},key))throw Error("false entry");
+ for(const v of [{id:"ichigo"},{inAir:true},{grounded:false},{actorSymbol:1855},{actionState:11},{pose:"walk",frame:10},{frame:10}])if(U.enterIchigoWanjieDownU(p,{...actor,...v},key))throw Error("false entry");
  if(U.enterIchigoWanjieDownU({...p},actor,key))throw Error("forged");
  for(const facing of [-1,1]){
  let s=U.enterIchigoWanjieDownU(p,{...actor,facing},key);while(s.pose!=="idle"){
