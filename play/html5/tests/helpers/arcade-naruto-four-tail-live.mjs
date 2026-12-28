@@ -2,7 +2,7 @@ import {trialFourTailKo} from "./arcade-naruto-four-tail-ko-live.mjs";
 import assert from "node:assert/strict";
 // Keep the ordinary round playing: all 600 qi for the two transformations
 // comes from real attacks, not a test write to either fighter.
-export async function trialNarutoFourTail(p,{read,run,cdp,pts},firstJ=false,hurt=false,chain=false,fourth=false,ko=false,downU=false,steelProof=false,neutralU=false,upJ=false,upU=false,downJ=false,upI=false,neutralI=false,downI=false){
+export async function trialNarutoFourTail(p,{read,run,cdp,pts},firstJ=false,hurt=false,chain=false,fourth=false,ko=false,downU=false,steelProof=false,neutralU=false,upJ=false,upU=false,downJ=false,upI=false,neutralI=false,downI=false,throw1=false){
  let r=await read(),cuts=0;const startHp=r.vhp,startLife=r.hp,rows=[];
  const approach=async()=>{const key=r.vx>=r.x?"d":"a";if(Math.abs(r.vx-r.x)<45){const back=key==="d"?"a":"d";await p.keyboard.down(back);for(let n=0;n<100&&Math.abs(r.vx-r.x)<65;n++)r=await run(17);await p.keyboard.up(back);}
   await p.keyboard.down(key);
@@ -25,6 +25,25 @@ export async function trialNarutoFourTail(p,{read,run,cdp,pts},firstJ=false,hurt
  assert(walk.vec===-10&&walk.sym===1858&&r.x<x&&r.frame===1&&r.id==="naruto");
  const steps=await p.evaluate(n=>window.bleachSound.slice(n).map(v=>v[0]),stepStart);assert(steps.filter(n=>[16128,13824].includes(n)).length>=2,JSON.stringify(steps));
  const pixels=await p.evaluate(()=>window.wankaiDraw);assert(pixels.second>100&&pixels.four>2);console.log(JSON.stringify({cuts,rows,frozen:[...frozen],syms:[...syms],hp:r.hp,frame:r.frame,id:r.id,vec:walk.vec,pcm,steps,pixels}));
+
+ if(throw1){
+  // Move along the actual floor into the signed body reach. Direction
+  // remains held as the capture button is pressed in the real input buffer.
+  await p.evaluate(()=>window.fourPull=true);await p.keyboard.down("a");for(let n=0;n<420&&r.x>1200;n++)r=await run(17);await p.keyboard.up("a");
+  for(let n=0;n<420&&(r.vwall||Math.abs(r.vx-r.x)>55||r.pose!=="idle");n++)r=await run(17);await p.evaluate(()=>window.fourPull=false);
+  assert(r.x<1250&&!r.vwall&&Math.abs(r.vx-r.x)<=55,JSON.stringify(r));
+  let key=r.vx>=r.x?"d":"a";await p.keyboard.down(key);
+  for(let n=0;n<80&&Math.abs(r.vx-r.x)>33;n++)r=await run(8);
+  const start=r.vhp,qi=r.qi,vqi=r.vqi,tick=r.tick,cues=await p.evaluate(()=>window.bleachSound.length),baseline=await p.evaluate(()=>({draw:window.wankaiDraw.throw1,catchDraw:window.bleachCatchDraw})),frames=new Set(),hits=new Map(),ys=[],freeze=new Set();let seen=false,flash=false,shake=false;
+  await p.keyboard.down("j");
+  for(let n=0;n<500;n++){r=await run(8);if(r.phase==="naruto-sw-throw1"){frames.add(r.frame);if(!seen){seen=true;await p.keyboard.up("j");await p.keyboard.up(key);}}if(r.vair)ys.push([r.vvy,r.vyPos]);flash||=r.slashFx.shine>0;shake||=r.slashFx.shakeY!==0;freeze.add(r.freeze);
+   for(const h of r.contacts)if(h.tick>tick&&h.attacker==="p1")hits.set(h.tick,h);
+   if(seen&&r.phase==="naruto-sw-move"&&r.vpose==="idle")break;
+  }
+  await p.keyboard.up("j");await p.keyboard.up(key);
+  const pcm=await p.evaluate(n=>window.bleachSound.slice(n).map(v=>v[0]),cues),art=await p.evaluate(()=>({draw:window.wankaiDraw.throw1,catchDraw:window.bleachCatchDraw})),data={r,start,qi,vqi,frames:[...frames],hits:[...hits.values()],ys,freeze:[...freeze],flash,shake,pcm,art,baseline};
+  assert(seen&&r.vhp===start-50&&Math.abs(r.qi-qi-18.5)<1e-7&&r.vqi===vqi+4&&hits.size===2&&[...hits.values()].map(h=>h.frame).join()==="543,548"&&[...hits.values()].map(h=>h.hitType).join()==="11,6"&&flash&&shake&&freeze.has(24)&&pcm.includes(5344)&&pcm.includes(9024)&&art.draw-baseline.draw>10&&art.catchDraw-baseline.catchDraw>2&&ys.length&&r.phase==="naruto-sw-move"&&r.frame===1,JSON.stringify(data));console.log(JSON.stringify(data));return;
+ }
  if(upI||neutralI||downI){
   // Earn the exact 100 or 300 native qi from real reverse whiffs,
   // not from a modified life bar or a synthesized actor.

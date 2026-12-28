@@ -27,6 +27,7 @@ const f=Object.freeze,actors=f({uryuu:f({symbol:387,hurt:985,heavy:2,energy:150,
 const fallOwners=new WeakMap(),lockedHits=new WeakMap(),terminal=new WeakMap(),targetOwners=new WeakMap();
 export const isArcadeBleachJ4Fall=(a,mission)=>fallOwners.get(a)===mission&&a.active==="j4-fall"&&a.j4Jump?.fighter===a.id&&a.j4Jump.frame===a.frame;
 export function ownsBleachArcadeTarget(actor,{mission,entry,resources,receipts}={}){const v=targetOwners.get(actor);return !!v&&v.mission===mission&&v.entry===entry&&(!resources||v.resources===resources)&&(!receipts||v.receipts===receipts)&&ownsStockBattleLoadingReceipts(v.resources,v.receipts);}
+export function readOwnedBleachArcadeTargetBody(a,authority){return ownsBleachArcadeTarget(a,authority)?targetOwners.get(a).body():null;}
 export function claimBleachNarutoFatal(hit,{mission,entry,resources,receipts,attacker,victim,clone,downShot}={}){const v=terminal.get(hit);if(v?.mission!==mission||v.entry!==entry||v.resources!==resources||v.receipts!==receipts||v.attacker!==attacker||v.victim!==victim||v.clone!==clone||v.downShot!==downShot)return false;terminal.delete(hit);return true;}
 export function claimBleachNarutoLockedHit(hit,death,attacker,victim){
  const v=lockedHits.get(hit);if(!v||v.death!==death||v.attacker!==attacker||v.victim!==victim||!ownsRenderedGroundKoVictim(victim,death))return false;
@@ -38,7 +39,7 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
  if(!profile||!isStockArcadeBleachFirstStage(mission)||!isOriginalArcadeSecondFighter(entry,mission.p2.fighter)||!ownsStockBattleLoadingReceipts(resources,receipts)||resources.map.scene!=="jianchang")return null;
  const targets=new WeakSet(),hits=new WeakMap(),spent=new WeakSet();
  const live=()=>ownsStockBattleLoadingReceipts(resources,receipts)&&isOriginalArcadeSecondFighter(entry);
- const own=a=>{const v=f(a);targets.add(v);targetOwners.set(v,{mission,entry,resources,receipts});if(v.active==="j4-fall")fallOwners.set(v,mission);return v;};
+ const own=a=>{const v=f(a);targets.add(v);targetOwners.set(v,{mission,entry,resources,receipts,body:()=>body(v)});if(v.active==="j4-fall")fallOwners.set(v,mission);return v;};
  const valid=a=>live()&&targets.has(a)&&a.id===entry.id&&a.actorSymbol===profile.symbol;
  const floor=a=>a.y===stage.playerBottom&&!a.inAir&&a.x>stage.left&&a.x<stage.right;
  function beginTarget({x,y,facing,hp=1000}={}){
