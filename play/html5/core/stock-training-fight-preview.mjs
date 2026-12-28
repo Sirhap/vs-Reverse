@@ -4,6 +4,7 @@ import {createStockTrainingGarraPainter} from "./stock-training-garra-paint.mjs"
 import {createStockTrainingGarraVoices} from "./stock-training-garra-voices.mjs";
 import {createStockActorSteelGlow,stockSteelGlow} from "./stock-steel-glow.mjs";
 import {createRenjiBishaPlayback} from "./stock-renji-bisha-media.mjs";
+import {createSasukeXzAirDashMedia} from "./stock-sasuke-xz-air-dash-media.mjs";
 import {createRenjiAirDashMedia} from "./stock-renji-air-dash.mjs";
 import {createChadDownJMedia} from "./stock-chad-down-j-media.mjs";
 import {createChadJ4Media} from "./stock-chad-j4-media.mjs";
@@ -251,6 +252,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const konHit=konPainter?createFirstJFx({frames:narutoFx.frames,atlas:narutoFx.atlas,play:()=>{},hitType:2}):null;
     const visible=()=>!disposed&&!document.hidden;
     const enabled=()=>visible()&&sceneTransfer.actionEnabled&&!menu?.state.visible;
+    const xzAirDash=candidate?.xzAirDashFx&&resources.map.stage===XIANSHI_STAGE?createSasukeXzAirDashMedia(candidate,{getSfxGain}):null;
     const renjiAirDash=candidate?.renjiAirDashClip?createRenjiAirDashMedia(candidate,{getSfxGain}):null;
     const didalaDash=["didala","obito"].includes(candidate?.id);
     const obitoDash=candidate?.id==="obito";let obitoDust=[];
@@ -258,8 +260,8 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const sasukeAirDash=candidate?.id==="sasuke"&&!!candidate.airDashFx&&resources.map.stage===XIANSHI_STAGE;
     const sasukeDashButton=sasukeAirDash?controls.querySelector('[data-training-dash="p2"]'):null;
     const chadDash=!!chadDownJ&&resources.map.stage===XIANSHI_STAGE;
-    const dashSeat=groundDash?"p"+groundDash.seat:didalaDash||sasukeAirDash||renjiAirDash||chadDash?"p2":null;
-    const dashControls=groundDash?.install(controls,ichigoAirDash?"both":dashSeat,{airOnly:groundDash?.airOnly===true,groundSeats:ichigoAirDash?["p1"]:[]})??(didalaDash||sasukeAirDash||renjiAirDash||chadDash?installStockTrainingDashControls(controls,dashSeat,{airOnly:false}):null);
+    const dashSeat=groundDash?"p"+groundDash.seat:didalaDash||sasukeAirDash||renjiAirDash||chadDash||xzAirDash?"p2":null;
+    const dashControls=groundDash?.install(controls,ichigoAirDash?"both":dashSeat,{airOnly:groundDash?.airOnly===true,groundSeats:ichigoAirDash?["p1"]:[]})??(didalaDash||sasukeAirDash||renjiAirDash||chadDash||xzAirDash?installStockTrainingDashControls(controls,dashSeat,{airOnly:!!xzAirDash}):null);
     const bishaButton=bisha?document.createElement("button"):null;
     if(bishaButton){bishaButton.type="button";bishaButton.dataset.key="KeyI";bishaButton.textContent="必杀";bishaButton.setAttribute("aria-label",bisha.superArt?(bisha.upper?"I 地面必杀，W+I 上必杀，S+I 超必杀":"I 地面必杀，S+I 超必杀"):bisha.upper?"一号地面必杀 I，W 加 I 为上必杀":"一号地面必杀 I");controls.querySelector('[data-key="KeyU"]').after(bishaButton);}
     const touch=bindSampledTouchControls(controls,{enabled,bufferTaps:false});
@@ -274,7 +276,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     if(downJ)for(const [target,type] of targets)target.addEventListener(type,e=>{if(e.isTrusted)downJ.unlock();},{signal:lifecycle.signal});
     if(thirdJ)for(const [target,type] of targets)target.addEventListener(type,e=>{if(e.isTrusted)thirdJ.unlock();},{signal:lifecycle.signal});
     if(throwMedia)for(const [target,type] of targets)target.addEventListener(type,e=>{if(e.isTrusted)throwMedia.unlock();},{signal:lifecycle.signal});
-    if(candidateVoice)for(const [target,type] of targets)target.addEventListener(type,e=>{if(e.isTrusted){curseVoice?.unlock();candidateVoice.unlock();ulquiorraGround?.unlock();chadJ4?.unlock();chadDownJ?.unlock();burstAudio?.unlock();renjiAirDash?.unlock();renjiBisha?.unlock();chadBisha?.unlock();renjiDirection?.unlock();uryuuMedia?.unlock();sasukeHeavy?.unlock();sasukeDownJ?.unlock();xzJ5?.unlock();xzAirJ?.unlock();}},{signal:lifecycle.signal});
+    if(candidateVoice)for(const [target,type] of targets)target.addEventListener(type,e=>{if(e.isTrusted){curseVoice?.unlock();candidateVoice.unlock();ulquiorraGround?.unlock();chadJ4?.unlock();chadDownJ?.unlock();burstAudio?.unlock();renjiAirDash?.unlock();xzAirDash?.unlock();renjiBisha?.unlock();chadBisha?.unlock();renjiDirection?.unlock();uryuuMedia?.unlock();sasukeHeavy?.unlock();sasukeDownJ?.unlock();xzJ5?.unlock();xzAirJ?.unlock();}},{signal:lifecycle.signal});
     if(groundUAudio)for(const [target,type] of targets)target.addEventListener(type,event=>{
       if(event.isTrusted)groundUAudio.unlock();},{signal:lifecycle.signal});
     const dashReceipts=new WeakSet();
@@ -349,7 +351,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
             world.drawImage(sasukeDownJ?.tintedImage(actor,pack.images[id])??xzAirJ?.tintedImage(actor,pack.images[id])??pack.images[id],cell.sx,cell.sy,cell.sw,cell.sh,cell.x,cell.y,cell.width,cell.height);
           }finally{world.restore();}
         }
-        renjiAirDash?.draw(world);
+        renjiAirDash?.draw(world);xzAirDash?.draw(world);
         for(const d of obitoDust){const r=candidate.dash.dust(d.age),c=r?.cell;if(!c)continue;
           world.save();try{world.translate(d.x,d.y);world.scale(d.facing,1);world.drawImage(r.image,c.sx,c.sy,c.width,c.height,c.x,c.y,c.width,c.height);}finally{world.restore();}}
         if(sai)sai.draw(world,state.sai);
@@ -441,7 +443,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
         ...(groundDash?{dash:receipt.dash??null}:{}),...(ichigoAirDash?{ichigoDash:receipt.ichigoDash??null,ichigoDashShadow:ichigoDashShadow?.read()}:{}),
         ...(dashShadow?{dashShadow:dashShadow.read()}:{}),
         ...(kenshinWalkShadow?{kenshinWalkShadow:kenshinWalkShadow.read()}:{}),
-        ...(chadBisha?{chadBisha:chadBisha.read(),chadCamera:{zoom:battle.camera.zoom,scale:battle.camera.scale}}:{}),...(renjiBisha?{renjiBisha:renjiBisha.read(),renjiShakeY:renjiBisha.shiftY(),renjiCamera:{zoom:battle.camera.zoom,scale:battle.camera.scale}}:{}),...(renjiAirDash?{renjiAirDash:renjiAirDash.read()}:{}),...(jumpFx?{narutoJump:jumpEvidence(2),ichigoJump:jumpEvidence(1)}:{}),
+        ...(chadBisha?{chadBisha:chadBisha.read(),chadCamera:{zoom:battle.camera.zoom,scale:battle.camera.scale}}:{}),...(renjiBisha?{renjiBisha:renjiBisha.read(),renjiShakeY:renjiBisha.shiftY(),renjiCamera:{zoom:battle.camera.zoom,scale:battle.camera.scale}}:{}),...(xzAirDash?{xzAirDash:xzAirDash.read()}:{}),...(renjiAirDash?{renjiAirDash:renjiAirDash.read()}:{}),...(jumpFx?{narutoJump:jumpEvidence(2),ichigoJump:jumpEvidence(1)}:{}),
         ...(throwMedia?{ichigoThrow:throwMedia.witness()}:{}),...(renjiDirection?{renjiDirection:renjiDirection.witness()}:{}),...(ulquiorraGround?{ulquiorraGround:ulquiorraGround.witness()}:{}),...(chadJ4?{chadJ4:chadJ4.witness()}:{}),...(chadDownJ?{chadDownJ:chadDownJ.witness(),chadType5:chadDownJ.impactWitness(),...(battle.p2.chadAir?{chadAir:{frame:battle.p2.chadAir.frame,phase:battle.p2.chadAir.phase,childTick:battle.p2.chadAir.childTick,skillGrant:battle.p2.chadAir.skillGrant,shadow:battle.p2.chadAir.shadow,floorGrant:battle.p2.chadAir.floorGrant,event:battle.p2.chadAir.event,airHitTimes:battle.p2.chadAir.airHitTimes,jumpTimes:battle.p2.chadAir.jumpTimes}}:{})}:{}),...(sasukeDownJ?{sasukeDownJ:sasukeDownJ.witness()}:{}),...(sasukeHeavy?(candidate.id==="sasuke"?{sasukeJ3:sasukeHeavy.witness()}:{xzJ4:sasukeHeavy.witness()}):{}),...(xzJ5?{xzJ5:{...xzJ5.witness(),shots:battle.p2.xzShots??[]}}:{}),...(xzAirJ?{xzAirJ:xzAirJ.witness()}:{}),...(uryuuMedia?{uryuuArrow:{...uryuuMedia.witness(),arrows:battle.p2.uryuuArrows??[]}}:{}),
         ...(bisha?{groundBisha:{form:battle.p1.bankai?[(battle.p1.fullTransform??battle.p1.bankai).outer,(battle.p1.fullTransform??battle.p1.bankai).actor,(battle.p1.fullTransform??battle.p1.bankai).frame,(battle.p1.fullTransform??battle.p1.bankai).casterOnly,battle.p1.active,battle.p1.id]:null,...bisha.witness(),zoom:battle.camera.zoom,scale:battle.camera.scale,bankaiOwnGuard:battle.p1.bankaiGuard?{frame:battle.p1.frame,pose:battle.p1.pose,hiting:battle.p1.defenseHiting,hold:battle.p1.defenseHold,gap:battle.p1.hitGap,active:battle.p1.defenseActive}:null,bankaiDash:battle.p1.bankaiDash?{frame:battle.p1.bankaiDash.frame,cross:battle.p1.isCross===true,allowBeHit:battle.p1.isAllowBeHit!==false,grants:[battle.p1.bankaiDash.bishaGranted,battle.p1.bankaiDash.bishaUpGranted,battle.p1.bankaiDash.bishaSuperGranted]}:null,casterOnly:battle.p1.ichigoBisha?.casterOnly===true||battle.p1.bankaiGroundBisha?.casterOnly===true||battle.p1.bankaiUpperBisha?.casterOnly===true||battle.p1.bankaiSuperBisha?.casterOnly===true||battle.p1.fullTransform?.casterOnly===true,shots:(battle.ichigoBishaShots??[]).map(s=>[s.issuedAt,s.frame,s.phase,s.x,s.y])}}:{}),...(airU?{airUShots:freeze((battle.ichigoAirShots??[]).map(s=>freeze({id:s.id,frame:s.frame,phase:s.phase,x:s.x,y:s.y,vx:s.vx,vy:s.vy,facing:s.facing,floorImpact:s.floorImpact})))}:{}),...(upU?{upUShots:freeze((battle.ichigoUpShots??[]).map(s=>freeze({id:s.id,frame:s.frame,phase:s.phase,x:s.x,y:s.y,vx:s.vx,vy:s.vy,facing:s.facing})))}:{}),...(groundUPaint?{groundUShots:freeze((battle.ichigoGroundShots??[]).map(s=>freeze({id:s.id,frame:s.frame,phase:s.phase,x:s.x,facing:s.facing})))}:{}),
         ...(hitstopPause?{hitstop:freeze({...receipt.hitstop,counter:battle.freeze})}:{})}));
@@ -464,7 +466,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       const keys=input.sample();
       const priorBattle=state.battle;
       if(!blocked)jumpFx?.advanceEffectClock(animation);
-      if(!blocked)renjiAirDash?.advance(animation,priorBattle.p2);
+      if(!blocked){renjiAirDash?.advance(animation,priorBattle.p2);xzAirDash?.advance(animation);}
       if(!blocked)kenshinWalkShadow?.advance(animation,priorBattle.p2);if(!blocked)sasukeDownJ?.advance(animation,priorBattle.p2);
       if(!blocked&&dashFx){
         const effectPulse=(++dashEffectDivider)%2===0;
@@ -480,7 +482,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       if(!blocked)chadBisha?.advance(animation,state.battle.p2,state.battle.p1,state.battle.camera);
       if(!blocked)renjiBisha?.advance(animation,state.battle.p2,state.battle.p1,state.battle.camera);
       if(!blocked)jumpFx?.observe(state.battle,priorBattle);
-      if(!blocked&&next.receipt.worldRan)renjiAirDash?.observe(state.battle.p2.renjiDashReceipt);
+      if(!blocked&&next.receipt.worldRan){renjiAirDash?.observe(state.battle.p2.renjiDashReceipt);xzAirDash?.observe(state.battle.p2.xzAirDash);}
       if(!blocked)kenshinWalkShadow?.observe(priorBattle.p2,state.battle.p2);
       if(!blocked&&dashFx){
         for(const [receipt,shadow] of [[next.receipt.dash,dashShadow],[next.receipt.ichigoDash,ichigoDashShadow]]){
@@ -576,7 +578,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const skill2=controls.querySelector('[data-key="Numpad4"]'),up2=controls.querySelector('[data-key="ArrowUp"]'),guard=controls.querySelector('[data-key="ArrowDown"]'),attack=controls.querySelector('[data-key="Numpad1"]'),
       assist=controls.querySelector('[data-key="KeyO"]'),assist2=controls.querySelector('[data-key="Numpad6"]');
     active={dispose(){bishaButton?.remove();bisha?.dispose();lifecycle.abort();input.teardown();touch.teardown();loop.pause();a1.destroy();a2.destroy();groundUAudio?.destroy();airJ?.destroy();airU?.dispose();thirdJ?.dispose();downJ?.dispose();upJ?.dispose();downU?.dispose();upU?.dispose();throwMedia?.dispose();if(skill)skill.hidden=true;if(upControl){upControl.hidden=true;if(oldUpLabel)upControl.setAttribute("aria-label",oldUpLabel);}if(downControl){downControl.hidden=true;downControl.textContent=oldDownText;if(oldDownLabel)downControl.setAttribute("aria-label",oldDownLabel);}
-      burstAudio?.destroy();renjiAirDash?.dispose();renjiBisha?.dispose();chadBisha?.dispose();jumpFx?.clear();jumpAudio?.destroy();dashControls?.dispose();dashFx?.clear();dashShadow?.clear();ichigoDashShadow?.clear();kenshinWalkShadow?.clear();dashShadowPainter?.dispose?.();dashAudio?.destroy();
+      burstAudio?.destroy();renjiAirDash?.dispose();xzAirDash?.dispose();renjiBisha?.dispose();chadBisha?.dispose();jumpFx?.clear();jumpAudio?.destroy();dashControls?.dispose();dashFx?.clear();dashShadow?.clear();ichigoDashShadow?.clear();kenshinWalkShadow?.clear();dashShadowPainter?.dispose?.();dashAudio?.destroy();
       sai?.dispose();tenten?.dispose();shikamaru?.dispose();suigetsu?.dispose();itachi?.dispose();tsunate?.dispose();obito?.dispose();orihime?.dispose();uryuu?.dispose();yachiru?.dispose();kenpachi?.dispose();byakuya?.dispose();white2?.dispose();minato?.dispose();shishio?.dispose();madara?.dispose();nemu?.dispose();tsuchikage?.dispose();kimimaro?.dispose();jiraiya?.dispose();soifon?.dispose();rangiku?.dispose();yamamoto?.dispose();padipata?.dispose();temari?.dispose();yoruichi?.dispose();halibel?.dispose();hinata?.dispose();ino?.dispose();stake?.dispose();yin?.dispose();grimmjow?.dispose();curseVoice?.destroy();candidateVoice?.destroy();ulquiorraGround?.dispose();chadJ4?.dispose();chadDownJ?.dispose();renjiDirection?.dispose();uryuuMedia?.dispose();sasukeHeavy?.dispose();sasukeDownJ?.dispose();xzJ5?.dispose();xzAirJ?.dispose();pauseController?.dispose();if(!returned)pauseAudio?.destroy();konVoice?.dispose({preserveTails:false});garraVoice?.dispose({preserveTails:false});
       if(pauseToggle)pauseToggle.hidden=true;
       controls.removeAttribute("data-training-paused");canvas.removeAttribute("data-practice-pause");

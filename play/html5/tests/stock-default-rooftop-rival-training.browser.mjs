@@ -12,6 +12,7 @@ assert(spec);
 const chainTest=fighter==="sasuke_xz"&&process.env.BVN_SASUKE_XZ_CHAIN==="1",chainMissing=chainTest&&process.env.BVN_SASUKE_XZ_CHAIN_MISSING==="1";
 const j4Test=chainTest&&process.env.BVN_SASUKE_XZ_J4==="1",j4Missing=j4Test&&process.env.BVN_SASUKE_XZ_J4_MISSING==="1";
 const j5Test=j4Test&&process.env.BVN_SASUKE_XZ_J5==="1",j5Missing=j5Test&&process.env.BVN_SASUKE_XZ_J5_MISSING==="1";
+const xzAirDashTest=fighter==="sasuke_xz"&&process.env.BVN_XZ_AIR_DASH==="1",xzAirDashMissing=xzAirDashTest&&process.env.BVN_XZ_AIR_DASH_MISSING;
 const xzAirBishaTest=fighter==="sasuke_xz"&&process.env.BVN_XZ_AIR_BISHA==="1",xzAirBishaMissing=xzAirBishaTest&&process.env.BVN_XZ_AIR_BISHA_MISSING;
 const xzAirUTest=fighter==="sasuke_xz"&&process.env.BVN_XZ_AIR_U==="1",xzAirUMissing=xzAirUTest&&process.env.BVN_XZ_AIR_U_MISSING;
 const airJTest=fighter==="sasuke_xz"&&process.env.BVN_SASUKE_XZ_AIR_J==="1",airJMissing=airJTest&&process.env.BVN_SASUKE_XZ_AIR_J_MISSING;
@@ -27,6 +28,7 @@ try{
  if(j4Missing)await c.route("**/assets/stock-sasuke-xz-j4/actor.png",r=>{blocked++;return r.abort();});
  if(j5Missing)await c.route("**/assets/stock-sasuke-xz-j5/actor.png",r=>{blocked++;return r.abort();});
  if(airJMissing)await c.route("**/assets/"+(airJMissing==="shock"?"stock-shock-impact/shock-701.png":"stock-sasuke-xz-air-j/actor.png"),r=>{blocked++;return r.abort();});
+ if(xzAirDashMissing)await c.route("**/assets/stock-air-dash-fx/air.png",r=>{blocked++;return r.abort();});
  if(xzAirBishaMissing)await c.route("**/assets/stock-sasuke-xz-air-bisha/"+(xzAirBishaMissing==="voice"?"sound-320.wav":"actor.png"),r=>{blocked++;return r.abort();});
  if(xzAirUMissing)await c.route("**/assets/"+(xzAirUMissing==="floor"?"stock-rukia-air-u-floor-audio/heavy-floor.wav":"stock-sasuke-xz-air-u/actor.png"),r=>{blocked++;return r.abort();});
  if(missing)await c.route("**/assets/"+parts[missing],r=>{blocked++;return r.abort();});
@@ -35,7 +37,7 @@ try{
   const fill=CanvasRenderingContext2D.prototype.fillRect;CanvasRenderingContext2D.prototype.fillRect=function(...a){if(this.canvas.id==="duel"&&this.fillStyle==="#000000"&&a[0]===0&&a[1]===0&&a[2]>=800&&a[3]>=600)m.xzBlack=(m.xzBlack??0)+1;return fill.apply(this,a);};
   const clip=CanvasRenderingContext2D.prototype.clip;CanvasRenderingContext2D.prototype.clip=function(...a){if(this.canvas.id==="duel"&&a[0] instanceof Path2D&&a[1]==="evenodd")m.clips++;return clip.apply(this,a);};
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop){m.sounds.push(this.buffer.length);m.formats.push([this.buffer.sampleRate,this.buffer.numberOfChannels,this.buffer.length]);}return src.apply(this,a);};
-  CanvasRenderingContext2D.prototype.drawImage=function(image,...a){if(this.canvas.id==="duel"){if(image.width===512&&image.height===1070)m.xzAirBisha=(m.xzAirBisha??0)+1;if(image.width===738&&image.height===424&&this.globalCompositeOperation==="lighter")m.xzFlash=(m.xzFlash??0)+1;if(image.width===800&&image.height===669)m.xzFaceStrip=(m.xzFaceStrip??0)+1;}if(this.canvas.id==="duel"&&image.width===512&&image.height===3060){m.xzAirUPaints=(m.xzAirUPaints??0)+1;if(this.globalAlpha<.8)m.xzAirUShadow=(m.xzAirUShadow??0)+1;if(this.filter==="brightness(0)")m.xzAirUBlack=(m.xzAirUBlack??0)+1;}if(this.canvas.id==="duel"&&image.width===202&&image.height===2942)m.renjiDownUInk=(m.renjiDownUInk??0)+1;if(this.canvas.id==="duel"&&image.width===202&&image.height===2406)m.renjiAirInk=(m.renjiAirInk??0)+1;if(this.canvas.id==="duel"&&image.width===110&&image.height===538)(m.obitoDustCels??=[]).push(a[1]);if(this.canvas.id==="duel"&&image.width===52&&image.height===870)(m.obitoDashCels??=[]).push(a[1]);if(image.width===102&&image.height===1617&&this.canvas.id==="duel")(m.didalaTeleportCells??=[]).push([a[0],a[1]]);if(image.width===art[0]&&image.height===art[1]&&this.canvas.id==="duel"){m.actor++;if(a.length===8){(m.sourceCels??=[]).push(a[1]);(m.sourceCellPairs??=[]).push(a[0]+","+a[1]);}}if(image.width===102&&image.height===1701&&this.canvas.id==="duel"&&a.length===8){(m.ownCells??=[]).push(a[1]);}if(jArt&&image.width===jArt[0]&&image.height===jArt[1]&&this.canvas.id==="duel")m.ink++;if(image.width===252&&image.height===3908&&this.canvas.id==="duel")m.renjiUInk=(m.renjiUInk??0)+1;if(image.width===170&&image.height===5469&&this.canvas.id==="duel")m.renjiDirectionInk=(m.renjiDirectionInk??0)+1;if(image.width===152&&image.height===1170&&this.canvas.id==="duel")m.renjiChainInk=(m.renjiChainInk??0)+1;if(image.width===512&&image.height===178&&this.canvas.id==="duel")m.chainInk=(m.chainInk??0)+1;if(image.width===512&&image.height===164&&this.canvas.id==="duel")m.j4Ink=(m.j4Ink??0)+1;if(image.width===283&&image.height===2547&&this.canvas.id==="duel")m.j4Fx=(m.j4Fx??0)+1;if(image.width===137&&image.height===5024&&this.canvas.id==="duel")m.bankaiHurt=(m.bankaiHurt??0)+1;if(image.width===137&&image.height===1920&&this.canvas.id==="duel")m.zeroHurt=(m.zeroHurt??0)+1;if(image.width===69&&image.height===1602&&this.canvas.id==="duel")m.orochHurt=(m.orochHurt??0)+1;if(image.width===342&&image.height===22&&this.canvas.id==="duel")m.orochJumpFX=(m.orochJumpFX??0)+1;if(image.width===333&&image.height===17&&this.canvas.id==="duel")m.orochLandFX=(m.orochLandFX??0)+1;if(image.width===512&&image.height===608&&this.canvas.id==="duel"){m.j5Ink=(m.j5Ink??0)+1;if(Math.abs(this.getTransform().b)>.1)m.j5Detached=(m.j5Detached??0)+1;}if(image.width===209&&image.height===1773&&this.canvas.id==="duel")m.j5Fire=(m.j5Fire??0)+1;if(image.width===78&&image.height===1235&&this.canvas.id==="duel")m.j5Attached=(m.j5Attached??0)+1;if(image.width===101&&image.height===649&&this.canvas.id==="duel")m.j5Fly=(m.j5Fly??0)+1;if(image.width===101&&image.height===145&&this.canvas.id==="duel")m.j5Down=(m.j5Down??0)+1;if(image.width===512&&image.height===294&&this.canvas.id==="duel")m.xzAirJ=(m.xzAirJ??0)+1;if(image.width===154&&image.height===725&&this.canvas.id==="duel"&&this.globalCompositeOperation==="hard-light")m.shockHit=(m.shockHit??0)+1;if(image.width===113&&image.height===1283&&this.canvas.id==="duel"&&this.globalCompositeOperation==="lighter")m.shockAttached=(m.shockAttached??0)+1;if(image.width===77&&image.height===269&&image instanceof OffscreenCanvas&&this.canvas.id==="duel")m.shockTint=(m.shockTint??0)+1;if(image.width===102&&image.height===64&&this.canvas.width===110)m.portrait=true;return orig.call(this,image,...a);};
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...a){if(this.canvas.id==="duel"){if(image.width===82&&image.height===244)m.xzDashPaint=(m.xzDashPaint??0)+1;if(image.width===69&&image.height===1028)m.xzDashFxPaint=(m.xzDashFxPaint??0)+1;}if(this.canvas.id==="duel"){if(image.width===512&&image.height===1070)m.xzAirBisha=(m.xzAirBisha??0)+1;if(image.width===738&&image.height===424&&this.globalCompositeOperation==="lighter")m.xzFlash=(m.xzFlash??0)+1;if(image.width===800&&image.height===669)m.xzFaceStrip=(m.xzFaceStrip??0)+1;}if(this.canvas.id==="duel"&&image.width===512&&image.height===3060){m.xzAirUPaints=(m.xzAirUPaints??0)+1;if(this.globalAlpha<.8)m.xzAirUShadow=(m.xzAirUShadow??0)+1;if(this.filter==="brightness(0)")m.xzAirUBlack=(m.xzAirUBlack??0)+1;}if(this.canvas.id==="duel"&&image.width===202&&image.height===2942)m.renjiDownUInk=(m.renjiDownUInk??0)+1;if(this.canvas.id==="duel"&&image.width===202&&image.height===2406)m.renjiAirInk=(m.renjiAirInk??0)+1;if(this.canvas.id==="duel"&&image.width===110&&image.height===538)(m.obitoDustCels??=[]).push(a[1]);if(this.canvas.id==="duel"&&image.width===52&&image.height===870)(m.obitoDashCels??=[]).push(a[1]);if(image.width===102&&image.height===1617&&this.canvas.id==="duel")(m.didalaTeleportCells??=[]).push([a[0],a[1]]);if(image.width===art[0]&&image.height===art[1]&&this.canvas.id==="duel"){m.actor++;if(a.length===8){(m.sourceCels??=[]).push(a[1]);(m.sourceCellPairs??=[]).push(a[0]+","+a[1]);}}if(image.width===102&&image.height===1701&&this.canvas.id==="duel"&&a.length===8){(m.ownCells??=[]).push(a[1]);}if(jArt&&image.width===jArt[0]&&image.height===jArt[1]&&this.canvas.id==="duel")m.ink++;if(image.width===252&&image.height===3908&&this.canvas.id==="duel")m.renjiUInk=(m.renjiUInk??0)+1;if(image.width===170&&image.height===5469&&this.canvas.id==="duel")m.renjiDirectionInk=(m.renjiDirectionInk??0)+1;if(image.width===152&&image.height===1170&&this.canvas.id==="duel")m.renjiChainInk=(m.renjiChainInk??0)+1;if(image.width===512&&image.height===178&&this.canvas.id==="duel")m.chainInk=(m.chainInk??0)+1;if(image.width===512&&image.height===164&&this.canvas.id==="duel")m.j4Ink=(m.j4Ink??0)+1;if(image.width===283&&image.height===2547&&this.canvas.id==="duel")m.j4Fx=(m.j4Fx??0)+1;if(image.width===137&&image.height===5024&&this.canvas.id==="duel")m.bankaiHurt=(m.bankaiHurt??0)+1;if(image.width===137&&image.height===1920&&this.canvas.id==="duel")m.zeroHurt=(m.zeroHurt??0)+1;if(image.width===69&&image.height===1602&&this.canvas.id==="duel")m.orochHurt=(m.orochHurt??0)+1;if(image.width===342&&image.height===22&&this.canvas.id==="duel")m.orochJumpFX=(m.orochJumpFX??0)+1;if(image.width===333&&image.height===17&&this.canvas.id==="duel")m.orochLandFX=(m.orochLandFX??0)+1;if(image.width===512&&image.height===608&&this.canvas.id==="duel"){m.j5Ink=(m.j5Ink??0)+1;if(Math.abs(this.getTransform().b)>.1)m.j5Detached=(m.j5Detached??0)+1;}if(image.width===209&&image.height===1773&&this.canvas.id==="duel")m.j5Fire=(m.j5Fire??0)+1;if(image.width===78&&image.height===1235&&this.canvas.id==="duel")m.j5Attached=(m.j5Attached??0)+1;if(image.width===101&&image.height===649&&this.canvas.id==="duel")m.j5Fly=(m.j5Fly??0)+1;if(image.width===101&&image.height===145&&this.canvas.id==="duel")m.j5Down=(m.j5Down??0)+1;if(image.width===512&&image.height===294&&this.canvas.id==="duel")m.xzAirJ=(m.xzAirJ??0)+1;if(image.width===154&&image.height===725&&this.canvas.id==="duel"&&this.globalCompositeOperation==="hard-light")m.shockHit=(m.shockHit??0)+1;if(image.width===113&&image.height===1283&&this.canvas.id==="duel"&&this.globalCompositeOperation==="lighter")m.shockAttached=(m.shockAttached??0)+1;if(image.width===77&&image.height===269&&image instanceof OffscreenCanvas&&this.canvas.id==="duel")m.shockTint=(m.shockTint??0)+1;if(image.width===102&&image.height===64&&this.canvas.width===110)m.portrait=true;return orig.call(this,image,...a);};
  },{art:spec.art,jArt:spec.jArt});
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,f:window.bvnStockTrainingFightEvidence?.rows?.at(-1),hitRows:window.bvnStockTrainingFightEvidence?.rows?.filter(r=>r.contacts?.length)??[],pause:window.bvnStockTrainingFightEvidence?.pause,admitted:window.bvnStockTrainingFightEvidence?.combatAdmission,returned:window.bvnStockTrainingFightEvidence?.returnedToTitle,notice:document.querySelector("#asset-status")?.textContent}));
  async function wait(fn,label){for(let i=0;i<650;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(22);await sleep(4);}const w=await read();throw Error(label+" "+JSON.stringify({s:w.s?.stage,ids:w.s?.seats?.map(x=>[x.id,x.frame]),loading:w.s?.loading,events:w.s?.events?.slice(-5),notice:w.notice,t:w.t?.phase,f:w.f}));}
@@ -45,6 +47,11 @@ try{
  let w=await wait(w=>w.t?.boot?.button&&Math.abs(w.t.boot.panelY-100)<.001,"UPDATE");await mid(w.t.boot.button);
  const titleGeneration=(await wait(w=>w.t.titleInput,"title")).t.generation;await tap(396,300);w=await wait(w=>w.t.menuInput,"menu");
  let row=w.t.rows.find(r=>r.key==="training");await mid(row);await p.clock.runFor(260);row=(await read()).t.rows.find(r=>r.key==="training");await mid(row);
+ if(xzAirDashMissing){
+  const fail=await wait(w=>w.notice?.includes("暂时无法进入练习"),"Shared #365 missing practice package rejected");
+  assert(blocked>0&&!fail.admitted&&!fail.f&&await p.locator("#local-duel-controls").isHidden());
+  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log(JSON.stringify({missing:"stock-air-dash-fx/air.png",blocked,admitted:false}));
+ }else{
  w=await wait(w=>w.s?.stage==="fighter"||w.t?.menuInput&&w.notice?.startsWith("练习素材已准备好"),"stock practice package");
  if(!w.s)await mid(w.t.rows.find(r=>r.key==="training"));
  await wait(w=>w.s?.stage==="fighter"&&w.s.inputReady,"fighters");
@@ -91,7 +98,7 @@ try{
  if(fighter==="itachi")assert.deepEqual(w.s.events.find(e=>e.type==="load-complete"&&e.job.kind==="fight-bgm").job.tracks[1],{id:"itachi",url:"assets/bgm/sasuke.mp3",rate:.7});
  if(fighter==="kenshin")assert.deepEqual(w.s.events.find(e=>e.type==="load-complete"&&e.job.kind==="fight-bgm").job.tracks[1],{id:"kenshin",url:"assets/bgm/bleachboss.mp3",rate:1});
  w=await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"original training");assert.equal(w.f.p2.id,fighter);assert.equal(w.f.p2.frame,1);
- assert.equal(await p.locator('#local-duel-controls [data-key="Numpad3"]').isHidden(),!["didala","obito","renji","chad"].includes(fighter));
+ assert.equal(await p.locator('#local-duel-controls [data-key="Numpad3"]').isHidden(),!["didala","obito","renji","chad","sasuke_xz"].includes(fighter));
  await p.keyboard.down("ArrowLeft");await wait(w=>w.f?.p2.pose==="walk","keyboard rooftop rival walk");await p.keyboard.up("ArrowLeft");
  await wait(w=>w.f.p2.pose==="idle","settled after walk");
  const start=(await read()).f.p2.x;
@@ -872,6 +879,54 @@ try{
    const denied=(await trace()).filter(r=>r.tick>=early);assert(!denied.some(r=>r.p2.active==="xz-air-bisha"||r.xzJ5?.black||r.p2.qi!==300)&&denied.flatMap(r=>r.contacts).every(h=>h.id==="tk"));
 
  }
+ if(xzAirDashTest){
+   await wait(w=>w.f.p1.hp===1000&&w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","Air dash ready");
+   const start=(await read()).f.tick,trace=()=>p.evaluate(()=>bvnStockTrainingFightEvidence.rows);
+   await p.keyboard.down("Numpad2");await wait(w=>w.f.p2.pose==="jump"&&w.f.p2.y<565&&w.f.p2.y>540,"Dash K");await p.keyboard.up("Numpad2");
+   await p.keyboard.down("Numpad3");
+   {
+    await wait(w=>w.f.p2.active==="dash","Original #602 air dash");await p.keyboard.up("Numpad3");
+    await wait(w=>w.f.p2.frame===23,"F23 raw dash");await wait(w=>w.f.p2.frame===28,"F28 brake");
+    await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.y===570,"F30 to real air fall and landing");
+    const rows=(await trace()).filter(r=>r.tick>=start),motion=rows.filter(r=>r.p2.active==="dash"),first=motion.find(r=>r.p2.frame===23),stop=motion.find(r=>r.p2.frame===28);
+    assert.equal(first.p2.vecX,-42);assert(first.p2.energy===70);assert(motion.every(r=>r.p2.y===first.p2.y));
+    assert(stop.p2.vecX===-42&&stop.p2.actionState===0);assert(rows.some(r=>r.p2.frame===50)&&!rows.some(r=>r.contacts.length));
+    assert.equal(first.p2.x-rows.at(-1).p2.x,241.5);assert(motion.every(r=>r.p1.x===first.p1.x));assert(rows.some(r=>r.xzAirDash?.effects.length>0));assert(rows.every(r=>!r.xzAirDash?.shadow.length));
+    const seen=await p.evaluate(()=>rooftopObserved),sound=seen.formats;assert(sound.some(f=>f.join()==="22050,1,17952"));assert(seen.xzDashPaint>0&&seen.xzDashFxPaint>0);
+    await wait(w=>w.f.p2.energy===100,"Dash cooldown restores energy");const double=(await read()).f.tick;
+    await p.keyboard.down("Numpad2");await wait(w=>w.f.p2.y<350,"Second K spent jump");await p.keyboard.up("Numpad2");
+    await p.keyboard.down("Numpad3");await p.clock.runFor(100);await p.keyboard.up("Numpad3");await wait(w=>w.f.p2.pose==="idle"&&Math.abs(w.f.p2.y-493.2)<1e-6,"Spent jump refuses dash on original rooftop");
+    assert(!(await trace()).filter(r=>r.tick>=double).some(r=>r.p2.active==="dash"||r.p2.energy!==100));
+    await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.facing===1&&w.f.p2.pose==="walk"&&w.f.p2.x>w.f.p1.x-145,"Reverse facing");await p.keyboard.up("ArrowRight");await wait(w=>w.f.p2.pose==="idle","Reverse idle");
+    const reverse=(await read()).f.tick;await hold("Numpad2",100);await wait(w=>w.f.p2.pose==="jump"&&w.f.p2.y<550,"Touch K");
+    const r=await p.locator('#local-duel-controls [data-key="Numpad3"]').boundingBox();assert(r);
+    await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:7,x:r.x+r.width/2,y:r.y+r.height/2}]});
+    await wait(w=>w.f.p2.frame===23&&w.f.p2.vecX===42,"Trusted touch reverse dash");await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.y===570,"Touch dash return");
+    const rev=(await trace()).filter(r=>r.tick>=reverse),la=rev.find(r=>r.p2.frame===23&&r.p2.vecX===42);assert.equal(rev.at(-1).p2.x-la.p2.x,241.5);assert(rev.every(r=>!r.contacts.length));
+    console.log("XZ DASH",JSON.stringify({left:[first.p2.x,rows.at(-1).p2.x],right:[la.p2.x,rev.at(-1).p2.x],height:first.p2.y,energy:[first.p2.energy,rows.at(-1).p2.energy],paint:[seen.xzDashPaint,seen.xzDashFxPaint],sound:sound.slice(-2)}));
+   }
+ }
+ if(fighter==="sasuke_xz"&&process.env.BVN_XZ_AIR_DASH_COUNTER==="1"){
+   await wait(w=>w.f.p1.hp===1000&&w.f.p2.hp===1000&&w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","Counter ready");
+   await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.x-w.f.p1.x>238,"Dash approach source anchor");await p.keyboard.up("ArrowRight");await wait(w=>w.f.p2.pose==="idle","Anchor");
+   await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.facing===-1&&w.f.p2.pose==="walk","Source reverse facing");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle","Reverse anchor");
+   const start=(await read()).f.tick,trace=()=>p.evaluate(()=>bvnStockTrainingFightEvidence.rows);
+   await p.keyboard.down("Numpad2");await wait(w=>w.f.p2.pose==="jump"&&w.f.p2.y<565&&w.f.p2.y>540,"Counter K");await p.keyboard.up("Numpad2");
+   await p.keyboard.down("Numpad3");await wait(w=>w.f.p2.frame===23,"Counter dash launch");await p.keyboard.up("Numpad3");
+   await wait(w=>w.f.p2.frame===25,"Prepare original brake counter");await p.keyboard.down("KeyJ");
+   await wait(w=>w.f.p1.active==="attack","Real P1 J");await p.keyboard.up("KeyJ");
+   await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","Counter recover");
+   const rows=(await trace()).filter(r=>r.tick>=start),hits=rows.flatMap(r=>r.contacts),h=rows.find(r=>r.contacts.some(h=>h.attacker==="p1"));
+   console.log("XZ DASH COUNTER",JSON.stringify({hits,before:h&&rows[rows.indexOf(h)-1],hit:h,frames:rows.map(r=>[r.p1.frame,r.p2.frame,r.p2.x,r.p2.y])}));
+   assert.deepEqual(hits.map(c=>[c.attacker,c.id,c.sourceFrame,c.hpBefore,c.hpAfter,c.hurtVelocity.x,c.hurtVelocity.y]),[["p1","k1",131,1000,960,3,-3]]);
+   const previous=rows[rows.indexOf(h)-1];
+   assert.equal(previous.p2.frame,28);assert.equal(previous.p2.actionState,0);assert.equal(previous.p2.energy,70);
+   assert.equal(h.p2.frame,1312);assert.equal(h.p2.actionState,21);assert.equal(h.p2.energy,70);
+   assert(rows.some(r=>r.p2.frame===1319&&r.p2.y===570));assert.equal(rows.at(-1).p2.frame,1);
+   assert(!rows.some(r=>r.xzAirDash?.events?.some(e=>e.type==="dash-idle")));
+
+ }
  if(fighter==="renji"&&process.env.BVN_RENJI_AIR==="1"){const {verifyRenjiAirTraining}=await import("./verify-renji-air-training.mjs");await verifyRenjiAirTraining({p,cdp,wait,read});}
  if(fighter==="renji"&&process.env.BVN_RENJI_DOWN_U==="1"){const {verifyRenjiDownUTraining}=await import("./verify-renji-down-u-training.mjs");await verifyRenjiDownUTraining({p,cdp,wait,read});}
  if(fighter==="renji"&&process.env.BVN_RENJI_LANDING_J==="1"){const {verifyRenjiLandingJ}=await import("./verify-renji-landing-j.mjs");await verifyRenjiLandingJ({p,wait,read});}
@@ -905,5 +960,6 @@ try{
  await p.clock.runFor(3500);assert.equal((await read()).f.tick,exited.f.tick);
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  console.log(JSON.stringify({fighter,source:spec.symbol,frames:[...new Set(d.rows.map(r=>r.p2.frame))],contacts:d.rows.flatMap(r=>r.contacts),paint:d.obs.actor,clips:d.obs.clips,voices:d.obs.sounds,portrait:true,title:true}));
+ }
  }
 }finally{await b.close();}

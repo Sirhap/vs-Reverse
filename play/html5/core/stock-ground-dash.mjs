@@ -4,7 +4,7 @@
 import {createStockWalk,advanceStockWalkPosition,STOCK_WALK_PROFILES} from "./stock-walk.mjs";
 import {readRenjiGroundDashEntry} from "./stock-renji-ground-dash-entry.mjs";
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
-import {createJumpPreviewState,resumeJumpAfterDash,hasSasukeAirDashGrant,hasChadAirDashGrant} from "./jump-preview-state.mjs";
+import {createJumpPreviewState,resumeJumpAfterDash,hasSasukeAirDashGrant,hasSasukeXzAirDashGrant,hasChadAirDashGrant} from "./jump-preview-state.mjs";
 import {resolveXianshiStage,XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 
@@ -247,4 +247,15 @@ export function stepChadGroundDash(entry,a,b,i,c){
  }
  if(!out)return null;
  chadReceipts.add(out.dash);return {...out.actor,chadDash:out.dash};
+}
+
+// #602 air dash F20/23/28/30: original speed12*3.5, no shadow call.
+const xzAirDashReceipts=new WeakSet();
+export const isSasukeXzAirDashReceipt=r=>xzAirDashReceipts.has(r);
+export function stepSasukeXzAirDash(entry,a,b,input,c){
+ const pack=entry?.dash;
+ if(!isOriginalArcadeCandidateDash(pack,"sasuke_xz")||pack.offset!==null||!isOriginalAirDashClip(entry.xzAirDashFx)||c.mode!==40||c.stage!==XIANSHI_STAGE||a.id!=="sasuke_xz"||a.actorSymbol!=null&&a.actorSymbol!==602||a.slot!=="p2"||!a.alive||!Number.isFinite(a.energy)||
+    a.active==="dash"&&(!a.airDash||!isSasukeXzAirDashReceipt(a.xzAirDash))||a.active!=="dash"&&(!a.inAir||!hasSasukeXzAirDashGrant(a.move)||a.xzAirJSpent||input.skill||input.super||input.up||input.down))return null;
+ const s=stepDash(a,b,input,c,{seat:2,airOnly:true,cross:true},{seat:2,entry:pack.first,launch:pack.launch,stop:pack.brake,idle:pack.idle,speed:12,multiplier:3.5});
+ if(!s)return null;xzAirDashReceipts.add(s.dash);return {...s.actor,xzAirDash:s.dash};
 }
