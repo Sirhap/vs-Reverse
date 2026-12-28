@@ -53,7 +53,7 @@ try{
  const grants=[];
  async function firstJ(frame){await close();await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.frame>=frame&&w.f.p2.frame<frame+2,"native J window "+frame);await p.keyboard.up("Numpad1");}
  async function firstDirection(group,frame,dir,key){await close();if(dir)await p.keyboard.down(dir);await p.keyboard.down(key);await wait(w=>w.f.ulquiorraClock?.group===group&&w.f.p2.frame>=frame&&w.f.p2.frame<frame+2,"direction window "+frame);await p.keyboard.up(key);if(dir)await p.keyboard.up(dir);}
- async function derived(from,group,dir,key){const initial=(await read()).f,t=initial.tick;if(dir)await p.keyboard.down(dir);await p.keyboard.down(key);await wait(w=>w.f.ulquiorraClock?.group===group,"native "+from+" -> "+group);await p.keyboard.up(key);if(dir)await p.keyboard.up(dir);await wait(w=>w.f.p2.pose==="idle"&&!w.f.ulquiorraClock,"native action idle");await wait(ready,"recover");const rows=(await trace()).filter(r=>r.tick>=t),first=rows.find(r=>r.ulquiorraClock?.group===group);assert(first);grants.push([from,initial.p2.frame,group,first.p2.frame]);}
+ async function derived(from,group,dir,key){const initial=(await read()).f,t=initial.tick;if(dir)await p.keyboard.down(dir);await p.keyboard.down(key);await wait(w=>w.f.ulquiorraClock?.group===group,"native "+from+" -> "+group);await p.keyboard.up(key);if(dir)await p.keyboard.up(dir);await wait(w=>w.f.p2.pose==="idle"&&!w.f.ulquiorraClock,"native action idle");await wait(ready,"recover");const rows=(await trace()).filter(r=>r.tick>=t),first=rows.find(r=>r.ulquiorraClock?.group===group);assert(first);if(from==="walk")assert(Math.abs(first.p2.x-initial.p2.x-initial.p2.vecX*.5)<1e-6);grants.push([from,initial.p2.frame,group,first.p2.frame]);}
  await firstJ(122);await derived("J1","u",null,"Numpad4");
  await firstJ(141);await derived("J2","up-j","ArrowUp","Numpad1");
  await firstJ(157);await derived("J3","down-j","ArrowDown","Numpad1");
@@ -61,6 +61,10 @@ try{
  await firstDirection("up-j",226,"ArrowUp","Numpad1");await derived("W+J","up-u","ArrowUp","Numpad4");
  await firstDirection("down-u",332,"ArrowDown","Numpad4");await derived("S+U","up-j","ArrowUp","Numpad1");
  await firstDirection("down-u",332,"ArrowDown","Numpad4");await derived("S+U","up-u","ArrowUp","Numpad4");
+ async function walk(){await close();const initial=(await read()).f,key=initial.p2.x>initial.p1.x?"ArrowRight":"ArrowLeft";await p.keyboard.down(key);await wait(w=>w.f.p2.pose==="walk"&&Math.abs(w.f.p2.vecX)===12,"original walking grant");await p.keyboard.up(key);}
+ await walk();await derived("walk","u",null,"Numpad4");
+ await walk();await derived("walk","up-j","ArrowUp","Numpad1");
+ await walk();await derived("walk","up-u","ArrowUp","Numpad4");
  const denied=[];
  async function reject(from,dir,key){const initial=(await read()).f,t=initial.tick,old=initial.ulquiorraClock?.group??null;if(dir)await p.keyboard.down(dir);await p.keyboard.down(key);await p.clock.runFor(35);await p.keyboard.up(key);if(dir)await p.keyboard.up(dir);const rows=(await trace()).filter(r=>r.tick>=t);assert(!rows.some(r=>r.ulquiorraClock&&r.ulquiorraClock.group!==old),from);denied.push([from,initial.p2.frame]);await wait(ready,"reject returns idle");}
  await firstJ(122);await reject("J1 upper not granted","ArrowUp","Numpad1");
@@ -68,7 +72,7 @@ try{
  await firstJ(157);await reject("J3 upper not granted","ArrowUp","Numpad1");
  await firstDirection("up-j",226,"ArrowUp","Numpad1");await wait(w=>w.f.p2.frame===236,"W+J ended");await reject("late W+J upper U","ArrowUp","Numpad4");
  await firstDirection("down-u",332,"ArrowDown","Numpad4");await wait(w=>w.f.p2.frame===339,"S+U ended");await reject("late S+U upper J","ArrowUp","Numpad1");
- console.log(JSON.stringify({grants,denied}));assert.equal(grants.length,7);assert.equal(denied.length,5);
+ console.log(JSON.stringify({grants,denied}));assert.equal(grants.length,10);assert.equal(denied.length,5);
  await p.keyboard.down("Escape");w=await wait(w=>w.pause?.open,"pause");await p.keyboard.up("Escape");
  const tr=w=>w.pause.paint.rows.find(r=>r.key==="game-title");await mid(tr(w));w=await wait(w=>w.pause?.paint?.focus==="game-title","title focus");await mid(tr(w));
  const yr=w=>w.pause.titleConfirm.paint.rows.find(r=>r.key==="yes");w=await wait(w=>w.pause?.titleConfirm?.tweenProgress===1,"confirm");await mid(yr(w));w=await wait(w=>w.pause?.titleConfirm?.paint?.focus==="yes","yes focus");await mid(yr(w));
