@@ -5,6 +5,7 @@ const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object
  j1:"1f2dcdc1023c61d4d622f611a6d9b13b0b61911dd2dcc7d90551675414d4de95",
  j2:"dcc1609f93a34e6ac185916906ebca603c9521ce74ec8bb50a5808f06f188de4",
  j3:"d902a0dc6c9f35710375f3f10af25b6bcca75361ef23a6dd50842c13b32ebf15",
+ "up-j":"0e5f68cfdb90bea45eadb1edce3cbf86fa77b2942f1db225c285a39555ed8061",
  "up-u":"305e5de1bb43b5f0468b363d5242304518e86409679a418e08d3683ed4983eed",
  "ground-u":"d9eddc09c2bdf6f4b2089ad30da6c88a4ce5699950d0bed71fd1d827046eac7d",
  "arrow-u":"4fc1125a2339e7c469b8542ecd781a26ef7798900cef5060bf495de92b25cbad",
@@ -58,7 +59,7 @@ async function load(group,{signal}={}){
    sound:f=>owned.has(pack)?sounds.get(f)??null:null,
    voices:role=>owned.has(pack)?(role==="hurt"?["voice4","voice1"]:role==="hurtFly"?["voice3"]:role==="die"?["voice2"]:[]).map(k=>sounds.get(k)).filter(Boolean):[],
    bodyArea:(f,x,y,d)=>box("body",f,x,y,d),
-   ...(group==="up-u"?{attackArea:(f,x,y,d)=>box("hitMarker",f,x,y,d)}:{}),
+   ...(["up-u","up-j"].includes(group)?{attackArea:(f,x,y,d)=>box("hitMarker",f,x,y,d)}:{}),
    ...(["j1","j2"].includes(group)?{isArrowLaunch:f=>Boolean(row(f)?.arrowMarker&&f===(group==="j2"?180:149))}:{}),
    ...(group==="j3"?{arrowSeed:(name,x,y,d)=>{if(!owned.has(pack)||!valid(x,y,d))return null;const a=m.arrows[name];if(!a)return null;return {x:x+d*a.spawn[0]+a.spawn[2],y:y+a.spawn[1]+a.spawn[3],bounds:a.bounds,render:a.render};}}:{}),
    ...(group==="ground-u"?{groundArrowSeed:(x,y,d)=>{if(!owned.has(pack)||!valid(x,y,d))return null;const a=m.groundArrow;return {x:x+d*a.spawn[0]+a.spawn[2],y:y+a.spawn[1]+a.spawn[3],bounds:a.bounds,render:a.render};}}:{}),
@@ -99,3 +100,5 @@ export const loadOriginalUryuuThirdJ=o=>load("j3",o),isOriginalUryuuThirdJ=p=>ow
 export const loadOriginalUryuuUpU=o=>load("up-u",o),isOriginalUryuuUpU=p=>owned.get(p)==="up-u";
 export const loadOriginalUryuuGroundU=o=>load("ground-u",o),isOriginalUryuuGroundU=p=>owned.get(p)==="ground-u";
 export const loadOriginalUryuuGroundArrow=o=>load("arrow-u",o),isOriginalUryuuGroundArrow=p=>owned.get(p)==="arrow-u";
+
+export const loadOriginalUryuuUpJ=o=>load("up-j",o),isOriginalUryuuUpJ=p=>owned.get(p)==="up-j";

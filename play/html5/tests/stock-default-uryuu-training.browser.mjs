@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
-const groundU=process.env.BVN_URYUU_TRAIN_GROUND_U==="1",groundCancel=process.env.BVN_URYUU_TRAIN_GROUND_U_CANCEL==="1",upper=process.env.BVN_URYUU_TRAIN_UP_U==="1",upperCancel=process.env.BVN_URYUU_TRAIN_UP_U_CANCEL==="1",nearThird=process.env.BVN_URYUU_TRAIN_THIRD_NEAR==="1",third=nearThird||process.env.BVN_URYUU_TRAIN_THIRD==="1",chain=third||process.env.BVN_URYUU_TRAIN_CHAIN==="1",missing=process.env.BVN_URYUU_TRAIN_MISSING,parts={arrow:"stock-uryuu-arrow/actor.png",impact:"stock-light-magic-hit-effects/light-magic-hit.png",voice:"stock-uryuu-j1/sound-73.wav",face:"stock-uryuu-motion/uryuu-m.png",dash:"candidate-dash/uryuu/shadow.png",hurt:"stock-uryuu-encounter/sound-3.wav",j2:"stock-uryuu-j2/actor.png",arrow2:"stock-uryuu-arrow2/manifest.json",j2voice:"stock-uryuu-j2/sound-98.wav",j3:"stock-uryuu-j3/actor.png",upU:"stock-uryuu-up-u/actor.png",groundU:"stock-uryuu-ground-u/actor.png",arrowU:"stock-uryuu-arrow-u/manifest.json"};
+const upJCancel=process.env.BVN_URYUU_TRAIN_UP_J_CANCEL==="1",upJ=process.env.BVN_URYUU_TRAIN_UP_J==="1",groundU=process.env.BVN_URYUU_TRAIN_GROUND_U==="1",groundCancel=process.env.BVN_URYUU_TRAIN_GROUND_U_CANCEL==="1",upper=process.env.BVN_URYUU_TRAIN_UP_U==="1",upperCancel=process.env.BVN_URYUU_TRAIN_UP_U_CANCEL==="1",nearThird=process.env.BVN_URYUU_TRAIN_THIRD_NEAR==="1",third=nearThird||process.env.BVN_URYUU_TRAIN_THIRD==="1",chain=third||process.env.BVN_URYUU_TRAIN_CHAIN==="1",missing=process.env.BVN_URYUU_TRAIN_MISSING,parts={upJ:"stock-uryuu-up-j/actor.png",arrow:"stock-uryuu-arrow/actor.png",impact:"stock-light-magic-hit-effects/light-magic-hit.png",voice:"stock-uryuu-j1/sound-73.wav",face:"stock-uryuu-motion/uryuu-m.png",dash:"candidate-dash/uryuu/shadow.png",hurt:"stock-uryuu-encounter/sound-3.wav",j2:"stock-uryuu-j2/actor.png",arrow2:"stock-uryuu-arrow2/manifest.json",j2voice:"stock-uryuu-j2/sound-98.wav",j3:"stock-uryuu-j3/actor.png",upU:"stock-uryuu-up-u/actor.png",groundU:"stock-uryuu-ground-u/actor.png",arrowU:"stock-uryuu-arrow-u/manifest.json"};
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
@@ -10,11 +10,12 @@ try{
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
  let blocked=0;if(missing)await c.route("**/assets/"+parts[missing],r=>{blocked++;return r.abort();});
  await c.addInitScript(()=>{
-  const m=window.uryuuObserved={sounds:[],actor:0,j1:0,arrow:0,impact:0,projectiveCells:[],jumpCells:[],rotatedArrows:[],portrait:0};
+  const m=window.uryuuObserved={sounds:[],actor:0,j1:0,arrow:0,impact:0,projectiveCells:[],jumpCells:[],rotatedArrows:[],portrait:0,upJ:0,upJMirror:0};
   const src=AudioBufferSourceNode.prototype.start,draw=CanvasRenderingContext2D.prototype.drawImage;
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop)m.sounds.push([this.buffer.sampleRate,this.buffer.numberOfChannels,this.buffer.length]);return src.apply(this,a);};
   CanvasRenderingContext2D.prototype.drawImage=function(im,...a){
    if(this.canvas.id==="duel"){
+    if(im.width===512&&im.height===344){m.upJ++;if(this.getTransform().d<0)m.upJMirror++;}
     if(im.width===512&&im.height===108){m.actor++;m.jumpCells.push(a.slice(0,4).join());}
     if(im.width===512&&im.height===64)m.j1++;
     if(im.width===512&&im.height===22){m.arrow++;m.projectiveCells.push(a.slice(0,4).join());const q=this.getTransform();if(Math.abs(q.b)>.01)m.rotatedArrows.push([Math.sign(q.a),Math.round(Math.atan2(Math.abs(q.b),Math.abs(q.a))*180/Math.PI)]);}
@@ -163,6 +164,43 @@ try{
     console.log(JSON.stringify({upperCancel:landing?"F230":"F185",touch:landing,source:grant.f.p2.frame,entered:cast.f.p2.frame,worlds:between.length}));
    }
   }
+  if(upJCancel){
+   await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.facing===1&&gap(w)>120,"actual reverse W+J cancel isolation");await p.keyboard.up("ArrowRight");await wait(w=>w.f.p2.pose==="idle","cancel stance");
+   for(const target of [185,230]){
+    const start=(await read()).f.tick;
+    await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.frame===(target===185?171:204),"native J chain entry");await p.keyboard.up("Numpad1");
+    const old=await wait(w=>w.f.p2.frame===target,"J chain real grant "+target);
+    if(target===185){await p.keyboard.down("ArrowUp");await p.keyboard.down("Numpad1");}else{
+     const points=await Promise.all(["ArrowUp","Numpad1"].map(async(k,i)=>{const r=await p.locator('#local-duel-controls [data-key="'+k+'"]').boundingBox();assert(r);return {id:i+1,x:r.x+r.width/2,y:r.y+r.height/2};}));
+     await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:points});
+    }
+    const next=await wait(w=>w.f.p2.active==="uryuu-up-j","native W+J grant "+target);
+    if(target===185){await p.keyboard.up("Numpad1");await p.keyboard.up("ArrowUp");}else await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+    assert(next.f.tick-old.f.tick<=2);
+    const done=await wait(w=>w.f.p2.pose==="idle"&&!w.f.uryuuArrow.arrows.length,"native W+J cancel recovery");
+    assert(!done.rows.some(r=>r.tick>old.f.tick&&r.tick<next.f.tick&&r.p2.frame===1));assert(done.rows.some(r=>r.tick>=start&&r.p2.frame===68));assert(!done.rows.some(r=>r.tick>=start&&r.contacts.length));
+    console.log("actual W+J cancel",JSON.stringify({target,old:old.f.tick,next:next.f.tick,landing:done.f.p2.y}));
+   }
+  }
+  if(upJ){
+   await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.facing===1&&w.f.p2.pose==="walk"&&gap(w)>60,"reverse W+J direction and separation");await p.keyboard.up("ArrowRight");
+   const rev=(await wait(w=>w.f.p2.pose==="idle","reverse W+J stance")).f.tick;
+   const points=await Promise.all(["ArrowUp","Numpad1"].map(async(k,i)=>{const r=await p.locator('#local-duel-controls [data-key="'+k+'"]').boundingBox();assert(r);return {id:i+1,x:r.x+r.width/2,y:r.y+r.height/2};}));
+   await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:points});await wait(w=>w.f.p2.active==="uryuu-up-j","true reverse touch W+J");await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+   const ended=await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.frame===1,"reverse W+J natural return");assert(!ended.rows.some(r=>r.tick>=rev&&r.contacts.length),JSON.stringify(ended.rows.filter(r=>r.tick>=rev&&r.contacts.length)));assert(ended.rows.some(r=>r.tick>=rev&&r.p2.frame===366));
+   await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.pose==="walk"&&w.f.p2.facing===-1,"original reface after reverse W+J");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle","neutral before true positive W+J");
+   if(gap(await read())>60){await p.keyboard.down("ArrowLeft");await wait(w=>gap(w)<55,"physical upper J contact distance");await p.keyboard.up("ArrowLeft");}
+   const stance=await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.facing===-1&&w.f.p1.hp===1000,"true upper J stance"),from=stance.f.tick,pcm0=(await p.evaluate(()=>uryuuObserved.sounds)).length;
+   await p.keyboard.down("ArrowUp");await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.active==="uryuu-up-j","original W+J source entry");await p.keyboard.up("Numpad1");await p.keyboard.up("ArrowUp");
+   const h=await wait(w=>w.rows.some(r=>r.tick>=from&&r.contacts.some(c=>c.id==="kj2"&&c.attacker==="p2")),"true F366/367 attached hit");
+   const hit=h.rows.filter(r=>r.tick>=from).flatMap(r=>r.contacts).find(c=>c.id==="kj2");console.log("actual upper J hit",JSON.stringify(hit));
+   assert.deepEqual([hit.hpBefore,hit.hpAfter,hit.hitVO.power,hit.hitType,hit.hurtVelocity.x,hit.hurtVelocity.y],[1000,920,80,3,-10,-14]);
+   const recover=await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle"&&w.f.p1.hp===1000,"original W+J natural actor + victim recovery"),trace=recover.rows.filter(r=>r.tick>=from),pcm=(await p.evaluate(()=>uryuuObserved.sounds)).slice(pcm0);
+   console.log("actual upper J landing",JSON.stringify({actor:recover.f.p2,victim:recover.f.p1,frames:[...new Set(trace.map(r=>r.p2.frame))],victimFrames:[...new Set(trace.map(r=>r.p1.frame))],pcm,ink:await p.evaluate(()=>uryuuObserved.upJMirror)}));
+   assert(trace.some(r=>r.p2.frame===63)&&trace.some(r=>r.p2.frame===68)&&trace.some(r=>r.p2.frame===379&&r.p2.actionState===40));assert(trace.some(r=>r.p1.frame>=777&&r.p1.frame<=784)&&!trace.some(r=>r.p1.frame===790));
+   assert(pcm.some(a=>a[2]===16405)&&pcm.some(a=>a[2]===8261)&&pcm.some(a=>a[2]===3990));assert(await p.evaluate(()=>uryuuObserved.upJMirror)>0);
+
+  }
   if(upper){
    if(gap(await read())>90){await p.keyboard.down("ArrowLeft");await wait(w=>gap(w)<85,"physical upper U contact distance");await p.keyboard.up("ArrowLeft");}
    const stance=await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.facing===-1&&w.f.p1.hp===1000,"true upper U stance");
@@ -184,6 +222,7 @@ try{
    await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:points});await wait(w=>w.f.p2.active==="uryuu-up-u","true reverse touch W+U");await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
    const ended=await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.frame===1,"reverse W+U returns");assert(!ended.rows.some(r=>r.tick>=rev&&r.contacts.length));assert(ended.rows.some(r=>r.tick>=rev&&r.p2.frame===303));
   }
+  if(!upJ){
   await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.pose==="walk"&&w.f.p2.facing===1,"reverse physical direction");await p.keyboard.up("ArrowRight");
   w=await wait(w=>w.f.p2.pose==="idle"&&w.f.p2.facing===1,"reverse stand");const reverse=w.f.tick;
   if(chain){const b=await p.locator('#local-duel-controls [data-key="Numpad1"]').boundingBox();await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:b.x+b.width/2,y:b.y+b.height/2,id:4}]});await wait(w=>third?w.f.p2.frame===204&&w.f.p2.vecX===-5:w.f.p2.frame===171&&w.f.p2.vecX===15,"reverse real touch original follow-on");await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});}
@@ -196,12 +235,13 @@ try{
   await p.keyboard.down("j");await wait(w=>w.f.p1.pose==="attack","P1 key J");await p.keyboard.up("j");
   w=await wait(w=>w.rows.some(r=>r.contacts.some(h=>h.attacker==="p1"&&h.sourceFrame===131&&h.hpAfter===960)),"source P1 retaliation");
   await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","reaction return");
+  }
   const d=await p.evaluate(()=>({rows:bvnStockTrainingFightEvidence.rows,hud:bvnStockTrainingFightEvidence.hud,obs:uryuuObserved}));
   assert(d.hud.draws.some(r=>r.id==="portrait-uryuu"&&r.seat==="p2"));assert(d.rows.every(r=>r.p2.energy===150&&r.p2.energyMax===150));if(d.hud.energy)assert.deepEqual([d.hud.energy[1].energy,d.hud.energy[1].energyMax],[150,150]);assert(d.obs.actor&&d.obs.j1&&d.obs.arrow&&d.obs.impact);
   assert(new Set(d.obs.projectiveCells).size>=4);
-  assert(d.rows.some(r=>r.p2.frame===985));if(third)for(const face of [-1,1])for(const angle of [7,25,46])assert(d.obs.rotatedArrows.some(v=>v[0]===face&&v[1]===angle),"actual rotated arrow "+face+"/"+angle);
-  for(const fmt of [[22050,1,9868],[22050,1,16128],[22050,1,7423]])assert(d.obs.sounds.some(a=>a.join()===fmt.join()),"missing source sound "+fmt);
-  assert(d.obs.sounds.some(f=>f[0]===44100&&f[1]===2&&[13824,16128].includes(f[2])));
+  if(!upJ)assert(d.rows.some(r=>r.p2.frame===985));if(third)for(const face of [-1,1])for(const angle of [7,25,46])assert(d.obs.rotatedArrows.some(v=>v[0]===face&&v[1]===angle),"actual rotated arrow "+face+"/"+angle);
+  if(!upJ)for(const fmt of [[22050,1,9868],[22050,1,16128],[22050,1,7423]])assert(d.obs.sounds.some(a=>a.join()===fmt.join()),"missing source sound "+fmt);
+  if(!upJ)assert(d.obs.sounds.some(f=>f[0]===44100&&f[1]===2&&[13824,16128].includes(f[2])));
   await p.keyboard.down("Escape");w=await wait(w=>w.pause?.open,"pause");await p.keyboard.up("Escape");
   const title=w=>w.pause.paint.rows.find(r=>r.key==="game-title");
   await mid(title(w));w=await wait(w=>w.pause.paint.focus==="game-title","title focus");await mid(title(w));
