@@ -1444,7 +1444,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   }
   let j=a.candidateJ;
   const fromLanding=(id==="renji"&&entry.renjiAir||id==="chad"&&entry.chadAir||id==="ichigo_zero"&&entry.zeroAirJ)&&c.mode===40&&a.move?.jumpState?.landingAttackGranted===true;
-  const jumpMove=id==="sasuke"&&entry.airJ&&c.mode===40&&a.slot==="p2"&&a.grounded&&a.move?.jumpState?.phase==="landing"?a.move:null;
+  const jumpMove=(id==="sasuke"&&entry.airJ||id==="kenpachi"&&entry.kenpachiAirJ)&&c.mode===40&&a.slot==="p2"&&a.grounded&&a.move?.jumpState?.phase==="landing"?a.move:null;
   if(!j&&a.active==="move"&&(!a.move.jumpState||jumpMove||fromLanding)&&c.actionEnabled!==false){
    const start=advanceStockWalkPosition(fixed);
    // FighterKeyCtrl.attack() excludes W/S/K, not horizontal movement. Only

@@ -1,4 +1,6 @@
 // Ordinary Kenpachi F2 #503. F137 move5/damp.5 and F137–138 k1atm; F138 #55; F142 grant J2, F147 endAct, F149 idle.
+import {hasJumpLandingAttack} from "./jump-preview-state.mjs";
+import {hasKenpachiVariantLandingAttackGrant} from "./stock-kenpachi-u-variants.mjs";
 import {STOCK_WALK_SPEED_PLUS} from "./stock-walk.mjs";
 import {isOriginalKenpachiFirstJ,isOriginalKenpachiChain} from "./original-stock-kenpachi.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
@@ -11,10 +13,12 @@ const actions=Object.freeze({
  "砍3":{start:174,moveAt:177,move:10,damp:1,grant:186,end:193,idle:201,cues:[176,178],hit:Object.freeze({...hit,id:"k3",power:70,hitType:6,hitx:4,hity:-6,hurtTime:500})}
 });
 const attack=i=>i?.attack===true&&!["left","right","up","down","guard","catch","jump","dash","skill","super","assist"].some(k=>i[k]);
-export function enterKenpachiFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false,fromLanding=false}={}){
+export function enterKenpachiFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false,fromLanding=false,jumpMove=null}={}){
+ const floor=hasJumpLandingAttack(jumpMove)&&a?.move===jumpMove&&jumpMove.actor.id==="kenpachi"&&a.slot==="p2"&&a.pose==="jump"&&a.frame===jumpMove.actor.frame&&a.facing===jumpMove.actor.facing;
+ const variant=fromLanding&&hasKenpachiVariantLandingAttackGrant(a?.kenpachiVariant)&&a.frame===a.kenpachiVariant.frame&&a.actionLabel==="落地";
  if(!enabled||preempted||alive!==true||grounded!==true||!attack(input)||a?.id!=="kenpachi"||
    a.actorSymbol!=null&&a.actorSymbol!==503||![1,-1].includes(a.facing)||a.vecY!==0||![a.x,a.y].every(Number.isFinite)||
-   !(a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<19&&a.vecX===10*a.facing||fromLanding&&a.actionLabel==="落地"&&[64,65,66,67].includes(a.frame)&&a.vecX===0))return null;
+   !(a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<19&&a.vecX===10*a.facing||(floor||variant)&&a.vecX===0))return null;
  return own({id:"kenpachi",actorSymbol:503,pose:"attack",actionLabel:"砍1",actionState:10,frame:136,
   x:a.x,y:a.y,facing:a.facing,vecX:0,dampingX:0,vecY:0,soundFrame:null});
 }
