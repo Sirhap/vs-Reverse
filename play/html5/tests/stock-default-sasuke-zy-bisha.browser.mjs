@@ -57,12 +57,12 @@ try{
   return (await ready()).f;
  };
  const results=[];
- for(const kind of next==="all"?["ground","upper","super"]:[next]){
+ for(const kind of next==="all"?["ground","upper","super"]:next==="rest"?["upper","super"]:[next]){
   let before=await close();
   if((kind==="upper"||reverse)&&before.p2.x>before.p1.x){
    await p.keyboard.down("d");await p.keyboard.down("k");
    await wait(w=>w.f.p1.x>w.f.p2.x+50,"actual players cross");
-   await p.keyboard.up("d");await p.keyboard.up("k");await wait(w=>idle(w)&&w.f.p1.y===570,"ground reverse rest");before=await close();
+   await p.keyboard.up("d");await p.keyboard.up("k");await wait(idle,"reverse landing rest");before=await close();
   }
   const upper=kind==="upper",superMove=kind==="super",key=superMove?"ArrowDown":upper?"ArrowUp":null,face=before.p2.facing,start=before.tick,viaTouch=upper||reverse;
   if(key)await p.keyboard.down(key);
