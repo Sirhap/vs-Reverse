@@ -112,6 +112,8 @@ function prepareStageCamera(camera) {
 
 // Only a live, native landing with the delayed floor-action grant can start J.
 // A copied step or an invented landing frame does not carry this capability.
+const kenpachiAirDashGrants=new WeakSet();
+export const hasKenpachiAirDashGrant=move=>kenpachiAirDashGrants.has(move);
 const landingAttacks=new WeakSet(),zeroAirDashGrants=new WeakSet(),sasukeAirDashGrants=new WeakSet(),sasukeXzAirDashGrants=new WeakSet(),chadAirDashGrants=new WeakSet(),bankaiAirDashGrants=new WeakSet(),bankaiNeutralAir=new WeakSet();
 export const hasZeroAirDashGrant=move=>zeroAirDashGrants.has(move);
 export const hasSasukeAirDashGrant=move=>sasukeAirDashGrants.has(move);
@@ -129,6 +131,7 @@ function seal(actor, jumpState, releaseRequired, row) {
   });
   if(jumpState?.phase==="landing"&&jumpState.landingAttackGranted&&jumpState.controllerOnFloor&&!jumpState.inAir)
     landingAttacks.add(sealed);
+  if(actor.id==="kenpachi"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)kenpachiAirDashGrants.add(sealed);
   if(actor.id==="ichigo_zero"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)zeroAirDashGrants.add(sealed);
   if(actor.id==="sasuke"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)sasukeAirDashGrants.add(sealed);
   if(actor.id==="sasuke_xz"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)sasukeXzAirDashGrants.add(sealed);
@@ -256,8 +259,8 @@ export function stepJumpPreview(state, sample = {}, {
 
 // An airborne F49 idle() calls fall(), not the grounded idle projection.
 // Rejoin the real jump timeline at its current physical position.
-export function resumeJumpAfterDash(previous,physics,world){
-  return resumeJumpFromAction(previous,{...physics,vecX:0,vecY:0,dampingX:0,dampingY:0,gravity:0},world,{fromFrame:49,jumpTimes:0,event:"dash-end"});
+export function resumeJumpAfterDash(previous,physics,world,fromFrame=49){
+  return resumeJumpFromAction(previous,{...physics,vecX:0,vecY:0,dampingX:0,dampingY:0,gravity:0},world,{fromFrame,jumpTimes:0,event:"dash-end"});
 }
 export function resumeJumpFromAction(previous,physics,world,{fromFrame,jumpTimes,event="action-end",deferLanding=false,actionState=0,landAnimation=false}){
   const base={...physics,actionState,controllerOnFloor:false,jumping:false,falling:false,landingGrant:true,jumpTimes,isApplyG:true};

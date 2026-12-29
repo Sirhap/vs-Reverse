@@ -4,7 +4,7 @@
 import {createStockWalk,advanceStockWalkPosition,STOCK_WALK_PROFILES} from "./stock-walk.mjs";
 import {readRenjiGroundDashEntry} from "./stock-renji-ground-dash-entry.mjs";
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
-import {createJumpPreviewState,resumeJumpAfterDash,hasZeroAirDashGrant,hasSasukeAirDashGrant,hasSasukeXzAirDashGrant,hasChadAirDashGrant} from "./jump-preview-state.mjs";
+import {createJumpPreviewState,resumeJumpAfterDash,hasKenpachiAirDashGrant,hasZeroAirDashGrant,hasSasukeAirDashGrant,hasSasukeXzAirDashGrant,hasChadAirDashGrant} from "./jump-preview-state.mjs";
 import {resolveXianshiStage,XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 
@@ -12,6 +12,7 @@ import {isOriginalArcadeCandidateDash} from "./original-arcade-candidate-dash.mj
 import {isOriginalMode22SasukePlayerEntry} from "./original-arcade-candidate-entry.mjs";
 import {isOriginalChadAir} from "./original-stock-chad.mjs";
 import {hasSasukeXzDashGrant} from "./stock-sasuke-xz-first-j.mjs";
+import {hasKenpachiGroundChainGrant} from "./stock-kenpachi-first-j.mjs";
 import {hasChadGroundChainGrant} from "./stock-chad-first-j.mjs";
 import {isOriginalAirDashClip} from "./stock-ground-dash-fx.mjs";
 const freeze=Object.freeze,empty=freeze([]);
@@ -84,6 +85,7 @@ function advanceTimeline(a,context,events,p){
   a=stepStockGuardEnergyAnimation(a);
   const frame=a.frame+1;
   const cachedBodyFrame=a.dashCrossProof?frame:null;
+  if(frame===p.cue&&p.cue!==p.launch)events.push(event("dash-effect",frame,a,p.seat));
   if(frame===p.launch){
     a={...a,frame,cachedBodyFrame,vecX:a.facing*p.speed*(p.multiplier??2.5),dampingX:0,
       isDashing:true,isCross:true,canBeHit:false,isAllowBeHit:false,gravityEnabled:false,isApplyG:false};
@@ -95,7 +97,7 @@ function advanceTimeline(a,context,events,p){
   }else if(frame===p.idle&&a.airDash){
     const physics={...a.move.jumpState,x:a.x,y:a.y,inAir:a.inAir,isTouchBottom:a.isTouchBottom,
       platformContact:a.platformContact, isTouchSide:a.isTouchSide,facing:a.facing};
-    const move=resumeJumpAfterDash(a.move,physics,context.tick);
+    const move=resumeJumpAfterDash(a.move,physics,context.tick,p.fallFrom);
     events.push(event("dash-idle",frame,a,p.seat));
     a={...a,...move.actor,move,airDash:false,active:"move",actionState:0,actionLabel:"落",
       cachedBodyFrame:move.actor.frame,grounded:!move.actor.inAir,isDashing:false,isCross:false,
@@ -171,6 +173,29 @@ function stepDash(actor,opponent,sample,context,{seat,cross,airOnly,from=null,ca
   return advanceTimeline(a,context,[event("dash-enter",p.entry,a,seat)],p);
 }
 
+// #503 F24 only calls EffectCtrler.dash; F26 applies 10*5; it never calls shadow().
+const kenpachiSteps=new WeakMap();
+export const isKenpachiDashReceipt=(r,e)=>!!r&&kenpachiSteps.get(r)===e&&!!e;
+export function stepKenpachiDash(e,a,b,i,c){
+ const k=e?.dash;
+ if(!isOriginalArcadeCandidateDash(k,"kenpachi")||!isOriginalAirDashClip(e.kenpachiAirDashFx)||c.mode!==40||c.stage!==XIANSHI_STAGE||a.id!=="kenpachi"||a.slot!=="p2"||a.actorSymbol!=null&&a.actorSymbol!==503||!a.alive||!Number.isFinite(a.energy))return null;
+ const p={seat:2,entry:k.first,cue:k.cue,launch:k.launch,stop:k.brake,idle:k.idle,fallFrom:k.idle,speed:10,multiplier:5},opts={seat:2,cross:true,candidateGround:true,airOnly:a.inAir};
+ let s;
+ if(a.active==="dash"){
+  if(!isKenpachiDashReceipt(a.kenpachiDash,e))return null;
+  s=stepDash(a,b,i,c,{...opts,airOnly:a.airDash===true},p);
+ }else{
+  if(!i.dash||i.up||i.down||i.jump||i.attack||i.assist||i.skill||i.super||c.actionEnabled===false)return null;
+  if(a.inAir&&(!hasKenpachiAirDashGrant(a.move)||a.kenpachiAirSpent))return null;
+  if(a.active==="candidate-j"){
+   if(a.frame!==a.candidateJ?.frame||a.facing!==a.candidateJ.facing||!hasKenpachiGroundChainGrant(a.candidateJ,"dash")||a.dashUsed||!a.grounded||a.inAir||!canSpend(a,20))return null;
+   const old=advanceStockWalkPosition(resolveXianshiStage({...a,isFighter:true},{camera:stageCamera(c.camera)})),v={...old,facing:direction(a,i),active:"dash",pose:"dash",frame:p.entry,candidateJ:null,actionLabel:"瞬步",actionState:15,airDash:false,dashUsed:true,
+    vecX:0,vecY:0,dampingX:0,dampingY:0,gravityEnabled:false,isApplyG:false,isDashing:false,isCross:false,canBeHit:false,isAllowBeHit:false,cachedBodyFrame:null,attackEvent:null,dashCrossProof:true,...spend(a,20)};
+   s=advanceTimeline(v,c,[event("dash-enter",p.entry,v,2)],p);
+  }else s=stepDash(a,b,i,c,opts,p);
+ }
+ if(!s)return null;kenpachiSteps.set(s.dash,e);return {...s.actor,kenpachiDash:s.dash};
+}
 const signedSasukeDash=new WeakSet();
 export const isSasukeAirDashReceipt=r=>signedSasukeDash.has(r);
 export function hasSasukeGroundDashBishaGrant(a){
