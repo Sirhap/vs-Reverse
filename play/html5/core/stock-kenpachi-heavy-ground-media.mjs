@@ -33,7 +33,7 @@ export function createKenpachiHeavyGroundMedia(entry,slash,j3,{getSfxGain,naruto
   shock.step(animation,receipt.contacts??[],battle);
   track.advance(animation);const loss=stockShineLoss(quality,animation);
   if(loss)flashes=flashes.map(f=>({...f,alpha:f.alpha-loss})).filter(f=>f.alpha>5);
-  const v=battle.p1,s=battle.p2.kenpachiAir??battle.p2.kenpachiGround??battle.p2.kenpachiVariant;
+  const v=battle.p1,s=battle.p2.kenpachiBisha??battle.p2.kenpachiAir??battle.p2.kenpachiGround??battle.p2.kenpachiVariant;
   if(receipt.worldRan&&s&&s!==lastShine&&s.shine!==null){lastShine=s;flash(s.shine,s.shine===0?.16:.2);}
   if(attached){
    if(!attached.finished&&[0,23,24].includes(v.actionState)){attached.finished=true;attached.next=13;}
@@ -51,7 +51,7 @@ export function createKenpachiHeavyGroundMedia(entry,slash,j3,{getSfxGain,naruto
    }else if(["sh1","sh2"].includes(h.id)&&h.hitType===11){track.mark({source:397,...h.hitCenter,age:0});sound.play(25);track.cue(25);
    }else if(h.id==="sh12"&&h.hitType===3){track.mark({source:651,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});sound.play(9);track.cue(9);track.startShake(6,400);flash(0xffffff);j3.playHurtVoice();
    }else if(h.id==="tz1"&&h.hitType===4){track.mark({source:690,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});sound.play(3);track.cue(3);
-   }else if(["zh1","tz","sh23"].includes(h.id)&&h.hitType===5){
+   }else if(["zh1","tz","sh23","bs","sbs"].includes(h.id)&&h.hitType===5){
     track.mark({source:679,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});sound.play(6);track.cue(6);track.startShake(6,400);flash(0xffffff);
    }
   }

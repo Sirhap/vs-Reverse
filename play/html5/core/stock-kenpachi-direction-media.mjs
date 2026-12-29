@@ -1,6 +1,7 @@
 import {isOriginalArcadeCandidateDash} from "./original-arcade-candidate-dash.mjs";
 import {isOriginalKenpachiGround} from "./original-stock-kenpachi.mjs";
 import {isKenpachiVariant} from "./stock-kenpachi-u-variants.mjs";
+import {isKenpachiGroundBishaClock} from './stock-kenpachi-ground-bisha.mjs';
 import {isKenpachiAir} from "./stock-kenpachi-air.mjs";
 import {isKenpachiGroundClock} from "./stock-kenpachi-ground.mjs";
 import {tintStockGroundDashShadowPixels} from "./stock-ground-dash-shadow-paint.mjs";
@@ -33,7 +34,8 @@ export function createKenpachiDirectionMedia(entry,{getSfxGain}={}){
    }
    const a=battle?.p2,s=a?.kenpachiAir??a?.kenpachiGround??a?.kenpachiVariant,p=s?.group==="air-u"?entry.kenpachiAirU:s&&packs[s.group],owns=isKenpachiAir(p,s)||isKenpachiGroundClock(p,s)||isKenpachiVariant(p,s),shadow=owns&&s.shadow;
    if(shadow&&!active){if(!retained)counter=0;active=retained=true;}else if(!shadow)active=false;
-   if(worldRan&&owns&&s.dustCue&&!seen.has(s)){seen.add(s);track.mark({source:386,x:a.x,y:a.y,facing:a.facing,age:0});audio.play(18);track.cue(18);dust++;}
+   const bs=a?.kenpachiBisha,dustState=owns&&s.dustCue?s:bs?.dust&&isKenpachiGroundBishaClock(entry.kenpachiUpperBisha,bs)?bs:null;
+   if(worldRan&&dustState&&!seen.has(dustState)){seen.add(dustState);track.mark({source:386,x:a.x,y:a.y,facing:a.facing,age:0});audio.play(18);track.cue(18);dust++;}
   },drawShadows(ctx){for(let i=rows.length-1;i>=0;i--){const r=rows[i];ctx.save();try{ctx.globalAlpha*=r.alpha;ctx.translate(r.x,r.y);ctx.scale(r.facing,1);ctx.drawImage(r.image,-256,-256);}finally{ctx.restore();}}},
   draw:track.draw,witness:()=>({...track.witness(),active,captures,dust,shadow:rows.map(r=>({frame:r.frame,x:r.x,y:r.y,facing:r.facing,alpha:r.alpha,rgb:[200,200,0]}))}),
   dispose(){audio.destroy();cache.clear();rows=[];}
