@@ -64,7 +64,7 @@ export function createUryuuTrainingArrowMedia(entry,narutoFx,{getSfxGain,random=
     track.mark({source:type.symbol,...c.hitCenter,age:0,rotation:Math.floor(random()*360),add:true});sound.play(type.cue);track.cue(type.cue);track.flash(.2);track.startShake(6,400);
     if(voice&&!sound.isPlaying(31)&&!sound.isPlaying(32)&&random()<=.5)sound.play(voice.order[Math.floor(random()*voice.order.length)]===2?31:32);
    }
-   if(launch)for(const c of contacts)if(c.attacker==="p2"&&c.kind==="hit"&&(["bs","sbs","cbs1","cbs"].includes(c.id)||c.id==="sh23"||c.id==="zh3"||c.id==="kj1"||["zh1","tz"].includes(c.id)&&c.detachedArrow)&&c.hitType===5){
+   if(launch)for(const c of contacts)if(c.attacker==="p2"&&c.kind==="hit"&&(c.energyBurst||["bs","sbs","cbs1","cbs"].includes(c.id)||c.id==="sh23"||c.id==="zh3"||c.id==="kj1"||["zh1","tz"].includes(c.id)&&c.detachedArrow)&&c.hitType===5){
     track.mark({source:679,...c.hitCenter,age:0,rotation:Math.floor(random()*360),add:true});track.cue(6);sound.play(6);track.flash(.2);track.startShake(6,400);
    }
    if(worldRan&&launch)for(const e of battle?.p1?.zhao3Events??[]){
