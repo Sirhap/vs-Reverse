@@ -13,8 +13,9 @@ J = T['_SPRITES']
 SHA = '3af9755efc048c4d68229105d9faf77080d98df4e7abd94d87d1e3c796ef78c7'
 OUTER = (65536, 0, 0, 65582, -13, -478)
 GROUPS={'dash':set(range(29,44)), 'motion':{1,*range(10,27),*range(45,70),*range(989,1074)},
-        'j1':set(range(125,136)), 'reactions':{*range(883,907),*range(907,957),*range(969,982),*range(1090,1116),*range(1120,1144)}}
-CUES={'dash':{30:32},'motion':{993:358,1004:522,1057:358},'j1':{128:46},'reactions':{971:32,1095:523}}
+        'j1':set(range(125,136)), 'reactions':{*range(883,907),*range(907,957),*range(969,982),*range(1090,1116),*range(1120,1144)},
+        'chain':{*range(141,159),*range(160,180),*range(182,210)}}
+CUES={'chain':{145:46,162:100,163:101,184:110,186:101},'dash':{30:32},'motion':{993:358,1004:522,1057:358},'j1':{128:46},'reactions':{971:32,1095:523}}
 VOICES={'hurt':1}
 NESTED={15:12,41:6,500:5,505:6,510:6,521:12}
 def color_id(leaf,mul,add):
@@ -76,7 +77,7 @@ def export(assets,jar,out):
         visual=[];markers={}
         for dep,(sym,mat,name,color) in sorted(slots.items()):
             if name:
-                assert name in ('AImain','bdmn','k1atm') and (name=='AImain' or sym==5)
+                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','k4atm') and (name=='AImain' or sym==5)
                 if name!='AImain':markers[name]=mat
                 continue
             mul=color[0][0];add=color[1][0]
@@ -96,9 +97,12 @@ def export(assets,jar,out):
                 children[key]=[[color_id(leaf,mul,add),cm] for leaf,cm in anim]
                 for leaf,_ in anim:variants[color_id(leaf,mul,add)]=(leaf,mul,add)
         assert bool(visual)==(f not in (33,34,35,973,974,975))
-        rows[f]=[visual,markers.get('bdmn'),markers.get('k1atm')]
-    assert sorted(f for f in wanted if rows[f][2] is not None)==[127,128]
-    assert rows[128][2]==(38192,0,0,40426,93,-486)
+        labels=[k for k in markers if k.endswith('atm')];assert len(labels)<=1
+        rows[f]=[visual,markers.get('bdmn'),markers.get(labels[0]) if labels else None]
+    expected=set()
+    if 'j1' in GROUPS:expected.update([127,128]);assert rows[128][2]==(38192,0,0,40426,93,-486)
+    if 'chain' in GROUPS:expected.update([145,146,147,164,165,166,186,187,188])
+    assert set(f for f in wanted if rows[f][2] is not None)==expected
     rasters={}
     with TemporaryDirectory() as tmp:
         tmp=Path(tmp); ids=','.join(map(str,sorted(leaves)))
@@ -134,6 +138,9 @@ def export(assets,jar,out):
                 faces[role]=dict(path=path,width=im.width,height=im.height,sha256=W['sha'](buf),source=name)
         for sf,i in CUES[group].items():
             audio[sf]=decode_sound(g,i,dest/f'sound-{i}.wav')
+            if group=='chain' and i==46:
+                existing=out/'stock-didala-j1'/'sound-46.wav';assert existing.read_bytes()==(dest/f'sound-{i}.wav').read_bytes()
+                (dest/f'sound-{i}.wav').unlink();audio[sf]['path']='../stock-didala-j1/sound-46.wav'
             if sf in (993,1057):audio[sf]['levels']=[0x41f0,0x3f08]
         voices={}
         if group=='reactions':
@@ -146,4 +153,7 @@ def export(assets,jar,out):
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for arg in ('assets','jar','out'):p.add_argument(arg,type=Path)
-    a=p.parse_args();export(a.assets,a.jar,a.out)
+    p.add_argument('--group',choices=GROUPS);a=p.parse_args()
+    if a.group:
+        GROUPS={a.group:GROUPS[a.group]};CUES={a.group:CUES[a.group]}
+    export(a.assets,a.jar,a.out)

@@ -1,12 +1,13 @@
 // Didala F2 #524: straight-RGB authored white transformation variants, nested placement clocks and native PCM.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({dash:"e08ee1cc0d3fc40772332587c4589eea0b33ca095ef80e52bb23b01e9e78ccbf",motion:"cd90cb6eba41d11d377f0fd2b7421e8333472ab0cc1b56c906b36bc2f0d50ebe",
+ chain:"925f2f81d0d48e3289ac52cf9a08c9ee0504515da4027195596f46b15c03e186",
  j1:"675c3c8bdba5b7c2791c8b3ec71f8c572f2ce36951c94ceb537141dc4044c107",
  reactions:"3bc608255dc17adb021845e56abc94c59d0a9ddb875c3c0c36e7384c726dfea8"});
 const own=new WeakMap();
-export const loadOriginalDidalaDash=o=>load("dash",o);
+export const loadOriginalDidalaDash=o=>load("dash",o),loadOriginalDidalaChain=o=>load("chain",o);
 export const loadOriginalDidalaMotion=o=>load("motion",o),loadOriginalDidalaFirstJ=o=>load("j1",o),loadOriginalDidalaReactions=o=>load("reactions",o);
-export const isOriginalDidalaMotion=p=>own.get(p)==="motion",isOriginalDidalaDash=p=>own.get(p)==="dash",isOriginalDidalaFirstJ=p=>own.get(p)==="j1",isOriginalDidalaReactions=p=>own.get(p)==="reactions";
+export const isOriginalDidalaMotion=p=>own.get(p)==="motion",isOriginalDidalaDash=p=>own.get(p)==="dash",isOriginalDidalaFirstJ=p=>own.get(p)==="j1",isOriginalDidalaReactions=p=>own.get(p)==="reactions",isOriginalDidalaChain=p=>own.get(p)==="chain";
 const transform=(ctx,[a,b,c,d,tx,ty])=>ctx.transform(a/65536,b/65536,c/65536,d/65536,tx/20,ty/20);
 const point=([a,b,c,d,tx,ty],x,y)=>[(a*x+c*y)/65536+tx/20,(b*x+d*y)/65536+ty/20];
 const valid=(x,y,face)=>Number.isFinite(x)&&Number.isFinite(y)&&[1,-1].includes(face);
