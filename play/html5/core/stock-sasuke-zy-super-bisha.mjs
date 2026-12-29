@@ -4,7 +4,7 @@ import {isOriginalSasukeZySuperBisha} from "./original-stock-sasuke-zy.mjs";
 import {isSasukeZyChainClock} from "./stock-sasuke-zy-first-j.mjs";
 import {sasukeZyDownJGrant} from "./stock-sasuke-zy-down-j.mjs";
 import {sasukeZyDownUGrant} from "./stock-sasuke-zy-down-u.mjs";
-import {hasSasukeXzGuardGrant} from "./stock-sasuke-xz-guard.mjs";
+import {hasCursedSasukeRecoveryGrant,hasSasukeXzGuardGrant} from "./stock-sasuke-xz-guard.mjs";
 import {stockSecondJIntersection} from "./stock-second-j.mjs";
 const F=Object.freeze,states=new WeakMap(),shots=new WeakMap(),issued=new WeakSet(),own=(map,p,s)=>(map.set(s,p),F(s));
 const vo=F({cbs1atm:F({id:"cbs1",power:200,hitType:9,hitx:0,hity:0,hurtTime:500,hurtType:0,isBreakDef:true,isBisha:true}),cbsatm:F({id:"cbs",power:300,hitType:5,hitx:15,hity:-10,hurtTime:500,hurtType:1,isBreakDef:true,isBisha:true})});
@@ -17,7 +17,7 @@ export function sasukeZySuperGrant(e,a){
  if(a.active==="candidate-j"){const j=live(a,"candidateJ");if(isSasukeZyChainClock(j)&&j.actionLabel==="砍3"&&j.frame>=193&&j.frame<201)return "砍3";}
  if(a.active==="zy-down-j"&&sasukeZyDownJGrant(e?.zyDownJ,live(a,"zyDownJ"),"super-bisha"))return a.active;
  if(a.active==="zy-down-u"&&sasukeZyDownUGrant(e?.zyDownU,live(a,"zyDownU"),"super-bisha"))return a.active;
- if(a.active==="guard"&&!a.defenseHiting&&hasSasukeXzGuardGrant(e,a))return "guard";
+ if(a.active==="guard"&&!a.defenseHiting&&(hasSasukeXzGuardGrant(e,a)||hasCursedSasukeRecoveryGrant(e,a)))return "guard";
  return null;
 }
 export function enterSasukeZySuperBisha(e,a,input,{enabled=true,constrainedX=a?.x,speedPlus=.5}={}){

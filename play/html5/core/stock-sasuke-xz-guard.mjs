@@ -18,7 +18,10 @@ const idle=a=>{const stand=createStockWalk(a.id,a);return {...a,...stand,vecX:0,
 export function hasSasukeXzGuardGrant(e,a){
  const profile=fit(e,a);return !!profile&&a.active==="guard"&&a.actionState===20&&a.pose==="guard"&&a.guardProfile===profile&&a.grounded&&!a.inAir&&a.isDefensing===true&&grants.get(a.xzGuardGrant)===e&&a.frame===a.xzGuardGrant.frame;
 }
-export const clearSasukeXzGuard=(e,a)=>hasSasukeXzGuardGrant(e,a)?{xzGuardGrant:null,guardProfile:null,defenseActive:false,defenseHiting:false,isDefensing:false,defenseHit:null,defenseHold:0}:{};
+// renderDefenseAnimate only clears isDefensing at F799, not the registered
+// _action.bishaSUPER permission. idle() clears the remaining actions later.
+export const hasCursedSasukeRecoveryGrant=(e,a)=>fit(e,a)===SASUKE_ZY_GUARD_PROFILE&&a.active==="guard"&&a.actionState===20&&a.pose==="guard-recovery"&&a.guardProfile===SASUKE_ZY_GUARD_PROFILE&&a.grounded&&!a.inAir&&!a.defenseHiting&&a.frame===799&&grants.get(a.xzGuardGrant)===e&&a.xzGuardGrant.frame===799;
+export const clearSasukeXzGuard=(e,a)=>hasSasukeXzGuardGrant(e,a)||hasCursedSasukeRecoveryGrant(e,a)?{xzGuardGrant:null,guardProfile:null,defenseActive:false,defenseHiting:false,isDefensing:false,defenseHit:null,defenseHold:0}:{};
 export function stepSasukeXzGuard(e,a,input,c){
  const profile=fit(e,a);if(!profile||c.mode!==40)return null;
  const camera={zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect};
