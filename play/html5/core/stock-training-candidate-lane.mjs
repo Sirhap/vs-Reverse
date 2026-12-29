@@ -67,6 +67,7 @@ import {enterRenjiGroundU,stepRenjiGroundU,readRenjiGroundUHitVO} from "./stock-
 import {enterRenjiDirectionJ,stepRenjiDirectionJ,readRenjiDirectionJHitVO} from "./stock-renji-direction-j.mjs";
 import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
 import {beginStockTeamCandidateGroundKo} from "./stock-normal-j-ko.mjs";
+import {enterSasukeZyDash,stepSasukeZyDash,isStockSasukeZyDash,isStockSasukeZyDashReceipt} from "./stock-sasuke-zy-dash.mjs";
 import {enterObitoDash,stepObitoDash} from "./stock-obito-dash.mjs";
 import {enterDidalaDash,stepDidalaDash} from "./stock-didala-dash.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
@@ -329,6 +330,7 @@ export function drawTrainingCandidateActor(entry,ctx,a){
  if(a.active==="uryuu-up-j"&&entry.uryuuUpJ)return (a.uryuuUpJ.phase==="attack"?entry.uryuuUpJ:entry.movement).draw(ctx,a.frame,x,y,a.facing,a.uryuuUpJ.childFrame);
  if(a.active==="uryuu-up-u"&&entry.uryuuUpU)return entry.uryuuUpU.draw(ctx,a.frame,x,y,a.facing);
  if(a.active==="uryuu-ground-u"&&entry.uryuuGroundU)return entry.uryuuGroundU.draw(ctx,a.frame,x,y,a.facing,a.uryuuGroundU?.childTick??0);
+ if(id==="sasuke_zy"&&a.active==="dash"&&isStockSasukeZyDash(a.zyDash))return entry.dash.draw(ctx,{frame:a.frame,x,y,facing:a.facing});
  if(id==="sasuke_zy"&&a.active==="zy-down-j")return entry.zyDownJ?.draw(ctx,a.frame,x,y,a.facing);
  if(id==="sasuke_zy"&&a.active==="zy-up-j")return entry.zyUpJ?.draw(ctx,a.frame,x,y,a.facing);
  if(id==="sasuke_zy"&&a.active==="zy-down-u")return entry.zyDownU?.draw(ctx,a.frame,x,y,a.facing);
@@ -378,7 +380,7 @@ export function candidateJAudio(entry){
   return {ids:[145,149,201,202,203,204,205],buffers:{145:entry.firstJ.sound(145),149:entry.firstJ.sound(149),201:steps[0],202:steps[1],203:steps[2],204:entry.reactions.voice("hurt1"),205:entry.reactions.voice("hurt2")},
    cues:f=>[145,149].includes(f)?[f]:[],move:a=>a.pose==="walk"&&[12,20].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[],hurtId:[204,205]};
  }
- if(entry.id==="sasuke_zy"){const more=entry.zyChain?[152,153,182,183]:[],down=entry.zyDownJ?[253,256]:[],up=entry.zyUpJ?[213,217,221]:[],u=entry.zyDownU?[358]:[],g=entry.zyGroundU?[316,317]:[],wu=entry.zyUpU?[430,1007]:[],frames=[133,134,...more,...down,...up,...u,...g,...wu];return {ids:[...frames,...(entry.zyDownU?["366a","366b"]:[]),204],buffers:{133:entry.firstJ.sound(133),134:entry.firstJ.sound(134),204:entry.reactions.voice("hurt1"),...Object.fromEntries(more.map(f=>[f,entry.zyChain.sound(f)])),...Object.fromEntries(down.map(f=>[f,entry.zyDownJ.sound(f)])),...Object.fromEntries(up.map(f=>[f,entry.zyUpJ.sound(f)])),...Object.fromEntries(u.map(f=>[f,entry.zyDownU.sound(f)])),...Object.fromEntries(g.map(f=>[f,entry.zyGroundU.sound(f)])),...Object.fromEntries(wu.map(f=>[f,entry.zyUpU.sound(f)])),...(entry.zyDownU?{"366a":entry.zyDownU.sounds(366)[0],"366b":entry.zyDownU.sounds(366)[1]}:{})},cues:f=>entry.zyDownU&&f===366?["366a","366b"]:frames.includes(f)?[f]:[],hurtId:204};}
+ if(entry.id==="sasuke_zy"){const more=entry.zyChain?[152,153,182,183]:[],down=entry.zyDownJ?[253,256]:[],up=entry.zyUpJ?[213,217,221]:[],u=entry.zyDownU?[358]:[],g=entry.zyGroundU?[316,317]:[],wu=entry.zyUpU?[430,1007]:[],frames=[...(entry.dash?[20]:[]),133,134,...more,...down,...up,...u,...g,...wu];return {ids:[...frames,...(entry.zyDownU?["366a","366b"]:[]),204],buffers:{...(entry.dash?{20:entry.dash.audio}:{}),133:entry.firstJ.sound(133),134:entry.firstJ.sound(134),204:entry.reactions.voice("hurt1"),...Object.fromEntries(more.map(f=>[f,entry.zyChain.sound(f)])),...Object.fromEntries(down.map(f=>[f,entry.zyDownJ.sound(f)])),...Object.fromEntries(up.map(f=>[f,entry.zyUpJ.sound(f)])),...Object.fromEntries(u.map(f=>[f,entry.zyDownU.sound(f)])),...Object.fromEntries(g.map(f=>[f,entry.zyGroundU.sound(f)])),...Object.fromEntries(wu.map(f=>[f,entry.zyUpU.sound(f)])),...(entry.zyDownU?{"366a":entry.zyDownU.sounds(366)[0],"366b":entry.zyDownU.sounds(366)[1]}:{})},cues:f=>entry.zyDownU&&f===366?["366a","366b"]:frames.includes(f)?[f]:[],hurtId:204};}
  if(entry.id==="soifon"){
   const steps=getOriginalStockFootstepBuffers(entry.steps);
   return {ids:[376,201,202,203,204,205,206],buffers:{376:entry.firstJ.sound(376),201:steps[0],202:steps[1],203:steps[2],204:entry.reactions.voice("hurt1"),205:entry.reactions.voice("hurt2"),206:entry.reactions.voice("hurt3")},
@@ -804,6 +806,15 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    a=clear({...a,x:prior.x+((a.vecX??0)+(a.vec2X??0))*(c.speedPlus??.5)});
   }
   const fixed=resolveStagePosition({...a,isFighter:true},{stage:c.stage,camera});
+  if(id==="sasuke_zy"&&entry.zyChain&&c.mode===40&&a.slot==="p2"){
+   if(a.dashUsed&&!input.dash)a={...a,dashUsed:false};
+   const opts={...c,entry,enabled:c.actionEnabled!==false};
+   const r=a.active==="dash"&&isStockSasukeZyDash(a.zyDash)?stepSasukeZyDash(entry.dash,a.zyDash,{...opts,host:a}):input.dash?enterSasukeZyDash(entry.dash,a,input,opts):null;
+   if(r){
+    const n={...a,...r.actor,candidateJ:null,zyDownJ:null,zyUpJ:null,zyGroundU:null,zyDash:isStockSasukeZyDash(r.actor)?r.actor:null,zyDashReceipt:r.receipt,dashUsed:!!input.dash,gravityEnabled:r.actor.isApplyG};
+    return n.active==="move"?{...clear(n),zyDash:null,zyDashReceipt:r.receipt,dashUsed:n.dashUsed}:n;
+   }
+  }
   if(id==="sasuke_zy"&&entry.zyUpU&&c.mode===40&&a.slot==="p2"&&c.actionEnabled!==false&&a.grounded&&input.jump&&!input.attack&&!input.skill&&!input.super&&!input.dash&&!input.down){
    const j3=a.active==="candidate-j"&&a.actionLabel==="砍3"&&a.frame>=193&&a.frame<201&&a.candidateJ?.frame===a.frame&&isSasukeZyChainClock(a.candidateJ);
    const wu=a.active==="zy-up-u"&&a.frame===a.zyUpU?.frame&&sasukeZyUpUGrant(entry.zyUpU,a.zyUpU,"jump");
@@ -1435,6 +1446,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const spawn=n.xzGroundU!==a.xzGroundU&&spawnSasukeXzGroundUChild(entry.xzGroundU,n.xzGroundU,c.tick);if(spawn)shots.push(spawn);
    n={...n,xzGroundUShots:F(shots)};
   }
+  if(isStockSasukeZyDashReceipt(n.zyDashReceipt)&&n.zyDashReceipt!==a.zyDashReceipt)return n;
   if(isStockUlquiorraDashReceipt(n.ulquiorraDashReceipt)&&n.ulquiorraDashReceipt!==a.ulquiorraDashReceipt&&!["cancel","hurt"].includes(n.ulquiorraDashReceipt.phase)||isStockIchigoZeroDashReceipt(n.zeroGroundDashReceipt)&&n.zeroGroundDashReceipt!==a.zeroGroundDashReceipt&&n.zeroGroundDashReceipt.phase!=="cancel"||isZeroAirDashReceipt(n.zeroAirDash)&&n.zeroAirDash!==a.zeroAirDash||isChadDashReceipt(n.chadDash)&&n.chadDash!==a.chadDash||n.active==="chad-guard"||n.active==="ulquiorra-guard"||a.active==="ulquiorra-guard"&&n.active==="move")return n; // guard clocks already advance energy on animation
   if((id==="chad"&&entry.chadGuard||id==="ulquiorra"&&entry.ulquiorraGuard)&&a.slot==="p2"&&c.mode===40&&n.active==="move"&&n.pose==="idle"){
    const entered=a.active!=="move"||a.pose!=="idle";
@@ -1560,7 +1572,8 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   if(a.active==="uryuu-up-j"&&entry.uryuuUpJ)return (a.uryuuUpJ.phase==="attack"?entry.uryuuUpJ:entry.movement).bodyArea(a.frame,a.x,a.y,a.facing);
   if(a.active==="uryuu-up-u"&&entry.uryuuUpU)return entry.uryuuUpU.bodyArea(a.frame,a.x,a.y,a.facing);
   if(a.active==="uryuu-ground-u"&&entry.uryuuGroundU)return entry.uryuuGroundU.bodyArea(a.frame,a.x,a.y,a.facing);
-  if(id==="sasuke_zy"&&a.active==="zy-down-j")return entry.zyDownJ?.bodyArea(a.frame,a.x,a.y,a.facing);
+  if(id==="sasuke_zy"&&a.active==="dash"&&isStockSasukeZyDash(a.zyDash))return entry.dash.body(a);
+ if(id==="sasuke_zy"&&a.active==="zy-down-j")return entry.zyDownJ?.bodyArea(a.frame,a.x,a.y,a.facing);
   if(id==="sasuke_zy"&&a.active==="zy-up-j")return entry.zyUpJ?.bodyArea(a.frame,a.x,a.y,a.facing);
   if(id==="sasuke_zy"&&a.active==="zy-down-u")return entry.zyDownU?.bodyArea(a.frame,a.x,a.y,a.facing);
   if(id==="sasuke_zy"&&a.active==="zy-up-u")return entry.zyUpU?.bodyArea(a.frame,a.x,a.y,a.facing);

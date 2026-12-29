@@ -4,6 +4,18 @@ import {isOriginalArcadeCandidateDash} from "./original-arcade-candidate-dash.mj
 import {resolveStagePosition,XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {advanceStockWalkPosition} from "./stock-walk.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
+import {isSasukeZyChainClock} from "./stock-sasuke-zy-first-j.mjs";
+import {sasukeZyDownJGrant} from "./stock-sasuke-zy-down-j.mjs";
+import {sasukeZyUpJGrant} from "./stock-sasuke-zy-up-j.mjs";
+import {sasukeZyGroundUGrant} from "./stock-sasuke-zy-ground-u.mjs";
+function dashSource(a,e){
+ if(a.active==="move")return a.actionState===0&&["idle","walk"].includes(a.pose);
+ if(!e||a.move?.jumpState||a.vecY!==0)return false;
+ const s=({ "candidate-j":a.candidateJ,"zy-up-j":a.zyUpJ,"zy-down-j":a.zyDownJ,"zy-ground-u":a.zyGroundU })[a.active];
+ if(!s||s.frame!==a.frame||s.actionLabel!==a.actionLabel||s.facing!==a.facing)return false;
+ if(a.active==="candidate-j")return isSasukeZyChainClock(s)&&(s.actionLabel==="砍2"&&s.frame>=160&&s.frame<167||s.actionLabel==="砍3"&&s.frame>=193&&s.frame<201);
+ return a.active==="zy-up-j"?sasukeZyUpJGrant(e.zyUpJ,s,"dash"):a.active==="zy-down-j"?sasukeZyDownJGrant(e.zyDownJ,s,"dash"):sasukeZyGroundUGrant(e.zyGroundU,s,"dash");
+}
 const F=Object.freeze,live=new WeakSet(),receipts=new WeakSet();
 const own=s=>{live.add(s);return F(s);};
 export const isStockSasukeZyDash=s=>live.has(s)&&s.active==="dash";
@@ -34,20 +46,24 @@ const physics=(a,{stage=XIANSHI_STAGE,camera,speedPlus=.5}={})=>{
 };
 export function enterSasukeZyDash(pack,a,input,opts={}){
  if(!isOriginalArcadeCandidateDash(pack,"sasuke_zy")||opts.enabled===false||a?.id!=="sasuke_zy"||a.slot!=="p2"||a.actorSymbol!=null&&a.actorSymbol!==966||
-  !a.alive||!a.grounded||a.active!=="move"||!["idle","walk"].includes(a.pose)||a.actionState!==0||
+  !a.alive||!a.grounded||!dashSource(a,opts.entry)||
   input?.dash!==true||input.down||input.attack||input.skill||input.super||input.assist||
   !Number.isFinite(a.energy)||(a.energy<20&&a.energyOverLoad)||a.dashUsed===true)return null;
  const p=physics(a,opts);if(!p.grounded)return null;
  const facing=Number(input.right===true)-Number(input.left===true)||a.facing;
  const energy=p.energy-20,s={...p,frame:18,active:"dash",pose:"dash",actionLabel:"瞬步",actionState:15,facing,vecX:0,vecY:0,dampingX:0,dampingY:0,
   energy:Math.max(0,energy),energyMax:p.energyMax??100,energyOverLoad:p.energyOverLoad||energy<0,energyCooldown:24,
-  cachedBodyFrame:null,isDashing:false,isCross:false,isApplyG:false,canBeHit:false,isAllowBeHit:false,bishaGranted:false,bishaUpGranted:false,bishaSuperGranted:false,dashUsed:true};
+  cachedBodyFrame:null,steelBody:false,isDashing:false,isCross:false,isApplyG:false,canBeHit:false,isAllowBeHit:false,bishaGranted:false,bishaUpGranted:false,bishaSuperGranted:false,dashUsed:true};
  return animation(s,opts,[event("dash-enter",s)]);
 }
 export function stepSasukeZyDash(pack,s,opts={}){
  if(!isOriginalArcadeCandidateDash(pack,"sasuke_zy")||!isStockSasukeZyDash(s))throw Error("Expected owned SasukeZy source dash");
  if(opts.worldRan===false)return F({actor:s,receipt:null});
- const p=physics(s,opts);
+ // The dash owns motion, not the entire fight snapshot. A previously fired
+ // #615 can hit during F22; retain its live Qi, HP, children and stage pushes.
+ const a=opts.host;
+ if(a&&(a.zyDash!==s||a.id!==s.id||a.slot!==s.slot||a.active!=="dash"||a.frame!==s.frame||a.facing!==s.facing))throw Error("Mismatched live Cursed Sasuke dash");
+ const p=physics(a?{...a,zyDash:null,zyDashReceipt:null}:s,opts);
  if(!p.grounded)return null; // This independent proof owns ground only.
  const direction=Math.sign(p.vecX);p.vecX=direction*Math.max(0,Math.abs(p.vecX)-(p.dampingX??0));
  return animation(p,opts,[]);

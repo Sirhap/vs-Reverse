@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
-const next=process.env.BVN_ZY_GRANT_NEXT??"upj",reverse=process.env.BVN_ZY_UPU_REVERSE==="1",grant=Number(process.env.BVN_ZY_UPU_CANCEL??0),missing=process.env.BVN_ZY_UPU_MISSING,parts={manifest:"stock-sasuke-zy-upu/manifest.json",atlas:"stock-sasuke-zy-upu/actor.png",heavy:"stock-heavy-hit-effects/heavy-hit.png"};
+const next=process.env.BVN_ZY_GRANT_NEXT??"upj",reverse=process.env.BVN_ZY_UPU_REVERSE==="1",grant=Number(process.env.BVN_ZY_UPU_CANCEL??0),missing=process.env.BVN_ZY_UPU_MISSING,parts={dash:"stock-sasuke-zy-dash/sound-588.wav",manifest:"stock-sasuke-zy-upu/manifest.json",atlas:"stock-sasuke-zy-upu/actor.png",heavy:"stock-heavy-hit-effects/heavy-hit.png"};
 
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
@@ -11,9 +11,9 @@ try{
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
  let blocked=0;if(missing)await c.route("**/assets/"+parts[missing],r=>{blocked++;return r.abort();});
  await c.addInitScript(()=>{
-  const m=window.zyObserved={sounds:[],formats:[],actor:0,ink:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
+  const m=window.zyObserved={sounds:[],formats:[],actor:0,ink:0,dashPaint:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop){m.sounds.push(this.buffer.length);m.formats.push([this.buffer.length,this.buffer.sampleRate,this.buffer.numberOfChannels]);}return src.apply(this,a);};
-  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){if(this.canvas.id==="duel"){if(image.width===195&&image.height===778)m.actor++;if(image.width===197&&image.height===1773)m.ink++;}return orig.call(this,image,...args);};
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){if(this.canvas.id==="duel"){if(image.width===195&&image.height===1149)m.dashPaint++;if(image.width===195&&image.height===778)m.actor++;if(image.width===197&&image.height===1773)m.ink++;}return orig.call(this,image,...args);};
  });
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,f:window.bvnStockTrainingFightEvidence?.rows?.at(-1),pause:window.bvnStockTrainingFightEvidence?.pause,admitted:window.bvnStockTrainingFightEvidence?.combatAdmission,returned:window.bvnStockTrainingFightEvidence?.returnedToTitle,notice:document.querySelector("#asset-status")?.textContent}));
  async function wait(fn,label){for(let i=0;i<650;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(22);await sleep(4);}const w=await read();throw Error(label+" "+JSON.stringify({s:w.s?.stage,ids:w.s?.seats?.map(x=>[x.id,x.frame]),loading:w.s?.loading,events:w.s?.events?.slice(-5),notice:w.notice,t:w.t?.phase,f:w.f}));}
@@ -52,6 +52,26 @@ try{
  await p.keyboard.down(toward);await wait(w=>w.f.p2.pose==="walk"&&Math.abs(w.f.p2.x-w.f.p1.x)<=(31),"real close");await p.keyboard.up(toward);await wait(idle,"close settled");
  const start=(await read()).f.tick,cdp=await c.newCDPSession(p),box=await p.locator('#local-duel-controls [data-key="Numpad4"]').boundingBox(),up=await p.locator('#local-duel-controls [data-key="ArrowUp"]').boundingBox();assert(box?.width&&up?.width);
  const touchDown=()=>cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:7,x:box.x+box.width/2,y:box.y+box.height/2},{id:8,x:up.x+up.width/2,y:up.y+up.height/2}]}),touchUp=()=>cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+ if(next.endsWith("-dash")){
+  const [from]=next.split("-"),grants={j2:160,j3:193,sj:266,wj:230,u:331};
+  if(from==="j2"||from==="j3"){
+   for(const [f,edge] of [[132,139],[150,160],...(from==="j3"?[[181,193]]:[])]){await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.frame>=f&&w.f.p2.frame<edge,"chain startup");await p.keyboard.up("Numpad1");await wait(w=>w.f.p2.frame>=edge&&w.f.p2.frame<edge+6,"chain grant");}
+  }else if(from==="wj"||from==="sj"||from==="u"){
+   const dir=from==="wj"?"ArrowUp":from==="sj"?"ArrowDown":null,key=from==="u"?"Numpad4":"Numpad1";
+   if(dir)await p.keyboard.down(dir);await p.keyboard.down(key);await wait(w=>w.f.p2.frame>=(from==="wj"?212:from==="sj"?252:314),"action");
+   await p.keyboard.up(key);if(dir)await p.keyboard.up(dir);
+   await wait(w=>w.f.p2.frame>=grants[from]&&w.f.p2.frame<grants[from]+5,"dash grant");
+  }
+  const before=(await read()).f,dir=reverse?-1:1;await p.keyboard.down(dir===1?"ArrowRight":"ArrowLeft");
+  const db=await p.locator('#local-duel-controls [data-key="Numpad3"]').boundingBox();assert(db);
+  if(reverse){await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:9,x:db.x+db.width/2,y:db.y+db.height/2}]});}
+  else await p.keyboard.down("Numpad3");
+  const launch=await wait(w=>w.f.p2.active==="dash","actual signed dash start");
+  if(reverse)await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});else await p.keyboard.up("Numpad3");await p.keyboard.up(dir===1?"ArrowRight":"ArrowLeft");
+  const end=await wait(w=>w.f.p2.active==="move"&&w.f.p2.pose==="idle","dash idle"),rows=(await trace()).filter(r=>r.tick>=launch.f.tick&&r.tick<=end.f.tick),raw=rows.find(r=>r.p2.frame===22),brake=rows.find(r=>r.p2.frame===25),pcm=(await p.evaluate(()=>window.zyObserved)).sounds.filter(x=>x===12678);
+  assert(launch.f.tick-before.tick<=3);assert.equal(raw.p2.vecX,80*dir);assert.equal(brake.p2.vecX,0);assert.equal(raw.p2.energy,before.p2.energy-20);assert.equal(pcm.length,1);const dashPaint=await p.evaluate(()=>window.zyObserved.dashPaint);assert(dashPaint>0);
+  assert(rows.every(r=>r.p2.active!=="dash"||r.p2.actionState===15));console.log(JSON.stringify({from,dir,frame:before.p2.frame,entry:launch.f.p2.frame,x:[launch.f.p2.x,end.f.p2.x],energy:raw.p2.energy,dashPaint,pcm}));
+ }else{
  if(next==="j3-jump"){
   for(const [first,end,last] of [[132,139,144],[150,160,167],[181,193,201]]){await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.frame>=first&&w.f.p2.frame<end,"actual J chain startup");await p.keyboard.up("Numpad1");await wait(w=>w.f.p2.frame>=end&&w.f.p2.frame<last,"actual J chain grant");}
  }else{
@@ -68,6 +88,7 @@ try{
  if(next==="upj")assert(rows.some(r=>r.p2.frame>=221&&r.p2.frame<=223));else assert(rows.some(r=>r.p2.pose==="jump"&&r.p2.y<570));
  const proof=await p.evaluate(()=>window.zyObserved);
  console.log(JSON.stringify({next,from:rows.filter(r=>r.tick<=grantTick).at(-1)?.p2.frame,to:result.f.p2.frame,action:result.f.p2.actionState,delta:result.f.tick-grantTick,hits:hits.map(h=>[h.id,h.sourceFrame,h.hpAfter]),sourcePcm:proof.sounds,actor:proof.actor}));
+ }
  await p.keyboard.down("Escape");w=await wait(w=>w.pause?.open,"pause");await p.keyboard.up("Escape");
  const tr=w=>w.pause.paint.rows.find(r=>r.key==="game-title");await mid(tr(w));w=await wait(w=>w.pause?.paint?.focus==="game-title","title focus");await mid(tr(w));
  const yr=w=>w.pause.titleConfirm.paint.rows.find(r=>r.key==="yes");w=await wait(w=>w.pause?.titleConfirm?.tweenProgress===1,"confirm");await mid(yr(w));w=await wait(w=>w.pause?.titleConfirm?.paint?.focus==="yes","yes focus");await mid(yr(w));
