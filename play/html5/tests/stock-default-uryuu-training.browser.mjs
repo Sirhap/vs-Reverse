@@ -1,3 +1,4 @@
+import {exerciseUryuuDash} from "./helpers/uryuu-dash-route.mjs";
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
@@ -10,11 +11,12 @@ try{
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
  let blocked=0;if(missing)await c.route("**/assets/"+parts[missing],r=>{blocked++;return r.abort();});
  await c.addInitScript(()=>{
-  const m=window.uryuuObserved={sounds:[],actor:0,j1:0,arrow:0,impact:0,projectiveCells:[],jumpCells:[],rotatedArrows:[],portrait:0,upJ:0,upJMirror:0,downJShadowPaint:0,downJShadowBlue:0,rainGlow:0,bishaFace:0,bishaActor:0};
+  const m=window.uryuuObserved={dashActor:0,dashShadow:0,sounds:[],actor:0,j1:0,arrow:0,impact:0,projectiveCells:[],jumpCells:[],rotatedArrows:[],portrait:0,upJ:0,upJMirror:0,downJShadowPaint:0,downJShadowBlue:0,rainGlow:0,bishaFace:0,bishaActor:0};
   const src=AudioBufferSourceNode.prototype.start,draw=CanvasRenderingContext2D.prototype.drawImage;
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop)m.sounds.push([this.buffer.sampleRate,this.buffer.numberOfChannels,this.buffer.length]);return src.apply(this,a);};
   CanvasRenderingContext2D.prototype.drawImage=function(im,...a){
    if(this.canvas.id==="duel"){
+    if(im.width===61&&im.height===156){if(this.globalAlpha<1)m.dashShadow++;else m.dashActor++;}
     if(im.width===169&&im.height===120)m.bishaFace++;if(im.width===512&&[711,1319].includes(im.height))m.bishaActor++;
     if(a[2]===44&&a[3]===13)m.rainGlow++;
     if(im instanceof HTMLCanvasElement&&im.width===512&&im.height===512){m.downJShadowPaint++;if(!m.downJShadowBlue){const a=im.getContext("2d").getImageData(0,0,512,512).data;for(let i=0;i<a.length;i+=4)if(a[i+3]>128&&a[i+2]>248&&a[i+1]>145)m.downJShadowBlue++;}}
@@ -58,6 +60,7 @@ try{
   assert.deepEqual(w.s.events.find(e=>e.type==="load-complete"&&e.job.kind==="fight-bgm").job.tracks[1],{id:"uryuu",url:"assets/bgm/bleach.mp3",rate:.7});
   w=await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"normal training");
   assert.equal(w.f.p2.id,"uryuu");assert.equal(w.f.p2.frame,1);assert.equal(w.f.p2.energy,150);assert.equal(w.f.p2.energyMax,150);
+  if(process.env.BVN_URYUU_TRAIN_DASH==="1"){await exerciseUryuuDash({p,c,wait,read});}else{
   await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.pose==="walk","source keyboard move");await p.keyboard.up("ArrowLeft");
   await wait(w=>w.f.p2.pose==="idle","source stop");const x0=(await read()).f.p2.x;
   const cdp=await c.newCDPSession(p),hold=async(key,ms)=>{
@@ -371,6 +374,8 @@ try{
   if(!upJ&&!downJ&&!downJReverse&&!downJWhiff&&!downJCancel&&!rain&&!rainWhiff&&!walkGates&&!airChain&&!airDirect&&!airCounter&&!airThird&&!airGrants)assert(d.rows.some(r=>r.p2.frame===985));if(third)for(const face of [-1,1])for(const angle of [7,25,46])assert(d.obs.rotatedArrows.some(v=>v[0]===face&&v[1]===angle),"actual rotated arrow "+face+"/"+angle);
   if(!upJ&&!downJ&&!downJReverse&&!downJWhiff&&!downJCancel&&!rain&&!rainWhiff&&!walkGates&&!airChain&&!airDirect&&!airCounter&&!airThird&&!airGrants)for(const fmt of [[22050,1,9868],[22050,1,16128],[22050,1,7423]])assert(d.obs.sounds.some(a=>a.join()===fmt.join()),"missing source sound "+fmt);
   if(!upJ&&!downJ&&!downJReverse&&!downJWhiff&&!downJCancel&&!rain&&!rainWhiff&&!walkGates&&!airChain&&!airDirect&&!airCounter&&!airThird&&!airGrants)assert(d.obs.sounds.some(f=>f[0]===44100&&f[1]===2&&[13824,16128].includes(f[2])));
+  console.log(JSON.stringify({fighter:"uryuu",slot:14,energy:[d.rows.at(-1).p2.energy,d.rows.at(-1).p2.energyMax],ranged:hit,range:hitRow.p2.x-hitRow.p1.x,reverseWhiff:true,retaliation:d.rows.flatMap(r=>r.contacts).find(h=>h.attacker==="p1"),paint:{actor:d.obs.actor,j1:d.obs.j1,arrow:d.obs.arrow,impact:d.obs.impact},sounds:d.obs.sounds}));
+  }
   await p.keyboard.down("Escape");w=await wait(w=>w.pause?.open,"pause");await p.keyboard.up("Escape");
   const title=w=>w.pause.paint.rows.find(r=>r.key==="game-title");
   await mid(title(w));w=await wait(w=>w.pause.paint.focus==="game-title","title focus");await mid(title(w));
@@ -379,6 +384,6 @@ try{
   const out=await wait(w=>w.t?.generation===titleGeneration+1&&w.returned&&!w.admitted,"title returned");
   await p.clock.runFor(3500);assert.equal((await read()).f.tick,out.f.tick);assert(await p.locator("#local-duel-controls").isHidden());
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
-  console.log(JSON.stringify({fighter:"uryuu",slot:14,energy:[d.rows.at(-1).p2.energy,d.rows.at(-1).p2.energyMax],ranged:hit,range:hitRow.p2.x-hitRow.p1.x,reverseWhiff:true,retaliation:d.rows.flatMap(r=>r.contacts).find(h=>h.attacker==="p1"),paint:{actor:d.obs.actor,j1:d.obs.j1,arrow:d.obs.arrow,impact:d.obs.impact},sounds:d.obs.sounds,title:true}));
+
  }
 }finally{await b.close();}
