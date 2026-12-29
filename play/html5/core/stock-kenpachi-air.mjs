@@ -4,6 +4,7 @@ import {stepStockJumpPhysics} from "./stock-jump.mjs";
 import {stockSecondJIntersection} from "./stock-second-j.mjs";
 const states=new WeakMap(),F=Object.freeze,own=(p,s)=>(states.set(s,p),F(s));
 export const isKenpachiAir=(p,s)=>!!s&&states.get(s)===p&&(isOriginalKenpachiAirJ(p)||isOriginalKenpachiAirU(p));
+export const isKenpachiAirFloorReceipt=s=>states.has(s)&&s.phase==="floor"&&s.event==="touch-floor";
 const cue=new Set([82,101,103,117]),hit=(id,power,hitType,hitx,hity,hurtTime,hurtType)=>F({id,power,hitType,hitx,hity,hurtTime,hurtType,isBreakDef:false});
 const hits=F({tkatm:hit("tk",70,6,0,15,500,0),tz1atm:hit("tz1",20,4,0,30,300,0),tzatm:hit("tz",130,5,10,0,0,1)});
 function enter(s,j){return {...s,group:j?"air-j":"air-u",frame:j?80:98,phase:j?"air-j":"air-u",pose:"attack",actionState:j?10:11,actionLabel:j?"跳砍":"跳招",vecX:0,vecY:j?0:-3,dampingX:0,dampingY:0,jumping:false,falling:false,actionFrom:s.phase,jumpTimes:0,airHitTimes:0,skillGrant:false,floorGrant:false,shadow:!j,shine:null,childTick:0,qiDelta:0,soundFrame:null,event:null,bodyWarm:false};}

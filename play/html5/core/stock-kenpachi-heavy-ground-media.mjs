@@ -10,16 +10,17 @@ import {stockQualityProfile,loadStockQuality,stockShineLoss} from "./stock-effec
 import {drawFirstFormLaunch} from "./stock-first-form-launch-draw.mjs";
 // Original Type7 fire, Type5 magic heavy and steel-hit sword use distinct
 // EffectModel entries. Fire's attached #73 clip tracks the victim until idle/down.
-export function createKenpachiHeavyGroundMedia(entry,slash,j3,{getSfxGain}={}){
+export function createKenpachiHeavyGroundMedia(entry,slash,j3,{getSfxGain,narutoFx}={}){
  const packs=entry?.kenpachiGround,launch=entry?.kenpachiLaunch,fire=entry?.kenpachiFire;
  if(!isOriginalStockShockImpact(entry?.kenpachiShock)||!isOriginalKenpachiGround(packs?.["down-u-21"],"down-u-21")||!isOriginalKenpachiGround(packs?.["up-u"],"up-u")||!isOriginalKenpachiGround(packs?.["down-j"],"down-j")||!isOriginalKenpachiGround(packs?.u,"u")||!isOriginalLaunchImpactMedia(launch)||!isOriginalStockFireImpact(fire)||!isVerifiedOriginalFirstJFx(slash)||!j3)return null;
  const track=createStockHitEffectTrack(e=>{
+  if(e.source===690){const cell=entry.kenpachiMagic?.frames[Math.max(0,e.age-1)];return cell?{image:entry.kenpachiMagic.image,cell}:null;}
   if(e.source===825)return fire.read(825,Math.max(0,e.age-1));
   if(e.source===679)return launch.impact.read(e.age);
   if(e.source===519){const c=slash.frames[Math.max(0,e.age-1)];return c?{image:slash.atlas,cell:c}:null;}
   return launch.floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age);
  });
- const sound=createLocalRoundAudio({15:fire.voice,6:launch.impact.audio,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2],31:launch.steel.audio},[15,6,16,22,23,31],{getSfxGain});
+ const sound=createLocalRoundAudio({...(entry.kenpachiAirU?{3:narutoFx.audio.hit}:{}),15:fire.voice,6:launch.impact.audio,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2],31:launch.steel.audio},[15,6,16,22,23,31,...(entry.kenpachiAirU?[3]:[])],{getSfxGain});
  const shock=createSasukeShockMedia(entry.kenpachiShock,j3,["zh2","zh3"],{getSfxGain,fly:true});if(!shock)return null;
  const quality=stockQualityProfile(loadStockQuality());let attached=null,flashes=[],lastShine=null;
  const flash=(color,alpha=.2)=>flashes.push({color,alpha:Math.round(alpha*100)});
@@ -30,7 +31,7 @@ export function createKenpachiHeavyGroundMedia(entry,slash,j3,{getSfxGain}={}){
   shock.step(animation,receipt.contacts??[],battle);
   track.advance(animation);const loss=stockShineLoss(quality,animation);
   if(loss)flashes=flashes.map(f=>({...f,alpha:f.alpha-loss})).filter(f=>f.alpha>5);
-  const v=battle.p1,s=battle.p2.kenpachiGround??battle.p2.kenpachiVariant;
+  const v=battle.p1,s=battle.p2.kenpachiAir??battle.p2.kenpachiGround??battle.p2.kenpachiVariant;
   if(receipt.worldRan&&s&&s!==lastShine&&s.shine!==null){lastShine=s;flash(s.shine,s.shine===0?.16:.2);}
   if(attached){
    if(!attached.finished&&[0,23,24].includes(v.actionState)){attached.finished=true;attached.next=13;}
@@ -45,7 +46,8 @@ export function createKenpachiHeavyGroundMedia(entry,slash,j3,{getSfxGain}={}){
    if(h.id==="kj1"&&h.hitType===7){
     track.mark({source:825,...h.hitCenter,age:0,add:true});sound.play(15);track.cue(15);track.startShake(6,400);flash(16777063);
     attached={display:0,next:0,finished:false,x:v.x,y:v.y};
-   }else if(h.id==="zh1"&&h.hitType===5){
+   }else if(h.id==="tz1"&&h.hitType===4){track.mark({source:690,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});sound.play(3);track.cue(3);
+   }else if(["zh1","tz"].includes(h.id)&&h.hitType===5){
     track.mark({source:679,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});sound.play(6);track.cue(6);track.startShake(6,400);flash(0xffffff);
    }
   }

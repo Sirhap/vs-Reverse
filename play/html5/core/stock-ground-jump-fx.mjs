@@ -1,4 +1,5 @@
 import {isNeixuAirFloorReceipt} from "./stock-ichigo-neixu-air.mjs";
+import {isKenpachiAirFloorReceipt} from "./stock-kenpachi-air.mjs";
 import {isKenpachiVariantFloorReceipt} from "./stock-kenpachi-u-variants.mjs";
 import {isUlquiorraAirFloorReceipt} from "./stock-ulquiorra-air-bisha.mjs";
 import {isUryuuJ3FloorReceipt} from "./stock-uryuu-first-j.mjs";
@@ -23,7 +24,7 @@ export function createStockGroundJumpFx(pack,audio,{seat=null,bankaiAirU=null}={
           effects.push({key:"land",age:0,seat:i+1,x:a.renderX??a.x,y:a.renderY??a.y,tick:state.outerTick});audio.play(17);continue;
         }
         if(isNeixuAirFloorReceipt(a.neixuAir)&&a.neixuAir!==previous[a.slot]?.neixuAir){effects.push({key:"land",age:0,seat:i+1,x:a.x,y:a.y,tick:state.outerTick});audio.play(groundJumpFxSource.land.sound);continue;}
-        if(isKenpachiVariantFloorReceipt(a.kenpachiVariant)&&a.kenpachiVariant!==previous[a.slot]?.kenpachiVariant){effects.push({key:"land",age:0,seat:i+1,x:a.x,y:a.y,tick:state.outerTick});audio.play(groundJumpFxSource.land.sound);continue;}
+        if(isKenpachiAirFloorReceipt(a.kenpachiAir)&&a.kenpachiAir!==previous[a.slot]?.kenpachiAir||isKenpachiVariantFloorReceipt(a.kenpachiVariant)&&a.kenpachiVariant!==previous[a.slot]?.kenpachiVariant){effects.push({key:"land",age:0,seat:i+1,x:a.x,y:a.y,tick:state.outerTick});audio.play(groundJumpFxSource.land.sound);continue;}
         if(isUlquiorraAirFloorReceipt(a.ulquiorraAirBisha)&&a.ulquiorraAirBisha!==previous[a.slot]?.ulquiorraAirBisha){effects.push({key:"land",age:0,seat:i+1,x:a.x,y:a.y,tick:state.outerTick});audio.play(groundJumpFxSource.land.sound);continue;}
         if(isChadAirFloorReceipt(a.chadAir)&&a.chadAir!==previous[a.slot]?.chadAir){effects.push({key:"land",age:0,seat:i+1,x:a.x,y:a.y,tick:state.outerTick});audio.play(groundJumpFxSource.land.sound);continue;}
         if(isUryuuJ3FloorReceipt(a.candidateJ)&&a.candidateJ!==previous[a.slot]?.candidateJ){effects.push({key:"land",age:0,seat:i+1,x:a.x,y:a.y,tick:state.outerTick});audio.play(groundJumpFxSource.land.sound);continue;}
