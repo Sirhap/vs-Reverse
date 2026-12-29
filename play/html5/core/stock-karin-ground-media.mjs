@@ -24,9 +24,10 @@ export function createKarinGroundMedia(entry,{getSfxGain,rng=Math.random,slash,m
   const cell=heavy.frames[Math.max(0,e.age-1)];return cell?{image:heavy.image,cell}:null;
  });
  const sound=createLocalRoundAudio({...voice.audio,9:heavy.audio[9],16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2],...(dir?{1:slash.audio.hit,4:magicAudio,6:launch.impact.audio,29:type6.voice,18:entry.dash.audio,...(fire?{15:fire.voice}:{})}:{})},[2,3,9,16,22,23,...(dir?[1,4,6,29,18,...(fire?[15]:[])]:[])],{getSfxGain});
- let last=null,attached=null;return Object.freeze({unlock:sound.unlock,step(animation,contacts,battle,worldRan){
+ let last=null,lastDash=null,attached=null;return Object.freeze({unlock:sound.unlock,step(animation,contacts,battle,worldRan){
   track.advance(animation);
   const a=battle.p2,clock=a.karinGround;if(worldRan&&clock!==last&&clock?.dustCue){track.mark({source:386,x:a.x,y:a.y,facing:a.facing,age:0});sound.play(18);track.cue(18);}last=clock;
+  if(worldRan&&a.karinDash!==lastDash){lastDash=a.karinDash;for(const e of a.karinDash?.events??[])if(e.type==="dash-launch"){track.mark({source:386,x:e.x,y:e.y,facing:e.facing,age:0});sound.play(18);track.cue(18);}}
   if(worldRan&&clock?.shine)track.flash(.2);
   const victim=battle.p1;if(attached){
    if(!attached.finished&&[0,23,24].includes(victim.actionState)){attached.finished=true;attached.next=13;}

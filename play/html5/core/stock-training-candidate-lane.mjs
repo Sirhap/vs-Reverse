@@ -59,7 +59,7 @@ import {enterChadThrow1,stepChadThrow1,readChadThrow1Hit,enterChadThrow2,stepCha
 import {enterRenjiThrow1,stepRenjiThrow1,readRenjiThrow1Hit,enterRenjiThrow2,stepRenjiThrow2,readRenjiThrow2Hit} from "./stock-renji-throw1.mjs";
 import {beginStockAssistOrdinaryVictim,stepStockAssistOrdinaryVictim} from "./stock-assist-ordinary-hurt.mjs";
 import {enterRenjiAir,stepRenjiAir,readRenjiAirHitVO,resumeRenjiAir,isRenjiAirCounterTarget,beginRenjiAirCounter,stepRenjiAirCounter} from "./stock-renji-air.mjs";
-import {stepChadGroundDash,isChadDashReceipt,interruptChadDash} from "./stock-ground-dash.mjs";
+import {stepChadGroundDash,isChadDashReceipt,interruptChadDash,stepKarinGroundDash,isKarinGroundDashReceipt} from "./stock-ground-dash.mjs";
 import {stepChadDefense,leaveChadDefense,readIchigoJAgainstChadGuard,resolveChadDefense} from "./stock-chad-defense.mjs";
 import {readChadGroundGrant} from "./stock-chad-ground-grants.mjs";
 import {enterChadDownU,stepChadDownU,readChadDownUHitVO} from "./stock-chad-down-u.mjs";
@@ -161,7 +161,7 @@ import {enterStockSakuraJ1,stepStockSakuraJ1,readStockSakuraJ1Hit} from "./stock
 import {enterKakashiFirstJ,stepKakashiFirstJ,readKakashiFirstJHitVO} from "./stock-kakashi-first-j.mjs";
 import {enterNejiFirstJ,stepNejiFirstJ,readNejiFirstJHitVO} from "./stock-neji-first-j.mjs";
 import {enterKarinFirstJ,stepKarinFirstJ,enterKarinForcedJ2,readKarinFirstJHitVO,readKarinChainHitVO} from "./stock-karin-first-j.mjs";
-import {enterKarinGround,stepKarinGround,sampleKarinGround} from "./stock-karin-ground.mjs";
+import {enterKarinGround,stepKarinGround,sampleKarinGround,hasKarinGroundGrant} from "./stock-karin-ground.mjs";
 import {advanceKarinProjectile,fireKarinProjectile,sampleKarinProjectile,hitKarinProjectile} from "./stock-karin-projectiles.mjs";
 import {enterGaaraFirstJ,stepGaaraFirstJ,readGaaraFirstJHitVO} from "./stock-gaara-first-j.mjs";
 import {enterRooftopRivalFirstJ,stepRooftopRivalFirstJ,readRooftopRivalFirstJHitVO} from "./stock-rooftop-rival-first-j.mjs";
@@ -340,6 +340,7 @@ export function drawTrainingCandidateActor(entry,ctx,a){
  if(id==="ulquiorra"&&a.active==="ulquiorra-air-bisha")return entry.ulquiorraAirBisha.draw(ctx,a.frame,x,y,a.facing);
  if(id==="ulquiorra"&&a.active==="ulquiorra-upper-bisha")return entry.ulquiorraUpperBisha.draw(ctx,a.frame,x,y,a.facing);
  if(id==="ulquiorra"&&a.active==="ulquiorra-neutral-bisha")return entry.ulquiorraNeutralBisha.draw(ctx,a.frame,x,y,a.facing);
+ if(id==="karin"&&a.active==="dash"&&isKarinGroundDashReceipt(a.karinDash))return entry.dash.draw(ctx,{frame:a.frame,x,y,facing:a.facing});
  if(id==="karin"&&entry.karinDirections&&a.active==="karin-ground")return entry.karinDirections[a.karinGround.group].draw(ctx,a.frame,x,y,a.facing);
  if(id==="ulquiorra"&&a.active==="ulquiorra-ground")return entry.ulquiorraGround[a.ulquiorraGround.group].draw(ctx,a.frame,x,y,a.facing);
  if(id==="chad"&&a.active==="chad-super-bisha"){ctx.save();try{if(a.steelBody&&!entry.energyBurst){ctx.shadowColor="#ff0";ctx.shadowBlur=10;}return entry.chadSuperBisha.draw(ctx,a.frame,x,y,a.facing,a.chadSuperBisha.childTick);}finally{ctx.restore();}}
@@ -1187,7 +1188,11 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    if(src){const n=stepUlquiorraNeutralBisha(entry.ulquiorraNeutralBisha,src,{animation:c.animation});const actor={...a,...n,...(!prior&&isStockUlquiorraDash(a)?{ulquiorraDash:null,ulquiorraDashReceipt:cancelUlquiorraDash(a),isDashing:false}:{}),qi:prior?a.qi:src.qi,ulquiorraNeutralBisha:n,candidateJ:null,active:"ulquiorra-neutral-bisha",cachedBodyFrame:n.bodyWarm?n.frame:null,isCross:false,isApplyG:true,isAllowBeHit:true,canBeHit:true};return n.pose==="idle"?clear(actor):actor;}
   }
   if(id==="karin"&&entry.karinDirections&&c.mode===40&&a.slot==="p2"){
-   const prior=a.active==="karin-ground"?a.karinGround:null,entered=enterKarinGround(entry.karinDirections,{...a,actorSymbol:symbol},input,{enabled:c.actionEnabled!==false,x:fixed.x,speedPlus:c.speedPlus??.5});
+   if(a.dashUsed&&!input.dash)a={...a,dashUsed:false};
+   const dash=stepKarinGroundDash(entry,{...a,actorSymbol:symbol},b,input,c);if(dash)return dash;
+   const prior=a.active==="karin-ground"?a.karinGround:null;
+   if(prior&&a.frame===prior.frame&&input.jump&&!input.attack&&!input.skill&&!input.super&&!input.assist&&c.actionEnabled!==false&&hasKarinGroundGrant(entry.karinDirections[prior.group],prior,"jump"))return base(clear(a),b,input,c);
+   const entered=enterKarinGround(entry.karinDirections,{...a,actorSymbol:symbol},input,{enabled:c.actionEnabled!==false,x:fixed.x,speedPlus:c.speedPlus??.5});
    const src=entered??prior;if(src){
     const n=entered??stepKarinGround(entry.karinDirections[src.group],src,{animation:c.animation,constrainedX:fixed.x,target:b,stage:c.stage,speedPlus:c.speedPlus??.5});
     const actor={...a,...n,candidateJ:null,karinGround:n,qi:Math.min(300,a.qi+n.qiDelta),active:"karin-ground",cachedBodyFrame:n.bodyWarm?n.frame:null};
@@ -1622,6 +1627,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    n={...n,xzGroundUShots:F(shots)};
   }
   if(isKenpachiDashReceipt(n.kenpachiDash,entry)&&n.kenpachiDash!==a.kenpachiDash)return n;
+  if(isKarinGroundDashReceipt(n.karinDash)&&n.karinDash!==a.karinDash)return n;
   if(isStockSasukeZyDashReceipt(n.zyDashReceipt)&&n.zyDashReceipt!==a.zyDashReceipt)return n;
   if(isStockUlquiorraDashReceipt(n.ulquiorraDashReceipt)&&n.ulquiorraDashReceipt!==a.ulquiorraDashReceipt&&!["cancel","hurt"].includes(n.ulquiorraDashReceipt.phase)||isStockIchigoZeroDashReceipt(n.zeroGroundDashReceipt)&&n.zeroGroundDashReceipt!==a.zeroGroundDashReceipt&&n.zeroGroundDashReceipt.phase!=="cancel"||isZeroAirDashReceipt(n.zeroAirDash)&&n.zeroAirDash!==a.zeroAirDash||isChadDashReceipt(n.chadDash)&&n.chadDash!==a.chadDash||n.active==="chad-guard"||n.active==="uryuu-guard"||a.active==="uryuu-guard"&&n.active==="move"||n.active==="ulquiorra-guard"||a.active==="ulquiorra-guard"&&n.active==="move")return n; // guard clocks already advance energy on animation
   if((id==="chad"&&entry.chadGuard||id==="uryuu"&&entry.uryuuGuard||id==="ulquiorra"&&entry.ulquiorraGuard)&&a.slot==="p2"&&c.mode===40&&n.active==="move"&&n.pose==="idle"){
@@ -1630,7 +1636,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   }
   if(a.slot==="p2"&&entry.renjiDownU&&c.mode===40)n={...n,renjiDownUShots:stepRenjiDownUAttackers(entry.renjiDownU,a,n,b,{animation:c.animation,stage:c.stage,camera:{zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect}})};
   if(a.slot==="p2"&&id==="renji"&&c.mode===40&&(n.active==="dash"||a.active==="dash"&&n.active==="move"||a.active==="guard"&&n.move?.evidence?.event!=="drop"||n.active==="guard"))return n; // dash kernel owns this animation's energy tick
-  if(a.slot==="p2"&&(id==="didala"||id==="uryuu"&&entry.uryuuGroundBisha&&c.mode===40||id==="kenpachi"&&entry.kenpachiLaunch&&c.mode===40||id==="sasuke_zy"&&entry.zyUpJ&&c.mode===40||id==="ichigo_zero"&&entry.zeroDownU||id==="sasuke_xz"&&entry.xzAirDashFx&&c.mode===40||id==="sasuke"&&entry.downJ||(id==="renji"&&entry.renjiDirection||id==="chad"&&entry.chadGroundU||id==="ulquiorra"&&entry.ulquiorraGuard)&&c.mode===40)){
+  if(a.slot==="p2"&&(id==="karin"&&entry.karinDirections&&c.mode===40||id==="didala"||id==="uryuu"&&entry.uryuuGroundBisha&&c.mode===40||id==="kenpachi"&&entry.kenpachiLaunch&&c.mode===40||id==="sasuke_zy"&&entry.zyUpJ&&c.mode===40||id==="ichigo_zero"&&entry.zeroDownU||id==="sasuke_xz"&&entry.xzAirDashFx&&c.mode===40||id==="sasuke"&&entry.downJ||(id==="renji"&&entry.renjiDirection||id==="chad"&&entry.chadGroundU||id==="ulquiorra"&&entry.ulquiorraGuard)&&c.mode===40)){
    if(!c.animation||isSasukeAirDashReceipt(n.sasukeDash)&&n.sasukeDash!==a.sasukeDash||isSasukeXzAirDashReceipt(n.xzAirDash)&&n.xzAirDash!==a.xzAirDash||n.active==="candidate-dash"&&a.active!=="candidate-dash")return n;
    const actionState=n.active==="move"&&a.active!=="move"?a.actionState:n.actionState;
    const e=stepStockGuardEnergyAnimation({...n,energyMax:n.energyMax??100,energyCooldown:n.energyCooldown??0,energyOverLoad:n.energyOverLoad===true,actionState});
@@ -1721,7 +1727,8 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   if(id==="ulquiorra"&&entry.ulquiorraNeutralBisha&&a.active==="ulquiorra-neutral-bisha")return entry.ulquiorraNeutralBisha.bodyArea(a.frame,a.x,a.y,a.facing);
   if(id==="uryuu"&&isUryuuDash(entry.dash,a))return entry.dash.body(a);
   if(id==="ulquiorra"&&isStockUlquiorraDash(a))return entry.dash.body(a);
-  if(id==="karin"&&entry.karinDirections&&a.active==="karin-ground")return entry.karinDirections[a.karinGround.group].bodyArea(a.frame,a.x,a.y,a.facing);
+  if(id==="karin"&&a.active==="dash"&&isKarinGroundDashReceipt(a.karinDash))return entry.dash.body(a);
+ if(id==="karin"&&entry.karinDirections&&a.active==="karin-ground")return entry.karinDirections[a.karinGround.group].bodyArea(a.frame,a.x,a.y,a.facing);
  if(id==="ulquiorra"&&entry.ulquiorraGround&&a.active==="ulquiorra-ground")return entry.ulquiorraGround[a.ulquiorraGround.group].bodyArea(a.frame,a.x,a.y,a.facing);
   if(id==="chad"&&entry.chadSuperBisha&&a.active==="chad-super-bisha")return entry.chadSuperBisha.bodyArea(a.frame,a.x,a.y,a.facing);
   if(id==="chad"&&entry.chadUpperBisha&&a.active==="chad-upper-bisha")return entry.chadUpperBisha.bodyArea(a.frame,a.x,a.y,a.facing);

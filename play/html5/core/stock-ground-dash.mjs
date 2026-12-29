@@ -13,6 +13,7 @@ import {isOriginalMode22SasukePlayerEntry} from "./original-arcade-candidate-ent
 import {isOriginalChadAir} from "./original-stock-chad.mjs";
 import {hasSasukeXzDashGrant} from "./stock-sasuke-xz-first-j.mjs";
 import {hasKenpachiGroundChainGrant} from "./stock-kenpachi-first-j.mjs";
+import {hasKarinChainGrant,hasKarinChainAttackGrant} from "./stock-karin-first-j.mjs";
 import {hasChadGroundChainGrant} from "./stock-chad-first-j.mjs";
 import {isOriginalAirDashClip} from "./stock-ground-dash-fx.mjs";
 const freeze=Object.freeze,empty=freeze([]);
@@ -275,6 +276,27 @@ export function stepChadGroundDash(entry,a,b,i,c){
  chadReceipts.add(out.dash);return {...out.actor,chadDash:out.dash};
 }
 
+// Karin #425 F25 dash(3), F32 dashStop + move(0,0), F36 idle.
+const karinDashReceipts=new WeakSet();
+export const isKarinGroundDashReceipt=r=>karinDashReceipts.has(r);
+export function stepKarinGroundDash(entry,a,b,i,c){
+ const pack=entry?.dash,p={seat:2,entry:22,launch:25,stop:32,idle:36,speed:10,multiplier:3};
+ if(!entry?.karinChain||!isOriginalArcadeCandidateDash(pack,"karin")||c.mode!==40||c.stage!==XIANSHI_STAGE||a.id!=="karin"||a.slot!=="p2"||a.actorSymbol!==425||!a.alive)return null;
+ let out;
+ if(a.active==="dash"){
+  if(!isKarinGroundDashReceipt(a.karinDash))return null;
+  out=stepDash(a,b,i,c,{seat:2,cross:true,airOnly:false},p);
+ }else{
+  if(c.actionEnabled===false||!i.dash||i.down||i.up||i.skill||i.super||i.assist||i.jump||a.dashUsed||!a.grounded||a.inAir||!Number.isFinite(a.energy)||!canSpend(a,20))return null;
+  const chain=a.active==="candidate-j"&&a.frame===a.candidateJ?.frame&&hasKarinChainGrant(a.candidateJ,"dash"),free=a.active==="move"&&!a.move?.jumpState&&["idle","walk"].includes(a.pose)&&a.actionState===0;
+  if(!chain&&!free||i.attack&&(free||chain&&hasKarinChainAttackGrant(a.candidateJ)))return null;
+  const moved=advanceStockWalkPosition(resolveXianshiStage({...a,isFighter:true},{camera:stageCamera(c.camera)})),facing=i.right?1:i.left?-1:a.facing,v={...moved,facing,active:"dash",pose:"dash",frame:22,candidateJ:null,karinGround:null,actionLabel:"瞬步",actionState:15,airDash:false,vecX:0,vecY:0,dampingX:0,dampingY:0,isApplyG:false,gravityEnabled:false,isDashing:false,isCross:false,canBeHit:false,isAllowBeHit:false,cachedBodyFrame:null,dashCrossProof:true,attackEvent:null,swingFrame:null,...spend(a,20),dashUsed:true,karinDashFrom:chain?a.actionLabel:a.pose};
+  out=advanceTimeline(v,c,[event("dash-enter",22,v,2)],p);
+ }
+ if(!out)return null;
+ karinDashReceipts.add(out.dash);
+ return {...out.actor,...(out.dash.frame===32?{vecX:0,dampingX:0}:{}),karinDash:out.dash};
+}
 // #602 F20/23/28/30: original speed12*3.5, no shadow call.
 const xzAirDashReceipts=new WeakSet();
 export const isSasukeXzAirDashReceipt=r=>xzAirDashReceipts.has(r);
