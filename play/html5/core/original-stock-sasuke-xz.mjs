@@ -3,6 +3,7 @@ import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object.freeze({
  "throw2":"9a69dc0bedce6c3974668327e4c553aae5f449ea96b29e1d0d35995ad937a928",
  "throw1":"bb0b10643f5ce9ef226388d62a5fbd0bac4052d46e6b3e107649a7d0e6966eee",
+ "super-bisha":"1fe9800da7e21970939ad0d320cb66e6cb28ad98bdcc96b136a40c349ccbc8ff",
  "upper-bisha":"2fb9aa953aba07c49e0771077bb771a36841b5a4abceed31987267137be5de33",
  "ground-bisha":"b522de1407774d6b02172cfd65c72cb73b18f85fc7f3b4f3c0711920fa7a68ea",
  "up-j":"35d60893c89c98039755cfc21972a9af9a5823aa6067fc0fbd6f4170e5c29d55",
@@ -32,6 +33,7 @@ async function load(group,{signal}={}){
   if(group==="j5"&&(m.birth?.join()!=="320,166,327,-672"||m.removeAt!==18||Object.keys(m.rows).length!==24||Object.keys(m.detached).length!==19))throw Error("wrong J5 authoring");
   if(group==="throw2"&&(Object.keys(m.rows).length!==36||m.rows[778]?.label!=="摔2"||!m.rows[779]?.throwCatch||!m.rows[797]?.throwHit||m.audio[787]?.out44!==53525||m.audio[787]?.envelopePoints?.length!==4))throw Error("wrong original throw2");
   if(group==="throw1"&&(Object.keys(m.rows).length!==16||m.rows[749]?.label!=="摔1"||!m.rows[750]?.throwCatch||!m.rows[757]?.throwHit||m.children[12]?.length!==8))throw Error("wrong original throw1");
+  if(group==="super-bisha"&&(Object.keys(m.rows).length!==130||m.rows[1155]?.label!=="超必杀"||!m.rows[1219]?.superHits?.cbs1atm||!m.rows[1224]?.superHits?.cbs2atm||!m.rows[1227]?.superHits?.cbs3atm||!m.rows[1257]?.superHits?.cbsatm||m.faces.face2?.source!==2||m.audio["1204:2"]?.id!==440))throw Error("wrong original super I");
   if(group==="upper-bisha"&&(Object.keys(m.rows).length!==72||m.rows[944]?.label!=="上必杀"||m.rows[947]?.label!=="上必杀1"||m.birth?.join()!=="978,382,1071,432"||m.removeAt!==87||Object.keys(m.detached).length!==88||m.detachedColorAdd?.join()!=="-100,-100,-100,0"||m.faces.face2?.source!==2))throw Error("wrong original upper I");
   if(group==="ground-bisha"&&(Object.keys(m.rows).length!==58||m.rows[833]?.label!=="必杀"||m.birth?.join()!=="865,319,240,409"||m.rawPlacementScale!==48815||m.removeAt!==44||Object.keys(m.detached).length!==45||m.detached[25]?.label!=="hit"||m.faces.face1?.source!==3))throw Error("wrong original neutral I");
   if(group==="up-j"&&(Object.keys(m.rows).length!==37||m.rows[474]?.label!=="砍技2"||m.rows[477]?.paint.length!==0||m.rows[480]?.filter?.rgbaSha256!=="c123db3056b73f12a36fce588684e896155f2edcba12f8febe84147af9238a34"||m.birth?.join()!=="485,233,1014,807"||m.removeAt!==34||Object.keys(m.detached).length!==35))throw Error("wrong W+J source");
@@ -46,10 +48,10 @@ async function load(group,{signal}={}){
   if(group==="j4"&&(m.sharedSounds?.[277]!==73||Object.keys(m.rows).length!==27))throw Error("wrong J4 authoring");
   if(group==="chain"&&(m.sharedSounds?.[207]!==105||Object.keys(m.rows).length!==43))throw Error("wrong source chain authoring");
   for(const [key,p] of Object.entries({actor:m.atlas,...m.faces})){
-   const i=await createImageBitmap(new Blob([await bytes(p.path,"image/png",p.sha256,(group==="down-u"||group==="upper-bisha")&&key==="actor"?550000:300000)],{type:"image/png"}));images.set(key,i);
+   const i=await createImageBitmap(new Blob([await bytes(p.path,"image/png",p.sha256,group==="super-bisha"&&key==="actor"?1300000:(group==="down-u"||group==="upper-bisha")&&key==="actor"?550000:300000)],{type:"image/png"}));images.set(key,i);
    if(i.width!==p.width||i.height!==p.height)throw Error("source dimensions");
   }
-  if(group==="air-u"||group==="air-bisha"||group==="ground-u"){
+  if(group==="air-u"||group==="air-bisha"||group==="ground-u"||group==="super-bisha"){
    // Source #101 has zero RGB multipliers and unchanged alpha. Keep its raw
    // signed leaves, derive the tint from them (never another effect sprite).
    const image=images.get("actor"),canvas=new OffscreenCanvas(image.width,image.height),ctx=canvas.getContext("2d");
@@ -65,7 +67,7 @@ async function load(group,{signal}={}){
   for(const [f,p] of Object.entries(m.audio)){
    const data=await bytes(p.path,"audio/wav",p.sha256,44+p.count*2),b=await new OfflineAudioContext(1,1,p.hz).decodeAudioData(data.buffer);
    if(b.numberOfChannels!==1||b.sampleRate!==p.hz||b.length!==p.count)throw Error("source sound");
-   const key=f==="voice"?f:Number(f);
+   const key=f==="voice"||group==="super-bisha"&&f==="1204:2"?f:Number(f);
    if(p.in44!==undefined){
     const skip=p.in44*p.hz/44100;if(skip<=0||skip>=p.count||p.envelope)throw Error("source start-sound in point");
     if(!Number.isInteger(skip)){
@@ -91,7 +93,7 @@ async function load(group,{signal}={}){
   const [oa,,,od,ox,oy]=m.outer,valid=(x,y,facing)=>[x,y].every(Number.isFinite)&&[1,-1].includes(facing);
   const row=f=>owned.has(pack)&&Number.isInteger(f)?m.rows[f]??null:null;
   const box=(field,f,x,y,facing)=>{
-   const b=row(f)?.[field];if(!b||!valid(x,y,facing))return null;
+   const b=field.startsWith("super:")?row(f)?.superHits?.[field.slice(6)]:row(f)?.[field];if(!b||!valid(x,y,facing))return null;
    // Flash getBounds() encloses all four transformed #5 corners, including
    // the almost-quarter-turn tzatm source matrices. Do not swap axes or use
    // the visual sprite dimensions as its hit region.
@@ -105,6 +107,7 @@ async function load(group,{signal}={}){
    sound:f=>owned.has(pack)?sounds.get(f)??null:null,
    voice:role=>owned.has(pack)&&["hurt","hurtFly","die"].includes(role)?sounds.get("voice")??null:null,
    bodyArea:(f,x,y,d)=>box("body",f,x,y,d),throwArea:(f,x,y,d,kind)=>kind==="catch"||kind==="finish"?box(kind==="catch"?"throwCatch":"throwHit",f,x,y,d):null,checkerArea:(f,x,y,d)=>box("checker",f,x,y,d),attackArea:(f,x,y,d)=>box("hit",f,x,y,d),
+   superBishaArea:(f,x,y,d,name)=>["cbs1atm","cbs2atm","cbs3atm","cbsatm"].includes(name)?box("super:"+name,f,x,y,d):null,
    detachedAttackArea(f,x,y,d,name){
     const r=owned.has(pack)&&m.detached?.[f],mtx=["ground-u","up-u","down-j-end","up-j","ground-bisha","upper-bisha"].includes(group)?r?.hits?.[name]:r?.hit;if(!mtx||!valid(x,y,d))return null;
     const [a,b,c,e,dx,dy]=mtx,xs=[0,a*1319,c*810,a*1319+c*810],ys=[0,b*1319,e*810,b*1319+e*810];
@@ -168,3 +171,5 @@ export const loadOriginalSasukeXzUpperBisha=o=>load("upper-bisha",o),isOriginalS
 export const loadOriginalSasukeXzThrow1=o=>load("throw1",o),isOriginalSasukeXzThrow1=p=>owned.get(p)==="throw1";
 
 export const loadOriginalSasukeXzThrow2=o=>load("throw2",o),isOriginalSasukeXzThrow2=p=>owned.get(p)==="throw2";
+
+export const loadOriginalSasukeXzSuperBisha=o=>load("super-bisha",o),isOriginalSasukeXzSuperBisha=p=>owned.get(p)==="super-bisha";
