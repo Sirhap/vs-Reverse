@@ -10,6 +10,7 @@ const pins=Object.freeze({dash:"77d0e5ed12f23937ce66fee091e6314ae03360c821f545f2
  chain:"006436d677beca5501862bd37f9e6659adb470ff8defe871c30bee944e9cf254",
  reactions:"ac7a2078c22dcba94de42b37d520e7ed1d698cb1c069fbe4075b925feb9831df"});
 const own=new WeakMap();
+const immutable=v=>{if(v&&typeof v==="object"&&!Object.isFrozen(v)){for(const c of Object.values(v))immutable(c);Object.freeze(v);}return v;};
 export const loadOriginalKarinChain=o=>load("chain",o),isOriginalKarinChain=p=>own.get(p)==="chain";
 export const loadOriginalKarinProjectiles=o=>load("projectiles",o),isOriginalKarinProjectiles=p=>own.get(p)==="projectiles";
 export const KARIN_DIRECTION_GROUPS=Object.freeze(["down-j","up-j","down-u"]);
@@ -27,7 +28,7 @@ async function load(group,{signal}={}){
    if(await winnerDigest(raw)!==pin)throw Error("Karin source pin"); return raw;
  };
  try{
-  const m=JSON.parse(new TextDecoder().decode(await bytes("manifest.json","application/json",20000,pins[group])));
+  const m=immutable(JSON.parse(new TextDecoder().decode(await bytes("manifest.json","application/json",20000,pins[group]))));
   if(m.schema!=="karin-"+group+"/v1"||m.actor!==425||m.outer.join()!=="65536,-4,4,65536,-17,-444")throw Error("Karin identity");
   for(const [key,info] of Object.entries({actor:m.atlas,...m.faces})){
    const b=await bytes(info.path,"image/png",100000,info.sha256),im=await createImageBitmap(new Blob([b],{type:"image/png"}));
