@@ -87,7 +87,7 @@ def export(assets,jar,out):
                 assert 372<=f<=383 and dep==24 and offset==(0,0,0,0)
                 ff=f-372+2 # FighterMC renders child after the parent frame script.
                 if ff>=13:continue
-                sym=[173,175,177,179][(ff-1)//3];blend='lighten'
+                sym=[173,175,177,179][(ff-1)//3];blend='screen'
             if offset!=(0,0,0,0):
                 assert offset==(0,255,255,0) and 487<=f<=492
                 original=sym;sym+=100000;variants[sym]=original

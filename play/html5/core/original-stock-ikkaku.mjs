@@ -1,7 +1,7 @@
 // Ordinary Ikkaku F2 #437: exact affine source cels and native mono/stereo audio.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({dash:"c7b2ffb8eb81cc42e926271290d82d142891bf485d79ea7e4846dbb7e4677217",motion:"76c900f870f7cdb4fd62889818851b97d2c2202127d0077a5cc49683512b444d",
- "direction-u":"50542135e5cb3227ce93a82a8ecd2a34e35baab6e26dc54ba7a94212aafbe15b",
+ "direction-u":"e92fe327fb5956adacc95894023d1bed11dc79613abbcef58338f01050838701",
  "direction-j":"6bebf9d970603d4829304d417f95e1c49123657b86902716db4a032e97c36bee",
  chain:"e95d3f0fb0c1874794ee46871ec0908839e4b5c22f480dd5061c67f480700b1a",
  j1:"01f5e76b215d05c411a76a3989e9d4bd40acf68df74171de8a52d70148745102",
