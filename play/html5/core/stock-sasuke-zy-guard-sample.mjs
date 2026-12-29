@@ -1,3 +1,4 @@
+import {sampleSasukeZyBisha} from "./stock-sasuke-zy-bisha.mjs";
 import {sampleSasukeZyUpUChild,isOwnedSasukeZyUpUChildSample} from "./stock-sasuke-zy-up-u.mjs";
 import {sampleSasukeZyBullet,isOwnedSasukeZyBulletSample} from "./stock-sasuke-zy-ground-u.mjs";
 // Real #642 guard intersection against the original #966 ground markers.
@@ -23,6 +24,11 @@ export function isOwnedSasukeZyGuardSample(e,s,a,b){
   const shot=s.bullet;if(!a.zyBullets?.includes(shot)||!isOwnedSasukeZyBulletSample(e.zyGroundU,shot,s))return false;
   const g=stockSecondJWorldRect(readStockGuardBody(b.frame,b.guardProfile),b),body={x:g.left,y:g.top,width:g.right-g.left,height:g.bottom-g.top},actual=sampleSasukeZyBullet(e.zyGroundU,shot,b,body,{animation:true});
   return actual?.hitVO===s.hitVO&&["x","y","width","height"].every(k=>Math.abs(actual.rect[k]-s.rect?.[k])<1e-9);
+ }
+ if(a.active==="zy-bisha"){
+  const r=stockSecondJWorldRect(readStockGuardBody(b.frame,b.guardProfile),b),g={x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top};
+  const h=sampleSasukeZyBisha(a.zyBisha.kind==="ground"?e.zyGroundBisha:e.zyUpperBisha,a.zyBisha,a,b,g,{animation:true});
+  return h?.hitVO===s?.hitVO&&["x","y","width","height"].every(k=>Math.abs(h.rect[k]-s.rect[k])<1e-9);
  }
  if(a.cachedBodyFrame!==a.frame)return false;
  let p,vo;
