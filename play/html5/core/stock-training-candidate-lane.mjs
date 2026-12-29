@@ -980,7 +980,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   if(id==="kenpachi"&&entry.kenpachiNeutralBisha&&c.mode===40&&a.slot==="p2"){
    const old=a.active==="kenpachi-bisha"?a.kenpachiBisha:null,superCast=old?isKenpachiSuper(entry,old):!!input.down&&!!entry.kenpachiSuperOpen,p=kenArt(entry,old?.group??(input.up?"upper-bisha":"neutral-bisha"));
    const gate={entry,enabled:c.actionEnabled!==false,x:fixed.x,speedPlus:c.speedPlus??.5},q=old??(superCast?enterKenpachiSuper(entry,{...a,actorSymbol:symbol},input,gate):enterKenpachiGroundBisha(p,{...a,actorSymbol:symbol},input,gate));
-   if(q){const n=old?superCast?stepKenpachiSuper(entry,q,{animation:c.animation,constrainedX:fixed.x,speedPlus:c.speedPlus??.5,currentHurtSample:b.active==="hurt"&&b.kenpachiSuperCurrent?.hp===b.hp?b.kenpachiSuperCurrent.sample:null}):stepKenpachiGroundBisha(p,q,{animation:c.animation,stage:c.stage,camera,speedPlus:c.speedPlus??.5,x:fixed.x,y:fixed.y,target:b}):q,actor={...a,...n,active:"kenpachi-bisha",kenpachiBisha:n,kenpachiGround:null,candidateJ:null,grounded:!n.inAir,qi:Math.max(0,a.qi+n.qiDelta),cachedBodyFrame:n.bodyWarm?n.frame:null};
+   if(q){const n=old?superCast?stepKenpachiSuper(entry,q,{animation:c.animation,constrainedX:fixed.x,speedPlus:c.speedPlus??.5,currentHurtSample:b.active==="hurt"&&b.kenpachiSuperCurrent?.hp===b.hp?b.kenpachiSuperCurrent.sample:null}):stepKenpachiGroundBisha(p,q,{animation:c.animation,stage:c.stage,camera,speedPlus:c.speedPlus??.5,x:fixed.x,y:fixed.y,target:b}):q,actor={...a,...n,...(!old&&a.active==="guard"?leaveKenpachiGuard():{}),active:"kenpachi-bisha",kenpachiBisha:n,kenpachiGround:null,candidateJ:null,grounded:!n.inAir,qi:Math.max(0,a.qi+n.qiDelta),cachedBodyFrame:n.bodyWarm?n.frame:null};
     if(n.phase==="fall"){const walk=createJumpPreviewState(createStockWalk(id,n)),j=createStockJump(id,{...n,fighter:id,isApplyG:true,controllerOnFloor:false});const move=resumeJumpFromAction(walk,j,c.tick,{fromFrame:n.group==="upper-bisha"?752:639,jumpTimes:a.move?.jumpState?.jumpTimes??2});return {...actor,...move.actor,move,active:"move",pose:"jump",frame:move.actor.frame,kenpachiBisha:null};}
     return n.phase==="idle"?clear(actor):actor;
    }}
@@ -1324,7 +1324,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    if(a.kenpachiGuardResume&&c.animation)a={...a,kenpachiGuardResume:false,canBeHit:true,isAllowBeHit:true};
    if(c.actionEnabled!==false&&hasKenpachiGuardGrant(entry,a)&&a.frame===1039&&a.defenseActive&&!fixed.isTouchBottom&&!fixed.inAir&&input.down&&input.jump){
     const walk={...createStockWalk(id,fixed),actionState:a.actionState},seed={...a,...walk,...leaveKenpachiGuard(),active:"move",move:createJumpPreviewState(walk)};
-    return base(seed,b,input,{...c,narutoAirJump:true});
+    return base(seed,b,input,{...c,kenpachiAirJump:true});
    }
    const own=stepKenpachiGuard(entry,{...a,actorSymbol:symbol},input,c);if(own)return own;
   }
