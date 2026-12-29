@@ -3,10 +3,15 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({dash:"77d0e5ed12f23937ce66fee091e6314ae03360c821f545f24a460def033efd11",motion:"304e39897c5bb9b8f57d3840263789cfe5612de2781382f92095d912e3fc257b",
  j1:"657581c2aa05911cea3ec3c83e3e2f4533eb7a0b0d1b0eefd773b21524cfbcdc",
+ "down-j":"591fe30b0d84fe7840b99c671c792e5632875919e2c8c81a193159bc27d408f1",
+ "up-j":"ac9012af7368a5989277d46044a8300b8be78ad364f968af2a5df5ba0f6fe4b7",
+ "down-u":"09a8a7ffbc370d5c5daaf9a2a321362118ba8ec1225b59bc3b16c62e16bf44ad",
  chain:"006436d677beca5501862bd37f9e6659adb470ff8defe871c30bee944e9cf254",
  reactions:"ac7a2078c22dcba94de42b37d520e7ed1d698cb1c069fbe4075b925feb9831df"});
 const own=new WeakMap();
 export const loadOriginalKarinChain=o=>load("chain",o),isOriginalKarinChain=p=>own.get(p)==="chain";
+export const KARIN_DIRECTION_GROUPS=Object.freeze(["down-j","up-j","down-u"]);
+export const loadOriginalKarinDirection=(g,o)=>KARIN_DIRECTION_GROUPS.includes(g)?load(g,o):null,isOriginalKarinDirection=(p,g)=>KARIN_DIRECTION_GROUPS.includes(g)&&own.get(p)===g;
 export const loadOriginalKarinDash=o=>load("dash",o);
 export const loadOriginalKarinMotion=o=>load("motion",o),loadOriginalKarinFirstJ=o=>load("j1",o),loadOriginalKarinReactions=o=>load("reactions",o);
 export const isOriginalKarinMotion=p=>own.get(p)==="motion",isOriginalKarinFirstJ=p=>own.get(p)==="j1",isOriginalKarinReactions=p=>own.get(p)==="reactions";
@@ -46,7 +51,7 @@ async function load(group,{signal}={}){
   }
   const pack=Object.freeze({
    face:role=>image.get(role)??null,sound:f=>audio.get(f)??null,voice:()=>null, // MainTimeline registers no FighterVoiceCtrler sound
-   bodyArea:(f,x,y,face)=>box(1,f,x,y,face),attackArea:(f,x,y,face)=>box(2,f,x,y,face),
+   bodyArea:(f,x,y,face)=>box(1,f,x,y,face),attackLabel:f=>row(f)?.[3]??null,attackArea:(f,x,y,face)=>box(2,f,x,y,face),
    draw(ctx,f,x,y,face,childTick=0){
     const layers=row(f)?.[0],im=image.get("actor");
     if(!layers||!im||!valid(x,y,face)||!Number.isSafeInteger(childTick)||childTick<0)return false;
