@@ -1,5 +1,5 @@
 import {uryuuGuard} from "./stock-uryuu-defense.mjs";
-import {hasSasukeXzGuardGrant} from "./stock-sasuke-xz-guard.mjs";
+import {hasCursedSasukeRecoveryGrant,hasSasukeXzGuardGrant} from "./stock-sasuke-xz-guard.mjs";
 import {hasKenpachiGuardAssistGrant} from "./stock-kenpachi-guard.mjs";
 import {hasUlquiorraDefenseGrant} from "./stock-ulquiorra-defense.mjs";
 import {hasSasukeOwnGuardGrant} from "./stock-sasuke-own-guard.mjs";
@@ -18,8 +18,8 @@ export const createTrainingGarraLane=()=>freeze({actor:null,child:null,held:fals
   visualEffects:empty,shines:empty,shake:null,stageShiftY:0});
 const event=(type,details)=>freeze({type,...details});
 const award=(a,q)=>({...a,qi:Math.min(300,a.qi+q)});
-const ownerReady=(a,k,renji,entry)=>renji&&["renji","chad","ulquiorra","sasuke","sasuke_xz","uryuu","kenpachi"].includes(a.id)?a.alive===true&&a.grounded===true&&
-  (a.active==="move"&&a.actionState===0||(hasKenpachiGuardAssistGrant(a)||isRenjiGuardLive(a)||hasChadDefenseSuperGrant(a)||hasUlquiorraDefenseGrant(a)||hasSasukeOwnGuardGrant(a)||hasSasukeXzGuardGrant(entry,a)||uryuuGuard.hasGrant(a))&&a.actionState===20&&!a.defenseHiting):a.id==="naruto"&&a.active==="move"&&a.pose==="idle"&&a.frame===1&&
+const ownerReady=(a,k,renji,entry)=>renji&&["renji","chad","ulquiorra","sasuke","sasuke_xz","sasuke_zy","uryuu","kenpachi"].includes(a.id)?a.alive===true&&a.grounded===true&&
+  (a.active==="move"&&a.actionState===0||(hasKenpachiGuardAssistGrant(a)||isRenjiGuardLive(a)||hasChadDefenseSuperGrant(a)||hasUlquiorraDefenseGrant(a)||hasSasukeOwnGuardGrant(a)||hasSasukeXzGuardGrant(entry,a)||hasCursedSasukeRecoveryGrant(entry,a)||uryuuGuard.hasGrant(a))&&a.actionState===20&&!a.defenseHiting):a.id==="naruto"&&a.active==="move"&&a.pose==="idle"&&a.frame===1&&
   a.cachedBodyFrame===1&&a.actionState===0&&a.alive===true&&a.grounded===true&&a.y===570&&a.vecX===0&&
   !k.left&&!k.right&&!k.up&&!k.down&&!k.attack&&!k.jump;
 
@@ -62,7 +62,7 @@ export function beginTrainingGarraWall(old,{
     get spawned(){return spawned;},
     beforeActor(owner,opponent,keys,{allowSummon=true}={}){
       // These verified owners use native held special(inputType,0), not justDown.
-      if(!allowSummon||owner.slot!=="p2"||!held||(old.held&&!["sasuke","sasuke_xz","uryuu","kenpachi"].includes(owner.id))||actor?.active||child?.active||owner.fzqi<100||
+      if(!allowSummon||owner.slot!=="p2"||!held||(old.held&&!["sasuke","sasuke_xz","sasuke_zy","uryuu","kenpachi"].includes(owner.id))||actor?.active||child?.active||owner.fzqi<100||
         !ownerReady(owner,keys,renji,entry)||opponent.id!=="ichigo")return owner;
       spawned=true;
       contactEligible=true;

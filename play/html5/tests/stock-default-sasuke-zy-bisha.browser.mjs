@@ -57,8 +57,8 @@ try{
   if(Math.abs(f.p2.x-f.p1.x)>37||f.p2.facing!==(toward==="ArrowLeft"?-1:1)){await p.keyboard.down(toward);await wait(w=>w.f.p2.pose==="walk"&&Math.abs(w.f.p2.x-w.f.p1.x)<=37,"real close");await p.keyboard.up(toward);}
   return (await ready()).f;
  };
- if(next==="grants"){
-  await proveSasukeReplacement(p,c,read,wait,{observe:()=>zyObserved});
+ if(next==="grants"||next==="grants-rest"){
+  if(next==="grants")await proveSasukeReplacement(p,c,read,wait,{observe:()=>zyObserved});
   await proveSasukeAssist(p,c,read,wait,{guardFrame:796,observe:()=>zyObserved});
   await ready();
   // Held ordinary O must not fire inside the first native J and must not turn into replacement.
