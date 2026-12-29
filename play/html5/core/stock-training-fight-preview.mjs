@@ -629,6 +629,8 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
         for(const id of candidateCues.cues(state.battle.p2.xzUpU.soundFrame))candidateVoice.play(id);
       if(!blocked&&candidateVoice&&next.receipt.worldRan&&state.battle.p2.xzThrow1?.soundFrame!=null)
         for(const id of candidateCues.cues(state.battle.p2.xzThrow1.soundFrame))candidateVoice.play(id);
+      if(!blocked&&candidateVoice&&next.receipt.worldRan&&state.battle.p2.xzThrow2?.soundFrame!=null)
+        for(const id of candidateCues.cues(state.battle.p2.xzThrow2.soundFrame))candidateVoice.play(id);
       if(!blocked&&candidateVoice&&next.receipt.worldRan&&state.battle.p2.xzGroundU?.soundFrame!=null)
         for(const id of candidateCues.cues(state.battle.p2.xzGroundU.soundFrame))candidateVoice.play(id);
       if(!blocked&&candidateVoice&&next.receipt.worldRan&&state.battle.p2.xzAirU?.soundFrame!=null)

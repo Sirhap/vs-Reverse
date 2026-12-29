@@ -41,6 +41,7 @@ try{
  if(xzAirDashMissing)await c.route("**/assets/stock-air-dash-fx/air.png",r=>{blocked++;return r.abort();});
  if(xzAirBishaMissing)await c.route("**/assets/stock-sasuke-xz-air-bisha/"+(xzAirBishaMissing==="voice"?"sound-320.wav":"actor.png"),r=>{blocked++;return r.abort();});
  if(fighter==="sasuke_xz"&&process.env.BVN_XZ_THROW1_MISSING){await c.route("**/assets/stock-sasuke-xz-throw1/actor.png",r=>{blocked++;return r.abort();});}
+ if(fighter==="sasuke_xz"&&process.env.BVN_XZ_THROW2_MISSING){await c.route("**/assets/stock-sasuke-xz-throw2/actor.png",r=>{blocked++;return r.abort();});}
  if(xzUpJMissing)await c.route("**/assets/"+(xzUpJMissing==="voice"?"stock-sasuke-xz-up-j/sound-206.wav":"stock-sasuke-xz-up-j/actor.png"),r=>{blocked++;return r.abort();});
  if(xzDownJEndMissing)await c.route("**/assets/"+(xzDownJEndMissing==="voice"?"stock-sasuke-xz-down-j-end/sound-185.wav":"stock-sasuke-xz-down-j-end/actor.png"),r=>{blocked++;return r.abort();});
  if(xzDownJStartMissing)await c.route("**/assets/"+(xzDownJStartMissing==="voice"?"stock-sasuke-xz-down-j-start/sound-176.wav":"stock-sasuke-xz-down-j-start/actor.png"),r=>{blocked++;return r.abort();});
@@ -879,9 +880,10 @@ try{
     for(const f of [[11025,1,13248],[11025,1,15920],[11025,1,15752]])assert(obs.formats.slice(audio0).some(v=>v.join()===f.join()));
    }
  }
- if(fighter==="sasuke_xz"&&process.env.BVN_XZ_THROW1==="1"){
+ if(fighter==="sasuke_xz"&&(process.env.BVN_XZ_THROW1==="1"||process.env.BVN_XZ_THROW2==="1")){
+   const second=process.env.BVN_XZ_THROW2==="1",key=second?"Numpad4":"Numpad1",active=second?"xz-throw2":"xz-throw1",catchId=second?"sh2":"sh1",strikeId=second?"sh22":"sh12";
    await wait(w=>w.f.p1.hp===1000&&w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","Throw1 ready");
-   const route=process.env.BVN_XZ_THROW1_ROUTE,missing=process.env.BVN_XZ_THROW1_MISSING,trace=()=>p.evaluate(()=>bvnStockTrainingFightEvidence.rows);
+   const route=process.env[second?"BVN_XZ_THROW2_ROUTE":"BVN_XZ_THROW1_ROUTE"],missing=process.env[second?"BVN_XZ_THROW2_MISSING":"BVN_XZ_THROW1_MISSING"],trace=()=>p.evaluate(()=>bvnStockTrainingFightEvidence.rows);
    if(route==="mirror"){
     await p.keyboard.down("ArrowLeft");await p.keyboard.down("Numpad2");await wait(w=>w.f.p2.y<550,"True jump cross");await p.keyboard.up("Numpad2");await wait(w=>w.f.p2.x<w.f.p1.x-45,"Cross target");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle","Cross landing");
     if((await read()).f.p2.y<570){await p.keyboard.down("ArrowDown");await p.keyboard.down("Numpad2");await wait(w=>w.f.p2.y===570,"Roof floor drop");await p.keyboard.up("Numpad2");await p.keyboard.up("ArrowDown");await wait(w=>w.f.p2.pose==="idle","Floor idle");}
@@ -889,19 +891,23 @@ try{
    }else if(route==="far"){await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.x-w.f.p1.x>170,"Far anchor");await p.keyboard.up("ArrowRight");}
    else{await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.x-w.f.p1.x<31,"Throw1 approach");await p.keyboard.up("ArrowLeft");}
    await wait(w=>w.f.p2.pose==="idle","Throw1 anchor");
+   // Returning from walk first reports F1 while cached BDMN is still F13.
+   // A ground catch reads the real warmed F1 body, not the previous drawing.
+   if(second)await p.clock.runFor(80);
    const t=(await read()).f.tick,audio0=await p.evaluate(()=>rooftopObserved.formats.length);
    const dir=route==="mirror"?"ArrowRight":"ArrowLeft";
-   if(route==="mirror"){const d=await p.locator('#local-duel-controls [data-key="ArrowRight"]').boundingBox(),j=await p.locator('#local-duel-controls [data-key="Numpad1"]').boundingBox();assert(d&&j);await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:1,x:d.x+d.width/2,y:d.y+d.height/2},{id:2,x:j.x+j.width/2,y:j.y+j.height/2}]});}
-   else{await p.keyboard.down(dir);await p.keyboard.down("Numpad1");}
-   if(route==="far"||missing){await p.clock.runFor(100);await p.keyboard.up("Numpad1");await p.keyboard.up(dir);await wait(w=>w.f.p2.pose==="idle","Unadmitted catch returns");assert(!(await trace()).filter(r=>r.tick>=t).some(r=>r.p2.active==="xz-throw1"||r.contacts.some(h=>["sh1","sh12"].includes(h.id))));if(missing)assert(blocked>0);}
+   const warmApproach=async()=>{if(second){await wait(w=>w.f.p2.pose==="walk","real directional approach");await p.clock.runFor(80);}};
+   if(route==="mirror"){const d=await p.locator('#local-duel-controls [data-key="ArrowRight"]').boundingBox(),j=await p.locator(`#local-duel-controls [data-key="${key}"]`).boundingBox();assert(d&&j);const points=[{id:1,x:d.x+d.width/2,y:d.y+d.height/2},{id:2,x:j.x+j.width/2,y:j.y+j.height/2}];if(second){await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:points.slice(0,1)});await warmApproach();}await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:points});}
+   else{await p.keyboard.down(dir);await warmApproach();await p.keyboard.down(key);}
+   if(route==="far"||missing){await p.clock.runFor(100);await p.keyboard.up(key);await p.keyboard.up(dir);await wait(w=>w.f.p2.pose==="idle","Unadmitted catch returns");const after=(await trace()).filter(r=>r.tick>=t);assert(!after.some(r=>r.p2.active===active||r.contacts.some(h=>[catchId,strikeId].includes(h.id))));if(second)assert(after.some(r=>r.p2.active==="xz-ground-u"),"unavailable catch retains native U");if(missing)assert(blocked>0);}
    else{
-    await wait(w=>w.f.p2.active==="xz-throw1","Original buffered horizontal catch");if(route==="mirror")await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});else{await p.keyboard.up("Numpad1");await p.keyboard.up(dir);}
+    await wait(w=>w.f.p2.active===active,"Original buffered horizontal catch");if(route==="mirror")await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});else{await p.keyboard.up(key);await p.keyboard.up(dir);}
     await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","Both throw recovery");
     const rows=(await trace()).filter(r=>r.tick>=t),hits=rows.flatMap(r=>r.contacts),obs=await p.evaluate(()=>rooftopObserved);
-    console.log("XZ THROW1",JSON.stringify({route,hits,frames:rows.filter((r,i)=>i===0||r.p2.frame!==rows[i-1].p2.frame||r.p1.frame!==rows[i-1].p1.frame).map(r=>[r.p2.frame,r.p2.x,r.p1.frame,r.p1.hp,r.p1.actionState,r.p1.x,r.p1.y]),audio:obs.formats.slice(audio0)}));
-    assert.deepEqual(hits.map(h=>[h.id,h.hitType,h.hpBefore,h.hpAfter]),[["sh1",11,1000,1000],["sh12",9,1000,950]]);assert.equal(hits.at(-1).hurtVelocity.x,route==="mirror"?3:-3);
-    const h0=rows.findIndex(r=>r.contacts.some(h=>h.id==="sh1"));let held=0;while(rows[h0+1+held]&&!rows[h0+1+held].worldRan)held++;assert([23,24].includes(held),"Native catch freeze "+held);console.log("XZ THROW1 FREEZE",held);
-    for(const f of [[11025,1,2044],[11025,1,4130],[22050,1,17792],[22050,1,5344]])assert(obs.formats.slice(audio0).some(v=>v.join()===f.join()));
+    console.log(second?"XZ THROW2":"XZ THROW1",JSON.stringify({route,hits,frames:rows.filter((r,i)=>i===0||r.p2.frame!==rows[i-1].p2.frame||r.p1.frame!==rows[i-1].p1.frame).map(r=>[r.p2.frame,r.p2.x,r.p1.frame,r.p1.hp,r.p1.actionState,r.p1.x,r.p1.y]),audio:obs.formats.slice(audio0)}));
+    assert.deepEqual(hits.map(h=>[h.id,h.hitType,h.hpBefore,h.hpAfter]),[[catchId,11,1000,1000],[strikeId,second?7:9,1000,second?850:950]]);assert.equal(Math.abs(hits.at(-1).hurtVelocity.x),second?0:3);if(!second)assert.equal(hits.at(-1).hurtVelocity.x,route==="mirror"?3:-3);
+    const h0=rows.findIndex(r=>r.contacts.some(h=>h.id===catchId));let held=0;while(rows[h0+1+held]&&!rows[h0+1+held].worldRan)held++;assert([23,24].includes(held),"Native catch freeze "+held);console.log(second?"XZ THROW2 FREEZE":"XZ THROW1 FREEZE",held);
+    for(const f of second?[[44100,2,53525],[22050,1,5344]]:[[11025,1,2044],[11025,1,4130],[22050,1,17792],[22050,1,5344]])assert(obs.formats.slice(audio0).some(v=>v.join()===f.join()));
    }
  }
  if(fighter==="sasuke_xz"&&process.env.BVN_XZ_O){

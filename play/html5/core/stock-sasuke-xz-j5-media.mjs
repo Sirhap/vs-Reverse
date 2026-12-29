@@ -74,7 +74,7 @@ export function createSasukeXzJ5Media(entry,j4,{getSfxGain,narutoFx}={}){
    track.mark({source:662,...h.hitCenter,age:0,rotation:Math.floor(Math.random()*360),add:true});sound.play(3);track.cue(3);j4.playHurtVoice();
   }else if(entry.xzGroundU&&h.detachedSymbol===253&&h.id==="zh11"&&h.hitType===2&&h.kind==="hit"){
    track.mark({source:662,...h.hitCenter,age:0,rotation:Math.floor(Math.random()*360),add:true});sound.play(3);track.cue(3);j4.playHurtVoice();
-  }else if((h.detachedSymbol===166&&h.id==="k5"||entry.xzDownJEnd&&h.detachedSymbol===202&&h.id==="kj12"||entry.xzGroundBisha&&h.detachedSymbol===319&&h.id==="bs"||entry.xzUpperBisha&&h.detachedSymbol===382&&h.id==="sbs"||entry.xzUpJ&&h.detachedSymbol===233&&h.id==="kj2"||h.attacker==="p2"&&h.kind==="hit"&&(entry.xzAirU&&h.id==="tz"||entry.xzAirBisha&&h.id==="kbs"||superMove&&h.id==="cbs2"||entry.xzGroundU&&h.detachedSymbol===253&&h.id==="zh1"))&&h.hitType===7){
+  }else if((h.detachedSymbol===166&&h.id==="k5"||entry.xzDownJEnd&&h.detachedSymbol===202&&h.id==="kj12"||entry.xzGroundBisha&&h.detachedSymbol===319&&h.id==="bs"||entry.xzUpperBisha&&h.detachedSymbol===382&&h.id==="sbs"||entry.xzUpJ&&h.detachedSymbol===233&&h.id==="kj2"||h.attacker==="p2"&&h.kind==="hit"&&(entry.xzAirU&&h.id==="tz"||entry.xzAirBisha&&h.id==="kbs"||superMove&&h.id==="cbs2"||entry.xzThrow2&&h.id==="sh22"||entry.xzGroundU&&h.detachedSymbol===253&&h.id==="zh1"))&&h.hitType===7){
    track.mark({source:825,...h.hitCenter,age:0,rotation:0,add:true});track.startShake(6,400);sound.play(15);track.cue(15);
    attached={display:0,next:0,finished:false,x:v.x,y:v.y};shine=20;
   }
