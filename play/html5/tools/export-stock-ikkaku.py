@@ -13,9 +13,9 @@ J = T['_SPRITES']
 SHA = '6ee8f0759f84e078ba7dec2f41b9765a18d4c3ce989b478f81c759a7a1fa3ad2'
 OUTER = (65536, 0, 0, 65582, -13, -478)
 GROUPS = {'dash':set(range(27,41)), 'motion':{1,*range(10,22),*range(50,75),*range(944,990)},
-          'j1':set(range(153,168)), 'chain':{*range(171,190),*range(192,220)},'direction-j':{*range(235,268),*range(272,292),*range(302,362)},
+          'j1':set(range(153,168)), 'chain':{*range(171,190),*range(192,220)},'direction-j':{*range(235,268),*range(272,292),*range(302,362)},'direction-u':{*range(366,390),*range(408,438),*range(478,498)},
           'reactions':{*range(835,850),*range(859,911),*range(921,933),*range(1009,1032),*range(1039,1060)}}
-CUES = {'dash':{},'motion':{954:420,965:425},'j1':{155:48},'reactions':{874:401,1011:430},'chain':{175:48,194:103,198:108},'direction-j':{237:103,250:108,273:108,303:103,**{f:48 for f in range(305,339,3)}}}
+CUES = {'dash':{},'motion':{954:420,965:425},'j1':{155:48},'reactions':{874:401,1011:430},'chain':{175:48,194:103,198:108},'direction-j':{237:103,250:108,273:108,303:103,**{f:48 for f in range(305,339,3)}},'direction-u':{367:167,372:181,410:188,420:193,480:167,482:258}}
 VOICES = {'hurt':1}
 NESTED={17:20,38:4,43:4,115:1}
 def decode_sound(g,i,path,inpoint=0,envelope=None):
@@ -57,12 +57,14 @@ def export(assets,jar,out):
             if k==70 or flag&64:
                 # Track filtered/masked layers until removal; no selected pose
                 # may contain them.
-                filtered.add(dep)
+                if f in wanted and f==372:
+                    assert k==70 and dep==24 and b.hex()=='16021800b400c900003f4a0cf7eb48730104'
+                else:filtered.add(dep)
                 if flag&64:flag&=~64
                 k,b=26,bytes([flag])+b[2:n] if k==70 else bytes([flag])+b[1:n]
         elif k==28:filtered.discard(W['u16'](b))
         if k==15 and f in wanted:
-            expected={155:bytes.fromhex('02a6140000'),175:bytes.fromhex('02a6140000'),**{k:bytes.fromhex('080100000000914fb950') for k in [198,250,273]},**{k:bytes.fromhex('02a6140000') for k in range(305,339,3)}}
+            expected={372:bytes.fromhex('0ad07e000001000000007c3eb23f'),155:bytes.fromhex('02a6140000'),175:bytes.fromhex('02a6140000'),**{k:bytes.fromhex('080100000000914fb950') for k in [198,250,273]},**{k:bytes.fromhex('02a6140000') for k in range(305,339,3)}}
             assert b[2:]==expected.get(f,b'\0')
             cues[f]=W['u16'](b)
         tags.append((k,b))
@@ -71,17 +73,26 @@ def export(assets,jar,out):
             f+=1
     assert f==1069
     assert cues=={f:i for c in CUES.values() for f,i in c.items()}
-    states=J['tracked_frames'](tags,wanted);symbols={};rows={};children={}; leaves=set()
+    states=J['tracked_frames'](tags,wanted);symbols={};rows={};children={}; leaves=set();variants={}
     for f,(label,slots) in states.items():
         visual=[];markers={}
         for dep,(sym,mat,name,color) in sorted(slots.items()):
             if name:
-                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','kj2atm','kj22atm','kj1atm','kj12atm') and (name=='AImain' or sym==5)
+                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','kj2atm','kj22atm','kj1atm','kj12atm','zh1atm','zh2atm','zh31atm','zh3atm') and (name=='AImain' or sym==5)
                 if name!='AImain':markers[name]=mat
                 continue
-            assert color[0][:3]==(256,256,256) and color[1]==(0,0,0,0) and 0<=color[0][3]<=256
+            assert color[0][:3]==(256,256,256) and 0<=color[0][3]<=256
+            offset=color[1]; blend=None
+            if sym==180:
+                assert 372<=f<=383 and dep==24 and offset==(0,0,0,0)
+                ff=f-372+2 # FighterMC renders child after the parent frame script.
+                if ff>=13:continue
+                sym=[173,175,177,179][(ff-1)//3];blend='lighten'
+            if offset!=(0,0,0,0):
+                assert offset==(0,255,255,0) and 487<=f<=492
+                original=sym;sym+=100000;variants[sym]=original
             if color[0][3]==0:continue
-            visual.append([sym,mat,color[0][3]])
+            visual.append([sym,mat,color[0][3],blend] if blend else [sym,mat,color[0][3]])
             if sym not in children:
                 if sym in NESTED:
                     s=g(39,sym);count=W['u16'](s,2); assert count==NESTED[sym]
@@ -90,10 +101,10 @@ def export(assets,jar,out):
                         assert set(layer)=={1};leaf,cm,n,c=layer[1];assert n is None and c==J['COLOR_IDENTITY']
                         anim.append([leaf,cm])
                 else:anim=[[sym,W['IDENTITY']]]
-                children[sym]=anim;leaves.update(leaf for leaf,_ in anim)
+                children[sym]=anim;leaves.update(variants.get(leaf,leaf) for leaf,_ in anim)
         assert visual
         rows[f]=[visual,markers.get('bdmn'),next((v for k,v in markers.items() if k!='bdmn'),None)]
-    assert sorted(f for f in wanted if rows[f][2] is not None)==[155,156,176,177,200,201,202,250,251,252,273,274,275,*range(305,335),338,339]
+    assert sorted(f for f in wanted if rows[f][2] is not None)==[155,156,176,177,200,201,202,250,251,252,273,274,275,*range(305,335),338,339,372,373,374,*range(420,426),*range(482,490)]
     assert rows[155][2]==(84688,0,0,24195,97,-116)
     rasters={}
     with TemporaryDirectory() as tmp:
@@ -109,9 +120,14 @@ def export(assets,jar,out):
             im=Image.open(next((tmp/'png').rglob(f'{leaf}.png'))).convert('RGBA')
             assert im.size==(math.ceil((r-l)/20),math.ceil((bot-top)/20))
             rasters[leaf]=(*im.size,im.tobytes(),None,(l,top))
+    for variant,original in variants.items():
+        iw,ih,pixels,_,origin=rasters[original];px=bytearray(pixels)
+        for i in range(0,len(px),4):
+            if px[i+3]:px[i+1]=255;px[i+2]=255
+        rasters[variant]=(iw,ih,bytes(px),None,origin)
     for group,frames in GROUPS.items():
         dest=out/('stock-ikkaku-'+group);dest.mkdir(parents=True,exist_ok=True)
-        used={s for f in frames for s,_,_ in rows[f][0]}
+        used={s[0] for f in frames for s in rows[f][0]}
         used_leaves={l for s in used for l,_ in children[s]};tiles={l:rasters[l] for l in sorted(used_leaves)}
         png,w,h,rects=W['build_atlas'](tiles);(dest/'actor.png').write_bytes(png)
         cells={l:[*rects[l],xy[0]/20,xy[1]/20] for l,(_,_,_,_,xy) in tiles.items()}
@@ -137,13 +153,16 @@ def export(assets,jar,out):
                 path=Path(name).name.replace('_','-');(dest/path).write_bytes(buf)
                 faces[role]=dict(path=path,width=im.width,height=im.height,sha256=W['sha'](buf),source=name)
         for sf,i in CUES[group].items():
+            if sf==372:
+                data=g(14,i);assert ((data[2]>>2)&3)==2 and struct.unpack_from('<I',data,3)[0]==16232
+                continue # InPoint44 equals source count at 22050; no audible samples remain.
             audio[sf]=decode_sound(g,i,dest/f'sound-{i}.wav',5286 if sf in (155,175) or sf in range(305,339,3) else 0, (20369,20665) if sf in (198,250,273) else None)
         voices={}
         if group=='reactions':
             for key,i in VOICES.items():voices[key]=decode_sound(g,i,dest/f'sound-{i}.wav')
         m=dict(schema='ikkaku-'+group+'/v1',actor=437,source=SHA,outer=OUTER,rows={f:rows[f] for f in sorted(frames)},
                children={s:children[s] for s in sorted(used)},cells=cells,faces=faces,audio=audio,voices=voices,
-               atlas=dict(path='actor.png',width=w,height=h,sha256=W['sha'](png)),**shadow)
+               atlas=dict(path='actor.png',width=w,height=h,sha256=W['sha'](png)),**shadow,**({'silentCues':{'372':{'source':181,'info':'0ad07e000001000000007c3eb23f','sourceCount':16232,'hz':22050}}} if group=='direction-u' else {}))
         doc=(json.dumps(m,separators=(',',':'))+'\n').encode();(dest/'manifest.json').write_bytes(doc)
         print(group,W['sha'](doc),len(doc),len(png),flush=True)
 if __name__=='__main__':

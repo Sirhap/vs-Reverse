@@ -1,11 +1,13 @@
 // Ordinary Ikkaku F2 #437: exact affine source cels and native mono/stereo audio.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({dash:"c7b2ffb8eb81cc42e926271290d82d142891bf485d79ea7e4846dbb7e4677217",motion:"76c900f870f7cdb4fd62889818851b97d2c2202127d0077a5cc49683512b444d",
+ "direction-u":"50542135e5cb3227ce93a82a8ecd2a34e35baab6e26dc54ba7a94212aafbe15b",
  "direction-j":"6bebf9d970603d4829304d417f95e1c49123657b86902716db4a032e97c36bee",
  chain:"e95d3f0fb0c1874794ee46871ec0908839e4b5c22f480dd5061c67f480700b1a",
  j1:"01f5e76b215d05c411a76a3989e9d4bd40acf68df74171de8a52d70148745102",
  reactions:"593a10435a8325d92734429c3853beac7eac47d89d7cc68ca0c0ffacaf88ed4b"});
 const own=new WeakMap();
+export const loadOriginalIkkakuDirectionU=o=>load("direction-u",o),isOriginalIkkakuDirectionU=p=>own.get(p)==="direction-u";
 export const loadOriginalIkkakuDirectionJ=o=>load("direction-j",o),isOriginalIkkakuDirectionJ=p=>own.get(p)==="direction-j";
 export const loadOriginalIkkakuChain=o=>load("chain",o),isOriginalIkkakuChain=p=>own.get(p)==="chain";
 export const loadOriginalIkkakuDash=o=>load("dash",o);
@@ -44,6 +46,7 @@ async function load(group,{signal}={}){
    return {x:Math.min(...xx),y:Math.min(...yy),width:Math.max(...xx)-Math.min(...xx),height:Math.max(...yy)-Math.min(...yy)};
   }
   const pack=Object.freeze({
+   silentCue:f=>Object.hasOwn(m.silentCues??{},f)?Object.freeze({...m.silentCues[f]}):null,
    face:role=>image.get(role)??null,sound:f=>audio.get(f)??null,voice:key=>["hurt","hurt1","hurtFly","fly","die"].includes(key)?voices.get("hurt")??null:null,
    bodyArea:(f,x,y,face)=>box(1,f,x,y,face),attackArea:(f,x,y,face)=>box(2,f,x,y,face),
    draw(ctx,f,x,y,face,childTick=0,shadow=false){
@@ -51,9 +54,9 @@ async function load(group,{signal}={}){
     if(!layers||!im||!valid(x,y,face)||!Number.isSafeInteger(childTick)||childTick<0)return false;
     ctx.save();
     try{ctx.translate(x,y);ctx.scale(face,1);transform(ctx,m.outer);
-     for(const [sym,mat,alpha] of layers){
+     for(const [sym,mat,alpha,blend] of layers){
       const chain=m.children[sym],[leaf,nested]=chain[childTick%chain.length],[sx,sy,w,h,ox,oy]=m.cells[leaf];
-      ctx.save();try{transform(ctx,mat);transform(ctx,nested);ctx.globalAlpha*=alpha/256;ctx.drawImage(im,sx,sy,w,h,ox,oy,w,h);}finally{ctx.restore();}
+      ctx.save();try{transform(ctx,mat);transform(ctx,nested);ctx.globalAlpha*=alpha/256;if(blend)ctx.globalCompositeOperation=blend;ctx.drawImage(im,sx,sy,w,h,ox,oy,w,h);}finally{ctx.restore();}
      }
     }finally{ctx.restore();}
     return true;
