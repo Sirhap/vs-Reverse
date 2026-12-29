@@ -1,3 +1,4 @@
+import {startOneTailIFly} from "./stock-arcade-ground-u-fly.mjs";
 import {enterChadAir,stepChadAir,resumeChadAir} from "./stock-chad-air.mjs";
 import {isOriginalChadAir} from "./original-stock-chad.mjs";
 import {readFourTailAirUHit} from "./stock-arcade-naruto-four-tail-air-u.mjs";
@@ -113,6 +114,7 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
  function beginHurt(hit,target){
   const authority=hits.get(hit);if(!valid(target)||authority?.target!==target||spent.has(authority.attacker)||!(hit.hpAfter>0))return null;
   hits.delete(hit);spent.add(authority.attacker);
+  if(authority.attacker.active==="naruto-yw-i"&&hit.hitVO.id==="bs2"){const a=startOneTailIFly(target,hit);return a?own(a):null;}
   if(authority.attacker.active==="naruto-sw-si"&&hit.hitVO.id==="cbs3"){const a=startArcadeNarutoFourTailSIFly(target,hit);return a?own(a):null;}
   if(isFourTailIBullet(authority.attacker,mission)&&hit.hitVO.id==="bs1"){const a=startArcadeNarutoFourTailIFly(target,hit);return a?own(a):null;}
   if(authority.attacker.active==="naruto-sw-wi"){const a=startArcadeNarutoFourTailWIFly(target,hit);return a?own(a):null;}
