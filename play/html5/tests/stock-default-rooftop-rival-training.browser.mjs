@@ -910,6 +910,7 @@ try{
    else if(process.env.BVN_XZ_O==="held"){
     await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.x-w.f.p1.x>160,"True empty J anchor");await p.keyboard.up("ArrowRight");await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle"&&w.f.p1.hp===1000,"Remote owner ready");await q.proveSasukeAssistHeld(p,read,wait,{requireContact:true});
    }
+   else if(process.env.BVN_XZ_O==="replace")await q.proveSasukeReplacement(p,c,read,wait,{observe});
    else throw Error("Unknown XZ O scenario");
  }
  if(fighter==="sasuke_xz"&&process.env.BVN_XZ_GUARD==="1"){

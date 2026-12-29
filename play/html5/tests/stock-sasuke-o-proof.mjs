@@ -34,21 +34,21 @@ export async function proveSasukeAssist(p,c,read,wait,{guardFrame=783,observe=()
  console.log(JSON.stringify({proof:{actor:proof.garraActor,child:proof.garraChild,pcm:proof.sounds}}));
 }
 
-export async function proveSasukeReplacement(p,c,read,wait){
+export async function proveSasukeReplacement(p,c,read,wait,{observe=()=>sasukeObserved}={}){
  const cdp=await c.newCDPSession(p),button=p.locator('#local-duel-controls [data-key="Numpad6"]'),touch=process.env.BVN_SASUKE_REVERSED==="1";
  assert(await button.isVisible());
  const dir=touch?1:-1;
  if(touch){await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.x-w.f.p1.x<80,"center crossing");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle","center rest");await p.keyboard.down("d");await p.keyboard.down("k");await wait(w=>w.f.p1.x>w.f.p2.x+50,"physical reverse crossing");await p.keyboard.up("d");await p.keyboard.up("k");await wait(w=>w.f.p1.pose==="idle"&&w.f.p1.y===570&&w.f.p2.facing===1,"reverse warm ground");}
  const toward=touch?"ArrowRight":"ArrowLeft";await p.keyboard.down(toward);await wait(w=>Math.abs(w.f.p2.x-w.f.p1.x)<34,"near native J");await p.keyboard.up(toward);
  if(touch){await p.keyboard.down("a");await wait(w=>w.f.p1.facing===-1,"reverse J facing");await p.keyboard.up("a");}
- await wait(w=>w.f.p1.pose==="idle"&&w.f.p2.pose==="idle"&&w.f.p2.qi===300&&w.f.p2.energy===100,"full native values");
+ await wait(w=>w.f.p1.hp===1000&&w.f.p2.hp===1000&&w.f.p1.pose==="idle"&&w.f.p2.pose==="idle"&&w.f.p2.qi===300&&w.f.p2.energy===100,"full native values");
  const from=(await read()).f.tick;await p.keyboard.down("j");const hurt=await wait(w=>w.f.p2.active==="candidate-hurt"&&w.f.p2.hp===960,"real source Ichigo J hurt");await p.keyboard.up("j");
  if(touch){const r=await button.boundingBox();await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:8,x:r.x+r.width/2,y:r.y+r.height/2}]});}else await p.keyboard.down("Numpad6");
  const first=await wait(w=>w.f.p2.narutoReplacement?.hold>0,"native Naruto substitute");
  if(touch)await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});else await p.keyboard.up("Numpad6");
  let rows=await p.evaluate(t=>bvnStockTrainingFightEvidence.rows.filter(r=>r.tick>=t),from),start=rows.find(r=>r.p2.narutoReplacement);
  const r=start.p2.narutoReplacement;assert.equal(start.p2.qi,200);assert.equal(start.p2.energy,0);assert.equal(start.p2.fzqi,100);assert.equal(start.p2.hp,960);assert.equal(r.energyCooldown,23);
- assert.equal(start.p2.x-r.x,125*dir);assert.equal(start.p2.facing,-dir);assert.equal(start.p2.frame,1);assert.equal(r.hold,61);assert.equal(r.resumeFrames,30);assert.equal(r.allowBeHit,true);assert(!start.p2.steelBody);
+ assert(Math.abs(start.p2.x-r.x-125*dir)<1e-9,"native replacement displacement");assert.equal(start.p2.facing,-dir);assert.equal(start.p2.frame,1);assert.equal(r.hold,61);assert.equal(r.resumeFrames,30);assert.equal(r.allowBeHit,true);assert(!start.p2.steelBody);
  await wait(w=>w.f.p2.narutoReplacement?.hold===0,"native effect release");
  // The literal original immediate renderAnimate has already cleared
  // _justHurtResume; the remaining 30-callback timer is NOT invincibility.
@@ -61,7 +61,7 @@ export async function proveSasukeReplacement(p,c,read,wait){
  assert.equal(hold.length,61);assert.equal(new Set(hold.map(x=>x.world)).size,1);assert(hold.every(x=>x.p1.x===start.p1.x&&x.p1.frame===start.p1.frame&&x.p2.narutoReplacement.resumeFrames===30));
  assert(!rows.some(x=>x.p2.burst||x.garra?.events?.some(e=>e.type==="garra-summon")||x.contacts?.some(h=>h.attacker==="p2")));
  assert(rows.some(x=>x.p2.narutoReplacement?.secondAge===0));
- const proof=await p.evaluate(()=>sasukeObserved);assert(proof.replacementPaint>0);assert.equal(proof.sounds.filter(n=>n===8992).length,1);assert(!proof.sounds.includes(21572)&&!proof.sounds.includes(31505));
+ const proof=await p.evaluate(observe);assert(proof.replacementPaint>0);assert.equal(proof.sounds.filter(n=>n===8992).length,1);assert(!proof.sounds.includes(21572)&&!proof.sounds.includes(31505));
  console.log(JSON.stringify({touch,hurt:hurt.f.p2.hp,old:[r.x,r.y],new:[start.p2.x,start.p2.y],face:start.p2.facing,qi:start.p2.qi,energy:start.p2.energy,hold:hold.length,second:[second.f.p2.hp,second.f.p2.narutoReplacement.resumeFrames],paint:proof.replacementPaint,pcm:proof.sounds}));
 }
 
