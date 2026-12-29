@@ -1,7 +1,7 @@
 import {isOriginalNarutoOneTailSI} from "./original-naruto-one-tail-si.mjs";
 import {isOriginalNarutoOneTailWI} from "./original-naruto-one-tail-wi.mjs";
 import {isOriginalNarutoOneTailI} from "./original-naruto-one-tail-i.mjs";
-import {isOriginalKenpachiBisha} from './original-stock-kenpachi.mjs';
+import {isOriginalKenpachiSuper,isOriginalKenpachiBisha} from './original-stock-kenpachi.mjs';
 import {isOriginalUryuuBisha} from "./original-stock-uryuu.mjs";
 import {isOriginalSasukeXzGroundBisha,isOriginalSasukeXzSuperBisha,isOriginalSasukeXzUpperBisha} from "./original-stock-sasuke-xz.mjs";
 import {isOriginalIchigoZeroUpperBisha,isOriginalIchigoZeroGroundBisha} from "./original-stock-ichigo-zero.mjs";
@@ -28,7 +28,7 @@ import {isOriginalRenjiBishaFace} from "./original-stock-renji-bisha-faces.mjs";
 import {isOriginalIchigoGroundBisha} from "./original-stock-ichigo-ground-bisha.mjs";
 import {isOriginalIchigoSuperBisha} from "./original-stock-ichigo-super-bisha.mjs";
 
-const isKenpachiFace=p=>isOriginalKenpachiBisha(p,'neutral-bisha')||isOriginalKenpachiBisha(p,'upper-bisha');
+const isKenpachiFace=p=>isOriginalKenpachiSuper(p,"super-opening")||isOriginalKenpachiBisha(p,'neutral-bisha')||isOriginalKenpachiBisha(p,'upper-bisha');
 const validFace=media=>isOriginalNarutoOneTailSI(media)||isKenpachiFace(media)||isOriginalNarutoOneTailWI(media)||isOriginalNarutoOneTailI(media)||isOriginalUryuuBisha(media,"super")||isOriginalUryuuBisha(media,"ground")||isOriginalUryuuBisha(media,"air")||isOriginalSasukeXzGroundBisha(media)||isOriginalSasukeXzUpperBisha(media)||isOriginalSasukeXzSuperBisha(media)||isOriginalIchigoZeroUpperBisha(media)||isOriginalIchigoZeroGroundBisha(media)||isOriginalUlquiorraNeutralBisha(media)||isOriginalUlquiorraUpperBisha(media)||isOriginalUlquiorraAirBisha(media)||isOriginalUlquiorraSuperBisha(media)||isOriginalNarutoFourTailSI(media)||isOriginalNarutoFourTailI(media)||isOriginalNarutoFourTailWI(media)||isOriginalChadSuperBisha(media)||isOriginalChadUpperBisha(media)||isOriginalChadNeutralBisha(media)||isOriginalIchigoWanjieSuperBisha(media)||isOriginalIchigoWanjieUpperBisha(media)||isOriginalIchigoWanjieGroundBisha(media)||isOriginalNarutoFourTailWankai(media)||isOriginalSasukeBishaFace1(media)||isOriginalRenjiBishaFace(media)||isOriginalNarutoWankai(media)||isOriginalSasukeGroundBisha(media)||isOriginalNarutoUpBisha(media)||isOriginalNarutoGroundBisha(media)||isOriginalStockRukiaGroundBisha(media)||isOriginalStockRukiaSuperBisha(media)||isOriginalIchigoGroundBisha(media)||isOriginalIchigoSuperBisha(media)||isOriginalStockIchigoBankaiTransform(media)||isOriginalStockIchigoHalfTransform(media);
 const dir=new URL("../assets/stock-bisha-cut-in/",import.meta.url);
 const manifestPin="88175024c36a35c8346f2743e07202a090cade2b4a092253e5f0029c8bef1ace";

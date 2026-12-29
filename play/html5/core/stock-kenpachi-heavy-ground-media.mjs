@@ -45,7 +45,7 @@ export function createKenpachiHeavyGroundMedia(entry,slash,j3,{getSfxGain,naruto
     track.mark({source:519,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});sound.play(31);track.cue(31);flash(0xffffff);continue;
    }
    if(h.kind!=="hit"||h.attacker!=="p2")continue;
-   if(h.id==="kj1"&&h.hitType===7){
+   if(["kj1","cbs"].includes(h.id)&&h.hitType===7){
     track.mark({source:825,...h.hitCenter,age:0,add:true});sound.play(15);track.cue(15);track.startShake(6,400);flash(16777063);
     attached={display:0,next:0,finished:false,x:v.x,y:v.y};
    }else if(["sh1","sh2"].includes(h.id)&&h.hitType===11){track.mark({source:397,...h.hitCenter,age:0});sound.play(25);track.cue(25);

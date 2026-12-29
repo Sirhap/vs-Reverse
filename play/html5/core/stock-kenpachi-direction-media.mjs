@@ -1,6 +1,7 @@
 import {isOriginalArcadeCandidateDash} from "./original-arcade-candidate-dash.mjs";
 import {isOriginalKenpachiGround} from "./original-stock-kenpachi.mjs";
 import {isKenpachiVariant} from "./stock-kenpachi-u-variants.mjs";
+import {isKenpachiSuper} from './stock-kenpachi-super.mjs';
 import {isKenpachiGroundBishaClock} from './stock-kenpachi-ground-bisha.mjs';
 import {isKenpachiAir} from "./stock-kenpachi-air.mjs";
 import {isKenpachiGroundClock} from "./stock-kenpachi-ground.mjs";
@@ -25,14 +26,14 @@ export function createKenpachiDirectionMedia(entry,{getSfxGain}={}){
   unlock:audio.unlock,step(animation,battle,prior,worldRan){
    track.advance(animation);
    if(animation){
-    const previous=prior?.p2,prev=previous?.kenpachiAir??previous?.kenpachiGround??previous?.kenpachiVariant,p=prev?.group==="air-u"?entry.kenpachiAirU:prev&&packs[prev.group];
-    if(active&&counter++>1){counter=0;if(isKenpachiAir(p,prev)||isKenpachiGroundClock(p,prev)||isKenpachiVariant(p,prev)){
+    const previous=prior?.p2,prev=previous?.kenpachiBisha??previous?.kenpachiAir??previous?.kenpachiGround??previous?.kenpachiVariant,p=prev?.group==="super-opening"?entry.kenpachiSuperOpen:prev?.group==="super-hit"?entry.kenpachiSuperHit:prev?.group==="air-u"?entry.kenpachiAirU:prev&&packs[prev.group];
+    if(active&&counter++>1){counter=0;if(isKenpachiSuper(entry,prev)||isKenpachiAir(p,prev)||isKenpachiGroundClock(p,prev)||isKenpachiVariant(p,prev)){
      rows.push({image:capture(p,prev),frame:prev.frame,x:previous.renderX??previous.x,y:previous.renderY??previous.y,facing:previous.facing,alpha:.8});captures++;
     }}
     for(let i=0;i<rows.length;i++){rows[i].alpha-=.1;if(rows[i].alpha<=0)rows.splice(i,1);}
     if(!active&&!rows.length)retained=false;
    }
-   const a=battle?.p2,s=a?.kenpachiAir??a?.kenpachiGround??a?.kenpachiVariant,p=s?.group==="air-u"?entry.kenpachiAirU:s&&packs[s.group],owns=isKenpachiAir(p,s)||isKenpachiGroundClock(p,s)||isKenpachiVariant(p,s),shadow=owns&&s.shadow;
+   const a=battle?.p2,s=a?.kenpachiBisha??a?.kenpachiAir??a?.kenpachiGround??a?.kenpachiVariant,p=s?.group==="super-opening"?entry.kenpachiSuperOpen:s?.group==="super-hit"?entry.kenpachiSuperHit:s?.group==="air-u"?entry.kenpachiAirU:s&&packs[s.group],owns=isKenpachiSuper(entry,s)||isKenpachiAir(p,s)||isKenpachiGroundClock(p,s)||isKenpachiVariant(p,s),shadow=owns&&s.shadow;
    if(shadow&&!active){if(!retained)counter=0;active=retained=true;}else if(!shadow)active=false;
    const bs=a?.kenpachiBisha,dustState=owns&&s.dustCue?s:bs?.dust&&isKenpachiGroundBishaClock(entry.kenpachiUpperBisha,bs)?bs:null;
    if(worldRan&&dustState&&!seen.has(dustState)){seen.add(dustState);track.mark({source:386,x:a.x,y:a.y,facing:a.facing,age:0});audio.play(18);track.cue(18);dust++;}
