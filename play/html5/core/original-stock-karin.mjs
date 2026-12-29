@@ -6,10 +6,12 @@ const pins=Object.freeze({dash:"77d0e5ed12f23937ce66fee091e6314ae03360c821f545f2
  "down-j":"591fe30b0d84fe7840b99c671c792e5632875919e2c8c81a193159bc27d408f1",
  "up-j":"ac9012af7368a5989277d46044a8300b8be78ad364f968af2a5df5ba0f6fe4b7",
  "down-u":"09a8a7ffbc370d5c5daaf9a2a321362118ba8ec1225b59bc3b16c62e16bf44ad",
+ projectiles:"6aed238309b4d631649ad36fc735aa4d7786f343225a722db031441190f9ca03",
  chain:"006436d677beca5501862bd37f9e6659adb470ff8defe871c30bee944e9cf254",
  reactions:"ac7a2078c22dcba94de42b37d520e7ed1d698cb1c069fbe4075b925feb9831df"});
 const own=new WeakMap();
 export const loadOriginalKarinChain=o=>load("chain",o),isOriginalKarinChain=p=>own.get(p)==="chain";
+export const loadOriginalKarinProjectiles=o=>load("projectiles",o),isOriginalKarinProjectiles=p=>own.get(p)==="projectiles";
 export const KARIN_DIRECTION_GROUPS=Object.freeze(["down-j","up-j","down-u"]);
 export const loadOriginalKarinDirection=(g,o)=>KARIN_DIRECTION_GROUPS.includes(g)?load(g,o):null,isOriginalKarinDirection=(p,g)=>KARIN_DIRECTION_GROUPS.includes(g)&&own.get(p)===g;
 export const loadOriginalKarinDash=o=>load("dash",o);
@@ -63,6 +65,17 @@ async function load(group,{signal}={}){
      }
     }finally{ctx.restore();}
     return true;
+   },
+   shotPlacement:f=>row(f)?.[4]??null,
+   shotSource:s=>m.projectiles?.[s]??null,
+   shotBounds:s=>m.shotBounds?.[s]??null,
+   shotMarker:()=>m.shotMarker??null,
+   drawShot(ctx,s,f,x,y,face,child=1){
+    const layers=m.projectiles?.[s]?.rows[f],im=image.get("actor");if(!im||!layers||!valid(x,y,face))return false;
+    const draw=(ls)=>{for(const [leaf,mat] of ls){ctx.save();try{transform(ctx,mat);if(leaf===167){draw(m.projectiles[167].rows[child]??[]);continue;}
+     const [sx,sy,w,h,ox,oy]=m.cells[leaf];ctx.drawImage(im,sx,sy,w,h,ox,oy,w,h);
+    }finally{ctx.restore();}}};
+    ctx.save();try{ctx.translate(x,y);ctx.scale(face,1);draw(layers);}finally{ctx.restore();}return true;
    },
    dispose(){if(own.delete(pack)){for(const im of image.values())im.close();image.clear();audio.clear();}}
   });

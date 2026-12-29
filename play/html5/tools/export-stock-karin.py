@@ -14,9 +14,9 @@ SHA = '42fbba0adc86430fff9eaae7cfb021ecc99ce2aadb4c33bc2812c87bab54c088'
 OUTER = (65536, -4, 4, 65536, -17, -444)
 GROUPS = {'dash':set(range(22,36)), 'motion': {1, *range(10,19), *range(49,74), *range(1076,1135)},
           'j1': set(range(165,179)), 'chain': {*range(188,207),*range(215,243),*range(246,271)},
-          'down-j':set(range(287,318)), 'up-j':set(range(342,383)), 'down-u':set(range(444,478)),
+          'down-j':set(range(287,318)), 'up-j':set(range(342,383)), 'down-u':set(range(444,478)), 'projectiles':{*range(400,430),*range(494,522)},
           'reactions': {*range(965,973),*range(989,1039),*range(1051,1058),*range(1150,1220),*range(1227,1252)}}
-CUES = {'dash':{},'motion':{1080:293,1110:179},'j1':{167:44},'chain':{191:44,217:58,219:61,248:99,250:61},'down-j':{288:106,308:44,313:44},'up-j':{344:58,345:44,351:99,352:44,358:133,362:61},'down-u':{446:179,455:196},'reactions':{1053:396,1167:44,1183:416}}
+CUES = {'dash':{},'motion':{1080:293,1110:179},'j1':{167:44},'chain':{191:44,217:58,219:61,248:99,250:61},'down-j':{288:106,308:44,313:44},'up-j':{344:58,345:44,351:99,352:44,358:133,362:61},'down-u':{446:179,455:196},'projectiles':{403:99,404:170,407:170,410:170,498:207,499:61},'reactions':{1053:396,1167:44,1183:416}}
 def export(assets,jar,out):
     source=assets/'fighter/karin.swf'; raw=source.read_bytes()
     assert W['sha'](raw)==SHA and W['sha'](jar.read_bytes())==T['FFDEC_SHA']
@@ -50,9 +50,11 @@ def export(assets,jar,out):
     assert cues=={f:i for c in CUES.values() for f,i in c.items()}
     states=J['tracked_frames'](tags,wanted);symbols={};rows={};children={}; leaves=set()
     for f,(label,slots) in states.items():
-        visual=[];markers={}
+        visual=[];markers={};fire={}
         for dep,(sym,mat,name,color) in sorted(slots.items()):
             if name:
+                if name in ('zh1atm','zh11atm','zh3atm'):
+                    assert sym==(68 if name=='zh3atm' else 169) and color==J['COLOR_IDENTITY'];fire[name]=[sym,mat];continue
                 assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','k4atm','kj1atm','kj21atm','kj22atm','kj2atm','zh2atm') and (name=='AImain' or sym==4)
                 if name!='AImain':markers[name]=mat
                 continue
@@ -71,6 +73,37 @@ def export(assets,jar,out):
         assert visual or 25<=f<=30 or 298<=f<=301
         rows[f]=[visual,markers.get('bdmn'),next((markers[k] for k in ('k1atm','k2atm','k3atm','k4atm','kj1atm','kj21atm','kj22atm','kj2atm','zh2atm') if k in markers),None)]
         if f>=287 and f<478:rows[f].append(next((k for k in ('kj1atm','kj21atm','kj22atm','kj2atm','zh2atm') if k in markers),None))
+        if f in GROUPS['projectiles']:
+            if len(rows[f])==3:rows[f].append(None)
+            rows[f].append(fire)
+    shot_rows={};shot_leaves=set();shot_mark={}
+    for sym,loop,hit in ((169,5,6),(68,3,4)):
+        spr=g(39,sym);count=W['u16'](spr,2);st=J['tracked_frames'](W['tags'](spr,4),set(range(1,count+1)))
+        assert st[loop][0]=='loop' and st[hit][0]=='hit'
+        output={};markers={}
+        for f,(_,slots) in st.items():
+            layers=[]
+            for _,(leaf,mat,name,color) in sorted(slots.items()):
+                assert color==J['COLOR_IDENTITY']
+                if name:
+                    assert name=='hitmc' and leaf==152
+                    markers[f]=mat
+                    continue
+                if leaf==167:
+                    nested=J['tracked_frames'](W['tags'](g(39,167),4),set(range(1,14)))
+                    for child,(_,layers2) in nested.items():
+                        for _,(l,cm,n,c) in layers2.items():
+                            assert n is None and c==J['COLOR_IDENTITY'] and cm==W['IDENTITY']
+                            shot_leaves.add(l)
+                    layers.append([leaf,mat]);continue
+                layers.append([leaf,mat]);shot_leaves.add(leaf)
+            output[f]=layers
+        shot_rows[sym]=dict(rows=output,loop=loop,hit=hit,count=count,markers=markers)
+    # #167 nested impact runs through 13 original child frames; preserve transparent end.
+    shot_rows[167]={'rows':{f:[[leaf,cm] for _,(leaf,cm,_,_) in layers.items()] for f,(_,layers) in J['tracked_frames'](W['tags'](g(39,167),4),set(range(1,14))).items()}}
+    assert W['rect'](g(32,151),2)[0]==(0,1319,0,810)
+    shot_mark={'symbol':152,'shape':151,'bounds':[0,1319,0,810]}
+    leaves.update(shot_leaves)
     assert sorted(f for f in wanted if rows[f][2] is not None)==[167,168,191,192,219,220,250,251,308,309,313,314,344,345,346,352,353,362,363,364,456,457,458]
     assert rows[167][2]==(25675,0,0,28498,98,-379)
     assert rows[167][1]==(28580,0,0,74412,-271,-477)
@@ -90,7 +123,9 @@ def export(assets,jar,out):
     for group,frames in GROUPS.items():
         dest=out/('stock-karin-'+group);dest.mkdir(parents=True,exist_ok=True)
         used={s for f in frames for s,_,_ in rows[f][0]}
-        used_leaves={l for s in used for l,_ in children[s]};tiles={l:rasters[l] for l in sorted(used_leaves)}
+        used_leaves={l for s in used for l,_ in children[s]};
+        if group=='projectiles':used_leaves.update(shot_leaves)
+        tiles={l:rasters[l] for l in sorted(used_leaves)}
         png,w,h,rects=W['build_atlas'](tiles);(dest/'actor.png').write_bytes(png)
         cells={l:[*rects[l],xy[0]/20,xy[1]/20] for l,(_,_,_,_,xy) in tiles.items()}
         faces={};audio={}
@@ -99,12 +134,13 @@ def export(assets,jar,out):
                 name=fighter.find('face').get(field);buf=(assets.parent/name).read_bytes();im=Image.open(io.BytesIO(buf))
                 path=Path(name).name.replace('_','-');(dest/path).write_bytes(buf)
                 faces[role]=dict(path=path,width=im.width,height=im.height,sha256=W['sha'](buf),source=name)
-        for sf,i in CUES[group].items():
+        sound_frames={**CUES[group],**({16906:168} if group=='projectiles' else {})}
+        for sf,i in sound_frames.items():
             tag=g(14,i);assert tag[2]>>4==2 and not tag[2]&1
             hz=(5512,11025,22050,44100)[(tag[2]>>2)&3]; count,seek=struct.unpack_from('<Ih',tag,3)
             mp3=tag[9:]
-            if i==396:
-                tail=bytes.fromhex('ff030c00000026');assert mp3.endswith(tail);mp3=mp3[:-len(tail)]
+            if i in (396,168):
+                tail=bytes.fromhex('ff030c00000026' if i==396 else 'ff03140000007f');assert mp3.endswith(tail);mp3=mp3[:-len(tail)]
             pcm=subprocess.run(['ffmpeg','-v','error','-xerror','-f','mp3','-i','pipe:0','-f','s16le','pipe:1'],input=mp3,capture_output=True,check=True).stdout
             assert 0<=seek and (seek+count)*2<=len(pcm)
             path=dest/f'sound-{i}.wav'
@@ -115,6 +151,9 @@ def export(assets,jar,out):
         m=dict(schema='karin-'+group+'/v1',actor=425,source=SHA,outer=OUTER,rows={f:rows[f] for f in sorted(frames)},
                children={s:children[s] for s in sorted(used)},cells=cells,faces=faces,audio=audio,
                atlas=dict(path='actor.png',width=w,height=h,sha256=W['sha'](png)))
+        if group=='projectiles':
+            m['projectiles']=shot_rows;m['shotMarker']=shot_mark
+            m['shotBounds']={l:W['rect'](g(2,l),2)[0] for l in sorted(shot_leaves)}
         doc=(json.dumps(m,separators=(',',':'))+'\n').encode();(dest/'manifest.json').write_bytes(doc)
         print(group,W['sha'](doc),len(doc),len(png),flush=True)
 if __name__=='__main__':
