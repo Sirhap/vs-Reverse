@@ -14,16 +14,24 @@ SHA = '3af9755efc048c4d68229105d9faf77080d98df4e7abd94d87d1e3c796ef78c7'
 OUTER = (65536, 0, 0, 65582, -13, -478)
 GROUPS={'dash':set(range(29,44)), 'motion':{1,*range(10,27),*range(45,70),*range(989,1074)},
         'j1':set(range(125,136)), 'reactions':{*range(883,907),*range(907,957),*range(969,982),*range(1090,1116),*range(1120,1144)},
-        'chain':{*range(141,159),*range(160,180),*range(182,210)}}
-CUES={'chain':{145:46,162:100,163:101,184:110,186:101},'dash':{30:32},'motion':{993:358,1004:522,1057:358},'j1':{128:46},'reactions':{971:32,1095:523}}
+        'chain':{*range(141,159),*range(160,180),*range(182,210)},
+        'direction-j':{*range(215,246),*range(250,270),*range(271,290)}}
+CUES={'direction-j':{216:74,219:130,252:100,253:101,272:46},'chain':{145:46,162:100,163:101,184:110,186:101},'dash':{30:32},'motion':{993:358,1004:522,1057:358},'j1':{128:46},'reactions':{971:32,1095:523}}
 VOICES={'hurt':1}
-NESTED={15:12,41:6,500:5,505:6,510:6,521:12}
+NESTED={15:12,41:6,125:1,500:5,505:6,510:6,521:12}
 def color_id(leaf,mul,add):
+    if isinstance(add,tuple):
+        assert (mul,add)==(256,(255,0,0));return 100000000+leaf
     return leaf if (mul,add)==(256,0) else 1000000+leaf*65536+mul*256+add
 def decode_sound(g,i,path):
     tag=g(14,i);assert tag[2]>>4==2
     hz=(5512,11025,22050,44100)[(tag[2]>>2)&3]; channels=(tag[2]&1)+1
     count,seek=struct.unpack_from('<Ih',tag,3);mp3=tag[9:]
+    if i==130:
+        # Native #130 is 16 complete MPEG2.5 frames x576 samples, followed
+        # by seven non-frame bytes. Keep exactly the declared PCM interval.
+        assert count==9216 and seek==0 and len(mp3)==1671 and mp3[-7:]==bytes.fromhex('ff030c000000ca')
+        assert all(mp3[k:k+2]==b'\xff\xe3' for k in range(0,1664,104));mp3=mp3[:1664]
     pcm=subprocess.run(['ffmpeg','-v','error','-xerror','-f','mp3','-i','pipe:0','-f','s16le','pipe:1'],input=mp3,capture_output=True,check=True).stdout
     assert 0<=seek and (seek+count)*2*channels<=len(pcm)
     count0=count
@@ -62,7 +70,7 @@ def export(assets,jar,out):
         elif k==28:
             dep=W['u16'](b);filtered.discard(dep);placed.pop(dep,None)
         if k==15 and f in wanted:
-            expected={993:bytes.fromhex('080100000000f041083f'),1057:bytes.fromhex('080100000000f041083f')}
+            expected={219:bytes.fromhex('080100000000453e6c3f'),993:bytes.fromhex('080100000000f041083f'),1057:bytes.fromhex('080100000000f041083f')}
             assert b[2:]==expected.get(f,b'\0')
             cues[f]=W['u16'](b)
         tags.append((k,b))
@@ -77,12 +85,14 @@ def export(assets,jar,out):
         visual=[];markers={}
         for dep,(sym,mat,name,color) in sorted(slots.items()):
             if name:
-                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','k4atm') and (name=='AImain' or sym==5)
+                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','k4atm','kj1atm','kj2atm','kj21atm') and (name=='AImain' or sym in (5,59))
                 if name!='AImain':markers[name]=mat
                 continue
             mul=color[0][0];add=color[1][0]
-            assert color==((mul,mul,mul,256),(add,add,add,0))
-            assert (mul,add) in {(256,0),(171,85),(85,170),(0,255),(64,191),(128,128),(192,64)}
+            if color==((256,256,256,256),(255,0,0,0)):add=(255,0,0)
+            else:
+                assert color==((mul,mul,mul,256),(add,add,add,0))
+                assert (mul,add) in {(256,0),(171,85),(85,170),(0,255),(64,191),(128,128),(192,64)}
             key=color_id(sym,mul,add)
             visual.append([key,mat,256,max(0,f-phases[f][dep])])
             if key not in children:
@@ -102,6 +112,7 @@ def export(assets,jar,out):
     expected=set()
     if 'j1' in GROUPS:expected.update([127,128]);assert rows[128][2]==(38192,0,0,40426,93,-486)
     if 'chain' in GROUPS:expected.update([145,146,147,164,165,166,186,187,188])
+    if 'direction-j' in GROUPS:expected.update([219,220,221,253,254,255,271,272,273])
     assert set(f for f in wanted if rows[f][2] is not None)==expected
     rasters={}
     with TemporaryDirectory() as tmp:
@@ -122,7 +133,7 @@ def export(assets,jar,out):
         w,h,raw,info,xy=rasters[leaf];buf=bytearray(raw)
         for i in range(0,len(buf),4):
             if buf[i+3]:
-                for c in range(3):buf[i+c]=min(255,buf[i+c]*mul//256+add)
+                for c in range(3):buf[i+c]=min(255,buf[i+c]*mul//256+(add[c] if isinstance(add,tuple) else add))
         rasters[key]=(w,h,bytes(buf),info,xy)
     for group,frames in GROUPS.items():
         dest=out/('stock-didala-'+group);dest.mkdir(parents=True,exist_ok=True)
@@ -138,9 +149,10 @@ def export(assets,jar,out):
                 faces[role]=dict(path=path,width=im.width,height=im.height,sha256=W['sha'](buf),source=name)
         for sf,i in CUES[group].items():
             audio[sf]=decode_sound(g,i,dest/f'sound-{i}.wav')
-            if group=='chain' and i==46:
-                existing=out/'stock-didala-j1'/'sound-46.wav';assert existing.read_bytes()==(dest/f'sound-{i}.wav').read_bytes()
-                (dest/f'sound-{i}.wav').unlink();audio[sf]['path']='../stock-didala-j1/sound-46.wav'
+            if group in ('chain','direction-j') and i==46 or group=='direction-j' and i in (100,101):
+                sourcegroup='j1' if i==46 else 'chain';existing=out/('stock-didala-'+sourcegroup)/f'sound-{i}.wav';assert existing.read_bytes()==(dest/f'sound-{i}.wav').read_bytes()
+                (dest/f'sound-{i}.wav').unlink();audio[sf]['path']=f'../stock-didala-{sourcegroup}/sound-{i}.wav'
+            if sf==219:audio[sf]['levels']=[0x3e45,0x3f6c]
             if sf in (993,1057):audio[sf]['levels']=[0x41f0,0x3f08]
         voices={}
         if group=='reactions':
