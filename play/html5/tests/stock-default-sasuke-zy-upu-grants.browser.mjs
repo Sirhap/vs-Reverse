@@ -52,7 +52,21 @@ try{
  await p.keyboard.down(toward);await wait(w=>w.f.p2.pose==="walk"&&Math.abs(w.f.p2.x-w.f.p1.x)<=(31),"real close");await p.keyboard.up(toward);await wait(idle,"close settled");
  const start=(await read()).f.tick,cdp=await c.newCDPSession(p),box=await p.locator('#local-duel-controls [data-key="Numpad4"]').boundingBox(),up=await p.locator('#local-duel-controls [data-key="ArrowUp"]').boundingBox();assert(box?.width&&up?.width);
  const touchDown=()=>cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:7,x:box.x+box.width/2,y:box.y+box.height/2},{id:8,x:up.x+up.width/2,y:up.y+up.height/2}]}),touchUp=()=>cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
- if(next.endsWith("-dash")){
+ if(next.startsWith("guard-")){
+  const skill=next==="guard-u",attack=skill?"Numpad4":"Numpad1",mark=skill?371:256;
+  await p.keyboard.down("ArrowDown");const g=await wait(w=>w.f.p2.active==="guard"&&w.f.p2.frame===796,"actual curse guard");
+  await p.keyboard.down("j");await wait(w=>w.f.p2.hp===998,"actual front guard");await p.keyboard.up("j");
+  await wait(w=>w.f.p2.frame===796&&!w.f.freeze&&w.f.p1.pose==="idle","hold before cancel");
+  const old=(await read()).f;await p.keyboard.down(attack);
+  const n=await wait(w=>w.f.p2.active===(skill?"zy-down-u":"zy-down-j"),"native guard cancel");
+  assert(n.f.tick-old.tick<=4);await p.keyboard.up(attack);await p.keyboard.up("ArrowDown");
+  await wait(w=>w.f.p2.pose==="idle","guard strike recovered");
+  const rs=(await trace()).filter(r=>r.tick>=start),hits=rs.flatMap(r=>r.contacts??[]);
+  assert(hits.some(h=>h.attacker==="p1"&&h.kind==="block"&&h.hpAfter===998));
+  assert(rs.some(r=>r.p2.frame===mark)&&!rs.some(r=>r.tick>old.tick&&r.tick<n.f.tick&&r.p2.pose==="idle"));
+  const pcm=(await p.evaluate(()=>window.zyObserved)).sounds;assert(pcm.includes(13824));assert(pcm.includes(skill?13759:21376));
+  console.log(JSON.stringify({next,guard:g.f.p2.frame,from:old.p2.frame,to:n.f.p2.frame,delta:n.f.tick-old.tick,hit:hits.map(h=>[h.id,h.kind,h.hpAfter]),pcm}));
+ }else if(next.endsWith("-dash")){
   const [from]=next.split("-"),grants={j2:160,j3:193,sj:266,wj:230,u:331};
   if(from==="j2"||from==="j3"){
    for(const [f,edge] of [[132,139],[150,160],...(from==="j3"?[[181,193]]:[])]){await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.frame>=f&&w.f.p2.frame<edge,"chain startup");await p.keyboard.up("Numpad1");await wait(w=>w.f.p2.frame>=edge&&w.f.p2.frame<edge+6,"chain grant");}

@@ -33,10 +33,10 @@ export function createSasukeZyJ3Media(entry,{getSfxGain,rng=Math.random,slash}={
  return Object.freeze({unlock(){sound.unlock();shock?.unlock();},step(animation,contacts,battle,prior){track.advance(animation);shock?.step(animation,contacts,battle);cyan=Math.max(0,cyan-stockShineLoss(quality,animation));
   if(down&&battle?.p2.zyDownJ!==prior?.p2.zyDownJ&&battle?.p2.zyDownJ?.shine===16777215)track.flash(.2);
   if(up&&battle?.p2.zyUpJ!==prior?.p2.zyUpJ&&battle?.p2.zyUpJ?.shine===9720574||battle?.p2.zyDownU!==prior?.p2.zyDownU&&battle?.p2.zyDownU?.shine===9720574)cyan=20;
-  for(const h of contacts)if(guard&&h.attacker==="p2"&&["block","break"].includes(h.kind)){
-   const type=h.hitType,cue=type===6?"heavy-slash-guard":type===1?"slash-guard":type===2?14:type===9?"shock-guard":26;track.mark({source:{1:603,2:571,3:554,5:663,6:602,9:828}[type],guardType:type,...h.hitCenter,age:0,add:true,facing:h.facing});sound.play(cue);track.cue(cue);
+  for(const h of contacts)if(guard&&(h.attacker==="p2"||h.attacker==="p1"&&h.target==="p2"&&h.id==="k1")&&["block","break"].includes(h.kind)){
+   const type=h.attacker==="p1"?2:h.hitType,cue=type===6?"heavy-slash-guard":type===1?"slash-guard":type===2?14:type===9?"shock-guard":26;track.mark({source:{1:603,2:571,3:554,5:663,6:602,9:828}[type],guardType:type,...h.hitCenter,age:0,add:true,facing:h.facing});sound.play(cue);track.cue(cue);
    if(type!==1&&type!==2){track.flash(.15);track.startShake(6,400);}
-   if(h.kind==="break"){track.mark({source:679,...h.hitCenter,age:0,add:true,facing:battle.p1.facing});sound.play(6);track.cue(6);track.startShakeX(6,400);}
+   if(h.kind==="break"){track.mark({source:679,...h.hitCenter,age:0,add:true,facing:battle[h.target].facing});sound.play(6);track.cue(6);track.startShakeX(6,400);}
   }else if(entry.zyUpU&&h.attacker==="p2"&&h.kind==="hit"&&h.detachedSymbol===764&&h.hitType===6){
    track.mark({source:507,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});sound.play(29);track.cue(29);track.flash(.2);track.startShake(6,400);playHurtVoice();
   }else if(bullet&&h.attacker==="p2"&&h.kind==="hit"&&h.detachedSymbol===615&&h.hitType===1){
