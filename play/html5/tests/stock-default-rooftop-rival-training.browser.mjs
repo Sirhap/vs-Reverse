@@ -946,9 +946,10 @@ try{
     const rows=(await trace()).filter(r=>r.tick>=t),hp=rows.at(-1).p1.hp,hits=rows.flatMap(r=>r.contacts).filter(h=>h.id.startsWith("cbs")),cut=rows.filter(r=>r.xzJ5?.groundFace!=null),obs=await p.evaluate(()=>rooftopObserved);
     console.log("XZ SUPER",JSON.stringify({route,hp,hits,cut:cut.length,cutFrames:[...new Set(cut.map(r=>r.p2.frame))],audio:obs.formats.slice(audio0),slow:rows.filter(r=>r.xzJ5?.upJSlow?.left>0).length,face:obs.xzFaceStrip}));
     assert.deepEqual([...new Set(cut.map(r=>r.p2.frame))],Array.from({length:57},(_,i)=>1158+i));assert(obs.xzFaceStrip>0);assert(cut.slice(1).every(r=>!r.worldRan&&r.p2.qi===0));assert(rows.some(r=>r.xzJ5?.upJSlow?.left===60));
-    if(route==="miss")assert.deepEqual([hits.length,hp],[0,1000]);else if(!route||route==="guard"){
-     assert.deepEqual(hits.map(h=>[h.id,h.sourceFrame,h.hpAfter]),[["cbs1",1219,850],["cbs2",1224,700],...Array.from({length:8},(_,i)=>["cbs3",1228+4*i,680-20*i]),["cbs",1260,520]]);
-    }else assert(hits.every(h=>h.hpAfter<h.hpBefore));
+    if(route==="miss")assert.deepEqual([hits.length,hp],[0,1000]);else{
+     assert(!route||route==="guard"||route==="j4");const prior=route==="j4"?140:0;
+     assert.deepEqual(hits.map(h=>[h.id,h.sourceFrame,h.hpAfter]),[["cbs1",1219,850-prior],["cbs2",1224,700-prior],...Array.from({length:8},(_,i)=>["cbs3",1228+4*i,680-20*i-prior]),["cbs",1260,520-prior]]);
+    }
     for(const f of [[11025,1,14350],[11025,1,16405],[11025,1,11035],[11025,1,45598],[22050,1,29952]])assert(obs.formats.slice(audio0).some(v=>v.join()===f.join()));
    }
  }
