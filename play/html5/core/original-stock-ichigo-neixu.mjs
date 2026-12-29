@@ -1,7 +1,7 @@
 // Original inner-hollow Ichigo, ichigo_zero.swf outer F3 #729, fighter.xml startFrame=2.
 // Excludes same SWF F2 #270 and F4 #1055, and all ichigo.swf forms.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
-const pins=Object.freeze({motion:"c95ab2b83ad101458047eeb302e9e338e6ab0b5b535ecea4830591aa27434716",
+const pins=Object.freeze({air:"206615fd9201b05ddd44c32f73fc02c38c48a248e800d98405e16f2abb1a7566",motion:"c95ab2b83ad101458047eeb302e9e338e6ab0b5b535ecea4830591aa27434716",
  dash:"533501ff16fc38ca4822493df1b45e3a545ee3357759ab4c7b265d5b9a700b0e",
  j1:"7d0278db8c9ab43a9aad654e4f330aac014da6c443526fd8b5350475e775b98f",
  encounter:"2c650d7565d3302d6f076d859dec6c1dfba1518efac14f62e1665cf6451ef214",chain:"3d0860cf520b5dc363e09b0bfc52069763753532c12f4d6c6d2f10c48126e675","direction-j":"157e0cce32d36fad4aec67432e6c58892937c9134839e34bccd1c494f7f38e8a","down-u":"a7df9ce4bb760affdf75a632931da45f6b9eea9b84dc200f09e8d6edcdb37611","ground-projectiles":"873d00b8452d00aa559e544fa1a9d58d6fb4641d3b54436c3b075545f09e5dad"});
@@ -29,7 +29,7 @@ async function load(group,{signal}={}){
    const im=await createImageBitmap(new Blob([await bytes(p.path,"image/png",131072,p.sha256)],{type:"image/png"}));images.set(key,im);
    if(im.width!==p.width||im.height!==p.height)throw Error("Inner-Hollow dimensions");
   }
-  if(group==="dash"||group==="ground-projectiles"){
+  if(group==="dash"||group==="ground-projectiles"||group==="air"){
    // ShadowEffectView applies RGB offsets (+255,-100,-100) to the
    // original actor's bitmap; its transparency and source cels remain intact.
    const actor=images.get("actor"),canvas=new OffscreenCanvas(actor.width,actor.height),c=canvas.getContext("2d",{willReadFrequently:true});
@@ -76,8 +76,8 @@ async function load(group,{signal}={}){
     for(const [key,mat] of row){const leaf=key==="loop"?m.bulletLoop[s.child]:key,c=m.cells[leaf];if(!c)continue;const [sx,sy,w,h,l,t]=c;ctx.save();try{transform(ctx,mat);ctx.drawImage(image,sx,sy,w,h,l,t,w,h);}finally{ctx.restore();}}
    }finally{ctx.restore();}return true;
   }
-  const pack=F({face:r=>own.has(pack)&&Object.hasOwn(m.faces,r)?images.get(r)??null:null,sound:f=>own.has(pack)&&Number.isInteger(f)?sounds.get(f)??null:null,
-   sounds:f=>own.has(pack)&&Number.isInteger(f)?(f===1132?[sounds.get(1132),sounds.get("1132-ordinary")].filter(Boolean):[sounds.get(f)].filter(Boolean)):[],
+  const pack=F({airShotPlacement:()=>own.get(pack)==="air"?F([...m.placement]):null,face:r=>own.has(pack)&&Object.hasOwn(m.faces,r)?images.get(r)??null:null,sound:f=>own.has(pack)&&Number.isInteger(f)?sounds.get(f)??null:null,
+   sounds:f=>own.has(pack)&&Number.isInteger(f)?(f===90&&group==="air"?[sounds.get(90),sounds.get(1090)].filter(Boolean):f===1132?[sounds.get(1132),sounds.get("1132-ordinary")].filter(Boolean):[sounds.get(f)].filter(Boolean)):[],
    voice(role,{busy=false,rate=1,random=Math.random}={}){
     if(!own.has(pack)||!m.voiceRoles||busy||!Object.hasOwn(m.voiceRoles,role)||!Number.isFinite(rate)||rate<0||rate>1||typeof random!=="function")return null;
     const chance=random(),choices=m.voiceRoles[role];if(!Number.isFinite(chance)||chance<0||chance>=1||chance>rate)return null;
@@ -110,3 +110,5 @@ export const loadOriginalIchigoNeixuDirectionJ=o=>load("direction-j",o),isOrigin
 export const loadOriginalIchigoNeixuDownU=o=>load("down-u",o),isOriginalIchigoNeixuDownU=p=>own.get(p)==="down-u";
 
 export const loadOriginalIchigoNeixuGroundProjectiles=o=>load("ground-projectiles",o),isOriginalIchigoNeixuGroundProjectiles=p=>own.get(p)==="ground-projectiles";
+
+export const loadOriginalIchigoNeixuAir=o=>load("air",o),isOriginalIchigoNeixuAir=p=>own.get(p)==="air";
