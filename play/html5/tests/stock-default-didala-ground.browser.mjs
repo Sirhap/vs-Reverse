@@ -11,10 +11,10 @@ try{
  const missing=process.env.BVN_DIDALA_GROUND_MISSING;let blocked=0;
  if(missing)await c.route("**/assets/"+missing,r=>{blocked++;return r.abort();});
  await c.addInitScript(()=>{
-  const m=window.didalaObserved={chain:0,j1:0,heavy:0,pcm:[]};
+  const m=window.didalaObserved={chain:0,j1:0,heavy:0,direction:0,shadow:0,type6:0,pcm:[]};
   const draw=CanvasRenderingContext2D.prototype.drawImage,play=AudioBufferSourceNode.prototype.start;
   CanvasRenderingContext2D.prototype.drawImage=function(im,...a){if(this.canvas.id==="duel"){
-   if(im.width===102&&im.height===1415)m.chain++;
+   if(im.width===102&&im.height===1415)m.chain++;if(im.width===327&&im.height===4743)m.direction++;if(im.width===768&&im.height===512&&this.globalAlpha<1)m.shadow++;
    if(im.width===102&&im.height===304)m.j1++;
    if(this.globalCompositeOperation==="lighter"&&im.width===197&&im.height===1773)m.heavy++;
   }return draw.apply(this,[im,...a]);};
@@ -41,7 +41,7 @@ try{
   w=await wait(w=>w.s?.loading?.phase==="ready-boundary"&&w.s.loading.completed===6,"six signed jobs");assert.deepEqual(w.s.events.filter(e=>e.type==="load-complete").map(e=>e.job.id),["ichigo","didala","kon","garra","xianshi",null]);
   assert.deepEqual(w.s.events.find(e=>e.type==="load-complete"&&e.job.kind==="fight-bgm").job.tracks[1],{id:"didala",url:"assets/bgm/naruto.mp3",rate:.7});
   w=await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"true battle");assert.equal(w.f.p2.id,"didala");
-  const {exerciseDidalaGroundChain}=await import("./helpers/didala-ground-chain.mjs");await exerciseDidalaGroundChain({p,c});
+  if(process.env.BVN_DIDALA_GROUND_ROUTE==="grants"){const {exerciseDidalaDirectionGrants}=await import("./helpers/didala-direction-grants.mjs");await exerciseDidalaDirectionGrants({p,c});}else if(process.env.BVN_DIDALA_GROUND_ROUTE==="direction"){const {exerciseDidalaDirectionJ}=await import("./helpers/didala-direction-j.mjs");await exerciseDidalaDirectionJ({p,c});}else{const {exerciseDidalaGroundChain}=await import("./helpers/didala-ground-chain.mjs");await exerciseDidalaGroundChain({p,c});}
   await p.keyboard.down("Escape");w=await wait(w=>w.pause?.open,"pause");await p.keyboard.up("Escape");
   const title=w=>w.pause.paint.rows.find(r=>r.key==="game-title");await mid(title(w));w=await wait(w=>w.pause.paint.focus==="game-title","title focus");await mid(title(w));
   const yes=w=>w.pause.titleConfirm.paint.rows.find(r=>r.key==="yes");w=await wait(w=>w.pause?.titleConfirm?.tweenProgress===1,"confirm");await mid(yes(w));w=await wait(w=>w.pause.titleConfirm.paint.focus==="yes","yes focus");await mid(yes(w));

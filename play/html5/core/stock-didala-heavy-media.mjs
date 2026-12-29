@@ -1,20 +1,44 @@
-import {isOriginalDidalaChain} from "./original-stock-didala.mjs";
+import {isOriginalDidalaChain,isOriginalDidalaDirectionJ} from "./original-stock-didala.mjs";
+import {isOriginalDidalaDirectionClock} from "./stock-didala-first-j.mjs";
 import {isOriginalStockHeavyContact} from "./original-stock-heavy-hit.mjs";
 import {isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
+import {isOriginalTentenType6} from "./original-tenten-type6.mjs";
+import {isVerifiedOriginalFirstJFx} from "./original-first-j-fx.mjs";
+import {tintStockGroundDashShadowPixels} from "./stock-ground-dash-shadow-paint.mjs";
 import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
 import {createLocalRoundAudio} from "./local-round-audio.mjs";
-// Original EffectModel Type3 hit_qdj; same #651/9 and #642 normal-hurt voices.
-export function createDidalaHeavyMedia(entry,{getSfxGain,random=Math.random}={}){
- const heavy=entry?.didalaHeavy,voice=entry?.didalaVoice;
- if(!isOriginalDidalaChain(entry?.didalaChain)||!isOriginalStockHeavyContact(heavy)||!isOriginalIchigoHurtVoice(voice))return null;
- const track=createStockHitEffectTrack(e=>{const cell=heavy.frames[Math.max(0,e.age-1)];return cell?{image:heavy.image,cell}:null;});
- const audio=createLocalRoundAudio({9:heavy.audio[9],...voice.audio},[2,3,9],{getSfxGain});
- let decision=null;
- return Object.freeze({unlock:()=>audio.unlock(),step(animation,contacts){
+// Original distinct Type3 hit_qdj, Type6 sword heavy and Type1 slash, not visual substitutes.
+export function createDidalaHeavyMedia(entry,{getSfxGain,random=Math.random,slash}={}){
+ const heavy=entry?.didalaHeavy,voice=entry?.didalaVoice,direction=entry?.didalaDirectionJ,type6=entry?.didalaType6;
+ if(!isOriginalDidalaChain(entry?.didalaChain)||!isOriginalStockHeavyContact(heavy)||!isOriginalIchigoHurtVoice(voice)||!isOriginalDidalaDirectionJ(direction)||!isOriginalTentenType6(type6)||!isVerifiedOriginalFirstJFx(slash))return null;
+ const track=createStockHitEffectTrack(e=>{
+  if(e.source===507)return type6.readImpact(e.age);
+  if(e.source===519){const cell=slash.frames[Math.max(0,e.age-1)];return cell?{image:slash.atlas,cell}:null;}
+  const cell=heavy.frames[Math.max(0,e.age-1)];return cell?{image:heavy.image,cell}:null;
+ });
+ const audio=createLocalRoundAudio({1:slash.audio.hit,9:heavy.audio[9],29:type6.voice,...voice.audio},[1,2,3,9,29],{getSfxGain});
+ let decision=null,active=false,counter=0,stamps=[],captures=0;const cache=new Map();
+ function capture(s){if(cache.has(s.frame))return cache.get(s.frame);
+  const cv=new OffscreenCanvas(768,512),g=cv.getContext("2d",{willReadFrequently:true});if(!direction.draw(g,s.frame,384,256,1))throw Error("Missing signed Didala shadow pose");
+  const pixels=g.getImageData(0,0,768,512);pixels.data.set(tintStockGroundDashShadowPixels(pixels.data,[200,200,200]));g.putImageData(pixels,0,0);cache.set(s.frame,cv);return cv;
+ }
+ return Object.freeze({unlock:()=>audio.unlock(),step(animation,contacts,battle,prior){
   track.advance(animation);
-  for(const h of contacts)if(h.attacker==="p2"&&h.kind==="hit"&&h.hitType===3&&["k3","k4"].includes(h.id)){
-   track.mark({source:651,...h.hitCenter,age:0,rotation:Math.floor(random()*360),add:true});track.cue(9);audio.play(9);track.flash(.2);track.startShake(6,400);
-   if(!audio.isPlaying(2)&&!audio.isPlaying(3)){const roll=random(),pick=roll<=.5?voice.order[Math.floor(random()*voice.order.length)]:null;decision={roll,voice:pick};if(pick){audio.play(pick);track.cue(pick);}}
+  if(animation){
+   const old=prior?.p2,s=old?.candidateJ;
+   if(active&&counter++>1){counter=0;if(isOriginalDidalaDirectionClock(direction,s)){stamps.push({image:capture(s),frame:s.frame,x:old.renderX??old.x,y:old.renderY??old.y,facing:old.facing,alpha:.8});captures++;}}
+   for(let i=0;i<stamps.length;i++){stamps[i].alpha-=.1;if(stamps[i].alpha<=0)stamps.splice(i,1);}
   }
- },draw:track.draw,shine:ctx=>track.shine(ctx,0),shiftY:track.shiftY,witness:()=>({...track.witness(),voiceDecision:decision}),dispose:()=>audio.destroy()});
+  const s=battle?.p2?.candidateJ,shadow=isOriginalDidalaDirectionClock(direction,s)&&s.shadow;
+  if(shadow&&!active){if(!stamps.length)counter=0;active=true;}else if(!shadow)active=false;
+  for(const h of contacts){
+   if(h.attacker!=="p2"||h.kind!=="hit")continue;
+   const e=h.hitType===3&&["k3","k4","kj1"].includes(h.id)?[651,9,true]:h.hitType===6&&h.id==="kj2"?[507,29,true]:h.hitType===1&&h.id==="kj21"?[519,1,false]:null;
+   if(!e)continue;
+   track.mark({source:e[0],...h.hitCenter,age:0,rotation:Math.floor(random()*360),add:true});track.cue(e[1]);audio.play(e[1]);
+   if(e[2]){track.flash(.2);track.startShake(6,400);}
+   if(e[2]&&!audio.isPlaying(2)&&!audio.isPlaying(3)){const roll=random(),pick=roll<=.5?voice.order[Math.floor(random()*voice.order.length)]:null;decision={roll,voice:pick};if(pick){audio.play(pick);track.cue(pick);}}
+  }
+ },drawShadows(ctx){for(let i=stamps.length-1;i>=0;i--){const r=stamps[i];ctx.save();try{ctx.globalAlpha*=r.alpha;ctx.translate(r.x,r.y);ctx.scale(r.facing,1);ctx.drawImage(r.image,-384,-256);}finally{ctx.restore();}}},
+ draw:track.draw,shine:ctx=>track.shine(ctx,0),shiftY:track.shiftY,witness:()=>({...track.witness(),voiceDecision:decision,shadowActive:active,shadowCaptures:captures,shadow:stamps.map(r=>({frame:r.frame,x:r.x,y:r.y,alpha:r.alpha,rgb:[200,200,200]}))}),dispose(){audio.destroy();cache.clear();stamps=[];}});
 }
