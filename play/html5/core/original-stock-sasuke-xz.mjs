@@ -1,6 +1,7 @@
 // Original sasuke_xz #602; separate layered source, not base Sasuke #548 or old form.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object.freeze({
+ "throw2":"9a69dc0bedce6c3974668327e4c553aae5f449ea96b29e1d0d35995ad937a928",
  "throw1":"bb0b10643f5ce9ef226388d62a5fbd0bac4052d46e6b3e107649a7d0e6966eee",
  "upper-bisha":"2fb9aa953aba07c49e0771077bb771a36841b5a4abceed31987267137be5de33",
  "ground-bisha":"b522de1407774d6b02172cfd65c72cb73b18f85fc7f3b4f3c0711920fa7a68ea",
@@ -29,6 +30,7 @@ async function load(group,{signal}={}){
   const m=deepFreeze(JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(await bytes("manifest.json","application/json",pins[group],64000))));
   if(m.schema!=="sasuke_xz-"+group+"/v1"||m.actor!==602||m.source!=="3ef0a63e67b47b1ed8bfe469c06ecd6959fab589795fc7a99a7d53d502cebb94")throw Error("wrong Susanoo form");
   if(group==="j5"&&(m.birth?.join()!=="320,166,327,-672"||m.removeAt!==18||Object.keys(m.rows).length!==24||Object.keys(m.detached).length!==19))throw Error("wrong J5 authoring");
+  if(group==="throw2"&&(Object.keys(m.rows).length!==36||m.rows[778]?.label!=="摔2"||!m.rows[779]?.throwCatch||!m.rows[797]?.throwHit||m.audio[787]?.out44!==53525||m.audio[787]?.envelopePoints?.length!==4))throw Error("wrong original throw2");
   if(group==="throw1"&&(Object.keys(m.rows).length!==16||m.rows[749]?.label!=="摔1"||!m.rows[750]?.throwCatch||!m.rows[757]?.throwHit||m.children[12]?.length!==8))throw Error("wrong original throw1");
   if(group==="upper-bisha"&&(Object.keys(m.rows).length!==72||m.rows[944]?.label!=="上必杀"||m.rows[947]?.label!=="上必杀1"||m.birth?.join()!=="978,382,1071,432"||m.removeAt!==87||Object.keys(m.detached).length!==88||m.detachedColorAdd?.join()!=="-100,-100,-100,0"||m.faces.face2?.source!==2))throw Error("wrong original upper I");
   if(group==="ground-bisha"&&(Object.keys(m.rows).length!==58||m.rows[833]?.label!=="必杀"||m.birth?.join()!=="865,319,240,409"||m.rawPlacementScale!==48815||m.removeAt!==44||Object.keys(m.detached).length!==45||m.detached[25]?.label!=="hit"||m.faces.face1?.source!==3))throw Error("wrong original neutral I");
@@ -71,6 +73,14 @@ async function load(group,{signal}={}){
      if(group!=="down-j-end"||p.id!==185||p.in44!==41607||p.hz!==11025||p.count!==28224)throw Error("unknown source fractional in point");
      const mixed=new OfflineAudioContext(1,p.count*4-p.in44,44100),source=mixed.createBufferSource();source.buffer=b;source.connect(mixed.destination);source.start(0,p.in44/44100);sounds.set(key,await mixed.startRendering());
     }else{const trimmed=new AudioBuffer({numberOfChannels:1,sampleRate:p.hz,length:p.count-skip});trimmed.copyToChannel(b.getChannelData(0).subarray(skip),0);sounds.set(key,trimmed);}
+   }else if(p.envelopePoints){
+    // Exact SWF StartSound #185 uses 44.1kHz positions, stereo gain ramps
+    // and a fractional native-sample outPoint. Never round to 11025Hz.
+    if(group!=="throw2"||p.id!==185||p.hz!==11025||p.count!==28224||p.out44!==53525||JSON.stringify(p.envelopePoints)!=="[[0,32768,32768],[32603,32272,32768],[32703,32272,32768],[53920,0,0]]")throw Error("unknown source envelope");
+    const mixed=new OfflineAudioContext(2,p.out44,44100),source=mixed.createBufferSource(),merger=mixed.createChannelMerger(2);source.buffer=b;
+    for(let channel=0;channel<2;channel++){const gain=mixed.createGain();source.connect(gain);gain.connect(merger,0,channel);
+     p.envelopePoints.forEach(([position,left,right],i)=>{const value=(channel?right:left)/32768,time=position/44100;if(i===0)gain.gain.setValueAtTime(value,time);else gain.gain.linearRampToValueAtTime(value,time);});}
+    merger.connect(mixed.destination);source.start();sounds.set(key,await mixed.startRendering());
    }else if(p.envelope){
     const stereo=new AudioBuffer({numberOfChannels:2,sampleRate:p.hz,length:p.out44===undefined?p.count:p.out44*p.hz/44100}),input=b.getChannelData(0);
     for(const [i,level] of p.envelope.entries()){const dest=stereo.getChannelData(i);for(let n=0;n<dest.length;n++)dest[n]=input[n]*level/32768;}
@@ -156,3 +166,5 @@ export const loadOriginalSasukeXzGroundBisha=o=>load("ground-bisha",o),isOrigina
 export const loadOriginalSasukeXzUpperBisha=o=>load("upper-bisha",o),isOriginalSasukeXzUpperBisha=p=>owned.get(p)==="upper-bisha";
 
 export const loadOriginalSasukeXzThrow1=o=>load("throw1",o),isOriginalSasukeXzThrow1=p=>owned.get(p)==="throw1";
+
+export const loadOriginalSasukeXzThrow2=o=>load("throw2",o),isOriginalSasukeXzThrow2=p=>owned.get(p)==="throw2";
