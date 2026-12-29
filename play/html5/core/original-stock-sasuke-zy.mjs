@@ -1,7 +1,8 @@
 // SasukeZy F3 #966. Preserve signed source affine registration, envelope gains and original simultaneous opening cues and isolated custom dash voice.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
-const pins=Object.freeze({"throws":"7149cf4d1e81dd2421f9022dba629994b7ff94384b6c27c7ae609be7178f30eb","motion":"ba770bd1bbb049af242c45a790eae3bcdd89ddd6dc8abcfe12a7e5e721cf3126","reactions":"f2175d9af0fd888bbd63d4305962822b0ca5d2b1ba4a098ad1772de527cc06e9","dash":"0fad346b718be34817d9d7bf42c08c4e25034f81545258585c41bc0e6e3cc226","j1":"52427786630769bb77f2911e8164a31db09a290f1223bd70d1e0e74d3bedc376","chain":"71da925b07ce6821463508e3161d32d355fd275af4c10c98b4b415fd1f496860","downj":"0eca3e284007b24f488e48ac8f0ae1cc66a7d5fad64041a605efbb1a44ff2eb6","upj":"b3f074f12b49a6799eddca694b1d7869748c156dbdd829403a3168a6240f00ab","downu":"606c2170f641d6bae2ce2035bab49ee4a51fb30e95f4c47fb54881190275c683","groundu":"3a05e875df543541143bf97b0bae45b4504b19d873450b1484e79ecd96e5aee8","upu":"e6146b444d88e381d355eefdd0353b001064815ad29b4df358317c840fd22aa6"});
+const pins=Object.freeze({"ground-bisha":"f113fe3c7dd722cd155f246f02104970f213bc4e24f29c22e7b76fcb06d5ab25","throws":"7149cf4d1e81dd2421f9022dba629994b7ff94384b6c27c7ae609be7178f30eb","motion":"ba770bd1bbb049af242c45a790eae3bcdd89ddd6dc8abcfe12a7e5e721cf3126","reactions":"f2175d9af0fd888bbd63d4305962822b0ca5d2b1ba4a098ad1772de527cc06e9","dash":"0fad346b718be34817d9d7bf42c08c4e25034f81545258585c41bc0e6e3cc226","j1":"52427786630769bb77f2911e8164a31db09a290f1223bd70d1e0e74d3bedc376","chain":"71da925b07ce6821463508e3161d32d355fd275af4c10c98b4b415fd1f496860","downj":"0eca3e284007b24f488e48ac8f0ae1cc66a7d5fad64041a605efbb1a44ff2eb6","upj":"b3f074f12b49a6799eddca694b1d7869748c156dbdd829403a3168a6240f00ab","downu":"606c2170f641d6bae2ce2035bab49ee4a51fb30e95f4c47fb54881190275c683","groundu":"3a05e875df543541143bf97b0bae45b4504b19d873450b1484e79ecd96e5aee8","upu":"e6146b444d88e381d355eefdd0353b001064815ad29b4df358317c840fd22aa6"});
 const own=new WeakMap();
+export const loadOriginalSasukeZyGroundBisha=o=>load("ground-bisha",o),isOriginalSasukeZyGroundBisha=p=>own.get(p)==="ground-bisha";
 export const loadOriginalSasukeZyThrows=o=>load("throws",o),isOriginalSasukeZyThrows=p=>own.get(p)==="throws";
 export const loadOriginalSasukeZyUpU=o=>load("upu",o),isOriginalSasukeZyUpU=p=>own.get(p)==="upu";
 export const loadOriginalSasukeZyGroundU=o=>load("groundu",o),isOriginalSasukeZyGroundU=p=>own.get(p)==="groundu";
@@ -31,6 +32,14 @@ async function load(group,{signal}={}){
   async function decode(info){
    const b=await bytes(info.path,"audio/wav",info.bytes,info.sha256),pcm=await new OfflineAudioContext(info.channels,1,info.hz).decodeAudioData(b.buffer);
    if(pcm.numberOfChannels!==info.channels||pcm.sampleRate!==info.hz||pcm.length!==info.count)throw Error("SasukeZy PCM dimensions");
+   if(info.envelope){
+    // Original F534/F551 put two indexed gain points on the 44.1kHz clock.
+    const [[start,l,r],[end,l2,r2]]=info.envelope;
+    if(start!==0||end<=start||pcm.numberOfChannels!==1)throw Error("SasukeZy native sound envelope");
+    const stereo=new AudioBuffer({length:pcm.length,sampleRate:info.hz,numberOfChannels:2}),raw=pcm.getChannelData(0);
+    for(let c=0;c<2;c++){const out=stereo.getChannelData(c),a=c?r:l,b=c?r2:l2;for(let i=0;i<out.length;i++)out[i]=raw[i]*(a+(b-a)*Math.min(1,i*44100/info.hz/end))/32768;}
+    return stereo;
+   }
    if(!info.levels)return pcm;
    const stereo=new AudioBuffer({length:pcm.length,sampleRate:info.hz,numberOfChannels:2});
    info.levels.forEach((level,c)=>{const out=stereo.getChannelData(c),raw=pcm.getChannelData(0);for(let i=0;i<out.length;i++)out[i]=raw[i]*level/32768;});
