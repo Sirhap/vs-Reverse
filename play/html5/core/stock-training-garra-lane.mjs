@@ -1,3 +1,4 @@
+import {hasSasukeXzGuardGrant} from "./stock-sasuke-xz-guard.mjs";
 import {hasUlquiorraDefenseGrant} from "./stock-ulquiorra-defense.mjs";
 import {hasSasukeOwnGuardGrant} from "./stock-sasuke-own-guard.mjs";
 import {hasChadDefenseSuperGrant} from "./stock-chad-defense.mjs";
@@ -15,13 +16,13 @@ export const createTrainingGarraLane=()=>freeze({actor:null,child:null,held:fals
   visualEffects:empty,shines:empty,shake:null,stageShiftY:0});
 const event=(type,details)=>freeze({type,...details});
 const award=(a,q)=>({...a,qi:Math.min(300,a.qi+q)});
-const ownerReady=(a,k,renji)=>renji&&["renji","chad","ulquiorra","sasuke"].includes(a.id)?a.alive===true&&a.grounded===true&&
-  (a.active==="move"&&a.actionState===0||(isRenjiGuardLive(a)||hasChadDefenseSuperGrant(a)||hasUlquiorraDefenseGrant(a)||hasSasukeOwnGuardGrant(a))&&a.actionState===20&&!a.defenseHiting):a.id==="naruto"&&a.active==="move"&&a.pose==="idle"&&a.frame===1&&
+const ownerReady=(a,k,renji,entry)=>renji&&["renji","chad","ulquiorra","sasuke","sasuke_xz"].includes(a.id)?a.alive===true&&a.grounded===true&&
+  (a.active==="move"&&a.actionState===0||(isRenjiGuardLive(a)||hasChadDefenseSuperGrant(a)||hasUlquiorraDefenseGrant(a)||hasSasukeOwnGuardGrant(a)||hasSasukeXzGuardGrant(entry,a))&&a.actionState===20&&!a.defenseHiting):a.id==="naruto"&&a.active==="move"&&a.pose==="idle"&&a.frame===1&&
   a.cachedBodyFrame===1&&a.actionState===0&&a.alive===true&&a.grounded===true&&a.y===570&&a.vecX===0&&
   !k.left&&!k.right&&!k.up&&!k.down&&!k.attack&&!k.jump;
 
 export function beginTrainingGarraWall(old,{
-  input={},paused=false,effectAnimation=false,effectRandom=Math.random,renji=false,
+  input={},paused=false,effectAnimation=false,effectRandom=Math.random,renji=false,entry=null,
 }={}){
   let {actor,child,shake,stageShiftY,contactEligible}=old;
   let visualEffects=[...old.visualEffects],shines=[...old.shines];
@@ -59,8 +60,8 @@ export function beginTrainingGarraWall(old,{
     get spawned(){return spawned;},
     beforeActor(owner,opponent,keys,{allowSummon=true}={}){
       // Ordinary Sasuke uses native special(inputType,0), a held key rather than justDown.
-      if(!allowSummon||owner.slot!=="p2"||!held||(old.held&&owner.id!=="sasuke")||actor?.active||child?.active||owner.fzqi<100||
-        !ownerReady(owner,keys,renji)||opponent.id!=="ichigo")return owner;
+      if(!allowSummon||owner.slot!=="p2"||!held||(old.held&&!["sasuke","sasuke_xz"].includes(owner.id))||actor?.active||child?.active||owner.fzqi<100||
+        !ownerReady(owner,keys,renji,entry)||opponent.id!=="ichigo")return owner;
       spawned=true;
       contactEligible=true;
       events.push(event("garra-summon",{frame:2,owner:"p2",fzqiBefore:owner.fzqi,fzqiAfter:0}));

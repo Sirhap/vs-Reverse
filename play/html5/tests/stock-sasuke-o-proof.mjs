@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-export async function proveSasukeAssist(p,c,read,wait){
+export async function proveSasukeAssist(p,c,read,wait,{guardFrame=783,observe=()=>sasukeObserved}={}){
  const cdp=await c.newCDPSession(p),button=p.locator('#local-duel-controls [data-key="Numpad6"]');
  assert(await button.isVisible());
  const ready=w=>w.f.p1.hp===1000&&w.f.p1.pose==="idle"&&w.f.p2.pose==="idle"&&w.f.p2.qi===300&&w.f.p2.fzqi>=100;
@@ -11,7 +11,7 @@ export async function proveSasukeAssist(p,c,read,wait){
  }
  for(const route of ["stand","guard","walk"]){
   const guard=route==="guard",walk=route==="walk";await close();
-  if(guard){await p.keyboard.down("ArrowDown");await wait(w=>w.f.p2.active==="guard"&&w.f.p2.frame===783,"source warm guard");}
+  if(guard){await p.keyboard.down("ArrowDown");await wait(w=>w.f.p2.active==="guard"&&w.f.p2.frame===guardFrame,"source warm guard");}
   const walkingKey=(await read()).f.p2.x>(await read()).f.p1.x?"ArrowLeft":"ArrowRight";
   if(walk){await p.keyboard.down(walkingKey);await wait(w=>w.f.p2.pose==="walk","native moving state0");}
   const from=(await read()).f.tick;
@@ -29,7 +29,7 @@ export async function proveSasukeAssist(p,c,read,wait){
   const hit=rows.flatMap(r=>r.contacts??[]).find(h=>h.attacker==="garra");assert(hit&&hit.hpAfter===950&&hit.sourceFrame===7);
   console.log(JSON.stringify({route,guard,qi:joined.f.p2.qi,fzqi:[summon.fzqiBefore,summon.fzqiAfter],hit:[hit.sourceFrame,hit.hpBefore,hit.hpAfter],events:[...new Set(events.map(e=>e.type))]}));
  }
- const proof=await p.evaluate(()=>sasukeObserved);
+ const proof=await p.evaluate(observe);
  assert(proof.garraActor>0&&proof.garraChild>0);for(const n of [11520,4130,8992,13248])assert(proof.sounds.includes(n));
  console.log(JSON.stringify({proof:{actor:proof.garraActor,child:proof.garraChild,pcm:proof.sounds}}));
 }
@@ -94,7 +94,7 @@ export async function proveSasukeReplacementBounds(p,read,wait){
  assert(!proof.replacementPaint&&!proof.sounds.includes(8992),"invalid O emitted replacement media");
 }
 
-export async function proveSasukeAssistHeld(p,read,wait){
+export async function proveSasukeAssistHeld(p,read,wait,{requireContact=false}={}){
  const before=await read();assert.equal(before.f.p2.fzqi,100);
  // Start the original ordinary J well outside range, then HOLD O while it is illegal.
  await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.active==="candidate-j"&&w.f.p2.frame>=164,"native Sasuke J");await p.keyboard.up("Numpad1");
@@ -106,5 +106,6 @@ export async function proveSasukeAssistHeld(p,read,wait){
  const i=rows.findIndex(r=>r.garra?.events?.some(e=>e.type==="garra-summon"));assert(i>0);
  const prior=rows[i-1],spawn=rows[i];assert.equal(prior.p2.actionState,0);assert.equal(prior.p2.active,"move");assert.equal(spawn.p2.fzqi,0);assert(rows.slice(0,i).some(r=>r.p2.active==="candidate-j"));assert(!rows.some(r=>r.p2.narutoReplacement));
  await wait(w=>w.f.garra?.frame==null||w.f.garra.frame>=84,"held O native assist exit");
+ if(requireContact){const completed=await p.evaluate(t=>bvnStockTrainingFightEvidence.rows.filter(r=>r.tick>=t),from),hits=completed.flatMap(r=>r.contacts??[]);assert(!hits.some(h=>h.attacker==="p2"));assert(hits.some(h=>h.attacker==="garra"&&h.sourceFrame===7&&h.hitType===5&&h.hpBefore===1000&&h.hpAfter===950));}
  console.log(JSON.stringify({attackFrame:rows[0].p2.frame,prior:prior.p2.frame,state:prior.p2.actionState,fzqi:spawn.p2.fzqi,launch:launch.f.garra.frame}));
 }

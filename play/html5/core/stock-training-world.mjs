@@ -417,7 +417,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   const tsunateLane=prior.tsunate?beginTrainingTsunateWall(prior.tsunate,{...effect,input:sampled[0],media:owner.resources.tsunate,stage:owner.resources.map.stage}):null;
   const itachiLane=prior.itachi?beginTrainingItachiAssistWall(prior.itachi,{...effect,input:sampled[0],media:owner.resources.itachi.actor,stage:owner.resources.map.stage,random:owner.effectRandom}):null;
   const suigetsuLane=prior.suigetsu?beginSuigetsuWall(prior.suigetsu,{...effect,input:sampled[0],media:owner.resources.suigetsu,stage:owner.resources.map.stage,clock:before.clock}):null;
-  const garraLane=prior.garra?beginTrainingGarraWall(prior.garra,{...effect,input:sampled[1],effectRandom:owner.effectRandom,renji:trainingCandidate(owner.resources)?.energyBurst!=null||trainingCandidate(owner.resources)?.narutoReplacement!=null}):null;
+  const garraLane=prior.garra?beginTrainingGarraWall(prior.garra,{...effect,input:sampled[1],effectRandom:owner.effectRandom,entry:trainingCandidate(owner.resources),renji:trainingCandidate(owner.resources)?.energyBurst!=null||trainingCandidate(owner.resources)?.narutoReplacement!=null}):null;
 
   // The reservation is a bounded experiment, not original overlapping
   // bisha semantics. Reserve at wall entry even on the terminal drain wall.
