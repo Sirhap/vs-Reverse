@@ -1,6 +1,7 @@
 // F819 checks the current target's hurtHit, not a historical contact or a
 // defenseHit. All branch samples and clocks retain their native owner identity.
 import {isOriginalKenpachiSuper} from "./original-stock-kenpachi.mjs";
+import {hasKenpachiGuardGrant} from "./stock-kenpachi-guard.mjs";
 import {hasKenpachiGroundChainGrant} from "./stock-kenpachi-first-j.mjs";
 import {hasKenpachiDirectionGrant} from "./stock-kenpachi-ground.mjs";
 import {stockSecondJIntersection} from "./stock-second-j.mjs";
@@ -12,7 +13,7 @@ export function isKenpachiSuper(e,s){return !!s&&states.get(s)?.entry===e&&isOri
 export function enterKenpachiSuper(e,a,i,{enabled=true,x=a?.x,speedPlus=.5}={}){
  if(!enabled||!i?.super||!i.down||i.up||a?.id!=="kenpachi"||a.actorSymbol!==503||a.slot!=="p2"||!a.alive||!a.grounded||a.inAir||a.qi!==300||![1,-1].includes(a.facing)||![x,a.y].every(Number.isFinite)||!isOriginalKenpachiSuper(e?.kenpachiSuperOpen,"super-opening")||!isOriginalKenpachiSuper(e?.kenpachiSuperHit,"super-hit"))return null;
  const stand=a.active==="move"&&a.pose==="idle"&&a.actionState===0,j=a.active==="candidate-j"&&a.frame===a.candidateJ?.frame&&hasKenpachiGroundChainGrant(a.candidateJ,"super-bisha"),w=a.active==="kenpachi-ground"&&a.frame===a.kenpachiGround?.frame&&hasKenpachiDirectionGrant(e.kenpachiGround?.[a.kenpachiGround.group],a.kenpachiGround,"super-bisha");
- if(!stand&&!j&&!w)return null;
+ if(!stand&&!j&&!w&&!hasKenpachiGuardGrant(e,a))return null;
  return own({entry:e},{group:"super-opening",phase:"cast",frame:758,x:x+(a.vecX??0)*speedPlus,y:a.y,facing:a.facing,pose:"bisha",actionLabel:"超必杀",actionState:12,qiDelta:-300,vecX:0,vecY:0,dampingX:0,steelBody:false,isSuperSteelBody:false,casterOnly:false,cutInStart:false,cutInEnd:false,shadow:false,shine:null,cues:F([]),childTick:0,bodyWarm:!!e.kenpachiSuperOpen.bodyArea(758,x,a.y,a.facing)});
 }
 export function stepKenpachiSuper(e,s,{worldRan=true,animation=false,paused=false,constrainedX=s?.x,speedPlus=.5,currentHurtSample=null}={}){

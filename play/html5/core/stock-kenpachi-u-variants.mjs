@@ -1,3 +1,4 @@
+import {hasKenpachiGuardGroundGrant} from "./stock-kenpachi-guard.mjs";
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
 import {readStockFirstJHitVO} from "./stock-first-j.mjs";
 import {isOriginalKenpachiGround} from "./original-stock-kenpachi.mjs";
@@ -19,7 +20,7 @@ export function enterKenpachiVariant(packs,a,i,{enabled=true,x=a?.x,speedPlus=.5
  const idle=a.active==="move"&&a.actionState===0&&a.pose==="idle",walk=a.active==="move"&&a.actionState===0&&a.pose==="walk",
  chain=a.active==="candidate-j"&&a.candidateJ?.frame===a.frame,current=a.active==="kenpachi-ground"&&a.kenpachiGround?.frame===a.frame;
  const up=i.up&&!i.down&&(idle||walk||chain&&hasKenpachiGroundChainGrant(a.candidateJ,"up-u")||current&&hasKenpachiDirectionGrant(packs[a.kenpachiGround.group],a.kenpachiGround,"up-u"));
- const down=i.down&&idle;
+ const down=i.down&&!i.up&&(idle||hasKenpachiGuardGroundGrant(packs,a));
  const group=up?"up-u":down?"down-u":null,p=group&&packs[group];if(!isOriginalKenpachiGround(p,group)||![x,a.y,speedPlus].every(Number.isFinite))return null;
  return seed(p,a,group,up?458:371,up?"招3":"招2",x+(a.vecX??0)*speedPlus);
 }

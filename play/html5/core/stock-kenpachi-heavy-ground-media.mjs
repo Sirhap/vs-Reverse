@@ -17,12 +17,13 @@ export function createKenpachiHeavyGroundMedia(entry,slash,j3,{getSfxGain,naruto
   if(e.source===397)return entry.kenpachiCatchFx.read(e.age);
   if(e.source===651){const cell=entry.kenpachiHeavy.frames[Math.max(0,e.age-1)];return cell?{image:entry.kenpachiHeavy.image,cell}:null;}
   if(e.source===690){const cell=entry.kenpachiMagic?.frames[Math.max(0,e.age-1)];return cell?{image:entry.kenpachiMagic.image,cell}:null;}
+  if(e.source===603)return entry.kenpachiSlashGuard?.read(e.age);
   if(e.source===825)return fire.read(825,Math.max(0,e.age-1));
   if(e.source===679)return launch.impact.read(e.age);
   if(e.source===519){const c=slash.frames[Math.max(0,e.age-1)];return c?{image:slash.atlas,cell:c}:null;}
   return launch.floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age);
  });
- const sound=createLocalRoundAudio({...(entry.kenpachiThrow1?{9:entry.kenpachiHeavy.audio[9],25:entry.kenpachiCatchFx.audio}:{}),...(entry.kenpachiAirU?{3:narutoFx.audio.hit}:{}),15:fire.voice,6:launch.impact.audio,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2],31:launch.steel.audio},[15,6,16,22,23,31,...(entry.kenpachiThrow1?[9,25]:[]),...(entry.kenpachiAirU?[3]:[])],{getSfxGain});
+ const sound=createLocalRoundAudio({...(entry.kenpachiThrow1?{9:entry.kenpachiHeavy.audio[9],25:entry.kenpachiCatchFx.audio}:{}),...(entry.kenpachiAirU?{3:narutoFx.audio.hit}:{}),...(entry.kenpachiSlashGuard?{2:entry.kenpachiSlashGuard.audio}:{}),15:fire.voice,6:launch.impact.audio,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2],31:launch.steel.audio},[...(entry.kenpachiSlashGuard?[2]:[]),15,6,16,22,23,31,...(entry.kenpachiThrow1?[9,25]:[]),...(entry.kenpachiAirU?[3]:[])],{getSfxGain});
  const shock=createSasukeShockMedia(entry.kenpachiShock,j3,["zh2","zh3"],{getSfxGain,fly:true});if(!shock)return null;
  const quality=stockQualityProfile(loadStockQuality());let attached=null,flashes=[],lastShine=null;
  const flash=(color,alpha=.2)=>flashes.push({color,alpha:Math.round(alpha*100)});
@@ -41,6 +42,10 @@ export function createKenpachiHeavyGroundMedia(entry,slash,j3,{getSfxGain,naruto
    if(animation){if(!attached.finished&&attached.next===12)attached.next=1;if(attached.next>=23)attached=null;else{attached.display=attached.next;attached.next++;}}
   }
   for(const h of receipt.contacts??[]){
+   if(entry.kenpachiSlashGuard&&h.id==="k1"&&h.target==="p2"&&["block","break"].includes(h.kind)){
+    track.mark({source:603,...h.hitCenter,age:0,facing:h.facing,add:true});sound.play(2);track.cue(2);
+    if(h.kind==="break"){track.mark({source:679,...h.hitCenter,age:0,facing:battle.p2.facing,add:true});track.startShakeX(6,400);sound.play(6);track.cue(6);}continue;
+   }
    if(h.kind==="steel"&&h.target==="p2"&&h.hitType===1){
     track.mark({source:519,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});sound.play(31);track.cue(31);flash(0xffffff);continue;
    }

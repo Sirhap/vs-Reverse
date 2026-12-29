@@ -1,5 +1,6 @@
 // Ordinary F2/#503 source root: directional J family incl. alternate F259 entry, neutral U.
 import {isOriginalKenpachiGround} from "./original-stock-kenpachi.mjs";
+import {hasKenpachiGuardGroundGrant} from "./stock-kenpachi-guard.mjs";
 import {hasKenpachiGroundChainGrant} from "./stock-kenpachi-first-j.mjs";
 import {stockSecondJIntersection} from "./stock-second-j.mjs";
 const F=Object.freeze,states=new WeakMap(),own=(p,s)=>(states.set(s,p),F(s)),box=r=>r&&({left:r.x,top:r.y,right:r.x+r.width,bottom:r.y+r.height});
@@ -17,7 +18,7 @@ export function hasKenpachiDirectionGrant(p,s,next){
 export function kenpachiGroundInput(packs,a,i,{enabled=true}={}){
  if(!enabled||!a?.alive||!a.grounded||a.inAir||a.actorSymbol!==503||a.id!=="kenpachi"||a.slot!=="p2"||!i)return null;
  const stand=a.active==="move"&&a.actionState===0&&a.pose==="idle",walk=a.active==="move"&&a.actionState===0&&a.pose==="walk",chain=a.active==="candidate-j"&&a.candidateJ?.frame===a.frame,current=a.active==="kenpachi-ground"&&a.kenpachiGround?.frame===a.frame;
- const can=g=>stand&&g!=="up-j-21"&&g!=="up-j-22"||walk&&["up-j","u"].includes(g)||chain&&hasKenpachiGroundChainGrant(a.candidateJ,g==="u"?"ground-u":g)||current&&hasKenpachiDirectionGrant(packs[a.kenpachiGround.group],a.kenpachiGround,g==="u"?"ground-u":g);
+ const can=g=>g==="down-j"&&hasKenpachiGuardGroundGrant(packs,a)||stand&&g!=="up-j-21"&&g!=="up-j-22"||walk&&["up-j","u"].includes(g)||chain&&hasKenpachiGroundChainGrant(a.candidateJ,g==="u"?"ground-u":g)||current&&hasKenpachiDirectionGrant(packs[a.kenpachiGround.group],a.kenpachiGround,g==="u"?"ground-u":g);
  const inputs=[["up-j-22",i.attack&&!i.down],["up-j-21",i.up&&i.attack],["up-j",i.up&&i.attack],["down-j",i.down&&i.attack],["u",i.skill&&!i.up&&!i.down]];
  for(const [g,held] of inputs){const group=g==="up-j-21"?"up-j":g;if(held&&can(g)&&isOriginalKenpachiGround(packs[group],group))return g;}
  return null;
