@@ -980,7 +980,8 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   if(id==="kenpachi"&&entry.kenpachiNeutralBisha&&c.mode===40&&a.slot==="p2"){
    const old=a.active==="kenpachi-bisha"?a.kenpachiBisha:null,superCast=old?isKenpachiSuper(entry,old):!!input.down&&!!entry.kenpachiSuperOpen,p=kenArt(entry,old?.group??(input.up?"upper-bisha":"neutral-bisha"));
    const gate={entry,enabled:c.actionEnabled!==false,x:fixed.x,speedPlus:c.speedPlus??.5},q=old??(superCast?enterKenpachiSuper(entry,{...a,actorSymbol:symbol},input,gate):enterKenpachiGroundBisha(p,{...a,actorSymbol:symbol},input,gate));
-   if(q){const n=old?superCast?stepKenpachiSuper(entry,q,{animation:c.animation,constrainedX:fixed.x,speedPlus:c.speedPlus??.5,currentHurtSample:b.active==="hurt"&&b.kenpachiSuperCurrent?.hp===b.hp?b.kenpachiSuperCurrent.sample:null}):stepKenpachiGroundBisha(p,q,{animation:c.animation,stage:c.stage,camera,speedPlus:c.speedPlus??.5,x:fixed.x,y:fixed.y,target:b}):q,actor={...a,...n,...(!old&&a.active==="guard"?leaveKenpachiGuard():{}),active:"kenpachi-bisha",kenpachiBisha:n,kenpachiGround:null,candidateJ:null,grounded:!n.inAir,qi:Math.max(0,a.qi+n.qiDelta),cachedBodyFrame:n.bodyWarm?n.frame:null};
+   if(q){const gap=c.animation?Math.max(0,(a.hitGap??0)-1):a.hitGap??0;
+    const n=old?superCast?stepKenpachiSuper(entry,q,{animation:c.animation,constrainedX:fixed.x,speedPlus:c.speedPlus??.5,currentHurtSample:b.active==="hurt"&&b.kenpachiSuperCurrent?.hp===b.hp?b.kenpachiSuperCurrent.sample:null}):stepKenpachiGroundBisha(p,q,{animation:c.animation,stage:c.stage,camera,speedPlus:c.speedPlus??.5,x:fixed.x,y:fixed.y,vec2X:a.vec2X??0,damping2X:a.damping2X??0,target:b}):q,actor={...a,...n,...(a.hitGap>0?{hitGap:gap,canBeHit:gap===0,isAllowBeHit:gap===0}:{}),...(!old&&a.active==="guard"?leaveKenpachiGuard():{}),active:"kenpachi-bisha",kenpachiBisha:n,kenpachiGround:null,candidateJ:null,grounded:!n.inAir,qi:Math.max(0,a.qi+n.qiDelta),cachedBodyFrame:n.bodyWarm?n.frame:null};
     if(n.phase==="fall"){const walk=createJumpPreviewState(createStockWalk(id,n)),j=createStockJump(id,{...n,fighter:id,isApplyG:true,controllerOnFloor:false});const move=resumeJumpFromAction(walk,j,c.tick,{fromFrame:n.group==="upper-bisha"?752:639,jumpTimes:a.move?.jumpState?.jumpTimes??2});return {...actor,...move.actor,move,active:"move",pose:"jump",frame:move.actor.frame,kenpachiBisha:null};}
     return n.phase==="idle"?clear(actor):actor;
    }}
@@ -2000,7 +2001,8 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   }
   if(id==="kenpachi"&&entry.kenpachiLaunch&&world.mode===40&&a.id==="ichigo"&&a.active==="attack"&&a.actionLabel==="砍1"&&a.cachedBodyFrame===a.frame&&["kenpachi-ground","kenpachi-bisha"].includes(b.active)&&b.hp>40&&b.cachedBodyFrame===b.frame&&!b.hitGap&&b.canBeHit!==false&&b.isAllowBeHit!==false){
    const mark=readStockFirstJFrame("ichigo",a.frame)?.attack,target=body(b),r=mark&&target&&stockSecondJIntersection(stockSecondJWorldRect(mark,a),{left:target.x,top:target.y,right:target.x+target.width,bottom:target.y+target.height});
-   return r?{hitVO:readStockFirstJHitVO("ichigo"),rect:r,steel:b.steelBody===true&&!b.energyOverLoad}:null;
+   const superSteel=b.active==="kenpachi-bisha"&&isKenpachiSuper(entry,b.kenpachiBisha)&&b.frame===b.kenpachiBisha.frame&&b.kenpachiBisha.isSuperSteelBody;
+   return r?{hitVO:readStockFirstJHitVO("ichigo"),rect:r,steel:b.steelBody===true&&(!b.energyOverLoad||superSteel),...(superSteel?{superSteel:true}:{})}:null;
   }
   if(id==="uryuu"&&entry.uryuuGuard&&world.mode===40&&a.id==="ichigo"&&["uryuu-guard","uryuu-guard-break"].includes(b.active))return uryuuGuard.sample(entry,a,b);
   if(id==="ulquiorra"&&entry.ulquiorraGuard&&world.mode===40&&a.id==="ichigo"&&["ulquiorra-guard","ulquiorra-guard-break"].includes(b.active))return readIchigoJAgainstUlquiorraGuard(entry,a,b);

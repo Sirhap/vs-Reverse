@@ -248,7 +248,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const burstAudio=candidate?.energyBurst?createLocalRoundAudio(candidate.energyBurst.sounds,[12,24],{getSfxGain}):null;
     const ordinaryBurstGlowCells=new WeakMap();
     const bankaiBurstGlow=bisha?.bankai?.burst?createStockActorSteelGlow((g,a)=>bisha.drawActor(g,a)):null;
-    const burstGlow=burstAudio?createStockActorSteelGlow((g,a)=>drawTrainingCandidateActor(candidate,g,a)):null;
+    const burstGlow=burstAudio||candidate?.kenpachiSuperOpen?createStockActorSteelGlow((g,a)=>drawTrainingCandidateActor(candidate,g,a)):null;
     const zeroBisha=createZeroUpperBishaPlayback(candidate,{getSfxGain});if(candidate?.zeroUpperBisha&&!zeroBisha)return false;
     const ulquiorraBisha=candidate?.ulquiorraNeutralBisha?createUlquiorraNeutralBishaPlayback(candidate,{getSfxGain}):null;
     if(candidate?.ulquiorraNeutralBisha&&!ulquiorraBisha)return false;
@@ -358,7 +358,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
           if(airJ&&actor.active==="ichigo-air-j"&&ichigoAirJ.draw(world,actor))continue;
           if(upU?.drawActor(world,actor)||downU?.drawActor(world,actor)||upJ?.drawActor(world,actor)||downJ?.drawActor(world,actor)||thirdJ?.drawActor(world,actor)||groundUPaint?.drawActor(world,actor)||tenten?.drawReaction(world,actor)||itachi?.drawReaction(world,actor)||tsunate?.drawReaction(world,actor)||padipata?.drawReaction(world,actor)||yamamoto?.drawReaction(world,actor)||soifon?.drawReaction(world,actor)||jiraiya?.drawReaction(world,actor)||tsuchikage?.drawReaction(world,actor)||madara?.drawReaction(world,actor)||white2?.drawReaction(world,actor)||minato?.drawReaction(world,actor)||shishio?.drawReaction(world,actor)||kenpachi?.drawReaction(world,actor)||halibel?.drawReaction(world,actor)||stake?.drawReaction(world,actor)||yin?.drawReaction(world,actor)||grimmjow?.drawReaction(world,actor)||throwMedia?.drawActor(world,actor)||kenpachiHeavy?.drawReaction(world,actor)||xzJ5?.drawReaction(world,actor)||ulquiorraGround?.drawReaction(world,actor)||uryuuMedia?.drawReaction(world,actor)||chadDownJ?.drawReaction(world,actor)||renjiDirection?.drawReaction(world,actor)||sasukeDownJ?.drawReaction(world,actor)||sasukeHeavy?.drawReaction?.(world,actor)||neixuDirection?.drawReaction(world,actor)||zeroProjectileMedia?.drawReaction(world,actor)||sasukeDownJ?.drawActor(world,actor))continue;
           if(actor.id===candidate?.id||actor.id==="sasuke_zy"&&candidate?.curse&&actor.sasukeForm){
-            if(actor.isSuperSteelBody)burstGlow?.(world,actor);if(["zero-down-u","zero-ground-bisha"].includes(actor.active)&&actor.steelBody)zeroSteelGlow?.(world,actor);if(actor.active==="zy-up-j"&&actor.steelBody)zySteelGlow?.(world,actor);if(actor.active==="kenpachi-ground"&&actor.steelBody)kenpachiSteelGlow?.(world,actor);
+            if(actor.isSuperSteelBody)burstGlow?.(world,actor);if(["zero-down-u","zero-ground-bisha"].includes(actor.active)&&actor.steelBody)zeroSteelGlow?.(world,actor);if(actor.active==="zy-up-j"&&actor.steelBody)zySteelGlow?.(world,actor);if((actor.active==="kenpachi-ground"||actor.active==="kenpachi-bisha")&&actor.steelBody&&!actor.isSuperSteelBody)kenpachiSteelGlow?.(world,actor);
             if(!drawTrainingCandidateActor(candidate,world,actor))throw Error("Missing authenticated "+candidate.id+" frame "+actor.frame);
             continue;
           }

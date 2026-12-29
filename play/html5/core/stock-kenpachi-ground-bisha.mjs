@@ -18,10 +18,10 @@ export function enterKenpachiGroundBisha(pack,a,i,{entry,enabled=true,x=a?.x,spe
  const frame=i.up?645:584;
  return own(pack,{group,phase:"cast",frame,x:x+(a.vecX??0)*speedPlus,y:a.y,facing:a.facing,from:direction?a.kenpachiGround.group:chain?a.candidateJ.actionLabel:a.pose,pose:"bisha",actionLabel:i.up?"上必杀":"必杀",actionState:12,qiDelta:-100,vecX:0,vecY:0,dampingX:0,dampingY:0,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,gravity:4,isApplyG:true,inAir:false,isFighter:true,isAlive:true,platformContact:a.platformContact??a.move?.jumpState?.platformContact??null,bodyWarm:!!pack.bodyArea(frame,x,a.y,a.facing),casterOnly:false,cutInStart:false,cutInEnd:false,steelBody:false,dust:false,shine:null,cues:F([])});
 }
-export function stepKenpachiGroundBisha(pack,s,{worldRan=true,animation=false,paused=false,stage,camera,speedPlus=.5,x=s?.x,y=s?.y,target}={}){
+export function stepKenpachiGroundBisha(pack,s,{worldRan=true,animation=false,paused=false,stage,camera,speedPlus=.5,x=s?.x,y=s?.y,vec2X=s?.vec2X,damping2X=s?.damping2X,target}={}){
  if(!isKenpachiGroundBishaClock(pack,s)||s.phase!=="cast")throw TypeError("Expected signed active Kenpachi ground bisha");
  if(paused||!worldRan&&!s.casterOnly)return s;
- const n={...(s.casterOnly?s:stepStockJumpPhysics({...s,x,y},{stage,camera,speedPlus})),qiDelta:0,cutInStart:false,cutInEnd:false,dust:false,shine:null,cues:F([])};
+ const n={...(s.casterOnly?s:stepStockJumpPhysics({...s,x,y,vec2X,damping2X},{stage,camera,speedPlus})),qiDelta:0,cutInStart:false,cutInEnd:false,dust:false,shine:null,cues:F([])};
  if(animation){const f=++n.frame;n.cues=F(pack.soundCues(f));switch(f){
  case 587:case 647:n.casterOnly=n.cutInStart=true;break;
  case 606:case 663:n.casterOnly=false;n.cutInEnd=true;break;
