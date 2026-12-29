@@ -1,12 +1,12 @@
-import {enterNeixuGroundProjectile,stepNeixuGroundProjectile} from "./stock-ichigo-neixu-ground-projectiles.mjs";
+import {enterNeixuGroundProjectile,stepNeixuGroundProjectile,hasNeixuGroundProjectileGrant} from "./stock-ichigo-neixu-ground-projectiles.mjs";
 import {enterNeixuDownU,stepNeixuDownU} from "./stock-ichigo-neixu-down-u.mjs";
-import {enterNeixuDirection,stepNeixuDirection} from "./stock-ichigo-neixu-direction-j.mjs";
+import {enterNeixuDirection,stepNeixuDirection,hasNeixuDirectionGrant} from "./stock-ichigo-neixu-direction-j.mjs";
 import {pollZeroWanKai,stepZeroWanKai,isZeroWanKaiClock} from "./stock-ichigo-zero-wankai.mjs";
 import {createStockWalk,advanceStockWalkPosition} from "./stock-walk.mjs";
 import {createJumpPreviewState,stepJumpPreview} from "./jump-preview-state.mjs";
 import {resolveStagePosition} from "./xianshi-stage.mjs";
 import {beginStockSingleFocus,stepStockSingleFocus} from "./stock-settlement-stage.mjs";
-import {enterIchigoNeixuFirstJ,stepIchigoNeixuFirstJ,readIchigoNeixuFirstJHitVO,readIchigoNeixuChainHitVO} from "./stock-ichigo-neixu-first-j.mjs";
+import {enterGrantedNeixuFirstJ,enterIchigoNeixuFirstJ,stepIchigoNeixuFirstJ,readIchigoNeixuFirstJHitVO,readIchigoNeixuChainHitVO} from "./stock-ichigo-neixu-first-j.mjs";
 import {stockSecondJIntersection} from "./stock-second-j.mjs";
 const F=Object.freeze;
 export function createZeroNeixuIdle(a){
@@ -17,12 +17,22 @@ function advance(entry,a,s,animation,worldRan){
  const n=stepZeroWanKai(entry.zeroWanKai,s,{animation,worldRan}),actor={...a,...n,qi:a.zeroWanKai?a.qi:s.qi,active:"zero-wankai",candidateJ:null,zeroWanKai:n,cachedBodyFrame:null};
  return n.pose==="idle"?{...createZeroNeixuIdle(actor),zeroWanKai:null}:actor;
 }
+export function pollNeixuGrantedSlash(e,a,input,c,x){
+ if(c.actionEnabled===false||!input.attack)return null;
+ const direction=a.active==="neixu-direction-j"&&a.neixuDirectionJ?.frame===a.frame&&hasNeixuDirectionGrant(e.neixuDirectionJ,a.neixuDirectionJ,"砍1");
+ const checker=a.active==="neixu-ground-projectile"&&a.neixuGroundProjectile?.frame===a.frame&&hasNeixuGroundProjectileGrant(e.neixuGroundProjectiles,a.neixuGroundProjectile,"砍1");
+ const n=enterGrantedNeixuFirstJ({...a,x},input,direction||checker);
+ if(!n)return null;
+ const transformed=a.id==="ichigo_zero";
+ return {...a,...n,id:a.id,neixuDirectionJ:null,neixuGroundProjectile:null,active:transformed?"zero-neixu-j":"candidate-j",candidateJ:transformed?null:n,zeroNeixuJ:transformed?n:null,cachedBodyFrame:n.frame};
+}
 function stepNeixu(entry,a,b,input,c){
  const e=entry.zeroNeixu,camera=c.camera?.targetRect?{zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect}:c.camera,fixed=resolveStagePosition({...a,isFighter:true},{stage:c.stage,camera,speedPlus:c.speedPlus??.5}),moved=advanceStockWalkPosition(fixed,{speedPlus:c.speedPlus??.5});
  if(a.active==="candidate-hurt"){
   const age=a.hurtAge+Number(c.animation);if(age>a.hurtHold)return createZeroNeixuIdle(moved);
   const frame=1038+Math.min(7,age);return {...moved,hurtAge:age,frame,cachedBodyFrame:c.animation?frame:a.cachedBodyFrame,hitGap:Math.max(0,4-age),canBeHit:age>=4,isAllowBeHit:age>=4,vecX:Math.sign(a.vecX)*Math.max(0,Math.abs(a.vecX)-.1)};
  }
+ const granted=pollNeixuGrantedSlash(e,a,input,c,moved.x);if(granted)return granted;
  const groundPrior=a.neixuGroundProjectile,groundSource=groundPrior??enterNeixuGroundProjectile(e.neixuGroundProjectiles,a.active==="zero-neixu-j"?{...a,active:"candidate-j",candidateJ:a.zeroNeixuJ}:a,input,{entry:e,enabled:c.actionEnabled!==false,x:moved.x});
  if(groundSource){const n=groundPrior?stepNeixuGroundProjectile(e.neixuGroundProjectiles,groundSource,input,{animation:c.animation,x:fixed.x,targetBody:c.neixuTargetBody,enabled:c.actionEnabled!==false}):groundSource,state={...a,...n,zeroNeixuJ:null,neixuDownU:null,neixuDirectionJ:null,qi:Math.min(300,a.qi+n.qiDelta)};
   return n.pose==="idle"?createZeroNeixuIdle({...state,neixuGroundProjectile:null}):{...state,active:"neixu-ground-projectile",neixuGroundProjectile:n,cachedBodyFrame:c.animation||n.frame!==groundPrior?.frame?n.frame:a.cachedBodyFrame};

@@ -11,11 +11,16 @@ const phases=F({"砍1":F({entry:174,idle:191,grant:182,next:"砍2",sounds:[178],
  "砍3":F({entry:220,idle:246,grant:229,end:239,sounds:[221,222],hit:F({...hit,id:"k3",power:80,hitType:6,hitx:5,hity:-7,hurtTime:600})})});
 const neutral=i=>![ "left","right","up","down","guard","catch","jump","dash","super","assist"].some(k=>i?.[k]);
 const attack=i=>i?.attack===true&&neutral(i)&&!i.skill;
+function begin(a){return own({id:"ichigo_neixu",actorSymbol:729,pose:"attack",actionLabel:"砍1",actionState:10,frame:174,x:a.x,y:a.y,facing:a.facing,vecX:0,vecY:0,dampingX:0,soundFrame:null});}
+export function enterGrantedNeixuFirstJ(a,input,granted){
+ if(granted!==true||!attack(input)||a.actorSymbol!==729||!a.alive||!a.grounded||a.inAir||a.slot!=="p2")return null;
+ return begin(a);
+}
 export function enterIchigoNeixuFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false}={}){
  if(!enabled||preempted||alive!==true||grounded!==true||!attack(input)||a?.id!=="ichigo_neixu"||
    a.actorSymbol!=null&&a.actorSymbol!==729||![1,-1].includes(a.facing)||a.vecY!==0||![a.x,a.y].every(Number.isFinite)||
    !(a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<=25&&a.vecX===9*a.facing))return null;
- return own({id:"ichigo_neixu",actorSymbol:729,pose:"attack",actionLabel:"砍1",actionState:10,frame:174,x:a.x,y:a.y,facing:a.facing,vecX:0,vecY:0,dampingX:0,soundFrame:null});
+ return begin(a);
 }
 export function stepIchigoNeixuFirstJ(s,{worldRan=true,animation=false,constrainedX=s.x,input={},chainPack=null}={}){
  if(!live.has(s))throw Error("Expected original inner-hollow #729 slash");

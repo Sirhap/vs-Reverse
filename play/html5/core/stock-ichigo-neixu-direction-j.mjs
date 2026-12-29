@@ -22,6 +22,8 @@ export function stepNeixuDirection(p,s,input,{animation=false,worldRan=true,enab
  if(enabled&&s.actionLabel==="砍技2"&&s.frame>=359&&s.frame<364&&input?.up&&input.attack&&!input.down&&!input.jump&&!input.super&&!input.skill&&!input.dash){
   const n={...s,x:nextX,frame:374,actionLabel:"砍技21",vecX:0,dampingX:0,qiDelta:0,cue:374,shine:0xff0000};return own(p,n);
  }
+ if(enabled&&hasNeixuDirectionGrant(p,s,"砍技2")&&input?.up&&input.attack&&!input.down&&!input.jump&&!input.super&&!input.skill&&!input.dash&&!input.assist)
+  return own(p,{...s,x:nextX,frame:341,actionLabel:"砍技2",actionState:10,vecX:0,dampingX:0,qiDelta:0,cue:null,shine:0});
  const frame=s.frame+Number(animation);if(frame===r.idle)return own(p,{...s,x:nextX,frame:1,pose:"idle",actionLabel:"站立",actionState:0,vecX:0,dampingX:0,qiDelta:0,cue:null,shine:0});
  return own(p,{...s,x:nextX,frame,actionState:frame>=r.end?40:10,vecX:animation&&frame===347?9*s.facing:nextV,dampingX:animation&&frame===347?.9:s.dampingX,
   qiDelta:animation&&frame===342?10:0,cue:animation&&[255,257,264,343,349].includes(frame)?frame:null,shine:animation&&frame===351?9697014:0});

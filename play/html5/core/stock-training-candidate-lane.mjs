@@ -4,7 +4,7 @@ import {enterNeixuGroundProjectile,stepNeixuGroundProjectile,sampleNeixuGroundPr
 import {enterNeixuDownU,stepNeixuDownU,sampleNeixuDownU} from "./stock-ichigo-neixu-down-u.mjs";
 import {enterNeixuDirection,stepNeixuDirection,sampleNeixuDirection} from "./stock-ichigo-neixu-direction-j.mjs";
 import {enterUryuuThrow1,enterUryuuThrow2,stepUryuuThrow1,stepUryuuThrow2,readUryuuThrow1Hit,readUryuuThrow2Hit,isUryuuThrowClock} from "./stock-uryuu-throws.mjs";
-import {stepTrainingZeroWanKai,advanceTrainingZeroWanKai,sampleZeroNeixuJ} from "./stock-training-zero-wankai.mjs";
+import {pollNeixuGrantedSlash,stepTrainingZeroWanKai,advanceTrainingZeroWanKai,sampleZeroNeixuJ} from "./stock-training-zero-wankai.mjs";
 import {enterIchigoZeroDash,stepIchigoZeroDash,isStockIchigoZeroDash,isStockIchigoZeroDashReceipt,hasZeroGroundDashBishaGrant,endZeroGroundDash} from "./stock-ichigo-zero-dash.mjs";
 import {enterSasukeXzUpperBisha,stepSasukeXzUpperBisha,spawnSasukeXzUpperBishaChild,stepSasukeXzUpperBishaChild,sampleSasukeXzUpperBishaChild,isSasukeXzUpperBisha,isSasukeXzUpperBishaChild} from "./stock-sasuke-xz-upper-bisha.mjs";
 import {enterSasukeXzThrow1,stepSasukeXzThrow1,sampleSasukeXzThrow1} from "./stock-sasuke-xz-throw1.mjs";
@@ -1287,6 +1287,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    }
   }
   if(id==="ichigo_neixu"&&entry.neixuGroundProjectiles&&c.mode===40&&a.slot==="p2"){
+   const granted=pollNeixuGrantedSlash(entry,{...a,actorSymbol:symbol},input,c,advanceStockWalkPosition(fixed).x);if(granted)return granted;
    const pack=entry.neixuGroundProjectiles,old=a.neixuGroundProjectile,start=old??enterNeixuGroundProjectile(pack,{...a,actorSymbol:symbol},input,{entry,enabled:c.actionEnabled!==false,x:advanceStockWalkPosition(fixed).x});
    if(start){const n=old?stepNeixuGroundProjectile(pack,start,input,{animation:c.animation,x:fixed.x,targetBody:body(b),enabled:c.actionEnabled!==false}):start,state={...a,...n,candidateJ:null,neixuDirectionJ:null,neixuDownU:null,ichigoJSource:null,qi:Math.min(300,a.qi+n.qiDelta)};
     return n.pose==="idle"?clear({...state,neixuGroundProjectile:null}):{...state,active:"neixu-ground-projectile",neixuGroundProjectile:n,cachedBodyFrame:c.animation||n.frame!==old?.frame?n.frame:a.cachedBodyFrame};
