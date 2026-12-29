@@ -162,6 +162,7 @@ import {enterKakashiFirstJ,stepKakashiFirstJ,readKakashiFirstJHitVO} from "./sto
 import {enterNejiFirstJ,stepNejiFirstJ,readNejiFirstJHitVO} from "./stock-neji-first-j.mjs";
 import {enterKarinFirstJ,stepKarinFirstJ,enterKarinForcedJ2,readKarinFirstJHitVO,readKarinChainHitVO} from "./stock-karin-first-j.mjs";
 import {enterKarinGround,stepKarinGround,sampleKarinGround} from "./stock-karin-ground.mjs";
+import {advanceKarinProjectile,fireKarinProjectile,sampleKarinProjectile,hitKarinProjectile} from "./stock-karin-projectiles.mjs";
 import {enterGaaraFirstJ,stepGaaraFirstJ,readGaaraFirstJHitVO} from "./stock-gaara-first-j.mjs";
 import {enterRooftopRivalFirstJ,stepRooftopRivalFirstJ,readRooftopRivalFirstJHitVO} from "./stock-rooftop-rival-first-j.mjs";
 import {enterLeeFirstJ,stepLeeFirstJ,readLeeFirstJHitVO} from "./stock-lee-first-j.mjs";
@@ -432,7 +433,7 @@ export function candidateJAudio(entry){
   return {ids:[376,201,202,203,204,205,206],buffers:{376:entry.firstJ.sound(376),201:steps[0],202:steps[1],203:steps[2],204:entry.reactions.voice("hurt1"),205:entry.reactions.voice("hurt2"),206:entry.reactions.voice("hurt3")},
    cues:f=>f===376?[376]:[],move:a=>a.pose==="walk"&&[13,16,20,24].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[],hurtId:[204,205,206]};
  }
- if(entry.id==="karin"&&entry.karinChain){const base=[167,191,217,219,248,250],extra=Object.fromEntries([["down-j",[288,308,313]],["up-j",[344,345,351,352,358,362]],["down-u",[446,455]]].flatMap(([g,fs])=>entry.karinDirections?.[g]?fs.map(f=>[f,entry.karinDirections[g].sound(f)]):[])),ids=[...base,...Object.keys(extra).map(Number)];return {ids,buffers:{...Object.fromEntries(base.map(f=>[f,(f===167?entry.firstJ:entry.karinChain).sound(f)])),...extra},cues:f=>ids.includes(f)?[f]:[]};}
+ if(entry.id==="karin"&&entry.karinChain){const base=[167,191,217,219,248,250],extra=Object.fromEntries([["down-j",[288,308,313]],["up-j",[344,345,351,352,358,362]],["down-u",[446,455]],["projectiles",[403,404,407,410,498,499,16906]]].flatMap(([g,fs])=>entry.karinDirections?.[g]?fs.map(f=>[f,entry.karinDirections[g].sound(f)]):[])),ids=[...base,...Object.keys(extra).map(Number)];return {ids,buffers:{...Object.fromEntries(base.map(f=>[f,(f===167?entry.firstJ:entry.karinChain).sound(f)])),...extra},cues:f=>ids.includes(f)?[f]:[]};}
  if(entry.id==="ulquiorra"){const dir=entry.ulquiorraGround,extra=dir?Object.fromEntries([[184,"down-j"],[193,"down-j"],[197,"down-j"],[222,"up-j"],[259,"u"],[309,"down-u"],[319,"down-u"],[385,"up-u"]].map(([f,g])=>[f,dir[g].sound(f)])):{};const buffers={120:entry.firstJ.sound(120),...(entry.ulquiorraChain?{137:entry.ulquiorraChain.sound(137),152:entry.ulquiorraChain.sound(152)}:{}),...extra},ids=Object.keys(buffers).map(Number);return {ids,buffers,cues:f=>ids.includes(f)?[f]:[]};}
  if(entry.id==="mayuri"){
   const steps=getOriginalStockFootstepBuffers(entry.steps);
@@ -1571,6 +1572,10 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    n={...n,zyBullets:F(bullets)};
   }
   const neixuPack=id==="ichigo_neixu"?entry.neixuGroundProjectiles:id==="ichigo_zero"&&n.actorSymbol===729?entry.zeroNeixu?.neixuGroundProjectiles:null;
+  if(id==="karin"&&entry.karinProjectiles&&c.mode===40&&a.slot==="p2"){
+   const pack=entry.karinProjectiles,shots=(a.karinShots??[]).map(q=>advanceKarinProjectile(pack,q,{animation:c.animation,stage:c.stage,speedPlus:c.speedPlus??.5})).filter(Boolean);
+   const spawn=fireKarinProjectile(pack,n.karinGround,{...n,actorSymbol:425},c.tick);if(spawn)shots.push(spawn);n={...n,karinShots:F(shots)};
+  }
   if(a.slot==="p2"&&neixuPack&&c.mode===40){
    const shots=(a.neixuShots??[]).map(q=>advanceNeixuShot(neixuPack,q,{animation:c.animation,stage:c.stage,speedPlus:c.speedPlus??.5})).filter(Boolean);
    const spawn=fireNeixuShot(neixuPack,n.neixuGroundProjectile,{...n,actorSymbol:729},c.tick)??fireNeixuAirShot(neixuPack,(id==="ichigo_zero"?entry.zeroNeixu:entry)?.neixuAir,n.neixuAir,n,c.tick);if(spawn)shots.push(spawn);n={...n,neixuShots:F(shots)};
@@ -2170,7 +2175,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const loser={...applyLocalStockHurt(b,hit),alive:false,candidateJ:null,active:"candidate-hurt",frame:hurtFrame,koDeath:death};
    return {p1:a,p2:loser,contacts:F([hit]),freeze:0,ko:death};
   }
-  if(!strike&&!counter&&!b.zyKirin?.length&&!b.sasukeSuperFire&&!b.renjiUpperBishaShots?.length&&!b.chadBishaShots?.length&&!b.zeroShots?.length&&!b.neixuShots?.length&&!(entry.renjiDownU&&b.renjiDownUShots?.length)&&!(id==="sasuke_xz"&&entry.j5&&b.xzShots?.length)&&!b.xzGroundUShots?.length&&!b.xzUpUShots?.length&&!b.xzDownJEndShots?.length&&!(id==="sasuke_zy"&&entry.zyGroundU&&b.zyBullets?.length)&&!(id==="sasuke_zy"&&entry.zyUpU&&b.zyUpUChildren?.length)&&!b.xzGroundBishaShots?.length&&!b.xzUpperBishaShots?.length&&!b.xzUpJShots?.length){
+  if(!strike&&!counter&&!b.zyKirin?.length&&!b.sasukeSuperFire&&!b.renjiUpperBishaShots?.length&&!b.chadBishaShots?.length&&!b.zeroShots?.length&&!b.neixuShots?.length&&!b.karinShots?.length&&!(entry.renjiDownU&&b.renjiDownUShots?.length)&&!(id==="sasuke_xz"&&entry.j5&&b.xzShots?.length)&&!b.xzGroundUShots?.length&&!b.xzUpUShots?.length&&!b.xzDownJEndShots?.length&&!(id==="sasuke_zy"&&entry.zyGroundU&&b.zyBullets?.length)&&!(id==="sasuke_zy"&&entry.zyUpU&&b.zyUpUChildren?.length)&&!b.xzGroundBishaShots?.length&&!b.xzUpperBishaShots?.length&&!b.xzUpJShots?.length){
    const pair={p1:a,p2:b,contacts:F([]),freeze:0};return id==="uryuu"?advanceArrowPair(pair,world,b):pair;
   }
   const contacts=[];
@@ -2234,8 +2239,8 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
     const next=beginSasukeXzJ4Hurt(victim,hit);return {...next,qi:Math.min(300,victim.qi+hitVO.power*.08)};
    }
    if(id==="ulquiorra"&&owner.active==="ulquiorra-neutral-bisha"&&hitVO.id==="bs")return {...beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit),qi:Math.min(300,victim.qi+20)};
-   if(id==="karin"&&entry.karinChain&&owner.slot==="p2"&&hitVO.id==="k4")return {...beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit),qi:Math.min(300,victim.qi+Math.min(20,hitVO.power*.08))};
-   if(id==="karin"&&entry.karinChain&&owner.slot==="p2"&&["k3","kj1","kj21","kj22","kj2","zh2"].includes(hitVO.id))return {...beginSasukeXzJ4Hurt(victim,hit),qi:Math.min(300,victim.qi+Math.min(20,hitVO.power*.08))};
+   if(id==="karin"&&entry.karinChain&&owner.slot==="p2"&&["k4","zh11","zh3"].includes(hitVO.id))return {...beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit),qi:Math.min(300,victim.qi+Math.min(20,hitVO.power*.08))};
+   if(id==="karin"&&entry.karinChain&&owner.slot==="p2"&&["k3","kj1","kj21","kj22","kj2","zh2","zh1"].includes(hitVO.id))return {...beginSasukeXzJ4Hurt(victim,hit),qi:Math.min(300,victim.qi+Math.min(20,hitVO.power*.08))};
    if(id==="ulquiorra"&&owner.active==="ulquiorra-ground"){
     if(["kj12","zh1","zh3"].includes(hitVO.id))return {...beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit),qi:Math.min(300,victim.qi+Math.min(20,hitVO.power*.08))};
     if(["kj1","kj2","zh2"].includes(hitVO.id))return {...beginSasukeXzJ4Hurt(victim,hit),isAllowBeHit:false,qi:Math.min(300,victim.qi+Math.min(20,hitVO.power*.08))};
@@ -2381,6 +2386,12 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
     const q=shots[i],h=sampleNeixuShot(neixuPack,q,p1,body(p1),world);if(!h)continue;const n=hitNeixuShot(neixuPack,q,h);if(!n)continue;
     shots[i]=n;const gain=h.hitVO.power*.1,after=Math.min(300,p2.qi+gain);p1=apply({...h,sourceQi:F({before:p2.qi,gain,after})},{...p2,actorSymbol:729,facing:q.facing},p1);p2={...p2,qi:after};break;
    }p2={...p2,neixuShots:F(shots)};
+  }
+  if(entry.karinProjectiles&&world.mode===40&&world.animation){
+   const pack=entry.karinProjectiles,shots=[...(p2.karinShots??[])];for(let i=0;i<shots.length;i++){
+    const q=shots[i],h=sampleKarinProjectile(pack,q,p1,body(p1),world);if(!h)continue;const n=hitKarinProjectile(pack,q,h);if(!n)continue;
+    shots[i]=n;const gain=h.hitVO.power*.1,after=Math.min(300,p2.qi+gain);p1=apply({...h,sourceQi:F({before:p2.qi,gain,after})},{...p2,actorSymbol:425,facing:q.facing},p1);p2={...p2,qi:after};break;
+   }p2={...p2,karinShots:F(shots)};
   }
   if(entry.zeroGroundProjectiles&&world.mode===40&&world.animation){
    const pack=entry.zeroGroundProjectiles,shots=[...(p2.zeroShots??[])];for(let i=0;i<shots.length;i++){
