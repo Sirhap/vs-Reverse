@@ -1,5 +1,6 @@
 // Karin ordinary F2 #425. F165 pays movePercent(1)/dampingPercent(.1);
 // 167–168 true k1atm; F171 authorizes J2, F176 endAct, F179 idle.
+import {isKarinGroundClock} from "./stock-karin-ground.mjs";
 import {STOCK_WALK_SPEED_PLUS} from "./stock-walk.mjs";
 import {isOriginalKarinFirstJ,isOriginalKarinChain} from "./original-stock-karin.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
@@ -35,8 +36,12 @@ export function stepKarinFirstJ(s,{worldRan=true,animation=false,constrainedX=s.
  if(frame===p.idle)return Object.freeze({...s,x,frame:1,pose:"idle",actionState:0,actionLabel:"站立",vecX:0,vecY:0,dampingX:0,soundFrame:null});
  return own({...s,x,frame,vecX,pendingEntry:false,actionState:frame>=p.end?40:10,soundFrame:animation&&(s.actionLabel==="砍1"?frame===167:p.cues.includes(frame))?frame:null});
 }
+export function enterKarinForcedJ2(chain,direction,prior){
+ if(!isOriginalKarinChain(chain)||!isKarinGroundClock(direction,prior)||prior.group!=="down-j"||prior.pose!=="handoff"||prior.frame!==318)return null;
+ return own({...prior,frame:188,pose:"attack",actionLabel:"砍2",actionState:10,vecX:10*prior.facing,dampingX:1,pendingEntry:false,soundFrame:null});
+}
 export function readKarinFirstJHitVO(pack,s){return live.has(s)&&s.actionLabel==="砍1"&&isOriginalKarinFirstJ(pack)?hit:null;}
-export const readKarinChainHitVO=(pack,s)=>live.has(s)&&isOriginalKarinChain(pack)?chainCases[s.actionLabel]?.hit??null:null;
+export function readKarinChainHitVO(pack,s){return live.has(s)&&isOriginalKarinChain(pack)?chainCases[s.actionLabel]?.hit??null:null;}
 export function hasKarinChainGrant(s,next){
  if(!live.has(s))return false;const p=chainCases[s.actionLabel];
  if(!p||s.frame<p.grant||s.frame>=p.end)return false;
