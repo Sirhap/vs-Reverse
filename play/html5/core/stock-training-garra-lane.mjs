@@ -1,3 +1,4 @@
+import {uryuuGuard} from "./stock-uryuu-defense.mjs";
 import {hasSasukeXzGuardGrant} from "./stock-sasuke-xz-guard.mjs";
 import {hasUlquiorraDefenseGrant} from "./stock-ulquiorra-defense.mjs";
 import {hasSasukeOwnGuardGrant} from "./stock-sasuke-own-guard.mjs";
@@ -17,7 +18,7 @@ export const createTrainingGarraLane=()=>freeze({actor:null,child:null,held:fals
 const event=(type,details)=>freeze({type,...details});
 const award=(a,q)=>({...a,qi:Math.min(300,a.qi+q)});
 const ownerReady=(a,k,renji,entry)=>renji&&["renji","chad","ulquiorra","sasuke","sasuke_xz","uryuu"].includes(a.id)?a.alive===true&&a.grounded===true&&
-  (a.active==="move"&&a.actionState===0||(isRenjiGuardLive(a)||hasChadDefenseSuperGrant(a)||hasUlquiorraDefenseGrant(a)||hasSasukeOwnGuardGrant(a)||hasSasukeXzGuardGrant(entry,a))&&a.actionState===20&&!a.defenseHiting):a.id==="naruto"&&a.active==="move"&&a.pose==="idle"&&a.frame===1&&
+  (a.active==="move"&&a.actionState===0||(isRenjiGuardLive(a)||hasChadDefenseSuperGrant(a)||hasUlquiorraDefenseGrant(a)||hasSasukeOwnGuardGrant(a)||hasSasukeXzGuardGrant(entry,a)||uryuuGuard.hasGrant(a))&&a.actionState===20&&!a.defenseHiting):a.id==="naruto"&&a.active==="move"&&a.pose==="idle"&&a.frame===1&&
   a.cachedBodyFrame===1&&a.actionState===0&&a.alive===true&&a.grounded===true&&a.y===570&&a.vecX===0&&
   !k.left&&!k.right&&!k.up&&!k.down&&!k.attack&&!k.jump;
 

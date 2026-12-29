@@ -1,3 +1,4 @@
+import {uryuuGuard} from "./stock-uryuu-defense.mjs";
 // Original #387 F522/F606 bisha; original root owns each marker, not a detached arrow.
 import {isOriginalUryuuBisha} from "./original-stock-uryuu.mjs";
 import {hasUryuuGroundUGrant,hasUryuuThirdAirSkillGrant,hasUryuuSuperLandGrant} from "./stock-uryuu-first-j.mjs";
@@ -23,6 +24,7 @@ export function enterUryuuBisha(entry,a,target,input,{enabled=true,stage,camera,
  const ground=a.grounded&&!a.inAir;if(ground&&input.up)return null;const kind=ground?(input.down?"super":"ground"):"air",pack=uryuuBishaPack(entry,kind);if(kind==="super"&&a.qi<300)return null;if(!isOriginalUryuuBisha(pack,kind))return null;
  let source=null,from=null;
  if(ground){if(a.active==="move"&&(a.pose==="idle"||a.pose==="walk"&&kind!=="super")&&a.actionState===0){source=a;from=a.pose;}
+  else if(kind==="super"&&uryuuGuard.hasGrant(a)){source=a;from=a.actionLabel;}
   else if(hasUryuuDashGrant(entry.dash,a)){source=a;from="瞬步";}
   else if(a.active==="candidate-j"&&(kind==="super"?hasUryuuSuperLandGrant(a.candidateJ):hasUryuuGroundUGrant(a.candidateJ))&&a.frame===a.candidateJ.frame){source=a.candidateJ;from=a.actionLabel;}}
  else{if(a.active==="move"&&!a.uryuuAirSpent&&a.move?.jumpState&&(a.move.jumpState.airHitTimes??1)>0&&["rise","midair","descent","fall"].includes(a.move.jumpState.phase)){source=a.move.jumpState;from="jump";}

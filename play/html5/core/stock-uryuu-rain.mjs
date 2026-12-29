@@ -1,3 +1,4 @@
+import {uryuuGuard} from "./stock-uryuu-defense.mjs";
 // Original #387 standing S+U spawns independent #207 at F434. Its F6
 // stop is a movie pause only, not a velocity stop; real floor triggers F7.
 import {isOriginalUryuuDownU,isOriginalUryuuRainArrow} from "./original-stock-uryuu.mjs";
@@ -10,7 +11,7 @@ const rect=r=>r&&({left:r.x,top:r.y,right:r.x+r.width,bottom:r.y+r.height});
 export function enterUryuuDownU(pack,a,input,{enabled=false}={}){
  if(!enabled||!isOriginalUryuuDownU(pack)||a?.id!=="uryuu"||a.slot!=="p2"||a.actorSymbol!==387||!a.alive||!a.grounded||a.inAir||
     ![a.x,a.y].every(Number.isFinite)||![1,-1].includes(a.facing)||!input?.down||!input.skill||input.up||input.attack||input.super||input.left||input.right||
-    a.active!=="move"||a.pose!=="idle"||a.actionState!==0)return null;
+     !(a.active==="move"&&a.pose==="idle"&&a.actionState===0||uryuuGuard.hasGrant(a)))return null;
  return seal(pack,{frame:400,x:a.x,y:a.y,facing:a.facing,pose:"attack",actionState:11,actionLabel:"招2",vecX:0,vecY:0,dampingX:0,dampingY:0,qiDelta:0,soundFrame:null,fire:false});
 }
 export function stepUryuuDownU(pack,a,{animation=false,worldRan=true,constrainedX=a.x}={}){

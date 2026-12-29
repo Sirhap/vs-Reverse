@@ -92,7 +92,8 @@ export const SASUKE_GUARD_PROFILE = Object.freeze({fighterId:"sasuke",actorSymbo
 export const RENJI_GUARD_PROFILE=Object.freeze({fighterId:"renji",actorSymbol:696,defenseType:0,speed:8,start:1017,hold:1020,recovery:1023,body:marker([20561,72356,-175,-416],[65536,65582,-10,-469])});
 export const NARUTO_ONE_TAIL_GUARD_PROFILE=Object.freeze({fighterId:"naruto",actorSymbol:1302,defenseType:1,speed:10,start:777,hold:780,recovery:784,body:marker([39537,43076,-378,-22],[65536,65536,-15,-486])});
 export const NARUTO_FOUR_TAIL_GUARD_PROFILE=Object.freeze({fighterId:"naruto",actorSymbol:1858,defenseType:1,speed:10,start:916,hold:919,recovery:922,body:marker([30447,43076,-194,-22],[65536,65536,-15,-486])});
-const isKnownProfile = profile => profile===SASUKE_ZY_GUARD_PROFILE||profile===SASUKE_XZ_GUARD_PROFILE||profile===NARUTO_ONE_TAIL_GUARD_PROFILE||profile===NARUTO_FOUR_TAIL_GUARD_PROFILE|| profile===SASUKE_GUARD_PROFILE || profile === NARUTO_GUARD_PROFILE || profile === ICHIGO_GUARD_PROFILE ||
+export const URYUU_GUARD_PROFILE=Object.freeze({fighterId:"uryuu",actorSymbol:387,defenseType:1,speed:10,start:961,hold:964,recovery:967,body:marker([20561,72356,-175,-416],[65536,65582,-10,-469])});
+const isKnownProfile = profile => profile===URYUU_GUARD_PROFILE|| profile===SASUKE_ZY_GUARD_PROFILE||profile===SASUKE_XZ_GUARD_PROFILE||profile===NARUTO_ONE_TAIL_GUARD_PROFILE||profile===NARUTO_FOUR_TAIL_GUARD_PROFILE|| profile===SASUKE_GUARD_PROFILE || profile === NARUTO_GUARD_PROFILE || profile === ICHIGO_GUARD_PROFILE ||
   profile===ICHIGO_WANJIE_GUARD_PROFILE||profile===RENJI_GUARD_PROFILE||profile===CHAD_GUARD_PROFILE||profile===ULQUIORRA_GUARD_PROFILE||profile===RUKIA_SHIKAI_GUARD_PROFILE||Object.values(ARCADE_ENEMY_GUARD_PROFILES).includes(profile);
 export function isStockArcadeEnemyGuard(actor){
   const p=ARCADE_ENEMY_GUARD_PROFILES[actor?.id];
@@ -162,7 +163,7 @@ export function createStockGuard(actor, {
     alive: actor.alive ?? true, isTouchSide: actor.isTouchSide ?? false,
     hp: actor.hp ?? 1000, hpMax: actor.hpMax ?? 1000, qi: actor.qi ?? 0,
     allowLoseHP: actor.allowLoseHP ?? true, defenseRate: 1, flatDefense: 0,
-    energyMax: 100, energy, energyOverLoad: actor.energyOverLoad ?? false,
+    energyMax: profile===URYUU_GUARD_PROFILE?150:100, energy, energyOverLoad: actor.energyOverLoad ?? false,
     energyCooldown: actor.energyCooldown ?? 0, pose: actor.pose === "walk" ? "walk" : "idle",
     frame: actor.pose === "walk" ? actor.frame : 1, actionLabel: actor.pose === "walk" ? "走" : "站立",
     actionState: 0, defenseType: profile.defenseType, defenseActive: false, isDefensing: false, defenseHiting: false,

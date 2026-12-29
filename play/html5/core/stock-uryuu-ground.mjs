@@ -1,3 +1,4 @@
+import {uryuuGuard} from "./stock-uryuu-defense.mjs";
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
 // Original Uryuu #387 F292–327 upper ground U. The F303–304 zh3
 // rectangle belongs to the fighter, not a detached projectile.
@@ -93,8 +94,8 @@ export function enterUryuuDownJ(pack,a,input,{enabled=false}={}){
  if(!enabled||!isOriginalUryuuDownJ(pack)||a?.id!=="uryuu"||a.slot!=="p2"||a.actorSymbol!==387||!a.alive||!a.grounded||a.inAir||
    ![a.x,a.y].every(Number.isFinite)||![1,-1].includes(a.facing)||!input?.down||!input.attack||input.up||input.super||input.left||input.right)return null;
  const free=a.active==="move"&&a.actionState===0&&a.pose==="idle",grant=a.active==="candidate-j"&&hasUryuuDownJGrant(a.candidateJ)&&a.frame===a.candidateJ.frame;
- if(!free&&!grant)return null;
- return own(pack,{id:"uryuu",actorSymbol:387,frame:251,x:a.x,y:a.y,facing:a.facing,pose:"attack",phase:"attack",actionState:11,actionLabel:"砍技1",vecX:0,vecY:0,dampingX:0,dampingY:0,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,grounded:true,inAir:false,isApplyG:true,gravity:a.gravity??4,isFighter:true,isAlive:true,platformContact:a.platformContact??null,qiDelta:0,soundFrame:null,childFrame:0,shadow:false,slowCue:false,from:free?a.pose:a.candidateJ.actionLabel});
+ const defense=uryuuGuard.hasGrant(a);if(!free&&!grant&&!defense)return null;
+ return own(pack,{id:"uryuu",actorSymbol:387,frame:251,x:a.x,y:a.y,facing:a.facing,pose:"attack",phase:"attack",actionState:11,actionLabel:"砍技1",vecX:0,vecY:0,dampingX:0,dampingY:0,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,grounded:true,inAir:false,isApplyG:true,gravity:a.gravity??4,isFighter:true,isAlive:true,platformContact:a.platformContact??null,qiDelta:0,soundFrame:null,childFrame:0,shadow:false,slowCue:false,from:free?a.pose:defense?a.actionLabel:a.candidateJ.actionLabel});
 }
 export function stepUryuuDownJ(pack,a,{animation=false,worldRan=true,stage,camera,speedPlus=.5,target,constrainedX=a.x,constrainedY=a.y}={}){
  if(!isOriginalUryuuDownJ(pack)||states.get(a)!==pack)throw TypeError("authentic original down J required");

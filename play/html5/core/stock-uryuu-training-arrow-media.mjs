@@ -10,6 +10,7 @@ import {createLocalRoundAudio} from "./local-round-audio.mjs";
 export function createUryuuTrainingArrowMedia(entry,narutoFx,{getSfxGain,random=Math.random}={}){
  if(entry?.id!=="uryuu"||!isOriginalUryuuArrowCombat(entry.arrowCombat)||!isVerifiedOriginalNarutoJ1Fx(narutoFx)||typeof random!=="function")return null;
  const {arrow,magic}=entry.arrowCombat,launch=entry.uryuuLaunch,heavy=entry.uryuuHeavy,voice=entry.uryuuVoice,rainType6=entry.uryuuRainType6,track=createStockHitEffectTrack(e=>{
+  if(e.guardType===2){const p=entry.uryuuGuard,cell=p.layout.contact[Math.max(1,e.age)-1];return cell?{image:p.images.contact,cell}:null;}
   if(e.source===397)return entry.uryuuCatchFx.read(e.age);
   if(e.source===280||e.source===246)return readOriginalRukiaAirUFloorEffectFrame(entry.uryuuHeavyFloor.floor,e.source===280?"heavy-floor":"floor-smoke",e.age);
   if(e.source===507)return rainType6.readImpact(e.age);
@@ -19,11 +20,15 @@ export function createUryuuTrainingArrowMedia(entry,narutoFx,{getSfxGain,random=
   if(e.source===543||e.source===261)return launch.floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age);
   const c=magic.frames[Math.max(0,e.age-1)];return c?{image:magic.image,cell:c}:null;
  });
- const sound=createLocalRoundAudio({...(entry.uryuuHeavyFloor?{19:entry.uryuuHeavyFloor.audio}:{}),... (entry.uryuuCatchFx?{25:entry.uryuuCatchFx.audio}:{}),3:narutoFx.audio.hit,...(launch?{6:launch.impact.audio,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2]}:{}),...(heavy&&voice?{9:heavy.audio[9],31:voice.audio[2],32:voice.audio[3]}:{}),...(entry.uryuuDownJ?{18:entry.dash.audio}:{}),...(entry.uryuuRainArrow?{29:rainType6.voice,61:entry.uryuuRainArrow.sound(8)}:{})},[3,...(entry.uryuuHeavyFloor?[19]:[]),...(entry.uryuuCatchFx?[25]:[]),...(launch?[6,16,22,23]:[]),...(heavy&&voice?[9,31,32]:[]),...(entry.uryuuDownJ?[18]:[]),...(entry.uryuuRainArrow?[29,61]:[])],{getSfxGain});
+ const sound=createLocalRoundAudio({...(entry.uryuuGuard?{14:entry.uryuuGuard.audio.contact}:{}),...(entry.uryuuHeavyFloor?{19:entry.uryuuHeavyFloor.audio}:{}),... (entry.uryuuCatchFx?{25:entry.uryuuCatchFx.audio}:{}),3:narutoFx.audio.hit,...(launch?{6:launch.impact.audio,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2]}:{}),...(heavy&&voice?{9:heavy.audio[9],31:voice.audio[2],32:voice.audio[3]}:{}),...(entry.uryuuDownJ?{18:entry.dash.audio}:{}),...(entry.uryuuRainArrow?{29:rainType6.voice,61:entry.uryuuRainArrow.sound(8)}:{})},[3,...(entry.uryuuGuard?[14]:[]),...(entry.uryuuHeavyFloor?[19]:[]),...(entry.uryuuCatchFx?[25]:[]),...(launch?[6,16,22,23]:[]),...(heavy&&voice?[9,31,32]:[]),...(entry.uryuuDownJ?[18]:[]),...(entry.uryuuRainArrow?[29,61]:[])],{getSfxGain});
  const quality=stockQualityProfile(loadStockQuality());let gray=0,lastShine=null,stamps=[],shadowCounter=0,lastDash=null;
  return Object.freeze({
   unlock:()=>sound.unlock(),
   step(animation,contacts,battle,worldRan,previous){
+   for(const h of contacts)if(entry.uryuuGuard&&h.attacker==="p1"&&h.target==="p2"&&h.id==="k1"&&h.effectType===2&&["block","break"].includes(h.kind)){
+    track.mark({source:571,guardType:2,...h.hitCenter,age:0,add:true,facing:h.facing});track.cue(14);sound.play(14);
+    if(h.kind==="break"){track.mark({source:679,...h.hitCenter,age:0,add:true,facing:battle.p2.facing});track.startShakeX(6,400);track.cue(6);sound.play(6);}
+   }
    if(entry.uryuuDownJ&&animation){
     const a=previous?.p2,source=a?.uryuuDownJ;
     if(source?.shadow&&shadowCounter++>1){
