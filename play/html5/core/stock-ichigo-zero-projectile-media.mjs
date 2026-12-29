@@ -24,7 +24,7 @@ export function createZeroProjectileMedia(entry,{getSfxGain,slash}={}){
    if(e.type!=="normal-floor"&&e.type!=="low-floor")continue;
    track.mark({source:e.symbol,x:e.x,y:e.y,age:0});track.startShake(e.shakeY,500);play(e.soundId);
   }
-  for(const h of contacts)if(throws&&h.attacker==="p2"&&["sh1","sh2"].includes(h.id)&&h.hitType===11){track.mark({source:397,...h.hitCenter,age:0});play(25);}
+  for(const h of contacts)if(th&&battle.p2.actorSymbol!==729&&h.attacker==="p2"&&["sh1","sh2"].includes(h.id)&&h.hitType===11){track.mark({source:397,...h.hitCenter,age:0});play(25);}
   else if(throws&&h.attacker==="p2"&&h.id==="sh12"&&h.hitType===3){track.mark({source:651,...h.hitCenter,rotation:Math.trunc(Math.random()*360),age:0,add:true});play(9);flashes.push({color:16777215,alpha:20});track.startShake(6,400);if(h.hpAfter>0&&!sound.isPlaying(2)&&!sound.isPlaying(3)&&Math.random()<=.5)play(Math.random()<.5?3:2);}
   else if(throws&&h.attacker==="p2"&&(h.id==="sh22"||entry.zeroGroundBisha&&h.id==="bs2")&&h.hitType===6){track.mark({source:507,...h.hitCenter,rotation:Math.trunc(Math.random()*360),age:0,add:true});play(29);flashes.push({color:16777215,alpha:20});track.startShake(6,400);}
   else if(h.attacker==="p2"&&([108,129].includes(h.detachedSymbol)||h.id==="zh2"||entry.zeroUpperBisha&&h.id==="sbs"||entry.zeroGroundBisha&&["bs1","bs"].includes(h.id))&&h.hitType===5){
