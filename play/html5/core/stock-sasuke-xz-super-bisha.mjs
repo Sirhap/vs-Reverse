@@ -1,3 +1,4 @@
+import {hasSasukeXzGuardGrant} from "./stock-sasuke-xz-guard.mjs";
 // Original #602 ground S+I: full root timeline and four distinct source matrices.
 import {isOriginalSasukeXzSuperBisha} from "./original-stock-sasuke-xz.mjs";
 import {readSasukeXzJ4HitVO} from "./stock-sasuke-xz-first-j.mjs";
@@ -24,11 +25,11 @@ function advance(p,s,{animation=false}={}){
  }
  return own(p,n);
 }
-export function enterSasukeXzSuperBisha(p,a,input,{animation=false,enabled=true,constrainedX=a?.x,speedPlus=.5,j4Pack=null}={}){
+export function enterSasukeXzSuperBisha(p,a,input,{animation=false,enabled=true,constrainedX=a?.x,speedPlus=.5,j4Pack=null,entry=null}={}){
  if(!enabled||!isOriginalSasukeXzSuperBisha(p)||a?.id!=="sasuke_xz"||a.actorSymbol!=null&&a.actorSymbol!==602||!a.alive||!a.grounded||a.inAir||!Number.isFinite(a.qi)||a.qi<300||
  input?.super!==true||input.down!==true||["up","attack","skill","dash","assist","jump"].some(k=>input[k]))return null;
  const j=a.candidateJ,j4=a.active==="candidate-j"&&j?.actionLabel==="砍4"&&j.frame>=283&&j.frame<293&&readSasukeXzJ4HitVO(j4Pack,j);
- if(!j4&&(a.active!=="move"||!["idle","walk"].includes(a.pose)||a.actionState!==0))return null;
+ if(!j4&&!hasSasukeXzGuardGrant(entry,a)&&(a.active!=="move"||!["idle","walk"].includes(a.pose)||a.actionState!==0))return null;
  // F1155 is itself a script: shine(648163) before the cut-in, even if
  // the same world callback also advances the root to F1156.
  const s=advance(p,{frame:1155,childTick:0,phase:"super-bisha",pose:"skill",actionLabel:"超必杀",actionState:13,x:constrainedX+a.vecX*speedPlus,y:a.y,facing:a.facing,

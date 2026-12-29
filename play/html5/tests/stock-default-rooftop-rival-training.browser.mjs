@@ -32,6 +32,7 @@ try{
  const errors=[],external=[];p.on("pageerror",e=>errors.push(e.message));
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
  let blocked=0;if(chainMissing)await c.route("**/assets/stock-sasuke-xz-chain/actor.png",r=>{blocked++;return r.abort();});
+ if(fighter==="sasuke_xz"&&process.env.BVN_XZ_SUPER_MISSING){const file={actor:"stock-sasuke-xz-super-bisha/actor.png",sound:"stock-sasuke-xz-super-bisha/sound-440.wav",face:"stock-sasuke-xz-upper-bisha/face.png"}[process.env.BVN_XZ_SUPER_MISSING];assert(file);await c.route("**/assets/"+file,r=>{blocked++;return r.abort();});}
  if(fighter==="sasuke_xz"&&process.env.BVN_XZ_UPPER_BISHA_MISSING){const file={actor:"actor.png",voice:"sound-330.wav",face:"face.png"}[process.env.BVN_XZ_UPPER_BISHA_MISSING];assert(file);await c.route("**/assets/stock-sasuke-xz-upper-bisha/"+file,r=>{blocked++;return r.abort();});}
  if(fighter==="sasuke_xz"&&process.env.BVN_XZ_GROUND_BISHA_MISSING){const file={actor:"actor.png",voice:"sound-303.wav",face:"face.png"}[process.env.BVN_XZ_GROUND_BISHA_MISSING];assert(file);await c.route("**/assets/stock-sasuke-xz-ground-bisha/"+file,r=>{blocked++;return r.abort();});}
  if(j4Missing)await c.route("**/assets/stock-sasuke-xz-j4/actor.png",r=>{blocked++;return r.abort();});
@@ -918,6 +919,29 @@ try{
    await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","Original guard recovery");
    const rows=(await trace()).filter(r=>r.tick>=t),hits=rows.flatMap(r=>r.contacts),obs=await p.evaluate(()=>rooftopObserved);console.log("XZ GUARD",JSON.stringify({hits,frames:rows.filter((r,i)=>i===0||r.p2.frame!==rows[i-1].p2.frame).map(r=>[r.p2.frame,r.p2.energy,r.p2.ownGuard]),audio:obs.formats.slice(audio0)}));
    if(route==="rear"){assert.deepEqual(hits.map(h=>[h.kind,h.hpBefore,h.hpAfter]),[["hit",1000,960]]);assert.equal(rows.at(-1).p2.energy,100);assert(!rows.some(r=>r.xzJ5?.effects?.some(e=>e.source===571)));}else if(route==="break"){assert.deepEqual(hits.map(h=>[h.kind,h.hpBefore,h.hpAfter]),[["break",1000,994]]);assert(hits[0].energyBefore<8&&hits[0].energyAfter===0);assert(rows.some(r=>r.xzJ5?.effects?.some(e=>e.source===679)));}else{assert.deepEqual(hits.map(h=>[h.kind,h.hpBefore,h.hpAfter,h.energyBefore,h.energyAfter]),[["block",1000,998,100,92]]);assert(rows.some(r=>r.p2.frame===1300));assert(rows.some(r=>r.xzJ5?.effects?.some(e=>e.source===571)));assert(obs.formats.slice(audio0).some(f=>f.join()==="22050,1,13824"));}
+ }
+ if(fighter==="sasuke_xz"&&process.env.BVN_XZ_SUPER==="1"){
+   const route=process.env.BVN_XZ_SUPER_ROUTE,missing=process.env.BVN_XZ_SUPER_MISSING,trace=()=>p.evaluate(()=>bvnStockTrainingFightEvidence.rows);
+   await wait(w=>w.f.p1.hp===1000&&w.f.p2.qi===300&&w.f.p1.pose==="idle"&&w.f.p2.pose==="idle","Super ready");
+   if(route==="miss"){await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.x-w.f.p1.x>550,"Distant super anchor");await p.keyboard.up("ArrowRight");}
+   else{await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.x-w.f.p1.x<31,"Super approach");await p.keyboard.up("ArrowLeft");}
+   await wait(w=>w.f.p2.pose==="idle","Settle super anchor");
+   if(route==="j4"){await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.frame===281,"J4 original");await p.keyboard.up("Numpad1");await wait(w=>w.f.p2.frame===283,"J4 super cancel open");}
+   const t=(await read()).f.tick,audio0=await p.evaluate(()=>rooftopObserved.formats.length);
+   if(route==="guard"){await p.keyboard.down("ArrowDown");await wait(w=>w.f.p2.active==="guard"&&w.f.p2.frame===1297,"Signed guard ready");await p.keyboard.down("Numpad5");}
+   else if(route==="miss"){const rect=async key=>{const r=await p.locator(`#local-duel-controls [data-key="${key}"]`).boundingBox();assert(r);return {x:r.x+r.width/2,y:r.y+r.height/2};};await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:1,...await rect("ArrowDown")},{id:2,...await rect("Numpad5")}]});}
+   else{await p.keyboard.down("ArrowDown");await p.keyboard.down("Numpad5");}
+   if(missing){await p.clock.runFor(180);await p.keyboard.up("Numpad5");await p.keyboard.up("ArrowDown");await p.clock.runFor(600);assert(blocked>0);assert(!(await trace()).filter(r=>r.tick>=t).some(r=>r.p2.active==="xz-super-bisha"));}
+   else{await wait(w=>w.f.p2.active==="xz-super-bisha","Genuine super entry");if(route==="miss")await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});else{await p.keyboard.up("Numpad5");await p.keyboard.up("ArrowDown");}
+    await wait(w=>w.f.xzJ5?.groundFace!=null,"Source registered face");await wait(w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle","Super actual recovery");
+    const rows=(await trace()).filter(r=>r.tick>=t),hp=rows.at(-1).p1.hp,hits=rows.flatMap(r=>r.contacts).filter(h=>h.id.startsWith("cbs")),cut=rows.filter(r=>r.xzJ5?.groundFace!=null),obs=await p.evaluate(()=>rooftopObserved);
+    console.log("XZ SUPER",JSON.stringify({route,hp,hits,cut:cut.length,cutFrames:[...new Set(cut.map(r=>r.p2.frame))],audio:obs.formats.slice(audio0),slow:rows.filter(r=>r.xzJ5?.upJSlow?.left>0).length,face:obs.xzFaceStrip}));
+    assert.deepEqual([...new Set(cut.map(r=>r.p2.frame))],Array.from({length:57},(_,i)=>1158+i));assert(obs.xzFaceStrip>0);assert(cut.slice(1).every(r=>!r.worldRan&&r.p2.qi===0));assert(rows.some(r=>r.xzJ5?.upJSlow?.left===60));
+    if(route==="miss")assert.deepEqual([hits.length,hp],[0,1000]);else if(!route||route==="guard"){
+     assert.deepEqual(hits.map(h=>[h.id,h.sourceFrame,h.hpAfter]),[["cbs1",1219,850],["cbs2",1224,700],...Array.from({length:8},(_,i)=>["cbs3",1228+4*i,680-20*i]),["cbs",1260,520]]);
+    }else assert(hits.every(h=>h.hpAfter<h.hpBefore));
+    for(const f of [[11025,1,14350],[11025,1,16405],[11025,1,11035],[11025,1,45598],[22050,1,29952]])assert(obs.formats.slice(audio0).some(v=>v.join()===f.join()));
+   }
  }
  if(fighter==="sasuke_xz"&&process.env.BVN_XZ_GROUND_BISHA==="1"){
    await wait(w=>w.f.p1.hp===1000&&w.f.p2.qi===300&&w.f.p1.pose==="idle"&&w.f.p2.pose==="idle","Neutral I ready");
