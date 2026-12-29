@@ -13,7 +13,7 @@ const chainCases=Object.freeze({
  "砍3":{start:215,grant:226,end:234,idle:243,next:"砍4",damping:.5,cues:[217,219],hit:Object.freeze({...hit,id:"k3",power:70,hitType:3,hitx:5,hurtTime:600})},
  "砍4":{start:246,grant:257,end:263,idle:271,damping:1,cues:[248,250],hit:Object.freeze({...hit,id:"k4",power:90,hitType:3,hitx:10,hurtTime:600,hurtType:1})}
 });
-const attack=i=>i?.attack===true&&!["left","right","up","down","guard","catch","jump","dash","skill","super","assist"].some(k=>i[k]);
+const attack=i=>i?.attack===true&&!["left","right","up","down","guard","catch","jump","super","assist"].some(k=>i[k]);
 export function enterKarinFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false}={}){
  if(!enabled||preempted||alive!==true||grounded!==true||!attack(input)||a?.id!=="karin"||
    a.actorSymbol!=null&&a.actorSymbol!==425||![1,-1].includes(a.facing)||a.vecY!==0||![a.x,a.y].every(Number.isFinite)||
@@ -42,6 +42,9 @@ export function enterKarinForcedJ2(chain,direction,prior){
 }
 export function readKarinFirstJHitVO(pack,s){return live.has(s)&&s.actionLabel==="砍1"&&isOriginalKarinFirstJ(pack)?hit:null;}
 export function readKarinChainHitVO(pack,s){return live.has(s)&&isOriginalKarinChain(pack)?chainCases[s.actionLabel]?.hit??null:null;}
+export function hasKarinChainAttackGrant(s){
+ if(!live.has(s))return false;const p=chainCases[s.actionLabel];return !!p?.next&&s.frame>=p.grant&&s.frame<p.end;
+}
 export function hasKarinChainGrant(s,next){
  if(!live.has(s))return false;const p=chainCases[s.actionLabel];
  if(!p||s.frame<p.grant||s.frame>=p.end)return false;

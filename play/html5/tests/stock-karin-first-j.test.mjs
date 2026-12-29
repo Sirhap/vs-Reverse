@@ -21,3 +21,9 @@ test("actual original J2 handoff requires a granted frame and real first-form ac
  assert.equal(a.pose,"attack");const next=stepKarinFirstJ(a,{input:{attack:true}});
  assert.deepEqual([next.pose,next.frame,next.actionLabel],["handoff",188,"砍2"]);assert(a.x<200);
 });
+
+test("Original FighterKeyCtrl neutral J outranks U and held dash before the granted chain",()=>{
+ const a=enterKarinFirstJ(base,{attack:true,skill:true,dash:true},{alive:true,grounded:true});assert(a);let s=a;
+ while(s.frame<171)s=stepKarinFirstJ(s,{animation:true});
+ assert.equal(stepKarinFirstJ(s,{input:{attack:true,skill:true,dash:true}}).actionLabel,"砍2");
+});
