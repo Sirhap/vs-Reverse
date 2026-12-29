@@ -1,3 +1,4 @@
+import {hasOneTailGuardGrant} from "./stock-arcade-naruto-four-tail-guard.mjs";
 // #1302 down U F366–385; source J3 F181–190 also grants 招2.
 import {isOriginalNarutoOneTailDownU} from "./original-naruto-one-tail-down-u.mjs";
 import {ownsNarutoWankai} from "./stock-arcade-naruto-wankai-clock.mjs";
@@ -8,7 +9,7 @@ import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 import {stockSecondJWorldRect} from "./stock-second-j.mjs";
 const f=Object.freeze,owned=new WeakMap();
 export function ownsOneTailDownU(a,m){const tag=owned.get(a?.formDownUState);return isArcadeNarutoPlayer(a,m)&&tag?.m===m&&tag.p===a.formDownU&&isOriginalNarutoOneTailDownU(tag.p)&&a.frame===a.formDownUState.frame&&a.active==="naruto-yw-down-u";}
-export const hasOneTailDownUGrant=a=>a.active==="naruto-yw-move"&&a.actionState===0&&["idle","walk"].includes(a.pose)||a.active==="naruto-yw-chain"&&a.formCut===3&&a.frame>=181&&a.frame<191&&a.actionState===10;
+export const hasOneTailDownUGrant=a=>hasOneTailGuardGrant(a)||a.active==="naruto-yw-move"&&a.actionState===0&&["idle","walk"].includes(a.pose)||a.active==="naruto-yw-chain"&&a.formCut===3&&a.frame>=181&&a.frame<191&&a.actionState===10;
 export function canEnterOneTailDownU(a,k,enabled){return enabled&&a.actorSymbol===1302&&a.alive&&a.grounded&&!a.inAir&&hasOneTailDownUGrant(a)&&k.down&&k.skill&&(a.active==="naruto-yw-chain"||!k.attack)&&!["left","right","up","super","dash","assist","jump","guard","catch"].some(n=>k[n]);}
 export function stepOneTailDownU(a,m,k,c){
  const p=c.resources?.p1?.narutoFormDownU,prior=a.active==="naruto-yw-down-u";
