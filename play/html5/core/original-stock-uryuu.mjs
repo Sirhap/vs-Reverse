@@ -3,6 +3,7 @@ import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const root=new URL("../assets/",import.meta.url),owned=new WeakMap(),pins=Object.freeze({
  "throw-1":"9f757e9918c85fe65125148bfbec83f8baa85c13f398d00e423570f0c4709726",
  "throw-2":"e0009a1b8b9997ab3f2e1bf70c4418a0f483e3c7c9967b533c272f4d65708d6c",
+ "super-bisha":"3fe477b174e6a11f2f10a687001b95f3ccd66c251c530f307a83ffb855318e1e",
  "ground-bisha":"8d522c6542f9191705f1d32f91a84a67d123199b6d52673c7782cae498d71b4d",
  "air-bisha":"7626f1fc42418d486943487d85cd0108f608ecae7eeaba6f4918bd2d222aca50",
  motion:"1ef6046e5e3c80bd70ea7fa9d242955ad7c7f5403102d856cc5e22ee2afadfc7",
@@ -68,8 +69,8 @@ async function load(group,{signal}={}){
    sound:f=>owned.has(pack)?sounds.get(f)??null:null,
    voices:role=>owned.has(pack)?(role==="hurt"?["voice4","voice1"]:role==="hurtFly"?["voice3"]:role==="die"?["voice2"]:[]).map(k=>sounds.get(k)).filter(Boolean):[],
    bodyArea:(f,x,y,d)=>box("body",f,x,y,d),
-   ...(["up-u","up-j","down-j","rain-arrow","throw-1","throw-2" ,"ground-bisha","air-bisha"].includes(group)?{attackArea:(f,x,y,d)=>box("hitMarker",f,x,y,d)}:{}),
-   ...(["rain-arrow","throw-1","throw-2" ,"ground-bisha","air-bisha"].includes(group)?{attackLabel:f=>row(f)?.attackLabel??null}:{}),
+   ...(["up-u","up-j","down-j","rain-arrow","throw-1","throw-2" ,"ground-bisha","air-bisha","super-bisha"].includes(group)?{attackArea:(f,x,y,d)=>box("hitMarker",f,x,y,d)}:{}),
+   ...(["rain-arrow","throw-1","throw-2" ,"ground-bisha","air-bisha","super-bisha"].includes(group)?{attackLabel:f=>row(f)?.attackLabel??null}:{}),
    ...(["j1","j2"].includes(group)?{isArrowLaunch:f=>Boolean(row(f)?.arrowMarker&&f===(group==="j2"?180:149))}:{}),
    ...(group==="j3"?{arrowSeed:(name,x,y,d)=>{if(!owned.has(pack)||!valid(x,y,d))return null;const a=m.arrows[name];if(!a)return null;return {x:x+d*a.spawn[0]+a.spawn[2],y:y+a.spawn[1]+a.spawn[3],bounds:a.bounds,render:a.render};}}:{}),
    ...(["air-j","air-u"].includes(group)?{airArrowSeed:(f,x,y,d)=>{if(!owned.has(pack)||!valid(x,y,d)||!row(f)?.airMarker)return null;const a=m.airArrow;return {x:x+d*a.spawn[0]+a.spawn[2],y:y+a.spawn[1]+a.spawn[3],bounds:a.bounds,render:a.render};}}:{}),
@@ -123,4 +124,4 @@ export const loadOriginalUryuuAirJ=o=>load("air-j",o),isOriginalUryuuAirJ=p=>own
 export const loadOriginalUryuuAirU=o=>load("air-u",o),isOriginalUryuuAirU=p=>owned.get(p)==="air-u";
 export const loadOriginalUryuuThrow=(kind,o)=>[1,2].includes(kind)?load(`throw-${kind}`,o):null,isOriginalUryuuThrow=(p,k)=>[1,2].includes(k)&&owned.get(p)===`throw-${k}`;
 
-export const loadOriginalUryuuBisha=(kind,o)=>["ground","air"].includes(kind)?load(`${kind}-bisha`,o):null,isOriginalUryuuBisha=(p,kind)=>["ground","air"].includes(kind)&&owned.get(p)===`${kind}-bisha`;
+export const loadOriginalUryuuBisha=(kind,o)=>["ground","air","super"].includes(kind)?load(`${kind}-bisha`,o):null,isOriginalUryuuBisha=(p,kind)=>["ground","air","super"].includes(kind)&&owned.get(p)===`${kind}-bisha`;
