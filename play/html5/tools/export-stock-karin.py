@@ -13,9 +13,9 @@ J = T['_SPRITES']
 SHA = '42fbba0adc86430fff9eaae7cfb021ecc99ce2aadb4c33bc2812c87bab54c088'
 OUTER = (65536, -4, 4, 65536, -17, -444)
 GROUPS = {'dash':set(range(22,36)), 'motion': {1, *range(10,19), *range(49,74), *range(1076,1135)},
-          'j1': set(range(165,179)),
+          'j1': set(range(165,179)), 'chain': {*range(188,207),*range(215,243),*range(246,271)},
           'reactions': {*range(965,973),*range(989,1039),*range(1051,1058),*range(1150,1220),*range(1227,1252)}}
-CUES = {'dash':{},'motion':{1080:293,1110:179},'j1':{167:44},'reactions':{1053:396,1167:44,1183:416}}
+CUES = {'dash':{},'motion':{1080:293,1110:179},'j1':{167:44},'chain':{191:44,217:58,219:61,248:99,250:61},'reactions':{1053:396,1167:44,1183:416}}
 def export(assets,jar,out):
     source=assets/'fighter/karin.swf'; raw=source.read_bytes()
     assert W['sha'](raw)==SHA and W['sha'](jar.read_bytes())==T['FFDEC_SHA']
@@ -52,7 +52,7 @@ def export(assets,jar,out):
         visual=[];markers={}
         for dep,(sym,mat,name,color) in sorted(slots.items()):
             if name:
-                assert name in ('AImain','bdmn','k1atm') and (name=='AImain' or sym==4)
+                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','k4atm') and (name=='AImain' or sym==4)
                 if name!='AImain':markers[name]=mat
                 continue
             assert color[0][:3]==(256,256,256) and color[1]==(0,0,0,0) and 0<=color[0][3]<=256
@@ -68,8 +68,8 @@ def export(assets,jar,out):
                 else:anim=[[sym,W['IDENTITY']]]
                 children[sym]=anim;leaves.update(leaf for leaf,_ in anim)
         assert visual or 25<=f<=30
-        rows[f]=[visual,markers.get('bdmn'),markers.get('k1atm')]
-    assert sorted(f for f in wanted if rows[f][2] is not None)==[167,168]
+        rows[f]=[visual,markers.get('bdmn'),next((markers[k] for k in ('k1atm','k2atm','k3atm','k4atm') if k in markers),None)]
+    assert sorted(f for f in wanted if rows[f][2] is not None)==[167,168,191,192,219,220,250,251]
     assert rows[167][2]==(25675,0,0,28498,98,-379)
     assert rows[167][1]==(28580,0,0,74412,-271,-477)
     rasters={}
