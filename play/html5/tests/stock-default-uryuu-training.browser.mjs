@@ -1,5 +1,6 @@
 import {exerciseUryuuBurst} from "./helpers/uryuu-burst-route.mjs";
 import {exerciseUryuuGuard} from "./helpers/uryuu-guard-route.mjs";
+import {exerciseUryuuBishaGrants} from "./helpers/uryuu-bisha-grants.mjs";
 import {exerciseUryuuSuper} from "./helpers/uryuu-super-route.mjs";
 import {exerciseUryuuDash} from "./helpers/uryuu-dash-route.mjs";
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
@@ -65,7 +66,7 @@ try{
   assert.deepEqual(w.s.events.find(e=>e.type==="load-complete"&&e.job.kind==="fight-bgm").job.tracks[1],{id:"uryuu",url:"assets/bgm/bleach.mp3",rate:.7});
   w=await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"normal training");
   assert.equal(w.f.p2.id,"uryuu");assert.equal(w.f.p2.frame,1);assert.equal(w.f.p2.energy,150);assert.equal(w.f.p2.energyMax,150);
-  if(process.env.BVN_URYUU_TRAIN_GUARD){await exerciseUryuuGuard({p,c,read,wait});}else if(process.env.BVN_URYUU_TRAIN_BURST){await exerciseUryuuBurst({p,c,wait,read});}else if(process.env.BVN_URYUU_TRAIN_SUPER){await exerciseUryuuSuper({p,c,read,wait,route:process.env.BVN_URYUU_TRAIN_SUPER});}else if(process.env.BVN_URYUU_TRAIN_DASH==="1"){await exerciseUryuuDash({p,c,wait,read});}else{
+  if(process.env.BVN_URYUU_TRAIN_I_GRANTS){await exerciseUryuuBishaGrants({p,c,wait,read});}else if(process.env.BVN_URYUU_TRAIN_GUARD){await exerciseUryuuGuard({p,c,read,wait});}else if(process.env.BVN_URYUU_TRAIN_BURST){await exerciseUryuuBurst({p,c,wait,read});}else if(process.env.BVN_URYUU_TRAIN_SUPER){await exerciseUryuuSuper({p,c,read,wait,route:process.env.BVN_URYUU_TRAIN_SUPER});}else if(process.env.BVN_URYUU_TRAIN_DASH==="1"){await exerciseUryuuDash({p,c,wait,read});}else{
   await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.pose==="walk","source keyboard move");await p.keyboard.up("ArrowLeft");
   await wait(w=>w.f.p2.pose==="idle","source stop");const x0=(await read()).f.p2.x;
   const cdp=await c.newCDPSession(p),hold=async(key,ms)=>{
