@@ -3,7 +3,7 @@ import {enterNeixuDownU,stepNeixuDownU} from "./stock-ichigo-neixu-down-u.mjs";
 import {enterNeixuDirection,stepNeixuDirection,hasNeixuDirectionGrant} from "./stock-ichigo-neixu-direction-j.mjs";
 import {pollZeroWanKai,stepZeroWanKai,isZeroWanKaiClock} from "./stock-ichigo-zero-wankai.mjs";
 import {createStockWalk,advanceStockWalkPosition} from "./stock-walk.mjs";
-import {createJumpPreviewState,stepJumpPreview} from "./jump-preview-state.mjs";
+import {createJumpPreviewState,stepJumpPreview,hasJumpLandingAttack} from "./jump-preview-state.mjs";
 import {resolveStagePosition} from "./xianshi-stage.mjs";
 import {beginStockSingleFocus,stepStockSingleFocus} from "./stock-settlement-stage.mjs";
 import {enterGrantedNeixuFirstJ,enterIchigoNeixuFirstJ,stepIchigoNeixuFirstJ,readIchigoNeixuFirstJHitVO,readIchigoNeixuChainHitVO} from "./stock-ichigo-neixu-first-j.mjs";
@@ -21,7 +21,8 @@ export function pollNeixuGrantedSlash(e,a,input,c,x){
  if(c.actionEnabled===false||!input.attack)return null;
  const direction=a.active==="neixu-direction-j"&&a.neixuDirectionJ?.frame===a.frame&&hasNeixuDirectionGrant(e.neixuDirectionJ,a.neixuDirectionJ,"砍1");
  const checker=a.active==="neixu-ground-projectile"&&a.neixuGroundProjectile?.frame===a.frame&&hasNeixuGroundProjectileGrant(e.neixuGroundProjectiles,a.neixuGroundProjectile,"砍1");
- const n=enterGrantedNeixuFirstJ({...a,x},input,direction||checker);
+ const landing=a.active==="move"&&hasJumpLandingAttack(a.move)&&a.move.jumpState.fighter==="ichigo_neixu"&&a.frame===a.move.jumpState.frame&&a.frame>=68&&a.frame<73;
+ const n=enterGrantedNeixuFirstJ({...a,x},input,direction||checker||landing);
  if(!n)return null;
  const transformed=a.id==="ichigo_zero";
  return {...a,...n,id:a.id,neixuDirectionJ:null,neixuGroundProjectile:null,active:transformed?"zero-neixu-j":"candidate-j",candidateJ:transformed?null:n,zeroNeixuJ:transformed?n:null,cachedBodyFrame:n.frame};

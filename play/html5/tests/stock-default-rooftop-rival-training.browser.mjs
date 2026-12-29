@@ -1348,6 +1348,7 @@ try{
  if(["ichigo_zero","ichigo_neixu"].includes(fighter)&&process.env.BVN_NEIXU_DIVE==="1"){const {verifyNeixuDive}=await import("./verify-neixu-air-dive.mjs");await verifyNeixuDive({p,read,wait,fighter});}
  if(["ichigo_zero","ichigo_neixu"].includes(fighter)&&process.env.BVN_NEIXU_SWORD==="1"){const {verifyNeixuAirSword}=await import("./verify-neixu-air-sword.mjs");await verifyNeixuAirSword({p,read,wait,fighter});}
  if(["ichigo_zero","ichigo_neixu"].includes(fighter)&&process.env.BVN_NEIXU_THROWS==="1"){const {verifyNeixuThrows}=await import("./verify-neixu-throws.mjs");await verifyNeixuThrows({p,cdp,read,wait,fighter});}
+ if(["ichigo_zero","ichigo_neixu"].includes(fighter)&&process.env.BVN_NEIXU_LAND==="1"){const {verifyNeixuLanding}=await import("./verify-neixu-landing.mjs");await verifyNeixuLanding({p,read,wait,fighter});}
  if(["ichigo_zero","ichigo_neixu"].includes(fighter)&&process.env.BVN_NEIXU_GRANTS==="1"){const {verifyNeixuGrants}=await import("./verify-neixu-ground-grants.mjs");await verifyNeixuGrants({p,read,wait,fighter});}
  if(fighter==="ichigo_zero"&&process.env.BVN_NEIXU_TRANSFORM_GROUND_PROJECTILE==="1"){const {verifyIchigoNeixuGroundProjectileTraining}=await import("./verify-ichigo-neixu-ground-projectile-training.mjs");await verifyIchigoNeixuGroundProjectileTraining({p,cdp,read,wait});}
  if(fighter==="ichigo_zero"&&process.env.BVN_NEIXU_TRANSFORM_DOWN_U==="1"){const {verifyIchigoNeixuDownUTraining}=await import("./verify-ichigo-neixu-down-u-training.mjs");await verifyIchigoNeixuDownUTraining({p,cdp,read,wait});}
