@@ -4,9 +4,11 @@ import {isOriginalIchigoNeixuGroundProjectiles} from "./original-stock-ichigo-ne
 import {hasIchigoNeixuGroundGrant} from "./stock-ichigo-neixu-first-j.mjs";
 import {hasNeixuDirectionGrant} from "./stock-ichigo-neixu-direction-j.mjs";
 import {hasNeixuDownUGrant} from "./stock-ichigo-neixu-down-u.mjs";
+import {ownsNeixuAir} from "./stock-ichigo-neixu-air.mjs";
 import {intersectStockBodies} from "./stock-body-push.mjs";
 const F=Object.freeze,actions=new WeakMap(),shots=new WeakMap(),issued=new WeakSet(),hits=new WeakMap(),own=(map,p,s)=>(map.set(s,p),F(s));
 const vo=(id,power,hitType,hitx,hity,hurtTime,hurtType)=>F({id,power,hitType,hitx,hity,hurtTime,hurtType,isBreakDef:false});
+const airSword=vo("tk",50,4,3,5,500,0);
 const real=vo("zh1",40,6,3,0,400,0),neutral=vo("zh12",80,5,7,-3,0,1),upper=vo("zh3",100,5,6,-6,0,1);
 export const ownsNeixuGroundProjectile=(p,s)=>isOriginalIchigoNeixuGroundProjectiles(p)&&actions.get(s)===p;
 export const ownsNeixuShot=(p,s)=>isOriginalIchigoNeixuGroundProjectiles(p)&&shots.get(s)===p;
@@ -49,13 +51,19 @@ export function fireNeixuShot(p,s,a,tick){
  if(!ownsNeixuGroundProjectile(p,s)||!s.fire||issued.has(s)||a?.id!==s.id||a.slot!=="p2"||a.actorSymbol!==729||a.frame!==s.frame||a.facing!==s.facing||!Number.isFinite(tick))return null;
  const kind=s.frame===466?"zh12":s.frame===598?"zh3":null,spec=kind&&p.projectile(kind);if(!spec)return null;issued.add(s);return own(shots,p,{id:`p2-${kind}-${tick}`,kind,symbol:340,owner:"p2",facing:s.facing,x:a.x+spec.x*s.facing+1,y:a.y+spec.y-479/20,vx:(kind==="zh3"?5:13)*s.facing,vy:kind==="zh3"?-5:0,ttl:3600,frame:1,child:1,phase:"flight",hp:100});
 }
+export function fireNeixuAirShot(p,air,s,a,tick){
+ if(!isOriginalIchigoNeixuGroundProjectiles(p)||!ownsNeixuAir(air,s)||s.phase!=="sword"||!s.fire||s.frame!==119||issued.has(s)||a.id!==s.id||a.slot!=="p2"||a.actorSymbol!==729||a.frame!==119)return null;
+ const spec=p.projectile("tk",air);if(!spec)return null;issued.add(s);
+ return own(shots,p,{id:`p2-tk-${tick}`,kind:"tk",air,symbol:340,owner:"p2",facing:s.facing,x:a.x+spec.x*s.facing+1,y:a.y+spec.y-479/20,vx:10*s.facing,vy:10,ttl:120,frame:1,child:1,phase:"flight",hp:100});
+}
 export function advanceNeixuShot(p,s,{animation=false,worldRan=true,stage,speedPlus=.5}={}){
  if(!ownsNeixuShot(p,s)||!stage)return null;if(!worldRan)return s;let n={...s};
  if(n.phase==="flight"){
-  const up=n.kind==="zh3";n.x+=n.vx*speedPlus;n.y+=n.vy*speedPlus;n.vx=n.facing*Math.min(up?15:30,n.vx*n.facing+(up?2:4)*speedPlus);
+  const up=n.kind==="zh3";n.x+=n.vx*speedPlus;n.y+=n.vy*speedPlus;n.vx=n.facing*Math.min(up?15:30,n.vx*n.facing+(up||n.kind==="tk"?2:4)*speedPlus);
   // Weird but original: source maxSpeed.y is -15 (not min), so first update
   // jumps to -15 then accelerates negative until default min=-999.
   if(up)n.vy=Math.max(-999,Math.min(-15,n.vy-2*speedPlus));
+  if(n.kind==="tk")n.vy=Math.min(30,n.vy+2*speedPlus);
   if(--n.ttl<=0)return null;
   if(n.y>stage.playerBottom){n.phase="hit";n.frame=6;n.floor=true;}
   else if(n.x<stage.left-20||n.x>stage.right+20||n.y>stage.bottom+20)return null;
@@ -65,6 +73,6 @@ export function advanceNeixuShot(p,s,{animation=false,worldRan=true,stage,speedP
 }
 export function sampleNeixuShot(p,s,a,body,{animation=false}={}){
  if(!ownsNeixuShot(p,s)||s.phase!=="flight"||!animation||a?.id!=="ichigo"||a.slot!=="p1"||!a.alive||a.canBeHit===false||a.isAllowBeHit===false||a.hitGap>0||a.cachedBodyFrame!==a.frame)return null;
- const area=p.projectile(s.kind)?.rect,rect=area&&intersectStockBodies({x:s.x+(s.facing===1?area.x:-area.x-area.width),y:s.y+area.y,width:area.width,height:area.height},body);return rect?own(hits,s,{hitVO:s.kind==="zh3"?upper:neutral,rect,sourceFrame:s.frame,detachedSymbol:340,neixuShot:s}):null;
+ const area=p.projectile(s.kind,s.air)?.rect,rect=area&&intersectStockBodies({x:s.x+(s.facing===1?area.x:-area.x-area.width),y:s.y+area.y,width:area.width,height:area.height},body);return rect?own(hits,s,{hitVO:s.kind==="tk"?airSword:s.kind==="zh3"?upper:neutral,rect,sourceFrame:s.frame,detachedSymbol:340,neixuShot:s}):null;
 }
 export const hitNeixuShot=(p,s,h)=>ownsNeixuShot(p,s)&&hits.get(h)===s&&s.phase==="flight"?own(shots,p,{...s,phase:"hit",frame:6}):null;

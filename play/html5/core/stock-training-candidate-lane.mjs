@@ -3,7 +3,7 @@ import {cursedFloorThrows as zyThrows} from "./stock-sasuke-zy-throws.mjs";
 import {enterSasukeXzSuperBisha,stepSasukeXzSuperBisha,isSasukeXzSuperBisha,sampleSasukeXzSuperBisha} from "./stock-sasuke-xz-super-bisha.mjs";
 import {enterSasukeZyUpU,stepSasukeZyUpU,fireSasukeZyUpU,advanceSasukeZyUpUChild,sampleSasukeZyUpUChild,hitSasukeZyUpUChild,sasukeZyUpUGrant} from "./stock-sasuke-zy-up-u.mjs";
 import {enterUryuuBisha,stepUryuuBisha,resumeUryuuBisha,isUryuuBishaClock,sampleUryuuBisha} from "./stock-uryuu-bisha.mjs";
-import {enterNeixuGroundProjectile,stepNeixuGroundProjectile,sampleNeixuGroundProjectileRoot,fireNeixuShot,advanceNeixuShot,sampleNeixuShot,hitNeixuShot} from "./stock-ichigo-neixu-ground-projectiles.mjs";
+import {enterNeixuGroundProjectile,stepNeixuGroundProjectile,sampleNeixuGroundProjectileRoot,fireNeixuAirShot,fireNeixuShot,advanceNeixuShot,sampleNeixuShot,hitNeixuShot} from "./stock-ichigo-neixu-ground-projectiles.mjs";
 import {enterNeixuDownU,stepNeixuDownU,sampleNeixuDownU} from "./stock-ichigo-neixu-down-u.mjs";
 import {enterNeixuDirection,stepNeixuDirection,sampleNeixuDirection} from "./stock-ichigo-neixu-direction-j.mjs";
 import {enterUryuuThrow1,enterUryuuThrow2,stepUryuuThrow1,stepUryuuThrow2,readUryuuThrow1Hit,readUryuuThrow2Hit,isUryuuThrowClock} from "./stock-uryuu-throws.mjs";
@@ -1447,7 +1447,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   const neixuPack=id==="ichigo_neixu"?entry.neixuGroundProjectiles:id==="ichigo_zero"&&n.actorSymbol===729?entry.zeroNeixu?.neixuGroundProjectiles:null;
   if(a.slot==="p2"&&neixuPack&&c.mode===40){
    const shots=(a.neixuShots??[]).map(q=>advanceNeixuShot(neixuPack,q,{animation:c.animation,stage:c.stage,speedPlus:c.speedPlus??.5})).filter(Boolean);
-   const spawn=fireNeixuShot(neixuPack,n.neixuGroundProjectile,{...n,actorSymbol:729},c.tick);if(spawn)shots.push(spawn);n={...n,neixuShots:F(shots)};
+   const spawn=fireNeixuShot(neixuPack,n.neixuGroundProjectile,{...n,actorSymbol:729},c.tick)??fireNeixuAirShot(neixuPack,(id==="ichigo_zero"?entry.zeroNeixu:entry)?.neixuAir,n.neixuAir,n,c.tick);if(spawn)shots.push(spawn);n={...n,neixuShots:F(shots)};
   }
   if(a.slot==="p2"&&entry.zeroGroundProjectiles&&c.mode===40){
    const pack=entry.zeroGroundProjectiles,shots=(a.zeroShots??[]).map(q=>advanceZeroShot(pack,q,{animation:c.animation,stage:c.stage,speedPlus:c.speedPlus??.5})).filter(Boolean);
@@ -2082,6 +2082,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    if(id==="ichigo_zero"&&entry.zeroUpperBisha&&hitVO.id==="sbs")return {...beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit),qi:Math.min(300,victim.qi+Math.min(20,hitVO.power*.08))};
    if(owner.slot==="p2"&&hitVO.id==="k3"&&(id==="ichigo_neixu"&&entry.neixuChain||id==="ichigo_zero"&&owner.actorSymbol===729&&entry.zeroNeixu?.neixuChain))return {...beginSasukeXzJ4Hurt(victim,hit),isAllowBeHit:false,qi:Math.min(300,victim.qi+hitVO.power*.08)};
    if(owner.slot==="p2"&&owner.actorSymbol===729&&owner.active==="neixu-air"&&hitVO.id==="tz")return {...beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit),neixuProjectileHit:true,qi:Math.min(300,victim.qi+hitVO.power*.08)};
+   if(h.detachedSymbol===340&&owner.slot==="p2"&&owner.actorSymbol===729&&hitVO.id==="tk")return {...beginSasukeXzJ4Hurt(victim,hit),isAllowBeHit:false,qi:Math.min(300,victim.qi+hitVO.power*.08)};
    if(h.detachedSymbol===340&&owner.slot==="p2"&&owner.actorSymbol===729)return {...beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit),neixuProjectileHit:true,qi:Math.min(300,victim.qi+hitVO.power*.08)};
    if(owner.slot==="p2"&&owner.actorSymbol===729&&owner.active==="neixu-ground-projectile"&&hitVO.id==="zh1")return {...beginSasukeXzJ4Hurt(victim,hit),isAllowBeHit:false,qi:Math.min(300,victim.qi+hitVO.power*.08)};
    if(owner.slot==="p2"&&owner.actorSymbol===729&&owner.active==="neixu-down-u")return {...beginSasukeXzJ4Hurt(victim,hit),isAllowBeHit:false,qi:Math.min(300,victim.qi+hitVO.power*.08)};
