@@ -13,6 +13,7 @@ const F=Object.freeze,grants=new WeakMap(),box=r=>r&&({left:r.x,top:r.y,right:r.
 const signed=e=>isOriginalKenpachiGuard(e?.kenpachiGuard)&&isOriginalStockLightSlashGuard(e?.kenpachiSlashGuard);
 function idle(a){const stand=createStockWalk("kenpachi",a);return {...a,...stand,move:createJumpPreviewState(stand),active:"move",pose:"idle",frame:1,vecX:0,vecY:0,actionState:0,actionLabel:"站立",idleFrame:2,childFrame:0,cachedBodyFrame:null,justDefenseFrames:6,defenseActive:false,defenseHiting:false,isDefensing:false,defenseHit:null,kenpachiGuardGrant:null,kenpachiGuardHold:null,currentHurtDamage:0};}
 export function hasKenpachiGuardGrant(e,a){return signed(e)&&a?.active==="guard"&&a.id==="kenpachi"&&a.actorSymbol===503&&a.slot==="p2"&&a.alive&&a.grounded&&!a.inAir&&a.actionState===20&&!a.defenseHiting&&a.pose==="guard"&&a.guardProfile===profile&&a.frame===a.kenpachiGuardGrant?.frame&&grants.get(a.kenpachiGuardGrant)===e;}
+export const hasKenpachiGuardAssistGrant=a=>{const e=grants.get(a?.kenpachiGuardGrant);return !!e&&hasKenpachiGuardGrant(e,a);};
 export const hasKenpachiGuardGroundGrant=(packs,a)=>{const e=grants.get(a?.kenpachiGuardGrant);return e?.kenpachiGround===packs&&hasKenpachiGuardGrant(e,a);};
 export const leaveKenpachiGuard=()=>({kenpachiGuardGrant:null,defenseActive:false,defenseHiting:false,isDefensing:false,defenseHit:null,defenseHold:0});
 export function stepKenpachiGuard(e,a,input,c){
