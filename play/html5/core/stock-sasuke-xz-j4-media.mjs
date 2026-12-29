@@ -23,11 +23,11 @@ export function createKenpachiJ3Media(entry,{getSfxGain}={}){
 }
 export function createNeixuJ3Media(entry,{getSfxGain}={}){
  if(!isOriginalIchigoNeixuChain(entry?.neixuChain)||!isOriginalTentenType6(entry?.neixuHeavy)||!isOriginalIchigoHurtVoice(entry?.neixuVoice))return null;
- return createHeavyMedia(entry.neixuHeavy,entry.neixuVoice.audio,["k3","kj1","zh1"],{getSfxGain});
+ return createHeavyMedia(entry.neixuHeavy,entry.neixuVoice.audio,["k3","kj1","zh1","tz"],{getSfxGain});
 }
 export function createZeroJ3Media(entry,{getSfxGain}={}){
  if(entry?.id!=="ichigo_zero"||!isOriginalIchigoZeroChain(entry.zeroChain)||!isOriginalTentenType6(entry.zeroHeavy)||!isOriginalIchigoHurtVoice(entry.zeroHurtVoice))return null;
- const heavy=createHeavyMedia(entry.zeroHeavy,entry.zeroHurtVoice.audio,["k3","kj1","kj2","zh1"],{getSfxGain});
+ const heavy=createHeavyMedia(entry.zeroHeavy,entry.zeroHurtVoice.audio,["k3","kj1","kj2","zh1","tz"],{getSfxGain});
  const d=entry.zeroDirectionJ,dust=entry.zeroDirectionDust;
  if(!isOriginalIchigoZeroDirectionJ(d)||!dust)return heavy;
  const frames=[163,164,199,205],sound=createLocalRoundAudio({18:dust.audio[18],...Object.fromEntries(frames.map(f=>[f,d.sound(f)]))},[18,...frames],{getSfxGain});
