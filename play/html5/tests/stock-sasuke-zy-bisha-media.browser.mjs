@@ -22,10 +22,19 @@ const br=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});try{
     if(s.pose!=="idle"){ctx.clearRect(0,0,800,600);pack.draw(ctx,s.frame,400,550,s.facing);paints+=Number(ctx.getImageData(0,0,800,600).data.some((v,i)=>i%4===3&&v));}
    }ret.push([up,face,paints]);
   }
-  for(const [id,hitType,kind] of [["bs1",9,"hit"],["bs",4,"hit"],["sbs",7,"hit"],["bs",4,"block"],["sbs",7,"block"]]){
+  const {enterSasukeZySuperBisha:enterSuper,stepSasukeZySuperBisha:stepSuper,spawnSasukeZyKirin:spawn,stepSasukeZyKirin:advance}=await import("./stock-sasuke-zy-super-bisha.mjs");
+  let s=enterSuper(e,{...host,qi:300},{super:true,down:true}),child=null,superFace=0,kirinPaint=0;
+  const p=e.zySuperBisha;while(s.pose!=="idle"||child){
+   if(s.pose!=="idle")s=stepSuper(p,s,{animation:true,worldRan:!s.casterOnly});
+   if(child)child=advance(p,child,{animation:true});if(s.spawn)child=spawn(p,s,{...host,...s},target,729);
+   const a={...host,...s,zySuperBisha:s,zyKirin:child?[child]:[]};b.advance(true,a,target,camera);
+   if(b.hidden()){ctx.clearRect(0,0,800,600);b.drawBack(ctx);superFace+=Number(ctx.getImageData(0,100,800,350).data.some((v,i)=>i%4!==3&&v));}
+   if(child){ctx.clearRect(0,0,800,600);b.drawShots(ctx,a);kirinPaint+=Number(ctx.getImageData(0,0,800,600).data.some((v,i)=>i%4===3&&v));}
+  }
+  for(const [id,hitType,kind] of [["bs1",9,"hit"],["bs",4,"hit"],["sbs",7,"hit"],["bs",4,"block"],["sbs",7,"block"],["cbs1",9,"hit"],["cbs",5,"hit"]]){
    const h={id,hitType,attacker:"p2",target:"p1",kind,hitCenter:{x:450,y:450},facing:1};m.step(true,[h],{p2:host,p1:target},{p2:host,p1:target});ctx.clearRect(0,0,800,600);m.draw(ctx);
    if(!ctx.getImageData(0,0,800,600).data.some((v,i)=>i%4===3&&v))throw Error("source contact not painted");
   }
-  const read=b.read();b.dispose();m.dispose();return {ret,read,pcm:testPcm};
- });console.log(JSON.stringify(r));assert(r.ret.every(x=>x[1]>0&&x[2]>20));for(const v of [17792,9792,28375,13759,8261,50840,51350])assert(r.pcm.some(p=>p[0]===v),String(v));
+  const read=b.read();b.dispose();m.dispose();return {ret,read,superFace,kirinPaint,pcm:testPcm};
+ });console.log(JSON.stringify(r));assert(r.ret.every(x=>x[1]>0&&x[2]>20));assert.equal(r.superFace,31);assert.equal(r.kirinPaint,35);assert.equal(r.read.ink,0);assert.equal(r.read.color,16777215);for(const v of [17792,9792,28375,13759,8261,50840,51350,29952,74198,14452,91196])assert(r.pcm.some(p=>p[0]===v),String(v));
 }finally{await br.close();}

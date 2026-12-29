@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
-const next=process.env.BVN_ZY_GRANT_NEXT??"ground",reverse=process.env.BVN_ZY_UPU_REVERSE==="1",grant=Number(process.env.BVN_ZY_UPU_CANCEL??0),missing=process.env.BVN_ZY_UPU_MISSING,parts={ground:"stock-sasuke-zy-ground-bisha/manifest.json",upper:"stock-sasuke-zy-upper-bisha/manifest.json",throws:"stock-sasuke-zy-throws/manifest.json",dash:"stock-sasuke-zy-dash/sound-588.wav",manifest:"stock-sasuke-zy-upu/manifest.json",atlas:"stock-sasuke-zy-upu/actor.png",heavy:"stock-heavy-hit-effects/heavy-hit.png"};
+const next=process.env.BVN_ZY_GRANT_NEXT??"ground",reverse=process.env.BVN_ZY_UPU_REVERSE==="1",grant=Number(process.env.BVN_ZY_UPU_CANCEL??0),missing=process.env.BVN_ZY_UPU_MISSING,parts={ground:"stock-sasuke-zy-ground-bisha/manifest.json",upper:"stock-sasuke-zy-upper-bisha/manifest.json",super:"stock-sasuke-zy-super-bisha/manifest.json",throws:"stock-sasuke-zy-throws/manifest.json",dash:"stock-sasuke-zy-dash/sound-588.wav",manifest:"stock-sasuke-zy-upu/manifest.json",atlas:"stock-sasuke-zy-upu/actor.png",heavy:"stock-heavy-hit-effects/heavy-hit.png"};
 
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
@@ -13,7 +13,7 @@ try{
  await c.addInitScript(()=>{
   const m=window.zyObserved={sounds:[],formats:[],actor:0,ink:0,throwPaint:0,dashPaint:0,bishaPaint:0,cutPaint:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop){m.sounds.push(this.buffer.length);m.formats.push([this.buffer.length,this.buffer.sampleRate,this.buffer.numberOfChannels]);}return src.apply(this,a);};
-  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){if(this.canvas.id==="duel"){if(image.width===195&&image.height===3449||image.width===197&&image.height===3672)m.bishaPaint++;if(image.width===800&&image.height===669)m.cutPaint++;if(image.width===195&&image.height===1392)m.throwPaint++;if(image.width===195&&image.height===1149)m.dashPaint++;if(image.width===195&&image.height===778)m.actor++;if(image.width===197&&image.height===1773)m.ink++;}return orig.call(this,image,...args);};
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){if(this.canvas.id==="duel"){if(image.width===195&&image.height===3449||image.width===197&&image.height===3672||image.width===302&&image.height===4912)m.bishaPaint++;if(image.width===800&&image.height===669)m.cutPaint++;if(image.width===195&&image.height===1392)m.throwPaint++;if(image.width===195&&image.height===1149)m.dashPaint++;if(image.width===195&&image.height===778)m.actor++;if(image.width===197&&image.height===1773)m.ink++;}return orig.call(this,image,...args);};
  });
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,f:window.bvnStockTrainingFightEvidence?.rows?.at(-1),pause:window.bvnStockTrainingFightEvidence?.pause,admitted:window.bvnStockTrainingFightEvidence?.combatAdmission,returned:window.bvnStockTrainingFightEvidence?.returnedToTitle,notice:document.querySelector("#asset-status")?.textContent}));
  async function wait(fn,label){for(let i=0;i<650;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(22);await sleep(4);}const w=await read();throw Error(label+" "+JSON.stringify({s:w.s?.stage,ids:w.s?.seats?.map(x=>[x.id,x.frame]),loading:w.s?.loading,events:w.s?.events?.slice(-5),notice:w.notice,t:w.t?.phase,f:w.f}));}
@@ -52,25 +52,26 @@ try{
  await p.keyboard.down(toward);await wait(w=>w.f.p2.pose==="walk"&&Math.abs(w.f.p2.x-w.f.p1.x)<=(31),"real close");await p.keyboard.up(toward);await wait(idle,"close settled");
  const start=(await read()).f.tick,cdp=await c.newCDPSession(p),box=await p.locator('#local-duel-controls [data-key="Numpad4"]').boundingBox(),up=await p.locator('#local-duel-controls [data-key="ArrowUp"]').boundingBox();assert(box?.width&&up?.width);
  const touchDown=()=>cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:7,x:box.x+box.width/2,y:box.y+box.height/2},{id:8,x:up.x+up.width/2,y:up.y+up.height/2}]}),touchUp=()=>cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
- const kind=next==="upper"?"upper":"ground",upper=kind==="upper";
+ const kind=next==="super"?"super":next==="upper"?"upper":"ground",upper=kind==="upper",superMove=kind==="super",key=superMove?"ArrowDown":upper?"ArrowUp":null;
  await wait(w=>idle(w)&&w.f.p2.qi===300,"training restoration");
  const before=(await read()).f;assert.equal(before.p1.hp,1000);
- if(upper)await p.keyboard.down("ArrowUp");
+ if(key)await p.keyboard.down(key);
  if(reverse){
   const superButton=await p.locator('[data-key="Numpad5"]').boundingBox();assert(superButton?.width);
   await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:9,x:superButton.x+superButton.width/2,y:superButton.y+superButton.height/2}]});
  }else await p.keyboard.down("Numpad5");
- const first=(await wait(w=>w.f.p2.zyBisha?.only,"original signed cut-in")).f;assert.equal(first.p2.qi,200);
- if(reverse)await touchUp();else await p.keyboard.up("Numpad5");if(upper)await p.keyboard.up("ArrowUp");
- await wait(w=>w.f.p1.hp===(upper?720:700),"source finishing health");
+ const first=(await wait(w=>(superMove?w.f.p2.zySuperBisha?.only:w.f.p2.zyBisha?.only),"original signed cut-in")).f;assert.equal(first.p2.qi,superMove?0:200);
+ if(reverse)await touchUp();else await p.keyboard.up("Numpad5");if(key)await p.keyboard.up(key);
+ await wait(w=>w.f.p1.hp===(superMove?500:upper?720:700),"source finishing health");
  await wait(w=>idle(w)&&w.f.p1.hp===1000&&w.f.p2.qi===300,"native full recovery");
  const rows=(await trace()).filter(r=>r.tick>=start),hits=rows.flatMap(r=>r.contacts??[]).filter(h=>h.attacker==="p2");
  const actual=hits.map(h=>[h.id,h.sourceFrame,h.hpAfter,h.hitType,h.hurtVelocity.x+0,h.hurtVelocity.y+0]),face=reverse?1:-1;
- assert.deepEqual(actual,upper?[["sbs",635,720,7,face*10,-14]]:[["bs1",553,940,9,face*10,0],...Array.from({length:7},(_,i)=>["bs",557+i*4,910-i*30,4,face*10,0]),["bs2",585,700,4,face*10,0]]);
+ assert.deepEqual(actual,superMove?[["cbs1",10,800,9,0,0],["cbs",20,500,5,face*15,-16]]:upper?[["sbs",635,720,7,face*10,-14]]:[["bs1",553,940,9,face*10,0],...Array.from({length:7},(_,i)=>["bs",557+i*4,910-i*30,4,face*10,0]),["bs2",585,700,4,face*10,0]]);
  const m=await p.evaluate(()=>window.zyObserved);assert(m.bishaPaint>20&&m.cutPaint>0);
- for(const n of upper?[13248,8261,50840,51350]:[13248,17792,9792,28375,13759])assert(m.sounds.includes(n),String(n));
- assert(rows.filter(r=>r.p2.zyBisha?.only&&!r.worldRan).length>= (upper?24:56));assert(rows.filter(r=>r.p2.zyBisha?.only).every(r=>r.p1.x===first.p1.x));
- console.log(JSON.stringify({kind,face,actual,picture:[m.bishaPaint,m.cutPaint],pcm:m.sounds,caster:rows.filter(r=>r.p2.zyBisha?.only).length}));
+ for(const n of superMove?[29952,74198,14452,91196,17792,9216]:upper?[13248,8261,50840,51350]:[13248,17792,9792,28375,13759])assert(m.sounds.includes(n),String(n));
+ assert(rows.filter(r=>(superMove?r.p2.zySuperBisha?.only:r.p2.zyBisha?.only)&&!r.worldRan).length>= (superMove?60:upper?24:56));assert(rows.filter(r=>(superMove?r.p2.zySuperBisha?.only:r.p2.zyBisha?.only)).every(r=>r.p1.x===first.p1.x));
+ if(superMove){assert.deepEqual(hits.map(h=>[h.detachedSymbol,h.sourceQi.gain]),[[883,26],[883,39]]);assert(rows.some(r=>r.p2.zyKirin?.some(q=>q.frame===10)));}
+ console.log(JSON.stringify({kind,face,actual,picture:[m.bishaPaint,m.cutPaint],pcm:m.sounds,caster:rows.filter(r=>(superMove?r.p2.zySuperBisha?.only:r.p2.zyBisha?.only)).length}));
  await p.keyboard.down("Escape");w=await wait(w=>w.pause?.open,"pause");await p.keyboard.up("Escape");
  const tr=w=>w.pause.paint.rows.find(r=>r.key==="game-title");await mid(tr(w));w=await wait(w=>w.pause?.paint?.focus==="game-title","title focus");await mid(tr(w));
  const yr=w=>w.pause.titleConfirm.paint.rows.find(r=>r.key==="yes");w=await wait(w=>w.pause?.titleConfirm?.tweenProgress===1,"confirm");await mid(yr(w));w=await wait(w=>w.pause?.titleConfirm?.paint?.focus==="yes","yes focus");await mid(yr(w));

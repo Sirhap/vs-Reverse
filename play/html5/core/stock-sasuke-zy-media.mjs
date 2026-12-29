@@ -22,7 +22,7 @@ export function createSasukeZyJ3Media(entry,{getSfxGain,rng=Math.random,slash,fi
  const sound=createLocalRoundAudio({...voice.audio,...(special?{"magic-contact":fist.audio.hit,15:fire.voice}:{}),...(entry.zyCatchFx?{25:entry.zyCatchFx.audio}:{}),9:heavy.audio[9],...(bullet?{1:slash.audio.hit}:{}),...(entry.zyUpU?{29:entry.zySteelFx.voice,"heavy-slash-guard":entry.zyHeavySlashGuard.audio}:{}),...(guard?{14:guard.audio[14],26:guard.audio[26],"shock-guard":entry.zyShockGuard.audio,...(entry.zySlashGuard?{"slash-guard":entry.zySlashGuard.audio}:{})}:{}),...(down?{6:launch.impact.audio}:{}),...(up?{16:launch.floor.audio[16],22:launch.floor.audio[22],31:launch.steel.audio}:{})},[2,3,9,...(special?["magic-contact",15]:[]),...(entry.zyCatchFx?[25]:[]),...(bullet?[1]:[]),...(entry.zyUpU?[29,"heavy-slash-guard"]:[]),...(guard?[14,26,"shock-guard",...(entry.zySlashGuard?["slash-guard"]:[])]:[]),...(down?[6]:[]),...(up?[16,22,31]:[])],{getSfxGain});
  const playHurtVoice=()=>{if(!sound.isPlaying(2)&&!sound.isPlaying(3)&&rng()<=.5){const id=voice.order[Math.floor(rng()*voice.order.length)];sound.play(id);return id;}return null;};
  const playFlyVoice=()=>{if(sound.isPlaying(2)||sound.isPlaying(3))return false;sound.play(2);return true;};
- const shock=up?createSasukeShockMedia(entry.zyShock,{playHurtVoice,playFlyVoice},["kj2","zh2","sh22","bs1"],{getSfxGain,fly:["kj2","zh2","sh22"]}):null;
+ const shock=up?createSasukeShockMedia(entry.zyShock,{playHurtVoice,playFlyVoice},["kj2","zh2","sh22","bs1","cbs1"],{getSfxGain,fly:["kj2","zh2","sh22"]}):null;
  const track=createStockHitEffectTrack(e=>{
   if(e.guardType===4)return entry.zyBishaMagicGuard?.read(e.age);if(e.guardType===7)return entry.zyBishaFireGuard?.read(e.age);
   if(e.source===690){const cell=magic.frames[Math.max(0,e.age-1)];return cell?{image:magic.image,cell}:null;}
@@ -41,7 +41,7 @@ export function createSasukeZyJ3Media(entry,{getSfxGain,rng=Math.random,slash,fi
   if(up&&battle?.p2.zyUpJ!==prior?.p2.zyUpJ&&battle?.p2.zyUpJ?.shine===9720574||battle?.p2.zyDownU!==prior?.p2.zyDownU&&battle?.p2.zyDownU?.shine===9720574)cyan=20;
   for(const h of contacts)if(guard&&(h.attacker==="p2"||h.attacker==="p1"&&h.target==="p2"&&h.id==="k1")&&["block","break"].includes(h.kind)){
    const type=h.attacker==="p1"?2:h.hitType,cue=type===6?"heavy-slash-guard":type===1?"slash-guard":type===2||type===4?14:type===9?"shock-guard":26;track.mark({source:{1:603,2:571,3:554,4:678,5:663,6:602,7:802,9:828}[type],guardType:type,...h.hitCenter,age:0,add:true,facing:h.facing});sound.play(cue);track.cue(cue);
-   if(type!==1&&type!==2&&type!==4){track.flash(.15);track.startShake(6,400);}
+   if(type!==1&&type!==2&&type!==4){if(type===7)fireShine=20;else track.flash(.15);track.startShake(6,400);}
    if(h.kind==="break"){track.mark({source:679,...h.hitCenter,age:0,add:true,facing:battle[h.target].facing});sound.play(6);track.cue(6);track.startShakeX(6,400);}
   }else if(special&&h.attacker==="p2"&&h.kind==="hit"&&h.hitType===4&&["bs","bs2"].includes(h.id)){
    track.mark({source:690,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});sound.play("magic-contact");track.cue(3);if(h.id==="bs2")playFlyVoice();
@@ -54,8 +54,8 @@ export function createSasukeZyJ3Media(entry,{getSfxGain,rng=Math.random,slash,fi
   }else if(entry.zyCatchFx&&h.attacker==="p2"&&h.kind==="hit"&&h.hitType===11&&["sh1","sh2"].includes(h.id)){track.mark({source:397,...h.hitCenter,age:0});sound.play(25);track.cue(25);
   }else if(h.attacker==="p2"&&h.kind==="hit"&&["k3","sh12"].includes(h.id)&&h.hitType===3){
    track.mark({source:651,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});sound.play(9);track.cue(9);track.flash(.2);track.startShake(6,400);playHurtVoice();
-  }else if(down&&h.attacker==="p2"&&h.kind==="hit"&&h.id==="kj1"&&h.hitType===5){
-   track.mark({source:679,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});sound.play(6);track.cue(6);track.flash(.2);track.startShake(6,400);
+  }else if(down&&h.attacker==="p2"&&h.kind==="hit"&&["kj1","cbs"].includes(h.id)&&h.hitType===5){
+   track.mark({source:679,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});sound.play(6);track.cue(6);track.flash(.2);track.startShake(6,400);if(h.id==="cbs")playFlyVoice();
   }else if(up&&h.kind==="steel"&&h.target==="p2"){
    track.mark({source:507,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});sound.play(31);track.cue(31);track.flash();
   }
