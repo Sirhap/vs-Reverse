@@ -30,5 +30,10 @@ try{
  assert(r.y.every((y,i)=>Math.abs(y-[497.75,502.75,492.75][i])<1e-9));assert.deepEqual(r.sky,[68,10,0,120,3]);assert.deepEqual(r.up,[5,-.5]);
  assert(r.bounds.width>40&&r.bounds.height>30&&r.visible>1000);assert.deepEqual(r.hit,["zh1",50,"hit",16906]);assert.equal(r.callbacks,6);
  assert.deepEqual(r.audio,[11520,11025,true]);assert(r.paused&&r.forged&&r.whiff);
- console.log(JSON.stringify(r));
+ for(const missing of ["actor.png","sound-168.wav"]){
+  const url="**/assets/stock-karin-projectiles/"+missing;await page.route(url,route=>route.abort());
+  assert(await page.evaluate(async()=>{const S=await import("./original-stock-karin.mjs");return !await S.loadOriginalKarinProjectiles();}));
+  await page.unroute(url);
+ }
+ console.log(JSON.stringify({...r,missing:[true,true]}));
 }finally{await browser.close();}
