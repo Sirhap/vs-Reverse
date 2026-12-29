@@ -1,9 +1,11 @@
 // Ordinary Ikkaku F2 #437: exact affine source cels and native mono/stereo audio.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({dash:"c7b2ffb8eb81cc42e926271290d82d142891bf485d79ea7e4846dbb7e4677217",motion:"76c900f870f7cdb4fd62889818851b97d2c2202127d0077a5cc49683512b444d",
+ chain:"e95d3f0fb0c1874794ee46871ec0908839e4b5c22f480dd5061c67f480700b1a",
  j1:"01f5e76b215d05c411a76a3989e9d4bd40acf68df74171de8a52d70148745102",
  reactions:"593a10435a8325d92734429c3853beac7eac47d89d7cc68ca0c0ffacaf88ed4b"});
 const own=new WeakMap();
+export const loadOriginalIkkakuChain=o=>load("chain",o),isOriginalIkkakuChain=p=>own.get(p)==="chain";
 export const loadOriginalIkkakuDash=o=>load("dash",o);
 export const loadOriginalIkkakuMotion=o=>load("motion",o),loadOriginalIkkakuFirstJ=o=>load("j1",o),loadOriginalIkkakuReactions=o=>load("reactions",o);
 export const isOriginalIkkakuMotion=p=>own.get(p)==="motion",isOriginalIkkakuDash=p=>own.get(p)==="dash",isOriginalIkkakuFirstJ=p=>own.get(p)==="j1",isOriginalIkkakuReactions=p=>own.get(p)==="reactions";

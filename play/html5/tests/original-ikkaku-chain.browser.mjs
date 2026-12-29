@@ -1,0 +1,9 @@
+import assert from "node:assert/strict";import {createRequire} from "node:module";
+const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL),b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+try{const p=await b.newPage();await p.goto(new URL("core/original-stock-ikkaku.mjs",url).href);const proof=await p.evaluate(async()=>{const m=await import(location.href),s=await m.loadOriginalIkkakuChain(),ctx=document.createElement("canvas");ctx.width=600;ctx.height=600;const c=ctx.getContext("2d"),hits=[],draws=[],audio=[];
+ for(const f of [...Array.from({length:19},(_,i)=>171+i),...Array.from({length:28},(_,i)=>192+i)]){c.clearRect(0,0,600,600);if(s.draw(c,f,300,300,1)&&c.getImageData(0,0,600,600).data.some((v,i)=>i%4===3&&v>0))draws.push(f);const a=s.attackArea(f,300,300,1),z=s.attackArea(f,300,300,-1);if(a)hits.push([f,a,z]);const k=s.sound(f);if(k)audio.push([f,k.length,k.sampleRate,k.numberOfChannels]);}
+ const a=s.sound(198),energy=a.getChannelData(0).reduce((v,x)=>v+Math.abs(x),0)/a.getChannelData(1).reduce((v,x)=>v+Math.abs(x),0);s.dispose();return {hits,draws,audio,energy};});
+ assert.equal(proof.draws.length,47);assert.deepEqual(proof.hits.map(x=>x[0]),[176,177,200,201,202]);for(const [,a,z] of proof.hits){assert(Math.abs(a.x+z.x+a.width-600)<1e-7);assert(a.width>0&&a.height>0);assert.equal(a.y,z.y);}
+ assert.deepEqual(proof.audio,[[175,2778,44100,1],[194,4428,22050,1],[198,8261,22050,2]]);assert(Math.abs(proof.energy-20369/20665)<1e-4);
+ for(const part of ["manifest.json","actor.png","sound-108.wav"]){await p.route("**/stock-ikkaku-chain/"+part,r=>r.abort());assert(await p.evaluate(async()=>(await (await import(location.href)).loadOriginalIkkakuChain())===null));await p.unroute("**/stock-ikkaku-chain/"+part);}
+ console.log(JSON.stringify({frames:proof.draws.length,hit:proof.hits.map(x=>x[0]),audio:proof.audio,energy:proof.energy,threeMissing:true}));}finally{await b.close();}

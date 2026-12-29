@@ -13,12 +13,12 @@ J = T['_SPRITES']
 SHA = '6ee8f0759f84e078ba7dec2f41b9765a18d4c3ce989b478f81c759a7a1fa3ad2'
 OUTER = (65536, 0, 0, 65582, -13, -478)
 GROUPS = {'dash':set(range(27,41)), 'motion':{1,*range(10,22),*range(50,75),*range(944,990)},
-          'j1':set(range(153,168)),
+          'j1':set(range(153,168)), 'chain':{*range(171,190),*range(192,220)},
           'reactions':{*range(835,850),*range(859,911),*range(921,933),*range(1009,1032),*range(1039,1060)}}
-CUES = {'dash':{},'motion':{954:420,965:425},'j1':{155:48},'reactions':{874:401,1011:430}}
+CUES = {'dash':{},'motion':{954:420,965:425},'j1':{155:48},'reactions':{874:401,1011:430},'chain':{175:48,194:103,198:108}}
 VOICES = {'hurt':1}
 NESTED={17:20,38:4,43:4}
-def decode_sound(g,i,path,inpoint=0):
+def decode_sound(g,i,path,inpoint=0,envelope=None):
     tag=g(14,i);assert tag[2]>>4==2
     hz=(5512,11025,22050,44100)[(tag[2]>>2)&3]; channels=(tag[2]&1)+1
     count,seek=struct.unpack_from('<Ih',tag,3);mp3=tag[9:]
@@ -27,9 +27,12 @@ def decode_sound(g,i,path,inpoint=0):
     count0=count
     assert inpoint==0 or (i==48 and hz==44100 and inpoint==5286)
     seek+=inpoint;count-=inpoint
+    raw=pcm[seek*2*channels:(seek+count)*2*channels]
+    if envelope:
+        assert channels==1;raw=b''.join(struct.pack('<hh',round(sample*envelope[0]/32768),round(sample*envelope[1]/32768)) for sample, in struct.iter_unpack('<h',raw));channels=2
     with wave.open(str(path),'wb') as file:
-        file.setparams((channels,2,hz,0,'NONE','not compressed'));file.writeframes(pcm[seek*2*channels:(seek+count)*2*channels])
-    return dict(id=i,path=path.name,bytes=path.stat().st_size,hz=hz,channels=channels,count=count,sourceCount=count0,seek=seek-inpoint,inPoint44=inpoint,sha256=W['sha'](path.read_bytes()))
+        file.setparams((channels,2,hz,0,'NONE','not compressed'));file.writeframes(raw)
+    return dict(id=i,path=path.name,bytes=path.stat().st_size,hz=hz,channels=channels,count=count,sourceCount=count0,seek=seek-inpoint,inPoint44=inpoint,sha256=W['sha'](path.read_bytes()),**({'envelope':envelope} if envelope else {}))
 def export(assets,jar,out):
     source=assets/'fighter/ikkaku.swf'; raw=source.read_bytes()
     assert W['sha'](raw)==SHA and W['sha'](jar.read_bytes())==T['FFDEC_SHA']
@@ -59,7 +62,7 @@ def export(assets,jar,out):
                 k,b=26,bytes([flag])+b[2:n] if k==70 else bytes([flag])+b[1:n]
         elif k==28:filtered.discard(W['u16'](b))
         if k==15 and f in wanted:
-            expected={155:bytes.fromhex('02a6140000')}
+            expected={155:bytes.fromhex('02a6140000'),175:bytes.fromhex('02a6140000'),198:bytes.fromhex('080100000000914fb950')}
             assert b[2:]==expected.get(f,b'\0')
             cues[f]=W['u16'](b)
         tags.append((k,b))
@@ -73,7 +76,7 @@ def export(assets,jar,out):
         visual=[];markers={}
         for dep,(sym,mat,name,color) in sorted(slots.items()):
             if name:
-                assert name in ('AImain','bdmn','k1atm') and (name=='AImain' or sym==5)
+                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm') and (name=='AImain' or sym==5)
                 if name!='AImain':markers[name]=mat
                 continue
             assert color[0][:3]==(256,256,256) and color[1]==(0,0,0,0) and 0<=color[0][3]<=256
@@ -89,8 +92,8 @@ def export(assets,jar,out):
                 else:anim=[[sym,W['IDENTITY']]]
                 children[sym]=anim;leaves.update(leaf for leaf,_ in anim)
         assert visual
-        rows[f]=[visual,markers.get('bdmn'),markers.get('k1atm')]
-    assert sorted(f for f in wanted if rows[f][2] is not None)==[155,156]
+        rows[f]=[visual,markers.get('bdmn'),next((v for k,v in markers.items() if k!='bdmn'),None)]
+    assert sorted(f for f in wanted if rows[f][2] is not None)==[155,156,176,177,200,201,202]
     assert rows[155][2]==(84688,0,0,24195,97,-116)
     rasters={}
     with TemporaryDirectory() as tmp:
@@ -133,7 +136,7 @@ def export(assets,jar,out):
                 path=Path(name).name.replace('_','-');(dest/path).write_bytes(buf)
                 faces[role]=dict(path=path,width=im.width,height=im.height,sha256=W['sha'](buf),source=name)
         for sf,i in CUES[group].items():
-            audio[sf]=decode_sound(g,i,dest/f'sound-{i}.wav',5286 if sf==155 else 0)
+            audio[sf]=decode_sound(g,i,dest/f'sound-{i}.wav',5286 if sf in (155,175) else 0, (20369,20665) if sf==198 else None)
         voices={}
         if group=='reactions':
             for key,i in VOICES.items():voices[key]=decode_sound(g,i,dest/f'sound-{i}.wav')
