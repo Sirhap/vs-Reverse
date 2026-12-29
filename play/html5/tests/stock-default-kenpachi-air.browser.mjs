@@ -49,6 +49,7 @@ try{
  const ready=w=>w.f.p2.pose==="idle"&&w.f.p1.pose==="idle"&&w.f.p1.hp===1000&&!w.f.freeze;
  const cdp=await c.newCDPSession(p),trace=()=>p.evaluate(()=>bvnStockTrainingFightEvidence.rows);
  async function low(near){await wait(ready,"idle");if(near){const f=(await read()).f;if(Math.abs(f.p2.x-f.p1.x)>45){const key=f.p2.x>f.p1.x?"ArrowLeft":"ArrowRight";await p.keyboard.down(key);await wait(w=>Math.abs(w.f.p2.x-w.f.p1.x)<=38,"close");await p.keyboard.up(key);await wait(ready,"rest");}}await p.keyboard.down("Numpad2");await wait(w=>w.f.p2.pose==="jump"&&w.f.p2.y<566&&w.f.p2.y>=530,"jump");await p.keyboard.up("Numpad2");}
+ if(process.env.BVN_KENPACHI_AIR_ROUTE==="mobility")await (await import("./stock-kenpachi-mobility-proof.mjs")).proveKenpachiMobility(p,c,read,wait);else{
  const witness=[];
  for(const route of ["farJ","farU","nearJ","nearU","chain"]){
   await low(route.startsWith("near")||route==="chain");const t=(await read()).f.tick,mark=await p.evaluate(()=>chadObserved.formats.length);
@@ -66,7 +67,7 @@ try{
   if(route==="nearU"||cancel)assert(hits.some(h=>h.id==="tz"&&h.hitType===5&&h.hpBefore-h.hpAfter===130));
   witness.push({route,hits:hits.map(h=>[h.id,h.hpAfter]),proof});
  }
- console.log(JSON.stringify(witness));
+ console.log(JSON.stringify(witness));}
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  }
 }finally{await b.close()}
