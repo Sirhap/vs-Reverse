@@ -1,14 +1,15 @@
 // Didala F2 #524: straight-RGB authored white transformation variants, nested placement clocks and native PCM.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({dash:"e08ee1cc0d3fc40772332587c4589eea0b33ca095ef80e52bb23b01e9e78ccbf",motion:"cd90cb6eba41d11d377f0fd2b7421e8333472ab0cc1b56c906b36bc2f0d50ebe",
+ "ground-u":"43a75810a6e3f6f14523e909c7eaa83caaa27593040574d058fb874cb3d58b02",
  "direction-j":"1f2191feb5550ffda17712043e5406746c7ec2ed833d392b6b036eece4e8b11b",
  chain:"925f2f81d0d48e3289ac52cf9a08c9ee0504515da4027195596f46b15c03e186",
  j1:"675c3c8bdba5b7c2791c8b3ec71f8c572f2ce36951c94ceb537141dc4044c107",
  reactions:"3bc608255dc17adb021845e56abc94c59d0a9ddb875c3c0c36e7384c726dfea8"});
 const own=new WeakMap();
-export const loadOriginalDidalaDash=o=>load("dash",o),loadOriginalDidalaChain=o=>load("chain",o),loadOriginalDidalaDirectionJ=o=>load("direction-j",o);
+export const loadOriginalDidalaDash=o=>load("dash",o),loadOriginalDidalaChain=o=>load("chain",o),loadOriginalDidalaDirectionJ=o=>load("direction-j",o),loadOriginalDidalaGroundU=o=>load("ground-u",o);
 export const loadOriginalDidalaMotion=o=>load("motion",o),loadOriginalDidalaFirstJ=o=>load("j1",o),loadOriginalDidalaReactions=o=>load("reactions",o);
-export const isOriginalDidalaMotion=p=>own.get(p)==="motion",isOriginalDidalaDash=p=>own.get(p)==="dash",isOriginalDidalaFirstJ=p=>own.get(p)==="j1",isOriginalDidalaReactions=p=>own.get(p)==="reactions",isOriginalDidalaChain=p=>own.get(p)==="chain",isOriginalDidalaDirectionJ=p=>own.get(p)==="direction-j";
+export const isOriginalDidalaMotion=p=>own.get(p)==="motion",isOriginalDidalaDash=p=>own.get(p)==="dash",isOriginalDidalaFirstJ=p=>own.get(p)==="j1",isOriginalDidalaReactions=p=>own.get(p)==="reactions",isOriginalDidalaChain=p=>own.get(p)==="chain",isOriginalDidalaDirectionJ=p=>own.get(p)==="direction-j",isOriginalDidalaGroundU=p=>own.get(p)==="ground-u";
 const transform=(ctx,[a,b,c,d,tx,ty])=>ctx.transform(a/65536,b/65536,c/65536,d/65536,tx/20,ty/20);
 const point=([a,b,c,d,tx,ty],x,y)=>[(a*x+c*y)/65536+tx/20,(b*x+d*y)/65536+ty/20];
 const valid=(x,y,face)=>Number.isFinite(x)&&Number.isFinite(y)&&[1,-1].includes(face);
@@ -34,6 +35,9 @@ async function load(group,{signal}={}){
     const stereo=new AudioBuffer({length:pcm.length,sampleRate:info.hz,numberOfChannels:2});
     info.levels.forEach((level,c)=>{const out=stereo.getChannelData(c),raw=pcm.getChannelData(0);for(let i=0;i<out.length;i++)out[i]=raw[i]*level/32768;});
     map.set(f,stereo);
+   }else if(info.inPoint44){
+    const skip=info.inPoint44*info.hz/44100;if(!Number.isInteger(skip)||skip<0||skip>=pcm.length)throw Error("Didala StartSound InPoint");
+    const tail=new AudioBuffer({length:pcm.length-skip,sampleRate:info.hz,numberOfChannels:pcm.numberOfChannels});for(let ch=0;ch<pcm.numberOfChannels;ch++)tail.copyToChannel(pcm.getChannelData(ch).subarray(skip),ch);map.set(f,tail);
    }else map.set(f,pcm);
   }
   if(signal?.aborted)throw Error("cancelled");
@@ -59,6 +63,10 @@ async function load(group,{signal}={}){
     }finally{ctx.restore();}
     return true;
    },
+   ...(group==="ground-u"?{
+    shotSeed(symbol,x,y,face){const shot=m.shots[symbol];if(!image.size||!shot||!valid(x,y,face))return null;return Object.freeze({symbol,x:x+face*shot.spawn[0]+shot.spawn[2],y:y+shot.spawn[1]+shot.spawn[3],bounds:Object.freeze([...shot.bounds])});},
+    drawShot(ctx,symbol,frame,x,y,face){const rows=m.shots[symbol]?.rows,im=image.get("actor"),layers=rows?.[frame];if(!im||!layers||!valid(x,y,face))return false;ctx.save();try{ctx.translate(x,y);ctx.scale(face,1);for(const [leaf,mat] of layers){const [sx,sy,w,h,ox,oy]=m.cells[leaf];ctx.save();try{transform(ctx,mat);ctx.drawImage(im,sx,sy,w,h,ox,oy,w,h);}finally{ctx.restore();}}}finally{ctx.restore();}return true;}
+   }:{}),
    dispose(){if(own.delete(pack)){for(const im of image.values())im.close();image.clear();audio.clear();voices.clear();}}
   });
   own.set(pack,group);return pack;

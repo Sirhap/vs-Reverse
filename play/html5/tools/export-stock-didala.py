@@ -15,8 +15,9 @@ OUTER = (65536, 0, 0, 65582, -13, -478)
 GROUPS={'dash':set(range(29,44)), 'motion':{1,*range(10,27),*range(45,70),*range(989,1074)},
         'j1':set(range(125,136)), 'reactions':{*range(883,907),*range(907,957),*range(969,982),*range(1090,1116),*range(1120,1144)},
         'chain':{*range(141,159),*range(160,180),*range(182,210)},
-        'direction-j':{*range(215,246),*range(250,270),*range(271,290)}}
-CUES={'direction-j':{216:74,219:130,252:100,253:101,272:46},'chain':{145:46,162:100,163:101,184:110,186:101},'dash':{30:32},'motion':{993:358,1004:522,1057:358},'j1':{128:46},'reactions':{971:32,1095:523}}
+        'direction-j':{*range(215,246),*range(250,270),*range(271,290)},
+        'ground-u':{*range(301,326),*range(334,379),*range(380,404)}}
+CUES={'ground-u':{302:100,304:75,339:205,343:101,355:62,381:100,382:32},'direction-j':{216:74,219:130,252:100,253:101,272:46},'chain':{145:46,162:100,163:101,184:110,186:101},'dash':{30:32},'motion':{993:358,1004:522,1057:358},'j1':{128:46},'reactions':{971:32,1095:523}}
 VOICES={'hurt':1}
 NESTED={15:12,41:6,125:1,500:5,505:6,510:6,521:12}
 def color_id(leaf,mul,add):
@@ -27,11 +28,12 @@ def decode_sound(g,i,path):
     tag=g(14,i);assert tag[2]>>4==2
     hz=(5512,11025,22050,44100)[(tag[2]>>2)&3]; channels=(tag[2]&1)+1
     count,seek=struct.unpack_from('<Ih',tag,3);mp3=tag[9:]
-    if i==130:
-        # Native #130 is 16 complete MPEG2.5 frames x576 samples, followed
-        # by seven non-frame bytes. Keep exactly the declared PCM interval.
-        assert count==9216 and seek==0 and len(mp3)==1671 and mp3[-7:]==bytes.fromhex('ff030c000000ca')
-        assert all(mp3[k:k+2]==b'\xff\xe3' for k in range(0,1664,104));mp3=mp3[:1664]
+    if i in (62,130):
+        # Native #130/#62 consist of full 576-sample MPEG2.5 frames,
+        # followed by seven authored non-frame bytes. Keep declared PCM.
+        frames,tail=(16,'ff030c000000ca') if i==130 else (20,'ff03140000007f')
+        end=104*frames;assert count==576*frames and seek==0 and len(mp3)==end+7 and mp3[-7:]==bytes.fromhex(tail)
+        assert all(mp3[k:k+2]==b'\xff\xe3' for k in range(0,end,104));mp3=mp3[:end]
     pcm=subprocess.run(['ffmpeg','-v','error','-xerror','-f','mp3','-i','pipe:0','-f','s16le','pipe:1'],input=mp3,capture_output=True,check=True).stdout
     assert 0<=seek and (seek+count)*2*channels<=len(pcm)
     count0=count
@@ -46,6 +48,12 @@ def export(assets,jar,out):
     fighter=ET.fromstring(cfg).find("./fighter[@id='didala']")
     assert fighter.find('file').attrib==dict(url='assets/fighter/didala.swf',startFrame='1')
     t=W['load_timeline'](raw); g=lambda k,i:W['definition'](t,k,i)
+    def shape_rect(i):
+        for tag in (2,22,32,83):
+            try:payload=g(tag,i)
+            except ValueError:continue
+            return W['rect'](payload,2)[0]
+        raise ValueError(f'Missing source shape {i}')
     assert W['frame_states'](t,2)[1][1]=={1:(524,OUTER,'mc')}
     assert W['frame_states'](W['tags'](g(39,5),4),1)[0][1]=={1:(4,W['IDENTITY'],None)}
     assert W['rect'](g(32,4),2)[0]==(0,1319,0,810)
@@ -70,7 +78,7 @@ def export(assets,jar,out):
         elif k==28:
             dep=W['u16'](b);filtered.discard(dep);placed.pop(dep,None)
         if k==15 and f in wanted:
-            expected={219:bytes.fromhex('080100000000453e6c3f'),993:bytes.fromhex('080100000000f041083f'),1057:bytes.fromhex('080100000000f041083f')}
+            expected={355:bytes.fromhex('0138180000'),219:bytes.fromhex('080100000000453e6c3f'),993:bytes.fromhex('080100000000f041083f'),1057:bytes.fromhex('080100000000f041083f')}
             assert b[2:]==expected.get(f,b'\0')
             cues[f]=W['u16'](b)
         tags.append((k,b))
@@ -80,12 +88,16 @@ def export(assets,jar,out):
             f+=1
     assert f==1153
     assert cues=={f:i for c in CUES.values() for f,i in c.items()}
-    states=J['tracked_frames'](tags,wanted);rows={};children={}; leaves=set();variants={}
+    states=J['tracked_frames'](tags,wanted);rows={};children={}; leaves=set();variants={};spawns={}
     for f,(label,slots) in states.items():
         visual=[];markers={}
         for dep,(sym,mat,name,color) in sorted(slots.items()):
             if name:
-                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','k4atm','kj1atm','kj2atm','kj21atm') and (name=='AImain' or sym in (5,59))
+                if name in ('zh1atm','zh3atm'):
+                    assert sym==(198 if name=='zh1atm' else 268) and mat[:4]==W['IDENTITY'][:4]
+                    if f in (304,382):spawns[sym]=mat
+                    continue
+                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','k4atm','kj1atm','kj2atm','kj21atm','zh21atm','zh2atm') and (name=='AImain' or sym in (5,59))
                 if name!='AImain':markers[name]=mat
                 continue
             mul=color[0][0];add=color[1][0]
@@ -113,7 +125,37 @@ def export(assets,jar,out):
     if 'j1' in GROUPS:expected.update([127,128]);assert rows[128][2]==(38192,0,0,40426,93,-486)
     if 'chain' in GROUPS:expected.update([145,146,147,164,165,166,186,187,188])
     if 'direction-j' in GROUPS:expected.update([219,220,221,253,254,255,271,272,273])
+    if 'ground-u' in GROUPS:expected.update(range(343,360))
     assert set(f for f in wanted if rows[f][2] is not None)==expected
+    shots={};shot_leaves=set()
+    if 'ground-u' in GROUPS:
+        assert set(spawns)=={198,268}
+        assert W['frame_states'](W['tags'](g(39,59),4),1)[0][1]=={1:(4,W['IDENTITY'],None)}
+        def transform_bounds(rect,mat):
+            l,r,t,b=rect;a,c0,c,d,x,y=mat
+            return [(x+(a*px+c*py)/65536,y+(c0*px+d*py)/65536) for px in (l,r) for py in (t,b)]
+        for symbol,spawn in sorted(spawns.items()):
+            st=list(W['tags'](g(39,symbol),4));clock=J['tracked_frames'](st,set(range(1,18)));assert W['u16'](g(39,symbol),2)==17
+            assert clock[4][0]=='loop' and clock[5][0]=='hit'
+            assert [W['u16'](buf) for tag,buf in st if tag==15]==[62]
+            sr={};bounds=[]
+            for frame,(_,slots) in clock.items():
+                layers=[]
+                for _,(leaf,mat,name,color) in sorted(slots.items()):
+                    assert color==J['COLOR_IDENTITY']
+                    if name:
+                        assert name=='hitmc' and leaf==59
+                        if frame==1:bounds.extend(transform_bounds((0,1319,0,810),mat))
+                        continue
+                    layers.append([leaf,mat]);shot_leaves.add(leaf)
+                    if frame==1:bounds.extend(transform_bounds(shape_rect(leaf),mat))
+                sr[frame]=layers
+            l,r=min(x for x,y in bounds),max(x for x,y in bounds);top,bot=min(y for x,y in bounds),max(y for x,y in bounds)
+            tx,ty=spawn[4:];scale=OUTER[3]/65536
+            # Bullet.setHitVO caches full getBounds of the sprite, including the hitmc;
+            # it subtracts child and owner offsets before reparenting.
+            shots[symbol]=dict(symbol=symbol,spawn=[tx/20,ty/20,OUTER[4]/20,OUTER[5]/20],bounds=[l/20,(scale*(ty+top)-ty)/20,(r-l)/20,(bot-top)*scale/20],rows=sr,loop=4,hit=5,remove=16)
+        leaves.update(shot_leaves)
     rasters={}
     with TemporaryDirectory() as tmp:
         tmp=Path(tmp); ids=','.join(map(str,sorted(leaves)))
@@ -122,7 +164,7 @@ def export(assets,jar,out):
               '-format','shape:'+fmt,'-export','shape',str(tmp/fmt),str(source)],capture_output=True,check=True,timeout=180)
             assert b'Export finished.' in proc.stdout
         for leaf in leaves:
-            l,r,top,bot=W['rect'](g(2,leaf),2)[0]
+            l,r,top,bot=shape_rect(leaf)
             assert T['translated_origin'](next((tmp/'svg').rglob(f'{leaf}.svg')))==(-l/20,-top/20)
             im=Image.open(next((tmp/'png').rglob(f'{leaf}.png'))).convert('RGBA')
             assert im.size==(math.ceil((r-l)/20),math.ceil((bot-top)/20))
@@ -138,7 +180,9 @@ def export(assets,jar,out):
     for group,frames in GROUPS.items():
         dest=out/('stock-didala-'+group);dest.mkdir(parents=True,exist_ok=True)
         used={s for f in frames for s,*_ in rows[f][0]}
-        used_leaves={l for s in used for l,_ in children[s]};tiles={l:rasters[l] for l in sorted(used_leaves)}
+        used_leaves={l for s in used for l,_ in children[s]}
+        if group=='ground-u':used_leaves.update(shot_leaves)
+        tiles={l:rasters[l] for l in sorted(used_leaves)}
         png,w,h,rects=W['build_atlas'](tiles);(dest/'actor.png').write_bytes(png)
         cells={l:[*rects[l],xy[0]/20,xy[1]/20] for l,(_,_,_,_,xy) in tiles.items()}
         faces={};audio={}
@@ -149,17 +193,20 @@ def export(assets,jar,out):
                 faces[role]=dict(path=path,width=im.width,height=im.height,sha256=W['sha'](buf),source=name)
         for sf,i in CUES[group].items():
             audio[sf]=decode_sound(g,i,dest/f'sound-{i}.wav')
-            if group in ('chain','direction-j') and i==46 or group=='direction-j' and i in (100,101):
-                sourcegroup='j1' if i==46 else 'chain';existing=out/('stock-didala-'+sourcegroup)/f'sound-{i}.wav';assert existing.read_bytes()==(dest/f'sound-{i}.wav').read_bytes()
+            if group in ('chain','direction-j') and i==46 or group in ('direction-j','ground-u') and i in (100,101) or group=='ground-u' and i==32:
+                sourcegroup='j1' if i==46 else 'dash' if i==32 else 'chain';existing=out/('stock-didala-'+sourcegroup)/f'sound-{i}.wav';assert existing.read_bytes()==(dest/f'sound-{i}.wav').read_bytes()
                 (dest/f'sound-{i}.wav').unlink();audio[sf]['path']=f'../stock-didala-{sourcegroup}/sound-{i}.wav'
             if sf==219:audio[sf]['levels']=[0x3e45,0x3f6c]
             if sf in (993,1057):audio[sf]['levels']=[0x41f0,0x3f08]
+        if group=='ground-u':
+            audio[1005]=dict(audio[355]);audio[355]['inPoint44']=6200
         voices={}
         if group=='reactions':
             for key,i in VOICES.items():voices[key]=decode_sound(g,i,dest/f'sound-{i}.wav')
         m=dict(schema='didala-'+group+'/v1',actor=524,source=SHA,outer=OUTER,rows={f:rows[f] for f in sorted(frames)},
                children={s:children[s] for s in sorted(used)},cells=cells,faces=faces,audio=audio,voices=voices,
                atlas=dict(path='actor.png',width=w,height=h,sha256=W['sha'](png)))
+        if group=='ground-u':m['shots']=shots
         doc=(json.dumps(m,separators=(',',':'))+'\n').encode();(dest/'manifest.json').write_bytes(doc)
         print(group,W['sha'](doc),len(doc),len(png),flush=True)
 if __name__=='__main__':
