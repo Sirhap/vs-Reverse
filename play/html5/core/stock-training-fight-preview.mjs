@@ -606,6 +606,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       if(!blocked&&candidateVoice&&next.receipt.worldRan){
        const a=state.battle.p2,old=priorBattle.p2,clock=a.zyUpU??a.zyGroundU??a.zyDownU??a.zyUpJ??a.zyDownJ,priorClock=old.zyUpU??old.zyGroundU??old.zyDownU??old.zyUpJ??old.zyDownJ;
        if(a.zyDashReceipt!==old.zyDashReceipt&&a.zyDashReceipt?.events.some(e=>e.type==="dash-sound"))candidateVoice.play(20);
+       if(a.zyThrow!==old.zyThrow)for(const cue of a.zyThrow?.cueFrames??[])candidateVoice.play(cue);
        if(clock&&clock!==priorClock&&clock.soundFrame!=null)for(const id of candidateCues.cues(clock.soundFrame))candidateVoice.play(id);
        for(const q of a.zyUpUChildren??[])if(q.soundFrame!=null&&!(old.zyUpUChildren??[]).includes(q))for(const id of candidateCues.cues(q.soundFrame))candidateVoice.play(id);
       }

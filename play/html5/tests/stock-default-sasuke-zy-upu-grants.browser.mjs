@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
-const next=process.env.BVN_ZY_GRANT_NEXT??"upj",reverse=process.env.BVN_ZY_UPU_REVERSE==="1",grant=Number(process.env.BVN_ZY_UPU_CANCEL??0),missing=process.env.BVN_ZY_UPU_MISSING,parts={dash:"stock-sasuke-zy-dash/sound-588.wav",manifest:"stock-sasuke-zy-upu/manifest.json",atlas:"stock-sasuke-zy-upu/actor.png",heavy:"stock-heavy-hit-effects/heavy-hit.png"};
+const next=process.env.BVN_ZY_GRANT_NEXT??"upj",reverse=process.env.BVN_ZY_UPU_REVERSE==="1",grant=Number(process.env.BVN_ZY_UPU_CANCEL??0),missing=process.env.BVN_ZY_UPU_MISSING,parts={throws:"stock-sasuke-zy-throws/manifest.json",dash:"stock-sasuke-zy-dash/sound-588.wav",manifest:"stock-sasuke-zy-upu/manifest.json",atlas:"stock-sasuke-zy-upu/actor.png",heavy:"stock-heavy-hit-effects/heavy-hit.png"};
 
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
@@ -11,9 +11,9 @@ try{
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
  let blocked=0;if(missing)await c.route("**/assets/"+parts[missing],r=>{blocked++;return r.abort();});
  await c.addInitScript(()=>{
-  const m=window.zyObserved={sounds:[],formats:[],actor:0,ink:0,dashPaint:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
+  const m=window.zyObserved={sounds:[],formats:[],actor:0,ink:0,throwPaint:0,dashPaint:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop){m.sounds.push(this.buffer.length);m.formats.push([this.buffer.length,this.buffer.sampleRate,this.buffer.numberOfChannels]);}return src.apply(this,a);};
-  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){if(this.canvas.id==="duel"){if(image.width===195&&image.height===1149)m.dashPaint++;if(image.width===195&&image.height===778)m.actor++;if(image.width===197&&image.height===1773)m.ink++;}return orig.call(this,image,...args);};
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){if(this.canvas.id==="duel"){if(image.width===195&&image.height===1392)m.throwPaint++;if(image.width===195&&image.height===1149)m.dashPaint++;if(image.width===195&&image.height===778)m.actor++;if(image.width===197&&image.height===1773)m.ink++;}return orig.call(this,image,...args);};
  });
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,f:window.bvnStockTrainingFightEvidence?.rows?.at(-1),pause:window.bvnStockTrainingFightEvidence?.pause,admitted:window.bvnStockTrainingFightEvidence?.combatAdmission,returned:window.bvnStockTrainingFightEvidence?.returnedToTitle,notice:document.querySelector("#asset-status")?.textContent}));
  async function wait(fn,label){for(let i=0;i<650;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(22);await sleep(4);}const w=await read();throw Error(label+" "+JSON.stringify({s:w.s?.stage,ids:w.s?.seats?.map(x=>[x.id,x.frame]),loading:w.s?.loading,events:w.s?.events?.slice(-5),notice:w.notice,t:w.t?.phase,f:w.f}));}
@@ -52,7 +52,24 @@ try{
  await p.keyboard.down(toward);await wait(w=>w.f.p2.pose==="walk"&&Math.abs(w.f.p2.x-w.f.p1.x)<=(31),"real close");await p.keyboard.up(toward);await wait(idle,"close settled");
  const start=(await read()).f.tick,cdp=await c.newCDPSession(p),box=await p.locator('#local-duel-controls [data-key="Numpad4"]').boundingBox(),up=await p.locator('#local-duel-controls [data-key="ArrowUp"]').boundingBox();assert(box?.width&&up?.width);
  const touchDown=()=>cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:7,x:box.x+box.width/2,y:box.y+box.height/2},{id:8,x:up.x+up.width/2,y:up.y+up.height/2}]}),touchUp=()=>cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
- if(next.startsWith("guard-")){
+ if(next==="throw1"||next==="throw2"){
+  const kind=next==="throw1"?1:2,action=kind===1?"Numpad1":"Numpad4",face=reverse?1:-1;
+  await p.keyboard.down(toward);
+  // Crossed sides have different authored BDMN offsets. Walk into the target
+  // instead of treating a 31-unit anchor distance as proof of a catch.
+  await p.clock.runFor(176);
+  const before=(await read()).f;assert.equal(before.p2.facing,face);assert.equal(before.p2.pose,"walk");
+  if(kind===1)await p.keyboard.down(action);else await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:7,x:box.x+box.width/2,y:box.y+box.height/2}]});
+  const actionRow=(await wait(w=>w.f.p2.active!=="move","native directional buffered throw")).f;
+  assert.equal(actionRow.p2.active,"zy-throw",JSON.stringify({before:[before.p1.x,before.p1.y,before.p1.facing,before.p2.x,before.p2.y,before.p2.facing],after:[actionRow.p2.active,actionRow.p2.frame,actionRow.p2.x]}));await p.keyboard.up(toward);
+  if(kind===1)await p.keyboard.up(action);else await touchUp();
+  await wait(w=>w.f.p1.hp===(kind===1?950:850),"separate original finishing rectangle");await wait(w=>idle(w)&&w.f.p1.hp===1000,"native full recovery");
+  const rows=(await trace()).filter(r=>r.tick>=start),hits=rows.flatMap(r=>r.contacts??[]).filter(h=>h.attacker==="p2");
+  assert.deepEqual(hits.map(h=>[h.id,h.sourceFrame,h.hitType,h.hpAfter,h.hurtVelocity.x+0]),kind===1?[["sh1",457,11,1000,0],["sh12",463,3,950,5*face]]:[["sh2",481,11,1000,0],["sh22",487,9,850,15*face]]);
+  const m=await p.evaluate(()=>window.zyObserved);assert(m.throwPaint>0);for(const n of [5344,17280,kind===1?8261:17792])assert(m.sounds.includes(n),"source PCM "+n);
+  const wall=rows.findIndex(r=>r.contacts?.some(h=>h.id==="sh"+kind));assert.equal(rows.slice(wall+1).findIndex(r=>r.worldRan),23);assert.equal(rows[wall].p1.frame,777);
+  console.log(JSON.stringify({next,face,hits:hits.map(h=>[h.id,h.sourceFrame,h.hpAfter,h.hurtVelocity]),paint:m.throwPaint,pcm:m.sounds}));
+ }else if(next.startsWith("guard-")){
   const skill=next==="guard-u",attack=skill?"Numpad4":"Numpad1",mark=skill?371:256;
   await p.keyboard.down("ArrowDown");const g=await wait(w=>w.f.p2.active==="guard"&&w.f.p2.frame===796,"actual curse guard");
   await p.keyboard.down("j");await wait(w=>w.f.p2.hp===998,"actual front guard");await p.keyboard.up("j");
