@@ -1,7 +1,7 @@
 // Original inner-hollow Ichigo, ichigo_zero.swf outer F3 #729, fighter.xml startFrame=2.
 // Excludes same SWF F2 #270 and F4 #1055, and all ichigo.swf forms.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
-const pins=Object.freeze({air:"206615fd9201b05ddd44c32f73fc02c38c48a248e800d98405e16f2abb1a7566",motion:"c95ab2b83ad101458047eeb302e9e338e6ab0b5b535ecea4830591aa27434716",
+const pins=Object.freeze({throws:"15f40ae205fb0d79736345234db47dc7d4ae70c308cb052d27bf73e74ad0ffb4",air:"206615fd9201b05ddd44c32f73fc02c38c48a248e800d98405e16f2abb1a7566",motion:"c95ab2b83ad101458047eeb302e9e338e6ab0b5b535ecea4830591aa27434716",
  dash:"533501ff16fc38ca4822493df1b45e3a545ee3357759ab4c7b265d5b9a700b0e",
  j1:"7d0278db8c9ab43a9aad654e4f330aac014da6c443526fd8b5350475e775b98f",
  encounter:"2c650d7565d3302d6f076d859dec6c1dfba1518efac14f62e1665cf6451ef214",chain:"3d0860cf520b5dc363e09b0bfc52069763753532c12f4d6c6d2f10c48126e675","direction-j":"157e0cce32d36fad4aec67432e6c58892937c9134839e34bccd1c494f7f38e8a","down-u":"a7df9ce4bb760affdf75a632931da45f6b9eea9b84dc200f09e8d6edcdb37611","ground-projectiles":"873d00b8452d00aa559e544fa1a9d58d6fb4641d3b54436c3b075545f09e5dad"});
@@ -112,3 +112,5 @@ export const loadOriginalIchigoNeixuDownU=o=>load("down-u",o),isOriginalIchigoNe
 export const loadOriginalIchigoNeixuGroundProjectiles=o=>load("ground-projectiles",o),isOriginalIchigoNeixuGroundProjectiles=p=>own.get(p)==="ground-projectiles";
 
 export const loadOriginalIchigoNeixuAir=o=>load("air",o),isOriginalIchigoNeixuAir=p=>own.get(p)==="air";
+
+export const loadOriginalIchigoNeixuThrows=o=>load("throws",o),isOriginalIchigoNeixuThrows=p=>own.get(p)==="throws";
