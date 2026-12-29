@@ -133,6 +133,7 @@ export function hitUryuuFirstArrowByDownShot(pack,arrow){
 }
 export const isOwnedUryuuFirstArrow=(pack,arrow)=>isOriginalUryuuArrow(pack)&&arrows.get(arrow)===pack;
 
+export const hasUryuuSuperLandGrant=s=>live.has(s)&&s.actionLabel==="砍32"&&s.frame>=230&&s.frame<=241&&!s.inAir;
 export const hasUryuuDownJGrant=s=>live.has(s)&&s.actionLabel==="砍2"&&s.frame>=185&&s.frame<=192;
 export const hasUryuuUpUGrant=s=>live.has(s)&&(s.actionLabel==="砍2"&&s.frame>=185&&s.frame<=192||s.actionLabel==="砍32"&&s.frame>=230&&s.frame<=241&&!s.inAir);
 
