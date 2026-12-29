@@ -1,5 +1,6 @@
 import {createKenpachiBishaPlayback} from './stock-kenpachi-bisha-media.mjs';
 import {createSasukeZyBishaPlayback} from "./stock-sasuke-zy-bisha-media.mjs";
+import {createDidalaHeavyMedia} from "./stock-didala-heavy-media.mjs";
 import {createUryuuBishaPlayback} from "./stock-uryuu-bisha-media.mjs";
 import {createNeixuDirectionMedia} from "./stock-ichigo-neixu-direction-media.mjs";
 import {createZeroUpperBishaPlayback} from "./stock-ichigo-zero-upper-bisha-media.mjs";
@@ -243,7 +244,8 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const karinGround=createKarinGroundMedia(candidate,{getSfxGain,slash:ichigoFx,magicAudio:narutoFx.audio.hit});if(candidate?.karinChain&&!karinGround)return false;
     const ulquiorraGround=createUlquiorraGroundMedia(candidate,ichigoFx,{getSfxGain,magicAudio:narutoFx.audio.hit});if(candidate?.ulquiorraChain&&!ulquiorraGround)return false;
     const chadJ4=createChadJ4Media(candidate,{getSfxGain}),chadDownJ=createChadDownJMedia(candidate,{getSfxGain,slash:ichigoFx,narutoFx});
-    const candidateSlash=["sasuke_xz","itachi","orochimaru","pain","ichigo_zero","aizen","ikkaku","toushirou","toushirou_wanjie","naruto_yw","renji","byakuya","byakuya_wanjie","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kenpachi"].includes(candidate?.id),sasukeHeavy=candidate?.id==="sasuke_xz"?createSasukeXzJ4Media(candidate,{getSfxGain}):candidate?.id==="sasuke"?createSasukeJ3Media(candidate,{getSfxGain}):candidate?.id==="ichigo_zero"?createZeroJ3Media(candidate,{getSfxGain}):candidate?.id==="ichigo_neixu"?createNeixuJ3Media(candidate,{getSfxGain}):candidate?.zyChain?createSasukeZyJ3Media(candidate,{getSfxGain,slash:ichigoFx,fist:narutoFx}):candidate?.id==="kenpachi"?createKenpachiJ3Media(candidate,{getSfxGain}):null;
+    const candidateSlash=["sasuke_xz","itachi","orochimaru","pain","ichigo_zero","aizen","ikkaku","toushirou","toushirou_wanjie","naruto_yw","renji","byakuya","byakuya_wanjie","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kenpachi"].includes(candidate?.id),sasukeHeavy=candidate?.id==="sasuke_xz"?createSasukeXzJ4Media(candidate,{getSfxGain}):candidate?.id==="sasuke"?createSasukeJ3Media(candidate,{getSfxGain}):candidate?.id==="ichigo_zero"?createZeroJ3Media(candidate,{getSfxGain}):candidate?.id==="ichigo_neixu"?createNeixuJ3Media(candidate,{getSfxGain}):candidate?.zyChain?createSasukeZyJ3Media(candidate,{getSfxGain,slash:ichigoFx,fist:narutoFx}):candidate?.id==="kenpachi"?createKenpachiJ3Media(candidate,{getSfxGain}):candidate?.didalaChain?createDidalaHeavyMedia(candidate,{getSfxGain}):null;
+    if(candidate?.didalaChain&&!sasukeHeavy)return false;
     const replacementAudio=candidate?.narutoReplacement?createLocalRoundAudio({10:candidate.narutoReplacement.sound},[10],{getSfxGain}):null;
     const kenpachiDirection=createKenpachiDirectionMedia(candidate,{getSfxGain});if(candidate?.kenpachiGround&&!kenpachiDirection)return false;
     const kenpachiHeavy=createKenpachiHeavyGroundMedia(candidate,ichigoFx,sasukeHeavy,{getSfxGain,narutoFx});if(candidate?.kenpachiLaunch&&!kenpachiHeavy)return false;
