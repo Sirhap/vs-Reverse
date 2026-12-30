@@ -35,7 +35,7 @@ DIDALA_MISSING = {
 IKKAKU_ENTRY = "stock-default-ikkaku-chain.browser.mjs"
 
 SUITES = {
-    "yin": Suite({"source-chain": Case("original-yin-chain.browser.mjs"),"source-direction-j": Case("original-yin-direction.browser.mjs"),"chain-clock": Case("stock-yin-chain-clock.browser.mjs"),"chain": Case("stock-default-yin-chain.browser.mjs"),"chain-contact": Case("stock-yin-chain-contact.browser.mjs"),**{f"missing-{k}":Case("stock-default-yin-chain.browser.mjs",{"BVN_YIN_CHAIN_MISSING":k}) for k in ("manifest","atlas","voice")},"stock": Case("original-stock-yin.browser.mjs")}, "BVN_YIN_SHOT"),
+    "yin": Suite({"source-chain": Case("original-yin-chain.browser.mjs"),"source-direction-j": Case("original-yin-direction.browser.mjs"),"source-direction-u": Case("original-yin-direction.browser.mjs",{"BVN_YIN_SOURCE_DIRECTION":"direction-u"}),"chain-clock": Case("stock-yin-chain-clock.browser.mjs"),"chain": Case("stock-default-yin-chain.browser.mjs"),"chain-contact": Case("stock-yin-chain-contact.browser.mjs"),**{f"missing-{k}":Case("stock-default-yin-chain.browser.mjs",{"BVN_YIN_CHAIN_MISSING":k}) for k in ("manifest","atlas","voice")},"stock": Case("original-stock-yin.browser.mjs")}, "BVN_YIN_SHOT"),
     "ikkaku": Suite({
         "chain": Case(IKKAKU_ENTRY),
         **{key: Case(IKKAKU_ENTRY, {"BVN_IKKAKU_PROOF": key}) for key in ("direction", "steel", "grants", "roof-grant", "air", "air-boundaries", "air-roof-loop", "air-dash", "throws", "ground-bisha", "ground-bisha-low-qi", "upper-bisha", "upper-bisha-roof", "super-bisha", "super-bisha-low-qi", "guard", "bisha-grants", "energy-burst", "burst-contact", "ground-dash", "ground-dash-resource", "ground-guard-break", "guard-roof", "guard-hit-o", "dash-brake", "burst-overdraw")},

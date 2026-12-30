@@ -8,7 +8,8 @@ const pins=Object.freeze({
  "j1": "87531e00f8bc195b6a0cc7da9d6a18f4f46ca460d83bfb41d0601f0795a206c9",
  "reactions": "1d74b1f8bc73feeec45bd1a9b1937bce181e5adda57103042e41a73b90d5b98b",
  "chain": "4bd578e7f8bc017a09a02758585f522e2031c7c7c59e2a4885872a3fb5b9b8fb",
- "direction-j": "0a0e37f213c544500c82a4c96d36db97487040d03c1fd377c117a3cc8a231940"
+ "direction-j": "0a0e37f213c544500c82a4c96d36db97487040d03c1fd377c117a3cc8a231940",
+ "direction-u": "b5cbdb41d5c8f496c01d3930382be6679b8959dd20dd4c53af98c8c9157554f3"
 });
 const own=new WeakMap();
 export const loadOriginalYinDash=o=>load("dash",o);
