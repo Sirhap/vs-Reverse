@@ -1,3 +1,4 @@
+import {hasIkkakuGuardGrant} from "./stock-ikkaku-defense.mjs";
 // Ikkaku #437's 300-Qi super, native cbs1 then cbs marker windows.
 import {isOriginalIkkakuSuperBisha} from "./original-stock-ikkaku.mjs";
 import {hasIkkakuChainGrant} from "./stock-ikkaku-first-j.mjs";
@@ -8,6 +9,7 @@ const first=F({id:"cbs1",power:100,hitType:6,hitx:5,hity:0,hurtTime:1000,hurtTyp
 const final=F({id:"cbs",power:100,hitType:7,hitx:15,hity:-5,hurtTime:0,hurtType:1,isBreakDef:true,isBisha:true});
 export const isIkkakuSuperBisha=(p,s)=>isOriginalIkkakuSuperBisha(p)&&live.get(s)===p;
 function grant(e,a){
+ if(hasIkkakuGuardGrant(a))return a.actionLabel;
  if(a.active==="move"&&a.actionState===0&&a.pose==="idle")return a.pose;
  const j=a.candidateJ,q=a.ikkakuDirection;
  if(a.active==="candidate-j"&&a.frame===j?.frame&&hasIkkakuChainGrant(j,"super-bisha"))return a.actionLabel;

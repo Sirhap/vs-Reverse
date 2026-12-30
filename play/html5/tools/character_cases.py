@@ -33,9 +33,9 @@ IKKAKU_ENTRY = "stock-default-ikkaku-chain.browser.mjs"
 SUITES = {
     "ikkaku": Suite({
         "chain": Case(IKKAKU_ENTRY),
-        **{key: Case(IKKAKU_ENTRY, {"BVN_IKKAKU_PROOF": key}) for key in ("direction", "steel", "grants", "roof-grant", "air", "air-boundaries", "air-roof-loop", "air-dash", "throws", "ground-bisha", "ground-bisha-low-qi", "upper-bisha", "upper-bisha-roof", "super-bisha", "super-bisha-low-qi")},
+        **{key: Case(IKKAKU_ENTRY, {"BVN_IKKAKU_PROOF": key}) for key in ("direction", "steel", "grants", "roof-grant", "air", "air-boundaries", "air-roof-loop", "air-dash", "throws", "ground-bisha", "ground-bisha-low-qi", "upper-bisha", "upper-bisha-roof", "super-bisha", "super-bisha-low-qi", "guard", "bisha-grants")},
         **{f"missing-{key}": Case(IKKAKU_ENTRY, {"BVN_IKKAKU_CHAIN_MISSING": key})
-           for key in ("manifest", "atlas", "voice", "jManifest", "jAtlas", "jVoice", "uManifest", "uAtlas", "uVoice", "airManifest", "airAtlas", "airVoice", "throwManifest", "throwAtlas", "bishaManifest", "bishaAtlas", "bishaFace", "bishaVoice", "upperAtlas", "upperVoice", "superAtlas", "superVoice2")},
+           for key in ("manifest", "atlas", "voice", "jManifest", "jAtlas", "jVoice", "uManifest", "uAtlas", "uVoice", "airManifest", "airAtlas", "airVoice", "throwManifest", "throwAtlas", "bishaManifest", "bishaAtlas", "bishaFace", "bishaVoice", "upperAtlas", "upperVoice", "superAtlas", "superVoice2", "guardFx")},
         **{key: Case(f"stock-ikkaku-{key}.browser.mjs")
            for key in ("direction-contact", "direction-clock", "chain-contact", "air-clock", "air-contact", "air-dash-contact", "throws-clock", "ground-bisha-clock", "upper-bisha-clock", "super-bisha-clock")},
         **{f"source-{key}": Case(f"original-ikkaku-{key}.browser.mjs")

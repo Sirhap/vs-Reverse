@@ -1,3 +1,4 @@
+import {isOriginalStockLightSlashGuard} from "./original-stock-light-slash-guard.mjs";
 import {isOriginalStockFireImpact} from "./original-stock-fire-impact.mjs";
 import {isIkkakuAirDashReceipt} from "./stock-ground-dash.mjs";
 import {createStockGroundDashShadow} from "./stock-ground-dash-shadow.mjs";
@@ -51,17 +52,18 @@ export function createIkkakuGroundMedia(entry,type6,{getSfxGain}={}){
  if(!entry?.ikkakuDirectionJ||!type6||!isOriginalIkkakuDirectionJ(entry.ikkakuDirectionJ)||
     !isOriginalIkkakuDirectionU(entry.ikkakuDirectionU)||!isOriginalStockHeavyContact(entry.ikkakuHeavy)||
     !isOriginalLaunchImpactMedia(entry.ikkakuLaunch))return null;
- const launch=entry.ikkakuLaunch,heavy=entry.ikkakuHeavy,shadow=shadows(entry),fire=entry.ikkakuFire;
- if(entry.ikkakuSuperBisha&&!isOriginalStockFireImpact(fire))return null;
+ const launch=entry.ikkakuLaunch,heavy=entry.ikkakuHeavy,shadow=shadows(entry),fire=entry.ikkakuFire,guardFx=entry.ikkakuGuardFx;
+ if(entry.ikkakuSuperBisha&&!isOriginalStockFireImpact(fire)||!isOriginalStockLightSlashGuard(guardFx))return null;
  const dash=entry.dash,airDash=entry.ikkakuAirDashClip,
   dashShadow=airDash?createStockGroundDashShadow({candidatePack:dash,acceptReceipt:isIkkakuAirDashReceipt}):null,
   dashAudio=airDash?createLocalRoundAudio({18:dash.audio},[18],{getSfxGain}):null;
  let dust=[],lastDash=null,dashLaunches=0,attached=null;
- const audio=createLocalRoundAudio({6:launch.impact.audio,9:heavy.audio[9],16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2],...(fire?{15:fire.voice}:{})},[6,9,16,22,23,...(fire?[15]:[])],{getSfxGain});
+ const audio=createLocalRoundAudio({2:guardFx.audio,6:launch.impact.audio,9:heavy.audio[9],16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2],...(fire?{15:fire.voice}:{})},[2,6,9,16,22,23,...(fire?[15]:[])],{getSfxGain});
  const profile=stockQualityProfile(loadStockQuality());
  const effects=createStockHitEffectTrack(e=>{
   if(e.source===679)return launch.impact.read(e.age);
   if(e.source===825)return fire?.read(825,Math.max(0,e.age-1));
+  if(e.source===603)return guardFx.read(e.age);
   if(e.source===651){const cell=heavy.frames[Math.max(0,e.age-1)];return cell?{image:heavy.image,cell}:null;}
   return launch.floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age);
  });
@@ -85,6 +87,10 @@ export function createIkkakuGroundMedia(entry,type6,{getSfxGain}={}){
     for(const event of receipt.events)if(event.type==="dash-launch"&&event.airborne){dashLaunches++;dust.push({...event,age:0});dashAudio.play(18);}
    }
    flash=Math.max(0,flash-stockShineLoss(profile,animation));
+   for(const h of contacts)if(h.target==="p2"&&h.id==="k1"&&["block","break"].includes(h.kind)){
+    effects.mark({source:603,...h.hitCenter,age:0,facing:h.facing,add:true});cue(2);
+    if(h.kind==="break"){effects.mark({source:679,...h.hitCenter,age:0,facing:battle.p2.facing,add:true});effects.startShakeX(6,400);cue(6);}
+   }
    const v=battle.p1;
    if(attached){
     if(!attached.finished&&[0,23,24].includes(v.actionState)){attached.finished=true;attached.next=13;}

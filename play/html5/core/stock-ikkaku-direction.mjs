@@ -1,3 +1,4 @@
+import {hasIkkakuGuardGrant} from "./stock-ikkaku-defense.mjs";
 // Original Ikkaku F2/#437 direction labels; keep jump-then-floor WJ distinct from WJ22.
 import {isOriginalIkkakuDirectionJ,isOriginalIkkakuDirectionU} from "./original-stock-ikkaku.mjs";
 import {hasIkkakuChainGrant} from "./stock-ikkaku-first-j.mjs";
@@ -12,7 +13,7 @@ export const ikkakuDirectionPack=(e,g)=>g?.endsWith("-j")||g==="up-j-22"?e.ikkak
 export const isIkkakuDirection=(e,q)=>!!q&&alive.get(q)===ikkakuDirectionPack(e,q.group)&&paths[q.group]!==undefined;
 function accepts(e,a,i){
  const q=a.ikkakuDirection,clock=isIkkakuDirection(e,q)&&a.active==="ikkaku-direction"&&a.frame===q.frame,standing=a.active==="move"&&a.actionState===0&&a.pose==="idle",walking=a.active==="move"&&a.actionState===0&&a.pose==="walk";
- const allowed=g=>standing&&g!=="up-j-22"||walking&&["u","up-u","up-j"].includes(g)||a.active==="candidate-j"&&a.frame===a.candidateJ?.frame&&hasIkkakuChainGrant(a.candidateJ,g)||clock&&(
+ const allowed=g=>hasIkkakuGuardGrant(a)&&["down-j","down-u"].includes(g)||standing&&g!=="up-j-22"||walking&&["u","up-u","up-j"].includes(g)||a.active==="candidate-j"&&a.frame===a.candidateJ?.frame&&hasIkkakuChainGrant(a.candidateJ,g)||clock&&(
  q.group==="up-j"&&q.frame>=257&&q.frame<263&&["up-j-22","up-u","u"].includes(g)||q.group==="up-j-22"&&q.frame>=282&&q.frame<287&&g==="up-u"||q.group==="down-j"&&q.frame>=347&&q.frame<353&&g==="u");
  if(i.jump||i.super||i.dash||i.assist)return null;
  for(const [g,yes] of [["up-j-22",(i.attack&&!i.down&&(i.up||clock&&q.group==="up-j"))],["up-j",i.attack&&i.up],["down-j",i.attack&&i.down],["up-u",i.skill&&i.up],["down-u",i.skill&&i.down],["u",i.skill&&!i.up&&!i.down]])if(yes&&allowed(g))return g;

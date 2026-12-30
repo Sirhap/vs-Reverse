@@ -5,7 +5,7 @@ const proof=process.env.BVN_IKKAKU_PROOF;
 const missing=process.env.BVN_IKKAKU_CHAIN_MISSING,parts={manifest:"stock-ikkaku-chain/manifest.json",atlas:"stock-ikkaku-chain/actor.png",voice:"stock-ikkaku-chain/sound-108.wav",
  jManifest:"stock-ikkaku-direction-j/manifest.json",jAtlas:"stock-ikkaku-direction-j/actor.png",jVoice:"stock-ikkaku-direction-j/sound-108.wav",
  uManifest:"stock-ikkaku-direction-u/manifest.json",uAtlas:"stock-ikkaku-direction-u/actor.png",uVoice:"stock-ikkaku-direction-u/sound-188.wav",
- airManifest:"stock-ikkaku-air/manifest.json",airAtlas:"stock-ikkaku-air/actor.png",airVoice:"stock-ikkaku-air/sound-62.wav",throwManifest:"stock-ikkaku-throws/manifest.json",throwAtlas:"stock-ikkaku-throws/actor.png",bishaManifest:"stock-ikkaku-ground-bisha/manifest.json",bishaAtlas:"stock-ikkaku-ground-bisha/actor.png",bishaFace:"stock-ikkaku-ground-bisha/bsface1.png",bishaVoice:"stock-ikkaku-ground-bisha/sound-289.wav",upperAtlas:"stock-ikkaku-upper-bisha/actor.png",upperVoice:"stock-ikkaku-upper-bisha/sound-307.wav",superAtlas:"stock-ikkaku-super-bisha/actor.png",superVoice2:"stock-ikkaku-super-bisha/sound-365.wav"};
+ airManifest:"stock-ikkaku-air/manifest.json",airAtlas:"stock-ikkaku-air/actor.png",airVoice:"stock-ikkaku-air/sound-62.wav",throwManifest:"stock-ikkaku-throws/manifest.json",throwAtlas:"stock-ikkaku-throws/actor.png",bishaManifest:"stock-ikkaku-ground-bisha/manifest.json",bishaAtlas:"stock-ikkaku-ground-bisha/actor.png",bishaFace:"stock-ikkaku-ground-bisha/bsface1.png",bishaVoice:"stock-ikkaku-ground-bisha/sound-289.wav",upperAtlas:"stock-ikkaku-upper-bisha/actor.png",upperVoice:"stock-ikkaku-upper-bisha/sound-307.wav",superAtlas:"stock-ikkaku-super-bisha/actor.png",superVoice2:"stock-ikkaku-super-bisha/sound-365.wav",guardFx:"zhao3-contact-fx/guard-603.png"};
 
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
@@ -52,8 +52,14 @@ try{
  await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"train");
 
  if(proof){
-  assert(["direction","grants","steel","roof-grant","air","air-boundaries","air-roof-loop","air-dash","throws","ground-bisha","ground-bisha-low-qi","upper-bisha","upper-bisha-roof","super-bisha","super-bisha-low-qi"].includes(proof));
-  if(proof==="super-bisha"||proof==="super-bisha-low-qi"){
+  assert(["direction","grants","steel","roof-grant","air","air-boundaries","air-roof-loop","air-dash","throws","ground-bisha","ground-bisha-low-qi","upper-bisha","upper-bisha-roof","super-bisha","super-bisha-low-qi","guard","bisha-grants"].includes(proof));
+  if(proof==="bisha-grants"){
+   const {proveIkkakuBishaGrants}=await import("./stock-ikkaku-bisha-grants-proof.mjs");
+   await proveIkkakuBishaGrants(p,c,read,wait);
+  }else if(proof==="guard"){
+   const {proveIkkakuGuard}=await import("./stock-ikkaku-guard-proof.mjs");
+   await proveIkkakuGuard(p,c,read,wait);
+  }else if(proof==="super-bisha"||proof==="super-bisha-low-qi"){
    const {proveIkkakuSuperBisha}=await import("./stock-ikkaku-super-bisha-proof.mjs");
    await proveIkkakuSuperBisha(p,c,read,wait,{lowQiOnly:proof==="super-bisha-low-qi"});
   }else if(proof==="upper-bisha"||proof==="upper-bisha-roof"){

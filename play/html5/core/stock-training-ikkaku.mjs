@@ -1,3 +1,5 @@
+import {resolveStagePosition} from "./xianshi-stage.mjs";
+import {ikkakuGuard,isIkkakuGuard,clearIkkakuGuard} from "./stock-ikkaku-defense.mjs";
 import {enterIkkakuSuperBisha,stepIkkakuSuperBisha,isIkkakuSuperBisha,sampleIkkakuSuperBisha} from "./stock-ikkaku-super-bisha.mjs";
 import {enterIkkakuUpperBisha,stepIkkakuUpperBisha,isIkkakuUpperBisha,sampleIkkakuUpperBisha} from "./stock-ikkaku-upper-bisha.mjs";
 import {enterIkkakuGroundBisha,stepIkkakuGroundBisha,isIkkakuGroundBisha,sampleIkkakuGroundBisha} from "./stock-ikkaku-ground-bisha.mjs";
@@ -53,14 +55,23 @@ function stepDashHurt(a,c,clear){
  }
  return {...actor,cachedBodyFrame:c.animation?actor.frame:a.cachedBodyFrame};
 }
-function stepGround(entry,a,target,input,c,x,clear){
+function stepGround(entry,a,target,input,c,x,clear,base){
+ if(a.ikkakuDefenseResume&&c.animation)a={...a,ikkakuDefenseResume:false,canBeHit:true,isAllowBeHit:true};
+ const camera=c.camera?.targetRect?{zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect}:c.camera;
+ const fixed=resolveStagePosition({...a,isFighter:true},{stage:c.stage,camera,speedPlus:c.speedPlus??.5});
+ const g=ikkakuGuard.step(entry,a,input,c,fixed,clear);
+ if(g?.grant==="roof-drop"){
+  const walk={...createStockWalk(id,a),actionState:a.actionState};
+  return base({...a,...clearIkkakuGuard(a),active:"move",move:createJumpPreviewState(walk)},target,input,{...c,ikkakuAirJump:true});
+ }
+ if(g&&!g.grant)return g;
  const hurt=stepDashHurt(a,c,clear);if(hurt)return hurt;
  const dash=stepIkkakuAirDash(entry,a,target,input,c);if(dash)return dash;
  const air=stepAir(entry,a,input,c,clear);if(air)return air;
  const n=tickIkkakuDirection(entry,{...a,x,actorSymbol:symbol},input,c);
  if(!n)return undefined;
  const gap=Math.max(0,(a.hitGap??0)-Number(c.animation));
- const actor={...a,...n,active:"ikkaku-direction",candidateJ:null,ikkakuDirection:n,
+ const actor={...a,...clearIkkakuGuard(a),...n,active:"ikkaku-direction",candidateJ:null,ikkakuDirection:n,
   qi:Math.min(300,a.qi+n.qiDelta),grounded:!n.inAir,cachedBodyFrame:n.bodyWarm?n.frame:null,
   hitGap:gap,isAllowBeHit:!gap,canBeHit:!gap};
  if(n.phase==="idle")return clear(actor);
@@ -84,7 +95,7 @@ function castBisha(role,entry,a,input,c,x,clear){
  if(!entered)return undefined;
  const n=prior?role.step(p,entered,{animation:c.animation,constrainedX:x,speedPlus:c.speedPlus??.5}):entered,
   gap=Math.max(0,(a.hitGap??0)-Number(c.animation));
- const actor={...a,...n,qi:prior?a.qi:n.qi,active:"ikkaku-bisha",ikkakuBisha:n,candidateJ:null,ikkakuDirection:null,ikkakuAir:null,ikkakuThrow:null,
+ const actor={...a,...clearIkkakuGuard(a),...n,qi:prior?a.qi:n.qi,active:"ikkaku-bisha",ikkakuBisha:n,candidateJ:null,ikkakuDirection:null,ikkakuAir:null,ikkakuThrow:null,
   vec2X:0,damping2X:0,isCross:false,isDashing:false,isApplyG:true,gravityEnabled:true,steelBody:false,
   hitGap:gap,isAllowBeHit:!gap,canBeHit:!gap,cachedBodyFrame:n.bodyWarm?n.frame:null};
  return n.pose==="idle"?clear({...actor,ikkakuBisha:null}):actor;
@@ -119,6 +130,7 @@ function beginThrowHold(victim,hit,captured){
  return {...beginStockAssistOrdinaryVictim(victim,hit,{active:"hurt",hold:33,holdKey:"ikkakuThrowHold"}),ikkakuCatchStopped:captured};
 }
 function art(entry,a){
+ if(isIkkakuGuard(a))return entry.reactions;
  if(a.active==="ikkaku-bisha"&&a.frame===a.ikkakuBisha?.frame){const role=bishaRole(entry,a.ikkakuBisha);if(role)return entry[role.key];}
  if(a.active==="ikkaku-throw"&&a.ikkakuThrow?.frame===a.frame&&isIkkakuThrow(entry.ikkakuThrows,a.ikkakuThrow))return entry.ikkakuThrows;
  if(a.active==="ikkaku-air"&&a.frame===a.ikkakuAir?.frame&&isIkkakuAir(entry.ikkakuAir,a.ikkakuAir))return entry.ikkakuAir;
@@ -160,4 +172,6 @@ function audio(entry){
   move:a=>a.pose==="walk"&&[12,18].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[],hurtId:204};
 }
 export const ground=Object.freeze({directions,chainArt,chainOptions,stepGround,draw,body,contact,audio,neutralCast,upperCast,superCast,neutralCasterOnly,
+ guardSample:(entry,a,b,world)=>world.mode===40&&a.id==="ichigo"&&isIkkakuGuard(b)?ikkakuGuard.sample(entry,a,b):undefined,
+ guardResolve:(entry,h,owner,victim)=>isIkkakuGuard(victim)?ikkakuGuard.resolve(entry,h,owner,victim):null,clearDefense:clearIkkakuGuard,
  advanceShots:(entry,old,next)=>next,projectileContact:()=>undefined,pollThrow,throwContact,stepThrowVictim,beginThrowHold});
