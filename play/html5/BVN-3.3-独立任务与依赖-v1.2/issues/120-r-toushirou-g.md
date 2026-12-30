@@ -4,7 +4,7 @@
 
 **阻塞任务：** [R-toushirou](119-r-toushirou.md)
 
-**状态：** 进行中（原 #612 J2/J3 原源、时钟及无参真实J1→J2→J3已验；其余方向招待接，不把前置普通J1等于整票）
+**状态：** 进行中（原 #612 普通三连、S+J、W+J、W+J→W+J 已验；招1/2/3 与其余派生未闭）
 
 ## 验收
 
@@ -50,3 +50,18 @@
 ## #612 方向 J 时钟
 
 FighterKeyCtrl 以 W 或 S 持续方向搭配本次 J，FighterMcCtrler 优先 Skill2，再 Skill1，doSkill 清原速度和授权后设 state11。J2 F176–181 可进砍技2，J3 F201–207 可进砍技1。原 F216/250/283 各加 10 气，无起手气或体力门槛。F255、派生入帧 F282 均设原速度 ±16、阻尼 1.6。砍技2 仅 F262–268 允许再次 W+J 直入 F282，未派生走 F265/266 末击。F238/269/297 endAct，F247/277/302 归站。direction-clock 覆盖正反、两种回调相位、相邻授权与拒绝、暂停、零气零体力组件及错签名。实战另验。
+
+
+## 无参 Mode40 方向 J 实战
+
+从原首页进入训练，P1 常态一护，P2 槽 20 常态日番谷，魂／我爱罗，现世。P2 用方向键和 Numpad1，派生用上方向配合触控 J。P1 实际走跳换边，近距从站立起手。远距反向经 J2 F176 转 W+J、J3 F201 转 S+J，均无接触、无命中声、HP 保持 1000。行走原 setMoveAction 只授砍技2。两侧近距记录如下。
+
+| 输入 | 原命中帧与伤害 | P1 血量 | 原实效 |
+| --- | --- | --- | --- |
+| S+J | F222 kj1 100 Type5 | 1000→900 | 原彩闪 4312815，#679、#6，速度 (±8,−10) |
+| W+J | F260 kj21 50 Type1、F265 kj2 70 Type8 | 1000→950→880 | 物理键 F261 早按和 F269 过期均不派生，速度 (±3,0)、(±5,0) |
+| W+J→W+J | F260 kj21 50，F262 直转 F282，F286 kj21 50、F292 kj2 70 | 1000→950→900→830 | 不走原 F265，第二次原移速 ±16，末击同 Type8 |
+
+Type8 用原 effect.swf #765、#48、#13，冰蓝闪 10741237、蓝通道 +255 和附着→解冻，真实 Canvas 和 Web Audio 读到 32128 样本。真实命中回调至下一次世界运行间隔，Type1 为 3 个外层 tick，Type5、8 各 24。两种重击采用普通一护原 F777、790、795、805、814、823、归站流程，含原击飞声和 #543/#261 双落地。实测 F216/250/283 原 +10 事件，训练开局气 300 封顶，体力 100，低资源仅时钟组件。冷缺方向 #191 或冰 #48，加载各拒一次，仅第一席完成，无开战。未覆盖低气实战、格挡/致死及其他模式。U 系列另片，120 保持进行中。
+
+复验用 make PYTHON=python3 test-character CHARACTER=toushirou CASE=source-direction,direction-clock,direction-down,direction-up,direction-branch,direction-down-mirror,direction-up-mirror,direction-branch-mirror,missing-direction,missing-ice。旧 chain、chain-mirror 和 missing-chain 同验。

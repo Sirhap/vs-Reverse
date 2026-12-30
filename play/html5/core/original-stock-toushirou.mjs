@@ -1,3 +1,5 @@
+import {loadOriginalIceImpact,isOriginalIceImpact} from "./original-stock-rukia-shikai-chain.mjs";
+import {loadOriginalLaunchImpactMedia,isOriginalLaunchImpactMedia} from "./original-stock-renji-direction-media.mjs";
 import {loadOriginalTentenType6,isOriginalTentenType6} from "./original-tenten-type6.mjs";
 import {loadOriginalIchigoHurtVoice,isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
 import {makeIceFormSource} from "./original-toushirou-media.mjs";
@@ -24,9 +26,13 @@ export const loadOriginalToushirouJ23=o=>pack.load("j23",o),isOriginalToushirouJ
 export const loadOriginalToushirouDirection=o=>pack.load("direction",o),isOriginalToushirouDirection=p=>pack.is("direction",p);
 
 async function loadTrainingExtras(signal){
- const [toushirouChain,toushirouType6,toushirouHurtVoice]=await Promise.all([loadOriginalToushirouJ23({signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal})]);
- const ready=isOriginalToushirouJ23(toushirouChain)&&isOriginalTentenType6(toushirouType6)&&isOriginalIchigoHurtVoice(toushirouHurtVoice);
- return {ready,fields:ready?{toushirouChain,toushirouType6,toushirouHurtVoice}:{},dispose(){for(const p of [toushirouChain,toushirouType6,toushirouHurtVoice])p?.dispose();}};
+ const [toushirouChain,toushirouType6,toushirouHurtVoice,toushirouDirection,toushirouLaunch,toushirouIce]=await Promise.all([
+  loadOriginalToushirouJ23({signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal}),
+  loadOriginalToushirouDirection({signal}),loadOriginalLaunchImpactMedia({signal}),loadOriginalIceImpact({signal})]);
+ const fields={toushirouChain,toushirouType6,toushirouHurtVoice,toushirouDirection,toushirouLaunch,toushirouIce};
+ const ready=isOriginalToushirouJ23(toushirouChain)&&isOriginalTentenType6(toushirouType6)&&isOriginalIchigoHurtVoice(toushirouHurtVoice)&&
+  isOriginalToushirouDirection(toushirouDirection)&&isOriginalLaunchImpactMedia(toushirouLaunch)&&isOriginalIceImpact(toushirouIce);
+ return {ready,fields:ready?fields:{},dispose(){for(const p of Object.values(fields))p?.dispose();}};
 }
 export const toushirouStageTwo=Object.freeze([957,1019,16,loadOriginalToushirouMotion,loadOriginalToushirouFirstJ,
  isOriginalToushirouMotion,isOriginalToushirouFirstJ,loadOriginalToushirouReactions,isOriginalToushirouReactions,loadTrainingExtras]);
