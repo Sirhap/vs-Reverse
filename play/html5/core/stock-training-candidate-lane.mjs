@@ -1975,7 +1975,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    return h&&b.hp>h.hitVO.power?{...h,rect:{...h.rect,x:h.rect.x+dx}}:null;
   }
   if(world.mode===40&&entry.ulquiorraThrow1&&a.active==="ulquiorra-throw"){const h=a.ulquiorraThrow.throwKind===2?readUlquiorraThrow2Hit(entry.ulquiorraThrow2,a.ulquiorraThrow,a,b,body(b),world):readUlquiorraThrow1Hit(entry.ulquiorraThrow1,a.ulquiorraThrow,a,b,body(b),world);return h&&{...h,ulquiorraThrow:true};}
-  const roleThrow=ground?.throwContact(entry,a,b,world,body);if(roleThrow!==undefined)return roleThrow;
+  const roleThrow=ground?.throwContact?.(entry,a,b,world,body);if(roleThrow!==undefined)return roleThrow;
   if(world.mode===40&&entry.zyThrows&&a.active==="zy-throw"){const h=zyThrows.read(a.zyThrow.throwKind,entry.zyThrows,a.zyThrow,a,b,body(b),world);return h&&{...h,zyThrow:true};}
   if(world.mode===40&&entry.didalaThrow1&&a.active==="didala-throw")return sampleDidalaThrow(entry,a,b,body(b),world);
   if(world.mode===40&&entry.kenpachiThrow1&&a.active==="kenpachi-throw")return sampleKenpachiThrow(entry,a,b,body(b),world);
