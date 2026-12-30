@@ -15,7 +15,7 @@ function accepts(e,a,i){
  const allowed=g=>standing&&g!=="up-j-22"||walking&&["u","up-u","up-j"].includes(g)||a.active==="candidate-j"&&a.frame===a.candidateJ?.frame&&hasIkkakuChainGrant(a.candidateJ,g)||clock&&(
  q.group==="up-j"&&q.frame>=257&&q.frame<263&&["up-j-22","up-u","u"].includes(g)||q.group==="up-j-22"&&q.frame>=282&&q.frame<287&&g==="up-u"||q.group==="down-j"&&q.frame>=347&&q.frame<353&&g==="u");
  if(i.jump||i.super||i.dash||i.assist)return null;
- for(const [g,yes] of [["up-j-22",(i.attack&&!i.down)],["up-j",i.attack&&i.up],["down-j",i.attack&&i.down],["up-u",i.skill&&i.up],["down-u",i.skill&&i.down],["u",i.skill&&!i.up&&!i.down]])if(yes&&allowed(g))return g;
+ for(const [g,yes] of [["up-j-22",(i.attack&&!i.down&&(i.up||clock&&q.group==="up-j"))],["up-j",i.attack&&i.up],["down-j",i.attack&&i.down],["up-u",i.skill&&i.up],["down-u",i.skill&&i.down],["u",i.skill&&!i.up&&!i.down]])if(yes&&allowed(g))return g;
  return null;
 }
 function sourceFrame(p,n){
@@ -24,7 +24,8 @@ function sourceFrame(p,n){
  if(f===236||f===273||f===303||f===367||f===409)n.qiDelta=10;
  if(f===479)n.qiDelta=5;
  if(f===239)n.floorGrant=true;
- if(f===248)Object.assign(n,{dampingX:1.1,floorGrant:false,actionLabel:"砍技21"});
+ // FighterMcCtrler.touchFloor calls doAction: stop shadows and clear the primary velocity.
+ if(f===248)Object.assign(n,{shadow:false,vecX:0,vecY:0,dampingY:0,dampingX:1.1,floorGrant:false,actionLabel:"砍技21"});
  if(f===253)n.steelBody=false;
  if(f===272)Object.assign(n,{vecX:11*n.facing,vecY:0,dampingX:1.1});
  if(f===366)Object.assign(n,{vecX:11*n.facing,vecY:0,dampingX:.55,steelBody:true});
@@ -37,7 +38,7 @@ function sourceFrame(p,n){
  if(f===485)Object.assign(n,{vecX:10*n.facing,vecY:-15});
  if(f===487)n.shine=0xffffff;
  if(f===490)Object.assign(n,{dampingX:1,dampingY:2});
- if(f===paths[n.group][1])n.actionState=40;
+ if(n.group!=="up-u"&&f===paths[n.group][1])n.actionState=40;
  n.bodyWarm=!!p.bodyArea(f,n.x,n.y,n.facing);n.soundFrame=p.sound(f)?f:null;return n;
 }
 export function tickIkkakuDirection(e,a,input,c){
@@ -46,7 +47,7 @@ export function tickIkkakuDirection(e,a,input,c){
  const route=c.actionEnabled!==false&&a.grounded&&!a.inAir?accepts(e,a,input):null,sc=c.camera?.targetRect?{zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect}:c.camera;
  if(route){const p=ikkakuDirectionPack(e,route),r=paths[route],n=createStockJump("ikkaku",{x:a.x+(a.vecX??0)*(c.speedPlus??.5),y:a.y,facing:a.facing,frame:r[0],group:route,phase:"acting",pose:"attack",actionLabel:r[3],actionState:11,isApplyG:true,inAir:false,platformContact:a.platformContact??a.move?.jumpState?.platformContact??null,shadow:false,qiDelta:0,shine:null,steelBody:false,bodyWarm:false,soundFrame:null});return own(p,sourceFrame(p,n));}
  if(!q)return null;
- const p=ikkakuDirectionPack(e,q.group),n={...stepStockJumpPhysics({...q,x:a.x,y:a.y},{stage:c.stage,camera:sc,speedPlus:c.speedPlus??.5}),qiDelta:0,shine:null,soundFrame:null,floorCue:false};
+ const p=ikkakuDirectionPack(e,q.group),n={...stepStockJumpPhysics({...q,x:a.x,y:a.y,vec2X:a.vec2X??0,damping2X:a.damping2X??0},{stage:c.stage,camera:sc,speedPlus:c.speedPlus??.5}),qiDelta:0,shine:null,soundFrame:null,floorCue:false};
  if(q.floorGrant&&q.inAir&&!n.inAir){Object.assign(n,{frame:248,floorCue:true});return own(p,sourceFrame(p,n));}
  if(!c.animation||q.group==="up-j"&&q.frame===242)return own(p,n);
  if(++n.frame===paths[n.group][2])return own(p,{...n,pose:n.inAir?"jump":"idle",phase:n.inAir?"fall":"idle",frame:n.inAir?65:1,actionLabel:n.inAir?"落":"站立",actionState:0,vecX:0,shadow:false,steelBody:false,bodyWarm:false});
@@ -57,3 +58,4 @@ export function sampleIkkakuDirection(e,s,a,target,{animation}={}){
  const p=ikkakuDirectionPack(e,s.group),hit=attacks[hitFrame(s.frame)],r=p.attackArea(s.frame,a.x,a.y,a.facing),box=q=>({left:q.x,top:q.y,right:q.x+q.width,bottom:q.y+q.height}),rect=r&&stockSecondJIntersection(box(r),box(target));
  return hit&&rect?F({hitVO:hit,rect}):null;
 }
+export const isIkkakuFloorReceipt=q=>alive.has(q)&&q.floorCue===true&&q.frame===248;

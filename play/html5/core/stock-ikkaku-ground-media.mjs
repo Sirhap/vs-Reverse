@@ -1,0 +1,94 @@
+import {isIkkakuDirection,ikkakuDirectionPack} from "./stock-ikkaku-direction.mjs";
+import {isOriginalIkkakuDirectionJ,isOriginalIkkakuDirectionU} from "./original-stock-ikkaku.mjs";
+import {isOriginalLaunchImpactMedia} from "./original-stock-renji-direction-media.mjs";
+import {isOriginalStockHeavyContact} from "./original-stock-heavy-hit.mjs";
+import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
+import {tintStockGroundDashShadowPixels} from "./stock-ground-dash-shadow-paint.mjs";
+import {loadStockQuality,stockQualityProfile,stockShineLoss} from "./stock-effect-quality.mjs";
+import {createLocalRoundAudio} from "./local-round-audio.mjs";
+import {drawFirstFormLaunch} from "./stock-first-form-launch-draw.mjs";
+
+// EffectCtrl.shadow(255,0,-255). Capture the previous actor before its next frame.
+function shadows(entry){
+ const cache=new Map(),rows=[];
+ let captures=0,interval=0;
+ function capture(q){
+  if(cache.has(q.frame))return cache.get(q.frame);
+  const bitmap=new OffscreenCanvas(512,512),ctx=bitmap.getContext("2d",{willReadFrequently:true});
+  if(!ikkakuDirectionPack(entry,q.group).draw(ctx,q.frame,256,256,1))throw Error("Missing #437 source frame");
+  const img=ctx.getImageData(0,0,512,512);
+  img.data.set(tintStockGroundDashShadowPixels(img.data,[255,0,-255]));
+  ctx.putImageData(img,0,0);cache.set(q.frame,bitmap);
+  return bitmap;
+ }
+ return {
+  advance(a){
+   const q=a?.ikkakuDirection;
+   if(a?.active==="ikkaku-direction"&&q?.shadow&&isIkkakuDirection(entry,q)){
+    if(++interval===3){
+     interval=0;captures++;
+     rows.push({bitmap:capture(q),x:a.renderX??a.x,y:a.renderY??a.y,facing:a.facing,alpha:.8});
+    }
+   }else if(!rows.length)interval=0;
+   for(let i=0;i<rows.length;i++)if((rows[i].alpha-=.1)<=0)rows.splice(i,1);
+  },
+  draw(ctx){
+   for(let i=rows.length-1;i>=0;i--){
+    const r=rows[i];ctx.save();
+    try{ctx.globalAlpha*=r.alpha;ctx.translate(r.x,r.y);ctx.scale(r.facing,1);ctx.drawImage(r.bitmap,-256,-256);}
+    finally{ctx.restore();}
+   }
+  },
+  count:()=>captures,dispose(){cache.clear();rows.length=0;}
+ };
+}
+export function createIkkakuGroundMedia(entry,type6,{getSfxGain}={}){
+ if(!entry?.ikkakuDirectionJ||!type6||!isOriginalIkkakuDirectionJ(entry.ikkakuDirectionJ)||
+    !isOriginalIkkakuDirectionU(entry.ikkakuDirectionU)||!isOriginalStockHeavyContact(entry.ikkakuHeavy)||
+    !isOriginalLaunchImpactMedia(entry.ikkakuLaunch))return null;
+ const launch=entry.ikkakuLaunch,heavy=entry.ikkakuHeavy,shadow=shadows(entry);
+ const audio=createLocalRoundAudio({6:launch.impact.audio,9:heavy.audio[9],16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2]},[6,9,16,22,23],{getSfxGain});
+ const profile=stockQualityProfile(loadStockQuality());
+ const effects=createStockHitEffectTrack(e=>{
+  if(e.source===679)return launch.impact.read(e.age);
+  if(e.source===651){const cell=heavy.frames[Math.max(0,e.age-1)];return cell?{image:heavy.image,cell}:null;}
+  return launch.floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age);
+ });
+ let flash=0,tint;
+ function cue(id){audio.play(id);effects.cue(id);}
+ return Object.freeze({
+  unlock:audio.unlock,drawShadows:shadow.draw,draw:effects.draw,shiftY:effects.shiftY,
+  drawReaction:(ctx,a)=>drawFirstFormLaunch(ctx,a,launch),
+  step(animation,contacts,battle,prior,worldRan){
+   effects.advance(animation);
+   if(animation)shadow.advance(prior.p2);
+   flash=Math.max(0,flash-stockShineLoss(profile,animation));
+   const q=battle.p2.ikkakuDirection;
+   if(worldRan&&q?.shine&&q!==prior.p2.ikkakuDirection&&isIkkakuDirection(entry,q)){
+    flash=q.shine===16776960?20:30;tint=q.shine===16776960?"#ffff00":"#ffffff";
+   }
+   for(const h of contacts)if(h.attacker==="p2"&&h.kind==="hit"&&(h.id==="zh1"||h.id==="zh2")){
+    const sword=h.hitType===3;
+    effects.mark({source:sword?651:679,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});
+    cue(sword?9:6);if(sword)type6.playHurtVoice();
+    effects.flash(.2);effects.startShake(6,400);
+   }
+   if(worldRan)for(const e of battle.p1.zhao3Events??[]){
+    if(e.type==="victim-voice"&&!audio.isPlaying(23))audio.play(23);
+    if(e.type==="normal-floor"||e.type==="low-floor"){
+     effects.mark({source:e.symbol,x:e.x,y:e.y,age:0});effects.startShake(e.shakeY,500);cue(e.soundId);
+    }
+   }
+  },
+  shine(ctx){
+   effects.shine(ctx);
+   if(flash>5){
+    ctx.save();
+    try{ctx.globalCompositeOperation="lighter";ctx.globalAlpha=flash/100;ctx.fillStyle=tint;ctx.fillRect(0,0,800,600);}
+    finally{ctx.restore();}
+   }
+  },
+  witness:()=>({...effects.witness(),captures:shadow.count(),flash,tint}),
+  dispose(){audio.destroy();shadow.dispose();}
+ });
+}

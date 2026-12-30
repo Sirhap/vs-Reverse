@@ -1,0 +1,66 @@
+// One training lane for the signed #437 ground clips. The host settles the hit.
+import {enterIkkakuFirstJ,stepIkkakuFirstJ,readIkkakuFirstJHitVO,readIkkakuChainHitVO} from "./stock-ikkaku-first-j.mjs";
+import {tickIkkakuDirection,ikkakuDirectionPack,isIkkakuDirection,sampleIkkakuDirection} from "./stock-ikkaku-direction.mjs";
+import {getOriginalStockFootstepBuffers} from "./original-stock-footsteps.mjs";
+import {createStockWalk} from "./stock-walk.mjs";
+import {createJumpPreviewState,resumeJumpFromAction} from "./jump-preview-state.mjs";
+import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
+import {readStockFirstJFrame,readStockFirstJHitVO} from "./stock-first-j.mjs";
+
+export const id="ikkaku",symbol=437,hurtFrame=859,idleFrames=20;
+export {enterIkkakuFirstJ as enterJ,stepIkkakuFirstJ as stepJ,readIkkakuFirstJHitVO as readHitVO};
+const directions=(entry,mode)=>mode===40&&!!entry.ikkakuDirectionJ;
+const chainArt=(entry,a)=>a.actionLabel==="砍1"?entry.firstJ:entry.ikkakuChain;
+const chainOptions=(entry,input,mode,actor,enabled)=>mode===40&&actor.slot==="p2"&&entry.ikkakuChain
+ ? {input:enabled===false?{}:input,chainPack:entry.ikkakuChain}:{input:{},chainPack:null};
+
+function stepGround(entry,a,target,input,c,x,clear){
+ const n=tickIkkakuDirection(entry,{...a,x,actorSymbol:symbol},input,c);
+ if(!n)return undefined;
+ const gap=Math.max(0,(a.hitGap??0)-Number(c.animation));
+ const actor={...a,...n,active:"ikkaku-direction",candidateJ:null,ikkakuDirection:n,
+  qi:Math.min(300,a.qi+n.qiDelta),grounded:!n.inAir,cachedBodyFrame:n.bodyWarm?n.frame:null,
+  hitGap:gap,isAllowBeHit:!gap,canBeHit:!gap};
+ if(n.phase==="idle")return clear(actor);
+ if(n.phase!=="fall")return actor;
+ const walk=createJumpPreviewState(createStockWalk(id,n));
+ const move=resumeJumpFromAction(walk,n,c.tick,{fromFrame:497,jumpTimes:n.jumpTimes});
+ return {...actor,...move.actor,move,active:"move",pose:"jump",frame:move.actor.frame,
+  grounded:false,cachedBodyFrame:c.animation?move.actor.frame:null,ikkakuDirection:null};
+}
+function art(entry,a){
+ if(a.active==="ikkaku-direction"&&a.frame===a.ikkakuDirection?.frame&&isIkkakuDirection(entry,a.ikkakuDirection))
+  return ikkakuDirectionPack(entry,a.ikkakuDirection.group);
+}
+const draw=(entry,ctx,a,x,y)=>art(entry,a)?.draw(ctx,a.frame,x,y,a.facing);
+const body=(entry,a)=>art(entry,a)?.bodyArea(a.frame,a.x,a.y,a.facing);
+const box=r=>({left:r.x,top:r.y,right:r.x+r.width,bottom:r.y+r.height});
+function contact(entry,a,b,mode,bodyOf){
+ if(mode!==40||a.cachedBodyFrame!==a.frame||b.cachedBodyFrame!==b.frame||b.hitGap||b.canBeHit===false||b.isAllowBeHit===false)return;
+ if(a.id==="ichigo"&&a.active==="attack"&&a.actionLabel==="砍1"&&art(entry,b)){
+  const mark=readStockFirstJFrame("ichigo",a.frame)?.attack,target=body(entry,b);
+  const rect=mark&&target&&stockSecondJIntersection(stockSecondJWorldRect(mark,a),box(target));
+  return rect?{hitVO:readStockFirstJHitVO("ichigo"),rect,steel:b.ikkakuDirection.steelBody&&!b.energyOverLoad}:null;
+ }
+ if(a.id!==id||b.id!=="ichigo"||b.hp<0)return;
+ if(art(entry,a))return sampleIkkakuDirection(entry,a.ikkakuDirection,a,bodyOf(b),{animation:true});
+ if(!entry.ikkakuChain||a.active!=="candidate-j"||!b.grounded)return;
+ const pack=chainArt(entry,a),hitVO=(a.actionLabel==="砍1"?readIkkakuFirstJHitVO:readIkkakuChainHitVO)(pack,a.candidateJ);
+ const mark=pack.attackArea(a.frame,a.x,a.y,a.facing),target=bodyOf(b);
+ const rect=mark&&target&&stockSecondJIntersection(box(mark),box(target));
+ return hitVO&&rect?{hitVO,rect}:null;
+}
+function audio(entry){
+ const steps=getOriginalStockFootstepBuffers(entry.steps);
+ const buffers={155:entry.firstJ.sound(155),201:steps[0],202:steps[1],203:steps[2],204:entry.reactions.voice("hurt")};
+ const cues=new Set([155]);
+ for(const [pack,frames] of [[entry.ikkakuChain,[175,194,198]],
+  [entry.ikkakuDirectionJ,[237,250,273,303,...Array.from({length:12},(_,i)=>305+i*3)]],
+  [entry.ikkakuDirectionU,[367,410,420,480,482]]]){
+  if(pack)for(const f of frames){buffers[f]=pack.sound(f);cues.add(f);}
+ }
+ return {ids:Object.keys(buffers).map(Number),buffers,cues:f=>cues.has(f)?[f]:[],
+  move:a=>a.pose==="walk"&&[12,18].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[],hurtId:204};
+}
+export const ground=Object.freeze({directions,chainArt,chainOptions,stepGround,draw,body,contact,audio,
+ advanceShots:(entry,old,next)=>next,projectileContact:()=>undefined});

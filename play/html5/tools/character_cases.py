@@ -28,7 +28,19 @@ DIDALA_MISSING = {
     "missing-bisha-sound": "stock-didala-bisha/sound-338.wav",
 }
 
+IKKAKU_ENTRY = "stock-default-ikkaku-chain.browser.mjs"
+
 SUITES = {
+    "ikkaku": Suite({
+        "chain": Case(IKKAKU_ENTRY),
+        **{key: Case(IKKAKU_ENTRY, {"BVN_IKKAKU_PROOF": key}) for key in ("direction", "steel")},
+        **{f"missing-{key}": Case(IKKAKU_ENTRY, {"BVN_IKKAKU_CHAIN_MISSING": key})
+           for key in ("manifest", "atlas", "voice", "jManifest", "jAtlas", "jVoice", "uManifest", "uAtlas", "uVoice")},
+        **{key: Case(f"stock-ikkaku-{key}.browser.mjs")
+           for key in ("direction-contact", "direction-clock", "chain-contact")},
+        **{f"source-{key}": Case(f"original-ikkaku-{key}.browser.mjs")
+           for key in ("chain", "direction-j", "direction-u")},
+    }, "BVN_IKKAKU_SHOT"),
     "didala": Suite({
         **{key: Case(DIDALA_ENTRY, {"BVN_DIDALA_GROUND_ROUTE": key},
                      key in {"touch", "throws", "throws-keyboard", "guard", "bisha"}) for key in DIDALA_ROUTES},

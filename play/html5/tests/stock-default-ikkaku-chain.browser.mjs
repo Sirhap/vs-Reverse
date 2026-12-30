@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
-const missing=process.env.BVN_IKKAKU_CHAIN_MISSING,parts={manifest:"stock-ikkaku-chain/manifest.json",atlas:"stock-ikkaku-chain/actor.png",voice:"stock-ikkaku-chain/sound-108.wav"};
+const proof=process.env.BVN_IKKAKU_PROOF;
+const missing=process.env.BVN_IKKAKU_CHAIN_MISSING,parts={manifest:"stock-ikkaku-chain/manifest.json",atlas:"stock-ikkaku-chain/actor.png",voice:"stock-ikkaku-chain/sound-108.wav",
+ jManifest:"stock-ikkaku-direction-j/manifest.json",jAtlas:"stock-ikkaku-direction-j/actor.png",jVoice:"stock-ikkaku-direction-j/sound-108.wav",
+ uManifest:"stock-ikkaku-direction-u/manifest.json",uAtlas:"stock-ikkaku-direction-u/actor.png",uVoice:"stock-ikkaku-direction-u/sound-188.wav"};
 
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
@@ -47,6 +50,11 @@ try{
  }else{
  await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"train");
 
+ if(proof){
+  assert(["direction","steel"].includes(proof));
+  const {proveIkkakuDirection}=await import("./stock-ikkaku-direction-proof.mjs");
+  await proveIkkakuDirection(p,c,read,wait,proof);
+ }else{
  const ready=w=>w.f.p1.pose==="idle"&&w.f.p2.pose==="idle"&&w.f.p1.hp===1000&&!w.f.freeze;
  const cdp=await c.newCDPSession(p),rows=t=>p.evaluate(t=>bvnStockTrainingFightEvidence.rows.filter(r=>r.tick>=t),t);
  const touch=async(down)=>{if(!down)return cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});const q=await p.locator('#local-duel-controls [data-key="Numpad1"]').boundingBox();assert(q);return cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:7,x:q.x+q.width/2,y:q.y+q.height/2}]});};
@@ -55,18 +63,26 @@ try{
   if(near&&distance>30||!near&&distance<240){const key=near?inward:outward;await p.keyboard.down(key);await wait(z=>near?Math.abs(z.f.p2.x-z.f.p1.x)<=29:Math.abs(z.f.p2.x-z.f.p1.x)>240,"true position");await p.keyboard.up(key);await wait(ready,"stand");}
   if(!near){const a=await read();const key=a.f.p2.x>a.f.p1.x?"ArrowRight":"ArrowLeft";await p.keyboard.down(key);await p.clock.runFor(25);await p.keyboard.up(key);await wait(ready,"reversed empty swing");}
   const t=(await read()).f.tick,mark=await p.evaluate(()=>({sounds:chadObserved.formats.length,draws:chadObserved.actor}));
-  await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.frame===161,"F161");await p.keyboard.up("Numpad1");
-  await touch(true);await wait(w=>w.f.p2.frame===182,"F182");await touch(false);
+  // Release each initiating input before its grant. Holding J while polling
+  // a single callback can auto-chain a second swing before the next press.
+  await p.keyboard.down("Numpad1");await wait(w=>[153,154].includes(w.f.p2.frame),"J1 entry");await p.keyboard.up("Numpad1");
+  await wait(w=>w.f.p2.frame===161,"F161");await touch(true);
+  await wait(w=>[171,172,173].includes(w.f.p2.frame),"J2 entry");await touch(false);
+  await wait(w=>w.f.p2.frame===182,"F182");
   await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.frame>=192&&w.f.p2.frame<=193,"F192");await p.keyboard.up("Numpad1");
   await wait(ready,"chain recovery");const hist=await rows(t),hit=hist.flatMap(r=>r.contacts??[]),media=await p.evaluate(m=>({draws:chadObserved.actor-m.draws,sounds:chadObserved.formats.slice(m.sounds)}),mark);
   const first=hist.findIndex(r=>r.p2.frame===171||r.p2.frame===172),last=hist.findIndex(r=>r.p2.frame===192||r.p2.frame===193);assert(first>0&&last>0&&[161,162].includes(hist[first-1].p2.frame)&&[182,183].includes(hist[last-1].p2.frame));assert(media.draws>30);for(const fmt of [[2778,44100,1],[4428,22050,1],[8261,22050,2]])assert(media.sounds.some(a=>a.join()===fmt.join()));
-  assert.deepEqual(hit.map(x=>[x.id,x.hitType,x.hpAfter]),near?[["k1",1,950],["k2",2,900],["k3",6,820]]:[]);if(near){assert(media.sounds.some(x=>x[0]===16128));assert(media.sounds.some(x=>x[0]===9024));}
+  const starts=hist.filter((r,i)=>i===0||r.p2.active!==hist[i-1].p2.active||r.p2.frame<hist[i-1].p2.frame).filter(r=>r.p2.active==="candidate-j");
+  assert.equal(starts.length,1,"one player-triggered chain per attempt");
+  const contacts=hist.filter(r=>r.contacts?.length).map(r=>[r.tick,r.p1.active,r.p2.frame,r.contacts.map(x=>[x.id,x.sourceFrame,x.hpAfter])]);
+  assert.deepEqual(hit.map(x=>[x.id,x.hitType,x.hpAfter]),near?[["k1",1,950],["k2",2,900],["k3",6,820]]:[],JSON.stringify(contacts));if(near){assert(media.sounds.some(x=>x[0]===16128));assert(media.sounds.some(x=>x[0]===9024));}
   console.log(JSON.stringify({near,hit:hit.map(x=>[x.sourceFrame,x.hpAfter,x.hitType]),...media}));
+ }
  }
  await p.keyboard.down("Escape");w=await wait(w=>w.pause?.open,"pause");await p.keyboard.up("Escape");
  const tr=w=>w.pause.paint.rows.find(r=>r.key==="game-title");await mid(tr(w));w=await wait(w=>w.pause?.paint?.focus==="game-title","title focus");await mid(tr(w));
  const yr=w=>w.pause.titleConfirm.paint.rows.find(r=>r.key==="yes");w=await wait(w=>w.pause?.titleConfirm?.tweenProgress===1,"confirm");await mid(yr(w));w=await wait(w=>w.pause?.titleConfirm?.paint?.focus==="yes","yes focus");await mid(yr(w));
  await wait(w=>w.t?.generation===titleGeneration+1&&w.returned&&!w.admitted,"return title");assert(await p.locator("#local-duel-controls").isHidden());
- assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log(JSON.stringify({chain:true,retired:true}));
+ assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log(JSON.stringify({chain:!proof,proof,retired:true}));
  }
 }finally{await b.close();}
