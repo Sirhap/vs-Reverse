@@ -75,6 +75,22 @@ try{
    assert(h.some(z=>z.yinGround.effects.some(e=>e.source===603)));
   }else{assert.deepEqual([q.kind,q.hpBefore,q.hpAfter],["hit",1000,960]);assert.equal(m.flash,0);}
   console.log(JSON.stringify({route,guard:first.p2.yinDefense,firstFrame:first.p2.frame,facing:first.p2.facing,contact:q,media:m,retired:h.at(-1).p2.pose}));
+ }else if(route==="break"){
+  await press(["KeyD"],z=>Math.abs(z.f.p2.x-z.f.p1.x)<=29&&z.f.p1.facing===1);await wait(ready,"actual break approach");
+  const first=(await enterGuard()).f;assert.equal(first.p2.energy,100);
+  const hits=[],marks=[];let broken=false;
+  for(let i=0;i<20;i++){
+   let now=(await wait(z=>z.f.p1.pose==="idle"&&z.f.p2.yinDefense?.active&&!z.f.p2.yinDefense.hiting&&!z.f.freeze,"ready repeated real guard")).f;
+   if(now.p2.x-now.p1.x>29){await press(["KeyD"],z=>z.f.p2.x-z.f.p1.x<=29);now=(await wait(z=>z.f.p1.pose==="idle","approach after knockback")).f;}
+   const pcm0=await p.evaluate(()=>({flash:yinObserved.flash,sounds:yinObserved.formats.length})),start=now.tick;
+   const contact=(await press(["KeyJ"],z=>z.f.contacts.some(h=>h.attacker==="p1"&&h.sourceFrame===131))).f,h=contact.contacts.find(x=>x.attacker==="p1");console.log(JSON.stringify({iteration:i,kind:h.kind,energy:[h.energyBefore,h.energyAfter],hp:[h.hpBefore,h.hpAfter]}));
+   assert(h.id==="k1"&&h.effectType===1&&h.energyAfter===Math.max(0,h.energyBefore-8));
+   if(h.kind==="break"){assert(h.energyBefore<8&&h.hpAfter===h.hpBefore-6);broken=true;await p.keyboard.up("ArrowDown");await wait(ready,"real break recovery");}
+   else {assert(h.kind==="block"&&h.hpAfter===h.hpBefore-2);await wait(z=>z.f.p1.pose==="idle"&&z.f.p2.yinDefense?.active&&!z.f.p2.yinDefense.hiting,"after guard contact");}
+   const trace=await rows(start),impact=trace.findIndex(z=>z.tick===contact.tick);assert(impact>=0);const count=h.kind==="break"?29:2;assert(trace.slice(impact+1,impact+count+1).length===count&&trace.slice(impact+1,impact+count+1).every(z=>!z.worldRan)&&trace[impact+count+1]?.worldRan);hits.push([h.kind,h.energyBefore,h.energyAfter,h.hpBefore,h.hpAfter,count+1]);const media=await p.evaluate(n=>({flash:yinObserved.flash-n.flash,pcm:yinObserved.formats.slice(n.sounds)}),pcm0);marks.push({kind:h.kind,media,effects:[...new Set(trace.flatMap(z=>z.yinGround.effects.map(e=>e.source)))]});
+   if(broken)break;
+  }
+  console.log(JSON.stringify({route,hits,marks}));assert(broken&&hits.filter(z=>z[0]==="break").length===1);assert(marks.every(z=>z.effects.includes(603)&&z.media.pcm.some(x=>x.join()==="13750,22050,1")));assert(marks.at(-1).effects.includes(679)&&marks.at(-1).media.pcm.some(x=>x.join()==="9216,11025,1"));
  }else if(["grant-j","grant-u","grant-si"].includes(route)){
   await press(["ArrowRight"],z=>Math.abs(z.f.p2.x-z.f.p1.x)>240&&z.f.p2.facing===1);await wait(ready,"true away");
   const first=(await enterGuard()).f;
