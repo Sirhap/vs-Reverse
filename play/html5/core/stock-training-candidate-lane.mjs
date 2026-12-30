@@ -764,6 +764,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    }
    if(a.renjiThrowResume&&c.animation)a={...a,renjiThrowResume:false,renjiCatchStopped:false,canBeHit:true,isAllowBeHit:true};
   }
+  a=ground?.prepareHurtResume?.(entry,a,c)??a;
   const roleVictim=ground?.stepVictim?.(entry,a,c);if(roleVictim!==undefined)return roleVictim;
   if(a.slot==="p1"&&(id==="didala"&&entry.didalaLaunch||id==="ichigo_neixu"&&entry.neixuDirectionJ||id==="kenpachi"&&entry.kenpachiLaunch||id==="sasuke_zy"&&entry.zyUpJ||id==="ichigo_zero"&&entry.zeroGroundProjectiles||id==="sasuke_xz"&&entry.j5||id==="sasuke"&&entry.downJ||id==="renji"&&entry.renjiDirection||id==="chad"&&entry.chadGroundU||id==="ulquiorra"&&entry.ulquiorraGround||id==="ikkaku"&&entry.ikkakuDirectionJ||id==="karin"&&entry.karinChain||id==="uryuu"&&entry.uryuuUpU)){if(a.zhao3Victim){const n=stepNarutoZhao3Victim(a,c);if(n)return n.active==="move"?{...n,childFrame:0,neixuFireHit:false,neixuProjectileHit:false}:n;}a=releaseNarutoZhao3HurtResume(a,c.animation);}
   if(a.slot==="p1"&&id==="sasuke_xz"&&a.xzAirHurt)return stepSasukeXzJ4Hurt(a,c);

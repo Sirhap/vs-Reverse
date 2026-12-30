@@ -58,6 +58,11 @@ export const STOCK_GROUND_DASH=freeze({
 });
 const toushirouAirDashReceipts=new WeakMap();
 export const isToushirouAirDashReceipt=r=>toushirouAirDashReceipts.has(r);
+export function interruptToushirouAirDash(a){
+ const r=a?.toushirouDash,pack=toushirouAirDashReceipts.get(r);
+ if(!pack||a.id!=="toushirou"||a.slot!=="p2"||a.active!=="dash"||!a.airDash||r.phase!=="brake"||r.frame!==a.frame)return null;
+ const end=freeze({...r,phase:"hurt",events:freeze([event("dash-hurt",r.frame,a,2)])});toushirouAirDashReceipts.set(end,pack);return end;
+}
 export function stepToushirouAirDash(e,a,b,input,c){
  const pack=e?.dash;
  if(!isOriginalArcadeCandidateDash(pack,"toushirou")||!isOriginalAirDashClip(e.toushirouAirDashClip)||c.mode!==40||c.stage!==XIANSHI_STAGE||a.id!=="toushirou"||a.slot!=="p2"||a.actorSymbol!==612||!a.alive||!Number.isFinite(a.energy))return null;
