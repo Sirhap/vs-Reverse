@@ -33,6 +33,8 @@ def build(root: Path) -> tuple[bytes, bytes]:
         path = PurePosixPath(url.path)
         if url.scheme or url.netloc or url.fragment or path.is_absolute() or ".." in path.parts or path.as_posix() in seen:
             raise ValueError(f"Invalid inventory path: {old['path']}")
+        if path.parts[0] in {"tests", "tools"}:
+            raise ValueError(f"Development file in offline inventory: {path}")
         seen.add(path.as_posix())
         payload = neutral if path.as_posix() == "index.html" else (root / path).read_bytes()
         sha = digest(payload)

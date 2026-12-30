@@ -27,6 +27,11 @@ class OfflineInventoryTest(unittest.TestCase):
             inventory(paths)
             with self.assertRaisesRegex(ValueError, "core/character.mjs"):
                 BUILD(root)
+            for extra in ("tests/example.mjs", "tools/export.py"):
+                with self.subTest(extra=extra):
+                    inventory(paths + ["core/character.mjs", extra])
+                    with self.assertRaisesRegex(ValueError, "Development file"):
+                        BUILD(root)
             inventory(paths + ["core/character.mjs"])
             _, pack = BUILD(root)
             self.assertEqual([r["path"] for r in json.loads(pack)["entries"]],
