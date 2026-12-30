@@ -57,6 +57,7 @@ SUITES = {
            for route in ("down","up","branch") for mirror,suffix in ((0,""),(1,"-mirror"))},
         **{f"missing-{k}": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_CHAIN_MISSING":k}) for k in ("direction","ice")},
         "source-u": Case("original-toushirou-u.browser.mjs"),
+        "source-down-u": Case("original-toushirou-down-u.browser.mjs"),
         "u-clock": Case("stock-toushirou-u-clock.browser.mjs"),
         "neutral-u": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_DIRECTION":"neutral-u"}),
         "neutral-u-mirror": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_DIRECTION":"neutral-u","BVN_TOUSHIROU_MIRROR":"1"}),
