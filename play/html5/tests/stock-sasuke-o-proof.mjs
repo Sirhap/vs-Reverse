@@ -94,10 +94,10 @@ export async function proveSasukeReplacementBounds(p,read,wait){
  assert(!proof.replacementPaint&&!proof.sounds.includes(8992),"invalid O emitted replacement media");
 }
 
-export async function proveSasukeAssistHeld(p,read,wait,{requireContact=false}={}){
+export async function proveSasukeAssistHeld(p,read,wait,{requireContact=false,startFrame=164}={}){
  const before=await read();assert.equal(before.f.p2.fzqi,100);
  // Start the original ordinary J well outside range, then HOLD O while it is illegal.
- await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.active==="candidate-j"&&w.f.p2.frame>=164,"native Sasuke J");await p.keyboard.up("Numpad1");
+ await p.keyboard.down("Numpad1");await wait(w=>w.f.p2.active==="candidate-j"&&w.f.p2.frame>=startFrame,"native original J");await p.keyboard.up("Numpad1");
  // Exact original input is special(inputType,0), so never release across the transition.
  const from=(await read()).f.tick;await p.keyboard.down("Numpad6");
  const launch=await wait(w=>w.f.garra?.frame>=2&&w.f.garra.frame<84,"still-held O summons on eligible ground state");

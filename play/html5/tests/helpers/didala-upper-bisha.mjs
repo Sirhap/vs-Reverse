@@ -14,7 +14,8 @@ export async function exerciseDidalaUpper({p}){
  if(airborne){await p.keyboard.down("KeyK");await wait(r=>r.p1.pose==="jump"&&r.p1.y<floor-20,"real airborne target");await p.keyboard.up("KeyK");}
  const pre=await read(), obs=await p.evaluate(()=>({...didalaObserved,pcm:[...didalaObserved.pcm]}));
  await p.keyboard.down("ArrowUp");await p.keyboard.down("Numpad5");
- const start=await wait(r=>r.p2.active==="didala-bisha-up","real W+I entry");
+ await wait(r=>r.p2.active==="didala-bisha-up","real W+I entry");
+ const start=await p.evaluate(t=>bvnStockTrainingFightEvidence.rows.find(r=>r.tick>t&&r.p2.active==="didala-bisha-up"),pre.tick);
  await p.keyboard.up("Numpad5");await p.keyboard.up("ArrowUp");
  assert.equal(start.p2.frame,583);assert.equal(start.p2.qi,pre.p2.qi-100);
  const end=await wait(r=>r.tick>start.tick&&idle(r),"complete upper bisha",1100);

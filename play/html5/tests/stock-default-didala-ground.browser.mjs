@@ -26,9 +26,9 @@ try{
  const errors=[],external=[];p.on("pageerror",e=>errors.push(e.message));
  await c.route("**/*",r=>new URL(r.request().url()).origin===url.origin?r.continue():(external.push(r.request().url()),r.abort()));
  const missing=process.env.BVN_DIDALA_GROUND_MISSING;let blocked=0;
- if(missing)await c.route("**/assets/"+missing,r=>{blocked++;return r.abort();});
+ if(missing)await c.route("**/assets/"+missing,async r=>{if(missing.startsWith("stock-naruto-replacement/")){const job=await p.evaluate(()=>window.bvnCharacterSelectEvidence?.loading?.activeJob??null);if(job?.id!=="didala"||job?.seat!==2)return r.continue();}blocked++;return r.abort();});
  await c.addInitScript(()=>{
-  const m=window.didalaObserved={throw1:0,throw2:0,airU:0,airJ:0,skill:0,chain:0,j1:0,heavy:0,direction:0,shadow:0,type6:0,reactions:0,bishaAtlas:0,upperAtlas:0,superAtlas:0,superFlash:0,bishaFace:0,bishaBanner:0,bishaFlash:0,hit662:0,fire825:0,fire73:0,pcm:[]};
+  const m=window.didalaObserved={throw1:0,throw2:0,airU:0,airJ:0,skill:0,chain:0,j1:0,heavy:0,direction:0,shadow:0,type6:0,reactions:0,bishaAtlas:0,upperAtlas:0,superAtlas:0,superFlash:0,bishaFace:0,bishaBanner:0,bishaFlash:0,hit662:0,fire825:0,fire73:0,replacementPaint:0,garraActor:0,garraChild:0,pcm:[]};
   const draw=CanvasRenderingContext2D.prototype.drawImage,play=AudioBufferSourceNode.prototype.start;
   CanvasRenderingContext2D.prototype.drawImage=function(im,...a){if(this.canvas.id==="duel"){
    if(im.width===102&&im.height===506)m.airJ++;
@@ -44,6 +44,9 @@ try{
    if(im.width===4057&&im.height===602)m.upperAtlas++;
    if(im.width===4025&&im.height===3684)m.superAtlas++;
    if(im.width===941&&im.height===1166)m.superFlash++;
+   if(im.width===992&&im.height===132)m.replacementPaint++;
+   if(im.width===62&&im.height===1513)m.garraActor++;
+   if(im.width===108&&im.height===802)m.garraChild++;
    if(im.width===169&&im.height===120)m.bishaFace++;
    if(im.width===800&&im.height===669)m.bishaBanner++;
    if(im.width===738&&im.height===424)m.bishaFlash++;
@@ -104,6 +107,15 @@ try{
   }else if(["bomb","up-u"].includes(process.env.BVN_DIDALA_GROUND_ROUTE)){
    const {exerciseDidalaBomb}=await import("./helpers/didala-bomb.mjs");
    await exerciseDidalaBomb(p,process.env.BVN_DIDALA_GROUND_ROUTE==="up-u");
+  }else if(["replacement-energy","replacement-qi"].includes(process.env.BVN_DIDALA_GROUND_ROUTE)){
+   const {exerciseDidalaReplacementBounds}=await import("./helpers/didala-replacement-bounds.mjs");
+   await exerciseDidalaReplacementBounds(p,process.env.BVN_DIDALA_GROUND_ROUTE.split("-").at(-1));
+  }else if(["replacement","replacement-reverse","assist","assist-held"].includes(process.env.BVN_DIDALA_GROUND_ROUTE)){
+   const {proveSasukeReplacement,proveSasukeAssist,proveSasukeAssistHeld}=await import("./stock-sasuke-o-proof.mjs");
+   const route=process.env.BVN_DIDALA_GROUND_ROUTE,observe=()=>({...didalaObserved,sounds:didalaObserved.pcm.map(x=>x[2]),formats:didalaObserved.pcm.map(x=>[x[2],x[0],x[1]])});
+   if(route==="assist")await proveSasukeAssist(p,c,read,wait,{guardFrame:886,guardActive:"didala-guard",observe});
+   else if(route==="assist-held")await proveSasukeAssistHeld(p,read,wait,{startFrame:127,requireContact:false});
+   else await proveSasukeReplacement(p,c,read,wait,{observe,reverse:route==="replacement-reverse"});
   }else if(process.env.BVN_DIDALA_GROUND_ROUTE==="bisha-grant-boundaries"){
    const {exerciseDidalaBishaGrantBoundaries}=await import("./helpers/didala-bisha-grant-boundaries.mjs");
    await exerciseDidalaBishaGrantBoundaries({p,c});

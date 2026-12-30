@@ -1480,6 +1480,8 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const own=stepSasukeOwnGuard(entry,a,input,c);if(own)return own;
   }
   if(id==="didala"){
+   // Original ordinary-hurt idle resumes hittability on the next renderAnimate, before any new action.
+   if(a.didalaDefenseResume&&c.animation)a={...a,didalaDefenseResume:false,canBeHit:true,isAllowBeHit:true};
    const energy={energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true};
    if(entry.didalaBishaSuper&&c.mode===40&&a.slot==="p2"){
     const prior=a.active==="didala-bisha-super"?a.didalaBishaSuper:null,guardGrant=hasDidalaDefenseGrant(a),src=prior??enterDidalaBishaSuper(entry.didalaBishaSuper,{...a,actorSymbol:symbol},input,{enabled:c.actionEnabled!==false,x:fixed.x,guardGrant});
@@ -1520,7 +1522,6 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
     return {...actor,didalaDash:next,active:"candidate-dash",cachedBodyFrame:c.animation?next.frame:a.cachedBodyFrame};
    }
    if(entry.didalaGuard&&c.mode===40&&a.slot==="p2"){
-    if(a.didalaDefenseResume&&c.animation)a={...a,didalaDefenseResume:false,canBeHit:true,isAllowBeHit:true};
     const guard=stepDidalaDefense(entry,a,input,c,fixed,clear);
     if(guard?.grant==="down-j"||guard?.grant==="down-u")a=leaveDidalaDefense(a,clear);
     else if(guard?.grant)return a;
@@ -1561,7 +1562,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   if(a.active==="candidate-hurt"){
    const age=a.hurtAge+Number(c.animation),m=advanceStockWalkPosition(fixed);
    const ownedHurt=id==="renji"&&a.renjiBrokenGuard?.kind==="break"&&isRenjiBlockContact(a.renjiBrokenGuard)||(["chad","renji","ulquiorra","kenpachi","uryuu","ikkaku"].includes(id)||replacementOwned)&&candidateLightHurts.get(a.candidateLightHurt)===entry;
-   if(age>a.hurtHold){const n=clear(m);return ownedHurt?{...n,renjiBrokenGuard:null,candidateLightHurt:null,...(id==="kenpachi"?{kenpachiGuardResume:true}:id==="chad"?{chadDefenseResume:true}:id==="ulquiorra"?{ulquiorraDefenseResume:true}:id==="sasuke"?{sasukeOwnGuardResume:true}:["sasuke_xz","sasuke_zy"].includes(id)?{xzGuardResume:true}:id==="karin"?{karinDefenseResume:true}:{renjiGuardResume:true}),canBeHit:false,isAllowBeHit:false}:n;}
+   if(age>a.hurtHold){const n=clear(m);return ownedHurt?{...n,renjiBrokenGuard:null,candidateLightHurt:null,...(id==="kenpachi"?{kenpachiGuardResume:true}:id==="chad"?{chadDefenseResume:true}:id==="ulquiorra"?{ulquiorraDefenseResume:true}:id==="sasuke"?{sasukeOwnGuardResume:true}:["sasuke_xz","sasuke_zy"].includes(id)?{xzGuardResume:true}:id==="karin"?{karinDefenseResume:true}:id==="didala"?{didalaDefenseResume:true}:{renjiGuardResume:true}),canBeHit:false,isAllowBeHit:false}:n;}
    const frame=hurtFrame+Math.min(7,age);
    return {...m,...(ownedHurt?{canBeHit:age>=4,isAllowBeHit:age>=4}:{}),hurtAge:age,frame,cachedBodyFrame:c.animation?frame:a.cachedBodyFrame,hitGap:Math.max(0,4-age),
     vecX:Math.sign(a.vecX)*Math.max(0,Math.abs(a.vecX)-.1)};

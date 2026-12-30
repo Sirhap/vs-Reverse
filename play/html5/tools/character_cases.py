@@ -19,7 +19,7 @@ class Suite:
 
 
 DIDALA_ENTRY = "stock-default-didala-ground.browser.mjs"
-DIDALA_ROUTES = "touch jump air-j air-u air-dash throws throws-keyboard guard bisha upper-bisha super-bisha super-bisha-boundary bisha-grants bisha-grant-boundaries left mirror direction grants bomb up-u down-u".split()
+DIDALA_ROUTES = "touch jump air-j air-u air-dash throws throws-keyboard guard bisha upper-bisha super-bisha super-bisha-boundary bisha-grants bisha-grant-boundaries replacement replacement-reverse replacement-energy replacement-qi assist assist-held left mirror direction grants bomb up-u down-u".split()
 DIDALA_MISSING = {
     "missing-air-j": "stock-didala-air-j/actor.png",
     "missing-air-u": "stock-didala-air-u/actor.png",
@@ -30,6 +30,8 @@ DIDALA_MISSING = {
     "missing-upper-bisha-sound": "stock-didala-bisha-up/sound-358.wav",
     "missing-super-bisha": "stock-didala-bisha-super/actor.png",
     "missing-super-bisha-sound": "stock-didala-bisha-super/sound-384.wav",
+    "missing-replacement": "stock-naruto-replacement/effects.png",
+    "missing-replacement-sound": "stock-naruto-replacement/snd_fz.wav",
 }
 
 IKKAKU_ENTRY = "stock-default-ikkaku-chain.browser.mjs"
