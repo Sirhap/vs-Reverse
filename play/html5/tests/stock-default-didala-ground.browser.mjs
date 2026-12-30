@@ -104,6 +104,9 @@ try{
   }else if(["bomb","up-u"].includes(process.env.BVN_DIDALA_GROUND_ROUTE)){
    const {exerciseDidalaBomb}=await import("./helpers/didala-bomb.mjs");
    await exerciseDidalaBomb(p,process.env.BVN_DIDALA_GROUND_ROUTE==="up-u");
+  }else if(process.env.BVN_DIDALA_GROUND_ROUTE==="bisha-grant-boundaries"){
+   const {exerciseDidalaBishaGrantBoundaries}=await import("./helpers/didala-bisha-grant-boundaries.mjs");
+   await exerciseDidalaBishaGrantBoundaries({p,c});
   }else if(process.env.BVN_DIDALA_GROUND_ROUTE==="bisha-grants"){
    const {exerciseDidalaBishaGrants}=await import("./helpers/didala-bisha-grants.mjs");
    await exerciseDidalaBishaGrants({p,c});
