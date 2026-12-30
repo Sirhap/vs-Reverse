@@ -35,13 +35,14 @@ export const loadOriginalToushirouDownU=o=>pack.load("down-u",o),isOriginalToush
 export const loadOriginalToushirouUpU=o=>pack.load("up-u",o),isOriginalToushirouUpU=p=>pack.is("up-u",p);
 export const loadOriginalToushirouAir=o=>pack.load("air",o),isOriginalToushirouAir=p=>pack.is("air",p);
 
+import {loadOriginalAirDashClip,isOriginalAirDashClip} from "./stock-ground-dash-fx.mjs";
 async function loadTrainingExtras(signal){
- const [toushirouChain,toushirouType6,toushirouHurtVoice,toushirouDirection,toushirouLaunch,toushirouIce,toushirouU,toushirouMagic,toushirouDownU,toushirouUpU,toushirouAir]=await Promise.all([
+ const [toushirouChain,toushirouType6,toushirouHurtVoice,toushirouDirection,toushirouLaunch,toushirouIce,toushirouU,toushirouMagic,toushirouDownU,toushirouUpU,toushirouAir,toushirouAirDashClip]=await Promise.all([
   loadOriginalToushirouJ23({signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal}),
-  loadOriginalToushirouDirection({signal}),loadOriginalLaunchImpactMedia({signal}),loadOriginalIceImpact({signal}),loadOriginalToushirouU({signal}),loadOriginalStockLightMagicHit(),loadOriginalToushirouDownU({signal}),loadOriginalToushirouUpU({signal}),loadOriginalToushirouAir({signal})]);
- const fields={toushirouChain,toushirouType6,toushirouHurtVoice,toushirouDirection,toushirouLaunch,toushirouIce,toushirouU,toushirouMagic,toushirouDownU,toushirouUpU,toushirouAir};
+  loadOriginalToushirouDirection({signal}),loadOriginalLaunchImpactMedia({signal}),loadOriginalIceImpact({signal}),loadOriginalToushirouU({signal}),loadOriginalStockLightMagicHit(),loadOriginalToushirouDownU({signal}),loadOriginalToushirouUpU({signal}),loadOriginalToushirouAir({signal}),loadOriginalAirDashClip({signal})]);
+ const fields={toushirouChain,toushirouType6,toushirouHurtVoice,toushirouDirection,toushirouLaunch,toushirouIce,toushirouU,toushirouMagic,toushirouDownU,toushirouUpU,toushirouAir,toushirouAirDashClip};
  const ready=isOriginalToushirouJ23(toushirouChain)&&isOriginalTentenType6(toushirouType6)&&isOriginalIchigoHurtVoice(toushirouHurtVoice)&&
-  isOriginalToushirouDirection(toushirouDirection)&&isOriginalLaunchImpactMedia(toushirouLaunch)&&isOriginalIceImpact(toushirouIce)&&isOriginalToushirouU(toushirouU)&&!!toushirouMagic&&isOriginalToushirouDownU(toushirouDownU)&&isOriginalToushirouUpU(toushirouUpU)&&isOriginalToushirouAir(toushirouAir);
+  isOriginalToushirouDirection(toushirouDirection)&&isOriginalLaunchImpactMedia(toushirouLaunch)&&isOriginalIceImpact(toushirouIce)&&isOriginalToushirouU(toushirouU)&&!!toushirouMagic&&isOriginalToushirouDownU(toushirouDownU)&&isOriginalToushirouUpU(toushirouUpU)&&isOriginalToushirouAir(toushirouAir)&&isOriginalAirDashClip(toushirouAirDashClip);
  return {ready,fields:ready?fields:{},dispose(){for(const p of Object.values(fields))p?.dispose();}};
 }
 export const toushirouStageTwo=Object.freeze([957,1019,16,loadOriginalToushirouMotion,loadOriginalToushirouFirstJ,

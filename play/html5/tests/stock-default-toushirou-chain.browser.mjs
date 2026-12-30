@@ -1,3 +1,4 @@
+import {practiceAirDash} from "./toushirou-air-dash-practice.mjs";
 import {practiceMotion} from "./toushirou-motion-practice.mjs";
 import {practiceAir} from "./toushirou-air-practice.mjs";
 import {practiceWalkGrants,practiceCaptureBoundary} from "./toushirou-walk-grants-practice.mjs";
@@ -9,18 +10,19 @@ const route=process.env.BVN_TOUSHIROU_DIRECTION;
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
-const missing=process.env.BVN_TOUSHIROU_CHAIN_MISSING,parts={air:"stock-toushirou-air/sound-62.wav",upU:"stock-toushirou-up-u/sound-276.wav",downU:"stock-toushirou-down-u/sound-62.wav",neutralU:"stock-toushirou-u/sound-199.wav",direction:"stock-toushirou-direction/sound-191.wav",ice:"stock-rukia-ice/ice-48.png",manifest:"stock-toushirou-j23/manifest.json",atlas:"stock-toushirou-j23/actor.png",voice:"stock-toushirou-j23/sound-59.wav"};
+const missing=process.env.BVN_TOUSHIROU_CHAIN_MISSING,parts={airDash:"stock-air-dash-fx/air.png",air:"stock-toushirou-air/sound-62.wav",upU:"stock-toushirou-up-u/sound-276.wav",downU:"stock-toushirou-down-u/sound-62.wav",neutralU:"stock-toushirou-u/sound-199.wav",direction:"stock-toushirou-direction/sound-191.wav",ice:"stock-rukia-ice/ice-48.png",manifest:"stock-toushirou-j23/manifest.json",atlas:"stock-toushirou-j23/actor.png",voice:"stock-toushirou-j23/sound-59.wav"};
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
  const c=await b.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:"block"}),p=await c.newPage();
  const errors=[],external=[];p.on("pageerror",e=>errors.push(e.message));
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
- let blocked=0;if(missing)await c.route("**/assets/"+parts[missing],r=>{blocked++;return r.abort();});
+ let blocked=0;const blockMissing=()=>c.route("**/assets/"+parts[missing],r=>{blocked++;return r.abort();});
+ if(missing&&missing!=="airDash")await blockMissing();
  await c.addInitScript(()=>{
-  const m=window.toushirouObserved={sounds:[],formats:[],actor:0,heavy:0,direction:0,ice:0,loop:0,magic:0,neutralU:0,shadowU:0,lightMagic:0,downU:0,upU:0,shadowUpU:0,airActor:0,airShot:0,airHitShot:0,slash:0,jumpGround:0,jumpAir:0,jumpLand:0,iceTint:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
+  const m=window.toushirouObserved={sounds:[],formats:[],actor:0,heavy:0,direction:0,ice:0,loop:0,magic:0,neutralU:0,shadowU:0,lightMagic:0,downU:0,upU:0,shadowUpU:0,airActor:0,airShot:0,airHitShot:0,slash:0,jumpGround:0,jumpAir:0,jumpLand:0,dashActor:0,dashShadow:0,dashAir:0,iceTint:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop){m.sounds.push(this.buffer.length);m.formats.push([this.buffer.length,this.buffer.sampleRate,this.buffer.numberOfChannels]);}return src.apply(this,a);};
-  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){if(this.canvas.id==="duel"){if(image.width===342&&image.height===22)m.jumpGround++;if(image.width===111&&image.height===101)m.jumpAir++;if(image.width===333&&image.height===17)m.jumpLand++;if(image.width===116&&image.height===605)m.slash++;if(image.width===162&&image.height===4094){if(args[1]>=1711&&args[1]<=3831){m.airShot++;if(args[1]>=2121)m.airHitShot++;}else m.airActor++;}if(image.width===152&&image.height===1964){if(this.globalAlpha<1)m.shadowUpU++;else m.upU++;}if(image.width===221&&image.height===4557)m.downU++;if(image instanceof OffscreenCanvas&&image.width===77&&image.height===269)m.iceTint++;if(image.width===178&&image.height===841){if(this.globalAlpha<1)m.shadowU++;else m.neutralU++;}if(image.width===59&&image.height===185)m.lightMagic++;if(image.width===756&&image.height===756)m.magic++;if(image.width===199&&image.height===3242)m.direction++;if(image.width===197&&image.height===862)m.ice++;if(image.width===133&&image.height===1279)m.loop++;if(image.width===112&&image.height===884)m.actor++;if(image.width===283&&image.height===2547)m.heavy++;}return orig.call(this,image,...args);};
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){if(this.canvas.id==="duel"){if(image.width===54&&image.height===99){if(this.globalAlpha<1)m.dashShadow++;else m.dashActor++;}if(image.width===69&&image.height===1028)m.dashAir++;if(image.width===342&&image.height===22)m.jumpGround++;if(image.width===111&&image.height===101)m.jumpAir++;if(image.width===333&&image.height===17)m.jumpLand++;if(image.width===116&&image.height===605)m.slash++;if(image.width===162&&image.height===4094){if(args[1]>=1711&&args[1]<=3831){m.airShot++;if(args[1]>=2121)m.airHitShot++;}else m.airActor++;}if(image.width===152&&image.height===1964){if(this.globalAlpha<1)m.shadowUpU++;else m.upU++;}if(image.width===221&&image.height===4557)m.downU++;if(image instanceof OffscreenCanvas&&image.width===77&&image.height===269)m.iceTint++;if(image.width===178&&image.height===841){if(this.globalAlpha<1)m.shadowU++;else m.neutralU++;}if(image.width===59&&image.height===185)m.lightMagic++;if(image.width===756&&image.height===756)m.magic++;if(image.width===199&&image.height===3242)m.direction++;if(image.width===197&&image.height===862)m.ice++;if(image.width===133&&image.height===1279)m.loop++;if(image.width===112&&image.height===884)m.actor++;if(image.width===283&&image.height===2547)m.heavy++;}return orig.call(this,image,...args);};
  });
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,f:window.bvnStockTrainingFightEvidence?.rows?.at(-1),pause:window.bvnStockTrainingFightEvidence?.pause,admitted:window.bvnStockTrainingFightEvidence?.combatAdmission,returned:window.bvnStockTrainingFightEvidence?.returnedToTitle,notice:document.querySelector("#asset-status")?.textContent}));
  async function wait(fn,label,stepMs=22){for(let i=0;i<1450;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(stepMs);await sleep(4);}const w=await read();throw Error(label+" "+JSON.stringify({s:w.s?.stage,ids:w.s?.seats?.map(x=>[x.id,x.frame]),loading:w.s?.loading,events:w.s?.events?.slice(-5),notice:w.notice,t:w.t?.phase,f:w.f}));}
@@ -40,6 +42,9 @@ try{
  await tap(40,125);await wait(w=>w.s.seats[0].frame===13&&!w.s.seats[1].hidden,"P1 Kon");await tap(750,125);
  w=await wait(w=>w.s.stage==="map"&&w.s.inputReady,"map");assert.deepEqual(w.s.fighters,["ichigo","toushirou"]);assert.deepEqual(w.s.assists,["kon","garra"]);
  await mid(w.s.mapPaint.hitZones.right);w=await wait(w=>w.s.mapId==="xianshi","map city");await p.clock.runFor(900);
+ // #365 is also loaded by the shared training prelude. Drop the subsequent
+ // P2-signed owner request specifically, not the already verified prelude.
+ if(missing==="airDash")await blockMissing();
  await mid(w.s.mapPaint.hitZones.center);
  if(missing){
   const fail=await wait(w=>w.s?.loading?.phase==="failed","missing Toushirou asset admitted");
@@ -69,6 +74,7 @@ try{
   if(near){await p.keyboard.down(inward);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)<=29&&z.f.p2.facing===(inward==="ArrowLeft"?-1:1),"near actual walk",4);await p.keyboard.up(inward);}
   else {await p.keyboard.down(away);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)>240&&z.f.p2.facing===(away==="ArrowLeft"?-1:1),"remote reverse",4);await p.keyboard.up(away);}
   await wait(ready,"real stand");
+  if(route==="motion-air-dash"){await practiceAirDash({p,cdp,rows,read,wait});continue;}
   if(route?.startsWith("motion-")){await practiceMotion({p,rows,wait,read,route});continue;}
   if(route?.startsWith("air-")){await practiceAir({p,rows,wait,read,route,near,mirror});continue;}
   if(route==="capture-boundary"){await practiceCaptureBoundary({p,rows,read});continue;}

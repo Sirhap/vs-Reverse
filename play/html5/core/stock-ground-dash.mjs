@@ -6,7 +6,7 @@ import {hasIkkakuChainGrant} from "./stock-ikkaku-first-j.mjs";
 import {createStockWalk,advanceStockWalkPosition,STOCK_WALK_PROFILES} from "./stock-walk.mjs";
 import {readRenjiGroundDashEntry} from "./stock-renji-ground-dash-entry.mjs";
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
-import {createJumpPreviewState,resumeJumpAfterDash,hasKarinAirDashGrant,hasIkkakuAirDashGrant,hasYinAirDashGrant,hasKenpachiAirDashGrant,hasZeroAirDashGrant,hasSasukeAirDashGrant,hasSasukeXzAirDashGrant,hasChadAirDashGrant} from "./jump-preview-state.mjs";
+import {createJumpPreviewState,resumeJumpAfterDash,hasKarinAirDashGrant,hasIkkakuAirDashGrant,hasYinAirDashGrant,hasKenpachiAirDashGrant,hasZeroAirDashGrant,hasSasukeAirDashGrant,hasSasukeXzAirDashGrant,hasChadAirDashGrant,hasToushirouAirDashGrant} from "./jump-preview-state.mjs";
 import {resolveXianshiStage,XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 
@@ -56,6 +56,15 @@ export const STOCK_GROUND_DASH=freeze({
   ichigo:freeze({seat:1,entry:34,launch:35,stop:46,idle:49,speed:STOCK_WALK_PROFILES.ichigo.speed}),
   naruto:freeze({seat:2,entry:34,launch:35,stop:44,idle:49,speed:STOCK_WALK_PROFILES.naruto.speed}),
 });
+const toushirouAirDashReceipts=new WeakMap();
+export const isToushirouAirDashReceipt=r=>toushirouAirDashReceipts.has(r);
+export function stepToushirouAirDash(e,a,b,input,c){
+ const pack=e?.dash;
+ if(!isOriginalArcadeCandidateDash(pack,"toushirou")||!isOriginalAirDashClip(e.toushirouAirDashClip)||c.mode!==40||c.stage!==XIANSHI_STAGE||a.id!=="toushirou"||a.slot!=="p2"||a.actorSymbol!==612||!a.alive||!Number.isFinite(a.energy))return null;
+ if(a.active==="dash"?(!a.airDash||toushirouAirDashReceipts.get(a.toushirouDash)!==pack||a.toushirouDash.frame!==a.frame):(!hasToushirouAirDashGrant(a.move)||input.up||input.skill||input.super))return null;
+ const n=stepDash(a,b,input,c,{seat:2,cross:true,airOnly:true},{seat:2,entry:36,launch:37,stop:45,idle:48,fallFrom:48,speed:8,multiplier:3});
+ if(!n)return null;toushirouAirDashReceipts.set(n.dash,pack);return {...n.actor,toushirouDash:n.dash};
+}
 const renjiAirProfile=freeze({seat:2,entry:31,launch:32,stop:43,idle:46,speed:STOCK_WALK_PROFILES.renji.speed,multiplier:2.3});
 const birth=seat=>seat===1?XIANSHI_STAGE.p1pos:XIANSHI_STAGE.p2pos;
 const near=(a,b)=>Math.abs(a-b)<1e-8;

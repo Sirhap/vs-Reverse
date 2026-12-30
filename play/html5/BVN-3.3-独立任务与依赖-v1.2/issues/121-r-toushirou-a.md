@@ -48,3 +48,11 @@
 - motion-wu-air 13.48s：原地W+U F433–457真物理腾空，邻接F68/Y408原jumpTimes2、airHitTimes1，直接空J F87/88耗两者，不另发K；原F98后F68/Y476.2→屋顶F73/Y492.2恢复。原13248 stereo/16222 mono/2778@44100及落地3990各一次。
 
 签名六文件审核重签，make check Node1256及Python通过。日番谷自己的空中受击与空瞬仍分开；鬼跳/鬼落原PCM缺源亦不闭票。
+
+### 原空瞬（30体力）独立实战
+
+原#612 F36「瞬步」、F37 dash(3)速度8→raw±24/原蓝shadow(0,100,255)，F45 dashStop(.5)阻尼12、actionState0、清cross并恢复受击，F48 idle归原空F68。FighterMcCtrler.doDashAir仅剩余jumpTimes>=1且原hasEnergy(30,true)，清剩余跳而不耗airHitTimes；15瞬步态不是isAttacking(10–13)，不能借F37地面必杀标签当作已实现空必杀。角色仅承认原K水平许可、原#612签名、原#365空effect（不借#386地尘）；共享dash clock执行体力、物理及原时钟，角色挂接签名cross、绘制和声。原#612已有素材与公共#365已有源复用，原#18 17952@22050一次，不新建/替换声音。
+
+motion-air-dash 真原首页练习30.23s：实际两方向，左键盘L、右可信触控L并在起始持相反方向；均维持原朝向，F37 raw−24/+24，x525.1→333.1及480.43→672.43至F45，Y438.3，100→70，原jumpTimes0/airHitTimes1、cross及不可受击、无G；F45 damping12恢复可受击，F48→68真原落地，前段无水平授权的L实际拒，零剩余跳后L再拒。原#612 actor24/24、蓝afterimage54/55、#365空效果44/43实际Canvas画；PCM17952及原落地3990各一次，无伪碰撞或伤害，回标题。自己的原空中受击及空瞬后实际接触另片；地面瞬步、必杀源及派生另属122。原鬼跳/鬼落声仍缺。
+
+冷缺#365原air.png全练习前置会真实拒，不能混作日番谷座席证据；在公共前置正常完成后、真实地图确认时拦该座席新请求，missing-air-dash 真7.93s：原P1已完成1、P2拒、无战斗或替代效果。签名6文件release84b0eb…验证，完整make check Node1256/Python通过。
