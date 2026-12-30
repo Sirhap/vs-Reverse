@@ -33,3 +33,7 @@
 原地面未完成：砍技1 F247（F252 addAttacker `fenshen`）; 砍技2 F412（F414 setHurtAction砍技21，F451独立反制，不是普通连续砍）；招3 F300 / F330招32、招1 F372 / 招2 F475（原F479 `fenshen`）。以上按各原标签、原子实体与授权后续独立恢复，特殊F565/636/741/797、援助/防御及空中另票。104仍部分，不能把本片冒当整票关闭。
 
 最终双向/反空、原音画及两冷实际拒绝全部exit0；冷独立截断 `stock-itachi-chain/actor.png` 与 `sound-113.wav`，每次blocked=1、加载精确停1/6，P2原鼬未入真实战，非回退J1。最终1255/1255 Node/Python全通过；`make test-character CHARACTER=itachi CASE=chain-source,chain-clock,chain-left,chain-mirror,chain-missing-art,chain-missing-sound` 可独立复验。
+
+## 原招1 F372–399 与独立 #61
+
+同一用户原件 #566。签名 `866cc463cfbcba435b61a84e931894a72f0dec7ff36b19a1b422cdd8787fd1ac`，F374 #215 为 DefineShape2。F382–384 的 zh1atm 只记录挂点，实际画面留给脱离后的独立 #61。Bullet.setHitVO 先在 owner 坐标取 main，再减子件与外层 MC 位移，脱离后仅画子件自身矩阵。原 F388–393 无 bdmn。实 Chrome `u-source` 验 28 主帧、14 子帧、49,597 可见像素、F374 #216 10080 与 F382 #67 2932 样本（均 mono 11025、seek 1661），四份文件逐件篡改拒绝。此处只验素材，未计实战。

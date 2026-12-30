@@ -5,11 +5,13 @@ import {loadOriginalTentenType6,isOriginalTentenType6} from './original-tenten-t
 import {loadOriginalIchigoHurtVoice,isOriginalIchigoHurtVoice} from './original-stock-ichigo-hurt-voice.mjs';
 const pins=Object.freeze({dash:"4a701f3331649d7ba57e8ba6abc897c6f81e9c73343213b903c624c40bbcb90a",motion:"c735c275fba9fd3bc08b47c1fc4af4b170d5aa86dad124e55c7d6ea4a0ea276e",
  j1:"72b62e7ac4d8905f4a31bbf7743f5876f7b4d635a51416e6fcc3e2b300779d48",
+ "neutral-u":"866cc463cfbcba435b61a84e931894a72f0dec7ff36b19a1b422cdd8787fd1ac",
  chain:"baa49d7b0159afa530c3df9c291dab3705a0768a74d273db51126c6dc1ec0771",
  reactions:"41485e0f10a994031f925e512045bce99a24cc4dff889f88a291cf4338f9c37e"});
 const own=new WeakMap();
 export const loadOriginalItachiDash=o=>load("dash",o);
 export const loadOriginalItachiMotion=o=>load("motion",o),loadOriginalItachiFirstJ=o=>load("j1",o),loadOriginalItachiReactions=o=>load("reactions",o);
+export const loadOriginalItachiNeutralU=o=>load("neutral-u",o),isOriginalItachiNeutralU=p=>own.get(p)==="neutral-u";
 export const loadOriginalItachiChain=o=>load("chain",o),isOriginalItachiChain=p=>own.get(p)==="chain";
 export const isOriginalItachiMotion=p=>own.get(p)==="motion",isOriginalItachiDash=p=>own.get(p)==="dash",isOriginalItachiFirstJ=p=>own.get(p)==="j1",isOriginalItachiReactions=p=>own.get(p)==="reactions";
 const transform=(ctx,[a,b,c,d,tx,ty])=>ctx.transform(a/65536,b/65536,c/65536,d/65536,tx/20,ty/20);
@@ -47,7 +49,29 @@ async function load(group,{signal}={}){
    const xx=corners.map(p=>x+face*p[0]),yy=corners.map(p=>y+p[1]);
    return {x:Math.min(...xx),y:Math.min(...yy),width:Math.max(...xx)-Math.min(...xx),height:Math.max(...yy)-Math.min(...yy)};
   }
+  // Bullet.setHitVO reads main in owner space before detaching the child.
+  // Only its local origin is mirrored. The outer MC offset is added afterwards.
+  function fireMarker(f){
+   const mark=m.fire.frames[f]?.[1];
+   if(!image.size||!Number.isInteger(f)||!mark)return null;
+   const mount=m.fire.mounts[382],[x,y]=point(mount,0,0);
+   const [l,t]=point(mount,...point(mark,0,0)),[r,b]=point(mount,...point(mark,1319/20,810/20));
+   const sx=m.outer[0]/65536,sy=m.outer[3]/65536;
+   return Object.freeze({localX:x,localY:y,outerX:m.outer[4]/20,outerY:m.outer[5]/20,
+    rect:Object.freeze({x:l*sx-x,y:t*sy-y,width:(r-l)*sx,height:(b-t)*sy})});
+  }
+  function drawFire(ctx,f,x,y,face){
+   const frame=m.fire.frames[f],im=image.get("actor");
+   if(!im||!valid(x,y,face)||!Number.isInteger(f)||!frame)return false;
+   if(!frame[0])return true;
+   const [leaf,mat]=frame[0],[sx,sy,w,h,ox,oy]=m.cells[leaf];
+   ctx.save();
+   try{ctx.translate(x,y);ctx.scale(face,1);transform(ctx,mat);ctx.drawImage(im,sx,sy,w,h,ox,oy,w,h);}
+   finally{ctx.restore();}
+   return true;
+  }
   const pack=Object.freeze({
+   ...(m.fire?{fireMarker,drawFire}:{}),
    face:role=>image.get(role)??null,sound:f=>audio.get(f)??null,voice:key=>voices.get(key==="hurt"?"hurt1":key==="hurtFly"||key==="fly"?"hurt2":key)??null,
    bodyArea:(f,x,y,face)=>box(1,f,x,y,face),attackArea:(f,x,y,face)=>box(2,f,x,y,face),
    draw(ctx,f,x,y,face,childTick=0){

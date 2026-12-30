@@ -38,6 +38,7 @@ IKKAKU_ENTRY = "stock-default-ikkaku-chain.browser.mjs"
 
 SUITES = {
     "itachi": Suite({
+        "u-source": Case("original-stock-itachi-u.browser.mjs"),
         "chain-source": Case("original-stock-itachi-chain.browser.mjs"),
         "chain-clock": Case("stock-itachi-chain-clock.browser.mjs"),
         "chain-left": Case("stock-default-itachi-ground.browser.mjs", {"BVN_ITACHI_GROUND_ROUTE": "left"}),

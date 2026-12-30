@@ -13,10 +13,10 @@ J = T['_SPRITES']
 SHA = 'c172af9baefd97a3b98f8f84c0a786618cec0a369f6de79e89053f8a5264d49f'
 OUTER = (65628, 0, 0, 65628, 8, -465)
 GROUPS = {'dash':set(range(25,36)), 'motion': {1, *range(10,23), *range(41,66), *range(1060,1100)},
-          'j1': set(range(136,152)),
+          'neutral-u':set(range(372,400)), 'j1': set(range(136,152)),
           'chain': {*range(155,171), *range(175,197), *range(203,234)},
           'reactions': {*range(950,981),*range(981,1019),*range(1035,1046),*range(1140,1163),*range(1170,1191)}}
-CUES = {'dash':{},'motion':{1065:554},'j1':{140:88},'chain':{157:88,180:110,181:113,206:128,209:113},'reactions':{1035:546,1045:547,1143:559}}
+CUES = {'dash':{},'motion':{1065:554},'neutral-u':{374:216,382:67},'j1':{140:88},'chain':{157:88,180:110,181:113,206:128,209:113},'reactions':{1035:546,1045:547,1143:559}}
 VOICES = {'hurt1':1,'hurt2':2,'die':3}
 def decode_sound(g,i,path,clip=None):
     tag=g(14,i);assert tag[2]>>4==2 and not tag[2]&1
@@ -72,9 +72,14 @@ def export(assets,jar,out,group=None):
             f+=1
     assert cues=={f:i for group in groups for f,i in CUES[group].items()}
     states=J['tracked_frames'](tags,wanted);symbols={};rows={};children={}; leaves=set()
+    mounts={}
     for f,(label,slots) in states.items():
         visual=[];markers={}
         for dep,(sym,mat,name,color) in sorted(slots.items()):
+            if name=='zh1atm':
+                assert (dep,sym,mat,color)==(24,61,(65536,0,0,65536,290,-695),J['COLOR_IDENTITY'])
+                mounts[f]=mat
+                continue
             if name:
                 assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','k4atm') and (name=='AImain' or sym==7)
                 if name!='AImain':markers[name]=mat
@@ -109,6 +114,23 @@ def export(assets,jar,out,group=None):
         assert all(rows[f][1]==(21673,0,0,89604,-232,-627) for f in groups['chain'])
         assert all(rows[f][2]==(48412,0,0,62252,-157,-545) for f in [159,160,181,182,183])
         assert all(rows[f][2]==(52305,0,0,110960,526,-1013) for f in [211,212])
+    if 'neutral-u' in groups:
+        assert states[372][0]=='招1' and list(mounts)==[382,383,384]
+        assert [f for f in range(372,400) if rows[f][1] is None]==list(range(388,394))
+        assert W['frame_states'](W['tags'](g(39,56),4),1)[0][1]=={1:(55,W['IDENTITY'],None)}
+        assert W['rect'](g(32,55),2)[0]==(0,1319,0,810)
+        clip=g(39,61);assert W['u16'](clip,2)==14
+        fire={}
+        for f,(label,slots) in J['tracked_frames'](W['tags'](clip,4),set(range(1,15))).items():
+            assert label=={7:'loop',8:'hit'}.get(f)
+            shape=[54,54,58,58,60,60,60,60,None,58,None,54,None,None][f-1]
+            expected={}
+            if shape:
+                expected[1]=(shape,(65536,0,0,65536,2,2),None,J['COLOR_IDENTITY'])
+                leaves.add(shape)
+            if f<=7:expected[2]=(56,(65536,0,0,65536,84,91),'main',J['COLOR_IDENTITY'])
+            assert slots==expected
+            fire[f]=[slots[1][:2] if shape else None,slots[2][1] if 2 in slots else None,label]
     rasters={}
     with TemporaryDirectory() as tmp:
         tmp=Path(tmp); ids=','.join(map(str,sorted(leaves)))
@@ -117,7 +139,7 @@ def export(assets,jar,out,group=None):
               '-format','shape:'+fmt,'-export','shape',str(tmp/fmt),str(source)],capture_output=True,check=True,timeout=180)
             assert b'Export finished.' in proc.stdout
         for leaf in leaves:
-            l,r,top,bot=W['rect'](g(2,leaf),2)[0]
+            l,r,top,bot=W['rect'](g(22 if leaf==215 else 2,leaf),2)[0]
             assert T['translated_origin'](next((tmp/'svg').rglob(f'{leaf}.svg')))==(-l/20,-top/20)
             im=Image.open(next((tmp/'png').rglob(f'{leaf}.png'))).convert('RGBA')
             assert im.size==(math.ceil((r-l)/20),math.ceil((bot-top)/20))
@@ -125,7 +147,9 @@ def export(assets,jar,out,group=None):
     for group,frames in groups.items():
         dest=out/('stock-itachi-'+group);dest.mkdir(parents=True,exist_ok=True)
         used={layer[0] for f in frames for layer in rows[f][0]}
-        used_leaves={l for s in used for l,_ in children[s]};tiles={l:rasters[l] for l in sorted(used_leaves)}
+        used_leaves={l for s in used for l,_ in children[s]}
+        if group=='neutral-u':used_leaves.update((54,58,60))
+        tiles={l:rasters[l] for l in sorted(used_leaves)}
         png,w,h,rects=W['build_atlas'](tiles);(dest/'actor.png').write_bytes(png)
         cells={l:[*rects[l],xy[0]/20,xy[1]/20] for l,(_,_,_,_,xy) in tiles.items()}
         faces={};audio={}
@@ -144,6 +168,9 @@ def export(assets,jar,out,group=None):
         m=dict(schema='itachi-'+group+'/v1',actor=566,source=SHA,outer=OUTER,rows={f:rows[f] for f in sorted(frames)},
                children={s:children[s] for s in sorted(used)},cells=cells,faces=faces,audio=audio,voices=voices,
                atlas=dict(path='actor.png',width=w,height=h,sha256=W['sha'](png)))
+        if group=='neutral-u':
+            assert [(a['count'],a['hz'],a['seek']) for a in audio.values()]==[(10080,11025,1661),(2932,11025,1661)]
+            m['fire']=dict(symbol=61,mounts=mounts,frames=fire)
         doc=(json.dumps(m,separators=(',',':'))+'\n').encode();(dest/'manifest.json').write_bytes(doc)
         print(group,W['sha'](doc),len(doc),len(png),flush=True)
 if __name__=='__main__':
