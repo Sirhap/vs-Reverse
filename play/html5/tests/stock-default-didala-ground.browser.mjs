@@ -11,9 +11,10 @@ try{
  const missing=process.env.BVN_DIDALA_GROUND_MISSING;let blocked=0;
  if(missing)await c.route("**/assets/"+missing,r=>{blocked++;return r.abort();});
  await c.addInitScript(()=>{
-  const m=window.didalaObserved={skill:0,chain:0,j1:0,heavy:0,direction:0,shadow:0,type6:0,pcm:[]};
+  const m=window.didalaObserved={airJ:0,skill:0,chain:0,j1:0,heavy:0,direction:0,shadow:0,type6:0,pcm:[]};
   const draw=CanvasRenderingContext2D.prototype.drawImage,play=AudioBufferSourceNode.prototype.start;
   CanvasRenderingContext2D.prototype.drawImage=function(im,...a){if(this.canvas.id==="duel"){
+   if(im.width===102&&im.height===506)m.airJ++;
    if(im.width===302&&im.height===4441)m.skill++;
    if(im.width===102&&im.height===1415)m.chain++;if(im.width===327&&im.height===4743)m.direction++;if(im.width===768&&im.height===512&&this.globalAlpha<1)m.shadow++;
    if(im.width===102&&im.height===304)m.j1++;
@@ -42,7 +43,10 @@ try{
   w=await wait(w=>w.s?.loading?.phase==="ready-boundary"&&w.s.loading.completed===6,"six signed jobs");assert.deepEqual(w.s.events.filter(e=>e.type==="load-complete").map(e=>e.job.id),["ichigo","didala","kon","garra","xianshi",null]);
   assert.deepEqual(w.s.events.find(e=>e.type==="load-complete"&&e.job.kind==="fight-bgm").job.tracks[1],{id:"didala",url:"assets/bgm/naruto.mp3",rate:.7});
   w=await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"true battle");assert.equal(w.f.p2.id,"didala");
-  if(["bomb","up-u"].includes(process.env.BVN_DIDALA_GROUND_ROUTE)){
+  if(process.env.BVN_DIDALA_GROUND_ROUTE==="air-j"){
+   const {exerciseDidalaAir}=await import("./helpers/didala-air.mjs");
+   await exerciseDidalaAir(p);
+  }else if(["bomb","up-u"].includes(process.env.BVN_DIDALA_GROUND_ROUTE)){
    const {exerciseDidalaBomb}=await import("./helpers/didala-bomb.mjs");
    await exerciseDidalaBomb(p,process.env.BVN_DIDALA_GROUND_ROUTE==="up-u");
   }else if(process.env.BVN_DIDALA_GROUND_ROUTE==="down-u"){

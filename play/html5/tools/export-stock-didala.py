@@ -12,12 +12,12 @@ T = runpy.run_path(str(TOOLS / 'export-stock-title-menu.py'))
 J = T['_SPRITES']
 SHA = '3af9755efc048c4d68229105d9faf77080d98df4e7abd94d87d1e3c796ef78c7'
 OUTER = (65536, 0, 0, 65582, -13, -478)
-GROUPS={'dash':set(range(29,44)), 'motion':{1,*range(10,27),*range(45,70),*range(989,1074)},
+GROUPS={'air-j':set(range(80,92)), 'dash':set(range(29,44)), 'motion':{1,*range(10,27),*range(45,70),*range(989,1074)},
         'j1':set(range(125,136)), 'reactions':{*range(883,907),*range(907,957),*range(969,982),*range(1090,1116),*range(1120,1144)},
         'chain':{*range(141,159),*range(160,180),*range(182,210)},
         'direction-j':{*range(215,246),*range(250,270),*range(271,290)},
         'ground-u':{*range(301,326),*range(334,379),*range(380,404)}}
-CUES={'ground-u':{302:100,304:75,339:205,343:101,355:62,381:100,382:32},'direction-j':{216:74,219:130,252:100,253:101,272:46},'chain':{145:46,162:100,163:101,184:110,186:101},'dash':{30:32},'motion':{993:358,1004:522,1057:358},'j1':{128:46},'reactions':{971:32,1095:523}}
+CUES={'air-j':{82:46},'ground-u':{302:100,304:75,339:205,343:101,355:62,381:100,382:32},'direction-j':{216:74,219:130,252:100,253:101,272:46},'chain':{145:46,162:100,163:101,184:110,186:101},'dash':{30:32},'motion':{993:358,1004:522,1057:358},'j1':{128:46},'reactions':{971:32,1095:523}}
 VOICES={'hurt':1}
 NESTED={15:12,41:6,125:1,500:5,505:6,510:6,521:12}
 def color_id(leaf,mul,add):
@@ -78,7 +78,7 @@ def export(assets,jar,out):
         elif k==28:
             dep=W['u16'](b);filtered.discard(dep);placed.pop(dep,None)
         if k==15 and f in wanted:
-            expected={355:bytes.fromhex('0138180000'),219:bytes.fromhex('080100000000453e6c3f'),993:bytes.fromhex('080100000000f041083f'),1057:bytes.fromhex('080100000000f041083f')}
+            expected={82:bytes.fromhex('02a6140000'),355:bytes.fromhex('0138180000'),219:bytes.fromhex('080100000000453e6c3f'),993:bytes.fromhex('080100000000f041083f'),1057:bytes.fromhex('080100000000f041083f')}
             assert b[2:]==expected.get(f,b'\0')
             cues[f]=W['u16'](b)
         tags.append((k,b))
@@ -97,7 +97,7 @@ def export(assets,jar,out):
                     assert sym==(198 if name=='zh1atm' else 268) and mat[:4]==W['IDENTITY'][:4]
                     if f in (304,382):spawns[sym]=mat
                     continue
-                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','k4atm','kj1atm','kj2atm','kj21atm','zh21atm','zh2atm') and (name=='AImain' or sym in (5,59))
+                assert name in ('AImain','bdmn','tkatm','k1atm','k2atm','k3atm','k4atm','kj1atm','kj2atm','kj21atm','zh21atm','zh2atm') and (name=='AImain' or sym in (5,59))
                 if name!='AImain':markers[name]=mat
                 continue
             mul=color[0][0];add=color[1][0]
@@ -122,6 +122,7 @@ def export(assets,jar,out):
         labels=[k for k in markers if k.endswith('atm')];assert len(labels)<=1
         rows[f]=[visual,markers.get('bdmn'),markers.get(labels[0]) if labels else None]
     expected=set()
+    if 'air-j' in GROUPS:expected.update(range(82,85))
     if 'j1' in GROUPS:expected.update([127,128]);assert rows[128][2]==(38192,0,0,40426,93,-486)
     if 'chain' in GROUPS:expected.update([145,146,147,164,165,166,186,187,188])
     if 'direction-j' in GROUPS:expected.update([219,220,221,253,254,255,271,272,273])
@@ -192,6 +193,14 @@ def export(assets,jar,out):
                 path=Path(name).name.replace('_','-');(dest/path).write_bytes(buf)
                 faces[role]=dict(path=path,width=im.width,height=im.height,sha256=W['sha'](buf),source=name)
         for sf,i in CUES[group].items():
+            if group=='air-j':
+                # F82 uses the same #46 sample as J1, with an authored OutPoint.
+                base=TOOLS.parent/'assets/stock-didala-j1'
+                record=json.loads((base/'manifest.json').read_bytes())['audio']['128']
+                assert record['id']==i==46 and record['hz']==44100 and record['count']==8064
+                assert W['sha']((base/'sound-46.wav').read_bytes())==record['sha256']
+                audio[sf]=dict(record,path='../stock-didala-j1/sound-46.wav',outPoint44=5286)
+                continue
             audio[sf]=decode_sound(g,i,dest/f'sound-{i}.wav')
             if group in ('chain','direction-j') and i==46 or group in ('direction-j','ground-u') and i in (100,101) or group=='ground-u' and i==32:
                 sourcegroup='j1' if i==46 else 'dash' if i==32 else 'chain';existing=out/('stock-didala-'+sourcegroup)/f'sound-{i}.wav';assert existing.read_bytes()==(dest/f'sound-{i}.wav').read_bytes()

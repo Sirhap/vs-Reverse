@@ -1,3 +1,4 @@
+import {hasJumpLandingAttack} from "./jump-preview-state.mjs";
 // Didala #524: no movement in J1, F127–128 active, F128 sound, F130 grants J2/Zhao1, F136 idle.
 import {STOCK_WALK_SPEED_PLUS} from "./stock-walk.mjs";
 import {isOriginalDidalaFirstJ,isOriginalDidalaChain,isOriginalDidalaDirectionJ,isOriginalDidalaGroundU} from "./original-stock-didala.mjs";
@@ -23,7 +24,7 @@ const attack=i=>i?.attack===true&&!["left","right","up","down","guard","catch","
 export function enterDidalaFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false}={}){
  if(!enabled||preempted||alive!==true||grounded!==true||!attack(input)||a?.id!=="didala"||
    a.actorSymbol!=null&&a.actorSymbol!==524||![1,-1].includes(a.facing)||a.vecY!==0||![a.x,a.y].every(Number.isFinite)||
-   !(a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<27&&a.vecX===10*a.facing))return null;
+   !(a.pose==="jump"&&a.frame>=67&&a.frame<70&&hasJumpLandingAttack(a.move)||a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<27&&a.vecX===10*a.facing))return null;
  return own({id:"didala",actorSymbol:524,pose:"attack",actionLabel:"砍1",actionState:10,frame:125,
   x:a.x,y:a.y,facing:a.facing,vecX:0,dampingX:0,vecY:0,soundFrame:null});
 }

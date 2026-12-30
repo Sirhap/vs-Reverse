@@ -616,7 +616,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       if(!blocked&&candidateVoice&&next.receipt.worldRan&&state.battle.p2.kenpachiThrow?.cueFrame!=null)candidateVoice.play(state.battle.p2.kenpachiThrow.cueFrame);
       if(!blocked&&candidateVoice&&next.receipt.worldRan&&state.battle.p2.kenpachiAir?.soundFrame!=null)candidateVoice.play(state.battle.p2.kenpachiAir.soundFrame);
       if(!blocked&&candidateVoice&&next.receipt.worldRan&&candidate?.id==="didala"){
-       const a=state.battle.p2,old=priorBattle.p2,clock=a.candidateJ??a.didalaDash,prior=old.candidateJ??old.didalaDash;
+       const a=state.battle.p2,old=priorBattle.p2,clock=a.didalaAir??a.candidateJ??a.didalaDash,prior=old.didalaAir??old.candidateJ??old.didalaDash;
        if(clock&&clock!==prior&&clock.soundFrame!=null)for(const id of candidateCues.cues(clock.soundFrame))candidateVoice.play(id);
       }
       if(!blocked&&candidateVoice&&next.receipt.worldRan&&state.battle.p2.kenpachiVariant?.soundFrame!=null)for(const id of candidateCues.cues(state.battle.p2.kenpachiVariant.soundFrame))candidateVoice.play(id);
