@@ -47,8 +47,14 @@ try{
   if(gap<0||up&&gap>=70){
    assert.deepEqual(hits,[]);
    assert.deepEqual(final,[1000,1000,0,5,100]);
-   assert(shots.every(q=>q[0]<4));
-   if(up){
+   if(!up){
+    const floor=shots.findIndex(q=>q[3]);
+    assert.equal(floor,38);
+    assert(shots[floor-1][2]<=570&&shots[floor][2]>570);
+    assert.equal(shots[floor][0],5);
+    assert.equal(shots.at(-1)[0],15);
+   }else{
+    assert(shots.every(q=>q[0]<4));
     assert.equal(shots[1][1]-shots[0][1],7.5*face);
     assert.equal(shots[1][2]-shots[0][2],-7.5);
    }
@@ -67,7 +73,7 @@ try{
   assert(explosion.every(q=>q[1]===explosion[0][1]&&q[2]===explosion[0][2]));
   if(gap===250){
    assert.equal(shots[1][1]-shots[0][1],10*face);
-   assert(Math.abs(shots[2][2]-shots[1][2]-.025)<1e-8);
+   assert(Math.abs(shots[2][2]-shots[1][2]-.05)<1e-8);
   }
  }
  console.log("Didala #198/#268 flight, single impact, recovery and reverse miss passed");
