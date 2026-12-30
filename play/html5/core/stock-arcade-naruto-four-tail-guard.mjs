@@ -10,7 +10,8 @@ function guard(profile,stem,walk,resource,key,isPack,owner){
 const symbol=profile.actorSymbol,action=stem+"-guard",move=stem+"-move";
 const isGuard=a=>a?.active===action&&a.actorSymbol===symbol&&a.guardProfile===profile&&isPack(a[key])&&owner(a)&&a.actionState===20&&
  (a.pose==="guard"&&a.frame>=profile.start&&a.frame<=profile.hold||a.pose==="guard-recovery"&&a.frame===profile.recovery);
-const hasGrant=a=>isGuard(a)&&a.isDefensing&&!a.defenseHiting&&a.grounded&&!a.inAir&&a.alive;
+// F784 recovery drops isDefensing, not the retained original action grants.
+const hasGrant=a=>isGuard(a)&&(a.isDefensing||symbol===1302&&a.pose==="guard-recovery"&&a.frame===profile.recovery)&&!a.defenseHiting&&a.grounded&&!a.inAir&&a.alive;
 const clear=a=>({...a,guardProfile:null,defenseActive:false,isDefensing:false,defenseHiting:false,defenseHold:0,defenseHit:null,guardAdvance:0,defenseDelay:0,recoveryDelay:0,justDefenseFrames:0});
 const canEnter=(a,k,enabled)=>enabled&&a.actorSymbol===symbol&&a.active===move&&a.actionState===0&&a.alive&&a.grounded&&!a.inAir&&k.down&&!["attack","skill","super","dash","assist","catch"].some(n=>k[n]);
 function step(a,k,c){
