@@ -28,13 +28,16 @@ try{
  const missing=process.env.BVN_ITACHI_GROUND_MISSING;let blocked=0;
  if(missing)await c.route("**/assets/"+missing,async r=>{const job=await p.evaluate(()=>window.bvnCharacterSelectEvidence?.loading?.activeJob??null);if(job?.id!=="itachi"||job?.seat!==2)return r.continue();blocked++;return r.abort();});
  await c.addInitScript(()=>{
-  const m=window.itachiGroundObserved={chain:0,tint:0,pcm:[],fx:[],u:0,fire:0,touch:0};
-  document.addEventListener("touchstart",e=>{if(e.isTrusted&&e.target.closest?.('[data-key="Numpad4"]'))m.touch++;},true);
-  const draw=CanvasRenderingContext2D.prototype.drawImage,play=AudioBufferSourceNode.prototype.start;
+  const m=window.itachiGroundObserved={chain:0,tint:0,pcm:[],fx:[],u:0,fire:0,touch:0,downJ:0,clone:0,cloneRotated:0,cloneDim:0,cloneBlack:0,cloneFire:0,cloneTouch:0};
+  document.addEventListener("touchstart",e=>{if(e.isTrusted&&e.target.closest?.('[data-key="Numpad4"]'))m.touch++;if(e.isTrusted)m.cloneTouch+=[...e.changedTouches].filter(t=>t.target.closest?.('[data-key="ArrowDown"],[data-key="Numpad1"]')).length;},true);
+  const draw=CanvasRenderingContext2D.prototype.drawImage,play=AudioBufferSourceNode.prototype.start,fill=CanvasRenderingContext2D.prototype.fillRect;
+  CanvasRenderingContext2D.prototype.fillRect=function(...a){if(this.canvas.id==="duel"&&this.globalCompositeOperation==="darken"&&this.fillStyle==="#000000"&&this.globalAlpha>0)m.cloneBlack++;return fill.apply(this,a);};
   CanvasRenderingContext2D.prototype.drawImage=function(im,...a){if(this.canvas.id==="duel"){
    if(im.width===102&&im.height===1879){
     if([405,456,497].includes(a[1]))m.fire++;else m.u++;
    }
+   if(im.width===130&&im.height===1753){if(a[1]<244)m.downJ++;else{m.clone++;if(this.filter==="brightness(0.5)")m.cloneDim++;const t=this.getTransform();if(Math.abs(t.b)>.1&&Math.abs(t.c)>.1)m.cloneRotated++;}}
+   if(this.globalCompositeOperation==="lighter"&&im.width===78&&im.height===1235)m.cloneFire++;
    if(im.width===102&&im.height===1822){m.chain++;if(this.filter==="brightness(0.5)")m.tint++;}
    if(this.globalCompositeOperation==="lighter")m.fx.push([im.width,im.height]);
   }return draw.apply(this,[im,...a]);};
@@ -64,7 +67,8 @@ try{
   w=await wait(w=>w.s?.loading?.phase==="ready-boundary"&&w.s.loading.completed===6,"six signed jobs",1200);assert.deepEqual(w.s.events.filter(e=>e.type==="load-complete").map(e=>e.job.id),["ichigo","itachi","kon","garra","xianshi",null]);
   assert.deepEqual(w.s.events.find(e=>e.type==="load-complete"&&e.job.kind==="fight-bgm").job.tracks[1],{id:"itachi",url:"assets/bgm/sasuke.mp3",rate:.7});
   w=await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"true battle");assert.equal(w.f.p2.id,"itachi");
-  if(process.env.BVN_ITACHI_U){
+  if(process.env.BVN_ITACHI_DOWN_J){const {exerciseItachiDownJ}=await import("./helpers/itachi-down-j.mjs");await exerciseItachiDownJ({p,c,route:process.env.BVN_ITACHI_DOWN_J});}
+  else if(process.env.BVN_ITACHI_U){
    const {exerciseItachiU}=await import("./helpers/itachi-neutral-u.mjs");
    await exerciseItachiU({p,c,route:process.env.BVN_ITACHI_U});
   }else{

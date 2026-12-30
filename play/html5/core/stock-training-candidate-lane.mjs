@@ -1715,7 +1715,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   if(entry.didalaGroundU&&c.mode===40&&a.slot==="p2"){
    n={...n,didalaShots:stepDidalaBombs(entry,a,n,c)};
   }
-  if(ground?.advanceShots)n=ground.advanceShots(entry,a,n,c);
+  if(ground?.advanceShots)n=ground.advanceShots(entry,a,n,c,b,body);
   if(ground?.advanceNeutral)n=ground.advanceNeutral(entry,a,n,c,b);
   if(ground?.advanceSuper)n=ground.advanceSuper(entry,a,n,c,b,body);
   if(a.slot==="p2"&&neixuPack&&c.mode===40){
@@ -2365,7 +2365,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const loser={...applyLocalStockHurt(b,hit),alive:false,candidateJ:null,active:"candidate-hurt",frame:hurtFrame,koDeath:death};
    return {p1:a,p2:loser,contacts:F([hit]),freeze:0,ko:death};
   }
-  if(!strike&&!counter&&!b.zyKirin?.length&&!b.sasukeSuperFire&&!b.renjiUpperBishaShots?.length&&!b.chadBishaShots?.length&&!b.zeroShots?.length&&!b.neixuShots?.length&&!b.neixuBishaChildren?.length&&!b.itachiShots?.length&&!b.didalaShots?.length&&!b.karinShots?.length&&!b.karinAirShots?.length&&!b.karinNeutralShots?.length&&!b.karinSuperShots?.length&&!(entry.renjiDownU&&b.renjiDownUShots?.length)&&!(id==="sasuke_xz"&&entry.j5&&b.xzShots?.length)&&!b.xzGroundUShots?.length&&!b.xzUpUShots?.length&&!b.xzDownJEndShots?.length&&!(id==="sasuke_zy"&&entry.zyGroundU&&b.zyBullets?.length)&&!(id==="sasuke_zy"&&entry.zyUpU&&b.zyUpUChildren?.length)&&!b.xzGroundBishaShots?.length&&!b.xzUpperBishaShots?.length&&!b.xzUpJShots?.length){
+  if(!strike&&!counter&&!b.zyKirin?.length&&!b.sasukeSuperFire&&!b.renjiUpperBishaShots?.length&&!b.chadBishaShots?.length&&!b.zeroShots?.length&&!b.neixuShots?.length&&!b.neixuBishaChildren?.length&&!b.itachiShots?.length&&!b.itachiClones?.length&&!b.didalaShots?.length&&!b.karinShots?.length&&!b.karinAirShots?.length&&!b.karinNeutralShots?.length&&!b.karinSuperShots?.length&&!(entry.renjiDownU&&b.renjiDownUShots?.length)&&!(id==="sasuke_xz"&&entry.j5&&b.xzShots?.length)&&!b.xzGroundUShots?.length&&!b.xzUpUShots?.length&&!b.xzDownJEndShots?.length&&!(id==="sasuke_zy"&&entry.zyGroundU&&b.zyBullets?.length)&&!(id==="sasuke_zy"&&entry.zyUpU&&b.zyUpUChildren?.length)&&!b.xzGroundBishaShots?.length&&!b.xzUpperBishaShots?.length&&!b.xzUpJShots?.length){
    const pair={p1:a,p2:b,contacts:F([]),freeze:0};return id==="uryuu"?advanceArrowPair(pair,world,b):pair;
   }
   const contacts=[];
