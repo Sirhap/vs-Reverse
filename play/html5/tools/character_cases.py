@@ -58,6 +58,7 @@ SUITES = {
         **{f"missing-{k}": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_CHAIN_MISSING":k}) for k in ("direction","ice")},
         "source-u": Case("original-toushirou-u.browser.mjs"),
         "source-down-u": Case("original-toushirou-down-u.browser.mjs"),
+        "source-up-u": Case("original-toushirou-up-u.browser.mjs"),
         "u-clock": Case("stock-toushirou-u-clock.browser.mjs"),
         "down-u-clock": Case("stock-toushirou-down-u-clock.browser.mjs"),
         "down-u": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_DIRECTION":"down-u"}),

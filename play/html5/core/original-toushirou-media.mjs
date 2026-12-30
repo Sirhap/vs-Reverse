@@ -14,7 +14,7 @@ async function load(group,{signal}={}){
  try{
   const m=JSON.parse(new TextDecoder().decode(await bytes("manifest.json","application/json",20000,pins[group])));
   if(m.schema!==id+"-"+group+"/v1"||m.actor!==actor||m.source!==source||m.outer.join()!=="65536,0,0,65582,-10,"+outerY)throw Error("Toushirou identity");
-  const shadowed=group==="dash"||group==="u";
+  const shadowed=group==="dash"||group==="u"||group==="up-u";
   if(shadowed&&m.shadow?.offset.join()!=="0,100,255")throw Error("Toushirou original shadow offset");
   for(const [key,info] of Object.entries({actor:m.atlas,...m.faces,...(shadowed?{shadow:m.shadow}:{})})){
    const b=await bytes(info.path,"image/png",1000000,info.sha256),im=await createImageBitmap(new Blob([b],{type:"image/png"}));
@@ -23,8 +23,16 @@ async function load(group,{signal}={}){
   for(const [key,info] of Object.entries({...m.audio,...m.voices})){
    const map=Object.hasOwn(m.voices,key)?voices:audio,f=map===voices?key:+key;
    const b=await bytes(info.path,"audio/wav",info.bytes,info.sha256);
-   const pcm=await new OfflineAudioContext(info.channels,1,info.hz).decodeAudioData(b.buffer);
+   let pcm=await new OfflineAudioContext(info.channels,1,info.hz).decodeAudioData(b.buffer);
    if(pcm.numberOfChannels!==info.channels||pcm.sampleRate!==info.hz||pcm.length!==info.count)throw Error("Toushirou PCM dimensions");
+   // A reused signed WAV can have a different, earlier original StartSound
+   // OutPoint. Preserve the one stored PCM and clip at its exact sample bound.
+   if(info.playCount!==undefined){
+    if(!Number.isInteger(info.playCount)||info.playCount<=0||info.playCount>pcm.length)throw Error("Toushirou PCM playCount");
+    const clipped=new AudioBuffer({length:info.playCount,sampleRate:info.hz,numberOfChannels:info.channels});
+    for(let c=0;c<info.channels;c++)clipped.copyToChannel(pcm.getChannelData(c).subarray(0,info.playCount),c);
+    pcm=clipped;
+   }
    if(info.levels){
     const stereo=new AudioBuffer({length:pcm.length,sampleRate:info.hz,numberOfChannels:2});
     info.levels.forEach((level,c)=>{const out=stereo.getChannelData(c),raw=pcm.getChannelData(0);for(let i=0;i<out.length;i++)out[i]=raw[i]*level/32768;});
