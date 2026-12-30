@@ -6,6 +6,10 @@ import { advanceKarinProjectile, fireKarinProjectile, sampleKarinProjectile, hit
 import { stepKarinGroundDash, isKarinGroundDashReceipt } from "./stock-ground-dash.mjs";
 import { stockSecondJIntersection } from "./stock-second-j.mjs";
 
+import { karinFloorThrows } from "./stock-karin-throws.mjs";
+import { sampleStockThrowButton } from "./stock-throw-input.mjs";
+import { stepStockAssistOrdinaryVictim,beginStockAssistOrdinaryVictim } from "./stock-assist-ordinary-hurt.mjs";
+
 export const id = "karin", symbol = 425, hurtFrame = 989, idleFrames = 15;
 const directions = (entry, mode) => mode === 40 && !!entry.karinDirections;
 const chainArt = (entry, actor) => actor.actionLabel !== "砍1" && entry.karinChain || entry.firstJ;
@@ -13,6 +17,46 @@ const chainArt = (entry, actor) => actor.actionLabel !== "砍1" && entry.karinCh
 const chainOptions = (entry,input,mode) => mode === 40
   ? { input: entry.karinChain ? input : {}, chainPack: entry.karinChain }
   : { input: {}, chainPack: null };
+
+// Poll the original 0.1s catch buffers before the common grounded J/U dispatch.
+function pollThrow(entry,a,b,input,clock,bodyOf,constrainedX,clear) {
+  if (!entry.karinThrows || clock.mode !== 40 || a.slot !== "p2") return {actor:a};
+  const poll={wall:clock.outerTick,poll:clock.actionEnabled!==false&&a.active==="move"&&a.grounded===true};
+  const attackBuffer=sampleStockThrowButton(a.karinCatchJ,input.attack,poll),
+    skillBuffer=sampleStockThrowButton(a.karinCatchU,input.skill,poll);
+  const actor={...a,karinCatchJ:attackBuffer,karinCatchU:skillBuffer};
+  const opts={animation:clock.animation,constrainedX,speedPlus:clock.speedPlus};
+  const pack=entry.karinThrows,prior=a.active==="karin-throw"?a.karinThrow:null;
+  let next;
+  if(prior)next=karinFloorThrows.step(prior.throwKind,pack,prior,opts);
+  else if(poll.poll&&(attackBuffer.left||skillBuffer.left)&&(input.left||input.right)){
+    const kind=attackBuffer.left?1:2;
+    next=karinFloorThrows.enter(kind,pack,{...actor,actorSymbol:symbol},b,input,
+      {...opts,attackBuffer,skillBuffer,body:bodyOf(a),targetBody:bodyOf(b)});
+  }
+  if(!next)return {actor};
+  if(next.phase==="idle")return {actor,next:clear({...actor,karinThrow:null})};
+  return {actor,next:{...actor,...next,qi:Math.min(300,a.qi+next.qiDelta),karinThrow:next,
+    active:"karin-throw",cachedBodyFrame:next.bodyWarm?next.frame:null,candidateJ:null,karinGround:null}};
+}
+
+function throwContact(entry,a,b,world,bodyOf){
+  if(!entry.karinThrows||world.mode!==40||a.active!=="karin-throw")return undefined;
+  const h=karinFloorThrows.read(a.karinThrow.throwKind,entry.karinThrows,a.karinThrow,a,b,bodyOf(b),world);
+  return h?{...h,karinThrow:true}:null;
+}
+function stepThrowVictim(entry,a,clock){
+  if(!entry.karinThrows||clock.mode!==40||a.slot!=="p1")return {actor:a};
+  if(a.karinThrowHold!=null){
+    const n=stepStockAssistOrdinaryVictim(a,clock,{holdKey:"karinThrowHold",resumeKey:"karinThrowResume"});
+    return {actor:a,next:a.karinCatchStopped&&n.active==="hurt"&&clock.animation?{...n,frame:777,cachedBodyFrame:777}:n};
+  }
+  return {actor:a.karinThrowResume&&clock.animation?{...a,karinThrowResume:false,karinCatchStopped:false,canBeHit:true,isAllowBeHit:true}:a};
+}
+function beginThrowHold(victim,hit,captured){
+  return {...beginStockAssistOrdinaryVictim(victim,hit,{active:"hurt",hold:33,holdKey:"karinThrowHold"}),
+    karinCatchStopped:captured};
+}
 
 function stepGround(entry, a, target, input, clock, constrainedX, clear, move) {
   const dash = stepKarinGroundDash(entry, { ...a, actorSymbol: symbol }, target, input, clock);
@@ -51,6 +95,7 @@ function advanceShots(entry, old, next, clock) {
 }
 
 function draw(entry, ctx, a, x, y) {
+  if(a.active==="karin-throw"&&entry.karinThrows)return entry.karinThrows.draw(ctx,a.frame,x,y,a.facing);
   if (a.active === "dash" && isKarinGroundDashReceipt(a.karinDash))
     return entry.dash.draw(ctx, { frame: a.frame, x, y, facing: a.facing });
   if (a.active === "karin-ground" && entry.karinDirections)
@@ -58,6 +103,7 @@ function draw(entry, ctx, a, x, y) {
 }
 
 function body(entry, a) {
+  if(a.active==="karin-throw"&&entry.karinThrows)return entry.karinThrows.bodyArea(a.frame,a.x,a.y,a.facing);
   if (a.active === "dash" && isKarinGroundDashReceipt(a.karinDash)) return entry.dash.body(a);
   if (a.active === "karin-ground" && entry.karinDirections)
     return entry.karinDirections[a.karinGround.group].bodyArea(a.frame, a.x, a.y, a.facing);
@@ -105,10 +151,11 @@ function audio(entry) {
     const pack = entry.karinChain && entry.karinDirections?.[group];
     if (pack) for (const f of frames) extra[f] = pack.sound(f);
   }
+  if(entry.karinThrows)for(const f of [535,5351,557,5571])extra[f]=entry.karinThrows.sound(f);
   const ids = [...base, ...Object.keys(extra).map(Number)];
   return { ids, buffers: { ...buffers, ...extra }, cues: frame => ids.includes(frame) ? [frame] : [] };
 }
 
 export { enterKarinFirstJ as enterJ, stepKarinFirstJ as stepJ, readKarinFirstJHitVO as readHitVO };
 export const ground = Object.freeze({ directions, stepGround, advanceShots, draw, body, chainArt, chainOptions,
-  contact, projectileContact, audio });
+  contact, projectileContact, audio,pollThrow,throwContact,stepThrowVictim,beginThrowHold });

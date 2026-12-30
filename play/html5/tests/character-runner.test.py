@@ -29,7 +29,7 @@ class CharacterRunnerTest(unittest.TestCase):
         self.assertEqual(didala["original-didala-dash"].script, "original-didala-dash.browser.mjs")
         karin = cases("karin", runner.TESTS)
         self.assertEqual(karin["projectile-clock"].script, "stock-karin-projectile-clock.browser.mjs")
-        self.assertNotIn("missing-throw", karin)
+        self.assertEqual(karin["missing-throw"].script, "stock-default-karin-throws.browser.mjs")
         self.assertEqual(select("jump,touch,jump", didala), ["jump", "touch"])
         for invalid in ("", "touch,", "all,touch", "../launch"):
             with self.assertRaises(ValueError):

@@ -49,6 +49,8 @@ SUITES = {
     "karin": Suite({
         **{key: Case(f"stock-default-karin-{key}.browser.mjs")
            for key in ("chain", "directions", "projectiles", "mirror", "grants")},
+        "throws": Case("stock-default-karin-throws.browser.mjs"),
+        "missing-throw": Case("stock-default-karin-throws.browser.mjs", {"BVN_KARIN_THROW_MISSING": "stock-karin-throws/sound-133.wav"}),
         "dash": Case("original-karin-dash.browser.mjs"),
         "stock": Case("original-stock-karin.browser.mjs"),
         "projectile-clock": Case("stock-karin-projectile-clock.browser.mjs"),
