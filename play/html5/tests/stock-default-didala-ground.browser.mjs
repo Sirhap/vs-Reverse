@@ -28,7 +28,7 @@ try{
  const missing=process.env.BVN_DIDALA_GROUND_MISSING;let blocked=0;
  if(missing)await c.route("**/assets/"+missing,r=>{blocked++;return r.abort();});
  await c.addInitScript(()=>{
-  const m=window.didalaObserved={throw1:0,throw2:0,airU:0,airJ:0,skill:0,chain:0,j1:0,heavy:0,direction:0,shadow:0,type6:0,pcm:[]};
+  const m=window.didalaObserved={throw1:0,throw2:0,airU:0,airJ:0,skill:0,chain:0,j1:0,heavy:0,direction:0,shadow:0,type6:0,reactions:0,pcm:[]};
   const draw=CanvasRenderingContext2D.prototype.drawImage,play=AudioBufferSourceNode.prototype.start;
   CanvasRenderingContext2D.prototype.drawImage=function(im,...a){if(this.canvas.id==="duel"){
    if(im.width===102&&im.height===506)m.airJ++;
@@ -38,6 +38,7 @@ try{
    if(im.width===302&&im.height===4441)m.skill++;
    if(im.width===102&&im.height===1415)m.chain++;if(im.width===327&&im.height===4743)m.direction++;if(im.width===768&&im.height===512&&this.globalAlpha<1)m.shadow++;
    if(im.width===102&&im.height===304)m.j1++;
+   if(im.width===102&&im.height===4647)m.reactions++;
    if(this.globalCompositeOperation==="lighter"&&im.width===197&&im.height===1773)m.heavy++;
   }return draw.apply(this,[im,...a]);};
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop)m.pcm.push([this.buffer.sampleRate,this.buffer.numberOfChannels,this.buffer.length]);return play.apply(this,a);};
@@ -77,6 +78,9 @@ try{
   }else if(process.env.BVN_DIDALA_GROUND_ROUTE==="air-dash"){
    const {exerciseDidalaAirDash}=await import("./helpers/didala-air-dash.mjs");
    await exerciseDidalaAirDash({p,c});
+  }else if(process.env.BVN_DIDALA_GROUND_ROUTE==="guard"){
+   const {exerciseDidalaGuard}=await import("./helpers/didala-guard.mjs");
+   await exerciseDidalaGuard({p,c});
   }else if(["throws","throws-keyboard"].includes(process.env.BVN_DIDALA_GROUND_ROUTE)){
    const {exerciseDidalaThrows}=await import("./helpers/didala-throws.mjs");
    await exerciseDidalaThrows({p,c,keyboard:process.env.BVN_DIDALA_GROUND_ROUTE==="throws-keyboard"});

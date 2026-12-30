@@ -9,13 +9,15 @@ import {isVerifiedOriginalFirstJFx} from "./original-first-j-fx.mjs";
 import {tintStockGroundDashShadowPixels} from "./stock-ground-dash-shadow-paint.mjs";
 import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
 import {createLocalRoundAudio} from "./local-round-audio.mjs";
+import {isVerifiedOriginalNarutoGuardPack} from "./original-naruto-guard-pack.mjs";
 // Original distinct Type3 hit_qdj, Type6 sword heavy and Type1 slash, not visual substitutes.
 export function createDidalaHeavyMedia(entry,{getSfxGain,random=Math.random,slash}={}){
  const launch=entry?.didalaLaunch,fire=entry?.didalaFire;
  if(!isOriginalLaunchImpactMedia(launch))return null;
- const heavy=entry?.didalaHeavy,voice=entry?.didalaVoice,direction=entry?.didalaDirectionJ,type6=entry?.didalaType6;
- if(!isOriginalDidalaChain(entry?.didalaChain)||!isOriginalStockHeavyContact(heavy)||!isOriginalIchigoHurtVoice(voice)||!isOriginalDidalaDirectionJ(direction)||!isOriginalTentenType6(type6)||!isVerifiedOriginalFirstJFx(slash))return null;
+ const heavy=entry?.didalaHeavy,voice=entry?.didalaVoice,direction=entry?.didalaDirectionJ,type6=entry?.didalaType6,guard=entry?.didalaGuard;
+ if(!isOriginalDidalaChain(entry?.didalaChain)||!isOriginalStockHeavyContact(heavy)||!isOriginalIchigoHurtVoice(voice)||!isOriginalDidalaDirectionJ(direction)||!isOriginalTentenType6(type6)||!isVerifiedOriginalFirstJFx(slash)||!isVerifiedOriginalNarutoGuardPack(guard))return null;
  const track=createStockHitEffectTrack(e=>{
+  if(e.guardType===2){const cell=guard.layout.contact[Math.max(1,e.age)-1];return cell?{image:guard.images.contact,cell}:null;}
   if(e.source===397)return entry.didalaCatchFx.read(e.age);
   if(e.source===825)return fire.read(825,Math.max(0,e.age-1));
   if(e.source===679)return launch.impact.read(e.age);
@@ -24,7 +26,7 @@ export function createDidalaHeavyMedia(entry,{getSfxGain,random=Math.random,slas
   if(e.source===519){const cell=slash.frames[Math.max(0,e.age-1)];return cell?{image:slash.atlas,cell}:null;}
   const cell=heavy.frames[Math.max(0,e.age-1)];return cell?{image:heavy.image,cell}:null;
  });
- const audio=createLocalRoundAudio({25:entry.didalaCatchFx.audio,15:fire.voice,62:entry.didalaGroundU.sound(1005),6:launch.impact.audio,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2],1:slash.audio.hit,9:heavy.audio[9],29:type6.voice,...voice.audio},[1,2,3,6,9,15,62,16,22,23,25,29],{getSfxGain});
+ const audio=createLocalRoundAudio({25:entry.didalaCatchFx.audio,15:fire.voice,62:entry.didalaGroundU.sound(1005),6:launch.impact.audio,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2],1:slash.audio.hit,9:heavy.audio[9],29:type6.voice,14:guard.audio.contact,...voice.audio},[1,2,3,6,9,14,15,62,16,22,23,25,29],{getSfxGain});
  let attached=null;
  let decision=null,active=false,counter=0,stamps=[],captures=0;const cache=new Map();
  function capture(s){if(cache.has(s.frame))return cache.get(s.frame);
@@ -59,6 +61,10 @@ export function createDidalaHeavyMedia(entry,{getSfxGain,random=Math.random,slas
    }
   }
   for(const h of contacts){
+   if(h.attacker==="p1"&&h.target==="p2"&&h.id==="k1"&&h.effectType===2&&["block","break"].includes(h.kind)){
+    track.mark({source:571,guardType:2,...h.hitCenter,age:0,add:true,facing:h.facing});track.cue(14);audio.play(14);
+    continue;
+   }
    if(h.attacker!=="p2"||h.kind!=="hit")continue;
    if(h.hitType===11&&["sh1","sh2"].includes(h.id)){
     track.mark({source:397,...h.hitCenter,age:0});audio.play(25);track.cue(25);
