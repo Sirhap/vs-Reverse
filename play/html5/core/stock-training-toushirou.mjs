@@ -1,12 +1,13 @@
 // Original ordinary Toushirou F2/#612. The shared host still owns movement,
 // contact order, health, qi, and hitstop; this profile owns only signed source.
-import {enterToushirouFirstJ,stepToushirouFirstJ,readToushirouFirstJHitVO,readToushirouJ23HitVO,tickToushirouDirection,isToushirouDirection,readToushirouDirectionHitVO} from "./stock-toushirou-first-j.mjs";
+import {enterToushirouFirstJ,stepToushirouFirstJ,readToushirouFirstJHitVO,readToushirouJ23HitVO,tickToushirouDirection,isToushirouDirection,readToushirouDirectionHitVO,tickToushirouU,isToushirouU,readToushirouUHitVO} from "./stock-toushirou-first-j.mjs";
+import {isVerifiedOriginalFirstJFx} from "./original-first-j-fx.mjs";
 import {isOriginalIceImpact} from "./original-stock-rukia-shikai-chain.mjs";
 import {isOriginalLaunchImpactMedia} from "./original-stock-renji-direction-media.mjs";
 import {beginNarutoZhao3Victim,stepNarutoZhao3Victim,releaseNarutoZhao3HurtResume} from "./stock-naruto-zhao3-victim.mjs";
 import {drawFirstFormLaunch} from "./stock-first-form-launch-draw.mjs";
 import {loadStockQuality,stockQualityProfile,stockShineLoss} from "./stock-effect-quality.mjs";
-import {isOriginalToushirouJ23,isOriginalToushirouDirection} from "./original-stock-toushirou.mjs";
+import {isOriginalToushirouJ23,isOriginalToushirouDirection,isOriginalToushirouU} from "./original-stock-toushirou.mjs";
 import {isOriginalTentenType6} from "./original-tenten-type6.mjs";
 import {isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
 import {getOriginalStockFootstepBuffers} from "./original-stock-footsteps.mjs";
@@ -21,32 +22,35 @@ export {enterToushirouFirstJ as enterJ,stepToushirouFirstJ as stepJ,readToushiro
 const enabled=(entry,mode)=>mode===40&&isOriginalToushirouJ23(entry.toushirouChain);
 const directions=(entry,mode)=>enabled(entry,mode)&&isOriginalToushirouDirection(entry.toushirouDirection);
 function stepGround(entry,a,b,input,c,x,clear){
- const s=tickToushirouDirection(entry.toushirouDirection,{...a,actorSymbol:a.actorSymbol??symbol},input,{...c,x,enabled:c.actionEnabled!==false});
+ const actor={...a,actorSymbol:a.actorSymbol??symbol},opts={...c,x,enabled:c.actionEnabled!==false};
+ const direction=tickToushirouDirection(entry.toushirouDirection,actor,input,opts),s=direction??tickToushirouU(entry.toushirouU,actor,input,opts);
  if(!s)return;
- if(s.pose==="idle")return clear({...a,...s});
- return {...a,...s,active:"candidate-j",candidateJ:s,qi:Math.min(300,a.qi+s.qiDelta),cachedBodyFrame:c.animation?s.frame:null};
+ if(s.pose==="idle")return clear({...a,...s,...(!direction?{steelBody:false,isCross:false,vec2X:0,damping2X:0}:{})});
+ const gap=Math.max(0,(a.hitGap??0)-Number(c.animation));
+ return {...a,...s,active:"candidate-j",candidateJ:s,qi:Math.min(300,a.qi+s.qiDelta),cachedBodyFrame:c.animation?s.frame:null,
+   ...(isToushirouU(entry.toushirouU,s)?{hitGap:gap,canBeHit:gap===0,isAllowBeHit:gap===0}:{})};
 }
-const chainArt=(entry,a)=>a.actionLabel==="砍1"?entry.firstJ:isToushirouDirection(entry.toushirouDirection,a.candidateJ)?entry.toushirouDirection:entry.toushirouChain;
+const chainArt=(entry,a)=>a.actionLabel==="砍1"?entry.firstJ:isToushirouU(entry.toushirouU,a.candidateJ)?entry.toushirouU:isToushirouDirection(entry.toushirouDirection,a.candidateJ)?entry.toushirouDirection:entry.toushirouChain;
 const chainOptions=(entry,input,mode,a,active)=>enabled(entry,mode)&&a.slot==="p2"
  ?{chainPack:entry.toushirouChain,input:active===false?{}:input}:{chainPack:null,input:{}};
 const box=r=>({left:r.x,top:r.y,right:r.x+r.width,bottom:r.y+r.height});
 function contact(entry,a,b,mode,bodyOf){
  if(!enabled(entry,mode)||!a.alive||!b.alive||a.cachedBodyFrame!==a.frame||b.cachedBodyFrame!==b.frame||b.hitGap||b.canBeHit===false||b.isAllowBeHit===false)return;
  if(a.id===id&&a.actorSymbol===symbol&&a.slot==="p2"&&a.active==="candidate-j"&&b.id==="ichigo"&&b.slot==="p1"){
-  const pack=chainArt(entry,a),hitVO=readToushirouDirectionHitVO(pack,a.candidateJ)??(a.actionLabel==="砍1"?readToushirouFirstJHitVO:readToushirouJ23HitVO)(pack,a.candidateJ);
+  const pack=chainArt(entry,a),hitVO=readToushirouUHitVO(pack,a.candidateJ)??readToushirouDirectionHitVO(pack,a.candidateJ)??(a.actionLabel==="砍1"?readToushirouFirstJHitVO:readToushirouJ23HitVO)(pack,a.candidateJ);
   const mark=pack.attackArea(a.frame,a.x,a.y,a.facing),target=bodyOf(b),rect=mark&&target&&stockSecondJIntersection(box(mark),box(target));
   return hitVO&&rect?{hitVO,rect}:null;
  }
  if(a.id==="ichigo"&&a.slot==="p1"&&a.active==="attack"&&a.actionLabel==="砍1"&&b.id===id&&b.slot==="p2"&&["candidate-j","candidate-hurt"].includes(b.active)){
   const marker=readStockFirstJFrame("ichigo",a.frame)?.attack,target=bodyOf(b);
   const rect=marker&&target&&stockSecondJIntersection(stockSecondJWorldRect(marker,a),box(target));
-  return rect?{hitVO:readStockFirstJHitVO("ichigo"),rect}:null;
+  return rect?{hitVO:readStockFirstJHitVO("ichigo"),rect,steel:isToushirouU(entry.toushirouU,b.candidateJ)&&b.steelBody===true&&!b.energyOverLoad}:null;
  }
 }
 function victimHurt(entry,owner,victim,hit,world){
  if(!enabled(entry,world.mode)||owner.id!==id||owner.actorSymbol!==symbol||owner.slot!=="p2"||owner.active!=="candidate-j"||victim.id!=="ichigo"||victim.slot!=="p1"||
     hit.kind!=="hit")return;
- if(hit.hitVO===readToushirouDirectionHitVO(entry.toushirouDirection,owner.candidateJ)&&hit.hitVO.hurtType===1){
+ if((hit.hitVO===readToushirouDirectionHitVO(entry.toushirouDirection,owner.candidateJ)||hit.hitVO===readToushirouUHitVO(entry.toushirouU,owner.candidateJ))&&hit.hitVO.hurtType===1){
   const n=beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit);
   return {...n,qi:Math.min(300,victim.qi+hit.hitVO.power*.08)};
  }
@@ -68,6 +72,7 @@ function audio(entry){
  if(entry.toushirouDirection)for(const f of [219,220,250,255,283,288]){
   frames.push(f);buffers[f]=entry.toushirouDirection.sound(f);
  }
+ if(entry.toushirouU)for(const f of [317,320]){frames.push(f);buffers[f]=entry.toushirouU.sound(f);}
  return {ids:Object.keys(buffers).map(Number),buffers,cues:f=>f===152||frames.includes(f)?[f]:[],
   move:a=>a.pose==="walk"&&[13,20].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[],hurtId:204};
 }
@@ -78,20 +83,40 @@ function keepEnergy(entry,a){
 export const ground=Object.freeze({directions,keepEnergy,stepGround,chainArt,chainOptions,contact,victimHurt,stepVictim,audio});
 // Reuse the shared effect clock and the source Type6/ordinary voice packs.
 // k1/k2 Type1 still belongs to the existing shared first-J renderer.
-export function createToushirouChainMedia(entry,{getSfxGain,rng=Math.random}={}){
+export function createToushirouChainMedia(entry,{getSfxGain,rng=Math.random,slash,magicAudio}={}){
  if(!enabled(entry,40)||!isOriginalTentenType6(entry.toushirouType6)||!isOriginalIchigoHurtVoice(entry.toushirouHurtVoice))return null;
  const heavy=entry.toushirouType6,voices=entry.toushirouHurtVoice;
  const launch=entry.toushirouLaunch,ice=entry.toushirouIce;
  if(!directions(entry,40)||!isOriginalLaunchImpactMedia(launch)||!isOriginalIceImpact(ice))return null;
- const {impact,floor}=launch;
+ const {impact,floor,steel}=launch,magic=entry.toushirouMagic;
+ if(!isOriginalToushirouU(entry.toushirouU)||!magic||!magicAudio||!isVerifiedOriginalFirstJFx(slash))return null;
  const track=createStockHitEffectTrack(e=>e.source===507?heavy.readImpact(e.age):e.source===679?impact.read(e.age):
+  e.source===690?(magic.frames[Math.max(0,e.age-1)]?{image:magic.image,cell:magic.frames[Math.max(0,e.age-1)]}:null):
+  e.source===519?(slash.frames[Math.max(0,e.age-1)]?{image:slash.atlas,cell:slash.frames[Math.max(0,e.age-1)]}:null):
   e.source===765?(e.age<10?ice.effect(765,Math.max(0,e.age-1)):null):floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age),
   {spliceOnExpiry:true,stackShine:true});
- const sound=createLocalRoundAudio({29:heavy.voice,...voices.audio,6:impact.audio,13:ice.cue,16:floor.audio[16],22:floor.audio[22]},
-  [29,...voices.order,6,13,16,22],{getSfxGain});
+ const sound=createLocalRoundAudio({29:heavy.voice,...voices.audio,6:impact.audio,13:ice.cue,4:magicAudio,31:steel.audio,16:floor.audio[16],22:floor.audio[22]},
+  [29,...voices.order,6,13,4,31,16,22],{getSfxGain});
  const voice={isPlaying:sound.isPlaying,play(n){sound.play(n);track.cue(n);}};
  const quality=stockQualityProfile(loadStockQuality()),tints=new WeakMap();
  let flashes=[],attached=null;
+ let shadows=[],shadowCounter=0,shadowCaptures=0;
+ function advanceShadow(animation,a){
+  if(!animation)return;
+  const live=a?.active==="candidate-j"&&isToushirouU(entry.toushirouU,a.candidateJ)&&a.candidateJ.shadow;
+  if(live){
+   if(shadowCounter++>1){
+    shadowCounter=0;shadowCaptures++;
+    shadows.push({frame:a.frame,x:a.renderX??a.x,y:a.renderY??a.y,facing:a.facing,alpha:.8});
+   }
+  }else if(!shadows.length)shadowCounter=0;
+  for(let i=0;i<shadows.length;i++){
+   shadows[i].alpha-=.1;if(shadows[i].alpha<=0)shadows.splice(i,1);
+  }
+ }
+ function drawShadows(ctx){
+  for(let i=shadows.length-1;i>=0;i--){const s=shadows[i];ctx.save();try{ctx.globalAlpha*=s.alpha;entry.toushirouU.draw(ctx,s.frame,s.x,s.y,s.facing,0,true);}finally{ctx.restore();}}
+ }
  function flash(color){flashes.push({color,alpha:20});}
  function tintedImage(actor,image){
   if(!attached||attached.finished)return image;
@@ -104,8 +129,8 @@ export function createToushirouChainMedia(entry,{getSfxGain,rng=Math.random}={})
   }
   return tints.get(image);
  }
- return Object.freeze({unlock:sound.unlock,step(animation,contacts,{p1,p2},worldRan){
-  track.advance(animation);
+ return Object.freeze({unlock:sound.unlock,step(animation,contacts,{p1,p2},worldRan,previous){
+  track.advance(animation);advanceShadow(animation,previous?.p2);
   const loss=stockShineLoss(quality,animation);
   if(loss)flashes=flashes.map(f=>({...f,alpha:f.alpha-loss})).filter(f=>f.alpha>5);
   if(attached){
@@ -118,12 +143,17 @@ export function createToushirouChainMedia(entry,{getSfxGain,rng=Math.random}={})
   }
   if(worldRan&&p2.candidateJ?.shine!=null)flash(p2.candidateJ.shine);
   for(const c of contacts){
+   if(c.target==="p2"&&c.attacker==="p1"&&c.kind==="steel"&&c.id==="k1"){
+    track.mark({source:519,...c.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});voice.play(31);track.flash();continue;
+   }
    if(c.attacker!=="p2"||c.target!=="p1"||c.kind!=="hit")continue;
    if(c.id==="k3"&&c.hitType===6){
     track.mark({source:507,...c.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});voice.play(29);track.flash();track.startShake(6,400);
     playCandidateGroundHurtVoice(c,voice,voices.order,rng,"p1");
    }else if(c.id==="kj1"&&c.hitType===5){
     track.mark({source:679,...c.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});voice.play(6);track.flash();track.startShake(6,400);
+   }else if(["zh1","zh12"].includes(c.id)&&c.hitType===4){
+    track.mark({source:690,...c.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});voice.play(4);
    }else if(c.id==="kj2"&&c.hitType===8){
     track.mark({source:765,...c.hitCenter,age:0,rotation:0,add:true});voice.play(13);flash(10741237);track.startShake(6,400);
     attached={display:0,next:0,finished:false,x:p1.x,y:p1.y};
@@ -135,7 +165,7 @@ export function createToushirouChainMedia(entry,{getSfxGain,rng=Math.random}={})
     track.mark({source:e.symbol,x:e.x,y:e.y,age:0});track.startShake(e.shakeY,500);voice.play(e.soundId);
    }
   }
- },drawReaction:(ctx,a)=>drawFirstFormLaunch(ctx,a,launch,tintedImage),
+ },drawShadows,drawReaction:(ctx,a)=>drawFirstFormLaunch(ctx,a,launch,tintedImage),
  draw(ctx){
   track.draw(ctx);if(!attached)return;
   const frame=ice.effect(48,attached.display);if(!frame)return;
@@ -149,5 +179,5 @@ export function createToushirouChainMedia(entry,{getSfxGain,rng=Math.random}={})
   try{ctx.globalCompositeOperation="lighter";for(const f of flashes){
    ctx.globalAlpha=f.alpha/100;ctx.fillStyle="#"+f.color.toString(16).padStart(6,"0");ctx.fillRect(0,0,800,600);
   }}finally{ctx.restore();}
- },witness:()=>({...track.witness(),flashes,attached:attached?{...attached}:null}),dispose:sound.destroy});
+ },witness:()=>({...track.witness(),flashes,attached:attached?{...attached}:null,shadows:shadows.map(s=>({...s})),shadowCaptures}),dispose(){shadows=[];sound.destroy();}});
 }
