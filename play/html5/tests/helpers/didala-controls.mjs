@@ -11,15 +11,22 @@ export async function didalaControls({p,c}){
   throw Error(label+" "+JSON.stringify((await read()).p2));
  }
  const session=await c.newCDPSession(p);
- async function press(key,pred){
+ async function press(key,pred,follow){
   const touchPoints=[];
-  for(const code of [key].flat()){
+  async function add(code){
    const point=await p.locator('#local-duel-controls .p2 button[data-key="'+code+'"]:visible').boundingBox();
    assert(point,code);
    touchPoints.push({id:touchPoints.length+1,x:point.x+point.width/2,y:point.y+point.height/2});
   }
+  for(const code of [key].flat())await add(code);
   await session.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints});
-  try{return await wait(pred,key);}
+  try{
+   const row=await wait(pred,key);
+   if(!follow)return row;
+   await add(follow.key);
+   await session.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints});
+   return await wait(follow.pred,follow.key);
+  }
   finally{await session.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});}
  }
  return {read,wait,press};

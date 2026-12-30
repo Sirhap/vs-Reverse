@@ -5,6 +5,16 @@ try{
  const result=await p.evaluate(async()=>{
   const R=await import("./original-arcade-second-stage.mjs"),H=await import("./stock-training-candidate-lane.mjs"),D=await import("./local-duel-state.mjs"),A=await import("./local-duel-actors.mjs"),S=await import("./xianshi-stage.mjs");
   const entry=await R.loadOriginalArcadeSecondFighter({id:"didala",seat:2,training:true}),hooks=H.createTrainingCandidateHooks(entry),out=[];
+  // #524 bdmn uses #5/#4 (1319 by 810 twips) through the outer F2 transform.
+  for(const [pack,first,end] of [[entry.didalaAirJ,80,92],[entry.didalaAirU,97,116]]){
+   for(let frame=first;frame<end;frame++){
+    const body=pack.bodyArea(frame,0,0,1),mirror=pack.bodyArea(frame,0,0,-1);
+    if(Math.abs(body.x+8)>1e-6||Math.abs(body.y+54.77165)>.001||
+       Math.abs(body.width-14.729)>.01||Math.abs(body.height-53.94)>.01||
+       Math.abs(body.x+body.width+mirror.x)>1e-6)throw Error("Unexpected body at "+frame);
+    if(!!pack.attackArea(frame,0,0,1)!==(frame>=82&&frame<=84))throw Error("Unexpected melee marker at "+frame);
+   }
+  }
   for(const face of [-1,1])for(const [gap,delay,chain] of [[35,2],[35,8],[35,20],[35,42],[90,20],[35,58],[35,86,1],[35,87,1],[35,91,1],[35,60,1]]){
    let w=D.createLocalDuel({mode:40,fightTime:-1,stage:S.XIANSHI_STAGE,createActor:(id,pos)=>({...A.createLocalStockActor(pos.slot==="p1"?"ichigo":"didala",{...pos,x:500+(pos.slot==="p1"?gap*face:0),facing:pos.slot==="p1"?-face:face}),facing:pos.slot==="p1"?-face:face,hp:1000,hpMax:1000,qi:0,energy:100,fzqi:100})});
    let frames=[],shots=[],hits=[],sent=false;

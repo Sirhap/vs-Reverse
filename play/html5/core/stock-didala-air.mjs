@@ -16,7 +16,7 @@ export function stepDidalaAir(entry,a,input,{stage,camera,speedPlus=.5,animation
  if(old){
   if(clocks.get(old)!==pack||old.frame!==a.frame)throw TypeError("Invalid Didala air clock");
  }else if(a.active!=="move"||a.didalaAirSpent||!a.inAir||a.grounded||jump?.fighter!=="didala"||
-    !["rise","midair","descent","fall"].includes(jump.phase)||(!input.attack&&!input.skill)||input.jump||actionEnabled===false)return null;
+    !["rise","midair","descent","fall"].includes(jump.phase)||(!input.attack&&!input.skill)||actionEnabled===false)return null;
  const n=stepStockJumpPhysics({...jump,x:a.x,y:a.y,facing:a.facing},{stage,camera,speedPlus});
  if(!old&&!n.inAir)return null;
  const skill=old?old.phase==="air-j"&&old.frame>=87&&input.skill&&actionEnabled!==false:input.skill&&!input.attack;

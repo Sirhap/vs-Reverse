@@ -41,4 +41,12 @@ export async function exerciseDidalaJump({p,c}){
  const bottom=await wait(r=>r.p2.pose==="idle","bottom");
  assert.equal(bottom.p2.y,570);
  console.log("Didala roof drop",roof.p2.y,drop.p2.y,bottom.p2.y);
+
+ for(const [key,frame] of [["Numpad1",82],["Numpad4",99]]){
+  const cast=await press("Numpad2",r=>r.p2.frame===50&&r.p2.y<530,{key,pred:r=>r.p2.frame===frame});
+  assert(cast.p2.k);
+  assert.equal(cast.p2.active,"didala-air");
+  await wait(r=>r.p2.pose==="idle"&&!r.didalaShots?.length,"recovery");
+ }
+ console.log("Didala held jump plus touch attack and skill passed");
 }
