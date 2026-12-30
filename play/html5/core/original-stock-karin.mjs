@@ -13,6 +13,7 @@ const pins=Object.freeze({dash:"77d0e5ed12f23937ce66fee091e6314ae03360c821f545f2
  "up-j":"ac9012af7368a5989277d46044a8300b8be78ad364f968af2a5df5ba0f6fe4b7",
  "down-u":"09a8a7ffbc370d5c5daaf9a2a321362118ba8ec1225b59bc3b16c62e16bf44ad",
  projectiles:"6aed238309b4d631649ad36fc735aa4d7786f343225a722db031441190f9ca03",
+ "neutral-bisha":"b0c2e20272e490d12d0965cbceccfdc3b25d4f2060a6cd95db0df60bd32420e0",
  "upper-bisha":"e0d03cd52f950bdb16b8b81a1e86266eb32c5e7363530341e604c260af58a70a",
  throws:"943741d41cb17afd0713111b417e913aa059f8522f3e54c9b3e9dca0a7f1c75d",
  chain:"006436d677beca5501862bd37f9e6659adb470ff8defe871c30bee944e9cf254",
@@ -23,6 +24,7 @@ export const loadOriginalKarinChain=o=>load("chain",o),isOriginalKarinChain=p=>o
 export const loadOriginalKarinProjectiles=o=>load("projectiles",o),isOriginalKarinProjectiles=p=>own.get(p)==="projectiles";
 export const KARIN_DIRECTION_GROUPS=Object.freeze(["down-j","up-j","down-u"]);
 export const loadOriginalKarinDirection=(g,o)=>KARIN_DIRECTION_GROUPS.includes(g)?load(g,o):null,isOriginalKarinDirection=(p,g)=>KARIN_DIRECTION_GROUPS.includes(g)&&own.get(p)===g;
+export const loadOriginalKarinNeutralBisha=o=>load("neutral-bisha",o),isOriginalKarinNeutralBisha=p=>own.get(p)==="neutral-bisha";
 export const loadOriginalKarinUpperBisha=o=>load("upper-bisha",o),isOriginalKarinUpperBisha=p=>own.get(p)==="upper-bisha";
 export const loadOriginalKarinThrows=o=>load("throws",o),isOriginalKarinThrows=p=>own.get(p)==="throws";
 export const loadOriginalKarinDash=o=>load("dash",o);
@@ -76,6 +78,19 @@ async function load(group,{signal}={}){
      }
     }finally{ctx.restore();}
     return true;
+   },
+   attackerSource:()=>m.attacker??null,
+   attackerPlacement:f=>row(f)?.[4]?.zzz??null,
+   attackerArea(f,x,y,face){
+    const mark=m.attacker?.marks[f],bounds=m.attacker?.markerBounds;if(!mark||!bounds||!valid(x,y,face))return null;
+    const [l,r,t,b]=bounds,corners=[[l,t],[r,t],[l,b],[r,b]].map(([xx,yy])=>point(mark,xx/20,yy/20)),xs=corners.map(q=>x+face*q[0]),ys=corners.map(q=>y+q[1]);
+    return {x:Math.min(...xs),y:Math.min(...ys),width:Math.max(...xs)-Math.min(...xs),height:Math.max(...ys)-Math.min(...ys)};
+   },
+   drawAttacker(ctx,f,x,y,face){
+    const layers=m.attacker?.rows[f],im=image.get("actor");if(!layers||!im||!valid(x,y,face))return false;
+    ctx.save();try{ctx.translate(x,y);ctx.scale(face,1);ctx.globalCompositeOperation=m.attacker.blend;
+     for(const [leaf,mat] of layers){const [sx,sy,w,h,ox,oy]=m.cells[leaf];ctx.save();try{transform(ctx,mat);ctx.drawImage(im,sx,sy,w,h,ox,oy,w,h);}finally{ctx.restore();}}}
+    finally{ctx.restore();}return true;
    },
    shotPlacement:f=>row(f)?.[4]??null,
    shotSource:s=>m.projectiles?.[s]??null,
