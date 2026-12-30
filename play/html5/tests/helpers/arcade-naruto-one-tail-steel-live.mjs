@@ -7,11 +7,11 @@ export async function trialOneTailSteel(p,{read,run},which){
   await p.keyboard.down("s");await p.keyboard.down("u");for(let n=0;n<1200&&r.qi<cost;n++)r=await run(110);await p.keyboard.up("u");await p.keyboard.up("s");await idle();
  }
  await pulse(r.vx>r.x?"d":"a",a=>Math.abs(a.x-a.vx)<40);r=await run(20);
- if(which==="guard"){
+ if(which==="guard"||which==="overload"){
   // Six authentic back-and-forth dashes drain energy (source admits one
   // overdraw). Stop after the real value reaches zero, not a gauge setter.
   const ds=[];
-  for(let i=0;i<7&&r.energy>=4;i++){
+  for(let i=0;i<7&&(r.energy>=4||which==="overload"&&i<6);i++){
    const key=r.vx>r.x?"d":"a";await p.keyboard.down(key);await p.keyboard.down("l");let seen=false;
    for(let n=0;n<150;n++){r=await run(7);if(r.phase==="naruto-yw-dash"&&!seen){seen=true;await p.keyboard.up(key);await p.keyboard.up("l");}if(seen&&r.phase==="naruto-yw-move")break;}
    assert(seen&&r.phase==="naruto-yw-move");ds.push(r.energy);
@@ -19,6 +19,18 @@ export async function trialOneTailSteel(p,{read,run},which){
   // Stay near after an odd crossing by allowing the original CPU to pursue
   // on its deterministic movement roll, not by altering physical position.
   const direction=r.vx>r.x?"d":"a";await p.keyboard.down(direction);r=await run(17);await p.keyboard.up(direction);
+  if(which==="overload"){
+   // Stop nearer the opponent before starting I; original small stamina
+   // refill cannot clear the >30 overload threshold by itself.
+   await pulse(r.vx>r.x?"d":"a",a=>Math.abs(a.x-a.vx)<42,180);r=await run(15);
+   const hp=r.hp,tick=r.tick;const over=await p.evaluate(()=>window.bvnStockBleachFirstIntro.ground.p1.energyOverLoad);assert(over);
+   await p.evaluate(()=>window.oneSteelCpu=true);await p.keyboard.down("i");let cast=false,h=null,frames=new Set();for(let n=0;n<750;n++){
+    r=await run(7);if(r.phase==="naruto-yw-i"&&!cast){cast=true;await p.keyboard.up("i");}
+    h??=r.contacts.find(z=>z.tick>tick&&z.attacker==="p2"&&z.kind==="hit");
+    if(h){await p.evaluate(()=>window.oneSteelCpu=false);if(r.phase==="naruto-yw-hurt")frames.add(r.frame);if(r.phase==="naruto-yw-move")break;}
+   }
+   assert(cast&&h&&r.hp===hp-20&&frames.has(808)&&r.frame===1&&!r.steel,JSON.stringify({hp,h,ds,frames:[...frames],now:r.hp,pose:r.phase}));console.log(JSON.stringify({overload:h,dashes:ds,hurt:[...frames],hp,now:r.hp}));return;
+  }
   await p.evaluate(()=>window.oneGuardPull=true);const hp=r.hp,tick=r.tick;await p.keyboard.down("s");let hit=null;
   for(let i=0;i<450;i++){r=await run(8);hit??=r.contacts.find(h=>h.tick>tick&&h.kind==="break");if(hit){await p.evaluate(()=>window.oneGuardPull=false);await p.keyboard.up("s");break;}}
   await p.keyboard.up("s");assert(hit,JSON.stringify({ds,r}));let priorHp=hp;
