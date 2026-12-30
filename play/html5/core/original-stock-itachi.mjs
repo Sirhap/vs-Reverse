@@ -6,12 +6,14 @@ import {loadOriginalIchigoHurtVoice,isOriginalIchigoHurtVoice} from './original-
 import {loadOriginalLaunchImpactMedia,isOriginalLaunchImpactMedia} from "./original-stock-renji-direction-media.mjs";
 const pins=Object.freeze({dash:"4a701f3331649d7ba57e8ba6abc897c6f81e9c73343213b903c624c40bbcb90a",motion:"c735c275fba9fd3bc08b47c1fc4af4b170d5aa86dad124e55c7d6ea4a0ea276e",
  j1:"72b62e7ac4d8905f4a31bbf7743f5876f7b4d635a51416e6fcc3e2b300779d48",
+ "down-j":"d2c4303254b3b333035130de856626742b690641ce0ae2a230f93f249a96516f",
  "neutral-u":"866cc463cfbcba435b61a84e931894a72f0dec7ff36b19a1b422cdd8787fd1ac",
  chain:"baa49d7b0159afa530c3df9c291dab3705a0768a74d273db51126c6dc1ec0771",
  reactions:"41485e0f10a994031f925e512045bce99a24cc4dff889f88a291cf4338f9c37e"});
 const own=new WeakMap();
 export const loadOriginalItachiDash=o=>load("dash",o);
 export const loadOriginalItachiMotion=o=>load("motion",o),loadOriginalItachiFirstJ=o=>load("j1",o),loadOriginalItachiReactions=o=>load("reactions",o);
+export const loadOriginalItachiDownJ=o=>load("down-j",o),isOriginalItachiDownJ=p=>own.get(p)==="down-j";
 export const loadOriginalItachiNeutralU=o=>load("neutral-u",o),isOriginalItachiNeutralU=p=>own.get(p)==="neutral-u";
 export const loadOriginalItachiChain=o=>load("chain",o),isOriginalItachiChain=p=>own.get(p)==="chain";
 export const isOriginalItachiMotion=p=>own.get(p)==="motion",isOriginalItachiDash=p=>own.get(p)==="dash",isOriginalItachiFirstJ=p=>own.get(p)==="j1",isOriginalItachiReactions=p=>own.get(p)==="reactions";
@@ -36,7 +38,12 @@ async function load(group,{signal}={}){
    const b=await bytes(info.path,"audio/wav",info.bytes,info.sha256);
    const pcm=await new OfflineAudioContext(1,1,info.hz).decodeAudioData(b.buffer);
    if(pcm.numberOfChannels!==1||pcm.sampleRate!==info.hz||pcm.length!==info.count)throw Error("Itachi PCM dimensions");
-   if(info.levels){
+   if(info.envelope44){
+    const [a,z]=info.envelope44;if(a.join()!=="0,0,0"||z.join()!=="16632,32768,32768"||info.hz!==11025)throw Error("Itachi envelope");
+    const stereo=new AudioBuffer({length:pcm.length,sampleRate:info.hz,numberOfChannels:2}),raw=pcm.getChannelData(0);
+    for(let c=0;c<2;c++){const out=stereo.getChannelData(c);for(let i=0;i<out.length;i++)out[i]=raw[i]*Math.min(1,i*44100/info.hz/z[0]);}
+    map.set(f,stereo);
+   }else if(info.levels){
     const stereo=new AudioBuffer({length:pcm.length,sampleRate:info.hz,numberOfChannels:2});
     info.levels.forEach((level,c)=>{const out=stereo.getChannelData(c),raw=pcm.getChannelData(0);for(let i=0;i<out.length;i++)out[i]=raw[i]*level/32768;});
     map.set(f,stereo);
@@ -71,7 +78,27 @@ async function load(group,{signal}={}){
    finally{ctx.restore();}
    return true;
   }
+  function cloneMount(f,x,y,face){
+   const mat=m.clone.mounts[f];if(!image.size||!mat||!valid(x,y,face))return null;
+   return Object.freeze({x:x+face*mat[4]/20+m.outer[4]/20,y:y+mat[5]/20+m.outer[5]/20});
+  }
+  function cloneArea(f,x,y,face,name){
+   const mark=m.clone.frames[f]?.[1]?.[name];if(!image.size||!mark||!valid(x,y,face))return null;
+   const corners=[[0,0],[1319/20,0],[0,810/20],[1319/20,810/20]].map(p=>point(mark,...p));
+   const xx=corners.map(p=>x+face*p[0]),yy=corners.map(p=>y+p[1]);
+   return {x:Math.min(...xx),y:Math.min(...yy),width:Math.max(...xx)-Math.min(...xx),height:Math.max(...yy)-Math.min(...yy)};
+  }
+  function drawClone(ctx,f,x,y,face){
+   const row=m.clone.frames[f],im=image.get("actor");if(!im||!row||!valid(x,y,face)||!Number.isInteger(f))return false;
+   ctx.save();try{ctx.translate(x,y);ctx.scale(face,1);
+    for(const [sym,mat,rgb,phase] of row[0]){
+     const [leaf,nested]=sym===150?m.clone.nested[phase]:[sym,null],[sx,sy,w,h,ox,oy]=m.cells[leaf];
+     ctx.save();try{transform(ctx,mat);if(nested)transform(ctx,nested);if(rgb!==256)ctx.filter=`brightness(${rgb/256})`;ctx.drawImage(im,sx,sy,w,h,ox,oy,w,h);}finally{ctx.restore();}
+    }
+   }finally{ctx.restore();}return true;
+  }
   const pack=Object.freeze({
+   ...(m.clone?{cloneMount,cloneArea,drawClone}:{}),
    ...(m.fire?{fireMarker,drawFire}:{}),
    face:role=>image.get(role)??null,sound:f=>audio.get(f)??null,voice:key=>voices.get(key==="hurt"?"hurt1":key==="hurtFly"||key==="fly"?"hurt2":key)??null,
    bodyArea:(f,x,y,face)=>box(1,f,x,y,face),attackArea:(f,x,y,face)=>box(2,f,x,y,face),

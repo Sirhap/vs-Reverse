@@ -47,3 +47,9 @@
 另用键盘在 J3 进入后松开 J，原 F185 授权后接中 U，未进入 F203，前三刀空挥后仅火球命中。背向目标出招无伤害、只有两段 PCM；一发过左界退休，另一发从右侧起射，角色已站立仍独立飞行，ttl 119→1 后于场内消失。命中分支 F8–12 停在原处，F13 删除。冷缺 actor.png 或 sound-67.wav 各阻断一次，加载停在 1/6，不能入战。可复验 `make PYTHON=python3 test-character CHARACTER=itachi CASE=u-source,u-clock,u-left,u-mirror,u-missing-art,u-missing-sound`。
 
 本片限定原普通地面中性招1。水平双持优先级、其余方向与派生、对弹及其他宿主未计入，104 仍部分。
+
+## 原 S+J F247–267 与独立幻术 #169 签名源
+
+原 #566 F247「砍技1」，F248 气+5及原#141，F251原#142，F252 `shine(0)` 与 `addAttacker("fenshen")`；F252–254 原挂点 depth24/#169、矩阵(65536,0,0,65536,31,450)，脱体后不双画挂点；F257 endAct→268站立。21原主帧 bdmn 完整。#169 原67帧：F3→48 `zh30atm` 检测框，原MainTimeline没有其HitVO，必须等待真实目标触发F52 `hit`；F52–54原 `kj1atm` 才有130伤/Type7/x10/y−2/hurtType1，不破防。F51未触发则removeSelf，F52 damping4，F58 endAct，totalFrames−1=66原自动删除。原 #150 子sprite 36帧独立循环，F1/F50 RGB50%，F52–61原旋转−90°，F2/49/51/62–67原透明。
+
+用户原素材manifest `d2c4303254b3b333035130de856626742b690641ce0ae2a230f93f249a96516f`；Chrome原源逐主21/子67、精确双向挂点301.95/298.85、46检测框/3伤害框、10原旋转帧、2原50% RGB、9真实空帧，115934可见像素。原F248音#141 12701@11025 mono；F251 #142 16632@11025原PCM，原StartSound双点包络Pos44 0/0→16632/32768双声道渐入（4158实际样本），实OfflineAudioContext逐样本误差约2.96e−8、peak .965575，非固定音量。四独立文件逐件篡改均拒绝pack。`original-stock-itachi-down-j.browser.mjs` 实exit0。此片仅素材，未计入时钟/真实对局。

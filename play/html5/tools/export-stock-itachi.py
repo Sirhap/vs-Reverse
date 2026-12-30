@@ -13,10 +13,10 @@ J = T['_SPRITES']
 SHA = 'c172af9baefd97a3b98f8f84c0a786618cec0a369f6de79e89053f8a5264d49f'
 OUTER = (65628, 0, 0, 65628, 8, -465)
 GROUPS = {'dash':set(range(25,36)), 'motion': {1, *range(10,23), *range(41,66), *range(1060,1100)},
-          'neutral-u':set(range(372,400)), 'j1': set(range(136,152)),
+          'neutral-u':set(range(372,400)), 'down-j':set(range(247,268)), 'j1': set(range(136,152)),
           'chain': {*range(155,171), *range(175,197), *range(203,234)},
           'reactions': {*range(950,981),*range(981,1019),*range(1035,1046),*range(1140,1163),*range(1170,1191)}}
-CUES = {'dash':{},'motion':{1065:554},'neutral-u':{374:216,382:67},'j1':{140:88},'chain':{157:88,180:110,181:113,206:128,209:113},'reactions':{1035:546,1045:547,1143:559}}
+CUES = {'dash':{},'motion':{1065:554},'neutral-u':{374:216,382:67},'down-j':{248:141,251:142},'j1':{140:88},'chain':{157:88,180:110,181:113,206:128,209:113},'reactions':{1035:546,1045:547,1143:559}}
 VOICES = {'hurt1':1,'hurt2':2,'die':3}
 def decode_sound(g,i,path,clip=None):
     tag=g(14,i);assert tag[2]>>4==2 and not tag[2]&1
@@ -63,7 +63,7 @@ def export(assets,jar,out,group=None):
         elif k==28:filtered.discard(W['u16'](b))
         elif k==26 and b[0]&2 and not b[0]&1:filtered.discard(W['u16'](b,1))
         if k==15 and f in wanted:
-            expected={1035:bytes.fromhex('080100000000e433bd32'),1045:bytes.fromhex('0ab8240000010000000007535555')}
+            expected={251:bytes.fromhex('08020000000000000000f840000000800080'),1035:bytes.fromhex('080100000000e433bd32'),1045:bytes.fromhex('0ab8240000010000000007535555')}
             assert b[2:]==expected.get(f,b'\0')
             cues[f]=W['u16'](b)
         tags.append((k,b))
@@ -72,10 +72,14 @@ def export(assets,jar,out,group=None):
             f+=1
     assert cues=={f:i for group in groups for f,i in CUES[group].items()}
     states=J['tracked_frames'](tags,wanted);symbols={};rows={};children={}; leaves=set()
-    mounts={}
+    mounts={};clone_mounts={}
     for f,(label,slots) in states.items():
         visual=[];markers={}
         for dep,(sym,mat,name,color) in sorted(slots.items()):
+            if name=='fenshen':
+                assert (dep,sym,mat,color)==(24,169,(65536,0,0,65536,31,450),J['COLOR_IDENTITY'])
+                clone_mounts[f]=mat
+                continue
             if name=='zh1atm':
                 assert (dep,sym,mat,color)==(24,61,(65536,0,0,65536,290,-695),J['COLOR_IDENTITY'])
                 mounts[f]=mat
@@ -131,6 +135,32 @@ def export(assets,jar,out,group=None):
             if f<=7:expected[2]=(56,(65536,0,0,65536,84,91),'main',J['COLOR_IDENTITY'])
             assert slots==expected
             fire[f]=[slots[1][:2] if shape else None,slots[2][1] if 2 in slots else None,label]
+    if 'down-j' in groups:
+        assert states[247][0]=='砍技1' and list(clone_mounts)==[252,253,254]
+        assert all(rows[f][1]==(21673,0,0,89604,-232,-627) for f in groups['down-j'])
+        clip=g(39,169);assert W['u16'](clip,2)==67
+        nested=g(39,150);assert W['u16'](nested,2)==36
+        clone_anim=[]
+        for f,(_,slots) in J['tracked_frames'](W['tags'](nested,4),set(range(1,37))).items():
+            leaf=144+(f-1)//6;assert slots=={1:(leaf,W['IDENTITY'],None,J['COLOR_IDENTITY'])}
+            clone_anim.append([leaf,W['IDENTITY']]);leaves.add(leaf)
+        clone={}
+        for f,(label,slots) in J['tracked_frames'](W['tags'](clip,4),set(range(1,68))).items():
+            assert label==('hit' if f==52 else None)
+            expected={};layers=[];marks={}
+            if f in (1,50) or 3<=f<=48:
+                rgb=128 if f in (1,50) else 256;mat=(65536,0,0,65536,-304,-1238)
+                expected[1]=(150,mat,None,((rgb,rgb,rgb,256),(0,0,0,0)))
+                layers.append([150,mat,rgb,(f-3)%36 if 3<=f<=48 else 0])
+            if 3<=f<=48:
+                mat=(31031,0,0,88038,-313,-1106);expected[3]=(7,mat,'zh30atm',J['COLOR_IDENTITY']);marks['zh30atm']=mat
+            if 52<=f<=61:
+                leaf=152+2*min(f-52,8);mat=(0,-65536,65536,0,-1195,621)
+                expected[1]=(leaf,mat,None,J['COLOR_IDENTITY']);layers.append([leaf,mat,256,0]);leaves.add(leaf)
+            if 52<=f<=54:
+                mat=(129596,0,0,230152,-1192,-2125);expected[2]=(7,mat,'kj1atm',J['COLOR_IDENTITY']);marks['kj1atm']=mat
+            assert slots==expected
+            clone[f]=[layers,marks,label]
     rasters={}
     with TemporaryDirectory() as tmp:
         tmp=Path(tmp); ids=','.join(map(str,sorted(leaves)))
@@ -149,6 +179,7 @@ def export(assets,jar,out,group=None):
         used={layer[0] for f in frames for layer in rows[f][0]}
         used_leaves={l for s in used for l,_ in children[s]}
         if group=='neutral-u':used_leaves.update((54,58,60))
+        if group=='down-j':used_leaves.update(range(144,150));used_leaves.update(range(152,169,2))
         tiles={l:rasters[l] for l in sorted(used_leaves)}
         png,w,h,rects=W['build_atlas'](tiles);(dest/'actor.png').write_bytes(png)
         cells={l:[*rects[l],xy[0]/20,xy[1]/20] for l,(_,_,_,_,xy) in tiles.items()}
@@ -171,6 +202,10 @@ def export(assets,jar,out,group=None):
         if group=='neutral-u':
             assert [(a['count'],a['hz'],a['seek']) for a in audio.values()]==[(10080,11025,1661),(2932,11025,1661)]
             m['fire']=dict(symbol=61,mounts=mounts,frames=fire)
+        if group=='down-j':
+            assert [(a['count'],a['hz'],a['seek']) for a in audio.values()]==[(12701,11025,1661),(16632,11025,1661)]
+            audio[251]['envelope44']=[[0,0,0],[16632,32768,32768]]
+            m['clone']=dict(symbol=169,mounts=clone_mounts,frames=clone,nested=clone_anim)
         doc=(json.dumps(m,separators=(',',':'))+'\n').encode();(dest/'manifest.json').write_bytes(doc)
         print(group,W['sha'](doc),len(doc),len(png),flush=True)
 if __name__=='__main__':
