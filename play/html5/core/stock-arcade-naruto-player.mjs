@@ -1,3 +1,4 @@
+import {ownsOneTailAirJ,ownsOneTailAirU,stepOneTailNativeAir} from "./stock-arcade-naruto-one-tail-native-air.mjs";
 import {startStockNarutoReplacement,ownsStockNarutoReplacement,stepStockNarutoReplacement,stockNarutoReplacementDone} from "./stock-naruto-replacement.mjs";
 import {oneTailAirIAvailable,ownsOneTailAirI,stepOneTailAirI,readOneTailAirIHit} from "./stock-arcade-naruto-one-tail-air-i.mjs";
 import {hasOneTailDashEntry,stepOneTailDash} from "./stock-arcade-naruto-four-tail-dash.mjs";
@@ -95,6 +96,7 @@ export function readArcadeNarutoPlayerBody(a,mission){
  if(a.active==="naruto-wankai"||a.active==="naruto-four-tail-wankai")return null;
  if(a.active==="naruto-yw-guard"){const r=isOneTailGuard(a)&&a.formGuard.frame(a.frame)?.body;return r?f(stockSecondJWorldRect(r,a)):null;}
  if(a.active==="naruto-sw-guard"){const r=isFourTailGuard(a)&&a.fourGuard.frame(a.frame)?.body;return r?f(stockSecondJWorldRect(r,a)):null;}
+ if(a.active==="naruto-yw-air-j"||a.active==="naruto-yw-air-u"){const r=(ownsOneTailAirJ(a,mission)||ownsOneTailAirU(a,mission))&&a.oneAirPack.frame(a.frame)?.body;return r?f(stockSecondJWorldRect(r,a)):null;}
  if(a.active==="naruto-sw-air-u"){const r=a.fourAirU?.frame(a.frame)?.body;return r?f(stockSecondJWorldRect(r,a)):null;}
  if(a.active==="naruto-sw-air-j"){const r=a.fourAirJ?.frame(a.frame)?.body;return r?f(stockSecondJWorldRect(r,a)):null;}
  if(a.active==="naruto-sw-jump"){const r=a.fourJump?.frame(a.frame)?.body;return r?f(stockSecondJWorldRect(r,a)):null;}
@@ -188,6 +190,7 @@ function stepArcadeNarutoPlayerOwned(a,mission,opponent,input,context){
    if((second?input.skill:input.attack)&&!input.up&&!input.down&&!input.jump)input={...input,left:false,right:false};
   }
  }
+ if(a.actorSymbol===1302){const v=stepOneTailNativeAir(a,mission,input,context);if(v!==undefined)return v?f({boundary:null,actor:seal(v,mission)}):f({boundary:"naruto-one-tail-native-air-source",actor:a});if(a.active==="naruto-yw-jump"&&a.inAir&&a.oneAirSpent)input={...input,attack:false,skill:false};}
  if(a.active==="naruto-yw-air-i"||oneTailAirIAvailable(a)&&context.actionEnabled!==false&&input.super&&!input.attack&&!input.skill&&a.qi>=100){
   const v=stepOneTailAirI(a,mission,input,context);return v?f({boundary:null,actor:seal(v,mission)}):f({boundary:"naruto-one-tail-air-i-source",actor:a});
  }

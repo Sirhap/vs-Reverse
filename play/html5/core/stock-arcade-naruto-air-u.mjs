@@ -1,3 +1,4 @@
+import {isOriginalNarutoOneTailAirU} from "./original-naruto-one-tail-air.mjs";
 import {isOriginalNarutoFourTailAirU} from "./original-naruto-four-tail-air-u.mjs";
 // #737 modern 跳招, 跳招2 and 跳招3. Source floor callback replaces the
 // looping dive with its authored landing; no obsolete F101 or normal land cel.
@@ -41,8 +42,8 @@ export function stepArcadeNarutoAirU(pack,mission,a,{enter=false,animation=false
 
 // Same source three-animation capture and alpha decay as the ground shadow.
 export function createNarutoAirUShadow(pack){
- const fourTail=isOriginalNarutoFourTailAirU(pack);if(!fourTail&&!isOriginalNarutoAirU(pack))return null;
- const isOn=a=>fourTail?a.active==="naruto-sw-air-u"&&a.fourAirUState?.shadow:a.active==="naruto-air-u"&&a.airUState?.shadow;
+ const fourTail=isOriginalNarutoFourTailAirU(pack),oneTail=isOriginalNarutoOneTailAirU(pack);if(!fourTail&&!oneTail&&!isOriginalNarutoAirU(pack))return null;
+ const isOn=a=>oneTail?a.active==="naruto-yw-air-u"&&a.oneAirState?.shadow:fourTail?a.active==="naruto-sw-air-u"&&a.fourAirUState?.shadow:a.active==="naruto-air-u"&&a.airUState?.shadow;
  let active=false,retained=false,counter=0,shadows=[];
  return f({
   advance(animation,a){if(!animation||!retained)return;if(!active&&!shadows.length){retained=false;return;}
