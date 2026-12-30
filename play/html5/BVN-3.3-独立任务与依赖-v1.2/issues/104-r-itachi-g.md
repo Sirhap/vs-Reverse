@@ -96,3 +96,11 @@
 两个真实独立冷缺 stock-itachi-up-u/actor.png 或本组 sound-128.wav 均broker blocked=1、加载停1/6、未进正常战斗；不能回退同原音的旧chain签资源或只让旧角色动作冒入。统一 make test-character CHARACTER=itachi CASE=up-u-source,up-u-clock,up-u-left,up-u-mirror,up-u-grants,up-u-missing-art,up-u-missing-sound 可独立复验。原守防、水平同持、非满气收益及其他宿主未完整验。
 
 关联原已完成消费者真实回归：新增W+U签名加载后，旧S+U左原#285两次30+50→920、原两组双声及#519/651；旧中U左原#61一次70→930、原#507/543/261与原两根音；均默认真实宿主及正常返回标题exit0。最终Build、库存及1256/1256 Node/Python全部通过。第一段消费者独立完成，招32与原W+J反制继续拆分，不关闭104。
+
+## 原Type3原公共冻结源纠正（不改变伤害/许可）
+
+原 EffectModel.initHitEffect Type1/2 各50ms、Type3 XG_qdjx 与 Type6 各400ms，原GameConfig 60Hz；共享 stockHitEffectFreezeFrames 按原秒→world换算。原鼬已真J3与S+U实场曾遗留Type3漏入公共重击冻结：独立纯测试红分支在旧净原生产（未加修）真实 J链 [k1 Type1=3,k2 Type2=3,k3 Type3=3,k4 Type6=24] inclusive，k3接触tick112→115恢复/world108→109；旧真实S+U [zh2 Type1=3,zh21 Type3=3]，zh21 tick98→101恢复/world96→97。两个原伤害/音画路径真实后仅冻结断言精确红，不是模拟数据。修正限定签名普通鼬真实 hit 的原k3与原#285 zh21，两个触点调用共享源 stockHitEffectFreezeFrames，保留防御/钢体、独立特殊冻结与其它角色的原有通路。
+
+现绿原J链双向：Type1/2仍含接触共3墙tick（后续2）、Type3/6原24（后续23）。左k3真实tick112→136/world108→109，右可信触屏k3 tick194→218/world190→191，真实原四击1000→970→930→850→750、原六出招音及四种命中音画、原反空和正常标题均通过。真实helper逐wall逐world检查冻结同world与下一world确切+1，不把普通动画交错帧误算冻结。
+
+现绿原S+U双向：原#285首zh2 Type1保留inclusive3，第二zh21 Type3正确inclusive24。左zh2 tick72→75、zh21 tick94→118/world92→93；右可信触屏zh2 tick166→169、zh21 tick188→212/world186→187，各23后续真实冻结墙tick，仍原1000→970→920、双原音画、原反空、独立退场及正常标题。J链与S+U四真实回归皆exit0；最终构建/库存与1257/1257 Node/Python通过。此片是已验普通原命中公共时钟纠错，未关闭104或泛化其他未验Type3触点。

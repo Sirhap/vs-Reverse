@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {assertItachiFreeze} from './itachi-freeze-proof.mjs';
 export async function exerciseItachiDownU({p,c,route}){
  const read=()=>p.evaluate(()=>bvnStockTrainingFightEvidence.rows.at(-1));
  async function wait(ok,label){for(let i=0;i<700;i++){const r=await read();if(ok(r))return r;await p.clock.runFor(22);}throw Error(label+' '+JSON.stringify(await read()));}
@@ -28,7 +29,7 @@ export async function exerciseItachiDownU({p,c,route}){
   else{
    assert.deepEqual(hits.map(h=>[h.id,h.hpBefore,h.hpAfter,h.hitType,h.hitVO.hurtType]),[['zh2',1000,970,1,0],['zh21',970,920,3,0]]);
    assert([28,29,30].includes(hits[0].sourceFrame)&&[38,39].includes(hits[1].sourceFrame));
-   assert.deepEqual(hits.map(h=>h.hurtVelocity),[{x:3*dir,y:-11},{x:2*dir,y:-8}]);assert(Math.abs(hits[0].sourceQi.gain-3.9)<1e-9);assert.equal(hits[1].sourceQi.gain,6.5);
+   assert.deepEqual(hits.map(h=>h.hurtVelocity),[{x:3*dir,y:-11},{x:2*dir,y:-8}]);assertItachiFreeze(trace,[['zh2',1,3],['zh21',3,24]]);assert(Math.abs(hits[0].sourceQi.gain-3.9)<1e-9);assert.equal(hits[1].sourceQi.gain,6.5);
    assert(clones.some(q=>q.triggerFrame>=3&&q.triggerFrame<=22));assert.equal(clones.at(-1).frame,46);assert(art.flips>0&&art.tint>0&&art.slash>0&&sources.includes(651));assert.equal(pcm.filter(x=>x.join()==="22050,1,7423").length,1);
    for(const [n,count] of [[5775,1],[6048,1],[4130,2]])assert.equal(pcm.filter(x=>x.join()==='11025,1,'+n).length,count);
   }

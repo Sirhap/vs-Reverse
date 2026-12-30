@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {assertItachiFreeze} from './itachi-freeze-proof.mjs';
 export async function exerciseItachiGroundChain({p,c}){
  const read=()=>p.evaluate(()=>bvnStockTrainingFightEvidence.rows.at(-1));
  async function wait(pred,label){for(let i=0;i<600;i++){const r=await read();if(pred(r))return r;await p.clock.runFor(22);}throw Error(label+' '+JSON.stringify(await read()));}
@@ -24,6 +25,7 @@ export async function exerciseItachiGroundChain({p,c}){
   if(whiff)assert.equal(hits.length,0);else{
    assert.deepEqual(hits.map(h=>h.id),['k1','k2','k3','k4']);assert.deepEqual(hits.map(h=>h.hpAfter),[970,930,850,750]);assert.deepEqual(hits.map(h=>h.hitType),[1,2,3,6]);
    assert.deepEqual(hits.map(h=>h.hurtVelocity),[{x:dir,y:0},{x:3*dir,y:0},{x:3*dir,y:0},{x:-dir,y:-13}]);assert(trace.some(r=>r.p1.y<570));
+   assertItachiFreeze(trace,[['k1',1,3],['k2',2,3],['k3',3,24],['k4',6,24]]);
    for(const [hz,n] of [[22050,7423],[22050,16128],[11025,8064],[22050,9024]])assert(pcm.some(x=>x.join()===`${hz},1,${n}`),`hit pcm ${n}`);
    const sources=new Set(trace.flatMap(r=>r.itachiChainFx?.effects?.map(e=>e.source)??[]));assert.deepEqual([...sources].sort((a,b)=>a-b),[507,651,662]);
   }
