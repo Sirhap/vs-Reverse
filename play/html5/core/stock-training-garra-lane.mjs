@@ -1,3 +1,4 @@
+import {hasYinGroundDashAssistGrant} from "./stock-ground-dash.mjs";
 import {hasYinDefenseGrant} from "./stock-yin-defense.mjs";
 import {hasIkkakuGuardGrant} from "./stock-ikkaku-defense.mjs";
 import {isOriginalStockNarutoReplacement} from "./original-stock-naruto-replacement.mjs";
@@ -25,8 +26,8 @@ export const createTrainingGarraLane=()=>freeze({actor:null,child:null,held:fals
 const event=(type,details)=>freeze({type,...details});
 const award=(a,q)=>({...a,qi:Math.min(300,a.qi+q)});
 const nativeReplacementOwner=(a,e)=>a?.id===e?.id&&isOriginalStockNarutoReplacement(e?.narutoReplacement);
-const ownerReady=(a,k,renji,entry)=>renji&&(nativeReplacementOwner(a,entry)||["yin","ikkaku","renji","chad","ulquiorra","uryuu","kenpachi"].includes(a.id)||["ichigo_neixu","ichigo_zero"].includes(a.id)&&a.actorSymbol===729)?a.alive===true&&a.grounded===true&&
-  (a.active==="move"&&a.actionState===0||(hasYinDefenseGrant(a)||hasIkkakuGuardGrant(a)||hasKenpachiGuardAssistGrant(a)||isRenjiGuardLive(a)||hasChadDefenseSuperGrant(a)||hasUlquiorraDefenseGrant(a)||hasSasukeOwnGuardGrant(a)||hasSasukeXzGuardGrant(entry,a)||hasCursedSasukeRecoveryGrant(entry,a)||uryuuGuard.hasGrant(a)||hasNeixuGuardGrant(a)||hasKarinDefenseGrant(a)||hasDidalaDefenseGrant(a))&&a.actionState===20&&!a.defenseHiting):a.id==="naruto"&&a.active==="move"&&a.pose==="idle"&&a.frame===1&&
+const ownerReady=(a,k,renji,entry)=>renji&&(nativeReplacementOwner(a,entry)||["yin","ikkaku","renji","chad","ulquiorra","uryuu","kenpachi"].includes(a.id)||["ichigo_neixu","ichigo_zero"].includes(a.id)&&a.actorSymbol===729)?a.alive===true&&a.grounded===true&&(a.id!=="yin"||a.inAir!==true)&&
+  (a.active==="move"&&a.actionState===0||hasYinGroundDashAssistGrant(a)||(hasYinDefenseGrant(a)||hasIkkakuGuardGrant(a)||hasKenpachiGuardAssistGrant(a)||isRenjiGuardLive(a)||hasChadDefenseSuperGrant(a)||hasUlquiorraDefenseGrant(a)||hasSasukeOwnGuardGrant(a)||hasSasukeXzGuardGrant(entry,a)||hasCursedSasukeRecoveryGrant(entry,a)||uryuuGuard.hasGrant(a)||hasNeixuGuardGrant(a)||hasKarinDefenseGrant(a)||hasDidalaDefenseGrant(a))&&a.actionState===20&&!a.defenseHiting):a.id==="naruto"&&a.active==="move"&&a.pose==="idle"&&a.frame===1&&
   a.cachedBodyFrame===1&&a.actionState===0&&a.alive===true&&a.grounded===true&&a.y===570&&a.vecX===0&&
   !k.left&&!k.right&&!k.up&&!k.down&&!k.attack&&!k.jump;
 

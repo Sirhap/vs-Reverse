@@ -72,6 +72,18 @@ try{
   assert.deepEqual([event.fzqiBefore,event.fzqiAfter],[100,0]);assert([0,.2].includes(spawn.p2.fzqi));assert(h.every(z=>!z.p2.burst));
   if(route==="guard-held"){const blocked=h.filter(z=>z.p2.yinDefense.hiting&&z.p2.assist);assert(blocked.length&&blocked.every(z=>z.p2.fzqi===100&&!summoned(z)));assert(!spawn.p2.yinDefense.hiting&&spawn.p2.actionState===20);}
   console.log(JSON.stringify({route,spawn:event,state:spawn.p2.actionState,afterCallbackFzqi:spawn.p2.fzqi,held:route==="guard-held",hit:950}));
+ }else if(route==="dash-held"||route==="dash-roof-held"){
+  await wait(full,"full native assist");const roof=route==="dash-roof-held";
+  if(roof){await press(["ArrowLeft"],z=>z.f.p2.x<235);await wait(full,"under left roof");await press(["Numpad2"],z=>z.f.p2.pose==="jump"&&z.f.p2.y<525);await wait(z=>full(z)&&Math.abs(z.f.p2.y-493.2)<.01,"actual left roof landing");}
+  const f=(await read()).f,dir=roof?"ArrowRight":f.p2.x>f.p1.x?"ArrowRight":"ArrowLeft",t=f.tick;
+  await press([dir,"Numpad3"],z=>z.f.p2.yinDash?.receipt?.phase==="motion",true);
+  if(roof)await wait(z=>z.f.p2.active==="dash"&&z.f.p2.x>315&&z.f.p2.frame<42,"actual roof departed",4);
+  await p.keyboard.down("Numpad6");await wait(z=>summoned(z.f),"held O source dash grant",4);await p.keyboard.up("Numpad6");
+  const h=await rows(t),i=h.findIndex(z=>summoned(z)),pre=h[i-1]?.p2,post=h[i]?.p2;
+  assert(i>0&&h.slice(0,i).some(z=>z.p2.assist&&z.p2.active==="dash"&&z.p2.frame<42));assert(h.slice(0,i).every(z=>z.p2.fzqi===100));assert([0,.2].includes(post.fzqi));assert(h.every(z=>!z.p2.burst));
+  if(roof){assert(h.slice(0,i).some(z=>z.p2.frame===42&&Math.abs(z.p2.y-493.2)<.01));assert.equal(pre.y,570,JSON.stringify({pre,post}));assert(pre.active==="move"&&pre.actionState===0);}
+  else{assert(pre.active==="dash"&&[42,43,44].includes(pre.frame)&&pre.actionState===0,JSON.stringify({pre,post}));assert.equal(pre.y,570);}
+  await wait(full,"original assist and dash recovered");console.log(JSON.stringify({route,before:[pre.active,pre.frame,pre.actionState,pre.y],after:[post.active,post.frame,post.actionState,post.y],pollDenied:true}));
  }else if(route==="attack-held"){
   await wait(full,"original full assist");const f=(await read()).f,away=f.p2.x>f.p1.x?"ArrowRight":"ArrowLeft";await press([away],z=>Math.abs(z.f.p2.x-z.f.p1.x)>170&&z.f.p2.facing===(away==="ArrowRight"?1:-1));await wait(full,"real remote idle");
   await press(["Numpad1"],z=>[151,152,153].includes(z.f.p2.frame));const t=(await read()).f.tick;await p.keyboard.down("Numpad6");await wait(z=>summoned(z.f),"held O only after real idle",4);await p.keyboard.up("Numpad6");await wait(full,"assist finished");

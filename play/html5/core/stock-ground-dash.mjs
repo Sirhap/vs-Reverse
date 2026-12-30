@@ -379,6 +379,12 @@ export function hasYinGroundDashBishaGrant(a){
  return a?.id==="yin"&&a.actorSymbol===435&&a.slot==="p2"&&a.active==="dash"&&a.grounded&&!a.inAir&&!a.airDash&&
   isYinGroundDashReceipt(r)&&r.phase==="motion"&&r.frame===a.frame&&a.frame>=31&&a.frame<42;
 }
+// Original dashStop clears actions but restores normal state before the F45 idle.
+export function hasYinGroundDashAssistGrant(a){
+ const r=a?.yinDashReceipt;
+ return a?.id==="yin"&&a.actorSymbol===435&&a.slot==="p2"&&a.active==="dash"&&a.actionState===0&&a.grounded&&!a.inAir&&!a.airDash&&
+  isYinGroundDashReceipt(r)&&r.phase==="brake"&&r.frame===a.frame&&a.frame>=42&&a.frame<45;
+}
 function endYinGroundDash(a,phase){
  const r=a?.yinDashReceipt,p=yinGroundDashReceipts.get(r);
  if(!p||a.id!=="yin"||a.slot!=="p2"||a.active!=="dash"||a.airDash||r.frame!==a.frame)return null;
