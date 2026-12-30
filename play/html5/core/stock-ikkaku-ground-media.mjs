@@ -85,7 +85,7 @@ export function createIkkakuGroundMedia(entry,type6,{getSfxGain}={}){
     flash=q.shine===16776960?20:30;tint=q.shine===16776960?"#ffff00":"#ffffff";
    }
    if(worldRan&&isIkkakuAirFloorReceipt(battle.p2.ikkakuAir)&&battle.p2.ikkakuAir!==prior.p2.ikkakuAir)effects.startShake(6);
-   for(const h of contacts)if(h.attacker==="p2"&&h.kind==="hit"&&(h.id==="zh1"||h.id==="zh2"||h.id==="tz"||h.id==="sh12"||h.id==="bs")){
+   for(const h of contacts)if(h.attacker==="p2"&&h.kind==="hit"&&(h.id==="zh1"||h.id==="zh2"||h.id==="tz"||h.id==="sh12"||h.id==="bs"||h.id==="sbs")){
     const sword=h.hitType===3;
     effects.mark({source:sword?651:679,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});
     cue(sword?9:6);if(sword)type6.playHurtVoice();

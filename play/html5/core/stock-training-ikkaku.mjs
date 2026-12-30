@@ -1,3 +1,4 @@
+import {enterIkkakuUpperBisha,stepIkkakuUpperBisha,isIkkakuUpperBisha,sampleIkkakuUpperBisha} from "./stock-ikkaku-upper-bisha.mjs";
 import {enterIkkakuGroundBisha,stepIkkakuGroundBisha,isIkkakuGroundBisha,sampleIkkakuGroundBisha} from "./stock-ikkaku-ground-bisha.mjs";
 import {pollIkkakuThrow,isIkkakuThrow,sampleIkkakuThrow} from "./stock-ikkaku-throws.mjs";
 import {beginStockAssistOrdinaryVictim,stepStockAssistOrdinaryVictim} from "./stock-assist-ordinary-hurt.mjs";
@@ -68,12 +69,17 @@ function stepGround(entry,a,target,input,c,x,clear){
  return {...actor,...move.actor,move,active:"move",pose:"jump",frame:move.actor.frame,
   grounded:false,cachedBodyFrame:c.animation?move.actor.frame:null,ikkakuDirection:null};
 }
-function neutralCast(entry,a,input,c,x,clear){
- const p=entry.ikkakuGroundBisha;if(!p||c.mode!==40||a.slot!=="p2")return undefined;
- const prior=a.active==="ikkaku-bisha"?a.ikkakuBisha:null,
-  entered=prior??enterIkkakuGroundBisha(entry,{...a,actorSymbol:symbol},input,{enabled:c.actionEnabled!==false,x});
+const groundBisha={key:"ikkakuGroundBisha",owns:isIkkakuGroundBisha,enter:enterIkkakuGroundBisha,step:stepIkkakuGroundBisha,sample:sampleIkkakuGroundBisha},
+ upperBisha={key:"ikkakuUpperBisha",owns:isIkkakuUpperBisha,enter:enterIkkakuUpperBisha,step:stepIkkakuUpperBisha,sample:sampleIkkakuUpperBisha};
+const bishaRole=(entry,s)=>[groundBisha,upperBisha].find(r=>r.owns(entry[r.key],s));
+const neutralCast=(entry,a,input,c,x,clear)=>castBisha(groundBisha,entry,a,input,c,x,clear);
+const upperCast=(entry,a,input,c,x,clear)=>castBisha(upperBisha,entry,a,input,c,x,clear);
+function castBisha(role,entry,a,input,c,x,clear){
+ const p=entry[role.key];if(!p||c.mode!==40||a.slot!=="p2")return undefined;
+ const prior=a.active==="ikkaku-bisha"&&role.owns(p,a.ikkakuBisha)?a.ikkakuBisha:null,
+  entered=prior??role.enter(entry,{...a,actorSymbol:symbol},input,{enabled:c.actionEnabled!==false,x});
  if(!entered)return undefined;
- const n=prior?stepIkkakuGroundBisha(p,entered,{animation:c.animation,constrainedX:x,speedPlus:c.speedPlus??.5}):entered,
+ const n=prior?role.step(p,entered,{animation:c.animation,constrainedX:x,speedPlus:c.speedPlus??.5}):entered,
   gap=Math.max(0,(a.hitGap??0)-Number(c.animation));
  const actor={...a,...n,qi:prior?a.qi:n.qi,active:"ikkaku-bisha",ikkakuBisha:n,candidateJ:null,ikkakuDirection:null,ikkakuAir:null,ikkakuThrow:null,
   vec2X:0,damping2X:0,isCross:false,isDashing:false,isApplyG:true,gravityEnabled:true,steelBody:false,
@@ -81,9 +87,9 @@ function neutralCast(entry,a,input,c,x,clear){
  return n.pose==="idle"?clear({...actor,ikkakuBisha:null}):actor;
 }
 function neutralCasterOnly(entry,battle,animation){
- const a=battle.p2,p=entry.ikkakuGroundBisha,s=a.ikkakuBisha;
- if(!s?.casterOnly||!isIkkakuGroundBisha(p,s)||a.active!=="ikkaku-bisha")return null;
- const n=stepIkkakuGroundBisha(p,s,{animation,worldRan:false,constrainedX:a.x});
+ const a=battle.p2,s=a.ikkakuBisha,role=bishaRole(entry,s);
+ if(!s?.casterOnly||!role||a.active!=="ikkaku-bisha")return null;
+ const n=role.step(entry[role.key],s,{animation,worldRan:false,constrainedX:a.x});
  return {...battle,outerTick:battle.outerTick+1,animation:false,contacts:Object.freeze([]),
   p2:{...a,...n,qi:a.qi,ikkakuBisha:n,cachedBodyFrame:n.bodyWarm?n.frame:null}};
 }
@@ -110,7 +116,7 @@ function beginThrowHold(victim,hit,captured){
  return {...beginStockAssistOrdinaryVictim(victim,hit,{active:"hurt",hold:33,holdKey:"ikkakuThrowHold"}),ikkakuCatchStopped:captured};
 }
 function art(entry,a){
- if(a.active==="ikkaku-bisha"&&a.frame===a.ikkakuBisha?.frame&&isIkkakuGroundBisha(entry.ikkakuGroundBisha,a.ikkakuBisha))return entry.ikkakuGroundBisha;
+ if(a.active==="ikkaku-bisha"&&a.frame===a.ikkakuBisha?.frame){const role=bishaRole(entry,a.ikkakuBisha);if(role)return entry[role.key];}
  if(a.active==="ikkaku-throw"&&a.ikkakuThrow?.frame===a.frame&&isIkkakuThrow(entry.ikkakuThrows,a.ikkakuThrow))return entry.ikkakuThrows;
  if(a.active==="ikkaku-air"&&a.frame===a.ikkakuAir?.frame&&isIkkakuAir(entry.ikkakuAir,a.ikkakuAir))return entry.ikkakuAir;
  if(a.active==="ikkaku-direction"&&a.frame===a.ikkakuDirection?.frame&&isIkkakuDirection(entry,a.ikkakuDirection))
@@ -128,7 +134,7 @@ function contact(entry,a,b,mode,bodyOf){
   return rect?{hitVO:readStockFirstJHitVO("ichigo"),rect,steel:b.ikkakuDirection?.steelBody===true&&!b.energyOverLoad}:null;
  }
  if(a.id!==id||b.id!=="ichigo"||b.hp<0)return;
- if(a.active==="ikkaku-bisha")return sampleIkkakuGroundBisha(entry.ikkakuGroundBisha,a.ikkakuBisha,a,bodyOf(b),{animation:true});
+ if(a.active==="ikkaku-bisha"){const role=bishaRole(entry,a.ikkakuBisha);return role?role.sample(entry[role.key],a.ikkakuBisha,a,bodyOf(b),{animation:true}):null;}
  if(a.active==="ikkaku-air")return sampleIkkakuAir(entry.ikkakuAir,a.ikkakuAir,a,bodyOf(b),{animation:true});
  if(a.active==="ikkaku-throw")return null;
  if(art(entry,a))return sampleIkkakuDirection(entry,a.ikkakuDirection,a,bodyOf(b),{animation:true});
@@ -150,5 +156,5 @@ function audio(entry){
  return {ids:Object.keys(buffers).map(Number),buffers,cues:f=>cues.has(f)?[f]:[],
   move:a=>a.pose==="walk"&&[12,18].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[],hurtId:204};
 }
-export const ground=Object.freeze({directions,chainArt,chainOptions,stepGround,draw,body,contact,audio,neutralCast,neutralCasterOnly,
+export const ground=Object.freeze({directions,chainArt,chainOptions,stepGround,draw,body,contact,audio,neutralCast,upperCast,neutralCasterOnly,
  advanceShots:(entry,old,next)=>next,projectileContact:()=>undefined,pollThrow,throwContact,stepThrowVictim,beginThrowHold});
