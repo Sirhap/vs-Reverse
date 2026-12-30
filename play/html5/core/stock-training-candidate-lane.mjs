@@ -106,7 +106,7 @@ import {stepDidalaBombs,collideDidalaBomb} from "./stock-didala-bombs.mjs";
 import {enterDidalaGroundU,readDidalaDownUHitVO,enterDidalaFirstJ,stepDidalaFirstJ,readDidalaFirstJHitVO,readDidalaChainHitVO,hasDidalaGroundChainGrant,enterDidalaDirectionJ,readDidalaDirectionJHitVO} from "./stock-didala-first-j.mjs";
 import {stepDidalaDefense,leaveDidalaDefense,readIchigoJAgainstDidalaGuard,resolveDidalaDefense} from "./stock-didala-defense.mjs";
 import {enterGrimmjowFirstJ,stepGrimmjowFirstJ,readGrimmjowFirstJHitVO} from "./stock-grimmjow-first-j.mjs";
-import {enterIkkakuFirstJ,stepIkkakuFirstJ,readIkkakuFirstJHitVO} from "./stock-ikkaku-first-j.mjs";
+import {enterIkkakuFirstJ,stepIkkakuFirstJ,readIkkakuFirstJHitVO,readIkkakuChainHitVO} from "./stock-ikkaku-first-j.mjs";
 import {enterToushirouFirstJ,stepToushirouFirstJ,readToushirouFirstJHitVO} from "./stock-toushirou-first-j.mjs";
 import {enterToushirouWanjieFirstJ,stepToushirouWanjieFirstJ,readToushirouWanjieFirstJHitVO} from "./stock-toushirou-wanjie-first-j.mjs";
 import {enterYinFirstJ,stepYinFirstJ,readYinFirstJHitVO} from "./stock-yin-first-j.mjs";
@@ -280,6 +280,7 @@ export function trainingCandidate(resources){
 const xzJPack=(entry,label)=>label==="砍5"?entry.j5:label==="砍4"?entry.j4:label==="砍1"?entry.firstJ:entry.chain;
 function candidateJArt(entry,a){
  const id=entry.id,ground=profiles[id].ground;if(ground)return ground.chainArt(entry,a);
+ if(id==="ikkaku"&&a.actionLabel!=="砍1"&&entry.ikkakuChain)return entry.ikkakuChain;
  return id==="didala"&&a.actionLabel.startsWith("招")?entry.didalaGroundU:id==="didala"&&a.actionLabel.startsWith("砍技")&&entry.didalaDirectionJ?entry.didalaDirectionJ:id==="didala"&&a.actionLabel!=="砍1"&&entry.didalaChain?entry.didalaChain:id==="sasuke_xz"?xzJPack(entry,a.actionLabel):id==="sasuke_zy"&&a.actionLabel!=="砍1"&&entry.zyChain?entry.zyChain:id==="sasuke"&&a.actionLabel==="砍3"?entry.j3:id==="sasuke"&&a.actionLabel==="砍2"?entry.j2:id==="kenpachi"&&a.actionLabel!=="砍1"&&entry.kenpachiChain?entry.kenpachiChain:id==="ulquiorra"&&a.actionLabel!=="砍1"&&entry.ulquiorraChain?entry.ulquiorraChain:id==="chad"&&a.actionLabel!=="砍1"&&entry.chadChain?entry.chadChain:id==="renji"&&["砍2","砍3"].includes(a.actionLabel)?entry.renjiChain:id==="ichigo_neixu"&&a.actionLabel!=="砍1"&&entry.neixuChain?entry.neixuChain:id==="ichigo_zero"&&a.actionLabel!=="砍1"&&entry.zeroChain?entry.zeroChain:id==="uryuu"&&a.actionLabel==="砍2"&&entry.uryuuJ2?entry.uryuuJ2:id==="uryuu"&&["砍3","砍32"].includes(a.actionLabel)&&entry.uryuuJ3?entry.uryuuJ3:entry.firstJ;
 }
 export function drawTrainingCandidateActor(entry,ctx,a){
@@ -479,8 +480,9 @@ export function candidateJAudio(entry){
  }
  if(entry.id==="ikkaku"){
   const steps=getOriginalStockFootstepBuffers(entry.steps);
-  return {ids:[155,201,202,203,204],buffers:{155:entry.firstJ.sound(155),201:steps[0],202:steps[1],203:steps[2],204:entry.reactions.voice("hurt")},
-    cues:f=>f===155?[155]:[],move:a=>a.pose==="walk"&&[12,18].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[],hurtId:204};
+  const extra=entry.ikkakuChain?Object.fromEntries([175,194,198].map(f=>[f,entry.ikkakuChain.sound(f)])):{};
+  return {ids:[155,201,202,203,204,...Object.keys(extra).map(Number)],buffers:{...extra,155:entry.firstJ.sound(155),201:steps[0],202:steps[1],203:steps[2],204:entry.reactions.voice("hurt")},
+    cues:f=>f===155||Object.hasOwn(extra,f)?[f]:[],move:a=>a.pose==="walk"&&[12,18].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[],hurtId:204};
  }
  if(entry.id==="toushirou"){
   const steps=getOriginalStockFootstepBuffers(entry.steps);
@@ -1558,12 +1560,13 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   }
   if(!j){const movement=c.mode===40&&id==="didala"&&entry.didalaAirJ?{...c,didalaAirJump:true}:c.mode===40&&id==="kenpachi"&&entry.kenpachiAirJ?{...c,kenpachiAirJump:true}:c.mode===40&&id==="ulquiorra"&&entry.ulquiorraAirDashClip?{...c,ulquiorraAirJump:true}:c.mode===40&&id==="ichigo_zero"&&entry.zeroAirJ?{...c,zeroAirJump:true}:c.mode===40&&id==="sasuke"&&entry.airU?{...c,sasukeAirJump:true}:c.mode===40&&id==="sasuke_xz"?{...c,sasukeXzAirJump:true}:c;let n=(playerMove??base)(a,b,input,movement);if(id==="didala"&&n.pose==="idle"&&n.didalaAirSpent)n={...n,didalaAirSpent:false};if(id==="kenpachi"&&entry.kenpachiAirJ&&n.pose==="idle"&&n.kenpachiAirSpent)n={...n,kenpachiAirSpent:false};if(id==="ichigo_zero"&&entry.zeroAirJ&&n.pose==="idle"&&n.zeroAirSpent)n={...n,zeroAirSpent:false};if(id==="uryuu"&&entry.uryuuAirJ&&n.pose==="idle"&&n.uryuuAirSpent)n={...n,uryuuAirSpent:false};if(id==="chad"&&entry.chadAir&&n.pose==="idle"&&n.chadAirSpent)n={...n,chadAirSpent:false};if(id==="renji"&&entry.renjiAir&&n.pose==="idle"&&n.renjiAirSpent)n={...n,renjiAirSpent:false};if(id==="sasuke"&&entry.airJ&&n.pose==="idle"&&n.sasukeAirJSpent)n={...n,sasukeAirJSpent:false};if(id==="sasuke_xz"&&entry.airJ&&n.pose==="idle"&&n.xzAirJSpent)n={...n,xzAirJSpent:false};return n.pose==="idle"&&a.pose==="idle"?{...n,idleFrame:c.animation?a.idleFrame%idleFrames+1:a.idleFrame}:n;}
   const didalaChain=id==="didala"&&entry.didalaChain&&c.mode===40&&a.slot==="p2"&&c.actionEnabled!==false;
+  const ikkakuChain=id==="ikkaku"&&entry.ikkakuChain&&c.mode===40&&a.slot==="p2"&&c.actionEnabled!==false;
   const kenpachiChain=id==="kenpachi"&&entry.kenpachiChain&&c.mode===40&&a.slot==="p2";
   const uryuuChain=id==="uryuu"&&entry.uryuuJ2&&c.mode===40&&a.slot==="p2"&&c.actionEnabled!==false;
   const zeroChain=id==="ichigo_zero"&&entry.zeroChain&&c.mode===40&&a.slot==="p2";
   const renjiChain=id==="renji"&&entry.renjiChain&&(c.mode===40||c.mode===12&&playerRole&&b.id==="sasuke");
   const neixuChain=id==="ichigo_neixu"&&entry.neixuChain&&c.mode===40&&a.slot==="p2";
-  const s=stepJ(j,{animation:c.animation,constrainedX:a.candidateJ&&!dirStart?fixed.x:j.x,skillPack:didalaChain?entry.didalaGroundU:null,directionPack:didalaChain?entry.didalaDirectionJ:null,input:didalaChain||kenpachiChain?input:id==="sasuke_zy"&&entry.zyChain&&c.mode===40?input:uryuuChain||neixuChain?input:id==="sasuke_xz"&&entry.chain?input:id==="sasuke"&&!playerRole&&entry.j2&&!input.super?input:renjiChain?input:zeroChain?{...input,skill:false,...(entry.zeroThrows?{left:false,right:false}:{})}:id==="ulquiorra"&&entry.ulquiorraChain&&c.mode===40?input:id==="chad"&&entry.chadChain&&c.mode===40?input:{},chainPack:didalaChain?entry.didalaChain:id==="sasuke_zy"?entry.zyChain??null:kenpachiChain?entry.kenpachiChain:neixuChain?entry.neixuChain:uryuuChain?entry.uryuuJ2:id==="sasuke_xz"?entry.chain:id==="sasuke"?entry.j2:renjiChain?entry.renjiChain:zeroChain?entry.zeroChain:id==="ulquiorra"&&c.mode===40?entry.ulquiorraChain:id==="chad"&&c.mode===40?entry.chadChain:null,...ground?.chainOptions(entry,input,c.mode),...(uryuuChain?{thirdPack:entry.uryuuJ3,actorSnapshot:a,stage:c.stage,camera,speedPlus:c.speedPlus??.5}:{}),j4Pack:id==="sasuke_xz"?entry.j4:null,j5Pack:id==="sasuke_xz"?entry.j5:null,j3Pack:id==="sasuke"?entry.j3:null});
+  const s=stepJ(j,{animation:c.animation,constrainedX:a.candidateJ&&!dirStart?fixed.x:j.x,skillPack:didalaChain?entry.didalaGroundU:null,directionPack:didalaChain?entry.didalaDirectionJ:null,input:ikkakuChain||didalaChain||kenpachiChain?input:id==="sasuke_zy"&&entry.zyChain&&c.mode===40?input:uryuuChain||neixuChain?input:id==="sasuke_xz"&&entry.chain?input:id==="sasuke"&&!playerRole&&entry.j2&&!input.super?input:renjiChain?input:zeroChain?{...input,skill:false,...(entry.zeroThrows?{left:false,right:false}:{})}:id==="ulquiorra"&&entry.ulquiorraChain&&c.mode===40?input:id==="chad"&&entry.chadChain&&c.mode===40?input:{},chainPack:ikkakuChain?entry.ikkakuChain:didalaChain?entry.didalaChain:id==="sasuke_zy"?entry.zyChain??null:kenpachiChain?entry.kenpachiChain:neixuChain?entry.neixuChain:uryuuChain?entry.uryuuJ2:id==="sasuke_xz"?entry.chain:id==="sasuke"?entry.j2:renjiChain?entry.renjiChain:zeroChain?entry.zeroChain:id==="ulquiorra"&&c.mode===40?entry.ulquiorraChain:id==="chad"&&c.mode===40?entry.chadChain:null,...ground?.chainOptions(entry,input,c.mode),...(uryuuChain?{thirdPack:entry.uryuuJ3,actorSnapshot:a,stage:c.stage,camera,speedPlus:c.speedPlus??.5}:{}),j4Pack:id==="sasuke_xz"?entry.j4:null,j5Pack:id==="sasuke_xz"?entry.j5:null,j3Pack:id==="sasuke"?entry.j3:null});
   if(s.pose==="idle"){const idle=clear({...a,...s});return id==="gaara"?{...idle,idleFrame:s.child}:idle;}
   return {...a,...s,...(id==="didala"&&s.qiDelta?{qi:Math.min(300,a.qi+s.qiDelta)}:{}),candidateJ:s,...(exactIchigo?{ichigoJSource:s}:{}),active:"candidate-j",cachedBodyFrame:c.animation?s.frame:a.cachedBodyFrame};
  }
@@ -2048,6 +2051,10 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const skill=a.actionLabel.startsWith("招"),first=a.actionLabel==="砍1",direction=a.actionLabel.startsWith("砍技");
    const pack=skill?entry.didalaGroundU:first?entry.firstJ:direction?entry.didalaDirectionJ:entry.didalaChain;
    const vo=skill?readDidalaDownUHitVO(pack,a.candidateJ):first?readHitVO(pack,a.candidateJ):direction?readDidalaDirectionJHitVO(pack,a.candidateJ):readDidalaChainHitVO(pack,a.candidateJ),mark=pack.attackArea(a.frame,a.x,a.y,a.facing),target=body(b);
+   const r=mark&&target&&stockSecondJIntersection({left:mark.x,top:mark.y,right:mark.x+mark.width,bottom:mark.y+mark.height},{left:target.x,top:target.y,right:target.x+target.width,bottom:target.y+target.height});return r&&vo?{hitVO:vo,rect:r}:null;
+  }
+  if(id==="ikkaku"&&entry.ikkakuChain&&world.mode===40&&a.id===id&&a.active==="candidate-j"&&a.cachedBodyFrame===a.frame&&b.id==="ichigo"&&b.hp>=0&&b.grounded&&b.cachedBodyFrame===b.frame&&!b.hitGap&&b.canBeHit!==false&&b.isAllowBeHit!==false){
+   const pack=a.actionLabel==="砍1"?entry.firstJ:entry.ikkakuChain,vo=a.actionLabel==="砍1"?readHitVO(pack,a.candidateJ):readIkkakuChainHitVO(pack,a.candidateJ),mark=pack.attackArea(a.frame,a.x,a.y,a.facing),target=body(b);
    const r=mark&&target&&stockSecondJIntersection({left:mark.x,top:mark.y,right:mark.x+mark.width,bottom:mark.y+mark.height},{left:target.x,top:target.y,right:target.x+target.width,bottom:target.y+target.height});return r&&vo?{hitVO:vo,rect:r}:null;
   }
   if(id==="kenpachi"&&entry.kenpachiChain&&world.mode===40&&a.id===id&&a.active==="candidate-j"&&a.cachedBodyFrame===a.frame&&b.id==="ichigo"&&b.hp>=0&&b.grounded&&b.cachedBodyFrame===b.frame&&!b.hitGap&&b.canBeHit!==false&&b.isAllowBeHit!==false){

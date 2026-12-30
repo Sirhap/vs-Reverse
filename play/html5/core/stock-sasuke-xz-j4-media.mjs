@@ -1,3 +1,4 @@
+import {isOriginalIkkakuChain} from "./original-stock-ikkaku.mjs";
 import {isOriginalIchigoNeixuChain} from "./original-stock-ichigo-neixu.mjs";
 import {loadStockQuality,stockQualityProfile,stockShineLoss} from "./stock-effect-quality.mjs";
 import {isOriginalKenpachiChain} from "./original-stock-kenpachi.mjs";
@@ -16,6 +17,10 @@ export function createSasukeXzJ4Media(entry,{getSfxGain}={}){
 export function createSasukeJ3Media(entry,{getSfxGain}={}){
  if(!isOriginalSasukeThirdJ(entry?.j3)||!isOriginalTentenType6(entry?.j3Impact)||!isOriginalIchigoHurtVoice(entry?.j3HurtVoice))return null;
  return createHeavyMedia(entry.j3Impact,entry.j3HurtVoice.audio,"k3",{getSfxGain,catchFx:entry.throwHit,superFinish:!!entry.superEntry});
+}
+export function createIkkakuJ3Media(entry,{getSfxGain}={}){
+ if(entry?.id!=="ikkaku"||!isOriginalIkkakuChain(entry.ikkakuChain)||!isOriginalTentenType6(entry.ikkakuType6)||!isOriginalIchigoHurtVoice(entry.ikkakuHurtVoice))return null;
+ return createHeavyMedia(entry.ikkakuType6,entry.ikkakuHurtVoice.audio,"k3",{getSfxGain});
 }
 export function createKenpachiJ3Media(entry,{getSfxGain}={}){
  if(entry?.id!=="kenpachi"||!isOriginalKenpachiChain(entry.kenpachiChain)||!isOriginalTentenType6(entry.kenpachiType6)||!isOriginalIchigoHurtVoice(entry.kenpachiHurtVoice))return null;

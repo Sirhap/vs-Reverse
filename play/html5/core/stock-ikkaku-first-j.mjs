@@ -1,6 +1,6 @@
 // Original F2 #437: F155 launches and sounds; F161 grants J2; F165 endAct; F168 idle.
 import {STOCK_WALK_SPEED_PLUS} from "./stock-walk.mjs";
-import {isOriginalIkkakuFirstJ} from "./original-stock-ikkaku.mjs";
+import {isOriginalIkkakuFirstJ,isOriginalIkkakuChain} from "./original-stock-ikkaku.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
 const live=new WeakSet(),own=s=>{live.add(s);return Object.freeze(s);};
@@ -13,17 +13,29 @@ export function enterIkkakuFirstJ(a,input,{alive,grounded,enabled=true,preempted
  return own({id:"ikkaku",actorSymbol:437,pose:"attack",actionLabel:"砍1",actionState:10,frame:153,
   x:a.x,y:a.y,facing:a.facing,vecX:0,dampingX:0,vecY:0,soundFrame:null});
 }
-export function stepIkkakuFirstJ(s,{worldRan=true,animation=false,constrainedX=s.x,input}={}){
- if(!live.has(s))throw TypeError("Expected original Ikkaku J1");
- if(!worldRan)return s;if(!Number.isFinite(constrainedX))throw TypeError("Invalid stage clamp");
- const x=constrainedX+s.vecX*STOCK_WALK_SPEED_PLUS,vecX=Math.sign(s.vecX)*Math.max(0,Math.abs(s.vecX)-s.dampingX);
- if(s.frame>=161&&s.frame<165&&attack(input))return Object.freeze({...s,x,frame:171,pose:"handoff",actionLabel:"砍2",soundFrame:null});
- const frame=s.frame+Number(animation);
- if(frame===168)return Object.freeze({...s,x,frame:1,pose:"idle",actionState:0,actionLabel:"站立",vecX:0,vecY:0,dampingX:0,soundFrame:null});
- const propel=animation&&frame===155;
- return own({...s,x,frame,vecX:propel?5.5*s.facing:vecX,dampingX:propel?.55:s.dampingX,actionState:frame>=165?40:10,soundFrame:animation&&frame===155?155:null});
+const actions=Object.freeze({
+ "砍1":{grant:161,end:165,idle:168,moveAt:155,move:5.5,damp:.55,cues:[155],next:"砍2",vo:hit},
+ "砍2":{start:171,grant:182,end:187,idle:190,move:11,damp:1.1,cues:[175],next:"砍3",vo:Object.freeze({...hit,id:"k2",hitType:2,hitx:6,hurtTime:500})},
+ "砍3":{start:192,grant:205,end:210,idle:220,move:22,damp:2.2,cues:[194,198],vo:Object.freeze({...hit,id:"k3",power:80,hitType:6,hitx:6,hurtTime:500})}
+});
+export function stepIkkakuFirstJ(s,{worldRan=true,animation=false,constrainedX=s.x,input,chainPack=null}={}){
+ if(!live.has(s))throw TypeError("Expected original Ikkaku J state");if(!worldRan)return s;
+ if(!Number.isFinite(constrainedX))throw TypeError("Invalid stage clamp");
+ const p=actions[s.actionLabel],chain=isOriginalIkkakuChain(chainPack);
+ if(!p||s.actionLabel!=="砍1"&&!chain)throw TypeError("Missing original Ikkaku chain");
+ const x=constrainedX+s.vecX*STOCK_WALK_SPEED_PLUS,v=Math.sign(s.vecX)*Math.max(0,Math.abs(s.vecX)-s.dampingX);
+ if(p.next&&s.frame>=p.grant&&s.frame<p.end&&attack(input)){
+  if(!chain)return Object.freeze({...s,x,frame:171,pose:"handoff",actionLabel:"砍2",soundFrame:null});
+  const q=actions[p.next];return own({...s,x,frame:q.start+Number(animation),actionLabel:p.next,actionState:10,vecX:q.move*s.facing,dampingX:q.damp,soundFrame:null});
+ }
+ const frame=s.frame+Number(animation);if(frame===p.idle)return Object.freeze({...s,x,frame:1,pose:"idle",actionState:0,actionLabel:"站立",vecX:0,vecY:0,dampingX:0,soundFrame:null});
+ const propel=animation&&frame===p.moveAt;return own({...s,x,frame,vecX:propel?p.move*s.facing:v,dampingX:propel?p.damp:s.dampingX,actionState:frame>=p.end?40:10,soundFrame:animation&&p.cues.includes(frame)?frame:null});
 }
-export function readIkkakuFirstJHitVO(pack,s){return live.has(s)&&isOriginalIkkakuFirstJ(pack)?hit:null;}
+export function readIkkakuFirstJHitVO(pack,s){return live.has(s)&&s.actionLabel==="砍1"&&isOriginalIkkakuFirstJ(pack)?hit:null;}
+export function readIkkakuChainHitVO(pack,s){return live.has(s)&&s.actionLabel!=="砍1"&&isOriginalIkkakuChain(pack)?actions[s.actionLabel]?.vo??null:null;}
+export function hasIkkakuChainGrant(s,next){if(!live.has(s))return false;const p=actions[s.actionLabel];if(s.frame<p.grant||s.frame>=p.end)return false;
+ return (s.actionLabel==="砍1"?["down-j"]:s.actionLabel==="砍2"?["up-j","super-bisha"]:["u","up-u","up-j-22","neutral-bisha","dash"]).includes(next);
+}
 export function sampleIkkakuFirstJContact(pack,s,t,{animationTick,opposingPair}={}){
  if(!readIkkakuFirstJHitVO(pack,s)||animationTick!==true||opposingPair!==true||!["ichigo","naruto"].includes(t?.id)||t.actorSymbol!==(t.id==="ichigo"?642:737)||
    t.frame!==1||t.cachedBodyFrame!==1||t.actionState!==0||!t.grounded||!t.alive)return null;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {enterIkkakuFirstJ as enter,stepIkkakuFirstJ as step} from '../core/stock-ikkaku-first-j.mjs';
+import {hasIkkakuChainGrant,enterIkkakuFirstJ as enter,stepIkkakuFirstJ as step} from '../core/stock-ikkaku-first-j.mjs';
 const base={id:'ikkaku',actorSymbol:437,pose:'idle',frame:1,x:12,y:70,vecX:0,vecY:0,facing:1};
 const begin=(a=base,input={attack:true})=>enter(a,input,{alive:true,grounded:true,fromWalk:true});
 test('Ikkaku moves only after F155; clip is not retriggered on world-only ticks',()=>{
@@ -15,6 +15,7 @@ test('Ikkaku moves only after F155; clip is not retriggered on world-only ticks'
 test('Ikkaku cancel is unavailable before F161 and cannot borrow a rival walk',()=>{
  const held={attack:true};let a=begin({...base,pose:'walk',vecX:-11,facing:-1,frame:21});
  while(a.frame<161)a=step(a,{animation:true,input:held});
+ assert(hasIkkakuChainGrant(a,"down-j"));assert(!hasIkkakuChainGrant(a,"u"));
  const next=step(a,{input:held});assert.deepEqual([next.frame,next.actionLabel],[171,'砍2']);
  assert.equal(begin({...base,pose:'walk',vecX:11,frame:22}),null);assert.equal(begin({...base,actorSymbol:503}),null);
  assert.equal(begin(base,{attack:true,up:true}),null);
