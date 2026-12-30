@@ -28,9 +28,11 @@ try{
  const missing=process.env.BVN_DIDALA_GROUND_MISSING;let blocked=0;
  if(missing)await c.route("**/assets/"+missing,async r=>{if(missing.startsWith("stock-naruto-replacement/")){const job=await p.evaluate(()=>window.bvnCharacterSelectEvidence?.loading?.activeJob??null);if(job?.id!=="didala"||job?.seat!==2)return r.continue();}blocked++;return r.abort();});
  await c.addInitScript(()=>{
-  const m=window.didalaObserved={throw1:0,throw2:0,airU:0,airJ:0,skill:0,chain:0,j1:0,heavy:0,direction:0,shadow:0,type6:0,reactions:0,bishaAtlas:0,upperAtlas:0,superAtlas:0,superFlash:0,bishaFace:0,bishaBanner:0,bishaFlash:0,hit662:0,fire825:0,fire73:0,replacementPaint:0,garraActor:0,garraChild:0,pcm:[]};
+  const m=window.didalaObserved={ichigoGuard:0,fireGuard:0,throw1:0,throw2:0,airU:0,airJ:0,skill:0,chain:0,j1:0,heavy:0,direction:0,shadow:0,type6:0,reactions:0,bishaAtlas:0,upperAtlas:0,superAtlas:0,superFlash:0,bishaFace:0,bishaBanner:0,bishaFlash:0,hit662:0,fire825:0,fire73:0,replacementPaint:0,garraActor:0,garraChild:0,pcm:[]};
   const draw=CanvasRenderingContext2D.prototype.drawImage,play=AudioBufferSourceNode.prototype.start;
   CanvasRenderingContext2D.prototype.drawImage=function(im,...a){if(this.canvas.id==="duel"){
+   if(im.width===64&&im.height===119)m.ichigoGuard++;
+   if(im.width===939&&im.height===423)m.fireGuard++;
    if(im.width===102&&im.height===506)m.airJ++;
    if(im.width===102&&im.height===984)m.airU++;
    if(im.width===102&&im.height===405)m.throw1++;
@@ -95,6 +97,9 @@ try{
   }else if(process.env.BVN_DIDALA_GROUND_ROUTE==="air-dash"){
    const {exerciseDidalaAirDash}=await import("./helpers/didala-air-dash.mjs");
    await exerciseDidalaAirDash({p,c});
+  }else if(["guard-opponent-j","guard-opponent-rear","guard-opponent-si","guard-opponent-bomb"].includes(process.env.BVN_DIDALA_GROUND_ROUTE)){
+   const {exerciseDidalaOpponentGuard}=await import("./helpers/didala-opponent-guard.mjs");
+   await exerciseDidalaOpponentGuard(p,process.env.BVN_DIDALA_GROUND_ROUTE);
   }else if(process.env.BVN_DIDALA_GROUND_ROUTE==="guard"){
    const {exerciseDidalaGuard}=await import("./helpers/didala-guard.mjs");
    await exerciseDidalaGuard({p,c});

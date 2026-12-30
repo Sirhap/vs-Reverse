@@ -1,3 +1,6 @@
+import {findOriginalStockIchigoGuardCell} from "./original-stock-ichigo-guard.mjs";
+import {isDidalaIchigoGuardEntry} from "./stock-didala-opponent-guard.mjs";
+import {stockQualityProfile,loadStockQuality,stockShineLoss} from "./stock-effect-quality.mjs";
 import {drawFirstFormLaunch} from "./stock-first-form-launch-draw.mjs";
 import {isOriginalLaunchImpactMedia} from "./original-stock-renji-direction-media.mjs";
 import {isOriginalDidalaChain,isOriginalDidalaDirectionJ} from "./original-stock-didala.mjs";
@@ -16,7 +19,12 @@ export function createDidalaHeavyMedia(entry,{getSfxGain,random=Math.random,slas
  if(!isOriginalLaunchImpactMedia(launch))return null;
  const heavy=entry?.didalaHeavy,voice=entry?.didalaVoice,direction=entry?.didalaDirectionJ,type6=entry?.didalaType6,guard=entry?.didalaGuard;
  if(!isOriginalDidalaChain(entry?.didalaChain)||!isOriginalStockHeavyContact(heavy)||!isOriginalIchigoHurtVoice(voice)||!isOriginalDidalaDirectionJ(direction)||!isOriginalTentenType6(type6)||!isVerifiedOriginalFirstJFx(slash)||!isVerifiedOriginalNarutoGuardPack(guard))return null;
+ const opponent=isDidalaIchigoGuardEntry(entry)?entry.didalaIchigoGuard:null;
  const track=createStockHitEffectTrack(e=>{
+  if(e.guardType===1)return entry.didalaSlashGuard.read(e.age);
+  if(e.guardType===6)return entry.didalaHeavySlashGuard.read(e.age);
+  if(e.guardType===7)return entry.didalaFireGuard.read(e.age);
+  if(e.guardType&&e.guardType!==2)return opponent.frame(e.guardType,e.age);
   if(e.guardType===2){const cell=guard.layout.contact[Math.max(1,e.age)-1];return cell?{image:guard.images.contact,cell}:null;}
   if(e.source===397)return entry.didalaCatchFx.read(e.age);
   if(e.source===825)return fire.read(825,Math.max(0,e.age-1));
@@ -26,15 +34,15 @@ export function createDidalaHeavyMedia(entry,{getSfxGain,random=Math.random,slas
   if(e.source===519){const cell=slash.frames[Math.max(0,e.age-1)];return cell?{image:slash.atlas,cell}:null;}
   const cell=heavy.frames[Math.max(0,e.age-1)];return cell?{image:heavy.image,cell}:null;
  });
- const audio=createLocalRoundAudio({25:entry.didalaCatchFx.audio,15:fire.voice,62:entry.didalaGroundU.sound(1005),6:launch.impact.audio,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2],1:slash.audio.hit,9:heavy.audio[9],29:type6.voice,14:guard.audio.contact,...voice.audio},[1,2,3,6,9,14,15,62,16,22,23,25,29],{getSfxGain});
- let attached=null;
+ const audio=createLocalRoundAudio({25:entry.didalaCatchFx.audio,15:fire.voice,62:entry.didalaGroundU.sound(1005),6:launch.impact.audio,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2],1:slash.audio.hit,9:heavy.audio[9],29:type6.voice,14:guard.audio.contact,...(opponent?{26:opponent.audio[26],"slash-guard":entry.didalaSlashGuard.audio,28:entry.didalaHeavySlashGuard.audio}:{}),...voice.audio},[1,2,3,6,9,14,15,62,16,22,23,25,29,...(opponent?[26,"slash-guard",28]:[])],{getSfxGain});
+ let attached=null,fireShine=0;const quality=stockQualityProfile(loadStockQuality());
  let decision=null,active=false,counter=0,stamps=[],captures=0;const cache=new Map();
  function capture(s){if(cache.has(s.frame))return cache.get(s.frame);
   const cv=new OffscreenCanvas(768,512),g=cv.getContext("2d",{willReadFrequently:true});if(!direction.draw(g,s.frame,384,256,1))throw Error("Missing signed Didala shadow pose");
   const pixels=g.getImageData(0,0,768,512);pixels.data.set(tintStockGroundDashShadowPixels(pixels.data,[200,200,200]));g.putImageData(pixels,0,0);cache.set(s.frame,cv);return cv;
  }
  return Object.freeze({unlock:()=>audio.unlock(),step(animation,contacts,battle,prior,worldRan){
-  track.advance(animation);
+  track.advance(animation);fireShine=Math.max(0,fireShine-stockShineLoss(quality,animation));
   if(animation){
    const old=prior?.p2,s=old?.candidateJ;
    if(active&&counter++>1){counter=0;if(isOriginalDidalaDirectionClock(direction,s)){stamps.push({image:capture(s),frame:s.frame,x:old.renderX??old.x,y:old.renderY??old.y,facing:old.facing,alpha:.8});captures++;}}
@@ -61,6 +69,13 @@ export function createDidalaHeavyMedia(entry,{getSfxGain,random=Math.random,slas
    }
   }
   for(const h of contacts){
+   if(opponent&&h.attacker==="p2"&&h.target==="p1"&&["block","break"].includes(h.kind)){
+    const type=h.effectType,source={1:603,2:571,3:554,4:678,5:663,6:602,7:802}[type],cue={1:2,2:14,3:26,4:14,5:26,6:28,7:26}[type];
+    if(!source)continue;track.mark({source,guardType:type,...h.hitCenter,age:0,add:true,facing:h.facing});track.cue(cue);audio.play(type===1?"slash-guard":cue);
+    if(type===7){fireShine=20;track.startShake(6,400);}else if([3,5,6].includes(type)){track.flash(type===5?.15:.1);track.startShake(6,400);}
+    if(h.kind==="break"){track.mark({source:679,...h.hitCenter,age:0,add:true,facing:battle.p1.facing});track.cue(6);audio.play(6);track.startShakeX(6,400);}
+    continue;
+   }
    if(h.attacker==="p1"&&h.target==="p2"&&h.id==="k1"&&h.effectType===2&&["block","break"].includes(h.kind)){
     track.mark({source:571,guardType:2,...h.hitCenter,age:0,add:true,facing:h.facing});track.cue(14);audio.play(14);
     if(h.kind==="break"){
@@ -87,6 +102,7 @@ export function createDidalaHeavyMedia(entry,{getSfxGain,random=Math.random,slas
   }
  },drawShadows(ctx){for(let i=stamps.length-1;i>=0;i--){const r=stamps[i];ctx.save();try{ctx.globalAlpha*=r.alpha;ctx.translate(r.x,r.y);ctx.scale(r.facing,1);ctx.drawImage(r.image,-384,-256);}finally{ctx.restore();}}},
  drawReaction(ctx,a){
+  if(opponent&&a.slot==="p1"&&a.id==="ichigo"&&a.active==="guard"){const cell=findOriginalStockIchigoGuardCell(entry.ichigoGuard,a.frame);if(!cell)return false;ctx.save();try{ctx.translate(a.renderX??a.x,a.renderY??a.y);ctx.scale(a.facing,1);ctx.drawImage(entry.ichigoGuard.image,cell.sx,cell.sy,cell.sw,cell.sh,cell.x,cell.y,cell.sw,cell.sh);}finally{ctx.restore();}return true;}
   ctx.save();
   try{if(attached&&!attached.finished)ctx.filter="brightness(0)";return drawFirstFormLaunch(ctx,a,launch);}
   finally{ctx.restore();}
@@ -101,5 +117,5 @@ export function createDidalaHeavyMedia(entry,{getSfxGain,random=Math.random,slas
    ctx.globalCompositeOperation="lighter";ctx.translate(attached.x,attached.y);
    ctx.drawImage(q.image,c.sx,c.sy,c.sw??c.width,c.sh??c.height,c.x,c.y,c.width??c.sw,c.height??c.sh);
   }finally{ctx.restore();}
- },shine:ctx=>track.shine(ctx,0),shiftY:track.shiftY,witness:()=>({...track.witness(),shakeX:track.shiftX(),voiceDecision:decision,shadowActive:active,shadowCaptures:captures,shadow:stamps.map(r=>({frame:r.frame,x:r.x,y:r.y,alpha:r.alpha,rgb:[200,200,200]}))}),dispose(){audio.destroy();cache.clear();stamps=[];}});
+ },shine(ctx){track.shine(ctx,0);if(fireShine>5){ctx.save();try{ctx.globalCompositeOperation="lighter";ctx.globalAlpha=fireShine/100;ctx.fillStyle="#ffff67";ctx.fillRect(0,0,800,600);}finally{ctx.restore();}}},shiftX:track.shiftX,shiftY:track.shiftY,witness:()=>({...track.witness(),fireShine:fireShine/100,shakeX:track.shiftX(),voiceDecision:decision,shadowActive:active,shadowCaptures:captures,shadow:stamps.map(r=>({frame:r.frame,x:r.x,y:r.y,alpha:r.alpha,rgb:[200,200,200]}))}),dispose(){audio.destroy();cache.clear();stamps=[];}});
 }
