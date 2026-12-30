@@ -1,11 +1,28 @@
+import {recordDidalaInputs,saveDidalaFailure,startDidalaContext} from "./helpers/didala-evidence.mjs";
 import assert from "node:assert/strict";
 import {createRequire} from "node:module";
 import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["localhost","127.0.0.1"].includes(url.hostname)&&!url.search&&!url.hash);
-const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
+const evidence=process.env.BVN_EVIDENCE_DIR,requests=[];
+const {browser,context:c}=await startDidalaContext(
+ ()=>chromium.launch({executablePath:process.env.CHROMIUM_PATH}),
+ {viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:"block"}
+);
+let page;
 try{
- const c=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:"block"}),p=await c.newPage();
+ if(evidence)console.log("creating page");
+ const p=await c.newPage();
+ if(evidence){
+  page=p;
+  p.on("crash",()=>{
+   console.error("Chrome renderer crashed");
+   void browser.close().catch(console.error);
+  });
+  await recordDidalaInputs(p);
+  p.on("requestfailed",r=>requests.push([r.url(),r.failure()?.errorText]));
+  p.on("response",r=>{if(r.status()>=400)requests.push([r.url(),r.status()]);});
+ }
  const errors=[],external=[];p.on("pageerror",e=>errors.push(e.message));
  await c.route("**/*",r=>new URL(r.request().url()).origin===url.origin?r.continue():(external.push(r.request().url()),r.abort()));
  const missing=process.env.BVN_DIDALA_GROUND_MISSING;let blocked=0;
@@ -26,8 +43,9 @@ try{
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop)m.pcm.push([this.buffer.sampleRate,this.buffer.numberOfChannels,this.buffer.length]);return play.apply(this,a);};
  });
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,f:window.bvnStockTrainingFightEvidence?.rows?.at(-1),pause:window.bvnStockTrainingFightEvidence?.pause,admitted:window.bvnStockTrainingFightEvidence?.combatAdmission,returned:window.bvnStockTrainingFightEvidence?.returnedToTitle,notice:document.querySelector("#asset-status")?.textContent}));
- async function wait(pred,label){for(let i=0;i<450;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(pred(w))return w;await p.clock.runFor(22);await sleep(2);}throw Error(label+" "+JSON.stringify(await read()));}
+ async function wait(pred,label){if(evidence)console.log("waiting",label);for(let i=0;i<450;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(pred(w))return w;await p.clock.runFor(22);await sleep(2);}throw Error(label+" "+JSON.stringify(await read()));}
  const tap=async(x,y)=>{const r=await p.locator("#duel").boundingBox();await p.touchscreen.tap(r.x+x*r.width/800,r.y+y*r.height/600);},mid=z=>tap(z.x+z.width/2,z.y+z.height/2);
+ if(evidence)console.log("opening",url.href);
  const start=Date.UTC(2026,0,1);await p.clock.install({time:start});await p.clock.pauseAt(start+1000);await p.goto(url.href);
  let w=await wait(w=>w.t?.boot?.button&&Math.abs(w.t.boot.panelY-100)<.001,"update");await mid(w.t.boot.button);
  const generation=(await wait(w=>w.t.titleInput,"title")).t.generation;await tap(396,300);w=await wait(w=>w.t.menuInput,"menu");
@@ -46,6 +64,7 @@ try{
   w=await wait(w=>w.s?.loading?.phase==="ready-boundary"&&w.s.loading.completed===6,"six signed jobs");assert.deepEqual(w.s.events.filter(e=>e.type==="load-complete").map(e=>e.job.id),["ichigo","didala","kon","garra","xianshi",null]);
   assert.deepEqual(w.s.events.find(e=>e.type==="load-complete"&&e.job.kind==="fight-bgm").job.tracks[1],{id:"didala",url:"assets/bgm/naruto.mp3",rate:.7});
   w=await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"true battle");assert.equal(w.f.p2.id,"didala");
+  if(evidence)console.log("route",process.env.BVN_DIDALA_GROUND_ROUTE??"left");
   if(process.env.BVN_DIDALA_GROUND_ROUTE==="touch"){
    const {exerciseDidalaTouch}=await import("./helpers/didala-touch.mjs");
    await exerciseDidalaTouch({p,c});
@@ -77,4 +96,7 @@ try{
   const out=await wait(w=>w.t?.generation===generation+1&&w.returned&&!w.admitted,"returned");await p.clock.runFor(3500);assert.equal((await read()).f.tick,out.f.tick);assert(await p.locator("#local-duel-controls").isHidden());console.log("authentic title returned");
  }
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+}catch(error){
+ if(page)await saveDidalaFailure(page,evidence,requests).catch(e=>console.error("保存现场失败",e));
+ throw error;
 }finally{await browser.close();}

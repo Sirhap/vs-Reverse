@@ -1,0 +1,7 @@
+{
+  "name": "bvn-html5-browser-tests",
+  "private": true,
+  "devDependencies": {
+    "playwright": "1.65.2"
+  }
+}

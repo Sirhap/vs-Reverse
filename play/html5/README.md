@@ -9,6 +9,22 @@
 - `make build` 根据现有素材清单重建离线快照和首页版本标记。
 - `make check-reference` 单独校验本地原包，默认读取 `BVN3.3-reference/main.swf`。其他路径使用 `make check-reference REFERENCE=/path/to/main.swf`。
 
+### 迪达拉浏览器回归与问题复现
+
+在仓库根目录首次执行 `npm ci --prefix play/html5/tests`。默认使用 macOS 的 Google Chrome、PATH 中的 Chromium 或 Playwright 已安装的 Chromium，可用 `CHROMIUM_PATH` 指定可执行文件。测试会在本机随机端口启动预览并在结束时关闭，不占用已有预览服务。多场景最多并行两项，单场景重复测试按顺序执行。
+
+```sh
+make test-didala                          # 所有迪达拉浏览器用例
+make test-didala CASE=list                # 列出场景
+make test-didala CASE=touch,jump,throws   # 触屏布局、二段跳和双投
+make test-didala CASE=air-u REPEAT=5      # 重复检查空中投弹，逐次独立启动
+make test-didala CASE=missing-throw       # 拦截投技音效，确认不能进入对战
+```
+
+入口场景从标题进入练习，模拟真实按键和触屏。新增的 `tests/*didala*.browser.mjs` 专项脚本会自动加入，依赖环境变量切换的入口分支在 `tools/test-didala.py` 的 `ROUTES` 或 `MISSING` 中登记。
+
+结果保存在 `play/html5/test-results/didala/<时间>/`，每次运行有独立的 `report.json`，每个场景按次数保存 `run.log` 和已有的关键帧截图。默认入口出现断言或交互错误时还会保存 `failure.png` 和 `failure.json`，包括输入、失败请求和最近最多 600 条对战记录。浏览器未启动、崩溃或进程超时时可能只有日志。仅默认入口在创建浏览器上下文超过 15 秒时会记录日志并重启一次，此时尚未打开页面。任一轮失败都会返回非零退出码，并打印重跑命令。该命令重新执行相同场景，不保证随机结果逐帧相同。
+
 ## 当前发布快照
 
 云端开发项目的相邻 `BVN3.3-reference/` 目录保留经全文件摘要认证的原始 SWF 和验证工具。历史记录中的 Mac 位置及“本地忽略素材”描述是对应历史阶段；最新正式运行素材按维护者授权随功能提交，未入清单的导出文件与原始档案仍不提交。

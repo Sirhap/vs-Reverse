@@ -28,3 +28,7 @@ test-python:
 .PHONY: progress
 progress:
 	@$(PYTHON) $(HTML5)/tools/task-progress.py
+
+.PHONY: test-didala
+test-didala:
+	@$(PYTHON) $(HTML5)/tools/test-didala.py
