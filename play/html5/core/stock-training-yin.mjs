@@ -13,7 +13,12 @@ import {tickYinGround,isYinGroundClock,yinDirectionPack,sampleYinGround} from ".
 import {enterYinGrantedJ1,enterYinFirstJ,stepYinFirstJ,readYinFirstJHitVO,readYinChainHitVO} from "./stock-yin-first-j.mjs";
 import {isOriginalYinChain} from "./original-stock-yin.mjs";
 import {getOriginalStockFootstepBuffers} from "./original-stock-footsteps.mjs";
-import {stockSecondJIntersection} from "./stock-second-j.mjs";
+import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
+import {readStockGuardBody,ICHIGO_GUARD_PROFILE} from "./stock-guard.mjs";
+import {isOriginalChadGuard} from "./original-stock-chad-guard.mjs";
+import {isVerifiedOriginalStockIchigoGuard} from "./original-stock-ichigo-guard.mjs";
+import {isOriginalStockHeavySlashGuard} from "./original-stock-heavy-slash-guard.mjs";
+import {isOriginalStockLightSlashGuard} from "./original-stock-light-slash-guard.mjs";
 import {beginSasukeXzJ4Hurt,stepSasukeXzJ4Hurt} from "./stock-sasuke-xz-j4-hurt.mjs";
 import {appendStockHurtDamage,beginNarutoZhao3Victim,stepNarutoZhao3Victim,releaseNarutoZhao3HurtResume} from "./stock-naruto-zhao3-victim.mjs";
 
@@ -140,6 +145,19 @@ function contact(entry,a,b,mode,bodyOf){
  const mark=pack.attackArea(a.frame,a.x,a.y,a.facing),target=bodyOf(b),rect=mark&&target&&stockSecondJIntersection(box(mark),box(target));
  return hitVO&&rect?{hitVO,rect}:null;
 }
+// The shared opponent guard must re-sample the owned Yin clock against the
+// real #642 guard marker rather than accepting a caller-supplied HitVO.
+export const isYinIchigoGuardEntry=e=>e?.id===id&&isOriginalChadGuard(e.yinIchigoGuard)&&
+ isVerifiedOriginalStockIchigoGuard(e.ichigoGuard)&&e.ichigoGuard===e.yinIchigoGuard.actor&&
+ isOriginalStockLightSlashGuard(e.yinGuardFx)&&isOriginalStockHeavySlashGuard(e.yinHeavySlashGuard);
+export function isOwnedYinIchigoGuardSample(e,s,a,b){
+ if(!isYinIchigoGuardEntry(e)||a?.alive!==true||a.actorSymbol!=null&&a.actorSymbol!==435||b?.slot!=="p1"||b.id!=="ichigo"||b.actorSymbol!==642||b.guardProfile!==ICHIGO_GUARD_PROFILE||!s?.rect||s.detachedSymbol!=null)return false;
+ const actual=contact(e,a,b,40,v=>{
+  const r=stockSecondJWorldRect(readStockGuardBody(v.frame,v.guardProfile),v);
+  return r&&{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top};
+ });
+ return !!actual&&actual.hitVO===s.hitVO&&["x","y","width","height"].every(k=>Math.abs(actual.rect[k]-s.rect[k])<1e-8);
+}
 function victimHurt(entry,owner,victim,hit,world){
  if(!enabled(entry,world.mode)||owner.id!==id||owner.slot!=="p2"||victim.id!=="ichigo"||victim.slot!=="p1"||hit.kind!=="hit")return;
  const vo=hit.hitVO;
@@ -181,4 +199,4 @@ function audio(entry){
  return {ids:Object.keys(buffers).map(Number),buffers,cues:f=>f===153?[153]:f===355?[2153]:f===89?[3048]:f===109?[57]:f===110?[60]:[...(entry.yinChain?.cueIds(f)??[]),...(entry.yinDirectionJ?.cueIds(f)??[]),...(entry.yinDirectionU?.cueIds(f)??[])],
   move:a=>a.pose==="walk"&&[14,19].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[],hurtId:204};
 }
-export const ground=Object.freeze({directions:enabled,chainArt,chainOptions,pollThrow,throwContact,stepThrowVictim,stepDefense,guardSample:(e,a,b,w)=>w.mode===40&&a.id==="ichigo"&&isYinGuard(b)?yinDefense.sample(e,a,b):undefined,guardResolve:(e,h,a,b)=>isYinGuard(b)?yinDefense.resolve(e,h,a,b):null,clearDefense:clearYinDefense,breakDefenseFreeze:h=>h?.kind==="break"&&h.id==="k1"&&h.target==="p2"&&h.effectType===1,ownsEnergyTick:(a,n)=>n.yinDashReceipt!==a.yinDashReceipt&&(isYinGroundDashReceipt(n.yinDashReceipt)||isYinAirDashReceipt(n.yinDashReceipt))&&!["cancel","hurt"].includes(n.yinDashReceipt.phase),ownsDefenseEnergy:(old,next)=>next.active==="yin-guard"||old.active==="yin-guard"&&next.active==="move"&&next.pose==="idle",keepEnergy:(e,a)=>isYinDefenseEntry(e)?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true}:{},superCast,neutralCast,upperCast,neutralCasterOnly,stepGround,draw,body,contact,victimHurt,stepVictim,audio});
+export const ground=Object.freeze({directions:enabled,chainArt,chainOptions,pollThrow,throwContact,stepThrowVictim,stepDefense,guardSample:(e,a,b,w)=>w.mode===40&&a.id==="ichigo"&&isYinGuard(b)?yinDefense.sample(e,a,b):undefined,guardResolve:(e,h,a,b)=>isYinGuard(b)?yinDefense.resolve(e,h,a,b):null,clearDefense:clearYinDefense,breakDefenseFreeze:h=>h?.kind==="break"&&(h.target==="p1"&&h.attacker==="p2"&&h.effectType===h.hitType||h.id==="k1"&&h.target==="p2"&&h.effectType===1),ownsEnergyTick:(a,n)=>n.yinDashReceipt!==a.yinDashReceipt&&(isYinGroundDashReceipt(n.yinDashReceipt)||isYinAirDashReceipt(n.yinDashReceipt))&&!["cancel","hurt"].includes(n.yinDashReceipt.phase),ownsDefenseEnergy:(old,next)=>next.active==="yin-guard"||old.active==="yin-guard"&&next.active==="move"&&next.pose==="idle",keepEnergy:(e,a)=>isYinDefenseEntry(e)?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true}:{},superCast,neutralCast,upperCast,neutralCasterOnly,stepGround,draw,body,contact,victimHurt,stepVictim,audio});

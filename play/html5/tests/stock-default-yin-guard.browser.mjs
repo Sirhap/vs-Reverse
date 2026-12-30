@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
-const missing=process.env.BVN_YIN_GUARD_MISSING,parts={art:"zhao3-contact-fx/guard-603.png",voice:"zhao3-contact-fx/sound-2.wav"};
+const missing=process.env.BVN_YIN_GUARD_MISSING,parts={art:"zhao3-contact-fx/guard-603.png",voice:"zhao3-contact-fx/sound-2.wav",opponent:"stock-ichigo-guard/ichigo.png"};
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
@@ -10,9 +10,9 @@ try{
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
  let blocked=0;if(missing)await c.route("**/assets/"+parts[missing],r=>{blocked++;return r.abort();});
  await c.addInitScript(()=>{
-  const m=window.yinObserved={sounds:[],formats:[],actor:0,screen:0,face:0,flash:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
+  const m=window.yinObserved={sounds:[],formats:[],actor:0,screen:0,face:0,flash:0,ichigoGuard:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop){m.sounds.push(this.buffer.length);m.formats.push([this.buffer.length,this.buffer.sampleRate,this.buffer.numberOfChannels]);}return src.apply(this,a);};
-  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){if(this.canvas.id==="duel"){if(image.width===61&&image.height===506)m.actor++;if(image.width===162&&image.height===1135)m.flash++;}return orig.call(this,image,...args);};
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){if(this.canvas.id==="duel"){if(image.width===61&&image.height===506)m.actor++;if(image.width===162&&image.height===1135)m.flash++;if(image.width===64&&image.height===119)m.ichigoGuard++;}return orig.call(this,image,...args);};
  });
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,f:window.bvnStockTrainingFightEvidence?.rows?.at(-1),pause:window.bvnStockTrainingFightEvidence?.pause,admitted:window.bvnStockTrainingFightEvidence?.combatAdmission,returned:window.bvnStockTrainingFightEvidence?.returnedToTitle,notice:document.querySelector("#asset-status")?.textContent}));
  async function wait(fn,label,stepMs=22){for(let i=0;i<1450;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(stepMs);await sleep(4);}const w=await read();throw Error(label+" "+JSON.stringify({s:w.s?.stage,ids:w.s?.seats?.map(x=>[x.id,x.frame]),loading:w.s?.loading,events:w.s?.events?.slice(-5),notice:w.notice,t:w.t?.phase,f:w.f}));}
@@ -55,7 +55,41 @@ try{
  const route=process.env.BVN_YIN_GUARD_ROUTE??"block";
  const enterGuard=async()=>{await p.keyboard.down("ArrowDown");return wait(z=>z.f.p2.yinDefense?.active&&z.f.p2.frame===926,"native F926 held guard",4);};
  const leaveGuard=async()=>{await p.keyboard.up("ArrowDown");await wait(z=>z.f.p2.frame===929,"native F929 recovery",4);await wait(ready,"native F1 idle");};
- if(["block","rear"].includes(route)){
+ if(["opponent-j","opponent-rear","opponent-si"].includes(route)){
+  const superMove=route==="opponent-si",rear=route==="opponent-rear";
+  await press(["ArrowLeft"],z=>z.f.p2.x>z.f.p1.x+5&&z.f.p2.x-z.f.p1.x<=(superMove?170:29)&&z.f.p2.facing===-1);
+  await wait(ready,"real defender approach");
+  await p.keyboard.down("KeyS");let first=(await wait(z=>z.f.p1.active==="guard"&&z.f.p1.guarding&&z.f.p1.frame===756,"first-form Ichigo guard",4)).f;
+  if(rear){await press(["KeyA"],z=>z.f.p1.active==="guard"&&z.f.p1.facing===-1);first=(await wait(z=>z.f.p1.guarding&&z.f.p1.frame===756,"actual back-facing guard",4)).f;}
+  assert(first.p1.x<first.p2.x-5&&first.p1.facing===(rear?-1:1)&&first.p2.facing===-1);
+  const t=first.tick,pcm0=await p.evaluate(()=>({guard:yinObserved.ichigoGuard,sounds:yinObserved.formats.length}));
+  if(superMove){
+   await press(["ArrowDown","Numpad5"],z=>z.f.p2.frame===786);
+   await wait(z=>z.f.contacts.some(h=>h.attacker==="p2"&&h.id==="cbs"),"real SI final guard contact",4);
+  }else{
+   await press(["Numpad1"],z=>[151,152].includes(z.f.p2.frame));
+   await wait(z=>z.f.contacts.some(h=>h.attacker==="p2"&&h.id==="k1"),"real first sword contact",4);
+  }
+  if(!rear&&!superMove)await wait(z=>z.f.p1.guarding&&z.f.p1.guardHold===0,"actual held guard recovery",4);
+  await p.keyboard.up("KeyS");await wait(ready,"defender and caster recover");
+  const tr=await rows(t),hs=tr.flatMap(z=>z.contacts).filter(h=>h.attacker==="p2"),fx=[...new Set(tr.flatMap(z=>z.yinGround.effects.map(e=>e.source)))];
+  const media=await p.evaluate(n=>({guard:yinObserved.ichigoGuard-n.guard,pcm:yinObserved.formats.slice(n.sounds)}),pcm0);
+  console.log(JSON.stringify({route,first:[first.p1.x,first.p2.x,first.p1.facing,first.p1.energy],contacts:hs.map(h=>[h.kind,h.id,h.sourceFrame,h.hpBefore,h.hpAfter,h.energyBefore,h.energyAfter,h.effectType,h.holdAnimation,h.hitGap]),fx,media,hold:[...new Set(tr.map(z=>z.p1.guardBreakHold).filter(n=>n!==null&&n!==undefined))]}));
+  assert(media.guard>0,"original #642 guard sprite");
+  if(superMove){
+   const last=hs.at(-1),normal=hs.slice(0,-1);
+   assert.equal(normal.length,15);assert.deepEqual(normal.map(h=>h.sourceFrame),Array.from({length:15},(_,i)=>823+4*i));
+   assert(normal.every(h=>h.kind==="block"&&h.id==="cbs1"&&h.effectType===4&&h.hitVO.power===20&&h.hpBefore-h.hpAfter===1&&h.energyBefore-h.energyAfter===4));
+   assert.deepEqual([last.kind,last.id,last.sourceFrame,last.hitVO.isBreakDef,last.effectType,last.energyCost,last.hpBefore-last.hpAfter,last.extraChip,last.energyAfter,last.holdAnimation,last.hitGap],["break","cbs",885,true,5,90,45,30,0,42,10]);
+   assert(last.energyBefore<90&&fx.includes(678)&&fx.includes(663)&&fx.includes(679));
+   assert.equal(media.pcm.filter(x=>x.join()==="13824,22050,1").length,15);assert.equal(media.pcm.filter(x=>x.join()==="14842,22050,1").length,1);assert.equal(media.pcm.filter(x=>x.join()==="9216,11025,1").length,1);assert(tr.some(z=>z.p1.frame===777&&z.p1.guardBreakHold===42)&&tr.some(z=>z.p1.frame===784&&z.p1.guardBreakHold===0));assert.equal(tr.at(-1).p1.frame,1);
+   const impact=tr.findIndex(z=>z.contacts.some(h=>h.kind==="break"));assert(tr.slice(impact+1,impact+30).every(z=>!z.worldRan)&&tr[impact+30].worldRan);
+  }else{
+   assert.equal(hs.length,1);const q=hs[0];assert.equal(q.sourceFrame,153);assert.equal(q.hitVO.power,20);
+   if(rear){assert.deepEqual([q.kind,q.hpBefore,q.hpAfter],["hit",1000,980]);assert(!fx.includes(571));assert(!media.pcm.some(x=>x.join()==="13824,22050,1"));}
+   else{assert.deepEqual([q.kind,q.hpBefore,q.hpAfter,q.energyBefore,q.energyAfter,q.effectType,q.holdAnimation],["block",1000,999,100,96,2,5]);assert(fx.includes(571));assert.equal(media.pcm.filter(x=>x.join()==="13824,22050,1").length,1);assert(tr.some(z=>z.p1.frame===759));}
+  }
+ }else if(["block","rear"].includes(route)){
   await press(["KeyD"],z=>Math.abs(z.f.p2.x-z.f.p1.x)<=29&&z.f.p1.facing===1);await wait(ready,"real adjacent fighters");
   let first=(await enterGuard()).f;if(route==="rear"){await press(["ArrowRight"],z=>z.f.p2.facing===1&&z.f.p2.pose==="guard");first=(await wait(z=>z.f.p2.yinDefense?.active&&z.f.p2.frame===926,"actual turned guard",4)).f;assert(first.p2.x>first.p1.x+5&&first.p2.facing===1&&first.p1.facing===1,JSON.stringify({p1:first.p1,p2:first.p2}));}
   const t=first.tick,pcm0=await p.evaluate(()=>({...yinObserved,sounds:yinObserved.formats.length}));
