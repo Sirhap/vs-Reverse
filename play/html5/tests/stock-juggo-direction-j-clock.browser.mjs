@@ -55,7 +55,8 @@ try{
   ];
   try{step({...up});deny.push(false);}catch{deny.push(true);}
   try{d.stepJuggoDirectionJ(j1,up);deny.push(false);}catch{deny.push(true);}
-  const out={results,deny,inherited:[up&&[up.from,up.frame,up.x-first.x,first.vecX],down&&[down.from,down.frame,down.x-second.x,second.vecX],walking&&[walking.from,walking.frame,walking.x-a.x]]};
+  const residualBase=step(enter(1,true)),residual=step(residualBase,{animation:false,vec2X:3,damping2X:.3});
+  const out={results,deny,residual:[residual.x-residualBase.x,residual.vec2X,residual.damping2X],inherited:[up&&[up.from,up.frame,up.x-first.x,first.vecX],down&&[down.from,down.frame,down.x-second.x,second.vecX],walking&&[walking.from,walking.frame,walking.x-a.x]]};
   pack.dispose();chain.dispose();j1.dispose();return out;
  });
  const near=(a,b)=>assert(Math.abs(a-b)<1e-8,`${a} != ${b}`);
@@ -79,7 +80,7 @@ try{
    assert.equal(q.qi,10);assert.deepEqual(q.cues,[264]);assert(!q.hits.length&&!q.grants.length&&!q.steel.length&&!q.dust.length);assert.deepEqual(q.end,[268,269,270,271,272,273,274,275]);
   }
  }
- assert(r.deny.every(Boolean),JSON.stringify(r.deny));assert.deepEqual(r.inherited.map(x=>x.slice(0,2)),[["砍1",258],["砍2",195],["walk",258]]);
+ assert(r.deny.every(Boolean),JSON.stringify(r.deny));near(r.residual[0],6.75);near(r.residual[1],2.7);near(r.residual[2],.3);assert.deepEqual(r.inherited.map(x=>x.slice(0,2)),[["砍1",258],["砍2",195],["walk",258]]);
  near(r.inherited[0][2],r.inherited[0][3]*.5);near(r.inherited[1][2],r.inherited[1][3]*.5);near(r.inherited[2][2],3.5);
  console.log(JSON.stringify({paths:r.results.length,denied:r.deny.length,rows:r.results.map(q=>({face:q.face,kind:q.kind,early:q.early,branch:q.branch,qi:q.qi,cues:q.cues,dust:q.dust,hit:q.hits.map(v=>[v[0],v[1].id]),steel:q.steel,grants:q.grants.map(v=>v[0])})),inherited:r.inherited}));
 }finally{await browser.close();}

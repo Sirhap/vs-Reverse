@@ -17,14 +17,16 @@ export function enterJuggoDirectionJ(pack,a,input,{enabled=true,x=a?.x,speedPlus
  const idle=a.active==="move"&&a.actionState===0&&a.pose==="idle",walk=!down&&a.active==="move"&&a.pose==="walk"&&a.actionState===0&&a.frame>=10&&a.frame<23&&a.vecX===7*a.facing;
  const chain=a.active==="candidate-j"&&a.candidateJ?.frame===a.frame&&hasJuggoChainGrant(a.candidateJ,group);
  if(!idle&&!walk&&!chain)return null;
- return sign(pack,{id:"juggo",actorSymbol:505,group,from:a.active==="candidate-j"?a.actionLabel:a.pose,x:x+(idle?0:(a.vecX??0)*speedPlus),y:a.y,facing:a.facing,
+ const residual=a.vec2X??0,damping2X=a.damping2X??0;
+ return sign(pack,{id:"juggo",actorSymbol:505,group,from:a.active==="candidate-j"?a.actionLabel:a.pose,x:x+((idle?0:a.vecX??0)+residual)*speedPlus,y:a.y,facing:a.facing,vec2X:decay(residual,damping2X*speedPlus/.5),damping2X,
   frame:down?195:258,actionLabel:down?"砍技1":"砍技2",actionState:11,pose:"attack",vecX:(down?10.5:14)*a.facing,vecY:0,dampingX:down?0:1.4,
   pendingEntry:true,steelBody:false,shadow:true,checking:down,branch:false,qiDelta:0,soundFrame:null,dustCue:false,event:"begin"});
 }
-export function stepJuggoDirectionJ(pack,s,{animation=false,worldRan=true,constrainedX=s.x,speedPlus=.5,targetBody=null}={}){
+export function stepJuggoDirectionJ(pack,s,{animation=false,worldRan=true,constrainedX=s.x,speedPlus=.5,targetBody=null,vec2X=s.vec2X??0,damping2X=s.damping2X??0}={}){
  if(!owns(pack,s))throw TypeError("Original Juggo directional J required");
  if(!worldRan)return s;
- let frame=s.frame,x=constrainedX+(s.pendingEntry?0:s.vecX*speedPlus),v=s.pendingEntry?s.vecX:decay(s.vecX,s.dampingX*speedPlus/.5),
+ let frame=s.frame,x=constrainedX+(s.pendingEntry?0:(s.vecX+vec2X)*speedPlus),v=s.pendingEntry?s.vecX:decay(s.vecX,s.dampingX*speedPlus/.5),
+  v2=s.pendingEntry?vec2X:decay(vec2X,damping2X*speedPlus/.5),
   d=s.dampingX,checking=s.checking,shadow=s.shadow,steel=s.steelBody,branch=s.branch,actionLabel=s.actionLabel,actionState=s.actionState,qiDelta=0,soundFrame=null,dustCue=false,event=null;
  // The checker is not a HitVO; original renderCheckTargetHit uses target body intersection,
  // before action input. It must not manufacture damage or require a damage-capable victim.
@@ -41,10 +43,10 @@ export function stepJuggoDirectionJ(pack,s,{animation=false,worldRan=true,constr
    case 259:qiDelta=10;break;
    case 264:soundFrame=frame;checking=true;shadow=false;event="checker";break;
    case 237:case 268:case 290:checking=false;steel=false;actionState=40;event="end";break;
-   case 209:case 242:case 276:case 301:return F({...s,x,frame:1,pose:"idle",actionLabel:"站立",actionState:0,vecX:0,vecY:0,dampingX:0,checking:false,steelBody:false,shadow:false,pendingEntry:false,qiDelta:0,soundFrame:null,dustCue:false,event:"idle"});
+   case 209:case 242:case 276:case 301:return F({...s,x,frame:1,pose:"idle",actionLabel:"站立",actionState:0,vecX:0,vecY:0,dampingX:0,vec2X:v2,damping2X,checking:false,steelBody:false,shadow:false,pendingEntry:false,qiDelta:0,soundFrame:null,dustCue:false,event:"idle"});
   }
  }
- return sign(pack,{...s,x,frame,vecX:v,dampingX:d,checking,shadow,steelBody:steel,branch,actionLabel,actionState,pendingEntry:false,qiDelta,soundFrame,dustCue,event});
+ return sign(pack,{...s,x,frame,vecX:v,dampingX:d,vec2X:v2,damping2X,checking,shadow,steelBody:steel,branch,actionLabel,actionState,pendingEntry:false,qiDelta,soundFrame,dustCue,event});
 }
 export function readJuggoDirectionJHitVO(pack,s){
  return owns(pack,s)?hits[pack.attackId(s.frame)]??null:null;
