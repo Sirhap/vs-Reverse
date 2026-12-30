@@ -77,7 +77,7 @@ export function createYinGroundMedia(entry,slash,{getSfxGain,rng=Math.random,mag
      if(!sound.isPlaying(2)&&!sound.isPlaying(3)&&rng()<=.5)sound.play(voice.order[Math.floor(rng()*voice.order.length)]);
     }
     if(type===4&&["zh1","zh12","zh3","zh31","cbs1"].includes(h.id)){track.mark({source:690,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});play(4);}
-    if(type===5&&["zh2","bs","cbs"].includes(h.id)){track.mark({source:679,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});play(6);track.flash();track.startShake(6,400);}
+    if(type===5&&(h.energyBurst||["zh2","bs","cbs"].includes(h.id))){track.mark({source:679,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});play(6);track.flash();track.startShake(6,400);}
    }
    if(worldRan)for(const e of battle.p1.zhao3Events??[]){
     if(e.type==="victim-voice"){if(!sound.isPlaying(23))play(23);}
