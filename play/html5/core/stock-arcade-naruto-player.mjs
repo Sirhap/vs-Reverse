@@ -1,3 +1,4 @@
+import {startStockNarutoReplacement,ownsStockNarutoReplacement,stepStockNarutoReplacement,stockNarutoReplacementDone} from "./stock-naruto-replacement.mjs";
 import {oneTailAirIAvailable,ownsOneTailAirI,stepOneTailAirI,readOneTailAirIHit} from "./stock-arcade-naruto-one-tail-air-i.mjs";
 import {hasOneTailDashEntry,stepOneTailDash} from "./stock-arcade-naruto-four-tail-dash.mjs";
 import {oneSIChord,oneSIGrant,ownsOneSI,stepOneSI,applyOneSISteel,oneWIChord,oneWIGrant,ownsOneWI,oneIChord,oneIGrant,ownsOneI,stepOneI,readOneIHit} from "./stock-arcade-naruto-one-tail-i.mjs";
@@ -128,7 +129,22 @@ export function readArcadeNarutoPlayerBody(a,mission){
  return local?stockSecondJWorldRect(local,a):null;
 }
 export function stepArcadeNarutoPlayer(a,mission,opponent,input,context){
- const r=stepArcadeNarutoPlayerOwned(a,mission,opponent,input,context);
+ const pack=context?.resources?.p1?.narutoFormReplacement;
+ if(source(a,mission)&&a.actorSymbol===1302&&a.active==="naruto-yw-hurt"&&a.grounded&&!a.inAir&&!a.narutoReplacement&&context.actionEnabled!==false&&input.assist){
+  const n=stepTransformedNarutoHurt(a,context);
+  const replacement=n&&startStockNarutoReplacement(pack,{...a,comicType:1,x:n.x,y:n.y},input,a.formHurtHistory,{speedPlus:context.speedPlus??.5});
+  if(replacement){
+   const camera={zoom:context.camera.zoom,autoZoomMin:1,screenRect:context.camera.targetRect},m=resolveStagePosition({...n,x:n.x+replacement.deltaX,isFighter:true},{stage:context.stage,camera}),facing=m.x<opponent.x?1:-1,w=createStockWalk("naruto_yw",{...m,facing});
+   const next={...m,...w,id:a.id,active:"naruto-yw-move",pose:"idle",actionLabel:"站立",actionState:0,frame:1,formChild:2,formWalk:w,move:null,formHurtHistory:null,narutoReplacement:replacement,
+    qi:replacement.paidQi,energy:replacement.paidEnergy,energyOverLoad:replacement.overload,energyCooldown:23,fzqi:Math.min(100,n.fzqi+.2),justDefenseFrames:6,hitGap:0,canBeHit:true,isAllowBeHit:true,justFormHurtResume:false,cachedBodyFrame:1};
+   return f({boundary:null,actor:seal(next,mission)});
+  }
+ }
+ let r=stepArcadeNarutoPlayerOwned(a,mission,opponent,input,context);
+ if(r?.actor&&a.narutoReplacement&&!a.narutoReplacement.hold&&ownsStockNarutoReplacement(pack,a.narutoReplacement)){
+  const n=stepStockNarutoReplacement(pack,a.narutoReplacement,{effectAnimation:context.animation,fighterAnimation:context.animation});r=f({...r,actor:seal({...r.actor,narutoReplacement:stockNarutoReplacementDone(n)?null:n,...(n.reenable?{canBeHit:true,isAllowBeHit:true,hitGap:0}:{})},mission)});
+ }
+
  if(r?.actor?.active==="naruto-sw-move"&&r.actor.frame===1&&(a.active!=="naruto-sw-move"||a.pose==="walk"&&r.actor.pose==="idle"))return f({...r,actor:seal({...r.actor,justDefenseFrames:6},mission)});
  return r;
 }
@@ -428,6 +444,10 @@ export function retainArcadeNarutoGauges(a,m,values,previous=null){
   const form=restoreTransformedNarutoRound(a,previous);return form?seal({...form,...values},m):null;
  }
  return seal({...a,...values},m);
+}
+export function advanceOneTailReplacementWorld(a,m,pack,animation){
+ if(!source(a,m)||a.actorSymbol!==1302||!a.narutoReplacement?.hold||!ownsStockNarutoReplacement(pack,a.narutoReplacement))return null;
+ return seal({...a,narutoReplacement:stepStockNarutoReplacement(pack,a.narutoReplacement,{effectAnimation:animation})},m);
 }
 export function captureArcadeNarutoRender(a,m){return source(a,m)?seal({...a,renderX:a.x,renderY:a.y},m):null;}
 export function moveArcadeNarutoPush(a,m,x){return source(a,m)&&Number.isFinite(x)?seal({...a,x},m):null;}

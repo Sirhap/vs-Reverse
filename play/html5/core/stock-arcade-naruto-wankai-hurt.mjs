@@ -16,7 +16,7 @@ export function beginTransformedNarutoHurt(a,vo,r,d,frame,arrow,chadAir=false){
  const h=f({kind:"hit",attacker:"p2",target:"p1",frame,sourceAction:chadAir?"naruto-four-tail-chad-air-counter":air?"naruto-four-tail-air-hurt":p.source,...(air?{interruptedFrame:a.frame,priorVelocity:f([a.vecX,a.vecY]),victimYBefore:a.y}:{}),...(arrow?{detachedArrow:true,sourceFrame:frame}:{}),
   hitVO:vo,hitType:vo.hitType,hpBefore:a.hp,hpAfter:a.hp-vo.power,hitRect:r,hitCenter:f({x:r.x+r.width/2,y:r.y+r.height/2}),hurtVelocity:f({x:vo.hitx*d,y:chadAir?vo.hity:air?-3:0})});
  return {hit:h,actor:{...(isOneTailGuard(a)?clearOneTailGuard(a):isFourTailGuard(a)?clearFourTailGuard(a):a),active:p.prefix+"-hurt",pose:"hurt",actionLabel:"被打",frame:p.first,actionState:21,hp:h.hpAfter,qi:Math.min(300,a.qi+vo.power*.08),
-  formJ:null,bishaState:null,superSteel:false,formCue:null,formUState:null,formDownUState:null,formDownJState:null,formUpJState:null,formUpUState:null,steel:false,steelContactFlash:false,fourAirJState:null,fourAirUState:null,formAirHurt:air,formHurtAge:0,formHurtHold:Math.max(4,Math.round(vo.hurtTime*.03)+3),hitGap:4,canBeHit:false,isAllowBeHit:false,cachedBodyFrame:null,
+  formHurtHistory:f([...(a.active===p.prefix+"-hurt"?a.formHurtHistory??[]:[]),vo]),formJ:null,bishaState:null,superSteel:false,formCue:null,formUState:null,formDownUState:null,formDownJState:null,formUpJState:null,formUpUState:null,steel:false,steelContactFlash:false,fourAirJState:null,fourAirUState:null,formAirHurt:air,formHurtAge:0,formHurtHold:Math.max(4,Math.round(vo.hurtTime*.03)+3),hitGap:4,canBeHit:false,isAllowBeHit:false,cachedBodyFrame:null,
   isCross:false,isDashing:false,vecX:h.hurtVelocity.x,vecY:h.hurtVelocity.y,dampingX:.1,dampingY:.5,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,isApplyG:true,isFighter:true,gravity:a.gravity??4}};
 }
 export function stepTransformedNarutoHurt(a,c){
@@ -33,5 +33,5 @@ export function stepTransformedNarutoHurt(a,c){
  }
  const formWalk=createStockWalk(p.key,s);
  return {...s,...formWalk,id:a.id,formWalk,formChild:0,formAirHurt:false,fourAirSpent:false,active:p.prefix+"-move",pose:"idle",actionLabel:"站立",actionState:0,grounded:true,
-  hitGap:0,isAllowBeHit:false,canBeHit:false,justFormHurtResume:true,cachedBodyFrame:null,formHurtAge:age,vecX:0,vecY:0};
+  hitGap:0,isAllowBeHit:false,canBeHit:false,justFormHurtResume:true,cachedBodyFrame:null,formHurtHistory:null,formHurtAge:age,vecX:0,vecY:0};
 }
