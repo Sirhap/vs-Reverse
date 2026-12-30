@@ -16,6 +16,7 @@ export function createDidalaHeavyMedia(entry,{getSfxGain,random=Math.random,slas
  const heavy=entry?.didalaHeavy,voice=entry?.didalaVoice,direction=entry?.didalaDirectionJ,type6=entry?.didalaType6;
  if(!isOriginalDidalaChain(entry?.didalaChain)||!isOriginalStockHeavyContact(heavy)||!isOriginalIchigoHurtVoice(voice)||!isOriginalDidalaDirectionJ(direction)||!isOriginalTentenType6(type6)||!isVerifiedOriginalFirstJFx(slash))return null;
  const track=createStockHitEffectTrack(e=>{
+  if(e.source===397)return entry.didalaCatchFx.read(e.age);
   if(e.source===825)return fire.read(825,Math.max(0,e.age-1));
   if(e.source===679)return launch.impact.read(e.age);
   if(e.source===543||e.source===261)return launch.floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age);
@@ -23,7 +24,7 @@ export function createDidalaHeavyMedia(entry,{getSfxGain,random=Math.random,slas
   if(e.source===519){const cell=slash.frames[Math.max(0,e.age-1)];return cell?{image:slash.atlas,cell}:null;}
   const cell=heavy.frames[Math.max(0,e.age-1)];return cell?{image:heavy.image,cell}:null;
  });
- const audio=createLocalRoundAudio({15:fire.voice,62:entry.didalaGroundU.sound(1005),6:launch.impact.audio,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2],1:slash.audio.hit,9:heavy.audio[9],29:type6.voice,...voice.audio},[1,2,3,6,9,15,62,16,22,23,29],{getSfxGain});
+ const audio=createLocalRoundAudio({25:entry.didalaCatchFx.audio,15:fire.voice,62:entry.didalaGroundU.sound(1005),6:launch.impact.audio,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2],1:slash.audio.hit,9:heavy.audio[9],29:type6.voice,...voice.audio},[1,2,3,6,9,15,62,16,22,23,25,29],{getSfxGain});
  let attached=null;
  let decision=null,active=false,counter=0,stamps=[],captures=0;const cache=new Map();
  function capture(s){if(cache.has(s.frame))return cache.get(s.frame);
@@ -59,13 +60,17 @@ export function createDidalaHeavyMedia(entry,{getSfxGain,random=Math.random,slas
   }
   for(const h of contacts){
    if(h.attacker!=="p2"||h.kind!=="hit")continue;
-   if(h.hitType===7&&[73,198,268].includes(h.detachedSymbol)){
+   if(h.hitType===11&&["sh1","sh2"].includes(h.id)){
+    track.mark({source:397,...h.hitCenter,age:0});audio.play(25);track.cue(25);
+    continue;
+   }
+   if(h.hitType===7&&(h.id==="sh22"||[73,198,268].includes(h.detachedSymbol))){
     track.mark({source:825,...h.hitCenter,age:0,add:true});track.flash(.2);track.startShake(6,400);
     audio.play(15);track.cue(15);
     attached={display:0,next:0,finished:false,x:battle.p1.x,y:battle.p1.y};
     continue;
    }
-   const e=h.hitType===5&&h.id==="zh2"?[679,6,true]:h.hitType===3&&["k3","k4","kj1"].includes(h.id)?[651,9,true]:h.hitType===6&&h.id==="kj2"?[507,29,true]:h.hitType===1&&h.id==="kj21"?[519,1,false]:null;
+   const e=h.hitType===5&&h.id==="zh2"?[679,6,true]:h.hitType===3&&["k3","k4","kj1","sh12"].includes(h.id)?[651,9,true]:h.hitType===6&&h.id==="kj2"?[507,29,true]:h.hitType===1&&h.id==="kj21"?[519,1,false]:null;
    if(!e)continue;
    track.mark({source:e[0],...h.hitCenter,age:0,rotation:Math.floor(random()*360),add:true});track.cue(e[1]);audio.play(e[1]);
    if(e[2]){track.flash(.2);track.startShake(6,400);}

@@ -12,13 +12,22 @@ T = runpy.run_path(str(TOOLS / 'export-stock-title-menu.py'))
 J = T['_SPRITES']
 SHA = '3af9755efc048c4d68229105d9faf77080d98df4e7abd94d87d1e3c796ef78c7'
 OUTER = (65536, 0, 0, 65582, -13, -478)
-GROUPS={'air-u':set(range(97,116)), 'air-j':set(range(80,92)), 'dash':set(range(29,44)), 'motion':{1,*range(10,27),*range(45,70),*range(989,1074)},
+GROUPS={'throw1':set(range(411,427)), 'throw2':set(range(433,471)),
+        'air-u':set(range(97,116)), 'air-j':set(range(80,92)), 'dash':set(range(29,44)), 'motion':{1,*range(10,27),*range(45,70),*range(989,1074)},
         'j1':set(range(125,136)), 'reactions':{*range(883,907),*range(907,957),*range(969,982),*range(1090,1116),*range(1120,1144)},
         'chain':{*range(141,159),*range(160,180),*range(182,210)},
         'direction-j':{*range(215,246),*range(250,270),*range(271,290)},
         'ground-u':{*range(301,326),*range(334,379),*range(380,404)}}
-CUES={'air-u':{},'air-j':{82:46},'ground-u':{302:100,304:75,339:205,343:101,355:62,381:100,382:32},'direction-j':{216:74,219:130,252:100,253:101,272:46},'chain':{145:46,162:100,163:101,184:110,186:101},'dash':{30:32},'motion':{993:358,1004:522,1057:358},'j1':{128:46},'reactions':{971:32,1095:523}}
+CUES={'throw1':{416:[100,101]},'throw2':{440:74,448:279},
+      'air-u':{},'air-j':{82:46},'ground-u':{302:100,304:75,339:205,343:101,355:62,381:100,382:32},'direction-j':{216:74,219:130,252:100,253:101,272:46},'chain':{145:46,162:100,163:101,184:110,186:101},'dash':{30:32},'motion':{993:358,1004:522,1057:358},'j1':{128:46},'reactions':{971:32,1095:523}}
+THROW_MARKS={'throw1':{412:'sh1atm',413:'sh1atm',419:'sh12atm',420:'sh12atm'},
+             'throw2':{434:'sh2atm',435:'sh2atm',448:'sh22atm',449:'sh22atm'}}
 VOICES={'hurt':1}
+def shared_sound(i,base,frame):
+    folder=TOOLS.parent/'assets'/('stock-didala-'+base)
+    record=json.loads((folder/'manifest.json').read_bytes())['audio'][str(frame)]
+    assert record['id']==i and W['sha']((folder/record['path']).read_bytes())==record['sha256']
+    return dict(record,path=f"../{folder.name}/{record['path']}")
 NESTED={15:12,41:6,125:1,500:5,505:6,510:6,521:12}
 def color_id(leaf,mul,add):
     if isinstance(add,tuple):
@@ -82,6 +91,7 @@ def export(assets,jar,out):
             expected={82:bytes.fromhex('02a6140000'),355:bytes.fromhex('0138180000'),219:bytes.fromhex('080100000000453e6c3f'),993:bytes.fromhex('080100000000f041083f'),1057:bytes.fromhex('080100000000f041083f')}
             assert b[2:]==expected.get(f,b'\0')
             if f==99:air_sounds.append(W['u16'](b))
+            elif f==416:cues.setdefault(f,[]).append(W['u16'](b))
             else:cues[f]=W['u16'](b)
         tags.append((k,b))
         if k==1:
@@ -100,7 +110,7 @@ def export(assets,jar,out):
                     assert sym=={'zh1atm':198,'zh3atm':268,'tzatm':73}[name] and mat[:4]==W['IDENTITY'][:4]
                     if f in (99,304,382):spawns[sym]=mat
                     continue
-                assert name in ('AImain','bdmn','tkatm','k1atm','k2atm','k3atm','k4atm','kj1atm','kj2atm','kj21atm','zh21atm','zh2atm') and (name=='AImain' or sym in (5,59))
+                assert name in ('AImain','bdmn','tkatm','k1atm','k2atm','k3atm','k4atm','kj1atm','kj2atm','kj21atm','zh21atm','zh2atm','sh1atm','sh12atm','sh2atm','sh22atm') and (name=='AImain' or sym in (5,59))
                 if name!='AImain':markers[name]=mat
                 continue
             mul=color[0][0];add=color[1][0]
@@ -124,7 +134,14 @@ def export(assets,jar,out):
         assert bool(visual)==(f not in (33,34,35,973,974,975))
         labels=[k for k in markers if k.endswith('atm')];assert len(labels)<=1
         rows[f]=[visual,markers.get('bdmn'),markers.get(labels[0]) if labels else None]
+        if 411<=f<427 or 433<=f<471:
+            group='throw1' if f<427 else 'throw2'
+            mark=labels[0] if labels else None
+            assert mark==THROW_MARKS[group].get(f) and ('bdmn' in markers)==(group=='throw1')
+            rows[f].append(mark)
     expected=set()
+    for group,marks in THROW_MARKS.items():
+        if group in GROUPS:expected.update(marks)
     if 'air-j' in GROUPS:expected.update(range(82,85))
     if 'j1' in GROUPS:expected.update([127,128]);assert rows[128][2]==(38192,0,0,40426,93,-486)
     if 'chain' in GROUPS:expected.update([145,146,147,164,165,166,186,187,188])
@@ -135,8 +152,9 @@ def export(assets,jar,out):
     groups={'ground-u':(198,268),'air-u':(73,)}
     expected_shots={symbol for group in GROUPS for symbol in groups.get(group,())}
     assert set(spawns)==expected_shots
-    if expected_shots:
+    if expected_shots or THROW_MARKS.keys() & GROUPS.keys():
         assert W['frame_states'](W['tags'](g(39,59),4),1)[0][1]=={1:(4,W['IDENTITY'],None)}
+    if expected_shots:
         def transform_bounds(rect,mat):
             l,r,t,b=rect;a,c0,c,d,x,y=mat
             return [(x+(a*px+c*py)/65536,y+(c0*px+d*py)/65536) for px in (l,r) for py in (t,b)]
@@ -202,12 +220,16 @@ def export(assets,jar,out):
                 path=Path(name).name.replace('_','-');(dest/path).write_bytes(buf)
                 faces[role]=dict(path=path,width=im.width,height=im.height,sha256=W['sha'](buf),source=name)
         if group=='air-u':
-            for i,base,frame in [(74,'direction-j','216'),(75,'ground-u','304')]:
-                folder=TOOLS.parent/'assets'/('stock-didala-'+base)
-                record=json.loads((folder/'manifest.json').read_bytes())['audio'][frame]
-                assert i in air_sounds and record['id']==i and W['sha']((folder/record['path']).read_bytes())==record['sha256']
-                audio[i]=dict(record,path=f"../{folder.name}/{record['path']}")
+            audio[74]=shared_sound(74,'direction-j',216)
+            audio[75]=shared_sound(75,'ground-u',304)
         for sf,i in CUES[group].items():
+            if group=='throw1':
+                for sound,frame in zip(i,(162,163),strict=True):
+                    audio[sound]=shared_sound(sound,'chain',frame)
+                continue
+            if group=='throw2' and i==74:
+                audio[sf]=shared_sound(i,'direction-j',216)
+                continue
             if group=='air-j':
                 # F82 uses the same #46 sample as J1, with an authored OutPoint.
                 base=TOOLS.parent/'assets/stock-didala-j1'
@@ -231,6 +253,7 @@ def export(assets,jar,out):
                children={s:children[s] for s in sorted(used)},cells=cells,faces=faces,audio=audio,voices=voices,
                atlas=dict(path='actor.png',width=w,height=h,sha256=W['sha'](png)))
         if group_shots:m['shots']=group_shots
+        if group=='throw1':m['cues']=CUES[group]
         doc=(json.dumps(m,separators=(',',':'))+'\n').encode();(dest/'manifest.json').write_bytes(doc)
         print(group,W['sha'](doc),len(doc),len(png),flush=True)
 if __name__=='__main__':

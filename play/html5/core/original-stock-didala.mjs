@@ -1,6 +1,8 @@
 // Didala F2 #524: straight-RGB authored white transformation variants, nested placement clocks and native PCM.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({dash:"e08ee1cc0d3fc40772332587c4589eea0b33ca095ef80e52bb23b01e9e78ccbf",motion:"cd90cb6eba41d11d377f0fd2b7421e8333472ab0cc1b56c906b36bc2f0d50ebe",
+ throw1:"b7b15ce38eec8c77c0bd204b32aa103160d59097bf4de9b450f2030dad1cb942",
+ throw2:"36c368b2398e0e066cfc3a9cff27309c9f2529735df87b6816d10ac7776bfb68",
  "air-u":"ec8027684643f3bbb08fe6de0cd079df21bb68ca66d5df09986a6529c5120964",
  "air-j":"950e63d5ba9a873582be8c6e685c909844dacbe39e7033cad5ab92adb846f515",
  "ground-u":"43a75810a6e3f6f14523e909c7eaa83caaa27593040574d058fb874cb3d58b02",
@@ -9,6 +11,8 @@ const pins=Object.freeze({dash:"e08ee1cc0d3fc40772332587c4589eea0b33ca095ef80e52
  j1:"675c3c8bdba5b7c2791c8b3ec71f8c572f2ce36951c94ceb537141dc4044c107",
  reactions:"3bc608255dc17adb021845e56abc94c59d0a9ddb875c3c0c36e7384c726dfea8"});
 const own=new WeakMap();
+export const loadOriginalDidalaThrow1=o=>load("throw1",o),isOriginalDidalaThrow1=p=>own.get(p)==="throw1";
+export const loadOriginalDidalaThrow2=o=>load("throw2",o),isOriginalDidalaThrow2=p=>own.get(p)==="throw2";
 export const loadOriginalDidalaAirU=o=>load("air-u",o),isOriginalDidalaAirU=p=>own.get(p)==="air-u";
 export const loadOriginalDidalaAirJ=o=>load("air-j",o),isOriginalDidalaAirJ=p=>own.get(p)==="air-j";
 export const loadOriginalDidalaDash=o=>load("dash",o),loadOriginalDidalaChain=o=>load("chain",o),loadOriginalDidalaDirectionJ=o=>load("direction-j",o),loadOriginalDidalaGroundU=o=>load("ground-u",o);
@@ -59,8 +63,11 @@ async function load(group,{signal}={}){
    return {x:Math.min(...xx),y:Math.min(...yy),width:Math.max(...xx)-Math.min(...xx),height:Math.max(...yy)-Math.min(...yy)};
   }
   const pack=Object.freeze({
-   face:role=>image.get(role)??null,sound:f=>audio.get(f)??null,voice:key=>["hurt","hurt1","hurtFly","fly","die"].includes(key)?voices.get("hurt")??null:null,
+   face:role=>image.get(role)??null,sound:m.cues?
+    (f,channel=0)=>audio.get(m.cues[f]?.[channel])??null:f=>audio.get(f)??null,
+   voice:key=>["hurt","hurt1","hurtFly","fly","die"].includes(key)?voices.get("hurt")??null:null,
    bodyArea:(f,x,y,face)=>box(1,f,x,y,face),attackArea:(f,x,y,face)=>box(2,f,x,y,face),
+   attackLabel:f=>image.size?row(f)?.[3]??null:null,
    draw(ctx,f,x,y,face,childTick=0){
     const layers=row(f)?.[0],im=image.get("actor");
     if(!layers||!im||!valid(x,y,face)||!Number.isSafeInteger(childTick)||childTick<0)return false;
