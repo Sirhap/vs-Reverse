@@ -77,9 +77,9 @@ try{
   }else if(process.env.BVN_DIDALA_GROUND_ROUTE==="air-dash"){
    const {exerciseDidalaAirDash}=await import("./helpers/didala-air-dash.mjs");
    await exerciseDidalaAirDash({p,c});
-  }else if(process.env.BVN_DIDALA_GROUND_ROUTE==="throws"){
+  }else if(["throws","throws-keyboard"].includes(process.env.BVN_DIDALA_GROUND_ROUTE)){
    const {exerciseDidalaThrows}=await import("./helpers/didala-throws.mjs");
-   await exerciseDidalaThrows({p,c});
+   await exerciseDidalaThrows({p,c,keyboard:process.env.BVN_DIDALA_GROUND_ROUTE==="throws-keyboard"});
   }else if(process.env.BVN_DIDALA_GROUND_ROUTE==="air-j"){
    const {exerciseDidalaAir}=await import("./helpers/didala-air.mjs");
    await exerciseDidalaAir(p);

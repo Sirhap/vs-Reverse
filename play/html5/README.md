@@ -17,6 +17,7 @@
 make test-didala                          # 所有迪达拉浏览器用例
 make test-didala CASE=list                # 列出场景
 make test-didala CASE=touch,jump,throws   # 触屏布局、二段跳和双投
+make test-didala CASE=throws-keyboard     # 桌面键盘方向键与小键盘双投
 make test-didala CASE=air-u REPEAT=5      # 重复检查空中投弹，逐次独立启动
 make test-didala CASE=missing-throw       # 拦截投技音效，确认不能进入对战
 ```

@@ -1,8 +1,15 @@
 import assert from "node:assert/strict";
 import {didalaControls} from "./didala-controls.mjs";
 
-export async function exerciseDidalaThrows({p,c}){
- const {wait,press}=await didalaControls({p,c});
+export async function exerciseDidalaThrows({p,c,keyboard=false}){
+ const {wait,press:touchPress}=await didalaControls({p,c});
+ async function keyboardPress(keys,pred){
+  const list=[keys].flat();
+  for(const key of list)await p.keyboard.down(key);
+  try{return await wait(pred,list.join("+"));}
+  finally{for(const key of [...list].reverse())await p.keyboard.up(key);}
+ }
+ const press=keyboard?keyboardPress:touchPress;
  const ready=()=>wait(r=>r.p2.pose==="idle"&&r.p1.pose==="idle"&&r.p1.hp===1000,"restore");
  for(const [key,first,finish,hp,effect,counts] of [
   ["Numpad1",411,419,950,651,[4156,4130]],
