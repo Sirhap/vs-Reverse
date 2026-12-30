@@ -1,0 +1,48 @@
+// Original Ikkaku #437 neutral Bisha: authored face, cut-in flash and
+// distinct F598 actor PCM + common ground dash #386.
+import {isOriginalIkkakuGroundBisha} from "./original-stock-ikkaku.mjs";
+import {isIkkakuGroundBisha} from "./stock-ikkaku-ground-bisha.mjs";
+import {createStockBishaCutInPainter,startStockBishaCutIn,advanceStockBishaCutIn,isOriginalStockBishaCutIn} from "./original-stock-bisha-cut-in.mjs";
+import {getOriginalKonAudioBuffers} from "./original-kon-audio.mjs";
+import {isVerifiedOriginalKonEffects,readOriginalKonEffectFrame} from "./original-kon-effects.mjs";
+import {createLocalRoundAudio} from "./local-round-audio.mjs";
+import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
+
+export function createIkkakuBishaMedia(entry,{getSfxGain}={}){
+ const p=entry?.ikkakuGroundBisha,cutIn=entry?.ikkakuBishaCutIn,fx=entry?.ikkakuBishaFx,dash=entry?.ikkakuBishaDust;
+ if(!isOriginalIkkakuGroundBisha(p)||!isOriginalStockBishaCutIn(cutIn)||!isVerifiedOriginalKonEffects(fx)||!dash?.read(0))return null;
+ const painter=createStockBishaCutInPainter(cutIn,p),b8=getOriginalKonAudioBuffers(entry.ikkakuBishaAudio)?.[8],a=p.sound(598),d18=dash.audio[18];
+ if(!painter||!b8||!a||!d18)return null;
+ const audio=createLocalRoundAudio({8:b8,18:d18,598:a},[8,18,598],{getSfxGain}),track=createStockHitEffectTrack(()=>null);
+ let cut=null,flash=null,dust=null,last=null;const cues=[];
+ const play=id=>{cues.push(id);audio.play(id);};
+ return Object.freeze({
+  unlock:audio.unlock,dispose(){audio.destroy();track.reset();cut=null;flash=null;dust=null;last=null;},
+  hidden:()=>cut!=null,drawBack:ctx=>cut?painter.draw(ctx,cut):false,
+  advance(animation,actor,target,camera){
+   track.advance(animation);if(cut)cut=advanceStockBishaCutIn(cut);
+   if(flash&&animation&&++flash.age>=16)flash=null;
+   if(dust&&animation&&!dash.read(++dust.age))dust=null;
+   const s=actor.ikkakuBisha;
+   if(!isIkkakuGroundBisha(p,s)||actor.active!=="ikkaku-bisha"){cut=null;flash=null;last=null;return;}
+   if(s.frame===last)return;last=s.frame;
+   if(s.cutInStart){cut=startStockBishaCutIn(actor.x,target.x,camera.zoom);flash={x:actor.x,y:actor.y-50,age:0};play(8);}
+   if(s.cutInEnd)cut=null;
+   if(s.shine)track.flash(.2);
+   if(s.dust){dust={x:actor.x,y:actor.y,facing:actor.facing,age:0};play(18);}
+   if(s.soundFrame===598)play(598);
+  },
+  draw(ctx){
+   if(flash){const r=readOriginalKonEffectFrame(fx,"flash",flash.age),c=r?.cell;if(c){
+    ctx.save();try{ctx.globalCompositeOperation="lighter";ctx.imageSmoothingEnabled=false;
+     ctx.drawImage(r.image,c.sx,c.sy,c.sw,c.sh,flash.x+c.x,flash.y+c.y,c.sw,c.sh);
+    }finally{ctx.restore();}
+   }}
+   if(dust){const f=dash.read(dust.age),r=f?.cell;if(r){
+    ctx.save();try{ctx.translate(dust.x,dust.y);ctx.scale(dust.facing,1);ctx.drawImage(f.image,r.sx,r.sy,r.width,r.height,r.x,r.y,r.width,r.height);}
+    finally{ctx.restore();}
+   }}
+  },
+  shine:ctx=>track.shine(ctx,0),witness:()=>({cut:cut?.frame??null,flash:flash?.age??null,dust:dust?{source:386,frame:dash.read(dust.age)?.frame}:null,cues:[...cues],shine:track.witness().shine})
+ });
+}
