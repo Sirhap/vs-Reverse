@@ -1,3 +1,4 @@
+import {hasNeixuGuardGrant} from "./stock-ichigo-neixu-guard.mjs";
 // Native #729 S+U, two distinct original HitVOs and long source BDMN/attack markers.
 import {isOriginalIchigoNeixuDownU} from "./original-stock-ichigo-neixu.mjs";
 import {hasIchigoNeixuGroundGrant} from "./stock-ichigo-neixu-first-j.mjs";
@@ -12,7 +13,7 @@ export function enterNeixuDownU(p,a,input,{entry,enabled=true,x=a?.x}={}){
  const ordinary=a.active==="move"&&a.actionState===0&&a.pose==="idle",
   chain=a.active==="candidate-j"&&a.frame===a.candidateJ?.frame&&hasIchigoNeixuGroundGrant(a.candidateJ,"招2"),
   direction=a.active==="neixu-direction-j"&&a.frame===a.neixuDirectionJ?.frame&&hasNeixuDirectionGrant(entry?.neixuDirectionJ,a.neixuDirectionJ,"招2");
- if(!ordinary&&!chain&&!direction)return null;
+ if(!ordinary&&!chain&&!direction&&!hasNeixuGuardGrant(a))return null;
  return own(p,{id:a.id,actorSymbol:729,frame:548,pose:"attack",actionLabel:"招2",actionState:11,x,y:a.y,facing:a.facing,vecX:0,vecY:0,dampingX:0,qiDelta:0,cue:null,shine:0});
 }
 export function stepNeixuDownU(p,s,{animation=false,worldRan=true,x=s?.x}={}){

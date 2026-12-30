@@ -1,3 +1,4 @@
+import {hasNeixuGuardGrant} from "./stock-ichigo-neixu-guard.mjs";
 // #729 I / W+I: original cut-in and two stationary, independently owned attackers.
 import {isOriginalIchigoNeixuBisha,isOriginalIchigoNeixuSuperBisha} from "./original-stock-ichigo-neixu.mjs";
 import {hasIchigoNeixuGroundGrant} from "./stock-ichigo-neixu-first-j.mjs";
@@ -17,7 +18,7 @@ export function enterNeixuBisha(e,a,input,c){
  direction=a.active==="neixu-direction-j"&&a.frame===a.neixuDirectionJ?.frame&&hasNeixuDirectionGrant(e.neixuDirectionJ,a.neixuDirectionJ,label),
  down=a.active==="neixu-down-u"&&a.frame===a.neixuDownU?.frame&&hasNeixuDownUGrant(e.neixuDownU,a.neixuDownU,label);
  const checker=a.active==="neixu-ground-projectile"&&a.frame===a.neixuGroundProjectile?.frame&&hasNeixuGroundProjectileGrant(e.neixuGroundProjectiles,a.neixuGroundProjectile,label);
- if(!free&&!chain&&!direction&&!down&&!checker)return null;
+ if(!free&&!chain&&!direction&&!down&&!checker&&!(kind==="super"&&hasNeixuGuardGrant(a)))return null;
  return own(states,p,{id:a.id,actorSymbol:729,kind,phase:"cast",pose:"bisha",actionLabel:label,frame:d.start,actionState:12,x:a.x+(a.vecX??0)*(c.speedPlus??.5),y:a.y,facing:a.facing,qi:a.qi-(kind==="super"?300:100),vecX:0,vecY:0,dampingX:0,dampingY:0,casterOnly:false,bodyWarm:true,cues:[],fire:false,shine:0});
 }
 export function stepNeixuBisha(p,s,animation){

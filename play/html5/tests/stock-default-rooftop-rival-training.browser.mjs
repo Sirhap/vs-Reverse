@@ -1345,6 +1345,7 @@ try{
  if(fighter==="ichigo_neixu"&&process.env.BVN_NEIXU_CHAIN==="1"){const {verifyIchigoNeixuChainTraining}=await import("./verify-ichigo-neixu-chain-training.mjs");await verifyIchigoNeixuChainTraining({p,cdp,read,wait});}
  if(fighter==="ichigo_zero"&&process.env.BVN_ZERO_WANKAI_EARLY==="1"){const {verifyIchigoZeroWanKaiEarly}=await import("./verify-ichigo-zero-wankai-early.mjs");await verifyIchigoZeroWanKaiEarly({p,read,wait});}
  if(fighter==="ichigo_zero"&&process.env.BVN_ZERO_WANKAI==="1"){const {verifyIchigoZeroWanKaiTraining}=await import("./verify-ichigo-zero-wankai-training.mjs");await verifyIchigoZeroWanKaiTraining({p,cdp,read,wait});}
+ if(["ichigo_zero","ichigo_neixu"].includes(fighter)&&process.env.BVN_NEIXU_GUARD==="1"){const {verifyNeixuGuard}=await import("./verify-neixu-guard.mjs");await verifyNeixuGuard({p,read,wait,fighter});}
  if(["ichigo_zero","ichigo_neixu"].includes(fighter)&&process.env.BVN_NEIXU_SUPER==="1"){const {verifyNeixuSuperBisha}=await import("./verify-neixu-super-bisha.mjs");await verifyNeixuSuperBisha({p,read,wait,fighter});}
  if(["ichigo_zero","ichigo_neixu"].includes(fighter)&&process.env.BVN_NEIXU_BISHA==="1"){const {verifyNeixuNormalBisha}=await import("./verify-neixu-normal-bisha.mjs");await verifyNeixuNormalBisha({p,read,wait,fighter});}
  if(["ichigo_zero","ichigo_neixu"].includes(fighter)&&process.env.BVN_NEIXU_DIVE==="1"){const {verifyNeixuDive}=await import("./verify-neixu-air-dive.mjs");await verifyNeixuDive({p,read,wait,fighter});}

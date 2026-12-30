@@ -94,8 +94,11 @@ export const NARUTO_ONE_TAIL_GUARD_PROFILE=Object.freeze({fighterId:"naruto",act
 export const NARUTO_FOUR_TAIL_GUARD_PROFILE=Object.freeze({fighterId:"naruto",actorSymbol:1858,defenseType:1,speed:10,start:916,hold:919,recovery:922,body:marker([30447,43076,-194,-22],[65536,65536,-15,-486])});
 export const URYUU_GUARD_PROFILE=Object.freeze({fighterId:"uryuu",actorSymbol:387,defenseType:1,speed:10,start:961,hold:964,recovery:967,body:marker([20561,72356,-175,-416],[65536,65582,-10,-469])});
 export const KENPACHI_GUARD_PROFILE=Object.freeze({fighterId:"kenpachi",actorSymbol:503,defenseType:0,speed:10,start:1036,hold:1039,recovery:1043,body:marker([26443,101731,-281,-797],[65536,65582,-13,-478])});
+// Both legal hosts enter the same #729 timeline (F3, defenseType0).
+export const NEIXU_GUARD_PROFILE=Object.freeze({fighterId:"ichigo_neixu",actorSymbol:729,defenseType:0,speed:9,start:1014,hold:1017,recovery:1020,body:marker([26472,72356,-215,-416],ICHIGO_OUTER)});
+export const ZERO_NEIXU_GUARD_PROFILE=Object.freeze({...NEIXU_GUARD_PROFILE,fighterId:"ichigo_zero"});
 export const DIDALA_GUARD_PROFILE=Object.freeze({fighterId:"didala",actorSymbol:524,defenseType:1,speed:10,start:883,hold:886,recovery:890,body:marker([30392,72356,-275,-416],[65536,65582,-13,-478])});
-const isKnownProfile = profile => profile===DIDALA_GUARD_PROFILE||profile===KENPACHI_GUARD_PROFILE|| profile===URYUU_GUARD_PROFILE|| profile===SASUKE_ZY_GUARD_PROFILE||profile===SASUKE_XZ_GUARD_PROFILE||profile===NARUTO_ONE_TAIL_GUARD_PROFILE||profile===NARUTO_FOUR_TAIL_GUARD_PROFILE|| profile===SASUKE_GUARD_PROFILE || profile === NARUTO_GUARD_PROFILE || profile === ICHIGO_GUARD_PROFILE ||
+const isKnownProfile = profile => profile===DIDALA_GUARD_PROFILE||profile===KENPACHI_GUARD_PROFILE||profile===NEIXU_GUARD_PROFILE||profile===ZERO_NEIXU_GUARD_PROFILE|| profile===URYUU_GUARD_PROFILE|| profile===SASUKE_ZY_GUARD_PROFILE||profile===SASUKE_XZ_GUARD_PROFILE||profile===NARUTO_ONE_TAIL_GUARD_PROFILE||profile===NARUTO_FOUR_TAIL_GUARD_PROFILE|| profile===SASUKE_GUARD_PROFILE || profile === NARUTO_GUARD_PROFILE || profile === ICHIGO_GUARD_PROFILE ||
   profile===ICHIGO_WANJIE_GUARD_PROFILE||profile===RENJI_GUARD_PROFILE||profile===CHAD_GUARD_PROFILE||profile===ULQUIORRA_GUARD_PROFILE||profile===RUKIA_SHIKAI_GUARD_PROFILE||Object.values(ARCADE_ENEMY_GUARD_PROFILES).includes(profile);
 export function isStockArcadeEnemyGuard(actor){
   const p=ARCADE_ENEMY_GUARD_PROFILES[actor?.id];

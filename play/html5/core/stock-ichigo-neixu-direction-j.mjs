@@ -1,3 +1,4 @@
+import {hasNeixuGuardGrant} from "./stock-ichigo-neixu-guard.mjs";
 // Native #729 reachable S+J and W+J -> 砍技21. F284 is an unreferenced
 // timeline behind an unconditional F280 idle; no synthetic route to it.
 import {isOriginalIchigoNeixuDirectionJ} from "./original-stock-ichigo-neixu.mjs";
@@ -13,7 +14,7 @@ export function enterNeixuDirection(p,a,input,{enabled=true,x=a?.x}={}){
   !input?.attack||Boolean(input.up)===Boolean(input.down)||input.jump||input.dash||input.super||input.skill||input.assist||![1,-1].includes(a.facing)||![x,a.y].every(Number.isFinite))return null;
  const label=input.down?"砍技1":"砍技2",ordinary=a.active==="move"&&a.actionState===0&&(a.pose==="idle"||label==="砍技2"&&a.pose==="walk"),
   chain=a.active==="candidate-j"&&a.frame===a.candidateJ?.frame&&hasIchigoNeixuGroundGrant(a.candidateJ,label);
- if(!ordinary&&!chain)return null;
+ if(!ordinary&&!chain&&!(label==="砍技1"&&hasNeixuGuardGrant(a)))return null;
  return own(p,{id:a.id,actorSymbol:729,frame:timelines[label].entry,actionLabel:label,actionState:10,pose:"attack",x,y:a.y,facing:a.facing,vecX:0,vecY:0,dampingX:0,qiDelta:0,cue:null,shine:0});
 }
 export function stepNeixuDirection(p,s,input,{animation=false,worldRan=true,enabled=true,x=s?.x,speedPlus=.5}={}){
