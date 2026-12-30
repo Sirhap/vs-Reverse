@@ -1,4 +1,4 @@
-import {trialOneTailAirHurt} from "./arcade-naruto-one-tail-air-hurt-live.mjs";
+import {trialOneTailAirHurt,trialOneTailDashHurt} from "./arcade-naruto-one-tail-air-hurt-live.mjs";
 import {trialOneTailNativeDash,trialOneTailNativeDashOverload} from "./arcade-naruto-one-tail-native-dash-live.mjs";
 import {trialOneTailNativeAir} from "./arcade-naruto-one-tail-native-air-live.mjs";
 import {trialOneTailSuperPriority} from "./arcade-naruto-one-tail-super-priority-live.mjs";
@@ -63,6 +63,7 @@ export async function trialNarutoWankai(p,jProof=false,hurtRival=null,jumpProof=
  if(oneSIProof==="wall"){await trialOneTailDashWall(p,{read,run});return;}
  if(oneSIProof==="native-air"){await trialOneTailNativeAir(p,{read,run});return;}
  if(oneSIProof==="native-air-hurt"){await trialOneTailAirHurt(p,{read,run});return;}
+ if(oneSIProof==="native-dash-hurt"){await trialOneTailDashHurt(p,{read,run});return;}
  if(oneSIProof==="native-dash"){await trialOneTailNativeDash(p,{read,run});return;}
  if(oneSIProof==="native-dash-overload"){await trialOneTailNativeDashOverload(p,{read,run});return;}
  if(oneSIProof==="super-priority"){await trialOneTailSuperPriority(p,{read,run});return;}
