@@ -81,13 +81,13 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
   // During tk ordinary hurt, source is grounded but its live +8 Y channel
   // still places the rendered body below the floor between corrections.
   // The authorized dive must sample that exact signed body, not snap it.
-  const fourAirPair=!!(target.inAir&&target.j4Launch&&target.lastHurtId==="sh12"&&target.pose==="hurt"&&target.actionState===21&&((attacker.active==="naruto-sw-air-j"&&air)||(attacker.active==="naruto-sw-air-u"&&dive)));
+  const formAirPair=!!(target.inAir&&target.j4Launch&&target.lastHurtId==="sh12"&&target.pose==="hurt"&&target.actionState===21&&((attacker.active==="naruto-sw-air-j"&&air)||(attacker.active==="naruto-sw-air-u"&&dive)||attacker.inAir&&attacker.active==="naruto-yw-air-j"&&air));
   const airJFollow=!!(dive&&target.airJGroundImpact&&target.grounded&&!target.inAir&&target.isTouchBottom&&target.x>stage.left&&target.x<stage.right&&target.y>=stage.playerBottom&&target.y<=stage.playerBottom+4);
   if(["naruto-sw-wu","naruto-yw-up-u"].includes(attacker.active)){if(!floor(attacker)||!floor(target)&&!(target.inAir&&target.j4Launch&&(target.lastHurtId==="zh3"||attacker.active==="naruto-yw-up-u"&&target.lastHurtId==="k3")))return null;}
   else if(zhao){if(!floor(target)&&!(attack.hitVO.id==="zh32"&&target.inAir&&target.j4Launch&&target.zhao3FirstLaunch))return null;}
-  else if(!floor(target)&&!airJFollow&&!fourAirPair||!air&&!dive&&!ownsOneTailAirI(attacker,mission)&&!floor(attacker))return null;
+  else if(!floor(target)&&!airJFollow&&!formAirPair||!air&&!dive&&!ownsOneTailAirI(attacker,mission)&&!floor(attacker))return null;
   const contact=stockSecondJIntersection(attack.rect,body(target));if(!contact)return null;
-  const vo=attack.hitVO,power=Math.trunc(vo.power*(attacker.attackRate??1)),hit=f({attacker:"naruto",target:entry.id,frame:attack.frame,hitVO:vo,power,hpBefore:target.hp,hpAfter:Math.max(0,target.hp-power),hitRect:contact,pushX:vo.hitx*attacker.facing,hurtTime:vo.hurtTime,...(airJFollow?{airJFollow:true,victimYBefore:target.y}:{}),...(fourAirPair?{airborneVictim:true,victimYBefore:target.y,attackerInAir:attacker.inAir}:{} )});
+  const vo=attack.hitVO,power=Math.trunc(vo.power*(attacker.attackRate??1)),hit=f({attacker:"naruto",target:entry.id,frame:attack.frame,hitVO:vo,power,hpBefore:target.hp,hpAfter:Math.max(0,target.hp-power),hitRect:contact,pushX:vo.hitx*attacker.facing,hurtTime:vo.hurtTime,...(airJFollow?{airJFollow:true,victimYBefore:target.y}:{}),...(formAirPair?{airborneVictim:true,victimYBefore:target.y,attackerInAir:attacker.inAir}:{} )});
   hits.set(hit,{attacker,target});if(hit.hpAfter===0)terminal.set(hit,{mission,entry,resources,receipts,attacker,victim:target});return hit;
  }
  function airborneContact(attacker,target,shots,{skipBody=false}={}){

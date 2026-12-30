@@ -1,3 +1,4 @@
+import {trialFourTailAirContactLive} from "./arcade-naruto-four-tail-air-contact-live.mjs";
 import {trialOneTailLandingJ} from "./arcade-naruto-one-tail-landing-j-live.mjs";
 import {trialChadNativeAirJLive} from "./arcade-chad-native-air-j-live.mjs";
 import {trialOneTailAirHurt,trialOneTailDashHurt} from "./arcade-naruto-one-tail-air-hurt-live.mjs";
@@ -67,6 +68,7 @@ export async function trialNarutoWankai(p,jProof=false,hurtRival=null,jumpProof=
  if(oneSIProof==="native-air-hurt"){await trialOneTailAirHurt(p,{read,run});return;}
  if(oneSIProof==="native-air-counter"){await trialChadNativeAirJLive(p,{read,run},true);return;}
  if(oneSIProof==="native-landing-j"){await trialOneTailLandingJ(p,{read,run});return;}
+ if(oneSIProof==="native-air-pair"){await trialFourTailAirContactLive(p,{read,run},true);return;}
  if(oneSIProof==="native-dash-hurt"){await trialOneTailDashHurt(p,{read,run});return;}
  if(oneSIProof==="native-dash"){await trialOneTailNativeDash(p,{read,run});return;}
  if(oneSIProof==="native-dash-overload"){await trialOneTailNativeDashOverload(p,{read,run});return;}

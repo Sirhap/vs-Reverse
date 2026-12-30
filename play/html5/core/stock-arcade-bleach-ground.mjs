@@ -230,8 +230,8 @@ export function createArcadeBleachGround({resources,receipts,cast,camera,clock,e
    const diveHit=readArcadeNarutoPlayerAirUHit(p1,mission,airU);if(diveHit&&!hit&&p2.canBeHit&&p2.hitGap===0&&stockSecondJIntersection(diveHit.rect,lane.body(p2))){reason="naruto-air-u-contact";return {p1,p2};}
    const airHit=readArcadeNarutoPlayerAirJHit(p1,mission,airJ);if(airHit&&!hit&&p2.canBeHit&&p2.hitGap===0&&stockSecondJIntersection(airHit.rect,lane.body(p2))){reason="naruto-air-j-contact";return {p1,p2};}
    const zhaoHit=readArcadeNarutoPlayerZhao3Hit(p1,mission);if(zhaoHit&&!hit&&p2.canBeHit&&p2.hitGap===0&&stockSecondJIntersection(zhaoHit.rect,lane.body(p2))){reason="naruto-zhao3-contact";return {p1,p2};}
-   if(hit?.airborneVictim&&hit.hpAfter===0){reason="naruto-four-tail-airborne-fatal";return {p1,p2};}
-   if(!(hit&&p1.active==="naruto-sw-wu")&&lane.airborneContact(p1,p2,shots,{skipBody:hit?.airborneVictim===true||!!(hit&&p1.active==="naruto-yw-up-u")})){reason=p2.active==="native-jump"?"naruto-native-jump-contact":["naruto-sw-air-j","naruto-sw-air-u"].includes(p1.active)?"naruto-four-tail-airborne-contact":"naruto-j4-airborne-contact";return {p1,p2};}
+   if(hit?.airborneVictim&&hit.hpAfter===0){reason=p1.actorSymbol===1302?"naruto-one-tail-airborne-fatal":"naruto-four-tail-airborne-fatal";return {p1,p2};}
+   if(!(hit&&p1.active==="naruto-sw-wu")&&lane.airborneContact(p1,p2,shots,{skipBody:hit?.airborneVictim===true||!!(hit&&p1.active==="naruto-yw-up-u")})){reason=p2.active==="native-jump"?"naruto-native-jump-contact":["naruto-sw-air-j","naruto-sw-air-u"].includes(p1.active)?"naruto-four-tail-airborne-contact":["naruto-yw-air-j","naruto-yw-air-u"].includes(p1.active)?"naruto-one-tail-airborne-contact":"naruto-j4-airborne-contact";return {p1,p2};}
    let detached=null,si=-1;
    for(const [i,s] of shots.entries()){const c=lane.sampleShot(p1,p2,s);if(c){if(hit||detached){reason="naruto-shot-trade";return {p1,p2};}detached=c;si=i;}}
    if(detached)hit=detached.hit;
