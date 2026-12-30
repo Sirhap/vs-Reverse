@@ -1,3 +1,6 @@
+import {isOriginalArcadeCandidateDash} from "./original-arcade-candidate-dash.mjs";
+import {isYinGroundDashReceipt} from "./stock-ground-dash.mjs";
+import {createStockGroundDashShadow} from "./stock-ground-dash-shadow.mjs";
 import {isOriginalStockLightSlashGuard} from "./original-stock-light-slash-guard.mjs";
 import {isOriginalStockHeavyContact} from "./original-stock-heavy-hit.mjs";
 import {isOriginalNarutoThrow1Contact} from "./original-naruto-throw1.mjs";
@@ -37,7 +40,8 @@ function shadows(entry){
 export function createYinGroundMedia(entry,slash,{getSfxGain,rng=Math.random,magicAudio}={}){
  if(entry?.id!=="yin"||!isOriginalYinChain(entry.yinChain)||!isOriginalTentenType6(entry.yinType6)||!isOriginalLaunchImpactMedia(entry.yinLaunch)||!isVerifiedOriginalFirstJFx(slash))return null;
  const {yinLaunch:launch,yinType6:heavy,yinMagic:magic,dash,yinThrowFx:catchFx,yinThrowHeavy:heavy3,yinHurtVoice:voice,yinGuardFx:guardFx}=entry,shadow=shadows(entry);
- if(!isOriginalYinDirection(entry.yinDirectionJ,"direction-j")||!isOriginalYinDirection(entry.yinDirectionU,"direction-u")||!magic||!magicAudio||!dash?.dust||!dash.audio||!isOriginalNarutoThrow1Contact(catchFx)||!isOriginalStockHeavyContact(heavy3)||!isOriginalIchigoHurtVoice(voice)||!isOriginalStockLightSlashGuard(guardFx))return null;
+ if(!isOriginalYinDirection(entry.yinDirectionJ,"direction-j")||!isOriginalYinDirection(entry.yinDirectionU,"direction-u")||!magic||!magicAudio||!isOriginalArcadeCandidateDash(dash,"yin")||!dash?.dust||!dash.audio||!isOriginalNarutoThrow1Contact(catchFx)||!isOriginalStockHeavyContact(heavy3)||!isOriginalIchigoHurtVoice(voice)||!isOriginalStockLightSlashGuard(guardFx))return null;
+ const dashShadow=createStockGroundDashShadow({candidatePack:dash,acceptReceipt:isYinGroundDashReceipt});let lastDash=null,dashLaunches=0;
  const track=createStockHitEffectTrack(e=>{
   if(e.source===603)return guardFx.read(e.age);
   if(e.source===519){const cell=slash.frames[Math.max(0,e.age-1)];return cell?{image:slash.atlas,cell}:null;}
@@ -53,7 +57,8 @@ export function createYinGroundMedia(entry,slash,{getSfxGain,rng=Math.random,mag
  const guardAudio=createLocalRoundAudio({2:guardFx.audio},[2],{getSfxGain});
  const play=n=>{sound.play(n);track.cue(n);};
  return Object.freeze({unlock(){sound.unlock();guardAudio.unlock();},step(animation,contacts,battle,prior,worldRan){
-   track.advance(animation);if(animation)shadow.advance(prior.p2);
+   track.advance(animation);if(animation)shadow.advance(prior.p2);dashShadow.advance(animation,prior.p2);
+   const receipt=battle.p2.yinDashReceipt;if(worldRan&&isYinGroundDashReceipt(receipt)&&receipt!==lastDash){lastDash=receipt;dashShadow.consume(receipt);for(const ev of receipt.events)if(ev.type==="dash-launch"){dashLaunches++;track.mark({source:386,x:ev.x,y:ev.y,facing:ev.facing,age:0});play(18);}}
    const a=battle.p2,q=a.yinGround;
    if(worldRan&&q!==prior.p2.yinGround&&isYinGroundClock(entry,q)){
     if(q.dustCue){track.mark({source:386,x:a.x,y:a.y,facing:a.facing,age:0});play(18);}
@@ -78,6 +83,6 @@ export function createYinGroundMedia(entry,slash,{getSfxGain,rng=Math.random,mag
     if(e.type==="victim-voice"){if(!sound.isPlaying(23))play(23);}
     else if(e.type==="normal-floor"||e.type==="low-floor"){track.mark({source:e.symbol,x:e.x,y:e.y,age:0});track.startShake(e.shakeY,500);play(e.soundId);}
    }
-  },draw:track.draw,drawShadows:shadow.draw,drawReaction:(ctx,a)=>drawFirstFormLaunch(ctx,a,launch),
-  shiftX:track.shiftX,shiftY:track.shiftY,shine:track.shine,witness:()=>({...track.witness(),captures:shadow.count()}),dispose(){sound.destroy();guardAudio.destroy();shadow.dispose();}});
+  },draw:track.draw,drawShadows(ctx){shadow.draw(ctx);for(const row of dashShadow.read().paintOrder){ctx.save();try{ctx.globalAlpha*=row.alpha;dash.draw(ctx,row,true);}finally{ctx.restore();}}},drawReaction:(ctx,a)=>drawFirstFormLaunch(ctx,a,launch),
+  shiftX:track.shiftX,shiftY:track.shiftY,shine:track.shine,witness:()=>({...track.witness(),captures:shadow.count(),dashShadow:dashShadow.read(),dashLaunches}),dispose(){sound.destroy();guardAudio.destroy();shadow.dispose();dashShadow.clear();}});
 }

@@ -1,3 +1,4 @@
+import {hasYinChainGrant} from "./stock-yin-first-j.mjs";
 import {hasIkkakuChainGrant} from "./stock-ikkaku-first-j.mjs";
 // BVN 3.3 first-form ground 瞬步: a one-seat, main-floor action.
 // FighterMcCtrler.doDash/dash/dashStop/idle, FighterMC.goFrame/renderAnimate,
@@ -369,6 +370,39 @@ export function stepKarinAirDash(entry,a,b,i,c){
  const n=stepDash(a,b,i,c,{seat:2,cross:true,airOnly:true},{seat:2,entry:22,launch:25,stop:32,idle:36,fallFrom:36,speed:10,multiplier:3});
  if(!n)return null;karinAirDashReceipts.add(n.dash);
  return {...n.actor,...(n.dash.frame===32?{vecX:0,dampingX:0}:{}),karinDash:n.dash,karinDashFrom:a.active==="dash"?a.karinDashFrom:"air"};
+}
+// Original Yin #435 F30/31/42/45: dash(2), shared native kernel.
+const yinGroundDashReceipts=new WeakMap();
+export const isYinGroundDashReceipt=r=>yinGroundDashReceipts.has(r);
+export function hasYinGroundDashBishaGrant(a){
+ const r=a?.yinDashReceipt;
+ return a?.id==="yin"&&a.actorSymbol===435&&a.slot==="p2"&&a.active==="dash"&&a.grounded&&!a.inAir&&!a.airDash&&
+  isYinGroundDashReceipt(r)&&r.phase==="motion"&&r.frame===a.frame&&a.frame>=31&&a.frame<42;
+}
+function endYinGroundDash(a,phase){
+ const r=a?.yinDashReceipt,p=yinGroundDashReceipts.get(r);
+ if(!p||a.id!=="yin"||a.slot!=="p2"||a.active!=="dash"||a.airDash||r.frame!==a.frame)return null;
+ const end=freeze({...r,phase,events:freeze([event("dash-"+phase,r.frame,a,2)])});yinGroundDashReceipts.set(end,p);return end;
+}
+export const cancelYinGroundDash=a=>hasYinGroundDashBishaGrant(a)?endYinGroundDash(a,"cancel"):null;
+export const interruptYinGroundDash=a=>a?.yinDashReceipt?.phase==="brake"?endYinGroundDash(a,"hurt"):null;
+export function stepYinGroundDash(entry,a,b,i,c){
+ const art=entry?.dash,p={seat:2,entry:30,launch:31,stop:42,idle:45,speed:10,multiplier:2},opts={seat:2,cross:true,candidateGround:true,airOnly:false};
+ if(!isOriginalArcadeCandidateDash(art,"yin")||c.mode!==40||c.stage!==XIANSHI_STAGE||a.id!=="yin"||a.actorSymbol!==435||a.slot!=="p2"||!a.alive||!Number.isFinite(a.energy))return null;
+ let r;
+ if(a.active==="dash"){
+  if(a.airDash||yinGroundDashReceipts.get(a.yinDashReceipt)!==art||a.yinDashReceipt.frame!==a.frame)return null;
+  r=stepDash(a,b,i,c,opts,p);
+ }else{
+  if(c.actionEnabled===false||!i.dash||i.up||i.down||i.jump||i.attack||i.assist||i.skill||i.super||a.inAir||!a.grounded)return null;
+  if(a.active==="candidate-j"){
+   if(a.frame!==a.candidateJ?.frame||!hasYinChainGrant(a.candidateJ,"dash")||a.dashUsed||!canSpend(a,20))return null;
+   const old=advanceStockWalkPosition(resolveXianshiStage({...a,isFighter:true},{camera:stageCamera(c.camera)})),v={...old,facing:direction(a,i),active:"dash",pose:"dash",frame:30,candidateJ:null,yinGround:null,actionLabel:"瞬步",actionState:15,airDash:false,dashUsed:true,
+    vecX:0,vecY:0,dampingX:0,dampingY:0,gravityEnabled:false,isApplyG:false,isDashing:false,isCross:false,canBeHit:false,isAllowBeHit:false,cachedBodyFrame:null,attackEvent:null,dashCrossProof:true,...spend(a,20)};
+   r=advanceTimeline(v,c,[event("dash-enter",30,v,2)],p);
+  }else r=stepDash(a,b,i,c,opts,p);
+ }
+ if(!r)return null;yinGroundDashReceipts.set(r.dash,art);return {...r.actor,airDash:false,yinDashReceipt:r.dash};
 }
 // #602 F20/23/28/30: original speed12*3.5, no shadow call.
 const xzAirDashReceipts=new WeakSet();
