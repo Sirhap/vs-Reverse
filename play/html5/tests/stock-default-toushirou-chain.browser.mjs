@@ -1,3 +1,4 @@
+import {practiceWalkGrants,practiceCaptureBoundary} from "./toushirou-walk-grants-practice.mjs";
 import {practiceUpU} from "./toushirou-up-u-practice.mjs";
 import {practiceDownU} from "./toushirou-down-u-practice.mjs";
 import {practiceNeutralU,practiceNeutralUSteel} from "./toushirou-neutral-u-practice.mjs";
@@ -61,11 +62,13 @@ try{
   await p.keyboard.down("KeyA");await wait(w=>w.f.p1.facing===-1&&w.f.p1.pose==="walk","P1 face back",4);await p.keyboard.up("KeyA");await wait(ready,"mirrored stand");
   const now=(await read()).f;assert(now.p1.x>now.p2.x&&now.p1.facing===-1&&now.p1.y===now.p2.y);
  }
- for(const near of mirror||route==="neutral-u-steel"?[true]:route==="up-u-walk"?[false]:[false,true]){
+ for(const near of mirror||route==="neutral-u-steel"?[true]:(route==="up-u-walk"||route==="walk-grants"||route==="capture-boundary")?[false]:[false,true]){
   await wait(ready,"ready");let w=await read(),inward=w.f.p2.x>w.f.p1.x?"ArrowLeft":"ArrowRight",away=inward==="ArrowLeft"?"ArrowRight":"ArrowLeft",gap=Math.abs(w.f.p2.x-w.f.p1.x);
   if(near){await p.keyboard.down(inward);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)<=29&&z.f.p2.facing===(inward==="ArrowLeft"?-1:1),"near actual walk",4);await p.keyboard.up(inward);}
   else {await p.keyboard.down(away);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)>240&&z.f.p2.facing===(away==="ArrowLeft"?-1:1),"remote reverse",4);await p.keyboard.up(away);}
   await wait(ready,"real stand");
+  if(route==="capture-boundary"){await practiceCaptureBoundary({p,rows,read});continue;}
+  if(route==="walk-grants"){await practiceWalkGrants({p,rows,wait,read});continue;}
   if(route==="up-u"||route==="up-u-walk"){await practiceUpU({p,rows,wait,read,mirror,near,walk:route==="up-u-walk"});continue;}
   if(route==="down-u"){await practiceDownU({p,rows,wait,read,mirror,near});continue;}
   if(route==="neutral-u-steel"){await practiceNeutralUSteel({p,rows,wait,read});continue;}

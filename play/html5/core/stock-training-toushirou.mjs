@@ -18,9 +18,21 @@ import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
 import {createLocalRoundAudio} from "./local-round-audio.mjs";
 import {playCandidateGroundHurtVoice} from "./stock-candidate-hurt-voice.mjs";
 import {createStockWalk} from "./stock-walk.mjs";
+import {stockJAllowsCatch} from "./stock-j-action.mjs";
 import {createJumpPreviewState,resumeJumpFromAction} from "./jump-preview-state.mjs";
 export const id="toushirou",symbol=612,hurtFrame=873,idleFrames=16;
-export {enterToushirouFirstJ as enterJ,stepToushirouFirstJ as stepJ,readToushirouFirstJHitVO as readHitVO};
+export {stepToushirouFirstJ as stepJ,readToushirouFirstJHitVO as readHitVO};
+export function enterJ(a,input,o={}){
+ // The source earlier catch1 poll only preempts ordinary J when allowCatch()
+ // is true. Keep its still-unported close capture outside this ground slice.
+ const {roleEntry,mode,target,bodyOf,actorSnapshot}=o;
+ if(mode===40&&isOriginalToushirouJ23(roleEntry?.toushirouChain)&&input?.attack&&(input.left||input.right)&&target&&bodyOf&&actorSnapshot){
+  const b=bodyOf(actorSnapshot),t=bodyOf(target);
+  if(b&&t&&!stockJAllowsCatch(a,{attackerBody:{...b,x:b.x+a.x-actorSnapshot.x},targetBody:t,targetY:target.y,targetActionState:target.actionState}))
+   input={...input,left:false,right:false};
+ }
+ return enterToushirouFirstJ(a,input,o);
+}
 const enabled=(entry,mode)=>mode===40&&isOriginalToushirouJ23(entry.toushirouChain);
 const directions=(entry,mode)=>enabled(entry,mode)&&isOriginalToushirouDirection(entry.toushirouDirection);
 function stepGround(entry,a,b,input,c,x,clear){
