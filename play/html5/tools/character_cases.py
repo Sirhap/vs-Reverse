@@ -39,7 +39,7 @@ SUITES = {
         **{key: Case(f"stock-ikkaku-{key}.browser.mjs")
            for key in ("direction-contact", "direction-clock", "chain-contact", "air-clock", "air-contact", "air-dash-contact", "throws-clock", "ground-bisha-clock")},
         **{f"source-{key}": Case(f"original-ikkaku-{key}.browser.mjs")
-           for key in ("chain", "direction-j", "direction-u", "air", "throws", "ground-bisha")},
+           for key in ("chain", "direction-j", "direction-u", "air", "throws", "ground-bisha", "upper-bisha")},
     }, "BVN_IKKAKU_SHOT"),
     "didala": Suite({
         **{key: Case(DIDALA_ENTRY, {"BVN_DIDALA_GROUND_ROUTE": key},
