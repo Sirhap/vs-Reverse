@@ -1,7 +1,7 @@
 import {ownsOneTailAirJ,ownsOneTailAirU,stepOneTailNativeAir} from "./stock-arcade-naruto-one-tail-native-air.mjs";
 import {startStockNarutoReplacement,ownsStockNarutoReplacement,stepStockNarutoReplacement,stockNarutoReplacementDone} from "./stock-naruto-replacement.mjs";
 import {oneTailAirIAvailable,ownsOneTailAirI,stepOneTailAirI,readOneTailAirIHit} from "./stock-arcade-naruto-one-tail-air-i.mjs";
-import {hasOneTailDashEntry,stepOneTailDash} from "./stock-arcade-naruto-four-tail-dash.mjs";
+import {hasOneTailDashEntry,canSpendOneTailDash,stepOneTailDash} from "./stock-arcade-naruto-four-tail-dash.mjs";
 import {oneSIChord,oneSIGrant,ownsOneSI,stepOneSI,applyOneSISteel,oneWIChord,oneWIGrant,ownsOneWI,oneIChord,oneIGrant,ownsOneI,stepOneI,readOneIHit} from "./stock-arcade-naruto-one-tail-i.mjs";
 import {isOriginalNarutoOneTailThrow2} from "./original-naruto-one-tail-throw2.mjs";
 import {isOriginalNarutoOneTailThrow1} from "./original-naruto-one-tail-throw1.mjs";
@@ -209,7 +209,8 @@ function stepArcadeNarutoPlayerOwned(a,mission,opponent,input,context){
  if(a.actorSymbol===1858&&a.qi<100&&hasFourTailIGrant(a)&&isFourTailIChord(input))input={...input,super:false};
  if(a.active==="naruto-sw-wi"||canEnterFourTailWI(a,input,context.actionEnabled!==false)){const v=stepFourTailWI(a,mission,input,context);return v?f({boundary:null,actor:seal(v,mission)}):f({boundary:"naruto-four-tail-wi-source",actor:a});}
  if(a.actorSymbol===1858&&a.qi<100&&hasFourTailWIGrant(a)&&isFourTailWIChord(input))input={...input,super:false};
- if(a.actorSymbol===1302&&hasOneTailDashEntry(a)&&isFourTailDashChord(input)&&!canSpendFourTailDash(a))input={...input,dash:false};
+ if(a.actorSymbol===1302&&a.active==="naruto-yw-jump"&&input.dash&&(!isFourTailDashChord(input)||!hasOneTailDashEntry(a)||!canSpendOneTailDash(a)))input={...input,dash:false};
+ if(a.actorSymbol===1302&&hasOneTailDashEntry(a)&&isFourTailDashChord(input)&&!canSpendOneTailDash(a))input={...input,dash:false};
  if(a.actorSymbol===1858&&hasFourTailDashEntry(a)&&isFourTailDashChord(input)&&!canSpendFourTailDash(a))input={...input,dash:false};
  if(a.active==="naruto-yw-dash"||context.actionEnabled!==false&&hasOneTailDashEntry(a)&&isFourTailDashChord(input)){const v=stepOneTailDash(a,mission,input,context);return v?f({boundary:null,actor:seal(v,mission)}):f({boundary:"naruto-one-tail-dash-source",actor:a});}
  if(a.active==="naruto-sw-dash"||context.actionEnabled!==false&&hasFourTailDashEntry(a)&&isFourTailDashChord(input)){const v=stepFourTailDash(a,mission,input,context);return v?f({boundary:null,actor:seal(v,mission)}):f({boundary:"naruto-four-tail-dash-source",actor:a});}
