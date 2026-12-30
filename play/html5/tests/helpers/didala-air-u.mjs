@@ -1,23 +1,9 @@
 import assert from "node:assert/strict";
 
+import {didalaControls} from "./didala-controls.mjs";
+
 export async function exerciseDidalaAirU({p,c}){
- const read=()=>p.evaluate(()=>bvnStockTrainingFightEvidence.rows.at(-1));
- async function wait(pred,label){
-  for(let i=0;i<420;i++){
-   const row=await read();
-   if(pred(row))return row;
-   await p.clock.runFor(18);
-  }
-  throw Error(label+" "+JSON.stringify((await read()).p2));
- }
- const session=await c.newCDPSession(p);
- async function press(key,pred){
-  const point=await p.locator('#local-duel-controls .p2 button[data-key="'+key+'"]:visible').boundingBox();
-  assert(point,key);
-  await session.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:point.x+point.width/2,y:point.y+point.height/2}]});
-  try{return await wait(pred,key);}
-  finally{await session.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});}
- }
+ const {wait,press}=await didalaControls({p,c});
  const ready=()=>wait(r=>r.p1.pose==="idle"&&r.p2.pose==="idle"&&r.p1.hp===1000&&!r.didalaShots?.length,"idle");
  for(const chain of [false,true]){
   const start=await ready();
