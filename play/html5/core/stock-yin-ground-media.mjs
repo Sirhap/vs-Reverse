@@ -58,14 +58,14 @@ export function createYinGroundMedia(entry,slash,{getSfxGain,rng=Math.random,mag
    }
    for(const h of contacts)if(h.attacker==="p2"&&h.kind==="hit"){
     const type=h.hitType;
-    if(type===1&&["k3","k4","kj1","kj21","sh22","sh23"].includes(h.id)){track.mark({source:519,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});play(1);}
+    if(type===1&&["k3","k4","kj1","kj21","sh22","sh23","sbs","sbs1"].includes(h.id)){track.mark({source:519,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});play(1);}
     if(type===6&&["k5","kj2"].includes(h.id)){track.mark({source:507,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});play(29);track.flash();track.startShake(6,400);}
     if(type===11&&["sh1","sh2"].includes(h.id)){track.mark({source:397,...h.hitCenter,age:0});play(25);}
     if(type===3&&h.id==="sh12"){track.mark({source:651,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});play(9);track.flash();track.startShake(6,400);
      if(!sound.isPlaying(2)&&!sound.isPlaying(3)&&rng()<=.5)sound.play(voice.order[Math.floor(rng()*voice.order.length)]);
     }
-    if(type===4&&["zh1","zh12","zh3","zh31"].includes(h.id)){track.mark({source:690,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});play(4);}
-    if(type===5&&h.id==="zh2"){track.mark({source:679,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});play(6);track.flash();track.startShake(6,400);}
+    if(type===4&&["zh1","zh12","zh3","zh31","cbs1"].includes(h.id)){track.mark({source:690,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});play(4);}
+    if(type===5&&["zh2","bs","cbs"].includes(h.id)){track.mark({source:679,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});play(6);track.flash();track.startShake(6,400);}
    }
    if(worldRan)for(const e of battle.p1.zhao3Events??[]){
     if(e.type==="victim-voice"){if(!sound.isPlaying(23))play(23);}
