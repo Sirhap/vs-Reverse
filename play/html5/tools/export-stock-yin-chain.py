@@ -27,13 +27,18 @@ SPECS={
    {403:[176],406:[48],416:[48],457:[187],464:[192],502:[176],504:[48],512:[48]},
    {"zh1":[406,407],"zh12":[416,417],"zh2":[465,466],"zh3":[504,505,506],"zh31":[511,512,513]},
    {((256,256,256,256),(5,255,255,0))}),
+ "air":(
+   {"跳砍":(85,96),"跳招":(105,128)},
+   {89:[48],109:[57],110:[60]},
+   {"tk":[89,90],"tz":list(range(109,115))},
+   {((256,256,256,256),(-6,209,255,0))}),
  "throws":(
    {"摔1":(535,546),"摔2":(553,586)},
    {},
    {"sh1":[536,537],"sh12":[541,542],"sh2":[554,555],"sh22":list(range(560,573)),"sh23":[576,577,578]},
    set())
 }
-SHARED={48:("stock-yin-j1","aea0cc09bcad43244dcbcaa9de1776fa149b653f30a98132b05781d72ac92b29"),
+SHARED={57:("stock-yin-direction-j","9ff219531630b94cee086640aa749bba2c63dcf57ef99191c5a8b160414598f7"),48:("stock-yin-j1","aea0cc09bcad43244dcbcaa9de1776fa149b653f30a98132b05781d72ac92b29"),
         118:("stock-yin-chain","9a27299db8f912fadba882ac305dc35bdbc0a9bd005ae78867f49e92a5a8f5e2")}
 
 def export(assets,jar,out,scope="chain"):
@@ -53,7 +58,7 @@ def export(assets,jar,out,scope="chain"):
     for k,b in tags:
         if k==43:labels[f]=b.split(b'\0')[0].decode()
         if k==15 and f in wanted:
-            assert b[2:]==b'\0';actual[f].append(W['u16'](b))
+            assert b[2:]==(bytes.fromhex('02a6140000') if scope=='air' and f==89 else b'\0');actual[f].append(W['u16'](b))
         if k==70 and f in wanted:raise AssertionError(('unexpected PlaceObject3',f))
         if k==1:f+=1
     assert f==1167 and dict(actual)==cues
@@ -115,6 +120,7 @@ def export(assets,jar,out,scope="chain"):
     m=dict(schema='yin-'+scope+'/v1',actor=ACTOR,source=SHA,outer=OUTER,groups=groups,
            rows={f:rows[f] for f in sorted(rows)},children={s:[[s,W['IDENTITY']]] for s in sorted(used)},
            colorVariants=variants,cells=cells,cues=cues,audio=audio,voices={},faces={},
+           **({'inPoints':{48:5286}} if scope=='air' else {}),
            atlas=dict(path='actor.png',width=width,height=height,sha256=W['sha'](png)))
     doc=(json.dumps(m,separators=(',',':'),ensure_ascii=False)+'\n').encode()
     (dest/'manifest.json').write_bytes(doc)

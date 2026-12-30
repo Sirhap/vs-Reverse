@@ -12,6 +12,7 @@ import {loadOriginalTentenType6,isOriginalTentenType6} from "./original-tenten-t
 import {loadOriginalLaunchImpactMedia,isOriginalLaunchImpactMedia} from "./original-stock-renji-direction-media.mjs";
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({
+ "air": "8984aff974623dcf375c4a5b25d6461636ce7940f2fec74773d324eb6fec0750",
  "dash": "0d524602749e344c55c6751c9a212ad6496a21d2bf208aabd33ef3c3ceb688b3",
  "motion": "fb3aa696159ce4ac0ea65e332c6ac825d228020cb36b30c29cdfd27df6aee1a4",
  "j1": "87531e00f8bc195b6a0cc7da9d6a18f4f46ca460d83bfb41d0601f0795a206c9",
@@ -25,6 +26,7 @@ const pins=Object.freeze({
  "super-bisha": "f729437587229df8c3b721b72673a170d7d9e42b8d6dfcae4e571fd68c9db825"
 });
 const own=new WeakMap();
+export const loadOriginalYinAir=o=>load("air",o),isOriginalYinAir=p=>own.get(p)==="air";
 export const loadOriginalYinDash=o=>load("dash",o);
 export const loadOriginalYinMotion=o=>load("motion",o),loadOriginalYinFirstJ=o=>load("j1",o),loadOriginalYinReactions=o=>load("reactions",o);
 const bishaGroups=Object.freeze(["neutral-bisha","upper-bisha","super-bisha"]);
@@ -61,10 +63,14 @@ async function load(group,{signal}={}){
     const stereo=new AudioBuffer({length:pcm.length,sampleRate:info.hz,numberOfChannels:2});
     info.levels.forEach((level,c)=>{const out=stereo.getChannelData(c),raw=pcm.getChannelData(0);for(let i=0;i<out.length;i++)out[i]=raw[i]*level/32768;});
     map.set(f,stereo);
+   }else if(group==="air"&&key==="48"){
+    const offset=m.inPoints?.[48];if(offset!==5286||pcm.sampleRate!==44100||pcm.length!==8064||pcm.numberOfChannels!==1)throw Error("Yin air native InPoint");
+    const air=new AudioBuffer({length:pcm.length-offset,numberOfChannels:1,sampleRate:pcm.sampleRate});
+    air.copyToChannel(pcm.getChannelData(0).subarray(offset),0);map.set(f,air);
    }else map.set(f,pcm);
   }
   if(signal?.aborted)throw Error("cancelled");
-  const row=f=>Number.isInteger(f)&&Object.hasOwn(m.rows,f)?m.rows[f]:null,tagged=group==="chain"||group==="throws"||group.startsWith("direction-")||bisha;
+  const row=f=>Number.isInteger(f)&&Object.hasOwn(m.rows,f)?m.rows[f]:null,tagged=group==="air"||group==="chain"||group==="throws"||group.startsWith("direction-")||bisha;
   function box(idx,f,x,y,face){
    const value=row(f)?.[idx],mark=tagged&&idx===2?value?.[1]:value;if(!image.size||!mark||!valid(x,y,face))return null;
    const corners=[[0,0],[1319/20,0],[0,810/20],[1319/20,810/20]].map(p=>point(m.outer,...point(mark,...p)));
