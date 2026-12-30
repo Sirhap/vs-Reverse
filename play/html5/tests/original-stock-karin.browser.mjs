@@ -49,5 +49,32 @@ try{
   assert(await p.evaluate(async name=>!(await (await import("./original-stock-karin.mjs"))["loadOriginalKarin"+name]()),name));
   await p.unroute(match);
  }
+ // Optional signed groups fail independently; the ordinary fighter is not a
+ // substitute for the missing training art. Dispose revokes its admission.
+ for(const [group,expected] of [["chain",[false,false,false]],["down-j",[true,false,true]],["projectiles",[true,true,false]]]){
+  const match="**/assets/stock-karin-"+group+"/actor.png";let blocked=0;
+  await p.route(match,route=>{blocked++;return route.abort();});
+  const gates=await p.evaluate(async()=>{
+   const {loadOriginalArcadeSecondFighter}=await import("./original-arcade-second-stage.mjs");
+   const {isTrainingCandidateEntry}=await import("./stock-training-candidate-lane.mjs");
+   const entry=await loadOriginalArcadeSecondFighter({id:"karin",seat:2,training:true});
+   if(!isTrainingCandidateEntry(entry))throw Error("missing signed base fighter");
+   const fields=[!!entry.karinChain,!!entry.karinDirections?.["down-j"],!!entry.karinProjectiles];
+   entry.dispose();return {fields,revoked:!isTrainingCandidateEntry(entry)};
+  });
+  assert(blocked>0);assert.deepEqual(gates,{fields:expected,revoked:true});
+  await p.unroute(match);
+ }
+ // Non-training CPU admission requests no training groups and retains ordinary J.
+ const chainURL="**/assets/stock-karin-chain/**";let trainingRequests=0;
+ await p.route(chainURL,route=>{trainingRequests++;return route.abort();});
+ const ordinary=await p.evaluate(async()=>{
+  const {loadOriginalArcadeSecondFighter}=await import("./original-arcade-second-stage.mjs");
+  const {isTrainingCandidateEntry,candidateJAudio}=await import("./stock-training-candidate-lane.mjs");
+  const e=await loadOriginalArcadeSecondFighter({id:"karin",seat:2,training:false});
+  if(!isTrainingCandidateEntry(e))throw Error("missing signed non-training fighter");
+  const result=[!!e.karinChain,!!e.karinDirections,candidateJAudio(e).ids];e.dispose();return result;
+ });
+ assert.deepEqual(ordinary,[false,false,[167]]);assert.equal(trainingRequests,0);await p.unroute(chainURL);
  console.log(JSON.stringify(r));
 }finally{await b.close();}

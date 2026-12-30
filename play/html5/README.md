@@ -974,3 +974,11 @@ and cel. The copies keep their original color offsets and sit behind
 both actors. F49 stops capture but leaves the existing copies to fade.
 Browser tests cover both first-form fighters; this does not certify
 Flash bitmap interpolation, collision, or cancellation during dash.
+
+### 角色地面动作接入：香磷试点
+
+香磷沿用候选角色的 `profiles` 表：`stock-training-karin.mjs` 登记身份、首段 J 和地面动作接口；招式帧、弹道及原画仍各自归原模块所有。常规连段的输入和资源选择、派生窗口、身体和命中形状、音效帧都从这个角色入口调用。`original-stock-karin.mjs` 的 `karinStageTwo` 负责签名素材的装载、分组准入及释放。普通 CPU 不加载训练扩展；缺一组方向素材不会用其他角色或其他动作冒充。
+
+共享宿主决定输入与碰撞的先后、停帧和最终伤害/气量结算。角色返回 `undefined` 表示未接管，允许下一个处理器检查；返回 `null` 命中或身体、或 `false` 绘制表示已经检查，没有结果，不能再用通用逻辑补一个。当前仅迁移香磷地面动作。对手受击派生、TEAM 席位规则和部分训练界面仍由宿主管理，其他角色不要只改注册表就算迁移完成。
+
+回归入口：`make test-character CHARACTER=karin`。连段、方向、弹道、镜像及派生在实际训练入口验证；另有独立的冲刺、原素材与弹道时钟检查。原素材检查也覆盖缺少可选包、释放后的准入及非训练装载。

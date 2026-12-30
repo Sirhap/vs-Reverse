@@ -12,7 +12,7 @@ try{
   CanvasRenderingContext2D.prototype.drawImage=function(image,...args){if(this.canvas.id==="duel"){if([724,450,1000].includes(image.height))m.actor++;if(image.width===197&&image.height===1773)m.ink++;}return orig.call(this,image,...args);};
  });
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,f:window.bvnStockTrainingFightEvidence?.rows?.at(-1),pause:window.bvnStockTrainingFightEvidence?.pause,admitted:window.bvnStockTrainingFightEvidence?.combatAdmission,returned:window.bvnStockTrainingFightEvidence?.returnedToTitle,notice:document.querySelector("#asset-status")?.textContent}));
- async function wait(fn,label){for(let i=0;i<650;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(22);await sleep(4);}const w=await read();throw Error(label+" "+JSON.stringify({s:w.s?.stage,ids:w.s?.seats?.map(x=>[x.id,x.frame]),loading:w.s?.loading,events:w.s?.events?.slice(-5),notice:w.notice,t:w.t?.phase,f:w.f}));}
+ async function wait(fn,label,stepMs=22){for(let i=0;i<650;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(stepMs);await sleep(4);}const w=await read();throw Error(label+" "+JSON.stringify({s:w.s?.stage,ids:w.s?.seats?.map(x=>[x.id,x.frame]),loading:w.s?.loading,events:w.s?.events?.slice(-5),notice:w.notice,t:w.t?.phase,f:w.f}));}
  const tap=async(x,y)=>{const r=await p.locator("#duel").boundingBox();await p.touchscreen.tap(r.x+x*r.width/800,r.y+y*r.height/600);};
  const mid=z=>tap(z.x+z.width/2,z.y+z.height/2);
  const now=Date.UTC(2026,0,1);await p.clock.install({time:now});await p.clock.pauseAt(now+1000);await p.goto(url.href);
@@ -41,7 +41,8 @@ try{
    const out=f.p2.x>f.p1.x?"ArrowRight":"ArrowLeft";await p.keyboard.down(out);await wait(w=>Math.abs(w.f.p2.x-w.f.p1.x)>max+25,"physical away");await p.keyboard.up(out);await wait(idle,"out settled");
   }
   f=(await read()).f;const direction=f.p2.x>f.p1.x?-1:1,key=direction===1?"ArrowRight":"ArrowLeft";
-  await p.keyboard.down(key);await wait(w=>w.f.p2.pose==="walk"&&w.f.p2.facing===direction&&Math.abs(w.f.p2.x-w.f.p1.x)<=max&&Math.abs(w.f.p2.x-w.f.p1.x)>=min,"actual near");await p.keyboard.up(key);await wait(idle,"close settled");
+  // 22 ms can span two walk ticks and skip the 8 px target band.
+  await p.keyboard.down(key);await wait(w=>w.f.p2.pose==="walk"&&w.f.p2.facing===direction&&Math.abs(w.f.p2.x-w.f.p1.x)<=max&&Math.abs(w.f.p2.x-w.f.p1.x)>=min,"actual near",8);await p.keyboard.up(key);await wait(idle,"close settled");
  }
  await close(100);
  const begin=(await read()).f.tick;

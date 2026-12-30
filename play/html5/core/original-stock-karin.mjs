@@ -1,6 +1,12 @@
 // Ordinary Karin #425. Preserve the two small but nonzero outer rotation terms:
 // Flash transforms the marker's *four corners*; drawing and geometry share that matrix.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
+import {loadOriginalStockLightMagicHit} from "./original-stock-light-magic-hit.mjs";
+import {loadOriginalLaunchImpactMedia,isOriginalLaunchImpactMedia} from "./original-stock-renji-direction-media.mjs";
+import {loadOriginalStockHeavyContact,isOriginalStockHeavyContact} from "./original-stock-heavy-hit.mjs";
+import {loadOriginalIchigoHurtVoice,isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
+import {loadOriginalStockFireImpact,isOriginalStockFireImpact} from "./original-stock-fire-impact.mjs";
+import {loadOriginalTentenType6,isOriginalTentenType6} from "./original-tenten-type6.mjs";
 const pins=Object.freeze({dash:"77d0e5ed12f23937ce66fee091e6314ae03360c821f545f24a460def033efd11",motion:"304e39897c5bb9b8f57d3840263789cfe5612de2781382f92095d912e3fc257b",
  j1:"657581c2aa05911cea3ec3c83e3e2f4533eb7a0b0d1b0eefd773b21524cfbcdc",
  "down-j":"591fe30b0d84fe7840b99c671c792e5632875919e2c8c81a193159bc27d408f1",
@@ -83,3 +89,38 @@ async function load(group,{signal}={}){
   own.set(pack,group);return pack;
  }catch{for(const im of image.values())im.close();return null;}
 }
+
+// The extra training pack is optional: partial source data must not promote an
+// unverified direction or projectile, and the base fighter can still be loaded.
+async function loadTrainingExtras(signal) {
+  const [karinChain, karinHeavy, karinVoice, karinLaunch] = await Promise.all([
+    loadOriginalKarinChain({signal}), loadOriginalStockHeavyContact({signal}),
+    loadOriginalIchigoHurtVoice({signal}), loadOriginalLaunchImpactMedia({signal})
+  ]);
+  const [dirs, karinType6, karinMagic, karinProjectiles, karinFire] = isOriginalKarinChain(karinChain)
+    ? await Promise.all([Promise.all(KARIN_DIRECTION_GROUPS.map(g => loadOriginalKarinDirection(g,{signal}))),
+      loadOriginalTentenType6({signal}), loadOriginalStockLightMagicHit(), loadOriginalKarinProjectiles({signal}),
+      loadOriginalStockFireImpact({signal})]) : [];
+  const fields = {};
+  if (isOriginalKarinChain(karinChain) && isOriginalStockHeavyContact(karinHeavy) &&
+      isOriginalIchigoHurtVoice(karinVoice) && isOriginalLaunchImpactMedia(karinLaunch)) {
+    Object.assign(fields,{karinChain,karinHeavy,karinVoice,karinLaunch});
+    if (dirs && isOriginalTentenType6(karinType6) && karinMagic) {
+      const directions = { chain: karinChain };
+      if (isOriginalKarinProjectiles(karinProjectiles) && isOriginalStockFireImpact(karinFire)) {
+        directions.projectiles = karinProjectiles;
+        Object.assign(fields,{karinProjectiles,karinFire});
+      }
+      KARIN_DIRECTION_GROUPS.forEach((g,i) => { if (isOriginalKarinDirection(dirs[i],g)) directions[g] = dirs[i]; });
+      Object.assign(fields,{karinDirections:Object.freeze(directions),karinType6,karinMagic});
+    }
+  }
+  return { fields, dispose() {
+    for (const p of [karinProjectiles,karinFire,...(dirs ?? []),karinType6,karinMagic,karinChain,karinHeavy,karinVoice,karinLaunch])
+      p?.dispose();
+  }};
+}
+
+// Same tuple contract as the stage-two registry, with an optional training loader.
+export const karinStageTwo = Object.freeze([1076,1135,15,loadOriginalKarinMotion,loadOriginalKarinFirstJ,
+  isOriginalKarinMotion,isOriginalKarinFirstJ,loadOriginalKarinReactions,isOriginalKarinReactions,loadTrainingExtras]);
