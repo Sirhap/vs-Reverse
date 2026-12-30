@@ -2,7 +2,7 @@ import {isOriginalNarutoOneTailChain} from "./original-naruto-j-chain.mjs";
 import {stockSecondJWorldRect} from "./stock-second-j.mjs";
 // The motion profile is outer F3 of naruto.swf. Its roster key is used only
 // inside the shared movement sampler; the actor and mission stay Naruto.
-import {takeNarutoYwJ2Grant,enterNarutoYwFirstJ,stepNarutoYwFirstJ,readNarutoYwFirstJHitVO} from "./stock-naruto-yw-first-j.mjs";
+import {takeNarutoYwJ2Grant,enterNarutoYwFirstJ,enterNarutoYwLandingFirstJ,stepNarutoYwFirstJ,readNarutoYwFirstJHitVO} from "./stock-naruto-yw-first-j.mjs";
 import {isOriginalNarutoYwMotion,isOriginalNarutoYwFirstJ,isOriginalNarutoYwReactions} from "./original-stock-naruto-yw.mjs";
 import {createJumpPreviewState,stepJumpPreview} from "./jump-preview-state.mjs";
 import {createStockWalk,advanceStockWalkPosition} from "./stock-walk.mjs";
@@ -26,10 +26,14 @@ export function advanceTransformedNaruto(a,b,input,c){
  if(!isOriginalNarutoYwMotion(a.formMotion)||!a.formWalk||!["naruto-yw-move","naruto-yw-j","naruto-yw-jump","naruto-yw-chain"].includes(a.active))return null;
  if(a.justFormHurtResume&&c.animation)a={...a,justFormHurtResume:false,canBeHit:true,isAllowBeHit:true};
  const fixed=resolveStagePosition({...a,isFighter:true},{stage:c.stage,camera:{zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect},speedPlus:c.speedPlus??.5});
- const held=c.actionEnabled===false?{}:input;
+ let held=c.actionEnabled===false?{}:input;
  if(a.active==="naruto-yw-chain")return stepFormChain(fixed,a,held,c);
  let j=a.formJ;
- if(!j&&held.attack)j=enterNarutoYwFirstJ({...advanceStockWalkPosition(fixed,{speedPlus:c.speedPlus??.5}),id:"naruto_yw"},held,{alive:a.alive,grounded:a.grounded,fromWalk:a.pose==="walk"});
+ if(!j&&held.attack){const moved=advanceStockWalkPosition(fixed,{speedPlus:c.speedPlus??.5});
+  j=a.active==="naruto-yw-jump"?enterNarutoYwLandingFirstJ(a,held,moved.x):enterNarutoYwFirstJ({...moved,id:"naruto_yw"},held,{alive:a.alive,grounded:a.grounded,fromWalk:a.pose==="walk"});
+  // The landing clock continues while the delayed setAttack grant is absent.
+  if(!j&&a.active==="naruto-yw-jump"&&a.move?.jumpState?.phase==="landing")held={...held,attack:false};
+ }
  if(j){
   const next=stepNarutoYwFirstJ(j,{animation:c.animation,constrainedX:a.formJ?fixed.x:j.x,input:held});
   if(next.pose==="handoff")return takeNarutoYwJ2Grant(next)?stepFormChain({...fixed,x:next.x},a,held,c,2):null;

@@ -53,3 +53,10 @@
 ## 原茶渡空对空J实际反击一尾二段跳
 
 正常默认Mode20自然一尾，真实K后二段K至#1302 F65/Y373.7、剩跳0；原茶渡CPU真实起跳、原空气攻判（Level1 threshold.5/roll.0499、实际inRange且CPU更高），于其原F86 tk/70/Type3、raw(−3,+3)真矩形39.79×26.62命中，不借四尾的原身体。从原先真复现的 `chad-native-air-j-contact` 边界修复，保留已有原茶渡真实包/主人/接触签名，仅接纳真实#1302跳跃。最终HP3000→2930、己Qi0→5.6/敌27.2→44.1，原24硬冻、#1302 F801…808/82签名受击绘制、茶渡17原帧106绘制及原F67恢复空中跳状态，双方均真实落Y554/F1。原8261/10944/3990 PCM；一尾 MainTimeline.frame3 defineHurtSound 原#1 的用户ZIP导出WAV与已用原鸣人声音SHA字节一致，不替代声音。真实测试 `ground-bisha-wankai-one-native-air-counter`，同共享 `ground-bisha-wankai-four-air-native-counter` 独立真回归通过。只证明茶渡空气J反击一尾真实二段，不替代一尾自己空J/U攻击空中CPU、空U受反、其它并发/重击/致死路径。065保持进行中。
+
+
+## 原落地延迟J许可（普通跳与空U落地）
+
+原 `FighterMcCtrler.touchFloor()` 对“落地”调用 doAction 并设置 setAttack delay=1；在原许可前提前持J不能卡战斗，也不能提前进入地面J。先实际复现 #1302 F77/landing、controllerOnFloor=true、许可false 时按J导致旧未支持边界。修复复用真实 `hasJumpLandingAttack` 签名接收，保持源许可帧、输入及原J1，不写入玩家状态或通过伪站立；Node独立真实共享跳跃时钟证明早帧、克隆收据、错形态及非普通J拒绝，真收据进入F132。
+
+正常默认Mode20一尾连续两项真过：普通原跳落地 F77/actionState14/Y554、实际早持J至 F78 grant=true，tick1908→1909直接 F132，未经F1；原F135 Type1 20命中茶渡2660→2640、己气0→3.4，原落地3990、J原8064@44100、原击中7423、回F1。再远距自然二段K后真实U空挥，原F77/actionState11/Y559、许可仍false，持J至F78授权tick2188→2189直入原F132；原U两音8064/9792、原落地3990及J8064，远距U/J均空、HP/Qi完全不变、原物理正常回Y554/F1。测试 `ground-bisha-wankai-one-native-landing-j`，仅两原落地许可范围，不代替真实平台穿下/台阶、所有低空并发及鬼步缺件。065仍进行中。
