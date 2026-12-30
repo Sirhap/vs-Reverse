@@ -78,6 +78,7 @@ import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
 import {beginStockTeamCandidateGroundKo} from "./stock-normal-j-ko.mjs";
 import {enterSasukeZyDash,stepSasukeZyDash,isStockSasukeZyDash,isStockSasukeZyDashReceipt} from "./stock-sasuke-zy-dash.mjs";
 import {enterObitoDash,stepObitoDash} from "./stock-obito-dash.mjs";
+import {stepDidalaAirDash} from "./stock-didala-air-dash.mjs";
 import {enterDidalaDash,stepDidalaDash} from "./stock-didala-dash.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 import {enterByakuyaFirstJ,stepByakuyaFirstJ,readByakuyaFirstJHitVO} from "./stock-byakuya-first-j.mjs";
@@ -1400,6 +1401,8 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    if(entry.didalaAirJ&&c.mode===40&&a.slot==="p2"){
     const air=stepDidalaAir(entry,a,input,{...c,camera});
     if(air)return air;
+    const dash=stepDidalaAirDash(entry,a,input,{...c,camera});
+    if(dash)return dash;
    }
    if(a.didalaDash){
     const next=stepDidalaDash(a.didalaDash,{animation:c.animation,constrainedX:fixed.x});

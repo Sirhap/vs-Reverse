@@ -53,6 +53,9 @@ try{
   }else if(process.env.BVN_DIDALA_GROUND_ROUTE==="jump"){
    const {exerciseDidalaJump}=await import("./helpers/didala-jump.mjs");
    await exerciseDidalaJump({p,c});
+  }else if(process.env.BVN_DIDALA_GROUND_ROUTE==="air-dash"){
+   const {exerciseDidalaAirDash}=await import("./helpers/didala-air-dash.mjs");
+   await exerciseDidalaAirDash({p,c});
   }else if(process.env.BVN_DIDALA_GROUND_ROUTE==="air-j"){
    const {exerciseDidalaAir}=await import("./helpers/didala-air.mjs");
    await exerciseDidalaAir(p);
