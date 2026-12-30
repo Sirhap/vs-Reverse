@@ -2,10 +2,12 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({dash:"6640513983e97754ec243db88befd796a91e0d52700fb7122199e7314871ce65",motion:"2d5c36f039c8747d800b2d2b93f32a17f30bdbb82ac0f5d450435090b1b25665",
  j1:"265b944d4a6535172a8813670523f7bc4fcd456dabe4acfaa4a1d857c9a590db",
+ chain:"9cd577a92a302d60f7fa68e1966033f2d64b95ca8184e0cac9dd32f66db23c00",
  reactions:"48a575903239a4352794b566a9b7f186ec130d222f98e85d95c05935965883cc"});
 const own=new WeakMap();
 export const loadOriginalByakuyaDash=o=>load("dash",o),isOriginalByakuyaDash=p=>own.get(p)==="dash";
 export const loadOriginalByakuyaMotion=o=>load("motion",o),loadOriginalByakuyaFirstJ=o=>load("j1",o),loadOriginalByakuyaReactions=o=>load("reactions",o);
+export const loadOriginalByakuyaChain=o=>load("chain",o),isOriginalByakuyaChain=p=>own.get(p)==="chain";
 export const isOriginalByakuyaMotion=p=>own.get(p)==="motion",isOriginalByakuyaFirstJ=p=>own.get(p)==="j1",isOriginalByakuyaReactions=p=>own.get(p)==="reactions";
 const transform=(ctx,[a,b,c,d,tx,ty])=>ctx.transform(a/65536,b/65536,c/65536,d/65536,tx/20,ty/20);
 const point=([a,b,c,d,tx,ty],x,y)=>[(a*x+c*y)/65536+tx/20,(b*x+d*y)/65536+ty/20];
@@ -19,6 +21,7 @@ async function load(group,{signal}={}){
  try{
   const m=JSON.parse(new TextDecoder().decode(await bytes("manifest.json","application/json",20000,pins[group])));
   if(m.schema!=="byakuya-"+group+"/v1"||m.actor!==640||m.source!=="ec4a15a10168a533094d4e9911af78d983d2c7f3c4a5f5c63f9b80932f80e043"||m.outer.join()!=="65536,0,0,65536,-30,-505")throw Error("Byakuya identity");
+  if(group==="chain"&&(Object.keys(m.rows).join()!==[...Array.from({length:18},(_,i)=>148+i),...Array.from({length:21},(_,i)=>168+i)].join()||JSON.stringify(m.attackLabels)!=='{"153":"k2atm","154":"k2atm","171":"k3atm","172":"k3atm"}'))throw Error("Byakuya ordinary chain timeline");
   for(const [key,info] of Object.entries({actor:m.atlas,...m.faces})){
    const b=await bytes(info.path,"image/png",100000,info.sha256),im=await createImageBitmap(new Blob([b],{type:"image/png"}));
    image.set(key,im);if(im.width!==info.width||im.height!==info.height)throw Error("Byakuya image dimensions");
@@ -45,6 +48,7 @@ async function load(group,{signal}={}){
   const pack=Object.freeze({
    face:role=>image.get(role)??null,sound:f=>audio.get(f)??null,voice:()=>null,
    bodyArea:(f,x,y,face)=>box(1,f,x,y,face),attackArea:(f,x,y,face)=>box(2,f,x,y,face),
+   attackLabel:f=>image.size?m.attackLabels?.[f]??null:null,
    draw(ctx,f,x,y,face,childTick=0){
     const layers=row(f)?.[0],im=image.get("actor");
     if(!layers||!im||!valid(x,y,face)||!Number.isSafeInteger(childTick)||childTick<0)return false;
