@@ -19,12 +19,46 @@ import {enterKarinSuperBisha,stepKarinSuperBisha,isKarinSuperBishaClock,spawnKar
 
 import {karinDefense,isKarinDefenseActor,clearKarinDefense,isKarinDefenseEntry} from "./stock-karin-defense.mjs";
 import {createStockWalk} from "./stock-walk.mjs";
+import {createStockJump,stepStockJumpPhysics} from "./stock-jump.mjs";
+import {isOriginalKarinAir} from "./original-stock-karin.mjs";
+import {readStockFirstJHitVO} from "./stock-first-j.mjs";
 import {resolveStagePosition} from "./xianshi-stage.mjs";
 import {createJumpPreviewState,stepJumpPreview,resumeJumpFromAction} from "./jump-preview-state.mjs";
 import {enterKarinAir,stepKarinAir,sampleKarinAirJ,fireKarinAirU,stepKarinAirU,sampleKarinAirU,hitKarinAirU} from "./stock-karin-air.mjs";
 
 export const id = "karin", symbol = 425, hurtFrame = 989, idleFrames = 15;
 const directions = (entry, mode) => mode === 40 && !!entry.karinDirections;
+const airHurts=new WeakSet();
+function airHurtTarget(entry,a){
+ if(!isOriginalKarinAir(entry.karinAir)||a?.id!==id||a.actorSymbol!=null&&a.actorSymbol!==symbol||a.slot!=="p2")return false;
+ return a.active==="move"&&!!a.move?.jumpState&&(a.inAir||a.move.jumpState.phase==="landing")||
+  a.active==="dash"&&a.airDash&&isKarinAirDashReceipt(a.karinDash)&&a.karinDash.frame===a.frame&&a.frame>=32&&a.frame<36;
+}
+// Retain the original physical state of an actual airy ordinary hurt. The
+// public host still owns the signed contact, HP, Qi, and the common hurt hold.
+function airHurtState(entry,a,hit){
+ if(!isOriginalKarinAir(entry.karinAir)||a?.id!==id||a.actorSymbol!=null&&a.actorSymbol!==symbol||a.slot!=="p2")return undefined;
+ const owned=airHurts.has(a.karinAirHurt);
+ // A new real contact replaces the preceding victim state. Do not leave
+ // an earlier airborne receipt attached to a later grounded/heavy hurt.
+ if(!a.inAir||hit?.kind!=="hit"||hit.attacker!=="p1"||hit.target!=="p2"||hit.hitVO!==readStockFirstJHitVO("ichigo")||hit.hpAfter<=0)return owned?{karinAirHurt:null}:undefined;
+ const before=owned?a.karinAirHurt:a.karinAir??a.move?.jumpState;
+ const state=Object.freeze({from:a.active, jumpTimes:before?.jumpTimes??0,airHitTimes:before?.airHitTimes??(a.karinAirSpent?0:1),spent:a.karinAirSpent===true});airHurts.add(state);
+ return {actorSymbol:symbol,karinAirHurt:state,karinDash:null,airDash:false,grounded:false,canBeHit:false,isAllowBeHit:false,isApplyG:true,gravityEnabled:true,isCross:false,isDashing:false,dampingX:.1,dampingY:.5,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0};
+}
+function stepAirVictim(entry,a,c){
+ if(!isOriginalKarinAir(entry.karinAir)||a.slot!=="p2"||a.active!=="candidate-hurt"||!airHurts.has(a.karinAirHurt))return undefined;
+ const src=a.karinAirHurt,phys=stepStockJumpPhysics(createStockJump(id,a),{stage:c.stage,camera:{zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect},speedPlus:c.speedPlus??.5});
+ const age=a.hurtAge+Number(c.animation),gap=Math.max(0,4-age),frame=hurtFrame+Math.min(7,age);
+ const actor={...a,...phys,hurtAge:age,frame,grounded:!phys.inAir,hitGap:gap,canBeHit:gap===0,isAllowBeHit:gap===0,cachedBodyFrame:c.animation?frame:a.cachedBodyFrame};
+ if(age<=a.hurtHold)return actor;
+ const walking=createStockWalk(id,actor),start=createJumpPreviewState(walking),resumed={...actor,karinAirHurt:null,karinDefenseResume:true,canBeHit:false,isAllowBeHit:false,hitGap:0,justDefenseFrames:6};
+ // hurtResume sets _isTouchFloor=true if the actual fighter is now down;
+ // otherwise idle calls fall and preserves the remaining airborne counters.
+ if(!phys.inAir)return {...resumed,...walking,move:start,active:"move",actionState:0,actionLabel:"站立",cachedBodyFrame:1,idleFrame:3,grounded:true,karinAirSpent:false};
+ const move=resumeJumpFromAction(start,{...phys,airHitTimes:src.airHitTimes},c.tick,{fromFrame:frame,jumpTimes:src.jumpTimes,event:"karin-air-hurt-end"});
+ return {...resumed,...move.actor,move,active:"move",frame:move.actor.frame,actionLabel:"落",cachedBodyFrame:null,grounded:false,karinAirSpent:src.spent};
+}
 // Actor projection recreates pose, not FighterMain energy.
 const keepEnergy=(entry,a)=>entry.karinChain?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true}:{};
 const chainArt = (entry, actor) => actor.actionLabel !== "砍1" && entry.karinChain || entry.firstJ;
@@ -391,7 +425,7 @@ function audio(entry) {
 }
 
 export { enterKarinFirstJ as enterJ, stepKarinFirstJ as stepJ, readKarinFirstJHitVO as readHitVO };
-export const ground = Object.freeze({ directions, keepEnergy, stepGround, advanceShots, draw, body, chainArt, chainOptions,
+export const ground = Object.freeze({ directions, keepEnergy, stepGround, advanceShots, draw, body,airHurtTarget,airHurtState,stepVictim:stepAirVictim, chainArt, chainOptions,
   contact, projectileContact, audio,pollThrow,throwContact,stepThrowVictim,beginThrowHold,neutralCast,neutralCasterOnly,advanceNeutral,neutralContact,upperCast,releaseUpper,upperContact,superCast,advanceSuper,superContact,superConfirmation,beginSuperHold,reconcileExternalContacts,stepDefense,guardSample,guardResolve,clearDefense:clearKarinDefense,
   breakDefenseFreeze:h=>h?.kind==="break"&&h.attacker==="p1"&&h.target==="p2"&&h.id==="k1"&&h.effectType===2,
   ownsEnergyTick:(old,next)=>isKarinAirDashReceipt(next.karinDash)&&next.karinDash!==old.karinDash,
