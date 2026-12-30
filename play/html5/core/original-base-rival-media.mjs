@@ -29,8 +29,8 @@ export function createBaseRivalMedia(fighter,actor,pins){
   const [a,,,d,tx,ty]=m.outer,ox=tx/20,oy=ty/20,ax=a/65536,ay=d/65536;
   const get=f=>Number.isInteger(f)&&Object.hasOwn(m.rows,f)?m.rows[f]:null;
   const args=(x,y,face)=>Number.isFinite(x)&&Number.isFinite(y)&&[1,-1].includes(face);
-  function box(i,f,x,y,face){
-   const b=get(f)?.[i];if(!images.size||!b||!args(x,y,face))return null;
+  function markBox(b,x,y,face){
+   if(!images.size||!b||!args(x,y,face))return null;
    const left=ox+ax*b[4]/20,top=oy+ay*b[5]/20,width=ax*b[0]/65536*1319/20,height=ay*b[3]/65536*810/20;
    return {x:x+(face===1?left:-left-width),y:y+top,width,height};
   }
@@ -47,7 +47,8 @@ export function createBaseRivalMedia(fighter,actor,pins){
     if(!Number.isFinite(pick)||pick<0||pick>=1)return null;
     return sounds.get(choices[Math.floor(pick*choices.length)])??null;
    },
-   bodyArea:(f,x,y,face)=>box(5,f,x,y,face),attackArea:(f,x,y,face)=>box(6,f,x,y,face),
+   bodyArea:(f,x,y,face)=>markBox(get(f)?.[5],x,y,face),attackArea:(f,x,y,face)=>markBox(get(f)?.[6],x,y,face),
+   ...(m.checkers?{checkerArea:(f,x,y,face)=>get(f)?markBox(m.checkers[f],x,y,face):null,attackId:f=>get(f)?m.attackIds[f]??null:null}:{}),
    draw(ctx,f,x,y,face,childTick=0,{tint}={}){
     const r=get(f),art=images.get("actor"),im=art&&tint?tint(art):art;
     if(!r||!im||!args(x,y,face)||!Number.isSafeInteger(childTick)||childTick<0)return false;
@@ -55,8 +56,8 @@ export function createBaseRivalMedia(fighter,actor,pins){
     const [childX,childY]=offsets?.[index]??[0,0];
     ctx.save();ctx.translate(x,y);ctx.scale(face,1);ctx.translate(ox,oy);ctx.scale(ax,ay);
     ctx.save();ctx.translate(dx,dy);ctx.scale(mx,my);ctx.drawImage(im,sx,sy,w,h,l,t,w,h);ctx.restore();
-    for(const [key,[a,b,c,d,e,g]] of m.overlays?.[f]??[]){
-     const [sx,sy,w,h,l,t]=m.cells[key];ctx.save();ctx.transform(a/65536,b/65536,c/65536,d/65536,e/20,g/20);ctx.drawImage(im,sx,sy,w,h,l,t,w,h);ctx.restore();
+    for(const [key,[a,b,c,d,e,g],alpha=256] of m.overlays?.[f]??[]){
+     const [sx,sy,w,h,l,t]=m.cells[key];ctx.save();ctx.transform(a/65536,b/65536,c/65536,d/65536,e/20,g/20);ctx.globalAlpha*=alpha/256;ctx.drawImage(im,sx,sy,w,h,l,t,w,h);ctx.restore();
     }
     ctx.restore();return true;
    },

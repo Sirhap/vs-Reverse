@@ -4,6 +4,7 @@ import {createBaseRivalMedia} from "./original-base-rival-media.mjs";
 const core=createBaseRivalMedia("juggo",505,Object.freeze({
  motion:"8dd6f18b6ebd9d39c983805f734fedd66a1b3247d7319518c8fd52f377aebb75",
  chain:"2094672ca93129a2222182e0724f9a9ccc021c9c866b609f2a5bb640ee432c9a",
+ "direction-j":"5d850542b4fb253258b34caec74ccb43358d653fa560af38f919c810f7f74c9f",
  j1:"d9aca48eaf9bbf2fdf98012a6f1c521cb28c2613f8805be7519ff62908223b7e",
  encounter:"6a5950dd30ac7cbdba0d6c1d82349e8323bdf8b13daaeed0010a96870d863aaa",
 }));
@@ -21,3 +22,5 @@ async function loadTrainingExtras(signal){
  return {ready,fields:ready?fields:{},dispose(){for(const p of Object.values(fields))p?.dispose();}};
 }
 export const juggoStageTwo=Object.freeze([1170,1239,12,loadOriginalJuggoMotion,loadOriginalJuggoFirstJ,isOriginalJuggoMotion,isOriginalJuggoFirstJ,loadOriginalJuggoEncounter,isOriginalJuggoEncounter,loadTrainingExtras]);
+export const loadOriginalJuggoDirectionJ=opts=>core.load("direction-j",opts);
+export const isOriginalJuggoDirectionJ=pack=>core.is("direction-j",pack);
