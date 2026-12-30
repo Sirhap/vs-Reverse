@@ -22,13 +22,13 @@ export function createYinBishaMedia(entry,{getSfxGain}={}){
  const play=id=>{cues.push(id);audio.play(id);};
  return Object.freeze({
   unlock:audio.unlock,hidden:()=>cut!=null,drawBack:ctx=>cut?painters[current].draw(ctx,cut):false,
-  advance(animation,actor,target,camera){
+  advance(animation,actor,target,camera,priorCamera=camera){
    track.advance(animation);if(cut)cut=advanceStockBishaCutIn(cut);
    if(flash&&animation){++flash.age;if(flash.super?!superFlash.sample(flash.age):flash.age>=16)flash=null;}
    const s=actor.yinBisha,p=yinBishaPack(entry,s?.group);
    if(actor.active!=="yin-bisha"||!isYinBisha(p,s)){cut=null;flash=null;last=null;return;}
    if(last?.frame===s.frame&&last.group===s.group)return;last=s;
-   if(s.cutInStart){current=s.group;const superMove=current==="super-bisha";cut=startStockBishaCutIn(actor.x,target.x,camera.zoom);flash={x:actor.x,y:actor.y-50,age:0,super:superMove};play(superMove?4:8);}
+   if(s.cutInStart){current=s.group;const superMove=current==="super-bisha";cut=startStockBishaCutIn(actor.x,target.x,superMove?priorCamera.zoom:camera.zoom);flash={x:actor.x,y:actor.y-50,age:0,super:superMove};play(superMove?4:8);}
    if(s.cutInEnd)cut=null;
    if(s.shine)track.flash(.3);
    if(s.soundFrame!==null)for(const id of p.cueIds(s.soundFrame))play(id);
@@ -38,7 +38,7 @@ export function createYinBishaMedia(entry,{getSfxGain}={}){
    const r=flash.super?superFlash.sample(flash.age):readOriginalKonEffectFrame(fx,"flash",flash.age),c=r?.cell;if(!c)return;
    ctx.save();try{ctx.globalCompositeOperation="lighter";ctx.imageSmoothingEnabled=false;ctx.drawImage(r.image,c.sx,c.sy,c.sw,c.sh,flash.x+c.x,flash.y+c.y,c.sw,c.sh);}finally{ctx.restore();}
   },
-  shine:ctx=>track.shine(ctx,0),witness:()=>({cut:cut?.frame??null,flash:flash?.age??null,group:current,shine:track.witness().shine,cues:[...cues]}),
+  shine:ctx=>track.shine(ctx,0),witness:()=>({cut:cut?.frame??null,cutY:cut?.y??null,flash:flash?.age??null,group:current,shine:track.witness().shine,cues:[...cues]}),
   dispose(){audio.destroy();track.reset();cut=null;flash=null;last=null;current=null;}
  });
 }
