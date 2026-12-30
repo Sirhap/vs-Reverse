@@ -33,6 +33,7 @@ DIDALA_MISSING = {
 IKKAKU_ENTRY = "stock-default-ikkaku-chain.browser.mjs"
 
 SUITES = {
+    "yin": Suite({"source-chain": Case("original-yin-chain.browser.mjs"),"stock": Case("original-stock-yin.browser.mjs")}, "BVN_YIN_SHOT"),
     "ikkaku": Suite({
         "chain": Case(IKKAKU_ENTRY),
         **{key: Case(IKKAKU_ENTRY, {"BVN_IKKAKU_PROOF": key}) for key in ("direction", "steel", "grants", "roof-grant", "air", "air-boundaries", "air-roof-loop", "air-dash", "throws", "ground-bisha", "ground-bisha-low-qi", "upper-bisha", "upper-bisha-roof", "super-bisha", "super-bisha-low-qi", "guard", "bisha-grants", "energy-burst", "burst-contact", "ground-dash", "ground-dash-resource", "ground-guard-break", "guard-roof", "guard-hit-o", "dash-brake", "burst-overdraw")},
