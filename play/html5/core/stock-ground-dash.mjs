@@ -374,6 +374,11 @@ export function stepKarinAirDash(entry,a,b,i,c){
 // Yin uses the same F30–45 actor in the air, but native doDashAir pays 30 and consumes the remaining jump.
 const yinAirDashReceipts=new WeakMap();
 export const isYinAirDashReceipt=r=>yinAirDashReceipts.has(r);
+export function interruptYinAirDash(a){
+ const r=a?.yinDashReceipt,pack=yinAirDashReceipts.get(r);
+ if(!pack||a.id!=="yin"||a.slot!=="p2"||a.active!=="dash"||!a.airDash||a.frame!==r.frame||r.phase!=="brake")return null;
+ const out=freeze({...r,phase:"hurt",events:freeze([event("dash-hurt",r.frame,a,2)])});yinAirDashReceipts.set(out,pack);return out;
+}
 export function stepYinAirDash(entry,a,b,input,c){
  const pack=entry?.dash;
  if(!isOriginalArcadeCandidateDash(pack,"yin")||!isOriginalAirDashClip(entry.yinAirDashClip)||c.mode!==40||c.stage!==XIANSHI_STAGE||

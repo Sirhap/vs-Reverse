@@ -1,5 +1,7 @@
+import {createStockJump,stepStockJumpPhysics} from "./stock-jump.mjs";
+import {readStockFirstJHitVO} from "./stock-first-j.mjs";
 import {enterYinAir,stepYinAir,isYinAirClock,sampleYinAir} from "./stock-yin-air.mjs";
-import {stepYinGroundDash,stepYinAirDash,isYinGroundDashReceipt,isYinAirDashReceipt,cancelYinGroundDash} from "./stock-ground-dash.mjs";
+import {stepYinGroundDash,stepYinAirDash,isYinGroundDashReceipt,isYinAirDashReceipt,interruptYinAirDash,cancelYinGroundDash} from "./stock-ground-dash.mjs";
 import {isYinDefenseEntry,yinDefense,isYinGuard,clearYinDefense} from "./stock-yin-defense.mjs";
 import {enterYinBisha,stepYinBisha,isYinBisha,yinBishaPack,sampleYinBisha} from "./stock-yin-bisha.mjs";
 import {yinFloorThrows} from "./stock-yin-throws.mjs";
@@ -11,7 +13,7 @@ import {createStockWalk} from "./stock-walk.mjs";
 import {createJumpPreviewState,resumeJumpFromAction,stepJumpPreview} from "./jump-preview-state.mjs";
 import {tickYinGround,isYinGroundClock,yinDirectionPack,sampleYinGround} from "./stock-yin-ground.mjs";
 import {enterYinGrantedJ1,enterYinFirstJ,stepYinFirstJ,readYinFirstJHitVO,readYinChainHitVO} from "./stock-yin-first-j.mjs";
-import {isOriginalYinChain} from "./original-stock-yin.mjs";
+import {isOriginalYinChain,isOriginalYinAir} from "./original-stock-yin.mjs";
 import {getOriginalStockFootstepBuffers} from "./original-stock-footsteps.mjs";
 import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
 import {readStockGuardBody,ICHIGO_GUARD_PROFILE} from "./stock-guard.mjs";
@@ -29,6 +31,41 @@ const enabled=(entry,mode)=>mode===40&&isOriginalYinChain(entry.yinChain);
 const chainOptions=(entry,input,mode,a,active)=>enabled(entry,mode)&&a.slot==="p2"
  ?{chainPack:entry.yinChain,input:active===false?{}:input}:{chainPack:null,input:{}};
 const box=r=>({left:r.x,top:r.y,right:r.x+r.width,bottom:r.y+r.height});
+const airHurts=new WeakSet();
+function airHurtTarget(entry,a){
+ if(!isOriginalYinAir(entry.yinAir)||a?.id!==id||a.actorSymbol!=null&&a.actorSymbol!==symbol||a.slot!=="p2")return false;
+ return a.active==="move"&&!!a.move?.jumpState&&(a.inAir||a.move.jumpState.phase==="landing")||
+  a.active==="yin-air"&&isYinAirClock(entry.yinAir,a.yinAir)||
+  a.active==="dash"&&a.airDash&&isYinAirDashReceipt(a.yinDashReceipt)&&a.yinDashReceipt.frame===a.frame&&a.yinDashReceipt.phase==="brake";
+}
+function airHurtState(entry,a,hit){
+ if(!isOriginalYinAir(entry.yinAir)||a?.id!==id||a.actorSymbol!=null&&a.actorSymbol!==symbol||a.slot!=="p2")return undefined;
+ const owned=airHurts.has(a.yinAirHurt);
+ if(!a.inAir||hit?.kind!=="hit"||hit.attacker!=="p1"||hit.target!=="p2"||hit.hitVO!==readStockFirstJHitVO("ichigo")||hit.hpAfter<=0)return owned?{yinAirHurt:null}:undefined;
+ const before=owned?a.yinAirHurt:a.yinAir??a.move?.jumpState;
+ const state=Object.freeze({from:a.active,jumpTimes:before?.jumpTimes??0,airHitTimes:before?.airHitTimes??(a.yinAirSpent?0:1),spent:a.yinAirSpent===true});airHurts.add(state);
+ const interrupted=interruptYinAirDash(a);
+ return {actorSymbol:symbol,yinAirHurt:state,yinAir:null,...(interrupted?{yinDashReceipt:interrupted}:{}),airDash:false,grounded:false,canBeHit:false,isAllowBeHit:false,isApplyG:true,gravityEnabled:true,isCross:false,isDashing:false,dampingX:.1,dampingY:.5,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0};
+}
+function resumeAirHurt(a,src,c,frame){
+ const walk=createStockWalk(id,a),start=createJumpPreviewState(walk),resumed={...a,yinAirHurt:null,candidateLightHurt:null,yinDefenseResume:true,canBeHit:false,isAllowBeHit:false,hitGap:0,justDefenseFrames:6};
+ // Original hurtResume calls idle; it only goes straight to standing if actual floor contact exists.
+ if(!a.inAir)return {...resumed,...walk,move:start,active:"move",actionState:0,actionLabel:"站立",cachedBodyFrame:1,idleFrame:3,grounded:true,yinAirSpent:false};
+ const move=resumeJumpFromAction(start,{...createStockJump(id,a),airHitTimes:src.airHitTimes},c.tick,{fromFrame:frame,jumpTimes:src.jumpTimes,event:"yin-air-hurt-end"});
+ return {...resumed,...move.actor,move,active:"move",frame:move.actor.frame,actionLabel:"落",cachedBodyFrame:null,grounded:false,yinAirSpent:src.spent};
+}
+function stepAirHurt(entry,a,c){
+ if(!isOriginalYinAir(entry.yinAir)||a.slot!=="p2"||a.active!=="candidate-hurt"||!airHurts.has(a.yinAirHurt))return;
+ const camera=c.camera?.targetRect?{zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect}:c.camera,
+  phys=stepStockJumpPhysics(createStockJump(id,a),{stage:c.stage,camera,speedPlus:c.speedPlus??.5});
+ const age=a.hurtAge+Number(c.animation),gap=Math.max(0,4-age),frame=hurtFrame+Math.min(7,age),
+ actor={...a,...phys,hurtAge:age,frame,grounded:!phys.inAir,hitGap:gap,canBeHit:gap===0,isAllowBeHit:gap===0,cachedBodyFrame:c.animation?frame:a.cachedBodyFrame};
+ return age<=a.hurtHold?actor:resumeAirHurt(actor,a.yinAirHurt,c,frame);
+}
+function resumeAirBurst(entry,old,a,c){
+ const src=airHurts.has(old.yinAirHurt)?old.yinAirHurt:airHurts.has(a.yinAirHurt)?a.yinAirHurt:null;
+ return isOriginalYinAir(entry.yinAir)&&src?resumeAirHurt(a,src,c,a.frame):undefined;
+}
 function pollThrow(entry,a,target,input,c,bodyOf,x,clear){
  if(!entry.yinThrows||c.mode!==40||a.slot!=="p2")return {actor:a};
  const poll={wall:c.outerTick,poll:c.actionEnabled!==false&&a.active==="move"&&a.grounded===true};
@@ -186,6 +223,7 @@ function victimHurt(entry,owner,victim,hit,world){
  return {...next,qi:Math.min(300,victim.qi+vo.power*.08)};
 }
 function stepVictim(entry,a,c){
+ const own=stepAirHurt(entry,a,c);if(own)return own;
  if(!enabled(entry,c.mode)||a.slot!=="p1"||a.id!=="ichigo")return;
  if(a.zhao3Victim){const n=stepNarutoZhao3Victim(a,c);if(n)return n.active==="move"?{...n,childFrame:0}:n;}
  if(a.xzAirHurt){const n=stepSasukeXzJ4Hurt(a,c);return {...n,isAllowBeHit:n.canBeHit!==false};}
@@ -199,4 +237,4 @@ function audio(entry){
  return {ids:Object.keys(buffers).map(Number),buffers,cues:f=>f===153?[153]:f===355?[2153]:f===89?[3048]:f===109?[57]:f===110?[60]:[...(entry.yinChain?.cueIds(f)??[]),...(entry.yinDirectionJ?.cueIds(f)??[]),...(entry.yinDirectionU?.cueIds(f)??[])],
   move:a=>a.pose==="walk"&&[14,19].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[],hurtId:204};
 }
-export const ground=Object.freeze({directions:enabled,chainArt,chainOptions,pollThrow,throwContact,stepThrowVictim,stepDefense,guardSample:(e,a,b,w)=>w.mode===40&&a.id==="ichigo"&&isYinGuard(b)?yinDefense.sample(e,a,b):undefined,guardResolve:(e,h,a,b)=>isYinGuard(b)?yinDefense.resolve(e,h,a,b):null,clearDefense:clearYinDefense,breakDefenseFreeze:h=>h?.kind==="break"&&(h.target==="p1"&&h.attacker==="p2"&&h.effectType===h.hitType||h.id==="k1"&&h.target==="p2"&&h.effectType===1),ownsEnergyTick:(a,n)=>n.yinDashReceipt!==a.yinDashReceipt&&(isYinGroundDashReceipt(n.yinDashReceipt)||isYinAirDashReceipt(n.yinDashReceipt))&&!["cancel","hurt"].includes(n.yinDashReceipt.phase),ownsDefenseEnergy:(old,next)=>next.active==="yin-guard"||old.active==="yin-guard"&&next.active==="move"&&next.pose==="idle",keepEnergy:(e,a)=>isYinDefenseEntry(e)?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true}:{},superCast,neutralCast,upperCast,neutralCasterOnly,stepGround,draw,body,contact,victimHurt,stepVictim,audio});
+export const ground=Object.freeze({directions:enabled,chainArt,chainOptions,pollThrow,throwContact,stepThrowVictim,stepDefense,guardSample:(e,a,b,w)=>w.mode===40&&a.id==="ichigo"&&isYinGuard(b)?yinDefense.sample(e,a,b):undefined,guardResolve:(e,h,a,b)=>isYinGuard(b)?yinDefense.resolve(e,h,a,b):null,clearDefense:clearYinDefense,breakDefenseFreeze:h=>h?.kind==="break"&&(h.target==="p1"&&h.attacker==="p2"&&h.effectType===h.hitType||h.id==="k1"&&h.target==="p2"&&h.effectType===1),ownsEnergyTick:(a,n)=>n.yinDashReceipt!==a.yinDashReceipt&&(isYinGroundDashReceipt(n.yinDashReceipt)||isYinAirDashReceipt(n.yinDashReceipt))&&!["cancel","hurt"].includes(n.yinDashReceipt.phase),ownsDefenseEnergy:(old,next)=>next.active==="yin-guard"||old.active==="yin-guard"&&next.active==="move"&&next.pose==="idle",keepEnergy:(e,a)=>isYinDefenseEntry(e)?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true}:{},superCast,neutralCast,upperCast,neutralCasterOnly,stepGround,draw,body,contact,victimHurt,stepVictim,airHurtTarget,airHurtState,resumeAirBurst,audio});

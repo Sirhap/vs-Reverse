@@ -12,7 +12,7 @@ try{
  await c.addInitScript(()=>{
   const m=window.yinObserved={sounds:[],formats:[],actor:0,dashActor:0,airFx:0,screen:0,face:0,flash:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop){m.sounds.push(this.buffer.length);m.formats.push([this.buffer.length,this.buffer.sampleRate,this.buffer.numberOfChannels]);}return src.apply(this,a);};
-  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){if(this.canvas.id==="duel"){if(image.width===241&&image.height===1321)m.actor++;if(image.width===89&&image.height===133)m.dashActor++;if(image.width===69&&image.height===1028)m.airFx++;}return orig.call(this,image,...args);};
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){if(this.canvas.id==="duel"){if(image.width===241&&image.height===1321)m.actor++;if(image.width===89&&image.height===133)m.dashActor++;if(image.width===69&&image.height===1028)m.airFx++;if(image.width===966&&image.height===2433)m.flash++;}return orig.call(this,image,...args);};
  });
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,f:window.bvnStockTrainingFightEvidence?.rows?.at(-1),pause:window.bvnStockTrainingFightEvidence?.pause,admitted:window.bvnStockTrainingFightEvidence?.combatAdmission,returned:window.bvnStockTrainingFightEvidence?.returnedToTitle,notice:document.querySelector("#asset-status")?.textContent}));
  async function wait(fn,label,stepMs=22){for(let i=0;i<1450;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(stepMs);await sleep(4);}const w=await read();throw Error(label+" "+JSON.stringify({s:w.s?.stage,ids:w.s?.seats?.map(x=>[x.id,x.frame]),loading:w.s?.loading,events:w.s?.events?.slice(-5),notice:w.notice,t:w.t?.phase,f:w.f}));}
@@ -105,6 +105,33 @@ try{
   assert(h.some(z=>z.yinGround.effects.some(e=>e.source===(u?507:690))));
   if(u){assert(h.some(z=>z.yinGround.effects.some(e=>e.source===280)&&z.yinGround.effects.some(e=>e.source===246)));assert(m.formats.some(q=>q[0]===33888&&q[1]===22050));assert(h.every(z=>!z.yinGround.effects.some(e=>e.source===543||e.source===261)));}
   console.log(JSON.stringify({route,hit,actor:m.actor,pcm:m.formats.filter(q=>[2778,11688,12691,33888].includes(q[0]))}));
+ }else if(["incoming","incoming-attack","incoming-dash","incoming-o"].includes(route)){
+  const airDash=route==="incoming-dash",attack=route==="incoming-attack",burst=route==="incoming-o",pre=await approach(airDash?250:29),t=pre.tick;
+  await press(["Numpad2"],launch);
+  if(!airDash&&!attack)await wait(z=>["descent","fall"].includes(z.f.yinJump?.phase)&&z.f.p2.y>=497&&z.f.p2.y<507,"actual descending body aligned before Ichigo startup",4);
+  if(airDash){await press(["Numpad3"],z=>z.f.p2.active==="dash"&&z.f.p2.yinDash.airborne&&z.f.p2.frame===31);await wait(z=>z.f.p2.yinDash.receipt?.frame===40,"actual air brake setup",4);}
+  if(attack){await press(["KeyJ"],z=>z.f.p1.active==="attack"&&[129,130].includes(z.f.p1.frame));await p.keyboard.down("Numpad1");}
+  else await press(["KeyJ"],z=>z.f.p1.active==="attack"&&[129,130,131].includes(z.f.p1.frame));
+  let struck;try{struck=(await wait(z=>z.f.contacts.some(c=>c.attacker==="p1"&&c.target==="p2"&&c.kind==="hit"),"actual airborne ordinary hit",4)).f;}catch(e){const a=await rowsFrom(t);console.log(JSON.stringify({route,trace:a.filter(z=>z.p1.active==="attack"||z.p2.active==="dash"||z.yinAirClock).slice(0,80).map(z=>[z.p1.frame,z.p1.x,z.p1.y,z.p2.frame,z.p2.x,z.p2.y,z.p2.active,z.p2.yinDash.allowed,z.yinJump?.phase,z.contacts])}));throw e;}
+  if(attack)await p.keyboard.up("Numpad1");
+  const v=struck.contacts.find(c=>c.attacker==="p1"&&c.target==="p2"&&c.kind==="hit");
+  assert.equal(v.hpAfter,960);assert.equal(v.hurtVelocity.y,-3);assert(struck.p2.y<570&&struck.p2.active==="candidate-hurt"&&struck.p2.yinDash.inAir&&struck.yinAirHurt,JSON.stringify({v,p2:struck.p2,hurt:struck.yinAirHurt}));
+  if(attack)assert.equal(struck.yinAirHurt.from,"yin-air");
+  if(airDash){assert.equal(struck.yinAirHurt.from,"dash");assert.equal(struck.p2.yinDash.receipt.phase,"hurt");assert([42,43,44].includes(struck.p2.yinDash.receipt.frame));}
+  if(burst){const enter=(await press(["Numpad6"],z=>z.f.p2.burst?.hold>30,true)).f;assert(enter.p2.y<570);assert.deepEqual([enter.p2.energy,enter.p2.qi,enter.p2.fzqi],[0,200,100]);}
+  await wait(idle,"original air hurt/fall recovery");const h=await rowsFrom(t),m=await p.evaluate(()=>yinObserved);
+  assert(h.some(z=>z.p2.frame>=938&&z.p2.frame<=945&&z.yinAirHurt));assert(h.at(-1).p2.y===570);
+  if(attack)assert(h.every(z=>!z.contacts.some(c=>c.attacker==="p2"&&c.id==="tk")));
+  if(airDash)assert(h.some(z=>z.yinGround.dashShadow.events.some(e=>e.type==="shadow-stop"&&e.frame===struck.p2.yinDash.receipt.frame)));
+  if(burst){const hold=h.filter(z=>z.p2.burst?.hold>0),hit=h.flatMap(z=>z.contacts).find(v=>v.energyBurst===true);assert(hold.length===42&&hold.slice(1).every(z=>!z.worldRan));assert(hit&&hit.hpAfter===950&&hit.hitType===5);assert(h.every(z=>!z.garra?.events?.some(e=>e.type==="garra-summon")));for(const n of [21572,31505])assert(m.formats.some(x=>x[0]===n));assert(m.flash>0);}
+  else assert(h.every(z=>!z.p2.burst));
+  console.log(JSON.stringify({route,hit:v,y:struck.p2.y,from:struck.yinAirHurt,receipt:struck.p2.yinDash.receipt,burst:burst?h.flatMap(z=>z.contacts).find(v=>v.energyBurst===true):null,returnY:h.at(-1).p2.y}));
+ }else if(route==="air-o-denied"){
+  await away();await press(["Numpad2"],launch);const t=(await read()).f.tick;
+  await p.keyboard.down("Numpad5");await p.clock.runFor(80);await p.keyboard.up("Numpad5");
+  await p.keyboard.down("Numpad6");await p.clock.runFor(140);await p.keyboard.up("Numpad6");await wait(idle,"air O ordinary refusal returns");
+  const h=await rowsFrom(t);assert(h.some(z=>z.p2.assist&&z.p2.yinDash.inAir)&&h.some(z=>z.p2.super&&z.p2.yinDash.inAir));assert(h.every(z=>!z.p2.burst&&!z.yinBishaClock&&!z.garra?.events?.some(e=>e.type==="garra-summon")&&z.p2.fzqi===100&&z.p2.qi===300));
+  console.log(JSON.stringify({route,denied:true,plainAir:true}));
  }else if(["dash-left","dash-right"].includes(route)){
   const face=route==="dash-left"?-1:1,dir=face===-1?"ArrowLeft":"ArrowRight",opp=face===-1?"ArrowRight":"ArrowLeft";
   await wait(ready,"dash birth");
