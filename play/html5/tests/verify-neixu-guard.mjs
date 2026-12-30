@@ -25,6 +25,16 @@ export async function verifyNeixuGuard({p,read,wait,fighter}){
   await near();await guard();const at=(await read()).f.tick;await p.keyboard.down(key);await wait(w=>w.f.p2.active===active&&w.f.p2.frame>=frame&&w.f.p2.frame<=frame+2,"guard cancel "+key);await p.keyboard.up(key);await p.keyboard.up("ArrowDown");await wait(idle,"native canceled move returns stand");const rr=await rows(at),i=rr.findIndex(r=>r.p2.active===active);assert(i>0&&rr[i-1].p2.active===fighter+"-guard"&&rr[i-1].p2.frame===1017);console.log(JSON.stringify({guardCancel:key,owner:fighter,transition:[rr[i-1].p2.frame,rr[i].p2.frame]}));
  }
  await near();await guard();const ga=(await read()).f.tick;await p.keyboard.down("Numpad6");await wait(w=>w.f.garra?.events?.some(e=>e.type==="garra-summon")||w.f.p2.fzqi<100,"guard O summons genuine ally");await p.keyboard.up("Numpad6");await p.keyboard.up("ArrowDown");await wait(idle,"ally and guard recovered");assert((await rows(ga)).some(r=>r.garra?.events?.some(e=>e.type==="garra-summon")));
- await near();const hurtAt=(await read()).f.tick;await p.keyboard.down("KeyJ");await wait(w=>w.hitRows.some(r=>r.tick>=hurtAt&&r.contacts.some(h=>h.target==="p2"&&h.kind==="hit"&&h.hpAfter===960)),"real light hurt");await p.keyboard.up("KeyJ");await p.keyboard.down("Numpad6");await wait(w=>w.f.p2.burst?.hold===42,"actual hurt O burst");await p.keyboard.up("Numpad6");await wait(w=>w.hitRows.some(r=>r.tick>=hurtAt&&r.contacts.some(h=>h.attacker==="p2"&&h.hitVO.power===50&&h.hpAfter===950)),"real burst's post-idle collision window");await wait(idle,"burst exited");const rr=await rows(hurtAt),burst=rr.find(r=>r.p2.burst?.hold===42),hits=rr.flatMap(r=>r.contacts);assert.equal(burst.p2.qi,200);assert(hits.some(h=>h.attacker==="p2"&&h.hitVO.power===50&&h.hpAfter===950));assert(!rr.some(r=>r.garra?.events?.some(e=>e.type==="garra-summon")));
+ await near();const hurtAt=(await read()).f.tick;await p.keyboard.down("KeyJ");await wait(w=>w.hitRows.some(r=>r.tick>=hurtAt&&r.contacts.some(h=>h.target==="p2"&&h.kind==="hit"&&h.hpAfter===960)),"real light hurt");await p.keyboard.up("KeyJ");await p.keyboard.down("Numpad6");
+ // A 22 ms poll can cross two ticks. Check the first and every following
+ // frozen tick in the recorded world after the real input has been released.
+ await wait(w=>w.f.p2.burst?.hold>0,"actual hurt O burst");await p.keyboard.up("Numpad6");await wait(w=>w.hitRows.some(r=>r.tick>=hurtAt&&r.contacts.some(h=>h.attacker==="p2"&&h.hitVO.power===50&&h.hpAfter===950)),"real burst's post-idle collision window");await wait(idle,"burst exited");const rr=await rows(hurtAt),burst=rr.find(r=>r.p2.burst?.hold===42),hits=rr.flatMap(r=>r.contacts);
+ const held=rr.filter(r=>r.p2.burst?.hold>0);
+ assert.equal(held[0].p2.burst.hold,42);
+ assert.deepEqual(held.map(r=>r.p2.burst.hold),Array.from({length:42},(_,i)=>42-i));
+ assert.equal(burst.p2.qi,200);
+ assert.equal(burst.p2.energy,0);
+ console.log(JSON.stringify({owner:fighter,holds:held.length,entry:held[0].p2.burst.hold,exit:held.at(-1).p2.burst.hold,qi:burst.p2.qi}));
+ assert(hits.some(h=>h.attacker==="p2"&&h.hitVO.power===50&&h.hpAfter===950));assert(!rr.some(r=>r.garra?.events?.some(e=>e.type==="garra-summon")));
  const voices=await p.evaluate(n=>rooftopObserved.formats.slice(n),startAudio);assert(voices.some(f=>f[2]===13750)&&voices.some(f=>f[2]===21572)&&voices.some(f=>f[2]===31505));console.log(JSON.stringify({owner:fighter,block:h,burst:true}));
 }
