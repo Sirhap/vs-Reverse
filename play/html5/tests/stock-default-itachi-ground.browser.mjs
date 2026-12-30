@@ -28,14 +28,15 @@ try{
  const missing=process.env.BVN_ITACHI_GROUND_MISSING;let blocked=0;
  if(missing)await c.route("**/assets/"+missing,async r=>{const job=await p.evaluate(()=>window.bvnCharacterSelectEvidence?.loading?.activeJob??null);if(job?.id!=="itachi"||job?.seat!==2)return r.continue();blocked++;return r.abort();});
  await c.addInitScript(()=>{
-  const m=window.itachiGroundObserved={chain:0,tint:0,pcm:[],fx:[],u:0,fire:0,touch:0,downJ:0,clone:0,cloneRotated:0,cloneDim:0,cloneBlack:0,cloneFire:0,cloneTouch:0,downU:0,downUTint:0,cloneU:0,cloneUFlip:0,cloneUTint:0,cloneUTouch:0};
-  document.addEventListener("touchstart",e=>{if(e.isTrusted&&e.target.closest?.('[data-key="Numpad4"]'))m.touch++;if(e.isTrusted)m.cloneTouch+=[...e.changedTouches].filter(t=>t.target.closest?.('[data-key="ArrowDown"],[data-key="Numpad1"]')).length;if(e.isTrusted)m.cloneUTouch+=[...e.changedTouches].filter(t=>t.target.closest?.('[data-key="ArrowDown"],[data-key="Numpad4"]')).length;},true);
+  const m=window.itachiGroundObserved={chain:0,tint:0,pcm:[],fx:[],u:0,fire:0,touch:0,downJ:0,clone:0,cloneRotated:0,cloneDim:0,cloneBlack:0,cloneFire:0,cloneTouch:0,downU:0,downUTint:0,cloneU:0,cloneUFlip:0,cloneUTint:0,cloneUTouch:0,upU:0,upUShot:0,upUTouch:0};
+  document.addEventListener("touchstart",e=>{if(e.isTrusted&&e.target.closest?.('[data-key="Numpad4"]'))m.touch++;if(e.isTrusted)m.cloneTouch+=[...e.changedTouches].filter(t=>t.target.closest?.('[data-key="ArrowDown"],[data-key="Numpad1"]')).length;if(e.isTrusted)m.cloneUTouch+=[...e.changedTouches].filter(t=>t.target.closest?.('[data-key="ArrowDown"],[data-key="Numpad4"]')).length;if(e.isTrusted)m.upUTouch+=[...e.changedTouches].filter(t=>t.target.closest?.('[data-key="ArrowUp"],[data-key="Numpad4"]')).length;},true);
   const draw=CanvasRenderingContext2D.prototype.drawImage,play=AudioBufferSourceNode.prototype.start,fill=CanvasRenderingContext2D.prototype.fillRect;
   CanvasRenderingContext2D.prototype.fillRect=function(...a){if(this.canvas.id==="duel"&&this.globalCompositeOperation==="darken"&&this.fillStyle==="#000000"&&this.globalAlpha>0)m.cloneBlack++;return fill.apply(this,a);};
   CanvasRenderingContext2D.prototype.drawImage=function(im,...a){if(this.canvas.id==="duel"){
    if(im.width===102&&im.height===1879){
     if([405,456,497].includes(a[1]))m.fire++;else m.u++;
    }
+   if(im.width===82&&im.height===332){if([163,209].includes(a[1]))m.upUShot++;else if([1,82,251].includes(a[1]))m.upU++;}
    if(im.width===102&&im.height===1821){if(a[1]>=487&&a[1]<=730){m.downU++;if(this.filter==="brightness(0.59765625)")m.downUTint++;}else{m.cloneU++;if(this.filter!=="none")m.cloneUTint++;const t=this.getTransform();if(t.d<0||Math.abs(t.b)>.1&&Math.abs(t.c)>.1)m.cloneUFlip++;}}
    if(im.width===130&&im.height===1753){if(a[1]<244)m.downJ++;else{m.clone++;if(this.filter==="brightness(0.5)")m.cloneDim++;const t=this.getTransform();if(Math.abs(t.b)>.1&&Math.abs(t.c)>.1)m.cloneRotated++;}}
    if(this.globalCompositeOperation==="lighter"&&im.width===78&&im.height===1235)m.cloneFire++;
@@ -70,6 +71,7 @@ try{
   w=await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"true battle");assert.equal(w.f.p2.id,"itachi");
   if(process.env.BVN_ITACHI_DOWN_J){const {exerciseItachiDownJ}=await import("./helpers/itachi-down-j.mjs");await exerciseItachiDownJ({p,c,route:process.env.BVN_ITACHI_DOWN_J});}
   else if(process.env.BVN_ITACHI_DOWN_U){const {exerciseItachiDownU}=await import("./helpers/itachi-down-u.mjs");await exerciseItachiDownU({p,c,route:process.env.BVN_ITACHI_DOWN_U});}
+  else if(process.env.BVN_ITACHI_UP_U){const {exerciseItachiUpU}=await import("./helpers/itachi-up-u.mjs");await exerciseItachiUpU({p,c,route:process.env.BVN_ITACHI_UP_U});}
   else if(process.env.BVN_ITACHI_U){
    const {exerciseItachiU}=await import("./helpers/itachi-neutral-u.mjs");
    await exerciseItachiU({p,c,route:process.env.BVN_ITACHI_U});

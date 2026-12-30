@@ -41,6 +41,9 @@ IKKAKU_ENTRY = "stock-default-ikkaku-chain.browser.mjs"
 SUITES = {
     "juggo": Suite({"source-chain": Case("original-juggo-chain.browser.mjs"), "source-direction-j": Case("original-juggo-direction.browser.mjs"), "chain-clock": Case("stock-juggo-chain-clock.browser.mjs"), "chain": Case("stock-default-juggo-chain.browser.mjs"), "chain-mirror": Case("stock-default-juggo-chain.browser.mjs",{"BVN_JUGGO_MIRROR":"1"}), **{f"chain-missing-{k}":Case("stock-default-juggo-chain.browser.mjs",{"BVN_JUGGO_CHAIN_MISSING":k}) for k in ("manifest","atlas","voice")}, "stock": Case("original-stock-juggo.browser.mjs"), "dash": Case("stock-juggo-dash.browser.mjs")}, "BVN_JUGGO_SHOT"),
     "itachi": Suite({
+        "up-u-source": Case("original-stock-itachi-up-u.browser.mjs"),"up-u-clock": Case("stock-itachi-up-u-clock.browser.mjs"),
+        **{f"up-u-{route}":Case("stock-default-itachi-ground.browser.mjs",{"BVN_ITACHI_UP_U":route}) for route in ("left","mirror","grants")},
+        **{f"up-u-missing-{kind}":Case("stock-default-itachi-ground.browser.mjs",{"BVN_ITACHI_GROUND_MISSING":"stock-itachi-up-u/"+file}) for kind,file in (("art","actor.png"),("sound","sound-128.wav"))},
         "down-u-source": Case("original-stock-itachi-down-u.browser.mjs"),"down-u-clock": Case("stock-itachi-down-u-clock.browser.mjs"),
         **{f"down-u-{route}":Case("stock-default-itachi-ground.browser.mjs",{"BVN_ITACHI_DOWN_U":route}) for route in ("left","mirror","grants")},
         **{f"down-u-missing-{kind}":Case("stock-default-itachi-ground.browser.mjs",{"BVN_ITACHI_GROUND_MISSING":"stock-itachi-down-u/"+file}) for kind,file in (("art","actor.png"),("sound","sound-276.wav"))},
