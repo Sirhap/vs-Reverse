@@ -9,6 +9,24 @@
 - `make build` 根据现有素材清单重建离线快照和首页版本标记。
 - `make check-reference` 单独校验本地原包，默认读取 `BVN3.3-reference/main.swf`。其他路径使用 `make check-reference REFERENCE=/path/to/main.swf`。
 
+### 已审核运行素材的签名登记
+
+每个功能使用来自独立原版审核的 JSON 数组，路径相对 `play/html5`，例如〔结构示例，实际值必须来自原版验收〕：
+
+```json
+[{"path":"assets/character-action/actor.png","bytes":12345,"sha256":"<实际的64位小写SHA-256>"}]
+```
+
+```sh
+make register-assets ROWS=/path/to/reviewed-rows.json
+make register-assets ROWS=/path/to/reviewed-rows.json APPLY=1
+make register-assets ROWS=/path/to/reviewed-rows.json VERIFY=1
+# 已有素材确需修正时，在新签名之外提供精确旧签名：
+make register-assets ROWS=/path/to/new-rows.json EXPECT_OLD=/path/to/old-rows.json APPLY=1
+```
+
+默认预演，不修改；显式 APPLY=1 才更新离线清单与首页版本标记。校验真实文件长度、SHA、路径、不相干既有 pin 和新模块完整性，冲突或未通过重建就拒绝。登记器不从导出目录盲目收集素材、不自动接受被修改的既有签名、不代替原版来源核对。原始 SWF/ZIP、工具和测试文件不得登记为运行素材。
+
 ### 迪达拉浏览器回归与问题复现
 
 在仓库根目录首次执行 `npm ci --prefix play/html5/tests`。默认使用 macOS 的 Google Chrome、PATH 中的 Chromium 或 Playwright 已安装的 Chromium，可用 `CHROMIUM_PATH` 指定可执行文件。测试会在本机随机端口启动预览并在结束时关闭，不占用已有预览服务。多场景最多并行两项，单场景重复测试按顺序执行。
