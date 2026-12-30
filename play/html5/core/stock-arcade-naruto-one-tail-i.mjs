@@ -13,14 +13,14 @@ import {createStockWalk} from "./stock-walk.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 import {stockSecondJWorldRect} from "./stock-second-j.mjs";
 const f=Object.freeze,states=new WeakMap(),instances=new WeakMap(),damp=(v,k)=>Math.sign(v)*Math.max(0,Math.abs(v)-k);
-export const oneIChord=k=>k.super&&!["up","down","skill","attack","dash","assist","jump","guard","catch"].some(n=>k[n]);
+export const oneIChord=k=>k.super&&!k.up&&!k.down;
 export const oneIGrant=a=>hasOneTailDashBishaGrant(a)||a.actorSymbol===1302&&a.alive&&a.grounded&&!a.inAir&&(
  a.active==="naruto-yw-move"&&a.actionState===0&&["idle","walk"].includes(a.pose)||
  a.active==="naruto-yw-j"&&a.frame>=138&&a.frame<146||
  a.active==="naruto-yw-chain"&&a.actionState===10&&(a.formCut===2&&a.frame>=159&&a.frame<167||a.formCut===3&&a.frame>=181&&a.frame<191));
-export const oneWIChord=k=>k.up&&k.super&&!["down","skill","attack","dash","assist","jump","guard","catch"].some(n=>k[n]);
+export const oneWIChord=k=>k.up&&k.super;
 export const oneWIGrant=a=>hasOneTailDashBishaGrant(a)||a.actorSymbol===1302&&a.alive&&a.grounded&&!a.inAir&&(a.active==="naruto-yw-move"&&a.actionState===0&&["idle","walk"].includes(a.pose)||a.active==="naruto-yw-chain"&&a.formCut===4&&a.frame>=210&&a.frame<220);
-export const oneSIChord=k=>k.down&&k.super&&!["up","skill","attack","dash","assist","jump","guard","catch"].some(n=>k[n]);
+export const oneSIChord=k=>k.down&&k.super;
 export const oneSIGrant=a=>hasOneTailDashBishaGrant(a)||hasOneTailGuardGrant(a)||a.actorSymbol===1302&&a.alive&&a.grounded&&!a.inAir&&(a.active==="naruto-yw-move"&&a.actionState===0&&a.pose==="idle"||a.active==="naruto-yw-chain"&&a.formCut===3&&a.frame>=181&&a.frame<191);
 const neutral=f({active:"naruto-yw-i",key:"formI",resource:"narutoFormI",qualified:isOriginalNarutoOneTailI,grant:oneIGrant,chord:oneIChord,label:"必杀",start:492,stop:583,face:496,resume:523,steelFrom:523,steelUntil:528,end:569,cost:100,cues:[496,507,518,523,525,528,551,558,564]});
 const upward=f({active:"naruto-yw-wi",key:"formWI",resource:"narutoFormWI",qualified:isOriginalNarutoOneTailWI,grant:oneWIGrant,chord:oneWIChord,label:"上必杀",start:590,stop:639,face:593,resume:609,steelFrom:610,steelUntil:630,end:630,cost:100,cues:[592,593,607,609,610,613,618,619,630]});

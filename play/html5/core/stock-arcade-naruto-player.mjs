@@ -193,11 +193,11 @@ function stepArcadeNarutoPlayerOwned(a,mission,opponent,input,context){
  }
  if(a.active==="naruto-yw-jump"&&input.super&&(a.qi<100||!oneTailAirIAvailable(a)))input={...input,super:false};
  // setMoveAction omits bishaSUPER but keeps defense; a down+I chord while walking first enters guard without paying.
- if(a.actorSymbol===1302&&a.active==="naruto-yw-move"&&a.pose==="walk"&&oneSIChord(input))input={...input,super:false};
+ if(a.actorSymbol===1302&&a.active==="naruto-yw-move"&&a.pose==="walk"&&oneSIChord(input)&&!input.up)input={...input,super:false};
  if(a.active==="naruto-yw-si"||oneSIGrant(a)&&oneSIChord(input)&&context.actionEnabled!==false&&a.qi>=300){const v=stepOneSI(a,mission,input,context);return v?f({boundary:null,actor:seal(isOneTailGuard(a)?clearOneTailGuard(v):v,mission)}):f({boundary:"naruto-one-tail-si-source",actor:a});}
- if(oneSIGrant(a)&&oneSIChord(input)&&a.qi<300)input={...input,super:false};
+ if(oneSIGrant(a)&&oneSIChord(input)&&a.qi<300&&!(input.up&&oneWIGrant(a)))input={...input,super:false};
  if(a.active==="naruto-yw-wi"||oneWIGrant(a)&&oneWIChord(input)&&context.actionEnabled!==false&&a.qi>=100){const v=stepOneI(a,mission,input,context,true);return v?f({boundary:null,actor:seal(v,mission)}):f({boundary:"naruto-one-tail-wi-source",actor:a});}
- if(oneWIGrant(a)&&oneWIChord(input)&&a.qi<100)input={...input,super:false,up:false};
+ if(oneWIGrant(a)&&oneWIChord(input)&&a.qi<100)input={...input,super:false};
  if(a.active==="naruto-yw-i"||oneIGrant(a)&&oneIChord(input)&&context.actionEnabled!==false&&a.qi>=100){const v=stepOneI(a,mission,input,context);return v?f({boundary:null,actor:seal(v,mission)}):f({boundary:"naruto-one-tail-i-source",actor:a});}
  if(oneIGrant(a)&&oneIChord(input)&&a.qi<100)input={...input,super:false};
  if(a.active==="naruto-sw-si"||canEnterFourTailSI(a,input,context.actionEnabled!==false)){const v=stepFourTailSI(a,mission,input,context);return v?f({boundary:null,actor:seal(isFourTailGuard(a)?clearFourTailGuard(v):v,mission)}):f({boundary:"naruto-four-tail-si-source",actor:a});}

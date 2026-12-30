@@ -94,3 +94,7 @@
 独立正常街机场景先真实从茶渡身边瞬步交叉穿身，再走至剑场真正原右边界，stageWidth2047.1、实际整型界2037。按L时原F38 raw+25、物理X先界2037再加旧速度12.5形成真实2049.5，持续触墙/isCross；F46刹车，F47物理回2037、F1仍在2037，耐力100→80。逐tick读取实摄像机与原边界，不以此前离开左墙替代右墙碰撞。与上一场左墙证据共同成立。
 
 原 FighterMcCtrler.renderDefenseAnimate 在恢复帧F784清 isDefensing、但仍保留 setDefenseAction 的S+J/S+U/S+I 授权直到回站。本实现修正原先误拒恢复帧。实际按S进入F780，释放至F784 guard-recovery/actionState20 后不经站立，分别按S+J→F224、S+U→F366、S+I→F656，全部1个世界tick；超必杀真实满气300→0。测试 ground-bisha-wankai-one-right-wall。
+
+## 同时按键的原地面必杀优先级
+
+原 FighterKeyCtrl.bisha/bishaUP/bishaSUPER 与 FighterMcCtrler.renderFloorAction、doBisha：只按方向区分必杀输入，先尝试超必杀，气不足时保留同帧上必杀机会；走路原 setMoveAction 不授权超必杀但仍授权上必杀。旧实现两个同时方向全拒，独立修正为按原授予/气量顺序判定。在同一正常街机一尾真实自然蓄气，由站立 F1 实按 W+S+I、100.2气→F590 上必杀、余0.2；由F1实按 W+S+K+I、300→F656 超必杀、余0；由原走F10实按 W+S+I、300→F591 地面上必杀、余200；最后站立F1实按 K+I、200→F492 中立必杀、余100。全部从原姿态1个真实世界tick到招式，无先跳/先守/先站立假接续，各次原恢复。测试 ground-bisha-wankai-one-super-priority；未扩大为所有可能的多键排列。
