@@ -112,12 +112,12 @@ export function createStockGroundProjectile(profile, owner, id, powerRate = 1) {
     throw new TypeError("expected an authored single-contact projectile and source owner");
   return own({ profile, id, ...(powerRate!==1?{powerRate}:{}), owner: owner.slot, team: owner.team ?? owner.slot, facing,
     x: owner.x + profile.localX * facing + profile.outerX, y: owner.y + profile.localY + profile.outerY,
-    velocity: profile.start * facing, ttl: profile.holdSeconds * 60, frame: 1, phase: "flight" });
+    velocity: profile.start * facing, ...(Number.isFinite(profile.startY)?{velocityY:profile.startY}:{}), ttl: profile.holdSeconds * 60, frame: 1, phase: "flight" });
 }
 
 // The host runs one 60 Hz movement step and marks actual 30 Hz animation beats.
 export function advanceStockGroundProjectile(shot, { stage, speedPlus = .5, animation = false } = {}) {
-  let { x, y, velocity, ttl, frame, phase } = shot;
+  let { x, y, velocity, velocityY, ttl, frame, phase } = shot;
   const p = shot.profile;
   if (phase === "flight") {
     if (![stage?.left, stage?.right, stage?.bottom, stage?.playerBottom, speedPlus].every(Number.isFinite))
@@ -126,6 +126,7 @@ export function advanceStockGroundProjectile(shot, { stage, speedPlus = .5, anim
     // precedes Bullet.render's own floor/edge check.
     y = Math.min(y, stage.bottom);
     x += velocity * speedPlus;
+    if(Number.isFinite(velocityY)){y+=velocityY*speedPlus;velocityY=Math.max(-999,Math.min(999,velocityY+2*p.addY*speedPlus));}
     velocity = shot.facing * Math.min(p.max, velocity * shot.facing + 2 * p.add * speedPlus);
     if (--ttl <= 0) return null;
     if (y > stage.playerBottom) {
@@ -140,7 +141,7 @@ export function advanceStockGroundProjectile(shot, { stage, speedPlus = .5, anim
     if (phase === "flight" && frame === p.loopAt) frame = 1;
     else if (phase === "hit" && frame >= p.removeAt) return null;
   }
-  return advanceOwned(shot,{ ...shot, x, y, velocity, ttl, frame, phase });
+  return advanceOwned(shot,{ ...shot, x, y, velocity,...(Number.isFinite(velocityY)?{velocityY}:{}), ttl, frame, phase });
 }
 
 // The target body is sampled after post-animation body push. The host applies
