@@ -4,7 +4,8 @@ assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash)
 const proof=process.env.BVN_IKKAKU_PROOF;
 const missing=process.env.BVN_IKKAKU_CHAIN_MISSING,parts={manifest:"stock-ikkaku-chain/manifest.json",atlas:"stock-ikkaku-chain/actor.png",voice:"stock-ikkaku-chain/sound-108.wav",
  jManifest:"stock-ikkaku-direction-j/manifest.json",jAtlas:"stock-ikkaku-direction-j/actor.png",jVoice:"stock-ikkaku-direction-j/sound-108.wav",
- uManifest:"stock-ikkaku-direction-u/manifest.json",uAtlas:"stock-ikkaku-direction-u/actor.png",uVoice:"stock-ikkaku-direction-u/sound-188.wav"};
+ uManifest:"stock-ikkaku-direction-u/manifest.json",uAtlas:"stock-ikkaku-direction-u/actor.png",uVoice:"stock-ikkaku-direction-u/sound-188.wav",
+ airManifest:"stock-ikkaku-air/manifest.json",airAtlas:"stock-ikkaku-air/actor.png",airVoice:"stock-ikkaku-air/sound-62.wav"};
 
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
@@ -51,9 +52,14 @@ try{
  await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"train");
 
  if(proof){
-  assert(["direction","grants","steel","roof-grant"].includes(proof));
-  const {proveIkkakuDirection}=await import("./stock-ikkaku-direction-proof.mjs");
-  await proveIkkakuDirection(p,c,read,wait,proof);
+  assert(["direction","grants","steel","roof-grant","air"].includes(proof));
+  if(proof==="air"){
+   const {proveIkkakuAir}=await import("./stock-ikkaku-air-proof.mjs");
+   await proveIkkakuAir(p,c,read,wait);
+  }else{
+   const {proveIkkakuDirection}=await import("./stock-ikkaku-direction-proof.mjs");
+   await proveIkkakuDirection(p,c,read,wait,proof);
+  }
  }else{
  const ready=w=>w.f.p1.pose==="idle"&&w.f.p2.pose==="idle"&&w.f.p1.hp===1000&&!w.f.freeze;
  const cdp=await c.newCDPSession(p),rows=t=>p.evaluate(t=>bvnStockTrainingFightEvidence.rows.filter(r=>r.tick>=t),t);

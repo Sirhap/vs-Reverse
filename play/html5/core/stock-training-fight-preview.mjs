@@ -655,6 +655,8 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
       if(!blocked&&candidateVoice&&next.receipt.worldRan&&state.battle.p2.uryuuUpJ?.soundFrame!=null)for(const id of candidateCues.cues(state.battle.p2.uryuuUpJ.soundFrame))candidateVoice.play(id);
       if(!blocked&&candidateVoice&&next.receipt.worldRan&&state.battle.p2.uryuuUpU?.soundFrame!=null)for(const id of candidateCues.cues(state.battle.p2.uryuuUpU.soundFrame))candidateVoice.play(id);
       if(!blocked&&candidateVoice&&next.receipt.worldRan)for(const q of state.battle.p2.karinShots??[])if(q.soundFrame!=null&&!(priorBattle.p2.karinShots??[]).includes(q))for(const id of candidateCues.cues(q.soundFrame))candidateVoice.play(id);
+      if(!blocked&&candidateVoice&&next.receipt.worldRan&&state.battle.p2.ikkakuAir?.soundFrame!=null)
+       for(const id of candidateCues.cues(state.battle.p2.ikkakuAir.soundFrame))candidateVoice.play(id);
       if(!blocked&&candidateVoice&&next.receipt.worldRan&&state.battle.p2.ikkakuDirection?.soundFrame!=null)
        for(const id of candidateCues.cues(state.battle.p2.ikkakuDirection.soundFrame))candidateVoice.play(id);
       if(!blocked&&candidateVoice&&next.receipt.worldRan&&state.battle.p2.karinGround?.soundFrame!=null)for(const id of candidateCues.cues(state.battle.p2.karinGround.soundFrame))candidateVoice.play(id);

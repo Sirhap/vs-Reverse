@@ -1,3 +1,4 @@
+import {isIkkakuAir,isIkkakuAirFloorReceipt} from "./stock-ikkaku-air.mjs";
 import {isIkkakuDirection,ikkakuDirectionPack} from "./stock-ikkaku-direction.mjs";
 import {isOriginalIkkakuDirectionJ,isOriginalIkkakuDirectionU} from "./original-stock-ikkaku.mjs";
 import {isOriginalLaunchImpactMedia} from "./original-stock-renji-direction-media.mjs";
@@ -15,7 +16,8 @@ function shadows(entry){
  function capture(q){
   if(cache.has(q.frame))return cache.get(q.frame);
   const bitmap=new OffscreenCanvas(512,512),ctx=bitmap.getContext("2d",{willReadFrequently:true});
-  if(!ikkakuDirectionPack(entry,q.group).draw(ctx,q.frame,256,256,1))throw Error("Missing #437 source frame");
+  const pack=isIkkakuAir(entry.ikkakuAir,q)?entry.ikkakuAir:ikkakuDirectionPack(entry,q.group);
+  if(!pack.draw(ctx,q.frame,256,256,1))throw Error("Missing #437 source frame");
   const img=ctx.getImageData(0,0,512,512);
   img.data.set(tintStockGroundDashShadowPixels(img.data,[255,0,-255]));
   ctx.putImageData(img,0,0);cache.set(q.frame,bitmap);
@@ -23,8 +25,8 @@ function shadows(entry){
  }
  return {
   advance(a){
-   const q=a?.ikkakuDirection;
-   if(a?.active==="ikkaku-direction"&&q?.shadow&&isIkkakuDirection(entry,q)){
+   const q=a?.ikkakuAir??a?.ikkakuDirection;
+   if(q?.shadow&&(a?.active==="ikkaku-air"&&isIkkakuAir(entry.ikkakuAir,q)||a?.active==="ikkaku-direction"&&isIkkakuDirection(entry,q))){
     if(++interval===3){
      interval=0;captures++;
      rows.push({bitmap:capture(q),x:a.renderX??a.x,y:a.renderY??a.y,facing:a.facing,alpha:.8});
@@ -67,7 +69,8 @@ export function createIkkakuGroundMedia(entry,type6,{getSfxGain}={}){
    if(worldRan&&q?.shine&&q!==prior.p2.ikkakuDirection&&isIkkakuDirection(entry,q)){
     flash=q.shine===16776960?20:30;tint=q.shine===16776960?"#ffff00":"#ffffff";
    }
-   for(const h of contacts)if(h.attacker==="p2"&&h.kind==="hit"&&(h.id==="zh1"||h.id==="zh2")){
+   if(worldRan&&isIkkakuAirFloorReceipt(battle.p2.ikkakuAir)&&battle.p2.ikkakuAir!==prior.p2.ikkakuAir)effects.startShake(6);
+   for(const h of contacts)if(h.attacker==="p2"&&h.kind==="hit"&&(h.id==="zh1"||h.id==="zh2"||h.id==="tz")){
     const sword=h.hitType===3;
     effects.mark({source:sword?651:679,...h.hitCenter,age:0,rotation:Math.trunc(Math.random()*360),add:true});
     cue(sword?9:6);if(sword)type6.playHurtVoice();

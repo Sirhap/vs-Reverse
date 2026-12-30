@@ -651,7 +651,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
  const curseHooks=entry.curse&&!teamResources?createTrainingCandidateHooks(entry.curse):null;
  const id=entry.id,ground=profiles[id].ground,exactIchigo=["ichigo_zero","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kenshin"].includes(id),{symbol,hurtFrame,idleFrames,enterJ,stepJ,readHitVO}=profiles[id],forest=id!=="sasuke"&&id!=="sakura",
    reaction=forest?entry.reactions:id==="sakura"?entry.actor.reactions:entry.actor;
- const clear=a=>{const {candidateJ,ikkakuDirection,karinGround,zySuperBisha,zyBisha,uryuuDash,uryuuDashReceipt,kenpachiThrow,kenpachiBisha,kenpachiAir,uryuuBisha,uryuuThrow,zyDownJ,zyUpJ,zyDownU,zyGroundU,zyUpU,uryuuUpU,uryuuGroundU,uryuuUpJ,uryuuDownJ,uryuuDownU,uryuuAir,zeroDirectionJ,zeroGroundProjectile,zeroDownU,zeroAirJ,zeroThrow,zeroUpperBisha,zeroGroundBisha,neixuDirectionJ,neixuDownU,neixuGroundProjectile,ulquiorraGround,ulquiorraNeutralBisha,ulquiorraUpperBisha,ulquiorraAirJ,ulquiorraAirU,ulquiorraAirBisha,ulquiorraSuperBisha,ulquiorraThrow,chadSuperBisha,chadUpperBisha,chadNeutralBisha,chadThrow,chadAir,chadDownJ,chadUpJ,chadUpU,chadDownU,chadGroundU,renjiDirectionJ,renjiGroundU,renjiDownU,didalaThrow,didalaAir,didalaAirSpent,didalaDash,didalaBisha,obitoDash,sasukeDownJ,sasukeUpJ,sasukeGroundU,sasukeDownU,sasukeUpU,sasukeAirJ,sasukeAirU,xzAirU,xzAirBisha,xzGroundBisha,xzUpperBisha,xzSuperBisha,xzThrow1,xzThrow2,xzGroundU,xzDownU,xzUpU,xzDownJStart,xzDownJEnd,xzUpJ,...old}=a;return {...old,...createLocalStockActor(id,a),hp:a.hp,hpMax:a.hpMax,qi:a.qi,fzqi:a.fzqi,
+ const clear=a=>{const {candidateJ,ikkakuDirection,ikkakuAir,karinGround,zySuperBisha,zyBisha,uryuuDash,uryuuDashReceipt,kenpachiThrow,kenpachiBisha,kenpachiAir,uryuuBisha,uryuuThrow,zyDownJ,zyUpJ,zyDownU,zyGroundU,zyUpU,uryuuUpU,uryuuGroundU,uryuuUpJ,uryuuDownJ,uryuuDownU,uryuuAir,zeroDirectionJ,zeroGroundProjectile,zeroDownU,zeroAirJ,zeroThrow,zeroUpperBisha,zeroGroundBisha,neixuDirectionJ,neixuDownU,neixuGroundProjectile,ulquiorraGround,ulquiorraNeutralBisha,ulquiorraUpperBisha,ulquiorraAirJ,ulquiorraAirU,ulquiorraAirBisha,ulquiorraSuperBisha,ulquiorraThrow,chadSuperBisha,chadUpperBisha,chadNeutralBisha,chadThrow,chadAir,chadDownJ,chadUpJ,chadUpU,chadDownU,chadGroundU,renjiDirectionJ,renjiGroundU,renjiDownU,didalaThrow,didalaAir,didalaAirSpent,didalaDash,didalaBisha,obitoDash,sasukeDownJ,sasukeUpJ,sasukeGroundU,sasukeDownU,sasukeUpU,sasukeAirJ,sasukeAirU,xzAirU,xzAirBisha,xzGroundBisha,xzUpperBisha,xzSuperBisha,xzThrow1,xzThrow2,xzGroundU,xzDownU,xzUpU,xzDownJStart,xzDownJEnd,xzUpJ,...old}=a;return {...old,...createLocalStockActor(id,a),hp:a.hp,hpMax:a.hpMax,qi:a.qi,fzqi:a.fzqi,
    ...(id==="ikkaku"&&entry.ikkakuDirectionJ?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true,steelBody:false,vec2X:0,damping2X:0}:{}),
    ...(id==="uryuu"&&entry.uryuuGroundBisha?{energy:a.energy,energyMax:a.energyMax,energyCooldown:a.energyCooldown,energyOverLoad:a.energyOverLoad}:{}),
    ...(id==="sasuke_zy"&&entry.zyUpJ?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true,steelBody:false,vec2X:0,damping2X:0}:{}),
@@ -1612,6 +1612,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   if(c.mode===40&&entry.superHuo&&a.slot==="p2")a=tickTrainingSasukeFire(entry,a,c);
   const burstPack=c.mode===40&&(["chad","renji","ulquiorra","uryuu","kenpachi"].includes(id)||id==="ichigo_neixu"||id==="ichigo_zero"&&a.actorSymbol===729)&&a.slot==="p2"?entry.energyBurst:null,prior=a.energyBurst;
   let n=stepFighter(a,b,input,c);
+  if(id==="ikkaku"&&a.slot==="p2"&&n.active==="move"&&n.grounded)n={...n,ikkakuAirSpent:false};
   const replacementPack=c.mode===40&&["sasuke","sasuke_xz","sasuke_zy"].includes(id)&&a.slot==="p2"?entry.narutoReplacement:null,replacementPrior=a.narutoReplacement;
   if(replacementPack){
    if(!replacementPrior&&a.active==="candidate-hurt"&&a.grounded&&c.actionEnabled!==false&&candidateLightHurts.get(a.candidateLightHurt)===entry){
@@ -2374,7 +2375,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
     const next=beginSasukeXzJ4Hurt(victim,hit);return {...next,qi:Math.min(300,victim.qi+hitVO.power*.08)};
    }
    if(id==="ulquiorra"&&owner.active==="ulquiorra-neutral-bisha"&&hitVO.id==="bs")return {...beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit),qi:Math.min(300,victim.qi+20)};
-   if(entry.ikkakuDirectionJ&&owner.active==="ikkaku-direction"&&owner.slot==="p2"){
+   if(entry.ikkakuDirectionJ&&["ikkaku-direction","ikkaku-air"].includes(owner.active)&&owner.slot==="p2"){
     const hurt=hitVO.hurtType===1?beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit):
      hitVO.hity?beginSasukeXzJ4Hurt(victim,hit):applyLocalStockHurt(victim,hit);
     return {...hurt,qi:Math.min(300,victim.qi+Math.min(20,hitVO.power*.08))};

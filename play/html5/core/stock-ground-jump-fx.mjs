@@ -1,3 +1,4 @@
+import {isIkkakuAirFloorReceipt} from "./stock-ikkaku-air.mjs";
 import {isIkkakuFloorReceipt} from "./stock-ikkaku-direction.mjs";
 import {isNeixuAirFloorReceipt} from "./stock-ichigo-neixu-air.mjs";
 import {isKenpachiAirFloorReceipt} from "./stock-kenpachi-air.mjs";
@@ -24,7 +25,7 @@ export function createStockGroundJumpFx(pack,audio,{seat=null,bankaiAirU=null}={
         if(isIchigoWanjieAirU(a.bankaiAirU,bankaiAirU)&&a.bankaiAirU.landEffect&&previous.p1.bankaiAirU!==a.bankaiAirU){
           effects.push({key:"land",age:0,seat:i+1,x:a.renderX??a.x,y:a.renderY??a.y,tick:state.outerTick});audio.play(17);continue;
         }
-        if(isIkkakuFloorReceipt(a.ikkakuDirection)&&a.ikkakuDirection!==previous[a.slot]?.ikkakuDirection){effects.push({key:"land",age:0,seat:i+1,x:a.x,y:a.y,tick:state.outerTick});audio.play(groundJumpFxSource.land.sound);continue;}
+        if(isIkkakuFloorReceipt(a.ikkakuDirection)&&a.ikkakuDirection!==previous[a.slot]?.ikkakuDirection||isIkkakuAirFloorReceipt(a.ikkakuAir)&&a.ikkakuAir!==previous[a.slot]?.ikkakuAir){effects.push({key:"land",age:0,seat:i+1,x:a.x,y:a.y,tick:state.outerTick});audio.play(groundJumpFxSource.land.sound);continue;}
         if(isNeixuAirFloorReceipt(a.neixuAir)&&a.neixuAir!==previous[a.slot]?.neixuAir){effects.push({key:"land",age:0,seat:i+1,x:a.x,y:a.y,tick:state.outerTick});audio.play(groundJumpFxSource.land.sound);continue;}
         if(isKenpachiAirFloorReceipt(a.kenpachiAir)&&a.kenpachiAir!==previous[a.slot]?.kenpachiAir||isKenpachiVariantFloorReceipt(a.kenpachiVariant)&&a.kenpachiVariant!==previous[a.slot]?.kenpachiVariant){effects.push({key:"land",age:0,seat:i+1,x:a.x,y:a.y,tick:state.outerTick});audio.play(groundJumpFxSource.land.sound);continue;}
         if(isUlquiorraAirFloorReceipt(a.ulquiorraAirBisha)&&a.ulquiorraAirBisha!==previous[a.slot]?.ulquiorraAirBisha){effects.push({key:"land",age:0,seat:i+1,x:a.x,y:a.y,tick:state.outerTick});audio.play(groundJumpFxSource.land.sound);continue;}

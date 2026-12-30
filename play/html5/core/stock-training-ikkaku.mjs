@@ -1,5 +1,6 @@
 // One training lane for the signed #437 ground clips. The host settles the hit.
 import {enterIkkakuFirstJ,stepIkkakuFirstJ,readIkkakuFirstJHitVO,readIkkakuChainHitVO} from "./stock-ikkaku-first-j.mjs";
+import {tickIkkakuAir,isIkkakuAir,sampleIkkakuAir} from "./stock-ikkaku-air.mjs";
 import {tickIkkakuDirection,ikkakuDirectionPack,isIkkakuDirection,sampleIkkakuDirection} from "./stock-ikkaku-direction.mjs";
 import {getOriginalStockFootstepBuffers} from "./original-stock-footsteps.mjs";
 import {createStockWalk} from "./stock-walk.mjs";
@@ -14,7 +15,23 @@ const chainArt=(entry,a)=>a.actionLabel==="砍1"?entry.firstJ:entry.ikkakuChain;
 const chainOptions=(entry,input,mode,actor,enabled)=>mode===40&&actor.slot==="p2"&&entry.ikkakuChain
  ? {input:enabled===false?{}:input,chainPack:entry.ikkakuChain}:{input:{},chainPack:null};
 
+function stepAir(entry,a,input,c,clear){
+ const camera=c.camera?.targetRect?{zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect}:c.camera;
+ const n=tickIkkakuAir(entry,{...a,actorSymbol:symbol},input,{...c,camera,enabled:c.actionEnabled!==false});
+ if(!n)return;
+ const gap=Math.max(0,(a.hitGap??0)-Number(c.animation));
+ const actor={...a,...n,active:"ikkaku-air",candidateJ:null,ikkakuDirection:null,ikkakuAir:n,
+  ikkakuAirSpent:true,grounded:!n.inAir,cachedBodyFrame:n.bodyWarm?n.frame:null,
+  hitGap:gap,isAllowBeHit:!gap,canBeHit:!gap};
+ if(n.phase==="idle")return clear({...actor,ikkakuAirSpent:false});
+ if(n.phase!=="fall")return actor;
+ const walk=createJumpPreviewState(createStockWalk(id,n)),move=resumeJumpFromAction(walk,n,c.tick,
+  {fromFrame:102,jumpTimes:n.jumpTimes,deferLanding:true});
+ return {...actor,...move.actor,move,active:"move",pose:"jump",frame:move.actor.frame,
+  grounded:!n.inAir,cachedBodyFrame:c.animation?move.actor.frame:null,ikkakuAir:null};
+}
 function stepGround(entry,a,target,input,c,x,clear){
+ const air=stepAir(entry,a,input,c,clear);if(air)return air;
  const n=tickIkkakuDirection(entry,{...a,x,actorSymbol:symbol},input,c);
  if(!n)return undefined;
  const gap=Math.max(0,(a.hitGap??0)-Number(c.animation));
@@ -29,6 +46,7 @@ function stepGround(entry,a,target,input,c,x,clear){
   grounded:false,cachedBodyFrame:c.animation?move.actor.frame:null,ikkakuDirection:null};
 }
 function art(entry,a){
+ if(a.active==="ikkaku-air"&&a.frame===a.ikkakuAir?.frame&&isIkkakuAir(entry.ikkakuAir,a.ikkakuAir))return entry.ikkakuAir;
  if(a.active==="ikkaku-direction"&&a.frame===a.ikkakuDirection?.frame&&isIkkakuDirection(entry,a.ikkakuDirection))
   return ikkakuDirectionPack(entry,a.ikkakuDirection.group);
 }
@@ -40,9 +58,10 @@ function contact(entry,a,b,mode,bodyOf){
  if(a.id==="ichigo"&&a.active==="attack"&&a.actionLabel==="砍1"&&art(entry,b)){
   const mark=readStockFirstJFrame("ichigo",a.frame)?.attack,target=body(entry,b);
   const rect=mark&&target&&stockSecondJIntersection(stockSecondJWorldRect(mark,a),box(target));
-  return rect?{hitVO:readStockFirstJHitVO("ichigo"),rect,steel:b.ikkakuDirection.steelBody&&!b.energyOverLoad}:null;
+  return rect?{hitVO:readStockFirstJHitVO("ichigo"),rect,steel:b.ikkakuDirection?.steelBody===true&&!b.energyOverLoad}:null;
  }
  if(a.id!==id||b.id!=="ichigo"||b.hp<0)return;
+ if(a.active==="ikkaku-air")return sampleIkkakuAir(entry.ikkakuAir,a.ikkakuAir,a,bodyOf(b),{animation:true});
  if(art(entry,a))return sampleIkkakuDirection(entry,a.ikkakuDirection,a,bodyOf(b),{animation:true});
  if(!entry.ikkakuChain||a.active!=="candidate-j"||!b.grounded)return;
  const pack=chainArt(entry,a),hitVO=(a.actionLabel==="砍1"?readIkkakuFirstJHitVO:readIkkakuChainHitVO)(pack,a.candidateJ);
@@ -56,7 +75,7 @@ function audio(entry){
  const cues=new Set([155]);
  for(const [pack,frames] of [[entry.ikkakuChain,[175,194,198]],
   [entry.ikkakuDirectionJ,[237,250,273,303,...Array.from({length:12},(_,i)=>305+i*3)]],
-  [entry.ikkakuDirectionU,[367,410,420,480,482]]]){
+  [entry.ikkakuDirectionU,[367,410,420,480,482]],[entry.ikkakuAir,[93,112,120,129]]]){
   if(pack)for(const f of frames){buffers[f]=pack.sound(f);cues.add(f);}
  }
  return {ids:Object.keys(buffers).map(Number),buffers,cues:f=>cues.has(f)?[f]:[],
