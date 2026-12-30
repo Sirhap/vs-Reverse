@@ -1,4 +1,6 @@
 // Ordinary Yin F2 #435: exact affine source cels and native mono/stereo audio.
+import {loadOriginalTentenType6,isOriginalTentenType6} from "./original-tenten-type6.mjs";
+import {loadOriginalLaunchImpactMedia,isOriginalLaunchImpactMedia} from "./original-stock-renji-direction-media.mjs";
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({
  "dash": "0d524602749e344c55c6751c9a212ad6496a21d2bf208aabd33ef3c3ceb688b3",
@@ -69,3 +71,10 @@ async function load(group,{signal}={}){
   own.set(pack,group);return pack;
  }catch{for(const im of image.values())im.close();return null;}
 }
+
+async function loadTrainingExtras(signal){
+ const [yinChain,yinType6,yinLaunch]=await Promise.all([loadOriginalYinChain({signal}),loadOriginalTentenType6({signal}),loadOriginalLaunchImpactMedia({signal})]);
+ const ready=isOriginalYinChain(yinChain)&&isOriginalTentenType6(yinType6)&&isOriginalLaunchImpactMedia(yinLaunch);
+ return {ready,fields:ready?{yinChain,yinType6,yinLaunch}:{},dispose(){for(const p of [yinChain,yinType6,yinLaunch])p?.dispose();}};
+}
+export const yinStageTwo=Object.freeze([1026,1074,12,loadOriginalYinMotion,loadOriginalYinFirstJ,isOriginalYinMotion,isOriginalYinFirstJ,loadOriginalYinReactions,isOriginalYinReactions,loadTrainingExtras]);
