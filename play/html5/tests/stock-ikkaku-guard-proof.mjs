@@ -23,7 +23,9 @@ export async function proveIkkakuGuard(p,c,read,wait){
  await p.keyboard.up("ArrowDown");await wait(z=>z.f.p2.frame===842,"source guard recovery");await wait(ready,"recover front");
  const front=await rows(frontTick),pcm=await p.evaluate(i=>chadObserved.formats.slice(i),pcmMark);
  assert(pcm.some(f=>f.join()==="13750,22050,1"));assert(front.some(r=>r.p2.frame===842));
- console.log(JSON.stringify({front:[block.hpBefore,block.hpAfter,block.energyBefore,block.energyAfter],guardPCM:pcm.filter(x=>x[0]===13750),recovery:842}));
+ const impact=front.findIndex(r=>r.contacts?.some(h=>h.kind==="block"&&h.target==="p2")),cd=front.slice(impact).filter(r=>r.p2.active==="ikkaku-guard").map(r=>r.p2.energyCooldown);
+ assert(cd.length>4&&cd[0]===24);assert(cd.slice(1).every((v,i)=>cd[i]-v>=0&&cd[i]-v<=1),JSON.stringify(cd));
+ console.log(JSON.stringify({front:[block.hpBefore,block.hpAfter,block.energyBefore,block.energyAfter],guardPCM:pcm.filter(x=>x[0]===13750),cooldown:[...new Set(cd)],recovery:842}));
  await melee();await p.keyboard.down("ArrowDown");w=await guard();
  const turn=w.f.p1.x<w.f.p2.x?"ArrowRight":"ArrowLeft";
  await p.keyboard.down(turn);await wait(z=>z.f.p2.facing===(turn==="ArrowRight"?1:-1)&&z.f.p2.ikkakuDefense.active,"true guard rear facing");await p.keyboard.up(turn);

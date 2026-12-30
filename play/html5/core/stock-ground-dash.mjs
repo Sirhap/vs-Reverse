@@ -1,3 +1,4 @@
+import {hasIkkakuChainGrant} from "./stock-ikkaku-first-j.mjs";
 // BVN 3.3 first-form ground 瞬步: a one-seat, main-floor action.
 // FighterMcCtrler.doDash/dash/dashStop/idle, FighterMC.goFrame/renderAnimate,
 // FighterMain.renderEnergy, BaseGameSprite.renderVelocity and signed F34–49.
@@ -137,6 +138,43 @@ export function stepIkkakuAirDash(entry,a,b,input,c){
     a.active!=="dash"&&(!hasIkkakuAirDashGrant(a.move)||input.skill||input.super||a.ikkakuAirSpent))return null;
  const n=stepDash(a,b,input,c,{seat:2,cross:true,airOnly:true},{seat:2,entry:27,launch:28,stop:38,idle:41,fallFrom:41,speed:11,multiplier:2.5});
  if(!n)return null;ikkakuAirDashReceipts.add(n.dash);return {...n.actor,ikkakuDashReceipt:n.dash};
+}
+// Ordinary #437 grounded 瞬步: source F28 grants all three ground Bisha
+// actions, F38 clears those grants, F41 returns to original stand.
+const ikkakuGroundDashReceipts=new WeakMap();
+export const isIkkakuGroundDashReceipt=r=>ikkakuGroundDashReceipts.has(r);
+export function hasIkkakuGroundDashBishaGrant(a){
+ const r=a?.ikkakuDashReceipt;
+ return a?.id==="ikkaku"&&a.slot==="p2"&&a.active==="dash"&&!a.airDash&&a.grounded&&!a.inAir&&
+  isIkkakuGroundDashReceipt(r)&&r.frame===a.frame&&r.phase==="motion"&&a.frame>=28&&a.frame<38;
+}
+function endIkkakuGroundDash(a,phase){
+ const r=a?.ikkakuDashReceipt,p=ikkakuGroundDashReceipts.get(r);
+ if(!p||a.id!=="ikkaku"||a.slot!=="p2"||a.active!=="dash"||a.airDash||r.frame!==a.frame)return null;
+ const end=freeze({...r,phase,events:freeze([event("dash-"+phase,r.frame,a,2)])});
+ ikkakuGroundDashReceipts.set(end,p);return end;
+}
+export const cancelIkkakuGroundDash=a=>hasIkkakuGroundDashBishaGrant(a)?endIkkakuGroundDash(a,"cancel"):null;
+export const interruptIkkakuGroundDash=a=>a?.ikkakuDashReceipt?.phase==="brake"?endIkkakuGroundDash(a,"hurt"):null;
+export function stepIkkakuGroundDash(e,a,b,i,c){
+ const art=e?.dash;
+ if(!isOriginalArcadeCandidateDash(art,"ikkaku")||!e.ikkakuBishaDust?.read(0)||
+    c.mode!==40||c.stage!==XIANSHI_STAGE||a.id!=="ikkaku"||a.slot!=="p2"||a.actorSymbol!=null&&a.actorSymbol!==437||!a.alive||!Number.isFinite(a.energy))return null;
+ const p={seat:2,entry:27,launch:28,stop:38,idle:41,speed:11,multiplier:2.5},opts={seat:2,cross:true,candidateGround:true,airOnly:false};
+ let s;
+ if(a.active==="dash"){
+  if(a.airDash||ikkakuGroundDashReceipts.get(a.ikkakuDashReceipt)!==art||a.ikkakuDashReceipt.frame!==a.frame)return null;
+  s=stepDash(a,b,i,c,opts,p);
+ }else{
+  if(!i.dash||i.up||i.down||i.jump||i.attack||i.assist||i.skill||i.super||c.actionEnabled===false||a.inAir||!a.grounded)return null;
+  if(a.active==="candidate-j"){
+   if(a.frame!==a.candidateJ?.frame||!hasIkkakuChainGrant(a.candidateJ,"dash")||a.dashUsed||!canSpend(a,20))return null;
+   const old=advanceStockWalkPosition(resolveXianshiStage({...a,isFighter:true},{camera:stageCamera(c.camera)})),v={...old,facing:direction(a,i),active:"dash",pose:"dash",frame:p.entry,candidateJ:null,actionLabel:"瞬步",actionState:15,airDash:false,dashUsed:true,
+    vecX:0,vecY:0,dampingX:0,dampingY:0,gravityEnabled:false,isApplyG:false,isDashing:false,isCross:false,canBeHit:false,isAllowBeHit:false,cachedBodyFrame:null,attackEvent:null,dashCrossProof:true,...spend(a,20)};
+   s=advanceTimeline(v,c,[event("dash-enter",p.entry,v,2)],p);
+  }else s=stepDash(a,b,i,c,opts,p);
+ }
+ if(!s)return null;ikkakuGroundDashReceipts.set(s.dash,art);return {...s.actor,airDash:false,ikkakuDashReceipt:s.dash};
 }
 // #696 warm main-floor opener only. Keep candidate authorization outside the
 // generic kernel: an unsigned caller cannot select a Renji ground profile.

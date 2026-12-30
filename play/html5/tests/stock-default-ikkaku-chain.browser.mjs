@@ -52,8 +52,14 @@ try{
  await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"train");
 
  if(proof){
-  assert(["direction","grants","steel","roof-grant","air","air-boundaries","air-roof-loop","air-dash","throws","ground-bisha","ground-bisha-low-qi","upper-bisha","upper-bisha-roof","super-bisha","super-bisha-low-qi","guard","bisha-grants","energy-burst","burst-contact"].includes(proof));
-  if(proof==="energy-burst"||proof==="burst-contact"){
+  assert(["direction","grants","steel","roof-grant","air","air-boundaries","air-roof-loop","air-dash","throws","ground-bisha","ground-bisha-low-qi","upper-bisha","upper-bisha-roof","super-bisha","super-bisha-low-qi","guard","bisha-grants","energy-burst","burst-contact","ground-dash","ground-dash-resource","ground-guard-break"].includes(proof));
+  if(proof==="ground-dash"){
+   const {proveIkkakuGroundDash}=await import("./stock-ikkaku-ground-dash-proof.mjs");
+   await proveIkkakuGroundDash(p,c,read,wait);
+  }else if(proof==="ground-dash-resource"||proof==="ground-guard-break"){
+   const {proveGroundDashResources}=await import("./stock-ikkaku-ground-dash-resource-proof.mjs");
+   await proveGroundDashResources(p,c,read,wait,{guardBreak:proof==="ground-guard-break"});
+  }else if(proof==="energy-burst"||proof==="burst-contact"){
    const {proveIkkakuEnergyBurst}=await import("./stock-ikkaku-energy-burst-proof.mjs");
    await proveIkkakuEnergyBurst(p,c,read,wait,{contactOnly:proof==="burst-contact"});
   }else if(proof==="bisha-grants"){

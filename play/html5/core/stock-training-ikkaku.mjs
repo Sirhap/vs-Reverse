@@ -7,7 +7,7 @@ import {pollIkkakuThrow,isIkkakuThrow,sampleIkkakuThrow} from "./stock-ikkaku-th
 import {beginStockAssistOrdinaryVictim,stepStockAssistOrdinaryVictim} from "./stock-assist-ordinary-hurt.mjs";
 // One training lane for the signed #437 ground clips. The host settles the hit.
 import {enterIkkakuFirstJ,stepIkkakuFirstJ,readIkkakuFirstJHitVO,readIkkakuChainHitVO} from "./stock-ikkaku-first-j.mjs";
-import {stepIkkakuAirDash,isIkkakuAirDashReceipt} from "./stock-ground-dash.mjs";
+import {stepIkkakuAirDash,isIkkakuAirDashReceipt,stepIkkakuGroundDash,isIkkakuGroundDashReceipt,hasIkkakuGroundDashBishaGrant,cancelIkkakuGroundDash} from "./stock-ground-dash.mjs";
 import {tickIkkakuAir,isIkkakuAir,sampleIkkakuAir} from "./stock-ikkaku-air.mjs";
 import {tickIkkakuDirection,ikkakuDirectionPack,isIkkakuDirection,sampleIkkakuDirection} from "./stock-ikkaku-direction.mjs";
 import {getOriginalStockFootstepBuffers} from "./original-stock-footsteps.mjs";
@@ -66,7 +66,7 @@ function stepGround(entry,a,target,input,c,x,clear,base){
  }
  if(g&&!g.grant)return g;
  const hurt=stepDashHurt(a,c,clear);if(hurt)return hurt;
- const dash=stepIkkakuAirDash(entry,a,target,input,c);if(dash)return dash;
+ const dash=stepIkkakuGroundDash(entry,a,target,input,c)??stepIkkakuAirDash(entry,a,target,input,c);if(dash)return dash;
  const air=stepAir(entry,a,input,c,clear);if(air)return air;
  const n=tickIkkakuDirection(entry,{...a,x,actorSymbol:symbol},input,c);
  if(!n)return undefined;
@@ -91,11 +91,12 @@ const upperCast=(entry,a,input,c,x,clear)=>castBisha(upperBisha,entry,a,input,c,
 function castBisha(role,entry,a,input,c,x,clear){
  const p=entry[role.key];if(!p||c.mode!==40||a.slot!=="p2")return undefined;
  const prior=a.active==="ikkaku-bisha"&&role.owns(p,a.ikkakuBisha)?a.ikkakuBisha:null,
-  entered=prior??role.enter(entry,{...a,actorSymbol:symbol},input,{enabled:c.actionEnabled!==false,x});
+  entered=prior??role.enter(entry,{...a,actorSymbol:symbol},input,{enabled:c.actionEnabled!==false,x:hasIkkakuGroundDashBishaGrant(a)?x+(a.vecX??0)*(c.speedPlus??.5):x});
  if(!entered)return undefined;
  const n=prior?role.step(p,entered,{animation:c.animation,constrainedX:x,speedPlus:c.speedPlus??.5}):entered,
   gap=Math.max(0,(a.hitGap??0)-Number(c.animation));
- const actor={...a,...clearIkkakuGuard(a),...n,qi:prior?a.qi:n.qi,active:"ikkaku-bisha",ikkakuBisha:n,candidateJ:null,ikkakuDirection:null,ikkakuAir:null,ikkakuThrow:null,
+ const stopped=prior?null:cancelIkkakuGroundDash(a);
+ const actor={...a,...clearIkkakuGuard(a),...n,...(stopped?{ikkakuDashReceipt:stopped}:{}),qi:prior?a.qi:n.qi,active:"ikkaku-bisha",ikkakuBisha:n,candidateJ:null,ikkakuDirection:null,ikkakuAir:null,ikkakuThrow:null,
   vec2X:0,damping2X:0,isCross:false,isDashing:false,isApplyG:true,gravityEnabled:true,steelBody:false,
   hitGap:gap,isAllowBeHit:!gap,canBeHit:!gap,cachedBodyFrame:n.bodyWarm?n.frame:null};
  return n.pose==="idle"?clear({...actor,ikkakuBisha:null}):actor;
@@ -137,7 +138,7 @@ function art(entry,a){
  if(a.active==="ikkaku-direction"&&a.frame===a.ikkakuDirection?.frame&&isIkkakuDirection(entry,a.ikkakuDirection))
   return ikkakuDirectionPack(entry,a.ikkakuDirection.group);
 }
-const dashActor=a=>a.active==="dash"&&a.airDash&&isIkkakuAirDashReceipt(a.ikkakuDashReceipt)&&a.ikkakuDashReceipt.frame===a.frame;
+const dashActor=a=>a.active==="dash"&&a.ikkakuDashReceipt?.frame===a.frame&&(a.airDash?isIkkakuAirDashReceipt(a.ikkakuDashReceipt):isIkkakuGroundDashReceipt(a.ikkakuDashReceipt));
 const draw=(entry,ctx,a,x,y)=>dashActor(a)?entry.dash.draw(ctx,{frame:a.frame,x,y,facing:a.facing}):art(entry,a)?.draw(ctx,a.frame,x,y,a.facing);
 const body=(entry,a)=>dashActor(a)?entry.dash.body(a):art(entry,a)?.bodyArea(a.frame,a.x,a.y,a.facing);
 const box=r=>({left:r.x,top:r.y,right:r.x+r.width,bottom:r.y+r.height});
@@ -171,7 +172,11 @@ function audio(entry){
  return {ids:Object.keys(buffers).map(Number),buffers,cues:f=>cues.has(f)?[f]:[],
   move:a=>a.pose==="walk"&&[12,18].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[],hurtId:204};
 }
-export const ground=Object.freeze({directions,chainArt,chainOptions,stepGround,draw,body,contact,audio,neutralCast,upperCast,superCast,neutralCasterOnly,
+// Native guard/dash kernels already render their energy callback; only
+// actual new receipts/guard frames suppress the host's generic second tick.
+const ownsEnergyTick=(a,n)=>n.active==="ikkaku-guard"||a.active==="ikkaku-guard"&&n.active==="move"&&n.move?.evidence?.event!=="drop"||
+ n.ikkakuDashReceipt!==a.ikkakuDashReceipt&&(isIkkakuAirDashReceipt(n.ikkakuDashReceipt)||isIkkakuGroundDashReceipt(n.ikkakuDashReceipt)&&!["cancel","hurt"].includes(n.ikkakuDashReceipt.phase));
+export const ground=Object.freeze({ownsEnergyTick,directions,chainArt,chainOptions,stepGround,draw,body,contact,audio,neutralCast,upperCast,superCast,neutralCasterOnly,
  guardSample:(entry,a,b,world)=>world.mode===40&&a.id==="ichigo"&&isIkkakuGuard(b)?ikkakuGuard.sample(entry,a,b):undefined,
  guardResolve:(entry,h,owner,victim)=>isIkkakuGuard(victim)?ikkakuGuard.resolve(entry,h,owner,victim):null,clearDefense:clearIkkakuGuard,
  advanceShots:(entry,old,next)=>next,projectileContact:()=>undefined,pollThrow,throwContact,stepThrowVictim,beginThrowHold});

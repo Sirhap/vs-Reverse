@@ -1,3 +1,4 @@
+import {hasIkkakuGroundDashBishaGrant} from "./stock-ground-dash.mjs";
 // Ikkaku #437's neutral 100-Qi Bisha, original 571–621.
 import {isOriginalIkkakuGroundBisha} from "./original-stock-ikkaku.mjs";
 import {hasIkkakuChainGrant} from "./stock-ikkaku-first-j.mjs";
@@ -7,6 +8,7 @@ const F=Object.freeze,live=new WeakMap(),own=(pack,s)=>(live.set(s,pack),F(s));
 const hitVO=F({id:"bs",power:250,hitType:5,hitx:15,hity:0,hurtTime:0,hurtType:1,isBreakDef:false,isBisha:true});
 export const isIkkakuGroundBisha=(p,s)=>isOriginalIkkakuGroundBisha(p)&&live.get(s)===p;
 function grant(e,a){
+ if(hasIkkakuGroundDashBishaGrant(a))return "瞬步";
  if(a.active==="move"&&a.actionState===0&&["idle","walk"].includes(a.pose))return a.pose;
  const j=a.candidateJ,q=a.ikkakuDirection;
  if(a.active==="candidate-j"&&a.frame===j?.frame&&hasIkkakuChainGrant(j,"neutral-bisha"))return a.actionLabel;
@@ -17,7 +19,7 @@ export function enterIkkakuGroundBisha(e,a,input,{enabled=true,x=a?.x}={}){
  const p=e?.ikkakuGroundBisha;
  if(!enabled||!isOriginalIkkakuGroundBisha(p)||a?.id!=="ikkaku"||a.actorSymbol!==437||a.slot!=="p2"||!a.alive||
     !a.grounded||a.inAir||!Number.isFinite(a.qi)||a.qi<100||!Number.isFinite(x)||!Number.isFinite(a.y)||![1,-1].includes(a.facing)||
-    input.super!==true||input.up||input.down||input.jump||input.dash||input.assist)return null;
+    input.super!==true||input.up||input.down||input.jump||input.dash&&!hasIkkakuGroundDashBishaGrant(a)||input.assist)return null;
  const from=grant(e,a);if(!from)return null;
  return own(p,{x,y:a.y,facing:a.facing,from,frame:571,pose:"bisha",actionLabel:"必杀",actionState:12,qi:a.qi-100,
   vecX:0,vecY:0,dampingX:0,dampingY:0,casterOnly:false,cutInStart:false,cutInEnd:false,shine:false,dust:false,

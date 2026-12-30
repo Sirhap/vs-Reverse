@@ -1,3 +1,4 @@
+import {hasIkkakuGroundDashBishaGrant} from "./stock-ground-dash.mjs";
 import {hasIkkakuGuardGrant} from "./stock-ikkaku-defense.mjs";
 // Ikkaku #437's 300-Qi super, native cbs1 then cbs marker windows.
 import {isOriginalIkkakuSuperBisha} from "./original-stock-ikkaku.mjs";
@@ -9,6 +10,7 @@ const first=F({id:"cbs1",power:100,hitType:6,hitx:5,hity:0,hurtTime:1000,hurtTyp
 const final=F({id:"cbs",power:100,hitType:7,hitx:15,hity:-5,hurtTime:0,hurtType:1,isBreakDef:true,isBisha:true});
 export const isIkkakuSuperBisha=(p,s)=>isOriginalIkkakuSuperBisha(p)&&live.get(s)===p;
 function grant(e,a){
+ if(hasIkkakuGroundDashBishaGrant(a))return "瞬步";
  if(hasIkkakuGuardGrant(a))return a.actionLabel;
  if(a.active==="move"&&a.actionState===0&&a.pose==="idle")return a.pose;
  const j=a.candidateJ,q=a.ikkakuDirection;
@@ -19,7 +21,7 @@ export function enterIkkakuSuperBisha(e,a,input,{enabled=true,x=a?.x}={}){
  const p=e?.ikkakuSuperBisha;
  if(!enabled||!isOriginalIkkakuSuperBisha(p)||a?.id!=="ikkaku"||a.actorSymbol!==437||a.slot!=="p2"||!a.alive||
     !a.grounded||a.inAir||!Number.isFinite(a.qi)||a.qi<300||!Number.isFinite(x)||!Number.isFinite(a.y)||![1,-1].includes(a.facing)||
-    input.super!==true||input.down!==true||input.jump||input.dash||input.assist)return null;
+    input.super!==true||input.down!==true||input.jump||input.dash&&!hasIkkakuGroundDashBishaGrant(a)||input.assist)return null;
  const from=grant(e,a);if(!from)return null;
  return own(p,{x,y:a.y,facing:a.facing,from,frame:727,pose:"bisha",actionLabel:"超必杀",actionState:13,qi:a.qi-300,
   vecX:0,vecY:0,dampingX:0,dampingY:0,casterOnly:false,cutInStart:false,cutInEnd:false,

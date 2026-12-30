@@ -14,9 +14,8 @@ export async function proveIkkakuAirDash(p,c,read,wait){
   }
   const toward=face===-1?"ArrowLeft":"ArrowRight",opposite=face===-1?"ArrowRight":"ArrowLeft";
   await press(toward);await wait(s=>s.f.p2.pose==="walk"&&s.f.p2.facing===face,"direction");await release(toward);await wait(ready,"direction rest");
-  const ground0=(await read()).f.tick;
-  await press(L);await p.clock.runFor(100);await release(L);
-  assert((await rows(ground0)).every(r=>r.p2.active!=="dash"),"floor does not borrow air-only entry");
+  // Native grounded dash now has a separate signed 20-energy proof.
+  // Here the remaining jump and 30-energy #365 air route stay distinct.
   await press(K);await wait(s=>s.f.p2.pose==="jump"&&s.f.p2.y<535,"one real jump");await release(K);
   const t=(await read()).f.tick,initial=(await read()).f.p2.energy,a0=await p.evaluate(()=>chadObserved.formats.length);
   await press(opposite);
@@ -33,7 +32,7 @@ export async function proveIkkakuAirDash(p,c,read,wait){
   const h=await rows(t),launch=h.find(r=>r.p2.frame===28&&Math.abs(r.p2.vecX)===27.5),stop=h.find(r=>r.p2.frame===38),fx=h.flatMap(r=>r.ikkakuGround.dashDust),shadow=h.flatMap(r=>r.ikkakuGround.dashShadows);
   const media=await p.evaluate(i=>chadObserved.formats.slice(i),a0);
   console.log(JSON.stringify({face,launch:launch?.p2,stop:stop?.p2,fx:fx.length,shadow:shadow.length,media}));
-  assert(launch&&stop);assert.equal(launch.p2.facing,face);assert.equal(launch.p2.energy,initial-30);assert.equal(launch.p2.vecX,27.5*face);assert.deepEqual([launch.p2.ikkakuDash.cross,launch.p2.ikkakuDash.hittable,launch.p2.ikkakuDash.gravity,launch.p2.ikkakuDash.jumps],[true,false,false,0]);assert.deepEqual([stop.p2.ikkakuDash.cross,stop.p2.ikkakuDash.hittable],[false,true]);assert(fx.length>0&&fx.every(x=>x.source===365));assert(shadow.length>0);assert.equal(media.filter(x=>x.join()==="17952,22050,1").length,1);
+  assert(launch&&stop);assert.equal(launch.p2.ikkakuDash.airborne,true);assert.equal(launch.p2.facing,face);assert.equal(launch.p2.energy,initial-30);assert.equal(launch.p2.vecX,27.5*face);assert.deepEqual([launch.p2.ikkakuDash.cross,launch.p2.ikkakuDash.hittable,launch.p2.ikkakuDash.gravity,launch.p2.ikkakuDash.jumps],[true,false,false,0]);assert.deepEqual([stop.p2.ikkakuDash.cross,stop.p2.ikkakuDash.hittable],[false,true]);assert(fx.length>0&&fx.every(x=>x.source===365));assert(shadow.length>0);assert.equal(media.filter(x=>x.join()==="17952,22050,1").length,1);
   assert((await rows(refuse)).every(r=>r.p2.active!=="dash"),"spent last jump, another air dash refused");
  }
 }
