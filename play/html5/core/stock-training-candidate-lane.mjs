@@ -450,7 +450,7 @@ export function candidateJAudio(entry){
  if(entry.id==="aizen")return {ids:[180,204],buffers:{180:entry.firstJ.sound(180),204:entry.reactions.voice("hurt")},cues:f=>f===180?[180]:[],hurtId:204};
  if(entry.id==="didala"){
   const steps=getOriginalStockFootstepBuffers(entry.steps);
-  const skill=entry.didalaGroundU?[302,304,339,343,355]:[];
+  const skill=entry.didalaGroundU?[302,304,339,343,355,381,382]:[];
   const frames=entry.didalaChain?[145,162,163,184,186]:[],direction=entry.didalaDirectionJ?[216,219,252,253,272]:[];
   return {ids:[30,128,201,202,203,204,...frames,...direction,...skill],buffers:{...Object.fromEntries(skill.map(f=>[f,entry.didalaGroundU.sound(f)])),30:entry.dash.audio,128:entry.firstJ.sound(128),201:steps[0],202:steps[1],203:steps[2],204:entry.reactions.voice("hurt"),...Object.fromEntries(frames.map(f=>[f,entry.didalaChain.sound(f)])),...Object.fromEntries(direction.map(f=>[f,entry.didalaDirectionJ.sound(f)]))},
     cues:f=>f===30||f===128||frames.includes(f)||direction.includes(f)||skill.includes(f)?[f]:[],move:a=>a.pose==="walk"&&[14,22].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[],hurtId:204};
@@ -1677,7 +1677,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    return flat(stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(778),a));
   // User's ichigo.swf F2/#642: all F54–78 carry the unchanged original
   // #16 bdmn, identical to F1 even through rise, descent and landing.
-  if(entry.renjiDownU&&a.id==="ichigo"&&a.active==="move"&&a.pose==="jump"&&a.frame>=54&&a.frame<=78)return flat(stockSecondJWorldRect(readStockFirstJFrame("ichigo",1).body,a));
+  if((entry.renjiDownU||entry.didalaGroundU)&&a.id==="ichigo"&&a.active==="move"&&a.pose==="jump"&&a.frame>=54&&a.frame<=78)return flat(stockSecondJWorldRect(readStockFirstJFrame("ichigo",1).body,a));
   // #642 F777 and F778 have the same depth52 #16 bdmn matrix (23976,67456,-166,-385).
   if(a.id==="ichigo"&&a.active==="hurt"&&(a.zyThrowHold!=null||a.kenpachiCatchStopped||a.renjiCatchStopped||a.chadCatchStopped||a.ulquiorraCatchStopped||a.uryuuCatchStopped||a.zeroCatchStopped)&&a.frame===777)return flat(stockSecondJWorldRect(readIchigoNarutoJ1TargetBody(778),a));
   if(a.id==="ichigo"&&a.active==="guard"&&isTrainingIchigoGuardEntry(entry))return flat(stockSecondJWorldRect(readStockGuardBody(a.frame,a.guardProfile),a));
@@ -2325,7 +2325,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    if((entry.throw1||entry.xzThrow1||entry.xzThrow2)&&world.mode===40&&owner.slot==="p2"&&hitVO.id==="sh12"){
     const n=beginSasukeXzJ4Hurt({...victim,sasukeThrowHeld:false},hit);return {...n,isAllowBeHit:false,qi:Math.min(300,n.qi+hitVO.power*.08)};
    }
-   if(id==="didala"&&owner.slot==="p2"&&(hitVO.id==="zh2"||h.detachedSymbol===198)){
+   if(id==="didala"&&owner.slot==="p2"&&(hitVO.id==="zh2"||h.detachedSymbol===198||h.detachedSymbol===268)){
     const fly=beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit);
     return {...fly,qi:Math.min(300,victim.qi+hitVO.power*.08)};
    }

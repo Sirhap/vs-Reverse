@@ -59,7 +59,7 @@ export function createDidalaHeavyMedia(entry,{getSfxGain,random=Math.random,slas
   }
   for(const h of contacts){
    if(h.attacker!=="p2"||h.kind!=="hit")continue;
-   if(h.hitType===7&&h.detachedSymbol===198){
+   if(h.hitType===7&&(h.detachedSymbol===198||h.detachedSymbol===268)){
     track.mark({source:825,...h.hitCenter,age:0,add:true});track.flash(.2);track.startShake(6,400);
     audio.play(15);track.cue(15);
     attached={display:0,next:0,finished:false,x:battle.p1.x,y:battle.p1.y};
