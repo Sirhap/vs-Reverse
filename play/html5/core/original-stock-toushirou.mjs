@@ -17,6 +17,7 @@ const pack=makeIceFormSource({
   "down-u": "9cbeed9bfe88377a2a93fe4c4da8fab4a7267ab9ba34b35b59f5e784e1be2c95",
   "up-u": "489de2a3ea8fb12dcd2d931c6360b2e1f14883b9869f8b5857c9c00adcfcd99f",
   "air": "7327d30ec16c361f1ba28e0a9ff302d91d1264db5bc2c923ecdc3f00487fbae9",
+  "throws": "7762fb47689b056dcc6e0ab5a145cb76fc06cd1d34ed7fd7c534e4354d9ce3f5",
   "direction": "18c686d520734cf3898735428d1b829a05d8ec177431e9436f2097525e3bbf8e",
   "j23": "3142dcbbb4a115e418e7663dcf3ff52ccda51086100edf55696891275390beae",
   "reactions": "56da0a7639f3ead58d7e2a6f46ccbb018b9034dbb5198986fafbace4061d9501"
@@ -34,6 +35,7 @@ export const loadOriginalToushirouU=o=>pack.load("u",o),isOriginalToushirouU=p=>
 export const loadOriginalToushirouDownU=o=>pack.load("down-u",o),isOriginalToushirouDownU=p=>pack.is("down-u",p);
 export const loadOriginalToushirouUpU=o=>pack.load("up-u",o),isOriginalToushirouUpU=p=>pack.is("up-u",p);
 export const loadOriginalToushirouAir=o=>pack.load("air",o),isOriginalToushirouAir=p=>pack.is("air",p);
+export const loadOriginalToushirouThrows=o=>pack.load("throws",o),isOriginalToushirouThrows=p=>pack.is("throws",p);
 
 import {loadOriginalAirDashClip,isOriginalAirDashClip} from "./stock-ground-dash-fx.mjs";
 async function loadTrainingExtras(signal){
