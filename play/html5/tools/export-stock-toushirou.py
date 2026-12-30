@@ -38,6 +38,20 @@ def decode_sound(g,i,path,clip=None):
     with wave.open(str(path),'wb') as file:
         file.setparams((channels,2,hz,0,'NONE','not compressed'));file.writeframes(pcm[seek*2*channels:(seek+count)*2*channels])
     return dict(id=i,path=path.name,bytes=path.stat().st_size,hz=hz,channels=channels,count=count,sourceCount=count0,seek=seek,sha256=W['sha'](path.read_bytes()))
+def write_shadow(tiles,w,h,rects,dest):
+    offset=(0,100,255)
+    def tint(raw):
+        rgba=bytearray(raw)
+        for i in range(0,len(rgba),4):
+            if rgba[i+3]:
+                rgba[i+1]=min(255,rgba[i+1]+100)
+                rgba[i+2]=min(255,rgba[i+2]+255)
+        return bytes(rgba)
+    sp,sw,sh,srects=W['build_atlas']({k:(iw,ih,tint(px),i,origin) for k,(iw,ih,px,i,origin) in tiles.items()})
+    assert (sw,sh,srects)==(w,h,rects)
+    (dest/'shadow.png').write_bytes(sp)
+    return dict(shadow=dict(path='shadow.png',width=w,height=h,sha256=W['sha'](sp),offset=offset))
+
 def export(assets,jar,out,form):
     actor,root,y,nframes,hit_frames,GROUPS,CUES=FORMS[form]; OUTER=(65536,0,0,65582,-10,y)
     source=assets/'fighter/toushirou.swf'; raw=source.read_bytes()
@@ -123,18 +137,7 @@ def export(assets,jar,out,form):
         # Use straight source RGBA, no Canvas premultiplication roundtrip.
         shadow={}
         if group=='dash':
-            offset=(0,100,255)
-            def tint(raw):
-                rgba=bytearray(raw)
-                for i in range(0,len(rgba),4):
-                    if rgba[i+3]:
-                        rgba[i+1]=min(255,rgba[i+1]+100)
-                        rgba[i+2]=min(255,rgba[i+2]+255)
-                return bytes(rgba)
-            sp,sw,sh,srects=W['build_atlas']({k:(iw,ih,tint(px),i,origin) for k,(iw,ih,px,i,origin) in tiles.items()})
-            assert (sw,sh,srects)==(w,h,rects)
-            (dest/'shadow.png').write_bytes(sp)
-            shadow=dict(shadow=dict(path='shadow.png',width=w,height=h,sha256=W['sha'](sp),offset=offset))
+            shadow=write_shadow(tiles,w,h,rects,dest)
         faces={};audio={}
         if group=='motion':
             for role,field in [('small','url'),('big','big_url'),('bar','bar_url'),('win','win_url')]:

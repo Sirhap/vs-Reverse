@@ -14,8 +14,9 @@ async function load(group,{signal}={}){
  try{
   const m=JSON.parse(new TextDecoder().decode(await bytes("manifest.json","application/json",20000,pins[group])));
   if(m.schema!==id+"-"+group+"/v1"||m.actor!==actor||m.source!==source||m.outer.join()!=="65536,0,0,65582,-10,"+outerY)throw Error("Toushirou identity");
-  if(group==="dash"&&m.shadow?.offset.join()!=="0,100,255")throw Error("Toushirou original shadow offset");
-  for(const [key,info] of Object.entries({actor:m.atlas,...m.faces,...(group==="dash"?{shadow:m.shadow}:{})})){
+  const shadowed=group==="dash"||group==="u";
+  if(shadowed&&m.shadow?.offset.join()!=="0,100,255")throw Error("Toushirou original shadow offset");
+  for(const [key,info] of Object.entries({actor:m.atlas,...m.faces,...(shadowed?{shadow:m.shadow}:{})})){
    const b=await bytes(info.path,"image/png",1000000,info.sha256),im=await createImageBitmap(new Blob([b],{type:"image/png"}));
    image.set(key,im);if(im.width!==info.width||im.height!==info.height)throw Error("Toushirou image dimensions");
   }

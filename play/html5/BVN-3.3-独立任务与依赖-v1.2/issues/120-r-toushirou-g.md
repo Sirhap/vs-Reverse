@@ -65,3 +65,7 @@ FighterKeyCtrl 以 W 或 S 持续方向搭配本次 J，FighterMcCtrler 优先 S
 Type8 用原 effect.swf #765、#48、#13，冰蓝闪 10741237、蓝通道 +255 和附着→解冻，真实 Canvas 和 Web Audio 读到 32128 样本。真实命中回调至下一次世界运行间隔，Type1 为 3 个外层 tick，Type5、8 各 24。两种重击采用普通一护原 F777、790、795、805、814、823、归站流程，含原击飞声和 #543/#261 双落地。实测 F216/250/283 原 +10 事件，训练开局气 300 封顶，体力 100，低资源仅时钟组件。冷缺方向 #191 或冰 #48，加载各拒一次，仅第一席完成，无开战。未覆盖低气实战、格挡/致死及其他模式。U 系列另片，120 保持进行中。
 
 复验用 make PYTHON=python3 test-character CHARACTER=toushirou CASE=source-direction,direction-clock,direction-down,direction-up,direction-branch,direction-down-mirror,direction-up-mirror,direction-branch-mirror,missing-direction,missing-ice。旧 chain、chain-mirror 和 missing-chain 同验。
+
+## #612 原招1（中性 U）源片
+
+原 ZIP 常态 #612 F315–346 共 32 帧、14 个形状。本体招，无 fire 调用和独立子弹。F321–334 是随身 zh1atm，七组原矩阵各两帧；F335–338 换 zh12atm，F339 无框。两者原 power 25、Type4、hitx 5、hity 0、hurtTime 200、不可破防，hurtType 依次为 0、1。原 F317 #196 13894 样本，seek 1633；F320 #199 11507 样本，seek 1661，OutPoint44=46029 超过原 PCM 一格，取原长。均为 11025 Hz mono。原阴影以直通 RGBA 加色 (0,100,255)，与旧瞬步共用导出逻辑。原源清单 SHA256 f0e86b4a0ce3cd4d4d781e30a5cfcf48dc8474cda1fe8445765ec91268e389f6。export-stock-toushirou-u.py 重导出与旧瞬步回归逐字节一致。source-u 验证双向图、残影、攻击框、PCM 和五种缺件。

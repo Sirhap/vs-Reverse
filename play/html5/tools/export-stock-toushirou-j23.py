@@ -24,7 +24,7 @@ def actor_tags(source,jar):
     tags=list(W['tags'](g(39,612),4));assert W['u16'](g(39,612),2)==1210
     return g,tags
 
-def rasterize(source,jar,out,g,shapes):
+def rasterize(source,jar,out,g,shapes,*,shadow=False):
     rasters={}
     with TemporaryDirectory() as td:
         tmp=Path(td);ids=','.join(map(str,sorted(shapes)))
@@ -41,6 +41,7 @@ def rasterize(source,jar,out,g,shapes):
     png,width,height,rects=W['build_atlas'](rasters);out.mkdir(parents=True,exist_ok=True)
     (out/'actor.png').write_bytes(png)
     cells={i:[*rects[i],xy[0]/20,xy[1]/20] for i,(_,_,_,_,xy) in rasters.items()}
+    if shadow:return png,width,height,cells,R["write_shadow"](rasters,width,height,rects,out)
     return png,width,height,cells
 
 def export(source,jar,out):

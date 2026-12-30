@@ -12,6 +12,7 @@ const pack=makeIceFormSource({
   "motion": "a726bcf35a55bf77493cefe94c21c84b51164b20b26f19b907c982e04d671f6a",
   "dash": "5f09a066be4102cabc56ca0c212799d6d7a51040432d43c2929eda36c67fe244",
   "j1": "81ef2268bfa418bb29e8c4bf0307c33126a4a73f27005aaa8555d0c0d908a0cc",
+  "u": "f0e86b4a0ce3cd4d4d781e30a5cfcf48dc8474cda1fe8445765ec91268e389f6",
   "direction": "18c686d520734cf3898735428d1b829a05d8ec177431e9436f2097525e3bbf8e",
   "j23": "3142dcbbb4a115e418e7663dcf3ff52ccda51086100edf55696891275390beae",
   "reactions": "56da0a7639f3ead58d7e2a6f46ccbb018b9034dbb5198986fafbace4061d9501"
@@ -24,6 +25,8 @@ export const loadOriginalToushirouReactions=o=>pack.load("reactions",o),isOrigin
 export const loadOriginalToushirouJ23=o=>pack.load("j23",o),isOriginalToushirouJ23=p=>pack.is("j23",p);
 
 export const loadOriginalToushirouDirection=o=>pack.load("direction",o),isOriginalToushirouDirection=p=>pack.is("direction",p);
+
+export const loadOriginalToushirouU=o=>pack.load("u",o),isOriginalToushirouU=p=>pack.is("u",p);
 
 async function loadTrainingExtras(signal){
  const [toushirouChain,toushirouType6,toushirouHurtVoice,toushirouDirection,toushirouLaunch,toushirouIce]=await Promise.all([
