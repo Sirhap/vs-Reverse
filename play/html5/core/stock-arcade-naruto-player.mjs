@@ -152,7 +152,7 @@ export function stepArcadeNarutoPlayer(a,mission,opponent,input,context){
 }
 function stepArcadeNarutoPlayerOwned(a,mission,opponent,input,context){
  if(!source(a,mission)||!opponent||opponent.id!==mission.p2.fighter||!context?.stage)return null;
- if(a.actorSymbol===1858&&a.justFormHurtResume&&context.animation)a=seal({...a,justFormHurtResume:false,canBeHit:true,isAllowBeHit:true},mission);
+ if((a.actorSymbol===1858||a.actorSymbol===1302&&a.active==="naruto-yw-jump")&&a.justFormHurtResume&&context.animation)a=seal({...a,justFormHurtResume:false,canBeHit:true,isAllowBeHit:true},mission);
  const fp=context.resources?.p1?.narutoFourTail,four=pollNarutoFourTail(a,input,context.actionEnabled!==false);
  if(a.active==="naruto-four-tail-wankai"||four==="start"){
   const s=a.active==="naruto-four-tail-wankai"?stepNarutoFourTail(a.bishaState,context):beginNarutoFourTail({pack:fp,actor:a,mission,resources:context.resources,receipts:context.receipts,keys:input,enabled:true});
