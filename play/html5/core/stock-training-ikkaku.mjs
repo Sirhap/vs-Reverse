@@ -1,8 +1,10 @@
 // One training lane for the signed #437 ground clips. The host settles the hit.
 import {enterIkkakuFirstJ,stepIkkakuFirstJ,readIkkakuFirstJHitVO,readIkkakuChainHitVO} from "./stock-ikkaku-first-j.mjs";
+import {stepIkkakuAirDash,isIkkakuAirDashReceipt} from "./stock-ground-dash.mjs";
 import {tickIkkakuAir,isIkkakuAir,sampleIkkakuAir} from "./stock-ikkaku-air.mjs";
 import {tickIkkakuDirection,ikkakuDirectionPack,isIkkakuDirection,sampleIkkakuDirection} from "./stock-ikkaku-direction.mjs";
 import {getOriginalStockFootstepBuffers} from "./original-stock-footsteps.mjs";
+import {createStockJump,stepStockJumpPhysics} from "./stock-jump.mjs";
 import {createStockWalk} from "./stock-walk.mjs";
 import {createJumpPreviewState,resumeJumpFromAction} from "./jump-preview-state.mjs";
 import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
@@ -30,7 +32,25 @@ function stepAir(entry,a,input,c,clear){
  return {...actor,...move.actor,move,active:"move",pose:"jump",frame:move.actor.frame,
   grounded:!n.inAir,cachedBodyFrame:c.animation?move.actor.frame:null,ikkakuAir:null};
 }
+function stepDashHurt(a,c,clear){
+ if(a.active!=="candidate-hurt"||a.ikkakuDashReceipt?.phase!=="hurt"||!isIkkakuAirDashReceipt(a.ikkakuDashReceipt))return;
+ const camera=c.camera?.targetRect?{zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect}:c.camera;
+ const n=stepStockJumpPhysics(createStockJump(id,a),{stage:c.stage,camera,speedPlus:c.speedPlus??.5});
+ const age=a.hurtAge+Number(c.animation),gap=Math.max(0,4-age);
+ const actor={...a,...n,hurtAge:age,grounded:!n.inAir,frame:hurtFrame+Math.min(7,age),hitGap:gap,
+  canBeHit:gap===0,isAllowBeHit:gap===0};
+ if(age>a.hurtHold){
+  if(!n.inAir)return clear({...actor,ikkakuAirSpent:false,ikkakuDashReceipt:null});
+  const walk=createJumpPreviewState(createStockWalk(id,n)),move=resumeJumpFromAction(walk,n,c.tick,
+   {fromFrame:actor.frame,jumpTimes:0,deferLanding:true});
+  return {...actor,...move.actor,move,active:"move",pose:"jump",frame:move.actor.frame,
+   grounded:false,cachedBodyFrame:c.animation?move.actor.frame:null,ikkakuDashReceipt:null};
+ }
+ return {...actor,cachedBodyFrame:c.animation?actor.frame:a.cachedBodyFrame};
+}
 function stepGround(entry,a,target,input,c,x,clear){
+ const hurt=stepDashHurt(a,c,clear);if(hurt)return hurt;
+ const dash=stepIkkakuAirDash(entry,a,target,input,c);if(dash)return dash;
  const air=stepAir(entry,a,input,c,clear);if(air)return air;
  const n=tickIkkakuDirection(entry,{...a,x,actorSymbol:symbol},input,c);
  if(!n)return undefined;
@@ -50,12 +70,13 @@ function art(entry,a){
  if(a.active==="ikkaku-direction"&&a.frame===a.ikkakuDirection?.frame&&isIkkakuDirection(entry,a.ikkakuDirection))
   return ikkakuDirectionPack(entry,a.ikkakuDirection.group);
 }
-const draw=(entry,ctx,a,x,y)=>art(entry,a)?.draw(ctx,a.frame,x,y,a.facing);
-const body=(entry,a)=>art(entry,a)?.bodyArea(a.frame,a.x,a.y,a.facing);
+const dashActor=a=>a.active==="dash"&&a.airDash&&isIkkakuAirDashReceipt(a.ikkakuDashReceipt)&&a.ikkakuDashReceipt.frame===a.frame;
+const draw=(entry,ctx,a,x,y)=>dashActor(a)?entry.dash.draw(ctx,{frame:a.frame,x,y,facing:a.facing}):art(entry,a)?.draw(ctx,a.frame,x,y,a.facing);
+const body=(entry,a)=>dashActor(a)?entry.dash.body(a):art(entry,a)?.bodyArea(a.frame,a.x,a.y,a.facing);
 const box=r=>({left:r.x,top:r.y,right:r.x+r.width,bottom:r.y+r.height});
 function contact(entry,a,b,mode,bodyOf){
  if(mode!==40||a.cachedBodyFrame!==a.frame||b.cachedBodyFrame!==b.frame||b.hitGap||b.canBeHit===false||b.isAllowBeHit===false)return;
- if(a.id==="ichigo"&&a.active==="attack"&&a.actionLabel==="砍1"&&art(entry,b)){
+ if(a.id==="ichigo"&&a.active==="attack"&&a.actionLabel==="砍1"&&(art(entry,b)||dashActor(b))){
   const mark=readStockFirstJFrame("ichigo",a.frame)?.attack,target=body(entry,b);
   const rect=mark&&target&&stockSecondJIntersection(stockSecondJWorldRect(mark,a),box(target));
   return rect?{hitVO:readStockFirstJHitVO("ichigo"),rect,steel:b.ikkakuDirection?.steelBody===true&&!b.energyOverLoad}:null;

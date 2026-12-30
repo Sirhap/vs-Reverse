@@ -4,7 +4,7 @@
 import {createStockWalk,advanceStockWalkPosition,STOCK_WALK_PROFILES} from "./stock-walk.mjs";
 import {readRenjiGroundDashEntry} from "./stock-renji-ground-dash-entry.mjs";
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
-import {createJumpPreviewState,resumeJumpAfterDash,hasKenpachiAirDashGrant,hasZeroAirDashGrant,hasSasukeAirDashGrant,hasSasukeXzAirDashGrant,hasChadAirDashGrant} from "./jump-preview-state.mjs";
+import {createJumpPreviewState,resumeJumpAfterDash,hasIkkakuAirDashGrant,hasKenpachiAirDashGrant,hasZeroAirDashGrant,hasSasukeAirDashGrant,hasSasukeXzAirDashGrant,hasChadAirDashGrant} from "./jump-preview-state.mjs";
 import {resolveXianshiStage,XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 
@@ -119,6 +119,24 @@ function advanceTimeline(a,context,events,p){
  * kernel fixture). Null returns control to the original local actor. */
 export function stepStockGroundDash(actor,opponent,sample,context,{seat,cross=false,airOnly=false}={}){
   return stepDash(actor,opponent,sample,context,{seat,cross,airOnly},actor.id==="renji"&&airOnly?renjiAirProfile:STOCK_GROUND_DASH[actor.id]);
+}
+// Original #437 aerial instant step spends the remaining jump, not a ground dash.
+const ikkakuAirDashReceipts=new WeakSet();
+export const isIkkakuAirDashReceipt=r=>ikkakuAirDashReceipts.has(r);
+export function interruptIkkakuAirDash(a){
+ const r=a.ikkakuDashReceipt;
+ if(!isIkkakuAirDashReceipt(r)||a.id!=="ikkaku"||a.slot!=="p2"||a.active!=="dash"||!a.airDash||r.phase!=="brake"||r.frame!==a.frame)return null;
+ const end=freeze({...r,phase:"hurt",events:freeze([event("dash-hurt",r.frame,a,2)])});ikkakuAirDashReceipts.add(end);return end;
+}
+export function stepIkkakuAirDash(entry,a,b,input,c){
+ const pack=entry?.dash;
+ if(!isOriginalArcadeCandidateDash(pack,"ikkaku")||!isOriginalAirDashClip(entry.ikkakuAirDashClip)||
+    c.mode!==40||c.stage!==XIANSHI_STAGE||a.id!=="ikkaku"||a.actorSymbol!=null&&a.actorSymbol!==437||
+    a.slot!=="p2"||!a.alive||!Number.isFinite(a.energy)||
+    a.active==="dash"&&(!a.airDash||!isIkkakuAirDashReceipt(a.ikkakuDashReceipt))||
+    a.active!=="dash"&&(!hasIkkakuAirDashGrant(a.move)||input.skill||input.super||a.ikkakuAirSpent))return null;
+ const n=stepDash(a,b,input,c,{seat:2,cross:true,airOnly:true},{seat:2,entry:27,launch:28,stop:38,idle:41,fallFrom:41,speed:11,multiplier:2.5});
+ if(!n)return null;ikkakuAirDashReceipts.add(n.dash);return {...n.actor,ikkakuDashReceipt:n.dash};
 }
 // #696 warm main-floor opener only. Keep candidate authorization outside the
 // generic kernel: an unsigned caller cannot select a Renji ground profile.

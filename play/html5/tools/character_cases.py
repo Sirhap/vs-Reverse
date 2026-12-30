@@ -33,11 +33,11 @@ IKKAKU_ENTRY = "stock-default-ikkaku-chain.browser.mjs"
 SUITES = {
     "ikkaku": Suite({
         "chain": Case(IKKAKU_ENTRY),
-        **{key: Case(IKKAKU_ENTRY, {"BVN_IKKAKU_PROOF": key}) for key in ("direction", "steel", "grants", "roof-grant", "air", "air-boundaries", "air-roof-loop")},
+        **{key: Case(IKKAKU_ENTRY, {"BVN_IKKAKU_PROOF": key}) for key in ("direction", "steel", "grants", "roof-grant", "air", "air-boundaries", "air-roof-loop", "air-dash")},
         **{f"missing-{key}": Case(IKKAKU_ENTRY, {"BVN_IKKAKU_CHAIN_MISSING": key})
            for key in ("manifest", "atlas", "voice", "jManifest", "jAtlas", "jVoice", "uManifest", "uAtlas", "uVoice", "airManifest", "airAtlas", "airVoice")},
         **{key: Case(f"stock-ikkaku-{key}.browser.mjs")
-           for key in ("direction-contact", "direction-clock", "chain-contact", "air-clock", "air-contact")},
+           for key in ("direction-contact", "direction-clock", "chain-contact", "air-clock", "air-contact", "air-dash-contact")},
         **{f"source-{key}": Case(f"original-ikkaku-{key}.browser.mjs")
            for key in ("chain", "direction-j", "direction-u", "air")},
     }, "BVN_IKKAKU_SHOT"),

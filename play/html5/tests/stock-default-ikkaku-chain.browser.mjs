@@ -52,8 +52,11 @@ try{
  await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"train");
 
  if(proof){
-  assert(["direction","grants","steel","roof-grant","air","air-boundaries","air-roof-loop"].includes(proof));
-  if(proof==="air-roof-loop"){
+  assert(["direction","grants","steel","roof-grant","air","air-boundaries","air-roof-loop","air-dash"].includes(proof));
+  if(proof==="air-dash"){
+   const {proveIkkakuAirDash}=await import("./stock-ikkaku-air-dash-proof.mjs");
+   await proveIkkakuAirDash(p,c,read,wait);
+  }else if(proof==="air-roof-loop"){
    const {proveRoofLoop}=await import("./stock-ikkaku-air-boundaries.mjs");
    await proveRoofLoop(p,c,read,wait);
   }else if(proof==="air-boundaries"){
