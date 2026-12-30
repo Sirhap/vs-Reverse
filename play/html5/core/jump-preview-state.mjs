@@ -271,8 +271,8 @@ export function stepJumpPreview(state, sample = {}, {
 
 // An airborne F49 idle() calls fall(), not the grounded idle projection.
 // Rejoin the real jump timeline at its current physical position.
-export function resumeJumpAfterDash(previous,physics,world,fromFrame=49){
-  return resumeJumpFromAction(previous,{...physics,vecX:0,vecY:0,dampingX:0,dampingY:0,gravity:0},world,{fromFrame,jumpTimes:0,event:"dash-end"});
+export function resumeJumpAfterDash(previous,physics,world,fromFrame=49,deferLanding=false){
+  return resumeJumpFromAction(previous,{...physics,vecX:0,vecY:0,dampingX:0,dampingY:0,gravity:0},world,{fromFrame,jumpTimes:0,event:"dash-end",deferLanding});
 }
 export function resumeJumpFromAction(previous,physics,world,{fromFrame,jumpTimes,event="action-end",deferLanding=false,actionState=0,landAnimation=false}){
   const base={...physics,actionState,controllerOnFloor:false,jumping:false,falling:false,landingGrant:true,jumpTimes,isApplyG:true};

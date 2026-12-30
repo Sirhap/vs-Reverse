@@ -100,7 +100,7 @@ function advanceTimeline(a,context,events,p){
   }else if(frame===p.idle&&a.airDash){
     const physics={...a.move.jumpState,x:a.x,y:a.y,inAir:a.inAir,isTouchBottom:a.isTouchBottom,
       platformContact:a.platformContact, isTouchSide:a.isTouchSide,facing:a.facing};
-    const move=resumeJumpAfterDash(a.move,physics,context.tick,p.fallFrom);
+    const move=resumeJumpAfterDash(a.move,physics,context.tick,p.fallFrom,p.deferLanding===true);
     events.push(event("dash-idle",frame,a,p.seat));
     a={...a,...move.actor,move,airDash:false,active:"move",actionState:0,actionLabel:"落",
       cachedBodyFrame:move.actor.frame,grounded:!move.actor.inAir,isDashing:false,isCross:false,
@@ -374,40 +374,38 @@ export function stepKarinAirDash(entry,a,b,i,c){
 // Yin uses the same F30–45 actor in the air, but native doDashAir pays 30 and consumes the remaining jump.
 const yinAirDashReceipts=new WeakMap();
 export const isYinAirDashReceipt=r=>yinAirDashReceipts.has(r);
-export function interruptYinAirDash(a){
- const r=a?.yinDashReceipt,pack=yinAirDashReceipts.get(r);
- if(!pack||a.id!=="yin"||a.slot!=="p2"||a.active!=="dash"||!a.airDash||a.frame!==r.frame||r.phase!=="brake")return null;
- const out=freeze({...r,phase:"hurt",events:freeze([event("dash-hurt",r.frame,a,2)])});yinAirDashReceipts.set(out,pack);return out;
-}
+export const interruptYinAirDash=a=>a?.airDash&&a?.yinDashReceipt?.phase==="brake"?endYinDash(a,"hurt"):null;
 export function stepYinAirDash(entry,a,b,input,c){
  const pack=entry?.dash;
  if(!isOriginalArcadeCandidateDash(pack,"yin")||!isOriginalAirDashClip(entry.yinAirDashClip)||c.mode!==40||c.stage!==XIANSHI_STAGE||
   a.id!=="yin"||a.actorSymbol!==435||a.slot!=="p2"||!a.alive||!Number.isFinite(a.energy)||
   (a.active==="dash"?(!a.airDash||yinAirDashReceipts.get(a.yinDashReceipt)!==pack||a.frame!==a.yinDashReceipt.frame):(!hasYinAirDashGrant(a.move)||a.yinAirSpent||input.skill)))return null;
- const out=stepDash(a,b,input,c,{seat:2,cross:true,airOnly:true},{seat:2,entry:30,launch:31,stop:42,idle:45,fallFrom:45,speed:10,multiplier:2});
+ const out=stepDash(a,b,input,c,{seat:2,cross:true,airOnly:true},{seat:2,entry:30,launch:31,stop:42,idle:45,fallFrom:45,deferLanding:true,speed:10,multiplier:2});
  if(!out)return null;yinAirDashReceipts.set(out.dash,pack);return {...out.actor,yinDashReceipt:out.dash};
 }
 // Original Yin #435 F30/31/42/45: dash(2), shared native kernel.
 const yinGroundDashReceipts=new WeakMap();
 export const isYinGroundDashReceipt=r=>yinGroundDashReceipts.has(r);
+// Original renderFloorAction uses physical floor contact, not the action's airborne origin.
+const ownsYinDashReceipt=(a,r)=>a.airDash?isYinAirDashReceipt(r):isYinGroundDashReceipt(r);
 export function hasYinGroundDashBishaGrant(a){
  const r=a?.yinDashReceipt;
- return a?.id==="yin"&&a.actorSymbol===435&&a.slot==="p2"&&a.active==="dash"&&a.grounded&&!a.inAir&&!a.airDash&&
-  isYinGroundDashReceipt(r)&&r.phase==="motion"&&r.frame===a.frame&&a.frame>=31&&a.frame<42;
+ return a?.id==="yin"&&a.actorSymbol===435&&a.slot==="p2"&&a.active==="dash"&&a.grounded&&!a.inAir&&
+  ownsYinDashReceipt(a,r)&&r.phase==="motion"&&r.frame===a.frame&&a.frame>=31&&a.frame<42;
 }
 // Original dashStop clears actions but restores normal state before the F45 idle.
 export function hasYinGroundDashAssistGrant(a){
  const r=a?.yinDashReceipt;
- return a?.id==="yin"&&a.actorSymbol===435&&a.slot==="p2"&&a.active==="dash"&&a.actionState===0&&a.grounded&&!a.inAir&&!a.airDash&&
-  isYinGroundDashReceipt(r)&&r.phase==="brake"&&r.frame===a.frame&&a.frame>=42&&a.frame<45;
+ return a?.id==="yin"&&a.actorSymbol===435&&a.slot==="p2"&&a.active==="dash"&&a.actionState===0&&a.grounded&&!a.inAir&&
+  ownsYinDashReceipt(a,r)&&r.phase==="brake"&&r.frame===a.frame&&a.frame>=42&&a.frame<45;
 }
-function endYinGroundDash(a,phase){
- const r=a?.yinDashReceipt,p=yinGroundDashReceipts.get(r);
- if(!p||a.id!=="yin"||a.slot!=="p2"||a.active!=="dash"||a.airDash||r.frame!==a.frame)return null;
- const end=freeze({...r,phase,events:freeze([event("dash-"+phase,r.frame,a,2)])});yinGroundDashReceipts.set(end,p);return end;
+function endYinDash(a,phase){
+ const r=a?.yinDashReceipt,owners=a?.airDash?yinAirDashReceipts:yinGroundDashReceipts,p=owners.get(r);
+ if(!p||a.id!=="yin"||a.slot!=="p2"||a.active!=="dash"||r.frame!==a.frame)return null;
+ const end=freeze({...r,phase,events:freeze([event("dash-"+phase,r.frame,a,2)])});owners.set(end,p);return end;
 }
-export const cancelYinGroundDash=a=>hasYinGroundDashBishaGrant(a)?endYinGroundDash(a,"cancel"):null;
-export const interruptYinGroundDash=a=>a?.yinDashReceipt?.phase==="brake"?endYinGroundDash(a,"hurt"):null;
+export const cancelYinGroundDash=a=>hasYinGroundDashBishaGrant(a)?endYinDash(a,"cancel"):null;
+export const interruptYinGroundDash=a=>!a?.airDash&&a?.yinDashReceipt?.phase==="brake"?endYinDash(a,"hurt"):null;
 export function stepYinGroundDash(entry,a,b,i,c){
  const art=entry?.dash,p={seat:2,entry:30,launch:31,stop:42,idle:45,speed:10,multiplier:2},opts={seat:2,cross:true,candidateGround:true,airOnly:false};
  if(!isOriginalArcadeCandidateDash(art,"yin")||c.mode!==40||c.stage!==XIANSHI_STAGE||a.id!=="yin"||a.actorSymbol!==435||a.slot!=="p2"||!a.alive||!Number.isFinite(a.energy))return null;

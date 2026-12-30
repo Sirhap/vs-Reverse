@@ -132,6 +132,29 @@ try{
   await p.keyboard.down("Numpad6");await p.clock.runFor(140);await p.keyboard.up("Numpad6");await wait(idle,"air O ordinary refusal returns");
   const h=await rowsFrom(t);assert(h.some(z=>z.p2.assist&&z.p2.yinDash.inAir)&&h.some(z=>z.p2.super&&z.p2.yinDash.inAir));assert(h.every(z=>!z.p2.burst&&!z.yinBishaClock&&!z.garra?.events?.some(e=>e.type==="garra-summon")&&z.p2.fzqi===100&&z.p2.qi===300));
   console.log(JSON.stringify({route,denied:true,plainAir:true}));
+ }else if(["dash-early-floor","dash-early-i","dash-early-wi","dash-early-si"].includes(route)){
+  await wait(ready,"native low air dash birth");await press(["Numpad2"],launch);
+  const jump=(await wait(z=>z.f.yinJump?.jumpTimes===1&&["descent","fall"].includes(z.f.yinJump.phase)&&z.f.p2.y>=552&&z.f.p2.y<558,"actual descending low airborne grant",4)).f,t=jump.tick;
+  await press(["Numpad3"],z=>z.f.p2.active==="dash"&&z.f.p2.yinDash.airborne);
+  await wait(z=>z.f.p2.active==="dash"&&!z.f.p2.yinDash.inAir&&z.f.p2.frame<42,"actual early air-dash physically lands",4);
+  if(route==="dash-early-floor"){
+   await p.keyboard.down("Numpad6");await wait(z=>z.f.garra?.events?.some(e=>e.type==="garra-summon"),"source grounded brake O",4);await p.keyboard.up("Numpad6");
+   await wait(idle,"source early dash and assist recover");
+   const h=await rowsFrom(t),launchRow=h.find(z=>z.p2.yinDash.receipt?.events.some(e=>e.type==="dash-launch")),i=h.findIndex(z=>z.garra?.events?.some(e=>e.type==="garra-summon")),pre=h[i-1]?.p2,post=h[i]?.p2;
+   assert(launchRow&&launchRow.p2.yinDash.airborne&&launchRow.p2.energy===70);const expected=launchRow.p2.yinDash.inAir?365:386;
+   assert(h.some(z=>z.yinGround.effects.some(e=>e.source===expected))&&h.every(z=>!z.yinGround.effects.some(e=>e.source===(expected===365?386:365))));
+   assert(i>0&&pre.active==="dash"&&[42,43,44].includes(pre.frame)&&pre.actionState===0&&pre.y===570&&!pre.yinDash.inAir&&pre.yinDash.airborne,JSON.stringify({pre,post}));
+   assert(h.slice(0,i).some(z=>z.p2.assist&&z.p2.active==="dash"&&z.p2.frame<42)&&h.slice(0,i).every(z=>z.p2.fzqi===100&&!z.p2.burst));assert([0,.2].includes(post.fzqi));
+   const returned=h.findIndex(z=>z.p2.yinDash.receipt?.frame===45&&z.p2.frame===65);assert(returned>=0&&h[returned].yinJump?.phase==="fall"&&h[returned].yinJump.jumpTimes===0&&h.slice(returned+1).some(z=>z.yinJump?.phase==="landing"&&z.yinJump.jumpTimes===2));
+   console.log(JSON.stringify({route,launch:{frame:launchRow.p2.frame,y:launchRow.p2.y,physicalAir:launchRow.p2.yinDash.inAir,effect:expected},before:[pre.active,pre.frame,pre.y,pre.actionState],after:[post.active,post.frame,post.fzqi],end:[65,70]}));
+  }else{
+   const [keys,f,qi]=route==="dash-early-wi"?[["ArrowUp","Numpad5"],671,200]:route==="dash-early-si"?[["ArrowDown","Numpad5"],786,0]:[["Numpad5"],596,200];
+   const entered=(await press(keys,z=>z.f.yinBishaClock?.frame===f,true)).f;assert.equal(entered.yinBishaClock.from,"dash");assert.equal(entered.p2.energy,70);assert.equal(entered.p2.qi,qi);assert(entered.p2.yinDash.receipt.phase==="cancel"&&!entered.p2.yinDash.airborne&&!entered.p2.yinDash.cross);
+   await wait(idle,"native low air-origin grounded cast recovery");
+   const h=await rowsFrom(t),i=h.findIndex(z=>z.yinBishaClock?.frame===f),pre=h[i-1]?.p2;assert(i>0&&pre.active==="dash"&&pre.yinDash.airborne&&!pre.yinDash.inAir&&pre.y===570&&pre.frame>=31&&pre.frame<42);
+   assert(Math.abs(entered.p2.x-pre.x-10*pre.facing)<1e-7&&h.some(z=>z.yinGround.dashShadow.events.some(e=>e.type==="shadow-stop"&&e.frame===pre.frame)));
+   console.log(JSON.stringify({route,from:[pre.frame,pre.y,pre.x],to:[f,entered.p2.x],energy:entered.p2.energy,qi,receipt:entered.p2.yinDash.receipt.phase}));
+  }
  }else if(["dash-left","dash-right"].includes(route)){
   const face=route==="dash-left"?-1:1,dir=face===-1?"ArrowLeft":"ArrowRight",opp=face===-1?"ArrowRight":"ArrowLeft";
   await wait(ready,"dash birth");

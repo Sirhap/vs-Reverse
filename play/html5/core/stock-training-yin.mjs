@@ -104,7 +104,7 @@ function castBisha(group,entry,a,input,c,x,clear){
  const n=prior?stepYinBisha(p,prior,{animation:c.animation,x,speedPlus:c.speedPlus??.5}):entered,
   gap=Math.max(0,(a.hitGap??0)-Number(c.animation));
  const stopped=prior?null:cancelYinGroundDash(a);
- const actor={...a,...(!prior?clearYinDefense(a):{}),...(stopped?{yinDashReceipt:stopped,isDashing:false,isCross:false,isApplyG:true,gravityEnabled:true}:{}),...n,qi:prior?a.qi:n.qi,active:"yin-bisha",yinBisha:n,candidateJ:null,yinGround:null,yinThrow:null,
+ const actor={...a,...(!prior?clearYinDefense(a):{}),...(stopped?{yinDashReceipt:stopped,airDash:false,isDashing:false,isCross:false,isApplyG:true,gravityEnabled:true}:{}),...n,qi:prior?a.qi:n.qi,active:"yin-bisha",yinBisha:n,candidateJ:null,yinGround:null,yinThrow:null,
   hitGap:gap,isAllowBeHit:!gap,canBeHit:!gap,cachedBodyFrame:n.bodyWarm?n.frame:null};
  return n.pose==="idle"?clear({...actor,yinBisha:null}):actor;
 }

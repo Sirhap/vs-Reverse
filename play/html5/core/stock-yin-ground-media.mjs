@@ -69,7 +69,7 @@ export function createYinGroundMedia(entry,slash,{getSfxGain,rng=Math.random,mag
  const play=n=>{sound.play(n);track.cue(n);};
  return Object.freeze({unlock(){sound.unlock();guardAudio.unlock();},step(animation,contacts,battle,prior,worldRan){
    track.advance(animation);if(animation)shadow.advance(prior.p2);dashShadow.advance(animation,prior.p2);
-   const receipt=battle.p2.yinDashReceipt;if(worldRan&&(isYinGroundDashReceipt(receipt)||isYinAirDashReceipt(receipt))&&receipt!==lastDash){lastDash=receipt;dashShadow.consume(receipt);for(const ev of receipt.events)if(ev.type==="dash-launch"){dashLaunches++;track.mark({source:ev.airborne?365:386,x:ev.x,y:ev.y,facing:ev.facing,age:0});play(18);}}
+   const receipt=battle.p2.yinDashReceipt;if(worldRan&&(isYinGroundDashReceipt(receipt)||isYinAirDashReceipt(receipt))&&receipt!==lastDash){lastDash=receipt;dashShadow.consume(receipt);for(const ev of receipt.events)if(ev.type==="dash-launch"){dashLaunches++;track.mark({source:battle.p2.inAir?365:386,x:ev.x,y:ev.y,facing:ev.facing,age:0});play(18);}}
    const a=battle.p2,q=a.yinGround;
    if(worldRan&&q!==prior.p2.yinGround&&isYinGroundClock(entry,q)){
     if(q.dustCue){track.mark({source:386,x:a.x,y:a.y,facing:a.facing,age:0});play(18);}
