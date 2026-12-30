@@ -19,7 +19,7 @@ export function stepOneTailAirI(a,m,k,c){
  const p=c.resources?.p1?.narutoFormWI,prior=a.active==="naruto-yw-air-i"?a.bishaState:null;
  if(!ownsNarutoWankai(a.formHandoff,a.wankaiPack)||!isArcadeNarutoPlayer(a,m)||!isOriginalNarutoOneTailWI(p)||!(prior?ownsOneTailAirI(a,m)&&a.formWI===p:oneTailAirIAvailable(a)&&c.actionEnabled!==false&&k.super&&a.qi>=100))return null;
  const prev=prior?.physics??a.move.jumpState,sp=c.speedPlus??.5,frozen=prior?.casterOnly===true;
- let s=frozen?prev:stepStockJumpPhysics({...prev,x:a.x,y:a.y,vec2X:a.vec2X??prev.vec2X,vec2Y:a.vec2Y??prev.vec2Y},{stage:c.stage,camera:{zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect},speedPlus:sp});
+ let s=frozen?prev:stepStockJumpPhysics({...prev,x:a.x,y:a.y,vec2X:a.vec2X??prev.vec2X,vec2Y:a.vec2Y??prev.vec2Y,damping2X:a.damping2X??prev.damping2X,damping2Y:a.damping2Y??prev.damping2Y},{stage:c.stage,camera:{zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect},speedPlus:sp});
  if(!prior){
   if(!s.inAir)return null;
   // Unlike doAirAttack()/doAirSkill(), doAirBisha() empties only airHitTimes.

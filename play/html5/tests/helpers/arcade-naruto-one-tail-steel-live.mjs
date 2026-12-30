@@ -28,12 +28,13 @@ export async function trialOneTailSteel(p,{read,run},which){
   for(const h of prior){assert(h.kind==="block"&&h.frame===165&&h.sourceAction==="naruto-one-tail-guard"&&h.hitVO.power===20&&h.hpBefore===priorHp&&h.chip===1&&h.extraChip===0&&h.hpAfter===priorHp-1&&Math.abs(h.energyBefore-h.energyAfter-4)<1e-8,JSON.stringify(h));priorHp=h.hpAfter;}
   assert.deepEqual(ds,[80,60,40,20,0]);assert(hit.frame===165&&hit.sourceAction==="naruto-one-tail-guard"&&hit.hitVO.power===20&&hit.hpBefore===priorHp&&hit.hpAfter===priorHp-3&&hit.chip===1&&hit.extraChip===2&&hit.energyBefore<4&&hit.energyBefore>=0&&hit.energyAfter===0&&hit.holdAnimation===42&&r.hp===hit.hpAfter&&r.phase==="naruto-yw-hurt",JSON.stringify({ds,prior,hit,r:{energy:r.energy,phase:r.phase,x:r.x,vx:r.vx}}));let recovery=new Set();for(let i=0;i<600&&r.phase!=="naruto-yw-move";i++){r=await run(8);recovery.add(r.frame);}assert(recovery.has(808)&&r.frame===1);console.log(JSON.stringify({prior,guardBreak:hit,dashes:ds,recovery:[...recovery]}));return;
  }
+ if(which==="air"){await pulse("k",a=>a.air&&a.y<a.vyPos-2,90);}
  const hp=r.hp,tick=r.tick,audio=await p.evaluate(()=>window.bleachSound.length);await p.evaluate(()=>window.oneSteelCpu=true);
- if(which!=="i")await p.keyboard.down(which==="wi"?"w":"s");await p.keyboard.down("i");let cast=false,h=null,frames=new Set();
- for(let i=0;i<800;i++){r=await run(7);if(r.phase==="naruto-yw-"+which){if(!cast){cast=true;await p.keyboard.up("i");if(which!=="i")await p.keyboard.up(which==="wi"?"w":"s");}frames.add(r.frame);}
+ if(which!=="i"&&which!=="air")await p.keyboard.down(which==="wi"?"w":"s");await p.keyboard.down("i");let cast=false,h=null,frames=new Set();
+ for(let i=0;i<800;i++){r=await run(7);if(r.phase==="naruto-yw-"+(which==="air"?"air-i":which)){if(!cast){cast=true;await p.keyboard.up("i");if(which!=="i"&&which!=="air")await p.keyboard.up(which==="wi"?"w":"s");}frames.add(r.frame);}
  h??=r.contacts.find(x=>x.tick>tick&&x.kind==="steel"&&x.attacker==="p2");if(h)await p.evaluate(()=>window.oneSteelCpu=false);
  if(cast&&r.phase==="naruto-yw-move"&&r.vpose==="idle")break;}
  const pcm=await p.evaluate(n=>window.bleachSound.slice(n).map(x=>x[0]),audio);
  console.log(JSON.stringify({which,h,frames:[...frames],hp,now:r.hp,pcm,r:{phase:r.phase,frame:r.frame}}));
- assert(cast&&h&&h.frame===165&&r.hp===hp-(which==="si"?6:13)&&Math.abs(h.energyBefore-h.energyAfter-(which==="si"?4:8))<1e-8&&Math.abs(h.qiAfter-h.qiBefore-1.6)<1e-8&&r.phase==="naruto-yw-move"&&r.frame===1&&h.actionFrame>=(which==="i"?523:which==="wi"?610:707)&&h.actionFrame<(which==="i"?528:which==="wi"?630:747));
+ assert(cast&&h&&h.frame===165&&r.hp===hp-(which==="si"?6:13)&&Math.abs(h.energyBefore-h.energyAfter-(which==="si"?4:8))<1e-8&&Math.abs(h.qiAfter-h.qiBefore-1.6)<1e-8&&r.phase==="naruto-yw-move"&&r.frame===1&&h.actionFrame>=(which==="i"?523:which==="wi"||which==="air"?610:707)&&h.actionFrame<(which==="i"?528:which==="wi"||which==="air"?630:747));
 }
