@@ -1,3 +1,4 @@
+import {stepNeixuWanKai,advanceNeixuWanKai,stepNeixuNext,sampleNeixuNextJ,beginNeixuNextHurt} from "./stock-ichigo-neixu-wankai.mjs";
 import {isNeixuGuard,hasNeixuGuardGrant,stepNeixuGuard,clearNeixuGuard,sampleNeixuGuard,resolveNeixuGuard} from "./stock-ichigo-neixu-guard.mjs";
 import {enterNeixuBisha,stepNeixuBisha,ownsNeixuBisha,moveNeixuBisha,sampleNeixuSuperFinish,fireNeixuBishaChild,stepNeixuBishaChild,sampleNeixuBishaChild} from "./stock-ichigo-neixu-bisha.mjs";
 import {enterSasukeZySuperBisha,stepSasukeZySuperBisha,ownsSasukeZySuperBisha,spawnSasukeZyKirin,stepSasukeZyKirin,sampleSasukeZyKirin} from "./stock-sasuke-zy-super-bisha.mjs";
@@ -200,6 +201,7 @@ export function advanceTrainingSasukeCutIn(entry,battle,{animation}){
  if(uryuu?.casterOnly&&isUryuuBishaClock(pack,uryuu)){const n=stepUryuuBisha(pack,uryuu,battle.p1,{animation,worldRan:false});return {...battle,outerTick:battle.outerTick+1,animation:false,contacts:F([]),p2:{...battle.p2,...n,qi:battle.p2.qi,active:"uryuu-bisha",uryuuBisha:n,cachedBodyFrame:n.bodyWarm?n.frame:null}};}
 
 
+ const wNext=advanceNeixuWanKai(entry,battle,animation);if(wNext)return wNext;
  const nb=battle.p2.neixuBisha,ne=entry?.id==="ichigo_zero"?entry.zeroNeixu:entry,np=nb?.kind==="super"?ne?.neixuSuperBisha:ne?.neixuBisha;
  if(nb?.casterOnly&&ownsNeixuBisha(np,nb)){const n=stepNeixuBisha(np,nb,animation);return {...battle,...(nb.focusOne?{camera:stepStockSingleFocus(battle.camera.zoom===3.5?battle.camera:beginStockSingleFocus(battle.camera),battle.p2)}:{}),outerTick:battle.outerTick+1,animation:false,contacts:F([]),p2:{...battle.p2,...n,qi:battle.p2.qi,neixuBisha:n,cachedBodyFrame:n.bodyWarm?n.frame:null}};}
  const w=advanceTrainingZeroWanKai(entry,battle,animation);if(w)return w;
@@ -299,6 +301,8 @@ export function drawTrainingCandidateActor(entry,ctx,a){
  if(ownsTrainingSasukeCurse(entry,a))return drawTrainingCandidateActor(entry.curse,ctx,a);
  if(a.id!==entry.id)return false;
  const {id}=entry,x=a.renderX??a.x,y=a.renderY??a.y,child=a.frame===1?a.idleFrame:a.move?.evidence.childFrame??0;
+ if(a.active==="neixu-wankai")return (id==="ichigo_neixu"?entry:entry.zeroNeixu).neixuWanKai.draw(ctx,a.actorSymbol,a.frame,x,y,a.facing,Math.max(0,a.frame-1261));
+ if(a.actorSymbol===1055){const e=id==="ichigo_neixu"?entry:entry.zeroNeixu;return ["neixu-next-j","neixu-next-hurt"].includes(a.active)?e.neixuNextCombat.draw(ctx,a.frame,x,y,a.facing):e.neixuWanKai.draw(ctx,1055,a.frame,x,y,a.facing,a.pose==="idle"?(a.idleFrame??1)-1:Math.max(0,(a.move?.evidence?.childFrame??1)-1));}
  if(isNeixuGuard(a))return (id==="ichigo_neixu"?entry:entry.zeroNeixu).reactions.draw(ctx,a.frame,x,y,a.facing);
  if(a.active==="neixu-bisha"&&a.actorSymbol===729)return (a.neixuBisha?.kind==="super"?(id==="ichigo_neixu"?entry:entry.zeroNeixu).neixuSuperBisha:(id==="ichigo_neixu"?entry:entry.zeroNeixu).neixuBisha).draw(ctx,a.frame,x,y,a.facing);
  if(a.active==="neixu-air"&&a.actorSymbol===729)return (id==="ichigo_neixu"?entry:entry.zeroNeixu).neixuAir.draw(ctx,a.frame,x,y,a.facing);
@@ -428,7 +432,7 @@ export function candidateJAudio(entry){
   const voice=pick=>entry.reactions.voice("hurt",{random:()=>pick});
   const chain=zero&&entry.zeroChain?[119,136,137]:[],neixu=entry.id==="ichigo_neixu"&&entry.neixuChain?[203,221,222]:[];
   return {ids:[cue,...chain,...neixu.map(f=>f+1000),201,202,203,204,...(dual?[205]:[])],buffers:{[cue]:entry.firstJ.sound(cue),...Object.fromEntries(chain.map(f=>[f,entry.zeroChain.sound(f)])),...Object.fromEntries(neixu.map(f=>[f+1000,entry.neixuChain.sound(f)])),201:steps[0],202:steps[1],203:steps[2],204:voice(0),...(dual?{205:voice(.9)}:{})},
-    cues:f=>f===cue||chain.includes(f)?[f]:neixu.includes(f)?[f+1000]:[],move:a=>a.pose==="walk"&&footsteps.includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[],hurtId:dual?[204,205]:204};
+    cues:f=>f===cue||chain.includes(f)?[f]:neixu.includes(f)?[f+1000]:[],move:a=>a.pose==="walk"&&(a.actorSymbol===1055?[11,15]:footsteps).includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[],hurtId:dual?[204,205]:204};
  }
  if(entry.id==="orochimaru"){
   const steps=getOriginalStockFootstepBuffers(entry.steps);
@@ -658,6 +662,10 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    ...(id==="ichigo_neixu"&&entry.neixuGuardFx?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true}:{}),...(id==="ichigo_zero"&&entry.zeroDownU?{zeroAirSpent:false,energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true,steelBody:false,vec2X:0,damping2X:0}:{}),...((["didala","obito"].includes(id)||id==="sasuke_xz"&&entry.xzAirDashFx)?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true,didalaDash:null,obitoDash:null}: {}),...(id==="ulquiorra"&&entry.ulquiorraGuard?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true,steelBody:false,isSuperSteelBody:false,vec2X:0,damping2X:0}:{}),...(id==="chad"&&entry.chadGroundU?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true,steelBody:false,isSuperSteelBody:false,vec2X:0,damping2X:0}:{}),...(id==="renji"&&entry.renjiDirection?{renjiDirectionJ:null,renjiGroundU:null,renjiDownU:null,energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true,steelBody:false,vec2X:0,damping2X:0}:{}),...(id==="sasuke"&&entry.downJ?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true,sasukeDownJ:null,sasukeUpJ:null,sasukeGroundU:null,sasukeDownU:null,sasukeUpU:null,sasukeAirJ:null,sasukeAirU:null,sasukeAirULandedJ:false,sasukeAirJSpent:false,vec2X:0,damping2X:0,steelBody:false}: {})};};
  function stepFighter(a,b,input,c){
   if(a.uryuuCounterResume&&c.animation)a={...a,uryuuCounterResume:false,isAllowBeHit:true,canBeHit:true};
+  if(c.mode===40&&a.slot==="p2"&&["ichigo_neixu","ichigo_zero"].includes(id)){
+   const w=stepNeixuWanKai(entry,a,input,c);if(w)return w;
+   if(a.actorSymbol===1055){const next=stepNeixuNext(entry,a,b,input,c);if(next)return next;}
+  }
   if(c.mode===40&&a.slot==="p2"&&(id==="ichigo_neixu"||id==="ichigo_zero"&&a.actorSymbol===729)){const e=id==="ichigo_neixu"?entry:entry.zeroNeixu;const n=stepTrainingNeixuAir(e?.neixuAir,{...a,actorSymbol:729},input,c,body(b));if(n)return n;}
   if(c.mode===40&&a.slot==="p2"&&(id==="ichigo_neixu"||id==="ichigo_zero"&&a.actorSymbol===729)){
    const pack=(id==="ichigo_neixu"?entry:entry.zeroNeixu)?.neixuThrows,poll=c.actionEnabled!==false&&a.active==="move"&&a.grounded===true;
@@ -1659,7 +1667,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   if(a.slot==="p2"&&nb&&c.mode===40){
    const list=(a.neixuBishaChildren??[]).map(q=>stepNeixuBishaChild(nb,q,c)).filter(Boolean),shot=fireNeixuBishaChild(nb,n.neixuBisha,n,c.tick);if(shot){const q=stepNeixuBishaChild(nb,shot,c);if(q)list.push(q);}n={...n,neixuBishaChildren:F(list)};
   }
-  const neixuPack=id==="ichigo_neixu"?entry.neixuGroundProjectiles:id==="ichigo_zero"&&n.actorSymbol===729?entry.zeroNeixu?.neixuGroundProjectiles:null;
+  const neixuPack=id==="ichigo_neixu"?entry.neixuGroundProjectiles:id==="ichigo_zero"&&[729,1055].includes(n.actorSymbol)?entry.zeroNeixu?.neixuGroundProjectiles:null;
   if(entry.didalaGroundU&&c.mode===40&&a.slot==="p2"){
    n={...n,didalaShots:stepDidalaBombs(entry,a,n,c)};
   }
@@ -1737,6 +1745,8 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
  function body(a){
   if(a.cachedBodyFrame!==a.frame)return null;
   if(a.id===id&&a.active==="neixu-throw"&&a.actorSymbol===729)return (id==="ichigo_neixu"?entry:entry.zeroNeixu).neixuThrows.bodyArea(a.frame,a.x,a.y,a.facing);
+  if(a.id===id&&a.active==="neixu-wankai")return null;
+  if(a.id===id&&a.actorSymbol===1055){const e=id==="ichigo_neixu"?entry:entry.zeroNeixu;return ["neixu-next-j","neixu-next-hurt"].includes(a.active)?e.neixuNextCombat.bodyArea(a.frame,a.x,a.y,a.facing):e.neixuWanKai.bodyArea(1055,a.frame,a.x,a.y,a.facing);}
   if(a.id===id&&isNeixuGuard(a))return (id==="ichigo_neixu"?entry:entry.zeroNeixu).reactions.bodyArea(a.frame,a.x,a.y,a.facing);
   if(a.id===id&&a.active==="neixu-bisha"&&a.actorSymbol===729)return (a.neixuBisha?.kind==="super"?(id==="ichigo_neixu"?entry:entry.zeroNeixu).neixuSuperBisha:(id==="ichigo_neixu"?entry:entry.zeroNeixu).neixuBisha).bodyArea(a.frame,a.x,a.y,a.facing);
   if(a.id===id&&a.active==="neixu-air"&&a.actorSymbol===729)return (id==="ichigo_neixu"?entry:entry.zeroNeixu).neixuAir.bodyArea(a.frame,a.x,a.y,a.facing);
@@ -1879,6 +1889,11 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   return p?{p1:{...a,x:p.xA},p2:{...b,x:p.xB}}:{p1:a,p2:b};
  }
  function contact(a,b,world){
+  if(world.mode===40&&a.slot==="p2"&&a.actorSymbol===1055)return sampleNeixuNextJ(entry,a,b,body(b),world);
+  if(world.mode===40&&a.slot==="p1"&&a.id==="ichigo"&&b.actorSymbol===1055&&world.animation&&a.active==="attack"&&a.actionLabel==="砍1"&&a.cachedBodyFrame===a.frame&&b.alive&&b.grounded&&b.cachedBodyFrame===b.frame&&b.canBeHit!==false&&b.isAllowBeHit!==false&&!b.hitGap){
+   const m=readStockFirstJFrame("ichigo",a.frame)?.attack,t=body(b),rect=m&&t&&stockSecondJIntersection(stockSecondJWorldRect(m,a),{left:t.x,top:t.y,right:t.x+t.width,bottom:t.y+t.height});if(rect)return {hitVO:readStockFirstJHitVO("ichigo"),rect,neixuNextHurt:true};
+  }
+
   if(world.mode===40&&isNeixuGuard(b)&&a.slot==="p1")return sampleNeixuGuard(entry,a,b);
   if(world.mode===40&&world.animation&&a.slot==="p2"&&a.active==="neixu-bisha"&&a.neixuBisha?.kind==="super"&&b.alive&&b.canBeHit!==false&&b.isAllowBeHit!==false&&!b.hitGap&&b.cachedBodyFrame===b.frame){const h=sampleNeixuSuperFinish((id==="ichigo_neixu"?entry:entry.zeroNeixu)?.neixuSuperBisha,a.neixuBisha,a,body(b));if(h)return h;}
 
@@ -2412,6 +2427,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    if(h.uryuuThrow)return {...beginStockAssistOrdinaryVictim(victim,hit,{active:"hurt",hold:33,holdKey:"uryuuThrowHold"}),uryuuCatchStopped:hitVO.hitType===11,currentHurtDamage:appendStockHurtDamage(victim,hit),qi:Math.min(300,victim.qi+hitVO.power*.08)};
    if(h.chadThrow&&hitVO.id==="sh22")return {...beginNarutoZhao3Victim({...victim,chadThrowHold:null,chadCatchStopped:false,xzAirHurt:false},hit),qi:Math.min(300,victim.qi+hitVO.power*.08)};
    if(h.chadThrow)return {...beginStockAssistOrdinaryVictim(victim,hit,{active:"hurt",hold:33,holdKey:"chadThrowHold"}),chadCatchStopped:hitVO.hitType===11,currentHurtDamage:appendStockHurtDamage(victim,hit),qi:Math.min(300,victim.qi+hitVO.power*.08)};
+   if(h.neixuNextHurt)return beginNeixuNextHurt(victim,hit);
    if(h.neixuBishaChild||h.neixuBishaFinish)return {...beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit),neixuProjectileHit:true,qi:Math.min(300,victim.qi+Math.min(20,hitVO.power*.08))};
    if(h.neixuThrow){
     const target={...victim,zeroThrowHold:null,zeroCatchStopped:false,xzAirHurt:false},qi=Math.min(300,victim.qi+hitVO.power*.08);

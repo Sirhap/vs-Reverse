@@ -12,6 +12,7 @@ import { DEFAULT_STAGE_SPEED_PLUS, XIANSHI_STAGE } from "./xianshi-stage.mjs";
 // These source child clips loop without a "stop": four frames except Killer Bee's six.
 const CHILD_BY_ROOT = Object.freeze({
   kenshin:Object.freeze({53:30,58:30}), // original four-frame midair child
+  ichigo_neixu_wanjie:Object.freeze({43:767,48:772,53:772}),
   ichigo_neixu:Object.freeze({52:295,58:298,63:298}), // original inner hollow 6/3 frame child loops
   ichigo_xuhua:Object.freeze({60:1895}), // original F5 fall child four frames
   ichigo_xuhua_half:Object.freeze({57:1208}), // original half-hollow four-callback fall child
