@@ -63,6 +63,9 @@ export function createDidalaHeavyMedia(entry,{getSfxGain,random=Math.random,slas
   for(const h of contacts){
    if(h.attacker==="p1"&&h.target==="p2"&&h.id==="k1"&&h.effectType===2&&["block","break"].includes(h.kind)){
     track.mark({source:571,guardType:2,...h.hitCenter,age:0,add:true,facing:h.facing});track.cue(14);audio.play(14);
+    if(h.kind==="break"){
+     track.mark({source:679,...h.hitCenter,age:0,add:true,facing:battle.p2.facing});track.cue(6);audio.play(6);track.startShakeX(6,400);
+    }
     continue;
    }
    if(h.attacker!=="p2"||h.kind!=="hit")continue;
@@ -98,5 +101,5 @@ export function createDidalaHeavyMedia(entry,{getSfxGain,random=Math.random,slas
    ctx.globalCompositeOperation="lighter";ctx.translate(attached.x,attached.y);
    ctx.drawImage(q.image,c.sx,c.sy,c.sw??c.width,c.sh??c.height,c.x,c.y,c.width??c.sw,c.height??c.sh);
   }finally{ctx.restore();}
- },shine:ctx=>track.shine(ctx,0),shiftY:track.shiftY,witness:()=>({...track.witness(),voiceDecision:decision,shadowActive:active,shadowCaptures:captures,shadow:stamps.map(r=>({frame:r.frame,x:r.x,y:r.y,alpha:r.alpha,rgb:[200,200,200]}))}),dispose(){audio.destroy();cache.clear();stamps=[];}});
+ },shine:ctx=>track.shine(ctx,0),shiftY:track.shiftY,witness:()=>({...track.witness(),shakeX:track.shiftX(),voiceDecision:decision,shadowActive:active,shadowCaptures:captures,shadow:stamps.map(r=>({frame:r.frame,x:r.x,y:r.y,alpha:r.alpha,rgb:[200,200,200]}))}),dispose(){audio.destroy();cache.clear();stamps=[];}});
 }

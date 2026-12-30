@@ -4,7 +4,7 @@
 
 **阻塞任务：** [R-didala](099-r-didala.md)
 
-**状态：** 部分验证（双投、地面正面格挡及恢复通过，三类必杀、援助及其他防御机制待验）
+**状态：** 部分验证（双投、地面正面格挡／恢复、破防音画与30档冻结、S+J/S+U 授权及背击反例通过，三类必杀、援助及其他防御机制待验）
 
 ## 验收
 
@@ -26,4 +26,8 @@
 
 - 复用 `stock-didala-reactions` F883 防御／F890 防御恢复，原规则 defenseType=1、speed=10、start=883、hold=886、recovery=890；`stock-didala-guard.test.mjs` 按原 manifest 的 BDMN 矩阵核对实际身体矩形。
 - `BVN_DIDALA_GROUND_ROUTE=guard` 默认练习真实键盘按住↓：F883 进入后观察到 F884–886，F890 恢复；一护 F131 命中记录 `block`，HP 1000→998、体力 100→92、chip 2／cost 8，原 #571 火花与 #14 音各一次；松开↓ 后回站。同一招不防御时记录 `hit`，HP 1000→960；两次试验均在一护起手 F131 前松开 KeyJ，直到回站各仅一次接触。
-- 同入口用实际模拟触控按住／松开 P2 ↓ 完成防御与恢复；防御中 S+J 及触控 S+J 仍进入原砍技1 并命中至 920，未吞方向招。`stock-didala-guard.test.mjs`、`make check` 通过。尚未验证背击、破防、额外削血、屋顶下落、超必杀／下跳授权、真机及全部必杀／援助，故本票保持部分验证。
+- 同入口用实际模拟触控按住／松开 P2 ↓ 完成防御与恢复；防御中 S+J 及触控 S+J 仍进入原砍技1 并命中至 920，未吞方向招。
+- 破防正例与能量边界对照（同入口真实键盘，不注入状态）：按住 P2 ↓ 连吃一护 F131 格挡，体力 100 起按 100→92→…→20→12 精确扣 8（间隔内回体为零）。energyBefore=12（8–15 区间）边界对照仍为 `block`：chip 2／extraChip 0、HP 990→988、体力 12→4、energyCost 8、holdAnimation 5、hitGap 4，接触后连续 2 行 `worldRan:false` 且 world 不变（保持原 3 档冻结）。随后 energyBefore=4（<8）触发 `break`：chip 2＋extraChip 4（HP 1000→994，共削 6）、energyCost 8、energyAfter 0、hitGap 4、holdAnimation 42、vectorX=5（±5×攻方朝向）。
+- 破防音画与 30 档冻结：原 doBreakDefense 保留 #571／#14，并追加 break_def（#679，`XG_mfdjx`，add、不随机旋转、朝向取受击方 `battle.p2.facing`）与 #6（`snd_mfdjx`，11025Hz／1ch／9216 帧）及 `startShakeX(6,400)`。实测破防接触行 `xzJ4.effects` 同帧含 source 571 与 679、cue 含 14 与 6，`#14` 与 `#6` PCM 各实播 +1 次；横震 `shakeX` 非零且峰值绝对值为 6。破防接触后连续 29 行 `worldRan:false` 且 world 不变（30 档 hitstop）；P2 进入 `didala-guard-break` 被打帧 F907–F914 后回站，破防前全程与破防后至回站均不重复 k1、完整序列仅预期次数的接触。
+- 防御中 S+U：按住 ↓ 进 guard 后按 Numpad4（input.skill）再松开，进入原招2（`candidate-j`）；首拍 F334（进入拍恰逢 animation 帧时当拍步进为 F335，同原 S+J F215/216 规则）后连续无跳帧至 F378，随后回站 idle F1（active=move），期间不重进 guard。近距实测命中原招2 的 3 段（zh21 F343 20 伤、zh21 F347/348 20 伤、zh2 F355 150 伤，HP 1000→980→960→810），测试只记录实际段数，不按单段误判。
+- 背击反例：P2 站 P1 右侧按住 ArrowRight＋ArrowDown 使 guard 朝向 +1（背向左侧 P1，双方 facing=+1，接触时 `p2.x-p1.x`≈22.95–23.6>5，满足 `stockGuardRearHit`），一护 F131 命中记录 `kind="hit"`（非 block/break），HP 1000→960（全伤 40，非削血），当拍脱离 `didala-guard` 进受击，无 #571 且 #14 实播增量 0；完整接触序列仅 1 次 k1，松开方向键后 P2 回站并恢复 HP 1000。`stock-didala-guard.test.mjs` 与 `make test-didala CASE=guard`（含 `REPEAT=5` 全绿）通过。尚未验证屋顶下落、超必杀／下跳授权、真机、三类必杀／援助及其他防御边界，故本票保持部分验证。

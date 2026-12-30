@@ -102,6 +102,142 @@ export async function exerciseDidalaGuard({p,c}){
  console.log("touch S+J contacts",JSON.stringify(contactSummary(touchContacts)));
  assert.equal(touchContacts.length,1,"exactly one touch S+J contact until idle");
  assert(touchContacts[0].id==="kj1"&&touchContacts[0].hpAfter===920,"touch S+J real hit");
+ // Natural stamina drain through real blocks: last block at energy 8..15 stays block, then energy<8 breaks.
+ const pcm6=m=>m.pcm.filter(a=>a.join()==="11025,1,9216").length;
+ await approach();
+ await wait(r=>r.p2.energy===100,"P2 stamina full before break series");
+ await p.keyboard.down("ArrowDown");
+ await wait(r=>r.p2.active==="didala-guard"&&r.p2.pose==="guard"&&r.p2.frame===886,"guard hold before break series");
+ const seriesStart=(await read()).tick;
+ let coveredTick=seriesStart-1,sessionContacts=[],boundaryBlock=null,boundaryBlockStopped=0,breakHit=null,breakRows=null,breakBeforeObs=null;
+ for(let jab=1;jab<=20;jab++){
+  let r=await wait(r=>r.p1.pose==="idle"&&r.p1.frame===1&&r.p1.vecX===0&&r.p2.active==="didala-guard"&&r.p2.pose==="guard"&&r.p2.vecX===0,"P1 idle and P2 guard before jab "+jab);
+  if(Math.abs(r.p2.x-r.p1.x)>36){
+   const dir=r.p2.x>r.p1.x?"KeyD":"KeyA";
+   await p.keyboard.down(dir);
+   await wait(r=>Math.abs(r.p2.x-r.p1.x)<=32,"P1 step into guard reach "+jab);
+   await p.keyboard.up(dir);
+   await wait(r=>r.p1.pose==="idle"&&r.p1.frame===1&&r.p1.vecX===0&&r.p2.active==="didala-guard"&&r.p2.pose==="guard"&&r.p2.vecX===0,"P1 settled before jab "+jab);
+  }
+  const obsBeforeJab=await observed(),jabStart=(await read()).tick;
+  await p.keyboard.down("KeyJ");
+  await wait(r=>r.p1.pose==="attack"&&r.p1.frame<131,"P1 J startup jab "+jab);
+  await p.keyboard.up("KeyJ");
+  await waitRows(jabStart,rs=>rs.some(x=>x.contacts?.length),"contact on jab "+jab);
+  await p.clock.runFor(160);
+  let tickNow=(await read()).tick;
+  const preliminary=(await rows(coveredTick+1)).filter(x=>x.tick<=tickNow).flatMap(x=>x.contacts??[]);
+  if(preliminary.some(h=>h.kind==="break")){
+   await p.keyboard.up("ArrowDown");
+   const returned=await wait(r=>r.p2.active==="move"&&r.p2.pose==="idle"&&r.p2.frame===1,"P2 return to idle after break");
+   tickNow=returned.tick;
+  }
+  const segRows=(await rows(coveredTick+1)).filter(x=>x.tick<=tickNow),segContacts=segRows.flatMap(x=>x.contacts??[]);
+  coveredTick=tickNow;sessionContacts.push(...segContacts);
+  const brk=segContacts.find(h=>h.kind==="break");
+  if(!brk){
+   assert.equal(segContacts.length,1,`one contact before break on jab ${jab}: ${JSON.stringify(contactSummary(segContacts))}`);
+   assert.equal(segContacts[0].kind,"block");
+   const h=segContacts[0],crow=segRows.find(x=>x.contacts?.length),afterC=segRows.slice(segRows.indexOf(crow)+1);
+   let f=0;while(f<afterC.length&&afterC[f].worldRan===false&&afterC[f].world===crow.world)f++;
+   boundaryBlock=h;boundaryBlockStopped=f;
+   assert(afterC[f]?.worldRan===true,"ordinary block freeze thawed inside observed window");
+   continue;
+  }
+  assert.equal(segContacts.length,1,`only the break contact from break jab until return: ${JSON.stringify(contactSummary(segContacts))}`);
+  breakRows=segRows;breakHit=singleK1Contact(segContacts,"break until return");
+  assert.equal(sessionContacts.length,jab,"total session contacts equal jab count without duplicates");
+  assert(sessionContacts.slice(0,-1).every(h=>h.id==="k1"&&h.kind==="block"),"all pre-break contacts are single blocks");
+  breakBeforeObs=obsBeforeJab;
+  break;
+ }
+ assert(breakHit,"reached a real guard break within 20 real blocks");
+ await p.keyboard.up("ArrowDown");
+ await idle();
+ const breakObsAfter=await observed(),beforeBreakObs=breakBeforeObs;
+ assert(boundaryBlock,"had a boundary block immediately before break");
+ assert(sessionContacts.at(-2)===boundaryBlock&&boundaryBlock.kind==="block");
+ assert(boundaryBlock.energyBefore>=8&&boundaryBlock.energyBefore<16,"boundary block energy in [8,16)");
+ assert.deepEqual([boundaryBlock.chip,boundaryBlock.extraChip,boundaryBlock.energyCost,boundaryBlock.hpBefore-boundaryBlock.hpAfter,boundaryBlock.energyAfter,boundaryBlock.holdAnimation,boundaryBlock.hitGap],[2,0,8,2,boundaryBlock.energyBefore-8,5,4]);
+ assert.equal(boundaryBlockStopped,2,"boundary block keeps 3-tier freeze (2 stopped rows)");
+ assert(breakHit.energyBefore>=0&&breakHit.energyBefore<8,"break energyBefore below 8");
+ assert.equal(breakHit.kind,"break");assert.equal(breakHit.sourceFrame,131);
+ assert.equal(breakHit.chip,2);assert.equal(breakHit.extraChip,4);
+ assert.equal(breakHit.hpAfter,breakHit.hpBefore-6);assert.equal(breakHit.hpBefore-breakHit.hpAfter,6);
+ assert.equal(breakHit.energyCost,8);assert.equal(breakHit.energyAfter,0);
+ assert.equal(breakHit.hitGap,4);assert.equal(breakHit.holdAnimation,42);
+ assert.equal(Math.abs(breakHit.vectorX),5);assert.equal(breakHit.vectorX,5*breakHit.facing);
+ const contactRow=breakRows.find(r=>r.contacts?.some(c=>c.kind==="break")),ci=breakRows.indexOf(contactRow);
+ assert(contactRow.worldRan===true);
+ const afterContact=breakRows.slice(ci+1);
+ let stopped=0;while(stopped<afterContact.length&&afterContact[stopped].worldRan===false&&afterContact[stopped].world===contactRow.world)stopped++;
+ assert.equal(stopped,29,"30-tier break hitstop holds world on 29 following rows");
+ assert.equal(afterContact[stopped]?.worldRan,true);assert.equal(afterContact[stopped]?.world,contactRow.world+1);
+ assert(contactRow.xzJ4.effects.some(e=>e.source===571)&&contactRow.xzJ4.effects.some(e=>e.source===679),"break impact frame has both #571 and #679");
+ assert(contactRow.xzJ4.cues.includes(14)&&contactRow.xzJ4.cues.includes(6),"break impact frame cues #14 and #6");
+ assert(breakRows.some(r=>r.xzJ4?.effects?.some(e=>e.source===679)),"#679 persists beyond impact frame");
+ assert(!breakRows.slice(ci+1).some(r=>r.p2.active==="didala-guard"),"guard not re-entered after break until return");
+ const hurtFrames=[...new Set(breakRows.filter(r=>r.p2.active==="didala-guard-break").map(r=>r.p2.frame))].sort((a,b)=>a-b);
+ assert.deepEqual(hurtFrames,[907,908,909,910,911,912,913,914],"break hurt frames F907-F914 before recovery");
+ assert(breakRows.some(r=>r.p2.pose==="guard-recovery")===false,"break recovers through hurt not guard recovery");
+ const shakeXValues=afterContact.map(r=>r.xzJ4?.shakeX).filter(v=>typeof v==="number");
+ assert(shakeXValues.some(v=>v!==0),"break_def horizontal shake produces non-zero shakeX");
+ assert(shakeXValues.some(v=>Math.abs(v)===6),"break_def shakeX reaches power 6");
+ assert.equal(pcm14(breakObsAfter),pcm14(beforeBreakObs)+1,"break plays #14 guard sound once");
+ assert.equal(pcm6(breakObsAfter),pcm6(beforeBreakObs)+1,"break plays #6 break_def sound once");
+ console.log("guard break verified",JSON.stringify({blocks:sessionContacts.length-1,boundaryBlock,boundaryBlockStopped,breakHit,freeze30StoppedRows:stopped,hurtFrames,shakeXPeak:Math.max(...shakeXValues.map(Math.abs)),pcm6Delta:pcm6(breakObsAfter)-pcm6(beforeBreakObs)}));
+ // Guard grant S+U (Numpad4 skill): original 招2 F334-F378 and return to standing.
+ await approach(60);
+ await p.keyboard.down("ArrowDown");
+ await wait(r=>r.p2.active==="didala-guard"&&r.p2.pose==="guard"&&r.p2.frame===886,"guard before S+U");
+ const suStart=(await read()).tick;
+ await p.keyboard.down("Numpad4");
+ const isSuRow=r=>r.p2.active==="candidate-j"&&r.p2.pose==="attack"&&r.p2.frame>=334&&r.p2.frame<=378;
+ const suEnter=await wait(isSuRow,"guard S+U enters 招2");
+ await p.keyboard.up("Numpad4");await p.keyboard.up("ArrowDown");
+ const suIdle=await idle(),suRows=(await rows(suStart)).filter(r=>r.tick<=suIdle.tick);
+ assert.equal(suIdle.p2.active,"move");
+ const suAttackFrames=suRows.filter(r=>r.p2.active==="candidate-j"&&r.p2.pose==="attack").map(r=>r.p2.frame);
+ assert([334,335].includes(suAttackFrames[0]),"S+U original start F334 (or F335 on entry animation tick)");
+ const suFirstFrame=suAttackFrames[0],suFrames=[...new Set(suRows.filter(isSuRow).map(r=>r.p2.frame))].sort((a,b)=>a-b);
+ assert.deepEqual(suFrames,Array.from({length:379-suFirstFrame},(_,i)=>suFirstFrame+i),"S+U runs continuous original 招2 frames through F378");
+ const suFirst=suRows.findIndex(isSuRow);
+ assert(!suRows.slice(suFirst).some(r=>r.p2.active==="didala-guard"),"no guard re-entry during S+U");
+ const suContacts=suRows.flatMap(r=>r.contacts??[]);
+ console.log("guard S+U verified",JSON.stringify({entryFrame:suEnter.p2.frame,firstFrame:suFrames[0],lastFrame:suFrames.at(-1),contacts:suContacts.map(c=>({id:c.id,kind:c.kind,sourceFrame:c.sourceFrame,hpBefore:c.hpBefore,hpAfter:c.hpAfter,detachedSymbol:c.detachedSymbol}))}));
+ assert(suContacts.every(c=>c.attacker==="p2"&&c.target==="p1"&&!["block","break"].includes(c.kind)),"S+U contacts are only P2 attacks on P1, never guard");
+ // Rear-hit counterexample: P2 guard faces right away from P1 on its left; both face +1.
+ await approach(28);
+ let rr=await read();
+ if(rr.p1.facing!==1){
+  await p.keyboard.down("KeyD");await wait(r=>r.p1.facing===1,"P1 turns right");await p.keyboard.up("KeyD");await idle();
+ }
+ if(rr.p2.x<=rr.p1.x+8){
+  await p.keyboard.down("ArrowRight");await wait(r=>r.p2.x>r.p1.x+20,"P2 steps to P1 right");await p.keyboard.up("ArrowRight");await idle();
+  await approach(28);
+ }
+ rr=await read();assert(rr.p2.x>rr.p1.x+5&&rr.p1.facing===1,"rear starting geometry");
+ await p.keyboard.down("ArrowRight");await p.keyboard.down("ArrowDown");
+ await wait(r=>r.p2.active==="didala-guard"&&r.p2.pose==="guard"&&r.p2.frame===886&&r.p2.facing===1&&r.p1.facing===1&&r.p2.x>r.p1.x+5&&r.p1.pose==="idle"&&r.p1.frame===1,"warmed rear-facing guard");
+ const rearStart=(await read()).tick,rearBeforeObs=await observed();
+ await p.keyboard.down("KeyJ");
+ await wait(r=>r.p1.pose==="attack"&&r.p1.frame<131,"P1 J startup on rear");
+ await p.keyboard.up("KeyJ");
+ await waitRows(rearStart,rs=>rs.some(r=>r.contacts?.length),"rear contact");
+ await p.keyboard.up("ArrowDown");await p.keyboard.up("ArrowRight");
+ const rearReturn=await wait(r=>r.p2.active==="move"&&r.p2.pose==="idle"&&r.p2.frame===1&&r.p1.pose==="idle"&&r.p1.frame===1,"P2 return to idle after rear hit");
+ const rearRows=(await rows(rearStart)).filter(r=>r.tick<=rearReturn.tick);
+ const rearHit=singleK1Contact(rearRows.flatMap(r=>r.contacts??[]),"rear guard contact until return");
+ const rearContactRow=rearRows.find(r=>r.contacts?.length);
+ assert.equal(rearHit.kind,"hit");assert.notEqual(rearHit.kind,"block");assert.notEqual(rearHit.kind,"break");
+ assert.equal(rearHit.sourceFrame,131);assert.equal(rearHit.hpBefore,1000);assert.equal(rearHit.hpAfter,960);
+ assert(rearContactRow.p2.x>rearContactRow.p1.x+5&&rearContactRow.p1.facing===1&&rearContactRow.p2.facing===1,"stockGuardRearHit geometry and facings at impact");
+ assert(rearContactRow.p2.active!=="didala-guard"&&rearContactRow.p2.hp===960,"P2 knocked out of guard into full hit");
+ assert(!rearRows.some(r=>r.xzJ4?.effects?.some(e=>e.source===571)),"no #571 guard spark on rear hit");
+ await idle();
+ const rearAfterObs=await observed();
+ assert.equal(pcm14(rearAfterObs),pcm14(rearBeforeObs),"no #14 guard sound on rear hit");
+ console.log("rear guard hit verified",JSON.stringify({hit:rearHit,impactFacing:[rearContactRow.p1.facing,rearContactRow.p2.facing],dx:rearContactRow.p2.x-rearContactRow.p1.x,pcm14Delta:pcm14(rearAfterObs)-pcm14(rearBeforeObs)}));
  const media=await observed();
  console.log(JSON.stringify({guardFrames:guardRows.filter((r,i,a)=>r.p2.frame!==a[i-1]?.p2.frame&&r.p2.frame>=883&&r.p2.frame<=890).map(r=>r.p2.frame),block:hit,unguarded,reactions:media.reactions,pcm14:pcm14(media)}));
 }
