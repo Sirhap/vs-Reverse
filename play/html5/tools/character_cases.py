@@ -37,7 +37,7 @@ DIDALA_MISSING = {
 IKKAKU_ENTRY = "stock-default-ikkaku-chain.browser.mjs"
 
 SUITES = {
-    "juggo": Suite({"source-chain": Case("original-juggo-chain.browser.mjs"), "stock": Case("original-stock-juggo.browser.mjs"), "dash": Case("stock-juggo-dash.browser.mjs")}, "BVN_JUGGO_SHOT"),
+    "juggo": Suite({"source-chain": Case("original-juggo-chain.browser.mjs"), "chain-clock": Case("stock-juggo-chain-clock.browser.mjs"), "stock": Case("original-stock-juggo.browser.mjs"), "dash": Case("stock-juggo-dash.browser.mjs")}, "BVN_JUGGO_SHOT"),
     "itachi": Suite({
         "down-u-source": Case("original-stock-itachi-down-u.browser.mjs"),"down-u-clock": Case("stock-itachi-down-u-clock.browser.mjs"),
         **{f"down-u-{route}":Case("stock-default-itachi-ground.browser.mjs",{"BVN_ITACHI_DOWN_U":route}) for route in ("left","mirror","grants")},
