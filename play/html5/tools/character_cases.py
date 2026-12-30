@@ -52,6 +52,9 @@ SUITES = {
         "throws": Case("stock-default-karin-throws.browser.mjs"),
         "neutral-bisha": Case("stock-default-karin-neutral-bisha.browser.mjs"),
         "neutral-low-qi": Case("stock-default-karin-neutral-low-qi.browser.mjs"),
+        "upper-bisha": Case("stock-default-karin-upper-bisha.browser.mjs"),
+        "upper-grant-j": Case("stock-default-karin-upper-bisha.browser.mjs", {"BVN_KARIN_UPPER_GRANT": "j"}),
+        "missing-upper-bisha": Case("stock-default-karin-upper-bisha.browser.mjs", {"BVN_KARIN_UPPER_MISSING": "stock-karin-upper-bisha/sound-234.wav"}),
         "missing-neutral-bisha": Case("stock-default-karin-neutral-bisha.browser.mjs", {"BVN_KARIN_NEUTRAL_MISSING": "stock-karin-neutral-bisha/sound-214.wav"}),
 
         "missing-throw": Case("stock-default-karin-throws.browser.mjs", {"BVN_KARIN_THROW_MISSING": "stock-karin-throws/sound-133.wav"}),

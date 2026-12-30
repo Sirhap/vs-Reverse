@@ -11,7 +11,8 @@ export const hasKarinUpperFreeGrant=(p,s)=>isKarinUpperBishaClock(p,s)&&s.phase=
 export function enterKarinUpperBisha(p,a,i,{enabled=true,speedPlus=.5}={}){
  if(!enabled||!isOriginalKarinUpperBisha(p)||a?.id!=="karin"||a.actorSymbol!==425||a.slot!=="p2"||!a.alive||!a.grounded||a.inAir||![a.x,a.y,a.qi].every(Number.isFinite)||a.qi<100||![1,-1].includes(a.facing)||i?.super!==true||i.up!==true||i.down)return null;
  const ordinary=a.active==="move"&&a.actionState===0&&["idle","walk"].includes(a.pose),chain=a.active==="candidate-j"&&a.candidateJ?.frame===a.frame&&hasKarinChainGrant(a.candidateJ,"upper-bisha"),dash=a.active==="dash"&&isKarinGroundDashReceipt(a.karinDash)&&a.frame>=25&&a.frame<32;
- if(!ordinary&&!chain&&!dash)return null;
+ const released=a.active==="karin-upper-bisha"&&a.karinUpperBisha?.frame===a.frame&&hasKarinUpperFreeGrant(p,a.karinUpperBisha);
+ if(!ordinary&&!chain&&!dash&&!released)return null;
  return own(p,{id:"karin",actorSymbol:425,x:a.x+(a.vecX??0)*speedPlus,y:a.y,facing:a.facing,qi:a.qi-100,frame:668,pose:"bisha",phase:"cast",actionLabel:"上必杀",actionState:12,vecX:0,vecY:0,dampingX:0,dampingY:0,casterOnly:false,bodyWarm:!!p.bodyArea(668,a.x,a.y,a.facing),loops:0,free:false,healPercent:0,childTick:0,cues:F([]),shine:null});
 }
 export function stepKarinUpperBisha(p,s,{animation=false,worldRan=true,paused=false,x=s?.x,y=s?.y}={}){
