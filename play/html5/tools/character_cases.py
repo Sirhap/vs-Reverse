@@ -76,6 +76,7 @@ SUITES = {
         "dash": Case("original-karin-dash.browser.mjs"),
         "stock": Case("original-stock-karin.browser.mjs"),
         "projectile-clock": Case("stock-karin-projectile-clock.browser.mjs"),
+        "air-clock": Case("stock-karin-air-clock.browser.mjs"),
     }, "BVN_KARIN_SHOT"),
 }
 
