@@ -90,6 +90,9 @@ try{
    const warp=h.find(z=>z.yinClock?.frame===361&&z.yinClock.teleported);assert(warp);assert(Math.abs(warp.yinClock.x-warp.p1.x)===50&&warp.yinClock.y===warp.p1.y);
    assert([359,360,361,362].every(f=>h.some(z=>z.yinClock?.frame===f&&!z.yinClock.bodyWarm)));
    assert(h.filter(z=>z.yinSlow?.left>0).length===30&&h.at(-1).yinGround.captures>0);
+   const dust=[];for(let j=1;j<h.length;j++){const a=h[j-1],b=h[j],d=a.yinGround.effects.find(x=>x.source===386),n=b.yinGround.effects.find(x=>x.source===386);if(d&&n&&d.frame>1&&b.yinSlow?.left>0&&b.tick===a.tick+1)dust.push([d.frame,n.frame,b.yinSlow.effectAnimation]);}
+   assert(dust.some(z=>z[2])&&dust.some(z=>!z[2]),JSON.stringify({dust}));
+   assert(dust.every(([a,b,pulse])=>b-a===Number(pulse)),JSON.stringify({dust}));
    assert([386,507,519].every(k=>effects.includes(k)));assert.deepEqual(hit.map(q=>[q.id,q.sourceFrame,q.hitType,q.hpAfter]),[["kj2",365,6,920],["kj21",373,1,880]]);
   }else if(!near)assert.deepEqual(hit,[]);
   else if(route==="down-j"){assert.deepEqual(hit.map(q=>[q.id,q.sourceFrame,q.hitType,q.hpAfter]),Array.from({length:7},(_,i)=>["kj1",305+4*i,1,980-20*i]));assert(effects.includes(519));}

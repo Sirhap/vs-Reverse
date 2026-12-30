@@ -555,7 +555,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
         resumeHitstop:pendingManualResume&&!blocked});
       if(!blocked)pendingManualResume=false;
       state=next.state;
-      if(!blocked&&(next.receipt.ulquiorraSlow||next.receipt.uryuuSlow||next.receipt.xzUpJSlow||next.receipt.kenpachiSlow||next.receipt.karinSlow)){animation=(next.receipt.ulquiorraSlow??next.receipt.uryuuSlow??next.receipt.xzUpJSlow??next.receipt.kenpachiSlow??next.receipt.karinSlow).effectAnimation;jumpFx?.advanceEffectClock(animation);if(candidate?.xzUpJ)xzAirDash?.advance(animation);}
+      if(!blocked&&(next.receipt.ulquiorraSlow||next.receipt.uryuuSlow||next.receipt.xzUpJSlow||next.receipt.kenpachiSlow||next.receipt.karinSlow||next.receipt.yinSlow)){animation=(next.receipt.ulquiorraSlow??next.receipt.uryuuSlow??next.receipt.xzUpJSlow??next.receipt.kenpachiSlow??next.receipt.karinSlow??next.receipt.yinSlow).effectAnimation;jumpFx?.advanceEffectClock(animation);if(candidate?.xzUpJ)xzAirDash?.advance(animation);}
       if(!blocked&&state.battle.p2.energyBurst!==priorBattle.p2.energyBurst&&state.battle.p2.energyBurst?.playSound)burstAudio?.play(state.battle.p2.energyBurst.playSound);
       if(!blocked&&state.battle.p2.narutoReplacement!==priorBattle.p2.narutoReplacement&&state.battle.p2.narutoReplacement?.playSound)replacementAudio?.play(10);
       if(!blocked){ulquiorraBisha?.advance(animation,state.battle.p2,state.battle.p1,state.battle.camera);ulquiorraDash?.advance(animation,state.battle.p2);uryuuDash?.advance(animation,state.battle.p2);zeroBisha?.advance(animation,state.battle.p2,state.battle.p1,state.battle.camera);}
