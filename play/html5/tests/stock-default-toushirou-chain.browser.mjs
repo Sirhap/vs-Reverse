@@ -1,3 +1,4 @@
+import {practiceUpU} from "./toushirou-up-u-practice.mjs";
 import {practiceDownU} from "./toushirou-down-u-practice.mjs";
 import {practiceNeutralU,practiceNeutralUSteel} from "./toushirou-neutral-u-practice.mjs";
 import {practiceDirection} from "./toushirou-direction-practice.mjs";
@@ -5,7 +6,7 @@ const route=process.env.BVN_TOUSHIROU_DIRECTION;
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
-const missing=process.env.BVN_TOUSHIROU_CHAIN_MISSING,parts={downU:"stock-toushirou-down-u/sound-62.wav",neutralU:"stock-toushirou-u/sound-199.wav",direction:"stock-toushirou-direction/sound-191.wav",ice:"stock-rukia-ice/ice-48.png",manifest:"stock-toushirou-j23/manifest.json",atlas:"stock-toushirou-j23/actor.png",voice:"stock-toushirou-j23/sound-59.wav"};
+const missing=process.env.BVN_TOUSHIROU_CHAIN_MISSING,parts={upU:"stock-toushirou-up-u/sound-276.wav",downU:"stock-toushirou-down-u/sound-62.wav",neutralU:"stock-toushirou-u/sound-199.wav",direction:"stock-toushirou-direction/sound-191.wav",ice:"stock-rukia-ice/ice-48.png",manifest:"stock-toushirou-j23/manifest.json",atlas:"stock-toushirou-j23/actor.png",voice:"stock-toushirou-j23/sound-59.wav"};
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
@@ -14,9 +15,9 @@ try{
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
  let blocked=0;if(missing)await c.route("**/assets/"+parts[missing],r=>{blocked++;return r.abort();});
  await c.addInitScript(()=>{
-  const m=window.toushirouObserved={sounds:[],formats:[],actor:0,heavy:0,direction:0,ice:0,loop:0,magic:0,neutralU:0,shadowU:0,lightMagic:0,downU:0,iceTint:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
+  const m=window.toushirouObserved={sounds:[],formats:[],actor:0,heavy:0,direction:0,ice:0,loop:0,magic:0,neutralU:0,shadowU:0,lightMagic:0,downU:0,upU:0,shadowUpU:0,iceTint:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop){m.sounds.push(this.buffer.length);m.formats.push([this.buffer.length,this.buffer.sampleRate,this.buffer.numberOfChannels]);}return src.apply(this,a);};
-  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){if(this.canvas.id==="duel"){if(image.width===221&&image.height===4557)m.downU++;if(image instanceof OffscreenCanvas&&image.width===77&&image.height===269)m.iceTint++;if(image.width===178&&image.height===841){if(this.globalAlpha<1)m.shadowU++;else m.neutralU++;}if(image.width===59&&image.height===185)m.lightMagic++;if(image.width===756&&image.height===756)m.magic++;if(image.width===199&&image.height===3242)m.direction++;if(image.width===197&&image.height===862)m.ice++;if(image.width===133&&image.height===1279)m.loop++;if(image.width===112&&image.height===884)m.actor++;if(image.width===283&&image.height===2547)m.heavy++;}return orig.call(this,image,...args);};
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){if(this.canvas.id==="duel"){if(image.width===152&&image.height===1964){if(this.globalAlpha<1)m.shadowUpU++;else m.upU++;}if(image.width===221&&image.height===4557)m.downU++;if(image instanceof OffscreenCanvas&&image.width===77&&image.height===269)m.iceTint++;if(image.width===178&&image.height===841){if(this.globalAlpha<1)m.shadowU++;else m.neutralU++;}if(image.width===59&&image.height===185)m.lightMagic++;if(image.width===756&&image.height===756)m.magic++;if(image.width===199&&image.height===3242)m.direction++;if(image.width===197&&image.height===862)m.ice++;if(image.width===133&&image.height===1279)m.loop++;if(image.width===112&&image.height===884)m.actor++;if(image.width===283&&image.height===2547)m.heavy++;}return orig.call(this,image,...args);};
  });
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,f:window.bvnStockTrainingFightEvidence?.rows?.at(-1),pause:window.bvnStockTrainingFightEvidence?.pause,admitted:window.bvnStockTrainingFightEvidence?.combatAdmission,returned:window.bvnStockTrainingFightEvidence?.returnedToTitle,notice:document.querySelector("#asset-status")?.textContent}));
  async function wait(fn,label,stepMs=22){for(let i=0;i<1450;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(stepMs);await sleep(4);}const w=await read();throw Error(label+" "+JSON.stringify({s:w.s?.stage,ids:w.s?.seats?.map(x=>[x.id,x.frame]),loading:w.s?.loading,events:w.s?.events?.slice(-5),notice:w.notice,t:w.t?.phase,f:w.f}));}
@@ -43,7 +44,7 @@ try{
   assert.deepEqual(fail.s.events.filter(e=>e.type==="load-complete").map(e=>e.job.id),["ichigo"]);
   assert(fail.s.events.some(e=>e.type==="load-failed"&&e.job.id==="toushirou"&&e.job.seat===2));
   await p.clock.runFor(3500);assert(!(await read()).admitted);
-  const paints=await p.evaluate(()=>window.toushirouObserved);assert.equal(paints.actor,0);assert.equal(paints.direction,0);assert.equal(paints.neutralU,0);assert.equal(paints.downU,0);
+  const paints=await p.evaluate(()=>window.toushirouObserved);assert.equal(paints.actor,0);assert.equal(paints.direction,0);assert.equal(paints.neutralU,0);assert.equal(paints.downU,0);assert.equal(paints.upU,0);
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
   console.log(JSON.stringify({missing,blocked,completed:1,admitted:false}));
  }else{
@@ -60,11 +61,12 @@ try{
   await p.keyboard.down("KeyA");await wait(w=>w.f.p1.facing===-1&&w.f.p1.pose==="walk","P1 face back",4);await p.keyboard.up("KeyA");await wait(ready,"mirrored stand");
   const now=(await read()).f;assert(now.p1.x>now.p2.x&&now.p1.facing===-1&&now.p1.y===now.p2.y);
  }
- for(const near of mirror||route==="neutral-u-steel"?[true]:[false,true]){
+ for(const near of mirror||route==="neutral-u-steel"?[true]:route==="up-u-walk"?[false]:[false,true]){
   await wait(ready,"ready");let w=await read(),inward=w.f.p2.x>w.f.p1.x?"ArrowLeft":"ArrowRight",away=inward==="ArrowLeft"?"ArrowRight":"ArrowLeft",gap=Math.abs(w.f.p2.x-w.f.p1.x);
   if(near){await p.keyboard.down(inward);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)<=29&&z.f.p2.facing===(inward==="ArrowLeft"?-1:1),"near actual walk",4);await p.keyboard.up(inward);}
   else {await p.keyboard.down(away);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)>240&&z.f.p2.facing===(away==="ArrowLeft"?-1:1),"remote reverse",4);await p.keyboard.up(away);}
   await wait(ready,"real stand");
+  if(route==="up-u"||route==="up-u-walk"){await practiceUpU({p,rows,wait,read,mirror,near,walk:route==="up-u-walk"});continue;}
   if(route==="down-u"){await practiceDownU({p,rows,wait,read,mirror,near});continue;}
   if(route==="neutral-u-steel"){await practiceNeutralUSteel({p,rows,wait,read});continue;}
   if(route==="neutral-u"){await practiceNeutralU({p,rows,wait,read,mirror,near});continue;}
