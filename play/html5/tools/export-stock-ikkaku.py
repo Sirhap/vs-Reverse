@@ -13,9 +13,9 @@ J = T['_SPRITES']
 SHA = '6ee8f0759f84e078ba7dec2f41b9765a18d4c3ce989b478f81c759a7a1fa3ad2'
 OUTER = (65536, 0, 0, 65582, -13, -478)
 GROUPS = {'dash':set(range(27,41)), 'motion':{1,*range(10,22),*range(50,75),*range(944,990)},
-          'j1':set(range(153,168)), 'chain':{*range(171,190),*range(192,220)},'direction-j':{*range(235,268),*range(272,292),*range(302,362)},'direction-u':{*range(366,390),*range(408,438),*range(478,498)},'air':{*range(89,102),*range(107,148)},'throws':{*range(512,527),*range(537,558)},'ground-bisha':set(range(571,621)),'upper-bisha':set(range(631,695)),
+          'j1':set(range(153,168)), 'chain':{*range(171,190),*range(192,220)},'direction-j':{*range(235,268),*range(272,292),*range(302,362)},'direction-u':{*range(366,390),*range(408,438),*range(478,498)},'air':{*range(89,102),*range(107,148)},'throws':{*range(512,527),*range(537,558)},'ground-bisha':set(range(571,621)),'upper-bisha':set(range(631,695)),'super-bisha':set(range(727,822)),
           'reactions':{*range(835,850),*range(859,911),*range(921,933),*range(1009,1032),*range(1039,1060)}}
-CUES = {'dash':{},'motion':{954:420,965:425},'j1':{155:48},'reactions':{874:401,1011:430},'chain':{175:48,194:103,198:108},'direction-j':{237:103,250:108,273:108,303:103,**{f:48 for f in range(305,339,3)}},'direction-u':{367:167,372:181,410:188,420:193,480:167,482:258},'air':{93:48,112:48,120:48,129:62},'throws':{},'ground-bisha':{598:289,599:290},'upper-bisha':{660:296,662:307}}
+CUES = {'dash':{},'motion':{954:420,965:425},'j1':{155:48},'reactions':{874:401,1011:430},'chain':{175:48,194:103,198:108},'direction-j':{237:103,250:108,273:108,303:103,**{f:48 for f in range(305,339,3)}},'direction-u':{367:167,372:181,410:188,420:193,480:167,482:258},'air':{93:48,112:48,120:48,129:62},'throws':{},'ground-bisha':{598:289,599:290},'upper-bisha':{660:296,662:307},'super-bisha':{738:359,741:360,775:289,'775:1':365}}
 VOICES = {'hurt':1}
 NESTED={17:20,38:4,43:4,115:1}
 def decode_sound(g,i,path,inpoint=0,envelope=None):
@@ -64,6 +64,8 @@ def export(assets,jar,out):
                     assert struct.unpack("<20f",b[n+2:n+82])==(1,0,0,0,0,0,1,0,0,0,0,0,1,0,0,0,0,0,1,0)
                 elif f==661 and f in wanted:
                     assert k==70 and dep==25 and b[n:]==bytes.fromhex('01010000000000000a0008')
+                elif f==729 and f in wanted:
+                    assert k==70 and dep in (23,26) and b.hex()=={23:"1602170066011b4f595300d80204",26:"1e021a0066011b4f595300690040100200d80204"}[dep]
                 else:filtered.add(dep)
                 if flag&64:flag&=~64
                 k,b=26,bytes([flag])+b[2:n] if k==70 else bytes([flag])+b[1:n]
@@ -71,19 +73,21 @@ def export(assets,jar,out):
         if k==15 and f in wanted:
             expected={93:bytes.fromhex('02a6140000'),112:bytes.fromhex('02a6140000'),120:bytes.fromhex('02a6140000'),372:bytes.fromhex('0ad07e000001000000007c3eb23f'),599:bytes.fromhex('0200990000'),155:bytes.fromhex('02a6140000'),175:bytes.fromhex('02a6140000'),**{k:bytes.fromhex('080100000000914fb950') for k in [198,250,273]},**{k:bytes.fromhex('02a6140000') for k in range(305,339,3)}}
             assert b[2:]==expected.get(f,b'\0')
-            cues[f]=W['u16'](b)
+            key=f if f not in cues else f"{f}:1"
+            assert key not in cues
+            cues[key]=W['u16'](b)
         tags.append((k,b))
         if k==1:
             assert f not in wanted or not filtered
             f+=1
     assert f==1069
     assert cues=={f:i for c in CUES.values() for f,i in c.items()}
-    states=J['tracked_frames'](tags,wanted);symbols={};rows={};children={}; leaves=set();variants={};upper_variants={}
+    states=J['tracked_frames'](tags,wanted);symbols={};rows={};children={}; leaves=set();variants={};tinted_variants={}
     for f,(label,slots) in states.items():
         visual=[];markers={}
         for dep,(sym,mat,name,color) in sorted(slots.items()):
             if name:
-                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','kj2atm','kj22atm','kj1atm','kj12atm','zh1atm','zh2atm','zh31atm','zh3atm','tkatm','tz1atm','tzatm','sh1atm','sh12atm','sh2atm','sh22atm','bsatm','sbsatm') and (name=='AImain' or sym==5)
+                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','kj2atm','kj22atm','kj1atm','kj12atm','zh1atm','zh2atm','zh31atm','zh3atm','tkatm','tz1atm','tzatm','sh1atm','sh12atm','sh2atm','sh22atm','bsatm','sbsatm','cbs1atm','cbsatm') and (name=='AImain' or sym==5)
                 if name!='AImain':markers[name]=mat
                 continue
             assert 0<=color[0][3]<=256
@@ -101,8 +105,21 @@ def export(assets,jar,out):
                     sym=child_symbol
                 mul=color[0][:3]; blur=sym==301 and f in (661,662) and dep==25
                 if mul!=(256,256,256) or offset!=(0,0,0,0) or blur:
-                    key=(sym,mul,offset,blur);variant=next((v for v,k in upper_variants.items() if k==key),200000+len(upper_variants))
-                    upper_variants[variant]=key;sym=variant
+                    key=(sym,mul,offset,blur);variant=next((v for v,k in tinted_variants.items() if k==key),200000+len(tinted_variants))
+                    tinted_variants[variant]=key;sym=variant
+                offset=(0,0,0,0)
+            elif 727<=f<=821:
+                if sym==358:
+                    assert 729<=f<=770 and dep in (23,26) and color[0][3]=={23:256,26:128}[dep]
+                    sub=J['tracked_frames'](W['tags'](g(39,358),4),set(range(1,11)))
+                    assert W['u16'](g(39,358),2)==10
+                    assert all(layer=={1:(337+2*cf,W['IDENTITY'],None,J['COLOR_IDENTITY'])} for cf,(_,layer) in sub.items())
+                    sym=337+2*((f-729+1)%10+1);blend='screen'
+                mul=color[0][:3]
+                if mul!=(256,256,256) or offset!=(0,0,0,0):
+                    assert sym==337 and offset[3]==0
+                    key=(sym,mul,offset,False);variant=next((v for v,k in tinted_variants.items() if k==key),200000+len(tinted_variants))
+                    tinted_variants[variant]=key;sym=variant
                 offset=(0,0,0,0)
             else:assert color[0][:3]==(256,256,256)
             if sym==180:
@@ -130,10 +147,10 @@ def export(assets,jar,out):
                         assert set(layer)=={1};leaf,cm,n,c=layer[1];assert n is None and c==J['COLOR_IDENTITY']
                         anim.append([leaf,cm])
                 else:anim=[[sym,W['IDENTITY']]]
-                children[sym]=anim;leaves.update(variants.get(leaf,upper_variants.get(leaf,(leaf,))[0]) for leaf,_ in anim)
+                children[sym]=anim;leaves.update(variants.get(leaf,tinted_variants.get(leaf,(leaf,))[0]) for leaf,_ in anim)
         assert bool(visual)==(f not in (691,692)), f
         rows[f]=[visual,markers.get('bdmn'),next((v for k,v in markers.items() if k!='bdmn'),None)]
-    assert sorted(f for f in wanted if rows[f][2] is not None)==[93,94,*range(113,127),131,132,133,155,156,176,177,200,201,202,250,251,252,273,274,275,*range(305,335),338,339,372,373,374,*range(420,426),*range(482,490),513,514,518,519,538,539,544,545,*range(599,607),*range(661,669)]
+    assert sorted(f for f in wanted if rows[f][2] is not None)==[93,94,*range(113,127),131,132,133,155,156,176,177,200,201,202,250,251,252,273,274,275,*range(305,335),338,339,372,373,374,*range(420,426),*range(482,490),513,514,518,519,538,539,544,545,*range(599,607),*range(661,669),*range(775,794)]
     assert rows[155][2]==(84688,0,0,24195,97,-116)
     rasters={}
     with TemporaryDirectory() as tmp:
@@ -157,7 +174,7 @@ def export(assets,jar,out):
     # The only original WI filter is a one-pass vertical 10px blur on
     # symbol 302's sole leaf 301. Render using pinned FFDec's own BLURFILTER,
     # padded by getDeltaY() and registered back to the original origin.
-    for variant,(original,mul,offset,blur) in upper_variants.items():
+    for variant,(original,mul,offset,blur) in tinted_variants.items():
         iw,ih,pixels,_,origin=rasters[original];px=bytearray(pixels)
         if blur:
             assert original==301 and mul==(256,256,256) and offset==(0,0,0,0)
@@ -200,7 +217,7 @@ def export(assets,jar,out):
                 name=fighter.find('face').get(field);buf=(assets.parent/name).read_bytes();im=Image.open(io.BytesIO(buf))
                 path=Path(name).name.replace('_','-');(dest/path).write_bytes(buf)
                 faces[role]=dict(path=path,width=im.width,height=im.height,sha256=W['sha'](buf),source=name)
-        if group in ('ground-bisha','upper-bisha'):
+        if group in ('ground-bisha','upper-bisha','super-bisha'):
             classes={}
             for k,b in t:
                 if k!=76:continue
@@ -209,16 +226,18 @@ def export(assets,jar,out):
                     symbol=W['u16'](b,pos);end=b.index(0,pos+2);name=b[pos+2:end].decode();pos=end+1
                     if name.startswith('bsface'):classes[name]=symbol
             assert classes=={'bsface1':3,'bsface2':2}
+            symbol=2 if group=='super-bisha' else 3
+            role='bisha2' if symbol==2 else 'bisha1'
             with TemporaryDirectory() as tmp:
-                tmp=Path(tmp);T['ffdec'](jar,source,tmp,None,'3','image','png')
-                cell=next(p for p in tmp.rglob('*.png') if p.stem=='3' or p.stem.startswith('3_'))
-                data=cell.read_bytes();tag=g(36,3);assert tag[2]==5 and struct.unpack_from('<HH',tag,3)==(169,120)
+                tmp=Path(tmp);T['ffdec'](jar,source,tmp,None,str(symbol),'image','png')
+                cell=next(p for p in tmp.rglob('*.png') if p.stem==str(symbol) or p.stem.startswith(str(symbol)+'_'))
+                data=cell.read_bytes();tag=g(36,symbol);assert tag[2]==5 and struct.unpack_from('<HH',tag,3)==(169,120)
                 argb=zlib.decompress(tag[7:]);im=Image.open(io.BytesIO(data)).convert('RGBA');rgba=im.tobytes()
                 assert im.size==(169,120) and rgba[3::4]==argb[0::4]
                 for i in range(0,len(argb),4):
                     if argb[i]==255:assert rgba[i:i+3]==argb[i+1:i+4]
-                path='bsface1.png';(dest/path).write_bytes(data)
-                faces['bisha1']=dict(path=path,width=169,height=120,sha256=W['sha'](data),sourceSymbol=3)
+                path='bsface2.png' if symbol==2 else 'bsface1.png';(dest/path).write_bytes(data)
+                faces[role]=dict(path=path,width=169,height=120,sha256=W['sha'](data),sourceSymbol=symbol)
         for sf,i in CUES[group].items():
             if sf==599:
                 data=g(14,i);assert i==290 and ((data[2]>>2)&3)==2 and struct.unpack_from("<I",data,3)[0]==19584
