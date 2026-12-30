@@ -60,6 +60,7 @@ SUITES = {
         "super-reverse": Case("stock-default-karin-super-bisha.browser.mjs", {"BVN_KARIN_SUPER_REVERSE": "1"}),
         "missing-super-bisha": Case("stock-default-karin-super-bisha.browser.mjs", {"BVN_KARIN_SUPER_MISSING": "stock-karin-super-bisha/sound-376.wav"}),
         "upper-bisha": Case("stock-default-karin-upper-bisha.browser.mjs"),
+        "upper-defense-release": Case("stock-default-karin-upper-defense-release.browser.mjs"),
         "upper-grant-j": Case("stock-default-karin-upper-bisha.browser.mjs", {"BVN_KARIN_UPPER_GRANT": "j"}),
         "missing-upper-bisha": Case("stock-default-karin-upper-bisha.browser.mjs", {"BVN_KARIN_UPPER_MISSING": "stock-karin-upper-bisha/sound-234.wav"}),
         "missing-neutral-bisha": Case("stock-default-karin-neutral-bisha.browser.mjs", {"BVN_KARIN_NEUTRAL_MISSING": "stock-karin-neutral-bisha/sound-214.wav"}),

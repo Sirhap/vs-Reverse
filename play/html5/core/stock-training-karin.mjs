@@ -19,6 +19,7 @@ import {enterKarinSuperBisha,stepKarinSuperBisha,isKarinSuperBishaClock,spawnKar
 
 import {karinDefense,isKarinDefenseActor,clearKarinDefense,isKarinDefenseEntry} from "./stock-karin-defense.mjs";
 import {createStockWalk} from "./stock-walk.mjs";
+import {resolveStagePosition} from "./xianshi-stage.mjs";
 import {createJumpPreviewState,stepJumpPreview} from "./jump-preview-state.mjs";
 
 export const id = "karin", symbol = 425, hurtFrame = 989, idleFrames = 15;
@@ -118,6 +119,17 @@ function releaseUpper(entry,a,b,input,clock,constrainedX,clear,bodyOf,move){
     if(caught)return {next:caught};
   }
   if(input.super)return undefined;
+  // renderFloorAction enters defense before jumpDown. On the bottom the
+  // latter rejects, while the former still consumes F744. A real roof
+  // drop may supersede that guard on the same callback.
+  if(input.down&&!input.up&&!input.attack&&!input.skill&&!input.assist&&isKarinDefenseEntry(entry)){
+    if(input.jump){const next=dropFromGrantedRoof(actor,b,input,clock);if(next)return {next};}
+    const camera={zoom:clock.camera.zoom,autoZoomMin:1,screenRect:clock.camera.targetRect},
+      fixed=resolveStagePosition({...actor,isFighter:true},{stage:clock.stage,camera});
+    const next=karinDefense.step(entry,actor,{...input,jump:false},clock,fixed,clear);
+    if(next&&!next.grant)return {next};
+    return undefined;
+  }
   const dash=stepKarinGroundDash(entry,{...actor,actorSymbol:symbol},b,input,clock);
   if(dash)return {next:dash};
   if(entry.karinDirections&&chooseKarinGround(entry.karinDirections,{...actor,actorSymbol:symbol},input,{enabled:true}))return {actor};
@@ -213,16 +225,20 @@ function neutralContact(entry,owner,victim,world,bodyOf){
   }
   return null;
 }
+function dropFromGrantedRoof(a,b,input,c){
+  const prior=createJumpPreviewState({...createStockWalk(id,a),actionState:a.actionState}),camera={zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect};
+  const n=stepJumpPreview(prior,input,{world:c.tick,animation:c.animation,targetX:b.x,stage:c.stage,camera,
+    speedPlus:c.speedPlus??.5,actorSpeedPlus:c.speedPlus??.5,enabled:c.actionEnabled!==false,jumpEnabled:true,roofDropEnabled:true});
+  // Never consume a grant when the authentic jump controller rejects the
+  // actual platform geometry (e.g. main ground).
+  if(n.evidence.event!=="drop")return undefined;
+  return {...a,...clearKarinDefense(a),...n.actor,move:n,active:"move",grounded:!n.actor.inAir,cachedBodyFrame:c.animation?n.actor.frame:a.cachedBodyFrame};
+}
 function stepDefense(entry,a,b,input,c,fixed,clear){
   if(!isKarinDefenseEntry(entry)||c.mode!==40||a.slot!=="p2")return {actor:a};
   if(a.karinDefenseResume&&c.animation)a={...a,karinDefenseResume:false,canBeHit:true,isAllowBeHit:true};
   const g=karinDefense.step(entry,a,input,c,fixed,clear);
-  if(g?.grant==="roof-drop"){
-    const prior=createJumpPreviewState({...createStockWalk(id,a),actionState:a.actionState}),camera={zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect};
-    const n=stepJumpPreview(prior,input,{world:c.tick,animation:c.animation,targetX:b.x,stage:c.stage,camera,
-      speedPlus:c.speedPlus??.5,actorSpeedPlus:c.speedPlus??.5,enabled:c.actionEnabled!==false,jumpEnabled:true,roofDropEnabled:true});
-    return {actor:a,next:{...a,...clearKarinDefense(a),...n.actor,move:n,active:"move",grounded:!n.actor.inAir,cachedBodyFrame:c.animation?n.actor.frame:a.cachedBodyFrame}};
-  }
+  if(g?.grant==="roof-drop")return {actor:a,next:dropFromGrantedRoof(a,b,input,c)};
   if(g?.grant)return {actor:a};
   return {actor:a,next:g??undefined};
 }
