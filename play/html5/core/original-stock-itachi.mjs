@@ -2,10 +2,12 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({dash:"4a701f3331649d7ba57e8ba6abc897c6f81e9c73343213b903c624c40bbcb90a",motion:"c735c275fba9fd3bc08b47c1fc4af4b170d5aa86dad124e55c7d6ea4a0ea276e",
  j1:"72b62e7ac4d8905f4a31bbf7743f5876f7b4d635a51416e6fcc3e2b300779d48",
+ chain:"baa49d7b0159afa530c3df9c291dab3705a0768a74d273db51126c6dc1ec0771",
  reactions:"41485e0f10a994031f925e512045bce99a24cc4dff889f88a291cf4338f9c37e"});
 const own=new WeakMap();
 export const loadOriginalItachiDash=o=>load("dash",o);
 export const loadOriginalItachiMotion=o=>load("motion",o),loadOriginalItachiFirstJ=o=>load("j1",o),loadOriginalItachiReactions=o=>load("reactions",o);
+export const loadOriginalItachiChain=o=>load("chain",o),isOriginalItachiChain=p=>own.get(p)==="chain";
 export const isOriginalItachiMotion=p=>own.get(p)==="motion",isOriginalItachiDash=p=>own.get(p)==="dash",isOriginalItachiFirstJ=p=>own.get(p)==="j1",isOriginalItachiReactions=p=>own.get(p)==="reactions";
 const transform=(ctx,[a,b,c,d,tx,ty])=>ctx.transform(a/65536,b/65536,c/65536,d/65536,tx/20,ty/20);
 const point=([a,b,c,d,tx,ty],x,y)=>[(a*x+c*y)/65536+tx/20,(b*x+d*y)/65536+ty/20];
@@ -50,9 +52,9 @@ async function load(group,{signal}={}){
     if(!layers||!im||!valid(x,y,face)||!Number.isSafeInteger(childTick)||childTick<0)return false;
     ctx.save();
     try{ctx.translate(x,y);ctx.scale(face,1);transform(ctx,m.outer);
-     for(const [sym,mat,alpha] of layers){
+     for(const [sym,mat,alpha,rgb=256] of layers){
       const chain=m.children[sym],[leaf,nested]=chain[childTick%chain.length],[sx,sy,w,h,ox,oy]=m.cells[leaf];
-      ctx.save();try{transform(ctx,mat);transform(ctx,nested);ctx.globalAlpha*=alpha/256;ctx.drawImage(im,sx,sy,w,h,ox,oy,w,h);}finally{ctx.restore();}
+      ctx.save();try{transform(ctx,mat);transform(ctx,nested);ctx.globalAlpha*=alpha/256;if(rgb!==256)ctx.filter=`brightness(${rgb/256})`;ctx.drawImage(im,sx,sy,w,h,ox,oy,w,h);}finally{ctx.restore();}
      }
     }finally{ctx.restore();}
     return true;

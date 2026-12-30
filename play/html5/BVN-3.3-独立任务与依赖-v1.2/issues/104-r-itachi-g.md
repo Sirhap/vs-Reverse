@@ -13,3 +13,9 @@
 
 
 独立测试 `stock-itachi-first-j.test.mjs` 与 `original-stock-itachi.browser.mjs` 核对 F136→139发动 7/阻尼4→140音→144接续门→148结束动作→152站立。J1 Type1 30、hitx1、hity0、hurt300；真碰撞边境 0.125/0.001px。F155仅J2接续入口，不能算第二击已恢复。
+
+## 原 #566 J2/J3/J4独立签名源（未宣称实战）
+
+用户 ZIP `fighter/itachi.swf` SHA `c172af9baefd97a3b98f8f84c0a786618cec0a369f6de79e89053f8a5264d49f` 外层F2/#566。原 `卡卡西_1`（对应#566）与raw FrameLabel/PlaceObject/StartSound逐帧对照：J2 F155–170（F157 movePercent1.5/damp.1，F159/160 k2atm，F161接续，F168 endAct→171 idle）；J3 F175–196（F178 movePercent1/damp.1，F181–183 k3atm，F185接续，F192 endAct→197 idle）；J4 F203–233（F211/212 k4atm、F217上必杀/招3与跳许可、F225 endAct→234 idle）。原k2/k3同marker (48412,0,0,62252,-157,-545)，k4 (52305,0,0,110960,526,-1013)，原body全69帧相同，禁止借用J1框。F206/F221原前景50% RGB+第二独立层，其余原层数保留。
+
+独立原chain manifest `baa49d7b0159afa530c3df9c291dab3705a0768a74d273db51126c6dc1ec0771` 实Chrome 69帧、83实际层绘（76,568可见像素）、逐marker双向矩阵、5次原PCM（F157 #88 8064@44100；F180 #110 5472、F181/209 #113 4130、F206 #128 7200，均11025 mono）。五个独立冷阻断（atlas、四音）均拒绝签名pack；原J1不能冒用chain，销毁后不出图/框。`tests/original-stock-itachi-chain.browser.mjs` 真exit0；本片仅原源/渲染解码，不宣称J2–J4已进入默认实战或命中，下一片接原真实输入与动作引擎。
