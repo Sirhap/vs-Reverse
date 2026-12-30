@@ -1,3 +1,4 @@
+import {trialOneTailSuperGrants} from "./arcade-naruto-one-tail-super-grants-live.mjs";
 import {trialOneTailWalkingSuper} from "./arcade-naruto-one-tail-walking-super-live.mjs";
 import {trialOneTailGuardLive} from "./arcade-naruto-one-tail-guard-live.mjs";
 import {trialOneILive} from "./arcade-naruto-one-tail-i-live.mjs";
@@ -36,6 +37,7 @@ export async function trialNarutoWankai(p,jProof=false,hurtRival=null,jumpProof=
  assert([29952,85114,185321].every(v=>evidence.samples.includes(v)));assert(evidence.art.cast>240&&evidence.art.form>1);
  console.log(JSON.stringify({symbols:[...symbols],freeze:[...frozen],hp:r.hp,id:r.id,walk:walking.vec,steps,face,shone,...evidence}));
  if(oneGuardProof){await trialOneTailGuardLive(p,{read,run});return;}
+ if(oneSIProof==="grants"){await trialOneTailSuperGrants(p,{read,run});return;}
  if(oneSIProof==="walking"){await trialOneTailWalkingSuper(p,{read,run});await trialOneILive(p,{read,run},false,true);return;}
  if(oneIProof||oneWIProof||oneSIProof){await trialOneILive(p,{read,run},oneWIProof,oneSIProof);return;}
  if(oneThrow2Proof){await trialOneTailThrow2Live(p,{read,run,cdp});return;}
