@@ -85,6 +85,7 @@ SUITES = {
         **{f"air-live-{key}": Case("stock-default-karin-air.browser.mjs", {"BVN_KARIN_AIR_GROUP": key})
            for key in ("j", "u", "cancel", "j-whiff", "u-whiff")},
         "missing-air": Case("stock-default-karin-air.browser.mjs", {"BVN_KARIN_AIR_MISSING": "stock-karin-air/sound-58.wav"}),
+        **{f"landing-{key}": Case("stock-default-karin-landing.browser.mjs", {"BVN_KARIN_LANDING_GROUP": key}) for key in ("double", "air-end", "roof")},
     }, "BVN_KARIN_SHOT"),
 }
 

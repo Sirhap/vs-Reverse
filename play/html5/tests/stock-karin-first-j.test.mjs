@@ -27,3 +27,19 @@ test("Original FighterKeyCtrl neutral J outranks U and held dash before the gran
  while(s.frame<171)s=stepKarinFirstJ(s,{animation:true});
  assert.equal(stepKarinFirstJ(s,{input:{attack:true,skill:true,dash:true}}).actionLabel,"砍2");
 });
+
+test("Karin native floor receipt authorizes J only after its delayed F71 grant",async()=>{
+ const {createJumpPreviewState,stepJumpPreview,hasJumpLandingAttack}=await import("../core/jump-preview-state.mjs");
+ const {createStockWalk}=await import("../core/stock-walk.mjs");
+ for(const facing of [-1,1]){
+  let move=createJumpPreviewState(createStockWalk("karin",{x:500,y:570,facing}));const early=new Set(),grants=new Set();
+  for(let world=1;world<115;world++){
+   move=stepJumpPreview(move,{jump:world===2},{world,animation:world%2===0,targetX:500+50*facing});
+   if(move.jumpState?.phase!=="landing")continue;
+   const a={...move.actor,actorSymbol:425,slot:"p2",move},go=(actor=a,input={attack:true})=>enterKarinFirstJ(actor,input,{alive:true,grounded:true,fromLanding:true});
+   if(!hasJumpLandingAttack(move)){early.add(a.frame);assert.equal(go(),null);continue;}
+   grants.add(a.frame);assert.equal(go()?.frame,165);assert.equal(go({...a,move:{...move}}),null);assert.equal(go({...a,frame:69}),null);assert.equal(go(a,{attack:true,up:true}),null);
+  }
+  assert.deepEqual([...early],[70]);assert.deepEqual([...grants],[71,72,73]);
+ }
+});

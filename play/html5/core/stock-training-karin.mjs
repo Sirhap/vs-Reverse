@@ -238,6 +238,13 @@ function dropFromGrantedRoof(a,b,input,c){
 function stepDefense(entry,a,b,input,c,fixed,clear){
   if(!isKarinDefenseEntry(entry)||c.mode!==40||a.slot!=="p2")return {actor:a};
   if(a.karinDefenseResume&&c.animation)a={...a,karinDefenseResume:false,canBeHit:true,isAllowBeHit:true};
+  // Original renderFloorAction enters defense before checking jumpDown.
+  // A fresh warmed stand may do both on the same real callback. The native
+  // floor gate still rejects a drop on the main floor, leaving defense.
+  if(c.actionEnabled!==false&&a.active==="move"&&!a.move?.jumpState&&a.pose==="idle"&&a.frame===1&&a.grounded&&!a.inAir&&a.vecX===0&&a.vecY===0&&input.down&&input.jump&&!input.up&&!input.attack&&!input.skill&&!input.super&&!input.assist){
+    const next=dropFromGrantedRoof(a,b,input,c);if(next)return {actor:a,next};
+    input={...input,jump:false};
+  }
   const g=karinDefense.step(entry,a,input,c,fixed,clear);
   if(g?.grant==="roof-drop")return {actor:a,next:dropFromGrantedRoof(a,b,input,c)};
   if(g?.grant)return {actor:a};
@@ -273,7 +280,7 @@ function stepGround(entry, a, target, input, clock, constrainedX, clear, move) {
   }
   const speedPlus = clock.speedPlus ?? .5;
   const entered = enterKarinGround(packs, { ...a, actorSymbol: symbol }, input, { enabled, x: constrainedX, speedPlus });
-  if (!entered && !prior) return undefined;
+  if (!entered && !prior) return entry.karinAir&&a.active==="move"&&a.move?.jumpState?.inAir?move(a,target,input,{...clock,karinAirJump:true}):undefined;
   const n = entered ?? stepKarinGround(packs[prior.group], prior, {
     animation: clock.animation, constrainedX, target, stage: clock.stage, speedPlus
   });

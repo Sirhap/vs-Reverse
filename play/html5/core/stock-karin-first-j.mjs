@@ -1,6 +1,7 @@
 // Karin ordinary F2 #425. F165 pays movePercent(1)/dampingPercent(.1);
 // 167–168 true k1atm; F171 authorizes J2, F176 endAct, F179 idle.
 import {isKarinGroundClock} from "./stock-karin-ground.mjs";
+import {hasJumpLandingAttack} from "./jump-preview-state.mjs";
 import {STOCK_WALK_SPEED_PLUS} from "./stock-walk.mjs";
 import {isOriginalKarinFirstJ,isOriginalKarinChain} from "./original-stock-karin.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
@@ -14,10 +15,11 @@ const chainCases=Object.freeze({
  "砍4":{start:246,grant:257,end:263,idle:271,damping:1,cues:[248,250],hit:Object.freeze({...hit,id:"k4",power:90,hitType:3,hitx:10,hurtTime:600,hurtType:1})}
 });
 const attack=i=>i?.attack===true&&!["left","right","up","down","guard","catch","jump","super","assist"].some(k=>i[k]);
-export function enterKarinFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false}={}){
+export function enterKarinFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false,fromLanding=false}={}){
+ const landing=fromLanding&&a?.slot==="p2"&&a.pose==="jump"&&a.frame>=71&&a.frame<74&&hasJumpLandingAttack(a.move)&&a.move.actor.id==="karin"&&a.move.actor.frame===a.frame&&a.move.actor.facing===a.facing&&a.vecX===0;
  if(!enabled||preempted||alive!==true||grounded!==true||!attack(input)||a?.id!=="karin"||
    a.actorSymbol!=null&&a.actorSymbol!==425||![1,-1].includes(a.facing)||a.vecY!==0||![a.x,a.y].every(Number.isFinite)||
-   !(a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<19&&a.vecX===10*a.facing))return null;
+   !(a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<19&&a.vecX===10*a.facing||landing))return null;
  return own({id:"karin",actorSymbol:425,pose:"attack",actionLabel:"砍1",actionState:10,frame:165,
   x:a.x,y:a.y,facing:a.facing,vecX:10*a.facing,dampingX:1,vecY:0,pendingEntry:true,soundFrame:null});
 }
