@@ -69,6 +69,8 @@ SUITES = {
         "replacement": Case("stock-default-karin-replacement.browser.mjs"),
         **{f"replacement-{key}": Case("stock-default-karin-replacement.browser.mjs", {"BVN_KARIN_REPLACEMENT_VARIANT": key}) for key in ("reverse", "energy", "qi", "assist", "held")},
         "missing-replacement": Case("stock-default-karin-replacement.browser.mjs", {"BVN_KARIN_REPLACEMENT_MISSING": "stock-naruto-replacement/snd_fz.wav"}),
+        **{f"bisha-grants-{key}": Case("stock-default-karin-bisha-grants.browser.mjs", {"BVN_KARIN_BISHA_GRANT_GROUP": key})
+           for key in ("chain-a", "chain-b", "direction", "heal", "walk")},
         "dash-bisha": Case("stock-default-karin-dash-bisha.browser.mjs"),
         "dash-bisha-energy": Case("stock-default-karin-dash-bisha.browser.mjs", {"BVN_KARIN_DASH_ENERGY_ONLY": "1"}),
         "dash": Case("original-karin-dash.browser.mjs"),
