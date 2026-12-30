@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
-const missing=process.env.BVN_YIN_AIR_MISSING,parts={art:"stock-yin-air/actor.png",manifest:"stock-yin-air/manifest.json",voice:"stock-yin-air/sound-60.wav",floor:"rukia-air-u-floor-effects/heavy-floor.png",floorVoice:"stock-rukia-air-u-floor-audio/heavy-floor.wav"};
+const missing=process.env.BVN_YIN_AIR_MISSING,parts={art:"stock-yin-air/actor.png",manifest:"stock-yin-air/manifest.json",voice:"stock-yin-air/sound-60.wav",floor:"rukia-air-u-floor-effects/heavy-floor.png",floorVoice:"stock-rukia-air-u-floor-audio/heavy-floor.wav",dashClip:"stock-air-dash-fx/air.png"};
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
@@ -10,9 +10,9 @@ try{
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
  let blocked=0;if(missing)await c.route("**/assets/"+parts[missing],r=>{blocked++;return r.abort();});
  await c.addInitScript(()=>{
-  const m=window.yinObserved={sounds:[],formats:[],actor:0,screen:0,face:0,flash:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
+  const m=window.yinObserved={sounds:[],formats:[],actor:0,dashActor:0,airFx:0,screen:0,face:0,flash:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop){m.sounds.push(this.buffer.length);m.formats.push([this.buffer.length,this.buffer.sampleRate,this.buffer.numberOfChannels]);}return src.apply(this,a);};
-  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){if(this.canvas.id==="duel"){if(image.width===241&&image.height===1321)m.actor++;}return orig.call(this,image,...args);};
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){if(this.canvas.id==="duel"){if(image.width===241&&image.height===1321)m.actor++;if(image.width===89&&image.height===133)m.dashActor++;if(image.width===69&&image.height===1028)m.airFx++;}return orig.call(this,image,...args);};
  });
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,f:window.bvnStockTrainingFightEvidence?.rows?.at(-1),pause:window.bvnStockTrainingFightEvidence?.pause,admitted:window.bvnStockTrainingFightEvidence?.combatAdmission,returned:window.bvnStockTrainingFightEvidence?.returnedToTitle,notice:document.querySelector("#asset-status")?.textContent}));
  async function wait(fn,label,stepMs=22){for(let i=0;i<1450;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(stepMs);await sleep(4);}const w=await read();throw Error(label+" "+JSON.stringify({s:w.s?.stage,ids:w.s?.seats?.map(x=>[x.id,x.frame]),loading:w.s?.loading,events:w.s?.events?.slice(-5),notice:w.notice,t:w.t?.phase,f:w.f}));}
@@ -22,7 +22,13 @@ try{
  let w=await wait(w=>w.t?.boot?.button&&Math.abs(w.t.boot.panelY-100)<.001,"UPDATE");await mid(w.t.boot.button);
  const titleGeneration=(await wait(w=>w.t.titleInput,"title")).t.generation;await tap(396,300);w=await wait(w=>w.t.menuInput,"menu");
  let row=w.t.rows.find(r=>r.key==="training");await mid(row);await p.clock.runFor(260);row=(await read()).t.rows.find(r=>r.key==="training");await mid(row);
- w=await wait(w=>w.s?.stage==="fighter"||w.t?.menuInput&&w.notice?.startsWith("练习素材已准备好"),"stock practice package");
+ w=await wait(w=>w.s?.stage==="fighter"||w.t?.menuInput&&w.notice?.startsWith("练习素材已准备好")||missing==="dashClip"&&w.notice?.startsWith("暂时无法进入练习"),"stock practice package");
+ if(missing==="dashClip"){
+  // Original air #365 is a shared practice prerequisite; absence fails before fighter selection, not a later seat.
+  assert(blocked>0);assert(!w.s&&!w.admitted&&w.notice.startsWith("暂时无法进入练习"));assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+  console.log(JSON.stringify({missing,blocked,preflightDenied:true,admitted:false}));
+ }else{
+
  if(!w.s)await mid(w.t.rows.find(r=>r.key==="training"));
  await wait(w=>w.s?.stage==="fighter"&&w.s.inputReady,"fighters");
  await tap(40,125);await wait(w=>w.s.seats[0].frame===13&&!w.s.seats[1].hidden,"P1");
@@ -87,6 +93,36 @@ try{
    if(u){assert(h.some(z=>z.yinGround.effects.some(e=>e.source===280)&&z.yinGround.effects.some(e=>e.source===246)));assert(h.every(z=>!z.yinGround.effects.some(e=>e.source===543||e.source===261)));assert(obs.formats.some(x=>x[0]===33888&&x[1]===22050));}
   }else assert.equal(hits.length,0,JSON.stringify(hits));
   console.log(JSON.stringify({route,frames:{j:[...new Set(j.map(z=>z.yinAirClock.frame))],u:[...new Set(uu.map(z=>z.yinAirClock.frame))]},hits,actor:obs.actor,pcm:obs.formats.filter(x=>[2778,11688,12691].includes(x[0]))}));
+ }else if(["dash-left","dash-right"].includes(route)){
+  const face=route==="dash-left"?-1:1,dir=face===-1?"ArrowLeft":"ArrowRight",opp=face===-1?"ArrowRight":"ArrowLeft";
+  await wait(ready,"dash birth");
+  if((await read()).f.p2.facing!==face){await press([dir],z=>z.f.p2.facing===face&&z.f.p2.pose==="walk");await wait(ready,"actual facing");}
+  await press(["Numpad2"],launch);const pre=(await wait(z=>z.f.p2.y<485&&z.f.yinJump?.jumpTimes===1&&z.f.p2.facing===face,"first true high jump with one remaining",4)).f,t=pre.tick;
+  const first=(await press([opp,"Numpad3"],z=>z.f.p2.active==="dash"&&z.f.p2.yinDash.airborne&&z.f.p2.yinDash.receipt?.frame===31,true)).f;
+  assert.equal(first.p2.facing,face);assert.equal(first.p2.energy,pre.p2.energy-30);
+  assert.deepEqual([first.p2.yinDash.raw,first.p2.yinDash.cross,first.p2.yinDash.allowed,first.p2.yinDash.gravity,first.p2.yinDash.jumpTimes],[20*face,true,false,false,0]);
+  await p.keyboard.down("Numpad5");await wait(z=>z.f.p2.yinDash?.receipt?.frame===42,"true air brake",4);const brake=(await read()).f;assert.deepEqual([brake.p2.yinDash.damping,brake.p2.yinDash.cross,brake.p2.yinDash.allowed],[10,false,true]);
+  await p.keyboard.up("Numpad5");await wait(z=>z.f.p2.active==="move"&&z.f.p2.yinDash.receipt?.frame===45&&z.f.p2.yinDash.gravity,"true original fall",4);
+  const fall=(await read()).f;assert(fall.yinJump&&fall.yinJump.jumpTimes===0);
+  const check=fall.tick;await p.keyboard.down("Numpad3");await p.clock.runFor(90);await p.keyboard.up("Numpad3");await wait(idle,"air dash returns original ground");
+  const h=await rowsFrom(t),dash=h.filter(z=>z.p2.active==="dash"),events=h.flatMap(z=>z.yinGround.dashShadow.events),shadows=h.flatMap(z=>z.yinGround.dashShadow.paintOrder),m=await p.evaluate(()=>yinObserved);
+  assert(dash.length>0&&dash.every(z=>Math.abs(z.p2.y-first.p2.y)<1e-7));assert(h.every(z=>!z.yinBishaClock));assert(h.filter(z=>z.tick>check).every(z=>z.p2.active!=="dash"));
+  assert(h.some(z=>z.yinGround.effects.some(e=>e.source===365))&&h.every(z=>!z.yinGround.effects.some(e=>e.source===386)));
+  assert(shadows.length&&shadows.every(z=>z.rgbOffset.join()==="150,150,150")&&events.some(z=>z.type==="shadow-start"&&z.frame===31)&&events.some(z=>z.type==="shadow-stop"&&z.frame===45));
+  assert(m.dashActor>0&&m.airFx>0&&m.formats.filter(x=>x.join()==="17952,22050,1").length===1);
+  console.log(JSON.stringify({route,face,energy:[pre.p2.energy,first.p2.energy],y:first.p2.y,x:[first.p2.x,brake.p2.x,fall.p2.x],brake:brake.p2.yinDash,fall:fall.yinJump,shadow:shadows.length,actor:m.dashActor,airFx:m.airFx,secondDenied:true}));
+ }else if(route==="double-jump"){
+  await away();await press(["Numpad2"],launch);const first=(await wait(z=>z.f.yinJump?.jumpTimes===1&&z.f.p2.y<485,"actual first jump",4)).f;
+  const second=(await press(["Numpad2"],z=>z.f.yinJump?.jumpTimes===0&&z.f.yinJump?.phase==="rise")).f;assert(second.p2.y<first.p2.y);
+  const t=second.tick;await p.keyboard.down("Numpad3");await p.clock.runFor(160);await p.keyboard.up("Numpad3");
+  await wait(idle,"actual double jump naturally lands");const h=await rowsFrom(t);assert(h.some(z=>z.p2.yinDash.inAir)&&h.every(z=>z.p2.active!=="dash"&&!z.p2.yinDash.receipt));console.log(JSON.stringify({route,first:[first.p2.y,first.yinJump.jumpTimes],second:[second.p2.y,second.yinJump.jumpTimes],dashDenied:true}));
+ }else if(route==="roof-drop"){
+  await wait(ready,"roof approach");await press(["ArrowLeft"],z=>z.f.p2.x<235);await wait(ready,"under roof");await press(["Numpad2"],launch);
+  const roof=(await wait(z=>ready(z)&&Math.abs(z.f.p2.y-493.2)<.01,"real roof landing")).f;
+  const drop=(await press(["ArrowDown","Numpad2"],z=>z.f.p2.pose==="jump"&&z.f.p2.y>493.2,true)).f;
+  assert(drop.yinJump&&drop.yinJump.jumpTimes===0);await wait(z=>ready(z)&&z.f.p2.y===570,"true floor landing");
+  const t=(await read()).f.tick;await p.keyboard.down("ArrowDown");await p.keyboard.down("Numpad2");await p.clock.runFor(130);await p.keyboard.up("Numpad2");await p.keyboard.up("ArrowDown");const h=await rowsFrom(t);
+  assert(h.every(z=>z.p2.y===570&&z.yinJump?.event!=="drop"));console.log(JSON.stringify({route,roof:roof.p2.y,drop:drop.p2.y,groundDropDenied:true}));
  }else if(route==="landing"){
   await away();await press(["Numpad2"],launch);await wait(z=>z.f.p2.y<480,"actual higher jump",4);
   await press(["Numpad1"],z=>air(z)?.phase==="air-j");await wait(z=>z.f.yinJump?.phase==="fall"&&z.f.yinAirSpent,"source J spent then fall",4);
@@ -99,5 +135,6 @@ try{
  const yr=w=>w.pause.titleConfirm.paint.rows.find(r=>r.key==="yes");w=await wait(w=>w.pause.titleConfirm?.tweenProgress===1,"confirm");await mid(yr(w));w=await wait(w=>w.pause.titleConfirm.paint?.focus==="yes","yes focus");await mid(yr(w));
  await wait(w=>w.t?.generation===titleGeneration+1&&w.returned&&!w.admitted,"return title");assert(await p.locator("#local-duel-controls").isHidden());
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log(JSON.stringify({retired:true}));
+ }
  }
 }finally{await b.close();}

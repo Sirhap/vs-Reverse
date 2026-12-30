@@ -6,7 +6,7 @@ import {hasIkkakuChainGrant} from "./stock-ikkaku-first-j.mjs";
 import {createStockWalk,advanceStockWalkPosition,STOCK_WALK_PROFILES} from "./stock-walk.mjs";
 import {readRenjiGroundDashEntry} from "./stock-renji-ground-dash-entry.mjs";
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
-import {createJumpPreviewState,resumeJumpAfterDash,hasKarinAirDashGrant,hasIkkakuAirDashGrant,hasKenpachiAirDashGrant,hasZeroAirDashGrant,hasSasukeAirDashGrant,hasSasukeXzAirDashGrant,hasChadAirDashGrant} from "./jump-preview-state.mjs";
+import {createJumpPreviewState,resumeJumpAfterDash,hasKarinAirDashGrant,hasIkkakuAirDashGrant,hasYinAirDashGrant,hasKenpachiAirDashGrant,hasZeroAirDashGrant,hasSasukeAirDashGrant,hasSasukeXzAirDashGrant,hasChadAirDashGrant} from "./jump-preview-state.mjs";
 import {resolveXianshiStage,XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 
@@ -370,6 +370,17 @@ export function stepKarinAirDash(entry,a,b,i,c){
  const n=stepDash(a,b,i,c,{seat:2,cross:true,airOnly:true},{seat:2,entry:22,launch:25,stop:32,idle:36,fallFrom:36,speed:10,multiplier:3});
  if(!n)return null;karinAirDashReceipts.add(n.dash);
  return {...n.actor,...(n.dash.frame===32?{vecX:0,dampingX:0}:{}),karinDash:n.dash,karinDashFrom:a.active==="dash"?a.karinDashFrom:"air"};
+}
+// Yin uses the same F30–45 actor in the air, but native doDashAir pays 30 and consumes the remaining jump.
+const yinAirDashReceipts=new WeakMap();
+export const isYinAirDashReceipt=r=>yinAirDashReceipts.has(r);
+export function stepYinAirDash(entry,a,b,input,c){
+ const pack=entry?.dash;
+ if(!isOriginalArcadeCandidateDash(pack,"yin")||!isOriginalAirDashClip(entry.yinAirDashClip)||c.mode!==40||c.stage!==XIANSHI_STAGE||
+  a.id!=="yin"||a.actorSymbol!==435||a.slot!=="p2"||!a.alive||!Number.isFinite(a.energy)||
+  (a.active==="dash"?(!a.airDash||yinAirDashReceipts.get(a.yinDashReceipt)!==pack||a.frame!==a.yinDashReceipt.frame):(!hasYinAirDashGrant(a.move)||a.yinAirSpent||input.skill)))return null;
+ const out=stepDash(a,b,input,c,{seat:2,cross:true,airOnly:true},{seat:2,entry:30,launch:31,stop:42,idle:45,fallFrom:45,speed:10,multiplier:2});
+ if(!out)return null;yinAirDashReceipts.set(out.dash,pack);return {...out.actor,yinDashReceipt:out.dash};
 }
 // Original Yin #435 F30/31/42/45: dash(2), shared native kernel.
 const yinGroundDashReceipts=new WeakMap();

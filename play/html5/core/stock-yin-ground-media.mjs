@@ -1,7 +1,8 @@
+import {isOriginalAirDashClip} from "./stock-ground-dash-fx.mjs";
 import {isOriginalNarutoAirUFloor} from "./original-naruto-air-u.mjs";
 import {readOriginalRukiaAirUFloorEffectFrame} from "./original-stock-rukia-air-u-floor-effects.mjs";
 import {isOriginalArcadeCandidateDash} from "./original-arcade-candidate-dash.mjs";
-import {isYinGroundDashReceipt} from "./stock-ground-dash.mjs";
+import {isYinGroundDashReceipt,isYinAirDashReceipt} from "./stock-ground-dash.mjs";
 import {createStockGroundDashShadow} from "./stock-ground-dash-shadow.mjs";
 import {isOriginalStockLightSlashGuard} from "./original-stock-light-slash-guard.mjs";
 import {isOriginalStockHeavyContact} from "./original-stock-heavy-hit.mjs";
@@ -41,13 +42,14 @@ function shadows(entry){
 }
 export function createYinGroundMedia(entry,slash,{getSfxGain,rng=Math.random,magicAudio}={}){
  if(entry?.id!=="yin"||!isOriginalYinChain(entry.yinChain)||!isOriginalTentenType6(entry.yinType6)||!isOriginalLaunchImpactMedia(entry.yinLaunch)||!isVerifiedOriginalFirstJFx(slash))return null;
- const {yinLaunch:launch,yinType6:heavy,yinMagic:magic,dash,yinThrowFx:catchFx,yinThrowHeavy:heavy3,yinHurtVoice:voice,yinGuardFx:guardFx,yinHeavyFloor:heavyFloor}=entry,shadow=shadows(entry);
- if(!isOriginalYinDirection(entry.yinDirectionJ,"direction-j")||!isOriginalYinDirection(entry.yinDirectionU,"direction-u")||!magic||!magicAudio||!isOriginalArcadeCandidateDash(dash,"yin")||!dash?.dust||!dash.audio||!isOriginalNarutoThrow1Contact(catchFx)||!isOriginalStockHeavyContact(heavy3)||!isOriginalIchigoHurtVoice(voice)||!isOriginalStockLightSlashGuard(guardFx)||!isOriginalNarutoAirUFloor(heavyFloor))return null;
- const dashShadow=createStockGroundDashShadow({candidatePack:dash,acceptReceipt:isYinGroundDashReceipt});let lastDash=null,dashLaunches=0;
+ const {yinLaunch:launch,yinType6:heavy,yinMagic:magic,dash,yinThrowFx:catchFx,yinThrowHeavy:heavy3,yinHurtVoice:voice,yinGuardFx:guardFx,yinHeavyFloor:heavyFloor,yinAirDashClip:airDash}=entry,shadow=shadows(entry);
+ if(!isOriginalYinDirection(entry.yinDirectionJ,"direction-j")||!isOriginalYinDirection(entry.yinDirectionU,"direction-u")||!magic||!magicAudio||!isOriginalArcadeCandidateDash(dash,"yin")||!dash?.dust||!dash.audio||!isOriginalNarutoThrow1Contact(catchFx)||!isOriginalStockHeavyContact(heavy3)||!isOriginalIchigoHurtVoice(voice)||!isOriginalStockLightSlashGuard(guardFx)||!isOriginalNarutoAirUFloor(heavyFloor)||!isOriginalAirDashClip(airDash))return null;
+ const dashShadow=createStockGroundDashShadow({candidatePack:dash,acceptReceipt:r=>isYinGroundDashReceipt(r)||isYinAirDashReceipt(r)});let lastDash=null,dashLaunches=0;
  const track=createStockHitEffectTrack(e=>{
   if(e.source===603)return guardFx.read(e.age);
   if(e.source===519){const cell=slash.frames[Math.max(0,e.age-1)];return cell?{image:slash.atlas,cell}:null;}
   if(e.source===386)return dash.dust(e.age);
+  if(e.source===365)return airDash.read(e.age);
   if(e.source===397)return catchFx.read(e.age);
   if(e.source===651){const cell=heavy3.frames[Math.max(0,e.age-1)];return cell?{image:heavy3.image,cell}:null;}
   if(e.source===690){const cell=magic.frames[Math.max(0,e.age-1)];return cell?{image:magic.image,cell}:null;}
@@ -61,7 +63,7 @@ export function createYinGroundMedia(entry,slash,{getSfxGain,rng=Math.random,mag
  const play=n=>{sound.play(n);track.cue(n);};
  return Object.freeze({unlock(){sound.unlock();guardAudio.unlock();},step(animation,contacts,battle,prior,worldRan){
    track.advance(animation);if(animation)shadow.advance(prior.p2);dashShadow.advance(animation,prior.p2);
-   const receipt=battle.p2.yinDashReceipt;if(worldRan&&isYinGroundDashReceipt(receipt)&&receipt!==lastDash){lastDash=receipt;dashShadow.consume(receipt);for(const ev of receipt.events)if(ev.type==="dash-launch"){dashLaunches++;track.mark({source:386,x:ev.x,y:ev.y,facing:ev.facing,age:0});play(18);}}
+   const receipt=battle.p2.yinDashReceipt;if(worldRan&&(isYinGroundDashReceipt(receipt)||isYinAirDashReceipt(receipt))&&receipt!==lastDash){lastDash=receipt;dashShadow.consume(receipt);for(const ev of receipt.events)if(ev.type==="dash-launch"){dashLaunches++;track.mark({source:ev.airborne?365:386,x:ev.x,y:ev.y,facing:ev.facing,age:0});play(18);}}
    const a=battle.p2,q=a.yinGround;
    if(worldRan&&q!==prior.p2.yinGround&&isYinGroundClock(entry,q)){
     if(q.dustCue){track.mark({source:386,x:a.x,y:a.y,facing:a.facing,age:0});play(18);}

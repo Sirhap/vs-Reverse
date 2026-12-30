@@ -115,6 +115,8 @@ function prepareStageCamera(camera) {
 // A copied step or an invented landing frame does not carry this capability.
 const didalaAirDashGrants=new WeakSet();
 const ikkakuAirDashGrants=new WeakSet(),karinAirDashGrants=new WeakSet();
+const yinAirDashGrants=new WeakSet();
+export const hasYinAirDashGrant=move=>yinAirDashGrants.has(move);
 export const hasKarinAirDashGrant=move=>karinAirDashGrants.has(move);
 export const hasIkkakuAirDashGrant=move=>ikkakuAirDashGrants.has(move);
 export const hasDidalaAirDashGrant=move=>didalaAirDashGrants.has(move);
@@ -139,6 +141,7 @@ function seal(actor, jumpState, releaseRequired, row) {
     landingAttacks.add(sealed);
   if(actor.id==="didala"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)didalaAirDashGrants.add(sealed);
   if(actor.id==="ikkaku"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)ikkakuAirDashGrants.add(sealed);
+  if(actor.id==="yin"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)yinAirDashGrants.add(sealed);
   if(actor.id==="karin"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)karinAirDashGrants.add(sealed);
   if(actor.id==="kenpachi"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)kenpachiAirDashGrants.add(sealed);
   if(actor.id==="ichigo_zero"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)zeroAirDashGrants.add(sealed);
