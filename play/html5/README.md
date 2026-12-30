@@ -9,6 +9,64 @@
 - `make build` 根据现有素材清单重建离线快照和首页版本标记。
 - `make check-reference` 单独校验本地原包，默认读取 `BVN3.3-reference/main.swf`。其他路径使用 `make check-reference REFERENCE=/path/to/main.swf`。
 
+### 已审核运行素材的签名登记
+
+每个功能使用来自独立原版审核的 JSON 数组，路径相对 `play/html5`，例如〔结构示例，实际值必须来自原版验收〕：
+
+```json
+[{"path":"assets/character-action/actor.png","bytes":12345,"sha256":"<实际的64位小写SHA-256>"}]
+```
+
+```sh
+make register-assets ROWS=/path/to/reviewed-rows.json
+make register-assets ROWS=/path/to/reviewed-rows.json APPLY=1
+make register-assets ROWS=/path/to/reviewed-rows.json VERIFY=1
+# 已有素材确需修正时，在新签名之外提供精确旧签名：
+make register-assets ROWS=/path/to/new-rows.json EXPECT_OLD=/path/to/old-rows.json APPLY=1
+```
+
+默认预演，不修改；显式 APPLY=1 才更新离线清单与首页版本标记。校验真实文件长度、SHA、路径、不相干既有 pin 和新模块完整性，冲突或未通过重建就拒绝。登记器不从导出目录盲目收集素材、不自动接受被修改的既有签名、不代替原版来源核对。原始 SWF/ZIP、工具和测试文件不得登记为运行素材。
+
+### 通用角色浏览器验收
+
+`test-character` 共用隔离预览、输入场景选择、运行报告、失败日志和超时清理。当前登记迪达拉、香磷；更多角色逐项核实可实际复跑的脚本后在 `tools/character_cases.py` 注册，不能把未登记测试当成通过。
+
+```sh
+make test-character CHARACTER=list
+make test-character CHARACTER=didala CASE=list
+make test-character CHARACTER=karin CASE=chain,projectiles
+make test-character CHARACTER=didala CASE=missing-throw REPEAT=2
+```
+
+支持 CASE=all（默认）、REPEAT（默认1）、JOBS=1 或 2、TIMEOUT（秒，单场景默认120）。通用入口默认串行，同机多工作树通过共用浏览器锁协调。每次保存独立报告、运行日志和脚本所支持的音画/失败证据；失败、超时和取消不能算合格，也不会自动勾选任务票。原 `make test-didala` 保留，并使用同一运行器。
+
+### 串行功能合并与发布
+
+每个独立功能使用仓库外的审核清单，指向净 patch、可选的原版已审核 rows、预期基线、完整变更文件列表和必跑场景。例如（字段示意，`base` 替换为该功能审查时的完整 master SHA）：
+
+```json
+{
+  "origin": "https://github.com/Sirhap/vs-Reverse.git",
+  "base": "<完整 master SHA>",
+  "message": "feat(html5): describe one verified feature",
+  "patch": "feature.patch",
+  "rows": "reviewed-rows.json",
+  "files": ["play/html5/core/example.mjs", "play/html5/index.html", "play/html5/offline-inventory.json"],
+  "cases": [{"character": "karin", "case": "chain"}]
+}
+```
+
+`files` 必须列出最终 Git 实际变化的全部路径（若版本标记或清单不变，就不要列入）；变更的每项运行素材必须在独立审核 rows 中明确登记。无素材/新模块登记时可省略 rows，修改已有 pin 则附 `expect_old` 文件。相对文件名以清单目录为准。cases 必须列具体真实场景；仅不涉及实机行为的变更可明确使用空列表。程序会执行 patch 中的项目代码，所以仅使用已经独立审查、可信的功能净片。
+
+```sh
+make integrate-feature FEATURE=/path/to/feature.json
+make integrate-feature FEATURE=/path/to/feature.json APPLY=1
+make integrate-feature FEATURE=/path/to/feature.json APPLY=1 PUSH=1
+make integrate-feature FEATURE=/path/to/feature.json RESUME=1 PUSH=1
+```
+
+默认只预检；APPLY=1 按顺序检查干净 master 与远端基线、原净片、登记/重建资源、完整检查及选定浏览器场景，再创建一个只包含该功能文件的本地提交。推送必须单独指定 PUSH=1，普通 Git 快进，不强推、不自动 stash/rebase/reset，不覆盖用户或其他代理的改动。发生冲突或验证失败时保留现场；普通 Git 无凭据导致无法推送时保留核验提交，凭据恢复后用原清单 RESUME=1 PUSH=1，或通过已授权的 GitHub 原生 Git 数据接口核对同父提交、同树后另行快进并确认远端。工具不会绕过认证，也不会根据测试数自动闭票。
+
 ### 迪达拉浏览器回归与问题复现
 
 在仓库根目录首次执行 `npm ci --prefix play/html5/tests`。默认使用 macOS 的 Google Chrome、PATH 中的 Chromium 或 Playwright 已安装的 Chromium，可用 `CHROMIUM_PATH` 指定可执行文件。测试会在本机随机端口启动预览并在结束时关闭，不占用已有预览服务。多场景最多并行两项，单场景重复测试按顺序执行。
@@ -22,7 +80,7 @@ make test-didala CASE=air-u REPEAT=5      # 重复检查空中投弹，逐次独
 make test-didala CASE=missing-throw       # 拦截投技音效，确认不能进入对战
 ```
 
-入口场景从标题进入练习，模拟真实按键和触屏。新增的 `tests/*didala*.browser.mjs` 专项脚本会自动加入，依赖环境变量切换的入口分支在 `tools/test-didala.py` 的 `ROUTES` 或 `MISSING` 中登记。
+入口场景从标题进入练习，模拟真实按键和触屏。新增的 `tests/*didala*.browser.mjs` 专项脚本会自动加入，依赖环境变量切换的入口分支在 `tools/character_cases.py` 的角色配置中登记。
 
 结果保存在 `play/html5/test-results/didala/<时间>/`，每次运行有独立的 `report.json`，每个场景按次数保存 `run.log` 和已有的关键帧截图。默认入口出现断言或交互错误时还会保存 `failure.png` 和 `failure.json`，包括输入、失败请求和最近最多 600 条对战记录。浏览器未启动、崩溃或进程超时时可能只有日志。仅默认入口在创建浏览器上下文超过 15 秒时会记录日志并重启一次，此时尚未打开页面。任一轮失败都会返回非零退出码，并打印重跑命令。该命令重新执行相同场景，不保证随机结果逐帧相同。
 
