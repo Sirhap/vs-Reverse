@@ -1,5 +1,5 @@
 import {STOCK_WALK_SPEED_PLUS} from "./stock-walk.mjs";
-import {isOriginalToushirouFirstJ,isOriginalToushirouJ23,isOriginalToushirouDirection} from "./original-stock-toushirou.mjs";
+import {isOriginalToushirouFirstJ,isOriginalToushirouJ23,isOriginalToushirouDirection,isOriginalToushirouU} from "./original-stock-toushirou.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
 const live=new WeakSet(),own=s=>{live.add(s);return Object.freeze(s);};
@@ -96,4 +96,39 @@ export function tickToushirouDirection(pack,a,input,{animation=false,worldRan=tr
    qiDelta:animation&&frame===q.qi?10:0,soundFrame:animation&&q.sounds.includes(frame)?frame:null,
    shine:animation&&frame===222?4312815:null});
  directions.set(n,pack);return n;
+}
+
+// F315 招1 stays on #612. No detached attacker is created. F326 changes
+// damping after this callback's movement, so the next world step still spends 16.
+const uLive=new WeakMap();
+const zh1=Object.freeze({...hit,id:"zh1",power:25,hitType:4,hitx:5,hurtTime:200});
+const zh12=Object.freeze({...zh1,id:"zh12",hurtType:1});
+export const isToushirouU=(pack,s)=>isOriginalToushirouU(pack)&&uLive.get(s)===pack;
+export function readToushirouUHitVO(pack,s){
+ if(!isToushirouU(pack,s)||!pack.attackArea(s.frame,0,0,1))return null;
+ return s.frame<335?zh1:zh12;
+}
+export function tickToushirouU(pack,a,input,{enabled=true,animation=false,worldRan=true,x=a.x,speedPlus=STOCK_WALK_SPEED_PLUS}={}){
+ if(!isOriginalToushirouU(pack)||a.id!=="toushirou"||a.actorSymbol!==612||!a.grounded||!a.alive||
+    ![1,-1].includes(a.facing)||![x,a.y,speedPlus].every(Number.isFinite))return null;
+ const prior=a.active==="candidate-j"&&a.candidateJ?.frame===a.frame?a.candidateJ:null;
+ const current=isToushirouU(pack,prior)?prior:null;
+ if(!worldRan)return current;
+ if(!current){
+  const free=a.active==="move"&&!a.move?.jumpState&&["idle","walk"].includes(a.pose);
+  if(!enabled||!input.skill||input.up||input.down||input.attack||input.super||input.catch||
+    !free&&!hasToushirouChainGrant(prior,"招1"))return null;
+ }
+ const frame=(current?.frame??315)+Number(animation);
+ const extra=a.vec2X??0;
+ x+=((prior?.vecX??a.vecX)+extra)*speedPlus;
+ const decay=(v,d)=>Math.sign(v)*Math.max(0,Math.abs(v)-d);
+ if(frame===346)return Object.freeze({pose:"idle",frame:1,x,actionLabel:"站立",actionState:0,vecX:0,dampingX:0,steelBody:false,isCross:false,shadow:false,qiDelta:0,soundFrame:null,shine:null});
+ const n=Object.freeze({id:a.id,actorSymbol:612,pose:"attack",actionLabel:"招1",frame,actionState:frame<339?11:40,
+  x,y:a.y,facing:a.facing,vecX:animation&&frame===319?16*a.facing:current?decay(current.vecX,current.dampingX):0,
+  vecY:0,dampingX:frame>=326?.8:0,vec2X:decay(extra,a.damping2X??0),
+  steelBody:frame>=319&&frame<339,isCross:frame>=319&&frame<326,shadow:frame>=319&&frame<337,
+  shine:animation&&frame===319?11593976:null,qiDelta:animation&&frame===316?5:0,
+  soundFrame:animation&&[317,320].includes(frame)?frame:null});
+ uLive.set(n,pack);return n;
 }
