@@ -4,6 +4,7 @@
 
 在仓库根目录运行。使用 Node.js 22 和带 Pillow 的 Python 3.13，可用 `make PYTHON=python3 check` 指定其他已安装依赖的解释器。
 
+- `make progress` 按 v1.2 清单核对任务状态和验收勾选，统计各分类票数。进行中包含部分验证，百分比仅表示已验收票数占比。
 - `make check` 只读校验离线清单，再运行 Node 和 Python 单元测试。浏览器验收需单独执行。
 - `make build` 根据现有素材清单重建离线快照和首页版本标记。
 - `make check-reference` 单独校验本地原包，默认读取 `BVN3.3-reference/main.swf`。其他路径使用 `make check-reference REFERENCE=/path/to/main.swf`。

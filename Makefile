@@ -24,3 +24,7 @@ test-python:
 	@set -e; for file in $(HTML5)/tests/*.test.py; do \
 		echo "$$file"; $(PYTHON) "$$file"; \
 	done
+
+.PHONY: progress
+progress:
+	@$(PYTHON) $(HTML5)/tools/task-progress.py
