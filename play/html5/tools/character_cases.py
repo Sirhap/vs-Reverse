@@ -37,7 +37,7 @@ SUITES = {
         **{f"missing-{key}": Case(IKKAKU_ENTRY, {"BVN_IKKAKU_CHAIN_MISSING": key})
            for key in ("manifest", "atlas", "voice", "jManifest", "jAtlas", "jVoice", "uManifest", "uAtlas", "uVoice", "airManifest", "airAtlas", "airVoice", "throwManifest", "throwAtlas")},
         **{key: Case(f"stock-ikkaku-{key}.browser.mjs")
-           for key in ("direction-contact", "direction-clock", "chain-contact", "air-clock", "air-contact", "air-dash-contact", "throws-clock")},
+           for key in ("direction-contact", "direction-clock", "chain-contact", "air-clock", "air-contact", "air-dash-contact", "throws-clock", "ground-bisha-clock")},
         **{f"source-{key}": Case(f"original-ikkaku-{key}.browser.mjs")
            for key in ("chain", "direction-j", "direction-u", "air", "throws", "ground-bisha")},
     }, "BVN_IKKAKU_SHOT"),
