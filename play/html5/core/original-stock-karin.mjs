@@ -19,6 +19,7 @@ const pins=Object.freeze({dash:"77d0e5ed12f23937ce66fee091e6314ae03360c821f545f2
  "down-j":"591fe30b0d84fe7840b99c671c792e5632875919e2c8c81a193159bc27d408f1",
  "up-j":"ac9012af7368a5989277d46044a8300b8be78ad364f968af2a5df5ba0f6fe4b7",
  "down-u":"09a8a7ffbc370d5c5daaf9a2a321362118ba8ec1225b59bc3b16c62e16bf44ad",
+ air:"1e1d65dba1d082f07678dbb1fdee2d4d01b6c4d8b3c02b7fcb59bad05a7cc01e",
  projectiles:"6aed238309b4d631649ad36fc735aa4d7786f343225a722db031441190f9ca03",
  "super-bisha":"ea91313c9b1a461116fcdd82d6f9814f3fef86c741ac435898267ef60b4be4f6",
  "neutral-bisha":"b0c2e20272e490d12d0965cbceccfdc3b25d4f2060a6cd95db0df60bd32420e0",
@@ -28,6 +29,7 @@ const pins=Object.freeze({dash:"77d0e5ed12f23937ce66fee091e6314ae03360c821f545f2
  reactions:"ac7a2078c22dcba94de42b37d520e7ed1d698cb1c069fbe4075b925feb9831df"});
 const own=new WeakMap();
 const immutable=v=>{if(v&&typeof v==="object"&&!Object.isFrozen(v)){for(const c of Object.values(v))immutable(c);Object.freeze(v);}return v;};
+export const loadOriginalKarinAir=o=>load("air",o),isOriginalKarinAir=p=>own.get(p)==="air";
 export const loadOriginalKarinChain=o=>load("chain",o),isOriginalKarinChain=p=>own.get(p)==="chain";
 export const loadOriginalKarinProjectiles=o=>load("projectiles",o),isOriginalKarinProjectiles=p=>own.get(p)==="projectiles";
 export const KARIN_DIRECTION_GROUPS=Object.freeze(["down-j","up-j","down-u"]);
@@ -116,6 +118,7 @@ async function load(group,{signal}={}){
        const cf=sym===319?childTick%4+1:Math.min(src.stopChild[sym],f-24+1);for(const [leaf,nested] of child[cf]??[])paint(leaf,nested);
       }else paint(sym,[65536,0,0,65536,0,0]);}finally{ctx.restore();}}}finally{ctx.restore();}return true;
    },
+   airNoBisha:()=>m.noAirBisha===true,
    shotPlacement:f=>row(f)?.[4]??null,
    shotSource:s=>m.projectiles?.[s]??null,
    shotBounds:s=>m.shotBounds?.[s]??null,

@@ -16,8 +16,8 @@ OUTER = (65536, -4, 4, 65536, -17, -444)
 GROUPS = {'dash':set(range(22,36)), 'motion': {1, *range(10,19), *range(49,74), *range(1076,1135)},
           'j1': set(range(165,179)), 'chain': {*range(188,207),*range(215,243),*range(246,271)},
           'down-j':set(range(287,318)), 'up-j':set(range(342,383)), 'down-u':set(range(444,478)), 'projectiles':{*range(400,430),*range(494,522)},
-          'throws':{*range(530,544),*range(550,569)}, 'upper-bisha':set(range(668,761)), 'neutral-bisha':set(range(578,653)), 'super-bisha':{*range(804,882),*range(884,949)}, 'reactions': {*range(965,973),*range(989,1039),*range(1051,1058),*range(1150,1220),*range(1227,1252)}}
-CUES = {'dash':{},'motion':{1080:293,1110:179},'j1':{167:44},'chain':{191:44,217:58,219:61,248:99,250:61},'down-j':{288:106,308:44,313:44},'up-j':{344:58,345:44,351:99,352:44,358:133,362:61},'down-u':{446:179,455:196},'projectiles':{403:99,404:170,407:170,410:170,498:207,499:61},'throws':{535:99,5351:61,557:133,5571:61},'upper-bisha':{675:234,721:241,732:293},'neutral-bisha':{583:214,627:231},'super-bisha':{814:308,866:231,897:133,8971:241},'reactions':{1053:396,1167:44,1183:416}}
+          'air':{*range(90,114),*range(124,151)}, 'throws':{*range(530,544),*range(550,569)}, 'upper-bisha':set(range(668,761)), 'neutral-bisha':set(range(578,653)), 'super-bisha':{*range(804,882),*range(884,949)}, 'reactions': {*range(965,973),*range(989,1039),*range(1051,1058),*range(1150,1220),*range(1227,1252)}}
+CUES = {'dash':{},'motion':{1080:293,1110:179},'j1':{167:44},'chain':{191:44,217:58,219:61,248:99,250:61},'down-j':{288:106,308:44,313:44},'up-j':{344:58,345:44,351:99,352:44,358:133,362:61},'down-u':{446:179,455:196},'projectiles':{403:99,404:170,407:170,410:170,498:207,499:61},'throws':{535:99,5351:61,557:133,5571:61},'upper-bisha':{675:234,721:241,732:293},'neutral-bisha':{583:214,627:231},'super-bisha':{814:308,866:231,897:133,8971:241},'air':{92:44,96:44,100:44,104:44,129:58,130:61},'reactions':{1053:396,1167:44,1183:416}}
 def export(assets,jar,out):
     source=assets/'fighter/karin.swf'; raw=source.read_bytes()
     assert W['sha'](raw)==SHA and W['sha'](jar.read_bytes())==T['FFDEC_SHA']
@@ -65,9 +65,11 @@ def export(assets,jar,out):
             if name:
                 if name in ('zzz','zzz2') and f in GROUPS['neutral-bisha']|GROUPS['super-bisha']:
                     assert sym==(230 if f in GROUPS['neutral-bisha'] else 309 if name=='zzz' else 377) and color==J['COLOR_IDENTITY'];fire[name]=[sym,mat];continue
+                if name=='tzatm' and f in GROUPS['air']:
+                    assert sym==68 and color==J['COLOR_IDENTITY'];fire[name]=[sym,mat];continue
                 if name in ('zh1atm','zh11atm','zh3atm'):
                     assert sym==(68 if name=='zh3atm' else 169) and color==J['COLOR_IDENTITY'];fire[name]=[sym,mat];continue
-                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','k4atm','kj1atm','kj21atm','kj22atm','kj2atm','zh2atm','sh1atm','sh12atm','sh2atm','sh22atm','sbsatm') and (name=='AImain' or sym==4)
+                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','k4atm','kj1atm','kj21atm','kj22atm','kj2atm','zh2atm','sh1atm','sh12atm','sh2atm','sh22atm','sbsatm','tkatm') and (name=='AImain' or sym==4)
                 if name!='AImain':markers[name]=mat
                 continue
             assert color[0][:3]==(256,256,256) and color[1]==(0,0,0,0) and 0<=color[0][3]<=256
@@ -85,8 +87,9 @@ def export(assets,jar,out):
                 else:anim=[[sym,W['IDENTITY']]]
                 children[sym]=anim;leaves.update(c[0] for c in anim if c)
         assert visual or 25<=f<=30 or 298<=f<=301
-        rows[f]=[visual,markers.get('bdmn'),next((markers[k] for k in ('k1atm','k2atm','k3atm','k4atm','kj1atm','kj21atm','kj22atm','kj2atm','zh2atm','sh1atm','sh12atm','sh2atm','sh22atm','sbsatm') if k in markers),None)]
+        rows[f]=[visual,markers.get('bdmn'),next((markers[k] for k in ('k1atm','k2atm','k3atm','k4atm','kj1atm','kj21atm','kj22atm','kj2atm','zh2atm','sh1atm','sh12atm','sh2atm','sh22atm','sbsatm','tkatm') if k in markers),None)]
         if f>=287 and f<478:rows[f].append(next((k for k in ('kj1atm','kj21atm','kj22atm','kj2atm','zh2atm') if k in markers),None))
+        if f in GROUPS['air']:rows[f].extend(('tkatm' if 'tkatm' in markers else None,fire))
         if f in GROUPS['neutral-bisha']|GROUPS['super-bisha']:rows[f].extend((None,fire))
         if f in GROUPS['upper-bisha']:rows[f].append('sbsatm' if 'sbsatm' in markers else None)
         if f in GROUPS['throws']:rows[f].append(next((k for k in ('sh1atm','sh12atm','sh2atm','sh22atm') if k in markers),None))
@@ -172,7 +175,7 @@ def export(assets,jar,out):
     assert W['rect'](g(32,151),2)[0]==(0,1319,0,810)
     shot_mark={'symbol':152,'shape':151,'bounds':[0,1319,0,810]}
     leaves.update(shot_leaves)
-    assert sorted(f for f in wanted if rows[f][2] is not None)==[167,168,191,192,219,220,250,251,308,309,313,314,344,345,346,352,353,362,363,364,456,457,458,531,532,536,537,551,552,557,558,721,722,723]
+    assert sorted(f for f in wanted if rows[f][2] is not None)==[92,93,96,97,100,101,104,105,167,168,191,192,219,220,250,251,308,309,313,314,344,345,346,352,353,362,363,364,456,457,458,531,532,536,537,551,552,557,558,721,722,723]
     assert rows[167][2]==(25675,0,0,28498,98,-379)
     assert rows[167][1]==(28580,0,0,74412,-271,-477)
     rasters={};upperface=None;superface=None
@@ -191,7 +194,7 @@ def export(assets,jar,out):
         superface=next((tmp/'superface').rglob('*.png')).read_bytes()
         assert Image.open(io.BytesIO(superface)).size==(170,120)
         for leaf in leaves:
-            l,r,top,bot=W['rect'](g(22 if leaf==138 or leaf in range(321,327) else 2,leaf),2)[0]
+            l,r,top,bot=W['rect'](g(22 if leaf in (51,138) or leaf in range(321,327) else 2,leaf),2)[0]
             assert T['translated_origin'](next((tmp/'svg').rglob(f'{leaf}.svg')))==(-l/20,-top/20)
             im=Image.open(next((tmp/'png').rglob(f'{leaf}.png'))).convert('RGBA')
             assert im.size==(math.ceil((r-l)/20),math.ceil((bot-top)/20))
@@ -207,6 +210,7 @@ def export(assets,jar,out):
         used={s for f in frames for s,_,_ in rows[f][0]}
         used_leaves={c[0] for s in used for c in children[s] if c};
         if group=='projectiles':used_leaves.update(shot_leaves)
+        if group=='air':used_leaves.update(leaf for art in shot_rows[68]['rows'].values() for leaf,_ in art)
         if group in ('neutral-bisha','super-bisha'):used_leaves.update(neutral_leaves)
         if group=='super-bisha':used_leaves.update(super_leaves)
         tiles={l:rasters[l] for l in sorted(used_leaves)}
@@ -245,6 +249,11 @@ def export(assets,jar,out):
         if group=='projectiles':
             m['projectiles']=shot_rows;m['shotMarker']=shot_mark
             m['shotBounds']={l:W['rect'](g(2,l),2)[0] for l in sorted(shot_leaves)}
+        if group=='air':
+            m['projectiles']={68:shot_rows[68]}
+            m['shotBounds']={l:W['rect'](g(2,l),2)[0] for l in {leaf for art in shot_rows[68]['rows'].values() for leaf,_ in art}}
+            m['noAirBisha']=not any(k==43 and b.rstrip(b'\0').decode()=='空中必杀' for k,b in W['tags'](g(39,425),4))
+            assert m['noAirBisha']
         doc=(json.dumps(m,separators=(',',':'))+'\n').encode();(dest/'manifest.json').write_bytes(doc)
         print(group,W['sha'](doc),len(doc),len(png),flush=True)
 if __name__=='__main__':
