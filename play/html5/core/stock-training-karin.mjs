@@ -20,7 +20,8 @@ import {enterKarinSuperBisha,stepKarinSuperBisha,isKarinSuperBishaClock,spawnKar
 import {karinDefense,isKarinDefenseActor,clearKarinDefense,isKarinDefenseEntry} from "./stock-karin-defense.mjs";
 import {createStockWalk} from "./stock-walk.mjs";
 import {resolveStagePosition} from "./xianshi-stage.mjs";
-import {createJumpPreviewState,stepJumpPreview} from "./jump-preview-state.mjs";
+import {createJumpPreviewState,stepJumpPreview,resumeJumpFromAction} from "./jump-preview-state.mjs";
+import {enterKarinAir,stepKarinAir,sampleKarinAirJ,fireKarinAirU,stepKarinAirU,sampleKarinAirU,hitKarinAirU} from "./stock-karin-air.mjs";
 
 export const id = "karin", symbol = 425, hurtFrame = 989, idleFrames = 15;
 const directions = (entry, mode) => mode === 40 && !!entry.karinDirections;
@@ -249,9 +250,21 @@ function guardSample(entry,a,b,world){
 function guardResolve(entry,h,a,b){
   return isKarinDefenseActor(b)?karinDefense.resolve(entry,h,a,b):null;
 }
+function stepAir(entry,a,input,c){
+  const p=entry.karinAir;if(!p||c.mode!==40||a.slot!=="p2")return undefined;
+  const options={animation:c.animation,enabled:c.actionEnabled!==false,stage:c.stage,camera:{zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect},speedPlus:c.speedPlus??.5,x:a.x,y:a.y};
+  const prior=a.active==="karin-air"?a.karinAir:null;
+  const n=prior?stepKarinAir(p,prior,input,options):enterKarinAir(p,{...a,actorSymbol:symbol},input,options);
+  if(!n)return undefined;
+  const gap=Math.max(0,(a.hitGap??0)-Number(c.animation)),actor={...a,...n,active:"karin-air",karinAir:n,karinAirSpent:true,karinGround:null,candidateJ:null,grounded:!n.inAir,cachedBodyFrame:n.bodyWarm?n.frame:null,hitGap:gap,canBeHit:gap===0,isAllowBeHit:gap===0};
+  if(n.phase!=="fall")return actor;
+  const walk=createJumpPreviewState(createStockWalk(id,n)),next=resumeJumpFromAction(walk,n,c.tick,{fromFrame:n.fromFrame,jumpTimes:0,event:"karin-air-end",deferLanding:true});
+  return {...actor,...next.actor,move:next,active:"move",karinAir:null,grounded:!n.inAir,cachedBodyFrame:null};
+}
 function stepGround(entry, a, target, input, clock, constrainedX, clear, move) {
   const dash = stepKarinGroundDash(entry, { ...a, actorSymbol: symbol }, target, input, clock);
   if (dash) return dash;
+  const air=stepAir(entry,a,input,clock);if(air)return air;
   const prior = a.active === "karin-ground" ? a.karinGround : null;
   const packs = entry.karinDirections, enabled = clock.actionEnabled !== false;
   if (prior && a.frame === prior.frame && input.jump && !input.attack && !input.skill && !input.super && !input.assist &&
@@ -282,7 +295,11 @@ function advanceShots(entry, old, next, clock) {
   })).filter(Boolean);
   const spawn = fireKarinProjectile(pack, next.karinGround, { ...next, actorSymbol: symbol }, clock.tick);
   if (spawn) shots.push(spawn);
-  return { ...next, karinShots: Object.freeze(shots) };
+  const air=entry.karinAir,airShots=(old.karinAirShots??[]).map(q=>stepKarinAirU(air,q,{animation:clock.animation,stage:clock.stage,speedPlus:clock.speedPlus??.5})).filter(Boolean);
+  const airSpawn=air&&fireKarinAirU(air,next.karinAir,{...next,actorSymbol:symbol},clock.tick);
+  if(airSpawn)airShots.push(airSpawn);
+  const returned=next.active==="move"&&next.grounded&&next.pose==="idle";
+  return {...next,karinShots:Object.freeze(shots),karinAirShots:Object.freeze(airShots),...(returned?{karinAirSpent:false}:{})};
 }
 
 function draw(entry, ctx, a, x, y) {
@@ -293,6 +310,7 @@ function draw(entry, ctx, a, x, y) {
   if(a.active==="karin-throw"&&entry.karinThrows)return entry.karinThrows.draw(ctx,a.frame,x,y,a.facing);
   if (a.active === "dash" && isKarinGroundDashReceipt(a.karinDash))
     return entry.dash.draw(ctx, { frame: a.frame, x, y, facing: a.facing });
+  if(a.active==="karin-air"&&entry.karinAir)return entry.karinAir.draw(ctx,a.frame,x,y,a.facing);
   if (a.active === "karin-ground" && entry.karinDirections)
     return entry.karinDirections[a.karinGround.group].draw(ctx, a.frame, x, y, a.facing);
 }
@@ -304,6 +322,7 @@ function body(entry, a) {
   if(a.active==="karin-neutral-bisha"&&entry.karinNeutralBisha)return entry.karinNeutralBisha.bodyArea(a.frame,a.x,a.y,a.facing);
   if(a.active==="karin-throw"&&entry.karinThrows)return entry.karinThrows.bodyArea(a.frame,a.x,a.y,a.facing);
   if (a.active === "dash" && isKarinGroundDashReceipt(a.karinDash)) return entry.dash.body(a);
+  if(a.active==="karin-air"&&entry.karinAir)return entry.karinAir.bodyArea(a.frame,a.x,a.y,a.facing);
   if (a.active === "karin-ground" && entry.karinDirections)
     return entry.karinDirections[a.karinGround.group].bodyArea(a.frame, a.x, a.y, a.facing);
 }
@@ -312,6 +331,7 @@ const edges = r => ({ left: r.x, top: r.y, right: r.x + r.width, bottom: r.y + r
 function contact(entry, a, b, mode, bodyOf) {
   if (mode !== 40 || a.id !== id || b.id !== "ichigo" || !(b.hp >= 0) || b.cachedBodyFrame !== b.frame ||
       b.hitGap || b.canBeHit === false || b.isAllowBeHit === false) return undefined;
+  if(entry.karinAir&&a.active==="karin-air")return a.cachedBodyFrame===a.frame?sampleKarinAirJ(entry.karinAir,a.karinAir,a,bodyOf(b)):null;
   if (entry.karinDirections && a.active === "karin-ground" && a.karinGround?.frame === a.frame)
     return sampleKarinGround(entry.karinDirections[a.karinGround.group], a.karinGround, a, bodyOf(b));
   if (!entry.karinChain || a.active !== "candidate-j" || a.cachedBodyFrame !== a.frame) return undefined;
@@ -337,7 +357,13 @@ function projectileContact(entry, owner, victim, world, bodyOf) {
     shots[i] = next;
     return { state: { karinShots: Object.freeze(shots) }, hit, facing: q.facing, symbol, gain: hit.hitVO.power * .1 };
   }
-  return { state: { karinShots: Object.freeze(shots) } };
+  const air=entry.karinAir,airShots=[...(owner.karinAirShots??[])];
+  for(const [i,q] of airShots.entries()){
+    const h=sampleKarinAirU(air,q,victim,bodyOf(victim),world),next=h&&hitKarinAirU(air,q,h);
+    if(!next)continue;airShots[i]=next;
+    return {state:{karinShots:Object.freeze(shots),karinAirShots:Object.freeze(airShots)},hit:h,facing:q.facing,symbol,gain:h.hitVO.power*.1};
+  }
+  return {state:{karinShots:Object.freeze(shots),karinAirShots:Object.freeze(airShots)}};
 }
 
 function audio(entry) {
@@ -351,6 +377,7 @@ function audio(entry) {
     if (pack) for (const f of frames) extra[f] = pack.sound(f);
   }
   if(entry.karinThrows)for(const f of [535,5351,557,5571])extra[f]=entry.karinThrows.sound(f);
+  if(entry.karinAir)for(const f of [92,96,100,104,129,130])extra[f]=entry.karinAir.sound(f);
   const ids = [...base, ...Object.keys(extra).map(Number)];
   return { ids, buffers: { ...buffers, ...extra }, cues: frame => ids.includes(frame) ? [frame] : [] };
 }

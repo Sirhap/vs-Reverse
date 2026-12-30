@@ -80,6 +80,9 @@ SUITES = {
         "stock": Case("original-stock-karin.browser.mjs"),
         "projectile-clock": Case("stock-karin-projectile-clock.browser.mjs"),
         "air-clock": Case("stock-karin-air-clock.browser.mjs"),
+        **{f"air-live-{key}": Case("stock-default-karin-air.browser.mjs", {"BVN_KARIN_AIR_GROUP": key})
+           for key in ("j", "u", "cancel", "j-whiff", "u-whiff")},
+        "missing-air": Case("stock-default-karin-air.browser.mjs", {"BVN_KARIN_AIR_MISSING": "stock-karin-air/sound-58.wav"}),
     }, "BVN_KARIN_SHOT"),
 }
 

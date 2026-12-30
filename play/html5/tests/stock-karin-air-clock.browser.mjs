@@ -29,13 +29,14 @@ const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});try{
    if(!shot)throw Error("missing shot");const launch=[shot.frame,shot.vx,shot.vy,shot.ttl,shot.hitsLeft],q=A.stepKarinAirU(p,shot,{stage,animation:true}),delta=[q.x-shot.x,q.y-shot.y,q.frame];
    let hq=q;const target={slot:"p1",alive:true,frame:1,cachedBodyFrame:1},wide={x:0,y:0,width:2000,height:2000},shotHits=[];
    for(let i=0;i<3;i++){const h=A.sampleKarinAirU(p,hq,target,wide,{animation:true});if(!h)throw Error("detached hit");shotHits.push([h.hitVO.power,h.hitVO.hitType,h.hitVO.hity]);if(A.hitKarinAirU(p,hq,{...h}))throw Error("forged contact");hq=A.hitKarinAirU(p,hq,h);}
+   const sideHit=A.sampleKarinAirU(p,q,{...target,isTouchSide:true},wide,{animation:true}),side=A.hitKarinAirU(p,q,sideHit);
    const miss=A.sampleKarinAirU(p,q,target,{x:-1000,y:-1000,width:1,height:1},{animation:true})===null;
    p.drawShot(world,68,1,400,300,facing);draw++;
-   cases.push({facing,refused,hits,empty,grant,noBisha,pause,entry,movements,audio,launch,delta,shotHits,miss,finish:[hq.phase,hq.frame],return:[s.phase,s.frame],pauseShot:A.stepKarinAirU(p,shot,{stage,worldRan:false})===shot});
+   cases.push({facing,refused,hits,empty,grant,noBisha,pause,entry,movements,audio,launch,delta,shotHits,miss,side:[side.vx,side.vy,side.hitsLeft],finish:[hq.phase,hq.frame],return:[s.phase,s.frame],pauseShot:A.stepKarinAirU(p,shot,{stage,worldRan:false})===shot});
   }
   const pixels=world.getImageData(0,0,800,600).data;let visible=0;for(let i=3;i<pixels.length;i+=4)if(pixels[i])visible++;
   return {cases,draw,visible};
  });
- for(const c of r.cases){assert(c.refused&&c.grant&&c.noBisha&&c.pause&&c.pauseShot&&c.miss&&c.empty.every(Boolean));assert.deepEqual(c.hits,[92,93,96,97,100,101,104,105].map(f=>[f,20,2]));assert.deepEqual(c.entry,[124,0,-4]);assert.deepEqual(c.movements,[[130,-10*c.facing,-10,1,1]]);assert.deepEqual(c.audio,[[92,8064],[96,8064],[100,8064],[104,8064],[129,9744],[130,8261]]);assert.deepEqual(c.launch,[1,12*c.facing,12,180,3]);assert.deepEqual(c.delta,[6*c.facing,6,2]);assert.deepEqual(c.shotHits,Array(3).fill([120,6,5]));assert.deepEqual(c.finish,["hit",4]);assert(c.return[0]==="fall"||c.return[0]==="idle");}
+ for(const c of r.cases){assert(c.refused&&c.grant&&c.noBisha&&c.pause&&c.pauseShot&&c.miss&&c.empty.every(Boolean));assert.deepEqual(c.hits,[92,93,96,97,100,101,104,105].map(f=>[f,20,2]));assert.deepEqual(c.entry,[124,0,-4]);assert.deepEqual(c.movements,[[130,-10*c.facing,-10,1,1]]);assert.deepEqual(c.audio,[[92,8064],[96,8064],[100,8064],[104,8064],[129,9744],[130,8261]]);assert.deepEqual(c.launch,[1,12*c.facing,12,180,3]);assert.deepEqual(c.delta,[6*c.facing,6,2]);assert.deepEqual(c.shotHits,Array(3).fill([120,6,5]));assert.deepEqual(c.finish,["hit",4]);assert.deepEqual(c.return,["fall",64]);assert.deepEqual(c.side,[6*c.facing,6,2]);}
  assert.equal(r.draw,4);assert(r.visible>100);console.log(JSON.stringify(r));
 }finally{await b.close();}

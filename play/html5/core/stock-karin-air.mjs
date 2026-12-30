@@ -17,7 +17,8 @@ function advance(p,s,animation){
  if(frame===108)n.skillGrant=true;
  if(frame===130)Object.assign(n,{vecX:-10*n.facing,vecY:-10,dampingX:1,dampingY:1});
  if(frame===132)n.fire=true;
- if(frame===114||frame===151){const grounded=!n.inAir;return own(states,p,{...n,phase:grounded?"idle":"fall",pose:grounded?"idle":"jump",frame:grounded?1:64,actionState:0,actionLabel:grounded?"站立":"落",vecX:0,skillGrant:false,falling:!grounded,event:grounded?"floor-return":"air-return",...(grounded?{vecY:0,dampingX:0,dampingY:0,jumpTimes:2,airHitTimes:1}:{})});}
+ // While doing an airborne action, touchFloor has no landing grant yet.
+ if(frame===114||frame===151)return own(states,p,{...n,phase:"fall",pose:"jump",frame:64,actionState:0,actionLabel:"落",vecX:0,skillGrant:false,falling:true,event:"air-return",fromFrame:frame});
  return own(states,p,n);
 }
 export function enterKarinAir(p,a,i,{animation=false,enabled=true,stage,camera,speedPlus=.5}={}){
@@ -62,10 +63,11 @@ export function stepKarinAirU(p,s,{animation=false,worldRan=true,stage,speedPlus
 export function sampleKarinAirU(p,s,a,target,{animation=false}={}){
  if(!isOriginalKarinAir(p)||shots.get(s)!==p||s.phase!=="flight"||!animation||a?.slot!=="p1"||!a.alive||a.canBeHit===false||a.isAllowBeHit===false||a.hitGap>0||a.cachedBodyFrame!==a.frame||!target)return null;
  const r=spec(p).bounds,rect=intersectStockBodies({x:s.x+(s.facing===1?r.x:-r.x-r.width),y:s.y+r.y,width:r.width,height:r.height},target);
- if(!rect)return null;const h=F({hitVO:uVO,rect,sourceFrame:132,detachedSymbol:68});contacts.set(h,s);return h;
+ if(!rect)return null;const h=F({hitVO:uVO,rect,sourceFrame:132,detachedSymbol:68});contacts.set(h,{shot:s,side:a.isTouchSide===true});return h;
 }
 export function hitKarinAirU(p,s,h){
- if(shots.get(s)!==p||contacts.get(h)!==s||s.phase!=="flight")return null;
- const n={...s,hitsLeft:s.hitsLeft-1,floorShake:false};if(n.hitsLeft<=0){n.phase="hit";n.frame=spec(p).src.hit;}
+ if(shots.get(s)!==p||contacts.get(h)?.shot!==s||s.phase!=="flight")return null;
+ const n={...s,hitsLeft:s.hitsLeft-1,floorShake:false};
+ if(contacts.get(h).side){n.vx=Math.abs(s.vx)<1?0:s.vx*.5;n.vy=Math.abs(s.vy)<1?0:s.vy*.5;}if(n.hitsLeft<=0){n.phase="hit";n.frame=spec(p).src.hit;}
  return own(shots,p,n);
 }
