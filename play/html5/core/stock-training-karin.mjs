@@ -23,6 +23,8 @@ import {createJumpPreviewState,stepJumpPreview} from "./jump-preview-state.mjs";
 
 export const id = "karin", symbol = 425, hurtFrame = 989, idleFrames = 15;
 const directions = (entry, mode) => mode === 40 && !!entry.karinDirections;
+// Actor projection recreates pose, not FighterMain energy.
+const keepEnergy=(entry,a)=>entry.karinChain?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true}:{};
 const chainArt = (entry, actor) => actor.actionLabel !== "砍1" && entry.karinChain || entry.firstJ;
 // An arcade opponent advances its ordinary J clock without polling training chains.
 const chainOptions = (entry,input,mode) => mode === 40
@@ -338,7 +340,7 @@ function audio(entry) {
 }
 
 export { enterKarinFirstJ as enterJ, stepKarinFirstJ as stepJ, readKarinFirstJHitVO as readHitVO };
-export const ground = Object.freeze({ directions, stepGround, advanceShots, draw, body, chainArt, chainOptions,
+export const ground = Object.freeze({ directions, keepEnergy, stepGround, advanceShots, draw, body, chainArt, chainOptions,
   contact, projectileContact, audio,pollThrow,throwContact,stepThrowVictim,beginThrowHold,neutralCast,neutralCasterOnly,advanceNeutral,neutralContact,upperCast,releaseUpper,upperContact,superCast,advanceSuper,superContact,superConfirmation,beginSuperHold,reconcileExternalContacts,stepDefense,guardSample,guardResolve,clearDefense:clearKarinDefense,
   breakDefenseFreeze:h=>h?.kind==="break"&&h.attacker==="p1"&&h.target==="p2"&&h.id==="k1"&&h.effectType===2,
   ownsDefenseEnergy:(old,next)=>next.active==="karin-guard"||old.active==="karin-guard"&&next.active==="move"&&next.pose==="idle" });

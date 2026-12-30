@@ -297,6 +297,12 @@ export function stepChadGroundDash(entry,a,b,i,c){
 // Karin #425 F25 dash(3), F32 dashStop + move(0,0), F36 idle.
 const karinDashReceipts=new WeakSet();
 export const isKarinGroundDashReceipt=r=>karinDashReceipts.has(r);
+// Native F25 sets all three Bisha grants; F32 dashStop clears action.
+// A receipt for the startup or brake cannot be relabeled to the grant.
+export function hasKarinGroundDashBishaGrant(a){
+ const r=a?.karinDash;
+ return isKarinGroundDashReceipt(r)&&r.frame===a.frame&&r.phase==="motion"&&a.active==="dash"&&a.id==="karin"&&a.actorSymbol===425&&a.slot==="p2"&&a.grounded&&!a.inAir&&!a.airDash&&a.frame>=25&&a.frame<32;
+}
 export function stepKarinGroundDash(entry,a,b,i,c){
  const pack=entry?.dash,p={seat:2,entry:22,launch:25,stop:32,idle:36,speed:10,multiplier:3};
  if(!entry?.karinChain||!isOriginalArcadeCandidateDash(pack,"karin")||c.mode!==40||c.stage!==XIANSHI_STAGE||a.id!=="karin"||a.slot!=="p2"||a.actorSymbol!==425||!a.alive)return null;

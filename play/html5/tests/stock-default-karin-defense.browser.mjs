@@ -76,13 +76,13 @@ try{
   assert.deepEqual(hits.map(h=>[h.id,h.kind,h.sourceFrame,h.hpBefore,h.hpAfter]),[["k1","hit",131,1000,960]]);
  }else if(variant==="break"){
   await p.keyboard.down("ArrowDown");await wait(w=>w.f.karinGuard?.defenseActive,"closed guard");
-  const hits=[];
+  const hits=[];let breakTick=null;
   for(let i=0;i<35;i++){
    await wait(w=>w.f.p1.pose==="idle"&&w.f.karinGuard?.defenseActive,"new real strike "+i);
    await p.keyboard.down("j");w=await wait(w=>w.f.contacts.some(h=>h.target==="p2"&&["block","break"].includes(h.kind)),"real guard chip "+i,4);await p.keyboard.up("j");
    const h=w.f.contacts.find(h=>h.target==="p2");hits.push([h.kind,h.energyBefore,h.energyAfter,h.hpBefore,h.hpAfter]);
    if(h.kind==="break"){
-    const stop=w.f;assert.equal(stop.p2.active,"karin-guard-break");assert.equal(stop.p2.energyOverLoad,false);
+    const stop=w.f;breakTick=stop.tick;assert.equal(stop.p2.active,"karin-guard-break");assert.equal(stop.p2.energyOverLoad,false);
     await p.keyboard.up("ArrowDown");
     await wait(w=>w.f.world>stop.world,"native break_def world resumes",4);
     const frames=(await trace()).filter(r=>r.tick>stop.tick),first=frames.find(r=>r.world>stop.world);
@@ -95,7 +95,9 @@ try{
   console.log(JSON.stringify({hits}));
   assert(hits.length>10&&hits.at(-1)[0]==="break"&&hits.at(-1)[1]<8&&hits.at(-1)[2]===0&&hits.at(-1)[3]-hits.at(-1)[4]===6);
   await p.keyboard.up("ArrowDown");await ready();
-  console.log(JSON.stringify({hits,originalBreak:true}));
+  const recovery=(await trace()).filter(r=>r.tick>=breakTick),at=recovery.findIndex(r=>r.p2.active==="move"&&r.p2.pose==="idle");assert(at>0);
+  const prev=recovery[at-1].p2,next=recovery[at].p2;assert(prev.energy<100&&next.energy<100&&next.energy-prev.energy<=2);
+  console.log(JSON.stringify({hits,originalBreak:true,energyRecovery:[prev.energy,next.energy]}));
  }else{
  await p.keyboard.down("ArrowDown");
  w=await wait(w=>w.f.p2.active==="karin-guard"&&w.f.karinGuard?.defenseActive,"native settled guard");

@@ -4,7 +4,7 @@ import {isOriginalKarinSuperBisha} from "./original-stock-karin.mjs";
 import {hasKarinDefenseGrant} from "./stock-karin-defense.mjs";
 import {hasKarinChainGrant} from "./stock-karin-first-j.mjs";
 import {hasKarinUpperFreeGrant} from "./stock-karin-upper-bisha.mjs";
-import {isKarinGroundDashReceipt} from "./stock-ground-dash.mjs";
+import {hasKarinGroundDashBishaGrant} from "./stock-ground-dash.mjs";
 import {intersectStockBodies} from "./stock-body-push.mjs";
 const F=Object.freeze,clocks=new WeakMap(),children=new WeakMap(),issued1=new WeakSet(),issued2=new WeakSet(),samples=new WeakMap(),confirmed=new WeakMap(),own=(m,p,s)=>(m.set(s,p),F(s));
 const vo=(id,power,hitType,hitx,hity,hurtTime,hurtType,isBreakDef=false)=>F({id,power,hitType,hitx,hity,hurtTime,hurtType,isBreakDef,isBisha:true});
@@ -12,7 +12,7 @@ const first=vo("cbs1",50,5,0,0,2000,0),middle=vo("cbs2",50,6,0,0,2000,0),last=vo
 export const isKarinSuperBishaClock=(p,s)=>isOriginalKarinSuperBisha(p)&&clocks.get(s)===p;
 export function enterKarinSuperBisha(p,a,i,{enabled=true,entry,speedPlus=.5}={}){
  if(!enabled||!isOriginalKarinSuperBisha(p)||a?.id!=="karin"||a.actorSymbol!==425||a.slot!=="p2"||!a.alive||!a.grounded||a.inAir||![a.x,a.y,a.qi].every(Number.isFinite)||a.qi<300||![1,-1].includes(a.facing)||i?.super!==true||i.down!==true||i.up)return null;
- const ordinary=a.active==="move"&&a.actionState===0&&a.pose==="idle",chain=a.active==="candidate-j"&&a.candidateJ?.frame===a.frame&&hasKarinChainGrant(a.candidateJ,"super-bisha"),dash=a.active==="dash"&&isKarinGroundDashReceipt(a.karinDash)&&a.frame>=25&&a.frame<32,
+ const ordinary=a.active==="move"&&a.actionState===0&&a.pose==="idle",chain=a.active==="candidate-j"&&a.candidateJ?.frame===a.frame&&hasKarinChainGrant(a.candidateJ,"super-bisha"),dash=hasKarinGroundDashBishaGrant(a),
   heal=a.active==="karin-upper-bisha"&&a.karinUpperBisha?.frame===a.frame&&hasKarinUpperFreeGrant(entry?.karinUpperBisha,a.karinUpperBisha);
  if(!ordinary&&!chain&&!dash&&!heal&&!hasKarinDefenseGrant(a))return null;
  return own(clocks,p,{id:"karin",actorSymbol:425,x:a.x+(a.vecX??0)*speedPlus,y:a.y,facing:a.facing,qi:a.qi-300,frame:804,pose:"bisha",phase:"cast",actionLabel:"超必杀",actionState:13,vecX:0,vecY:0,dampingX:0,dampingY:0,casterOnly:false,bodyWarm:!!p.bodyArea(804,a.x,a.y,a.facing),fire:0,cues:F([]),shine:null,followed:false,castId:F({})});

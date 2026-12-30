@@ -4,14 +4,14 @@ import {isOriginalKarinNeutralBisha} from "./original-stock-karin.mjs";
 import {hasKarinChainGrant} from "./stock-karin-first-j.mjs";
 import {hasKarinGroundGrant} from "./stock-karin-ground.mjs";
 import {hasKarinUpperFreeGrant} from "./stock-karin-upper-bisha.mjs";
-import {isKarinGroundDashReceipt} from "./stock-ground-dash.mjs";
+import {hasKarinGroundDashBishaGrant} from "./stock-ground-dash.mjs";
 import {intersectStockBodies} from "./stock-body-push.mjs";
 const F=Object.freeze,clocks=new WeakMap(),attackers=new WeakMap(),issued=new WeakSet(),own=(m,p,s)=>(m.set(s,p),F(s));
 const hitVO=F({id:"bs",power:230,hitType:5,hitx:5,hity:-3,hurtTime:0,hurtType:1,isBreakDef:false,isBisha:true});
 export const isKarinNeutralBishaClock=(p,s)=>isOriginalKarinNeutralBisha(p)&&clocks.get(s)===p;
 export function enterKarinNeutralBisha(p,a,i,{enabled=true,entry,speedPlus=.5}={}){
  if(!enabled||!isOriginalKarinNeutralBisha(p)||a?.id!=="karin"||a.actorSymbol!==425||a.slot!=="p2"||!a.alive||!a.grounded||a.inAir||![a.x,a.y,a.qi].every(Number.isFinite)||a.qi<100||![1,-1].includes(a.facing)||i?.super!==true||i.up||i.down)return null;
- const ordinary=a.active==="move"&&a.actionState===0&&["idle","walk"].includes(a.pose),chain=a.active==="candidate-j"&&a.candidateJ?.frame===a.frame&&hasKarinChainGrant(a.candidateJ,"neutral-bisha"),dash=a.active==="dash"&&isKarinGroundDashReceipt(a.karinDash)&&a.frame>=25&&a.frame<32,
+ const ordinary=a.active==="move"&&a.actionState===0&&["idle","walk"].includes(a.pose),chain=a.active==="candidate-j"&&a.candidateJ?.frame===a.frame&&hasKarinChainGrant(a.candidateJ,"neutral-bisha"),dash=hasKarinGroundDashBishaGrant(a),
   from=a.active==="karin-ground"&&a.karinGround?.frame===a.frame&&hasKarinGroundGrant(entry?.karinDirections?.[a.karinGround.group],a.karinGround,"neutral-bisha"),
   heal=a.active==="karin-upper-bisha"&&a.karinUpperBisha?.frame===a.frame&&hasKarinUpperFreeGrant(entry?.karinUpperBisha,a.karinUpperBisha);
  if(!ordinary&&!chain&&!dash&&!from&&!heal)return null;
