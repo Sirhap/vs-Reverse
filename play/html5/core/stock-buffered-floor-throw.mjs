@@ -7,7 +7,9 @@ const damp=(v,d)=>Math.sign(v)*Math.max(0,Math.abs(v)-d);
 function advance(s,spec,animation){
  if(!animation)return s;
  const frame=s.frame+1;if(frame===spec.stop)return {...s,frame:1,phase:"idle",pose:"idle",actionLabel:"站立",actionState:0,bodyWarm:false,isCross:false};
- return {...s,frame,bodyWarm:true,isCross:false,qiDelta:frame===spec.start+1?spec.qi:0,cueFrames:spec.cues[frame]??[]};
+ const m=spec.motion;
+ return {...s,frame,bodyWarm:true,isCross:false,qiDelta:frame===spec.start+1?spec.qi:0,cueFrames:spec.cues[frame]??[],
+  ...(m?.frame===frame?{vecX:s.facing*m.raw,dampingX:m.damping}:{})};
 }
 export function createBufferedFloorThrows({id,symbol,specs}){
  const owned=new WeakMap(),own=(p,s)=>{owned.set(s,p);return F(s);};
@@ -26,7 +28,8 @@ export function createBufferedFloorThrows({id,symbol,specs}){
  function step(kind,pack,s,{animation=false,worldRan=true,constrainedX=s?.x,speedPlus=.5}={}){
   const spec=specs[kind];if(!spec.signed(pack)||owned.get(s)!==pack||s.throwKind!==kind||s.phase!=="throw")throw TypeError(`Expected original live ${id} throw${kind}`);
   if(!worldRan)return s;
-  return own(pack,advance({...s,x:constrainedX+s.vec2X*speedPlus,vec2X:damp(s.vec2X,s.damping2X*speedPlus/.5),cueFrames:[],qiDelta:0},spec,animation));
+  return own(pack,advance({...s,x:constrainedX+(s.vecX+s.vec2X)*speedPlus,vecX:damp(s.vecX,s.dampingX*speedPlus/.5),
+   vec2X:damp(s.vec2X,s.damping2X*speedPlus/.5),cueFrames:[],qiDelta:0},spec,animation));
  }
 
  function read(kind,pack,s,a,target,body,{animation}={}){
