@@ -39,6 +39,9 @@ IKKAKU_ENTRY = "stock-default-ikkaku-chain.browser.mjs"
 SUITES = {
     "toushirou": Suite({"source-chain": Case("original-toushirou-j23.browser.mjs"),
         "chain-clock": Case("stock-toushirou-j23-clock.browser.mjs"),
+        "chain": Case("stock-default-toushirou-chain.browser.mjs"),
+        "chain-mirror": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_MIRROR":"1"}),
+        "missing-chain": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_CHAIN_MISSING":"voice"}),
         "stock": Case("original-stock-toushirou.browser.mjs"),
         "dash": Case("original-toushirou-dash.browser.mjs"),
         "weighted": Case("stock-toushirou-weighted-body.browser.mjs")}, "BVN_TOUSHIROU_SHOT"),

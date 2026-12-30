@@ -115,7 +115,7 @@ import {enterDidalaGroundU,readDidalaDownUHitVO,enterDidalaFirstJ,stepDidalaFirs
 import {stepDidalaDefense,leaveDidalaDefense,hasDidalaDefenseGrant,readIchigoJAgainstDidalaGuard,resolveDidalaDefense} from "./stock-didala-defense.mjs";
 import {enterGrimmjowFirstJ,stepGrimmjowFirstJ,readGrimmjowFirstJHitVO} from "./stock-grimmjow-first-j.mjs";
 import * as ikkakuTrainingProfile from "./stock-training-ikkaku.mjs";
-import {enterToushirouFirstJ,stepToushirouFirstJ,readToushirouFirstJHitVO} from "./stock-toushirou-first-j.mjs";
+import * as toushirouTrainingProfile from "./stock-training-toushirou.mjs";
 import {enterToushirouWanjieFirstJ,stepToushirouWanjieFirstJ,readToushirouWanjieFirstJHitVO} from "./stock-toushirou-wanjie-first-j.mjs";
 import * as yinTrainingProfile from "./stock-training-yin.mjs";
 import {enterOrihimeFirstJ,stepOrihimeFirstJ,readOrihimeFirstJHitVO} from "./stock-orihime-first-j.mjs";
@@ -503,11 +503,6 @@ export function candidateJAudio(entry){
   return {ids:[138,201,202,203,204,205],buffers:{138:entry.firstJ.sound(138),201:steps[0],202:steps[1],203:steps[2],204:entry.reactions.voice("hurt1"),205:entry.reactions.voice("hurt2")},
     cues:f=>f===138?[138]:[],move:a=>a.pose==="walk"&&a.footstepFrame===11?[201+Math.floor(Math.random()*3)]:[],hurtId:[204,205]};
  }
- if(entry.id==="toushirou"){
-  const steps=getOriginalStockFootstepBuffers(entry.steps);
-  return {ids:[152,201,202,203,204],buffers:{152:entry.firstJ.sound(152),201:steps[0],202:steps[1],203:steps[2],204:entry.reactions.voice("hurt")},
-    cues:f=>f===152?[152]:[],move:a=>a.pose==="walk"&&[13,20].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[],hurtId:204};
- }
  if(entry.id==="toushirou_wanjie"){
   const steps=getOriginalStockFootstepBuffers(entry.steps);
   return {ids:[154,201,202,203,204],buffers:{154:entry.firstJ.sound(154),201:steps[0],202:steps[1],203:steps[2],204:entry.reactions.voice("hurt")},
@@ -605,7 +600,7 @@ const profiles=F({
  didala:{symbol:524,hurtFrame:907,idleFrames:12,enterJ:enterDidalaFirstJ,stepJ:stepDidalaFirstJ,readHitVO:readDidalaFirstJHitVO},
  grimmjow:{symbol:515,hurtFrame:837,idleFrames:12,enterJ:enterGrimmjowFirstJ,stepJ:stepGrimmjowFirstJ,readHitVO:readGrimmjowFirstJHitVO},
  ikkaku:ikkakuTrainingProfile,
- toushirou:{symbol:612,hurtFrame:873,idleFrames:16,enterJ:enterToushirouFirstJ,stepJ:stepToushirouFirstJ,readHitVO:readToushirouFirstJHitVO},
+ toushirou:toushirouTrainingProfile,
  toushirou_wanjie:{symbol:894,hurtFrame:1039,idleFrames:12,enterJ:enterToushirouWanjieFirstJ,stepJ:stepToushirouWanjieFirstJ,readHitVO:readToushirouWanjieFirstJHitVO},
  yin:yinTrainingProfile,
  orihime:{symbol:503,hurtFrame:103,idleFrames:15,enterJ:enterOrihimeFirstJ,stepJ:stepOrihimeFirstJ,readHitVO:readOrihimeFirstJHitVO},

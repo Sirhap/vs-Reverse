@@ -24,3 +24,11 @@ test("two registered Madara hurt sounds share one voice channel and choose after
  assert(!run());assert.equal(calls,3);busy=null;
  assert(run());assert.equal(calls,5);assert.deepEqual(played,[204,205]);
 });
+test("explicit P1 ordinary-heavy owner shares the original probability and active voice gate",()=>{
+ const hit={target:"p1",kind:"hit",hpAfter:860,hitVO:{hurtType:0,hitType:6}};
+ let busy=null,draws=0;const plays=[];
+ const audio={isPlaying:id=>id===busy,play:id=>{plays.push(id);busy=id;}},rng=()=>{draws++;return .5;};
+ const run=h=>playCandidateGroundHurtVoice(h,audio,[3,2],rng,"p1");
+ assert(!run({...hit,target:"p2"}));assert(!run({...hit,hpAfter:0}));assert(!run({...hit,kind:"block"}));assert.equal(draws,0);
+ assert(run(hit));assert.deepEqual(plays,[2]);assert.equal(draws,2);assert(!run(hit));assert.equal(draws,2);
+});

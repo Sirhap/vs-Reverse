@@ -1,3 +1,5 @@
+import {loadOriginalTentenType6,isOriginalTentenType6} from "./original-tenten-type6.mjs";
+import {loadOriginalIchigoHurtVoice,isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
 import {makeIceFormSource} from "./original-toushirou-media.mjs";
 const pack=makeIceFormSource({
  "id": "toushirou",
@@ -17,3 +19,11 @@ export const loadOriginalToushirouDash=o=>pack.load("dash",o),isOriginalToushiro
 export const loadOriginalToushirouFirstJ=o=>pack.load("j1",o),isOriginalToushirouFirstJ=p=>pack.is("j1",p);
 export const loadOriginalToushirouReactions=o=>pack.load("reactions",o),isOriginalToushirouReactions=p=>pack.is("reactions",p);
 export const loadOriginalToushirouJ23=o=>pack.load("j23",o),isOriginalToushirouJ23=p=>pack.is("j23",p);
+
+async function loadTrainingExtras(signal){
+ const [toushirouChain,toushirouType6,toushirouHurtVoice]=await Promise.all([loadOriginalToushirouJ23({signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal})]);
+ const ready=isOriginalToushirouJ23(toushirouChain)&&isOriginalTentenType6(toushirouType6)&&isOriginalIchigoHurtVoice(toushirouHurtVoice);
+ return {ready,fields:ready?{toushirouChain,toushirouType6,toushirouHurtVoice}:{},dispose(){for(const p of [toushirouChain,toushirouType6,toushirouHurtVoice])p?.dispose();}};
+}
+export const toushirouStageTwo=Object.freeze([957,1019,16,loadOriginalToushirouMotion,loadOriginalToushirouFirstJ,
+ isOriginalToushirouMotion,isOriginalToushirouFirstJ,loadOriginalToushirouReactions,isOriginalToushirouReactions,loadTrainingExtras]);
