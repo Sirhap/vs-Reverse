@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract only Gin's original #435 J2–J5 chain, leaving the existing packs unchanged."""
+"""Extract signed original Gin #435 chain or directional ground group."""
 import argparse,json,math,runpy,subprocess
 from collections import defaultdict
 from pathlib import Path
@@ -15,8 +15,24 @@ GROUPS={"砍2":(180,199),"砍3":(206,227),"砍4":(232,258),"砍5":(266,289)}
 CUES={182:[48],209:[93,48],235:[104,48],270:[115],272:[118]}
 HITS={"k2":list(range(182,184)),"k3":list(range(208,210)),"k4":list(range(236,238)),"k5":list(range(270,274))}
 COLORS={((0,0,0,256),(51,51,51,0)),((256,256,256,256),(51,255,255,0))}
+SPECS={
+ "chain":(GROUPS,CUES,HITS,COLORS),
+ "direction-j":(
+   {"砍技1":(300,347),"砍技2":(353,395)},
+   {305:[57,48],**{f:[48] for f in (*range(308,330,3),331)},355:[153],367:[118],375:[118]},
+   {"kj1":list(range(305,333)),"kj2":[365,366],"kj21":[373,374]},
+   {((256,256,256,256),(51,255,255,0))}),
+ "direction-u":(
+   {"招1":(402,431),"招2":(449,455),"招21":(456,482),"招3":(500,527)},
+   {403:[176],406:[48],416:[48],457:[187],464:[192],502:[176],504:[48],512:[48]},
+   {"zh1":[406,407],"zh12":[416,417],"zh2":[465,466],"zh3":[504,505,506],"zh31":[511,512,513]},
+   {((256,256,256,256),(5,255,255,0))})
+}
+SHARED={48:("stock-yin-j1","aea0cc09bcad43244dcbcaa9de1776fa149b653f30a98132b05781d72ac92b29"),
+        118:("stock-yin-chain","9a27299db8f912fadba882ac305dc35bdbc0a9bd005ae78867f49e92a5a8f5e2")}
 
-def export(assets,jar,out):
+def export(assets,jar,out,scope="chain"):
+    groups,cues,hit_frames,colors=SPECS[scope]
     source=assets/'fighter/yin.swf';raw=source.read_bytes()
     assert W['sha'](raw)==SHA and W['sha'](jar.read_bytes())==T['FFDEC_SHA']
     cfg=(assets/'config/fighter.xml').read_bytes()
@@ -27,7 +43,7 @@ def export(assets,jar,out):
     assert W['frame_states'](W['tags'](g(39,7),4),1)[0][1]=={1:(6,W['IDENTITY'],None)}
     assert W['rect'](g(32,6),2)[0]==(0,1319,0,810)
     actor=g(39,ACTOR);assert W['u16'](actor,2)==1166
-    tags=list(W['tags'](actor,4));wanted={f for a,b in GROUPS.values() for f in range(a,b+1)}
+    tags=list(W['tags'](actor,4));wanted={f for a,b in groups.values() for f in range(a,b+1)}
     actual=defaultdict(list);labels={};f=1
     for k,b in tags:
         if k==43:labels[f]=b.split(b'\0')[0].decode()
@@ -35,8 +51,8 @@ def export(assets,jar,out):
             assert b[2:]==b'\0';actual[f].append(W['u16'](b))
         if k==70 and f in wanted:raise AssertionError(('unexpected PlaceObject3',f))
         if k==1:f+=1
-    assert f==1167 and dict(actual)==CUES
-    assert {labels[a]:a for a,_ in GROUPS.values()}=={k:a for k,(a,_) in GROUPS.items()}
+    assert f==1167 and dict(actual)==cues
+    assert {labels[a]:a for a,_ in groups.values()}=={k:a for k,(a,_) in groups.items()}
     rows={};hits=defaultdict(list);variants={};cache={};leaves=set()
     states=J['tracked_frames'](tags,wanted)
     for f,(_,slots) in states.items():
@@ -47,19 +63,19 @@ def export(assets,jar,out):
                 assert sym==7 and color==J['COLOR_IDENTITY']
                 if name=='bdmn':assert body is None;body=mat
                 else:
-                    assert name[:-3] in HITS and name.endswith('atm') and attack is None
+                    assert name[:-3] in hit_frames and name.endswith('atm') and attack is None
                     tag=name[:-3];attack=[tag,mat];hits[tag].append(f)
                 continue
             leaves.add(sym)
             if color!=J['COLOR_IDENTITY']:
-                assert dep==24 and color in COLORS
+                assert dep==24 and color in colors
                 key=(sym,color)
                 if key not in cache:
                     cache[key]=200000+len(cache);variants[cache[key]]=(sym,color)
                 sym=cache[key]
             visual.append([sym,mat,256])
         assert visual;rows[f]=[visual,body,attack]
-    assert dict(hits)==HITS
+    assert dict(hits)==hit_frames
     rasters={}
     with TemporaryDirectory() as temp:
         tmp=Path(temp);ids=','.join(map(str,sorted(leaves)))
@@ -67,7 +83,8 @@ def export(assets,jar,out):
             proc=subprocess.run(['java','-Djava.awt.headless=true','-Xmx480m','-jar',str(jar),'-selectid',ids,'-zoom','1','-format','shape:'+fmt,'-export','shape',str(tmp/fmt),str(source)],capture_output=True,check=True,timeout=180)
             assert b'Export finished.' in proc.stdout
         for leaf in leaves:
-            l,r,top,bot=W['rect'](g(2,leaf),2)[0]
+            shape=[b for k,b in t if k in (2,22,32,83) and W['u16'](b)==leaf];assert len(shape)==1
+            l,r,top,bot=W['rect'](shape[0],2)[0]
             assert T['translated_origin'](next((tmp/'svg').rglob(f'{leaf}.svg')))==(-l/20,-top/20)
             im=Image.open(next((tmp/'png').rglob(f'{leaf}.png'))).convert('RGBA')
             assert im.size==(math.ceil((r-l)/20),math.ceil((bot-top)/20))
@@ -81,21 +98,23 @@ def export(assets,jar,out):
     used={s for layers,_,_ in rows.values() for s,_,_ in layers}
     tiles={k:rasters[k] for k in sorted(used)}
     png,width,height,rects=W['build_atlas'](tiles)
-    dest=out/'stock-yin-chain';dest.mkdir(parents=True,exist_ok=True);(dest/'actor.png').write_bytes(png)
+    dest=out/('stock-yin-'+scope);dest.mkdir(parents=True,exist_ok=True);(dest/'actor.png').write_bytes(png)
     cells={k:[*rects[k],origin[0]/20,origin[1]/20] for k,(_,_,_,_,origin) in tiles.items()}
-    audio={i:Y['decode_sound'](g,i,dest/f'sound-{i}.wav') for i in sorted({i for v in CUES.values() for i in v})}
-    # The exact same source #48 is already signed in J1. Reuse its stable
-    # sibling runtime path rather than duplicating bytes in a second pack.
-    prior=audio[48];assert prior['sha256']=='aea0cc09bcad43244dcbcaa9de1776fa149b653f30a98132b05781d72ac92b29'
-    (dest/'sound-48.wav').unlink();prior['path']='../stock-yin-j1/sound-48.wav'
-    m=dict(schema='yin-chain/v1',actor=ACTOR,source=SHA,outer=OUTER,groups=GROUPS,
+    audio={i:Y['decode_sound'](g,i,dest/f'sound-{i}.wav') for i in sorted({i for v in cues.values() for i in v})}
+    # Reuse previously signed identical original source PCM by stable sibling
+    # path. Chain itself owns #118; the directional J group reuses that cue.
+    for i,(owner,pin) in SHARED.items():
+        if i not in audio or owner=='stock-yin-'+scope:continue
+        prior=audio[i];assert prior['sha256']==pin
+        (dest/f'sound-{i}.wav').unlink();prior['path']=f'../{owner}/sound-{i}.wav'
+    m=dict(schema='yin-'+scope+'/v1',actor=ACTOR,source=SHA,outer=OUTER,groups=groups,
            rows={f:rows[f] for f in sorted(rows)},children={s:[[s,W['IDENTITY']]] for s in sorted(used)},
-           colorVariants=variants,cells=cells,cues=CUES,audio=audio,voices={},faces={},
+           colorVariants=variants,cells=cells,cues=cues,audio=audio,voices={},faces={},
            atlas=dict(path='actor.png',width=width,height=height,sha256=W['sha'](png)))
     doc=(json.dumps(m,separators=(',',':'),ensure_ascii=False)+'\n').encode()
     (dest/'manifest.json').write_bytes(doc)
-    print('chain',W['sha'](doc),len(doc),len(png),flush=True)
+    print(scope,W['sha'](doc),len(doc),len(png),flush=True)
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     for name in ('assets','jar','out'):p.add_argument(name,type=Path)
-    a=p.parse_args();export(a.assets,a.jar,a.out)
+    p.add_argument("--group",choices=SPECS,default="chain");a=p.parse_args();export(a.assets,a.jar,a.out,a.group)

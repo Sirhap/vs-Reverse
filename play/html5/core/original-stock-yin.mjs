@@ -7,12 +7,15 @@ const pins=Object.freeze({
  "motion": "fb3aa696159ce4ac0ea65e332c6ac825d228020cb36b30c29cdfd27df6aee1a4",
  "j1": "87531e00f8bc195b6a0cc7da9d6a18f4f46ca460d83bfb41d0601f0795a206c9",
  "reactions": "1d74b1f8bc73feeec45bd1a9b1937bce181e5adda57103042e41a73b90d5b98b",
- "chain": "4bd578e7f8bc017a09a02758585f522e2031c7c7c59e2a4885872a3fb5b9b8fb"
+ "chain": "4bd578e7f8bc017a09a02758585f522e2031c7c7c59e2a4885872a3fb5b9b8fb",
+ "direction-j": "0a0e37f213c544500c82a4c96d36db97487040d03c1fd377c117a3cc8a231940"
 });
 const own=new WeakMap();
 export const loadOriginalYinDash=o=>load("dash",o);
 export const loadOriginalYinMotion=o=>load("motion",o),loadOriginalYinFirstJ=o=>load("j1",o),loadOriginalYinReactions=o=>load("reactions",o);
 export const loadOriginalYinChain=o=>load("chain",o),isOriginalYinChain=p=>own.get(p)==="chain";
+export const loadOriginalYinDirection=(group,o)=>["direction-j","direction-u"].includes(group)&&Object.hasOwn(pins,group)?load(group,o):Promise.resolve(null);
+export const isOriginalYinDirection=(p,group)=>["direction-j","direction-u"].includes(own.get(p))&&(group===undefined||own.get(p)===group);
 export const isOriginalYinMotion=p=>own.get(p)==="motion",isOriginalYinDash=p=>own.get(p)==="dash",isOriginalYinFirstJ=p=>own.get(p)==="j1",isOriginalYinReactions=p=>own.get(p)==="reactions";
 const transform=(ctx,[a,b,c,d,tx,ty])=>ctx.transform(a/65536,b/65536,c/65536,d/65536,tx/20,ty/20);
 const point=([a,b,c,d,tx,ty],x,y)=>[(a*x+c*y)/65536+tx/20,(b*x+d*y)/65536+ty/20];
@@ -43,15 +46,15 @@ async function load(group,{signal}={}){
    }else map.set(f,pcm);
   }
   if(signal?.aborted)throw Error("cancelled");
-  const row=f=>Number.isInteger(f)&&Object.hasOwn(m.rows,f)?m.rows[f]:null;
+  const row=f=>Number.isInteger(f)&&Object.hasOwn(m.rows,f)?m.rows[f]:null,tagged=group==="chain"||group.startsWith("direction-");
   function box(idx,f,x,y,face){
-   const value=row(f)?.[idx],mark=group==="chain"&&idx===2?value?.[1]:value;if(!image.size||!mark||!valid(x,y,face))return null;
+   const value=row(f)?.[idx],mark=tagged&&idx===2?value?.[1]:value;if(!image.size||!mark||!valid(x,y,face))return null;
    const corners=[[0,0],[1319/20,0],[0,810/20],[1319/20,810/20]].map(p=>point(m.outer,...point(mark,...p)));
    const xx=corners.map(p=>x+face*p[0]),yy=corners.map(p=>y+p[1]);
    return {x:Math.min(...xx),y:Math.min(...yy),width:Math.max(...xx)-Math.min(...xx),height:Math.max(...yy)-Math.min(...yy)};
   }
   const pack=Object.freeze({
-   ...(group==="chain"?{attackId:f=>row(f)?.[2]?.[0]??null,frames:Object.freeze(Object.keys(m.rows).map(Number)),cueIds:f=>Object.freeze([...(m.cues[f]??[])])}:{}),
+   ...(tagged?{attackId:f=>row(f)?.[2]?.[0]??null,frames:Object.freeze(Object.keys(m.rows).map(Number)),cueIds:f=>Object.freeze([...(m.cues[f]??[])])}:{}),
    face:role=>image.get(role)??null,sound:f=>audio.get(f)??null,voice:key=>voices.get(({hurt1:"hurt",hurt2:"fly",hurtFly:"fly"})[key]??key)??null,
    bodyArea:(f,x,y,face)=>box(1,f,x,y,face),attackArea:(f,x,y,face)=>box(2,f,x,y,face),
    draw(ctx,f,x,y,face,childTick=0,shadow=false){
