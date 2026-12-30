@@ -1520,6 +1520,10 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    }
    if(entry.didalaGuard&&c.mode===40&&a.slot==="p2"){
     const guard=stepDidalaDefense(entry,a,input,c,fixed,clear);
+    if(guard?.grant==="roof-drop"){
+     const walk={...createStockWalk(id,fixed),actionState:a.actionState};
+     return base({...leaveDidalaDefense(a,clear),...walk,active:"move",move:createJumpPreviewState(walk)},b,input,{...c,didalaAirJump:true});
+    }
     if(guard?.grant==="down-j"||guard?.grant==="down-u")a=leaveDidalaDefense(a,clear);
     else if(guard?.grant)return a;
     else if(guard)return guard;
