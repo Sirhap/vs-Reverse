@@ -1,3 +1,4 @@
+import {hasYinDefenseGrant} from "./stock-yin-defense.mjs";
 // #435 three authored Bisha roots, explicit ordinary/granted source entry.
 // FighterMcCtrler: floor SUPER→UP→normal; move grants UP and normal only.
 import {isOriginalYinBisha} from "./original-stock-yin.mjs";
@@ -17,6 +18,7 @@ export const yinBishaPack=(e,group)=>e?.yinBisha?.[group];
 export const isYinBisha=(p,s)=>!!s&&Object.hasOwn(specs,s.group)&&isOriginalYinBisha(p,s.group)&&live.get(s)===p;
 const damp=(v,d)=>Math.sign(v)*Math.max(0,Math.abs(v)-d);
 function grant(e,a,group){
+ if(group==="super-bisha"&&hasYinDefenseGrant(a))return a.pose;
  if(a.active==="move"&&a.actionState===0&&(a.pose==="idle"||a.pose==="walk"&&group!=="super-bisha"))return a.pose;
  if(a.active==="candidate-j"&&a.frame===a.candidateJ?.frame&&hasYinChainGrant(a.candidateJ,group))return a.actionLabel;
  if(a.active==="yin-ground"&&a.frame===a.yinGround?.frame&&hasYinGroundGrant(e,a.yinGround,group))return a.actionLabel;

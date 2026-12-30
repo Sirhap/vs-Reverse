@@ -1,3 +1,4 @@
+import {hasYinDefenseGrant} from "./stock-yin-defense.mjs";
 // #435 original ground directional roots. The F361 target-relative warp,
 // F333 alternate down-U grant and F421/F516 J restart are distinct source paths.
 import {isOriginalYinDirection} from "./original-stock-yin.mjs";
@@ -22,7 +23,8 @@ export function chooseYinGround(e,a,i,{enabled=true}={}){
  if(!enabled||!a?.alive||a.id!=="yin"||a.slot!=="p2"||a.actorSymbol!==435||!a.grounded||a.inAir||!i||i.super||i.assist)return null;
  const stand=a.active==="move"&&a.actionState===0&&a.pose==="idle",walk=a.active==="move"&&a.actionState===0&&a.pose==="walk",
   chain=a.active==="candidate-j"&&a.candidateJ?.frame===a.frame,current=a.active==="yin-ground"&&a.yinGround?.frame===a.frame;
- const can=g=>stand&&g!=="down-u-alt"||walk&&["up-j","u","up-u"].includes(g)||chain&&hasYinChainGrant(a.candidateJ,g)||current&&hasYinGroundGrant(e,a.yinGround,g);
+ const guard=hasYinDefenseGrant(a);
+ const can=g=>guard&&["down-j","down-u"].includes(g)||stand&&g!=="down-u-alt"||walk&&["up-j","u","up-u"].includes(g)||chain&&hasYinChainGrant(a.candidateJ,g)||current&&hasYinGroundGrant(e,a.yinGround,g);
  // Native floor order is skill2, skill1, zhao3, zhao2, attack, zhao1.
  for(const [g,held] of [["up-j",i.up&&i.attack],["down-j",i.down&&i.attack],["up-u",i.up&&i.skill],["down-u-alt",i.down&&i.skill],["down-u",i.down&&i.skill],["u",i.skill&&!i.up&&!i.down]])
   if(held&&!(g==="u"&&i.attack&&(stand||walk))&&can(g)&&isOriginalYinDirection(yinDirectionPack(e,g),routes[g][4]))return g;

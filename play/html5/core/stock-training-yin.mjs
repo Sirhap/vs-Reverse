@@ -1,3 +1,4 @@
+import {isYinDefenseEntry,yinDefense,isYinGuard,clearYinDefense} from "./stock-yin-defense.mjs";
 import {enterYinBisha,stepYinBisha,isYinBisha,yinBishaPack,sampleYinBisha} from "./stock-yin-bisha.mjs";
 import {yinFloorThrows} from "./stock-yin-throws.mjs";
 import {sampleStockThrowButton} from "./stock-throw-input.mjs";
@@ -5,7 +6,7 @@ import {beginStockAssistOrdinaryVictim,stepStockAssistOrdinaryVictim} from "./st
 // Original #435 ordinary Mode40 owner. Keep chain source and per-fighter
 // policies here rather than teaching the shared lane another ad hoc J table.
 import {createStockWalk} from "./stock-walk.mjs";
-import {createJumpPreviewState,resumeJumpFromAction} from "./jump-preview-state.mjs";
+import {createJumpPreviewState,resumeJumpFromAction,stepJumpPreview} from "./jump-preview-state.mjs";
 import {tickYinGround,isYinGroundClock,yinDirectionPack,sampleYinGround} from "./stock-yin-ground.mjs";
 import {enterYinGrantedJ1,enterYinFirstJ,stepYinFirstJ,readYinFirstJHitVO,readYinChainHitVO} from "./stock-yin-first-j.mjs";
 import {isOriginalYinChain} from "./original-stock-yin.mjs";
@@ -58,7 +59,7 @@ function castBisha(group,entry,a,input,c,x,clear){
  if(!entered)return;
  const n=prior?stepYinBisha(p,prior,{animation:c.animation,x,speedPlus:c.speedPlus??.5}):entered,
   gap=Math.max(0,(a.hitGap??0)-Number(c.animation));
- const actor={...a,...n,qi:prior?a.qi:n.qi,active:"yin-bisha",yinBisha:n,candidateJ:null,yinGround:null,yinThrow:null,
+ const actor={...a,...(!prior?clearYinDefense(a):{}),...n,qi:prior?a.qi:n.qi,active:"yin-bisha",yinBisha:n,candidateJ:null,yinGround:null,yinThrow:null,
   hitGap:gap,isAllowBeHit:!gap,canBeHit:!gap,cachedBodyFrame:n.bodyWarm?n.frame:null};
  return n.pose==="idle"?clear({...actor,yinBisha:null}):actor;
 }
@@ -69,12 +70,27 @@ function neutralCasterOnly(entry,battle,animation){
  return {...battle,outerTick:battle.outerTick+1,animation:false,contacts:Object.freeze([]),
   p2:{...a,...n,qi:a.qi,yinBisha:n,cachedBodyFrame:n.bodyWarm?n.frame:null}};
 }
+function dropFromYinGuard(a,b,input,c){
+ const prior=createJumpPreviewState({...createStockWalk(id,a),actionState:a.actionState}),camera={zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect};
+ const n=stepJumpPreview(prior,input,{world:c.tick,animation:c.animation,targetX:b.x,stage:c.stage,camera,
+  speedPlus:c.speedPlus??.5,actorSpeedPlus:c.speedPlus??.5,enabled:c.actionEnabled!==false,jumpEnabled:true,roofDropEnabled:true});
+ if(n.evidence.event!=="drop")return;
+ return {...a,...clearYinDefense(a),...n.actor,move:n,active:"move",grounded:!n.actor.inAir,cachedBodyFrame:c.animation?n.actor.frame:a.cachedBodyFrame};
+}
+function stepDefense(entry,a,b,input,c,fixed,clear){
+ if(!isYinDefenseEntry(entry)||c.mode!==40||a.slot!=="p2")return {actor:a};
+ if(a.yinDefenseResume&&c.animation)a={...a,yinDefenseResume:false,canBeHit:true,isAllowBeHit:true};
+ const g=yinDefense.step(entry,a,input,c,fixed,clear);
+ if(g?.grant==="roof-drop")return {actor:a,next:dropFromYinGuard(a,b,input,c)};
+ if(g?.grant)return {actor:a};
+ return {actor:a,next:g??undefined};
+}
 function stepGround(entry,a,target,input,c,x,clear){
  const j=enterYinGrantedJ1(entry,a,input,{enabled:c.actionEnabled!==false,x,speedPlus:c.speedPlus??.5});
  if(j)return {...a,...j,active:"candidate-j",candidateJ:j,yinGround:null,cachedBodyFrame:c.animation?j.frame:null};
  const n=tickYinGround(entry,{...a,x,actorSymbol:symbol},target,input,c);
  if(!n)return;
- const gap=Math.max(0,(a.hitGap??0)-Number(c.animation)),actor={...a,...n,active:"yin-ground",yinGround:n,candidateJ:null,
+ const gap=Math.max(0,(a.hitGap??0)-Number(c.animation)),actor={...a,...clearYinDefense(a),...n,active:"yin-ground",yinGround:n,candidateJ:null,
   qi:Math.min(300,a.qi+n.qiDelta),grounded:!n.inAir,cachedBodyFrame:n.bodyWarm?n.frame:null,hitGap:gap,canBeHit:!gap,isAllowBeHit:!gap};
  if(n.phase==="idle")return clear({...actor,yinGround:null});
  if(n.phase!=="fall")return actor;
@@ -82,11 +98,13 @@ function stepGround(entry,a,target,input,c,x,clear){
  return {...actor,...move.actor,move,active:"move",pose:"jump",frame:move.actor.frame,grounded:false,cachedBodyFrame:c.animation?move.actor.frame:null,yinGround:null};
 }
 function draw(entry,ctx,a,x,y){
+ if(isYinDefenseEntry(entry)&&isYinGuard(a))return entry.reactions.draw(ctx,a.frame,x,y,a.facing);
  if(a.active==="yin-bisha"&&isYinBisha(yinBishaPack(entry,a.yinBisha?.group),a.yinBisha))return yinBishaPack(entry,a.yinBisha.group).draw(ctx,a.frame,x,y,a.facing);
  if(a.active==="yin-throw"&&yinFloorThrows.isClock(entry.yinThrows,a.yinThrow))return entry.yinThrows.draw(ctx,a.frame,x,y,a.facing);
  if(a.active==="yin-ground"&&isYinGroundClock(entry,a.yinGround))return yinDirectionPack(entry,a.yinGround.group).draw(ctx,a.frame,x,y,a.facing);
 }
 function body(entry,a){
+ if(isYinDefenseEntry(entry)&&isYinGuard(a))return entry.reactions.bodyArea(a.frame,a.x,a.y,a.facing);
  if(a.active==="yin-bisha"&&isYinBisha(yinBishaPack(entry,a.yinBisha?.group),a.yinBisha))return yinBishaPack(entry,a.yinBisha.group).bodyArea(a.frame,a.x,a.y,a.facing);
  if(a.active==="yin-throw"&&yinFloorThrows.isClock(entry.yinThrows,a.yinThrow))return entry.yinThrows.bodyArea(a.frame,a.x,a.y,a.facing);
  if(a.active==="yin-ground"&&isYinGroundClock(entry,a.yinGround))return yinDirectionPack(entry,a.yinGround.group).bodyArea(a.frame,a.x,a.y,a.facing);
@@ -135,4 +153,4 @@ function audio(entry){
  return {ids:Object.keys(buffers).map(Number),buffers,cues:f=>f===153?[153]:f===355?[2153]:[...(entry.yinChain?.cueIds(f)??[]),...(entry.yinDirectionJ?.cueIds(f)??[]),...(entry.yinDirectionU?.cueIds(f)??[])],
   move:a=>a.pose==="walk"&&[14,19].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[],hurtId:204};
 }
-export const ground=Object.freeze({directions:enabled,chainArt,chainOptions,pollThrow,throwContact,stepThrowVictim,superCast,neutralCast,upperCast,neutralCasterOnly,stepGround,draw,body,contact,victimHurt,stepVictim,audio});
+export const ground=Object.freeze({directions:enabled,chainArt,chainOptions,pollThrow,throwContact,stepThrowVictim,stepDefense,guardSample:(e,a,b,w)=>w.mode===40&&a.id==="ichigo"&&isYinGuard(b)?yinDefense.sample(e,a,b):undefined,guardResolve:(e,h,a,b)=>isYinGuard(b)?yinDefense.resolve(e,h,a,b):null,clearDefense:clearYinDefense,breakDefenseFreeze:h=>h?.kind==="break"&&h.id==="k1"&&h.target==="p2"&&h.effectType===1,ownsDefenseEnergy:(old,next)=>next.active==="yin-guard"||old.active==="yin-guard"&&next.active==="move"&&next.pose==="idle",keepEnergy:(e,a)=>isYinDefenseEntry(e)?{energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true}:{},superCast,neutralCast,upperCast,neutralCasterOnly,stepGround,draw,body,contact,victimHurt,stepVictim,audio});

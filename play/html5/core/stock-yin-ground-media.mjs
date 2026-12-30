@@ -1,3 +1,4 @@
+import {isOriginalStockLightSlashGuard} from "./original-stock-light-slash-guard.mjs";
 import {isOriginalStockHeavyContact} from "./original-stock-heavy-hit.mjs";
 import {isOriginalNarutoThrow1Contact} from "./original-naruto-throw1.mjs";
 import {isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
@@ -35,9 +36,10 @@ function shadows(entry){
 }
 export function createYinGroundMedia(entry,slash,{getSfxGain,rng=Math.random,magicAudio}={}){
  if(entry?.id!=="yin"||!isOriginalYinChain(entry.yinChain)||!isOriginalTentenType6(entry.yinType6)||!isOriginalLaunchImpactMedia(entry.yinLaunch)||!isVerifiedOriginalFirstJFx(slash))return null;
- const {yinLaunch:launch,yinType6:heavy,yinMagic:magic,dash,yinThrowFx:catchFx,yinThrowHeavy:heavy3,yinHurtVoice:voice}=entry,shadow=shadows(entry);
- if(!isOriginalYinDirection(entry.yinDirectionJ,"direction-j")||!isOriginalYinDirection(entry.yinDirectionU,"direction-u")||!magic||!magicAudio||!dash?.dust||!dash.audio||!isOriginalNarutoThrow1Contact(catchFx)||!isOriginalStockHeavyContact(heavy3)||!isOriginalIchigoHurtVoice(voice))return null;
+ const {yinLaunch:launch,yinType6:heavy,yinMagic:magic,dash,yinThrowFx:catchFx,yinThrowHeavy:heavy3,yinHurtVoice:voice,yinGuardFx:guardFx}=entry,shadow=shadows(entry);
+ if(!isOriginalYinDirection(entry.yinDirectionJ,"direction-j")||!isOriginalYinDirection(entry.yinDirectionU,"direction-u")||!magic||!magicAudio||!dash?.dust||!dash.audio||!isOriginalNarutoThrow1Contact(catchFx)||!isOriginalStockHeavyContact(heavy3)||!isOriginalIchigoHurtVoice(voice)||!isOriginalStockLightSlashGuard(guardFx))return null;
  const track=createStockHitEffectTrack(e=>{
+  if(e.source===603)return guardFx.read(e.age);
   if(e.source===519){const cell=slash.frames[Math.max(0,e.age-1)];return cell?{image:slash.atlas,cell}:null;}
   if(e.source===386)return dash.dust(e.age);
   if(e.source===397)return catchFx.read(e.age);
@@ -48,13 +50,18 @@ export function createYinGroundMedia(entry,slash,{getSfxGain,rng=Math.random,mag
   return launch.floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age);
  },{stackShine:true});
  const sound=createLocalRoundAudio({...voice.audio,25:catchFx.audio,9:heavy3.audio[9],1:slash.audio.hit,4:magicAudio,6:launch.impact.audio,18:dash.audio,29:heavy.voice,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2]},[1,2,3,4,6,9,18,25,29,16,22,23],{getSfxGain});
+ const guardAudio=createLocalRoundAudio({2:guardFx.audio},[2],{getSfxGain});
  const play=n=>{sound.play(n);track.cue(n);};
- return Object.freeze({unlock:sound.unlock,step(animation,contacts,battle,prior,worldRan){
+ return Object.freeze({unlock(){sound.unlock();guardAudio.unlock();},step(animation,contacts,battle,prior,worldRan){
    track.advance(animation);if(animation)shadow.advance(prior.p2);
    const a=battle.p2,q=a.yinGround;
    if(worldRan&&q!==prior.p2.yinGround&&isYinGroundClock(entry,q)){
     if(q.dustCue){track.mark({source:386,x:a.x,y:a.y,facing:a.facing,age:0});play(18);}
     if(q.shine)track.flash(.3);
+   }
+   for(const h of contacts)if(h.target==="p2"&&h.id==="k1"&&["block","break"].includes(h.kind)){
+    track.mark({source:603,...h.hitCenter,age:0,facing:h.facing,add:true});guardAudio.play(2);track.cue(2);
+    if(h.kind==="break"){track.mark({source:679,...h.hitCenter,age:0,facing:battle.p2.facing,add:true});track.startShakeX(6,400);play(6);}
    }
    for(const h of contacts)if(h.attacker==="p2"&&h.kind==="hit"){
     const type=h.hitType;
@@ -72,5 +79,5 @@ export function createYinGroundMedia(entry,slash,{getSfxGain,rng=Math.random,mag
     else if(e.type==="normal-floor"||e.type==="low-floor"){track.mark({source:e.symbol,x:e.x,y:e.y,age:0});track.startShake(e.shakeY,500);play(e.soundId);}
    }
   },draw:track.draw,drawShadows:shadow.draw,drawReaction:(ctx,a)=>drawFirstFormLaunch(ctx,a,launch),
-  shiftY:track.shiftY,shine:track.shine,witness:()=>({...track.witness(),captures:shadow.count()}),dispose(){sound.destroy();shadow.dispose();}});
+  shiftX:track.shiftX,shiftY:track.shiftY,shine:track.shine,witness:()=>({...track.witness(),captures:shadow.count()}),dispose(){sound.destroy();guardAudio.destroy();shadow.dispose();}});
 }
