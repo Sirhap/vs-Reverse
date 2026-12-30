@@ -63,7 +63,7 @@ try{
   await p.keyboard.down("KeyA");await wait(w=>w.f.p1.facing===-1&&w.f.p1.pose==="walk","P1 face back",4);await p.keyboard.up("KeyA");await wait(ready,"mirrored stand");
   const now=(await read()).f;assert(now.p1.x>now.p2.x&&now.p1.facing===-1&&now.p1.y===now.p2.y);
  }
- for(const near of mirror||route==="neutral-u-steel"?[true]:(route==="up-u-walk"||route==="walk-grants"||route==="capture-boundary"||route==="air-cancel"||route?.startsWith("air-projectiles"))?[false]:[false,true]){
+ for(const near of mirror||route==="neutral-u-steel"||route==="air-air-j"?[true]:(route==="up-u-walk"||route==="walk-grants"||route==="capture-boundary"||route==="air-cancel"||route==="air-air-u"||route?.startsWith("air-projectiles"))?[false]:[false,true]){
   await wait(ready,"ready");let w=await read(),inward=w.f.p2.x>w.f.p1.x?"ArrowLeft":"ArrowRight",away=inward==="ArrowLeft"?"ArrowRight":"ArrowLeft",gap=Math.abs(w.f.p2.x-w.f.p1.x);
   if(near){await p.keyboard.down(inward);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)<=29&&z.f.p2.facing===(inward==="ArrowLeft"?-1:1),"near actual walk",4);await p.keyboard.up(inward);}
   else {await p.keyboard.down(away);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)>240&&z.f.p2.facing===(away==="ArrowLeft"?-1:1),"remote reverse",4);await p.keyboard.up(away);}

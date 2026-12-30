@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 export async function practiceAir({p,rows,wait,read,route,near,mirror}){
  const idle=w=>w.f.p1.pose==="idle"&&w.f.p2.pose==="idle"&&!w.f.freeze;
- if(route.startsWith("air-projectiles")){
+ const airPairJ=route==="air-air-j",airPairU=route==="air-air-u";
+ if(route.startsWith("air-projectiles")||airPairU){
   const desired=route==="air-projectiles-mid"?95:route==="air-projectiles-close"?37:187;
   const f=(await read()).f,inward=f.p2.x>f.p1.x?"ArrowLeft":"ArrowRight",away=inward==="ArrowRight"?"ArrowLeft":"ArrowRight";
   if(Math.abs(f.p2.x-f.p1.x)<desired+3){
@@ -11,10 +12,14 @@ export async function practiceAir({p,rows,wait,read,route,near,mirror}){
   await p.keyboard.down(inward);await wait(w=>Math.abs(w.f.p2.x-w.f.p1.x)<=desired&&w.f.p2.facing===(inward==="ArrowLeft"?-1:1),"native projectile range",4);await p.keyboard.up(inward);await wait(idle,"spread real stand");
  }
  const t=(await read()).f.tick,baseline=await p.evaluate(()=>({actor:toushirouObserved.airActor,shot:toushirouObserved.airShot,blast:toushirouObserved.airHitShot,slash:toushirouObserved.slash,ice:toushirouObserved.ice,loop:toushirouObserved.loop,tint:toushirouObserved.iceTint,pcm:toushirouObserved.formats.length}));
- const isJ=route==="air-j"||route==="air-cancel",isU=route!=="air-j",spread=route.startsWith("air-projectiles");
+ const isJ=route==="air-j"||route==="air-cancel"||airPairJ,isU=route!=="air-j"&&!airPairJ,spread=route.startsWith("air-projectiles")||airPairU;
  let initial=(await read()).f;
+ if(airPairJ)await p.keyboard.down("KeyK");
  await p.keyboard.down("Numpad2");await wait(w=>w.f.p2.pose==="jump"&&w.f.p2.frame===58,"native K launch",4);await p.keyboard.up("Numpad2");
- if((spread&&route!=="air-projectiles-close")||near&&route!=="air-projectiles-close"){
+ if(airPairJ){
+  await p.keyboard.up("KeyK");
+  await wait(w=>w.f.p1.pose==="jump"&&w.f.p2.pose==="jump"&&w.f.p1.vecY>=0&&w.f.p2.vecY>=0&&w.f.p1.y<520&&w.f.p2.y<520&&Math.abs(w.f.p1.y-w.f.p2.y)<30,"two native K apex actors",4);
+ }else if(!airPairU&&((spread&&route!=="air-projectiles-close")||near&&route!=="air-projectiles-close")){
   const minimum=route==="air-j"?540:spread?500:535;
   await wait(w=>w.f.p2.pose==="jump"&&w.f.p2.frame>=63&&w.f.p2.frame<=68&&w.f.p2.vecY>=0&&w.f.p2.y>=minimum&&w.f.p2.y<570,"native descending source",4);
  }else await wait(w=>w.f.p2.pose==="jump"&&w.f.p2.frame>=58&&w.f.p2.frame<68&&w.f.p2.y<480,"native high source",4);
@@ -32,13 +37,17 @@ export async function practiceAir({p,rows,wait,read,route,near,mirror}){
  }else{
   await p.keyboard.down(key);await wait(w=>w.f.p2.toushirouAir?.phase===phase,"native physical air key",4);await p.keyboard.up(key);
  }
+ if(airPairU){
+  await wait(w=>w.f.p2.frame===114,"armed projectile before actual P1 K",4);await p.keyboard.down("KeyK");
+  await wait(w=>w.f.p1.pose==="jump"&&w.f.p1.frame===59,"native target launch",4);await p.keyboard.up("KeyK");
+ }
  if(route==="air-cancel"){
   await wait(w=>w.f.p2.frame===92,"native early F92",4);await p.keyboard.down("Numpad4");await wait(w=>w.f.p2.frame===93,"early U stays J",4);await p.keyboard.up("Numpad4");
   await wait(w=>w.f.p2.frame===94&&w.f.p2.toushirouAir?.skillGrant,"native F94 grant",4);await p.keyboard.down("Numpad4");
   await wait(w=>[103,104].includes(w.f.p2.frame)&&w.f.p2.toushirouAir?.phase==="air-u","native direct F94→U",4);await p.keyboard.up("Numpad4");
  }
  await wait(w=>w.f.p2.frame===68&&w.f.p2.active==="move","native air action fall",4);
- if(route==="air-j"&&!near){
+ if(isJ&&!isU&&!near){
   const before=(await read()).f;
   assert(before.p2.toushirouJump?.airHitTimes===0,"spent original air quota");
   await p.keyboard.down("Numpad1");await p.clock.runFor(23);await p.keyboard.up("Numpad1");
@@ -95,6 +104,13 @@ export async function practiceAir({p,rows,wait,read,route,near,mirror}){
   assert(!births.length&&!ice.length&&gain.length===0);
   if(near){assert.equal(j.length,1);assert.equal(j[0].sourceFrame,91);assert.equal(j[0].hpAfter,960);assert.equal(j[0].hurtVelocity.x,mirror?5:-5);}
   else assert(!j.length);
+ }
+ if(airPairJ||airPairU){
+  const contact=airPairJ?j[0]:ice[0];assert(contact,"true air-to-air contact");
+  const at=h.findIndex(w=>w.contacts.some(q=>q.id===contact.id&&q.sourceFrame===contact.sourceFrame&&q.hpAfter===contact.hpAfter));
+  assert(at>0&&h[at-1].p1.pose==="jump"&&h[at-1].p1.y<570&&h[at].p1.y<570,"original airborne target, not ground stand");
+  if(airPairJ){assert.equal(contact.hurtVelocity.y,-3);assert(!h.some(w=>w.p1.frame===790));}
+  console.log(JSON.stringify({airPair:true,kind:contact.id,targetBefore:[h[at-1].p1.frame,h[at-1].p1.y],targetAfter:[h[at].p1.frame,h[at].p1.y]}));
  }
  if(spread){const wanted=route==="air-projectiles-mid"?"tz1":route==="air-projectiles-close"?"tz2":"tz";assert(ice.some(h=>h.id===wanted)&&media.ice>0&&media.loop>0&&media.tint>0);assert.equal(cue([32128,22050,1]),ice.length);}
  if(route==="air-u"&&near){assert.deepEqual(j.map(q=>[q.sourceFrame,q.hpAfter]),[[109,960]]);assert.deepEqual(ice.map(q=>[q.id,q.sourceFrame,q.hpAfter]),[["tz1",118,860]]);}

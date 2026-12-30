@@ -69,6 +69,8 @@ SUITES = {
         "source-air": Case("original-toushirou-air.browser.mjs"),
         "air-clock": Case("stock-toushirou-air-clock.browser.mjs"),
         "air-j": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_DIRECTION":"air-j"}),
+        "air-air-j": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_DIRECTION":"air-air-j"}),
+        "air-air-u": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_DIRECTION":"air-air-u"}),
         "air-u": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_DIRECTION":"air-u"}),
         "air-cancel": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_DIRECTION":"air-cancel"}),
         "air-projectiles": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_DIRECTION":"air-projectiles"}),
