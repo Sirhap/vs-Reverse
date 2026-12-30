@@ -9,7 +9,10 @@ const pins=Object.freeze({dash:"e08ee1cc0d3fc40772332587c4589eea0b33ca095ef80e52
  "direction-j":"1f2191feb5550ffda17712043e5406746c7ec2ed833d392b6b036eece4e8b11b",
  chain:"925f2f81d0d48e3289ac52cf9a08c9ee0504515da4027195596f46b15c03e186",
  j1:"675c3c8bdba5b7c2791c8b3ec71f8c572f2ce36951c94ceb537141dc4044c107",
- reactions:"3bc608255dc17adb021845e56abc94c59d0a9ddb875c3c0c36e7384c726dfea8"});
+ reactions:"3bc608255dc17adb021845e56abc94c59d0a9ddb875c3c0c36e7384c726dfea8",
+ bisha:"54d2a400b8ffa0b26bf1274a7bbbe0eaa242714f68a3e5d1ba43fe7c4ed95608",
+ "bisha-up":"fe811f6de6a6715cd27761960ae4bc21211906961c233865d9025ef7eefd38b3",
+ "bisha-super":"a1bb01186b083f2ae4b196d6a076fe4ee7412383514a3049f7711277732d8890"});
 const own=new WeakMap();
 export const loadOriginalDidalaThrow1=o=>load("throw1",o),isOriginalDidalaThrow1=p=>own.get(p)==="throw1";
 export const loadOriginalDidalaThrow2=o=>load("throw2",o),isOriginalDidalaThrow2=p=>own.get(p)==="throw2";
@@ -18,6 +21,9 @@ export const loadOriginalDidalaAirJ=o=>load("air-j",o),isOriginalDidalaAirJ=p=>o
 export const loadOriginalDidalaDash=o=>load("dash",o),loadOriginalDidalaChain=o=>load("chain",o),loadOriginalDidalaDirectionJ=o=>load("direction-j",o),loadOriginalDidalaGroundU=o=>load("ground-u",o);
 export const loadOriginalDidalaMotion=o=>load("motion",o),loadOriginalDidalaFirstJ=o=>load("j1",o),loadOriginalDidalaReactions=o=>load("reactions",o);
 export const isOriginalDidalaMotion=p=>own.get(p)==="motion",isOriginalDidalaDash=p=>own.get(p)==="dash",isOriginalDidalaFirstJ=p=>own.get(p)==="j1",isOriginalDidalaReactions=p=>own.get(p)==="reactions",isOriginalDidalaChain=p=>own.get(p)==="chain",isOriginalDidalaDirectionJ=p=>own.get(p)==="direction-j",isOriginalDidalaGroundU=p=>own.get(p)==="ground-u";
+export const loadOriginalDidalaBisha=o=>load("bisha",o),isOriginalDidalaBisha=p=>own.get(p)==="bisha";
+export const loadOriginalDidalaBishaUp=o=>load("bisha-up",o),isOriginalDidalaBishaUp=p=>own.get(p)==="bisha-up";
+export const loadOriginalDidalaBishaSuper=o=>load("bisha-super",o),isOriginalDidalaBishaSuper=p=>own.get(p)==="bisha-super";
 const transform=(ctx,[a,b,c,d,tx,ty])=>ctx.transform(a/65536,b/65536,c/65536,d/65536,tx/20,ty/20);
 const point=([a,b,c,d,tx,ty],x,y)=>[(a*x+c*y)/65536+tx/20,(b*x+d*y)/65536+ty/20];
 const valid=(x,y,face)=>Number.isFinite(x)&&Number.isFinite(y)&&[1,-1].includes(face);
@@ -28,10 +34,11 @@ async function load(group,{signal}={}){
    if(await winnerDigest(raw)!==pin)throw Error("Didala source pin"); return raw;
  };
  try{
-  const m=JSON.parse(new TextDecoder().decode(await bytes("manifest.json","application/json",20000,pins[group])));
+  const bisha=group==="bisha"||group==="bisha-up"||group==="bisha-super";
+  const m=JSON.parse(new TextDecoder().decode(await bytes("manifest.json","application/json",bisha?200000:20000,pins[group])));
   if(m.schema!=="didala-"+group+"/v1"||m.actor!==524||m.source!=="3af9755efc048c4d68229105d9faf77080d98df4e7abd94d87d1e3c796ef78c7"||m.outer.join()!=="65536,0,0,65582,-13,-478")throw Error("Didala identity");
   for(const [key,info] of Object.entries({actor:m.atlas,...m.faces})){
-   const b=await bytes(info.path,"image/png",100000,info.sha256),im=await createImageBitmap(new Blob([b],{type:"image/png"}));
+   const b=await bytes(info.path,"image/png",bisha?5000000:100000,info.sha256),im=await createImageBitmap(new Blob([b],{type:"image/png"}));
    image.set(key,im);if(im.width!==info.width||im.height!==info.height)throw Error("Didala image dimensions");
   }
   for(const [key,info] of Object.entries({...m.audio,...m.voices})){
@@ -65,6 +72,7 @@ async function load(group,{signal}={}){
   const pack=Object.freeze({
    face:role=>image.get(role)??null,sound:m.cues?
     (f,channel=0)=>audio.get(m.cues[f]?.[channel])??null:f=>audio.get(f)??null,
+   ...(m.cues?{soundCues:f=>Object.freeze(Object.hasOwn(m.cues,f)?[...m.cues[f]]:[])}:{}),
    voice:key=>["hurt","hurt1","hurtFly","fly","die"].includes(key)?voices.get("hurt")??null:null,
    bodyArea:(f,x,y,face)=>box(1,f,x,y,face),attackArea:(f,x,y,face)=>box(2,f,x,y,face),
    attackLabel:f=>image.size?row(f)?.[3]??null:null,
@@ -73,9 +81,11 @@ async function load(group,{signal}={}){
     if(!layers||!im||!valid(x,y,face)||!Number.isSafeInteger(childTick)||childTick<0)return false;
     ctx.save();
     try{ctx.translate(x,y);ctx.scale(face,1);transform(ctx,m.outer);
-     for(const [sym,mat,alpha,phase] of layers){
-      const chain=m.children[sym],[leaf,nested]=chain[(f===1||f>=45&&f<50||f>=65&&f<70?childTick:phase)%chain.length],[sx,sy,w,h,ox,oy]=m.cells[leaf];
-      ctx.save();try{transform(ctx,mat);transform(ctx,nested);ctx.globalAlpha*=alpha/256;ctx.drawImage(im,sx,sy,w,h,ox,oy,w,h);}finally{ctx.restore();}
+     for(const [sym,mat,alpha,phase,blend] of layers){
+      const chain=m.children[sym],item=chain[(f===1||f>=45&&f<50||f>=65&&f<70?childTick:phase)%chain.length];
+      if(!item)continue;
+      const [leaf,nested]=item,[sx,sy,w,h,ox,oy]=m.cells[leaf];
+      ctx.save();try{if(blend)ctx.globalCompositeOperation=blend;transform(ctx,mat);transform(ctx,nested);ctx.globalAlpha*=alpha/256;ctx.drawImage(im,sx,sy,w,h,ox,oy,w,h);}finally{ctx.restore();}
      }
     }finally{ctx.restore();}
     return true;

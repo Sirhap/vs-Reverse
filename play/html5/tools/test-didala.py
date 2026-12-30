@@ -16,11 +16,13 @@ ROOT = Path(__file__).resolve().parents[1]
 TESTS = ROOT / "tests"
 RESULTS = ROOT / "test-results" / "didala"
 ENTRY = "stock-default-didala-ground.browser.mjs"
-ROUTES = "touch jump air-j air-u air-dash throws throws-keyboard guard left mirror direction grants bomb up-u down-u".split()
+ROUTES = "touch jump air-j air-u air-dash throws throws-keyboard guard bisha left mirror direction grants bomb up-u down-u".split()
 MISSING = {
     "missing-air-j": "stock-didala-air-j/actor.png",
     "missing-air-u": "stock-didala-air-u/actor.png",
     "missing-throw": "stock-didala-throw2/sound-279.wav",
+    "missing-bisha": "stock-didala-bisha/actor.png",
+    "missing-bisha-sound": "stock-didala-bisha/sound-338.wav",
 }
 
 
@@ -75,7 +77,7 @@ def run_case(name, spec, env, folder, attempt):
     file, options = spec
     output = folder / name / str(attempt)
     output.mkdir(parents=True)
-    capture = str(output / ("capture" if name in ("touch", "throws", "throws-keyboard", "guard") else "capture.png"))
+    capture = str(output / ("capture" if name in ("touch", "throws", "throws-keyboard", "guard", "bisha") else "capture.png"))
     start = monotonic()
     with (output / "run.log").open("w") as log:
         with subprocess.Popen(

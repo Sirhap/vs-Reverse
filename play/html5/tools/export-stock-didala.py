@@ -17,18 +17,44 @@ GROUPS={'throw1':set(range(411,427)), 'throw2':set(range(433,471)),
         'j1':set(range(125,136)), 'reactions':{*range(883,907),*range(907,957),*range(969,982),*range(1090,1116),*range(1120,1144)},
         'chain':{*range(141,159),*range(160,180),*range(182,210)},
         'direction-j':{*range(215,246),*range(250,270),*range(271,290)},
-        'ground-u':{*range(301,326),*range(334,379),*range(380,404)}}
+        'ground-u':{*range(301,326),*range(334,379),*range(380,404)},
+        'bisha':set(range(478,583)),'bisha-up':set(range(583,709)),'bisha-super':set(range(709,844))}
 CUES={'throw1':{416:[100,101]},'throw2':{440:74,448:279},
-      'air-u':{},'air-j':{82:46},'ground-u':{302:100,304:75,339:205,343:101,355:62,381:100,382:32},'direction-j':{216:74,219:130,252:100,253:101,272:46},'chain':{145:46,162:100,163:101,184:110,186:101},'dash':{30:32},'motion':{993:358,1004:522,1057:358},'j1':{128:46},'reactions':{971:32,1095:523}}
+      'air-u':{},'air-j':{82:46},'ground-u':{302:100,304:75,339:205,343:101,355:62,381:100,382:32},'direction-j':{216:74,219:130,252:100,253:101,272:46},'chain':{145:46,162:100,163:101,184:110,186:101},'dash':{30:32},'motion':{993:358,1004:522,1057:358},'j1':{128:46},'reactions':{971:32,1095:523},
+      'bisha':{501:[338,339],533:[347],539:[279]},
+      'bisha-up':{593:[358],622:[338,379],649:[347],656:[279]},
+      'bisha-super':{716:[384],730:[358],749:[402],774:[347],778:[279],800:[279],804:[279],808:[279]}}
 THROW_MARKS={'throw1':{412:'sh1atm',413:'sh1atm',419:'sh12atm',420:'sh12atm'},
              'throw2':{434:'sh2atm',435:'sh2atm',448:'sh22atm',449:'sh22atm'}}
+BISHA_GROUPS=('bisha','bisha-up','bisha-super')
+BISHA_MARKS={'bisha':{**{f:'bsatm' for f in range(501,539)},**{f:'bs2atm' for f in range(539,546)}},
+             'bisha-up':{**{f:'sbs1atm' for f in range(622,650)},**{f:'sbsatm' for f in range(655,663)}},
+             'bisha-super':{**{f:'cbs1atm' for f in (*range(778,781),*range(800,803),*range(804,807))},**{f:'cbsatm' for f in range(808,811)}}}
+BISHA_BLEND={4:'screen',5:'lighten'}
+FACE_SHA={3:'a3d2796fc9329ffeb00b83779959b4685dee85d863536c6ca8ea0ab9f4a674c5',2:'a68df20b79518131c2ac7ee961ba82437dbe110ebbf162aec84c9940071e49e4'}
 VOICES={'hurt':1}
 def shared_sound(i,base,frame):
     folder=TOOLS.parent/'assets'/('stock-didala-'+base)
     record=json.loads((folder/'manifest.json').read_bytes())['audio'][str(frame)]
     assert record['id']==i and W['sha']((folder/record['path']).read_bytes())==record['sha256']
     return dict(record,path=f"../{folder.name}/{record['path']}")
-NESTED={15:12,41:6,125:1,500:5,505:6,510:6,521:12}
+NESTED={15:12,41:6,125:1,500:5,505:6,510:6,521:12,328:9,346:9,399:2,489:35,497:1}
+def pack_shelves(tiles,max_width=4096):
+    x=1;y=1;row_h=0;rects={};used_w=1
+    for leaf in sorted(tiles):
+        w,h=tiles[leaf][:2]
+        if x+w+1>max_width and x>1:
+            y+=row_h+1;x=1;row_h=0
+        rects[leaf]=(x,y,w,h)
+        x+=w+1;row_h=max(row_h,h);used_w=max(used_w,x)
+    grid_w=used_w;grid_h=y+row_h+1
+    data=bytearray(grid_w*grid_h*4)
+    for leaf,(sx,sy,w,h) in rects.items():
+        raw=tiles[leaf][2]
+        for row in range(h):
+            start=((sy+row)*grid_w+sx)*4
+            data[start:start+w*4]=raw[row*w*4:(row+1)*w*4]
+    return W['as_png'](grid_w,grid_h,bytes(data)),grid_w,grid_h,rects
 def color_id(leaf,mul,add):
     if isinstance(add,tuple):
         assert (mul,add)==(256,(255,0,0));return 100000000+leaf
@@ -37,10 +63,10 @@ def decode_sound(g,i,path):
     tag=g(14,i);assert tag[2]>>4==2
     hz=(5512,11025,22050,44100)[(tag[2]>>2)&3]; channels=(tag[2]&1)+1
     count,seek=struct.unpack_from('<Ih',tag,3);mp3=tag[9:]
-    if i in (62,130):
-        # Native #130/#62 consist of full 576-sample MPEG2.5 frames,
+    if i in (62,130,402):
+        # Native #130/#62/#402 consist of full 576-sample MPEG2.5 frames,
         # followed by seven authored non-frame bytes. Keep declared PCM.
-        frames,tail=(16,'ff030c000000ca') if i==130 else (20,'ff03140000007f')
+        frames,tail=(16,'ff030c000000ca') if i==130 else (20,'ff03140000007f') if i==62 else (14,'ff030c00000026')
         end=104*frames;assert count==576*frames and seek==0 and len(mp3)==end+7 and mp3[-7:]==bytes.fromhex(tail)
         assert all(mp3[k:k+2]==b'\xff\xe3' for k in range(0,end,104));mp3=mp3[:end]
     pcm=subprocess.run(['ffmpeg','-v','error','-xerror','-f','mp3','-i','pipe:0','-f','s16le','pipe:1'],input=mp3,capture_output=True,check=True).stdout
@@ -67,7 +93,7 @@ def export(assets,jar,out):
     assert W['frame_states'](W['tags'](g(39,5),4),1)[0][1]=={1:(4,W['IDENTITY'],None)}
     assert W['rect'](g(32,4),2)[0]==(0,1319,0,810)
     air_sounds=[]
-    wanted=set.union(*GROUPS.values()); cues={};tags=[];f=1; filtered=set();placed={};phases={}
+    wanted=set.union(*GROUPS.values()); cues={};tags=[];f=1; filtered=set();placed={};phases={};blends={};blends_at={}
     for k,b in W['tags'](g(39,524),4):
         if k in (26,70):
             flag=b[0];dep=W['u16'](b,1 if k==26 else 2);n=3 if k==26 else 4
@@ -79,24 +105,31 @@ def export(assets,jar,out):
             if flag&16:n+=2
             if flag&32:n=b.index(0,n)+1
             if flag&2 and not flag&1:filtered.discard(dep)
-            if k==70 or flag&64:
-                # Track filtered/masked layers until removal; no selected pose
-                # may contain them.
-                filtered.add(dep)
-                if flag&64:flag&=~64
-                k,b=26,bytes([flag])+b[2:n] if k==70 else bytes([flag])+b[1:n]
+            if k==70 and 478<=f<=843:
+                # Super cut-in PlaceObject3 layers carry only BlendMode (4=screen, 5=lighten), no filter or clip depth.
+                assert flag==22 and b[1]==2 and n+1==len(b) and b[n] in BISHA_BLEND
+                blends[dep]=b[n]
+                k,b=26,bytes([flag])+b[2:n]
+            else:
+                if flag&2 and not flag&1:blends[dep]=1
+                if k==70 or flag&64:
+                    # Track filtered/masked layers until removal; no selected pose
+                    # may contain them.
+                    filtered.add(dep)
+                    if flag&64:flag&=~64;blends.pop(dep,None)
+                    k,b=26,bytes([flag])+b[2:n] if k==70 else bytes([flag])+b[1:n]
         elif k==28:
-            dep=W['u16'](b);filtered.discard(dep);placed.pop(dep,None)
+            dep=W['u16'](b);filtered.discard(dep);placed.pop(dep,None);blends.pop(dep,None)
         if k==15 and f in wanted:
             expected={82:bytes.fromhex('02a6140000'),355:bytes.fromhex('0138180000'),219:bytes.fromhex('080100000000453e6c3f'),993:bytes.fromhex('080100000000f041083f'),1057:bytes.fromhex('080100000000f041083f')}
             assert b[2:]==expected.get(f,b'\0')
             if f==99:air_sounds.append(W['u16'](b))
-            elif f==416:cues.setdefault(f,[]).append(W['u16'](b))
+            elif f==416 or 478<=f<=843:cues.setdefault(f,[]).append(W['u16'](b))
             else:cues[f]=W['u16'](b)
         tags.append((k,b))
         if k==1:
             assert f not in wanted or not filtered
-            if f in wanted:phases[f]=dict(placed)
+            if f in wanted:phases[f]=dict(placed);blends_at[f]={d:c for d,c in blends.items() if c!=1}
             f+=1
     assert air_sounds==([74,75] if 'air-u' in GROUPS else [])
     assert f==1153
@@ -110,27 +143,33 @@ def export(assets,jar,out):
                     assert sym=={'zh1atm':198,'zh3atm':268,'tzatm':73}[name] and mat[:4]==W['IDENTITY'][:4]
                     if f in (99,304,382):spawns[sym]=mat
                     continue
-                assert name in ('AImain','bdmn','tkatm','k1atm','k2atm','k3atm','k4atm','kj1atm','kj2atm','kj21atm','zh21atm','zh2atm','sh1atm','sh12atm','sh2atm','sh22atm') and (name=='AImain' or sym in (5,59))
+                assert name in ('AImain','bdmn','tkatm','k1atm','k2atm','k3atm','k4atm','kj1atm','kj2atm','kj21atm','zh21atm','zh2atm','sh1atm','sh12atm','sh2atm','sh22atm','bsatm','bs2atm','sbs1atm','sbsatm','cbs1atm','cbsatm') and (name=='AImain' or sym in (5,59))
                 if name!='AImain':markers[name]=mat
                 continue
             mul=color[0][0];add=color[1][0]
             if color==((256,256,256,256),(255,0,0,0)):add=(255,0,0)
             else:
                 assert color==((mul,mul,mul,256),(add,add,add,0))
-                assert (mul,add) in {(256,0),(171,85),(85,170),(0,255),(64,191),(128,128),(192,64)}
+                assert (mul,add) in {(256,0),(171,85),(85,170),(0,255),(64,191),(128,128),(192,64),(189,66),(151,104),(113,142),(76,179),(38,217)}
             key=color_id(sym,mul,add)
-            visual.append([key,mat,256,max(0,f-phases[f][dep])])
+            item=[key,mat,256,max(0,f-phases[f][dep])]
+            if 478<=f<=843 and blends_at[f].get(dep,1)!=1:
+                item.append(BISHA_BLEND[blends_at[f][dep]])
+            visual.append(item)
             if key not in children:
                 if sym in NESTED:
                     st=g(39,sym);count=W['u16'](st,2);assert count==NESTED[sym]
                     anim=[]
                     for _,layer in J['tracked_frames'](W['tags'](st,4),set(range(1,count+1))).values():
-                        assert set(layer)=={1};leaf,cm,n,c=layer[1];assert n is None and c==J['COLOR_IDENTITY']
+                        assert len(layer)==1 or (sym==489 and not layer)
+                        if not layer:anim.append(None);continue
+                        leaf,cm,n,c=next(iter(layer.values()));assert n is None and c==J['COLOR_IDENTITY']
                         anim.append([leaf,cm])
                 else:anim=[[sym,W['IDENTITY']]]
-                leaves.update(leaf for leaf,_ in anim)
-                children[key]=[[color_id(leaf,mul,add),cm] for leaf,cm in anim]
-                for leaf,_ in anim:variants[color_id(leaf,mul,add)]=(leaf,mul,add)
+                leaves.update(entry[0] for entry in anim if entry is not None)
+                children[key]=[[color_id(entry[0],mul,add),entry[1]] if entry is not None else None for entry in anim]
+                for entry in anim:
+                    if entry is not None:variants[color_id(entry[0],mul,add)]=(entry[0],mul,add)
         assert bool(visual)==(f not in (33,34,35,973,974,975))
         labels=[k for k in markers if k.endswith('atm')];assert len(labels)<=1
         rows[f]=[visual,markers.get('bdmn'),markers.get(labels[0]) if labels else None]
@@ -138,6 +177,11 @@ def export(assets,jar,out):
             group='throw1' if f<427 else 'throw2'
             mark=labels[0] if labels else None
             assert mark==THROW_MARKS[group].get(f) and ('bdmn' in markers)==(group=='throw1')
+            rows[f].append(mark)
+        if 478<=f<=843:
+            group='bisha' if f<583 else 'bisha-up' if f<709 else 'bisha-super'
+            mark=labels[0] if labels else None
+            assert mark==BISHA_MARKS[group].get(f)
             rows[f].append(mark)
     expected=set()
     for group,marks in THROW_MARKS.items():
@@ -147,6 +191,8 @@ def export(assets,jar,out):
     if 'chain' in GROUPS:expected.update([145,146,147,164,165,166,186,187,188])
     if 'direction-j' in GROUPS:expected.update([219,220,221,253,254,255,271,272,273])
     if 'ground-u' in GROUPS:expected.update(range(343,360))
+    for group,marks in BISHA_MARKS.items():
+        if group in GROUPS:expected.update(marks)
     assert set(f for f in wanted if rows[f][2] is not None)==expected
     shots={}
     groups={'ground-u':(198,268),'air-u':(73,)}
@@ -182,13 +228,34 @@ def export(assets,jar,out):
             # Bullet.setHitVO uses only the named main child when present.
             # Otherwise it caches the entire sprite, including hitmc.
             shots[symbol]=dict(symbol=symbol,spawn=[tx/20,ty/20,OUTER[4]/20,OUTER[5]/20],bounds=[l/20,(scale*(ty+top)-ty)/20,(r-l)/20,(bot-top)*scale/20],rows=sr,loop=4,hit=5,remove=total-1)
-    rasters={}
+    rasters={};face_pngs={}
+    face_cids={2 if grp=='bisha-super' else 3 for grp in GROUPS if grp in BISHA_GROUPS}
     with TemporaryDirectory() as tmp:
         tmp=Path(tmp); ids=','.join(map(str,sorted(leaves)))
         for fmt in ('svg','png'):
             proc=subprocess.run(['java','-Djava.awt.headless=true','-Xmx480m','-jar',str(jar),'-selectid',ids,'-zoom','1',
               '-format','shape:'+fmt,'-export','shape',str(tmp/fmt),str(source)],capture_output=True,check=True,timeout=180)
             assert b'Export finished.' in proc.stdout
+        if face_cids:
+            bindings={}
+            for tk,tb in t:
+                if tk!=76:continue
+                pos=2
+                for _ in range(W['u16'](tb,0)):
+                    sid=W['u16'](tb,pos);pos+=2;end=tb.index(0,pos);name=tb[pos:end].decode();pos=end+1
+                    assert name not in bindings or bindings[name]==sid
+                    bindings[name]=sid
+            assert bindings['bsface1']==3 and bindings['bsface2']==2
+            for cid in sorted(face_cids):
+                assert struct.unpack_from('<BHH',g(36,cid),2)==(5,169,120)
+                fdir=tmp/f'face-{cid}'
+                proc=subprocess.run(['java','-Djava.awt.headless=true','-Xmx480m','-jar',str(jar),'-selectid',str(cid),'-zoom','1',
+                  '-format','image:png','-export','image',str(fdir),str(source)],capture_output=True,check=True,timeout=180)
+                assert b'Export finished.' in proc.stdout
+                found=list(fdir.rglob('*.png'));assert len(found)==1
+                buf=found[0].read_bytes();im=Image.open(io.BytesIO(buf))
+                assert im.size==(169,120) and im.mode=='RGBA' and W['sha'](buf)==FACE_SHA[cid]
+                face_pngs[cid]=buf
         for leaf in leaves:
             l,r,top,bot=shape_rect(leaf)
             assert T['translated_origin'](next((tmp/'svg').rglob(f'{leaf}.svg')))==(-l/20,-top/20)
@@ -206,12 +273,13 @@ def export(assets,jar,out):
     for group,frames in GROUPS.items():
         dest=out/('stock-didala-'+group);dest.mkdir(parents=True,exist_ok=True)
         used={s for f in frames for s,*_ in rows[f][0]}
-        used_leaves={l for s in used for l,_ in children[s]}
+        used_leaves={entry[0] for s in used for entry in children[s] if entry is not None}
         group_shots={i:shots[i] for i in groups.get(group,())}
         for shot in group_shots.values():
             used_leaves.update(leaf for layers in shot['rows'].values() for leaf,_ in layers)
         tiles={l:rasters[l] for l in sorted(used_leaves)}
-        png,w,h,rects=W['build_atlas'](tiles);(dest/'actor.png').write_bytes(png)
+        png,w,h,rects=pack_shelves(tiles) if group in BISHA_GROUPS else W['build_atlas'](tiles)
+        (dest/'actor.png').write_bytes(png)
         cells={l:[*rects[l],xy[0]/20,xy[1]/20] for l,(_,_,_,_,xy) in tiles.items()}
         faces={};audio={}
         if group=='motion':
@@ -219,31 +287,42 @@ def export(assets,jar,out):
                 name=fighter.find('face').get(field);buf=(assets.parent/name).read_bytes();im=Image.open(io.BytesIO(buf))
                 path=Path(name).name.replace('_','-');(dest/path).write_bytes(buf)
                 faces[role]=dict(path=path,width=im.width,height=im.height,sha256=W['sha'](buf),source=name)
+        if group in BISHA_GROUPS:
+            cid=2 if group=='bisha-super' else 3;buf=face_pngs[cid];(dest/'face.png').write_bytes(buf)
+            faces['bisha']=dict(path='face.png',width=169,height=120,sha256=W['sha'](buf),source='bsface2' if cid==2 else 'bsface1')
         if group=='air-u':
             audio[74]=shared_sound(74,'direction-j',216)
             audio[75]=shared_sound(75,'ground-u',304)
-        for sf,i in CUES[group].items():
-            if group=='throw1':
-                for sound,frame in zip(i,(162,163),strict=True):
-                    audio[sound]=shared_sound(sound,'chain',frame)
-                continue
-            if group=='throw2' and i==74:
-                audio[sf]=shared_sound(i,'direction-j',216)
-                continue
-            if group=='air-j':
-                # F82 uses the same #46 sample as J1, with an authored OutPoint.
-                base=TOOLS.parent/'assets/stock-didala-j1'
-                record=json.loads((base/'manifest.json').read_bytes())['audio']['128']
-                assert record['id']==i==46 and record['hz']==44100 and record['count']==8064
-                assert W['sha']((base/'sound-46.wav').read_bytes())==record['sha256']
-                audio[sf]=dict(record,path='../stock-didala-j1/sound-46.wav',outPoint44=5286)
-                continue
-            audio[sf]=decode_sound(g,i,dest/f'sound-{i}.wav')
-            if group in ('chain','direction-j') and i==46 or group in ('direction-j','ground-u') and i in (100,101) or group=='ground-u' and i==32:
-                sourcegroup='j1' if i==46 else 'dash' if i==32 else 'chain';existing=out/('stock-didala-'+sourcegroup)/f'sound-{i}.wav';assert existing.read_bytes()==(dest/f'sound-{i}.wav').read_bytes()
-                (dest/f'sound-{i}.wav').unlink();audio[sf]['path']=f'../stock-didala-{sourcegroup}/sound-{i}.wav'
-            if sf==219:audio[sf]['levels']=[0x3e45,0x3f6c]
-            if sf in (993,1057):audio[sf]['levels']=[0x41f0,0x3f08]
+        if group in BISHA_GROUPS:
+            # Key audio by sound id for sound(f,channel) cue lookup; never inherit motion's levels field.
+            for sf,ids in CUES[group].items():
+                for sid in ids:
+                    if sid in audio:continue
+                    audio[sid]=shared_sound(279,'throw2',448) if sid==279 else decode_sound(g,sid,dest/f'sound-{sid}.wav')
+            assert set(audio)=={sid for ids in CUES[group].values() for sid in ids} and all('levels' not in v for v in audio.values())
+        else:
+            for sf,i in CUES[group].items():
+                if group=='throw1':
+                    for sound,frame in zip(i,(162,163),strict=True):
+                        audio[sound]=shared_sound(sound,'chain',frame)
+                    continue
+                if group=='throw2' and i==74:
+                    audio[sf]=shared_sound(i,'direction-j',216)
+                    continue
+                if group=='air-j':
+                    # F82 uses the same #46 sample as J1, with an authored OutPoint.
+                    base=TOOLS.parent/'assets/stock-didala-j1'
+                    record=json.loads((base/'manifest.json').read_bytes())['audio']['128']
+                    assert record['id']==i==46 and record['hz']==44100 and record['count']==8064
+                    assert W['sha']((base/'sound-46.wav').read_bytes())==record['sha256']
+                    audio[sf]=dict(record,path='../stock-didala-j1/sound-46.wav',outPoint44=5286)
+                    continue
+                audio[sf]=decode_sound(g,i,dest/f'sound-{i}.wav')
+                if group in ('chain','direction-j') and i==46 or group in ('direction-j','ground-u') and i in (100,101) or group=='ground-u' and i==32:
+                    sourcegroup='j1' if i==46 else 'dash' if i==32 else 'chain';existing=out/('stock-didala-'+sourcegroup)/f'sound-{i}.wav';assert existing.read_bytes()==(dest/f'sound-{i}.wav').read_bytes()
+                    (dest/f'sound-{i}.wav').unlink();audio[sf]['path']=f'../stock-didala-{sourcegroup}/sound-{i}.wav'
+                if sf==219:audio[sf]['levels']=[0x3e45,0x3f6c]
+                if sf in (993,1057):audio[sf]['levels']=[0x41f0,0x3f08]
         if group=='ground-u':
             audio[1005]=dict(audio[355]);audio[355]['inPoint44']=6200
         voices={}
@@ -253,7 +332,7 @@ def export(assets,jar,out):
                children={s:children[s] for s in sorted(used)},cells=cells,faces=faces,audio=audio,voices=voices,
                atlas=dict(path='actor.png',width=w,height=h,sha256=W['sha'](png)))
         if group_shots:m['shots']=group_shots
-        if group=='throw1':m['cues']=CUES[group]
+        if group=='throw1' or group in BISHA_GROUPS:m['cues']=CUES[group]
         doc=(json.dumps(m,separators=(',',':'))+'\n').encode();(dest/'manifest.json').write_bytes(doc)
         print(group,W['sha'](doc),len(doc),len(png),flush=True)
 if __name__=='__main__':
