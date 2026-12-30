@@ -53,8 +53,12 @@ export function createBaseRivalMedia(fighter,actor,pins){
     if(!r||!im||!args(x,y,face)||!Number.isSafeInteger(childTick)||childTick<0)return false;
     const [mx,my,dx,dy,ids,,,offsets]=r,index=childTick%ids.length,[sx,sy,w,h,l,t]=m.cells[ids[index]];
     const [childX,childY]=offsets?.[index]??[0,0];
-    ctx.save();ctx.translate(x,y);ctx.scale(face,1);ctx.translate(ox,oy);ctx.scale(ax,ay);ctx.translate(dx,dy);ctx.scale(mx,my);
-    ctx.drawImage(im,sx,sy,w,h,l,t,w,h);ctx.restore();return true;
+    ctx.save();ctx.translate(x,y);ctx.scale(face,1);ctx.translate(ox,oy);ctx.scale(ax,ay);
+    ctx.save();ctx.translate(dx,dy);ctx.scale(mx,my);ctx.drawImage(im,sx,sy,w,h,l,t,w,h);ctx.restore();
+    for(const [key,[a,b,c,d,e,g]] of m.overlays?.[f]??[]){
+     const [sx,sy,w,h,l,t]=m.cells[key];ctx.save();ctx.transform(a/65536,b/65536,c/65536,d/65536,e/20,g/20);ctx.drawImage(im,sx,sy,w,h,l,t,w,h);ctx.restore();
+    }
+    ctx.restore();return true;
    },
    dispose(){if(owned.delete(p)){for(const im of images.values())im.close();images.clear();sounds.clear();}}
   });owned.set(p,group);return p;
