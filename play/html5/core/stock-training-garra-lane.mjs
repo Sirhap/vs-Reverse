@@ -67,7 +67,7 @@ export function beginTrainingGarraWall(old,{
     get spawned(){return spawned;},
     beforeActor(owner,opponent,keys,{allowSummon=true}={}){
       // These verified owners use native held special(inputType,0), not justDown.
-      if(!allowSummon||owner.slot!=="p2"||!held||(old.held&&!nativeReplacementOwner(owner,entry)&&!["uryuu","kenpachi"].includes(owner.id))||actor?.active||child?.active||owner.fzqi<100||
+      if(!allowSummon||owner.slot!=="p2"||!held||(old.held&&!nativeReplacementOwner(owner,entry)&&!["ikkaku","uryuu","kenpachi"].includes(owner.id))||actor?.active||child?.active||owner.fzqi<100||
         !ownerReady(owner,keys,renji,entry)||opponent.id!=="ichigo")return owner;
       spawned=true;
       contactEligible=true;

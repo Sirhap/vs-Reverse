@@ -52,8 +52,14 @@ try{
  await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"train");
 
  if(proof){
-  assert(["direction","grants","steel","roof-grant","air","air-boundaries","air-roof-loop","air-dash","throws","ground-bisha","ground-bisha-low-qi","upper-bisha","upper-bisha-roof","super-bisha","super-bisha-low-qi","guard","bisha-grants","energy-burst","burst-contact","ground-dash","ground-dash-resource","ground-guard-break"].includes(proof));
-  if(proof==="ground-dash"){
+  assert(["direction","grants","steel","roof-grant","air","air-boundaries","air-roof-loop","air-dash","throws","ground-bisha","ground-bisha-low-qi","upper-bisha","upper-bisha-roof","super-bisha","super-bisha-low-qi","guard","bisha-grants","energy-burst","burst-contact","ground-dash","ground-dash-resource","ground-guard-break","guard-roof","guard-hit-o","dash-brake"].includes(proof));
+  if(proof==="dash-brake"){
+   const {proveDashBrake}=await import("./stock-ikkaku-ground-dash-brake-proof.mjs");
+   await proveDashBrake(p,c,read,wait);
+  }else if(proof==="guard-roof"||proof==="guard-hit-o"){
+   const {proveGuardRoofAssist}=await import("./stock-ikkaku-guard-roof-assist-proof.mjs");
+   await proveGuardRoofAssist(p,c,read,wait,{roof:proof==="guard-roof"});
+  }else if(proof==="ground-dash"){
    const {proveIkkakuGroundDash}=await import("./stock-ikkaku-ground-dash-proof.mjs");
    await proveIkkakuGroundDash(p,c,read,wait);
   }else if(proof==="ground-dash-resource"||proof==="ground-guard-break"){
