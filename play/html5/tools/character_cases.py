@@ -48,6 +48,7 @@ SUITES = {
     }, "BVN_ITACHI_SHOT"),
     "toushirou": Suite({"source-chain": Case("original-toushirou-j23.browser.mjs"),
         "source-direction": Case("original-toushirou-direction.browser.mjs"),
+        "direction-clock": Case("stock-toushirou-direction-clock.browser.mjs"),
         "chain-clock": Case("stock-toushirou-j23-clock.browser.mjs"),
         "chain": Case("stock-default-toushirou-chain.browser.mjs"),
         "chain-mirror": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_MIRROR":"1"}),

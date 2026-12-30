@@ -1,5 +1,5 @@
 import {STOCK_WALK_SPEED_PLUS} from "./stock-walk.mjs";
-import {isOriginalToushirouFirstJ,isOriginalToushirouJ23} from "./original-stock-toushirou.mjs";
+import {isOriginalToushirouFirstJ,isOriginalToushirouJ23,isOriginalToushirouDirection} from "./original-stock-toushirou.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
 const live=new WeakSet(),own=s=>{live.add(s);return Object.freeze(s);};
@@ -54,4 +54,46 @@ export function sampleToushirouFirstJContact(pack,s,t,{animationTick,opposingPai
  const a=pack.attackArea(s.frame,s.x,s.y,s.facing);
  const rect=a&&stockSecondJIntersection({left:a.x,right:a.x+a.width,top:a.y,bottom:a.y+a.height},stockSecondJWorldRect(readStockFirstJFrame(t.id,1).body,t));
  return rect?Object.freeze({frame:s.frame,rect,hitVO}):null;
+}
+
+// FighterMcCtrler.renderFloorAction polls skill2 before skill1. doSkill clears
+// the old velocity and grants. F282's own movement script runs on that same poll.
+const downHit=Object.freeze({...hit,id:"kj1",power:100,hitType:5,hitx:8,hity:-4,hurtTime:0,hurtType:1});
+const upHit=Object.freeze({...hit,id:"kj21",power:50,hitx:3});
+const iceHit=Object.freeze({...hit,id:"kj2",power:70,hitType:8,hitx:5,hurtTime:0,hurtType:1});
+const skills={
+ "砍技1":{entry:215,qi:216,end:238,idle:247,sounds:[219,220]},
+ "砍技2":{entry:249,qi:250,end:269,idle:277,sounds:[250,255]},
+ "砍技22":{entry:282,qi:283,end:297,idle:302,sounds:[283,288]},
+};
+const directions=new WeakMap();
+export const isToushirouDirection=(pack,s)=>isOriginalToushirouDirection(pack)&&directions.get(s)===pack;
+export function readToushirouDirectionHitVO(pack,s){
+ if(!isToushirouDirection(pack,s)||!pack.attackArea(s.frame,0,0,1))return null;
+ return s.actionLabel==="砍技1"?downHit:[260,261,286,287].includes(s.frame)?upHit:iceHit;
+}
+export function tickToushirouDirection(pack,a,input,{animation=false,worldRan=true,enabled=true,x=a.x,speedPlus=STOCK_WALK_SPEED_PLUS}={}){
+ if(!isOriginalToushirouDirection(pack)||a.id!=="toushirou"||a.actorSymbol!==612||!a.grounded||!a.alive||
+   ![1,-1].includes(a.facing)||![x,a.y,speedPlus].every(Number.isFinite))return null;
+ const prior=a.active==="candidate-j"&&a.candidateJ?.frame===a.frame?a.candidateJ:null;
+ const current=isToushirouDirection(pack,prior)?prior:null;
+ if(!worldRan)return current;
+ const free=a.active==="move"&&!a.move?.jumpState&&["idle","walk"].includes(a.pose);
+ let start=null;
+ if(enabled&&input.attack&&!input.super&&!input.catch){
+  if(input.up&&current?.actionLabel==="砍技2"&&current.frame>=262&&current.frame<269)start="砍技22";
+  else if(input.up&&(free||hasToushirouChainGrant(prior,"砍技2")))start="砍技2";
+  else if(input.down&&(free&&a.pose==="idle"||hasToushirouChainGrant(prior,"砍技1")))start="砍技1";
+ }
+ if(!start&&!current)return null;
+ const actionLabel=start??current.actionLabel,q=skills[actionLabel],frame=(start?q.entry:current.frame)+Number(animation);
+ x+=(prior?.vecX??a.vecX)*speedPlus;
+ if(frame===q.idle)return Object.freeze({pose:"idle",x,frame:1,actionState:0,actionLabel:"站立",vecX:0,dampingX:0,qiDelta:0,soundFrame:null});
+ const move=start==="砍技22"||animation&&frame===255;
+ const vecX=move?16*a.facing:start?0:Math.sign(current.vecX)*Math.max(0,Math.abs(current.vecX)-current.dampingX);
+ const n=Object.freeze({id:a.id,actorSymbol:612,actionLabel,pose:"attack",frame,x,y:a.y,facing:a.facing,
+   actionState:frame>=q.end?40:11,vecX,vecY:0,dampingX:move?1.6:start?0:current.dampingX,
+   qiDelta:animation&&frame===q.qi?10:0,soundFrame:animation&&q.sounds.includes(frame)?frame:null,
+   shine:animation&&frame===222?4312815:null});
+ directions.set(n,pack);return n;
 }
