@@ -40,6 +40,33 @@ make test-character CHARACTER=didala CASE=missing-throw REPEAT=2
 
 支持 CASE=all（默认）、REPEAT（默认1）、JOBS=1 或 2、TIMEOUT（秒，单场景默认120）。通用入口默认串行，同机多工作树通过共用浏览器锁协调。每次保存独立报告、运行日志和脚本所支持的音画/失败证据；失败、超时和取消不能算合格，也不会自动勾选任务票。原 `make test-didala` 保留，并使用同一运行器。
 
+### 串行功能合并与发布
+
+每个独立功能使用仓库外的审核清单，指向净 patch、可选的原版已审核 rows、预期基线、完整变更文件列表和必跑场景。例如（字段示意，`base` 替换为该功能审查时的完整 master SHA）：
+
+```json
+{
+  "origin": "https://github.com/Sirhap/vs-Reverse.git",
+  "base": "<完整 master SHA>",
+  "message": "feat(html5): describe one verified feature",
+  "patch": "feature.patch",
+  "rows": "reviewed-rows.json",
+  "files": ["play/html5/core/example.mjs", "play/html5/index.html", "play/html5/offline-inventory.json"],
+  "cases": [{"character": "karin", "case": "chain"}]
+}
+```
+
+`files` 必须列出最终 Git 实际变化的全部路径（若版本标记或清单不变，就不要列入）；变更的每项运行素材必须在独立审核 rows 中明确登记。无素材/新模块登记时可省略 rows，修改已有 pin 则附 `expect_old` 文件。相对文件名以清单目录为准。cases 必须列具体真实场景；仅不涉及实机行为的变更可明确使用空列表。程序会执行 patch 中的项目代码，所以仅使用已经独立审查、可信的功能净片。
+
+```sh
+make integrate-feature FEATURE=/path/to/feature.json
+make integrate-feature FEATURE=/path/to/feature.json APPLY=1
+make integrate-feature FEATURE=/path/to/feature.json APPLY=1 PUSH=1
+make integrate-feature FEATURE=/path/to/feature.json RESUME=1 PUSH=1
+```
+
+默认只预检；APPLY=1 按顺序检查干净 master 与远端基线、原净片、登记/重建资源、完整检查及选定浏览器场景，再创建一个只包含该功能文件的本地提交。推送必须单独指定 PUSH=1，普通 Git 快进，不强推、不自动 stash/rebase/reset，不覆盖用户或其他代理的改动。发生冲突或验证失败时保留现场；普通 Git 无凭据导致无法推送时保留核验提交，凭据恢复后用原清单 RESUME=1 PUSH=1，或通过已授权的 GitHub 原生 Git 数据接口核对同父提交、同树后另行快进并确认远端。工具不会绕过认证，也不会根据测试数自动闭票。
+
 ### 迪达拉浏览器回归与问题复现
 
 在仓库根目录首次执行 `npm ci --prefix play/html5/tests`。默认使用 macOS 的 Google Chrome、PATH 中的 Chromium 或 Playwright 已安装的 Chromium，可用 `CHROMIUM_PATH` 指定可执行文件。测试会在本机随机端口启动预览并在结束时关闭，不占用已有预览服务。多场景最多并行两项，单场景重复测试按顺序执行。

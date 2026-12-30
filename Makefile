@@ -41,3 +41,8 @@ register-assets:
 .PHONY: test-character
 test-character:
 	@$(PYTHON) $(HTML5)/tools/test-character.py
+
+.PHONY: integrate-feature
+integrate-feature:
+	@test -n "$(FEATURE)" || { echo "请指定 FEATURE=经过审核的功能清单.json"; exit 2; }
+	@$(PYTHON) $(HTML5)/tools/integrate-feature.py $(if $(filter 1,$(APPLY)),--apply,) $(if $(filter 1,$(RESUME)),--resume,) $(if $(filter 1,$(PUSH)),--push,) "$(FEATURE)"
