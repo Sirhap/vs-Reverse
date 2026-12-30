@@ -1,0 +1,64 @@
+"""Browser entry points and switches that are actually understood by each character."""
+from dataclasses import dataclass, field
+from pathlib import Path
+
+
+@dataclass(frozen=True)
+class Case:
+    script: str
+    env: dict[str, str] = field(default_factory=dict)
+    capture_dir: bool = False
+
+
+@dataclass(frozen=True)
+class Suite:
+    cases: dict[str, Case]
+    shot_env: str
+    # Didala historically includes newly added, standalone browser scripts.
+    discover_glob: str | None = None
+
+
+DIDALA_ENTRY = "stock-default-didala-ground.browser.mjs"
+DIDALA_ROUTES = "touch jump air-j air-u air-dash throws throws-keyboard guard left mirror direction grants bomb up-u down-u".split()
+DIDALA_MISSING = {
+    "missing-air-j": "stock-didala-air-j/actor.png",
+    "missing-air-u": "stock-didala-air-u/actor.png",
+    "missing-throw": "stock-didala-throw2/sound-279.wav",
+}
+
+SUITES = {
+    "didala": Suite({
+        **{key: Case(DIDALA_ENTRY, {"BVN_DIDALA_GROUND_ROUTE": key},
+                     key in {"touch", "throws", "throws-keyboard", "guard"}) for key in DIDALA_ROUTES},
+        **{key: Case(DIDALA_ENTRY, {"BVN_DIDALA_GROUND_MISSING": path}) for key, path in DIDALA_MISSING.items()},
+    }, "BVN_DIDALA_SHOT", "*didala*.browser.mjs"),
+    "karin": Suite({
+        **{key: Case(f"stock-default-karin-{key}.browser.mjs")
+           for key in ("chain", "directions", "projectiles", "mirror", "grants")},
+        "dash": Case("original-karin-dash.browser.mjs"),
+        "stock": Case("original-stock-karin.browser.mjs"),
+        "projectile-clock": Case("stock-karin-projectile-clock.browser.mjs"),
+    }, "BVN_KARIN_SHOT"),
+}
+
+
+def cases(character: str, tests: Path) -> dict[str, Case]:
+    suite = SUITES[character]
+    result = dict(suite.cases)
+    if suite.discover_glob:
+        configured = {case.script for case in result.values()}
+        for file in sorted(tests.glob(suite.discover_glob)):
+            if file.name not in configured:
+                result[file.name.removesuffix(".browser.mjs")] = Case(file.name)
+    for spec in result.values():
+        if not (tests / spec.script).is_file():
+            raise ValueError(f"找不到已登记的浏览器脚本: {spec.script}")
+    return result
+
+
+def select(choice: str, available: dict[str, Case]) -> list[str]:
+    names = list(available) if choice == "all" else list(dict.fromkeys(k.strip() for k in choice.split(",")))
+    unknown = set(names) - available.keys()
+    if unknown or not names:
+        raise ValueError(f"未知场景 {sorted(unknown)}，使用 CASE=list 查看")
+    return names

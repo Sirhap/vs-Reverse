@@ -27,6 +27,19 @@ make register-assets ROWS=/path/to/new-rows.json EXPECT_OLD=/path/to/old-rows.js
 
 默认预演，不修改；显式 APPLY=1 才更新离线清单与首页版本标记。校验真实文件长度、SHA、路径、不相干既有 pin 和新模块完整性，冲突或未通过重建就拒绝。登记器不从导出目录盲目收集素材、不自动接受被修改的既有签名、不代替原版来源核对。原始 SWF/ZIP、工具和测试文件不得登记为运行素材。
 
+### 通用角色浏览器验收
+
+`test-character` 共用隔离预览、输入场景选择、运行报告、失败日志和超时清理。当前登记迪达拉、香磷；更多角色逐项核实可实际复跑的脚本后在 `tools/character_cases.py` 注册，不能把未登记测试当成通过。
+
+```sh
+make test-character CHARACTER=list
+make test-character CHARACTER=didala CASE=list
+make test-character CHARACTER=karin CASE=chain,projectiles
+make test-character CHARACTER=didala CASE=missing-throw REPEAT=2
+```
+
+支持 CASE=all（默认）、REPEAT（默认1）、JOBS=1 或 2、TIMEOUT（秒，单场景默认120）。通用入口默认串行，同机多工作树通过共用浏览器锁协调。每次保存独立报告、运行日志和脚本所支持的音画/失败证据；失败、超时和取消不能算合格，也不会自动勾选任务票。原 `make test-didala` 保留，并使用同一运行器。
+
 ### 迪达拉浏览器回归与问题复现
 
 在仓库根目录首次执行 `npm ci --prefix play/html5/tests`。默认使用 macOS 的 Google Chrome、PATH 中的 Chromium 或 Playwright 已安装的 Chromium，可用 `CHROMIUM_PATH` 指定可执行文件。测试会在本机随机端口启动预览并在结束时关闭，不占用已有预览服务。多场景最多并行两项，单场景重复测试按顺序执行。
@@ -40,7 +53,7 @@ make test-didala CASE=air-u REPEAT=5      # 重复检查空中投弹，逐次独
 make test-didala CASE=missing-throw       # 拦截投技音效，确认不能进入对战
 ```
 
-入口场景从标题进入练习，模拟真实按键和触屏。新增的 `tests/*didala*.browser.mjs` 专项脚本会自动加入，依赖环境变量切换的入口分支在 `tools/test-didala.py` 的 `ROUTES` 或 `MISSING` 中登记。
+入口场景从标题进入练习，模拟真实按键和触屏。新增的 `tests/*didala*.browser.mjs` 专项脚本会自动加入，依赖环境变量切换的入口分支在 `tools/character_cases.py` 的角色配置中登记。
 
 结果保存在 `play/html5/test-results/didala/<时间>/`，每次运行有独立的 `report.json`，每个场景按次数保存 `run.log` 和已有的关键帧截图。默认入口出现断言或交互错误时还会保存 `failure.png` 和 `failure.json`，包括输入、失败请求和最近最多 600 条对战记录。浏览器未启动、崩溃或进程超时时可能只有日志。仅默认入口在创建浏览器上下文超过 15 秒时会记录日志并重启一次，此时尚未打开页面。任一轮失败都会返回非零退出码，并打印重跑命令。该命令重新执行相同场景，不保证随机结果逐帧相同。
 
