@@ -55,7 +55,7 @@ function stepNeixu(entry,a,b,input,c){
  if(a.active!=="move")return a;
  const prior={...a.move,actor:{...a.move.actor,x:a.x,y:a.y},jumpState:a.move.jumpState?{...a.move.jumpState,x:a.x,y:a.y}:null};
  const next=stepJumpPreview(prior,{left:input.left,right:input.right,jump:input.jump&&!input.attack,down:input.down},{world:c.tick,animation:c.animation,targetX:b.x,stage:c.stage,camera,speedPlus:c.speedPlus??.5,actorSpeedPlus:c.speedPlus??.5,enabled:c.actionEnabled!==false,jumpEnabled:true,airJumpEnabled:true});
- return {...a,...next.actor,id:"ichigo_zero",actorSymbol:729,outerFrame:3,move:next,grounded:!next.actor.inAir,active:"move",cachedBodyFrame:c.animation?next.actor.frame:a.cachedBodyFrame,idleFrame:c.animation&&next.actor.pose==="idle"?(a.idleFrame??1)%12+1:a.idleFrame};
+ return {...a,...next.actor,...(a.move?.jumpState&&!next.jumpState&&next.actor.pose==="idle"?{actionState:0,actionLabel:"站立"}:{}),id:"ichigo_zero",actorSymbol:729,outerFrame:3,move:next,grounded:!next.actor.inAir,active:"move",cachedBodyFrame:c.animation?next.actor.frame:a.cachedBodyFrame,idleFrame:c.animation&&next.actor.pose==="idle"?(a.idleFrame??1)%12+1:a.idleFrame};
 }
 export function stepTrainingZeroWanKai(entry,a,b,input,c){
  if(c.mode!==40||a.slot!=="p2"||!entry.zeroWanKai||!entry.zeroNeixu)return null;
