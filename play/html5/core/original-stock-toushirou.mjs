@@ -8,6 +8,7 @@ const pack=makeIceFormSource({
   "motion": "a726bcf35a55bf77493cefe94c21c84b51164b20b26f19b907c982e04d671f6a",
   "dash": "5f09a066be4102cabc56ca0c212799d6d7a51040432d43c2929eda36c67fe244",
   "j1": "81ef2268bfa418bb29e8c4bf0307c33126a4a73f27005aaa8555d0c0d908a0cc",
+  "j23": "3142dcbbb4a115e418e7663dcf3ff52ccda51086100edf55696891275390beae",
   "reactions": "56da0a7639f3ead58d7e2a6f46ccbb018b9034dbb5198986fafbace4061d9501"
  }
 });
@@ -15,3 +16,4 @@ export const loadOriginalToushirouMotion=o=>pack.load("motion",o),isOriginalTous
 export const loadOriginalToushirouDash=o=>pack.load("dash",o),isOriginalToushirouDash=p=>pack.is("dash",p);
 export const loadOriginalToushirouFirstJ=o=>pack.load("j1",o),isOriginalToushirouFirstJ=p=>pack.is("j1",p);
 export const loadOriginalToushirouReactions=o=>pack.load("reactions",o),isOriginalToushirouReactions=p=>pack.is("reactions",p);
+export const loadOriginalToushirouJ23=o=>pack.load("j23",o),isOriginalToushirouJ23=p=>pack.is("j23",p);
