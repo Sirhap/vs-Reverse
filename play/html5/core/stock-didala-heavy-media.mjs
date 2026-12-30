@@ -1,3 +1,5 @@
+import {drawFirstFormLaunch} from "./stock-first-form-launch-draw.mjs";
+import {isOriginalLaunchImpactMedia} from "./original-stock-renji-direction-media.mjs";
 import {isOriginalDidalaChain,isOriginalDidalaDirectionJ} from "./original-stock-didala.mjs";
 import {isOriginalDidalaDirectionClock} from "./stock-didala-first-j.mjs";
 import {isOriginalStockHeavyContact} from "./original-stock-heavy-hit.mjs";
@@ -9,20 +11,24 @@ import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
 import {createLocalRoundAudio} from "./local-round-audio.mjs";
 // Original distinct Type3 hit_qdj, Type6 sword heavy and Type1 slash, not visual substitutes.
 export function createDidalaHeavyMedia(entry,{getSfxGain,random=Math.random,slash}={}){
+ const launch=entry?.didalaLaunch;
+ if(!isOriginalLaunchImpactMedia(launch))return null;
  const heavy=entry?.didalaHeavy,voice=entry?.didalaVoice,direction=entry?.didalaDirectionJ,type6=entry?.didalaType6;
  if(!isOriginalDidalaChain(entry?.didalaChain)||!isOriginalStockHeavyContact(heavy)||!isOriginalIchigoHurtVoice(voice)||!isOriginalDidalaDirectionJ(direction)||!isOriginalTentenType6(type6)||!isVerifiedOriginalFirstJFx(slash))return null;
  const track=createStockHitEffectTrack(e=>{
+  if(e.source===679)return launch.impact.read(e.age);
+  if(e.source===543||e.source===261)return launch.floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age);
   if(e.source===507)return type6.readImpact(e.age);
   if(e.source===519){const cell=slash.frames[Math.max(0,e.age-1)];return cell?{image:slash.atlas,cell}:null;}
   const cell=heavy.frames[Math.max(0,e.age-1)];return cell?{image:heavy.image,cell}:null;
  });
- const audio=createLocalRoundAudio({1:slash.audio.hit,9:heavy.audio[9],29:type6.voice,...voice.audio},[1,2,3,9,29],{getSfxGain});
+ const audio=createLocalRoundAudio({6:launch.impact.audio,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2],1:slash.audio.hit,9:heavy.audio[9],29:type6.voice,...voice.audio},[1,2,3,6,9,16,22,23,29],{getSfxGain});
  let decision=null,active=false,counter=0,stamps=[],captures=0;const cache=new Map();
  function capture(s){if(cache.has(s.frame))return cache.get(s.frame);
   const cv=new OffscreenCanvas(768,512),g=cv.getContext("2d",{willReadFrequently:true});if(!direction.draw(g,s.frame,384,256,1))throw Error("Missing signed Didala shadow pose");
   const pixels=g.getImageData(0,0,768,512);pixels.data.set(tintStockGroundDashShadowPixels(pixels.data,[200,200,200]));g.putImageData(pixels,0,0);cache.set(s.frame,cv);return cv;
  }
- return Object.freeze({unlock:()=>audio.unlock(),step(animation,contacts,battle,prior){
+ return Object.freeze({unlock:()=>audio.unlock(),step(animation,contacts,battle,prior,worldRan){
   track.advance(animation);
   if(animation){
    const old=prior?.p2,s=old?.candidateJ;
@@ -31,14 +37,22 @@ export function createDidalaHeavyMedia(entry,{getSfxGain,random=Math.random,slas
   }
   const s=battle?.p2?.candidateJ,shadow=isOriginalDidalaDirectionClock(direction,s)&&s.shadow;
   if(shadow&&!active){if(!stamps.length)counter=0;active=true;}else if(!shadow)active=false;
+  if(worldRan)for(const e of battle.p1.zhao3Events??[]){
+   if(e.type==="victim-voice"&&!audio.isPlaying(23))audio.play(23);
+   if(e.type==="normal-floor"||e.type==="low-floor"){
+    track.mark({source:e.symbol,x:e.x,y:e.y,age:0});track.startShake(e.shakeY,500);
+    audio.play(e.soundId);track.cue(e.soundId);
+   }
+  }
   for(const h of contacts){
    if(h.attacker!=="p2"||h.kind!=="hit")continue;
-   const e=h.hitType===3&&["k3","k4","kj1"].includes(h.id)?[651,9,true]:h.hitType===6&&h.id==="kj2"?[507,29,true]:h.hitType===1&&h.id==="kj21"?[519,1,false]:null;
+   const e=h.hitType===5&&h.id==="zh2"?[679,6,true]:h.hitType===3&&["k3","k4","kj1"].includes(h.id)?[651,9,true]:h.hitType===6&&h.id==="kj2"?[507,29,true]:h.hitType===1&&h.id==="kj21"?[519,1,false]:null;
    if(!e)continue;
    track.mark({source:e[0],...h.hitCenter,age:0,rotation:Math.floor(random()*360),add:true});track.cue(e[1]);audio.play(e[1]);
    if(e[2]){track.flash(.2);track.startShake(6,400);}
-   if(e[2]&&!audio.isPlaying(2)&&!audio.isPlaying(3)){const roll=random(),pick=roll<=.5?voice.order[Math.floor(random()*voice.order.length)]:null;decision={roll,voice:pick};if(pick){audio.play(pick);track.cue(pick);}}
+   if(e[2]&&h.id!=="zh2"&&!audio.isPlaying(2)&&!audio.isPlaying(3)){const roll=random(),pick=roll<=.5?voice.order[Math.floor(random()*voice.order.length)]:null;decision={roll,voice:pick};if(pick){audio.play(pick);track.cue(pick);}}
   }
  },drawShadows(ctx){for(let i=stamps.length-1;i>=0;i--){const r=stamps[i];ctx.save();try{ctx.globalAlpha*=r.alpha;ctx.translate(r.x,r.y);ctx.scale(r.facing,1);ctx.drawImage(r.image,-384,-256);}finally{ctx.restore();}}},
+ drawReaction:(ctx,a)=>drawFirstFormLaunch(ctx,a,launch),
  draw:track.draw,shine:ctx=>track.shine(ctx,0),shiftY:track.shiftY,witness:()=>({...track.witness(),voiceDecision:decision,shadowActive:active,shadowCaptures:captures,shadow:stamps.map(r=>({frame:r.frame,x:r.x,y:r.y,alpha:r.alpha,rgb:[200,200,200]}))}),dispose(){audio.destroy();cache.clear();stamps=[];}});
 }

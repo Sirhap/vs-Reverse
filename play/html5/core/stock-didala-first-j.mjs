@@ -1,11 +1,14 @@
 // Didala #524: no movement in J1, F127–128 active, F128 sound, F130 grants J2/Zhao1, F136 idle.
 import {STOCK_WALK_SPEED_PLUS} from "./stock-walk.mjs";
-import {isOriginalDidalaFirstJ,isOriginalDidalaChain,isOriginalDidalaDirectionJ} from "./original-stock-didala.mjs";
+import {isOriginalDidalaFirstJ,isOriginalDidalaChain,isOriginalDidalaDirectionJ,isOriginalDidalaGroundU} from "./original-stock-didala.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
 const live=new WeakSet(),own=s=>{live.add(s);return Object.freeze(s);};
 const hit=Object.freeze({id:"k1",power:20,hitType:2,hitx:4,hity:0,hurtTime:300,hurtType:0,isBreakDef:false});
+const opener=Object.freeze({...hit,id:"zh21",hitx:10,hurtTime:500});
+const finisher=Object.freeze({id:"zh2",power:150,hitType:5,hitx:10,hity:-5,hurtTime:0,hurtType:1,isBreakDef:true});
 const actions=Object.freeze({
+ "招2":{skill:true,start:334,qiAt:340,end:360,idle:379,cues:[339,343,355]},
  "砍1":{start:125,grant:130,end:136,idle:136,next:"砍2",cues:[128],hit},
  "砍2":{start:141,moveAt:143,move:5,damp:.5,grant:148,end:154,idle:159,next:"砍3",cues:[145],hit:Object.freeze({...hit,id:"k2"})},
  "砍3":{start:160,moveAt:161,move:13,damp:.7,grant:168,end:174,idle:180,next:"砍4",cues:[162,163],hit:Object.freeze({...hit,id:"k3",power:50,hitType:3,hitx:5,hurtTime:400})},
@@ -22,6 +25,19 @@ export function enterDidalaFirstJ(a,input,{alive,grounded,enabled=true,preempted
  return own({id:"didala",actorSymbol:524,pose:"attack",actionLabel:"砍1",actionState:10,frame:125,
   x:a.x,y:a.y,facing:a.facing,vecX:0,dampingX:0,vecY:0,soundFrame:null});
 }
+export function enterDidalaDownU(pack,a,input,{alive,grounded,enabled=true,x=a.x}={}){
+ if(!isOriginalDidalaGroundU(pack)||!enabled||!alive||!grounded||a.id!=="didala"||a.actorSymbol!==524||
+    a.active!=="move"||a.actionState!==0||a.pose!=="idle"||a.frame!==1||a.move?.jumpState||
+    !input?.down||!input.skill||input.up||input.attack||input.super||input.jump||input.assist||input.dash||
+    ![1,-1].includes(a.facing)||![x,a.y].every(Number.isFinite))return null;
+ return own({id:"didala",actorSymbol:524,pose:"attack",actionLabel:"招2",actionState:11,frame:actions["招2"].start,
+  x,y:a.y,facing:a.facing,vecX:0,vecY:0,dampingX:0,soundFrame:null,qiDelta:0,shadow:false});
+}
+export function readDidalaDownUHitVO(pack,s){
+ if(!live.has(s)||s.actionLabel!=="招2"||!isOriginalDidalaGroundU(pack))return null;
+ if(s.frame>=343&&s.frame<=354)return opener;
+ return s.frame>=355&&s.frame<=359?finisher:null;
+}
 export function enterDidalaDirectionJ(pack,a,input,{alive,grounded,enabled=true,x=a.x}={}){
  if(!isOriginalDidalaDirectionJ(pack)||!enabled||!alive||!grounded||a.id!=="didala"||a.actorSymbol!==524||input?.attack!==true||input.up===input.down||(!input.up&&!input.down)||input.jump||input.super||input.skill||input.assist||![1,-1].includes(a.facing))return null;
  const up=!!input.up,route=up?"up-j":"down-j",label=up?"砍技2":"砍技1";
@@ -29,11 +45,11 @@ export function enterDidalaDirectionJ(pack,a,input,{alive,grounded,enabled=true,
  if(!from)return null;
  return own({id:"didala",actorSymbol:524,pose:"attack",actionLabel:label,actionState:11,frame:actions[label].start,x,y:a.y,facing:a.facing,vecX:0,vecY:0,dampingX:0,soundFrame:null,qiDelta:0,shadow:false});
 }
-export function stepDidalaFirstJ(s,{worldRan=true,animation=false,constrainedX=s.x,input,chainPack=null,directionPack=null}={}){
+export function stepDidalaFirstJ(s,{worldRan=true,animation=false,constrainedX=s.x,input,chainPack=null,directionPack=null,skillPack=null}={}){
  if(!live.has(s))throw TypeError("Expected original Didala J state");
  if(!worldRan)return s;if(!Number.isFinite(constrainedX))throw TypeError("Invalid stage clamp");
  const p=actions[s.actionLabel],chain=isOriginalDidalaChain(chainPack);
- if(!p||p.direction&&!isOriginalDidalaDirectionJ(directionPack)||!p.direction&&s.actionLabel!=="砍1"&&!chain)throw TypeError("Missing original Didala chain");
+ if(!p||p.skill&&!isOriginalDidalaGroundU(skillPack)||p.direction&&!isOriginalDidalaDirectionJ(directionPack)||!p.direction&&!p.skill&&s.actionLabel!=="砍1"&&!chain)throw TypeError("Missing original Didala chain");
  const x=constrainedX+s.vecX*STOCK_WALK_SPEED_PLUS,vecX=Math.sign(s.vecX)*Math.max(0,Math.abs(s.vecX)-s.dampingX);
  if(p.next&&s.frame>=p.grant&&s.frame<p.end&&attack(input)){
   if(!chain)return Object.freeze({...s,x,frame:141,pose:"handoff",actionLabel:"砍2",soundFrame:null});
@@ -44,10 +60,10 @@ export function stepDidalaFirstJ(s,{worldRan=true,animation=false,constrainedX=s
  const frame=s.frame+Number(animation);
  if(frame===p.idle)return Object.freeze({...s,x,frame:1,pose:"idle",actionState:0,actionLabel:"站立",vecX:0,vecY:0,dampingX:0,soundFrame:null,qiDelta:0,shadow:false});
  const propel=animation&&frame===p.moveAt;
- return own({...s,x,frame,vecX:propel?p.move*s.facing:vecX,dampingX:propel?p.damp:s.dampingX,actionState:frame>=p.end?40:(p.direction&&s.actionLabel!=="砍技21"?11:10),soundFrame:animation&&p.cues.includes(frame)?frame:null,qiDelta:animation&&frame===p.qiAt?10:0,shadow:frame>=p.shadowAt&&frame<p.shadowEnd});
+ return own({...s,x,frame,vecX:propel?p.move*s.facing:vecX,dampingX:propel?p.damp:s.dampingX,actionState:frame>=p.end?40:(p.skill||p.direction&&s.actionLabel!=="砍技21"?11:10),soundFrame:animation&&p.cues.includes(frame)?frame:null,qiDelta:animation&&frame===p.qiAt?10:0,shadow:frame>=p.shadowAt&&frame<p.shadowEnd});
 }
 export function readDidalaFirstJHitVO(pack,s){return live.has(s)&&s.actionLabel==="砍1"&&isOriginalDidalaFirstJ(pack)?hit:null;}
-export function readDidalaChainHitVO(pack,s){return live.has(s)&&s.actionLabel!=="砍1"&&!actions[s.actionLabel]?.direction&&isOriginalDidalaChain(pack)?actions[s.actionLabel]?.hit??null:null;}
+export function readDidalaChainHitVO(pack,s){return live.has(s)&&s.actionLabel!=="砍1"&&!actions[s.actionLabel]?.skill&&!actions[s.actionLabel]?.direction&&isOriginalDidalaChain(pack)?actions[s.actionLabel]?.hit??null:null;}
 export const isOriginalDidalaDirectionClock=(pack,s)=>live.has(s)&&isOriginalDidalaDirectionJ(pack)&&actions[s.actionLabel]?.direction===true;
 export const readDidalaDirectionJHitVO=(pack,s)=>isOriginalDidalaDirectionClock(pack,s)?actions[s.actionLabel].hit:null;
 export function hasDidalaGroundChainGrant(s,route){
