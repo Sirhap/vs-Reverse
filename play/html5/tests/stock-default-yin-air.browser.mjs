@@ -10,9 +10,9 @@ try{
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
  let blocked=0;if(missing)await c.route("**/assets/"+parts[missing],r=>{blocked++;return r.abort();});
  await c.addInitScript(()=>{
-  const m=window.yinObserved={sounds:[],formats:[],actor:0,dashActor:0,airFx:0,screen:0,face:0,flash:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
+  const m=window.yinObserved={sounds:[],formats:[],actor:0,dashActor:0,airFx:0,jumpGround:0,jumpAir:0,jumpLand:0,screen:0,face:0,flash:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop){m.sounds.push(this.buffer.length);m.formats.push([this.buffer.length,this.buffer.sampleRate,this.buffer.numberOfChannels]);}return src.apply(this,a);};
-  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){if(this.canvas.id==="duel"){if(image.width===241&&image.height===1321)m.actor++;if(image.width===89&&image.height===133)m.dashActor++;if(image.width===69&&image.height===1028)m.airFx++;if(image.width===966&&image.height===2433)m.flash++;}return orig.call(this,image,...args);};
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){if(this.canvas.id==="duel"){if(image.width===241&&image.height===1321)m.actor++;if(image.width===89&&image.height===133)m.dashActor++;if(image.width===69&&image.height===1028)m.airFx++;if(image.width===342&&image.height===22)m.jumpGround++;if(image.width===111&&image.height===101)m.jumpAir++;if(image.width===333&&image.height===17)m.jumpLand++;if(image.width===966&&image.height===2433)m.flash++;}return orig.call(this,image,...args);};
  });
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,f:window.bvnStockTrainingFightEvidence?.rows?.at(-1),pause:window.bvnStockTrainingFightEvidence?.pause,admitted:window.bvnStockTrainingFightEvidence?.combatAdmission,returned:window.bvnStockTrainingFightEvidence?.returnedToTitle,notice:document.querySelector("#asset-status")?.textContent}));
  async function wait(fn,label,stepMs=22){for(let i=0;i<1450;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(stepMs);await sleep(4);}const w=await read();throw Error(label+" "+JSON.stringify({s:w.s?.stage,ids:w.s?.seats?.map(x=>[x.id,x.frame]),loading:w.s?.loading,events:w.s?.events?.slice(-5),notice:w.notice,t:w.t?.phase,f:w.f}));}
@@ -174,10 +174,14 @@ try{
   assert(m.dashActor>0&&m.airFx>0&&m.formats.filter(x=>x.join()==="17952,22050,1").length===1);
   console.log(JSON.stringify({route,face,energy:[pre.p2.energy,first.p2.energy],y:first.p2.y,x:[first.p2.x,brake.p2.x,fall.p2.x],brake:brake.p2.yinDash,fall:fall.yinJump,shadow:shadows.length,actor:m.dashActor,airFx:m.airFx,secondDenied:true}));
  }else if(route==="double-jump"){
-  await away();await press(["Numpad2"],launch);const first=(await wait(z=>z.f.yinJump?.jumpTimes===1&&z.f.p2.y<485,"actual first jump",4)).f;
+  const before=await away(),t0=before.tick,baseMedia=await p.evaluate(()=>({sounds:yinObserved.formats.length,jumpGround:yinObserved.jumpGround,jumpAir:yinObserved.jumpAir,jumpLand:yinObserved.jumpLand}));await press(["Numpad2"],launch);const first=(await wait(z=>z.f.yinJump?.jumpTimes===1&&z.f.p2.y<485,"actual first jump",4)).f;
   const second=(await press(["Numpad2"],z=>z.f.yinJump?.jumpTimes===0&&z.f.yinJump?.phase==="rise")).f;assert(second.p2.y<first.p2.y);
   const t=second.tick;await p.keyboard.down("Numpad3");await p.clock.runFor(160);await p.keyboard.up("Numpad3");
-  await wait(idle,"actual double jump naturally lands");const h=await rowsFrom(t);assert(h.some(z=>z.p2.yinDash.inAir)&&h.every(z=>z.p2.active!=="dash"&&!z.p2.yinDash.receipt));console.log(JSON.stringify({route,first:[first.p2.y,first.yinJump.jumpTimes],second:[second.p2.y,second.yinJump.jumpTimes],dashDenied:true}));
+  await wait(idle,"actual double jump naturally lands");const h=await rowsFrom(t);assert(h.some(z=>z.p2.yinDash.inAir)&&h.every(z=>z.p2.active!=="dash"&&!z.p2.yinDash.receipt));
+  const all=await rowsFrom(t0),events=all.filter(z=>z.narutoJump?.event).map(z=>[z.narutoJump.event,z.tick]),fx=all.flatMap(z=>z.narutoJump?.fx??[]),media=await p.evaluate(n=>({formats:yinObserved.formats.slice(n.sounds),jumpGround:yinObserved.jumpGround-n.jumpGround,jumpAir:yinObserved.jumpAir-n.jumpAir,jumpLand:yinObserved.jumpLand-n.jumpLand}),baseMedia);
+  for(const [event,key] of [["launch","launch"],["air-launch","air"],["land","land"]]){assert.equal(events.filter(q=>q[0]===event).length,1,JSON.stringify(events));assert(fx.some(e=>e.key===key&&e.seat===2&&e.sourceFrame===1));}
+  assert(media.jumpGround>0&&media.jumpAir>0&&media.jumpLand>0);assert.equal(media.formats.filter(q=>q.join()==="8064,11025,1").length,2);assert.equal(media.formats.filter(q=>q.join()==="3990,22050,1").length,1);
+  console.log(JSON.stringify({route,first:[first.p2.y,first.yinJump.jumpTimes],second:[second.p2.y,second.yinJump.jumpTimes],dashDenied:true,events,draws:[media.jumpGround,media.jumpAir,media.jumpLand],pcm:media.formats.filter(q=>q.join()==="8064,11025,1"||q.join()==="3990,22050,1")}));
  }else if(route==="roof-drop"){
   await wait(ready,"roof approach");await press(["ArrowLeft"],z=>z.f.p2.x<235);await wait(ready,"under roof");await press(["Numpad2"],launch);
   const roof=(await wait(z=>ready(z)&&Math.abs(z.f.p2.y-493.2)<.01,"real roof landing")).f;
