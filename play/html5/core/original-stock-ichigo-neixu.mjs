@@ -1,7 +1,7 @@
 // Original inner-hollow Ichigo, ichigo_zero.swf outer F3 #729, fighter.xml startFrame=2.
 // Excludes same SWF F2 #270 and F4 #1055, and all ichigo.swf forms.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
-const pins=Object.freeze({throws:"15f40ae205fb0d79736345234db47dc7d4ae70c308cb052d27bf73e74ad0ffb4",air:"206615fd9201b05ddd44c32f73fc02c38c48a248e800d98405e16f2abb1a7566",motion:"c95ab2b83ad101458047eeb302e9e338e6ab0b5b535ecea4830591aa27434716",
+const pins=Object.freeze({bisha:"d0a59df2029e193848cef3700a2ff4e9130fc0ef3541e86bc79bc54e38e76747",throws:"15f40ae205fb0d79736345234db47dc7d4ae70c308cb052d27bf73e74ad0ffb4",air:"206615fd9201b05ddd44c32f73fc02c38c48a248e800d98405e16f2abb1a7566",motion:"c95ab2b83ad101458047eeb302e9e338e6ab0b5b535ecea4830591aa27434716",
  dash:"533501ff16fc38ca4822493df1b45e3a545ee3357759ab4c7b265d5b9a700b0e",
  j1:"7d0278db8c9ab43a9aad654e4f330aac014da6c443526fd8b5350475e775b98f",
  encounter:"2c650d7565d3302d6f076d859dec6c1dfba1518efac14f62e1665cf6451ef214",chain:"3d0860cf520b5dc363e09b0bfc52069763753532c12f4d6c6d2f10c48126e675","direction-j":"157e0cce32d36fad4aec67432e6c58892937c9134839e34bccd1c494f7f38e8a","down-u":"a7df9ce4bb760affdf75a632931da45f6b9eea9b84dc200f09e8d6edcdb37611","ground-projectiles":"873d00b8452d00aa559e544fa1a9d58d6fb4641d3b54436c3b075545f09e5dad"});
@@ -76,7 +76,21 @@ async function load(group,{signal}={}){
     for(const [key,mat] of row){const leaf=key==="loop"?m.bulletLoop[s.child]:key,c=m.cells[leaf];if(!c)continue;const [sx,sy,w,h,l,t]=c;ctx.save();try{transform(ctx,mat);ctx.drawImage(image,sx,sy,w,h,l,t,w,h);}finally{ctx.restore();}}
    }finally{ctx.restore();}return true;
   }
-  const pack=F({airShotPlacement:()=>own.get(pack)==="air"?F([...m.placement]):null,face:r=>own.has(pack)&&Object.hasOwn(m.faces,r)?images.get(r)??null:null,sound:f=>own.has(pack)&&Number.isInteger(f)?sounds.get(f)??null:null,
+  // #496/#518 are detached FighterAttacker sprites, not owner-frame attacks.
+  function attackerPlacement(symbol){
+   const mtx=own.get(pack)==="bisha"&&m.placements[symbol];if(!mtx)return null;
+   return F({x:mtx[4]/20,y:mtx[5]/20+ m.outer[5]/20,ownerOffset:m.outer[4]/20});
+  }
+  function attackerArea(symbol,frame,x,y,d){
+   const mark=own.get(pack)==="bisha"&&m.attackers[symbol]?.[frame-1]?.[1];if(!mark||!valid(x,y,d))return null;
+   const q=[[0,0],[1319/20,0],[0,810/20],[1319/20,810/20]].map(([u,v])=>point(mark,u,v));
+   const xx=q.map(p=>x+d*p[0]),yy=q.map(p=>y+p[1]);return F({x:Math.min(...xx),y:Math.min(...yy),width:Math.max(...xx)-Math.min(...xx),height:Math.max(...yy)-Math.min(...yy)});
+  }
+  function drawAttacker(ctx,symbol,frame,x,y,d){
+   const layers=own.get(pack)==="bisha"&&m.attackers[symbol]?.[frame-1]?.[0];if(!layers||!valid(x,y,d))return false;
+   ctx.save();try{ctx.translate(x,y);ctx.scale(d,1);for(const [leaf,matrices,alpha] of layers){const [sx,sy,w,h,l,t]=m.cells[leaf];ctx.save();try{ctx.globalAlpha*=alpha/256;for(const mat of matrices)transform(ctx,mat);ctx.drawImage(images.get("actor"),sx,sy,w,h,l,t,w,h);}finally{ctx.restore();}}}finally{ctx.restore();}return layers.length>0;
+  }
+  const pack=F({attackerPlacement,attackerArea,drawAttacker,airShotPlacement:()=>own.get(pack)==="air"?F([...m.placement]):null,face:r=>own.has(pack)&&Object.hasOwn(m.faces,r)?images.get(r)??null:null,sound:f=>own.has(pack)&&Number.isInteger(f)?sounds.get(f)??null:null,
    sounds:f=>own.has(pack)&&Number.isInteger(f)?(f===90&&group==="air"?[sounds.get(90),sounds.get(1090)].filter(Boolean):f===1132?[sounds.get(1132),sounds.get("1132-ordinary")].filter(Boolean):[sounds.get(f)].filter(Boolean)):[],
    voice(role,{busy=false,rate=1,random=Math.random}={}){
     if(!own.has(pack)||!m.voiceRoles||busy||!Object.hasOwn(m.voiceRoles,role)||!Number.isFinite(rate)||rate<0||rate>1||typeof random!=="function")return null;
@@ -114,3 +128,5 @@ export const loadOriginalIchigoNeixuGroundProjectiles=o=>load("ground-projectile
 export const loadOriginalIchigoNeixuAir=o=>load("air",o),isOriginalIchigoNeixuAir=p=>own.get(p)==="air";
 
 export const loadOriginalIchigoNeixuThrows=o=>load("throws",o),isOriginalIchigoNeixuThrows=p=>own.get(p)==="throws";
+
+export const loadOriginalIchigoNeixuBisha=o=>load("bisha",o),isOriginalIchigoNeixuBisha=p=>own.get(p)==="bisha";
