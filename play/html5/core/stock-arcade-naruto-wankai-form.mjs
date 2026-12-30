@@ -44,7 +44,7 @@ export function advanceTransformedNaruto(a,b,input,c){
  const motion=stepJumpPreview(prior,held,{world:c.tick,animation:c.animation,enabled:c.actionEnabled!==false,targetX:b.x,
   stage:c.stage,camera:{zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect},speedPlus:c.speedPlus??.5,actorSpeedPlus:c.speedPlus??.5,jumpEnabled:true,airJumpEnabled:true});
  const w=motion.actor,jump=motion.jumpState,active=jump?"naruto-yw-jump":"naruto-yw-move",age=motion.evidence.childFrame;
- return {...(c.animation?stepStockGuardEnergyAnimation(a):a),...w,id:a.id,active,move:motion,formCue:null,formWalk:w,formChild:jump?Math.max(0,age-1):w.pose==="idle"?(a.pose==="idle"?(a.formChild+Number(c.animation))%18:0):0,
+ return {...(c.animation?stepStockGuardEnergyAnimation(a):a),...w,id:a.id,active,move:motion,formCue:null,formWalk:w,oneAirSpent:jump&&jump.phase!=="landing"?a.oneAirSpent===true:false,formChild:jump?Math.max(0,age-1):w.pose==="idle"?(a.pose==="idle"?(a.formChild+Number(c.animation))%18:0):0,
   actionLabel:jump?(jump.phase==="landing"?"落地":jump.phase==="fall"?"落":"跳"):w.pose==="idle"?"站立":"走",actionState:motion.evidence.action??0,grounded:!w.inAir,cachedBodyFrame:c.animation?w.frame:a.cachedBodyFrame,fzqi:Math.min(100,a.fzqi+(c.animation?.2:0))};
 }
 // The action switch uses the prior J1 velocity once before doAction clears it.

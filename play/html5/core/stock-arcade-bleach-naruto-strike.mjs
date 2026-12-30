@@ -1,3 +1,4 @@
+import {isOneTailUpperAction,ownsOneTailAirI} from "./stock-arcade-naruto-one-tail-air-i.mjs";
 import {startOneTailSIFly,startOneTailWIFly,startOneTailIFly} from "./stock-arcade-ground-u-fly.mjs";
 import {enterChadAir,stepChadAir,resumeChadAir} from "./stock-chad-air.mjs";
 import {isOriginalChadAir} from "./original-stock-chad.mjs";
@@ -72,7 +73,7 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
   const airJFollow=!!(dive&&target.airJGroundImpact&&target.grounded&&!target.inAir&&target.isTouchBottom&&target.x>stage.left&&target.x<stage.right&&target.y>=stage.playerBottom&&target.y<=stage.playerBottom+4);
   if(["naruto-sw-wu","naruto-yw-up-u"].includes(attacker.active)){if(!floor(attacker)||!floor(target)&&!(target.inAir&&target.j4Launch&&(target.lastHurtId==="zh3"||attacker.active==="naruto-yw-up-u"&&target.lastHurtId==="k3")))return null;}
   else if(zhao){if(!floor(target)&&!(attack.hitVO.id==="zh32"&&target.inAir&&target.j4Launch&&target.zhao3FirstLaunch))return null;}
-  else if(!floor(target)&&!airJFollow&&!fourAirPair||!air&&!dive&&!floor(attacker))return null;
+  else if(!floor(target)&&!airJFollow&&!fourAirPair||!air&&!dive&&!ownsOneTailAirI(attacker,mission)&&!floor(attacker))return null;
   const contact=stockSecondJIntersection(attack.rect,body(target));if(!contact)return null;
   const vo=attack.hitVO,hit=f({attacker:"naruto",target:entry.id,frame:attack.frame,hitVO:vo,power:vo.power,hpBefore:target.hp,hpAfter:Math.max(0,target.hp-vo.power),hitRect:contact,pushX:vo.hitx*attacker.facing,hurtTime:vo.hurtTime,...(airJFollow?{airJFollow:true,victimYBefore:target.y}:{}),...(fourAirPair?{airborneVictim:true,victimYBefore:target.y,attackerInAir:attacker.inAir}:{} )});
   hits.set(hit,{attacker,target});if(hit.hpAfter===0)terminal.set(hit,{mission,entry,resources,receipts,attacker,victim:target});return hit;
@@ -115,7 +116,7 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
   const authority=hits.get(hit);if(!valid(target)||authority?.target!==target||spent.has(authority.attacker)||!(hit.hpAfter>0))return null;
   hits.delete(hit);spent.add(authority.attacker);
   if(authority.attacker.active==="naruto-yw-si"){const a=startOneTailSIFly(target,hit);return a?own(a):null;}
-  if(authority.attacker.active==="naruto-yw-wi"){const a=startOneTailWIFly(target,hit);return a?own(a):null;}
+  if(isOneTailUpperAction(authority.attacker)){const a=startOneTailWIFly(target,hit);return a?own(a):null;}
   if(authority.attacker.active==="naruto-yw-i"&&hit.hitVO.id==="bs2"){const a=startOneTailIFly(target,hit);return a?own(a):null;}
   if(authority.attacker.active==="naruto-sw-si"&&hit.hitVO.id==="cbs3"){const a=startArcadeNarutoFourTailSIFly(target,hit);return a?own(a):null;}
   if(isFourTailIBullet(authority.attacker,mission)&&hit.hitVO.id==="bs1"){const a=startArcadeNarutoFourTailIFly(target,hit);return a?own(a):null;}

@@ -1,3 +1,4 @@
+import {oneTailAirIAvailable,ownsOneTailAirI,stepOneTailAirI,readOneTailAirIHit} from "./stock-arcade-naruto-one-tail-air-i.mjs";
 import {hasOneTailDashEntry,stepOneTailDash} from "./stock-arcade-naruto-four-tail-dash.mjs";
 import {oneSIChord,oneSIGrant,ownsOneSI,stepOneSI,applyOneSISteel,oneWIChord,oneWIGrant,ownsOneWI,oneIChord,oneIGrant,ownsOneI,stepOneI,readOneIHit} from "./stock-arcade-naruto-one-tail-i.mjs";
 import {isOriginalNarutoOneTailThrow2} from "./original-naruto-one-tail-throw2.mjs";
@@ -102,6 +103,7 @@ export function readArcadeNarutoPlayerBody(a,mission){
  if(a.active==="naruto-sw-si"){const r=a.fourSI?.frame(a.frame)?.body;return r?f(stockSecondJWorldRect(r,a)):null;}
  if(a.active==="naruto-sw-i"){const r=a.fourI?.frame(a.frame)?.body;return r?f(stockSecondJWorldRect(r,a)):null;}
  if(a.active==="naruto-yw-si"){const r=ownsOneSI(a,mission)&&a.formSI.frame(a.frame)?.body;return r?f(stockSecondJWorldRect(r,a)):null;}
+ if(a.active==="naruto-yw-air-i"){const r=ownsOneTailAirI(a,mission)&&a.formWI.frame(a.frame)?.body;return r?f(stockSecondJWorldRect(r,a)):null;}
  if(a.active==="naruto-yw-wi"){const r=ownsOneWI(a,mission)&&a.formWI.frame(a.frame)?.body;return r?f(stockSecondJWorldRect(r,a)):null;}
  if(a.active==="naruto-yw-i"){const r=ownsOneI(a,mission)&&a.formI.frame(a.frame)?.body;return r?f(stockSecondJWorldRect(r,a)):null;}
  if(a.active==="naruto-sw-wi"){const r=a.fourWI?.frame(a.frame)?.body;return r?f(stockSecondJWorldRect(r,a)):null;}
@@ -170,6 +172,10 @@ function stepArcadeNarutoPlayerOwned(a,mission,opponent,input,context){
    if((second?input.skill:input.attack)&&!input.up&&!input.down&&!input.jump)input={...input,left:false,right:false};
   }
  }
+ if(a.active==="naruto-yw-air-i"||oneTailAirIAvailable(a)&&context.actionEnabled!==false&&input.super&&!input.attack&&!input.skill&&a.qi>=100){
+  const v=stepOneTailAirI(a,mission,input,context);return v?f({boundary:null,actor:seal(v,mission)}):f({boundary:"naruto-one-tail-air-i-source",actor:a});
+ }
+ if(a.active==="naruto-yw-jump"&&input.super&&(a.qi<100||!oneTailAirIAvailable(a)))input={...input,super:false};
  // setMoveAction omits bishaSUPER but keeps defense; a down+I chord while walking first enters guard without paying.
  if(a.actorSymbol===1302&&a.active==="naruto-yw-move"&&a.pose==="walk"&&oneSIChord(input))input={...input,super:false};
  if(a.active==="naruto-yw-si"||oneSIGrant(a)&&oneSIChord(input)&&context.actionEnabled!==false&&a.qi>=300){const v=stepOneSI(a,mission,input,context);return v?f({boundary:null,actor:seal(isOneTailGuard(a)?clearOneTailGuard(v):v,mission)}):f({boundary:"naruto-one-tail-si-source",actor:a});}
@@ -396,6 +402,7 @@ export function readArcadeNarutoPlayerZhao3Hit(a,mission){
 }
 export function readArcadeNarutoPlayerJ(a,mission){
  if(source(a,mission)&&a.active==="naruto-sw-si")return readFourTailSIHit(a,mission);
+ if(a.active==="naruto-yw-air-i")return readOneTailAirIHit(a,mission);
  if(source(a,mission)&&["naruto-yw-i","naruto-yw-wi","naruto-yw-si"].includes(a.active))return readOneIHit(a,mission);
  if(source(a,mission)&&a.active==="naruto-sw-wi")return readFourTailWIHit(a,mission);
  if(source(a,mission)&&a.active==="naruto-sw-sj")return readFourTailSJHit(a,a.fourSJ,mission);

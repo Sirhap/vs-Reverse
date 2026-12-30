@@ -1,4 +1,5 @@
 import {trialOneTailSuperGrants} from "./arcade-naruto-one-tail-super-grants-live.mjs";
+import {trialOneTailAirSuper} from "./arcade-naruto-one-tail-air-super-live.mjs";
 import {trialOneTailWalkingSuper} from "./arcade-naruto-one-tail-walking-super-live.mjs";
 import {trialOneTailDashLive} from "./arcade-naruto-one-tail-dash-live.mjs";
 import {trialOneTailGuardLive} from "./arcade-naruto-one-tail-guard-live.mjs";
@@ -40,6 +41,7 @@ export async function trialNarutoWankai(p,jProof=false,hurtRival=null,jumpProof=
  if(oneDash){await trialOneTailDashLive(p,{read,run,cdp},oneDash);return;}
  if(oneGuardProof){await trialOneTailGuardLive(p,{read,run});return;}
  if(oneSIProof==="grants"){await trialOneTailSuperGrants(p,{read,run});return;}
+ if(oneSIProof==="air"){await trialOneTailAirSuper(p,{read,run});return;}
  if(oneSIProof==="walking"){await trialOneTailWalkingSuper(p,{read,run});await trialOneILive(p,{read,run},false,true);return;}
  if(oneIProof||oneWIProof||oneSIProof){await trialOneILive(p,{read,run},oneWIProof,oneSIProof);return;}
  if(oneThrow2Proof){await trialOneTailThrow2Live(p,{read,run,cdp});return;}
