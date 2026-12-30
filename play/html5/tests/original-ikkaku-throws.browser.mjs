@@ -1,0 +1,7 @@
+import assert from "node:assert/strict";import {createRequire} from "node:module";
+const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL),b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});try{const p=await b.newPage();await p.goto(new URL("core/original-stock-ikkaku.mjs",url).href);
+ const r=await p.evaluate(async()=>{const m=await import(location.href),s=await m.loadOriginalIkkakuThrows(),canvas=document.createElement("canvas");canvas.width=600;canvas.height=600;const c=canvas.getContext("2d"),draw=[],hit=[],sound=[];
+ for(const [lo,hi] of [[512,527],[537,558]])for(let f=lo;f<hi;f++){c.clearRect(0,0,600,600);if(s.draw(c,f,300,300,1)&&c.getImageData(0,0,600,600).data.some((v,i)=>i%4===3&&v>0))draw.push(f);const a=s.attackArea(f,300,300,1),z=s.attackArea(f,300,300,-1);if(a)hit.push([f,a,z]);if(s.sound(f))sound.push(f);}
+ s.dispose();return {draw,hit,sound};});assert.equal(r.draw.length,36);assert.deepEqual(r.hit.map(q=>q[0]),[513,514,518,519,538,539,544,545]);for(const [,a,z] of r.hit){assert(Math.abs(a.x+z.x+a.width-600)<1e-7&&a.width>0&&a.height>0);}assert(!r.sound.length);
+ for(const part of ["manifest.json","actor.png"]){await p.route("**/stock-ikkaku-throws/"+part,r=>r.abort());assert(await p.evaluate(async()=>(await (await import(location.href)).loadOriginalIkkakuThrows())===null));await p.unroute("**/stock-ikkaku-throws/"+part);}
+ console.log(JSON.stringify({frames:r.draw.length,hit:r.hit.map(q=>q[0]),actorCues:r.sound,missing:2}));}finally{await b.close();}

@@ -1,6 +1,7 @@
 // Ordinary Ikkaku F2 #437: exact affine source cels and native mono/stereo audio.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({dash:"c7b2ffb8eb81cc42e926271290d82d142891bf485d79ea7e4846dbb7e4677217",motion:"76c900f870f7cdb4fd62889818851b97d2c2202127d0077a5cc49683512b444d",
+ throws:"c393f5656c5473e272e6079d194e2e283f858abc729395d6da3531f43fc6feb0",
  air:"db1e8c3b6af9a06e87c571dcc65c8f7b2d7b6dcf662a72fe3e629719d7403f6b",
  "direction-u":"e92fe327fb5956adacc95894023d1bed11dc79613abbcef58338f01050838701",
  "direction-j":"6bebf9d970603d4829304d417f95e1c49123657b86902716db4a032e97c36bee",
@@ -8,6 +9,7 @@ const pins=Object.freeze({dash:"c7b2ffb8eb81cc42e926271290d82d142891bf485d79ea7e
  j1:"01f5e76b215d05c411a76a3989e9d4bd40acf68df74171de8a52d70148745102",
  reactions:"593a10435a8325d92734429c3853beac7eac47d89d7cc68ca0c0ffacaf88ed4b"});
 const own=new WeakMap();
+export const loadOriginalIkkakuThrows=o=>load("throws",o),isOriginalIkkakuThrows=p=>own.get(p)==="throws";
 export const loadOriginalIkkakuAir=o=>load("air",o),isOriginalIkkakuAir=p=>own.get(p)==="air";
 export const loadOriginalIkkakuDirectionU=o=>load("direction-u",o),isOriginalIkkakuDirectionU=p=>own.get(p)==="direction-u";
 export const loadOriginalIkkakuDirectionJ=o=>load("direction-j",o),isOriginalIkkakuDirectionJ=p=>own.get(p)==="direction-j";
