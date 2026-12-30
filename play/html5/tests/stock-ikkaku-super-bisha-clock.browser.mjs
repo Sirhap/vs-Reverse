@@ -12,7 +12,7 @@ try{
   for(const face of [-1,1]){
    const a={id:"ikkaku",actorSymbol:437,slot:"p2",alive:true,grounded:true,inAir:false,pose:"idle",active:"move",
     actionState:0,frame:1,x:500,y:470,facing:face,qi:300,vecX:0,vecY:0},input={super:true,down:true},start=v=>B.enterIkkakuSuperBisha(e,v,input);
-   const rejected=[start({...a,qi:299.99}),start({...a,actorSymbol:729}),start({...a,slot:"p1"}),start({...a,grounded:false,inAir:true}),
+   const rejected=[start({...a,qi:299.99}),start({...a,pose:"walk",frame:11}),start({...a,actorSymbol:729}),start({...a,slot:"p1"}),start({...a,grounded:false,inAir:true}),
     B.enterIkkakuSuperBisha(e,a,{super:true}),B.enterIkkakuSuperBisha(e,a,{super:true,up:true}),B.enterIkkakuSuperBisha({...e,ikkakuSuperBisha:{...p}},a,input)];
    const simultaneous=!!B.enterIkkakuSuperBisha(e,a,{...input,up:true});
    let j=J.enterIkkakuFirstJ(a,{attack:true},{alive:true,grounded:true});
@@ -51,6 +51,6 @@ try{
   assert(r.hist.filter(x=>x[0]<772).every(x=>!x[8])&&r.hist.some(x=>x[0]===772&&x[8]));
   assert.deepEqual(r.hist.filter(x=>x[5]!==null).map(x=>x.slice(5,7)),[[738,1],[741,1],[775,2]]);
   assert(r.hist.some(x=>x[0]===807&&x[7]===40));assert.deepEqual(r.end,[1,"idle",0,500]);
-  console.log(JSON.stringify({face:r.face,rejected:7,j2:r.grant,wj:r.directional,denied:[r.early,r.late],superPriority:r.simultaneous,first:[775,787],final:[788,793],cues:r.hist.filter(x=>x[5]!==null).map(x=>x.slice(5,7)),end:r.end}));
+  console.log(JSON.stringify({face:r.face,rejected:8,j2:r.grant,wj:r.directional,denied:[r.early,r.late],superPriority:r.simultaneous,first:[775,787],final:[788,793],cues:r.hist.filter(x=>x[5]!==null).map(x=>x.slice(5,7)),end:r.end}));
  }
 }finally{await b.close();}

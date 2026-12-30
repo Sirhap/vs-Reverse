@@ -1,3 +1,4 @@
+import {enterIkkakuSuperBisha,stepIkkakuSuperBisha,isIkkakuSuperBisha,sampleIkkakuSuperBisha} from "./stock-ikkaku-super-bisha.mjs";
 import {enterIkkakuUpperBisha,stepIkkakuUpperBisha,isIkkakuUpperBisha,sampleIkkakuUpperBisha} from "./stock-ikkaku-upper-bisha.mjs";
 import {enterIkkakuGroundBisha,stepIkkakuGroundBisha,isIkkakuGroundBisha,sampleIkkakuGroundBisha} from "./stock-ikkaku-ground-bisha.mjs";
 import {pollIkkakuThrow,isIkkakuThrow,sampleIkkakuThrow} from "./stock-ikkaku-throws.mjs";
@@ -70,8 +71,10 @@ function stepGround(entry,a,target,input,c,x,clear){
   grounded:false,cachedBodyFrame:c.animation?move.actor.frame:null,ikkakuDirection:null};
 }
 const groundBisha={key:"ikkakuGroundBisha",owns:isIkkakuGroundBisha,enter:enterIkkakuGroundBisha,step:stepIkkakuGroundBisha,sample:sampleIkkakuGroundBisha},
- upperBisha={key:"ikkakuUpperBisha",owns:isIkkakuUpperBisha,enter:enterIkkakuUpperBisha,step:stepIkkakuUpperBisha,sample:sampleIkkakuUpperBisha};
-const bishaRole=(entry,s)=>[groundBisha,upperBisha].find(r=>r.owns(entry[r.key],s));
+ upperBisha={key:"ikkakuUpperBisha",owns:isIkkakuUpperBisha,enter:enterIkkakuUpperBisha,step:stepIkkakuUpperBisha,sample:sampleIkkakuUpperBisha},
+ superBisha={key:"ikkakuSuperBisha",owns:isIkkakuSuperBisha,enter:enterIkkakuSuperBisha,step:stepIkkakuSuperBisha,sample:sampleIkkakuSuperBisha};
+const bishaRole=(entry,s)=>[groundBisha,upperBisha,superBisha].find(r=>r.owns(entry[r.key],s));
+const superCast=(entry,a,_target,input,c,x,clear)=>castBisha(superBisha,entry,a,input,c,x,clear);
 const neutralCast=(entry,a,input,c,x,clear)=>castBisha(groundBisha,entry,a,input,c,x,clear);
 const upperCast=(entry,a,input,c,x,clear)=>castBisha(upperBisha,entry,a,input,c,x,clear);
 function castBisha(role,entry,a,input,c,x,clear){
@@ -156,5 +159,5 @@ function audio(entry){
  return {ids:Object.keys(buffers).map(Number),buffers,cues:f=>cues.has(f)?[f]:[],
   move:a=>a.pose==="walk"&&[12,18].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[],hurtId:204};
 }
-export const ground=Object.freeze({directions,chainArt,chainOptions,stepGround,draw,body,contact,audio,neutralCast,upperCast,neutralCasterOnly,
+export const ground=Object.freeze({directions,chainArt,chainOptions,stepGround,draw,body,contact,audio,neutralCast,upperCast,superCast,neutralCasterOnly,
  advanceShots:(entry,old,next)=>next,projectileContact:()=>undefined,pollThrow,throwContact,stepThrowVictim,beginThrowHold});

@@ -5,7 +5,7 @@ const proof=process.env.BVN_IKKAKU_PROOF;
 const missing=process.env.BVN_IKKAKU_CHAIN_MISSING,parts={manifest:"stock-ikkaku-chain/manifest.json",atlas:"stock-ikkaku-chain/actor.png",voice:"stock-ikkaku-chain/sound-108.wav",
  jManifest:"stock-ikkaku-direction-j/manifest.json",jAtlas:"stock-ikkaku-direction-j/actor.png",jVoice:"stock-ikkaku-direction-j/sound-108.wav",
  uManifest:"stock-ikkaku-direction-u/manifest.json",uAtlas:"stock-ikkaku-direction-u/actor.png",uVoice:"stock-ikkaku-direction-u/sound-188.wav",
- airManifest:"stock-ikkaku-air/manifest.json",airAtlas:"stock-ikkaku-air/actor.png",airVoice:"stock-ikkaku-air/sound-62.wav",throwManifest:"stock-ikkaku-throws/manifest.json",throwAtlas:"stock-ikkaku-throws/actor.png",bishaManifest:"stock-ikkaku-ground-bisha/manifest.json",bishaAtlas:"stock-ikkaku-ground-bisha/actor.png",bishaFace:"stock-ikkaku-ground-bisha/bsface1.png",bishaVoice:"stock-ikkaku-ground-bisha/sound-289.wav",upperAtlas:"stock-ikkaku-upper-bisha/actor.png",upperVoice:"stock-ikkaku-upper-bisha/sound-307.wav"};
+ airManifest:"stock-ikkaku-air/manifest.json",airAtlas:"stock-ikkaku-air/actor.png",airVoice:"stock-ikkaku-air/sound-62.wav",throwManifest:"stock-ikkaku-throws/manifest.json",throwAtlas:"stock-ikkaku-throws/actor.png",bishaManifest:"stock-ikkaku-ground-bisha/manifest.json",bishaAtlas:"stock-ikkaku-ground-bisha/actor.png",bishaFace:"stock-ikkaku-ground-bisha/bsface1.png",bishaVoice:"stock-ikkaku-ground-bisha/sound-289.wav",upperAtlas:"stock-ikkaku-upper-bisha/actor.png",upperVoice:"stock-ikkaku-upper-bisha/sound-307.wav",superAtlas:"stock-ikkaku-super-bisha/actor.png",superVoice2:"stock-ikkaku-super-bisha/sound-365.wav"};
 
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
@@ -15,9 +15,9 @@ try{
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
  let blocked=0;if(missing)await c.route("**/assets/"+parts[missing],r=>{blocked++;return r.abort();});
  await c.addInitScript(()=>{
-  const m=window.chadObserved={sounds:[],formats:[],actor:0,ink:0,bisha:0,upper:0,face:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
+  const m=window.chadObserved={sounds:[],formats:[],actor:0,ink:0,bisha:0,upper:0,super:0,face:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop){m.sounds.push(this.buffer.length);m.formats.push([this.buffer.length,this.buffer.sampleRate,this.buffer.numberOfChannels]);}return src.apply(this,a);};
-  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){if(this.canvas.id==="duel"){if(image.width===100&&image.height===626)m.actor++;if(image.width===428&&image.height===1962)m.bisha++;if(image.width===202&&image.height===3735)m.upper++;if(image.width===169&&image.height===120)m.face++;if(image.width===134&&image.height===177)m.ink++;}return orig.call(this,image,...args);};
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){if(this.canvas.id==="duel"){if(image.width===100&&image.height===626)m.actor++;if(image.width===428&&image.height===1962)m.bisha++;if(image.width===202&&image.height===3735)m.upper++;if(image.width===467&&image.height===5794)m.super++;if(image.width===169&&image.height===120)m.face++;if(image.width===134&&image.height===177)m.ink++;}return orig.call(this,image,...args);};
  });
  const read=()=>p.evaluate(()=>{
   return {t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,f:window.bvnStockTrainingFightEvidence?.rows?.at(-1),pause:window.bvnStockTrainingFightEvidence?.pause,admitted:window.bvnStockTrainingFightEvidence?.combatAdmission,returned:window.bvnStockTrainingFightEvidence?.returnedToTitle,notice:document.querySelector("#asset-status")?.textContent};});
@@ -52,8 +52,11 @@ try{
  await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"train");
 
  if(proof){
-  assert(["direction","grants","steel","roof-grant","air","air-boundaries","air-roof-loop","air-dash","throws","ground-bisha","ground-bisha-low-qi","upper-bisha","upper-bisha-roof"].includes(proof));
-  if(proof==="upper-bisha"||proof==="upper-bisha-roof"){
+  assert(["direction","grants","steel","roof-grant","air","air-boundaries","air-roof-loop","air-dash","throws","ground-bisha","ground-bisha-low-qi","upper-bisha","upper-bisha-roof","super-bisha","super-bisha-low-qi"].includes(proof));
+  if(proof==="super-bisha"||proof==="super-bisha-low-qi"){
+   const {proveIkkakuSuperBisha}=await import("./stock-ikkaku-super-bisha-proof.mjs");
+   await proveIkkakuSuperBisha(p,c,read,wait,{lowQiOnly:proof==="super-bisha-low-qi"});
+  }else if(proof==="upper-bisha"||proof==="upper-bisha-roof"){
    const {proveIkkakuUpperBisha}=await import("./stock-ikkaku-upper-bisha-proof.mjs");
    await proveIkkakuUpperBisha(p,c,read,wait,{roofOnly:proof==="upper-bisha-roof"});
   }else if(proof==="ground-bisha-low-qi"){
