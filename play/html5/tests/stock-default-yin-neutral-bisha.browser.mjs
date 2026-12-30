@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
-const missing=process.env.BVN_YIN_BISHA_MISSING,parts={manifest:"stock-yin-neutral-bisha/manifest.json",atlas:"stock-yin-neutral-bisha/actor.png",face:"stock-yin-neutral-bisha/face.png",voice:"stock-yin-neutral-bisha/sound-230.wav"};
+const kind=process.env.BVN_YIN_BISHA_KIND??"neutral",upper=kind==="upper",missing=process.env.BVN_YIN_BISHA_MISSING,parts=upper?{manifest:"stock-yin-upper-bisha/manifest.json",atlas:"stock-yin-upper-bisha/actor.png",voice:"stock-yin-upper-bisha/sound-293.wav"}:{manifest:"stock-yin-neutral-bisha/manifest.json",atlas:"stock-yin-neutral-bisha/actor.png",face:"stock-yin-neutral-bisha/face.png",voice:"stock-yin-neutral-bisha/sound-230.wav"};
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
@@ -9,11 +9,11 @@ try{
  const errors=[],external=[];p.on("pageerror",e=>errors.push(e.message));
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
  let blocked=0;if(missing)await c.route("**/assets/"+parts[missing],r=>{blocked++;return r.abort();});
- await c.addInitScript(()=>{
+ await c.addInitScript(upper=>{
   const m=window.yinObserved={sounds:[],formats:[],actor:0,screen:0,face:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop){m.sounds.push(this.buffer.length);m.formats.push([this.buffer.length,this.buffer.sampleRate,this.buffer.numberOfChannels]);}return src.apply(this,a);};
-  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){if(this.canvas.id==="duel"){if(image.width===517&&image.height===3183){m.actor++;if(this.globalCompositeOperation==="screen")m.screen++;}if(image.width===169&&image.height===120)m.face++;}return orig.call(this,image,...args);};
- });
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){if(this.canvas.id==="duel"){if(upper?image.width===252&&(image.height===8813):image.width===517&&image.height===3183){m.actor++;if(this.globalCompositeOperation==="screen")m.screen++;}if(image.width===169&&image.height===120)m.face++;}return orig.call(this,image,...args);};
+ },upper);
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,f:window.bvnStockTrainingFightEvidence?.rows?.at(-1),pause:window.bvnStockTrainingFightEvidence?.pause,admitted:window.bvnStockTrainingFightEvidence?.combatAdmission,returned:window.bvnStockTrainingFightEvidence?.returnedToTitle,notice:document.querySelector("#asset-status")?.textContent}));
  async function wait(fn,label,stepMs=22){for(let i=0;i<1450;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(stepMs);await sleep(4);}const w=await read();throw Error(label+" "+JSON.stringify({s:w.s?.stage,ids:w.s?.seats?.map(x=>[x.id,x.frame]),loading:w.s?.loading,events:w.s?.events?.slice(-5),notice:w.notice,t:w.t?.phase,f:w.f}));}
  const tap=async(x,y)=>{const r=await p.locator("#duel").boundingBox();await p.touchscreen.tap(r.x+x*r.width/800,r.y+y*r.height/600);};
@@ -51,11 +51,20 @@ try{
   if(touch){const boxes=await Promise.all(keys.map(k=>p.locator('#local-duel-controls [data-key="'+k+'"]').boundingBox()));assert(boxes.every(x=>x?.width));await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:boxes.map((z,id)=>({id,x:z.x+z.width/2,y:z.y+z.height/2}))});try{return await wait(pred,keys.join("+"),4);}finally{await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});}}
   for(const k of keys)await p.keyboard.down(k);try{return await wait(pred,keys.join("+"),4);}finally{for(const k of [...keys].reverse())await p.keyboard.up(k);}
  };
- const scenario=process.env.BVN_YIN_I_GRANT,low=process.env.BVN_YIN_I_LOW,interrupt=process.env.BVN_YIN_I_INTERRUPT;
- if(scenario){assert(["chain","direction","walk"].includes(scenario));}
- for(const near of interrupt||low?[]:scenario?[false]:[false,true]){
+ const scenario=process.env.BVN_YIN_I_GRANT,low=process.env.BVN_YIN_I_LOW,interrupt=process.env.BVN_YIN_I_INTERRUPT,roof=process.env.BVN_YIN_BISHA_ROOF,mirror=process.env.BVN_YIN_BISHA_MIRROR;
+ if(scenario){assert(["chain","direction","walk","denied-direction"].includes(scenario));}
+ if(roof){
+  await press(["ArrowLeft"],z=>z.f.p2.x<465);await wait(ready,"centered");
+  await press(["KeyA"],z=>z.f.p1.x<235);await wait(ready,"under roof");
+  await press(["KeyK"],z=>z.f.p1.pose==="jump"&&z.f.p1.y<525);await wait(z=>ready(z)&&Math.abs(z.f.p1.y-493.2)<.01,"actual roof landing");
+ }else if(mirror){
+  await press(["KeyD"],z=>z.f.p2.x-z.f.p1.x<60&&z.f.p2.x>z.f.p1.x);
+  await p.keyboard.down("KeyD");await press(["KeyK"],z=>z.f.p1.x>z.f.p2.x+45&&z.f.p1.pose==="jump");await p.keyboard.up("KeyD");await wait(ready,"mirrored landing");
+  await press(["KeyA"],z=>z.f.p1.facing===-1&&z.f.p1.pose==="walk");await wait(ready,"mirrored stand");
+ }
+ for(const near of interrupt||low?[]:roof||mirror?[true]:scenario?[false]:[false,true]){
   const before=(await wait(ready,"ready")).f,away=before.p2.x>before.p1.x?"ArrowRight":"ArrowLeft",inward=away==="ArrowRight"?"ArrowLeft":"ArrowRight";
-  if(near)await press([inward],z=>Math.abs(z.f.p2.x-z.f.p1.x)<=180&&z.f.p2.facing===(inward==="ArrowRight"?1:-1));
+  if(near)await press([inward],z=>Math.abs(z.f.p2.x-z.f.p1.x)<=(upper?30:180)&&z.f.p2.facing===(inward==="ArrowRight"?1:-1));
   else await press([away],z=>Math.abs(z.f.p2.x-z.f.p1.x)>240&&z.f.p2.facing===(away==="ArrowRight"?1:-1));
   await wait(ready,"actual stand");
   const t=(await read()).f.tick,pcm0=await p.evaluate(()=>({draws:yinObserved.actor,screen:yinObserved.screen,face:yinObserved.face,sounds:yinObserved.formats.length}));
@@ -64,29 +73,37 @@ try{
    await press(["Numpad1"],z=>[151,152].includes(z.f.p2.frame));for(const [g,f] of [[156,180],[188,206],[214,232]]){
     await wait(z=>z.f.p2.frame===g,"source grant "+g,4);await press(["Numpad1"],z=>[f,f+1].includes(z.f.p2.frame));}
    await wait(z=>z.f.p2.frame===245,"native J4 Bisha permission",4);grant=245;
-  }else if(scenario==="direction"){
+  }else if(scenario==="direction"||scenario==="denied-direction"){
    await press(["ArrowDown","Numpad1"],z=>z.f.yinClock?.frame===300);await wait(z=>z.f.yinClock?.frame===333,"native downJ Bisha permission",4);grant=333;
+   if(scenario==="denied-direction"){
+    await p.keyboard.down("ArrowUp");await p.keyboard.down("Numpad5");await p.clock.runFor(55);await p.keyboard.up("Numpad5");await p.keyboard.up("ArrowUp");await wait(ready,"denied source recovery");
+    const tr=await rows(t),i=tr.findIndex(z=>z.yinClock?.frame===333);assert(i>=0&&tr.slice(i).some(z=>z.p2.super&&z.p2.up)&&tr.every(z=>!z.yinBishaClock));console.log(JSON.stringify({denied:"down-j to WI",grant:333,real:true}));continue;
+   }
   }else if(scenario==="walk"){
    await p.keyboard.down(away);await wait(z=>z.f.p2.pose==="walk","actual Bisha walk",4);grant=(await read()).f.p2.frame;
   }
-  await press(["Numpad5"],z=>z.f.yinBishaClock?.frame===596,near);
+  await press(upper?["ArrowUp","Numpad5"]:["Numpad5"],z=>z.f.yinBishaClock?.frame===(upper?671:596),near);
   if(scenario==="walk")await p.keyboard.up(away);
   await wait(ready,"source I and target recover");
   const h=await rows(t),q=h.flatMap(z=>z.contacts).filter(k=>k.attacker==="p2"),media=await p.evaluate(m=>({draws:yinObserved.actor-m.draws,screen:yinObserved.screen-m.screen,face:yinObserved.face-m.face,sounds:yinObserved.formats.slice(m.sounds)}),pcm0);
-  const frames=[...new Set(h.filter(z=>z.yinBishaClock).map(z=>z.yinBishaClock.frame))],first=h.findIndex(z=>z.yinBishaClock?.frame===596);
-  assert.deepEqual(frames,Array.from({length:66},(_,i)=>596+i));assert(first>=0);
+  const frames=[...new Set(h.filter(z=>z.yinBishaClock).map(z=>z.yinBishaClock.frame))],first=h.findIndex(z=>z.yinBishaClock?.frame===(upper?671:596));
+  assert.deepEqual(frames,Array.from({length:upper?92:66},(_,i)=>(upper?671:596)+i));assert(first>=0);
   if(scenario)assert(first>0&&(scenario==="walk"?h[first-1].p2.pose==="walk":h[first-1].p2.frame===grant),JSON.stringify({scenario,grant,prev:h[first-1]?.p2}));
   assert(first>0&&h[first].p2.qi===h[first-1].p2.qi-100&&h[first].yinBishaClock.qi===h[first].p2.qi,JSON.stringify({before:h[first-1]?.p2.qi,after:h[first].p2.qi,clock:h[first].yinBishaClock.qi}));
   let paid=h[first].p2.qi;for(const z of h.slice(first+1)){const restore=z.restore?.patches?.find(p=>p.seat==="p2"&&p.key==="qi"&&p.reason==="training-restore");if(restore){assert.equal(restore.before,paid);paid=restore.after;}assert.equal(z.p2.qi,paid,"Bisha contacts must not refill attacker qi");}
-  const absent=[...new Set(h.filter(z=>z.yinBishaClock&&!z.yinBishaClock.bodyWarm).map(z=>z.yinBishaClock.frame))];assert.deepEqual(absent,Array.from({length:24},(_,i)=>599+i));
+  const absent=[...new Set(h.filter(z=>z.yinBishaClock&&!z.yinBishaClock.bodyWarm).map(z=>z.yinBishaClock.frame))];assert.deepEqual(absent,Array.from({length:upper?25:24},(_,i)=>(upper?671:599)+i));
   const held=h.filter(z=>z.yinBishaClock?.casterOnly);assert(held.length>30&&held.filter(z=>!z.worldRan).length>=held.length-1);
   assert(held.some(z=>z.yinBishaMedia?.cut===2)&&held.every(z=>z.yinBishaMedia?.cut!=null));
-  assert(h.some(z=>z.yinBishaClock?.frame===626&&z.yinBishaMedia.shine>=.3));
+  if(!upper)assert(h.some(z=>z.yinBishaClock?.frame===626&&z.yinBishaMedia.shine>=.3));
   const effects=[...new Set(h.flatMap(z=>z.yinGround.effects.map(x=>x.source)))],contacts=q.map(z=>[z.id,z.sourceFrame,z.hitType,z.hpAfter,z.hurtVelocity]);
-  assert(media.draws>100&&media.screen>=16&&media.face>20);
-  for(const cue of [[13248,11025,1],[13976,22050,1],[32982,22050,1]])assert.equal(media.sounds.filter(n=>n.join()===cue.join()).length,1,JSON.stringify({cue,media}));
-  console.log(JSON.stringify({near,scenario,grant,contacts,effects,held:held.length,sourceBodyAbsent:absent,media,cues:h.filter(z=>z.yinBishaClock?.soundFrame!=null).map(z=>z.yinBishaClock.soundFrame)}));
-  if(near){assert.deepEqual(q.map(z=>[z.id,z.sourceFrame,z.hitType,z.hpAfter]),[["bs",627,5,700]]);assert(effects.includes(679)&&h.some(z=>z.p1.active==="zhao3-fly"));}
+  assert(media.draws>100&&media.face>20&&(!upper?media.screen>=16:true));
+  for(const cue of upper?[[13248,11025,1],[12832,22050,1],[23040,22050,1]]:[[13248,11025,1],[13976,22050,1],[32982,22050,1]])assert.equal(media.sounds.filter(n=>n.join()===cue.join()).length,1,JSON.stringify({cue,media}));
+  console.log(JSON.stringify({near,scenario,grant,roof:!!roof,mirror:!!mirror,heights:[held[0].p1.y,held[0].p2.y],contacts,effects,held:held.length,sourceBodyAbsent:absent,media,cues:h.filter(z=>z.yinBishaClock?.soundFrame!=null).map(z=>z.yinBishaClock.soundFrame)}));
+  if(near){if(upper){
+    assert(effects.includes(519)&&h.some(z=>z.p1.active==="zhao3-fly"));assert.equal(media.sounds.filter(n=>n.join()==="7423,22050,1").length,q.length);
+    if(roof)assert(Math.abs(held[0].p1.y-493.2)<.01&&held[0].p2.y===570);
+    assert.deepEqual(q.map(z=>[z.id,z.sourceFrame,z.hitType,z.hpAfter,z.hurtVelocity.y]),[...Array.from({length:10},(_,i)=>["sbs",698+4*i,1,970-30*i,i?-4:-7]),["sbs1",738,1,650,-11]]);assert.equal(q.at(-1).hurtVelocity.x,mirror?8:-8);
+   }else{assert.deepEqual(q.map(z=>[z.id,z.sourceFrame,z.hitType,z.hpAfter]),[["bs",627,5,700]]);assert(effects.includes(679)&&h.some(z=>z.p1.active==="zhao3-fly"));}}
   else assert.deepEqual(q,[]);
  }
  if(interrupt||low){
@@ -102,8 +119,8 @@ try{
  }
  if(low){
   const before=(await read()).f;assert(before.p2.qi<100);
-  await p.keyboard.down("Numpad5");await p.clock.runFor(55);await p.keyboard.up("Numpad5");await p.clock.runFor(18);
-  const refused=await rows(before.tick);const held=refused.filter(z=>z.p2.super);assert(held.length>0&&held.every(z=>!z.yinBishaClock&&z.p2.qi===before.p2.qi&&z.p1.hp===before.p1.hp&&!z.contacts.length));
+  if(upper)await p.keyboard.down("ArrowUp");await p.keyboard.down("Numpad5");await p.clock.runFor(55);await p.keyboard.up("Numpad5");if(upper)await p.keyboard.up("ArrowUp");await p.clock.runFor(18);
+  const refused=await rows(before.tick);const held=refused.filter(z=>z.p2.super&&(!upper||z.p2.up));assert(held.length>0&&held.every(z=>!z.yinBishaClock&&z.p2.qi===before.p2.qi&&z.p1.hp===before.p1.hp&&!z.contacts.length));
   console.log(JSON.stringify({lowQi:before.p2.qi,refused:true,realInput:true}));
  }
  await p.keyboard.down("Escape");w=await wait(w=>w.pause?.open,"pause");await p.keyboard.up("Escape");
