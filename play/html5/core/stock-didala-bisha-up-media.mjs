@@ -1,3 +1,4 @@
+import {startStockAttachedFire,stepStockAttachedFire,drawStockAttachedFire} from "./stock-attached-fire.mjs";
 // Didala #524 上必杀 media: #926 cut-in with pack.face("bisha"), #842 XG_bs flash + sound #8,
 // native bisha-up PCM cues, F583 white shine, F622–653 rgb(100,100,100) shadows, sbs1/sbs hit FX.
 import { isOriginalDidalaBishaUp } from "./original-stock-didala.mjs";
@@ -221,18 +222,6 @@ export function createDidalaBishaUpMedia(entry, { getSfxGain, random = Math.rand
     else if (!s.shadow) shadowActive = false;
   }
 
-  function updateAttached(animation, victim) {
-    if (!attached) return;
-    if (victim) {
-      if (!attached.finished && [0, 23, 24].includes(victim.actionState)) { attached.finished = true; attached.next = 13; }
-      if (!attached.finished) { attached.x = victim.x; attached.y = victim.y; }
-    }
-    if (animation) {
-      if (!attached.finished && attached.next === 12) attached.next = 1;
-      if (attached.next >= 23) attached = null;
-      else attached.display = attached.next++;
-    }
-  }
 
   function applyContacts(contacts, victim, playSounds) {
     for (const h of contacts) {
@@ -254,7 +243,7 @@ export function createDidalaBishaUpMedia(entry, { getSfxGain, random = Math.rand
         track.mark({ source: 825, x: center.x, y: center.y, age: 0, add: true });
         if (playSounds) { hitAudio?.play(15); starts.push(15); }
         track.cue(15); fireShine = 20; track.startShake(6, 400);
-        attached = { display: 0, next: 0, finished: false, x: victim?.x ?? center.x, y: victim?.y ?? center.y };
+        attached = startStockAttachedFire(victim,center);
       }
     }
   }
@@ -272,7 +261,7 @@ export function createDidalaBishaUpMedia(entry, { getSfxGain, random = Math.rand
     fireShine = Math.max(0, fireShine - stockShineLoss(quality, animation === true));
     if (cut) cut = advanceStockBishaCutIn(cut);
     if (flash && animation && ++flash.age >= 16) flash = null;
-    updateAttached(animation === true, victim);
+    attached = stepStockAttachedFire(attached,animation === true,victim);
 
     const s = isDidalaBishaUpClock(actor?.didalaBishaUp) ? actor.didalaBishaUp : isDidalaBishaUpClock(actor) ? actor : null;
     const active = !!(s && s.pose === "attack" && !s.ended);
@@ -313,16 +302,7 @@ export function createDidalaBishaUpMedia(entry, { getSfxGain, random = Math.rand
   function draw(ctx) {
     if (disposed) return;
     track.draw(ctx);
-    if (attached && fire) {
-      const q = fire.read(73, attached.display), c = q?.cell;
-      if (c) {
-        ctx.save();
-        try {
-          ctx.globalCompositeOperation = "lighter"; ctx.translate(attached.x, attached.y);
-          ctx.drawImage(q.image, c.sx, c.sy, c.sw ?? c.width, c.sh ?? c.height, c.x, c.y, c.width ?? c.sw, c.height ?? c.sh);
-        } finally { ctx.restore(); }
-      }
-    }
+    drawStockAttachedFire(ctx,fire,attached);
     // #842 XG_bs lives in world effectLayer and renders above the cut-in blackBack.
     if (flash) {
       const r = readOriginalKonEffectFrame(fx, "flash", flash.age), c = r?.cell;

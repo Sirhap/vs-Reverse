@@ -271,7 +271,7 @@ test("F711–772 casterOnly/cutInActive/focus window, F773 endBisha, exact sound
   while (s.pose === "attack") {
     s = stepDidalaBishaSuper(pack, s, {animation: true, worldRan: true});
     if (s.pose !== "attack") {
-      assert.equal(s.frame, 1); assert.equal(s.pose, "idle");
+      assert.equal(s.frame, 60); assert.equal(s.pose, "jump");
       break;
     }
     assert.equal(s.frame, prev + 1); prev = s.frame;
@@ -351,7 +351,7 @@ function simulateFullSuper({fourArg = false, hitstopTicks = 0} = {}) {
     qi += s.qiDelta;
     tick++;
   }
-  assert.equal(s.pose, "idle");
+  assert.equal(s.pose, "jump");
   assert.equal(maxMoveFrame, 835, "last bisha frame is F835, never F836–849 root continuation");
   assert.equal(qi, 0);
   return {events, cues};
@@ -414,7 +414,7 @@ test("lane hitSet + recordDidalaBishaSuperHit receipt commit matches parallel bi
   assert.equal(hitSet.size, 4);
 });
 
-test("F830 moveOnce(0,-250) once, hitstop/worldRan=false safe, F836 idle F1 restores ground", () => {
+test("F830 moveOnce(0,-250) once, hitstop safe, real gravity and F836 fall handoff", () => {
   let s = enterDidalaBishaSuper(pack, mkActor({y: 570}), SUP, {alive: true, grounded: true});
   while (s.frame < 829) s = stepDidalaBishaSuper(pack, s, {animation: true, worldRan: true});
   assert.equal(s.y, 570); assert.equal(s.x, 500);
@@ -434,20 +434,22 @@ test("F830 moveOnce(0,-250) once, hitstop/worldRan=false safe, F836 idle F1 rest
   assert.equal(frozen830.frame, 830); assert.equal(frozen830.y, 320); assert.equal(frozen830.movedOnce, false);
 
   s = stepDidalaBishaSuper(pack, frozen830, {animation: true, worldRan: true, constrainedX: 512});
-  assert.equal(s.frame, 831); assert.equal(s.y, 320); assert.equal(s.x, 512, "x only follows constrainedX (no vecX)");
+  assert.equal(s.frame, 831); assert(Math.abs(s.y-322.3)<1e-8); assert.equal(s.x, 512, "x only follows constrainedX (no vecX)");
+  assert(s.inAir&&!s.grounded);
+  // A non-animation world callback still obeys gravity; an explicit freeze does not.
+  s = stepDidalaBishaSuper(pack,s,{animation:false,worldRan:true});
+  assert.equal(s.frame,831);assert(Math.abs(s.y-324.9)<1e-8);
   while (s.frame < 835) {
-    s = stepDidalaBishaSuper(pack, s, {animation: true, worldRan: true});
-    assert.equal(s.y, 320, `F${s.frame} must not repeat -250`);
+    const old=s;s = stepDidalaBishaSuper(pack, s, {animation: true, worldRan: true});
+    assert(s.y>old.y&&s.y<350, `F${s.frame} true falling motion, no extra -250`);
     assert.equal(s.pose, "attack"); assert.equal(s.actionState, 13);
   }
-  const idle = stepDidalaBishaSuper(pack, s, {animation: true, worldRan: true});
-  assert.equal(idle.frame, 1); assert.equal(idle.pose, "idle"); assert.equal(idle.actionLabel, "站立"); assert.equal(idle.actionState, 0);
-  assert.equal(idle.y, 570, "F836 idle returns to floor 570, never floats at 320"); assert.equal(idle.x, s.x);
-  assert.equal(idle.done, true); assert.equal(idle.phase, "idle");
-  for (let i = 0; i < 40; i++) {
-    const next = stepDidalaBishaSuper(pack, idle, {animation: true, worldRan: true});
-    assert.equal(next.frame, 1); assert.equal(next.pose, "idle");
-  }
+  const fall = stepDidalaBishaSuper(pack, s, {animation: true, worldRan: true});
+  assert.equal(fall.frame, 60); assert.equal(fall.pose, "jump"); assert.equal(fall.actionLabel, "落"); assert.equal(fall.actionState, 0);
+  assert(fall.inAir&&!fall.grounded&&fall.y>s.y&&fall.y<350,"F836 idle calls fall at physical Y, not a floor teleport"); assert.equal(fall.x, s.x);
+  assert.equal(fall.done, true); assert.equal(fall.phase, "fall-request");
+  const ended=stepDidalaBishaSuper(pack,fall,{animation:true,worldRan:true});
+  assert.equal(ended.frame,60);assert.equal(ended.y,fall.y); // common jump host owns the remainder.
 });
 
 test("media: real #841 super flash + #4, #926 cut-in face trace, pack cues, #825/#15 hits, dispose", async () => {

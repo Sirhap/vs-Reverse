@@ -28,7 +28,7 @@ try{
  const missing=process.env.BVN_DIDALA_GROUND_MISSING;let blocked=0;
  if(missing)await c.route("**/assets/"+missing,r=>{blocked++;return r.abort();});
  await c.addInitScript(()=>{
-  const m=window.didalaObserved={throw1:0,throw2:0,airU:0,airJ:0,skill:0,chain:0,j1:0,heavy:0,direction:0,shadow:0,type6:0,reactions:0,bishaAtlas:0,upperAtlas:0,bishaFace:0,bishaBanner:0,bishaFlash:0,hit662:0,fire825:0,fire73:0,pcm:[]};
+  const m=window.didalaObserved={throw1:0,throw2:0,airU:0,airJ:0,skill:0,chain:0,j1:0,heavy:0,direction:0,shadow:0,type6:0,reactions:0,bishaAtlas:0,upperAtlas:0,superAtlas:0,superFlash:0,bishaFace:0,bishaBanner:0,bishaFlash:0,hit662:0,fire825:0,fire73:0,pcm:[]};
   const draw=CanvasRenderingContext2D.prototype.drawImage,play=AudioBufferSourceNode.prototype.start;
   CanvasRenderingContext2D.prototype.drawImage=function(im,...a){if(this.canvas.id==="duel"){
    if(im.width===102&&im.height===506)m.airJ++;
@@ -42,6 +42,8 @@ try{
    if(this.globalCompositeOperation==="lighter"&&im.width===197&&im.height===1773)m.heavy++;
    if(im.width===3963&&im.height===602)m.bishaAtlas++;
    if(im.width===4057&&im.height===602)m.upperAtlas++;
+   if(im.width===4025&&im.height===3684)m.superAtlas++;
+   if(im.width===941&&im.height===1166)m.superFlash++;
    if(im.width===169&&im.height===120)m.bishaFace++;
    if(im.width===800&&im.height===669)m.bishaBanner++;
    if(im.width===738&&im.height===424)m.bishaFlash++;
@@ -102,6 +104,9 @@ try{
   }else if(["bomb","up-u"].includes(process.env.BVN_DIDALA_GROUND_ROUTE)){
    const {exerciseDidalaBomb}=await import("./helpers/didala-bomb.mjs");
    await exerciseDidalaBomb(p,process.env.BVN_DIDALA_GROUND_ROUTE==="up-u");
+  }else if(["super-bisha","super-bisha-boundary"].includes(process.env.BVN_DIDALA_GROUND_ROUTE)){
+   const {exerciseDidalaSuper}=await import("./helpers/didala-super-bisha.mjs");
+   await exerciseDidalaSuper({p,c,boundaries:process.env.BVN_DIDALA_GROUND_ROUTE==="super-bisha-boundary"});
   }else if(process.env.BVN_DIDALA_GROUND_ROUTE==="upper-bisha"){
    const {exerciseDidalaUpper}=await import("./helpers/didala-upper-bisha.mjs");
    await exerciseDidalaUpper({p,c});

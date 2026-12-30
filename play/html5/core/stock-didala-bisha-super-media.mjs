@@ -1,3 +1,4 @@
+import {startStockAttachedFire,stepStockAttachedFire,drawStockAttachedFire} from "./stock-attached-fire.mjs";
 // Didala 超必杀 F709–843 media: original #841 XG_cbs + snd_cbs #4, #926 bisha_face_mc black-back cut-in
 // with Didala bsface2 face ("迪达拉2"), pack cues, and optional #825 XG_fire / #15 snd_hit_fire hitType 7 FX.
 // createStockBishaCutInPainter rejects Didala packs/faces (private face-brand allowlist), so this module
@@ -73,7 +74,7 @@ export function createDidalaBishaSuperMedia(entry, {getSfxGain} = {}) {
   const flashAudio = createLocalRoundAudio({4: flashPack.audio}, [4], {getSfxGain});
   const packAudio = createLocalRoundAudio(packBuffers, packIds, {getSfxGain});
 
-  let fire = null, ownFire = false, fireAudio = null, fireAudioCurrent = null;
+  let fire = null, ownFire = false, fireAudio = null, fireAudioCurrent = null, attached=null;
   const track = createStockHitEffectTrack(e => e.source === 825 && fire ? fire.read(825, Math.max(0, e.age - 1)) : null);
   let trace = injectedStrip ?? null, cut = null, flash = null, lastState = null, lastFrame = null, lastSoundFrame = null;
   let lastX = 0, lastY = 0, disposed = false, hitCount = 0, rawSource = null, unlocked = false;
@@ -181,7 +182,8 @@ export function createDidalaBishaSuperMedia(entry, {getSfxGain} = {}) {
       if (playSounds) { flashAudio.play(4); pushCapped(starts, 4); }
     }
     if (s.cutInEnd || (s.frame >= 773 && cut)) cut = null;
-    if (animation && s.soundCues?.length && lastSoundFrame !== s.frame) {
+    // The signed actor cue is authoritative even between independent effect pulses.
+    if (s.soundCues?.length && lastSoundFrame !== s.frame) {
       lastSoundFrame = s.frame;
       for (const cue of s.soundCues) {
         const f = Array.isArray(cue) ? cue[0] : cue, ch = Array.isArray(cue) ? cue[1] ?? 0 : 0;
@@ -207,7 +209,7 @@ export function createDidalaBishaSuperMedia(entry, {getSfxGain} = {}) {
     return true;
   }
 
-  function applyContacts(contacts, casterSlot, playSounds) {
+  function applyContacts(contacts, casterSlot, playSounds, victim) {
     for (const h of contacts) {
       if (!h || typeof h !== "object" || seenContacts.has(h)) continue;
       seenContacts.add(h);
@@ -219,6 +221,7 @@ export function createDidalaBishaSuperMedia(entry, {getSfxGain} = {}) {
       const x = h.hitCenter?.x ?? (r ? r.x + r.width / 2 : NaN), y = h.hitCenter?.y ?? (r ? r.y + r.height / 2 : NaN);
       if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
       track.mark({source: 825, x, y, age: 0, add: true});
+      attached = startStockAttachedFire(victim,{x,y});
       track.flash(.2); track.startShake(6, 400); track.cue(15);
       if (playSounds && fireAudio) { fireAudio.play(15); pushCapped(starts, 15); }
       hitCount++;
@@ -247,7 +250,7 @@ export function createDidalaBishaSuperMedia(entry, {getSfxGain} = {}) {
         camera = battle.camera;
         if (findState(battle.p2)) { actor = battle.p2; target = battle.p1; }
         else if (findState(battle.p1)) { actor = battle.p1; target = battle.p2; }
-        else actor = battle;
+        else {actor = battle; target=battle.p1??null;}
         worldRan = typeof d === "boolean" ? d : typeof c === "boolean" ? c : true;
       } else if (findState(a)) {
         actor = a;
@@ -269,7 +272,8 @@ export function createDidalaBishaSuperMedia(entry, {getSfxGain} = {}) {
       }
       syncAction(animation === true, actor, target, camera, playSounds);
       track.advance(animation === true);
-      if (worldRan !== false) applyContacts(contacts, actor?.slot ?? "p2", playSounds);
+      attached=stepStockAttachedFire(attached,animation===true,target);
+      if (worldRan !== false) applyContacts(contacts, actor?.slot ?? "p2", playSounds,target);
     },
     hidden() { return cut !== null; },
     mapVisible() { return cut === null; },
@@ -282,7 +286,7 @@ export function createDidalaBishaSuperMedia(entry, {getSfxGain} = {}) {
     draw(ctx) {
       if (disposed) return;
       drawSuperFlash(ctx);
-      track.draw(ctx);
+      track.draw(ctx);drawStockAttachedFire(ctx,fire,attached);
     },
     shine(ctx) { if (!disposed) track.shine(ctx, 0); },
     shiftX: () => track.shiftX(),
@@ -295,12 +299,12 @@ export function createDidalaBishaSuperMedia(entry, {getSfxGain} = {}) {
         focusPoint: Object.freeze({x: lastX, y: lastY, zoom: 3.5}),
         flash: flash ? Object.freeze({age: flash.age, x: flash.x, y: flash.y}) : null,
         starts: Object.freeze([...starts]), packCues: Object.freeze([...packCues]),
-        effects: tw.effects, shine: tw.shine, shakeY: tw.shakeY, hitCount, traceReady: !!trace, disposed
+        effects: tw.effects, shine: tw.shine, shakeY: tw.shakeY, hitCount, attached:attached?{...attached}:null, traceReady: !!trace, disposed
       });
     },
     dispose() {
       if (disposed) return;
-      disposed = true; cut = null; flash = null; lastState = null; rawSource = null;
+      disposed = true; cut = null; flash = null; lastState = null; rawSource = null;attached=null;
       tintCache.clear(); track.reset();
       flashAudio.destroy(); packAudio.destroy(); fireAudio?.destroy();
       if (ownFire) fire.dispose();

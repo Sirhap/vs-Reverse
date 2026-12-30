@@ -5,7 +5,7 @@
 //   chain grants are Timeline_1 F168 setBishaSUPER ("砍3" 168–173) and F260 ("砍技2" 260–265).
 // - Timeline_1: F711 bisha(true,"迪达拉2") (EffectCtrl.bisha param2 -> cameraFocusOne zoom 3.5 + #841 XG_cbs,
 //   GameCtrl.pause, renderHit=false, #926 face "迪达拉2" = bsface2), F773 endBisha(), F830 moveOnce(0,-250),
-//   F836 idle() -> actionState 0, frame 1 ("站立"). No endAct frame in F709–835 (actionState stays 13), never F844 招换.
+//   F836 idle() -> actionState 0, fall F60 while physically airborne. No endAct frame in F709–835 (actionState stays 13), never F844 招换.
 // - Anti-repeat: original engine has no hitGap or HitVO-id ledger for root atm markers. FighterHitModel
 //   .getHitVOByDisplayName strips "atm"; GameMainLogicCtrler.checkHit (L305–343, only on _renderAnimate ticks)
 //   gates only on target isAllowBeHit + getBodyArea() overlap. doHurt (L1728–1807) loses hp = getDamage() and sets
@@ -18,6 +18,7 @@
 import {isOriginalDidalaBishaSuper} from "./original-stock-didala.mjs";
 import {hasDidalaGroundChainGrant} from "./stock-didala-first-j.mjs";
 import {stockSecondJIntersection} from "./stock-second-j.mjs";
+import {createStockJump,stepStockJumpPhysics} from "./stock-jump.mjs";
 
 const F = Object.freeze, EMPTY = F([]), EMPTY_HITS = F({});
 const states = new WeakMap(), gaps = new WeakMap(), samples = new WeakMap(), consumedSamples = new WeakSet();
@@ -49,7 +50,7 @@ export function isDidalaBishaSuperClock(pack, s) {
   return isOriginalDidalaBishaSuper(pack) && !!s && typeof s === "object" && states.get(s) === pack;
 }
 
-export function enterDidalaBishaSuper(pack, a, input, {alive, grounded, enabled = true, x = a?.x, chainGrant = false} = {}) {
+export function enterDidalaBishaSuper(pack, a, input, {alive, grounded, enabled = true, x = a?.x, chainGrant = false, guardGrant = false} = {}) {
   if (!isOriginalDidalaBishaSuper(pack) || enabled !== true || input?.super !== true || input.down !== true || input.up) return null;
   if ((alive ?? a?.alive) !== true || (grounded ?? a?.grounded) !== true || a?.inAir === true || a?.id !== "didala") return null;
   if (a.actorSymbol != null && a.actorSymbol !== 524) return null;
@@ -58,24 +59,29 @@ export function enterDidalaBishaSuper(pack, a, input, {alive, grounded, enabled 
   const chain = chainGrant === true
     || !!(chainGrant && typeof chainGrant === "object" && hasDidalaGroundChainGrant(chainGrant, "super-bisha"))
     || !!(a.active === "candidate-j" && a.candidateJ && a.frame === a.candidateJ.frame && hasDidalaGroundChainGrant(a.candidateJ, "super-bisha"));
-  if (!stand && !chain) return null;
+  const guard = guardGrant === true && a.active === "didala-guard" && a.actionState === 20 && !a.defenseHiting;
+  if (!stand && !chain && !guard) return null;
   return own(pack, {
     id: "didala", actorSymbol: 524, slot: a.slot, facing: a.facing,
     active: "didala-bisha-super", pose: "attack", phase: "start", actionLabel: "超必杀", actionState: 13,
-    frame: 709, x, y: a.y, groundY: a.y, vecX: 0, vecY: 0, dampingX: 0, dampingY: 0,
+    frame: 709, x, y: a.y, motion: null, vecX: 0, vecY: 0, dampingX: 0, dampingY: 0,
     grounded: true, inAir: false, qi: a.qi - 300, qiDelta: -300, qiCost: 300,
     casterOnly: false, cutInActive: false, focus: false, focusZoom: null,
     cutInStart: false, cutInEnd: false, focusStart: false, focusEnd: false,
     soundCues: EMPTY, soundFrame: null, cues: EMPTY, bodyWarm: false, sampleable: true,
     movedOnce: false, moveOnceY: 0, childTick: 0, done: false, ended: false,
-    hitFrames: EMPTY_HITS, lastHitFrame: null, hitCount: 0, isAllowBeHit: true, from: stand ? "idle" : "chain"
+    hitFrames: EMPTY_HITS, lastHitFrame: null, hitCount: 0, isAllowBeHit: true, from: stand ? "idle" : guard ? "guard" : "chain"
   }, {beHitGap: 0});
 }
 
-export function stepDidalaBishaSuper(pack, s, {animation = true, worldRan = true, constrainedX = s?.x} = {}) {
+export function stepDidalaBishaSuper(pack, s, {animation = true, worldRan = true, constrainedX = s?.x, stage, camera, speedPlus = .5} = {}) {
   if (!isDidalaBishaSuperClock(pack, s)) throw new TypeError("Expected original Didala super-bisha clock");
+  // F830 moveOnce directly changes Y. Subsequent *world* callbacks apply original stage/gravity,
+  // including non-animation callbacks; neither hitstop nor the effect clock changes the position.
+  const motion = worldRan && !s.ended && s.motion ? stepStockJumpPhysics({...s.motion,x:constrainedX},{stage,camera,speedPlus}) : s.motion;
+  const physical = motion ? {motion,x:motion.x,y:motion.y,inAir:motion.inAir,grounded:!motion.inAir,gravity:motion.gravity} : {};
   const still = () => own(pack, {
-    ...s, qiDelta: 0, qiCost: 0, soundCues: EMPTY, soundFrame: null, cues: EMPTY,
+    ...s, ...physical, qiDelta: 0, qiCost: 0, soundCues: EMPTY, soundFrame: null, cues: EMPTY,
     cutInStart: false, cutInEnd: false, focusStart: false, focusEnd: false,
     movedOnce: false, moveOnceY: 0, sampleable: false
   }, {beHitGap: s.beHitGap});
@@ -85,10 +91,10 @@ export function stepDidalaBishaSuper(pack, s, {animation = true, worldRan = true
   const f = s.frame + 1, x = constrainedX;
   const nextGap = !s.casterOnly ? Math.max(0, s.beHitGap - 1) : s.beHitGap;
   if (f >= 836) {
-    // F836 $mc_ctrler.idle(): actionState 0, standing frame 1, restore floor anchor so idle never floats at y-250.
+    // F836 idle() calls fall() after renderAirAction cleared _isTouchFloor; no Y snap.
     return own(pack, {
-      ...s, frame: 1, pose: "idle", phase: "idle", active: "move", actionLabel: "站立", actionState: 0,
-      x, y: s.groundY, vecX: 0, vecY: 0, grounded: true, inAir: false,
+      ...s, ...physical, frame: 60, pose: "jump", phase: "fall-request", active: "move", actionLabel: "落", actionState: 0,
+      x, vecX: 0, vecY: 0,
       casterOnly: false, cutInActive: false, focus: false, focusZoom: null,
       cutInStart: false, cutInEnd: false, focusStart: false, focusEnd: false,
       soundCues: EMPTY, soundFrame: null, cues: EMPTY, qiDelta: 0, qiCost: 0,
@@ -97,10 +103,11 @@ export function stepDidalaBishaSuper(pack, s, {animation = true, worldRan = true
     }, {beHitGap: nextGap});
   }
   const cut = inCutIn(f), movedOnce = f === 830, sound = SOUND_SPEC[f];
+  const moved = movedOnce ? createStockJump("didala",{x,y:s.y-250,facing:s.facing,gravity:4,controllerOnFloor:true}) : null;
   return own(pack, {
-    ...s, frame: f, x, y: movedOnce ? s.y - 250 : s.y,
+    ...s, ...physical, ...(moved?{motion:moved,y:moved.y}:{}), frame: f, x,
     pose: "attack", phase: phaseFor(f), active: "didala-bisha-super", actionLabel: "超必杀", actionState: 13,
-    vecX: 0, vecY: 0, grounded: true, inAir: false,
+    vecX: 0, vecY: 0,
     casterOnly: cut, cutInActive: cut, focus: cut, focusZoom: cut ? 3.5 : null,
     cutInStart: f === 711, cutInEnd: f === 773, focusStart: f === 711, focusEnd: f === 773,
     soundCues: sound ? sound.pair : EMPTY, soundFrame: sound ? f : null, cues: sound ? sound.ids : EMPTY,

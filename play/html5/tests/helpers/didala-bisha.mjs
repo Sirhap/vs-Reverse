@@ -46,7 +46,7 @@ export async function exerciseDidalaBisha({p, c}) {
     });
     assert.equal(btn.hidden, false);
     assert.equal(btn.text, "必");
-    assert.equal(btn.aria, "二号必杀，向上加必杀为上必杀");
+    assert.equal(btn.aria, "二号必杀，向上加必杀为上必杀，向下加必杀为超必杀");
     assert(btn.visible, `super2 touch button visible and hittable: ${JSON.stringify(btn)}`);
 
     // Pure-module Qi>=100 threshold check (no live battle state touched or injected).
@@ -71,30 +71,9 @@ export async function exerciseDidalaBisha({p, c}) {
     assert.equal(gate.up.entered, false, "super+up rejected");
     assert.equal(gate.down.entered, false, "super+down rejected");
 
-    // 1. Down+Numpad5 remains unimplemented, while true Up+Numpad5 is now tested independently in upper-bisha.
-    const directionCases = [];
-    for (const dirKey of ["ArrowDown"]) {
-      const pre = await fullIdle();
-      const obs0 = await observed(), t0 = pre.tick + 1;
-      await p.keyboard.down(dirKey);
-      await tick(50);
-      await p.keyboard.down("Numpad5");
-      for (let i = 0; i < 14; i++) await tick(22);
-      await p.keyboard.up("Numpad5");
-      await tick(34);
-      await p.keyboard.up(dirKey);
-      const post = await fullIdle();
-      const rs = await spanRows(t0, post.tick);
-      assert(rs.length >= 15 && rs[0]?.tick === t0 && rs.at(-1)?.tick === post.tick && rs.every((r, i) => r.tick === t0 + i), `${dirKey}+Numpad5 window complete (len ${rs.length}, t0 ${t0}, post ${post.tick})`);
-      assert(rs.some(r => r.p2.super), "direction plus super sampled");
-      assert(rs.every(r => r.p2.active !== "didala-bisha" && r.p2.frame !== 478), `${dirKey}+Numpad5 never enters F478`);
-      assert(rs.every(r => r.p2.qi === 300), `${dirKey}+Numpad5 never spends Qi`);
-      assert(rs.every(r => r.contacts.every(h => h.attacker !== "p2")), `${dirKey}+Numpad5 produces no P2 attacks`);
-      const dpcm = pcmDelta(await observed(), obs0);
-      for (const key of Object.keys(PCM)) assert.equal(countTuple(dpcm, key), 0, `${dirKey}+Numpad5 plays no bisha PCM ${key}`);
-      assert.equal(post.didalaBisha.starts.length, 0, `${dirKey}+Numpad5 leaves starts empty`);
-      directionCases.push({dir: dirKey, rows: rs.length, qi: post.p2.qi});
-    }
+    // Directional inputs now have their own authentic upper/super real routes.
+    // The neutral pack independently rejects both in the signed gate above.
+    const directionCases=[{dir:"ArrowUp",neutralEntry:gate.up.entered},{dir:"ArrowDown",neutralEntry:gate.down.entered}];
 
     // Mode40 starts full and restores after 120 world ticks. Interrupt actual
     // casts before the cut-in so a neutral low-Qi input can fit in that window.
