@@ -1,3 +1,5 @@
+from http.client import HTTPConnection
+from threading import Thread
 from importlib.util import module_from_spec, spec_from_file_location
 import json
 from pathlib import Path
@@ -11,6 +13,26 @@ SPEC.loader.exec_module(server)
 
 
 class Routes(unittest.TestCase):
+    def test_preview_reuses_connection_across_html_and_module_requests(self):
+        with server.PreviewServer(("127.0.0.1", 0), server.PreviewHandler) as host:
+            thread = Thread(target=host.serve_forever, args=(0.05,))
+            thread.start()
+            client = HTTPConnection(*host.server_address, timeout=3)
+            try:
+                client.connect()
+                first = client.sock
+                for method, path in [("HEAD", "/html5/"), ("GET", "/html5/preview.mjs")]:
+                    client.request(method, path)
+                    response = client.getresponse()
+                    self.assertEqual(response.status, 200)
+                    size = int(response.getheader("Content-Length"))
+                    self.assertEqual(len(response.read()), 0 if method == "HEAD" else size)
+                    self.assertIs(client.sock, first)
+            finally:
+                client.close()
+                host.shutdown()
+                thread.join()
+
     def test_offline_release_routes(self):
         inventory = server.HTML5 / "offline-inventory.json"
         self.assertEqual(server.lookup("/html5/offline-inventory.json", None), inventory)

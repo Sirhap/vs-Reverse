@@ -133,8 +133,22 @@ def lookup(url_path: str, art_root: Path | None, code_root: Path = HTML5) -> Pat
     return path if path.is_relative_to(base) and path.is_file() else None
 
 
+class PreviewServer(ThreadingHTTPServer):
+    # Concurrent cold browser sessions exceed the default five pending requests.
+    request_queue_size = 128
+
+
 class PreviewHandler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+    timeout = 15
     art_root: Path | None = None
+
+    def handle(self) -> None:
+        try:
+            super().handle()
+        except (BrokenPipeError, ConnectionResetError):
+            # Tabs may close while fetching assets or waiting on a keep-alive socket.
+            self.close_connection = True
 
     def do_GET(self) -> None:
         self.reply(head=False)
@@ -174,7 +188,7 @@ def main() -> None:
     if args.art_root is not None and not args.art_root.is_dir():
         parser.error("--art-root must be a directory")
     PreviewHandler.art_root = args.art_root if args.art_root is not None else (HTML5 / "assets" if (HTML5 / "assets").is_dir() else None)
-    with ThreadingHTTPServer(("127.0.0.1", args.port), PreviewHandler) as server:
+    with PreviewServer(("127.0.0.1", args.port), PreviewHandler) as server:
         print(f"http://127.0.0.1:{server.server_port}/html5/", flush=True)
         server.serve_forever()
 
