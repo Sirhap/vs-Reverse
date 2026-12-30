@@ -1,3 +1,6 @@
+import {loadOriginalStockHeavyContact,isOriginalStockHeavyContact} from "./original-stock-heavy-hit.mjs";
+import {loadOriginalNarutoThrow1Contact,isOriginalNarutoThrow1Contact} from "./original-naruto-throw1.mjs";
+import {loadOriginalIchigoHurtVoice,isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
 // Ordinary Yin F2 #435: exact affine source cels and native mono/stereo audio.
 import {loadOriginalStockLightMagicHit} from "./original-stock-light-magic-hit.mjs";
 import {loadOriginalTentenType6,isOriginalTentenType6} from "./original-tenten-type6.mjs";
@@ -80,8 +83,8 @@ async function load(group,{signal}={}){
 }
 
 async function loadTrainingExtras(signal){
- const [yinChain,yinType6,yinLaunch,yinDirectionJ,yinDirectionU,yinMagic]=await Promise.all([loadOriginalYinChain({signal}),loadOriginalTentenType6({signal}),loadOriginalLaunchImpactMedia({signal}),loadOriginalYinDirection("direction-j",{signal}),loadOriginalYinDirection("direction-u",{signal}),loadOriginalStockLightMagicHit()]);
- const ready=isOriginalYinChain(yinChain)&&isOriginalTentenType6(yinType6)&&isOriginalLaunchImpactMedia(yinLaunch)&&isOriginalYinDirection(yinDirectionJ,"direction-j")&&isOriginalYinDirection(yinDirectionU,"direction-u")&&!!yinMagic;
- return {ready,fields:ready?{yinChain,yinType6,yinLaunch,yinDirectionJ,yinDirectionU,yinMagic}:{},dispose(){for(const p of [yinChain,yinType6,yinLaunch,yinDirectionJ,yinDirectionU,yinMagic])p?.dispose();}};
+ const [yinChain,yinType6,yinLaunch,yinDirectionJ,yinDirectionU,yinMagic,yinThrows,yinThrowFx,yinThrowHeavy,yinHurtVoice]=await Promise.all([loadOriginalYinChain({signal}),loadOriginalTentenType6({signal}),loadOriginalLaunchImpactMedia({signal}),loadOriginalYinDirection("direction-j",{signal}),loadOriginalYinDirection("direction-u",{signal}),loadOriginalStockLightMagicHit(),loadOriginalYinThrows({signal}),loadOriginalNarutoThrow1Contact({signal}),loadOriginalStockHeavyContact({signal}),loadOriginalIchigoHurtVoice({signal})]);
+ const ready=isOriginalYinChain(yinChain)&&isOriginalTentenType6(yinType6)&&isOriginalLaunchImpactMedia(yinLaunch)&&isOriginalYinDirection(yinDirectionJ,"direction-j")&&isOriginalYinDirection(yinDirectionU,"direction-u")&&!!yinMagic&&isOriginalYinThrows(yinThrows)&&isOriginalNarutoThrow1Contact(yinThrowFx)&&isOriginalStockHeavyContact(yinThrowHeavy)&&isOriginalIchigoHurtVoice(yinHurtVoice);
+ return {ready,fields:ready?{yinChain,yinType6,yinLaunch,yinDirectionJ,yinDirectionU,yinMagic,yinThrows,yinThrowFx,yinThrowHeavy,yinHurtVoice}:{},dispose(){for(const p of [yinChain,yinType6,yinLaunch,yinDirectionJ,yinDirectionU,yinMagic,yinThrows,yinThrowFx,yinThrowHeavy,yinHurtVoice])p?.dispose();}};
 }
 export const yinStageTwo=Object.freeze([1026,1074,12,loadOriginalYinMotion,loadOriginalYinFirstJ,isOriginalYinMotion,isOriginalYinFirstJ,loadOriginalYinReactions,isOriginalYinReactions,loadTrainingExtras]);

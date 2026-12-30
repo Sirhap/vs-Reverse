@@ -1,3 +1,6 @@
+import {yinFloorThrows} from "./stock-yin-throws.mjs";
+import {sampleStockThrowButton} from "./stock-throw-input.mjs";
+import {beginStockAssistOrdinaryVictim,stepStockAssistOrdinaryVictim} from "./stock-assist-ordinary-hurt.mjs";
 // Original #435 ordinary Mode40 owner. Keep chain source and per-fighter
 // policies here rather than teaching the shared lane another ad hoc J table.
 import {createStockWalk} from "./stock-walk.mjs";
@@ -8,7 +11,7 @@ import {isOriginalYinChain} from "./original-stock-yin.mjs";
 import {getOriginalStockFootstepBuffers} from "./original-stock-footsteps.mjs";
 import {stockSecondJIntersection} from "./stock-second-j.mjs";
 import {beginSasukeXzJ4Hurt,stepSasukeXzJ4Hurt} from "./stock-sasuke-xz-j4-hurt.mjs";
-import {beginNarutoZhao3Victim,stepNarutoZhao3Victim,releaseNarutoZhao3HurtResume} from "./stock-naruto-zhao3-victim.mjs";
+import {appendStockHurtDamage,beginNarutoZhao3Victim,stepNarutoZhao3Victim,releaseNarutoZhao3HurtResume} from "./stock-naruto-zhao3-victim.mjs";
 
 export const id="yin",symbol=435,hurtFrame=938,idleFrames=12;
 export {enterYinFirstJ as enterJ,stepYinFirstJ as stepJ,readYinFirstJHitVO as readHitVO};
@@ -17,6 +20,33 @@ const enabled=(entry,mode)=>mode===40&&isOriginalYinChain(entry.yinChain);
 const chainOptions=(entry,input,mode,a,active)=>enabled(entry,mode)&&a.slot==="p2"
  ?{chainPack:entry.yinChain,input:active===false?{}:input}:{chainPack:null,input:{}};
 const box=r=>({left:r.x,top:r.y,right:r.x+r.width,bottom:r.y+r.height});
+function pollThrow(entry,a,target,input,c,bodyOf,x,clear){
+ if(!entry.yinThrows||c.mode!==40||a.slot!=="p2")return {actor:a};
+ const poll={wall:c.outerTick,poll:c.actionEnabled!==false&&a.active==="move"&&a.grounded===true};
+ const attackBuffer=sampleStockThrowButton(a.yinCatchJ,input.attack,poll),skillBuffer=sampleStockThrowButton(a.yinCatchU,input.skill,poll),actor={...a,yinCatchJ:attackBuffer,yinCatchU:skillBuffer};
+ const options={animation:c.animation,constrainedX:x,speedPlus:c.speedPlus,worldRan:c.worldRan!==false},pack=entry.yinThrows,prior=a.active==="yin-throw"?a.yinThrow:null;
+ let n;
+ if(prior)n=yinFloorThrows.step(prior.throwKind,pack,prior,options);
+ else if(poll.poll&&(attackBuffer.left||skillBuffer.left)&&(input.left||input.right)){
+  n=yinFloorThrows.enter(attackBuffer.left?1:2,pack,{...actor,actorSymbol:symbol},target,input,{...options,attackBuffer,skillBuffer,body:bodyOf(a),targetBody:bodyOf(target)});
+ }
+ if(!n)return {actor};
+ if(n.phase==="idle")return {actor,next:clear({...actor,...n,yinThrow:null})};
+ return {actor,next:{...actor,...n,active:"yin-throw",candidateJ:null,yinGround:null,yinThrow:n,
+  qi:Math.min(300,a.qi+n.qiDelta),cachedBodyFrame:n.bodyWarm?n.frame:null}};
+}
+function throwContact(entry,a,b,c,bodyOf){
+ if(!entry.yinThrows||c.mode!==40||a.active!=="yin-throw")return undefined;
+ const s=a.yinThrow;return yinFloorThrows.read(s.throwKind,entry.yinThrows,s,a,b,bodyOf(b),c);
+}
+function stepThrowVictim(entry,a,c){
+ if(!entry.yinThrows||c.mode!==40||a.slot!=="p1")return {actor:a};
+ if(a.yinThrowHold!=null){
+  const n=stepStockAssistOrdinaryVictim(a,c,{holdKey:"yinThrowHold",resumeKey:"yinThrowResume"});
+  return {actor:a,next:a.yinCatchStopped&&n.active==="hurt"&&c.animation?{...n,frame:777,cachedBodyFrame:777}:n};
+ }
+ return {actor:a.yinThrowResume&&c.animation?{...a,yinThrowResume:false,yinCatchStopped:false,canBeHit:true,isAllowBeHit:true}:a};
+}
 function stepGround(entry,a,target,input,c,x,clear){
  const j=enterYinGrantedJ1(entry,a,input,{enabled:c.actionEnabled!==false,x,speedPlus:c.speedPlus??.5});
  if(j)return {...a,...j,active:"candidate-j",candidateJ:j,yinGround:null,cachedBodyFrame:c.animation?j.frame:null};
@@ -30,9 +60,11 @@ function stepGround(entry,a,target,input,c,x,clear){
  return {...actor,...move.actor,move,active:"move",pose:"jump",frame:move.actor.frame,grounded:false,cachedBodyFrame:c.animation?move.actor.frame:null,yinGround:null};
 }
 function draw(entry,ctx,a,x,y){
+ if(a.active==="yin-throw"&&yinFloorThrows.isClock(entry.yinThrows,a.yinThrow))return entry.yinThrows.draw(ctx,a.frame,x,y,a.facing);
  if(a.active==="yin-ground"&&isYinGroundClock(entry,a.yinGround))return yinDirectionPack(entry,a.yinGround.group).draw(ctx,a.frame,x,y,a.facing);
 }
 function body(entry,a){
+ if(a.active==="yin-throw"&&yinFloorThrows.isClock(entry.yinThrows,a.yinThrow))return entry.yinThrows.bodyArea(a.frame,a.x,a.y,a.facing);
  if(a.active==="yin-ground"&&isYinGroundClock(entry,a.yinGround))return yinDirectionPack(entry,a.yinGround.group).bodyArea(a.frame,a.x,a.y,a.facing);
 }
 function contact(entry,a,b,mode,bodyOf){
@@ -46,6 +78,13 @@ function contact(entry,a,b,mode,bodyOf){
 function victimHurt(entry,owner,victim,hit,world){
  if(!enabled(entry,world.mode)||owner.id!==id||owner.slot!=="p2"||victim.id!=="ichigo"||victim.slot!=="p1"||hit.kind!=="hit")return;
  const vo=hit.hitVO;
+ if(owner.active==="yin-throw"){
+  const s=owner.yinThrow;if(!yinFloorThrows.isClock(entry.yinThrows,s)||owner.frame!==s.frame||vo.id!==entry.yinThrows.attackId(owner.frame))return;
+  const target={...victim,yinThrowHold:null,yinCatchStopped:false,yinThrowResume:false,xzAirHurt:false},qi=Math.min(300,victim.qi+Math.min(20,vo.power*.08));
+  if(vo.hurtType===1)return {...beginNarutoZhao3Victim(target,hit),qi};
+  const n=beginStockAssistOrdinaryVictim(target,hit,{active:"hurt",hold:Math.max(4,Math.round(vo.hurtTime*.03)+3),holdKey:"yinThrowHold"});
+  return {...n,yinCatchStopped:vo.hitType===11,currentHurtDamage:appendStockHurtDamage(victim,hit),qi};
+ }
  if(owner.active==="yin-ground"){
   if(!isYinGroundClock(entry,owner.yinGround)||vo.id!==yinDirectionPack(entry,owner.yinGround.group).attackId(owner.frame))return;
   if(vo.hurtType!==1&&vo.hity===0&&!victim.inAir)return;
@@ -66,4 +105,4 @@ function audio(entry){
  return {ids:Object.keys(buffers).map(Number),buffers,cues:f=>f===153?[153]:f===355?[2153]:[...(entry.yinChain?.cueIds(f)??[]),...(entry.yinDirectionJ?.cueIds(f)??[]),...(entry.yinDirectionU?.cueIds(f)??[])],
   move:a=>a.pose==="walk"&&[14,19].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[],hurtId:204};
 }
-export const ground=Object.freeze({directions:enabled,chainArt,chainOptions,stepGround,draw,body,contact,victimHurt,stepVictim,audio});
+export const ground=Object.freeze({directions:enabled,chainArt,chainOptions,pollThrow,throwContact,stepThrowVictim,stepGround,draw,body,contact,victimHurt,stepVictim,audio});

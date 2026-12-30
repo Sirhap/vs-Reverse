@@ -1,3 +1,6 @@
+import {isOriginalStockHeavyContact} from "./original-stock-heavy-hit.mjs";
+import {isOriginalNarutoThrow1Contact} from "./original-naruto-throw1.mjs";
+import {isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
 import {isYinGroundClock,yinDirectionPack} from "./stock-yin-ground.mjs";
 import {tintStockGroundDashShadowPixels} from "./stock-ground-dash-shadow-paint.mjs";
 import {isOriginalYinChain,isOriginalYinDirection} from "./original-stock-yin.mjs";
@@ -32,17 +35,19 @@ function shadows(entry){
 }
 export function createYinGroundMedia(entry,slash,{getSfxGain,rng=Math.random,magicAudio}={}){
  if(entry?.id!=="yin"||!isOriginalYinChain(entry.yinChain)||!isOriginalTentenType6(entry.yinType6)||!isOriginalLaunchImpactMedia(entry.yinLaunch)||!isVerifiedOriginalFirstJFx(slash))return null;
- const {yinLaunch:launch,yinType6:heavy,yinMagic:magic,dash}=entry,shadow=shadows(entry);
- if(!isOriginalYinDirection(entry.yinDirectionJ,"direction-j")||!isOriginalYinDirection(entry.yinDirectionU,"direction-u")||!magic||!magicAudio||!dash?.dust||!dash.audio)return null;
+ const {yinLaunch:launch,yinType6:heavy,yinMagic:magic,dash,yinThrowFx:catchFx,yinThrowHeavy:heavy3,yinHurtVoice:voice}=entry,shadow=shadows(entry);
+ if(!isOriginalYinDirection(entry.yinDirectionJ,"direction-j")||!isOriginalYinDirection(entry.yinDirectionU,"direction-u")||!magic||!magicAudio||!dash?.dust||!dash.audio||!isOriginalNarutoThrow1Contact(catchFx)||!isOriginalStockHeavyContact(heavy3)||!isOriginalIchigoHurtVoice(voice))return null;
  const track=createStockHitEffectTrack(e=>{
   if(e.source===519){const cell=slash.frames[Math.max(0,e.age-1)];return cell?{image:slash.atlas,cell}:null;}
   if(e.source===386)return dash.dust(e.age);
+  if(e.source===397)return catchFx.read(e.age);
+  if(e.source===651){const cell=heavy3.frames[Math.max(0,e.age-1)];return cell?{image:heavy3.image,cell}:null;}
   if(e.source===690){const cell=magic.frames[Math.max(0,e.age-1)];return cell?{image:magic.image,cell}:null;}
   if(e.source===679)return launch.impact.read(e.age);
   if(e.source===507)return heavy.readImpact(e.age);
   return launch.floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age);
  },{stackShine:true});
- const sound=createLocalRoundAudio({1:slash.audio.hit,4:magicAudio,6:launch.impact.audio,18:dash.audio,29:heavy.voice,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2]},[1,4,6,18,29,16,22,23],{getSfxGain});
+ const sound=createLocalRoundAudio({...voice.audio,25:catchFx.audio,9:heavy3.audio[9],1:slash.audio.hit,4:magicAudio,6:launch.impact.audio,18:dash.audio,29:heavy.voice,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2]},[1,2,3,4,6,9,18,25,29,16,22,23],{getSfxGain});
  const play=n=>{sound.play(n);track.cue(n);};
  return Object.freeze({unlock:sound.unlock,step(animation,contacts,battle,prior,worldRan){
    track.advance(animation);if(animation)shadow.advance(prior.p2);
@@ -53,8 +58,12 @@ export function createYinGroundMedia(entry,slash,{getSfxGain,rng=Math.random,mag
    }
    for(const h of contacts)if(h.attacker==="p2"&&h.kind==="hit"){
     const type=h.hitType;
-    if(type===1&&["k3","k4","kj1","kj21"].includes(h.id)){track.mark({source:519,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});play(1);}
+    if(type===1&&["k3","k4","kj1","kj21","sh22","sh23"].includes(h.id)){track.mark({source:519,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});play(1);}
     if(type===6&&["k5","kj2"].includes(h.id)){track.mark({source:507,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});play(29);track.flash();track.startShake(6,400);}
+    if(type===11&&["sh1","sh2"].includes(h.id)){track.mark({source:397,...h.hitCenter,age:0});play(25);}
+    if(type===3&&h.id==="sh12"){track.mark({source:651,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});play(9);track.flash();track.startShake(6,400);
+     if(!sound.isPlaying(2)&&!sound.isPlaying(3)&&rng()<=.5)sound.play(voice.order[Math.floor(rng()*voice.order.length)]);
+    }
     if(type===4&&["zh1","zh12","zh3","zh31"].includes(h.id)){track.mark({source:690,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});play(4);}
     if(type===5&&h.id==="zh2"){track.mark({source:679,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});play(6);track.flash();track.startShake(6,400);}
    }

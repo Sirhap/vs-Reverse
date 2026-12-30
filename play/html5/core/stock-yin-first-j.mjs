@@ -5,7 +5,7 @@ import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
 const live=new WeakSet(),own=s=>{live.add(s);return Object.freeze(s);};
 const hit=Object.freeze({id:"k1",power:20,hitType:2,hitx:5,hity:0,hurtTime:300,hurtType:0,isBreakDef:false});
-const attack=i=>i?.attack===true&&!["left","right","up","down","guard","catch","jump","dash","super","assist"].some(k=>i[k]);
+const attack=i=>i?.attack===true&&!["up","down","guard","catch","jump","dash","super","assist"].some(k=>i[k]);
 export function enterYinFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false}={}){
  if(!enabled||preempted||alive!==true||grounded!==true||!attack(input)||a?.id!=="yin"||
    a.actorSymbol!=null&&a.actorSymbol!==435||![1,-1].includes(a.facing)||a.vecY!==0||![a.x,a.y].every(Number.isFinite)||
