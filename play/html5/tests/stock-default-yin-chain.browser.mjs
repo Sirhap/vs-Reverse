@@ -47,7 +47,16 @@ try{
  const ready=w=>w.f.p1.pose==="idle"&&w.f.p2.pose==="idle"&&w.f.p1.hp===1000&&w.f.p2.hp===1000&&!w.f.freeze;
  const cdp=await c.newCDPSession(p),rows=t=>p.evaluate(t=>bvnStockTrainingFightEvidence.rows.filter(r=>r.tick>=t),t);
  async function touch(down){if(!down)return cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});const q=await p.locator('#local-duel-controls [data-key="Numpad1"]').boundingBox();assert(q?.width);return cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:7,x:q.x+q.width/2,y:q.y+q.height/2}]});}
- for(const near of [false,true]){
+ const mirror=process.env.BVN_YIN_MIRROR==="1";
+ if(mirror){
+  await wait(ready,"mirror birth");
+  await p.keyboard.down("KeyD");await wait(w=>w.f.p2.x-w.f.p1.x<60&&w.f.p2.x>w.f.p1.x,"approach target by P1 real walk",4);
+  await p.keyboard.down("KeyK");await wait(w=>w.f.p1.x>w.f.p2.x+45&&w.f.p1.pose==="jump","P1 real cross jump",4);await p.keyboard.up("KeyD");await p.keyboard.up("KeyK");
+  await wait(ready,"actual opposite-side landing");
+  await p.keyboard.down("KeyA");await wait(w=>w.f.p1.facing===-1&&w.f.p1.pose==="walk","P1 face back",4);await p.keyboard.up("KeyA");await wait(ready,"mirrored stand");
+  const now=(await read()).f;assert(now.p1.x>now.p2.x&&now.p1.facing===-1&&now.p1.y===now.p2.y);
+ }
+ for(const near of mirror?[true]:[false,true]){
   await wait(ready,"ready");let w=await read(),inward=w.f.p2.x>w.f.p1.x?"ArrowLeft":"ArrowRight",away=inward==="ArrowLeft"?"ArrowRight":"ArrowLeft",gap=Math.abs(w.f.p2.x-w.f.p1.x);
   if(near){await p.keyboard.down(inward);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)<=29&&z.f.p2.facing===(inward==="ArrowLeft"?-1:1),"near actual walk",4);await p.keyboard.up(inward);}
   else {await p.keyboard.down(away);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)>240&&z.f.p2.facing===(away==="ArrowLeft"?-1:1),"remote reverse",4);await p.keyboard.up(away);}
@@ -65,7 +74,8 @@ try{
    const i=h.findIndex(z=>[start,start+1].includes(z.p2.frame));assert(i>0&&h[i-1].p2.frame>=grant&&h[i-1].p2.frame<=grant+1);}
   const starts=h.filter((r,i)=>r.p2.active==="candidate-j"&&(i===0||h[i-1].p2.active!=="candidate-j"));assert.equal(starts.length,1);
   const contacts=hit.map(q=>[q.id,q.sourceFrame,q.hitType,q.hpAfter,q.hurtVelocity]),effects=[...new Set(h.flatMap(z=>z.yinGround.effects.map(e=>e.source)))];
-  console.log(JSON.stringify({near,contacts,effects,media,ends:h.filter(z=>[153,182,208,235,270,276].includes(z.p2.frame)&&z.worldRan).map(z=>[z.p2.frame,z.p1.x,z.p1.y,z.p2.x,z.p2.vecX])}));
+  if(mirror)assert(hit.every(q=>q.hurtVelocity.x===({k1:5,k2:3,k3:5,k4:5,k5:10})[q.id]));
+  console.log(JSON.stringify({near,mirror,contacts,effects,media,ends:h.filter(z=>[153,182,208,235,270,276].includes(z.p2.frame)&&z.worldRan).map(z=>[z.p2.frame,z.p1.x,z.p1.y,z.p2.x,z.p2.vecX])}));
   assert(media.draws>40);for(const [len,hz,count] of [[8064,44100,4],[3348,22050,1],[5156,22050,1],[9954,22050,1],[8261,22050,1]])assert.equal(media.sounds.filter(x=>x.join()===[len,hz,1].join()).length,count,JSON.stringify({cue:[len,hz],sounds:media.sounds}));
   assert.deepEqual(hit.map(q=>[q.id,q.hitType,q.hpAfter]),near?[["k1",2,980],["k2",2,960],["k3",1,910],["k4",1,860],["k5",6,780]]:[]);
   if(near){assert(h.some(z=>z.p1.active==="zhao3-fly")&&effects.includes(507)&&effects.includes(519));assert(media.sounds.some(x=>x[0]===9024));}

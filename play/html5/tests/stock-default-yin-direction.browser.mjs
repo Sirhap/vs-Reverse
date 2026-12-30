@@ -49,17 +49,27 @@ try{
  async function touch(down){if(!down)return cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});const q=await p.locator('#local-duel-controls [data-key="Numpad1"]').boundingBox();assert(q?.width);return cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:7,x:q.x+q.width/2,y:q.y+q.height/2}]});}
  const route=process.env.BVN_YIN_DIRECTION??"down-j",inputs={"down-j":[300,["ArrowDown","Numpad1"]],"up-j":[353,["ArrowUp","Numpad1"]],u:[402,["Numpad4"]],"down-u":[449,["ArrowDown","Numpad4"]],"up-u":[500,["ArrowUp","Numpad4"]]};
  assert(Object.hasOwn(inputs,route));
- const [start,keys]=inputs[route];
- for(const near of [false,true]){
+ const [start,keys]=inputs[route],mirror=process.env.BVN_YIN_MIRROR==="1";
+ if(mirror){
+  await wait(ready,"mirror birth");
+  await p.keyboard.down("KeyD");await wait(w=>w.f.p2.x-w.f.p1.x<60&&w.f.p2.x>w.f.p1.x,"approach target by P1 real walk",4);
+  await p.keyboard.down("KeyK");await wait(w=>w.f.p1.x>w.f.p2.x+45&&w.f.p1.pose==="jump","P1 real cross jump",4);await p.keyboard.up("KeyD");await p.keyboard.up("KeyK");
+  await wait(ready,"actual opposite-side landing");
+  await p.keyboard.down("KeyA");await wait(w=>w.f.p1.facing===-1&&w.f.p1.pose==="walk","P1 face back",4);await p.keyboard.up("KeyA");await wait(ready,"mirrored stand");
+  const now=(await read()).f;assert(now.p1.x>now.p2.x&&now.p1.facing===-1&&now.p1.y===now.p2.y,JSON.stringify(now));
+ }
+ for(const near of mirror?[true]:[false,true]){
   await wait(ready,"ready");let w=await read(),inward=w.f.p2.x>w.f.p1.x?"ArrowLeft":"ArrowRight",away=inward==="ArrowLeft"?"ArrowRight":"ArrowLeft",gap=Math.abs(w.f.p2.x-w.f.p1.x);
-  if(near){const range=route==="down-u"?130:route==="u"||route==="up-u"?90:29;await p.keyboard.down(inward);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)<=range&&z.f.p2.facing===(inward==="ArrowLeft"?-1:1),"near actual walk",4);await p.keyboard.up(inward);}
+  if(near){const range=route==="down-u"?130:route==="u"||route==="up-u"?90:29;
+   if(gap<range+10){await p.keyboard.down(away);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)>range+25,"expand true gap",4);await p.keyboard.up(away);}
+   await p.keyboard.down(inward);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)<=range&&z.f.p2.facing===(inward==="ArrowLeft"?-1:1),"near actual walk",4);await p.keyboard.up(inward);}
   else {await p.keyboard.down(away);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)>240&&z.f.p2.facing===(away==="ArrowLeft"?-1:1),"remote reverse",4);await p.keyboard.up(away);}
   await wait(ready,"real stand");
   if(near&&route==="up-u"){
    const ground=(await read()).f.p1.y;await p.keyboard.down("KeyK");
    await wait(z=>z.f.p1.y<=ground-32&&z.f.p1.pose==="jump","real target airborne",4);await p.keyboard.up("KeyK");
   }
-  const t=(await read()).f.tick,media0=await p.evaluate(()=>({draws:yinObserved.actor,sounds:yinObserved.formats.length}));
+  const pre=(await read()).f,t=pre.tick,media0=await p.evaluate(()=>({draws:yinObserved.actor,sounds:yinObserved.formats.length}));
   const touchInput=near&&route==="down-u";
   if(touchInput){
    const points=[];for(const [i,k] of keys.entries()){const r=await p.locator('#local-duel-controls [data-key="'+k+'"]').boundingBox();assert(r?.width);points.push({id:10+i,x:r.x+r.width/2,y:r.y+r.height/2});}
@@ -74,7 +84,8 @@ try{
   const effects=[...new Set(h.flatMap(z=>z.yinGround.effects.map(e=>e.source)))],actual=h.filter(z=>z.yinClock).map(z=>z.yinClock.frame);
   assert(actual.length>10&&media.draws>10);assert.equal(actual[0],start);assert(!actual.includes(start-1));
   const contacts=hit.map(q=>[q.id,q.sourceFrame,q.hitType,q.hpAfter,q.hurtVelocity]);
-  console.log(JSON.stringify({route,near,touchInput,contacts,effects,media,freeze:h.filter(z=>z.contacts.length).map(z=>{let n=0;while(h.some(q=>q.tick===z.tick+n+1&&!q.worldRan))n++;return n;}),shine:Math.max(...h.map(z=>z.yinGround.shine)),slow:h.filter(z=>z.yinSlow?.left>0).length,captures:h.at(-1).yinGround.captures,states:h.filter(z=>z.yinClock&&[305,504,511,512,513,359,361,363,365,375,381,451,456,457,464,465].includes(z.yinClock.frame)&&z.worldRan).map(z=>[z.yinClock.frame,z.p1.x,z.p1.y,z.p2.x,z.p2.y,z.p2.facing,z.yinClock.bodyWarm,z.yinClock.teleported])}));
+  if(mirror)assert(pre.p2.facing===1&&pre.p1.x>pre.p2.x&&hit.every(q=>q.hurtVelocity.x===({kj1:2,zh1:3,zh12:-8,zh2:15,zh3:2,zh31:-8})[q.id]));
+  console.log(JSON.stringify({route,near,mirror,touchInput,face:pre.p2.facing,contacts,effects,media,freeze:h.filter(z=>z.contacts.length).map(z=>{let n=0;while(h.some(q=>q.tick===z.tick+n+1&&!q.worldRan))n++;return n;}),shine:Math.max(...h.map(z=>z.yinGround.shine)),slow:h.filter(z=>z.yinSlow?.left>0).length,captures:h.at(-1).yinGround.captures,states:h.filter(z=>z.yinClock&&[305,504,511,512,513,359,361,363,365,375,381,451,456,457,464,465].includes(z.yinClock.frame)&&z.worldRan).map(z=>[z.yinClock.frame,z.p1.x,z.p1.y,z.p2.x,z.p2.y,z.p2.facing,z.yinClock.bodyWarm,z.yinClock.teleported])}));
   if(route==="up-j"){
    const warp=h.find(z=>z.yinClock?.frame===361&&z.yinClock.teleported);assert(warp);assert(Math.abs(warp.yinClock.x-warp.p1.x)===50&&warp.yinClock.y===warp.p1.y);
    assert([359,360,361,362].every(f=>h.some(z=>z.yinClock?.frame===f&&!z.yinClock.bodyWarm)));

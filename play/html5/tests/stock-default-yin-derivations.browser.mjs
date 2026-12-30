@@ -49,11 +49,30 @@ try{
  async function touch(down){if(!down)return cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});const q=await p.locator('#local-duel-controls [data-key="Numpad1"]').boundingBox();assert(q?.width);return cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:7,x:q.x+q.width/2,y:q.y+q.height/2}]});}
  const directions={"down-j":[300,["ArrowDown","Numpad1"]],"up-j":[353,["ArrowUp","Numpad1"]],u:[402,["Numpad4"]],"down-u":[449,["ArrowDown","Numpad4"]],"up-u":[500,["ArrowUp","Numpad4"]]};
  async function held(keys,frame,label){for(const k of keys)await p.keyboard.down(k);await wait(z=>z.f.p2.frame===frame,label,4);for(const k of [...keys].reverse())await p.keyboard.up(k);}
- const scenarios=process.env.BVN_YIN_DERIVATION==="j"?[[214,"down-j"],[214,"up-j"],[245,"down-j"],[245,"up-j"]]:[[333,"down-u"],[421,"j1"],[516,"j1"]];
+ const walkMode=process.env.BVN_YIN_DERIVATION==="walk",altNear=process.env.BVN_YIN_DERIVATION==="alt-near";
+ if(walkMode){
+  for(const route of ["down-j","down-u","u","up-u","up-j"]){
+   await wait(ready,"real walk start");const w=(await read()).f,away=w.p2.x>w.p1.x?"ArrowRight":"ArrowLeft",inward=away==="ArrowRight"?"ArrowLeft":"ArrowRight",axis=w.p2.x>800||w.p2.x<200?inward:away;
+   const [start,keys]=directions[route],legal=!["down-j","down-u"].includes(route),t=w.tick;
+   await p.keyboard.down(axis);await wait(z=>z.f.p2.pose==="walk","actual active walk",4);
+   for(const k of keys)await p.keyboard.down(k);
+   if(legal)await wait(z=>z.f.p2.frame===start,"actual walk grant "+route,4);else await p.clock.runFor(110);
+   for(const k of [...keys].reverse())await p.keyboard.up(k);await p.keyboard.up(axis);
+   await wait(ready,"walk route reset");
+   const h=await rows(t),i=h.findIndex(r=>r.p2.active==="yin-ground"&&r.p2.frame===start);
+   if(legal)assert(i>0&&h[i-1].p2.pose==="walk",JSON.stringify({route,prev:h[i-1]?.p2,next:h[i]?.p2}));
+   else assert(i<0&&h.some(z=>z.p2.pose==="walk"&&z.p2.frame>=10&&z.p2.frame<23));
+   console.log(JSON.stringify({route,legal,actual:legal?[h[i-1].p2.frame,h[i].p2.frame]:null,walking:true}));
+  }
+ }
+ const scenarios=walkMode?[]:altNear?[[333,"down-u"]]:process.env.BVN_YIN_DERIVATION==="j"?[[214,"down-j"],[214,"up-j"],[245,"down-j"],[245,"up-j"]]:[[333,"down-u"],[421,"j1"],[516,"j1"]];
  for(const [grant,follow] of scenarios){
   await wait(ready,"ready");let w=await read();
   const away=w.f.p2.x>w.f.p1.x?"ArrowRight":"ArrowLeft";
-  await p.keyboard.down(away);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)>240&&z.f.p2.facing===(away==="ArrowLeft"?-1:1),"remote real reversal",4);await p.keyboard.up(away);
+  if(altNear){
+   const inward=away==="ArrowRight"?"ArrowLeft":"ArrowRight";
+   await p.keyboard.down(inward);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)<=160&&z.f.p2.facing===(inward==="ArrowRight"?1:-1),"actual direct alt starting range",4);await p.keyboard.up(inward);
+  }else{await p.keyboard.down(away);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)>240&&z.f.p2.facing===(away==="ArrowLeft"?-1:1),"remote real reversal",4);await p.keyboard.up(away);}
   await wait(ready,"stand");
   const t=(await read()).f.tick;
   if(grant===333)await held(directions["down-j"][1],300,"enter native down J");
@@ -70,7 +89,9 @@ try{
   assert(next>0&&h[next-1].p2.frame>=grant&&h[next-1].p2.frame<=grant+1,JSON.stringify({grant,follow,nearFrames:h.slice(first,first+12).map(q=>q.p2.frame)}));
   if(start===456){assert(!h.slice(first,next+1).some(z=>z.p2.frame===449));assert.equal(h[next].yinClock.group,"down-u-alt");assert.equal(h[next].yinClock.qiDelta,0);}
   if(start===151)assert.equal(h[next].p2.active,"candidate-j");else assert.equal(h[next].p2.active,"yin-ground");
-  console.log(JSON.stringify({grant,follow,actual:[h[next-1].p2.frame,h[next].p2.frame],source:h[next].yinClock?.group??h[next].p2.active,contacts:h.flatMap(z=>z.contacts).map(q=>[q.id,q.sourceFrame,q.hitVO.power]),direct:true}));
+  const hit=h.flatMap(q=>q.contacts).filter(q=>q.attacker==="p2");
+  if(altNear){assert.equal(hit.filter(q=>q.id==="zh2").length,1);assert(hit.some(q=>q.id==="zh2"&&q.sourceFrame===465&&q.hitVO.power===130));}
+  console.log(JSON.stringify({grant,follow,altNear,actual:[h[next-1].p2.frame,h[next].p2.frame],source:h[next].yinClock?.group??h[next].p2.active,contacts:h.flatMap(z=>z.contacts).map(q=>[q.id,q.sourceFrame,q.hitVO.power]),direct:true}));
  }
  await p.keyboard.down("Escape");w=await wait(w=>w.pause?.open,"pause");await p.keyboard.up("Escape");
  const tr=w=>w.pause.paint.rows.find(r=>r.key==="game-title");await mid(tr(w));w=await wait(w=>w.pause?.paint?.focus==="game-title","title focus");await mid(tr(w));
