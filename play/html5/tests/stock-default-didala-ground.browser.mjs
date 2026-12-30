@@ -116,6 +116,9 @@ try{
    if(route==="assist")await proveSasukeAssist(p,c,read,wait,{guardFrame:886,guardActive:"didala-guard",observe});
    else if(route==="assist-held")await proveSasukeAssistHeld(p,read,wait,{startFrame:127,requireContact:false});
    else await proveSasukeReplacement(p,c,read,wait,{observe,reverse:route==="replacement-reverse"});
+  }else if(process.env.BVN_DIDALA_GROUND_ROUTE==="absent-special-labels"){
+   const {exerciseDidalaAbsentSpecialLabels}=await import("./helpers/didala-absent-special-labels.mjs");
+   await exerciseDidalaAbsentSpecialLabels(p);
   }else if(process.env.BVN_DIDALA_GROUND_ROUTE==="bisha-grant-boundaries"){
    const {exerciseDidalaBishaGrantBoundaries}=await import("./helpers/didala-bisha-grant-boundaries.mjs");
    await exerciseDidalaBishaGrantBoundaries({p,c});
