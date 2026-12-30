@@ -36,12 +36,12 @@ export const loadOriginalToushirouUpU=o=>pack.load("up-u",o),isOriginalToushirou
 export const loadOriginalToushirouAir=o=>pack.load("air",o),isOriginalToushirouAir=p=>pack.is("air",p);
 
 async function loadTrainingExtras(signal){
- const [toushirouChain,toushirouType6,toushirouHurtVoice,toushirouDirection,toushirouLaunch,toushirouIce,toushirouU,toushirouMagic,toushirouDownU,toushirouUpU]=await Promise.all([
+ const [toushirouChain,toushirouType6,toushirouHurtVoice,toushirouDirection,toushirouLaunch,toushirouIce,toushirouU,toushirouMagic,toushirouDownU,toushirouUpU,toushirouAir]=await Promise.all([
   loadOriginalToushirouJ23({signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal}),
-  loadOriginalToushirouDirection({signal}),loadOriginalLaunchImpactMedia({signal}),loadOriginalIceImpact({signal}),loadOriginalToushirouU({signal}),loadOriginalStockLightMagicHit(),loadOriginalToushirouDownU({signal}),loadOriginalToushirouUpU({signal})]);
- const fields={toushirouChain,toushirouType6,toushirouHurtVoice,toushirouDirection,toushirouLaunch,toushirouIce,toushirouU,toushirouMagic,toushirouDownU,toushirouUpU};
+  loadOriginalToushirouDirection({signal}),loadOriginalLaunchImpactMedia({signal}),loadOriginalIceImpact({signal}),loadOriginalToushirouU({signal}),loadOriginalStockLightMagicHit(),loadOriginalToushirouDownU({signal}),loadOriginalToushirouUpU({signal}),loadOriginalToushirouAir({signal})]);
+ const fields={toushirouChain,toushirouType6,toushirouHurtVoice,toushirouDirection,toushirouLaunch,toushirouIce,toushirouU,toushirouMagic,toushirouDownU,toushirouUpU,toushirouAir};
  const ready=isOriginalToushirouJ23(toushirouChain)&&isOriginalTentenType6(toushirouType6)&&isOriginalIchigoHurtVoice(toushirouHurtVoice)&&
-  isOriginalToushirouDirection(toushirouDirection)&&isOriginalLaunchImpactMedia(toushirouLaunch)&&isOriginalIceImpact(toushirouIce)&&isOriginalToushirouU(toushirouU)&&!!toushirouMagic&&isOriginalToushirouDownU(toushirouDownU)&&isOriginalToushirouUpU(toushirouUpU);
+  isOriginalToushirouDirection(toushirouDirection)&&isOriginalLaunchImpactMedia(toushirouLaunch)&&isOriginalIceImpact(toushirouIce)&&isOriginalToushirouU(toushirouU)&&!!toushirouMagic&&isOriginalToushirouDownU(toushirouDownU)&&isOriginalToushirouUpU(toushirouUpU)&&isOriginalToushirouAir(toushirouAir);
  return {ready,fields:ready?fields:{},dispose(){for(const p of Object.values(fields))p?.dispose();}};
 }
 export const toushirouStageTwo=Object.freeze([957,1019,16,loadOriginalToushirouMotion,loadOriginalToushirouFirstJ,
