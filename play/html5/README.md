@@ -1,5 +1,13 @@
 # BVN 3.3 原生 HTML5 重建
 
+## 本地构建与检查
+
+在仓库根目录运行。使用 Node.js 22 和带 Pillow 的 Python 3.13，可用 `make PYTHON=python3 check` 指定其他已安装依赖的解释器。
+
+- `make check` 只读校验离线清单，再运行 Node 和 Python 单元测试。浏览器验收需单独执行。
+- `make build` 根据现有素材清单重建离线快照和首页版本标记。
+- `make check-reference` 单独校验本地原包，默认读取 `BVN3.3-reference/main.swf`。其他路径使用 `make check-reference REFERENCE=/path/to/main.swf`。
+
 ## 当前发布快照
 
 云端开发项目的相邻 `BVN3.3-reference/` 目录保留经全文件摘要认证的原始 SWF 和验证工具。历史记录中的 Mac 位置及“本地忽略素材”描述是对应历史阶段；最新正式运行素材按维护者授权随功能提交，未入清单的导出文件与原始档案仍不提交。
@@ -57,7 +65,7 @@ node --test play/html5/tests/*.test.mjs
 
 ### 原始档案恢复与第二批验收（2026-12-22）
 
-现已找回 SHA-256 完全匹配的原始 `main.swf`；详见 `work/remake/parity/ORIGINAL-SOURCE-RECOVERY.md`。原始档案保存在本机 `~/Downloads/BVN3.3-reference/`。使用 `python3.13 play/html5/tools/export-stock-practice-ui.py <原版SWF> <仓库外新目录>` 可重导 UI-2 三包，11个文件共420,742字节，清单与 Loader 原 pin 完全一致。默认首页现启用练习暂停、原版出招表、返回标题再开一局。真实回归 `BVN_DEFAULT_ENTRY=1 node play/html5/tests/stock-training-title-return.browser.mjs` 验证首次受击尚待回补时退出，下一场无残留输入或恢复串场。
+现已找回 SHA-256 完全匹配的原始 `main.swf`；详见 `work/remake/parity/ORIGINAL-SOURCE-RECOVERY.md`。本机原始档案现保存在仓库根目录的 `BVN3.3-reference/`（仅本地，已在 .git/info/exclude 忽略）。使用 `python3.13 play/html5/tools/export-stock-practice-ui.py <原版SWF> <仓库外新目录>` 可重导 UI-2 三包，11个文件共420,742字节，清单与 Loader 原 pin 完全一致。默认首页现启用练习暂停、原版出招表、返回标题再开一局。真实回归 `BVN_DEFAULT_ENTRY=1 node play/html5/tests/stock-training-title-return.browser.mjs` 验证首次受击尚待回补时退出，下一场无残留输入或恢复串场。
 
 DASH-2/FIGHT-2/DASH-3 在专项 Mode40 真实输入与原版规则核对通过，CPU-1 在无参 Mode22 固定阵容 Level6 自主走位/跳跃/防御已验证。全量单测558/558；离线快照 `14efcc34` 缓存885项（656原版素材），断网标题及默认练习回归通过。
 
