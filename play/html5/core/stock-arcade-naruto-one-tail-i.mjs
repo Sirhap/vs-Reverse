@@ -12,7 +12,7 @@ import {resolveStagePosition} from "./xianshi-stage.mjs";
 import {createStockWalk} from "./stock-walk.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 import {stockSecondJWorldRect} from "./stock-second-j.mjs";
-const f=Object.freeze,states=new WeakMap(),damp=(v,k)=>Math.sign(v)*Math.max(0,Math.abs(v)-k);
+const f=Object.freeze,states=new WeakMap(),instances=new WeakMap(),damp=(v,k)=>Math.sign(v)*Math.max(0,Math.abs(v)-k);
 export const oneIChord=k=>k.super&&!["up","down","skill","attack","dash","assist","jump","guard","catch"].some(n=>k[n]);
 export const oneIGrant=a=>hasOneTailDashBishaGrant(a)||a.actorSymbol===1302&&a.alive&&a.grounded&&!a.inAir&&(
  a.active==="naruto-yw-move"&&a.actionState===0&&["idle","walk"].includes(a.pose)||
@@ -26,6 +26,7 @@ const neutral=f({active:"naruto-yw-i",key:"formI",resource:"narutoFormI",qualifi
 const upward=f({active:"naruto-yw-wi",key:"formWI",resource:"narutoFormWI",qualified:isOriginalNarutoOneTailWI,grant:oneWIGrant,chord:oneWIChord,label:"上必杀",start:590,stop:639,face:593,resume:609,steelFrom:610,steelUntil:630,end:630,cost:100,cues:[592,593,607,609,610,613,618,619,630]});
 const maximum=f({active:"naruto-yw-si",key:"formSI",resource:"narutoFormSI",qualified:isOriginalNarutoOneTailSI,grant:oneSIGrant,chord:oneSIChord,label:"超必杀",start:656,stop:761,face:658,resume:706,steelFrom:707,steelUntil:747,end:747,cost:300,cues:[658,662,706,707,708,710,711,747]});
 const own=(a,m,k)=>a.active===k.active&&isArcadeNarutoPlayer(a,m)&&k.qualified(a[k.key])&&states.get(a.bishaState)===a[k.key]&&a.bishaState.frame===a.frame;
+export const sameOneTailICast=(prior,a,m)=>ownsOneI(a,m)&&instances.has(prior)&&instances.get(prior)===instances.get(a.bishaState);
 export const ownsOneI=(a,m)=>own(a,m,neutral),ownsOneWI=(a,m)=>own(a,m,upward),ownsOneSI=(a,m)=>own(a,m,maximum);
 export const stepOneI=(a,m,k,c,upper=false)=>step(a,m,k,c,upper?upward:neutral);
 export const stepOneSI=(a,m,k,c)=>step(a,m,k,c,maximum);
@@ -39,7 +40,7 @@ function step(a,m,k,c,profile){
  if(!frozen)dx=damp(dx,brake*sp/.5);
  const cue=c.animation&&profile.cues.includes(frame)?frame:null;
  if(cue===523||cue===528){dx=(cue===523?20:5)*a.facing;brake=0;}if(cue===564)brake=.5;
- const casterOnly=frame>=profile.face&&frame<profile.resume,s=f({frame,casterOnly,cueFrame:cue});states.set(s,p);
+ const casterOnly=frame>=profile.face&&frame<profile.resume,s=f({frame,casterOnly,cueFrame:cue});states.set(s,p);if(profile===neutral)instances.set(s,prior?instances.get(prior):Object.freeze({}));
  const e=c.animation&&!frozen?stepStockGuardEnergyAnimation(old):old,gap=Math.max(0,(a.hitGap??0)-Number(c.animation&&!frozen)),steel=frame>=profile.steelFrom&&frame<profile.steelUntil;
  return {...e,...(prior?{}:stopOneTailDashForBisha(a,m)),x,active:idle?"naruto-yw-move":profile.active,pose:idle?"idle":"attack",frame:idle?1:frame,actionLabel:idle?"站立":profile.label,actionState:idle?0:frame>=profile.end?40:profile===maximum?13:12,
   bishaState:idle?null:s,[profile.key]:p,formWalk:idle?createStockWalk("naruto_yw",{...e,x}):a.formWalk,formChild:0,formCut:0,formCue:null,vecX:idle?0:dx,dampingX:idle?0:brake,

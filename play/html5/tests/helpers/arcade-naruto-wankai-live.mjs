@@ -1,3 +1,4 @@
+import {trialOneTailNeutralKo} from "./arcade-naruto-one-tail-neutral-ko-live.mjs";
 import {trialOneTailUpperKo} from "./arcade-naruto-one-tail-upper-ko-live.mjs";
 import {trialOneTailMaximumKo} from "./arcade-naruto-one-tail-maximum-ko-live.mjs";
 import {trialOneTailKon} from "./arcade-naruto-one-tail-kon-live.mjs";
@@ -52,6 +53,7 @@ export async function trialNarutoWankai(p,jProof=false,hurtRival=null,jumpProof=
  if(oneSIProof==="kon"){await trialOneTailKon(p,{read,run});return;}
  if(oneSIProof==="maximum-ko"){await trialOneTailMaximumKo(p,{read,run});return;}
  if(oneSIProof==="upper-ko"){await trialOneTailUpperKo(p,{read,run});return;}
+ if(oneSIProof==="neutral-ko"){await trialOneTailNeutralKo(p,{read,run});return;}
  if(oneSIProof==="walking"){await trialOneTailWalkingSuper(p,{read,run});await trialOneILive(p,{read,run},false,true);return;}
  if(oneIProof||oneWIProof||oneSIProof){await trialOneILive(p,{read,run},oneWIProof,oneSIProof);return;}
  if(oneThrow2Proof){await trialOneTailThrow2Live(p,{read,run,cdp});return;}
