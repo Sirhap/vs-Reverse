@@ -61,6 +61,7 @@ SUITES = {
         "source-up-u": Case("original-toushirou-up-u.browser.mjs"),
         "u-clock": Case("stock-toushirou-u-clock.browser.mjs"),
         "down-u-clock": Case("stock-toushirou-down-u-clock.browser.mjs"),
+        "up-u-clock": Case("stock-toushirou-up-u-clock.browser.mjs"),
         "down-u": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_DIRECTION":"down-u"}),
         "down-u-mirror": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_DIRECTION":"down-u","BVN_TOUSHIROU_MIRROR":"1"}),
         "missing-down-u": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_CHAIN_MISSING":"downU"}),

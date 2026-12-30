@@ -1,5 +1,6 @@
+import {createStockJump,stepStockJumpPhysics} from "./stock-jump.mjs";
 import {STOCK_WALK_SPEED_PLUS} from "./stock-walk.mjs";
-import {isOriginalToushirouFirstJ,isOriginalToushirouJ23,isOriginalToushirouDirection,isOriginalToushirouU,isOriginalToushirouDownU} from "./original-stock-toushirou.mjs";
+import {isOriginalToushirouFirstJ,isOriginalToushirouJ23,isOriginalToushirouDirection,isOriginalToushirouU,isOriginalToushirouDownU,isOriginalToushirouUpU} from "./original-stock-toushirou.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
 const live=new WeakSet(),own=s=>{live.add(s);return Object.freeze(s);};
@@ -160,4 +161,50 @@ export function tickToushirouDownU(pack,a,input,{enabled=true,animation=false,wo
   soundFrame:animation&&[376,395].includes(frame)?frame:null,
   shines:animation?(frame===395?doubleShine:frame===399?whiteShine:noShine):noShine});
  downULive.set(n,pack);return n;
+}
+
+// F432 招3 is a ground-authorized rising body attack. Its own F440
+// movePercent uses both signed physics axes; it is not an air-J or air-U.
+const upULive=new WeakMap(),ownUpU=(pack,s)=>(upULive.set(s,pack),Object.freeze(s));
+const zh3=Object.freeze({...hit,id:"zh3",power:40,hitType:4,hitx:6,hity:-7,hurtTime:500});
+export const isToushirouUpU=(pack,s)=>isOriginalToushirouUpU(pack)&&upULive.get(s)===pack;
+export function readToushirouUpUHitVO(pack,s){
+ return isToushirouUpU(pack,s)&&pack.attackArea(s.frame,0,0,1)?zh3:null;
+}
+function sourceUpUFrame(n,animation){
+ if(animation&&n.frame===433)n.qiDelta=5;
+ if(animation&&[436,437].includes(n.frame))n.soundFrame=n.frame;
+ if(animation&&n.frame===440)Object.assign(n,{vecX:12*n.facing,vecY:-16,dampingX:.4,dampingY:.4,shadow:true});
+ return n;
+}
+export function tickToushirouUpU(pack,a,input,{enabled=true,animation=false,worldRan=true,x=a.x,speedPlus=STOCK_WALK_SPEED_PLUS,stage,camera}={}){
+ if(!isOriginalToushirouUpU(pack)||a.id!=="toushirou"||a.actorSymbol!==612||!a.alive||
+    ![1,-1].includes(a.facing)||![x,a.y,speedPlus].every(Number.isFinite))return null;
+ const prior=a.active==="candidate-j"&&a.candidateJ?.frame===a.frame?a.candidateJ:null;
+ const current=isToushirouUpU(pack,prior)?prior:null;
+ if(!worldRan)return current;
+ if(!current){
+  const free=a.active==="move"&&!a.move?.jumpState&&["idle","walk"].includes(a.pose);
+  if(!enabled||!a.grounded||a.inAir||!input.up||!input.skill||input.down||input.attack||input.super||input.catch||
+     !free&&!hasToushirouChainGrant(prior,"招3"))return null;
+  const n=createStockJump(a.id,{x:x+(prior?.vecX??a.vecX)*speedPlus,y:a.y,facing:a.facing,id:a.id,actorSymbol:612,
+     frame:432+Number(animation),phase:"acting",pose:"attack",actionLabel:"招3",actionState:11,shadow:false,
+     qiDelta:0,soundFrame:null,platformContact:a.platformContact??a.move?.jumpState?.platformContact??null});
+  return ownUpU(pack,sourceUpUFrame(n,animation));
+ }
+ // BaseGameSprite's physical movement runs before the source callback. A
+ // grounded skill that rises does not consume a native K/air attack grant.
+ const stageCamera=camera?.targetRect?{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect}:camera;
+ const phys=stepStockJumpPhysics({...current,x:a.x,y:a.y,vec2X:a.vec2X??0,vec2Y:a.vec2Y??0,
+   damping2X:a.damping2X??0,damping2Y:a.damping2Y??0},{stage,camera:stageCamera,speedPlus});
+ const n={...phys,grounded:!phys.inAir,controllerOnFloor:current.controllerOnFloor&&!phys.inAir,
+   frame:current.frame+Number(animation),qiDelta:0,soundFrame:null};
+ // The native idle() clears its action/shadow. If a real air poll already
+ // cleared _isTouchFloor, even a physical landing first goes through fall().
+ if(n.frame===458){
+  const fall=!n.controllerOnFloor;
+  return ownUpU(pack,{...n,frame:fall?68:1,fromFrame:458,phase:fall?"fall":"idle",pose:fall?"jump":"idle",
+      actionState:0,actionLabel:fall?"落":"站立",vecX:0,shadow:false});
+ }
+ return ownUpU(pack,sourceUpUFrame(n,animation));
 }
