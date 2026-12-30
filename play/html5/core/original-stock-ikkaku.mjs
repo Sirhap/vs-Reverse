@@ -1,6 +1,6 @@
 // Ordinary Ikkaku F2 #437: exact affine source cels and native mono/stereo audio.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
-const pins=Object.freeze({dash:"c7b2ffb8eb81cc42e926271290d82d142891bf485d79ea7e4846dbb7e4677217",motion:"76c900f870f7cdb4fd62889818851b97d2c2202127d0077a5cc49683512b444d",
+const pins=Object.freeze({"ground-bisha":"a417acca9da83f16859beb25e3476e210844e2bcb9f738613f4263c6c365291d",dash:"c7b2ffb8eb81cc42e926271290d82d142891bf485d79ea7e4846dbb7e4677217",motion:"76c900f870f7cdb4fd62889818851b97d2c2202127d0077a5cc49683512b444d",
  throws:"c393f5656c5473e272e6079d194e2e283f858abc729395d6da3531f43fc6feb0",
  air:"db1e8c3b6af9a06e87c571dcc65c8f7b2d7b6dcf662a72fe3e629719d7403f6b",
  "direction-u":"e92fe327fb5956adacc95894023d1bed11dc79613abbcef58338f01050838701",
@@ -9,6 +9,7 @@ const pins=Object.freeze({dash:"c7b2ffb8eb81cc42e926271290d82d142891bf485d79ea7e
  j1:"01f5e76b215d05c411a76a3989e9d4bd40acf68df74171de8a52d70148745102",
  reactions:"593a10435a8325d92734429c3853beac7eac47d89d7cc68ca0c0ffacaf88ed4b"});
 const own=new WeakMap();
+export const loadOriginalIkkakuGroundBisha=o=>load("ground-bisha",o),isOriginalIkkakuGroundBisha=p=>own.get(p)==="ground-bisha";
 export const loadOriginalIkkakuThrows=o=>load("throws",o),isOriginalIkkakuThrows=p=>own.get(p)==="throws";
 export const loadOriginalIkkakuAir=o=>load("air",o),isOriginalIkkakuAir=p=>own.get(p)==="air";
 export const loadOriginalIkkakuDirectionU=o=>load("direction-u",o),isOriginalIkkakuDirectionU=p=>own.get(p)==="direction-u";
@@ -31,7 +32,7 @@ async function load(group,{signal}={}){
   if(m.schema!=="ikkaku-"+group+"/v1"||m.actor!==437||m.source!=="6ee8f0759f84e078ba7dec2f41b9765a18d4c3ce989b478f81c759a7a1fa3ad2"||m.outer.join()!=="65536,0,0,65582,-13,-478")throw Error("Ikkaku identity");
   if(group==="dash"&&m.shadow?.offset.join()!=="255,0,-255")throw Error("Ikkaku original shadow offset");
   for(const [key,info] of Object.entries({actor:m.atlas,...m.faces,...(group==="dash"?{shadow:m.shadow}:{})})){
-   const b=await bytes(info.path,"image/png",100000,info.sha256),im=await createImageBitmap(new Blob([b],{type:"image/png"}));
+   const b=await bytes(info.path,"image/png",group==="ground-bisha"&&key==="actor"?120000:100000,info.sha256),im=await createImageBitmap(new Blob([b],{type:"image/png"}));
    image.set(key,im);if(im.width!==info.width||im.height!==info.height)throw Error("Ikkaku image dimensions");
   }
   for(const [key,info] of Object.entries({...m.audio,...m.voices})){
