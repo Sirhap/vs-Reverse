@@ -1621,7 +1621,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    if(ownsTrainingSasukeCurse(entry,a)||ownsTrainingSasukeCurse(entry,b))return curseHooks.stepActor(a,b,input,c);
   }
   if(c.mode===40&&entry.superHuo&&a.slot==="p2")a=tickTrainingSasukeFire(entry,a,c);
-  const burstPack=c.mode===40&&(["chad","renji","ulquiorra","uryuu","kenpachi"].includes(id)||id==="ichigo_neixu"||id==="ichigo_zero"&&a.actorSymbol===729)&&a.slot==="p2"?entry.energyBurst:null,prior=a.energyBurst;
+  const burstPack=c.mode===40&&(["ikkaku","chad","renji","ulquiorra","uryuu","kenpachi"].includes(id)||id==="ichigo_neixu"||id==="ichigo_zero"&&a.actorSymbol===729)&&a.slot==="p2"?entry.energyBurst:null,prior=a.energyBurst;
   let n=stepFighter(a,b,input,c);
   if(id==="ikkaku"&&a.slot==="p2"&&n.active==="move"&&n.grounded)n={...n,ikkakuAirSpent:false};
   const replacementPack=c.mode===40&&["sasuke","sasuke_xz","sasuke_zy"].includes(id)&&a.slot==="p2"?entry.narutoReplacement:null,replacementPrior=a.narutoReplacement;
@@ -1944,7 +1944,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    const t=body(b),dx=a.x-a.sasukeSuper.x,dy=a.y-a.sasukeSuper.y,h=t&&sampleSasukeSuper(entry,a.sasukeSuper,{...t,x:t.x-dx,y:t.y-dy},b.slot);
    return h?{...h,superSample:h,rect:{...h.rect,x:h.rect.x+dx,y:h.rect.y+dy}}:null;
   }
-  if(world.mode===40&&entry.energyBurst&&a.slot==="p2"&&(["chad","renji","ulquiorra","uryuu","kenpachi","ichigo_neixu"].includes(a.id)||a.id==="ichigo_zero"&&a.actorSymbol===729)&&b.slot==="p1"&&b.id==="ichigo"&&b.hp>50&&b.canBeHit!==false&&b.isAllowBeHit!==false&&!b.hitGap){
+  if(world.mode===40&&entry.energyBurst&&a.slot==="p2"&&(["ikkaku","chad","renji","ulquiorra","uryuu","kenpachi","ichigo_neixu"].includes(a.id)||a.id==="ichigo_zero"&&a.actorSymbol===729)&&b.slot==="p1"&&b.id==="ichigo"&&b.hp>50&&b.canBeHit!==false&&b.isAllowBeHit!==false&&!b.hitGap){
    const v=readStockEnergyBurstHit(entry.energyBurst,a.energyBurst),target=v&&body(b);
    if(target){const m=a.energyBurst.area,rect=stockSecondJIntersection({left:m.x,top:m.y,right:m.x+m.width,bottom:m.y+m.height},{left:target.x,top:target.y,right:target.x+target.width,bottom:target.y+target.height});if(rect)return {hitVO:v,rect,energyBurst:true};}
   }
@@ -2346,7 +2346,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
     contacts.push(F({id:hitVO.id,kind:"counter",attacker:owner.slot,target:victim.slot,sourceFrame:owner.frame,hitVO,hitType:hitVO.hitType,hpBefore:victim.hp,hpAfter:victim.hp,hitRect:F(rect),hitCenter:F({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),hurtVelocity:F({x:0,y:0}),kenpachiCounterFrame:next.frame}));
     return {...victim,...next,kenpachiVariant:next,candidateJ:null,kenpachiGround:null,active:"kenpachi-variant",cachedBodyFrame:null,qi:Math.min(300,victim.qi+Math.min(20,hitVO.power*.08)),canBeHit:true,isAllowBeHit:true};
    }
-   const {hitVO,rect}=h,steel=h.steel===true,superSteel=steel&&(victim.sasukeSuper?.superSteel===true||victim.isSuperSteelBody===true),hit=F({id:hitVO.id,kind:steel?"steel":"hit",...(h.didalaBisha?{didalaBisha:true}:{}) ,attacker:owner.slot,target:victim.slot,sourceFrame:h.sourceFrame??owner.frame,...(h.energyBurst&&id==="uryuu"?{energyBurst:true}:{}),...(h.energyBurst&&id==="kenpachi"?{energyBurst:true}:{}),...(h.superSteel?{superSteel:true,energyBefore:victim.energy,energyAfter:Math.max(0,victim.energy-8)}:{}),...(h.detachedSymbol?{detachedSymbol:h.detachedSymbol}:{}),...(h.sourceQi?{sourceQi:h.sourceQi}:[615,764].includes(h.detachedSymbol)?{sourceQi:F({before:owner.qi,gain:Math.min(300-owner.qi,h.ownerQiGain),after:Math.min(300,owner.qi+h.ownerQiGain)})}:{}),hitVO,hitType:hitVO.hitType,
+   const {hitVO,rect}=h,steel=h.steel===true,superSteel=steel&&(victim.sasukeSuper?.superSteel===true||victim.isSuperSteelBody===true),hit=F({id:hitVO.id,kind:steel?"steel":"hit",...(h.didalaBisha?{didalaBisha:true}:{}) ,attacker:owner.slot,target:victim.slot,sourceFrame:h.sourceFrame??owner.frame,...(h.energyBurst&&["uryuu","kenpachi","ikkaku"].includes(id)?{energyBurst:true}:{}),...(h.superSteel?{superSteel:true,energyBefore:victim.energy,energyAfter:Math.max(0,victim.energy-8)}:{}),...(h.detachedSymbol?{detachedSymbol:h.detachedSymbol}:{}),...(h.sourceQi?{sourceQi:h.sourceQi}:[615,764].includes(h.detachedSymbol)?{sourceQi:F({before:owner.qi,gain:Math.min(300-owner.qi,h.ownerQiGain),after:Math.min(300,owner.qi+h.ownerQiGain)})}:{}),hitVO,hitType:hitVO.hitType,
     hpBefore:victim.hp,hpAfter:Math.max(0,victim.hp-hitVO.power*((h.superSteel||superSteel)?.3:steel?.65:1)),hitRect:F(rect),hitCenter:F({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),hurtVelocity:F({x:hitVO.hitx*(h.energyBurst?1:owner.facing),y:victim.inAir&&hitVO.hity<=0?hitVO.hity-3:hitVO.hity<0?hitVO.hity-6:hitVO.hity})});
    contacts.push(hit);
    if(ground?.clearDefense)victim={...victim,...ground.clearDefense(victim)};
