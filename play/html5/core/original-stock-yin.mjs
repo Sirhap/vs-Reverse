@@ -15,7 +15,8 @@ const pins=Object.freeze({
  "direction-j": "0a0e37f213c544500c82a4c96d36db97487040d03c1fd377c117a3cc8a231940",
  "direction-u": "b5cbdb41d5c8f496c01d3930382be6679b8959dd20dd4c53af98c8c9157554f3",
  "throws": "730b0485c170bcc6979647d7c4a2f0c52a6db41cc71e3fbbfa53db0eb33f0134",
- "neutral-bisha": "80f180d6942ade4e5e4c6b1425271239469ec4773bf15fd4f8b3e9e32da7ebae"
+ "neutral-bisha": "80f180d6942ade4e5e4c6b1425271239469ec4773bf15fd4f8b3e9e32da7ebae",
+ "upper-bisha": "7daeae9274cd69378df3251b7105bb423e5beb310a4ddb7b1d4a7524a9460ac2"
 });
 const own=new WeakMap();
 export const loadOriginalYinDash=o=>load("dash",o);
