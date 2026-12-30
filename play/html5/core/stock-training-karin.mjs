@@ -10,6 +10,9 @@ import { karinFloorThrows } from "./stock-karin-throws.mjs";
 import { sampleStockThrowButton } from "./stock-throw-input.mjs";
 import { stepStockAssistOrdinaryVictim,beginStockAssistOrdinaryVictim } from "./stock-assist-ordinary-hurt.mjs";
 
+import {enterKarinNeutralBisha,stepKarinNeutralBisha,isKarinNeutralBishaClock,spawnKarinNeutralAttacker,
+ advanceKarinNeutralAttacker,sampleKarinNeutralAttacker} from "./stock-karin-neutral-bisha.mjs";
+
 export const id = "karin", symbol = 425, hurtFrame = 989, idleFrames = 15;
 const directions = (entry, mode) => mode === 40 && !!entry.karinDirections;
 const chainArt = (entry, actor) => actor.actionLabel !== "砍1" && entry.karinChain || entry.firstJ;
@@ -58,6 +61,41 @@ function beginThrowHold(victim,hit,captured){
     karinCatchStopped:captured};
 }
 
+function neutralCast(entry,a,input,clock,constrainedX,clear){
+  const p=entry.karinNeutralBisha;if(!p||clock.mode!==40||a.slot!=="p2")return undefined;
+  const prior=a.active==="karin-neutral-bisha"?a.karinNeutralBisha:null,
+    src=prior??enterKarinNeutralBisha(p,{...a,actorSymbol:symbol,x:constrainedX},input,
+      {entry,enabled:clock.actionEnabled!==false,speedPlus:clock.speedPlus??.5});
+  if(!src)return undefined;
+  const n=prior?stepKarinNeutralBisha(p,src,{animation:clock.animation,x:constrainedX,y:a.y}):src;
+  const actor={...a,...n,qi:prior?a.qi:src.qi,karinNeutralBisha:n,active:"karin-neutral-bisha",
+    karinGround:null,candidateJ:null,karinDash:null,karinThrow:null,vec2X:0,damping2X:0,
+    cachedBodyFrame:n.bodyWarm?n.frame:null,isCross:false,isDashing:false,isApplyG:true,gravityEnabled:true,
+    canBeHit:a.canBeHit!==false||a.active==="dash",isAllowBeHit:a.isAllowBeHit!==false||a.active==="dash"};
+  return n.phase==="idle"?clear({...actor,karinNeutralBisha:null}):actor;
+}
+function neutralCasterOnly(entry,battle,animation){
+  const a=battle.p2,p=entry?.karinNeutralBisha,s=a.karinNeutralBisha;
+  if(!s?.casterOnly||!isKarinNeutralBishaClock(p,s))return null;
+  const n=stepKarinNeutralBisha(p,s,{animation,worldRan:false});
+  return {...battle,outerTick:battle.outerTick+1,animation:false,contacts:Object.freeze([]),
+    p2:{...a,...n,qi:a.qi,karinNeutralBisha:n,cachedBodyFrame:n.bodyWarm?n.frame:null}};
+}
+function advanceNeutral(entry,old,next,clock,target){
+  const p=entry.karinNeutralBisha;if(!p||clock.mode!==40||old.slot!=="p2")return next;
+  const shots=(old.karinNeutralShots??[]).map(q=>advanceKarinNeutralAttacker(p,q,{animation:clock.animation})).filter(Boolean);
+  const spawn=spawnKarinNeutralAttacker(p,next.karinNeutralBisha,{...next,actorSymbol:symbol},target,clock.tick);
+  if(spawn)shots.push(spawn);
+  return {...next,karinNeutralShots:Object.freeze(shots)};
+}
+function neutralContact(entry,owner,victim,world,bodyOf){
+  if(!entry.karinNeutralBisha||world.mode!==40||!world.animation)return null;
+  for(const q of owner.karinNeutralShots??[]){
+    const hit=sampleKarinNeutralAttacker(entry.karinNeutralBisha,q,victim,bodyOf(victim),world);
+    if(hit)return {hit,facing:q.facing};
+  }
+  return null;
+}
 function stepGround(entry, a, target, input, clock, constrainedX, clear, move) {
   const dash = stepKarinGroundDash(entry, { ...a, actorSymbol: symbol }, target, input, clock);
   if (dash) return dash;
@@ -95,6 +133,7 @@ function advanceShots(entry, old, next, clock) {
 }
 
 function draw(entry, ctx, a, x, y) {
+  if(a.active==="karin-neutral-bisha"&&entry.karinNeutralBisha)return entry.karinNeutralBisha.draw(ctx,a.frame,x,y,a.facing);
   if(a.active==="karin-throw"&&entry.karinThrows)return entry.karinThrows.draw(ctx,a.frame,x,y,a.facing);
   if (a.active === "dash" && isKarinGroundDashReceipt(a.karinDash))
     return entry.dash.draw(ctx, { frame: a.frame, x, y, facing: a.facing });
@@ -103,6 +142,7 @@ function draw(entry, ctx, a, x, y) {
 }
 
 function body(entry, a) {
+  if(a.active==="karin-neutral-bisha"&&entry.karinNeutralBisha)return entry.karinNeutralBisha.bodyArea(a.frame,a.x,a.y,a.facing);
   if(a.active==="karin-throw"&&entry.karinThrows)return entry.karinThrows.bodyArea(a.frame,a.x,a.y,a.facing);
   if (a.active === "dash" && isKarinGroundDashReceipt(a.karinDash)) return entry.dash.body(a);
   if (a.active === "karin-ground" && entry.karinDirections)
@@ -158,4 +198,4 @@ function audio(entry) {
 
 export { enterKarinFirstJ as enterJ, stepKarinFirstJ as stepJ, readKarinFirstJHitVO as readHitVO };
 export const ground = Object.freeze({ directions, stepGround, advanceShots, draw, body, chainArt, chainOptions,
-  contact, projectileContact, audio,pollThrow,throwContact,stepThrowVictim,beginThrowHold });
+  contact, projectileContact, audio,pollThrow,throwContact,stepThrowVictim,beginThrowHold,neutralCast,neutralCasterOnly,advanceNeutral,neutralContact });

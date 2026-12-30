@@ -40,7 +40,7 @@ export function createKarinGroundMedia(entry,{getSfxGain,rng=Math.random,slash,m
   for(const h of contacts)if(entry.karinThrows&&h.attacker==="p2"&&h.kind==="hit"&&h.hitType===11&&["sh1","sh2"].includes(h.id)){
    track.mark({source:397,...h.hitCenter,age:0});sound.play(25);track.cue(25);
   }
-  for(const h of contacts)if(h.attacker==="p2"&&h.kind==="hit"&&["k3","k4","kj1","kj21","kj2","zh2","zh1","zh11","zh3","sh12","sh22"].includes(h.id)&&((h.hitType===3)||dir&&[1,4,5,6].includes(h.hitType)||fire&&h.hitType===7)){
+  for(const h of contacts)if(h.attacker==="p2"&&h.kind==="hit"&&["k3","k4","kj1","kj21","kj2","zh2","zh1","zh11","zh3","sh12","sh22","bs"].includes(h.id)&&((h.hitType===3)||dir&&[1,4,5,6].includes(h.hitType)||fire&&h.hitType===7)){
    const [source,cue]={1:[519,1],3:[651,9],4:[690,4],5:[679,6],6:[507,29],7:[825,15]}[h.hitType];
    track.mark({source,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});sound.play(cue);track.cue(cue);
    if(h.hitType===7){attached={display:0,next:0,finished:false,x:victim.x,y:victim.y};}

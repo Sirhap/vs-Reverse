@@ -50,6 +50,10 @@ SUITES = {
         **{key: Case(f"stock-default-karin-{key}.browser.mjs")
            for key in ("chain", "directions", "projectiles", "mirror", "grants")},
         "throws": Case("stock-default-karin-throws.browser.mjs"),
+        "neutral-bisha": Case("stock-default-karin-neutral-bisha.browser.mjs"),
+        "neutral-low-qi": Case("stock-default-karin-neutral-low-qi.browser.mjs"),
+        "missing-neutral-bisha": Case("stock-default-karin-neutral-bisha.browser.mjs", {"BVN_KARIN_NEUTRAL_MISSING": "stock-karin-neutral-bisha/sound-214.wav"}),
+
         "missing-throw": Case("stock-default-karin-throws.browser.mjs", {"BVN_KARIN_THROW_MISSING": "stock-karin-throws/sound-133.wav"}),
         "dash": Case("original-karin-dash.browser.mjs"),
         "stock": Case("original-stock-karin.browser.mjs"),
