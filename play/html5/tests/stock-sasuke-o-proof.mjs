@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-export async function proveSasukeAssist(p,c,read,wait,{guardFrame=783,observe=()=>sasukeObserved}={}){
+export async function proveSasukeAssist(p,c,read,wait,{guardFrame=783,guardActive="guard",observe=()=>sasukeObserved}={}){
  const cdp=await c.newCDPSession(p),button=p.locator('#local-duel-controls [data-key="Numpad6"]');
  assert(await button.isVisible());
  const ready=w=>w.f.p1.hp===1000&&w.f.p1.pose==="idle"&&w.f.p2.pose==="idle"&&w.f.p2.qi===300&&w.f.p2.fzqi>=100;
@@ -11,7 +11,7 @@ export async function proveSasukeAssist(p,c,read,wait,{guardFrame=783,observe=()
  }
  for(const route of ["stand","guard","walk"]){
   const guard=route==="guard",walk=route==="walk";await close();
-  if(guard){await p.keyboard.down("ArrowDown");await wait(w=>w.f.p2.active==="guard"&&w.f.p2.frame===guardFrame,"source warm guard");}
+  if(guard){await p.keyboard.down("ArrowDown");await wait(w=>w.f.p2.active===guardActive&&w.f.p2.frame===guardFrame,"source warm guard");}
   const walkingKey=(await read()).f.p2.x>(await read()).f.p1.x?"ArrowLeft":"ArrowRight";
   if(walk){await p.keyboard.down(walkingKey);await wait(w=>w.f.p2.pose==="walk","native moving state0");}
   const from=(await read()).f.tick;
@@ -34,8 +34,8 @@ export async function proveSasukeAssist(p,c,read,wait,{guardFrame=783,observe=()
  console.log(JSON.stringify({proof:{actor:proof.garraActor,child:proof.garraChild,pcm:proof.sounds}}));
 }
 
-export async function proveSasukeReplacement(p,c,read,wait,{observe=()=>sasukeObserved}={}){
- const cdp=await c.newCDPSession(p),button=p.locator('#local-duel-controls [data-key="Numpad6"]'),touch=process.env.BVN_SASUKE_REVERSED==="1";
+export async function proveSasukeReplacement(p,c,read,wait,{observe=()=>sasukeObserved,reverse=process.env.BVN_SASUKE_REVERSED==="1"}={}){
+ const cdp=await c.newCDPSession(p),button=p.locator('#local-duel-controls [data-key="Numpad6"]'),touch=reverse;
  assert(await button.isVisible());
  const dir=touch?1:-1;
  if(touch){await p.keyboard.down("ArrowLeft");await wait(w=>w.f.p2.x-w.f.p1.x<80,"center crossing");await p.keyboard.up("ArrowLeft");await wait(w=>w.f.p2.pose==="idle","center rest");await p.keyboard.down("d");await p.keyboard.down("k");await wait(w=>w.f.p1.x>w.f.p2.x+50,"physical reverse crossing");await p.keyboard.up("d");await p.keyboard.up("k");await wait(w=>w.f.p1.pose==="idle"&&w.f.p1.y===570&&w.f.p2.facing===1,"reverse warm ground");}

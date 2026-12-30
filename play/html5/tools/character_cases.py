@@ -65,6 +65,9 @@ SUITES = {
         "missing-neutral-bisha": Case("stock-default-karin-neutral-bisha.browser.mjs", {"BVN_KARIN_NEUTRAL_MISSING": "stock-karin-neutral-bisha/sound-214.wav"}),
 
         "missing-throw": Case("stock-default-karin-throws.browser.mjs", {"BVN_KARIN_THROW_MISSING": "stock-karin-throws/sound-133.wav"}),
+        "replacement": Case("stock-default-karin-replacement.browser.mjs"),
+        **{f"replacement-{key}": Case("stock-default-karin-replacement.browser.mjs", {"BVN_KARIN_REPLACEMENT_VARIANT": key}) for key in ("reverse", "energy", "qi", "assist", "held")},
+        "missing-replacement": Case("stock-default-karin-replacement.browser.mjs", {"BVN_KARIN_REPLACEMENT_MISSING": "stock-naruto-replacement/snd_fz.wav"}),
         "dash-bisha": Case("stock-default-karin-dash-bisha.browser.mjs"),
         "dash-bisha-energy": Case("stock-default-karin-dash-bisha.browser.mjs", {"BVN_KARIN_DASH_ENERGY_ONLY": "1"}),
         "dash": Case("original-karin-dash.browser.mjs"),

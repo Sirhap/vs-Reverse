@@ -8,6 +8,7 @@ import {loadOriginalIchigoHurtVoice,isOriginalIchigoHurtVoice} from "./original-
 import {loadOriginalStockFireImpact,isOriginalStockFireImpact} from "./original-stock-fire-impact.mjs";
 import {loadOriginalTentenType6,isOriginalTentenType6} from "./original-tenten-type6.mjs";
 import {loadOriginalNarutoThrow1Contact,isOriginalNarutoThrow1Contact} from "./original-naruto-throw1.mjs";
+import {loadOriginalStockNarutoReplacement,isOriginalStockNarutoReplacement} from "./original-stock-naruto-replacement.mjs";
 import {loadOriginalNarutoGuardPack,isVerifiedOriginalNarutoGuardPack} from "./original-naruto-guard-pack.mjs";
 import {loadOriginalStockSuperBishaFlash,isOriginalStockSuperBishaFlash} from "./original-stock-super-bisha-flash.mjs";
 import {loadOriginalStockBishaCutIn,isOriginalStockBishaCutIn} from "./original-stock-bisha-cut-in.mjs";
@@ -135,17 +136,17 @@ async function load(group,{signal}={}){
 // The extra training pack is optional: partial source data must not promote an
 // unverified direction or projectile, and the base fighter can still be loaded.
 async function loadTrainingExtras(signal) {
-  const [karinChain, karinHeavy, karinVoice, karinLaunch, karinThrows, karinCatchFx, karinNeutralBisha, karinUpperBisha, karinSuperBisha, karinSuperFlash, karinFire, karinGuard, karinBishaCutIn, karinBishaAudio, karinBishaFx] = await Promise.all([
+  const [karinChain, karinHeavy, karinVoice, karinLaunch, karinThrows, karinCatchFx, karinNeutralBisha, karinUpperBisha, karinSuperBisha, karinSuperFlash, karinFire, karinGuard, narutoReplacement, karinBishaCutIn, karinBishaAudio, karinBishaFx] = await Promise.all([
     loadOriginalKarinChain({signal}), loadOriginalStockHeavyContact({signal}),
     loadOriginalIchigoHurtVoice({signal}), loadOriginalLaunchImpactMedia({signal}),
     loadOriginalKarinThrows({signal}), loadOriginalNarutoThrow1Contact({signal}),
-    loadOriginalKarinNeutralBisha({signal}),loadOriginalKarinUpperBisha({signal}),loadOriginalKarinSuperBisha({signal}),loadOriginalStockSuperBishaFlash({signal}),loadOriginalStockFireImpact({signal}),loadOriginalNarutoGuardPack({signal,expectedManifestSha256:"1339f2237180880c63c33eb9f08d9dcbfe22fbf65832be76a16745ce9727d43b"}),loadOriginalStockBishaCutIn({signal}),loadOriginalKonAudio(),loadOriginalKonEffects()
+    loadOriginalKarinNeutralBisha({signal}),loadOriginalKarinUpperBisha({signal}),loadOriginalKarinSuperBisha({signal}),loadOriginalStockSuperBishaFlash({signal}),loadOriginalStockFireImpact({signal}),loadOriginalNarutoGuardPack({signal,expectedManifestSha256:"1339f2237180880c63c33eb9f08d9dcbfe22fbf65832be76a16745ce9727d43b"}),loadOriginalStockNarutoReplacement({signal}),loadOriginalStockBishaCutIn({signal}),loadOriginalKonAudio(),loadOriginalKonEffects()
   ]);
   const [dirs, karinType6, karinMagic, karinProjectiles] = isOriginalKarinChain(karinChain)
     ? await Promise.all([Promise.all(KARIN_DIRECTION_GROUPS.map(g => loadOriginalKarinDirection(g,{signal}))),
       loadOriginalTentenType6({signal}), loadOriginalStockLightMagicHit(), loadOriginalKarinProjectiles({signal})]) : [];
   const ready=isOriginalKarinThrows(karinThrows)&&isOriginalNarutoThrow1Contact(karinCatchFx)&&
-    isOriginalKarinNeutralBisha(karinNeutralBisha)&&isOriginalKarinUpperBisha(karinUpperBisha)&&isOriginalKarinSuperBisha(karinSuperBisha)&&isOriginalStockSuperBishaFlash(karinSuperFlash)&&isOriginalStockFireImpact(karinFire)&&isVerifiedOriginalNarutoGuardPack(karinGuard)&&isOriginalStockBishaCutIn(karinBishaCutIn)&&
+    isOriginalKarinNeutralBisha(karinNeutralBisha)&&isOriginalKarinUpperBisha(karinUpperBisha)&&isOriginalKarinSuperBisha(karinSuperBisha)&&isOriginalStockSuperBishaFlash(karinSuperFlash)&&isOriginalStockFireImpact(karinFire)&&isVerifiedOriginalNarutoGuardPack(karinGuard)&&isOriginalStockNarutoReplacement(narutoReplacement)&&isOriginalStockBishaCutIn(karinBishaCutIn)&&
     isVerifiedOriginalKonAudio(karinBishaAudio)&&isVerifiedOriginalKonEffects(karinBishaFx);
   const fields = {};
   if (isOriginalKarinChain(karinChain) && isOriginalStockHeavyContact(karinHeavy) &&
@@ -159,11 +160,11 @@ async function loadTrainingExtras(signal) {
       }
       KARIN_DIRECTION_GROUPS.forEach((g,i) => { if (isOriginalKarinDirection(dirs[i],g)) directions[g] = dirs[i]; });
       Object.assign(fields,{karinDirections:Object.freeze(directions),karinType6,karinMagic});
-      if(ready)Object.assign(fields,{karinThrows,karinCatchFx,karinNeutralBisha,karinUpperBisha,karinSuperBisha,karinSuperFlash,karinFire,karinGuard,karinBishaCutIn,karinBishaAudio,karinBishaFx});
+      if(ready)Object.assign(fields,{karinThrows,karinCatchFx,karinNeutralBisha,karinUpperBisha,karinSuperBisha,karinSuperFlash,karinFire,karinGuard,narutoReplacement,karinBishaCutIn,karinBishaAudio,karinBishaFx});
     }
   }
   return { fields, ready, dispose() {
-    for (const p of [karinNeutralBisha,karinUpperBisha,karinSuperBisha,karinSuperFlash,karinGuard,karinBishaCutIn,karinBishaAudio,karinBishaFx,karinThrows,karinCatchFx,karinProjectiles,karinFire,...(dirs ?? []),karinType6,karinMagic,karinChain,karinHeavy,karinVoice,karinLaunch])
+    for (const p of [karinNeutralBisha,karinUpperBisha,karinSuperBisha,karinSuperFlash,karinGuard,narutoReplacement,karinBishaCutIn,karinBishaAudio,karinBishaFx,karinThrows,karinCatchFx,karinProjectiles,karinFire,...(dirs ?? []),karinType6,karinMagic,karinChain,karinHeavy,karinVoice,karinLaunch])
       p?.dispose?.();
   }};
 }
