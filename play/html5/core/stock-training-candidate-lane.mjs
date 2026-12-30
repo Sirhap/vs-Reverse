@@ -1781,7 +1781,9 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   if(a.slot==="p2"&&entry.renjiDownU&&c.mode===40)n={...n,renjiDownUShots:stepRenjiDownUAttackers(entry.renjiDownU,a,n,b,{animation:c.animation,stage:c.stage,camera:{zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect}})};
   if(a.slot==="p2"&&id==="renji"&&c.mode===40&&(n.active==="dash"||a.active==="dash"&&n.active==="move"||a.active==="guard"&&n.move?.evidence?.event!=="drop"||n.active==="guard"))return n; // dash kernel owns this animation's energy tick
   if(a.slot==="p2"&&(id==="ichigo_neixu"&&entry.neixuGuardFx||ground?.directions(entry,c.mode)||id==="didala"||id==="uryuu"&&entry.uryuuGroundBisha&&c.mode===40||id==="kenpachi"&&entry.kenpachiLaunch&&c.mode===40||id==="sasuke_zy"&&entry.zyUpJ&&c.mode===40||id==="ichigo_zero"&&entry.zeroDownU||id==="sasuke_xz"&&entry.xzAirDashFx&&c.mode===40||id==="sasuke"&&entry.downJ||(id==="renji"&&entry.renjiDirection||id==="chad"&&entry.chadGroundU||id==="ulquiorra"&&entry.ulquiorraGuard)&&c.mode===40)){
-   if(!c.animation||ground?.ownsEnergyTick?.(a,n)||isSasukeAirDashReceipt(n.sasukeDash)&&n.sasukeDash!==a.sasukeDash||isSasukeXzAirDashReceipt(n.xzAirDash)&&n.xzAirDash!==a.xzAirDash||n.active==="candidate-dash"&&a.active!=="candidate-dash")return n;
+   if(!c.animation||ground?.ownsEnergyTick?.(a,n)||isSasukeAirDashReceipt(n.sasukeDash)&&n.sasukeDash!==a.sasukeDash||isSasukeXzAirDashReceipt(n.xzAirDash)&&n.xzAirDash!==a.xzAirDash||id!=="didala"&&n.active==="candidate-dash"&&a.active!=="candidate-dash")return n;
+   // Didala doDash/doDashAir consume energy on render, then FighterMain.renderEnergy
+   // runs before the frame callback on that same animation wall (F30 already means 23).
    const actionState=n.active==="move"&&a.active!=="move"?a.actionState:n.actionState;
    const e=stepStockGuardEnergyAnimation({...n,energyMax:n.energyMax??100,energyCooldown:n.energyCooldown??0,energyOverLoad:n.energyOverLoad===true,actionState});
    return {...n,energy:e.energy,energyMax:e.energyMax,energyCooldown:e.energyCooldown,energyOverLoad:e.energyOverLoad};

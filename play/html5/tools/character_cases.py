@@ -19,7 +19,7 @@ class Suite:
 
 
 DIDALA_ENTRY = "stock-default-didala-ground.browser.mjs"
-DIDALA_ROUTES = "touch jump air-j air-u air-dash throws throws-keyboard guard guard-roof-drop guard-opponent-j guard-opponent-rear guard-opponent-si guard-opponent-bomb bisha upper-bisha super-bisha super-bisha-boundary bisha-grants bisha-grant-boundaries replacement replacement-reverse replacement-energy replacement-qi replacement-overdraw assist assist-held absent-special-labels left mirror direction grants bomb up-u down-u".split()
+DIDALA_ROUTES = "touch jump air-j air-u air-dash dash-energy-brake throws throws-keyboard guard guard-roof-drop guard-opponent-j guard-opponent-rear guard-opponent-si guard-opponent-bomb bisha upper-bisha super-bisha super-bisha-boundary bisha-grants bisha-grant-boundaries replacement replacement-reverse replacement-energy replacement-qi replacement-overdraw assist assist-held absent-special-labels left mirror direction grants bomb up-u down-u".split()
 DIDALA_MISSING = {
     "missing-air-j": "stock-didala-air-j/actor.png",
     "missing-air-u": "stock-didala-air-u/actor.png",

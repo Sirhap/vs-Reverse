@@ -100,6 +100,9 @@ try{
   }else if(["guard-opponent-j","guard-opponent-rear","guard-opponent-si","guard-opponent-bomb"].includes(process.env.BVN_DIDALA_GROUND_ROUTE)){
    const {exerciseDidalaOpponentGuard}=await import("./helpers/didala-opponent-guard.mjs");
    await exerciseDidalaOpponentGuard(p,process.env.BVN_DIDALA_GROUND_ROUTE);
+  }else if(process.env.BVN_DIDALA_GROUND_ROUTE==="dash-energy-brake"){
+   const {exerciseDidalaDashEnergyBrake}=await import("./helpers/didala-dash-energy-brake.mjs");
+   await exerciseDidalaDashEnergyBrake(p);
   }else if(process.env.BVN_DIDALA_GROUND_ROUTE==="guard-roof-drop"){
    const {exerciseDidalaGuardRoofDrop}=await import("./helpers/didala-guard-roof-drop.mjs");
    await exerciseDidalaGuardRoofDrop(p);
