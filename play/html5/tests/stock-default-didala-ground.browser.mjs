@@ -11,10 +11,11 @@ try{
  const missing=process.env.BVN_DIDALA_GROUND_MISSING;let blocked=0;
  if(missing)await c.route("**/assets/"+missing,r=>{blocked++;return r.abort();});
  await c.addInitScript(()=>{
-  const m=window.didalaObserved={airJ:0,skill:0,chain:0,j1:0,heavy:0,direction:0,shadow:0,type6:0,pcm:[]};
+  const m=window.didalaObserved={airU:0,airJ:0,skill:0,chain:0,j1:0,heavy:0,direction:0,shadow:0,type6:0,pcm:[]};
   const draw=CanvasRenderingContext2D.prototype.drawImage,play=AudioBufferSourceNode.prototype.start;
   CanvasRenderingContext2D.prototype.drawImage=function(im,...a){if(this.canvas.id==="duel"){
    if(im.width===102&&im.height===506)m.airJ++;
+   if(im.width===102&&im.height===984)m.airU++;
    if(im.width===302&&im.height===4441)m.skill++;
    if(im.width===102&&im.height===1415)m.chain++;if(im.width===327&&im.height===4743)m.direction++;if(im.width===768&&im.height===512&&this.globalAlpha<1)m.shadow++;
    if(im.width===102&&im.height===304)m.j1++;
@@ -46,6 +47,9 @@ try{
   if(process.env.BVN_DIDALA_GROUND_ROUTE==="touch"){
    const {exerciseDidalaTouch}=await import("./helpers/didala-touch.mjs");
    await exerciseDidalaTouch({p,c});
+  }else if(process.env.BVN_DIDALA_GROUND_ROUTE==="air-u"){
+   const {exerciseDidalaAirU}=await import("./helpers/didala-air-u.mjs");
+   await exerciseDidalaAirU({p,c});
   }else if(process.env.BVN_DIDALA_GROUND_ROUTE==="air-j"){
    const {exerciseDidalaAir}=await import("./helpers/didala-air.mjs");
    await exerciseDidalaAir(p);

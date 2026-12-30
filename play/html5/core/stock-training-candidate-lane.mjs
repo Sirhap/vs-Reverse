@@ -98,7 +98,7 @@ import {tickKenpachiAir,sampleKenpachiAir} from "./stock-kenpachi-air.mjs";
 import {enterKenpachiGround,stepKenpachiGround,sampleKenpachiGround} from "./stock-kenpachi-ground.mjs";
 import {enterKenpachiFirstJ,stepKenpachiFirstJ,readKenpachiFirstJHitVO,readKenpachiChainHitVO} from "./stock-kenpachi-first-j.mjs";
 import {enterAizenFirstJ,stepAizenFirstJ,readAizenFirstJHitVO} from "./stock-aizen-first-j.mjs";
-import {stepDidalaAir,sampleDidalaAir} from "./stock-didala-air.mjs";
+import {didalaAirPack,stepDidalaAir,sampleDidalaAir} from "./stock-didala-air.mjs";
 import {stepDidalaBombs,collideDidalaBomb} from "./stock-didala-bombs.mjs";
 import {enterDidalaGroundU,readDidalaDownUHitVO,enterDidalaFirstJ,stepDidalaFirstJ,readDidalaFirstJHitVO,readDidalaChainHitVO,hasDidalaGroundChainGrant,enterDidalaDirectionJ,readDidalaDirectionJHitVO} from "./stock-didala-first-j.mjs";
 import {enterGrimmjowFirstJ,stepGrimmjowFirstJ,readGrimmjowFirstJHitVO} from "./stock-grimmjow-first-j.mjs";
@@ -383,7 +383,7 @@ export function drawTrainingCandidateActor(entry,ctx,a){
  if(a.active==="kenpachi-throw"){const s=a.kenpachiThrow,p=s.kind===1?entry.kenpachiThrow1:entry.kenpachiThrow2;return p.draw(ctx,a.frame,x,y,a.facing,s.childTick);}
  if(a.active==='kenpachi-bisha'&&a.kenpachiBisha)return kenArt(entry,a.kenpachiBisha.group).draw(ctx,a.frame,x,y,a.facing,a.kenpachiBisha.childTick??Math.max(0,a.frame-673));
  if(a.active==="dash"&&id==="kenpachi"&&isKenpachiDashReceipt(a.kenpachiDash,entry))return entry.dash.draw(ctx,{frame:a.frame,x,y,facing:a.facing});
- if(a.active==="didala-air")return entry.didalaAirJ.draw(ctx,a.frame,x,y,a.facing);
+ if(a.active==="didala-air")return didalaAirPack(entry,a).draw(ctx,a.frame,x,y,a.facing);
  if(a.active==="kenpachi-air"&&a.kenpachiAir){const p=a.kenpachiAir.group==="air-j"?entry.kenpachiAirJ:entry.kenpachiAirU;return p.draw(ctx,a.frame,x,y,a.facing,a.kenpachiAir.childTick);}
  if(a.active==="guard"&&id==="kenpachi"&&entry.kenpachiGuard)return entry.kenpachiGuard.draw(ctx,a.frame,x,y,a.facing);
  if(a.active==="kenpachi-variant"&&entry.kenpachiGround)return (a.kenpachiVariant.phase==="attack"?entry.kenpachiGround[a.kenpachiVariant.group]:entry.movement).draw(ctx,a.frame,x,y,a.facing,a.kenpachiVariant.childFrame??0);
@@ -452,11 +452,11 @@ export function candidateJAudio(entry){
  if(entry.id==="aizen")return {ids:[180,204],buffers:{180:entry.firstJ.sound(180),204:entry.reactions.voice("hurt")},cues:f=>f===180?[180]:[],hurtId:204};
  if(entry.id==="didala"){
   const steps=getOriginalStockFootstepBuffers(entry.steps);
-  const air=entry.didalaAirJ?[82]:[];
+  const air=entry.didalaAirJ?[82]:[],drop=entry.didalaAirU?[74,75]:[];
   const skill=entry.didalaGroundU?[302,304,339,343,355,381,382]:[];
   const frames=entry.didalaChain?[145,162,163,184,186]:[],direction=entry.didalaDirectionJ?[216,219,252,253,272]:[];
-  return {ids:[30,128,201,202,203,204,...frames,...direction,...skill,...air],buffers:{...Object.fromEntries(air.map(f=>[f,entry.didalaAirJ.sound(f)])),...Object.fromEntries(skill.map(f=>[f,entry.didalaGroundU.sound(f)])),30:entry.dash.audio,128:entry.firstJ.sound(128),201:steps[0],202:steps[1],203:steps[2],204:entry.reactions.voice("hurt"),...Object.fromEntries(frames.map(f=>[f,entry.didalaChain.sound(f)])),...Object.fromEntries(direction.map(f=>[f,entry.didalaDirectionJ.sound(f)]))},
-    cues:f=>f===30||f===128||frames.includes(f)||direction.includes(f)||skill.includes(f)||air.includes(f)?[f]:[],move:a=>a.pose==="walk"&&[14,22].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[],hurtId:204};
+  return {ids:[30,128,201,202,203,204,...frames,...direction,...skill,...air,...drop],buffers:{...Object.fromEntries(drop.map(f=>[f,entry.didalaAirU.sound(f)])),...Object.fromEntries(air.map(f=>[f,entry.didalaAirJ.sound(f)])),...Object.fromEntries(skill.map(f=>[f,entry.didalaGroundU.sound(f)])),30:entry.dash.audio,128:entry.firstJ.sound(128),201:steps[0],202:steps[1],203:steps[2],204:entry.reactions.voice("hurt"),...Object.fromEntries(frames.map(f=>[f,entry.didalaChain.sound(f)])),...Object.fromEntries(direction.map(f=>[f,entry.didalaDirectionJ.sound(f)]))},
+    cues:f=>f===99?drop:f===30||f===128||frames.includes(f)||direction.includes(f)||skill.includes(f)||air.includes(f)?[f]:[],move:a=>a.pose==="walk"&&[14,22].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[],hurtId:204};
  }
  if(entry.id==="grimmjow"){
   const steps=getOriginalStockFootstepBuffers(entry.steps);
@@ -1592,7 +1592,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   }
   const neixuPack=id==="ichigo_neixu"?entry.neixuGroundProjectiles:id==="ichigo_zero"&&n.actorSymbol===729?entry.zeroNeixu?.neixuGroundProjectiles:null;
   if(entry.didalaGroundU&&c.mode===40&&a.slot==="p2"){
-   n={...n,didalaShots:stepDidalaBombs(entry.didalaGroundU,a,n,c)};
+   n={...n,didalaShots:stepDidalaBombs(entry,a,n,c)};
   }
   if(id==="karin"&&entry.karinProjectiles&&c.mode===40&&a.slot==="p2"){
    const pack=entry.karinProjectiles,shots=(a.karinShots??[]).map(q=>advanceKarinProjectile(pack,q,{animation:c.animation,stage:c.stage,speedPlus:c.speedPlus??.5})).filter(Boolean);
@@ -1792,7 +1792,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   if(id==="sasuke_zy"&&a.active==="zy-up-u")return entry.zyUpU?.bodyArea(a.frame,a.x,a.y,a.facing);
   if(id==="sasuke_zy"&&a.active==="zy-ground-u")return entry.zyGroundU?.bodyArea(a.frame,a.x,a.y,a.facing);
   if(a.active==="kenpachi-throw")return (a.kenpachiThrow.kind===1?entry.kenpachiThrow1:entry.kenpachiThrow2).bodyArea(a.frame,a.x,a.y,a.facing);
-  if(a.active==="didala-air")return entry.didalaAirJ.bodyArea(a.frame,a.x,a.y,a.facing);
+  if(a.active==="didala-air")return didalaAirPack(entry,a).bodyArea(a.frame,a.x,a.y,a.facing);
   if(a.active==="kenpachi-air"&&a.kenpachiAir)return (a.kenpachiAir.group==="air-j"?entry.kenpachiAirJ:entry.kenpachiAirU).bodyArea(a.frame,a.x,a.y,a.facing);
   if(a.active==="kenpachi-variant"&&entry.kenpachiGround)return (a.kenpachiVariant.phase==="attack"?entry.kenpachiGround[a.kenpachiVariant.group]:entry.movement).bodyArea(a.frame,a.x,a.y,a.facing);
   if(a.active==="kenpachi-ground"&&entry.kenpachiGround)return entry.kenpachiGround[a.kenpachiGround.group].bodyArea(a.frame,a.x,a.y,a.facing);
@@ -2336,7 +2336,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
    if((entry.throw1||entry.xzThrow1||entry.xzThrow2)&&world.mode===40&&owner.slot==="p2"&&hitVO.id==="sh12"){
     const n=beginSasukeXzJ4Hurt({...victim,sasukeThrowHeld:false},hit);return {...n,isAllowBeHit:false,qi:Math.min(300,n.qi+hitVO.power*.08)};
    }
-   if(id==="didala"&&owner.slot==="p2"&&(hitVO.id==="zh2"||h.detachedSymbol===198||h.detachedSymbol===268)){
+   if(id==="didala"&&owner.slot==="p2"&&(hitVO.id==="zh2"||[73,198,268].includes(h.detachedSymbol))){
     const fly=beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit);
     return {...fly,qi:Math.min(300,victim.qi+hitVO.power*.08)};
    }
@@ -2428,7 +2428,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   if(entry.didalaGroundU&&world.mode===40&&world.animation&&p2.didalaShots?.length){
    const shots=[...p2.didalaShots];
    for(const [index,q] of shots.entries()){
-    const impact=collideDidalaBomb(entry.didalaGroundU,q,p1,body(p1));
+    const impact=collideDidalaBomb(entry,q,p1,body(p1));
     if(!impact)continue;
     shots[index]=impact.shot;
     const before=p2.qi,after=Math.min(300,before+impact.contact.hitVO.power*.1);

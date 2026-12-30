@@ -1,5 +1,6 @@
 import {createKenpachiBishaPlayback} from './stock-kenpachi-bisha-media.mjs';
 import {createSasukeZyBishaPlayback} from "./stock-sasuke-zy-bisha-media.mjs";
+import {didalaShotPack} from "./stock-didala-bombs.mjs";
 import {createDidalaHeavyMedia} from "./stock-didala-heavy-media.mjs";
 import {createUryuuBishaPlayback} from "./stock-uryuu-bisha-media.mjs";
 import {createNeixuDirectionMedia} from "./stock-ichigo-neixu-direction-media.mjs";
@@ -440,7 +441,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
           if(q){world.save();world.globalCompositeOperation="source-over";world.imageSmoothingEnabled=false;
            world.drawImage(frame.image,q.sx,q.sy,q.sw,q.sh,replacement.x+q.x,replacement.y+q.y,q.sw,q.sh);world.restore();}
         }
-        kenpachiBisha?.drawFlash(world);kenpachiHeavy?.draw(world);kenpachiDirection?.draw(world);ulquiorraBisha?.drawSuperFlash(world);uryuuBisha?.drawSuperFlash(world);zeroBisha?.drawTransformFlash(world);zyBisha?.drawShots(world,state.battle.p2);chadBisha?.drawShots(world,state.battle.p2);renjiBisha?.drawShots(world,state.battle.p2,state.battle.outerTick);renjiBisha?.drawFlash(world);bisha?.draw(world,state.battle.ichigoBishaShots);jumpFx?.draw(world);fx1.draw(world);fx2.draw(world);for(const q of state.battle.p2.didalaShots??[])candidate.didalaGroundU.drawShot(world,q.symbol,q.frame,q.x,q.y,q.facing);
+        kenpachiBisha?.drawFlash(world);kenpachiHeavy?.draw(world);kenpachiDirection?.draw(world);ulquiorraBisha?.drawSuperFlash(world);uryuuBisha?.drawSuperFlash(world);zeroBisha?.drawTransformFlash(world);zyBisha?.drawShots(world,state.battle.p2);chadBisha?.drawShots(world,state.battle.p2);renjiBisha?.drawShots(world,state.battle.p2,state.battle.outerTick);renjiBisha?.drawFlash(world);bisha?.draw(world,state.battle.ichigoBishaShots);jumpFx?.draw(world);fx1.draw(world);fx2.draw(world);for(const q of state.battle.p2.didalaShots??[])didalaShotPack(candidate,q.symbol).drawShot(world,q.symbol,q.frame,q.x,q.y,q.facing);
         for(const q of state.battle.p2.karinShots??[])candidate.karinProjectiles.drawShot(world,q.symbol,q.frame,q.x,q.y,q.facing,q.child);karinGround?.draw(world);ulquiorraGround?.draw(world);chadJ4?.draw(world);chadDownJ?.drawImpact(world);konHit?.draw(world);dashFx?.draw(world);groundUPaint?.drawProjectiles(world,state.battle.ichigoGroundShots);groundUFx?.draw(world);thirdJ?.draw(world);downJ?.draw(world);upJ?.draw(world);downU?.draw(world);upU?.drawProjectiles(world,state.battle.ichigoUpShots);airU?.drawProjectiles(world,state.battle.ichigoAirShots);airU?.draw(world);upU?.draw(world);throwMedia?.draw(world);sasukeHeavy?.draw(world);zeroProjectileMedia?.draw(world);neixuDirection?.draw(world);sasukeDownJ?.draw(world);renjiDirection?.draw(world);xzJ5?.draw(world,state.battle);xzDownJStart?.draw(world);xzAirJ?.draw(world);
         }});
         const staminaDrawn=assistHud?.stamina?.drawEnergy(ctx)===true;
