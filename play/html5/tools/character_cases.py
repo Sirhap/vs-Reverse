@@ -62,6 +62,7 @@ SUITES = {
         "source-u": Case("original-toushirou-u.browser.mjs"),
         "source-down-u": Case("original-toushirou-down-u.browser.mjs"),
         "source-up-u": Case("original-toushirou-up-u.browser.mjs"),
+        "source-air": Case("original-toushirou-air.browser.mjs"),
         "u-clock": Case("stock-toushirou-u-clock.browser.mjs"),
         "down-u-clock": Case("stock-toushirou-down-u-clock.browser.mjs"),
         "up-u-clock": Case("stock-toushirou-up-u-clock.browser.mjs"),

@@ -25,12 +25,12 @@ async function load(group,{signal}={}){
    const b=await bytes(info.path,"audio/wav",info.bytes,info.sha256);
    let pcm=await new OfflineAudioContext(info.channels,1,info.hz).decodeAudioData(b.buffer);
    if(pcm.numberOfChannels!==info.channels||pcm.sampleRate!==info.hz||pcm.length!==info.count)throw Error("Toushirou PCM dimensions");
-   // A reused signed WAV can have a different, earlier original StartSound
-   // OutPoint. Preserve the one stored PCM and clip at its exact sample bound.
-   if(info.playCount!==undefined){
-    if(!Number.isInteger(info.playCount)||info.playCount<=0||info.playCount>pcm.length)throw Error("Toushirou PCM playCount");
-    const clipped=new AudioBuffer({length:info.playCount,sampleRate:info.hz,numberOfChannels:info.channels});
-    for(let c=0;c<info.channels;c++)clipped.copyToChannel(pcm.getChannelData(c).subarray(0,info.playCount),c);
+   // Reuse original signed PCM at its exact StartSound sample bounds.
+   if(info.playStart!==undefined||info.playCount!==undefined){
+    const start=info.playStart??0,count=info.playCount??pcm.length-start;
+    if(!Number.isInteger(start)||start<0||!Number.isInteger(count)||count<=0||start+count>pcm.length)throw Error("Toushirou PCM play range");
+    const clipped=new AudioBuffer({length:count,sampleRate:info.hz,numberOfChannels:info.channels});
+    for(let c=0;c<info.channels;c++)clipped.copyToChannel(pcm.getChannelData(c).subarray(start,start+count),c);
     pcm=clipped;
    }
    if(info.levels){
@@ -47,7 +47,36 @@ async function load(group,{signal}={}){
    const xx=corners.map(p=>x+face*p[0]),yy=corners.map(p=>y+p[1]);
    return {x:Math.min(...xx),y:Math.min(...yy),width:Math.max(...xx)-Math.min(...xx),height:Math.max(...yy)-Math.min(...yy)};
   }
-  const pack=Object.freeze({
+  // Original #101 uses a cached "main" marker, not its visible bitmap.
+  // Bullet.setHitVO gets that rectangle in the owner display before detaching,
+  // then removes the placement and source actor origin from its coordinates.
+  function shotSpec(f){
+   const spec=Number.isInteger(f)&&image.size&&m.shot?.placements[f];
+   if(!spec)return null;
+   return Object.freeze({...spec,matrix:Object.freeze([...spec.matrix]),velocity:Object.freeze([...spec.velocity]),
+     symbol:m.shot.symbol,count:m.shot.count,loopStart:m.shot.loopStart,loopAt:m.shot.loopAt,hit:m.shot.hit});
+  }
+  function shotArea(f,x,y,face){
+   const spec=shotSpec(f);if(!spec||!valid(x,y,face))return null;
+   const a=spec.matrix,anchor=[(a[4]+m.outer[4])/20,(a[5]+m.outer[5])/20],mark=m.shot.rows[1][1];
+   const points=[[0,0],[1319/20,0],[0,810/20],[1319/20,810/20]].map(p=>point(m.outer,...point(a,...point(mark,...p))));
+   const xx=points.map(p=>x+face*(p[0]-anchor[0])),yy=points.map(p=>y+p[1]-anchor[1]);
+   return {x:Math.min(...xx),y:Math.min(...yy),width:Math.max(...xx)-Math.min(...xx),height:Math.max(...yy)-Math.min(...yy)};
+  }
+  function drawShot(ctx,f,child,x,y,face){
+   const spec=shotSpec(f),layers=m.shot?.rows[child]?.[0],im=image.get("actor");
+   if(!spec||!Number.isInteger(child)||!layers?.length||!valid(x,y,face)||!im)return false;
+   const [a,b,c,d]=spec.matrix;
+   ctx.save();
+   try{ctx.translate(x,y);ctx.scale(face,1);transform(ctx,[a,b,c,d,0,0]);
+    for(const [leaf,mat,alpha] of layers){
+     const [sx,sy,w,h,ox,oy]=m.cells[leaf];ctx.save();
+     try{transform(ctx,mat);ctx.globalAlpha*=alpha/256;ctx.drawImage(im,sx,sy,w,h,ox,oy,w,h);}finally{ctx.restore();}
+    }
+   }finally{ctx.restore();}
+   return true;
+  }
+  const pack=Object.freeze({...(m.shot?{shotSpec,shotArea,drawShot}:{}),
    face:role=>image.get(role)??null,sound:f=>audio.get(f)??null,voice:key=>voices.get(["hurt","hurt1"].includes(key)?"hurt":["hurtFly","fly","die"].includes(key)?"fly":"")??null,
    bodyArea:(f,x,y,face)=>box(1,f,x,y,face),attackArea:(f,x,y,face)=>box(2,f,x,y,face),
    draw(ctx,f,x,y,face,childTick=0,shadow=false){
