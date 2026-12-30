@@ -13,9 +13,9 @@ J = T['_SPRITES']
 SHA = '6ee8f0759f84e078ba7dec2f41b9765a18d4c3ce989b478f81c759a7a1fa3ad2'
 OUTER = (65536, 0, 0, 65582, -13, -478)
 GROUPS = {'dash':set(range(27,41)), 'motion':{1,*range(10,22),*range(50,75),*range(944,990)},
-          'j1':set(range(153,168)), 'chain':{*range(171,190),*range(192,220)},'direction-j':{*range(235,268),*range(272,292),*range(302,362)},'direction-u':{*range(366,390),*range(408,438),*range(478,498)},
+          'j1':set(range(153,168)), 'chain':{*range(171,190),*range(192,220)},'direction-j':{*range(235,268),*range(272,292),*range(302,362)},'direction-u':{*range(366,390),*range(408,438),*range(478,498)},'air':{*range(89,102),*range(107,148)},
           'reactions':{*range(835,850),*range(859,911),*range(921,933),*range(1009,1032),*range(1039,1060)}}
-CUES = {'dash':{},'motion':{954:420,965:425},'j1':{155:48},'reactions':{874:401,1011:430},'chain':{175:48,194:103,198:108},'direction-j':{237:103,250:108,273:108,303:103,**{f:48 for f in range(305,339,3)}},'direction-u':{367:167,372:181,410:188,420:193,480:167,482:258}}
+CUES = {'dash':{},'motion':{954:420,965:425},'j1':{155:48},'reactions':{874:401,1011:430},'chain':{175:48,194:103,198:108},'direction-j':{237:103,250:108,273:108,303:103,**{f:48 for f in range(305,339,3)}},'direction-u':{367:167,372:181,410:188,420:193,480:167,482:258},'air':{93:48,112:48,120:48,129:62}}
 VOICES = {'hurt':1}
 NESTED={17:20,38:4,43:4,115:1}
 def decode_sound(g,i,path,inpoint=0,envelope=None):
@@ -64,7 +64,7 @@ def export(assets,jar,out):
                 k,b=26,bytes([flag])+b[2:n] if k==70 else bytes([flag])+b[1:n]
         elif k==28:filtered.discard(W['u16'](b))
         if k==15 and f in wanted:
-            expected={372:bytes.fromhex('0ad07e000001000000007c3eb23f'),155:bytes.fromhex('02a6140000'),175:bytes.fromhex('02a6140000'),**{k:bytes.fromhex('080100000000914fb950') for k in [198,250,273]},**{k:bytes.fromhex('02a6140000') for k in range(305,339,3)}}
+            expected={93:bytes.fromhex('02a6140000'),112:bytes.fromhex('02a6140000'),120:bytes.fromhex('02a6140000'),372:bytes.fromhex('0ad07e000001000000007c3eb23f'),155:bytes.fromhex('02a6140000'),175:bytes.fromhex('02a6140000'),**{k:bytes.fromhex('080100000000914fb950') for k in [198,250,273]},**{k:bytes.fromhex('02a6140000') for k in range(305,339,3)}}
             assert b[2:]==expected.get(f,b'\0')
             cues[f]=W['u16'](b)
         tags.append((k,b))
@@ -78,7 +78,7 @@ def export(assets,jar,out):
         visual=[];markers={}
         for dep,(sym,mat,name,color) in sorted(slots.items()):
             if name:
-                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','kj2atm','kj22atm','kj1atm','kj12atm','zh1atm','zh2atm','zh31atm','zh3atm') and (name=='AImain' or sym==5)
+                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','kj2atm','kj22atm','kj1atm','kj12atm','zh1atm','zh2atm','zh31atm','zh3atm','tkatm','tz1atm','tzatm') and (name=='AImain' or sym==5)
                 if name!='AImain':markers[name]=mat
                 continue
             assert color[0][:3]==(256,256,256) and 0<=color[0][3]<=256
@@ -104,7 +104,7 @@ def export(assets,jar,out):
                 children[sym]=anim;leaves.update(variants.get(leaf,leaf) for leaf,_ in anim)
         assert visual
         rows[f]=[visual,markers.get('bdmn'),next((v for k,v in markers.items() if k!='bdmn'),None)]
-    assert sorted(f for f in wanted if rows[f][2] is not None)==[155,156,176,177,200,201,202,250,251,252,273,274,275,*range(305,335),338,339,372,373,374,*range(420,426),*range(482,490)]
+    assert sorted(f for f in wanted if rows[f][2] is not None)==[93,94,*range(113,127),131,132,133,155,156,176,177,200,201,202,250,251,252,273,274,275,*range(305,335),338,339,372,373,374,*range(420,426),*range(482,490)]
     assert rows[155][2]==(84688,0,0,24195,97,-116)
     rasters={}
     with TemporaryDirectory() as tmp:
@@ -156,7 +156,7 @@ def export(assets,jar,out):
             if sf==372:
                 data=g(14,i);assert ((data[2]>>2)&3)==2 and struct.unpack_from('<I',data,3)[0]==16232
                 continue # InPoint44 equals source count at 22050; no audible samples remain.
-            audio[sf]=decode_sound(g,i,dest/f'sound-{i}.wav',5286 if sf in (155,175) or sf in range(305,339,3) else 0, (20369,20665) if sf in (198,250,273) else None)
+            audio[sf]=decode_sound(g,i,dest/f'sound-{i}.wav',5286 if sf in (93,112,120,155,175) or sf in range(305,339,3) else 0, (20369,20665) if sf in (198,250,273) else None)
         voices={}
         if group=='reactions':
             for key,i in VOICES.items():voices[key]=decode_sound(g,i,dest/f'sound-{i}.wav')
