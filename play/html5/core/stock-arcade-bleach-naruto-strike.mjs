@@ -70,8 +70,10 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
   hits.set(hit,{attacker:kon,target});return hit;
  }
  function sample(attacker,target,{animation=false,opposingPair=false,earlierContact=false,simultaneous=false}={}){
+  // Native one-tail J4 k3 keeps the signed victim airborne and hittable during its fall.
+  const oneUTarget=!!(target?.inAir&&isArcadeBleachJ4Fall(target,mission)&&target.lastHurtId==="k3"&&attacker?.inAir&&attacker.active==="naruto-yw-air-u");
   if(!valid(target)||!animation||!opposingPair||earlierContact||simultaneous||target.isTouchSide||attacker?.isTouchSide||
-    target.alive!==true||target.canBeHit!==true||target.hitGap!==0||!["idle","walk","hurt","j1","dash"].includes(target.pose)||!(target.hp>0)||spent.has(attacker))return null;
+    target.alive!==true||target.canBeHit!==true||target.hitGap!==0||!["idle","walk","hurt","j1","dash"].includes(target.pose)&&!oneUTarget||!(target.hp>0)||spent.has(attacker))return null;
   if(attacker.active==="naruto-down-bisha"&&isArcadeNarutoPlayer(attacker,mission)){
    const r=sampleNarutoDownBishaBody(attacker.bishaState,body(target));if(!r)return null;const vo=r.vo,hit=f({attacker:"naruto",target:entry.id,frame:attacker.frame,hitVO:vo,power:vo.power,hpBefore:target.hp,hpAfter:Math.max(0,target.hp-vo.power),hitRect:r.rect,pushX:vo.hitx*attacker.facing,hurtTime:vo.hurtTime});
    hits.set(hit,{attacker,target});if(hit.hpAfter===0)terminal.set(hit,{mission,entry,resources,receipts,attacker,victim:target});return hit;
@@ -81,7 +83,8 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
   // During tk ordinary hurt, source is grounded but its live +8 Y channel
   // still places the rendered body below the floor between corrections.
   // The authorized dive must sample that exact signed body, not snap it.
-  const formAirPair=!!(target.inAir&&target.j4Launch&&target.lastHurtId==="sh12"&&target.pose==="hurt"&&target.actionState===21&&((attacker.active==="naruto-sw-air-j"&&air)||(attacker.active==="naruto-sw-air-u"&&dive)||attacker.inAir&&attacker.active==="naruto-yw-air-j"&&air));
+  const oneUAfterJ4=oneUTarget&&!!dive;
+  const formAirPair=oneUAfterJ4||!!(target.inAir&&target.j4Launch&&target.lastHurtId==="sh12"&&target.pose==="hurt"&&target.actionState===21&&((attacker.active==="naruto-sw-air-j"&&air)||(attacker.active==="naruto-sw-air-u"&&dive)||attacker.inAir&&attacker.active==="naruto-yw-air-j"&&air));
   const airJFollow=!!(dive&&target.airJGroundImpact&&target.grounded&&!target.inAir&&target.isTouchBottom&&target.x>stage.left&&target.x<stage.right&&target.y>=stage.playerBottom&&target.y<=stage.playerBottom+4);
   if(["naruto-sw-wu","naruto-yw-up-u"].includes(attacker.active)){if(!floor(attacker)||!floor(target)&&!(target.inAir&&target.j4Launch&&(target.lastHurtId==="zh3"||attacker.active==="naruto-yw-up-u"&&target.lastHurtId==="k3")))return null;}
   else if(zhao){if(!floor(target)&&!(attack.hitVO.id==="zh32"&&target.inAir&&target.j4Launch&&target.zhao3FirstLaunch))return null;}
