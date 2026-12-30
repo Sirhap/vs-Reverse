@@ -5,7 +5,7 @@ const proof=process.env.BVN_IKKAKU_PROOF;
 const missing=process.env.BVN_IKKAKU_CHAIN_MISSING,parts={manifest:"stock-ikkaku-chain/manifest.json",atlas:"stock-ikkaku-chain/actor.png",voice:"stock-ikkaku-chain/sound-108.wav",
  jManifest:"stock-ikkaku-direction-j/manifest.json",jAtlas:"stock-ikkaku-direction-j/actor.png",jVoice:"stock-ikkaku-direction-j/sound-108.wav",
  uManifest:"stock-ikkaku-direction-u/manifest.json",uAtlas:"stock-ikkaku-direction-u/actor.png",uVoice:"stock-ikkaku-direction-u/sound-188.wav",
- airManifest:"stock-ikkaku-air/manifest.json",airAtlas:"stock-ikkaku-air/actor.png",airVoice:"stock-ikkaku-air/sound-62.wav"};
+ airManifest:"stock-ikkaku-air/manifest.json",airAtlas:"stock-ikkaku-air/actor.png",airVoice:"stock-ikkaku-air/sound-62.wav",throwManifest:"stock-ikkaku-throws/manifest.json",throwAtlas:"stock-ikkaku-throws/actor.png"};
 
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
@@ -52,8 +52,11 @@ try{
  await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"train");
 
  if(proof){
-  assert(["direction","grants","steel","roof-grant","air","air-boundaries","air-roof-loop","air-dash"].includes(proof));
-  if(proof==="air-dash"){
+  assert(["direction","grants","steel","roof-grant","air","air-boundaries","air-roof-loop","air-dash","throws"].includes(proof));
+  if(proof==="throws"){
+   const {proveIkkakuThrows}=await import("./stock-ikkaku-throws-proof.mjs");
+   await proveIkkakuThrows(p,c,read,wait);
+  }else if(proof==="air-dash"){
    const {proveIkkakuAirDash}=await import("./stock-ikkaku-air-dash-proof.mjs");
    await proveIkkakuAirDash(p,c,read,wait);
   }else if(proof==="air-roof-loop"){

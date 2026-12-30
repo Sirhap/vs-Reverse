@@ -1,3 +1,5 @@
+import {pollIkkakuThrow,isIkkakuThrow,sampleIkkakuThrow} from "./stock-ikkaku-throws.mjs";
+import {beginStockAssistOrdinaryVictim,stepStockAssistOrdinaryVictim} from "./stock-assist-ordinary-hurt.mjs";
 // One training lane for the signed #437 ground clips. The host settles the hit.
 import {enterIkkakuFirstJ,stepIkkakuFirstJ,readIkkakuFirstJHitVO,readIkkakuChainHitVO} from "./stock-ikkaku-first-j.mjs";
 import {stepIkkakuAirDash,isIkkakuAirDashReceipt} from "./stock-ground-dash.mjs";
@@ -65,7 +67,30 @@ function stepGround(entry,a,target,input,c,x,clear){
  return {...actor,...move.actor,move,active:"move",pose:"jump",frame:move.actor.frame,
   grounded:false,cachedBodyFrame:c.animation?move.actor.frame:null,ikkakuDirection:null};
 }
+function pollThrow(entry,a,b,input,c,bodyOf,x,clear){
+ if(!entry.ikkakuThrows||c.mode!==40||a.slot!=="p2")return {actor:a};
+ const {actor,next}=pollIkkakuThrow(entry,a,b,input,c,bodyOf,x);
+ if(!next)return {actor};
+ if(next.phase==="idle")return {actor,next:clear({...actor,...next,ikkakuThrow:null})};
+ return {actor,next:{...actor,...next,candidateJ:null,ikkakuThrow:next,active:"ikkaku-throw",cachedBodyFrame:next.bodyWarm?next.frame:null}};
+}
+function throwContact(entry,a,b,c,bodyOf){
+ if(!entry.ikkakuThrows||c.mode!==40||a.active!=="ikkaku-throw")return undefined;
+ return sampleIkkakuThrow(entry,a,b,bodyOf(b),c);
+}
+function stepThrowVictim(entry,a,c){
+ if(!entry.ikkakuThrows||c.mode!==40||a.slot!=="p1")return {actor:a};
+ if(a.ikkakuThrowHold!=null){
+  const n=stepStockAssistOrdinaryVictim(a,c,{holdKey:"ikkakuThrowHold",resumeKey:"ikkakuThrowResume"});
+  return {actor:a,next:a.ikkakuCatchStopped&&n.active==="hurt"&&c.animation?{...n,frame:777,cachedBodyFrame:777}:n};
+ }
+ return {actor:a.ikkakuThrowResume&&c.animation?{...a,ikkakuThrowResume:false,ikkakuCatchStopped:false,canBeHit:true,isAllowBeHit:true}:a};
+}
+function beginThrowHold(victim,hit,captured){
+ return {...beginStockAssistOrdinaryVictim(victim,hit,{active:"hurt",hold:33,holdKey:"ikkakuThrowHold"}),ikkakuCatchStopped:captured};
+}
 function art(entry,a){
+ if(a.active==="ikkaku-throw"&&a.ikkakuThrow?.frame===a.frame&&isIkkakuThrow(entry.ikkakuThrows,a.ikkakuThrow))return entry.ikkakuThrows;
  if(a.active==="ikkaku-air"&&a.frame===a.ikkakuAir?.frame&&isIkkakuAir(entry.ikkakuAir,a.ikkakuAir))return entry.ikkakuAir;
  if(a.active==="ikkaku-direction"&&a.frame===a.ikkakuDirection?.frame&&isIkkakuDirection(entry,a.ikkakuDirection))
   return ikkakuDirectionPack(entry,a.ikkakuDirection.group);
@@ -83,6 +108,7 @@ function contact(entry,a,b,mode,bodyOf){
  }
  if(a.id!==id||b.id!=="ichigo"||b.hp<0)return;
  if(a.active==="ikkaku-air")return sampleIkkakuAir(entry.ikkakuAir,a.ikkakuAir,a,bodyOf(b),{animation:true});
+ if(a.active==="ikkaku-throw")return null;
  if(art(entry,a))return sampleIkkakuDirection(entry,a.ikkakuDirection,a,bodyOf(b),{animation:true});
  if(!entry.ikkakuChain||a.active!=="candidate-j"||!b.grounded)return;
  const pack=chainArt(entry,a),hitVO=(a.actionLabel==="砍1"?readIkkakuFirstJHitVO:readIkkakuChainHitVO)(pack,a.candidateJ);
@@ -103,4 +129,4 @@ function audio(entry){
   move:a=>a.pose==="walk"&&[12,18].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[],hurtId:204};
 }
 export const ground=Object.freeze({directions,chainArt,chainOptions,stepGround,draw,body,contact,audio,
- advanceShots:(entry,old,next)=>next,projectileContact:()=>undefined});
+ advanceShots:(entry,old,next)=>next,projectileContact:()=>undefined,pollThrow,throwContact,stepThrowVictim,beginThrowHold});
