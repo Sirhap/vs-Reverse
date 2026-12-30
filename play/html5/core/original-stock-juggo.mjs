@@ -1,3 +1,5 @@
+import {loadOriginalStockHeavyContact,isOriginalStockHeavyContact} from "./original-stock-heavy-hit.mjs";
+import {loadOriginalIchigoHurtVoice,isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
 import {createBaseRivalMedia} from "./original-base-rival-media.mjs";
 const core=createBaseRivalMedia("juggo",505,Object.freeze({
  motion:"8dd6f18b6ebd9d39c983805f734fedd66a1b3247d7319518c8fd52f377aebb75",
@@ -13,3 +15,9 @@ export const isOriginalJuggoFirstJ=pack=>core.is("j1",pack);
 export const isOriginalJuggoEncounter=pack=>core.is("encounter",pack);
 export const loadOriginalJuggoChain=opts=>core.load("chain",opts);
 export const isOriginalJuggoChain=pack=>core.is("chain",pack);
+async function loadTrainingExtras(signal){
+ const [juggoChain,juggoHeavy,juggoVoice]=await Promise.all([loadOriginalJuggoChain({signal}),loadOriginalStockHeavyContact({signal}),loadOriginalIchigoHurtVoice({signal})]);
+ const fields={juggoChain,juggoHeavy,juggoVoice},ready=isOriginalJuggoChain(juggoChain)&&isOriginalStockHeavyContact(juggoHeavy)&&isOriginalIchigoHurtVoice(juggoVoice);
+ return {ready,fields:ready?fields:{},dispose(){for(const p of Object.values(fields))p?.dispose();}};
+}
+export const juggoStageTwo=Object.freeze([1170,1239,12,loadOriginalJuggoMotion,loadOriginalJuggoFirstJ,isOriginalJuggoMotion,isOriginalJuggoFirstJ,loadOriginalJuggoEncounter,isOriginalJuggoEncounter,loadTrainingExtras]);
