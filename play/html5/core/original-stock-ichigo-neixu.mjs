@@ -56,8 +56,8 @@ async function load(group,{signal}={}){
    return {x:Math.min(...xx),y:Math.min(...yy),width:Math.max(...xx)-Math.min(...xx),height:Math.max(...yy)-Math.min(...yy)};
   }
   const bulletSpec=(kind,air)=>{
-   if(group!=="ground-projectiles"||!own.has(pack)||!(['zh12','zh3'].includes(kind)||kind==='tk'&&isOriginalIchigoNeixuAir(air)))return null;
-   const mat=kind==="tk"?air.airShotPlacement():m.placements[kind+"atm"],marker=m.bulletMarker,art=m.bulletRows[1][0][1],points=[];
+   if(group!=="ground-projectiles"||!own.has(pack)||!(['zh12','zh3'].includes(kind)||kind==='tk'&&isOriginalIchigoNeixuAir(air)||['cbs1','cbs2'].includes(kind)&&isOriginalIchigoNeixuSuperBisha(air)))return null;
+   const mat=kind==="tk"?air.airShotPlacement():kind.startsWith("cbs")?air.superShotPlacement(kind):m.placements[kind+"atm"],marker=m.bulletMarker,art=m.bulletRows[1][0][1],points=[];
    // Bullet.setHitVO checks "main"; #340 actually names its marker "mian".
    // The cached body is the union of the frame-1 artist and transparent marker,
    // each transformed separately, not the guessed marker alone.

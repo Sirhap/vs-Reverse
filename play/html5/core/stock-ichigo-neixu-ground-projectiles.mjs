@@ -4,11 +4,12 @@ import {isOriginalIchigoNeixuGroundProjectiles} from "./original-stock-ichigo-ne
 import {hasIchigoNeixuGroundGrant} from "./stock-ichigo-neixu-first-j.mjs";
 import {hasNeixuDirectionGrant} from "./stock-ichigo-neixu-direction-j.mjs";
 import {hasNeixuDownUGrant} from "./stock-ichigo-neixu-down-u.mjs";
+import {ownsNeixuBisha} from "./stock-ichigo-neixu-bisha.mjs";
 import {ownsNeixuAir} from "./stock-ichigo-neixu-air.mjs";
 import {intersectStockBodies} from "./stock-body-push.mjs";
 const F=Object.freeze,actions=new WeakMap(),shots=new WeakMap(),issued=new WeakSet(),hits=new WeakMap(),own=(map,p,s)=>(map.set(s,p),F(s));
 const vo=(id,power,hitType,hitx,hity,hurtTime,hurtType)=>F({id,power,hitType,hitx,hity,hurtTime,hurtType,isBreakDef:false});
-const airSword=vo("tk",50,4,3,5,500,0);
+const airSword=vo("tk",50,4,3,5,500,0),superHit=kind=>F({...vo(kind,40,4,1,0,500,0),isBisha:true});
 const real=vo("zh1",40,6,3,0,400,0),neutral=vo("zh12",80,5,7,-3,0,1),upper=vo("zh3",100,5,6,-6,0,1);
 export const ownsNeixuGroundProjectile=(p,s)=>isOriginalIchigoNeixuGroundProjectiles(p)&&actions.get(s)===p;
 export const ownsNeixuShot=(p,s)=>isOriginalIchigoNeixuGroundProjectiles(p)&&shots.get(s)===p;
@@ -56,6 +57,10 @@ export function fireNeixuAirShot(p,air,s,a,tick){
  const spec=p.projectile("tk",air);if(!spec)return null;issued.add(s);
  return own(shots,p,{id:`p2-tk-${tick}`,kind:"tk",air,symbol:340,owner:"p2",facing:s.facing,x:a.x+spec.x*s.facing+1,y:a.y+spec.y-479/20,vx:10*s.facing,vy:10,ttl:120,frame:1,child:1,phase:"flight",hp:100});
 }
+export function fireNeixuSuperShot(p,art,s,a,tick){
+ if(!isOriginalIchigoNeixuGroundProjectiles(p)||!ownsNeixuBisha(art,s)||s.kind!=="super"||!s.fireKind||issued.has(s)||a.id!==s.id||a.actorSymbol!==729||a.frame!==s.frame)return null;
+ const kind=s.fireKind,spec=p.projectile(kind,art);if(!spec)return null;issued.add(s);return own(shots,p,{id:`p2-${kind}-${tick}`,kind,air:art,symbol:340,owner:"p2",facing:s.facing,x:a.x+spec.x*s.facing+1,y:a.y+spec.y-479/20,vx:13*s.facing,vy:0,ttl:3600,frame:1,child:1,phase:"flight",hp:100});
+}
 export function advanceNeixuShot(p,s,{animation=false,worldRan=true,stage,speedPlus=.5}={}){
  if(!ownsNeixuShot(p,s)||!stage)return null;if(!worldRan)return s;let n={...s};
  if(n.phase==="flight"){
@@ -73,6 +78,6 @@ export function advanceNeixuShot(p,s,{animation=false,worldRan=true,stage,speedP
 }
 export function sampleNeixuShot(p,s,a,body,{animation=false}={}){
  if(!ownsNeixuShot(p,s)||s.phase!=="flight"||!animation||a?.id!=="ichigo"||a.slot!=="p1"||!a.alive||a.canBeHit===false||a.isAllowBeHit===false||a.hitGap>0||a.cachedBodyFrame!==a.frame)return null;
- const area=p.projectile(s.kind,s.air)?.rect,rect=area&&intersectStockBodies({x:s.x+(s.facing===1?area.x:-area.x-area.width),y:s.y+area.y,width:area.width,height:area.height},body);return rect?own(hits,s,{hitVO:s.kind==="tk"?airSword:s.kind==="zh3"?upper:neutral,rect,sourceFrame:s.frame,detachedSymbol:340,neixuShot:s}):null;
+ const area=p.projectile(s.kind,s.air)?.rect,rect=area&&intersectStockBodies({x:s.x+(s.facing===1?area.x:-area.x-area.width),y:s.y+area.y,width:area.width,height:area.height},body);return rect?own(hits,s,{hitVO:s.kind==="tk"?airSword:s.kind.startsWith("cbs")?superHit(s.kind):s.kind==="zh3"?upper:neutral,rect,sourceFrame:s.frame,detachedSymbol:340,neixuShot:s}):null;
 }
 export const hitNeixuShot=(p,s,h)=>ownsNeixuShot(p,s)&&hits.get(h)===s&&s.phase==="flight"?own(shots,p,{...s,phase:"hit",frame:6}):null;
