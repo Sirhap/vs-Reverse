@@ -1,6 +1,7 @@
 // Original Karin #425 S+I with two source detached attackers; F873 checks
 // current hurtHit.id cbs1, never a guarded or absent first contact.
 import {isOriginalKarinSuperBisha} from "./original-stock-karin.mjs";
+import {hasKarinDefenseGrant} from "./stock-karin-defense.mjs";
 import {hasKarinChainGrant} from "./stock-karin-first-j.mjs";
 import {hasKarinUpperFreeGrant} from "./stock-karin-upper-bisha.mjs";
 import {isKarinGroundDashReceipt} from "./stock-ground-dash.mjs";
@@ -13,7 +14,7 @@ export function enterKarinSuperBisha(p,a,i,{enabled=true,entry,speedPlus=.5}={})
  if(!enabled||!isOriginalKarinSuperBisha(p)||a?.id!=="karin"||a.actorSymbol!==425||a.slot!=="p2"||!a.alive||!a.grounded||a.inAir||![a.x,a.y,a.qi].every(Number.isFinite)||a.qi<300||![1,-1].includes(a.facing)||i?.super!==true||i.down!==true||i.up)return null;
  const ordinary=a.active==="move"&&a.actionState===0&&a.pose==="idle",chain=a.active==="candidate-j"&&a.candidateJ?.frame===a.frame&&hasKarinChainGrant(a.candidateJ,"super-bisha"),dash=a.active==="dash"&&isKarinGroundDashReceipt(a.karinDash)&&a.frame>=25&&a.frame<32,
   heal=a.active==="karin-upper-bisha"&&a.karinUpperBisha?.frame===a.frame&&hasKarinUpperFreeGrant(entry?.karinUpperBisha,a.karinUpperBisha);
- if(!ordinary&&!chain&&!dash&&!heal)return null;
+ if(!ordinary&&!chain&&!dash&&!heal&&!hasKarinDefenseGrant(a))return null;
  return own(clocks,p,{id:"karin",actorSymbol:425,x:a.x+(a.vecX??0)*speedPlus,y:a.y,facing:a.facing,qi:a.qi-300,frame:804,pose:"bisha",phase:"cast",actionLabel:"超必杀",actionState:13,vecX:0,vecY:0,dampingX:0,dampingY:0,casterOnly:false,bodyWarm:!!p.bodyArea(804,a.x,a.y,a.facing),fire:0,cues:F([]),shine:null,followed:false,castId:F({})});
 }
 export function confirmKarinSuperHit(p,s,h,actual){

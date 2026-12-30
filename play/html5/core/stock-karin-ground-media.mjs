@@ -1,3 +1,4 @@
+import {isVerifiedOriginalNarutoGuardPack} from "./original-naruto-guard-pack.mjs";
 import {isOriginalStockFireImpact} from "./original-stock-fire-impact.mjs";
 import {isOriginalTentenType6} from "./original-tenten-type6.mjs";
 import {isVerifiedOriginalFirstJFx} from "./original-first-j-fx.mjs";
@@ -12,11 +13,13 @@ import {drawFirstFormLaunch} from "./stock-first-form-launch-draw.mjs";
 // Main SWF EffectModel Type3 #651 and own target reaction; not a borrowed character.
 export function createKarinGroundMedia(entry,{getSfxGain,rng=Math.random,slash,magicAudio}={}){
  if(entry?.id!=="karin"||!isOriginalKarinChain(entry.karinChain)||!isOriginalStockHeavyContact(entry.karinHeavy)||!isOriginalIchigoHurtVoice(entry.karinVoice)||!isOriginalLaunchImpactMedia(entry.karinLaunch))return null;
- const heavy=entry.karinHeavy,voice=entry.karinVoice,launch=entry.karinLaunch,dir=entry.karinDirections,type6=entry.karinType6,magic=entry.karinMagic,fire=entry.karinFire;
+ const heavy=entry.karinHeavy,voice=entry.karinVoice,launch=entry.karinLaunch,dir=entry.karinDirections,type6=entry.karinType6,magic=entry.karinMagic,fire=entry.karinFire,guard=entry.karinGuard;
+ if(guard&&!isVerifiedOriginalNarutoGuardPack(guard))return null;
  if(entry.karinThrows&&(!isOriginalKarinThrows(entry.karinThrows)||!isOriginalNarutoThrow1Contact(entry.karinCatchFx)||!isOriginalTentenType6(type6)))return null;
  if((entry.karinProjectiles||entry.karinSuperBisha)&&!isOriginalStockFireImpact(fire))return null;
  if(dir&&(!isVerifiedOriginalFirstJFx(slash)||!isOriginalTentenType6(type6)||!magic||!magicAudio||!entry.dash?.dust||!entry.dash.audio))return null;
  const track=createStockHitEffectTrack(e=>{
+  if(e.source===571){const cell=guard?.layout.contact[Math.max(1,e.age)-1];return cell?{image:guard.images.contact,cell}:null;}
   if(e.source===397)return entry.karinCatchFx.read(e.age);
   if(e.source===825)return fire.read(825,Math.max(0,e.age-1));
   if(e.source===386)return entry.dash.dust(e.age);
@@ -26,7 +29,7 @@ export function createKarinGroundMedia(entry,{getSfxGain,rng=Math.random,slash,m
   if(e.source===543||e.source===261)return launch.floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age);
   const cell=heavy.frames[Math.max(0,e.age-1)];return cell?{image:heavy.image,cell}:null;
  });
- const sound=createLocalRoundAudio({...voice.audio,...(entry.karinThrows?{25:entry.karinCatchFx.audio}:{}),9:heavy.audio[9],16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2],...(dir?{1:slash.audio.hit,4:magicAudio,6:launch.impact.audio,29:type6.voice,18:entry.dash.audio,...(fire?{15:fire.voice}:{})}:{})},[2,3,9,16,22,23,...(entry.karinThrows?[25]:[]),...(dir?[1,4,6,29,18,...(fire?[15]:[])]:[])],{getSfxGain});
+ const sound=createLocalRoundAudio({...voice.audio,...(guard?{14:guard.audio.contact}:{}),...(entry.karinThrows?{25:entry.karinCatchFx.audio}:{}),9:heavy.audio[9],16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2],...(dir?{1:slash.audio.hit,4:magicAudio,6:launch.impact.audio,29:type6.voice,18:entry.dash.audio,...(fire?{15:fire.voice}:{})}:{})},[2,3,9,16,22,23,...(guard?[14]:[]),...(entry.karinThrows?[25]:[]),...(dir?[1,4,6,29,18,...(fire?[15]:[])]:[])],{getSfxGain});
  let last=null,lastDash=null,attached=null;return Object.freeze({unlock:sound.unlock,step(animation,contacts,battle,worldRan){
   track.advance(animation);
   const a=battle.p2,clock=a.karinGround;if(worldRan&&clock!==last&&clock?.dustCue){track.mark({source:386,x:a.x,y:a.y,facing:a.facing,age:0});sound.play(18);track.cue(18);}last=clock;
@@ -36,6 +39,10 @@ export function createKarinGroundMedia(entry,{getSfxGain,rng=Math.random,slash,m
    if(!attached.finished&&[0,23,24].includes(victim.actionState)){attached.finished=true;attached.next=13;}
    if(!attached.finished){attached.x=victim.x;attached.y=victim.y;}
    if(animation){if(!attached.finished&&attached.next===12)attached.next=1;if(attached.next>=23)attached=null;else{attached.display=attached.next;attached.next++;}}
+  }
+  for(const h of contacts)if(guard&&h.attacker==="p1"&&h.target==="p2"&&h.effectType===2&&["block","break"].includes(h.kind)){
+   track.mark({source:571,...h.hitCenter,age:0,add:true,facing:h.facing});sound.play(14);track.cue(14);
+   if(h.kind==="break"){track.mark({source:679,...h.hitCenter,age:0,add:true,facing:battle.p2.facing});sound.play(6);track.cue(6);track.startShakeX(6,400);}
   }
   for(const h of contacts)if(entry.karinThrows&&h.attacker==="p2"&&h.kind==="hit"&&h.hitType===11&&["sh1","sh2"].includes(h.id)){
    track.mark({source:397,...h.hitCenter,age:0});sound.play(25);track.cue(25);

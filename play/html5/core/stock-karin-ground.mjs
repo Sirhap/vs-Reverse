@@ -1,4 +1,5 @@
 import {isOriginalKarinDirection,isOriginalKarinChain,isOriginalKarinProjectiles} from "./original-stock-karin.mjs";
+import {hasKarinDefenseGrant} from "./stock-karin-defense.mjs";
 import {hasKarinChainGrant,hasKarinChainAttackGrant} from "./stock-karin-first-j.mjs";
 import {intersectStockBodies} from "./stock-body-push.mjs";
 const F=Object.freeze,clocks=new WeakMap(),own=(p,s)=>(clocks.set(s,p),F(s));
@@ -17,7 +18,7 @@ export function hasKarinGroundGrant(p,s,next){
 export function chooseKarinGround(packs,a,i,{enabled=true}={}){
  if(!enabled||!a?.alive||!a.grounded||a.inAir||a.actorSymbol!==425||a.id!=="karin"||a.slot!=="p2"||!i||i.jump||i.super||i.assist)return null;
  const stand=a.active==="move"&&a.actionState===0&&a.pose==="idle",walk=a.active==="move"&&a.actionState===0&&a.pose==="walk",chain=a.active==="candidate-j"&&a.candidateJ?.frame===a.frame,current=a.active==="karin-ground"&&a.karinGround?.frame===a.frame;
- const can=g=>stand&&g!=="up-j21"||walk&&["up-j","u","up-u"].includes(g)||chain&&hasKarinChainGrant(a.candidateJ,g)||current&&hasKarinGroundGrant(packs[a.karinGround.group],a.karinGround,g);
+ const can=g=>hasKarinDefenseGrant(a)&&["down-j","down-u"].includes(g)||stand&&g!=="up-j21"||walk&&["up-j","u","up-u"].includes(g)||chain&&hasKarinChainGrant(a.candidateJ,g)||current&&hasKarinGroundGrant(packs[a.karinGround.group],a.karinGround,g);
  for(const [g,held] of [["up-j21",i.up&&i.attack],["up-j",i.up&&i.attack],["down-j",i.down&&i.attack],["up-u",i.up&&i.skill],["down-u",i.down&&i.skill],["u",i.skill&&!i.up&&!i.down]])if(held&&!(g==="u"&&i.attack&&(stand||walk||chain&&hasKarinChainAttackGrant(a.candidateJ)))&&can(g)&&signed(packs[cases[g].group],cases[g].group)&&
   (g!=="down-j"||isOriginalKarinChain(packs.chain)))return g;
  return null;

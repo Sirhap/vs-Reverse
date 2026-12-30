@@ -17,6 +17,10 @@ import {enterKarinUpperBisha,stepKarinUpperBisha,isKarinUpperBishaClock,hasKarin
 
 import {enterKarinSuperBisha,stepKarinSuperBisha,isKarinSuperBishaClock,spawnKarinSuperAttacker,advanceKarinSuperAttacker,sampleKarinSuperAttacker,confirmKarinSuperHit} from "./stock-karin-super-bisha.mjs";
 
+import {karinDefense,isKarinDefenseActor,clearKarinDefense,isKarinDefenseEntry} from "./stock-karin-defense.mjs";
+import {createStockWalk} from "./stock-walk.mjs";
+import {createJumpPreviewState,stepJumpPreview} from "./jump-preview-state.mjs";
+
 export const id = "karin", symbol = 425, hurtFrame = 989, idleFrames = 15;
 const directions = (entry, mode) => mode === 40 && !!entry.karinDirections;
 const chainArt = (entry, actor) => actor.actionLabel !== "砍1" && entry.karinChain || entry.firstJ;
@@ -135,7 +139,7 @@ function superCast(entry,a,target,input,clock,constrainedX,clear){
   if(!prior&&!entered)return undefined;
   const n=entered??stepKarinSuperBisha(p,prior,{animation:clock.animation,x:constrainedX,y:a.y,
     confirmation:a.karinSuperConfirmation,targetHurtId:target.karinSuperHurtId});
-  const actor={...a,...n,qi:entered?entered.qi:a.qi,karinSuperBisha:n,karinSuperConfirmation:entered?null:a.karinSuperConfirmation,
+  const actor={...a,...n,...(entered?clearKarinDefense(a):{}),qi:entered?entered.qi:a.qi,karinSuperBisha:n,karinSuperConfirmation:entered?null:a.karinSuperConfirmation,
     active:"karin-super-bisha",karinGround:null,candidateJ:null,karinDash:null,karinThrow:null,karinNeutralBisha:null,
     karinUpperBisha:null,karinHeal:null,vec2X:0,damping2X:0,cachedBodyFrame:n.bodyWarm?n.frame:null,
     isCross:false,isDashing:false,isApplyG:true,gravityEnabled:true,
@@ -207,6 +211,26 @@ function neutralContact(entry,owner,victim,world,bodyOf){
   }
   return null;
 }
+function stepDefense(entry,a,b,input,c,fixed,clear){
+  if(!isKarinDefenseEntry(entry)||c.mode!==40||a.slot!=="p2")return {actor:a};
+  if(a.karinDefenseResume&&c.animation)a={...a,karinDefenseResume:false,canBeHit:true,isAllowBeHit:true};
+  const g=karinDefense.step(entry,a,input,c,fixed,clear);
+  if(g?.grant==="roof-drop"){
+    const prior=createJumpPreviewState({...createStockWalk(id,a),actionState:a.actionState}),camera={zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect};
+    const n=stepJumpPreview(prior,input,{world:c.tick,animation:c.animation,targetX:b.x,stage:c.stage,camera,
+      speedPlus:c.speedPlus??.5,actorSpeedPlus:c.speedPlus??.5,enabled:c.actionEnabled!==false,jumpEnabled:true,roofDropEnabled:true});
+    return {actor:a,next:{...a,...clearKarinDefense(a),...n.actor,move:n,active:"move",grounded:!n.actor.inAir,cachedBodyFrame:c.animation?n.actor.frame:a.cachedBodyFrame}};
+  }
+  if(g?.grant)return {actor:a};
+  return {actor:a,next:g??undefined};
+}
+function guardSample(entry,a,b,world){
+  if(world.mode!==40||a.id!=="ichigo"||!isKarinDefenseActor(b))return undefined;
+  return karinDefense.sample(entry,a,b);
+}
+function guardResolve(entry,h,a,b){
+  return isKarinDefenseActor(b)?karinDefense.resolve(entry,h,a,b):null;
+}
 function stepGround(entry, a, target, input, clock, constrainedX, clear, move) {
   const dash = stepKarinGroundDash(entry, { ...a, actorSymbol: symbol }, target, input, clock);
   if (dash) return dash;
@@ -222,7 +246,7 @@ function stepGround(entry, a, target, input, clock, constrainedX, clear, move) {
   const n = entered ?? stepKarinGround(packs[prior.group], prior, {
     animation: clock.animation, constrainedX, target, stage: clock.stage, speedPlus
   });
-  const actor = { ...a, ...n, candidateJ: null, karinGround: n, qi: Math.min(300, a.qi + n.qiDelta),
+  const actor = { ...a, ...n, ...(entered?clearKarinDefense(a):{}), candidateJ: null, karinGround: n, qi: Math.min(300, a.qi + n.qiDelta),
     active: "karin-ground", cachedBodyFrame: n.bodyWarm ? n.frame : null };
   if (n.pose === "handoff") {
     const j = enterKarinForcedJ2(entry.karinChain, packs[n.group], n);
@@ -244,6 +268,7 @@ function advanceShots(entry, old, next, clock) {
 }
 
 function draw(entry, ctx, a, x, y) {
+  if(isKarinDefenseActor(a)&&isKarinDefenseEntry(entry))return entry.reactions.draw(ctx,a.frame,x,y,a.facing);
   if(a.active==="karin-super-bisha"&&entry.karinSuperBisha)return entry.karinSuperBisha.draw(ctx,a.frame,x,y,a.facing);
   if(a.active==="karin-upper-bisha"&&entry.karinUpperBisha)return entry.karinUpperBisha.draw(ctx,a.frame,x,y,a.facing,a.karinUpperBisha.childTick);
   if(a.active==="karin-neutral-bisha"&&entry.karinNeutralBisha)return entry.karinNeutralBisha.draw(ctx,a.frame,x,y,a.facing);
@@ -255,6 +280,7 @@ function draw(entry, ctx, a, x, y) {
 }
 
 function body(entry, a) {
+  if(isKarinDefenseActor(a)&&isKarinDefenseEntry(entry))return entry.reactions.bodyArea(a.frame,a.x,a.y,a.facing);
   if(a.active==="karin-super-bisha"&&entry.karinSuperBisha)return entry.karinSuperBisha.bodyArea(a.frame,a.x,a.y,a.facing);
   if(a.active==="karin-upper-bisha"&&entry.karinUpperBisha)return entry.karinUpperBisha.bodyArea(a.frame,a.x,a.y,a.facing);
   if(a.active==="karin-neutral-bisha"&&entry.karinNeutralBisha)return entry.karinNeutralBisha.bodyArea(a.frame,a.x,a.y,a.facing);
@@ -313,4 +339,6 @@ function audio(entry) {
 
 export { enterKarinFirstJ as enterJ, stepKarinFirstJ as stepJ, readKarinFirstJHitVO as readHitVO };
 export const ground = Object.freeze({ directions, stepGround, advanceShots, draw, body, chainArt, chainOptions,
-  contact, projectileContact, audio,pollThrow,throwContact,stepThrowVictim,beginThrowHold,neutralCast,neutralCasterOnly,advanceNeutral,neutralContact,upperCast,releaseUpper,upperContact,superCast,advanceSuper,superContact,superConfirmation,beginSuperHold,reconcileExternalContacts });
+  contact, projectileContact, audio,pollThrow,throwContact,stepThrowVictim,beginThrowHold,neutralCast,neutralCasterOnly,advanceNeutral,neutralContact,upperCast,releaseUpper,upperContact,superCast,advanceSuper,superContact,superConfirmation,beginSuperHold,reconcileExternalContacts,stepDefense,guardSample,guardResolve,clearDefense:clearKarinDefense,
+  breakDefenseFreeze:h=>h?.kind==="break"&&h.attacker==="p1"&&h.target==="p2"&&h.id==="k1"&&h.effectType===2,
+  ownsDefenseEnergy:(old,next)=>next.active==="karin-guard"||old.active==="karin-guard"&&next.active==="move"&&next.pose==="idle" });
