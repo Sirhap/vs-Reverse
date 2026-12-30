@@ -15,6 +15,8 @@ import {enterKarinNeutralBisha,stepKarinNeutralBisha,isKarinNeutralBishaClock,sp
 
 import {enterKarinUpperBisha,stepKarinUpperBisha,isKarinUpperBishaClock,hasKarinUpperFreeGrant,sampleKarinUpperBisha} from "./stock-karin-upper-bisha.mjs";
 
+import {enterKarinSuperBisha,stepKarinSuperBisha,isKarinSuperBishaClock,spawnKarinSuperAttacker,advanceKarinSuperAttacker,sampleKarinSuperAttacker,confirmKarinSuperHit} from "./stock-karin-super-bisha.mjs";
+
 export const id = "karin", symbol = 425, hurtFrame = 989, idleFrames = 15;
 const directions = (entry, mode) => mode === 40 && !!entry.karinDirections;
 const chainArt = (entry, actor) => actor.actionLabel !== "砍1" && entry.karinChain || entry.firstJ;
@@ -52,6 +54,12 @@ function throwContact(entry,a,b,world,bodyOf){
 }
 function stepThrowVictim(entry,a,clock){
   if(!entry.karinThrows||clock.mode!==40||a.slot!=="p1")return {actor:a};
+  if(a.karinSuperHold!=null&&a.active==="hurt"){
+    const n=stepStockAssistOrdinaryVictim(a,clock,{holdKey:"karinSuperHold",resumeKey:"karinSuperResume"});
+    return {actor:a,next:n.karinSuperHold==null?{...n,karinSuperHurtId:null}:n};
+  }
+  if(a.karinSuperHold!=null)return {actor:{...a,karinSuperHold:null,karinSuperHurtId:null}};
+  if(a.karinSuperResume&&clock.animation)return {actor:{...a,karinSuperResume:false,canBeHit:true,isAllowBeHit:true}};
   if(a.karinThrowHold!=null){
     const n=stepStockAssistOrdinaryVictim(a,clock,{holdKey:"karinThrowHold",resumeKey:"karinThrowResume"});
     return {actor:a,next:a.karinCatchStopped&&n.active==="hurt"&&clock.animation?{...n,frame:777,cachedBodyFrame:777}:n};
@@ -120,7 +128,58 @@ function upperContact(entry,a,b,world,bodyOf){
   const h=sampleKarinUpperBisha(entry.karinUpperBisha,a.karinUpperBisha,a,bodyOf(b));
   return h?{...h,karinUpperBisha:true}:null;
 }
+function superCast(entry,a,target,input,clock,constrainedX,clear){
+  const p=entry.karinSuperBisha;if(!p||clock.mode!==40||a.slot!=="p2")return undefined;
+  const prior=a.active==="karin-super-bisha"?a.karinSuperBisha:null;
+  const entered=prior?null:enterKarinSuperBisha(p,{...a,actorSymbol:symbol,x:constrainedX},input,{entry,enabled:clock.actionEnabled!==false,speedPlus:clock.speedPlus??.5});
+  if(!prior&&!entered)return undefined;
+  const n=entered??stepKarinSuperBisha(p,prior,{animation:clock.animation,x:constrainedX,y:a.y,
+    confirmation:a.karinSuperConfirmation,targetHurtId:target.karinSuperHurtId});
+  const actor={...a,...n,qi:entered?entered.qi:a.qi,karinSuperBisha:n,karinSuperConfirmation:entered?null:a.karinSuperConfirmation,
+    active:"karin-super-bisha",karinGround:null,candidateJ:null,karinDash:null,karinThrow:null,karinNeutralBisha:null,
+    karinUpperBisha:null,karinHeal:null,vec2X:0,damping2X:0,cachedBodyFrame:n.bodyWarm?n.frame:null,
+    isCross:false,isDashing:false,isApplyG:true,gravityEnabled:true,
+    canBeHit:a.canBeHit!==false||a.active==="dash",isAllowBeHit:a.isAllowBeHit!==false||a.active==="dash"};
+  return n.phase==="idle"?clear({...actor,karinSuperBisha:null,karinSuperConfirmation:null}):actor;
+}
+function advanceSuper(entry,old,next,clock,target,bodyOf){
+  const p=entry.karinSuperBisha;if(!p||clock.mode!==40||old.slot!=="p2")return next;
+  const shots=(old.karinSuperShots??[]).map(q=>advanceKarinSuperAttacker(p,q,{animation:clock.animation,target,body:bodyOf(target),
+    speedPlus:clock.speedPlus??.5})).filter(Boolean);
+  const spawn=next.active==="karin-super-bisha"?spawnKarinSuperAttacker(p,next.karinSuperBisha,{...next,actorSymbol:symbol},target,clock.tick):null;
+  if(spawn)shots.push(spawn);
+  return {...next,karinSuperShots:Object.freeze(shots)};
+}
+function superContact(entry,owner,victim,world,bodyOf){
+  if(!entry.karinSuperBisha||world.mode!==40||!world.animation)return null;
+  for(const q of owner.karinSuperShots??[]){
+    const hit=sampleKarinSuperAttacker(entry.karinSuperBisha,q,victim,bodyOf(victim),world);
+    if(hit)return {hit,facing:q.facing};
+  }
+  return null;
+}
+function superConfirmation(entry,owner,sample,receipt){
+  return confirmKarinSuperHit(entry.karinSuperBisha,owner.karinSuperBisha,sample,receipt);
+}
+// Any later real hurt receipt, including an independently scheduled assist,
+// replaces FighterMain.hurtHit. Guard receipts do not create a hurtHit.
+function reconcileExternalContacts(pair){
+  if(pair.p1.karinSuperHurtId==null)return pair;
+  const last=[...(pair.contacts??[])].reverse().find(h=>h.target==="p1"&&["hit","steel"].includes(h.kind));
+  if(!last||last.id===pair.p1.karinSuperHurtId&&[309,377].includes(last.detachedSymbol))return pair;
+  return {...pair,p1:{...pair.p1,karinSuperHold:null,karinSuperHurtId:null}};
+}
+function beginSuperHold(victim,hit){
+  return {...beginStockAssistOrdinaryVictim(victim,hit,{active:"hurt",hold:Math.max(4,Math.round(hit.hitVO.hurtTime*.03)+3),holdKey:"karinSuperHold"}),
+    karinSuperHurtId:hit.id,karinSuperResume:false};
+}
 function neutralCasterOnly(entry,battle,animation){
+  const z=battle.p2.karinSuperBisha,superPack=entry?.karinSuperBisha;
+  if(z?.casterOnly&&isKarinSuperBishaClock(superPack,z)){
+    const a=battle.p2,n=stepKarinSuperBisha(superPack,z,{animation,worldRan:false});
+    return {...battle,outerTick:battle.outerTick+1,animation:false,contacts:Object.freeze([]),p2:{...a,...n,qi:a.qi,
+      karinSuperBisha:n,cachedBodyFrame:n.bodyWarm?n.frame:null}};
+  }
   const a=battle.p2,u=a.karinUpperBisha,upper=entry?.karinUpperBisha;
   if(u?.casterOnly&&isKarinUpperBishaClock(upper,u)){
     const n=stepKarinUpperBisha(upper,u,{animation,worldRan:false});
@@ -185,6 +244,7 @@ function advanceShots(entry, old, next, clock) {
 }
 
 function draw(entry, ctx, a, x, y) {
+  if(a.active==="karin-super-bisha"&&entry.karinSuperBisha)return entry.karinSuperBisha.draw(ctx,a.frame,x,y,a.facing);
   if(a.active==="karin-upper-bisha"&&entry.karinUpperBisha)return entry.karinUpperBisha.draw(ctx,a.frame,x,y,a.facing,a.karinUpperBisha.childTick);
   if(a.active==="karin-neutral-bisha"&&entry.karinNeutralBisha)return entry.karinNeutralBisha.draw(ctx,a.frame,x,y,a.facing);
   if(a.active==="karin-throw"&&entry.karinThrows)return entry.karinThrows.draw(ctx,a.frame,x,y,a.facing);
@@ -195,6 +255,7 @@ function draw(entry, ctx, a, x, y) {
 }
 
 function body(entry, a) {
+  if(a.active==="karin-super-bisha"&&entry.karinSuperBisha)return entry.karinSuperBisha.bodyArea(a.frame,a.x,a.y,a.facing);
   if(a.active==="karin-upper-bisha"&&entry.karinUpperBisha)return entry.karinUpperBisha.bodyArea(a.frame,a.x,a.y,a.facing);
   if(a.active==="karin-neutral-bisha"&&entry.karinNeutralBisha)return entry.karinNeutralBisha.bodyArea(a.frame,a.x,a.y,a.facing);
   if(a.active==="karin-throw"&&entry.karinThrows)return entry.karinThrows.bodyArea(a.frame,a.x,a.y,a.facing);
@@ -252,4 +313,4 @@ function audio(entry) {
 
 export { enterKarinFirstJ as enterJ, stepKarinFirstJ as stepJ, readKarinFirstJHitVO as readHitVO };
 export const ground = Object.freeze({ directions, stepGround, advanceShots, draw, body, chainArt, chainOptions,
-  contact, projectileContact, audio,pollThrow,throwContact,stepThrowVictim,beginThrowHold,neutralCast,neutralCasterOnly,advanceNeutral,neutralContact,upperCast,releaseUpper,upperContact });
+  contact, projectileContact, audio,pollThrow,throwContact,stepThrowVictim,beginThrowHold,neutralCast,neutralCasterOnly,advanceNeutral,neutralContact,upperCast,releaseUpper,upperContact,superCast,advanceSuper,superContact,superConfirmation,beginSuperHold,reconcileExternalContacts });

@@ -53,11 +53,12 @@ try{
  }
  w=await ready();const low=w.f.p2.qi;console.log(JSON.stringify({low,world:w.f.world,proof}));
  assert(low<100);const start=w.f.tick;
+ await p.keyboard.down("ArrowDown");await p.keyboard.down("Numpad5");await p.clock.runFor(55);await p.keyboard.up("Numpad5");await p.keyboard.up("ArrowDown");
  await p.keyboard.down("ArrowUp");await p.keyboard.down("Numpad5");await p.clock.runFor(55);await p.keyboard.up("Numpad5");await p.keyboard.up("ArrowUp");
  await p.clock.runFor(18);await p.keyboard.down("Numpad5");await p.clock.runFor(55);await p.keyboard.up("Numpad5");w=await read();
  const refused=await p.evaluate(t=>bvnStockTrainingFightEvidence.rows.filter(r=>r.tick>=t),start);
- assert(refused.some(r=>r.p2.super&&r.p2.up)&&refused.some(r=>r.p2.super&&!r.p2.up));
- assert(refused.every(r=>!r.karinUpperClock&&!r.karinNeutralClock&&r.p2.qi===low));console.log(JSON.stringify({low,neutralDenied:true,upperDenied:true}));
+ assert(refused.some(r=>r.p2.super&&r.p2.up)&&refused.some(r=>r.p2.super&&!r.p2.up&&!r.p2.down)&&refused.some(r=>r.p2.super&&r.p2.down));
+ assert(refused.every(r=>!r.karinUpperClock&&!r.karinNeutralClock&&!r.karinSuperClock&&r.p2.qi===low));console.log(JSON.stringify({low,neutralDenied:true,upperDenied:true,superDenied:true}));
  await p.keyboard.down("Escape");w=await wait(w=>w.pause?.open,"pause");await p.keyboard.up("Escape");
  const tr=w=>w.pause.paint.rows.find(r=>r.key==="game-title");await mid(tr(w));w=await wait(w=>w.pause?.paint?.focus==="game-title","title focus");await mid(tr(w));
  const yr=w=>w.pause.titleConfirm.paint.rows.find(r=>r.key==="yes");w=await wait(w=>w.pause?.titleConfirm?.tweenProgress===1,"confirm");await mid(yr(w));w=await wait(w=>w.pause?.titleConfirm?.paint?.focus==="yes","yes focus");await mid(yr(w));

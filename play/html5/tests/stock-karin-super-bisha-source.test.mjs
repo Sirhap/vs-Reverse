@@ -16,3 +16,17 @@ test("Original Karin #425 super has distinct two-stage portrait, target checkers
  assert.deepEqual([814,866,897,8971,37724].map(f=>[m.audio[f].id,m.audio[f].count,m.audio[f].hz]),[[308,38017,22050],[231,15866,22050],[133,16871,22050],[241,17897,22050],[376,32576,22050]]);
  for(const a of Object.values(m.audio))assert.equal(sha(read(a.path)),a.sha256);
 });
+
+// The host can append a later detached assist receipt after candidate settling.
+// It must replace the current hurt hit, not manufacture a stage-two route.
+test("Karin super first confirmation loses its current hurt id only to a real later hurt",async()=>{
+ const {ground}=await import("../core/stock-training-karin.mjs");
+ const first=Object.freeze({kind:"hit",target:"p1",id:"cbs1",detachedSymbol:309});
+ const actor=Object.freeze({karinSuperHurtId:"cbs1",karinSuperHold:63}),pair=Object.freeze({p1:actor,contacts:Object.freeze([first])});
+ assert.equal(ground.reconcileExternalContacts(pair),pair);
+ const guarded={...pair,contacts:[first,{kind:"block",target:"p1",id:"f7"}]};
+ assert.equal(ground.reconcileExternalContacts(guarded),guarded);
+ const replaced={...pair,contacts:[first,{kind:"hit",target:"p1",id:"f7"}]};
+ assert.deepEqual(ground.reconcileExternalContacts(replaced).p1,{karinSuperHurtId:null,karinSuperHold:null});
+ assert.equal(pair.p1,actor);
+});
