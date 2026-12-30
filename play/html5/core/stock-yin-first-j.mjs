@@ -6,10 +6,10 @@ import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.m
 const live=new WeakSet(),own=s=>{live.add(s);return Object.freeze(s);};
 const hit=Object.freeze({id:"k1",power:20,hitType:2,hitx:5,hity:0,hurtTime:300,hurtType:0,isBreakDef:false});
 const attack=i=>i?.attack===true&&!["up","down","guard","catch","jump","dash","super","assist"].some(k=>i[k]);
-export function enterYinFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false}={}){
+export function enterYinFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false,fromLanding=false}={}){
  if(!enabled||preempted||alive!==true||grounded!==true||!attack(input)||a?.id!=="yin"||
    a.actorSymbol!=null&&a.actorSymbol!==435||![1,-1].includes(a.facing)||a.vecY!==0||![a.x,a.y].every(Number.isFinite)||
-   !(a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<23&&a.vecX===10*a.facing))return null;
+   !(a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<23&&a.vecX===10*a.facing||fromLanding&&a.pose==="jump"&&a.frame>=70&&a.frame<75&&a.move?.jumpState?.phase==="landing"&&a.move.jumpState.landingAttackGranted===true&&a.vecX===0))return null;
  return own({id:"yin",actorSymbol:435,pose:"attack",actionLabel:"砍1",actionState:10,frame:151,
   x:a.x,y:a.y,facing:a.facing,vecX:0,dampingX:0,vecY:0,pendingEntry:true,soundFrame:null});
 }
