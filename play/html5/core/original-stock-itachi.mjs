@@ -1,5 +1,8 @@
 // Ordinary Itachi F2 #566: exact outer scale and placement; hidden victory/dash/get-up rows stay blank.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
+import {loadOriginalStockHeavyContact,isOriginalStockHeavyContact} from './original-stock-heavy-hit.mjs';
+import {loadOriginalTentenType6,isOriginalTentenType6} from './original-tenten-type6.mjs';
+import {loadOriginalIchigoHurtVoice,isOriginalIchigoHurtVoice} from './original-stock-ichigo-hurt-voice.mjs';
 const pins=Object.freeze({dash:"4a701f3331649d7ba57e8ba6abc897c6f81e9c73343213b903c624c40bbcb90a",motion:"c735c275fba9fd3bc08b47c1fc4af4b170d5aa86dad124e55c7d6ea4a0ea276e",
  j1:"72b62e7ac4d8905f4a31bbf7743f5876f7b4d635a51416e6fcc3e2b300779d48",
  chain:"baa49d7b0159afa530c3df9c291dab3705a0768a74d273db51126c6dc1ec0771",
@@ -64,3 +67,10 @@ async function load(group,{signal}={}){
   own.set(pack,group);return pack;
  }catch{for(const im of image.values())im.close();return null;}
 }
+
+async function loadTrainingExtras(signal){
+ const [itachiChain,itachiHeavy,itachiType6,itachiVoice]=await Promise.all([loadOriginalItachiChain({signal}),loadOriginalStockHeavyContact({signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal})]);
+ const ready=isOriginalItachiChain(itachiChain)&&isOriginalStockHeavyContact(itachiHeavy)&&isOriginalTentenType6(itachiType6)&&isOriginalIchigoHurtVoice(itachiVoice);
+ return {ready,fields:ready?{itachiChain,itachiHeavy,itachiType6,itachiVoice}:{},dispose(){for(const pack of [itachiChain,itachiHeavy,itachiType6,itachiVoice])pack?.dispose();}};
+}
+export const itachiStageTwo=Object.freeze([1060,1100,8,loadOriginalItachiMotion,loadOriginalItachiFirstJ,isOriginalItachiMotion,isOriginalItachiFirstJ,loadOriginalItachiReactions,isOriginalItachiReactions,loadTrainingExtras]);

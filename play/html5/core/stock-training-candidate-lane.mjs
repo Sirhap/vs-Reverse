@@ -157,7 +157,7 @@ import {enterSasukeUpJ,stepSasukeUpJ,readSasukeUpJGeometry,readSasukeUpJHit} fro
 import {enterSasukeDownJ,stepSasukeDownJ,readSasukeDownJGeometry,readSasukeDownJHit} from "./stock-sasuke-down-j.mjs";
 import {beginNarutoZhao3Victim,stepNarutoZhao3Victim,releaseNarutoZhao3HurtResume,appendStockHurtDamage} from "./stock-naruto-zhao3-victim.mjs";
 import {stepSasukeXzJ5Attackers,sampleSasukeXzJ5Attacker} from "./stock-sasuke-xz-j5-attacker.mjs";
-import {enterItachiFirstJ,stepItachiFirstJ,readItachiFirstJHitVO} from "./stock-itachi-first-j.mjs";
+import * as itachiTrainingProfile from "./stock-training-itachi.mjs";
 import {sampleStockThrowButton} from "./stock-throw-input.mjs";
 import {enterSasukeThrow1,stepSasukeThrow1,sampleSasukeThrow1Hit,enterSasukeThrow2,stepSasukeThrow2,sampleSasukeThrow2Hit} from "./stock-sasuke-throws.mjs";
 import {beginSasukeXzJ4Hurt,stepSasukeXzJ4Hurt,ownsStockSasukeRenjiHurt} from "./stock-sasuke-xz-j4-hurt.mjs";
@@ -620,7 +620,7 @@ const profiles=F({
  pain:{symbol:622,hurtFrame:1151,idleFrames:8,enterJ:enterPainFirstJ,stepJ:stepPainFirstJ,readHitVO:readPainFirstJHitVO},
  jiraiya:{symbol:371,hurtFrame:1001,idleFrames:18,enterJ:enterJiraiyaFirstJ,stepJ:stepJiraiyaFirstJ,readHitVO:readJiraiyaFirstJHitVO},
  naruto_xianren:{symbol:539,hurtFrame:1091,idleFrames:12,enterJ:enterNarutoXianrenFirstJ,stepJ:stepNarutoXianrenFirstJ,readHitVO:readNarutoXianrenFirstJHitVO},
- itachi:{symbol:566,hurtFrame:968,idleFrames:8,enterJ:enterItachiFirstJ,stepJ:stepItachiFirstJ,readHitVO:readItachiFirstJHitVO},
+ itachi:itachiTrainingProfile,
  juggo:{symbol:505,hurtFrame:1085,idleFrames:12,enterJ:enterJuggoFirstJ,stepJ:stepJuggoFirstJ,readHitVO:readJuggoFirstJHitVO},
  sasuke_xz:{symbol:602,hurtFrame:1312,idleFrames:8,enterJ:enterSasukeXzFirstJ,stepJ:stepSasukeXzFirstJ,readHitVO:readSasukeXzFirstJHitVO},
  // Keep the module namespace: source-only tools may import the role before the lane.
@@ -2554,7 +2554,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   let p1,p2;
   if(id==="sasuke_xz"&&entry.chain||exactIchigo){p2=counter?apply(counter,a,b):b;p1=strike?apply(strike,b,a):a;}
   else {p1=strike?apply(strike,b,a):a;p2=counter?apply(counter,a,b):b;}
-  if(strike&&!(id==="sasuke"&&["bs","sbs","sbs2","cbs1","cbs2","cbs3"].includes(strike.hitVO.id)))p2={...p2,qi:Math.min(300,p2.qi+(strike.hitVO.isBisha||id==="sasuke_xz"&&(strike.hitVO.id==="kbs"||b.active==="xz-super-bisha")?0:(id==="sasuke_xz"||strike.renjiThrow||strike.zeroThrow||strike.neixuThrow||strike.neixuDive||id==="ikkaku"||id==="didala"||id==="kenpachi"||id==="karin"||id==="yin"||id==="ulquiorra"||id==="uryuu"||id==="sasuke_zy")?Math.min(15,strike.hitVO.power*.17):(["kj1","kj21","kj2","sh22"].includes(strike.hitVO.id)&&["sasuke","renji","chad"].includes(id)||id==="chad"&&["zh1","zh3"].includes(strike.hitVO.id))?Math.min(15,strike.hitVO.power*.17):strike.hitVO.power*.17))};
+  if(strike&&!(id==="sasuke"&&["bs","sbs","sbs2","cbs1","cbs2","cbs3"].includes(strike.hitVO.id)))p2={...p2,qi:Math.min(300,p2.qi+(strike.hitVO.isBisha||id==="sasuke_xz"&&(strike.hitVO.id==="kbs"||b.active==="xz-super-bisha")?0:(id==="sasuke_xz"||strike.renjiThrow||strike.zeroThrow||strike.neixuThrow||strike.neixuDive||id==="ikkaku"||id==="didala"||id==="kenpachi"||id==="karin"||id==="yin"||id==="itachi"&&entry.itachiChain&&world.mode===40||id==="ulquiorra"||id==="uryuu"||id==="sasuke_zy")?Math.min(15,strike.hitVO.power*.17):(["kj1","kj21","kj2","sh22"].includes(strike.hitVO.id)&&["sasuke","renji","chad"].includes(id)||id==="chad"&&["zh1","zh3"].includes(strike.hitVO.id))?Math.min(15,strike.hitVO.power*.17):strike.hitVO.power*.17))};
   if(strike?.didalaBishaSuper&&p2.active==="didala-bisha-super")p2=recordDidalaBishaSuperHit(entry.didalaBishaSuper,p2,strike);
   if(strike?.bishaUp&&p2.active==="didala-bisha-up")p2=recordDidalaBishaUpHit(entry.didalaBishaUp,p2,strike);
   if(counter)p1={...p1,qi:Math.min(300,p1.qi+counter.hitVO.power*.17)};

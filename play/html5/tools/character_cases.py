@@ -37,6 +37,14 @@ DIDALA_MISSING = {
 IKKAKU_ENTRY = "stock-default-ikkaku-chain.browser.mjs"
 
 SUITES = {
+    "itachi": Suite({
+        "chain-source": Case("original-stock-itachi-chain.browser.mjs"),
+        "chain-clock": Case("stock-itachi-chain-clock.browser.mjs"),
+        "chain-left": Case("stock-default-itachi-ground.browser.mjs", {"BVN_ITACHI_GROUND_ROUTE": "left"}),
+        "chain-mirror": Case("stock-default-itachi-ground.browser.mjs", {"BVN_ITACHI_GROUND_ROUTE": "mirror"}),
+        "chain-missing-art": Case("stock-default-itachi-ground.browser.mjs", {"BVN_ITACHI_GROUND_MISSING": "stock-itachi-chain/actor.png"}),
+        "chain-missing-sound": Case("stock-default-itachi-ground.browser.mjs", {"BVN_ITACHI_GROUND_MISSING": "stock-itachi-chain/sound-113.wav"}),
+    }, "BVN_ITACHI_SHOT"),
     "toushirou": Suite({"source-chain": Case("original-toushirou-j23.browser.mjs"),
         "chain-clock": Case("stock-toushirou-j23-clock.browser.mjs"),
         "chain": Case("stock-default-toushirou-chain.browser.mjs"),
