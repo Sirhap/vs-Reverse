@@ -107,7 +107,7 @@ try{
   }else if(["bomb","up-u"].includes(process.env.BVN_DIDALA_GROUND_ROUTE)){
    const {exerciseDidalaBomb}=await import("./helpers/didala-bomb.mjs");
    await exerciseDidalaBomb(p,process.env.BVN_DIDALA_GROUND_ROUTE==="up-u");
-  }else if(["replacement-energy","replacement-qi"].includes(process.env.BVN_DIDALA_GROUND_ROUTE)){
+  }else if(["replacement-energy","replacement-qi","replacement-overdraw"].includes(process.env.BVN_DIDALA_GROUND_ROUTE)){
    const {exerciseDidalaReplacementBounds}=await import("./helpers/didala-replacement-bounds.mjs");
    await exerciseDidalaReplacementBounds(p,process.env.BVN_DIDALA_GROUND_ROUTE.split("-").at(-1));
   }else if(["replacement","replacement-reverse","assist","assist-held"].includes(process.env.BVN_DIDALA_GROUND_ROUTE)){
