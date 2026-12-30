@@ -1,5 +1,5 @@
 import {STOCK_WALK_SPEED_PLUS} from "./stock-walk.mjs";
-import {isOriginalToushirouFirstJ,isOriginalToushirouJ23,isOriginalToushirouDirection,isOriginalToushirouU} from "./original-stock-toushirou.mjs";
+import {isOriginalToushirouFirstJ,isOriginalToushirouJ23,isOriginalToushirouDirection,isOriginalToushirouU,isOriginalToushirouDownU} from "./original-stock-toushirou.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
 const live=new WeakSet(),own=s=>{live.add(s);return Object.freeze(s);};
@@ -131,4 +131,33 @@ export function tickToushirouU(pack,a,input,{enabled=true,animation=false,worldR
   shine:animation&&frame===319?11593976:null,qiDelta:animation&&frame===316?5:0,
   soundFrame:animation&&[317,320].includes(frame)?frame:null});
  uLive.set(n,pack);return n;
+}
+
+// F375 招2 is original stationary floor action. Moving FighterMcCtrler
+// grants only 招1/招3. Guard's 招2 grant belongs to its distinct signed lane.
+const downULive=new WeakMap();
+const zh2=Object.freeze({...hit,id:"zh2",power:50,hitType:8,hitx:2,hurtTime:1000,isBreakDef:true});
+const white=Object.freeze({color:16777215,alpha:30}),blue=Object.freeze({color:4312815,alpha:20});
+const doubleShine=Object.freeze([white,blue]),whiteShine=Object.freeze([white]),noShine=Object.freeze([]);
+export const isToushirouDownU=(pack,s)=>isOriginalToushirouDownU(pack)&&downULive.get(s)===pack;
+export function readToushirouDownUHitVO(pack,s){
+ return isToushirouDownU(pack,s)&&pack.attackArea(s.frame,0,0,1)?zh2:null;
+}
+export function tickToushirouDownU(pack,a,input,{enabled=true,animation=false,worldRan=true,x=a.x}={}){
+ if(!isOriginalToushirouDownU(pack)||a.id!=="toushirou"||a.actorSymbol!==612||!a.grounded||!a.alive||
+    ![1,-1].includes(a.facing)||![x,a.y].every(Number.isFinite))return null;
+ const prior=a.active==="candidate-j"&&a.candidateJ?.frame===a.frame?a.candidateJ:null;
+ const current=isToushirouDownU(pack,prior)?prior:null;
+ if(!worldRan)return current;
+ if(!current){
+  const standing=a.active==="move"&&!a.move?.jumpState&&a.pose==="idle"&&a.frame===1&&a.vecX===0;
+  if(!enabled||!standing||!input.skill||!input.down||input.up||input.attack||input.super||input.catch)return null;
+ }
+ const frame=(current?.frame??375)+Number(animation);
+ if(frame===416)return Object.freeze({pose:"idle",frame:1,x,actionLabel:"站立",actionState:0,vecX:0,vecY:0,dampingX:0,qiDelta:0,soundFrame:null,shines:noShine});
+ const n=Object.freeze({id:a.id,actorSymbol:612,pose:"attack",actionLabel:"招2",frame,actionState:frame<409?11:40,
+  x,y:a.y,facing:a.facing,vecX:0,vecY:0,dampingX:0,qiDelta:animation&&frame===376?10:0,
+  soundFrame:animation&&[376,395].includes(frame)?frame:null,
+  shines:animation?(frame===395?doubleShine:frame===399?whiteShine:noShine):noShine});
+ downULive.set(n,pack);return n;
 }
