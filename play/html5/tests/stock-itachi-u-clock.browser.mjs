@@ -37,6 +37,10 @@ try{
     if(tick===20){
      const t={slot:"p1",body:{left:q.x-100,top:470,right:q.x+100,bottom:570},canBeHit:true};
      const h=hit(pack,q,t,c);
+     const rect=pack.fireMarker(1).rect,left=q.x+rect.x*d-(d<0?rect.width:0),edge=left+rect.width;
+     const grazing=dx=>hit(pack,q,{...t,body:{...t.body,left:edge+dx}},c);
+     if(grazing(0)||grazing(.001)||!grazing(-.001)||h.shot.velocity!==d||
+        hit(pack,q,{...t,isTouchSide:true},c).shot.velocity!==d*.5)throw Error("edge or hit speed");
      if(!h||hit(pack,{...q},t,c)||hit(pack,h.shot,t,c)||hit(pack,q,t,{...c,animation:false})||
         hit(pack,q,{...t,body:{...t.body,top:560}},c))throw Error("contact");
      hitShot=h.shot;fade.push([hitShot.frame,hitShot.x]);

@@ -2,15 +2,55 @@
 import {enterItachiFirstJ,stepItachiFirstJ,readItachiFirstJHitVO,readItachiChainHitVO} from './stock-itachi-first-j.mjs';
 import {isOriginalItachiChain} from './original-stock-itachi.mjs';
 import {getOriginalStockFootstepBuffers} from './original-stock-footsteps.mjs';
-import {stockSecondJIntersection} from './stock-second-j.mjs';
+import {stockSecondJIntersection,stockSecondJWorldRect} from './stock-second-j.mjs';
 import {beginSasukeXzJ4Hurt,stepSasukeXzJ4Hurt} from './stock-sasuke-xz-j4-hurt.mjs';
+import {enterItachiU,stepItachiU,advanceItachiFire,collideItachiFire} from "./stock-itachi-neutral-u.mjs";
+import {beginNarutoZhao3Victim,stepNarutoZhao3Victim,releaseNarutoZhao3HurtResume} from "./stock-naruto-zhao3-victim.mjs";
+import {readStockFirstJFrame,readStockFirstJHitVO} from "./stock-first-j.mjs";
 export const symbol=566,hurtFrame=968,idleFrames=8;
 export {enterItachiFirstJ as enterJ,stepItachiFirstJ as stepJ,readItachiFirstJHitVO as readHitVO};
 const enabled=(entry,mode)=>mode===40&&isOriginalItachiChain(entry.itachiChain);
 const chainArt=(entry,a)=>a.actionLabel==='砍1'?entry.firstJ:entry.itachiChain;
 const chainOptions=(entry,input,mode,a,active)=>enabled(entry,mode)&&a.slot==='p2'?{chainPack:entry.itachiChain,input:active===false?{}:input}:{chainPack:null,input:{}};
 const box=r=>({left:r.x,top:r.y,right:r.x+r.width,bottom:r.y+r.height});
+function neutralCast(entry,a,input,c,x,clear){
+ if(!enabled(entry,c.mode)||a.slot!=="p2")return;
+ const pack=entry.itachiU,prior=a.active==="itachi-u"?a.itachiU:null;
+ const start=prior??enterItachiU(pack,{...a,x,actorSymbol:symbol},input,{enabled:c.actionEnabled!==false,speedPlus:c.speedPlus,chainPack:entry.itachiChain});
+ if(!start)return;
+ const s=stepItachiU(pack,start,{...c,constrainedX:prior?x:start.x});
+ const actor={...a,...s,active:"itachi-u",itachiU:s,candidateJ:null,cachedBodyFrame:c.animation?s.frame:a.cachedBodyFrame,
+  qi:Math.min(300,a.qi+s.qiDelta)};
+ return s.pose==="idle"?clear({...actor,itachiU:null}):actor;
+}
+function body(entry,a){
+ if(a.active==="itachi-u")return entry.itachiU.bodyArea(a.frame,a.x,a.y,a.facing);
+}
+function draw(entry,ctx,a,x,y){
+ if(a.active==="itachi-u")return entry.itachiU.draw(ctx,a.frame,x,y,a.facing,Number(a.frame===399));
+}
+function advanceShots(entry,a,n,c){
+ if(a.slot!=="p2"||!enabled(entry,c.mode))return n;
+ const clock=n.active==="itachi-u"&&n.itachiU!==a.itachiU?n.itachiU:null;
+ return {...n,itachiShots:advanceItachiFire(entry.itachiU,a.itachiShots??[],clock,c)};
+}
+function projectileContact(entry,owner,victim,world,bodyOf){
+ if(!enabled(entry,world.mode)||!world.animation||!owner.itachiShots?.length||victim.id!=="ichigo"||victim.slot!=="p1"||
+    !victim.alive||victim.hitGap||victim.canBeHit===false||victim.isAllowBeHit===false)return;
+ const area=bodyOf(victim);if(!area)return;
+ const target={slot:victim.slot,canBeHit:true,isTouchSide:victim.isTouchSide,body:box(area)},shots=[...owner.itachiShots];
+ for(const [i,q] of shots.entries()){
+  const impact=collideItachiFire(entry.itachiU,q,target,world);if(!impact)continue;
+  shots[i]=impact.shot;
+  return {state:{itachiShots:Object.freeze(shots)},hit:impact.hit,gain:impact.gain,symbol,facing:q.facing};
+ }
+}
 function contact(entry,a,b,mode,bodyOf){
+ if(enabled(entry,mode)&&a.slot==="p1"&&a.id==="ichigo"&&a.active==="attack"&&a.actionLabel==="砍1"&&b.active==="itachi-u"){
+  const marker=readStockFirstJFrame("ichigo",a.frame)?.attack,t=bodyOf(b);
+  const rect=marker&&t&&stockSecondJIntersection(stockSecondJWorldRect(marker,a),box(t));
+  return rect&&a.cachedBodyFrame===a.frame&&!b.hitGap&&b.canBeHit!==false&&b.isAllowBeHit!==false?{hitVO:readStockFirstJHitVO("ichigo"),rect}:null;
+ }
  if(!enabled(entry,mode)||a.id!=='itachi'||a.slot!=='p2'||a.active!=='candidate-j'||b.id!=='ichigo'||!b.alive)return;
  if(a.cachedBodyFrame!==a.frame||b.cachedBodyFrame!==b.frame||b.hitGap||b.canBeHit===false||b.isAllowBeHit===false)return null;
  const pack=chainArt(entry,a),hitVO=(a.actionLabel==='砍1'?readItachiFirstJHitVO:readItachiChainHitVO)(pack,a.candidateJ);
@@ -18,16 +58,21 @@ function contact(entry,a,b,mode,bodyOf){
  return hitVO&&rect?{hitVO,rect}:null;
 }
 function victimHurt(entry,owner,victim,hit,world){
+ if(enabled(entry,world.mode)&&hit.detachedSymbol===61&&owner.slot==="p2"&&victim.slot==="p1"&&hit.kind==="hit")
+  return {...beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit),qi:Math.min(300,victim.qi+hit.hitVO.power*.08)};
  if(!enabled(entry,world.mode)||owner.id!=='itachi'||owner.slot!=='p2'||victim.id!=='ichigo'||victim.slot!=='p1'||hit.kind!=='hit'||hit.hitVO.id!=='k4'||hit.hitVO!==readItachiChainHitVO(entry.itachiChain,owner.candidateJ))return;
  return {...beginSasukeXzJ4Hurt(victim,hit),isAllowBeHit:false,qi:Math.min(300,victim.qi+hit.hitVO.power*.08)};
 }
 function stepVictim(entry,a,c){
- if(!enabled(entry,c.mode)||a.slot!=='p1'||a.id!=='ichigo'||!a.xzAirHurt)return;
+ if(!enabled(entry,c.mode)||a.slot!=='p1'||a.id!=='ichigo')return;
+ if(a.zhao3Victim){const n=stepNarutoZhao3Victim(a,c);if(n)return n.active==="move"?{...n,childFrame:0}:n;}
+ if(!a.xzAirHurt){const n=releaseNarutoZhao3HurtResume(a,c.animation);if(n!==a)return n;return;}
  const n=stepSasukeXzJ4Hurt(a,c);return {...n,isAllowBeHit:n.canBeHit!==false};
 }
 function audio(entry){
  const steps=getOriginalStockFootstepBuffers(entry.steps),buffers={140:entry.firstJ.sound(140),201:steps[0],202:steps[1],203:steps[2]};
  if(entry.itachiChain)for(const f of [157,180,181,206,209])buffers[f]=entry.itachiChain.sound(f);
- return {ids:Object.keys(buffers).map(Number),buffers,cues:f=>f===140||[157,180,181,206,209].includes(f)&&entry.itachiChain?[f]:[],move:a=>a.pose==='walk'&&[14,20].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[]};
+ if(entry.itachiU)for(const f of [374,382])buffers[f]=entry.itachiU.sound(f);
+ return {ids:Object.keys(buffers).map(Number),buffers,cues:f=>f===140||[374,382].includes(f)&&entry.itachiU||[157,180,181,206,209].includes(f)&&entry.itachiChain?[f]:[],move:a=>a.pose==='walk'&&[14,20].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[]};
 }
-export const ground=Object.freeze({directions:()=>false,chainArt,chainOptions,contact,victimHurt,stepVictim,audio});
+export const ground=Object.freeze({neutralCast,body,draw,advanceShots,projectileContact,directions:()=>false,chainArt,chainOptions,contact,victimHurt,stepVictim,audio});

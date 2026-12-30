@@ -3,6 +3,7 @@ import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 import {loadOriginalStockHeavyContact,isOriginalStockHeavyContact} from './original-stock-heavy-hit.mjs';
 import {loadOriginalTentenType6,isOriginalTentenType6} from './original-tenten-type6.mjs';
 import {loadOriginalIchigoHurtVoice,isOriginalIchigoHurtVoice} from './original-stock-ichigo-hurt-voice.mjs';
+import {loadOriginalLaunchImpactMedia,isOriginalLaunchImpactMedia} from "./original-stock-renji-direction-media.mjs";
 const pins=Object.freeze({dash:"4a701f3331649d7ba57e8ba6abc897c6f81e9c73343213b903c624c40bbcb90a",motion:"c735c275fba9fd3bc08b47c1fc4af4b170d5aa86dad124e55c7d6ea4a0ea276e",
  j1:"72b62e7ac4d8905f4a31bbf7743f5876f7b4d635a51416e6fcc3e2b300779d48",
  "neutral-u":"866cc463cfbcba435b61a84e931894a72f0dec7ff36b19a1b422cdd8787fd1ac",
@@ -93,8 +94,8 @@ async function load(group,{signal}={}){
 }
 
 async function loadTrainingExtras(signal){
- const [itachiChain,itachiHeavy,itachiType6,itachiVoice]=await Promise.all([loadOriginalItachiChain({signal}),loadOriginalStockHeavyContact({signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal})]);
- const ready=isOriginalItachiChain(itachiChain)&&isOriginalStockHeavyContact(itachiHeavy)&&isOriginalTentenType6(itachiType6)&&isOriginalIchigoHurtVoice(itachiVoice);
- return {ready,fields:ready?{itachiChain,itachiHeavy,itachiType6,itachiVoice}:{},dispose(){for(const pack of [itachiChain,itachiHeavy,itachiType6,itachiVoice])pack?.dispose();}};
+ const [itachiChain,itachiHeavy,itachiType6,itachiVoice,itachiU,itachiLaunch]=await Promise.all([loadOriginalItachiChain({signal}),loadOriginalStockHeavyContact({signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal}),loadOriginalItachiNeutralU({signal}),loadOriginalLaunchImpactMedia({signal})]);
+ const ready=isOriginalItachiNeutralU(itachiU)&&isOriginalLaunchImpactMedia(itachiLaunch)&&isOriginalItachiChain(itachiChain)&&isOriginalStockHeavyContact(itachiHeavy)&&isOriginalTentenType6(itachiType6)&&isOriginalIchigoHurtVoice(itachiVoice);
+ return {ready,fields:ready?{itachiChain,itachiHeavy,itachiType6,itachiVoice,itachiU,itachiLaunch}:{},dispose(){for(const pack of [itachiChain,itachiHeavy,itachiType6,itachiVoice,itachiU,itachiLaunch])pack?.dispose();}};
 }
 export const itachiStageTwo=Object.freeze([1060,1100,8,loadOriginalItachiMotion,loadOriginalItachiFirstJ,isOriginalItachiMotion,isOriginalItachiFirstJ,loadOriginalItachiReactions,isOriginalItachiReactions,loadTrainingExtras]);

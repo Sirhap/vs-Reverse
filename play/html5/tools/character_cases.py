@@ -39,6 +39,10 @@ IKKAKU_ENTRY = "stock-default-ikkaku-chain.browser.mjs"
 SUITES = {
     "itachi": Suite({
         "u-clock": Case("stock-itachi-u-clock.browser.mjs"),
+        "u-left": Case("stock-default-itachi-ground.browser.mjs", {"BVN_ITACHI_U": "left"}),
+        "u-mirror": Case("stock-default-itachi-ground.browser.mjs", {"BVN_ITACHI_U": "mirror"}),
+        "u-missing-art": Case("stock-default-itachi-ground.browser.mjs", {"BVN_ITACHI_GROUND_MISSING": "stock-itachi-neutral-u/actor.png"}),
+        "u-missing-sound": Case("stock-default-itachi-ground.browser.mjs", {"BVN_ITACHI_GROUND_MISSING": "stock-itachi-neutral-u/sound-67.wav"}),
         "u-source": Case("original-stock-itachi-u.browser.mjs"),
         "chain-source": Case("original-stock-itachi-chain.browser.mjs"),
         "chain-clock": Case("stock-itachi-chain-clock.browser.mjs"),

@@ -46,6 +46,8 @@ export function collideItachiFire(pack,q,target,context){
  if(!isOriginalItachiNeutralU(pack)||shots.get(q)!==pack||context.worldRan===false)return null;
  const {projectile,contact}=resolveStockGroundProjectileContact(q,target,context);
  if(!contact)return null;
- return {shot:own(shots,pack,projectile),gain:contact.ownerQiDelta,
+ // Bullet.hit updates speed even though render no longer moves the hit clip.
+ const velocity=q.facing*q.profile.hitSpeed*(target.isTouchSide?.5:1);
+ return {shot:own(shots,pack,{...projectile,velocity}),gain:contact.ownerQiDelta,
   hit:{hitVO,rect:contact.hitRect,sourceFrame:q.frame,detachedSymbol:61}};
 }
