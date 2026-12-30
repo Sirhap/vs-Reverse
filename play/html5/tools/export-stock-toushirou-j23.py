@@ -15,13 +15,36 @@ HITS={172:('k2atm',(66330,0,0,117888,-201,-968)),173:('k2atm',(66330,0,0,117888,
 CUES={172:'300000',194:'3b0001fc080000',195:'8100080100000000914fb950'}
 SHAPES={114,116,118,120,122,124,126,128,131,133,135,137}
 
-def export(source,jar,out):
+def actor_tags(source,jar):
     raw=source.read_bytes();assert W['sha'](raw)==R['SHA'] and W['sha'](jar.read_bytes())==T['FFDEC_SHA']
     root=W['load_timeline'](raw);g=lambda k,i:W['definition'](root,k,i)
     assert W['frame_states'](root,2)[1][1]=={1:(612,OUTER,'mc')}
     assert W['frame_states'](W['tags'](g(39,7),4),1)[0][1]=={1:(6,W['IDENTITY'],None)}
     assert W['rect'](g(32,6),2)[0]==(0,1319,0,810)
     tags=list(W['tags'](g(39,612),4));assert W['u16'](g(39,612),2)==1210
+    return g,tags
+
+def rasterize(source,jar,out,g,shapes):
+    rasters={}
+    with TemporaryDirectory() as td:
+        tmp=Path(td);ids=','.join(map(str,sorted(shapes)))
+        for fmt in ('svg','png'):
+            p=subprocess.run(['java','-Djava.awt.headless=true','-Xmx480m','-jar',str(jar),'-selectid',ids,'-zoom','1',
+                              '-format','shape:'+fmt,'-export','shape',str(tmp/fmt),str(source)],capture_output=True,check=True,timeout=180)
+            assert b'Export finished.' in p.stdout
+        for i in sorted(shapes):
+            l,r,top,bot=W['rect'](g(2,i),2)[0]
+            assert T['translated_origin'](next((tmp/'svg').rglob(f'{i}.svg')))==(-l/20,-top/20)
+            im=Image.open(next((tmp/'png').rglob(f'{i}.png'))).convert('RGBA')
+            assert im.size==(math.ceil((r-l)/20),math.ceil((bot-top)/20))
+            rasters[i]=(*im.size,im.tobytes(),None,(l,top))
+    png,width,height,rects=W['build_atlas'](rasters);out.mkdir(parents=True,exist_ok=True)
+    (out/'actor.png').write_bytes(png)
+    cells={i:[*rects[i],xy[0]/20,xy[1]/20] for i,(_,_,_,_,xy) in rasters.items()}
+    return png,width,height,cells
+
+def export(source,jar,out):
+    g,tags=actor_tags(source,jar)
     f=1; sounds={}
     for k,b in tags:
         if f in FRAMES:
@@ -45,22 +68,7 @@ def export(source,jar,out):
         assert len(visual)==1 and body is not None and (attack is not None)==(f in HITS)
         rows[f]=[visual,body,attack]
     assert leaves==SHAPES
-    rasters={}
-    with TemporaryDirectory() as td:
-        tmp=Path(td);ids=','.join(map(str,sorted(SHAPES)))
-        for fmt in ('svg','png'):
-            p=subprocess.run(['java','-Djava.awt.headless=true','-Xmx480m','-jar',str(jar),'-selectid',ids,'-zoom','1',
-                              '-format','shape:'+fmt,'-export','shape',str(tmp/fmt),str(source)],capture_output=True,check=True,timeout=180)
-            assert b'Export finished.' in p.stdout
-        for i in sorted(SHAPES):
-            l,r,top,bot=W['rect'](g(2,i),2)[0]
-            assert T['translated_origin'](next((tmp/'svg').rglob(f'{i}.svg')))==(-l/20,-top/20)
-            im=Image.open(next((tmp/'png').rglob(f'{i}.png'))).convert('RGBA')
-            assert im.size==(math.ceil((r-l)/20),math.ceil((bot-top)/20))
-            rasters[i]=(*im.size,im.tobytes(),None,(l,top))
-    png,width,height,rects=W['build_atlas'](rasters);out.mkdir(parents=True,exist_ok=True)
-    (out/'actor.png').write_bytes(png)
-    cells={i:[*rects[i],xy[0]/20,xy[1]/20] for i,(_,_,_,_,xy) in rasters.items()}
+    png,width,height,cells=rasterize(source,jar,out,g,SHAPES)
     # F172 shares the previously signed original J1 #48; don't add another WAV.
     assert W['sha'](g(14,48)[9:])=='369de2228ca3bf2d5f1da9b046b106a1f4e994dd9a0e7f69eb4846995b720826'
     with TemporaryDirectory() as td:
