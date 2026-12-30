@@ -413,7 +413,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
           try{
             world.translate(actor.renderX??actor.x,actor.renderY??actor.y);world.scale(facing,1);if(xzJ5?.tinted(actor)||obito?.tintActive(actor))world.filter="brightness(0)";
             if(actor.id==="ichigo"&&actor.isSuperSteelBody){let glow=ordinaryBurstGlowCells.get(cell);if(!glow){glow=stockSteelGlow(pack.images[id],cell,0xffff00);ordinaryBurstGlowCells.set(cell,glow);}world.drawImage(glow,cell.x-10,cell.y-10,cell.width+20,cell.height+20);}
-            world.drawImage(sasukeDownJ?.tintedImage(actor,pack.images[id])??xzAirJ?.tintedImage(actor,pack.images[id])??pack.images[id],cell.sx,cell.sy,cell.sw,cell.sh,cell.x,cell.y,cell.width,cell.height);
+            world.drawImage(sasukeDownJ?.tintedImage(actor,pack.images[id])??xzAirJ?.tintedImage(actor,pack.images[id])??toushirouHeavy?.tintedImage(actor,pack.images[id])??pack.images[id],cell.sx,cell.sy,cell.sw,cell.sh,cell.x,cell.y,cell.width,cell.height);
           }finally{world.restore();}
         }
         if(candidate?.zyUpU)for(const q of state.battle.p2.zyUpUChildren??[])candidate.zyUpU.drawBullet(world,q.frame,q.x,q.y,q.facing);
