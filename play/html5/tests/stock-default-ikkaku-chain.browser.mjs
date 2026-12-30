@@ -51,7 +51,7 @@ try{
  await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"train");
 
  if(proof){
-  assert(["direction","steel"].includes(proof));
+  assert(["direction","grants","steel","roof-grant"].includes(proof));
   const {proveIkkakuDirection}=await import("./stock-ikkaku-direction-proof.mjs");
   await proveIkkakuDirection(p,c,read,wait,proof);
  }else{
