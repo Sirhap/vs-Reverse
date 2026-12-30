@@ -71,6 +71,22 @@ try{
    assert(shadows.length&&shadows.every(z=>z.rgbOffset.join()==="150,150,150"));assert(events.some(z=>z.type==="shadow-start"&&z.frame===31)&&events.some(z=>z.type==="shadow-stop"&&z.frame===45));assert(m.actor>0&&m.pcm.filter(x=>x.join()==="17952,22050,1").length===1);
    console.log(JSON.stringify({route,face,energy:[pre.p2.energy,first.p2.energy],raw:first.p2.yinDash.raw,brake:brake.p2.yinDash,launchX:first.p2.x,brakeX:brake.p2.x,endX:h.at(-1).p2.x,shadows:shadows.length,actor:m.actor,pcm:m.pcm}));
   }
+ }else if(route==="roof"){
+   await press(["ArrowLeft"],z=>z.f.p2.x<235);await wait(ready,"under left roof");await press(["Numpad2"],z=>z.f.p2.pose==="jump"&&z.f.p2.y<525);await wait(z=>ready(z)&&Math.abs(z.f.p2.y-493.2)<.01,"actual left roof landing");
+   const t=(await read()).f.tick,first=(await press(["ArrowRight","Numpad3"],launch,true)).f;assert(Math.abs(first.p2.y-493.2)<.01);
+   await wait(z=>z.f.p2.active==="dash"&&z.f.p2.x>315&&z.f.p2.frame<42,"actual dash outside roof",4);await p.keyboard.down("Numpad5");await wait(z=>z.f.p2.super&&z.f.p2.frame<42,"real I in departing dash",4);await p.keyboard.up("Numpad5");
+   await wait(z=>ready(z)&&z.f.p2.y===570,"native gravity resumes after dash",4);const h=await rows(t),dash=h.filter(z=>z.p2.active==="dash");
+   assert(dash.length&&dash.every(z=>Math.abs(z.p2.y-493.2)<.01)&&dash.some(z=>z.p2.x>315));assert(h.some(z=>z.p2.yinDash.receipt?.frame===45&&z.p2.frame===1&&Math.abs(z.p2.y-493.2)<.01));assert(h.some(z=>z.p2.pose==="jump"&&z.p2.y>493.2));assert(h.every(z=>!z.yinBishaClock));console.log(JSON.stringify({route,startY:first.p2.y,finalY:h.at(-1).p2.y,frames:[...new Set(dash.map(z=>z.p2.frame))],endX:h.at(-1).p2.x,airBishaDenied:true}));
+ }else if(route==="resource"){
+   const trace=[];
+   for(let i=0;i<6;i++){
+    const pre=(await wait(ready,"actual repeated dash idle")).f,dir=i%2?"ArrowRight":"ArrowLeft";
+    const launched=(await press([dir,"Numpad3"],launch)).f;assert.equal(launched.p2.energy,Math.max(0,pre.p2.energy-20));trace.push([pre.p2.energy,launched.p2.energy]);
+    await wait(ready,"dash to original F1");
+   }
+   assert.deepEqual(trace,[[100,80],[80,60],[60,40],[40,20],[20,0],[0,0]]);const t=(await read()).f.tick;
+   await p.keyboard.down("Numpad3");await p.clock.runFor(70);await p.keyboard.up("Numpad3");await p.clock.runFor(20);
+   const h=await rows(t);assert(h.length>2&&h.every(z=>z.p2.active!=="dash"&&z.p2.yinDash.receipt?.phase==="idle"&&z.p2.energy<20));console.log(JSON.stringify({route,trace,repeatedOverdrawDenied:true}));
  }else if(route==="brake-hit"){
    let f=(await wait(ready,"native dash brake setup")).f;
    if(f.p1.facing!==1){await press(["KeyD"],z=>z.f.p1.facing===1);await wait(ready,"P1 face right");f=(await read()).f;}
