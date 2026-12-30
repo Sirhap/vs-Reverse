@@ -7,6 +7,7 @@ import {loadOriginalLaunchImpactMedia,isOriginalLaunchImpactMedia} from "./origi
 import {loadOriginalStockFireImpact,isOriginalStockFireImpact} from "./original-stock-fire-impact.mjs";
 const pins=Object.freeze({dash:"4a701f3331649d7ba57e8ba6abc897c6f81e9c73343213b903c624c40bbcb90a",motion:"c735c275fba9fd3bc08b47c1fc4af4b170d5aa86dad124e55c7d6ea4a0ea276e",
  j1:"72b62e7ac4d8905f4a31bbf7743f5876f7b4d635a51416e6fcc3e2b300779d48",
+ "down-u":"396a2b0a9b72c331cd35e54a18dd187a8ace6f96f6f412b17896d5e6b78ee983",
  "down-j":"d2c4303254b3b333035130de856626742b690641ce0ae2a230f93f249a96516f",
  "neutral-u":"866cc463cfbcba435b61a84e931894a72f0dec7ff36b19a1b422cdd8787fd1ac",
  chain:"baa49d7b0159afa530c3df9c291dab3705a0768a74d273db51126c6dc1ec0771",
@@ -14,6 +15,7 @@ const pins=Object.freeze({dash:"4a701f3331649d7ba57e8ba6abc897c6f81e9c73343213b9
 const own=new WeakMap();
 export const loadOriginalItachiDash=o=>load("dash",o);
 export const loadOriginalItachiMotion=o=>load("motion",o),loadOriginalItachiFirstJ=o=>load("j1",o),loadOriginalItachiReactions=o=>load("reactions",o);
+export const loadOriginalItachiDownU=o=>load("down-u",o),isOriginalItachiDownU=p=>own.get(p)==="down-u";
 export const loadOriginalItachiDownJ=o=>load("down-j",o),isOriginalItachiDownJ=p=>own.get(p)==="down-j";
 export const loadOriginalItachiNeutralU=o=>load("neutral-u",o),isOriginalItachiNeutralU=p=>own.get(p)==="neutral-u";
 export const loadOriginalItachiChain=o=>load("chain",o),isOriginalItachiChain=p=>own.get(p)==="chain";
@@ -22,7 +24,7 @@ const transform=(ctx,[a,b,c,d,tx,ty])=>ctx.transform(a/65536,b/65536,c/65536,d/6
 const point=([a,b,c,d,tx,ty],x,y)=>[(a*x+c*y)/65536+tx/20,(b*x+d*y)/65536+ty/20];
 const valid=(x,y,face)=>Number.isFinite(x)&&Number.isFinite(y)&&[1,-1].includes(face);
 async function load(group,{signal}={}){
- const url=new URL("../assets/stock-itachi-"+group+"/",import.meta.url),image=new Map(),audio=new Map(),voices=new Map();
+ const url=new URL("../assets/stock-itachi-"+group+"/",import.meta.url),image=new Map(),audio=new Map(),voices=new Map(),cloneAudio=new Map();
  const bytes=async(path,type,limit,pin)=>{
    const raw=await readWinnerAssetBytes(new URL(path,url),type,limit,{signal});
    if(await winnerDigest(raw)!==pin)throw Error("Itachi source pin"); return raw;
@@ -49,6 +51,11 @@ async function load(group,{signal}={}){
     info.levels.forEach((level,c)=>{const out=stereo.getChannelData(c),raw=pcm.getChannelData(0);for(let i=0;i<out.length;i++)out[i]=raw[i]*level/32768;});
     map.set(f,stereo);
    }else map.set(f,pcm);
+  }
+  for(const [id,info] of Object.entries(m.clone?.audio??{})){
+   const raw=await bytes(info.path,"audio/wav",info.bytes,info.sha256),pcm=await new OfflineAudioContext(1,1,info.hz).decodeAudioData(raw.buffer);
+   if(pcm.numberOfChannels!==1||pcm.sampleRate!==info.hz||pcm.length!==info.count)throw Error("Itachi clone PCM dimensions");
+   cloneAudio.set(+id,pcm);
   }
   if(signal?.aborted)throw Error("cancelled");
   const row=f=>Number.isInteger(f)&&Object.hasOwn(m.rows,f)?m.rows[f]:null;
@@ -93,13 +100,14 @@ async function load(group,{signal}={}){
    const row=m.clone.frames[f],im=image.get("actor");if(!im||!row||!valid(x,y,face)||!Number.isInteger(f))return false;
    ctx.save();try{ctx.translate(x,y);ctx.scale(face,1);
     for(const [sym,mat,rgb,phase] of row[0]){
-     const [leaf,nested]=sym===150?m.clone.nested[phase]:[sym,null],[sx,sy,w,h,ox,oy]=m.cells[leaf];
+     const [leaf,nested]=sym===(m.clone.nestedSymbol??150)?m.clone.nested[phase]:[sym,null],[sx,sy,w,h,ox,oy]=m.cells[leaf];
      ctx.save();try{transform(ctx,mat);if(nested)transform(ctx,nested);if(rgb!==256)ctx.filter=`brightness(${rgb/256})`;ctx.drawImage(im,sx,sy,w,h,ox,oy,w,h);}finally{ctx.restore();}
     }
    }finally{ctx.restore();}return true;
   }
   const pack=Object.freeze({
    ...(m.clone?{cloneMount,cloneArea,drawClone}:{}),
+   ...(m.clone?.audio?{cloneCueIds:f=>own.has(pack)?Object.freeze([...(m.clone.cues[f]??[])]):Object.freeze([]),cloneSound:id=>cloneAudio.get(id)??null}:{}),
    ...(m.fire?{fireMarker,drawFire}:{}),
    face:role=>image.get(role)??null,sound:f=>audio.get(f)??null,voice:key=>voices.get(key==="hurt"?"hurt1":key==="hurtFly"||key==="fly"?"hurt2":key)??null,
    bodyArea:(f,x,y,face)=>box(1,f,x,y,face),attackArea:(f,x,y,face)=>box(2,f,x,y,face),
@@ -115,7 +123,7 @@ async function load(group,{signal}={}){
     }finally{ctx.restore();}
     return true;
    },
-   dispose(){if(own.delete(pack)){for(const im of image.values())im.close();image.clear();audio.clear();voices.clear();}}
+   dispose(){if(own.delete(pack)){for(const im of image.values())im.close();image.clear();audio.clear();voices.clear();cloneAudio.clear();}}
   });
   own.set(pack,group);return pack;
  }catch{for(const im of image.values())im.close();return null;}

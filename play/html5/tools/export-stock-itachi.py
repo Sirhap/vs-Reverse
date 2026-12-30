@@ -13,12 +13,12 @@ J = T['_SPRITES']
 SHA = 'c172af9baefd97a3b98f8f84c0a786618cec0a369f6de79e89053f8a5264d49f'
 OUTER = (65628, 0, 0, 65628, 8, -465)
 GROUPS = {'dash':set(range(25,36)), 'motion': {1, *range(10,23), *range(41,66), *range(1060,1100)},
-          'neutral-u':set(range(372,400)), 'down-j':set(range(247,268)), 'j1': set(range(136,152)),
+          'neutral-u':set(range(372,400)), 'down-j':set(range(247,268)), 'down-u':set(range(475,505)), 'j1': set(range(136,152)),
           'chain': {*range(155,171), *range(175,197), *range(203,234)},
           'reactions': {*range(950,981),*range(981,1019),*range(1035,1046),*range(1140,1163),*range(1170,1191)}}
-CUES = {'dash':{},'motion':{1065:554},'neutral-u':{374:216,382:67},'down-j':{248:141,251:142},'j1':{140:88},'chain':{157:88,180:110,181:113,206:128,209:113},'reactions':{1035:546,1045:547,1143:559}}
+CUES = {'dash':{},'motion':{1065:554},'neutral-u':{374:216,382:67},'down-j':{248:141,251:142},'down-u':{480:286},'j1':{140:88},'chain':{157:88,180:110,181:113,206:128,209:113},'reactions':{1035:546,1045:547,1143:559}}
 VOICES = {'hurt1':1,'hurt2':2,'die':3}
-def decode_sound(g,i,path,clip=None):
+def decode_sound(g,i,path,clip=None,inpoint44=0):
     tag=g(14,i);assert tag[2]>>4==2 and not tag[2]&1
     hz=(5512,11025,22050,44100)[(tag[2]>>2)&3]; count,seek=struct.unpack_from('<Ih',tag,3)
     mp3=tag[9:]
@@ -27,12 +27,14 @@ def decode_sound(g,i,path,clip=None):
     pcm=subprocess.run(['ffmpeg','-v','error','-xerror','-f','mp3','-i','pipe:0','-f','s16le','pipe:1'],input=mp3,capture_output=True,check=True).stdout
     assert 0<=seek and (seek+count)*2<=len(pcm)
     count0=count
+    start=inpoint44*hz//44100;assert start*44100==inpoint44*hz and 0<=start<count
     if clip is not None:
         assert hz==22050 and clip%2==0;count=clip//2
         assert count<=count0
+    if start:count-=start
     with wave.open(str(path),'wb') as file:
-        file.setparams((1,2,hz,0,'NONE','not compressed'));file.writeframes(pcm[seek*2:(seek+count)*2])
-    return dict(id=i,path=path.name,bytes=path.stat().st_size,hz=hz,count=count,sourceCount=count0,seek=seek,sha256=W['sha'](path.read_bytes()))
+        file.setparams((1,2,hz,0,'NONE','not compressed'));file.writeframes(pcm[(seek+start)*2:(seek+start+count)*2])
+    return dict(id=i,path=path.name,bytes=path.stat().st_size,hz=hz,count=count,sourceCount=count0,seek=seek,sha256=W['sha'](path.read_bytes()),**({'inPoint44':inpoint44} if inpoint44 else {}))
 def export(assets,jar,out,group=None):
     source=assets/'fighter/itachi.swf'; raw=source.read_bytes()
     assert W['sha'](raw)==SHA and W['sha'](jar.read_bytes())==T['FFDEC_SHA']
@@ -72,13 +74,15 @@ def export(assets,jar,out,group=None):
             f+=1
     assert cues=={f:i for group in groups for f,i in CUES[group].items()}
     states=J['tracked_frames'](tags,wanted);symbols={};rows={};children={}; leaves=set()
-    mounts={};clone_mounts={}
+    mounts={};clone_mounts={};down_u_mounts={}
     for f,(label,slots) in states.items():
         visual=[];markers={}
         for dep,(sym,mat,name,color) in sorted(slots.items()):
             if name=='fenshen':
-                assert (dep,sym,mat,color)==(24,169,(65536,0,0,65536,31,450),J['COLOR_IDENTITY'])
-                clone_mounts[f]=mat
+                if f in (252,253,254):
+                    assert (dep,sym,mat,color)==(24,169,(65536,0,0,65536,31,450),J['COLOR_IDENTITY']);clone_mounts[f]=mat
+                else:
+                    assert f in (479,480,481) and (dep,sym,mat,color)==(24,285,(65536,0,0,65536,-90,439),J['COLOR_IDENTITY']);down_u_mounts[f]=mat
                 continue
             if name=='zh1atm':
                 assert (dep,sym,mat,color)==(24,61,(65536,0,0,65536,290,-695),J['COLOR_IDENTITY'])
@@ -91,7 +95,7 @@ def export(assets,jar,out,group=None):
             assert color[1]==(0,0,0,0) and 0<=color[0][3]<=256
             rgb=color[0][:3]
             if rgb!=(256,256,256):
-                assert f in (206,221) and sym in (127,140) and rgb==(128,128,128)
+                assert (f in (206,221) and sym in (127,140) and rgb==(128,128,128)) or (475<=f<=493 and sym in (240,247,242,245) and rgb==(153,153,153))
             if color[0][3]==0:continue
             visual.append([sym,mat,color[0][3],*([rgb[0]] if rgb!=(256,256,256) else [])])
             if sym not in children:
@@ -161,6 +165,39 @@ def export(assets,jar,out,group=None):
                 mat=(129596,0,0,230152,-1192,-2125);expected[2]=(7,mat,'kj1atm',J['COLOR_IDENTITY']);marks['kj1atm']=mat
             assert slots==expected
             clone[f]=[layers,marks,label]
+    if 'down-u' in groups:
+        assert states[475][0]=='招2' and list(down_u_mounts)==[479,480,481]
+        assert all(rows[f][1]==(21673,0,0,89604,-232,-627) for f in groups['down-u'])
+        nested=g(39,30);assert W['u16'](nested,2)==12
+        down_u_anim=[]
+        for f,(_,slots) in J['tracked_frames'](W['tags'](nested,4),set(range(1,13))).items():
+            leaf=19+2*((f-1)//2);assert slots=={1:(leaf,W['IDENTITY'],None,J['COLOR_IDENTITY'])}
+            down_u_anim.append([leaf,W['IDENTITY']]);leaves.add(leaf)
+        clip=g(39,285);assert W['u16'](clip,2)==48
+        sc=[];cf=1
+        for k,b in W['tags'](clip,4):
+            if k==15:sc.append((cf,W['u16'](b),b[2:].hex()))
+            if k==1:cf+=1
+        assert sc==[(28,128,'0144160000'),(28,113,'00'),(37,276,'00'),(37,113,'00')]
+        down_u_clone={}
+        for f,(label,slots) in J['tracked_frames'](W['tags'](clip,4),set(range(1,49))).items():
+            assert label==('hit' if f==26 else None)
+            expected={};layers=[];marks={}
+            if f in (1,24) or 3<=f<=22:
+                rgb={1:128,24:102}.get(f,256);mat=(65536,0,0,65536,-633,-1412)
+                expected[1]=(30,mat,None,((rgb,rgb,rgb,256),(0,0,0,0)));layers.append([30,mat,rgb,(f-3)%12 if 3<=f<=22 else 0])
+            if 3<=f<=22:
+                mat=(47163,0,0,58934,-290,-773);expected[3]=(7,mat,'zh30atm',J['COLOR_IDENTITY']);marks['zh30atm']=mat
+            if 26<=f<=42 or f in (44,46,48):
+                leaf={26:265,27:265,28:267,29:267,30:269,31:269,32:269,33:271,34:271,35:273,36:273,37:275,38:278,39:278,40:280,41:280,42:280,44:282,46:284,48:284}[f]
+                mat=(65536,0,0,65536,-873,-1452) if f<37 or f>=44 else (46341,46340,46340,-46341,-795,-1154) if f==42 else (65536,0,0,-65536,-873,8)
+                rgb=128 if f>=44 else 256;expected[1]=(leaf,mat,None,((rgb,rgb,rgb,256),(0,0,0,0)));layers.append([leaf,mat,rgb,0]);leaves.add(leaf)
+            if 28<=f<=30:
+                mat=(46542,0,0,117000,-9,-1452);expected[2]=(7,mat,'zh2atm',J['COLOR_IDENTITY']);marks['zh2atm']=mat
+            if 38<=f<=39:
+                mat=(51986,0,0,125940,252,-1692);expected[2]=(7,mat,'zh21atm',J['COLOR_IDENTITY']);marks['zh21atm']=mat
+            assert slots==expected,(f,slots,expected)
+            down_u_clone[f]=[layers,marks,label]
     rasters={}
     with TemporaryDirectory() as tmp:
         tmp=Path(tmp); ids=','.join(map(str,sorted(leaves)))
@@ -180,6 +217,7 @@ def export(assets,jar,out,group=None):
         used_leaves={l for s in used for l,_ in children[s]}
         if group=='neutral-u':used_leaves.update((54,58,60))
         if group=='down-j':used_leaves.update(range(144,150));used_leaves.update(range(152,169,2))
+        if group=='down-u':used_leaves.update([19,21,23,25,27,29,265,267,269,271,273,275,278,280,282,284])
         tiles={l:rasters[l] for l in sorted(used_leaves)}
         png,w,h,rects=W['build_atlas'](tiles);(dest/'actor.png').write_bytes(png)
         cells={l:[*rects[l],xy[0]/20,xy[1]/20] for l,(_,_,_,_,xy) in tiles.items()}
@@ -206,6 +244,11 @@ def export(assets,jar,out,group=None):
             assert [(a['count'],a['hz'],a['seek']) for a in audio.values()]==[(12701,11025,1661),(16632,11025,1661)]
             audio[251]['envelope44']=[[0,0,0],[16632,32768,32768]]
             m['clone']=dict(symbol=169,mounts=clone_mounts,frames=clone,nested=clone_anim)
+        if group=='down-u':
+            assert [(a['count'],a['hz'],a['seek']) for a in audio.values()]==[(10656,11025,1661)]
+            child_audio={i:decode_sound(g,i,dest/f'sound-{i}.wav',inpoint44=5700 if i==128 else 0) for i in (128,113,276)}
+            assert [(a['count'],a['hz'],a['seek']) for a in child_audio.values()]==[(5775,11025,1661),(4130,11025,1661),(6048,11025,1661)]
+            m['clone']=dict(symbol=285,mounts=down_u_mounts,frames=down_u_clone,nested=down_u_anim,nestedSymbol=30,audio=child_audio,cues={28:[128,113],37:[276,113]})
         doc=(json.dumps(m,separators=(',',':'))+'\n').encode();(dest/'manifest.json').write_bytes(doc)
         print(group,W['sha'](doc),len(doc),len(png),flush=True)
 if __name__=='__main__':
