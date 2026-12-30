@@ -86,6 +86,8 @@ SUITES = {
            for key in ("j", "u", "cancel", "j-whiff", "u-whiff")},
         "missing-air": Case("stock-default-karin-air.browser.mjs", {"BVN_KARIN_AIR_MISSING": "stock-karin-air/sound-58.wav"}),
         **{f"landing-{key}": Case("stock-default-karin-landing.browser.mjs", {"BVN_KARIN_LANDING_GROUP": key}) for key in ("double", "air-end", "roof")},
+        **{f"air-dash-{key}": Case("stock-default-karin-air-dash.browser.mjs", {"BVN_KARIN_AIR_DASH_GROUP": key}) for key in ("left", "right", "low")},
+        "missing-air-dash": Case("stock-default-karin-air-dash.browser.mjs", {"BVN_KARIN_AIR_DASH_MISSING": "stock-air-dash-fx/air.png"}),
     }, "BVN_KARIN_SHOT"),
 }
 

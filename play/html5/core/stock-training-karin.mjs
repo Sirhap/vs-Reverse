@@ -3,7 +3,7 @@
 import { enterKarinFirstJ, stepKarinFirstJ, enterKarinForcedJ2, readKarinFirstJHitVO, readKarinChainHitVO } from "./stock-karin-first-j.mjs";
 import { enterKarinGround, stepKarinGround, sampleKarinGround, hasKarinGroundGrant, chooseKarinGround } from "./stock-karin-ground.mjs";
 import { advanceKarinProjectile, fireKarinProjectile, sampleKarinProjectile, hitKarinProjectile } from "./stock-karin-projectiles.mjs";
-import { stepKarinGroundDash, isKarinGroundDashReceipt } from "./stock-ground-dash.mjs";
+import { stepKarinGroundDash, isKarinGroundDashReceipt,stepKarinAirDash,isKarinAirDashReceipt } from "./stock-ground-dash.mjs";
 import { stockSecondJIntersection } from "./stock-second-j.mjs";
 
 import { karinFloorThrows } from "./stock-karin-throws.mjs";
@@ -272,6 +272,7 @@ function stepGround(entry, a, target, input, clock, constrainedX, clear, move) {
   const dash = stepKarinGroundDash(entry, { ...a, actorSymbol: symbol }, target, input, clock);
   if (dash) return dash;
   const air=stepAir(entry,a,input,clock);if(air)return air;
+  const airDash=stepKarinAirDash(entry,{...a,actorSymbol:symbol},target,input,clock);if(airDash)return airDash;
   const prior = a.active === "karin-ground" ? a.karinGround : null;
   const packs = entry.karinDirections, enabled = clock.actionEnabled !== false;
   if (prior && a.frame === prior.frame && input.jump && !input.attack && !input.skill && !input.super && !input.assist &&
@@ -315,7 +316,7 @@ function draw(entry, ctx, a, x, y) {
   if(a.active==="karin-upper-bisha"&&entry.karinUpperBisha)return entry.karinUpperBisha.draw(ctx,a.frame,x,y,a.facing,a.karinUpperBisha.childTick);
   if(a.active==="karin-neutral-bisha"&&entry.karinNeutralBisha)return entry.karinNeutralBisha.draw(ctx,a.frame,x,y,a.facing);
   if(a.active==="karin-throw"&&entry.karinThrows)return entry.karinThrows.draw(ctx,a.frame,x,y,a.facing);
-  if (a.active === "dash" && isKarinGroundDashReceipt(a.karinDash))
+  if (a.active === "dash" && (isKarinGroundDashReceipt(a.karinDash)||isKarinAirDashReceipt(a.karinDash)))
     return entry.dash.draw(ctx, { frame: a.frame, x, y, facing: a.facing });
   if(a.active==="karin-air"&&entry.karinAir)return entry.karinAir.draw(ctx,a.frame,x,y,a.facing);
   if (a.active === "karin-ground" && entry.karinDirections)
@@ -328,7 +329,7 @@ function body(entry, a) {
   if(a.active==="karin-upper-bisha"&&entry.karinUpperBisha)return entry.karinUpperBisha.bodyArea(a.frame,a.x,a.y,a.facing);
   if(a.active==="karin-neutral-bisha"&&entry.karinNeutralBisha)return entry.karinNeutralBisha.bodyArea(a.frame,a.x,a.y,a.facing);
   if(a.active==="karin-throw"&&entry.karinThrows)return entry.karinThrows.bodyArea(a.frame,a.x,a.y,a.facing);
-  if (a.active === "dash" && isKarinGroundDashReceipt(a.karinDash)) return entry.dash.body(a);
+  if (a.active === "dash" && (isKarinGroundDashReceipt(a.karinDash)||isKarinAirDashReceipt(a.karinDash))) return entry.dash.body(a);
   if(a.active==="karin-air"&&entry.karinAir)return entry.karinAir.bodyArea(a.frame,a.x,a.y,a.facing);
   if (a.active === "karin-ground" && entry.karinDirections)
     return entry.karinDirections[a.karinGround.group].bodyArea(a.frame, a.x, a.y, a.facing);
@@ -393,4 +394,5 @@ export { enterKarinFirstJ as enterJ, stepKarinFirstJ as stepJ, readKarinFirstJHi
 export const ground = Object.freeze({ directions, keepEnergy, stepGround, advanceShots, draw, body, chainArt, chainOptions,
   contact, projectileContact, audio,pollThrow,throwContact,stepThrowVictim,beginThrowHold,neutralCast,neutralCasterOnly,advanceNeutral,neutralContact,upperCast,releaseUpper,upperContact,superCast,advanceSuper,superContact,superConfirmation,beginSuperHold,reconcileExternalContacts,stepDefense,guardSample,guardResolve,clearDefense:clearKarinDefense,
   breakDefenseFreeze:h=>h?.kind==="break"&&h.attacker==="p1"&&h.target==="p2"&&h.id==="k1"&&h.effectType===2,
+  ownsEnergyTick:(old,next)=>isKarinAirDashReceipt(next.karinDash)&&next.karinDash!==old.karinDash,
   ownsDefenseEnergy:(old,next)=>next.active==="karin-guard"||old.active==="karin-guard"&&next.active==="move"&&next.pose==="idle" });

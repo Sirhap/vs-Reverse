@@ -7,6 +7,7 @@ import {isOriginalStockHeavyContact} from "./original-stock-heavy-hit.mjs";
 import {isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
 import {isOriginalLaunchImpactMedia} from "./original-stock-renji-direction-media.mjs";
 import {isOriginalNarutoThrow1Contact} from "./original-naruto-throw1.mjs";
+import {isOriginalAirDashClip} from "./stock-ground-dash-fx.mjs";
 import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
 import {createLocalRoundAudio} from "./local-round-audio.mjs";
 import {drawFirstFormLaunch} from "./stock-first-form-launch-draw.mjs";
@@ -14,7 +15,7 @@ import {drawFirstFormLaunch} from "./stock-first-form-launch-draw.mjs";
 export function createKarinGroundMedia(entry,{getSfxGain,rng=Math.random,slash,magicAudio}={}){
  if(entry?.id!=="karin"||!isOriginalKarinChain(entry.karinChain)||!isOriginalStockHeavyContact(entry.karinHeavy)||!isOriginalIchigoHurtVoice(entry.karinVoice)||!isOriginalLaunchImpactMedia(entry.karinLaunch))return null;
  const heavy=entry.karinHeavy,voice=entry.karinVoice,launch=entry.karinLaunch,dir=entry.karinDirections,type6=entry.karinType6,magic=entry.karinMagic,fire=entry.karinFire,guard=entry.karinGuard;
- if(guard&&!isVerifiedOriginalNarutoGuardPack(guard))return null;
+ if(guard&&!isVerifiedOriginalNarutoGuardPack(guard)||entry.karinAir&&!isOriginalAirDashClip(entry.karinAirDashFx))return null;
  if(entry.karinThrows&&(!isOriginalKarinThrows(entry.karinThrows)||!isOriginalNarutoThrow1Contact(entry.karinCatchFx)||!isOriginalTentenType6(type6)))return null;
  if((entry.karinProjectiles||entry.karinSuperBisha)&&!isOriginalStockFireImpact(fire))return null;
  if(dir&&(!isVerifiedOriginalFirstJFx(slash)||!isOriginalTentenType6(type6)||!magic||!magicAudio||!entry.dash?.dust||!entry.dash.audio))return null;
@@ -22,6 +23,7 @@ export function createKarinGroundMedia(entry,{getSfxGain,rng=Math.random,slash,m
   if(e.source===571){const cell=guard?.layout.contact[Math.max(1,e.age)-1];return cell?{image:guard.images.contact,cell}:null;}
   if(e.source===397)return entry.karinCatchFx.read(e.age);
   if(e.source===825)return fire.read(825,Math.max(0,e.age-1));
+  if(e.source===365)return entry.karinAirDashFx?.read(e.age);
   if(e.source===386)return entry.dash.dust(e.age);
   if(e.source===679)return launch.impact.read(e.age);
   if(e.source===507)return type6.readImpact(e.age);
@@ -33,7 +35,7 @@ export function createKarinGroundMedia(entry,{getSfxGain,rng=Math.random,slash,m
  let last=null,lastDash=null,attached=null;return Object.freeze({unlock:sound.unlock,step(animation,contacts,battle,worldRan){
   track.advance(animation);
   const a=battle.p2,clock=a.karinGround;if(worldRan&&clock!==last&&clock?.dustCue){track.mark({source:386,x:a.x,y:a.y,facing:a.facing,age:0});sound.play(18);track.cue(18);}last=clock;
-  if(worldRan&&a.karinDash!==lastDash){lastDash=a.karinDash;for(const e of a.karinDash?.events??[])if(e.type==="dash-launch"){track.mark({source:386,x:e.x,y:e.y,facing:e.facing,age:0});sound.play(18);track.cue(18);}}
+  if(worldRan&&a.karinDash!==lastDash){lastDash=a.karinDash;for(const e of a.karinDash?.events??[])if(e.type==="dash-launch"){track.mark({source:e.airborne?365:386,x:e.x,y:e.y,facing:e.facing,age:0});sound.play(18);track.cue(18);}}
   if(worldRan&&clock?.shine)track.flash(.2);
   if(worldRan&&(a.karinAirShots??[]).some(q=>q.floorShake))track.startShake(1,200);
   const victim=battle.p1;if(attached){

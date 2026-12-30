@@ -5,7 +5,7 @@ import {hasIkkakuChainGrant} from "./stock-ikkaku-first-j.mjs";
 import {createStockWalk,advanceStockWalkPosition,STOCK_WALK_PROFILES} from "./stock-walk.mjs";
 import {readRenjiGroundDashEntry} from "./stock-renji-ground-dash-entry.mjs";
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
-import {createJumpPreviewState,resumeJumpAfterDash,hasIkkakuAirDashGrant,hasKenpachiAirDashGrant,hasZeroAirDashGrant,hasSasukeAirDashGrant,hasSasukeXzAirDashGrant,hasChadAirDashGrant} from "./jump-preview-state.mjs";
+import {createJumpPreviewState,resumeJumpAfterDash,hasKarinAirDashGrant,hasIkkakuAirDashGrant,hasKenpachiAirDashGrant,hasZeroAirDashGrant,hasSasukeAirDashGrant,hasSasukeXzAirDashGrant,hasChadAirDashGrant} from "./jump-preview-state.mjs";
 import {resolveXianshiStage,XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 
@@ -358,6 +358,17 @@ export function stepKarinGroundDash(entry,a,b,i,c){
  if(!out)return null;
  karinDashReceipts.add(out.dash);
  return {...out.actor,...(out.dash.frame===32?{vecX:0,dampingX:0}:{}),karinDash:out.dash};
+}
+// Karin's air dash uses the same signed #425 frames, but the original
+// doDashAir pays 30, consumes remaining jump capacity, and uses dash_air.
+const karinAirDashReceipts=new WeakSet();
+export const isKarinAirDashReceipt=r=>karinAirDashReceipts.has(r);
+export function stepKarinAirDash(entry,a,b,i,c){
+ if(!entry?.karinAir||!isOriginalAirDashClip(entry.karinAirDashFx)||!isOriginalArcadeCandidateDash(entry.dash,"karin")||c.mode!==40||c.stage!==XIANSHI_STAGE||a.id!=="karin"||a.slot!=="p2"||a.actorSymbol!==425||!a.alive||!Number.isFinite(a.energy)||
+    (a.active==="dash"?(!a.airDash||!isKarinAirDashReceipt(a.karinDash)):(!hasKarinAirDashGrant(a.move)||a.karinAirSpent||i.skill)))return null;
+ const n=stepDash(a,b,i,c,{seat:2,cross:true,airOnly:true},{seat:2,entry:22,launch:25,stop:32,idle:36,fallFrom:36,speed:10,multiplier:3});
+ if(!n)return null;karinAirDashReceipts.add(n.dash);
+ return {...n.actor,...(n.dash.frame===32?{vecX:0,dampingX:0}:{}),karinDash:n.dash,karinDashFrom:a.active==="dash"?a.karinDashFrom:"air"};
 }
 // #602 F20/23/28/30: original speed12*3.5, no shadow call.
 const xzAirDashReceipts=new WeakSet();
