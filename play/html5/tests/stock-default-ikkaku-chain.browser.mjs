@@ -52,8 +52,11 @@ try{
  await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"train");
 
  if(proof){
-  assert(["direction","grants","steel","roof-grant","air","air-boundaries","air-roof-loop","air-dash","throws","ground-bisha","ground-bisha-low-qi","upper-bisha","upper-bisha-roof","super-bisha","super-bisha-low-qi","guard","bisha-grants","energy-burst","burst-contact","ground-dash","ground-dash-resource","ground-guard-break","guard-roof","guard-hit-o","dash-brake"].includes(proof));
-  if(proof==="dash-brake"){
+  assert(["direction","grants","steel","roof-grant","air","air-boundaries","air-roof-loop","air-dash","throws","ground-bisha","ground-bisha-low-qi","upper-bisha","upper-bisha-roof","super-bisha","super-bisha-low-qi","guard","bisha-grants","energy-burst","burst-contact","ground-dash","ground-dash-resource","ground-guard-break","guard-roof","guard-hit-o","dash-brake","burst-overdraw"].includes(proof));
+  if(proof==="burst-overdraw"){
+   const {proveIkkakuBurstOverdraw}=await import("./stock-ikkaku-energy-overdraw-proof.mjs");
+   await proveIkkakuBurstOverdraw(p,c,read,wait);
+  }else if(proof==="dash-brake"){
    const {proveDashBrake}=await import("./stock-ikkaku-ground-dash-brake-proof.mjs");
    await proveDashBrake(p,c,read,wait);
   }else if(proof==="guard-roof"||proof==="guard-hit-o"){
