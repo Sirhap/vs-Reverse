@@ -39,6 +39,8 @@ const dir=new URL("../assets/stock-bisha-cut-in/",import.meta.url);
 const manifestPin="88175024c36a35c8346f2743e07202a090cade2b4a092253e5f0029c8bef1ace";
 const assets=new WeakMap(),states=new WeakSet(),freeze=Object.freeze;
 export const isOriginalStockBishaCutIn=p=>assets.has(p);
+// Borrow an already verified strip for the original Didala upper media; pack retains disposal ownership.
+export function readStockBishaCutInStrip(pack){const a=assets.get(pack);return a?freeze({image:a.image,rows:freeze(a.rows.map(r=>freeze([...r])))}):null;}
 export async function loadOriginalStockBishaCutIn({signal}={}){
   if(signal?.aborted||dir.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||!globalThis.createImageBitmap)return null;
   let image;

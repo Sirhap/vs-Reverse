@@ -292,7 +292,9 @@ export function createDidalaBishaUpMedia(entry, { getSfxGain, random = Math.rand
       } else if (!s.cutInActive && cut) cut = null;
 
       if (!shined) { shined = true; track.flash(.3); } // FighterEffectCtrl.shine(16777215) -> alpha 0.3 once per cast
-      if (animation && s.soundCues?.length && lastSoundFrame !== s.frame) {
+      // Sound rows belong to the verified actor animation, not the separate visual effect pulse.
+      // A hit-stop phase can desynchronize these clocks (e.g. real F655 hit followed by F656 #279).
+      if (s.soundCues?.length && lastSoundFrame !== s.frame) {
         lastSoundFrame = s.frame;
         for (const pair of s.soundCues) {
           const idKey = `${pair[0]}:${pair[1]}`, key = CUE_KEYS[idKey];

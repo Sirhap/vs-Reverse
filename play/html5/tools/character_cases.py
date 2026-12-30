@@ -19,13 +19,15 @@ class Suite:
 
 
 DIDALA_ENTRY = "stock-default-didala-ground.browser.mjs"
-DIDALA_ROUTES = "touch jump air-j air-u air-dash throws throws-keyboard guard bisha left mirror direction grants bomb up-u down-u".split()
+DIDALA_ROUTES = "touch jump air-j air-u air-dash throws throws-keyboard guard bisha upper-bisha left mirror direction grants bomb up-u down-u".split()
 DIDALA_MISSING = {
     "missing-air-j": "stock-didala-air-j/actor.png",
     "missing-air-u": "stock-didala-air-u/actor.png",
     "missing-throw": "stock-didala-throw2/sound-279.wav",
     "missing-bisha": "stock-didala-bisha/actor.png",
     "missing-bisha-sound": "stock-didala-bisha/sound-338.wav",
+    "missing-upper-bisha": "stock-didala-bisha-up/actor.png",
+    "missing-upper-bisha-sound": "stock-didala-bisha-up/sound-358.wav",
 }
 
 IKKAKU_ENTRY = "stock-default-ikkaku-chain.browser.mjs"

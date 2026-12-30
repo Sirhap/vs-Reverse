@@ -46,7 +46,7 @@ export async function exerciseDidalaBisha({p, c}) {
     });
     assert.equal(btn.hidden, false);
     assert.equal(btn.text, "必");
-    assert.equal(btn.aria, "二号地面必杀");
+    assert.equal(btn.aria, "二号必杀，向上加必杀为上必杀");
     assert(btn.visible, `super2 touch button visible and hittable: ${JSON.stringify(btn)}`);
 
     // Pure-module Qi>=100 threshold check (no live battle state touched or injected).
@@ -71,9 +71,9 @@ export async function exerciseDidalaBisha({p, c}) {
     assert.equal(gate.up.entered, false, "super+up rejected");
     assert.equal(gate.down.entered, false, "super+down rejected");
 
-    // 1. Direction-key + Numpad5 negative cases via real keyboard (ArrowUp+Numpad5, ArrowDown+Numpad5).
+    // 1. Down+Numpad5 remains unimplemented, while true Up+Numpad5 is now tested independently in upper-bisha.
     const directionCases = [];
-    for (const dirKey of ["ArrowUp", "ArrowDown"]) {
+    for (const dirKey of ["ArrowDown"]) {
       const pre = await fullIdle();
       const obs0 = await observed(), t0 = pre.tick + 1;
       await p.keyboard.down(dirKey);

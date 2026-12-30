@@ -545,7 +545,8 @@ test("media: factory admission, cut-in/flash/sounds/shadow/idle lifecycle with r
     for (const anim of [true, false]) {
       const cur = anim ? s : stepDidalaBishaUp(pack, s, { animation: false, worldRan: !s.casterOnly });
       const actor = { ...base, ...cur, frame: cur.frame, didalaBishaUp: cur, cachedBodyFrame: cur.bodyWarm ? cur.frame : null };
-      media.step(anim, actor, battle, { worldRan: anim ? !s.casterOnly : false, target: victim, camera: battle.camera });
+      // The original signed F656 actor cue can arrive between effect pulses after a real F655 hit.
+      media.step(anim && cur.frame !== 656, actor, battle, { worldRan: anim ? !s.casterOnly : false, target: victim, camera: battle.camera });
 
       if (cur.frame === 583 && anim) {
         assert.ok(Math.abs(media.witness().shine - 0.3) < 1e-9);
