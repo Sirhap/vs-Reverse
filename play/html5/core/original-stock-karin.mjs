@@ -13,6 +13,7 @@ const pins=Object.freeze({dash:"77d0e5ed12f23937ce66fee091e6314ae03360c821f545f2
  "up-j":"ac9012af7368a5989277d46044a8300b8be78ad364f968af2a5df5ba0f6fe4b7",
  "down-u":"09a8a7ffbc370d5c5daaf9a2a321362118ba8ec1225b59bc3b16c62e16bf44ad",
  projectiles:"6aed238309b4d631649ad36fc735aa4d7786f343225a722db031441190f9ca03",
+ throws:"943741d41cb17afd0713111b417e913aa059f8522f3e54c9b3e9dca0a7f1c75d",
  chain:"006436d677beca5501862bd37f9e6659adb470ff8defe871c30bee944e9cf254",
  reactions:"ac7a2078c22dcba94de42b37d520e7ed1d698cb1c069fbe4075b925feb9831df"});
 const own=new WeakMap();
@@ -21,6 +22,7 @@ export const loadOriginalKarinChain=o=>load("chain",o),isOriginalKarinChain=p=>o
 export const loadOriginalKarinProjectiles=o=>load("projectiles",o),isOriginalKarinProjectiles=p=>own.get(p)==="projectiles";
 export const KARIN_DIRECTION_GROUPS=Object.freeze(["down-j","up-j","down-u"]);
 export const loadOriginalKarinDirection=(g,o)=>KARIN_DIRECTION_GROUPS.includes(g)?load(g,o):null,isOriginalKarinDirection=(p,g)=>KARIN_DIRECTION_GROUPS.includes(g)&&own.get(p)===g;
+export const loadOriginalKarinThrows=o=>load("throws",o),isOriginalKarinThrows=p=>own.get(p)==="throws";
 export const loadOriginalKarinDash=o=>load("dash",o);
 export const loadOriginalKarinMotion=o=>load("motion",o),loadOriginalKarinFirstJ=o=>load("j1",o),loadOriginalKarinReactions=o=>load("reactions",o);
 export const isOriginalKarinMotion=p=>own.get(p)==="motion",isOriginalKarinFirstJ=p=>own.get(p)==="j1",isOriginalKarinReactions=p=>own.get(p)==="reactions";

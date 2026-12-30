@@ -15,8 +15,8 @@ OUTER = (65536, -4, 4, 65536, -17, -444)
 GROUPS = {'dash':set(range(22,36)), 'motion': {1, *range(10,19), *range(49,74), *range(1076,1135)},
           'j1': set(range(165,179)), 'chain': {*range(188,207),*range(215,243),*range(246,271)},
           'down-j':set(range(287,318)), 'up-j':set(range(342,383)), 'down-u':set(range(444,478)), 'projectiles':{*range(400,430),*range(494,522)},
-          'reactions': {*range(965,973),*range(989,1039),*range(1051,1058),*range(1150,1220),*range(1227,1252)}}
-CUES = {'dash':{},'motion':{1080:293,1110:179},'j1':{167:44},'chain':{191:44,217:58,219:61,248:99,250:61},'down-j':{288:106,308:44,313:44},'up-j':{344:58,345:44,351:99,352:44,358:133,362:61},'down-u':{446:179,455:196},'projectiles':{403:99,404:170,407:170,410:170,498:207,499:61},'reactions':{1053:396,1167:44,1183:416}}
+          'throws':{*range(530,544),*range(550,569)}, 'reactions': {*range(965,973),*range(989,1039),*range(1051,1058),*range(1150,1220),*range(1227,1252)}}
+CUES = {'dash':{},'motion':{1080:293,1110:179},'j1':{167:44},'chain':{191:44,217:58,219:61,248:99,250:61},'down-j':{288:106,308:44,313:44},'up-j':{344:58,345:44,351:99,352:44,358:133,362:61},'down-u':{446:179,455:196},'projectiles':{403:99,404:170,407:170,410:170,498:207,499:61},'throws':{535:99,5351:61,557:133,5571:61},'reactions':{1053:396,1167:44,1183:416}}
 def export(assets,jar,out):
     source=assets/'fighter/karin.swf'; raw=source.read_bytes()
     assert W['sha'](raw)==SHA and W['sha'](jar.read_bytes())==T['FFDEC_SHA']
@@ -42,7 +42,8 @@ def export(assets,jar,out):
         elif k==26 and b[0]&2 and not b[0]&1:filtered.discard(W['u16'](b,1))
         if k==15 and f in wanted:
             assert b[2:]==(bytes.fromhex('080100000000e433bd32') if f==1053 else b'\0')
-            cues[f]=W['u16'](b)
+            key=f*10+1 if f in GROUPS['throws'] and f in cues else f
+            assert key not in cues;cues[key]=W['u16'](b)
         tags.append((k,b))
         if k==1:
             assert f not in wanted or not filtered
@@ -55,7 +56,7 @@ def export(assets,jar,out):
             if name:
                 if name in ('zh1atm','zh11atm','zh3atm'):
                     assert sym==(68 if name=='zh3atm' else 169) and color==J['COLOR_IDENTITY'];fire[name]=[sym,mat];continue
-                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','k4atm','kj1atm','kj21atm','kj22atm','kj2atm','zh2atm') and (name=='AImain' or sym==4)
+                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','k4atm','kj1atm','kj21atm','kj22atm','kj2atm','zh2atm','sh1atm','sh12atm','sh2atm','sh22atm') and (name=='AImain' or sym==4)
                 if name!='AImain':markers[name]=mat
                 continue
             assert color[0][:3]==(256,256,256) and color[1]==(0,0,0,0) and 0<=color[0][3]<=256
@@ -71,8 +72,9 @@ def export(assets,jar,out):
                 else:anim=[[sym,W['IDENTITY']]]
                 children[sym]=anim;leaves.update(leaf for leaf,_ in anim)
         assert visual or 25<=f<=30 or 298<=f<=301
-        rows[f]=[visual,markers.get('bdmn'),next((markers[k] for k in ('k1atm','k2atm','k3atm','k4atm','kj1atm','kj21atm','kj22atm','kj2atm','zh2atm') if k in markers),None)]
+        rows[f]=[visual,markers.get('bdmn'),next((markers[k] for k in ('k1atm','k2atm','k3atm','k4atm','kj1atm','kj21atm','kj22atm','kj2atm','zh2atm','sh1atm','sh12atm','sh2atm','sh22atm') if k in markers),None)]
         if f>=287 and f<478:rows[f].append(next((k for k in ('kj1atm','kj21atm','kj22atm','kj2atm','zh2atm') if k in markers),None))
+        if f in GROUPS['throws']:rows[f].append(next((k for k in ('sh1atm','sh12atm','sh2atm','sh22atm') if k in markers),None))
         if f in GROUPS['projectiles']:
             if len(rows[f])==3:rows[f].append(None)
             rows[f].append(fire)
@@ -104,7 +106,7 @@ def export(assets,jar,out):
     assert W['rect'](g(32,151),2)[0]==(0,1319,0,810)
     shot_mark={'symbol':152,'shape':151,'bounds':[0,1319,0,810]}
     leaves.update(shot_leaves)
-    assert sorted(f for f in wanted if rows[f][2] is not None)==[167,168,191,192,219,220,250,251,308,309,313,314,344,345,346,352,353,362,363,364,456,457,458]
+    assert sorted(f for f in wanted if rows[f][2] is not None)==[167,168,191,192,219,220,250,251,308,309,313,314,344,345,346,352,353,362,363,364,456,457,458,531,532,536,537,551,552,557,558]
     assert rows[167][2]==(25675,0,0,28498,98,-379)
     assert rows[167][1]==(28580,0,0,74412,-271,-477)
     rasters={}
