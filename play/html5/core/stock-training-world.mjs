@@ -1,3 +1,4 @@
+import {isYinGroundClock} from "./stock-yin-ground.mjs";
 import {isSasukeXzSuperBisha} from "./stock-sasuke-xz-super-bisha.mjs";
 import {ownsStockNarutoReplacement,stepStockNarutoReplacement} from "./stock-naruto-replacement.mjs";
 import {isVerifiedOriginalStockIchigoGuard} from "./original-stock-ichigo-guard.mjs";
@@ -374,7 +375,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   const effect={paused:manuallyPaused,effectAnimation:effectAnimation??((before.outerTick+1)%2===0)};
   // #373 F190 or #503 F258 and #602 F479 slowDown(.5) both map to ratio 1.5 for 500ms.
   // GameCtrl's fighter divider resets on changes; EffectCtrl keeps its residue.
-  const slowCandidate=trainingCandidate(owner.resources),slowKey=slowCandidate?.ulquiorraGround?"ulqSlow":slowCandidate?.uryuuDownJ?"uryuuSlow":(slowCandidate?.xzUpJ||slowCandidate?.xzSuperBisha)?"xzUpJSlow":slowCandidate?.kenpachiGround?"kenpachiSlow":slowCandidate?.karinDirections?"karinSlow":null;
+  const slowCandidate=trainingCandidate(owner.resources),slowKey=slowCandidate?.ulquiorraGround?"ulqSlow":slowCandidate?.uryuuDownJ?"uryuuSlow":(slowCandidate?.xzUpJ||slowCandidate?.xzSuperBisha)?"xzUpJSlow":slowCandidate?.kenpachiGround?"kenpachiSlow":slowCandidate?.karinDirections?"karinSlow":slowCandidate?.yinDirectionJ?"yinSlow":null;
   let ulqSlow=null;
   if(slowKey){
    ulqSlow={...(before[slowKey]??{left:0,occurred:false,residual:0}),effectAnimation:effect.effectAnimation};
@@ -580,7 +581,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   if(ichigoDash&&before.p1.active==="dash"&&next.p1.active.includes("bisha")){const stopped=cancelIchigoFloorDash(before.p1);if(stopped)ichigoDash=stopped;}
   if(ichigoDash&&before.p1.active==="dash"&&next.p1.active==="hurt"&&next.contacts.some(c=>c.kind==="hit"&&c.target==="p1"))ichigoDash=freeze({...ichigoDash,phase:"hurt",events:freeze([...ichigoDash.events,freeze({type:"dash-hurt",frame:ichigoDash.frame,seat:1})])});
   const worldRan=next.tick>before.tick;
-  if(ulqSlow){const q=next.p2.xzSuperBisha,superSlow=q!==before.p2.xzSuperBisha&&isSasukeXzSuperBisha(slowCandidate?.xzSuperBisha,q)&&q.slow?.factor===1.5&&q.slow.durationMs===1000;const xzCue=slowKey==="xzUpJSlow"&&isSasukeXzUpJ(slowCandidate.xzUpJ,next.p2.xzUpJ)&&next.p2.xzUpJ.slow?.factor===1.5&&next.p2.xzUpJ.slow.durationMs===500;if(!manuallyPaused&&(superSlow||worldRan&&(next.p2.ulquiorraGround?.slowCue||next.p2.uryuuDownJ?.slowCue||next.p2.kenpachiGround?.slowCue||next.p2.karinGround?.slowCue||xzCue))){before.clock.setAnimateFps(20);ulqSlow={...ulqSlow,left:superSlow?60:30,occurred:true};}next={...next,[slowKey]:freeze(ulqSlow)};}
+  if(ulqSlow){const q=next.p2.xzSuperBisha,superSlow=q!==before.p2.xzSuperBisha&&isSasukeXzSuperBisha(slowCandidate?.xzSuperBisha,q)&&q.slow?.factor===1.5&&q.slow.durationMs===1000;const xzCue=slowKey==="xzUpJSlow"&&isSasukeXzUpJ(slowCandidate.xzUpJ,next.p2.xzUpJ)&&next.p2.xzUpJ.slow?.factor===1.5&&next.p2.xzUpJ.slow.durationMs===500;if(!manuallyPaused&&(superSlow||worldRan&&(next.p2.ulquiorraGround?.slowCue||next.p2.uryuuDownJ?.slowCue||next.p2.kenpachiGround?.slowCue||next.p2.karinGround?.slowCue||slowKey==="yinSlow"&&next.p2.yinGround!==before.p2.yinGround&&isYinGroundClock(slowCandidate,next.p2.yinGround)&&next.p2.yinGround.slowCue||xzCue))){before.clock.setAnimateFps(20);ulqSlow={...ulqSlow,left:superSlow?60:30,occurred:true};}next={...next,[slowKey]:freeze(ulqSlow)};}
   if(!manuallyPaused&&!worldRan&&before.p1.energyBurst?.hold===0&&ownsStockEnergyBurst(bankaiPack?.burst,before.p1.energyBurst))next={...next,p1:{...next.p1,energyBurst:stepStockEnergyBurst(bankaiPack.burst,before.p1.energyBurst,{effectAnimation:effect.effectAnimation})}};
   if(!manuallyPaused&&!worldRan&&before.p2.energyBurst?.hold===0&&ownsStockEnergyBurst(trainingCandidate(owner.resources)?.energyBurst,before.p2.energyBurst))next={...next,p2:{...next.p2,energyBurst:stepStockEnergyBurst(trainingCandidate(owner.resources).energyBurst,before.p2.energyBurst,{effectAnimation:effect.effectAnimation})}};
   if(!manuallyPaused&&!worldRan&&before.p2.narutoReplacement?.hold===0&&ownsStockNarutoReplacement(trainingCandidate(owner.resources)?.narutoReplacement,before.p2.narutoReplacement))next={...next,p2:{...next.p2,narutoReplacement:stepStockNarutoReplacement(trainingCandidate(owner.resources).narutoReplacement,before.p2.narutoReplacement,{effectAnimation:effect.effectAnimation})}};

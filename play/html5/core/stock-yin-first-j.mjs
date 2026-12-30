@@ -1,16 +1,24 @@
 import {STOCK_WALK_SPEED_PLUS} from "./stock-walk.mjs";
 import {isOriginalYinFirstJ,isOriginalYinChain} from "./original-stock-yin.mjs";
+import {hasYinGroundGrant} from "./stock-yin-ground.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
 const live=new WeakSet(),own=s=>{live.add(s);return Object.freeze(s);};
 const hit=Object.freeze({id:"k1",power:20,hitType:2,hitx:5,hity:0,hurtTime:300,hurtType:0,isBreakDef:false});
-const attack=i=>i?.attack===true&&!["left","right","up","down","guard","catch","jump","dash","skill","super","assist"].some(k=>i[k]);
+const attack=i=>i?.attack===true&&!["left","right","up","down","guard","catch","jump","dash","super","assist"].some(k=>i[k]);
 export function enterYinFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false}={}){
  if(!enabled||preempted||alive!==true||grounded!==true||!attack(input)||a?.id!=="yin"||
    a.actorSymbol!=null&&a.actorSymbol!==435||![1,-1].includes(a.facing)||a.vecY!==0||![a.x,a.y].every(Number.isFinite)||
    !(a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<23&&a.vecX===10*a.facing))return null;
  return own({id:"yin",actorSymbol:435,pose:"attack",actionLabel:"砍1",actionState:10,frame:151,
   x:a.x,y:a.y,facing:a.facing,vecX:0,dampingX:0,vecY:0,pendingEntry:true,soundFrame:null});
+}
+// F421/F516 source permissions directly restart J1 from the current vector.
+export function enterYinGrantedJ1(e,a,input,{enabled=true,x=a.x,speedPlus=.5}={}){
+ if(!enabled||!attack(input)||a?.id!=="yin"||!a.alive||!a.grounded||a.active!=="yin-ground"||
+   !hasYinGroundGrant(e,a.yinGround,"j1")||a.frame!==a.yinGround.frame||!isOriginalYinFirstJ(e.firstJ))return null;
+ return own({id:"yin",actorSymbol:435,pose:"attack",actionLabel:"砍1",actionState:10,frame:151,
+  x:x+(a.vecX??0)*speedPlus,y:a.y,facing:a.facing,vecX:0,dampingX:0,vecY:0,pendingEntry:false,soundFrame:null});
 }
 // Original Timeline_1 #435 callbacks. Each continuation pays the previous
 // vector once and starts from zero until its own authored move callback.

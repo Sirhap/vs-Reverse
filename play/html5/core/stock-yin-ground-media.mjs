@@ -1,4 +1,6 @@
-import {isOriginalYinChain} from "./original-stock-yin.mjs";
+import {isYinGroundClock,yinDirectionPack} from "./stock-yin-ground.mjs";
+import {tintStockGroundDashShadowPixels} from "./stock-ground-dash-shadow-paint.mjs";
+import {isOriginalYinChain,isOriginalYinDirection} from "./original-stock-yin.mjs";
 import {isOriginalTentenType6} from "./original-tenten-type6.mjs";
 import {isOriginalLaunchImpactMedia} from "./original-stock-renji-direction-media.mjs";
 import {isVerifiedOriginalFirstJFx} from "./original-first-j-fx.mjs";
@@ -7,27 +9,59 @@ import {createLocalRoundAudio} from "./local-round-audio.mjs";
 import {drawFirstFormLaunch} from "./stock-first-form-launch-draw.mjs";
 // Type2 remains the shared ordinary first-J painter. Gin's k3/k4 are the
 // genuine Type1 slash and k5 the Type6 heavy slash + heavy target reaction.
-export function createYinGroundMedia(entry,slash,{getSfxGain,rng=Math.random}={}){
+function shadows(entry){
+ const cache=new Map(),rows=[];
+ let captures=0,interval=0;
+ function capture(q){
+  if(cache.has(q.frame))return cache.get(q.frame);
+  const bitmap=new OffscreenCanvas(512,512),ctx=bitmap.getContext("2d",{willReadFrequently:true});
+  if(!yinDirectionPack(entry,q.group).draw(ctx,q.frame,256,256,1))throw Error("Missing original #435 shadow frame");
+  const img=ctx.getImageData(0,0,512,512);
+  img.data.set(tintStockGroundDashShadowPixels(img.data,[150,150,150]));ctx.putImageData(img,0,0);cache.set(q.frame,bitmap);return bitmap;
+ }
+ return {advance(a){
+   const q=a?.yinGround;
+   if(a?.active==="yin-ground"&&isYinGroundClock(entry,q)&&q.shadow){
+    if(++interval===3){interval=0;captures++;rows.push({bitmap:capture(q),x:a.renderX??a.x,y:a.renderY??a.y,facing:a.facing,alpha:.8});}
+   }else if(!rows.length)interval=0;
+   for(let i=0;i<rows.length;i++)if((rows[i].alpha-=.1)<=0)rows.splice(i,1);
+  },
+  draw(ctx){for(let i=rows.length-1;i>=0;i--){const r=rows[i];ctx.save();try{ctx.globalAlpha*=r.alpha;ctx.translate(r.x,r.y);ctx.scale(r.facing,1);ctx.drawImage(r.bitmap,-256,-256);}finally{ctx.restore();}}},
+  count:()=>captures,dispose(){cache.clear();rows.length=0;}
+ };
+}
+export function createYinGroundMedia(entry,slash,{getSfxGain,rng=Math.random,magicAudio}={}){
  if(entry?.id!=="yin"||!isOriginalYinChain(entry.yinChain)||!isOriginalTentenType6(entry.yinType6)||!isOriginalLaunchImpactMedia(entry.yinLaunch)||!isVerifiedOriginalFirstJFx(slash))return null;
- const {yinLaunch:launch,yinType6:heavy}=entry;
+ const {yinLaunch:launch,yinType6:heavy,yinMagic:magic,dash}=entry,shadow=shadows(entry);
+ if(!isOriginalYinDirection(entry.yinDirectionJ,"direction-j")||!isOriginalYinDirection(entry.yinDirectionU,"direction-u")||!magic||!magicAudio||!dash?.dust||!dash.audio)return null;
  const track=createStockHitEffectTrack(e=>{
   if(e.source===519){const cell=slash.frames[Math.max(0,e.age-1)];return cell?{image:slash.atlas,cell}:null;}
+  if(e.source===386)return dash.dust(e.age);
+  if(e.source===690){const cell=magic.frames[Math.max(0,e.age-1)];return cell?{image:magic.image,cell}:null;}
+  if(e.source===679)return launch.impact.read(e.age);
   if(e.source===507)return heavy.readImpact(e.age);
   return launch.floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age);
- });
- const sound=createLocalRoundAudio({1:slash.audio.hit,29:heavy.voice,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2]},[1,29,16,22,23],{getSfxGain});
+ },{stackShine:true});
+ const sound=createLocalRoundAudio({1:slash.audio.hit,4:magicAudio,6:launch.impact.audio,18:dash.audio,29:heavy.voice,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2]},[1,4,6,18,29,16,22,23],{getSfxGain});
  const play=n=>{sound.play(n);track.cue(n);};
- return Object.freeze({unlock:sound.unlock,step(animation,contacts,battle,worldRan){
-   track.advance(animation);
+ return Object.freeze({unlock:sound.unlock,step(animation,contacts,battle,prior,worldRan){
+   track.advance(animation);if(animation)shadow.advance(prior.p2);
+   const a=battle.p2,q=a.yinGround;
+   if(worldRan&&q!==prior.p2.yinGround&&isYinGroundClock(entry,q)){
+    if(q.dustCue){track.mark({source:386,x:a.x,y:a.y,facing:a.facing,age:0});play(18);}
+    if(q.shine)track.flash(.3);
+   }
    for(const h of contacts)if(h.attacker==="p2"&&h.kind==="hit"){
     const type=h.hitType;
-    if(type===1&&["k3","k4"].includes(h.id)){track.mark({source:519,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});play(1);}
-    if(type===6&&h.id==="k5"){track.mark({source:507,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});play(29);track.flash();track.startShake(6,400);}
+    if(type===1&&["k3","k4","kj1","kj21"].includes(h.id)){track.mark({source:519,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});play(1);}
+    if(type===6&&["k5","kj2"].includes(h.id)){track.mark({source:507,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});play(29);track.flash();track.startShake(6,400);}
+    if(type===4&&["zh1","zh12","zh3","zh31"].includes(h.id)){track.mark({source:690,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});play(4);}
+    if(type===5&&h.id==="zh2"){track.mark({source:679,...h.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});play(6);track.flash();track.startShake(6,400);}
    }
    if(worldRan)for(const e of battle.p1.zhao3Events??[]){
     if(e.type==="victim-voice"){if(!sound.isPlaying(23))play(23);}
     else if(e.type==="normal-floor"||e.type==="low-floor"){track.mark({source:e.symbol,x:e.x,y:e.y,age:0});track.startShake(e.shakeY,500);play(e.soundId);}
    }
-  },draw:track.draw,drawReaction:(ctx,a)=>drawFirstFormLaunch(ctx,a,launch),
-  shiftY:track.shiftY,shine:track.shine,witness:track.witness,dispose:sound.destroy});
+  },draw:track.draw,drawShadows:shadow.draw,drawReaction:(ctx,a)=>drawFirstFormLaunch(ctx,a,launch),
+  shiftY:track.shiftY,shine:track.shine,witness:()=>({...track.witness(),captures:shadow.count()}),dispose(){sound.destroy();shadow.dispose();}});
 }

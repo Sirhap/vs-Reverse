@@ -36,7 +36,7 @@ function sourceFrame(p,n,target,stage){
  if(f===359)Object.assign(n,{slowCue:true,dustCue:true});
  if(f===361&&target&&[target.x,target.y,stage?.right].every(Number.isFinite)){
   const x=target.x<50?target.x+50:target.x>stage.right-50?target.x-50:target.x+50*n.facing;
-  Object.assign(n,{x,y:target.y,facing:x<target.x?1:-1,inAir:target.inAir===true,platformContact:target.platformContact??null,teleported:true});
+  Object.assign(n,{x,y:target.y,facing:x<target.x?1:-1,teleported:true});
  }
  if(f===363||f===451||f===457)n.shadow=true;
  if(f===365)Object.assign(n,{vecX:10*n.facing,vecY:0,dampingX:1,dampingY:0});

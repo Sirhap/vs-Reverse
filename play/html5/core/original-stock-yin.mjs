@@ -1,4 +1,5 @@
 // Ordinary Yin F2 #435: exact affine source cels and native mono/stereo audio.
+import {loadOriginalStockLightMagicHit} from "./original-stock-light-magic-hit.mjs";
 import {loadOriginalTentenType6,isOriginalTentenType6} from "./original-tenten-type6.mjs";
 import {loadOriginalLaunchImpactMedia,isOriginalLaunchImpactMedia} from "./original-stock-renji-direction-media.mjs";
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
@@ -77,8 +78,8 @@ async function load(group,{signal}={}){
 }
 
 async function loadTrainingExtras(signal){
- const [yinChain,yinType6,yinLaunch]=await Promise.all([loadOriginalYinChain({signal}),loadOriginalTentenType6({signal}),loadOriginalLaunchImpactMedia({signal})]);
- const ready=isOriginalYinChain(yinChain)&&isOriginalTentenType6(yinType6)&&isOriginalLaunchImpactMedia(yinLaunch);
- return {ready,fields:ready?{yinChain,yinType6,yinLaunch}:{},dispose(){for(const p of [yinChain,yinType6,yinLaunch])p?.dispose();}};
+ const [yinChain,yinType6,yinLaunch,yinDirectionJ,yinDirectionU,yinMagic]=await Promise.all([loadOriginalYinChain({signal}),loadOriginalTentenType6({signal}),loadOriginalLaunchImpactMedia({signal}),loadOriginalYinDirection("direction-j",{signal}),loadOriginalYinDirection("direction-u",{signal}),loadOriginalStockLightMagicHit()]);
+ const ready=isOriginalYinChain(yinChain)&&isOriginalTentenType6(yinType6)&&isOriginalLaunchImpactMedia(yinLaunch)&&isOriginalYinDirection(yinDirectionJ,"direction-j")&&isOriginalYinDirection(yinDirectionU,"direction-u")&&!!yinMagic;
+ return {ready,fields:ready?{yinChain,yinType6,yinLaunch,yinDirectionJ,yinDirectionU,yinMagic}:{},dispose(){for(const p of [yinChain,yinType6,yinLaunch,yinDirectionJ,yinDirectionU,yinMagic])p?.dispose();}};
 }
 export const yinStageTwo=Object.freeze([1026,1074,12,loadOriginalYinMotion,loadOriginalYinFirstJ,isOriginalYinMotion,isOriginalYinFirstJ,loadOriginalYinReactions,isOriginalYinReactions,loadTrainingExtras]);
