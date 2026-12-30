@@ -30,7 +30,7 @@ export const STOCK_JUMP_PROFILES = Object.freeze({
   didala:Object.freeze({symbolId:524,speed:10,jumpPower:16,jumpCapacity:2,frames:Object.freeze({idle:1,windup:45,launch:50,midair:55,fall:60,land:65,landIdleCallback:70})}),
   grimmjow:Object.freeze({symbolId:515,speed:12,jumpPower:15,jumpCapacity:2,frames:Object.freeze({idle:1,windup:52,launch:57,midair:62,fall:67,land:72,landIdleCallback:77})}),
   ikkaku:Object.freeze({symbolId:437,speed:11,jumpPower:15,jumpCapacity:2,frames:Object.freeze({idle:1,windup:50,launch:55,midair:60,fall:65,land:70,landIdleCallback:75})}),
-  toushirou:Object.freeze({symbolId:612,speed:8,jumpPower:16,jumpCapacity:2,frames:Object.freeze({idle:1,windup:53,launch:58,midair:63,fall:68,land:73,landIdleCallback:78})}),
+  toushirou:Object.freeze({symbolId:612,speed:8,jumpPower:16,jumpCapacity:2,airHitCapacity:1,frames:Object.freeze({idle:1,windup:53,launch:58,midair:63,fall:68,land:73,landIdleCallback:78})}),
   toushirou_wanjie:Object.freeze({symbolId:894,speed:10,jumpPower:18,jumpCapacity:2,frames:Object.freeze({idle:1,windup:35,launch:40,midair:45,fall:50,land:55,landIdleCallback:60})}),
   yin:Object.freeze({symbolId:435,speed:10,jumpPower:16,jumpCapacity:2,frames:Object.freeze({idle:1,windup:50,launch:55,midair:60,fall:65,land:70,landIdleCallback:75})}),
   orihime:Object.freeze({symbolId:503,speed:6.5,jumpPower:15,jumpCapacity:2,frames:Object.freeze({idle:1,windup:54,launch:59,midair:64,fall:69,land:74,landIdleCallback:79})}),
@@ -96,6 +96,7 @@ export function createStockJump(fighter, options = {}) {
     controllerOnFloor: true,
     frame: STOCK_JUMP_PROFILES[fighter].frames.idle, phase: "idle", actionState: 0, frameCallbacks: 0,
     jumpTimes: STOCK_JUMP_PROFILES[fighter].jumpCapacity,
+    ...(STOCK_JUMP_PROFILES[fighter].airHitCapacity!==undefined?{airHitTimes:STOCK_JUMP_PROFILES[fighter].airHitCapacity}:{}),
     jumpDelay: 0, jumpRegrantDelay: 0, landingAttackDelay: 0,
     jumpGranted: true, quickJumpGranted: false, dropGranted: true, landingAttackGranted: false,
     jumping: false, falling: false, horizontalAirGrant: false, landingGrant: false,
@@ -145,13 +146,13 @@ function enterFall(s) {
   }, "fall", STOCK_JUMP_PROFILES[s.fighter].frames.fall);
 }
 function enterLanding(s) {
-  const { jumpCapacity, frames } = STOCK_JUMP_PROFILES[s.fighter];
+  const { jumpCapacity, airHitCapacity, frames } = STOCK_JUMP_PROFILES[s.fighter];
   return goto({
     ...s, vecX: 0, vecY: 0, dampingX: 0, dampingY: 0,
     controllerOnFloor: true, falling: false, jumping: false, isApplyG: true,
     horizontalAirGrant: false, landingGrant: false,
     jumpGranted: false, dropGranted: false, quickJumpGranted: false,
-    jumpTimes: jumpCapacity, landingAttackDelay: 1, landingAttackGranted: false,
+    jumpTimes: jumpCapacity, ...(airHitCapacity!==undefined?{airHitTimes:airHitCapacity}:{}),landingAttackDelay: 1, landingAttackGranted: false,
   }, "landing", frames.land);
 }
 

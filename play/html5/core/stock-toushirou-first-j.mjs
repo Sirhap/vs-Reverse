@@ -1,3 +1,4 @@
+import {hasJumpLandingAttack} from "./jump-preview-state.mjs";
 import {createStockJump,stepStockJumpPhysics} from "./stock-jump.mjs";
 import {STOCK_WALK_SPEED_PLUS} from "./stock-walk.mjs";
 import {isOriginalToushirouFirstJ,isOriginalToushirouJ23,isOriginalToushirouDirection,isOriginalToushirouU,isOriginalToushirouDownU,isOriginalToushirouUpU} from "./original-stock-toushirou.mjs";
@@ -12,10 +13,10 @@ const cases=Object.freeze({
 });
 const neutralJ=i=>i?.attack===true&&!i.up&&!i.down&&!i.jump;
 const attack=i=>i?.attack===true&&!["left","right","up","down","guard","catch","jump","dash","skill","super","assist"].some(k=>i[k]);
-export function enterToushirouFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false}={}){
+export function enterToushirouFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false,fromLanding=false}={}){
  if(!enabled||preempted||alive!==true||grounded!==true||!attack(input)||a?.id!=="toushirou"||
    a.actorSymbol!=null&&a.actorSymbol!==612||![1,-1].includes(a.facing)||a.vecY!==0||![a.x,a.y].every(Number.isFinite)||
-   !(a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<27&&a.vecX===8*a.facing))return null;
+   !(a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<27&&a.vecX===8*a.facing||fromLanding&&a.pose==="jump"&&a.frame>=75&&a.frame<78&&hasJumpLandingAttack(a.move)))return null;
  return own({id:"toushirou",actorSymbol:612,pose:"attack",actionLabel:"砍1",actionState:10,frame:148,
   x:a.x,y:a.y,facing:a.facing,vecX:0,dampingX:0,vecY:0,pendingEntry:true,soundFrame:null});
 }

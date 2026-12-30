@@ -20,13 +20,15 @@ import {playCandidateGroundHurtVoice} from "./stock-candidate-hurt-voice.mjs";
 import {enterToushirouAir,stepToushirouAir,isToushirouAirClock,readToushirouAirHitVO,sampleToushirouAirContact,fireToushirouShot,advanceToushirouShots,isToushirouShot,sampleToushirouShot,hitToushirouShot} from "./stock-toushirou-air.mjs";
 import {createStockWalk} from "./stock-walk.mjs";
 import {stockJAllowsCatch} from "./stock-j-action.mjs";
-import {createJumpPreviewState,resumeJumpFromAction} from "./jump-preview-state.mjs";
+import {createJumpPreviewState,resumeJumpFromAction,hasJumpLandingAttack} from "./jump-preview-state.mjs";
 export const id="toushirou",symbol=612,hurtFrame=873,idleFrames=16;
 export {stepToushirouFirstJ as stepJ,readToushirouFirstJHitVO as readHitVO};
 export function enterJ(a,input,o={}){
  // The source earlier catch1 poll only preempts ordinary J when allowCatch()
  // is true. Keep its still-unported close capture outside this ground slice.
  const {roleEntry,mode,target,bodyOf,actorSnapshot}=o;
+ if(mode===40&&o.fromLanding&&isOriginalToushirouAir(roleEntry?.toushirouAir)&&hasJumpLandingAttack(actorSnapshot?.move))
+  return enterToushirouFirstJ({...a,move:actorSnapshot.move},{...input,left:false,right:false},o);
  if(mode===40&&isOriginalToushirouJ23(roleEntry?.toushirouChain)&&input?.attack&&(input.left||input.right)&&target&&bodyOf&&actorSnapshot){
   const b=bodyOf(actorSnapshot),t=bodyOf(target);
   if(b&&t&&!stockJAllowsCatch(a,{attackerBody:{...b,x:b.x+a.x-actorSnapshot.x},targetBody:t,targetY:target.y,targetActionState:target.actionState}))
@@ -150,7 +152,9 @@ function keepEnergy(entry,a){
  if(!isOriginalToushirouDirection(entry.toushirouDirection))return {};
  return {energy:a.energy,energyMax:a.energyMax??100,energyCooldown:a.energyCooldown??0,energyOverLoad:a.energyOverLoad===true};
 }
-export const ground=Object.freeze({directions,keepEnergy,stepGround,chainArt,chainOptions,contact,victimHurt,stepVictim,audio,advanceShots,draw,body,projectileContact,hasDetachedContacts:(e,a,w)=>w.mode===40&&w.animation&&(a.toushirouAirShots??[]).some(q=>q.phase==="flight"&&isToushirouShot(e.toushirouAir,q)),ichigoAirBody:e=>isOriginalToushirouAir(e.toushirouAir)});
+const landingAttack=(e,a)=>isOriginalToushirouAir(e.toushirouAir)&&a.id===id&&a.slot==="p2"&&hasJumpLandingAttack(a.move);
+const movementOptions=(e,a,c)=>c.mode===40&&a.slot==="p2"&&isOriginalToushirouAir(e.toushirouAir)?{roleAirJump:true}:undefined;
+export const ground=Object.freeze({directions,keepEnergy,stepGround,chainArt,chainOptions,contact,victimHurt,stepVictim,audio,advanceShots,draw,body,projectileContact,landingAttack,movementOptions,hasDetachedContacts:(e,a,w)=>w.mode===40&&w.animation&&(a.toushirouAirShots??[]).some(q=>q.phase==="flight"&&isToushirouShot(e.toushirouAir,q)),ichigoAirBody:e=>isOriginalToushirouAir(e.toushirouAir)});
 // Reuse the shared effect clock and the source Type6/ordinary voice packs.
 // k1/k2 Type1 still belongs to the existing shared first-J renderer.
 export function createToushirouChainMedia(entry,{getSfxGain,rng=Math.random,slash,magicAudio}={}){
