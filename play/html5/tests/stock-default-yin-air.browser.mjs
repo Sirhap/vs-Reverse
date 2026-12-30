@@ -93,6 +93,18 @@ try{
    if(u){assert(h.some(z=>z.yinGround.effects.some(e=>e.source===280)&&z.yinGround.effects.some(e=>e.source===246)));assert(h.every(z=>!z.yinGround.effects.some(e=>e.source===543||e.source===261)));assert(obs.formats.some(x=>x[0]===33888&&x[1]===22050));}
   }else assert.equal(hits.length,0,JSON.stringify(hits));
   console.log(JSON.stringify({route,frames:{j:[...new Set(j.map(z=>z.yinAirClock.frame))],u:[...new Set(uu.map(z=>z.yinAirClock.frame))]},hits,actor:obs.actor,pcm:obs.formats.filter(x=>[2778,11688,12691].includes(x[0]))}));
+ }else if(["j-air-target","u-air-target"].includes(route)){
+  const u=route.startsWith("u"),pre=await approach(u?64:29),t=pre.tick;
+  await press(["Numpad2"],launch);
+  if(!u)await wait(z=>z.f.p2.y<530,"actual J caster altitude before source",4);
+  // P1 takes a real jump on the same input poll as P2's source attack, not a synthetic elevated body.
+  await press(["KeyK",u?"Numpad4":"Numpad1"],z=>z.f.yinAirClock?.phase===(u?"air-u":"air-j")&&z.f.p1.pose==="jump");
+  await wait(idle,"air-vs-air recovery");const h=await rowsFrom(t),hits=h.flatMap(z=>z.contacts.filter(c=>c.attacker==="p2"&&c.target==="p1"&&c.id===(u?"tz":"tk")).map(c=>({c,fromY:z.p2.y,toY:z.p1.y}))),m=await p.evaluate(()=>yinObserved);
+  assert.equal(hits.length,1,JSON.stringify({hits,air:h.filter(z=>z.yinAirClock).map(z=>[z.yinAirClock.frame,z.p2.x,z.p2.y,z.p1.x,z.p1.y])}));
+  const hit=hits[0];assert(hit.fromY<570&&hit.toY<570,JSON.stringify(hit));assert.equal(hit.c.hpAfter,u?900:960);assert.equal(hit.c.hurtVelocity.y,u?10:8);
+  assert(h.some(z=>z.yinGround.effects.some(e=>e.source===(u?507:690))));
+  if(u){assert(h.some(z=>z.yinGround.effects.some(e=>e.source===280)&&z.yinGround.effects.some(e=>e.source===246)));assert(m.formats.some(q=>q[0]===33888&&q[1]===22050));assert(h.every(z=>!z.yinGround.effects.some(e=>e.source===543||e.source===261)));}
+  console.log(JSON.stringify({route,hit,actor:m.actor,pcm:m.formats.filter(q=>[2778,11688,12691,33888].includes(q[0]))}));
  }else if(["dash-left","dash-right"].includes(route)){
   const face=route==="dash-left"?-1:1,dir=face===-1?"ArrowLeft":"ArrowRight",opp=face===-1?"ArrowRight":"ArrowLeft";
   await wait(ready,"dash birth");
