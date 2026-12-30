@@ -1,3 +1,6 @@
+import {ownsArcadeOneTailKon} from "./stock-arcade-one-tail-kon.mjs";
+import {readStockKonAttackRect} from "./stock-kon-assist-contact.mjs";
+import {STOCK_KON_ASSIST_HIT} from "./stock-kon-assist-state.mjs";
 import {isOneTailUpperAction,ownsOneTailAirI} from "./stock-arcade-naruto-one-tail-air-i.mjs";
 import {startOneTailSIFly,startOneTailWIFly,startOneTailIFly} from "./stock-arcade-ground-u-fly.mjs";
 import {enterChadAir,stepChadAir,resumeChadAir} from "./stock-chad-air.mjs";
@@ -57,6 +60,14 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
   if(!valid(a)||a.cachedBodyFrame!==a.frame)return null;
   return toRect(a.pose==="hurt"||["down-j-fly","zhao3-fly","throw2-fly","bisha-fly","upper-bisha-fly","air-u-heavy-down"].includes(a.active)?entry.reactions.bodyArea(a.frame,a.x,a.y,a.facing):a.active==="native-air-j"?entry.arcadeChadAir.bodyArea(a.frame,a.x,a.y,a.facing):a.pose==="j1"?entry.firstJ.bodyArea(a.frame,a.x,a.y,a.facing):a.pose==="dash"?entry.dash.body(a):entry.body(a));
  }
+ function sampleKon(kon,target){
+  if(!ownsArcadeOneTailKon(kon,resources,receipts)||!kon.hitActive||!valid(target)||!target.alive||!target.canBeHit||target.hitGap!==0||!floor(target)||target.isTouchSide||!["idle","walk","hurt","j1"].includes(target.pose))return null;
+  const r=readStockKonAttackRect(kon.frame);if(!r)return null;
+  const left=kon.x+(kon.direct===1?r.x:-r.x-r.width),top=kon.y+r.y,contact=stockSecondJIntersection({left,top,right:left+r.width,bottom:top+r.height},body(target));if(!contact)return null;
+  if(target.hp<=10)return f({boundary:"naruto-one-tail-kon-fatal"});
+  const hit=f({attacker:"kon",target:entry.id,frame:kon.frame,hitVO:STOCK_KON_ASSIST_HIT,power:10,hpBefore:target.hp,hpAfter:target.hp-10,hitRect:contact,pushX:kon.direct,hurtTime:300});
+  hits.set(hit,{attacker:kon,target});return hit;
+ }
  function sample(attacker,target,{animation=false,opposingPair=false,earlierContact=false,simultaneous=false}={}){
   if(!valid(target)||!animation||!opposingPair||earlierContact||simultaneous||target.isTouchSide||attacker?.isTouchSide||
     target.alive!==true||target.canBeHit!==true||target.hitGap!==0||!["idle","walk","hurt","j1","dash"].includes(target.pose)||!(target.hp>0)||spent.has(attacker))return null;
@@ -75,7 +86,7 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
   else if(zhao){if(!floor(target)&&!(attack.hitVO.id==="zh32"&&target.inAir&&target.j4Launch&&target.zhao3FirstLaunch))return null;}
   else if(!floor(target)&&!airJFollow&&!fourAirPair||!air&&!dive&&!ownsOneTailAirI(attacker,mission)&&!floor(attacker))return null;
   const contact=stockSecondJIntersection(attack.rect,body(target));if(!contact)return null;
-  const vo=attack.hitVO,hit=f({attacker:"naruto",target:entry.id,frame:attack.frame,hitVO:vo,power:vo.power,hpBefore:target.hp,hpAfter:Math.max(0,target.hp-vo.power),hitRect:contact,pushX:vo.hitx*attacker.facing,hurtTime:vo.hurtTime,...(airJFollow?{airJFollow:true,victimYBefore:target.y}:{}),...(fourAirPair?{airborneVictim:true,victimYBefore:target.y,attackerInAir:attacker.inAir}:{} )});
+  const vo=attack.hitVO,power=Math.trunc(vo.power*(attacker.attackRate??1)),hit=f({attacker:"naruto",target:entry.id,frame:attack.frame,hitVO:vo,power,hpBefore:target.hp,hpAfter:Math.max(0,target.hp-power),hitRect:contact,pushX:vo.hitx*attacker.facing,hurtTime:vo.hurtTime,...(airJFollow?{airJFollow:true,victimYBefore:target.y}:{}),...(fourAirPair?{airborneVictim:true,victimYBefore:target.y,attackerInAir:attacker.inAir}:{} )});
   hits.set(hit,{attacker,target});if(hit.hpAfter===0)terminal.set(hit,{mission,entry,resources,receipts,attacker,victim:target});return hit;
  }
  function airborneContact(attacker,target,shots,{skipBody=false}={}){
@@ -112,7 +123,8 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
   const vo=pack.hitVO,hit=f({attacker:"naruto",target:entry.id,frame:isDown?445:408,hitVO:vo,power:vo.power,hpBefore:0,hpAfter:0,hitRect:r.contact,pushX:vo.hitx*shot.facing,hurtTime:vo.hurtTime,detached:true});
   lockedHits.set(hit,{death,attacker,victim:target});return {hit,shot:r.updated};
  }
- function beginHurt(hit,target){
+ function beginHurt(hit,target){const n=beginHurtRaw(hit,target);return n&&hit.power!==hit.hitVO.power&&n.hp!==hit.hpAfter?own({...n,hp:hit.hpAfter}):n;}
+ function beginHurtRaw(hit,target){
   const authority=hits.get(hit);if(!valid(target)||authority?.target!==target||spent.has(authority.attacker)||!(hit.hpAfter>0))return null;
   hits.delete(hit);spent.add(authority.attacker);
   if(authority.attacker.active==="naruto-yw-si"){const a=startOneTailSIFly(target,hit);return a?own(a):null;}
@@ -234,5 +246,5 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
  function moveArrows(a,animation,speedPlus=.5){if(valid(a)&&entry.id!=="uryuu")return a;return valid(a)?own({...a,uryuuArrows:f((a.uryuuArrows??[]).map(v=>stepUryuuFirstArrow(entry.arrowCombat.arrow,v,{animation,stage,speedPlus})).filter(Boolean))}):null;}
  function replaceArrow(a,index,old,arrow,receipt){if(!valid(a)||entry.id!=="uryuu"||a.uryuuArrows?.[index]!==old||!isOwnedUryuuFirstArrow(entry.arrowCombat.arrow,arrow)||!claimNarutoDownArrowClash(receipt,old,arrow))return null;const list=[...a.uryuuArrows];list[index]=arrow;return own({...a,uryuuArrows:f(list)});}
  function arrowContact(a,index,arrow){if(!valid(a)||!a.uryuuArrows?.[index])return null;const list=[...a.uryuuArrows];list[index]=arrow;return own({...a,uryuuArrows:f(list),qi:Math.min(300,a.qi+2)});}
- return f({beginTarget,body,justHit:(a,id)=>valid(a)&&a.active==="hurt"&&a.lastHurtId===id,sample,airborneContact,sampleShot,sampleClone,sampleLockedShot,beginHurt,stepHurt,retainGauges,capture,push,advance,chadAirContact,moveArrows,replaceArrow,arrowContact});
+ return f({beginTarget,body,justHit:(a,id)=>valid(a)&&a.active==="hurt"&&a.lastHurtId===id,sample,sampleKon,airborneContact,sampleShot,sampleClone,sampleLockedShot,beginHurt,stepHurt,retainGauges,capture,push,advance,chadAirContact,moveArrows,replaceArrow,arrowContact});
 }

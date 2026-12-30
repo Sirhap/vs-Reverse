@@ -1,3 +1,4 @@
+import {trialOneTailKon} from "./arcade-naruto-one-tail-kon-live.mjs";
 import {trialOneTailReplacement} from "./arcade-naruto-one-tail-replacement-live.mjs";
 import {trialOneTailSteel} from "./arcade-naruto-one-tail-steel-live.mjs";
 import {trialOneTailSuperGrants} from "./arcade-naruto-one-tail-super-grants-live.mjs";
@@ -46,6 +47,7 @@ export async function trialNarutoWankai(p,jProof=false,hurtRival=null,jumpProof=
  if(oneSIProof==="air"){await trialOneTailAirSuper(p,{read,run});return;}
  if(typeof oneSIProof==="string"&&oneSIProof.startsWith("steel-")){await trialOneTailSteel(p,{read,run},oneSIProof.slice(6));return;}
  if(oneSIProof==="replacement"){await trialOneTailReplacement(p,{read,run});return;}
+ if(oneSIProof==="kon"){await trialOneTailKon(p,{read,run});return;}
  if(oneSIProof==="walking"){await trialOneTailWalkingSuper(p,{read,run});await trialOneILive(p,{read,run},false,true);return;}
  if(oneIProof||oneWIProof||oneSIProof){await trialOneILive(p,{read,run},oneWIProof,oneSIProof);return;}
  if(oneThrow2Proof){await trialOneTailThrow2Live(p,{read,run,cdp});return;}
