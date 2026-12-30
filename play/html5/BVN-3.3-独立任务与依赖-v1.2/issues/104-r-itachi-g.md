@@ -79,3 +79,7 @@
 真实J1 F144/J3 F185分别紧接S+U F475/476，朝远原#285 0伤、F24尾→25清，J3前置原#113恰一次而分身双音不触发。真实早J1 F137、J2 F161、走动F11按↓+U各0根/0子、无根10656原音、未假借中U；正常返回标题。冷分别缺 stock-itachi-down-u/actor.png 与 sound-276.wav，各blocked=1/停1/6，未入战。原F489–495 grants后续W+U及地面/上必杀仅签名时钟证明，尚未接入正常消费者；守防许可、水平双持优先级、非满气与其他宿主仍未完整实证，104保持部分。
 
 完整相关旧消费者真回归：新增S+U签名加载后，旧S+J真实左#169 F53一次130→870，原#825/543/261与原两出招PCM和附火声；旧中U真实左#61一次70→930，原#507/543/261及原两根音、正常标题均exit0。统一 make test-character CHARACTER=itachi CASE=down-u-source,down-u-clock,down-u-left,down-u-mirror,down-u-grants,down-u-missing-art,down-u-missing-sound 可重验；最终构建、库存、1256/1256 Node/Python全过。
+
+## 原W+U第一段招3 F300–323与独立#178签名源（未接实战）
+
+用户原 itachi.swf #566，F301 +10气与#128；F303 原 fire("zh3atm",{x:{start:20,add:-.8},y:{start:-20,add:.8},hits:1,hold:.9})及#113，F303–305原挂点深24/#178 (65536,0,0,65536,-52,-830)，脱体后不双画。F310 原 setZhao3("招32")/setBishaUP，F319 endAct→324 idle。原#178共12帧，F3 loop→1、F7 hit、F8/10/12空、F11 total−1 原删除；原无main marker，Bullet.setHitVO缓存原F1 #175完整bounds(0,920,0,900)，非借#61碰撞。实际Chrome签名原24主帧、12子帧、32646非透明像素；原外层缩放后的独立缓存框46.064575×45.063171，两原PCM 7200/4130@11025 mono 与既有精确原音逐样本差0，四个独立篡改全部拒绝。原raw zh3 Type6 60 / x3/y−3 / hurt500 / hurtType0 不破防；此片仅原源，时钟/消费者及F330招32另立独立证据，不能计为实战或关闭104。

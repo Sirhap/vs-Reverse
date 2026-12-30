@@ -8,6 +8,7 @@ import {loadOriginalStockFireImpact,isOriginalStockFireImpact} from "./original-
 const pins=Object.freeze({dash:"4a701f3331649d7ba57e8ba6abc897c6f81e9c73343213b903c624c40bbcb90a",motion:"c735c275fba9fd3bc08b47c1fc4af4b170d5aa86dad124e55c7d6ea4a0ea276e",
  j1:"72b62e7ac4d8905f4a31bbf7743f5876f7b4d635a51416e6fcc3e2b300779d48",
  "down-u":"396a2b0a9b72c331cd35e54a18dd187a8ace6f96f6f412b17896d5e6b78ee983",
+ "up-u":"f509039ac345b7c52f67465411671726326e9a791415f0bb4ed7b8e32c0ee873",
  "down-j":"d2c4303254b3b333035130de856626742b690641ce0ae2a230f93f249a96516f",
  "neutral-u":"866cc463cfbcba435b61a84e931894a72f0dec7ff36b19a1b422cdd8787fd1ac",
  chain:"baa49d7b0159afa530c3df9c291dab3705a0768a74d273db51126c6dc1ec0771",
@@ -17,6 +18,7 @@ export const loadOriginalItachiDash=o=>load("dash",o);
 export const loadOriginalItachiMotion=o=>load("motion",o),loadOriginalItachiFirstJ=o=>load("j1",o),loadOriginalItachiReactions=o=>load("reactions",o);
 export const loadOriginalItachiDownU=o=>load("down-u",o),isOriginalItachiDownU=p=>own.get(p)==="down-u";
 export const loadOriginalItachiDownJ=o=>load("down-j",o),isOriginalItachiDownJ=p=>own.get(p)==="down-j";
+export const loadOriginalItachiUpU=o=>load("up-u",o),isOriginalItachiUpU=p=>own.get(p)==="up-u";
 export const loadOriginalItachiNeutralU=o=>load("neutral-u",o),isOriginalItachiNeutralU=p=>own.get(p)==="neutral-u";
 export const loadOriginalItachiChain=o=>load("chain",o),isOriginalItachiChain=p=>own.get(p)==="chain";
 export const isOriginalItachiMotion=p=>own.get(p)==="motion",isOriginalItachiDash=p=>own.get(p)==="dash",isOriginalItachiFirstJ=p=>own.get(p)==="j1",isOriginalItachiReactions=p=>own.get(p)==="reactions";
@@ -70,8 +72,10 @@ async function load(group,{signal}={}){
   function fireMarker(f){
    const mark=m.fire.frames[f]?.[1];
    if(!image.size||!Number.isInteger(f)||!mark)return null;
-   const mount=m.fire.mounts[382],[x,y]=point(mount,0,0);
-   const [l,t]=point(mount,...point(mark,0,0)),[r,b]=point(mount,...point(mark,1319/20,810/20));
+   const mount=m.fire.mounts[group==="up-u"?303:382],[x,y]=point(mount,0,0);
+   // #178 has no named main; Bullet caches the whole original F1 bounds.
+   const bounds=group==="up-u"?m.fire.bounds:[0,0,1319/20,810/20];
+   const [l,t]=point(mount,...point(mark,bounds[0],bounds[1])),[r,b]=point(mount,...point(mark,bounds[2],bounds[3]));
    const sx=m.outer[0]/65536,sy=m.outer[3]/65536;
    return Object.freeze({localX:x,localY:y,outerX:m.outer[4]/20,outerY:m.outer[5]/20,
     rect:Object.freeze({x:l*sx-x,y:t*sy-y,width:(r-l)*sx,height:(b-t)*sy})});
