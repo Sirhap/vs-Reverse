@@ -75,6 +75,7 @@ SUITES = {
         "source-up-u": Case("original-toushirou-up-u.browser.mjs"),
         "source-air": Case("original-toushirou-air.browser.mjs"),
         "source-throws": Case("original-toushirou-throws.browser.mjs"),
+        "source-neutral-bisha": Case("original-toushirou-neutral-bisha.browser.mjs"),
         "throws-clock": Case("stock-toushirou-throws-clock.browser.mjs"),
         "air-clock": Case("stock-toushirou-air-clock.browser.mjs"),
         "air-j": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_DIRECTION":"air-j"}),
