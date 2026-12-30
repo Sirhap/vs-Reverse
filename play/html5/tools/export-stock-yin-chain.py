@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract signed original Gin #435 chain or directional ground group."""
+"""Extract signed original Gin #435 simple root combat groups."""
 import argparse,json,math,runpy,subprocess
 from collections import defaultdict
 from pathlib import Path
@@ -26,7 +26,12 @@ SPECS={
    {"招1":(402,431),"招2":(449,455),"招21":(456,482),"招3":(500,527)},
    {403:[176],406:[48],416:[48],457:[187],464:[192],502:[176],504:[48],512:[48]},
    {"zh1":[406,407],"zh12":[416,417],"zh2":[465,466],"zh3":[504,505,506],"zh31":[511,512,513]},
-   {((256,256,256,256),(5,255,255,0))})
+   {((256,256,256,256),(5,255,255,0))}),
+ "throws":(
+   {"摔1":(535,546),"摔2":(553,586)},
+   {},
+   {"sh1":[536,537],"sh12":[541,542],"sh2":[554,555],"sh22":list(range(560,573)),"sh23":[576,577,578]},
+   set())
 }
 SHARED={48:("stock-yin-j1","aea0cc09bcad43244dcbcaa9de1776fa149b653f30a98132b05781d72ac92b29"),
         118:("stock-yin-chain","9a27299db8f912fadba882ac305dc35bdbc0a9bd005ae78867f49e92a5a8f5e2")}

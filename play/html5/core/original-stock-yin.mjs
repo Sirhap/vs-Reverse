@@ -10,11 +10,13 @@ const pins=Object.freeze({
  "reactions": "1d74b1f8bc73feeec45bd1a9b1937bce181e5adda57103042e41a73b90d5b98b",
  "chain": "4bd578e7f8bc017a09a02758585f522e2031c7c7c59e2a4885872a3fb5b9b8fb",
  "direction-j": "0a0e37f213c544500c82a4c96d36db97487040d03c1fd377c117a3cc8a231940",
- "direction-u": "b5cbdb41d5c8f496c01d3930382be6679b8959dd20dd4c53af98c8c9157554f3"
+ "direction-u": "b5cbdb41d5c8f496c01d3930382be6679b8959dd20dd4c53af98c8c9157554f3",
+ "throws": "730b0485c170bcc6979647d7c4a2f0c52a6db41cc71e3fbbfa53db0eb33f0134"
 });
 const own=new WeakMap();
 export const loadOriginalYinDash=o=>load("dash",o);
 export const loadOriginalYinMotion=o=>load("motion",o),loadOriginalYinFirstJ=o=>load("j1",o),loadOriginalYinReactions=o=>load("reactions",o);
+export const loadOriginalYinThrows=o=>load("throws",o),isOriginalYinThrows=p=>own.get(p)==="throws";
 export const loadOriginalYinChain=o=>load("chain",o),isOriginalYinChain=p=>own.get(p)==="chain";
 export const loadOriginalYinDirection=(group,o)=>["direction-j","direction-u"].includes(group)&&Object.hasOwn(pins,group)?load(group,o):Promise.resolve(null);
 export const isOriginalYinDirection=(p,group)=>["direction-j","direction-u"].includes(own.get(p))&&(group===undefined||own.get(p)===group);
@@ -48,7 +50,7 @@ async function load(group,{signal}={}){
    }else map.set(f,pcm);
   }
   if(signal?.aborted)throw Error("cancelled");
-  const row=f=>Number.isInteger(f)&&Object.hasOwn(m.rows,f)?m.rows[f]:null,tagged=group==="chain"||group.startsWith("direction-");
+  const row=f=>Number.isInteger(f)&&Object.hasOwn(m.rows,f)?m.rows[f]:null,tagged=group==="chain"||group==="throws"||group.startsWith("direction-");
   function box(idx,f,x,y,face){
    const value=row(f)?.[idx],mark=tagged&&idx===2?value?.[1]:value;if(!image.size||!mark||!valid(x,y,face))return null;
    const corners=[[0,0],[1319/20,0],[0,810/20],[1319/20,810/20]].map(p=>point(m.outer,...point(mark,...p)));
