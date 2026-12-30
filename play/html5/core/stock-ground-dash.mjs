@@ -405,7 +405,7 @@ function endYinDash(a,phase){
  const end=freeze({...r,phase,events:freeze([event("dash-"+phase,r.frame,a,2)])});owners.set(end,p);return end;
 }
 export const cancelYinGroundDash=a=>hasYinGroundDashBishaGrant(a)?endYinDash(a,"cancel"):null;
-export const interruptYinGroundDash=a=>!a?.airDash&&a?.yinDashReceipt?.phase==="brake"?endYinDash(a,"hurt"):null;
+export const interruptYinGroundDash=a=>(!a?.airDash||a.grounded&&!a.inAir)&&a?.yinDashReceipt?.phase==="brake"?endYinDash(a,"hurt"):null;
 export function stepYinGroundDash(entry,a,b,i,c){
  const art=entry?.dash,p={seat:2,entry:30,launch:31,stop:42,idle:45,speed:10,multiplier:2},opts={seat:2,cross:true,candidateGround:true,airOnly:false};
  if(!isOriginalArcadeCandidateDash(art,"yin")||c.mode!==40||c.stage!==XIANSHI_STAGE||a.id!=="yin"||a.actorSymbol!==435||a.slot!=="p2"||!a.alive||!Number.isFinite(a.energy))return null;
