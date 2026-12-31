@@ -71,7 +71,8 @@ try{
   w=await wait(w=>w.s?.loading?.phase==="ready-boundary"&&w.s.loading.completed===6,"six signed jobs",1200);assert.deepEqual(w.s.events.filter(e=>e.type==="load-complete").map(e=>e.job.id),["ichigo","itachi","kon","garra","xianshi",null]);
   assert.deepEqual(w.s.events.find(e=>e.type==="load-complete"&&e.job.kind==="fight-bgm").job.tracks[1],{id:"itachi",url:"assets/bgm/sasuke.mp3",rate:.7});
   w=await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"true battle");assert.equal(w.f.p2.id,"itachi");
-  if(process.env.BVN_ITACHI_DOWN_J){const {exerciseItachiDownJ}=await import("./helpers/itachi-down-j.mjs");await exerciseItachiDownJ({p,c,route:process.env.BVN_ITACHI_DOWN_J});}
+  if(process.env.BVN_ITACHI_INPUT){const {exerciseItachiInput}=await import("./helpers/itachi-input.mjs");await exerciseItachiInput({p,c,route:process.env.BVN_ITACHI_INPUT});}
+  else if(process.env.BVN_ITACHI_DOWN_J){const {exerciseItachiDownJ}=await import("./helpers/itachi-down-j.mjs");await exerciseItachiDownJ({p,c,route:process.env.BVN_ITACHI_DOWN_J});}
   else if(process.env.BVN_ITACHI_DOWN_U){const {exerciseItachiDownU}=await import("./helpers/itachi-down-u.mjs");await exerciseItachiDownU({p,c,route:process.env.BVN_ITACHI_DOWN_U});}
   else if(process.env.BVN_ITACHI_UP_J){const {exerciseItachiUpJ}=await import("./helpers/itachi-up-j.mjs");await exerciseItachiUpJ({p,c,route:process.env.BVN_ITACHI_UP_J});}
   else if(process.env.BVN_ITACHI_FOLLOW){const {exerciseItachiFollow}=await import("./helpers/itachi-up-u-follow.mjs");await exerciseItachiFollow({p,c,route:process.env.BVN_ITACHI_FOLLOW});}

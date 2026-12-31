@@ -14,11 +14,14 @@ const actions=Object.freeze({
  "砍3":{start:175,moveAt:178,move:10,damp:1,grant:185,end:192,idle:197,next:"砍4",cues:[180,181],vo:vo("k3",80,3,3,0,400)},
  "砍4":{start:203,end:225,idle:234,cues:[206,209],vo:vo("k4",100,6,-1,-7,500)}
 });
+// #566 走 loops to F10 at F23. FighterMcCtrler.setMoveAction also
+// grants both upper commands, but neither downward skill.
+export const isItachiWalk=a=>a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<23&&a.vecX===10*a.facing;
 const attack=i=>i?.attack===true&&!["left","right","up","down","guard","catch","jump","dash","skill","super","assist"].some(k=>i[k]);
 export function enterItachiFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false}={}){
  if(!enabled||preempted||alive!==true||grounded!==true||!attack(input)||a?.id!=="itachi"||
    a.actorSymbol!=null&&a.actorSymbol!==566||![1,-1].includes(a.facing)||a.vecY!==0||![a.x,a.y].every(Number.isFinite)||
-   !(a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<23&&a.vecX===10*a.facing))return null;
+   !(a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&isItachiWalk(a)))return null;
  return own({id:"itachi",actorSymbol:566,pose:"attack",actionLabel:"砍1",actionState:10,frame:136,
   x:a.x,y:a.y,facing:a.facing,vecX:0,dampingX:0,vecY:0,soundFrame:null});
 }

@@ -13,7 +13,7 @@ try{
   const stage={left:-1000,right:2000,bottom:600,playerBottom:570,floors:[]},input={up:true,skill:true},opt={chainPack:chain,downUPack:down},out=[];
   for(const dir of [1,-1]){
    const a={id:'itachi',actorSymbol:566,slot:'p2',active:'move',pose:'idle',frame:1,actionState:0,alive:true,grounded:true,x:300,y:570,facing:dir,vecX:0,vecY:0};
-   let s=U.enterItachiUpU(pack,a,input,opt);if(!s||U.enterItachiUpU(pack,{...a,frame:13,pose:'walk',vecX:10*dir},input,opt)||U.enterItachiUpU(pack,a,{skill:true},opt)||U.enterItachiUpU({...pack},a,input,opt)||U.stepItachiUpU(pack,s,{worldRan:false})!==s)throw Error('admission');
+   let s=U.enterItachiUpU(pack,a,input,opt);if(!s||U.enterItachiUpU(pack,{...a,frame:13,pose:'walk',vecX:10*dir},input,opt)?.x!==300+5*dir||U.enterItachiUpU(pack,{...a,frame:23,pose:'walk',vecX:10*dir},input,opt)||U.enterItachiUpU(pack,a,{skill:true},opt)||U.enterItachiUpU({...pack},a,input,opt)||U.stepItachiUpU(pack,s,{worldRan:false})!==s)throw Error('admission');
    const jGates=[],j0=J.enterItachiFirstJ(a,{attack:true},{alive:true,grounded:true});let j=j0;
    for(const [f,allow] of [[144,false],[161,false],[185,false],[217,true]]){
     while(j.frame<f-1)j=J.stepItachiFirstJ(j,{animation:true,chainPack:chain});const x={...a,...j,active:'candidate-j',candidateJ:j};if(U.enterItachiUpU(pack,x,input,opt))throw Error('early gate');

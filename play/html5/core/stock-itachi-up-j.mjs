@@ -2,18 +2,19 @@
 // FighterMcCtrler.beHit calls doAction directly, retaining state 16 while
 // clearing the grant. MainTimeline's second kj2 definition wins.
 import {isOriginalItachiUpJ} from "./original-stock-itachi.mjs";
+import {isItachiWalk} from "./stock-itachi-first-j.mjs";
 import {readStockFirstJHitVO} from "./stock-first-j.mjs";
 import {stockSecondJIntersection} from "./stock-second-j.mjs";
 const clocks=new WeakMap(),F=Object.freeze;
 const own=(pack,s)=>{clocks.set(s,pack);return F(s);};
 const vo=F({id:"kj2",power:120,hitType:6,hitx:0,hity:10,hurtTime:0,hurtType:1,isBreakDef:true});
 export const isItachiUpJClock=(p,s)=>isOriginalItachiUpJ(p)&&clocks.get(s)===p;
-export function enterItachiUpJ(p,a,input,{enabled=true}={}){
+export function enterItachiUpJ(p,a,input,{enabled=true,speedPlus=.5}={}){
  if(!enabled||!isOriginalItachiUpJ(p)||a?.id!=="itachi"||a.actorSymbol!==566||!a.alive||!a.grounded||a.inAir||
-    a.active!=="move"||a.pose!=="idle"||a.frame!==1||a.actionState!==0||a.vecY!==0||a.vecX!==0||
-    ![1,-1].includes(a.facing)||![a.x,a.y].every(Number.isFinite)||input?.up!==true||input.attack!==true||
+    a.active!=="move"||a.actionState!==0||a.vecY!==0||!(a.pose==="idle"&&a.frame===1&&a.vecX===0||isItachiWalk(a))||
+    ![1,-1].includes(a.facing)||![a.x,a.y,speedPlus].every(Number.isFinite)||input?.up!==true||input.attack!==true||
     ["down","left","right","skill","super","special","guard","dash","assist","jump","catch","burst"].some(k=>input[k]))return null;
- return own(p,{frame:412,pose:"attack",actionLabel:"砍技2",actionState:11,x:a.x,y:a.y,facing:a.facing,
+ return own(p,{frame:412,pose:"attack",actionLabel:"砍技2",actionState:11,x:a.x+a.vecX*speedPlus,y:a.y,facing:a.facing,
   vecX:0,vecY:0,dampingX:0,dampingY:0,qiDelta:0,soundFrame:null,counterGrant:false,slowCue:false});
 }
 export function triggerItachiCounter(p,a,incoming){

@@ -1,6 +1,6 @@
 // #566 ordinary 招1. Only the signed F382 callback may issue a #61.
 import {isOriginalItachiNeutralU} from "./original-stock-itachi.mjs";
-import {readItachiChainHitVO} from "./stock-itachi-first-j.mjs";
+import {isItachiWalk,readItachiChainHitVO} from "./stock-itachi-first-j.mjs";
 import {createStockGroundProjectile,advanceStockGroundProjectile,resolveStockGroundProjectileContact} from "./stock-ichigo-ground-u.mjs";
 
 const clocks=new WeakMap(),shots=new WeakMap();
@@ -12,7 +12,7 @@ export function enterItachiU(pack,a,input,{chainPack,enabled=true,speedPlus=.5}=
     ["left","right","up","down","attack","jump","dash","guard","catch","super","special","burst","assist"].some(k=>input[k]))return null;
  const j=a.candidateJ,link=a.active==="candidate-j"&&j?.frame===a.frame&&a.frame>=185&&a.frame<192&&readItachiChainHitVO(chainPack,j)?.id==="k3";
  const move=a.active==="move"&&a.actionState===0&&(a.pose==="idle"&&a.frame===1&&a.vecX===0||
-   a.pose==="walk"&&a.frame>=10&&a.frame<23&&a.vecX===10*a.facing);
+   isItachiWalk(a));
  if(!link&&!move)return null;
  return own(clocks,pack,{pose:"attack",actionLabel:"招1",actionState:11,frame:372,facing:a.facing,
    x:a.x+a.vecX*speedPlus,y:a.y,vecX:0,vecY:0,dampingX:0,qiDelta:0,soundFrame:null,fire:false});

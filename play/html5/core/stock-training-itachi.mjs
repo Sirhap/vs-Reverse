@@ -30,9 +30,9 @@ function neutralCast(entry,a,input,c,x,clear){
 function stepGround(entry,a,b,input,c,x,clear){
  if(!enabled(entry,c.mode)||!isOriginalItachiDownJ(entry.itachiDownJ)||a.slot!=="p2")return;
  const upJ=entry.itachiUpJ,stance=a.active==="itachi-up-j"?a.itachiUpJ:
-  enterItachiUpJ(upJ,{...a,x,actorSymbol:symbol},input,{enabled:c.actionEnabled!==false});
+  enterItachiUpJ(upJ,{...a,x,actorSymbol:symbol},input,{enabled:c.actionEnabled!==false,speedPlus:c.speedPlus});
  if(stance){
-  const s=stepItachiUpJ(upJ,stance,{...c,constrainedX:x,target:b});
+  const s=stepItachiUpJ(upJ,stance,{...c,constrainedX:a.active==="itachi-up-j"?x:stance.x,target:b});
   const actor={...a,...s,actorSymbol:symbol,active:"itachi-up-j",itachiUpJ:s,candidateJ:null,cachedBodyFrame:c.animation?s.frame:a.cachedBodyFrame,qi:Math.min(300,a.qi+s.qiDelta)};
   return s.pose==="idle"?clear({...actor,itachiUpJ:null}):actor;
  }
