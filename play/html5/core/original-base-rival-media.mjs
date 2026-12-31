@@ -35,7 +35,7 @@ export function createBaseRivalMedia(fighter,actor,pins,extend){
    return {x:x+(face===1?left:-left-width),y:y+top,width,height};
   }
   const p=Object.freeze({
-   ...extend?.(group,m,()=>images.get("actor")),
+   ...extend?.(group,m,(name="actor")=>images.get(name),sounds),
    face(role){return Object.hasOwn(m.faces,role)?images.get(role)??null:null;},
    sound(frame){return Number.isInteger(frame)?sounds.get(frame)??null:null;},
    voice(role,{busy=false,rate=1,random=Math.random}={}){

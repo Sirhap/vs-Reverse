@@ -7,15 +7,17 @@ import {createBaseRivalMedia} from "./original-base-rival-media.mjs";
 import {loadOriginalStockLightMagicHit} from "./original-stock-light-magic-hit.mjs";
 import {loadOriginalStockFireImpact,isOriginalStockFireImpact} from "./original-stock-fire-impact.mjs";
 import {juggoShotMedia} from "./original-juggo-shot-media.mjs";
+import {juggoAttackerMedia} from "./original-juggo-attacker-media.mjs";
 const core=createBaseRivalMedia("juggo",505,Object.freeze({
  "up-u":"4282b98bef3d03c3de563c0d1ef6f6ef2d2d6019bb9da71788b99e0ba3936aee",
+ "down-u":"1fe2e2abc1e56df9555eb1a84b31f6d778620520381d067558f086326344689f",
  "neutral-u":"8a9562e6e8cfbbd46eff3119221827a626dc17a3ce2735359d1b6ccd39e89407",
  motion:"8dd6f18b6ebd9d39c983805f734fedd66a1b3247d7319518c8fd52f377aebb75",
  chain:"2094672ca93129a2222182e0724f9a9ccc021c9c866b609f2a5bb640ee432c9a",
  "direction-j":"5d850542b4fb253258b34caec74ccb43358d653fa560af38f919c810f7f74c9f",
  j1:"d9aca48eaf9bbf2fdf98012a6f1c521cb28c2613f8805be7519ff62908223b7e",
  encounter:"6a5950dd30ac7cbdba0d6c1d82349e8323bdf8b13daaeed0010a96870d863aaa",
-}),juggoShotMedia);
+}),(...args)=>juggoShotMedia(...args)??juggoAttackerMedia(...args));
 export const loadOriginalJuggoMotion=opts=>core.load("motion",opts);
 export const loadOriginalJuggoFirstJ=opts=>core.load("j1",opts);
 export const loadOriginalJuggoEncounter=opts=>core.load("encounter",opts);
@@ -34,3 +36,4 @@ export const loadOriginalJuggoDirectionJ=opts=>core.load("direction-j",opts);
 export const isOriginalJuggoDirectionJ=pack=>core.is("direction-j",pack);
 export const loadOriginalJuggoNeutralU=opts=>core.load("neutral-u",opts),isOriginalJuggoNeutralU=pack=>core.is("neutral-u",pack);
 export const loadOriginalJuggoUpU=opts=>core.load("up-u",opts),isOriginalJuggoUpU=pack=>core.is("up-u",pack);
+export const loadOriginalJuggoDownU=opts=>core.load("down-u",opts),isOriginalJuggoDownU=pack=>core.is("down-u",pack);
