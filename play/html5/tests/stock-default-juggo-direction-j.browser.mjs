@@ -1,3 +1,4 @@
+import {verifyJuggoHorizontalJ} from "./juggo-floor-input-evidence.mjs";
 import {checkJuggoDownU} from "./juggo-down-u-evidence.mjs";
 import {checkJuggoUpU} from "./juggo-up-u-evidence.mjs";
 import {checkJuggoNeutralU} from "./juggo-neutral-u-evidence.mjs";
@@ -60,7 +61,8 @@ try{
   await p.keyboard.down("KeyA");await wait(w=>w.f.p1.facing===-1&&w.f.p1.pose==="walk","P1 face back",4);await p.keyboard.up("KeyA");await wait(ready,"mirrored stand");
   const now=(await read()).f;assert(now.p1.x>now.p2.x&&now.p1.facing===-1&&now.p1.y===now.p2.y);
  }
- if(downU)await checkJuggoDownU({p,read,wait,ready,rows,touch,mirror,route:downU});
+ if(process.env.BVN_JUGGO_FLOOR_INPUT)await verifyJuggoHorizontalJ({p,read,wait,ready,rows});
+ else if(downU)await checkJuggoDownU({p,read,wait,ready,rows,touch,mirror,route:downU});
  else if(up)await checkJuggoUpU({p,read,wait,ready,rows,touch,mirror,route:up});
  else if(neutral)await checkJuggoNeutralU({p,read,wait,ready,rows,touch,mirror,route:neutral});
  else for(const near of mirror||special?[true]:[false,true]){

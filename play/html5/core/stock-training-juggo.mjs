@@ -1,3 +1,5 @@
+import {stockJAllowsCatch} from "./stock-j-action.mjs";
+import {sampleStockThrowButton} from "./stock-throw-input.mjs";
 import {downCast,advanceAttackers,downProjectile,downVictim,clearDownHurt} from "./stock-training-juggo-down-u.mjs";
 import {isJuggoDownU} from "./stock-juggo-down-u.mjs";
 import {isOriginalJuggoDownU} from "./original-stock-juggo.mjs";
@@ -152,4 +154,19 @@ const nativeFreeze=(c,e)=>{
  const ok=isOriginalJuggoDownU(e.juggoDownU)&&((c.detachedSymbol===213&&c.id==="zh2"&&c.hitType===3)||(c.detachedSymbol===220&&c.id==="zh22"&&c.hitType===7))||isOriginalJuggoChain(e.juggoChain)&&c.id==="k3"&&c.hitType===3||isOriginalJuggoDirectionJ(e.juggoDirectionJ)&&({kj1:3,kj2:11,kj21:0})[c.id]===c.hitType||isOriginalJuggoUpU(e.juggoUpU)&&({zh3:3,zh32:0})[c.id]===c.hitType;
  return ok?stockHitEffectFreezeFrames(c.hitType):null;
 };
-export const ground=Object.freeze({heavyContactFreeze:(c,e)=>nativeFreeze(c,e)===24,noContactFreeze:(c,e)=>nativeFreeze(c,e)===0,airHurtState,prepareHurtResume,reconcileExternalContacts:clearDownHurt,skills:skillEnabled,neutralCast,upperCast,advanceShots,projectileContact,hasDetachedContacts:(e,a,w)=>skillEnabled(e,w.mode)&&(!!a.juggoShots?.length||!!a.juggoAttackers?.length),ichigoCatchStopped,directions:directionEnabled,chainArt,chainOptions,stepGround,body,draw,contact,victimHurt,stepVictim,audio});
+// No artificial throw/animation: preserve the source's higher priority
+// horizontal capture, otherwise ordinary walking J is a legal input.
+function pollThrow(e,a,b,i,c,bodyOf,x){
+ if(!enabled(e,c.mode)||a.slot!=="p2"||c.actionEnabled===false||!a.grounded||a.inAir)return {actor:a};
+ const free=a.active==="move"&&!a.move?.jumpState,poll={wall:c.outerTick,poll:free};
+ const j=sampleStockThrowButton(a.juggoCatchJ,i.attack,poll),u=sampleStockThrowButton(a.juggoCatchU,i.skill,poll);
+ let reserve=free&&(a.juggoCatchPriority===1?i.attack:a.juggoCatchPriority===2&&i.skill)?a.juggoCatchPriority:0;
+ if(!reserve&&free&&(i.left||i.right)&&(j.left||u.left)){
+  const q=bodyOf(a),dx=x-a.x+((a.vecX??0)+(a.vec2X??0))*(c.speedPlus??.5);
+  if(stockJAllowsCatch(a,{attackerBody:q&&{...q,x:q.x+dx},targetBody:bodyOf(b),targetY:b.y,targetActionState:b.actionState}))reserve=j.left?1:2;
+ }
+ const actor={...a,juggoCatchJ:j,juggoCatchU:u,juggoCatchPriority:reserve};
+ if(reserve)return {actor,remainingInput:{...i,left:false,right:false,attack:false,skill:false,jump:false}};
+ return free&&i.attack&&!i.up&&!i.down&&!i.jump&&(i.left||i.right||i.skill)?{actor,remainingInput:{...i,left:false,right:false,skill:false}}:{actor};
+}
+export const ground=Object.freeze({pollThrow,heavyContactFreeze:(c,e)=>nativeFreeze(c,e)===24,noContactFreeze:(c,e)=>nativeFreeze(c,e)===0,airHurtState,prepareHurtResume,reconcileExternalContacts:clearDownHurt,skills:skillEnabled,neutralCast,upperCast,advanceShots,projectileContact,hasDetachedContacts:(e,a,w)=>skillEnabled(e,w.mode)&&(!!a.juggoShots?.length||!!a.juggoAttackers?.length),ichigoCatchStopped,directions:directionEnabled,chainArt,chainOptions,stepGround,body,draw,contact,victimHurt,stepVictim,audio});
