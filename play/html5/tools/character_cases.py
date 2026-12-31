@@ -56,6 +56,8 @@ SUITES = {
         "up-j-source": Case("original-stock-itachi-up-j.browser.mjs"),
         "air-j-source": Case("original-stock-itachi-air-j.browser.mjs"),
         "air-j-clock": Case("stock-itachi-air-j-clock.browser.mjs"),
+        **{f"air-j-{route}":Case("stock-default-itachi-ground.browser.mjs",{"BVN_ITACHI_AIR_J":route}) for route in ("left","mirror","far")},
+        **{f"air-j-missing-{kind}":Case("stock-default-itachi-ground.browser.mjs",{"BVN_ITACHI_GROUND_MISSING":"stock-itachi-air-j/"+file}) for kind,file in (("art","actor.png"),("sound","sound-62.wav"))},
         "follow-clock": Case("stock-itachi-up-u-follow-clock.browser.mjs"),
         "follow-source": Case("original-stock-itachi-up-u-follow.browser.mjs"),
         "up-u-source": Case("original-stock-itachi-up-u.browser.mjs"),"up-u-clock": Case("stock-itachi-up-u-clock.browser.mjs"),
