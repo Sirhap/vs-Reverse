@@ -13,10 +13,10 @@ J = T['_SPRITES']
 SHA = 'c172af9baefd97a3b98f8f84c0a786618cec0a369f6de79e89053f8a5264d49f'
 OUTER = (65628, 0, 0, 65628, 8, -465)
 GROUPS = {'dash':set(range(25,36)), 'motion': {1, *range(10,23), *range(41,66), *range(1060,1100)},
-          'neutral-u':set(range(372,400)), 'down-j':set(range(247,268)), 'down-u':set(range(475,505)), 'up-u':set(range(300,324)), 'j1': set(range(136,152)),
+          'neutral-u':set(range(372,400)), 'down-j':set(range(247,268)), 'down-u':set(range(475,505)), 'up-u':set(range(300,324)), 'up-u-follow':set(range(330,353)), 'j1': set(range(136,152)),
           'chain': {*range(155,171), *range(175,197), *range(203,234)},
           'reactions': {*range(950,981),*range(981,1019),*range(1035,1046),*range(1140,1163),*range(1170,1191)}}
-CUES = {'dash':{},'motion':{1065:554},'neutral-u':{374:216,382:67},'down-j':{248:141,251:142},'down-u':{480:286},'up-u':{301:128,303:113},'j1':{140:88},'chain':{157:88,180:110,181:113,206:128,209:113},'reactions':{1035:546,1045:547,1143:559}}
+CUES = {'dash':{},'motion':{1065:554},'neutral-u':{374:216,382:67},'down-j':{248:141,251:142},'down-u':{480:286},'up-u':{301:128,303:113},'up-u-follow':{331:183,337:113},'j1':{140:88},'chain':{157:88,180:110,181:113,206:128,209:113},'reactions':{1035:546,1045:547,1143:559}}
 VOICES = {'hurt1':1,'hurt2':2,'die':3}
 def decode_sound(g,i,path,clip=None,inpoint44=0):
     tag=g(14,i);assert tag[2]>>4==2 and not tag[2]&1
@@ -65,7 +65,7 @@ def export(assets,jar,out,group=None):
         elif k==28:filtered.discard(W['u16'](b))
         elif k==26 and b[0]&2 and not b[0]&1:filtered.discard(W['u16'](b,1))
         if k==15 and f in wanted:
-            expected={251:bytes.fromhex('08020000000000000000f840000000800080'),1035:bytes.fromhex('080100000000e433bd32'),1045:bytes.fromhex('0ab8240000010000000007535555')}
+            expected={331:bytes.fromhex('0364190000cefe0000'),251:bytes.fromhex('08020000000000000000f840000000800080'),1035:bytes.fromhex('080100000000e433bd32'),1045:bytes.fromhex('0ab8240000010000000007535555')}
             assert b[2:]==expected.get(f,b'\0')
             cues[f]=W['u16'](b)
         tags.append((k,b))
@@ -93,7 +93,7 @@ def export(assets,jar,out,group=None):
                 mounts[f]=mat
                 continue
             if name:
-                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','k4atm') and (name=='AImain' or sym==7)
+                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','k4atm','zh32atm') and (name=='AImain' or sym==7)
                 if name!='AImain':markers[name]=mat
                 continue
             assert color[1]==(0,0,0,0) and 0<=color[0][3]<=256
@@ -112,12 +112,18 @@ def export(assets,jar,out,group=None):
                 else:anim=[[sym,W['IDENTITY']]]
                 children[sym]=anim;leaves.update(leaf for leaf,_ in anim)
         assert visual or 29<=f<=33 or 1035<=f<=1036 or 1154<=f<=1162
-        attack=[(n,m) for n,m in markers.items() if n.startswith('k')];assert len(attack)<=1
+        attack=[(n,m) for n,m in markers.items() if n.startswith('k') or n=='zh32atm'];assert len(attack)<=1
         rows[f]=[visual,markers.get('bdmn'),attack[0][1] if attack else None]
         if f in GROUPS['chain']:
             expected=({159:'k2atm',160:'k2atm',181:'k3atm',182:'k3atm',183:'k3atm',211:'k4atm',212:'k4atm'}).get(f)
             assert (attack[0][0] if attack else None)==expected
-    expected_hits={'j1':[139,140],'chain':[159,160,181,182,183,211,212]}
+        if f in GROUPS['up-u-follow']:
+            assert label==('招32' if f==330 else None)
+            assert len(visual)==1+int(f>=337) and rows[f][1]==(21673,0,0,89604,-232,-627)
+            if 339<=f<=342:
+                x,y=(388,-184) if f<341 else (688,146)
+                assert attack==[('zh32atm',(113486,0,0,193618,x,y))]
+    expected_hits={'up-u-follow':[339,340,341,342],'j1':[139,140],'chain':[159,160,181,182,183,211,212]}
     assert sorted(f for f in wanted if rows[f][2] is not None)==sorted(f for group in groups for f in expected_hits.get(group,[]))
     if 'j1' in groups:
         assert rows[139][2]==(52574,0,0,30601,114,-525)
@@ -246,6 +252,10 @@ def export(assets,jar,out,group=None):
                 faces[role]=dict(path=path,width=im.width,height=im.height,sha256=W['sha'](buf),source=name)
         for sf,i in CUES[group].items():
             audio[sf]=decode_sound(g,i,dest/f'sound-{i}.wav',9400 if sf==1045 else None)
+            if sf==331:
+                assert (audio[sf]['hz'],audio[sf]['count'])==(11025,16416)
+                audio[sf].update(inPoint44=6500,outPoint44=65230)
+            if sf==337:assert (audio[sf]['hz'],audio[sf]['count'])==(11025,4130)
             if sf==1035:audio[sf]['levels']=[0x33e4,0x32bd]
             if sf==1045:audio[sf]['levels']=[0x5307,0x5555]
         voices={}
