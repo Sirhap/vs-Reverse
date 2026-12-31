@@ -13,10 +13,10 @@ J = T['_SPRITES']
 SHA = 'c172af9baefd97a3b98f8f84c0a786618cec0a369f6de79e89053f8a5264d49f'
 OUTER = (65628, 0, 0, 65628, 8, -465)
 GROUPS = {'dash':set(range(25,36)), 'motion': {1, *range(10,23), *range(41,66), *range(1060,1100)},
-          'neutral-u':set(range(372,400)), 'down-j':set(range(247,268)), 'down-u':set(range(475,505)), 'up-u':set(range(300,324)), 'up-u-follow':set(range(330,353)), 'j1': set(range(136,152)),
+          'neutral-u':set(range(372,400)), 'down-j':set(range(247,268)), 'down-u':set(range(475,505)), 'up-u':set(range(300,324)), 'up-u-follow':set(range(330,353)), 'up-j':{*range(412,440),*range(451,473)}, 'j1': set(range(136,152)),
           'chain': {*range(155,171), *range(175,197), *range(203,234)},
           'reactions': {*range(950,981),*range(981,1019),*range(1035,1046),*range(1140,1163),*range(1170,1191)}}
-CUES = {'dash':{},'motion':{1065:554},'neutral-u':{374:216,382:67},'down-j':{248:141,251:142},'down-u':{480:286},'up-u':{301:128,303:113},'up-u-follow':{331:183,337:113},'j1':{140:88},'chain':{157:88,180:110,181:113,206:128,209:113},'reactions':{1035:546,1045:547,1143:559}}
+CUES = {'dash':{},'motion':{1065:554},'neutral-u':{374:216,382:67},'down-j':{248:141,251:142},'down-u':{480:286},'up-u':{301:128,303:113},'up-u-follow':{331:183,337:113},'up-j':{414:243,452:72,453:142,465:263},'j1':{140:88},'chain':{157:88,180:110,181:113,206:128,209:113},'reactions':{1035:546,1045:547,1143:559}}
 VOICES = {'hurt1':1,'hurt2':2,'die':3}
 def decode_sound(g,i,path,clip=None,inpoint44=0):
     tag=g(14,i);assert tag[2]>>4==2 and not tag[2]&1
@@ -61,7 +61,10 @@ def export(assets,jar,out,group=None):
             filtered.add(W['u16'](b,2));k,b=26,b[:1]+b[2:n]
         elif k==26 and b[0]&0x40:
             assert 457<=f<=462 and b[0]==0x4e and W['u16'](b,1) in (23,26,29,32,35,38,41) and W['u16'](b,3)==260
-            filtered.add(W['u16'](b,1));b=bytes([b[0]&~64])+b[1:-2]
+            # #260 is a solid rectangle. Keep its matrix as a clip on #262.
+            assert W['u16'](b,len(b)-2)==W['u16'](b,1)+2
+            assert g(2,260).hex()=='0401680a455c5fb45e000100ffffff001015855cbf7e5583c95ef969ff228500'
+            b=bytes([b[0]&~64])+b[1:-2]
         elif k==28:filtered.discard(W['u16'](b))
         elif k==26 and b[0]&2 and not b[0]&1:filtered.discard(W['u16'](b,1))
         if k==15 and f in wanted:
@@ -93,15 +96,23 @@ def export(assets,jar,out,group=None):
                 mounts[f]=mat
                 continue
             if name:
-                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','k4atm','zh32atm') and (name=='AImain' or sym==7)
+                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','k4atm','zh32atm','kj2atm') and (name=='AImain' or sym==7)
                 if name!='AImain':markers[name]=mat
                 continue
             assert color[1]==(0,0,0,0) and 0<=color[0][3]<=256
             rgb=color[0][:3]
-            if rgb!=(256,256,256):
-                assert (f in (206,221) and sym in (127,140) and rgb==(128,128,128)) or (475<=f<=493 and sym in (240,247,242,245) and rgb==(153,153,153))
+            clip=[]
+            if 457<=f<=466:
+                assert rgb==(0,0,0) and color[0][3]==256
+                if sym==260:
+                    assert dep in range(23,42,3)
+                    continue
+                assert sym==262 and slots[dep-1][0]==260
+                clip=[slots[dep-1][1]]
+            elif rgb!=(256,256,256):
+                assert (414<=f<=436 and rgb==(128,128,128)) or (f in (206,221) and sym in (127,140) and rgb==(128,128,128)) or (475<=f<=493 and sym in (240,247,242,245) and rgb==(153,153,153))
             if color[0][3]==0:continue
-            visual.append([sym,mat,color[0][3],*([rgb[0]] if rgb!=(256,256,256) else [])])
+            visual.append([sym,mat,color[0][3],*([rgb[0]] if rgb!=(256,256,256) else []),*clip])
             if sym not in children:
                 if sym in (17,30,531):
                     s=g(39,sym);count=W['u16'](s,2); assert count=={17:8,30:12,531:8}[sym]
@@ -114,6 +125,11 @@ def export(assets,jar,out,group=None):
         assert visual or 29<=f<=33 or 1035<=f<=1036 or 1154<=f<=1162
         attack=[(n,m) for n,m in markers.items() if n.startswith('k') or n=='zh32atm'];assert len(attack)<=1
         rows[f]=[visual,markers.get('bdmn'),attack[0][1] if attack else None]
+        if f in GROUPS['up-j']:
+            assert label=={412:'砍技2',451:'砍技21'}.get(f)
+            assert len(visual)==(7 if 457<=f<=466 else 1)
+            assert rows[f][1]==((21673,0,0,89604,-232,-627) if f<440 else None)
+            if 462<=f<=464:assert attack==[('kj2atm',(124544,0,0,222724,-1207,-1698))]
         if f in GROUPS['chain']:
             expected=({159:'k2atm',160:'k2atm',181:'k3atm',182:'k3atm',183:'k3atm',211:'k4atm',212:'k4atm'}).get(f)
             assert (attack[0][0] if attack else None)==expected
@@ -123,7 +139,7 @@ def export(assets,jar,out,group=None):
             if 339<=f<=342:
                 x,y=(388,-184) if f<341 else (688,146)
                 assert attack==[('zh32atm',(113486,0,0,193618,x,y))]
-    expected_hits={'up-u-follow':[339,340,341,342],'j1':[139,140],'chain':[159,160,181,182,183,211,212]}
+    expected_hits={'up-j':[462,463,464],'up-u-follow':[339,340,341,342],'j1':[139,140],'chain':[159,160,181,182,183,211,212]}
     assert sorted(f for f in wanted if rows[f][2] is not None)==sorted(f for group in groups for f in expected_hits.get(group,[]))
     if 'j1' in groups:
         assert rows[139][2]==(52574,0,0,30601,114,-525)
@@ -228,7 +244,7 @@ def export(assets,jar,out,group=None):
               '-format','shape:'+fmt,'-export','shape',str(tmp/fmt),str(source)],capture_output=True,check=True,timeout=180)
             assert b'Export finished.' in proc.stdout
         for leaf in leaves:
-            l,r,top,bot=W['rect'](g(22 if leaf==215 else 2,leaf),2)[0]
+            l,r,top,bot=W['rect'](g(22 if leaf in (215,249) else 2,leaf),2)[0]
             assert T['translated_origin'](next((tmp/'svg').rglob(f'{leaf}.svg')))==(-l/20,-top/20)
             im=Image.open(next((tmp/'png').rglob(f'{leaf}.png'))).convert('RGBA')
             assert im.size==(math.ceil((r-l)/20),math.ceil((bot-top)/20))
@@ -264,6 +280,9 @@ def export(assets,jar,out,group=None):
         m=dict(schema='itachi-'+group+'/v1',actor=566,source=SHA,outer=OUTER,rows={f:rows[f] for f in sorted(frames)},
                children={s:children[s] for s in sorted(used)},cells=cells,faces=faces,audio=audio,voices=voices,
                atlas=dict(path='actor.png',width=w,height=h,sha256=W['sha'](png)))
+        if group=='up-j':
+            m['mask260']=W['rect'](g(2,260),2)[0]
+            assert [(a['count'],a['hz'],a['seek']) for a in audio.values()]==[(12672,11025,1661),(6086,11025,1661),(16632,11025,1661),(3544,11025,1661)]
         if group=='neutral-u':
             assert [(a['count'],a['hz'],a['seek']) for a in audio.values()]==[(10080,11025,1661),(2932,11025,1661)]
             m['fire']=dict(symbol=61,mounts=mounts,frames=fire)

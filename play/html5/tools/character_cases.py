@@ -45,6 +45,7 @@ SUITES = {
     "itachi": Suite({
         **{f"follow-{route}":Case("stock-default-itachi-ground.browser.mjs",{"BVN_ITACHI_FOLLOW":route}) for route in ("left","mirror")},
         **{f"follow-missing-{kind}":Case("stock-default-itachi-ground.browser.mjs",{"BVN_ITACHI_GROUND_MISSING":"stock-itachi-up-u-follow/"+file}) for kind,file in (("art","actor.png"),("sound","sound-183.wav"))},
+        "up-j-source": Case("original-stock-itachi-up-j.browser.mjs"),
         "follow-clock": Case("stock-itachi-up-u-follow-clock.browser.mjs"),
         "follow-source": Case("original-stock-itachi-up-u-follow.browser.mjs"),
         "up-u-source": Case("original-stock-itachi-up-u.browser.mjs"),"up-u-clock": Case("stock-itachi-up-u-clock.browser.mjs"),
