@@ -102,3 +102,7 @@ F852原授权按真实 S+J 砍技1（F215）、S+U 招2（F375）、S+I（F653�
 用户 ZIP 普通 #612 F1144「万解」到 F1206 共63根画；F1207 脚本 doWanKai()，同 SWF outer F3 是 #894、外矩阵(65536,0,0,65582,−10,−484)。F1144–1145 #391、F1146起#609，均原位置(−2005,−1421 twips)，F1179–1206 同步原柱 #398/#473/#475/#477/#479/#481、原位置(−1640,−4373)，根无任何 bdmn/攻框。根原 F1150 #610 原 PCM9070@11025 mono、F1179 #611 48104@11025 mono，分别原seek1633/1661。F1147 startWanKai("日番谷万解")；MainTimeline两形态仅定义日番谷1/2/3的face名，原 getFace 对这个未定义名返回null，EffectCtrl.wanKai(null)允许黑幕/相机/公共超效而不绘脸。本源明确拒绝虚构或借用必杀脸。
 
 FFDec 26.6.0 双次导出四件逐字节一致，manifest SHA256 f82c260e2b8cf3c929287239cc7354b69f4b46d3f68f48efcf9ac5b192ba1fb6；atlas362×1658。source-wankai 真Chromium 2向126根画、56柱、两原声格式、无身体/攻框/脸，四冷缺、另形态/假clone/退役拒。原 #894 开场 F1120–1186与三声已存在签名 stock-toushirou-wanjie-motion；F1120闪/停止震，F1168 endWanKai 才解暂停/恢复地图，F1187 idle。源片不开放变身、未验收整票。
+
+### 万解两段签名时钟
+
+按原 renderWanKaiCtrl→checkDoWankai→doWaiKaiAction 与 GameKeyInput.wankai 的 J+K 同时，普通方300气、状态50、不可受击；站姿 setAllAct 有授权，原走路 setMoveAction 清 action 且没有 setWankai，所以不接受走姿；原砍1 _doActionFrame<2 附加早入，严格签名F148/149，拒F150、伪clone/异形态/低气/上下搭配。F1147开始施放者单时钟（原无脸）、F1150原声、F1179原声及Y震3、F1207交接到同根 outer3/#894，交接许可独立品牌且单次不可重放。原控制器 FighterCtrler.initMc(_doingWankai)跳#894开场 F1120，签名后段 F1120闪并停震、F1122/1123/1166三原声，F1168 endWanKai 才恢复其余世界，F1187 idle（解除state50）；整个intro F1120–1186 原无BDMN。真实 wankai-clock 双向校验两段全帧/事件、60根单时钟帧、48后段单时钟帧、模拟普通世界暂停与冻结，原签名替换许可不可复用，坐标/朝向/0气跨段保持。此片只验来源时钟，不制造真实角色替换或完整万解战斗。
