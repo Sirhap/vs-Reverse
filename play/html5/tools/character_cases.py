@@ -99,6 +99,7 @@ SUITES = {
         "source-up-u": Case("original-toushirou-up-u.browser.mjs"),
         "source-air": Case("original-toushirou-air.browser.mjs"),
         "source-throws": Case("original-toushirou-throws.browser.mjs"),
+        "source-wankai": Case("original-toushirou-wankai.browser.mjs"),
         "source-super-bisha": Case("original-toushirou-super-bisha.browser.mjs"),
         "source-upper-bisha": Case("original-toushirou-upper-bisha.browser.mjs"),
         "source-neutral-bisha": Case("original-toushirou-neutral-bisha.browser.mjs"),

@@ -96,3 +96,9 @@ F852原授权按真实 S+J 砍技1（F215）、S+U 招2（F375）、S+I（F653�
 复用已签原一护#642防御演员与公共各类防御效果，防御样本非无鉴权HitVO：按签名原root或独立#471/#101重新与原缓存防御矩形采样。原 FighterHitModel.addHitVO 的 owner 是 FighterMain，不是独立子对象；按原前/后关系判定。原Type11捕捉不套防御，原未知防御特效Type走EffectModel默认5。
 
 默认模式 P2 日番谷、P1一护真实前防/转背：F151砍1原30，前方能量100→94、芯伤1.5（HP998.5）、#603刀防+13750@22050 mono；转背实际HP970，无防御效果。真实P1守卫期间P2按S+I，#471独立16次cbs1均是Type4防御，各扣能量2、芯伤0.5；最后cbs原90耐力门，剩68→0、芯伤15+额外30、停30 wall；原 #678/#663/#679与16×13824、14842、9216 PCM真实。HP期间原练习恢复发生，伤害按每笔收据验证而非伪总值；原演员守卫画可见。缺P1原防御图拒入，真退回标题。复验 test-character CHARACTER=toushirou CASE=opponent-block,opponent-rear,opponent-super,missing-opponentGuard。该切片不开变身、地面瞬步取消，不验收整票。
+
+## 原 #612 万解源片
+
+用户 ZIP 普通 #612 F1144「万解」到 F1206 共63根画；F1207 脚本 doWanKai()，同 SWF outer F3 是 #894、外矩阵(65536,0,0,65582,−10,−484)。F1144–1145 #391、F1146起#609，均原位置(−2005,−1421 twips)，F1179–1206 同步原柱 #398/#473/#475/#477/#479/#481、原位置(−1640,−4373)，根无任何 bdmn/攻框。根原 F1150 #610 原 PCM9070@11025 mono、F1179 #611 48104@11025 mono，分别原seek1633/1661。F1147 startWanKai("日番谷万解")；MainTimeline两形态仅定义日番谷1/2/3的face名，原 getFace 对这个未定义名返回null，EffectCtrl.wanKai(null)允许黑幕/相机/公共超效而不绘脸。本源明确拒绝虚构或借用必杀脸。
+
+FFDec 26.6.0 双次导出四件逐字节一致，manifest SHA256 f82c260e2b8cf3c929287239cc7354b69f4b46d3f68f48efcf9ac5b192ba1fb6；atlas362×1658。source-wankai 真Chromium 2向126根画、56柱、两原声格式、无身体/攻框/脸，四冷缺、另形态/假clone/退役拒。原 #894 开场 F1120–1186与三声已存在签名 stock-toushirou-wanjie-motion；F1120闪/停止震，F1168 endWanKai 才解暂停/恢复地图，F1187 idle。源片不开放变身、未验收整票。
