@@ -8,6 +8,7 @@ import {loadOriginalStockFireImpact,isOriginalStockFireImpact} from "./original-
 import {loadOriginalNarutoAirUFloor,isOriginalNarutoAirUFloor} from "./original-naruto-air-u.mjs";
 const pins=Object.freeze({dash:"4a701f3331649d7ba57e8ba6abc897c6f81e9c73343213b903c624c40bbcb90a",motion:"c735c275fba9fd3bc08b47c1fc4af4b170d5aa86dad124e55c7d6ea4a0ea276e",
  j1:"72b62e7ac4d8905f4a31bbf7743f5876f7b4d635a51416e6fcc3e2b300779d48",
+ "air-u":"843dcbba12d72a5d3272225ec853c42d453401b231ea3dc0d1abd2220bf60ad1",
  "air-j":"af32b5fe005922da27f32ae5d2b2e3c236f8b8bcb8f05f15a4e451713f007072",
  "down-u":"396a2b0a9b72c331cd35e54a18dd187a8ace6f96f6f412b17896d5e6b78ee983",
  "up-j":"4221c74cdd2c708c3f233485055f90f49340b6437e7fe9cc963a96de8c979038",
@@ -21,6 +22,7 @@ const own=new WeakMap();
 export const loadOriginalItachiDash=o=>load("dash",o);
 export const loadOriginalItachiMotion=o=>load("motion",o),loadOriginalItachiFirstJ=o=>load("j1",o),loadOriginalItachiReactions=o=>load("reactions",o);
 export const loadOriginalItachiDownU=o=>load("down-u",o),isOriginalItachiDownU=p=>own.get(p)==="down-u";
+export const loadOriginalItachiAirU=o=>load("air-u",o),isOriginalItachiAirU=p=>own.get(p)==="air-u";
 export const loadOriginalItachiAirJ=o=>load("air-j",o),isOriginalItachiAirJ=p=>own.get(p)==="air-j";
 export const loadOriginalItachiDownJ=o=>load("down-j",o),isOriginalItachiDownJ=p=>own.get(p)==="down-j";
 export const loadOriginalItachiUpJ=o=>load("up-j",o),isOriginalItachiUpJ=p=>own.get(p)==="up-j";
@@ -133,13 +135,16 @@ async function load(group,{signal}={}){
     ctx.save();
     try{ctx.translate(x,y);ctx.scale(face,1);transform(ctx,m.outer);
      for(const [sym,mat,alpha,rgb=256,mask] of layers){
-      const chain=m.children[sym],[leaf,nested]=chain[childTick%chain.length],[sx,sy,w,h,ox,oy]=m.cells[leaf];
+      const chain=m.children[sym],[leaf,nested,second]=chain[childTick%chain.length],[sx,sy,w,h,ox,oy]=m.cells[leaf];
       ctx.save();try{
        if(mask){
         const [l,r,t,b]=m.mask260,path=new Path2D(),parent=ctx.getTransform();
         transform(ctx,mask);path.rect(l/20,t/20,(r-l)/20,(b-t)/20);ctx.clip(path);ctx.setTransform(parent);
        }
-       transform(ctx,mat);transform(ctx,nested);ctx.globalAlpha*=alpha/256;if(rgb!==256)ctx.filter=`brightness(${rgb/256})`;ctx.drawImage(im,sx,sy,w,h,ox,oy,w,h);}finally{ctx.restore();}
+       transform(ctx,mat);const base=second?ctx.getTransform():null;
+       ctx.globalAlpha*=alpha/256;if(rgb!==256)ctx.filter=`brightness(${rgb/256})`;
+       transform(ctx,nested);ctx.drawImage(im,sx,sy,w,h,ox,oy,w,h);
+       if(second){ctx.setTransform(base);transform(ctx,second);ctx.drawImage(im,sx,sy,w,h,ox,oy,w,h);}}finally{ctx.restore();}
      }
     }finally{ctx.restore();}
     return true;
