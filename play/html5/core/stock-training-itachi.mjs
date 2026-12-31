@@ -1,4 +1,6 @@
 // Ordinary #566 native training continuation; no other host gets new inputs.
+import {sampleStockThrowButton} from "./stock-throw-input.mjs";
+import {stockJAllowsCatch} from "./stock-j-action.mjs";
 import {enterItachiFirstJ,stepItachiFirstJ,readItachiFirstJHitVO,readItachiChainHitVO} from './stock-itachi-first-j.mjs';
 import {isOriginalItachiChain,isOriginalItachiDownJ,isOriginalItachiDownU,isOriginalItachiUpU} from './original-stock-itachi.mjs';
 import {getOriginalStockFootstepBuffers} from './original-stock-footsteps.mjs';
@@ -17,6 +19,39 @@ const enabled=(entry,mode)=>mode===40&&isOriginalItachiChain(entry.itachiChain);
 const chainArt=(entry,a)=>a.actionLabel==='砍1'?entry.firstJ:entry.itachiChain;
 const chainOptions=(entry,input,mode,a,active)=>enabled(entry,mode)&&a.slot==='p2'?{chainPack:entry.itachiChain,input:active===false?{}:input}:{chainPack:null,input:{}};
 const box=r=>({left:r.x,top:r.y,right:r.x+r.width,bottom:r.y+r.height});
+// FighterMcCtrler.renderFloorAction: catch1 / catch2 first. An eligible
+// throw belongs to ticket 106 and cannot fall through to a floor strike.
+// For competing buttons, only collapse a direction when that command is
+// actually granted. The signed clocks still own the precise link windows.
+function pollThrow(entry,a,b,input,c,bodyOf,x){
+ if(!enabled(entry,c.mode)||a.slot!=="p2"||!a.grounded||a.inAir||c.actionEnabled===false)return {actor:a};
+ const free=a.active==="move"&&!a.move?.jumpState,chain=a.active==="candidate-j";
+ const poll={wall:c.outerTick,poll:free};
+ const j=sampleStockThrowButton(a.itachiCatchJ,input.attack,poll),u=sampleStockThrowButton(a.itachiCatchU,input.skill,poll);
+ const actor={...a,itachiCatchJ:j,itachiCatchU:u,itachiCatchPriority:null};
+ // Once a throw wins, body push must not reclassify the same held
+ // command as J/U on the next callback while its animation is unavailable.
+ const reserve=kind=>({actor:{...actor,itachiCatchPriority:kind},remainingInput:{...input,left:false,right:false,attack:false,skill:false,jump:false}});
+ if(free&&a.itachiCatchPriority&&(a.itachiCatchPriority==="摔1"?input.attack:input.skill))return reserve(a.itachiCatchPriority);
+ if(free&&(input.left||input.right)&&(j.left||u.left)){
+  const source=bodyOf(a),targetBody=bodyOf(b);
+  const attackerBody=source&&{...source,x:source.x+x-a.x+a.vecX*(c.speedPlus??.5)};
+  if(stockJAllowsCatch(a,{attackerBody,targetBody,targetY:b.y,targetActionState:b.actionState}))
+   return reserve(j.left?"摔1":"摔2");
+ }
+ if(!input.attack&&!input.skill||input.super||input.assist||input.dash||input.burst||input.special)return {actor};
+ const down=chain||free&&a.pose==="idle",upper=free||chain&&a.actionLabel==="砍4"||a.active==="itachi-down-u"||a.active==="itachi-up-u";
+ const only=(key,direction)=>({actor,remainingInput:{...input,left:false,right:false,jump:false,attack:key==="j",skill:key==="u",up:direction==="up",down:direction==="down"}});
+ if(input.attack&&input.up&&free)return only("j","up");
+ if(input.attack&&input.down&&down&&!(chain&&a.actionLabel==="砍4"))return only("j","down");
+ if(input.skill&&input.up&&upper)return only("u","up");
+ if(input.skill&&input.down&&down)return only("u","down");
+ if(!input.up&&!input.down){
+  if(input.attack&&!input.jump)return only("j");
+  if(input.skill)return only("u");
+ }
+ return {actor};
+}
 function neutralCast(entry,a,input,c,x,clear){
  if(!enabled(entry,c.mode)||a.slot!=="p2")return;
  const pack=entry.itachiU,prior=a.active==="itachi-u"?a.itachiU:null;
@@ -166,4 +201,4 @@ function audio(entry){
  const segments=entry.itachiFollow?{331:entry.itachiFollow.segment(331)}:undefined;
  return {ids:Object.keys(buffers).map(Number),buffers,segments,cues:f=>f===140||[414,452,453,465].includes(f)&&entry.itachiUpJ||[331,337].includes(f)&&entry.itachiFollow||f===480&&entry.itachiDownU||[301,303].includes(f)&&entry.itachiUpU||[248,251].includes(f)&&entry.itachiDownJ||[374,382].includes(f)&&entry.itachiU||[157,180,181,206,209].includes(f)&&entry.itachiChain?[f]:[],move:a=>a.pose==='walk'&&[14,20].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[]};
 }
-export const ground=Object.freeze({neutralCast,body,draw,advanceShots,projectileContact,directions:(entry,mode)=>enabled(entry,mode)&&isOriginalItachiDownJ(entry.itachiDownJ),stepGround,chainArt,chainOptions,contact,guardResolve,victimHurt,stepVictim,audio});
+export const ground=Object.freeze({pollThrow,neutralCast,body,draw,advanceShots,projectileContact,directions:(entry,mode)=>enabled(entry,mode)&&isOriginalItachiDownJ(entry.itachiDownJ),stepGround,chainArt,chainOptions,contact,guardResolve,victimHurt,stepVictim,audio});

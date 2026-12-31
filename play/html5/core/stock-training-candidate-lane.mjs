@@ -1065,7 +1065,11 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   }
   const upperRelease=ground?.releaseUpper?.(entry,a,b,input,c,fixed.x,clear,body,base);
   if(upperRelease?.next)return upperRelease.next;if(upperRelease?.actor){a=upperRelease.actor;fixed=resolveStagePosition({...a,isFighter:true},{stage:c.stage,camera});}
-  if(ground?.pollThrow){const {actor,next}=ground.pollThrow(entry,a,b,input,c,body,fixed.x,clear);a=actor;if(next)return next;}
+  if(ground?.pollThrow){
+   const poll=ground.pollThrow(entry,a,b,input,c,body,fixed.x,clear);a=poll.actor;
+   if(poll.next)return poll.next;
+   if(poll.remainingInput)input=poll.remainingInput;
+  }
   if(c.mode===40&&entry.didalaThrow1&&a.slot==="p2"){
    const {actor,next}=pollDidalaThrow(entry,a,b,input,c,body,fixed.x);
    a=actor;
