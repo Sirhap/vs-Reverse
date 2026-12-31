@@ -1,5 +1,9 @@
 // Ordinary #566 招3/F300–324; original #178 diagonal bullet.
-import {isOriginalItachiUpU} from "./original-stock-itachi.mjs";
+import {createStockJump,stepStockJumpPhysics} from "./stock-jump.mjs";
+import {createStockWalk} from "./stock-walk.mjs";
+import {createJumpPreviewState,resumeJumpFromAction} from "./jump-preview-state.mjs";
+import {stockSecondJIntersection} from "./stock-second-j.mjs";
+import {isOriginalItachiUpU,isOriginalItachiUpUFollow} from "./original-stock-itachi.mjs";
 import {readItachiChainHitVO} from "./stock-itachi-first-j.mjs";
 import {hasItachiDownUGrant} from "./stock-itachi-down-u.mjs";
 import {createStockGroundProjectile,advanceStockGroundProjectile,resolveStockGroundProjectileContact} from "./stock-ichigo-ground-u.mjs";
@@ -37,4 +41,35 @@ export function collideItachiUpUShot(p,q,target,c){
  if(!isOriginalItachiUpU(p)||shots.get(q)!==p||c.worldRan===false)return null;
  const {projectile,contact}=resolveStockGroundProjectileContact(q,target,c);if(!contact)return null;
  return {shot:own(shots,p,projectile),gain:contact.ownerQiDelta,hit:{hitVO:vo,rect:contact.hitRect,sourceFrame:q.frame,detachedSymbol:178}};
+}
+
+// #566 招32. F310 grants the next input poll, F319 revokes it.
+// The F330 callback starts a new ground action that moves off the floor.
+const follow=new WeakMap();
+const followVO=F({id:"zh32",power:60,hitType:7,hitx:10,hity:10,hurtTime:500,hurtType:1,isBreakDef:false});
+export function enterItachiUpUFollow(pack,first,s,input,{enabled=true,x=s?.x}={}){
+ if(!enabled||!isOriginalItachiUpUFollow(pack)||!hasItachiUpUGrant(first,s,"follow-up-u")||!Number.isFinite(x)||
+    input?.up!==true||input.skill!==true||["left","right","down","attack","jump","dash","guard","catch","super","special","burst","assist"].some(k=>input[k]))return null;
+ return own(follow,pack,createStockJump("itachi",{x,y:s.y,facing:s.facing,phase:"attack",pose:"attack",frame:330,
+  actionLabel:"招32",actionState:11,vecX:5*s.facing,vecY:-13,dampingX:.3,dampingY:.5,soundFrame:null}));
+}
+export function stepItachiUpUFollow(pack,s,{worldRan=true,animation=false,stage,camera,speedPlus=.5,constrainedX=s?.x,tick=0}={}){
+ if(!isOriginalItachiUpUFollow(pack)||follow.get(s)!==pack||!Number.isFinite(constrainedX))return null;
+ if(!worldRan)return s;
+ const frame=s.frame+Number(animation);
+ const n=stepStockJumpPhysics({...s,x:constrainedX},{stage,speedPlus,
+  camera:camera?.targetRect?{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect}:camera});
+ if(frame===353){
+  const move=resumeJumpFromAction(createJumpPreviewState(createStockWalk("itachi",n)),n,tick,
+   {fromFrame:353,jumpTimes:n.jumpTimes,event:"itachi-zhao32-end",deferLanding:true});
+  return F({...move.actor,move,grounded:!n.inAir,actionState:0,actionLabel:"落",soundFrame:null});
+ }
+ return own(follow,pack,{...n,frame,grounded:!n.inAir,soundFrame:animation&&(frame===331||frame===337)?frame:null});
+}
+export function sampleItachiUpUFollow(pack,s,x,y,body){
+ if(!isOriginalItachiUpUFollow(pack)||follow.get(s)!==pack||!body)return null;
+ const mark=pack.attackArea(s.frame,x,y,s.facing);
+ const box=r=>({left:r.x,top:r.y,right:r.x+r.width,bottom:r.y+r.height});
+ const rect=mark&&stockSecondJIntersection(box(mark),box(body));
+ return rect?{rect,hitVO:followVO}:null;
 }
