@@ -90,6 +90,7 @@ SUITES = {
         "source-neutral-bisha": Case("original-toushirou-neutral-bisha.browser.mjs"),
         **{f"neutral-bisha{suffix}": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_DIRECTION":"bisha"+("" if suffix=="-mirror" else suffix),"BVN_TOUSHIROU_MIRROR":"1" if suffix=="-mirror" else "0"}) for suffix in ("","-mirror","-low","-walk")},
         **{f"missing-{k}": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_CHAIN_MISSING":k}) for k in ("bisha","face")},
+        "upper-bisha-clock": Case("stock-toushirou-neutral-bisha-clock.browser.mjs",{"BVN_TOUSHIROU_UPPER_CLOCK":"1"}),
         "neutral-bisha-clock": Case("stock-toushirou-neutral-bisha-clock.browser.mjs"),
         "throws-clock": Case("stock-toushirou-throws-clock.browser.mjs"),
         **{f"throw{k}{suffix}": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_DIRECTION":f"throw{k}","BVN_TOUSHIROU_MIRROR":"1" if suffix else "0"}) for k in (1,2) for suffix in ("","-mirror")},

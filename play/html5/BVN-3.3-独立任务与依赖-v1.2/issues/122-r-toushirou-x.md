@@ -52,3 +52,7 @@ FFDec原源/签名manifest SHA256 7762fb47689b056dcc6e0ab5a145cb76fc06cd1d34ed7f
 复查用户 ZIP 内 assets/fighter/toushirou.swf（CRC 3133741041，SHA256 同上），#612 F581–645 共65帧。原 F583 bisha(false,"日番谷1")，#5 bsface1 169×120，F599 endBisha，F600 彩 shine 6867176，F646 直接 idle。F581 身体(22515,0,0,67456,−206,−385)，F582–600 无身体，F601–645 身体(25940,0,0,67456,−46,−385)。F601/605/609/613/617 起五柱依附演员，深度24–28，原缩放73953、tx=−256+1000×柱序，ty=−2907。各柱首个 #375 帧独有原色变 G+27/B+50，F630–637 一同换图消退。攻击标记矩阵(81263,0,0,289331,tx,−3126)，F604/608/612/616/620 各两帧，tx依次89、689、1689、2689、3689，原 sbs1、sbs2×3、sbs。原音 F597 #196 与招1 PCM 逐字节相同，复用13894；F601 #367 源20120、seek1633，OutPoint44=64923 留16231，均11025 mono。
 
 FFDec 26.6.0 两次独立导出四件逐字节相同，manifest SHA256 48e8f5017ca41b733d5f106912a6a109495bbce774f1f77c1a3f6ba31ec1e682。source-upper-bisha 真 Chromium 双向130演员、92身体、290柱、10攻帧各两向，#375原色变4018个实心像素和透明度校核，5件冷缺（含复用音）、错形态、复制包和退役均拒。此片只验原源。
+
+### 上必杀时钟
+
+按全动作_1 F201 setBishaUP、F208 endAct 及 FighterKeyCtrl/FighterMcCtrler 原方向和资源条件，W+I 站走或签名砍3 F201–207 消耗100气一次。F581–645 状态12，原脚本没有额外 endAct，F646 idle。F583–599 特写，F597、601 原声事件，F600 彩 shine。MainTimeline.sbs1、sbs2、sbs 均50、hitx10/hity−3，分别为 Type6 普通伤500ms、Type1 普通伤500ms、Type1 飞伤0ms。upper-bisha-clock 和 neutral-bisha-clock 双向真 Chromium 校验授权前后相邻帧、低气、冷体、复制、假形态、暂停和非动画不重发，时钟片不计实战。
