@@ -13,12 +13,12 @@ J = T['_SPRITES']
 SHA = 'ec4a15a10168a533094d4e9911af78d983d2c7f3c4a5f5c63f9b80932f80e043'
 OUTER = (65536, 0, 0, 65536, -30, -505)
 GROUPS = {'dash':set(range(30,41)), 'motion':{1,*range(10,27),*range(46,71),*range(963,1001)},
-          'j1':set(range(131,145)),
+          'air':{*range(85,100),*range(101,130)}, 'j1':set(range(131,145)),
           'chain':{*range(148,166),*range(168,189)},
           'direction-j':{*range(191,217),*range(235,269)},
           'ground-u':{*range(295,317),*range(338,368),*range(383,409)},
           'reactions':{*range(854,929),*range(939,950),*range(1040,1063),*range(1080,1107)}}
-CUES = {'dash':{},'motion':{968:629},'j1':{135:124},'chain':{152:124,169:143,171:146},'ground-u':{295:197,296:54,340:159,348:54,387:159,388:264},'direction-j':{194:159,195:124,238:184,245:146},'reactions':{939:611,949:618,1061:344}}
+CUES = {'air':{88:54,110:105},'dash':{},'motion':{968:629},'j1':{135:124},'chain':{152:124,169:143,171:146},'ground-u':{295:197,296:54,340:159,348:54,387:159,388:264},'direction-j':{194:159,195:124,238:184,245:146},'reactions':{939:611,949:618,1061:344}}
 # Unlike Renji, no hurt/fly/die linkage exists in this SWF.
 VOICES = {}
 NESTED={15:16,44:4,49:4,596:10,628:74,627:6}
@@ -85,10 +85,16 @@ def export(assets,jar,out,only=None):
             f+=1
     assert f==1121
     assert cues=={f:i for group in groups for f,i in CUES[group].items()}
-    states=J['tracked_frames'](tags,wanted);symbols={};rows={};children={}; leaves=set()
+    states=J['tracked_frames'](tags,wanted);symbols={};rows={};children={}; leaves=set(); mounts={}; detached={}
     for f,(label,slots) in states.items():
         visual=[];markers={}
         for dep,(sym,mat,name,color) in sorted(slots.items()):
+            if name=='liuzhang' and f in GROUPS['air']:
+                assert f in (90,91,92,110,111,112) and color==J['COLOR_IDENTITY']
+                mount=(63,(65536,0,0,65536,1156,917)) if f<100 else (104,(89468,0,0,116084,-476,313))
+                assert (sym,mat)==mount
+                mounts[f]=[sym,mat]
+                continue
             if name:
                 assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','kj1atm','kj21atm','kj2atm','zh1atm','zh2atm','zh3atm','zh32atm') and (name=='AImain' or sym==5)
                 if name!='AImain':markers[name]=mat
@@ -124,6 +130,23 @@ def export(assets,jar,out,only=None):
                    ((*range(387,398),400,401),(135042,0,0,262484,-944,-1912))]:
         expected_mats.update(dict.fromkeys(fs,mat))
     assert {f:rows[f][2] for f in wanted if rows[f][2] is not None}=={f:v for f,v in expected_mats.items() if f in wanted}
+    if 'air' in groups:
+        assert set(mounts)=={90,91,92,110,111,112}
+        for sym,length in [(63,12),(104,15)]:
+            child=g(39,sym);assert W['u16'](child,2)==length
+            child_tags=list(W['tags'](child,4));assert not any(tag in (15,70) for tag,_ in child_tags)
+            rr={}
+            for f,(_,slots) in J['tracked_frames'](child_tags,set(range(1,length+1))).items():
+                art=[];marks=[]
+                for _,(leaf,cm,name,color) in sorted(slots.items()):
+                    assert color==J['COLOR_IDENTITY']
+                    if name:
+                        assert leaf==5;marks.append([name,cm])
+                    else:art.append([leaf,cm]);leaves.add(leaf)
+                expected=('tkatm',(65536,0,0,65536,-659,-425)) if sym==63 and f in (4,5) else ('tzatm',(65536,0,0,65536,-724,-756)) if sym==104 and f in (9,10) else None
+                assert marks==([list(expected)] if expected else []) and bool(art)==(sym!=104 or f!=15)
+                rr[f]=[art,marks[0] if marks else None]
+            detached[sym]=rr
     rasters={}
     with TemporaryDirectory() as tmp:
         tmp=Path(tmp); ids=','.join(map(str,sorted(leaves)))
@@ -140,7 +163,9 @@ def export(assets,jar,out,only=None):
     for group,frames in groups.items():
         dest=out/('stock-byakuya-'+group);dest.mkdir(parents=True,exist_ok=True)
         used={s for f in frames for s,_,_ in rows[f][0]}
-        used_leaves={l for s in used for l,_ in children[s]};tiles={l:rasters[l] for l in sorted(used_leaves)}
+        used_leaves={l for s in used for l,_ in children[s]}
+        if group=='air':used_leaves.update(leaf for rr in detached.values() for art,_ in rr.values() for leaf,_ in art)
+        tiles={l:rasters[l] for l in sorted(used_leaves)}
         png,w,h,rects=W['build_atlas'](tiles);(dest/'actor.png').write_bytes(png)
         cells={l:[*rects[l],xy[0]/20,xy[1]/20] for l,(_,_,_,_,xy) in tiles.items()}
         faces={};audio={}
@@ -150,7 +175,11 @@ def export(assets,jar,out,only=None):
                 path=Path(name).name.replace('_','-');(dest/path).write_bytes(buf)
                 faces[role]=dict(path=path,width=im.width,height=im.height,sha256=W['sha'](buf),source=name)
         for sf,i in CUES[group].items():
-            if group in ('chain','direction-j') and i in (124,146) and sf!=171:
+            if group=='air' and i==54:
+                with TemporaryDirectory() as q:audio[sf]=decode_sound(g,i,Path(q)/'sound-54.wav')
+                assert audio[sf]['sha256']=='04c146281d79ab47b64e19ef8fd72fd3bdfb4c67712dfadf928e9ed7cb92b19f'
+                audio[sf]['path']='../stock-byakuya-ground-u/sound-54.wav'
+            elif group in ('chain','direction-j') and i in (124,146) and sf!=171:
                 # F152/195 and F245 reuse identical original PCM, no duplicate WAV.
                 with TemporaryDirectory() as q:
                     audio[sf]=decode_sound(g,i,Path(q)/f'sound-{i}.wav')
@@ -171,6 +200,7 @@ def export(assets,jar,out,only=None):
         m=dict(schema='byakuya-'+group+'/v1',actor=640,source=SHA,outer=OUTER,rows={f:rows[f] for f in sorted(frames)},
                children={s:children[s] for s in sorted(used)},cells=cells,faces=faces,audio=audio,voices=voices,
                atlas=dict(path='actor.png',width=w,height=h,sha256=W['sha'](png)))
+        if group=='air':m.update(mounts=mounts,detached=detached)
         if group=='ground-u':m['attackLabels']={**dict.fromkeys((299,300),'zh1atm'),**dict.fromkeys(range(350,356),'zh2atm'),**dict.fromkeys(range(387,398),'zh3atm'),**dict.fromkeys((400,401),'zh32atm')}
         if group=='chain':m['attackLabels']={153:'k2atm',154:'k2atm',171:'k3atm',172:'k3atm'}
         if group=='direction-j':m['attackLabels']={196:'kj1atm',197:'kj1atm',240:'kj21atm',241:'kj21atm',247:'kj2atm',248:'kj2atm'}

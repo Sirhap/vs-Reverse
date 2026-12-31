@@ -4,7 +4,7 @@ import {loadOriginalTentenType6,isOriginalTentenType6} from "./original-tenten-t
 import {loadOriginalIchigoHurtVoice,isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
 // Ordinary Byakuya F2 #640: exact affine source cels and native mono/stereo audio.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
-const pins=Object.freeze({dash:"6640513983e97754ec243db88befd796a91e0d52700fb7122199e7314871ce65",motion:"2d5c36f039c8747d800b2d2b93f32a17f30bdbb82ac0f5d450435090b1b25665",
+const pins=Object.freeze({air:"89c1de896f292f1b4cfcd29da76cf61bb05e47521c0f1187c5c526fab686c09e",dash:"6640513983e97754ec243db88befd796a91e0d52700fb7122199e7314871ce65",motion:"2d5c36f039c8747d800b2d2b93f32a17f30bdbb82ac0f5d450435090b1b25665",
  j1:"265b944d4a6535172a8813670523f7bc4fcd456dabe4acfaa4a1d857c9a590db",
  "ground-u":"7b9980ad774161889df75df38355d675bcb81e7d33835e14c9d58e77fec81316",
  "direction-j":"6017ca93ea1bc7d0f05b11e0fce4a9a7e8a2c15a958b853fe354cd86f334e49c",
@@ -14,6 +14,7 @@ const own=new WeakMap();
 export const loadOriginalByakuyaDash=o=>load("dash",o),isOriginalByakuyaDash=p=>own.get(p)==="dash";
 export const loadOriginalByakuyaMotion=o=>load("motion",o),loadOriginalByakuyaFirstJ=o=>load("j1",o),loadOriginalByakuyaReactions=o=>load("reactions",o);
 export const loadOriginalByakuyaChain=o=>load("chain",o),isOriginalByakuyaChain=p=>own.get(p)==="chain";
+export const loadOriginalByakuyaAir=o=>load("air",o),isOriginalByakuyaAir=p=>own.get(p)==="air";
 export const loadOriginalByakuyaGroundU=o=>load("ground-u",o),isOriginalByakuyaGroundU=p=>own.get(p)==="ground-u";
 export const loadOriginalByakuyaDirectionJ=o=>load("direction-j",o),isOriginalByakuyaDirectionJ=p=>own.get(p)==="direction-j";
 export const isOriginalByakuyaMotion=p=>own.get(p)==="motion",isOriginalByakuyaFirstJ=p=>own.get(p)==="j1",isOriginalByakuyaReactions=p=>own.get(p)==="reactions";
@@ -49,13 +50,28 @@ async function load(group,{signal}={}){
   }
   if(signal?.aborted)throw Error("cancelled");
   const row=f=>Number.isInteger(f)&&Object.hasOwn(m.rows,f)?m.rows[f]:null;
-  function box(idx,f,x,y,face){
-   const mark=row(f)?.[idx];if(!image.size||!mark||!valid(x,y,face))return null;
-   const corners=[[0,0],[1319/20,0],[0,810/20],[1319/20,810/20]].map(p=>point(m.outer,...point(mark,...p)));
+  function bounds(mark,x,y,face,outer){
+   if(!image.size||!mark||!valid(x,y,face))return null;
+   const corners=[[0,0],[1319/20,0],[0,810/20],[1319/20,810/20]].map(p=>{const xy=point(mark,...p);return outer?point(outer,...xy):xy;});
    const xx=corners.map(p=>x+face*p[0]),yy=corners.map(p=>y+p[1]);
    return {x:Math.min(...xx),y:Math.min(...yy),width:Math.max(...xx)-Math.min(...xx),height:Math.max(...yy)-Math.min(...yy)};
   }
+  const box=(i,f,x,y,face)=>bounds(row(f)?.[i],x,y,face,m.outer);
+  const airChild=(sym,f)=>group==="air"&&image.size&&Number.isInteger(f)&&[63,104].includes(sym)?m.detached[sym][f]:null;
   const pack=Object.freeze({
+   ...(group==="air"?{
+    // Native mounted Sprite63 and Sprite104 share the instance name but not
+    // their geometry or timelines. Leave actor art and detached child art separate.
+    mount(f){const v=Number.isInteger(f)&&image.size&&m.mounts[f];return v?Object.freeze({symbol:v[0],matrix:Object.freeze([...v[1]])}):null;},
+    childLabel:(sym,f)=>airChild(sym,f)?.[1]?.[0]??null,
+    childArea:(sym,f,x,y,face)=>bounds(airChild(sym,f)?.[1]?.[1],x,y,face,null),
+    drawChildLocal(ctx,sym,f,x,y,face){
+     const art=airChild(sym,f)?.[0],im=image.get("actor");if(!im||!art?.length||!valid(x,y,face))return false;
+     ctx.save();try{ctx.translate(x,y);ctx.scale(face,1);
+      for(const [leaf,mat] of art){const [sx,sy,w,h,ox,oy]=m.cells[leaf];ctx.save();try{transform(ctx,mat);ctx.drawImage(im,sx,sy,w,h,ox,oy,w,h);}finally{ctx.restore();}}
+     }finally{ctx.restore();}return true;
+    }
+   }:{}),
    face:role=>image.get(role)??null,sound:f=>audio.get(f)??null,voice:()=>null,
    bodyArea:(f,x,y,face)=>box(1,f,x,y,face),attackArea:(f,x,y,face)=>box(2,f,x,y,face),
    attackLabel:f=>image.size?m.attackLabels?.[f]??null:null,
