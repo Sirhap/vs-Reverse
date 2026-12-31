@@ -1,21 +1,39 @@
 // Normal F2/#640 grounded chain. Keep loading, input and hurt receipts owned by the existing training host.
 import {enterByakuyaFirstJ,stepByakuyaFirstJ,readByakuyaFirstJHitVO,readByakuyaChainHitVO} from "./stock-byakuya-first-j.mjs";
-import {isOriginalByakuyaChain} from "./original-stock-byakuya.mjs";
+import {isOriginalByakuyaDirectionJ,isOriginalByakuyaChain} from "./original-stock-byakuya.mjs";
 import {getOriginalStockFootstepBuffers} from "./original-stock-footsteps.mjs";
 import {stockSecondJIntersection} from "./stock-second-j.mjs";
 import {beginSasukeXzJ4Hurt,stepSasukeXzJ4Hurt} from "./stock-sasuke-xz-j4-hurt.mjs";
+import {enterByakuyaDirectionJ,stepByakuyaDirectionJ,isByakuyaDirectionJ,readByakuyaDirectionJHitVO} from "./stock-byakuya-direction-j.mjs";
+import {stockHitEffectFreezeFrames} from "./stock-hit-effect-freeze.mjs";
 export const symbol=640,hurtFrame=878,idleFrames=16;
 export {enterByakuyaFirstJ as enterJ,stepByakuyaFirstJ as stepJ,readByakuyaFirstJHitVO as readHitVO};
 const enabled=(e,m)=>m===40&&isOriginalByakuyaChain(e.byakuyaChain);
 const box=r=>({left:r.x,top:r.y,right:r.x+r.width,bottom:r.y+r.height});
+const directions=(e,m)=>enabled(e,m)&&isOriginalByakuyaDirectionJ(e.byakuyaDirectionJ);
+const ownsDirection=(e,a)=>a?.active==="byakuya-direction-j"&&isByakuyaDirectionJ(e.byakuyaDirectionJ,a.byakuyaDirectionJ);
+function stepGround(e,a,b,input,c,x,clear){
+ const p=e.byakuyaDirectionJ,prior=ownsDirection(e,a)?a.byakuyaDirectionJ:null;
+ const start=enterByakuyaDirectionJ(p,{...a,actorSymbol:symbol},input,{enabled:c.actionEnabled!==false,x,speedPlus:c.speedPlus??.5}),src=start??prior;
+ if(!src)return;
+ const n=stepByakuyaDirectionJ(p,src,{animation:c.animation,constrainedX:start?src.x:x,speedPlus:c.speedPlus??.5,vec2X:start?src.vec2X:a.vec2X??src.vec2X,damping2X:start?src.damping2X:a.damping2X??src.damping2X});
+ const gap=Math.max(0,(a.hitGap??0)-Number(c.animation)),out={...a,...n,active:"byakuya-direction-j",byakuyaDirectionJ:n,candidateJ:null,
+  qi:Math.min(300,a.qi+n.qiDelta),cachedBodyFrame:c.animation?n.frame:null,hitGap:gap,canBeHit:!gap,isAllowBeHit:!gap};
+ return n.pose==="idle"?clear({...out,byakuyaDirectionJ:null}):out;
+}
+function body(e,a){if(ownsDirection(e,a))return e.byakuyaDirectionJ.bodyArea(a.frame,a.x,a.y,a.facing);}
+function draw(e,ctx,a,x,y){if(ownsDirection(e,a))return e.byakuyaDirectionJ.draw(ctx,a.frame,x,y,a.facing);}
 function contact(e,a,b,m,body){
- if(!enabled(e,m)||a.slot!=="p2"||a.id!=="byakuya"||a.active!=="candidate-j"||a.actionLabel==="砍1"||b.slot!=="p1"||b.id!=="ichigo")return;
+ if(!enabled(e,m)||a.slot!=="p2"||a.id!=="byakuya"||b.slot!=="p1"||b.id!=="ichigo")return;
+ const dir=ownsDirection(e,a);if(!dir&&(a.active!=="candidate-j"||a.actionLabel==="砍1"))return;
  if(!b.alive||a.cachedBodyFrame!==a.frame||b.cachedBodyFrame!==b.frame||b.hitGap||b.canBeHit===false||b.isAllowBeHit===false)return null;
- const p=e.byakuyaChain,hitVO=readByakuyaChainHitVO(p,a.candidateJ),mark=p.attackArea(a.frame,a.x,a.y,a.facing),target=body(b);
+ const p=dir?e.byakuyaDirectionJ:e.byakuyaChain,hitVO=dir?readByakuyaDirectionJHitVO(p,a.byakuyaDirectionJ):readByakuyaChainHitVO(p,a.candidateJ),mark=p.attackArea(a.frame,a.x,a.y,a.facing),target=body(b);
  const rect=mark&&target&&stockSecondJIntersection(box(mark),box(target));return rect&&hitVO?{rect,hitVO}:null;
 }
 function victimHurt(e,a,b,hit,w){
- if(!enabled(e,w.mode)||a.slot!=="p2"||a.id!=="byakuya"||b.slot!=="p1"||b.id!=="ichigo"||hit.kind!=="hit"||hit.id!=="k3"||hit.hitVO!==readByakuyaChainHitVO(e.byakuyaChain,a.candidateJ))return;
+ if(!enabled(e,w.mode)||a.slot!=="p2"||a.id!=="byakuya"||b.slot!=="p1"||b.id!=="ichigo"||hit.kind!=="hit")return;
+ const air=hit.id==="k3"&&hit.hitVO===readByakuyaChainHitVO(e.byakuyaChain,a.candidateJ)||hit.id==="kj2"&&ownsDirection(e,a)&&hit.hitVO===readByakuyaDirectionJHitVO(e.byakuyaDirectionJ,a.byakuyaDirectionJ);
+ if(!air)return;
  return {...beginSasukeXzJ4Hurt(b,hit),isAllowBeHit:false,qi:Math.min(300,b.qi+hit.hitVO.power*.08)};
 }
 function stepVictim(e,a,c){
@@ -26,4 +44,4 @@ function audio(e){
  const frames=[135];if(isOriginalByakuyaChain(e.byakuyaChain))for(const f of [152,169,171]){frames.push(f);buffers[f]=e.byakuyaChain.sound(f);}
  return {signedClock:frames.length>1,ids:Object.keys(buffers).map(Number),buffers,cues:f=>frames.includes(f)?[f]:[],move:a=>a.pose==="walk"&&[12,21].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[]};
 }
-export const ground=Object.freeze({directions:()=>false,chainArt:(e,a)=>a.actionLabel==="砍1"?e.firstJ:e.byakuyaChain,chainOptions:(e,input,mode,a,active)=>enabled(e,mode)&&a.slot==="p2"?{chainPack:e.byakuyaChain,input:active===false?{}:input}:{chainPack:null,input:{}},audio,contact,victimHurt,stepVictim});
+export const ground=Object.freeze({directions,stepGround,body,draw,heavyContactFreeze:(h,e)=>isOriginalByakuyaDirectionJ(e.byakuyaDirectionJ)&&h.attacker==="p2"&&h.kind==="hit"&&h.id==="kj2"&&h.hitType===5&&stockHitEffectFreezeFrames(h.hitType)===24,chainArt:(e,a)=>a.actionLabel==="砍1"?e.firstJ:e.byakuyaChain,chainOptions:(e,input,mode,a,active)=>enabled(e,mode)&&a.slot==="p2"?{chainPack:e.byakuyaChain,input:active===false?{}:input}:{chainPack:null,input:{}},audio,contact,victimHurt,stepVictim});

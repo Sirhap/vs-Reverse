@@ -1,3 +1,4 @@
+import {withByakuyaDirectionMedia} from "./stock-byakuya-direction-media.mjs";
 import {isOriginalByakuyaChain} from "./original-stock-byakuya.mjs";
 import {isOriginalIkkakuChain} from "./original-stock-ikkaku.mjs";
 import {isOriginalIchigoNeixuChain} from "./original-stock-ichigo-neixu.mjs";
@@ -25,7 +26,7 @@ export function createIkkakuJ3Media(entry,{getSfxGain}={}){
 }
 export function createByakuyaJ3Media(entry,{getSfxGain}={}){
  if(entry?.id!=="byakuya"||!isOriginalByakuyaChain(entry.byakuyaChain)||!isOriginalTentenType6(entry.byakuyaImpact)||!isOriginalIchigoHurtVoice(entry.byakuyaVoice))return null;
- return createHeavyMedia(entry.byakuyaImpact,entry.byakuyaVoice.audio,"k3",{getSfxGain});
+ return withByakuyaDirectionMedia(entry,createHeavyMedia(entry.byakuyaImpact,entry.byakuyaVoice.audio,["k3","kj1"],{getSfxGain}),{getSfxGain});
 }
 export function createKenpachiJ3Media(entry,{getSfxGain}={}){
  if(entry?.id!=="kenpachi"||!isOriginalKenpachiChain(entry.kenpachiChain)||!isOriginalTentenType6(entry.kenpachiType6)||!isOriginalIchigoHurtVoice(entry.kenpachiHurtVoice))return null;

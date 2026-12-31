@@ -1,3 +1,4 @@
+import {loadOriginalStockGuardBreakEffects,isOriginalStockGuardBreakEffects} from "./original-stock-guard-break-effects.mjs";
 import {loadOriginalTentenType6,isOriginalTentenType6} from "./original-tenten-type6.mjs";
 import {loadOriginalIchigoHurtVoice,isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
 // Ordinary Byakuya F2 #640: exact affine source cels and native mono/stereo audio.
@@ -72,7 +73,7 @@ async function load(group,{signal}={}){
 }
 
 export async function loadByakuyaTrainingExtras(signal){
- const [byakuyaChain,byakuyaImpact,byakuyaVoice]=await Promise.all([loadOriginalByakuyaChain({signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal})]);
- const fields={byakuyaChain,byakuyaImpact,byakuyaVoice},ready=isOriginalByakuyaChain(byakuyaChain)&&isOriginalTentenType6(byakuyaImpact)&&isOriginalIchigoHurtVoice(byakuyaVoice);
+ const [byakuyaDirectionJ,byakuyaType5,byakuyaChain,byakuyaImpact,byakuyaVoice]=await Promise.all([loadOriginalByakuyaDirectionJ({signal}),loadOriginalStockGuardBreakEffects({signal}),loadOriginalByakuyaChain({signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal})]);
+ const fields={byakuyaDirectionJ,byakuyaType5,byakuyaChain,byakuyaImpact,byakuyaVoice},ready=isOriginalByakuyaDirectionJ(byakuyaDirectionJ)&&isOriginalStockGuardBreakEffects(byakuyaType5)&&isOriginalByakuyaChain(byakuyaChain)&&isOriginalTentenType6(byakuyaImpact)&&isOriginalIchigoHurtVoice(byakuyaVoice);
  return {ready,fields:ready?fields:{},dispose(){for(const p of Object.values(fields))p?.dispose();}};
 }
