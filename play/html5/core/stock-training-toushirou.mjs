@@ -111,9 +111,12 @@ function stepAirVictim(entry,a,c){
 }
 function prepareHurtResume(e,a,c){return a.toushirouAirHurtResume&&c.animation?{...a,toushirouAirHurtResume:false,canBeHit:true,isAllowBeHit:true}:a;}
 const box=r=>({left:r.x,top:r.y,right:r.x+r.width,bottom:r.y+r.height});
+// Snapshot the signed root through release of the direction button and hitstop.
+const bishaArt=(entry,s)=>s?.up?entry.toushirouUpperBisha:entry.toushirouBisha;
 function neutralCast(entry,a,input,c,x,clear){
  if(c.mode!==40||a.slot!=="p2")return;
- const pack=entry.toushirouBisha,prior=a.active==="toushirou-bisha"&&isToushirouBisha(pack,a.toushirouBisha)?a.toushirouBisha:null;
+ const prior=a.active==="toushirou-bisha"?a.toushirouBisha:null,pack=bishaArt(entry,prior??input);
+ if(prior&&!isToushirouBisha(pack,prior))return;
  const s=prior?stepToushirouBisha(pack,prior,{animation:c.animation,x,speedPlus:c.speedPlus}):
   enterToushirouBisha(pack,{...a,actorSymbol:a.actorSymbol??symbol},input,{enabled:c.actionEnabled!==false,x,speedPlus:c.speedPlus});
  if(!s)return;
@@ -123,7 +126,7 @@ function neutralCast(entry,a,input,c,x,clear){
  return s.pose==="idle"?clear({...actor,toushirouBisha:null}):actor;
 }
 function neutralCasterOnly(entry,battle,animation){
- const a=battle.p2,s=a.toushirouBisha,p=entry.toushirouBisha;
+ const a=battle.p2,s=a.toushirouBisha,p=bishaArt(entry,s);
  if(a.active!=="toushirou-bisha"||!s?.casterOnly||!isToushirouBisha(p,s))return null;
  const n=stepToushirouBisha(p,s,{animation,worldRan:false});
  return {...battle,outerTick:battle.outerTick+1,animation:false,contacts:Object.freeze([]),
@@ -132,7 +135,7 @@ function neutralCasterOnly(entry,battle,animation){
 function contact(entry,a,b,mode,bodyOf){
  if(!enabled(entry,mode)||!a.alive||!b.alive||a.cachedBodyFrame!==a.frame||b.cachedBodyFrame!==b.frame||b.hitGap||b.canBeHit===false||b.isAllowBeHit===false)return;
  if(a.id===id&&a.actorSymbol===symbol&&a.slot==="p2"&&a.active==="toushirou-bisha"&&b.id==="ichigo"&&b.slot==="p1")
-  return sampleToushirouBisha(entry.toushirouBisha,a.toushirouBisha,a,bodyOf(b),{animation:true});
+  return sampleToushirouBisha(bishaArt(entry,a.toushirouBisha),a.toushirouBisha,a,bodyOf(b),{animation:true});
  if(a.id===id&&a.actorSymbol===symbol&&a.slot==="p2"&&a.active==="toushirou-air"&&b.id==="ichigo"&&b.slot==="p1")
   return sampleToushirouAirContact(entry.toushirouAir,a.toushirouAir,a,bodyOf(b));
  if(a.id===id&&a.actorSymbol===symbol&&a.slot==="p2"&&a.active==="candidate-j"&&b.id==="ichigo"&&b.slot==="p1"){
@@ -177,7 +180,7 @@ function stepThrowVictim(entry,a,c){
 }
 function victimHurt(entry,owner,victim,hit,world){
  if(!enabled(entry,world.mode)||owner.id!==id||owner.actorSymbol!==symbol||owner.slot!=="p2"||victim.id!=="ichigo"||victim.slot!=="p1"||hit.kind!=="hit")return;
- if(owner.active==="toushirou-bisha"&&hit.hitVO===readToushirouBishaHit(entry.toushirouBisha,owner.toushirouBisha)){
+ if(owner.active==="toushirou-bisha"&&hit.hitVO===readToushirouBishaHit(bishaArt(entry,owner.toushirouBisha),owner.toushirouBisha)){
   const n=hit.hitVO.hurtType===1?beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit):{...beginSasukeXzJ4Hurt(victim,hit),isAllowBeHit:false};
   return {...n,qi:Math.min(300,victim.qi+hit.hitVO.power*.08)};
  }
@@ -225,13 +228,13 @@ function advanceShots(entry,old,next,c){
  return {...next,toushirouAirShots:advanceToushirouShots(pack,old.toushirouAirShots??[],spawn,c)};
 }
 function draw(entry,ctx,a,x,y){
- if(a.active==="toushirou-bisha")return isToushirouBisha(entry.toushirouBisha,a.toushirouBisha)&&entry.toushirouBisha.draw(ctx,a.frame,x,y,a.facing);
+ if(a.active==="toushirou-bisha"){const p=bishaArt(entry,a.toushirouBisha);return isToushirouBisha(p,a.toushirouBisha)?p.draw(ctx,a.frame,x,y,a.facing):false;}
  if(a.active==="toushirou-throw")return isToushirouThrow(entry.toushirouThrows,a.toushirouThrow)&&entry.toushirouThrows.draw(ctx,a.frame,x,y,a.facing);
  if(a.active==="dash"&&isToushirouAirDashReceipt(a.toushirouDash))return entry.dash.draw(ctx,{frame:a.frame,x,y,facing:a.facing});
  if(a.active==="toushirou-air")return isToushirouAirClock(entry.toushirouAir,a.toushirouAir)&&entry.toushirouAir.draw(ctx,a.frame,x,y,a.facing);
 }
 function body(entry,a){
- if(a.active==="toushirou-bisha")return isToushirouBisha(entry.toushirouBisha,a.toushirouBisha)?entry.toushirouBisha.bodyArea(a.frame,a.x,a.y,a.facing):null;
+ if(a.active==="toushirou-bisha"){const p=bishaArt(entry,a.toushirouBisha);return isToushirouBisha(p,a.toushirouBisha)?p.bodyArea(a.frame,a.x,a.y,a.facing):null;}
  if(a.active==="toushirou-throw")return isToushirouThrow(entry.toushirouThrows,a.toushirouThrow)?entry.toushirouThrows.bodyArea(a.frame,a.x,a.y,a.facing):null;
  if(a.active==="dash"&&isToushirouAirDashReceipt(a.toushirouDash))return entry.dash.body(a);
  if(a.active==="toushirou-air")return isToushirouAirClock(entry.toushirouAir,a.toushirouAir)?entry.toushirouAir.bodyArea(a.frame,a.x,a.y,a.facing):null;
@@ -286,12 +289,13 @@ export function createToushirouChainMedia(entry,{getSfxGain,rng=Math.random,slas
   e.source===519?(slash.frames[Math.max(0,e.age-1)]?{image:slash.atlas,cell:slash.frames[Math.max(0,e.age-1)]}:null):
   e.source===765?(e.age<10?ice.effect(765,Math.max(0,e.age-1)):null):floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age),
   {spliceOnExpiry:true,stackShine:true});
- const bisha=entry.toushirouBisha,cutIn=createStockBishaCutInPainter(entry.toushirouCutIn,bisha);
+ const bisha=entry.toushirouBisha,upper=entry.toushirouUpperBisha;
+ const neutralFace=createStockBishaCutInPainter(entry.toushirouCutIn,bisha),upperFace=createStockBishaCutInPainter(entry.toushirouCutIn,upper);
  const b8=getOriginalKonAudioBuffers(entry.toushirouBishaAudio)?.[8],fx=entry.toushirouBishaFx;
- if(!cutIn||!b8||!isVerifiedOriginalKonEffects(fx))return null;
- let cut=null,burst=null,lastFrame=null;
- const sound=createLocalRoundAudio({8:b8,536:bisha.sound(536),5361:bisha.sound(5361),25:catchFx.audio,9:heavy3.audio[9],29:heavy.voice,...voices.audio,6:impact.audio,13:ice.cue,4:magicAudio,31:steel.audio,16:floor.audio[16],22:floor.audio[22]},
-  [8,536,5361,25,9,29,...voices.order,6,13,4,31,16,22],{getSfxGain});
+ if(!neutralFace||!upperFace||!b8||!isVerifiedOriginalKonEffects(fx))return null;
+ let cut=null,cutIn=null,burst=null,lastFrame=null;
+ const sound=createLocalRoundAudio({8:b8,597:upper.sound(597),601:upper.sound(601),536:bisha.sound(536),5361:bisha.sound(5361),25:catchFx.audio,9:heavy3.audio[9],29:heavy.voice,...voices.audio,6:impact.audio,13:ice.cue,4:magicAudio,31:steel.audio,16:floor.audio[16],22:floor.audio[22]},
+  [8,536,5361,597,601,25,9,29,...voices.order,6,13,4,31,16,22],{getSfxGain});
  const voice={isPlaying:sound.isPlaying,play(n){sound.play(n);track.cue(n);}};
  const dashClip=entry.toushirouAirDashClip;if(!isOriginalAirDashClip(dashClip))return null;
  const dashSound=createLocalRoundAudio({18:entry.dash.audio},[18],{getSfxGain}),dashShadow=createStockGroundDashShadow({candidatePack:entry.dash,acceptReceipt:isToushirouAirDashReceipt});
@@ -347,12 +351,12 @@ export function createToushirouChainMedia(entry,{getSfxGain,rng=Math.random,slas
   if(cut)cut=advanceStockBishaCutIn(cut);
   if(burst&&animation&&++burst.age>=16)burst=null;
   const cast=p2.toushirouBisha;
-  if(p2.active!=="toushirou-bisha"||!isToushirouBisha(bisha,cast)){cut=burst=lastFrame=null;}
+  if(p2.active!=="toushirou-bisha"||!isToushirouBisha(bishaArt(entry,cast),cast)){cut=burst=lastFrame=null;}
   else if(lastFrame!==cast.frame){
    lastFrame=cast.frame;
-   if(cast.cutInStart){cut=startStockBishaCutIn(p2.x,p1.x,camera.zoom);burst={age:0,x:p2.x,y:p2.y-50};voice.play(8);}
+   if(cast.cutInStart){cutIn=cast.up?upperFace:neutralFace;cut=startStockBishaCutIn(p2.x,p1.x,camera.zoom);burst={age:0,x:p2.x,y:p2.y-50};voice.play(8);}
    if(cast.cutInEnd)cut=null;
-   if(cast.soundFrame===536){voice.play(536);voice.play(5361);}
+   if(cast.soundFrame!=null){voice.play(cast.soundFrame);if(cast.soundFrame===536)voice.play(5361);}
    if(cast.shine!=null)flash(cast.shine);
   }
   if(worldRan&&p2.candidateJ?.shine!=null)flash(p2.candidateJ.shine);
@@ -369,7 +373,7 @@ export function createToushirouChainMedia(entry,{getSfxGain,rng=Math.random,slas
    }else if(c.id==="sh12"&&c.hitType===3){
     track.mark({source:651,...c.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});voice.play(9);track.flash();track.startShake(6,400);
     playCandidateGroundHurtVoice(c,voice,voices.order,rng,"p1");
-   }else if(["k3","sh22"].includes(c.id)&&c.hitType===6){
+   }else if(["k3","sh22","sbs1"].includes(c.id)&&c.hitType===6){
     track.mark({source:507,...c.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});voice.play(29);track.flash();track.startShake(6,400);
     playCandidateGroundHurtVoice(c,voice,voices.order,rng,"p1");
    }else if(["kj1","bs2"].includes(c.id)&&c.hitType===5){

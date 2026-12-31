@@ -294,9 +294,9 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const sasukeDownJ=candidate?.id==="sasuke"?createSasukeDownJMedia(candidate,sasukeHeavy,{getSfxGain,slashFx:ichigoFx}):null;
     const xzDownJStart=createSasukeXzDownJStartMedia(candidate,{getSfxGain});
     const xzJ5=createSasukeXzJ5Media(candidate,sasukeHeavy,{getSfxGain,narutoFx}),xzAirJ=createSasukeXzAirJMedia(candidate,sasukeHeavy,{getSfxGain});
-    // Both native J and U can emit the shared contact type. A trusted U must
-    // unlock the same contact audio even before any attack-key gesture.
-    const a2=createFirstJAudio(candidateSlash?ichigoFx.audio:narutoFx.audio,targets,["Numpad1","Numpad4"],{getSfxGain});
+    // J, U and I can each produce the first shared contact. Unlocking on the
+    // trusted attack gesture does not play anything until a real contact.
+    const a2=createFirstJAudio(candidateSlash?ichigoFx.audio:narutoFx.audio,targets,["Numpad1","Numpad4","Numpad5"],{getSfxGain});
     const candidateCues=candidate?candidateJAudio(candidate):null;
     const curseCues=candidate?.curse?candidateJAudio(candidate.curse):null,curseVoice=curseCues?createLocalRoundAudio(curseCues.buffers,curseCues.ids,{getSfxGain}):null;
     const candidateVoice=candidateCues?createLocalRoundAudio(candidateCues.buffers,candidateCues.ids,{getSfxGain,segments:candidateCues.segments}):null;

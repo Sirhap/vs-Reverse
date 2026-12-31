@@ -4,7 +4,7 @@
 
 **阻塞任务：** [R-toushirou](119-r-toushirou.md)
 
-**状态：** 进行中（原双投和中立 I 已在默认练习验证；上必杀、其他必杀、取消与变身等仍未闭）
+**状态：** 进行中（原双投、中立 I、W+I 上必杀已在默认练习验证；其他必杀、取消与变身等仍未闭）
 
 ## 验收
 
@@ -56,3 +56,9 @@ FFDec 26.6.0 两次独立导出四件逐字节相同，manifest SHA256 48e8f5017
 ### 上必杀时钟
 
 按全动作_1 F201 setBishaUP、F208 endAct 及 FighterKeyCtrl/FighterMcCtrler 原方向和资源条件，W+I 站走或签名砍3 F201–207 消耗100气一次。F581–645 状态12，原脚本没有额外 endAct，F646 idle。F583–599 特写，F597、601 原声事件，F600 彩 shine。MainTimeline.sbs1、sbs2、sbs 均50、hitx10/hity−3，分别为 Type6 普通伤500ms、Type1 普通伤500ms、Type1 飞伤0ms。upper-bisha-clock 和 neutral-bisha-clock 双向真 Chromium 校验授权前后相邻帧、低气、冷体、复制、假形态、暂停和非动画不重发，时钟片不计实战。
+
+### 上必杀默认练习实证
+
+常态 #612 站姿首次 W+I、反向行走空挥、砍3 F201 取消及跨侧双指触控均入原 F581。只扣100气，原身体缺帧19；F583 特写，F597、F601 两声各一次，F599 释放，F600 彩闪；特写脸、条带和柱均在实际 Canvas 绘出。两向近距 F604/608/612/616/620 均扣50，HP750；首击 Type6 raw±10/−9 停24拍，后三次 sbs2 及最后 sbs 均 Type1 raw±10/−6 各停3拍，末段有真实飞落声画。远距五柱均不命中。
+
+首次直接用键盘出上必杀曾有图无四声：原公共轻击音频只由 J/U 键或触控解锁。I 现在也只解锁，同一真实接触才放音。实测初次键盘听到的原轻击缓冲从 0 次恢复为 7423@22050 mono 恰4次；镜向触控同样4次。未修改其接触、音量和冻结规则。三次起手遇一护 F131 真中断，气降至9.6，低气再按 W+I 被拒；缺原特写脸或 #367 原声均拒入。复验：`make test-character CHARACTER=toushirou CASE=upper-bisha-direct,upper-bisha,upper-bisha-mirror,upper-bisha-low,upper-bisha-walk,missing-upperFace,missing-upperBisha,neutral-bisha,neutral-bisha-walk`。本片不验收整票。
