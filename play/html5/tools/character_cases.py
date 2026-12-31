@@ -56,6 +56,7 @@ SUITES = {
         "up-j-clock": Case("stock-itachi-up-j-clock.browser.mjs"),
         "up-j-source": Case("original-stock-itachi-up-j.browser.mjs"),
         "air-u-source": Case("original-stock-itachi-air-u.browser.mjs"),
+        **{f"air-hurt-{r}":Case("stock-default-itachi-ground.browser.mjs",{"BVN_ITACHI_AIR_HURT":r}) for r in ("natural","roof")},
         **{f"movement-{route}":Case("stock-default-itachi-ground.browser.mjs",{"BVN_ITACHI_AIR_MOVEMENT":route}) for route in ("double","roof","land-j")},
         "air-dash-clock": Case("stock-itachi-air-dash-clock.browser.mjs"),
         "air-dash-missing-clip":Case("stock-default-itachi-ground.browser.mjs",{"BVN_ITACHI_GROUND_MISSING":"stock-air-dash-fx/air.png"}),
