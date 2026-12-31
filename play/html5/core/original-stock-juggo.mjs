@@ -7,6 +7,7 @@ import {loadOriginalStockLightMagicHit} from "./original-stock-light-magic-hit.m
 import {loadOriginalStockFireImpact,isOriginalStockFireImpact} from "./original-stock-fire-impact.mjs";
 import {juggoShotMedia} from "./original-juggo-shot-media.mjs";
 const core=createBaseRivalMedia("juggo",505,Object.freeze({
+ "up-u":"4282b98bef3d03c3de563c0d1ef6f6ef2d2d6019bb9da71788b99e0ba3936aee",
  "neutral-u":"8a9562e6e8cfbbd46eff3119221827a626dc17a3ce2735359d1b6ccd39e89407",
  motion:"8dd6f18b6ebd9d39c983805f734fedd66a1b3247d7319518c8fd52f377aebb75",
  chain:"2094672ca93129a2222182e0724f9a9ccc021c9c866b609f2a5bb640ee432c9a",
@@ -31,3 +32,4 @@ export const juggoStageTwo=Object.freeze([1170,1239,12,loadOriginalJuggoMotion,l
 export const loadOriginalJuggoDirectionJ=opts=>core.load("direction-j",opts);
 export const isOriginalJuggoDirectionJ=pack=>core.is("direction-j",pack);
 export const loadOriginalJuggoNeutralU=opts=>core.load("neutral-u",opts),isOriginalJuggoNeutralU=pack=>core.is("neutral-u",pack);
+export const loadOriginalJuggoUpU=opts=>core.load("up-u",opts),isOriginalJuggoUpU=pack=>core.is("up-u",pack);
