@@ -126,7 +126,7 @@ export function advanceStockGroundProjectile(shot, { stage, speedPlus = .5, anim
     // precedes Bullet.render's own floor/edge check.
     y = Math.min(y, stage.bottom);
     x += velocity * speedPlus;
-    if(Number.isFinite(velocityY)){y+=velocityY*speedPlus;velocityY=Math.max(-999,Math.min(999,velocityY+2*p.addY*speedPlus));}
+    if(Number.isFinite(velocityY)){y+=velocityY*speedPlus;velocityY=Math.max(-999,Math.min(p.maxY??999,velocityY+2*p.addY*speedPlus));}
     velocity = shot.facing * Math.min(p.max, velocity * shot.facing + 2 * p.add * speedPlus);
     if (--ttl <= 0) return null;
     if (y > stage.playerBottom) {
