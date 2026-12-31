@@ -13,10 +13,10 @@ J = T['_SPRITES']
 SHA = 'c172af9baefd97a3b98f8f84c0a786618cec0a369f6de79e89053f8a5264d49f'
 OUTER = (65628, 0, 0, 65628, 8, -465)
 GROUPS = {'dash':set(range(25,36)), 'motion': {1, *range(10,23), *range(41,66), *range(1060,1100)},
-          'neutral-u':set(range(372,400)), 'down-j':set(range(247,268)), 'down-u':set(range(475,505)), 'up-u':set(range(300,324)), 'up-u-follow':set(range(330,353)), 'up-j':{*range(412,440),*range(451,473)}, 'j1': set(range(136,152)),
+          'air-j':set(range(80,94)), 'neutral-u':set(range(372,400)), 'down-j':set(range(247,268)), 'down-u':set(range(475,505)), 'up-u':set(range(300,324)), 'up-u-follow':set(range(330,353)), 'up-j':{*range(412,440),*range(451,473)}, 'j1': set(range(136,152)),
           'chain': {*range(155,171), *range(175,197), *range(203,234)},
           'reactions': {*range(950,981),*range(981,1019),*range(1035,1046),*range(1140,1163),*range(1170,1191)}}
-CUES = {'dash':{},'motion':{1065:554},'neutral-u':{374:216,382:67},'down-j':{248:141,251:142},'down-u':{480:286},'up-u':{301:128,303:113},'up-u-follow':{331:183,337:113},'up-j':{414:243,452:72,453:142,465:263},'j1':{140:88},'chain':{157:88,180:110,181:113,206:128,209:113},'reactions':{1035:546,1045:547,1143:559}}
+CUES = {'dash':{},'motion':{1065:554},'air-j':{84:62,88:67,91:67},'neutral-u':{374:216,382:67},'down-j':{248:141,251:142},'down-u':{480:286},'up-u':{301:128,303:113},'up-u-follow':{331:183,337:113},'up-j':{414:243,452:72,453:142,465:263},'j1':{140:88},'chain':{157:88,180:110,181:113,206:128,209:113},'reactions':{1035:546,1045:547,1143:559}}
 VOICES = {'hurt1':1,'hurt2':2,'die':3}
 def decode_sound(g,i,path,clip=None,inpoint44=0):
     tag=g(14,i);assert tag[2]>>4==2 and not tag[2]&1
@@ -77,7 +77,7 @@ def export(assets,jar,out,group=None):
             f+=1
     assert cues=={f:i for group in groups for f,i in CUES[group].items()}
     states=J['tracked_frames'](tags,wanted);symbols={};rows={};children={}; leaves=set()
-    mounts={};clone_mounts={};down_u_mounts={};up_u_mounts={}
+    mounts={};air_mounts={};clone_mounts={};down_u_mounts={};up_u_mounts={}
     for f,(label,slots) in states.items():
         visual=[];markers={}
         for dep,(sym,mat,name,color) in sorted(slots.items()):
@@ -90,6 +90,11 @@ def export(assets,jar,out,group=None):
             if name=='zh3atm':
                 assert f in (303,304,305) and (dep,sym,mat,color)==(24,178,(65536,0,0,65536,-52,-830),J['COLOR_IDENTITY'])
                 up_u_mounts[f]=mat
+                continue
+            if name in ('tkatm','tk2atm'):
+                first=name=='tkatm'
+                assert f in ((84,85) if first else (87,88)) and (dep,sym,mat,color)==(24,61,(65536,0,0,65536,*((61,-325) if first else (111,-231))),J['COLOR_IDENTITY'])
+                air_mounts[f]=mat
                 continue
             if name=='zh1atm':
                 assert (dep,sym,mat,color)==(24,61,(65536,0,0,65536,290,-695),J['COLOR_IDENTITY'])
@@ -148,9 +153,13 @@ def export(assets,jar,out,group=None):
         assert all(rows[f][1]==(21673,0,0,89604,-232,-627) for f in groups['chain'])
         assert all(rows[f][2]==(48412,0,0,62252,-157,-545) for f in [159,160,181,182,183])
         assert all(rows[f][2]==(52305,0,0,110960,526,-1013) for f in [211,212])
+    if 'air-j' in groups:
+        assert states[80][0]=='跳砍' and list(air_mounts)==[84,85,87,88]
+        assert all(rows[f][1]==(21673,0,0,89604,-232,-627) for f in groups['air-j'])
     if 'neutral-u' in groups:
         assert states[372][0]=='招1' and list(mounts)==[382,383,384]
         assert [f for f in range(372,400) if rows[f][1] is None]==list(range(388,394))
+    if 'neutral-u' in groups or 'air-j' in groups:
         assert W['frame_states'](W['tags'](g(39,56),4),1)[0][1]=={1:(55,W['IDENTITY'],None)}
         assert W['rect'](g(32,55),2)[0]==(0,1319,0,810)
         clip=g(39,61);assert W['u16'](clip,2)==14
@@ -253,7 +262,7 @@ def export(assets,jar,out,group=None):
         dest=out/('stock-itachi-'+group);dest.mkdir(parents=True,exist_ok=True)
         used={layer[0] for f in frames for layer in rows[f][0]}
         used_leaves={l for s in used for l,_ in children[s]}
-        if group=='neutral-u':used_leaves.update((54,58,60))
+        if group in ('neutral-u','air-j'):used_leaves.update((54,58,60))
         if group=='up-u':used_leaves.update((175,177))
         if group=='down-j':used_leaves.update(range(144,150));used_leaves.update(range(152,169,2))
         if group=='down-u':used_leaves.update([19,21,23,25,27,29,265,267,269,271,273,275,278,280,282,284])
@@ -283,6 +292,9 @@ def export(assets,jar,out,group=None):
         if group=='up-j':
             m['mask260']=W['rect'](g(2,260),2)[0]
             assert [(a['count'],a['hz'],a['seek']) for a in audio.values()]==[(12672,11025,1661),(6086,11025,1661),(16632,11025,1661),(3544,11025,1661)]
+        if group=='air-j':
+            assert [(a['id'],a['count'],a['hz']) for a in audio.values()]==[(62,2911,11025),(67,2932,11025),(67,2932,11025)]
+            m['fire']=dict(symbol=61,mounts=air_mounts,frames=fire)
         if group=='neutral-u':
             assert [(a['count'],a['hz'],a['seek']) for a in audio.values()]==[(10080,11025,1661),(2932,11025,1661)]
             m['fire']=dict(symbol=61,mounts=mounts,frames=fire)

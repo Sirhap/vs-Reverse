@@ -8,6 +8,7 @@ import {loadOriginalStockFireImpact,isOriginalStockFireImpact} from "./original-
 import {loadOriginalNarutoAirUFloor,isOriginalNarutoAirUFloor} from "./original-naruto-air-u.mjs";
 const pins=Object.freeze({dash:"4a701f3331649d7ba57e8ba6abc897c6f81e9c73343213b903c624c40bbcb90a",motion:"c735c275fba9fd3bc08b47c1fc4af4b170d5aa86dad124e55c7d6ea4a0ea276e",
  j1:"72b62e7ac4d8905f4a31bbf7743f5876f7b4d635a51416e6fcc3e2b300779d48",
+ "air-j":"af32b5fe005922da27f32ae5d2b2e3c236f8b8bcb8f05f15a4e451713f007072",
  "down-u":"396a2b0a9b72c331cd35e54a18dd187a8ace6f96f6f412b17896d5e6b78ee983",
  "up-j":"4221c74cdd2c708c3f233485055f90f49340b6437e7fe9cc963a96de8c979038",
  "up-u-follow":"5855257ba15ed36f9924105713d4bf4bf42f56f9864c50974d5a57198ae9260e",
@@ -20,6 +21,7 @@ const own=new WeakMap();
 export const loadOriginalItachiDash=o=>load("dash",o);
 export const loadOriginalItachiMotion=o=>load("motion",o),loadOriginalItachiFirstJ=o=>load("j1",o),loadOriginalItachiReactions=o=>load("reactions",o);
 export const loadOriginalItachiDownU=o=>load("down-u",o),isOriginalItachiDownU=p=>own.get(p)==="down-u";
+export const loadOriginalItachiAirJ=o=>load("air-j",o),isOriginalItachiAirJ=p=>own.get(p)==="air-j";
 export const loadOriginalItachiDownJ=o=>load("down-j",o),isOriginalItachiDownJ=p=>own.get(p)==="down-j";
 export const loadOriginalItachiUpJ=o=>load("up-j",o),isOriginalItachiUpJ=p=>own.get(p)==="up-j";
 export const loadOriginalItachiUpUFollow=o=>load("up-u-follow",o),isOriginalItachiUpUFollow=p=>own.get(p)==="up-u-follow";
@@ -74,10 +76,11 @@ async function load(group,{signal}={}){
   }
   // Bullet.setHitVO reads main in owner space before detaching the child.
   // Only its local origin is mirrored. The outer MC offset is added afterwards.
-  function fireMarker(f){
+  function fireMarker(f,fireAt){
    const mark=m.fire.frames[f]?.[1];
    if(!image.size||!Number.isInteger(f)||!mark)return null;
-   const mount=m.fire.mounts[group==="up-u"?303:382],[x,y]=point(mount,0,0);
+   if(group==="air-j"&&fireAt!==84&&fireAt!==87)return null;
+   const mount=m.fire.mounts[group==="air-j"?fireAt:group==="up-u"?303:382],[x,y]=point(mount,0,0);
    // #178 has no named main; Bullet caches the whole original F1 bounds.
    const bounds=group==="up-u"?m.fire.bounds:[0,0,1319/20,810/20];
    const [l,t]=point(mount,...point(mark,bounds[0],bounds[1])),[r,b]=point(mount,...point(mark,bounds[2],bounds[3]));

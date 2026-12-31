@@ -54,6 +54,7 @@ SUITES = {
         "walk": Case("stock-default-itachi-ground.browser.mjs",{"BVN_ITACHI_INPUT":"walk"}),
         "up-j-clock": Case("stock-itachi-up-j-clock.browser.mjs"),
         "up-j-source": Case("original-stock-itachi-up-j.browser.mjs"),
+        "air-j-source": Case("original-stock-itachi-air-j.browser.mjs"),
         "follow-clock": Case("stock-itachi-up-u-follow-clock.browser.mjs"),
         "follow-source": Case("original-stock-itachi-up-u-follow.browser.mjs"),
         "up-u-source": Case("original-stock-itachi-up-u.browser.mjs"),"up-u-clock": Case("stock-itachi-up-u-clock.browser.mjs"),
