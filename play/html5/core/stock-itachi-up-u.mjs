@@ -4,7 +4,7 @@ import {createStockWalk} from "./stock-walk.mjs";
 import {createJumpPreviewState,resumeJumpFromAction} from "./jump-preview-state.mjs";
 import {stockSecondJIntersection} from "./stock-second-j.mjs";
 import {isOriginalItachiUpU,isOriginalItachiUpUFollow} from "./original-stock-itachi.mjs";
-import {isItachiWalk,readItachiChainHitVO} from "./stock-itachi-first-j.mjs";
+import {isItachiWalk,hasItachiFourthGrant} from "./stock-itachi-first-j.mjs";
 import {hasItachiDownUGrant} from "./stock-itachi-down-u.mjs";
 import {createStockGroundProjectile,advanceStockGroundProjectile,resolveStockGroundProjectileContact} from "./stock-ichigo-ground-u.mjs";
 const F=Object.freeze,clocks=new WeakMap(),shots=new WeakMap(),issued=new WeakSet();
@@ -14,7 +14,7 @@ export function enterItachiUpU(p,a,input,{chainPack,downUPack,enabled=true,speed
  if(!enabled||!isOriginalItachiUpU(p)||a?.id!=="itachi"||a.actorSymbol!==566||!a.alive||!a.grounded||a.inAir||a.vecY!==0||
   ![1,-1].includes(a.facing)||![a.x,a.y,a.vecX,speedPlus].every(Number.isFinite)||input?.up!==true||input.skill!==true||
   ["left","right","down","attack","jump","dash","guard","catch","super","special","burst","assist"].some(k=>input[k]))return null;
- const j=a.candidateJ,k4=a.active==="candidate-j"&&j?.frame===a.frame&&a.frame>=217&&a.frame<225&&readItachiChainHitVO(chainPack,j)?.id==="k4";
+ const k4=hasItachiFourthGrant(chainPack,a);
  const down=a.active==="itachi-down-u"&&a.itachiDownU?.frame===a.frame&&hasItachiDownUGrant(downUPack,a.itachiDownU,"up-u");
  const idle=a.active==="move"&&a.actionState===0&&a.pose==="idle"&&a.frame===1&&a.vecX===0;
  const walk=a.active==="move"&&a.actionState===0&&isItachiWalk(a);

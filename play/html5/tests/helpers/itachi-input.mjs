@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import {XIANSHI_STAGE} from "../../core/xianshi-stage.mjs";
 export async function exerciseItachiInput({p,c,route}){
  const last=()=>p.evaluate(()=>bvnStockTrainingFightEvidence.rows.at(-1));
  const after=t=>p.evaluate(t=>bvnStockTrainingFightEvidence.rows.filter(r=>r.tick>t),t);
@@ -72,6 +73,36 @@ export async function exerciseItachiInput({p,c,route}){
    assert(rows.every(r=>r.p2.active==="move"&&!r.contacts.length));
    assert(!m.pcm.slice(base.pcm.length).some(a=>[8064,10080,12672,7200].includes(a[2])));
    await p.clock.runFor(140);
+  }
+ }else if(route==="jump-link"||route==="jump-denied"){
+  const cases=route==="jump-link"?[[217,"k","jump"],[224,"k","jump"],[217,"wuk","upper"]]:[[213,"k","end"],[225,"k","end"],[217,"jk","end"]];
+  for(const [frame,cmd,kind] of cases){
+   await idle();await walk("r");await release("r");await idle();
+   const base=await media();await press("j");await wait(r=>r.p2.frame===208,"chain to J4");await release("j");
+   const before=await wait(r=>r.p2.frame===frame,"J4 poll "+frame);
+   await press(cmd);await wait(r=>r.tick>before.tick,"first poll");await release(cmd);
+   await idle();
+   const rows=await after(before.tick),m=await media(),frames=[...new Set(rows.map(r=>r.p2.frame))],entry=rows[0].p2;
+   const pcm=m.pcm.slice(base.pcm.length).map(a=>a[2]),launch=rows.find(r=>r.p2.frame===46)?.p2;
+   console.log(JSON.stringify({frame,cmd,kind,frames,pcm,entry:entry.frame,velocity:launch?.vecY}));
+   assert(rows.every(r=>r.p2.energy===100&&r.p2.qi===300&&!r.contacts.length));
+   assert(pcm.filter(n=>n===8064).length===2&&pcm.includes(5472)&&pcm.includes(7200)&&pcm.filter(n=>n===4130).length>=2);
+   if(kind==="jump"){
+    assert.equal(entry.frame,41);assert.equal(launch.vecY,-16);
+    const painted=m.jumpArt.slice(base.jumpArt.length);
+    assert([891,972,1134].every(y=>painted.includes(y))&&painted.at(-1)===891,"original windup/launch/midair/landing atlas cells");
+    // renderJumpAnimate sets _isFalling at the apex, so fall() does not
+    // enter the separate F56 fall label on an ordinary four-to-jump.
+    assert.deepEqual(frames,[41,46,51,...(frames.includes(61)?[61]:[]),62,63,64,65,1]);
+    const mid=rows.filter(r=>r.p2.frame===51);
+    const apex=Math.min(...mid.map(r=>r.p2.y));
+    assert(mid[0].p2.vecY<0&&mid[0].p2.y>apex&&mid.at(-1).p2.y>apex);
+    const last=rows.at(-1).p2,roof=XIANSHI_STAGE.floors.find(f=>last.x>f.xFrom&&last.x<f.xTo);
+    assert(roof&&apex<roof.y);assert.equal(last.y,roof.y);
+   }else if(kind==="upper"){
+    assert.equal(entry.active,"itachi-up-u");assert.equal(entry.itachiUpU.from,"k4");
+    assert(!launch&&pcm.filter(n=>n===7200).length===2);
+   }else assert(!launch&&!frames.includes(41)&&frames.includes(233));
   }
  }else throw Error("unknown route "+route);
 }

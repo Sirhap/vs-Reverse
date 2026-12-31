@@ -42,6 +42,11 @@ export function stepItachiFirstJ(s,{worldRan=true,animation=false,constrainedX=s
 }
 export function readItachiFirstJHitVO(pack,s){return live.has(s)&&s.actionLabel==="砍1"&&isOriginalItachiFirstJ(pack)?hit:null;}
 export function readItachiChainHitVO(pack,s){return live.has(s)&&s.actionLabel!=="砍1"&&isOriginalItachiChain(pack)?actions[s.actionLabel]?.vo??null:null;}
+// F217 setJump and setZhao3 are revoked together by F225 endAct.
+export function hasItachiFourthGrant(pack,a){
+ const j=a.candidateJ;
+ return a.active==="candidate-j"&&j?.frame===a.frame&&j.frame>=217&&j.frame<225&&readItachiChainHitVO(pack,j)?.id==="k4";
+}
 export function sampleItachiFirstJContact(pack,s,t,{animationTick,opposingPair}={}){
  if(!readItachiFirstJHitVO(pack,s)||animationTick!==true||opposingPair!==true||t?.id!=="ichigo"||t.actorSymbol!==642||
    t.frame!==1||t.cachedBodyFrame!==1||t.actionState!==0||!t.grounded||!t.alive)return null;

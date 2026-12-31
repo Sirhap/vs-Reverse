@@ -1,7 +1,7 @@
 // Ordinary #566 native training continuation; no other host gets new inputs.
 import {sampleStockThrowButton} from "./stock-throw-input.mjs";
 import {stockJAllowsCatch} from "./stock-j-action.mjs";
-import {enterItachiFirstJ,stepItachiFirstJ,readItachiFirstJHitVO,readItachiChainHitVO} from './stock-itachi-first-j.mjs';
+import {hasItachiFourthGrant,enterItachiFirstJ,stepItachiFirstJ,readItachiFirstJHitVO,readItachiChainHitVO} from './stock-itachi-first-j.mjs';
 import {isOriginalItachiChain,isOriginalItachiDownJ,isOriginalItachiDownU,isOriginalItachiUpU} from './original-stock-itachi.mjs';
 import {getOriginalStockFootstepBuffers} from './original-stock-footsteps.mjs';
 import {stockSecondJIntersection,stockSecondJWorldRect} from './stock-second-j.mjs';
@@ -40,6 +40,7 @@ function pollThrow(entry,a,b,input,c,bodyOf,x){
    return reserve(j.left?"摔1":"摔2");
  }
  if(!input.attack&&!input.skill||input.super||input.assist||input.dash||input.burst||input.special)return {actor};
+ if(input.jump&&!input.attack&&hasItachiFourthGrant(entry.itachiChain,a)&&!(input.up&&input.skill))return {actor};
  const down=chain||free&&a.pose==="idle",upper=free||chain&&a.actionLabel==="砍4"||a.active==="itachi-down-u"||a.active==="itachi-up-u";
  const only=(key,direction)=>({actor,remainingInput:{...input,left:false,right:false,jump:false,attack:key==="j",skill:key==="u",up:direction==="up",down:direction==="down"}});
  if(input.attack&&input.up&&free)return only("j","up");
@@ -62,8 +63,12 @@ function neutralCast(entry,a,input,c,x,clear){
   qi:Math.min(300,a.qi+s.qiDelta)};
  return s.pose==="idle"?clear({...actor,itachiU:null}):actor;
 }
-function stepGround(entry,a,b,input,c,x,clear){
+function stepGround(entry,a,b,input,c,x,clear,move){
  if(!enabled(entry,c.mode)||!isOriginalItachiDownJ(entry.itachiDownJ)||a.slot!=="p2")return;
+ // Only the jump grant is installed here. No floor-drop grant at F217.
+ if(c.actionEnabled!==false&&a.alive&&a.grounded&&!a.inAir&&input.jump&&!input.attack&&
+    !(input.up&&input.skill)&&hasItachiFourthGrant(entry.itachiChain,a))
+  return move(clear({...a,x}),b,{...input,down:false},c);
  const upJ=entry.itachiUpJ,stance=a.active==="itachi-up-j"?a.itachiUpJ:
   enterItachiUpJ(upJ,{...a,x,actorSymbol:symbol},input,{enabled:c.actionEnabled!==false,speedPlus:c.speedPlus});
  if(stance){
