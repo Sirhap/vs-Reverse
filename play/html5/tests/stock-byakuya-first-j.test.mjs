@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {enterByakuyaFirstJ,stepByakuyaFirstJ,readByakuyaFirstJHitVO} from "../core/stock-byakuya-first-j.mjs";
+import {enterByakuyaFirstJ,stepByakuyaFirstJ,readByakuyaFirstJHitVO,hasByakuyaChainGrant} from "../core/stock-byakuya-first-j.mjs";
 const base={id:"byakuya",actorSymbol:640,x:200,y:570,facing:1,pose:"idle",frame:1,vecX:0,vecY:0};
 const go=(a=base,more={})=>enterByakuyaFirstJ(a,{attack:true},{alive:true,grounded:true,...more});
 const near=(a,b)=>assert(Math.abs(a-b)<1e-8);
@@ -21,6 +21,6 @@ test("ordinary #640 F137 grant only and legal walking source",()=>{
  assert.equal(go({...base,pose:"walk",vecX:10,frame:27},{fromWalk:true}),null);
  let a=go({...base,facing:-1,pose:"walk",vecX:-10,frame:26},{fromWalk:true});
  while(a.frame<137)a=stepByakuyaFirstJ(a,{animation:true,input:{attack:true}});
- const hand=stepByakuyaFirstJ(a,{input:{attack:true}});assert.deepEqual([hand.frame,hand.pose,hand.actionLabel],[148,"handoff","砍2"]);
+ assert(hasByakuyaChainGrant(a,"j2"));const denied=stepByakuyaFirstJ(a,{input:{attack:true}});assert.deepEqual([denied.frame,denied.pose,denied.actionLabel],[137,"attack","砍1"]);
  assert.equal(enterByakuyaFirstJ(base,{attack:true,up:true},{alive:true,grounded:true}),null);
 });

@@ -39,7 +39,7 @@ DIDALA_MISSING = {
 IKKAKU_ENTRY = "stock-default-ikkaku-chain.browser.mjs"
 
 SUITES = {
-    "byakuya": Suite({"source-chain": Case("original-stock-byakuya-chain.browser.mjs"),
+    "byakuya": Suite({"chain-clock": Case("stock-byakuya-chain-clock.browser.mjs"), "source-chain": Case("original-stock-byakuya-chain.browser.mjs"),
                        "source-entry": Case("original-stock-byakuya.browser.mjs")}, "BVN_BYAKUYA_SHOT"),
     "juggo": Suite({"source-chain": Case("original-juggo-chain.browser.mjs"), "source-direction-j": Case("original-juggo-direction.browser.mjs"), "direction-j-clock": Case("stock-juggo-direction-j-clock.browser.mjs"), **{f"direction-j-{k}{suffix}":Case("stock-default-juggo-direction-j.browser.mjs",{"BVN_JUGGO_DIRECTION_J":k,"BVN_JUGGO_DIRECTION_J_MIRROR":str(mirror)}) for k in ("down","up") for mirror,suffix in ((0,""),(1,"-mirror"))}, **{f"direction-j-{k}":Case("stock-default-juggo-direction-j.browser.mjs",{"BVN_JUGGO_DIRECTION_J":k}) for k in ("steel","grant-up","grant-down","walk-up","walk-down-denied")}, **{f"direction-j-missing-{k}":Case("stock-default-juggo-direction-j.browser.mjs",{"BVN_JUGGO_DIRECTION_J_MISSING":k}) for k in ("manifest","atlas","voice")}, "chain-clock": Case("stock-juggo-chain-clock.browser.mjs"), "chain": Case("stock-default-juggo-chain.browser.mjs"), "chain-mirror": Case("stock-default-juggo-chain.browser.mjs",{"BVN_JUGGO_MIRROR":"1"}), **{f"chain-missing-{k}":Case("stock-default-juggo-chain.browser.mjs",{"BVN_JUGGO_CHAIN_MISSING":k}) for k in ("manifest","atlas","voice")}, "stock": Case("original-stock-juggo.browser.mjs"), "dash": Case("stock-juggo-dash.browser.mjs")}, "BVN_JUGGO_SHOT"),
     "itachi": Suite({
