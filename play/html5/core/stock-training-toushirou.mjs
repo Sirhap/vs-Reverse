@@ -4,6 +4,10 @@ import {enterToushirouFirstJ,stepToushirouFirstJ,readToushirouFirstJHitVO,readTo
 import {isVerifiedOriginalFirstJFx} from "./original-first-j-fx.mjs";
 import {isOriginalIceImpact} from "./original-stock-rukia-shikai-chain.mjs";
 import {isOriginalLaunchImpactMedia} from "./original-stock-renji-direction-media.mjs";
+import {enterToushirouBisha,stepToushirouBisha,isToushirouBisha,readToushirouBishaHit,sampleToushirouBisha} from "./stock-toushirou-neutral-bisha.mjs";
+import {createStockBishaCutInPainter,startStockBishaCutIn,advanceStockBishaCutIn} from "./original-stock-bisha-cut-in.mjs";
+import {getOriginalKonAudioBuffers} from "./original-kon-audio.mjs";
+import {isVerifiedOriginalKonEffects,readOriginalKonEffectFrame} from "./original-kon-effects.mjs";
 import {pollToushirouThrow,sampleToushirouThrow,isToushirouThrow} from "./stock-toushirou-throws.mjs";
 import {beginStockAssistOrdinaryVictim,stepStockAssistOrdinaryVictim} from "./stock-assist-ordinary-hurt.mjs";
 import {isOriginalNarutoThrow1Contact} from "./original-naruto-throw1.mjs";
@@ -107,8 +111,28 @@ function stepAirVictim(entry,a,c){
 }
 function prepareHurtResume(e,a,c){return a.toushirouAirHurtResume&&c.animation?{...a,toushirouAirHurtResume:false,canBeHit:true,isAllowBeHit:true}:a;}
 const box=r=>({left:r.x,top:r.y,right:r.x+r.width,bottom:r.y+r.height});
+function neutralCast(entry,a,input,c,x,clear){
+ if(c.mode!==40||a.slot!=="p2")return;
+ const pack=entry.toushirouBisha,prior=a.active==="toushirou-bisha"&&isToushirouBisha(pack,a.toushirouBisha)?a.toushirouBisha:null;
+ const s=prior?stepToushirouBisha(pack,prior,{animation:c.animation,x,speedPlus:c.speedPlus}):
+  enterToushirouBisha(pack,{...a,actorSymbol:a.actorSymbol??symbol},input,{enabled:c.actionEnabled!==false,x,speedPlus:c.speedPlus});
+ if(!s)return;
+ const gap=Math.max(0,(a.hitGap??0)-Number(c.animation));
+ const actor={...a,...s,actorSymbol:symbol,active:"toushirou-bisha",toushirouBisha:s,candidateJ:null,qi:prior?a.qi:s.qi,
+  hitGap:gap,canBeHit:!gap,isAllowBeHit:!gap,cachedBodyFrame:s.bodyWarm?s.frame:null};
+ return s.pose==="idle"?clear({...actor,toushirouBisha:null}):actor;
+}
+function neutralCasterOnly(entry,battle,animation){
+ const a=battle.p2,s=a.toushirouBisha,p=entry.toushirouBisha;
+ if(a.active!=="toushirou-bisha"||!s?.casterOnly||!isToushirouBisha(p,s))return null;
+ const n=stepToushirouBisha(p,s,{animation,worldRan:false});
+ return {...battle,outerTick:battle.outerTick+1,animation:false,contacts:Object.freeze([]),
+  p2:{...a,...n,qi:a.qi,toushirouBisha:n,cachedBodyFrame:n.bodyWarm?n.frame:null}};
+}
 function contact(entry,a,b,mode,bodyOf){
  if(!enabled(entry,mode)||!a.alive||!b.alive||a.cachedBodyFrame!==a.frame||b.cachedBodyFrame!==b.frame||b.hitGap||b.canBeHit===false||b.isAllowBeHit===false)return;
+ if(a.id===id&&a.actorSymbol===symbol&&a.slot==="p2"&&a.active==="toushirou-bisha"&&b.id==="ichigo"&&b.slot==="p1")
+  return sampleToushirouBisha(entry.toushirouBisha,a.toushirouBisha,a,bodyOf(b),{animation:true});
  if(a.id===id&&a.actorSymbol===symbol&&a.slot==="p2"&&a.active==="toushirou-air"&&b.id==="ichigo"&&b.slot==="p1")
   return sampleToushirouAirContact(entry.toushirouAir,a.toushirouAir,a,bodyOf(b));
  if(a.id===id&&a.actorSymbol===symbol&&a.slot==="p2"&&a.active==="candidate-j"&&b.id==="ichigo"&&b.slot==="p1"){
@@ -116,7 +140,7 @@ function contact(entry,a,b,mode,bodyOf){
   const mark=pack.attackArea(a.frame,a.x,a.y,a.facing),target=bodyOf(b),rect=mark&&target&&stockSecondJIntersection(box(mark),box(target));
   return hitVO&&rect?{hitVO,rect}:null;
  }
- if(a.id==="ichigo"&&a.slot==="p1"&&a.active==="attack"&&a.actionLabel==="砍1"&&b.id===id&&b.slot==="p2"&&(["candidate-j","candidate-hurt","toushirou-air","toushirou-throw"].includes(b.active)||airHurtTarget(entry,b))){
+ if(a.id==="ichigo"&&a.slot==="p1"&&a.active==="attack"&&a.actionLabel==="砍1"&&b.id===id&&b.slot==="p2"&&(["candidate-j","candidate-hurt","toushirou-air","toushirou-throw","toushirou-bisha"].includes(b.active)||airHurtTarget(entry,b))){
   const marker=readStockFirstJFrame("ichigo",a.frame)?.attack,target=bodyOf(b);
   const rect=marker&&target&&stockSecondJIntersection(stockSecondJWorldRect(marker,a),box(target));
   return rect?{hitVO:readStockFirstJHitVO("ichigo"),rect,steel:isToushirouU(entry.toushirouU,b.candidateJ)&&b.steelBody===true&&!b.energyOverLoad}:null;
@@ -153,6 +177,10 @@ function stepThrowVictim(entry,a,c){
 }
 function victimHurt(entry,owner,victim,hit,world){
  if(!enabled(entry,world.mode)||owner.id!==id||owner.actorSymbol!==symbol||owner.slot!=="p2"||victim.id!=="ichigo"||victim.slot!=="p1"||hit.kind!=="hit")return;
+ if(owner.active==="toushirou-bisha"&&hit.hitVO===readToushirouBishaHit(entry.toushirouBisha,owner.toushirouBisha)){
+  const n=hit.hitVO.hurtType===1?beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit):{...beginSasukeXzJ4Hurt(victim,hit),isAllowBeHit:false};
+  return {...n,qi:Math.min(300,victim.qi+hit.hitVO.power*.08)};
+ }
  if(owner.active==="toushirou-throw"&&!hit.detachedSymbol){
   const s=owner.toushirouThrow,vo=hit.hitVO;
   if(!isToushirouThrow(entry.toushirouThrows,s)||owner.frame!==s.frame||throwSamples.get(s)!==vo)return;
@@ -197,11 +225,13 @@ function advanceShots(entry,old,next,c){
  return {...next,toushirouAirShots:advanceToushirouShots(pack,old.toushirouAirShots??[],spawn,c)};
 }
 function draw(entry,ctx,a,x,y){
+ if(a.active==="toushirou-bisha")return isToushirouBisha(entry.toushirouBisha,a.toushirouBisha)&&entry.toushirouBisha.draw(ctx,a.frame,x,y,a.facing);
  if(a.active==="toushirou-throw")return isToushirouThrow(entry.toushirouThrows,a.toushirouThrow)&&entry.toushirouThrows.draw(ctx,a.frame,x,y,a.facing);
  if(a.active==="dash"&&isToushirouAirDashReceipt(a.toushirouDash))return entry.dash.draw(ctx,{frame:a.frame,x,y,facing:a.facing});
  if(a.active==="toushirou-air")return isToushirouAirClock(entry.toushirouAir,a.toushirouAir)&&entry.toushirouAir.draw(ctx,a.frame,x,y,a.facing);
 }
 function body(entry,a){
+ if(a.active==="toushirou-bisha")return isToushirouBisha(entry.toushirouBisha,a.toushirouBisha)?entry.toushirouBisha.bodyArea(a.frame,a.x,a.y,a.facing):null;
  if(a.active==="toushirou-throw")return isToushirouThrow(entry.toushirouThrows,a.toushirouThrow)?entry.toushirouThrows.bodyArea(a.frame,a.x,a.y,a.facing):null;
  if(a.active==="dash"&&isToushirouAirDashReceipt(a.toushirouDash))return entry.dash.body(a);
  if(a.active==="toushirou-air")return isToushirouAirClock(entry.toushirouAir,a.toushirouAir)?entry.toushirouAir.bodyArea(a.frame,a.x,a.y,a.facing):null;
@@ -237,7 +267,7 @@ const landingAttack=(e,a)=>isOriginalToushirouAir(e.toushirouAir)&&a.id===id&&a.
 const dashCross=(e,a)=>a.active==="dash"&&isToushirouAirDashReceipt(a.toushirouDash)&&a.toushirouDash.frame===a.frame;
 const ownsEnergyTick=(a,n)=>isToushirouAirDashReceipt(n.toushirouDash)&&n.toushirouDash!==a.toushirouDash;
 const movementOptions=(e,a,c)=>c.mode===40&&a.slot==="p2"&&isOriginalToushirouAir(e.toushirouAir)?{roleAirJump:true}:undefined;
-export const ground=Object.freeze({pollThrow,throwContact,stepThrowVictim,ichigoCatchStopped,directions,keepEnergy,stepGround,chainArt,chainOptions,contact,victimHurt,stepVictim,airHurtState,prepareHurtResume,audio,advanceShots,draw,body,projectileContact,landingAttack,dashCross,ownsEnergyTick,movementOptions,hasDetachedContacts:(e,a,w)=>w.mode===40&&w.animation&&(a.toushirouAirShots??[]).some(q=>q.phase==="flight"&&isToushirouShot(e.toushirouAir,q)),ichigoAirBody:e=>isOriginalToushirouAir(e.toushirouAir)});
+export const ground=Object.freeze({neutralCast,neutralCasterOnly,pollThrow,throwContact,stepThrowVictim,ichigoCatchStopped,directions,keepEnergy,stepGround,chainArt,chainOptions,contact,victimHurt,stepVictim,airHurtState,prepareHurtResume,audio,advanceShots,draw,body,projectileContact,landingAttack,dashCross,ownsEnergyTick,movementOptions,hasDetachedContacts:(e,a,w)=>w.mode===40&&w.animation&&(a.toushirouAirShots??[]).some(q=>q.phase==="flight"&&isToushirouShot(e.toushirouAir,q)),ichigoAirBody:e=>isOriginalToushirouAir(e.toushirouAir)});
 // Reuse the shared effect clock and the source Type6/ordinary voice packs.
 // k1/k2 Type1 still belongs to the existing shared first-J renderer.
 export function createToushirouChainMedia(entry,{getSfxGain,rng=Math.random,slash,magicAudio}={}){
@@ -256,8 +286,12 @@ export function createToushirouChainMedia(entry,{getSfxGain,rng=Math.random,slas
   e.source===519?(slash.frames[Math.max(0,e.age-1)]?{image:slash.atlas,cell:slash.frames[Math.max(0,e.age-1)]}:null):
   e.source===765?(e.age<10?ice.effect(765,Math.max(0,e.age-1)):null):floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age),
   {spliceOnExpiry:true,stackShine:true});
- const sound=createLocalRoundAudio({25:catchFx.audio,9:heavy3.audio[9],29:heavy.voice,...voices.audio,6:impact.audio,13:ice.cue,4:magicAudio,31:steel.audio,16:floor.audio[16],22:floor.audio[22]},
-  [25,9,29,...voices.order,6,13,4,31,16,22],{getSfxGain});
+ const bisha=entry.toushirouBisha,cutIn=createStockBishaCutInPainter(entry.toushirouCutIn,bisha);
+ const b8=getOriginalKonAudioBuffers(entry.toushirouBishaAudio)?.[8],fx=entry.toushirouBishaFx;
+ if(!cutIn||!b8||!isVerifiedOriginalKonEffects(fx))return null;
+ let cut=null,burst=null,lastFrame=null;
+ const sound=createLocalRoundAudio({8:b8,536:bisha.sound(536),5361:bisha.sound(5361),25:catchFx.audio,9:heavy3.audio[9],29:heavy.voice,...voices.audio,6:impact.audio,13:ice.cue,4:magicAudio,31:steel.audio,16:floor.audio[16],22:floor.audio[22]},
+  [8,536,5361,25,9,29,...voices.order,6,13,4,31,16,22],{getSfxGain});
  const voice={isPlaying:sound.isPlaying,play(n){sound.play(n);track.cue(n);}};
  const dashClip=entry.toushirouAirDashClip;if(!isOriginalAirDashClip(dashClip))return null;
  const dashSound=createLocalRoundAudio({18:entry.dash.audio},[18],{getSfxGain}),dashShadow=createStockGroundDashShadow({candidatePack:entry.dash,acceptReceipt:isToushirouAirDashReceipt});
@@ -295,7 +329,8 @@ export function createToushirouChainMedia(entry,{getSfxGain,rng=Math.random,slas
   }
   return tints.get(image);
  }
- return Object.freeze({unlock(){sound.unlock();dashSound.unlock();},step(animation,contacts,{p1,p2},worldRan,previous){
+ return Object.freeze({unlock(){sound.unlock();dashSound.unlock();},hidden:()=>!!cut,drawBack:ctx=>cut&&cutIn.draw(ctx,cut),
+ step(animation,contacts,{p1,p2,camera},worldRan,previous){
   dashShadow.advance(animation,previous?.p2);if(animation)dashEffects=dashEffects.filter(e=>dashClip.read(++e.age));
   const d=p2.toushirouDash;if(worldRan&&d!==lastDash&&isToushirouAirDashReceipt(d)){lastDash=d;dashShadow.consume(d);for(const e of d.events)if(e.type==="dash-launch"){dashEffects.push({...e,age:0});dashSound.play(18);airDashLaunches++;}}
   track.advance(animation);advanceShadow(animation,previous?.p2);
@@ -308,6 +343,17 @@ export function createToushirouChainMedia(entry,{getSfxGain,rng=Math.random,slas
     if(!attached.finished&&attached.next===5)attached.next=1;
     if(attached.next>=24)attached=null;else attached.display=attached.next++;
    }
+  }
+  if(cut)cut=advanceStockBishaCutIn(cut);
+  if(burst&&animation&&++burst.age>=16)burst=null;
+  const cast=p2.toushirouBisha;
+  if(p2.active!=="toushirou-bisha"||!isToushirouBisha(bisha,cast)){cut=burst=lastFrame=null;}
+  else if(lastFrame!==cast.frame){
+   lastFrame=cast.frame;
+   if(cast.cutInStart){cut=startStockBishaCutIn(p2.x,p1.x,camera.zoom);burst={age:0,x:p2.x,y:p2.y-50};voice.play(8);}
+   if(cast.cutInEnd)cut=null;
+   if(cast.soundFrame===536){voice.play(536);voice.play(5361);}
+   if(cast.shine!=null)flash(cast.shine);
   }
   if(worldRan&&p2.candidateJ?.shine!=null)flash(p2.candidateJ.shine);
   if(worldRan&&p2.toushirouAir?.shine!=null)flash(p2.toushirouAir.shine);
@@ -326,9 +372,9 @@ export function createToushirouChainMedia(entry,{getSfxGain,rng=Math.random,slas
    }else if(["k3","sh22"].includes(c.id)&&c.hitType===6){
     track.mark({source:507,...c.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});voice.play(29);track.flash();track.startShake(6,400);
     playCandidateGroundHurtVoice(c,voice,voices.order,rng,"p1");
-   }else if(c.id==="kj1"&&c.hitType===5){
+   }else if(["kj1","bs2"].includes(c.id)&&c.hitType===5){
     track.mark({source:679,...c.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});voice.play(6);track.flash();track.startShake(6,400);
-   }else if(["zh1","zh12","zh3"].includes(c.id)&&c.hitType===4){
+   }else if(["zh1","zh12","zh3","bs"].includes(c.id)&&c.hitType===4){
     track.mark({source:690,...c.hitCenter,age:0,rotation:Math.trunc(rng()*360),add:true});voice.play(4);
    }else if(["kj2","zh2","tz","tz1","tz2"].includes(c.id)&&c.hitType===8){
     track.mark({source:765,...c.hitCenter,age:0,rotation:0,add:true});voice.play(13);flash(10741237);track.startShake(6,400);
@@ -344,6 +390,10 @@ export function createToushirouChainMedia(entry,{getSfxGain,rng=Math.random,slas
   }
  },drawShadows,tintedImage,drawProjectiles(ctx,a){for(const q of a.toushirouAirShots??[])if(isToushirouShot(entry.toushirouAir,q))entry.toushirouAir.drawShot(ctx,q.sourceFrame,q.frame,q.x,q.y,q.facing);},drawReaction:(ctx,a)=>drawFirstFormLaunch(ctx,a,launch,tintedImage),
  draw(ctx){
+  if(burst){
+   const r=readOriginalKonEffectFrame(fx,"flash",burst.age),c=r?.cell;
+   if(c){ctx.save();try{ctx.globalCompositeOperation="lighter";ctx.imageSmoothingEnabled=false;ctx.drawImage(r.image,c.sx,c.sy,c.sw,c.sh,burst.x+c.x,burst.y+c.y,c.sw,c.sh);}finally{ctx.restore();}}
+  }
   track.draw(ctx);for(const e of dashEffects){const f=dashClip.read(e.age),c=f?.cell;if(!c)continue;ctx.save();try{ctx.translate(e.x,e.y);ctx.scale(e.facing,1);ctx.drawImage(f.image,c.sx,c.sy,c.width,c.height,c.x,c.y,c.width,c.height);}finally{ctx.restore();}}
   if(!attached)return;
   const frame=ice.effect(48,attached.display);if(!frame)return;
@@ -357,5 +407,5 @@ export function createToushirouChainMedia(entry,{getSfxGain,rng=Math.random,slas
   try{ctx.globalCompositeOperation="lighter";for(const f of flashes){
    ctx.globalAlpha=f.alpha/100;ctx.fillStyle="#"+f.color.toString(16).padStart(6,"0");ctx.fillRect(0,0,800,600);
   }}finally{ctx.restore();}
- },witness:()=>({...track.witness(),flashes,attached:attached?{...attached}:null,shadows:shadows.map(s=>({...s})),shadowCaptures,airDash:{launches:airDashLaunches,effects:dashEffects.map(e=>({source:365,frame:dashClip.read(e.age)?.frame})),shadow:dashShadow.read().paintOrder}}),dispose(){shadows=[];dashEffects=[];dashShadow.clear();dashSound.destroy();sound.destroy();}});
+ },witness:()=>({...track.witness(),cut:cut?.frame??null,burst:burst?.age??null,flashes,attached:attached?{...attached}:null,shadows:shadows.map(s=>({...s})),shadowCaptures,airDash:{launches:airDashLaunches,effects:dashEffects.map(e=>({source:365,frame:dashClip.read(e.age)?.frame})),shadow:dashShadow.read().paintOrder}}),dispose(){shadows=[];dashEffects=[];dashShadow.clear();dashSound.destroy();sound.destroy();}});
 }

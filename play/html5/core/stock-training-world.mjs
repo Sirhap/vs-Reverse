@@ -1,3 +1,4 @@
+import {isOriginalToushirouNeutralBisha} from "./original-stock-toushirou.mjs";
 import {isYinBisha,yinBishaPack} from "./stock-yin-bisha.mjs";
 import {isItachiUpJClock} from "./stock-itachi-up-j.mjs";
 import {isYinGroundClock} from "./stock-yin-ground.mjs";
@@ -309,7 +310,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   const hudBefore=stats(before);
   const manuallyPaused=paused===true;
   const sampled=inputs.slice(0,2).map(sample=>{
-    const fields=["left","right","up","down","jump","attack","assist","dash","skill",...((ichigoBishaPack||trainingCandidate(owner.resources)?.zyGroundBisha||trainingCandidate(owner.resources)?.renjiBisha||trainingCandidate(owner.resources)?.chadNeutralBisha||trainingCandidate(owner.resources)?.kenpachiNeutralBisha||trainingCandidate(owner.resources)?.uryuuGroundBisha||trainingCandidate(owner.resources)?.ulquiorraNeutralBisha||trainingCandidate(owner.resources)?.zeroUpperBisha||trainingCandidate(owner.resources)?.neixuBisha||trainingCandidate(owner.resources)?.bisha||trainingCandidate(owner.resources)?.xzAirBisha||trainingCandidate(owner.resources)?.xzGroundBisha||trainingCandidate(owner.resources)?.xzUpperBisha||trainingCandidate(owner.resources)?.xzSuperBisha||trainingCandidate(owner.resources)?.didalaBisha||trainingCandidate(owner.resources)?.karinNeutralBisha||trainingCandidate(owner.resources)?.ikkakuGroundBisha||trainingCandidate(owner.resources)?.yinBisha)?["super"]:[])];
+    const fields=["left","right","up","down","jump","attack","assist","dash","skill",...((ichigoBishaPack||trainingCandidate(owner.resources)?.zyGroundBisha||trainingCandidate(owner.resources)?.renjiBisha||trainingCandidate(owner.resources)?.chadNeutralBisha||trainingCandidate(owner.resources)?.kenpachiNeutralBisha||trainingCandidate(owner.resources)?.uryuuGroundBisha||trainingCandidate(owner.resources)?.ulquiorraNeutralBisha||trainingCandidate(owner.resources)?.zeroUpperBisha||trainingCandidate(owner.resources)?.neixuBisha||trainingCandidate(owner.resources)?.bisha||trainingCandidate(owner.resources)?.xzAirBisha||trainingCandidate(owner.resources)?.xzGroundBisha||trainingCandidate(owner.resources)?.xzUpperBisha||trainingCandidate(owner.resources)?.xzSuperBisha||trainingCandidate(owner.resources)?.didalaBisha||trainingCandidate(owner.resources)?.karinNeutralBisha||trainingCandidate(owner.resources)?.ikkakuGroundBisha||trainingCandidate(owner.resources)?.yinBisha||isOriginalToushirouNeutralBisha(trainingCandidate(owner.resources)?.toushirouBisha))?["super"]:[])];
     return freeze(Object.fromEntries(fields.map(key=>[key,sample?.[key]===true])));
   });
   // The existing duel clock is mutable and private. Each state can spend it

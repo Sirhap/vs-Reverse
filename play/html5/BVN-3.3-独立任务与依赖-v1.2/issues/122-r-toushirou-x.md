@@ -4,7 +4,7 @@
 
 **阻塞任务：** [R-toushirou](119-r-toushirou.md)
 
-**状态：** 进行中（原双投已在默认练习验证；必杀、取消、变身及其他特殊机制未闭）
+**状态：** 进行中（原双投和中立 I 已在默认练习验证；上必杀、其他必杀、取消与变身等仍未闭）
 
 ## 验收
 
@@ -38,3 +38,11 @@ FFDec原源/签名manifest SHA256 7762fb47689b056dcc6e0ab5a145cb76fc06cd1d34ed7f
 ### 中立 I 时钟
 
 复核原 FighterMcCtrler.setBisha/doBisha、全动作_1 F156/161、F521/534/537/562/574 和 MainTimeline 的 bs、bs2。原地、走路及签名砍1 F156–160 可入 F517，先结算旧速，气100只扣一次，状态12。F521 开特写，仅演员推进，F534 endBisha 释放，F536 同帧双声事件，F537 shine 6867176，F562 状态40，F574 退站。neutral-bisha-clock 真 Chromium 左右分别查 57 帧、15 无身体帧、25 个签名矩形及 HitVO，含低气99/足气100、W/S方向、空中、错形态、伪授权、暂停和冷体等拒例。此项只验时钟，实际伤害及音画另验，F37 瞬步取消留待地面瞬步接入。
+
+### 中立 I 默认练习实证
+
+真实首页进入 Mode40，P2 常态 #612 的签名必杀包开放 super 采样。按原 FighterKeyCtrl.bisha 排除上下方向，F517 入场扣100气一次，训练回补单独记账。实测站姿键盘、跨侧后镜向触控、远距反向行走和砍1 F156 取消，含提前到 F155 仍在砍1及 W/S+I 不误发中立 I。初次直接必杀也保留 #612 身份，碰撞不依赖此前先出 J。
+
+原 F517–573 连续，F520–534 无身体，F521 特写至 F534 释放期间只推进施放者。原 169×120 日番谷2脸、公共条带与 #8 13248@11025 mono，F536 同拍增加两个原声 25920@22050 stereo 和24522@11025 mono，F537 原彩 shine。两向 F537/541/545/549 各 bs 50 Type4 raw±15/0，各停3拍；F553 bs2 100 Type5 raw±20/0 停24拍，HP700，真飞落恢复。#690 命中音16128@22050四次、#679 音9216@11025一次及原飞落三声。反向远距空挥。
+
+三次以 P1 砍1 F131 在原有身体的起手打断，P2 各失40HP，气从300到203.2、106.4、9.6，未显示特写，低气再按 I 拒绝。冷缺脸或第二原音均拒入，完整练习真实退回标题。复验 test-character CHARACTER=toushirou CASE=neutral-bisha,neutral-bisha-mirror,neutral-bisha-walk,neutral-bisha-low,missing-face,missing-bisha,neutral-bisha-clock,source-neutral-bisha。未据此验收整票，保留上必杀等独立切片。

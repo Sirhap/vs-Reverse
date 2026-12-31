@@ -42,15 +42,20 @@ export const loadOriginalToushirouNeutralBisha=o=>pack.load("neutral-bisha",o),i
 import {loadOriginalAirDashClip,isOriginalAirDashClip} from "./stock-ground-dash-fx.mjs";
 import {loadOriginalNarutoThrow1Contact,isOriginalNarutoThrow1Contact} from "./original-naruto-throw1.mjs";
 import {loadOriginalStockHeavyContact,isOriginalStockHeavyContact} from "./original-stock-heavy-hit.mjs";
+import {loadOriginalStockBishaCutIn,isOriginalStockBishaCutIn} from "./original-stock-bisha-cut-in.mjs";
+import {loadOriginalKonAudio,isVerifiedOriginalKonAudio} from "./original-kon-audio.mjs";
+import {loadOriginalKonEffects,isVerifiedOriginalKonEffects} from "./original-kon-effects.mjs";
 async function loadTrainingExtras(signal){
- const [toushirouChain,toushirouType6,toushirouHurtVoice,toushirouDirection,toushirouLaunch,toushirouIce,toushirouU,toushirouMagic,toushirouDownU,toushirouUpU,toushirouAir,toushirouAirDashClip,toushirouThrows,toushirouCatch,toushirouHeavy3]=await Promise.all([
+ const [toushirouChain,toushirouType6,toushirouHurtVoice,toushirouDirection,toushirouLaunch,toushirouIce,toushirouU,toushirouMagic,toushirouDownU,toushirouUpU,toushirouAir,toushirouAirDashClip,toushirouThrows,toushirouCatch,toushirouHeavy3,toushirouBisha,toushirouCutIn,toushirouBishaAudio,toushirouBishaFx]=await Promise.all([
   loadOriginalToushirouJ23({signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal}),
   loadOriginalToushirouDirection({signal}),loadOriginalLaunchImpactMedia({signal}),loadOriginalIceImpact({signal}),loadOriginalToushirouU({signal}),loadOriginalStockLightMagicHit(),loadOriginalToushirouDownU({signal}),loadOriginalToushirouUpU({signal}),loadOriginalToushirouAir({signal}),loadOriginalAirDashClip({signal}),
-  loadOriginalToushirouThrows({signal}),loadOriginalNarutoThrow1Contact({signal}),loadOriginalStockHeavyContact({signal})]);
- const fields={toushirouChain,toushirouType6,toushirouHurtVoice,toushirouDirection,toushirouLaunch,toushirouIce,toushirouU,toushirouMagic,toushirouDownU,toushirouUpU,toushirouAir,toushirouAirDashClip,toushirouThrows,toushirouCatch,toushirouHeavy3};
+  loadOriginalToushirouThrows({signal}),loadOriginalNarutoThrow1Contact({signal}),loadOriginalStockHeavyContact({signal}),
+  loadOriginalToushirouNeutralBisha({signal}),loadOriginalStockBishaCutIn({signal}),loadOriginalKonAudio({signal}),loadOriginalKonEffects({signal})]);
+ const fields={toushirouChain,toushirouType6,toushirouHurtVoice,toushirouDirection,toushirouLaunch,toushirouIce,toushirouU,toushirouMagic,toushirouDownU,toushirouUpU,toushirouAir,toushirouAirDashClip,toushirouThrows,toushirouCatch,toushirouHeavy3,toushirouBisha,toushirouCutIn,toushirouBishaAudio,toushirouBishaFx};
  const ready=isOriginalToushirouJ23(toushirouChain)&&isOriginalTentenType6(toushirouType6)&&isOriginalIchigoHurtVoice(toushirouHurtVoice)&&
   isOriginalToushirouDirection(toushirouDirection)&&isOriginalLaunchImpactMedia(toushirouLaunch)&&isOriginalIceImpact(toushirouIce)&&isOriginalToushirouU(toushirouU)&&!!toushirouMagic&&isOriginalToushirouDownU(toushirouDownU)&&isOriginalToushirouUpU(toushirouUpU)&&isOriginalToushirouAir(toushirouAir)&&isOriginalAirDashClip(toushirouAirDashClip)&&
-  isOriginalToushirouThrows(toushirouThrows)&&isOriginalNarutoThrow1Contact(toushirouCatch)&&isOriginalStockHeavyContact(toushirouHeavy3);
+  isOriginalToushirouThrows(toushirouThrows)&&isOriginalNarutoThrow1Contact(toushirouCatch)&&isOriginalStockHeavyContact(toushirouHeavy3)&&
+  isOriginalToushirouNeutralBisha(toushirouBisha)&&isOriginalStockBishaCutIn(toushirouCutIn)&&isVerifiedOriginalKonAudio(toushirouBishaAudio)&&isVerifiedOriginalKonEffects(toushirouBishaFx);
  return {ready,fields:ready?fields:{},dispose(){for(const p of Object.values(fields))p?.dispose();}};
 }
 export const toushirouStageTwo=Object.freeze([957,1019,16,loadOriginalToushirouMotion,loadOriginalToushirouFirstJ,
