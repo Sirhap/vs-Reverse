@@ -56,6 +56,7 @@ SUITES = {
         "up-j-clock": Case("stock-itachi-up-j-clock.browser.mjs"),
         "up-j-source": Case("original-stock-itachi-up-j.browser.mjs"),
         "air-u-source": Case("original-stock-itachi-air-u.browser.mjs"),
+        "air-u-clock": Case("stock-itachi-air-u-clock.browser.mjs"),
         "air-j-source": Case("original-stock-itachi-air-j.browser.mjs"),
         "air-j-clock": Case("stock-itachi-air-j-clock.browser.mjs"),
         **{f"air-j-{route}":Case("stock-default-itachi-ground.browser.mjs",{"BVN_ITACHI_AIR_J":route}) for route in ("left","mirror","far")},
