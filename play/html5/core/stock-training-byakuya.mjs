@@ -7,6 +7,8 @@ import {stockSecondJIntersection} from "./stock-second-j.mjs";
 import {beginSasukeXzJ4Hurt,stepSasukeXzJ4Hurt} from "./stock-sasuke-xz-j4-hurt.mjs";
 import {enterByakuyaDirectionJ,stepByakuyaDirectionJ,isByakuyaDirectionJ,readByakuyaDirectionJHitVO} from "./stock-byakuya-direction-j.mjs";
 import {beginNarutoZhao3Victim,stepNarutoZhao3Victim,releaseNarutoZhao3HurtResume} from "./stock-naruto-zhao3-victim.mjs";
+import {sampleStockThrowButton} from "./stock-throw-input.mjs";
+import {stockJAllowsCatch} from "./stock-j-action.mjs";
 import {createStockWalk} from "./stock-walk.mjs";
 import {createJumpPreviewState,resumeJumpFromAction} from "./jump-preview-state.mjs";
 import {stockHitEffectFreezeFrames} from "./stock-hit-effect-freeze.mjs";
@@ -23,6 +25,22 @@ const directions=(e,m)=>enabled(e,m)&&isOriginalByakuyaDirectionJ(e.byakuyaDirec
 const ownsDirection=(e,a)=>a?.active==="byakuya-direction-j"&&isByakuyaDirectionJ(e.byakuyaDirectionJ,a.byakuyaDirectionJ);
 const ownsU=(e,a)=>a.active==="byakuya-ground-u"&&isByakuyaGroundU(e.byakuyaGroundU,a.byakuyaGroundU);
 const skills=(e,m)=>enabled(e,m)&&isOriginalByakuyaGroundU(e.byakuyaGroundU);
+function pollThrow(e,a,b,input,c,bodyOf,x){
+ if(!enabled(e,c.mode)||a.slot!=="p2"||c.actionEnabled===false||!a.grounded||a.inAir)return {actor:a};
+ const free=a.active==="move"&&!a.move?.jumpState,poll={wall:c.outerTick,poll:free};
+ const j=sampleStockThrowButton(a.byakuyaCatchJ,input.attack,poll),u=sampleStockThrowButton(a.byakuyaCatchU,input.skill,poll);
+ let reserve=free&&a.byakuyaCatchPriority&&(a.byakuyaCatchPriority===1?input.attack:input.skill)?a.byakuyaCatchPriority:0;
+ if(!reserve&&free&&(input.left||input.right)&&(j.left||u.left)){
+  const q=bodyOf(a),attackerBody=q&&{...q,x:q.x+x-a.x+((a.vecX??0)+(a.vec2X??0))*(c.speedPlus??.5)};
+  if(stockJAllowsCatch(a,{attackerBody,targetBody:bodyOf(b),targetY:b.y,targetActionState:b.actionState}))reserve=j.left?1:2;
+ }
+ const actor={...a,byakuyaCatchJ:j,byakuyaCatchU:u,byakuyaCatchPriority:reserve};
+ if(reserve)return {actor,remainingInput:{...input,left:false,right:false,attack:false,skill:false,jump:false}};
+ // FighterKeyCtrl.attack vetoes W/S/K, not horizontal. Later move polling
+ // is unchanged unless an earlier ordinary J can actually consume this key.
+ if(free&&input.attack&&!input.up&&!input.down&&!input.jump&&(input.left||input.right))return {actor,remainingInput:{...input,left:false,right:false}};
+ return {actor};
+}
 function stepGround(e,a,b,input,c,x,clear){
  const p=e.byakuyaDirectionJ,prior=ownsDirection(e,a)?a.byakuyaDirectionJ:null;
  const actor={...a,actorSymbol:a.actorSymbol??symbol},opts={...c,x,enabled:c.actionEnabled!==false,groundUPack:e.byakuyaGroundU,directionPack:p};
@@ -73,4 +91,4 @@ function audio(e){
  const frames=[135];if(isOriginalByakuyaChain(e.byakuyaChain))for(const f of [152,169,171]){frames.push(f);buffers[f]=e.byakuyaChain.sound(f);}
  return {signedClock:frames.length>1,ids:Object.keys(buffers).map(Number),buffers,cues:f=>frames.includes(f)?[f]:[],move:a=>a.pose==="walk"&&[12,21].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[]};
 }
-export const ground=Object.freeze({directions,skills,stepGround,body,draw,heavyContactFreeze:(h,e)=>isOriginalByakuyaDirectionJ(e.byakuyaDirectionJ)&&h.attacker==="p2"&&h.kind==="hit"&&(h.id==="kj2"||h.id==="zh2"&&isOriginalByakuyaGroundU(e.byakuyaGroundU))&&h.hitType===5&&stockHitEffectFreezeFrames(h.hitType)===24,chainArt:(e,a)=>a.actionLabel==="砍1"?e.firstJ:e.byakuyaChain,chainOptions:(e,input,mode,a,active)=>enabled(e,mode)&&a.slot==="p2"?{chainPack:e.byakuyaChain,input:active===false?{}:input}:{chainPack:null,input:{}},audio,contact,victimHurt,stepVictim});
+export const ground=Object.freeze({directions,skills,pollThrow,stepGround,body,draw,heavyContactFreeze:(h,e)=>isOriginalByakuyaDirectionJ(e.byakuyaDirectionJ)&&h.attacker==="p2"&&h.kind==="hit"&&(h.id==="kj2"||h.id==="zh2"&&isOriginalByakuyaGroundU(e.byakuyaGroundU))&&h.hitType===5&&stockHitEffectFreezeFrames(h.hitType)===24,chainArt:(e,a)=>a.actionLabel==="砍1"?e.firstJ:e.byakuyaChain,chainOptions:(e,input,mode,a,active)=>enabled(e,mode)&&a.slot==="p2"?{chainPack:e.byakuyaChain,input:active===false?{}:input}:{chainPack:null,input:{}},audio,contact,victimHurt,stepVictim});
