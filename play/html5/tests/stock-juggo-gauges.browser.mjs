@@ -6,7 +6,7 @@ const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});try{
  const p=await b.newPage({serviceWorkers:"block"});await p.route("**/*",r=>new URL(r.request().url()).origin===url.origin?r.continue():r.abort());await p.goto(new URL("core/original-arcade-second-stage.mjs",url).href);
  await p.evaluate(async()=>{
   const {loadOriginalArcadeSecondFighter}=await import("./original-arcade-second-stage.mjs"),{createTrainingCandidateHooks}=await import("./stock-training-candidate-lane.mjs"),{createLocalStockActor}=await import("./local-duel-actors.mjs"),{createLocalDuel,stepLocalDuel}=await import("./local-duel-state.mjs"),{bindLocalDuelInput}=await import("./local-duel-input.mjs");
-  const e=await loadOriginalArcadeSecondFighter({id:"juggo",seat:2,training:true}),h=createTrainingCandidateHooks(e),keys=bindLocalDuelInput(window,{p2Skill:true});if(!h.trackQi||!e.juggoUpU||!e.juggoChain)throw Error("unaccepted actor");
+  const e=await loadOriginalArcadeSecondFighter({id:"juggo",seat:2,training:true}),h=createTrainingCandidateHooks(e),keys=bindLocalDuelInput(window,{p2Skill:true});if(!h.trackQi||!e.juggoDownU||!e.juggoChain)throw Error("unaccepted actor");
   const createActor=(id,pos)=>({...createLocalStockActor(pos.slot==="p2"?e.id:id,pos),hpMax:1000,qi:0,fzqi:100});
   let w,events;window.fresh=()=>{events=[];w=createLocalDuel({createActor,mode:40,fightTime:-1});return [w.p1.id,w.p2.id,w.p1.qi,w.p2.qi];};
   window.advance=({gap,frame,count})=>{for(let i=0;i<600;i++){const old=w;w=stepLocalDuel(w,keys.sample(),h);const a=w.p1,k=w.p2;
@@ -24,7 +24,7 @@ const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});try{
 
  const wanted={
   j:{hp:840,p1:12.8,p2:27.2,miss:0,ids:["k1","k2","k3"]},sj:{hp:900,p1:8,p2:25,miss:5,ids:["kj1"]},wj:{hp:930,p1:5.6,p2:21.9,miss:10,ids:["kj2","kj21"]},
-  u:{hp:900,p1:8,p2:15,miss:5,ids:["zh1","zh11"]},wu:{hp:820,p1:14.4,p2:33.6,miss:5,ids:["zh3","zh32"]}};
+  u:{hp:900,p1:8,p2:15,miss:5,ids:["zh1","zh11"]},su:{hp:810,p1:15.2,p2:34.7,miss:10,ids:["zh21","zh21","zh2","zh22"]},wu:{hp:820,p1:14.4,p2:33.6,miss:5,ids:["zh3","zh32"]}};
  const failures=[];
  for(const miss of [false,true])for(const [cmd,want] of Object.entries(wanted)){
   assert.deepEqual(await p.evaluate(()=>window.fresh()),["ichigo","juggo",0,0]);
