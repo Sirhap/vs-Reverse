@@ -39,7 +39,7 @@ DIDALA_MISSING = {
 IKKAKU_ENTRY = "stock-default-ikkaku-chain.browser.mjs"
 
 SUITES = {
-    "byakuya": Suite({"source-direction-j":Case("original-stock-byakuya-direction-j.browser.mjs"), "chain":Case("stock-default-byakuya-chain.browser.mjs"), "chain-mirror":Case("stock-default-byakuya-chain.browser.mjs",{"BVN_BYAKUYA_MIRROR":"1"}),
+    "byakuya": Suite({"direction-j-clock":Case("stock-byakuya-direction-j-clock.browser.mjs"), "source-direction-j":Case("original-stock-byakuya-direction-j.browser.mjs"), "chain":Case("stock-default-byakuya-chain.browser.mjs"), "chain-mirror":Case("stock-default-byakuya-chain.browser.mjs",{"BVN_BYAKUYA_MIRROR":"1"}),
                        **{f"chain-missing-{k}":Case("stock-default-byakuya-chain.browser.mjs",{"BVN_BYAKUYA_CHAIN_MISSING":k}) for k in ("manifest","atlas","voice")},
                        "stock-training":Case("stock-default-rooftop-rival-training.browser.mjs",{"BVN_ROOFTOP_FIGHTER":"byakuya"}), "chain-clock": Case("stock-byakuya-chain-clock.browser.mjs"), "source-chain": Case("original-stock-byakuya-chain.browser.mjs"),
                        "source-entry": Case("original-stock-byakuya.browser.mjs")}, "BVN_BYAKUYA_SHOT"),
