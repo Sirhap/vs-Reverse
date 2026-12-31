@@ -16,8 +16,9 @@ GROUPS = {'dash':set(range(30,41)), 'motion':{1,*range(10,27),*range(46,71),*ran
           'j1':set(range(131,145)),
           'chain':{*range(148,166),*range(168,189)},
           'direction-j':{*range(191,217),*range(235,269)},
+          'ground-u':{*range(295,317),*range(338,368),*range(383,409)},
           'reactions':{*range(854,929),*range(939,950),*range(1040,1063),*range(1080,1107)}}
-CUES = {'dash':{},'motion':{968:629},'j1':{135:124},'chain':{152:124,169:143,171:146},'direction-j':{194:159,195:124,238:184,245:146},'reactions':{939:611,949:618,1061:344}}
+CUES = {'dash':{},'motion':{968:629},'j1':{135:124},'chain':{152:124,169:143,171:146},'ground-u':{295:197,296:54,340:159,348:54,387:159,388:264},'direction-j':{194:159,195:124,238:184,245:146},'reactions':{939:611,949:618,1061:344}}
 # Unlike Renji, no hurt/fly/die linkage exists in this SWF.
 VOICES = {}
 NESTED={15:16,44:4,49:4,596:10,628:74,627:6}
@@ -75,7 +76,7 @@ def export(assets,jar,out,only=None):
                 k,b=26,bytes([flag])+b[2:n] if k==70 else bytes([flag])+b[1:n]
         elif k==28:filtered.discard(W['u16'](b))
         if k==15 and f in wanted:
-            expected={171:bytes.fromhex('080100000000914fb950'),245:bytes.fromhex('080100000000914fb950'),939:bytes.fromhex('080100000000e433bd32'),949:bytes.fromhex('0ab8240000010000000007535555')}
+            expected={348:bytes.fromhex('093011000001000000007c3eb23f'),171:bytes.fromhex('080100000000914fb950'),245:bytes.fromhex('080100000000914fb950'),939:bytes.fromhex('080100000000e433bd32'),949:bytes.fromhex('0ab8240000010000000007535555')}
             assert b[2:]==expected.get(f,b'\0')
             cues[f]=W['u16'](b)
         tags.append((k,b))
@@ -89,7 +90,7 @@ def export(assets,jar,out,only=None):
         visual=[];markers={}
         for dep,(sym,mat,name,color) in sorted(slots.items()):
             if name:
-                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','kj1atm','kj21atm','kj2atm') and (name=='AImain' or sym==5)
+                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','kj1atm','kj21atm','kj2atm','zh1atm','zh2atm','zh3atm','zh32atm') and (name=='AImain' or sym==5)
                 if name!='AImain':markers[name]=mat
                 continue
             assert color[0][:3]==(256,256,256) and color[1]==(0,0,0,0) and 0<=color[0][3]<=256
@@ -115,10 +116,12 @@ def export(assets,jar,out,only=None):
         assert bool(visual)==(f not in (32,33,34))
         hits={key:value for key,value in markers.items() if key!='bdmn'};assert len(hits)<=1
         rows[f]=[visual,markers.get('bdmn'),next(iter(hits.values()),None)]
-        expected='k1atm' if f in (133,134) else 'k2atm' if f in (153,154) else 'k3atm' if f in (171,172) else 'kj1atm' if f in (196,197) else 'kj21atm' if f in (240,241) else 'kj2atm' if f in (247,248) else None
+        expected='k1atm' if f in (133,134) else 'k2atm' if f in (153,154) else 'k3atm' if f in (171,172) else 'kj1atm' if f in (196,197) else 'kj21atm' if f in (240,241) else 'kj2atm' if f in (247,248) else 'zh1atm' if f in (299,300) else 'zh2atm' if 350<=f<=355 else 'zh3atm' if 387<=f<=397 else 'zh32atm' if f in (400,401) else None
         assert next(iter(hits),None)==expected
     expected_mats={133:(54985,0,0,79222,-133,-618),134:(54985,0,0,79222,-133,-618),153:(66330,0,0,103890,-241,-748),154:(66330,0,0,103890,-241,-748),171:(59432,0,0,115448,-122,-948),172:(59432,0,0,115448,-122,-948)}
-    for fs,mat in [((196,197),(121211,0,0,73780,-1207,-543)),((240,241),(86083,0,0,119367,-763,-994)),((247,248),(93564,0,0,251888,-312,-2567))]:
+    for fs,mat in [((196,197),(121211,0,0,73780,-1207,-543)),((240,241),(86083,0,0,119367,-763,-994)),((247,248),(93564,0,0,251888,-312,-2567)),
+                   ((299,300),(211350,0,0,86923,360,-872)),(range(350,356),(195603,0,0,161802,17,-1337)),
+                   ((*range(387,398),400,401),(135042,0,0,262484,-944,-1912))]:
         expected_mats.update(dict.fromkeys(fs,mat))
     assert {f:rows[f][2] for f in wanted if rows[f][2] is not None}=={f:v for f,v in expected_mats.items() if f in wanted}
     rasters={}
@@ -153,6 +156,11 @@ def export(assets,jar,out,only=None):
                     audio[sf]=decode_sound(g,i,Path(q)/f'sound-{i}.wav')
                 assert audio[sf]['sha256']=={124:'aea0cc09bcad43244dcbcaa9de1776fa149b653f30a98132b05781d72ac92b29',146:'a43ee20f467c34c9581e7fcd85f2a941c5e9b637a4a19e3644af1e74fddeadea'}[i]
                 audio[sf]['path']='../stock-byakuya-j1/sound-124.wav' if i==124 else '../stock-byakuya-chain/sound-146.wav'
+            elif group=='ground-u' and i==159:
+                with TemporaryDirectory() as q: audio[sf]=decode_sound(g,i,Path(q)/'sound-159.wav')
+                assert audio[sf]['sha256']=='317d6f7e7734392607ec6ae1b7d7dbb116ff91e2cb67a1588058cde2250fb236'
+                audio[sf]['path']='../stock-byakuya-direction-j/sound-159.wav'
+            elif sf==348: audio[sf]={**audio[296],'inPoint44':0x1130,'levels':[0x3e7c,0x3fb2]}
             else:audio[sf]=decode_sound(g,i,dest/f'sound-{i}.wav',9400 if sf==949 else None)
             if sf in (171,245):audio[sf]['levels']=[0x4f91,0x50b9]
             if sf==939:audio[sf]["levels"]=[0x33e4,0x32bd]
@@ -163,6 +171,7 @@ def export(assets,jar,out,only=None):
         m=dict(schema='byakuya-'+group+'/v1',actor=640,source=SHA,outer=OUTER,rows={f:rows[f] for f in sorted(frames)},
                children={s:children[s] for s in sorted(used)},cells=cells,faces=faces,audio=audio,voices=voices,
                atlas=dict(path='actor.png',width=w,height=h,sha256=W['sha'](png)))
+        if group=='ground-u':m['attackLabels']={**dict.fromkeys((299,300),'zh1atm'),**dict.fromkeys(range(350,356),'zh2atm'),**dict.fromkeys(range(387,398),'zh3atm'),**dict.fromkeys((400,401),'zh32atm')}
         if group=='chain':m['attackLabels']={153:'k2atm',154:'k2atm',171:'k3atm',172:'k3atm'}
         if group=='direction-j':m['attackLabels']={196:'kj1atm',197:'kj1atm',240:'kj21atm',241:'kj21atm',247:'kj2atm',248:'kj2atm'}
         doc=(json.dumps(m,separators=(',',':'))+'\n').encode();(dest/'manifest.json').write_bytes(doc)
