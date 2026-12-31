@@ -127,7 +127,8 @@ export const hasZeroAirDashGrant=move=>zeroAirDashGrants.has(move);
 export const hasSasukeAirDashGrant=move=>sasukeAirDashGrants.has(move);
 export const hasSasukeXzAirDashGrant=move=>sasukeXzAirDashGrants.has(move);
 export const hasChadAirDashGrant=move=>chadAirDashGrants.has(move);
-const itachiAirStrikeGrants=new WeakSet();
+const itachiAirStrikeGrants=new WeakSet(),itachiAirDashGrants=new WeakSet();
+export const hasItachiAirDashGrant=move=>itachiAirDashGrants.has(move);
 export const hasItachiAirStrikeGrant=move=>itachiAirStrikeGrants.has(move);
 const toushirouAirDashGrants=new WeakSet();
 export const hasToushirouAirDashGrant=move=>toushirouAirDashGrants.has(move);
@@ -153,6 +154,7 @@ function seal(actor, jumpState, releaseRequired, row) {
   if(actor.id==="sasuke_xz"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)sasukeXzAirDashGrants.add(sealed);
   if(actor.id==="chad"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)chadAirDashGrants.add(sealed);
   if(actor.id==="itachi"&&jumpState?.airHitTimes>0&&["rise","midair","descent","fall"].includes(jumpState.phase))itachiAirStrikeGrants.add(sealed);
+  if(actor.id==="itachi"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)itachiAirDashGrants.add(sealed);
   if(actor.id==="toushirou"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)toushirouAirDashGrants.add(sealed);
   if(actor.id==="ichigo_wanjie"&&jumpState?.inAir&&["rise","midair","descent","fall"].includes(jumpState.phase)){bankaiNeutralAir.add(sealed);if(jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)bankaiAirDashGrants.add(sealed);}
   return sealed;

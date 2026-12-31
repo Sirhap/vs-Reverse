@@ -6,7 +6,7 @@ import {hasIkkakuChainGrant} from "./stock-ikkaku-first-j.mjs";
 import {createStockWalk,advanceStockWalkPosition,STOCK_WALK_PROFILES} from "./stock-walk.mjs";
 import {readRenjiGroundDashEntry} from "./stock-renji-ground-dash-entry.mjs";
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
-import {createJumpPreviewState,resumeJumpAfterDash,hasKarinAirDashGrant,hasIkkakuAirDashGrant,hasYinAirDashGrant,hasKenpachiAirDashGrant,hasZeroAirDashGrant,hasSasukeAirDashGrant,hasSasukeXzAirDashGrant,hasChadAirDashGrant,hasToushirouAirDashGrant} from "./jump-preview-state.mjs";
+import {createJumpPreviewState,resumeJumpAfterDash,hasKarinAirDashGrant,hasIkkakuAirDashGrant,hasYinAirDashGrant,hasKenpachiAirDashGrant,hasZeroAirDashGrant,hasSasukeAirDashGrant,hasSasukeXzAirDashGrant,hasChadAirDashGrant,hasToushirouAirDashGrant,hasItachiAirDashGrant} from "./jump-preview-state.mjs";
 import {resolveXianshiStage,XIANSHI_STAGE} from "./xianshi-stage.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 
@@ -69,6 +69,20 @@ export function stepToushirouAirDash(e,a,b,input,c){
  if(a.active==="dash"?(!a.airDash||toushirouAirDashReceipts.get(a.toushirouDash)!==pack||a.toushirouDash.frame!==a.frame):(!hasToushirouAirDashGrant(a.move)||input.up||input.skill||input.super))return null;
  const n=stepDash(a,b,input,c,{seat:2,cross:true,airOnly:true},{seat:2,entry:36,launch:37,stop:45,idle:48,fallFrom:48,speed:8,multiplier:3});
  if(!n)return null;toushirouAirDashReceipts.set(n.dash,pack);return {...n.actor,toushirouDash:n.dash};
+}
+// #566 F27 dash(3) + dash_air only (no shadow), F34 dashStop() THEN
+// stopMove() -> setVelocity(0,0) resets even the newly computed damping.
+const itachiDashReceipts=new WeakMap();
+export const isItachiAirDashReceipt=(pack,r)=>!!pack&&itachiDashReceipts.get(r)===pack;
+export function stepItachiAirDash(e,a,b,input,c){
+ const p=e?.dash;
+ if(!isOriginalArcadeCandidateDash(p,"itachi")||!isOriginalAirDashClip(e.itachiAirDashClip)||c.mode!==40||c.stage!==XIANSHI_STAGE||
+   a.id!=="itachi"||a.actorSymbol!==566||a.slot!=="p2"||!a.alive||!Number.isFinite(a.energy))return null;
+ if(a.active==="dash"?(!a.airDash||!isItachiAirDashReceipt(p,a.itachiDash)||a.itachiDash.frame!==a.frame):
+   (!hasItachiAirDashGrant(a.move)||input.up||input.skill||input.super))return null;
+ const n=stepDash(a,b,input,c,{seat:2,cross:true,airOnly:true},{seat:2,entry:p.first,launch:p.launch,stop:p.brake,idle:p.idle,fallFrom:p.idle,speed:10,multiplier:3});
+ if(!n)return null;itachiDashReceipts.set(n.dash,p);
+ return {...n.actor,...(n.dash.frame===p.brake?{vecX:0,dampingX:0}:{}),itachiDash:n.dash};
 }
 const renjiAirProfile=freeze({seat:2,entry:31,launch:32,stop:43,idle:46,speed:STOCK_WALK_PROFILES.renji.speed,multiplier:2.3});
 const birth=seat=>seat===1?XIANSHI_STAGE.p1pos:XIANSHI_STAGE.p2pos;
