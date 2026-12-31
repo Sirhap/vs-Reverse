@@ -44,7 +44,33 @@ export async function exerciseItachiUpJ({p,c,route}){
    assert(masks>=70&&frames.includes(472)&&[507,280,246].every(id=>effects.includes(id)));
   }
  }
- if(route==='late'){
+ if(["early","open","close"].includes(route)){
+  await approach(-1);
+  const before=await idle(),base=await media();
+  if(route==="close"){
+   await start(false);await wait(r=>r.p2.frame===412||r.p2.frame===413,"stance");await stop(false);
+   await wait(r=>r.p2.frame===432,"closing window");
+   await p.keyboard.down("j");await wait(r=>r.p1.pose==="attack","Ichigo J");await p.keyboard.up("j");
+  }else{
+   await p.keyboard.down("j");await wait(r=>r.p1.frame===(route==="early"?130:129),"first J poll");
+   await p.keyboard.up("j");await start(false);await wait(r=>r.p2.active==="itachi-up-j"||r.contacts.length,"enter");await stop(false);
+  }
+  await idle();
+  const rows=await p.evaluate(t=>bvnStockTrainingFightEvidence.rows.filter(r=>r.tick>t),before.tick);
+  const hits=rows.flatMap(r=>r.contacts),m=await media(),pcm=m.pcm.slice(base.pcm.length).map(a=>a[2]);
+  const frames=[...new Set(rows.map(r=>r.p2.frame))];
+  console.log(JSON.stringify({route,hits,frames,pcm}));
+  if(route==="early"){
+   assert.deepEqual(hits.map(h=>[h.kind,h.hpAfter]),[["hit",960]]);
+   assert(frames.includes(412)&&frames.includes(968)&&!frames.includes(451)&&m.masks===base.masks);
+   assert(!pcm.some(n=>[12672,6086,16632,3544].includes(n)));
+  }else{
+   assert.deepEqual(hits.map(h=>[h.kind,h.hpAfter]),[["counter",1000],["hit",880]]);
+   assert.equal(hits[0].itachiGrantFrame,route==="open"?414:436);
+   assert(m.masks>base.masks&&frames.includes(451));
+   for(const n of [12672,6086,16632,3544])assert.equal(pcm.filter(x=>x===n).length,1,"PCM "+n);
+  }
+ }else if(route==='late'){
   await approach(-1);
   const before=await idle(),base=await media();
   await start(false);await wait(r=>r.p2.active==='itachi-up-j','stance');await stop(false);

@@ -21,7 +21,9 @@ export function triggerItachiCounter(p,a,incoming){
  const s=a?.itachiUpJ;
  if(!isItachiUpJClock(p,s)||!s.counterGrant||a.frame!==s.frame||!a.alive||a.actorSymbol!==566||
     a.active!=="itachi-up-j"||incoming!==readStockFirstJHitVO("ichigo"))return null;
- return own(p,{...s,x:a.x,y:a.y,frame:451,actionLabel:"砍技21",counterGrant:false,slowCue:true,soundFrame:null,qiDelta:0});
+ // Collision runs after the timeline: keep this callback’s signed StartSound,
+ // including F414 when contact immediately replaces the pose with F451.
+ return own(p,{...s,x:a.x,y:a.y,frame:451,actionLabel:"砍技21",counterGrant:false,slowCue:true,qiDelta:0});
 }
 export function stepItachiUpJ(p,s,{worldRan=true,animation=false,constrainedX=s?.x,target}={}){
  if(!isItachiUpJClock(p,s)||!Number.isFinite(constrainedX))return null;

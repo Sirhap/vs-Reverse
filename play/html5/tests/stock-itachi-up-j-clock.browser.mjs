@@ -22,7 +22,8 @@ try{
     s=U.stepItachiUpJ(p,s,{animation:true});
    }
    if(s.frame!==1||s.actionState!==0||gain!==10||cue.join()!=='414'||grant.length!==23||grant[0]!==414||grant.at(-1)!==436)throw Error('end');
-   for(let t of [first,last]){
+   for(const [start,triggerFrame] of [[first,414],[last,436]]){
+    let t=start;
     const hits=[],sounds=[];
     for(let f=451;f<=472;f++){
      if(t.frame!==f||t.facing!==d||t.counterGrant||t.slowCue!==(f===451)||t.x!==(f<457?500:500+d*57)||t.y!==(f<457?570:551))throw Error('phase '+f);
@@ -38,14 +39,14 @@ try{
      t=U.stepItachiUpJ(p,hold,{animation:true,target:{x:500+d*(f-399),y:551}});
     }
     if(t.frame!==1||t.actionState!==0||U.isItachiUpJClock(p,t))throw Error('idle');
-    out.push({d,hits,sounds,grant:[grant[0],grant.at(-1)]});
+    out.push({d,hits,sounds,triggerFrame,grant:[grant[0],grant.at(-1)]});
    }
   }
   p.dispose();return out;
  });
  console.log(JSON.stringify(r));assert.equal(r.length,4);
  for(const row of r){
-  assert.deepEqual(row.sounds,[452,453,465]);
+  assert.deepEqual(row.sounds,row.triggerFrame===414?[414,452,453,465]:[452,453,465]);
   assert.deepEqual(row.hits,[462,463,464].map(f=>[f,{id:'kj2',power:120,hitType:6,hitx:0,hity:10,hurtTime:0,hurtType:1,isBreakDef:true}]));
  }
 }finally{await browser.close();}
