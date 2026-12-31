@@ -75,6 +75,12 @@ export function stepToushirouAirDash(e,a,b,input,c){
 const itachiDashReceipts=new WeakMap();
 export const hasItachiAirDashReceipt=r=>itachiDashReceipts.has(r);
 export const isItachiAirDashReceipt=(pack,r)=>!!pack&&itachiDashReceipts.get(r)===pack;
+export const isItachiAirDashBrake=(pack,a)=>a?.id==="itachi"&&a.slot==="p2"&&a.active==="dash"&&a.airDash===true&&
+ isItachiAirDashReceipt(pack,a.itachiDash)&&a.itachiDash.frame===a.frame&&a.itachiDash.phase==="brake";
+export function interruptItachiAirDash(pack,a){
+ if(!isItachiAirDashBrake(pack,a))return null;
+ const r=freeze({...a.itachiDash,phase:"hurt",events:freeze([event("dash-hurt",a.frame,a,2)])});itachiDashReceipts.set(r,pack);return r;
+}
 export function stepItachiAirDash(e,a,b,input,c){
  const p=e?.dash;
  if(!isOriginalArcadeCandidateDash(p,"itachi")||!isOriginalAirDashClip(e.itachiAirDashClip)||c.mode!==40||c.stage!==XIANSHI_STAGE||

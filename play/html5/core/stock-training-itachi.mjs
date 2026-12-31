@@ -1,4 +1,4 @@
-import {stepItachiAirDash,isItachiAirDashReceipt,hasItachiAirDashReceipt} from "./stock-ground-dash.mjs";
+import {stepItachiAirDash,isItachiAirDashBrake,interruptItachiAirDash,isItachiAirDashReceipt,hasItachiAirDashReceipt} from "./stock-ground-dash.mjs";
 import {createStockWalk} from "./stock-walk.mjs";
 import {createStockJump,stepStockJumpPhysics} from "./stock-jump.mjs";
 import {createJumpPreviewState,hasItachiAirStrikeGrant,resumeJumpFromAction} from "./jump-preview-state.mjs";
@@ -195,12 +195,12 @@ const hurts=new WeakMap();
 function nativeAirTarget(entry,a){
  return a?.slot==="p2"&&a.id==="itachi"&&isOriginalItachiAirU(entry.itachiAirU)&&
   (a.active==="move"&&hasItachiAirStrikeGrant(a.move)&&a.move.actor.frame===a.frame&&a.inAir||
-   a.active==="candidate-hurt"&&hurts.get(a.itachiAirHurt)===entry.itachiAirU);
+   isItachiAirDashBrake(entry.dash,a)||a.active==="candidate-hurt"&&hurts.get(a.itachiAirHurt)===entry.itachiAirU);
 }
 function airHurtState(entry,a,h){
  if(!nativeAirTarget(entry,a)||!a.inAir||h?.kind!=="hit"||h.attacker!=="p1"||h.target!=="p2"||h.hitVO!==readStockFirstJHitVO("ichigo")||h.hpAfter<=0)return;
- const prior=a.active==="move"?a.move.jumpState:a.itachiAirHurt,receipt=Object.freeze({from:a.active,jumpTimes:prior.jumpTimes,airHitTimes:prior.airHitTimes});hurts.set(receipt,entry.itachiAirU);
- return {itachiAirHurt:receipt,canBeHit:false,isAllowBeHit:false,grounded:false,isApplyG:true,gravityEnabled:true,vecX:h.hurtVelocity.x,vecY:h.hurtVelocity.y,dampingX:.1,dampingY:.5};
+ const stopped=interruptItachiAirDash(entry.dash,a),prior=a.active==="candidate-hurt"?a.itachiAirHurt:a.move.jumpState,receipt=Object.freeze({from:a.active,jumpTimes:prior.jumpTimes,airHitTimes:prior.airHitTimes});hurts.set(receipt,entry.itachiAirU);
+ return {...(stopped?{itachiDash:stopped,isCross:false,isDashing:false,airDash:false}:{}),itachiAirHurt:receipt,canBeHit:false,isAllowBeHit:false,grounded:false,isApplyG:true,gravityEnabled:true,vecX:h.hurtVelocity.x,vecY:h.hurtVelocity.y,dampingX:.1,dampingY:.5};
 }
 function stepNativeAirHurt(entry,a,c){
  const src=a.itachiAirHurt;if(a.slot!=="p2"||a.active!=="candidate-hurt"||!isOriginalItachiAirU(entry.itachiAirU)||!src||hurts.get(src)!==entry.itachiAirU)return;
