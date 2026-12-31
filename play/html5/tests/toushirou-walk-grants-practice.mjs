@@ -43,9 +43,9 @@ export async function practiceWalkGrants({p,rows,wait,read}){
  for(const cue of [[8064,44100,1],[13894,11025,1],[11507,11025,1],[4507,11025,1],[4130,11025,2]])assert.equal(media.filter(v=>v.join()===cue.join()).length,1);
  console.log(JSON.stringify({movingGroundGrants:true,denied:[...new Set(denied.map(w=>w.p2.frame))],media,contacts:hits.length}));
 }
-export async function practiceCaptureBoundary({p,rows,read}){
+export async function practiceCaptureBoundary({p,rows,read,wait,cdp,near,mirror=false,second=false}){
  // Read-only original geometry: both actors still have their true runtime
- // coordinates. The pending capture itself is NOT a 120 implementation.
+ // coordinates. Test the post-movement gap at the actual input tick.
  await p.evaluate(async()=>{
   const {loadOriginalToushirouMotion}=await import("./core/original-stock-toushirou.mjs");
   const {readStockFirstJFrame}=await import("./core/stock-first-j.mjs");
@@ -57,22 +57,56 @@ export async function practiceCaptureBoundary({p,rows,read}){
    const nextX=body.x+p2.vecX*.5;
    const facing=nextX<target.left?p2.facing===1:p2.facing===-1;
    const gap=nextX<target.left?target.left-nextX-body.width:nextX-target.right;
-   return {frame:p2.frame,pose:p2.pose,gap,dy:Math.abs(p2.y-p1.y),facing};
+   return {frame:p2.frame,pose:p2.pose,gap,dy:Math.abs(p2.y-p1.y),facing,x:[p1.x,p2.x],raw:p2.vecX,input:p2.throwInput,
+    warm:p1.toushirouBodyFrame===p1.frame&&p2.toushirouBodyFrame===p2.frame,cache:[p1.toushirouBodyFrame,p2.toushirouBodyFrame]};
   };
   window.disposeToushirouCatchGeometry=()=>pack.dispose();
  });
- const f=(await read()).f,nearAxis=f.p2.x>f.p1.x?"ArrowLeft":"ArrowRight";
- await p.keyboard.down(nearAxis);
- let geometry=null;
+ const f=(await read()).f,axis=(f.p2.x>f.p1.x)===near?"ArrowLeft":"ArrowRight",button=second?"Numpad4":"Numpad1";
+ const points=[];
+ async function down(key){
+  if(!mirror)return p.keyboard.down(key);
+  const q=await p.locator('#local-duel-controls [data-key="'+key+'"]').boundingBox();assert(q?.width);
+  points.push({id:points.length+1,x:q.x+q.width/2,y:q.y+q.height/2});
+  await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:points});
+ }
+ await down(axis);
+ const samples=[];
  for(let n=0;n<1500;n++){
-  geometry=await p.evaluate(()=>toushirouCatchGeometry());
-  if(geometry?.pose==="walk"&&geometry.facing&&geometry.dy<1&&geometry.gap<2)break;
+  const g=await p.evaluate(()=>toushirouCatchGeometry());samples.push(g);
+  if(g?.pose==="walk"&&g.warm&&g.dy<1&&(near?g.facing&&g.gap<2:!g.facing&&g.gap>180))break;
   await p.clock.runFor(4);
  }
- assert(geometry?.pose==="walk"&&geometry.facing&&geometry.dy<1&&geometry.gap<2,"genuine capture-priority geometry not reached");
- const closeTick=(await read()).f.tick;
- await p.keyboard.down("Numpad1");await p.clock.runFor(26);await p.keyboard.up("Numpad1");await p.keyboard.up(nearAxis);
- const close=await rows(closeTick);assert(close.length>=2&&!close.some(w=>w.p2.actionLabel==="砍1"||[148,149,150,151,152].includes(w.p2.frame))&&!close.some(w=>w.contacts.length));
+ const g=samples.at(-1),tick=(await read()).f.tick;
+ console.log(JSON.stringify({near,mirror,second,axis,button,tick,before:samples.slice(-4)}));
+ assert(g?.pose==="walk"&&g.warm&&g.dy<1&&(near?g.facing&&g.gap<2:!g.facing&&g.gap>180));
  await p.evaluate(()=>disposeToushirouCatchGeometry());
- console.log(JSON.stringify({capturePriorityGeometry:geometry,noFalseJ:true,ticks:close.map(w=>[w.p2.frame,w.p2.pose])}));
+ const media0=await p.evaluate(()=>({throws:toushirouObserved.throws,catch:toushirouObserved.catch,n:toushirouObserved.formats.length}));
+ await down(button);await p.clock.runFor(42);
+ const start=await rows(tick);
+ console.log(JSON.stringify({input:start.map(r=>[r.tick,r.p2.throwInput,r.p2.frame,r.p2.toushirouBodyFrame,r.p1.toushirouBodyFrame,r.p2.x,r.p1.x,r.p2.facing,r.p2.pose])}));
+ if(mirror)await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+ else{await p.keyboard.up(button);await p.keyboard.up(axis);}
+ assert(start.some(r=>r.p2.throwInput.join()===[axis==="ArrowLeft",axis==="ArrowRight",!second,second].join()));
+ const entry=near?second?488:469:second?315:148;assert(start.some(r=>[entry,entry+1].includes(r.p2.frame)));
+ await wait(w=>w.f.p1.pose==="idle"&&w.f.p2.pose==="idle"&&!w.f.freeze,"throw recovery");
+ const h=await rows(tick),contacts=h.flatMap(r=>r.contacts.map(c=>[c.id,c.sourceFrame,c.hitType,c.hpAfter,c.hurtVelocity]));
+ const media=await p.evaluate(m=>({actor:toushirouObserved.throws-m.throws,catch:toushirouObserved.catch-m.catch,sounds:toushirouObserved.formats.slice(m.n)}),media0);
+ const qi=h.filter(r=>r.worldRan&&r.p2.qiDelta).map(r=>[r.p2.frame,r.p2.qiDelta]);
+ const freeze=h.flatMap((r,i)=>r.contacts.length?[h.findIndex((z,k)=>k>i&&z.worldRan)-i]:[]);
+ const effects=[...new Set(h.flatMap(r=>r.toushirouHeavy.effects.map(e=>e.source)))];
+ const held=h.filter(r=>r.p1.catchHeld);
+ console.log(JSON.stringify({contacts,media,effects,qi,freeze,held:held.length,frames:[...new Set(h.map(r=>r.p1.frame))]}));
+ if(!near){assert(!contacts.length&&!media.actor&&!media.catch&&!held.length);return;}
+ const facing=mirror?1:-1;
+ assert.deepEqual(contacts,[[second?"sh2":"sh1",second?489:470,11,1000,{x:0*facing,y:0}],
+  [second?"sh22":"sh12",second?498:475,second?6:3,second?850:950,{x:facing*(second?10:5),y:second?-16:0}]]);
+ assert.deepEqual(freeze,[24,24]);assert.deepEqual(qi,second?[[489,20]]:[[470,10]]);
+ assert(h.some(r=>r.p2.frame===(second?497:474)&&r.p2.vecX===8*facing&&r.p2.dampingX===1.6));
+ assert(held.length>=24&&held.every(r=>r.p1.frame===777)&&held.some(r=>r.p1.toushirouBodyFrame===777));
+ assert(!h.findLast(r=>r.contacts.length).p1.catchHeld&&!h.at(-1).p1.catchHeld);
+ assert(media.actor>10&&media.catch>0&&effects.includes(397)&&effects.includes(second?507:651));
+ const expected=second?[[5344,22050,1],[9024,22050,1],[11635,22050,1],[26262,22050,1],[15296,22050,1]]:[[5344,22050,1],[8064,11025,1]];
+ for(const format of expected)assert.equal(media.sounds.filter(x=>x.join()===format.join()).length,1);
+ if(second)assert(effects.includes(543)&&effects.includes(261));
 }
