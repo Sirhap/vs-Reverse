@@ -140,6 +140,8 @@ SUITES = {
         "motion-double": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_DIRECTION":"motion-double"}),
         "motion-roof": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_DIRECTION":"motion-roof"}),
         **{f"motion-hurt-{k}": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_DIRECTION":f"motion-hurt-{k}"}) for k in ("move","high","dash","air-u","landing")},
+        **{f"ground-dash{suffix}": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_DIRECTION":"ground-dash"+("" if suffix=="-mirror" else suffix),"BVN_TOUSHIROU_MIRROR":"1" if suffix=="-mirror" else "0"}) for suffix in ("","-mirror","-walk","-j3","-neutral","-upper","-super","-late","-hurt")},
+        "missing-groundDash":Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_CHAIN_MISSING":"groundDash"}),
         "motion-air-dash": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_DIRECTION":"motion-air-dash"}),
         "missing-air-dash": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_CHAIN_MISSING":"airDash"}),
         "motion-wu-air": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_DIRECTION":"motion-wu-air"}),

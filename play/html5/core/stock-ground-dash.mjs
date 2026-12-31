@@ -1,3 +1,4 @@
+import {hasToushirouChainGrant} from "./stock-toushirou-first-j.mjs";
 import {hasYinChainGrant} from "./stock-yin-first-j.mjs";
 import {hasIkkakuChainGrant} from "./stock-ikkaku-first-j.mjs";
 // BVN 3.3 first-form ground 瞬步: a one-seat, main-floor action.
@@ -90,6 +91,45 @@ export function stepItachiAirDash(e,a,b,input,c){
  const n=stepDash(a,b,input,c,{seat:2,cross:true,airOnly:true},{seat:2,entry:p.first,launch:p.launch,stop:p.brake,idle:p.idle,fallFrom:p.idle,speed:10,multiplier:3});
  if(!n)return null;itachiDashReceipts.set(n.dash,p);
  return {...n.actor,...(n.dash.frame===p.brake?{vecX:0,dampingX:0}:{}),itachiDash:n.dash};
+}
+// Ordinary #612 ground dash: signed F37 raw 8*3; F45 clears its grants.
+const toushirouGroundDashReceipts=new WeakMap();
+export const isToushirouGroundDashReceipt=r=>toushirouGroundDashReceipts.has(r);
+export function hasToushirouGroundDashBishaGrant(a){
+ const r=a?.toushirouDash;
+ return a?.id==="toushirou"&&a.actorSymbol===612&&a.slot==="p2"&&a.active==="dash"&&!a.airDash&&a.grounded&&!a.inAir&&isToushirouGroundDashReceipt(r)&&r.frame===a.frame&&r.phase==="motion"&&a.frame>=37&&a.frame<45;
+}
+function endToushirouGroundDash(a,phase){
+ const r=a?.toushirouDash,p=toushirouGroundDashReceipts.get(r);
+ if(!p||a.id!=="toushirou"||a.slot!=="p2"||a.active!=="dash"||a.airDash||r.frame!==a.frame)return null;
+ const end=freeze({...r,phase,events:freeze([event("dash-"+phase,r.frame,a,2)])});toushirouGroundDashReceipts.set(end,p);return end;
+}
+export const cancelToushirouGroundDash=a=>hasToushirouGroundDashBishaGrant(a)?endToushirouGroundDash(a,"cancel"):null;
+export const interruptToushirouGroundDash=a=>a?.toushirouDash?.phase==="brake"?endToushirouGroundDash(a,"hurt"):null;
+export function stepToushirouGroundDash(entry,a,b,i,c){
+ const art=entry?.dash,p={seat:2,entry:36,launch:37,stop:45,idle:48,speed:8,multiplier:3},opts={seat:2,cross:true,candidateGround:true,airOnly:false};
+ if(!isOriginalArcadeCandidateDash(art,"toushirou")||c.mode!==40||c.stage!==XIANSHI_STAGE||a.id!=="toushirou"||a.actorSymbol!==612||a.slot!=="p2"||!a.alive||!Number.isFinite(a.energy))return null;
+ let r;
+ if(a.active==="dash"){
+  if(a.airDash||toushirouGroundDashReceipts.get(a.toushirouDash)!==art||a.toushirouDash.frame!==a.frame)return null;
+  r=stepDash(a,b,i,c,opts,p);
+ }else{
+  if(c.actionEnabled===false||!i.dash||i.up||i.down||i.jump||i.attack||i.assist||i.skill||i.super||a.inAir||!a.grounded)return null;
+  // K wind-up is not a ground stand, even before its physical air flag sets.
+  // Do not let generic stepDash admit it without #612's own air grant.
+  if(a.active!=="candidate-j"&&(a.active!=="move"||a.move?.jumpState||!["idle","walk"].includes(a.pose)))return null;
+  // GameCtrl checks renderAnimate before renderGameSprite polls doDash.
+  // Tick old stamina once; the newly selected F36 may not consume that animation.
+  const startContext={...c,animation:false};
+  if(c.animation)a=stepStockGuardEnergyAnimation(a);
+  if(a.active==="candidate-j"){
+   if(a.frame!==a.candidateJ?.frame||!hasToushirouChainGrant(a.candidateJ,"瞬步")||a.dashUsed||!canSpend(a,20))return null;
+   const old=advanceStockWalkPosition(resolveXianshiStage({...a,isFighter:true},{camera:stageCamera(c.camera)})),v={...old,facing:direction(a,i),active:"dash",pose:"dash",frame:36,candidateJ:null,actionLabel:"瞬步",actionState:15,airDash:false,dashUsed:true,
+    vecX:0,vecY:0,dampingX:0,dampingY:0,gravityEnabled:false,isApplyG:false,isDashing:false,isCross:false,canBeHit:false,isAllowBeHit:false,cachedBodyFrame:null,attackEvent:null,dashCrossProof:true,...spend(a,20)};
+   r=advanceTimeline(v,startContext,[event("dash-enter",36,v,2)],p);
+  }else r=stepDash(a,b,i,startContext,opts,p);
+ }
+ if(!r)return null;toushirouGroundDashReceipts.set(r.dash,art);return {...r.actor,airDash:false,toushirouDash:r.dash};
 }
 const renjiAirProfile=freeze({seat:2,entry:31,launch:32,stop:43,idle:46,speed:STOCK_WALK_PROFILES.renji.speed,multiplier:2.3});
 const birth=seat=>seat===1?XIANSHI_STAGE.p1pos:XIANSHI_STAGE.p2pos;
