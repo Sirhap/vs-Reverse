@@ -29,14 +29,9 @@ export async function practiceBisha({p,rows,wait,read,cdp,route,near,mirror,away
   console.log(JSON.stringify({lowQi:before.p2.qi,refused:refused.length}));return;
  }
  const walk=route.endsWith("-walk");
- if(walk)for(const arrow of ["ArrowDown"]){
-  const before=(await read()).f;
-  await p.keyboard.down(arrow);await p.keyboard.down("Numpad5");await p.clock.runFor(51);
-  await p.keyboard.up("Numpad5");await p.keyboard.up(arrow);await p.clock.runFor(90);
-  const held=(await rows(before.tick)).filter(r=>r.p2.super&&r.p2[arrow==="ArrowUp"?"up":"down"]);
-  assert(held.length>0&&held.every(r=>!r.toushirouBisha&&r.p2.qi===before.p2.qi));
-  console.log(JSON.stringify({direction:arrow,neutralDenied:held.length}));
- }
+ // Down+I is now the original 300-Qi super, not a negative test for a
+ // full-gauge fighter. Its route/resource distinctions are covered in the
+ // independent super practice. Here keep the real walk-entry test.
  const t=(await read()).f.tick;
  const media0=await p.evaluate(()=>({...toushirouObserved,n:toushirouObserved.formats.length,formats:null,sounds:null}));
  if(!near&&!walk){
