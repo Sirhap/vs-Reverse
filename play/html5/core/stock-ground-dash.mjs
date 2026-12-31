@@ -73,6 +73,7 @@ export function stepToushirouAirDash(e,a,b,input,c){
 // #566 F27 dash(3) + dash_air only (no shadow), F34 dashStop() THEN
 // stopMove() -> setVelocity(0,0) resets even the newly computed damping.
 const itachiDashReceipts=new WeakMap();
+export const hasItachiAirDashReceipt=r=>itachiDashReceipts.has(r);
 export const isItachiAirDashReceipt=(pack,r)=>!!pack&&itachiDashReceipts.get(r)===pack;
 export function stepItachiAirDash(e,a,b,input,c){
  const p=e?.dash;

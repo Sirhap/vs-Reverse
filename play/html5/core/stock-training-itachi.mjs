@@ -1,3 +1,4 @@
+import {stepItachiAirDash,isItachiAirDashReceipt,hasItachiAirDashReceipt} from "./stock-ground-dash.mjs";
 // Ordinary #566 native training continuation; no other host gets new inputs.
 import {enterItachiAirU,stepItachiAirU,readItachiAirUHit} from "./stock-itachi-air-u.mjs";
 import {enterItachiAirJ,stepItachiAirJ,advanceItachiAirShots,collideItachiAirShot} from "./stock-itachi-air-j.mjs";
@@ -67,6 +68,7 @@ function neutralCast(entry,a,input,c,x,clear){
 }
 function stepGround(entry,a,b,input,c,x,clear,move){
  if(!enabled(entry,c.mode)||!isOriginalItachiDownJ(entry.itachiDownJ)||a.slot!=="p2")return;
+ const dash=stepItachiAirDash(entry,{...a,actorSymbol:symbol},b,input,c);if(dash)return dash;
  const dive=a.active==="itachi-air-u"?stepItachiAirU(entry.itachiAirU,a.itachiAirU,{...c,x:a.x,y:a.y}):
   enterItachiAirU(entry.itachiAirU,{...a,actorSymbol:symbol},input,c,entry.itachiAirJ);
  if(dive){
@@ -124,6 +126,7 @@ function stepGround(entry,a,b,input,c,x,clear,move){
  return s.pose==="idle"?clear({...actor,itachiDownJ:null}):actor;
 }
 function body(entry,a){
+ if(a.active==="dash"&&isItachiAirDashReceipt(entry.dash,a.itachiDash))return entry.dash.body(a);
  if(a.active==="itachi-air-u")return entry.itachiAirU.bodyArea(a.frame,a.x,a.y,a.facing);
  if(a.active==="itachi-air-j")return entry.itachiAirJ.bodyArea(a.frame,a.x,a.y,a.facing);
  if(a.active==="itachi-up-j")return entry.itachiUpJ.bodyArea(a.frame,a.x,a.y,a.facing);
@@ -134,6 +137,7 @@ function body(entry,a){
  if(a.active==="itachi-u")return entry.itachiU.bodyArea(a.frame,a.x,a.y,a.facing);
 }
 function draw(entry,ctx,a,x,y){
+ if(a.active==="dash"&&isItachiAirDashReceipt(entry.dash,a.itachiDash))return entry.dash.draw(ctx,{frame:a.frame,x,y,facing:a.facing});
  if(a.active==="itachi-air-u")return entry.itachiAirU.draw(ctx,a.frame,x,y,a.facing,a.itachiAirU.childTick);
  if(a.active==="itachi-air-j")return entry.itachiAirJ.draw(ctx,a.frame,x,y,a.facing);
  if(a.active==="itachi-up-j")return entry.itachiUpJ.draw(ctx,a.frame,x,y,a.facing);
@@ -243,4 +247,4 @@ function audio(entry){
 }
 // Expose second K and platform S+K only to this signed training actor.
 const movementOptions=(e,a,c)=>c.mode===40&&a.slot==="p2"&&isOriginalItachiAirU(e.itachiAirU)?{roleAirJump:true}:undefined;
-export const ground=Object.freeze({movementOptions,landingAttack:(e,a)=>a.slot==="p2"&&a.grounded&&isOriginalItachiAirU(e.itachiAirU),pollThrow,neutralCast,body,draw,advanceShots,projectileContact,hasDetachedContacts:(entry,a,world)=>enabled(entry,world.mode)&&Boolean(a.itachiAirShots?.length),directions:(entry,mode)=>enabled(entry,mode)&&isOriginalItachiDownJ(entry.itachiDownJ),stepGround,chainArt,chainOptions,contact,guardResolve,victimHurt,stepVictim,audio});
+export const ground=Object.freeze({dashCross:(e,a)=>a.active==="dash"&&isItachiAirDashReceipt(e.dash,a.itachiDash)&&a.itachiDash.frame===a.frame,ownsEnergyTick:(a,n)=>n.itachiDash!==a.itachiDash&&hasItachiAirDashReceipt(n.itachiDash),movementOptions,landingAttack:(e,a)=>a.slot==="p2"&&a.grounded&&isOriginalItachiAirU(e.itachiAirU),pollThrow,neutralCast,body,draw,advanceShots,projectileContact,hasDetachedContacts:(entry,a,world)=>enabled(entry,world.mode)&&Boolean(a.itachiAirShots?.length),directions:(entry,mode)=>enabled(entry,mode)&&isOriginalItachiDownJ(entry.itachiDownJ),stepGround,chainArt,chainOptions,contact,guardResolve,victimHurt,stepVictim,audio});

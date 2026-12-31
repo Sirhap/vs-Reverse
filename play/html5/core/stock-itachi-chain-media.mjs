@@ -1,3 +1,4 @@
+import {isItachiAirDashReceipt} from "./stock-ground-dash.mjs";
 import {isOriginalItachiChain,isOriginalItachiDownJ,isOriginalItachiDownU} from './original-stock-itachi.mjs';
 import {isOriginalStockHeavyContact} from './original-stock-heavy-hit.mjs';
 import {isOriginalTentenType6} from './original-tenten-type6.mjs';
@@ -15,6 +16,7 @@ export function createItachiChainMedia(entry,fist,{getSfxGain,rng=Math.random}={
  const {itachiHeavyFloor:floor,itachiLaunch:launch,itachiType6:sword,itachiHeavy:heavy,itachiVoice:voice,itachiFire:fire}=entry??{};
  if(entry?.id!=='itachi'||!isOriginalLaunchImpactMedia(launch)||!isOriginalItachiChain(entry.itachiChain)||!isOriginalStockHeavyContact(heavy)||!isOriginalTentenType6(sword)||!isOriginalIchigoHurtVoice(voice)||!isVerifiedOriginalNarutoJ1Fx(fist)||!isOriginalItachiDownJ(entry.itachiDownJ)||!isOriginalStockFireImpact(fire)||!isOriginalItachiDownU(entry.itachiDownU))return null;
  const track=createStockHitEffectTrack(e=>{
+  if(e.source===365)return entry.itachiAirDashClip?.read(e.age);
   if(e.source===280||e.source===246)return readOriginalRukiaAirUFloorEffectFrame(floor.floor,e.source===280?"heavy-floor":"floor-smoke",e.age);
   if(e.source===543||e.source===261)return launch.floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age);
   if(e.source===507)return sword.readImpact(e.age);
@@ -22,7 +24,7 @@ export function createItachiChainMedia(entry,fist,{getSfxGain,rng=Math.random}={
   const g=e.source===651?heavy:fist,cell=g.frames[Math.max(0,e.age-1)];return cell?{image:g.image??g.atlas,cell}:null;
  });
  const clone=entry.itachiDownU;
- const audio=createLocalRoundAudio({19:floor.audio,113:clone.cloneSound(113),128:clone.cloneSound(128),276:clone.cloneSound(276),16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2],3:fist.audio.hit,9:heavy.audio[9],15:fire.voice,29:sword.voice,102:voice.audio[2],103:voice.audio[3]},[3,9,15,16,19,22,23,29,102,103,113,128,276],{getSfxGain});
+ const audio=createLocalRoundAudio({18:entry.dash.audio,19:floor.audio,113:clone.cloneSound(113),128:clone.cloneSound(128),276:clone.cloneSound(276),16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2],3:fist.audio.hit,9:heavy.audio[9],15:fire.voice,29:sword.voice,102:voice.audio[2],103:voice.audio[3]},[3,9,15,16,18,19,22,23,29,102,103,113,128,276],{getSfxGain});
  const play=n=>{audio.play(n);track.cue(n);};
  const quality=stockQualityProfile(loadStockQuality());let black=0,yellow=0,attached=null;
  return Object.freeze({unlock:audio.unlock,drawReaction(ctx,a){
@@ -30,6 +32,10 @@ export function createItachiChainMedia(entry,fist,{getSfxGain,rng=Math.random}={
  },step(animation,contacts,battle,prior,worldRan){
   track.advance(animation);const loss=stockShineLoss(quality,animation);black=Math.max(0,black-loss);yellow=Math.max(0,yellow-loss);
   attached=stepStockAttachedFire(attached,animation,battle.p1);
+  const dash=battle.p2.itachiDash;
+  if(worldRan&&dash!==prior?.p2.itachiDash&&isItachiAirDashReceipt(entry.dash,dash)){
+   for(const e of dash.events)if(e.type==="dash-launch"&&e.airborne){track.mark({source:365,x:e.x,y:e.y,facing:e.facing,age:0});play(18);}
+  }
   const down=battle.p2.itachiDownJ,downU=battle.p2.itachiDownU;
   if(worldRan&&(down?.spawn&&down!==prior?.p2.itachiDownJ||downU?.spawn&&downU!==prior?.p2.itachiDownU))black=16;
   if(worldRan)for(const q of battle.p2.itachiDownUClones??[]){
