@@ -4,7 +4,7 @@
 
 **阻塞任务：** [R-toushirou](119-r-toushirou.md)
 
-**状态：** 进行中（原双投、中立 I、W+I 上必杀、S+I 超必杀及自身防御已在默认练习验证；对手防御、地面瞬步取消与变身等仍未闭）
+**状态：** 进行中（原双投、中立 I、W+I 上必杀、S+I 超必杀及自身与对手防御已在默认练习验证；地面瞬步取消与变身等仍未闭）
 
 ## 验收
 
@@ -90,3 +90,9 @@ guard-clock 真 Chromium 双向验证 5 个签名根图与矩形分别一致，�
 原首页 Mode40 #612，以真实下方向进F849→852并按原状态20防御。原一护F131 k1 正面：100→92能量，HP1000→998，原刀防 #603/13750@22050 mono 一次；转背后同攻窗 HP1000→960，无刀防效果或声。实际12次连续前防将耐力100→4，第13次真破至0，原伤害为2+4 HP、停30墙、#603/#679双原效果及原13750/9216音，真实F873–880后恢复；期间原练习回补不计为防御伤害。
 
 F852原授权按真实 S+J 砍技1（F215）、S+U 招2（F375）、S+I（F653，300气与独立#471）均退出守卫进入原动作。屋顶真实登上 Y493.2 后守卫+跳下落，平地同键拒绝下落。缺公共 #603 原图拒入；旧直接S+I、下J、下U真实回归。无新重复图。真实复验 test-character CHARACTER=toushirou CASE=guard-block,guard-rear,guard-j,guard-u,guard-super,missing-guardFx,guard-break,guard-roof,guard-floor,super-bisha-direct,direction-down,down-u。此处只验证 P2 自身防御；对手防御/末击实际破对手防仍有独立义务，未闭票。
+
+### 对手防御默认练习实证
+
+复用已签原一护#642防御演员与公共各类防御效果，防御样本非无鉴权HitVO：按签名原root或独立#471/#101重新与原缓存防御矩形采样。原 FighterHitModel.addHitVO 的 owner 是 FighterMain，不是独立子对象；按原前/后关系判定。原Type11捕捉不套防御，原未知防御特效Type走EffectModel默认5。
+
+默认模式 P2 日番谷、P1一护真实前防/转背：F151砍1原30，前方能量100→94、芯伤1.5（HP998.5）、#603刀防+13750@22050 mono；转背实际HP970，无防御效果。真实P1守卫期间P2按S+I，#471独立16次cbs1均是Type4防御，各扣能量2、芯伤0.5；最后cbs原90耐力门，剩68→0、芯伤15+额外30、停30 wall；原 #678/#663/#679与16×13824、14842、9216 PCM真实。HP期间原练习恢复发生，伤害按每笔收据验证而非伪总值；原演员守卫画可见。缺P1原防御图拒入，真退回标题。复验 test-character CHARACTER=toushirou CASE=opponent-block,opponent-rear,opponent-super,missing-opponentGuard。该切片不开变身、地面瞬步取消，不验收整票。
