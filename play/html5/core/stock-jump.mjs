@@ -24,7 +24,7 @@ export const STOCK_JUMP_PROFILES = Object.freeze({
   ulquiorra_guiren:Object.freeze({symbolId:814,speed:14,jumpPower:16,jumpCapacity:2,frames:Object.freeze({idle:1,windup:41,launch:46,midair:51,fall:56,land:61,landIdleCallback:66})}),
   ulquiorra:Object.freeze({symbolId:373,speed:12,jumpPower:15,jumpCapacity:2,frames:Object.freeze({idle:1,windup:40,launch:45,midair:50,fall:55,land:60,landIdleCallback:65})}),
   mayuri:Object.freeze({symbolId:474,speed:6,jumpPower:15,jumpCapacity:2,frames:Object.freeze({idle:1,windup:53,launch:58,midair:63,fall:68,land:73,landIdleCallback:78})}),
-  byakuya:Object.freeze({symbolId:640,speed:10,jumpPower:15,jumpCapacity:2,frames:Object.freeze({idle:1,windup:46,launch:51,midair:56,fall:61,land:66,landIdleCallback:71})}),
+  byakuya:Object.freeze({symbolId:640,speed:10,jumpPower:15,jumpCapacity:2,airHitCapacity:1,frames:Object.freeze({idle:1,windup:46,launch:51,midair:56,fall:61,land:66,landIdleCallback:71})}),
   kenpachi:Object.freeze({symbolId:503,speed:10,jumpPower:16,jumpCapacity:2,frames:Object.freeze({idle:1,windup:43,launch:48,midair:53,fall:58,land:63,landIdleCallback:68})}),
   aizen:Object.freeze({symbolId:638,speed:13,jumpPower:15,jumpCapacity:2,frames:Object.freeze({idle:1,windup:53,launch:58,midair:63,fall:68,land:73,landIdleCallback:78})}),
   didala:Object.freeze({symbolId:524,speed:10,jumpPower:16,jumpCapacity:2,frames:Object.freeze({idle:1,windup:45,launch:50,midair:55,fall:60,land:65,landIdleCallback:70})}),

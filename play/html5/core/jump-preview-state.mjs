@@ -127,9 +127,12 @@ export const hasZeroAirDashGrant=move=>zeroAirDashGrants.has(move);
 export const hasSasukeAirDashGrant=move=>sasukeAirDashGrants.has(move);
 export const hasSasukeXzAirDashGrant=move=>sasukeXzAirDashGrants.has(move);
 export const hasChadAirDashGrant=move=>chadAirDashGrants.has(move);
-const itachiAirStrikeGrants=new WeakSet(),itachiAirDashGrants=new WeakSet();
+// Stock jump retains the source air-hit budget; only moves issued by this
+// original jump adapter may spend it. A cloned actor/frame is not a grant.
+const stockAirStrikeGrants=new WeakSet(),itachiAirDashGrants=new WeakSet();
 export const hasItachiAirDashGrant=move=>itachiAirDashGrants.has(move);
-export const hasItachiAirStrikeGrant=move=>itachiAirStrikeGrants.has(move);
+export const hasStockAirStrikeGrant=(move,fighter)=>stockAirStrikeGrants.has(move)&&move.actor.id===fighter;
+export const hasItachiAirStrikeGrant=move=>hasStockAirStrikeGrant(move,"itachi");
 const toushirouAirDashGrants=new WeakSet();
 export const hasToushirouAirDashGrant=move=>toushirouAirDashGrants.has(move);
 export const hasBankaiAirDashGrant=move=>bankaiAirDashGrants.has(move);
@@ -153,7 +156,7 @@ function seal(actor, jumpState, releaseRequired, row) {
   if(actor.id==="sasuke"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)sasukeAirDashGrants.add(sealed);
   if(actor.id==="sasuke_xz"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)sasukeXzAirDashGrants.add(sealed);
   if(actor.id==="chad"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)chadAirDashGrants.add(sealed);
-  if(actor.id==="itachi"&&jumpState?.airHitTimes>0&&["rise","midair","descent","fall"].includes(jumpState.phase))itachiAirStrikeGrants.add(sealed);
+  if(STOCK_JUMP_PROFILES[actor.id]?.airHitCapacity&&jumpState?.airHitTimes>0&&["rise","midair","descent","fall"].includes(jumpState.phase))stockAirStrikeGrants.add(sealed);
   if(actor.id==="itachi"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)itachiAirDashGrants.add(sealed);
   if(actor.id==="toushirou"&&jumpState?.inAir&&jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)toushirouAirDashGrants.add(sealed);
   if(actor.id==="ichigo_wanjie"&&jumpState?.inAir&&["rise","midair","descent","fall"].includes(jumpState.phase)){bankaiNeutralAir.add(sealed);if(jumpState.horizontalAirGrant&&jumpState.jumpTimes>0)bankaiAirDashGrants.add(sealed);}
