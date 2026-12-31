@@ -7,6 +7,7 @@ import {stepStockJumpPhysics} from "./stock-jump.mjs";
 const F=Object.freeze,states=new WeakMap(),own=(pack,s)=>(states.set(s,pack),F(s));
 const hit=F({id:"tz",power:120,hitType:6,hitx:5,hity:0,hurtTime:0,hurtType:1,isBreakDef:false});
 const live=(p,s)=>isOriginalItachiAirU(p)&&states.get(s)===p;
+export const isItachiAirUClock=live;
 export const readItachiAirUHit=(p,s)=>live(p,s)&&s.frame>=104&&s.frame<=114?hit:null;
 const physical=(s,c)=>stepStockJumpPhysics({...s,x:c.x??s.x,y:c.y??s.y},{stage:c.stage,
  camera:c.camera?.targetRect?{zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect}:c.camera,speedPlus:c.speedPlus??.5});

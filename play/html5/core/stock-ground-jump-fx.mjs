@@ -1,3 +1,4 @@
+import {isItachiAirUClock} from "./stock-itachi-air-u.mjs";
 import {isIkkakuAirFloorReceipt} from "./stock-ikkaku-air.mjs";
 import {isIkkakuFloorReceipt} from "./stock-ikkaku-direction.mjs";
 import {isNeixuAirFloorReceipt} from "./stock-ichigo-neixu-air.mjs";
@@ -10,7 +11,7 @@ import {isIchigoWanjieAirU} from "./stock-ichigo-wanjie-air-u.mjs";
 import {groundJumpFxSource,isVerifiedOriginalStockGroundJumpFx,isVerifiedOriginalStockAirJumpFx} from "./original-stock-ground-jump-fx.mjs";
 // The native cache starts at cel 1. Its first subsequent animation callback
 // redraws that cel; the end callback removes rather than painting cel 9.
-export function createStockGroundJumpFx(pack,audio,{seat=null,bankaiAirU=null}={}){
+export function createStockGroundJumpFx(pack,audio,{seat=null,bankaiAirU=null,itachiAirU=null}={}){
   if(!isVerifiedOriginalStockGroundJumpFx(pack))throw new TypeError("Verified stock jump FX required");
   let effects=[];
   return {
@@ -22,6 +23,9 @@ export function createStockGroundJumpFx(pack,audio,{seat=null,bankaiAirU=null}={
       if(state.tick<=previous.tick)return;
       for(const [i,a] of [state.p1,state.p2].entries()){
         if(seat!==null&&seat!==i+1)continue;
+        if(isItachiAirUClock(itachiAirU,a.itachiAirU)&&a.itachiAirU.landNow&&a.itachiAirU!==previous[a.slot]?.itachiAirU){
+          effects.push({key:"land",age:0,seat:i+1,x:a.x,y:a.y,tick:state.outerTick});audio.play(groundJumpFxSource.land.sound);continue;
+        }
         if(isIchigoWanjieAirU(a.bankaiAirU,bankaiAirU)&&a.bankaiAirU.landEffect&&previous.p1.bankaiAirU!==a.bankaiAirU){
           effects.push({key:"land",age:0,seat:i+1,x:a.renderX??a.x,y:a.renderY??a.y,tick:state.outerTick});audio.play(17);continue;
         }

@@ -28,11 +28,12 @@ try{
  const missing=process.env.BVN_ITACHI_GROUND_MISSING;let blocked=0;
  if(missing)await c.route("**/assets/"+missing,async r=>{const job=await p.evaluate(()=>window.bvnCharacterSelectEvidence?.loading?.activeJob??null);if(job?.id!=="itachi"||job?.seat!==2)return r.continue();blocked++;return r.abort();});
  await c.addInitScript(()=>{
-  const m=window.itachiGroundObserved={chain:0,airArt:[],airTouch:0,jumpArt:[],tint:0,pcm:[],fx:[],u:0,fire:0,touch:0,downJ:0,clone:0,cloneRotated:0,cloneDim:0,cloneBlack:0,cloneFire:0,cloneTouch:0,downU:0,downUTint:0,cloneU:0,cloneUFlip:0,cloneUTint:0,cloneUTouch:0,upU:0,upUShot:0,upUTouch:0,follow:0,followFx:0,segments:[],upJTouch:0,stance:0,masks:0};
+  const m=window.itachiGroundObserved={chain:0,diveArt:[],airArt:[],airTouch:0,jumpArt:[],tint:0,pcm:[],fx:[],u:0,fire:0,touch:0,downJ:0,clone:0,cloneRotated:0,cloneDim:0,cloneBlack:0,cloneFire:0,cloneTouch:0,downU:0,downUTint:0,cloneU:0,cloneUFlip:0,cloneUTint:0,cloneUTouch:0,upU:0,upUShot:0,upUTouch:0,follow:0,followFx:0,segments:[],upJTouch:0,stance:0,masks:0};
   document.addEventListener("touchstart",e=>{if(e.isTrusted&&e.target.closest?.('[data-key="Numpad1"]'))m.airTouch++;if(e.isTrusted&&e.target.closest?.('[data-key="Numpad4"]'))m.touch++;if(e.isTrusted)m.cloneTouch+=[...e.changedTouches].filter(t=>t.target.closest?.('[data-key="ArrowDown"],[data-key="Numpad1"]')).length;if(e.isTrusted)m.cloneUTouch+=[...e.changedTouches].filter(t=>t.target.closest?.('[data-key="ArrowDown"],[data-key="Numpad4"]')).length;if(e.isTrusted)m.upJTouch+=[...e.changedTouches].filter(t=>t.target.closest?.('[data-key="ArrowUp"],[data-key="Numpad1"]')).length;if(e.isTrusted)m.upUTouch+=[...e.changedTouches].filter(t=>t.target.closest?.('[data-key="ArrowUp"],[data-key="Numpad4"]')).length;},true);
   const draw=CanvasRenderingContext2D.prototype.drawImage,play=AudioBufferSourceNode.prototype.start,fill=CanvasRenderingContext2D.prototype.fillRect;
   CanvasRenderingContext2D.prototype.fillRect=function(...a){if(this.canvas.id==="duel"&&this.globalCompositeOperation==="darken"&&this.fillStyle==="#000000"&&this.globalAlpha>0)m.cloneBlack++;return fill.apply(this,a);};
   CanvasRenderingContext2D.prototype.drawImage=function(im,...a){if(this.canvas.id==="duel"){
+   if(im.width===166&&im.height===932&&a[0]===1)m.diveArt.push([a[1],this.globalAlpha]);
    if(im.width===82&&im.height===567&&a[0]===1)m.airArt.push(a[1]);
    if(im.width===102&&im.height===1701&&a[0]===1&&a[2]===80&&a[3]===80&&[891,972,1134].includes(a[1]))m.jumpArt.push(a[1]);
    if(im.width===102&&im.height===1879){
@@ -73,7 +74,8 @@ try{
   w=await wait(w=>w.s?.loading?.phase==="ready-boundary"&&w.s.loading.completed===6,"six signed jobs",1200);assert.deepEqual(w.s.events.filter(e=>e.type==="load-complete").map(e=>e.job.id),["ichigo","itachi","kon","garra","xianshi",null]);
   assert.deepEqual(w.s.events.find(e=>e.type==="load-complete"&&e.job.kind==="fight-bgm").job.tracks[1],{id:"itachi",url:"assets/bgm/sasuke.mp3",rate:.7});
   w=await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"true battle");assert.equal(w.f.p2.id,"itachi");
-  if(process.env.BVN_ITACHI_AIR_J){const {exerciseItachiAirJ}=await import("./helpers/itachi-air-j.mjs");await exerciseItachiAirJ({p,route:process.env.BVN_ITACHI_AIR_J});}
+  if(process.env.BVN_ITACHI_AIR_U){const {exerciseItachiAirU}=await import("./helpers/itachi-air-u.mjs");await exerciseItachiAirU({p,route:process.env.BVN_ITACHI_AIR_U});}
+  else if(process.env.BVN_ITACHI_AIR_J){const {exerciseItachiAirJ}=await import("./helpers/itachi-air-j.mjs");await exerciseItachiAirJ({p,route:process.env.BVN_ITACHI_AIR_J});}
   else if(process.env.BVN_ITACHI_INPUT){const {exerciseItachiInput}=await import("./helpers/itachi-input.mjs");await exerciseItachiInput({p,c,route:process.env.BVN_ITACHI_INPUT});}
   else if(process.env.BVN_ITACHI_DOWN_J){const {exerciseItachiDownJ}=await import("./helpers/itachi-down-j.mjs");await exerciseItachiDownJ({p,c,route:process.env.BVN_ITACHI_DOWN_J});}
   else if(process.env.BVN_ITACHI_DOWN_U){const {exerciseItachiDownU}=await import("./helpers/itachi-down-u.mjs");await exerciseItachiDownU({p,c,route:process.env.BVN_ITACHI_DOWN_U});}

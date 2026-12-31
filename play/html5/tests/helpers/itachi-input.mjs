@@ -86,7 +86,10 @@ export async function exerciseItachiInput({p,c,route}){
    const pcm=m.pcm.slice(base.pcm.length).map(a=>a[2]),launch=rows.find(r=>r.p2.frame===46)?.p2;
    console.log(JSON.stringify({frame,cmd,kind,frames,pcm,entry:entry.frame,velocity:launch?.vecY}));
    assert(rows.every(r=>r.p2.energy===100&&r.p2.qi===300&&!r.contacts.length));
-   assert(pcm.filter(n=>n===8064).length===2&&pcm.includes(5472)&&pcm.includes(7200)&&pcm.filter(n=>n===4130).length>=2);
+   // F140/F157 share length 8064 with the now signed common launch #7. Only a true K branch adds #7 and landing #17.
+   const audio=m.pcm.slice(base.pcm.length),count=(hz,n)=>audio.filter(q=>q.join()===`${hz},1,${n}`).length;
+   assert.equal(count(44100,8064),2);assert.equal(count(11025,8064),Number(kind==="jump"));assert.equal(count(22050,3990),Number(kind==="jump"));
+   assert(pcm.includes(5472)&&pcm.includes(7200)&&pcm.filter(n=>n===4130).length>=2);
    if(kind==="jump"){
     assert.equal(entry.frame,41);assert.equal(launch.vecY,-16);
     const painted=m.jumpArt.slice(base.jumpArt.length);

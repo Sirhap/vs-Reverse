@@ -1,4 +1,5 @@
 // Ordinary #566 native training continuation; no other host gets new inputs.
+import {enterItachiAirU,stepItachiAirU,readItachiAirUHit} from "./stock-itachi-air-u.mjs";
 import {enterItachiAirJ,stepItachiAirJ,advanceItachiAirShots,collideItachiAirShot} from "./stock-itachi-air-j.mjs";
 import {sampleStockThrowButton} from "./stock-throw-input.mjs";
 import {stockJAllowsCatch} from "./stock-j-action.mjs";
@@ -66,6 +67,14 @@ function neutralCast(entry,a,input,c,x,clear){
 }
 function stepGround(entry,a,b,input,c,x,clear,move){
  if(!enabled(entry,c.mode)||!isOriginalItachiDownJ(entry.itachiDownJ)||a.slot!=="p2")return;
+ const dive=a.active==="itachi-air-u"?stepItachiAirU(entry.itachiAirU,a.itachiAirU,{...c,x:a.x,y:a.y}):
+  enterItachiAirU(entry.itachiAirU,{...a,actorSymbol:symbol},input,c,entry.itachiAirJ);
+ if(dive){
+  const actor={...a,x:dive.x,y:dive.y,facing:dive.facing,vecX:dive.vecX,vecY:dive.vecY,pose:dive.pose,frame:dive.frame,
+   actionState:dive.actionState,actionLabel:dive.actionLabel,inAir:dive.inAir,grounded:!dive.inAir,active:"itachi-air-u",
+   actorSymbol:symbol,candidateJ:null,itachiAirJ:null,itachiAirU:dive,qi:Math.min(300,a.qi+dive.qiDelta),cachedBodyFrame:c.animation?dive.frame:a.cachedBodyFrame};
+  return dive.phase==="idle"?clear({...actor,itachiAirU:null}):actor;
+ }
  const air=a.active==="itachi-air-j"?stepItachiAirJ(entry.itachiAirJ,a.itachiAirJ,{...c,x:a.x,y:a.y}):
   enterItachiAirJ(entry.itachiAirJ,{...a,actorSymbol:symbol},input,c);
  if(air){
@@ -115,6 +124,7 @@ function stepGround(entry,a,b,input,c,x,clear,move){
  return s.pose==="idle"?clear({...actor,itachiDownJ:null}):actor;
 }
 function body(entry,a){
+ if(a.active==="itachi-air-u")return entry.itachiAirU.bodyArea(a.frame,a.x,a.y,a.facing);
  if(a.active==="itachi-air-j")return entry.itachiAirJ.bodyArea(a.frame,a.x,a.y,a.facing);
  if(a.active==="itachi-up-j")return entry.itachiUpJ.bodyArea(a.frame,a.x,a.y,a.facing);
  if(a.active==="itachi-up-u-follow")return entry.itachiFollow.bodyArea(a.frame,a.x,a.y,a.facing);
@@ -124,6 +134,7 @@ function body(entry,a){
  if(a.active==="itachi-u")return entry.itachiU.bodyArea(a.frame,a.x,a.y,a.facing);
 }
 function draw(entry,ctx,a,x,y){
+ if(a.active==="itachi-air-u")return entry.itachiAirU.draw(ctx,a.frame,x,y,a.facing,a.itachiAirU.childTick);
  if(a.active==="itachi-air-j")return entry.itachiAirJ.draw(ctx,a.frame,x,y,a.facing);
  if(a.active==="itachi-up-j")return entry.itachiUpJ.draw(ctx,a.frame,x,y,a.facing);
  if(a.active==="itachi-up-u-follow")return entry.itachiFollow.draw(ctx,a.frame,x,y,a.facing);
@@ -174,13 +185,17 @@ function projectileContact(entry,owner,victim,world,bodyOf){
  }
 }
 function contact(entry,a,b,mode,bodyOf){
- if(enabled(entry,mode)&&a.slot==="p1"&&a.id==="ichigo"&&a.active==="attack"&&a.actionLabel==="砍1"&&["itachi-up-j","itachi-u","itachi-down-j","itachi-down-u","itachi-up-u","itachi-up-u-follow"].includes(b.active)){
+ if(enabled(entry,mode)&&a.slot==="p1"&&a.id==="ichigo"&&a.active==="attack"&&a.actionLabel==="砍1"&&["itachi-air-u","itachi-up-j","itachi-u","itachi-down-j","itachi-down-u","itachi-up-u","itachi-up-u-follow"].includes(b.active)){
   const marker=readStockFirstJFrame("ichigo",a.frame)?.attack,t=bodyOf(b);
   const rect=marker&&t&&stockSecondJIntersection(stockSecondJWorldRect(marker,a),box(t));
   return rect&&a.cachedBodyFrame===a.frame&&!b.hitGap&&b.canBeHit!==false&&b.isAllowBeHit!==false?{hitVO:readStockFirstJHitVO("ichigo"),rect}:null;
  }
- if(!enabled(entry,mode)||a.id!=='itachi'||a.slot!=='p2'||!['candidate-j','itachi-up-u-follow','itachi-up-j'].includes(a.active)||b.id!=='ichigo'||!b.alive)return;
+ if(!enabled(entry,mode)||a.id!=='itachi'||a.slot!=='p2'||!['candidate-j','itachi-up-u-follow','itachi-up-j','itachi-air-u'].includes(a.active)||b.id!=='ichigo'||!b.alive)return;
  if(a.cachedBodyFrame!==a.frame||b.cachedBodyFrame!==b.frame||b.hitGap||b.canBeHit===false||b.isAllowBeHit===false)return null;
+ if(a.active==="itachi-air-u"){
+  const hitVO=readItachiAirUHit(entry.itachiAirU,a.itachiAirU),m=hitVO&&entry.itachiAirU.attackArea(a.frame,a.x,a.y,a.facing),t=bodyOf(b);
+  const rect=m&&t&&stockSecondJIntersection(box(m),box(t));return rect?{hitVO,rect}:null;
+ }
  if(a.active==="itachi-up-j")return sampleItachiCounter(entry.itachiUpJ,a.itachiUpJ,a.x,a.y,bodyOf(b));
  if(a.active==="itachi-up-u-follow")return sampleItachiUpUFollow(entry.itachiFollow,a.itachiUpU,a.x,a.y,bodyOf(b));
  const pack=chainArt(entry,a),hitVO=(a.actionLabel==='砍1'?readItachiFirstJHitVO:readItachiChainHitVO)(pack,a.candidateJ);
@@ -201,7 +216,7 @@ function victimHurt(entry,owner,victim,hit,world){
   return {...beginSasukeXzJ4Hurt(victim,hit),isAllowBeHit:false,qi:Math.min(300,victim.qi+hit.hitVO.power*.08)};
  if(enabled(entry,world.mode)&&isOriginalItachiDownU(entry.itachiDownU)&&hit.detachedSymbol===285&&owner.slot==="p2"&&victim.slot==="p1"&&hit.kind==="hit")
   return {...beginSasukeXzJ4Hurt(victim,hit),isAllowBeHit:false,qi:Math.min(300,victim.qi+hit.hitVO.power*.08)};
- if(enabled(entry,world.mode)&&(hit.detachedSymbol===61&&hit.id==="zh1"||hit.detachedSymbol===169||hit.id==="kj2"&&owner.active==="itachi-up-j"||hit.id==="zh32"&&owner.active==="itachi-up-u-follow")&&owner.slot==="p2"&&victim.slot==="p1"&&hit.kind==="hit")
+ if(enabled(entry,world.mode)&&(hit.id==="tz"&&hit.hitVO===readItachiAirUHit(entry.itachiAirU,owner.itachiAirU)||hit.detachedSymbol===61&&hit.id==="zh1"||hit.detachedSymbol===169||hit.id==="kj2"&&owner.active==="itachi-up-j"||hit.id==="zh32"&&owner.active==="itachi-up-u-follow")&&owner.slot==="p2"&&victim.slot==="p1"&&hit.kind==="hit")
   return {...beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit),qi:Math.min(300,victim.qi+hit.hitVO.power*.08)};
  if(!enabled(entry,world.mode)||owner.id!=='itachi'||owner.slot!=='p2'||victim.id!=='ichigo'||victim.slot!=='p1'||hit.kind!=='hit'||hit.hitVO.id!=='k4'||hit.hitVO!==readItachiChainHitVO(entry.itachiChain,owner.candidateJ))return;
  return {...beginSasukeXzJ4Hurt(victim,hit),isAllowBeHit:false,qi:Math.min(300,victim.qi+hit.hitVO.power*.08)};
@@ -219,10 +234,11 @@ function audio(entry){
  if(entry.itachiDownJ)for(const f of [248,251])buffers[f]=entry.itachiDownJ.sound(f);
  if(entry.itachiDownU)buffers[480]=entry.itachiDownU.sound(480);
  if(entry.itachiUpU)for(const f of [301,303])buffers[f]=entry.itachiUpU.sound(f);
+ if(entry.itachiAirU)buffers[99]=entry.itachiAirU.sound(99);
  if(entry.itachiAirJ)for(const f of [84,88,91])buffers[f]=entry.itachiAirJ.sound(f);
  if(entry.itachiUpJ)for(const f of [414,452,453,465])buffers[f]=entry.itachiUpJ.sound(f);
  if(entry.itachiFollow)for(const f of [331,337])buffers[f]=entry.itachiFollow.sound(f);
  const segments=entry.itachiFollow?{331:entry.itachiFollow.segment(331)}:undefined;
- return {ids:Object.keys(buffers).map(Number),buffers,segments,cues:f=>f===140||[84,88,91].includes(f)&&entry.itachiAirJ||[414,452,453,465].includes(f)&&entry.itachiUpJ||[331,337].includes(f)&&entry.itachiFollow||f===480&&entry.itachiDownU||[301,303].includes(f)&&entry.itachiUpU||[248,251].includes(f)&&entry.itachiDownJ||[374,382].includes(f)&&entry.itachiU||[157,180,181,206,209].includes(f)&&entry.itachiChain?[f]:[],move:a=>a.pose==='walk'&&[14,20].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[]};
+ return {ids:Object.keys(buffers).map(Number),buffers,segments,cues:f=>f===140||f===99&&entry.itachiAirU||[84,88,91].includes(f)&&entry.itachiAirJ||[414,452,453,465].includes(f)&&entry.itachiUpJ||[331,337].includes(f)&&entry.itachiFollow||f===480&&entry.itachiDownU||[301,303].includes(f)&&entry.itachiUpU||[248,251].includes(f)&&entry.itachiDownJ||[374,382].includes(f)&&entry.itachiU||[157,180,181,206,209].includes(f)&&entry.itachiChain?[f]:[],move:a=>a.pose==='walk'&&[14,20].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[]};
 }
 export const ground=Object.freeze({pollThrow,neutralCast,body,draw,advanceShots,projectileContact,hasDetachedContacts:(entry,a,world)=>enabled(entry,world.mode)&&Boolean(a.itachiAirShots?.length),directions:(entry,mode)=>enabled(entry,mode)&&isOriginalItachiDownJ(entry.itachiDownJ),stepGround,chainArt,chainOptions,contact,guardResolve,victimHurt,stepVictim,audio});

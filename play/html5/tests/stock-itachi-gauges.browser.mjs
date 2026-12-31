@@ -24,20 +24,20 @@ try{
    duel=createLocalDuel({createActor,mode:40,fightTime:-1});events=[];
    return [duel.p1.id,duel.p2.id,duel.p1.qi,duel.p2.qi];
   };
-  window.advance=({gap,frame,count,contacts})=>{
+  window.advance=({gap,frame,count,contacts,y})=>{
    for(let i=1;i<=420;i++){
     const prev=duel;
     duel=stepLocalDuel(prev,keys.sample(),hooks);
     const {p1:a,p2:b,contacts:h}=duel;
     if(a.energy!==100||b.energy!==100)throw Error("unexpected energy");
     if(h.length||a.qi!==prev.p1.qi||b.qi!==prev.p2.qi)events.push({f:b.frame,id:h[0]?.id??null,kind:h[0]?.kind??null,hp:[a.hp,b.hp],qi:[a.qi,b.qi]});
-    if(i===count||Math.abs(a.x-b.x)<=gap||b.frame===frame||contacts===events.filter(e=>e.id).length)return events;
+    if(i===count||Math.abs(a.x-b.x)<=gap||b.frame===frame||b.y<=y||contacts===events.filter(e=>e.id).length)return events;
    }
    throw Error("timeout "+JSON.stringify({gap,frame,count,contacts,events,x:duel.p2.x,f:duel.p2.frame}));
   };
  });
  const advance=o=>page.evaluate(o=>window.advance(o),o);
- const key={j:"Numpad1",u:"Numpad4",w:"ArrowUp",s:"ArrowDown",l:"ArrowLeft",r:"ArrowRight",a:"j"};
+ const key={k:"Numpad2",j:"Numpad1",u:"Numpad4",w:"ArrowUp",s:"ArrowDown",l:"ArrowLeft",r:"ArrowRight",a:"j"};
  async function hold(cmd,until){
   for(const k of cmd)await page.keyboard.down(key[k]);
   try{return await advance(until);}finally{for(const k of cmd)await page.keyboard.up(key[k]);}
@@ -52,7 +52,17 @@ try{
   wu:[[301,1000,0,10],["zh3",940,4.8,16],["zh32",880,9.6,26.2]],
   wj:[[413,1000,0,10],["k1",1000,6.8,13.2],["kj2",880,16.4,28.2]]
  };
- for(const miss of [false,true])for(const [cmd,gap] of [["j",40],["u",120],["sj",90],["su",90],["wu",55],["wj",36]]){
+ if(process.env.BVN_ITACHI_AIR_U_GAUGES){
+  for(const miss of [false,true]){
+   assert.deepEqual(await page.evaluate(()=>window.start()),["ichigo","itachi",0,0]);
+   if(!miss)await hold("l",{gap:103});await advance({count:2});
+   await hold("k",{y:538});await hold("u",{frame:104});
+   const events=await advance({count:135});console.log(JSON.stringify({miss,dive:events}));
+   assert.equal(events.length,miss?1:2);
+   assert.deepEqual(events[0],{f:104,id:null,kind:null,hp:[1000,1000],qi:[0,5]});
+   if(!miss){const h=events[1];assert.equal(h.id,"tz");assert.equal(h.kind,"hit");assert.deepEqual(h.hp,[880,1000]);assert.deepEqual(h.qi,[9.6,20]);}
+  }
+ }else for(const miss of [false,true])for(const [cmd,gap] of [["j",40],["u",120],["sj",90],["su",90],["wu",55],["wj",36]]){
   assert.deepEqual(await page.evaluate(()=>window.start()),["ichigo","itachi",0,0]);
   if(miss)await hold("r",{frame:12});else await hold("l",{gap});await advance({count:2});
   if(cmd==="j")await hold(cmd,{frame:212});
