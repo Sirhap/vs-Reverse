@@ -1,3 +1,5 @@
+import {loadOriginalTentenType6,isOriginalTentenType6} from "./original-tenten-type6.mjs";
+import {loadOriginalIchigoHurtVoice,isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
 // Ordinary Byakuya F2 #640: exact affine source cels and native mono/stereo audio.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({dash:"6640513983e97754ec243db88befd796a91e0d52700fb7122199e7314871ce65",motion:"2d5c36f039c8747d800b2d2b93f32a17f30bdbb82ac0f5d450435090b1b25665",
@@ -65,4 +67,10 @@ async function load(group,{signal}={}){
   });
   own.set(pack,group);return pack;
  }catch{for(const im of image.values())im.close();return null;}
+}
+
+export async function loadByakuyaTrainingExtras(signal){
+ const [byakuyaChain,byakuyaImpact,byakuyaVoice]=await Promise.all([loadOriginalByakuyaChain({signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal})]);
+ const fields={byakuyaChain,byakuyaImpact,byakuyaVoice},ready=isOriginalByakuyaChain(byakuyaChain)&&isOriginalTentenType6(byakuyaImpact)&&isOriginalIchigoHurtVoice(byakuyaVoice);
+ return {ready,fields:ready?fields:{},dispose(){for(const p of Object.values(fields))p?.dispose();}};
 }

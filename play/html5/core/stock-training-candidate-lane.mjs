@@ -92,7 +92,7 @@ import {enterDidalaBishaSuper,stepDidalaBishaSuper,isDidalaBishaSuperClock,sampl
 import {stepDidalaAirDash} from "./stock-didala-air-dash.mjs";
 import {enterDidalaDash,stepDidalaDash} from "./stock-didala-dash.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
-import {enterByakuyaFirstJ,stepByakuyaFirstJ,readByakuyaFirstJHitVO} from "./stock-byakuya-first-j.mjs";
+import * as byakuyaTrainingProfile from "./stock-training-byakuya.mjs";
 import {enterMayuriFirstJ,stepMayuriFirstJ,readMayuriFirstJHitVO} from "./stock-mayuri-first-j.mjs";
 import {enterUlquiorraFirstJ,stepUlquiorraFirstJ,readUlquiorraFirstJHitVO,readUlquiorraChainHitVO} from "./stock-ulquiorra-first-j.mjs";
 import {enterSoifonFirstJ,stepSoifonFirstJ,readSoifonFirstJHitVO} from "./stock-soifon-first-j.mjs";
@@ -485,11 +485,6 @@ export function candidateJAudio(entry){
   return {ids:[147,201,202,203,204,205],buffers:{147:entry.firstJ.sound(147),201:steps[0],202:steps[1],203:steps[2],204:entry.reactions.voice("hurt1"),205:entry.reactions.voice("hurt2")},
    cues:f=>f===147?[147]:[],move:a=>a.pose==="walk"&&[14,22].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[],hurtId:[204,205]};
  }
- if(entry.id==="byakuya"){
-  const steps=getOriginalStockFootstepBuffers(entry.steps);
-  return {ids:[135,201,202,203],buffers:{135:entry.firstJ.sound(135),201:steps[0],202:steps[1],203:steps[2]},
-    cues:f=>f===135?[135]:[],move:a=>a.pose==="walk"&&[12,21].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[]};
- }
  if(entry.id==="aizen")return {ids:[180,204],buffers:{180:entry.firstJ.sound(180),204:entry.reactions.voice("hurt")},cues:f=>f===180?[180]:[],hurtId:204};
  if(entry.id==="didala"){
   const steps=getOriginalStockFootstepBuffers(entry.steps);
@@ -596,7 +591,7 @@ const profiles=F({
  soifon:{symbol:492,hurtFrame:103,idleFrames:10,enterJ:enterSoifonFirstJ,stepJ:stepSoifonFirstJ,readHitVO:readSoifonFirstJHitVO},
  ulquiorra:{symbol:373,hurtFrame:831,idleFrames:16,enterJ:enterUlquiorraFirstJ,stepJ:stepUlquiorraFirstJ,readHitVO:readUlquiorraFirstJHitVO},
  mayuri:{symbol:474,hurtFrame:1010,idleFrames:9,enterJ:enterMayuriFirstJ,stepJ:stepMayuriFirstJ,readHitVO:readMayuriFirstJHitVO},
- byakuya:{symbol:640,hurtFrame:878,idleFrames:16,enterJ:enterByakuyaFirstJ,stepJ:stepByakuyaFirstJ,readHitVO:readByakuyaFirstJHitVO},
+ byakuya:byakuyaTrainingProfile,
  kenpachi:{symbol:503,hurtFrame:1060,idleFrames:12,enterJ:enterKenpachiFirstJ,stepJ:stepKenpachiFirstJ,readHitVO:readKenpachiFirstJHitVO},
  aizen:{symbol:638,hurtFrame:1464,idleFrames:9,enterJ:enterAizenFirstJ,stepJ:stepAizenFirstJ,readHitVO:readAizenFirstJHitVO},
  didala:{symbol:524,hurtFrame:907,idleFrames:12,enterJ:enterDidalaFirstJ,stepJ:stepDidalaFirstJ,readHitVO:readDidalaFirstJHitVO},

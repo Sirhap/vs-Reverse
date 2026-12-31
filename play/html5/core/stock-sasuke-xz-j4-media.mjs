@@ -1,3 +1,4 @@
+import {isOriginalByakuyaChain} from "./original-stock-byakuya.mjs";
 import {isOriginalIkkakuChain} from "./original-stock-ikkaku.mjs";
 import {isOriginalIchigoNeixuChain} from "./original-stock-ichigo-neixu.mjs";
 import {loadStockQuality,stockQualityProfile,stockShineLoss} from "./stock-effect-quality.mjs";
@@ -21,6 +22,10 @@ export function createSasukeJ3Media(entry,{getSfxGain}={}){
 export function createIkkakuJ3Media(entry,{getSfxGain}={}){
  if(entry?.id!=="ikkaku"||!isOriginalIkkakuChain(entry.ikkakuChain)||!isOriginalTentenType6(entry.ikkakuType6)||!isOriginalIchigoHurtVoice(entry.ikkakuHurtVoice))return null;
  return createHeavyMedia(entry.ikkakuType6,entry.ikkakuHurtVoice.audio,["k3","kj2","kj22","zh31","zh3","tk","sh22","cbs1"],{getSfxGain,catchFx:entry.ikkakuCatchFx});
+}
+export function createByakuyaJ3Media(entry,{getSfxGain}={}){
+ if(entry?.id!=="byakuya"||!isOriginalByakuyaChain(entry.byakuyaChain)||!isOriginalTentenType6(entry.byakuyaImpact)||!isOriginalIchigoHurtVoice(entry.byakuyaVoice))return null;
+ return createHeavyMedia(entry.byakuyaImpact,entry.byakuyaVoice.audio,"k3",{getSfxGain});
 }
 export function createKenpachiJ3Media(entry,{getSfxGain}={}){
  if(entry?.id!=="kenpachi"||!isOriginalKenpachiChain(entry.kenpachiChain)||!isOriginalTentenType6(entry.kenpachiType6)||!isOriginalIchigoHurtVoice(entry.kenpachiHurtVoice))return null;
