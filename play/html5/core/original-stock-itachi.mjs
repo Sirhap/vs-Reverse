@@ -5,6 +5,7 @@ import {loadOriginalTentenType6,isOriginalTentenType6} from './original-tenten-t
 import {loadOriginalIchigoHurtVoice,isOriginalIchigoHurtVoice} from './original-stock-ichigo-hurt-voice.mjs';
 import {loadOriginalLaunchImpactMedia,isOriginalLaunchImpactMedia} from "./original-stock-renji-direction-media.mjs";
 import {loadOriginalStockFireImpact,isOriginalStockFireImpact} from "./original-stock-fire-impact.mjs";
+import {loadOriginalNarutoAirUFloor,isOriginalNarutoAirUFloor} from "./original-naruto-air-u.mjs";
 const pins=Object.freeze({dash:"4a701f3331649d7ba57e8ba6abc897c6f81e9c73343213b903c624c40bbcb90a",motion:"c735c275fba9fd3bc08b47c1fc4af4b170d5aa86dad124e55c7d6ea4a0ea276e",
  j1:"72b62e7ac4d8905f4a31bbf7743f5876f7b4d635a51416e6fcc3e2b300779d48",
  "down-u":"396a2b0a9b72c331cd35e54a18dd187a8ace6f96f6f412b17896d5e6b78ee983",
@@ -140,8 +141,8 @@ async function load(group,{signal}={}){
 }
 
 async function loadTrainingExtras(signal){
- const [itachiChain,itachiHeavy,itachiType6,itachiVoice,itachiU,itachiLaunch,itachiDownJ,itachiFire,itachiDownU,itachiUpU]=await Promise.all([loadOriginalItachiChain({signal}),loadOriginalStockHeavyContact({signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal}),loadOriginalItachiNeutralU({signal}),loadOriginalLaunchImpactMedia({signal}),loadOriginalItachiDownJ({signal}),loadOriginalStockFireImpact({signal}),loadOriginalItachiDownU({signal}),loadOriginalItachiUpU({signal})]);
- const ready=isOriginalItachiUpU(itachiUpU)&&isOriginalItachiDownU(itachiDownU)&&isOriginalItachiDownJ(itachiDownJ)&&isOriginalStockFireImpact(itachiFire)&&isOriginalItachiNeutralU(itachiU)&&isOriginalLaunchImpactMedia(itachiLaunch)&&isOriginalItachiChain(itachiChain)&&isOriginalStockHeavyContact(itachiHeavy)&&isOriginalTentenType6(itachiType6)&&isOriginalIchigoHurtVoice(itachiVoice);
- return {ready,fields:ready?{itachiChain,itachiHeavy,itachiType6,itachiVoice,itachiU,itachiLaunch,itachiDownJ,itachiFire,itachiDownU,itachiUpU}:{},dispose(){for(const pack of [itachiChain,itachiHeavy,itachiType6,itachiVoice,itachiU,itachiLaunch,itachiDownJ,itachiFire,itachiDownU,itachiUpU])pack?.dispose();}};
+ const [itachiChain,itachiHeavy,itachiType6,itachiVoice,itachiU,itachiLaunch,itachiDownJ,itachiFire,itachiDownU,itachiUpU,itachiFollow,itachiHeavyFloor]=await Promise.all([loadOriginalItachiChain({signal}),loadOriginalStockHeavyContact({signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal}),loadOriginalItachiNeutralU({signal}),loadOriginalLaunchImpactMedia({signal}),loadOriginalItachiDownJ({signal}),loadOriginalStockFireImpact({signal}),loadOriginalItachiDownU({signal}),loadOriginalItachiUpU({signal}),loadOriginalItachiUpUFollow({signal}),loadOriginalNarutoAirUFloor({signal})]);
+ const ready=isOriginalItachiUpUFollow(itachiFollow)&&isOriginalNarutoAirUFloor(itachiHeavyFloor)&&isOriginalItachiUpU(itachiUpU)&&isOriginalItachiDownU(itachiDownU)&&isOriginalItachiDownJ(itachiDownJ)&&isOriginalStockFireImpact(itachiFire)&&isOriginalItachiNeutralU(itachiU)&&isOriginalLaunchImpactMedia(itachiLaunch)&&isOriginalItachiChain(itachiChain)&&isOriginalStockHeavyContact(itachiHeavy)&&isOriginalTentenType6(itachiType6)&&isOriginalIchigoHurtVoice(itachiVoice);
+ return {ready,fields:ready?{itachiChain,itachiHeavy,itachiType6,itachiVoice,itachiU,itachiLaunch,itachiDownJ,itachiFire,itachiDownU,itachiUpU,itachiFollow,itachiHeavyFloor}:{},dispose(){for(const pack of [itachiChain,itachiHeavy,itachiType6,itachiVoice,itachiU,itachiLaunch,itachiDownJ,itachiFire,itachiDownU,itachiUpU,itachiFollow,itachiHeavyFloor])pack?.dispose();}};
 }
 export const itachiStageTwo=Object.freeze([1060,1100,8,loadOriginalItachiMotion,loadOriginalItachiFirstJ,isOriginalItachiMotion,isOriginalItachiFirstJ,loadOriginalItachiReactions,isOriginalItachiReactions,loadTrainingExtras]);
