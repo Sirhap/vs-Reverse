@@ -4,12 +4,14 @@ import {loadOriginalIchigoHurtVoice,isOriginalIchigoHurtVoice} from "./original-
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 const pins=Object.freeze({dash:"6640513983e97754ec243db88befd796a91e0d52700fb7122199e7314871ce65",motion:"2d5c36f039c8747d800b2d2b93f32a17f30bdbb82ac0f5d450435090b1b25665",
  j1:"265b944d4a6535172a8813670523f7bc4fcd456dabe4acfaa4a1d857c9a590db",
+ "direction-j":"6017ca93ea1bc7d0f05b11e0fce4a9a7e8a2c15a958b853fe354cd86f334e49c",
  chain:"9cd577a92a302d60f7fa68e1966033f2d64b95ca8184e0cac9dd32f66db23c00",
  reactions:"48a575903239a4352794b566a9b7f186ec130d222f98e85d95c05935965883cc"});
 const own=new WeakMap();
 export const loadOriginalByakuyaDash=o=>load("dash",o),isOriginalByakuyaDash=p=>own.get(p)==="dash";
 export const loadOriginalByakuyaMotion=o=>load("motion",o),loadOriginalByakuyaFirstJ=o=>load("j1",o),loadOriginalByakuyaReactions=o=>load("reactions",o);
 export const loadOriginalByakuyaChain=o=>load("chain",o),isOriginalByakuyaChain=p=>own.get(p)==="chain";
+export const loadOriginalByakuyaDirectionJ=o=>load("direction-j",o),isOriginalByakuyaDirectionJ=p=>own.get(p)==="direction-j";
 export const isOriginalByakuyaMotion=p=>own.get(p)==="motion",isOriginalByakuyaFirstJ=p=>own.get(p)==="j1",isOriginalByakuyaReactions=p=>own.get(p)==="reactions";
 const transform=(ctx,[a,b,c,d,tx,ty])=>ctx.transform(a/65536,b/65536,c/65536,d/65536,tx/20,ty/20);
 const point=([a,b,c,d,tx,ty],x,y)=>[(a*x+c*y)/65536+tx/20,(b*x+d*y)/65536+ty/20];

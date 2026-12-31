@@ -15,8 +15,9 @@ OUTER = (65536, 0, 0, 65536, -30, -505)
 GROUPS = {'dash':set(range(30,41)), 'motion':{1,*range(10,27),*range(46,71),*range(963,1001)},
           'j1':set(range(131,145)),
           'chain':{*range(148,166),*range(168,189)},
+          'direction-j':{*range(191,217),*range(235,269)},
           'reactions':{*range(854,929),*range(939,950),*range(1040,1063),*range(1080,1107)}}
-CUES = {'dash':{},'motion':{968:629},'j1':{135:124},'chain':{152:124,169:143,171:146},'reactions':{939:611,949:618,1061:344}}
+CUES = {'dash':{},'motion':{968:629},'j1':{135:124},'chain':{152:124,169:143,171:146},'direction-j':{194:159,195:124,238:184,245:146},'reactions':{939:611,949:618,1061:344}}
 # Unlike Renji, no hurt/fly/die linkage exists in this SWF.
 VOICES = {}
 NESTED={15:16,44:4,49:4,596:10,628:74,627:6}
@@ -74,7 +75,7 @@ def export(assets,jar,out,only=None):
                 k,b=26,bytes([flag])+b[2:n] if k==70 else bytes([flag])+b[1:n]
         elif k==28:filtered.discard(W['u16'](b))
         if k==15 and f in wanted:
-            expected={171:bytes.fromhex('080100000000914fb950'),939:bytes.fromhex('080100000000e433bd32'),949:bytes.fromhex('0ab8240000010000000007535555')}
+            expected={171:bytes.fromhex('080100000000914fb950'),245:bytes.fromhex('080100000000914fb950'),939:bytes.fromhex('080100000000e433bd32'),949:bytes.fromhex('0ab8240000010000000007535555')}
             assert b[2:]==expected.get(f,b'\0')
             cues[f]=W['u16'](b)
         tags.append((k,b))
@@ -88,7 +89,7 @@ def export(assets,jar,out,only=None):
         visual=[];markers={}
         for dep,(sym,mat,name,color) in sorted(slots.items()):
             if name:
-                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm') and (name=='AImain' or sym==5)
+                assert name in ('AImain','bdmn','k1atm','k2atm','k3atm','kj1atm','kj21atm','kj2atm') and (name=='AImain' or sym==5)
                 if name!='AImain':markers[name]=mat
                 continue
             assert color[0][:3]==(256,256,256) and color[1]==(0,0,0,0) and 0<=color[0][3]<=256
@@ -114,9 +115,11 @@ def export(assets,jar,out,only=None):
         assert bool(visual)==(f not in (32,33,34))
         hits={key:value for key,value in markers.items() if key!='bdmn'};assert len(hits)<=1
         rows[f]=[visual,markers.get('bdmn'),next(iter(hits.values()),None)]
-        expected='k1atm' if f in (133,134) else 'k2atm' if f in (153,154) else 'k3atm' if f in (171,172) else None
+        expected='k1atm' if f in (133,134) else 'k2atm' if f in (153,154) else 'k3atm' if f in (171,172) else 'kj1atm' if f in (196,197) else 'kj21atm' if f in (240,241) else 'kj2atm' if f in (247,248) else None
         assert next(iter(hits),None)==expected
     expected_mats={133:(54985,0,0,79222,-133,-618),134:(54985,0,0,79222,-133,-618),153:(66330,0,0,103890,-241,-748),154:(66330,0,0,103890,-241,-748),171:(59432,0,0,115448,-122,-948),172:(59432,0,0,115448,-122,-948)}
+    for fs,mat in [((196,197),(121211,0,0,73780,-1207,-543)),((240,241),(86083,0,0,119367,-763,-994)),((247,248),(93564,0,0,251888,-312,-2567))]:
+        expected_mats.update(dict.fromkeys(fs,mat))
     assert {f:rows[f][2] for f in wanted if rows[f][2] is not None}=={f:v for f,v in expected_mats.items() if f in wanted}
     rasters={}
     with TemporaryDirectory() as tmp:
@@ -144,14 +147,14 @@ def export(assets,jar,out,only=None):
                 path=Path(name).name.replace('_','-');(dest/path).write_bytes(buf)
                 faces[role]=dict(path=path,width=im.width,height=im.height,sha256=W['sha'](buf),source=name)
         for sf,i in CUES[group].items():
-            if group=='chain' and i==124:
-                # F152 uses the identical source #124 as signed F135; no copied WAV.
+            if group in ('chain','direction-j') and i in (124,146) and sf!=171:
+                # F152/195 and F245 reuse identical original PCM, no duplicate WAV.
                 with TemporaryDirectory() as q:
-                    audio[sf]=decode_sound(g,i,Path(q)/'sound-124.wav')
-                assert audio[sf]['sha256']=='aea0cc09bcad43244dcbcaa9de1776fa149b653f30a98132b05781d72ac92b29'
-                audio[sf]['path']='../stock-byakuya-j1/sound-124.wav'
+                    audio[sf]=decode_sound(g,i,Path(q)/f'sound-{i}.wav')
+                assert audio[sf]['sha256']=={124:'aea0cc09bcad43244dcbcaa9de1776fa149b653f30a98132b05781d72ac92b29',146:'a43ee20f467c34c9581e7fcd85f2a941c5e9b637a4a19e3644af1e74fddeadea'}[i]
+                audio[sf]['path']='../stock-byakuya-j1/sound-124.wav' if i==124 else '../stock-byakuya-chain/sound-146.wav'
             else:audio[sf]=decode_sound(g,i,dest/f'sound-{i}.wav',9400 if sf==949 else None)
-            if sf==171:audio[sf]['levels']=[0x4f91,0x50b9]
+            if sf in (171,245):audio[sf]['levels']=[0x4f91,0x50b9]
             if sf==939:audio[sf]["levels"]=[0x33e4,0x32bd]
             if sf==949:audio[sf]["levels"]=[0x5307,0x5555]
         voices={}
@@ -161,6 +164,7 @@ def export(assets,jar,out,only=None):
                children={s:children[s] for s in sorted(used)},cells=cells,faces=faces,audio=audio,voices=voices,
                atlas=dict(path='actor.png',width=w,height=h,sha256=W['sha'](png)))
         if group=='chain':m['attackLabels']={153:'k2atm',154:'k2atm',171:'k3atm',172:'k3atm'}
+        if group=='direction-j':m['attackLabels']={196:'kj1atm',197:'kj1atm',240:'kj21atm',241:'kj21atm',247:'kj2atm',248:'kj2atm'}
         doc=(json.dumps(m,separators=(',',':'))+'\n').encode();(dest/'manifest.json').write_bytes(doc)
         print(group,W['sha'](doc),len(doc),len(png),flush=True)
 if __name__=='__main__':
