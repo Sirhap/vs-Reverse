@@ -73,3 +73,15 @@ export function advanceJuggoAttacker(p,q,{worldRan=true,animation=false,stage,sp
  }}
  return own(children,p,n);
 }
+
+// #213 F16 calls owner_mc_ctrler.gotoAndPlay regardless of the owner's
+// interrupted/root label; this only changes its timeline, not actionState.
+export function forceJuggoTuFollow(p,token,a){
+ if(!isJuggoTuFollow(p,token)||a?.id!=="juggo"||a.slot!=="p2"||a.actorSymbol!==505||!a.alive)return null;
+ return own(clocks,p,{frame:415,pose:"attack",actionState:a.actionState,actionLabel:"招22",x:a.x,y:a.y,facing:a.facing,
+  vecX:a.vecX,vecY:a.vecY,vec2X:a.vec2X??0,damping2X:a.damping2X??0,entry:false,castId:branches.get(token).castId,qiDelta:0,cue:null,fire:false});
+}
+export function bowJuggoAttacker(p,tu,kuwu){
+ return isJuggoAttacker(p,tu)&&tu.symbol===213&&isJuggoAttacker(p,kuwu)&&kuwu.symbol===220&&kuwu.rename==="bow"?
+  own(children,p,{...tu,frame:70,rename:null,stopped:false,bodyWarm:false,cue:null}):null;
+}
