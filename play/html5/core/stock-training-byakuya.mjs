@@ -6,6 +6,9 @@ import {getOriginalStockFootstepBuffers} from "./original-stock-footsteps.mjs";
 import {stockSecondJIntersection} from "./stock-second-j.mjs";
 import {beginSasukeXzJ4Hurt,stepSasukeXzJ4Hurt} from "./stock-sasuke-xz-j4-hurt.mjs";
 import {enterByakuyaDirectionJ,stepByakuyaDirectionJ,isByakuyaDirectionJ,readByakuyaDirectionJHitVO} from "./stock-byakuya-direction-j.mjs";
+import {beginNarutoZhao3Victim,stepNarutoZhao3Victim,releaseNarutoZhao3HurtResume} from "./stock-naruto-zhao3-victim.mjs";
+import {createStockWalk} from "./stock-walk.mjs";
+import {createJumpPreviewState,resumeJumpFromAction} from "./jump-preview-state.mjs";
 import {stockHitEffectFreezeFrames} from "./stock-hit-effect-freeze.mjs";
 export const symbol=640,hurtFrame=878,idleFrames=16;
 export function enterJ(a,input,options){
@@ -24,12 +27,15 @@ function stepGround(e,a,b,input,c,x,clear){
  const p=e.byakuyaDirectionJ,prior=ownsDirection(e,a)?a.byakuyaDirectionJ:null;
  const actor={...a,actorSymbol:a.actorSymbol??symbol},opts={...c,x,enabled:c.actionEnabled!==false,groundUPack:e.byakuyaGroundU,directionPack:p};
  const start=enterByakuyaDirectionJ(p,actor,input,opts);
- // Ground skill1 has a verified consumer here; directional spells retain their separately signed clocks.
  const earlierJ=input.attack&&!input.up&&!input.down&&!input.jump;
- const spell=!start&&!earlierJ&&!input.up&&!input.down&&enterByakuyaGroundU(e.byakuyaGroundU,actor,input,opts),u=spell||(ownsU(e,a)?a.byakuyaGroundU:null);
+ const spell=!start&&!earlierJ&&enterByakuyaGroundU(e.byakuyaGroundU,actor,input,opts),u=spell||(ownsU(e,a)?a.byakuyaGroundU:null);
  if(!start&&u){
   const n=stepByakuyaGroundU(e.byakuyaGroundU,u,{...c,x:spell?u.x:x,y:a.y,vec2X:spell?u.vec2X:a.vec2X??u.vec2X,damping2X:a.damping2X??u.damping2X}),gap=Math.max(0,(a.hitGap??0)-Number(c.animation));
   const out={...a,...n,active:"byakuya-ground-u",byakuyaGroundU:n,byakuyaDirectionJ:null,candidateJ:null,qi:Math.min(300,a.qi+n.qiDelta),cachedBodyFrame:c.animation?n.frame:null,hitGap:gap,canBeHit:!gap,isAllowBeHit:!gap};
+  if(n.phase==="fall"){
+   const move=resumeJumpFromAction(createJumpPreviewState(createStockWalk("byakuya",n)),n,c.tick,{fromFrame:n.fromFrame,jumpTimes:n.jumpTimes,event:"byakuya-up-u-end",deferLanding:true});
+   return {...out,...move.actor,actionLabel:"落",active:"move",move,byakuyaGroundU:null,grounded:!n.inAir,cachedBodyFrame:null};
+  }
   return n.pose==="idle"?clear({...out,byakuyaGroundU:null}):out;
  }
  const src=start??prior;
@@ -46,20 +52,25 @@ function contact(e,a,b,m,body){
  const dir=ownsDirection(e,a),spell=ownsU(e,a);if(!dir&&!spell&&(a.active!=="candidate-j"||a.actionLabel==="砍1"))return;
  if(!b.alive||a.cachedBodyFrame!==a.frame||b.cachedBodyFrame!==b.frame||b.hitGap||b.canBeHit===false||b.isAllowBeHit===false)return null;
  const p=spell?e.byakuyaGroundU:dir?e.byakuyaDirectionJ:e.byakuyaChain,hitVO=spell?readByakuyaGroundUHitVO(p,a.byakuyaGroundU):dir?readByakuyaDirectionJHitVO(p,a.byakuyaDirectionJ):readByakuyaChainHitVO(p,a.candidateJ),mark=p.attackArea(a.frame,a.x,a.y,a.facing),target=body(b);
- const rect=mark&&target&&stockSecondJIntersection(box(mark),box(target));return rect&&hitVO?{rect,hitVO}:null;
+ const rect=mark&&target&&stockSecondJIntersection(box(mark),box(target));return rect&&hitVO?{rect,hitVO,ordinaryBodyHit:true}:null;
 }
 function victimHurt(e,a,b,hit,w){
  if(!enabled(e,w.mode)||a.slot!=="p2"||a.id!=="byakuya"||b.slot!=="p1"||b.id!=="ichigo"||hit.kind!=="hit")return;
- const air=hit.id==="k3"&&hit.hitVO===readByakuyaChainHitVO(e.byakuyaChain,a.candidateJ)||hit.id==="kj2"&&ownsDirection(e,a)&&hit.hitVO===readByakuyaDirectionJHitVO(e.byakuyaDirectionJ,a.byakuyaDirectionJ);
+ const u=ownsU(e,a)&&hit.hitVO===readByakuyaGroundUHitVO(e.byakuyaGroundU,a.byakuyaGroundU);
+ if(u&&hit.hitVO.hurtType===1)return {...beginNarutoZhao3Victim({...b,xzAirHurt:false},hit),qi:Math.min(300,b.qi+hit.hitVO.power*.08)};
+ const air=u&&hit.id==="zh3"||hit.id==="k3"&&hit.hitVO===readByakuyaChainHitVO(e.byakuyaChain,a.candidateJ)||hit.id==="kj2"&&ownsDirection(e,a)&&hit.hitVO===readByakuyaDirectionJHitVO(e.byakuyaDirectionJ,a.byakuyaDirectionJ);
  if(!air)return;
  return {...beginSasukeXzJ4Hurt(b,hit),isAllowBeHit:false,qi:Math.min(300,b.qi+hit.hitVO.power*.08)};
 }
 function stepVictim(e,a,c){
- if(enabled(e,c.mode)&&a.slot==="p1"&&a.id==="ichigo"&&a.xzAirHurt){const n=stepSasukeXzJ4Hurt(a,c);return {...n,isAllowBeHit:n.canBeHit!==false};}
+ if(!enabled(e,c.mode)||a.slot!=="p1"||a.id!=="ichigo")return;
+ if(a.zhao3Victim){const n=stepNarutoZhao3Victim(a,c);if(n)return n.active==="move"?{...n,childFrame:0}:n;}
+ const resume=releaseNarutoZhao3HurtResume(a,c.animation);if(a!==resume)return resume;
+ if(a.xzAirHurt){const n=stepSasukeXzJ4Hurt(a,c);return {...n,isAllowBeHit:n.canBeHit!==false};}
 }
 function audio(e){
  const steps=getOriginalStockFootstepBuffers(e.steps),buffers={135:e.firstJ.sound(135),201:steps[0],202:steps[1],203:steps[2]};
  const frames=[135];if(isOriginalByakuyaChain(e.byakuyaChain))for(const f of [152,169,171]){frames.push(f);buffers[f]=e.byakuyaChain.sound(f);}
  return {signedClock:frames.length>1,ids:Object.keys(buffers).map(Number),buffers,cues:f=>frames.includes(f)?[f]:[],move:a=>a.pose==="walk"&&[12,21].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[]};
 }
-export const ground=Object.freeze({directions,skills,stepGround,body,draw,heavyContactFreeze:(h,e)=>isOriginalByakuyaDirectionJ(e.byakuyaDirectionJ)&&h.attacker==="p2"&&h.kind==="hit"&&h.id==="kj2"&&h.hitType===5&&stockHitEffectFreezeFrames(h.hitType)===24,chainArt:(e,a)=>a.actionLabel==="砍1"?e.firstJ:e.byakuyaChain,chainOptions:(e,input,mode,a,active)=>enabled(e,mode)&&a.slot==="p2"?{chainPack:e.byakuyaChain,input:active===false?{}:input}:{chainPack:null,input:{}},audio,contact,victimHurt,stepVictim});
+export const ground=Object.freeze({directions,skills,stepGround,body,draw,heavyContactFreeze:(h,e)=>isOriginalByakuyaDirectionJ(e.byakuyaDirectionJ)&&h.attacker==="p2"&&h.kind==="hit"&&(h.id==="kj2"||h.id==="zh2"&&isOriginalByakuyaGroundU(e.byakuyaGroundU))&&h.hitType===5&&stockHitEffectFreezeFrames(h.hitType)===24,chainArt:(e,a)=>a.actionLabel==="砍1"?e.firstJ:e.byakuyaChain,chainOptions:(e,input,mode,a,active)=>enabled(e,mode)&&a.slot==="p2"?{chainPack:e.byakuyaChain,input:active===false?{}:input}:{chainPack:null,input:{}},audio,contact,victimHurt,stepVictim});

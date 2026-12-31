@@ -1,3 +1,4 @@
+import {verifyByakuyaDirectionU,verifyByakuyaDirectionUGrants} from "./helpers/byakuya-direction-u.mjs";
 import {verifyByakuyaNeutralU,verifyByakuyaNeutralGrants} from "./helpers/byakuya-neutral-u.mjs";
 import {verifyByakuyaDirection,verifyByakuyaDirectionGrants} from "./helpers/byakuya-direction-j.mjs";
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
@@ -60,13 +61,15 @@ try{
   await p.keyboard.down("KeyA");await wait(w=>w.f.p1.facing===-1&&w.f.p1.pose==="walk","P1 face back",4);await p.keyboard.up("KeyA");await wait(ready,"mirrored stand");
   const now=(await read()).f;assert(now.p1.x>now.p2.x&&now.p1.facing===-1&&now.p1.y===now.p2.y);
  }
+ if(spell==="direction-grants")await verifyByakuyaDirectionUGrants({p,wait,read,ready,rows});
  if(spell==="grants")await verifyByakuyaNeutralGrants({p,wait,read,ready,rows});
  if(dir==="grants")await verifyByakuyaDirectionGrants({p,wait,read,ready,rows});
- for(const near of dir==="grants"||spell==="grants"?[]:mirror?[true]:[false,true]){
+ for(const near of dir==="grants"||spell==="grants"||spell==="direction-grants"?[]:mirror?[true]:[false,true]){
   await wait(ready,"ready");let w=await read(),inward=w.f.p2.x>w.f.p1.x?"ArrowLeft":"ArrowRight",away=inward==="ArrowLeft"?"ArrowRight":"ArrowLeft",gap=Math.abs(w.f.p2.x-w.f.p1.x);
   if(near){await p.keyboard.down(inward);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)<=29&&z.f.p2.facing===(inward==="ArrowLeft"?-1:1),"near actual walk",4);await p.keyboard.up(inward);}
   else {await p.keyboard.down(away);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)>240&&z.f.p2.facing===(away==="ArrowLeft"?-1:1),"remote reverse",4);await p.keyboard.up(away);}
   await wait(ready,"real stand");
+  if(spell==="down"||spell==="up"){await verifyByakuyaDirectionU({p,read,wait,ready,rows,cdp,near,mirror,spell});continue;}
   if(spell){await verifyByakuyaNeutralU({p,read,wait,ready,rows,cdp,near,mirror});continue;}
   if(dir){await verifyByakuyaDirection({p,read,wait,ready,rows,cdp,near,dir,mirror});continue;}
   const pre=(await read()).f,t=pre.tick,media0=await p.evaluate(()=>({draws:byakuyaObserved.actor,tints:byakuyaObserved.tint,sounds:byakuyaObserved.formats.length}));

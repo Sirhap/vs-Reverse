@@ -1,5 +1,5 @@
 import {loadOriginalStockLightMagicHit} from "./original-stock-light-magic-hit.mjs";
-import {loadOriginalStockGuardBreakEffects,isOriginalStockGuardBreakEffects} from "./original-stock-guard-break-effects.mjs";
+import {loadOriginalLaunchImpactMedia,isOriginalLaunchImpactMedia} from "./original-stock-renji-direction-media.mjs";
 import {loadOriginalTentenType6,isOriginalTentenType6} from "./original-tenten-type6.mjs";
 import {loadOriginalIchigoHurtVoice,isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
 // Ordinary Byakuya F2 #640: exact affine source cels and native mono/stereo audio.
@@ -78,7 +78,7 @@ async function load(group,{signal}={}){
 }
 
 export async function loadByakuyaTrainingExtras(signal){
- const [byakuyaGroundU,byakuyaMagic,byakuyaDirectionJ,byakuyaType5,byakuyaChain,byakuyaImpact,byakuyaVoice]=await Promise.all([loadOriginalByakuyaGroundU({signal}),loadOriginalStockLightMagicHit(),loadOriginalByakuyaDirectionJ({signal}),loadOriginalStockGuardBreakEffects({signal}),loadOriginalByakuyaChain({signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal})]);
- const fields={byakuyaGroundU,byakuyaMagic,byakuyaDirectionJ,byakuyaType5,byakuyaChain,byakuyaImpact,byakuyaVoice},ready=isOriginalByakuyaGroundU(byakuyaGroundU)&&!!byakuyaMagic&&isOriginalByakuyaDirectionJ(byakuyaDirectionJ)&&isOriginalStockGuardBreakEffects(byakuyaType5)&&isOriginalByakuyaChain(byakuyaChain)&&isOriginalTentenType6(byakuyaImpact)&&isOriginalIchigoHurtVoice(byakuyaVoice);
+ const [byakuyaGroundU,byakuyaMagic,byakuyaDirectionJ,byakuyaLaunch,byakuyaChain,byakuyaImpact,byakuyaVoice]=await Promise.all([loadOriginalByakuyaGroundU({signal}),loadOriginalStockLightMagicHit(),loadOriginalByakuyaDirectionJ({signal}),loadOriginalLaunchImpactMedia({signal}),loadOriginalByakuyaChain({signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal})]);
+ const fields={byakuyaGroundU,byakuyaMagic,byakuyaDirectionJ,byakuyaLaunch,byakuyaChain,byakuyaImpact,byakuyaVoice},ready=isOriginalByakuyaGroundU(byakuyaGroundU)&&!!byakuyaMagic&&isOriginalByakuyaDirectionJ(byakuyaDirectionJ)&&isOriginalLaunchImpactMedia(byakuyaLaunch)&&isOriginalByakuyaChain(byakuyaChain)&&isOriginalTentenType6(byakuyaImpact)&&isOriginalIchigoHurtVoice(byakuyaVoice);
  return {ready,fields:ready?fields:{},dispose(){for(const p of Object.values(fields))p?.dispose();}};
 }
