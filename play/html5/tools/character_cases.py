@@ -48,6 +48,7 @@ SUITES = {
         **{f"up-j-{route}": Case("stock-default-itachi-ground.browser.mjs",{"BVN_ITACHI_UP_J":route}) for route in ("left","mirror","late")},
         **{f"up-j-missing-{kind}":Case("stock-default-itachi-ground.browser.mjs",{"BVN_ITACHI_GROUND_MISSING":"stock-itachi-up-j/"+file}) for kind,file in (("art","actor.png"),("sound","sound-263.wav"))},
         **{route:Case("stock-default-itachi-ground.browser.mjs",{"BVN_ITACHI_INPUT":route}) for route in ("priority","horizontal","catch-priority")},
+        "gauges":Case("stock-itachi-gauges.browser.mjs"),
         "walk": Case("stock-default-itachi-ground.browser.mjs",{"BVN_ITACHI_INPUT":"walk"}),
         "up-j-clock": Case("stock-itachi-up-j-clock.browser.mjs"),
         "up-j-source": Case("original-stock-itachi-up-j.browser.mjs"),

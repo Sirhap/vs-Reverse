@@ -4,7 +4,7 @@
 
 **阻塞任务：** [R-itachi](103-r-itachi.md)
 
-**状态：** 部分：原J1→J2→J3→J4、原中性U、原S+J、原S+U、原W+U招3→招32及原站W+J反制一护砍1均已默认Mode40真实双向验证，另验J3→中性U、J1/J2/J3→S+J、J1/J3→S+U、J4/S+U→W+U；已验走动松横向后的首拍起手与拒绝。已验多向优先和近身投技让位。J4 起跳、非满气收益待验证。
+**状态：** 部分：原J1→J2→J3→J4、原中性U、原S+J、原S+U、原W+U招3→招32及原站W+J反制一护砍1均已默认Mode40真实双向验证，另验J3→中性U、J1/J2/J3→S+J、J1/J3→S+U、J4/S+U→W+U；已验走动松横向后的首拍起手与拒绝。已验多向优先和近身投技让位。非满气收益已用独立签名战斗验证。J4 起跳待验证。
 
 ## 验收
 
@@ -147,3 +147,18 @@ up-j-left 与 up-j-mirror 从首页、练习、双选、援助、现世进入。
 FighterKeyCtrl 与 FighterMcCtrler.renderFloorAction 先判摔1/2，随后在已获普通授权中顺序为上 J、下 J、上 U、下 U、J、中 U，doAction 清除后续授权。默认练习 priority 验 W+S+J+U→上 J、W+S+U→上 U、S+J+U→下 J、J+U→J，走动同按 W+S+J+U 也是上 J。horizontal 验远距左右同持 J 与走中横向保持的上 U、上 J、J、中 U 均在第一拍进入且原音一致。
 
 catch-priority 实际迎面靠近后按横向 J/U 及横向上 J/U 三拍，复用 sampleStockThrowButton 的原 0.1 秒与 stockJAllowsCatch 的原 bdmn、朝向和位置，命中投技资格时保留该按键，不因身体推挤再落入普通招。实测四次均无普通招、其 PCM 或伤害。这里只验让位，摔技动作与伤害在 106。
+
+## 非满气实战计量
+
+gauges 在本地 Chromium 通过默认键盘映射、原训练签名加载 loadOriginalArcadeSecondFighter 与 createTrainingCandidateHooks、createLocalDuel / stepLocalDuel 逐世界拍战斗。按 stock-training-world 的 makeActor 构造双方零气开局，不装练习专用自动补满，未注入招式、帧、接触或改写在场状态。此为独立原签名战斗，默认入口 300 上限另验。FighterMain.hit 取 min(15,伤害×.17)，beHit 取 min(20,伤害×.08)，Bullet.hit ×.10，FighterAttacker.hit ×.13。
+
+|真实键位|鼬命中路径累计气|背向空挥气|一护累计气|一护末 HP|
+|---|---|---|---|---|
+|J 连砍|5.1→11.9→25.5→40.5|0|20|750|
+|中 U|5→12|5|5.6|930|
+|下 J|5→21.9|5|10.4|870|
+|下 U|3.9→10.4|0|6.4|920|
+|上 U 续上 U|10→16→26.2|10|9.6|880|
+|上 J 反一护砍1|10→13.2→28.2|10|16.4|880|
+
+空挥各自跑到收招及子件回收时间后，均无命中收益。双方每拍体力 100、鼬 HP 1000。反制中一护砍1 入反制前攻方 6.8、鼬被击 3.2 原样计入。
