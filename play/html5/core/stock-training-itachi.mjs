@@ -243,4 +243,4 @@ function audio(entry){
 }
 // Expose second K and platform S+K only to this signed training actor.
 const movementOptions=(e,a,c)=>c.mode===40&&a.slot==="p2"&&isOriginalItachiAirU(e.itachiAirU)?{roleAirJump:true}:undefined;
-export const ground=Object.freeze({movementOptions,pollThrow,neutralCast,body,draw,advanceShots,projectileContact,hasDetachedContacts:(entry,a,world)=>enabled(entry,world.mode)&&Boolean(a.itachiAirShots?.length),directions:(entry,mode)=>enabled(entry,mode)&&isOriginalItachiDownJ(entry.itachiDownJ),stepGround,chainArt,chainOptions,contact,guardResolve,victimHurt,stepVictim,audio});
+export const ground=Object.freeze({movementOptions,landingAttack:(e,a)=>a.slot==="p2"&&a.grounded&&isOriginalItachiAirU(e.itachiAirU),pollThrow,neutralCast,body,draw,advanceShots,projectileContact,hasDetachedContacts:(entry,a,world)=>enabled(entry,world.mode)&&Boolean(a.itachiAirShots?.length),directions:(entry,mode)=>enabled(entry,mode)&&isOriginalItachiDownJ(entry.itachiDownJ),stepGround,chainArt,chainOptions,contact,guardResolve,victimHurt,stepVictim,audio});

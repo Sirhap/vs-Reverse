@@ -17,6 +17,17 @@ export async function exerciseItachiAirMovement({p,route}){
   const alt=Math.min(...rows.map(r=>r.p2.y));assert(alt<335);
   const m=await media(),pcm=m.pcm.slice(m0.pcm.length).map(z=>z[2]);assert.equal(pcm.filter(n=>n===8064).length,2);assert.equal(pcm.filter(n=>n===3990).length,1);
   console.log(JSON.stringify({route,alt,air:air.map(r=>[r.p2.frame,r.p2.y,r.narutoJump]),pcm}));
+ }else if(route==="land-j"){
+  await press();await wait(r=>[61,62].includes(r.p2.frame)&&r.p2.pose==="jump"&&r.narutoJump?.event==="land","actual street landing");
+  await p.keyboard.down("Numpad1");await p.clock.runFor(16);await p.keyboard.up("Numpad1");
+  await wait(r=>r.p2.frame===63&&r.p2.pose==="jump","delayed landing setAttack");
+  await p.keyboard.down("Numpad1");await wait(r=>r.p2.active==="candidate-j"&&[136,137].includes(r.p2.frame),"landing to first strike");await p.keyboard.up("Numpad1");
+  end=await wait(r=>r.p2.pose==="idle"&&r.p2.frame===1,"first strike ended");
+  const rows=await trace(before.tick),n=rows.findIndex(r=>r.p2.active==="candidate-j");
+  assert(n>0&&[63,64,65].includes(rows[n-1].p2.frame));assert(rows.slice(0,n).some(r=>[61,62].includes(r.p2.frame)&&r.narutoJump?.event==="land"));
+  assert(!rows.some(r=>r.p2.active==="itachi-air-j"));assert.equal(rows.filter(r=>r.narutoJump?.event==="land").length,1);
+  const pcm=(await media()).pcm.slice(m0.pcm.length);for(const fmt of [[11025,1,8064],[22050,1,3990],[44100,1,8064]])assert.equal(pcm.filter(v=>v.join()===fmt.join()).length,1);
+  console.log(JSON.stringify({route,from:rows[n-1].p2.frame,to:rows[n].p2.frame,pcm}));
  }else{
   const roof=stage.floors[1];await p.keyboard.down("ArrowRight");await wait(r=>r.p2.x>roof.xFrom+21,"under right roof");await p.keyboard.up("ArrowRight");await wait(r=>r.p2.pose==="idle","idle under roof");
   await press();await wait(r=>r.p2.y<roof.y-4,"above roof");await wait(r=>r.p2.pose==="idle"&&Math.abs(r.p2.y-roof.y)<.01,"real roof");

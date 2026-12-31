@@ -1,3 +1,4 @@
+import {hasJumpLandingAttack} from "./jump-preview-state.mjs";
 // Itachi ordinary F2 #566. F136 entry, F139 movePercent(.7)/dampingPercent(.4)
 // and k1atm, F140 #88 sound, F144 grants links, F148 endAct, F152 idle.
 import {STOCK_WALK_SPEED_PLUS} from "./stock-walk.mjs";
@@ -18,10 +19,11 @@ const actions=Object.freeze({
 // grants both upper commands, but neither downward skill.
 export const isItachiWalk=a=>a.pose==="walk"&&Number.isInteger(a.frame)&&a.frame>=10&&a.frame<23&&a.vecX===10*a.facing;
 const attack=i=>i?.attack===true&&!["left","right","up","down","guard","catch","jump","dash","skill","super","assist"].some(k=>i[k]);
-export function enterItachiFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false}={}){
+export function enterItachiFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false,fromLanding=false,actorSnapshot}={}){
+ const move=actorSnapshot?.move,landing=fromLanding&&hasJumpLandingAttack(move)&&move.actor.id==="itachi"&&a?.pose==="jump"&&a.frame===move.actor.frame&&a.x===move.actor.x&&a.y===move.actor.y;
  if(!enabled||preempted||alive!==true||grounded!==true||!attack(input)||a?.id!=="itachi"||
    a.actorSymbol!=null&&a.actorSymbol!==566||![1,-1].includes(a.facing)||a.vecY!==0||![a.x,a.y].every(Number.isFinite)||
-   !(a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&isItachiWalk(a)))return null;
+   !(a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&isItachiWalk(a)||landing))return null;
  return own({id:"itachi",actorSymbol:566,pose:"attack",actionLabel:"砍1",actionState:10,frame:136,
   x:a.x,y:a.y,facing:a.facing,vecX:0,dampingX:0,vecY:0,soundFrame:null});
 }
