@@ -4,7 +4,7 @@ import {enterItachiAirJ,stepItachiAirJ,advanceItachiAirShots,collideItachiAirSho
 import {sampleStockThrowButton} from "./stock-throw-input.mjs";
 import {stockJAllowsCatch} from "./stock-j-action.mjs";
 import {hasItachiFourthGrant,enterItachiFirstJ,stepItachiFirstJ,readItachiFirstJHitVO,readItachiChainHitVO} from './stock-itachi-first-j.mjs';
-import {isOriginalItachiChain,isOriginalItachiDownJ,isOriginalItachiDownU,isOriginalItachiUpU} from './original-stock-itachi.mjs';
+import {isOriginalItachiAirU,isOriginalItachiChain,isOriginalItachiDownJ,isOriginalItachiDownU,isOriginalItachiUpU} from './original-stock-itachi.mjs';
 import {getOriginalStockFootstepBuffers} from './original-stock-footsteps.mjs';
 import {stockSecondJIntersection,stockSecondJWorldRect} from './stock-second-j.mjs';
 import {beginSasukeXzJ4Hurt,stepSasukeXzJ4Hurt} from './stock-sasuke-xz-j4-hurt.mjs';
@@ -241,4 +241,6 @@ function audio(entry){
  const segments=entry.itachiFollow?{331:entry.itachiFollow.segment(331)}:undefined;
  return {ids:Object.keys(buffers).map(Number),buffers,segments,cues:f=>f===140||f===99&&entry.itachiAirU||[84,88,91].includes(f)&&entry.itachiAirJ||[414,452,453,465].includes(f)&&entry.itachiUpJ||[331,337].includes(f)&&entry.itachiFollow||f===480&&entry.itachiDownU||[301,303].includes(f)&&entry.itachiUpU||[248,251].includes(f)&&entry.itachiDownJ||[374,382].includes(f)&&entry.itachiU||[157,180,181,206,209].includes(f)&&entry.itachiChain?[f]:[],move:a=>a.pose==='walk'&&[14,20].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[]};
 }
-export const ground=Object.freeze({pollThrow,neutralCast,body,draw,advanceShots,projectileContact,hasDetachedContacts:(entry,a,world)=>enabled(entry,world.mode)&&Boolean(a.itachiAirShots?.length),directions:(entry,mode)=>enabled(entry,mode)&&isOriginalItachiDownJ(entry.itachiDownJ),stepGround,chainArt,chainOptions,contact,guardResolve,victimHurt,stepVictim,audio});
+// Expose second K and platform S+K only to this signed training actor.
+const movementOptions=(e,a,c)=>c.mode===40&&a.slot==="p2"&&isOriginalItachiAirU(e.itachiAirU)?{roleAirJump:true}:undefined;
+export const ground=Object.freeze({movementOptions,pollThrow,neutralCast,body,draw,advanceShots,projectileContact,hasDetachedContacts:(entry,a,world)=>enabled(entry,world.mode)&&Boolean(a.itachiAirShots?.length),directions:(entry,mode)=>enabled(entry,mode)&&isOriginalItachiDownJ(entry.itachiDownJ),stepGround,chainArt,chainOptions,contact,guardResolve,victimHurt,stepVictim,audio});
