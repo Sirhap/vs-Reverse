@@ -1,7 +1,8 @@
+import {checkJuggoNeutralU} from "./juggo-neutral-u-evidence.mjs";
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
-const missing=process.env.BVN_JUGGO_DIRECTION_J_MISSING,parts={manifest:"stock-juggo-direction-j/manifest.json",atlas:"stock-juggo-direction-j/actor.png",voice:"stock-juggo-direction-j/sound-119.wav"};
+const neutral=process.env.BVN_JUGGO_U,missing=process.env.BVN_JUGGO_DIRECTION_J_MISSING,parts=neutral?{manifest:"stock-juggo-neutral-u/manifest.json",atlas:"stock-juggo-neutral-u/actor.png",cast:"stock-juggo-neutral-u/sound-172.wav",impact:"stock-juggo-neutral-u/sound-160.wav"}:{manifest:"stock-juggo-direction-j/manifest.json",atlas:"stock-juggo-direction-j/actor.png",voice:"stock-juggo-direction-j/sound-119.wav"};
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
@@ -10,9 +11,9 @@ try{
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
  let blocked=0;if(missing)await c.route("**/assets/"+parts[missing],r=>{blocked++;return r.abort();});
  await c.addInitScript(()=>{
-  const m=window.juggoObserved={sounds:[],formats:[],actor:0,tint:0,shadow:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
+  const m=window.juggoObserved={sounds:[],formats:[],actor:0,neutral:0,tint:0,shadow:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop){m.sounds.push(this.buffer.length);m.formats.push([this.buffer.length,this.buffer.sampleRate,this.buffer.numberOfChannels]);}return src.apply(this,a);};
-  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){if(this.canvas.id==="duel"&&image.width===332&&image.height===2205){m.actor++;const t=this.getTransform();if(this.globalAlpha<1)m.tint++;}if(this.canvas.id==="duel"&&image.width===512&&image.height===512&&this.globalAlpha<1)m.shadow++;return orig.call(this,image,...args);};
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){if(this.canvas.id==="duel"&&image.width===102&&image.height===775)m.neutral++;if(this.canvas.id==="duel"&&image.width===332&&image.height===2205){m.actor++;const t=this.getTransform();if(this.globalAlpha<1)m.tint++;}if(this.canvas.id==="duel"&&image.width===512&&image.height===512&&this.globalAlpha<1)m.shadow++;return orig.call(this,image,...args);};
  });
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,f:window.bvnStockTrainingFightEvidence?.rows?.at(-1),pause:window.bvnStockTrainingFightEvidence?.pause,admitted:window.bvnStockTrainingFightEvidence?.combatAdmission,returned:window.bvnStockTrainingFightEvidence?.returnedToTitle,notice:document.querySelector("#asset-status")?.textContent}));
  async function wait(fn,label,stepMs=22){for(let i=0;i<1450;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(stepMs);await sleep(4);}const w=await read();throw Error(label+" "+JSON.stringify({s:w.s?.stage,ids:w.s?.seats?.map(x=>[x.id,x.frame]),loading:w.s?.loading,events:w.s?.events?.slice(-5),notice:w.notice,t:w.t?.phase,f:w.f}));}
@@ -39,14 +40,14 @@ try{
   assert.deepEqual(fail.s.events.filter(e=>e.type==="load-complete").map(e=>e.job.id),["ichigo"]);
   assert(fail.s.events.some(e=>e.type==="load-failed"&&e.job.id==="juggo"&&e.job.seat===2));
   await p.clock.runFor(3500);assert(!(await read()).admitted);
-  const paints=await p.evaluate(()=>window.juggoObserved);assert.equal(paints.actor,0);
+  const paints=await p.evaluate(()=>window.juggoObserved);assert.equal(paints.actor,0);assert.equal(paints.neutral,0);
   assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
   console.log(JSON.stringify({missing,blocked,completed:1,admitted:false}));
  }else{
  await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"train");
  const ready=w=>w.f.p1.pose==="idle"&&w.f.p2.pose==="idle"&&w.f.p1.hp===1000&&w.f.p2.hp===1000&&!w.f.freeze;
  const cdp=await c.newCDPSession(p),rows=t=>p.evaluate(t=>bvnStockTrainingFightEvidence.rows.filter(r=>r.tick>=t),t);
- async function touch(down){if(!down)return cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});const q=await p.locator('#local-duel-controls [data-key="Numpad1"]').boundingBox();assert(q?.width);return cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:7,x:q.x+q.width/2,y:q.y+q.height/2}]});}
+ async function touch(down,key="Numpad1"){if(!down)return cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});const q=await p.locator('#local-duel-controls [data-key="'+key+'"]').boundingBox();assert(q?.width);return cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:7,x:q.x+q.width/2,y:q.y+q.height/2}]});}
  const mirror=process.env.BVN_JUGGO_DIRECTION_J_MIRROR==="1";
  const route=process.env.BVN_JUGGO_DIRECTION_J??"down",touchJ=route==="up"&&mirror,special=!["down","up"].includes(route);
  if(mirror){
@@ -57,7 +58,8 @@ try{
   await p.keyboard.down("KeyA");await wait(w=>w.f.p1.facing===-1&&w.f.p1.pose==="walk","P1 face back",4);await p.keyboard.up("KeyA");await wait(ready,"mirrored stand");
   const now=(await read()).f;assert(now.p1.x>now.p2.x&&now.p1.facing===-1&&now.p1.y===now.p2.y);
  }
- for(const near of mirror||special?[true]:[false,true]){
+ if(neutral)await checkJuggoNeutralU({p,read,wait,ready,rows,touch,mirror,route:neutral});
+ else for(const near of mirror||special?[true]:[false,true]){
   await wait(ready,"ready");let w=await read(),inward=w.f.p2.x>w.f.p1.x?"ArrowLeft":"ArrowRight",away=inward==="ArrowLeft"?"ArrowRight":"ArrowLeft",gap=Math.abs(w.f.p2.x-w.f.p1.x);
   if(near){await p.keyboard.down(inward);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)<=(route==="steel"?107:29)&&z.f.p2.facing===(inward==="ArrowLeft"?-1:1),"near actual walk",4);await p.keyboard.up(inward);}
   else {await p.keyboard.down(away);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)>240&&z.f.p2.facing===(away==="ArrowLeft"?-1:1),"remote reverse",4);await p.keyboard.up(away);}

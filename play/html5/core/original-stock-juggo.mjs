@@ -3,6 +3,8 @@ import {loadOriginalNarutoThrow1Contact,isOriginalNarutoThrow1Contact} from "./o
 import {loadOriginalStockHeavyContact,isOriginalStockHeavyContact} from "./original-stock-heavy-hit.mjs";
 import {loadOriginalIchigoHurtVoice,isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
 import {createBaseRivalMedia} from "./original-base-rival-media.mjs";
+import {loadOriginalStockLightMagicHit} from "./original-stock-light-magic-hit.mjs";
+import {loadOriginalStockFireImpact,isOriginalStockFireImpact} from "./original-stock-fire-impact.mjs";
 import {juggoShotMedia} from "./original-juggo-shot-media.mjs";
 const core=createBaseRivalMedia("juggo",505,Object.freeze({
  "neutral-u":"8a9562e6e8cfbbd46eff3119221827a626dc17a3ce2735359d1b6ccd39e89407",
@@ -21,8 +23,8 @@ export const isOriginalJuggoEncounter=pack=>core.is("encounter",pack);
 export const loadOriginalJuggoChain=opts=>core.load("chain",opts);
 export const isOriginalJuggoChain=pack=>core.is("chain",pack);
 async function loadTrainingExtras(signal){
- const [juggoChain,juggoHeavy,juggoVoice,juggoDirectionJ,juggoLaunch,juggoCatch]=await Promise.all([loadOriginalJuggoChain({signal}),loadOriginalStockHeavyContact({signal}),loadOriginalIchigoHurtVoice({signal}),loadOriginalJuggoDirectionJ({signal}),loadOriginalLaunchImpactMedia({signal}),loadOriginalNarutoThrow1Contact({signal})]);
- const fields={juggoChain,juggoHeavy,juggoVoice,juggoDirectionJ,juggoLaunch,juggoCatch},ready=isOriginalJuggoChain(juggoChain)&&isOriginalStockHeavyContact(juggoHeavy)&&isOriginalIchigoHurtVoice(juggoVoice)&&isOriginalJuggoDirectionJ(juggoDirectionJ)&&isOriginalLaunchImpactMedia(juggoLaunch)&&isOriginalNarutoThrow1Contact(juggoCatch);
+ const [juggoChain,juggoHeavy,juggoVoice,juggoDirectionJ,juggoLaunch,juggoCatch,juggoU,juggoFire,juggoMagic]=await Promise.all([loadOriginalJuggoChain({signal}),loadOriginalStockHeavyContact({signal}),loadOriginalIchigoHurtVoice({signal}),loadOriginalJuggoDirectionJ({signal}),loadOriginalLaunchImpactMedia({signal}),loadOriginalNarutoThrow1Contact({signal}),loadOriginalJuggoNeutralU({signal}),loadOriginalStockFireImpact({signal}),loadOriginalStockLightMagicHit()]);
+ const fields={juggoChain,juggoHeavy,juggoVoice,juggoDirectionJ,juggoLaunch,juggoCatch,juggoU,juggoFire,juggoMagic},ready=isOriginalJuggoChain(juggoChain)&&isOriginalStockHeavyContact(juggoHeavy)&&isOriginalIchigoHurtVoice(juggoVoice)&&isOriginalJuggoDirectionJ(juggoDirectionJ)&&isOriginalLaunchImpactMedia(juggoLaunch)&&isOriginalNarutoThrow1Contact(juggoCatch)&&isOriginalJuggoNeutralU(juggoU)&&isOriginalStockFireImpact(juggoFire)&&!!juggoMagic;
  return {ready,fields:ready?fields:{},dispose(){for(const p of Object.values(fields))p?.dispose();}};
 }
 export const juggoStageTwo=Object.freeze([1170,1239,12,loadOriginalJuggoMotion,loadOriginalJuggoFirstJ,isOriginalJuggoMotion,isOriginalJuggoFirstJ,loadOriginalJuggoEncounter,isOriginalJuggoEncounter,loadTrainingExtras]);
