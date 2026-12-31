@@ -102,6 +102,8 @@ SUITES = {
         "source-up-u": Case("original-toushirou-up-u.browser.mjs"),
         "source-air": Case("original-toushirou-air.browser.mjs"),
         "source-throws": Case("original-toushirou-throws.browser.mjs"),
+        **{f"wankai{suffix}":Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_DIRECTION":"wankai"+("" if suffix=="-mirror" else suffix),"BVN_TOUSHIROU_MIRROR":"1" if suffix=="-mirror" else "0"}) for suffix in ("","-mirror","-early","-walk","-low")},
+        **{f"missing-{k}": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_CHAIN_MISSING":k}) for k in ("wankai","wanjie")},
         "wankai-clock":Case("stock-toushirou-wankai-clock.browser.mjs"),
         "source-wankai": Case("original-toushirou-wankai.browser.mjs"),
         "source-super-bisha": Case("original-toushirou-super-bisha.browser.mjs"),

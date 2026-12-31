@@ -116,6 +116,7 @@ import {enterDidalaGroundU,readDidalaDownUHitVO,enterDidalaFirstJ,stepDidalaFirs
 import {stepDidalaDefense,leaveDidalaDefense,hasDidalaDefenseGrant,readIchigoJAgainstDidalaGuard,resolveDidalaDefense} from "./stock-didala-defense.mjs";
 import {enterGrimmjowFirstJ,stepGrimmjowFirstJ,readGrimmjowFirstJHitVO} from "./stock-grimmjow-first-j.mjs";
 import * as ikkakuTrainingProfile from "./stock-training-ikkaku.mjs";
+import {ownsTrainingToushirouWanjie,stepTrainingToushirouWankai,advanceTrainingToushirouWankai} from "./stock-training-toushirou-wankai.mjs";
 import * as toushirouTrainingProfile from "./stock-training-toushirou.mjs";
 import {enterToushirouWanjieFirstJ,stepToushirouWanjieFirstJ,readToushirouWanjieFirstJHitVO} from "./stock-toushirou-wanjie-first-j.mjs";
 import * as yinTrainingProfile from "./stock-training-yin.mjs";
@@ -192,6 +193,7 @@ import {enterSasukeGroundBisha,stepSasukeGroundBisha,sampleSasukeGroundBishaHit,
 const F=Object.freeze;
 const kenArt=(e,g)=>g==="super-opening"?e?.kenpachiSuperOpen:g==="super-hit"?e?.kenpachiSuperHit:g==="upper-bisha"?e?.kenpachiUpperBisha:e?.kenpachiNeutralBisha;
 export function advanceTrainingSasukeCutIn(entry,battle,{animation}){
+ const iceForm=advanceTrainingToushirouWankai(entry,battle,animation);if(iceForm)return iceForm;
  const roleCutIn=profiles[entry?.id]?.ground?.neutralCasterOnly?.(entry,battle,animation);if(roleCutIn)return roleCutIn;
  const sz=battle.p2.zySuperBisha;
  if(sz?.casterOnly&&ownsSasukeZySuperBisha(entry?.zySuperBisha,sz)){
@@ -315,6 +317,11 @@ export function drawTrainingCandidateActor(entry,ctx,a){
   if(ownsTrainingSasukeCurse(entry,a))return entry.curse.movement.draw(ctx,a.frame,a.x,a.y,a.facing,a.sasukeForm.childFrame);
   return a.id==="sasuke"&&entry.wankai.draw(ctx,a.frame,a.x,a.y,a.facing);
  }
+ if(a.active==="toushirou-transform"&&entry.toushirouWankai){
+   if(ownsTrainingToushirouWanjie(entry,a))return entry.toushirouWanjie.draw(ctx,a);
+   return a.id==="toushirou"&&entry.toushirouWankai.draw(ctx,a.frame,a.x,a.y,a.facing);
+ }
+ if(ownsTrainingToushirouWanjie(entry,a))return drawTrainingCandidateActor(entry.toushirouWanjie,ctx,a);
  if(ownsTrainingSasukeCurse(entry,a))return drawTrainingCandidateActor(entry.curse,ctx,a);
  if(a.id!==entry.id)return false;
  const {id}=entry,x=a.renderX??a.x,y=a.renderY??a.y,child=a.frame===1?a.idleFrame:a.move?.evidence.childFrame??0;
@@ -658,6 +665,7 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   teamMember.id===entry.id&&teamMember.pack.stageTwo===entry&&["renji","ichigo_zero","gaara","temari","killerbee","sasuke_xz","karin","juggo","itachi","naruto_xianren","jiraiya","orochimaru","pain","konan","madara","ichigo_wanjie","byakuya","kenpachi","ikkaku","toushirou","toushirou_wanjie","byakuya_wanjie","mayuri","ulquiorra","yin","aizen","didala","grimmjow","soifon","ichigo_neixu","ichigo_xuhua_half","kenshin","kakashi_sw","naruto_yw","sasuke_zy","obito","orihime","uryuu"].includes(entry.id);
  let lethalBoundary=false;
  const replacementOwned=isOriginalStockNarutoReplacement(entry.narutoReplacement);
+ const wanjieHooks=entry.toushirouWanjie&&!teamResources?createTrainingCandidateHooks(entry.toushirouWanjie):null;
  const curseHooks=entry.curse&&!teamResources?createTrainingCandidateHooks(entry.curse):null;
  const id=entry.id,ground=profiles[id].ground,exactIchigo=["ichigo_zero","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kenshin"].includes(id),{symbol,hurtFrame,idleFrames,enterJ,stepJ,readHitVO}=profiles[id],forest=id!=="sasuke"&&id!=="sakura",
    reaction=forest?entry.reactions:id==="sakura"?entry.actor.reactions:entry.actor;
@@ -1654,6 +1662,10 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   return {...a,...s,...(id==="didala"&&s.qiDelta?{qi:Math.min(300,a.qi+s.qiDelta)}:{}),candidateJ:s,...(exactIchigo?{ichigoJSource:s}:{}),active:"candidate-j",cachedBodyFrame:c.animation?s.frame:a.cachedBodyFrame};
  }
  function stepActor(a,b,input,c){
+  if(wanjieHooks&&c.mode===40){
+   const transform=stepTrainingToushirouWankai(entry,a,input,c);if(transform)return transform;
+   if(ownsTrainingToushirouWanjie(entry,a)||ownsTrainingToushirouWanjie(entry,b))return wanjieHooks.stepActor(a,b,input,c);
+  }
   if(curseHooks&&c.mode===40){
    const transform=stepTrainingSasukeCurse(entry,a,input,c);if(transform)return transform;
    if(ownsTrainingSasukeCurse(entry,a)||ownsTrainingSasukeCurse(entry,b))return curseHooks.stepActor(a,b,input,c);
@@ -1941,10 +1953,12 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   if(a.active==="candidate-hurt")return reaction.bodyArea(a.frame,a.x,a.y,a.facing);
   return entry.movement.bodyArea(a.frame,a.x,a.y,a.facing);
  }
- const props=(a,speedPlus=.5)=>({...a,body:body(a),fighterId:a.id,actorSymbol:a.id===id?symbol:642,heavy:a.id==="toushirou"||a.id==="kenshin"||a.id==="yin"?2:a.id==="uryuu"||a.id==="ulquiorra"?2:a.id==="konan"||a.id==="soifon"?1:a.id==="sakura"?2:a.id==="killerbee"||a.id==="juggo"||a.id==="chad"||a.id==="kenpachi"?5:a.id==="mayuri"||a.id==="gaara"||a.id==="itachi"||a.id==="jiraiya"||a.id==="madara"?4:3,speedPlus,isTouchSide:a.isTouchSide===true,isCross:(ground?.dashCross?.(entry,a)||id==="uryuu"&&isUryuuDash(entry.dash,a)||a.active==="ulquiorra-throw"&&isUlquiorraThrowClock(entry.ulquiorraThrow1,a.ulquiorraThrow)||a.active==="dash"&&(isSasukeAirDashReceipt(a.sasukeDash)||isSasukeXzAirDashReceipt(a.xzAirDash)||isRenjiDashReceipt(a.renjiDashReceipt)||isChadDashReceipt(a.chadDash)||isIkkakuGroundDashReceipt(a.ikkakuDashReceipt)||(isYinGroundDashReceipt(a.yinDashReceipt)||isYinAirDashReceipt(a.yinDashReceipt))))&&a.isCross===true,destroyed:false});
+ const props=(a,speedPlus=.5)=>({...a,body:body(a),fighterId:a.id,actorSymbol:a.id===id?symbol:642,heavy:a.id==="toushirou_wanjie"?4:a.id==="toushirou"||a.id==="kenshin"||a.id==="yin"?2:a.id==="uryuu"||a.id==="ulquiorra"?2:a.id==="konan"||a.id==="soifon"?1:a.id==="sakura"?2:a.id==="killerbee"||a.id==="juggo"||a.id==="chad"||a.id==="kenpachi"?5:a.id==="mayuri"||a.id==="gaara"||a.id==="itachi"||a.id==="jiraiya"||a.id==="madara"?4:3,speedPlus,isTouchSide:a.isTouchSide===true,isCross:(ground?.dashCross?.(entry,a)||id==="uryuu"&&isUryuuDash(entry.dash,a)||a.active==="ulquiorra-throw"&&isUlquiorraThrowClock(entry.ulquiorraThrow1,a.ulquiorraThrow)||a.active==="dash"&&(isSasukeAirDashReceipt(a.sasukeDash)||isSasukeXzAirDashReceipt(a.xzAirDash)||isRenjiDashReceipt(a.renjiDashReceipt)||isChadDashReceipt(a.chadDash)||isIkkakuGroundDashReceipt(a.ikkakuDashReceipt)||(isYinGroundDashReceipt(a.yinDashReceipt)||isYinAirDashReceipt(a.yinDashReceipt))))&&a.isCross===true,destroyed:false});
  function pushBodies(a,b,c){
   if(b.renjiBisha?.casterOnly||b.zyBisha?.casterOnly||b.zySuperBisha?.casterOnly)return {p1:a,p2:b};
   if(b.active==="sasuke-transform")return {p1:a,p2:b};
+  if(wanjieHooks&&b.active==="toushirou-transform")return {p1:a,p2:b};
+  if(wanjieHooks&&ownsTrainingToushirouWanjie(entry,b))return wanjieHooks.pushBodies(a,b,c);
   if(curseHooks&&ownsTrainingSasukeCurse(entry,b))return curseHooks.pushBodies(a,b);
   const speedPlus=id==="yin"?c?.speedPlus??.5:.5;
   const p=(forest?resolveStockForestBodyPush:resolveStockVillageBodyPush)(props(a,speedPlus),props(b,speedPlus),{renderHit:true,gameSpeedPlus:speedPlus},entry);
@@ -2354,6 +2368,10 @@ export function createTrainingCandidateHooks(entry,{teamResources=null,teamMembe
   if(entry.xzGroundU&&id==="sasuke_xz"&&b.slot==="p2"&&world.mode===40&&b.xzGroundUShots?.length){
    const target=body(a),camera={zoom:world.camera.zoom,autoZoomMin:1,screenRect:world.camera.targetRect};
    b={...b,xzGroundUShots:F(b.xzGroundUShots.map(q=>q.birthTick===world.tick?q:stepSasukeXzGroundUChild(entry.xzGroundU,q,target,{...world,camera})).filter(Boolean))};
+  }
+  if(wanjieHooks&&world.mode===40){
+   if(b.active==="toushirou-transform")return {p1:a,p2:b,contacts:F([]),freeze:0};
+   if(ownsTrainingToushirouWanjie(entry,b))return wanjieHooks.resolveContacts(a,b,world);
   }
   if(curseHooks&&world.mode===40){
    if(b.active==="sasuke-transform")return {p1:a,p2:b,contacts:F([]),freeze:0};

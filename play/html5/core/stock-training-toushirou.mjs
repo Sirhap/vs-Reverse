@@ -22,6 +22,7 @@ import {isOriginalStockHeavyContact} from "./original-stock-heavy-hit.mjs";
 import {appendStockHurtDamage,beginNarutoZhao3Victim,stepNarutoZhao3Victim,releaseNarutoZhao3HurtResume} from "./stock-naruto-zhao3-victim.mjs";
 import {drawFirstFormLaunch} from "./stock-first-form-launch-draw.mjs";
 import {loadStockQuality,stockQualityProfile,stockShineLoss} from "./stock-effect-quality.mjs";
+import {isToushirouWankaiClock,isToushirouWankaiIntro} from "./stock-toushirou-wankai.mjs";
 import {isOriginalToushirouSuperBisha,isOriginalToushirouThrows,isOriginalToushirouJ23,isOriginalToushirouDirection,isOriginalToushirouU,isOriginalToushirouDownU,isOriginalToushirouUpU,isOriginalToushirouAir} from "./original-stock-toushirou.mjs";
 import {isOriginalTentenType6} from "./original-tenten-type6.mjs";
 import {isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
@@ -351,7 +352,10 @@ export function createToushirouChainMedia(entry,{getSfxGain,rng=Math.random,slas
  const neutralFace=createStockBishaCutInPainter(entry.toushirouCutIn,bisha),upperFace=createStockBishaCutInPainter(entry.toushirouCutIn,upper),superFace=createStockBishaCutInPainter(entry.toushirouCutIn,superArt);
  const b8=getOriginalKonAudioBuffers(entry.toushirouBishaAudio)?.[8],fx=entry.toushirouBishaFx;
  if(!isToushirouIchigoGuardEntry(entry)||!neutralFace||!upperFace||!superFace||!isOriginalStockSuperBishaFlash(superFlash)||!b8||!isVerifiedOriginalKonEffects(fx))return null;
- let cut=null,cutIn=null,burst=null,lastFrame=null;
+ let cut=null,cutIn=null,burst=null,lastFrame=null,transformBurst=null,transformHidden=false;
+ const transformAudio=entry.toushirouWankai?createLocalRoundAudio({
+   1150:entry.toushirouWankai.sound(1150),1179:entry.toushirouWankai.sound(1179),
+   1122:entry.toushirouWanjie.movement.sound(1122),1123:entry.toushirouWanjie.movement.sound(1123),1166:entry.toushirouWanjie.movement.sound(1166),8004:superFlash.audio},[1150,1179,1122,1123,1166,8004],{getSfxGain}):null;
  const sound=createLocalRoundAudio({8:b8,8004:superFlash.audio,665:superArt.sound(665),703:superArt.sound(703),705:superArt.sound(705),597:upper.sound(597),601:upper.sound(601),536:bisha.sound(536),5361:bisha.sound(5361),25:catchFx.audio,9:heavy3.audio[9],29:heavy.voice,...voices.audio,6:impact.audio,13:ice.cue,4:magicAudio,31:steel.audio,16:floor.audio[16],22:floor.audio[22]},
   [8,8004,665,703,705,536,5361,597,601,25,9,29,...voices.order,6,13,4,31,16,22],{getSfxGain});
  const voice={isPlaying:sound.isPlaying,play(n){sound.play(n);track.cue(n===8004?4:n);}};
@@ -392,7 +396,7 @@ export function createToushirouChainMedia(entry,{getSfxGain,rng=Math.random,slas
   }
   return tints.get(image);
  }
- return Object.freeze({unlock(){sound.unlock();dashSound.unlock();guardAudio.unlock();},hidden:()=>!!cut,drawBack:ctx=>cut&&cutIn.draw(ctx,cut),
+ return Object.freeze({unlock(){sound.unlock();dashSound.unlock();guardAudio.unlock();transformAudio?.unlock();},hidden:()=>!!cut||transformHidden,drawBack:ctx=>cut&&cutIn.draw(ctx,cut),
  step(animation,contacts,{p1,p2,camera},worldRan,previous){
   dashShadow.advance(animation,previous?.p2);if(animation)dashEffects=dashEffects.filter(e=>dashClip.read(++e.age));
   const d=p2.toushirouDash;if(worldRan&&d!==lastDash&&isToushirouAirDashReceipt(d)){lastDash=d;dashShadow.consume(d);for(const e of d.events)if(e.type==="dash-launch"){dashEffects.push({...e,age:0});dashSound.play(18);airDashLaunches++;}}
@@ -418,6 +422,18 @@ export function createToushirouChainMedia(entry,{getSfxGain,rng=Math.random,slas
    if(cast.soundFrame!=null){voice.play(cast.soundFrame);if(cast.soundFrame===536)voice.play(5361);}
    if(cast.shine!=null)flash(cast.shine);
   }
+  const trans=p2.toushirouTransform;
+  if(transformBurst&&animation&&!superFlash.sample(++transformBurst.age))transformBurst=null;
+  if(trans&&(isToushirouWankaiClock(entry.toushirouWankai,trans)||isToushirouWankaiIntro(entry.toushirouWanjie?.movement,trans))){
+   transformHidden=trans.casterOnly;
+   if(trans!==previous?.p2.toushirouTransform&&trans.event){
+    const e=trans.event;
+    if(e.type==="start-wankai"){transformBurst={age:0,x:p2.x,y:p2.y-50};transformAudio.play(8004);}
+    if(e.type==="sound"||e.type==="sound-shake")transformAudio.play(trans.frame);
+    if(e.type==="sound-shake")track.startShake(Math.max(e.x,e.y)*2,0);
+    if(e.type==="shine-end-shake")flash(e.color);
+   }
+  }else transformHidden=false;
   if(worldRan)for(const q of p2.toushirouSuperAttackers??[])if(q.shine&&!(previous?.p2.toushirouSuperAttackers??[]).some(old=>old.frame===q.frame&&old.x===q.x&&old.y===q.y))flash(0xffffff);
   if(worldRan&&p2.candidateJ?.shine!=null)flash(p2.candidateJ.shine);
   if(worldRan&&p2.toushirouAir?.shine!=null)flash(p2.toushirouAir.shine);
@@ -474,6 +490,7 @@ export function createToushirouChainMedia(entry,{getSfxGain,rng=Math.random,slas
    const r=burst.superCast?superFlash.sample(burst.age):readOriginalKonEffectFrame(fx,"flash",burst.age),c=r?.cell;
    if(c){ctx.save();try{ctx.globalCompositeOperation="lighter";ctx.imageSmoothingEnabled=false;ctx.drawImage(r.image,c.sx,c.sy,c.sw,c.sh,burst.x+c.x,burst.y+c.y,c.sw,c.sh);}finally{ctx.restore();}}
   }
+  if(transformBurst){const r=superFlash.sample(transformBurst.age),c=r?.cell;if(c){ctx.save();try{ctx.globalCompositeOperation="lighter";ctx.drawImage(r.image,c.sx,c.sy,c.sw,c.sh,transformBurst.x+c.x,transformBurst.y+c.y,c.sw,c.sh);}finally{ctx.restore();}}}
   track.draw(ctx);for(const e of dashEffects){const f=dashClip.read(e.age),c=f?.cell;if(!c)continue;ctx.save();try{ctx.translate(e.x,e.y);ctx.scale(e.facing,1);ctx.drawImage(f.image,c.sx,c.sy,c.width,c.height,c.x,c.y,c.width,c.height);}finally{ctx.restore();}}
   if(!attached)return;
   const frame=ice.effect(48,attached.display);if(!frame)return;
@@ -487,5 +504,5 @@ export function createToushirouChainMedia(entry,{getSfxGain,rng=Math.random,slas
   try{ctx.globalCompositeOperation="lighter";for(const f of flashes){
    ctx.globalAlpha=f.alpha/100;ctx.fillStyle="#"+f.color.toString(16).padStart(6,"0");ctx.fillRect(0,0,800,600);
   }}finally{ctx.restore();}
- },witness:()=>({...track.witness(),cut:cut?.frame??null,burst:burst?.age??null,flashes,attached:attached?{...attached}:null,shadows:shadows.map(s=>({...s})),shadowCaptures,airDash:{launches:airDashLaunches,effects:dashEffects.map(e=>({source:365,frame:dashClip.read(e.age)?.frame})),shadow:dashShadow.read().paintOrder}}),dispose(){shadows=[];dashEffects=[];dashShadow.clear();dashSound.destroy();guardAudio.destroy();sound.destroy();}});
+ },witness:()=>({...track.witness(),cut:cut?.frame??null,burst:burst?.age??null,transformHidden,transformBurst:transformBurst?.age??null,flashes,attached:attached?{...attached}:null,shadows:shadows.map(s=>({...s})),shadowCaptures,airDash:{launches:airDashLaunches,effects:dashEffects.map(e=>({source:365,frame:dashClip.read(e.age)?.frame})),shadow:dashShadow.read().paintOrder}}),dispose(){shadows=[];dashEffects=[];dashShadow.clear();dashSound.destroy();guardAudio.destroy();transformAudio?.destroy();sound.destroy();}});
 }
