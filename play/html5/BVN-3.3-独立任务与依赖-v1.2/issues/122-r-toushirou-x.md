@@ -68,3 +68,7 @@ FFDec 26.6.0 两次独立导出四件逐字节相同，manifest SHA256 48e8f5017
 用户 ZIP 原 F653–833，共181根帧，F834 脚本 idle；F653–654 身体、F700–727 身体，其余原无 bdmn，根本身无直接攻窗。F656 bisha(true, 日番谷3)，F701 endBisha，F702 slowDown(.5) 原等于20Hz/500ms。F704 addAttacker bsmc 独立 #471，深度25，原放置(2730,−210)，X朝目标偏10、范围[0,400]，Y偏−30、范围[−200,200]，不施重力、不跟踪。F705 彩闪、F794 endAct。子91帧，F5–66 cbs1atm 四种原矩阵，F85–88 cbsatm，87/88 原 CXFORM 白闪，89–91 无图，FighterAttacker 原 remove currentFrame=totalFrames−1。子无 StartSound；根 F665 #392 14203、F703 #196 13894复用、F705 #367 20120（此处原无截断，区别于上必杀），均11025 mono。原子碰撞独立于根帧和根外矩阵，不推定命中次数。
 
 FFDec 26.6.0 两次导出五件逐字节一致，manifest SHA256 4286614a1feacbde24ba97ac761cf0a017b2640f04b41fe7670c29bf9b99b643，atlas 362×11744。source-super-bisha 真 Chromium 两向362根作画、60根身体、182子帧（6空）、132子原矩形、白闪颜色与原脸/三声格式；六件冷缺及异形态、复制包、退役均拒。旧 source-upper-bisha 一并通过。该片仅原源签名，未开放超必杀。
+
+### 超必杀时钟
+
+按原 FighterKeyCtrl 下方向+必杀、FighterMcCtrler.setBishaSUPER(...,300)/doBisha(...,true) 和原砍2 F176 setBishaSUPER、F182 endAct：300气门、状态13，站走或签名砍2 F176–181；F656起仅施放者时钟，F701复原；F702 发独立500ms慢放令，F704 白闪及唯一签名生成令，F705彩闪，F794 状态40，F834 idle。#471 原 FighterAttacker.init 使用目标+10*朝向并按与己方向距离0–400夹限；Y使用原目标−30，超界时原代码按目标Y±200，而非按己Y夹限。世界动画才推进，暂停/命中停顿保持，F87白闪，F90原删除，不依赖主人继续处于超必杀。原 cbs1 10 Type4/0,0/1000ms、cbs 300 Type5/0,−10/0ms破防；实际命中加气0.13×原power。真实 super-bisha-clock 双向验原授权、拒低气/克隆/错形态、两向独立姿态、132原矩形及非重叠/无缓存/受击门反例，前后两种旧必杀时钟通过。本片仅独立时钟，真实宿主慢放、命中数/伤害、前后防与原音画另验。
