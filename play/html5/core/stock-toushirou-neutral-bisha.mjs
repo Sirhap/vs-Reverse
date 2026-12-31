@@ -1,3 +1,4 @@
+import {hasToushirouDefenseGrant} from "./stock-toushirou-defense.mjs";
 // Ordinary #612 Bisha roots; the super has an independent attacker clock.
 import {isOriginalToushirouNeutralBisha as neutral,isOriginalToushirouUpperBisha as upper,isOriginalToushirouSuperBisha as superArt} from "./original-stock-toushirou.mjs";
 import {hasToushirouChainGrant} from "./stock-toushirou-first-j.mjs";
@@ -17,8 +18,9 @@ export function enterToushirouBisha(p,a,input,{enabled=true,x=a?.x,speedPlus=.5}
   !input?.super||(superCast?!input.down:!!input.up!==up||input.down)||a.qi<cost||![a.qi,x,a.y,speedPlus].every(Number.isFinite)||speedPlus<=0||![1,-1].includes(a.facing))return null;
  const free=a.active==="move"&&a.actionState===0&&["idle","walk"].includes(a.pose);
  const chain=a.active==="candidate-j"&&a.frame===a.candidateJ?.frame&&hasToushirouChainGrant(a.candidateJ,actionLabel);
- if(!free&&!chain)return null;
- return own(p,{pose:"bisha",up,superCast,frame:superCast?653:up?581:517,actionState:superCast?13:12,actionLabel,from:free?a.pose:a.candidateJ.actionLabel,qi:a.qi-cost,
+ const guard=superCast&&hasToushirouDefenseGrant(a);
+ if(!free&&!chain&&!guard)return null;
+ return own(p,{pose:"bisha",up,superCast,frame:superCast?653:up?581:517,actionState:superCast?13:12,actionLabel,from:free?a.pose:guard?"防御":a.candidateJ.actionLabel,qi:a.qi-cost,
   x:x+((a.vecX??0)+(a.vec2X??0))*speedPlus,y:a.y,facing:a.facing,vecX:0,vecY:0,dampingX:0,dampingY:0,
   vec2X:damp(a.vec2X??0,(a.damping2X??0)*speedPlus/.5),damping2X:a.damping2X??0,
   bodyWarm:true,casterOnly:false,cutInStart:false,cutInEnd:false,shine:null,soundFrame:null,slow:null,fireFrame:null});

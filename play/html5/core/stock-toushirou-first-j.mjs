@@ -1,3 +1,4 @@
+import {hasToushirouDefenseGrant} from "./stock-toushirou-defense.mjs";
 import {hasJumpLandingAttack} from "./jump-preview-state.mjs";
 import {createStockJump,stepStockJumpPhysics} from "./stock-jump.mjs";
 import {STOCK_WALK_SPEED_PLUS} from "./stock-walk.mjs";
@@ -85,7 +86,7 @@ export function tickToushirouDirection(pack,a,input,{animation=false,worldRan=tr
  if(enabled&&input.attack&&!input.super&&!input.catch){
   if(input.up&&current?.actionLabel==="砍技2"&&current.frame>=262&&current.frame<269)start="砍技22";
   else if(input.up&&(free||hasToushirouChainGrant(prior,"砍技2")))start="砍技2";
-  else if(input.down&&(free&&a.pose==="idle"||hasToushirouChainGrant(prior,"砍技1")))start="砍技1";
+  else if(input.down&&(free&&a.pose==="idle"||hasToushirouChainGrant(prior,"砍技1")||hasToushirouDefenseGrant(a)))start="砍技1";
  }
  if(!start&&!current)return null;
  const actionLabel=start??current.actionLabel,q=skills[actionLabel],frame=(start?q.entry:current.frame)+Number(animation);
@@ -145,7 +146,7 @@ export const isToushirouDownU=(pack,s)=>isOriginalToushirouDownU(pack)&&downULiv
 export function readToushirouDownUHitVO(pack,s){
  return isToushirouDownU(pack,s)&&pack.attackArea(s.frame,0,0,1)?zh2:null;
 }
-export function tickToushirouDownU(pack,a,input,{enabled=true,animation=false,worldRan=true,x=a.x}={}){
+export function tickToushirouDownU(pack,a,input,{enabled=true,animation=false,worldRan=true,x=a.x,speedPlus=STOCK_WALK_SPEED_PLUS}={}){
  if(!isOriginalToushirouDownU(pack)||a.id!=="toushirou"||a.actorSymbol!==612||!a.grounded||!a.alive||
     ![1,-1].includes(a.facing)||![x,a.y].every(Number.isFinite))return null;
  const prior=a.active==="candidate-j"&&a.candidateJ?.frame===a.frame?a.candidateJ:null;
@@ -153,7 +154,9 @@ export function tickToushirouDownU(pack,a,input,{enabled=true,animation=false,wo
  if(!worldRan)return current;
  if(!current){
   const standing=a.active==="move"&&!a.move?.jumpState&&a.pose==="idle"&&a.frame===1&&a.vecX===0;
-  if(!enabled||!standing||!input.skill||!input.down||input.up||input.attack||input.super||input.catch)return null;
+  const guard=hasToushirouDefenseGrant(a);
+  if(guard)x+=a.vecX*speedPlus;
+  if(!enabled||!standing&&!guard||!input.skill||!input.down||input.up||input.attack||input.super||input.catch)return null;
  }
  const frame=(current?.frame??375)+Number(animation);
  if(frame===416)return Object.freeze({pose:"idle",frame:1,x,actionLabel:"站立",actionState:0,vecX:0,vecY:0,dampingX:0,qiDelta:0,soundFrame:null,shines:noShine});

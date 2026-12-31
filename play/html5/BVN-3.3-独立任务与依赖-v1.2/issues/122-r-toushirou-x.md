@@ -4,7 +4,7 @@
 
 **阻塞任务：** [R-toushirou](119-r-toushirou.md)
 
-**状态：** 进行中（原双投、中立 I、W+I 上必杀、S+I 超必杀已在默认练习验证；防御、地面瞬步取消与变身等仍未闭）
+**状态：** 进行中（原双投、中立 I、W+I 上必杀、S+I 超必杀及自身防御已在默认练习验证；对手防御、地面瞬步取消与变身等仍未闭）
 
 ## 验收
 
@@ -84,3 +84,9 @@ FFDec 26.6.0 两次导出五件逐字节一致，manifest SHA256 4286614a1feacbd
 复核用户 ZIP 的普通 F2：speed8、defenseType0（刀防），原防御 F849–854、防御恢复 F855–872，全帧签名 BDMN(26463,0,0,72356,−315,−416)，根无 StartSound，原 #483/#485。先前已签 stock-toushirou-reactions F849–864 包含实际控制器使用的 F849–852 及 F855；因此不重新产生重复图源。复用公共 stock-guard profile 和 createTrainingLightGuard，原持防 849→852、恢复855，组件仅验签名合法授予 S+J/S+U/S+I，未声称已在真实对局接这些取消。
 
 guard-clock 真 Chromium 双向验证 5 个签名根图与矩形分别一致，原真实公共防御 sample/resolve 近距离一护 F131：能量100 的前防减8变92、芯伤2（HP998），不足7的前防破（HP994，能量0），均得气3.2、原effectType1；背击绕过、伪grant/伪sample/未暖缓存、万解#894/复制pack/缺公共效/退役拒绝，前防F855恢复与破防 F873–880至站。此片为独立组件证据，未开放真实Mode40防御、未验收整票。
+
+### 自身防御默认练习实证
+
+原首页 Mode40 #612，以真实下方向进F849→852并按原状态20防御。原一护F131 k1 正面：100→92能量，HP1000→998，原刀防 #603/13750@22050 mono 一次；转背后同攻窗 HP1000→960，无刀防效果或声。实际12次连续前防将耐力100→4，第13次真破至0，原伤害为2+4 HP、停30墙、#603/#679双原效果及原13750/9216音，真实F873–880后恢复；期间原练习回补不计为防御伤害。
+
+F852原授权按真实 S+J 砍技1（F215）、S+U 招2（F375）、S+I（F653，300气与独立#471）均退出守卫进入原动作。屋顶真实登上 Y493.2 后守卫+跳下落，平地同键拒绝下落。缺公共 #603 原图拒入；旧直接S+I、下J、下U真实回归。无新重复图。真实复验 test-character CHARACTER=toushirou CASE=guard-block,guard-rear,guard-j,guard-u,guard-super,missing-guardFx,guard-break,guard-roof,guard-floor,super-bisha-direct,direction-down,down-u。此处只验证 P2 自身防御；对手防御/末击实际破对手防仍有独立义务，未闭票。
