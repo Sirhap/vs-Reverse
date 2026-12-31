@@ -34,3 +34,7 @@ FFDec原源/签名manifest SHA256 7762fb47689b056dcc6e0ab5a145cb76fc06cd1d34ed7f
 同原常态F2/#612，F517「必杀」至573共57原演员帧，F574 idle。原F520–534确无BDMN（15帧）；非该窗原3种身体矩阵逐帧签名；F521原bisha(false,"日番谷2") F534 endBisha、F537原shine6867176、F562 endAct。原脸bitmap#4 bsface2实169×120（非仿其它脸170）；F549–567原随身第二图#346随原时间平移、末段alpha213/171/128/85/43/0，无虚构离身弹。F537–550原bsatm逐帧扩张/迁移，bs50 Type4、hitx15/hity0、400ms普通伤；F551–561原bs2atm继续每帧500twips平移，bs2 100 Type5、hitx20/hity0、0ms/hurtType1。25原攻击矩形逐帧原矩阵，未接伤害。
 
 原F536同时双StartSound：#317原完整25920@22050 stereo，#318原24542@11025 mono/seek1661，OutPoint44=98085精确裁至24522，非借其它角色声或重做。原源manifest SHA256 3bc295fbf180187531076929e44f8b08535ea132d1189f79d73b4d2d0b7f1a00、原atlas602×2221。source-neutral-bisha 真Chrome 7.33s：114原演员双向/84原身体、25原攻窗双向精确矩形、原随身层透明度、169px原真实脸画；OfflineAudioContext实际两个源同时混，45499非零重合样本且逐样本混和校核、5件冷缺与错源/复制/退役拒绝。签名6文件release81e82e80…、完整make check 1256/Python通过。当前独立原源，不是I真实输入/100气、冻结/命中或完整122验收。
+
+### 中立 I 时钟
+
+复核原 FighterMcCtrler.setBisha/doBisha、全动作_1 F156/161、F521/534/537/562/574 和 MainTimeline 的 bs、bs2。原地、走路及签名砍1 F156–160 可入 F517，先结算旧速，气100只扣一次，状态12。F521 开特写，仅演员推进，F534 endBisha 释放，F536 同帧双声事件，F537 shine 6867176，F562 状态40，F574 退站。neutral-bisha-clock 真 Chromium 左右分别查 57 帧、15 无身体帧、25 个签名矩形及 HitVO，含低气99/足气100、W/S方向、空中、错形态、伪授权、暂停和冷体等拒例。此项只验时钟，实际伤害及音画另验，F37 瞬步取消留待地面瞬步接入。
