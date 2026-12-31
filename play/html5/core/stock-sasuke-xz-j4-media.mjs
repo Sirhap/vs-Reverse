@@ -26,7 +26,7 @@ export function createIkkakuJ3Media(entry,{getSfxGain}={}){
 }
 export function createByakuyaJ3Media(entry,{getSfxGain,magicAudio}={}){
  if(entry?.id!=="byakuya"||!isOriginalByakuyaChain(entry.byakuyaChain)||!isOriginalTentenType6(entry.byakuyaImpact)||!isOriginalIchigoHurtVoice(entry.byakuyaVoice))return null;
- return withByakuyaDirectionMedia(entry,createHeavyMedia(entry.byakuyaImpact,entry.byakuyaVoice.audio,["k3","kj1"],{getSfxGain}),{getSfxGain,magicAudio});
+ return withByakuyaDirectionMedia(entry,createHeavyMedia(entry.byakuyaImpact,entry.byakuyaVoice.audio,["k3","kj1","tz"],{getSfxGain}),{getSfxGain,magicAudio});
 }
 export function createKenpachiJ3Media(entry,{getSfxGain}={}){
  if(entry?.id!=="kenpachi"||!isOriginalKenpachiChain(entry.kenpachiChain)||!isOriginalTentenType6(entry.kenpachiType6)||!isOriginalIchigoHurtVoice(entry.kenpachiHurtVoice))return null;

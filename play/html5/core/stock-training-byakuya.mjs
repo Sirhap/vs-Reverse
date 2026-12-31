@@ -1,7 +1,8 @@
 // Normal F2/#640 grounded chain. Keep loading, input and hurt receipts owned by the existing training host.
+import {advanceByakuyaAirActor,ownsAir,advanceShots,projectileContact,hasDetachedContacts} from "./stock-training-byakuya-air.mjs";
 import {enterByakuyaFirstJ,stepByakuyaFirstJ,readByakuyaFirstJHitVO,readByakuyaChainHitVO} from "./stock-byakuya-first-j.mjs";
 import {enterByakuyaGroundU,stepByakuyaGroundU,isByakuyaGroundU,readByakuyaGroundUHitVO} from "./stock-byakuya-ground-u.mjs";
-import {isOriginalByakuyaGroundU,isOriginalByakuyaDirectionJ,isOriginalByakuyaChain} from "./original-stock-byakuya.mjs";
+import {isOriginalByakuyaAir,isOriginalByakuyaGroundU,isOriginalByakuyaDirectionJ,isOriginalByakuyaChain} from "./original-stock-byakuya.mjs";
 import {getOriginalStockFootstepBuffers} from "./original-stock-footsteps.mjs";
 import {stockSecondJIntersection} from "./stock-second-j.mjs";
 import {beginSasukeXzJ4Hurt,stepSasukeXzJ4Hurt} from "./stock-sasuke-xz-j4-hurt.mjs";
@@ -42,6 +43,7 @@ function pollThrow(e,a,b,input,c,bodyOf,x){
  return {actor};
 }
 function stepGround(e,a,b,input,c,x,clear){
+ const air=advanceByakuyaAirActor(e,a,input,c);if(air!==undefined)return air;
  const p=e.byakuyaDirectionJ,prior=ownsDirection(e,a)?a.byakuyaDirectionJ:null;
  const actor={...a,actorSymbol:a.actorSymbol??symbol},opts={...c,x,enabled:c.actionEnabled!==false,groundUPack:e.byakuyaGroundU,directionPack:p};
  const start=enterByakuyaDirectionJ(p,actor,input,opts);
@@ -63,8 +65,8 @@ function stepGround(e,a,b,input,c,x,clear){
   qi:Math.min(300,a.qi+n.qiDelta),cachedBodyFrame:c.animation?n.frame:null,hitGap:gap,canBeHit:!gap,isAllowBeHit:!gap};
  return n.pose==="idle"?clear({...out,byakuyaDirectionJ:null}):out;
 }
-function body(e,a){if(ownsU(e,a))return e.byakuyaGroundU.bodyArea(a.frame,a.x,a.y,a.facing);if(ownsDirection(e,a))return e.byakuyaDirectionJ.bodyArea(a.frame,a.x,a.y,a.facing);}
-function draw(e,ctx,a,x,y){if(ownsU(e,a))return e.byakuyaGroundU.draw(ctx,a.frame,x,y,a.facing);if(ownsDirection(e,a))return e.byakuyaDirectionJ.draw(ctx,a.frame,x,y,a.facing);}
+function body(e,a){if(ownsAir(e,a))return e.byakuyaAir.bodyArea(a.frame,a.x,a.y,a.facing);if(ownsU(e,a))return e.byakuyaGroundU.bodyArea(a.frame,a.x,a.y,a.facing);if(ownsDirection(e,a))return e.byakuyaDirectionJ.bodyArea(a.frame,a.x,a.y,a.facing);}
+function draw(e,ctx,a,x,y){if(ownsAir(e,a))return e.byakuyaAir.draw(ctx,a.frame,x,y,a.facing);if(ownsU(e,a))return e.byakuyaGroundU.draw(ctx,a.frame,x,y,a.facing);if(ownsDirection(e,a))return e.byakuyaDirectionJ.draw(ctx,a.frame,x,y,a.facing);}
 function contact(e,a,b,m,body){
  if(!enabled(e,m)||a.slot!=="p2"||a.id!=="byakuya"||b.slot!=="p1"||b.id!=="ichigo")return;
  const dir=ownsDirection(e,a),spell=ownsU(e,a);if(!dir&&!spell&&(a.active!=="candidate-j"||a.actionLabel==="砍1"))return;
@@ -74,6 +76,7 @@ function contact(e,a,b,m,body){
 }
 function victimHurt(e,a,b,hit,w){
  if(!enabled(e,w.mode)||a.slot!=="p2"||a.id!=="byakuya"||b.slot!=="p1"||b.id!=="ichigo"||hit.kind!=="hit")return;
+ if(isOriginalByakuyaAir(e.byakuyaAir)&&hit.detachedSymbol===104&&hit.id==="tz"&&hit.sourceFrame===110)return {...beginNarutoZhao3Victim({...b,xzAirHurt:false},hit),qi:Math.min(300,b.qi+hit.hitVO.power*.08)};
  const u=ownsU(e,a)&&hit.hitVO===readByakuyaGroundUHitVO(e.byakuyaGroundU,a.byakuyaGroundU);
  if(u&&hit.hitVO.hurtType===1)return {...beginNarutoZhao3Victim({...b,xzAirHurt:false},hit),qi:Math.min(300,b.qi+hit.hitVO.power*.08)};
  const air=u&&hit.id==="zh3"||hit.id==="k3"&&hit.hitVO===readByakuyaChainHitVO(e.byakuyaChain,a.candidateJ)||hit.id==="kj2"&&ownsDirection(e,a)&&hit.hitVO===readByakuyaDirectionJHitVO(e.byakuyaDirectionJ,a.byakuyaDirectionJ);
@@ -91,4 +94,4 @@ function audio(e){
  const frames=[135];if(isOriginalByakuyaChain(e.byakuyaChain))for(const f of [152,169,171]){frames.push(f);buffers[f]=e.byakuyaChain.sound(f);}
  return {signedClock:frames.length>1,ids:Object.keys(buffers).map(Number),buffers,cues:f=>frames.includes(f)?[f]:[],move:a=>a.pose==="walk"&&[12,21].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[]};
 }
-export const ground=Object.freeze({directions,skills,pollThrow,stepGround,body,draw,heavyContactFreeze:(h,e)=>isOriginalByakuyaDirectionJ(e.byakuyaDirectionJ)&&h.attacker==="p2"&&h.kind==="hit"&&(h.id==="kj2"||h.id==="zh2"&&isOriginalByakuyaGroundU(e.byakuyaGroundU))&&h.hitType===5&&stockHitEffectFreezeFrames(h.hitType)===24,chainArt:(e,a)=>a.actionLabel==="砍1"?e.firstJ:e.byakuyaChain,chainOptions:(e,input,mode,a,active)=>enabled(e,mode)&&a.slot==="p2"?{chainPack:e.byakuyaChain,input:active===false?{}:input}:{chainPack:null,input:{}},audio,contact,victimHurt,stepVictim});
+export const ground=Object.freeze({advanceShots,projectileContact,hasDetachedContacts,directions,skills,pollThrow,stepGround,body,draw,heavyContactFreeze:(h,e)=>isOriginalByakuyaDirectionJ(e.byakuyaDirectionJ)&&h.attacker==="p2"&&h.kind==="hit"&&(h.id==="kj2"||h.id==="zh2"&&isOriginalByakuyaGroundU(e.byakuyaGroundU))&&h.hitType===5&&stockHitEffectFreezeFrames(h.hitType)===24,chainArt:(e,a)=>a.actionLabel==="砍1"?e.firstJ:e.byakuyaChain,chainOptions:(e,input,mode,a,active)=>enabled(e,mode)&&a.slot==="p2"?{chainPack:e.byakuyaChain,input:active===false?{}:input}:{chainPack:null,input:{}},audio,contact,victimHurt,stepVictim});

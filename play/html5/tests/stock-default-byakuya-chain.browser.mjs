@@ -1,12 +1,13 @@
 import {verifyByakuyaHorizontalJ} from "./helpers/byakuya-floor-input.mjs";
+import {verifyByakuyaAirInput,verifyByakuyaAirRoutes} from "./helpers/byakuya-air-input.mjs";
 import {verifyByakuyaDirectionU,verifyByakuyaDirectionUGrants} from "./helpers/byakuya-direction-u.mjs";
 import {verifyByakuyaNeutralU,verifyByakuyaNeutralGrants} from "./helpers/byakuya-neutral-u.mjs";
 import {verifyByakuyaDirection,verifyByakuyaDirectionGrants} from "./helpers/byakuya-direction-j.mjs";
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
-const dir=process.env.BVN_BYAKUYA_DIRECTION,spell=process.env.BVN_BYAKUYA_GROUND_U;
-const missing=process.env.BVN_BYAKUYA_CHAIN_MISSING,parts=spell?{manifest:"stock-byakuya-ground-u/manifest.json",atlas:"stock-byakuya-ground-u/actor.png",voice:"stock-byakuya-ground-u/sound-197.wav",magic:"stock-light-magic-hit-effects/light-magic-hit.png"}:dir?{manifest:"stock-byakuya-direction-j/manifest.json",atlas:"stock-byakuya-direction-j/actor.png",voice:"stock-byakuya-direction-j/sound-159.wav"}:{manifest:"stock-byakuya-chain/manifest.json",atlas:"stock-byakuya-chain/actor.png",voice:"stock-byakuya-chain/sound-146.wav"};
+const air=process.env.BVN_BYAKUYA_AIR,dir=process.env.BVN_BYAKUYA_DIRECTION,spell=process.env.BVN_BYAKUYA_GROUND_U;
+const missing=process.env.BVN_BYAKUYA_CHAIN_MISSING,parts=air?{manifest:"stock-byakuya-air/manifest.json",voice:"stock-byakuya-air/sound-105.wav"}:spell?{manifest:"stock-byakuya-ground-u/manifest.json",atlas:"stock-byakuya-ground-u/actor.png",voice:"stock-byakuya-ground-u/sound-197.wav",magic:"stock-light-magic-hit-effects/light-magic-hit.png"}:dir?{manifest:"stock-byakuya-direction-j/manifest.json",atlas:"stock-byakuya-direction-j/actor.png",voice:"stock-byakuya-direction-j/sound-159.wav"}:{manifest:"stock-byakuya-chain/manifest.json",atlas:"stock-byakuya-chain/actor.png",voice:"stock-byakuya-chain/sound-146.wav"};
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
@@ -18,7 +19,7 @@ try{
   const m=window.byakuyaObserved={sounds:[],formats:[],actor:0,spell:0,magic:0,tint:0,direction:0,shadow:0,type5:0,directionTouches:[]},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
   document.addEventListener("touchstart",e=>{if(e.isTrusted)for(const t of e.changedTouches){const k=t.target.closest?.("[data-key]")?.dataset.key;if(k)m.directionTouches.push(k);}},{capture:true});
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop){m.sounds.push(this.buffer.length);m.formats.push([this.buffer.length,this.buffer.sampleRate,this.buffer.numberOfChannels]);}return src.apply(this,a);};
-  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){if(this.canvas.id==="duel"&&image.width===112&&image.height===1003){m.actor++;}if(this.canvas.id==="duel"&&image.width===283&&image.height===2547){m.tint++;}if(this.canvas.id==="duel"){if(image.width===329&&image.height===8667)m.spell++;if(image.width===59&&image.height===185)m.magic++;if(image.width===310&&image.height===1562)m.direction++;if(image.width===756&&image.height===756)m.type5++;if(image instanceof OffscreenCanvas&&image.width===512&&image.height===512)m.shadow++;}return orig.call(this,image,...args);};
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){if(this.canvas.id==="duel"&&image.width===112&&image.height===1003){m.actor++;}if(this.canvas.id==="duel"&&image.width===283&&image.height===2547){m.tint++;}if(this.canvas.id==="duel"){if(image.width===162&&image.height===2248)m.airDraw=(m.airDraw??0)+1;if(image.width===162&&image.height===2248){const cellY=args[1],sy=this.getTransform().d;(m.airCells??=[]).push([cellY,sy]);}if(image.width===329&&image.height===8667)m.spell++;if(image.width===59&&image.height===185)m.magic++;if(image.width===310&&image.height===1562)m.direction++;if(image.width===756&&image.height===756)m.type5++;if(image instanceof OffscreenCanvas&&image.width===512&&image.height===512)m.shadow++;}return orig.call(this,image,...args);};
  });
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,f:window.bvnStockTrainingFightEvidence?.rows?.at(-1),pause:window.bvnStockTrainingFightEvidence?.pause,admitted:window.bvnStockTrainingFightEvidence?.combatAdmission,returned:window.bvnStockTrainingFightEvidence?.returnedToTitle,notice:document.querySelector("#asset-status")?.textContent}));
  async function wait(fn,label,stepMs=22){for(let i=0;i<1450;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(stepMs);await sleep(4);}const w=await read();throw Error(label+" "+JSON.stringify({s:w.s?.stage,ids:w.s?.seats?.map(x=>[x.id,x.frame]),loading:w.s?.loading,events:w.s?.events?.slice(-5),notice:w.notice,t:w.t?.phase,f:w.f}));}
@@ -63,14 +64,16 @@ try{
   const now=(await read()).f;assert(now.p1.x>now.p2.x&&now.p1.facing===-1&&now.p1.y===now.p2.y);
  }
  if(spell==="walk-j")await verifyByakuyaHorizontalJ({p,wait,read,ready,rows});
+ if(air==="grants")await verifyByakuyaAirRoutes({p,wait,read,ready,rows});
  if(spell==="direction-grants")await verifyByakuyaDirectionUGrants({p,wait,read,ready,rows});
  if(spell==="grants")await verifyByakuyaNeutralGrants({p,wait,read,ready,rows});
  if(dir==="grants")await verifyByakuyaDirectionGrants({p,wait,read,ready,rows});
- for(const near of dir==="grants"||spell==="grants"||spell==="direction-grants"||spell==="walk-j"?[]:mirror?[true]:[false,true]){
+ for(const near of air==="grants"||dir==="grants"||spell==="grants"||spell==="direction-grants"||spell==="walk-j"?[]:mirror?[true]:[false,true]){
   await wait(ready,"ready");let w=await read(),inward=w.f.p2.x>w.f.p1.x?"ArrowLeft":"ArrowRight",away=inward==="ArrowLeft"?"ArrowRight":"ArrowLeft",gap=Math.abs(w.f.p2.x-w.f.p1.x);
   if(near){await p.keyboard.down(inward);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)<=29&&z.f.p2.facing===(inward==="ArrowLeft"?-1:1),"near actual walk",4);await p.keyboard.up(inward);}
   else {await p.keyboard.down(away);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)>240&&z.f.p2.facing===(away==="ArrowLeft"?-1:1),"remote reverse",4);await p.keyboard.up(away);}
   await wait(ready,"real stand");
+  if(air){await verifyByakuyaAirInput({p,wait,read,ready,rows,cdp,near,mirror,air});continue;}
   if(spell==="down"||spell==="up"){await verifyByakuyaDirectionU({p,read,wait,ready,rows,cdp,near,mirror,spell});continue;}
   if(spell){await verifyByakuyaNeutralU({p,read,wait,ready,rows,cdp,near,mirror});continue;}
   if(dir){await verifyByakuyaDirection({p,read,wait,ready,rows,cdp,near,dir,mirror});continue;}
