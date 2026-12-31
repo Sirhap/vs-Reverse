@@ -109,6 +109,7 @@ SUITES = {
         "super-bisha-grant": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_DIRECTION":"bisha-super-grant"}),
         "super-bisha-low": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_DIRECTION":"bisha-super-low"}),
         **{f"missing-{k}": Case("stock-default-toushirou-chain.browser.mjs",{"BVN_TOUSHIROU_CHAIN_MISSING":k}) for k in ("superBisha","superFace")},
+        "guard-clock": Case("stock-toushirou-guard-clock.browser.mjs"),
         "super-bisha-clock": Case("stock-toushirou-super-bisha-clock.browser.mjs"),
         "upper-bisha-clock": Case("stock-toushirou-neutral-bisha-clock.browser.mjs",{"BVN_TOUSHIROU_UPPER_CLOCK":"1"}),
         "neutral-bisha-clock": Case("stock-toushirou-neutral-bisha-clock.browser.mjs"),
