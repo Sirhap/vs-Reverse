@@ -62,3 +62,9 @@ FFDec 26.6.0 两次独立导出四件逐字节相同，manifest SHA256 48e8f5017
 常态 #612 站姿首次 W+I、反向行走空挥、砍3 F201 取消及跨侧双指触控均入原 F581。只扣100气，原身体缺帧19；F583 特写，F597、F601 两声各一次，F599 释放，F600 彩闪；特写脸、条带和柱均在实际 Canvas 绘出。两向近距 F604/608/612/616/620 均扣50，HP750；首击 Type6 raw±10/−9 停24拍，后三次 sbs2 及最后 sbs 均 Type1 raw±10/−6 各停3拍，末段有真实飞落声画。远距五柱均不命中。
 
 首次直接用键盘出上必杀曾有图无四声：原公共轻击音频只由 J/U 键或触控解锁。I 现在也只解锁，同一真实接触才放音。实测初次键盘听到的原轻击缓冲从 0 次恢复为 7423@22050 mono 恰4次；镜向触控同样4次。未修改其接触、音量和冻结规则。三次起手遇一护 F131 真中断，气降至9.6，低气再按 W+I 被拒；缺原特写脸或 #367 原声均拒入。复验：`make test-character CHARACTER=toushirou CASE=upper-bisha-direct,upper-bisha,upper-bisha-mirror,upper-bisha-low,upper-bisha-walk,missing-upperFace,missing-upperBisha,neutral-bisha,neutral-bisha-walk`。本片不验收整票。
+
+## 原 #612 超必杀源片
+
+用户 ZIP 原 F653–833，共181根帧，F834 脚本 idle；F653–654 身体、F700–727 身体，其余原无 bdmn，根本身无直接攻窗。F656 bisha(true, 日番谷3)，F701 endBisha，F702 slowDown(.5) 原等于20Hz/500ms。F704 addAttacker bsmc 独立 #471，深度25，原放置(2730,−210)，X朝目标偏10、范围[0,400]，Y偏−30、范围[−200,200]，不施重力、不跟踪。F705 彩闪、F794 endAct。子91帧，F5–66 cbs1atm 四种原矩阵，F85–88 cbsatm，87/88 原 CXFORM 白闪，89–91 无图，FighterAttacker 原 remove currentFrame=totalFrames−1。子无 StartSound；根 F665 #392 14203、F703 #196 13894复用、F705 #367 20120（此处原无截断，区别于上必杀），均11025 mono。原子碰撞独立于根帧和根外矩阵，不推定命中次数。
+
+FFDec 26.6.0 两次导出五件逐字节一致，manifest SHA256 4286614a1feacbde24ba97ac761cf0a017b2640f04b41fe7670c29bf9b99b643，atlas 362×11744。source-super-bisha 真 Chromium 两向362根作画、60根身体、182子帧（6空）、132子原矩形、白闪颜色与原脸/三声格式；六件冷缺及异形态、复制包、退役均拒。旧 source-upper-bisha 一并通过。该片仅原源签名，未开放超必杀。
