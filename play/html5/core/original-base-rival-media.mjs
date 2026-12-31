@@ -1,7 +1,7 @@
 // Digest-bound loader for first-form Arcade rivals with authored marker #N -> (0,1319)x(0,810) twips.
 // Each caller holds its own registry: a structurally similar pack or another fighter has no authority.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
-export function createBaseRivalMedia(fighter,actor,pins){
+export function createBaseRivalMedia(fighter,actor,pins,extend){
  const owned=new WeakMap();
  async function load(group,{signal}={}){
  const dir=new URL("../assets/stock-"+fighter+"-"+group+"/",import.meta.url),images=new Map(),sounds=new Map();
@@ -35,6 +35,7 @@ export function createBaseRivalMedia(fighter,actor,pins){
    return {x:x+(face===1?left:-left-width),y:y+top,width,height};
   }
   const p=Object.freeze({
+   ...extend?.(group,m,()=>images.get("actor")),
    face(role){return Object.hasOwn(m.faces,role)?images.get(role)??null:null;},
    sound(frame){return Number.isInteger(frame)?sounds.get(frame)??null:null;},
    voice(role,{busy=false,rate=1,random=Math.random}={}){
