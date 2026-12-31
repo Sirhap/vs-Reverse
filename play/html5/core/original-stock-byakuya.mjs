@@ -1,3 +1,4 @@
+import {loadOriginalStockLightMagicHit} from "./original-stock-light-magic-hit.mjs";
 import {loadOriginalStockGuardBreakEffects,isOriginalStockGuardBreakEffects} from "./original-stock-guard-break-effects.mjs";
 import {loadOriginalTentenType6,isOriginalTentenType6} from "./original-tenten-type6.mjs";
 import {loadOriginalIchigoHurtVoice,isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
@@ -77,7 +78,7 @@ async function load(group,{signal}={}){
 }
 
 export async function loadByakuyaTrainingExtras(signal){
- const [byakuyaDirectionJ,byakuyaType5,byakuyaChain,byakuyaImpact,byakuyaVoice]=await Promise.all([loadOriginalByakuyaDirectionJ({signal}),loadOriginalStockGuardBreakEffects({signal}),loadOriginalByakuyaChain({signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal})]);
- const fields={byakuyaDirectionJ,byakuyaType5,byakuyaChain,byakuyaImpact,byakuyaVoice},ready=isOriginalByakuyaDirectionJ(byakuyaDirectionJ)&&isOriginalStockGuardBreakEffects(byakuyaType5)&&isOriginalByakuyaChain(byakuyaChain)&&isOriginalTentenType6(byakuyaImpact)&&isOriginalIchigoHurtVoice(byakuyaVoice);
+ const [byakuyaGroundU,byakuyaMagic,byakuyaDirectionJ,byakuyaType5,byakuyaChain,byakuyaImpact,byakuyaVoice]=await Promise.all([loadOriginalByakuyaGroundU({signal}),loadOriginalStockLightMagicHit(),loadOriginalByakuyaDirectionJ({signal}),loadOriginalStockGuardBreakEffects({signal}),loadOriginalByakuyaChain({signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal})]);
+ const fields={byakuyaGroundU,byakuyaMagic,byakuyaDirectionJ,byakuyaType5,byakuyaChain,byakuyaImpact,byakuyaVoice},ready=isOriginalByakuyaGroundU(byakuyaGroundU)&&!!byakuyaMagic&&isOriginalByakuyaDirectionJ(byakuyaDirectionJ)&&isOriginalStockGuardBreakEffects(byakuyaType5)&&isOriginalByakuyaChain(byakuyaChain)&&isOriginalTentenType6(byakuyaImpact)&&isOriginalIchigoHurtVoice(byakuyaVoice);
  return {ready,fields:ready?fields:{},dispose(){for(const p of Object.values(fields))p?.dispose();}};
 }

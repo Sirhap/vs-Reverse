@@ -1,6 +1,7 @@
 // Ordinary Byakuya F2/#640. Original renderFloorAction polls skill2, then skill1,
 // after movement, before animation. A frame grant can survive actionState 40.
 import {isOriginalByakuyaDirectionJ} from "./original-stock-byakuya.mjs";
+import {hasByakuyaGroundUGrant} from "./stock-byakuya-ground-u.mjs";
 import {hasByakuyaChainGrant} from "./stock-byakuya-first-j.mjs";
 const owners=new WeakMap(),F=Object.freeze,own=(p,s)=>{owners.set(s,p);return F(s);};
 export const isByakuyaDirectionJ=(p,s)=>isOriginalByakuyaDirectionJ(p)&&owners.get(s)===p;
@@ -12,12 +13,13 @@ export function hasByakuyaDirectionGrant(p,s,key){
  if(!isByakuyaDirectionJ(p,s))return false;
  return s.frame>=200&&s.frame<207&&key==="up-j"||s.frame>=255&&s.frame<262&&(key==="neutral-bisha"||key==="up-u");
 }
-export function enterByakuyaDirectionJ(p,a,input,{enabled=true,preempted=false,x=a?.x,speedPlus=.5}={}){
+export function enterByakuyaDirectionJ(p,a,input,{enabled=true,preempted=false,groundUPack,x=a?.x,speedPlus=.5}={}){
  if(!isOriginalByakuyaDirectionJ(p)||!enabled||preempted||a?.id!=="byakuya"||a.actorSymbol!==640||a.slot!=="p2"||!a.alive||!a.grounded||a.inAir||
   a.vecY!==0||![1,-1].includes(a.facing)||![x,a.y,a.vecX,speedPlus].every(Number.isFinite)||speedPlus<=0||!input?.attack)return null;
  const idle=a.active==="move"&&a.pose==="idle"&&a.frame===1&&a.actionState===0&&a.vecX===0;
  const walk=a.active==="move"&&a.pose==="walk"&&a.frame>=10&&a.frame<27&&a.actionState===0&&a.vecX===10*a.facing;
  const grant=kind=>a.active==="candidate-j"&&a.candidateJ?.frame===a.frame&&hasByakuyaChainGrant(a.candidateJ,kind)||
+  a.active==="byakuya-ground-u"&&a.byakuyaGroundU?.frame===a.frame&&hasByakuyaGroundUGrant(groundUPack,a.byakuyaGroundU,kind)||
   a.active==="byakuya-direction-j"&&a.byakuyaDirectionJ?.frame===a.frame&&hasByakuyaDirectionGrant(p,a.byakuyaDirectionJ,kind);
  const up=input.up&&(idle||walk||grant("up-j")),down=!up&&input.down&&(idle||grant("down-j"));
  if(!up&&!down)return null;

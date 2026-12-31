@@ -295,6 +295,7 @@ const flat=r=>r?{x:r.left,y:r.top,width:r.right-r.left,height:r.bottom-r.top}:nu
 export const isTrainingCandidateEntry=entry=>isOriginalArcadeCandidateEntry(entry,"sasuke")||isOriginalArcadeCandidateEntry(entry,"sakura")||
  isOriginalArcadeSecondFighter(entry)&&entry.id!=="sasuke"&&entry.id!=="sakura"&&Object.hasOwn(profiles,entry.id);
 // Only an admitted original training entry can expose its role-specific directional controls.
+export const hasTrainingGroundSkills=entry=>isTrainingCandidateEntry(entry)&&!!profiles[entry.id]?.ground?.skills?.(entry,40);
 export const hasTrainingGroundDirections=entry=>isTrainingCandidateEntry(entry)&&!!profiles[entry.id]?.ground?.directions(entry,40);
 export function trainingCandidate(resources){
  const entry=resources?.p2?.candidate??resources?.p2?.stageTwo;
