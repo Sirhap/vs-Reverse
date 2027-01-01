@@ -61,10 +61,14 @@ function boundedHomeSelection(modeLabel,mapConfirmLabel,{rukia=false,training=fa
       return typeof id==="string"&&id===HOME_PREVIEW_LINEUP[stage]?.[seat-1]||
         rukia&&stage==="fighter"&&seat===1&&["rukia","rukia_shijie"].includes(id);
     },
-    onUnsupportedSelection({stage,seat,fighters,assists,randomTile,poolHasSupported,previewId,name}){
-      const required=sasukeCpu&&stage==="fighter"&&seat===1?"一护或佐助":training&&stage==="fighter"&&seat===2&&fighters?.[0]==="ichigo"?"鸣人、佐助、李洛克、宁次、卡卡西、小樱、手鞠、奇拉比、我爱罗、香磷、须佐能乎佐助、重吾、宇智波·鼬、仙人鸣人、大蛇丸、自来也、佩恩、小南、斑、雨龙、茶渡、零段一护、恋次、白哉、卍解一护、葛力姆乔、市丸银、史塔克、山中·井野、日向·雏田、蒂雅·赫丽贝尔、四枫院·夜一、手鞠、黑崎·一护·修行、山本元柳斎重国、松本·乱菊、碎蜂援助、自来也援助、君麻吕援助、土影援助、涅音梦援助、宇智波斑援助、志志雄·真实援助或更木·剑八":rukia&&stage==="fighter"&&seat===1?"一护、露琪亚（义骸）或露琪亚（始解）":
-        training&&stage==="assist"&&seat===1&&fighters?.[0]==="ichigo"&&!["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz","sasuke_zy","juggo","itachi","naruto_xianren","orochimaru","jiraiya","pain","konan","madara","uryuu","chad","ichigo_zero","aizen","didala","grimmjow","ikkaku","toushirou","toushirou_wanjie","yin","orihime","naruto_yw","obito","renji","byakuya","mayuri","ulquiorra","soifon","kakashi_sw","byakuya_wanjie","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kenshin","kenpachi"].includes(fighters?.[1])?"魂、佐井、天天、鹿丸、水月、宇智波·鼬、纲手、宇智波·带土、井上·织姬、石田·雨龙、草鹿·八千流、葛力姆乔、市丸银、史塔克、山中·井野、日向·雏田、蒂雅·赫丽贝尔、四枫院·夜一、手鞠、黑崎·一护·修行、山本元柳斎重国、松本·乱菊、碎蜂援助、自来也援助、君麻吕援助、土影援助、涅音梦援助、宇智波斑援助、朽木·白哉援助、四代火影援助、志志雄·真实援助或更木·剑八":
-        training&&stage==="map"&&fighters?.[0]==="ichigo"&&!["sasuke","lee","neji","kakashi","sakura","temari","killerbee","gaara","karin","sasuke_xz","sasuke_zy","juggo","itachi","naruto_xianren","orochimaru","jiraiya","pain","konan","madara","uryuu","chad","ichigo_zero","aizen","didala","grimmjow","ikkaku","toushirou","toushirou_wanjie","yin","orihime","naruto_yw","obito","renji","byakuya","mayuri","ulquiorra","soifon","kakashi_sw","byakuya_wanjie","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kenshin","kenpachi"].includes(fighters?.[1])&&!["sai","tenten","shikamaru","suigetsu","itachi","tsunate","obito","orihime","uryuu","yachiru","kenpachi","byakuya","ichigo_white2","minato","shishio","madara","nemu","tsuchikage","kimimaro","jiraiya","soifon","rangiku","yamamoto","ichigo_padipata","temari","yoruichi","halibel","hinata","ino","stake","yin","grimmjow"].includes(assists?.[0])?"现世、流魂街、木叶村、斩魂刀冢、森林、楼顶、火影瀑布、宇智波村、温泉、水影村、十三番队、尸魂界通道、双极或静涎亭":HOME_PREVIEW_LABELS[stage]?.[seat-1];
+    onUnsupportedSelection({stage,seat,randomTile,poolHasSupported,previewId,name}){
+      if(training){
+        if(stage==="map"&&previewId==="random")showCpuNotice(`随机抽到「${name}」，此地图在当前对局尚不能入场。可再抽一次，或按箭头查看可选地图。`);
+        else if(randomTile&&poolHasSupported===false)showCpuNotice("这个随机分类没有可入场的选项，请更换分类。");
+        else showCpuNotice(randomTile?"本次抽到的选项未支持，可再抽一次或另选。":"此位置仅可浏览，请移动到标为可选的项目。");
+        return;
+      }
+      const required=sasukeCpu&&stage==="fighter"&&seat===1?"一护或佐助":HOME_PREVIEW_LABELS[stage]?.[seat-1];
       if(stage==="map"&&previewId==="random"){showCpuNotice(`随机抽到「${name}」，此地图在当前对局尚不能入场。可再抽一次，或用箭头选${required}。`);return;}
       if(randomTile&&poolHasSupported===false){showCpuNotice(`这个随机分类没有可入场的${stage==="fighter"?"角色":"援助"}。仍可浏览，${modeLabel}请选择${required}。`);return;}
       showCpuNotice(`该选项暂不可用。${modeLabel}预览请选择${required}，其他选项仍可浏览。`);
@@ -1348,6 +1352,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
         if(requestedMode!==40||(defaultEntry&&!practiceConfirmed))return false;
         board=selector.startStockCharacterSelect({canvas,ctx,chrome,contents,assist,map,loading,audio:selectionAudio,
           ...(defaultEntry?boundedHomeSelection("练习模式","进入练习",{rukia:homeGuard,training:homeGuard}):{}),
+          onCancelPractice:homeGuard?()=>ordinaryTitleReturn.go(null):null,
           mode:40,training,onBuiltBeforeAudio,onTrustedSelect:loading?()=>{
             void loading.audio.unlock();void training?.unlock();
             if(defaultEntry){delete status.dataset.cpuNotice;status.hidden=true;}

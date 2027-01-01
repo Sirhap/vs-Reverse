@@ -6,7 +6,7 @@ import {createStockCharacterSelect,updateStockCharacterSelect} from "./stock-cha
 import {drawStockCharacterSelect} from "./stock-character-select-paint.mjs";
 import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
 
-export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assist=null,map=null,loading=null,rematch=null,training=null,team=null,onBuiltBeforeAudio=null,onTrustedSelect=null,onArcadeChoice=null,onArcadeLoading=null,mode=21,initialMapId,mapConfirmLabel=null,enableStockRandom=false,canConfirmSelection=null,onUnsupportedSelection=null}) {
+export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assist=null,map=null,loading=null,rematch=null,training=null,team=null,onBuiltBeforeAudio=null,onTrustedSelect=null,onArcadeChoice=null,onArcadeLoading=null,mode=21,initialMapId,mapConfirmLabel=null,enableStockRandom=false,canConfirmSelection=null,onUnsupportedSelection=null,onCancelPractice=null}) {
   if(!isVerifiedOriginalCharacterSelect(chrome)||!isVerifiedOriginalSelectionContents(contents))
     throw new TypeError("Both original mode21 selection packs are required");
   const entered=performance.now(), listeners=new AbortController();
@@ -108,6 +108,36 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
     if(mapConfirmButton.textContent!==label)mapConfirmButton.textContent=label;
     mapConfirmButton.disabled=!teamPlan&&!retry&&(!inputReady()||paint?.scale!==1);
   }
+  // Preserve the signed, browsable original grid. Explain the actual seat's
+  // admission before confirmation; use its existing gate, not a second roster.
+  let practiceGuide=null,practiceFocus=null;
+  if(onCancelPractice&&mode===40&&admitChoice){
+    const doc=canvas.ownerDocument;
+    practiceGuide=doc.createElement("section");practiceGuide.className="practice-selection-guide";
+    practiceGuide.setAttribute("aria-label","练习选择范围");
+    const summary=doc.createElement("span"),back=doc.createElement("button");
+    const playable=contents.grid.slots.filter(tile=>tile.id&&!tile.random&&admitChoice({seat:1,id:tile.id}));
+    summary.textContent="练习可操控："+playable.map(tile=>tile.name).join("、");
+    practiceFocus=doc.createElement("output");back.type="button";back.textContent="返回标题";
+    practiceGuide.append(summary,practiceFocus,back);canvas.before(practiceGuide);
+    back.addEventListener("click",e=>{if(e.isTrusted)onCancelPractice();},{signal});
+    window.addEventListener("keydown",e=>{if(e.isTrusted&&e.code==="Escape"&&!e.repeat){e.preventDefault();onCancelPractice();}},{signal});
+    signal.addEventListener("abort",()=>practiceGuide.remove(),{once:true});
+  }
+  function syncPracticeGuide(){
+    if(!practiceGuide)return;
+    const mapStage=stage==="map",seatIndex=mapStage?0:board.seats?.findIndex(s=>!s.hidden&&s.confirmFrame===null)??-1;
+    const tile=mapStage?board.maps[board.index]:board.grid?.slots[board.seats?.[seatIndex]?.slot];
+    let text="";
+    if(stage==="loading")text=loadingState?.phase==="failed"?"加载失败，未进入练习。":"正在验证练习资源…";
+    else if(tile){
+      const available=admitChoice({seat:seatIndex+1,id:tile.id});
+      const use=stage==="fighter"?(seatIndex===0?"可完整操控":"可作练习对手"):mapStage?"可选地图":"可选援助";
+      text=tile.random?"随机：仅当前阵容支持的抽选结果可确认。":
+        tile.name+"："+(available?use:"仅浏览，此位置不可选");
+    }
+    if(practiceFocus.textContent!==text)practiceFocus.textContent=text;
+  }
   function paintBoard() {
     const extra=currentAssist();
     const elapsed=performance.now()-board.entered;
@@ -129,7 +159,7 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
     canvas.dataset.selectorPhase=loadingState?.phase??board.phase;
     canvas.dataset.selectorStage=stage;
     canvas.dataset.selectorInputReady=String(inputReady());
-    syncMapConfirmButton();
+    syncMapConfirmButton();syncPracticeGuide();
   }
   function restoreMapAfterLoadingFailure(){
     if(!mapBeforeConfirm)return;

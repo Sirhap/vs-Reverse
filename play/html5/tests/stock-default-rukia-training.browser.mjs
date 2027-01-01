@@ -160,6 +160,31 @@ async function run(){
     console.log(JSON.stringify({rejectedCorruptAsset:failed[0],battleCreated:false}));return;
   }
   const board=stage=>until(w=>w.s?.mode===40&&w.s.ready&&w.s.stage===stage,stage,{n:1600});
+  if(process.env.BVN_PRACTICE_SELECTION_GUIDE){
+    await board("fighter");
+    const guide=p.getByRole("region",{name:"练习选择范围"});
+    assert(await guide.isVisible(),"normal practice selection should explain its playable roster before confirming");
+    const label=()=>guide.locator("output").textContent();
+    assert.match(await label(),/一护.*可完整操控/);
+    await tap(180,125);await p.clock.runFor(80);assert.match(await label(),/恋次.*仅浏览/);
+    await tap(180,125);await p.clock.runFor(100);assert.equal((await state()).s.seats[0].id,null);
+    assert.match(await p.locator("#asset-status").textContent(),/此位置仅可浏览/);
+    await tap(345,145);await p.clock.runFor(80);assert.match(await label(),/露琪亚.*始解.*可完整操控/);
+    await tap(345,145);await until(w=>w.s.seats[0].frame===13,"real P1 chosen");
+    assert.match(await label(),/鸣人.*可作练习对手/);
+    await tap(750,125);await board("assist");assert.match(await label(),/魂.*可选援助/);
+    await tap(40,125);await until(w=>w.s.seats[0].frame===13,"first assist confirmed");
+    assert.match(await label(),/我爱罗.*可选援助/);
+    await tap(750,125);await board("map");assert.match(await label(),/随机.*当前阵容/);
+    let map=(await state()).s;await middle(map.zones.right);await p.clock.runFor(140);
+    assert.match(await label(),/现世.*可选地图/);
+    await middle(map.zones.right);await p.clock.runFor(140);assert.match(await label(),/流魂街.*仅浏览/);
+    if(process.env.BVN_PRACTICE_SELECTION_GUIDE==="keyboard")await p.keyboard.press("Escape");
+    else await guide.getByRole("button",{name:"返回标题"}).tap();
+    await until(w=>w.t?.ready&&w.t.gen>menu.t.gen,"real title restored");
+    assert.equal(await guide.count(),0);assert(!(await state()).g);
+    console.log(JSON.stringify({practiceRoster:"visible",rejected:"renji",selected:"rukia_shijie",opponent:"naruto",assists:["kon","garra"],map:"xianshi",excluded:"liuhunjie",return:process.env.BVN_PRACTICE_SELECTION_GUIDE}));return;
+  }
   await board("fighter");const selectX=directShikai?350:116,selectY=directShikai?145:125;await tap(selectX,selectY);await p.clock.runFor(140);await tap(selectX,selectY);
   const picked=await until(w=>w.s.seats[0].id===selectedId&&w.s.seats[0].frame===13,"Original Rukia role chosen");
   assert.equal(picked.s.seats[0].slot,directShikai?4:1);

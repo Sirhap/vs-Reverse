@@ -50,6 +50,13 @@ body { margin: 0; }
   cursor: pointer;
 }
 .preview-map-confirm:disabled { opacity: .55; }
+.practice-selection-guide { order:-1; display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:.15rem .85rem; padding:.2rem .5rem; font-size:.85rem; }
+.practice-selection-guide output { color:#b9e1f7; }
+.practice-selection-guide button { min-height:32px; color:inherit; background:#19364d; border:1px solid #acc3d5; border-radius:.4rem; padding:0 .75rem; }
+.viewport:has(.practice-selection-guide) { --practice-space:3.5rem; }
+.viewport:has(.practice-selection-guide) > #duel:not([hidden]) { width:min(100%,calc((100svh - var(--practice-space) - var(--cpu-notice-space,0px) - var(--map-space,0px) - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 4 / 3)); }
+.viewport:has(.practice-selection-guide):has(.preview-map-confirm) { --map-space:3.25rem; }
+
 
 #walk-controls:not([hidden]), #attack-controls:not([hidden]), #rukia-practice-controls:not([hidden]), #rukia-hurt-controls:not([hidden]), #rukia-air-controls:not([hidden]), #rukia-ground-controls:not([hidden]) {
   position: fixed;
