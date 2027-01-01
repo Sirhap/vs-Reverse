@@ -1,3 +1,6 @@
+import {loadOriginalIchigoZhao3Hurt,isVerifiedOriginalIchigoZhao3Hurt} from "./original-ichigo-zhao3-hurt.mjs";
+import {loadOriginalGroundKoArt,isVerifiedOriginalGroundKoArt} from "./original-ground-ko-art.mjs";
+import {loadNarutoZhao3FloorMedia,isOriginalZhao3Floor} from "./stock-naruto-zhao3-floor.mjs";
 import {loadOriginalStockHeavyContact,isOriginalStockHeavyContact} from "./original-stock-heavy-hit.mjs";
 import {loadOriginalIchigoHurtVoice,isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
 import {createBaseRivalMedia} from "./original-base-rival-media.mjs";
@@ -17,7 +20,7 @@ export const isOriginalTemariEncounter=pack=>core.is("encounter",pack);
 export const loadOriginalTemariChain=opts=>core.load("chain",opts);
 export const isOriginalTemariChain=pack=>core.is("chain",pack);
 export async function temariStageTwo(signal){
- const [temariChain,temariHeavy,temariVoice]=await Promise.all([loadOriginalTemariChain({signal}),loadOriginalStockHeavyContact({signal}),loadOriginalIchigoHurtVoice({signal})]);
- return {ready:isOriginalTemariChain(temariChain)&&isOriginalStockHeavyContact(temariHeavy)&&isOriginalIchigoHurtVoice(temariVoice),fields:{temariChain,temariHeavy,temariVoice},dispose:()=>{temariChain?.dispose();temariHeavy?.dispose();temariVoice?.dispose();}};
+ const [temariChain,temariHeavy,temariVoice,temariDownJ,fly,ko,floor]=await Promise.all([loadOriginalTemariChain({signal}),loadOriginalStockHeavyContact({signal}),loadOriginalIchigoHurtVoice({signal}),loadOriginalTemariDownJ({signal}),loadOriginalIchigoZhao3Hurt({signal}),loadOriginalGroundKoArt(),loadNarutoZhao3FloorMedia({signal})]);
+ return {ready:isOriginalTemariChain(temariChain)&&isOriginalStockHeavyContact(temariHeavy)&&isOriginalIchigoHurtVoice(temariVoice)&&isOriginalTemariDownJ(temariDownJ)&&isVerifiedOriginalIchigoZhao3Hurt(fly)&&isVerifiedOriginalGroundKoArt(ko)&&isOriginalZhao3Floor(floor),fields:{temariChain,temariHeavy,temariVoice,temariDownJ,temariLaunch:{fly,ko,floor}},dispose:()=>{temariChain?.dispose();temariHeavy?.dispose();temariVoice?.dispose();temariDownJ?.dispose();fly?.dispose();floor?.dispose();for(const im of Object.values(ko?.images??{}))im.close();}};
 }
 export const loadOriginalTemariDownJ=opts=>core.load("down-j",opts),isOriginalTemariDownJ=pack=>core.is("down-j",pack);

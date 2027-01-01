@@ -60,3 +60,5 @@ export function sampleRooftopRivalFirstJContact(pack,state,target,{animationTick
 
 export const readTemariSecondJHitVO=(pack,state)=>isOriginalTemariChain(pack)&&live.has(state)&&state.id==="temari"&&state.actionLabel==="砍2"&&[209,210].includes(state.frame)?temariSecond.hit:null;
 export const readTemariThirdJHitVO=(pack,state)=>isOriginalTemariChain(pack)&&live.has(state)&&state.id==="temari"&&state.actionLabel==="砍3"&&[245,246,247].includes(state.frame)?temariThird.hit:null;
+
+export const hasTemariDownJGrant=(pack,s)=>isOriginalTemariChain(pack)&&live.has(s)&&s.id==="temari"&&s.actionLabel==="砍2"&&s.actionState===10&&s.frame>=214&&s.frame<221;
