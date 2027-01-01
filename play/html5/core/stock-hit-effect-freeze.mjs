@@ -18,3 +18,23 @@ export function stockContactEffectFreezeFrames({kind,hitType,effectType}){
  }
  return kind==="hit"?stockHitEffectFreezeFrames(hitType):0;
 }
+
+// EffectCtrl.freeze replaces the previous positive counter; no effect does
+// not resume the game. Only use this for contacts in proven source order.
+export function stockLastContactEffectFreezeFrames(contacts){
+ return contacts.reduce((ticks,c)=>stockContactEffectFreezeFrames(c)||ticks,0);
+}
+
+// A readiness contract for the narrow verified body-pair clock, NOT an
+// attack-admission rule. Plain source samples may carry the existing
+// affirmative ordinaryBodyHit, a negative steel result, or the verified
+// current owner frame. Other metadata
+// can denote detached/special ownership, so do not order it without proof.
+export function stockOrdinaryBodyEffectSample(sample,ownerFrame){
+ const vo=sample?.hitVO;
+ return Boolean(sample?.rect&&typeof vo?.id==="string"&&!vo.isBisha&&
+   !vo.id.includes("bs")&&!(vo.hitType===11&&vo.isBreakDef)&&
+   Object.keys(sample).every(k=>k==="hitVO"||k==="rect"||
+    k==="steel"&&sample.steel===false||k==="ordinaryBodyHit"&&sample.ordinaryBodyHit===true||
+    k==="sourceFrame"&&Number.isSafeInteger(ownerFrame)&&ownerFrame>0&&sample.sourceFrame===ownerFrame));
+}
