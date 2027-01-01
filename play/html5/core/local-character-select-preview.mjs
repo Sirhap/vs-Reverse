@@ -6,7 +6,7 @@ import {createStockCharacterSelect,updateStockCharacterSelect} from "./stock-cha
 import {drawStockCharacterSelect} from "./stock-character-select-paint.mjs";
 import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
 
-export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assist=null,map=null,loading=null,rematch=null,training=null,team=null,onBuiltBeforeAudio=null,onTrustedSelect=null,onArcadeChoice=null,onArcadeLoading=null,mode=21,initialMapId,mapConfirmLabel=null,enableStockRandom=false,canConfirmSelection=null,onUnsupportedSelection=null,onCancelPractice=null}) {
+export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assist=null,map=null,loading=null,rematch=null,training=null,team=null,onBuiltBeforeAudio=null,onTrustedSelect=null,onArcadeChoice=null,onArcadeLoading=null,mode=21,initialMapId,mapConfirmLabel=null,enableStockRandom=false,canConfirmSelection=null,onUnsupportedSelection=null,onCancelPractice=null,arcadeGuide=null}) {
   if(!isVerifiedOriginalCharacterSelect(chrome)||!isVerifiedOriginalSelectionContents(contents))
     throw new TypeError("Both original mode21 selection packs are required");
   const entered=performance.now(), listeners=new AbortController();
@@ -111,18 +111,21 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
   // Preserve the signed, browsable original grid. Explain the actual seat's
   // admission before confirmation; use its existing gate, not a second roster.
   let practiceGuide=null,practiceFocus=null,teamHintKey=null;
-  const teamGuide=mode===12&&team?.mayFirstFight;
-  if(teamGuide||onCancelPractice&&mode===40&&admitChoice){
+  const teamGuide=mode===12&&team?.mayFirstFight,arcGuide=mode===20&&arcadeGuide;
+  if(arcGuide||teamGuide||onCancelPractice&&mode===40&&admitChoice){
     const doc=canvas.ownerDocument;
     practiceGuide=doc.createElement("section");practiceGuide.className="practice-selection-guide";
-    practiceGuide.setAttribute("aria-label",teamGuide?"小队选择范围":"练习选择范围");
+    practiceGuide.setAttribute("aria-label",arcGuide?"闯关选择范围":teamGuide?"小队选择范围":"练习选择范围");
     const summary=doc.createElement("span"),back=doc.createElement("button");
-    const playable=teamGuide?[]:contents.grid.slots.filter(tile=>tile.id&&!tile.random&&admitChoice({seat:1,id:tile.id}));
-    summary.textContent=teamGuide?"完整招式代表：一护、露琪亚义骸、露琪亚始解；首发组合受限，换人未全部完成，原目录可预载/浏览。":"练习可操控："+playable.map(tile=>tile.name).join("、");
+    const playable=arcGuide||teamGuide?[]:contents.grid.slots.filter(tile=>tile.id&&!tile.random&&admitChoice({seat:1,id:tile.id}));
+    summary.textContent=arcGuide?arcGuide.summary:teamGuide?"完整招式代表：一护、露琪亚义骸、露琪亚始解；首发组合受限，换人未全部完成，原目录可预载/浏览。":"练习可操控："+playable.map(tile=>tile.name).join("、");
     practiceFocus=doc.createElement("output");back.type="button";back.textContent=teamGuide?"取消选队":"返回标题";
-    practiceGuide.append(summary,practiceFocus,back);canvas.before(practiceGuide);
-    back.addEventListener("click",e=>{if(e.isTrusted)(teamGuide?team.returnToTitle:onCancelPractice)();},{signal});
-    if(!teamGuide)window.addEventListener("keydown",e=>{if(e.isTrusted&&e.code==="Escape"&&!e.repeat){e.preventDefault();onCancelPractice();}},{signal});
+    practiceGuide.append(summary,practiceFocus);canvas.before(practiceGuide);
+    if(!arcGuide){
+      practiceGuide.append(back);
+      back.addEventListener("click",e=>{if(e.isTrusted)(teamGuide?team.returnToTitle:onCancelPractice)();},{signal});
+      if(!teamGuide)window.addEventListener("keydown",e=>{if(e.isTrusted&&e.code==="Escape"&&!e.repeat){e.preventDefault();onCancelPractice();}},{signal});
+    }
     signal.addEventListener("abort",()=>practiceGuide.remove(),{once:true});
   }
   function syncPracticeGuide(){
@@ -130,7 +133,18 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
     const mapStage=stage==="map",seatIndex=mapStage?0:board.seats?.findIndex(s=>!s.hidden&&s.confirmFrame===null)??-1;
     const tile=mapStage?board.maps[board.index]:board.grid?.slots[board.seats?.[seatIndex]?.slot];
     let text="";
-    if(teamGuide){
+    if(arcGuide){
+      if(stage==="loading"||board.phase==="arcade-pending"){practiceGuide.remove();return;}
+      if(tile){
+        // Random previews keep the full original roster, with the honest
+        // current draw evaluated by the very same pre-confirmation gate.
+        const candidate=tile.random?board.grid.slots[board.seats[seatIndex]?.randomPick?.slot]:tile;
+        const available=candidate&&arcGuide.mayPlay({stage,seat:seatIndex+1,id:candidate.id,fighters:fighterChoices});
+        text=(tile.random?"随机原目录 · 当前 "+(candidate?.name??"未抽选"):tile.name)+"："+
+          (available?"有限实战候选（仍需原签资源校验）":arcGuide.reselect?"原目录可选，此组合实战尚未接入":"仅浏览，实战尚未接入，不可确认");
+      }
+    }
+    else if(teamGuide){
       const key=JSON.stringify([stage,tile?.id,seatIndex,board.seats?.[0]?.teamPicks?.map(p=>p.id),
         teamOrder?.groups.map(g=>[g.focus,g.items.find(i=>i.index===1)?.id]),teamLoading?.snapshot().phase]);
       if(key===teamHintKey)return;

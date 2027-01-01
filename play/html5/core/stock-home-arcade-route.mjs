@@ -119,8 +119,17 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
         repeatBattle?.dispose();repeatBattle=getBattle?.()?.fresh?.()??null;mission=reselect;series=null;loaded=null;
       }
       phase=reselect?"reselect":"select";notice(reselect?"续关：重新选择角色与援助。":"请选择角色与援助。");
+      // Prior to initialization, signed first-stage player/assist combinations
+      // alone may start a new bounded run. Continue retains original selection
+      // (including a different faction) and the existing once-drawn boundary.
+      const mayPlay=({stage,seat,id,fighters})=>seat===1&&(stage==="fighter"
+        ?id==="ichigo"||id==="naruto"&&(!reselect||reselect.index===0)
+        :stage==="assist"&&id==="kon"&&(fighters?.[0]==="ichigo"||fighters?.[0]==="naruto"&&(!reselect||reselect.index===0)));
+      const summary="单人首关有限接入：一护＋魂、鸣人＋魂；不代表自然八关已完成。原目录可浏览。"+
+        (reselect?" 续关保留原合法选择及阵营；未接入组合按原抽取后明确停止。":" 未接入组合不可确认，不抽取关卡。");
       board=selector.startStockCharacterSelect({canvas,ctx,chrome,contents,assist,audio:selectedAudio,mode:20,enableStockRandom:true,
-        loading:laneLoading,canConfirmSelection:()=>true,onTrustedSelect:unlockAudio,
+        loading:laneLoading,canConfirmSelection:reselect?()=>true:mayPlay,arcadeGuide:{summary,mayPlay,reselect:!!reselect},onTrustedSelect:unlockAudio,
+        onUnsupportedSelection(){notice("此项实战尚未接入，可浏览原目录；未抽取关卡。");},
         onArcadeLoading(resources,receipts){
           if(!resources){phase="loading-failed";boundary("首关加载未通过校验，未进入战斗。");return;}
           phase="loaded-boundary";loaded=Object.freeze({jobs:receipts.length,spawn:[resources.map.stage.p1pos,resources.map.stage.p2pos],
