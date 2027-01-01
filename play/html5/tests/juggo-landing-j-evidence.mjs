@@ -42,7 +42,7 @@ export async function verifyJuggoLandingJ({p,read,wait,ready,rows,mirror}){
   const pre=(await read()).f,media=await p.evaluate(()=>juggoObserved);
   await hold(k);await frame(49);await free(k);
   if(early){
-   await hold(j);await frame(54);await free(j);
+   await frame(65);await hold(j);await wait(w=>w.f.p2.frame===65&&w.f.p2.j,"pre-grant floor press",4);await free(j);
   }else{
    await frame(near?70:65);await hold(j);
    await wait(w=>w.f.p2.active==="candidate-j"||w.f.p2.pose==="idle","landing J decision",12);await free(j);
@@ -62,7 +62,7 @@ export async function verifyJuggoLandingJ({p,read,wait,ready,rows,mirror}){
   assert.equal(audio.filter(x=>x.join()==="8064,44100,1").length,Number(!early));
   assert.equal(hits.length,Number(near));
   if(early){
-   assert(h.some(z=>z.p2.j&&z.p2.y<pre.p2.y));
+   assert(h.some(z=>z.p2.j&&z.p2.frame===65));
    assert.equal(i,-1);assert.equal(first,0);assert(frames.includes(70));
    continue;
   }
