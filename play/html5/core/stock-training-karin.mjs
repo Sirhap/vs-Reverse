@@ -332,11 +332,14 @@ function stepGround(entry, a, target, input, clock, constrainedX, clear, move) {
 function advanceShots(entry, old, next, clock) {
   const pack = entry.karinProjectiles;
   if (!pack || clock.mode !== 40 || old.slot !== "p2") return next;
-  const shots = (old.karinShots ?? []).map(q => advanceKarinProjectile(pack, q, {
-    animation: clock.animation, stage: clock.stage, speedPlus: clock.speedPlus ?? .5
-  })).filter(Boolean);
+  const opts = {animation: clock.animation, stage: clock.stage, speedPlus: clock.speedPlus ?? .5};
+  const shots = (old.karinShots ?? []).map(q => advanceKarinProjectile(pack, q, opts)).filter(Boolean);
   const spawn = fireKarinProjectile(pack, next.karinGround, { ...next, actorSymbol: symbol }, clock.tick);
-  if (spawn) shots.push(spawn);
+  // Original GameMainLogicCtrler renders the appended sprite in the same live vector.
+  if (spawn) {
+    const shot = advanceKarinProjectile(pack, spawn, opts);
+    if (shot) shots.push(shot);
+  }
   const air=entry.karinAir,airShots=(old.karinAirShots??[]).map(q=>stepKarinAirU(air,q,{animation:clock.animation,stage:clock.stage,speedPlus:clock.speedPlus??.5})).filter(Boolean);
   const airSpawn=air&&fireKarinAirU(air,next.karinAir,{...next,actorSymbol:symbol},clock.tick);
   if(airSpawn)airShots.push(airSpawn);
