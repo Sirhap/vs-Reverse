@@ -16,7 +16,13 @@ test("air U source first qi, original move/air budget and F94 follow",()=>{
  const s=createStockJump("ichigo",{x:410,y:520,facing:1,inAir:true,phase:"rise",frame:59,vecY:-11,dampingY:.5,controllerOnFloor:false,jumping:true});
  const a={...s,id:"ichigo",slot:"p1",alive:true,active:"move",pose:"jump",move:{jumpState:s},grounded:false,qi:0};
  const n=enterIchigoAirU(a,{skill:true},ctx);assert(n);assert.deepEqual([n.frame,n.vecY,n.dampingY,n.airHitTimes,n.jumpTimes,n.qi],[103,-5,.5,0,0,5]);assert.equal(enterIchigoAirU({...a,airJSpent:true},{skill:true},ctx),null);
+ const both={skill:true,super:true};
+ assert.equal(enterIchigoAirU({...a,qi:298},both,ctx)?.qi,300,"U precedes air I and caps its own +5");
+ assert.equal(enterIchigoAirU({...a,airJSpent:true},both,ctx),null);
+ assert.equal(enterIchigoAirU(a,{...both,attack:true},ctx),null);
+ assert.equal(enterIchigoAirU(a,{super:true},ctx),null);
  const chain={...a,active:"ichigo-air-j",frame:94,airJSkill:true,airJSpent:true,vecX:0,vecY:0};assert.equal(enterIchigoAirU(chain,{skill:true},ctx).frame,103);
+ assert.equal(enterIchigoAirU(chain,both,ctx)?.frame,103);
  assert.equal(enterIchigoAirU({...chain,frame:93},{skill:true},ctx),null);
  let cur=n;const cues=[];for(let i=0;i<7;i++){cur=advanceIchigoAirU(cur,{...ctx,animation:true});if(cur.airUCue)cues.push(cur.airUCue);}
  assert.deepEqual(cues,[84,87]);assert.equal(cur.airUFire,true);assert.equal(cur.frame,110);

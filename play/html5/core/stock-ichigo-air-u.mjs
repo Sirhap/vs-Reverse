@@ -14,7 +14,8 @@ export const STOCK_ICHIGO_AIR_U_PROJECTILE=F({marker:107,rect:F({x:left,y:top,wi
 export const readIchigoAirUBody=f=>Number.isInteger(f)&&f>=103&&f<=119?body:null;
 const physics=(s,c)=>stepStockJumpPhysics(s,{stage:c.stage,camera:{zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect},speedPlus:c.speedPlus??.5,actorSpeedPlus:c.speedPlus??.5});
 export function enterIchigoAirU(a,input,c){
- if(c.mode!==40||c.ichigoAirU!==true||c.actionEnabled===false||a.id!=="ichigo"||a.slot!=="p1"||!a.alive||!input.skill||input.super)return null;
+ // renderAirAction checks skillAIR before bishaAIR. #642 has no air I label.
+ if(c.mode!==40||c.ichigoAirU!==true||c.actionEnabled===false||a.id!=="ichigo"||a.slot!=="p1"||!a.alive||!input.skill)return null;
  // The F94 callback reopens only skillAIR; an old held J cannot veto it.
  const fromJ=a.active==="ichigo-air-j"&&a.frame>=94&&a.frame<98&&a.airJSkill,fromMove=!input.attack&&a.active==="move"&&a.inAir&&!a.airJSpent&&a.move?.jumpState&&["rise","midair","descent","fall"].includes(a.move.jumpState.phase);
  if(!fromJ&&!fromMove)return null;
