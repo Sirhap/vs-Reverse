@@ -1,8 +1,8 @@
 # P0-05b：普通单人对电脑完整对局
 
-**状态：** 认领中（依赖均完成；先复审代表实战及完整对局/重开差距）
+**状态：** 已完成（A/B/C 三项按已签代表范围真实验收；正常单人对电脑胜负、设置与实际重开闭环通过）
 
-**认领方：** 原 Dot（独立云端协作者，2027-01-02 02:35 UTC+08:00；07a 已释放，当前仅本票）
+**认领方：** 原 Dot（独立云端协作者；2027-01-02 A/B/C 完成并释放）
 
 **依赖：** P0-05a、P0-06b、P0-03c
 
@@ -13,7 +13,7 @@
 ## 验收
 
 - [x] 至少两种支持配置，玩家与真实 CPU 各有胜/负路径；KO、超时、两边攻击、下一回合及终局。
-- [ ] 血量/时间/改键/音量/难度按原模式保存并生效；设置不改无关判定；无参数正常路径。
+- [x] 血量/时间/改键/音量/难度按原模式保存并生效；设置不改无关判定；无参数正常路径。
 - [x] 退出后回到正式选人/标题并开新局，无旧输入、血量或结果；实机音画及失败边界。
 
 ## 执行规则
@@ -38,3 +38,9 @@
 - 真实无参首页浏览器（候选 `8a0f478`，真 UI OPTION LIFE50%/TIME60、原一护/鸣人、魂/我爱罗、现世；物理方向/J、未写HP/时钟/随机，无P2人控；既有Playwright虚拟scheduler逐真实原回调推进，非墙钟录像）：两局真实P1普通 KO 后比分1:0→2:0；第一局P1受真CPU攻击500→410、末KO time52/div15，第二局实际P1剩480，真实 tick2207/F132/k1 raw40、P2 20→0、time53/div10，原胜者动作61/F942 等胜姿真实表现。
 - 终局真物理持J回到两席空选人、旧world停tick；释放旧键后两席/援助/现世真实重选、原六签 job 依序全部完成，第二场同Document无导航、同URL；新F58锁、F88开，真实同clock R3/60/div10→R1/60/div10，首减秒**21个原动画而非31**。新局比分0:0、HP500各自、Qi0、耐100、两援槽100、首开放无旧攻击/伤害/结果且无人工P2。随后实际P1 F131真40伤500→460；自然CPU F132真普通20伤410→390（其前已出现另真实伤害），原#519/#662图集实际绘制38/7次，原7423/16128采样AudioBuffer实际running；不冒称人耳音压或第二场所有技能。全程 EXIT0、无pageerror，日志 SHA256 `4722407e804aece59955a42f699979001f37471e597881f3382d4572b84945e8`。最初一个设置字段观察误读未入战；后一低效重复全账本读取在未获得终局前取消，不记业务红或验收通过；最终仅以本次真实完整回放为准。
 - 正常入口复验 `node play/html5/tests/stock-default-cpu-series-reopen.browser.mjs`（静态 `BVN_PREVIEW_URL`、实际Chromium、Playwright）；Node `node --test play/html5/tests/{stock-cpu-series-clock,battle-clock,local-duel-input,local-duel-result-flow,stock-completed-series-exit,stock-cpu-opening-trial,stock-default-cpu-pause-input,stock-fighter-life,stock-local-series-lease,stock-rematch-timed-result}.test.mjs`。失败边界为复制TIME/receipt、修改后的旧时钟、跨模式、重复签收和物理旧输入拒绝；另引已有 OPT-4 的真实暂停→GAME TITLE先NO再YES回标题、05a/04b原媒体拒绝与恢复，不冒充本场重复缺件/断网。规范轴：只新增CPU真终局时钟owner和一次签收，保持旧真实结果及既有双方资源初始化；规格轴：本项真实KO非零余数、正式两席重选、新局恢复、双向真实动作/音画与失败保护均已达到代表边界。90秒设置独立分片仍待对应验收，不自动关闭整票。
+
+### C：正式 Mode22 原设置持久化与真实倒计时（已验）
+
+- 独立复审原正式证据：OPT-3 `025-opt-3.md` / `stock-default-fighter-life.browser.mjs` 命令真实 OPTION LIFE .5/1/2/3/5 五场各500/1000/2000/3000/5000及实际 HUD/伤害，取消草稿、APPLY重载；OPT-4 `026-opt-4.md` / `stock-default-fight-time.browser.mjs` 真30秒超时按HP判胜、下一轮30及∞持续、暂停/恢复/退出；OPT-2 `018-opt-2.md` / `stock-default-key-config.browser.mjs` 内外 APPLY/重载，实体F取代旧J真F131/原音，H真实行走与跨场持键隔离；OPT-1 `017-opt-1.md` / `stock-default-volume-controls.browser.mjs` 正式 Mode22 双路WebAudio 独立静音/增益、真实标题/选人/战斗与原音；06b `0c4e8ee2` 冷 OPTION 1/6 都取原任务模型初始Level6，`605d9a86` 同文档已初始化原闯关Lv2→OPTION6→Mode22仍继承2、实际决策/走位，符合原 MessionModel.as:10,63–91 和 GameCtrl.as:312–335，不把冷模式改变原固定难度当目标。设置不改变无关原HitVO/伤害规则，练习Mode40扩展证据不替代以上正式场。画质OPT-5 LOW/BEST原判定对照为练习，原全局LOW FPS及所有矢量效果仍未恢复；不扩张本票为全部画质、NORMAL操作模式或全角色。
+- 新实机 `a7988646` 正常无参首页，真实键盘 OPTION 设置 TIME90、LIFE200%、APPLY，读真实存储 `["90","2"]`；刷新新Document后读取仍相同，直接经正常菜单选一护/鸣人、魂/我爱罗、现世入Mode22。真实开局R1 tick522 TIME90 HP2000:2000；tick587 TIME89 HP1960:2000；tick650 TIME88 HP1910:2000，显示原计时和自然CPU造成实际血量变化。未注入RNG/HP/时钟，EXIT0、无pageerror，日志 SHA256 `941fbc51782f156ab7f80689f878938414e965ab0958b8f4b0d70a13c3c90dbf`。复验 `node play/html5/tests/stock-default-fight-time-90.browser.mjs`（同原签静态URL/Chromium），新专项44行独立测试、不改30/∞与公用fixture。已有原音画实证来自其他正式组合，不称该新90组合P1真实J或全90秒终局亦已验证。早期新增夹具先到88后因未获P1命中而退出，后两次额外打开OPTION/APPLY的夹具在真实选人入口超时且未采集具体失败事件，无法归因生产；最终采用更直接的合法新Document→菜单→对战流程实际通过，不把失败夹具或额外P1/音画断言合入。
+- 规范轴与规格轴独立只读无P0/P1阻断，90秒当前设置源与正式首局数据均得到真实验证；`289f0e68` 只修改终局时钟签收路径及初场空票据守卫，新90设置与资源/首次场 native行为未修改；其R1与真实第二局均已通过B场。A/B/C三个验收项全部勾选，P0-05b 代表普通单人对电脑闭环完成并释放。P0 详情16/20；07b、08a真实依赖已满足，执行方须先检查认领，再单票推进。旧279票不自动勾选、整队与完整闯关仍单独验收。
