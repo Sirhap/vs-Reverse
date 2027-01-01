@@ -1,6 +1,6 @@
 # P0-05a：正式练习入口完整闭环
 
-**状态：** 认领中（A/B 与 C 离线通过，继续第二代表阵容）
+**状态：** 认领中（A/B、离线及双角色双图通过，继续核验不同援助）
 
 **认领方：** Dot-03a（独立云端协作者，2027-01-02 01:08 UTC+08:00；04b 已释放，当前只认领本票）
 
@@ -48,3 +48,9 @@
 - 复用 04b D（`29f3fe6969f538c0924eae285cfd8d53be11deeb`）真实义骸首击 manifest 坏签拒绝、流魂街 front.png 缺失拒绝、修复后第三次选人六签恢复的证据。本片重新验证离线安装、重试和断网对局。原测试在准备中按 J 后一直等选人，实际停留标题。按 preview.mjs 的 PRACTICE_READY_NOTICE，仅在显示准备好且练习仍聚焦时再次真实按 J，明确不可用仍失败。
 - `python3 tests/helpers/serve-offline-faults.py --port 8096 --fault-file /tmp/05fault`（初值 ok），`BVN_PREVIEW_URL=http://127.0.0.1:8096/html5/ BVN_OFFLINE_FAULT_FILE=/tmp/05fault CHROMIUM_PATH=/usr/bin/chromium node tests/stock-offline-assets.browser.mjs`。真实 SW 索引 404 和内容损坏各拒绝一次，均无安装 marker，可重试。恢复后 4334 条缓存与清单 URL 集合相等，含 3153 素材。断网重载验签成功，出现准备完成提示，按 J 后触控选择一护/鸣人、魂/我爱罗、现世，Mode40 双 HP1000，实体 A 移动，navigator.onLine=false。
 - 实测 dd60ee0 经重建的 `4280642b1841bf68a1550dfef2a63f5599063bf7828afd1e5e493cc7810353af`。后续快进至 6b8c984，库存 --check 再次报 stale，重建仅同步首页 bvn-release 至 b8ab3b97…，校验通过。未将前一快照的断网结果外推为新快照已重装。Python 库存及登记测试 8/8。
+
+### C2 · 直选始解露琪亚的实战、双席援助与退出
+
+- `BVN_PREVIEW_URL=http://127.0.0.1:8096/html5/ CHROMIUM_PATH=/usr/bin/chromium BVN_RUKIA_SHIKAI_DIRECT=1 BVN_RUKIA_TOUCH=1 BVN_RUKIA_GARRA_ASSIST=loop node tests/stock-default-rukia-training.browser.mjs`。从真实无参首页开始，第一次测试等待选人超时。与 C1 相同，页面提示准备完成时需再次确认，实测可见提示后用键盘 J 再进。未改页面或战斗逻辑。复用原始解/出招表/我爱罗用例，援助声音只截取本次召唤后的真实播放，避免混入前一段 J。
+- 现世直选 `rukia_shijie` 对鸣人（魂、我爱罗），原 #952、外层 F3、头像像素，可信触控 K 跳 F58、走速 9、J+K 拒绝二次变身，J 空挥与 F155 命中 30、#519 及 8064/7423 样本、P2 键盘反击 20，双向实际恢复至 1000。Esc/W/J 进入原 #2219 及始解出招表，触控 BACK、键盘恢复。
+- 触控 P2 Numpad6，原 F44 分离、子 F7 命中 50，64 种受击帧龄，重复召唤拒绝，120 有效世界回调后双方援助 100。真实 Canvas 主/子绘制 190/81 次，PCM 10/8/27/53/6/10。再以键盘 O 与触控同召，切入独占 30/44 回调，魂绘制 103 次、入口原声 1 次，双援助仍在场时暂停，触控回标题，继续 900ms 无旧援助绘制或声音新增。结合 A/B 一护现世、流魂街，已覆盖两名代表可控角色与两张实图，未开放不合法配对。相关 Node 测试 55/55，继续额外援助组合核验。

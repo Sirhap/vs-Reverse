@@ -125,7 +125,8 @@ async function run(){
   assert((await p.goto(url.href)).ok());
   const state=()=>p.evaluate(()=>{
     const t=window.bvnStockTitleEvidence,s=window.bvnCharacterSelectEvidence,g=window.bvnStockTrainingFightEvidence;
-    return {t:t&&{phase:t.phase,gen:t.generation,boot:t.boot,frame:t.rootFrame,ready:t.titleInput,menu:t.menuInput,rows:t.rows},
+    const status=document.querySelector("#asset-status");
+    return {notice:status&&!status.hidden?status.textContent:null,t:t&&{phase:t.phase,gen:t.generation,boot:t.boot,frame:t.rootFrame,ready:t.titleInput,menu:t.menuInput,rows:t.rows},
       s:s&&{stage:s.stage,fighters:s.fighters,mode:s.mode,ready:s.inputReady,seats:s.seats,map:s.mapId,zones:s.mapPaint?.hitZones,
         boundary:s.trainingBoundary,loading:s.loading,events:s.events?.filter(e=>e.type==="load-complete").map(e=>e.job.id)},
       g:g&&{actors:g.actors,hud:g.hud&&{timer:g.hud.timer,portraitManifest:g.hud.portraitManifest,portraits:g.hud.draws.filter(x=>["portrait-rukia","portrait-rukia_shijie","portrait-naruto"].includes(x.id)).map(x=>[x.seat,x.id])},pause:g.pause,returned:g.returnedToTitle,
@@ -158,6 +159,18 @@ async function run(){
     await until(()=>failed.some(path=>path.endsWith(sharedPath)),"shared original effect rejected");
     await p.clock.runFor(700);assert(!(await state()).g);
     console.log(JSON.stringify({rejectedCorruptAsset:failed[0],battleCreated:false}));return;
+  }
+  const trainingLoop=process.env.BVN_RUKIA_GARRA_ASSIST==="loop";
+  if(trainingLoop){
+    assert(directShikai&&!directSlice&&touchCombat);
+    const result=await until(w=>w.s?.stage==="fighter"||w.t?.menu&&w.notice?.startsWith("练习素材已准备好")||
+      w.notice?.startsWith("暂时无法进入练习"),"practice preparation");
+    if(!result.s?.stage){
+      assert(result.notice.startsWith("练习素材已准备好"),result.notice);
+      assert(result.t.rows.some(r=>r.key==="training"&&r.focused));
+      console.log(JSON.stringify({retry:result.notice}));
+      await p.keyboard.down("KeyJ");await p.clock.runFor(110);await p.keyboard.up("KeyJ");
+    }
   }
   const board=stage=>until(w=>w.s?.mode===40&&w.s.ready&&w.s.stage===stage,stage,{n:1600});
   if(process.env.BVN_PRACTICE_SELECTION_GUIDE){
@@ -293,7 +306,7 @@ async function run(){
       }
       assert.deepEqual(errors,[]);return;
     }
-    if(process.env.BVN_RUKIA_GARRA_ASSIST){
+    async function verifyAssistExit(){
       const {verifyRukiaGarraAssist}=await import("./helpers/verify-rukia-garra-assist.mjs");
       await verifyRukiaGarraAssist({p,c,until,directShikai,touchCombat});
       if(directShikai){
@@ -310,6 +323,7 @@ async function run(){
       }
       assert.deepEqual(errors,[]);return;
     }
+    if(process.env.BVN_RUKIA_GARRA_ASSIST&&!trainingLoop)return verifyAssistExit();
     if(process.env.BVN_RUKIA_ACTIVE_ASSIST){
       const {verifyRukiaActiveAssist}=await import("./helpers/verify-rukia-active-assist.mjs");
       await verifyRukiaActiveAssist({p,c,until,directShikai,touchCombat});
@@ -359,6 +373,14 @@ async function run(){
     if(verifyWanKai&&process.env.BVN_SHIKAI_BURST_AFTER_WANKAI==="1"){const {verifyGigaiBurst}=await import("./helpers/verify-rukia-gigai-burst.mjs");await verifyGigaiBurst({p,until,approach,down,up,touchCombat,actorSymbol:952});}
     const reciprocal=process.env.BVN_RUKIA_RECIPROCAL_HP==="1";
     if(reciprocal){const {verifyRukiaReciprocalHp}=await import("./helpers/verify-rukia-reciprocal-hp.mjs");await verifyRukiaReciprocalHp({p,transformed:verifyWanKai});}
+    if(trainingLoop){
+      const {verifyRepresentativeMoveList}=await import("./helpers/representative-move-list.mjs");
+      await verifyRepresentativeMoveList({p,id:selectedId,readPause:async()=>(await state()).g?.pause});
+      await verifyAssistExit();
+      assert.equal(p.url(),url.href);
+      assert(![...requests].some(path=>path.endsWith(".swf")));
+      return;
+    }
     if(process.env.BVN_SHIKAI_AIR_BOUNDARIES==="1"){const {verifySelectedShikaiAirBoundaries}=await import("./helpers/verify-selected-shikai-air-boundaries.mjs");await verifySelectedShikaiAirBoundaries({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_SHIKAI_SWORD_CANCEL==="1"){const {verifyShikaiSwordCancel}=await import("./helpers/verify-shikai-sword-cancel.mjs");await verifyShikaiSwordCancel({p,c,until,down,up,touchCombat});}
     if(process.env.BVN_SHIKAI_THROWS==="1"){const {verifyShikaiThrows}=await import("./helpers/verify-shikai-throws.mjs");await verifyShikaiThrows({p,c,until,down,up,touchCombat});}

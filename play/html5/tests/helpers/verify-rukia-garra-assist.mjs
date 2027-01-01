@@ -21,6 +21,7 @@ export function recordRukiaGarraAssist(){
   };
 }
 export async function verifyRukiaGarraAssist({p,c,until,directShikai,touchCombat}){
+  const priorCues=await p.evaluate(()=>window.__rukiaGarra.voice.length);
   const read=()=>p.evaluate(()=>bvnStockTrainingFightEvidence.rows.at(-1));
   const rows=()=>p.evaluate(()=>bvnStockTrainingFightEvidence.rows);
   const wait=(fn,label,options)=>until(w=>w.g?.r&&fn(w.g.r,w.g),label,options).then(w=>w.g.r);
@@ -61,7 +62,7 @@ export async function verifyRukiaGarraAssist({p,c,until,directShikai,touchCombat
   assert(ages.has(0)&&ages.has(63));assert.equal(ages.size,64);
   assert(hurt.some(r=>r.p1.frame===(directShikai?957:861)));assert(hurt.every(r=>r.p1.hp===950));
   assert(ran.some(r=>r.garra?.child?.frame===30&&!r.garra.child.visible));
-  const media=await p.evaluate(()=>window.__rukiaGarra);assert(media.actor>20&&media.child>10);
+  const media=await p.evaluate(n=>({...window.__rukiaGarra,voice:window.__rukiaGarra.voice.slice(n)}),priorCues);assert(media.actor>20&&media.child>10);
   assert.deepEqual(media.voice.map(x=>x.id),[10,8,27,53,6,10]);assert(media.voice.every(x=>x.state==="running"));
   await wait(r=>r.p2.fzqi===100&&r.p1.hp===1000,"Mode40 original independent gauge and HP refill");
   const hud=await p.evaluate(()=>bvnStockTrainingFightEvidence.hud.assists);assert.deepEqual(hud.map(x=>[x.id,x.fzqi]),[["kon",100],["garra",100]]);
