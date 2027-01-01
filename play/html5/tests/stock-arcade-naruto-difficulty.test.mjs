@@ -80,7 +80,7 @@ test("authentic source dash command spends once, advances F35/44/49 and resumes 
  assert.equal(cpu.read().phase,"neutral");assert(cpu.read().decision.draws.some(d=>d.id==="attack"));
 });
 test("authentic high-level controller rejects forged scope or stage before RNG, and never rerolls unsupported source skill",()=>{
- for(const opts of [{mission:{...m},map},{mission:mission(1),map},{mission:mission(6,.5),map},{mission:m,map:{...map}},{mission:m,map,level:5}]){
+ for(const opts of [{mission:{...m},map},{mission:mission(6,.5),map},{mission:m,map:{...map}},{mission:m,map,level:5}]){
    assert.equal(make({...opts,rng:()=>assert.fail("invalid constructor consumed RNG")}),null);
  }
  const {cpu}=create(m,{1:.95,3:0},{distance:30});assert.equal(cpu.read().reason,"skill2");
@@ -105,4 +105,27 @@ test("only the actual F35–43 dash grants super draws, not F34 startup/F44 brak
     frame>=35&&frame<44?[["bisha",2],["bishaUp",0],["bishaSuper",2]]:[]);
   n=step(a,{},true);
  }
+});
+
+test("authentic Level1 distant dash uses the strict .5 gate and the same original signed motion",()=>{
+ const run=mission(1),w=world(run);
+ const decide=value=>{let i=0;const cpu=make({mission:run,map,rng:()=>i++===0?value:.95});
+   assert(cpu);cpu.afterWorld(w,{tick:1},true);return cpu;};
+ const c=decide(.02677133445);assert.equal(c.read().reason,null);
+ const key=c.next({enabled:true});assert.equal(key.dash,true);assert.equal(threshold(c,"dash"),.5);
+ assert.equal(decide(.05).next({enabled:true}).dash,undefined);
+ const ctx={...w,actionEnabled:true,tick:3,animation:false};
+ let n=dash.stepStockArcadeNarutoGroundDash(w.p2,w.p1,key,ctx,{mission:run,map});
+ assert(n);assert.equal(n.dash.frame,34);assert.equal(n.actor.energy,80);
+ const frames=[];
+ for(let tick=3;tick<35&&n.actor.active==="dash";tick++){
+   const a={...n.actor,renderX:n.actor.x,renderY:n.actor.y},state={...w,tick,outerTick:tick,p2:a};
+   c.afterWorld(state,{tick:tick-1},true);assert.equal(c.read().reason,null);assert.equal(c.read().phase,"dashing");
+   n=dash.stepStockArcadeNarutoGroundDash(a,w.p1,c.next({enabled:true}),{...ctx,animation:true,tick},{mission:run,map});
+   assert(n);frames.push(n.dash.frame);
+ }
+ assert.deepEqual([frames[0],frames.find(f=>f===44),frames.at(-1)],[35,44,49]);assert.equal(n.actor.frame,1);
+ assert.equal(n.actor.energy,80);
+ const wrong=make({mission:run,map,rng:()=>assert.fail("forged stage cannot sample")});
+ wrong.afterWorld({...w,stage:{...map.stage}},{tick:1},true);assert.equal(wrong.read().reason,"actor-state");
 });

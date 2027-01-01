@@ -22,7 +22,7 @@ export async function loadStockCpuGroundDash(){
 }
 function create(art,effects,{getSfxGain,resources=null,receipts=null}={}){
   const arcade=resources?.mode===20&&ownsStockBattleLoadingReceipts(resources,receipts)&&
-    isStockArcadeNarutoFirstStage(resources.mission)&&resources.mission.aiLevel>=2&&isVerifiedOriginalMode40MuyecunPack(resources.map);
+    isStockArcadeNarutoFirstStage(resources.mission)&&isVerifiedOriginalMode40MuyecunPack(resources.map);
   if(resources&&!arcade)return null;
   const accepted=new WeakSet(),events=new WeakSet();
   const audio=createLocalRoundAudio(effects.audio,[18],{getSfxGain});

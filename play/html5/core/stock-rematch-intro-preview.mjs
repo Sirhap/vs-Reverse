@@ -73,7 +73,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   const cpu=cpuController??cpuTrial;
   const initial=initialCpu||initialLocal||initialArcade;
   const mode=initialArcade?20:initialCpu?22:21;
-  if(initialArcade&&(initialLocal||initialCpu||(play&&resources?.mission?.aiLevel!==1&&(!ownsStockArcadeCpuGroundDash(play.cpuDash,resources)||!ownsArcadeFirstStageContact(cpu,resources?.mission,resources?.map)))||!isStockArcadeNarutoFirstStage(resources?.mission)||
+  if(initialArcade&&(initialLocal||initialCpu||(play&&(!ownsStockArcadeCpuGroundDash(play.cpuDash,resources)||!ownsArcadeFirstStageContact(cpu,resources?.mission,resources?.map)))||!isStockArcadeNarutoFirstStage(resources?.mission)||
      buildRequest?.mapId!==resources.map.scene||typeof onArcadeStageBuilt!=="function"||typeof onArcadeRoundOpen!=="function"))return false;
   if(!isVerifiedStockBattleResources(resources)||resources.mode!==mode||transfer?.mode!==mode||
      buildRequest?.type!=="build-game"||buildRequest.mode!==mode||

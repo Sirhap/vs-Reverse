@@ -16,11 +16,11 @@ export function ownsArcadeFirstStageContact(cpu,mission,map){const own=signed.ge
 export function createArcadeLevelOneFirstContact({rng=Math.random}={}){return create(rng);}
 export function createArcadeFirstStageContact({mission,map,level=mission?.aiLevel,rng=Math.random}={}){
  if(!isStockArcadeNarutoFirstStage(mission)||mission.attackRate!==1||mission.hpRate!==1||level!==mission.aiLevel||
-    !Number.isInteger(level)||level<2||level>6||!isVerifiedOriginalMode40MuyecunPack(map)||typeof rng!=="function")return null;
+    !Number.isInteger(level)||level<1||level>6||!isVerifiedOriginalMode40MuyecunPack(map)||typeof rng!=="function")return null;
  const cpu=create(rng,level,mission,map);signed.set(cpu,{mission,map});return cpu;
 }
 function create(rng,level=1,mission=null,map=null){
- const high=level!==1;
+ const high=level!==1,signedDash=mission!==null;
  let moveFrame=0,commands=still,phase="neutral",reason=null,decision=null,contact=null,contacts=0,round=0;
  const stop=why=>{reason=why;phase="boundary";commands=still;};
  return Object.freeze({next:({enabled})=>enabled&&!reason?commands:still,
@@ -32,10 +32,11 @@ function create(rng,level=1,mission=null,map=null){
     if(s.phase!=="battle"||s.freeze>0){commands=still;return;}
     if(!s.animation)return;
     const a=s.p1,b=s.p2;
+    if(signedDash&&(s.mode!==20||s.arcadeMission!==mission||s.stage!==map.stage||a?.id!=="ichigo"||a.slot!=="p1"||b?.id!=="naruto"||b.slot!=="p2")){stop("actor-state");return;}
     if(high&&(s.mode!==20||s.arcadeMission!==mission||s.stage!==map.stage||a?.id!=="ichigo"||a.slot!=="p1"||
       b?.id!=="naruto"||b.slot!=="p2"||!a.grounded||!b.grounded||a.y!==map.stage.playerBottom||b.y!==a.y||
       !Number.isFinite(b.energy)||b.energy<0||!Number.isFinite(b.qi??0)||(b.qi??0)<0||(b.qi??0)>300)){stop("actor-state");return;}
-    const dashing=high&&b.active==="dash"&&ownsStockArcadeNarutoDash(b,mission,map)&&b.frame>=34&&b.frame<49&&b.actionState===(b.frame<44?15:0);
+    const dashing=signedDash&&b.active==="dash"&&ownsStockArcadeNarutoDash(b,mission,map)&&b.frame>=34&&b.frame<49&&b.actionState===(b.frame<44?15:0);
     const attacking=b.active==="attack"&&b.actionLabel==="砍1",hurt=b.active==="hurt"&&b.actionState===21;
     if(!(dashing||attacking||hurt||b.active==="move"&&b.actionState===0&&(!high||["idle","walk"].includes(b.pose)))||b.inAir||a.inAir||a.y!==b.y||s.stage.id!=="muyecun"||
        ![a,b].every(x=>x.alive&&Number.isFinite(x.renderX)&&Number.isFinite(x.renderY))){stop("actor-state");return;}
@@ -78,8 +79,8 @@ function create(rng,level=1,mission=null,map=null){
     const defense=sample("defense",prob("defense",attack?.5:0));
     const competing=["skill2","skill1","zhao3","zhao2",...(j?[]:["zhao1"])].find(k=>skills.includes(k));
     const earlier=high&&ready?(assist?"assist":selectedCatch):null;
-    const blocked=earlier??supers.at(-1)??(follow&&j?"naruto-j2":competing??(ready&&!j&&defense?"defense":!high&&ready&&!j&&dash?"dash":ready&&!j&&!dash&&jump?"jump":null));
-    const dashRequest=high&&ready&&!j&&dash&&!blocked;
+    const blocked=earlier??supers.at(-1)??(follow&&j?"naruto-j2":competing??(ready&&!j&&defense?"defense":!signedDash&&ready&&!j&&dash?"dash":ready&&!j&&!dash&&jump?"jump":null));
+    const dashRequest=signedDash&&ready&&!j&&dash&&!blocked;
     decision=Object.freeze({tick:s.outerTick,moveFrame,inAttackRange:inRange("attack"),draws:Object.freeze(draws),
       ...(high?{action:blocked?"boundary":dashRequest?"dash":dashing?"dashing":j?"attack":left||right?"walk":"idle"}:{})});
     if(blocked){stop(blocked);return;}

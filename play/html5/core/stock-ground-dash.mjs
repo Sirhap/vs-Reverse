@@ -305,7 +305,7 @@ export function ownsStockArcadeNarutoDash(a,mission,map){
  return !!own&&own.mission===mission&&own.map===map&&a.arcadeNarutoDash.frame===a.frame;
 }
 export function stepStockArcadeNarutoGroundDash(a,b,input,c,{mission,map}={}){
- if(!isStockArcadeNarutoFirstStage(mission)||mission.aiLevel<2||!isVerifiedOriginalMode40MuyecunPack(map)||
+ if(!isStockArcadeNarutoFirstStage(mission)||!isVerifiedOriginalMode40MuyecunPack(map)||
     c.mode!==20||c.arcadeMission!==mission||c.stage!==map.stage||a?.id!=="naruto"||a.slot!=="p2"||
     a.actorSymbol!=null&&a.actorSymbol!==737||b?.id!=="ichigo"||b.slot!=="p1"||
     a.alive!==true||!a.grounded||a.inAir||a.y!==map.stage.playerBottom||a.platformContact||

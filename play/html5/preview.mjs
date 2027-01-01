@@ -1989,8 +1989,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
                 reciprocalRole(id,label)?byId[id].reciprocal.images[id]:byId[id].basic.images[id]};
               let play=null;
               if(params.get("rematch-play")==="original"){
-                const arcadeHigher=initialArcade&&handoff.resources.mission.aiLevel!==1;
-                if(arcadeHigher&&!stagedCpuDash)return false;
+                if(initialArcade&&!stagedCpuDash)return false;
                 if(!narutoFxModule.isVerifiedOriginalNarutoJ1Fx(narutoEffect))return false;
                 const waitInputs=[[window,"keydown"],[controls,"pointerdown"]];
                 const freshGuard=byId.naruto.guard;
@@ -2043,11 +2042,11 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
                   play.narutoZhao3={pack:zhao3Pack,breakfall:zhao3Hurt.breakfall,floorPack:zhao3Floor,floorAudio:audioFactory.createLocalRoundAudio(zhao3Floor.audio,[16,22],{getSfxGain}),fxPack:skillFx,fxAudio:audioFactory.createLocalRoundAudio(skillFx.audio,[2,6,9,26,27,31],{getSfxGain}),audio:audioFactory.createLocalRoundAudio({...buffers,...zhao3Hurt.audio},[...ids,2,...(zhao3Hurt.breakfall?[485,495]:[])],{getSfxGain})};
                 }
                 if(initialCpu&&stagedCpuDash)play.cpuDash=stagedCpuDash.create({getSfxGain});
-                if(arcadeHigher){
+                if(initialArcade){
                   play.cpuDash=stagedCpuDash.create({getSfxGain,resources:handoff.resources,receipts:handoff.loadingReceipts});
                   play.cpuController=arcadeLevel1.createArcadeFirstStageContact({mission:handoff.resources.mission,map:handoff.resources.map});
                   if(!play.cpuDash||!play.cpuController)return false;
-                }else if(initialArcade)play.cpuController=arcadeLevel1.createArcadeLevelOneFirstContact();
+                }
                 if(initialCpu&&cpuFlowApi){if(sourceCpuLevel!==6)return false;play.cpuTrial=cpuFlowApi.createStockCpuOpeningTrial();}
                 if(initialCpu&&cpuContinuousApi)play.cpuController=cpuContinuousApi.createStockCpuLiveNeutral({level:sourceCpuLevel,narutoZhao3:!!zhao3Pack,narutoGroundU:!!play.narutoGroundU,narutoAirJ:!!play.narutoAirJ,narutoGroundBisha:!!play.narutoBisha,guardTarget:!!ichigoGuard,ordinaryAssist:!!stagedGarra&&!!ichigoGuard,ordinaryGroundDash:!!stagedCpuDash,groundedJump:cpuGroundedJump,groundUGuard:play.ichigoGroundU?.guardContact===true,groundUGuardBreak:play.ichigoGroundU?.guardBreak===true,groundUGuardZeroHpBreak:play.ichigoGroundU?.guardZeroHpBreak===true,groundUGuardLethal:play.ichigoGroundU?.guardChipKo===true});
                 if(fightKo){
