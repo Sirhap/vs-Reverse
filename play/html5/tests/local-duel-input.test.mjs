@@ -65,3 +65,59 @@ test("P2 original Numpad4 skill remains absent unless the specific fight lane ad
   keyboard(root,"keyup","Numpad4");assert.equal(enabled.sample()[1].skill,false);
   touch.add("Numpad4");assert.equal(enabled.sample()[1].skill,true);enabled.teardown();
 });
+
+for (const boundary of ["pagehide", "hidden"]) {
+  test(boundary + " drops old inputs without disarming the next real press", () => {
+    const root = new EventTarget(), doc = root.document = new EventTarget();
+    const virtual = new Set(["Numpad2"]);
+    const input = bindLocalDuelInput(root, {
+      touch: { sample: () => virtual, releaseAll: () => virtual.clear() },
+    });
+    keyboard(root, "keydown", "KeyD");
+    doc.hidden = false;
+    doc.dispatchEvent(new Event("visibilitychange"));
+    assert.equal(input.sample()[0].right, true, "a visible notification preserves live input");
+    assert.equal(input.sample()[1].jump, true);
+    if (boundary === "hidden") {
+      doc.hidden = true;
+      doc.dispatchEvent(new Event("visibilitychange"));
+      doc.dispatchEvent(new Event("visibilitychange"));
+      doc.hidden = false;
+      doc.dispatchEvent(new Event("visibilitychange"));
+    } else {
+      root.dispatchEvent(Object.assign(new Event("pagehide"), { persisted: true }));
+      root.dispatchEvent(Object.assign(new Event("pagehide"), { persisted: true }));
+      root.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+    }
+    assert.equal(input.sample().some(player => Object.values(player).some(Boolean)), false,
+      "held keyboard or touch leaked across " + boundary);
+    assert.equal(keyboard(root, "keydown", "KeyD", { repeat: true }), false);
+    assert.equal(keyboard(root, "keydown", "KeyD"), true);
+    assert.equal(input.sample()[0].right, true);
+    assert.equal(keyboard(root, "keyup", "KeyD"), true);
+    assert.equal(input.sample()[0].right, false);
+    input.teardown();
+  });
+}
+
+test("teardown detaches page and visibility listeners from a retired input owner", () => {
+  const root = new EventTarget(), doc = root.document = new EventTarget();
+  let resets = 0;
+  const old = bindLocalDuelInput(root, {touch: {
+    sample: () => new Set(), releaseAll: () => { resets++; },
+  }});
+  old.teardown();
+  const live = bindLocalDuelInput(root);
+  keyboard(root, "keydown", "KeyD");
+  root.dispatchEvent(new Event("pagehide"));
+  doc.hidden = true;
+  doc.dispatchEvent(new Event("visibilitychange"));
+  assert.equal(resets, 1, "retired listener cleared touch after teardown");
+  assert.equal(old.sample()[0].right, false);
+  assert.equal(live.sample()[0].right, false);
+  doc.hidden = false;
+  doc.dispatchEvent(new Event("visibilitychange"));
+  assert.equal(keyboard(root, "keydown", "KeyD"), true);
+  assert.equal(live.sample()[0].right, true);
+  live.teardown();
+});

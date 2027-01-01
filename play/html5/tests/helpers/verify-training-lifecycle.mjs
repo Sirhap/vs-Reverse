@@ -50,7 +50,8 @@ export async function verifyFightLifecycle(page,cdp,waitFight,born){
   await send(cdp,"touchStart",[attack]);await send(cdp,"touchCancel",[]);
   await waitFight(r=>r&&!r.p1.j,"Cancelled attack replayed");
   const live=await point(page,button("KeyA"),13);await send(cdp,"touchStart",[live]);
-  await waitFight(r=>r?.p1.left,"Physical touch not active before hide");
+  await page.keyboard.down("ArrowLeft");
+  await waitFight(r=>r?.p1.left&&r.p2.left,"Physical touch and P2 keyboard not active before hide");
   const hiddenAt=await page.evaluate(()=>{
     Object.defineProperty(document,"hidden",{configurable:true,get:()=>true});
     document.dispatchEvent(new Event("visibilitychange"));
@@ -59,7 +60,23 @@ export async function verifyFightLifecycle(page,cdp,waitFight,born){
   await page.clock.runFor(450);
   assert.equal(await page.evaluate(()=>window.bvnStockTrainingFightEvidence.rows.at(-1).tick),hiddenAt,"Hidden world advanced");
   await page.evaluate(()=>{delete document.hidden;document.dispatchEvent(new Event("visibilitychange"));});
-  await waitFight(r=>r?.tick>hiddenAt&&!r.p1.left,"Resume did not clear hidden held input");await send(cdp,"touchEnd",[live]);
+  const resumed=await waitFight(r=>r?.tick>hiddenAt,"Hidden world did not resume");
+  assert(!resumed.last.p1.left&&!resumed.last.p2.left,"Resume did not clear hidden touch and keyboard");
+  await page.keyboard.up("ArrowLeft");await send(cdp,"touchEnd",[live]);
+  await page.keyboard.down("d");
+  await waitFight(r=>r?.p1.right,"New keyboard press was disarmed after visibility");
+  const pagehideAt=await page.evaluate(()=>{
+    window.dispatchEvent(new PageTransitionEvent("pagehide",{persisted:true}));
+    window.dispatchEvent(new PageTransitionEvent("pageshow",{persisted:true}));
+    return window.bvnStockTrainingFightEvidence.rows.at(-1).tick;
+  });
+  const restored=await waitFight(r=>r?.tick>pagehideAt,"Persisted page did not resume");
+  assert(!restored.last.p1.right,"Persisted page restored a stale key");
+  await page.keyboard.up("d");
+  await page.keyboard.down("d");
+  await waitFight(r=>r?.p1.right,"Page return disarmed a new key");
+  await page.keyboard.up("d");
+  await waitFight(r=>r&&!r.p1.right,"New key release did not clear direction");
   await page.keyboard.down("Escape");const paused=await waitFight((r,e)=>e.pause?.open&&e.pause?.paint?.rows?.length,"Real Escape did not open pause");await page.keyboard.up("Escape");
   const row=paused.pause.paint.rows.find(r=>r.key==="continue");assert(row);
   const press=await canvasPoint(page,row,14);
@@ -70,6 +87,6 @@ export async function verifyFightLifecycle(page,cdp,waitFight,born){
   await page.clock.runFor(330);
   const rows=await page.evaluate(t=>window.bvnStockTrainingFightEvidence.rows.filter(r=>r.tick>=t),clean.last.tick);
   assert(rows.length>3&&rows.every(r=>!r.p1.left&&!r.p1.right&&!r.p1.j&&!r.p1.k));
-  console.log(JSON.stringify({menuRotation:true,selectorRotation:true,realRotation:true,simulatedBlur:true,simulatedVisibility:true,
+  console.log(JSON.stringify({menuRotation:true,selectorRotation:true,realRotation:true,simulatedBlur:true,simulatedVisibility:true,simulatedPersistedPagehide:true,keyboardAndTouchRelease:true,
     realTouchCancel:true,pausedRotation:true,resumedWithoutGhostInput:true,hardwarePhone:false}));
 }

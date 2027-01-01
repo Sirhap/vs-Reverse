@@ -38,6 +38,11 @@ export function bindLocalDuelInput(target, { touch, enabled = () => true, p1Assi
   }, { signal });
   target.addEventListener("blur", reset, { signal });
   target.addEventListener("orientationchange", reset, { signal });
+  target.addEventListener("pagehide", reset, { signal });
+  const document = target.document;
+  document?.addEventListener("visibilitychange", () => {
+    if (document.hidden) reset();
+  }, { signal });
   return Object.freeze({
     matches(event,actions){const code=stockKeyEvent(event)?.code;return mappings.some(m=>actions.some(a=>m[a]&&m[a]===code));},
     sample() {
