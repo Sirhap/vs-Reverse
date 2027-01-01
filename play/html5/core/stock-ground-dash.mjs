@@ -315,7 +315,8 @@ function stepDash(actor,opponent,sample,context,{seat,cross,airOnly,from=null,ca
   // The world spends the previous jump velocity before doDashAir zeroes it.
   const jump=actor.move?.jumpState;
   if(actor.active==="move"&&jump?.horizontalAirGrant&&jump.jumpTimes>0&&
-      context.actionEnabled!==false&&sample.dash&&!sample.down&&!sample.jump&&!sample.attack&&!sample.assist&&
+      // K precedes L only when the air-jump grant is already open.
+      context.actionEnabled!==false&&sample.dash&&!sample.down&&!(sample.jump&&jump.jumpGranted)&&!sample.attack&&!sample.assist&&
       canSpend(actor,30)){
     const physics=stepStockJumpPhysics({...jump,x:actor.x,y:actor.y},{camera:stageCamera(context.camera)});
     if(physics.inAir){
