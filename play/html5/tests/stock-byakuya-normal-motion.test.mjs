@@ -18,3 +18,25 @@ test("Byakuya source four-cel jump: F46 windup, F51 power15 and F56 retains #44 
  assert.deepEqual([2,4,6,8,10,24,26].map(pick),[[46,0],[51,2],[51,3],[51,4],[51,1],[56,1],[56,2]]);
  assert.equal(w[4].actor.vecY,-15);assert(w.some(s=>s.evidence.event==="land"));assert.equal(w.at(-1).actor.frame,1);
 });
+
+test("ordinary #640 held classic K regrants five animations into F56, never grants a third jump",()=>{
+ for(const phase of [0,1])for(const airJumpEnabled of [false,true]){
+  let m=createJumpPreviewState(createStockWalk("byakuya",{x:500,y:570,facing:-1}));
+  const run=[];
+  for(let t=1;t<=145;t++){
+   m=stepJumpPreview(m,{jump:true},{world:t,animation:t%2===phase,airJumpEnabled});
+   run.push(m);
+  }
+  const launches=run.filter(s=>["launch","air-launch"].includes(s.evidence.event));
+  assert.deepEqual(launches.map(s=>[s.actor.frame,s.actor.vecY,s.jumpState.jumpTimes]),
+   airJumpEnabled?[[51,-15,1],[51,-15,0]]:[[51,-15,1]]);
+  const first=run.findIndex(s=>s.actor.frame===56);
+  assert(run.slice(first,first+10).every(s=>!s.jumpState.jumpGranted));
+  assert(run[first+10].jumpState.jumpGranted);
+  if(airJumpEnabled)assert.equal(launches[1],run[first+12]);
+  assert(Math.abs(Math.min(...run.map(s=>s.actor.y))-(airJumpEnabled?338.4:453.75))<1e-7);
+  const landing=run.find(s=>s.evidence.event==="land").jumpState;
+  assert.deepEqual([landing.jumpTimes,landing.airHitTimes],[2,1]);
+  assert.equal(m.actor.frame,1);
+ }
+});

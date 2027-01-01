@@ -36,3 +36,9 @@
 - FighterMcCtrler.touchFloor 对「落地」只排入 delay=1 的 setAttack，FighterMC.renderAnimate 按 delay-- ≤ 0 在第二次动画回调生效。FighterKeyCtrl.attack 排除上、下、跳。普通 一护万解全动作_1.frame71 才调用 idle。此前持续按住 J 仍走到 F70 后回站，缺失砍1声画。修正后 F67 按住，F68 下一次轮询直接到 F131，最晚 F70 仍可接。提前松开、上加 J 均回站。复制授权、异形态、动作关闭和抢占均拒绝。
 - 从标题进入无参数 Mode40 现世训练，P2 触控与换边键盘均在近身 F133 只命中一次 k1 Type1，HP 1000→970，水平击退分别为 −3、+3。远背挥空无弱斩声。空 U 收招经 F61 也能落地接 J。实绘见 #39、#44 与砍1原图，校验起跳 #7、落地 #17、F135 #124 各一次，近身另有 7423 采样弱斩声。双向核对跳、落地与砍1的 bdmn，攻击框只在 F133/134。主地面与平台分别验证，未代验受击等其余分支。
 - 复测用 `make test-character CHARACTER=byakuya CASE=landing-j,landing-j-mirror,source-entry`，动作钟见 `tests/stock-byakuya-first-j.test.mjs`。
+
+## 普通 #640 二段跳与下平台
+
+- FighterMain.jumpTimes=2，FighterMcCtrler.doJump / doAirJump 分别延迟 2 / 1 次动画回调。FighterKeyCtrl.jumpQuick 在经典操作返回 false。renderJumpAnimate 在速度大于 −15×0.35 时转 F56，五次动画回调后重授 K。只在普通 P2、Mode40、原动作和空招包有效时接入公共授权。
+- 修改前持续按 K 只有一次 F51，最高 y=453.75，无空中特效。无参数现世训练键盘实测 F46→F51（剩 1）→F56，首次 F56 后 12 个世界回调回到 F51（y=454.65、速度 −15、剩 0），最高 y=338.4。持续到落地没有第三跳，落地恢复 2 次。实绘原 #172 加色特效，#7 的 8064 采样单声道播放两次、#17 的 3990 采样一次。
+- FighterMcCtrler.doJumpDown 在主地面拒绝 ↓+K。真实触控先验主地面不动，再由右侧下方穿到 y=492.2 平台站稳。双触点 ↓+K 进 F61、y=493.2、速度 +5、跳数 0，回主地面 y=570。未改变对手、体力或气。用 `make test-character CHARACTER=byakuya CASE=jump,source-air` 复测，保留异模式、异形态、伪签和已释放素材的反例。

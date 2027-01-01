@@ -6,6 +6,14 @@ const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});try{
  const p=await b.newPage({serviceWorkers:"block"}),external=[];await p.route("**/*",r=>new URL(r.request().url()).origin===url.origin?r.continue():(external.push(r.request().url()),r.abort()));await p.goto(new URL("core/original-stock-byakuya.mjs",url).href);
  const r=await p.evaluate(async()=>{
   const M=await import("./original-stock-byakuya.mjs"),[pack,ground]=await Promise.all([M.loadOriginalByakuyaAir(),M.loadOriginalByakuyaGroundU()]);if(!M.isOriginalByakuyaAir(pack)||M.isOriginalByakuyaAir(ground)||M.isOriginalByakuyaAir({...pack}))throw Error("original air ownership");
+  const {ground:role}=await import("./stock-training-byakuya.mjs");
+  const motion=await M.loadOriginalByakuyaMotion(),actor={id:"byakuya",actorSymbol:640,slot:"p2"};
+  const enabled=(a=actor,mode=40,movement=motion,byakuyaAir=pack)=>
+   role.movementOptions({movement,byakuyaAir},a,{mode})?.roleAirJump;
+  if(!enabled()||enabled({...actor,slot:"p1"})||enabled({...actor,actorSymbol:1054})||
+   enabled({...actor,id:"byakuya_wanjie"})||enabled(actor,22)||enabled(actor,40,{...motion})||
+   enabled(actor,40,motion,{...pack}))throw Error("ordinary double jump ownership");
+  motion.dispose();if(enabled())throw Error("retired movement grant");
   const ctx=new OffscreenCanvas(400,340).getContext("2d",{willReadFrequently:true}),visible=()=>ctx.getImageData(0,0,400,340).data.some((v,i)=>i%4===3&&v),clear=()=>ctx.clearRect(0,0,400,340);
   const root=[],child=[],mounts=[],markers=[],pcm=[];const fs=[...Array.from({length:15},(_,i)=>85+i),...Array.from({length:29},(_,i)=>101+i)];
   for(const face of [-1,1])for(const f of fs){
