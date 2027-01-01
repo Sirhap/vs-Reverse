@@ -11,7 +11,19 @@ export async function verifyIchigoSuper({p,cdp,waitFight,born,missing=false}){
  if(missing){await p.keyboard.down("s");await p.keyboard.down("i");await p.clock.runFor(350);await release();assert(!(await rows()).some(r=>r.p1.admitted===671));await p.keyboard.down("i");await waitFight(r=>r.p1.admitted===486,"ground I retained");await p.keyboard.up("i");console.log("missing super face only disables S+I");return;}
  await p.keyboard.down("a");await waitFight(r=>r.p1.x<born.p1.x-25&&r.p1.facing===-1,"turn away");await p.keyboard.up("a");await idle();
  await p.keyboard.down("s");await p.keyboard.down("i");const start=await waitFight(r=>r.p1.admitted===671,"real S+I start");await release();assert.equal(start.last.p1.qi,0);
- await waitFight(r=>r.p1.frame===727,"source end");await idle();const first=(await rows()).filter(r=>r.tick>=start.last.tick),freeze=first.filter(r=>r.groundBisha?.casterOnly);
+ await waitFight(r=>r.p1.frame===727,"source end");const spent=await waitFight(r=>r.p1.frame===1,"super recovery");
+ assert.equal(spent.last.p1.qi,0);
+ await p.keyboard.down("i");await p.keyboard.down("u");
+ const follow=await waitFight(r=>r.worldRan&&r.tick>spent.last.tick,"next input");
+ await p.keyboard.up("u");await p.keyboard.up("i");
+
+ assert([274,275].includes(follow.last.p1.frame),"I denied at low qi must still allow neutral U");
+ const shot=await waitFight(r=>r.p1.frame===281&&r.groundUShots?.length,"real U projectile after rejected I");
+ assert.equal(shot.last.p1.qi,5);
+ const restored=await waitFight(r=>r.p1.qi===300,"training qi restoration");await idle();
+ assert.equal(restored.last.world-start.last.world,120,"training restores qi after 120 world steps");
+ console.log(JSON.stringify({lowQi:spent.last.p1.qi,follow:follow.last.p1.frame,shot:shot.last.p1.frame,qi:shot.last.p1.qi,restore:restored.last.p1.qi}));
+ const first=(await rows()).filter(r=>r.tick>=start.last.tick),freeze=first.filter(r=>r.groundBisha?.casterOnly);
  assert(freeze.length>=30);assert.equal(new Set(freeze.map(r=>r.world)).size,1);assert(freeze.every(r=>r.groundBisha.zoom===3.5));assert(freeze.at(-1).groundBisha.scale>3.45);assert(!first.some(r=>r.contacts.length||r.groundBisha.shots.length));
  const empty=await p.evaluate(()=>__ichigoSuper);assert.deepEqual(empty.audio,[4,410,432]);assert(empty.fx>0);
  await p.keyboard.down("d");await waitFight(r=>r.p1.facing===1&&r.p2.x-r.p1.x<=305,"aim from real distance");await p.keyboard.up("d");await idle();
