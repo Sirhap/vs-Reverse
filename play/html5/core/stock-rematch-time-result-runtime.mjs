@@ -50,9 +50,8 @@ function matchesOwnedOrdinaryKo(battle,result){
   try{return advanceStockGroundJDeath(death).state===death;}catch{return false;}
 }
 export function readCompletedStockSeriesClock(receipt){
-  const clock=completedSeries.get(receipt);
-  const now=clock?.snapshot();
-  return now?.round===3&&now.displayTime===60&&now.renderTimeFrame===0&&!now.isTimerOver?clock:null;
+  const record=completedSeries.get(receipt);
+  return record&&sameClockSnapshot(record.clock.snapshot(),record.issued)?record.clock:null;
 }
 export const ownsCompletedStockSeriesClock=(receipt,clock)=>!!clock&&readCompletedStockSeriesClock(receipt)===clock;
 export function claimCompletedStockSeriesClock(receipt){
@@ -176,15 +175,22 @@ export function createStockRematchTimeResult({mode=21,mission=null,resources=nul
         // GameCtrl.runNext updates the source round counter even when the
         // best-of series ends. It does not build actors or a ROUND 3 opening.
         if(returnSelector){
-          const cleanTimedEnd=battle.phase==="time-over"&&battle.result?.cause==="time-over"&&
-            battle.result.outcome?.draw===false&&battle.clock.snapshot().renderTimeFrame===0;
           const before=battle.clock.snapshot();
+          const cleanTimedEnd=battle.phase==="time-over"&&ownsBattleTimeout(battle.clock,battle.result)&&
+            battle.result?.cause==="time-over"&&battle.result.outcome?.draw===false&&
+            priorResult?.cause==="time-over"&&priorResult.winner===battle.result.outcome.winner&&
+            battle.result.round===before.round&&card.core.round===before.round+1&&before.round>=2&&
+            before.isTimerOver&&before.displayTime===0&&before.renderTimeFrame===0&&before.gameTimeMax===60;
           const twoToZero=card.core.p1Wins===2&&card.core.p2Wins===0||card.core.p2Wins===2&&card.core.p1Wins===0;
           const cleanLocalKo=allowLocalKoClockExit&&!!ko&&twoToZero&&card.core.round===3&&before.round===2&&
             before.displayTime>0&&before.displayTime<=60&&before.gameTimeMax===60&&!before.isTimerOver&&
             before.renderTimeFrame>=0&&before.renderTimeFrame<31&&matchesOwnedOrdinaryKo(battle,priorResult);
           battle.clock.nextRound();
-          if(cleanTimedEnd)finalClock=battle.clock;
+          if(cleanTimedEnd){
+            const issued=Object.freeze(battle.clock.snapshot());
+            if(issued.round===before.round+1&&issued.gameTime===60&&issued.displayTime===60&&
+               issued.renderTimeFrame===0&&!issued.isTimerOver)finalClock={clock:battle.clock,issued};
+          }
           if(cleanLocalKo){
             const issued=Object.freeze(battle.clock.snapshot());
             if(issued.round===3&&issued.gameTime===60&&issued.displayTime===60&&!issued.isTimerOver&&
@@ -228,14 +234,15 @@ export function createStockRematchTimeResult({mode=21,mission=null,resources=nul
     issueCompletedSeriesExit(){
       if(exitIssued||!selectorReady()||(!finalClock&&!finalKo)||
         !((card.core.p1Wins===2&&card.core.p2Wins<2)||(card.core.p2Wins===2&&card.core.p1Wins<2)))return null;
-      exitIssued=true;
       const exit=Object.freeze({completedRound:card.core.round-1,p1Wins:card.core.p1Wins,p2Wins:card.core.p2Wins});
-      if(exit.completedRound!==2)return null;
-      if(finalClock)completedSeries.set(exit,finalClock);
-      else {
-        if(!sameClockSnapshot(finalKo.clock.snapshot(),finalKo.issued))return null;
+      if(finalClock){
+        if(finalClock.issued.round!==exit.completedRound+1||!sameClockSnapshot(finalClock.clock.snapshot(),finalClock.issued))return null;
+        completedSeries.set(exit,finalClock);
+      }else{
+        if(exit.completedRound!==2||!sameClockSnapshot(finalKo.clock.snapshot(),finalKo.issued))return null;
         completedLocalKoSeries.set(exit,finalKo);
       }
+      exitIssued=true;
       return exit;
     },
     claimArcadeSeries(){if(!arcadeExit||exitIssued)return null;exitIssued=true;return arcadeExit;},
