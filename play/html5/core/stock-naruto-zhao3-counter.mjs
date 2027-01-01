@@ -5,7 +5,7 @@ import {readIchigoSecondJFrame,readIchigoSecondJHitVO,stockSecondJIntersection,s
 import {ownsCpuNarutoZhao3} from "./stock-cpu-naruto-zhao3.mjs";
 import {createStockJump,stepStockJumpPhysics} from "./stock-jump.mjs";
 import {createStockWalk} from "./stock-walk.mjs";
-import {createJumpPreviewState,resumeJumpAfterDash} from "./jump-preview-state.mjs";
+import {createJumpPreviewState,resumeJumpAfterDash,resumeJumpFromAction} from "./jump-preview-state.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
 const withheld=Object.freeze({withheldDeathTrade:true});
 const interrupted=new WeakSet(),steelStamina=Symbol("stamina spent by an admitted actor action");
@@ -58,16 +58,39 @@ export function stepSteelStamina(before,after,animation){
 // Signed encounters share the authored #737 ordinary hurt and air-resume
 // motion, while each host owns its admission, damage and opponent identity.
 export const ownsZhao3InterruptedHurt=a=>interrupted.has(a?.zhao3Counter);
-export function startZhao3InterruptedHurt(a,{x,y,hurtTime}){
+export function startZhao3InterruptedHurt(a,hit){
   const tag={};interrupted.add(tag);
+  return beginNarutoAirHurt(a,hit,tag,"zhao3-interrupted");
+}
+// The same #737 F1033–1040 clock serves a normal airborne victim. Unlike a
+// spent 招3 action, ordinary K must preserve its remaining original grants.
+const ordinaryAirHurt=new WeakMap();
+export const ownsStockNarutoOrdinaryAirHurt=a=>a?.active==="naruto-ordinary-air-hurt"&&ordinaryAirHurt.has(a.zhao3Counter);
+export function startStockNarutoOrdinaryAirHurt(a,{hitVO:v,hurtVelocity:h}={}){
+ const j=a?.move?.jumpState;
+ if(a?.id!=="naruto"||a.actorSymbol!==737||a.slot!=="p1"||!a.alive||a.active!=="move"||a.pose!=="jump"||
+    !a.inAir||a.grounded||a.cachedBodyFrame!==a.frame||a.canBeHit!==true||a.isAllowBeHit===false||(a.hitGap??0)>0||a.steel===true||
+    a.defenseActive===true||!j||j.fighter!=="naruto"||j.frame!==a.frame||!["rise","midair","descent","fall","drop"].includes(j.phase)||
+    !(a.hp>70)||v?.id!=="tk"||v.power!==70||v.hitType!==3||v.hitx!==3||v.hity!==3||v.hurtTime!==800||v.hurtType!==0||v.isBreakDef!==false||
+    Math.abs(h?.x)!==3||h.y!==3)return null;
+ const tag={};ordinaryAirHurt.set(tag,{jumpTimes:j.jumpTimes,airHitTimes:j.airHitTimes});
+ return {...beginNarutoAirHurt(a,{x:h.x,y:h.y,hurtTime:v.hurtTime},tag,"naruto-ordinary-air-hurt"),
+   hitGap:4,canBeHit:false,isAllowBeHit:false};
+}
+function beginNarutoAirHurt(a,{x,y,hurtTime},tag,active){
   return {...a,zhao3Counter:tag,zhao3State:null,zhao3Cell:null,steel:false,steelContactFlash:false,
-    active:"zhao3-interrupted",actionState:21,pose:"hurt",actionLabel:"被打",frame:1033,cachedBodyFrame:null,
+    active,actionState:21,pose:"hurt",actionLabel:"被打",frame:1033,cachedBodyFrame:null,
     hurtAge:0,hurtHold:Math.max(4,Math.round(hurtTime/1000*30)+3),attackEvent:null,swingFrame:null,
     isFighter:true,isApplyG:true,vecX:x,vecY:y,dampingX:.1,dampingY:.5,
     gravity:a.gravity??4,vec2X:a.vec2X??0,vec2Y:a.vec2Y??0,damping2X:a.damping2X??0,damping2Y:a.damping2Y??0};
 }
-export function stepInterruptedZhao3(prior,{animation,camera,tick,stage,speedPlus=.5}={}){
-  if(!ownsZhao3InterruptedHurt(prior))return null;
+export function stepInterruptedZhao3(prior,context){
+  return ownsZhao3InterruptedHurt(prior)?stepNarutoAirHurt(prior,context):null;
+}
+export function stepStockNarutoOrdinaryAirHurt(prior,context){
+  return ownsStockNarutoOrdinaryAirHurt(prior)?stepNarutoAirHurt(prior,context,ordinaryAirHurt.get(prior.zhao3Counter)):null;
+}
+function stepNarutoAirHurt(prior,{animation,camera,tick,stage,speedPlus=.5}={},ordinary=null){
   const cam=camera?.targetRect?{zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect}:camera;
   const a=stepStockJumpPhysics(prior,{camera:cam,stage,speedPlus});
   a.grounded=!a.inAir;
@@ -77,10 +100,15 @@ export function stepInterruptedZhao3(prior,{animation,camera,tick,stage,speedPlu
   if(age<=a.hurtHold){a.frame=1033+Math.min(7,age);a.cachedBodyFrame=a.frame;return a;}
   let move=createJumpPreviewState(createStockWalk("naruto",{x:a.x,y:a.y,facing:a.facing}));
   if(a.inAir){
-    move=resumeJumpAfterDash(move,createStockJump("naruto",{x:a.x,y:a.y,facing:a.facing,inAir:true}),tick);
-    const vertical={gravity:a.gravity,vecY:a.vecY,dampingY:a.dampingY};
-    move={...move,actor:{...move.actor,...vertical},jumpState:{...move.jumpState,...vertical},
-      evidence:{...move.evidence,vecY:a.vecY,vy:a.vecY*.5,event:"hurt-resume"}};
+    if(ordinary){
+      move=resumeJumpFromAction(prior.move,{...prior.move.jumpState,...a,fighter:"naruto",vecX:0,
+        jumpTimes:ordinary.jumpTimes,airHitTimes:ordinary.airHitTimes},tick,{fromFrame:prior.frame,jumpTimes:ordinary.jumpTimes,event:"hurt-resume"});
+    }else{
+      move=resumeJumpAfterDash(move,createStockJump("naruto",{x:a.x,y:a.y,facing:a.facing,inAir:true}),tick);
+      const vertical={gravity:a.gravity,vecY:a.vecY,dampingY:a.dampingY};
+      move={...move,actor:{...move.actor,...vertical},jumpState:{...move.jumpState,...vertical},
+        evidence:{...move.evidence,vecY:a.vecY,vy:a.vecY*.5,event:"hurt-resume"}};
+    }
   }
   return {...a,...move.actor,move,zhao3Counter:null,active:"move",actionLabel:a.inAir?"落":"站立",actionState:0,
     canBeHit:false,isAllowBeHit:false,zhao3HurtResume:true,idleFrame:3,justDefenseFrames:6,cachedBodyFrame:move.actor.frame,grounded:!a.inAir,attackEvent:null,swingFrame:null};

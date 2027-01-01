@@ -41,7 +41,7 @@ import {isOriginalNarutoAirU} from "./original-naruto-air-u.mjs";
 import {ownsArcadeNarutoAirU,canEnterArcadeNarutoAirU,stepArcadeNarutoAirU} from "./stock-arcade-naruto-air-u.mjs";
 import {isOriginalNarutoAirJ} from "./original-naruto-air-j.mjs";
 import {ownsArcadeNarutoAirJ,canEnterArcadeNarutoAirJ,stepArcadeNarutoAirJ} from "./stock-arcade-naruto-air-j.mjs";
-import {startZhao3InterruptedHurt,stepInterruptedZhao3,ownsZhao3InterruptedHurt} from "./stock-naruto-zhao3-counter.mjs";
+import {startZhao3InterruptedHurt,stepInterruptedZhao3,ownsZhao3InterruptedHurt,startStockNarutoOrdinaryAirHurt,stepStockNarutoOrdinaryAirHurt,ownsStockNarutoOrdinaryAirHurt} from "./stock-naruto-zhao3-counter.mjs";
 import {releaseNarutoZhao3HurtResume} from "./stock-naruto-zhao3-victim.mjs";
 import {isOriginalNarutoZhao3} from "./original-naruto-zhao3.mjs";
 import {canEnterArcadeNarutoZhao3,stepArcadeNarutoZhao3,isArcadeNarutoZhao3Motion} from "./stock-arcade-naruto-zhao3.mjs";
@@ -86,6 +86,7 @@ export function isArcadeNarutoPlayerZhao3(a,m){return !!(source(a,m)&&a.active==
 export const isArcadeNarutoPlayerAirU=(a,m)=>source(a,m)&&a.active==="naruto-air-u"&&ownsArcadeNarutoAirU(a.airUState,m)&&a.airUState.frame===a.frame;
 export const isArcadeNarutoPlayerAirJ=(a,m)=>source(a,m)&&a.active==="naruto-air-j"&&ownsArcadeNarutoAirJ(a.airJState,m)&&a.airJState.frame===a.frame;
 export const isArcadeNarutoPlayerInterrupted=(a,m)=>source(a,m)&&a.active==="zhao3-interrupted"&&ownsZhao3InterruptedHurt(a);
+export const isArcadeNarutoPlayerOrdinaryAirHurt=(a,m)=>source(a,m)&&ownsStockNarutoOrdinaryAirHurt(a);
 const seal=(a,m)=>{const s=f(a);owned.set(s,m);return s;};
 export function beginArcadeNarutoPlayer(mission,position,hp=1000){
  if(!isStockArcadeBleachFirstStage(mission)||position?.slot!=="p1"||!Number.isFinite(hp)||hp<=0)return null;
@@ -126,7 +127,7 @@ export function readArcadeNarutoPlayerBody(a,mission){
  if(a.active==="naruto-yw-u"){const r=ownsOneTailU(a,mission)&&a.formU.frame(a.frame)?.body;return r?f(stockSecondJWorldRect(r,a)):null;}
  if(a.active==="naruto-yw-chain"){const r=a.formChain?.frame(a.frame)?.body;return r?f(stockSecondJWorldRect(r,a)):null;}
  if(a.actorSymbol===1302){const r=(a.active==="naruto-yw-hurt"?a.formReactions:a.active==="naruto-yw-j"?a.formJMedia:a.formMotion)?.bodyArea(a.frame,a.x,a.y,a.facing);return r?f({left:r.x,top:r.y,right:r.x+r.width,bottom:r.y+r.height}):null;}
- const local=a.active==="naruto-down-bisha"?readNarutoDownBishaCasterBody(a.bishaState):["naruto-ground-bisha","naruto-upper-bisha"].includes(a.active)?a.bishaState?.body:a.active==="naruto-throw2"?a.throw2Body:a.active==="naruto-throw1"?a.throw1Body:a.active==="naruto-air-u"?a.airUBody:a.active==="naruto-air-j"?a.airJBody:a.active==="naruto-zhao3"?a.zhao3Body:a.active==="naruto-down-u"?a.downUBody:a.active==="naruto-up-j"?a.upJBody:a.active==="naruto-down-j"?a.downJBody:a.active==="naruto-j-chain"?a.chainBody:a.active==="naruto-u"?a.uBody:isArcadeNarutoPlayerJump(a,mission)?readNarutoSecondJTargetBody(1):a.active==="guard"?readStockGuardBody(a.frame):(a.active==="hurt"||a.active==="zhao3-interrupted"||a.active==="ground-u-guard-break")?readNarutoSecondJTargetBody(a.frame):
+ const local=a.active==="naruto-down-bisha"?readNarutoDownBishaCasterBody(a.bishaState):["naruto-ground-bisha","naruto-upper-bisha"].includes(a.active)?a.bishaState?.body:a.active==="naruto-throw2"?a.throw2Body:a.active==="naruto-throw1"?a.throw1Body:a.active==="naruto-air-u"?a.airUBody:a.active==="naruto-air-j"?a.airJBody:a.active==="naruto-zhao3"?a.zhao3Body:a.active==="naruto-down-u"?a.downUBody:a.active==="naruto-up-j"?a.upJBody:a.active==="naruto-down-j"?a.downJBody:a.active==="naruto-j-chain"?a.chainBody:a.active==="naruto-u"?a.uBody:isArcadeNarutoPlayerJump(a,mission)?readNarutoSecondJTargetBody(1):a.active==="guard"?readStockGuardBody(a.frame):(a.active==="hurt"||a.active==="zhao3-interrupted"||isArcadeNarutoPlayerOrdinaryAirHurt(a,mission)||a.active==="ground-u-guard-break")?readNarutoSecondJTargetBody(a.frame):
   readStockFirstJFrame("naruto",a.frame)?.body??(a.pose==="walk"&&a.frame>=10&&a.frame<=23?readStockFirstJFrame("naruto",1).body:null);
  return local?stockSecondJWorldRect(local,a):null;
 }
@@ -244,6 +245,10 @@ function stepArcadeNarutoPlayerOwned(a,mission,opponent,input,context){
   return next?f({boundary:null,actor:seal(next,mission)}):f({boundary:"naruto-wankai-form",actor:a});
  }
  if(poll==="consume")input={};
+ if(isArcadeNarutoPlayerOrdinaryAirHurt(a,mission)){
+  const next=stepStockNarutoOrdinaryAirHurt(a,context);
+  return next?f({boundary:null,actor:seal(context.animation?{...stepStockGuardEnergyAnimation(next),fzqi:Math.min(100,a.fzqi+.2)}:next,mission)}):f({boundary:"naruto-ordinary-air-hurt",actor:a});
+ }
  if(isArcadeNarutoPlayerInterrupted(a,mission)){
   const next=stepInterruptedZhao3(a,context);
   return f({boundary:null,actor:seal(context.animation?stepStockGuardEnergyAnimation(next):next,mission)});
@@ -405,7 +410,7 @@ function stepArcadeNarutoPlayerOwned(a,mission,opponent,input,context){
  const allowed=next.active==="hurt"?next.hitGap===0:next.canBeHit!==false;
  return f({boundary:null,actor:seal({...next,actorSymbol:737,isFighter:true,isAlive:next.alive===true,isAllowBeHit:allowed,canBeHit:allowed},mission)});
 }
-export function readArcadeNarutoPlayerDrawable(a,mission){return source(a,mission)?a.active==="naruto-j-chain"?f({timeline:"naruto-j-chain",visualFrame:a.frame}):localStockDrawable(a):null;}
+export function readArcadeNarutoPlayerDrawable(a,mission){return source(a,mission)?isArcadeNarutoPlayerOrdinaryAirHurt(a,mission)?f({timeline:"hurt",visualFrame:a.frame}):a.active==="naruto-j-chain"?f({timeline:"naruto-j-chain",visualFrame:a.frame}):localStockDrawable(a):null;}
 // Actual active source marker; collision against a different candidate remains
 // the responsibility of its signed source encounter adapter.
 export function readArcadeNarutoPlayerAirUHit(a,mission,pack){
@@ -513,7 +518,20 @@ export function receiveArcadeChadAirJ(a,m,entry,attacker,{animation=false}={}){
  if(!ownsBleachArcadeTarget(attacker,{mission:m,entry}))return null;
  const j=attacker.chadAir,vo=readChadAirHitVO(entry.arcadeChadAir,j),marker=vo&&entry.arcadeChadAir.attackArea(j.frame,attacker.x,attacker.y,j.facing),b=readArcadeNarutoPlayerBody(a,m);
  const rect=marker&&stockSecondJIntersection({left:marker.x,top:marker.y,right:marker.x+marker.width,bottom:marker.y+marker.height},b);if(!rect)return null;
- const r=(a.actorSymbol===1858||a.actorSymbol===1302&&isArcadeNarutoPlayerJump(a,m))&&j.inAir&&a.inAir&&a.y>attacker.y?beginTransformedNarutoHurt(a,vo,rect,j.facing,j.frame,false,true):null;
+ let r=null;
+ if(j.inAir&&a.inAir&&a.y>attacker.y){
+  if(a.actorSymbol===737&&isArcadeNarutoPlayerJump(a,m)&&attacker.inAir&&attacker.frame===j.frame&&attacker.cachedBodyFrame===j.frame){
+   const velocity=f({x:vo.hitx*j.facing,y:vo.hity});
+   const next=startStockNarutoOrdinaryAirHurt(a,{hitVO:vo,hurtVelocity:velocity});
+   if(next){
+    const hit=f({kind:"hit",attacker:"p2",target:"p1",frame:j.frame,sourceFrame:j.frame,
+      sourceAction:"naruto-ordinary-chad-air-counter",interruptedFrame:a.frame,priorVelocity:f([a.vecX,a.vecY]),victimYBefore:a.y,
+      hitVO:vo,hitType:vo.hitType,hpBefore:a.hp,hpAfter:a.hp-vo.power,hitRect:rect,
+      hitCenter:f({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),hurtVelocity:velocity});
+    r={hit,actor:{...next,hp:hit.hpAfter,qi:Math.min(300,a.qi+Math.min(20,vo.power*.08))}};
+   }
+  }else if(a.actorSymbol===1858||a.actorSymbol===1302&&isArcadeNarutoPlayerJump(a,m))r=beginTransformedNarutoHurt(a,vo,rect,j.facing,j.frame,false,true);
+ }
  if(!r)return f({boundary:"chad-native-air-j-contact"});
  chadCounterContacts.set(r.hit,{mission:m,entry,attacker});return f({actor:seal(r.actor,m),hit:r.hit});
 }

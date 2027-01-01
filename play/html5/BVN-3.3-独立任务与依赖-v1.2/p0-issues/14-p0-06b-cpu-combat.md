@@ -1,6 +1,6 @@
 # P0-06b：电脑招式/技能/援助与难度
 
-**状态：** 认领中（A/B/C/D：默认Mode22资源/高气援助、原签木叶村高档候选首决策与鸣人真实冲刺已验；协作者压力和远程分片已记录，余验继续）
+**状态：** 认领中（A/B/C/D：默认Mode22资源/高气援助、原签木叶村高档候选首决策与鸣人真实冲刺已验；E 茶渡真实空J/普通鸣人原受击回落；协作者压力、远程及鸣人CPU空J已记录，余验继续）
 
 **认领方：** 原 Dot（独立云端协作者，2027-01-02 00:47 UTC+08:00；目前仅本票）
 
@@ -103,3 +103,11 @@
 - 修复后最初正式实际绿：本地基线124c67ee，真实物理一护K/A/D、无种子或伪P2事件。707条记录，21次原空中决策、13次原几何范围、50条原 CPU native jump；tick606 CPU 真实F64 y516.75、P1 F1 y570、间距21，自然 roll .6258238567（10/10），tick607 原F85 y522.75；随后 F89 Type2 真实HP1000→970，真实F777...784普通受击。实际源空J图72×577的 F89 cell [1,193,70,95] 被绘制，24个真实动作图格 drawImage；源#58 PCM5286@44100/1及Type2 #662/#3 PCM16128@22050/1真实running，原F69/F74/F1回落恢复。这场早于最终 fighter 约束与精确Qi断言，保留为独立真实证。
 - 最终 net 基于 1d499d46（已有两场完整CPU对局回选证据保留）。一次正式真实测试4554条记录/212原空中决策/598实际CPU跳跃，只有8次合法地面目标样本、无原攻击几何同满足，诚实未验；调整真实玩家再次起跳时间（CPU仍空中不立即重新跳），不写游戏状态、位置或概率。最终正式实际绿：733条记录、22次原空中决策、15次原范围、52条原CPU跳跃；tick632 CPU F64 y528.75、P1 F1 y570、x524.1/553.1、间距29、高差41.25，原范围true，自然roll .5969758708586019，tick633 CPU 原F85 y534.75，实际F89命中1000→970。实际 source Type2 #662效果、原#58 PCM5286@44100/1及原#3 PCM16128@22050/1运行态，原F89画格及24次实际原图Canvas调用均通过。hitVO原30功，实际 owner Qi+5.1 / victim Qi+2.4逐笔按真实前后帧断言。可观察同一原空J仅一次决策，F89原受击、自然F69落/F74触地/F1站立全部通过。原空攻余量与独立二跳边界不冒称所有派生，现未实证空对空、其他角色、空U或本分片所有复杂联动/致死。
 - 复验：本地静态服务 python3 -m http.server <port> --directory play，CHROMIUM_PATH=/tmp/chromium NODE_PATH=<Playwright依赖> BVN_PREVIEW_URL=http://127.0.0.1:<port>/html5/ node play/html5/tests/stock-default-cpu-naruto-air-j.browser.mjs，标题/开战冷载只本地临时加辅助轮询上限450→2500、1100→4000，不改世界时钟，辅助文件复原不提交。相关 Node node --test play/html5/tests/stock-cpu-{decision-boundaries,naruto-zhao3,same-facing-pursuit,wall-pursuit,earned-qi-neutral,naruto-high-qi,naruto-high-qi-guard,naruto-ground-u,naruto-air-j}.test.mjs play/html5/tests/stock-default-cpu-pause-input.test.mjs play/html5/tests/stock-jump.test.mjs play/html5/tests/stock-jump-ledge-admission.test.mjs play/html5/tests/stock-arcade-naruto-j-chain.test.mjs play/html5/tests/stock-arcade-naruto-difficulty.test.mjs 88/88。旧 Arcade AIR motion仅抽离纯函数、原签名 owner 的入场和结果封装保持，不改帧/物理，原测试材料不新增或替换。离线库存02dabb06290d459bcbdb649e6ab277ae8d59e16f38138bc99e085c6fbda60ea1校验通过。本分片不关闭06b整票或旧279票。
+
+
+### E：默认真实 Mode20 茶渡空J命中普通鸣人并落地恢复
+
+- 原 `FighterMcCtrler.as:1728–1787,1862–1904` 的 tk 原件 #541 F86/87：70、type3、hitx3、hity+3、hurtTime800ms→27+1动画回调、hitGap4、.1/.5阻尼；普通 #737 F1033–1040。修复此前仅接受变身鸣人的受击入口；严格校验双方签名、实际原空中跳状态、原攻击/碰撞、非致死/非防御，不允许重复接触或伪造，不改一尾/四尾路径。保留原剩余二跳、空招权限直至真实落地。源级红2项失败，绿与相邻回归37/37；实际原六资源受控组件镜像双向 F86 各唯一70伤、原受击8帧/回空/落地，反例含伪造/致死/无重叠/重复，EXIT0。
+- 正式入口未设置随机/HP/气量/AI：实际 OPTION Lv6、原鸣人/Kon 与随机原茶渡/Orihime、现世地图，实体 K 及必要 A/D。tick34 真追跳阈值6、roll .166049，tick84 原 attackAIR 阈值10、roll .029315、真实在范围且 CPU 在目标上方，F86 @94 唯一 tk 命中，P1 HP1000→930、气0→5.6，P2气5→16.9、横向−3/纵向+3；原重击冻结发起24，原#651首格1,1,195,195实际绘出，原#9单声道8064@11025真实启动。茶渡F82 #56 8064@44100单声道、F83 #57 8261@22050双声道真实启动，画布221次相关绘制；F98→67 @118，普通鸣人原F1033–1040后于tick150地面F1，HP930。真实自然验收EXIT0、截图核验。原资源包音频规格匹配，不宣称逐采样外部声压。
+- 真实回放 `9e31515e760b0646695333f146c3bdf03a9e3d1ca66239544b0668a161d737af`，截图 `62293305cf7740b951c54e7f6c519ff793edd7c1b6f7ad5812d3d9ba8961b495`，镜像组件 `56d6e83096ae4f2ffdbdc714492e9748d7b00dba1939d586a9a8cbb9ec73d200`。多次独立自然选到非茶渡、其它投技或地面接触为未验，不计作本缺陷自然红。第5次实际伤害/恢复已成功但测试误滤双声道；纠正观察器后第13次通过全部断言。实际普通受击限此已签非致死真空J；其余地空攻击、防御、击死、其它形态场景及任务难度继承仍不冒充通过。
+- 复验：`node --test tests/stock-arcade-naruto-ordinary-air-hurt.test.mjs`、真实静态源 `NODE_PATH=<Playwright> CHROMIUM_PATH=<chromium> BVN_PREVIEW_URL=http://127.0.0.1:<port>/ node tests/stock-arcade-chad-ordinary-air-source.browser.mjs`、`node tests/stock-default-arcade-chad-ordinary-air-natural.browser.mjs`；后一项自然对手不匹配/不出招时报告未验。保留协作者跨P1两场完整Mode22及已发布鸣人CPU空J，尚不关闭06b。
