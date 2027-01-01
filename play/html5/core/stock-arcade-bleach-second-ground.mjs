@@ -28,7 +28,7 @@ export function createArcadeBleachSecondGround({resources,receipts,cast,camera,c
    role=readStockArcadeBleachOrdinaryRoundRole({mission,entry,resources,receipts});
  const second=role?.index===1,third=role?.index===2,fourth=role?.index===3,label="r"+(role?.index+1),enemy=role?.id;
  if(!role||entry?.id!==enemy||cast?.[0]?.id!=="naruto"||cast[1]?.id!==enemy||!clock||!camera||!effect1||!effect2||(!koPack?.api||!resultPack?.props||!winnerArt||typeof playCandidateBuffer!=="function"))return null;
- const contact=createArcadeRenjiSecondKoAdapter({resources,receipts,clock}),lane=contact?.lane;
+ const contact=createArcadeRenjiSecondKoAdapter({resources,receipts,clock,playBuffer}),lane=contact?.lane;
  if(!lane)return null;
  const dash=second?createArcadeCandidateDash({mission,resources,receipts,pack:entry.dash,play:playBuffer}):null;if(second&&!dash)return null;
  const zhao3=second?createArcadeRenjiZhao3({resources,receipts,lane,play:bindRenjiZhao3Sfx(playBuffer)}):null;if(second&&!zhao3)return null;
@@ -108,9 +108,9 @@ export function createArcadeBleachSecondGround({resources,receipts,cast,camera,c
    outcome={p1:applied.victim,p2:applied.actor,contacts:[special],freeze:applied.freeze};
   }else if(counter){
    if(counter.boundary){reason=counter.boundary;return {p1,p2};}
-   if(counter.fatal){if(!second){reason=label+"-p2-ko-result";return {p1,p2};}outcome=contact.consumeFatal(counter.fatal,p2,p1,ctx);if(!outcome){reason=label+"-p2-ko-source";return {p1,p2};}}
+   if(counter.fatal){if(!second&&!third){reason=label+"-p2-ko-result";return {p1,p2};}outcome=contact.consumeFatal(counter.fatal,p2,p1,ctx);if(!outcome){reason=label+"-p2-ko-source";return {p1,p2};}}
    else if(second&&p1.isTouchSide){outcome=contact.consumeCpuWall(counter,p2,p1,ctx);if(!outcome){reason="r2-cpu-wall-source";return {p1,p2};}}
-   else if(fourth&&p1.isTouchSide){reason="r4-cpu-wall-source";return {p1,p2};}
+   else if((third||fourth)&&p1.isTouchSide){reason=label+"-cpu-wall-source";return {p1,p2};}
    else{outcome={p1:counter.actor,p2:lane.retainGauges(p2,{qi:Math.min(300,p2.qi+counter.hit.hitVO.power*.17)}),contacts:[counter.hit],freeze:stockContactEffectFreezeFrames(counter.hit)};}
    spent=true;
   }

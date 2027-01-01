@@ -46,21 +46,22 @@ export function createCandidateRoundWinner(entry,{seat=2,resources=null,member=n
 // Renji's original P2 victory may be opened only by the real R2 outcome.
 // The older TEAM final-Renji seat1 gate remains unchanged.
 export function createArcadeRenjiSecondRoundWinner(entry,{mission,resources,receipts,battle,outcome}={}){
-  if(!isArcadeRenjiSecondRoundEnrollment(mission,entry,resources,receipts)||battle?.mode!==20||
+  const role=readStockArcadeBleachOrdinaryRoundRole({mission,entry,resources,receipts});
+  if(!role||!["renji","ichigo_wanjie"].includes(role.id)||battle?.mode!==20||
     battle.arcadeMission!==mission||battle.stage!==resources.map.stage||outcome?.winner!==2||outcome.loser!==1||outcome.draw!==false||
-    battle.p1?.id!=="naruto"||battle.p2?.id!=="renji"||battle.p2.alive!==true||battle.p2.hp<=0)return null;
+    battle.p1?.id!=="naruto"||battle.p2?.id!==role.id||battle.p2.alive!==true||battle.p2.hp<=0)return null;
   const ko=battle.phase==="ko-result"&&outcome.cause==="ko"&&ownsStockNormalJKo(battle.ko,20,mission,entry)&&battle.ko.result.winner===2&&battle.p1.hp===0&&battle.p1.alive===false;
-  const time=battle.phase==="time-over"&&outcome.cause==="time-over"&&battle.ordinaryTimeoutWorld===true&&
+  const time=role.id==="renji"&&battle.phase==="time-over"&&outcome.cause==="time-over"&&battle.ordinaryTimeoutWorld===true&&
     ownsBattleTimeout(battle.clock,battle.result)&&battle.result.round===battle.clock.snapshot().round&&
     battle.result.outcome?.winner===2&&battle.result.outcome.loser===1&&battle.result.outcome.draw===false&&
     battle.p1.alive===true&&battle.p1.hp>0&&battle.p2.hp>battle.p1.hp;
   if(!ko&&!time)return null;
-  return own(entry,{id:"renji",seat:2,actionState:61,frame:win.renji.start,child:0,sound:null});
+  return own(entry,{id:role.id,seat:2,actionState:61,frame:role.winner.start,child:0,sound:null});
 }
 export function advanceCandidateRoundWinner(entry,pose,animation){
   if(!isRoundCandidate(entry)||poses.get(pose)!==entry)return null;
   if(!animation)return pose.sound?own(entry,{...pose,sound:null}):pose;
-  const p=win[entry.id];
+  const p=profileFor(entry.id);
   if(entry.id==="gaara"){
     const age=pose.age+1,frame=entry.reactions.pose("win",age);
     if(!frame)return null;

@@ -28,7 +28,7 @@ try{
  const thirdDraw=process.env.BVN_BLEACH_THIRD_DRAW===undefined?null:Number(process.env.BVN_BLEACH_THIRD_DRAW);
  assert(thirdDraw===null||r2Result==="player-ko"&&thirdDraw>=0&&thirdDraw<1);
  const thirdIntro=thirdDraw!==null&&Math.floor(thirdDraw*3)===0,thirdResult=process.env.BVN_BLEACH_R3_RESULT??"";
- assert(!thirdResult||thirdIntro&&thirdResult==="player-ko");
+ assert(!thirdResult||thirdIntro&&["player-ko","cpu-ko"].includes(thirdResult));
  const fourthResult=process.env.BVN_BLEACH_R4_RESULT??"",fourthOpening=process.env.BVN_BLEACH_R4_OPEN==="1"||!!fourthResult;assert(!fourthOpening||thirdResult==="player-ko");
  assert(!fourthResult||fourthResult==="player-ko");
  if(fourthOpening){
@@ -37,7 +37,7 @@ try{
  }
  if(thirdIntro){
   const attackLine=readFileSync(new URL("../core/stock-arcade-candidate-ai.mjs",import.meta.url),"utf8").split("\n").findIndex(l=>l.includes('sample("attack"'))+1;
-  assert(attackLine>0);await c.addInitScript(installArcadeBleachThirdProbe,{attackLine,resultControl:!!thirdResult});
+  assert(attackLine>0);await c.addInitScript(installArcadeBleachThirdProbe,{attackLine,moveLine:readFileSync(new URL("../core/stock-arcade-candidate-ai.mjs",import.meta.url),"utf8").split("\n").findIndex(l=>l.includes('sample("move"'))+1,resultControl:thirdResult||false});
  }
  const guardLine=r2Control==="guard"?readFileSync(new URL("../core/stock-arcade-candidate-ai.mjs",import.meta.url),"utf8").split("\n").findIndex(l=>l.includes('sample("defense"'))+1:0;
  if(r2Control==="guard")assert(guardLine>0);
@@ -771,7 +771,7 @@ try{
         if(thirdResult){
           assertArcadeBleachThirdOpening(won.a,next.a,next.r3,observed,3);
           const r3proof=await runRenjiSecondResultFixture(p,{read,kind:thirdResult,third:true,fast:true,errors,shot:process.env.BVN_BLEACH_R3_SHOT});
-          assert.equal(r3proof.score,106400);
+          assert.equal(r3proof.score,thirdResult==="cpu-ko"?73600:106400);
           if(fourthOpening){
             await runArcadeBleachFourthOpening(p,{read,wait,tap,mid,proof:r3proof,errors,shot:process.env.BVN_BLEACH_R4_INTRO_SHOT,winnerShot:process.env.BVN_BLEACH_R3_WINNER_SHOT});
             if(fourthResult)await runRenjiSecondResultFixture(p,{read,kind:fourthResult,fourth:true,fast:true,errors,shot:process.env.BVN_BLEACH_R4_SHOT});

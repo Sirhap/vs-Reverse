@@ -91,3 +91,35 @@ test("R4 result assertion uses true wounded first KO +2400 and true full second 
  p.contacts[1].hitVO.power=20;assert.throws(verify);p.contacts[1].hitVO.power=40;
  p.contacts.splice(1,1);assert.throws(verify,/one actual Kenpachi/);
 });
+// This is a deliberately fabricated expected-proof row only to catch a bad
+// browser assertion. It cannot mint real source receipts or actor authority.
+const bankaiProof=(time=false)=>{
+ const initialScore=73600,perRound=time?1:17,contacts=[];
+ for(let round=1;round<=2;round++)for(let i=0;i<perRound;i++){
+  const fatal=!time&&i===16;
+  contacts.push({round,tick:30+i*30,kind:fatal?"ko":"hit",attacker:"p2",frame:148,hpBefore:500-i*30,hpAfter:Math.max(0,470-i*30),
+   hitVO:{id:"k1",power:30,hitType:1},...(fatal?{scoreProof:{priorMainHitIdAtDie:null,targetActionState:21,before:initialScore,afterDie:initialScore,afterMainHit:initialScore}}:{})});
+ }
+ const rounds=[1,2].map(round=>({round,death:{hp:0,alive:false,state:21},deathStages:["beaten","dead"],deathFrames:[1033,1061,1070],koFrames:[145,190],
+  winnerFrames:[989,994,1011],finalQi:[30*.08*perRound*round,30*.17*perRound*round],
+  ...(time?{timeout:{clock:{displayTime:0,isTimerOver:true},p1:470,p2:500,alive:[true,true]},timeFrames:[220,263]}:{})}));
+ const starts=[1,2].map(round=>({round,p1:{id:"naruto",hp:500,qi:30*.08*perRound*(round-1)},p2:{id:"ichigo_wanjie",hp:500,qi:30*.17*perRound*(round-1)}}));
+ const receipt={winner:2,p1Wins:0,p2Wins:2,completedRound:2,cause:time?"time-over":"ko"};
+ const impactAudio=Array.from({length:perRound*2},()=>[[8064,44100,1,false],[7423,22050,1,false]]).flat();
+ return {receipt,initialScore,score:initialScore,starts,rounds,contacts,seriesClock:{sourceIndex:2,receipt,clock:{round:3,gameTime:60,renderTimeFrame:time?0:9}},
+  draws:{sourceCalls:100+perRound*2,ordinaryHigh:100,attack:Array(perRound*2).fill({roll:.0499}),move:[],visual:{ko:1,time:1,bankaiWin:1,bankaiJ:1},
+    winnerChildren:Array.from({length:36},(_,i)=>i+1),dieVoiceDraws:[],audio:[...impactAudio,[57152,22050,1,false],[19264,22050,1,false],[12960,11025,1,false],[58204,22050,1,false]]},
+  missionDraws:3,physical:[["keydown","KeyD"],["keyup","KeyD"]]};
+};
+test("R3 CPU assertion requires raw 30 even on last true 20 HP, exact 17 contacts a round, no score, actual source winner media",()=>{
+ const verify=p=>assertRenjiSecondResultEvidence(p,"cpu-ko",{third:true});
+ assert.doesNotThrow(()=>verify(bankaiProof()));
+ const wrong=bankaiProof();wrong.contacts[16].hitVO.power=20;
+ assert.throws(()=>verify(wrong));
+ const hp=bankaiProof();hp.contacts[16].hpAfter=-10;assert.throws(()=>verify(hp));
+ const qi=bankaiProof();qi.rounds[1].finalQi[0]-=.8;assert.throws(()=>verify(qi),/raw original power/);
+ const score=bankaiProof();score.contacts[16].scoreProof.afterDie+=16;assert.throws(()=>verify(score));
+ const prior=bankaiProof();prior.contacts[16].scoreProof.priorMainHitIdAtDie="k1";assert.throws(()=>verify(prior));
+ const missing=bankaiProof();missing.draws.winnerChildren.pop();assert.throws(()=>verify(missing),/36-child/);
+ const pcm=bankaiProof();pcm.draws.audio=pcm.draws.audio.filter(a=>a[0]!==58204);assert.throws(()=>verify(pcm));
+});

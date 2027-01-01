@@ -4,11 +4,11 @@
 // RNG wrapper (WinnerFlow captures its random function at construction).
 import assert from 'node:assert/strict';
 
-export function installArcadeBleachThirdProbe({attackLine,sourceSampler='sampleArcadeBleachThirdNeutral',evidenceKey='bvnStockBleachThirdIntro',resultControl=false}={}){
+export function installArcadeBleachThirdProbe({attackLine,moveLine=null,sourceSampler='sampleArcadeBleachThirdNeutral',evidenceKey='bvnStockBleachThirdIntro',resultControl=false}={}){
  if(!Number.isInteger(attackLine)||attackLine<=0)throw Error('Exact source attackRoll call site required');
- const w=window,rows=[],draw={narutoIntro:0,bankaiIntro:0,narutoJ:0,narutoHurt:0,bankaiJ:0,bankaiHurt:0,ko:0,narutoWin:0},audio=[],keys=[];
+ const w=window,rows=[],winnerChildren=new Set(),draw={narutoIntro:0,bankaiIntro:0,narutoJ:0,narutoHurt:0,bankaiJ:0,bankaiHurt:0,ko:0,time:0,narutoWin:0,bankaiWin:0},audio=[],keys=[];
  const evidence=()=>w[evidenceKey];
- const observe=()=>JSON.parse(JSON.stringify({rows,draw,audio,keys}));
+ const observe=()=>JSON.parse(JSON.stringify({rows,draw,audio,keys,winnerChildren:[...winnerChildren]}));
  const a=CanvasRenderingContext2D.prototype.drawImage;
  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
   const result=Reflect.apply(a,this,[image,...args]),e=evidence();
@@ -24,6 +24,8 @@ export function installArcadeBleachThirdProbe({attackLine,sourceSampler='sampleA
    if(x===137&&y===5024&&g.p2.pose==='hurt')draw.bankaiHurt++;
    if(x===1518&&y===160&&g.phase==='ko-result')draw.ko++;
    if(x===42&&y===628&&g.settle?.pose?.id==='naruto')draw.narutoWin++;
+   if(x===1961&&y===1334&&g.phase==='time-over')draw.time++;
+   if(x===137&&y===5024&&g.settle?.pose?.id==='ichigo_wanjie'){draw.bankaiWin++;if(g.settle.pose.frame===1011)winnerChildren.add(g.settle.pose.child);}
   }
   return result;
  };
@@ -50,9 +52,14 @@ export function installArcadeBleachThirdProbe({attackLine,sourceSampler='sampleA
   // actual physical P1 first k1 has connected and P1 is unoccupied.
   const caller=Number(stack.match(/at sampleNeutral[^\n]*stock-arcade-candidate-ai\.mjs:(\d+):\d+/)?.[1]);
   const hit=g.contacts.some(c=>c.kind==='hit'&&c.attacker==='p1'&&c.hitVO?.id==='k1'),free=["idle","walk"].includes(g.p2.pose)&&g.p2.actionState===0;
-  const ordinary=!resultControl&&caller===attackLine&&hit&&free&&g.p1.actionState===0&&Math.abs(g.p1.x-g.p2.x)<=100;
-  const roll=ordinary?.0499:.95;
-  rows.push({kind:'cpu',tick:g.tick,caller,roll,attack:ordinary});return roll;
+  const cpuResult=typeof resultControl==='string'&&resultControl.startsWith('cpu-'),timed=typeof resultControl==='string'&&resultControl.endsWith('-time');
+  const done=timed&&g.contacts.some(c=>c.round===g.round&&c.kind==='hit'&&c.attacker===(cpuResult?'p2':'p1')&&c.hitVO?.id==='k1');
+  const retreat=resultControl==='cpu-ko'&&Math.min(g.p1.x,g.p2.x)<220;
+  const ordinary=caller===attackLine&&free&&(!resultControl&&hit&&g.p1.actionState===0&&Math.abs(g.p1.x-g.p2.x)<=100||
+    cpuResult&&g.phase==='battle'&&!done&&!retreat&&Math.abs(g.p1.x-g.p2.x)<70);
+  const move=cpuResult&&!done&&!ordinary&&(g.p1.isTouchSide||g.p2.isTouchSide)&&caller===moveLine;
+  const roll=ordinary?.0499:move?.15:.95;
+  rows.push({kind:'cpu',tick:g.tick,caller,roll,attack:ordinary,...(move?{move:true}:{})});return roll;
  }
  Object.defineProperty(w,'__bvnR3Fixture',{value:Object.freeze({controlledRoll,observe}),configurable:false});
 }

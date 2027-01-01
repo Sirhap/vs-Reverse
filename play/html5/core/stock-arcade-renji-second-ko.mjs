@@ -11,7 +11,7 @@ import {stockHitEffectFreezeFrames,stockContactEffectFreezeFrames} from "./stock
 const f=Object.freeze,idle=f({action:"idle",left:false,right:false});
 const qi=(a,power,rate)=>Math.min(300,a.qi+Math.min(rate===.17?15:20,power*rate));
 
-export function createArcadeRenjiSecondKoAdapter({resources,receipts,clock}={}){
+export function createArcadeRenjiSecondKoAdapter({resources,receipts,clock,playBuffer}={}){
  const mission=resources?.mission,entry=resources?.p2?.stageTwo,stage=resources?.map?.stage;
  const role=readStockArcadeBleachOrdinaryRoundRole({mission,entry,resources,receipts});
  if(!role||
@@ -61,7 +61,7 @@ export function createArcadeRenjiSecondKoAdapter({resources,receipts,clock}={}){
  function consumeFatal(hit,winner,loser,ctx){
   if(!active(ctx)||!((naruto(winner)&&enemy(loser))||(enemy(winner)&&naruto(loser))))return null;
   const seat=winner.slot==="p1"?1:2;
-  if(role.id!=="renji"&&seat!==1)return null;
+  if(!["renji","ichigo_wanjie"].includes(role.id)&&seat!==1)return null;
   const death=beginArcadeRenjiSecondGroundKo({mission,entry,resources,receipts,hit,attacker:winner,victim:loser,
     autoEndRoundAble:ctx.actionEnabled,endLocked:false,isTimerOver:clock.snapshot().isTimerOver});
   if(!death)return null;
@@ -90,6 +90,7 @@ export function createArcadeRenjiSecondKoAdapter({resources,receipts,clock}={}){
     return !r||r.boundary||r.shot?null:captureArcadeNarutoRender(r.actor,mission);
   }
   const n=lane.advance(a,b,idle,context);
+  if(role.id==="ichigo_wanjie"&&ctx.animation&&n?.candidateJ?.soundFrame)playBuffer?.(entry.firstJ.sound(n.candidateJ.soundFrame));
   return n?lane.capture(n):null;
  }
  return f({lane,consumePlayerContact,consumeCpuWall,consumeFatal,advanceWinner,read:()=>f({score,lastMainHitId:lastMainHitVO?.id??null})});

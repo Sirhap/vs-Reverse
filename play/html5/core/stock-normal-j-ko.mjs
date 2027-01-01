@@ -1,5 +1,6 @@
 import {isArcadeRenjiSecondRoundEnrollment,qualifyArcadeRenjiSecondGroundK1} from "./stock-arcade-bleach-second-round-enrollment.mjs";
 import {readStockArcadeBleachOrdinaryRoundRole,readStockArcadeBleachOrdinaryRoundSource,qualifyStockArcadeBleachOrdinaryGroundK1} from "./stock-arcade-bleach-ordinary-round-role.mjs";
+import {readIchigoWanjieFirstJHitVO} from "./stock-ichigo-wanjie-first-j.mjs";
 import {readRenjiFirstJHitVO} from "./stock-renji-first-j.mjs";
 import {claimMode22SasukeFatal} from "./stock-mode22-sasuke-player.mjs";
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
@@ -322,10 +323,10 @@ export function beginArcadeRenjiSecondGroundKo({mission,entry,resources,receipts
   if(!role)return null;
   const stage=resources.map.stage,argsForShape={role,mode:resources.mode,stage,attacker,victim,hit,autoEndRoundAble,endLocked,isTimerOver,simultaneous,counterContact},
     proof=role.id==="renji"?qualifyArcadeRenjiSecondGroundK1(argsForShape):qualifyStockArcadeBleachOrdinaryGroundK1(argsForShape);
-  if(role.id!=="renji"&&proof?.seat!==1)return null;
+  if(!["renji","ichigo_wanjie"].includes(role.id)&&proof?.seat!==1)return null;
   if(!proof)return null;
   const {seat,pushX,wallRecoil}=proof;
-  const player=seat===1,source=player?readArcadeNarutoPlayerJ(attacker,mission)?.hitVO:readRenjiFirstJHitVO(entry.firstJ,attacker.candidateJ);
+  const player=seat===1,source=player?readArcadeNarutoPlayerJ(attacker,mission)?.hitVO:role.id==="ichigo_wanjie"?readIchigoWanjieFirstJHitVO(entry.firstJ,attacker.candidateJ):readRenjiFirstJHitVO(entry.firstJ,attacker.candidateJ);
   if(source!==hit.hitVO||!isArcadeNarutoPlayer(player?attacker:victim,mission))return null;
   const args={mission,entry,resources,receipts,attacker,victim};
   if(!(player?claimBleachNarutoFatal(hit,args):claimArcadeNarutoFatal(hit,args)))return null;
