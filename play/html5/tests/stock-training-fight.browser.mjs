@@ -413,7 +413,11 @@ try{
     [...(Array((quality?1:0)+(configuredLife||configuredTime?1:0)).fill([["start","op","running"],["stop","op","running"]]).flat()),
       ["start","op","running"],["stop","op","running"],["start","select","running"],["stop","select","running"],
       ["start","loading","running"],["stop","loading","running"],["start",mapAudio,"running"]]);
-  if(lifecycleTest){
+  if(process.env.BVN_DUAL_ASSISTS==="1"){
+    assert(defaultEntry);
+    const {verifyDualAssists}=await import("./helpers/training-dual-assists.mjs");
+    await verifyDualAssists({p,cdp,waitFight,born});assert.deepEqual(errors,[]);
+  }else if(lifecycleTest){
     const {verifyFightLifecycle}=await import("./helpers/verify-training-lifecycle.mjs");
     await verifyFightLifecycle(p,cdp,waitFight,born);assert.deepEqual(errors,[]);
   }else if(airBreakProof){

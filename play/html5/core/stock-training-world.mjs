@@ -236,7 +236,7 @@ function signed(map,evidence,resources){
   if(resources)map.set(evidence,resources);
   return evidence;
 }
-function start(resources,{allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,
+function start(resources,{allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,allowIndependentAssists,
   groundDashSeat=null,allowGroundDashCross=false,airDashOnly=false,allowIchigoAirDash=false,dashPack=null,dashFxPack=null,narutoJumpPack=null,ichigoJ3=null,ichigoDownJ=null,ichigoUpJ=null,ichigoDownU=null,ichigoUpU=null,ichigoAirJ=null,ichigoAirU=null,effectRandom=Math.random}){
   const guard=allowNarutoGuard===true;
   const createActor=(id,position)=>{
@@ -246,8 +246,8 @@ function start(resources,{allowKon,allowGarra,allowSequentialAssists,allowNaruto
   const fresh=createLocalDuel({createActor,fightTime:-1,mode:40,stage:resources?.map.stage});
   const restore=createStockTrainingRestoreState(stats(fresh));
   const sequential=allowSequentialAssists===true;
-  const kon=sequential||allowKon===true?createTrainingKonLane():null;
-  const garra=sequential||allowGarra===true?createTrainingGarraLane():null;
+  const kon=sequential||allowIndependentAssists===true||allowKon===true?createTrainingKonLane():null;
+  const garra=sequential||allowIndependentAssists===true||allowGarra===true?createTrainingGarraLane():null;
   const dash=groundDashSeat===null?null:freeze({seat:groundDashSeat,fighter:fighterAtSeat(groundDashSeat),
     frame:null,phase:"waiting",events:none});
   const ichigoDash=allowIchigoAirDash?freeze({seat:1,fighter:"ichigo",frame:null,phase:"waiting",events:none}):null;
@@ -261,7 +261,9 @@ function start(resources,{allowKon,allowGarra,allowSequentialAssists,allowNaruto
 }
 
 /** Requires six signed assets from the original Mode40 loading owner. */
-export function createStockTrainingWorld({resources,loadingReceipts,allowKon=false,allowGarra=false,allowSequentialAssists=false,allowNarutoGuard=false,groundDashSeat=null,allowGroundDashCross=false,airDashOnly=false,allowIchigoAirDash=false,dashPack=null,dashFxPack=null,narutoJumpPack=null,ichigoJ3=null,ichigoDownJ=null,ichigoUpJ=null,ichigoDownU=null,ichigoUpU=null,ichigoAirJ=null,ichigoAirU=null}={}){
+export function createStockTrainingWorld({resources,loadingReceipts,allowKon=false,allowGarra=false,allowSequentialAssists=false,allowIndependentAssists=false,allowNarutoGuard=false,groundDashSeat=null,allowGroundDashCross=false,airDashOnly=false,allowIchigoAirDash=false,dashPack=null,dashFxPack=null,narutoJumpPack=null,ichigoJ3=null,ichigoDownJ=null,ichigoUpJ=null,ichigoDownU=null,ichigoUpU=null,ichigoAirJ=null,ichigoAirU=null}={}){
+  if(typeof allowIndependentAssists!=="boolean"||allowIndependentAssists&&(allowKon||allowGarra||allowSequentialAssists||!isVerifiedStockBattleResources(resources)||trainingCandidate(resources)||
+     resources?.map?.stage!==XIANSHI_STAGE||!resources.kon||!resources.garra))return null;
   if(typeof allowIchigoAirDash!=="boolean"||typeof airDashOnly!=="boolean"||typeof allowGroundDashCross!=="boolean"||(allowGroundDashCross&&(groundDashSeat!==2||airDashOnly))||conflictingOptions(allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,groundDashSeat,airDashOnly)||!isVerifiedStockBattleResources(resources)||resources.mode!==40||usedBundles.has(resources)||
      !ownsStockBattleLoadingReceipts(resources,loadingReceipts)||
      ((resources.p2.candidate||resources.p2.stageTwo)&&!trainingCandidate(resources))||
@@ -284,18 +286,19 @@ export function createStockTrainingWorld({resources,loadingReceipts,allowKon=fal
   const admittedAirJ=ichigoAirJ&&hasTrainingIchigoAirActions(resources)&&narutoJumpPack?ichigoAirJ:null;
   if(ichigoAirU&&!isOriginalIchigoAirUCombat(ichigoAirU))return null;
   const admittedAirU=ichigoAirU&&hasTrainingIchigoAirU(resources)&&narutoJumpPack?ichigoAirU:null;
-  const opened=start(resources,{allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,groundDashSeat,allowGroundDashCross,airDashOnly,allowIchigoAirDash,dashPack,dashFxPack,narutoJumpPack,ichigoJ3:admittedThirdJ,ichigoDownJ:admittedDownJ,ichigoUpJ:admittedUpJ,ichigoDownU:admittedDownU,ichigoUpU:admittedUpU,ichigoAirJ:admittedAirJ,ichigoAirU:admittedAirU});
+  const opened=start(resources,{allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,allowIndependentAssists,groundDashSeat,allowGroundDashCross,airDashOnly,allowIchigoAirDash,dashPack,dashFxPack,narutoJumpPack,ichigoJ3:admittedThirdJ,ichigoDownJ:admittedDownJ,ichigoUpJ:admittedUpJ,ichigoDownU:admittedDownU,ichigoUpU:admittedUpU,ichigoAirJ:admittedAirJ,ichigoAirU:admittedAirU});
   usedBundles.add(resources);
   return opened;
 }
 
 /** Deterministic source-kernel fixture. It cannot produce a verified live
  * state, borrow a resource owner, or admit a browser battle. */
-export function createUnverifiedStockTrainingSimulation({allowKon=false,allowGarra=false,allowSequentialAssists=false,allowNarutoGuard=false,groundDashSeat=null,allowGroundDashCross=false,airDashOnly=false,effectRandom}={}){
+export function createUnverifiedStockTrainingSimulation({allowKon=false,allowGarra=false,allowSequentialAssists=false,allowIndependentAssists=false,allowNarutoGuard=false,groundDashSeat=null,allowGroundDashCross=false,airDashOnly=false,effectRandom}={}){
+  if(typeof allowIndependentAssists!=="boolean"||allowIndependentAssists&&(allowKon||allowGarra||allowSequentialAssists))throw new TypeError("Conflicting assistance policies");
   if(typeof airDashOnly!=="boolean"||typeof allowGroundDashCross!=="boolean"||(allowGroundDashCross&&(groundDashSeat!==2||airDashOnly))||conflictingOptions(allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,groundDashSeat,airDashOnly))
     throw new TypeError("Incompatible Mode40 action scopes");
   if(effectRandom!==undefined&&typeof effectRandom!=="function")throw new TypeError("Expected fixture randomness source");
-  return start(null,{allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,groundDashSeat,allowGroundDashCross,airDashOnly,effectRandom});
+  return start(null,{allowKon,allowGarra,allowSequentialAssists,allowNarutoGuard,allowIndependentAssists,groundDashSeat,allowGroundDashCross,airDashOnly,effectRandom});
 }
 
 /** One GameCtrl outer callback, including a skipped manual-pause wall. */
@@ -428,7 +431,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
   const tsunateLane=prior.tsunate?beginTrainingTsunateWall(prior.tsunate,{...effect,input:sampled[0],media:owner.resources.tsunate,stage:owner.resources.map.stage}):null;
   const itachiLane=prior.itachi?beginTrainingItachiAssistWall(prior.itachi,{...effect,input:sampled[0],media:owner.resources.itachi.actor,stage:owner.resources.map.stage,random:owner.effectRandom}):null;
   const suigetsuLane=prior.suigetsu?beginSuigetsuWall(prior.suigetsu,{...effect,input:sampled[0],media:owner.resources.suigetsu,stage:owner.resources.map.stage,clock:before.clock}):null;
-  const garraLane=prior.garra?beginTrainingGarraWall(prior.garra,{...effect,input:sampled[1],effectRandom:owner.effectRandom,entry:trainingCandidate(owner.resources),renji:trainingCandidate(owner.resources)?.energyBurst!=null||trainingCandidate(owner.resources)?.narutoReplacement!=null}):null;
+  const garraLane=prior.garra?beginTrainingGarraWall(prior.garra,{...effect,input:sampled[1],independent:!!prior.kon&&!sequential,effectRandom:owner.effectRandom,entry:trainingCandidate(owner.resources),renji:trainingCandidate(owner.resources)?.energyBurst!=null||trainingCandidate(owner.resources)?.narutoReplacement!=null}):null;
 
   // The reservation is a bounded experiment, not original overlapping
   // bisha semantics. Reserve at wall entry even on the terminal drain wall.
@@ -557,6 +560,9 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
     resolveContacts(p1,p2,context){
       const pair=(garraLane&&candidateHooks?candidateHooks.resolveContacts:resolveLocalStockContacts)(orihimeLane?.applyOwnerHeal(p1)??tsunateLane?.applyOwnerHeal(p1)??p1,p2,context);
       if(conflict)return pair;
+      // The two timelines share the world freeze, never a reservation or hit window.
+      if(!sequential&&konLane&&garraLane)
+        return garraLane.afterContacts(konLane.afterContacts(pair,context),context);
       const lane=sequential?(reservationSeat===1?konLane:reservationSeat===2?garraLane:null):
         kenpachiLane??byakuyaLane??white2Lane??minatoLane??shishioLane??madaraLane??nemuLane??tsuchikageLane??kimimaroLane??jiraiyaLane??soifonLane??rangikuLane??yamamotoLane??padipataLane??temariLane??yoruichiLane??halibelLane??hinataLane??inoLane??stakeLane??yinLane??grimmjowLane??yachiruLane??uryuuLane??obitoLane??tsunateLane??itachiLane??suigetsuLane??shikamaruLane??konLane??garraLane??saiLane??tentenLane;
       const withAssist=lane?.afterContacts(pair,context)??pair;

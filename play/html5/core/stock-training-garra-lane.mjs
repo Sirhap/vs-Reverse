@@ -32,7 +32,7 @@ const ownerReady=(a,k,renji,entry)=>renji&&(nativeReplacementOwner(a,entry)||["y
   !k.left&&!k.right&&!k.up&&!k.down&&!k.attack&&!k.jump;
 
 export function beginTrainingGarraWall(old,{
-  input={},paused=false,effectAnimation=false,effectRandom=Math.random,renji=false,entry=null,
+  input={},independent=false,paused=false,effectAnimation=false,effectRandom=Math.random,renji=false,entry=null,
 }={}){
   let {actor,child,shake,stageShiftY,contactEligible}=old;
   let visualEffects=[...old.visualEffects],shines=[...old.shines];
@@ -70,8 +70,10 @@ export function beginTrainingGarraWall(old,{
     get spawned(){return spawned;},
     beforeActor(owner,opponent,keys,{allowSummon=true}={}){
       // These verified owners use native held special(inputType,0), not justDown.
-      if(!allowSummon||owner.slot!=="p2"||!held||(old.held&&!nativeReplacementOwner(owner,entry)&&!["yin","ikkaku","uryuu","kenpachi"].includes(owner.id))||actor?.active||child?.active||owner.fzqi<100||
-        !ownerReady(owner,keys,renji,entry)||opponent.id!=="ichigo")return owner;
+      const ready=independent?owner.id==="naruto"&&owner.alive===true&&owner.grounded===true&&!owner.inAir&&
+        (owner.actionState===0||owner.actionState===20&&!owner.defenseHiting):ownerReady(owner,keys,renji,entry);
+      if(!allowSummon||owner.slot!=="p2"||!held||(!independent&&old.held&&!nativeReplacementOwner(owner,entry)&&!["yin","ikkaku","uryuu","kenpachi"].includes(owner.id))||actor?.active||child?.active||owner.fzqi<100||
+        !ready||opponent.id!=="ichigo")return owner;
       spawned=true;
       contactEligible=true;
       events.push(event("garra-summon",{frame:2,owner:"p2",fzqiBefore:owner.fzqi,fzqiAfter:0}));

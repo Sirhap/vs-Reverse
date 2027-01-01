@@ -207,10 +207,12 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     if(resources.itachi&&(!itachi||!fzPainter||!paintHud))return false;
     if(resources.suigetsu&&(!suigetsu||!fzPainter||!paintHud))return false;
     const konPainter=!candidate&&!sai&&!tenten&&!shikamaru&&!suigetsu&&!itachi&&!tsunate&&!obito&&!orihime&&!uryuu&&!yachiru&&!kenpachi&&!byakuya&&!white2&&!minato&&!shishio&&!madara&&!nemu&&!tsuchikage&&!kimimaro&&!jiraiya&&!soifon&&!rangiku&&!yamamoto&&!padipata&&!temari&&!yoruichi&&!halibel&&!hinata&&!ino&&!stake&&!yin&&!grimmjow&&kon?kon.paint(resources.kon):null;
-    const garraRuntime=(candidate?.energyBurst||candidate?.narutoReplacement)?{paint:createStockTrainingGarraPainter,voices:createStockTrainingGarraVoices}:candidate?null:garra;
+    // The default city roster already owns both signed assist packages.
+    const dual=!!konPainter&&useNarutoGuard&&resources.map.stage===XIANSHI_STAGE&&!sequentialAssists;
+    const garraRuntime=(dual||candidate?.energyBurst||candidate?.narutoReplacement)?{paint:createStockTrainingGarraPainter,voices:createStockTrainingGarraVoices}:candidate?null:garra;
     const garraPainter=garraRuntime?.paint(resources.garra)??null;
-    if((candidate?.energyBurst||candidate?.narutoReplacement)&&!garraPainter)return false;
-    if(!candidate&&((kon&&!konPainter&&!sai&&!tenten&&!shikamaru&&!suigetsu&&!itachi&&!tsunate&&!obito&&!orihime&&!uryuu&&!yachiru&&!kenpachi&&!byakuya&&!white2&&!minato&&!shishio&&!madara&&!nemu&&!tsuchikage&&!kimimaro&&!jiraiya&&!soifon&&!rangiku&&!yamamoto&&!padipata&&!temari&&!yoruichi&&!halibel&&!hinata&&!ino&&!stake&&!yin&&!grimmjow)||(garra&&!garraPainter)||sequentialAssists!==Boolean(konPainter&&garraPainter)))return false;
+    if((dual||candidate?.energyBurst||candidate?.narutoReplacement)&&!garraPainter)return false;
+    if(!candidate&&((kon&&!konPainter&&!sai&&!tenten&&!shikamaru&&!suigetsu&&!itachi&&!tsunate&&!obito&&!orihime&&!uryuu&&!yachiru&&!kenpachi&&!byakuya&&!white2&&!minato&&!shishio&&!madara&&!nemu&&!tsuchikage&&!kimimaro&&!jiraiya&&!soifon&&!rangiku&&!yamamoto&&!padipata&&!temari&&!yoruichi&&!halibel&&!hinata&&!ino&&!stake&&!yin&&!grimmjow)||(garra&&!garraPainter)||(dual||sequentialAssists)!==Boolean(konPainter&&garraPainter)))return false;
     const guardArt=useNarutoGuard?resources.p2.guard:null;
     if(useNarutoGuard&&!isVerifiedOriginalNarutoGuardPack(guardArt))return false;
     const thirdJ=hasTrainingIchigoThirdJ(resources)?createIchigoThirdJMedia(ichigoJ3,{getSfxGain}):null;
@@ -223,7 +225,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     const bisha=hasTrainingIchigoThirdJ(resources)&&hasTrainingIchigoGroundU(resources)?createIchigoGroundBishaMedia(ichigoBisha,{upperFx:ichigoUpJ,heavyCut:ichigoJ3,lightHit:narutoFx?.audio.hit,ownGuardArt:!candidate?resources.p2.guard:null,common:resources.garra.common,floor:resources.p1.ichigoGroundU.floor,impactFrame:age=>readOriginalGarraEffectFrame(resources.garra.effects,"hit-type5",age),hitAudio:getOriginalGarraHitAudioBuffer(resources.garra.hitAudio),getSfxGain}):null;
     const ichigoAirDash=groundDash?.airOnly===true&&groundDash.seat===2&&hasTrainingIchigoThirdJ(resources)&&!!useNarutoJumpPack;
     const opening=createStockTrainingWorld({resources,loadingReceipts,ichigoJ3:thirdJ?ichigoJ3:null,ichigoDownJ:downJ?ichigoDownJ:null,ichigoUpJ:upJ?ichigoUpJ:null,ichigoDownU:downU?ichigoDownU:null,ichigoUpU:upU?ichigoUpU:null,ichigoAirJ:airJ?ichigoAirJ:null,ichigoAirU:airU?ichigoAirU:null,
-      allowKon:!!konPainter&&!sequentialAssists,allowGarra:!!garraPainter&&!sequentialAssists,
+      allowIndependentAssists:dual,allowKon:!!konPainter&&!sequentialAssists&&!dual,allowGarra:!!garraPainter&&!sequentialAssists&&!dual,
       allowSequentialAssists:!candidate&&sequentialAssists,allowNarutoGuard:useNarutoGuard,
       groundDashSeat:groundDash?.seat,allowGroundDashCross:groundDash?.cross===true,airDashOnly:groundDash?.airOnly===true,allowIchigoAirDash:ichigoAirDash,
       dashPack:groundDash?.art,dashFxPack:groundDash?.effects,narutoJumpPack:useNarutoJumpPack});

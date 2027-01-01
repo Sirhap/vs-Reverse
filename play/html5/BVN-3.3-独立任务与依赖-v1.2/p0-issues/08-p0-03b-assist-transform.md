@@ -1,6 +1,6 @@
 # P0-03b：援助并存、召唤及原版变身
 
-**状态：** 认领中（核查双援助、变身及生命周期原证）
+**状态：** 认领中（A 双援助已验，继续变身与清场）
 
 **认领方：** Dot-03a（独立云端协作者，2027-01-01 21:10 UTC+08:00，03a 已完成，现仅本票）
 
@@ -12,7 +12,7 @@
 
 ## 验收
 
-- [ ] 双方独立援助召唤、资源阈值/失败/回收以及同场冻结；各自原命中和音画，不能互相替代。
+- [x] 双方独立援助召唤、资源阈值/失败/回收以及同场冻结；各自原命中和音画，不能互相替代。
 - [ ] 至少一条原支持变身链从真实输入和气条件进入新形态、后继招式可用，基础角色/新形态签名与资源继承正确，缺件拒绝。
 - [ ] 切换、KO、重开不留上一形态/援助碰撞或声音；无变身能力角色拒绝该输入。
 
@@ -23,3 +23,11 @@
 ## 认领与实证
 
 - 基线 `1ee5fb07`，02c 与 03a 均已验收；原 Dot 单独推进 03c。本方只执行 03b。
+
+- 认领提交 `adc477d7a77609878277bfd8f2f086293c6efd33`，远端 master 已核对。
+
+### A · 现世练习双方真实援助
+
+- 原证见 MULTI-1、CAT-A 与 FighterMcCtrler.as 748–778，地面 0/20 持有援助键，满 100 归零并各自 ADD_ASSISTER。FighterMain.renderFzQi 每动画步 +0.2，练习按 TrainingCtrler 的独立恢复计时。原默认首页选一护/鸣人＋魂/我爱罗，同帧 O 和 Numpad6 只有魂出场，另一侧仍 100。另复现 P2 防御持键不能召唤。
+- 默认练习复用两条签名时间轴与公共世界，分槽结算，保留旧顺序实验。实测双方 100→0，低槽不重入，120 世界步各自回满。我爱罗子体 F7 令 P1 1000→950，魂 F63 令 P2 1000→990，F84/F101 各自撤场。可信双侧触控错峰，最后 14 个回调世界与两槽仍冻结，解冻后真 U 弹、魂和砂子体同场。Canvas 实绘三张原图集，Web Audio 捕获 17952、35210、8992、11520 样本等原音。
+- `node --test --test-concurrency=1 tests/stock-training-{dual-assists,garra-world,kon-world,sequential-assist-world,world,guard-world}.test.mjs` 25/25，`BVN_DEFAULT_ENTRY=1 BVN_DUAL_ASSISTS=1 node tests/stock-training-fight.browser.mjs` 通过，`python3 tools/rebuild-offline-inventory.py --check` 通过。浏览器均使用本机根 URL 与 Chromium。仅验上述代表站立命中，未扩展任意角色或多攻击同帧裁决。变身与跨场清理待核。
