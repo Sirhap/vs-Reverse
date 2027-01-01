@@ -1,3 +1,4 @@
+import {verifyByakuyaAfterFire} from "./helpers/byakuya-after-fire.mjs";
 import {verifyByakuyaAirDash,verifyByakuyaAirDashBrake} from "./helpers/byakuya-air-dash.mjs";
 import {verifyByakuyaHorizontalJ} from "./helpers/byakuya-floor-input.mjs";
 import {verifyByakuyaAirHurt} from "./helpers/byakuya-air-hurt.mjs";
@@ -78,7 +79,8 @@ try{
  }
  if(spell==="walk-j")await verifyByakuyaHorizontalJ({p,wait,read,ready,rows});
  const hurt=air?.startsWith("hurt-");
- if(hurt)await verifyByakuyaAirHurt({p,wait,read,rows,cdp,ready,air});
+ if(air==="hurt-low"||air==="hurt-high")await verifyByakuyaAirHurt({p,wait,read,rows,cdp,ready,air});
+ if(air==="hurt-after-fire")await verifyByakuyaAfterFire({p,wait,rows,cdp,ready});
  if(air==="dash-hurt")await verifyByakuyaAirDashBrake({p,wait,read,rows,ready});
  if(air==="dash")await verifyByakuyaAirDash({p,wait,read,rows,cdp,ready,mirror});
  if(air==="jump")await verifyByakuyaJump({p,wait,read,rows,cdp,ready});

@@ -43,7 +43,7 @@ SUITES = {
         "j2": Case("stock-default-rooftop-rival-training.browser.mjs", {"BVN_ROOFTOP_FIGHTER":"mayuri","BVN_MAYURI_J2":"1"}),
         "j2-missing": Case("stock-default-rooftop-rival-training.browser.mjs", {"BVN_ROOFTOP_FIGHTER":"mayuri","BVN_ROOFTOP_RIVAL_MISSING":"j2"}),
         "landing-j": Case("stock-default-rooftop-rival-training.browser.mjs", {"BVN_ROOFTOP_FIGHTER":"mayuri","BVN_MAYURI_LANDING_J":"1"})}, "BVN_MAYURI_SHOTS"),
-    "byakuya": Suite({"air-dash-hurt":Case("stock-default-byakuya-chain.browser.mjs",{"BVN_BYAKUYA_AIR":"dash-hurt"}),**{f"air-dash{suffix}":Case("stock-default-byakuya-chain.browser.mjs",{"BVN_BYAKUYA_AIR":"dash","BVN_BYAKUYA_MIRROR":side}) for suffix,side in (("","0"),("-mirror","1"))},
+    "byakuya": Suite({"hurt-after-fire":Case("stock-default-byakuya-chain.browser.mjs",{"BVN_BYAKUYA_AIR":"hurt-after-fire"}),"air-dash-hurt":Case("stock-default-byakuya-chain.browser.mjs",{"BVN_BYAKUYA_AIR":"dash-hurt"}),**{f"air-dash{suffix}":Case("stock-default-byakuya-chain.browser.mjs",{"BVN_BYAKUYA_AIR":"dash","BVN_BYAKUYA_MIRROR":side}) for suffix,side in (("","0"),("-mirror","1"))},
                        **{f"air-dash-missing-{k}":Case("stock-default-byakuya-chain.browser.mjs",{"BVN_BYAKUYA_AIR":"dash","BVN_BYAKUYA_CHAIN_MISSING":k}) for k in ("manifest","atlas")},
                        **{f"hurt-{k}": Case("stock-default-byakuya-chain.browser.mjs",
                        {"BVN_BYAKUYA_AIR":"hurt-"+k}) for k in ("low","high")},
