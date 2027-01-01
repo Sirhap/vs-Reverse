@@ -39,7 +39,7 @@ await withDefaultCpuFight(async({p,live,until,errors})=>{
  console.log(JSON.stringify({grants:grants.slice(-40),cast:cast&&{tick:cast.tick,p1:cast.p1,p2:cast.p2},started:started&&{tick:started.tick,p1:started.p1,p2:started.p2},returned:returned?.tick,completed:completed?.tick,last:r&&{tick:r.tick,p1:r.p1,p2:r.p2},frozen:frozen.map(x=>[x.tick,x.p2.frame,x.p1.x,x.p1.frame,x.clockTime]),contacts,media:{calls:media.calls.length,sourceCells:media.calls.filter(c=>c.width===512&&c.height===924).length,portrait:media.calls.filter(c=>c.width===169&&c.height===120).length,light:media.calls.filter(c=>c.width===59&&c.height===185).length,cues:media.cues},roundEnded}));
  assert(started&&cast&&returned&&completed,"natural source Bisha and recovery required");
  assert.equal(started.p2.qi,cast.p2.qi-100);
- assert(frozen.length>=23&&new Set(frozen.map(x=>x.p1.x+":"+x.p1.frame+":"+x.clockTime)).size===1);
+ assert(frozen.length>=23&&new Set(frozen.map(x=>x.p1.x+":"+x.p1.frame+":"+x.p1.energy+":"+x.clockTime)).size===1);
  assert(contacts.some(h=>h.id==="bs1")&&contacts.some(h=>h.id==="bs"),"true early and terminal hit required");
  assert(media.calls.some(c=>c.width===512&&c.height===924),"actual source atlas");
  assert(media.calls.some(c=>c.width===169&&c.height===120),"actual source portrait");

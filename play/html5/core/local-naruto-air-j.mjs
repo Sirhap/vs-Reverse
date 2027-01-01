@@ -2,6 +2,7 @@
 // same pure action motion; this adapter owns the opposing stock pair.
 import {isOriginalNarutoAirJ} from "./original-naruto-air-j.mjs";
 import {stepNarutoAirJMotion} from "./stock-arcade-naruto-air-j.mjs";
+import {stepSteelStamina} from "./stock-naruto-zhao3-counter.mjs";
 import {stepStockJumpPhysics} from "./stock-jump.mjs";
 import {neutralActor,applyLocalStockHurt} from "./local-duel-actors.mjs";
 import {localStockWorldBody} from "./local-duel-contact.mjs";
@@ -71,5 +72,6 @@ export function createLocalNarutoAirJ(pack,playSound){
   const victim={...applyLocalStockHurt(pair.p1,hit),airJHurt:receipt};
   return {...pair,p1:c.trackQi?credit(victim,vo.power*.08):victim,p2:{...(c.trackQi?credit(pair.p2,vo.power*.17):pair.p2),airJContact:true},freeze:3,contacts:[hit]};
  }
- return f({step,contact,drawActor(ctx,a){return ownsLocalNarutoAirJ(a)&&a.airJState.phase==="air-j"&&pack.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing);}});
+ // Special action early returns bypass the ordinary actor stamina clock.
+ return f({step(a,b,input,c){const next=step(a,b,input,c);return next&&stepSteelStamina(a,next,c.animation);},contact,drawActor(ctx,a){return ownsLocalNarutoAirJ(a)&&a.airJState.phase==="air-j"&&pack.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing);}});
 }

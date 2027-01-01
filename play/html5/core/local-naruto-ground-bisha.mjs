@@ -3,6 +3,7 @@ import {isOriginalNarutoGroundBisha} from "./original-naruto-ground-bisha.mjs";
 import {neutralActor,applyLocalStockHurt} from "./local-duel-actors.mjs";
 import {localStockWorldBody} from "./local-duel-contact.mjs";
 import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
+import {stepSteelStamina} from "./stock-naruto-zhao3-counter.mjs";
 import {beginNarutoZhao3Victim} from "./stock-naruto-zhao3-victim.mjs";
 import {canEnterNarutoGroundBisha,stepNarutoGroundBishaMotion} from "./stock-arcade-naruto-ground-bisha.mjs";
 import {createArcadeNarutoBishaPresentation} from "./stock-arcade-naruto-bisha-presentation.mjs";
@@ -58,7 +59,8 @@ export function createLocalNarutoGroundBisha(pack){
   const victim=vo.hurtType===1?beginNarutoZhao3Victim(pair.p1,hit):{...applyLocalStockHurt(pair.p1,hit),bishaHurt:receipt};
   return {...pair,p1:{...victim,qi:c.trackQi?Math.min(300,(victim.qi??0)+vo.power*.08):victim.qi},freeze:stockHitEffectFreezeFrames(vo.hitType),contacts:[hit]};
  }
- return Object.freeze({step,contact,owns:ownsLocalNarutoGroundBisha,drawActor(ctx,a){return ownsLocalNarutoGroundBisha(a)&&pack.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing);}});
+ // Special action early returns bypass the ordinary actor stamina clock.
+ return Object.freeze({step(a,b,input,c){const next=step(a,b,input,c);return next&&stepSteelStamina(a,next,c.animation);},contact,owns:ownsLocalNarutoGroundBisha,drawActor(ctx,a){return ownsLocalNarutoGroundBisha(a)&&pack.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing);}});
 }
 export function createLocalNarutoBishaPresentation(pack,cutIn,kon,garra,light,lightAudio,getSfxGain){
  const heavyAudio=getOriginalGarraHitAudioBuffer(garra?.hitAudio),flashAudio=getOriginalKonAudioBuffers(kon?.audio)?.[8];
