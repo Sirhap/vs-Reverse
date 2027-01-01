@@ -39,7 +39,9 @@ DIDALA_MISSING = {
 IKKAKU_ENTRY = "stock-default-ikkaku-chain.browser.mjs"
 
 SUITES = {
-    "byakuya": Suite({**{f"hurt-{k}": Case("stock-default-byakuya-chain.browser.mjs",
+    "byakuya": Suite({"air-dash-hurt":Case("stock-default-byakuya-chain.browser.mjs",{"BVN_BYAKUYA_AIR":"dash-hurt"}),**{f"air-dash{suffix}":Case("stock-default-byakuya-chain.browser.mjs",{"BVN_BYAKUYA_AIR":"dash","BVN_BYAKUYA_MIRROR":side}) for suffix,side in (("","0"),("-mirror","1"))},
+                       **{f"air-dash-missing-{k}":Case("stock-default-byakuya-chain.browser.mjs",{"BVN_BYAKUYA_AIR":"dash","BVN_BYAKUYA_CHAIN_MISSING":k}) for k in ("manifest","atlas")},
+                       **{f"hurt-{k}": Case("stock-default-byakuya-chain.browser.mjs",
                        {"BVN_BYAKUYA_AIR":"hurt-"+k}) for k in ("low","high")},
                        "jump": Case("stock-default-byakuya-chain.browser.mjs",{"BVN_BYAKUYA_AIR":"jump"}),
                        **{f"landing-j{suffix}": Case("stock-default-byakuya-chain.browser.mjs",

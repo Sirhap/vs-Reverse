@@ -1,3 +1,4 @@
+import {verifyByakuyaAirDash,verifyByakuyaAirDashBrake} from "./helpers/byakuya-air-dash.mjs";
 import {verifyByakuyaHorizontalJ} from "./helpers/byakuya-floor-input.mjs";
 import {verifyByakuyaAirHurt} from "./helpers/byakuya-air-hurt.mjs";
 import {verifyByakuyaJump} from "./helpers/byakuya-jump.mjs";
@@ -10,7 +11,7 @@ import assert from "node:assert/strict";import {createRequire} from "node:module
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
 const air=process.env.BVN_BYAKUYA_AIR,dir=process.env.BVN_BYAKUYA_DIRECTION,spell=process.env.BVN_BYAKUYA_GROUND_U;
-const missing=process.env.BVN_BYAKUYA_CHAIN_MISSING,parts=air?{manifest:"stock-byakuya-air/manifest.json",voice:"stock-byakuya-air/sound-105.wav"}:spell?{manifest:"stock-byakuya-ground-u/manifest.json",atlas:"stock-byakuya-ground-u/actor.png",voice:"stock-byakuya-ground-u/sound-197.wav",magic:"stock-light-magic-hit-effects/light-magic-hit.png"}:dir?{manifest:"stock-byakuya-direction-j/manifest.json",atlas:"stock-byakuya-direction-j/actor.png",voice:"stock-byakuya-direction-j/sound-159.wav"}:{manifest:"stock-byakuya-chain/manifest.json",atlas:"stock-byakuya-chain/actor.png",voice:"stock-byakuya-chain/sound-146.wav"};
+const missing=process.env.BVN_BYAKUYA_CHAIN_MISSING,parts=air==="dash"?{manifest:"stock-air-dash-fx/manifest.json",atlas:"stock-air-dash-fx/air.png"}:air?{manifest:"stock-byakuya-air/manifest.json",voice:"stock-byakuya-air/sound-105.wav"}:spell?{manifest:"stock-byakuya-ground-u/manifest.json",atlas:"stock-byakuya-ground-u/actor.png",voice:"stock-byakuya-ground-u/sound-197.wav",magic:"stock-light-magic-hit-effects/light-magic-hit.png"}:dir?{manifest:"stock-byakuya-direction-j/manifest.json",atlas:"stock-byakuya-direction-j/actor.png",voice:"stock-byakuya-direction-j/sound-159.wav"}:{manifest:"stock-byakuya-chain/manifest.json",atlas:"stock-byakuya-chain/actor.png",voice:"stock-byakuya-chain/sound-146.wav"};
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
@@ -35,6 +36,12 @@ try{
  let w=await wait(w=>w.t?.boot?.button&&Math.abs(w.t.boot.panelY-100)<.001,"UPDATE");await mid(w.t.boot.button);
  const titleGeneration=(await wait(w=>w.t.titleInput,"title")).t.generation;await tap(396,300);w=await wait(w=>w.t.menuInput,"menu");
  let row=w.t.rows.find(r=>r.key==="training");await mid(row);await p.clock.runFor(260);row=(await read()).t.rows.find(r=>r.key==="training");await mid(row);
+ if(missing&&air==="dash"){
+  const fail=await wait(w=>w.notice?.startsWith("暂时无法进入练习"),"shared cold air-dash refusal");
+  assert(blocked>0&&!fail.admitted&&!fail.s);
+  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+  console.log(JSON.stringify({missing,blocked,stage:"cold-training",admitted:false}));
+ }else{
  w=await wait(w=>w.s?.stage==="fighter"||w.t?.menuInput&&w.notice?.startsWith("练习素材已准备好"),"stock practice package");
  if(!w.s)await mid(w.t.rows.find(r=>r.key==="training"));
  await wait(w=>w.s?.stage==="fighter"&&w.s.inputReady,"fighters");
@@ -72,12 +79,14 @@ try{
  if(spell==="walk-j")await verifyByakuyaHorizontalJ({p,wait,read,ready,rows});
  const hurt=air?.startsWith("hurt-");
  if(hurt)await verifyByakuyaAirHurt({p,wait,read,rows,cdp,ready,air});
+ if(air==="dash-hurt")await verifyByakuyaAirDashBrake({p,wait,read,rows,ready});
+ if(air==="dash")await verifyByakuyaAirDash({p,wait,read,rows,cdp,ready,mirror});
  if(air==="jump")await verifyByakuyaJump({p,wait,read,rows,cdp,ready});
  if(air==="grants")await verifyByakuyaAirRoutes({p,wait,read,ready,rows});
  if(spell==="direction-grants")await verifyByakuyaDirectionUGrants({p,wait,read,ready,rows});
  if(spell==="grants")await verifyByakuyaNeutralGrants({p,wait,read,ready,rows});
  if(dir==="grants")await verifyByakuyaDirectionGrants({p,wait,read,ready,rows});
- for(const near of hurt||air==="jump"||air==="grants"||dir==="grants"||spell==="grants"||spell==="direction-grants"||spell==="walk-j"?[]:mirror?[true]:[false,true]){
+ for(const near of hurt||air==="dash-hurt"||air==="dash"||air==="jump"||air==="grants"||dir==="grants"||spell==="grants"||spell==="direction-grants"||spell==="walk-j"?[]:mirror?[true]:[false,true]){
   await wait(ready,"ready");let w=await read(),inward=w.f.p2.x>w.f.p1.x?"ArrowLeft":"ArrowRight",away=inward==="ArrowLeft"?"ArrowRight":"ArrowLeft",gap=Math.abs(w.f.p2.x-w.f.p1.x);
   if(near){await p.keyboard.down(inward);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)<=29&&z.f.p2.facing===(inward==="ArrowLeft"?-1:1),"near actual walk",4);await p.keyboard.up(inward);}
   else {await p.keyboard.down(away);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)>240&&z.f.p2.facing===(away==="ArrowLeft"?-1:1),"remote reverse",4);await p.keyboard.up(away);}
@@ -115,5 +124,6 @@ try{
  const yr=w=>w.pause.titleConfirm.paint.rows.find(r=>r.key==="yes");w=await wait(w=>w.pause.titleConfirm?.tweenProgress===1,"confirm");await mid(yr(w));w=await wait(w=>w.pause.titleConfirm.paint?.focus==="yes","yes focus");await mid(yr(w));
  await wait(w=>w.t?.generation===titleGeneration+1&&w.returned&&!w.admitted,"return title");assert(await p.locator("#local-duel-controls").isHidden());
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log(JSON.stringify({byakuyaChain:!missing,retired:true}));
+ }
  }
 }finally{await b.close();}

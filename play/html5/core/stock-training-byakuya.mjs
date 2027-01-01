@@ -1,3 +1,4 @@
+import {stepByakuyaAirDash,isByakuyaAirDashReceipt,hasByakuyaAirDashReceipt} from "./stock-ground-dash.mjs";
 // Normal F2/#640 grounded chain. Keep loading, input and hurt receipts owned by the existing training host.
 import {sampleAirCounter,airHurtState,stepAirHurt,prepareHurtResume,advanceByakuyaAirActor,ownsAir,advanceShots,projectileContact,hasDetachedContacts} from "./stock-training-byakuya-air.mjs";
 import {enterByakuyaFirstJ,stepByakuyaFirstJ,readByakuyaFirstJHitVO,readByakuyaChainHitVO} from "./stock-byakuya-first-j.mjs";
@@ -57,6 +58,7 @@ function pollThrow(e,a,b,input,c,bodyOf,x){
  return {actor};
 }
 function stepGround(e,a,b,input,c,x,clear){
+ const dash=stepByakuyaAirDash(e,{...a,actorSymbol:a.actorSymbol??symbol},b,input,c);if(dash)return dash;
  const air=advanceByakuyaAirActor(e,a,input,c);if(air!==undefined)return air;
  const p=e.byakuyaDirectionJ,prior=ownsDirection(e,a)?a.byakuyaDirectionJ:null;
  const actor={...a,actorSymbol:a.actorSymbol??symbol},opts={...c,x,enabled:c.actionEnabled!==false,groundUPack:e.byakuyaGroundU,directionPack:p};
@@ -79,8 +81,8 @@ function stepGround(e,a,b,input,c,x,clear){
   qi:Math.min(300,a.qi+n.qiDelta),cachedBodyFrame:c.animation?n.frame:null,hitGap:gap,canBeHit:!gap,isAllowBeHit:!gap};
  return n.pose==="idle"?clear({...out,byakuyaDirectionJ:null}):out;
 }
-function body(e,a){if(ownsAir(e,a))return e.byakuyaAir.bodyArea(a.frame,a.x,a.y,a.facing);if(ownsU(e,a))return e.byakuyaGroundU.bodyArea(a.frame,a.x,a.y,a.facing);if(ownsDirection(e,a))return e.byakuyaDirectionJ.bodyArea(a.frame,a.x,a.y,a.facing);}
-function draw(e,ctx,a,x,y){if(ownsAir(e,a))return e.byakuyaAir.draw(ctx,a.frame,x,y,a.facing);if(ownsU(e,a))return e.byakuyaGroundU.draw(ctx,a.frame,x,y,a.facing);if(ownsDirection(e,a))return e.byakuyaDirectionJ.draw(ctx,a.frame,x,y,a.facing);}
+function body(e,a){if(a.active==="dash"&&isByakuyaAirDashReceipt(e.dash,a.byakuyaDash))return e.dash.body(a);if(ownsAir(e,a))return e.byakuyaAir.bodyArea(a.frame,a.x,a.y,a.facing);if(ownsU(e,a))return e.byakuyaGroundU.bodyArea(a.frame,a.x,a.y,a.facing);if(ownsDirection(e,a))return e.byakuyaDirectionJ.bodyArea(a.frame,a.x,a.y,a.facing);}
+function draw(e,ctx,a,x,y){if(a.active==="dash"&&isByakuyaAirDashReceipt(e.dash,a.byakuyaDash))return e.dash.draw(ctx,{frame:a.frame,x,y,facing:a.facing});if(ownsAir(e,a))return e.byakuyaAir.draw(ctx,a.frame,x,y,a.facing);if(ownsU(e,a))return e.byakuyaGroundU.draw(ctx,a.frame,x,y,a.facing);if(ownsDirection(e,a))return e.byakuyaDirectionJ.draw(ctx,a.frame,x,y,a.facing);}
 function contact(e,a,b,m,body){
  if(m===40&&a.slot==="p1")return sampleAirCounter(e,a,b,body);
  if(!enabled(e,m)||a.slot!=="p2"||a.id!=="byakuya"||b.slot!=="p1"||b.id!=="ichigo")return;
@@ -110,4 +112,4 @@ function audio(e){
  const frames=[135];if(isOriginalByakuyaChain(e.byakuyaChain))for(const f of [152,169,171]){frames.push(f);buffers[f]=e.byakuyaChain.sound(f);}
  return {signedClock:frames.length>1,ids:Object.keys(buffers).map(Number),buffers,cues:f=>frames.includes(f)?[f]:[],move:a=>a.pose==="walk"&&[12,21].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[]};
 }
-export const ground=Object.freeze({airHurtState,prepareHurtResume,movementOptions,landingAttack,advanceShots,projectileContact,hasDetachedContacts,directions,skills,pollThrow,stepGround,body,draw,heavyContactFreeze:(h,e)=>isOriginalByakuyaDirectionJ(e.byakuyaDirectionJ)&&h.attacker==="p2"&&h.kind==="hit"&&(h.id==="kj2"||h.id==="zh2"&&isOriginalByakuyaGroundU(e.byakuyaGroundU))&&h.hitType===5&&stockHitEffectFreezeFrames(h.hitType)===24,chainArt:(e,a)=>a.actionLabel==="砍1"?e.firstJ:e.byakuyaChain,chainOptions:(e,input,mode,a,active)=>enabled(e,mode)&&a.slot==="p2"?{chainPack:e.byakuyaChain,input:active===false?{}:input}:{chainPack:null,input:{}},audio,contact,victimHurt,stepVictim});
+export const ground=Object.freeze({dashCross:(e,a)=>a.active==="dash"&&isByakuyaAirDashReceipt(e.dash,a.byakuyaDash)&&a.byakuyaDash.frame===a.frame,ownsEnergyTick:(a,n)=>n.byakuyaDash!==a.byakuyaDash&&hasByakuyaAirDashReceipt(n.byakuyaDash),airHurtState,prepareHurtResume,movementOptions,landingAttack,advanceShots,projectileContact,hasDetachedContacts,directions,skills,pollThrow,stepGround,body,draw,heavyContactFreeze:(h,e)=>isOriginalByakuyaDirectionJ(e.byakuyaDirectionJ)&&h.attacker==="p2"&&h.kind==="hit"&&(h.id==="kj2"||h.id==="zh2"&&isOriginalByakuyaGroundU(e.byakuyaGroundU))&&h.hitType===5&&stockHitEffectFreezeFrames(h.hitType)===24,chainArt:(e,a)=>a.actionLabel==="砍1"?e.firstJ:e.byakuyaChain,chainOptions:(e,input,mode,a,active)=>enabled(e,mode)&&a.slot==="p2"?{chainPack:e.byakuyaChain,input:active===false?{}:input}:{chainPack:null,input:{}},audio,contact,victimHurt,stepVictim});

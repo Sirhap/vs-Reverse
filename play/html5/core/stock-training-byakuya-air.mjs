@@ -1,5 +1,6 @@
 // Role adapter. Source clocks own the actor/attacker, the shared host owns
 // physics cadence, contact resolution, shared damage, freezes and rendering.
+import {isByakuyaAirDashBrake} from "./stock-ground-dash.mjs";
 import {createStockJump,stepStockJumpPhysics} from "./stock-jump.mjs";
 import {createStockWalk} from "./stock-walk.mjs";
 import {createJumpPreviewState,resumeJumpFromAction} from "./jump-preview-state.mjs";
@@ -45,6 +46,7 @@ function airSource(e,a){
  if(ownsAir(e,a)&&a.byakuyaAir.frame===a.frame)return a.byakuyaAir;
  if(a.active==="candidate-hurt"&&hurts.get(a.byakuyaAirHurt)===e)return a.byakuyaAirHurt;
  const jump=a.move?.jumpState;
+ if(isByakuyaAirDashBrake(e.dash,a))return jump;
  if(a.active==="move"&&a.move?.actor?.id==="byakuya"&&jump?.fighter==="byakuya"&&jump.inAir&&jump.frame===a.frame)return jump;
 }
 export function sampleAirCounter(e,a,b,body){
@@ -62,7 +64,7 @@ export function airHurtState(e,a,h){
  const receipt=Object.freeze({jumpTimes:src.jumpTimes,airHitTimes:src.airHitTimes});
  hurts.set(receipt,e);
  // Cancel the actor, leaving any children already in the world alone.
- return {byakuyaAirHurt:receipt,byakuyaAir:null,grounded:false,isApplyG:true,gravityEnabled:true,
+ return {byakuyaAirHurt:receipt,byakuyaAir:null,...(isByakuyaAirDashBrake(e.dash,a)?{airDash:false,isCross:false,isDashing:false,byakuyaDash:null}:{}),grounded:false,isApplyG:true,gravityEnabled:true,
   canBeHit:false,isAllowBeHit:false,dampingX:.1,dampingY:.5};
 }
 export function stepAirHurt(e,a,c,hurtFrame){

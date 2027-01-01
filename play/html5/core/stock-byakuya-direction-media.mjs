@@ -1,5 +1,6 @@
 // Effects on their native independent EffectCtrl animation pulse; actor sounds and
 // authored shine/dust are consumed once from each signed world-frame callback.
+import {isByakuyaAirDashReceipt} from "./stock-ground-dash.mjs";
 import {isOriginalLaunchImpactMedia} from "./original-stock-renji-direction-media.mjs";
 import {drawFirstFormLaunch} from "./stock-first-form-launch-draw.mjs";
 import {isByakuyaAir} from "./stock-byakuya-air.mjs";
@@ -16,7 +17,7 @@ export function withByakuyaDirectionMedia(entry,heavy,{getSfxGain,magicAudio}={}
  if(!heavy||!isOriginalByakuyaDirectionJ(pack)||!isOriginalLaunchImpactMedia(launch)||!dash?.dust||!dash.audio)return null;
  const spell=entry.byakuyaGroundU,magic=entry.byakuyaMagic,air=entry.byakuyaAir;
  if(!isOriginalByakuyaAir(air)||!isOriginalByakuyaGroundU(spell)||!magic||!magicAudio)return null;
- const track=createStockHitEffectTrack(e=>[543,261].includes(e.source)?floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age):e.source===690?(magic.frames[Math.max(0,e.age-1)]?{image:magic.image,cell:magic.frames[Math.max(0,e.age-1)]}:null):e.source===679?impact.read(e.age):dash.dust(e.age)),quality=stockQualityProfile(loadStockQuality());
+ const track=createStockHitEffectTrack(e=>[543,261].includes(e.source)?floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age):e.source===690?(magic.frames[Math.max(0,e.age-1)]?{image:magic.image,cell:magic.frames[Math.max(0,e.age-1)]}:null):e.source===679?impact.read(e.age):e.source===365?entry.byakuyaAirDashClip?.read(e.age):dash.dust(e.age)),quality=stockQualityProfile(loadStockQuality());
  const fs=[194,195,238,245],audio=createLocalRoundAudio({88:air.sound(88),110:air.sound(110),3:magicAudio,...Object.fromEntries([295,296,340,348,387,388].map(f=>[f,spell.sound(f)])),16:floor.audio[16],22:floor.audio[22],6:impact.audio,18:dash.audio,...Object.fromEntries(fs.map(f=>[f,pack.sound(f)]))},[88,110,3,16,22,295,296,340,348,387,388,6,18,...fs],{getSfxGain});
  const cache=new Map(),shadows=[];let airClock=null,airChildren=[],counter=0,captures=0,shine=0,shineColor="#7dd1ec";
  const owns=a=>a?.active==="byakuya-direction-j"&&isByakuyaDirectionJ(pack,a.byakuyaDirectionJ);
@@ -32,6 +33,7 @@ export function withByakuyaDirectionMedia(entry,heavy,{getSfxGain,magicAudio}={}
  return Object.freeze({...heavy,handlesImpact:h=>type5(h)||type4(h),unlock(){heavy.unlock();audio.unlock();},step(animation,contacts,battle,prior,worldRan){
   heavy.step(animation,contacts);track.advance(animation);shine=Math.max(0,shine-stockShineLoss(quality,animation));
   const a=battle.p2,prev=prior.p2,s=a.byakuyaDirectionJ;
+  if(worldRan&&a.byakuyaDash!==prev.byakuyaDash&&isByakuyaAirDashReceipt(dash,a.byakuyaDash))for(const e of a.byakuyaDash.events)if(e.type==="dash-launch"&&e.airborne){track.mark({source:365,x:e.x,y:e.y,facing:e.facing,age:0});play(18);}
   airClock=a.active==="byakuya-air"&&isByakuyaAir(air,a.byakuyaAir)?a.byakuyaAir:null;
   airChildren=a.byakuyaAttackers??[];if(worldRan&&airClock&&airClock!==prev.byakuyaAir&&airClock.soundFrame)play(airClock.soundFrame);
   if(animation){

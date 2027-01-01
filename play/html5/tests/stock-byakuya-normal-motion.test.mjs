@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {createJumpPreviewState,stepJumpPreview} from "../core/jump-preview-state.mjs";
+import {createJumpPreviewState,stepJumpPreview,hasByakuyaAirDashGrant} from "../core/jump-preview-state.mjs";
 import {createStockWalk} from "../core/stock-walk.mjs";
 function trace(input,last){
  let s=createJumpPreviewState(createStockWalk("byakuya",{x:400,y:570,facing:1}));const rows=[];
@@ -38,5 +38,19 @@ test("ordinary #640 held classic K regrants five animations into F56, never gran
   const landing=run.find(s=>s.evidence.event==="land").jumpState;
   assert.deepEqual([landing.jumpTimes,landing.airHitTimes],[2,1]);
   assert.equal(m.actor.frame,1);
+ }
+});
+
+test("only controller-issued normal Byakuya horizontal air grants may start L",()=>{
+ const rows=trace(t=>({jump:t<2}),120);
+ const allowed=rows.filter(hasByakuyaAirDashGrant);
+ assert(allowed.length>0);
+ assert(allowed.every(m=>m.jumpState.inAir&&m.jumpState.jumpTimes===1&&m.jumpState.horizontalAirGrant));
+ assert(rows.filter(m=>m&&(!m.jumpState?.inAir||!m.jumpState?.horizontalAirGrant)).every(m=>!hasByakuyaAirDashGrant(m)));
+ assert(!hasByakuyaAirDashGrant({...allowed[0]}));
+ let m=createJumpPreviewState(createStockWalk("byakuya",{x:500,y:570,facing:-1}));
+ for(let t=1;t<=90;t++){
+  m=stepJumpPreview(m,{jump:true},{world:t,animation:t%2===0,airJumpEnabled:true});
+  if(m.jumpState?.jumpTimes===0)assert(!hasByakuyaAirDashGrant(m));
  }
 });
