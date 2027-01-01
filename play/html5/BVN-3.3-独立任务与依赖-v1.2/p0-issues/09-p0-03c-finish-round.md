@@ -1,6 +1,6 @@
 # P0-03c：正式战斗致死/超时与回合结果
 
-**状态：** 认领中（B 任意轮两胜超时重开正式验收并发布；A 正式同帧致死与C训练/终局证据继续）
+**状态：** 认领中（B 超时任意轮重开、A 正式双普攻致死已验收发布；C 最后KO任意轮重开和A2守势致死边界继续）
 
 **认领方：** Dot（云端，2027-01-01；当前仅本票）
 
@@ -23,6 +23,18 @@
 正式默认首页无query Mode21两人，正常物理双侧J、每局真实原60秒回调（既有Playwright虚拟scheduler逐RAF/tick，不是人为写入游戏HP/时钟或真人墙钟）；R1/R2/R3原F131/F132实际伤40/20/40，三个真实TIME OVER/F220，赢家P1→P2→P1，比分1:0→1:1→2:1，真下一轮各满HP/60，F10锁动作/F88解锁。终局真实赢家卡与F26归还、旧battle不再tick，回选时held J不继承，物理重选双方/援助/地图并加载六份实际签名资源；handoff.before实际clock4/60/residue0，sameClock=true reset至**新局R1/60/score0:0、满HP**，F58拒旧动作、F88解锁、新P2真伤20。完整正式EXIT0、原赢家/回选/新局实击图已独立视觉核验；本次未新增PCM采样，不把原BGM资源载入冒充实际音频验证。反向2:1及draw+两胜为真实源码验证，不冒称正式浏览器各跑。 
    
 发布 `b6c8ba7b95dc4cfba79f58ca76eaacf1bcd80043`，父 `904179f8367738f730586b2b50a00d656bafe39c`，tree `ec39edaa73b20d627a4221f2b59139117b56fb46`。保留同期03b训练双援助改动并重算当前库存4324条、3150资产摘要不变（--check/Python1/1）；实际浏览器基线 adc477d7。复验 `node --test play/html5/tests/stock-local-series-lease.test.mjs`，正式 `play/html5/tests/stock-default-local-timed-series-lease.browser.mjs`。完整KO终轮非2:0、其他模式及全部父目标另验，不因B自动勾全票。
+
+## 已验分片 A：正式同帧双普通 J1 与首次原DIE所有权
+
+原 `GameMainLogicCtrler.as` L305–342双方真实hit/body先预采，再P1→P2、P2→P1；`FighterEventCtrl.as` L167–184同步DIE，`GameCtrl.as` L476–506、`GameEndCtrl.as` L31–37、`GameRunDataVO.as` L92–102首次DIE即记录唯一胜负并锁两方HP；`BaseGameSprite.as` 只禁止后续扣HP，`FighterMain.as`、`FighterMcCtrler.as` 已预采反击仍合法受击效果/气。先正常render两方挥击、再checkHit两方、完整mainLogic后EndCtrl展示；原胜利门只排除12/13/50，21受创允许，不人为延迟至站立。实际源原红：同样满HP、物理合法近身26.75、同拍P1 F131/P2 F132原训练双J均Hit，正式21/22却被硬早退。最小接入当前有签#642/#737同地、正式21/22双J1，真实两几何接触，首次DIE唯一死亡品牌并锁HP、后预采仍伤姿/音效/气；真实已拥有reciprocal KO才复用原普通actor时钟推进仍活且受创胜方、禁输入、不改胜利门/旧单KO。显示层仅确切双轨先双swing、P1/P2两命中，再原KO UI开始，轨道各推进一次。训练旧路径保持。
+ 
+源级8/8、相邻含原AS3 26/26、根最新03b合并后8/8；从1000HP实际public step自然多次真J至P1先死敌、P2第二致死及双方预采均可死首击锁胜者。72真实KO world中两方向胜方 F777/1033→778/1034、自然第25回调回站；输家F1070/F814, HP与winner不变, 原KO cue各一次。独立两轴审查通过。
+ 
+正式默认首页真实双人Mode21（固定adc477d7，逐实际游戏tick虚拟scheduler、物理合法键，不注入HP、KO或随机），远距双方真J gap263无碰。P1双低场自然25次P2单J+25次双方J，tick2720 time27 P1 F131 40→0、P2 F132预采原应伤20却HP20→20（hpLocked），双方F777/1033、原#519/#662实际draw、AudioBuffer启动顺序[8064,8064,7423,16128,57152]实证。原旧夹具误等Perfect F56而EXIT1，**不计整场全绿**；实际已开R2、比分1:0、满HP/60/F18输入锁，原关键致死与双音画证据保留。P2第二致死场最终修订夹具正式EXIT0：49次P2真J→同拍双J，tick2648 time28，P1 F131非致死1000→960、P2 F132致死20→0，HP0/960，双方真原hit/音序上述一致；P2赢家F1212/action61、非Perfect卡F29、唯一原两KO cue[57152,19264]，胜方确实F1034推进、败者30死态、比分0:1，R2双满HP/60/F88输入开放。实际Canvas绘制与AudioBuffer start非麦克风录音；核心原音画支撑，KO白闪截图不宣称肉眼同时可辨双方每帧。最终fixture非Perfect等待F29，未机械重复P1已观察50击；P1非Perfect完整最终fixture、Mode22自然AI同拍、其他反击类别未另证，明确保留。
+ 
+发布 `f79c1952dc4e42738fec491b0eed1afb41301226` 父 `3ff4e206f16c8542a4713fa98a0eaf00bd4f4efe` tree `212034b365244eb7cc161ebcddb526f6cd7ac22b`，保留03b训练援助/变身及已验B终局。库存重建+--check+Python1/1，4324条/3150原资源摘要不变。复验 `node --test play/html5/tests/formal-ordinary-trade.test.mjs`，正式 `play/html5/tests/stock-default-mode21-ordinary-trade.browser.mjs`。
+ 
+第一项既有其他真致死：078-r-naruto-x.md中正常Mode20 #737原I F683及659/667早杀，W+I #518 F48及16/28早杀、S+I #581 F34及22早杀、普通投技F526/527与F586–588等自然实2:0、真实原音画与唯一死亡（原发布45df0e44/205a9896/5ad2c4ff，Winner后续页资源边界仍保留）；CPU-2旧任现证已含Mode22自然F496 chip归零真实DIE/绘图音，extra break可0血但活着继续的真实另例，不能把后续0血复生/再杀组件当同一自然实场。本票A2继续查正式双人普通J1守势chip致死未覆盖边界，C继续末轮KO任意轮重开，不以本片关闭全票。
 
 ## 执行规则
 
