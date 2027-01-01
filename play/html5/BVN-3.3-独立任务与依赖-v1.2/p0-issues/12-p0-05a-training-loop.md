@@ -1,6 +1,6 @@
 # P0-05a：正式练习入口完整闭环
 
-**状态：** 认领中（A/B 已验，继续 C 双配置及离线）
+**状态：** 认领中（A/B 与 C 离线通过，继续第二代表阵容）
 
 **认领方：** Dot-03a（独立云端协作者，2027-01-02 01:08 UTC+08:00；04b 已释放，当前只认领本票）
 
@@ -42,3 +42,9 @@
 - B1 已推送并核实 `53255ddd5226ffa210f2fdba7c7ad5e7df963920`。对照 SettingState.as 68–76 的内层键位设置、外层 APPLY 保存并应用，ConfigVO.as 的独立菜单键、玩家键、音量与质量。复用实际 Web Audio 路由和 Canvas 比对探针，只有观察，未注入设置值。基线已符合，未改运行代码。首次断言取了该席不展示的 pose，改按实际 J1 准入帧 F127 与命中帧 F131 验证。
 - `BVN_DEFAULT_ENTRY=1 BVN_TRAINING_OPTIONS=1 node tests/stock-training-fight.browser.mjs`。同一无参首页手动配置 P1 左右 G/H、攻击 F，内层确定尚未存档，改 SOUND 0.3、BGM 0.5、QUALITY best，再 APPLY、重载文档及真实选人。旧 D/J 无效，H 右行至 470.1，F 挥刀 F131 命中 40。实际源至输出的 479808 样本地图循环 Gain 0.5，第 62 回调的 44100Hz/8064 挥刀与 22050Hz/7423 命中原声 Gain 均 0.3000000119。
 - 原 #519 在游戏 Canvas 实际绘制，独立画布按同底图与矩阵只比对像素。13084 个有区分度像素中 13074 匹配平滑、0 匹配非平滑。关联 `node --test tests/stock-{practice-pause-state,training-pause-controller,training-restore,player-key-config,effect-quality,settings-audio,settings-state,volume-prefs}.test.mjs` 36/36。
+
+### C1 · 断网练习与缺件边界
+
+- 复用 04b D（`29f3fe6969f538c0924eae285cfd8d53be11deeb`）真实义骸首击 manifest 坏签拒绝、流魂街 front.png 缺失拒绝、修复后第三次选人六签恢复的证据。本片重新验证离线安装、重试和断网对局。原测试在准备中按 J 后一直等选人，实际停留标题。按 preview.mjs 的 PRACTICE_READY_NOTICE，仅在显示准备好且练习仍聚焦时再次真实按 J，明确不可用仍失败。
+- `python3 tests/helpers/serve-offline-faults.py --port 8096 --fault-file /tmp/05fault`（初值 ok），`BVN_PREVIEW_URL=http://127.0.0.1:8096/html5/ BVN_OFFLINE_FAULT_FILE=/tmp/05fault CHROMIUM_PATH=/usr/bin/chromium node tests/stock-offline-assets.browser.mjs`。真实 SW 索引 404 和内容损坏各拒绝一次，均无安装 marker，可重试。恢复后 4334 条缓存与清单 URL 集合相等，含 3153 素材。断网重载验签成功，出现准备完成提示，按 J 后触控选择一护/鸣人、魂/我爱罗、现世，Mode40 双 HP1000，实体 A 移动，navigator.onLine=false。
+- 实测 dd60ee0 经重建的 `4280642b1841bf68a1550dfef2a63f5599063bf7828afd1e5e493cc7810353af`。后续快进至 6b8c984，库存 --check 再次报 stale，重建仅同步首页 bvn-release 至 b8ab3b97…，校验通过。未将前一快照的断网结果外推为新快照已重装。Python 库存及登记测试 8/8。

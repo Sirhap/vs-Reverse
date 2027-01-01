@@ -63,7 +63,10 @@ try{
     const read=()=>page.evaluate(()=>{
       const t=window.bvnStockTitleEvidence,s=window.bvnCharacterSelectEvidence,f=window.bvnStockTrainingFightEvidence;
       const r=f?.rows?.at(-1);
-      return {t,s:s&&{mode:s.mode,stage:s.stage,ready:s.inputReady,seats:s.seats,map:s.mapId,zones:s.mapPaint?.hitZones,loading:s.loading?.completed,events:s.events},
+      const status=document.querySelector("#asset-status");
+      return {notice:status&&!status.hidden?status.textContent:null,
+       t:t&&{boot:t.boot,titleInput:t.titleInput,menuInput:t.menuInput,rows:t.rows},
+       s:s&&{mode:s.mode,stage:s.stage,ready:s.inputReady,seats:s.seats,map:s.mapId,zones:s.mapPaint?.hitZones,loading:s.loading?.completed,events:s.events},
        combat:r&&{mode:f.mode,actors:f.actors,actionEnabled:r.actionEnabled,x:r.p1.x,hp:r.p1.hp,enemyHp:r.p2.hp}};
     });
     const wait=async(fn,label)=>{
@@ -80,7 +83,18 @@ try{
     w=await wait(w=>w.t?.menuInput,"offline menu");await middle(w.t.rows.find(r=>r.key==="training"));
     w=await wait(w=>w.t?.rows?.some(r=>r.key==="training"&&r.focused),"offline training focus");
     await page.keyboard.down("KeyJ");await sleep(140);await page.keyboard.up("KeyJ");
-    w=await wait(w=>w.s?.mode===40&&w.s.stage==="fighter"&&w.s.ready,"offline selector");
+    // The original menu may still be preparing training when J is pressed.
+    // Wait for the visible ready notice before a second real confirmation.
+    const selected=w=>w.s?.mode===40&&w.s.stage==="fighter"&&w.s.ready;
+    w=await wait(w=>selected(w)||w.t?.menuInput&&w.notice?.startsWith("练习素材已准备好")||
+      w.notice?.startsWith("暂时无法进入练习"),"offline selector or preparation notice");
+    if(!selected(w)){
+      assert(w.notice.startsWith("练习素材已准备好"),w.notice);
+      assert(w.t.rows.some(r=>r.key==="training"&&r.focused));
+      console.log(JSON.stringify({offlineRetry:w.notice}));
+      await page.keyboard.down("KeyJ");await sleep(140);await page.keyboard.up("KeyJ");
+      w=await wait(selected,"offline selector after ready notice");
+    }
     await tap(40,125);await wait(w=>w.s?.seats[0].frame===13,"offline Ichigo");
     await tap(750,125);await wait(w=>w.s?.stage==="assist"&&w.s.ready,"offline assist selector");
     await tap(40,125);await wait(w=>w.s?.seats[0].frame===13,"offline Kon");
