@@ -1980,7 +1980,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
               const skillFx=initialCpu||initialArcade?byId.naruto.zhao3Fx:null;
               const zhao3Floor=initialCpu||initialArcade?byId.ichigo.zhao3Floor:null;
               const zhao3Pack=zhao3Hurt&&skillFx&&zhao3Floor&&zhao3PaintApi?byId.naruto.narutoZhao3:null;
-              const liveAction={drawBeforeActors:ctx=>play?.cpuDash?.drawShadows(ctx),drawActor:(ctx,a)=>play?.narutoBisha?.lane?.drawActor(ctx,a)||play?.narutoAirJ?.lane?.drawActor(ctx,a)||play?.narutoGroundU?.lane?.drawActor(ctx,a)||play?.cpuDash?.drawActor(ctx,a)||play?.drawArcadeNarutoJ2?.(ctx,a)||zhao3Pack&&zhao3PaintApi.paintNarutoZhao3(ctx,a,zhao3Pack,zhao3Hurt)||groundUPainter?.drawActor(ctx,a),find:(id,label,frame,child)=>label==="ko-actor"?fightKo?.cardArt.actor[id].find(r=>r.frame===frame):
+              const liveAction={drawBeforeActors:ctx=>play?.cpuDash?.drawShadows(ctx),drawActor:(ctx,a)=>play?.narutoBisha?.lane?.drawActor(ctx,a)||play?.narutoAirJ?.lane?.drawActor(ctx,a)||play?.narutoGroundU?.lane?.drawActor(ctx,a)||play?.cpuDash?.drawActor(ctx,a)||play?.drawArcadeNarutoChain?.(ctx,a)||zhao3Pack&&zhao3PaintApi.paintNarutoZhao3(ctx,a,zhao3Pack,zhao3Hurt)||groundUPainter?.drawActor(ctx,a),find:(id,label,frame,child)=>label==="ko-actor"?fightKo?.cardArt.actor[id].find(r=>r.frame===frame):
                 label==="victory"?winnerArt.find(winnerArt.pack,id,frame,child):
                 label==="chain"?j2Module.findOriginalSecondJCell(byId[id].chain,id,frame):
                 label==="guard"?(id==="ichigo"?ichigoGuard?.frame(frame):guardModule.findOriginalNarutoGuardCell(byId[id].guard,frame)):
@@ -2044,9 +2044,11 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
                 }
                 if(initialCpu&&stagedCpuDash)play.cpuDash=stagedCpuDash.create({getSfxGain});
                 if(initialArcade){
-                  play.arcadeNarutoJ2=byId.naruto.narutoChain;
+                  play.arcadeNarutoChain=byId.naruto.narutoChain;
+                  const j3Sounds=play.arcadeNarutoChain?.sounds(167);if(j3Sounds?.length!==2||j3Sounds.some(s=>!s))return false;
+                  play.arcadeNarutoJ3Audio=audioFactory.createLocalRoundAudio({84:j3Sounds[0],115:j3Sounds[1]},[84,115],{getSfxGain});
                   play.cpuDash=stagedCpuDash.create({getSfxGain,resources:handoff.resources,receipts:handoff.loadingReceipts});
-                  play.cpuController=arcadeLevel1.createArcadeFirstStageContact({mission:handoff.resources.mission,map:handoff.resources.map,narutoZhao3:!!zhao3Pack,chain:play.arcadeNarutoJ2});
+                  play.cpuController=arcadeLevel1.createArcadeFirstStageContact({mission:handoff.resources.mission,map:handoff.resources.map,narutoZhao3:!!zhao3Pack,chain:play.arcadeNarutoChain});
                   if(!play.cpuDash||!play.cpuController)return false;
                 }
                 if(initialCpu&&cpuFlowApi){if(sourceCpuLevel!==6)return false;play.cpuTrial=cpuFlowApi.createStockCpuOpeningTrial();}

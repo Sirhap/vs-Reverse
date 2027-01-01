@@ -36,55 +36,58 @@ export function stepNarutoJChain(actor,{entry,animation=false}){
 
 // The CPU consumer is confined to the original Naruto first-stage mission,
 // signed map, and already admitted P2 action. A copied frame is not a receipt.
-const cpuJ2Owners=new WeakMap();
-function ownedCpuJ2(a){
- const own=cpuJ2Owners.get(a?.arcadeNarutoJ2);
- return own&&isOriginalNarutoJChain(own.pack)&&a.id==="naruto"&&a.slot==="p2"&&a.actorSymbol===737&&a.alive===true&&
-  a.active==="naruto-j-chain"&&a.actionLabel==="砍2"&&a.actionState===10&&a.frame===a.arcadeNarutoJ2.frame?own:null;
+const cpuChainOwners=new WeakMap();
+const sourceActions=f({2:f({label:"砍2",start:145,end:162,firstHit:151,lastHit:152}),3:f({label:"砍3",start:165,end:191,firstHit:171,lastHit:172})});
+function ownedCpuChain(a){
+ const own=cpuChainOwners.get(a?.arcadeNarutoChain),p=sourceActions[own?.action];
+ return p&&own&&isOriginalNarutoJChain(own.pack)&&a.id==="naruto"&&a.slot==="p2"&&a.actorSymbol===737&&a.alive===true&&
+  a.active==="naruto-j-chain"&&a.actionLabel===p.label&&a.frame>=p.start&&a.frame<=p.end&&a.actionState===(own.action===3&&a.frame>=185?40:10)&&a.frame===a.arcadeNarutoChain.frame?own:null;
 }
-export function ownsStockArcadeCpuNarutoJ2(a,mission,map,pack){
- const own=ownedCpuJ2(a);return !!own&&own.mission===mission&&own.map===map&&own.pack===pack;
+export function ownsStockArcadeCpuNarutoChain(a,mission,map,pack){
+ const own=ownedCpuChain(a);return !!own&&own.mission===mission&&own.map===map&&own.pack===pack;
 }
-export function readStockArcadeCpuNarutoJ2Body(a){
- const own=ownedCpuJ2(a);return own&&a.cachedBodyFrame===a.frame?own.pack.frame(a.frame)?.body??null:null;
+export function readStockArcadeCpuNarutoChainBody(a){
+ const own=ownedCpuChain(a);return own&&a.cachedBodyFrame===a.frame?own.pack.frame(a.frame)?.body??null:null;
 }
-export function stepStockArcadeCpuNarutoJ2(a,b,input,c,{mission,map,pack}={}){
+export function stepStockArcadeCpuNarutoChain(a,b,input,c,{mission,map,pack}={}){
  if(!isStockArcadeNarutoFirstStage(mission)||mission.attackRate!==1||mission.hpRate!==1||
     !isVerifiedOriginalMode40MuyecunPack(map)||!isOriginalNarutoJChain(pack)||c.mode!==20||
     c.arcadeMission!==mission||c.stage!==map.stage||a.id!=="naruto"||a.slot!=="p2"||
     a.actorSymbol!==737||b.id!=="ichigo"||b.slot!=="p1"||!a.alive||!a.grounded||a.inAir||
     a.y!==map.stage.playerBottom||a.platformContact)return null;
  const continuing=a.active==="naruto-j-chain";
- if(continuing&&!ownsStockArcadeCpuNarutoJ2(a,mission,map,pack))return null;
- const entry=!continuing&&narutoChainEntry(a,input,c.actionEnabled!==false);
- if(!continuing&&(entry!==145||a.cachedBodyFrame!==a.frame||!b.alive||!b.grounded||b.inAir||b.y!==a.y))return null;
+ if(continuing&&!ownsStockArcadeCpuNarutoChain(a,mission,map,pack))return null;
+ const entry=narutoChainEntry(a,input,c.actionEnabled!==false);
+ if(entry===194||continuing&&entry&&!(entry===165&&ownedCpuChain(a)?.action===2))return null;
+ if((!continuing||entry)&&((!continuing&&entry!==145)||a.cachedBodyFrame!==a.frame||!b.alive||!b.grounded||b.inAir||b.y!==a.y))return null;
  const camera={zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect},speedPlus=c.speedPlus??.5;
  const moved=advanceStockWalkPosition(resolveStagePosition({...a,isFighter:true},{stage:c.stage,camera,speedPlus}),{speedPlus});
  const v=stepNarutoJChain({...moved,attackEvent:null,swingFrame:null},{entry,animation:c.animation});
- if(v.active==="move")return stepSteelStamina(a,neutralActor({...v,arcadeNarutoJ2:null},c.animation),c.animation);
+ if(v.active==="move")return stepSteelStamina(a,neutralActor({...v,arcadeNarutoChain:null},c.animation),c.animation);
  if(!pack.frame(v.frame))return null;
- const receipt=f({frame:v.frame});cpuJ2Owners.set(receipt,{mission,map,pack});
- return stepSteelStamina(a,{...v,arcadeNarutoJ2:receipt,cachedBodyFrame:c.animation?v.frame:a.cachedBodyFrame},c.animation);
+ const action=v.actionLabel==="砍2"?2:3,receipt=f({frame:v.frame});cpuChainOwners.set(receipt,{mission,map,pack,action});
+ return stepSteelStamina(a,{...v,arcadeNarutoChain:receipt,cachedBodyFrame:c.animation?v.frame:a.cachedBodyFrame},c.animation);
 }
-function validJ2Pair(a,b,c){
- const own=ownedCpuJ2(a);
+function validChainPair(a,b,c){
+ const own=ownedCpuChain(a);
  return own&&c.mode===20&&c.arcadeMission===own.mission&&c.stage===own.map.stage&&c.animation&&
     !c.suppressContacts&&!c.timeoutHpLocked&&a.cachedBodyFrame===a.frame&&
     a.y===own.map.stage.playerBottom&&b.y===a.y&&!a.inAir&&!b.inAir?own:null;
 }
-export function sampleStockArcadeCpuNarutoJ2(a,b,c){
- const own=validJ2Pair(a,b,c);
- if(!own||a.frame<151||a.frame>152)return null;
+export function sampleStockArcadeCpuNarutoChain(a,b,c){
+ const own=validChainPair(a,b,c),p=sourceActions[own?.action];
+ if(!p||a.frame<p.firstHit||a.frame>p.lastHit)return null;
  const hit=own.pack.frame(a.frame)?.hit;if(!hit)return null;
  const receipt=resolveNarutoGroundNormalContact({animationTick:true,opposingPair:true,counterContact:false,attacker:a,victim:b},
-  {label:"砍2",start:151,end:152,attack:hit.rect,hitVO:hit.vo});
- return receipt&&f({...receipt,sourceAction:"naruto-ground-j2"});
+  {label:p.label,start:p.firstHit,end:p.lastHit,attack:hit.rect,hitVO:hit.vo});
+ if(receipt&&own.action===3&&(a.isTouchSide||b.isTouchSide))return f({boundary:"naruto-j3-wall"});
+ return receipt&&f({...receipt,sourceAction:"naruto-ground-j"+own.action});
 }
 
-// The same real J2 body can be struck during startup/recovery. Only the
+// The same real signed chain body can be struck during startup/recovery. Only the
 // ordinary signed Ichigo J1/J2 and living nonlethal response are admitted.
-export function sampleStockArcadeCpuNarutoJ2Counter(a,b,c){
- const own=validJ2Pair(b,a,c);
+export function sampleStockArcadeCpuNarutoChainCounter(a,b,c){
+ const own=validChainPair(b,a,c);
  if(!own||a.id!=="ichigo"||a.slot!=="p1"||a.actorSymbol!==642||a.active!=="attack"||
     a.actionState!==10||a.cachedBodyFrame!==a.frame||a.powerRate!==1||
     ![a,b].every(x=>x.alive===true&&x.grounded===true)||b.canBeHit!==true||b.hitGap!==0||
@@ -99,5 +102,5 @@ export function sampleStockArcadeCpuNarutoJ2Counter(a,b,c){
  const hpAfter=Math.max(0,b.hp-vo.power);
  return f({hitVO:vo,hitRect:rect,hitCenter:f({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),
    rawDamage:vo.power,hpBefore:b.hp,hpAfter,hpLost:b.hp-hpAfter,hurtVelocity:f({x:vo.hitx*a.facing,y:vo.hity}),
-   sourceAction:"ichigo-j-on-naruto-j2"});
+   sourceAction:"ichigo-j-on-naruto-j"+own.action});
 }

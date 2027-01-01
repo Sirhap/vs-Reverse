@@ -1,4 +1,4 @@
-import {readStockArcadeCpuNarutoJ2Body,sampleStockArcadeCpuNarutoJ2,sampleStockArcadeCpuNarutoJ2Counter} from "./stock-arcade-naruto-j-chain.mjs";
+import {readStockArcadeCpuNarutoChainBody,sampleStockArcadeCpuNarutoChain,sampleStockArcadeCpuNarutoChainCounter} from "./stock-arcade-naruto-j-chain.mjs";
 import {ownsLocalNarutoGroundBisha,readLocalNarutoGroundBishaBody} from "./local-naruto-ground-bisha.mjs";
 import {readLocalNarutoAirJBody,ownsLocalNarutoAirJ} from "./local-naruto-air-j.mjs";
 import {isOriginalNarutoGroundU} from "./original-naruto-ground-u.mjs";
@@ -30,7 +30,7 @@ import { applyStockKonOwnerPower } from "./stock-kon-owner-power.mjs";
 
 function body(actor) {
   if (actor.cachedBodyFrame !== actor.frame) return null;
-  if(actor.active==="naruto-j-chain")return readStockArcadeCpuNarutoJ2Body(actor);
+  if(actor.active==="naruto-j-chain")return readStockArcadeCpuNarutoChainBody(actor);
   if(actor.active==="naruto-throw1")return narutoTrainingThrow1Body(actor);
   if(actor.active==="ichigo-throw")return ichigoThrowBody(actor);
   if(actor.active==="throw-held")return throwHeldBody(actor);
@@ -178,12 +178,13 @@ function applySurvivingStrike(result, hit, attacker, trackQi) {
 
 export function resolveLocalStockContacts(p1,p2,opts){
   if(p2.active==="naruto-j-chain"){
-    const a=sourceActor(p1),b=sourceActor(p2),hit=sampleStockArcadeCpuNarutoJ2(b,a,opts),
-      counter=sampleStockArcadeCpuNarutoJ2Counter(a,b,opts),result={p1,p2,contacts:[]};
+    const a=sourceActor(p1),b=sourceActor(p2),hit=sampleStockArcadeCpuNarutoChain(b,a,opts),
+      counter=sampleStockArcadeCpuNarutoChainCounter(a,b,opts),result={p1,p2,contacts:[]},source=b.actionLabel==="砍3"?"naruto-j3":"naruto-j2";
+    if(hit?.boundary)return {...result,contacts:[Object.freeze({kind:"boundary",sourceAction:hit.boundary,attacker:"p2",target:"p1",sourceFrame:b.frame})]};
     // Both intersections are sampled before HP/hurt. Do not turn an
     // unverified simultaneous or terminal result into a fabricated win.
     if(hit&&counter||hit?.hpAfter===0||counter?.hpAfter===0)return {...result,contacts:[Object.freeze({kind:"boundary",
-      sourceAction:hit&&counter?"naruto-j2-reciprocal":hit?"naruto-j2-fatal":"naruto-j2-counter-fatal",
+      sourceAction:source+(hit&&counter?"-reciprocal":hit?"-fatal":"-counter-fatal"),
       attacker:hit?"p2":"p1",target:hit?"p1":"p2",sourceFrame:hit?b.frame:a.frame})]};
     return hit?applySurvivingStrike(result,hit,b,opts.trackQi):counter?applySurvivingStrike(result,counter,a,opts.trackQi):result;
   }

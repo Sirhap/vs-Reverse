@@ -1,5 +1,5 @@
 import {isOriginalNarutoJChain} from "./original-naruto-j-chain.mjs";
-import {ownsStockArcadeCpuNarutoJ2} from "./stock-arcade-naruto-j-chain.mjs";
+import {ownsStockArcadeCpuNarutoChain} from "./stock-arcade-naruto-j-chain.mjs";
 // FighterAILogicBase.getAIResult. Ground-floor Naruto vs first-form Ichigo;
 // never coerce an unsupported roll into another attack, nor use the VS CPU level-six AI.
 import {readOriginalNarutoNeutralRange} from "./stock-cpu-opening-trial.mjs";
@@ -56,7 +56,7 @@ function create(rng,level=1,mission=null,map=null,narutoZhao3=false,chain=null){
       b?.id!=="naruto"||b.slot!=="p2"||(!ownVictim&&(!a.grounded||a.y!==map.stage.playerBottom||b.y!==a.y))||!b.grounded||
       !Number.isFinite(b.energy)||b.energy<0||!Number.isFinite(b.qi??0)||(b.qi??0)<0||(b.qi??0)>300)){stop("actor-state");return;}
     const dashing=signedDash&&b.active==="dash"&&ownsStockArcadeNarutoDash(b,mission,map)&&b.frame>=34&&b.frame<49&&b.actionState===(b.frame<44?15:0);
-    const firstJ=b.active==="attack"&&b.actionLabel==="砍1",secondJ=ownsStockArcadeCpuNarutoJ2(b,mission,map,chain),attacking=firstJ||secondJ,hurt=b.active==="hurt"&&b.actionState===21;
+    const firstJ=b.active==="attack"&&b.actionLabel==="砍1",signedChain=ownsStockArcadeCpuNarutoChain(b,mission,map,chain),secondJ=signedChain&&b.actionLabel==="砍2",thirdJ=signedChain&&b.actionLabel==="砍3",attacking=firstJ||secondJ||thirdJ,hurt=b.active==="hurt"&&b.actionState===21;
     if(!(dashing||attacking||hurt||b.active==="move"&&b.actionState===0&&(!high||["idle","walk"].includes(b.pose)))||b.inAir||!ownVictim&&(a.inAir||a.y!==b.y)||s.stage.id!=="muyecun"||
        ![a,b].every(x=>x.alive&&Number.isFinite(x.renderX)&&Number.isFinite(x.renderY))){stop("actor-state");return;}
     const attack=a.actionState===10&&a.active==="attack"&&["砍1","砍2"].includes(a.actionLabel),targetHurt=a.actionState===21&&(a.active==="hurt"||ownVictim);
@@ -69,21 +69,22 @@ function create(rng,level=1,mission=null,map=null,narutoZhao3=false,chain=null){
     function sample(id,threshold){const roll=rng();if(!(roll>=0&&roll<1))throw RangeError("Invalid AI draw");
       const ok=roll*10<threshold;draws.push(Object.freeze({id,threshold,roll,ok}));return ok;}
     const inRange=k=>!!bounds&&!!intersectStockBodies(place(readOriginalNarutoNeutralRange(k),b),bounds);
-    const ready=!attacking&&!hurt&&!dashing,follow=firstJ&&b.frame>=134&&b.frame<=139&&(!signedDash||b.actionGrants?.attack==="砍2")||secondJ&&b.frame>=154&&b.frame<=162&&b.actionGrants?.attack==="砍3";
+    const ready=!attacking&&!hurt&&!dashing,follow=firstJ&&b.frame>=134&&b.frame<=139&&(!signedDash||b.actionGrants?.attack==="砍2")||secondJ&&b.frame>=154&&b.frame<=162&&b.actionGrants?.attack==="砍3"||thirdJ&&b.frame>=178&&b.frame<185&&b.actionGrants?.attack==="砍4";
     const canHit=!(signedDash||high||ownVictim)||a.canBeHit!==false&&a.isAllowBeHit!==false&&!(a.hitGap>0);
+    const cont=attacking&&b.actionState===10;
     const prob=(key,legacy,extra={})=>!high?legacy:arcadeSourceDifficultyThreshold(key,{level,state:a.actionState,
-      cont:attacking,dist:dx,deltaY:b.renderY-a.renderY,energy:b.energy,opposite:b.facing!==a.facing,toward:b.facing===Math.sign(a.renderX-b.renderX),...extra});
+      cont,dist:dx,deltaY:b.renderY-a.renderY,energy:b.energy,opposite:b.facing!==a.facing,toward:b.facing===Math.sign(a.renderX-b.renderX),...extra});
     const dash=sample("dash",prob("dash",!attack&&b.energy>=40&&dx>200&&b.facing!==a.facing?.5:0));
-    const j=(ready||follow)&&canHit&&sample("attack",prob("attack",attack?.5:attacking?1:.5))&&(attacking||inRange("attack"));
-    const skills=(ready?(b.pose==="walk"?walk:stand):follow?(secondJ?["skill2","zhao1"]:["zhao1"]):[]).filter(k=>
-      sample(k,prob("skill",attack||k==="skill1"||attacking?0:.1,{breaks:k==="skill1"}))&&canHit&&inRange(k));
+    const j=(ready||follow)&&canHit&&sample("attack",prob("attack",attack?.5:cont?1:.5))&&(attacking||inRange("attack"));
+    const skills=(ready?(b.pose==="walk"?walk:stand):follow?(thirdJ?["skill1","zhao2"]:secondJ?["skill2","zhao1"]:["zhao1"]):[]).filter(k=>
+      sample(k,prob("skill",attack?0:thirdJ&&k==="skill1"&&cont?.1:k==="skill1"||cont?0:.1,{breaks:k==="skill1"}))&&canHit&&inRange(k));
     // With enough Qi a real super can preempt normals. Do not silently substitute a J.
     const supers=[];
     const dashBisha=dashing&&b.frame>=35&&b.frame<44;
     if((ready||follow||dashBisha)&&(b.qi??0)>=100){
-      if(sample("bisha",prob("super",attack?0:follow?0:.1,{breaks:true}))&&canHit&&inRange("bisha"))supers.push("bisha");
+      if(!thirdJ&&sample("bisha",prob("super",attack?0:follow?0:.1,{breaks:true}))&&canHit&&inRange("bisha"))supers.push("bisha");
       if((ready||dashBisha)&&sample("bishaUp",prob("super",attack?0:.2,{breaks:false}))&&canHit&&inRange("bishaUp"))supers.push("bishaUp");
-      if((ready&&b.pose==="idle"||dashBisha)&&b.qi>=300&&sample("bishaSuper",prob("super",attack?0:.1,{breaks:true}))&&canHit&&inRange("bishaSuper"))supers.push("bishaSuper");
+      if((ready&&b.pose==="idle"||dashBisha||thirdJ&&follow)&&b.qi>=300&&sample("bishaSuper",prob("super",attack||thirdJ?0:.1,{breaks:true}))&&canHit&&inRange("bishaSuper"))supers.push("bishaSuper");
     }
     let catch1=false,catch2=false;
     // FighterAILogic.updateCache returns before either random draw for
@@ -96,7 +97,7 @@ function create(rng,level=1,mission=null,map=null,narutoZhao3=false,chain=null){
     let left=pursue&&b.renderX>a.renderX+keep,right=pursue&&b.renderX<a.renderX-keep;
     moveFrame=left||right?(moveFrame<60?moveFrame+1:0):60;
     if(!left&&!right&&a.facing===b.facing){left=b.x>a.x;right=!left;}
-    const jump=sample("jump",prob("jump",attacking?(targetHurt?0:1):b.renderY-a.renderY>50?2:.01));
+    const jump=sample("jump",prob("jump",cont?(targetHurt?0:1):b.renderY-a.renderY>50?2:.01));
     const jumpDown=sample("jump-down",prob("jumpDown",b.renderY-a.renderY< -50?2:.01));sample("down-jump",prob("downJump",0));
     // Original doJumpDown returns at the map bottom even if its AI lottery won.
     const defense=sample("defense",prob("defense",attack?.5:0));
@@ -112,8 +113,8 @@ function create(rng,level=1,mission=null,map=null,narutoZhao3=false,chain=null){
     // insufficient-stamina roll cannot erase the subsequent K/drop decision.
     const dashEligible=dash&&(!roof||b.energy>=20||!b.energyOverLoad);
     const roofDrop=roof&&ready&&b.pose==="idle"&&!left&&!right&&!jump&&!dashEligible&&jumpDown;
-    const j2Request=follow&&firstJ&&j&&isOriginalNarutoJChain(chain)&&!ownVictim&&a.grounded&&b.grounded&&!a.inAir&&!b.inAir&&a.y===map.stage.playerBottom&&b.y===a.y;
-    const blocked=earlier??supers.at(-1)??competing??(follow&&j&&!j2Request?(secondJ?"naruto-j3":"naruto-j2"):
+    const chainRequest=follow&&(firstJ||secondJ)&&j&&isOriginalNarutoJChain(chain)&&!ownVictim&&a.grounded&&b.grounded&&!a.inAir&&!b.inAir&&a.y===map.stage.playerBottom&&b.y===a.y?(secondJ?"naruto-j3":"naruto-j2"):null;
+    const blocked=earlier??supers.at(-1)??competing??(follow&&j&&!chainRequest?(thirdJ?"naruto-j4":secondJ?"naruto-j3":"naruto-j2"):
       ready&&!j&&defense?"defense":!signedDash&&ready&&!j&&dashEligible?"dash":ready&&!j&&!dashEligible&&jump?"jump":
       ready&&!j&&roof&&dashEligible?"roof-dash":ready&&!j&&roofDrop?"roof-drop":null);
     const zhao3Grant=narutoZhao3&&blocked==="zhao3"&&ready&&a.active==="move"&&a.actionState===0&&
@@ -126,10 +127,10 @@ function create(rng,level=1,mission=null,map=null,narutoZhao3=false,chain=null){
     }
     const dashRequest=signedDash&&ready&&!j&&dashEligible&&!blocked;
     decision=Object.freeze({tick:s.outerTick,moveFrame,inAttackRange:inRange("attack"),draws:Object.freeze(draws),
-      ...((high||j2Request)?{action:blocked?"boundary":j2Request?"naruto-j2":dashRequest?"dash":dashing?"dashing":j?"attack":left||right?"walk":"idle"}:{})});
+      ...((high||chainRequest)?{action:blocked?"boundary":chainRequest?chainRequest:dashRequest?"dash":dashing?"dashing":j?"attack":left||right?"walk":"idle"}:{})});
     if(blocked){stop(blocked);return;}
     if(ownVictim&&j){stop("zhao3-hurt-followup:attack");return;}
-    phase=dashing?"dashing":hurt?"hurt":secondJ?"second-j":firstJ?"first-j":"neutral";
-    commands=ready?Object.freeze({left,right,attack:!!j,...(dashRequest?{dash:true}:{})}):j2Request?Object.freeze({...still,attack:true}):still;
+    phase=dashing?"dashing":hurt?"hurt":thirdJ?"third-j":secondJ?"second-j":firstJ?"first-j":"neutral";
+    commands=ready?Object.freeze({left,right,attack:!!j,...(dashRequest?{dash:true}:{})}):chainRequest?Object.freeze({...still,attack:true}):still;
    },read:()=>Object.freeze({level,reason,phase,decision,commands,contact,contacts})});
 }

@@ -163,12 +163,13 @@ export function resolveNarutoGroundNormalContact(input,{label,start,end,attack,h
   const hitRect = stockSecondJIntersection(stockSecondJWorldRect(attack, attacker), stockSecondJWorldRect(target, victim));
   if (!hitRect) return null;
   const hpAfter = Math.max(0, victim.hp - hitVO.power);
+  const hold=Math.max(4,Math.round(hitVO.hurtTime/1000*30)+3),hurt=hold===H.initialHold?H:Object.freeze({...H,initialHold:hold,resumeCallback:hold+1});
   return Object.freeze({
     hitVO, hitRect,
     hitCenter: Object.freeze({ x: hitRect.x + hitRect.width / 2, y: hitRect.y + hitRect.height / 2 }),
     rawDamage: hitVO.power, hpBefore: victim.hp, hpAfter, hpLost: victim.hp - hpAfter,
     hurtVelocity: Object.freeze({ x: hitVO.hitx * attacker.facing, y: hitVO.hity }),
     gapBefore: victim.hitGap, victimFrame: victim.frame,
-    hurt: H, effect: STOCK_NARUTO_J1_CUES.hit,
+    hurt, effect: STOCK_NARUTO_J1_CUES.hit,
   });
 }

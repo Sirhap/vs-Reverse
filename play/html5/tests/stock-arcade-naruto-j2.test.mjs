@@ -69,7 +69,7 @@ function decide(w,roll=.0048,options={}){
  let i=0;const cpu=make({mission:run,map,chain:pack,rng:()=>i++===1?roll:.95,...options});
  cpu.afterWorld(w,{tick:1},true);return cpu;
 }
-test("real signed Level1 J1 recovery admits J2 and does not substitute unsupported J3",()=>{
+test("real signed Level1 J1 recovery admits J2 and does not substitute unsupported follow-up",()=>{
  const w=worldFollow(),cpu=decide(w);
  assert.equal(cpu.read().reason,null);assert.equal(cpu.next({enabled:true}).attack,true);
  assert.equal(cpu.read().decision.action,"naruto-j2");
@@ -81,7 +81,7 @@ test("real signed Level1 J1 recovery admits J2 and does not substitute unsupport
 });
 test("J2 uses exact F145/F148/F149/F151–152/F154/F163, signed shape and single hit; bad stage and forged body yield no action",()=>{
  const w=worldFollow(),ctx={mode:20,arcadeMission:run,stage:map.stage,camera,tick:3,animation:false,actionEnabled:true};
- const step=(a,k,animation=false,extra={})=>chain.stepStockArcadeCpuNarutoJ2?.(a,w.p1,k,{...ctx,animation,...extra},{mission:run,map,pack});
+ const step=(a,k,animation=false,extra={})=>chain.stepStockArcadeCpuNarutoChain?.(a,w.p1,k,{...ctx,animation,...extra},{mission:run,map,pack});
  const cpu=decide(w),input=cpu.next({enabled:true});
  let n=step(w.p2,input);
  assert(n);assert.equal(n.frame,145);assert.equal(n.actionLabel,"砍2");assert.equal(n.vecX,0);
@@ -116,5 +116,43 @@ test("J2 uses exact F145/F148/F149/F151–152/F154/F163, signed shape and single
  const reciprocal=resolveLocalStockContacts({...player,x:active.x-23,renderX:active.x-23},active,opts);
  assert.equal(reciprocal.contacts[0].sourceAction,"naruto-j2-reciprocal");
  const late=states.get(154),after=decide({...w,p2:{...late,renderX:late.x,renderY:late.y}});
- assert.equal(after.read().reason,"naruto-j3");
+ assert.equal(after.read().reason,null);assert.equal(after.read().decision.action,"naruto-j3");
+});
+
+test("signed J2 follow consumes exact J3 source, raw k3 and 600ms hurt, with one contact and true F192 idle",()=>{
+ const w=worldFollow(),ctx={mode:20,arcadeMission:run,stage:map.stage,camera,tick:3,animation:false,actionEnabled:true};
+ const step=(a,k,animation=false,extra={})=>chain.stepStockArcadeCpuNarutoChain(a,w.p1,k,{...ctx,animation,...extra},{mission:run,map,pack});
+ let n=step(w.p2,{attack:true});assert.equal(n.frame,145);
+ while(n.frame<154)n=step(n,{},true);
+ const follow=decide({...w,p2:{...n,renderX:n.x,renderY:n.y}});
+ assert.equal(follow.read().reason,null);assert.equal(follow.read().decision.action,"naruto-j3");
+ n=step(n,follow.next({enabled:true}));assert.equal(n.frame,165);assert.equal(n.actionLabel,"砍3");
+ const end=new Map([[165,n]]);
+ for(let f=166;f<=192;f++){n=step(n,{},true);assert(n);end.set(f,n);}
+ assert.equal(end.get(167).chainCue,167);assert.deepEqual(pack.sounds(167).map(b=>[b.length,b.sampleRate,b.numberOfChannels]),[[6814,22050,2],[8261,22050,2]]);
+ assert.equal(end.get(169).vecX,-10.4);assert.equal(end.get(169).dampingX,.8);
+ assert.equal(end.get(178).actionGrants.attack,"砍4");assert.equal(end.get(185).actionState,40);assert.equal(end.get(192).frame,1);
+ const active=end.get(171),target={...w.p1,x:active.x-20,renderX:active.x-20,hp:460,hpMax:1000};
+ const opts={...ctx,animation:true,trackQi:true},hit=resolveLocalStockContacts(target,active,opts);
+ assert.equal(hit.p1.hp,420);assert.equal(hit.p1.hurtHold,21);assert.equal(hit.p1.hitGap,4);
+ assert.equal(hit.contacts[0].sourceAction,"naruto-ground-j3");assert.equal(hit.contacts[0].sourceFrame,171);
+ assert.deepEqual(hit.contacts[0].hitVO,{id:"k3",power:40,hitType:2,hitx:5,hity:0,hurtTime:600,hurtType:0,isBreakDef:false});
+ assert.equal(hit.contacts[0].hurt.initialHold,21);assert.equal(hit.contacts[0].hurt.resumeCallback,22);
+ assert.deepEqual(hit.contacts[0].hurtVelocity,{x:-5,y:0});
+ assert(Math.abs(hit.p2.qi-6.8)<1e-9);assert(Math.abs(hit.p1.qi-3.2)<1e-9);assert.equal(hit.freeze,3);
+ assert.equal(resolveLocalStockContacts(hit.p1,end.get(172),opts).contacts.length,0);
+ assert.equal(resolveLocalStockContacts({...target,hp:40},active,opts).contacts[0].sourceAction,"naruto-j3-fatal");
+ assert.equal(resolveLocalStockContacts({...target,isTouchSide:true},active,opts).contacts[0].sourceAction,"naruto-j3-wall");
+ const late=end.get(178),next=decide({...w,p2:{...late,renderX:late.x,renderY:late.y}});
+ assert.equal(next.read().reason,"naruto-j4");
+ const recover=end.get(185),recoveryAI=decide({...w,p2:{...recover,renderX:recover.x,renderY:recover.y}});
+ assert(localStockWorldBody(recover));assert.equal(threshold(recoveryAI,"attack"),undefined);assert.equal(threshold(recoveryAI,"jump"),.01);
+ const startup=end.get(167);let player=enterStockJAction({...w.p1,pose:"idle",frame:1,actionState:0,actionLabel:"站立"});
+ while(player.frame<131)player=advanceStockJAction(player,{animation:true});
+ player={...player,active:"attack",cachedBodyFrame:131,hp:460,x:startup.x-23,renderX:startup.x-23,canBeHit:true,hitGap:0};
+ const reverse=resolveLocalStockContacts(player,startup,opts);
+ assert.equal(reverse.p2.hp,960);assert.equal(reverse.p2.active,"hurt");assert.equal(reverse.contacts[0].sourceAction,"ichigo-j-on-naruto-j3");
+ const competing=resolveLocalStockContacts({...player,x:active.x-23,renderX:active.x-23},active,opts);
+ assert.equal(competing.contacts[0].sourceAction,"naruto-j3-reciprocal");
+ assert.deepEqual([competing.p1.hp,competing.p2.hp],[460,1000]);
 });
