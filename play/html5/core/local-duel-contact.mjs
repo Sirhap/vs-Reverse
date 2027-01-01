@@ -1,3 +1,4 @@
+import {readLocalNarutoAirJBody,ownsLocalNarutoAirJ} from "./local-naruto-air-j.mjs";
 import {isOriginalNarutoGroundU} from "./original-naruto-ground-u.mjs";
 import {readIchigoAirUBody} from "./stock-ichigo-air-u.mjs";
 import {readIchigoAirJBody,resolveIchigoAirJHit,beginIchigoAirJHurt} from "./stock-ichigo-air-j.mjs";
@@ -30,6 +31,7 @@ function body(actor) {
   if(actor.active==="naruto-throw1")return narutoTrainingThrow1Body(actor);
   if(actor.active==="ichigo-throw")return ichigoThrowBody(actor);
   if(actor.active==="throw-held")return throwHeldBody(actor);
+  if(ownsLocalNarutoAirJ(actor))return readLocalNarutoAirJBody(actor);
   if(actor.id==="naruto"&&actor.active==="naruto-u"&&isOriginalNarutoGroundU(actor.uPack))return actor.uPack.body;
   if(actor.active==="zhao3"&&ownsCpuNarutoZhao3(actor.zhao3State))return actor.zhao3Cell?.body??null;
   if (actor.active === "guard" && (actor.id === "naruto" || actor.guardProfile === ICHIGO_GUARD_PROFILE))

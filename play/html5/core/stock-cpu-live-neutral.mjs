@@ -1,3 +1,4 @@
+import {traceStockNarutoAirJumpJ} from "./stock-cpu-naruto-air-decision.mjs";
 // Native bounded first-form Mode22 decision loop. Not a full AI port or a
 // reconstruction of the original shared Flash RNG.
 import { stockOrdinaryGroundJThreshold, traceStockLevel6Neutral } from "./stock-level6-neutral.mjs";
@@ -101,7 +102,7 @@ function samplePressure({target,cpu,moveFrame,held,rng,groundU=false,chainJ=fals
     commands:admit?Object.freeze({left,right,attack:false,down:true}):idle};
 }
 
-export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,narutoGroundU=false,pressureGuard=false,groundedJump=false,meleeEvidence=false,guardTarget=false,groundUGuard=false,groundUGuardBreak=false,groundUGuardZeroHpBreak=false,groundUGuardLethal=false,ordinaryAssist=false,ordinaryGroundDash=false}={}){
+export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,narutoGroundU=false,narutoAirJ=false,pressureGuard=false,groundedJump=false,meleeEvidence=false,guardTarget=false,groundUGuard=false,groundUGuardBreak=false,groundUGuardZeroHpBreak=false,groundUGuardLethal=false,ordinaryAssist=false,ordinaryGroundDash=false}={}){
   let moveFrame=0,commands=idle,commandsUsed=idle,lastDecision=null,contacts=0,phase="waiting";
   let held=false,roundSeen=null;
   // Both proofs can share this controller. The pressure branch below owns
@@ -190,6 +191,29 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,nar
         phase=boundary?"unsupported-decision":"pressure";
         lastDecision=Object.freeze({tick:state.outerTick,boundary,
           commands,pressure:sampled.pressure});
+        return;
+      }
+      // Ordinary native jumping/fall owner, not a move-label guess. The
+      // original AIR attack is granted by setAirAllAct once launch occurs.
+      const j=b.move?.jumpState,airOwner=narutoAirJ&&state.mode===22&&a.id==="ichigo"&&b.id==="naruto"&&
+        a.slot==="p1"&&b.slot==="p2"&&b.active==="move"&&b.pose==="jump"&&b.inAir===true&&
+        b.grounded===false&&b.alive===true&&b.airJSpent!==true&&b.canBeHit!==false&&!(b.hitGap>0)&&
+        b.cachedBodyFrame===b.frame&&j?.fighter==="naruto"&&j.frame===b.frame&&
+        [59,64,69].includes(b.frame)&&[0,14].includes(b.actionState)&&["rise","midair","descent","fall"].includes(j.phase)&&
+        !a.isTouchSide&&!b.isTouchSide&&a.hp>30&&b.hp>40&&groundUUnassisted&&assistContext?.opposingActive===false&&
+        assistContext.ownGroundShot!==true&&Number.isFinite(b.qi??0)&&(b.qi??0)<100;
+      const airGround=airOwner&&warm(a)&&a.grounded===true&&a.y===570;
+      const airPeer=airOwner&&naturalJump(a)&&a.renderX===a.x;
+      if(airGround||airPeer){
+        if(!state.animation)return;
+        const local=readStockFirstJFrame("ichigo",a.frame)?.body??readStockFirstJFrame("ichigo",1).body;
+        const target=place(local,a);
+        const sample=key=>Boolean(intersectStockBodies(place(readOriginalNarutoNeutralRange(key),b),target));
+        const d=traceStockNarutoAirJumpJ({cpu:actor(b),target:actor(a),moveFrame,rng,attackRange:sample("attackAIR"),
+          skillRange:sample("skillAIR"),groundTarget:airGround});
+        if(!d){reset();return;}
+        moveFrame=d.nextMoveFrame;commands=d.commands??idle;held=false;phase=d.boundary?"unsupported-decision":"native-air";
+        lastDecision=Object.freeze({tick:state.outerTick,boundary:d.boundary,commands,airJ:d});
         return;
       }
       const airborneTarget=trackJump&&state.mode===22&&naturalJump(a)&&b?.grounded===true&&

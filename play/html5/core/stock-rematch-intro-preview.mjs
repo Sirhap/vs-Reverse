@@ -1,3 +1,4 @@
+import {createLocalNarutoAirJ} from "./local-naruto-air-j.mjs";
 import {createLocalNarutoGroundU} from "./local-naruto-ground-u.mjs";
 import {ownsStockMode22SasukePlayer} from "./stock-mode22-sasuke-player.mjs";
 import {isOriginalMode22SasukePlayerEntry} from "./original-arcade-candidate-entry.mjs";
@@ -128,6 +129,8 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   const zhao3=initialCpu?play?.narutoZhao3:null;
   const narutoU=initialCpu&&play?.narutoGroundU?createLocalNarutoGroundU(play.narutoGroundU.pack,play.narutoGroundU.audio.play):null;
   if(narutoU)play.narutoGroundU.lane=narutoU;
+  const narutoAirJ=initialCpu&&play?.narutoAirJ?createLocalNarutoAirJ(play.narutoAirJ.pack,play.narutoAirJ.audio.play):null;
+  if(narutoAirJ)play.narutoAirJ.lane=narutoAirJ;
   const zhaoFloor=zhao3?createNarutoZhao3FloorFx(zhao3.floorPack,{playSound:zhao3.floorAudio.play}):null;
   const zhaoFx=zhao3?createLocalNarutoZhao3Fx(zhao3.fxPack,zhao3.fxAudio):null;
   const zhaoReady=zhao3&&play?.ko?.attachNarutoZhao3?.({
@@ -180,7 +183,10 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
     capabilities:{p1:["walk","jump","ground-j1","ground-j2",...(ichigoGuard?["ichigo-guard"]:[]),...(groundU?["ichigo-ground-u"]:[])],p2:["walk","jump","ground-j1","guard"]}}),zhao3?.pack,zhao3?.audio.play,zhao3?.breakfall):null;
   const activeHandlers=sasukePlayer?{...handlers,starting:false,trackQi:true,followGuardBreakCamera:true,allowOrdinaryGroundKo:!!play.ko}:play?{...handlers,starting:false,
     resolveContacts:(p1,p2,c)=>{
-      if(!skillContact||!ownsCpuNarutoZhao3(p2.zhao3State))return resolveLocalStockContacts(p1,p2,c);
+      if(!skillContact||!ownsCpuNarutoZhao3(p2.zhao3State)){
+        const pair=resolveLocalStockContacts(p1,p2,c);
+        return narutoAirJ?narutoAirJ.contact(pair,p1,p2,c):pair;
+      }
       const counter=sampleZhao3Counter(p1,p2,{...c,samplingBoth:true});
       // A simultaneous opposing strike has distinct death/result ordering.
       const forward=skillContact(p1,p2,counter?{...c,allowOrdinaryGroundKo:false,opposingZhao3Strike:true}:c);
@@ -190,6 +196,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
     // installed an assist-only gauge configuration. Gauge paint is not a combat gate.
     followGuardBreakCamera:(ichigoGuard&&play.guardBreak===true)||groundU?.guardBreak===true,trackQi:initialCpu||initialArcade||!!play.gauges&&!play.assistGaugeOnly,cpuP2CatchVerified:initialCpu||initialArcade,
     stepActor:(a,b,k,c)=>{
+      const airJ=narutoAirJ?.step(a,b,k,c);if(airJ)return airJ;
       const projectile=narutoU?.step(a,b,k,c);if(projectile)return projectile;
       const dash=cpuDash?.step(a,b,k,c);if(dash)return dash;
       const next=regularActor(a,b,k,c);
@@ -214,7 +221,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
     introActors.dispose();music.dispose();
     if(preserveCues)roundUi.retire?.();else roundUi.destroy?.();
     play?.disposeAudio?.({preserveCues});play?.disposeResultAudio?.({preserveCues});play?.ko?.reset();
-    groundU?.audio.destroy();play?.narutoGroundU?.audio.destroy();zhao3?.audio.destroy();zhao3?.fxAudio.destroy();zhao3?.floorAudio.destroy();
+    groundU?.audio.destroy();play?.narutoGroundU?.audio.destroy();play?.narutoAirJ?.audio.destroy();zhao3?.audio.destroy();zhao3?.fxAudio.destroy();zhao3?.floorAudio.destroy();
     assistants?.konRuntime?.destroy();assistants?.garraRuntime?.destroy();cpuDash?.destroy();resources.dispose();
   }
   function render(){
@@ -438,6 +445,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
           ...(["naruto-zhao3-terminal","naruto-zhao3-mid"].includes(play.ko?.witness()?.source)?{zhao3Ko:play.ko.witness()}:{}),
           effects:Object.freeze({p1:play.fx?.witness()??null,p2:play.narutoFx?.witness()??null,...(play.mode22Chain?{mode22Chain:play.mode22Chain.witness()}:{}),...(play.mode22U?{mode22U:play.mode22U.witness()}:{}),...(play.mode22Dash?{mode22Dash:play.mode22Dash.witness()}:{}),...(zhaoFx?{zhao3:zhaoFx.witness(),zhao3Floor:zhaoFloor.read()}:{})})}:{}),
         ...(cpuDash?{cpuDash:cpuDash.read(),cpuDashState:Object.freeze({energyCooldown:battle.p2.energyCooldown??0,vecX:battle.p2.vecX,canBeHit:battle.p2.canBeHit,isCross:battle.p2.isCross===true})}:{}),
+        ...(narutoAirJ?{narutoAirJBoundary:battle.narutoAirJBoundary}:{}),
         ...(narutoU?{narutoGroundUShots:battle.narutoGroundShots?.map(s=>({frame:s.frame,phase:s.phase,x:s.x,left:s.left,hold:s.hold}))??[],narutoGroundUBoundary:battle.narutoGroundUBoundary,narutoGroundUFx:play.narutoGroundU.fx.witness()}:{}),
         ...(groundU?{groundUShots:battle.ichigoGroundShots?.map(s=>({id:s.id,frame:s.frame,phase:s.phase,x:s.x}))??[]}:{}),
         ...(shared?{...(kon?{kon:kon.witness()}:{}),...(garra?{garra:garra.witness()}:{}),assistPauseAtWorldStart:shared.registered,
@@ -515,7 +523,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   canvas.dataset.matchStage="rematch-intro";
   delete canvas.dataset.selectorStage;delete canvas.dataset.selectorPhase;delete canvas.dataset.selectorInputReady;
   canvas.setAttribute("aria-label",initialArcade?"BVN 3.3 木叶村闯关首战登场":initialLocal?"BVN 3.3 现世双人首战原版登场":"BVN 3.3 现世重新开战前的原版登场");
-  musicStarted=music.startNaruto(resources.bgm[1]);play?.narutoGroundU?.audio.unlock();zhao3?.audio.unlock();zhao3?.fxAudio.unlock();zhao3?.floorAudio.unlock();
+  musicStarted=music.startNaruto(resources.bgm[1]);play?.narutoGroundU?.audio.unlock();play?.narutoAirJ?.audio.unlock();zhao3?.audio.unlock();zhao3?.fxAudio.unlock();zhao3?.floorAudio.unlock();
   assistants?.konRuntime?.unlock();assistants?.garraRuntime?.unlock();cpuDash?.unlock();
   publishStockEvidenceGeneration(window,"bvnLocalDuelEvidence",()=>Object.freeze({
     scope:initialArcade?"stock-mode20-naruto-first-stage":postLocalSeries?"stock-mode21-post-series-fight":initialCpu?(cpuBout===1?"stock-mode22-initial-fight":"stock-mode22-post-series-fight"):initialLocal?"stock-mode21-initial-fight":"stock-rematch-intro",bout:initialCpu?cpuBout:postLocalSeries?2:initial?1:completedSeriesExit?3:2,mode,scene:resources.map.scene,musicStarted,playableRematch:activeFight,rows,...(initialArcade?{score:arcadeScore}:{}),

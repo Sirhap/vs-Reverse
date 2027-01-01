@@ -5,7 +5,7 @@ import {readStockFirstJFrame} from "./stock-first-j.mjs";
 
 // Canonical Naruto parent F2→737 F1→AImain #10 F2→sprite #9→shape #8.
 // Raw shape bounds (0,1319,0,810) twips, parent y scale 65582/65536.
-const rangeData=Object.freeze({bishaSuper:[68064,244278,324,-2456,-11,38],bishaUp:[-21,-38,-294,573,-133720,244278],bisha:[76032,116012,84,-964,-12,18],attack:[32920,32142,58,-277],skill1:[106764,74727,197,-454],
+const rangeData=Object.freeze({attackAIR:[38908,106327,31,-502],skillAIR:[50094,255004,-214,474,-38852,197783],bishaSuper:[68064,244278,324,-2456,-11,38],bishaUp:[-21,-38,-294,573,-133720,244278],bisha:[76032,116012,84,-964,-12,18],attack:[32920,32142,58,-277],skill1:[106764,74727,197,-454],
   skill2:[107718,95812,289,-641],zhao1:[223088,83632,423,-525],zhao2:[246136,72040,-302,-766],
   zhao3:[62940,46054,-536,-38,-124835,91342]});
 const sy=65582/65536;

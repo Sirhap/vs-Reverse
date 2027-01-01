@@ -14,6 +14,10 @@ export function stepArcadeNarutoAirJ(pack,mission,a,input,{enter=false,animation
  if(!isOriginalNarutoAirJ(pack)||!isArcadeNarutoPlayer(a,mission))return null;
  const prior=enter?a.move?.jumpState:a.airJState;
  if(!prior||!enter&&!ownsArcadeNarutoAirJ(prior,mission,pack))return null;
+ const s=stepNarutoAirJMotion(prior,a,input,{enter,animation,stage,camera,enabled,speedPlus});
+ return s?own(s,mission,pack):null;
+}
+export function stepNarutoAirJMotion(prior,a,input,{enter=false,animation=false,stage,camera,enabled=true,speedPlus=.5}={}){
  let s={...stepStockJumpPhysics({...prior,x:a.x,y:a.y,vec2X:a.vec2X??prior.vec2X,vec2Y:a.vec2Y??prior.vec2Y,damping2X:a.damping2X??prior.damping2X,damping2Y:a.damping2Y??prior.damping2Y},{stage,camera,speedPlus}),soundId:null};
  if(enter){
    if(!s.inAir)return null;
@@ -32,5 +36,5 @@ export function stepArcadeNarutoAirJ(pack,mission,a,input,{enter=false,animation
    s=animation?stepStockJumpAnimation(next):next;
    s={...s,airHitTimes:["landing","idle"].includes(s.phase)?1:s.airHitTimes,childFrame:s.phase==="fall"?(animation?(prior.childFrame%4)+1:prior.childFrame):0};
  }
- return own(s,mission,pack);
+ return s;
 }

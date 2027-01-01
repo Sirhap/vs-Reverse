@@ -154,7 +154,7 @@ export async function loadOriginalMode21FighterPacks({id,seat,mode,signal,ichigo
   const throw2Promise=magicGuardNeeded?loadOriginalNarutoThrow2Combat({signal}):null;
   const trainingThrow1=trainingNarutoThrow1===true&&id==="naruto"&&seat===2;
   const throw1Promise=magicGuardNeeded||trainingThrow1?loadOriginalNarutoThrow1({signal,trainingTargetVoice:trainingThrow1}):null,throw1ContactPromise=magicGuardNeeded?loadOriginalNarutoThrow1Contact({signal}):null;
-  const airJPromise=magicGuardNeeded?loadOriginalNarutoAirJ({signal}):null;
+  const airJPromise=(magicGuardNeeded||narutoZhao3&&id==="naruto"&&seat===2)?loadOriginalNarutoAirJ({signal}):null;
   const downUPromise=magicGuardNeeded?loadOriginalNarutoDownU({signal}):null;
   const upPromise=magicGuardNeeded?loadOriginalNarutoUpJ({signal}):null;
   const downPromise=magicGuardNeeded?loadOriginalNarutoDownJCombat({signal}):null;
