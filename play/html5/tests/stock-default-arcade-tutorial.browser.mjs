@@ -17,6 +17,13 @@ try{
   AudioBufferSourceNode.prototype.start=function(...a){if([107712,459072].includes(this.buffer?.length))window.winCues.push([this.buffer.length,this.loop,performance.now()]);if(this.loop)window.arcSound.push(["start",this.buffer.sampleRate,this.buffer.length]);return start.apply(this,a);};
   AudioBufferSourceNode.prototype.stop=function(...a){if(this.loop)window.arcSound.push(["stop",this.buffer.sampleRate,this.buffer.length]);return stop.apply(this,a);};
  });
+ if(process.env.BVN_FOREST_CONTINUE==="no")await c.addInitScript(()=>{
+  window.forestNoCues=[];
+  const starts=AudioBufferSourceNode.prototype.start,stops=AudioBufferSourceNode.prototype.stop;
+  const capture=(source,kind)=>{const b=source.buffer;if(b&&[359424,8976,14288,434304].includes(b.length))window.forestNoCues.push([kind,b.length,b.sampleRate,b.numberOfChannels,source.loop]);};
+  AudioBufferSourceNode.prototype.start=function(...a){capture(this,"start");return starts.apply(this,a);};
+  AudioBufferSourceNode.prototype.stop=function(...a){capture(this,"stop");return stops.apply(this,a);};
+ });
  if(process.env.BVN_ARCADE_NEXT_DRAW!=null)await c.addInitScript(draws=>{const random=Math.random;let i=0;Math.random=()=>Error().stack.includes("advanceStockArcadeStage")&&Error().stack.includes("initSingle")?draws[Math.min(i++,draws.length-1)]:random();},
    [Number(process.env.BVN_ARCADE_NEXT_DRAW),Number(process.env.BVN_ARCADE_THIRD_DRAW??process.env.BVN_ARCADE_NEXT_DRAW),Number(process.env.BVN_ARCADE_FOURTH_DRAW??process.env.BVN_ARCADE_THIRD_DRAW??process.env.BVN_ARCADE_NEXT_DRAW),.5,Number(process.env.BVN_ARCADE_SIXTH_DRAW??process.env.BVN_ARCADE_FOURTH_DRAW??process.env.BVN_ARCADE_THIRD_DRAW??process.env.BVN_ARCADE_NEXT_DRAW),Number(process.env.BVN_ARCADE_SEVENTH_DRAW??.5)]);
  if(["p1","cpu","dash","direction-j","walk-time","j-chain","ground-u","ground-u-ko","j-u","walk-u","guard","guard-break","cpu-guard"].includes(process.env.BVN_FOREST_TRIAL))await c.addInitScript(kind=>{const prev=Math.random;let force=kind==="dash",gtick=-1,roll=0;Math.random=()=>{if(!Error().stack.includes("sampleArcadeForestNeutral"))return prev();if(force){force=false;return 0;}
@@ -427,6 +434,28 @@ try{
     if(won){
       await wait(r=>r.a.winner?.frame===92,"forest victory F92");await tap(398,550);
       await rooftop(score);w=await read();
+    }
+    else if(process.env.BVN_FOREST_CONTINUE==="no"){
+      const receipt=w.a.series;
+      w=await wait(r=>r.a.continue?.frame===50,"real forest loss Continue F50");
+      assert.equal(w.a.continue.arrow,"yes");assert.equal(w.a.mission.score,score);assert.equal(w.a.mission.index,1);
+      assert.deepEqual([receipt.winner,receipt.p1Wins,receipt.p2Wins,receipt.completedRound],[2,0,2,2]);
+      await p.clock.runFor(2100);assert.equal((await read()).a.continue.frame,50);
+      await p.evaluate(()=>{window.forestNoMissionDraws=0;const old=Math.random;Math.random=()=>{if(Error().stack.includes("initSingle"))window.forestNoMissionDraws++;return old();};});
+      await p.keyboard.press("d");assert.equal((await read()).a.continue.arrow,"no");
+      await p.keyboard.press("j");assert.equal((await read()).a.continue.frame,55);
+      w=await wait(r=>r.a.phase==="game-over"&&r.a.continue.frame===238,"forest NO exact original F238");
+      assert.equal(w.a.continue.arrow,"back");assert.deepEqual(w.a.series,receipt);
+      assert.deepEqual([w.a.mission.index,w.a.mission.score,w.a.mission.p2.fighter],[1,score,id]);
+      assert.equal(await p.evaluate(()=>window.forestNoMissionDraws),0);
+      const cues=await p.evaluate(()=>window.forestNoCues);
+      for(const cue of [["start",359424,22050,2,true],["start",8976,11025,1,false],["start",434304,44100,2,false],["stop",359424,22050,2,true],["start",14288,11025,1,false]])assert(cues.some(c=>JSON.stringify(c)===JSON.stringify(cue)),JSON.stringify(cues));
+      if(process.env.BVN_FOREST_NO_SHOT)await p.screenshot({path:process.env.BVN_FOREST_NO_SHOT});
+      console.log(JSON.stringify({forestNo:true,frames:[50,55,238],receipt,scoreBefore:score,scoreAfter:w.a.mission.score,index:w.a.mission.index,missionDraws:await p.evaluate(()=>window.forestNoMissionDraws),cues}));
+      const gameOver=w;await tap(395,523);await wait(r=>r.t?.generation>1&&r.t.boot?.phase==="logo","forest BACK to original Logo");
+      await wait(r=>r.t?.generation>1&&r.t.phase==="title"&&r.t.boot.phase==="title","forest Logo -> new title, no repeated update");
+      assert.equal(await p.evaluate(()=>window.forestNoMissionDraws),0);homeReturned=true;w=gameOver;
+      console.log(JSON.stringify({forestNoExit:"logo->title",score,index:1,missionDraws:0}));
     }
     else{await wait(r=>r.a.continue?.frame===50,"forest Continue F50");await p.keyboard.press("j");w=await wait(r=>r.a.phase==="reselect"&&r.s.stage==="fighter"&&r.s.inputReady,"same-stage F124 selection");assert.equal(w.a.mission.index,1);assert.equal(w.a.mission.score,Math.max(0,score-10000));if(process.env.BVN_FOREST_RESELECT==="1"){
       await tap(40,125);await wait(r=>r.s.stage==="assist"&&r.s.inputReady,"forest retry assist");
