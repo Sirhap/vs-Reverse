@@ -43,9 +43,10 @@ def export(assets,jar,out,group,fighter):
     assert W['rect'](get(32,marker_id-1),2)[0]==(0,1319,0,810)
     encounter=group=='encounter'
     temari_chain=fighter=='temari' and group=='chain'
-    if temari_chain:
+    temari_down=fighter=='temari' and group=='down-j'
+    if temari_chain or temari_down:
         assert W['u16'](get(39,actor),2)==1215
-        wanted=set(range(205,229))|set(range(238,264))
+        wanted=set(range(328,363)) if temari_down else set(range(205,229))|set(range(238,264))
     elif encounter and fighter=='kakashi':
         # Timeline_1 F1215/1235 idle; F1351/1379 stop.
         wanted=set([*range(1140,1215),*range(1224,1235),*range(1329,1352),*range(1359,1380)])
@@ -85,8 +86,9 @@ def export(assets,jar,out,group,fighter):
         ts.append((k,b))
         if k==1:f+=1
     encounter_cues={'orochimaru':{1093:516,1102:117,1223:534},'juggo':{1148:35,1154:48,1261:494},'kakashi':{1224:40,1234:49},'lee':{1053:454,1063:455,1161:471},'temari':{1158:493,1172:498},'killerbee':{1086:712,1096:68,1184:724}}
-    assert cues==({208:59,240:113,243:59} if temari_chain else encounter_cues[fighter] if encounter else motion_cues if group=='motion' else j1_cues)
+    assert cues==({330:152,334:59} if temari_down else {208:59,240:113,243:59} if temari_chain else encounter_cues[fighter] if encounter else motion_cues if group=='motion' else j1_cues)
     if temari_chain:assert labels=={205:'砍2',238:'砍3'}
+    if temari_down:assert labels=={328:'砍技1'}
     if encounter and fighter in ['kakashi','killerbee']:
         # MainTimeline.frame2 does not register any FighterVoiceCtrler slot, unlike Kakashi SW.
         for tag,data in root:
@@ -99,13 +101,24 @@ def export(assets,jar,out,group,fighter):
         # frame2 MainTimeline registers snd_hurt1 for normal hurt, fly and death; NOT its outer F3 variant.
         assert sum(k==76 and b'\x01\x00snd_hurt1\x00' in b for k,b in root)==1
         cues['voice']=1
-    states=J['tracked_frames'](ts,wanted);leaves={};rows={};white_cells={}
+    states=J['tracked_frames'](ts,wanted);leaves={};rows={};white_cells={};overlays={}
+    if temari_down:
+        clip=get(39,164);assert W['u16'](clip,2)==8
+        children=[W['visual_slot'](layer) for _,layer in W['frame_states'](W['tags'](clip,4),8)]
+        assert children==[(i,(65536,0,0,65536,-1203,675),None) for i in [160,161,162,163]*2]
     for f,(_,slots) in states.items():
         sid,m,name,col=slots[23];assert name is None and m[1:3]==(0,0)
         white=col!=J['COLOR_IDENTITY']
         if white:assert fighter=='juggo' and f in (1258,1259) and col==((0,0,0,256),(255,255,255,0))
-        attack_name=('k2atm' if f<238 else 'k3atm') if temari_chain else 'k1atm'
-        assert all(n in ['AImain','bdmn',attack_name] for d,(_,_,n,_) in slots.items() if d!=23)
+        attack_name='kj1atm' if temari_down else ('k2atm' if f<238 else 'k3atm') if temari_chain else 'k1atm'
+        assert all(n in ['AImain','bdmn',attack_name] for d,(_,_,n,_) in slots.items() if d!=23 and not (temari_down and d==26))
+        if temari_down:
+            assert (26 in slots)==(334<=f<=356) and len([v for v in slots.values() if v[2]==attack_name])==int(334<=f<=352)
+            if 26 in slots:
+                child,mat,n,tint=slots[26];assert child==164 and mat[:4]==W['IDENTITY'][:4] and n is None and tint==J['COLOR_IDENTITY']
+                # The new MovieClip first advances from child F1 to F2 in renderChildren.
+                leaf,local,_=children[(f-334+1)%8];leaves[leaf]=None
+                overlays[f]=[[leaf,(*mat[:4],mat[4]+local[4],mat[5]+local[5])]]
         if temari_chain:assert len([v for v in slots.values() if v[2]==attack_name])==int(f in [209,210,245,246,247])
         child_len=idle_len if sid==idle else ({545:10,621:4}.get(sid) if encounter and fighter=='kakashi' else {43:4,442:10}.get(sid) if fighter=='temari' else {35:6,38:6,43:6,698:6,705:6}.get(sid) if fighter=='killerbee' else {40:6,45:6,488:4}.get(sid) if fighter=='juggo' else {41:4,46:4}.get(sid) if fighter=='orochimaru' else None)
         offsets=[]
@@ -146,7 +159,7 @@ def export(assets,jar,out,group,fighter):
         pcm=subprocess.run(['ffmpeg','-v','error','-xerror','-f','mp3','-i','pipe:0','-f','s16le','pipe:1'],input=mp3,capture_output=True,check=True).stdout
         assert 0<=seek and (count+seek)*2<=len(pcm)
         path=out/f'sound-{i}.wav'
-        shared=temari_chain and i==59
+        shared=(temari_chain or temari_down) and i==59
         if shared:
             path=out/'../stock-temari-j1/sound-59.wav'
             with wave.open(str(path),'rb') as existing:
@@ -162,5 +175,5 @@ def export(assets,jar,out,group,fighter):
             audio[f]['envelope']=list(struct.unpack('<HH',tag[-4:]))
             if tag[0]&2:audio[f]['out44']=struct.unpack_from('<I',tag,1)[0]
     doc=(json.dumps(dict(schema=fighter+'-'+group+'/v1',actor=actor,source=digest,outer=outer_mat,rows=rows,labels=labels,cells=cells,faces=faces,audio=audio,
-                         **({'whiteCells':white_cells} if white_cells else {}),**({'voiceRoles':{'hurt':['voice-3','voice-2'],'hurtFly':['voice-1'],'die':['voice-4']}} if encounter and fighter=='orochimaru' else {}),atlas=dict(path='actor.png',width=w,height=h,sha256=W['sha'](png))),separators=(',',':'),ensure_ascii=False)+'\n').encode()
+                         **({'whiteCells':white_cells} if white_cells else {}),**({'overlays':overlays} if overlays else {}),**({'voiceRoles':{'hurt':['voice-3','voice-2'],'hurtFly':['voice-1'],'die':['voice-4']}} if encounter and fighter=='orochimaru' else {}),atlas=dict(path='actor.png',width=w,height=h,sha256=W['sha'](png))),separators=(',',':'),ensure_ascii=False)+'\n').encode()
     (out/'manifest.json').write_bytes(doc);print(group,W['sha'](doc),len(rows),len(cells),audio)

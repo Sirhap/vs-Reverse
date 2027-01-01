@@ -2,6 +2,7 @@ import {loadOriginalStockHeavyContact,isOriginalStockHeavyContact} from "./origi
 import {loadOriginalIchigoHurtVoice,isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
 import {createBaseRivalMedia} from "./original-base-rival-media.mjs";
 const core=createBaseRivalMedia("temari",505,Object.freeze({
+ "down-j":"b59068fac8ebb6b7d12d5a234ec4186c69c79d13450e39eff76f300db5f0a882",
  chain:"932aa747dfdf10dbfceffd4b559dc760c9415821e074f7e15b82ff41992ec728",
  motion:"68a860533937cd132aead12a845018701c346cb25db0d36a7c557a860e407e94",
  encounter:"fc718433100bec9601221737436829e2bf0c65b9d6ef46b24f117cf28c36e8ae",
@@ -19,3 +20,4 @@ export async function temariStageTwo(signal){
  const [temariChain,temariHeavy,temariVoice]=await Promise.all([loadOriginalTemariChain({signal}),loadOriginalStockHeavyContact({signal}),loadOriginalIchigoHurtVoice({signal})]);
  return {ready:isOriginalTemariChain(temariChain)&&isOriginalStockHeavyContact(temariHeavy)&&isOriginalIchigoHurtVoice(temariVoice),fields:{temariChain,temariHeavy,temariVoice},dispose:()=>{temariChain?.dispose();temariHeavy?.dispose();temariVoice?.dispose();}};
 }
+export const loadOriginalTemariDownJ=opts=>core.load("down-j",opts),isOriginalTemariDownJ=pack=>core.is("down-j",pack);
