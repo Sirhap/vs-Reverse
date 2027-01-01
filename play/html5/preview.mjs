@@ -982,8 +982,9 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
       getMusicGain:()=>homePrefs.read().bgmVolume,getSfxGain:()=>homePrefs.read().soundVolume,
       returnLogo(){board?.dispose();dispose();void preview({returningToLogo:true}).catch(notReady);},
     }):null;
-    const dispose=()=>{sceneLifecycle.abort();arcade?.dispose();localLane?.dispose();cancelCpuEntry();cancelArcadeEntry();preparedReturnAudio?.destroy();preparedCpu?.dispose();selectionAudio?.destroy();
-      training?.dispose();loading?.dispose();teamBattleHost?.dispose();teamLoadingAudio?.destroy();teamBoundary?.dispose();for(const p of [pack,chrome,contents,mapSkins,maps,assistants,cold])p?.dispose?.();};
+    const disposePractice=()=>{training?.dispose();training=null;preparedReturnAudio?.destroy();preparedReturnAudio=null;};
+    const dispose=()=>{sceneLifecycle.abort();arcade?.dispose();localLane?.dispose();cancelCpuEntry();cancelArcadeEntry();disposePractice();preparedCpu?.dispose();selectionAudio?.destroy();
+      loading?.dispose();teamBattleHost?.dispose();teamLoadingAudio?.destroy();teamBoundary?.dispose();for(const p of [pack,chrome,contents,mapSkins,maps,assistants,cold])p?.dispose?.();};
     async function prepareSelection(){
       const [selectChrome,selectorApi,assistMedia,assistState,selectPaint,mapChrome,mapMedia,mapState,mapPaint]=await Promise.all([
         import("./core/original-character-select.mjs"),import("./core/local-character-select-preview.mjs"),
@@ -1073,6 +1074,11 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
             }
             confirm={pack:titleConfirmPack,paint:view.paintStockPracticeTitleConfirm,
               unlockTitleMusic(e){if(e?.isTrusted)void preparedReturnAudio?.unlock();},
+              playCue(id,event){
+                preparedReturnAudio?.setSfxGain(getSfxGain());
+                if(event?.type==="return-title")preparedReturnAudio?.play(id);
+                else preparedReturnAudio?.playDetachedCue(id);
+              },
               startTitleMusic(){
                 preparedReturnAudio?.setMusicGain(getMusicGain());preparedReturnAudio?.setSfxGain(getSfxGain());
                 preparedReturnAudio?.start();
@@ -1088,9 +1094,12 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
             paint:painter.paintStockPracticePause,create:controller.createStockTrainingPauseController,
             dispose(){pack.dispose();moveListPack.dispose();confirm?.pack.dispose();}};
         }
-        if(pause?.confirm)preparedReturnAudio=audioFactory.createStockCharacterSelectAudio({
-          music:titlePack.voices.music,back:settingsPack?.back,2214:titlePack.voices.opener,223:contents.audio[223],224:contents.audio[224],
-        },{acceptedCueIds:[2214,223,224]});
+        if(pause?.confirm){
+          preparedReturnAudio=audioFactory.createStockCharacterSelectAudio({
+            music:titlePack.voices.music,back:settingsPack?.back,2214:titlePack.voices.opener,223:contents.audio[223],224:contents.audio[224],
+          },{acceptedCueIds:[2214,223,224]});
+          pause.confirm.audio=preparedReturnAudio;
+        }
         let kon=null,garra=null,assistHud=null;
         const sequentialAssists=params.get("training-assists")==="sequential";
         const wantsKon=homeGuard||params.get("training-kon")==="original",wantsGarra=params.get("training-garra")==="original";
@@ -1195,7 +1204,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
       else finishCpuPreparation(null);
       practiceReady=selection&&!teamRouteActive&&await preparePractice().catch(()=>false);
       preparingPractice=false;
-      if(teamRouteActive){training?.dispose();training=null;loading?.dispose();loading=null;return;}
+      if(teamRouteActive){disposePractice();loading?.dispose();loading=null;return;}
       if(sceneLifecycle.signal.aborted){dispose();return;}
       if(!status.hidden&&status.textContent===PRACTICE_PREPARING_NOTICE)
         showCpuNotice(practiceReady?PRACTICE_READY_NOTICE:PRACTICE_UNAVAILABLE_NOTICE);
@@ -1251,7 +1260,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
           // Other entry preparations cannot become live under this title selection.
           // Release their independent media without disposing shared selector art.
           preparedCpu?.dispose();preparedCpu=null;
-          if(!preparingPractice){training?.dispose();training=null;loading?.dispose();loading=null;}
+          if(!preparingPractice){disposePractice();loading?.dispose();loading=null;}
           localLane?.dispose();arcade?.dispose();
           delete status.dataset.cpuNotice;status.hidden=true;
           return true;

@@ -55,10 +55,10 @@ export function createStockCharacterSelectAudio(buffers,{acceptedCueIds=[223,224
   }
 
   function flush() {
-    if (!active || context?.state !== "running") return;
-    if (!music) music = emit(musicKey, musicGain, true);
-    for (const {id, level} of queued) {
-      const voice = emit(id, level);
+    if (context?.state !== "running") return;
+    if (active && !music) music = emit(musicKey, musicGain, true);
+    for (const {id, level, detached} of queued) {
+      const voice = emit(id, level, false, detached);
       if (voice) cues.add(voice);
     }
     queued = [];
@@ -79,6 +79,7 @@ export function createStockCharacterSelectAudio(buffers,{acceptedCueIds=[223,224
   }
 
   return Object.freeze({
+    readContext:()=>destroyed?null:context,
     unlock(options) {
       const Audio = globalThis.AudioContext ?? globalThis.webkitAudioContext;
       if (destroyed || !Audio) return Promise.resolve(false);
@@ -89,6 +90,10 @@ export function createStockCharacterSelectAudio(buffers,{acceptedCueIds=[223,224
         resuming = context.resume().then(() => {
           flush();
           return !destroyed && context?.state === "running";
+        }, () => {
+          // A failed gesture cannot resurrect its detached pause cues on a later retry.
+          queued = queued.filter(cue=>!cue.detached);
+          return false;
         }).catch(() => false).finally(() => { resuming = null; });
         return resuming;
       } catch {
@@ -121,6 +126,7 @@ export function createStockCharacterSelectAudio(buffers,{acceptedCueIds=[223,224
       if(destroyed||!cueIds.has(id))return;
       const voice=emit(id,sfxGain,false,true);
       if(voice)cues.add(voice);
+      else if(resuming&&queued.length<16)queued.push({id,level:sfxGain,detached:true});
     },
     setMusicGain(value) {
       if (destroyed) return;

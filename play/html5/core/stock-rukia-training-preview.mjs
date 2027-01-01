@@ -9,7 +9,6 @@ import {startRukiaNarutoPracticePreview} from "./stock-rukia-naruto-practice-pre
 import {createStockPracticeHudPainter} from "./stock-practice-hud-paint.mjs";
 import {createStockPracticeHudState,stepStockPracticeHudState} from "./stock-practice-hud-state.mjs";
 import {createStockTrainingFightMusic} from "./stock-training-fight-audio.mjs";
-import {createLocalRoundAudio} from "./local-round-audio.mjs";
 import {findOriginalWalkCell} from "./original-walk-pack.mjs";
 import {findOriginalLocal2pCell} from "./original-local-2p-pack.mjs";
 import {findOriginalJumpCell} from "./original-jump-pack.mjs";
@@ -42,7 +41,7 @@ function drawCell(ctx,actor,image,cell,tint=false){
   }finally{ctx.restore();}
 }
 export function createRukiaTrainingRoute({controls,hudPack,narutoFx,kanFx,pause,getMusicGain,getSfxGain}){
-  const music=createStockTrainingFightMusic({getMusicGain});
+  const music=createStockTrainingFightMusic({getMusicGain,sharedAudio:pause?.confirm?.audio});
   let active=null,disposed=false;
   function open({canvas,ctx,resources,loadingReceipts,transfer,buildRequest,paintTransition,onBuilt}){
     if(disposed||active||!pause?.confirm||!isVerifiedOriginalFirstJFx(kanFx)||!isVerifiedOriginalNarutoJ1Fx(narutoFx)||
@@ -63,7 +62,6 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,kanFx,pause,
     const initial=seat(1000,buildRequest.initialQi,0);
     let hudState=stepStockPracticeHudState(createStockPracticeHudState(),{p1:initial,p2:initial});
     let hud=null,menu=null,controller=null,menuPaint=null,confirmPaint=null,returned=false,mapMusic=null;
-    const pauseAudio=createLocalRoundAudio(pause.voices,[223,224],{getSfxGain});
     const toggle=document.querySelector("[data-training-pause-toggle]");
     const superButton=document.createElement("button");superButton.type="button";superButton.dataset.key="KeyI";
     superButton.textContent="必杀";superButton.setAttribute("aria-label","一号地面或空中必杀 I，↓ 加 I 为超必杀");
@@ -80,13 +78,13 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,kanFx,pause,
           resetCombatInput:resetInput,onPaused(open){
             setPaused(open);controls.toggleAttribute("data-training-paused",open);
             if(toggle){toggle.textContent=open?"继续":"暂停";toggle.setAttribute("aria-label",open?"继续练习":"暂停练习");}
-          },unlockAudio(e){pauseAudio.unlock();pause.confirm.unlockTitleMusic(e);},playCue:pauseAudio.play,
+          },unlockAudio(e){pause.confirm.unlockTitleMusic(e);},playCue:pause.confirm.playCue,
           onReturnTitle(){returned=true;music.dispose();pause.confirm.startTitleMusic();}});
       },
       beforeWorld(s,animation){
         cover=transferApi.advanceStockTrainingBattleTransfer(cover,{battleOuter:true}).state;
         menu=controller.tick({animation,nowMs:performance.now(),active:s.freeze===0});
-        if(returned){pauseAudio.retire();pause.confirm.returnToTitle();return false;}
+        if(returned){pause.confirm.returnToTitle();return false;}
         if(menu.receipt.blockWorld)return false;
         hudState=stepStockPracticeHudState(hudState,{p1:seat(s.p1Hp,s.p1Qi,s.p1.actionState),p2:seat(s.p2Hp,300,s.p2.actionState)});
         return true;
@@ -132,7 +130,7 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,kanFx,pause,
       controller?.setPaintedRows((confirmPaint??menuPaint)?.rows??[]);
     }
     function teardown(){
-      dashControls.dispose();controller?.dispose();if(!returned)pauseAudio.destroy();
+      dashControls.dispose();controller?.dispose();
       music.dispose();resources.dispose();controls.hidden=true;superButton.remove();
       for(const [button,hidden] of buttons)button.hidden=hidden;
       downButton.setAttribute("aria-label",downLabel);downButton.textContent=downText;

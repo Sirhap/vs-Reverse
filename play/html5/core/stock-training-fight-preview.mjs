@@ -124,7 +124,7 @@ import {createIchigoGroundBishaMedia} from "./stock-ichigo-ground-bisha-media.mj
 export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narutoFx,getMusicGain,getSfxGain,pause=null,kon=null,garra=null,assistHud=null,sequentialAssists=false,hitstopPause=false,narutoGuard=false,groundDash:configuredDash=null,narutoJumpPack=null,ichigoJ3=null,ichigoDownJ=null,ichigoUpJ=null,ichigoDownU=null,ichigoUpU=null,ichigoAirJ=null,ichigoAirU=null,ichigoBisha=null}){
   const basePaintHud=createStockMode40HudPainter(hudPack,assistHud?.painter??null);
   if(!controls||!basePaintHud||narutoJumpPack&&!isVerifiedOriginalStockAirJumpFx(narutoJumpPack)||!isVerifiedOriginalFirstJFx(ichigoFx)||!isVerifiedOriginalNarutoJ1Fx(narutoFx))return null;
-  const music=createStockTrainingFightMusic({getMusicGain});
+  const music=createStockTrainingFightMusic({getMusicGain,sharedAudio:pause?.confirm?.audio});
   let active=null, disposed=false;
   function open({canvas,ctx,resources,loadingReceipts,transfer,buildRequest,paintTransition,onBuilt}){
     if(disposed||active||buildRequest?.resources!==resources||transfer?.overlay.frame!==26||
@@ -376,14 +376,14 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
     for(const voice of [konVoice,garraVoice,sai,tenten,shikamaru,suigetsu,itachi,tsunate,obito,orihime,uryuu,yachiru,grimmjow,yin,stake,ino,hinata,halibel,yoruichi,temari,padipata,yamamoto,rangiku,soifon,jiraiya,kimimaro,tsuchikage,nemu,madara,byakuya,white2,minato,shishio,kenpachi])if(voice)for(const [target,type] of targets)
       target.addEventListener(type,voice.unlock,{signal:lifecycle.signal});
     const pauseToggle=pause?document.querySelector("[data-training-pause-toggle]"):null;
-    const pauseAudio=pause?createLocalRoundAudio(pause.voices,[223,224],{getSfxGain}):null;
+    const pauseAudio=pause&&!pause.confirm?createLocalRoundAudio(pause.voices,[223,224],{getSfxGain}):null;
     const pauseController=pause?.create({canvas,toggleButton:pauseToggle,isReady:()=>visible()&&sceneTransfer.actionEnabled,
       resetCombatInput:input.reset,
       onPaused(open){
         touch.setEnabled(!open&&visible()&&sceneTransfer.actionEnabled);controls.toggleAttribute("data-training-paused",open);
         pauseToggle?.setAttribute("aria-label",open?"继续练习":"暂停练习");
         if(pauseToggle)pauseToggle.textContent=open?"继续":"暂停";
-      },unlockAudio(e){pauseAudio.unlock();pause.confirm?.unlockTitleMusic(e);},playCue:pauseAudio?.play,
+      },unlockAudio(e){pauseAudio?.unlock();pause.confirm?.unlockTitleMusic(e);},playCue:pause?.confirm?.playCue??pauseAudio?.play,
       onReturnTitle:pause.confirm?()=>{quitRequested=true;music.dispose();pause.confirm.startTitleMusic();}:null})??null;
 
     const opticalAreas=createStockFighterOpticalAreas();
@@ -558,7 +558,7 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
           returned=true;pausePaint=confirmPaint=null;
           // The original menu confirms after dispatch. Let the accepted #224
           // finish on its bus; only the exiting fight/map owner is stopped.
-          pauseAudio.retire();pause.confirm.returnToTitle();return;
+          pause.confirm.returnToTitle();return;
         }
       }
       const blocked=menu?.receipt.blockWorld===true;
