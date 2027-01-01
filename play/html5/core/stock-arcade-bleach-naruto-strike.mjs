@@ -1,3 +1,4 @@
+import {advanceArcadeRenjiSecondCpuWallRecoil} from "./stock-arcade-bleach-second-round-enrollment.mjs";
 import {isStockArcadeBankaiThirdStage,STOCK_ARCADE_BANKAI_ORDINARY} from "./stock-arcade-bleach-third-ordinary.mjs";
 import {isRenjiGuardLive,stepRenjiGuard} from "./stock-renji-guard.mjs";
 import {stockGuardRearHit,stockLightGuardLoss,applyStockGuardContact,STOCK_NARUTO_LIGHT_GUARD_FX} from "./stock-guard.mjs";
@@ -228,7 +229,7 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
  }
  function chadAirContact(a,hit){return valid(a)&&a.active==="native-air-j"&&!a.nativeAirHit&&claimArcadeChadAirContact(hit,a,mission,entry)?own({...a,nativeAirHit:true,qi:Math.min(300,a.qi+70*.17)}):null;}
  function advance(a,target,command,{animation=false,camera,actionEnabled=true,tick,speedPlus=.5,...ctx}={}){
-  if(!valid(a))return null;
+  if(!valid(a)||second&&a.vec2X&&!["idle","walk","j1"].includes(a.pose))return null;
   if(a.active==="air-u-heavy-down"){
    const events=[],next=advanceArcadeNarutoAirUHeavy(a,{animation,speedPlus,camera},stage,(actor,shakeY)=>events.push({x:actor.x,y:actor.y,shakeY}));
    return own({...next,airUFloorEvents:f(events)});
@@ -258,7 +259,8 @@ export function createArcadeBleachNarutoStrike({resources,receipts}={}){
    if(s.phase==="idle")return own({...a,...s,active:"move",pose:"idle",actionState:0,actionLabel:"站立",child:3,grounded:true,j4Jump:null,move:null,canBeHit:true,isAllowBeHit:true,hitGap:0,cachedBodyFrame:1});
    return own({...a,...s,j4Jump:s,grounded:!s.inAir,active:"j4-fall",pose:"j4-fall",actionLabel:s.phase==="landing"?"落地":"落",child,canBeHit:ready,isAllowBeHit:ready,justHurtResume:!ready,cachedBodyFrame:animation?s.frame:a.cachedBodyFrame,move:land?{evidence:{tick,event:"land"}}:null});
   }
-  const cam={zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect},fixed=resolveStagePosition({...a,isFighter:true},{stage,camera:cam,speedPlus}),moved=advanceStockWalkPosition(fixed,{speedPlus});
+  const cam={zoom:camera.zoom,autoZoomMin:1,screenRect:camera.targetRect},clamped=resolveStagePosition({...a,isFighter:true},{stage,camera:cam,speedPlus}),
+   fixed=second?advanceArcadeRenjiSecondCpuWallRecoil(clamped,speedPlus):clamped,moved=advanceStockWalkPosition(fixed,{speedPlus});
   if(second&&(isRenjiGuardLive(a)||command.action==="defense")){
    const next=stepRenjiGuard(entry.renjiGuard,a,{down:command.defense===true,left:command.left,right:command.right},
     {...ctx,mode:20,arcadeMission:mission,resources,receipts,stage,camera,animation,actionEnabled},fixed);

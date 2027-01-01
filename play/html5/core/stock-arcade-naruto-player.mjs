@@ -77,7 +77,12 @@ import {readIchigoZeroFirstJHitVO} from "./stock-ichigo-zero-first-j.mjs";
 import {sampleUryuuFirstArrow} from "./stock-uryuu-first-j.mjs";
 import {isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
 const f=Object.freeze,step=makeLocalStockStep({narutoJ,capabilities:f({p1:f(["ground-j1","guard","jump"])})});
-const owned=new WeakMap(),terminal=new WeakMap();
+const owned=new WeakMap(),terminal=new WeakMap(),renjiWallMelee=new WeakMap();
+export function claimArcadeRenjiSecondCpuWallMelee(result,{mission,entry,resources,receipts,attacker,victim}={}){
+ const v=renjiWallMelee.get(result);
+ if(!v||v.mission!==mission||v.entry!==entry||v.attacker!==attacker||v.victim!==victim||!ownsBleachArcadeTarget(attacker,{mission,entry,resources,receipts}))return false;
+ renjiWallMelee.delete(result);return true;
+}
 export const claimArcadeNarutoFatal=(hit,{mission,entry,resources,receipts,attacker,victim}={})=>{const v=terminal.get(hit);if(v?.mission!==mission||v.entry!==entry||v.attacker!==attacker||v.victim!==victim||!ownsBleachArcadeTarget(attacker,{mission,entry,resources,receipts}))return false;terminal.delete(hit);return true;};
 const isRenjiSecond=m=>isStockArcadeOppositeWinnerSecondStage(m)&&m.p2.fighter==="renji";
 const role=(a,m)=>a?.id==="naruto"&&a.slot==="p1"&&(a.actorSymbol===737||a.actorSymbol===1858&&ownsNarutoFourTail(a.fourHandoff??a.bishaState,a.fourPack)||a.actorSymbol===1302&&ownsNarutoWankai(a.formHandoff??a.bishaState,a.wankaiPack))&&(isStockArcadeBleachFirstStage(m)||a.actorSymbol===737&&(isRenjiSecond(m)||isStockArcadeBankaiThirdStage(m)));
@@ -573,7 +578,9 @@ export function receiveArcadeNarutoMelee(a,m,entry,j,{animation=false,attacker=n
  if(interrupted&&(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||attacker.candidateJ!==j||!a.inAir&&(!a.grounded||!a.isTouchBottom)||a.isTouchSide))return f({boundary:"naruto-zhao3-counter-owner"});
  const h=f({kind:"hit",attacker:"p2",target:"p1",frame:j.frame,hitVO:vo,hitType:vo.hitType,hpBefore:a.hp,hpAfter:Math.max(0,a.hp-vo.power),hitRect:rect,hitCenter:f({x:rect.x+rect.width/2,y:rect.y+rect.height/2}),hurtVelocity:f({x:vo.hitx*j.facing,y:interrupted&&a.inAir?-3:0}),...zhao3CounterEvidence(a,interrupted)});
  if(h.hpAfter===0){if(interrupted)return f({boundary:a.inAir?"naruto-zhao3-air-counter-fatal":"naruto-zhao3-ground-counter-fatal"});if(!ownsBleachArcadeTarget(attacker,{mission:m,entry})||attacker.candidateJ!==j)return f({boundary:"naruto-melee-fatal"});terminal.set(h,{mission:m,entry,attacker,victim:a});return f({fatal:h});}
- return f({actor:seal({...applyZhao3CounterHurt(a,h,interrupted),canBeHit:false,isAllowBeHit:false,qi:Math.min(300,a.qi+vo.power*.08)},m),hit:h});
+ const result=f({actor:seal({...applyZhao3CounterHurt(a,h,interrupted),canBeHit:false,isAllowBeHit:false,qi:Math.min(300,a.qi+vo.power*.08)},m),hit:h});
+ if(entry.id==="renji"&&isRenjiSecond(m)&&a.isTouchSide===true)renjiWallMelee.set(result,{mission:m,entry,attacker,victim:a});
+ return result;
 }
 
 // Source ordinary doHurt clears _doingAction/steel and replaces the primary

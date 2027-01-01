@@ -59,6 +59,7 @@ export function createArcadeBleachSecondGround({resources,receipts,cast,camera,c
    remember(decisions,{tick:ctx.tick,action:next.action,draws:next.draws,frame:a.frame});
    if(!(third?["walk","idle","attack","j1"]:["walk","idle","attack","j1","dash","dashing","defense","guard","jump","jump-motion"]).includes(next.action)){reason=label+"-cpu-"+next.action;return a;}
   }
+  if(!third&&a.vec2X&&(!["idle","walk","j1"].includes(a.pose)||ctx.actionEnabled&&!["idle","walk","attack","j1"].includes(command.action))){reason="r2-wall-recoil-action";return a;}
   if(ctx.animation&&!isRenjiGuardLive(a)&&command.action!=="defense"&&(a.energyCooldown>0||a.energy<a.energyMax))a=lane.retainGauges(a,stepStockGuardEnergyAnimation(a));
   if(dash&&(a.pose==="dash"||ctx.actionEnabled&&command.action==="dash"&&["walk","idle"].includes(a.pose))){
    const fixed=lane.retainGauges(a,resolveStagePosition({...a,isFighter:true},{stage,camera:{zoom:ctx.camera.zoom,autoZoomMin:1,screenRect:ctx.camera.targetRect}}));
@@ -92,6 +93,7 @@ export function createArcadeBleachSecondGround({resources,receipts,cast,camera,c
   }else if(counter){
    if(counter.boundary){reason=counter.boundary;return {p1,p2};}
    if(counter.fatal){if(third){reason="r3-p2-ko-result";return {p1,p2};}outcome=contact.consumeFatal(counter.fatal,p2,p1,ctx);if(!outcome){reason=label+"-p2-ko-source";return {p1,p2};}}
+   else if(!third&&p1.isTouchSide){outcome=contact.consumeCpuWall(counter,p2,p1,ctx);if(!outcome){reason="r2-cpu-wall-source";return {p1,p2};}}
    else{outcome={p1:counter.actor,p2:lane.retainGauges(p2,{qi:Math.min(300,p2.qi+counter.hit.hitVO.power*.17)}),contacts:[counter.hit],freeze:stockContactEffectFreezeFrames(counter.hit)};}
    spent=true;
   }

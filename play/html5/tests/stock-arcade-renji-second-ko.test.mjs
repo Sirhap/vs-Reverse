@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {XIANSHI_STAGE} from "../core/xianshi-stage.mjs";
 import {readStockFirstJHitVO} from "../core/stock-first-j.mjs";
-import {isArcadeRenjiSecondRoundEnrollment,qualifyArcadeRenjiSecondGroundK1,qualifyArcadeRenjiSecondOrdinaryTimeout} from "../core/stock-arcade-bleach-second-round-enrollment.mjs";
+import {isArcadeRenjiSecondRoundEnrollment,qualifyArcadeRenjiSecondGroundK1,qualifyArcadeRenjiSecondOrdinaryTimeout,qualifyArcadeRenjiSecondCpuWallK1,advanceArcadeRenjiSecondCpuWallRecoil} from "../core/stock-arcade-bleach-second-round-enrollment.mjs";
 import {beginArcadeRenjiSecondGroundKo,ownsStockNormalJKo} from "../core/stock-normal-j-ko.mjs";
 
 // A source-fact matrix, NOT a signed action or a production R2 series.
@@ -89,4 +89,34 @@ test("R2 ordinary TIME zero admits either living original idle lead, not draw/wa
   {...state,p2:{...p2,inAir:true}},{...state,p2:{...p2,frame:10}},{...state,p2:{...p2,actorSymbol:270}}]){
   assert.equal(qualifyArcadeRenjiSecondOrdinaryTimeout(b),false);
  }
+});
+
+test("actual R2 ordinary CPU wall geometry pays owner recoil before DIE; mirrored original side and strict gap",()=>{
+ for(const side of [-1,1]){
+  const left=side===-1,x=facts(2,20,135,side),wall=left?10:990;
+  const a={...x.attacker,x:left?36.575:963.425},b={...x.victim,x:wall,isTouchSide:true};
+  const before={...x,attacker:a,victim:b};
+  const r=qualifyArcadeRenjiSecondGroundK1(before);
+  assert.equal(r.seat,2);assert.equal(r.pushX,2*side);
+  assert.equal(r.wallRecoil.x,-2*side*1.4);assert.equal(r.wallRecoil.y,0);
+  assert(Math.abs(r.wallRecoil.dampingX-.9)<1e-12);
+  const warm={...before,victim:{...b,hp:100},hit:{...before.hit,hpBefore:100,hpAfter:80}};
+  assert.deepEqual(qualifyArcadeRenjiSecondCpuWallK1(warm),r.wallRecoil);
+  let actor={...a,vec2X:r.wallRecoil.x,damping2X:r.wallRecoil.dampingX};
+  const moves=[];for(let i=0;i<5;i++){const next=advanceArcadeRenjiSecondCpuWallRecoil(actor);moves.push(next.x-actor.x);actor=next;}
+  assert(moves.every((m,i)=>Math.abs(m-(-side*[1.4,.95,.5,.05,0][i]))<1e-9));assert.equal(actor.vec2X,0);
+  assert.equal(advanceArcadeRenjiSecondCpuWallRecoil(actor),actor);
+  for(const bad of [{...before,victim:{...b,x:wall-side}},{...before,attacker:{...a,x:wall-side*100}},
+    {...before,attacker:{...a,facing:-side}},{...before,attacker:{...a,isTouchSide:true}},
+    {...before,victim:{...b,isTouchBottom:false}},{...before,victim:{...b,hp:21}}])
+    assert.equal(qualifyArcadeRenjiSecondGroundK1(bad),null);
+ }
+});
+
+test("unowned, copied and missing R2 wall counter results cannot acquire the secondary recoil lease",async()=>{
+ const {claimArcadeRenjiSecondCpuWallMelee}=await import("../core/stock-arcade-naruto-player.mjs");
+ const x=facts(2),result={actor:x.victim,hit:x.hit};
+ assert.equal(claimArcadeRenjiSecondCpuWallMelee(result,{}),false);
+ assert.equal(claimArcadeRenjiSecondCpuWallMelee({...result},{attacker:x.attacker,victim:x.victim}),false);
+ assert.equal(claimArcadeRenjiSecondCpuWallMelee(null),false);
 });
