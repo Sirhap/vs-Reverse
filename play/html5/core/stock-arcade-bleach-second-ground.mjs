@@ -1,10 +1,10 @@
 import {createStockGroundJumpFx} from "./stock-ground-jump-fx.mjs";
-import {addStockSingleArcadeHitScore} from "./stock-single-arcade-score.mjs";
+import {createArcadeRenjiSecondKoAdapter} from "./stock-arcade-renji-second-ko.mjs";
+import {drawCandidateRoundActor} from "./stock-arcade-candidate-round-actors.mjs";
 // A signed Naruto/Renji second-stage ground encounter. Reuse the original
 // actors, source range decisions and public battle clock, not the first
 // stage's Uryuu/Orihime-only children or its result adapter.
 import {isStockArcadeOppositeWinnerSecondStage} from "./stock-arcade-winner-flow.mjs";
-import {createArcadeBleachNarutoStrike} from "./stock-arcade-bleach-naruto-strike.mjs";
 import {beginArcadeNarutoPlayer,stepArcadeNarutoPlayer,readArcadeNarutoPlayerBody,readArcadeNarutoPlayerDrawable,captureArcadeNarutoRender,moveArcadeNarutoPush,receiveArcadeNarutoMelee,retainArcadeNarutoGauges} from "./stock-arcade-naruto-player.mjs";
 import {sampleArcadeBleachSecondNeutral} from "./stock-arcade-candidate-ai.mjs";
 import {createArcadeCandidateDash} from "./stock-arcade-candidate-dash.mjs";
@@ -19,10 +19,10 @@ import {findOriginalLocal2pCell} from "./original-local-2p-pack.mjs";
 import {findOriginalFirstJCell} from "./original-first-j-pack.mjs";
 const f=Object.freeze,flat=b=>b?{x:b.left,y:b.top,width:b.right-b.left,height:b.bottom-b.top}:null;
 const idle=f({action:"idle",left:false,right:false});
-export function createArcadeBleachSecondGround({resources,receipts,cast,camera,clock,effect1,effect2,createFx,playBuffer,rng=Math.random}={}){
+export function createArcadeBleachSecondGround({resources,receipts,cast,camera,clock,effect1,effect2,createFx,playBuffer,playCandidateBuffer,isCandidateVoiceBusy,koPack,resultPack,winnerArt,rng=Math.random}={}){
  const mission=resources?.mission,entry=resources?.p2?.stageTwo,stage=resources?.map?.stage;
- if(!isStockArcadeOppositeWinnerSecondStage(mission)||mission.p2.fighter!=="renji"||entry?.id!=="renji"||cast?.[0]?.id!=="naruto"||cast[1]?.id!=="renji"||!clock||!camera||!effect1||!effect2)return null;
- const lane=createArcadeBleachNarutoStrike({resources,receipts});
+ if(!isStockArcadeOppositeWinnerSecondStage(mission)||mission.p2.fighter!=="renji"||entry?.id!=="renji"||cast?.[0]?.id!=="naruto"||cast[1]?.id!=="renji"||!clock||!camera||!effect1||!effect2||!koPack?.api||!resultPack?.props||!winnerArt||typeof playCandidateBuffer!=="function")return null;
+ const contact=createArcadeRenjiSecondKoAdapter({resources,receipts,clock}),lane=contact?.lane;
  const dash=lane&&createArcadeCandidateDash({mission,resources,receipts,pack:entry.dash,play:playBuffer});if(!dash)return null;
  let battle={mode:20,arcadeMission:mission,stage,clock,camera,p1:beginArcadeNarutoPlayer(mission,{...cast[0],slot:"p1"},cast[0].hp),
   p2:lane.beginTarget(cast[1]),phase:"battle",tick:0,outerTick:0,freeze:0,contacts:f([])};
@@ -31,7 +31,12 @@ export function createArcadeBleachSecondGround({resources,receipts,cast,camera,c
  const jumpFx=createStockGroundJumpFx(jumpMedia,{play:id=>playBuffer(jumpMedia.audio[id])},{seat:2});
  const fx=[effect1,effect2].map((effect,i)=>createFx({atlas:effect.atlas,frames:effect.frames,guardAtlas:guard.images.contact,guardFrames:guard.layout.contact,guardBreakFrame:breakPack.read,
   hitType:i+1,play:key=>playBuffer(key==="contact"?guard.audio.contact:key==="break"?breakPack.audio:effect.audio[key]),random:rng}));
- let reason=null,command=idle,moveFrame=0,defense=false,score=mission.score,spent=false,closed=false;
+ const spawn=(id,pos)=>id==="naruto"?beginArcadeNarutoPlayer(mission,{...pos,y:stage.playerBottom,slot:"p1"},cast[0].hpMax??cast[0].hp):
+   id==="renji"?lane.beginTarget({...pos,y:stage.playerBottom,hp:cast[1].hpMax??cast[1].hp}):null;
+ const ko=koPack.api.createLocalKoRuntime({...koPack,candidateEntry:entry,playCandidateBuffer,isCandidateVoiceBusy,random:rng,advanceCandidateWinner:contact.advanceWinner});
+ const result=resultPack.createStockRematchTimeResult({...resultPack.props,mode:20,mission,resources,receipts,candidateEntry:entry,arcadeActors:spawn,
+   arcadeActorRetain(a,values){return a.slot==="p1"?retainArcadeNarutoGauges(a,mission,values):lane.retainGauges(a,values);},playCandidateBuffer,ko});
+ let reason=null,command=idle,moveFrame=0,defense=false,spent=false,closed=false,lastRound=clock.snapshot().round;
  const decisions=[],contacts=[];
  const remember=(rows,r)=>{rows.push(r);if(rows.length>64)rows.shift();};
  function actorStep(a,b,input,ctx){
@@ -50,7 +55,7 @@ export function createArcadeBleachSecondGround({resources,receipts,cast,camera,c
    if(!["walk","idle","attack","j1","dash","dashing","defense","guard","jump","jump-motion"].includes(next.action)){reason="r2-cpu-"+next.action;return a;}
   }
   if(ctx.animation&&!isRenjiGuardLive(a)&&command.action!=="defense"&&(a.energyCooldown>0||a.energy<a.energyMax))a=lane.retainGauges(a,stepStockGuardEnergyAnimation(a));
-  if(a.pose==="dash"||command.action==="dash"&&["walk","idle"].includes(a.pose)){
+  if(a.pose==="dash"||ctx.actionEnabled&&command.action==="dash"&&["walk","idle"].includes(a.pose)){
    const fixed=lane.retainGauges(a,resolveStagePosition({...a,isFighter:true},{stage,camera:{zoom:ctx.camera.zoom,autoZoomMin:1,screenRect:ctx.camera.targetRect}}));
    const next=a.pose==="dash"?dash.step(fixed,ctx.animation):dash.enter(fixed,command,ctx.animation);
    if(!next){reason="r2-cpu-dash";return a;}if(next.pose==="idle")command=idle;
@@ -73,27 +78,23 @@ export function createArcadeBleachSecondGround({resources,receipts,cast,camera,c
   const h=lane.sample(p1,p2,{animation:true,opposingPair:true});
   const counter=!spent&&p2.candidateJ?receiveArcadeNarutoMelee(p1,mission,entry,p2.candidateJ,{animation:true,attacker:p2}):null;
   if(h&&counter||h&&p2.pose==="dash"){reason=h&&counter?"r2-trade":"r2-dash-contact";return {p1,p2};}
-  const guardHit=h&&lane.beginGuardContact(h,p2);
-  if(guardHit?.boundary){reason=guardHit.boundary;return {p1,p2};}
-  if((!guardHit&&h?.hpAfter===0)||counter?.fatal){reason="r2-ko-result";return {p1,p2};}
-  let row;
-  if(guardHit){
-   p2=guardHit.actor;p1=retainArcadeNarutoGauges(p1,mission,{qi:Math.min(300,p1.qi+h.power*.17)});row=guardHit.row;
-   score=addStockSingleArcadeHitScore(score,{mode:20,keyMode:mission.keyMode,ownerTeam:1,ownerIsFighter:true,targetIsFighter:true,targetActionState:p2.actionState,hitVO:h.hitVO});
-  }else if(h){
-   const damaged=lane.beginHurt(h,p2);if(!damaged){reason="r2-source-hit";return {p1,p2};}
-   p1=retainArcadeNarutoGauges(p1,mission,{qi:Math.min(300,p1.qi+h.power*.17)});
-   p2=lane.retainGauges(damaged,{qi:Math.min(300,damaged.qi+h.power*.08)});score=addStockSingleArcadeHitScore(score,{mode:20,keyMode:mission.keyMode,ownerTeam:1,ownerIsFighter:true,targetIsFighter:true,targetActionState:p2.actionState,hitVO:h.hitVO});
-   row={kind:"hit",attacker:"p1",target:"p2",frame:h.frame,hitVO:h.hitVO,hpBefore:h.hpBefore,hpAfter:h.hpAfter,hitType:h.hitVO.hitType,
-    hitCenter:{x:h.hitRect.x+h.hitRect.width/2,y:h.hitRect.y+h.hitRect.height/2}};
+  let outcome;
+  if(h){
+   const ordinary=contact.consumePlayerContact(h,p1,p2,ctx);
+   if(ordinary?.boundary){reason=ordinary.boundary;return {p1,p2};}
+   outcome=ordinary?.fatal?contact.consumeFatal(h,p1,p2,ctx):ordinary;
+   if(!outcome){reason=ordinary?.fatal?"r2-p1-ko-source":"r2-source-hit";return {p1,p2};}
   }else if(counter){
    if(counter.boundary){reason=counter.boundary;return {p1,p2};}
-   p1=counter.actor;p2=lane.retainGauges(p2,{qi:Math.min(300,p2.qi+counter.hit.hitVO.power*.17)});spent=true;row=counter.hit;
+   if(counter.fatal){reason="r2-p2-ko-result";return {p1,p2};}
+   else{outcome={p1:counter.actor,p2:lane.retainGauges(p2,{qi:Math.min(300,p2.qi+counter.hit.hitVO.power*.17)}),contacts:[counter.hit],freeze:stockContactEffectFreezeFrames(counter.hit)};}
+   spent=true;
   }
-  if(!row)return {p1,p2};
-  remember(contacts,{...row,tick:ctx.tick,round:clock.snapshot().round});
-  return {p1,p2,contacts:[row],freeze:stockContactEffectFreezeFrames(row)};
+  if(!outcome)return {p1,p2};
+  for(const row of outcome.contacts)remember(contacts,{...row,tick:ctx.tick,round:clock.snapshot().round});
+  return outcome;
  }
+
  function drawPlayer(ctx,a){
   const d=readArcadeNarutoPlayerDrawable(a,mission),pack=resources.p1,frame=d?.visualFrame,mode=d?.timeline;
   const [p,c]=mode==="attack"?[pack.reciprocal,findOriginalLocal2pCell(pack.reciprocal,"naruto","attack",frame)]:
@@ -106,14 +107,27 @@ export function createArcadeBleachSecondGround({resources,receipts,cast,camera,c
   return a.active==="native-jump"?entry.movement.draw(ctx,a.frame,x,y,a.facing,a.child):a.pose==="dash"?entry.dash.draw(ctx,{...a,x,y}):a.pose==="j1"?entry.firstJ.draw(ctx,a.frame,x,y,a.facing):
     (a.pose==="hurt"&&a.frame!==1||isRenjiGuardLive(a))?entry.reactions.draw(ctx,a.frame,x,y,a.facing):entry.draw(ctx,{...a,x,y});
  }
+ function resultDraw(ctx,a){
+  if(!a.timeline)return a.id==="naruto"?drawPlayer(ctx,a)!==false:drawEnemy(ctx,a);
+  if(a.id==="renji")return drawCandidateRoundActor(entry,ctx,a);
+  const frame=a.visualFrame,role=a.timeline;
+  const cel=role==="victory"?winnerArt.find(winnerArt.pack,"naruto",frame,a.childFrame):role==="ko-actor"?koPack.cardArt.actor.naruto.find(c=>c.frame===frame):findOriginalFirstJCell(resources.p1.basic,"naruto","hurt",frame);
+  if(!cel)return false;
+  const image=role==="victory"?winnerArt.pack.images.naruto:role==="ko-actor"?koPack.cardArt.images.naruto:resources.p1.basic.images.naruto;
+  ctx.save();ctx.translate(a.renderX??a.x,a.renderY??a.y);ctx.scale(a.facing,1);ctx.drawImage(image,cel.sx,cel.sy,cel.sw,cel.sh,cel.x,cel.y,cel.width,cel.height);ctx.restore();return true;
+ }
  return f({step(input,world){if(closed||reason)return;
-  const prior=battle;battle=stepLocalDuel(battle,[input],{stepActor:actorStep,pushBodies,resolveContacts,captureRenderedActor:(a,seat)=>seat===1?captureArcadeNarutoRender(a,mission):lane.capture(a)});
+  const prior=battle,round=result.beforeWorld(world,battle);
+  if(clock.snapshot().round!==lastRound){lastRound=clock.snapshot().round;command=idle;moveFrame=0;defense=false;spent=false;dash.clear();jumpFx.clear();fx.forEach(e=>e.clear());}
+  battle=stepLocalDuel(battle,[input],{stepActor:actorStep,pushBodies,resolveContacts,captureRenderedActor:(a,seat)=>seat===1?captureArcadeNarutoRender(a,mission):lane.capture(a),starting:round?.starting===true});
   dash.advance(world.animation,prior.p2);jumpFx.advanceEffectClock(world.animation);jumpFx.observe(battle,prior);
   for(const [i,e] of fx.entries())e.advance({animation:world.animation,swing:i===1&&battle.tick>prior.tick&&battle.p1.swingFrame===132,contact:battle.contacts.find(c=>c.hitType===i+1)});
-  if(battle.phase==="time-over")reason="r2-time-result";
- },state:()=>battle,claim:()=>null,reason:()=>reason,camera:()=>battle.camera,opponentArea:()=>flat(lane.body(battle.p2)),
- draw(ctx){dash.drawShadows(ctx);drawPlayer(ctx,battle.p1);if(drawEnemy(ctx,battle.p2)===false)throw Error("Missing original second-stage Renji drawable");dash.drawDust(ctx);jumpFx.draw(ctx);for(const e of fx)e.draw(ctx);},
- beforeHud(){},afterHud(){},overlay(){},shakeX:()=>fx.reduce((n,e)=>n+e.shiftX(),0),shakeY:()=>0,
- read:()=>f({reason,tick:battle.tick,phase:battle.phase,p1:{...battle.p1},p2:{...battle.p2},score,contacts:[...contacts],decisions:[...decisions],cpuDash:dash.read(),jumpFx:jumpFx.read(),freeze:battle.freeze,clock:clock.snapshot()}),
- dispose(){if(closed)return;closed=true;dash.clear();jumpFx.clear();fx.forEach(e=>e.clear());}});
+  if(battle.phase==="time-over"){reason="r2-time-result";return;}
+  battle=result.afterWorld(battle,world,battle.tick>prior.tick,prior);
+ },state:()=>battle,claim:()=>result.claimArcadeSeries(),reason:()=>reason,camera:()=>result.camera()??battle.camera,opponentArea:()=>flat(lane.body(battle.p2)),
+ draw(ctx){dash.drawShadows(ctx);for(const [i,a] of [battle.p1,battle.p2].entries())if(resultDraw(ctx,result.drawable(a,i,v=>v))===false)throw Error("Missing original second-stage actor");dash.drawDust(ctx);jumpFx.draw(ctx);for(const e of fx)e.draw(ctx);ko.drawWorld(ctx);},
+ beforeHud(ctx){ko.drawShine(ctx);result.paintCards();},afterHud(ctx){ko.drawCard(ctx);result.paintWinMarks();},overlay:()=>result.paintOverlay(),shakeX:()=>fx.reduce((n,e)=>n+e.shiftX(),0)+ko.shiftX(),shakeY:()=>ko.shiftY(),
+ unlock(){koPack.audio.unlock();resultPack.unlock();},
+ read:()=>f({reason,tick:battle.tick,round:clock.snapshot().round,phase:battle.phase,p1:{...battle.p1},p2:{...battle.p2},score:contact.read().score,contacts:[...contacts],decisions:[...decisions],cpuDash:dash.read(),jumpFx:jumpFx.read(),freeze:battle.freeze,clock:clock.snapshot(),settle:result.read()}),
+ dispose(){if(closed)return;closed=true;dash.clear();jumpFx.clear();fx.forEach(e=>e.clear());ko.reset();koPack.audio.destroy();resultPack.dispose();}});
 }

@@ -80,7 +80,9 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
   const loop=createNativeLoop({onWorldStep(world){
     if(disposed||parked)return;
     if(active){
+      const priorRound=opposite?clock.snapshot().round:null;
       ground.step(input.sample()[0],world);
+      if(opposite&&clock.snapshot().round!==priorRound)input.reset();
       const exit=ground.claim();if(exit){active=false;parked=true;touch.setEnabled(false);controls.hidden=true;onArcadeResult(exit,ground.read().score);return;}
       if(ground.reason()){active=false;parked=true;touch.setEnabled(false);controls.hidden=true;onArcadeCombatBoundary(ground.reason());}
       return;
@@ -121,7 +123,7 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
       input=bindLocalDuelInput(window,{touch,enabled:()=>active,allowP2:false,p1Assist:true,p1Skill:true,p1Super:bleach,dashSeat:"p1"});
       for(const b of controls.querySelectorAll('[data-key^="Arrow"],[data-key^="Numpad"]'))b.hidden=true;
       for(const b of controls.querySelectorAll('.p1 [data-key]'))b.hidden=false;
-      if(bleach||rooftop||waterfall||uchiha||hotSprings||fiveKage||madara){window.addEventListener("keydown",ground.unlock,{signal:owner.signal});controls.addEventListener("pointerdown",ground.unlock,{signal:owner.signal});}
+      if(opposite||bleach||rooftop||waterfall||uchiha||hotSprings||fiveKage||madara){window.addEventListener("keydown",ground.unlock,{signal:owner.signal});controls.addEventListener("pointerdown",ground.unlock,{signal:owner.signal});}
       touch.setEnabled(true);canvas.dataset.matchStage=opposite?"arcade-bleach-second-active":bleach?"arcade-bleach-first-active":madara?"arcade-madara-active":fiveKage?"arcade-five-kage-active":hotSprings?"arcade-hot-springs-active":uchiha?"arcade-uchiha-active":waterfall?"arcade-waterfall-active":rooftop?"arcade-rooftop-active":second?"arcade-forest-active":"arcade-candidate-active";onArcadeRoundOpen(true);
     }
   },onResetInput:()=>input?.reset()});

@@ -1,3 +1,4 @@
+import {isStockArcadeOppositeWinnerSecondStage} from "./stock-arcade-winner-flow.mjs";
 import {isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
 import {isRoundCandidate} from "./stock-arcade-round-candidate.mjs";
 // Original-order local pair world shared by independent capabilities. Each
@@ -13,7 +14,7 @@ import { isIchigoGroundUGuardHit } from "./stock-ichigo-ground-u-guard.mjs";
 const emptyInput = Object.freeze({ left: false, right: false, up: false, down: false, jump: false, attack: false });
 
 export function createLocalDuel({ createActor, candidateEntry=null, fightTime = 60, mode = 21, mode22Life, mission=null, stage = XIANSHI_STAGE }) {
-  const p1 = createActor(mode===20&&isStockArcadeBleachFirstStage(mission)?"naruto":"ichigo", { ...stage.p1pos, facing: 1, slot: "p1" });
+  const p1 = createActor(mode===20&&(isStockArcadeBleachFirstStage(mission)||isStockArcadeOppositeWinnerSecondStage(mission)&&candidateEntry?.id==="renji"&&mission.p2.fighter==="renji")?"naruto":"ichigo", { ...stage.p1pos, facing: 1, slot: "p1" });
   if(candidateEntry&&(mode!==20||!isRoundCandidate(candidateEntry)))throw new TypeError("Signed Arcade opponent required");
   const p2 = createActor(candidateEntry?.id??"naruto", { ...stage.p2pos, facing: -1, slot: "p2" });
   return {

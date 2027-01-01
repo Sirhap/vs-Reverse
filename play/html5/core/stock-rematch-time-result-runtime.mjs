@@ -1,3 +1,4 @@
+import {isArcadeRenjiSecondRoundEnrollment} from "./stock-arcade-bleach-second-round-enrollment.mjs";
 import {ownsStockMode22SasukePlayer} from "./stock-mode22-sasuke-player.mjs";
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
 import {ownsArcadeNarutoBishaEarlyFatal} from "./stock-arcade-naruto-bisha-early-death.mjs";
@@ -97,8 +98,8 @@ export function createStockRematchTimeResult({mode=21,mission=null,resources=nul
   if(allowCpuGroundJKo&&mode!==22)throw new RangeError("Valid explicit Mode22 KO admission required");
   if(mode22Sasuke&&(mode!==22||!ownsStockMode22SasukePlayer(mode22Sasuke,resources)||!ownsStockBattleLoadingReceipts(resources,receipts)||typeof mode22SasukeVoice!=="function"||candidateEntry))throw TypeError("Verified Mode22 Sasuke result source required");
   const canReselectCpu=mode===22&&allowCpuSeriesReselect===true;
-  const forest=isForestRoundCandidate(candidateEntry);
-  if(forest&&!isMatchingForestEnrollment(mission,candidateEntry,resources,receipts))throw new TypeError("Verified forest round enrollment required");
+  const forest=isForestRoundCandidate(candidateEntry),opposite=isArcadeRenjiSecondRoundEnrollment(mission,candidateEntry,resources,receipts);
+  if(forest&&!opposite&&!isMatchingForestEnrollment(mission,candidateEntry,resources,receipts))throw new TypeError("Verified forest round enrollment required");
   if(candidateEntry&&(!isRoundCandidate(candidateEntry,mission?.p2?.fighter)||mode!==20||
       typeof playCandidateBuffer!=="function"||typeof arcadeActors!=="function"||!ko))throw new TypeError("Verified candidate round playback required");
   let card=ending.core.createLocalDuelResult({mode,mission,candidateEntry});
@@ -136,8 +137,9 @@ export function createStockRematchTimeResult({mode=21,mission=null,resources=nul
     if(mode===20&&(battle.arcadeMission!==mission||battle.phase==="time-over"&&!ownsBattleTimeout(battle.clock,battle.result)))return battle;
     if(mode22Sasuke&&(!mode22Sasuke.ownsPair(battle.p1,battle.p2)||battle.stage!==resources.map.stage||battle.phase==="time-over"&&!ownsBattleTimeout(battle.clock,battle.result)))return battle;
     if(forest&&battle.stage!==resources.map.stage)return battle;
+    if(opposite&&battle.phase==="time-over")return battle; // R2 TIME consumer is separately unverified.
     if(candidateEntry&&(!isRoundCandidate(candidateEntry,battle.p2?.id)||battle.arcadeMission!==mission||
-      battle.p1?.id!==(isStockArcadeBleachFirstStage(mission)?"naruto":"ichigo")||battle.phase==="time-over"&&!ownsBattleTimeout(battle.clock,battle.result)||battle.phase==="ko-result"&&(battle.ko?.candidateEntry!==candidateEntry||battle.ko?.forestStage&&battle.stage!==battle.ko.forestStage)))return battle;
+      battle.p1?.id!==(isStockArcadeBleachFirstStage(mission)||opposite?"naruto":"ichigo")||battle.phase==="time-over"&&!ownsBattleTimeout(battle.clock,battle.result)||battle.phase==="ko-result"&&(battle.ko?.candidateEntry!==candidateEntry||battle.ko?.forestStage&&battle.stage!==battle.ko.forestStage)))return battle;
     if(battle.phase==="ko-result"&&((mode===22&&(!ko||!ownsCpuKo(battle.ko)))||
         (mode===20&&!ownsStockNormalJKo(battle.ko,20,mission,candidateEntry)&&!ownsArcadeGroundUFatal(battle.ko,mission,candidateEntry)&&!ownsArcadeNarutoJ4Fatal(battle.ko,mission,candidateEntry)&&!ownsArcadeNarutoType5Fatal(battle.ko,mission,candidateEntry)&&!ownsArcadeNarutoUpJFatal(battle.ko,mission,candidateEntry)&&!ownsArcadeNarutoZhao3Fatal(battle.ko,mission,candidateEntry)&&!ownsArcadeNarutoAirUFatal(battle.ko,mission,candidateEntry)&&!ownsArcadeNarutoAirJFatal(battle.ko,mission,candidateEntry)&&!ownsArcadeNarutoThrow1Fatal(battle.ko,mission,candidateEntry)&&!ownsArcadeNarutoThrow2Fatal(battle.ko,mission,candidateEntry)&&!ownsArcadeNarutoBishaEarlyFatal(battle.ko,mission,candidateEntry)&&!ownsNarutoUpperBishaFatal(battle.ko,mission,candidateEntry)&&!ownsNarutoDownBishaFatal(battle.ko,mission,candidateEntry))||(battle.ko?.mode!==undefined&&battle.ko.mode!==mode)))return battle;
     if(candidateEntry&&battle.phase==="ko-result"){

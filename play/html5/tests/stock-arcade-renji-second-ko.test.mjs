@@ -1,0 +1,78 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {XIANSHI_STAGE} from "../core/xianshi-stage.mjs";
+import {readStockFirstJHitVO} from "../core/stock-first-j.mjs";
+import {isArcadeRenjiSecondRoundEnrollment,qualifyArcadeRenjiSecondGroundK1} from "../core/stock-arcade-bleach-second-round-enrollment.mjs";
+import {beginArcadeRenjiSecondGroundKo,ownsStockNormalJKo} from "../core/stock-normal-j-ko.mjs";
+
+// A source-fact matrix, NOT a signed action or a production R2 series.
+// The reverse route's k1 shape/VO is from #696 MainTimeline.as/F135–136,
+// also consumed by the actual source readRenjiFirstJHitVO. Only the normal
+// host's actual terminal receipt can authorize a death.
+const renjiVo=Object.freeze({id:"k1",power:20,hitType:1,hitx:2,hity:0,hurtTime:400,hurtType:0,isBreakDef:false});
+const narutoVo=readStockFirstJHitVO("naruto");
+function facts(seat=1,hp=20,frame=seat===1?132:135,facing=1){
+ const body=(id,slot,x)=>({id,slot,x,y:XIANSHI_STAGE.playerBottom,actorSymbol:id==="naruto"?737:696,heavy:3,attackRate:1,
+    alive:true,grounded:true,inAir:false,isTouchBottom:true,isTouchSide:false,canBeHit:true,hitGap:0,frame:1,cachedBodyFrame:1,
+    actionState:0,active:"move",pose:"idle",facing:-facing,hp,hpMax:500});
+ const p1=seat===1,p=body(p1?"naruto":"renji",p1?"p1":"p2",450),v=body(p1?"renji":"naruto",p1?"p2":"p1",490);
+ const attacker={...p,frame,cachedBodyFrame:frame,actionState:10,actionLabel:"砍1",active:p1?"attack":"candidate-j",pose:p1?"attack":"j1",facing,hp:500};
+ const hit={attacker:p1?"naruto":"p2",target:p1?"renji":"p1",hpBefore:hp,hpAfter:Math.max(0,hp-20),frame,hitVO:p1?narutoVo:renjiVo,
+    hitRect:{x:470,y:520,width:25,height:30},...(p1?{power:20,pushX:2*facing}:{hitType:1,hurtVelocity:{x:2*facing,y:0}})};
+ return {mode:20,stage:XIANSHI_STAGE,attacker,victim:v,hit,autoEndRoundAble:true,endLocked:false,isTimerOver:false};
+}
+for(const [seat,frames] of [[1,[132,133]],[2,[135,136]]]){
+ test("source R2 k1 exact "+seat+" frames, mirrored normal source damage",()=>{
+   for(const frame of frames)for(const facing of [1,-1]){
+    const x=facts(seat,20,frame,facing),proof=qualifyArcadeRenjiSecondGroundK1(x);
+    assert.deepEqual(proof,{seat,pushX:2*facing});
+    assert.equal(qualifyArcadeRenjiSecondGroundK1(facts(seat,21,frame,facing)),null);
+    assert(qualifyArcadeRenjiSecondGroundK1(facts(seat,1,frame,facing)));
+   }
+   assert.equal(qualifyArcadeRenjiSecondGroundK1(facts(seat,20,frames[0]-1)),null);
+   assert.equal(qualifyArcadeRenjiSecondGroundK1(facts(seat,20,frames[1]+1)),null);
+ });
+}
+test("real source qualification refuses nonordinary, wrong stage/mode and settlement boundaries",()=>{
+ const x=facts();
+ const bad=[
+   {...x,mode:21},{...x,stage:{...XIANSHI_STAGE,playerBottom:560}},{...x,autoEndRoundAble:false},{...x,endLocked:true},{...x,isTimerOver:true},
+   {...x,simultaneous:true},{...x,counterContact:true},{...x,victim:null,hit:{}},{...x,attacker:null},
+   {...x,attacker:{...x.attacker,actorSymbol:1302}},{...x,attacker:{...x.attacker,attackRate:1.3}},
+   {...x,attacker:{...x.attacker,cachedBodyFrame:131}},{...x,attacker:{...x.attacker,slot:"p2"}},
+   {...x,victim:{...x.victim,alive:false}},{...x,victim:{...x.victim,grounded:false,inAir:true}},
+   {...x,victim:{...x.victim,isTouchBottom:false}},{...x,victim:{...x.victim,isTouchSide:true}},
+   {...x,victim:{...x.victim,defenseActive:true,actionState:20}},{...x,victim:{...x.victim,canBeHit:false}},
+   {...x,victim:{...x.victim,hitGap:1}},{...x,victim:{...x.victim,steel:true}},
+   {...x,hit:{...x.hit,detached:true}},{...x,hit:{...x.hit,hpBefore:21}},
+   {...x,hit:{...x.hit,hpAfter:1}},{...x,hit:{...x.hit,pushX:-2}},
+   {...x,hit:{...x.hit,hitVO:{...narutoVo,power:21}}},{...x,hit:{...x.hit,hitVO:{...narutoVo,hurtType:1}}},
+   {...x,hit:{...x.hit,hitRect:{x:475,y:520,width:0,height:30}}},
+ ];
+ for(const b of bad)assert.equal(qualifyArcadeRenjiSecondGroundK1(b),null,JSON.stringify(b));
+});
+test("source facts are not a production R2 terminal death",()=>{
+ for(const seat of [1,2]){
+  const x=facts(seat);
+  assert(qualifyArcadeRenjiSecondGroundK1(x));
+  const mission={mode:20,index:1,comicType:1,p1:{fighter:"naruto",assister:"kon"},p2:{fighter:"renji",assister:"kon"},map:"xianshi"};
+  const entry={id:"renji"},resources={mode:20,mission,p2:{stageTwo:entry},map:{scene:"xianshi",stage:XIANSHI_STAGE}},receipts=[];
+  assert.equal(isArcadeRenjiSecondRoundEnrollment(mission,entry,resources,receipts),false);
+  assert.equal(beginArcadeRenjiSecondGroundKo({...x,mission,entry,resources,receipts}),null);
+  assert.equal(beginArcadeRenjiSecondGroundKo({...x,mission:{...mission},entry,resources,receipts}),null);
+  assert.equal(ownsStockNormalJKo({mode:20,mission,candidateEntry:entry},20,mission,entry),false);
+ }
+});
+
+test("second-stage contact adapter refuses fabricated actor/source and cannot mint a previous-hit record",async()=>{
+ const {createArcadeRenjiSecondKoAdapter}=await import("../core/stock-arcade-renji-second-ko.mjs");
+ const x=facts();
+ const mission={mode:20,index:1,comicType:1,score:36800,p1:{fighter:"naruto"},p2:{fighter:"renji"}};
+ const entry={id:"renji"},resources={mode:20,mission,p2:{stageTwo:entry},map:{scene:"xianshi",stage:XIANSHI_STAGE}};
+ let attempted=0;
+ const lane={beginGuardContact(){attempted++;},beginHurt(){attempted++;},retainGauges(){attempted++;}};
+ assert.equal(createArcadeRenjiSecondKoAdapter({resources,receipts:[],lane,clock:{snapshot:()=>({isTimerOver:false})}}),null);
+ assert.equal(createArcadeRenjiSecondKoAdapter({resources:{...resources},receipts:[{}],lane}),null);
+ assert.equal(createArcadeRenjiSecondKoAdapter({resources,receipts:[],lane,previousHitVO:x.hit.hitVO,score:1}),null);
+ assert.equal(attempted,0,"cold authority cannot enter any contact consumer");
+});

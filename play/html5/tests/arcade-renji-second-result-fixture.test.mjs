@@ -1,0 +1,46 @@
+// Test the test driver's assertions against intentionally fabricated data,
+// never production actors/receipts. Real browser positive remains pending.
+import test from "node:test";
+import assert from "node:assert/strict";
+import {assertRenjiSecondResultEvidence,chooseRenjiSecondResultKeys} from "./helpers/arcade-renji-second-result-live.mjs";
+const actor=(x,facing=1)=>({x,facing,pose:"idle",actionState:0,canBeHit:true});
+const g={phase:"battle",round:1,p1:actor(440),p2:actor(515,-1)};
+test("controlled result fixture uses only physical approach, released idle and legal ordinary J",()=>{
+ assert.deepEqual(chooseRenjiSecondResultKeys("player-ko",g,[]),{direction:"d",attack:false});
+ let pair={...g,p2:actor(470,-1)};
+ assert.deepEqual(chooseRenjiSecondResultKeys("player-ko",pair,[]),{direction:null,attack:true});
+ assert.deepEqual(chooseRenjiSecondResultKeys("cpu-ko",pair,[]),{direction:null,attack:false});
+ pair={...pair,p1:{...pair.p1,actionState:10,pose:"attack"}};
+ assert.deepEqual(chooseRenjiSecondResultKeys("player-ko",pair,[]),{direction:null,attack:false});
+ assert.deepEqual(chooseRenjiSecondResultKeys("player-time",g,[{round:1,kind:"hit",attacker:"p1",hitVO:{id:"k1"}}]),{direction:null,attack:false});
+ assert.deepEqual(chooseRenjiSecondResultKeys("player-ko",{...g,settle:{nextRound:{actionEnabled:false}}},[]),{direction:null,attack:false});
+ assert.deepEqual(chooseRenjiSecondResultKeys("cpu-ko",{...g,phase:"ko-result"},[]),{direction:null,attack:false});
+ assert.deepEqual(chooseRenjiSecondResultKeys("player-ko",{...g,p1:{...actor(940),isTouchSide:true},p2:actor(975,-1)},[]),{direction:"a",attack:false});
+});
+function example(targetActionState=21){
+ const initialScore=36800,delta=targetActionState===21||targetActionState===22?16:0,perRound=24*16+16000+delta;
+ const contacts=[];
+ for(let round=1;round<=2;round++)for(let i=0;i<25;i++){
+   const pre=initialScore+(round-1)*perRound+i*16;
+   contacts.push({round,tick:50+i*30,kind:i===24?"ko":"hit",attacker:"p1",frame:132,hpBefore:500-i*20,hpAfter:480-i*20,
+     hitVO:{id:"k1",power:20,hitType:2},...(i===24?{scoreProof:{priorMainHitIdAtDie:"k1",targetActionState,before:pre,afterDie:pre+16000,afterMainHit:pre+16000+delta}}:{})});
+ }
+ const rounds=[1,2].map(round=>({round,death:{hp:0,alive:false,state:21},deathStages:["beaten","dead"],
+  deathFrames:[1035,1063,1072],koFrames:[145,190],winnerFrames:[1198,1220],finalQi:[85*round,40*round]}));
+ const starts=[1,2].map(round=>({round,p1:{id:"naruto",hp:500,qi:85*(round-1)},p2:{id:"renji",hp:500,qi:40*(round-1)}}));
+ return {receipt:{winner:1,p1Wins:2,p2Wins:0,completedRound:2,cause:"ko"},initialScore,score:initialScore+perRound*2,contacts,rounds,starts,
+  draws:{sourceCalls:100,ordinaryHigh:100,attack:[],move:[],audio:[[8064,44100,1,false],[57152,22050,1,false],[19264,22050,1,false],[55532,22050,2,false]],visual:{ko:1,narutoWin:1}},
+  missionDraws:2,physical:[["keydown","KeyJ"],["keyup","KeyJ"]]};
+}
+test("fixture needs exact two real source chains and uses the observed DIE/HIT_TARGET recipient state, not guessed lethal score",()=>{
+ assert.doesNotThrow(()=>assertRenjiSecondResultEvidence(example(21),"player-ko"));
+ assert.doesNotThrow(()=>assertRenjiSecondResultEvidence(example(23),"player-ko"));
+ const missing=example();delete missing.contacts[24].scoreProof.targetActionState;
+ assert.throws(()=>assertRenjiSecondResultEvidence(missing,"player-ko"),/actual victim source state/);
+ const invalid=example();invalid.contacts[24].scoreProof.afterMainHit+=1;
+ assert.throws(()=>assertRenjiSecondResultEvidence(invalid,"player-ko"));
+ const skipped=example();skipped.contacts.splice(8,1);
+ assert.throws(()=>assertRenjiSecondResultEvidence(skipped,"player-ko"),/25-contact KO/);
+ const extraDraw=example();extraDraw.missionDraws=3;
+ assert.throws(()=>assertRenjiSecondResultEvidence(extraDraw,"player-ko"),/extra stage draw/);
+});

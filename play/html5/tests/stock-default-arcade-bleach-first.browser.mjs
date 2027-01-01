@@ -1,3 +1,4 @@
+import {installRenjiSecondResultControl,runRenjiSecondResultFixture} from "./helpers/arcade-renji-second-result-live.mjs";
 import {traceOneTailArt} from "./helpers/trace-one-tail-art.mjs";
 import {trialBleachNativeJump} from "./helpers/arcade-bleach-native-jump-live.mjs";
 import {trialNarutoWankai} from "./helpers/arcade-naruto-wankai-live.mjs";
@@ -13,7 +14,8 @@ try{
  const c=await b.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:"block"}),p=await c.newPage(),errors=[];
  const trial=process.env.BVN_BLEACH_GROUND??"player",rival=process.env.BVN_BLEACH_RIVAL??"uryuu";p.on("pageerror",e=>errors.push(e.message));
  const heldAirJ=process.env.BVN_HELD_AIR_J_U==="1"&&trial==="air-j-u-hit-link";
- const r2Control=process.env.BVN_BLEACH_R2_CONTROL??"",winnerNext=!!process.env.BVN_BLEACH_WINNER_NEXT;
+ const r2Control=process.env.BVN_BLEACH_R2_CONTROL??"",winnerNext=!!process.env.BVN_BLEACH_WINNER_NEXT,r2Result=process.env.BVN_BLEACH_R2_RESULT??"";
+ assert(!r2Result||r2Result==="player-ko"&&!r2Control&&winnerNext&&Number(process.env.BVN_BLEACH_SECOND_DRAW)>=2/3);
  assert(["","jump-ordinary","guard","clock-only"].includes(r2Control));assert(!r2Control||winnerNext&&Number(process.env.BVN_BLEACH_SECOND_DRAW)>=2/3,"R2 controlled paths require original Renji draw");
  const guardLine=r2Control==="guard"?readFileSync(new URL("../core/stock-arcade-candidate-ai.mjs",import.meta.url),"utf8").split("\n").findIndex(l=>l.includes('sample("defense"'))+1:0;
  if(r2Control==="guard")assert(guardLine>0);
@@ -667,6 +669,7 @@ try{
   const voices=await p.evaluate(()=>window.bleachWinnerAudio.slice());
   assert.deepEqual(voices.map(v=>v.slice(0,2)),[[107712,false],[459072,true]]);
   assert.equal(voices[1][2]-voices[0][2],6500);
+  if(r2Result)await installRenjiSecondResultControl(p,r2Result);
   await tap(400,552);let r=await read();assert.equal(r.a.winner.phase,"transition");
   assert.equal(await p.evaluate(()=>window.missionDraws),1);
   let oppositeClock=null;
@@ -700,9 +703,10 @@ try{
     assert.equal(r.r2.sameIdKonIndependent,true);
     assert.deepEqual(r.r2.events.filter(e=>e.type==="actor-intro").map(e=>[e.id,e.startFrame,e.idleFrame]),[["naruto",1118,1179],["renji",1125,1186]]);
     assert.equal(r.r2.finished,true);
-    console.log(JSON.stringify({secondIntro:{...r.r2,ground:null},loaded:r.a.loaded,nativeRandomRestored:!r2Control,controlledLegalSource:r2Control||null}));
+    console.log(JSON.stringify({secondIntro:{...r.r2,ground:null},loaded:r.a.loaded,nativeRandomRestored:!r2Control&&!r2Result,controlledLegalSource:r2Result||r2Control||null}));
     const soundStart=await p.evaluate(()=>window.bleachSound.length);
-    if(r2Control==="clock-only"){
+    if(r2Result){await runRenjiSecondResultFixture(p,{read,kind:r2Result,errors,shot:process.env.BVN_BLEACH_NEXT_SHOT});}
+    else if(r2Control==="clock-only"){
       const g=r.r2.ground;
       assert.equal(r.r2.clockSnapshot.displayTime,59);assert.deepEqual(g.clock,r.r2.clockSnapshot);
       assert.equal(g.reason,null);assert.deepEqual([g.p1.hp,g.p2.hp],[500,500]);
