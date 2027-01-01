@@ -2,16 +2,29 @@
 // The caller owns admission of the CPU decision, hit resolution and visual/audio playback.
 import {createStockJump,pollStockJump,stepStockJumpAnimation,stepStockJumpPhysics} from "./stock-jump.mjs";
 
+import {isStockArcadeNarutoFirstStage} from "./stock-arcade-mission.mjs";
+import {isVerifiedOriginalMode40MuyecunPack} from "./original-mode40-muyecun-resources.mjs";
+
 const sounds=Object.freeze({494:84,495:58,503:84,505:115});
-const live=new WeakSet();
-const own=s=>{Object.freeze(s);live.add(s);return s;};
+const live=new WeakSet(),arcadeOwner=new WeakMap();
+const own=(s,owner=null)=>{Object.freeze(s);live.add(s);if(owner)arcadeOwner.set(s,owner);return s;};
+export function isCpuNarutoZhao3Context(c){
+  const m=c?.arcadeMission,map=c?.arcadeZhao3Map;
+  return c?.mode===22||c?.mode===20&&isStockArcadeNarutoFirstStage(m)&&m.attackRate===1&&m.hpRate===1&&
+    isVerifiedOriginalMode40MuyecunPack(map)&&map.stage===c.stage;
+}
+export function ownsCpuNarutoZhao3ForContext(s,c){
+  if(!live.has(s)||!isCpuNarutoZhao3Context(c))return false;
+  const owner=arcadeOwner.get(s);
+  return c.mode===22?!owner:owner?.mission===c.arcadeMission&&owner.map===c.arcadeZhao3Map;
+}
 export const ownsCpuNarutoZhao3=s=>live.has(s);
-export function startCpuNarutoZhao3(actor,input,{mode,actionEnabled}={}){
-  if(mode!==22||!actionEnabled||input?.zhao3!==true||actor?.id!=="naruto"||actor.slot!=="p2"||
+export function startCpuNarutoZhao3(actor,input,c={}){
+  if(!isCpuNarutoZhao3Context(c)||!c.actionEnabled||input?.zhao3!==true||actor?.id!=="naruto"||actor.slot!=="p2"||
      !actor.alive||!actor.grounded||actor.inAir||actor.active!=="move"||actor.actionState!==0||
      !["walk","idle"].includes(actor.pose)||![-1,1].includes(actor.facing)||
      ![actor.x,actor.y,actor.qi??0].every(Number.isFinite))return null;
-  return own(createNarutoZhao3Motion(actor));
+  return own(createNarutoZhao3Motion(actor),c.mode===20?{mission:c.arcadeMission,map:c.arcadeZhao3Map}:null);
 }
 export function createNarutoZhao3Motion(actor){
   return {...createStockJump("naruto",{x:actor.x,y:actor.y,facing:actor.facing,
@@ -21,7 +34,9 @@ export function createNarutoZhao3Motion(actor){
 
 export function stepCpuNarutoZhao3(prior,context={}){
   if(!ownsCpuNarutoZhao3(prior))throw new TypeError("Expected first-form CPU 招3");
-  const next=stepNarutoZhao3Motion(prior,context);return next===prior?prior:own(next);
+  const owner=arcadeOwner.get(prior);
+  if(owner&&context.stage!==owner.map.stage)throw new TypeError("Signed Arcade Zhao3 stage required");
+  const next=stepNarutoZhao3Motion(prior,context);return next===prior?prior:own(next,owner);
 }
 export function stepNarutoZhao3Motion(prior,{worldRan=false,animation=false,camera,actor=null,speedPlus=.5,stage,controls={},enabled=true}={}){
   if(!worldRan||prior.phase==="idle")return prior.soundId===null?prior:{...prior,soundId:null};

@@ -6,33 +6,35 @@ import {findOriginalIchigoZhao3HurtCell} from "./original-ichigo-zhao3-hurt.mjs"
 import {createStockWalk} from "./stock-walk.mjs";
 import {createJumpPreviewState} from "./jump-preview-state.mjs";
 import {stepInterruptedZhao3,stepSteelStamina} from "./stock-naruto-zhao3-counter.mjs";
-import {startCpuNarutoZhao3,stepCpuNarutoZhao3,ownsCpuNarutoZhao3} from "./stock-cpu-naruto-zhao3.mjs";
+import {startCpuNarutoZhao3,stepCpuNarutoZhao3,ownsCpuNarutoZhao3,isCpuNarutoZhao3Context,ownsCpuNarutoZhao3ForContext} from "./stock-cpu-naruto-zhao3.mjs";
 import {isOriginalNarutoZhao3} from "./original-naruto-zhao3.mjs";
 import {stepStockJumpPhysics,createStockJump} from "./stock-jump.mjs";
 
-export function wrapNarutoZhao3Actor(base,pack,playSound,breakfall=null){
+export function wrapNarutoZhao3Actor(base,pack,playSound,breakfall=null,arcadeZhao3Map=null){
   if(!isOriginalNarutoZhao3(pack))return base;
   const step=(actor,opponent,input,ctx)=>{
-    if(ctx.mode===22&&actor.active==="move")actor=releaseNarutoZhao3HurtResume(actor,ctx.animation);
-    if(actor.id==="ichigo"&&actor.slot==="p1"&&ctx.mode===22){
-      const recover=isOriginalIchigoBreakfall(breakfall)&&ctx.actionEnabled===true;
+    if(arcadeZhao3Map)ctx={...ctx,arcadeZhao3Map};
+    const admitted=isCpuNarutoZhao3Context(ctx);
+    if(admitted&&actor.active==="move")actor=releaseNarutoZhao3HurtResume(actor,ctx.animation);
+    if(actor.id==="ichigo"&&actor.slot==="p1"&&admitted){
+      const recover=ctx.mode===22&&isOriginalIchigoBreakfall(breakfall)&&ctx.actionEnabled===true;
       const hurt=stepNarutoZhao3Victim(actor,{...ctx,dashJump:recover&&input?.dash===true});
       if(hurt){for(const cue of hurt.zhao3Events??[])if(cue.type==="breakfall-sound")playSound?.(cue.soundId);return hurt;}
     }
-    if(actor.id!=="naruto"||actor.slot!=="p2"||ctx.mode!==22)return base(actor,opponent,input,ctx);
+    if(actor.id!=="naruto"||actor.slot!=="p2"||!admitted)return base(actor,opponent,input,ctx);
     const interrupted=stepInterruptedZhao3(actor,ctx);
     if(interrupted)return interrupted;
     const camera={zoom:ctx.camera.zoom,autoZoomMin:1,screenRect:ctx.camera.targetRect};
     let s;
-    if(actor.active==="zhao3"&&ownsCpuNarutoZhao3(actor.zhao3State)){
-      s=stepCpuNarutoZhao3(actor.zhao3State,{worldRan:true,animation:ctx.animation,camera,actor,speedPlus:ctx.speedPlus});
+    if(actor.active==="zhao3"&&ownsCpuNarutoZhao3ForContext(actor.zhao3State,ctx)){
+      s=stepCpuNarutoZhao3(actor.zhao3State,{worldRan:true,animation:ctx.animation,camera,actor,speedPlus:ctx.speedPlus,stage:ctx.stage});
     }else{
       const entered=startCpuNarutoZhao3(actor,input,ctx);
       if(!entered)return base(actor,opponent,input,ctx);
       // Pay the previous walk velocity before doAction() stops both vectors.
       const moved=stepStockJumpPhysics(createStockJump("naruto",{x:actor.x,y:actor.y,
-        facing:actor.facing,vecX:actor.vecX,vecY:actor.vecY}),{camera});
-      s=stepCpuNarutoZhao3(entered,{worldRan:true,animation:ctx.animation,camera,
+        facing:actor.facing,vecX:actor.vecX,vecY:actor.vecY}),{camera,stage:ctx.stage});
+      s=stepCpuNarutoZhao3(entered,{worldRan:true,animation:ctx.animation,camera,stage:ctx.stage,
         actor:{x:moved.x,y:moved.y,qi:actor.qi??0}});
     }
     if(s.soundId)playSound?.(s.soundId);

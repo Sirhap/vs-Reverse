@@ -1976,9 +1976,9 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
               const ichigoGuard=initialCpu&&homeGuard?byId.ichigo.ichigoGuard:null;
               const groundUPack=initialCpu&&groundUPaintApi?byId.ichigo.ichigoGroundU:null;
               const groundUPainter=groundUPack?groundUPaintApi.createIchigoGroundUPainter(groundUPack):null;
-              const zhao3Hurt=initialCpu&&fightKo?.cardArt?byId.ichigo.zhao3Hurt:null;
-              const skillFx=initialCpu?byId.naruto.zhao3Fx:null;
-              const zhao3Floor=initialCpu?byId.ichigo.zhao3Floor:null;
+              const zhao3Hurt=(initialCpu||initialArcade)&&fightKo?.cardArt?byId.ichigo.zhao3Hurt:null;
+              const skillFx=initialCpu||initialArcade?byId.naruto.zhao3Fx:null;
+              const zhao3Floor=initialCpu||initialArcade?byId.ichigo.zhao3Floor:null;
               const zhao3Pack=zhao3Hurt&&skillFx&&zhao3Floor&&zhao3PaintApi?byId.naruto.narutoZhao3:null;
               const liveAction={drawBeforeActors:ctx=>play?.cpuDash?.drawShadows(ctx),drawActor:(ctx,a)=>play?.narutoBisha?.lane?.drawActor(ctx,a)||play?.narutoAirJ?.lane?.drawActor(ctx,a)||play?.narutoGroundU?.lane?.drawActor(ctx,a)||play?.cpuDash?.drawActor(ctx,a)||zhao3Pack&&zhao3PaintApi.paintNarutoZhao3(ctx,a,zhao3Pack,zhao3Hurt)||groundUPainter?.drawActor(ctx,a),find:(id,label,frame,child)=>label==="ko-actor"?fightKo?.cardArt.actor[id].find(r=>r.frame===frame):
                 label==="victory"?winnerArt.find(winnerArt.pack,id,frame,child):
@@ -1990,7 +1990,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
                 reciprocalRole(id,label)?byId[id].reciprocal.images[id]:byId[id].basic.images[id]};
               let play=null;
               if(params.get("rematch-play")==="original"){
-                if(initialArcade&&!stagedCpuDash)return false;
+                if(initialArcade&&(!stagedCpuDash||!zhao3Pack))return false;
                 if(!narutoFxModule.isVerifiedOriginalNarutoJ1Fx(narutoEffect))return false;
                 const waitInputs=[[window,"keydown"],[controls,"pointerdown"]];
                 const freshGuard=byId.naruto.guard;
@@ -2045,7 +2045,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
                 if(initialCpu&&stagedCpuDash)play.cpuDash=stagedCpuDash.create({getSfxGain});
                 if(initialArcade){
                   play.cpuDash=stagedCpuDash.create({getSfxGain,resources:handoff.resources,receipts:handoff.loadingReceipts});
-                  play.cpuController=arcadeLevel1.createArcadeFirstStageContact({mission:handoff.resources.mission,map:handoff.resources.map});
+                  play.cpuController=arcadeLevel1.createArcadeFirstStageContact({mission:handoff.resources.mission,map:handoff.resources.map,narutoZhao3:!!zhao3Pack});
                   if(!play.cpuDash||!play.cpuController)return false;
                 }
                 if(initialCpu&&cpuFlowApi){if(sourceCpuLevel!==6)return false;play.cpuTrial=cpuFlowApi.createStockCpuOpeningTrial();}

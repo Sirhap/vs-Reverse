@@ -134,7 +134,7 @@ import {isVerifiedOriginalMode40LiuhunjiePack} from "./original-mode40-liuhunjie
 import { isVerifiedOriginalMode21XianshiPack } from "./original-mode21-xianshi-resources.mjs";
 import { isVerifiedOriginalFightBgmTrack, getOriginalFightBgmBuffer } from "./original-stock-fight-bgm.mjs";
 import {isOriginalArcadeCandidateEntry,isOriginalMode22SasukePlayerEntry} from "./original-arcade-candidate-entry.mjs";
-import {isStockArcadeVillageFirstStage,isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
+import {isStockArcadeVillageFirstStage,isStockArcadeBleachFirstStage,isStockArcadeNarutoFirstStage} from "./stock-arcade-mission.mjs";
 import { isStockReceiptedLoadingReady } from "./stock-initial-loading-state.mjs";
 
 import {isVerifiedOriginalMode22IchigoGroundU} from "./original-mode22-ichigo-ground-u.mjs";
@@ -596,7 +596,7 @@ export function createStockLoadingFighterExecutor({loadFighterPacks,loadKonPacks
       fighterDispatched++;
     }
     active=job;
-    const params=job.kind==="map"?{id:job.id,signal:controller.signal}:{id:job.id,seat:job.seat,signal:controller.signal,...(mode===22&&job.kind==="fighter"&&job.seat===1&&job.id==="sasuke"?{mode}:{}),...(bleachFirst&&job.kind==="fighter"&&(job.seat===1||job.id==="chad")?{mission}:{}),...((fourthStage||fifthStage||sixthStage||seventhStage||eighthStage)&&job.kind==="fighter"&&job.seat===1?{arcadeFourth:true}:{})};
+    const params=job.kind==="map"?{id:job.id,signal:controller.signal}:{id:job.id,seat:job.seat,signal:controller.signal,...(mode===22&&job.kind==="fighter"&&job.seat===1&&job.id==="sasuke"?{mode}:{}),...(mode===20&&isStockArcadeNarutoFirstStage(mission)&&job.kind==="fighter"?{mode,mission}:{}),...(bleachFirst&&job.kind==="fighter"&&(job.seat===1||job.id==="chad")?{mission}:{}),...((fourthStage||fifthStage||sixthStage||seventhStage||eighthStage)&&job.kind==="fighter"&&job.seat===1?{arcadeFourth:true}:{})};
     Promise.resolve().then(()=>controller.signal.aborted?null:load(params))
       .then(packs=>settle(job,packs,false),()=>settle(job,null,true));
     return true;

@@ -1,4 +1,5 @@
 // Mode22 / #737 招3 → #642. A missing target rectangle is never a hit.
+import {isCpuNarutoZhao3Context,ownsCpuNarutoZhao3ForContext} from "./stock-cpu-naruto-zhao3.mjs";
 import {makeNarutoZhao3DeathIssuer} from "./stock-naruto-zhao3-death.mjs";
 import {isStockIchigoGroundUAction} from "./stock-ichigo-ground-u.mjs";
 import {isOriginalNarutoZhao3} from "./original-naruto-zhao3.mjs";
@@ -25,12 +26,12 @@ const addQi=(a,n)=>({...a,qi:Math.min(300,(a.qi??0)+n)});
 export function makeNarutoZhao3ContactResolver(pack,{ownsAction,fatalReady}={}){
   if(!isOriginalNarutoZhao3(pack)||typeof ownsAction!=="function")return null;
   const issue=makeNarutoZhao3DeathIssuer(pack,fatalReady);
-  return (p1,p2,context)=>ownsAction(p2.zhao3State)
+  return (p1,p2,context)=>ownsAction(p2.zhao3State)&&ownsCpuNarutoZhao3ForContext(p2.zhao3State,context)
     ?resolveNarutoZhao3Sample(p1,p2,context,pack.frame(p2.frame)?.hit,issue,pack):null;
 }
 // Kernel for source-frame tests. Production resolves the marker through the verified pack above.
 export function resolveNarutoZhao3Sample(p1,p2,context,hitVO,issue,pack){
-  if(context?.mode!==22||context.animation!==true||context.timeoutHpLocked||context.suppressContacts||
+  if(!isCpuNarutoZhao3Context(context)||context.animation!==true||context.timeoutHpLocked||context.suppressContacts||
      !hitVO||p1.id!=="ichigo"||p1.slot!=="p1"||!p1.alive||p2.id!=="naruto"||p2.slot!=="p2"||!p2.alive||
      p2.active!=="zhao3"||p2.actionState!==11||p2.actionLabel!=="招3"||p2.frame!==p2.cachedBodyFrame||
      p1.steel||p1.hurtOverride||p1.canBeHit===false||p1.isAllowBeHit===false||p1.hitGap>0||
@@ -48,6 +49,8 @@ export function resolveNarutoZhao3Sample(p1,p2,context,hitVO,issue,pack){
   // Only the first debit in doDefenseHit checks DIE, before spending energy.
   if(guarded&&(!Number.isFinite(p1.energy)||p1.energy<0))return null;
   if(p1.hp<=(guarded?chip:power)){
+    if(context.mode===20)return {p1,p2,contacts:[Object.freeze({kind:"boundary",sourceAction:"naruto-zhao3-fatal",
+      attacker:"p2",target:"p1",sourceFrame:p2.frame})]};
     // Both intersections were sampled before either beHit. Never publish just
     // the return strike when the unimplemented trade also contains a death.
     if(context.opposingZhao3Strike)return {p1,p2,contacts:[],withheldDeathTrade:true};

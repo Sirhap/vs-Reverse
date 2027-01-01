@@ -39,6 +39,7 @@ function beginStockCandidateBishaVictim(encounter,a,hit,role){
   return beginFly({...a,candidateJ:null,...(role==="renji"?{renjiDownU:null}:{})},hit,role==="lee",role==="renji");
 }
 const owns=new WeakSet(),empty=Object.freeze([]);
+export const ownsStockNarutoZhao3Victim=a=>owns.has(a?.zhao3Victim);
 const action=(phase,props={})=>{const s=Object.freeze({phase,...props});owns.add(s);return s;};
 // FighterMain.beHit records HitVO.getDamage() while in states 21/22; idle clears the chain.
 // Unknown prior hurt state must not grant a recovery on a guessed damage total.

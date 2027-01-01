@@ -129,3 +129,83 @@ test("authentic Level1 distant dash uses the strict .5 gate and the same origina
  const wrong=make({mission:run,map,rng:()=>assert.fail("forged stage cannot sample")});
  wrong.afterWorld({...w,stage:{...map.stage}},{tick:1},true);assert.equal(wrong.read().reason,"actor-state");
 });
+
+import {startCpuNarutoZhao3,stepCpuNarutoZhao3,ownsCpuNarutoZhao3} from "../core/stock-cpu-naruto-zhao3.mjs";
+test("signed default Level1 Naruto neutral preserves the original zhao3 grant and competing refusals",()=>{
+ const run=mission(1),w=world(run,{distance:32});
+ const decide=(values,override={})=>{
+  let i=0;const cpu=make({mission:run,map,narutoZhao3:true,rng:()=>values[i++]??.95});
+  assert(cpu);cpu.afterWorld({...w,...override},{tick:1},true);return cpu;
+ };
+ const rolls=Array(16).fill(.95);rolls[6]=.009680286775796909;
+ const ok=decide(rolls);assert.equal(ok.read().reason,null);assert.equal(ok.next({enabled:true}).zhao3,true);
+ assert.equal(threshold(ok,"zhao3"),.1);
+ const edge=[...rolls];edge[6]=.01;assert.equal(decide(edge).next({enabled:true}).zhao3,undefined);
+ const earlier=[...rolls];earlier[3]=0;assert.equal(decide(earlier).read().reason,"skill2");
+ assert.equal(decide(rolls,{p1:{...w.p1,hp:90}}).read().reason,"zhao3");
+ const invulnerableRolls=Array(16).fill(.95);invulnerableRolls[5]=rolls[6];
+ const invulnerable=decide(invulnerableRolls,{p1:{...w.p1,hitGap:1}});
+ assert.equal(invulnerable.read().reason,null);assert.equal(invulnerable.next({enabled:true}).zhao3,undefined);
+ assert(!invulnerable.read().decision.draws.some(d=>d.id==="attack"));
+ assert(invulnerable.read().decision.draws.find(d=>d.id==="zhao3").ok,"Source skill roll still occurs before vulnerability qualification");
+ assert.equal(decide(rolls,{stage:{...map.stage}}).read().reason,"actor-state");
+});
+test("Arcade Naruto zhao3 motion admitted only by original mission and exact verified village geometry",()=>{
+ const run=mission(1),w=world(run,{distance:32});
+ const ctx={...w,arcadeZhao3Map:map,actionEnabled:true};
+ let a=startCpuNarutoZhao3(w.p2,{zhao3:true},ctx);assert(ownsCpuNarutoZhao3(a));
+ for(const bad of [{...ctx,arcadeMission:{...run}},{...ctx,stage:{...map.stage}},{...ctx,arcadeZhao3Map:{...map}},{...ctx,actionEnabled:false}]){
+  assert.equal(startCpuNarutoZhao3(w.p2,{zhao3:true},bad),null);
+ }
+ const frames=[];
+ for(let tick=0;tick<170&&a.phase!=="idle";tick++){
+  a=stepCpuNarutoZhao3(a,{stage:map.stage,worldRan:true,animation:tick%2===1});frames.push(a);
+ }
+ assert(frames.some(a=>a.frame===496&&a.vecY===-19.2));
+ assert(frames.some(a=>a.frame===69&&a.inAir));
+ assert.equal(a.phase,"idle");assert.equal(a.y,map.stage.playerBottom);
+});
+
+import {loadOriginalNarutoZhao3} from "../core/original-naruto-zhao3.mjs";
+import {makeNarutoZhao3ContactResolver} from "../core/stock-naruto-zhao3-contact.mjs";
+import {wrapNarutoZhao3Actor} from "../core/local-naruto-zhao3.mjs";
+import * as narutoJ from "../core/stock-naruto-j.mjs";
+async function signedZhao3(){
+ const allow=new Set(["naruto-zhao3/manifest.json","naruto-zhao3/naruto.png","naruto-zhao3/sound-84.wav","naruto-zhao3/sound-115.wav","effects/naruto-j-swing.wav"].map(p=>new URL(p,assets).href));
+ const before=new Map(["fetch","location","createImageBitmap","OfflineAudioContext"].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+ try{
+  globalThis.location={origin:assets.origin};
+  globalThis.fetch=async url=>{assert(allow.has(url.href));const data=await readFile(url),mime=url.pathname.endsWith(".json")?"application/json":url.pathname.endsWith(".png")?"image/png":"audio/wav";const r=new Response(data,{headers:{"content-type":mime}});Object.defineProperty(r,"url",{value:url.href});return r;};
+  globalThis.createImageBitmap=async blob=>{const p=Buffer.from(await blob.arrayBuffer());return {width:p.readUInt32BE(16),height:p.readUInt32BE(20),close(){}};};
+  globalThis.OfflineAudioContext=class {async decodeAudioData(buffer){const b=Buffer.from(buffer),numberOfChannels=b.readUInt16LE(22),sampleRate=b.readUInt32LE(24);return {numberOfChannels,sampleRate,length:b.readUInt32LE(40)/2/numberOfChannels};}};
+  const pack=await loadOriginalNarutoZhao3();assert(pack);return pack;
+ }finally{for(const [k,d] of before)d?Object.defineProperty(globalThis,k,d):delete globalThis[k];}
+}
+test("signed Mode20 zhao3 original two HitVOs, receiver path, audio clock and fatal/cross-mode refusal",async()=>{
+ const pack=await signedZhao3(),run=mission(1),w=world(run,{distance:30}),ctx={...w,arcadeZhao3Map:map,actionEnabled:true,trackQi:true};
+ const cues=[],base=makeLocalStockStep({narutoJ,capabilities:{p1:["walk","jump","ground-j1","ground-j2"],p2:["walk","jump","ground-j1","guard"]}});
+ const step=wrapNarutoZhao3Actor(base,pack,id=>cues.push(id),null,map),resolve=makeNarutoZhao3ContactResolver(pack,{ownsAction:ownsCpuNarutoZhao3});
+ let a={...w.p1,x:460,renderX:460,hp:500},b={...w.p2,x:490,renderX:490,hp:500};
+ b=step(b,a,{zhao3:true},{...ctx,animation:false});
+ assert.equal(b.frame,490);
+ let sawMid=false,sawEnd=false,first=null,raw=[];
+ for(let i=0;i<350;i++){
+  const c={...ctx,tick:i+3,outerTick:i+3,animation:i%2===1};
+  a=step(a,b,{},c);b=step(b,a,{},c);
+  if(b.frame===496&&c.animation&&!first){
+   first=resolve(a,b,c);assert(first);assert.equal(first.contacts[0].id,"zh3");
+   const fatal=resolve({...a,hp:30},b,c);
+   assert.equal(fatal.contacts[0].sourceAction,"naruto-zhao3-fatal");assert.equal(fatal.p1.hp,30);
+   assert.equal(resolve(a,b,{...c,mode:22}),null);assert.equal(resolve(a,b,{...c,arcadeMission:{...run}}),null);
+  }
+  const r=resolve(a,b,c);
+  if(r?.contacts?.length){raw.push(...r.contacts.map(x=>[x.id,x.rawDamage,x.sourceFrame]));a=r.p1;b=r.p2;
+    sawMid||=r.contacts.some(x=>x.id==="zh3");sawEnd||=r.contacts.some(x=>x.id==="zh32");}
+  if(sawMid&&a.active==="move"&&b.active==="move")break;
+ }
+ assert(sawMid&&sawEnd,JSON.stringify({raw,a:a.frame,b:b.frame}));
+ assert.deepEqual(raw.map(x=>x.slice(0,2)),[["zh3",30],["zh32",60]]);
+ assert.deepEqual([a.hp,a.active,b.active],[410,"move","move"]);assert(Math.abs(b.qi-20.3)<1e-9);assert(Math.abs(a.qi-7.2)<1e-9);
+ assert.deepEqual(cues,[84,58,84,115]);
+ pack.dispose();assert.equal(resolve(a,b,ctx),null);
+});
