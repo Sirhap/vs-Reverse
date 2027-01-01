@@ -30,7 +30,7 @@ export function createLocalDuel({ createActor, candidateEntry=null, fightTime = 
  * opposing contacts. The supplied hooks are trusted source-specific kernels.
  * No witness is written here; the browser publishes only after real paint. */
 export function stepLocalDuel(state, inputs = [], world = {}) {
-  const {stepActor,pushBodies,resolveContacts,beforeContacts,captureRenderedActor,starting=false,pauseWorld=false,allowOrdinaryGroundKo=false,trackQi=false,continueOrdinaryTimeout=false,continueTimeoutContact=false,cpuP2CatchVerified=false,continueResidualHitstop=false,onHitstopRestart}=world;
+  const {stepActor,pushBodies,resolveContacts,beforeContacts,captureRenderedActor,starting=false,pauseWorld=false,allowOrdinaryGroundKo=false,trackQi=false,continueOrdinaryTimeout=false,continueTimeoutContact=false,stepTimeoutProjectiles,cpuP2CatchVerified=false,continueResidualHitstop=false,onHitstopRestart}=world;
   if (typeof stepActor !== "function" || typeof pushBodies !== "function" ||
       typeof resolveContacts !== "function") throw new TypeError("duel needs all original world phases");
   const outerTick = state.outerTick + 1;
@@ -78,6 +78,12 @@ export function stepLocalDuel(state, inputs = [], world = {}) {
   const extra=!inputLocked?beforeContacts?.(pushed,context):null;
   const contactContext=extra?{...context,...extra}:context;
   let pair = inputLocked&&!contactAtZero ? pushed : resolveContacts(pushed.p1,pushed.p2,contactContext);
+  // A signed host can continue already detached children after the real
+  // timer locks HP, without re-enabling ordinary input or contact polling.
+  if((ordinaryAtZero||settledWorld)&&stepTimeoutProjectiles){
+    const settled=stepTimeoutProjectiles(pair,{...contactContext,clock:state.clock,timeoutReceipt:result.timeOver??state.result,timeoutHpLocked:true});
+    if(settled)pair={...pair,...settled};
+  }
   const detached=!inputLocked&&world.stepGroundProjectiles?.(state.ichigoGroundShots,{p1,p2},pushed,pair,contactContext);
   if(detached)pair={...pair,...detached};
   const narutoDetached=!inputLocked&&world.stepNarutoGroundProjectiles?.(state.narutoGroundShots,{p1,p2},pushed,pair,contactContext);

@@ -200,6 +200,21 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
     arrowEvents(introFlow.advanceStockFirstRoundIntroController(intro,{worldRan:state.battle.tick>before,actors,introIdle}));
     if(intro.waitingSeat===null)introIdle=null;
   }
+  function recordArrowSettlement(before,next){
+    if(!uryuuMedia||next.ordinaryTimeoutWorld!==true)return;
+    const a=before.p2.uryuuArrows??[],b=next.p2.uryuuArrows??[],ran=next.tick!==before.tick;
+    if(a.length||b.length||next.contacts.some(c=>c.detachedArrow)){
+      const actor=x=>f({key:x.teamActorKey,hp:x.hp,qi:x.qi,frame:x.frame});
+      const arrows=list=>f(list.map(({x,y,hold,frame,phase,hitTimes})=>f({x,y,hold,frame,phase,hitTimes})));
+      record("team-uryuu-settlement-world",{round:next.clock.snapshot().round,tick:next.tick,outerTick:next.outerTick,
+        animation:next.animation,worldRan:ran,clock:next.clock.snapshot().displayTime,p1:actor(next.p1),p2:actor(next.p2),
+        before:arrows(a),after:arrows(b)});
+      for(const hit of next.contacts)if(hit.detachedArrow===true&&hit.hpLocked===true){
+        record("team-uryuu-settlement-hit",{round:next.clock.snapshot().round,tick:next.tick,ownerKey:next.p2.teamActorKey,targetKey:next.p1.teamActorKey,contact:hit});
+        if(phase==="settlement")rows.push(f({tick:next.tick,round:next.clock.snapshot().round,clock:next.clock.snapshot().displayTime,contact:hit}));
+      }
+    }
+  }
   function startSettlement(){
     sourceOutcome=state.receipt;phase="settlement";roundActive=false;settlementStart=state.battle.outerTick;camera=null;winnerPose=null;
     if(sourceOutcome.cause==="ko"){koVisual=state.battle;koRuntime.begin(koVisual);settlementPhase="ko";}
@@ -224,6 +239,14 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
       worldTick,ownerKey:b.p1.teamActorKey,fzqi:kon.fzqi});
   }
   function settle(w){
+    if(sourceOutcome.cause==="time-over"){
+      const before=state.battle,settled=world.advanceSettlement(sourceOutcome);
+      if(settled){
+        state=settled;const next=state.battle,ran=next.tick!==before.tick;
+        uryuuMedia?.step(w.animation,next.contacts,next,ran,before);
+        recordArrowSettlement(before,next);
+      }
+    }
     const tail=sourceOutcome.cause==="ko"?world.kon.beginKoTail(sourceOutcome,koVisual,w.animation):null;
     const finishTail=(ran,anim)=>{
       const k=tail?.finish(koVisual,ran,anim);
@@ -378,7 +401,8 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
       jFx.forEach((fx,i)=>fx.advance({animation:w.animation,swing:next.tick>before.tick&&Boolean(reverseBase?(i&&next.p1.attackEvent):i?(!baseFx&&!second&&next.p2.attackEvent):!playerCandidate&&next.p1.attackEvent),
         contact:next.contacts.find(c=>c.kind!=="ko"&&(reverseBase?i&&c.attacker==="p1":(c.attacker===(i?"p2":"p1")||i&&c.attacker==="kon")&&(i?!baseFx:!playerCandidate||["renji","ichigo_zero"].includes(playerCandidate.id))))}));
       mirrorFx.advance({animation:w.animation,swing:baseFx&&next.tick>before.tick&&Boolean(next.p2.attackEvent),contact:baseFx?next.contacts.find(c=>c.kind!=="ko"&&c.attacker==="p2"):null});
-      uryuuMedia?.step(w.animation,next.contacts);
+      if(next.ordinaryTimeoutWorld===true)uryuuMedia?.step(w.animation,next.contacts,next,next.tick!==before.tick,before);
+      else uryuuMedia?.step(w.animation,next.contacts);
       if(second||ownsStockTeamRukia(member(2)))opponentType1Fx.advance({animation:w.animation,contact:next.contacts.find(c=>c.kind!=="ko"&&c.attacker==="p2"&&c.hitType===1)});
       if(["chad","sasuke","lee","neji","kakashi","gaara","temari","killerbee"].includes(playerCandidate?.id)||member(1).id==="rukia")chadFx.advance({animation:w.animation,contact:next.contacts.find(c=>c.kind!=="ko"&&c.attacker==="p1")});
       if(next.tick>before.tick){
@@ -388,7 +412,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
         rows.push(f({tick:next.tick,cpu:world.cpuEvidence().commandsUsed,p1:{id:next.p1.id,hp:next.p1.hp,x:next.p1.x,frame:next.p1.frame,qi:next.p1.qi},p2:{id:next.p2.id,hp:next.p2.hp,x:next.p2.x,frame:next.p2.frame,qi:next.p2.qi},keys}));
         if(rows.length>600)rows=rows.slice(-600);
       }
-      if(state.phase==="settlement")startSettlement();
+      if(state.phase==="settlement"){recordArrowSettlement(before,next);startSettlement();}
       else if(state.phase!=="active"){phase=state.phase;roundActive=false;onNotice?.("此候选进入原高气或未验证动作/致死边界，未模拟缺失行为。");}
     }else if(phase==="settlement")settle(w);
     if(camera){const b=stageActors();camera=stepStockSettlementCamera(camera,{p1:shown(b.p1),p2:shown(b.p2)});}

@@ -4,6 +4,7 @@ import {finishLeeComeback} from "./helpers/stock-team-lee-comeback.mjs";
 import {playNarutoGroundKo} from "./helpers/stock-team-naruto-player-approach.mjs";
 import {readTeamCpuFirstFixture} from "./helpers/stock-team-cpu-first-fixtures.mjs";
 import {createRequire} from "node:module";
+import {writeFile} from "node:fs/promises";
 import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright");
 const url=new URL(process.env.BVN_PREVIEW_URL);
@@ -14,7 +15,11 @@ async function run(){
  const battleMode=process.env.BVN_TEAM_BATTLE,fullSeries=["series","series-ko","kon-ko-swap"].includes(battleMode),playerCombat=battleMode==="p1-combat",playerLastKo=battleMode==="p1-series-ko-last",playerSecondKo=battleMode==="p1-series-ko-second",playerSeries=playerLastKo||playerSecondKo||battleMode==="p1-series",playerLoss=playerCombat||playerSeries||battleMode==="p1-loss",dualCombat=battleMode==="draw-combat",drawMode=dualCombat||battleMode==="draw",konMode=battleMode==="kon",konMissingCompanion=battleMode==="kon-missing-companion",openChad=["open-chad","open-dual"].includes(battleMode),leeSeries=battleMode==="player-lee-series",leeRelay=leeSeries||battleMode==="player-lee-ko-relay",leeKo=leeRelay||battleMode==="player-lee-ko-victory",leeWin=leeKo||battleMode==="player-lee-timewin",leeChad=battleMode==="open-lee-chad",leeIchigo=battleMode==="open-lee-ichigo",leafDual=battleMode==="open-lee-sasuke",renjiRemoteDirect=battleMode==="open-renji-sasuke-remote",openSasuke=renjiRemoteDirect||["open-sasuke","open-dual","open-lee-sasuke"].includes(battleMode),openRenji=renjiRemoteDirect||battleMode==="open-renji",playerRukia=["open-player-rukia","open-player-rukia-shijie"].includes(battleMode),shikaiPlayer=battleMode==="open-player-rukia-shijie",mirrorBody=battleMode==="open-naruto-mirror-body",narutoMirror=mirrorBody||battleMode==="open-naruto-mirror",narutoWin=battleMode==="player-naruto-ko",leeComeback=battleMode==="player-lee-full-comeback",leeHighQi=battleMode==="player-naruto-loss-lee-fourth-bisha",leeSafeThird=leeComeback||leeHighQi,leeLateKo=leeSafeThird||battleMode==="player-naruto-loss-lee-third-ko",leeReversal=leeLateKo||battleMode==="player-naruto-loss-lee-reversal",nativeLoss=leeReversal||battleMode==="player-naruto-loss",reverseBase=nativeLoss||narutoMirror||narutoWin||battleMode==="open-player-naruto",openPlayerSasuke=battleMode==="open-player-sasuke",openZeroLethal=battleMode==="open-cpu-ichigo-zero-lethal",cpuFixture=narutoMirror?null:readTeamCpuFirstFixture(reverseBase||leeIchigo?"open-cpu-ichigo":battleMode),openIchigoChad=leeChad||battleMode==="open-ichigo-chad",fieldDefeat=["lee","neji","kakashi"].find(id=>battleMode==="player-"+id+"-defeat"),fieldPlayer=(leeChad||leafDual||leeWin||leeIchigo?"lee":fieldDefeat)??["lee","neji","kakashi","gaara","temari","killerbee","ichigo_zero"].find(id=>"open-player-"+id.replaceAll("_","-")===battleMode),playerFixture=fieldPlayer?readTeamCpuFirstFixture("open-cpu-"+fieldPlayer.replaceAll("_","-")):null,openPair=Boolean(fieldPlayer)||playerRukia||narutoMirror||openChad||openSasuke||openRenji||openIchigoChad||openPlayerSasuke||Boolean(cpuFixture),firstPlayer=fieldPlayer?fieldPlayer:playerRukia?(shikaiPlayer?"rukia_shijie":"rukia"):reverseBase?"naruto":openPlayerSasuke?"sasuke":openRenji?"renji":openChad?"chad":"ichigo",firstOpponent=cpuFixture?.id??(openIchigoChad?"chad":openSasuke?"sasuke":"naruto"),playerChad=fieldPlayer||shikaiPlayer||playerLoss||drawMode||openChad||openPlayerSasuke||["rukia","rukia_shijie"].includes(cpuFixture?.id);
  const renjiCharge=["1","300"].includes(process.env.BVN_TEAM_RENJI_CHARGE);
  const cpuRebuild=process.env.BVN_TEAM_CPU_REBUILD==="1",cpuPreserve=process.env.BVN_TEAM_CPU_PRESERVE==="1";
- const actualCpuHandoff=cpuRebuild||cpuPreserve;
+ const arrowSwap=process.env.BVN_TEAM_ARROW_SWAP??null;
+ if(arrowSwap)assert(["live","no-arrow"].includes(arrowSwap)&&battleMode==="open-cpu-uryuu"&&!cpuRebuild&&!cpuPreserve&&!renjiCharge);
+ const arrowContact=process.env.BVN_TEAM_ARROW_SWAP_CONTACT??(arrowSwap==="live"?"required":"none");
+ if(arrowSwap)assert(["required","none","either"].includes(arrowContact)&&!(arrowSwap==="no-arrow"&&arrowContact==="required"));
+ const actualCpuHandoff=cpuRebuild||cpuPreserve||Boolean(arrowSwap);
  if(cpuRebuild)assert(narutoWin&&!renjiCharge&&!cpuPreserve,"Use the genuine player-naruto-ko branch for CPU replacement");
  if(cpuPreserve)assert(battleMode==="player-naruto-loss"&&!renjiCharge&&!cpuRebuild,"Use the genuine player-naruto-loss branch for retained CPU");
  // A reproducible replay seed drives the unmodified original CPU, never HP,
@@ -29,7 +34,7 @@ async function run(){
    blocked++;return r.abort();
  });
  await c.addInitScript(rebuild=>{
-   const metric=window.teamSelectionMedia={konDraws:0,stacks:0,sfx:0,samples:[],rukiaDraw:0,rukiaVoices:[],type1Fx:0,type2Fx:0,arrowPaint:0,arrowImpact:0,rebuildAudio:[],rebuildP2Inputs:[]};
+   const metric=window.teamSelectionMedia={konDraws:0,stacks:0,sfx:0,samples:[],rukiaDraw:0,rukiaVoices:[],type1Fx:0,type2Fx:0,arrowPaint:0,arrowImpact:0,rebuildAudio:[],rebuildP2Inputs:[],arrowSettlementPaint:[],arrowSettlementImpact:[],arrowSettlementAudio:[]};
    if(rebuild)for(const type of ["keydown","keyup"])window.addEventListener(type,e=>{
      if(e.isTrusted&&/^(Arrow|Numpad)/.test(e.code)&&window.bvnStockTeamBattleEvidence?.phase==="active")
        metric.rebuildP2Inputs.push([type,e.code]);
@@ -41,8 +46,16 @@ async function run(){
      if(this.canvas.id==="duel"&&this.globalAlpha>0&&this.globalAlpha<.75)metric.stacks++;
      if(this.canvas.id==="duel"&&this.globalCompositeOperation==="lighter"&&args[0]?.width===116&&args[0]?.height===605)metric.type1Fx++;
      if(this.canvas.id==="duel"&&args[0]?.width===59&&args[0]?.height===184)metric.type2Fx++;
-     if(this.canvas.id==="duel"&&args[0]?.width===512&&args[0]?.height===22)metric.arrowPaint++;
-     if(this.canvas.id==="duel"&&this.globalCompositeOperation==="lighter"&&args[0]?.width===59&&args[0]?.height===185)metric.arrowImpact++;
+     if(this.canvas.id==="duel"&&args[0]?.width===512&&args[0]?.height===22){
+       metric.arrowPaint++;
+       const b=rebuild&&window.bvnStockTeamBattleEvidence;
+       if((b?.phase==="settlement"||b?.phase==="active"&&b.clock.isTimerOver)&&b.p2.id==="uryuu")metric.arrowSettlementPaint.push({tick:b.worldTick,outerTick:b.outerTick,round:b.round,cell:args.slice(1,5)});
+     }
+     if(this.canvas.id==="duel"&&this.globalCompositeOperation==="lighter"&&args[0]?.width===59&&args[0]?.height===185){
+       metric.arrowImpact++;
+       const b=rebuild&&window.bvnStockTeamBattleEvidence;
+       if((b?.phase==="settlement"||b?.phase==="active"&&b.clock.isTimerOver)&&b.p2.id==="uryuu")metric.arrowSettlementImpact.push({tick:b.worldTick,outerTick:b.outerTick,round:b.round,cell:args.slice(1,5)});
+     }
      return draw.apply(this,args);
    };
    const start=AudioBufferSourceNode.prototype.start;
@@ -50,6 +63,9 @@ async function run(){
      if(rebuild&&[7423,8064,16128].includes(this.buffer.length)){
        const b=window.bvnStockTeamBattleEvidence;
        if(b?.phase==="active")metric.rebuildAudio.push({round:b.round,tick:b.worldTick,samples:this.buffer.length,p2:b.p2.id,p2Frame:b.p2.frame});
+       if((b?.phase==="settlement"||b?.phase==="active"&&b.clock.isTimerOver)&&b.p2.id==="uryuu"&&this.buffer.length===16128)
+         metric.arrowSettlementAudio.push({tick:b.worldTick,outerTick:b.outerTick,round:b.round,samples:this.buffer.length,
+           rate:this.buffer.sampleRate,channels:this.buffer.numberOfChannels,running:this.context.state==="running"});
      }
    }return start.apply(this,args);};
  },actualCpuHandoff);
@@ -123,7 +139,7 @@ async function run(){
    await wait(w=>w.s?.teamOrder?.activeSeat===1&&w.s.inputReady,"P1 ordinary team first slot");
    await panel(firstPlayer,1);await panel(nativeLoss?"lee":fieldPlayer||shikaiPlayer?"chad":reverseBase?"rukia":openPlayerSasuke?"chad":firstPlayer!=="ichigo"?"ichigo":playerChad?"chad":"rukia",1);
    await wait(w=>w.s?.teamOrder?.activeSeat===2,"P2 ordinary team first slot");
-   await panel(firstOpponent,2);await panel(firstOpponent!=="naruto"?"naruto":leeRelay?"ichigo":fullSeries?"chad":"sasuke",2);
+   await panel(firstOpponent,2);await panel(arrowSwap?"sasuke":firstOpponent!=="naruto"?"naruto":leeRelay?"ichigo":fullSeries?"chad":"sasuke",2);
    async function fightWait(fn,label,max=1200){for(let i=0;i<max;i++){const b=await readFight();if(errors.length)throw Error(errors.join(";"));if(fn(b))return b;await p.clock.runFor(33);await sleep(2);}throw Error(label+" "+JSON.stringify({fight:await readFight(),select:await p.evaluate(()=>({notice:document.querySelector("#asset-status")?.textContent,order:window.bvnCharacterSelectEvidence?.teamOrder?.order,plan:window.bvnCharacterSelectEvidence?.teamPlan?.fighters,receipt:window.bvnCharacterSelectEvidence?.teamReadyReceipt?.teams?.map(t=>t.map(m=>m.id)),loading:window.bvnCharacterSelectEvidence?.teamLoading?.phase,teamStage:window.bvnCharacterSelectEvidence?.stage}))}));}
    if(konMissingCompanion){
      w=await wait(w=>blocked>0&&w.notice?.includes("首发声音或画面素材未通过校验"),"missing companion stops real team host");
@@ -849,6 +865,292 @@ async function run(){
      await p.keyboard.press("Escape");await wait(w=>w.t?.generation>generation&&w.t.titleInput,"return title");
      assert((await readFight()).events.some(e=>e.type==="team-resource-release"&&e.hadOwnership&&e.mediaReleased));assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
      console.log(JSON.stringify({charge,hit,returned:true}));
+   }else if(arrowSwap){
+     // Real explicit roster: Ichigo/Rukia/Renji vs Uryuu/Sasuke/Naruto.
+     // Original level6 Uryuu is the only producer: the fixture never presses
+     // any P2 key or inserts a projectile. Retire him on a genuine TIME OVER.
+     assert.deepEqual([b.p1.id,b.p2.id],["ichigo","uryuu"]);
+     assert.deepEqual(b.events.filter(e=>e.type==="team-intro-idle").map(v=>[v.seat,v.id,v.sourceFrame]),
+       [[1,"ichigo",922],[2,"uryuu",1139]]);
+     assert.equal(b.p1.hp,500);assert.equal(b.p2.hp,500);assert.equal(b.clock.gameTimeMax,30);
+     assert.equal(b.cpu.id,"uryuu");assert.equal(b.cpu.sourceLevel,6);
+     const hits=new Map(),late=[],launches=[],first={p1:b.p1,p2:b.p2,clock:b.clock};
+     const save=async value=>{
+       if(process.env.BVN_TEAM_ARROW_SWAP_REPORT)await writeFile(process.env.BVN_TEAM_ARROW_SWAP_REPORT,JSON.stringify(value,null,2)+"\n");
+       console.error("Mode12 live-arrow swap evidence",JSON.stringify(value));
+     };
+     const readStamp=x=>({phase:x.phase,round:x.round,clock:x.clock,worldTick:x.worldTick,outerTick:x.outerTick,p1:x.p1,p2:x.p2,
+       cpu:x.cpu,arrows:x.uryuuArrow?.arrows??[],swap:x.swap});
+     let held=null,priorActive=null,lateArrow=null,finalArrow=null,lateApproach=null;
+     const hold=async code=>{
+       if(held===code)return;
+       if(held)await p.keyboard.up(held);held=code;
+       if(held)await p.keyboard.down(held);
+     };
+     const collect=()=>{
+       for(const r of b.rows)if(r.round===1)hits.set(r.tick+":"+r.contact.attacker+":"+r.contact.id,r);
+       if(b.phase==="active"){
+         if(b.clock.displayTime<=3)late.push(readStamp(b));
+         if(b.p2.frame===149&&b.uryuuArrow?.arrows?.some(a=>a.phase==="flight")&&launches.at(-1)?.worldTick!==b.worldTick)launches.push(readStamp(b));
+         const live=b.uryuuArrow?.arrows?.filter(a=>a.phase==="flight"&&a.hitTimes>0&&a.hold>0)??[];
+         if(b.clock.displayTime===1&&live.length)lateArrow=readStamp(b);
+         priorActive=readStamp(b);
+       }
+     };
+     const step=async(ms=16)=>{await p.clock.runFor(ms);b=await readFight();collect();};
+     const releaseJ=async()=>{await hold("KeyJ");await step(50);await hold(null);await step(40);};
+     try{
+       collect();
+       // Build a real HP advantage against true Uryuu arrows first. Keep
+       // P2 Qi below the unrelated high-Qi boundary, not a preset outcome.
+       for(let i=0;i<1600&&b.phase==="active";i++){
+         const dx=b.p2.x-b.p1.x,gap=Math.abs(dx),toward=dx>0?"KeyD":"KeyA",away=dx>0?"KeyA":"KeyD";
+         const now=b.clock.displayTime,frame=b.clock.renderTimeFrame,lead=b.p1.hp-b.p2.hp;
+         const neutral=b.p1.active==="move"&&b.p1.y===570,needLead=lead<60&&b.p2.hp>40;
+         const ownHits=[...hits.values()].filter(r=>r.contact.attacker==="p1");
+         if(now<=5&&b.p1.active==="move"&&b.p1.y<569.99){
+           // A lawful previous escape can land on an actual Xianshi roof.
+           // Walk off toward the middle floor rather than remaining forever
+           // at a different height where the source ground AI cannot sample.
+           await hold(b.p1.x<340?"KeyD":b.p1.x>670?"KeyA":null);
+           await step(33);
+         }else if(now<=3){
+           // Original source neutral marker spans x11.95–139.15. Bring the
+           // real pair to its edge during the final two seconds, instead
+           // of leaving a dead 150–180px band until after the last window.
+           if(arrowSwap==="live"){
+             // Actual red2/3/4 all launched too early (divider9/15/16);
+             // ordinary arrow life is 18 world callbacks, only 9 animation
+             // ticks. Stage outside the real source marker until a timed
+             // physical approach can first admit F144 around divider23–24.
+             // F149 follows five source animation callbacks, around 28–29.
+             if(now===1&&!lateApproach&&neutral&&b.p2.active==="move"){
+               const leadFrames=Math.ceil(Math.max(0,gap-142)/16)+1;
+               const trigger=Math.max(9,23-leadFrames);
+               if(frame>=trigger)lateApproach={...readStamp(b),gap,trigger,leadFrames};
+             }
+             if(!lateApproach){
+               // Retreat turns P1 by its real direction key; then both
+               // source facings/ground positions remain physically valid.
+               if(neutral&&gap<182)await hold(away);else await hold(null);
+             }else if(b.p2.frame>=144&&b.p2.frame<=166||frame>=28){
+               await hold(null);
+             }else if(neutral&&(gap>131||b.p1.facing!==Math.sign(dx))){
+               await hold(toward);
+             }else await hold(null);
+           }else if(neutral&&gap<153)await hold(away);
+           else await hold(null);
+           // Real native callback polling, without timer assignments.
+           await step(16);
+         }else if(neutral&&needLead&&gap<=49&&b.p1.facing===Math.sign(dx)&&b.p2.active!=="candidate-j"){
+           await releaseJ();
+         }else if(neutral&&needLead&&gap>39){
+           await hold(toward);await step(Math.min(95,Math.max(28,(gap-29)*2)));
+         }else if(b.p1.active!=="move"){
+           await hold(null);await step(38);
+         }else if(neutral&&gap<250&&((dx>0&&b.p1.x<165)||(dx<0&&b.p1.x>850))){
+           // Reuse the existing lawful physical jump crossing at the real
+           // main-floor wall. No actor or x-position state is written.
+           await hold(toward);await p.keyboard.down("KeyK");await step(45);await p.keyboard.up("KeyK");await step(450);await hold(null);
+         }else if(neutral&&gap<230){
+           await hold(away);await step(100);
+         }else{
+           await hold(null);await step(120);
+         }
+         if(i%70===0)console.error("Mode12 genuine Uryuu TIME OVER preparation",i,now,frame,b.phase,b.p1.hp,b.p2.hp,b.p2.qi,gap,ownHits.length,b.uryuuArrow?.arrows?.length??0);
+       }
+     }finally{await hold(null);}
+     const outcome=b.events.find(e=>e.type==="team-round-outcome");
+     const atZeroArrows=b.uryuuArrow?.arrows??[];
+     // GameCtrl processes TIME OVER first, then the same world callback
+     // can legally transform an already-flying source arrow into F5/hit.
+     // The actual pre-zero flight is the admission witness, not the post-
+     // collision phase. This is also decisive for the true no-arrow control.
+     const priorArrows=priorActive?.arrows??[],priorFlight=priorArrows.filter(a=>a.phase==="flight"&&a.hold>0&&a.hitTimes>0);
+     finalArrow=atZeroArrows.filter(a=>a.phase==="flight"&&a.hold>0&&a.hitTimes>0);
+     const media=await p.evaluate(()=>window.teamSelectionMedia);
+     const base={mode:12,focus:arrowSwap,settings:rebuildSettings,first,hits:[...hits.values()],launches:launches.slice(-12),late,lateArrow,lateApproach,priorActive,
+       result:outcome??null,settlement:readStamp(b),priorArrows,priorFlight,atZeroArrows,finalArrow,
+       media:{arrowPaint:media.arrowPaint,arrowImpact:media.arrowImpact,samples:media.samples,p2Inputs:media.rebuildP2Inputs}};
+     // Preserve every authentic last-frame observation before any assertion.
+     // A later evidence mismatch is not allowed to erase the real trial.
+     if(process.env.BVN_TEAM_ARROW_SWAP_REPORT)await writeFile(process.env.BVN_TEAM_ARROW_SWAP_REPORT,JSON.stringify({...base,status:"TRIAL_CAPTURED"},null,2)+"\n");
+     if(b.phase!=="settlement"||!outcome?.sourceOwned||outcome.cause!=="time-over"||outcome.winner!==1||outcome.raw.gameTime!==0){
+       await save({...base,status:"INCONCLUSIVE",reason:"No actual P1-owned TIME OVER on this legal natural trial"});
+       if(process.env.BVN_TEAM_SCREEN)await p.screenshot({path:process.env.BVN_TEAM_SCREEN});
+       throw Error("INCONCLUSIVE: no lawful Uryuu defeat on TIME OVER");
+     }
+     assert(outcome.raw.frames[0].hp>outcome.raw.frames[1].hp);
+     assert([...hits.values()].some(r=>r.contact.attacker==="p1"&&[131,132].includes(r.contact.sourceFrame??r.contact.frame)&&
+       (r.contact.rawDamage??(r.contact.hpBefore-r.contact.hpAfter))===40&&r.contact.hpBefore-r.contact.hpAfter===40));
+     assert.deepEqual(media.rebuildP2Inputs,[]);
+     if(arrowSwap==="live"?!priorFlight.length:Boolean(priorArrows.length||atZeroArrows.length)){
+       await save({...base,status:"INCONCLUSIVE",reason:arrowSwap==="live"?"No naturally live flight arrow immediately before actual timeout":"Unexpected naturally live/fading arrow in the no-arrow control"});
+       if(process.env.BVN_TEAM_SCREEN)await p.screenshot({path:process.env.BVN_TEAM_SCREEN});
+       throw Error("INCONCLUSIVE: actual lifetime did not match requested trial");
+     }
+     if(arrowSwap==="live")assert(lateArrow&&priorFlight.every(a=>a.hp>0&&a.hitTimes===1)&&media.arrowPaint>0,
+       "Live old signed projectile and actual source draw before zero must both be observed");
+     const atTimeout=readStamp(b),settlementTrace=[atTimeout];
+     let lastOld=atTimeout,firstIntro=null;
+     // Each physical browser interval runs genuine result/intro callbacks.
+     // Capture old owner and target until real retirement; use engine's
+     // actual per-world witness, never assign any actor or projectile field.
+     b=await fightWait(v=>{
+       if(v?.round===1&&v.p2.id==="uryuu"){
+         const r=readStamp(v),prior=settlementTrace.at(-1);
+         if(r.outerTick!==prior.outerTick||JSON.stringify(r.arrows)!==JSON.stringify(prior.arrows)||
+            r.p1.qi!==prior.p1.qi||r.p2.qi!==prior.p2.qi)settlementTrace.push(r);
+         lastOld=r;
+       }
+       if(v?.round===2&&v.p2.id==="sasuke"&&v.phase!=="active"&&!firstIntro)firstIntro=readStamp(v);
+       return v?.phase==="projectile-settlement-boundary"||v?.phase?.includes("boundary")||v?.round===2&&v.phase==="active";
+     },"genuine source settlement advances into owned member handoff",1800);
+     const settlementEvents=b.events.filter(e=>e.type==="team-uryuu-settlement-world"),settlementHits=b.events.filter(e=>e.type==="team-uryuu-settlement-hit");
+     const postMedia=await p.evaluate(()=>window.teamSelectionMedia);
+     const next={...base,atTimeout,lastOld,firstIntro,settlementTrace,settlementEvents,settlementHits,after:readStamp(b),
+       events:b.events.filter(e=>["team-round-outcome","team-winner-pose","team-swap","team-intro-idle","team-uryuu-settlement-world","team-uryuu-settlement-hit"].includes(e.type)),
+       sourceAudio:postMedia.samples.filter(n=>[9868,16128,8064,7423,57152].includes(n)),arrowPaint:postMedia.arrowPaint,
+       settlementMedia:{paint:postMedia.arrowSettlementPaint,impact:postMedia.arrowSettlementImpact,audio:postMedia.arrowSettlementAudio}};
+     if(process.env.BVN_TEAM_ARROW_SWAP_REPORT)await writeFile(process.env.BVN_TEAM_ARROW_SWAP_REPORT,JSON.stringify({...next,status:"HANDOFF_CAPTURED"},null,2)+"\n");
+     if(b.phase==="projectile-settlement-boundary"){
+       await save({...next,status:"RED_LIVE_ARROW",reason:"Actual original P1 time-over winner presented; live old Uryuu arrow triggers explicit swap rejection"});
+       if(process.env.BVN_TEAM_SCREEN)await p.screenshot({path:process.env.BVN_TEAM_SCREEN});
+       assert.fail("RED_LIVE_ARROW: real owned TIME OVER with original arrow cannot swap");
+     }
+     assert.equal(b.phase,"active");assert.equal(b.round,2);assert.deepEqual([b.p1.id,b.p2.id],["ichigo","sasuke"]);
+     assert.deepEqual(b.swap.activeKeys,["p1_ichigo","p2_sasuke"]);assert.deepEqual(b.swap.retiredKeys,["p2_uryuu"]);
+     assert(b.swap.actualSwap&&b.swap.retainedIdentity&&b.hud.gauges.verified);
+     assert(firstIntro,"Actual incoming round intro must be observed");
+     assert.equal(firstIntro.cpu.id,"sasuke");assert.equal(firstIntro.cpu.sourceLevel,6);
+     assert.equal(firstIntro.cpu.lastDecision,null);assert.equal(firstIntro.cpu.contacts,0);
+     assert.equal(firstIntro.cpu.sourcePursuit,0);assert(!Object.values(firstIntro.cpu.commandsUsed).some(Boolean));
+     assert.equal(firstIntro.p2.qi,0);assert.equal(b.p2.qi,0);
+     assert.equal(firstIntro.p2.hp,500);assert.equal(b.p2.hp,500);
+     assert.equal(firstIntro.p1.teamActorKey,"p1_ichigo");assert.equal(firstIntro.p2.teamActorKey,"p2_sasuke");
+     assert.equal(b.swap.swaps[0].inheritedQi,null);
+     assert.equal(b.swap.swaps[0].inheritance,"new-fighter-own-qi");
+     const outcomeAfter=b.events.find(e=>e.type==="team-round-outcome");
+     assert.deepEqual(outcomeAfter,outcome,"Original owned timeout result cannot be recomputed after late projectile contact");
+     const [oldTarget,oldOwner]=outcome.raw.frames;
+     assert(settlementTrace.every(r=>r.clock.isTimerOver&&r.clock.displayTime===0&&r.p1.hp===oldTarget.hp&&r.p2.hp===oldOwner.hp&&
+       r.p1.teamActorKey==="p1_ichigo"&&r.p2.teamActorKey==="p2_uryuu"));
+     assert.deepEqual(lastOld.arrows,[],"Old signed arrow must reach own natural terminal, not silently vanish in reset");
+     const resultQis={oldTarget:oldTarget.qi,oldOwner:oldOwner.qi,settledTarget:lastOld.p1.qi,settledOwner:lastOld.p2.qi,
+       retainedTarget:firstIntro.p1.qi,newOwner:firstIntro.p2.qi};
+     if(arrowSwap==="live"){
+       assert.equal(priorFlight.length,1,"Representative original first-J arrow, no extra source projectiles");
+       assert.equal(priorArrows.length,1);
+       assert(settlementEvents.length>0&&postMedia.arrowSettlementPaint.length>0,"Actual live detached arrow advances and draws after time-over");
+       // The source callback event includes a complete before/after receipt;
+       // further checks below intentionally use that real event rather than
+       // interpolating frame state from browser wall time.
+       const worldSteps=settlementEvents.filter(e=>e.worldRan);
+       assert(worldSteps.length>0);
+       const arrowSignature=a=>a&&[a.x,a.y,a.hold,a.frame,a.phase,a.hitTimes];
+       const zero=settlementEvents.find(e=>e.outerTick===atTimeout.outerTick);
+       assert(zero&&zero.clock===0&&zero.before.length===1,
+         "Actual timeOver callback must advance already-owned arrow once before the result presentation");
+       assert.deepEqual(arrowSignature(zero.before[0]),arrowSignature(priorFlight[0]));
+       assert.deepEqual(arrowSignature(zero.after[0]??null),arrowSignature(atZeroArrows[0]??null));
+       const vecX=priorFlight[0].vecX;assert(Math.abs(vecX)===15);
+       if(zero.after[0]?.phase==="hit"){
+         assert(settlementHits.some(e=>e.tick===zero.tick&&e.contact.hpLocked));
+         assert(Math.abs(atTimeout.p2.qi-oldOwner.qi-2)<1e-6);
+         assert(Math.abs(atTimeout.p1.qi-oldTarget.qi-1.6)<1e-6);
+       }
+       let prior=settlementEvents[0].before[0],retired=false,flightWorld=0,hitWorld=0;
+       for(const e of settlementEvents){
+         const before=e.before[0]??null,after=e.after[0]??null;
+         assert(e.clock===0&&e.p1.key==="p1_ichigo"&&e.p2.key==="p2_uryuu"&&e.p1.hp===oldTarget.hp&&e.p2.hp===oldOwner.hp);
+         if(!prior&&!before){assert(!after);continue;}
+         assert(prior&&before,"Owned projectile before each callback must be explicit");
+         assert.deepEqual(arrowSignature(before),arrowSignature(prior));
+         if(!e.worldRan){
+           assert.deepEqual(after,before,"Freeze callback must not advance old arrow");
+         }else if(before.phase==="flight"){
+           flightWorld++;
+           if(after){
+             assert.equal(after.hold,before.hold-1);assert(Math.abs(after.x-before.x-vecX*.5)<1e-6);
+             assert.equal(after.y,before.y);
+             if(after.phase==="hit"){assert.equal(after.frame,5);assert.equal(after.hitTimes,0);}
+             else{assert.equal(after.phase,"flight");assert.equal(after.hitTimes,1);assert.equal(after.frame,e.animation?(before.frame===3?1:before.frame+1):before.frame);}
+           }else{assert.equal(before.hold,1,"Flight ends only at natural TTL on this in-bounds representative");retired=true;}
+         }else{
+           assert.equal(before.phase,"hit");hitWorld++;
+           if(after){assert.equal(after.x,before.x);assert.equal(after.hold,before.hold);assert.equal(after.frame,before.frame+Number(e.animation));}
+           else{assert.equal(before.frame,8);assert(e.animation);retired=true;}
+         }
+         prior=after;
+       }
+       assert(retired&&!prior,"Observed literal expiry/removal callback before member swap");
+       Object.assign(next,{flightWorld,hitWorld,resultQis});
+       if(!settlementHits.length&&arrowContact==="required"||settlementHits.length&&arrowContact==="none"){
+         await save({...next,status:"INCONCLUSIVE_CONTACT",reason:"Real arrow retired, but this natural run did not exercise requested positive/negative locked contact"});
+         throw Error("INCONCLUSIVE_CONTACT: signed lifetime observed; required owner-contact cohort not reached");
+       }
+       if(settlementHits.length){
+         assert.equal(settlementHits.length,1,"Original arrow has just one hit authorization");
+         const r=settlementHits[0],h=r.contact;
+         assert.equal(r.ownerKey,"p2_uryuu");assert.equal(r.targetKey,"p1_ichigo");
+         assert(h.detachedArrow&&h.hpLocked&&h.hitType===4&&h.hitVO.power===20&&h.sourceFrame===149);
+         assert.equal(h.hpBefore,oldTarget.hp);assert.equal(h.hpAfter,oldTarget.hp);assert.equal(h.hpLost,0);
+         assert(Math.abs(lastOld.p2.qi-oldOwner.qi-2)<1e-6);assert(Math.abs(lastOld.p1.qi-oldTarget.qi-1.6)<1e-6);
+         assert(Math.abs(firstIntro.p1.qi-(oldTarget.qi+1.6))<1e-6);
+         assert(postMedia.arrowSettlementImpact.length>0);
+         assert(postMedia.arrowSettlementAudio.some(a=>a.samples===16128&&a.rate===22050&&a.channels===1&&a.running));
+       }else{
+         assert.equal(lastOld.p2.qi,oldOwner.qi);assert.equal(lastOld.p1.qi,oldTarget.qi);
+         assert.equal(firstIntro.p1.qi,oldTarget.qi);
+         assert.deepEqual(postMedia.arrowSettlementImpact,[]);assert.deepEqual(postMedia.arrowSettlementAudio,[]);
+       }
+     }else{
+       assert.deepEqual(atTimeout.arrows,[]);assert.deepEqual(settlementHits,[]);
+       assert(settlementTrace.every(r=>!r.arrows.length));
+       assert.equal(lastOld.p1.qi,oldTarget.qi);assert.equal(lastOld.p2.qi,oldOwner.qi);
+       assert.equal(firstIntro.p1.qi,oldTarget.qi);
+       assert.deepEqual(postMedia.arrowSettlementPaint,[]);assert.deepEqual(postMedia.arrowSettlementAudio,[]);
+       Object.assign(next,{resultQis});
+     }
+     // Actual new member's first ordinary contact: a portrait/zero Qi alone
+     // cannot prove the retired arrow is absent from the subsequent fight.
+     const freshAtStart=readStamp(b),freshRows=new Map(),freshBeforeMedia=await p.evaluate(()=>({
+       type1Fx:window.teamSelectionMedia.type1Fx,samples:window.teamSelectionMedia.samples.length
+     }));
+     const collectFresh=()=>{
+       assert.equal(b.round,2);assert.equal(b.p1.teamActorKey,"p1_ichigo");assert.equal(b.p2.teamActorKey,"p2_sasuke");
+       assert(!b.uryuuArrow?.arrows?.length,"No old Uryuu projectile in the genuine new pair");
+       assert.equal(b.events.filter(e=>e.type==="team-uryuu-settlement-hit").length,settlementHits.length);
+       for(const r of b.rows)if(r.round===2)freshRows.set(r.tick+":"+r.contact.attacker+":"+r.contact.id,r);
+     };
+     collectFresh();
+     for(let i=0;i<230&&b.phase==="active"&&![...freshRows.values()].some(r=>r.contact.attacker==="p1");i++){
+       const dx=b.p2.x-b.p1.x,gap=Math.abs(dx);
+       if(b.p1.active!=="move"||b.p1.y!==570)await p.clock.runFor(33);
+       else if(gap>49||b.p1.facing!==Math.sign(dx))await pulse(dx>0?"KeyD":"KeyA",Math.min(110,Math.max(30,(gap-32)*2.2)));
+       else await pulse("KeyJ",55);
+       b=await readFight();collectFresh();
+     }
+     const newContacts=[...freshRows.values()],newHit=newContacts.find(r=>r.contact.attacker==="p1"),newMedia=await p.evaluate(()=>window.teamSelectionMedia);
+     const newMemberCombat={start:freshAtStart,after:readStamp(b),contacts:newContacts,hit:newHit??null,
+       oldArrowContacts:0,newType1Paint:newMedia.type1Fx-freshBeforeMedia.type1Fx,
+       newAudio:newMedia.samples.slice(freshBeforeMedia.samples)};
+     if(process.env.BVN_TEAM_ARROW_SWAP_REPORT)await writeFile(process.env.BVN_TEAM_ARROW_SWAP_REPORT,JSON.stringify({...next,newMemberCombat,status:"NEW_MEMBER_COMBAT_CAPTURED"},null,2)+"\n");
+     assert(b.phase==="active"&&newHit,"Representative first real P1 J against independent new Sasuke");
+     const newH=newHit.contact;
+     assert(newH.id==="k1"&&newH.target==="p2"&&[131,132].includes(newH.sourceFrame??newH.frame)&&newH.hitVO.power===40&&newH.hpBefore===500&&newH.hpAfter===460);
+     assert(newContacts.every(r=>!r.contact.detachedArrow&&r.contact.sourceAction!=="uryuu-arrow"&&!r.contact.hpLocked));
+     const newQi=newContacts.reduce((q,r)=>q+(r.contact.attacker==="p1"?r.contact.hitVO.power*.08:r.contact.hitVO.power*.17),0);
+     const newHp=500-newContacts.filter(r=>r.contact.attacker==="p1").reduce((n,r)=>n+r.contact.hpBefore-r.contact.hpAfter,0);
+     assert(Math.abs(b.p2.qi-newQi)<1e-6,"New Sasuke owns only its own actual received/inflicted Qi");
+     assert.equal(b.p2.hp,newHp);assert(newMemberCombat.newType1Paint>0&&newMemberCombat.newAudio.includes(7423));
+     assert.deepEqual(newMedia.rebuildP2Inputs,[]);
+     await save({...next,newMemberCombat,status:"PASS",scope:arrowSwap==="live"?"Source-signed old #72 flight/locked contact/retirement, real P2 swap and fresh Sasuke hit":"Real no-arrow TIME OVER, independent P2 member swap and fresh Sasuke hit"});
+
+     if(process.env.BVN_TEAM_SCREEN)await p.screenshot({path:process.env.BVN_TEAM_SCREEN});
+     await p.keyboard.press("Escape");await wait(w=>w.t?.generation>generation&&w.t.titleInput,"return title");
+     assert((await readFight()).events.some(e=>e.type==="team-resource-release"&&e.hadOwnership&&e.mediaReleased));
+     assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
    }else if(openPair){
      const ids=[b.p1.id,b.p2.id],opens=b.events.filter(e=>e.type==="team-intro-idle");
      assert.deepEqual(opens.map(e=>[e.seat,e.id,e.sourceFrame]),[[1,ids[0],fieldPlayer?playerFixture.intro:playerRukia?(shikaiPlayer?1096:997):reverseBase?1179:openPlayerSasuke?950:openRenji?1186:openChad?968:922],[2,ids[1],cpuFixture?.intro??(openIchigoChad?968:openSasuke?950:1179)]]);

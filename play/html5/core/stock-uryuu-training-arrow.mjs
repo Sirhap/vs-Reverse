@@ -1,8 +1,9 @@
 // Dedicated detached source F149 projectile lane. Called on world callbacks
 // after the original actor controllers; not on a stopped/pause wall.
+import {ownsBattleTimeout} from "./battle-clock.mjs";
 import {isOriginalUryuuFirstJ} from "./original-stock-uryuu.mjs";
 import {isOriginalUryuuArrowCombat} from "./original-uryuu-arrow-combat.mjs";
-import {spawnUryuuFirstArrow,spawnUryuuSecondArrow,spawnUryuuThirdArrows,spawnUryuuGroundArrow,spawnUryuuAirArrow,stepUryuuFirstArrow,sampleUryuuFirstArrow} from "./stock-uryuu-first-j.mjs";
+import {spawnUryuuFirstArrow,spawnUryuuSecondArrow,spawnUryuuThirdArrows,spawnUryuuGroundArrow,spawnUryuuAirArrow,stepUryuuFirstArrow,sampleUryuuFirstArrow,isOwnedUryuuFirstArrow} from "./stock-uryuu-first-j.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {readIchigoNarutoJ1TargetBody} from "./stock-naruto-j.mjs";
 import {stockSecondJWorldRect} from "./stock-second-j.mjs";
@@ -18,10 +19,15 @@ const targetBody=(a,teamBoundary=false,third=false)=>{
  }
  return a.active==="move"&&a.frame===1&&a.pose==="idle"&&a.actionState===0?flat(stockSecondJWorldRect(readStockFirstJFrame("ichigo",1).body,a)):null;
 };
-export function advanceUryuuTrainingArrows(entry,pair,world,{sourceOwner=pair?.p2,teamBoundary=false,body:liveBody}={}){
+export function advanceUryuuTrainingArrows(entry,pair,world,{sourceOwner=pair?.p2,teamBoundary=false,settlementLocked=false,body:liveBody}={}){
  if(entry?.id!=="uryuu"||!isOriginalUryuuFirstJ(entry.firstJ)||!isOriginalUryuuArrowCombat(entry.arrowCombat)||
     pair?.p2?.id!=="uryuu"||pair.p2.slot!=="p2"||!world?.stage)return null;
  const pack=entry.arrowCombat.arrow,owner=pair.p2,arrows=[...(owner.uryuuArrows??[])];
+ // The normal lane never opts into locked results. The signed team host
+ // supplies the actual old TIME OVER clock receipt and disables new births.
+ if(settlementLocked&&(!teamBoundary||world.mode!==12||sourceOwner!==null||
+    !ownsBattleTimeout(world.clock,world.timeoutReceipt)||world.timeoutReceipt.outcome?.winner!==1||
+    pair.p1?.id!=="ichigo"||pair.p1.slot!=="p1"||arrows.some(a=>a.kind!=null||!isOwnedUryuuFirstArrow(pack,a))))return null;
  // Original fire runs during the owner animation, before hurt-contact
  // resolution. Preserve that sampled source state even if the owner was
  // struck in the same callback and its candidateJ was then cleared.
@@ -39,13 +45,13 @@ export function advanceUryuuTrainingArrows(entry,pair,world,{sourceOwner=pair?.p
  let p1=pair.p1,p2=owner,contacts=[...(pair.contacts??[])],freeze=pair.freeze??0;
  if(world.animation&&!contacts.some(c=>c.target==="p1")){
   for(let i=0;i<moved.length;i++){
-   const a=moved[i],air=["tk","tz"].includes(a.kind),body=air?(typeof liveBody==="function"&&p1.alive&&p1.cachedBodyFrame===p1.frame&&!(p1.hitGap>0)&&p1.canBeHit!==false&&p1.isAllowBeHit!==false?liveBody(p1):null):targetBody(p1,teamBoundary&&world.mode===12,world.mode===40&&(a.kind?.startsWith("k3")||!!entry.uryuuGroundU));if(!body)continue;
+   const a=moved[i],air=["tk","tz"].includes(a.kind),body=settlementLocked?(typeof liveBody==="function"&&p1.alive&&p1.grounded&&!p1.inAir&&p1.hp>0&&p1.cachedBodyFrame===p1.frame&&!(p1.hitGap>0)&&p1.canBeHit!==false&&p1.isAllowBeHit!==false?liveBody(p1):null):air?(typeof liveBody==="function"&&p1.alive&&p1.cachedBodyFrame===p1.frame&&!(p1.hitGap>0)&&p1.canBeHit!==false&&p1.isAllowBeHit!==false?liveBody(p1):null):targetBody(p1,teamBoundary&&world.mode===12,world.mode===40&&(a.kind?.startsWith("k3")||!!entry.uryuuGroundU));if(!body)continue;
    const hit=sampleUryuuFirstArrow(sourcePack(a),a,body,{animationTick:true,opposingPair:true});if(!hit)continue;
-   if(teamBoundary&&world.mode===12&&p1.hp<=hit.hitVO.power)return {...pair,p1,p2:{...p2,uryuuArrows:F(moved)},contacts:F(contacts),freeze,teamArrowLethalBoundary:true};
-   if(p1.hp<=hit.hitVO.power)continue; // No unsupported lethal/fabricated negative HP in this finite normal source lane.
+   if(!settlementLocked&&teamBoundary&&world.mode===12&&p1.hp<=hit.hitVO.power)return {...pair,p1,p2:{...p2,uryuuArrows:F(moved)},contacts:F(contacts),freeze,teamArrowLethalBoundary:true};
+   if(!settlementLocked&&p1.hp<=hit.hitVO.power)continue; // No unsupported lethal/fabricated negative HP in this finite normal source lane.
    moved[i]=hit.arrow;
    const c=F({id:hit.hitVO.id,kind:"hit",attacker:"p2",target:"p1",sourceFrame:hit.sourceFrame,hitVO:hit.hitVO,hitType:hit.hitVO.hitType,detachedArrow:true,sourceDistance:Math.abs(p2.x-p1.x),
-    hpBefore:p1.hp,hpAfter:p1.hp-hit.hitVO.power,hitRect:hit.rect,
+    hpBefore:p1.hp,hpAfter:settlementLocked?p1.hp:p1.hp-hit.hitVO.power,...(settlementLocked?{hpLost:0,hpLocked:true}:{}),hitRect:hit.rect,
     hitCenter:F({x:hit.rect.x+hit.rect.width/2,y:hit.rect.y+hit.rect.height/2}),hurtVelocity:F({x:hit.hitVO.hitx*a.facing,y:air?hit.hitVO.hity:0})});
    contacts.push(c);p1={...(hit.hitVO.hurtType===1?beginNarutoZhao3Victim(p1,c):air?{...beginSasukeXzJ4Hurt(p1,c),isAllowBeHit:false}:applyLocalStockHurt(p1,c)),qi:Math.min(300,p1.qi+hit.hitVO.power*.08)};
    // Bullet.hit credits the fighter power*.1, unlike a melee power*.17.

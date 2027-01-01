@@ -6,8 +6,11 @@ import {ownsStockTeamReadyReceipt} from "./stock-team-loading.mjs";
 import {createStockTeamRosterProjection,projectStockTeamRoundTransition} from "./stock-team-round-rules.mjs";
 import {createLocalDuel,stepLocalDuel} from "./local-duel-state.mjs";
 import {createLocalStockActor,makeLocalStockStep} from "./local-duel-actors.mjs";
-import {pushLocalStockBodies,resolveLocalStockContacts} from "./local-duel-contact.mjs";
+import {localStockWorldBody,pushLocalStockBodies,resolveLocalStockContacts} from "./local-duel-contact.mjs";
 import * as narutoJ from "./stock-naruto-j.mjs";
+import {isOwnedUryuuFirstArrow} from "./stock-uryuu-first-j.mjs";
+import {isOriginalUryuuArrowCombat} from "./original-uryuu-arrow-combat.mjs";
+import {advanceUryuuTrainingArrows} from "./stock-uryuu-training-arrow.mjs";
 import {ownsBattleTimeout} from "./battle-clock.mjs";
 import {ownsStockTeamNormalJKo} from "./stock-normal-j-ko.mjs";
 import {stockLifeRates,resetStockFighterLife} from "./stock-fighter-life.mjs";
@@ -87,7 +90,7 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
  if((ownsStockTeamRukia(memberAt(1))||ownsStockTeamRukia(memberAt(2)))&&(!rukiaLane||!rukiaCpu)){konRuntime.destroy();return null;}
  context.cpu=context.playerHooks?.cpu??rukiaCpu??createStockTeamCandidateCpu(kind(memberAt(2)),{rng,pursuit})??createStockTeamBasePairCpu(resources,memberAt(2),{rng,pursuit})??createStockCpuLiveNeutral({rng});
  const seal=(state,phase,receipt=null,swap=null,seriesExit=null)=>{const s=f({battle:state,phase,roster:context.roster,receipt,swap,seriesExit,battleReady:phase==="active",mode:12});owned.set(s,context);return s;};
- let snapshot=seal(battle,"intro"),pending=null,closed=false,retainedKonBuff=false;
+ let snapshot=seal(battle,"intro"),pending=null,closed=false,retainedKonBuff=false,settlementArrow=null;
  function live(){return !closed&&ownsStockTeamReadyReceipt(resources,resources.receipt);}
  const canUseKon=()=>live()&&battle.p1.id==="ichigo"&&battle.p1.teamActorIdentity===konOwner&&battle.p2.id==="naruto"&&battle.p2.teamActorIdentity===konOpponent;
  const kon=f({available:canUseKon,unlock:konRuntime.unlock,read:()=>canUseKon()?konRuntime.witness():null,
@@ -104,6 +107,38 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    },
    retainedBuff:()=>live()&&retainedKonBuff?konRuntime.witness().buff:null,
    draw:g=>{if(canUseKon()||live()&&retainedKonBuff&&battle.p1.teamActorIdentity===konOwner)konRuntime.draw(g);},mapVisible:()=>!canUseKon()||konRuntime.mapVisible()});
+
+ // Only the ordered ordinary #642 / #387 first-pair receipt may settle its
+ // already detached #72 shots. Unsupported active actions and new births
+ // remain outside this result slice.
+ function arrowTailOwner(state){
+   const target=memberAt(1),owner=memberAt(2),entry=kind(owner),[a,b]=[state.p1,state.p2];
+   if(state.mode!==12||state.stage!==resources.map.stage||context.roster.groups.some(g=>g.active!==0)||
+      resources.teams[1][1]?.id!=="sasuke"||!isTrainingCandidateEntry(kind(resources.teams[1][1]))||
+      target.id!=="ichigo"||owner.id!=="uryuu"||
+      !isOriginalUryuuArrowCombat(entry?.arrowCombat)||!isVerifiedOriginalFirstJPack(target.pack.basic)||
+      a.id!==target.id||b.id!==owner.id||a.teamActorKey!==target.cacheKey||b.teamActorKey!==owner.cacheKey||
+      a.teamActorIdentity!==identity.get(target.cacheKey)||b.teamActorIdentity!==identity.get(owner.cacheKey)||
+      ![a,b].every(x=>x.alive&&x.grounded&&!x.inAir&&x.y===resources.map.stage.playerBottom)||
+      !(a.hp>b.hp&&b.hp>0)||a.active!=="move"&&a.active!=="hurt"||
+      !["move","candidate-j","candidate-hurt"].includes(b.active)||
+      b.active==="candidate-j"&&(b.actionLabel!=="砍1"||b.frame<149||b.frame>166)||
+      !(b.uryuuArrows??[]).every(x=>x.kind==null&&isOwnedUryuuFirstArrow(entry.arrowCombat.arrow,x)))return null;
+   return entry;
+ }
+ const timeoutArrowStep=(entry,pair,c)=>advanceUryuuTrainingArrows(entry,pair,c,{
+   sourceOwner:null,teamBoundary:true,settlementLocked:true,body:localStockWorldBody});
+ function advanceSettlement(receipt){
+   if(!live()||!pending||receipt!==pending||receipt!==settlementArrow?.receipt||
+      !ownsStockTeamCombatOutcome(receipt,battle)||!ownsBattleTimeout(battle.clock,receipt.source)||
+      arrowTailOwner(battle)!==settlementArrow.entry)return null;
+   const hooks=createTrainingCandidateHooks(settlementArrow.entry,{teamResources:resources,teamMember:memberAt(2)});
+   if(!hooks)return null;
+   battle=stepLocalDuel(battle,[{},{}],{continueOrdinaryTimeout:true,stepActor:hooks.stepActor,pushBodies:hooks.pushBodies,
+     resolveContacts:hooks.resolveContacts,trackQi:true,stepTimeoutProjectiles:(pair,c)=>timeoutArrowStep(settlementArrow.entry,pair,c)});
+   outcomeOwners.set(pending,battle);
+   return snapshot=seal(battle,"settlement",pending);
+ }
  function sample(keys,{starting=false,animation=false}={}){
    if(!live()||pending||!["intro","active"].includes(snapshot.phase))return snapshot;
    const before=battle,playerCandidate=kind(memberAt(1)),entry=kind(memberAt(2)),second=Boolean(entry),mirror=isStockTeamExtraBasePair(before.p1.id,before.p2.id);
@@ -122,9 +157,11 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    if(castOnly){battle=castOnly;return snapshot=seal(battle,"active",null,snapshot.swap);}
    const cpu=context.cpu.next({enabled:!starting,round:before.clock.snapshot().round}),konAvailable=canUseKon();
    const pauseWorld=konAvailable&&konRuntime.beforeWorld({animation},before);
+   const arrowEntry=!starting&&before.p2.uryuuArrows?.length?arrowTailOwner(before):null;
    battle=stepLocalDuel(battle,[keys??{},cpu],{starting,pauseWorld,beforeContacts:konAvailable?(p,c)=>konRuntime.beforeContacts(p,c,keys??{},before.p1):null,stepActor:hooks?.stepActor??(mirror?mirrorSteps:pairHooks),
      pushBodies:hooks?.pushBodies??pushLocalStockBodies,
      resolveContacts:hooks?.resolveContacts??mirrorContacts?.resolve??((a,b,c)=>resolveLocalStockContacts(a,b,{...c,teamResources:resources})),
+     ...(arrowEntry?{continueOrdinaryTimeout:()=>true,stepTimeoutProjectiles:(pair,c)=>timeoutArrowStep(arrowEntry,pair,c)}:{}),
      trackQi:true,allowOrdinaryGroundKo:(!mirror||before.p1.id==="naruto"&&before.p2.id==="ichigo")&&(!second||["chad","sasuke"].includes(entry?.id))});
    if(retainedKonBuff&&battle.p1.teamActorIdentity===konOwner)retainedKonBuff=konRuntime.advanceRetainedBuff(battle,animation,battle.tick>before.tick);
    if(konAvailable){
@@ -149,7 +186,7 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
      }
      // FighterEventCtrl.onDie captures the defeated actor before beHit pays
      // its Qi; the surviving actor itself keeps the subsequent hit() award.
-     const actors=[battle.p1,battle.p2],captured=!isTimeout&&Number.isFinite(battle.ko.loserQiAtDie);
+     const actors=arrowEntry&&isTimeout&&battle.ordinaryTimeoutWorld?[before.p1,before.p2]:[battle.p1,battle.p2],captured=!isTimeout&&Number.isFinite(battle.ko.loserQiAtDie);
      const raw=f({cause:isTimeout?"time-over":"ko",winner,frames:f(actors.map((a,i)=>
        frame(captured&&battle.ko.result.loser===i+1?{...a,qi:battle.ko.loserQiAtDie}:a))),
        gameTime:clock.gameTime,gameTimeMax:clock.gameTimeMax});
@@ -157,7 +194,9 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
      if(!projection)return snapshot=seal(battle,"unverified-combat-boundary");
      pending=f({mode:12,cause:raw.cause,winner,raw,round:clock.round,clock:clock.displayTime,
        activeKeys:f([memberAt(1).cacheKey,memberAt(2).cacheKey]),openingSwap:snapshot.swap,source: isTimeout?battle.result:battle.ko,projection});
-     outcomeOwners.set(pending,battle);return snapshot=seal(battle,"settlement",pending);
+     outcomeOwners.set(pending,battle);
+     if(arrowEntry&&isTimeout&&battle.ordinaryTimeoutWorld)settlementArrow={entry:arrowEntry,receipt:pending};
+     return snapshot=seal(battle,"settlement",pending);
    }
    return snapshot=seal(battle,starting?"intro":"active",null,snapshot.swap);
  }
@@ -169,7 +208,7 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    const baseSwap={mode:12,sourceRound:pending.round,round:pending.round+1,cause:pending.cause,winner:pending.winner,
       swaps:f(swaps),healing:projection.healing,continuation:projection.continuation,
       active:f(targets.map(member=>member.id)),battleReady:false,actualSwap:false};
-   pending=null;
+   pending=null;settlementArrow=null;
    if(projection.result.finished){
       context.roster=nextRoster;old.clock.nextRound();
       const final=f({mode:12,type:"team-series-exit",sourceRound:baseSwap.sourceRound,round:old.clock.snapshot().round,
@@ -241,7 +280,7 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    context.cpu=context.playerHooks?.cpu??createStockTeamCandidateCpu(kind(memberAt(2)),{rng,pursuit})??createStockTeamBasePairCpu(resources,memberAt(2),{rng,pursuit})??createStockCpuLiveNeutral({rng});
    return snapshot=seal(battle,"intro",null,swap);
  }
- return f({snapshot:()=>snapshot,sample,applySettlement,dispose(){if(closed)return;closed=true;context.active=false;konRuntime.destroy();if(pending)outcomeOwners.delete(pending);},
+ return f({snapshot:()=>snapshot,sample,advanceSettlement,applySettlement,dispose(){if(closed)return;closed=true;context.active=false;konRuntime.destroy();if(pending)outcomeOwners.delete(pending);},
    advanceKoWinner(a,b,options){
     if(!pending||pending.source!==battle.ko||!ownsStockTeamCombatOutcome(pending,battle)||
        !(battle.ko.teamBaseWinner||battle.ko.teamWinnerEntry&&battle.ko.teamWinnerEntry===kind(memberAt(1)))||
