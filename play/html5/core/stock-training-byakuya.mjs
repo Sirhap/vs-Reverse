@@ -1,5 +1,5 @@
 // Normal F2/#640 grounded chain. Keep loading, input and hurt receipts owned by the existing training host.
-import {advanceByakuyaAirActor,ownsAir,advanceShots,projectileContact,hasDetachedContacts} from "./stock-training-byakuya-air.mjs";
+import {sampleAirCounter,airHurtState,stepAirHurt,prepareHurtResume,advanceByakuyaAirActor,ownsAir,advanceShots,projectileContact,hasDetachedContacts} from "./stock-training-byakuya-air.mjs";
 import {enterByakuyaFirstJ,stepByakuyaFirstJ,readByakuyaFirstJHitVO,readByakuyaChainHitVO} from "./stock-byakuya-first-j.mjs";
 import {enterByakuyaGroundU,stepByakuyaGroundU,isByakuyaGroundU,readByakuyaGroundUHitVO} from "./stock-byakuya-ground-u.mjs";
 import {isOriginalByakuyaMotion,isOriginalByakuyaFirstJ,isOriginalByakuyaAir,isOriginalByakuyaGroundU,isOriginalByakuyaDirectionJ,isOriginalByakuyaChain} from "./original-stock-byakuya.mjs";
@@ -82,6 +82,7 @@ function stepGround(e,a,b,input,c,x,clear){
 function body(e,a){if(ownsAir(e,a))return e.byakuyaAir.bodyArea(a.frame,a.x,a.y,a.facing);if(ownsU(e,a))return e.byakuyaGroundU.bodyArea(a.frame,a.x,a.y,a.facing);if(ownsDirection(e,a))return e.byakuyaDirectionJ.bodyArea(a.frame,a.x,a.y,a.facing);}
 function draw(e,ctx,a,x,y){if(ownsAir(e,a))return e.byakuyaAir.draw(ctx,a.frame,x,y,a.facing);if(ownsU(e,a))return e.byakuyaGroundU.draw(ctx,a.frame,x,y,a.facing);if(ownsDirection(e,a))return e.byakuyaDirectionJ.draw(ctx,a.frame,x,y,a.facing);}
 function contact(e,a,b,m,body){
+ if(m===40&&a.slot==="p1")return sampleAirCounter(e,a,b,body);
  if(!enabled(e,m)||a.slot!=="p2"||a.id!=="byakuya"||b.slot!=="p1"||b.id!=="ichigo")return;
  const dir=ownsDirection(e,a),spell=ownsU(e,a);if(!dir&&!spell&&(a.active!=="candidate-j"||a.actionLabel==="砍1"))return;
  if(!b.alive||a.cachedBodyFrame!==a.frame||b.cachedBodyFrame!==b.frame||b.hitGap||b.canBeHit===false||b.isAllowBeHit===false)return null;
@@ -98,6 +99,7 @@ function victimHurt(e,a,b,hit,w){
  return {...beginSasukeXzJ4Hurt(b,hit),isAllowBeHit:false,qi:Math.min(300,b.qi+hit.hitVO.power*.08)};
 }
 function stepVictim(e,a,c){
+ if(c.mode===40&&a.slot==="p2")return stepAirHurt(e,a,c,hurtFrame);
  if(!enabled(e,c.mode)||a.slot!=="p1"||a.id!=="ichigo")return;
  if(a.zhao3Victim){const n=stepNarutoZhao3Victim(a,c);if(n)return n.active==="move"?{...n,childFrame:0}:n;}
  const resume=releaseNarutoZhao3HurtResume(a,c.animation);if(a!==resume)return resume;
@@ -108,4 +110,4 @@ function audio(e){
  const frames=[135];if(isOriginalByakuyaChain(e.byakuyaChain))for(const f of [152,169,171]){frames.push(f);buffers[f]=e.byakuyaChain.sound(f);}
  return {signedClock:frames.length>1,ids:Object.keys(buffers).map(Number),buffers,cues:f=>frames.includes(f)?[f]:[],move:a=>a.pose==="walk"&&[12,21].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[]};
 }
-export const ground=Object.freeze({movementOptions,landingAttack,advanceShots,projectileContact,hasDetachedContacts,directions,skills,pollThrow,stepGround,body,draw,heavyContactFreeze:(h,e)=>isOriginalByakuyaDirectionJ(e.byakuyaDirectionJ)&&h.attacker==="p2"&&h.kind==="hit"&&(h.id==="kj2"||h.id==="zh2"&&isOriginalByakuyaGroundU(e.byakuyaGroundU))&&h.hitType===5&&stockHitEffectFreezeFrames(h.hitType)===24,chainArt:(e,a)=>a.actionLabel==="砍1"?e.firstJ:e.byakuyaChain,chainOptions:(e,input,mode,a,active)=>enabled(e,mode)&&a.slot==="p2"?{chainPack:e.byakuyaChain,input:active===false?{}:input}:{chainPack:null,input:{}},audio,contact,victimHurt,stepVictim});
+export const ground=Object.freeze({airHurtState,prepareHurtResume,movementOptions,landingAttack,advanceShots,projectileContact,hasDetachedContacts,directions,skills,pollThrow,stepGround,body,draw,heavyContactFreeze:(h,e)=>isOriginalByakuyaDirectionJ(e.byakuyaDirectionJ)&&h.attacker==="p2"&&h.kind==="hit"&&(h.id==="kj2"||h.id==="zh2"&&isOriginalByakuyaGroundU(e.byakuyaGroundU))&&h.hitType===5&&stockHitEffectFreezeFrames(h.hitType)===24,chainArt:(e,a)=>a.actionLabel==="砍1"?e.firstJ:e.byakuyaChain,chainOptions:(e,input,mode,a,active)=>enabled(e,mode)&&a.slot==="p2"?{chainPack:e.byakuyaChain,input:active===false?{}:input}:{chainPack:null,input:{}},audio,contact,victimHurt,stepVictim});

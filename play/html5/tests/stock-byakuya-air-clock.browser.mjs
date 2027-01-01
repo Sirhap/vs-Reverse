@@ -10,6 +10,38 @@ try{
    {createStockWalk}=await import("./stock-walk.mjs"),{XIANSHI_STAGE:stage}=await import("./xianshi-stage.mjs"),p=await O.loadOriginalByakuyaAir(),ground=await O.loadOriginalByakuyaGroundU(),
    G=await import("./stock-byakuya-ground-u.mjs"),results=[];
   const check=(x,n)=>{if(!x)throw Error(n);};
+  // Exercise the same role adapters as practice, with an authenticated
+  // jump and a signed victim. Check the gap independently of hitstop.
+  const {ground:role}=await import("./stock-training-byakuya.mjs"),
+   {applyLocalStockHurt}=await import("./local-duel-actors.mjs"),
+   {readStockFirstJHitVO}=await import("./stock-first-j.mjs");
+  const e={movement:await O.loadOriginalByakuyaMotion(),reactions:await O.loadOriginalByakuyaReactions(),byakuyaAir:p};
+  let move=J.createJumpPreviewState(createStockWalk("byakuya",{x:500,y:570,facing:-1}));
+  for(let t=1;t<=34;t++)move=J.stepJumpPreview(move,{jump:t===1},{world:t,animation:t%2===0});
+  const actor={...move.actor,slot:"p2",actorSymbol:640,alive:true,hp:1000,active:"move",move,cachedBodyFrame:56};
+  const ichigo={slot:"p1",id:"ichigo",active:"attack",alive:true,actionLabel:"砍1",frame:131,cachedBodyFrame:131,x:470,y:475,facing:1};
+  const body=b=>e.movement.bodyArea(b.frame,b.x,b.y,b.facing);
+  const sample=(a=ichigo,b=actor,mode=40)=>role.contact(e,a,b,mode,body);
+  const mark=sample();check(mark?.rect.width>0&&mark.hitVO===readStockFirstJHitVO("ichigo"),"warm counter");
+  check(!sample({...ichigo,x:250})&&!sample({...ichigo,cachedBodyFrame:130})&&!sample(ichigo,actor,22),"range, warm and mode");
+  for(const bad of [{hitGap:1},{cachedBodyFrame:null},{actorSymbol:1054},{canBeHit:false},{isAllowBeHit:false},{inAir:false}])
+   check(!sample(ichigo,{...actor,...bad}),"invalid victim "+JSON.stringify(bad));
+  const hit={kind:"hit",attacker:"p1",target:"p2",hpAfter:960,hitVO:mark.hitVO,hurtVelocity:{x:3,y:-3}};
+  const src=role.airHurtState(e,actor,hit);
+  check(src&&!role.airHurtState(e,actor,{...hit,hitVO:{...hit.hitVO}}),"HitVO identity");
+  let victim={...applyLocalStockHurt(actor,hit),...src,active:"candidate-hurt",frame:878};
+  const ctx={mode:40,stage,worldRan:true,animation:true};
+  check(!role.stepVictim(e,{...victim,byakuyaAirHurt:{...victim.byakuyaAirHurt}},ctx),"copied receipt");
+  check(role.stepVictim(e,victim,{...ctx,worldRan:false})===victim,"hitstop");
+  for(let n=1;n<=26;n++){
+   victim=role.stepVictim(e,victim,{...ctx,tick:34+n,animation:n%2===0});
+   const age=Math.floor(n/2);
+   if(n<26)check(victim.frame===878+Math.min(7,age)&&victim.hitGap===Math.max(0,4-age)&&
+    victim.canBeHit===(age>=4)&&victim.isAllowBeHit===(age>=4),"original hurt callback "+n);
+  }
+  check(victim.frame===61&&victim.move.jumpState.jumpTimes===1&&victim.move.jumpState.airHitTimes===1&&
+   !victim.isAllowBeHit&&!role.prepareHurtResume(e,victim,{animation:false})&&role.prepareHurtResume(e,victim,ctx).isAllowBeHit,"hurtResume");
+  e.movement.dispose();e.reactions.dispose();
   for(const face of [-1,1])for(const phase of [0,1])for(const route of ["jump-j","jump-u","j-u","wu-j","wu-u"]){
    let t=0,base=J.createJumpPreviewState(createStockWalk("byakuya",{x:520,y:570,facing:face}));
    const cfg=t=>({world:t,tick:t,worldRan:true,stage,groundUPack:ground,animation:t%2===phase,targetX:520+face*300});
