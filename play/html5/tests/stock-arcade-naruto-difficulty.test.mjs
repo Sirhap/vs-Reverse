@@ -246,3 +246,128 @@ test("source 招3 idle preserves the physics sample on both a real roof and the 
   assert.deepEqual(cues,[84,58,84,115,84,58,84,115]);
  }finally{pack.dispose();}
 });
+
+// Original export-ichigo-zhao3-hurt.py verifies the pinned #642 placements:
+// F777–789 have bdmn, F790–832 have only depths 1 and 23 (no body).
+// Use the signed actor/real contact consumer and the original map rather
+// than mocking the hurt owner, platform identity or the target body.
+async function signedRoofFlight(run=mission(1)){
+ const pack=await signedZhao3(),w=world(run,{distance:33.85}),ctx={...w,arcadeZhao3Map:map,actionEnabled:true,trackQi:true};
+ const base=makeLocalStockStep({narutoJ,capabilities:{p1:["walk","jump","ground-j1"],p2:["walk","jump","ground-j1"]}});
+ const step=wrapNarutoZhao3Actor(base,pack,undefined,null,map),resolve=makeNarutoZhao3ContactResolver(pack,{ownsAction:ownsCpuNarutoZhao3});
+ let a={...w.p1,x:152.175,renderX:152.175,hp:410,qi:7.2},b={...w.p2,x:186.025,renderX:186.025,hp:500,qi:20.3};
+ let mid=false,end=false,near=null,lower=null,bounce=null;
+ try{
+  for(let t=2;t<180;t++){
+   const c={...ctx,tick:t,outerTick:t,animation:t%2===0};
+   a=step(a,b,{},c);b=step(b,a,t===2?{zhao3:true}:{},c);
+   const r=resolve(a,b,c);
+   if(r?.contacts.length){a=r.p1;b=r.p2;for(const x of r.contacts){mid||=x.id==="zh3";end||=x.id==="zh32";}}
+   if(mid&&end&&b.active==="move"&&b.grounded&&b.platformContact===map.stage.floors[0]&&a.active==="zhao3-fly"&&a.canBeHit!==false){
+    const sample={...w,p1:{...a,renderX:a.x,renderY:a.y},p2:{...b,renderX:b.x,renderY:b.y}};
+    if(a.frame===790&&a.inAir&&!near)near=sample;
+    if(a.frame===790&&a.inAir&&a.y-b.y>50&&!lower)lower=sample;
+    if(a.actionState===24&&!bounce)bounce=sample;
+    if(near&&lower&&bounce)return {near,lower,bounce};
+   }
+  }
+  assert.fail("signed #737 two-hit roof trajectory did not produce #642 F790 while Naruto landed: "+JSON.stringify({a:[a.x,a.y,a.frame,a.active,a.canBeHit],b:[b.x,b.y,b.frame,b.active,b.inAir],mid,end}));
+ }finally{pack.dispose();}
+}
+
+test("source flight lacks a body and must omit catch RNG without misusing a winning attack roll",async()=>{
+ const {near:w}=await signedRoofFlight();
+ const draws=[],cpu=make({mission:w.arcadeMission,map,narutoZhao3:true,rng:()=>{draws.push(0);return 0;}});
+ cpu.afterWorld(w,{tick:1},true);
+ const ids=cpu.read().decision?.draws.map(d=>d.id);
+ assert.deepEqual(ids,["dash","attack","skill1","skill2","zhao1","zhao2","zhao3","assist","jump","jump-down","down-jump","defense"]);
+ assert.equal(draws.length,ids.length);
+ assert.equal(cpu.read().decision.inAttackRange,false);
+ assert.equal(cpu.read().decision.draws.find(d=>d.id==="attack").ok,true);
+ assert.equal(cpu.next({enabled:true}).attack,false);
+ assert(!["naruto-j2","zhao3-hurt-followup:attack"].includes(cpu.read().reason));
+});
+
+// Independently captured signed source states, no gameplay RNG tape or
+// mutation of HP/clock. The small arrays here are pure unit decision inputs.
+const roofDecision=(w,{jump=.95,drop=.95,other=.95}={})=>{
+ const rolls=[other,other,other,other,other,other,other,other,jump,drop,other,other];
+ let ix=0;const cpu=make({mission:w.arcadeMission,map,narutoZhao3:true,rng:()=>rolls[ix++]??.95});
+ cpu.afterWorld(w,{tick:1},true);return cpu;
+};
+test("genuine left roof vs ongoing F790 samples source .01 and 2/10 drop threshold without silent walk",async()=>{
+ const {near,lower}=await signedRoofFlight();
+ assert(near.p1.y-near.p2.y<=50);assert(lower.p1.y-lower.p2.y>50);
+ assert.equal(near.p2.platformContact,map.stage.floors[0]);assert.equal(lower.p2.platformContact,map.stage.floors[0]);
+ for(const [w,edge,pass,t] of [[near,.001,.00099,.01],[lower,.2,.19999,2]]){
+  const yes=roofDecision(w,{drop:pass}),no=roofDecision(w,{drop:edge});
+  for(const cpu of [yes,no])assert.equal(threshold(cpu,"jump-down"),t);
+  assert.equal(yes.read().reason,"roof-drop","winning legal source down-jump requires real not-yet-installed consumer");
+  assert.equal(yes.next({enabled:true}).left,false);assert.equal(yes.next({enabled:true}).right,false);
+  assert.equal(no.read().reason,null);assert.equal(no.read().decision.draws.find(x=>x.id==="jump-down").ok,false);
+  const both=roofDecision(w,{jump:.00099,drop:pass});assert.equal(both.read().reason,"jump","original K precedes jumpDown");
+ }
+});
+test("signed roof flight respects moving before drop, cold body RNG and original noncatchable states",async()=>{
+ const {near,bounce}=await signedRoofFlight();
+ // Explicit decision-geometry boundary: the target remains the authentic flight
+ // receipt, move its sampled x 41 units away in this pure component only.
+ const farther={...near,p1:{...near.p1,x:near.p2.x+41,renderX:near.p2.renderX+41}};
+ const moving=roofDecision(farther,{drop:0});
+ assert.equal(moving.read().reason,null);assert.equal(moving.next({enabled:true}).right,true);
+ // Make the target temporarily not hittable; the raw attack roll is skipped
+ // but the five original skill draws still occur before canHit/range.
+ const cold={...near,p1:{...near.p1,isAllowBeHit:false,canBeHit:false,hitGap:1}};
+ const zero=make({mission:cold.arcadeMission,map,narutoZhao3:true,rng:()=>.95});
+ zero.afterWorld(cold,{tick:1},true);
+ assert(!zero.read().decision.draws.some(x=>x.id==="attack"));
+ assert.deepEqual(zero.read().decision.draws.slice(1,6).map(x=>x.id),["skill1","skill2","zhao1","zhao2","zhao3"]);
+ assert(!zero.read().decision.draws.some(x=>x.id.startsWith("catch")));
+ // Unlike states 21/22/23, AS3 updateCache does not early-return for state24.
+ const bounced=make({mission:bounce.arcadeMission,map,narutoZhao3:true,rng:()=>.95});
+ bounced.afterWorld(bounce,{tick:1},true);
+ assert.equal(bounced.read().decision.draws.filter(x=>x.id.startsWith("catch")).length,2);
+ const bad=make({mission:near.arcadeMission,map,narutoZhao3:true,rng:()=>assert.fail("forged platform must not be used")});
+ bad.afterWorld({...near,p2:{...near.p2,platformContact:{...near.p2.platformContact}}},{tick:1},true);
+ assert.equal(bad.read().reason,"actor-state");
+ const unknown=make({mission:near.arcadeMission,map,narutoZhao3:true,rng:()=>assert.fail("unverified target frame cannot sample")});
+ unknown.afterWorld({...near,p1:{...near.p1,frame:841,cachedBodyFrame:841}},{tick:1},true);
+ assert.equal(unknown.read().reason,"target-body");
+ const exact50={...near,p1:{...near.p1,y:near.p2.y+50,renderY:near.p2.renderY+50}};
+ assert.equal(threshold(roofDecision(exact50),"jump-down"),.01);
+ const ground={...near,p2:{...world(near.arcadeMission).p2,x:near.p1.x+30,renderX:near.p1.x+30,y:570,renderY:570}};
+ // Original doJumpDown rejects the map bottom regardless of its lottery.
+ const bottom=roofDecision(ground,{drop:0});
+ assert.equal(bottom.read().decision.draws.find(d=>d.id==="jump-down").ok,true);
+ assert.equal(bottom.read().reason,null);assert.equal(bottom.next({enabled:true}).jump,undefined);
+});
+
+test("source floor dispatch preserves a winning earlier roof dash, but rejects its unpayable overload",async()=>{
+ const {near}=await signedRoofFlight(mission(3));
+ // A source decision-only distance boundary; true owned fly/roof samples
+ // retained. The unavailable roof dash must never fall through as walk.
+ const far={...near,p1:{...near.p1,x:near.p2.x+225,renderX:near.p2.x+225,facing:-1},
+  p2:{...near.p2,facing:1}};
+ const run=(w,first)=>{let i=0;const cpu=make({mission:w.arcadeMission,map,narutoZhao3:true,rng:()=>i++===0?first:.95});
+  cpu.afterWorld(w,{tick:1},true);return cpu;};
+ const paid=run(far,.01);assert.equal(threshold(paid,"dash"),2);assert.equal(paid.read().reason,"roof-dash");
+ assert.equal(paid.next({enabled:true}).dash,undefined);
+ const broke={...far,p2:{...far.p2,energy:10,energyOverLoad:true}};
+ const refused=run(broke,0);
+ assert.equal(threshold(refused,"dash"),.1);assert.equal(refused.read().decision.draws[0].ok,true);
+ assert.equal(refused.read().reason,null);assert.equal(refused.next({enabled:true}).dash,undefined);
+ assert.equal(refused.next({enabled:true}).right,true);
+});
+
+test("actual prior inner keep resets moveFrame to 60; original fly draw order then includes the movement lottery",async()=>{
+ const {near}=await signedRoofFlight();
+ let second=false;const used=[],cpu=make({mission:near.arcadeMission,map,narutoZhao3:true,rng:()=>{if(second)used.push(.95);return .95;}});
+ const prior=world(near.arcadeMission,{distance:30,frame:2});
+ cpu.afterWorld(prior,{tick:1},true);
+ assert.equal(cpu.read().decision.moveFrame,60);
+ second=true;cpu.afterWorld({...near,tick:3,outerTick:3},prior,true);
+ const d=cpu.read().decision;
+ assert.deepEqual(d.draws.map(x=>x.id),["dash","attack","skill1","skill2","zhao1","zhao2","zhao3","assist","move","jump","jump-down","down-jump","defense"]);
+ assert.equal(used.length,13);assert.equal(d.moveFrame,60);assert.equal(d.inAttackRange,false);
+ assert.equal(cpu.read().reason,null);assert.deepEqual(cpu.next({enabled:true}),{left:false,right:false,attack:false});
+});

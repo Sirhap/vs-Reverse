@@ -41,6 +41,15 @@ function create(rng,level=1,mission=null,map=null,narutoZhao3=false){
     const ownInterrupted=narutoZhao3&&ownsZhao3InterruptedHurt(b);
     const ownVictim=narutoZhao3&&ownsStockNarutoZhao3Victim(a);
     if(ownSkill||ownInterrupted){commands=still;phase=ownSkill?"zhao3":"zhao3-interrupted";return;}
+    // GameLogic retains the exact FloorVO, not a guessed y-plane. The source
+    // idle after this signed skill can be on the village roof rather than
+    // the main floor. Do not accept an arbitrary elevated idle/forged floor.
+    const elevatedVictim=ownVictim&&signedDash&&b.y!==map.stage.playerBottom;
+    const roof=elevatedVictim&&b.grounded===true&&!b.inAir&&b.isTouchBottom===false&&
+      map.stage.floors.includes(b.platformContact)&&b.y===b.platformContact.y;
+    if(elevatedVictim&&(!roof||b.active!=="move"||!["idle","walk"].includes(b.pose))){stop("actor-state");return;}
+    if(ownVictim&&signedDash&&(!["zhao3-hurt","zhao3-fly"].includes(a.active)||
+      !Number.isInteger(a.frame)||a.frame<777||a.frame>831)){stop("target-body");return;}
     if(high&&(s.mode!==20||s.arcadeMission!==mission||s.stage!==map.stage||a?.id!=="ichigo"||a.slot!=="p1"||
       b?.id!=="naruto"||b.slot!=="p2"||(!ownVictim&&(!a.grounded||a.y!==map.stage.playerBottom||b.y!==a.y))||!b.grounded||
       !Number.isFinite(b.energy)||b.energy<0||!Number.isFinite(b.qi??0)||(b.qi??0)<0||(b.qi??0)>300)){stop("actor-state");return;}
@@ -57,7 +66,7 @@ function create(rng,level=1,mission=null,map=null,narutoZhao3=false){
     const bounds=local?place(local,a):null,dx=Math.abs(a.renderX-b.renderX),draws=[];
     function sample(id,threshold){const roll=rng();if(!(roll>=0&&roll<1))throw RangeError("Invalid AI draw");
       const ok=roll*10<threshold;draws.push(Object.freeze({id,threshold,roll,ok}));return ok;}
-    const inRange=k=>bounds&&!!intersectStockBodies(place(readOriginalNarutoNeutralRange(k),b),bounds);
+    const inRange=k=>!!bounds&&!!intersectStockBodies(place(readOriginalNarutoNeutralRange(k),b),bounds);
     const ready=!attacking&&!hurt&&!dashing,follow=attacking&&b.frame>=134&&b.frame<=139&&(!signedDash||b.actionGrants?.attack==="砍2");
     const canHit=!(signedDash||high||ownVictim)||a.canBeHit!==false&&a.isAllowBeHit!==false&&!(a.hitGap>0);
     const prob=(key,legacy,extra={})=>!high?legacy:arcadeSourceDifficultyThreshold(key,{level,state:a.actionState,
@@ -75,7 +84,9 @@ function create(rng,level=1,mission=null,map=null,narutoZhao3=false){
       if((ready&&b.pose==="idle"||dashBisha)&&b.qi>=300&&sample("bishaSuper",prob("super",attack?0:.1,{breaks:true}))&&canHit&&inRange("bishaSuper"))supers.push("bishaSuper");
     }
     let catch1=false,catch2=false;
-    if(!targetHurt){catch1=sample("catch1",prob("catch",0))&&canHit;catch2=sample("catch2",prob("catch",0))&&canHit;}
+    // FighterAILogic.updateCache returns before either random draw for
+    // states 21/22/23; state24 (bounce) deliberately does not share this rule.
+    if(!(targetHurt||ownVictim&&[21,22,23].includes(a.actionState))){catch1=sample("catch1",prob("catch",0))&&canHit;catch2=sample("catch2",prob("catch",0))&&canHit;}
     const assist=sample("assist",prob("assist",0));
     const selectedCatch=high&&!j?(catch1?"catch1":catch2?"catch2":null):null;
     const pursue=moveFrame<60||sample("move",prob("move",attack?2:3));
@@ -83,15 +94,25 @@ function create(rng,level=1,mission=null,map=null,narutoZhao3=false){
     let left=pursue&&b.renderX>a.renderX+keep,right=pursue&&b.renderX<a.renderX-keep;
     moveFrame=left||right?(moveFrame<60?moveFrame+1:0):60;
     if(!left&&!right&&a.facing===b.facing){left=b.x>a.x;right=!left;}
-    const jump=sample("jump",prob("jump",attacking?(targetHurt?0:1):b.renderY-a.renderY>50?2:.01));sample("jump-down",prob("jumpDown",b.renderY-a.renderY< -50?2:.01));sample("down-jump",prob("downJump",0));
+    const jump=sample("jump",prob("jump",attacking?(targetHurt?0:1):b.renderY-a.renderY>50?2:.01));
+    const jumpDown=sample("jump-down",prob("jumpDown",b.renderY-a.renderY< -50?2:.01));sample("down-jump",prob("downJump",0));
     // Original doJumpDown returns at the map bottom even if its AI lottery won.
     const defense=sample("defense",prob("defense",attack?.5:0));
     const competing=["skill2","skill1","zhao3","zhao2",...(j?[]:["zhao1"])].find(k=>skills.includes(k));
     const earlier=high&&ready?(assist?"assist":selectedCatch):null;
     // FighterMcCtrler checks supers, skill2/skill1/zhao3/zhao2, then
     // attack, then zhao1. Preserve unsupported earlier actions as boundaries.
+    // renderFloorAction performs dash, move and K before jumpDown. From
+    // idle doMove/setMoveAction clears the drop grant; walk itself has no
+    // drop grant. The signed Mode20 host still lacks a roof-down consumer.
+    // Keep that actual winning request observable, never turn it into walk.
+    // doDash only consumes its grant if hasEnergy(20,true); an overloaded,
+    // insufficient-stamina roll cannot erase the subsequent K/drop decision.
+    const dashEligible=dash&&(!roof||b.energy>=20||!b.energyOverLoad);
+    const roofDrop=roof&&ready&&b.pose==="idle"&&!left&&!right&&!jump&&!dashEligible&&jumpDown;
     const blocked=earlier??supers.at(-1)??competing??(follow&&j?"naruto-j2":
-      ready&&!j&&defense?"defense":!signedDash&&ready&&!j&&dash?"dash":ready&&!j&&!dash&&jump?"jump":null);
+      ready&&!j&&defense?"defense":!signedDash&&ready&&!j&&dashEligible?"dash":ready&&!j&&!dashEligible&&jump?"jump":
+      ready&&!j&&roof&&dashEligible?"roof-dash":ready&&!j&&roofDrop?"roof-drop":null);
     const zhao3Grant=narutoZhao3&&blocked==="zhao3"&&ready&&a.active==="move"&&a.actionState===0&&
       a.grounded&&b.grounded&&a.y===map.stage.playerBottom&&b.y===a.y&&a.facing===-b.facing&&
       a.hp>90&&b.hp>80&&a.canBeHit!==false&&a.isAllowBeHit!==false&&!(a.hitGap>0)&&!a.isTouchSide&&!b.isTouchSide&&a.cachedBodyFrame===a.frame&&b.cachedBodyFrame===b.frame;
@@ -100,7 +121,7 @@ function create(rng,level=1,mission=null,map=null,narutoZhao3=false){
       decision=Object.freeze({tick:s.outerTick,moveFrame,inAttackRange:inRange("attack"),draws:Object.freeze(draws),action:"zhao3"});
       return;
     }
-    const dashRequest=signedDash&&ready&&!j&&dash&&!blocked;
+    const dashRequest=signedDash&&ready&&!j&&dashEligible&&!blocked;
     decision=Object.freeze({tick:s.outerTick,moveFrame,inAttackRange:inRange("attack"),draws:Object.freeze(draws),
       ...(high?{action:blocked?"boundary":dashRequest?"dash":dashing?"dashing":j?"attack":left||right?"walk":"idle"}:{})});
     if(blocked){stop(blocked);return;}
