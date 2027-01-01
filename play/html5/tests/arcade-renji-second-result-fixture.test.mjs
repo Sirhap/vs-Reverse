@@ -10,6 +10,9 @@ test("controlled result fixture uses only physical approach, released idle and l
  let pair={...g,p2:actor(470,-1)};
  assert.deepEqual(chooseRenjiSecondResultKeys("player-ko",pair,[]),{direction:null,attack:true});
  assert.deepEqual(chooseRenjiSecondResultKeys("cpu-ko",pair,[]),{direction:null,attack:false});
+ // Previous real uncontrolled-in-space approach hit the wall on KO. Walk
+ // toward centre before the source fatal window; no state or HP changes.
+ assert.deepEqual(chooseRenjiSecondResultKeys("cpu-ko",{...g,p1:actor(205),p2:actor(231,-1)},[]),{direction:"d",attack:false});
  pair={...pair,p1:{...pair.p1,actionState:10,pose:"attack"}};
  assert.deepEqual(chooseRenjiSecondResultKeys("player-ko",pair,[]),{direction:null,attack:false});
  assert.deepEqual(chooseRenjiSecondResultKeys("player-time",g,[{round:1,kind:"hit",attacker:"p1",hitVO:{id:"k1"}}]),{direction:null,attack:false});

@@ -16,7 +16,7 @@ export async function installRenjiSecondResultControl(p,kind){
  const attackLine=sourceLine("attack"),moveLine=sourceLine("move");assert(attackLine>0&&moveLine>0);
  await p.evaluate(({kind,attackLine,moveLine})=>{
   const old=Math.random,draw=CanvasRenderingContext2D.prototype.drawImage,start=AudioBufferSourceNode.prototype.start;
-  const stats=window.r2ResultFixture={kind,sourceCalls:0,forwardedCalls:0,ordinaryHigh:0,attack:[],move:[],visual:{ko:0,time:0,narutoWin:0,renjiWin:0},audio:[]};
+  const stats=window.r2ResultFixture={kind,sourceCalls:0,forwardedCalls:0,ordinaryHigh:0,attack:[],move:[],reposition:[],visual:{ko:0,time:0,narutoWin:0,renjiWin:0},audio:[]};
   const ready=()=>{const g=window.bvnStockBleachSecondIntro?.ground,m=window.bvnStockArcadeEvidence?.mission;
    return m?.index===1&&m.p1?.fighter==="naruto"&&m.p2?.fighter==="renji"&&m.map==="xianshi"&&g?.p1?.actorSymbol===737&&g.p2?.actorSymbol===696?g:null;};
   Math.random=()=>{
@@ -26,7 +26,12 @@ export async function installRenjiSecondResultControl(p,kind){
    const round=g.round??g.clock?.round,wantCpu=kind.startsWith("cpu"),wantTime=kind.endsWith("time");
    const done=wantTime&&g.contacts.some(h=>h.round===round&&h.attacker===(wantCpu?"p2":"p1")&&h.kind==="hit"&&h.hitVO?.id==="k1");
    const exact=line=>stack.includes("stock-arcade-candidate-ai.mjs:"+line+":");
-   if(wantCpu&&!done&&g.phase==="battle"&&["idle","walk"].includes(g.p2.pose)&&Math.abs(g.p1.x-g.p2.x)<70&&exact(attackLine)){
+   // Before the observed body-push run reaches the left wall, allow only
+   // ordinary legal high rolls while P1 physically walks both fighters
+   // towards centre. The source collision system, not the fixture, moves them.
+   const retreat=wantCpu&&!wantTime&&Math.min(g.p1.x,g.p2.x)<220;
+   if(retreat&&exact(attackLine))stats.reposition.push([round,g.tick,g.p1.x,g.p2.x]);
+   if(wantCpu&&!done&&!retreat&&g.phase==="battle"&&["idle","walk"].includes(g.p2.pose)&&Math.abs(g.p1.x-g.p2.x)<70&&exact(attackLine)){
     stats.attack.push([round,g.tick,.0499]);return .0499;
    }
    // If genuine ordinary pushes reach the stage edge, a real legal movement
@@ -61,6 +66,7 @@ export function chooseRenjiSecondResultKeys(kind,g,contacts){
  if(a.actionState!==0||!["idle","walk"].includes(a.pose))return {direction:null,attack:false};
  const delta=b.x-a.x,gap=Math.abs(delta),direction=delta>0?"d":"a";
  const player=side==="p1",maxGap=player?36:50;
+ if(!player&&!timed(kind)&&Math.min(a.x,b.x)<220)return {direction:"d",attack:false};
  // At the actual side boundary, use physical movement toward centre instead
  // of ceaseless outward wall pursuit. The AI source movement roll is legal.
  if((a.isTouchSide||b.isTouchSide)&&["idle","walk"].includes(b.pose)){
@@ -152,6 +158,13 @@ export function assertRenjiSecondResultEvidence(proof,kind){
  for(const k of ["KeyA","KeyD","KeyJ"])assert.equal(proof.physical.filter(([t,c])=>t==="keydown"&&c===k).length,proof.physical.filter(([t,c])=>t==="keyup"&&c===k).length);
  if(seat===1)assert(proof.physical.some(([t,k])=>t==="keydown"&&k==="KeyJ"));
  else assert(!proof.physical.some(([,k])=>k==="KeyJ"));
+ if(kind==="cpu-ko"){
+  assert.equal(proof.seriesClock?.sourceIndex,1);
+  assert.deepEqual(proof.seriesClock?.receipt,proof.receipt);
+  assert.equal(proof.seriesClock.clock.round,3);
+  assert.equal(proof.seriesClock.clock.gameTime,60);
+  assert(proof.seriesClock.clock.renderTimeFrame>0);
+ }
 }
 
 // Existing full browser fixture calls this only after the genuine six-job
@@ -160,12 +173,15 @@ export function assertRenjiSecondResultEvidence(proof,kind){
 export async function runRenjiSecondResultFixture(p,{read,kind,errors=[],maxSteps=16000,shot}={}){
  assert(kinds.includes(kind));let state=await read(),g=state.r2.ground,direction=null,attack=false;
  assert.equal(state.a.phase,"bleach-second-active");assert.equal(state.a.loaded.jobs,6);
+ let progress=0,capturedResult=false;
  const initialScore=state.a.mission.score,records={starts:new Map(),rounds:new Map(),contacts:new Map()};
  try{
   for(let i=0;i<maxSteps;i++){
    state=await read();g=state.r2.ground;
-   if(errors.length||g.reason)throw Error(JSON.stringify({kind,reason:g.reason,errors,phase:state.a.phase,clock:g.clock,decisions:g.decisions.slice(-5)}));
+   if(errors.length||g.reason)throw Error(JSON.stringify({kind,reason:g.reason,errors,phase:state.a.phase,clock:g.clock,p1:{x:g.p1.x,hp:g.p1.hp,wall:g.p1.isTouchSide,pose:g.p1.pose},p2:{x:g.p2.x,hp:g.p2.hp,wall:g.p2.isTouchSide,pose:g.p2.pose},decisions:g.decisions.slice(-5)}));
    collect(g,records);
+   if(records.contacts.size>=progress+5){progress=records.contacts.size;console.log(JSON.stringify({r2Progress:{kind,contacts:progress,phase:g.phase,round:getRound(g),tick:g.tick,hp:[g.p1.hp,g.p2.hp],x:[g.p1.x,g.p2.x]}}));}
+   if(shot&&!capturedResult&&g.phase==="ko-result"&&g.settle?.ko?.sourceFrame>=150&&g.settle.ko.sourceFrame<=190){capturedResult=true;await p.screenshot({path:shot.replace(/\.png$/, "-ko.png")});}
    if(state.a.series&&state.a.series.completedRound===2&&(!["bleach-second-active","bleach-second-intro"].includes(state.a.phase)))break;
    const next=chooseRenjiSecondResultKeys(kind,g,[...records.contacts.values()]);
    if(attack){await p.keyboard.up("j");attack=false;}
@@ -178,7 +194,7 @@ export async function runRenjiSecondResultFixture(p,{read,kind,errors=[],maxStep
  }finally{if(direction)await p.keyboard.up(direction);if(attack)await p.keyboard.up("j");}
  state=await read();g=state.r2.ground;collect(g,records);
  const obs=await p.evaluate(()=>({draws:window.r2ResultFixture,physical:window.r2Physical,missionDraws:window.missionDraws}));
- const proof={controlled:true,kind,initialScore,score:g.score,receipt:state.a.series,phase:state.a.phase,starts:[...records.starts.values()],
+ const proof={controlled:true,kind,initialScore,score:g.score,receipt:state.a.series,phase:state.a.phase,seriesClock:state.a.seriesClock??null,starts:[...records.starts.values()],
   rounds:[...records.rounds.values()].slice(0,2).map(r=>({...r,deathStages:[...r.deathStages],deathFrames:[...r.deathFrames],winnerFrames:[...r.winnerFrames],koFrames:[...r.koFrames],timeFrames:[...r.timeFrames]})),
   contacts:[...records.contacts.values()],...obs};
  console.log(JSON.stringify({renjiSecondResult:proof}));

@@ -13,7 +13,7 @@ import {ownsArcadeNarutoType5Fatal} from "./stock-arcade-naruto-down-j-death.mjs
 import {ownsArcadeNarutoJ4Fatal} from "./stock-arcade-naruto-j4-death.mjs";
 import {isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
 import {ownsBattleTimeout} from "./battle-clock.mjs";
-import {createCandidateRoundWinner,advanceCandidateRoundWinner} from "./stock-arcade-candidate-round-actors.mjs";
+import {createCandidateRoundWinner,createArcadeRenjiSecondRoundWinner,advanceCandidateRoundWinner} from "./stock-arcade-candidate-round-actors.mjs";
 import {isRoundCandidate,isForestRoundCandidate,isMatchingForestEnrollment} from "./stock-arcade-round-candidate.mjs";
 import {ownsNarutoZhao3Death} from "./stock-naruto-zhao3-death.mjs";
 import {createStockRoundFlow,advanceStockRoundNumber,advanceStockRoundUi,finishStockRoundWorld,readStockRoundFlow} from "./stock-round-flow.mjs";
@@ -180,7 +180,7 @@ export function createStockRematchTimeResult({mode=21,mission=null,resources=nul
       if(e.type==="sound")ending.play(e.soundId);
       else if(e.type==="camera-focus-winner")camera=victory.camera.applyStockSettlementCameraCue(
         victory.camera.createStockSettlementCamera(battle.camera),e);
-      else if(e.type==="winner-pose"){winner=mode22Sasuke&&e.seat===1?mode22Sasuke.createWinner():candidateEntry&&e.seat===2?createCandidateRoundWinner(candidateEntry):victory.pose.createStockWinnerPose(e.seat===1?battle.p1.id:battle.p2.id,e.seat);if(candidateEntry&&e.seat===2&&winner?.sound)playCandidateBuffer(winner.sound);}
+      else if(e.type==="winner-pose"){winner=mode22Sasuke&&e.seat===1?mode22Sasuke.createWinner():candidateEntry&&e.seat===2?(opposite?createArcadeRenjiSecondRoundWinner(candidateEntry,{mission,resources,receipts,battle,outcome:card.core.result}):createCandidateRoundWinner(candidateEntry)):victory.pose.createStockWinnerPose(e.seat===1?battle.p1.id:battle.p2.id,e.seat);if(candidateEntry&&e.seat===2&&winner?.sound)playCandidateBuffer(winner.sound);}
       if(["transition-in","start-next-round","return-select"].includes(e.type))
         transfer=transition.core.applyStockResultTransitionCue(transfer,e).state;
       if(e.type==="start-next-round"){

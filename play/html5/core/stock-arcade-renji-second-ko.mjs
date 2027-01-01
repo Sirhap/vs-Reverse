@@ -7,7 +7,7 @@ import {createArcadeBleachNarutoStrike,ownsBleachArcadeTarget} from "./stock-arc
 import {isArcadeNarutoPlayer,readArcadeNarutoPlayerJ,retainArcadeNarutoGauges,stepArcadeNarutoPlayer,captureArcadeNarutoRender} from "./stock-arcade-naruto-player.mjs";
 import {addStockSingleArcadeHitScore,addStockSingleArcadeRoundEndScore} from "./stock-single-arcade-score.mjs";
 import {stockHitEffectFreezeFrames,stockContactEffectFreezeFrames} from "./stock-hit-effect-freeze.mjs";
-const f=Object.freeze;
+const f=Object.freeze,idle=f({action:"idle",left:false,right:false});
 const qi=(a,power,rate)=>Math.min(300,a.qi+Math.min(rate===.17?15:20,power*rate));
 
 export function createArcadeRenjiSecondKoAdapter({resources,receipts,clock}={}){
@@ -48,12 +48,13 @@ export function createArcadeRenjiSecondKoAdapter({resources,receipts,clock}={}){
   return f({p1:a,p2:b,contacts:f([row]),freeze:stockContactEffectFreezeFrames(row)});
  }
  function consumeFatal(hit,winner,loser,ctx){
-  if(!active(ctx)||!naruto(winner)||!renji(loser))return null;
+  if(!active(ctx)||!((naruto(winner)&&renji(loser))||(renji(winner)&&naruto(loser))))return null;
+  const seat=winner.slot==="p1"?1:2;
   const death=beginArcadeRenjiSecondGroundKo({mission,entry,resources,receipts,hit,attacker:winner,victim:loser,
     autoEndRoundAble:ctx.actionEnabled,endLocked:false,isTimerOver:clock.snapshot().isTimerOver});
   if(!death)return null;
   const vo=hit.hitVO,scoreBefore=score,priorId=lastMainHitVO?.id??null;
-  {
+  if(seat===1){
     score=addStockSingleArcadeRoundEndScore(score,{mode:20,keyMode:mission.keyMode,winnerTeam:1,loserHp:0,
       p1Hp:winner.hp,p1HpMax:winner.hpMax,lastMainHitIdAtDie:priorId});
   }
@@ -61,18 +62,22 @@ export function createArcadeRenjiSecondKoAdapter({resources,receipts,clock}={}){
   const a=retain(winner,{qi:qi(winner,vo.power,.17)}),b=retain(loser,{hp:0,alive:false,isAlive:false,
     actionState:21,active:"hurt",pose:"ko-hurt",frame:death.frame,phase:death.phase,vecX:death.hurtVelocity.x,vecY:0,
     candidateJ:null,cachedBodyFrame:null,hitGap:4,canBeHit:false,isAllowBeHit:false,qi:qi(loser,vo.power,.08)});
-  if(!a||!b||!naruto(a)||!renji(b))throw Error("Lost signed R2 fatal actor ownership");
-  score=scoreHit(score,hit,b.actionState);lastMainHitVO=vo;
-  const row=f({kind:"ko",attacker:"p1",target:"p2",frame:hit.frame,hitVO:vo,
+  if(!a||!b||!(seat===1?naruto(a)&&renji(b):renji(a)&&naruto(b)))throw Error("Lost signed R2 fatal actor ownership");
+  if(seat===1){score=scoreHit(score,hit,b.actionState);lastMainHitVO=vo;}
+  const row=f({kind:"ko",attacker:seat===1?"p1":"p2",target:seat===1?"p2":"p1",frame:hit.frame,hitVO:vo,
     hpBefore:hit.hpBefore,hpAfter:0,hitType:vo.hitType,hitCenter:f({x:hit.hitRect.x+hit.hitRect.width/2,y:hit.hitRect.y+hit.hitRect.height/2}),
     scoreProof:f({priorMainHitIdAtDie:priorId,targetActionState:b.actionState,before:scoreBefore,afterDie:dieScore,afterMainHit:score})});
-  return f({p1:a,p2:b,ko:death,contacts:f([row]),freeze:stockHitEffectFreezeFrames(vo.hitType)});
+  return f({p1:seat===1?a:b,p2:seat===1?b:a,ko:death,contacts:f([row]),freeze:stockHitEffectFreezeFrames(vo.hitType)});
  }
  function advanceWinner(a,b,ctx){
-  if(!enrollment()||a?.alive!==true||b?.alive!==false||a.actionState===61||!naruto(a))return null;
+  if(!enrollment()||a?.alive!==true||b?.alive!==false||a.actionState===61||!(naruto(a)||renji(a)))return null;
   const context={...ctx,mode:20,stage,resources,receipts,arcadeMission:mission,actionEnabled:false};
-  const r=stepArcadeNarutoPlayer(a,mission,b,{},context);
-  return !r||r.boundary||r.shot?null:captureArcadeNarutoRender(r.actor,mission);
+  if(naruto(a)){
+    const r=stepArcadeNarutoPlayer(a,mission,b,{},context);
+    return !r||r.boundary||r.shot?null:captureArcadeNarutoRender(r.actor,mission);
+  }
+  const n=lane.advance(a,b,idle,context);
+  return n?lane.capture(n):null;
  }
  return f({lane,consumePlayerContact,consumeFatal,advanceWinner,read:()=>f({score,lastMainHitId:lastMainHitVO?.id??null})});
 }

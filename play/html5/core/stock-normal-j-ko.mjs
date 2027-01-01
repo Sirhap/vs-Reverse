@@ -1,4 +1,5 @@
 import {isArcadeRenjiSecondRoundEnrollment,qualifyArcadeRenjiSecondGroundK1} from "./stock-arcade-bleach-second-round-enrollment.mjs";
+import {readRenjiFirstJHitVO} from "./stock-renji-first-j.mjs";
 import {claimMode22SasukeFatal} from "./stock-mode22-sasuke-player.mjs";
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
 import {isOriginalMode22SasukePlayerEntry} from "./original-arcade-candidate-entry.mjs";
@@ -318,15 +319,14 @@ export function beginArcadeBleachGroundKo({mission,entry,resources,receipts,hit,
 export function beginArcadeRenjiSecondGroundKo({mission,entry,resources,receipts,hit,victim,attacker,autoEndRoundAble,endLocked,isTimerOver,simultaneous=false,counterContact=false}={}){
   if(!isArcadeRenjiSecondRoundEnrollment(mission,entry,resources,receipts))return null;
   const stage=resources.map.stage,proof=qualifyArcadeRenjiSecondGroundK1({mode:resources.mode,stage,attacker,victim,hit,autoEndRoundAble,endLocked,isTimerOver,simultaneous,counterContact});
-  // Only the P1 direct KO has completed a real R2 series. The reverse
-  // source qualification is retained for tests, but cannot mint a death.
-  if(!proof||proof.seat!==1)return null;
-  const {seat,pushX}=proof,source=readArcadeNarutoPlayerJ(attacker,mission)?.hitVO;
-  if(source!==hit.hitVO||!isArcadeNarutoPlayer(attacker,mission))return null;
+  if(!proof)return null;
+  const {seat,pushX}=proof;
+  const player=seat===1,source=player?readArcadeNarutoPlayerJ(attacker,mission)?.hitVO:readRenjiFirstJHitVO(entry.firstJ,attacker.candidateJ);
+  if(source!==hit.hitVO||!isArcadeNarutoPlayer(player?attacker:victim,mission))return null;
   const args={mission,entry,resources,receipts,attacker,victim};
-  if(!claimBleachNarutoFatal(hit,args))return null;
+  if(!(player?claimBleachNarutoFatal(hit,args):claimArcadeNarutoFatal(hit,args)))return null;
   return makeGroundDeath(20,{fighterId:attacker.id,seat},{fighterId:victim.id,seat:3-seat},source,{x:pushX,y:0},
-    candidateFighters.renji,{mission,candidateEntry:entry,forestStage:stage});
+    player?candidateFighters.renji:fighters.naruto,{mission,candidateEntry:entry,forestStage:stage});
 }
 function staysOnFloor(victim,hit,floor){
   const hold=Math.max(4,Math.round(hit.hurtTime/1000*30)+3)+1;

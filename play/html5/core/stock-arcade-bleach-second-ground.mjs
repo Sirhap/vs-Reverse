@@ -86,7 +86,7 @@ export function createArcadeBleachSecondGround({resources,receipts,cast,camera,c
    if(!outcome){reason=ordinary?.fatal?"r2-p1-ko-source":"r2-source-hit";return {p1,p2};}
   }else if(counter){
    if(counter.boundary){reason=counter.boundary;return {p1,p2};}
-   if(counter.fatal){reason="r2-p2-ko-result";return {p1,p2};}
+   if(counter.fatal){outcome=contact.consumeFatal(counter.fatal,p2,p1,ctx);if(!outcome){reason="r2-p2-ko-source";return {p1,p2};}}
    else{outcome={p1:counter.actor,p2:lane.retainGauges(p2,{qi:Math.min(300,p2.qi+counter.hit.hitVO.power*.17)}),contacts:[counter.hit],freeze:stockContactEffectFreezeFrames(counter.hit)};}
    spent=true;
   }

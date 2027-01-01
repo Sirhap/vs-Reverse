@@ -15,7 +15,7 @@ try{
  const trial=process.env.BVN_BLEACH_GROUND??"player",rival=process.env.BVN_BLEACH_RIVAL??"uryuu";p.on("pageerror",e=>errors.push(e.message));
  const heldAirJ=process.env.BVN_HELD_AIR_J_U==="1"&&trial==="air-j-u-hit-link";
  const r2Control=process.env.BVN_BLEACH_R2_CONTROL??"",winnerNext=!!process.env.BVN_BLEACH_WINNER_NEXT,r2Result=process.env.BVN_BLEACH_R2_RESULT??"";
- assert(!r2Result||r2Result==="player-ko"&&!r2Control&&winnerNext&&Number(process.env.BVN_BLEACH_SECOND_DRAW)>=2/3);
+ assert(!r2Result||["player-ko","cpu-ko"].includes(r2Result)&&!r2Control&&winnerNext&&Number(process.env.BVN_BLEACH_SECOND_DRAW)>=2/3);
  assert(["","jump-ordinary","guard","clock-only"].includes(r2Control));assert(!r2Control||winnerNext&&Number(process.env.BVN_BLEACH_SECOND_DRAW)>=2/3,"R2 controlled paths require original Renji draw");
  const thirdDraw=process.env.BVN_BLEACH_THIRD_DRAW===undefined?null:Number(process.env.BVN_BLEACH_THIRD_DRAW);
  assert(thirdDraw===null||r2Result==="player-ko"&&thirdDraw>=0&&thirdDraw<1);

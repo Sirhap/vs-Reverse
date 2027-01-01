@@ -1,3 +1,5 @@
+import {isArcadeRenjiSecondRoundEnrollment} from "./stock-arcade-bleach-second-round-enrollment.mjs";
+import {ownsStockNormalJKo} from "./stock-normal-j-ko.mjs";
 // Paint only the verified fighter's result rows. Ordinary KOs retain their down cel;
 // doLose (state 62) and living getup are NOT called by GameEndCtrl on a round loss.
 import {ownsStockTeamFinalRenji} from "./stock-team-battle-world.mjs";
@@ -34,6 +36,16 @@ export function createCandidateRoundWinner(entry,{seat=2,resources=null,member=n
   if(!isRoundCandidate(entry)||!win[entry.id]||entry.id==="sakura"&&!entry.actor.reactions)return null;
   const first=entry.id==="gaara"?entry.reactions.pose("win",0):{frame:win[entry.id].start,child:["madara","ichigo_zero"].includes(entry.id)?2:0};
   return own(entry,{id:entry.id,seat,actionState:61,...first,sound:entry.id==="pain"?entry.reactions.sound(first.frame):null,...(entry.id==="gaara"?{age:0}:{})});
+}
+// Renji's original P2 victory may be opened only by the real R2 outcome.
+// The older TEAM final-Renji seat1 gate remains unchanged.
+export function createArcadeRenjiSecondRoundWinner(entry,{mission,resources,receipts,battle,outcome}={}){
+  if(!isArcadeRenjiSecondRoundEnrollment(mission,entry,resources,receipts)||battle?.mode!==20||
+    battle.arcadeMission!==mission||battle.stage!==resources.map.stage||outcome?.winner!==2||outcome.loser!==1||outcome.draw!==false||
+    battle.p1?.id!=="naruto"||battle.p2?.id!=="renji"||battle.p2.alive!==true||battle.p2.hp<=0)return null;
+  const ko=battle.phase==="ko-result"&&outcome.cause==="ko"&&ownsStockNormalJKo(battle.ko,20,mission,entry)&&battle.ko.result.winner===2&&battle.p1.hp===0&&battle.p1.alive===false;
+  if(!ko)return null;
+  return own(entry,{id:"renji",seat:2,actionState:61,frame:win.renji.start,child:0,sound:null});
 }
 export function advanceCandidateRoundWinner(entry,pose,animation){
   if(!isRoundCandidate(entry)||poses.get(pose)!==entry)return null;
