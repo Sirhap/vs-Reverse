@@ -223,7 +223,10 @@ export function stepJumpPreview(state, sample = {}, {
     if(admitDrop)event="drop";
     // Only the signed training bridge exposes the source air/drop grants;
     // ordinary preview remains the original bounded single-jump lane.
-    const natural = admitGround||admitDrop||airJumpEnabled&&active&&fixed.inAir&&!releaseRequired ? input : { left: input.left, right: input.right };
+    // A passive ledge fall grants K during this same world before polling it.
+    // Only an already admitted air-jump lane may use that fresh grant.
+    const admitAir = airJumpEnabled&&fixed.inAir&&!releaseRequired&&(active||jumpEnabled);
+    const natural = admitGround||admitDrop||admitAir ? input : { left: input.left, right: input.right };
     const polled = pollStockJump(fixed, natural, options);
     const stepped = animation ? stepStockJumpAnimation(polled, options) : polled;
     childFrame = state.evidence.childFrame;
