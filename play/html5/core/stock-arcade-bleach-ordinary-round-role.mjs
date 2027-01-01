@@ -84,3 +84,17 @@ export function qualifyStockArcadeBleachOrdinaryGroundK1({role,mode,stage,attack
      (a.active!=="candidate-j"||hit.attacker!=="p2"||hit.target!=="p1"||hit.hitType!==vo.hitType||hit.hurtVelocity?.x!==pushX||hit.hurtVelocity?.y!==0)))return null;
  return f({seat:p1?1:2,pushX});
 }
+
+// Only living unequal ordinary idle leads may finish the zero world callback.
+// This is a source shape gate, not a clock receipt or result. The enrolled
+// stage and actual actors must still be validated by the host/result owner.
+export function qualifyStockArcadeBleachOrdinaryTimeout({role,mode,stage,p1:a,p2:b}={}){
+ if(role!==readStockArcadeBleachOrdinaryRoundSource("ichigo_wanjie")||mode!==20||stage?.id!==role.map||
+   a?.id!=="naruto"||a.slot!=="p1"||b?.id!==role.id||b.slot!=="p2"||
+   !Number.isFinite(a.hp)||!Number.isFinite(b.hp)||a.hp<=0||b.hp<=0||a.hp===b.hp)return false;
+ return [a,b].every(v=>v.actorSymbol===(v.id==="naruto"?737:role.death.actorSymbol)&&v.alive===true&&
+   v.heavy===(v.id==="naruto"?3:role.death.heavy)&&v.attackRate===1&&v.grounded===true&&v.inAir===false&&
+   v.isTouchBottom===true&&!v.isTouchSide&&v.y===stage.playerBottom&&v.x>stage.left&&v.x<stage.right&&
+   v.active==="move"&&v.pose==="idle"&&v.actionState===0&&v.frame===1&&v.cachedBodyFrame===1&&
+   v.vecX===0&&v.vecY===0&&!v.vec2X&&!v.vec2Y&&!v.candidateJ);
+}

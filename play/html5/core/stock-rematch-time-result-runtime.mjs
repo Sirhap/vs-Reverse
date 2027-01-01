@@ -137,7 +137,7 @@ export function createStockRematchTimeResult({mode=21,mission=null,resources=nul
     if(mode===20&&(battle.arcadeMission!==mission||battle.phase==="time-over"&&!ownsBattleTimeout(battle.clock,battle.result)))return battle;
     if(mode22Sasuke&&(!mode22Sasuke.ownsPair(battle.p1,battle.p2)||battle.stage!==resources.map.stage||battle.phase==="time-over"&&!ownsBattleTimeout(battle.clock,battle.result)))return battle;
     if(forest&&battle.stage!==resources.map.stage)return battle;
-    if(opposite&&battle.phase==="time-over"&&(opposite.id!=="renji"||battle.ordinaryTimeoutWorld!==true||![1,2].includes(battle.result.outcome?.winner)))return battle; // Ordinary idle TIME leads only.
+    if(opposite&&battle.phase==="time-over"&&(battle.ordinaryTimeoutWorld!==true||!(opposite.id==="renji"?[1,2].includes(battle.result.outcome?.winner):opposite.id==="ichigo_wanjie"&&battle.result.outcome?.winner===2)))return battle; // Ordinary idle TIME leads only.
     if(candidateEntry&&(!isRoundCandidate(candidateEntry,battle.p2?.id)||battle.arcadeMission!==mission||
       battle.p1?.id!==(isStockArcadeBleachFirstStage(mission)||opposite?"naruto":"ichigo")||battle.phase==="time-over"&&!ownsBattleTimeout(battle.clock,battle.result)||battle.phase==="ko-result"&&(battle.ko?.candidateEntry!==candidateEntry||battle.ko?.forestStage&&battle.stage!==battle.ko.forestStage)))return battle;
     if(battle.phase==="ko-result"&&((mode===22&&(!ko||!ownsCpuKo(battle.ko)))||

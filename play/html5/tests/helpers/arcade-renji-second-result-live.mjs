@@ -247,7 +247,7 @@ export function chooseOrdinaryResultObserverMs(kind,g,{fast=false,direction=null
 // R2 active entry. The driver only advances elapsed browser callbacks and
 // trusted physical keyboard input; any unsupported source action is a fail.
 export async function runRenjiSecondResultFixture(p,{read,kind,errors=[],maxSteps=16000,shot,third=false,fourth=false,fast=false}={}){
- assert(kinds.includes(kind)&&(!fourth||kind==="player-ko")&&(!third||["player-ko","cpu-ko"].includes(kind))&&!(third&&fourth));
+ assert(kinds.includes(kind)&&(!fourth||kind==="player-ko")&&(!third||["player-ko","cpu-ko","cpu-time"].includes(kind))&&!(third&&fourth));
  const key=fourth?"r4":third?"r3":"r2",active=fourth?"bleach-fourth-active":third?"bleach-third-active":"bleach-second-active",intro=fourth?"bleach-fourth-intro":third?"bleach-third-intro":"bleach-second-intro";
  let state=await read(),g=state[key].ground,direction=null,attack=false;
  assert.equal(state.a.phase,active);assert.equal(state.a.loaded.jobs,6);

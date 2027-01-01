@@ -19,34 +19,36 @@ export async function installRenjiSecondContinueObserver(p){
  });
 }
 
-export async function runRenjiSecondContinueFixture(p,{read,wait,tap,proof,choice,errors=[],shot}){
+export async function runRenjiSecondContinueFixture(p,{read,wait,tap,proof,choice,third=false,errors=[],shot}){
  assert(["yes","no"].includes(choice));
  const time=proof.kind==="cpu-time";
  assert(proof.kind==="cpu-ko"||time&&choice==="no","the true TIME exit is used only for the new NO trial");
- assert.equal(proof.missionDraws,2);
+ const index=third?2:1,enemy=third?"ichigo_wanjie":"renji",score=third?73600:36800,draws=third?3:2,hp=third?470:480;
+ assert(!third||time&&choice==="no");
+ assert.equal(proof.missionDraws,draws);
  assert.deepEqual([proof.receipt.winner,proof.receipt.p1Wins,proof.receipt.p2Wins,proof.receipt.completedRound,proof.receipt.cause],[2,0,2,2,time?"time-over":"ko"]);
  if(time){
   assert.deepEqual(proof.rounds.map(r=>[r.round,r.timeout?.clock.displayTime,r.timeout?.clock.isTimerOver,r.timeout?.p1,r.timeout?.p2,r.timeout?.alive]),
-   [[1,0,true,480,500,[true,true]],[2,0,true,480,500,[true,true]]]);
+   [[1,0,true,hp,500,[true,true]],[2,0,true,hp,500,[true,true]]]);
   assert.equal(proof.contacts.length,2);
  }
- assert.equal(proof.score,36800);
+ assert.equal(proof.score,score);
  let w=await wait(r=>r.a.phase==="continue"&&r.a.continue?.frame===50,"actual Renji R2 loss original Continue F50");
  assert.deepEqual(w.a.series,proof.receipt);
- assert.deepEqual([w.a.mission.index,w.a.mission.p2.fighter,w.a.mission.score,w.a.continue.arrow],[1,"renji",36800,"yes"]);
+ assert.deepEqual([w.a.mission.index,w.a.mission.p2.fighter,w.a.mission.score,w.a.continue.arrow],[index,enemy,score,"yes"]);
  const source=w.a.seriesClock;
- assert.equal(source.sourceIndex,1);assert.deepEqual(source.receipt,proof.receipt);
+ assert.equal(source.sourceIndex,index);assert.deepEqual(source.receipt,proof.receipt);
  assert.equal(source.clock.round,3);assert.deepEqual(source,proof.seriesClock);
  if(time)assert.deepEqual([source.clock.renderTimeFrame,source.clock.isTimerOver],[0,false]);
- assert.equal(await p.evaluate(()=>window.missionDraws),2);
+ assert.equal(await p.evaluate(()=>window.missionDraws),draws);
  await p.clock.runFor(2100);assert.equal((await read()).a.continue.frame,50);
  if(choice==="no"){
   await p.keyboard.press("d");assert.equal((await read()).a.continue.arrow,"no");
   await p.keyboard.press("j");assert.equal((await read()).a.continue.frame,55);
   w=await wait(r=>r.a.phase==="game-over"&&r.a.continue.frame===238,"actual Renji R2 NO original GameOver F238");
   assert.equal(w.a.continue.arrow,"back");assert.deepEqual(w.a.series,proof.receipt);
-  assert.deepEqual([w.a.mission.index,w.a.mission.p2.fighter,w.a.mission.score],[1,"renji",36800]);
-  assert.equal(await p.evaluate(()=>window.missionDraws),2);
+  assert.deepEqual([w.a.mission.index,w.a.mission.p2.fighter,w.a.mission.score],[index,enemy,score]);
+  assert.equal(await p.evaluate(()=>window.missionDraws),draws);
   const cues=await p.evaluate(()=>window.r2ContinueCues);
   for(const cue of [["start",359424,22050,2,true],["start",8976,11025,1,false],["start",434304,44100,2,false],["stop",359424,22050,2,true],["start",14288,11025,1,false]])
    assert(cues.some(c=>JSON.stringify(c)===JSON.stringify(cue)),JSON.stringify(cues));
@@ -55,8 +57,8 @@ export async function runRenjiSecondContinueFixture(p,{read,wait,tap,proof,choic
   await tap(395,523);
   await wait(r=>r.t?.generation>generation&&r.t.boot?.phase==="logo","actual Renji R2 BACK to original Logo");
   await wait(r=>r.t?.generation>generation&&r.t.phase==="title"&&r.t.boot.phase==="title","actual Renji R2 Logo to new Title");
-  assert.equal(await p.evaluate(()=>window.missionDraws),2);assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({renjiSecondContinue:{choice,source,frames:[50,55,238],score:36800,index:1,draws:2,cues,titleReturn:generation+1}}));
+  assert.equal(await p.evaluate(()=>window.missionDraws),draws);assert.deepEqual(errors,[]);
+  console.log(JSON.stringify({[third?"bankaiThirdContinue":"renjiSecondContinue"]:{choice,source,frames:[50,55,238],score,index,draws,cues,titleReturn:generation+1}}));
   return;
  }
  await p.keyboard.press("j");

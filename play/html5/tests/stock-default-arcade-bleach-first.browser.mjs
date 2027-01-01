@@ -30,7 +30,8 @@ try{
  const thirdDraw=process.env.BVN_BLEACH_THIRD_DRAW===undefined?null:Number(process.env.BVN_BLEACH_THIRD_DRAW);
  assert(thirdDraw===null||r2Result==="player-ko"&&thirdDraw>=0&&thirdDraw<1);
  const thirdIntro=thirdDraw!==null&&Math.floor(thirdDraw*3)===0,thirdResult=process.env.BVN_BLEACH_R3_RESULT??"";
- assert(!thirdResult||thirdIntro&&["player-ko","cpu-ko"].includes(thirdResult));
+ assert(!thirdResult||thirdIntro&&["player-ko","cpu-ko","cpu-time"].includes(thirdResult));
+ const thirdContinue=process.env.BVN_BLEACH_R3_CONTINUE??"";assert(!thirdContinue||thirdContinue==="no"&&thirdResult==="cpu-time");
  const fourthResult=process.env.BVN_BLEACH_R4_RESULT??"",fourthOpening=process.env.BVN_BLEACH_R4_OPEN==="1"||!!fourthResult;assert(!fourthOpening||thirdResult==="player-ko");
  assert(!fourthResult||fourthResult==="player-ko");
  const fifthOpening=process.env.BVN_BLEACH_R5_OPEN==="1";assert(!fifthOpening||fourthResult==="player-ko");
@@ -710,7 +711,7 @@ try{
   const voices=await p.evaluate(()=>window.bleachWinnerAudio.slice());
   assert.deepEqual(voices.map(v=>v.slice(0,2)),[[107712,false],[459072,true]]);
   assert.equal(voices[1][2]-voices[0][2],6500);
-  if(r2Continue)await installRenjiSecondContinueObserver(p);
+  if(r2Continue||thirdContinue)await installRenjiSecondContinueObserver(p);
   if(r2Result)await installRenjiSecondResultControl(p,r2Result);
   if(r2Zhao3)await installRenjiSecondZhao3Live(p);
   await tap(400,552);let r=await read();assert.equal(r.a.winner.phase,"transition");
@@ -779,7 +780,8 @@ try{
         if(thirdResult){
           assertArcadeBleachThirdOpening(won.a,next.a,next.r3,observed,3);
           const r3proof=await runRenjiSecondResultFixture(p,{read:fifthOpening?createArcadeResultObserver(p,3):read,kind:thirdResult,third:true,fast:true,errors,shot:process.env.BVN_BLEACH_R3_SHOT});
-          assert.equal(r3proof.score,thirdResult==="cpu-ko"?73600:106400);
+          assert.equal(r3proof.score,thirdResult.startsWith("cpu")?73600:106400);
+          if(thirdContinue)await runRenjiSecondContinueFixture(p,{read,wait,tap,proof:r3proof,choice:thirdContinue,third:true,errors,shot:process.env.BVN_BLEACH_R3_CONTINUE_SHOT});
           if(fourthOpening){
             await runArcadeBleachFourthOpening(p,{read,wait,tap,mid,proof:r3proof,errors,shot:process.env.BVN_BLEACH_R4_INTRO_SHOT,winnerShot:process.env.BVN_BLEACH_R3_WINNER_SHOT});
             if(fourthResult){

@@ -123,3 +123,12 @@ test("R3 CPU assertion requires raw 30 even on last true 20 HP, exact 17 contact
  const missing=bankaiProof();missing.draws.winnerChildren.pop();assert.throws(()=>verify(missing),/36-child/);
  const pcm=bankaiProof();pcm.draws.audio=pcm.draws.audio.filter(a=>a[0]!==58204);assert.throws(()=>verify(pcm));
 });
+
+test("R3 CPU TIME needs one raw30 lead per round, actual unequal both-alive at zero, no KO score",()=>{
+ const check=p=>assertRenjiSecondResultEvidence(p,"cpu-time",{third:true});
+ assert.doesNotThrow(()=>check(bankaiProof(true)));
+ const tie=bankaiProof(true);tie.rounds[0].timeout.p1=500;assert.throws(()=>check(tie));
+ const died=bankaiProof(true);died.rounds[0].timeout.alive[0]=false;assert.throws(()=>check(died));
+ const extra=bankaiProof(true);extra.contacts.push(extra.contacts[0]);assert.throws(()=>check(extra));
+ const scored=bankaiProof(true);scored.score+=16;assert.throws(()=>check(scored));
+});

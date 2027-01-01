@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
 import * as missions from "../core/stock-arcade-mission.mjs";
-import {readStockArcadeBleachOrdinaryRoundSource,readStockArcadeBleachOrdinaryRoundRole,qualifyStockArcadeBleachOrdinaryGroundK1} from "../core/stock-arcade-bleach-ordinary-round-role.mjs";
+import {readStockArcadeBleachOrdinaryRoundSource,readStockArcadeBleachOrdinaryRoundRole,qualifyStockArcadeBleachOrdinaryGroundK1,qualifyStockArcadeBleachOrdinaryTimeout} from "../core/stock-arcade-bleach-ordinary-round-role.mjs";
 import {STOCK_ARCADE_BANKAI_ORDINARY} from "../core/stock-arcade-bleach-third-ordinary.mjs";
 import {readStockFirstJHitVO} from "../core/stock-first-j.mjs";
 
@@ -73,4 +73,33 @@ test("Source-only ordinary geometry distinguishes R2 damage and R3 30-power oppo
  assert.equal(r3.hit.hitVO.power,30);
  const tooWeak=shape(bankai,1);tooWeak.victim.hp=30;tooWeak.hit.hpBefore=30;
  assert.equal(qualifyStockArcadeBleachOrdinaryGroundK1(tooWeak),null);
+});
+
+
+test("Bankai CPU fatal at HP20 consumes raw original K1 30, not a truncated/reconstructed HitVO",()=>{
+ const role=readStockArcadeBleachOrdinaryRoundSource("ichigo_wanjie"),req=shape(role,2);
+ const actualRaw30={...req,victim:{...req.victim,hp:20},hit:{...req.hit,hpBefore:20,hpAfter:0}};
+ assert.equal(actualRaw30.hit.hitVO.power,30);
+ assert.deepEqual(qualifyStockArcadeBleachOrdinaryGroundK1(actualRaw30),{seat:2,pushX:-2});
+ assert.equal(qualifyStockArcadeBleachOrdinaryGroundK1({...actualRaw30,hit:{...actualRaw30.hit,hitVO:{...actualRaw30.hit.hitVO,power:20}}}),null);
+ assert.equal(qualifyStockArcadeBleachOrdinaryGroundK1({...actualRaw30,victim:{...actualRaw30.victim,hp:31},hit:{...actualRaw30.hit,hpBefore:31}}),null);
+});
+
+test("ordinary TIME source shape admits both actual living unequal leads only, never a draw/result receipt",async()=>{
+ const role=readStockArcadeBleachOrdinaryRoundSource("ichigo_wanjie"),req=shape(role,2);
+ const idle=a=>({...a,hp:500,pose:"idle",active:"move",actionState:0,frame:1,cachedBodyFrame:1,vecX:0,vecY:0,candidateJ:null});
+ const p1=idle(req.victim),p2=idle(req.attacker),src={role,mode:20,stage:req.stage,p1,p2};
+ const {resolveTimeout}=await import("../core/battle-clock.mjs");
+ assert.equal(qualifyStockArcadeBleachOrdinaryTimeout({...src,p1:{...p1,hp:470}}),true);
+ assert.equal(qualifyStockArcadeBleachOrdinaryTimeout({...src,p2:{...p2,hp:480}}),true);
+ assert.deepEqual(resolveTimeout(470,500),{winner:2,loser:1,draw:false});
+ assert.deepEqual(resolveTimeout(500,480),{winner:1,loser:2,draw:false});
+ assert.equal(qualifyStockArcadeBleachOrdinaryTimeout(src),false);
+ assert.deepEqual(resolveTimeout(500,500),{winner:null,loser:null,draw:true});
+ for(const bad of [{...p1,hp:0},{...p1,hp:470,alive:false},{...p1,hp:470,isTouchSide:true},{...p1,hp:470,inAir:true},
+   {...p1,hp:470,vecX:1},{...p1,hp:470,vec2X:1},{...p1,hp:470,pose:"walk",frame:15,cachedBodyFrame:15},
+   {...p1,hp:470,candidateJ:{}},{...p1,hp:470,actorSymbol:642},{...p1,hp:470,cachedBodyFrame:15}])
+  assert.equal(qualifyStockArcadeBleachOrdinaryTimeout({...src,p1:bad}),false);
+ assert.equal(qualifyStockArcadeBleachOrdinaryTimeout({...src,p1:{...p1,hp:470},stage:{...req.stage,id:"xianshi"}}),false);
+ assert.equal(qualifyStockArcadeBleachOrdinaryTimeout({...src,p1:{...p1,hp:470},role:{...role}}),false);
 });
