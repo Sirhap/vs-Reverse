@@ -15,9 +15,10 @@ export const readStockArcadeWinnerOrigin=m=>advanced.get(m)??oppositeAdvanced.ge
 export const isStockArcadeOppositeWinnerSecondStage=m=>oppositeAdvanced.has(m)&&m.index===1||isContinuedStockOppositeSecondStage(m);
 export const isStockArcadeOppositeWinnerThirdStage=m=>oppositeAdvanced.has(m)&&m.index===2;
 export const isStockArcadeOppositeWinnerFourthStage=m=>oppositeAdvanced.has(m)&&m.index===3;
-// Only the existing signed Naruto first, Renji R2, and Bankai R3 stages
+export const isStockArcadeOppositeWinnerFifthStage=m=>oppositeAdvanced.has(m)&&m.index===4;
+// Only the existing signed Naruto first, Renji R2, Bankai R3 and Kenpachi R4 stages
 // may consume a real Naruto middle-result receipt.
-export const isStockArcadeNarutoResultStage=m=>isStockArcadeBleachFirstStage(m)||isStockArcadeOppositeWinnerSecondStage(m)&&m.p2.fighter==="renji"||isStockArcadeOppositeWinnerThirdStage(m)&&m.p2.fighter==="ichigo_wanjie";
+export const isStockArcadeNarutoResultStage=m=>isStockArcadeBleachFirstStage(m)||isStockArcadeOppositeWinnerSecondStage(m)&&m.p2.fighter==="renji"||isStockArcadeOppositeWinnerThirdStage(m)&&m.p2.fighter==="ichigo_wanjie"||isStockArcadeOppositeWinnerFourthStage(m)&&m.p2.fighter==="kenpachi";
 export const isStockArcadeWinnerNextStage=m=>(advanced.has(m)&&m.index===1)||isContinuedStockForest(m);
 export const isStockArcadeWinnerThirdStage=m=>advanced.has(m)&&m.index===2||isContinuedStockRooftop(m);
 export const isStockArcadeWinnerFourthStage=m=>advanced.has(m)&&m.index===3||isContinuedStockWaterfall(m);

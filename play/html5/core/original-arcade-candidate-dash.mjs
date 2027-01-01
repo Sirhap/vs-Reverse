@@ -8,6 +8,7 @@ import {loadOriginalKenpachiDash,isOriginalKenpachiDash} from "./original-stock-
 import {loadOriginalByakuyaWanjieDash,isOriginalByakuyaWanjieDash} from "./original-stock-byakuya-wanjie.mjs";
 import {loadOriginalByakuyaDash,isOriginalByakuyaDash} from "./original-stock-byakuya.mjs";
 import {ICHIGO_WANJIE_SOURCE,loadOriginalIchigoWanjieDash,isOriginalIchigoWanjieDash} from "./original-stock-ichigo-wanjie.mjs";
+import {ICHIGO_XUHUA_SOURCE,loadOriginalIchigoXuhuaDash,isOriginalIchigoXuhuaDash} from "./original-stock-ichigo-xuhua.mjs";
 import {ICHIGO_XUHUA_HALF_SOURCE,loadOriginalIchigoXuhuaHalfDash,isOriginalIchigoXuhuaHalfDash} from "./original-stock-ichigo-xuhua-half.mjs";
 import {ICHIGO_NEIXU_SOURCE,loadOriginalIchigoNeixuDash,isOriginalIchigoNeixuDash} from "./original-stock-ichigo-neixu.mjs";
 import {KENSHIN_SOURCE,loadOriginalKenshinDash,isOriginalKenshinDash} from "./original-stock-kenshin.mjs";
@@ -270,15 +271,19 @@ export async function loadOriginalArcadeCandidateDash({id,signal}={}){
    dispose(){if(owned.delete(pack)){actor.dispose();clip.dispose();}}});
   owned.add(pack);return pack;
  }
- if(id==="ichigo_xuhua_half"){
-  const [actor,clip]=await Promise.all([loadOriginalIchigoXuhuaHalfDash({signal}),loadOriginalGroundDashClip({signal})]);
-  if(!isOriginalIchigoXuhuaHalfDash(actor)||!clip||signal?.aborted){actor?.dispose();clip?.dispose();return null;}
-  const source=ICHIGO_XUHUA_HALF_SOURCE.dash;
+ if(id==="ichigo_xuhua_half"||id==="ichigo_xuhua"){
+  const full=id==="ichigo_xuhua",profile=full?ICHIGO_XUHUA_SOURCE:ICHIGO_XUHUA_HALF_SOURCE;
+  const load=full?loadOriginalIchigoXuhuaDash:loadOriginalIchigoXuhuaHalfDash,owns=full?isOriginalIchigoXuhuaDash:isOriginalIchigoXuhuaHalfDash;
+  const [actor,clip]=await Promise.all([load({signal}),loadOriginalGroundDashClip({signal})]);
+  if(!owns(actor)||!clip||signal?.aborted){actor?.dispose();clip?.dispose();return null;}
+  const source=profile.dash;
   const pack=Object.freeze({id,first:source.start,launch:source.launch,brake:source.brake,idle:source.idle,
-   rawSpeed:ICHIGO_XUHUA_HALF_SOURCE.speed*source.multiplier,offset:source.shadow,audio:clip.audio[18],
+   rawSpeed:profile.speed*source.multiplier,offset:source.shadow,audio:clip.audio[18],
    dust:age=>owned.has(pack)&&clip.read(age)||null,
    body:({frame,x,y,facing})=>owned.has(pack)?actor.bodyArea(frame,x,y,facing):null,
-   draw:(ctx,{frame,x,y,facing},shadow=false)=>owned.has(pack)&&actor.draw(ctx,frame,x,y,facing,0,shadow),
+   // F5 places its own twelve-frame idle child #1864 at F37. F4 retains
+   // the distinct half-hollow source renderer and never supplies F5 media.
+   draw:(ctx,{frame,x,y,facing},shadow=false)=>owned.has(pack)&&actor.draw(ctx,frame,x,y,facing,full&&frame>=37?frame-37:0,shadow),
    dispose(){if(owned.delete(pack)){actor.dispose();clip.dispose();}}});
   owned.add(pack);return pack;
  }

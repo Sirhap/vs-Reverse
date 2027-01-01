@@ -1,9 +1,11 @@
+import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
+import {ICHIGO_XUHUA_SOURCE} from "./original-stock-ichigo-xuhua.mjs";
 import {isStockArcadeKenpachiFourthStage} from "./stock-arcade-bleach-ordinary-round-role.mjs";
 import {createArcadeBleachSecondGround} from "./stock-arcade-bleach-second-ground.mjs";
 // A signed six-job handoff owns this opening; only the recovered village combat may start afterward.
 import {createStockFighterOpticalAreas} from "./stock-fighter-optical-areas.mjs";
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
-import {isStockArcadeOppositeWinnerThirdStage,isStockArcadeOppositeWinnerFourthStage,isStockArcadeOppositeWinnerSecondStage,isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage,isStockArcadeWinnerFourthStage,isStockArcadeWinnerFifthStage,isStockArcadeWinnerSixthStage,isStockArcadeWinnerSeventhStage,isStockArcadeWinnerEighthStage} from "./stock-arcade-winner-flow.mjs";
+import {isStockArcadeOppositeWinnerThirdStage,isStockArcadeOppositeWinnerFourthStage,isStockArcadeOppositeWinnerFifthStage,isStockArcadeOppositeWinnerSecondStage,isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage,isStockArcadeWinnerFourthStage,isStockArcadeWinnerFifthStage,isStockArcadeWinnerSixthStage,isStockArcadeWinnerSeventhStage,isStockArcadeWinnerEighthStage} from "./stock-arcade-winner-flow.mjs";
 import {createArcadeBleachGround} from "./stock-arcade-bleach-ground.mjs";
 import {createArcadeCandidateGround} from "./stock-arcade-candidate-ground.mjs";
 import {bindLocalDuelInput} from "./local-duel-input.mjs";
@@ -27,8 +29,8 @@ import {createLocalDuelHud} from "./local-duel-hud.mjs";
 import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
 export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transfer,buildRequest,onBuilt,onArcadeStageBuilt,onArcadeRoundOpen,onArcadeCombatBoundary,onArcadeResult,koPack,resultPack,winnerArt,controls,effect1,effect2,createFx,
   canvas,ctx,audioContext,poses,takes,hud,opening,roundBuffers,drawTransition,getMusicGain,getSfxGain,fightTime,life}){
-  const {mission,p2,map,bgm}=resources??{},bleach=isStockArcadeBleachFirstStage(mission),opposite=isStockArcadeOppositeWinnerSecondStage(mission)&&mission.p2.fighter==="renji",oppositeThird=isStockArcadeOppositeWinnerThirdStage(mission)&&mission.p2.fighter==="ichigo_wanjie",oppositeFourth=isStockArcadeOppositeWinnerFourthStage(mission),narutoRoute=bleach||opposite||oppositeThird||oppositeFourth,rooftop=isStockArcadeWinnerThirdStage(mission),waterfall=isStockArcadeWinnerFourthStage(mission),uchiha=isStockArcadeWinnerFifthStage(mission),hotSprings=isStockArcadeWinnerSixthStage(mission),fiveKage=isStockArcadeWinnerSeventhStage(mission),madara=isStockArcadeWinnerEighthStage(mission),second=narutoRoute||isStockArcadeWinnerNextStage(mission)||rooftop||waterfall||uchiha||hotSprings||fiveKage||madara,c=second?p2?.stageTwo:p2?.candidate;
-  if(!(second?isOriginalArcadeSecondFighter(c,mission.p2.fighter)&&map?.scene===(oppositeFourth?"zoulang":oppositeThird?"liuhunjie":opposite?"xianshi":bleach?"jianchang":madara?"senlin":fiveKage?"wuyingcun":hotSprings?"wenquan":uchiha?"yuzhibocun":waterfall?"pubu":rooftop?"louding":"senlin"):isStockArcadeCandidateFirstStage(mission)&&isOriginalArcadeCandidateEntry(c,mission.p2.fighter))||resources.mode!==20||
+  const {mission,p2,map,bgm}=resources??{},bleach=isStockArcadeBleachFirstStage(mission),opposite=isStockArcadeOppositeWinnerSecondStage(mission)&&mission.p2.fighter==="renji",oppositeThird=isStockArcadeOppositeWinnerThirdStage(mission)&&mission.p2.fighter==="ichigo_wanjie",oppositeFourth=isStockArcadeOppositeWinnerFourthStage(mission),oppositeFifth=isStockArcadeOppositeWinnerFifthStage(mission),narutoRoute=bleach||opposite||oppositeThird||oppositeFourth||oppositeFifth,rooftop=isStockArcadeWinnerThirdStage(mission),waterfall=isStockArcadeWinnerFourthStage(mission),uchiha=isStockArcadeWinnerFifthStage(mission),hotSprings=isStockArcadeWinnerSixthStage(mission),fiveKage=isStockArcadeWinnerSeventhStage(mission),madara=isStockArcadeWinnerEighthStage(mission),second=narutoRoute||isStockArcadeWinnerNextStage(mission)||rooftop||waterfall||uchiha||hotSprings||fiveKage||madara,c=second?p2?.stageTwo:p2?.candidate;
+  if(!(second?isOriginalArcadeSecondFighter(c,mission.p2.fighter)&&map?.scene===(oppositeFifth?"shihunjietongdao":oppositeFourth?"zoulang":oppositeThird?"liuhunjie":opposite?"xianshi":bleach?"jianchang":madara?"senlin":fiveKage?"wuyingcun":hotSprings?"wenquan":uchiha?"yuzhibocun":waterfall?"pubu":rooftop?"louding":"senlin"):isStockArcadeCandidateFirstStage(mission)&&isOriginalArcadeCandidateEntry(c,mission.p2.fighter))||resources.mode!==20||
     !ownsStockBattleLoadingReceipts(resources,loadingReceipts)||transfer?.buildRequest!==buildRequest||transfer.enemyId!==c.id||
     !isVerifiedOriginalIntroActors(poses)||!isVerifiedOriginalIntroActorAudio(takes)||!audioContext?.createBufferSource||
     !opening||!roundBuffers||!map?.stage||bgm?.[1]?.id!==c.id||bgm?.[2]?.id!=="map")return false;
@@ -44,6 +46,7 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
   const firstAreas=createStockFighterOpticalAreas();let enemyArea=null;
   const layers=map.layers.map(l=>({...l,image:map.images[l.assetId]}));
   let activeVoice=null;
+  const introShake=oppositeFifth?createStockHitEffectTrack(()=>null):null;
   function candidateBuffer(buffer,role){const voice=role==="die"||role==="hurtFly"||role==="hurt";if(voice&&activeVoice)return;const n=audio(buffer);if(voice&&n){activeVoice=n;n.addEventListener("ended",()=>{if(activeVoice===n)activeVoice=null;},{once:true});}}
   function audio(buffer,isMusic=false){
     if(!buffer)return;
@@ -64,7 +67,7 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
   }}
   function paint(){
     const shown=ground?[ground.state().p1,ground.state().p2]:cast;const areas=second?firstAreas(shown):[];if(second){enemyArea=(ground?ground.opponentArea():c.body(cast[1]))??enemyArea;areas[1]=enemyArea;}
-    ctx.clearRect(0,0,800,600);ctx.save();ctx.translate(ground?.shakeX()??0,ground?.shakeY()??0);if(ground?.cinematic?.())ground.drawBack(ctx);paintStagePlanes(ctx,{mapVisible:!ground?.cinematic?.(),camera:ground?.camera()??camera.camera,layers,mapBottom:stage.bottom,actorAreas:areas,drawActors(world){
+    ctx.clearRect(0,0,800,600);ctx.save();ctx.translate(ground?.shakeX()??0,ground?.shakeY()??introShake?.shiftY()??0);if(ground?.cinematic?.())ground.drawBack(ctx);paintStagePlanes(ctx,{mapVisible:!ground?.cinematic?.(),camera:ground?.camera()??camera.camera,layers,mapBottom:stage.bottom,actorAreas:areas,drawActors(world){
       if(ground){ground.draw(world);return;}
       for(const a of cast){
         if(a.id===c.id){if(!c.draw(world,{...a,child:a.actionState===60?0:a.child}))throw Error("Missing candidate root frame");continue;}
@@ -97,11 +100,19 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
       if(world.animation)apply(flow.advanceStockFirstRoundIntroUi(openingState,{callback:"round-ui"}));
     }
     const anim=clock.tick({starting:true,actionEnabled:false}).animation;tick++;let idle;
+    introShake?.advance(anim);
     for(let i=0;i<cast.length;i++){
       const a=cast[i];Object.assign(a,resolveStagePosition(a,{stage}));
       if(!anim)continue;
       if(a.actionState===60){
-        a.frame++;const end=i===0?(narutoRoute?1179:922):c.idle;
+        a.frame++;
+        // The real original Full-Hollow root F989 calls shake(0,6,1000).
+        // Reuse the source EffectCtrl oscillator; the next animation callback
+        // advances it, just as the already signed transformation does.
+        if(introShake&&i===1&&a.id===ICHIGO_XUHUA_SOURCE.id&&a.frame===ICHIGO_XUHUA_SOURCE.opening.shake){
+          introShake.startShake(6,1000);events.push({type:"intro-shake",id:a.id,frame:a.frame,x:0,y:6,ms:1000});
+        }
+        const end=i===0?(narutoRoute?1179:922):c.idle;
         if(a.frame===end){a.actionState=0;a.frame=1;a.child=3;nowSeat=null;
           idle={type:"intro-idle",id:a.id,seat:i+1,sourceFrame:end,drained:true,idleChildFrame:3};events.push(idle);
         }else actorSound(a);
@@ -111,7 +122,7 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
     if(flow.readStockFirstRoundIntro(openingState).opened)finished=true;
   },onPaint(){if(disposed)return;paint();if(parked){loop.pause();return;}
     if(finished&&!active){
-      if(oppositeFourth&&!isStockArcadeKenpachiFourthStage(mission)){parked=true;loop.pause();onArcadeRoundOpen(false);return;}
+      if(oppositeFifth||oppositeFourth&&!isStockArcadeKenpachiFourthStage(mission)){parked=true;loop.pause();onArcadeRoundOpen(false);return;}
       ground=(opposite||oppositeThird||oppositeFourth?createArcadeBleachSecondGround:bleach?createArcadeBleachGround:createArcadeCandidateGround)({resources,receipts:loadingReceipts,cast,camera:camera.camera,clock,controls,context:audioContext,getSfxGain,playBuffer:audio,playCandidateBuffer:candidateBuffer,isCandidateVoiceBusy:()=>!!activeVoice,koPack,resultPack,winnerArt,effect1,effect2,createFx});
       if(!ground){parked=true;loop.pause();onArcadeRoundOpen(false);return;}
       // This route temporarily exposes/hides buttons on a shared, same-document
@@ -136,9 +147,9 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
   chosen=Math.random()>bgm[1].rate?bgm[2]:bgm[1];audio(getOriginalFightBgmBuffer(chosen),true);
   const read=()=>{const live=ground?.state();return Object.freeze({
     clockOrigin:build.clockOrigin,clockHandoff:build.clockHandoff,clockSnapshot:Object.freeze(clock.snapshot()),
-    clockWorld:live?Object.freeze({tick:live.outerTick,animation:live.animation===true}):null,loading:loadingReceipts.map(r=>({id:r.id,seat:r.seat,scope:r.scope})),assistOwners:oppositeFourth?Object.freeze({p1:loadingReceipts[2].id,p2:loadingReceipts[3].id,independent:resources.kon!==resources.enemyYachiru&&resources.kon.actor!==resources.enemyYachiru.actor}):oppositeThird?Object.freeze({p1:loadingReceipts[2].id,p2:loadingReceipts[3].id,independent:resources.kon!==resources.enemyUryuu&&resources.kon.actor!==resources.enemyUryuu.actor}):null,sameIdKonIndependent:opposite&&["actor","audio","effects","buff"].every(k=>resources.kon[k]!==resources.enemyKon[k]),id:c.id,map:map.scene,index:mission.index,attackRate:mission.attackRate,hpRate:mission.hpRate,cast:cast.map(a=>({hp:a.hp,hpMax:a.hpMax,id:a.id,x:a.x,y:a.y,frame:a.frame,child:a.child,actionState:a.actionState})),events:events.map(e=>({...e})),
+    clockWorld:live?Object.freeze({tick:live.outerTick,animation:live.animation===true}):null,loading:loadingReceipts.map(r=>({id:r.id,seat:r.seat,scope:r.scope})),assistOwners:oppositeFifth?Object.freeze({p1:loadingReceipts[2].id,p2:loadingReceipts[3].id,independent:resources.kon!==resources.enemyOrihime&&resources.kon.actor!==resources.enemyOrihime.actor}):oppositeFourth?Object.freeze({p1:loadingReceipts[2].id,p2:loadingReceipts[3].id,independent:resources.kon!==resources.enemyYachiru&&resources.kon.actor!==resources.enemyYachiru.actor}):oppositeThird?Object.freeze({p1:loadingReceipts[2].id,p2:loadingReceipts[3].id,independent:resources.kon!==resources.enemyUryuu&&resources.kon.actor!==resources.enemyUryuu.actor}):null,sameIdKonIndependent:opposite&&["actor","audio","effects","buff"].every(k=>resources.kon[k]!==resources.enemyKon[k]),id:c.id,map:map.scene,index:mission.index,attackRate:mission.attackRate,hpRate:mission.hpRate,cast:cast.map(a=>({hp:a.hp,hpMax:a.hpMax,id:a.id,x:a.x,y:a.y,frame:a.frame,child:a.child,actionState:a.actionState})),events:events.map(e=>({...e})),
     seat:nowSeat,clock:clock.snapshot().displayTime,music:chosen.id,focus:openingState.focusSeat,hud:!!hudProof,opening:!!openingPaint,finished,playable:active,ground:ground?.read()??null});};
-  publishStockEvidenceGeneration(window,oppositeFourth?"bvnStockBleachFourthIntro":oppositeThird?"bvnStockBleachThirdIntro":opposite?"bvnStockBleachSecondIntro":bleach?"bvnStockBleachFirstIntro":madara?"bvnStockMadaraIntro":fiveKage?"bvnStockFiveKageIntro":hotSprings?"bvnStockHotSpringsIntro":uchiha?"bvnStockUchihaIntro":waterfall?"bvnStockWaterfallIntro":rooftop?"bvnStockRooftopIntro":second?"bvnStockForestIntro":"bvnStockCandidateIntro",read);onArcadeStageBuilt(dispose);paint();loop.resume();
+  publishStockEvidenceGeneration(window,oppositeFifth?"bvnStockBleachFifthIntro":oppositeFourth?"bvnStockBleachFourthIntro":oppositeThird?"bvnStockBleachThirdIntro":opposite?"bvnStockBleachSecondIntro":bleach?"bvnStockBleachFirstIntro":madara?"bvnStockMadaraIntro":fiveKage?"bvnStockFiveKageIntro":hotSprings?"bvnStockHotSpringsIntro":uchiha?"bvnStockUchihaIntro":waterfall?"bvnStockWaterfallIntro":rooftop?"bvnStockRooftopIntro":second?"bvnStockForestIntro":"bvnStockCandidateIntro",read);onArcadeStageBuilt(dispose);paint();loop.resume();
   document.addEventListener("visibilitychange",()=>{if(!disposed&&!parked){if(document.hidden)loop.pause();else loop.resume();}},{signal:owner.signal});
   return true;
 }

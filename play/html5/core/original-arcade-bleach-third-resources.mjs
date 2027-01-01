@@ -25,7 +25,7 @@ import {loadOriginalFightBgmTrack,isVerifiedOriginalFightBgmTrack,getOriginalFig
 const f=Object.freeze,owners=new WeakMap();
 export function readArcadeBleachThirdStage(m){return m?.index===2?readStockArcadeBleachStage(m):null;}
 function permitted(m,job){
- if(m?.index===3)return isStockArcadeOppositeWinnerJob(m,job)&&!(job.kind==='fighter'&&job.seat===1);
+ if(m?.index===3||m?.index===4)return isStockArcadeOppositeWinnerJob(m,job)&&!(job.kind==='fighter'&&job.seat===1);
  if(!readArcadeBleachThirdStage(m))return false;
  const {kind,id,seat}=job??{};
  if(kind==='fighter')return seat===2&&id===m.p2.fighter;
@@ -46,7 +46,7 @@ function trackPlan(m,catalog){
 const matchesTrack=(p,t)=>isVerifiedOriginalFightBgmTrack(p)&&p.id===t.id&&p.url===t.url&&p.rate===t.rate&&getOriginalFightBgmBuffer(p)?.length===p.frames;
 function verified(kind,id,p,tracks,mission){
  if(!p)return false;
- const source=mission?.index===3?readStockArcadeOppositeWinnerSource(mission):null;
+ const source=[3,4].includes(mission?.index)?readStockArcadeOppositeWinnerSource(mission):null;
  if(source){
    if(kind==='fighter')return id===source.p2.fighter&&source.enemyFactory?.owns(p.stageTwo,id)===true;
    if(kind==='assist')return id==='kon'?verifyStockTeamAssistMedia(id,p):id===source.p2.assister&&source.enemyAssist.owns(p);
@@ -81,7 +81,7 @@ export async function loadOriginalArcadeBleachThirdResource({mission,catalog,job
  if(signal?.aborted||!permitted(mission,job))return null;
  const {kind,id,seat}=job;let pack=null,tracks=null;
  try{
-   const source=mission.index===3?readStockArcadeOppositeWinnerSource(mission):null;
+   const source=[3,4].includes(mission.index)?readStockArcadeOppositeWinnerSource(mission):null;
    if(kind==='fighter')pack=source?f({stageTwo:await source.enemyFactory.load({id,seat:source.enemyFactory.sourceSeat,signal})}):await enemy(id,signal);
    // The existing factory seat is its canonical training source, not the
    // actual P2 identity. The fresh pack is owned only by the stage/seat below.

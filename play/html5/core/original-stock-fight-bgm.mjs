@@ -38,6 +38,8 @@ const bleachTrackRivals=new Map([["uryuu",.7],["chad",.7],["rukia_shijie",.7],["
 const narutoTrackRivals=new Set(["didala","kakashi","kakashi_sw","lee","neji","temari","killerbee","gaara","jiraiya","orochimaru","pain","konan"]); // fighter.xml: these base forms explicitly select naruto.mp3 at rate 70.
 const sasukeTrackRivals=new Map([["sasuke_xz",1],["sasuke_zy",1],["karin",.8],["juggo",.8],["itachi",.7]]); // Original fighter.xml.
 const bleachBossRivals=new Set(["mayuri","ulquiorra","ulquiorra_guiren","aizen","ichigo_neixu_wanjie","kenshin","kenshin_bdz"]); // Seven exact fighter.xml entries; not general roster admission.
+// fighter.xml binds each exact Ichigo form to the same original track.
+const ichigoTrackForms=new Set(["ichigo_zero","ichigo_wanjie","ichigo_xuhua_half","ichigo_xuhua","ichigo_neixu"]);
 const channels=2;
 
 export const isVerifiedOriginalFightBgmTrack=pack=>audio.has(pack);
@@ -53,9 +55,9 @@ export async function loadOriginalFightBgmTrack(track){
       channels:buffer.numberOfChannels,frames:buffer.length,dispose(){audio.delete(pack);}});
     audio.set(pack,buffer);return pack;
   }
-  if(!((Object.hasOwn(rows,track?.id)||track?.id==="obito")||bleachBossRivals.has(track?.id)||["naruto_yw","naruto_xianren"].includes(track?.id)||["ichigo_zero","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu"].includes(track?.id)||bleachTrackRivals.has(track?.id)||narutoTrackRivals.has(track?.id)||sasukeTrackRivals.has(track?.id))||root.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||
+  if(!((Object.hasOwn(rows,track?.id)||track?.id==="obito")||bleachBossRivals.has(track?.id)||["naruto_yw","naruto_xianren"].includes(track?.id)||ichigoTrackForms.has(track?.id)||bleachTrackRivals.has(track?.id)||narutoTrackRivals.has(track?.id)||sasukeTrackRivals.has(track?.id))||root.origin!==globalThis.location?.origin||!globalThis.crypto?.subtle||
       !globalThis.OfflineAudioContext)return unavailable;
-  const {id,url,rate}=track, source=id==="obito"?rows.madara:bleachBossRivals.has(id)?rows.mayuri:["ichigo_zero","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu"].includes(id)?rows.ichigo:bleachTrackRivals.has(id)?rows.rukia:["naruto_yw","naruto_xianren"].includes(id)?rows.naruto:sasukeTrackRivals.has(id)?rows.sasuke:narutoTrackRivals.has(id)?rows.sakura:rows[id];
+  const {id,url,rate}=track, source=id==="obito"?rows.madara:bleachBossRivals.has(id)?rows.mayuri:ichigoTrackForms.has(id)?rows.ichigo:bleachTrackRivals.has(id)?rows.rukia:["naruto_yw","naruto_xianren"].includes(id)?rows.naruto:sasukeTrackRivals.has(id)?rows.sasuke:narutoTrackRivals.has(id)?rows.sakura:rows[id];
   const sampleRate=source.sampleRate??16000;
   if(url!==`assets/bgm/${source.file}`||rate!==(bleachTrackRivals.get(id)??sasukeTrackRivals.get(id)??source.rate??1))return unavailable;
   try{
