@@ -200,7 +200,7 @@ try{
    if(g.reason)throw Error("Madara final boundary "+JSON.stringify({reason:g.reason,p1:g.p1,p2:g.p2,ai:g.decisions,contacts:g.contacts}));
    if(g.obito?.decision){assert.equal(g.obito.decision.assist,false);assert.equal(g.p2.fzqi,100);assert.equal(g.obito.state.actor,null);assistRounds.add(g.round);}
    if(!shot&&g.contacts.length&&process.env.BVN_MADARA_BATTLE_SHOT){shot=true;await p.screenshot({path:process.env.BVN_MADARA_BATTLE_SHOT});}
-   if(trial==="series"&&w.a.phase==="congratulations-asset-boundary")break;
+   if(trial==="series"&&w.a.phase==="congratulations")break;
    if(trial!=="series"&&g.contacts.length>=2&&g.p1.pose!=="attack"&&g.p2.pose!=="hurt")break;
    const dx=g.p2.x-g.p1.x,ready=g.phase==="battle",hasHit=g.contacts.some(h=>h.round===g.round);
    const moving=ready&&hasHit&&Math.abs(dx)>45&&g.p1.pose!=="attack";
@@ -211,13 +211,25 @@ try{
   await walk(null);await attack(false);assert(assistRounds.has(1));
   console.log(JSON.stringify({madaraFinal:true,trial,score:g.score,hits:g.contacts,frames:[...frames],assistRounds:[...assistRounds],decision:g.obito?.decision,...(trial==="series"?{receipt:w.a.series}:{})}));
   if(trial==="series"){
-    assert.equal(w.a.phase,"congratulations-asset-boundary");assert.deepEqual([w.a.series.winner,w.a.series.p1Wins],[1,2]);assert.equal(w.a.series.cause,"ko");assert(frames.has(972));assert.deepEqual([...new Set(g.contacts.map(h=>h.round))],[1,2]);
+    assert.equal(w.a.phase,"congratulations");assert.deepEqual([w.a.series.winner,w.a.series.p1Wins],[1,2]);assert.equal(w.a.series.cause,"ko");assert(frames.has(972));assert.deepEqual([...new Set(g.contacts.map(h=>h.round))],[1,2]);
     assert.equal(w.a.mission.index,7);assert.equal(w.a.mission.score,g.score);assert(w.notice.includes(String(g.score)));assert(w.notice.includes("尚未恢复"));
-    console.log(JSON.stringify({madaraWin:w.a.series,finalScore:g.score,sourceCompletion:w.a.phase,notice:w.notice}));
+    assert.deepEqual(w.a.finalResult,{phase:"ready",score:g.score,stageCount:8,presentation:"project-owned",originalArtworkRestored:false,originalFrameCueRestored:false,backEnabled:true});
+    const stable={mission:w.a.mission,series:w.a.series,finalResult:w.a.finalResult};
+    const visual=await p.evaluate(()=>{const el=document.querySelector("#duel"),ctx=el.getContext("2d"),pixel=ctx.getImageData(400,415,1,1).data;
+      return {aria:el.getAttribute("aria-label"),pixel:[...pixel],button:document.querySelector(".preview-map-confirm")?.textContent};});
+    assert(visual.aria.includes(String(g.score)));assert.deepEqual(visual.pixel,[143,227,207,255]);assert.equal(visual.button,"返回标题（项目结算）");
+    await p.clock.runFor(1000);w=await read();assert.deepEqual({mission:w.a.mission,series:w.a.series,finalResult:w.a.finalResult},stable);
+    if(process.env.BVN_MADARA_SHOT)await p.screenshot({path:process.env.BVN_MADARA_SHOT});
+    console.log(JSON.stringify({madaraWin:w.a.series,finalScore:g.score,sourceCompletion:w.a.phase,notice:w.notice,visual}));
+    const generation=w.t.generation;await tap(400,420);
+    await wait(w=>w.t?.generation>generation&&w.t.boot?.phase==="logo","terminal project-owned BACK to original logo");
+    await wait(w=>w.t?.generation>generation&&w.t.phase==="title"&&w.t.boot.phase==="title","terminal logo then title");
+    assert.equal(await p.locator(".preview-map-confirm").count(),0);homeReturned=true;
+    console.log(JSON.stringify({finalBack:"real logo -> title",generation:generation+1,finalScore:g.score}));
   }else{
     assert(g.contacts.length>=2&&g.contacts.every(h=>h.attacker==="p1"&&[131,132].includes(h.frame)));assert.equal(g.p2.hp,500-g.contacts.length*40);assert([...frames].some(f=>f>=935&&f<=942));
   }
-  if(process.env.BVN_MADARA_SHOT)await p.screenshot({path:process.env.BVN_MADARA_SHOT});
+  if(process.env.BVN_MADARA_SHOT&&trial!=="series")await p.screenshot({path:process.env.BVN_MADARA_SHOT});
  }
  async function waterfall(score){
   let w=await wait(r=>["waterfall-active","waterfall-combat-boundary","fourth-round-open-boundary","next-stage-boundary"].includes(r.a.phase),"real fourth waterfall opening");
