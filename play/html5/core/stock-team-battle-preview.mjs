@@ -55,9 +55,10 @@ import {createLocalRoundAudio} from "./local-round-audio.mjs";
 import {createLocalKoRuntime} from "./local-duel-ko-runtime.mjs";
 import {getOriginalFightBgmBuffer} from "./original-stock-fight-bgm.mjs";
 import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
+import {loadStockOrdinaryPauseAssets} from "./stock-ordinary-pause.mjs";
 const f=Object.freeze;
 export async function loadStockTeamBattlePreviewAssets(){
- const [hud,round,roundSound,result,resultSound,intro,takes,winner,winnerSound,ko,koEffects,ichigoJ,narutoJ,gaugeCompanion]=await Promise.all([
+ const [hud,round,roundSound,result,resultSound,intro,takes,winner,winnerSound,ko,koEffects,ichigoJ,narutoJ,gaugeCompanion,pause]=await Promise.all([
   hudArt.loadOriginalBattleHud({expectedManifestSha256:hudArt.ORIGINAL_BATTLE_HUD_MANIFEST_SHA256}),
   roundArt.loadOriginalRoundOpening({expectedManifestSha256:roundArt.ORIGINAL_ROUND_OPENING_MANIFEST_SHA256}),
   roundAudio.loadOriginalRoundAudio({expectedManifestSha256:roundAudio.ORIGINAL_ROUND_AUDIO_MANIFEST_SHA256}),
@@ -69,16 +70,16 @@ export async function loadStockTeamBattlePreviewAssets(){
   koArt.loadOriginalGroundKoArt(),koFx.loadOriginalGroundKoFx(),
   j1Art.loadOriginalFirstJFx({expectedManifestSha256:"15716c483476b9aecbbe303b477e7b397a3e3de44a90958a181a02c26467b04b"}),
   j2Art.loadOriginalNarutoJ1Fx({expectedManifestSha256:"feec9939c19ee59917a74f9b1aa4f7b602f6f0986904d207b68bedea94bcf946"}),
-  loadOriginalBattleGaugeCompanion(),
+  loadOriginalBattleGaugeCompanion(),loadStockOrdinaryPauseAssets(),
  ]);
- const all=[hud,round,roundSound,result,resultSound,intro,takes,winner,winnerSound,ko,koEffects,ichigoJ,narutoJ,gaugeCompanion];
+ const all=[hud,round,roundSound,result,resultSound,intro,takes,winner,winnerSound,ko,koEffects,ichigoJ,narutoJ,gaugeCompanion,pause];
  const guards=[hudArt.isVerifiedOriginalBattleHud,roundArt.isVerifiedOriginalRoundOpening,roundAudio.isVerifiedOriginalRoundAudio,
   resultArt.isVerifiedOriginalRoundResult,resultAudio.isVerifiedOriginalRoundResultAudio,introArt.isVerifiedOriginalIntroActors,introAudio.isVerifiedOriginalIntroActorAudio,
   winnerArt.isVerifiedOriginalWinnerActors,winnerAudio.isVerifiedOriginalWinnerAudio,koArt.isVerifiedOriginalGroundKoArt,koFx.isVerifiedOriginalGroundKoFx,
-  j1Art.isVerifiedOriginalFirstJFx,j2Art.isVerifiedOriginalNarutoJ1Fx,isVerifiedOriginalBattleGaugeCompanion];
+  j1Art.isVerifiedOriginalFirstJFx,j2Art.isVerifiedOriginalNarutoJ1Fx,isVerifiedOriginalBattleGaugeCompanion,Boolean];
  const dispose=()=>{for(const p of all){p?.dispose?.();if(!p?.dispose){p?.atlas?.close?.();for(const im of Object.values(p?.images??{}))im?.close?.();}}};
  if(!guards.every((check,i)=>check(all[i]))){console.warn("Mode12 required original battle resources rejected",guards.map((check,i)=>check(all[i])?null:[i,all[i]?.reason??all[i]?.state]));dispose();return null;}
- return f({hud,round,roundSound,result,resultSound,intro,takes,winner,winnerSound,ko,koEffects,ichigoJ,narutoJ,gaugeCompanion,dispose});
+ return f({hud,round,roundSound,result,resultSound,intro,takes,winner,winnerSound,ko,koEffects,ichigoJ,narutoJ,gaugeCompanion,pause,dispose});
 }
 function drawCell(world,image,cell,a){
  if(!cell||!image)return false;
@@ -108,8 +109,8 @@ function makeAudio({getMusicGain,getSfxGain}){
     gain.gain.value=getMusicGain?.()??.7;music.connect(gain).connect(ctx.destination);music.onended=()=>gain.disconnect();music.start();track=use.id;return true;},
   read:()=>track,dispose(){if(music){music.stop();music.disconnect();music=null;}if(ctx&&ctx.state!=="closed")void ctx.close().catch(()=>{});ctx=null;}};
 }
-export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusicGain,getSfxGain,paintTransition,returnToTitle,returnToSelect,onNotice}){
- if(!assets||!controls)return null;
+export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusicGain,getSfxGain,paintTransition,returnToTitle,returnToSelect,ordinaryTitleReturn,onNotice}){
+ if(!assets?.pause||!controls||!ordinaryTitleReturn)return null;
  const audio=makeAudio({getMusicGain,getSfxGain}),introVoice=createStockLiveIntroActors(assets.intro,assets.takes,{getSfxGain});
  const koSound=createLocalRoundAudio(assets.koEffects.audio,[2218,2216,22,4,1],{getSfxGain});
  let session=null,closed=false;
@@ -129,8 +130,19 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
   let rows=[],events=[],cpuSamples=[],painted=0,konPainted=0,hud=null,returning=false,roundActive=false,second=Boolean(initialCandidates[1]),playerCandidate=initialCandidates[0],disposed=false,hadBattle=false;
   const fieldSteps=["lee","neji","kakashi","gaara","temari","killerbee"].includes(playerCandidate?.id)?getOriginalStockFootstepBuffers(playerCandidate.steps):null;
   const control=new AbortController(),{signal}=control;
-  const keyAllowed=()=>phase==="active"&&!document.hidden;
+  let pauseOpen=false,pauseMenu=null,pausePaint=null,confirmPaint=null,quitRequested=false;
+  const pauseToggle=document.querySelector("[data-training-pause-toggle]"),pauseAssets=assets.pause,
+    pauseAudio=pauseAssets.audio(getSfxGain);
+  let pauseTitleAudio=ordinaryTitleReturn.createAudio();
+  const keyAllowed=()=>phase==="active"&&!pauseOpen&&!document.hidden;
   const touch=bindSampledTouchControls(controls,{enabled:keyAllowed,bufferTaps:false}),input=bindLocalDuelInput(window,{touch,enabled:keyAllowed,allowP2:false,p1Assist:true,p1Skill:true});
+  const pauseController=pauseAssets.create({canvas,toggleButton:pauseToggle,isReady:()=>phase==="active"&&!document.hidden&&!disposed,
+    resetCombatInput:()=>input.reset(),onPaused(open){
+      world.resetPauseInput();pauseOpen=open;touch.setEnabled(keyAllowed());controls.toggleAttribute("data-training-paused",open);
+      if(pauseToggle){pauseToggle.textContent=open?"继续":"暂停";pauseToggle.setAttribute("aria-label",open?"继续对战":"暂停对战");}
+    },unlockAudio(){pauseAudio.unlock();void pauseTitleAudio?.unlock();},playCue:pauseAudio.play,
+    onReturnTitle(){quitRequested=true;audio.dispose();pauseTitleAudio?.setMusicGain(getMusicGain());pauseTitleAudio?.setSfxGain(getSfxGain());pauseTitleAudio?.start();}
+  });
   const skillButton=controls.querySelector('[data-key="KeyU"]');
   const assistButton=controls.querySelector('[data-key="KeyO"]');if(assistButton)assistButton.hidden=!world.kon.available();
   const jFx=[assets.ichigoJ,assets.narutoJ].map((p,i)=>createFirstJFx({atlas:p.atlas,frames:p.frames,play:name=>audio.play(p.audio[name]),hitType:i?2:1}));
@@ -173,7 +185,7 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
     if(e.type==="round-open"){
       const entry=second?member(2).pack.candidate??member(2).pack.stageTwo:null;
       const playable=playerCandidate?world.playerCandidateReady()&&((state.battle.p2.qi??0)<100||world.playerCandidateHighQi()&&Boolean(sasukeBishaMedia)):!second||supportsStockTeamCandidateCpu(entry)&&(state.battle.p2.qi??0)<100;
-      phase=playable?"active":"next-member-boundary";roundActive=playable;hadBattle=true;
+      phase=playable?"active":"next-member-boundary";roundActive=playable;hadBattle=true;touch.setEnabled(keyAllowed());
       const scope=playerCandidate?.id==="lee"&&state.battle.p2.id==="ichigo"?"原李与一护的普通 J 已接入；此对的致死、援助和其它技能尚未验证。":playerCandidate?.id==="lee"&&state.battle.p2.id==="naruto"?"原李与鸣人的普通 J、独立致死、胜姿和指定继任者已接入；其它技能与整队路线尚未验证。":ownsStockTeamRukia(member(1))?"玩家露琪亚与电脑鸣人双方原普通J已接入；双方致死、其它技能与援助未接入。":state.battle.p1.id==="naruto"&&state.battle.p2.id==="naruto"?"双方各自原鸣人普通J已接入；双方致死、其它技能与援助未接入。":state.battle.p1.id==="naruto"&&state.battle.p2.id==="ichigo"?"鸣人与一护都可用原普通 J 击倒对方；仅已验证的下一位队员可继续。相杀、高气与其它技能未验证。":ownsStockTeamRukia(member(2))?"双方原普通J已接入；致死、援助和高气技能未接入。":initialMirror&&!second&&state.battle.p2.id==="ichigo"?"双方各自原一护普通J已接入；双方致死、援助和其它技能仍是边界。":playerCandidate?.id==="renji"&&state.battle.p2.id==="sasuke"&&renjiDownUMedia?"恋次与佐助普通J、恋次原S+U远程非致死及佐助100至不足300气I/W+I原非致死已接入；超必杀、致死与其余动作仍是边界。":playerCandidate?.id==="lee"&&state.battle.p2.id==="sasuke"&&sasukeBishaMedia?"小李和佐助原普通J、佐助100至不足300气的 I/W+I 与小李非致死飞倒已接入；超必杀、钢体反击和致死仍是边界。":playerCandidate&&second?"双候选原普通J已接入；双方未接入的致死、援助、其它技能与高气仍是边界。":
         ["sasuke","gaara","temari","killerbee","ichigo_zero"].includes(playerCandidate?.id)?"玩家和鸣人的原普通J已接入；双方致死、该阵容援助及其它技能仍是边界。":
         playerCandidate?"原玩家候选普通J及鸣人反向致死已接入；玩家候选胜者、该阵容援助与其它技能仍是边界。":
@@ -338,6 +350,14 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
     if(dualDraw)record("team-draw-next-intro",{seats:f([1,2]),incomingTransition:hadIncoming});
   }
   function onStep(w){
+    if(pauseToggle)pauseToggle.hidden=phase!=="active";
+    if(phase==="active"){
+      pauseMenu=pauseController.tick({animation:w.animation,nowMs:performance.now(),active:true});
+      if(quitRequested){
+        const carried=pauseTitleAudio;pauseTitleAudio=null;ordinaryTitleReturn.go(carried);return;
+      }
+      if(pauseMenu.receipt.blockWorld)return;
+    }
     if(phase!=="loading-transition"){activeGauges.step(state.battle,state.roster);if(world.kon.available())assistHud.update(stageActors(),{animation:w.animation});}
     if(phase==="loading-transition"||phase==="battle-transition"){
       if(overlay.fps===30&&!w.animation)return;
@@ -452,19 +472,24 @@ export function createStockTeamBattlePreview({assets,controls,canvas,ctx,getMusi
     const opening=introFlow.readStockFirstRoundIntro(intro).opening;if(opening)openingPaint(opening);
     if(card)cardPaint(card);koRuntime.drawShine(ctx);koRuntime.drawCard(ctx);
     if(overlay.attached)paintTransition(overlay);
+    pausePaint=pauseMenu?.state.visible?pauseAssets.paint(ctx,{pack:pauseAssets.pack,moveListPack:pauseAssets.moveListPack,state:pauseMenu.state,touch:true}):null;
+    confirmPaint=pauseMenu?.state.titleConfirmVisible?pauseAssets.paintConfirm(ctx,{pausePack:pauseAssets.pack,titleConfirmPack:pauseAssets.confirmPack,state:pauseMenu.state,touch:true}):null;
+    pauseController.setPaintedRows((confirmPaint??pausePaint)?.rows??[]);
   }
-  const loop=createNativeLoop({onWorldStep:onStep,onPaint:paint,onResetInput:input.reset});
-  function disposeSession(){if(disposed)return;disposed=true;loop.pause();control.abort();input.teardown();touch.teardown();controls.hidden=true;if(assistButton)assistButton.hidden=true;if(skillButton)skillButton.hidden=true;
+  const loop=createNativeLoop({onWorldStep:onStep,onPaint:paint,onResetInput:()=>pauseController.resetInput()});
+  function disposeSession(){if(disposed)return;disposed=true;loop.pause();control.abort();input.teardown();touch.teardown();pauseController.dispose();
+    if(quitRequested)pauseAudio.retire();else pauseAudio.destroy();pauseTitleAudio?.destroy();pauseTitleAudio=null;
+    if(pauseToggle){pauseToggle.hidden=true;pauseToggle.textContent="暂停";pauseToggle.setAttribute("aria-label","暂停练习");}controls.removeAttribute("data-training-paused");controls.hidden=true;if(assistButton)assistButton.hidden=true;if(skillButton)skillButton.hidden=true;
     const hadOwnership=ownsStockTeamReadyReceipt(resources,resources.receipt);
     koRuntime.reset();uryuuMedia?.dispose();sasukeBishaMedia?.dispose();sasukeSuperMedia?.dispose();renjiDownUMedia?.dispose();world.dispose();resources.dispose();
     record("team-resource-release",{hadOwnership,mediaReleased:!ownsStockTeamReadyReceipt(resources,resources.receipt)});}
-  window.addEventListener("keydown",e=>{if(e.isTrusted&&e.code==="Escape"&&!e.repeat&&!returning){returning=true;returnToTitle();}},{signal});
-  document.addEventListener("visibilitychange",()=>document.hidden?loop.pause():loop.resume(),{signal});
+  window.addEventListener("keydown",e=>{if(e.isTrusted&&e.code==="Escape"&&!e.repeat&&!returning&&phase.endsWith("-boundary")){returning=true;returnToTitle();}},{signal});
+  document.addEventListener("visibilitychange",()=>{touch.setEnabled(keyAllowed());if(document.hidden){pauseController.resetInput();loop.pause();}else loop.resume();},{signal});
   canvas.setAttribute("aria-label","BVN 3.3 小队对电脑");
   canvas.dataset.selectorStage="team-battle";
   controls.hidden=false;unlock();world.kon.unlock();uryuuMedia?.unlock();sasukeBishaMedia?.unlock();sasukeSuperMedia?.unlock();session=f({dispose:disposeSession,unlock:()=>{uryuuMedia?.unlock();sasukeBishaMedia?.unlock();sasukeSuperMedia?.unlock();}});
   publishStockEvidenceGeneration(window,"bvnStockTeamBattleEvidence",()=>f({mode:12,phase,round:state.battle.clock.snapshot().round,worldTick:state.battle.tick,outerTick:state.battle.outerTick,clock:state.battle.clock.snapshot(),
-    combatAdmission:phase==="active",actualBattleStarted:hadBattle,p1:state.battle.p1,p2:state.battle.p2,roster:state.roster,swap:state.swap,seriesExit:state.seriesExit,
+    combatAdmission:phase==="active"&&!pauseOpen,actualBattleStarted:hadBattle,pause:f({open:pauseOpen,focus:pauseMenu?.state.focus??null,menuTick:pauseMenu?.state.tick??0,paint:pausePaint,confirm:confirmPaint,titleConfirmOpen:pauseMenu?.state.titleConfirmVisible===true,moveListOpen:pauseMenu?.state.moveListVisible===true}),p1:state.battle.p1,p2:state.battle.p2,roster:state.roster,swap:state.swap,seriesExit:state.seriesExit,
     events:f([...events]),rows:f([...rows]),cpuSamples:f([...cpuSamples]),painted,konPainted,kon:world.kon.read(),retainedKonBuff:world.kon.retainedBuff(),mirrorHitFx:mirrorFx.witness(),uryuuArrow:uryuuMedia?f({...uryuuMedia.witness(),arrows:state.battle.p2.uryuuArrows??[]}):null,mapVisible:world.kon.mapVisible()&&!sasukeBishaMedia?.hidden()&&!sasukeSuperMedia?.hidden(),sasukeBisha:sasukeBishaMedia?.read()??null,sasukeSuper:sasukeSuperMedia?.read()??null,renjiDownU:renjiDownUMedia?f({...renjiDownUMedia.read(),shots:state.battle.p1.renjiDownUShots??[]}):null,hud,bgm:audio.read(),cpu:world.cpuEvidence(),battleReady:roundActive,
     sourceOutcome:sourceOutcome?{cause:sourceOutcome.cause,winner:sourceOutcome.winner,raw:sourceOutcome.raw}:null}));
   onBuilt?.();loop.resume();return session;

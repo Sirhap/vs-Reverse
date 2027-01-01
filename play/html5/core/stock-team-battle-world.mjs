@@ -280,7 +280,7 @@ export function createStockTeamBattleWorld(resources,{fightTime=60,life=1,rng=Ma
    context.cpu=context.playerHooks?.cpu??createStockTeamCandidateCpu(kind(memberAt(2)),{rng,pursuit})??createStockTeamBasePairCpu(resources,memberAt(2),{rng,pursuit})??createStockCpuLiveNeutral({rng});
    return snapshot=seal(battle,"intro",null,swap);
  }
- return f({snapshot:()=>snapshot,sample,advanceSettlement,applySettlement,dispose(){if(closed)return;closed=true;context.active=false;konRuntime.destroy();if(pending)outcomeOwners.delete(pending);},
+ return f({snapshot:()=>snapshot,sample,advanceSettlement,applySettlement,resetPauseInput(){if(live())context.cpu.next({enabled:false,round:battle.clock.snapshot().round});},dispose(){if(closed)return;closed=true;context.active=false;konRuntime.destroy();if(pending)outcomeOwners.delete(pending);},
    advanceKoWinner(a,b,options){
     if(!pending||pending.source!==battle.ko||!ownsStockTeamCombatOutcome(pending,battle)||
        !(battle.ko.teamBaseWinner||battle.ko.teamWinnerEntry&&battle.ko.teamWinnerEntry===kind(memberAt(1)))||

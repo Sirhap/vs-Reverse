@@ -1035,7 +1035,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
       if(!assets){teamBattleFailed=true;return;}
       teamBattleHost=api.createStockTeamBattlePreview({assets,controls:document.querySelector("#local-duel-controls"),canvas,ctx,
         getMusicGain:()=>homePrefs.read().bgmVolume,getSfxGain:()=>homePrefs.read().soundVolume,
-        paintTransition:overlay=>teamBoundary.paintTransition(overlay),onNotice:showCpuNotice,returnToSelect:teamReturnToSelect,
+        paintTransition:overlay=>teamBoundary.paintTransition(overlay),onNotice:showCpuNotice,returnToSelect:teamReturnToSelect,ordinaryTitleReturn,
         returnToTitle(){board?.dispose();dispose();void preview({returningToTitle:true}).catch(notReady);}});
     }
     async function preparePractice(){

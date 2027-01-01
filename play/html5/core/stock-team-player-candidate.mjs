@@ -193,7 +193,7 @@ export function createStockTeamPlayerCandidate({resources,member,opponent,p1Iden
  if(keys.some(k=>!ranges[k]))return null;
  const breaksDefense=Object.fromEntries(keys.map(k=>[k,ranges[k].breaks]));
  let commands=idle,commandsUsed=idle,moveFrame=0,lastDecision=null,phase="waiting",contacts=0;
- const cpu=f({next({enabled}){commandsUsed=enabled&&(!pursuit||readStockTeamCpuPursuit(pursuit)!==null)?commands:idle;return commandsUsed;},
+ const cpu=f({next({enabled}){if(!enabled||pursuit&&readStockTeamCpuPursuit(pursuit)===null)commands=idle;commandsUsed=commands;return commandsUsed;},
   afterWorld(state,previous,enabled){
    const a=state.p1,b=state.p2;
    if(!enabled||state.tick===previous.tick||state.freeze>0||state.phase!=="battle"||pursuit&&readStockTeamCpuPursuit(pursuit,b)===null||!pair(a,b)||!neutral(a)||!neutral(b)||
