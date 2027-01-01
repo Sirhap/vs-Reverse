@@ -17,7 +17,7 @@ import {readArcadeTieredSurface} from "./stock-arcade-tiered-movement.mjs";
 import {claimArcadeCandidateHit} from "./stock-arcade-candidate-strike.mjs";
 import {isRoundCandidate,isForestRoundCandidate,isMatchingForestEnrollment} from "./stock-arcade-round-candidate.mjs";
 import {isStockArcadeCandidateFirstStage,isStockArcadeNarutoFirstStage,isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
-import { isZeroHpGuardSurvivor } from "./stock-guard.mjs";
+import { isZeroHpGuardSurvivor, resolveStockGuardContact } from "./stock-guard.mjs";
 import { isGetsugaZeroHpSurvivor } from "./stock-ichigo-ground-u-guard.mjs";
 import {resolveStockFirstJContact} from "./stock-first-j.mjs";
 
@@ -151,6 +151,17 @@ export function beginStockNormalJKo(input) {
       hit.hpBefore !== victim.hp || hit.hpAfter !== 0 || hit.rawDamage !== source.power ||
       hit.hurtVelocity?.x !== source.hitx * attacker.facing || hit.hurtVelocity?.y !== 0) return null;
 
+  if(mode===21&&attacker.fighterId==="ichigo"&&victim.fighterId==="naruto"&&
+    victim.active==="guard"&&victim.defenseActive===true&&hit.firstChip!==2)return null;
+  if(hit.firstChip!==undefined){
+    // Verify actual signed guard intersection and first debit, not an
+    // arbitrary 0-HP marker or a second (break-defence) chip.
+    if(mode!==21||attacker.seat!==1||victim.seat!==2||attacker.fighterId!=="ichigo"||
+      victim.fighterId!=="naruto"||hit.reason!=="lethal-chip"||hit.firstChip!==2)return null;
+    const guard=resolveStockGuardContact({animationTick:true,attacker,victim,allowNarutoJ1FatalChip:true});
+    if(guard?.firstChip!==hit.firstChip||guard.hitVO!==hit.hitVO||guard.energyBefore!==hit.energyBefore||
+      !["x","y","width","height"].every(k=>guard.hitRect[k]===hit.hitRect?.[k]))return null;
+  }
   if(reverse&&!claimStockTeamReversedBaseJ(hit,input.teamResources,attacker,victim))return null;
   const issued=team?teamTerminal(input.teamResources,attacker,victim,source.power):{};
   return makeGroundDeath(mode,attacker,victim,source,hit.hurtVelocity,b,reverse?{...issued,teamBaseWinner:attacker.fighterId}:issued);

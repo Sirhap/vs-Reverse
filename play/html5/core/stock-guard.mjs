@@ -310,7 +310,7 @@ export function stockHitWallRecoil(attacker,victim,hitVO,speedPlusDefault=.5){
   }):null;
 }
 // A guarded pose with unready/rear defense still takes the existing normal hit path.
-export function resolveStockGuardContact({ animationTick, attacker, victim, speedPlusDefault = 0.5, allowZeroHpBreak = false } = {}) {
+export function resolveStockGuardContact({ animationTick, attacker, victim, speedPlusDefault = 0.5, allowZeroHpBreak = false, allowNarutoJ1FatalChip = false } = {}) {
   if (animationTick !== true || !attacker || !victim) return null;
   const profile = guardProfileFor(victim);
   const narutoGuard = profile === NARUTO_GUARD_PROFILE;
@@ -346,7 +346,17 @@ export function resolveStockGuardContact({ animationTick, attacker, victim, spee
   if (victim.hp <= chip) {
     // Mode22 Ichigo: the chip itself dispatches DIE before spending any
     // stamina, then doHurt takes the ordinary grounded J1 death timeline.
-    return narutoGuard ? null : Object.freeze({ ...base, kind: "unblocked", reason: "lethal-chip", chip });
+    if(narutoGuard){
+      // The verified formal local pair: first chip reaches zero *before*
+      // stamina accounting or the later break-defence extra debit. Signed
+      // guard geometry and a warm current frame are required.
+      if(!allowNarutoJ1FatalChip||attacker.slot!=="p1"||victim.slot!=="p2"||attack.id!=="k1"||
+        attacker.y!==570||victim.y!==570||attacker.inAir||victim.inAir||
+        attacker.isTouchSide||victim.isTouchSide||attacker.cachedBodyFrame!==attacker.frame||
+        victim.cachedBodyFrame!==victim.frame)return null;
+      return Object.freeze({...base,kind:"unblocked",reason:"lethal-chip",chip,firstChip:chip,energyBefore:victim.energy});
+    }
+    return Object.freeze({ ...base, kind: "unblocked", reason: "lethal-chip", chip });
   }
   const energyCost = Math.min(Math.trunc(attack.power / 5), 50);
   const breakGuard = victim.energy < energyCost;

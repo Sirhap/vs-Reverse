@@ -333,10 +333,11 @@ function resolveForwardStockContacts(p1, p2, { animation, mode = 21, allowOrdina
   let hit;
   if (ichigoActive && b.active === "guard") {
     if(boosted)return result;
-    const block = resolveStockGuardContact({ animationTick: true, attacker: a, victim: b });
+    const formalChip=mode===21&&allowOrdinaryGroundKo&&!timeoutHpLocked&&a.actionLabel==="砍1";
+    const block = resolveStockGuardContact({ animationTick: true, attacker: a, victim: b,allowNarutoJ1FatalChip:formalChip });
     if (block?.kind === "block" || (mode === 40 && block?.kind === "break"))
       return applyGuardStrike(result,block,a,trackQi);
-    if (mode !== 40 || block?.kind !== "unblocked") return result;
+    if ((mode !== 40&&!(formalChip&&block?.firstChip===2&&block.reason==="lethal-chip")) || block?.kind !== "unblocked") return result;
     hit = unblockedGuardHit(block,a,b);
   } else if ((mode===22||mode===40) && narutoActive && a.active === "guard" && a.guardProfile === ICHIGO_GUARD_PROFILE) {
     const contact = resolveIchigoGuardJ1(a, b, allowOrdinaryGroundKo);
@@ -368,8 +369,15 @@ function resolveForwardStockContacts(p1, p2, { animation, mode = 21, allowOrdina
       isTimerOver:false, dieDispatched:true, singleOpposingNormalContact:true,
       allowLoseHPBefore:true, attacker:ka, victim:kv, hit });
     if (!death) return result;
-    const renderLoser = { ...applyLocalStockHurt(victim, hit), alive:false, koDeath:death };
-    return { p1:ichigoActive?p1:renderLoser, p2:ichigoActive?renderLoser:p2, freeze:0,
+    // First guard chip killed before stamina use, then original doHurt ran
+    // under the end lock. The normal raw attack still pays both qi gains.
+    const chipDeath=hit.firstChip===2&&mode===21&&ichigoActive;
+    let renderLoser = { ...applyLocalStockHurt(victim, hit), alive:false, koDeath:death };
+    if(chipDeath){
+      renderLoser={...renderLoser,canBeHit:false,isAllowBeHit:false};
+      if(trackQi)renderLoser=awardQi(renderLoser,hit.victimQiGain);
+    }
+    return { p1:ichigoActive?(chipDeath&&trackQi?awardQi(p1,hit.attackerQiGain):p1):renderLoser, p2:ichigoActive?renderLoser:p2, freeze:0,
       ko:death, contacts:[Object.freeze({ ...hit, id:hit.hitVO.id, kind:"ko", hitType:hit.hitVO.hitType,
         attacker:ichigoActive?"p1":"p2",target:ichigoActive?"p2":"p1",sourceFrame:attacker.frame })] };
   }
