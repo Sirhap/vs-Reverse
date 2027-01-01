@@ -1,6 +1,6 @@
 # P0-06b：电脑招式/技能/援助与难度
 
-**状态：** 认领中（前置已验；核对实际 AI 决策与公开入口，分片推进）
+**状态：** 认领中（A：默认 Mode22 普通命中气量与高气中立合法续打已实证；余项继续）
 
 **认领方：** 原 Dot（独立云端协作者，2027-01-02 00:47 UTC+08:00；目前仅本票）
 
@@ -24,3 +24,14 @@
 ## 认领与实证
 
 - 原 Dot 于 2027-01-02 00:47 UTC+08:00 从 `31ac81dc` 认领本票。06a、03a、03b、03c、04a 均已验收发布；04b 由 Dot-03a 独立认领，不改其选择或加载契约。先核 CPU-1/2 原规则、已签代表阵容与默认 Mode20/22 实际 CPU 决策入口，复现并分片验收近远、地空、防守、技能、援助、资源与难度/生命周期；不关闭旧票。
+
+### A：默认 Mode22 真实普通接触气量与高气中立合法续打
+
+原版 FighterMain.as 410–447：普通攻击者 power×0.17（上限15，必杀0），受击者 power×0.08（上限20）；FighterAILogic.as 99–106、344–392、433–471：先攻击/技能再更新必杀，气门只增加合法必杀候选，不关闭走/J。#737 AImain 原 bsmian/sbsmian/cbsmian 几何复用现有签名，原 HitVO/BreakAct 对中立 Level6 门为 2/0/2，100/100/300，走姿无 cbs 授，选择前按原次序抽样，0门仍抽；已选中未接入的真实特殊仍显式 boundary，绝不替代假普通攻击。
+
+- 真实红：无参首页 Mode22 现世/普通一护对鸣人、双1000、物理 D、CPU自然决策；F132 k1 实扣20（1000→980）而双方气0→0。另一次真实两次普通J后HP960、CPU气仍0，原因 stagedKon 的 assistGaugeOnly 遮断合法战斗气量。修复复用现有普通结算，仅把正式 CPU 战斗按原规则打开 trackQi，HUD配置不再充当结算门。
+- 源级红绿：固定 .95 原决策组件 RNG（非真实随机），合法世界推进且不写HP/Qi，30次真J在 tick836 气98.6→102、P1 HP400；旧77次中立回调无新决策/接触，绿 tick868 原普通J，F132 @876 真扣20到380。99.99/100/299.99/300、原必杀优先级及严格 .2、合法/越界、伪造角色、旧佐助与原同向追击组件等相关 19/19。
+- 真实绿：同默认入口真实普通首击 @574 F132，双方气0→1.6/3.4，HP1000→980（隔离唯一接触）。另一独立真实无种子随机首轮，物理 A/D、无状态/气量注入，30次实际J于 tick1364 气98.6→102、HP400；tick1396 真实 Level6 bs roll .32647 未过2/10、sbs roll .54692 未过0/10（均真实范围内），保留普通J，F132 @1404 扣20至380，真实 Canvas 命中特效首格 1,1,37,30，匹配原 #58 8064@44100 和 #3 16128@22050 单声道实际运行音频启动。此为原签规格匹配的实际画声，不声称 PCM 逐样本身份或实际声压。回放日志 SHA256 `aee5899b849f4d73c91c419e218667377d8a974c97d9d422bf8a88755032a042`，截图 `d3d7d464212f7b2c70d9ba0e9d1c62f5abcea8f06032929ed3d5ba2cba553941`；早期无自然跨门的两次浏览器尝试为未验，非高气红证。默认真实两轮 0:2、P1实际移动、CPU真命中、返回空选人、没有P2人控独立回归 EXIT0。
+- 复验：`node --test tests/stock-cpu-earned-qi-neutral.test.mjs tests/stock-cpu-naruto-high-qi.test.mjs tests/stock-level6-neutral.test.mjs tests/stock-sasuke-level6-high-qi.test.mjs tests/stock-cpu-same-facing-pursuit.test.mjs tests/stock-cpu-opening-trial.test.mjs`；本地 Chromium 与 `BVN_PREVIEW_URL` 指向无参根站，分别运行 `tests/stock-default-cpu-contact-qi.browser.mjs`、`tests/stock-default-cpu-earned-qi-neutral.browser.mjs`、`tests/stock-default-cpu-series.browser.mjs`。独立规格/规范审查通过、资源库存3153条签名未改，离线校验与 Python 1/1。原默认低气接触红与源高气红均已实复现。
+
+范围仅已签普通 #737/#642 默认 Mode22 同主地面中立相向且无其他对手，走/J合法普通行为、实际选中未接入必杀仍边界，非已实现必杀、其他高气防守/地空组合或代表阵容正式跨模式整票。下片优先核实际 CPU 多类型技能/援助消费者、原难度/接管以及完整跨角色战斗；整票保持认领，旧279票不动。

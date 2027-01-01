@@ -181,7 +181,9 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
       const forward=skillContact(p1,p2,counter?{...c,allowOrdinaryGroundKo:false,opposingZhao3Strike:true}:c);
       return combineZhao3Contacts(p1,p2,counter,forward)??{p1,p2,contacts:[]};
     },allowOrdinaryGroundKo:!!play.ko,
-    followGuardBreakCamera:(ichigoGuard&&play.guardBreak===true)||groundU?.guardBreak===true,trackQi:initialArcade||!!play.gauges&&!play.assistGaugeOnly,cpuP2CatchVerified:initialCpu||initialArcade,
+    // The signed Mode22 fighter contacts earn original Qi even when the host
+    // installed an assist-only gauge configuration. Gauge paint is not a combat gate.
+    followGuardBreakCamera:(ichigoGuard&&play.guardBreak===true)||groundU?.guardBreak===true,trackQi:initialCpu||initialArcade||!!play.gauges&&!play.assistGaugeOnly,cpuP2CatchVerified:initialCpu||initialArcade,
     stepActor:(a,b,k,c)=>cpuDash?.step(a,b,k,c)??regularActor(a,b,k,c),
     ...(groundU?{stepGroundProjectiles:(...args)=>stepIchigoGroundProjectiles(...args,{mainFloor:groundU.mainFloor,guardContact:groundU.guardContact,guardBreak:groundU.guardBreak,guardZeroHpBreak:groundU.guardZeroHpBreak,guardChipKo:groundU.guardChipKo})}:{})}:null;
   const currentActors=()=>current().map((a,i)=>({id:a.id,actionState:introActors.read()?.seat===i+1?60:a.actionState}));

@@ -18,9 +18,10 @@ const idleSkills=attacks.slice(1);
 const walkSkills=["skill2","zhao1","zhao3"];
 const guardSkills=["skill1","zhao2"];
 const ranges=attacks.map(key=>[key,readOriginalNarutoNeutralRange(key)]);
-const breaksDefense=Object.freeze({skill1:true,skill2:false,zhao1:false,zhao2:false,zhao3:false});
+const superRanges=["bisha","bishaUp","bishaSuper"].map(key=>[key,readOriginalNarutoNeutralRange(key)]);
+const breaksDefense=Object.freeze({skill1:true,skill2:false,zhao1:false,zhao2:false,zhao3:false,bisha:true,bishaUp:false,bishaSuper:true});
 const place=(r,a)=>({...r,x:a.x+(a.facing===1?r.x:-r.x-r.width),y:a.y+r.y});
-const actor=a=>({state:a.actionState,pose:a.pose,alive:a.alive,inAir:!!a.inAir,
+const actor=a=>({id:a.id,state:a.actionState,pose:a.pose,alive:a.alive,inAir:!!a.inAir,
   x:a.x,y:a.y,facing:a.facing,energy:a.energy,qi:a.qi??0});
 const warm=(a,unshifted=true,expectedBodyFrame=a?.frame)=>a?.active==="move"&&a.actionState===0&&a.alive===true&&!a.inAir&&
   (a.pose==="idle"||a.pose==="walk")&&Number.isFinite(a.x)&&Number.isFinite(a.y)&&
@@ -211,9 +212,15 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
         previous.p2?.pose==="idle"&&warm(previous.p2)&&
         b.pose==="walk"&&b.frame===STOCK_WALK_PROFILES.naruto.walkStart&&
         b.vecX===STOCK_WALK_PROFILES.naruto.speed*(commands.left?-1:1);
+      // Only the signed ordinary Mode22 pair on the same main floor. Higher
+      // Qi adds granted specials; it is not a blanket veto of ordinary J.
+      const highQi=b.qi>=100&&b.qi<=300&&narutoZhao3&&state.mode===22&&
+        a.slot==="p1"&&b.slot==="p2"&&a.grounded===true&&b.grounded===true&&
+        a.y===570&&b.y===570&&!a.platformContact&&!b.platformContact&&warm(a)&&
+        a.facing===-b.facing&&groundUUnassisted&&assistContext?.opposingActive===false;
       if(a?.id!=="ichigo"||b?.id!=="naruto"||!(airborneTarget||warmGuardTarget||roofTarget||lowerTarget||hurtTarget||(warm(a)&&a.y===b.y))||
         !warm(b,true,coldWalkEntry?previous.p2.frame:b?.frame)||
-        !Number.isFinite(b.energy)||b.energy<0||!Number.isFinite(b.qi??0)||(b.qi??0)<0||(b.qi??0)>=100||
+        !Number.isFinite(b.energy)||b.energy<0||!Number.isFinite(b.qi??0)||(b.qi??0)<0||((b.qi??0)>=100&&!highQi)||
         (!sameFacingTarget&&a.facing!==-b.facing)||b.facing!==Math.sign(a.x-b.x)){
         reset();return;
       }
@@ -225,11 +232,11 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
         (a.pose==="walk"||airborneTarget?readStockFirstJFrame(a.id,1).body:null);
       if(!local){reset();return;}
       const target=place(local,a);
-      const inRange=Object.fromEntries(ranges.map(([key,range])=>
+      const inRange=Object.fromEntries((highQi?[...ranges,...superRanges]:ranges).map(([key,range])=>
         [key,Boolean(intersectStockBodies(place(range,b),target))]));
       const sampled=traceStockLevel6Neutral({cpu:actor(b),target:actor(a),moveFrame,rng,
         fixture:{level:6,otherTargets:0,defenseWasHeld:false,targetCanBeHit:true,exactAuthoredGeometry:true,
-          inRange,breaksDefense,ordinarySameFacingTarget:sameFacingTarget,ordinaryZhao3:narutoZhao3&&state.mode===22&&!airborneTarget&&!warmGuardTarget&&!hurtTarget&&
+          inRange,breaksDefense,ordinaryNarutoHighQi:highQi,ordinarySameFacingTarget:sameFacingTarget,ordinaryZhao3:narutoZhao3&&state.mode===22&&!airborneTarget&&!warmGuardTarget&&!hurtTarget&&
             !a.isTouchSide&&!b.isTouchSide&&(a.hp>90||terminalReady===true&&(a.hp>0||isZeroHpGuardSurvivor(a)))&&b.hp>50&&groundUUnassisted,ordinaryJumpTarget:airborneTarget,ordinaryGuardTarget:warmGuardTarget,ordinaryRoofTarget:roofTarget,ordinaryLowerTarget:lowerTarget,ordinaryHurtTarget:hurtTarget,
           ordinaryAssist:ordinaryAssist&&assistContext?.opposingActive===false&&Number.isFinite(assistContext.fzqi),
           ordinaryGroundDash:ordinaryGroundDash&&state.mode===22&&a.pose==="idle"&&b.pose==="idle"&&a.frame===1&&b.frame===1&&
@@ -254,7 +261,9 @@ export function createStockCpuLiveNeutral({rng=Math.random,narutoZhao3=false,pre
         requested:commands.dash===true,distance:Math.abs(a.x-b.x),energy:b.energy}):null;
       const targetFilter=ordinaryAssist&&assistContext?.konExcluded===true?Object.freeze({
         target:"ichigo",konVisibleButNotAlive:true,otherTargets:assistContext.opposingActive===false?0:null}):null;
-      lastDecision=sampled?Object.freeze({tick:state.outerTick,boundary:sampled.boundary,commands,
+      const supers=highQi&&sampled?Object.freeze(sampled.draws.filter(d=>d.id.startsWith("bisha")).map(d=>
+        Object.freeze({...d,inRange:inRange[d.id]}))):null;
+      lastDecision=sampled?Object.freeze({tick:state.outerTick,boundary:sampled.boundary,commands,...(supers?{supers}:{}),
         ...(jump?{jump}:{}),...(attack?{attack}:{}),...(assist?{assist}:{}),...(targetFilter?{targetFilter}:{}),...(dash?{dash}:{})}):null;
       if(sampled)moveFrame=sampled.nextMoveFrame;
     },

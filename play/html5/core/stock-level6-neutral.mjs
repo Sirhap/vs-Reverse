@@ -1,7 +1,7 @@
 // BVN 3.3 Level 6 FighterAILogic / FighterAILogicBase callbacks.
 // Narrow evidence oracle: ordinary grounded CPU idle/walk, opposite facings
 // or the opted-in same-floor ordinary same-facing target,
-// no other targets, no hitstop. Qi >=100 is an opt-in Sasuke decision-only
+// no other targets, no hitstop. Qi >=100 is an opt-in Sasuke/Naruto decision-only
 // cohort which reports not-yet-connected special requests. The original same-floor neutral
 // cohort optionally admits an independently verified ordinary K or held S target.
 // No global RNG substitute or claim of complete/default CPU AI.
@@ -31,7 +31,8 @@ export function traceStockLevel6Neutral({cpu,target,moveFrame,fixture,tape,rng}=
   const roofTarget=fixture?.ordinaryRoofTarget===true&&cpu?.y>target?.y&&target?.state===0&&target?.inAir===false&&["idle","walk"].includes(target?.pose);
   const targetGuard=fixture?.ordinaryGuardTarget===true&&
     target?.state===20&&target?.inAir===false&&target?.pose==="guard"&&cpu?.y===target.y;
-  const highQi=fixture?.ordinarySasukeHighQi===true&&cpu?.id==="sasuke"&&cpu.qi>=100&&cpu.qi<=300&&
+  const narutoHighQi=fixture?.ordinaryNarutoHighQi===true&&cpu?.id==="naruto"&&target?.id==="ichigo";
+  const highQi=(narutoHighQi||fixture?.ordinarySasukeHighQi===true&&cpu?.id==="sasuke")&&cpu.qi>=100&&cpu.qi<=300&&
     target?.state===0&&target.inAir===false&&["idle","walk"].includes(target.pose)&&cpu.y===target.y;
   const sameFacing=fixture?.ordinarySameFacingTarget===true&&
     target?.facing===cpu?.facing&&target?.state===0&&target?.inAir===false&&
@@ -49,7 +50,7 @@ export function traceStockLevel6Neutral({cpu,target,moveFrame,fixture,tape,rng}=
   if(!["attack",...skills].every(key=>typeof fixture.inRange?.[key]==="boolean")||
     !skills.every(key=>typeof fixture.breaksDefense?.[key]==="boolean"))return null;
   const supers=highQi?["bisha","bishaUp",...(cpu.pose==="idle"&&cpu.qi===300?["bishaSuper"]:[])]:[];
-  if(!supers.every(key=>typeof fixture.inRange?.[key]==="boolean"&&fixture.breaksDefense?.[key]===true))return null;
+  if(!supers.every(key=>typeof fixture.inRange?.[key]==="boolean"&&fixture.breaksDefense?.[key]===(!narutoHighQi||key!=="bishaUp")))return null;
   const expected=supers.length+14-(staticSkills.length-skills.length)+Number(moveFrame===60)-(hurtTarget?2:0);
   const valid=n=>typeof n==="number"&&n>=0&&n<1;
   if(rng===undefined){
@@ -69,9 +70,10 @@ export function traceStockLevel6Neutral({cpu,target,moveFrame,fixture,tape,rng}=
   const attack=sample("attack",stockOrdinaryGroundJThreshold(fixture.level,target.state))&&fixture.inRange.attack;
   const competingSkills=skills.filter(k=>sample(k,targetGuard?(fixture.breaksDefense[k]?2:0):
     (fixture.breaksDefense[k]?0:.2))&&fixture.inRange[k]);
-  // FighterAILogic.updateBisha follows updateSkill. Original #548 marks
-  // bs/sbs/cbs as breakAct, so state0 Level6 samples 2 out of 10.
-  const competingSupers=supers.filter(k=>sample(k,2)&&fixture.inRange[k]);
+  // updateBisha follows updateSkill. #548 has all three breakAct groups;
+  // #737 sbs/sbs2 do not break guard. Against a neutral target even that
+  // zero-threshold grant still draws before getBishaAI checks the range.
+  const competingSupers=supers.filter(k=>sample(k,fixture.breaksDefense[k]?2:0)&&fixture.inRange[k]);
   const catchThreshold=targetGuard?(dx<50?10:2):(dx<50?1:0);
   // updateCache returns before either catch draw for source target actionState 21/22/23.
   const catch1=!hurtTarget&&sample("catch1",catchThreshold);
