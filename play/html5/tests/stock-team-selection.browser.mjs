@@ -21,7 +21,8 @@ async function run(){
  const arrowContact=process.env.BVN_TEAM_ARROW_SWAP_CONTACT??(arrowSwap==="live"?"required":"none");
  if(arrowSwap)assert(["required","none","either"].includes(arrowContact)&&!(arrowSwap==="no-arrow"&&arrowContact==="required"));
  const teamPause=battleMode==="pause";
- const actualCpuHandoff=cpuRebuild||cpuPreserve||Boolean(arrowSwap)||teamPause;
+ const teamReopen=process.env.BVN_TEAM_SERIES_REOPEN==="1";if(teamReopen)assert.equal(battleMode,"series-ko");
+ const actualCpuHandoff=cpuRebuild||cpuPreserve||Boolean(arrowSwap)||teamPause||teamReopen;
  if(cpuRebuild)assert(narutoWin&&!renjiCharge&&!cpuPreserve,"Use the genuine player-naruto-ko branch for CPU replacement");
  if(cpuPreserve)assert(battleMode==="player-naruto-loss"&&!renjiCharge&&!cpuRebuild,"Use the genuine player-naruto-loss branch for retained CPU");
  // A reproducible replay seed drives the unmodified original CPU, never HP,
@@ -1492,6 +1493,8 @@ async function run(){
    }else if(fullSeries){
      const opponents=["naruto","chad","sasuke"],evidence=[];
      const initialSelect=(await read()).s.generation;
+     const reopenHelper=teamReopen?await import("./helpers/team-series-reopen.mjs"):null;
+     let navigated=0;if(reopenHelper){await reopenHelper.observeOriginalTeamSeries(p);p.on("framenavigated",frame=>{if(frame===p.mainFrame())navigated++;});}
      async function fightOne(round){
        const contacts=[];
        let x=await fightWait(b=>b?.phase==="active"&&b.round===round,"original round "+round);
@@ -1531,6 +1534,7 @@ async function run(){
        }
      }
      for(let round=1;round<=3;round++)await fightOne(round);
+     if(reopenHelper)await p.keyboard.down("KeyJ");
      const end=await fightWait(b=>b?.phase==="return-select"&&b.seriesExit,"owned three-loser full-team exit");
      const exit=end.events.find(e=>e.type==="team-series-exit");assert(exit?.owned);assert.deepEqual(exit.wins,[3,0]);assert.equal(exit.winnerTeam,1);
      assert.deepEqual(exit.retiredKeys,["p2_naruto","p2_chad"]);assert.equal(exit.sourceRound,3);assert.equal(exit.round,4);
@@ -1538,7 +1542,8 @@ async function run(){
      assert.equal(w.t.generation,generation);assert.deepEqual(w.s.seats.map(x=>x.teamPicks),[[],[]]);
      assert(end.events.some(e=>e.type==="team-selector-return"&&e.returned&&e.oldMediaReleased));
      for(const id of ["chad","sasuke"])assert(end.cpuSamples.some(s=>s.id===id&&s.sourceLevel===6&&s.draws.length>=12));
-     await tap(40,125);await wait(w=>w.s?.generation>initialSelect&&w.s.seats[0].teamPicks.length===1,"new selector actual input");
+     if(reopenHelper)await reopenHelper.verifyRealTeamSeriesReopen({p,read,wait,tap,mid,panel,readFight,initialSelect,generation,end,errors,external,navigations:()=>navigated});
+     else{await tap(40,125);await wait(w=>w.s?.generation>initialSelect&&w.s.seats[0].teamPicks.length===1,"new selector actual input");}
      assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
      if(battleMode==="series-ko"){
        const media=await p.evaluate(()=>window.teamSelectionMedia);

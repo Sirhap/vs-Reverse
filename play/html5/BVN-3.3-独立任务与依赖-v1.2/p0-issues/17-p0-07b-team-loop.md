@@ -1,8 +1,8 @@
 # P0-07b：小队对电脑胜负和重开
 
-**状态：** 认领中（07a/05b 已完成，先复审正式整队结局与重开已有证据）
+**状态：** 已完成（A/B1/B2 三项按已签代表范围真实验收，整队胜负、暂停与真实第二场重开通过）
 
-**认领方：** 原 Dot（独立云端协作者，2027-01-02 03:13 UTC+08:00；05b 已释放，当前仅本票）
+**认领方：** 原 Dot（独立云端协作者；2027-01-02 A/B1/B2 完成并释放）
 
 **依赖：** P0-07a、P0-05b
 
@@ -13,8 +13,8 @@
 ## 验收
 
 - [x] 双方分别真实换至少一位，并覆盖一方三人全部 KO，由队伍规则判定输赢；电脑后继真实作战。
-- [ ] 整个比赛含胜和负/返回路径、队伍资源分离、暂停/继续/超时语义原证；新队伍不继承上一局。
-- [ ] 完整真实菜单→选队→实战→队伍结果→再开，不用单人胜负页面冒充。
+- [x] 整个比赛含胜和负/返回路径、队伍资源分离、暂停/继续/超时语义原证；新队伍不继承上一局。
+- [x] 完整真实菜单→选队→实战→队伍结果→再开，不用单人胜负页面冒充。
 
 ## 执行规则
 
@@ -37,3 +37,12 @@
 - 最小修复复用原签 `loadStockOrdinaryPauseAssets`、已有普通暂停Controller/原画/音和标题移交，Mode12 active时遮断世界并清真实输入，CPU禁止采样时清pending，不重置pursuit或原时钟；普通暂停与显式unsupported边界区分，原签资源失败拒绝；其他模式原路径保持。历史正常active ESC退出fixture改为真实GAME TITLE/YES，明确unsupported边界仍用现有退出；不将此测试迁移称为所有旧场景重验。
 - 最终真实GREEN（候选5d10e2b1、实际无参正常选队、OPTION50%/30s，物理D与可信touch，不注入随机/HP/时钟）：world528/F22 x440.1、CPU自然pending tick528 left:true、原clock30/divider12、双方500；ESC冻于同world528/outer528，1300ms多个原菜单回调内HP/Qi/FZ/耐力、位置/角色帧、队序、CPU、world/rows、BGM及完整clock均不变；旧pending commandsUsed置空，可信触摸CONTINUE后首个真实row tick529 CPU三键和P1八键全false（D仍实体按住并可信repeat，无旧动作泄漏），world532/divider14、CPU新合法移动 x637.1→633.1，原同队同钟。再ESC、可信GAME TITLE默认NO、NO同world532全冻结，YES真正释放旧签媒体、旧世界不再tick、真实新标题 generation2；签授权pause画0667b164…和原确认画42c35114…，原223/224声6341/13750采样实际10次。真实EXIT0、无pageerror/外链，日志SHA256 `a5036fa84e48aca899a35f7c1de4f624f544700bd9357ec8b2a2d574fafbd46e`。相关Node41/41、offline库存校验通过、资产原字节不变，独立规范和规格审查无active暂停阻断。
 - 复验 `BVN_TEAM_BATTLE=pause node play/html5/tests/stock-team-selection.browser.mjs` （正式原入口、静态URL/Chromium）。原intro/end ESC skip不是active pause，本次未恢复其独立行为，不声称已验。07b第二/三项尚需真实整队终末KO非零时钟余数、空队到完整10签新队再开、全新资源/比分/输入及双方新接触；不把本暂停分片或旧空队选择称票已闭合。
+
+### B2：真实整队终KO、同GameCtrl时钟一次复用与完整重开（已验）
+
+- 原 `GameCtrl.as:67,71,91–118,147–190,253–262,388–421,593–596` 的单例 GameCtrl/Round runNext 及 `GameRunDataVO.reset`：整队结局返回选队重建 GameRunDataVO，新局 R1、HP/气/队列重置，但原私有 renderTimeFrame 与 renderAnimateFrame 不重建。旧 Mode12 每次 createLocalDuel 新钟丢掉该余数；独立真实 clock tick 测试 RED 0/3（缺少一次性源时钟接管），GREEN 3/3：原 KO 余数19→真实新局首次12个动画扣秒；TIME余数0；拒复制 receipt、跨 mode、错轮/错状态/错时钟和已变动/已签收旧clock。真实签出只来自 owned 实际 settlement 的 projection.finished；不硬编码三胜，旧bundle必须释放、不同新签bundle完整10件及战斗媒体/HUD构造成功后、开新loop前才一次接管；非终局或失败加载不提前签收。旧历史getter退役时冻结clock，避免新钟 reset 改写旧结局。
+- 正式实机 `BVN_TEAM_BATTLE=series-ko BVN_TEAM_SERIES_REOPEN=1 node play/html5/tests/stock-team-selection.browser.mjs`（无参数 /html5/，实际原OPTION 50%/30s，可信触摸、真实P1物理按键及自然CPU，无注入HP/时钟/RNG）。首试真三KO/非零余数14、旧10签注销/新10签独立、新actor身份独立及 R4→R1 同钟, 但夹具只等8秒未见原开场结束，EXIT1，不计完整验证。最终按原有正式首场预算和真实原开场双演员各61动画、focus/postIntro等clock及Round UI回调等待，非改变任何运行逻辑，候选 `918f2dd`: 真三轮 R1鸣人/R2茶渡/R3佐助分别500→0，剩余25/21/19秒，P1保持500，逐一实际替换和原死亡帧1033/1061/1070、859/887/896、798/826/835及原KO/死亡PCM；owned整队3:0，真正回原Mode12空队，旧世界 tick2656/outer2726永久停，原R4/30秒、renderTimeFrame6、renderAnimateFrame0。
+- 新队全部六fighter、两assist、现实地图及原BGM十件实际再次选择/加载/排序（P1一护/恋次/露琪亚，P2鸣人/茶渡/佐助；旧P1一护/露琪亚/恋次）。旧10 loading receipt 全部撤销，新10全部独立签名有效且对象不同；新两席同ID不同 actor Symbol、0:0、无已退役队员、双HP500/Qi0/FZ100/耐力100、CPU contact0/lastDecision null。真第二场 intro→active，无文档导航/标题重建；原同clock R4/30/6→R1/30/6，真正首次扣秒30→29恰25个有效动画（31-6），原 held J 未入新局；旧历史保持R4/30/6和旧ticks不变，未被新R1污染。
+- 同一实际第二场的物理P1一护普通J F131/Type1/40、P2 HP500→460；自然CPU鸣人J F132/Type2/20、P1 HP500→480。实测原Canvas Type1/2叠加绘制新增18/11，原PCM7423/16128在AudioContext running实际启动；无pageerror/外链，完整EXIT0，日志SHA256 `33d89112621e98a42e593e642c4807c18b5ac03fb74c85c416a985412b4fb611`。此证据与A的3:0和3:2/2:3、B1真暂停/继续/原超时胜负和返回结合，覆盖票文三个代表性验收项。未称所有角色、地图、随机组合或终局后主动退出标题/跨模式的私有clock继续均已适配；原旧角色与闯关票仍独立。
+
+- 独立规范/规格审查针对 `918f2dd` 及真实日志SHA256均通过，净候选3生产/3测试字节与实测相同，相关Node66/66、make build/check-inventory、Python1/1；清单核实4336项、3153原assets逐条不变。真实三KO后再次完整十签/原排序/同钟新场、旧历史冻结、真实新输入与双向实击，另原队伍五轮双胜负、B1暂停/标题确认，共满足三项代表验收。失败加载与复制/陈旧凭据拒绝保留，但未重复全终局后缺件实机；不假称其已复验。P0-07b 释放，P0 详情17/20；08a依赖已满足，08b仍依赖08a及07b，09a仍待08a/08b等综合验收。旧279票不自动勾选。

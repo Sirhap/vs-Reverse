@@ -930,7 +930,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
       return;
     }
     let sharedMatchReady;
-    let selector,chrome,contents,mapSkins,maps,assistants,assist,map,selectionAudio,teamCatalog,teamSelection,teamLoader,teamBoundary,teamLoadingAudio,teamOrderApi,teamFirstPair,teamBattleHost,teamBattlePending=null,teamBattleFailed=false,teamRouteActive=false;
+    let selector,chrome,contents,mapSkins,maps,assistants,assist,map,selectionAudio,teamCatalog,teamSelection,teamLoader,teamBoundary,teamLoadingAudio,teamOrderApi,teamFirstPair,teamBattleHost,teamBattlePending=null,teamBattleFailed=false,teamRouteActive=false,completedTeamSeriesExit=null;
     let loading,training,preparedReturnAudio,preparedCpu,board,confirmedCpu=false,pendingCpu=null,pendingArcade=null,cpuAudioContext=null;
     function cancelCpuEntry(){
       pendingCpu=null;confirmedCpu=false;
@@ -1257,7 +1257,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
                 if(resources.mode===12&&readStockMissionCpuLevel()!==6){showCpuNotice("当前闯关继承的电脑难度尚未接入小队对战；未使用难度6替代。可取消选队返回标题。");return false;}
                 if(teamBattlePending&&!teamBattleHost)return null;
                 if(!teamBattleHost&&teamBattleFailed){showCpuNotice("小队首发声音或画面素材未通过校验；本场未入场。");return false;}
-                const opened=teamBattleHost?.open({resources,drawLoading,onBuilt,onBattleBuilt(){teamLoadingAudio.destroy();},
+                const opened=teamBattleHost?.open({resources,drawLoading,onBuilt(){completedTeamSeriesExit=null;onBuilt?.();},onBattleBuilt(){teamLoadingAudio.destroy();},completedSeriesExit:completedTeamSeriesExit,
                   fightTime:loadStockFightTime(()=>globalThis.localStorage),life:loadStockFighterLife(()=>globalThis.localStorage)})??false;
                 if(!opened)showCpuNotice("队伍资源与顺序已确认，此组合的小队首发、换人战斗尚未接入。");
                 return opened;
@@ -1279,7 +1279,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
       // The battle host only calls here after its exact owned full-team exit
       // and original terminal transition. Do not reroute through the title.
       board?.dispose();board=null;
-      teamBattleHost?.dispose();teamBattleHost=null;teamBattleFailed=false;
+      teamBattleHost?.dispose();teamBattleHost=null;teamBattleFailed=false;completedTeamSeriesExit=receipt;
       teamLoadingAudio=teamBoundary.freshAudio();
       selectionAudio=audioFactory.createStockCharacterSelectAudio(contents.audio);
       void selectionAudio.unlock();
