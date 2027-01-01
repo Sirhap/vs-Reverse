@@ -185,9 +185,40 @@ async function run(){
     assert.equal(await guide.count(),0);assert(!(await state()).g);
     console.log(JSON.stringify({practiceRoster:"visible",rejected:"renji",selected:"rukia_shijie",opponent:"naruto",assists:["kon","garra"],map:"xianshi",excluded:"liuhunjie",return:process.env.BVN_PRACTICE_SELECTION_GUIDE}));return;
   }
-  await board("fighter");const selectX=directShikai?350:116,selectY=directShikai?145:125;await tap(selectX,selectY);await p.clock.runFor(140);await tap(selectX,selectY);
+  const randomReplay=process.env.BVN_PRACTICE_RANDOM==="1",rolls=[];
+  await board("fighter");
+  if(randomReplay){
+    const supported=["ichigo","rukia","rukia_shijie"];
+    const entries=JSON.parse((await import("node:fs")).readFileSync(new URL("../assets/character-select/grid.json",import.meta.url))).slots;
+    const slot=entries.findIndex(t=>t.id==="random"),tile=entries[slot];
+    assert(tile?.random);
+    const current=()=>p.evaluate(()=>window.bvnCharacterSelectEvidence.seats[0]);
+    const events=()=>p.evaluate(()=>window.bvnCharacterSelectEvidence.events);
+    const touchRandom=()=>tap(tile.x+25,tile.y+25);
+    await touchRandom();let who=await current();assert.equal(who.random.pool,48);
+    const seen=new Set();
+    for(let i=0;i<1400&&!rolls.length;i++){
+      who=await current();seen.add(who.random.candidate);
+      if(!supported.includes(who.random.candidate)){
+        const rejected=who.random.candidate;await touchRandom();
+        assert.equal((await current()).id,null);
+        assert((await events()).some(e=>e.type==="selection-boundary"&&e.id===rejected));
+        rolls.push({fighterRejected:rejected,pool:who.random.pool});
+      }else await p.clock.runFor(66);
+    }
+    assert(rolls.length);
+    for(let i=0;i<1800;i++){
+      who=await current();seen.add(who.random.candidate);if(who.random.candidate===selectedId){await touchRandom();break;}
+      await p.clock.runFor(66);
+    }
+    assert.equal((await current()).id,selectedId);assert(seen.size>=2);
+    rolls.push({fighterAccepted:selectedId,originalPool:48,seen:seen.size});
+  }else{
+    const selectX=directShikai?350:116,selectY=directShikai?145:125;
+    await tap(selectX,selectY);await p.clock.runFor(140);await tap(selectX,selectY);
+  }
   const picked=await until(w=>w.s.seats[0].id===selectedId&&w.s.seats[0].frame===13,"Original Rukia role chosen");
-  assert.equal(picked.s.seats[0].slot,directShikai?4:1);
+  assert.equal(picked.s.seats[0].slot,randomReplay?64:directShikai?4:1);
   await tap(750,125);await board("assist");await tap(40,125);
   await until(w=>w.s.seats[0].id==="kon"&&w.s.seats[0].frame===13,"Kon chosen");
   await tap(750,125);const m=await board("map");assert.deepEqual(m.s.fighters,[selectedId,"naruto"]);
@@ -200,7 +231,26 @@ async function run(){
   assert.equal((await state()).s.stage,"map","Unverified Rukia/Village pair must not start loading");
   await middle(village.s.zones.left);
   const city=await until(w=>w.s?.stage==="map"&&w.s.map==="xianshi","City re-selected");
-  await middle(city.s.zones.center);
+  if(randomReplay){
+    await middle(city.s.zones.left);await until(w=>w.s.map==="random","Original random map");
+    const actual=p.locator("#asset-status");
+    for(let i=0;i<120;i++){
+      const current=await state();await middle(current.s.zones.center);
+      const chosen=await p.evaluate(()=>{const s=window.bvnCharacterSelectEvidence;return {stage:s.stage,map:s.mapId,selected:s.selectedMap,events:s.events};});
+      const result=chosen.events.findLast(e=>["map-confirm","selection-boundary"].includes(e.type));
+      assert.equal(result.previewId,"random");
+      if(result.type==="map-confirm"){
+        assert.equal(result.mapId,"xianshi");assert(result.randomDraws>0);
+        rolls.push({mapAccepted:result.mapId,rawDraws:result.randomDraws});break;
+      }
+      assert.equal(chosen.stage,"map");assert.equal(chosen.map,"random");assert.equal(chosen.selected,null);
+      assert.notEqual(result.id,"xianshi");assert(result.randomDraws>0);
+      assert.match(await actual.textContent(),/尚不能入场/);
+      rolls.push({mapRejected:result.id,rawDraws:result.randomDraws});
+      await p.clock.runFor(66);
+    }
+    assert(rolls.at(-1).mapAccepted);console.log(JSON.stringify({realPracticeRandom:rolls}));
+  }else await middle(city.s.zones.center);
   if(badBurst||badAirUArt||badAirJArt||badGroundUGuard||badJ3Guard||badDirect||bad||badU||badBisha||badAirBisha||badSuper||badDash||badAirDash||badThrow||badWanKai){
     await until(w=>failed.length&&(!w.s.loading||w.s.loading.phase==="failed"||w.s.loading.error||w.s.boundary),
       "Invalid Rukia sheet rejected");
