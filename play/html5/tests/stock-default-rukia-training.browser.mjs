@@ -186,6 +186,18 @@ async function run(){
     assert.equal(ready.g.hud.portraitManifest,directShikai?"6779eb854ec4c7fc4f374d3ca464a6a24b8b9a577239cc639416340af04e96ad":"b28021eadbfc70a5e92363d1b21f59db0d2c23c47bb2aaa73a5971a06ab8b47d");
     assert.deepEqual(ready.g.hud.portraits,[["p1","portrait-"+selectedId],["p2","portrait-naruto"]]);
     if(directShikai)assert.deepEqual([ready.g.r.p1.fighterId,ready.g.r.p1.actorSymbol,ready.g.r.p1.outerFrame,ready.g.r.p1.frame,ready.g.r.p1Mode],["rukia_shijie",952,3,1,"shikai"]);
+    if(process.env.BVN_REPRESENTATIVE_MOVE_LIST==="1"){
+      const {verifyRepresentativeMoveList}=await import("./helpers/representative-move-list.mjs");
+      await verifyRepresentativeMoveList({p,id:selectedId,readPause:async()=>(await state()).g?.pause});
+      if(!directShikai){
+        await p.keyboard.down("KeyJ");await p.keyboard.down("KeyK");
+        await until(w=>w.g.r.p1Mode==="wankai"&&w.g.r.held.j&&w.g.r.held.k,"real transformation");
+        await p.keyboard.up("KeyJ");await p.keyboard.up("KeyK");
+        await until(w=>w.g.r.p1.actorSymbol===952&&w.g.r.p1Mode==="shikai"&&w.g.r.p1.phase==="idle","transformed source actor");
+        await verifyRepresentativeMoveList({p,id:"rukia_shijie",readPause:async()=>(await state()).g?.pause});
+      }
+      assert.deepEqual(errors,[]);return;
+    }
     const cdp=touchCombat?await c.newCDPSession(p):null;
     const down=async key=>{
       if(!cdp)return p.keyboard.down(key);

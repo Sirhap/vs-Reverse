@@ -1,6 +1,6 @@
 # P0-04a：代表角色完整招式清单
 
-**状态：** 认领中（分片 A：最小三人两队选角、六套独立资源与跨角色双向命中已验；逐招正式入口覆盖仍在核验）
+**状态：** 认领中（分片 A/B：最小三人双队与首击验收，默认训练各角色专属原证出招表已验；逐招及功能缺口仍在核验）
 
 **认领方：** Dot-03a（独立云端协作者，2027-01-01 21:54 UTC+08:00；03b 已完成，当前仅本票）
 
@@ -39,3 +39,13 @@
 **复验。** 静态服务器指向 `play/html5/`，在该目录运行 `BVN_PREVIEW_URL=http://127.0.0.1:8811/ CHROMIUM_PATH=/tmp/chromium BVN_TEAM_BATTLE=representative-roster node tests/stock-team-selection.browser.mjs`。相关纯逻辑 `node --test tests/stock-team-selection.test.mjs` 4/4。详见[两个原角色包的签名表](../../../../reverse/05-fighter-actions.md)。
 
 **边界。** 本回放不是六名角色、全队继任、整套 TEAM 招式或全体对阵证明。训练默认入口已有独立原证的动作沿用原票逐项记录；仍需按角色复核招表、派生和明示缺件。普通一护独立鬼步 `snd_ghost_jump` 主 SWF 音源没有登记，不能拿瞬步声代替或据此宣布通过。共通 O 在可行动与受击爆气不是同一动作，亦不把选了辅助当已召出。未改变任何旧角色票状态或新增全套准入。
+
+### B：默认训练出招表补足真实角色差异
+
+原暂停 MOVE LIST 位图 #2219 使用普通一护示例，并不反映义骸无上必杀／拥有空必杀、始解四连击／无新变身等差异。无参首页进义骸训练、实际 Esc→W→J 开原菜单，旧版本回归断言「Representative reference is absent from live move list」失败。增加原图旁的可读专属说明；不修改签名位图，不重写原暂停时间轴，不把通用示例当成全部角色动作。仅签名默认训练的三个代表形态实际打开原 MOVE LIST 时显示；退回、继续、退出或不在核验形态时移除，义骸真实 J+K 变身后按当前 #952 而非旧选择显示。横屏原画及中文索引并排可滚动，窄屏在原画下方正常滚动，不盖住原 BACK。注明默认 P1 键位（非硬改配置）、真实派生成本、禁用动作、当前实际入场范围。
+
+- 实测无参入口独立普通一护、义骸、始解；Esc、W/J 真实菜单输入，各自的标签、地空必杀／变身差异及 DOM 实际可见，原 #2219 绘制记录仍在；义骸 J+K 原变身至 #952 之后重开确认始解专属表；真实触控 BACK 及物理按键返回/退出菜单恢复战斗，未改变状态机。三场回放均退出 0。
+- 启动静态服务器，运行环境 `CHROMIUM_PATH=/tmp/chromium BVN_PREVIEW_URL=http://127.0.0.1:8814/ BVN_REPRESENTATIVE_MOVE_LIST=1`，分别命令 `BVN_DEFAULT_ENTRY=1 node tests/stock-training-fight.browser.mjs`、`node tests/stock-default-rukia-training.browser.mjs`（含真实变身）、`BVN_RUKIA_SHIKAI_DIRECT=1 node tests/stock-default-rukia-training.browser.mjs`。可用 `BVN_REPRESENTATIVE_SCREENSHOT=<本地前缀>` 记录实际布局。Node 三个相关菜单/选角测试 16/16：`node --test --test-concurrency=1 tests/stock-practice-pause-state.test.mjs tests/stock-training-pause-controller.test.mjs tests/stock-team-selection.test.mjs`；新模块按已审 SHA 注册，`python3 tools/rebuild-offline-inventory.py --check`。
+- 鬼步复核：用户授权的同一 `assets-original.zip`（65,699,574 字节，SHA-256 `ed421440f20cbe3761758ed301fafb8c6f9c5103484bfb1be8e6a85c6c8f5d14`）只有398个非目录文件；原主 SWF 内嵌 `snd_ghost_jump` 未提供，无另授权原件。纯表现缺件不意味着机制可免验，参照总计划§5.4功能/表现分验，后续仍要恢复真实鬼步机制，不伪造或替换原声；不勾原041等历史票。
+
+**剩余：** 逐项源标签/正式默认入口、共享鬼步机制、义骸/始解主动援助支持或源级明确拒绝、TEAM 代表跨角色操作覆盖与所有验收仍需核对。B 未改变战斗准入，不因新增文字招表标整票完成。

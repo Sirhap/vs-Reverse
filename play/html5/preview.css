@@ -186,3 +186,36 @@ body { margin: 0; }
    changes the stage/camera sizing or broadens the legacy control sets. */
 #local-duel-controls [data-training-dash] { padding: 0; white-space: nowrap; }
 #local-duel-controls [data-training-dash][hidden] { display: none; }
+
+/* Keep the authentic canvas MOVE LIST intact. The source-backed reference
+   occupies its own row underneath; it must never catch the canvas Back tap. */
+#representative-move-list {
+  box-sizing: border-box;
+  width: min(100%, 52rem);
+  padding: .75rem 1rem;
+  background: #20262d;
+  border: 1px solid #626f7b;
+  color: #f4f4f4;
+  overflow-wrap: anywhere;
+  font-size: .9rem;
+}
+#representative-move-list h2 { margin: 0; font-size: 1.08rem; }
+#representative-move-list p { margin: .35rem 0 .75rem; color: #d2d6dc; }
+#representative-move-list dl { display: grid; grid-template-columns: minmax(6rem,auto) minmax(0,1fr); gap: .4rem .8rem; margin: 0; }
+#representative-move-list dt { font-weight: 700; }
+#representative-move-list dd { margin: 0; }
+@media (min-width: 740px) and (orientation: landscape) {
+  .viewport:has(> #representative-move-list) {
+    grid-template-columns: minmax(0, 3fr) minmax(17rem, 2fr);
+    gap: .5rem;
+  }
+  #representative-move-list {
+    max-block-size: calc(100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    align-self: center;
+  }
+}
+
+/* BACK is already provided inside the signed list; avoid the fixed pause
+   shortcut obscuring its original heading when the canvas moves left. */
+.viewport:has(> #representative-move-list) > [data-training-pause-toggle] { display: none; }

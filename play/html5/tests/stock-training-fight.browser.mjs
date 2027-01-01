@@ -89,7 +89,7 @@ const missingJ3=process.env.BVN_ICHIGO_J3_MISSING==="1";
 const chainProof=process.env.BVN_ICHIGO_CHAIN==="1"?await import("./helpers/verify-training-ichigo-chain.mjs"):null;
 const viewport=process.env.BVN_MOB_PORTRAIT==="1"?{width:390,height:844}:{width:844,height:390};
 const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
-try{
+async function run(){
   const c=await b.newContext({viewport,isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:"block"});
   let rejectedU=0,rejectedAir=0,rejectedThrow=0;
   const missingThrow2=process.env.BVN_ICHIGO_THROW2_MISSING==="1";
@@ -389,6 +389,13 @@ try{
   const init=await waitFight((r,f)=>f.mode===40&&r&&r.p1?.qi===300&&r.p2?.qi===300,
     "Source Training battle did not actually build from original loading");
   const born=init.last;
+  if(process.env.BVN_REPRESENTATIVE_MOVE_LIST==="1"){
+    assert(defaultEntry);
+    const {verifyRepresentativeMoveList}=await import("./helpers/representative-move-list.mjs");
+    await verifyRepresentativeMoveList({p,id:"ichigo",readPause:async()=>(await training())?.pause});
+    assert.deepEqual(errors,[]);return;
+  }
+
   if(missingIchigoU){
     assert(defaultEntry&&rejectedU>0);
     assert(await p.locator('#local-duel-controls [data-key="KeyU"]').isHidden());
@@ -603,4 +610,5 @@ try{
     noCpuOrIntro:true,restorationPatchObserved:Boolean(reset)}));
   }
   }
-}finally{await b.close();}
+}
+try{await run();}finally{await b.close();}

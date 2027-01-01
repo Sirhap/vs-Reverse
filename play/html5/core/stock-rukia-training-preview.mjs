@@ -1,3 +1,4 @@
+import {createRepresentativeMoveListPanel} from "./stock-representative-move-list.mjs";
 import {isOriginalRukiaTrainingResource} from "./original-rukia-training-resources.mjs";
 import {installStockTrainingDashControls} from "./stock-training-dash-controls.mjs";
 import {createStockFighterOpticalAreas} from "./stock-fighter-optical-areas.mjs";
@@ -90,6 +91,7 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,kanFx,pause,
         return true;
       },
     };
+    const moveReference=createRepresentativeMoveListPanel(canvas);
     const opticalAreas=createStockFighterOpticalAreas();
     function draw(camera,a,b,cell,image,drawFx,heavy,victimCell,drawBehind,cinematic){
       ctx.clearRect(0,0,canvas.width,canvas.height);
@@ -128,9 +130,10 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,kanFx,pause,
       menuPaint=menu?.state.visible?pause.paint(ctx,{pack:pause.pack,moveListPack:pause.moveListPack,state:menu.state,touch:pause.touch}):null;
       confirmPaint=menu?.state.titleConfirmVisible?pause.confirm.paint(ctx,{pausePack:pause.pack,titleConfirmPack:pause.confirm.pack,state:menu.state,touch:pause.touch}):null;
       controller?.setPaintedRows((confirmPaint??menuPaint)?.rows??[]);
+      moveReference.update(menuPaint?.view==="move-list"?(a.actorSymbol===952?"rukia_shijie":selected):null);
     }
     function teardown(){
-      dashControls.dispose();controller?.dispose();
+      moveReference.dispose();dashControls.dispose();controller?.dispose();
       music.dispose();resources.dispose();controls.hidden=true;superButton.remove();
       for(const [button,hidden] of buttons)button.hidden=hidden;
       downButton.setAttribute("aria-label",downLabel);downButton.textContent=downText;
