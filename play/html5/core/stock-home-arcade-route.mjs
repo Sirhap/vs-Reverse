@@ -1,7 +1,7 @@
 import {isContinuedStockForest,isContinuedStockRooftop,isContinuedStockWaterfall,isContinuedStockUchiha,isContinuedStockHotSprings,isContinuedStockFiveKage,isContinuedStockMadara,resumeConfirmedForestChoice} from "./stock-arcade-continue-host.mjs";
 // SINGLE ACRADE resets the mission, shows #450, and only then constructs P1's selector.
 // The mission itself is initialized by P1's assist-F13 callback, never by a menu tap.
-import {isStockArcadeOppositeWinnerSecondStage} from "./stock-arcade-winner-flow.mjs";
+import {isStockArcadeOppositeWinnerSecondStage,isStockArcadeOppositeWinnerThirdStage} from "./stock-arcade-winner-flow.mjs";
 import {createHomeArcadeWinner} from "./stock-home-arcade-winner.mjs";
 import {createHomeArcadeContinue} from "./stock-home-arcade-continue.mjs";
 import {createStockArcadeFinalResult,mountStockArcadeFinalResult} from "./stock-arcade-final-result.mjs";
@@ -42,6 +42,9 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
     let selectedAudio=selectionAudio,laneLoading=loading,repeatBattle=null,nextAudio=null;
     function openForest(args,host){
       const {resources}=args,receipts=args.receipts??args.loadingReceipts;
+      // A future real Soul Society loader may hand resources here, but this
+      // current route must never present the unrelated Ichigo rooftop intro.
+      if(isStockArcadeOppositeWinnerThirdStage(resources.mission))return false;
       if(isStockArcadeOppositeWinnerSecondStage(resources.mission)){
         if(resources.mission.p2.fighter!=="renji")return false;
         return host.open({...args,loadingReceipts:receipts,life:loadStockFighterLife(()=>globalThis.localStorage),audioContext:post.audioContext,
@@ -100,7 +103,7 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
                 const stopPreviousBgm=()=>{releaseBattle?.();releaseBattle=null;};
                 const shown=await winner.enter({receipt,mission:activeMission,score,stopPreviousBgm});
                 if(signal.aborted)return;
-                if(shown){phase="winner";notice(activeMission.index===6?"水影村第七关胜利。":activeMission.index===5?"温泉第六关胜利。":activeMission.index===4?"宇智波村第五关胜利。":activeMission.index===3?"瀑布第四关胜利。":activeMission.index===2?"楼顶第三关胜利。":activeMission.index===1?"森林第二关胜利。":"首关胜利。");}else{stopPreviousBgm();phase="winner-unavailable";boundary("胜利画面未通过校验，未进入下一关。");}
+                if(shown){phase="winner";notice(activeMission.index===6?"水影村第七关胜利。":activeMission.index===5?"温泉第六关胜利。":activeMission.index===4?"宇智波村第五关胜利。":activeMission.index===3?"瀑布第四关胜利。":activeMission.index===2?"楼顶第三关胜利。":activeMission.index===1?(isStockArcadeOppositeWinnerSecondStage(activeMission)?"现世第二关胜利。":"森林第二关胜利。"):"首关胜利。");}else{stopPreviousBgm();phase="winner-unavailable";boundary("胜利画面未通过校验，未进入下一关。");}
               });return;
             }
             nextAudio=createStockCharacterSelectAudio(contents.audio);

@@ -10,6 +10,10 @@ const spent=new WeakSet(),advanced=new WeakMap(),oppositeAdvanced=new WeakMap(),
 // Read-only origin for the clock lease; never publish this raw receipt to UI evidence.
 export const readStockArcadeWinnerOrigin=m=>advanced.get(m)??oppositeAdvanced.get(m)??null;
 export const isStockArcadeOppositeWinnerSecondStage=m=>oppositeAdvanced.has(m)&&m.index===1;
+export const isStockArcadeOppositeWinnerThirdStage=m=>oppositeAdvanced.has(m)&&m.index===2;
+// Only the existing signed Naruto first stage and playable Renji R2 may
+// consume a Naruto middle-result receipt. The other R2 rivals are data-only.
+export const isStockArcadeNarutoResultStage=m=>isStockArcadeBleachFirstStage(m)||isStockArcadeOppositeWinnerSecondStage(m)&&m.p2.fighter==="renji";
 export const isStockArcadeWinnerNextStage=m=>(advanced.has(m)&&m.index===1)||isContinuedStockForest(m);
 export const isStockArcadeWinnerThirdStage=m=>advanced.has(m)&&m.index===2||isContinuedStockRooftop(m);
 export const isStockArcadeWinnerFourthStage=m=>advanced.has(m)&&m.index===3||isContinuedStockWaterfall(m);
@@ -19,7 +23,7 @@ export const isStockArcadeWinnerSeventhStage=m=>advanced.has(m)&&m.index===6||is
 export const isStockArcadeWinnerEighthStage=m=>advanced.has(m)&&m.index===7||isContinuedStockMadara(m);
 export const isWinnerMenuSelect=code=>["KeyJ","KeyK","KeyL","KeyU","KeyI","KeyO"].includes(code);
 export function createArcadeWinnerFlow({mission,receipt,score,quotes,random=Math.random,readConfig=()=>({aiLevel:mission.aiLevel,keyMode:mission.keyMode})}={}){
-  const opposite=isStockArcadeBleachFirstStage(mission);
+  const opposite=isStockArcadeNarutoResultStage(mission);
   if(!(opposite||isStockArcadeVillageFirstStage(mission)||isStockArcadeWinnerNextStage(mission)||isStockArcadeWinnerThirdStage(mission)||isStockArcadeWinnerFourthStage(mission)||isStockArcadeWinnerFifthStage(mission)||isStockArcadeWinnerSixthStage(mission)||isStockArcadeWinnerSeventhStage(mission))||!isStockArcadeSeriesExit(receipt,mission)||spent.has(receipt)||
      receipt.winner!==1||receipt.p1Wins!==2||![0,1].includes(receipt.p2Wins)||!["ko","time-over"].includes(receipt.cause)||!Number.isSafeInteger(score)||score<0||
      !Array.isArray(quotes)||!quotes.length||!quotes.every(s=>typeof s==="string")||typeof random!=="function"||typeof readConfig!=="function")return null;

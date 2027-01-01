@@ -17,6 +17,8 @@ try{
  const r2Control=process.env.BVN_BLEACH_R2_CONTROL??"",winnerNext=!!process.env.BVN_BLEACH_WINNER_NEXT,r2Result=process.env.BVN_BLEACH_R2_RESULT??"";
  assert(!r2Result||r2Result==="player-ko"&&!r2Control&&winnerNext&&Number(process.env.BVN_BLEACH_SECOND_DRAW)>=2/3);
  assert(["","jump-ordinary","guard","clock-only"].includes(r2Control));assert(!r2Control||winnerNext&&Number(process.env.BVN_BLEACH_SECOND_DRAW)>=2/3,"R2 controlled paths require original Renji draw");
+ const thirdDraw=process.env.BVN_BLEACH_THIRD_DRAW===undefined?null:Number(process.env.BVN_BLEACH_THIRD_DRAW);
+ assert(thirdDraw===null||r2Result==="player-ko"&&thirdDraw>=0&&thirdDraw<1);
  const guardLine=r2Control==="guard"?readFileSync(new URL("../core/stock-arcade-candidate-ai.mjs",import.meta.url),"utf8").split("\n").findIndex(l=>l.includes('sample("defense"'))+1:0;
  if(r2Control==="guard")assert(guardLine>0);
  if(trial==="ground-up-u-hit")await c.addInitScript(()=>{
@@ -80,12 +82,12 @@ try{
  if(trial.endsWith("-one-native-air")||trial.endsWith("-one-native-air-pair")||trial.endsWith("-one-native-air-pair-u"))await c.addInitScript(traceOneTailArt,[{id:"oneAirJ",w:512,h:77,sha:"11062c8f3049fb78a519784557dbc6a5faafe21592fafb6382410b4a5d0a7f14"},{id:"oneAirU",w:512,h:80,sha:"e0bc131d0221d22e8bb5ab17a75d965898a0d0cab127d6366a523ae9c540813a"}]);
  if(trial.endsWith("-one-kon"))await c.addInitScript(traceOneTailArt,[{id:"kon",w:187,h:1989,sha:"c932e1f77f96fb40e3390cbecad88b353c21051777c984054eaccec2d53c1119"}]);
  if(trial.endsWith("-one-replacement"))await c.addInitScript(traceOneTailArt,[{id:"replacement",w:992,h:132,sha:"9359a2d462d1300ef0ef4692142255f309fbd0649269e67639e365dedc9298fa"}]);
- await c.addInitScript(({kind,pick,rival,nextPick,r2Control,guardLine,winnerNext})=>{Error.stackTraceLimit=50;const rand=Math.random;let draws=0,replayIndex=0;window.r2ControlledDraws=0;window.r2ControlledKeys=[];
+ await c.addInitScript(({kind,pick,rival,nextPick,thirdDraw,r2Control,guardLine,winnerNext})=>{Error.stackTraceLimit=50;const rand=Math.random;let draws=0,replayIndex=0;window.r2ControlledDraws=0;window.r2ControlledKeys=[];
   // One source-decision row from the actual native tick20 RED, not a fabricated
   // actor or a replay of the whole match. Other controlled rows are legal
   // source draws for the bounded ordinary-hit fixture.
   const jumpRow=[.013625655960451621,.7115836506262456,.8634320294789857,.09802233641416525,.27939825121888706,.22979107040723834,.5455171433677451,.15984630739383954,.0005864731129652245,.04436979618743386,.7519791755635826,.3764459032448333];
-  Math.random=()=>{const stack=Error().stack;if(stack.includes("initSingle")){draws++;window.missionDraws=draws;if(draws===2)return nextPick;return draws===1?pick:rand();}
+  Math.random=()=>{const stack=Error().stack;if(stack.includes("initSingle")){draws++;window.missionDraws=draws;if(draws===2)return nextPick;if(draws===3&&thirdDraw!==null)return thirdDraw;return draws===1?pick:rand();}
   if(draws>=2&&winnerNext){
    if(r2Control&&stack.includes("sampleArcadeBleachSecondNeutral")){
     const g=window.bvnStockBleachSecondIntro?.ground;
@@ -128,7 +130,7 @@ try{
    if((kind==="cpu"&&g?.contacts.length===0||kind==="cpu-series"||kind==="block"&&g?.contacts.length===0&&g.p1.defenseActive||kind==="break"&&!g?.contacts.some(c=>c.kind==="break")&&g?.p1.defenseActive)&&g&&["idle","walk"].includes(g.p2.pose)&&Math.abs(g.p1.x-g.p2.x)<(rival==="uryuu"?125:55))return .0499;return .95;}return rand();};
   window.nativeAirDraw=0;window.nativeJumpDraw=0;window.wankaiDraw={cast:0,form:0,second:0,four:0,sj:0,sjShadow:0,wi:0,wiFace:0,i:0,iFace:0,si:0,throw1:0,throw2:0,dash:0,dashShadow:0,jump:0,airJ:0,airU:0,airUShadow:0,guard:0,oneU:0,oneDownU:0,oneUpU:0,oneDownJ:0,oneUpJ:0,oneThrow1:0,oneThrow2:0,oneI:0,oneIFace:0,oneWI:0,oneWIFace:0,oneSI:0,oneSIFace:0,oneGuard:0,oneDash:0,oneDashShadow:0,oneHurt:0,oneAirDash:0,oneAirJ:0,oneAirU:0,oneAirUShadow:0};window.bleachBishaDraw={actor:0,face:0,upper:0};window.bleachCatchDraw=0;window.bleachMagicDraw=0;const draw=CanvasRenderingContext2D.prototype.drawImage;CanvasRenderingContext2D.prototype.drawImage=function(im,...args){if(window.traceOneTailBitmap?.(im)==="oneHurt"&&window.bvnStockBleachFirstIntro?.ground?.p1.active==="naruto-yw-hurt")window.wankaiDraw.oneHurt++;if(window.traceOneTailBitmap?.(im)==="oneAirDash")window.wankaiDraw.oneAirDash++;if(window.traceOneTailBitmap?.(im)==="oneAirJ")window.wankaiDraw.oneAirJ++;if(window.traceOneTailBitmap?.(im)==="oneAirU")window.wankaiDraw.oneAirU++;if(im instanceof OffscreenCanvas&&im.width===512&&im.height===80&&this.globalAlpha<1)window.wankaiDraw.oneAirUShadow++;if(window.traceOneTailBitmap?.(im)==="kon")window.oneKonDraw=(window.oneKonDraw??0)+1;if(window.traceOneTailBitmap?.(im)==="replacement")window.oneReplacementDraw=(window.oneReplacementDraw??0)+1;if(window.traceOneTailBitmap?.(im)==="shadow"&&this.globalAlpha<1)window.wankaiDraw.oneDashShadow++;if(window.traceOneTailBitmap?.(im)==="dash"&&window.bvnStockBleachFirstIntro?.ground?.p1.active==="naruto-yw-dash")window.wankaiDraw.oneDash++;if(window.traceOneTailBitmap?.(im)==="guard"&&window.bvnStockBleachFirstIntro?.ground?.p1.active==="naruto-yw-guard")window.wankaiDraw.oneGuard++;if(window.bvnStockBleachFirstIntro?.ground?.p1.active==="naruto-yw-si"){if(im.width===1024&&im.height===303)window.wankaiDraw.oneSI++;if(im.width===169&&im.height===120)window.wankaiDraw.oneSIFace++;}if(["naruto-yw-wi","naruto-yw-air-i"].includes(window.bvnStockBleachFirstIntro?.ground?.p1.active)){if(im.width===512&&im.height===1282)window.wankaiDraw.oneWI++;if(im.width===169&&im.height===120)window.wankaiDraw.oneWIFace++;}if(window.bvnStockBleachFirstIntro?.ground?.p1.active==="naruto-yw-i"){if(im.width===512&&im.height===845)window.wankaiDraw.oneI++;if(im.width===169&&im.height===120)window.wankaiDraw.oneIFace++;}if(im?.width===512&&im.height===65&&window.bvnStockBleachFirstIntro?.ground?.p1.active==="naruto-yw-throw2")window.wankaiDraw.oneThrow2++;if(im?.width===512&&im.height===65)window.wankaiDraw.oneThrow1++;if(im?.width===512&&im.height===193)window.wankaiDraw.oneUpJ++;if(im?.width===512&&im.height===125)window.wankaiDraw.oneDownJ++;if(im?.width===332&&im.height===3193&&window.bvnStockBleachFirstIntro?.ground?.p2.active==="native-air-j")window.nativeAirDraw++;if(kind==="cpu-native-jump"&&window.bvnStockBleachFirstIntro?.ground?.p2.active==="native-jump"&&[["chad",104,2463],["uryuu",512,108],["ichigo_zero",78,559]].some(([id,w,h])=>id===rival&&im?.width===w&&im?.height===h))window.nativeJumpDraw++;if(im?.width===512&&im.height===359)window.wankaiDraw.oneUpU++;if(im?.width===512&&im.height===937)window.wankaiDraw.oneDownU++;if(im?.width===512&&im.height===113)window.wankaiDraw.oneU++;if(im?.width===512&&im.height===71)window.wankaiDraw.guard++;if(im?.width===512&&im.height===92){window.wankaiDraw.airU++;if(this.globalAlpha<.8)window.wankaiDraw.airUShadow++;}if(im?.width===512&&im.height===93)window.wankaiDraw.airJ++;if(im?.width===512&&im.height===141)window.wankaiDraw.jump++;if(im?.width===512&&im.height===74){window.wankaiDraw.dash++;if(this.globalAlpha<.8)window.wankaiDraw.dashShadow++;}if(im?.width===512&&im.height===309)window.wankaiDraw.throw2++;if(im?.width===512&&im.height===72)window.wankaiDraw.throw1++;if(im?.width===1024&&im.height===2444)window.wankaiDraw.si++;if(im?.width===512&&im.height===545)window.wankaiDraw.i++;if(im?.width===169&&im.height===120&&args[2]===254&&args[3]===180)window.wankaiDraw.iFace++;if(im?.width===512&&im.height===1110)window.wankaiDraw.wi++;if(im?.width===170&&im.height===121&&args[2]===254&&args[3]===180)window.wankaiDraw.wiFace++;if(im?.width===512&&im.height===409){window.wankaiDraw.sj++;if(this.globalAlpha<.8)window.wankaiDraw.sjShadow++;}if(im?.width===1024&&im.height===1728)window.wankaiDraw.second++;if(im?.width===512&&im.height===195)window.wankaiDraw.four++;if(im?.width===512&&im.height===397)window.wankaiDraw.cast++;if(im?.width===306&&im.height===2457)window.wankaiDraw.form++;if(im?.width===512&&im?.height===112)window.bleachBishaDraw.upper++;if(im?.width===512&&im?.height===924)window.bleachBishaDraw.actor++;if(im?.width===169&&im?.height===120&&args[2]===254&&args[3]===180)window.bleachBishaDraw.face++;if(im?.width===134&&im?.height===630&&args[2]===132&&args[3]===124)window.bleachCatchDraw++;if(im?.width===59&&im?.height===185)window.bleachMagicDraw++;return draw.call(this,im,...args);};
   window.bleachSound=[];window.bleachWinnerAudio=[];const start=AudioBufferSourceNode.prototype.start;AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer){window.bleachSound.push([this.buffer.length,this.loop,this.buffer.sampleRate]);if(this.buffer.sampleRate===16000&&[107712,459072].includes(this.buffer.length))window.bleachWinnerAudio.push([this.buffer.length,this.loop,performance.now()]);}return start.apply(this,a);};
- },{kind:trial,pick:{uryuu:.1,chad:.5,ichigo_zero:.9}[rival],nextPick:Number(process.env.BVN_BLEACH_SECOND_DRAW??{uryuu:.1,chad:.5,ichigo_zero:.9}[rival]),rival,r2Control,guardLine,winnerNext});
+ },{kind:trial,pick:{uryuu:.1,chad:.5,ichigo_zero:.9}[rival],nextPick:Number(process.env.BVN_BLEACH_SECOND_DRAW??{uryuu:.1,chad:.5,ichigo_zero:.9}[rival]),rival,thirdDraw,r2Control,guardLine,winnerNext});
  const now=Date.UTC(2026,0,1);await p.clock.install({time:now});await p.clock.pauseAt(now+1000);await p.goto(url.href);
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,a:window.bvnStockArcadeEvidence,s:window.bvnCharacterSelectEvidence,g:window.bvnStockBleachFirstIntro,r2:window.bvnStockBleachSecondIntro,notice:document.querySelector("#asset-status").textContent}));
  async function wait(f,why){for(let i=0;i<1100;i++){const r=await read();if(errors.length)throw Error(errors.join(";"));if(f(r))return r;await p.clock.runFor(20);await sleep(4);}throw Error(why+" "+JSON.stringify(await read()));}
@@ -705,7 +707,37 @@ try{
     assert.equal(r.r2.finished,true);
     console.log(JSON.stringify({secondIntro:{...r.r2,ground:null},loaded:r.a.loaded,nativeRandomRestored:!r2Control&&!r2Result,controlledLegalSource:r2Result||r2Control||null}));
     const soundStart=await p.evaluate(()=>window.bleachSound.length);
-    if(r2Result){await runRenjiSecondResultFixture(p,{read,kind:r2Result,errors,shot:process.env.BVN_BLEACH_NEXT_SHOT});}
+    if(r2Result){
+      const proof=await runRenjiSecondResultFixture(p,{read,kind:r2Result,errors,shot:process.env.BVN_BLEACH_NEXT_SHOT});
+      if(thirdDraw!==null){
+       const won=await wait(v=>v.a.phase==="winner","actual Renji R2 Winner");
+       const source=won.a.seriesClock;assert(source&&source.sourceIndex===1);assert.deepEqual(source.receipt,proof.receipt);
+       assert.equal(won.a.mission.index,1);assert.equal(won.a.winner.score,proof.score);assert(won.a.winner.frame<92);
+       assert.equal(await p.evaluate(()=>window.missionDraws),2);
+       await tap(400,552);await p.keyboard.press("j");await p.clock.runFor(500);
+       assert.equal((await read()).a.winner.phase,"intro");
+       await wait(v=>v.a.winner?.phase==="choices","actual R2 F92 winner choices");
+       await tap(119,552);assert.equal((await read()).a.winner.more,1);
+       await tap(682,552);await wait(v=>v.a.winner?.modal&&v.a.winner.prompt,"actual R2 TITLE prompt");
+       await p.clock.runFor(240);await mid((await read()).a.winner.prompt.painted.rows[1]);
+       await wait(v=>v.a.winner?.modal===false,"actual R2 TITLE NO");
+       assert.equal(await p.evaluate(()=>window.missionDraws),2);
+       if(process.env.BVN_BLEACH_R2_WINNER_SHOT)await p.screenshot({path:process.env.BVN_BLEACH_R2_WINNER_SHOT});
+       await tap(400,552);assert.equal((await read()).a.winner.phase,"transition");assert.equal(await p.evaluate(()=>window.missionDraws),2);
+       const next=await wait(v=>v.a.phase==="next-stage-boundary","actual R3 signed mission loading boundary");
+       assert.deepEqual([next.a.mission.index,next.a.mission.p1.fighter,next.a.mission.p1.assister,next.a.mission.p2.fighter,next.a.mission.p2.assister,next.a.mission.map,next.a.mission.score],
+         [2,"naruto","kon",["ichigo_wanjie","rukia_shijie","byakuya"][Math.floor(thirdDraw*3)],"uryuu","liuhunjie",proof.score+4000]);
+       assert.equal(next.a.winner.loading.completed,0);assert.equal(next.a.winner.loading.total,6);
+       assert.equal(await p.evaluate(()=>window.missionDraws),3);assert.match(next.notice,/未接入/);
+       await p.clock.runFor(1000);assert.equal(await p.evaluate(()=>window.missionDraws),3);
+       assert.equal((await read()).a.mission.score,proof.score+4000);
+       if(process.env.BVN_BLEACH_R3_SHOT)await p.screenshot({path:process.env.BVN_BLEACH_R3_SHOT});
+       const generation=next.t.generation;await p.getByRole("button",{name:"返回标题"}).tap();
+       await wait(v=>v.t?.generation>generation&&v.t.phase==="title","actual R3 unavailable exit to original title");
+       assert.equal(await p.evaluate(()=>window.missionDraws),3);assert.deepEqual(errors,[]);
+       console.log(JSON.stringify({renjiSecondWinnerNext:{source,winner:won.a.winner,mission:next.a.mission,loading:next.a.winner.loading,draws:3,titleNo:true,more:1,titleReturn:generation+1}}));
+      }
+    }
     else if(r2Control==="clock-only"){
       const g=r.r2.ground;
       assert.equal(r.r2.clockSnapshot.displayTime,59);assert.deepEqual(g.clock,r.r2.clockSnapshot);

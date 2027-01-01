@@ -1,10 +1,10 @@
 // Presentation owner; the menu route supplies its authenticated receipt, old BGM
 // stop, MORE callback and real back-title prompt. Nothing here opens external URLs.
 import {createStockLoadingToBattle,advanceStockLoadingToBattleTransition} from "./stock-first-round-intro.mjs";
-import {createArcadeWinnerFlow,isWinnerMenuSelect} from "./stock-arcade-winner-flow.mjs";
+import {createArcadeWinnerFlow,isWinnerMenuSelect,isStockArcadeNarutoResultStage,isStockArcadeOppositeWinnerThirdStage} from "./stock-arcade-winner-flow.mjs";
 import {createArcadeWinnerLoading} from "./stock-arcade-winner-loading.mjs";
 import {isStockArcadeNarutoWinnerMedia} from "./stock-arcade-naruto-winner-media.mjs";
-import {isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
+import {createStockInitialLoading} from "./stock-initial-loading-state.mjs";
 import {isOriginalArcadeWinner} from "./original-arcade-winner.mjs";
 import {isVerifiedOriginalLoadingCatalog} from "./original-loading-catalog.mjs";
 import {isVerifiedStockSettlementTransition,findStockSettlementTransition} from "./original-settlement-transition.mjs";
@@ -12,7 +12,7 @@ const freeze=Object.freeze;
 export function mountStockArcadeWinner({canvas,pack,transition,catalog,cues,receipt,mission,score,audioContext,
   getMusicGain=()=>.7,getSfxGain=()=>.7,stopPreviousBgm,onLoading,onStageReady,onMore,onExitRequest,random,readConfig}={}){
   const win=canvas?.ownerDocument?.defaultView;
-  const opposite=isStockArcadeBleachFirstStage(mission);
+  const opposite=isStockArcadeNarutoResultStage(mission);
   if(!win||!canvas.getContext||!(opposite?isStockArcadeNarutoWinnerMedia(pack):isOriginalArcadeWinner(pack))||!isVerifiedStockSettlementTransition(transition)||
      !isVerifiedOriginalLoadingCatalog(catalog)||!audioContext?.createBufferSource||!cues?.[223]||!cues?.[224]||
      ![onLoading,stopPreviousBgm,onMore,onExitRequest,getMusicGain,getSfxGain].every(fn=>typeof fn==="function"))return null;
@@ -46,7 +46,14 @@ export function mountStockArcadeWinner({canvas,pack,transition,catalog,cues,rece
     lane=createArcadeWinnerLoading({mission,catalog,now:()=>win.performance.now(),onChange:s=>{
       if(!closed)onLoading(s);
     }});
-    onLoading(lane.read());
+    if(lane){onLoading(lane.read());return;}
+    // The exact R2 Winner F26 already drew the original Soul Society R3.
+    // Until its real six-job loader is attached, show only the original
+    // initial loading state (zero completed), never a fabricated ready flag.
+    if(!isStockArcadeOppositeWinnerThirdStage(mission))throw Error("Missing signed arcade next-stage loader");
+    const state=createStockInitialLoading({fighters:[mission.p1.fighter,mission.p2.fighter],assists:[mission.p1.assister,mission.p2.assister],
+      mapId:mission.map,fighterModel:catalog.fighterModel,mapModel:catalog.mapModel},{now:win.performance.now(),mode:20,panelY:0,barScale:1});
+    onLoading({mission,state,boundary:freeze({reason:"opposite-stage-resource-unavailable",id:mission.p2.fighter})});
   }
   function tick(time){
     if(closed)return;
