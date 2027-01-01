@@ -1,0 +1,8 @@
+{"label":"both","fA":148,"fB":132,"d":34,"mirror":1,"positiveOverlap":[[27.114,36.565],[17.825,24.535]],"expectedFromFixture":[980,950],"result":[1000,1000],"events":[],"hurt":[10,10]}
+{"label":"only-p1","fA":148,"fB":132,"d":60,"mirror":1,"positiveOverlap":[[21.661,36.565],null],"expectedFromFixture":[1000,950],"result":[1000,1000],"events":[],"hurt":[10,10]}
+{"label":"far","fA":148,"fB":132,"d":200,"mirror":1,"positiveOverlap":[null,null],"expectedFromFixture":[1000,1000],"result":[1000,1000],"events":[],"hurt":[10,10]}
+{"label":"both","fA":148,"fB":132,"d":34,"mirror":-1,"positiveOverlap":[[27.114,36.565],[17.825,24.535]],"expectedFromFixture":[980,950],"result":[1000,1000],"events":[],"hurt":[10,10]}
+{"label":"only-p1","fA":148,"fB":132,"d":60,"mirror":-1,"positiveOverlap":[[21.661,36.565],null],"expectedFromFixture":[1000,950],"result":[1000,1000],"events":[],"hurt":[10,10]}
+{"label":"far","fA":148,"fB":132,"d":200,"mirror":-1,"positiveOverlap":[null,null],"expectedFromFixture":[1000,1000],"result":[1000,1000],"events":[],"hurt":[10,10]}
+{"label":"positive J1/J1","fA":131,"fB":132,"d":34,"mirror":1,"positiveOverlap":[[26.411,28.103],[17.825,24.535]],"expectedFromFixture":[980,960],"result":[980,960],"events":["k1","k1"],"hurt":[21,21]}
+{"label":"positive J2/idle","fA":148,"fB":1,"d":34,"mirror":1,"positiveOverlap":[[26.61,36.565],null],"expectedFromFixture":[1000,950],"result":[1000,950],"events":["k2"],"hurt":[10,21]}

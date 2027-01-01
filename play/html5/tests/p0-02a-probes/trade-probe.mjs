@@ -1,0 +1,11 @@
+import {pathToFileURL} from 'node:url'; import {resolve} from 'node:path';
+const repo=process.argv[2]??'.'; const mod=async(path)=>import(pathToFileURL(resolve(repo,'play/html5',path)));
+const {resolveLocalStockContacts:contacts}=await mod('core/local-duel-contact.mjs');
+const {STOCK_FIRST_J_SOURCE:ss,stockFirstJSourceRect:sr}=await mod('tests/stock-first-j-source-fixture.mjs');
+const {STOCK_SECOND_J_SOURCE:s2}=await mod('tests/stock-second-j-source-fixture.mjs');
+function world([x,y,w,h],a){return [a.x+(a.facing===1?x:-x-w),a.y+y,w,h];}
+function overlap(aa,bb){if(!aa||!bb)return null;let [x,y,w,h]=aa,[l,t,z,v]=bb;const W=Math.min(x+w,l+z)-Math.max(x,l),H=Math.min(y+h,t+v)-Math.max(y,t);return W>0&&H>0?[+W.toFixed(3),+H.toFixed(3)]:null;}
+const actor=(id,slot,f,x,facing,lab)=>({id,slot,frame:f,cachedBodyFrame:f,active:lab==='站立'?'move':'attack',actionLabel:lab,actionState:lab==='站立'?0:10,pose:lab==='站立'?'idle':'attack',facing,x,y:570,alive:true,grounded:true,inAir:false,hp:1000,hpMax:1000,hitGap:0,canBeHit:true,qi:0});
+const bounds=a=>{if(a.actionLabel==='砍2')return {body:s2.ichigo.body.rect,atk:[148,149].includes(a.frame)?s2.ichigo.k2.rect:null};const p=ss.fighters[a.id];const m=a.frame===1?p.body.idleMatrix:p.body.placements.find(g=>a.frame>=g.framesInclusive[0]&&a.frame<=g.framesInclusive[1]).matrix;return {body:sr(p.outerMatrix,m),atk:a.frame>=p.attack.framesInclusive[0]&&a.frame<=p.attack.framesInclusive[1]?p.attack.rect:null};};
+function probe(label,fA,fB,d,mirror=1){const a=actor('ichigo','p1',fA,400,mirror,fA===131?'砍1':'砍2'),b=actor('naruto','p2',fB,400+d*mirror,-mirror,fB===1?'站立':'砍1');const ba=bounds(a),bb=bounds(b),gAB=ba.atk&&overlap(world(ba.atk,a),world(bb.body,b)),gBA=bb.atk&&overlap(world(bb.atk,b),world(ba.body,a)); const now=contacts(a,b,{animation:true,mode:40});console.log(JSON.stringify({label,fA,fB,d,mirror,positiveOverlap:[gAB,gBA],expectedFromFixture:[1000-(gBA?20:0),1000-(gAB?(fA===131?40:50):0)],result:[now.p1.hp,now.p2.hp],events:now.contacts.map(x=>x.id),hurt:[now.p1.actionState,now.p2.actionState]}));}
+for(const dir of [1,-1]){probe('both',148,132,34,dir);probe('only-p1',148,132,60,dir);probe('far',148,132,200,dir);}probe('positive J1/J1',131,132,34);probe('positive J2/idle',148,1,34);
