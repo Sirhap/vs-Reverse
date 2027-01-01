@@ -1,4 +1,5 @@
 import {isArcadeRenjiSecondRoundEnrollment,qualifyArcadeRenjiSecondGroundK1} from "./stock-arcade-bleach-second-round-enrollment.mjs";
+import {readStockArcadeBleachOrdinaryRoundRole,readStockArcadeBleachOrdinaryRoundSource,qualifyStockArcadeBleachOrdinaryGroundK1} from "./stock-arcade-bleach-ordinary-round-role.mjs";
 import {readRenjiFirstJHitVO} from "./stock-renji-first-j.mjs";
 import {claimMode22SasukeFatal} from "./stock-mode22-sasuke-player.mjs";
 import {ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
@@ -317,8 +318,11 @@ export function beginArcadeBleachGroundKo({mission,entry,resources,receipts,hit,
 // Ordinary direct k1 only, with an independently authorized second-stage
 // enrollment. Do not weaken the first-stage or Team fatal admission.
 export function beginArcadeRenjiSecondGroundKo({mission,entry,resources,receipts,hit,victim,attacker,autoEndRoundAble,endLocked,isTimerOver,simultaneous=false,counterContact=false}={}){
-  if(!isArcadeRenjiSecondRoundEnrollment(mission,entry,resources,receipts))return null;
-  const stage=resources.map.stage,proof=qualifyArcadeRenjiSecondGroundK1({mode:resources.mode,stage,attacker,victim,hit,autoEndRoundAble,endLocked,isTimerOver,simultaneous,counterContact});
+  const role=readStockArcadeBleachOrdinaryRoundRole({mission,entry,resources,receipts});
+  if(!role)return null;
+  const stage=resources.map.stage,argsForShape={role,mode:resources.mode,stage,attacker,victim,hit,autoEndRoundAble,endLocked,isTimerOver,simultaneous,counterContact},
+    proof=role.id==="renji"?qualifyArcadeRenjiSecondGroundK1(argsForShape):qualifyStockArcadeBleachOrdinaryGroundK1(argsForShape);
+  if(role.id!=="renji"&&proof?.seat!==1)return null;
   if(!proof)return null;
   const {seat,pushX,wallRecoil}=proof;
   const player=seat===1,source=player?readArcadeNarutoPlayerJ(attacker,mission)?.hitVO:readRenjiFirstJHitVO(entry.firstJ,attacker.candidateJ);
@@ -326,7 +330,7 @@ export function beginArcadeRenjiSecondGroundKo({mission,entry,resources,receipts
   const args={mission,entry,resources,receipts,attacker,victim};
   if(!(player?claimBleachNarutoFatal(hit,args):claimArcadeNarutoFatal(hit,args)))return null;
   return makeGroundDeath(20,{fighterId:attacker.id,seat},{fighterId:victim.id,seat:3-seat},source,{x:pushX,y:0},
-    player?candidateFighters.renji:fighters.naruto,{mission,candidateEntry:entry,forestStage:stage,...(wallRecoil?{wallRecoil}:{})});
+    player?role.death:fighters.naruto,{mission,candidateEntry:entry,forestStage:stage,...(wallRecoil?{wallRecoil}:{})});
 }
 function staysOnFloor(victim,hit,floor){
   const hold=Math.max(4,Math.round(hit.hurtTime/1000*30)+3)+1;
@@ -364,7 +368,7 @@ export function advanceStockGroundJDeath(state, { animationTick = false, grounde
   if (animationTick !== true || state.phase === "dead" ||
       state.phase === "needs-hurt-flight" || state.phase === "needs-ground-proof") return result(state);
   const age = state.age + 1;
-  const p = fighters[state.loserFighterId]??candidateFighters[state.loserFighterId];
+  const p = fighters[state.loserFighterId]??candidateFighters[state.loserFighterId]??readStockArcadeBleachOrdinaryRoundSource(state.loserFighterId)?.death;
   if (age < state.landOn) {
     const step = Math.min(age, 7);
     return result(own({ ...state, age, frame: p.hurt + step, shape: p.hurtShape[step] }));

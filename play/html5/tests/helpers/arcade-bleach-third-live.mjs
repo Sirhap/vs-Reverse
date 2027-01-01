@@ -4,9 +4,9 @@
 // RNG wrapper (WinnerFlow captures its random function at construction).
 import assert from 'node:assert/strict';
 
-export function installArcadeBleachThirdProbe({attackLine,sourceSampler='sampleArcadeBleachThirdNeutral',evidenceKey='bvnStockBleachThirdIntro'}={}){
+export function installArcadeBleachThirdProbe({attackLine,sourceSampler='sampleArcadeBleachThirdNeutral',evidenceKey='bvnStockBleachThirdIntro',resultControl=false}={}){
  if(!Number.isInteger(attackLine)||attackLine<=0)throw Error('Exact source attackRoll call site required');
- const w=window,rows=[],draw={narutoIntro:0,bankaiIntro:0,narutoJ:0,narutoHurt:0,bankaiJ:0,bankaiHurt:0},audio=[],keys=[];
+ const w=window,rows=[],draw={narutoIntro:0,bankaiIntro:0,narutoJ:0,narutoHurt:0,bankaiJ:0,bankaiHurt:0,ko:0,narutoWin:0},audio=[],keys=[];
  const evidence=()=>w[evidenceKey];
  const observe=()=>JSON.parse(JSON.stringify({rows,draw,audio,keys}));
  const a=CanvasRenderingContext2D.prototype.drawImage;
@@ -22,6 +22,8 @@ export function installArcadeBleachThirdProbe({attackLine,sourceSampler='sampleA
    if(x===52&&y===160&&g.p1.active==='hurt')draw.narutoHurt++;
    if(x===102&&y===325&&g.p2.candidateJ)draw.bankaiJ++;
    if(x===137&&y===5024&&g.p2.pose==='hurt')draw.bankaiHurt++;
+   if(x===1518&&y===160&&g.phase==='ko-result')draw.ko++;
+   if(x===42&&y===628&&g.settle?.pose?.id==='naruto')draw.narutoWin++;
   }
   return result;
  };
@@ -40,6 +42,7 @@ export function installArcadeBleachThirdProbe({attackLine,sourceSampler='sampleA
    rows.push({kind:'mission',index:2,draw:missionDraws,roll:0});return 0;
   }
   const e=evidence(),g=e?.ground;
+  if(resultControl&&missionDraws===3&&g?.phase==="ko-result"&&stack.includes("original-stock-ichigo-wanjie.mjs")&&stack.includes("local-duel-ko-runtime.mjs"))rows.push({kind:"dieVoiceDraw",round:g.round,tick:g.tick});
   if(missionDraws!==3||!stack.includes(sourceSampler)||!g||!e.playable||e.id!=='ichigo_wanjie')return null;
   // Exact `sample("attack",...)` call line, not the whole sampleNeutral row.
   // All other source draws remain legal .95; source code still decides range,
@@ -47,7 +50,7 @@ export function installArcadeBleachThirdProbe({attackLine,sourceSampler='sampleA
   // actual physical P1 first k1 has connected and P1 is unoccupied.
   const caller=Number(stack.match(/at sampleNeutral[^\n]*stock-arcade-candidate-ai\.mjs:(\d+):\d+/)?.[1]);
   const hit=g.contacts.some(c=>c.kind==='hit'&&c.attacker==='p1'&&c.hitVO?.id==='k1'),free=["idle","walk"].includes(g.p2.pose)&&g.p2.actionState===0;
-  const ordinary=caller===attackLine&&hit&&free&&g.p1.actionState===0&&Math.abs(g.p1.x-g.p2.x)<=100;
+  const ordinary=!resultControl&&caller===attackLine&&hit&&free&&g.p1.actionState===0&&Math.abs(g.p1.x-g.p2.x)<=100;
   const roll=ordinary?.0499:.95;
   rows.push({kind:'cpu',tick:g.tick,caller,roll,attack:ordinary});return roll;
  }

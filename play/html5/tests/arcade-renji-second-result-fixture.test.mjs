@@ -48,3 +48,21 @@ test("fixture needs exact two real source chains and uses the observed DIE/HIT_T
  const extraDraw=example();extraDraw.missionDraws=3;
  assert.throws(()=>assertRenjiSecondResultEvidence(extraDraw,"player-ko"),/extra stage draw/);
 });
+
+
+test("ordinary result observation may batch only released controls and preserves death/transition sampling",async()=>{
+ const {chooseOrdinaryResultObserverMs:ms}=await import("./helpers/arcade-renji-second-result-live.mjs");
+ const state={phase:"battle",p1:{actionState:10},p2:{pose:"hurt"}}, fast={fast:true};
+ assert.equal(ms("player-ko",state),17);
+ assert.equal(ms("player-ko",state,{...fast,attack:true}),17);
+ assert.equal(ms("player-ko",state,{...fast,direction:"d"}),17);
+ assert.equal(ms("cpu-wall-ko",state,fast),17);
+ assert.equal(ms("player-time",state,fast),17);
+ assert.equal(ms("player-ko",state,fast),170); // <= 11 actual world callbacks, <=1 ordinary J per press; contact ring64
+ assert.equal(ms("player-ko",{...state,reason:"boundary"},fast),17);
+ assert.equal(ms("player-ko",{phase:"battle",p1:{actionState:0},p2:{pose:"idle"}},fast),17);
+ assert.equal(ms("player-ko",{phase:"battle",p1:{actionState:0},p2:{pose:"idle"},settle:{nextRound:{actionEnabled:false}}},fast),170);
+ for(const phase of ["beaten","bounce","down",undefined])assert.equal(ms("player-ko",{phase:"ko-result",settle:{ko:{phase}}},fast),17);
+ assert.equal(ms("player-ko",{phase:"ko-result",settle:{ko:{phase:"dead"},transitionFrame:21}},fast),100);
+ assert.equal(ms("player-ko",{phase:"ko-result",settle:{ko:{phase:"dead"},transitionFrame:22}},fast),17);
+});

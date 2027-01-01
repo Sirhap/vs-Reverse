@@ -112,12 +112,12 @@ function collect(g,records){
  r.finalQi=[g.p1.qi,g.p2.qi];
 }
 
-export function assertRenjiSecondResultEvidence(proof,kind){
+export function assertRenjiSecondResultEvidence(proof,kind,{third=false}={}){
  assert(kinds.includes(kind));
  const seat=owner(kind)==="p1"?1:2,side=owner(kind),time=timed(kind);
  assert.deepEqual([proof.receipt.winner,proof.receipt.p1Wins,proof.receipt.p2Wins,proof.receipt.completedRound,proof.receipt.cause],
    [seat,seat===1?2:0,seat===2?2:0,2,time?"time-over":"ko"]);
- assert.deepEqual(proof.starts.map(s=>[s.round,s.p1.id,s.p2.id,s.p1.hp,s.p2.hp]),[[1,"naruto","renji",500,500],[2,"naruto","renji",500,500]]);
+ assert.deepEqual(proof.starts.map(s=>[s.round,s.p1.id,s.p2.id,s.p1.hp,s.p2.hp]),[[1,"naruto",third?"ichigo_wanjie":"renji",500,500],[2,"naruto",third?"ichigo_wanjie":"renji",500,500]]);
  const first=proof.rounds[0],second=proof.starts[1];
  assert.deepEqual([second.p1.qi,second.p2.qi],first.finalQi,"normal reset retains the actual prior round Qi");
  let expectedScore=proof.initialScore;
@@ -138,7 +138,7 @@ export function assertRenjiSecondResultEvidence(proof,kind){
   }else{
    assert.equal(r.death.hp,0);assert.equal(r.death.alive,false);
    assert(r.deathStages.includes("beaten")&&r.deathStages.includes("dead"));
-   for(const frame of (seat===1?[1035,1063,1072]:[1033,1061,1070]))assert(r.deathFrames.includes(frame),"actual original loser phase frame "+frame);
+   for(const frame of (seat===1?(third?[826,855,862]:[1035,1063,1072]):[1033,1061,1070]))assert(r.deathFrames.includes(frame),"actual original loser phase frame "+frame);
    assert(r.koFrames.some(f=>f>=145&&f<=190),"actual original KO card");
    const fatal=hits.at(-1),p=fatal.scoreProof;
    assert(p,"true synchronous DIE score receipt");
@@ -164,7 +164,8 @@ export function assertRenjiSecondResultEvidence(proof,kind){
  if(time)assert(pcm(12960,11025,1));
  else{assert(pcm(57152,22050,1));assert(pcm(19264,22050,1));}
  assert(seat===1?pcm(55532,22050,2):pcm(171648,44100,2));
- assert.equal(proof.missionDraws,2,"no extra stage draw before true series exit");
+ if(third){assert(pcm(70905,22050,1),"actual Bankai original die voice");assert.deepEqual(proof.draws.dieVoiceDraws.map(v=>v.round),[1,2],"source rate once per Bankai death");}
+ assert.equal(proof.missionDraws,third?3:2,"no extra stage draw before true series exit");
  for(const k of ["KeyA","KeyD","KeyJ"])assert.equal(proof.physical.filter(([t,c])=>t==="keydown"&&c===k).length,proof.physical.filter(([t,c])=>t==="keyup"&&c===k).length);
  if(seat===1)assert(proof.physical.some(([t,k])=>t==="keydown"&&k==="KeyJ"));
  else assert(!proof.physical.some(([,k])=>k==="KeyJ"));
@@ -190,8 +191,8 @@ export function assertRenjiSecondResultEvidence(proof,kind){
    }
   }
  }
- if(kind==="cpu-ko"||kind==="cpu-wall-ko"||timed(kind)){
-  assert.equal(proof.seriesClock?.sourceIndex,1);
+ if(third||kind==="cpu-ko"||kind==="cpu-wall-ko"||timed(kind)){
+  assert.equal(proof.seriesClock?.sourceIndex,third?2:1);
   assert.deepEqual(proof.seriesClock?.receipt,proof.receipt);
   assert.equal(proof.seriesClock.clock.round,3);
   assert.equal(proof.seriesClock.clock.gameTime,60);
@@ -199,40 +200,62 @@ export function assertRenjiSecondResultEvidence(proof,kind){
  }
 }
 
+// Batch actual virtual-world callbacks only when the physical controls are
+// released. Every callback still executes game, collision, canvas and sound.
+// The 64-contact public ring is unchanged; a released ordinary-J cannot
+// start a second attack during this limited 10-world callback window.
+// The KO body phase is fine-sampled until DEAD to retain exact hurt/bounce/
+// down frames, and the F26 transition edge remains fine-sampled.
+export function chooseOrdinaryResultObserverMs(kind,g,{fast=false,direction=null,attack=false}={}){
+ if(!fast||kind!=="player-ko"||direction||attack||g.reason)return 17;
+ if(g.phase==="ko-result"){
+  const k=g.settle?.ko;
+  return k?.phase==="dead"&&!(g.settle?.transitionFrame>=22)?100:17;
+ }
+ if(g.phase==="battle"&&(g.settle?.nextRound?.actionEnabled===false||g.p1.actionState!==0||g.p2.pose==="hurt"))return 170;
+ return 17;
+}
+
 // Existing full browser fixture calls this only after the genuine six-job
 // R2 active entry. The driver only advances elapsed browser callbacks and
 // trusted physical keyboard input; any unsupported source action is a fail.
-export async function runRenjiSecondResultFixture(p,{read,kind,errors=[],maxSteps=16000,shot}={}){
- assert(kinds.includes(kind));let state=await read(),g=state.r2.ground,direction=null,attack=false;
- assert.equal(state.a.phase,"bleach-second-active");assert.equal(state.a.loaded.jobs,6);
+export async function runRenjiSecondResultFixture(p,{read,kind,errors=[],maxSteps=16000,shot,third=false,fast=false}={}){
+ assert(kinds.includes(kind)&&(!third||kind==="player-ko"));
+ const key=third?"r3":"r2",active=third?"bleach-third-active":"bleach-second-active",intro=third?"bleach-third-intro":"bleach-second-intro";
+ let state=await read(),g=state[key].ground,direction=null,attack=false;
+ assert.equal(state.a.phase,active);assert.equal(state.a.loaded.jobs,6);
  let progress=0,capturedResult=false;const timeoutLogged=new Set();
  const initialScore=state.a.mission.score,records={starts:new Map(),rounds:new Map(),contacts:new Map(),...(kind==="cpu-wall-ko"?{walls:new Map(),activeWall:null}:{})};
  try{
   for(let i=0;i<maxSteps;i++){
-   state=await read();g=state.r2.ground;
+   state=await read();g=state[key].ground;
    if(errors.length||g.reason)throw Error(JSON.stringify({kind,reason:g.reason,errors,phase:state.a.phase,clock:g.clock,p1:{x:g.p1.x,hp:g.p1.hp,wall:g.p1.isTouchSide,pose:g.p1.pose},p2:{x:g.p2.x,hp:g.p2.hp,wall:g.p2.isTouchSide,pose:g.p2.pose},decisions:g.decisions.slice(-5),wallTraces:records.walls?[...records.walls.values()]:null}));
    collect(g,records);
    if(records.contacts.size>=progress+5){progress=records.contacts.size;console.log(JSON.stringify({r2Progress:{kind,contacts:progress,phase:g.phase,round:getRound(g),tick:g.tick,hp:[g.p1.hp,g.p2.hp],x:[g.p1.x,g.p2.x]}}));}
    if(timed(kind)&&g.phase==="time-over"&&!timeoutLogged.has(getRound(g))){timeoutLogged.add(getRound(g));console.log(JSON.stringify({r2Timeout:{round:getRound(g),tick:g.tick,clock:g.clock,hp:[g.p1.hp,g.p2.hp],phase:g.phase,card:g.settle?.card}}));}
    if(shot&&!capturedResult&&g.phase==="time-over"&&g.settle?.card?.frame>=225&&g.settle.card.frame<=263){capturedResult=true;await p.screenshot({path:shot.replace(/\.png$/, "-time.png")});}
    if(shot&&!capturedResult&&g.phase==="ko-result"&&g.settle?.ko?.sourceFrame>=150&&g.settle.ko.sourceFrame<=190){capturedResult=true;await p.screenshot({path:shot.replace(/\.png$/, "-ko.png")});}
-   if(state.a.series&&state.a.series.completedRound===2&&(!["bleach-second-active","bleach-second-intro"].includes(state.a.phase)))break;
+   if(state.a.series&&state.a.series.completedRound===2&&(![active,intro].includes(state.a.phase)))break;
    const next=chooseRenjiSecondResultKeys(kind,g,[...records.contacts.values()]);
    if(attack){await p.keyboard.up("j");attack=false;}
    if(direction!==next.direction){if(direction)await p.keyboard.up(direction);if(next.direction)await p.keyboard.down(next.direction);direction=next.direction;}
    if(next.attack&&!direction){await p.keyboard.down("j");attack=true;}
    const waiting=timed(kind)&&g.phase==="battle"&&!direction&&!attack&&g.clock?.displayTime>2&&
      [...records.contacts.values()].some(h=>h.round===getRound(g)&&goodHit(h,owner(kind)));
-   await p.clock.runFor(waiting?170:kind==="cpu-wall-ko"?8:17);
+   await p.clock.runFor(waiting?170:kind==="cpu-wall-ko"?8:chooseOrdinaryResultObserverMs(kind,g,{fast,direction,attack}));
   }
  }finally{if(direction)await p.keyboard.up(direction);if(attack)await p.keyboard.up("j");}
- state=await read();g=state.r2.ground;collect(g,records);
- const obs=await p.evaluate(()=>({draws:window.r2ResultFixture,physical:window.r2Physical,missionDraws:window.missionDraws}));
+ state=await read();g=state[key].ground;collect(g,records);
+ const obs=await p.evaluate(third=>{
+  if(!third)return {draws:window.r2ResultFixture,physical:window.r2Physical,missionDraws:window.missionDraws};
+  const {rows,draw,audio,keys}=window.__bvnR3Fixture.observe(),cpu=rows.filter(r=>r.kind==="cpu");
+  return {draws:{sourceCalls:cpu.length,ordinaryHigh:cpu.filter(r=>r.roll===.95).length,attack:cpu.filter(r=>r.attack),move:[],visual:draw,audio,dieVoiceDraws:rows.filter(r=>r.kind==="dieVoiceDraw")},physical:keys,missionDraws:window.missionDraws};
+ },third);
  const proof={controlled:true,kind,initialScore,score:g.score,receipt:state.a.series,phase:state.a.phase,seriesClock:state.a.seriesClock??null,starts:[...records.starts.values()],
   rounds:[...records.rounds.values()].slice(0,2).map(r=>({...r,deathStages:[...r.deathStages],deathFrames:[...r.deathFrames],winnerFrames:[...r.winnerFrames],koFrames:[...r.koFrames],timeFrames:[...r.timeFrames]})),
   contacts:[...records.contacts.values()],...(records.walls?{wallTraces:[...records.walls.values()]}:{}),...obs};
- console.log(JSON.stringify({renjiSecondResult:proof}));
- assertRenjiSecondResultEvidence(proof,kind);
+ console.log(JSON.stringify(third?{bankaiThirdResult:proof}:{renjiSecondResult:proof}));
+ assertRenjiSecondResultEvidence(proof,kind,{third});
  assert.deepEqual(errors,[]);
  if(shot)await p.screenshot({path:shot});
  return proof;

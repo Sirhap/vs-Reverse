@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import * as mission from '../core/stock-arcade-mission.mjs';
 import {isStockArcadeBankaiThirdStage,STOCK_ARCADE_BANKAI_ORDINARY} from '../core/stock-arcade-bleach-third-ordinary.mjs';
-import {createArcadeBleachThirdContact} from '../core/stock-arcade-bleach-third-contact.mjs';
+import {createArcadeRenjiSecondKoAdapter} from '../core/stock-arcade-renji-second-ko.mjs';
 import {createArcadeBleachSecondGround} from '../core/stock-arcade-bleach-second-ground.mjs';
 import {beginArcadeNarutoPlayer} from '../core/stock-arcade-naruto-player.mjs';
 import {createArcadeBleachNarutoStrike} from '../core/stock-arcade-bleach-naruto-strike.mjs';
@@ -29,7 +29,7 @@ test('a legal original R3 source-data draw or copy still cannot instantiate actu
   if(m!==first)assert.equal(beginArcadeNarutoPlayer(m,{slot:'p1',x:374.1,y:570,facing:1}),null);
   assert.equal(createArcadeBleachNarutoStrike({resources:{mission:m},receipts:[]}),null);
   assert.equal(sampleArcadeBleachThirdNeutral({mission:m}),null);
-  assert.equal(createArcadeBleachThirdContact({resources:{mission:m},receipts:[]}),null);
+  assert.equal(createArcadeRenjiSecondKoAdapter({resources:{mission:m},receipts:[]}),null);
   assert.equal(createArcadeBleachSecondGround({resources:{mission:m},receipts:[]}),null);
  }
 });

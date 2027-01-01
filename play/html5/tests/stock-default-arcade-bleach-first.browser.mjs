@@ -1,4 +1,4 @@
-import {installArcadeBleachThirdProbe,trialArcadeBleachThirdOrdinary} from "./helpers/arcade-bleach-third-live.mjs";
+import {installArcadeBleachThirdProbe,assertArcadeBleachThirdOpening,trialArcadeBleachThirdOrdinary} from "./helpers/arcade-bleach-third-live.mjs";
 import {installRenjiSecondContinueObserver,runRenjiSecondContinueFixture} from "./helpers/arcade-renji-second-continue-live.mjs";
 import {installRenjiSecondResultControl,runRenjiSecondResultFixture} from "./helpers/arcade-renji-second-result-live.mjs";
 import {traceOneTailArt} from "./helpers/trace-one-tail-art.mjs";
@@ -23,10 +23,11 @@ try{
  assert(!r2Continue||r2Result==="cpu-ko"&&["yes","no"].includes(r2Continue)||r2Continue==="no"&&r2Result==="cpu-time");
  const thirdDraw=process.env.BVN_BLEACH_THIRD_DRAW===undefined?null:Number(process.env.BVN_BLEACH_THIRD_DRAW);
  assert(thirdDraw===null||r2Result==="player-ko"&&thirdDraw>=0&&thirdDraw<1);
- const thirdIntro=thirdDraw!==null&&Math.floor(thirdDraw*3)===0;
+ const thirdIntro=thirdDraw!==null&&Math.floor(thirdDraw*3)===0,thirdResult=process.env.BVN_BLEACH_R3_RESULT??"";
+ assert(!thirdResult||thirdIntro&&thirdResult==="player-ko");
  if(thirdIntro){
   const attackLine=readFileSync(new URL("../core/stock-arcade-candidate-ai.mjs",import.meta.url),"utf8").split("\n").findIndex(l=>l.includes('sample("attack"'))+1;
-  assert(attackLine>0);await c.addInitScript(installArcadeBleachThirdProbe,{attackLine});
+  assert(attackLine>0);await c.addInitScript(installArcadeBleachThirdProbe,{attackLine,resultControl:!!thirdResult});
  }
  const guardLine=r2Control==="guard"?readFileSync(new URL("../core/stock-arcade-candidate-ai.mjs",import.meta.url),"utf8").split("\n").findIndex(l=>l.includes('sample("defense"'))+1:0;
  if(r2Control==="guard")assert(guardLine>0);
@@ -724,7 +725,7 @@ try{
     console.log(JSON.stringify({secondIntro:{...r.r2,ground:null},loaded:r.a.loaded,nativeRandomRestored:!r2Control&&!r2Result,controlledLegalSource:r2Result||r2Control||null}));
     const soundStart=await p.evaluate(()=>window.bleachSound.length);
     if(r2Result){
-      const proof=await runRenjiSecondResultFixture(p,{read,kind:r2Result,errors,shot:process.env.BVN_BLEACH_NEXT_SHOT});
+      const proof=await runRenjiSecondResultFixture(p,{read,kind:r2Result,errors,shot:process.env.BVN_BLEACH_NEXT_SHOT,fast:!!thirdResult});
       if(r2Continue)await runRenjiSecondContinueFixture(p,{read,wait,tap,proof,choice:r2Continue,errors,shot:process.env.BVN_BLEACH_R2_CONTINUE_SHOT});
       if(thirdDraw!==null){
        const won=await wait(v=>v.a.phase==="winner","actual Renji R2 Winner");
@@ -750,7 +751,11 @@ try{
         const observed=await p.evaluate(()=>window.__bvnR3Fixture.observe());
         console.log(JSON.stringify({thirdActualIntro:{arcade:next.a,source,actual:next.r3,observed,draws:3}}));
         assert(next.r3.hud&&next.r3.opening);
-        await trialArcadeBleachThirdOrdinary({page:p,previous:won.a,
+        if(thirdResult){
+          assertArcadeBleachThirdOpening(won.a,next.a,next.r3,observed,3);
+          const r3proof=await runRenjiSecondResultFixture(p,{read,kind:thirdResult,third:true,fast:true,errors,shot:process.env.BVN_BLEACH_R3_SHOT});
+          assert.equal(r3proof.score,106400);
+        }else await trialArcadeBleachThirdOrdinary({page:p,previous:won.a,
           read:async()=>{const r=await read();return {arcade:r.a,intro:r.r3,missionDraws:await p.evaluate(()=>window.missionDraws)};},
           step:ms=>p.clock.runFor(ms),errors});
         if(process.env.BVN_BLEACH_R3_SHOT)await p.screenshot({path:process.env.BVN_BLEACH_R3_SHOT});

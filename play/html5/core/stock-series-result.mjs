@@ -8,7 +8,7 @@ import {ownsArcadeNarutoZhao3Fatal} from "./stock-arcade-naruto-zhao3-death.mjs"
 import {ownsArcadeNarutoUpJFatal} from "./stock-arcade-naruto-up-j-death.mjs";
 import {ownsArcadeNarutoType5Fatal} from "./stock-arcade-naruto-down-j-death.mjs";
 import {ownsArcadeNarutoJ4Fatal} from "./stock-arcade-naruto-j4-death.mjs";
-import {isStockArcadeOppositeWinnerSecondStage,isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage,isStockArcadeWinnerFourthStage,isStockArcadeWinnerFifthStage,isStockArcadeWinnerSixthStage,isStockArcadeWinnerSeventhStage,isStockArcadeWinnerEighthStage} from "./stock-arcade-winner-flow.mjs";
+import {isStockArcadeOppositeWinnerThirdStage,isStockArcadeOppositeWinnerSecondStage,isStockArcadeWinnerNextStage,isStockArcadeWinnerThirdStage,isStockArcadeWinnerFourthStage,isStockArcadeWinnerFifthStage,isStockArcadeWinnerSixthStage,isStockArcadeWinnerSeventhStage,isStockArcadeWinnerEighthStage} from "./stock-arcade-winner-flow.mjs";
 // BVN 3.3 ordinary single 2P and VS CPU time-over flow. Sources:
 // GameMode.as:14,45–53; GameCtrl.as:362–419,471–506,508–553,577–664;
 // GameRunDataVO.as:85–101; GameEndCtrl.as:31–158; FightUI.as:298–310,
@@ -31,7 +31,7 @@ const event = (type, payload) => Object.freeze({ type, ...payload });
 
 /** Initial local single-match state, before the true intro's unlock cue. */
 export function createStockSeriesResult({ mode = STOCK_LOCAL_SINGLE_MODE, mission=null, candidateEntry=null, gameFps = 60 } = {}) {
-  const candidate=mode===20&&(isForestRoundCandidate(candidateEntry,mission?.p2?.fighter)?(isStockArcadeBleachFirstStage(mission)||isStockArcadeOppositeWinnerSecondStage(mission)&&mission.p2.fighter==="renji"||isStockArcadeWinnerNextStage(mission)||isStockArcadeWinnerThirdStage(mission)||isStockArcadeWinnerFourthStage(mission)||(isStockArcadeWinnerFifthStage(mission)||isStockArcadeWinnerSixthStage(mission)||isStockArcadeWinnerSeventhStage(mission)||isStockArcadeWinnerEighthStage(mission))):
+  const candidate=mode===20&&(isForestRoundCandidate(candidateEntry,mission?.p2?.fighter)?(isStockArcadeBleachFirstStage(mission)||isStockArcadeOppositeWinnerSecondStage(mission)&&mission.p2.fighter==="renji"||isStockArcadeOppositeWinnerThirdStage(mission)&&mission.p2.fighter==="ichigo_wanjie"||isStockArcadeWinnerNextStage(mission)||isStockArcadeWinnerThirdStage(mission)||isStockArcadeWinnerFourthStage(mission)||(isStockArcadeWinnerFifthStage(mission)||isStockArcadeWinnerSixthStage(mission)||isStockArcadeWinnerSeventhStage(mission)||isStockArcadeWinnerEighthStage(mission))):
     isStockArcadeCandidateFirstStage(mission)&&isRoundCandidate(candidateEntry,mission.p2.fighter)&&(candidateEntry.id!=="sakura"||candidateEntry.actor.reactions));
   if (mode === 20 ? !isStockArcadeNarutoFirstStage(mission)&&!candidate : mode !== STOCK_LOCAL_SINGLE_MODE && mode !== STOCK_CPU_SINGLE_MODE) {
     throw new RangeError("this result slice requires single mode 21 or 22");

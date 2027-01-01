@@ -1,3 +1,4 @@
+import {readStockArcadeBleachOrdinaryRoundRole,readStockArcadeBleachOrdinaryRoundSource,qualifyStockArcadeBleachOrdinaryGroundK1} from "./stock-arcade-bleach-ordinary-round-role.mjs";
 import {isArcadeRenjiSecondRoundEnrollment} from "./stock-arcade-bleach-second-round-enrollment.mjs";
 import {ownsBattleTimeout} from "./battle-clock.mjs";
 import {ownsStockNormalJKo} from "./stock-normal-j-ko.mjs";
@@ -30,9 +31,13 @@ const win=Object.freeze({
   sakura:{start:1097,stop:1119,sound:1100},sasuke:{start:969,stop:991,sound:972},
 });
 const poses=new WeakMap();
+function profileFor(id){
+ const source=readStockArcadeBleachOrdinaryRoundSource(id);
+ return win[id]??(source?{...source.winner,ko:[source.death.hurt,source.death.hurt+7,source.death.bounce,source.death.down]}:null);
+}
 function own(entry,state){const s=Object.freeze(state);poses.set(s,entry);return s;}
 export function createCandidateRoundWinner(entry,{seat=2,resources=null,member=null,teamSwap=null}={}){
-  if(entry?.id==="renji"&&(seat!==1||!ownsStockTeamFinalRenji(teamSwap,resources)))return null;
+  if(entry?.id==="ichigo_wanjie"||entry?.id==="renji"&&(seat!==1||!ownsStockTeamFinalRenji(teamSwap,resources)))return null;
   if(seat!==2&&(seat!==1||!["lee","renji"].includes(entry?.id)||!ownsStockTeamReadyReceipt(resources,resources?.receipt)||!resources.teams[0].includes(member)||member.pack.stageTwo!==entry||member.seat!==1))return null;
   if(!isRoundCandidate(entry)||!win[entry.id]||entry.id==="sakura"&&!entry.actor.reactions)return null;
   const first=entry.id==="gaara"?entry.reactions.pose("win",0):{frame:win[entry.id].start,child:["madara","ichigo_zero"].includes(entry.id)?2:0};
@@ -68,7 +73,8 @@ export function advanceCandidateRoundWinner(entry,pose,animation){
 }
 export function drawCandidateRoundActor(entry,ctx,a){
   if(!isRoundCandidate(entry,a?.id)||!a)return false;
-  const {timeline,visualFrame:frame,childFrame=0}=a,p=win[entry.id];
+  const {timeline,visualFrame:frame,childFrame=0}=a,p=profileFor(entry.id);
+  if(!p)return false;
   const ko=p.ko??(entry.id==="sakura"?[932,939,961,968]:[798,805,826,835]);
   if(!(timeline==="victory"&&frame>=p.start&&frame<=p.stop||
     timeline==="hurt"&&frame>=ko[0]&&frame<=ko[1]||timeline==="ko-actor"&&(frame===ko[2]||frame===ko[3])))return false;

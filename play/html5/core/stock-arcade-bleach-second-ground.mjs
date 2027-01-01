@@ -1,5 +1,4 @@
 import {isStockArcadeBankaiThirdStage} from "./stock-arcade-bleach-third-ordinary.mjs";
-import {createArcadeBleachThirdContact} from "./stock-arcade-bleach-third-contact.mjs";
 import {qualifyArcadeRenjiSecondOrdinaryTimeout} from "./stock-arcade-bleach-second-round-enrollment.mjs";
 import {createStockGroundJumpFx} from "./stock-ground-jump-fx.mjs";
 import {createArcadeRenjiSecondKoAdapter} from "./stock-arcade-renji-second-ko.mjs";
@@ -25,8 +24,8 @@ const idle=f({action:"idle",left:false,right:false});
 export function createArcadeBleachSecondGround({resources,receipts,cast,camera,clock,effect1,effect2,createFx,playBuffer,playCandidateBuffer,isCandidateVoiceBusy,koPack,resultPack,winnerArt,rng=Math.random}={}){
  const mission=resources?.mission,entry=resources?.p2?.stageTwo,stage=resources?.map?.stage,third=isStockArcadeBankaiThirdStage(mission);
  const label=third?"r3":"r2",enemy=third?"ichigo_wanjie":"renji";
- if(!(third||isStockArcadeOppositeWinnerSecondStage(mission)&&mission.p2.fighter==="renji")||entry?.id!==enemy||cast?.[0]?.id!=="naruto"||cast[1]?.id!==enemy||!clock||!camera||!effect1||!effect2||!third&&(!koPack?.api||!resultPack?.props||!winnerArt||typeof playCandidateBuffer!=="function"))return null;
- const contact=(third?createArcadeBleachThirdContact:createArcadeRenjiSecondKoAdapter)({resources,receipts,clock}),lane=contact?.lane;
+ if(!(third||isStockArcadeOppositeWinnerSecondStage(mission)&&mission.p2.fighter==="renji")||entry?.id!==enemy||cast?.[0]?.id!=="naruto"||cast[1]?.id!==enemy||!clock||!camera||!effect1||!effect2||(!koPack?.api||!resultPack?.props||!winnerArt||typeof playCandidateBuffer!=="function"))return null;
+ const contact=createArcadeRenjiSecondKoAdapter({resources,receipts,clock}),lane=contact?.lane;
  if(!lane)return null;
  const dash=third?null:createArcadeCandidateDash({mission,resources,receipts,pack:entry.dash,play:playBuffer});if(!third&&!dash)return null;
  let battle={mode:20,arcadeMission:mission,stage,clock,camera,p1:beginArcadeNarutoPlayer(mission,{...cast[0],slot:"p1"},cast[0].hp),
@@ -37,9 +36,9 @@ export function createArcadeBleachSecondGround({resources,receipts,cast,camera,c
  const fx=[effect1,effect2].map((effect,i)=>createFx({atlas:effect.atlas,frames:effect.frames,guardAtlas:guard.images.contact,guardFrames:guard.layout.contact,guardBreakFrame:breakPack.read,
   hitType:i+1,play:key=>playBuffer(key==="contact"?guard.audio.contact:key==="break"?breakPack.audio:effect.audio[key]),random:rng}));
  const spawn=(id,pos)=>id==="naruto"?beginArcadeNarutoPlayer(mission,{...pos,y:stage.playerBottom,slot:"p1"},cast[0].hpMax??cast[0].hp):
-   id==="renji"?lane.beginTarget({...pos,y:stage.playerBottom,hp:cast[1].hpMax??cast[1].hp}):null;
- const ko=third?null:koPack.api.createLocalKoRuntime({...koPack,candidateEntry:entry,playCandidateBuffer,isCandidateVoiceBusy,random:rng,advanceCandidateWinner:contact.advanceWinner});
- const result=third?null:resultPack.createStockRematchTimeResult({...resultPack.props,mode:20,mission,resources,receipts,candidateEntry:entry,arcadeActors:spawn,
+   id===enemy?lane.beginTarget({...pos,y:stage.playerBottom,hp:cast[1].hpMax??cast[1].hp}):null;
+ const ko=koPack.api.createLocalKoRuntime({...koPack,candidateEntry:entry,playCandidateBuffer,isCandidateVoiceBusy,random:rng,advanceCandidateWinner:contact.advanceWinner});
+ const result=resultPack.createStockRematchTimeResult({...resultPack.props,mode:20,mission,resources,receipts,candidateEntry:entry,arcadeActors:spawn,
    arcadeActorRetain(a,values){return a.slot==="p1"?retainArcadeNarutoGauges(a,mission,values):lane.retainGauges(a,values);},playCandidateBuffer,ko});
  let reason=null,command=idle,moveFrame=0,defense=false,spent=false,closed=false,lastRound=clock.snapshot().round;
  const decisions=[],contacts=[];
@@ -116,7 +115,7 @@ export function createArcadeBleachSecondGround({resources,receipts,cast,camera,c
  }
  function resultDraw(ctx,a){
   if(!a.timeline)return a.id==="naruto"?drawPlayer(ctx,a)!==false:drawEnemy(ctx,a);
-  if(a.id==="renji")return drawCandidateRoundActor(entry,ctx,a);
+  if(a.id===enemy)return drawCandidateRoundActor(entry,ctx,a);
   const frame=a.visualFrame,role=a.timeline;
   const cel=role==="victory"?winnerArt.find(winnerArt.pack,"naruto",frame,a.childFrame):role==="ko-actor"?koPack.cardArt.actor.naruto.find(c=>c.frame===frame):findOriginalFirstJCell(resources.p1.basic,"naruto","hurt",frame);
   if(!cel)return false;
@@ -134,7 +133,7 @@ export function createArcadeBleachSecondGround({resources,receipts,cast,camera,c
  },state:()=>battle,claim:()=>result?.claimArcadeSeries()??null,reason:()=>reason,camera:()=>result?.camera()??battle.camera,opponentArea:()=>flat(lane.body(battle.p2)),
  draw(ctx){dash?.drawShadows(ctx);for(const [i,a] of [battle.p1,battle.p2].entries())if(resultDraw(ctx,result?result.drawable(a,i,v=>v):a)===false)throw Error("Missing original arcade opponent");dash?.drawDust(ctx);jumpFx?.draw(ctx);for(const e of fx)e.draw(ctx);ko?.drawWorld(ctx);},
  beforeHud(ctx){ko?.drawShine(ctx);result?.paintCards();},afterHud(ctx){ko?.drawCard(ctx);result?.paintWinMarks();},overlay:()=>result?.paintOverlay(),shakeX:()=>fx.reduce((n,e)=>n+e.shiftX(),0)+(ko?.shiftX()??0),shakeY:()=>ko?.shiftY()??0,
- unlock(){if(!third){koPack.audio.unlock();resultPack.unlock();}},
+ unlock(){koPack.audio.unlock();resultPack.unlock();},
  read:()=>f({reason,tick:battle.tick,round:clock.snapshot().round,phase:battle.phase,p1:{...battle.p1},p2:{...battle.p2},score:contact.read().score,contacts:[...contacts],decisions:[...decisions],cpuDash:dash?.read()??null,jumpFx:jumpFx?.read()??null,freeze:battle.freeze,clock:clock.snapshot(),settle:result?.read()??null}),
- dispose(){if(closed)return;closed=true;dash?.clear();jumpFx?.clear();fx.forEach(e=>e.clear());if(!third){ko.reset();koPack.audio.destroy();resultPack.dispose();}}});
+ dispose(){if(closed)return;closed=true;dash?.clear();jumpFx?.clear();fx.forEach(e=>e.clear());ko.reset();koPack.audio.destroy();resultPack.dispose();}});
 }
