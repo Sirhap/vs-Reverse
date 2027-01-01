@@ -13,8 +13,8 @@ J = T['_SPRITES']
 SHA = '0e2f5ae63604cf1606e1fb5432c956adfe8f56b7bf34ba270c1acf74fc976062'
 OUTER = (65536, 0, 0, 65582, -13, -478)
 GROUPS={'motion':{1,*range(10,27),*range(53,78),*range(1101,1146)},'dash':set(range(33,45)),
-        'j1':set(range(145,162)),'j2':set(range(166,182)),'j3':set(range(186,224)),'reactions':{*range(992,1062),*range(1078,1089),*range(1158,1177),*range(1188,1203)}}
-CUES={'motion':{55:35,1105:472},'dash':{},'j1':{147:43},'j2':{169:65},'j3':{195:[74,43],202:[83,65]},'reactions':{1081:467,1161:472}}
+        'j1':set(range(145,162)),'j2':set(range(166,182)),'j3':set(range(186,224)),'down-j':set(range(233,263)),'reactions':{*range(992,1062),*range(1078,1089),*range(1158,1177),*range(1188,1203)}}
+CUES={'motion':{55:35,1105:472},'dash':{},'j1':{147:43},'j2':{169:65},'j3':{195:[74,43],202:[83,65]},'down-j':{236:[90],238:[93]},'reactions':{1081:467,1161:472}}
 VOICES={'hurt1':1,'hurt2':2}
 NESTED={14:9,40:3}
 def decode_sound(g,i,path,out44=None,in44=0):
@@ -90,7 +90,7 @@ def export(assets,jar,out,group=None):
         visual=[];markers={}
         for dep,(sym,mat,name,color) in sorted(slots.items()):
             if name:
-                assert name in ('AImain','bdmn','k1atm','k2atm','k31atm','k3atm') and (name=='AImain' or sym==6)
+                assert name in ('AImain','bdmn','k1atm','k2atm','k31atm','k3atm','kj1atm','kj12atm') and (name=='AImain' or sym==6)
                 if name!='AImain':markers[name]=mat
                 continue
             assert color[0][:3]==(256,256,256) and color[1]==(0,0,0,0) and 0<=color[0][3]<=256
@@ -110,10 +110,11 @@ def export(assets,jar,out,group=None):
         assert len(attacks)<=1
         if attacks:hit_ids[f]=attacks[0][0][:-3]
         rows[f]=[visual,markers.get('bdmn'),attacks[0][1] if attacks else None]
-    assert sorted(f for f in wanted if rows[f][2] is not None)==[f for f in (146,147,169,170,171,195,196,202,203) if f in wanted]
+    assert sorted(f for f in wanted if rows[f][2] is not None)==[f for f in (146,147,169,170,171,195,196,202,203,242,243,244,247,248,249) if f in wanted]
     if 'j1' in groups:assert rows[146][2]==(32848,0,0,55312,-26,-226)
     if 'j2' in groups:assert rows[169][2]==(42119,0,0,32042,-308,-466)
     if 'j3' in groups:assert {f:hit_ids[f] for f in (195,196,202,203)}=={195:'k31',196:'k31',202:'k3',203:'k3'}
+    if 'down-j' in groups:assert {f:hit_ids[f] for f in (242,243,244,247,248,249)}=={242:'kj1',243:'kj1',244:'kj1',247:'kj12',248:'kj12',249:'kj12'}
     rasters={}
     with TemporaryDirectory() as tmp:
         tmp=Path(tmp); ids=','.join(map(str,sorted(leaves)))
@@ -141,7 +142,7 @@ def export(assets,jar,out,group=None):
                 faces[role]=dict(path=path,width=im.width,height=im.height,sha256=W['sha'](buf),source=name)
         for sf,ids in CUES[group].items():
             for i in ids if isinstance(ids,list) else [ids]:
-                key=i if group=='j3' else sf
+                key=i if group in ('j3','down-j') else sf
                 audio[key]=decode_sound(g,i,dest/f'sound-{i}.wav',9400 if sf==1081 else None,6900 if sf==55 else 0)
                 if sf==55:audio[key]["levels"]=[0x33e4,0x32bd]
                 if i==65:audio[key]["levels"]=[0x4f91,0x50b9]
@@ -152,7 +153,7 @@ def export(assets,jar,out,group=None):
         m=dict(schema='mayuri-'+group+'/v1',actor=474,source=SHA,outer=OUTER,rows={f:rows[f] for f in sorted(frames)},
                children={s:children[s] for s in sorted(used)},cells=cells,faces=faces,audio=audio,voices=voices,
                atlas=dict(path='actor.png',width=w,height=h,sha256=W['sha'](png)))
-        if group=='j3':m.update(cues=CUES[group],hitIds={f:hit_ids[f] for f in sorted(frames) if f in hit_ids})
+        if group in ('j3','down-j'):m.update(cues=CUES[group],hitIds={f:hit_ids[f] for f in sorted(frames) if f in hit_ids})
         doc=(json.dumps(m,separators=(',',':'))+'\n').encode();(dest/'manifest.json').write_bytes(doc)
         print(group,W['sha'](doc),len(doc),len(png),flush=True)
 if __name__=='__main__':
