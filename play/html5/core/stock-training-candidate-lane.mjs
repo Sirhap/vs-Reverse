@@ -180,6 +180,7 @@ import {enterNejiFirstJ,stepNejiFirstJ,readNejiFirstJHitVO} from "./stock-neji-f
 import * as karinTrainingProfile from "./stock-training-karin.mjs";
 import {enterGaaraFirstJ,stepGaaraFirstJ,readGaaraFirstJHitVO} from "./stock-gaara-first-j.mjs";
 import {enterRooftopRivalFirstJ,stepRooftopRivalFirstJ,readRooftopRivalFirstJHitVO} from "./stock-rooftop-rival-first-j.mjs";
+import {temariTrainingProfile} from "./stock-training-temari.mjs";
 import {enterLeeFirstJ,stepLeeFirstJ,readLeeFirstJHitVO} from "./stock-lee-first-j.mjs";
 import {enterSasukeFirstJ,stepSasukeFirstJ,readSasukeFirstJGeometry,readSasukeFirstJHit} from "./stock-sasuke-first-j.mjs";
 import {readStockFirstJFrame,readStockFirstJHitVO} from "./stock-first-j.mjs";
@@ -633,7 +634,7 @@ const profiles=F({
  // Keep the module namespace: source-only tools may import the role before the lane.
  karin:karinTrainingProfile,
  gaara:{symbol:500,hurtFrame:1005,idleFrames:18,enterJ:enterGaaraFirstJ,stepJ:stepGaaraFirstJ,readHitVO:readGaaraFirstJHitVO},
- temari:{symbol:505,hurtFrame:978,idleFrames:18,enterJ:enterRooftopRivalFirstJ,stepJ:stepRooftopRivalFirstJ,readHitVO:readRooftopRivalFirstJHitVO},
+ temari:temariTrainingProfile,
  killerbee:{symbol:759,hurtFrame:1018,idleFrames:21,enterJ:enterRooftopRivalFirstJ,stepJ:stepRooftopRivalFirstJ,readHitVO:readRooftopRivalFirstJHitVO},
  sakura:{symbol:629,hurtFrame:932,idleFrames:16,enterJ:enterStockSakuraJ1,stepJ:(state,options)=>stepStockSakuraJ1(state,{},options)},
  sasuke:{symbol:548,hurtFrame:798,idleFrames:8,enterJ:enterSasukeFirstJ,stepJ:stepSasukeFirstJ},

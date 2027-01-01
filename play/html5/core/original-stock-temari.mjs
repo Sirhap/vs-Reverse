@@ -13,3 +13,7 @@ export const loadOriginalTemariEncounter=opts=>core.load("encounter",opts);
 export const isOriginalTemariEncounter=pack=>core.is("encounter",pack);
 export const loadOriginalTemariChain=opts=>core.load("chain",opts);
 export const isOriginalTemariChain=pack=>core.is("chain",pack);
+export async function temariStageTwo(signal){
+ const temariChain=await loadOriginalTemariChain({signal});
+ return {ready:isOriginalTemariChain(temariChain),fields:{temariChain},dispose:()=>temariChain?.dispose()};
+}
