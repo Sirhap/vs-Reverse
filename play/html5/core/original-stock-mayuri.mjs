@@ -2,8 +2,9 @@
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
 import {loadOriginalStockHeavyContact,isOriginalStockHeavyContact} from "./original-stock-heavy-hit.mjs";
 import {loadOriginalIchigoHurtVoice,isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
-const pins=Object.freeze({"motion":"23c246907a1f3f1763f917ef154b721c13ca12aded98e6f85d7a7a03b9156d96","j2":"fcf4af3757e8d5a689fe1e9e30e72bc3290d3830265b1a2de61a17e81310a887","j1":"d8f63086f3cf2c13cad11fc24cc138b9d21be50fc37c9063715e497b1233b82b","reactions":"d55304a54b52d7e005f974e520c65334542cebd650d3001594daf24b1e7570f9","dash":"0bd9bf423e8825188a950e2d0b89f91a892b811b070fc4192c476895906082cb"});
+const pins=Object.freeze({"motion":"23c246907a1f3f1763f917ef154b721c13ca12aded98e6f85d7a7a03b9156d96","j3":"6a622f3d35564659fee58d1d11700e28f8db0ea2462d5aa4656a487a6c7f193c","j2":"fcf4af3757e8d5a689fe1e9e30e72bc3290d3830265b1a2de61a17e81310a887","j1":"d8f63086f3cf2c13cad11fc24cc138b9d21be50fc37c9063715e497b1233b82b","reactions":"d55304a54b52d7e005f974e520c65334542cebd650d3001594daf24b1e7570f9","dash":"0bd9bf423e8825188a950e2d0b89f91a892b811b070fc4192c476895906082cb"});
 const own=new WeakMap();
+export const loadOriginalMayuriThirdJ=o=>load("j3",o),isOriginalMayuriThirdJ=p=>own.get(p)==="j3";
 export const loadOriginalMayuriSecondJ=o=>load("j2",o),isOriginalMayuriSecondJ=p=>own.get(p)==="j2";
 export const loadOriginalMayuriDash=o=>load("dash",o),isOriginalMayuriDash=p=>own.get(p)==="dash";
 export const loadOriginalMayuriMotion=o=>load("motion",o),loadOriginalMayuriFirstJ=o=>load("j1",o),loadOriginalMayuriReactions=o=>load("reactions",o);
@@ -51,6 +52,7 @@ async function load(group,{signal}={}){
   }
   const pack=Object.freeze({
    face:role=>image.get(role)??null,sound:f=>audio.get(f)??null,voice:key=>voices.get(key)??null,
+   ...(group==="j3"?{soundCues:f=>Object.freeze([...(m.cues[f]??[])]),attackId:f=>m.hitIds[f]??null}:{}),
    bodyArea:(f,x,y,face)=>box(1,f,x,y,face),attackArea:(f,x,y,face)=>box(2,f,x,y,face),
    draw(ctx,f,x,y,face,childTick=0,shadow=false){
     const layers=row(f)?.[0],im=image.get(shadow?"shadow":"actor");
