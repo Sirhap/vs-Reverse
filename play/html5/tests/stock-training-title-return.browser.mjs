@@ -383,6 +383,50 @@ try{
       assert(!(await read()).battle);
       assert((await training()).returnedToTitle,"Must not reuse the prior city battle");
       assert(!(await read()).audio.some(a=>a[1]===(jian||forest?"wind-map":"village-map")));
+      if(missingVillage&&process.env.BVN_RECOVER_MISSING_VILLAGE==="1"){
+        // Repair the server-side fault without replacing the scene or game state.
+        await c.unroute("**/assets/liuhunjie/front.png*");
+        const guide=p.getByRole("region",{name:"练习选择范围"});
+        assert.match(await guide.locator("output").textContent(),/加载失败/);
+        await guide.getByRole("button",{name:"返回标题"}).tap();
+        await until(w=>w.title?.generation===initialTitleGeneration+2&&w.title.titleInput,"Return from failed signed resource queue");
+        await tap(400,300,61);
+        let retryMenu=await until(w=>w.title?.menuInput,"Failure recovery menu");
+        await touchOption(retryMenu.title.rows.find(r=>r.key==="training"),62);
+        await p.clock.runFor(210);
+        const retryBoard=w=>w.select?.generation===initialSelectionGeneration+2&&w.select.mode===40;
+        // Preparing a fresh signed practice host after a failed queue is
+        // asynchronous; confirm the visible focused row if it returns ready.
+        for(let attempt=0;attempt<18;attempt++){
+          const current=await read();if(retryBoard(current))break;
+          if(current.title?.menuInput&&current.title.rows.some(r=>r.key==="training"&&r.focused)){
+            await p.keyboard.down("KeyJ");await p.clock.runFor(110);await p.keyboard.up("KeyJ");
+          }
+          await p.clock.runFor(900);await sleep(80);
+        }
+        await until(w=>retryBoard(w)&&w.select.stage==="fighter"&&w.select.inputReady,"Fresh third selector");
+        await tap(40,125,64);await until(w=>retryBoard(w)&&w.select.seats[0].frame===13,"Fresh Ichigo");
+        await tap(750,125,65);await until(w=>retryBoard(w)&&w.select.stage==="assist"&&w.select.inputReady,"Fresh assists");
+        await tap(40,125,66);await until(w=>retryBoard(w)&&w.select.seats[0].frame===13,"Fresh Kon");
+        await tap(750,125,67);let recovered=await until(w=>retryBoard(w)&&w.select.stage==="map"&&w.select.inputReady,"Fresh map");
+        await touchOption(recovered.select.mapPaint.hitZones.right,68);
+        recovered=await until(w=>retryBoard(w)&&w.select.mapId==="xianshi","Fresh city cursor");
+        await touchOption(recovered.select.mapPaint.hitZones.right,69);
+        recovered=await until(w=>retryBoard(w)&&w.select.mapId==="liuhunjie","Repaired original village");
+        await touchOption(recovered.select.mapPaint.hitZones.center,70);
+        const loaded3=await until(w=>retryBoard(w)&&w.select.loading?.phase==="ready-boundary"&&w.select.loading.completed===6,
+          "Third genuine six signed callbacks",900);
+        assert.deepEqual(loaded3.select.events.filter(e=>e.type==="load-complete").map(e=>[e.job.kind,e.job.id]),
+          [["fighter","ichigo"],["fighter","naruto"],["assist","kon"],["assist","garra"],["map","liuhunjie"],["fight-bgm",null]]);
+        const retryFight=await waitFight((r,e)=>e.generation===(init.generation??1)+1&&e.mapId==="liuhunjie"&&r?.actionEnabled===true,"Repaired map really playable");
+        assert.deepEqual([retryFight.last.p1.hp,retryFight.last.p2.hp,retryFight.last.p1.qi,retryFight.last.p2.qi],[1000,1000,300,300]);
+        await waitFight(r=>r?.world>=retryFight.last.world+125,"Recovered battle advances beyond old restoration windows");
+        const clean=await p.evaluate(()=>window.bvnStockTrainingFightEvidence.rows);
+        assert(clean.every(r=>r.p1.hp===1000&&r.p2.hp===1000&&!r.p1.j&&!r.p2.j&&!r.contacts.length));
+        assert(!clean.some(r=>r.restore?.patches?.some(p=>p.key==="hp")));
+        await verifyVillageJourney({p,live:retryFight,waitFight,touchOption,until,generation:initialTitleGeneration+2});
+        console.log(JSON.stringify({failedVillage:true,retryThroughTitle:true,loaded:6,recoveredMap:"liuhunjie",sameCanvas:await p.evaluate(()=>window.__trainingCanvas===document.querySelector("#duel"))}));
+      }
     }else{
       const ready2=await until(w=>freshBoard(w)&&w.select.loading?.phase==="ready-boundary"&&w.select.loading.completed===6,
         "Second Training did not complete six genuine resource callbacks",900);
