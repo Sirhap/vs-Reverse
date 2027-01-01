@@ -1,9 +1,9 @@
 // Browser proof only: source draws counted by the existing native fixture.
 import assert from "node:assert/strict";
 
-export function installArcadeBleachFourthProbe(){
+export function installArcadeBleachFourthProbe({attackLine=null}={}){
  const canvas=CanvasRenderingContext2D.prototype.drawImage,start=AudioBufferSourceNode.prototype.start;
- const draw={naruto:0,kenpachi:0,winnerFace:0},audio=[];
+ const draw={naruto:0,kenpachi:0,winnerFace:0,narutoJ:0,narutoHurt:0,kenpachiJ:0,kenpachiHurt:0,ko:0,narutoWin:0},audio=[],rows=[],keys=[];
  CanvasRenderingContext2D.prototype.drawImage=function(im,...a){
   const value=Reflect.apply(canvas,this,[im,...a]);
   if(this.canvas.id!=="duel")return value;
@@ -12,6 +12,14 @@ export function installArcadeBleachFourthProbe(){
   if(e&&a.length===8){
    if(e.cast[0].actionState===60&&im.width===172&&im.height===2737)draw.naruto++;
    if(e.cast[1].actionState===60&&im.width===102&&im.height===2092)draw.kenpachi++;
+   const g=e.ground;if(g){
+    if(im.width===54&&im.height===223&&g.p1.active==="attack")draw.narutoJ++;
+    if(im.width===52&&im.height===160&&g.p1.active==="hurt")draw.narutoHurt++;
+    if(im.width===152&&im.height===1058&&g.p2.candidateJ)draw.kenpachiJ++;
+    if(im.width===152&&im.height===1084&&g.p2.pose==="hurt")draw.kenpachiHurt++;
+    if(im.width===1518&&im.height===160&&g.phase==="ko-result")draw.ko++;
+    if(im.width===42&&im.height===628&&g.settle?.pose?.id==="naruto")draw.narutoWin++;
+   }
   }
   return value;
  };
@@ -19,7 +27,19 @@ export function installArcadeBleachFourthProbe(){
   const b=this.buffer;if(window.bvnStockBleachFourthIntro&&b)audio.push([b.length,b.sampleRate,b.numberOfChannels,this.loop]);
   return Reflect.apply(start,this,args);
  };
- Object.defineProperty(window,"__bvnR4Witness",{value:()=>({draw:{...draw},audio:audio.slice()})});
+ for(const type of ["keydown","keyup"])addEventListener(type,e=>{if(e.isTrusted&&window.bvnStockBleachFourthIntro?.playable&&["KeyA","KeyD","KeyJ"].includes(e.code))keys.push([type,e.code]);});
+ Object.defineProperty(window,"__bvnR4Witness",{value:()=>({draw:{...draw},audio:audio.slice(),rows:rows.slice(),keys:keys.slice()})});
+ Object.defineProperty(window,"__bvnR4Control",{value:({stack,missionDraws})=>{
+  const a=window.bvnStockArcadeEvidence,e=window.bvnStockBleachFourthIntro,g=e?.ground;
+  if(!attackLine||missionDraws!==4||!stack.includes("sampleArcadeBleachFourthNeutral")||a?.mission?.index!==3||e?.id!=="kenpachi"||
+    !g||!e.playable||g.p1.actorSymbol!==737||g.p2.actorSymbol!==503)return null;
+  const caller=Number(stack.match(/at sampleNeutral[^\n]*stock-arcade-candidate-ai\.mjs:(\d+):\d+/)?.[1]);
+  const first=g.contacts.some(h=>h.round===1&&h.kind==="hit"&&h.attacker==="p1"&&h.hitVO?.id==="k1");
+  const counter=g.contacts.some(h=>h.round===1&&h.kind==="hit"&&h.attacker==="p2"&&h.hitVO?.id==="k1");
+  const attack=caller===attackLine&&g.round===1&&first&&!counter&&g.phase==="battle"&&g.p1.actionState===0&&
+    g.p2.actionState===0&&["idle","walk"].includes(g.p2.pose)&&Math.abs(g.p1.x-g.p2.x)<=100;
+  const roll=attack?.0499:.95;rows.push({tick:g.tick,round:g.round,caller,roll,attack});return roll;
+ }});
 }
 
 export async function runArcadeBleachFourthOpening(p,{read,wait,tap,mid,proof,errors=[],shot,winnerShot}){
@@ -35,10 +55,10 @@ export async function runArcadeBleachFourthOpening(p,{read,wait,tap,mid,proof,er
  if(winnerShot)await p.screenshot({path:winnerShot});
  await tap(400,552);assert.equal((await read()).a.winner.phase,"transition");
  assert.equal(await p.evaluate(()=>window.missionDraws),3);
- const next=await wait(v=>["bleach-fourth-round-boundary","next-stage-boundary"].includes(v.a.phase),"actual original R4 six signed jobs and both native intros");
+ const next=await wait(v=>["bleach-fourth-active","bleach-fourth-round-boundary","next-stage-boundary"].includes(v.a.phase),"actual original R4 six signed jobs and both native intros");
  const e=next.r4,media=await p.evaluate(()=>window.__bvnR4Witness());
  console.log(JSON.stringify({fourthActualIntro:{arcade:next.a,prior:won.a.seriesClock,intro:e,media,draws:await p.evaluate(()=>window.missionDraws)}}));
- assert.equal(next.a.phase,"bleach-fourth-round-boundary");assert.equal(next.a.mission.index,3);
+ assert.equal(next.a.phase,"bleach-fourth-active");assert.equal(next.a.mission.index,3);
  assert.deepEqual(next.a.mission.p2,{fighter:"kenpachi",assister:"yachiru"});
  assert.deepEqual(next.a.mission.enemyPool,["kenpachi","ikkaku","toushirou"]);
  assert.equal(next.a.mission.map,"zoulang");assert.equal(next.a.mission.score,110400);
@@ -59,12 +79,10 @@ export async function runArcadeBleachFourthOpening(p,{read,wait,tap,mid,proof,er
  assert(e.events.some(x=>x.type==="intro-sound"&&x.id==="naruto"&&x.frame===1121&&x.samples===9792));
  assert(media.draw.naruto>0&&media.draw.kenpachi>0&&media.draw.winnerFace>0);
  assert(media.audio.some(([n,hz,c,loop])=>n===11846&&hz===11025&&c===1&&!loop));
- assert(e.finished&&e.opening&&e.hud&&!e.playable&&e.ground===null);
+ assert(e.finished&&e.opening&&e.hud&&e.playable&&e.ground);
+ assert.deepEqual([e.ground.p1.actorSymbol,e.ground.p2.actorSymbol,e.ground.p2.heavy],[737,503,5]);
  assert.equal(await p.evaluate(()=>window.missionDraws),4);
- assert.match(next.notice,/实战尚未接入/);
+ assert.match(next.notice,/普通移动与攻击/);
  if(shot)await p.screenshot({path:shot});
- const generation=next.t.generation;await p.getByRole("button",{name:"返回标题"}).tap();
- await wait(v=>v.t?.generation>generation&&v.t.phase==="title","actual R4 boundary back to title");
- assert.equal(await p.evaluate(()=>window.missionDraws),4);assert.deepEqual(errors,[]);
- console.log(JSON.stringify({fourthTitleReturn:{generation:generation+1,score:next.a.mission.score,draws:4}}));
+ assert.deepEqual(errors,[]);return next;
 }

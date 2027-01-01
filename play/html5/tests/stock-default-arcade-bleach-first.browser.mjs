@@ -29,8 +29,12 @@ try{
  assert(thirdDraw===null||r2Result==="player-ko"&&thirdDraw>=0&&thirdDraw<1);
  const thirdIntro=thirdDraw!==null&&Math.floor(thirdDraw*3)===0,thirdResult=process.env.BVN_BLEACH_R3_RESULT??"";
  assert(!thirdResult||thirdIntro&&thirdResult==="player-ko");
- const fourthOpening=process.env.BVN_BLEACH_R4_OPEN==="1";assert(!fourthOpening||thirdResult==="player-ko");
- if(fourthOpening)await c.addInitScript(installArcadeBleachFourthProbe);
+ const fourthResult=process.env.BVN_BLEACH_R4_RESULT??"",fourthOpening=process.env.BVN_BLEACH_R4_OPEN==="1"||!!fourthResult;assert(!fourthOpening||thirdResult==="player-ko");
+ assert(!fourthResult||fourthResult==="player-ko");
+ if(fourthOpening){
+  const attackLine=readFileSync(new URL("../core/stock-arcade-candidate-ai.mjs",import.meta.url),"utf8").split("\n").findIndex(l=>l.includes('sample("attack"'))+1;
+  assert(attackLine>0);await c.addInitScript(installArcadeBleachFourthProbe,{attackLine:fourthResult?attackLine:null});
+ }
  if(thirdIntro){
   const attackLine=readFileSync(new URL("../core/stock-arcade-candidate-ai.mjs",import.meta.url),"utf8").split("\n").findIndex(l=>l.includes('sample("attack"'))+1;
   assert(attackLine>0);await c.addInitScript(installArcadeBleachThirdProbe,{attackLine,resultControl:!!thirdResult});
@@ -114,6 +118,7 @@ try{
   if(draws===3&&window.__bvnR3Fixture){
    const value=window.__bvnR3Fixture.controlledRoll({stack,missionDraws:draws});if(value!==null)return value;
   }
+  if(draws===4&&window.__bvnR4Control){const value=window.__bvnR4Control({stack,missionDraws:draws});if(value!==null)return value;}
   if(draws>=2&&winnerNext){
    if(r2Control&&stack.includes("sampleArcadeBleachSecondNeutral")){
     const g=window.bvnStockBleachSecondIntro?.ground;
@@ -767,7 +772,10 @@ try{
           assertArcadeBleachThirdOpening(won.a,next.a,next.r3,observed,3);
           const r3proof=await runRenjiSecondResultFixture(p,{read,kind:thirdResult,third:true,fast:true,errors,shot:process.env.BVN_BLEACH_R3_SHOT});
           assert.equal(r3proof.score,106400);
-          if(fourthOpening)await runArcadeBleachFourthOpening(p,{read,wait,tap,mid,proof:r3proof,errors,shot:process.env.BVN_BLEACH_R4_SHOT,winnerShot:process.env.BVN_BLEACH_R3_WINNER_SHOT});
+          if(fourthOpening){
+            await runArcadeBleachFourthOpening(p,{read,wait,tap,mid,proof:r3proof,errors,shot:process.env.BVN_BLEACH_R4_INTRO_SHOT,winnerShot:process.env.BVN_BLEACH_R3_WINNER_SHOT});
+            if(fourthResult)await runRenjiSecondResultFixture(p,{read,kind:fourthResult,fourth:true,fast:true,errors,shot:process.env.BVN_BLEACH_R4_SHOT});
+          }
         }else await trialArcadeBleachThirdOrdinary({page:p,previous:won.a,
           read:async()=>{const r=await read();return {arcade:r.a,intro:r.r3,missionDraws:await p.evaluate(()=>window.missionDraws)};},
           step:ms=>p.clock.runFor(ms),errors});

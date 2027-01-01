@@ -66,3 +66,28 @@ test("ordinary result observation may batch only released controls and preserves
  assert.equal(ms("player-ko",{phase:"ko-result",settle:{ko:{phase:"dead"},transitionFrame:21}},fast),100);
  assert.equal(ms("player-ko",{phase:"ko-result",settle:{ko:{phase:"dead"},transitionFrame:22}},fast),17);
 });
+
+
+// Browser assertion counterexamples only; no live authorizers.
+test("R4 mixed result observer pauses physical J until one actual P2 original K1 then resumes",()=>{
+ const pair={...g,p2:actor(470,-1)},first={round:1,kind:"hit",attacker:"p1",hitVO:{id:"k1"}},counter={round:1,kind:"hit",attacker:"p2",hitVO:{id:"k1"}};
+ assert.equal(chooseRenjiSecondResultKeys("player-ko",pair,[],{fourth:true}).attack,true);
+ assert.equal(chooseRenjiSecondResultKeys("player-ko",pair,[first],{fourth:true}).attack,false);
+ assert.equal(chooseRenjiSecondResultKeys("player-ko",pair,[first,counter],{fourth:true}).attack,true);
+ assert.equal(chooseRenjiSecondResultKeys("player-ko",{...pair,round:2},[first],{fourth:true}).attack,true);
+});
+test("R4 result assertion uses true wounded first KO +2400 and true full second KO +16000, not previous fixed full health bonus",()=>{
+ const p=example(),initialScore=110400;let running=initialScore;
+ p.initialScore=initialScore;p.contacts.forEach(h=>{if(h.kind==="ko"){const award=h.round===1?2400:16000;
+ h.scoreProof.before=running;h.scoreProof.afterDie=running+award;h.scoreProof.afterMainHit=running+award+16;running+=award;}running+=16;});
+ p.contacts.splice(1,0,{round:1,tick:80,kind:"hit",attacker:"p2",frame:137,hpBefore:500,hpAfter:460,hitVO:{id:"k1",power:40,hitType:1,hitx:3}});
+ p.score=running;p.missionDraws=4;p.seriesClock={sourceIndex:3,receipt:p.receipt,clock:{round:3,gameTime:60,renderTimeFrame:9}};
+ p.starts.forEach(s=>{s.p2.id="kenpachi";s.p1.energy=100;s.p2.energy=100;if(s.round===2){s.p1.qi=88.2;s.p2.qi=46.8;}});
+ p.rounds.forEach(r=>{r.winnerHpAtDie=r.round===1?460:500;r.deathFrames=[1060,1089,1096];r.finalQi=[85*r.round+3.2,40*r.round+6.8];});
+ p.draws.attack=[{roll:.0499}];p.draws.sourceCalls++;Object.assign(p.draws.visual,{kenpachiJ:1,narutoHurt:1,kenpachiHurt:1,narutoJ:1});
+ p.draws.audio.push(...Array.from({length:50},()=>[8064,44100,1,false]),...Array.from({length:50},()=>[16128,22050,1,false]),[7423,22050,1,false],[7200,11025,1,false],[7200,11025,1,false]);
+ const verify=()=>assertRenjiSecondResultEvidence(p,"player-ko",{fourth:true});assert.doesNotThrow(verify);assert.equal(p.score,129600);
+ p.rounds[0].winnerHpAtDie=500;assert.throws(verify);p.rounds[0].winnerHpAtDie=460;
+ p.contacts[1].hitVO.power=20;assert.throws(verify);p.contacts[1].hitVO.power=40;
+ p.contacts.splice(1,1);assert.throws(verify,/one actual Kenpachi/);
+});

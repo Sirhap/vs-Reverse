@@ -45,7 +45,7 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
       if(isStockArcadeOppositeWinnerFourthStage(resources.mission)){
         return host.open({...args,loadingReceipts:receipts,life:loadStockFighterLife(()=>globalThis.localStorage),audioContext:post.audioContext,
           onBuilt(){args.onBuilt();phase="bleach-fourth-intro";loaded=Object.freeze({jobs:receipts.length,spawn:[resources.map.stage.p1pos,resources.map.stage.p2pos],floorCount:resources.map.stage.floors.length,hpRate:resources.mission.hpRate,enemyAttackRate:resources.mission.attackRate});notice("走廊第四关：鸣人与"+loading.catalog.fighterModel[resources.mission.p2.fighter].name+"登场。");},
-          onArcadeStageBuilt(fn){releaseBattle=fn;},onArcadeResult,onArcadeRoundOpen(){phase="bleach-fourth-round-boundary";boundary("走廊第四关已真实登场，实战尚未接入；对手未重抽。");},
+          onArcadeStageBuilt(fn){releaseBattle=fn;},onArcadeResult,onArcadeRoundOpen(active){phase=active?"bleach-fourth-active":"bleach-fourth-round-boundary";if(active)notice("走廊第四关：普通移动与攻击有限接入。");else boundary("走廊第四关已真实登场，实战尚未接入；对手未重抽。");},
           onArcadeCombatBoundary(reason){phase="bleach-fourth-combat-boundary";boundary("走廊第四关：当前源动作尚未接入（"+reason+"），对手未重抽。");}});
       }
       if(isStockArcadeOppositeWinnerThirdStage(resources.mission)){

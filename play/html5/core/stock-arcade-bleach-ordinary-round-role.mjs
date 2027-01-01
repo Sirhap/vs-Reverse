@@ -8,9 +8,15 @@ import {ICHIGO_WANJIE_SOURCE,isOriginalIchigoWanjieEncounter} from "./original-s
 import {isOriginalArcadeSecondFighter} from "./original-arcade-second-stage.mjs";
 import {isVerifiedOriginalMode40LiuhunjiePack} from "./original-mode40-liuhunjie-resources.mjs";
 import {ownsStockBattleLoadingReceipts,isVerifiedStockArcadeUryuuLoadingReceipt} from "./stock-loading-fighter-executor.mjs";
+import {isStockArcadeOppositeWinnerFourthStage} from "./stock-arcade-winner-flow.mjs";
+import {readStockArcadeOppositeWinnerSource} from "./stock-arcade-opposite-stage-source.mjs";
+import {isOriginalKenpachiReactions} from "./original-stock-kenpachi.mjs";
+import {isVerifiedOriginalMode40ZoulangPack} from "./original-mode40-zoulang-resources.mjs";
+import {isTrainingYachiruAssistResources} from "./original-training-yachiru-assist-resources.mjs";
+import {enterKenpachiFirstJ,stepKenpachiFirstJ} from "./stock-kenpachi-first-j.mjs";
 import {readStockFirstJHitVO} from "./stock-first-j.mjs";
 const f=Object.freeze;
-const k1=(power,hurtTime,first)=>f({frames:f([first,first+1]),vo:f({id:"k1",power,hitType:1,hitx:2,hity:0,hurtTime,hurtType:0,isBreakDef:false})});
+const k1=(power,hurtTime,first,hitx=2)=>f({frames:f([first,first+1]),vo:f({id:"k1",power,hitType:1,hitx,hity:0,hurtTime,hurtType:0,isBreakDef:false})});
 let roles;
 function sourceRoles(){
  if(roles)return roles;
@@ -22,12 +28,33 @@ function sourceRoles(){
  const bankai=f({id:b.id,index:2,map:"liuhunjie",assist:"uryuu",k1:k1(30,300,148),
    death:f({actorSymbol:b.actor,heavy:b.heavy,hurt:b.hurt.first,hurtShape:f([1055,1055,1057,1057,1059,1059,1059,1059]),bounce:b.hurt.bounce,bounceShape:1075,down:b.hurt.down,downShape:1077,deathVoiceId:4,win:f({first:b.win.start,stop:b.win.stop})}),
    winner:f({start:b.win.start,stop:b.win.stop,sound:994,children:36,childrenFrom:b.win.stop})});
- return roles=f({renji,[bankai.id]:bankai});
+ const kenpachi=f({id:"kenpachi",index:3,map:"zoulang",assist:"yachiru",k1:k1(40,200,137,3),
+   motion:f({symbol:503,hurt:1060,heavy:5,energy:100,enter:enterKenpachiFirstJ,step:stepKenpachiFirstJ,
+     neutral:f([18,136,142,147,149,f(["zhao1"]),f([])]),dash:f([23,26,30,35])}),
+   death:f({actorSymbol:503,heavy:5,hurt:1060,hurtShape:f([472,472,472,474,474,476,476,476]),bounce:1089,bounceShape:478,down:1096,downShape:482,
+     deathVoiceId:1,win:f({first:1202,stop:1220})}),
+   winner:f({start:1202,stop:1220,sound:1206,children:0})});
+ return roles=f({renji,[bankai.id]:bankai,kenpachi});
 }
 export const readStockArcadeBleachOrdinaryRoundSource=id=>Object.hasOwn(sourceRoles(),id)?sourceRoles()[id]:null;
 
+export function isStockArcadeKenpachiFourthStage(mission){
+ return isStockArcadeOppositeWinnerFourthStage(mission)&&mission.mode===20&&mission.phase==="ready"&&
+   mission.p1.fighter==="naruto"&&mission.p1.assister==="kon"&&mission.p2.fighter==="kenpachi"&&mission.p2.assister==="yachiru"&&
+   mission.map==="zoulang"&&mission.attackRate===1&&mission.hpRate===1&&!!readStockArcadeOppositeWinnerSource(mission);
+}
+
 export function readStockArcadeBleachOrdinaryRoundRole({mission,entry,resources,receipts}={}){
  if(isArcadeRenjiSecondRoundEnrollment(mission,entry,resources,receipts))return sourceRoles().renji;
+ if(isStockArcadeKenpachiFourthStage(mission)){
+  if(resources?.mode!==20||resources.mission!==mission||resources.p2?.stageTwo!==entry||
+    !isOriginalArcadeSecondFighter(entry,"kenpachi")||!isOriginalKenpachiReactions(entry.reactions)||
+    !isVerifiedOriginalMode40ZoulangPack(resources.map)||resources.map.scene!=="zoulang"||resources.map.stage.id!=="zoulang"||
+    !ownsStockBattleLoadingReceipts(resources,receipts)||receipts[3]?.id!=="yachiru"||receipts[3].seat!==2||
+    !isTrainingYachiruAssistResources(resources.enemyYachiru)||!resources.kon?.actor||!resources.enemyYachiru.actor||
+    resources.kon.actor===resources.enemyYachiru.actor)return null;
+  return sourceRoles().kenpachi;
+ }
  if(!isStockArcadeBankaiThirdStage(mission)||resources?.mode!==20||resources.mission!==mission||
    resources.p2?.stageTwo!==entry||!isOriginalArcadeSecondFighter(entry,"ichigo_wanjie")||!isOriginalIchigoWanjieEncounter(entry.reactions)||
    !isVerifiedOriginalMode40LiuhunjiePack(resources.map)||resources.map.scene!=="liuhunjie"||resources.map.stage.id!=="liuhunjie"||

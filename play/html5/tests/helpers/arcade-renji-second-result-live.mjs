@@ -58,7 +58,7 @@ export async function installRenjiSecondResultControl(p,kind){
 
 // Tested separately as observation-only physical input strategy. Refuse
 // input through actual result/round-opening lock, hold no attacks across J1.
-export function chooseRenjiSecondResultKeys(kind,g,contacts){
+export function chooseRenjiSecondResultKeys(kind,g,contacts,{fourth=false}={}){
  assert(kinds.includes(kind));
  if(g.phase!=="battle"||g.settle?.nextRound?.actionEnabled===false||g.reason)return {direction:null,attack:false};
  const a=g.p1,b=g.p2,side=owner(kind);
@@ -75,7 +75,8 @@ export function chooseRenjiSecondResultKeys(kind,g,contacts){
   return {direction:towardsCentre,attack:false};
  }
  if(gap>maxGap||a.facing!==(delta>0?1:-1))return {direction,attack:false};
- return {direction:null,attack:player&&a.pose==="idle"&&b.pose==="idle"&&b.canBeHit!==false};
+ const awaitingCounter=fourth&&getRound(g)===1&&contacts.some(h=>h.round===1&&goodHit(h,"p1"))&&!contacts.some(h=>h.round===1&&goodHit(h,"p2"));
+ return {direction:null,attack:!awaitingCounter&&player&&a.pose==="idle"&&b.pose==="idle"&&b.canBeHit!==false};
 }
 
 function collect(g,records){
@@ -101,7 +102,7 @@ function collect(g,records){
  const r=records.rounds.get(round),loser=g.settle?.outcome?.loser??g.settle?.ko?.seat;
  if(g.phase==="ko-result"){
   const dead=loser===1?g.p1:loser===2?g.p2:null;
-  if(dead&&!r.death){r.death={hp:dead.hp,alive:dead.alive,state:dead.actionState,qi:dead.qi};}
+  if(dead&&!r.death){r.death={hp:dead.hp,alive:dead.alive,state:dead.actionState,qi:dead.qi};r.winnerHpAtDie=loser===1?g.p2.hp:g.p1.hp;}
   if(g.settle?.ko){r.deathStages.add(g.settle.ko.phase);r.deathFrames.add(g.settle.ko.actorFrame);r.koFrames.add(g.settle.ko.sourceFrame);}
  }
  if(g.phase==="time-over"){
@@ -112,19 +113,24 @@ function collect(g,records){
  r.finalQi=[g.p1.qi,g.p2.qi];
 }
 
-export function assertRenjiSecondResultEvidence(proof,kind,{third=false}={}){
+export function assertRenjiSecondResultEvidence(proof,kind,{third=false,fourth=false}={}){
  assert(kinds.includes(kind));
- const seat=owner(kind)==="p1"?1:2,side=owner(kind),time=timed(kind);
+ const seat=owner(kind)==="p1"?1:2,side=owner(kind),time=timed(kind),enemy=fourth?"kenpachi":third?"ichigo_wanjie":"renji";
  assert.deepEqual([proof.receipt.winner,proof.receipt.p1Wins,proof.receipt.p2Wins,proof.receipt.completedRound,proof.receipt.cause],
    [seat,seat===1?2:0,seat===2?2:0,2,time?"time-over":"ko"]);
- assert.deepEqual(proof.starts.map(s=>[s.round,s.p1.id,s.p2.id,s.p1.hp,s.p2.hp]),[[1,"naruto",third?"ichigo_wanjie":"renji",500,500],[2,"naruto",third?"ichigo_wanjie":"renji",500,500]]);
+ assert.deepEqual(proof.starts.map(s=>[s.round,s.p1.id,s.p2.id,s.p1.hp,s.p2.hp]),[[1,"naruto",enemy,500,500],[2,"naruto",enemy,500,500]]);
  const first=proof.rounds[0],second=proof.starts[1];
  assert.deepEqual([second.p1.qi,second.p2.qi],first.finalQi,"normal reset retains the actual prior round Qi");
  let expectedScore=proof.initialScore;
  for(const n of [1,2]){
   const r=proof.rounds.find(x=>x.round===n),hits=proof.contacts.filter(h=>h.round===n&&goodHit(h,side));
   assert.equal(hits.length,time?1:25,"one TIME lead contact or exact normal 25-contact KO");
-  assert.equal(proof.contacts.filter(h=>h.round===n&&!goodHit(h,side)).length,0,"no unaccounted hits or opposing result");
+  const opposing=proof.contacts.filter(h=>h.round===n&&!goodHit(h,side));
+  if(fourth&&n===1){
+   assert.equal(opposing.length,1,"one actual Kenpachi K1 before the first P1 KO");
+   const hit=opposing[0];assert(goodHit(hit,"p2")&&hit.kind==="hit"&&[137,138].includes(hit.frame));
+   assert.deepEqual([hit.hitVO.power,hit.hitVO.hitType,hit.hitVO.hitx,hit.hpBefore,hit.hpAfter],[40,1,3,500,460]);
+  }else assert.equal(opposing.length,0,"no unaccounted hits or opposing result");
   hits.forEach((h,i)=>{
    assert.equal(h.hpBefore,500-i*20);assert.equal(h.hpAfter,480-i*20);
    assert.equal(h.hitVO.power,20);assert.equal(h.hitVO.hitType,seat===1?2:1);
@@ -138,24 +144,26 @@ export function assertRenjiSecondResultEvidence(proof,kind,{third=false}={}){
   }else{
    assert.equal(r.death.hp,0);assert.equal(r.death.alive,false);
    assert(r.deathStages.includes("beaten")&&r.deathStages.includes("dead"));
-   for(const frame of (seat===1?(third?[826,855,862]:[1035,1063,1072]):[1033,1061,1070]))assert(r.deathFrames.includes(frame),"actual original loser phase frame "+frame);
+   for(const frame of (seat===1?(fourth?[1060,1089,1096]:third?[826,855,862]:[1035,1063,1072]):[1033,1061,1070]))assert(r.deathFrames.includes(frame),"actual original loser phase frame "+frame);
    assert(r.koFrames.some(f=>f>=145&&f<=190),"actual original KO card");
    const fatal=hits.at(-1),p=fatal.scoreProof;
    assert(p,"true synchronous DIE score receipt");
    // Source HIT_TARGET after the lethal actor callback is conditional on
    // target state 21/22. Do not hard-code a lethal award outside that state.
-   assert.equal(p.afterDie-p.before,seat===1?16000:0);
+   const bonus=seat===1?(fourth?(r.winnerHpAtDie===500?16000:2400):16000):0;
+   if(fourth)assert.equal(r.winnerHpAtDie,n===1?460:500);
+   assert.equal(p.afterDie-p.before,bonus);
    assert(Number.isInteger(p.targetActionState),"actual victim source state when HIT_TARGET was evaluated");
    assert.equal(p.afterMainHit-p.afterDie,seat===1&&[21,22].includes(p.targetActionState)?16:0);
    if(seat===1)assert.equal(p.priorMainHitIdAtDie,"k1","actual preceding 24 ordinary contacts");
   }
-  if(seat===1)expectedScore+=time?16:(24*16+16000+([21,22].includes(hits.at(-1).scoreProof.targetActionState)?16:0));
+  if(seat===1)expectedScore+=time?16:(24*16+(fourth&&r.winnerHpAtDie!==500?2400:16000)+([21,22].includes(hits.at(-1).scoreProof.targetActionState)?16:0));
   assert(r.winnerFrames.some(f=>seat===1?f>=1198&&f<=1220:f>=1205&&f<=1227),"actual signed winner pose");
  }
  assert.equal(proof.score,expectedScore);
  assert.equal(proof.draws.sourceCalls,proof.draws.ordinaryHigh+proof.draws.attack.length+proof.draws.move.length);
  assert(proof.draws.sourceCalls>0);
- if(seat===1)assert.equal(proof.draws.attack.length,0);
+ if(seat===1&&!fourth)assert.equal(proof.draws.attack.length,0);
  else assert(proof.draws.attack.length>0);
  assert(proof.draws.visual[time?"time":"ko"]>0);
  assert(proof.draws.visual[seat===1?"narutoWin":"renjiWin"]>0);
@@ -165,7 +173,17 @@ export function assertRenjiSecondResultEvidence(proof,kind,{third=false}={}){
  else{assert(pcm(57152,22050,1));assert(pcm(19264,22050,1));}
  assert(seat===1?pcm(55532,22050,2):pcm(171648,44100,2));
  if(third){assert(pcm(70905,22050,1),"actual Bankai original die voice");assert.deepEqual(proof.draws.dieVoiceDraws.map(v=>v.round),[1,2],"source rate once per Bankai death");}
- assert.equal(proof.missionDraws,third?3:2,"no extra stage draw before true series exit");
+ if(fourth){
+  const audioCount=(n,hz,c)=>proof.draws.audio.filter(a=>a[0]===n&&a[1]===hz&&a[2]===c&&!a[3]).length;
+  assert.equal(audioCount(7200,11025,1),2,"original Kenpachi death voice per actual KO");
+  assert.equal(audioCount(7423,22050,1),1,"one real Kenpachi Type1 impact");
+  assert.equal(audioCount(16128,22050,1),50,"fifty actual Naruto Type2 impacts");
+  assert(audioCount(8064,44100,1)>=51,"actual bilateral authored swing audio");
+  assert(proof.draws.visual.kenpachiJ>0&&proof.draws.visual.narutoHurt>0&&proof.draws.visual.kenpachiHurt>0&&proof.draws.visual.narutoJ>0);
+  for(const r of proof.rounds)assert(Math.abs(r.finalQi[0]-(r.round*25*20*.17+40*.08))<1e-7&&Math.abs(r.finalQi[1]-(r.round*25*20*.08+40*.17))<1e-7,"actual source Qi includes first CPU K1");
+  assert(proof.starts.every(s=>s.p1.energy===100&&s.p2.energy===100));
+ }
+ assert.equal(proof.missionDraws,fourth?4:third?3:2,"no extra stage draw before true series exit");
  for(const k of ["KeyA","KeyD","KeyJ"])assert.equal(proof.physical.filter(([t,c])=>t==="keydown"&&c===k).length,proof.physical.filter(([t,c])=>t==="keyup"&&c===k).length);
  if(seat===1)assert(proof.physical.some(([t,k])=>t==="keydown"&&k==="KeyJ"));
  else assert(!proof.physical.some(([,k])=>k==="KeyJ"));
@@ -191,8 +209,8 @@ export function assertRenjiSecondResultEvidence(proof,kind,{third=false}={}){
    }
   }
  }
- if(third||kind==="cpu-ko"||kind==="cpu-wall-ko"||timed(kind)){
-  assert.equal(proof.seriesClock?.sourceIndex,third?2:1);
+ if(fourth||third||kind==="cpu-ko"||kind==="cpu-wall-ko"||timed(kind)){
+  assert.equal(proof.seriesClock?.sourceIndex,fourth?3:third?2:1);
   assert.deepEqual(proof.seriesClock?.receipt,proof.receipt);
   assert.equal(proof.seriesClock.clock.round,3);
   assert.equal(proof.seriesClock.clock.gameTime,60);
@@ -219,9 +237,9 @@ export function chooseOrdinaryResultObserverMs(kind,g,{fast=false,direction=null
 // Existing full browser fixture calls this only after the genuine six-job
 // R2 active entry. The driver only advances elapsed browser callbacks and
 // trusted physical keyboard input; any unsupported source action is a fail.
-export async function runRenjiSecondResultFixture(p,{read,kind,errors=[],maxSteps=16000,shot,third=false,fast=false}={}){
- assert(kinds.includes(kind)&&(!third||kind==="player-ko"));
- const key=third?"r3":"r2",active=third?"bleach-third-active":"bleach-second-active",intro=third?"bleach-third-intro":"bleach-second-intro";
+export async function runRenjiSecondResultFixture(p,{read,kind,errors=[],maxSteps=16000,shot,third=false,fourth=false,fast=false}={}){
+ assert(kinds.includes(kind)&&(!(third||fourth)||kind==="player-ko")&&!(third&&fourth));
+ const key=fourth?"r4":third?"r3":"r2",active=fourth?"bleach-fourth-active":third?"bleach-third-active":"bleach-second-active",intro=fourth?"bleach-fourth-intro":third?"bleach-third-intro":"bleach-second-intro";
  let state=await read(),g=state[key].ground,direction=null,attack=false;
  assert.equal(state.a.phase,active);assert.equal(state.a.loaded.jobs,6);
  let progress=0,capturedResult=false;const timeoutLogged=new Set();
@@ -236,7 +254,7 @@ export async function runRenjiSecondResultFixture(p,{read,kind,errors=[],maxStep
    if(shot&&!capturedResult&&g.phase==="time-over"&&g.settle?.card?.frame>=225&&g.settle.card.frame<=263){capturedResult=true;await p.screenshot({path:shot.replace(/\.png$/, "-time.png")});}
    if(shot&&!capturedResult&&g.phase==="ko-result"&&g.settle?.ko?.sourceFrame>=150&&g.settle.ko.sourceFrame<=190){capturedResult=true;await p.screenshot({path:shot.replace(/\.png$/, "-ko.png")});}
    if(state.a.series&&state.a.series.completedRound===2&&(![active,intro].includes(state.a.phase)))break;
-   const next=chooseRenjiSecondResultKeys(kind,g,[...records.contacts.values()]);
+   const next=chooseRenjiSecondResultKeys(kind,g,[...records.contacts.values()],{fourth});
    if(attack){await p.keyboard.up("j");attack=false;}
    if(direction!==next.direction){if(direction)await p.keyboard.up(direction);if(next.direction)await p.keyboard.down(next.direction);direction=next.direction;}
    if(next.attack&&!direction){await p.keyboard.down("j");attack=true;}
@@ -246,16 +264,17 @@ export async function runRenjiSecondResultFixture(p,{read,kind,errors=[],maxStep
   }
  }finally{if(direction)await p.keyboard.up(direction);if(attack)await p.keyboard.up("j");}
  state=await read();g=state[key].ground;collect(g,records);
- const obs=await p.evaluate(third=>{
+ const obs=await p.evaluate(({third,fourth})=>{
+  if(fourth){const {rows,draw,audio,keys}=window.__bvnR4Witness();return {draws:{sourceCalls:rows.length,ordinaryHigh:rows.filter(r=>r.roll===.95).length,attack:rows.filter(r=>r.attack),move:[],visual:draw,audio},physical:keys,missionDraws:window.missionDraws};}
   if(!third)return {draws:window.r2ResultFixture,physical:window.r2Physical,missionDraws:window.missionDraws};
   const {rows,draw,audio,keys}=window.__bvnR3Fixture.observe(),cpu=rows.filter(r=>r.kind==="cpu");
   return {draws:{sourceCalls:cpu.length,ordinaryHigh:cpu.filter(r=>r.roll===.95).length,attack:cpu.filter(r=>r.attack),move:[],visual:draw,audio,dieVoiceDraws:rows.filter(r=>r.kind==="dieVoiceDraw")},physical:keys,missionDraws:window.missionDraws};
- },third);
+ },{third,fourth});
  const proof={controlled:true,kind,initialScore,score:g.score,receipt:state.a.series,phase:state.a.phase,seriesClock:state.a.seriesClock??null,starts:[...records.starts.values()],
   rounds:[...records.rounds.values()].slice(0,2).map(r=>({...r,deathStages:[...r.deathStages],deathFrames:[...r.deathFrames],winnerFrames:[...r.winnerFrames],koFrames:[...r.koFrames],timeFrames:[...r.timeFrames]})),
   contacts:[...records.contacts.values()],...(records.walls?{wallTraces:[...records.walls.values()]}:{}),...obs};
- console.log(JSON.stringify(third?{bankaiThirdResult:proof}:{renjiSecondResult:proof}));
- assertRenjiSecondResultEvidence(proof,kind,{third});
+ console.log(JSON.stringify(fourth?{kenpachiFourthResult:proof}:third?{bankaiThirdResult:proof}:{renjiSecondResult:proof}));
+ assertRenjiSecondResultEvidence(proof,kind,{third,fourth});
  assert.deepEqual(errors,[]);
  if(shot)await p.screenshot({path:shot});
  return proof;

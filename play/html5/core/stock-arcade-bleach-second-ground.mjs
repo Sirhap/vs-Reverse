@@ -1,5 +1,5 @@
+import {readStockArcadeBleachOrdinaryRoundRole} from "./stock-arcade-bleach-ordinary-round-role.mjs";
 import {createArcadeRenjiZhao3} from "./stock-arcade-renji-zhao3.mjs";
-import {isStockArcadeBankaiThirdStage} from "./stock-arcade-bleach-third-ordinary.mjs";
 import {qualifyArcadeRenjiSecondOrdinaryTimeout} from "./stock-arcade-bleach-second-round-enrollment.mjs";
 import {createStockGroundJumpFx} from "./stock-ground-jump-fx.mjs";
 import {createArcadeRenjiSecondKoAdapter} from "./stock-arcade-renji-second-ko.mjs";
@@ -7,9 +7,8 @@ import {drawCandidateRoundActor} from "./stock-arcade-candidate-round-actors.mjs
 // A signed Naruto ordinary ground encounter for the exact R2 and R3 roles. Reuse the original
 // actors, source range decisions and public battle clock, not the first
 // stage's Uryuu/Orihime-only children or its result adapter.
-import {isStockArcadeOppositeWinnerSecondStage} from "./stock-arcade-winner-flow.mjs";
 import {beginArcadeNarutoPlayer,stepArcadeNarutoPlayer,readArcadeNarutoPlayerBody,readArcadeNarutoPlayerDrawable,captureArcadeNarutoRender,moveArcadeNarutoPush,receiveArcadeNarutoMelee,retainArcadeNarutoGauges} from "./stock-arcade-naruto-player.mjs";
-import {sampleArcadeBleachSecondNeutral,sampleArcadeBleachThirdNeutral} from "./stock-arcade-candidate-ai.mjs";
+import {sampleArcadeBleachSecondNeutral,sampleArcadeBleachThirdNeutral,sampleArcadeBleachFourthNeutral} from "./stock-arcade-candidate-ai.mjs";
 import {createArcadeCandidateDash} from "./stock-arcade-candidate-dash.mjs";
 import {isRenjiGuardLive} from "./stock-renji-guard.mjs";
 import {stepStockGuardEnergyAnimation} from "./stock-guard.mjs";
@@ -25,18 +24,19 @@ const idle=f({action:"idle",left:false,right:false});
 // The source observer includes the authored frame; the host second arg is a music flag.
 export const bindRenjiZhao3Sfx=playBuffer=>buffer=>playBuffer(buffer);
 export function createArcadeBleachSecondGround({resources,receipts,cast,camera,clock,effect1,effect2,createFx,playBuffer,playCandidateBuffer,isCandidateVoiceBusy,koPack,resultPack,winnerArt,rng=Math.random}={}){
- const mission=resources?.mission,entry=resources?.p2?.stageTwo,stage=resources?.map?.stage,third=isStockArcadeBankaiThirdStage(mission);
- const label=third?"r3":"r2",enemy=third?"ichigo_wanjie":"renji";
- if(!(third||isStockArcadeOppositeWinnerSecondStage(mission)&&mission.p2.fighter==="renji")||entry?.id!==enemy||cast?.[0]?.id!=="naruto"||cast[1]?.id!==enemy||!clock||!camera||!effect1||!effect2||(!koPack?.api||!resultPack?.props||!winnerArt||typeof playCandidateBuffer!=="function"))return null;
+ const mission=resources?.mission,entry=resources?.p2?.stageTwo,stage=resources?.map?.stage,
+   role=readStockArcadeBleachOrdinaryRoundRole({mission,entry,resources,receipts});
+ const second=role?.index===1,third=role?.index===2,fourth=role?.index===3,label="r"+(role?.index+1),enemy=role?.id;
+ if(!role||entry?.id!==enemy||cast?.[0]?.id!=="naruto"||cast[1]?.id!==enemy||!clock||!camera||!effect1||!effect2||(!koPack?.api||!resultPack?.props||!winnerArt||typeof playCandidateBuffer!=="function"))return null;
  const contact=createArcadeRenjiSecondKoAdapter({resources,receipts,clock}),lane=contact?.lane;
  if(!lane)return null;
- const dash=third?null:createArcadeCandidateDash({mission,resources,receipts,pack:entry.dash,play:playBuffer});if(!third&&!dash)return null;
- const zhao3=third?null:createArcadeRenjiZhao3({resources,receipts,lane,play:bindRenjiZhao3Sfx(playBuffer)});if(!third&&!zhao3)return null;
+ const dash=second?createArcadeCandidateDash({mission,resources,receipts,pack:entry.dash,play:playBuffer}):null;if(second&&!dash)return null;
+ const zhao3=second?createArcadeRenjiZhao3({resources,receipts,lane,play:bindRenjiZhao3Sfx(playBuffer)}):null;if(second&&!zhao3)return null;
  let battle={mode:20,arcadeMission:mission,stage,clock,camera,p1:beginArcadeNarutoPlayer(mission,{...cast[0],slot:"p1"},cast[0].hp),
   p2:lane.beginTarget(cast[1]),phase:"battle",tick:0,outerTick:0,freeze:0,contacts:f([])};
  if(!battle.p1||!battle.p2)return null;
  const guard=resources.p1.guard,breakPack=resources.p1.guardBreak,jumpMedia=resources.p1.arcadeJumpFx;
- const jumpFx=third?null:createStockGroundJumpFx(jumpMedia,{play:id=>playBuffer(jumpMedia.audio[id])},{seat:2});
+ const jumpFx=second?createStockGroundJumpFx(jumpMedia,{play:id=>playBuffer(jumpMedia.audio[id])},{seat:2}):null;
  const fx=[effect1,effect2].map((effect,i)=>createFx({atlas:effect.atlas,frames:effect.frames,guardAtlas:guard.images.contact,guardFrames:guard.layout.contact,guardBreakFrame:breakPack.read,
   hitType:i+1,play:key=>playBuffer(key==="contact"?guard.audio.contact:key==="break"?breakPack.audio:effect.audio[key]),random:rng}));
  const spawn=(id,pos)=>id==="naruto"?beginArcadeNarutoPlayer(mission,{...pos,y:stage.playerBottom,slot:"p1"},cast[0].hpMax??cast[0].hp):
@@ -56,13 +56,13 @@ export function createArcadeBleachSecondGround({resources,receipts,cast,camera,c
    if(!r||r.boundary||r.shot){reason=r?.boundary??label+"-player-source";return a;}return r.actor;
   }
   if(ctx.actionEnabled&&ctx.animation&&a.pose!=="hurt"){
-   const next=(third?sampleArcadeBleachThirdNeutral:sampleArcadeBleachSecondNeutral)({mission,resources,receipts,map:resources.map,level:mission.aiLevel,cpu:a,target:b,moveFrame,otherTargets:0,defenseWasHeld:defense,rng});
+   const next=(fourth?sampleArcadeBleachFourthNeutral:third?sampleArcadeBleachThirdNeutral:sampleArcadeBleachSecondNeutral)({mission,resources,receipts,map:resources.map,level:mission.aiLevel,cpu:a,target:b,moveFrame,otherTargets:0,defenseWasHeld:defense,rng});
    if(!next){reason=label+"-cpu-owner";return a;}
    command=next;moveFrame=next.nextMoveFrame;defense=next.defense;
    remember(decisions,{tick:ctx.tick,action:next.action,draws:next.draws,frame:a.frame});
-   if(!(third?["walk","idle","attack","j1"]:["walk","idle","attack","j1","dash","dashing","defense","guard","jump","jump-motion","zhao3","zhao3-active",...(zhao3?.owns(a)?["bisha"]:[])]).includes(next.action)){reason=label+"-cpu-"+next.action;return a;}
+   if(!(!second?["walk","idle","attack","j1"]:["walk","idle","attack","j1","dash","dashing","defense","guard","jump","jump-motion","zhao3","zhao3-active",...(zhao3?.owns(a)?["bisha"]:[])]).includes(next.action)){reason=label+"-cpu-"+next.action;return a;}
   }
-  if(!third&&a.vec2X&&(!["idle","walk","j1"].includes(a.pose)||ctx.actionEnabled&&!["idle","walk","attack","j1"].includes(command.action))){reason="r2-wall-recoil-action";return a;}
+  if(second&&a.vec2X&&(!["idle","walk","j1"].includes(a.pose)||ctx.actionEnabled&&!["idle","walk","attack","j1"].includes(command.action))){reason="r2-wall-recoil-action";return a;}
   if(ctx.animation&&!isRenjiGuardLive(a)&&command.action!=="defense"&&(a.energyCooldown>0||a.energy<a.energyMax))a=lane.retainGauges(a,stepStockGuardEnergyAnimation(a));
   if(zhao3&&(zhao3.owns(a)||ctx.actionEnabled&&command.action==="zhao3")){
    const next=zhao3.owns(a)?zhao3.step(a,command,ctx):zhao3.enter(a,command,ctx);
@@ -108,8 +108,9 @@ export function createArcadeBleachSecondGround({resources,receipts,cast,camera,c
    outcome={p1:applied.victim,p2:applied.actor,contacts:[special],freeze:applied.freeze};
   }else if(counter){
    if(counter.boundary){reason=counter.boundary;return {p1,p2};}
-   if(counter.fatal){if(third){reason="r3-p2-ko-result";return {p1,p2};}outcome=contact.consumeFatal(counter.fatal,p2,p1,ctx);if(!outcome){reason=label+"-p2-ko-source";return {p1,p2};}}
-   else if(!third&&p1.isTouchSide){outcome=contact.consumeCpuWall(counter,p2,p1,ctx);if(!outcome){reason="r2-cpu-wall-source";return {p1,p2};}}
+   if(counter.fatal){if(!second){reason=label+"-p2-ko-result";return {p1,p2};}outcome=contact.consumeFatal(counter.fatal,p2,p1,ctx);if(!outcome){reason=label+"-p2-ko-source";return {p1,p2};}}
+   else if(second&&p1.isTouchSide){outcome=contact.consumeCpuWall(counter,p2,p1,ctx);if(!outcome){reason="r2-cpu-wall-source";return {p1,p2};}}
+   else if(fourth&&p1.isTouchSide){reason="r4-cpu-wall-source";return {p1,p2};}
    else{outcome={p1:counter.actor,p2:lane.retainGauges(p2,{qi:Math.min(300,p2.qi+counter.hit.hitVO.power*.17)}),contacts:[counter.hit],freeze:stockContactEffectFreezeFrames(counter.hit)};}
    spent=true;
   }
@@ -142,10 +143,10 @@ export function createArcadeBleachSecondGround({resources,receipts,cast,camera,c
  return f({step(input,world){if(closed||reason)return;
   const prior=battle,round=result?.beforeWorld(world,battle);
   if(clock.snapshot().round!==lastRound){lastRound=clock.snapshot().round;command=idle;moveFrame=0;defense=false;spent=false;dash?.clear();jumpFx?.clear();fx.forEach(e=>e.clear());}
-  battle=stepLocalDuel(battle,[input],{stepActor:actorStep,pushBodies,resolveContacts,captureRenderedActor:(a,seat)=>seat===1?captureArcadeNarutoRender(a,mission):lane.capture(a),starting:round?.starting===true,continueOrdinaryTimeout:third?false:qualifyArcadeRenjiSecondOrdinaryTimeout});
+  battle=stepLocalDuel(battle,[input],{stepActor:actorStep,pushBodies,resolveContacts,captureRenderedActor:(a,seat)=>seat===1?captureArcadeNarutoRender(a,mission):lane.capture(a),starting:round?.starting===true,continueOrdinaryTimeout:second?qualifyArcadeRenjiSecondOrdinaryTimeout:false});
   dash?.advance(world.animation,prior.p2);jumpFx?.advanceEffectClock(world.animation);jumpFx?.observe(battle,prior);
   for(const [i,e] of fx.entries())e.advance({animation:world.animation,swing:i===1&&battle.tick>prior.tick&&battle.p1.swingFrame===132,contact:battle.contacts.find(c=>c.hitType===i+1)});
-  if(battle.phase==="time-over"&&(third||battle.ordinaryTimeoutWorld!==true)){reason=third?"r3-time-result":"r2-time-result-motion-or-side";return;}
+  if(battle.phase==="time-over"&&(!second||battle.ordinaryTimeoutWorld!==true)){reason=second?"r2-time-result-motion-or-side":label+"-time-result";return;}
   if(result)battle=result.afterWorld(battle,world,battle.tick>prior.tick,prior);
  },state:()=>battle,claim:()=>result?.claimArcadeSeries()??null,reason:()=>reason,camera:()=>result?.camera()??battle.camera,opponentArea:()=>flat(lane.body(battle.p2)),
  draw(ctx){dash?.drawShadows(ctx);for(const [i,a] of [battle.p1,battle.p2].entries())if(resultDraw(ctx,result?result.drawable(a,i,v=>v):a)===false)throw Error("Missing original arcade opponent");dash?.drawDust(ctx);jumpFx?.draw(ctx);for(const e of fx)e.draw(ctx);ko?.drawWorld(ctx);},

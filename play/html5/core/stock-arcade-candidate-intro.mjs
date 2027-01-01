@@ -1,3 +1,4 @@
+import {isStockArcadeKenpachiFourthStage} from "./stock-arcade-bleach-ordinary-round-role.mjs";
 import {createArcadeBleachSecondGround} from "./stock-arcade-bleach-second-ground.mjs";
 // A signed six-job handoff owns this opening; only the recovered village combat may start afterward.
 import {createStockFighterOpticalAreas} from "./stock-fighter-optical-areas.mjs";
@@ -80,9 +81,9 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
   const loop=createNativeLoop({onWorldStep(world){
     if(disposed||parked)return;
     if(active){
-      const priorRound=(opposite||oppositeThird)?clock.snapshot().round:null;
+      const priorRound=(opposite||oppositeThird||oppositeFourth)?clock.snapshot().round:null;
       ground.step(input.sample()[0],world);
-      if((opposite||oppositeThird)&&clock.snapshot().round!==priorRound)input.reset();
+      if((opposite||oppositeThird||oppositeFourth)&&clock.snapshot().round!==priorRound)input.reset();
       const exit=ground.claim();if(exit){active=false;parked=true;touch.setEnabled(false);controls.hidden=true;onArcadeResult(exit,ground.read().score);return;}
       if(ground.reason()){active=false;parked=true;touch.setEnabled(false);controls.hidden=true;onArcadeCombatBoundary(ground.reason());}
       return;
@@ -110,8 +111,8 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
     if(flow.readStockFirstRoundIntro(openingState).opened)finished=true;
   },onPaint(){if(disposed)return;paint();if(parked){loop.pause();return;}
     if(finished&&!active){
-      if(oppositeFourth){parked=true;loop.pause();onArcadeRoundOpen(false);return;}
-      ground=(opposite||oppositeThird?createArcadeBleachSecondGround:bleach?createArcadeBleachGround:createArcadeCandidateGround)({resources,receipts:loadingReceipts,cast,camera:camera.camera,clock,controls,context:audioContext,getSfxGain,playBuffer:audio,playCandidateBuffer:candidateBuffer,isCandidateVoiceBusy:()=>!!activeVoice,koPack,resultPack,winnerArt,effect1,effect2,createFx});
+      if(oppositeFourth&&!isStockArcadeKenpachiFourthStage(mission)){parked=true;loop.pause();onArcadeRoundOpen(false);return;}
+      ground=(opposite||oppositeThird||oppositeFourth?createArcadeBleachSecondGround:bleach?createArcadeBleachGround:createArcadeCandidateGround)({resources,receipts:loadingReceipts,cast,camera:camera.camera,clock,controls,context:audioContext,getSfxGain,playBuffer:audio,playCandidateBuffer:candidateBuffer,isCandidateVoiceBusy:()=>!!activeVoice,koPack,resultPack,winnerArt,effect1,effect2,createFx});
       if(!ground){parked=true;loop.pause();onArcadeRoundOpen(false);return;}
       // This route temporarily exposes/hides buttons on a shared, same-document
       // controls tree. Preserve their inherited visibility for the next real mode.
@@ -124,8 +125,8 @@ export function mountStockArcadeCandidateIntro({resources,loadingReceipts,transf
       input=bindLocalDuelInput(window,{touch,enabled:()=>active,allowP2:false,p1Assist:true,p1Skill:true,p1Super:bleach,dashSeat:"p1"});
       for(const b of controls.querySelectorAll('[data-key^="Arrow"],[data-key^="Numpad"]'))b.hidden=true;
       for(const b of controls.querySelectorAll('.p1 [data-key]'))b.hidden=false;
-      if(opposite||oppositeThird||bleach||rooftop||waterfall||uchiha||hotSprings||fiveKage||madara){window.addEventListener("keydown",ground.unlock,{signal:owner.signal});controls.addEventListener("pointerdown",ground.unlock,{signal:owner.signal});}
-      touch.setEnabled(true);canvas.dataset.matchStage=oppositeThird?"arcade-bleach-third-active":opposite?"arcade-bleach-second-active":bleach?"arcade-bleach-first-active":madara?"arcade-madara-active":fiveKage?"arcade-five-kage-active":hotSprings?"arcade-hot-springs-active":uchiha?"arcade-uchiha-active":waterfall?"arcade-waterfall-active":rooftop?"arcade-rooftop-active":second?"arcade-forest-active":"arcade-candidate-active";onArcadeRoundOpen(true);
+      if(opposite||oppositeThird||oppositeFourth||bleach||rooftop||waterfall||uchiha||hotSprings||fiveKage||madara){window.addEventListener("keydown",ground.unlock,{signal:owner.signal});controls.addEventListener("pointerdown",ground.unlock,{signal:owner.signal});}
+      touch.setEnabled(true);canvas.dataset.matchStage=oppositeFourth?"arcade-bleach-fourth-active":oppositeThird?"arcade-bleach-third-active":opposite?"arcade-bleach-second-active":bleach?"arcade-bleach-first-active":madara?"arcade-madara-active":fiveKage?"arcade-five-kage-active":hotSprings?"arcade-hot-springs-active":uchiha?"arcade-uchiha-active":waterfall?"arcade-waterfall-active":rooftop?"arcade-rooftop-active":second?"arcade-forest-active":"arcade-candidate-active";onArcadeRoundOpen(true);
     }
   },onResetInput:()=>input?.reset()});
   function dispose(){if(disposed)return;disposed=true;loop.pause();owner.abort();ground?.dispose();input?.teardown();touch?.teardown();superButton?.remove();for(const [button,hidden] of priorTouchVisibility??[])button.hidden=hidden;if(controls)controls.hidden=true;for(const v of voices){try{v.stop();}catch{}}resources.dispose();}
