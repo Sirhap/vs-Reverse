@@ -1,3 +1,4 @@
+import {createArcadeRenjiZhao3} from "./stock-arcade-renji-zhao3.mjs";
 import {isStockArcadeBankaiThirdStage} from "./stock-arcade-bleach-third-ordinary.mjs";
 import {qualifyArcadeRenjiSecondOrdinaryTimeout} from "./stock-arcade-bleach-second-round-enrollment.mjs";
 import {createStockGroundJumpFx} from "./stock-ground-jump-fx.mjs";
@@ -21,6 +22,8 @@ import {findOriginalLocal2pCell} from "./original-local-2p-pack.mjs";
 import {findOriginalFirstJCell} from "./original-first-j-pack.mjs";
 const f=Object.freeze,flat=b=>b?{x:b.left,y:b.top,width:b.right-b.left,height:b.bottom-b.top}:null;
 const idle=f({action:"idle",left:false,right:false});
+// The source observer includes the authored frame; the host second arg is a music flag.
+export const bindRenjiZhao3Sfx=playBuffer=>buffer=>playBuffer(buffer);
 export function createArcadeBleachSecondGround({resources,receipts,cast,camera,clock,effect1,effect2,createFx,playBuffer,playCandidateBuffer,isCandidateVoiceBusy,koPack,resultPack,winnerArt,rng=Math.random}={}){
  const mission=resources?.mission,entry=resources?.p2?.stageTwo,stage=resources?.map?.stage,third=isStockArcadeBankaiThirdStage(mission);
  const label=third?"r3":"r2",enemy=third?"ichigo_wanjie":"renji";
@@ -28,6 +31,7 @@ export function createArcadeBleachSecondGround({resources,receipts,cast,camera,c
  const contact=createArcadeRenjiSecondKoAdapter({resources,receipts,clock}),lane=contact?.lane;
  if(!lane)return null;
  const dash=third?null:createArcadeCandidateDash({mission,resources,receipts,pack:entry.dash,play:playBuffer});if(!third&&!dash)return null;
+ const zhao3=third?null:createArcadeRenjiZhao3({resources,receipts,lane,play:bindRenjiZhao3Sfx(playBuffer)});if(!third&&!zhao3)return null;
  let battle={mode:20,arcadeMission:mission,stage,clock,camera,p1:beginArcadeNarutoPlayer(mission,{...cast[0],slot:"p1"},cast[0].hp),
   p2:lane.beginTarget(cast[1]),phase:"battle",tick:0,outerTick:0,freeze:0,contacts:f([])};
  if(!battle.p1||!battle.p2)return null;
@@ -56,10 +60,16 @@ export function createArcadeBleachSecondGround({resources,receipts,cast,camera,c
    if(!next){reason=label+"-cpu-owner";return a;}
    command=next;moveFrame=next.nextMoveFrame;defense=next.defense;
    remember(decisions,{tick:ctx.tick,action:next.action,draws:next.draws,frame:a.frame});
-   if(!(third?["walk","idle","attack","j1"]:["walk","idle","attack","j1","dash","dashing","defense","guard","jump","jump-motion"]).includes(next.action)){reason=label+"-cpu-"+next.action;return a;}
+   if(!(third?["walk","idle","attack","j1"]:["walk","idle","attack","j1","dash","dashing","defense","guard","jump","jump-motion","zhao3","zhao3-active",...(zhao3?.owns(a)?["bisha"]:[])]).includes(next.action)){reason=label+"-cpu-"+next.action;return a;}
   }
   if(!third&&a.vec2X&&(!["idle","walk","j1"].includes(a.pose)||ctx.actionEnabled&&!["idle","walk","attack","j1"].includes(command.action))){reason="r2-wall-recoil-action";return a;}
   if(ctx.animation&&!isRenjiGuardLive(a)&&command.action!=="defense"&&(a.energyCooldown>0||a.energy<a.energyMax))a=lane.retainGauges(a,stepStockGuardEnergyAnimation(a));
+  if(zhao3&&(zhao3.owns(a)||ctx.actionEnabled&&command.action==="zhao3")){
+   const next=zhao3.owns(a)?zhao3.step(a,command,ctx):zhao3.enter(a,command,ctx);
+   if(!next||next.boundary){reason=next?.boundary??"r2-renji-zhao3-owner";return a;}
+   if(next.actor.pose==="idle")command=idle;
+   return next.actor;
+  }
   if(dash&&(a.pose==="dash"||ctx.actionEnabled&&command.action==="dash"&&["walk","idle"].includes(a.pose))){
    const fixed=lane.retainGauges(a,resolveStagePosition({...a,isFighter:true},{stage,camera:{zoom:ctx.camera.zoom,autoZoomMin:1,screenRect:ctx.camera.targetRect}}));
    const next=a.pose==="dash"?dash.step(fixed,ctx.animation):dash.enter(fixed,command,ctx.animation);
@@ -82,13 +92,20 @@ export function createArcadeBleachSecondGround({resources,receipts,cast,camera,c
   if(p2.active==="native-jump"&&lane.airborneContact(p1,p2,[])){reason="r2-renji-airborne-hurt";return {p1,p2};}
   const h=lane.sample(p1,p2,{animation:true,opposingPair:true});
   const counter=!spent&&p2.candidateJ?receiveArcadeNarutoMelee(p1,mission,entry,p2.candidateJ,{animation:true,attacker:p2}):null;
+  const special=zhao3?.owns(p2)?zhao3.sample(p2,p1,ctx):null;
+  if(special?.boundary){reason=special.boundary;return {p1,p2};}
+  if(h&&special){reason="r2-trade";return {p1,p2};}
   if(h&&counter||h&&p2.pose==="dash"){reason=h&&counter?label+"-trade":label+"-dash-contact";return {p1,p2};}
   let outcome;
   if(h){
    const ordinary=contact.consumePlayerContact(h,p1,p2,ctx);
    if(ordinary?.boundary){reason=ordinary.boundary;return {p1,p2};}
+   if(ordinary?.fatal&&zhao3?.owns(p2)){reason="r2-renji-zhao3-counter-fatal";return {p1,p2};}
    outcome=ordinary?.fatal?contact.consumeFatal(h,p1,p2,ctx):ordinary;
    if(!outcome){reason=ordinary?.fatal?label+"-p1-ko-source":label+"-source-hit";return {p1,p2};}
+  }else if(special){
+   const applied=zhao3.apply(special,p2,p1);if(!applied){reason="r2-renji-zhao3-contact-owner";return {p1,p2};}
+   outcome={p1:applied.victim,p2:applied.actor,contacts:[special],freeze:applied.freeze};
   }else if(counter){
    if(counter.boundary){reason=counter.boundary;return {p1,p2};}
    if(counter.fatal){if(third){reason="r3-p2-ko-result";return {p1,p2};}outcome=contact.consumeFatal(counter.fatal,p2,p1,ctx);if(!outcome){reason=label+"-p2-ko-source";return {p1,p2};}}
@@ -110,7 +127,7 @@ export function createArcadeBleachSecondGround({resources,receipts,cast,camera,c
  }
  function drawEnemy(ctx,a){
   const x=a.renderX??a.x,y=a.renderY??a.y;
-  return a.active==="native-jump"?entry.movement.draw(ctx,a.frame,x,y,a.facing,a.child):a.pose==="dash"?entry.dash.draw(ctx,{...a,x,y}):a.pose==="j1"?entry.firstJ.draw(ctx,a.frame,x,y,a.facing):
+  return zhao3?.owns(a)?zhao3.draw(ctx,a):a.active==="native-jump"?entry.movement.draw(ctx,a.frame,x,y,a.facing,a.child):a.pose==="dash"?entry.dash.draw(ctx,{...a,x,y}):a.pose==="j1"?entry.firstJ.draw(ctx,a.frame,x,y,a.facing):
     (a.pose==="hurt"&&a.frame!==1||isRenjiGuardLive(a))?entry.reactions.draw(ctx,a.frame,x,y,a.facing):entry.draw(ctx,{...a,x,y});
  }
  function resultDraw(ctx,a){

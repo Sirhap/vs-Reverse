@@ -1,4 +1,5 @@
 import {installArcadeBleachFourthProbe,runArcadeBleachFourthOpening} from "./helpers/arcade-bleach-fourth-live.mjs";
+import {installRenjiSecondZhao3Live,runRenjiSecondZhao3Live} from "./helpers/arcade-renji-second-zhao3-live.mjs";
 import {installArcadeBleachThirdProbe,assertArcadeBleachThirdOpening,trialArcadeBleachThirdOrdinary} from "./helpers/arcade-bleach-third-live.mjs";
 import {installRenjiSecondContinueObserver,runRenjiSecondContinueFixture} from "./helpers/arcade-renji-second-continue-live.mjs";
 import {installRenjiSecondResultControl,runRenjiSecondResultFixture} from "./helpers/arcade-renji-second-result-live.mjs";
@@ -20,6 +21,8 @@ try{
  const r2Control=process.env.BVN_BLEACH_R2_CONTROL??"",winnerNext=!!process.env.BVN_BLEACH_WINNER_NEXT,r2Result=process.env.BVN_BLEACH_R2_RESULT??"";
  assert(!r2Result||["player-ko","cpu-ko","player-time","cpu-time","cpu-wall-ko"].includes(r2Result)&&!r2Control&&winnerNext&&Number(process.env.BVN_BLEACH_SECOND_DRAW)>=2/3);
  assert(["","jump-ordinary","guard","clock-only"].includes(r2Control));assert(!r2Control||winnerNext&&Number(process.env.BVN_BLEACH_SECOND_DRAW)>=2/3,"R2 controlled paths require original Renji draw");
+ const r2Zhao3=process.env.BVN_BLEACH_R2_ZHAO3==="1";
+ assert(!r2Zhao3||!r2Control&&!r2Result&&winnerNext&&Number(process.env.BVN_BLEACH_SECOND_DRAW)>=2/3);
  const r2Continue=process.env.BVN_BLEACH_R2_CONTINUE??"";
  assert(!r2Continue||r2Result==="cpu-ko"&&["yes","no"].includes(r2Continue)||r2Continue==="no"&&r2Result==="cpu-time");
  const thirdDraw=process.env.BVN_BLEACH_THIRD_DRAW===undefined?null:Number(process.env.BVN_BLEACH_THIRD_DRAW);
@@ -696,6 +699,7 @@ try{
   assert.equal(voices[1][2]-voices[0][2],6500);
   if(r2Continue)await installRenjiSecondContinueObserver(p);
   if(r2Result)await installRenjiSecondResultControl(p,r2Result);
+  if(r2Zhao3)await installRenjiSecondZhao3Live(p);
   await tap(400,552);let r=await read();assert.equal(r.a.winner.phase,"transition");
   assert.equal(await p.evaluate(()=>window.missionDraws),1);
   let oppositeClock=null;
@@ -729,9 +733,10 @@ try{
     assert.equal(r.r2.sameIdKonIndependent,true);
     assert.deepEqual(r.r2.events.filter(e=>e.type==="actor-intro").map(e=>[e.id,e.startFrame,e.idleFrame]),[["naruto",1118,1179],["renji",1125,1186]]);
     assert.equal(r.r2.finished,true);
-    console.log(JSON.stringify({secondIntro:{...r.r2,ground:null},loaded:r.a.loaded,nativeRandomRestored:!r2Control&&!r2Result,controlledLegalSource:r2Result||r2Control||null}));
+    console.log(JSON.stringify({secondIntro:{...r.r2,ground:null},loaded:r.a.loaded,nativeRandomRestored:!r2Control&&!r2Result&&!r2Zhao3,controlledLegalSource:r2Zhao3?"zhao3":r2Result||r2Control||null}));
     const soundStart=await p.evaluate(()=>window.bleachSound.length);
-    if(r2Result){
+    if(r2Zhao3){await runRenjiSecondZhao3Live(p,{read,errors,shot:process.env.BVN_BLEACH_NEXT_SHOT});}
+    else if(r2Result){
       const proof=await runRenjiSecondResultFixture(p,{read,kind:r2Result,errors,shot:process.env.BVN_BLEACH_NEXT_SHOT,fast:!!thirdResult});
       if(r2Continue)await runRenjiSecondContinueFixture(p,{read,wait,tap,proof,choice:r2Continue,errors,shot:process.env.BVN_BLEACH_R2_CONTINUE_SHOT});
       if(thirdDraw!==null){
