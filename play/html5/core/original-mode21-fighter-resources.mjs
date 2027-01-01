@@ -104,7 +104,7 @@ async function loadOptionalIchigoGuard(signal) {
   }
 }
 
-export async function loadOriginalMode21FighterPacks({id,seat,mode,signal,ichigoGuard=false,ichigoGroundU=false,ichigoGroundUContact=false,ichigoThrow=false,narutoZhao3=false,mission=null} = {}) {
+export async function loadOriginalMode21FighterPacks({id,seat,mode,signal,ichigoGuard=false,ichigoGroundU=false,ichigoGroundUContact=false,ichigoThrow=false,narutoZhao3=false,mission=null,trainingNarutoThrow1=false} = {}) {
   if(mode===22&&id==="sasuke"&&seat===1){const candidate=await loadOriginalMode22SasukePlayerEntry({id,seat,mode,signal});return candidate?Object.freeze({candidate}):null;}
   if (!((id === "ichigo" && seat === 1) || (id === "naruto" && (seat === 2 || seat===1&&isStockArcadeBleachFirstStage(mission)))) || signal?.aborted) return null;
   // Await all results before disposal so that a late successful neighboring
@@ -152,7 +152,8 @@ export async function loadOriginalMode21FighterPacks({id,seat,mode,signal,ichigo
   const formHurtPromise=magicGuardNeeded?loadOriginalNarutoYwReactions({signal}):null;
   const superPromise=magicGuardNeeded?loadOriginalNarutoDownBisha({signal}):null,upperPromise=magicGuardNeeded?loadOriginalNarutoUpBisha({signal}):null,bishaPromise=magicGuardNeeded?loadOriginalNarutoGroundBisha({signal}):null,cutInPromise=magicGuardNeeded?loadOriginalStockBishaCutIn({signal}):null;
   const throw2Promise=magicGuardNeeded?loadOriginalNarutoThrow2Combat({signal}):null;
-  const throw1Promise=magicGuardNeeded?loadOriginalNarutoThrow1({signal}):null,throw1ContactPromise=magicGuardNeeded?loadOriginalNarutoThrow1Contact({signal}):null;
+  const trainingThrow1=trainingNarutoThrow1===true&&id==="naruto"&&seat===2;
+  const throw1Promise=magicGuardNeeded||trainingThrow1?loadOriginalNarutoThrow1({signal,trainingTargetVoice:trainingThrow1}):null,throw1ContactPromise=magicGuardNeeded?loadOriginalNarutoThrow1Contact({signal}):null;
   const airJPromise=magicGuardNeeded?loadOriginalNarutoAirJ({signal}):null;
   const downUPromise=magicGuardNeeded?loadOriginalNarutoDownU({signal}):null;
   const upPromise=magicGuardNeeded?loadOriginalNarutoUpJ({signal}):null;

@@ -1,3 +1,4 @@
+import {narutoTrainingThrow1Body} from "./stock-naruto-training-throw1.mjs";
 import {stockFighterHpLimit} from "./stock-fighter-life.mjs";
 // Stock Ichigo #642 砍2 vs Naruto #737 standing or warmed standing hurt.
 // Bounds are composed from original outer F2 and SWF marker matrices, not art.
@@ -63,15 +64,8 @@ export function stockSecondJWorldRect(local, actor) {
 }
 
 /** Positive area only, as for Flash Rectangle.intersection().isEmpty(). */
-export function stockSecondJIntersection(a, b) {
-  if (!a || !b) return null;
-  const x = Math.max(a.left, b.left);
-  const y = Math.max(a.top, b.top);
-  const width = Math.min(a.right, b.right) - x;
-  const height = Math.min(a.bottom, b.bottom) - y;
-  return width > 0 && height > 0 && [x, y, width, height].every(Number.isFinite)
-    ? Object.freeze({ x, y, width, height }) : null;
-}
+export {stockSecondJIntersection} from "./stock-contact-geometry.mjs";
+import {stockSecondJIntersection} from "./stock-contact-geometry.mjs";
 
 function groundActor(actor, fighterId, actorSymbol) {
   return actor?.fighterId === fighterId && actor.actorSymbol === actorSymbol &&
@@ -100,11 +94,12 @@ export function resolveStockSecondJContact(input) {
   // current J1 body, including its change at F133, not the standing body.
   const reciprocal = allowReciprocalFirstJ === true && victim.actionState === 10 &&
     victim.actionLabel === "砍1" && (victim.frame === 132 || victim.frame === 133);
-  if (!reciprocal && (victim.frame === 1
+  const throwing=allowLivingZeroHp===true?narutoTrainingThrow1Body(victim):null;
+  if (!reciprocal && !throwing && (victim.frame === 1
     ? victim.actionState !== 0 || victim.actionLabel !== "站立"
     : victim.actionState !== 21 || victim.actionLabel !== "被打")) return null;
   const attack = readIchigoSecondJFrame(attacker.frame)?.attack;
-  const body = reciprocal ? readStockFirstJFrame("naruto",victim.frame)?.body : readNarutoSecondJTargetBody(victim.frame);
+  const body = throwing?throwing:reciprocal ? readStockFirstJFrame("naruto",victim.frame)?.body : readNarutoSecondJTargetBody(victim.frame);
   const hitRect = stockSecondJIntersection(stockSecondJWorldRect(attack, attacker), stockSecondJWorldRect(body, victim));
   if (!hitRect) return null;
 

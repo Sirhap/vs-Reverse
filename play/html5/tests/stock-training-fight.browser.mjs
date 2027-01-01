@@ -70,6 +70,7 @@ const missingAirJ=process.env.BVN_ICHIGO_AIR_J_MISSING==="1";
 const ichigoAir=process.env.BVN_ICHIGO_TRAINING_AIR_K==="1"?await import("./helpers/training-ichigo-air-k.mjs"):null;
 const narutoDrop=process.env.BVN_NARUTO_TRAINING_ROOF_DROP==="1"?await import("./helpers/training-naruto-roof-drop.mjs"):null;
 const narutoAir=process.env.BVN_NARUTO_TRAINING_AIR_K==="1"?await import("./helpers/training-naruto-air-k.mjs"):null;
+const mutualThrowMode=process.env.BVN_TRAINING_NARUTO_THROW1,mutualThrowProof=mutualThrowMode?await import("./helpers/training-naruto-throw1.mjs"):null;
 const ichigoThrowCounter=process.env.BVN_ICHIGO_THROW_COUNTER==="1"?await import("./helpers/training-ichigo-throw-counter.mjs"):null;
 const ichigoDirectional=process.env.BVN_ICHIGO_TRAINING_DIRECTIONAL_J==="1"?await import("./helpers/training-ichigo-directional-j.mjs"):null;
 const ichigoZero=process.env.BVN_ICHIGO_TRAINING_ZERO_J==="1"?await import("./helpers/training-ichigo-zero-j.mjs"):null;
@@ -136,6 +137,7 @@ try{
   if(narutoAir)await p.addInitScript(narutoAir.observeNarutoAirK);
   if(narutoZero)await p.addInitScript(narutoZero.recordNarutoJ1Audio);
   if(ichigoZero)await p.addInitScript(ichigoZero.observeIchigoZeroJ);
+  if(mutualThrowProof)await p.addInitScript(mutualThrowProof.observeTrainingNarutoThrow1);
   if(ichigoThrowCounter)await p.addInitScript(ichigoThrowCounter.observeIchigoThrowCounter);
   if(ichigoDirectional)await p.addInitScript(ichigoDirectional.observeTrainingIchigoDirectionalJ);
   if(narutoDirectional){await p.addInitScript(narutoDirectional.recordNarutoJ1Audio);await p.addInitScript(narutoDirectional.observeTrainingNarutoDirectionalJ);}
@@ -483,6 +485,8 @@ try{
     assert(defaultEntry);await narutoDrop.verifyNarutoRoofDrop({p,cdp,waitFight});assert.deepEqual(errors,[]);
   }else if(narutoAir){
     assert(defaultEntry);await narutoAir.verifyNarutoAirK({p,cdp,waitFight});assert.deepEqual(errors,[]);
+  }else if(mutualThrowProof){
+    assert(defaultEntry);await mutualThrowProof.verifyTrainingNarutoThrow1({p,waitFight,mode:mutualThrowMode});assert.deepEqual(errors,[]);
   }else if(ichigoThrowCounter){
     assert(defaultEntry);await ichigoThrowCounter.verifyIchigoThrowCounter({p,waitFight});assert.deepEqual(errors,[]);
   }else if(ichigoDirectional){

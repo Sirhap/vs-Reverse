@@ -1,5 +1,5 @@
 import {stockJAllowsCatch} from "./stock-j-action.mjs";
-import {stockSecondJIntersection} from "./stock-second-j.mjs";
+import {stockSecondJIntersection} from "./stock-contact-geometry.mjs";
 const F=Object.freeze;
 export const stockThrowCapture=id=>F({id,power:0,hitType:11,hitx:0,hity:0,hurtTime:1000,hurtType:0,isBreakDef:true});
 const warm=a=>a?.cachedBodyFrame===a?.frame&&a?.alive===true&&a.grounded===true&&a.inAir!==true;
@@ -25,11 +25,14 @@ export function createBufferedFloorThrows({id,symbol,specs}){
   return own(pack,advance({id,actorSymbol:symbol,pose:"throw",phase:"throw",throwKind:kind,actionLabel:`摔${kind}`,actionState:11,frame:spec.start,x,y:a.y,facing:a.facing,vecX:0,vecY:0,dampingX:0,dampingY:0,vec2X:damp(a.vec2X??0,(a.damping2X??0)*speedPlus/.5),damping2X:a.damping2X??0,bodyWarm:false,isCross:false,cueFrames:[],qiDelta:0},spec,animation));
  }
 
- function step(kind,pack,s,{animation=false,worldRan=true,constrainedX=s?.x,speedPlus=.5}={}){
+ function step(kind,pack,s,{animation=false,worldRan=true,constrainedX=s?.x,speedPlus=.5,secondaryX=s?.vec2X,secondaryDamping=s?.damping2X}={}){
   const spec=specs[kind];if(!spec.signed(pack)||owned.get(s)!==pack||s.throwKind!==kind||s.phase!=="throw")throw TypeError(`Expected original live ${id} throw${kind}`);
   if(!worldRan)return s;
-  return own(pack,advance({...s,x:constrainedX+(s.vecX+s.vec2X)*speedPlus,vecX:damp(s.vecX,s.dampingX*speedPlus/.5),
-   vec2X:damp(s.vec2X,s.damping2X*speedPlus/.5),cueFrames:[],qiDelta:0},spec,animation));
+  if(!Number.isFinite(secondaryX)||!Number.isFinite(secondaryDamping))throw TypeError("Invalid original throw secondary motion");
+  // A contact may have set the live owner's secondary recoil after its last
+  // authored actor animation. Pay that vector once on this genuine world.
+  return own(pack,advance({...s,x:constrainedX+(s.vecX+secondaryX)*speedPlus,vecX:damp(s.vecX,s.dampingX*speedPlus/.5),
+   vec2X:damp(secondaryX,secondaryDamping*speedPlus/.5),damping2X:secondaryDamping,cueFrames:[],qiDelta:0},spec,animation));
  }
 
  function read(kind,pack,s,a,target,body,{animation}={}){

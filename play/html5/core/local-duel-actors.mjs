@@ -6,7 +6,8 @@ import {enterIchigoUpJ,advanceIchigoUpJ} from "./stock-ichigo-up-j.mjs";
 import {enterIchigoDownJ,advanceIchigoDownJ} from "./stock-ichigo-down-j.mjs";
 import {enterIchigoThirdJ,stepIchigoThirdJ,stepIchigoThirdJHurt} from "./stock-ichigo-third-j.mjs";
 import {enterIchigoThrow,stepIchigoThrow,stepIchigoThrowHeld} from "./stock-ichigo-throw.mjs";
-import {localStockCatchKnownFailed,ichigoTrainingCatchRelation} from "./local-duel-contact.mjs";
+import {pollNarutoTrainingThrow1} from "./stock-naruto-training-throw1.mjs";
+import {localStockCatchKnownFailed,ichigoTrainingCatchRelation,localStockWorldBody} from "./local-duel-contact.mjs";
 import {appendStockHurtDamage} from "./stock-naruto-zhao3-victim.mjs";
 import * as ichigoJ from "./stock-j-action.mjs";
 import * as ichigoChain from "./stock-j-chain-action.mjs";
@@ -82,6 +83,7 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
   const step = (actor, opponent, sample, context) => {
     const { animation, camera, tick, speedPlus=.5 } = context;
     actor=beginIchigoGroundURecoveryCallback(actor,animation);
+    if(actor.throwResumePending&&animation)actor={...actor,throwResumePending:false,canBeHit:true,isAllowBeHit:true};
     if(actor.j3HurtResume&&animation)actor={...actor,j3HurtResume:false,canBeHit:true,isAllowBeHit:true};
     if(actor.active==="ichigo-air-j-hurt"||actor.active==="ichigo-j3-hurt"||actor.active==="ichigo-up-j-hurt"||actor.active==="ichigo-down-u-hurt")return stepIchigoThirdJHurt(actor,context);
     const accepted = capabilities[actor.slot];
@@ -100,6 +102,16 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
     const moved = advanceStockWalkPosition(fixed,{speedPlus});
     const grounded = !moved.inAir;
     let now = { ...moved, grounded, attackEvent: null, swingFrame: null, throwCue:false };
+    if(actor.slot==="p2"&&actor.id==="naruto"&&context.narutoThrow1){
+      const pack=context.narutoThrow1,{actor:polled,next:s}=pollNarutoTrainingThrow1(pack,actor,opponent,sample,context,localStockWorldBody,fixed.x);
+      actor=polled;now={...now,narutoCatchJ:polled.narutoCatchJ};
+      if(s){
+        const e=animation?guard.stepStockGuardEnergyAnimation({...now,actionState:11}):now;
+        const hitGap=Math.max(0,(actor.hitGap??0)-Number(animation));
+        const next={...e,...s,hitGap,canBeHit:hitGap===0,isAllowBeHit:hitGap===0,narutoThrow1:s,narutoThrow1Pack:pack,qi:Math.min(300,(actor.qi??0)+s.qiDelta),active:"naruto-throw1",pose:"attack",cachedBodyFrame:s.bodyWarm?s.frame:null,attackEvent:actor.active==="naruto-throw1"?null:520};
+        return s.phase==="idle"?neutralActor({...next,narutoThrow1:null,narutoThrow1Pack:null},animation):next;
+      }
+    }
     if(actor.active==="ichigo-up-u"){
       const next=advanceIchigoUpU(now,{animation});return next.active==="move"?neutralActor(next,animation):next;
     }
@@ -243,7 +255,7 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
       const enter = actor.id === "ichigo" ? api?.enterStockJAction : api?.enterNarutoJ1Action;
       const knownFailedCatch=actor.slot==="p2"&&(context.mode===21||context.mode===40)&&(sample.left||sample.right)&&localStockCatchKnownFailed(now,opponent);
       if (read?.(now, sample, { alive: true, grounded, enabled: true,
-      ...(actor.slot==="p2"&&(context.cpuP2CatchVerified||knownFailedCatch)?{catchBuffered:false}:{}) }) === attackLabel) {
+      ...(actor.slot==="p2"&&(context.cpuP2CatchVerified||knownFailedCatch||context.narutoThrow1&&now.narutoCatchJ?.left===0)?{catchBuffered:false}:{}) }) === attackLabel) {
         const entered = enter(now);
         const next = stockAttack({ actor: entered, sample: {}, animation }, narutoJ);
         return { ...next, active: "attack", cachedBodyFrame: animation ? next.frame : now.cachedBodyFrame,
@@ -329,7 +341,7 @@ export function applyLocalStockHurt(actor, hit) {
   const clearGuard = actor.active === "guard" ? {
     defenseActive: false, isDefensing: false, defenseHiting: false, defenseHold: 0, defenseHit: null, canBeHit: true,
   } : {};
-  return { ...actor, ...clearGuard, ...(actor.id==="ichigo"&&actor.slot==="p1"?{currentHurtDamage:appendStockHurtDamage(actor,hit)}:{}), hp: hit.hpAfter, actionState: 21, actionLabel: "被打", active: "hurt",
+  return { ...actor, ...clearGuard, ...(actor.active==="naruto-throw1"?{narutoThrow1:null,narutoThrow1Pack:null}:{}), ...(actor.id==="ichigo"&&actor.slot==="p1"?{currentHurtDamage:appendStockHurtDamage(actor,hit)}:{}), hp: hit.hpAfter, actionState: 21, actionLabel: "被打", active: "hurt",
     pose: "hurt", frame, childFrame:0, cachedBodyFrame: null, hurtAge: 0, hitGap: 4,steelBody:false,
     hurtHold: Math.max(4, Math.round(hit.hitVO.hurtTime / 1000 * 30) + 3),
     vecX: hit.hurtVelocity.x, vecY: hit.hurtVelocity.y };

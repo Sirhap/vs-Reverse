@@ -1,4 +1,5 @@
 // Original normal #642 S+J (砍技1): two independent marker windows, source steel and EndAct.
+import {narutoTrainingThrow1Body} from "./stock-naruto-training-throw1.mjs";
 import {readStockFirstJFrame,readStockFirstJHitVO} from "./stock-first-j.mjs";
 import {readNarutoSecondJTargetBody,stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
 import {readStockGuardBody,stockGuardRearHit,hasFirstIchigoGuardGrant,clearFirstIchigoGuard} from "./stock-guard.mjs";
@@ -35,7 +36,7 @@ export function resolveIchigoDownJHit(a,b){
  const marker=readIchigoDownJAttack(a?.frame);
  if(!marker||!valid(a,"ichigo",642)||a.active!=="ichigo-down-j"||a.actionState!==11||a.actionLabel!=="砍技1"||a.cachedBodyFrame!==a.frame||a.powerRate!==1||!valid(b,"naruto",737)||!victim(b)||b.steel||b.isTouchSide||a.isTouchSide)return null;
  const guarding=b.active==="guard"&&b.actionState===20&&b.defenseType===1;
- const bdy=guarding?readStockGuardBody(b.frame):readNarutoSecondJTargetBody(b.frame);
+ const throwing=narutoTrainingThrow1Body(b),bdy=guarding?readStockGuardBody(b.frame):throwing??readNarutoSecondJTargetBody(b.frame);
  if(!bdy)return null;
  const hit=base(a,b,vo,"p1","p2",marker,bdy);if(!hit)return null;
  if(guarding&&b.defenseActive===true&&!stockGuardRearHit(b,a)){
@@ -43,7 +44,7 @@ export function resolveIchigoDownJHit(a,b){
    const broke=b.energy<90,hpAfter=Math.max(0,b.hp-(broke?12:4));
    return signed({...hit,kind:broke?"break":"block",hpAfter,hpLost:b.hp-hpAfter,chip:4,extraChip:broke?8:0,energyCost:90,energyBefore:b.energy,energyAfter:Math.max(0,b.energy-90),hitGap:broke?10:8,holdAnimation:broke?42:10,vectorX:8*a.facing,dampingX:broke?.1:1,attackerQiGain:hit.ownerQiDelta,victimQiGain:hit.targetQiDelta,effectFacing:a.facing},b);
  }
- if(!guarding&&!((b.frame===1&&b.actionState===0&&b.actionLabel==="站立")||(b.actionState===21&&b.actionLabel==="被打")))return null;
+ if(!guarding&&!throwing&&!((b.frame===1&&b.actionState===0&&b.actionLabel==="站立")||(b.actionState===21&&b.actionLabel==="被打")))return null;
  const hpAfter=Math.max(0,b.hp-80);return signed({...hit,kind:"hit",hpAfter,hpLost:b.hp-hpAfter},b);
 }
 export function resolveIchigoDownJCounter(a,b){

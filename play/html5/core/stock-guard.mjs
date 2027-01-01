@@ -1,5 +1,6 @@
 import {isOriginalNarutoZhao3} from "./original-naruto-zhao3.mjs";
 import {ownsCpuNarutoZhao3} from "./stock-cpu-naruto-zhao3.mjs";
+import {sampleNarutoTrainingThrow1} from "./stock-naruto-training-throw1.mjs";
 import {stockFighterHpLimit} from "./stock-fighter-life.mjs";
 // First-form grounded guard: Naruto against Ichigo k1/k2, or Ichigo against Naruto k1.
 // Sources: FighterMcCtrler.render, setDefenseAction, renderDefenseAnimate,
@@ -302,15 +303,23 @@ export function recordZhao3ZeroHpBreak(pack,attacker,victim,c){
   survivingBreaks.set(c,victim[guardLife]);return true;
 }
 
+// Original beHit applies owner recoil before choosing ordinary hurt/guard/steel.
+export function stockHitWallRecoil(attacker,victim,hitVO,speedPlusDefault=.5){
+  return victim.isTouchSide&&Math.abs(victim.x-attacker.x)<100?Object.freeze({
+    x:Math.max(-20,Math.min(20,-hitVO.hitx*attacker.facing*1.4)),y:0,dampingX:.3*speedPlusDefault*6,
+  }):null;
+}
 // A guarded pose with unready/rear defense still takes the existing normal hit path.
 export function resolveStockGuardContact({ animationTick, attacker, victim, speedPlusDefault = 0.5, allowZeroHpBreak = false } = {}) {
   if (animationTick !== true || !attacker || !victim) return null;
   const profile = guardProfileFor(victim);
   const narutoGuard = profile === NARUTO_GUARD_PROFILE;
+  const throwHit=!narutoGuard&&attacker.actionState===11?sampleNarutoTrainingThrow1(attacker,victim,{animation:animationTick}):null;
+  const signedFinish=throwHit?.id==="sh12"?throwHit:null;
   if ((profile!==NARUTO_GUARD_PROFILE&&profile!==ICHIGO_GUARD_PROFILE) ||
       actorId(attacker) !== (narutoGuard ? "ichigo" : "naruto") || actorId(victim) !== profile.fighterId ||
       attacker.actorSymbol !== (narutoGuard ? 642 : 737) || victim.actorSymbol !== profile.actorSymbol ||
-      attacker.actionState !== 10 || victim.actionState !== 20 ||
+      (attacker.actionState !== 10 && !signedFinish) || victim.actionState !== 20 ||
       attacker.grounded !== true || victim.grounded !== true || attacker.alive !== true || victim.alive !== true ||
       attacker.powerRate !== 1 || victim.defenseType !== profile.defenseType || victim.canBeHit !== true ||
       victim.defenseRate !== 1 || victim.flatDefense !== 0 || victim.allowLoseHP !== true ||
@@ -319,18 +328,15 @@ export function resolveStockGuardContact({ animationTick, attacker, victim, spee
       ![attacker.x, attacker.y, victim.x, victim.y].every(Number.isFinite) ||
       !validDirection(attacker.facing) || !validDirection(victim.facing)) return null;
   const attacks = narutoGuard ? ICHIGO_GUARD_ATTACKS : NARUTO_GUARD_ATTACKS;
-  const attack = Object.hasOwn(attacks, attacker.actionLabel) ? attacks[attacker.actionLabel] : null;
+  const attack = signedFinish?.hitVO??(Object.hasOwn(attacks, attacker.actionLabel) ? attacks[attacker.actionLabel] : null);
   const body = readStockGuardBody(victim.frame, profile);
-  if (!attack || !attack.frames.includes(attacker.frame) || !body ||
+  if (!attack || (!signedFinish&&!attack.frames.includes(attacker.frame)) || !body ||
       !(victim.pose === "guard" && isGuardFrame(victim.frame, profile) && victim.actionLabel === "防御" ||
         victim.pose === "guard-recovery" && victim.frame === profile.recovery && victim.actionLabel === "防御恢复")) return null;
-  const hitRect = positiveIntersection(worldRect(attack.rectangle, attacker), worldRect(body, victim));
+  const hitRect = signedFinish?.hitRect??positiveIntersection(worldRect(attack.rectangle, attacker), worldRect(body, victim));
   if (!hitRect) return null;
   const hitCenter = Object.freeze({ x: hitRect.x + hitRect.width / 2, y: hitRect.y + hitRect.height / 2 });
-  const wallRecoil = victim.isTouchSide && Math.abs(victim.x - attacker.x) < 100 ? Object.freeze({
-    x: Math.max(-20, Math.min(20, -attack.hitx * attacker.facing * 1.4)), y: 0,
-    dampingX: 0.3 * speedPlusDefault * 6,
-  }) : null;
+  const wallRecoil=stockHitWallRecoil(attacker,victim,attack,speedPlusDefault);
   const base = { hitVO: attack, hitRect, hitCenter, wallRecoil,
     attackerQiGain: Math.min(attack.power * 0.17, 15), victimQiGain: Math.min(attack.power * 0.08, 20) };
   if (victim.defenseActive !== true || stockGuardRearHit(victim, attacker)) {

@@ -1,5 +1,6 @@
 // Source-bound #642 摔1 / 摔2; each opening and finish uses an independent strict marker.
 import {stockSecondJWorldRect,stockSecondJIntersection,NARUTO_STOPPED_HURT_BODY} from "./stock-second-j.mjs";
+import {readIchigoNarutoJ1TargetBody} from "./stock-naruto-j.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 const freeze=Object.freeze;
 const rect=(a,d,x,y)=>freeze({x:(20+x)/20,y:(y-479)/20,width:1319*a/65536/20,height:810*d/65536/20});
@@ -30,7 +31,8 @@ export function stepIchigoThrow(a,animation){
     ...(frame===(second?451:410)?{throwCue:second?146:84}:{}),...(frame===(second?453:411)?{vecX:6*a.facing,dampingX:1.2}:{})};
 }
 export function ichigoThrowBody(a){return a.active==="ichigo-throw"?(a.actionLabel==="摔2"?ichigoThrow2Body:readStockFirstJFrame("ichigo",1).body):null;}
-export function throwHeldBody(a){return a.active==="throw-held"&&a.frame===1033?NARUTO_STOPPED_HURT_BODY:null;}
+// #642 stopped F777 and F778 have identical original depth52 bdmn #16 MATRIX (23976,0,0,67456,-166,-385).
+export function throwHeldBody(a){return a.active!=="throw-held"?null:a.id==="ichigo"&&a.frame===777?readIchigoNarutoJ1TargetBody(778):a.frame===1033?NARUTO_STOPPED_HURT_BODY:null;}
 export function resolveIchigoThrowHit(a,b){
   const marker=markers[a.frame];
   if(a.active!=="ichigo-throw"||a.cachedBodyFrame!==a.frame||!marker||!a.alive||!b.alive||
@@ -50,13 +52,17 @@ export function resolveIchigoThrowHit(a,b){
     hurtVelocity:freeze({x:h.hitx*a.facing,y:h.hity<0?h.hity-6:0}),effect:freeze({symbolId:first?397:second?507:651,soundId:first?25:second?29:9,freezeMs:400}),bypassedGuard:first&&b.defenseActive===true});
   if(h===finish2)launched.set(contact,b);return contact;
 }
-export function beginIchigoThrowHeld(v){
-  return {...v,active:"throw-held",pose:"hurt",actionState:21,actionLabel:"被打",frame:1033,childFrame:0,cachedBodyFrame:null,
+export function beginIchigoThrowHeld(v,{exactResume=false}={}){
+  return {...v,active:"throw-held",pose:"hurt",actionState:21,actionLabel:"被打",frame:v.id==="ichigo"?777:1033,childFrame:0,cachedBodyFrame:null,
+    ...(v.active==="naruto-throw1"?{narutoThrow1:null,narutoThrow1Pack:null}:{}),
+    ...(exactResume?{exactThrowResume:true,throwResumePending:false,isAllowBeHit:false,steelBody:false,dampingX:0,dampingY:0}:{}),
     hurtAge:0,hitGap:4,canBeHit:false,vecX:0,vecY:0,defenseActive:false,isDefensing:false,defenseHiting:false,defenseHold:0,defenseHit:null};
 }
 export function stepIchigoThrowHeld(a,animation){
   if(!animation)return a;
   const age=a.hurtAge+1;
-  if(age===34)return {...a,active:"move",pose:"idle",frame:1,actionState:0,actionLabel:"站立",hitGap:0,canBeHit:true};
-  return {...a,hurtAge:age,cachedBodyFrame:1033,hitGap:Math.max(0,4-age),canBeHit:age>=4};
+  if(age===34)return {...a,active:"move",pose:"idle",frame:1,actionState:0,actionLabel:"站立",hitGap:0,canBeHit:!a.exactThrowResume,
+    ...(a.exactThrowResume?{exactThrowResume:false,throwResumePending:true,isAllowBeHit:false}:{})};
+  return {...a,hurtAge:age,cachedBodyFrame:a.frame,hitGap:Math.max(0,4-age),canBeHit:age>=4,
+    ...(a.exactThrowResume?{isAllowBeHit:age>=4}:{})};
 }

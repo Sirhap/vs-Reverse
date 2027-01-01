@@ -11,13 +11,14 @@ import {beginStockNarutoIchigoDownJFly} from "./stock-naruto-ground-u-fly.mjs";
 import {readIchigoThirdJBody,resolveIchigoThirdJHit,beginIchigoThirdJHurt} from "./stock-ichigo-third-j.mjs";
 import {beginStockNarutoIchigoThrow2Fly} from "./stock-naruto-ground-u-fly.mjs";
 import {ichigoThrowBody,throwHeldBody,resolveIchigoThrowHit,beginIchigoThrowHeld} from "./stock-ichigo-throw.mjs";
+import {narutoTrainingThrow1Body,sampleNarutoTrainingThrow1} from "./stock-naruto-training-throw1.mjs";
 import {stockJAllowsCatch} from "./stock-j-action.mjs";
 import {ownsCpuNarutoZhao3} from "./stock-cpu-naruto-zhao3.mjs";
 import { intersectStockBodies, resolveStockBodyPush } from "./stock-body-push.mjs";
 import { readStockFirstJFrame, resolveStockFirstJContact } from "./stock-first-j.mjs";
 import { readIchigoSecondJFrame, NARUTO_STOPPED_HURT_BODY, readNarutoSecondJTargetBody, resolveStockSecondJContact } from "./stock-second-j.mjs";
 import { readIchigoNarutoJ1TargetBody, resolveNarutoJ1Contact } from "./stock-naruto-j.mjs";
-import { ICHIGO_GUARD_PROFILE, readStockGuardBody, resolveStockGuardContact, applyStockGuardContact } from "./stock-guard.mjs";
+import { ICHIGO_GUARD_PROFILE, readStockGuardBody, resolveStockGuardContact, applyStockGuardContact, stockHitWallRecoil } from "./stock-guard.mjs";
 import { isGetsugaZeroHpSurvivor } from "./stock-ichigo-ground-u-guard.mjs";
 import { beginStockNormalJKo } from "./stock-normal-j-ko.mjs";
 import { applyLocalStockHurt, isStockIchigoGroundUAction } from "./local-duel-actors.mjs";
@@ -25,6 +26,7 @@ import { applyStockKonOwnerPower } from "./stock-kon-owner-power.mjs";
 
 function body(actor) {
   if (actor.cachedBodyFrame !== actor.frame) return null;
+  if(actor.active==="naruto-throw1")return narutoTrainingThrow1Body(actor);
   if(actor.active==="ichigo-throw")return ichigoThrowBody(actor);
   if(actor.active==="throw-held")return throwHeldBody(actor);
   if(actor.active==="zhao3"&&ownsCpuNarutoZhao3(actor.zhao3State))return actor.zhao3Cell?.body??null;
@@ -72,6 +74,8 @@ function sourceActor(actor) {
     hitGap, canBeHit: hitGap === 0 && actor.canBeHit !== false, defending: actor.active === "guard",
     steel: actor.active==="ichigo-down-j"&&actor.steelBody===true, hurtOverride: false, allowLoseHP: true };
 }
+
+export const localStockWorldBody=actor=>sourceActor(actor).body;
 
 // Direction+J may precede ordinary attack with a buffered catch. With both
 // source bodies warmed, a geometric failure makes that earlier action a no-op
@@ -164,7 +168,31 @@ function applySurvivingStrike(result, hit, attacker, trackQi) {
   return result;
 }
 
-export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowOrdinaryGroundKo = false, arcadeMission=null, konOwnerBuff = null,suppressContacts=false,trackQi=false,timeoutHpLocked=false,ichigoThirdJ=false,ichigoDownJ=false,ichigoUpJ=false,ichigoDownU=false,ichigoUpU=false,ichigoAirJ=false,teamResources=null }) {
+export function resolveLocalStockContacts(p1,p2,opts){
+  const admitted=opts.mode===40&&opts.animation&&!opts.suppressContacts&&!opts.konOwnerBuff&&p2.active==="naruto-throw1";
+  const a=admitted?sourceActor(p1):null,b=admitted?sourceActor(p2):null;
+  const reverse=admitted?sampleNarutoTrainingThrow1(b,a,opts):null;
+  const guard=reverse?.hitType===3&&a.active==="guard"?resolveStockGuardContact({animationTick:true,attacker:b,victim:a,allowZeroHpBreak:true}):null;
+  const result=resolveForwardStockContacts(p1,p2,opts);
+  if(!reverse)return result;
+  const recoil=reverse.hitType===3?stockHitWallRecoil(b,a,reverse.hitVO):null;
+  const pay=actor=>recoil?{...actor,vec2X:recoil.x,vec2Y:0,damping2X:recoil.dampingX,damping2Y:0}:actor;
+  if(guard?.kind==="block"||guard?.kind==="break"){
+    const settled=applyGuardStrike(result,guard,b,opts.trackQi);
+    return settled===result?result:{...result,...settled,p2:pay(settled.p2),contacts:[...result.contacts,...settled.contacts]};
+  }
+  if(reverse.hitType===3&&a.active==="guard"&&a.defenseActive===true&&!guard)return result;
+  if(reverse.hitType===11){
+    result.p1=beginIchigoThrowHeld(result.p1,{exactResume:true});
+    if(result.contacts.some(c=>c.type==="stock-ichigo-throw-hit"&&c.attacker==="p1"&&c.hitType===11))result.p2=beginIchigoThrowHeld(result.p2,{exactResume:true});
+  }else{
+    result.p1={...applyLocalStockHurt(result.p1,reverse),canBeHit:true};
+    if(opts.trackQi){result.p2=awardQi(result.p2,reverse.ownerQiDelta);result.p1=awardQi(result.p1,reverse.targetQiDelta);}
+  }
+  result.p2=pay(result.p2);result.freeze=24;result.contacts.push(reverse);return result;
+}
+
+function resolveForwardStockContacts(p1, p2, { animation, mode = 21, allowOrdinaryGroundKo = false, arcadeMission=null, konOwnerBuff = null,suppressContacts=false,trackQi=false,timeoutHpLocked=false,ichigoThirdJ=false,ichigoDownJ=false,ichigoUpJ=false,ichigoDownU=false,ichigoUpU=false,ichigoAirJ=false,teamResources=null }) {
   const result = { p1, p2, contacts: [] };
   if (!animation||suppressContacts) return result;
   const a = sourceActor(p1), b = sourceActor(p2);
@@ -229,7 +257,7 @@ export function resolveLocalStockContacts(p1, p2, { animation, mode = 21, allowO
     if(hit){
       if(hit.kind==="hit"){
         const fly=beginStockNarutoIchigoDownJFly(b,hit);
-        if(fly){result.p2={...p2,...fly.state,active:"ground-u-fly",groundUFly:fly.state,groundUFlyEvents:fly.receipt.events,defenseActive:false,isDefensing:false,defenseHiting:false};
+        if(fly){result.p2={...p2,...fly.state,...(p2.active==="naruto-throw1"?{narutoThrow1:null,narutoThrow1Pack:null}:{}),active:"ground-u-fly",groundUFly:fly.state,groundUFlyEvents:fly.receipt.events,defenseActive:false,isDefensing:false,defenseHiting:false};
           result.freeze=24;result.contacts.push(hit);}
       }else{
         const guarded=applyGuardStrike(result,hit,a,trackQi);

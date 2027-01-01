@@ -1,3 +1,4 @@
+import {narutoTrainingThrow1Body} from "./stock-naruto-training-throw1.mjs";
 import {stockFighterHpLimit} from "./stock-fighter-life.mjs";
 // First-form BVN 3.3 砍1 only. Verified against canonical ZIP222 SWF display
 // lists and first-form MainTimeline.as. The independent source fixture lives
@@ -124,7 +125,8 @@ export function resolveStockFirstJContact(input) {
   const { animationTick, attacker, victim, allowLivingZeroHp = false } = input ?? {};
   if (animationTick !== true || attacker === victim) return null;
   const source = sampledActor(attacker);
-  const target = sampledActor(victim);
+  const throwBody=allowLivingZeroHp===true?narutoTrainingThrow1Body(victim):null;
+  const target=sampledActor(victim)??(throwBody?{frame:{body:throwBody}}:null);
   if (!source?.frame.attack || !target || attacker.powerRate !== 1 ||
       victim.canBeHit !== true || victim.defending !== false ||
       victim.steel !== false || victim.hurtOverride !== false ||
