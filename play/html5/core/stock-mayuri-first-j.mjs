@@ -1,11 +1,12 @@
 // Mayuri F145 砍1, F146 movePercent(1.5), dampingPercent(.15); Type 2 impact.
 import {hasJumpLandingAttack} from "./jump-preview-state.mjs";
 import {STOCK_WALK_SPEED_PLUS} from "./stock-walk.mjs";
-import {isOriginalMayuriFirstJ} from "./original-stock-mayuri.mjs";
+import {isOriginalMayuriFirstJ,isOriginalMayuriSecondJ} from "./original-stock-mayuri.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
 import {stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
 const live=new WeakSet(),own=s=>{live.add(s);return Object.freeze(s);};
 const hit=Object.freeze({id:"k1",power:20,hitType:2,hitx:3,hity:0,hurtTime:300,hurtType:0,isBreakDef:false});
+const hit2=Object.freeze({id:"k2",power:60,hitType:3,hitx:6,hity:0,hurtTime:400,hurtType:0,isBreakDef:false});
 const attack=i=>i?.attack===true&&!["left","right","up","down","guard","catch","jump","dash","skill","super","assist"].some(k=>i[k]);
 export function enterMayuriFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false,fromLanding=false,actorSnapshot}={}){
  // Ordinary touchFloor clears other grants. Only the delayed setAttack
@@ -20,17 +21,24 @@ export function enterMayuriFirstJ(a,input,{alive,grounded,enabled=true,preempted
  return own({id:"mayuri",actorSymbol:474,pose:"attack",actionLabel:"砍1",actionState:10,frame:145,
   x:a.x,y:a.y,facing:a.facing,vecX:0,dampingX:0,vecY:0,soundFrame:null});
 }
-export function stepMayuriFirstJ(s,{worldRan=true,animation=false,constrainedX=s.x,input}={}){
- if(!live.has(s))throw TypeError("Expected original Mayuri J1");
+export function stepMayuriFirstJ(s,{worldRan=true,animation=false,constrainedX=s.x,input,chainPack=null}={}){
+ if(!live.has(s))throw TypeError("Expected original Mayuri J state");
  if(!worldRan)return s;if(!Number.isFinite(constrainedX))throw TypeError("Invalid stage clamp");
+ const second=s.actionLabel==="砍2",chain=isOriginalMayuriSecondJ(chainPack);
+ if(second&&!chain)throw TypeError("Missing original Mayuri J2");
  const x=constrainedX+s.vecX*STOCK_WALK_SPEED_PLUS,vecX=Math.sign(s.vecX)*Math.max(0,Math.abs(s.vecX)-s.dampingX);
- if(s.frame>=151&&s.frame<157&&attack(input))return Object.freeze({...s,x,frame:166,pose:"handoff",actionLabel:"砍2",soundFrame:null});
+ if(!second&&s.frame>=151&&s.frame<157&&attack(input)){
+  if(!chain)return Object.freeze({...s,x,frame:166,pose:"handoff",actionLabel:"砍2",soundFrame:null});
+  return own({...s,x,frame:166+Number(animation),actionLabel:"砍2",actionState:10,vecX:0,dampingX:0,soundFrame:null});
+ }
  const frame=s.frame+Number(animation);
- if(frame===162)return Object.freeze({...s,x,frame:1,pose:"idle",actionState:0,actionLabel:"站立",vecX:0,vecY:0,dampingX:0,soundFrame:null});
- const propel=animation&&frame===146;
- return own({...s,x,frame,vecX:propel?9*s.facing:vecX,dampingX:propel?.9:s.dampingX,actionState:frame>=157?40:10,soundFrame:animation&&frame===147?147:null});
+ if(frame===(second?182:162))return Object.freeze({...s,x,frame:1,pose:"idle",actionState:0,actionLabel:"站立",vecX:0,vecY:0,dampingX:0,soundFrame:null});
+ const propel=animation&&frame===(second?169:146);
+ return own({...s,x,frame,vecX:propel?(second?12:9)*s.facing:vecX,dampingX:propel?(second?2.4:.9):s.dampingX,
+  actionState:frame>=(second?177:157)?40:10,soundFrame:animation&&frame===(second?169:147)?frame:null});
 }
-export function readMayuriFirstJHitVO(pack,s){return live.has(s)&&isOriginalMayuriFirstJ(pack)?hit:null;}
+export function readMayuriFirstJHitVO(pack,s){return live.has(s)&&s.actionLabel==="砍1"&&isOriginalMayuriFirstJ(pack)?hit:null;}
+export function readMayuriSecondJHitVO(pack,s){return live.has(s)&&s.actionLabel==="砍2"&&isOriginalMayuriSecondJ(pack)?hit2:null;}
 export function sampleMayuriFirstJContact(pack,s,t,{animationTick,opposingPair}={}){
  if(!readMayuriFirstJHitVO(pack,s)||animationTick!==true||opposingPair!==true||!["ichigo","naruto"].includes(t?.id)||t.actorSymbol!==(t.id==="ichigo"?642:737)||
    t.frame!==1||t.cachedBodyFrame!==1||t.actionState!==0||!t.grounded||!t.alive)return null;
