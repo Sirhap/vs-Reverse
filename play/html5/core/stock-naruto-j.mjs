@@ -144,25 +144,30 @@ function groundActor(actor, fighterId, actorSymbol) {
  * No body push, global freeze, damage mutation or simultaneous trade here.
  */
 export function resolveNarutoJ1Contact(input) {
+  return resolveNarutoGroundNormalContact(input,{label:J.label,start:J.firstActive,end:J.lastActive,
+    attack:readStockFirstJFrame("naruto",input?.attacker?.frame)?.attack,hitVO:k1});
+}
+// Shared ordinary #642 hurt semantics; the action consumer owns its exact
+// original geometry/HitVO, not this pure contact kernel.
+export function resolveNarutoGroundNormalContact(input,{label,start,end,attack,hitVO}){
   const { animationTick, opposingPair, counterContact, attacker, victim, allowLivingZeroHp=false } = input ?? {};
   if (animationTick !== true || opposingPair !== true || counterContact !== false ||
       !groundActor(attacker, "naruto", 737) || !groundActor(victim, "ichigo", 642) ||
-      attacker.actionLabel !== J.label || attacker.actionState !== J.actionState || attacker.powerRate !== 1 ||
-      !inRange(attacker.frame, J.firstActive, J.lastActive) || !targetActionMatches(victim) ||
+      attacker.actionLabel !== label || attacker.actionState !== J.actionState || attacker.powerRate !== 1 ||
+      !inRange(attacker.frame, start, end) || !targetActionMatches(victim) ||
       victim.cachedBodyFrame !== victim.frame || victim.canBeHit !== true || victim.hitGap !== 0 ||
       victim.defending !== false || victim.steel !== false || victim.hurtOverride !== false ||
       victim.allowLoseHP !== true || victim.defenseRate !== 1 || victim.flatDefense !== 0 ||
       victim.hpMax !== stockFighterHpLimit(victim) || !Number.isFinite(victim.hp) || (victim.hp < 0 || victim.hp === 0 && allowLivingZeroHp !== true && !isZeroHpGuardSurvivor(victim)) || victim.hp > victim.hpMax) return null;
   const target = readIchigoNarutoJ1TargetBody(victim.frame);
-  const attack = readStockFirstJFrame("naruto", attacker.frame).attack;
   const hitRect = stockSecondJIntersection(stockSecondJWorldRect(attack, attacker), stockSecondJWorldRect(target, victim));
   if (!hitRect) return null;
-  const hpAfter = Math.max(0, victim.hp - k1.power);
+  const hpAfter = Math.max(0, victim.hp - hitVO.power);
   return Object.freeze({
-    hitVO: k1, hitRect,
+    hitVO, hitRect,
     hitCenter: Object.freeze({ x: hitRect.x + hitRect.width / 2, y: hitRect.y + hitRect.height / 2 }),
-    rawDamage: k1.power, hpBefore: victim.hp, hpAfter, hpLost: victim.hp - hpAfter,
-    hurtVelocity: Object.freeze({ x: k1.hitx * attacker.facing, y: k1.hity }),
+    rawDamage: hitVO.power, hpBefore: victim.hp, hpAfter, hpLost: victim.hp - hpAfter,
+    hurtVelocity: Object.freeze({ x: hitVO.hitx * attacker.facing, y: hitVO.hity }),
     gapBefore: victim.hitGap, victimFrame: victim.frame,
     hurt: H, effect: STOCK_NARUTO_J1_CUES.hit,
   });

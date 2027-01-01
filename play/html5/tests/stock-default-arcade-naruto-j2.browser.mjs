@@ -1,0 +1,305 @@
+// Real default Mode20 with a single original Naruto pool draw and two
+// exact legal source attack draws (J1/J2); all other CPU draws high.
+// Physical input, original OPTION; no battle/actor/HP/clock/result mutation.
+import assert from "node:assert/strict";
+import {createRequire} from "node:module";
+import {setTimeout as sleep} from "node:timers/promises";
+import {writeFile} from "node:fs/promises";
+import {readFileSync} from "node:fs";
+import {readOriginalNarutoNeutralRange} from "../core/stock-cpu-opening-trial.mjs";
+import {readStockFirstJFrame} from "../core/stock-first-j.mjs";
+const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
+assert(!url.search&&!url.hash&&["127.0.0.1","localhost"].includes(url.hostname));
+const reportPath=process.env.BVN_ARCADE_COMPLETE_REPORT;
+const focus="naruto-j2";
+const save=async value=>{
+ if(reportPath)await writeFile(reportPath,JSON.stringify(value,null,2)+"\n");
+ console.log(JSON.stringify(value));
+};
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true});
+try{
+ const context=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:"block"});
+ const p=await context.newPage(),errors=[],external=[];
+ p.on("pageerror",e=>errors.push(e.message));
+ await context.route("**/*",r=>{
+   if(new URL(r.request().url()).origin===url.origin)return r.continue();
+   external.push(r.request().url());return r.abort();
+ });
+ const lines=readFileSync(new URL("../core/stock-arcade-level1-neutral.mjs",import.meta.url),"utf8").split("\n");
+ const attackLine=lines.findIndex(l=>l.includes('sample("attack"'))+1;
+ assert(attackLine>0);
+ const marker=readOriginalNarutoNeutralRange("attack"),body=readStockFirstJFrame("ichigo",1).body;
+ await p.addInitScript(({attackLine,marker,body})=>{
+   Error.stackTraceLimit=50;
+   const native=Math.random,control={mission:0,source:0,high:0,forwarded:0,j1:null,j2:null};
+   const rect=(r,a)=>({left:a.x+(a.facing===1?r.x:-r.x-r.width),right:a.x+(a.facing===1?r.x+r.width:-r.x),top:a.y+r.y,bottom:a.y+r.y+r.height});
+   const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+   Math.random=()=>{
+     const stack=Error().stack;
+     if(stack.includes("initSingle")&&!control.mission){control.mission++;return .1;}
+     const a=window.bvnStockArcadeEvidence,g=window.bvnLocalDuelEvidence,r=g?.rows?.at(-1);
+     if(a?.phase!=="active"||a.mission?.index!==0||a.mission?.p1?.fighter!=="ichigo"||a.mission?.p2?.fighter!=="naruto"||a.mission?.map!=="muyecun"||a.mission?.aiLevel!==1||
+       g?.scope&&g.scope!=="stock-mode20-naruto-first-stage"||!stack.includes("stock-arcade-level1-neutral.mjs")){
+       control.forwarded++;return native();
+     }
+     const caller=Number(stack.match(/at (?:Object\.)?afterWorld[^\n]*stock-arcade-level1-neutral\.mjs:(\d+):\d+/)?.[1]);
+     control.source++;
+     if(caller===attackLine&&r?.sourceActionOpen&&r.round===1&&r.p1.alive&&r.p2.alive&&!r.p1.inAir&&!r.p2.inAir&&r.p1.y===r.p2.y&&r.p1.facing===-r.p2.facing){
+       const {p1,p2,tick}=r,gap=Math.abs(p1.x-p2.x),witness={tick,gap,p1:[p1.x,p1.frame,p1.hp,p1.pose],p2:[p2.x,p2.frame,p2.hp,p2.pose],caller};
+       if(!control.j1&&p1.pose==="idle"&&p1.frame===1&&p2.actionState===0&&["idle","walk"].includes(p2.pose)&&gap>=20&&gap<=35&&overlaps(rect(marker,p2),rect(body,p1))){
+         control.j1={...witness,roll:.02586149};return control.j1.roll;
+       }
+       // The source itself only draws J for genuine J1 follow grant and
+       // target eligibility; previous real public frame can lag one callback.
+       if(control.j1&&!control.j2&&p1.hp===480&&p2.frame>=133&&p2.frame<=138&&p2.actionState===10){
+         control.j2={...witness,roll:.004818739};return control.j2.roll;
+       }
+     }
+     control.high++;return .95;
+   };
+   Object.defineProperty(window,"__arcadeNarutoJ2Control",{get:()=>control});
+
+   const media={audio:[],fx:[],chainPaint:[],paintCount:0,p2Inputs:[]},started=new WeakMap();
+   const snap=()=>{
+     const a=window.bvnStockArcadeEvidence,g=window.bvnLocalDuelEvidence,r=g?.rows?.at(-1);
+     return {phase:a?.phase??null,tick:r?.tick??-1,round:r?.round??null};
+   };
+   const draw=CanvasRenderingContext2D.prototype.drawImage;
+   CanvasRenderingContext2D.prototype.drawImage=function(im,...args){
+     const ret=Reflect.apply(draw,this,[im,...args]);
+     if(this.canvas.id==="duel"){
+       media.paintCount++;
+       if(args.length===8&&im.width===512&&im.height===52&&args[1]===1)media.chainPaint.push({...snap(),source:args.slice(0,4)});
+       if(this.globalCompositeOperation==="lighter"&&args.length===8&&
+          (im.width===116&&im.height===605||im.width===59&&im.height===184))
+         media.fx.push({...snap(),symbol:im.width===116?519:662,source:args.slice(0,4)});
+     }
+     return ret;
+   };
+   const start=AudioBufferSourceNode.prototype.start,stop=AudioBufferSourceNode.prototype.stop;
+   AudioBufferSourceNode.prototype.start=function(...args){
+     const b=this.buffer;
+     if(b){
+       const witness={...snap(),samples:b.length,rate:b.sampleRate,channels:b.numberOfChannels,
+         loop:this.loop,running:this.context.state==="running",index:media.audio.length};
+       media.audio.push({...witness,event:"start"});started.set(this,witness);
+     }
+     return Reflect.apply(start,this,args);
+   };
+   AudioBufferSourceNode.prototype.stop=function(...args){
+     const old=started.get(this);if(old)media.audio.push({...snap(),event:"stop",startIndex:old.index,samples:old.samples,loop:old.loop});
+     return Reflect.apply(stop,this,args);
+   };
+   for(const type of ["keydown","keyup"])window.addEventListener(type,e=>{
+     if(e.isTrusted&&/^(Arrow|Numpad)/.test(e.code)&&window.bvnStockArcadeEvidence?.phase==="active")
+       media.p2Inputs.push([type,e.code]);
+   },true);
+   Object.defineProperty(window,"__arcadeCompleteMedia",{get:()=>media});
+ },{attackLine,marker,body});
+ // Existing browser fixtures use a Playwright clock solely to exercise real
+ // requestAnimationFrame callbacks quickly; no game clock is assigned/skipped.
+ const now=Date.UTC(2026,0,1);await p.clock.install({time:now});await p.clock.pauseAt(now+1000);
+ assert((await p.goto(url.href)).ok());
+ const read=(since=-1)=>p.evaluate(t=>{
+   const e=window.bvnLocalDuelEvidence,a=window.bvnStockArcadeEvidence;
+   return {t:window.bvnStockTitleEvidence,a,s:window.bvnCharacterSelectEvidence,
+     g:e&&{scope:e.scope,mode:e.mode,scene:e.scene,playable:e.playableRematch,last:e.rows.at(-1),
+       rows:t<0?[]:e.rows.filter(r=>r.stage==="active"&&r.tick>t),score:e.score,
+       gauges:e.gauges,paint:e.resultPaint,musicStarted:e.musicStarted},
+     notice:document.querySelector("#asset-status")?.textContent,
+     canvas:document.querySelector("#duel")?.getAttribute("aria-label")};
+ },since);
+ async function wait(f,why,{step=20,limit=1800}={}){
+   let r;for(let i=0;i<limit;i++){
+     r=await read();assert.deepEqual(errors,[]);if(f(r))return r;
+     await p.clock.runFor(step);await sleep(4);
+   }
+   throw Error(why+" "+JSON.stringify({phase:r?.a?.phase,title:r?.t?.phase,notice:r?.notice,scope:r?.g?.scope,reason:r?.g?.last?.cpu?.reason}));
+ }
+ const tap=async(x,y)=>{const r=await p.locator("#duel").boundingBox();assert(r);await p.touchscreen.tap(r.x+x*r.width/800,r.y+y*r.height/600);};
+ const mid=r=>{assert(r);return tap(r.x+r.width/2,r.y+r.height/2);};
+ const row=async key=>mid((await read()).t.rows.find(r=>r.key===key));
+ await wait(r=>r.t?.boot?.phase==="logo"||r.t?.boot?.button,"signed boot assets");
+ let w=await wait(r=>r.t?.boot?.button&&Math.abs(r.t.boot.panelY-100)<.001,"update");
+ await mid(w.t.boot.button);await p.clock.runFor(80);if((await read()).t.boot.phase==="notice")await p.keyboard.press("j");
+ await wait(r=>r.t.titleInput&&r.t.boot.phase==="title","title");
+ await tap(396,300);await wait(r=>r.t.menuInput,"menu");
+ // Actual ConfigVO presentation and APPLY. Keep original EASY level1.
+ const prefs=()=>p.evaluate(()=>[localStorage.getItem("bvn33-native-fighter-life"),
+   localStorage.getItem("bvn33-native-fight-time"),localStorage.getItem("bvn33-native-com-level")]);
+ const prior=await prefs();assert.deepEqual(prior,[null,null,null]);
+ await row("option");await p.clock.runFor(220);await row("option");await p.clock.runFor(1150);
+ w=await read();assert.equal(w.t.settings.values.AI_level,1);assert.equal(w.t.settings.values.fightTime,60);
+ assert.deepEqual(w.t.settings.rows.slice(4,6).map(r=>r.key),["fighterHP","fightTime"]);
+ for(let i=0;i<4;i++)await p.keyboard.press("s");
+ await p.keyboard.press("a");await p.keyboard.press("s");await p.keyboard.press("a");await p.clock.runFor(32);
+ w=await read();assert.equal(w.t.settings.focus,5);assert.equal(w.t.settings.values.fightTime,30);
+ assert.deepEqual(await prefs(),prior,"Actual pending selection must not publish before APPLY");
+ for(let i=0;i<4;i++)await p.keyboard.press("s");await p.keyboard.press("j");await p.clock.runFor(32);
+ const applied=await prefs();assert.deepEqual(applied,["0.5","30","1"]);
+ await wait(r=>r.t?.titleInput,"actual APPLY returns title");await tap(396,300);await wait(r=>r.t?.menuInput,"menu after APPLY");
+ await row("single");await wait(r=>r.t.section==="single"&&r.t.rows.some(x=>x.key==="arcade"),"single");
+ async function arcade(){await p.clock.runFor(260);await row("arcade");await p.clock.runFor(230);if((await read()).t.phase==="ready")await row("arcade");}
+ await arcade();w=await wait(r=>r.a?.phase==="tutorial"||r.t.phase==="ready"&&r.notice?.includes("再选一次"),"tutorial");
+ if(!w.a){await arcade();await wait(r=>r.a?.phase==="tutorial","tutorial retry");}
+ await tap(741,28);await p.clock.runFor(1020);await tap(741,28);
+ await wait(r=>r.s?.mode===20&&r.s.stage==="fighter"&&r.s.inputReady,"Mode20 selection");
+ await tap(40,125);await tap(40,125);w=await wait(r=>r.s?.stage==="assist"&&r.s.inputReady,"original Ichigo choice");
+ assert.deepEqual(w.s.fighterChoices,["ichigo"]);await tap(40,125);
+ w=await wait(r=>r.a?.mission,"native mission initialization");
+ const mission=w.a.mission,settings={prior,applied};
+ assert.deepEqual([mission.aiLevel,mission.index,mission.p1.fighter,mission.p1.assister,mission.p2.assister,mission.map],[1,0,"ichigo","kon","sai","muyecun"]);
+ assert(["naruto","sakura","sasuke"].includes(mission.p2.fighter));
+ assert.equal(mission.p2.fighter,"naruto","single original legal .1 roster draw");
+ w=await wait(r=>r.a?.phase==="active"||r.a?.phase?.includes("boundary")||r.a?.phase==="loading-failed","actual Naruto first round");
+ if(w.a.phase!=="active"){
+   await save({status:"BOUNDARY",settings,mission,phase:w.a.phase,notice:w.notice,reason:w.g?.last?.cpu?.reason});
+   throw Error("Original stage did not reach signed ordinary battle");
+ }
+ assert.equal(w.a.loaded.jobs,6);assert.equal(w.g.scope,"stock-mode20-naruto-first-stage");assert.equal(w.g.mode,20);assert.equal(w.g.scene,"muyecun");
+ let last=-1,latest=null,firstDecision=null,current=w,firstCpuDraw=null;
+ const contacts=new Map(),rounds=new Map(),trace=[],cpuEntries=[];
+ const chain={j1Start:null,continuation:null,entry:null,recovery:null,trace:[]};
+ const summary=r=>r&&{tick:r.tick,round:r.round,clock:r.clockTime,phase:r.gamePhase,
+   p1:r.p1,p2:r.p2,cpu:r.cpu,result:r.result,sourceActionOpen:r.sourceActionOpen};
+ const draw=(d,key)=>d?.draws?.find(x=>(x.id??x.key)===key);
+ const observed=r=>r.cpu?.decision?.tick===r.tick?r.cpu.decision:r.cpu?.lastDecision?.tick===r.tick?r.cpu.lastDecision:null;
+ const pass=d=>d?.ok??d?.passed??d?.pass;
+ function ingest(rows){
+   for(const r of rows){
+     if(r.tick<=last)continue;
+     last=r.tick;latest=r;
+     assert.equal(r.p2HumanInput,false,"No P2 human gameplay input");
+     assert.deepEqual([r.p1.id,r.p2.id],["ichigo","naruto"]);
+     let state=rounds.get(r.round);
+     if(!state){state={round:r.round,start:null,outcome:null,contacts:0};rounds.set(r.round,state);}
+     if(!state.start&&r.sourceActionOpen)state.start=summary(r);
+     if(!firstDecision&&observed(r)&&draw(observed(r),"attack")&&r.p1.actionState===0&&r.p2.actionState===0){
+       firstDecision=summary(r);
+     }
+     if(r.result?.outcome&&!state.outcome&&r.gamePhase!=="battle"&&r.result.completedRound==null){
+       state.outcome={tick:r.tick,clock:r.clockTime,phase:r.gamePhase,winner:r.result.outcome.winner,cause:r.result.outcome.cause,
+         p1hp:r.p1.hp,p2hp:r.p2.hp,p1Wins:r.result.p1Wins,p2Wins:r.result.p2Wins};
+     }
+     for(const h of r.contacts??[]){
+       if(h.kind!=="hit"&&h.kind!=="ko")continue;
+       const key=r.round+":"+r.tick+":"+h.attacker+":"+h.id;
+       if(!contacts.has(key)){
+         state.contacts++;
+         contacts.set(key,{round:r.round,tick:r.tick,clock:r.clockTime,hit:h,p1:r.p1,p2:r.p2,
+           effects:r.effects,source:r.cpu?.decision??null});
+       }
+     }
+     if(r.p2.j&&r.p2.frame>=128&&r.p2.frame<=133)cpuEntries.push({round:r.round,tick:r.tick,frame:r.p2.frame,command:r.p2.j});
+     if(focus==="naruto-j2"&&!chain.recovery){
+       const d=observed(r),attack=draw(d,"attack"),frame=r.p2.frame,prior=chain.trace.at(-1);
+       const compact={tick:r.tick,round:r.round,clock:r.clockTime,p1:r.p1,p2:r.p2,
+         decision:d,commands:r.cpu?.commands,reason:r.cpu?.reason,cpuPhase:r.cpu?.phase,
+         effects:r.effects,frozen:r.frozen};
+       if(frame>=128&&frame<=133&&(!prior||prior.p2.frame<128||prior.p2.frame>139))chain.j1Start=r.tick;
+       if(!chain.continuation&&frame>=134&&frame<=139&&attack?.threshold===1&&pass(attack)&&
+          (d?.action==="naruto-j2"||r.cpu?.commands?.attack===true||r.cpu?.reason==="naruto-j2")){
+         chain.continuation={...compact,j1Start:chain.j1Start};
+         chain.trace=chain.trace.filter(x=>x.tick>=((chain.j1Start??r.tick)-2));
+       }
+       if((frame>=128&&frame<=162)||chain.continuation){
+         chain.trace.push(compact);if(!chain.continuation&&chain.trace.length>100)chain.trace.shift();
+       }
+       if(chain.continuation&&frame>=145&&frame<=162&&!chain.entry)chain.entry=compact;
+       if(chain.entry&&r.tick>chain.entry.tick&&frame===1&&r.p2.actionState===0)chain.recovery=compact;
+     }
+     if(!firstCpuDraw&&observed(r)&&r.cpu?.commands?.attack===true&&pass(draw(observed(r),"attack")))
+       firstCpuDraw={tick:r.tick,round:r.round,decision:observed(r),commands:r.cpu.commands};
+     if(r.tick%180===0)trace.push(summary(r));
+   }
+ }
+ async function update(ms){
+   if(ms)await p.clock.runFor(ms);
+   current=await read(last>=0?last:0);assert.deepEqual(errors,[]);ingest(current.g?.rows??[]);
+   return current;
+ }
+ let held=null,contactShot=false;
+ async function hold(key){
+   if(held===key)return;
+   if(held)await p.keyboard.up(held);held=key;
+   if(held)await p.keyboard.down(held);
+ }
+ function hits(round,who){return [...contacts.values()].filter(r=>r.round===round&&r.hit.attacker===who);}
+ const sourceHit=(r,seat,frames,power)=>r.hit.attacker===seat&&r.hit.rawDamage===power&&frames.includes(r.hit.sourceFrame);
+ const neutral=a=>a.actionState===0&&!a.inAir&&a.alive&&["walk","idle"].includes(a.pose);
+ try{
+   await update(16);
+   // The existing battle loop consumes virtual animation callbacks at the
+   // native rate. Run only bounded real intervals, no timer/state assignment.
+   let lastRound=-1;
+   for(let i=0;i<1300&&!current.a?.series;i++){
+     if(current.a?.phase?.includes("boundary")||current.a?.phase==="loading-failed"||focus==="naruto-j2"&&chain.recovery)break;
+     const r=latest;
+     if(focus==="naruto-j2"&&r?.round>1)break;
+     if(!r||!r.sourceActionOpen||r.gamePhase!=="battle"||r.frozen){
+       await hold(null);await update(90);continue;
+     }
+     if(r.round!==lastRound){lastRound=r.round;console.error("Mode20 round admission",r.round,r.clockTime,r.p1.hp,r.p2.hp);}
+     const dx=r.p2.x-r.p1.x,gap=Math.abs(dx),toward=dx>0?"KeyD":"KeyA";
+     // Approach only with genuine movement; after selected continuation let
+     // the original trajectory and hurt clock run without any player attack.
+     if(!firstCpuDraw&&!chain.continuation&&neutral(r.p1)&&gap>30)await hold(toward);else await hold(null);
+     await update(gap>80&&!firstCpuDraw&&!chain.continuation?65:8);
+     if(!contactShot&&process.env.BVN_ARCADE_CONTACT_SHOT&&[...contacts.values()].some(h=>h.hit.sourceAction==="naruto-ground-j2")){await p.screenshot({path:process.env.BVN_ARCADE_CONTACT_SHOT});contactShot=true;}
+     if(i%110===0)console.error("Mode20 J2 controlled",i,r.round,r.clockTime,r.p1.hp,r.p2.hp,r.cpu?.phase);
+   }
+ }finally{await hold(null);}
+ current=await read(last>=0?last:0);ingest(current.g?.rows??[]);
+ const media=()=>p.evaluate(()=>window.__arcadeCompleteMedia);
+ const stageMedia=await media(),control=await p.evaluate(()=>window.__arcadeNarutoJ2Control);
+ const boundary=current.a?.phase?.includes("boundary")||current.a?.phase==="loading-failed";
+ const base={focus,controlled:true,control,settings,mission,loaded:w.a.loaded,firstDecision,firstCpuDraw,rounds:[...rounds.values()],
+   contacts:[...contacts.values()],cpuEntries,trace,last:summary(latest),phase:current.a?.phase,
+   reason:current.g?.last?.cpu?.reason??null,notice:current.notice,series:current.a?.series,
+   media:{audio:stageMedia.audio,fx:stageMedia.fx.slice(0,80),paintCount:stageMedia.paintCount,chainPaint:stageMedia.chainPaint,p2Inputs:stageMedia.p2Inputs}};
+ if(focus==="naruto-j2"){
+   const c=chain.continuation,entry=chain.entry,exit=chain.recovery;
+   const j1=c&&[...contacts.values()].find(v=>v.round===c.round&&v.tick<c.tick&&v.tick>=(c.j1Start??c.tick)&&sourceHit(v,"p2",[132,133],20));
+   const j2=entry&&[...contacts.values()].filter(v=>v.round===entry.round&&v.tick>=entry.tick&&v.tick<=(exit?.tick??last)&&v.hit.sourceAction==="naruto-ground-j2");
+   const info={...base,chain:{...chain,j1:j1??null,j2:j2??[]}};
+   if(boundary||!c||!entry||!exit||!j1||!j2?.length){
+     const reason=boundary?"actual source boundary":!c?"no legal controlled J2 continuation":
+       !entry?"selected continuation did not enter actual J2":!exit?"actual J2 did not finish recovery":
+       !j1?"J2 lacked a real prior J1 hit in this sequence":"actual J2 completed without signed contact";
+     await save({...info,status:boundary?"BOUNDARY":"INCONCLUSIVE",focusReason:reason});
+     if(process.env.BVN_ARCADE_COMPLETE_SHOT)await p.screenshot({path:process.env.BVN_ARCADE_COMPLETE_SHOT});
+     throw Error("UNVERIFIED J2: "+reason);
+   }
+   assert.equal(control.mission,1);assert(control.j1&&control.j2);assert.equal(control.source,control.high+2);
+   assert.equal(c.reason,null);assert.equal(c.decision.action,"naruto-j2");
+   assert(c.p2.frame>=134&&c.p2.frame<=139);assert.equal(draw(c.decision,"attack").threshold,1);
+   assert(pass(draw(c.decision,"attack"))&&c.commands.attack===true&&entry.tick>=c.tick&&entry.tick<=c.tick+3);
+   assert([145,146].includes(entry.p2.frame),"True J2 starts at F145 or its first animation F146");
+   assert.equal(entry.p2.actionState,10);
+   const seen=[...new Set(chain.trace.filter(r=>r.tick>=entry.tick&&r.tick<exit.tick).map(r=>r.p2.frame))];
+   assert(seen.includes(149)&&seen.some(f=>[151,152].includes(f))&&seen.some(f=>[160,161,162].includes(f)));
+   assert.equal(exit.p2.frame,1);assert.equal(exit.p2.actionState,0);
+   assert.equal(j2.length,1,"One signed hit per J2, despite both active source frames");
+   const landed=j2[0];assert(sourceHit(landed,"p2",[151,152],20));assert.equal(landed.hit.id,"k1");
+   assert.equal(landed.hit.hitType,2);assert.deepEqual([j1.hit.hpBefore,j1.hit.hpAfter,landed.hit.hpBefore,landed.hit.hpAfter],[500,480,480,460]);
+   assert.equal(landed.effects?.p2?.source,662);
+   const prior=chain.trace.find(r=>r.tick===landed.tick-1);
+   assert(prior&&Math.abs(landed.p2.qi-prior.p2.qi-3.4)<1e-6&&Math.abs(landed.p1.qi-prior.p1.qi-1.6)<1e-6);
+   assert(chain.trace.some(r=>r.tick>=c.tick&&r.tick<=entry.tick&&r.p2.j),"Actual AI attack command consumed");
+   const swing=chain.trace.find(r=>r.p2.frame===149&&r.tick>=entry.tick);
+   assert(swing);
+   // Audio starts happen just before the current frame's read-only witness
+   // is published; its last-seen tick can lag this actual native callback.
+   const sounds=stageMedia.audio.filter(a=>a.event==="start"&&a.running&&!a.loop);
+   const swingCue=sounds.find(a=>a.samples===8064&&a.rate===44100&&Math.abs(a.tick-swing.tick)<=2);
+   const hitCue=sounds.find(a=>a.samples===16128&&a.rate===22050&&Math.abs(a.tick-landed.tick)<=2);
+   const actualFx=stageMedia.fx.filter(a=>a.symbol===662&&a.tick>=landed.tick-1&&a.tick<=landed.tick+12);
+   assert(swingCue&&hitCue,"Original Naruto #58 swing and #3 hit PCM actually emitted in J2");
+   assert(actualFx.length>0&&stageMedia.paintCount>0);
+   assert(stageMedia.chainPaint.some(a=>a.source[0]===42&&a.source[2]===44)&&stageMedia.chainPaint.some(a=>a.source[0]===88&&a.source[2]===56),"Actual original 512x52 chain atlas F149 and F151 draws");
+   assert.deepEqual(stageMedia.p2Inputs,[]);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+   await save({...info,status:"PASS",scope:"I1 controlled legal Naruto J1/J2 only, not natural RNG or complete Arcade series",
+     frames:seen,qi:{p2:[prior.p2.qi,landed.p2.qi],p1:[prior.p1.qi,landed.p1.qi]},swingCue,hitCue,actualFx});
+   if(process.env.BVN_ARCADE_COMPLETE_SHOT)await p.screenshot({path:process.env.BVN_ARCADE_COMPLETE_SHOT});
+ }
+}finally{await browser.close();}

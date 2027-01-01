@@ -1,3 +1,5 @@
+import {stepStockArcadeCpuNarutoJ2,ownsStockArcadeCpuNarutoJ2} from "./stock-arcade-naruto-j-chain.mjs";
+import {isOriginalNarutoJChain} from "./original-naruto-j-chain.mjs";
 import {isOriginalNarutoZhao3} from "./original-naruto-zhao3.mjs";
 import {isVerifiedOriginalZhao3ContactFx} from "./original-zhao3-contact-fx.mjs";
 import {createLocalNarutoGroundBisha} from "./local-naruto-ground-bisha.mjs";
@@ -76,7 +78,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   const cpu=cpuController??cpuTrial;
   const initial=initialCpu||initialLocal||initialArcade;
   const mode=initialArcade?20:initialCpu?22:21;
-  if(initialArcade&&(initialLocal||initialCpu||(play&&(!isOriginalNarutoZhao3(play.narutoZhao3?.pack)||play.narutoZhao3.pack!==resources?.p2?.narutoZhao3||
+  if(initialArcade&&(initialLocal||initialCpu||(play&&(!isOriginalNarutoJChain(play.arcadeNarutoJ2)||play.arcadeNarutoJ2!==resources?.p2?.narutoChain||!isOriginalNarutoZhao3(play.narutoZhao3?.pack)||play.narutoZhao3.pack!==resources?.p2?.narutoZhao3||
      !isVerifiedOriginalZhao3ContactFx(play.narutoZhao3.fxPack)||play.narutoZhao3.fxPack!==resources?.p2?.zhao3Fx||
      !isOriginalZhao3Floor(play.narutoZhao3.floorPack)||play.narutoZhao3.floorPack!==resources?.p1?.zhao3Floor||
      !ownsStockArcadeCpuGroundDash(play.cpuDash,resources)||!ownsArcadeFirstStageContact(cpu,resources?.mission,resources?.map)))||!isStockArcadeNarutoFirstStage(resources?.mission)||
@@ -194,6 +196,8 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   const handlers=sasukePlayer?{stepActor:sasukePlayer.stepActor,pushBodies:sasukePlayer.pushBodies,resolveContacts:sasukePlayer.resolveContacts,starting:true}:{stepActor:makeLocalStockStep({narutoJ,capabilities:{p1:["walk","jump"],p2:["walk","jump"]}}),
     pushBodies:pushLocalStockBodies,resolveContacts:resolveLocalStockContacts,starting:true};
   const cpuDash=play?.cpuDash??null;
+  if(initialArcade&&play)play.drawArcadeNarutoJ2=(ctx,a)=>ownsStockArcadeCpuNarutoJ2(a,resources.mission,resources.map,play.arcadeNarutoJ2)&&
+    play.arcadeNarutoJ2.draw(ctx,a.frame,a.renderX??a.x,a.renderY??a.y,a.facing);
   let actionAdmissionBoundary=null;
   const regularActor=play?wrapNarutoZhao3Actor(makeLocalStockStep({narutoJ,
     capabilities:{p1:["walk","jump","ground-j1","ground-j2",...(ichigoGuard?["ichigo-guard"]:[]),...(groundU?["ichigo-ground-u"]:[])],p2:["walk","jump","ground-j1","guard"]}}),zhao3?.pack,zhao3?.audio.play,zhao3?.breakfall,arcadeZhao3Map):null;
@@ -217,6 +221,13 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
       const airJ=narutoAirJ?.step(a,b,k,c);if(airJ)return airJ;
       const projectile=narutoU?.step(a,b,k,c);if(projectile)return projectile;
       const dash=cpuDash?.step(a,b,k,c);if(dash)return dash;
+      if(initialArcade&&a.slot==="p2"){
+        const chain=stepStockArcadeCpuNarutoJ2(a,b,k,c,{mission:resources.mission,map:resources.map,pack:play.arcadeNarutoJ2});
+        if(chain)return chain;
+        if(a.active==="naruto-j-chain"||c.actionEnabled!==false&&k.attack&&a.actionGrants?.attack==="砍2"&&a.frame>=134&&a.frame<=139){
+          actionAdmissionBoundary="naruto-j2-ownership";return a;
+        }
+      }
       const next=regularActor(a,b,k,c);
       if(initialArcade&&a.slot==="p2"&&c.actionEnabled!==false&&k.zhao3&&next.active!=="zhao3"){
         actionAdmissionBoundary="naruto-zhao3-ownership";return a;
@@ -435,7 +446,8 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
         groundU.audio.play(battle.p1.cue.id);
       const playerGuardContact=(ichigoGuard||sasukePlayer)&&contact?.target==="p1"&&
         (contact.kind==="block"||contact.kind==="break") ? (play.guardBreak?contact:{...contact,kind:"block"}) : null;
-      const advanceNarutoFx=()=>play.narutoFx?.advance({animation:world.animation,swing:battle.tick!==previous.tick&&battle.p2.swingFrame===132,
+      const arcadeJ2Swing=initialArcade&&ownsStockArcadeCpuNarutoJ2(battle.p2,resources.mission,resources.map,play.arcadeNarutoJ2)&&battle.p2.chainCue===149;
+      const advanceNarutoFx=()=>play.narutoFx?.advance({animation:world.animation,swing:battle.tick!==previous.tick&&(battle.p2.swingFrame===132||arcadeJ2Swing),
         contact:["p2","kon"].includes(counterContact?.attacker)&&!["block","break"].includes(counterContact.kind)?counterContact:null});
       // The original F132 swing sound fires inside actor animation, before
       // checkHit emits #14 (guard) and #6 (break_def). Keep other paths intact.
