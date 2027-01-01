@@ -15,9 +15,10 @@ const exactFloor=a=>a?.active==="move"&&a.pose==="idle"&&a.frame===1&&a.cachedBo
   a.actionState===0&&a.alive===true&&a.grounded===true&&a.y===570&&a.vecX===0;
 // FighterMcCtrler.renderFloorAction dispatches the held mode-0 assist
 // before movement and attacks. FighterEventCtrl reuses the team's assister.
-const groundedOwner=a=>a.id==="ichigo"&&a.alive&&a.grounded&&(a.actionState===0||a.actionState===20);
+const groundedOwner=(a,independent)=>(a.id==="ichigo"||independent&&a.id==="ichigo_wanjie"&&a.actorSymbol===1168)&&
+  a.alive&&a.grounded&&!a.inAir&&(a.actionState===0||a.actionState===20&&!a.defenseHiting);
 
-export function beginTrainingKonWall(old,{input={},paused=false,effectAnimation=false}={}){
+export function beginTrainingKonWall(old,{input={},independent=false,paused=false,effectAnimation=false}={}){
   let {actor,buff,contactEligible}=old;
   let visualEffects=[...old.visualEffects],powerEffects=[...old.powerEffects];
   const held=input.assist===true,events=[];
@@ -52,7 +53,7 @@ export function beginTrainingKonWall(old,{input={},paused=false,effectAnimation=
       if(owner.slot!=="p1")return owner;
       buff=stepStockKonPowerBuff(buff,{ownerId:"p1",ownerRendered:true});
       if(buff?.finished)powerEffects=powerEffects.filter(effect=>effect.kind!=="sustain");
-      if(!allowSummon||!held||owner.fzqi<100||!groundedOwner(owner)||opponent.id!=="naruto")return owner;
+      if(!allowSummon||!held||owner.fzqi<100||!groundedOwner(owner,independent)||opponent.id!=="naruto")return owner;
       if(sequential&&(!exactFloor(owner)||keys.left||keys.right||keys.up||keys.down||keys.attack||keys.jump))return owner;
       spawned=true;
       contactEligible=true;
@@ -83,7 +84,7 @@ export function beginTrainingKonWall(old,{input={},paused=false,effectAnimation=
       const hit=resolveStockKonStandingContact(actor,victim,{animation:true});
       if(!hit)return pair;
       contactEligible=false;
-      if(hit.sourceFrame!==63)return pair;
+      if(!independent&&hit.sourceFrame!==63)return pair;
       contact=hit;
       return {...pair,p1:award(pair.p1,hit.ownerQiDelta),
         p2:award(applyLocalStockHurt(victim,hit),hit.targetQiDelta),freeze:hit.freeze,contacts:freeze([hit])};

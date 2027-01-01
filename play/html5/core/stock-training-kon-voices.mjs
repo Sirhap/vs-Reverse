@@ -10,7 +10,7 @@ const pointerEvents=new Set(["pointerdown","pointerup","touchstart","click"]);
 
 function isStockKonNormalContact(contact){
   return contact?.kind==="hit"&&contact.id==="atm1"&&contact.attacker==="kon"&&
-    contact.target==="p2"&&contact.hitType===2&&contact.sourceFrame===63;
+    contact.target==="p2"&&contact.hitType===2&&contact.sourceFrame>=37&&contact.sourceFrame<=64;
 }
 
 /** Mode40's assist audio adapter only. The engine owns simulation admission

@@ -398,7 +398,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
    }
    ulqSlow.effectAnimation=effect.effectAnimation;
   }
-  const konLane=prior.kon?beginTrainingKonWall(prior.kon,{...effect,input:sampled[0]}):null;
+  const konLane=prior.kon?beginTrainingKonWall(prior.kon,{...effect,input:sampled[0],independent:!!prior.garra&&!sequential}):null;
   const saiLane=prior.sai?beginTrainingSaiWall(prior.sai,{...effect,input:sampled[0],frames:owner.resources.sai.media.frames.ink,random:owner.effectRandom}):null;
   const tentenLane=prior.tenten?beginTrainingTentenWall(prior.tenten,{...effect,input:sampled[0],media:owner.resources.tenten,stage:owner.resources.map.stage}):null;
   const shikamaruLane=prior.shikamaru?beginShikamaruWall(prior.shikamaru,{...effect,input:sampled[0],media:owner.resources.shikamaru,stage:owner.resources.map.stage}):null;
@@ -572,7 +572,7 @@ export function stepStockTrainingWorld(prior,inputs=none,{paused=false,flags,eff
     onHitstopRestart(){restarted=true;}}:activeHooks;
   const bp=hasTrainingIchigoThirdJ(owner.resources)&&hasTrainingIchigoGroundU(owner.resources)?ichigoBishaPack:null;
   const withBisha=bp?wrapIchigoGroundBishaWorld(world,bp,before,{upper:ichigoUpperPack,superArt:ichigoSuperPack,allowEntry:prior.kon?.buff?.finished!==false&&!world.pauseWorld}):world;
-  const withBankai=bp&&bankaiPack?wrapBankaiPlayerWorld(withBisha,bankaiPack,before,{allowEntry:prior.kon?.buff?.finished!==false&&!world.pauseWorld,guardArt:owner.resources.p2.guard}):withBisha;
+  const withBankai=bp&&bankaiPack?wrapBankaiPlayerWorld(withBisha,bankaiPack,before,{konLane:!sequential&&garraLane?konLane:null,allowEntry:prior.kon?.buff?.finished!==false&&!world.pauseWorld,guardArt:owner.resources.p2.guard}):withBisha;
   const withForms=bp&&halfFormPack?wrapBankaiPlayerWorld(withBankai,halfFormPack,before,{allowEntry:prior.kon?.buff?.finished!==false&&!world.pauseWorld}):withBankai;
   const withBurst=bp?wrapFirstIchigoBurstWorld(withForms,bankaiPack?.burst,before):withForms;
   let next=manuallyPaused?{...before,outerTick:before.outerTick+1,animation:false,contacts:none}:

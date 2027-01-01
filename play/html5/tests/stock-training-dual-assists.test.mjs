@@ -52,3 +52,11 @@ test("a guarding owner can summon and holding assist retries only when the gauge
   }
   assert.fail("held assist never retried after recovery");
 });
+test("close range accepts the first genuine Kon hit before F63 exactly once",()=>{
+  const step=setup();
+  for(let n=0;n<52;n++)step([{}, {left:true}]);
+  step();step([on,{}]);
+  const hits=Array.from({length:265},()=>step()).flatMap(r=>r.contacts);
+  assert.equal(hits.length,1);
+  assert(hits[0].attacker==="kon"&&hits[0].sourceFrame>=37&&hits[0].sourceFrame<63);
+});

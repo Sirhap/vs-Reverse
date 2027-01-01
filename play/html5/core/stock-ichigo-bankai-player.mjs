@@ -1,3 +1,4 @@
+import {applyBankaiKonOwnerPower} from "./stock-kon-owner-power.mjs";
 import {isStockIchigoWanjieDash} from "./stock-ichigo-wanjie-dash.mjs";
 import {loadOriginalStockEnergyBurst} from "./original-stock-energy-burst.mjs";
 import {stepBankaiBurstPlayer,resolveBankaiBurstContact,resolveBankaiBurstSteel} from "./stock-ichigo-bankai-burst.mjs";
@@ -109,7 +110,11 @@ function contact(p,a,b,c){
   if(!fly)return {p1:a,p2:b};
   return {p1:{...a,qi:Math.min(300,a.qi+(groundBisha||superBisha?0:.17*jab.power))},p2:{...b,...fly.state,active:"ground-u-fly",groundUFly:fly.state,groundUFlyEvents:fly.receipt.events,defenseActive:false,isDefensing:false,defenseHiting:false,qi:Math.min(300,b.qi+Math.min(20,.08*jab.power))},contacts:F([h]),freeze:24};
  }
- if(r1){const h=hit(a,b,jab,r1),hurt=applyLocalStockHurt(b,h);
+ if(r1){
+  const raw=hit(a,b,jab,r1);
+  const h=p.profile===bankai&&(second||a.active==="bankai-j")?applyBankaiKonOwnerPower(raw,c.konOwnerBuff)??raw:raw;
+  if(h!==raw)hits.add(h);
+  const hurt=applyLocalStockHurt(b,h);
   // hurtType=0: ordinary signed Naruto hurt frames, with gravity; never the knockdown/bounce route.
   if(groundU||air||third||upper)Object.assign(hurt,{active:"ichigo-j3-hurt",canBeHit:false,isAllowBeHit:false,dampingX:.1,dampingY:.5,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0,gravity:b.gravity??4,isApplyG:true,isFighter:true,isAlive:true,platformContact:b.platformContact??null,defending:false,defenseActive:false,isDefensing:false,defenseHiting:false,justDefenseFrames:0});
   return {p1:{...a,qi:Math.min(300,a.qi+.17*jab.power)},p2:{...hurt,qi:Math.min(300,b.qi+.08*jab.power)},contacts:F([h]),freeze:groundU||down||upper&&jab.hitType===6?24:3};}
@@ -174,7 +179,7 @@ function advancePlayer(p,a,b,input,c){
  const s=p.profile.stepJ(old,{animation:c.animation,constrainedX:j?fixed.x:old.x});
  return s.pose==="idle"?neutralActor({...a,...s,bankaiJ:null},c.animation):{...a,...s,active:"bankai-j",bankaiJ:s,cachedBodyFrame:c.animation?s.frame:a.cachedBodyFrame,attackEvent:!j?p.profile.jFrame:null};
 }
-export function wrapBankaiPlayerWorld(world,p,prior,{allowEntry=true,guardArt=null}={}){
+export function wrapBankaiPlayerWorld(world,p,prior,{allowEntry=true,guardArt=null,konLane=null}={}){
  if(!isBankaiPlayerPack(p)||prior.mode!==40||prior.stage!==XIANSHI_STAGE)return world;
  return {...world,pauseWorld:world.pauseWorld||bankaiFrozen(p,prior.p1)||bankaiGroundBishaFrozen(p,prior.p1)||bankaiUpperBishaFrozen(p,prior.p1)||bankaiSuperBishaFrozen(p,prior.p1)||bankaiFullFrozen(p,prior.p1),
   stepActor(a,b,input,c){
@@ -184,7 +189,10 @@ export function wrapBankaiPlayerWorld(world,p,prior,{allowEntry=true,guardArt=nu
     if(a.bankai.pose!=="idle")return sync(p,a,p.profile.step(p.cut,a.bankai,{animation:c.animation,constrainedX:a.x}));
     if(bankaiFullOwned(p,a))return a.fullTransform.pose==="idle"?advancePlayer(p.full,a,b,input,c):stepBankaiFullPlayer(p,a,c.animation);
     const q=pollBankaiFullPlayer(p,a,input,c);if(q)return q.actor??move(a,b,{},c);
-    return stepBankaiBurstPlayer(p,a,b,input,c,advancePlayer);
+    // The signed clip changes, but FighterMain and its assist gauge still belong to P1.
+    const owner=konLane?konLane.beforeActor(a,b,input):a;
+    const stepped=stepBankaiBurstPlayer(p,owner,b,input,c,advancePlayer);
+    return konLane?konLane.afterActor(stepped,c.animation):stepped;
    }
    if(allowEntry){const q=p.profile.poll(p.cut,a,input,{enabled:c.actionEnabled!==false,animation:c.animation});if(q)return q.state?{...sync(p,a,q.state),qi:0}:world.stepActor(a,b,{},c);}
    return world.stepActor(a,b,input,c);
@@ -193,6 +201,13 @@ export function wrapBankaiPlayerWorld(world,p,prior,{allowEntry=true,guardArt=nu
    if(!tagged(p,a))return world.pushBodies(a,b,c);const full=bankaiFullOwned(p,a),form=full?a.fullTransform:a.bankai,pack=full?p.full:p;if(form.pose!=="idle")return {p1:a,p2:b};
    const A=props(a,bankaiBody(pack,a),pack.profile.id,pack.profile.actor,pack.profile.heavy??3),B=props(b,place(bankaiThrowTargetBody(b),b),"naruto",737);
    const r=resolveStockTransformedBankaiBodyPush(A,B,{renderHit:true,gameSpeedPlus:.5},pack.cut,form);return r?{p1:{...a,x:r.xA},p2:{...b,x:r.xB}}:{p1:a,p2:b};
-  },resolveContacts(a,b,c){if(!tagged(p,a))return world.resolveContacts(a,b,c);const full=bankaiFullOwned(p,a),form=full?a.fullTransform:a.bankai;return form.pose==="idle"?contact(full?p.full:p,a,b,c):{p1:a,p2:b};}
+  },
+  resolveContacts(a,b,c){
+   if(!tagged(p,a))return world.resolveContacts(a,b,c);
+   const full=bankaiFullOwned(p,a),form=full?a.fullTransform:a.bankai;
+   if(form.pose!=="idle"||c.suppressContacts)return {p1:a,p2:b};
+   const pair=contact(full?p.full:p,a,b,c);
+   return konLane&&!full?konLane.afterContacts(pair,c):pair;
+  }
  };
 }
