@@ -13,12 +13,12 @@ J = T['_SPRITES']
 SHA = 'ec4a15a10168a533094d4e9911af78d983d2c7f3c4a5f5c63f9b80932f80e043'
 OUTER = (65536, 0, 0, 65536, -30, -505)
 GROUPS = {'dash':set(range(30,41)), 'motion':{1,*range(10,27),*range(46,71),*range(963,1001)},
-          'air':{*range(85,100),*range(101,130)}, 'air-bisha':set(range(479,564)), 'j1':set(range(131,145)),
+          'air':{*range(85,100),*range(101,130)}, 'air-bisha':set(range(479,564)), 'ground-bisha-entry':{478}, 'j1':set(range(131,145)),
           'chain':{*range(148,166),*range(168,189)},
           'direction-j':{*range(191,217),*range(235,269)},
           'ground-u':{*range(295,317),*range(338,368),*range(383,409)},
           'reactions':{*range(854,929),*range(939,950),*range(1040,1063),*range(1080,1107)}}
-CUES = {'air':{88:54,110:105},'air-bisha':{480:355,510:105,521:417},'dash':{},'motion':{968:629},'j1':{135:124},'chain':{152:124,169:143,171:146},'ground-u':{295:197,296:54,340:159,348:54,387:159,388:264},'direction-j':{194:159,195:124,238:184,245:146},'reactions':{939:611,949:618,1061:344}}
+CUES = {'air':{88:54,110:105},'air-bisha':{480:355,510:105,521:417},'ground-bisha-entry':{},'dash':{},'motion':{968:629},'j1':{135:124},'chain':{152:124,169:143,171:146},'ground-u':{295:197,296:54,340:159,348:54,387:159,388:264},'direction-j':{194:159,195:124,238:184,245:146},'reactions':{939:611,949:618,1061:344}}
 # Unlike Renji, no hurt/fly/die linkage exists in this SWF.
 VOICES = {}
 NESTED={15:16,44:4,49:4,596:10,628:74,627:6}
@@ -171,6 +171,8 @@ def export(assets,jar,out,only=None):
             assert len(art)==(f!=40)
             rr[f]=[art,marks[0] if marks else None]
         detached[416]=rr
+    if 'ground-bisha-entry' in groups:
+        assert rows[478][0][0][0]==350 and len(rows[478][0])==1 and rows[478][1]==(22499,0,0,87043,-255,-607) and rows[478][2] is None
     rasters={}
     with TemporaryDirectory() as tmp:
         tmp=Path(tmp); ids=','.join(map(str,sorted(leaves)))

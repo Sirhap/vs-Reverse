@@ -8,7 +8,7 @@ import {loadOriginalTentenType6,isOriginalTentenType6} from "./original-tenten-t
 import {loadOriginalIchigoHurtVoice,isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
 // Ordinary Byakuya F2 #640: exact affine source cels and native mono/stereo audio.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
-const pins=Object.freeze({"air-bisha":"045f47cad073a1a0b3f73592943121f47cda16dae4e2df8c5cdab1aa6721e52c",air:"89c1de896f292f1b4cfcd29da76cf61bb05e47521c0f1187c5c526fab686c09e",dash:"6640513983e97754ec243db88befd796a91e0d52700fb7122199e7314871ce65",motion:"2d5c36f039c8747d800b2d2b93f32a17f30bdbb82ac0f5d450435090b1b25665",
+const pins=Object.freeze({"ground-bisha-entry":"c4c3d19053fa9e46da4606359d0680d7545eafef2f5d825d59156626b78286b1","air-bisha":"045f47cad073a1a0b3f73592943121f47cda16dae4e2df8c5cdab1aa6721e52c",air:"89c1de896f292f1b4cfcd29da76cf61bb05e47521c0f1187c5c526fab686c09e",dash:"6640513983e97754ec243db88befd796a91e0d52700fb7122199e7314871ce65",motion:"2d5c36f039c8747d800b2d2b93f32a17f30bdbb82ac0f5d450435090b1b25665",
  j1:"265b944d4a6535172a8813670523f7bc4fcd456dabe4acfaa4a1d857c9a590db",
  "ground-u":"7b9980ad774161889df75df38355d675bcb81e7d33835e14c9d58e77fec81316",
  "direction-j":"6017ca93ea1bc7d0f05b11e0fce4a9a7e8a2c15a958b853fe354cd86f334e49c",
@@ -18,6 +18,7 @@ const own=new WeakMap();
 export const loadOriginalByakuyaDash=o=>load("dash",o),isOriginalByakuyaDash=p=>own.get(p)==="dash";
 export const loadOriginalByakuyaMotion=o=>load("motion",o),loadOriginalByakuyaFirstJ=o=>load("j1",o),loadOriginalByakuyaReactions=o=>load("reactions",o);
 export const loadOriginalByakuyaChain=o=>load("chain",o),isOriginalByakuyaChain=p=>own.get(p)==="chain";
+export const loadOriginalByakuyaGroundBishaEntry=o=>load("ground-bisha-entry",o),isOriginalByakuyaGroundBishaEntry=p=>own.get(p)==="ground-bisha-entry";
 export const loadOriginalByakuyaAirBisha=o=>load("air-bisha",o),isOriginalByakuyaAirBisha=p=>own.get(p)==="air-bisha";
 export const loadOriginalByakuyaAir=o=>load("air",o),isOriginalByakuyaAir=p=>own.get(p)==="air";
 export const loadOriginalByakuyaGroundU=o=>load("ground-u",o),isOriginalByakuyaGroundU=p=>own.get(p)==="ground-u";
