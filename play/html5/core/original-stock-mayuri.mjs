@@ -1,5 +1,7 @@
 // Mayuri F2 #474. Preserve outer vertical scaling, source envelope gains and registered voice identity.
 import {readWinnerAssetBytes,winnerDigest} from "./original-winner-actors.mjs";
+import {loadOriginalStockHeavyContact,isOriginalStockHeavyContact} from "./original-stock-heavy-hit.mjs";
+import {loadOriginalIchigoHurtVoice,isOriginalIchigoHurtVoice} from "./original-stock-ichigo-hurt-voice.mjs";
 const pins=Object.freeze({"motion":"23c246907a1f3f1763f917ef154b721c13ca12aded98e6f85d7a7a03b9156d96","j2":"fcf4af3757e8d5a689fe1e9e30e72bc3290d3830265b1a2de61a17e81310a887","j1":"d8f63086f3cf2c13cad11fc24cc138b9d21be50fc37c9063715e497b1233b82b","reactions":"d55304a54b52d7e005f974e520c65334542cebd650d3001594daf24b1e7570f9","dash":"0bd9bf423e8825188a950e2d0b89f91a892b811b070fc4192c476895906082cb"});
 const own=new WeakMap();
 export const loadOriginalMayuriSecondJ=o=>load("j2",o),isOriginalMayuriSecondJ=p=>own.get(p)==="j2";
@@ -66,4 +68,10 @@ async function load(group,{signal}={}){
   });
   own.set(pack,group);return pack;
  }catch{for(const im of image.values())im.close();return null;}
+}
+
+export async function loadMayuriTrainingExtras(signal){
+ const [mayuriJ2,mayuriHeavy,mayuriVoice]=await Promise.all([loadOriginalMayuriSecondJ({signal}),loadOriginalStockHeavyContact({signal}),loadOriginalIchigoHurtVoice({signal})]);
+ const fields={mayuriJ2,mayuriHeavy,mayuriVoice},ready=isOriginalMayuriSecondJ(mayuriJ2)&&isOriginalStockHeavyContact(mayuriHeavy)&&isOriginalIchigoHurtVoice(mayuriVoice);
+ return {ready,fields:ready?fields:{},dispose(){for(const p of Object.values(fields))p?.dispose();}};
 }
