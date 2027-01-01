@@ -54,7 +54,10 @@ try{
 
 
  const route=process.env.BVN_YIN_DASH_ROUTE??"motion",fullReady=z=>ready(z)&&z.f.p2.qi===300,launch=z=>z.f.p2.active==="dash"&&z.f.p2.frame===31;
- if(route==="motion"){
+ if(["wall-map","wall-camera"].includes(route)){
+ const {verifyDefaultYinDashWall}=await import("./helpers/verify-default-yin-dash-wall.mjs");
+ await verifyDefaultYinDashWall({p,read,wait,ready,press,rows,scenario:route.slice(5)});
+ }else if(route==="motion"){
   for(const face of [-1,1]){
    let w=await wait(fullReady,"idle before dash");const toward=face===-1?"ArrowLeft":"ArrowRight",away=face===-1?"ArrowRight":"ArrowLeft",gap=face*(w.f.p1.x-w.f.p2.x);
    if(gap<80){await press([away],z=>face*(z.f.p1.x-z.f.p2.x)>=85);await wait(ready,"actual away idle");}
