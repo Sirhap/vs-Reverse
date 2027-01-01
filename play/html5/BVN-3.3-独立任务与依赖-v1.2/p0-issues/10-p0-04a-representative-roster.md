@@ -1,6 +1,6 @@
 # P0-04a：代表角色完整招式清单
 
-**状态：** 认领中（分片 A/B/C1/C2/C3a-b/C4/D1：三人双队/首击、专属招表、普通一护地空鬼步原画声/共存、两露琪亚主动魂已验；其余仍在核验）
+**状态：** 认领中（分片 A/B/C1/C2/C3a-b/C4/D1/D2a：双队/首击、专属招表、一护地空鬼步/共存、两露琪亚主动魂及跨变身归属/新招倍率已验；其余仍在核验）
 
 **认领方：** Dot-03a（独立云端协作者，2027-01-01 21:54 UTC+08:00；03b 已完成，当前仅本票）
 
@@ -118,3 +118,14 @@ C3a 提取三件已签原素材按 manifest / PNG / WAV 三重 SHA 验证、真�
 - Node 46/46：`node --test tests/stock-rukia-naruto-practice.test.mjs tests/stock-training-kon-world.test.mjs tests/stock-kon-assist-state.test.mjs tests/stock-kon-owner-power.test.mjs tests/stock-kon-assist-contact.test.mjs tests/stock-kon-audio.test.mjs tests/stock-mode40-shared-audio.test.mjs tests/local-round-audio-sfx-gain.test.mjs`。实际 canonical 静态入口服务目录 play，`CHROMIUM_PATH=/tmp/chromium BVN_PREVIEW_URL=http://127.0.0.1:8855/html5/ BVN_RUKIA_ACTIVE_ASSIST=1 node tests/stock-default-rukia-training.browser.mjs`；始解触屏另设 `BVN_RUKIA_SHIKAI_DIRECT=1 BVN_RUKIA_TOUCH=1`。原义骸独立回归 `BVN_GIGAI_BURST=1 node tests/stock-default-rukia-training.browser.mjs`（同 URL/Chromium 配置）。普通一护原默认 Kon `BVN_DEFAULT_ENTRY=1 node tests/stock-training-kon.browser.mjs` 独立真实回归仍通过（触控、实际 F63→F69→F101、23原演员格、6真音源、120回调复位及原标题）。离线清单 `c503414732586acade69078cf0ae58fdf0cdf6c31b9c745ce3032947f27cfc4e` 已验。
 
 仍需核对真实变身跨形态的持续 owner 归属与同一票所需跨席操作、P2主动援助/必要原素材、增益特殊及防御源边界，以及已有 G/A/X 的实际历史证据矩阵。本片不改变原279票状态，也不关闭本票。
+
+
+### D2a：真实魂存在时义骸→始解，保留主人 Buff、区分新形态 HitVO，并验证清场
+
+原 `FighterEffectCtrl.startWanKai → EffectCtrl.wanKai` 只注册 justRenderAnimate；普通逻辑冻结，FighterMain.render 因此不调用 FighterBuffCtrler.render（该 hold 5秒是300次真实主人 render 而非动画回调），但 renderAnimate/FZ 及独立 EffectView 继续走。更关键：原 `decompiled/fighters/rukia/scripts/rukia_fla/MainTimeline.as` F3 重复 defineAction("k1", power30 等)；`FighterHitModel.addHitVO` L62–68 new HitVO 并覆盖 id，`HitVO.powerRate` 默认1；原 `FighterCtrler.doWanKai` 只切 MC 根帧，非 attackRate setter。主人已持有的1.3属性和 buff 仍保留，但新注册形态 HitVO 普通J先按1实际30；新的魂 F69 重新写 attackRate setter 刷新当前 HitVO 后才实际39，过期写回1。实现保持真实 source owner 与已定义地面动作，不虚构原倍率跨新注册表。
+
+- 红：D1 无参默认义骸实际召魂并在F69后真实 J+K 进入变身，独占切入期间原主人 buff 被错误消费，断言失败。绿：实际134次独占外回调内，旧#499→新#952原开场，Kon 普通演员固定F72且位置不动、第二席真实帧/位姿/HP固定；主人 buff 剩余294→294不消耗，独立 sustain age3→69、施术者FZ实际约11→24.2（只动画回复、不提前恢复训练FZ）；实际原标题源变身特写、[4,330,651] 三原声音效播放通过。
+- 完整链：同一原魂恢复至F101，变身后实际新中立J原 power30→实扣30（owner buff仍1.3而新 HitVO rate1），实际 P2 Numpad1 对新#952 命中扣20到980，证明 P2 未得到 P1 属性。新形态真实 FZ 满100后再按 O，实际召同 P1 魂，F69 写回 attackRate1.3/resumeValue1（不堆叠）；第二个原效果完整播放 #20/#8/#19/#44/#20，第一、二次原音合计十次，全部 running；实际新中立J扣39，真实主人时钟过期后本体再次扣30。第三次实际 O 召出新形态魂时仍可正常暂停，经真实原菜单返回标题（并非干净空场先离开），后续900ms无旧原图或旧声音启动；实际记录共11个魂源音启动。
+- 复验：静态服务目录 play，`CHROMIUM_PATH=/tmp/chromium BVN_PREVIEW_URL=http://127.0.0.1:8858/html5/ BVN_RUKIA_ACTIVE_ASSIST=transform node tests/stock-default-rukia-training.browser.mjs`。真实默认 P1 O→J+K→双席 J→O→实际倍率→原菜单返回；相关 Node `node --test tests/stock-rukia-naruto-practice.test.mjs tests/stock-training-kon-world.test.mjs tests/stock-kon-assist-state.test.mjs tests/stock-kon-owner-power.test.mjs` 23/23。另 `BVN_RUKIA_ACTIVE_ASSIST=1` 同默认入口分别真实义骸键盘、`BVN_RUKIA_SHIKAI_DIRECT=1 BVN_RUKIA_TOUCH=1` 直接始解触控，均 F63扣10、实际各205原图、源声5次及 Type2 hit PCM1次、普通J39、FZ100恢复并退出0。离线清单 dbe693c0652bca398a1a77d7e1c93c64bec1eb7cc01a68bc6dc10a08a6882411 已验。
+
+本片补足真实变身跨形态主人资源与新招、P2真实普通反击和活动魂清场，尚未验证对称主动 P2 Garra、其他援助组合/防御特殊倍率及代表角色全部 G/A/X 正式入口。下片优先 P2 Garra 共享原签引擎、真实双席召唤及两形态被实际攻击。仍不关闭本票或原279票。

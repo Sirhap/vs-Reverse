@@ -144,7 +144,7 @@ export function createStockRukiaNarutoPractice({initialPortrait,initialDefinitio
   const recovery=training?createStockTrainingRestoreState({p1:trainingSeat(1000,0),p2:trainingSeat(1000,0)}):null;
   if(konResources&&(!training||!isVerifiedStockBattleResources(konResources)||konResources.mode!==40||
      konResources.p1.rukia.id!==(direct?"rukia_shijie":"rukia")||!verifyStockTeamAssistMedia("kon",konResources.kon)))throw TypeError("Signed Mode40 Rukia Kon match required");
-  const state=lab(p1,{p2,...(konResources?{kon:createTrainingKonLane(),p1Fz:100}:{}),burstPack:training?burstPack:null,p1Burst:null,burstGap:0,allowWanKai:training&&allowWanKai===true,allowThrows:training&&allowThrows===true,allowAirJump:training&&allowAirJump===true,allowAirJ:training&&allowAirJ===true,allowAirU:training&&allowAirU===true,allowAirDash:training&&allowDash===true&&allowAirDash===true,allowDash:training&&allowDash===true,p1Overload:false,allowSuperBisha:training&&allowSuperBisha===true,allowAirBisha:training&&allowAirBisha===true,allowGroundBisha:training&&allowGroundBisha===true,restore:recovery?.state??null,p1Hp:1000,p2Hp:1000,allowGuard:allowGuard===true,
+  const state=lab(p1,{p2,...(konResources?{kon:createTrainingKonLane(),p1Fz:100,p1HitRate:1}:{}),burstPack:training?burstPack:null,p1Burst:null,burstGap:0,allowWanKai:training&&allowWanKai===true,allowThrows:training&&allowThrows===true,allowAirJump:training&&allowAirJump===true,allowAirJ:training&&allowAirJ===true,allowAirU:training&&allowAirU===true,allowAirDash:training&&allowDash===true&&allowAirDash===true,allowDash:training&&allowDash===true,p1Overload:false,allowSuperBisha:training&&allowSuperBisha===true,allowAirBisha:training&&allowAirBisha===true,allowGroundBisha:training&&allowGroundBisha===true,restore:recovery?.state??null,p1Hp:1000,p2Hp:1000,allowGuard:allowGuard===true,
     allowChain:training&&allowChain===true,allowFinisher:training&&allowChain===true&&allowFinisher===true,
     allowMode40DownUHp:training&&allowDownU===true&&allowMode40DownUHp===true,allowMode40J1Hp:training&&allowMode40J1Hp===true,allowJ1GuardBreak:training&&allowJ1Guard===true&&allowJ1GuardBreak===true,allowJ1Guard:training&&allowJ1Guard===true,p2Energy:100,p2EnergyCooldown:0,allowDownU:training&&allowDownU===true,allowUpU:training&&allowUpU===true,allowUpJ:training&&allowUpJ===true,allowDownJ:training&&allowDownJ===true,allowGroundU:training&&allowGroundU===true,p2Qi:recovery?.receipt.seats.p2.qi??0,
     p1Energy:100,p1Qi:recovery?.receipt.seats.p1.qi??0,p1EnergyCooldown:0,p1GuardGrace:0,p1Mode:direct?"shikai":"walk",p2Mode:"idle",p1Warm:false,p2Warm:false,
@@ -240,8 +240,9 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
       p1Fz=konLane.afterActor(owner,animation).fzqi;
       if(konLane.spawned)in1={...in1,assist:false};
     }else if(cinematic&&worldRan&&!konPaused){
-      const owner=konOwner(p1,p1Mode,p1Hp,p1Qi,p1Fz);konLane.renderExclusiveOwner(owner);
-      p1Fz=konLane.afterActor(owner,animation).fzqi;
+      // Original bisha/wanKai registers justRenderAnimate, not justRender:
+      // FZ is animated but FighterBuffCtrler.render is not called.
+      p1Fz=konLane.afterActor(konOwner(p1,p1Mode,p1Hp,p1Qi,p1Fz),animation).fzqi;
     }
   }
 
@@ -1069,7 +1070,14 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
   // HitVO.power is unchanged for authored Qi/reaction, but getDamage()
   // truncates base * owner.attackRate. Keep the signed subordinate hit
   // receipt intact; the match's public receipt records the actual debit.
-  const rate=kon?.state.buff?.finished===false?kon.state.buff.attackRate:1;
+  // The owner and its buff survive a source form change. The new root
+  // defineAction calls replace HitVOs with default powerRate=1, however.
+  // Only another attackRate setter (a fresh Kon F69 grant or expiry) writes
+  // the current form's registered hit table.
+  let rate=old.p1HitRate??1;
+  if((old.p1.actorSymbol??499)!==(p1.actorSymbol??499))rate=1;
+  if(kon?.evidence.events.some(e=>e.type==="kon-owner-power"))rate=kon.state.buff.attackRate;
+  if(kon?.state.buff?.finished!==false)rate=1;
   if(running&&rate!==1&&contact?.attackerSeat===1&&contact.targetSeat===2&&
      contact.kind!=="block"&&contact.kind!=="break"&&Number.isFinite(contact.hitVO?.power)&&
      Number.isFinite(contact.hpBefore)&&p2Hp===Math.max(0,contact.hpBefore-contact.hitVO.power)){
@@ -1090,7 +1098,7 @@ export function stepStockRukiaNarutoPractice(old,{p1:in1={},p2:in2={}}={},{
   }
   const throwWalkWarm=old.allowThrows&&p1Mode==="walk"&&(running&&animation||old.p1Mode==="walk"&&old.p1.frame===p1.frame&&old.throwWalkWarm)===true;
   if(burst&&!burst.steelFrames&&!burst.fx)burst=null;
-  const s=lab(p1,{p2,...(kon?{kon:kon.state,p1Fz}:{}),burstPack:old.burstPack,p1Burst:burst,burstGap,allowWanKai:old.allowWanKai,allowThrows:old.allowThrows,catchJ,catchU,throwWalkWarm,allowAirJump:old.allowAirJump,allowAirJ:old.allowAirJ,allowAirU:old.allowAirU,allowAirDash:old.allowAirDash,allowDash:old.allowDash,p1Overload,allowSuperBisha:old.allowSuperBisha,allowAirBisha:old.allowAirBisha,allowGroundBisha:old.allowGroundBisha,restore:recovery?.state??null,p1Hp,p2Hp,p1Mode,p2Mode,p1Warm,p2Warm,p1JustResumed,p1J:rawKeys.attack===true,p1K:rawKeys.jump===true,p1U:rawKeys.skill===true,p2J,p2Down:in2.down===true,p2Qi,
+  const s=lab(p1,{p2,...(kon?{kon:kon.state,p1Fz,p1HitRate:rate}:{}),burstPack:old.burstPack,p1Burst:burst,burstGap,allowWanKai:old.allowWanKai,allowThrows:old.allowThrows,catchJ,catchU,throwWalkWarm,allowAirJump:old.allowAirJump,allowAirJ:old.allowAirJ,allowAirU:old.allowAirU,allowAirDash:old.allowAirDash,allowDash:old.allowDash,p1Overload,allowSuperBisha:old.allowSuperBisha,allowAirBisha:old.allowAirBisha,allowGroundBisha:old.allowGroundBisha,restore:recovery?.state??null,p1Hp,p2Hp,p1Mode,p2Mode,p1Warm,p2Warm,p1JustResumed,p1J:rawKeys.attack===true,p1K:rawKeys.jump===true,p1U:rawKeys.skill===true,p2J,p2Down:in2.down===true,p2Qi,
     allowMode40DownUHp:old.allowMode40DownUHp,allowMode40J1Hp:old.allowMode40J1Hp,allowJ1GuardBreak:old.allowJ1GuardBreak,allowJ1Guard:old.allowJ1Guard,p2Energy,p2EnergyCooldown,allowDownU:old.allowDownU,allowUpU:old.allowUpU,allowUpJ:old.allowUpJ,allowDownJ:old.allowDownJ,allowGroundU:old.allowGroundU,allowGuard:old.allowGuard,allowChain:old.allowChain,allowFinisher:old.allowFinisher,p1Energy,p1Qi,p1EnergyCooldown,p1GuardGrace,
     shikaiBullets:freeze(shikaiBullets),shikaiBulletSerial,freeze:freezeCount,tick:old.tick+1});
   if(konResources){konOwners.set(s,konResources);konReceipts.set(kon.evidence,konResources);}

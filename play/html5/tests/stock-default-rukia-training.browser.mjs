@@ -68,7 +68,7 @@ async function run(){
   if(process.env.BVN_SHIKAI_GROUND_U==="1"){const {recordShikaiGroundU}=await import("./helpers/verify-shikai-ground-u.mjs");await c.addInitScript(recordShikaiGroundU);}
   if(process.env.BVN_SHIKAI_AIR_J==="1"||process.env.BVN_SHIKAI_DASH_AIR_LINK){const {recordShikaiAirJ}=await import("./helpers/verify-shikai-air-j.mjs");await c.addInitScript(recordShikaiAirJ);}
   if(process.env.BVN_SHIKAI_CHAIN==="1"){const {recordShikaiChain}=await import("./helpers/verify-shikai-chain.mjs");await c.addInitScript(recordShikaiChain);}
-  if(verifyWanKai){const {recordWanKai}=await import("./helpers/verify-rukia-wankai.mjs");await c.addInitScript(recordWanKai);}
+  if(verifyWanKai||process.env.BVN_RUKIA_ACTIVE_ASSIST==="transform"){const {recordWanKai}=await import("./helpers/verify-rukia-wankai.mjs");await c.addInitScript(recordWanKai);}
   if(verifyAirDash||!directShikai&&process.env.BVN_RUKIA_AIR_OVERLOAD){const {recordRukiaAirDash}=await import("./helpers/verify-rukia-air-dash.mjs");await c.addInitScript(recordRukiaAirDash);}
   if(verifyDash){const {recordRukiaDash}=await import("./helpers/verify-rukia-dash.mjs");await c.addInitScript(recordRukiaDash);}
   if(verifyThrows){const {recordThrows}=await import("./helpers/verify-rukia-throws.mjs");await c.addInitScript(recordThrows);}
@@ -199,7 +199,23 @@ async function run(){
       }
       assert.deepEqual(errors,[]);return;
     }
-    if(process.env.BVN_RUKIA_ACTIVE_ASSIST){const {verifyRukiaActiveAssist}=await import("./helpers/verify-rukia-active-assist.mjs");await verifyRukiaActiveAssist({p,c,until,directShikai,touchCombat});assert.deepEqual(errors,[]);return;}
+    if(process.env.BVN_RUKIA_ACTIVE_ASSIST){
+      const {verifyRukiaActiveAssist}=await import("./helpers/verify-rukia-active-assist.mjs");
+      await verifyRukiaActiveAssist({p,c,until,directShikai,touchCombat});
+      if(process.env.BVN_RUKIA_ACTIVE_ASSIST==="transform"){
+        await p.keyboard.down("Escape");const pause=await until(w=>w.g.pause?.open,"active source assist pause");await p.keyboard.up("Escape");
+        assert(pause.g.r.kon.visible,"must leave the actual existing assist alive, not a clean empty scene");
+        const titleButton=pause.g.pause.paint.rows.find(r=>r.key==="game-title");
+        await middle(titleButton);await p.clock.runFor(80);await middle(titleButton);
+        const confirm=await until(w=>w.g.pause?.titleConfirm?.tweenProgress===1,"real original exit confirmation");
+        const yes=confirm.g.pause.titleConfirm.paint.rows.find(r=>r.key==="yes"||r.action==="yes");
+        await middle(yes);await p.clock.runFor(80);await middle(yes);await until(w=>w.t.phase==="title"&&w.t.gen>menu.t.gen,"actual title after Kon teardown");
+        const before=await p.evaluate(()=>structuredClone(window.__rukiaKon));await p.clock.runFor(900);
+        const after=await p.evaluate(()=>structuredClone(window.__rukiaKon));assert.deepEqual(after,before,"destroyed battle cannot draw or start stale Kon voices on the genuine title");
+        console.log(JSON.stringify({activeKonReturn:true,noStaleCanvasOrPcm:true,sourceStarts:before.voice.length}));
+      }
+      assert.deepEqual(errors,[]);return;
+    }
     const cdp=touchCombat?await c.newCDPSession(p):null;
     const down=async key=>{
       if(!cdp)return p.keyboard.down(key);
