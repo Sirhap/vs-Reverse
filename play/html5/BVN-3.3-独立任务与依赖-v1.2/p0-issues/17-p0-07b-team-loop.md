@@ -12,7 +12,7 @@
 
 ## 验收
 
-- [ ] 双方分别真实换至少一位，并覆盖一方三人全部 KO，由队伍规则判定输赢；电脑后继真实作战。
+- [x] 双方分别真实换至少一位，并覆盖一方三人全部 KO，由队伍规则判定输赢；电脑后继真实作战。
 - [ ] 整个比赛含胜和负/返回路径、队伍资源分离、暂停/继续/超时语义原证；新队伍不继承上一局。
 - [ ] 完整真实菜单→选队→实战→队伍结果→再开，不用单人胜负页面冒充。
 
@@ -23,3 +23,10 @@
 ## 认领与实证
 
 - 基线 `7998104c`；07a及05b均已完成并发布。先独立复审历史正式Mode12真双方替换、三名实际KO及五轮队伍终局、原资源与失败返回证据，拆清已验和真正缺口；只对本票范围做整队胜负、队伍资源、暂停/继续/计时、真实胜负/回选和再开实机红绿、双轴审查。不得以单人两胜或已知局部换人代替整队。08a已就绪，其他独立执行方按实际认领；原Dot只认领07b，不抢08a或旧角色票。
+
+### A：真实双席换人、三KO整队终局及后继CPU（已验）
+
+- 独立规格复审旧 TEAM-1（`issues/034-team-1.md` 真实候选KO三人淘汰与两种真实五局最终3:2/2:3），07a A 历史证据。`2d4bcd57`：`BVN_TEAM_BATTLE=series-ko node play/html5/tests/stock-team-selection.browser.mjs`，无参正式Mode12 P1一护/露琪亚/恋次、P2鸣人/Chad/佐助，物理按键；原候选鸣人HP500→0（J1/J2 12次）、Chad及佐助500→0（J1各13次），各真实原受击/弹地/倒地/死亡1033/1061/1070、859/887/896、798/826/835及原死亡/KO效果声音。三轮独立真实败者0、owned KO 和 active 下一员签名，原整队3:0、round4→原空队选人，旧媒体所有权注销、真实新触屏选择第一位。既有夹具初始化合法50%/30s存档而非实点OPTION，但未注入战斗随机/HP/时钟；绝非三次TIME冒充KO。未据此称已进行第二场真实对局。
+- `994ac999`：`BVN_TEAM_BATTLE=player-naruto-loss-lee-fourth-bisha BVN_TEAM_HIGH_RENJI=1 BVN_TEAM_HIGH_RENJI_RESULT=1|2 node play/html5/tests/stock-team-selection.browser.mjs` 两次真实五局原3:2/2:3，P1、P2实际各换两位、四独立退役实体；P1小李真实败后新恋次、P2佐助保留原实体，原气/HP继承/原I实际300伤及末轮恋次/佐助互击已证、真实原胜姿和独立PCM、终局返回空队及再次新触屏。自然CPU、未直接注入气/血/RNG。两样本末轮为实际TIME，不把其认作三KO；旧反向 `c23fb678 p1-series-ko-second|last` 也只是混合KO与TIME。两场类别合起来覆盖票文的双席替换和一方三人全KO；不扩称同一局双边替换且一方全三KO的额外组合，亦不声称全角色可战。
+- `12198e41` `player-naruto-ko / BVN_TEAM_CPU_REBUILD=1` 真实OPTION与P2新鸣人原独立CPU初始、F132真20伤；`4b7d2c62` `player-naruto-loss / BVN_TEAM_CPU_PRESERVE=1` 真P1换小李、旧存活CPU一护原追击连续重绑、F131真40伤；实际后继CPU独立输入与原音画。03b 的 `kon-ko-swap` 固定合法RNG回放保留原援助清理证据，但不用作自然CPU论证。
+- 原 GameCtrl.as:640–729 / GameRunFighterGroup：按队伍三原槽和败者后继决定胜负，不走单人两胜结算；投影 `stock-team-round-rules.mjs` 不能自行签真实结果，`stock-team-battle-world.mjs` 仅 owned 实际 Mode12 KO/TIME、原资源签名才 applySettlement 并发 owned exit。已独立规格复审当前5223f027及07a真身份/CPU/活弹，不重复已充分验历史浏览器；本第一验收项通过，剩余真两场连续重开完整10签、非零终KO原clock余数、Mode12真暂停/继续/标题确认为明确后续验收，第二/三项未勾。
