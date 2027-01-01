@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Extract ordinary Byakuya #640 from the supplied BVN3.3 ZIP's original members."""
-import argparse, io, json, math, runpy, struct, subprocess, wave
+import argparse, io, json, math, runpy, struct, subprocess, wave, zlib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree as ET
@@ -13,12 +13,12 @@ J = T['_SPRITES']
 SHA = 'ec4a15a10168a533094d4e9911af78d983d2c7f3c4a5f5c63f9b80932f80e043'
 OUTER = (65536, 0, 0, 65536, -30, -505)
 GROUPS = {'dash':set(range(30,41)), 'motion':{1,*range(10,27),*range(46,71),*range(963,1001)},
-          'air':{*range(85,100),*range(101,130)}, 'j1':set(range(131,145)),
+          'air':{*range(85,100),*range(101,130)}, 'air-bisha':set(range(479,564)), 'j1':set(range(131,145)),
           'chain':{*range(148,166),*range(168,189)},
           'direction-j':{*range(191,217),*range(235,269)},
           'ground-u':{*range(295,317),*range(338,368),*range(383,409)},
           'reactions':{*range(854,929),*range(939,950),*range(1040,1063),*range(1080,1107)}}
-CUES = {'air':{88:54,110:105},'dash':{},'motion':{968:629},'j1':{135:124},'chain':{152:124,169:143,171:146},'ground-u':{295:197,296:54,340:159,348:54,387:159,388:264},'direction-j':{194:159,195:124,238:184,245:146},'reactions':{939:611,949:618,1061:344}}
+CUES = {'air':{88:54,110:105},'air-bisha':{480:355,510:105,521:417},'dash':{},'motion':{968:629},'j1':{135:124},'chain':{152:124,169:143,171:146},'ground-u':{295:197,296:54,340:159,348:54,387:159,388:264},'direction-j':{194:159,195:124,238:184,245:146},'reactions':{939:611,949:618,1061:344}}
 # Unlike Renji, no hurt/fly/die linkage exists in this SWF.
 VOICES = {}
 NESTED={15:16,44:4,49:4,596:10,628:74,627:6}
@@ -76,7 +76,7 @@ def export(assets,jar,out,only=None):
                 k,b=26,bytes([flag])+b[2:n] if k==70 else bytes([flag])+b[1:n]
         elif k==28:filtered.discard(W['u16'](b))
         if k==15 and f in wanted:
-            expected={348:bytes.fromhex('093011000001000000007c3eb23f'),171:bytes.fromhex('080100000000914fb950'),245:bytes.fromhex('080100000000914fb950'),939:bytes.fromhex('080100000000e433bd32'),949:bytes.fromhex('0ab8240000010000000007535555')}
+            expected={521:bytes.fromhex('0200990000'),348:bytes.fromhex('093011000001000000007c3eb23f'),171:bytes.fromhex('080100000000914fb950'),245:bytes.fromhex('080100000000914fb950'),939:bytes.fromhex('080100000000e433bd32'),949:bytes.fromhex('0ab8240000010000000007535555')}
             assert b[2:]==expected.get(f,b'\0')
             cues[f]=W['u16'](b)
         tags.append((k,b))
@@ -93,6 +93,11 @@ def export(assets,jar,out,only=None):
                 assert f in (90,91,92,110,111,112) and color==J['COLOR_IDENTITY']
                 mount=(63,(65536,0,0,65536,1156,917)) if f<100 else (104,(89468,0,0,116084,-476,313))
                 assert (sym,mat)==mount
+                mounts[f]=[sym,mat]
+                continue
+            if name=='shijie' and f in GROUPS['air-bisha']:
+                assert f in (521,522,523,524) and color==J['COLOR_IDENTITY']
+                assert (sym,mat)==(416,(65536,0,0,65536,966,-43))
                 mounts[f]=[sym,mat]
                 continue
             if name:
@@ -131,7 +136,7 @@ def export(assets,jar,out,only=None):
         expected_mats.update(dict.fromkeys(fs,mat))
     assert {f:rows[f][2] for f in wanted if rows[f][2] is not None}=={f:v for f,v in expected_mats.items() if f in wanted}
     if 'air' in groups:
-        assert set(mounts)=={90,91,92,110,111,112}
+        assert {f for f in mounts if f in GROUPS['air']}=={90,91,92,110,111,112}
         for sym,length in [(63,12),(104,15)]:
             child=g(39,sym);assert W['u16'](child,2)==length
             child_tags=list(W['tags'](child,4));assert not any(tag in (15,70) for tag,_ in child_tags)
@@ -147,6 +152,25 @@ def export(assets,jar,out,only=None):
                 assert marks==([list(expected)] if expected else []) and bool(art)==(sym!=104 or f!=15)
                 rr[f]=[art,marks[0] if marks else None]
             detached[sym]=rr
+    if 'air-bisha' in groups:
+        assert set(f for f in mounts if f in GROUPS['air-bisha'])=={521,522,523,524}
+        assert {f for f in GROUPS['air-bisha'] if rows[f][1] is not None}=={479,*range(527,564)}
+        child=g(39,416);assert W['u16'](child,2)==40
+        child_tags=list(W['tags'](child,4))
+        # Only a SoundStreamHead2 with no stream data; the actor F521 owns #417.
+        assert [(tag,b) for tag,b in child_tags if tag not in (0,1,26,28,43)]==[(45,bytes.fromhex('2f000000'))]
+        rr={}
+        for f,(_,slots) in J['tracked_frames'](child_tags,set(range(1,41))).items():
+            art=[];marks=[]
+            for _,(leaf,cm,name,color) in sorted(slots.items()):
+                assert color==J['COLOR_IDENTITY']
+                if name:assert leaf==5;marks.append([name,cm])
+                else:art.append([leaf,cm]);leaves.add(leaf)
+            expected='bsatm' if 7<=f<=29 else 'bs1atm' if 30<=f<=33 else None
+            assert marks==([[expected,(176648,0,0,224116,-1876,-2025)]] if expected else [])
+            assert len(art)==(f!=40)
+            rr[f]=[art,marks[0] if marks else None]
+        detached[416]=rr
     rasters={}
     with TemporaryDirectory() as tmp:
         tmp=Path(tmp); ids=','.join(map(str,sorted(leaves)))
@@ -164,18 +188,41 @@ def export(assets,jar,out,only=None):
         dest=out/('stock-byakuya-'+group);dest.mkdir(parents=True,exist_ok=True)
         used={s for f in frames for s,_,_ in rows[f][0]}
         used_leaves={l for s in used for l,_ in children[s]}
-        if group=='air':used_leaves.update(leaf for rr in detached.values() for art,_ in rr.values() for leaf,_ in art)
+        if group in ('air','air-bisha'):
+            symbols_for_group=(63,104) if group=='air' else (416,)
+            used_leaves.update(leaf for sym in symbols_for_group for art,_ in detached[sym].values() for leaf,_ in art)
         tiles={l:rasters[l] for l in sorted(used_leaves)}
         png,w,h,rects=W['build_atlas'](tiles);(dest/'actor.png').write_bytes(png)
         cells={l:[*rects[l],xy[0]/20,xy[1]/20] for l,(_,_,_,_,xy) in tiles.items()}
         faces={};audio={}
+        if group=='air-bisha':
+            # MainTimeline.frame2 defines 白哉1 as bsface1, linked #3.
+            assert any(k==76 and b'\x03\x00bsface1\x00' in v for k,v in t)
+            raw_face=g(36,3); assert raw_face[2]==5 and struct.unpack_from('<HH',raw_face,3)==(169,120)
+            argb=zlib.decompress(raw_face[7:]);assert len(argb)==169*120*4
+            with TemporaryDirectory() as q:
+                tmp=Path(q);T['ffdec'](jar,source,tmp,None,'3','image','png')
+                face=next(tmp.rglob('*.png')).read_bytes()
+            im=Image.open(io.BytesIO(face)).convert('RGBA');rgba=im.tobytes()
+            assert im.size==(169,120) and rgba[3::4]==argb[0::4]
+            opaque=0
+            for i in range(0,len(argb),4):
+                if argb[i]==255:
+                    assert rgba[i:i+3]==argb[i+1:i+4];opaque+=1
+            assert opaque>3000
+            (dest/'bisha-face.png').write_bytes(face)
+            faces['bisha']=dict(path='bisha-face.png',width=169,height=120,sha256=W['sha'](face),id=3,rgba=W['sha'](rgba),opaque=opaque)
         if group=='motion':
             for role,field in [('small','url'),('big','big_url'),('bar','bar_url'),('win','win_url')]:
                 name=fighter.find('face').get(field);buf=(assets.parent/name).read_bytes();im=Image.open(io.BytesIO(buf))
                 path=Path(name).name.replace('_','-');(dest/path).write_bytes(buf)
                 faces[role]=dict(path=path,width=im.width,height=im.height,sha256=W['sha'](buf),source=name)
         for sf,i in CUES[group].items():
-            if group=='air' and i==54:
+            if group=='air-bisha' and i==105:
+                with TemporaryDirectory() as q:audio[sf]=decode_sound(g,i,Path(q)/'sound-105.wav')
+                assert audio[sf]['sha256']=='ea0d1576b59b33f0a531891692f7a6013df9bc0592dcc2121c5ea4b3ab8b3bb9'
+                audio[sf]['path']='../stock-byakuya-air/sound-105.wav'
+            elif group=='air' and i==54:
                 with TemporaryDirectory() as q:audio[sf]=decode_sound(g,i,Path(q)/'sound-54.wav')
                 assert audio[sf]['sha256']=='04c146281d79ab47b64e19ef8fd72fd3bdfb4c67712dfadf928e9ed7cb92b19f'
                 audio[sf]['path']='../stock-byakuya-ground-u/sound-54.wav'
@@ -191,6 +238,7 @@ def export(assets,jar,out,only=None):
                 audio[sf]['path']='../stock-byakuya-direction-j/sound-159.wav'
             elif sf==348: audio[sf]={**audio[296],'inPoint44':0x1130,'levels':[0x3e7c,0x3fb2]}
             else:audio[sf]=decode_sound(g,i,dest/f'sound-{i}.wav',9400 if sf==949 else None)
+            if sf==521:audio[sf]['inPoint44']=153
             if sf in (171,245):audio[sf]['levels']=[0x4f91,0x50b9]
             if sf==939:audio[sf]["levels"]=[0x33e4,0x32bd]
             if sf==949:audio[sf]["levels"]=[0x5307,0x5555]
@@ -200,7 +248,8 @@ def export(assets,jar,out,only=None):
         m=dict(schema='byakuya-'+group+'/v1',actor=640,source=SHA,outer=OUTER,rows={f:rows[f] for f in sorted(frames)},
                children={s:children[s] for s in sorted(used)},cells=cells,faces=faces,audio=audio,voices=voices,
                atlas=dict(path='actor.png',width=w,height=h,sha256=W['sha'](png)))
-        if group=='air':m.update(mounts=mounts,detached=detached)
+        if group in ('air','air-bisha'):
+            m.update(mounts={f:v for f,v in mounts.items() if f in frames},detached={sym:detached[sym] for sym in symbols_for_group})
         if group=='ground-u':m['attackLabels']={**dict.fromkeys((299,300),'zh1atm'),**dict.fromkeys(range(350,356),'zh2atm'),**dict.fromkeys(range(387,398),'zh3atm'),**dict.fromkeys((400,401),'zh32atm')}
         if group=='chain':m['attackLabels']={153:'k2atm',154:'k2atm',171:'k3atm',172:'k3atm'}
         if group=='direction-j':m['attackLabels']={196:'kj1atm',197:'kj1atm',240:'kj21atm',241:'kj21atm',247:'kj2atm',248:'kj2atm'}
