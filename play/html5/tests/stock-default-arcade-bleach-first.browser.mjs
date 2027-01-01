@@ -11,6 +11,24 @@ assert(!url.search&&!url.hash);
 try{
  const c=await b.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:"block"}),p=await c.newPage(),errors=[];
  const trial=process.env.BVN_BLEACH_GROUND??"player",rival=process.env.BVN_BLEACH_RIVAL??"uryuu";p.on("pageerror",e=>errors.push(e.message));
+ const heldAirJ=process.env.BVN_HELD_AIR_J_U==="1"&&trial==="air-j-u-hit-link";
+ if(heldAirJ)await c.addInitScript(()=>{
+  const m={draw:{j:0,u:0},voices:[],keys:[]},draw=CanvasRenderingContext2D.prototype.drawImage,start=AudioBufferSourceNode.prototype.start;
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
+   const r=Reflect.apply(draw,this,[image,...args]);
+   if(this.canvas.id==="duel"&&args.length===8&&this.globalAlpha===1){
+    if(image.width===72&&image.height===577)m.draw.j++;
+    if(image.width===65&&image.height===312)m.draw.u++;
+   }
+   return r;
+  };
+  AudioBufferSourceNode.prototype.start=function(...args){
+   if(this.buffer&&!this.loop)m.voices.push([this.buffer.length,this.buffer.sampleRate,this.buffer.numberOfChannels]);
+   return Reflect.apply(start,this,args);
+  };
+  for(const type of ["keydown","keyup"])addEventListener(type,e=>{if(e.isTrusted&&["KeyJ","KeyU"].includes(e.code))m.keys.push([type,e.code]);});
+  Object.defineProperty(window,"__heldAirSourceEvidence",{get:()=>JSON.parse(JSON.stringify(m))});
+ });
  if(trial.includes("-one-guard")||trial.includes("-one-dash-"))await c.addInitScript(traceOneTailArt,[{id:"guard",w:512,h:69,sha:"530b4752c71d9099a3a3e03c3c4da4f3962085aa83e237db15ee27e78724a4f1"},{id:"dash",w:108,h:191,sha:"20cf0224704538e19de2949280be397bddf29a3825cec22e20b45052806130d0"},{id:"shadow",w:108,h:191,sha:"d717b470c22c878fe50537558ce99a383dc3f071b25508ac5cda8c3ad0858f92"}]);
  if(trial.includes("-one-native-dash"))await c.addInitScript(traceOneTailArt,[{id:"dash",w:108,h:191,sha:"20cf0224704538e19de2949280be397bddf29a3825cec22e20b45052806130d0"},{id:"shadow",w:108,h:191,sha:"d717b470c22c878fe50537558ce99a383dc3f071b25508ac5cda8c3ad0858f92"},{id:"oneAirDash",w:69,h:1028,sha:"8eed216c5ca5ba0fd402cfbe08530c7b0ea955360d2a54dae48299f5a9b5ede7"},{id:"oneHurt",w:152,h:5155,sha:"be208f44b9bf88b9a9df10626bc0ceaa181972f3ace75074f20393fc39eacc7b"}]);
  if(trial.endsWith("-one-native-air-hurt")||trial.endsWith("-one-native-air-counter"))await c.addInitScript(traceOneTailArt,[{id:"oneHurt",w:152,h:5155,sha:"be208f44b9bf88b9a9df10626bc0ceaa181972f3ace75074f20393fc39eacc7b"}]);
@@ -145,18 +163,37 @@ try{
   if(onlyThrow2)assert.equal(sound.filter(x=>!x[1]&&x[0]===26262&&x[2]===22050).length,2);
   assert((onlyThrow2?{uryuu:[985,998,1003,1013,1022],chad:[859,872,877,887,896],ichigo_zero:[604,617,622,632,641]}:onlyJ||onlyThrow?{uryuu:[985,1013,1022],chad:[859,887,896],ichigo_zero:[604,632,641]}:{uryuu:[985,1003,1022],chad:[859,877,896],ichigo_zero:[604,622,641]})[rival].every(f=>frames.has(f)));
  }else if(trial==="air-j-u-hit-link"){
+  const mediaBefore=heldAirJ?await p.evaluate(()=>window.__heldAirSourceEvidence):null;
   await p.keyboard.down("d");for(let i=0;i<180;i++){const g=(await read()).g.ground;if(g.p2.x-g.p1.x<=Number(process.env.BVN_AIR_J_GAP??36))break;await p.clock.runFor(17);}await p.keyboard.up("d");
   await p.keyboard.down("k");await wait(r=>r.g?.ground?.p1.inAir&&r.g.ground.p1.y<Number(process.env.BVN_AIR_J_HEIGHT??500),"source higher jump before Air J link");await p.keyboard.up("k");await p.keyboard.down("j");
-  let held="j",linked=false,started=false,landed=false,maxFreeze=0;const jFrames=new Set(),uFrames=new Set(),phases=new Set(),floor=new Set();
+  let jHeld=true,uHeld=false,linked=false,started=false,landed=false,maxFreeze=0,lastJFrame=null,requestedAt=null,entryFrame=null;const jFrames=new Set(),uFrames=new Set(),phases=new Set(),floor=new Set();
   for(let i=0;i<900;i++){
    w=await read();const g=w.g.ground,a=g.p1,d=g.p2;if(errors.length||g.reason)throw Error(JSON.stringify({errors,g}));
-   if(a.active==="naruto-air-j"){jFrames.add(a.frame);if(held==="j"){await p.keyboard.up("j");held=null;}if(!linked&&a.frame>=92){linked=true;await p.keyboard.down("u");held="u";}}
-   if(a.active==="naruto-air-u"){started=true;uFrames.add(a.frame);if(held==="u"){await p.keyboard.up("u");held=null;}}
+   if(a.active==="naruto-air-j"){
+    jFrames.add(a.frame);lastJFrame=a.frame;
+    if(jHeld&&!heldAirJ){await p.keyboard.up("j");jHeld=false;}
+    if(!linked&&a.frame>=(heldAirJ?90:92)){linked=true;requestedAt=a.frame;await p.keyboard.down("u");uHeld=true;}
+   }
+   if(a.active==="naruto-air-u"){
+    if(!started){entryFrame=a.frame;if(heldAirJ)assert(jHeld&&uHeld&&lastJFrame>=92&&lastJFrame<=95);}
+    started=true;uFrames.add(a.frame);
+    if(jHeld){await p.keyboard.up("j");jHeld=false;}
+    if(uHeld){await p.keyboard.up("u");uHeld=false;}
+   }
    if(d.active==="air-u-heavy-down")phases.add(d.flyPhase);for(const e of g.heavyFloorFx.effects)floor.add(e.source);
    maxFreeze=Math.max(maxFreeze,g.freeze);landed||=g.jumpFx.some(e=>e.seat===1&&e.key==="land");
    if(started&&a.pose==="idle"&&d.pose==="idle"&&d.y===554)break;await p.clock.runFor(17);
   }
-  if(held)await p.keyboard.up(held);const g=w.g.ground,sound=await p.evaluate(()=>window.bleachSound);
+  if(jHeld)await p.keyboard.up("j");if(uHeld)await p.keyboard.up("u");const g=w.g.ground,sound=await p.evaluate(()=>window.bleachSound);
+  if(heldAirJ){
+   assert(requestedAt<92&&jFrames.has(91)&&jFrames.has(92));assert([108,109].includes(entryFrame));
+   const after=await p.evaluate(()=>window.__heldAirSourceEvidence),media={draw:{j:after.draw.j-mediaBefore.draw.j,u:after.draw.u-mediaBefore.draw.u},voices:after.voices.slice(mediaBefore.voices.length),keys:after.keys.slice(mediaBefore.keys.length)};
+   assert(media.draw.j>0&&media.draw.u>0);
+   assert.equal(media.voices.filter(x=>x.join()==="5286,44100,1").length,1);
+   assert.equal(media.voices.filter(x=>x.join()==="8064,22050,2").length,1);
+   assert.deepEqual(media.keys,[["keydown","KeyJ"],["keydown","KeyU"],["keyup","KeyJ"],["keyup","KeyU"]]);
+   console.log(JSON.stringify({heldJ:true,requestedAt,lastJFrame,entryFrame,earlyRejected:true,media}));
+  }
   console.log(JSON.stringify({linked,started,jFrames:[...jFrames],uFrames:[...uFrames],phases:[...phases],floor:[...floor],landed,maxFreeze,hp:[g.p1.hp,g.p2.hp],qi:[g.p1.qi,g.p2.qi],contacts:g.contacts,sound}));
   assert(linked&&started&&jFrames.has(92)&&landed&&maxFreeze===24&&floor.has(280)&&floor.has(246));assert.deepEqual([g.p1.hp,g.p2.hp],[500,390]);assert(Math.abs(g.p1.qi-23.7)<1e-8&&Math.abs(g.p2.qi-8.8)<1e-8);
   assert.equal(g.contacts.length,2);const [j,u]=g.contacts;assert(j.frame>=89&&j.frame<=92&&j.hitType===2&&j.hpAfter===470&&u.frame>=111&&u.frame<=121&&u.hitType===3&&u.hpAfter===390&&u.airJFollow&&Math.abs(u.victimYBefore-556.25)<1e-8);

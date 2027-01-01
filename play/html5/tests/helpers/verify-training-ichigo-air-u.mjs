@@ -19,7 +19,26 @@ export async function verifyTrainingIchigoAirU({p,cdp,waitFight,born,missing=fal
  await waitFight(r=>r.p2.frame===1070,"source live down");await idle();const proof=await p.evaluate(()=>({draw:__airUDraw,audio:__airUAudio}));assert(proof.draw.some(x=>x[0]==="107"&&x[2]>0&&x[3]>.3&&x[4]<-.3));assert(proof.draw.some(x=>x[0]==="107"&&x[2]<0&&x[3]>.3&&x[4]>.3));assert.deepEqual(proof.audio,[84,87,84,87,1,6,16,22]);console.log(JSON.stringify({far:a,hit:c,draw:proof.draw.length,audio:proof.audio,start:start.last.p1}));
  if(follow){
   await p.keyboard.down("d");await p.keyboard.down("ArrowLeft");await waitFight(r=>r.p2.x-r.p1.x<40&&r.p1.facing===1&&r.p2.facing===-1,"air J chain approach");await p.keyboard.up("d");await p.keyboard.up("ArrowLeft");await idle();
-  await p.keyboard.down("k");await waitFight(r=>r.p1.y<550&&r.p1.actionState===14,"actual chain jump");await p.keyboard.up("k");await p.keyboard.down("j");const j=await waitFight(r=>r.p1.admitted===87,"original air J");await p.keyboard.up("j");await waitFight(r=>r.p1.frame===94&&r.p1.airJSkill,"F94 source air skill grant");await p.keyboard.down("u");await waitFight(r=>r.p1.admitted===103,"actual F94 air U follow");await p.keyboard.up("u");await waitFight(r=>r.airUShots?.length,"source detached follow");await idle();const list=(await rows()).filter(r=>r.tick>=j.last.tick).flatMap(r=>r.contacts);assert.equal(list[0]?.id,"tk");console.log(JSON.stringify({follow:list.map(x=>[x.id,x.hpAfter,x.hurtVelocity])}));
+  const heldJ=process.env.BVN_HELD_AIR_J_U==="1",mediaBefore=heldJ?await p.evaluate(()=>({draw:__airUDraw.length,audio:__airUAudio.length})):null;
+  await p.keyboard.down("k");await waitFight(r=>r.p1.y<550&&r.p1.actionState===14,"actual chain jump");await p.keyboard.up("k");await p.keyboard.down("j");const j=await waitFight(r=>r.p1.admitted===87,"original air J");
+  if(heldJ){
+   await waitFight(r=>r.p1.frame===90&&r.p1.j,"held J before legal window");await p.keyboard.down("u");
+   await waitFight(r=>r.p1.frame===93&&r.p1.j&&!r.p1.airJSkill,"early U cannot cancel held J");
+  }else await p.keyboard.up("j");
+  const grant=await waitFight(r=>r.p1.frame===94&&r.p1.airJSkill,"F94 source air skill grant");
+  if(!heldJ)await p.keyboard.down("u");
+  const entry=await waitFight(r=>r.p1.admitted===103,"actual F94 air U follow");
+  if(heldJ){assert(grant.last.p1.j&&entry.last.p1.j);assert.equal(entry.last.world,grant.last.world+1);await p.keyboard.up("j");}
+  await p.keyboard.up("u");await waitFight(r=>r.airUShots?.length,"source detached follow");await idle();
+  const trace=(await rows()).filter(r=>r.tick>=j.last.tick),list=trace.flatMap(r=>r.contacts);assert.equal(list[0]?.id,"tk");
+  if(heldJ){
+   assert.deepEqual(trace.filter(r=>r.p1.admitted===103).map(r=>r.world),[entry.last.world]);
+   const media=await p.evaluate(()=>({draw:__airUDraw,audio:__airUAudio})),audio=media.audio.slice(mediaBefore.audio),draw=media.draw.slice(mediaBefore.draw);
+   for(const id of [73,84,87])assert.equal(audio.filter(v=>v===id).length,1);
+   assert(draw.some(r=>r[0]==="air-u")&&draw.some(r=>r[0]==="107"));
+   console.log(JSON.stringify({heldJ:true,jFrame:j.last.p1.frame,grantWorld:grant.last.world,entryWorld:entry.last.world,earlyRejected:true,audio,draws:draw.length}));
+  }
+  console.log(JSON.stringify({follow:list.map(x=>[x.id,x.hpAfter,x.hurtVelocity])}));
  }
  if(extra){
   await p.keyboard.down("d");await p.keyboard.down("ArrowLeft");await waitFight(r=>r.p2.x-r.p1.x<65&&r.p1.facing===1&&r.p2.facing===-1,"air opponent approach");await p.keyboard.up("d");await p.keyboard.up("ArrowLeft");await idle();

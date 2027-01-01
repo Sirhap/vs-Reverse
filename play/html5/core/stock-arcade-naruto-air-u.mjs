@@ -12,7 +12,8 @@ export function canEnterArcadeNarutoAirU(a,input,enabled,mission){
  const j=a.move?.jumpState;
  const link=a.active==="naruto-air-j"&&ownsArcadeNarutoAirJ(a.airJState,mission)&&a.airJState.phase==="air-j"&&a.frame>=92&&a.frame<=95;
  const direct=a.active==="move"&&a.pose==="jump"&&a.airJSpent!==true&&j?.fighter==="naruto"&&j.frame===a.frame&&["rise","midair","descent","fall"].includes(j.phase);
- return enabled&&a.alive&&a.inAir&&(link||direct)&&input.skill===true&&!["attack","super","dash","assist","jump"].some(k=>input[k]);
+ // F92 grants skillAIR alone, so held J matters only for the neutral route.
+ return enabled&&a.alive&&a.inAir&&(link||direct&&!input.attack)&&input.skill===true&&!["super","dash","assist","jump"].some(k=>input[k]);
 }
 export function stepArcadeNarutoAirU(pack,mission,a,{enter=false,animation=false,stage,camera,speedPlus=.5}={}){
  if(!isOriginalNarutoAirU(pack)||!isArcadeNarutoPlayer(a,mission))return null;
