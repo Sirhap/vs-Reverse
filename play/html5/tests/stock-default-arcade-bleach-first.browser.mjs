@@ -20,7 +20,7 @@ try{
  assert(!r2Result||["player-ko","cpu-ko","player-time","cpu-time"].includes(r2Result)&&!r2Control&&winnerNext&&Number(process.env.BVN_BLEACH_SECOND_DRAW)>=2/3);
  assert(["","jump-ordinary","guard","clock-only"].includes(r2Control));assert(!r2Control||winnerNext&&Number(process.env.BVN_BLEACH_SECOND_DRAW)>=2/3,"R2 controlled paths require original Renji draw");
  const r2Continue=process.env.BVN_BLEACH_R2_CONTINUE??"";
- assert(!r2Continue||r2Result==="cpu-ko"&&["yes","no"].includes(r2Continue));
+ assert(!r2Continue||r2Result==="cpu-ko"&&["yes","no"].includes(r2Continue)||r2Continue==="no"&&r2Result==="cpu-time");
  const thirdDraw=process.env.BVN_BLEACH_THIRD_DRAW===undefined?null:Number(process.env.BVN_BLEACH_THIRD_DRAW);
  assert(thirdDraw===null||r2Result==="player-ko"&&thirdDraw>=0&&thirdDraw<1);
  const thirdIntro=thirdDraw!==null&&Math.floor(thirdDraw*3)===0;

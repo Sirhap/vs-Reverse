@@ -21,15 +21,24 @@ export async function installRenjiSecondContinueObserver(p){
 
 export async function runRenjiSecondContinueFixture(p,{read,wait,tap,proof,choice,errors=[],shot}){
  assert(["yes","no"].includes(choice));
- assert.equal(proof.kind,"cpu-ko");assert.equal(proof.missionDraws,2);
- assert.deepEqual([proof.receipt.winner,proof.receipt.p1Wins,proof.receipt.p2Wins,proof.receipt.completedRound,proof.receipt.cause],[2,0,2,2,"ko"]);
+ const time=proof.kind==="cpu-time";
+ assert(proof.kind==="cpu-ko"||time&&choice==="no","the true TIME exit is used only for the new NO trial");
+ assert.equal(proof.missionDraws,2);
+ assert.deepEqual([proof.receipt.winner,proof.receipt.p1Wins,proof.receipt.p2Wins,proof.receipt.completedRound,proof.receipt.cause],[2,0,2,2,time?"time-over":"ko"]);
+ if(time){
+  assert.deepEqual(proof.rounds.map(r=>[r.round,r.timeout?.clock.displayTime,r.timeout?.clock.isTimerOver,r.timeout?.p1,r.timeout?.p2,r.timeout?.alive]),
+   [[1,0,true,480,500,[true,true]],[2,0,true,480,500,[true,true]]]);
+  assert.equal(proof.contacts.length,2);
+ }
  assert.equal(proof.score,36800);
  let w=await wait(r=>r.a.phase==="continue"&&r.a.continue?.frame===50,"actual Renji R2 loss original Continue F50");
  assert.deepEqual(w.a.series,proof.receipt);
  assert.deepEqual([w.a.mission.index,w.a.mission.p2.fighter,w.a.mission.score,w.a.continue.arrow],[1,"renji",36800,"yes"]);
  const source=w.a.seriesClock;
  assert.equal(source.sourceIndex,1);assert.deepEqual(source.receipt,proof.receipt);
- assert.equal(source.clock.round,3);assert.equal(await p.evaluate(()=>window.missionDraws),2);
+ assert.equal(source.clock.round,3);assert.deepEqual(source,proof.seriesClock);
+ if(time)assert.deepEqual([source.clock.renderTimeFrame,source.clock.isTimerOver],[0,false]);
+ assert.equal(await p.evaluate(()=>window.missionDraws),2);
  await p.clock.runFor(2100);assert.equal((await read()).a.continue.frame,50);
  if(choice==="no"){
   await p.keyboard.press("d");assert.equal((await read()).a.continue.arrow,"no");
