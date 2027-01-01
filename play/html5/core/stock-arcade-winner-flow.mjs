@@ -2,10 +2,12 @@
 // This owns one non-final Mode20 series exit; overlay completion, not a button,
 // increments the stage and issues the new, once-rolled selection.
 import {isStockArcadeSeriesExit} from "./stock-rematch-time-result-runtime.mjs";
-import {isStockArcadeVillageFirstStage,noteStockArcadeResult,advanceStockArcadeStage} from "./stock-arcade-mission.mjs";
+import {isStockArcadeVillageFirstStage,isStockArcadeBleachFirstStage,noteStockArcadeResult,advanceStockArcadeStage} from "./stock-arcade-mission.mjs";
 import {createStockResultTransition,applyStockResultTransitionCue,advanceStockResultTransition} from "./stock-settlement-stage.mjs";
 import {isContinuedStockForest,isContinuedStockRooftop,isContinuedStockWaterfall,isContinuedStockUchiha,isContinuedStockHotSprings,isContinuedStockFiveKage,isContinuedStockMadara} from "./stock-arcade-continue-host.mjs";
-const spent=new WeakSet(),advanced=new WeakSet(),freeze=Object.freeze;
+const spent=new WeakSet(),advanced=new WeakSet(),oppositeAdvanced=new WeakSet(),freeze=Object.freeze;
+// Opposite-faction second-stage selection is not a signed forest loader admission.
+export const isStockArcadeOppositeWinnerSecondStage=m=>oppositeAdvanced.has(m)&&m.index===1;
 export const isStockArcadeWinnerNextStage=m=>(advanced.has(m)&&m.index===1)||isContinuedStockForest(m);
 export const isStockArcadeWinnerThirdStage=m=>advanced.has(m)&&m.index===2||isContinuedStockRooftop(m);
 export const isStockArcadeWinnerFourthStage=m=>advanced.has(m)&&m.index===3||isContinuedStockWaterfall(m);
@@ -15,8 +17,9 @@ export const isStockArcadeWinnerSeventhStage=m=>advanced.has(m)&&m.index===6||is
 export const isStockArcadeWinnerEighthStage=m=>advanced.has(m)&&m.index===7||isContinuedStockMadara(m);
 export const isWinnerMenuSelect=code=>["KeyJ","KeyK","KeyL","KeyU","KeyI","KeyO"].includes(code);
 export function createArcadeWinnerFlow({mission,receipt,score,quotes,random=Math.random,readConfig=()=>({aiLevel:mission.aiLevel,keyMode:mission.keyMode})}={}){
-  if(!(isStockArcadeVillageFirstStage(mission)||isStockArcadeWinnerNextStage(mission)||isStockArcadeWinnerThirdStage(mission)||isStockArcadeWinnerFourthStage(mission)||isStockArcadeWinnerFifthStage(mission)||isStockArcadeWinnerSixthStage(mission)||isStockArcadeWinnerSeventhStage(mission))||!isStockArcadeSeriesExit(receipt,mission)||spent.has(receipt)||
-     receipt.winner!==1||receipt.p1Wins!==2||!Number.isSafeInteger(score)||score<0||
+  const opposite=isStockArcadeBleachFirstStage(mission);
+  if(!(opposite||isStockArcadeVillageFirstStage(mission)||isStockArcadeWinnerNextStage(mission)||isStockArcadeWinnerThirdStage(mission)||isStockArcadeWinnerFourthStage(mission)||isStockArcadeWinnerFifthStage(mission)||isStockArcadeWinnerSixthStage(mission)||isStockArcadeWinnerSeventhStage(mission))||!isStockArcadeSeriesExit(receipt,mission)||spent.has(receipt)||
+     receipt.winner!==1||receipt.p1Wins!==2||![0,1].includes(receipt.p2Wins)||!["ko","time-over"].includes(receipt.cause)||!Number.isSafeInteger(score)||score<0||
      !Array.isArray(quotes)||!quotes.length||!quotes.every(s=>typeof s==="string")||typeof random!=="function"||typeof readConfig!=="function")return null;
   const draw=random();if(!Number.isFinite(draw)||draw<0||draw>=1)throw RangeError("Invalid winner quote draw");
   const quote=quotes[Math.floor(draw*quotes.length)],settled=noteStockArcadeResult(mission,{winner:1,score});
@@ -38,7 +41,7 @@ export function createArcadeWinnerFlow({mission,receipt,score,quotes,random=Math
         const t=advanceStockResultTransition(overlay);overlay=t.state;
         if(t.events.some(e=>e.type==="transition-complete")){
           // Read the session settings at transition time. No post-pick substitution.
-          next=advanceStockArcadeStage(settled,readConfig(),random);advanced.add(next);phase="loading";
+          next=advanceStockArcadeStage(settled,readConfig(),random);(opposite?oppositeAdvanced:advanced).add(next);phase="loading";
         }
       }else if(phase==="choices"&&menuSelect===true)goNext();
       return read();

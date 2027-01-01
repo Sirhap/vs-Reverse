@@ -17,11 +17,11 @@ export async function trialOneTailNeutralKo(p,{read,run}){
    if(r.death?.phase)death.add(r.death.phase);if(r.settle?.pose?.actorSymbol===1302)win.add(r.settle.pose.frame);
    if(r.downImpact?.cues)for(const cue of r.downImpact.cues)floor.add(cue);
    if(round===1&&r.round===2&&r.settle?.next===true){ended=true;break;}
-   if(round===2&&r.gamePhase==="naruto-winner-asset-boundary"){ended=true;break;}
+   if(round===2&&["winner-loading","winner"].includes(r.gamePhase)){ended=true;break;}
   }
   await p.keyboard.up("w");await p.keyboard.up("i");const pcm=await p.evaluate(n=>window.bleachSound.slice(n).map(x=>x[0]),audio);
   const h=hits.get(round);console.log(JSON.stringify({round,cast,ended,hit:h,locked:[...locked.values()],death:[...death],score:r.score,pcm,win:[...win],game:r.gamePhase,next:r.round}));
   assert(cast&&ended&&h&&(round===1?h.frame>=528&&h.frame<=563&&h.sourceId==="bs1"&&h.hitType===4:h.frame>=564&&h.frame<=566&&h.sourceId==="bs2"&&h.hitType===5)&&h.hpAfter===0&&[18432,9792,12691,24192,41904].every(n=>pcm.includes(n)));rounds.push(round);
  }
- assert.deepEqual([...locked.values()].map(h=>[h.frame,h.hitType]),[[544,4],[548,4],[552,4],[556,4],[560,4],[564,5]]);assert(rounds.length===2&&hits.size===2&&hits.get(1).frame===540&&hits.get(2).frame===564&&death.has("dead")&&win.has(1058)&&r.gamePhase==="naruto-winner-asset-boundary");
+ assert.deepEqual([...locked.values()].map(h=>[h.frame,h.hitType]),[[544,4],[548,4],[552,4],[556,4],[560,4],[564,5]]);assert(rounds.length===2&&hits.size===2&&hits.get(1).frame===540&&hits.get(2).frame===564&&death.has("dead")&&win.has(1058)&&["winner-loading","winner"].includes(r.gamePhase));
 }

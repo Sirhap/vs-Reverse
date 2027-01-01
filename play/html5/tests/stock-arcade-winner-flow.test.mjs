@@ -1,6 +1,6 @@
 import test from "node:test";import assert from "node:assert/strict";import {readFile} from "node:fs/promises";
-import {decodeOriginalArcadeMission,createStockSingleArcade} from "../core/stock-arcade-mission.mjs";
-import {createArcadeWinnerFlow,isWinnerMenuSelect,isStockArcadeWinnerNextStage} from "../core/stock-arcade-winner-flow.mjs";
+import {decodeOriginalArcadeMission,createStockSingleArcade,noteStockArcadeResult,advanceStockArcadeStage} from "../core/stock-arcade-mission.mjs";
+import {createArcadeWinnerFlow,isWinnerMenuSelect,isStockArcadeWinnerNextStage,isStockArcadeOppositeWinnerSecondStage} from "../core/stock-arcade-winner-flow.mjs";
 import {playWinnerSeries} from "./helpers/arcade-winner-series.mjs";
 const base=new URL("../core/",import.meta.url);
 const get=p=>readFile(new URL("../assets/"+p,import.meta.url));
@@ -20,10 +20,24 @@ test("real time wins → F92 gate → F26 → single next-stage draw/bonus; clon
     assert.equal(h.goNext(),true);assert.equal(h.goNext(),false);
     for(let i=0;i<16;i++){assert.equal(h.tick({menuSelect:true}).phase,"transition");assert.equal(calls,1);}
     assert.equal(h.read().overlay.frame,26);const n=h.tick().next;
-    assert(isStockArcadeWinnerNextStage(n));assert(!isStockArcadeWinnerNextStage({...n}));
+    assert(isStockArcadeWinnerNextStage(n));assert(!isStockArcadeWinnerNextStage({...n}));assert(!isStockArcadeOppositeWinnerSecondStage(n));
     assert.deepEqual([n.index,n.p2.fighter,n.p2.assister,n.map,n.score,calls],[1,expected,"tenten","senlin",score+(keyMode===0?5000:4000),2]);
     for(let i=0;i<5;i++)assert.equal(h.tick().next,n);assert.equal(calls,2);assert.equal(h.delayedMusic(),false);h.dispose();
   }
 });
 test("original MENU keys only",()=>{for(const k of "JKLUIO")assert(isWinnerMenuSelect("Key"+k));
   for(const c of ["Enter","Space","Escape","KeyW","Numpad1"])assert(!isWinnerMenuSelect(c));});
+
+test("original opposite-faction mission or copied result cannot grant either Winner loader authority",()=>{
+ const mission=createStockSingleArcade(catalog,{comicType:1,p1:"naruto",assist:"kon",keyMode:1,aiLevel:1},()=>0);
+ const forged={winner:1,completedRound:2,cause:"ko",p1Wins:2,p2Wins:0};
+ let draws=0;
+ assert.equal(createArcadeWinnerFlow({mission,receipt:forged,score:32800,quotes:["source quote"],random:()=>{draws++;return 0;}}),null);
+ assert.equal(draws,0);
+ for(const [pick,id] of [[0,"ichigo"],[.34,"rukia"],[.99,"renji"]]){
+  const next=advanceStockArcadeStage(noteStockArcadeResult(mission,{winner:1,score:32800}),{},()=>pick);
+  assert.deepEqual([next.index,next.p2.fighter,next.p2.assister,next.map,next.score],[1,id,"kon","xianshi",36800]);
+  assert(!isStockArcadeOppositeWinnerSecondStage(next));assert(!isStockArcadeWinnerNextStage(next));
+  assert(!isStockArcadeOppositeWinnerSecondStage({...next}));
+ }
+});

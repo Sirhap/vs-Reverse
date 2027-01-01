@@ -1,5 +1,7 @@
 // Native WinnerState and LoadingState share the actually unlocked ARC1 user session.
 import {loadOriginalArcadeWinner} from "./original-arcade-winner.mjs";
+import {loadStockArcadeNarutoWinnerMedia} from "./stock-arcade-naruto-winner-media.mjs";
+import {isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
 import {mountStockArcadeWinner} from "./stock-arcade-winner-host.mjs";
 import {loadOriginalStockPracticePause} from "./original-stock-practice-pause.mjs";
 import {loadOriginalStockPracticeTitleConfirm} from "./original-stock-practice-title-confirm.mjs";
@@ -7,29 +9,34 @@ import {loadStockCpuLevel} from "./stock-cpu-level-pref.mjs";
 
 export function createHomeArcadeWinner({canvas,ctx,chrome,contents,assist,loading,getContext,getMusicGain,getSfxGain,notice,boundary,onPhase,onSecondStage,returnTitle}){
   const owner=new AbortController(),{signal}=owner;
-  let assets=null,ui=null,loadingVoice=null,loadWitness=null,more=0,prompt=null,promptAssets=null;
-  function prepare(){if(!assets&&!signal.aborted)assets=loadOriginalArcadeWinner({signal});}
+  let assets=null,narutoAssets=null,ui=null,loadingVoice=null,loadWitness=null,more=0,prompt=null,promptAssets=null;
+  function prepare(mission){
+    if(signal.aborted)return;
+    if(isStockArcadeBleachFirstStage(mission))narutoAssets??=loadStockArcadeNarutoWinnerMedia({signal});
+    else assets??=loadOriginalArcadeWinner({signal});
+  }
   function paintNext({mission,state,boundary:stop,overlay,unavailable}){
     if(signal.aborted)return;
     const stageName="第"+({1:"二",2:"三",3:"四",4:"五",5:"六",6:"七",7:"八"}[mission.index]??(mission.index+1))+"关";
+    const oppositeStop=stop?.reason==="opposite-stage-resource-unavailable";
     if(!loadWitness){
-      const ac=getContext(),voice=ac.createBufferSource(),gain=ac.createGain();
+      if(!oppositeStop){const ac=getContext(),voice=ac.createBufferSource(),gain=ac.createGain();
       voice.buffer=loading.arcadeMusic;voice.loop=true;gain.gain.value=getMusicGain();
       voice.connect(gain);gain.connect(ac.destination);voice.start();
-      loadingVoice=()=>{voice.stop();voice.disconnect();gain.disconnect();};
+      loadingVoice=()=>{voice.stop();voice.disconnect();gain.disconnect();};}
       onPhase("next-loading",mission);notice("正在加载"+stageName+"。");
     }
     const elapsed=state.lastNow-state.entered,frame=Math.floor(elapsed*30/1000),art=loading.draw(ctx,{
       selectionChrome:chrome,contents,assistContents:assist.contents,chrome:loading.chrome,panels:loading.panels,motion:loading.motion,
       state,sourceFrame:frame%30+1,showStatus:true,elapsed});
     // LoadingState.afterBuild calls StateCtrl.transOut, same #5 F45–61 at 30Hz.
-    if(overlay?.attached)loading.paintTransition(overlay);else if(frame<=16)loading.paintTransition({direction:"outgoing",frame:45+frame});
+    if(overlay?.attached)loading.paintTransition(overlay);else if(!oppositeStop&&frame<=16)loading.paintTransition({direction:"outgoing",frame:45+frame});
     loadWitness=Object.freeze({completed:state.completed,total:state.total,job:state.activeJob?.id,reason:stop?.reason??null,
-      frame:art?.backgroundFrame,panels:art?.panels?.map(p=>p.id)??[],overlay:overlay?.attached?overlay.frame:frame<=16?45+frame:null});
+      frame:art?.backgroundFrame,panels:art?.panels?.map(p=>p.id)??[],overlay:overlay?.attached?overlay.frame:!oppositeStop&&frame<=16?45+frame:null});
     if(unavailable||stop||state.phase==="failed"){
       onPhase("next-stage-boundary",mission);
       const id=stop?.id??state.activeJob?.id??mission.p2.fighter,name=loading.catalog.fighterModel[id]?.name??id;
-      boundary(stop?stageName+"已抽到"+name+"，其战斗素材尚未接入。已加载 "+state.completed+"/"+state.total+"，未替换角色。":stageName+"素材校验失败，未进入战斗。");
+      boundary(oppositeStop?stageName+"已按原版抽到"+name+"，当前加载器尚未接入。已加载 0/"+state.total+"，未替换角色。":stop?stageName+"已抽到"+name+"，其战斗素材尚未接入。已加载 "+state.completed+"/"+state.total+"，未替换角色。":stageName+"素材校验失败，未进入战斗。");
     }
   }
   function armPrompt(){
@@ -45,8 +52,9 @@ export function createHomeArcadeWinner({canvas,ctx,chrome,contents,assist,loadin
     notice("是否返回标题？");
   }
   async function enter({receipt,mission,score,stopPreviousBgm}){
-    if(!assets||signal.aborted)return false;
-    const pack=await assets;if(signal.aborted)return false;
+    const media=isStockArcadeBleachFirstStage(mission)?narutoAssets:assets;
+    if(!media||signal.aborted)return false;
+    const pack=await media;if(signal.aborted)return false;
     if(ui){ui.dispose();ui=null;prompt?.dispose();prompt=null;loadingVoice?.();loadingVoice=null;loadWitness=null;more=0;}
     armPrompt();
     ui=mountStockArcadeWinner({canvas,pack,transition:loading?.arcadeTransition,catalog:loading?.catalog,cues:contents.audio,
@@ -62,6 +70,6 @@ export function createHomeArcadeWinner({canvas,ctx,chrome,contents,assist,loadin
   }
   return {prepare,enter,read(){const s=ui?.read();return s?Object.freeze({frame:s.frame,age:s.age,phase:s.phase,score:s.score,quote:s.quote,
     musicLoop:s.loopStarted,modal:s.modal,prompt:prompt?.read()??null,more,loading:loadWitness}):null;},dispose(){
-    if(signal.aborted)return;owner.abort();prompt?.dispose();void promptAssets?.then(([,p,c])=>{p?.dispose();c?.dispose();});ui?.dispose();loadingVoice?.();void assets?.then(p=>p?.dispose());
+    if(signal.aborted)return;owner.abort();prompt?.dispose();void promptAssets?.then(([,p,c])=>{p?.dispose();c?.dispose();});ui?.dispose();loadingVoice?.();void assets?.then(p=>p?.dispose());void narutoAssets?.then(p=>p?.dispose());
   }};
 }

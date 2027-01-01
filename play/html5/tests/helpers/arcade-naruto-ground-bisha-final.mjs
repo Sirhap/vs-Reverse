@@ -10,7 +10,7 @@ export async function trialNarutoGroundBishaFinal(p,read,rival,early=false,upper
  for(let i=0;i<3800;i++){
   r=await read();const g=r.g.ground,a=g.p1,d=g.p2,k=g.settle?.ko;
   if(g.reason)throw Error(JSON.stringify({step:i,reason:g.reason,round:g.round,a:[a.qi,a.frame,a.x],d:[d.hp,d.frame,d.x],last:g.contacts.at(-1)}));
-  if(r.a.phase==="naruto-winner-asset-boundary")break;
+  if(["winner-loading","winner"].includes(r.a.phase))break;
   const can=g.phase==="battle"&&g.settle?.nextRound?.actionEnabled!==false;
   if(can&&prevRound!==g.round){prevRound=g.round;confirm=started=false;}
   if(k?.source===deathSource){
@@ -46,7 +46,7 @@ export async function trialNarutoGroundBishaFinal(p,read,rival,early=false,upper
  }
  await press([]);const g=r.g.ground,pcm=await p.evaluate(()=>window.bleachSound);
  console.log(JSON.stringify({rival,phase:r.a.phase,series:r.a.series,score:g.score,inputs:[...input],hits:[...hits],residual:[...retained],koPhases:[...koPhases],floors:[...floors],voices:[...voices],slow,log}));
- assert.equal(r.a.phase,"naruto-winner-asset-boundary");assert.deepEqual([r.a.series.winner,r.a.series.p1Wins,r.a.series.p2Wins],[1,2,0]);
+ assert(["winner-loading","winner"].includes(r.a.phase));assert.deepEqual([r.a.series.winner,r.a.series.p1Wins,r.a.series.p2Wins],[1,2,0]);
  assert.deepEqual([...koPhases],["beaten","fly","land","bounce","down","dead"]);assert(floors.has(16)&&floors.has(22)&&slow);
  assert.equal(hits.size,2);assert.equal(input.size,2);assert([...hits.values()].every(h=>(down?h.cloneSymbol===581&&(early?h.frame>=2&&h.frame<=31&&h.hitType===4:h.frame>=32&&h.frame<=35&&h.hitType===5):upper?h.cloneSymbol===518&&(early?h.frame>=8&&h.frame<=45&&h.hitType===2:h.frame>=46&&h.frame<=49&&h.hitType===1):early?h.frame>=638&&h.frame<=679&&h.hitType===4:h.frame>=680&&h.frame<=683&&h.hitType===5)&&h.hpAfter===0));
  if(early){for(const n of [1,2]){const rows=[...retained.values()].filter(h=>h.round===n);assert((down?rows.length>=1:rows.length>1)&&rows.at(-1).hitType===(upper?1:5)&&rows.at(-1).freeze===(upper?3:24)&&rows.every(h=>h.qiAfter===(upper?Math.min(300,h.qiBefore+30*.13):down?Math.min(300,h.qiBefore+(h.hitType===5?100:50)*.13):h.qiBefore)&&h.hpAfter===0));}}

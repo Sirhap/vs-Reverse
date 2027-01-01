@@ -82,13 +82,6 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
               }});
               return;
             }
-            if(activeMission.comicType===1&&activeMission.p1.fighter==="naruto"&&receipt.winner===1){
-              // The existing Winner/Continue art is Ichigo-specific; the real
-              // opposite-faction receipt must not display the other hero.
-              phase="naruto-winner-asset-boundary";
-              queueMicrotask(()=>{if(!signal.aborted){releaseBattle?.();releaseBattle=null;boundary("斩魂刀冢两局已胜："+"当前分数 "+mission.score+"。原鸣人专属胜利界面未恢复。",{logo:true});}});
-              return;
-            }
             if(receipt.winner===1){
               phase="winner-loading";notice("正在载入胜利画面。");
               queueMicrotask(async()=>{
@@ -163,7 +156,7 @@ export function createStockHomeArcadeRoute({canvas,ctx,notice,returnTitle,return
           mission=reselect?(reselect.index>=1&&reselect.index<=7?resumeConfirmedForestChoice(reselect,pick):resumeStockArcadeSelection(reselect,pick)):createStockSingleArcade(catalog,pick);phase="mission-boundary";
           if(!mission){phase="loading-failed";boundary("续关选人无效，未重新抽取。");return;}
           if(isContinuedStockForest(mission)||isContinuedStockRooftop(mission)||isContinuedStockWaterfall(mission)||isContinuedStockUchiha(mission)||isContinuedStockHotSprings(mission)||isContinuedStockFiveKage(mission)||isContinuedStockMadara(mission)||isStockArcadeNarutoFirstStage(mission)||isStockArcadeCandidateFirstStage(mission)||isStockArcadeBleachFirstStage(mission)){
-            if(laneLoading){post.prepare();winner.prepare();phase="loading";return mission;}
+            if(laneLoading){post.prepare();winner.prepare(mission);phase="loading";return mission;}
             phase="loading-failed";boundary("首关加载画面未通过校验，未进入战斗。");return;
           }
           const name=(grid,id)=>grid.slots.find(t=>t.id===id)?.name??id;

@@ -17,11 +17,11 @@ export async function trialOneTailUpperKo(p,{read,run}){
    if(r.death?.phase)death.add(r.death.phase);if(r.settle?.pose?.actorSymbol===1302)win.add(r.settle.pose.frame);
    if(r.downImpact?.cues)for(const cue of r.downImpact.cues)floor.add(cue);
    if(round===1&&r.round===2&&r.settle?.next===true){ended=true;break;}
-   if(round===2&&r.gamePhase==="naruto-winner-asset-boundary"){ended=true;break;}
+   if(round===2&&["winner-loading","winner"].includes(r.gamePhase)){ended=true;break;}
   }
   await p.keyboard.up("w");await p.keyboard.up("i");const pcm=await p.evaluate(n=>window.bleachSound.slice(n).map(x=>x[0]),audio);
   const h=hits.get(round);console.log(JSON.stringify({round,cast,ended,hit:h,death:[...death],score:r.score,pcm,win:[...win],game:r.gamePhase,next:r.round}));
   assert(cast&&ended&&h&&h.frame>=614&&h.frame<=619&&h.sourceId==="sbs"&&h.hitType===3&&h.hpAfter===0&&[25808,26262,15296,41904].every(n=>pcm.includes(n)));rounds.push(round);
  }
- assert(rounds.length===2&&hits.size===2&&death.has("dead")&&win.has(1058)&&r.gamePhase==="naruto-winner-asset-boundary");
+ assert(rounds.length===2&&hits.size===2&&death.has("dead")&&win.has(1058)&&["winner-loading","winner"].includes(r.gamePhase));
 }

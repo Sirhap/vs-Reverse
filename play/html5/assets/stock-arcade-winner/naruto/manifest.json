@@ -1,0 +1,43 @@
+{
+  "schema": "bvn33-arcade-naruto-winner-media/v1",
+  "sourceArchiveSha256": "ed421440f20cbe3761758ed301fafb8c6f9c5103484bfb1be8e6a85c6c8f5d14",
+  "fighter": "naruto",
+  "fighterConfig": {
+    "member": "assets/config/fighter.xml",
+    "sha256": "b8efb5cc17d84f3215988b9a0cc689b0cd7401fdeafb0430463633bbe25c2624"
+  },
+  "face": {
+    "member": "assets/face/naruto_w.png",
+    "file": "face.png",
+    "width": 300,
+    "height": 250,
+    "bytes": 14809,
+    "sha256": "0e39147fc3b512ae2d0ac9d1937d49f6bcfc8954edf9e9b6dfd2723b1cc4e69c"
+  },
+  "quotes": [
+    "只要你变成全村人都认可的最棒忍者，|你就可以把火影这个名字抢过来！",
+    "我是绝对不会放弃的，因为这就是我的忍道！",
+    "好！我决定了,我要走一条属于我自己的忍道,|朝着绝对不让自己后悔的道路一直大步的走下去！"
+  ],
+  "layout": "project-owned; original Naruto frame #41 unavailable",
+  "audio": {
+    "win": {
+      "file": "win.mp3",
+      "bytes": 34877,
+      "sha256": "2a74f39394de988ecc97534ea7d3e131eebc3d8e37fded42ace545811f1d8f9c",
+      "rate": 16000,
+      "channels": 2,
+      "frames": 107712,
+      "member": "assets/bgm/win.mp3"
+    },
+    "winloop": {
+      "file": "winloop.mp3",
+      "bytes": 121351,
+      "sha256": "51bb5286ed76580b9f149d41c997840c05a22d6f042415c7d457b4978cd583ae",
+      "rate": 16000,
+      "channels": 2,
+      "frames": 459072,
+      "member": "assets/bgm/winloop.mp3"
+    }
+  }
+}
