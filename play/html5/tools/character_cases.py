@@ -63,6 +63,7 @@ SUITES = {
         "air-u-source": Case("original-stock-itachi-air-u.browser.mjs"),
         **{f"air-hurt-{r}":Case("stock-default-itachi-ground.browser.mjs",{"BVN_ITACHI_AIR_HURT":r}) for r in ("natural","roof")},
         **{f"movement-{route}":Case("stock-default-itachi-ground.browser.mjs",{"BVN_ITACHI_AIR_MOVEMENT":route}) for route in ("double","roof","land-j")},
+        **{f"air-interrupt-{route}":Case("stock-default-itachi-ground.browser.mjs",{"BVN_ITACHI_INTERRUPT":route}) for route in ("j","trade","u","void")},
         "air-brake-hurt":Case("stock-default-itachi-ground.browser.mjs",{"BVN_ITACHI_BRAKE_HURT":"1"}),
         "air-dash-clock": Case("stock-itachi-air-dash-clock.browser.mjs"),
         "air-dash-missing-clip":Case("stock-default-itachi-ground.browser.mjs",{"BVN_ITACHI_GROUND_MISSING":"stock-air-dash-fx/air.png"}),

@@ -9,6 +9,7 @@ const vo=id=>F({id,power:30,hitType:1,hitx:3,hity:0,hurtTime:500,hurtType:0,isBr
 const attacks=F({84:vo("tk"),87:vo("tk2")});
 const own=(map,p,s)=>(map.set(s,p),F(s));
 const live=(map,p,s)=>isOriginalItachiAirJ(p)&&map.get(s)===p;
+export const isItachiAirJClock=(p,s)=>live(states,p,s);
 export const hasItachiAirJSkillGrant=(p,s)=>live(states,p,s)&&s.skillGrant===true&&s.frame>=91&&s.frame<=93;
 const physics=(k,a,c)=>stepStockJumpPhysics({...k,x:a.x,y:a.y,facing:a.facing},{stage:c.stage,
  camera:c.camera?.targetRect?{zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect}:c.camera,speedPlus:c.speedPlus??.5});

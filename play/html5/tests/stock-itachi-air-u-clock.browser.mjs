@@ -10,6 +10,20 @@ try{
   const M=await import("./original-stock-itachi.mjs"),U=await import("./stock-itachi-air-u.mjs"),J=await import("./stock-itachi-air-j.mjs");
   const {createJumpPreviewState,stepJumpPreview}=await import("./jump-preview-state.mjs"),{createStockWalk}=await import("./stock-walk.mjs");
   const {XIANSHI_STAGE:stage}=await import("./xianshi-stage.mjs"),p=await M.loadOriginalItachiAirU(),j=await M.loadOriginalItachiAirJ(),out=[];
+  const {ground}=await import("./stock-training-itachi.mjs"),{readStockFirstJHitVO}=await import("./stock-first-j.mjs");
+  const entry={itachiAirJ:j,itachiAirU:p},hit={kind:"hit",attacker:"p1",target:"p2",hpAfter:960,hitVO:readStockFirstJHitVO("ichigo"),hurtVelocity:{x:3,y:-3}};
+  function checkHurt(a,clock,slash){
+   const key=slash?"itachiAirJ":"itachiAirU",frame=clock.frame;
+   const v={...a,...clock,active:slash?"itachi-air-j":"itachi-air-u",[key]:clock,cachedBodyFrame:frame};
+   const result=ground.airHurtState(entry,v,hit);
+   if(Boolean(result)!==(slash||frame>=98&&frame<=107))throw Error("bdmn F"+frame);
+   if(!result)return;
+   if(result.itachiAirHurt.jumpTimes!==0||result.itachiAirHurt.airHitTimes!==0||result.itachiAirJ!==null||result.itachiAirU!==null)throw Error("refunded action F"+frame);
+   for(const patch of [{[key]:{...clock}},{frame:frame+1,cachedBodyFrame:frame+1},{cachedBodyFrame:null},{actorSymbol:0},{inAir:false}]){
+    if(ground.airHurtState(entry,{...v,...patch},hit))throw Error("untrusted hurt F"+frame);
+   }
+   if(ground.airHurtState({...entry,[key]:{...entry[key]}},v,hit)||ground.airHurtState(entry,v,{...hit,hitVO:{...hit.hitVO}}))throw Error("wrong source");
+  }
   for(const face of [-1,1])for(const route of ["low","high","chain"]){
    const cfg=(t,animation=t%2===0)=>({tick:t,world:t,worldRan:true,animation,airJumpEnabled:true,stage,targetX:face===1?950:0});
    let t=0,m=createJumpPreviewState(createStockWalk("itachi",{x:520,y:570,facing:face})),twice=false;
@@ -24,6 +38,7 @@ try{
    let a=actor(m),grants=[];
    if(route==="chain"){
     let jstate=J.enterItachiAirJ(j,a,{attack:true},cfg(++t));
+    for(let q=jstate,wall=t;q.phase==="air-j";q=J.stepItachiAirJ(j,q,cfg(++wall)))checkHurt(a,q,true);
     while(jstate.frame<91){const actor={...a,frame:jstate.frame,itachiAirJ:jstate,active:"itachi-air-j",x:jstate.x,y:jstate.y};
      if(U.enterItachiAirU(p,actor,{skill:true},cfg(t),j))throw Error("ungranted at "+jstate.frame);
      jstate=J.stepItachiAirJ(j,jstate,cfg(++t));
@@ -36,11 +51,13 @@ try{
    if(route!=="chain"&&U.enterItachiAirU(p,a,{skill:true,attack:true},cfg(t),j))throw Error("free J priority");
    const start=++t;let s=U.enterItachiAirU(p,a,{skill:true},cfg(t,false),j);
    if(!s||s.frame!==98||!s.slowStart||s.vecX!==-face||s.vecY!==-5||s.dampingY!==.5||s.jumpTimes||s.airHitTimes)throw Error("F98");
+   checkHurt(a,s,false);
    const evidence={route,face,grants,at:[s.x,s.y],land:[],cues:[],qi:[],frames:[],hold:[],states:[]};let prev=s;
    while(s.phase!=="idle"&&t-start<220){
     ++t;const age=t-start,anim=age<=30?age%3===0:(age-30)%2===0,c={...cfg(t,anim),speedPlus:age<30?1/3:.5};
     if(U.stepItachiAirU(p,s,{...c,worldRan:false})!==s||U.stepItachiAirU(p,{...s},c))throw Error("untrusted tick");
     prev=s;s=U.stepItachiAirU(p,s,c);
+    checkHurt(a,s,false);
     if(s.slowStart)throw Error("slow reissued");
     if(s.soundFrame)evidence.cues.push(s.soundFrame);
     if(s.qiDelta){evidence.qi.push([s.frame,s.qiDelta]);if(s.vecX!==25*face||s.vecY!==10||s.dampingX||s.dampingY||s.touchFloor!=="跳招3"||!s.shadow)throw Error("F104");}
