@@ -1,3 +1,5 @@
+import {isJuggoThrow} from "./stock-juggo-throws.mjs";
+import {isOriginalJuggoThrows} from "./original-stock-juggo.mjs";
 import {createStockGroundDashShadow} from "./stock-ground-dash-shadow.mjs";
 import {isJuggoAirDashReceipt} from "./stock-ground-dash.mjs";
 import {isOriginalAirDashClip} from "./stock-ground-dash-fx.mjs";
@@ -43,9 +45,9 @@ function directionShadows(direction,up){
 }
 // Ordinary heavy fist, directional capture/steel and real source victim floor.
 export function createJuggoChainMedia(entry,{getSfxGain,rng=Math.random,slash,fist}={}){
- const {juggoHeavy:heavy,juggoVoice:voice,juggoDirectionJ:direction,juggoLaunch:launch,juggoCatch:catchFx,juggoFire:fire,juggoMagic:magic,juggoU:u,juggoUpU:up,juggoFloor:floor,juggoDownU:down,dash,juggoAirDashClip:airDash}=entry??{};
+ const {juggoHeavy:heavy,juggoVoice:voice,juggoDirectionJ:direction,juggoLaunch:launch,juggoCatch:catchFx,juggoFire:fire,juggoMagic:magic,juggoU:u,juggoUpU:up,juggoFloor:floor,juggoDownU:down,dash,juggoAirDashClip:airDash,juggoThrows:throws}=entry??{};
  if(entry?.id!=="juggo"||!isOriginalJuggoChain(entry.juggoChain)||!isOriginalJuggoNeutralU(u)||!isOriginalJuggoUpU(up)||!isOriginalNarutoAirUFloor(floor)||!isOriginalStockFireImpact(fire)||!magic||!isVerifiedOriginalNarutoJ1Fx(fist)||!isOriginalStockHeavyContact(heavy)||!isOriginalIchigoHurtVoice(voice)||
-    !isOriginalJuggoDirectionJ(direction)||!isOriginalLaunchImpactMedia(launch)||!isOriginalNarutoThrow1Contact(catchFx)||!isVerifiedOriginalFirstJFx(slash)||!isOriginalArcadeCandidateDash(dash,"juggo")||!isOriginalAirDashClip(airDash))return null;
+    !isOriginalJuggoDirectionJ(direction)||!isOriginalLaunchImpactMedia(launch)||!isOriginalNarutoThrow1Contact(catchFx)||!isVerifiedOriginalFirstJFx(slash)||!isOriginalArcadeCandidateDash(dash,"juggo")||!isOriginalAirDashClip(airDash)||!isOriginalJuggoThrows(throws))return null;
  const dashShadow=createStockGroundDashShadow({candidatePack:dash,acceptReceipt:r=>isJuggoAirDashReceipt(dash,r)});let lastDash=null,dashLaunches=0;
  const shadows=directionShadows(direction,up);let seen=null,dustCues=0,attached=null,yellow=0,shots=[],children=[];const quality=stockQualityProfile(loadStockQuality());
  const track=createStockHitEffectTrack(e=>{
@@ -58,12 +60,13 @@ export function createJuggoChainMedia(entry,{getSfxGain,rng=Math.random,slash,fi
   if(e.source===543||e.source===261)return launch.floor.readFloor(e.source===543?"normal-floor":"low-floor",e.age);
   const p=e.source===519?slash:heavy,cell=p.frames[Math.max(0,e.age-1)];return cell?{image:p.image??p.atlas,cell}:null;
  });
- const audio=createLocalRoundAudio({365:down.sound(365),375:down.sound(375),378:down.sound(378),424:down.sound(424),467:up.sound(467),471:up.sound(471),19:floor.audio,4:fist.audio.hit,15:fire.voice,160:u.sound(160),172:u.sound(172),9:heavy.audio[9],...voice.audio,18:dash.audio,25:catchFx.audio,31:launch.steel.audio,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2]},[365,375,378,424,467,471,19,4,15,160,172,9,...voice.order,18,25,31,16,22,23],{getSfxGain});
+ const audio=createLocalRoundAudio({365:down.sound(365),375:down.sound(375),378:down.sound(378),424:down.sound(424),467:up.sound(467),471:up.sound(471),19:floor.audio,4:fist.audio.hit,15:fire.voice,160:u.sound(160),172:throws.sound(172),66:throws.sound(66),67:throws.sound(67),9:heavy.audio[9],...voice.audio,18:dash.audio,25:catchFx.audio,31:launch.steel.audio,16:launch.floor.audio[16],22:launch.floor.audio[22],23:launch.fly.audio[2]},[365,375,378,424,467,471,19,4,15,160,172,66,67,9,...voice.order,18,25,31,16,22,23],{getSfxGain});
  const play=id=>{audio.play(id);track.cue(id);},rotate=()=>Math.trunc(rng()*360);
  return Object.freeze({unlock:audio.unlock,step(animation,contacts,battle,prior,worldRan){
   track.advance(animation);if(animation)shadows.advance(prior.p2);dashShadow.advance(animation,prior.p2);
   attached=stepStockAttachedFire(attached,animation,battle.p1);yellow=Math.max(0,yellow-stockShineLoss(quality,animation));
   const a=battle.p2,q=a.juggoDirectionJ;
+  if(worldRan&&a.active==="juggo-throw"&&a.juggoThrow!==prior.p2.juggoThrow&&isJuggoThrow(throws,a.juggoThrow))for(const id of a.juggoThrow.cueFrames)play(id);
   const r=a.juggoDash;if(worldRan&&r!==lastDash&&isJuggoAirDashReceipt(dash,r)){lastDash=r;dashShadow.consume(r);for(const e of r.events)if(e.type==="dash-launch"&&e.airborne){dashLaunches++;track.mark({source:365,x:e.x,y:e.y,facing:e.facing,age:0});play(18);}}shots=a.juggoShots??[];children=a.juggoAttackers??[];
   if(worldRan&&a.active==="juggo-down-u"&&a.juggoDownU!==prior.p2.juggoDownU&&a.juggoDownU?.cue)play(a.juggoDownU.cue);
   if(worldRan)for(const v of children)if(v.cue===160)play(160);
@@ -75,10 +78,10 @@ export function createJuggoChainMedia(entry,{getSfxGain,rng=Math.random,slash,fi
    if(h.attacker==="p2"&&h.kind==="hit"&&(h.detachedSymbol===171||h.detachedSymbol===220&&h.id==="zh22")){
     const burn=h.hitType===7;track.mark({source:burn?825:690,...h.hitCenter,age:0,rotation:burn?0:rotate(),add:true});play(burn?15:4);
     if(burn){yellow=20;track.startShake(6,400);attached=startStockAttachedFire(battle.p1,h.hitCenter);}
-   }else if(h.attacker==="p2"&&h.kind==="hit"&&(["k3","kj1","zh3","tz"].includes(h.id)||h.detachedSymbol===213&&h.id==="zh2")&&h.hitType===3){
+   }else if(h.attacker==="p2"&&h.kind==="hit"&&(["k3","kj1","zh3","tz","sh12","sh22"].includes(h.id)||h.detachedSymbol===213&&h.id==="zh2")&&h.hitType===3){
     track.mark({source:651,...h.hitCenter,age:0,rotation:rotate(),add:true});play(9);track.flash(.2);track.startShake(6,400);
     if(!audio.isPlaying(2)&&!audio.isPlaying(3)&&rng()<=.5)play(voice.order[Math.floor(rng()*voice.order.length)]);
-   }else if(h.attacker==="p2"&&h.kind==="hit"&&h.id==="kj2"&&h.hitType===11){
+   }else if(h.attacker==="p2"&&h.kind==="hit"&&["kj2","sh1","sh2"].includes(h.id)&&h.hitType===11){
     track.mark({source:397,...h.hitCenter,age:0});play(25);
    }else if(h.attacker==="p1"&&h.target==="p2"&&h.kind==="steel"&&h.id==="k1"&&h.hitType===1){
     track.mark({source:519,...h.hitCenter,age:0,rotation:rotate(),add:true});play(31);track.flash(.2);

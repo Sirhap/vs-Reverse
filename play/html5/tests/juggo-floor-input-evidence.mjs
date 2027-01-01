@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-// Ticket 110 owns the throw itself. Test before any actor edits: input is sampled
+// Ticket 110 now owns the actual throw; input is sampled
 // while horizontal is held and genuine post-movement body geometry is known.
 export async function verifyJuggoHorizontalJ({p,wait,read,ready,rows}){
  const hold=k=>p.keyboard.down(k),free=k=>p.keyboard.up(k),j="Numpad1",u="Numpad4",down="ArrowDown";
@@ -19,11 +19,13 @@ export async function verifyJuggoHorizontalJ({p,wait,read,ready,rows}){
   const t=(await read()).f.tick,vertical=route==="far-walk-sj-denied"?down:route.includes("-up-")?"ArrowUp":null;if(vertical)await hold(vertical);if(route==="far-walk-j-u")await hold(j);await hold(button);
   await wait(w=>w.f.tick>=t+5,"five native polls",4);await free(button);if(route==="far-walk-j-u")await free(j);if(vertical)await free(vertical);await free(k);
   const hist=await rows(t),roots=hist.filter(r=>["candidate-j","juggo-direction-j","juggo-u","juggo-up-u","juggo-down-u"].includes(r.p2.active));
-  assert(hist.every(r=>r.contacts.length===0&&r.p1.hp===1000&&r.p2.hp===1000&&r.p1.energy===100&&r.p2.energy===100));
+  assert(hist.every(r=>(near||r.contacts.length===0&&r.p1.hp===1000)&&r.p2.hp===1000&&r.p1.energy===100&&r.p2.energy===100));
   console.log(JSON.stringify({route,geometry:g,frames:roots.map(r=>r.p2.frame),positions:hist.map(r=>[r.p1.x,r.p2.x,r.p2.frame])}));
   if(route==="far-walk-j"||route==="far-walk-j-u")assert(roots.some(r=>[120,121].includes(r.p2.frame)),"distant genuine walk horizontal+J cannot catch and must fall through to J");
   else assert.equal(roots.length,0,"do not fabricate ungranted walk S+J or replace the earlier in-range catch");
-  await wait(ready,"natural recovery "+route);await p.clock.runFor(200); // release the previous original six-wall buffer
+  if(near){const start=button===j?495:521;assert(hist.some(r=>r.p2.active==="juggo-throw"&&[start,start+1].includes(r.p2.frame)),"real earlier catch must consume the horizontal buffer");}
+  await wait(ready,"natural recovery "+route);if(near){const h=await rows(t),contacts=h.flatMap(r=>r.contacts).filter(q=>q.attacker==="p2");assert.deepEqual(contacts.map(q=>[q.id,q.hpAfter]),button===j?[["sh1",1000],["sh12",950]]:[["sh2",1000],["sh22",840]]);}
+  await p.clock.runFor(200); // release the previous original six-wall buffer
  }
  await p.evaluate(()=>window.juggoReleaseGeometry());
 }
