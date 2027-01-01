@@ -12,6 +12,14 @@ try{
  const c=await b.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true,serviceWorkers:"block"}),p=await c.newPage(),errors=[];
  const trial=process.env.BVN_BLEACH_GROUND??"player",rival=process.env.BVN_BLEACH_RIVAL??"uryuu";p.on("pageerror",e=>errors.push(e.message));
  const heldAirJ=process.env.BVN_HELD_AIR_J_U==="1"&&trial==="air-j-u-hit-link";
+ if(trial==="ground-up-u-hit")await c.addInitScript(()=>{
+   window.zhao3ScoreDraw=0;const draw=CanvasRenderingContext2D.prototype.drawImage;
+   CanvasRenderingContext2D.prototype.drawImage=function(im,...args){
+     if(this.canvas.id==="duel"&&window.bvnStockBleachFirstIntro?.ground?.p1.active==="naruto-zhao3"&&im?.width===57&&im.height===502&&args.length===8)
+       window.zhao3ScoreDraw++;
+     return draw.call(this,im,...args);
+   };
+ });
  if(heldAirJ)await c.addInitScript(()=>{
   const m={draw:{j:0,u:0},voices:[],keys:[]},draw=CanvasRenderingContext2D.prototype.drawImage,start=AudioBufferSourceNode.prototype.start;
   CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
@@ -293,7 +301,7 @@ try{
    if(first){const lock=rows.at(-1);assert(lock.kind==="locked-hit"&&lock.hpBefore===0&&lock.freeze===24&&Math.abs(lock.qiAfter-lock.qiBefore-10.2)<1e-8&&Math.abs(lock.victimQiAfter-lock.victimQiBefore-4.8)<1e-8);}
   }
  }else if(trial==="ground-up-u-hit"){
-  let moving=false,held=false,started=false;const frames=new Set(),phases=new Set(),rows=new Map(),heavy=new Set(),floor=new Set();let minA=Infinity,minD=Infinity,launch1=null,launch2=null;
+  let moving=false,held=false,started=false;const frames=new Set(),phases=new Set(),rows=new Map(),heavy=new Set(),floor=new Set();let minA=Infinity,minD=Infinity,launch1=null,launch2=null;const scoreTrace=[];let shot=false;
   for(let i=0;i<1200;i++){
    w=await read();const g=w.g.ground,a=g.p1,d=g.p2;if(errors.length||g.reason)throw Error(JSON.stringify({errors,g}));
    const want=!started&&["idle","walk"].includes(a.pose)&&d.pose==="idle"&&d.x-a.x>Number(process.env.BVN_UP_U_GAP??36);
@@ -303,14 +311,25 @@ try{
    minA=Math.min(minA,a.y);minD=Math.min(minD,d.y);
    if(d.flyPhase)phases.add(d.flyPhase);
    for(const h of g.contacts)rows.set(h.outerTick??h.tick,h);
-   if(d.hp===470&&!launch1)launch1=[d.frame,d.vecX,d.vecY,d.actionState,d.y];
-   if(d.hp===410&&!launch2)launch2=[d.frame,d.vecX,d.vecY,d.actionState,d.y];
+   if(d.hp===470&&!launch1){launch1=[d.frame,d.vecX,d.vecY,d.actionState,d.y];scoreTrace.push([496,g.score,d.actionState]);}
+   if(d.hp===410&&!launch2){launch2=[d.frame,d.vecX,d.vecY,d.actionState,d.y];scoreTrace.push([504,g.score,d.actionState]);}
    for(const e of g.heavyFx.effects??[])heavy.add(e.source);
    for(const e of g.downImpact.effects??[])floor.add(e.source);
+   if(process.env.BVN_BLEACH_BATTLE_SHOT&&!shot&&launch2){shot=true;await p.screenshot({path:process.env.BVN_BLEACH_BATTLE_SHOT});}
    if(started&&a.pose==="idle"&&d.pose==="idle")break;await p.clock.runFor(17);
   }
-  const g=w.g.ground,sound=await p.evaluate(()=>window.bleachSound);console.log(JSON.stringify({frames:[...frames],phases:[...phases],rows:[...rows.values()],minA,minD,launch1,launch2,hp:[g.p1.hp,g.p2.hp],qi:[g.p1.qi,g.p2.qi],heavy:[...heavy],floor:[...floor],sound}));
+  const g=w.g.ground,{sound,draw}=await p.evaluate(()=>({sound:window.bleachSound,draw:window.zhao3ScoreDraw}));console.log(JSON.stringify({frames:[...frames],phases:[...phases],rows:[...rows.values()],minA,minD,launch1,launch2,score:g.score,scoreTrace,draw,hp:[g.p1.hp,g.p2.hp],qi:[g.p1.qi,g.p2.qi],heavy:[...heavy],floor:[...floor],sound}));
   assert(started);assert.deepEqual([g.p1.hp,g.p2.hp],[500,410]);assert(Math.abs(g.p1.qi-20.3)<1e-9&&Math.abs(g.p2.qi-7.2)<1e-9);assert.deepEqual([...rows.values()].map(h=>[h.frame,h.hitType,h.hpAfter]),[[496,1,470],[504,3,410]]);assert(phases.has("fly")&&phases.has("land")&&phases.has("bounce")&&phases.has("down")&&phases.has("get-up"));assert(minA<500&&minD<500);assert.equal(heavy.has(651),true);assert(floor.has(543)&&floor.has(261));assert.deepEqual(launch1.slice(1,4),[10,-13,21]);assert.deepEqual(launch2.slice(1,4),[8,-3,22]);
+  assert.equal(g.score,232,"original zh3 + zh32 HIT_TARGET score including hurtType1 bonus");
+  assert.deepEqual(scoreTrace,[[496,24,21],[504,232,22]]);
+  assert.deepEqual([...rows.values()].map(h=>h.scoreProof),[
+    {sourceId:"zh3",power:30,hurtType:0,isBreakDef:false,targetActionState:21,before:0,after:24},
+    {sourceId:"zh32",power:60,hurtType:1,isBreakDef:false,targetActionState:22,before:24,after:232}
+  ]);
+  assert(draw>0,"actual source #737 zhao3 atlas draw");
+  for(const [samples,rate,count] of [[8064,22050,2],[8064,44100,1],[7423,22050,1],[8064,11025,1],[8261,22050,1]])
+    assert.equal(sound.filter(v=>!v[1]&&v[0]===samples&&v[2]===rate).length,count,"original zhao3/contact PCM");
+  assert.deepEqual(errors,[]);
  }else if(trial==="ground-up-u-whiff"){
   await p.keyboard.down("a");await p.clock.runFor(68);await p.keyboard.up("a");
   await p.keyboard.down("w");await p.keyboard.down("u");
