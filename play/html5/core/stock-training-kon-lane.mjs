@@ -15,10 +15,10 @@ const exactFloor=a=>a?.active==="move"&&a.pose==="idle"&&a.frame===1&&a.cachedBo
   a.actionState===0&&a.alive===true&&a.grounded===true&&a.y===570&&a.vecX===0;
 // FighterMcCtrler.renderFloorAction dispatches the held mode-0 assist
 // before movement and attacks. FighterEventCtrl reuses the team's assister.
-const groundedOwner=(a,independent)=>(a.id==="ichigo"||independent&&a.id==="ichigo_wanjie"&&a.actorSymbol===1168)&&
+const groundedOwner=(a,independent,representativeRukia)=>(a.id==="ichigo"||independent&&a.id==="ichigo_wanjie"&&a.actorSymbol===1168||representativeRukia&&(a.id==="rukia"&&a.actorSymbol===499||a.id==="rukia_shijie"&&a.actorSymbol===952))&&
   a.alive&&a.grounded&&!a.inAir&&(a.actionState===0||a.actionState===20&&!a.defenseHiting);
 
-export function beginTrainingKonWall(old,{input={},independent=false,paused=false,effectAnimation=false}={}){
+export function beginTrainingKonWall(old,{input={},independent=false,representativeRukia=false,paused=false,effectAnimation=false}={}){
   let {actor,buff,contactEligible}=old;
   let visualEffects=[...old.visualEffects],powerEffects=[...old.powerEffects];
   const held=input.assist===true,events=[];
@@ -51,14 +51,26 @@ export function beginTrainingKonWall(old,{input={},independent=false,paused=fals
     if(effectAnimation&&actor?.cinematic)
       consume(advanceStockKonAssist(actor,{source:"effect",animation:true}));
   }
+  // An independently signed host can install the original contact into
+  // its own Naruto hurt timeline without mixing the two actor formats.
+  function standingContact(victim,world,otherContact=false){
+    if(!world.animation||!actor?.active||!actor.hitActive||!contactEligible)return null;
+    if(!exactFloor(victim)||otherContact){contactEligible=false;return null;}
+    const hit=resolveStockKonStandingContact(actor,victim,{animation:true});
+    if(!hit)return null;
+    contactEligible=false;
+    if(!independent&&hit.sourceFrame!==63)return null;
+    contact=hit;return hit;
+  }
   return {
+    standingContact,
     pauseWorld:actor?.cinematic===true,
     get spawned(){return spawned;},
     renderExclusiveOwner:renderOwnerBuff,
     beforeActor(owner,opponent,keys,{allowSummon=true,sequential=false}={}){
       if(owner.slot!=="p1")return owner;
       renderOwnerBuff(owner);
-      if(!allowSummon||!held||owner.fzqi<100||!groundedOwner(owner,independent)||opponent.id!=="naruto")return owner;
+      if(!allowSummon||!held||owner.fzqi<100||!groundedOwner(owner,independent,representativeRukia)||opponent.id!=="naruto")return owner;
       if(sequential&&(!exactFloor(owner)||keys.left||keys.right||keys.up||keys.down||keys.attack||keys.jump))return owner;
       spawned=true;
       contactEligible=true;
@@ -78,19 +90,10 @@ export function beginTrainingKonWall(old,{input={},independent=false,paused=fals
       return {konOwnerBuff:buff,suppressContacts:actor?.cinematic===true};
     },
     afterContacts(pair,world){
-      if(!world.animation||!actor?.active||!actor.hitActive||!contactEligible)return pair;
-      const victim=pair.p2;
-      if(!exactFloor(victim)||pair.contacts?.length){
-        // Earlier unsupported geometry/authored contacts must never be
-        // recast as a later standing hit in this narrow signed route.
-        contactEligible=false;
-        return pair;
-      }
-      const hit=resolveStockKonStandingContact(actor,victim,{animation:true});
+      // Earlier unsupported geometry/authored contacts must never be
+      // recast as a later standing hit in this narrow signed route.
+      const hit=standingContact(pair.p2,world,!!pair.contacts?.length),victim=pair.p2;
       if(!hit)return pair;
-      contactEligible=false;
-      if(!independent&&hit.sourceFrame!==63)return pair;
-      contact=hit;
       return {...pair,p1:award(pair.p1,hit.ownerQiDelta),
         p2:award(applyLocalStockHurt(victim,hit),hit.targetQiDelta),freeze:hit.freeze,contacts:freeze([hit])};
     },

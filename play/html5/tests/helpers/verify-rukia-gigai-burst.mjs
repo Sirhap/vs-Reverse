@@ -15,6 +15,7 @@ export async function verifyGigaiBurst({p,until,approach,down,up,touchCombat=fal
  const hurtStart=actorSymbol===952?950:854;assert.equal(hold.length,42);assert(hold[0].p1.frame>=hurtStart&&hold[0].p1.frame<=hurtStart+7);assert(rows.every(r=>r.p1.actorSymbol===actorSymbol));assert(hold.every(r=>!r.burstWorldRan&&r.p1.actorSymbol===actorSymbol));assert.equal(hold[0].p1Qi,200);assert.equal(hold[0].p1.energy,0);
  assert.equal(new Set(hold.map(r=>[r.p1.frame,r.p1.x,r.p2.frame,r.p2.x].join())).size,1);
  assert.equal(hits.length,1);assert.equal(hits[0].burstContact.sourceActor,actorSymbol);assert.deepEqual([hits[0].burstContact.hpBefore,hits[0].burstContact.hpAfter,hits[0].burstContact.hurtVelocity.x],[1000,950,15]);
+ if(rows.some(r=>r.kon)){assert(hold.every(r=>r.p1.fzqi===100&&!r.kon?.visible));assert(!rows.some(r=>r.kon?.events?.some(e=>e.type==="kon-summon")),"hurt O is burst, not an active summon");}
  assert(rows.some(r=>r.p2.frame===1070)&&rows.some(r=>r.burst?.steelFrames===1));assert(media.draw>20&&media.halo>50);for(const n of [21572,31505])assert.equal(media.pcm.filter(x=>x===n).length,1);
  console.log("Rukia real O burst",JSON.stringify({actorSymbol,hurtFrame:hold[0].p1.frame,hold:hold.length,touchCombat,hp:hits[0].burstContact.hpAfter,draw:media.draw,halo:media.halo,pcm:[21572,31505]}));
 }

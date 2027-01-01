@@ -41,18 +41,22 @@ function drawCell(ctx,actor,image,cell,tint=false){
     else ctx.drawImage(image,cell.sx,cell.sy,cell.sw,cell.sh,cell.x,cell.y,cell.width,cell.height);
   }finally{ctx.restore();}
 }
-export function createRukiaTrainingRoute({controls,hudPack,narutoFx,kanFx,pause,getMusicGain,getSfxGain}){
+export function createRukiaTrainingRoute({controls,hudPack,narutoFx,kanFx,pause,getMusicGain,getSfxGain,assistHud=null}){
   const music=createStockTrainingFightMusic({getMusicGain,sharedAudio:pause?.confirm?.audio});
   let active=null,disposed=false;
   function open({canvas,ctx,resources,loadingReceipts,transfer,buildRequest,paintTransition,onBuilt}){
     if(disposed||active||!pause?.confirm||!isVerifiedOriginalFirstJFx(kanFx)||!isVerifiedOriginalNarutoJ1Fx(narutoFx)||
        !transferApi.isStockTrainingBattleBuildRequest(buildRequest)||buildRequest.resources!==resources||
-       !["rukia,naruto","rukia_shijie,naruto"].includes(buildRequest.fighters.join(","))||buildRequest.mapId!=="xianshi"||
+       !["rukia,naruto","rukia_shijie,naruto"].includes(buildRequest.fighters.join(","))||buildRequest.assists.join(",")!=="kon,garra"||buildRequest.mapId!=="xianshi"||
        !ownsStockBattleLoadingReceipts(resources,loadingReceipts)||transfer.overlay.frame!==26)return false;
     const selected=buildRequest.fighters[0],direct=selected==="rukia_shijie";
     if(!isOriginalRukiaTrainingResource(resources.p1.rukia,selected))return false;
     const {burstPack,gigaiAirJ,gigaiAirU,walk,guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,shikaiJump,shikaiHurt,shikaiJ1,stepSounds,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,heavyAudio,steelAudio,cutIn,jump,hurt,cue,jumpFx,portrait}=resources.p1.rukia;
-    const hudPainter=createStockPracticeHudPainter(hudPack,portrait);
+    const fzPainter=assistHud?.painter;
+    // P1 Kon is admitted here; the separate P2 assist is not advertised
+    // until its real defender route has been verified.
+    const ownerGauge=fzPainter?{drawSeat(ctx,i){if(i===0)fzPainter.drawSeat(ctx,i);},read:()=>fzPainter.read()?.slice(0,1)}:null;
+    const hudPainter=createStockPracticeHudPainter(hudPack,portrait,ownerGauge);
     if(!hudPainter)return false;
     let cover=transferApi.completeStockTrainingBattleBuild(transfer,buildRequest).state;
     if(!cover.actionEnabled)return false;
@@ -62,6 +66,7 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,kanFx,pause,
       mapBottom:stage.bottom,playerBottom:stage.playerBottom});
     const initial=seat(1000,buildRequest.initialQi,0);
     let hudState=stepStockPracticeHudState(createStockPracticeHudState(),{p1:initial,p2:initial});
+    fzPainter?.update({p1:{fzqi:100},p2:{fzqi:100}});
     let hud=null,menu=null,controller=null,menuPaint=null,confirmPaint=null,returned=false,mapMusic=null;
     const toggle=document.querySelector("[data-training-pause-toggle]");
     const superButton=document.createElement("button");superButton.type="button";superButton.dataset.key="KeyI";
@@ -88,17 +93,19 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,kanFx,pause,
         if(returned){pause.confirm.returnToTitle();return false;}
         if(menu.receipt.blockWorld)return false;
         hudState=stepStockPracticeHudState(hudState,{p1:seat(s.p1Hp,s.p1Qi,s.p1.actionState),p2:seat(s.p2Hp,300,s.p2.actionState)});
+        fzPainter?.update({p1:{fzqi:s.p1Fz??100},p2:{fzqi:100}},{animation});
         return true;
       },
     };
     const moveReference=createRepresentativeMoveListPanel(canvas);
     const opticalAreas=createStockFighterOpticalAreas();
-    function draw(camera,a,b,cell,image,drawFx,heavy,victimCell,drawBehind,cinematic){
+    function draw(camera,a,b,cell,image,drawFx,heavy,victimCell,drawBehind,cinematic,assistHidden=false){
       ctx.clearRect(0,0,canvas.width,canvas.height);
       ctx.save();
       try{ctx.translate(heavy?.shakeX??0,heavy?.shakeY??0);
       cinematic?.drawBack(ctx);
-      paintStagePlanes(ctx,{mapVisible:!cinematic,layers,camera,mapBottom:stage.bottom,actorAreas:opticalAreas([a,b]),drawActors(world){
+      if(assistHidden){ctx.fillStyle="#000";ctx.fillRect(0,0,canvas.width,canvas.height);}
+      paintStagePlanes(ctx,{mapVisible:!cinematic&&!assistHidden,layers,camera,mapBottom:stage.bottom,actorAreas:opticalAreas([a,b]),drawActors(world){
         drawBehind?.(world);
         if(cell.visible!==false)drawCell(world,a,image,cell,heavy?.steelTint);
         if(heavy?.p1Overlay){const overlay=heavy.p1Overlay;world.save();try{world.globalCompositeOperation=overlay.operation;drawCell(world,a,overlay.image,overlay.cell);}finally{world.restore();}}
@@ -141,11 +148,11 @@ export function createRukiaTrainingRoute({controls,hudPack,narutoFx,kanFx,pause,
       controls.removeAttribute("data-training-paused");canvas.removeAttribute("data-practice-pause");
       if(toggle)toggle.hidden=true;if(oldLabel)canvas.setAttribute("aria-label",oldLabel);
     }
-    const session=startRukiaNarutoPracticePreview({canvas,controls,camera,initialPortrait:direct?portrait:undefined,burstPack,stand:walk,gigaiAirJ,gigaiAirU,guard,guardMedia:resources.p2.guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,shikaiJump,shikaiHurt,shikaiJ1,stepSounds,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,heavyAudio,steelAudio,cutIn,commonEffects:resources.garra.common,jump,rukiaHurt:hurt,cue,
+    const session=startRukiaNarutoPracticePreview({canvas,controls,camera,initialPortrait:direct?portrait:undefined,burstPack,konResources:resources,sharedAudio:pause.confirm.audio,stand:walk,gigaiAirJ,gigaiAirU,guard,guardMedia:resources.p2.guard,attack,secondJ,finisher,groundU,downJ,upJ,upU,downU,dash,airDash,throwsMedia,wankai,shikai,shikaiWalk,shikaiJump,shikaiHurt,shikaiJ1,stepSounds,bisha,airBisha,superArt,superAudio,superEffects,heavyFloor,heavyAudio,steelAudio,cutIn,commonEffects:resources.garra.common,jump,rukiaHurt:hurt,cue,
       effect:narutoFx,kanFx,jumpFx,dispose:teardown,draw,training,getSfxGain});
     active=session;
     for(const [button] of buttons)button.hidden=!usable.has(button.dataset.key)&&!(burstPack&&button.dataset.key==="KeyO");
-    if(burstPack&&burstButton){burstButton.textContent="爆气";burstButton.setAttribute("aria-label","一号受击爆气 O");}
+    if(burstPack&&burstButton){burstButton.textContent="援助";burstButton.setAttribute("aria-label","一号召唤援助或受击爆气 O");}
     downButton.setAttribute("aria-label","一号向下防御，可配合普攻或技能");downButton.textContent="↓防";
     if(toggle){toggle.hidden=false;canvas.dataset.practicePause="training";}
     canvas.setAttribute("aria-label",direct?"露琪亚始解与鸣人：练习":"露琪亚义骸与鸣人：练习");

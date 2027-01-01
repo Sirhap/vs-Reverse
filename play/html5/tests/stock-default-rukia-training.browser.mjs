@@ -34,6 +34,7 @@ const verifyUpU=process.env.BVN_RUKIA_UP_U==="1";
 const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
 async function run(){
   const c=await b.newContext({hasTouch:true,isMobile:true,viewport:{width:844,height:390},serviceWorkers:"block"});
+  if(process.env.BVN_RUKIA_ACTIVE_ASSIST){const {recordRukiaActiveAssist}=await import("./helpers/verify-rukia-active-assist.mjs");await c.addInitScript(recordRukiaActiveAssist);}
   if(process.env.BVN_RUKIA_NEUTRAL_AIR_HURT){const {recordRukiaNeutralAirHurt}=await import("./helpers/verify-rukia-neutral-air-hurt.mjs");await c.addInitScript(recordRukiaNeutralAirHurt);}
   if(directShikai||process.env.BVN_SHIKAI_J1==="1"){const {recordShikaiJ1}=await import("./helpers/verify-shikai-j1.mjs");await c.addInitScript(recordShikaiJ1);}
   if(directShikai){const {recordSelectedShikaiPortrait}=await import("./helpers/verify-selected-shikai.mjs");await c.addInitScript(recordSelectedShikaiPortrait);}
@@ -198,6 +199,7 @@ async function run(){
       }
       assert.deepEqual(errors,[]);return;
     }
+    if(process.env.BVN_RUKIA_ACTIVE_ASSIST){const {verifyRukiaActiveAssist}=await import("./helpers/verify-rukia-active-assist.mjs");await verifyRukiaActiveAssist({p,c,until,directShikai,touchCombat});assert.deepEqual(errors,[]);return;}
     const cdp=touchCombat?await c.newCDPSession(p):null;
     const down=async key=>{
       if(!cdp)return p.keyboard.down(key);

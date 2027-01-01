@@ -2,6 +2,7 @@ import {getOriginalKonAudioBuffers,ORIGINAL_KON_AUDIO_IDS} from "./original-kon-
 import {isVerifiedOriginalNarutoJ1Fx} from "./original-naruto-j1-fx.mjs";
 import {isVerifiedStockBattleResources} from "./stock-loading-fighter-executor.mjs";
 import {isStockTrainingKonReceipt} from "./stock-training-world.mjs";
+import {isStockRukiaTrainingKonReceipt} from "./stock-rukia-naruto-practice.mjs";
 import {konAuthoredAudioId} from "./stock-kon-audio.mjs";
 import {createLocalRoundAudio} from "./local-round-audio.mjs";
 
@@ -36,7 +37,7 @@ export function createStockTrainingKonVoices(resources,{getSfxGain,narutoJ1Fx=nu
     },
     consume(receipt){
       if(closed||!isVerifiedStockBattleResources(resources)||
-         !isStockTrainingKonReceipt(receipt,resources)||consumed.has(receipt))return null;
+         !(isStockTrainingKonReceipt(receipt,resources)||isStockRukiaTrainingKonReceipt(receipt,resources))||consumed.has(receipt))return null;
       consumed.add(receipt);
       const cues=[];
       // Keep original source order, then the independently admitted contact

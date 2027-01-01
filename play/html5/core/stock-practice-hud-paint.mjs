@@ -44,9 +44,9 @@ const compose=(a,b)=>transform(a.x+a.scaleX*b.x,a.y+b.y,a.scaleX*(b.scaleX??1));
  * camera's transform. Any caller-owned root shake remains in effect.
  * Null rejects unverified/stale media or an unsupported portrait compositor.
  */
-export function createStockPracticeHudPainter(base,portrait){
+export function createStockPracticeHudPainter(base,portrait,assists=null){
   if(!isVerifiedOriginalStockRukiaHudPortrait(portrait))return null;
-  return createHudPainter(base,portrait,portrait.fighterId==="rukia_shijie"?shikaiRoles:rukiaRoles);
+  return createHudPainter(base,portrait,portrait.fighterId==="rukia_shijie"?shikaiRoles:rukiaRoles,assists);
 }
 
 // Native Mode40 fixture only: both authentic portraits are already in base.
@@ -136,7 +136,7 @@ function createHudPainter(base,portrait,roles,assists=null,candidate=null){
         }
         draw(`qi-label-${g.qiCaptionFrame}`,compose(anchor,{...qi.captionOffset,scaleX:i===0?1:-1}),seat);
         draw("qi-border",compose(anchor,qi.barBorderOffset),seat);
-        if(mode40)assists?.drawSeat(ctx,i);
+        assists?.drawSeat(ctx,i);
       }
     }finally{ctx.restore();}
     const hudSeats=Object.freeze(seats.map(seat=>{
@@ -149,7 +149,7 @@ function createHudPainter(base,portrait,roles,assists=null,candidate=null){
       ...(mode40?{mode:40}:{}),template:layout.uiSymbol,hpbarFrame:25,qiFrame:15,
       manifest:ORIGINAL_BATTLE_HUD_MANIFEST_SHA256,
       portraitManifest:mode40?ORIGINAL_BATTLE_HUD_MANIFEST_SHA256:portrait.manifest,tick:state.tick,
-      timer:"infinity",omitted:mode40&&assists?Object.freeze(omitted.filter(x=>x!=="assists")):omitted,
-      ...(mode40&&assists?{assists:assists.read()}:{}),seats:hudSeats,draws:Object.freeze(ledger)});
+      timer:"infinity",omitted:assists?Object.freeze(omitted.filter(x=>x!=="assists")):omitted,
+      ...(assists?{assists:assists.read()}:{}),seats:hudSeats,draws:Object.freeze(ledger)});
   };
 }

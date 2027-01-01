@@ -1,6 +1,6 @@
 # P0-04a：代表角色完整招式清单
 
-**状态：** 认领中（分片 A/B/C1/C2/C3a-b/C4：双队/首击、专属招表、普通一护地空鬼步原画声及活跃对手/魂共存已验；其余仍在核验）
+**状态：** 认领中（分片 A/B/C1/C2/C3a-b/C4/D1：三人双队/首击、专属招表、普通一护地空鬼步原画声/共存、两露琪亚主动魂已验；其余仍在核验）
 
 **认领方：** Dot-03a（独立云端协作者，2027-01-01 21:54 UTC+08:00；03b 已完成，当前仅本票）
 
@@ -106,3 +106,15 @@ C3a 提取三件已签原素材按 manifest / PNG / WAV 三重 SHA 验证、真�
 - 复验：`CHROMIUM_PATH=/tmp/chromium BVN_PREVIEW_URL=http://127.0.0.1:8848/ BVN_DEFAULT_ENTRY=1 BVN_REPRESENTATIVE_GHOST_STEP=coexist node tests/stock-training-fight.browser.mjs`；独立 `BVN_DEFAULT_ENTRY=1 node tests/stock-training-kon.browser.mjs`（同服务器设置）；`node --test tests/local-round-audio-sfx-gain.test.mjs tests/stock-mode40-shared-audio.test.mjs tests/stock-first-ghost-step.test.mjs tests/stock-training-kon-world.test.mjs tests/stock-training-garra-world.test.mjs tests/stock-training-world.test.mjs tests/stock-ghost-step-fx.test.mjs` 35/35。同默认入口 `BVN_REPRESENTATIVE_GHOST_EFFECT=1` 再验原 #21 四次实际 running PCM 完整 SHA256 均 6b63eaadc98b3331a3e1cae4b378bd7f1a3695c7650d30efa665dc70d805a4af、242次实际原图绘制、F1..14、38/46入及53/62退、拒绝/暂停/返回标题全部通过。修正旧魂浏览器测试的控制可见断言：默认真双辅助的 P2 Numpad6 应显示，旧查询单辅助入口仍隐藏；爆气键均保持旧未准入隐藏。离线清单 eb1a77e3af1383343882c78b67020b2642a522e0c3d740bd9a6d36d3b8723f26 核验通过。
 
 范围保持签名普通一护现世，以上仅验证 P2 J 与 P1 魂、真实 cut-in 和 buff 共存，不把其他助手、其他攻击/席位、TEAM 或义骸/始解整招冒称验收；此前 C3b 原独立音画正常，主 `snd_ghost_jump` 仍缺授权源静音。下一阶段优先代表露琪亚真实主动援助、跨席与逐项源动作，原279票状态不变。
+
+
+### D1：两露琪亚默认训练的真实主动魂援助（P1 独立召唤、原伤、气槽、普通攻击增益）
+
+义骸与始解原为同一 P1 默认训练宿主的不同独立选人作用域；旧宿主真实选择并加载魂/我爱罗六件资源，却只有受击 O 爆气，无主动魂。红测真实无参现世义骸走至合适距离，物理 O 后实际无 kon-summon。按原 FighterMcCtrler.renderAssist（站立/防御 actionState 0/20、地面、FZ≥100，先清0再 ADD_ASSISTER；万解优先）和 FighterMain.renderFzQi（每真实动画回调 +.2，普通世界回调 Mode40 复位），直接借用已签普通一护训练的 Kon lane、原图、原声、Type2 命中盒。不用原辅助拿受击爆气代替。仅持有真实 Mode40 Rukia 选人资源且为签名魂的宿主拥有声音收据；假对象或其他役不准入。HUD 复用原助手槽，仅展示实际当前可主动使用的 P1 魂，未假装 P2 我爱罗已接入。黑幕独占演出由原 Kon 源控制，帧、FZ 与对手冻结，声音借同一可信手势标题 context，退出只停止本源。
+
+- 义骸 #499 真实键盘 O 与直接始解 #952 真实可信触屏 O：各先真实 K 跳起后按 O，FZ满100、未召唤；落地暖站立后实际 O 召魂、FZ 100→0/0.2、无精力支出；F15–30 独占切入，实际双席 J 被冻结；F63 源碰撞扣10（P2 1000→990 且进入原1033受击），F69 1.3倍率、F101移除，训练真实回调 FZ再回100。最终两场各205次真实原图 Canvas drawImage，各原声 #20、#8、#19、#44、#20 依序一次且 AudioContext running；真实 Type2 命中独立 PCM 22050/16128 每场一次；本体原普通 J 命中源 power30、实扣39，真实受击/HP、并非只显示 Buff。源原伤按 AS3 HitVO.getDamage 截断，原 power 留给 Qi/受击分支；此片验证普通中立 J，只在原实际非防御普通 debit 与源 power 一致时提取实际倍率，不把尚未合证的钢体、防御/破防费用/特殊多段、其他持有角色、魂与我爱罗并发等宣布完成。
+- 受击 O 独立真实义骸回归：原 Naruto F132 扣20、Rukia F854 受击才进入原爆气，42回调期间 P1 气200、体力0、FZ始终100且没有魂召唤，真实扣50、原音样本21572/31505各一、59原图、85390独立黄色光晕像素，原飞行恢复和正式退标题全部通过。不能把爆气替换为主动 O。
+- 直接始解触控测试先遇到浏览器22ms采样遗漏单回调而误判未命中；真实完整保留 trace 显示 F63→P2F1033/990，按完整窗口回读后真实始解通过，而不是用模拟位置重现。正式入口测试结构保持，无查询参数或直接造状态。
+- Node 46/46：`node --test tests/stock-rukia-naruto-practice.test.mjs tests/stock-training-kon-world.test.mjs tests/stock-kon-assist-state.test.mjs tests/stock-kon-owner-power.test.mjs tests/stock-kon-assist-contact.test.mjs tests/stock-kon-audio.test.mjs tests/stock-mode40-shared-audio.test.mjs tests/local-round-audio-sfx-gain.test.mjs`。实际 canonical 静态入口服务目录 play，`CHROMIUM_PATH=/tmp/chromium BVN_PREVIEW_URL=http://127.0.0.1:8855/html5/ BVN_RUKIA_ACTIVE_ASSIST=1 node tests/stock-default-rukia-training.browser.mjs`；始解触屏另设 `BVN_RUKIA_SHIKAI_DIRECT=1 BVN_RUKIA_TOUCH=1`。原义骸独立回归 `BVN_GIGAI_BURST=1 node tests/stock-default-rukia-training.browser.mjs`（同 URL/Chromium 配置）。普通一护原默认 Kon `BVN_DEFAULT_ENTRY=1 node tests/stock-training-kon.browser.mjs` 独立真实回归仍通过（触控、实际 F63→F69→F101、23原演员格、6真音源、120回调复位及原标题）。离线清单 `c503414732586acade69078cf0ae58fdf0cdf6c31b9c745ce3032947f27cfc4e` 已验。
+
+仍需核对真实变身跨形态的持续 owner 归属与同一票所需跨席操作、P2主动援助/必要原素材、增益特殊及防御源边界，以及已有 G/A/X 的实际历史证据矩阵。本片不改变原279票状态，也不关闭本票。
