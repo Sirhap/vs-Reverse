@@ -20,7 +20,7 @@ import { readIchigoSecondJFrame, NARUTO_STOPPED_HURT_BODY, readNarutoSecondJTarg
 import { readIchigoNarutoJ1TargetBody, resolveNarutoJ1Contact } from "./stock-naruto-j.mjs";
 import { ICHIGO_GUARD_PROFILE, readStockGuardBody, resolveStockGuardContact, applyStockGuardContact, stockHitWallRecoil } from "./stock-guard.mjs";
 import { isGetsugaZeroHpSurvivor } from "./stock-ichigo-ground-u-guard.mjs";
-import { beginStockNormalJKo } from "./stock-normal-j-ko.mjs";
+import { beginStockNormalJKo, beginStockReciprocalJ1Ko } from "./stock-normal-j-ko.mjs";
 import { applyLocalStockHurt, isStockIchigoGroundUAction } from "./local-duel-actors.mjs";
 import { applyStockKonOwnerPower } from "./stock-kon-owner-power.mjs";
 
@@ -288,18 +288,43 @@ function resolveForwardStockContacts(p1, p2, { animation, mode = 21, allowOrdina
     (a.actionLabel === "砍2" && a.frame >= 148 && a.frame <= 149);
   const narutoActive = b.actionLabel === "砍1" && b.frame >= 132 && b.frame <= 133;
   if (ichigoActive && narutoActive) {
-    // Only the signed grounded J1/J1 and J2/J1 combinations in the living
-    // Mode40 lane; never infer a trade from button timing or promote it to KO/buff.
-    if(mode!==40||konOwnerBuff||timeoutHpLocked||
+    const mixed=a.actionLabel==="砍2",training=mode===40;
+    const formal=(mode===21||mode===22)&&!mixed&&a.id==="ichigo"&&b.id==="naruto"&&
+      a.y===570&&b.y===570&&a.grounded===true&&b.grounded===true&&!a.inAir&&!b.inAir;
+    if((!training&&!formal)||konOwnerBuff||timeoutHpLocked||
        a.isTouchSide||b.isTouchSide||a.cachedBodyFrame!==a.frame||b.cachedBodyFrame!==b.frame)return result;
-    const sample=(attacker,victim)=>resolveStockFirstJContact({animationTick:true,attacker,victim,allowLivingZeroHp:true});
-    const mixed=a.actionLabel==="砍2";
+    const sample=(attacker,victim)=>resolveStockFirstJContact({animationTick:true,attacker,victim,allowLivingZeroHp:training});
     const forward=mixed?resolveStockSecondJContact({animationTick:true,attacker:a,victim:b,allowLivingZeroHp:true,allowReciprocalFirstJ:true}):sample(a,b);
     const reverse=mixed?resolveNarutoJ1Contact({animationTick:true,opposingPair:true,counterContact:false,attacker:b,victim:a,allowLivingZeroHp:true}):sample(b,a);
-    // Training checkFighterDie() is false even at zero. Both already
-    // sampled strict overlaps remain ordinary hits; neither erases the other.
-    if(forward)applySurvivingStrike(result,forward,a,trackQi);
-    if(reverse)applySurvivingStrike(result,reverse,b,trackQi);
+    if(training){
+      // Training checkFighterDie() is false even at zero.
+      if(forward)applySurvivingStrike(result,forward,a,trackQi);
+      if(reverse)applySurvivingStrike(result,reverse,b,trackQi);
+      return result;
+    }
+    const reciprocal=!!(forward&&reverse);
+    const death=reciprocal&&allowOrdinaryGroundKo?beginStockReciprocalJ1Ko({mode,p1:a,p2:b}):null;
+    for(const [hit,attacker,victim] of [[forward,a,b],[reverse,b,a]]){
+      if(!hit)continue;
+      const marked=reciprocal?{...hit,reciprocalGroundJ:true}:hit;
+      if(result.ko){
+        // DIE invoked GameEndCtrl synchronously. The reverse geometry was
+        // already captured, so doHurt/hit still runs; only loseHp is locked.
+        applySurvivingStrike(result,{...marked,hpAfter:hit.hpBefore,hpLost:0,hpLocked:true},attacker,trackQi);
+      }else if(hit.hpAfter===0){
+        if(!allowOrdinaryGroundKo)continue;
+        const owner=attacker.slot,target=victim.slot,seat=owner==="p1"?1:2;
+        const terminal=reciprocal?death:beginStockNormalJKo({mode,autoEndRoundAble:true,endLocked:false,
+          isTimerOver:false,dieDispatched:true,singleOpposingNormalContact:true,allowLoseHPBefore:true,
+          attacker:{...attacker,seat},victim:{...victim,seat:3-seat},hit});
+        if(!terminal||terminal.result.winner!==seat)continue;
+        applySurvivingStrike(result,marked,attacker,trackQi);
+        result[target]={...result[target],alive:false,koDeath:terminal};
+        result.ko=terminal;
+        result.contacts[result.contacts.length-1]=Object.freeze({...result.contacts.at(-1),kind:"ko"});
+      }else applySurvivingStrike(result,marked,attacker,trackQi);
+    }
+    if(result.ko)result.freeze=0; // inherited terminal KO-show world gate
     return result;
   }
   if(timeoutHpLocked&&(!ichigoActive||a.frame!==131||a.actionLabel!=="砍1"||b.active!=="move"||

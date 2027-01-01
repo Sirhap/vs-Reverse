@@ -19,6 +19,7 @@ import {isRoundCandidate,isForestRoundCandidate,isMatchingForestEnrollment} from
 import {isStockArcadeCandidateFirstStage,isStockArcadeNarutoFirstStage,isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
 import { isZeroHpGuardSurvivor } from "./stock-guard.mjs";
 import { isGetsugaZeroHpSurvivor } from "./stock-ichigo-ground-u-guard.mjs";
+import {resolveStockFirstJContact} from "./stock-first-j.mjs";
 
 const profile = (data) => Object.freeze({ ...data, win: Object.freeze(data.win) });
 const fighters = Object.freeze({
@@ -153,6 +154,25 @@ export function beginStockNormalJKo(input) {
   if(reverse&&!claimStockTeamReversedBaseJ(hit,input.teamResources,attacker,victim))return null;
   const issued=team?teamTerminal(input.teamResources,attacker,victim,source.power):{};
   return makeGroundDeath(mode,attacker,victim,source,hit.hurtVelocity,b,reverse?{...issued,teamBaseWinner:attacker.fighterId}:issued);
+}
+
+// Both original J1 intersections are sampled before either beHit. In formal
+// #642/#737 Xianshi only, the first fatal receipt owns DIE and locks both
+// life bars. Re-read geometry from the two pre-contact signed actor snapshots
+// rather than treating a fabricated scalar HP or a second DIE as admission.
+export function beginStockReciprocalJ1Ko({mode,p1,p2}={}){
+  if(![21,22].includes(mode)||p1?.slot!=="p1"||p2?.slot!=="p2"||
+    p1.fighterId!=="ichigo"||p2.fighterId!=="naruto"||
+    ![p1,p2].every(a=>actorProfile(a)&&a.grounded===true&&!a.inAir&&a.y===570&&
+      a.alive===true&&a.hp>0&&a.cachedBodyFrame===a.frame&&!a.isTouchSide&&a.actionLabel==="砍1"))return null;
+  const sample=(attacker,victim)=>resolveStockFirstJContact({animationTick:true,attacker,victim});
+  const forward=sample(p1,p2),reverse=sample(p2,p1);
+  if(!forward||!reverse)return null;
+  const seat=forward.hpAfter===0?1:reverse.hpAfter===0?2:0;
+  if(!seat)return null;
+  const attacker=seat===1?p1:p2,victim=seat===1?p2:p1,hit=seat===1?forward:reverse;
+  return makeGroundDeath(mode,{...attacker,seat},{...victim,seat:3-seat},hit.hitVO,hit.hurtVelocity,
+    actorProfile(victim),{reciprocalGroundJ:true});
 }
 
 // True Mode22 P1 #548 or P2 #737 ordinary-J death. Only the exact signed

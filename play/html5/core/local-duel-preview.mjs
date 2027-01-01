@@ -132,6 +132,17 @@ export function startLocalDuelPreview({ controls, draw, drawHud, fx, narutoJ, na
       if (openingState) {
         openingState = opening.core.finishStockRoundWorld(openingState, { worldRan: state.tick > before.tick }).state;
       }
+      // The formal reciprocal pair runs both actor swing cues before its
+      // ordered contact effects and terminal KO show. Track ages tick once.
+      const reciprocalContact=state.contacts[0]?.reciprocalGroundJ===true?state.contacts[0]:null;
+      if(reciprocalContact){
+        const reverse=state.contacts.find(c=>c.reciprocalGroundJ===true&&c.attacker==="p2")??null;
+        const animation=state.outerTick%2===0;
+        fx?.advance({animation,swing:state.tick!==before.tick&&state.p1.swingFrame===131});
+        narutoFx?.advance({animation,swing:state.tick!==before.tick&&state.p2.swingFrame===132});
+        fx?.advance({animation:false,contact:reciprocalContact});
+        narutoFx?.advance({animation:false,contact:reverse});
+      }
       let knockOut = null;
       if (state.phase === "ko-result" && koRuntime) {
         if (before.phase !== "ko-result") koRuntime.begin(state);
@@ -188,10 +199,12 @@ export function startLocalDuelPreview({ controls, draw, drawHud, fx, narutoJ, na
       const swing = state.tick !== before.tick && [131,148].includes(state.p1.swingFrame);
       const contact = state.contacts[0] ?? null;
       const effectAnimation = state.outerTick % 2 === 0;
-      fx?.advance({animation:effectAnimation,swing,contact:
-        contact?.attacker==="p1"||(contact?.attacker==="kon"&&contact.kind==="block")?contact:null});
-      narutoFx?.advance({ animation: effectAnimation, swing: state.tick !== before.tick && state.p2.swingFrame === 132,
-        contact: ["p2","kon"].includes(contact?.attacker)&&contact.kind!=="block" ? contact : null });
+      if(!reciprocalContact){
+        fx?.advance({animation:effectAnimation,swing,contact:
+          contact?.attacker==="p1"||(contact?.attacker==="kon"&&contact.kind==="block")?contact:null});
+        narutoFx?.advance({ animation: effectAnimation, swing: state.tick !== before.tick && state.p2.swingFrame === 132,
+          contact: ["p2","kon"].includes(contact?.attacker)&&contact.kind!=="block" ? contact : null });
+      }
       queued.push(Object.freeze({ tick: state.outerTick, animation, frozen: state.freeze > 0,freezeTicks:state.freeze,
         opening: openingRow, result: resultRow, winnerPose, selectPending, gamePhase:state.phase, ko:koRuntime?.witness()??null,
         transitionFrame: transfer?.attached ? transfer.frame : null, round: state.clock.snapshot().round, clockTime: state.clock.snapshot().displayTime,

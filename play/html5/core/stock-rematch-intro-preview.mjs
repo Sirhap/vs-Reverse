@@ -373,6 +373,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
       if(zhaoFloor&&battle.tick!==previous.tick)
         for(const e of battle.p1.zhao3Events??[])if(e.type!=="victim-voice")zhaoFloor.begin(e);
       const contact=battle.contacts.find(c=>c.sourceAction!=="naruto-zhao3"&&c.kind!=="steel")??null;
+      const counterContact=contact?.reciprocalGroundJ===true?battle.contacts.find(c=>c.reciprocalGroundJ===true&&c.attacker==="p2")??null:contact;
       getsugaFx?.step(world.animation,battle,previous);
       groundU?.painter.shine.step(battle.tick!==previous.tick?battle.p1.cue:null);
       if(groundU&&battle.tick!==previous.tick&&battle.p1.cue?.type==="sound")
@@ -380,14 +381,21 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
       const playerGuardContact=(ichigoGuard||sasukePlayer)&&contact?.target==="p1"&&
         (contact.kind==="block"||contact.kind==="break") ? (play.guardBreak?contact:{...contact,kind:"block"}) : null;
       const advanceNarutoFx=()=>play.narutoFx?.advance({animation:world.animation,swing:battle.tick!==previous.tick&&battle.p2.swingFrame===132,
-        contact:["p2","kon"].includes(contact?.attacker)&&!["block","break"].includes(contact.kind)?contact:null});
+        contact:["p2","kon"].includes(counterContact?.attacker)&&!["block","break"].includes(counterContact.kind)?counterContact:null});
       // The original F132 swing sound fires inside actor animation, before
       // checkHit emits #14 (guard) and #6 (break_def). Keep other paths intact.
       const cpuSwingFirst=playerGuardContact?.kind==="break"||!!sasukePlayer&&!!playerGuardContact;
-      if(cpuSwingFirst)advanceNarutoFx();
-      play.fx?.advance({animation:world.animation,swing:battle.tick!==previous.tick&&[131,148].includes(battle.p1.swingFrame),
-        contact:playerGuardContact??((contact?.attacker==="p1"&&(contact.sourceAction!=="ground-u"||sasukePlayer&&contact.hitType===2))||(contact?.attacker==="kon"&&contact.kind==="block")?contact:null)});
-      if(!cpuSwingFirst)advanceNarutoFx();
+      if(contact?.reciprocalGroundJ===true){
+        play.fx?.advance({animation:world.animation,swing:battle.tick!==previous.tick&&battle.p1.swingFrame===131});
+        play.narutoFx?.advance({animation:world.animation,swing:battle.tick!==previous.tick&&battle.p2.swingFrame===132});
+        play.fx?.advance({animation:false,contact});
+        play.narutoFx?.advance({animation:false,contact:counterContact});
+      }else{
+        if(cpuSwingFirst)advanceNarutoFx();
+        play.fx?.advance({animation:world.animation,swing:battle.tick!==previous.tick&&[131,148].includes(battle.p1.swingFrame),
+          contact:playerGuardContact??((contact?.attacker==="p1"&&(contact.sourceAction!=="ground-u"||sasukePlayer&&contact.hitType===2))||(contact?.attacker==="kon"&&contact.kind==="block")?contact:null)});
+        if(!cpuSwingFirst)advanceNarutoFx();
+      }
       zhaoFx?.advance(world.animation,battle.contacts.filter(c=>c.kind!=="ko"));
       if(initialArcade&&battle.tick!==previous.tick)for(const h of battle.contacts){
         // Hit ledger is keyed by UUID; GameLogic.getHitsObj(1) is empty in the source.

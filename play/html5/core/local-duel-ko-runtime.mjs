@@ -17,12 +17,17 @@ import {isRoundCandidate,isForestRoundCandidate} from "./stock-arcade-round-cand
 import {createZhao3KoFx} from "./stock-zhao3-ko-fx.mjs";
 import {ownsNarutoZhao3Death,ownsNarutoZhao3Fatal,advanceNarutoZhao3Death} from "./stock-naruto-zhao3-death.mjs";
 import {beginStockNormalKoShow, releaseStockNormalKoDelay, advanceStockNormalKoUi} from "./stock-normal-ko-show.mjs";
-import {advanceStockGroundJDeath,refreshStockGroundJLockedNarutoHurt,ownsStockMode22SasukeGroundKo} from "./stock-normal-j-ko.mjs";
+import {advanceStockGroundJDeath,refreshStockGroundJLockedNarutoHurt,ownsStockMode22SasukeGroundKo,ownsStockNormalJKo} from "./stock-normal-j-ko.mjs";
 import {advanceStockGetsugaChipKo,ownsStockGetsugaChipKo} from "./stock-getsuga-chip-ko.mjs";
 import {advanceStockGetsugaChipKoWorld} from "./stock-getsuga-chip-ko-post-world.mjs";
 import {isIchigoGroundUFatalChip} from "./stock-ichigo-ground-u-guard.mjs";
 import {createStockHitEffectTrack} from "./stock-hit-effect-track.mjs";
 import {resolveXianshiStage,DEFAULT_STAGE_SPEED_PLUS} from "./xianshi-stage.mjs";
+import {makeLocalStockStep} from "./local-duel-actors.mjs";
+
+// A base reciprocal J1 winner is still alive and finishes its original hurt
+// callbacks after KO thaw, with no action input or granted new attack.
+const stepReciprocalHurt=makeLocalStockStep({capabilities:{p1:[],p2:[]}});
 
 /** Narrow presentation owner. Reads only admitted lethal contact and original
  * actor/cue output; normal local play never touches this controller. */
@@ -247,6 +252,14 @@ export function createLocalKoRuntime({fx,cardArt,audio,mode22Resources=null,play
         alive:false,pose:"ko-hurt",phase:death.phase,hitGap:Math.max(0,4-death.age),...(afterCandidateGroundKoRender?{canBeHit:death.age>=4,isAllowBeHit:death.age>=4}:{})};
       const winnerSlot=seat===1?"p2":"p1",advanceWinner=death.mode22Entry?advanceMode22Winner:(death.candidateEntry||death.mode===12&&(death.teamWinnerEntry||death.teamBaseWinner))?advanceCandidateWinner:null;
       let winner=advanceWinner?advanceWinner(state[winnerSlot],actor,{animation:ownAnimation,camera,tick:state.tick+resumed,outerTick:state.outerTick,actionEnabled:false}):null;
+      const stillHurt=state[winnerSlot];
+      if(death.reciprocalGroundJ===true&&ownsStockNormalJKo(death,state.mode)&&[21,22].includes(state.mode)&&
+        stillHurt.alive===true&&stillHurt.id===death.winnerFighterId&&stillHurt.active==="hurt"){
+        const advanced=stepReciprocalHurt(stillHurt,actor,{},{
+          animation:ownAnimation,camera,tick:state.tick+resumed,outerTick:state.outerTick,stage:state.stage,mode:state.mode,actionEnabled:false
+        });
+        winner={...advanced,renderX:advanced.x,renderY:advanced.y};
+      }
       if(winner&&afterCandidateGroundKoRender&&ownAnimation){
         const victim=actor;renderedVictims.set(victim,death);
         const c=afterCandidateGroundKoRender(winner,actor,death);
