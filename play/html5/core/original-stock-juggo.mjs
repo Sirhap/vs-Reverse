@@ -10,6 +10,7 @@ import {loadOriginalStockFireImpact,isOriginalStockFireImpact} from "./original-
 import {juggoShotMedia} from "./original-juggo-shot-media.mjs";
 import {juggoAttackerMedia} from "./original-juggo-attacker-media.mjs";
 const core=createBaseRivalMedia("juggo",505,Object.freeze({
+ throws:"8c2fcb270a8c8b1e4f9ecff3dc0dacbf0ebd16f6bc8ff03d4d69ed0859ff6447",
  air:"af617d03cb6dfd205f31215d078e5ab4701b991156e344ecc0a1de4a5cb6196a",
  "up-u":"4282b98bef3d03c3de563c0d1ef6f6ef2d2d6019bb9da71788b99e0ba3936aee",
  "down-u":"1fe2e2abc1e56df9555eb1a84b31f6d778620520381d067558f086326344689f",
@@ -19,7 +20,13 @@ const core=createBaseRivalMedia("juggo",505,Object.freeze({
  "direction-j":"5d850542b4fb253258b34caec74ccb43358d653fa560af38f919c810f7f74c9f",
  j1:"d9aca48eaf9bbf2fdf98012a6f1c521cb28c2613f8805be7519ff62908223b7e",
  encounter:"6a5950dd30ac7cbdba0d6c1d82349e8323bdf8b13daaeed0010a96870d863aaa",
-}),(...args)=>juggoAirCues(...args)??juggoShotMedia(...args)??juggoAttackerMedia(...args));
+}),(...args)=>juggoThrowCues(...args)??juggoAirCues(...args)??juggoShotMedia(...args)??juggoAttackerMedia(...args));
+function juggoThrowCues(group,m,image){
+ if(group!=="throws")return;
+ const empty=Object.freeze([]),cues=Object.fromEntries(Object.entries(m.startSounds).map(([f,ids])=>[f,Object.freeze(ids)]));
+ return {cueIds:f=>image()&&Number.isInteger(f)?cues[f]??empty:empty};
+}
+export const loadOriginalJuggoThrows=opts=>core.load("throws",opts),isOriginalJuggoThrows=pack=>core.is("throws",pack);
 function juggoAirCues(group,m,_images,sounds){
  if(group!=="air")return;
  // Both #53 placements play only the first 5286 samples of the shared 8064-sample WAV.
