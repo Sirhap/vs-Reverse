@@ -362,6 +362,9 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
       if(bishaOnly){
         const a=narutoBisha.step(battle.p2,battle.p1,{}, {mode:22,animation:world.animation,actionEnabled:false,camera:battle.camera,stage:battle.stage});
         if(!a)throw Error("Invalid signed Naruto Bisha caster");
+        // EffectCtrl renders only this FighterMain: its FZ recovers without
+        // advancing either independent assistant, projectile, or opposing owner.
+        garra?.advanceOwnerMeter(world.animation);
         battle={...battle,outerTick:battle.outerTick+1,p2:{...a,renderX:a.x,renderY:a.y},animation:false,contacts:Object.freeze([])};
       }else battle=stepLocalDuel(battle,keys,{...activeHandlers,starting:roundStart?.starting===true,pauseWorld:shared?.pauseWorld??false,
         beforeContacts:independentAssists?(pair,c)=>{

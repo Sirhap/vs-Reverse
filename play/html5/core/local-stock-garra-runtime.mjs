@@ -36,6 +36,9 @@ export function createLocalStockGarraRuntime({art,audioPack,hitAudio,visual,getS
     }
     return !!garra?.cinematic;
   }
+  // FighterMain.renderFzQi belongs to the owner, not the assistant actor.
+  // Bisha can animate only that fighter while the rest of the world is stopped.
+  function advanceOwnerMeter(animation){fzqi=Math.min(100,fzqi+(animation&&fzqi<100?.2:0));}
   function driveWorld(state,keys,actionEnabled){
     const owner=state.p2;
     const ready=actionEnabled&&owner.id==="naruto"&&owner.alive&&owner.active==="move"&&owner.actionState===0&&
@@ -45,7 +48,7 @@ export function createLocalStockGarraRuntime({art,audioPack,hitAudio,visual,getS
       events.push(Object.freeze({type:"garra-summon",fzqiBefore:100,fzqiAfter:0,owner:"p2"}));
       consume(createStockGarraAssist({ownerId:"p2",x:owner.x,y:owner.y,direct:owner.facing}),state.p1);
     }
-    fzqi=Math.min(100,fzqi+(state.animation&&fzqi<100?.2:0));
+    advanceOwnerMeter(state.animation);
     if(garra?.active&&!garra.cinematic&&state.animation)
       consume(advanceStockGarraAssist(garra,{source:"world",animation:true,target:state.p1}),state.p1);
     if(child?.active&&state.animation&&!garra?.cinematic)child=advanceStockGarraDetached(child,{animation:true});
@@ -85,7 +88,7 @@ export function createLocalStockGarraRuntime({art,audioPack,hitAudio,visual,getS
       }finally{world.restore();}
     }
   }
-  return Object.freeze({beforeWorld,afterWorld,draw,
+  return Object.freeze({beforeWorld,afterWorld,draw,advanceOwnerMeter,
     beforeContacts:independent?(pair,world,keys)=>{driveWorld({...pair,animation:world.animation},keys,world.actionEnabled);return {suppressContacts:!!garra?.cinematic};}:null,
     unlock(){audio.unlock();hitAudio.unlock();},
     drawShines(ctx){
