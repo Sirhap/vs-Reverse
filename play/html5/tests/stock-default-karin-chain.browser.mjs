@@ -40,8 +40,14 @@ try{
  const rows=(await trace()).filter(r=>r.tick>=start),hits=rows.flatMap(r=>r.contacts??[]).filter(c=>c.attacker==="p2");
  console.log(JSON.stringify({hits:hits.map(h=>[h.id,h.sourceFrame,h.hpBefore,h.hpAfter,h.hitType]),frames:[...new Set(rows.map(r=>r.p2.frame))],samples:await p.evaluate(()=>window.karinObserved.sounds),fx:rows.flatMap(r=>r.karinGround?.effects??[]).map(x=>x.source).slice(0,20)}));
  assert.deepEqual(hits.map(h=>[h.id,h.hpBefore,h.hpAfter]),[["k1",1000,980],["k2",980,950],["k3",950,880],["k4",880,790]]);
+ // EffectModel: Type2 freezes 50 ms, Type3 freezes 400 ms at 60 Hz.
+ const stopped=rows.filter(r=>r.contacts?.some(h=>h.attacker==="p2")).map(r=>{
+  let n=0;while(rows.some(next=>next.tick===r.tick+n+1&&!next.worldRan))n++;return n;
+ });
+ assert.deepEqual(hits.map(h=>h.hitType),[2,2,3,3]);
+ assert.deepEqual(stopped,[2,2,23,23],"ordinary contact hitstop follows source HitType, not the character ID");
  assert(rows.some(r=>r.karinGround?.effects.some(x=>x.source===651)));
- const proof=await p.evaluate(()=>window.karinObserved);console.log("observed",JSON.stringify(proof));assert(proof.formats.filter(x=>x.join()==="8064,44100,1").length>=2&&proof.formats.some(x=>x.join()==="9744,22050,1")&&proof.formats.some(x=>x.join()==="8261,22050,1")&&proof.formats.some(x=>x.join()==="5071,22050,1")&&proof.actor>20);
+ const proof=await p.evaluate(()=>window.karinObserved);console.log("observed",JSON.stringify(proof));assert(proof.formats.filter(x=>x.join()==="8064,44100,1").length>=2&&proof.formats.some(x=>x.join()==="9744,22050,1")&&proof.formats.some(x=>x.join()==="8261,22050,1")&&proof.formats.filter(x=>x.join()==="5071,22050,1").length===1&&proof.actor>20);
  const finalQi=rows.find(r=>r.contacts?.some(h=>h.id==="k4")).p2.qi;assert(finalQi>=initial.p2.qi&&finalQi<=300);
  await p.keyboard.down("ArrowRight");await wait(w=>w.f.p2.pose==="walk"&&w.f.p2.x-w.f.p1.x>205,"reverse remote");await p.keyboard.up("ArrowRight");await wait(idle,"reverse idle");
  const farStart=(await read()).f.tick,cdp=await c.newCDPSession(p),box=await p.locator('#local-duel-controls [data-key="Numpad1"]').boundingBox();assert(box?.width);

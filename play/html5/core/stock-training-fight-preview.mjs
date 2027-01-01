@@ -668,7 +668,18 @@ export function createStockTrainingFightPreview({controls,hudPack,ichigoFx,narut
         obitoDust=obitoDust.filter(d=>candidate.dash.dust(++d.age));const a=state.battle.p2;
         if(a.obitoDash?.soundFrame===38&&candidate.dash.dust(0))obitoDust.push({x:a.x,y:a.y,facing:a.facing,age:0});
       }
-      if(!blocked&&candidateVoice&&next.receipt.worldRan&&animation){const transformed=Boolean(state.battle.p2.sasukeForm),wanjie=Boolean(state.battle.p2.toushirouForm),cues=wanjie?wanjieCues:transformed?curseCues:candidateCues,voice=wanjie?wanjieVoice:transformed?curseVoice:candidateVoice;const cue=state.battle.p2.candidateJ?.soundId??state.battle.p2.candidateJ?.soundFrame??state.battle.p2.candidateJ?.cue??state.battle.p2.xzAirJ?.soundFrame??state.battle.p2.didalaDash?.soundFrame??state.battle.p2.obitoDash?.soundFrame;for(const id of [...cues.cues(["ichigo_zero","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kenshin","kakashi_sw","didala","yin"].includes(candidate?.id)||candidate?.itachiChain||candidate?.juggoChain||cues.signedClock?null:cue),...(cues.move?.(state.battle.p2)??[]),...(cues.action?.(state.battle.p2)??[])])voice.play(id);}
+      if(!blocked&&candidateVoice&&next.receipt.worldRan){
+       const a=state.battle.p2,old=priorBattle.p2;
+       const transformed=Boolean(a.sasukeForm),wanjie=Boolean(a.toushirouForm),cues=wanjie?wanjieCues:transformed?curseCues:candidateCues,voice=wanjie?wanjieVoice:transformed?curseVoice:candidateVoice;
+       const root=a.candidateJ,previous=old.candidateJ;
+       const stamp=clock=>clock?.soundId??clock?.soundFrame??clock?.cue;
+       // A signed action's newly entered sound frame is authoritative even
+       // when that same world's contact starts hitstop and clears animation.
+       const rootCue=stamp(root),newRootCue=rootCue!=null&&root!==previous&&(root.frame!==previous?.frame||rootCue!==stamp(previous));
+       const cue=root?newRootCue?rootCue:null:animation?a.xzAirJ?.soundFrame??a.didalaDash?.soundFrame??a.obitoDash?.soundFrame:null;
+       const handledSeparately=["ichigo_zero","ichigo_wanjie","ichigo_xuhua_half","ichigo_neixu","kenshin","kakashi_sw","didala","yin"].includes(candidate?.id)||candidate?.itachiChain||candidate?.juggoChain||cues.signedClock;
+       for(const id of [...cues.cues(handledSeparately?null:cue),...(animation?cues.move?.(a)??[]:[]),...(animation?cues.action?.(a)??[]:[])])voice.play(id);
+      }
       // Signed root sound stamps survive outer hitstop changes.
       if(!blocked&&candidateVoice&&next.receipt.worldRan&&(candidate?.yinChain||candidate?.itachiChain||candidate?.juggoChain||candidateCues.signedClock)){
        const clock=state.battle.p2.candidateJ??state.battle.p2.juggoDirectionJ??state.battle.p2.yinGround??state.battle.p2.yinAir??state.battle.p2.itachiU??state.battle.p2.itachiDownJ??state.battle.p2.itachiDownU??state.battle.p2.itachiUpU??state.battle.p2.itachiUpJ??state.battle.p2.itachiAirJ??state.battle.p2.itachiAirU,previous=priorBattle.p2.candidateJ??priorBattle.p2.juggoDirectionJ??priorBattle.p2.yinGround??priorBattle.p2.yinAir??priorBattle.p2.itachiU??priorBattle.p2.itachiDownJ??priorBattle.p2.itachiDownU??priorBattle.p2.itachiUpU??priorBattle.p2.itachiUpJ??priorBattle.p2.itachiAirJ??priorBattle.p2.itachiAirU;
