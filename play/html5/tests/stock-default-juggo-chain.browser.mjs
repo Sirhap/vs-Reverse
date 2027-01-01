@@ -1,3 +1,4 @@
+import {verifyJuggoLandingJ} from "./juggo-landing-j-evidence.mjs";
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
@@ -10,9 +11,12 @@ try{
  await c.route("**/*",r=>{if(new URL(r.request().url()).origin===url.origin)return r.continue();external.push(r.request().url());return r.abort();});
  let blocked=0;if(missing)await c.route("**/assets/"+parts[missing],r=>{blocked++;return r.abort();});
  await c.addInitScript(()=>{
-  const m=window.juggoObserved={sounds:[],formats:[],actor:0,tint:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
+  const m=window.juggoObserved={motion:0,first:0,sounds:[],formats:[],actor:0,tint:0},src=AudioBufferSourceNode.prototype.start,orig=CanvasRenderingContext2D.prototype.drawImage;
   AudioBufferSourceNode.prototype.start=function(...a){if(this.buffer&&!this.loop){m.sounds.push(this.buffer.length);m.formats.push([this.buffer.length,this.buffer.sampleRate,this.buffer.numberOfChannels]);}return src.apply(this,a);};
-  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){if(this.canvas.id==="duel"&&image.width===84&&image.height===1364){m.actor++;const t=this.getTransform();if(Math.abs(t.b)>.1&&Math.abs(t.c)>.1)m.tint++;}return orig.call(this,image,...args);};
+  CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
+   if(this.canvas.id==="duel"&&image.width===49&&image.height===885)m.motion++;
+   if(this.canvas.id==="duel"&&image.width===55&&image.height===157)m.first++;
+   if(this.canvas.id==="duel"&&image.width===84&&image.height===1364){m.actor++;const t=this.getTransform();if(Math.abs(t.b)>.1&&Math.abs(t.c)>.1)m.tint++;}return orig.call(this,image,...args);};
  });
  const read=()=>p.evaluate(()=>({t:window.bvnStockTitleEvidence,s:window.bvnCharacterSelectEvidence,f:window.bvnStockTrainingFightEvidence?.rows?.at(-1),pause:window.bvnStockTrainingFightEvidence?.pause,admitted:window.bvnStockTrainingFightEvidence?.combatAdmission,returned:window.bvnStockTrainingFightEvidence?.returnedToTitle,notice:document.querySelector("#asset-status")?.textContent}));
  async function wait(fn,label,stepMs=22){for(let i=0;i<1450;i++){const w=await read();if(errors.length)throw Error(errors.join(";"));if(fn(w))return w;await p.clock.runFor(stepMs);await sleep(4);}const w=await read();throw Error(label+" "+JSON.stringify({s:w.s?.stage,ids:w.s?.seats?.map(x=>[x.id,x.frame]),loading:w.s?.loading,events:w.s?.events?.slice(-5),notice:w.notice,t:w.t?.phase,f:w.f}));}
@@ -56,7 +60,8 @@ try{
   await p.keyboard.down("KeyA");await wait(w=>w.f.p1.facing===-1&&w.f.p1.pose==="walk","P1 face back",4);await p.keyboard.up("KeyA");await wait(ready,"mirrored stand");
   const now=(await read()).f;assert(now.p1.x>now.p2.x&&now.p1.facing===-1&&now.p1.y===now.p2.y);
  }
- for(const near of mirror?[true]:[false,true]){
+ if(process.env.BVN_JUGGO_LANDING_J)await verifyJuggoLandingJ({p,read,wait,ready,rows,mirror});
+ else for(const near of mirror?[true]:[false,true]){
   await wait(ready,"ready");let w=await read(),inward=w.f.p2.x>w.f.p1.x?"ArrowLeft":"ArrowRight",away=inward==="ArrowLeft"?"ArrowRight":"ArrowLeft",gap=Math.abs(w.f.p2.x-w.f.p1.x);
   if(near){await p.keyboard.down(inward);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)<=29&&z.f.p2.facing===(inward==="ArrowLeft"?-1:1),"near actual walk",4);await p.keyboard.up(inward);}
   else {await p.keyboard.down(away);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)>240&&z.f.p2.facing===(away==="ArrowLeft"?-1:1),"remote reverse",4);await p.keyboard.up(away);}

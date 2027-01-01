@@ -2,7 +2,7 @@ import {stockJAllowsCatch} from "./stock-j-action.mjs";
 import {sampleStockThrowButton} from "./stock-throw-input.mjs";
 import {downCast,advanceAttackers,downProjectile,downVictim,clearDownHurt} from "./stock-training-juggo-down-u.mjs";
 import {isJuggoDownU} from "./stock-juggo-down-u.mjs";
-import {isOriginalJuggoDownU} from "./original-stock-juggo.mjs";
+import {isOriginalJuggoMotion,isOriginalJuggoFirstJ,isOriginalJuggoDownU} from "./original-stock-juggo.mjs";
 // Ordinary #505 native chain. The shared lane keeps input, collision, freeze and KO ownership.
 import {enterJuggoFirstJ,stepJuggoFirstJ,readJuggoFirstJHitVO,readJuggoChainHitVO} from "./stock-juggo-first-j.mjs";
 import {tickJuggoUpU,isJuggoUpU,readJuggoUpUHitVO} from "./stock-juggo-up-u.mjs";
@@ -169,4 +169,5 @@ function pollThrow(e,a,b,i,c,bodyOf,x){
  if(reserve)return {actor,remainingInput:{...i,left:false,right:false,attack:false,skill:false,jump:false}};
  return free&&i.attack&&!i.up&&!i.down&&!i.jump&&(i.left||i.right||i.skill)?{actor,remainingInput:{...i,left:false,right:false,skill:false}}:{actor};
 }
-export const ground=Object.freeze({pollThrow,heavyContactFreeze:(c,e)=>nativeFreeze(c,e)===24,noContactFreeze:(c,e)=>nativeFreeze(c,e)===0,airHurtState,prepareHurtResume,reconcileExternalContacts:clearDownHurt,skills:skillEnabled,neutralCast,upperCast,advanceShots,projectileContact,hasDetachedContacts:(e,a,w)=>skillEnabled(e,w.mode)&&(!!a.juggoShots?.length||!!a.juggoAttackers?.length),ichigoCatchStopped,directions:directionEnabled,chainArt,chainOptions,stepGround,body,draw,contact,victimHurt,stepVictim,audio});
+const landingAttack=(entry,a)=>a.slot==="p2"&&a.grounded&&isOriginalJuggoMotion(entry.movement)&&isOriginalJuggoFirstJ(entry.firstJ);
+export const ground=Object.freeze({landingAttack,pollThrow,heavyContactFreeze:(c,e)=>nativeFreeze(c,e)===24,noContactFreeze:(c,e)=>nativeFreeze(c,e)===0,airHurtState,prepareHurtResume,reconcileExternalContacts:clearDownHurt,skills:skillEnabled,neutralCast,upperCast,advanceShots,projectileContact,hasDetachedContacts:(e,a,w)=>skillEnabled(e,w.mode)&&(!!a.juggoShots?.length||!!a.juggoAttackers?.length),ichigoCatchStopped,directions:directionEnabled,chainArt,chainOptions,stepGround,body,draw,contact,victimHurt,stepVictim,audio});

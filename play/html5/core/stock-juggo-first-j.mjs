@@ -1,5 +1,6 @@
 // Original Juggo/重吾 F2 #505: F120 moves at whole raw speed; F121–122 k1atm,
 // F126 grants J2/Skill2, F131 ends action, F134 immediately returns to idle.
+import {hasJumpLandingAttack} from "./jump-preview-state.mjs";
 import {STOCK_WALK_SPEED_PLUS} from "./stock-walk.mjs";
 import {isOriginalJuggoFirstJ,isOriginalJuggoChain} from "./original-stock-juggo.mjs";
 import {readStockFirstJFrame} from "./stock-first-j.mjs";
@@ -13,15 +14,20 @@ const moves=Object.freeze({
  "砍2":spec(138,147,152,161,3.5,.35,[140],"砍3",["j3","down-j","u","neutral-bisha","super-bisha","dash"],vo("k2",40,2,6,0,300)),
  "砍3":spec(162,174,179,186,10.5,.7,[164,167],null,["up-u","upper-bisha","dash"],vo("k3",80,3,3,-8,500))
 });
-const chainAttack=i=>i?.attack===true&&!i.up&&!i.down&&!i.jump;
+const attackPressed=i=>i?.attack===true&&!i.up&&!i.down&&!i.jump;
 export function hasJuggoChainGrant(s,next){
  const m=active.has(s)&&moves[s.actionLabel];return !!m&&s.actionState===10&&s.frame>=m.grant&&s.frame<m.end&&m.grants.includes(next);
 }
-export function enterJuggoFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false}={}){
+export function enterJuggoFirstJ(a,input,{alive,grounded,enabled=true,preempted=false,fromWalk=false,fromLanding=false,actorSnapshot}={}){
+ // touchFloor clears the other actions. Its delayed setAttack still uses
+ // FighterKeyCtrl.attack(), which excludes W/S/K but allows horizontal J.
+ const move=actorSnapshot?.move;
+ const landing=fromLanding&&hasJumpLandingAttack(move)&&move.actor.id==="juggo"&&a?.pose==="jump"&&
+  !a.inAir&&a.vecX===0&&a.frame===move.actor.frame&&a.facing===move.actor.facing&&a.x===move.actor.x&&a.y===move.actor.y;
  if(!enabled||preempted||alive!==true||grounded!==true||a?.id!=="juggo"||a.actorSymbol!=null&&a.actorSymbol!==505||
-    !(a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&a.frame>=10&&a.frame<23&&a.vecX===7*a.facing)||
-    a.vecY!==0||![1,-1].includes(a.facing)||![a.x,a.y].every(Number.isFinite)||input?.attack!==true||
-    ["left","right","up","down","jump","dash","super","skill","assist"].some(k=>input[k]))return null;
+    !(landing||a.pose==="idle"&&a.frame===1&&a.vecX===0||fromWalk&&a.pose==="walk"&&a.frame>=10&&a.frame<23&&a.vecX===7*a.facing)||
+    a.vecY!==0||![1,-1].includes(a.facing)||![a.x,a.y].every(Number.isFinite)||!attackPressed(input)||
+    !landing&&["left","right","dash","super","skill","assist"].some(k=>input[k]))return null;
  return own({id:a.id,actorSymbol:505,x:a.x,y:a.y,facing:a.facing,frame:120,pose:"attack",actionState:10,actionLabel:"砍1",
     vecX:7*a.facing,vecY:0,dampingX:.7,soundFrame:null,pendingEntry:true});
 }
@@ -33,7 +39,7 @@ export function stepJuggoFirstJ(a,{animation=false,worldRan=true,constrainedX=a.
  if(a.actionLabel!=="砍1"&&!signed)throw new TypeError("Missing original Juggo chain");
  const x=constrainedX+(a.pendingEntry?0:a.vecX*STOCK_WALK_SPEED_PLUS),
   v=a.pendingEntry?a.vecX:Math.sign(a.vecX)*Math.max(0,Math.abs(a.vecX)-a.dampingX);
- if(m.next&&signed&&!preempted&&a.frame>=m.grant&&a.frame<m.end&&chainAttack(input)){
+ if(m.next&&signed&&!preempted&&a.frame>=m.grant&&a.frame<m.end&&attackPressed(input)){
   const q=moves[m.next];return own({...a,x,frame:q.start+Number(animation),actionLabel:m.next,actionState:10,
    vecX:q.move*a.facing,vecY:0,dampingX:q.damp,soundFrame:null,pendingEntry:false});
  }
