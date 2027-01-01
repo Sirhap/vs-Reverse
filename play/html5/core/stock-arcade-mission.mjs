@@ -5,6 +5,10 @@ export const STOCK_ARCADE_MISSION_SOURCE="43a662f67066b7d1cd34716a00146e9b7f2063
 export const STOCK_ARCADE_MISSION_PIN="518211ede3762ba4149eaaf82c0725c728c7d91a061948a89e2aa25f82be50a9";
 const url=new URL("../assets/stock-arcade/mission.json",import.meta.url);
 const catalogs=new WeakSet(),runs=new WeakSet();
+// MessionModel.I.AI_LEVEL (separate from persistent ConfigVO.AI_level).
+// Only a successful initMession updates it; title/reset do not.
+let missionCpuLevel=6;
+export const readStockMissionCpuLevel=()=>missionCpuLevel;
 const frozen=v=>{if(v&&typeof v==="object"){for(const x of Object.values(v))frozen(x);Object.freeze(v);}return v;};
 const own=v=>{const s=frozen(v);runs.add(s);return s;};
 const validId=v=>typeof v==="string"&&/^[a-z0-9_]+$/.test(v);
@@ -48,9 +52,10 @@ function initSingle(catalog,{comicType,p1,assist,aiLevel,keyMode,index,score},ra
   if(!mission||!validId(p1)||!validId(assist)||!validLevel(aiLevel)||![0,1].includes(keyMode)||!validScore(score)||!Number.isInteger(index)||!mission.stages[index])throw new TypeError("Original Single Arcade selection required");
   const source=mission.stages[index],roll=random();
   if(!Number.isFinite(roll)||roll<0||roll>=1)throw new TypeError("Invalid mission random draw");
-  return own({mode:20,catalog,comicType,index,stageCount:mission.stages.length,phase:"ready",p1:Object.freeze({fighter:p1,assister:assist}),
+  const initialized=own({mode:20,catalog,comicType,index,stageCount:mission.stages.length,phase:"ready",p1:Object.freeze({fighter:p1,assister:assist}),
     p2:Object.freeze({fighter:source.fighters[Math.floor(roll*source.fighters.length)],assister:source.assister}),map:source.map,
     enemyPool:source.fighters,attackRate:source.attackRate,hpRate:source.hpRate,aiLevel,keyMode,score});
+  missionCpuLevel=initialized.aiLevel;return initialized;
 }
 /** MessionModel.reset then initMession, after successful tutorial/selection. */
 export function createStockSingleArcade(catalog,{comicType,p1,assist,aiLevel=1,keyMode=1},random=Math.random){

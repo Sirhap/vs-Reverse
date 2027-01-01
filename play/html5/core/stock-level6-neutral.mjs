@@ -5,6 +5,7 @@
 // cohort which reports not-yet-connected special requests. The original same-floor neutral
 // cohort optionally admits an independently verified ordinary K or held S target.
 // No global RNG substitute or claim of complete/default CPU AI.
+import {arcadeSourceDifficultyThreshold} from "./stock-arcade-difficulty-thresholds.mjs";
 const staticSkills=Object.freeze(["skill1","skill2","zhao1","zhao2","zhao3"]);
 const walkingSkills=Object.freeze(["skill2","zhao1","zhao3"]);
 const beforeGroundJ=Object.freeze(["skill2","skill1","zhao3","zhao2"]);
@@ -38,7 +39,8 @@ export function traceStockLevel6Neutral({cpu,target,moveFrame,fixture,tape,rng}=
   const sameFacing=fixture?.ordinarySameFacingTarget===true&&
     target?.facing===cpu?.facing&&target?.state===0&&target?.inAir===false&&
     ["idle","walk"].includes(target?.pose)&&cpu?.y===target.y&&!highQi;
-  if(fixture?.level!==6||fixture?.otherTargets!==0||fixture?.defenseWasHeld!==false||
+  if(!Number.isInteger(fixture?.level)||fixture.level<1||fixture.level>6||
+    (fixture.level!==6&&!(fixture.ordinaryInheritedDifficulty===true&&cpu?.id==="naruto"&&target?.id==="ichigo"))||fixture?.otherTargets!==0||fixture?.defenseWasHeld!==false||
     fixture?.targetCanBeHit!==true||fixture?.exactAuthoredGeometry!==true||
     cpu?.state!==0||cpu?.alive!==true||target?.alive!==true||
     cpu?.inAir!==false||!["idle","walk"].includes(cpu.pose)||
@@ -67,23 +69,25 @@ export function traceStockLevel6Neutral({cpu,target,moveFrame,fixture,tape,rng}=
     return passed;
   }
   const dx=Math.abs(cpu.x-target.x);
-  const dash=sample("dash",!sameFacing&&cpu.energy>=40&&dx>200?9:0);
-  const attack=sample("attack",stockOrdinaryGroundJThreshold(fixture.level,target.state))&&fixture.inRange.attack;
-  const competingSkills=skills.filter(k=>sample(k,targetGuard?(fixture.breaksDefense[k]?2:0):
-    (fixture.breaksDefense[k]?0:.2))&&fixture.inRange[k]);
+  const level=fixture.level,sourceArgs={level,state:target.state,dist:dx,deltaY:cpu.y-target.y,energy:cpu.energy,
+    opposite:cpu.facing!==target.facing,toward:cpu.facing===(target.x>cpu.x?1:-1)};
+  const prob=(key,extra={})=>arcadeSourceDifficultyThreshold(key,{...sourceArgs,...extra});
+  const dash=sample("dash",prob("dash"));
+  const attack=sample("attack",prob("attack"))&&fixture.inRange.attack;
+  const competingSkills=skills.filter(k=>sample(k,prob("skill",{breaks:fixture.breaksDefense[k]}))&&fixture.inRange[k]);
   // updateBisha follows updateSkill. #548 has all three breakAct groups;
   // #737 sbs/sbs2 do not break guard. Facing a held S, breakAct uses 10/10;
   // facing neutral, 2/10. Even zero-threshold sbs grants consume their draw.
-  const competingSupers=supers.filter(k=>sample(k,fixture.breaksDefense[k]?(targetGuard?10:2):0)&&fixture.inRange[k]);
-  const catchThreshold=targetGuard?(dx<50?10:2):(dx<50?1:0);
+  const competingSupers=supers.filter(k=>sample(k,prob("super",{breaks:fixture.breaksDefense[k]}))&&fixture.inRange[k]);
+  const catchThreshold=prob("catch");
   // updateCache returns before either catch draw for source target actionState 21/22/23.
   const catch1=!hurtTarget&&sample("catch1",catchThreshold);
   const catch2=!hurtTarget&&sample("catch2",catchThreshold);
-  const assist=sample("assist",targetGuard ? .5 : 0);
+  const assist=sample("assist",prob("assist"));
   // addContOrder sorts descending. For these positive three-digit priorities
   // the source's default lexicographic sort orders 300, 150, 110 as written.
   const selectedCatch=attack?null:catch1?"catch1":catch2?"catch2":null;
-  const pursue=moveFrame<60||sample("move",10);
+  const pursue=moveFrame<60||sample("move",prob("move"));
   const keep=selectedCatch?15:40;
   let left=pursue&&cpu.x>target.x+keep,right=pursue&&cpu.x<target.x-keep;
   const nextMoveFrame=left||right?(moveFrame<60?moveFrame+1:0):60;
@@ -91,17 +95,18 @@ export function traceStockLevel6Neutral({cpu,target,moveFrame,fixture,tape,rng}=
   // reset the counter to FPS_GAME, then turn/step toward a same-facing target.
   if(sameFacing&&!left&&!right){left=cpu.x>target.x;right=!left;}
   // Non-conting grounded Naruto, target state 14 uses the default family.
-  const jump=sample("jump",(targetJump||roofTarget)&&cpu.y>target.y+50?6:0);
-  const jumpDown=sample("jumpDown",lowerTarget&&cpu.y<target.y-50?6:0);
-  const downJump=sample("downJump",5);
-  sample("defense",0);
+  const jump=sample("jump",prob("jump"));
+  const jumpDown=sample("jumpDown",prob("jumpDown"));
+  const downJump=sample("downJump",prob("downJump"));
+  sample("defense",prob("defense"));
   if(invalidDraw)return null;
   // Candidate sampling above follows updateSkill, not renderFloorAction.
   // For an admitted same-floor J, only a skill dispatched earlier can
   // block it. Later grants were still sampled but doAttack clears them.
-  const blockingSkill=attack&&!targetJump
-    ? beforeGroundJ.find(key=>competingSkills.includes(key))
-    : targetGuard?[...beforeGroundJ,"zhao1"].find(key=>competingSkills.includes(key)):competingSkills[0];
+  const blockingSkill=level!==6
+    ? (attack?beforeGroundJ:[...beforeGroundJ,"zhao1"]).find(key=>competingSkills.includes(key))
+    : attack&&!targetJump?beforeGroundJ.find(key=>competingSkills.includes(key))
+      : targetGuard?[...beforeGroundJ,"zhao1"].find(key=>competingSkills.includes(key)):competingSkills[0];
   // FighterMcCtrler.renderFloorAction dispatches assistance before every
   // other candidate. Retain the independently certified request even when
   // an unported follow-on exists. Report that follow-on, never synthesize it.
@@ -114,18 +119,23 @@ export function traceStockLevel6Neutral({cpu,target,moveFrame,fixture,tape,rng}=
   }
   // Floor dispatch checks the surviving catches, then SUPER/UP/I, before
   // skills, J or dash. No synthetic commands for a not-yet-connected super.
+  // Lower levels may request an assist on an ordinary neutral target. Its
+  // existing consumer is signed only for held-S; it precedes even Bisha.
+  if(level!==6&&assist&&(!targetGuard||fixture.ordinaryAssist!==true))return Object.freeze({draws:Object.freeze(draws),nextMoveFrame,downJump,
+    boundary:"assist",commands:null});
   if(chosenSuper==="bisha"&&narutoHighQi&&!selectedCatch&&!targetGuard&&fixture.ordinaryGroundBisha===true)return Object.freeze({draws:Object.freeze(draws),nextMoveFrame,downJump,boundary:null,commands:Object.freeze({left:false,right:false,attack:false,bisha:true})});
   if(chosenSuper)return Object.freeze({draws:Object.freeze(draws),nextMoveFrame,downJump,
     boundary:selectedCatch??chosenSuper,commands:null});
   // Guarded-target floor dispatch: assistance comes first. A surviving
   // catch (after J at 300 beats catches at 150/110) precedes skills, and
   // dash is after skills and J. Don't substitute known J for another lane.
-  const boundary=targetGuard?(assist?"assist":selectedCatch??blockingSkill??(dash&&!attack?"dash":null)):
+  const boundary=level!==6?((assist?"assist":null)??selectedCatch??blockingSkill??(dash&&!attack?"dash":null)):
+    targetGuard?(assist?"assist":selectedCatch??blockingSkill??(dash&&!attack?"dash":null)):
     (dash?"dash":blockingSkill??selectedCatch);
   // The native ground dash is dispatched after earlier catch, skills,
   // J and defense. Admit the signed stationary ordinary cohort only;
   // don't promote a sampled dash over an earlier action.
-  if(fixture.ordinaryGroundDash===true&&!targetJump&&!targetGuard&&dash&&!attack&&!selectedCatch&&!blockingSkill&&!assist&&!jump)
+  if(fixture.ordinaryGroundDash===true&&!targetJump&&!targetGuard&&dash&&!attack&&!selectedCatch&&!blockingSkill&&!assist&&(level!==6||!jump))
     return Object.freeze({draws:Object.freeze(draws),nextMoveFrame,downJump,boundary:null,
       commands:Object.freeze({left,right,attack:false,dash:true})});
   // Ordinary first forms: renderFloorAction tries live catch grants first,
@@ -149,6 +159,8 @@ export function traceStockLevel6Neutral({cpu,target,moveFrame,fixture,tape,rng}=
   }
   // Unsupported competing decisions are detected and reported, never silently
   // interpreted as a legal stock walk/J command.
-  return Object.freeze({draws:Object.freeze(draws),nextMoveFrame,downJump,boundary:boundary??null,
-    commands:boundary?null:Object.freeze({left,right,attack,...(jump&&!attack?{jump:true}:{})})});
+  const unsupportedJump=level!==6&&jump&&!attack&&!targetJump&&!roofTarget&&!fixture.ordinaryGroundJump?"jump":null;
+  const stop=boundary??unsupportedJump;
+  return Object.freeze({draws:Object.freeze(draws),nextMoveFrame,downJump,boundary:stop??null,
+    commands:stop?null:Object.freeze({left,right,attack,...(jump&&!attack?{jump:true}:{})})});
 }

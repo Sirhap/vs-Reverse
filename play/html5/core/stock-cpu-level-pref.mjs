@@ -1,5 +1,6 @@
 // SettingState.APPLY saves ConfigVO. This preference is NOT the mission
-// singleton's AI_LEVEL and is never read when building a cold VS CPU fighter.
+// singleton's AI_LEVEL. The runtime is updated at successful Arcade init,
+// not by saving settings (a cold VS CPU fighter still begins at level six).
 export const STOCK_CPU_PREF_KEY="bvn33-native-com-level";
 const valid=n=>Number.isInteger(n)&&n>=1&&n<=6;
 export function loadStockCpuLevel(storage){

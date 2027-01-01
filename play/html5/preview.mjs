@@ -4,6 +4,7 @@ import { createBattleCamera, stepBattleCamera } from "./core/game-camera.mjs";
 import { XIANSHI_STAGE } from "./core/xianshi-stage.mjs";
 import {loadStockFightTime} from "./core/stock-fight-time-pref.mjs";
 import {loadStockFighterLife} from "./core/stock-fighter-life.mjs";
+import {readStockMissionCpuLevel} from "./core/stock-arcade-mission.mjs";
 
 // Pin an audited manifest here after checking the concrete original exports.
 // Never accept a manifest hash from the URL or from the downloaded manifest.
@@ -1253,6 +1254,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
               },
               onMediaReady(){showCpuNotice("队伍顺序与六套独立角色资源已确认。正在核验首发战斗素材。");},
               startBattle(resources,{onBuilt,drawLoading}){
+                if(resources.mode===12&&readStockMissionCpuLevel()!==6){showCpuNotice("当前闯关继承的电脑难度尚未接入小队对战；未使用难度6替代。可取消选队返回标题。");return false;}
                 if(teamBattlePending&&!teamBattleHost)return null;
                 if(!teamBattleHost&&teamBattleFailed){showCpuNotice("小队首发声音或画面素材未通过校验；本场未入场。");return false;}
                 const opened=teamBattleHost?.open({resources,drawLoading,onBuilt,onBattleBuilt(){teamLoadingAudio.destroy();},
@@ -1909,9 +1911,19 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
                   }
                   return cpuReturnedBoard;
                 };
+              const sourceCpuLevel=initialCpu?readStockMissionCpuLevel():null;
               const stageArt=handoff.resources.map;
               const admittedLayers=stageArt.layers.map(layer=>({...layer,image:stageArt.images[layer.assetId]}));
               if(initialCpu&&handoff.resources.p1.candidate){
+                if(sourceCpuLevel!==6){
+                  showCpuNotice("当前闯关继承的电脑难度尚未接入此对战角色；未使用难度6替代。");
+                  if(ordinaryTitleReturn){
+                    const back=document.createElement("button");back.type="button";back.className="preview-map-confirm";back.textContent="返回标题";
+                    back.addEventListener("click",event=>{if(event.isTrusted){back.remove();ordinaryTitleReturn.go(null);}});
+                    status.after(back);
+                  }
+                  return false;
+                }
                 const mod=mode22SasukeApi,lane=mod?.createStockMode22SasukePlayer(handoff);if(!lane||!battleCpuAudio)return false;
                 const source=lane.entry,p2=handoff.resources.p2,chainMedia=mod.createMode22SasukeChainMedia(source,{getSfxGain}),uMedia=mod.createMode22SasukeUMedia(source,{getSfxGain,steelFist:narutoEffect,slashFx:effect}),dashMedia=mod.createMode22SasukeDashMedia(source,{getSfxGain}),intro=mod.createStockMode22SasukeIntroActors(fightIntro,handoff.resources,handoff.loadingReceipts);
                 if(!intro||!chainMedia||!dashMedia||!uMedia)return false;
@@ -2036,8 +2048,8 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
                   play.cpuController=arcadeLevel1.createArcadeFirstStageContact({mission:handoff.resources.mission,map:handoff.resources.map});
                   if(!play.cpuDash||!play.cpuController)return false;
                 }else if(initialArcade)play.cpuController=arcadeLevel1.createArcadeLevelOneFirstContact();
-                if(initialCpu&&cpuFlowApi)play.cpuTrial=cpuFlowApi.createStockCpuOpeningTrial();
-                if(initialCpu&&cpuContinuousApi)play.cpuController=cpuContinuousApi.createStockCpuLiveNeutral({narutoZhao3:!!zhao3Pack,narutoGroundU:!!play.narutoGroundU,narutoAirJ:!!play.narutoAirJ,narutoGroundBisha:!!play.narutoBisha,guardTarget:!!ichigoGuard,ordinaryAssist:!!stagedGarra&&!!ichigoGuard,ordinaryGroundDash:!!stagedCpuDash,groundedJump:cpuGroundedJump,groundUGuard:play.ichigoGroundU?.guardContact===true,groundUGuardBreak:play.ichigoGroundU?.guardBreak===true,groundUGuardZeroHpBreak:play.ichigoGroundU?.guardZeroHpBreak===true,groundUGuardLethal:play.ichigoGroundU?.guardChipKo===true});
+                if(initialCpu&&cpuFlowApi){if(sourceCpuLevel!==6)return false;play.cpuTrial=cpuFlowApi.createStockCpuOpeningTrial();}
+                if(initialCpu&&cpuContinuousApi)play.cpuController=cpuContinuousApi.createStockCpuLiveNeutral({level:sourceCpuLevel,narutoZhao3:!!zhao3Pack,narutoGroundU:!!play.narutoGroundU,narutoAirJ:!!play.narutoAirJ,narutoGroundBisha:!!play.narutoBisha,guardTarget:!!ichigoGuard,ordinaryAssist:!!stagedGarra&&!!ichigoGuard,ordinaryGroundDash:!!stagedCpuDash,groundedJump:cpuGroundedJump,groundUGuard:play.ichigoGroundU?.guardContact===true,groundUGuardBreak:play.ichigoGroundU?.guardBreak===true,groundUGuardZeroHpBreak:play.ichigoGroundU?.guardZeroHpBreak===true,groundUGuardLethal:play.ichigoGroundU?.guardChipKo===true});
                 if(fightKo){
                   const controller=fightKo.api.createLocalKoRuntime({...fightKo,getsuga:play.ichigoGroundU?.guardChipKo===true?play.ichigoGroundU:null});
                   play.ko={...controller,drawShine:()=>controller.drawShine(ctx),drawCard:()=>controller.drawCard(ctx)};

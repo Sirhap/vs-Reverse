@@ -1,6 +1,6 @@
 # P0-06b：电脑招式/技能/援助与难度
 
-**状态：** 认领中（A/B/C/D：默认Mode22资源/高气援助、原签木叶村高档候选首决策与鸣人真实冲刺已验；E 茶渡真实空J/普通鸣人原受击回落；协作者压力、远程及鸣人CPU空J已记录，余验继续）
+**状态：** 认领中（A/B/C/D：默认Mode22资源/高气援助、原签木叶村高档候选首决策与鸣人真实冲刺已验；E 茶渡真实空J/普通鸣人原受击回落；协作者压力、远程及鸣人CPU空J已记录，F0/F 同页返回及普通对战继承真实难度；余验继续）
 
 **认领方：** 原 Dot（独立云端协作者，2027-01-02 00:47 UTC+08:00；目前仅本票）
 
@@ -134,3 +134,11 @@
 - 真实旧 `dd60ee0` 同一 Document：OPTION Lv2→正式单人闯关有效选人、返回标题→OPTION 6→正式 Mode22，旧 `installStockTrainingDashControls` 开场抛 `Unavailable training dash control`，回放错误 SHA256 `0cb43033374aed2734498e565a2e3a9c5a511b3ebcf1f27f43f7200ce48312f9`。定位原候选闯关 intro 临时操作共享 P1/P2 按钮，但退出只隐藏父容器，遗留 KeyL hidden=false 且 disabled=true，下一场原受身挂载拒绝。仅在该控制树被实际接管时保存按钮原 hidden，dispose 归还；不改原键位、触摸输入许可或 P2 判定，不额外开启未签技能。
 - 真实绿：无参同一Document真实 Lv2 一护/Kon 对随机小樱/Sai 木叶村实际开战，实体 K 触发明确原未接动作边界，用户可见“返回标题”正常点击，重新 APPLY 6 并实际同文档进入 Mode22。KeyL 初始 hidden/disabled=true；Arcade实际 visible但disabled；返回标题、第二次 APPLY、Mode22加载前 hidden/disabled 双 true；开战后 visible enabled“受”/“一号受身”，没有页面错误，实际 CPU 开始真决策及移动，tick552自然普通J。未注入状态或随机，只有一次Document导航。回放 SHA256 `1ee98231ae3a3b85eb64508bd31944e78d75d71c2dc301ac9806c2c8c7878627`，EXIT0。
 - 本步只修触控归还；真实 Mode22 首决策 tick522 仍 level6、J10/长距dash9/非破防zhao1 .2、而此前已初始化的闯关 level2，构成下一 F 继承缺陷的真实前置红证。测试 `BVN_ARCADE_VS_INHERITANCE_EXPECT_LEVEL=6 node tests/stock-default-arcade-vs-level-inheritance.browser.mjs` 仅断言旧观察值、不改游戏；后续 F 默认改为2。未验所有其它Arcade阶段/声效，06b不关闭。
+
+
+### F：原进程闯关难度锁存，真实返回标题后的普通 Mode22
+
+- 原 `MessionModel.as:10,63–91`：进程AI_LEVEL初始6；真实 initMession 选人/关卡后写 ConfigVO，reset 不改；`SelectFighterStage.as:880–884` 真实选择完成顺序、`GameCtrl.as:312–335` 新 P2 CPU 才复制此值，真人控制不读。仅成功的已签单人任务 init 更新内存值；未初始化、仅保存设置、无效选择不改，后续成功换关/续关重选更新；新Document仍6。实际普通一护/鸣人 Mode22 host 在新CPU构建锁存，非仅显示。统一复用原难度表按实际 source state、距离/朝向/体力抽签，保持原Level6行为，低档多个技能分发按原 skill2→skill1→招3→招2→J→招1；明确未接入的候选，不把抽中但无消费者的招式替换成合法J，也不注入随机。保留协作者 `31ce0178` 原鸣人真实必杀 consumer 和签名门，低档只有原授权命中且真 consumer 许可才进入；佐助、Mode12低档尚未接入时显式边界，真人 Mode11/21 不受影响。
+- 真红：F0 控件修复后同文档真实 OPTION2、原木叶村小樱首关有效任务、实际返回标题、OPTION6、Mode22，CPU首决策 tick522 仍错误6/J10/dash9/招1 .2。真绿：独立同样真实流程，原随机佐助首关实际开战，实体K触发当前未接动作边界，真实点击返回、第二次 APPLY6 后仍同一Document（导航1），新 Mode22 正确 sourceLevel2：tick522 长距dash阈1/10 roll .7449709拒绝、J阈1/10 roll .9953063拒绝、招1阈 .5/10 roll .8399518拒绝，实际左走并于tick524 x633.1，靠近真实对手后 tick877 普通J阈1/10 roll .08980446 自然通过并产生真实攻击指令，非固定tape/非P2人控；未把该采样描述为已观察到最终命中。真实 EXIT0，原受身控件仍正常。新回放 SHA256 `67b8aef0be66b88eac21a0d9c112af6b069a7c136da4559eb1e9fb739b4284ba`。
+- 源级红3项、合并专项12/12、邻接67/67（含既有原6和协作者新必杀），根合并回归34/34；独立规范/源审查修正低档双技能分发顺序。源净补丁基线 `31ce0178` SHA256 `b41b99167a537ef6392ea65f1a08d9fa23ca95a5ce93651b41d713f6fe9e3f4d`。闯关真机为原已签代表入口，Mode22真实Lv2首决策/实际走位/近J命令，不冒称低档其它技能、空二跳预算、完整低档佐助/TEAM或跨场胜负全部通过。
+- 复验 `node --test tests/stock-cpu-mission-difficulty.test.mjs tests/stock-arcade-difficulty-thresholds.test.mjs tests/stock-cpu-naruto-high-qi.test.mjs`，无参本地静态根 `CHROMIUM_PATH=<Chromium> NODE_PATH=<Playwright> BVN_PREVIEW_URL=http://127.0.0.1:<port>/ node tests/stock-default-arcade-vs-level-inheritance.browser.mjs`（默认2），F0旧6只作为阶段红证。06b保持认领中，保留真实回合接管、跨P1两完整Mode22、真实地空招式/援助/必杀及剩余跨真实场景、换人/未接低档范围，不闭旧票。

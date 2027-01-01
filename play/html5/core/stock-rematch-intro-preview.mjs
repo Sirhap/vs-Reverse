@@ -547,7 +547,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
       menuTick:menu?.state.tick??0,paint:pausePaint,confirm:confirmPaint,titleConfirmOpen:menu?.state.titleConfirmVisible===true,
       moveListOpen:menu?.state.moveListVisible===true})}:{}),
     ...(initialCpu?{clockOrigin:"fresh",priorResult:null,...(cpuSeriesHandoff?{cpuSeriesHandoff}:{}),...(cpuSeriesHandoffFailed?{cpuSeriesHandoffFailed}:{}),player:{seat:1,id:sasukePlayer?"sasuke":"ichigo"},
-      cpu:{seat:2,id:"naruto",level:6,controlledTape:!cpuController},assists:Object.freeze(["kon","garra"])}:{}),
+      cpu:{seat:2,id:"naruto",level:cpu.read().sourceLevel,controlledTape:!cpuController},assists:Object.freeze(["kon","garra"])}:{}),
     ...(initialLocal||postLocalSeries?{clockOrigin:postLocalSeries?"completed-series-reused":"fresh",
       priorResult:postLocalSeries?Object.freeze({completedRound:completedSeriesExit.completedRound,
         p1Wins:completedSeriesExit.p1Wins,p2Wins:completedSeriesExit.p2Wins}):null,...(postLocalSeries?{clockHandoff,clockReceiptKind:usedLocalKoReceipt?"ordinary-ko":"timed-win"}:{}),players:Object.freeze([
