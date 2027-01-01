@@ -1,0 +1,74 @@
+// Source-only: original mission/map whole-file SHA checks still execute. The
+// browser's image/audio decode APIs are mocked for Node admission only; real
+// decode, input, rendering and media are asserted by the separate live test.
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFile} from "node:fs/promises";
+import {decodeOriginalArcadeMission,createStockSingleArcade,noteStockArcadeResult,advanceStockArcadeStage} from "../core/stock-arcade-mission.mjs";
+import {loadOriginalMode40MuyecunPack} from "../core/original-mode40-muyecun-resources.mjs";
+import {sampleArcadeCandidateNeutral as sample} from "../core/stock-arcade-candidate-ai.mjs";
+
+const assets=new URL("../assets/",import.meta.url);
+const catalog=await decodeOriginalArcadeMission(new Uint8Array(await readFile(new URL("stock-arcade/mission.json",assets))));
+assert(catalog);
+async function signedStage(){
+  const allowed=new Set(["muyecun/stage.json","muyecun/bg.png","muyecun/map.png","liuhunjie/village.mp3"].map(p=>new URL(p,assets).href));
+  const before=new Map(["fetch","location","createImageBitmap","OfflineAudioContext"].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)]));
+  try{
+    globalThis.location={origin:assets.origin};
+    globalThis.fetch=async url=>{
+      assert(allowed.has(url.href),"Loading must use registered local assets only");
+      const data=await readFile(url);
+      const mime=url.pathname.endsWith(".json")?"application/json":url.pathname.endsWith(".png")?"image/png":"audio/mpeg";
+      const r=new Response(data,{headers:{"content-type":mime}});Object.defineProperty(r,"url",{value:url.href});return r;
+    };
+    globalThis.createImageBitmap=async blob=>{const png=Buffer.from(await blob.arrayBuffer());return {width:png.readUInt32BE(16),height:png.readUInt32BE(20),close(){}};};
+    globalThis.OfflineAudioContext=class {async decodeAudioData(){return {sampleRate:22050,numberOfChannels:2,length:661248};}};
+    const map=await loadOriginalMode40MuyecunPack({id:"muyecun"});assert(map,"Signed asset digests must produce a map receipt");return map;
+  }finally{
+    for(const [k,d] of before)d?Object.defineProperty(globalThis,k,d):delete globalThis[k];
+  }
+}
+const map=await signedStage();
+const mission=(id,level)=>createStockSingleArcade(catalog,{comicType:0,p1:"ichigo",assist:"kon",aiLevel:level,keyMode:1},()=>id==="sakura"?.5:.9);
+function fixture(id,level,{gap=100,energy=100,rolls={}}={}){
+  const m=mission(id,level),common={y:570,alive:true,inAir:false,actionState:0,pose:"idle",frame:1};
+  assert.equal(m.p2.fighter,id);
+  const cpu={...common,slot:"p2",id,actorSymbol:id==="sakura"?629:548,x:500+gap,facing:-1,energy,qi:0,isTouchBottom:true};
+  const target={...common,slot:"p1",id:"ichigo",actorSymbol:642,x:500,facing:1,hitGap:0,isAllowBeHit:true};
+  let i=0;return {map,mission:m,cpu,target,level,moveFrame:0,otherTargets:0,defenseWasHeld:false,rng:()=>rolls[i++]??.999};
+}
+const draw=(d,key)=>d?.draws.find(r=>r.key===key);
+test("signed selected village first-stage CPU uses all six original difficulty rows with no substitute selection",()=>{
+  for(const id of ["sakura","sasuke"])for(let level=1;level<=6;level++){
+    const d=sample(fixture(id,level,{gap:210}));
+    assert.equal(d?.id,id);
+    assert.equal(draw(d,"attack").threshold,[.5,1,4,6,8,10][level-1]);
+    assert.equal(draw(d,"dash").threshold,[.5,1,2,5,7,9][level-1]);
+    assert.equal(draw(d,"jump").threshold,level===1?.01:0);
+    assert.equal(draw(d,id==="sakura"?"skill1":"zhao2").threshold,[0,.2,.5,2,1,0][level-1]);
+    assert.equal(d.action,"walk","Out of range ordinary actions must not turn into hits");
+  }
+});
+test("real source thresholds discriminate ordinary J/dash and leave a competing unsupported skill explicit",()=>{
+  for(const id of ["sakura","sasuke"]){
+    const low=sample(fixture(id,1,{gap:30,rolls:{1:.6}})),high=sample(fixture(id,6,{gap:30,rolls:{1:.6}}));
+    assert.equal(low.inRange.attack,true);assert(!draw(low,"attack").pass);
+    assert.equal(high.inRange.attack,true);assert(draw(high,"attack").pass);assert.equal(high.action,"attack");
+    const dash=sample(fixture(id,6,{gap:210,energy:40,rolls:{0:.8999}}));
+    assert.equal(dash.action,"dash");assert.equal(draw(dash,"dash").threshold,9);
+    for(const options of [{gap:210,energy:39.99},{gap:200,energy:40},{gap:210,energy:40,rolls:{0:.9}}])
+      assert.notEqual(sample(fixture(id,6,{rolls:{0:0},...options})).action,"dash");
+  }
+  const skill=sample(fixture("sasuke",6,{gap:30,rolls:{1:.9,2:0}}));
+  assert.equal(skill.action,"skill1","Missing consumer must still be reported, not become a J");
+});
+test("high-level village sampler rejects forged mission/map, wrong candidate/seat/level and later stages before RNG",()=>{
+  const f=fixture("sakura",6);
+  const edits=[{mission:{...f.mission}},{map:{...map}},
+    {mission:mission("sasuke",6)},{cpu:{...f.cpu,actorSymbol:548}},{cpu:{...f.cpu,slot:"p1"}},
+    {target:{...f.target,actorSymbol:737}},{target:{...f.target,slot:"p2"}},{level:1},{level:5},{level:7},{mission:undefined},
+    {mission:advanceStockArcadeStage(noteStockArcadeResult(f.mission,{winner:1}),{},()=>0)},
+    {mission:createStockSingleArcade(catalog,{comicType:0,p1:"ichigo",assist:"orihime",aiLevel:6},()=>.5)}];
+  for(const delta of edits)assert.equal(sample({...f,...delta,rng:()=>assert.fail("Invalid admission consumed RNG")}),null);
+});

@@ -18,9 +18,10 @@ import {source as bleachSecondSource} from "./original-arcade-bleach-second-ai-d
 import {source as bleachThirdSource} from "./original-arcade-bleach-third-ai-data.mjs";
 import {source as bleachFirstSource} from "./original-arcade-bleach-first-ai-data.mjs";
 import {isVerifiedOriginalMode40JianchangPack} from "./original-mode40-jianchang-resources.mjs";
-import {isStockArcadeBleachFirstStage} from "./stock-arcade-mission.mjs";
+import {isStockArcadeBleachFirstStage,isStockArcadeCandidateFirstStage} from "./stock-arcade-mission.mjs";
+import {isVerifiedOriginalMode40MuyecunPack} from "./original-mode40-muyecun-resources.mjs";
 import {isArcadeNarutoPlayer,isArcadeNarutoPlayerJump,isArcadeNarutoPlayerZhao3,isArcadeNarutoPlayerInterrupted,isArcadeNarutoPlayerAirJ,isArcadeNarutoPlayerAirU,readArcadeNarutoPlayerBody} from "./stock-arcade-naruto-player.mjs";
-// Grounded neutral first-form CPU vs standing base Ichigo, on the original Level 1 and signed first-form ranges.
+// Grounded neutral first-form CPU vs base Ichigo, with signed candidate ranges and mission difficulty.
 // Reports an original command or an explicit unsupported action. Does not start a game.
 import {isVerifiedOriginalMode40LoudingPack} from "./original-mode40-louding-resources.mjs";
 import {isVerifiedOriginalMode40WuyingcunPack} from "./original-mode40-wuyingcun-resources.mjs";
@@ -103,7 +104,15 @@ export function sampleArcadeHotSpringsNeutral(args={}){return sampleTiered(args,
 export function sampleArcadeMadaraNeutral(args={}){return samplePlatform(args,madaraSource,isVerifiedOriginalMode40SenlinPack);}
 export function sampleArcadeForestNeutral(args={}){return samplePlatform(args,forestSource,isVerifiedOriginalMode40SenlinPack);}
 export function sampleArcadeRooftopNeutral(args={}){return samplePlatform(args,rooftopSource,isVerifiedOriginalMode40LoudingPack);}
-export function sampleArcadeCandidateNeutral(args={}){return Object.hasOwn(source,args.cpu?.id)?sampleNeutral(args,false):null;}
+export function sampleArcadeCandidateNeutral(args={}){
+ const {mission,map,cpu,target,level}=args;
+ if(!Object.hasOwn(source,cpu?.id))return null;
+ // Keep the historical source-level Level 1 oracle, with no mission claim.
+ if(level===1&&mission===undefined)return sampleNeutral(args,false);
+ if(!isStockArcadeCandidateFirstStage(mission)||mission.attackRate!==1||mission.hpRate!==1||level!==mission.aiLevel||
+    !isVerifiedOriginalMode40MuyecunPack(map)||cpu.id!==mission.p2.fighter||cpu.slot!=="p2"||target?.slot!=="p1")return null;
+ return sampleNeutral(args,false,source,false,false,true);
+}
 export function sampleArcadeBleachFirstNeutral(args={}){
  const {mission,map,cpu,target}=args;
  if(!isStockArcadeBleachFirstStage(mission)||args.level!==mission.aiLevel||!isVerifiedOriginalMode40JianchangPack(map)||!Object.hasOwn(bleachFirstSource,cpu?.id)||cpu.id!==mission.p2.fighter||!isArcadeNarutoPlayer(target,mission))return null;
@@ -128,9 +137,9 @@ function targetBodyFrame(a,waterfall){
     a.pose==="hurt"&&a.actionState===21&&a.frame>=777&&a.frame<=784)return true;
   return false;
 }
-function sampleNeutral({mission,level,cpu,target,moveFrame,otherTargets,defenseWasHeld,rng=Math.random},forest,roster=source,waterfall=false,bleach=false){
+function sampleNeutral({mission,level,cpu,target,moveFrame,otherTargets,defenseWasHeld,rng=Math.random},forest,roster=source,waterfall=false,bleach=false,villageDifficulty=false){
   const role=roles.get(cpu?.id),bleachJump=bleach&&(isArcadeNarutoPlayerJump(target,mission)||ownsOneTailAirI(target,mission)||ownsOneTailAirDash(target,mission)||ownsOneTailAirJ(target,mission)||ownsOneTailAirU(target,mission)||isArcadeNarutoPlayerZhao3(target,mission)||isArcadeNarutoPlayerInterrupted(target,mission)||isArcadeNarutoPlayerAirJ(target,mission)||isArcadeNarutoPlayerAirU(target,mission)||target.active==="naruto-sw-air-j"&&ownsFourTailAirJ(target,mission)||target.active==="naruto-sw-air-u"&&ownsFourTailAirU(target,mission)||target.active==="naruto-sw-hurt"&&target.formAirHurt&&target.inAir&&target.move?.jumpState?.fighter==="naruto_sw"||target.active==="naruto-yw-hurt"&&target.actorSymbol===1302&&target.formAirHurt&&target.inAir&&target.move?.jumpState?.fighter==="naruto_yw"),bleachFall=bleach&&(isArcadeBleachJ4Fall(cpu,mission)||isArcadeBleachNativeJump(cpu,mission));
-  if((level!==1&&(!bleach||!Number.isInteger(level)||level<2||level>6||level!==mission?.aiLevel))||!role||cpu.actorSymbol!==roster[cpu.id].actor||!base(cpu,waterfall)&&!bleachFall||!base(target,waterfall)&&!bleachJump||(bleach?!isArcadeNarutoPlayer(target,mission):target.id!=="ichigo"||target.actorSymbol!==642||!targetBodyFrame(target,waterfall))||typeof target.isAllowBeHit!=="boolean"||(!forest&&!bleachFall&&cpu.isTouchBottom!==true&&cpu.pose!=="ground-u-fly")||(!waterfall&&!bleachFall&&!bleachJump&&cpu.y!==target.y&&!(cpu.pose==="ground-u-fly"&&Math.abs(cpu.y-target.y)<=12))||
+  if((level!==1&&(!bleach&&!villageDifficulty||!Number.isInteger(level)||level<2||level>6||level!==mission?.aiLevel))||!role||cpu.actorSymbol!==roster[cpu.id].actor||!base(cpu,waterfall)&&!bleachFall||!base(target,waterfall)&&!bleachJump||(bleach?!isArcadeNarutoPlayer(target,mission):target.id!=="ichigo"||target.actorSymbol!==642||!targetBodyFrame(target,waterfall))||typeof target.isAllowBeHit!=="boolean"||(!forest&&!bleachFall&&cpu.isTouchBottom!==true&&cpu.pose!=="ground-u-fly")||(!waterfall&&!bleachFall&&!bleachJump&&cpu.y!==target.y&&!(cpu.pose==="ground-u-fly"&&Math.abs(cpu.y-target.y)<=12))||
      !(Number.isFinite(cpu.qi)&&cpu.qi>=0&&cpu.qi<=300&&Number.isFinite(cpu.energy)&&cpu.energy>=0)||
      !Number.isInteger(moveFrame)||moveFrame<0||moveFrame>60||!(otherTargets===0||Array.isArray(otherTargets)&&otherTargets.every(s=>bleach?(isArcadeNarutoGroundShot(s)||isArcadeNarutoDownShot(s)||isFourTailGroundShot(s)||isFourTailIBullet(s,mission)):isStockGroundProjectile(s)&&s.profile===STOCK_ICHIGO_GROUND_U.projectile&&s.owner==="p1"))||typeof defenseWasHeld!=="boolean"||typeof rng!=="function")return null;
   const [walkLast,jStart,jFollow,jEnd,jIdle,extraSkills,extraSupers]=bands[cpu.id];
@@ -158,8 +167,8 @@ function sampleNeutral({mission,level,cpu,target,moveFrame,otherTargets,defenseW
   const follow=j1&&index>=jFollow&&index<jEnd;
   const dist=Math.abs(cpu.x-target.x),deltaY=waterfall||bleach?cpu.y-target.y:0;
   // The established Level1 route keeps its signed historical draw order. For
-  // other levels only the actual opposite-faction first-stage mission admits
-  // the source table; consumers still explicitly reject unsupported actions.
+  // other levels require an authenticated first-stage mission. Both source
+  // factions use the same table; unconnected actual actions still reject.
   const prob=(key,legacy,extra={})=>level===1?legacy:arcadeSourceDifficultyThreshold(key,{level,state:target.actionState,cont,dist,deltaY,energy:cpu.energy,opposite:cpu.facing!==target.facing,toward:cpu.facing===(target.x>cpu.x?1:-1),...extra});
   const dash=sample("dash",prob("dash",!targJ&&!targU&&cpu.energy>=40&&dist>200&&cpu.facing!==target.facing?.5:0));
   const attackRoll=(free||follow||airGrant||landingGrant)&&target.isAllowBeHit&&sample("attack",prob("attack",targU?0:targGuard?.5:cont&&!targJ?1:.5));

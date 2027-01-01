@@ -1,6 +1,6 @@
 # P0-06b：电脑招式/技能/援助与难度
 
-**状态：** 认领中（A/B：默认Mode22普通气量、高气合法续打及高气守势真实援助已验；难度/压力反制分片已记录，余项继续）
+**状态：** 认领中（A/B/C：默认Mode22气量/高气续打/援助及原签木叶村高难度首关首决策已实证；其他分片和余验继续）
 
 **认领方：** 原 Dot（独立云端协作者，2027-01-02 00:47 UTC+08:00；目前仅本票）
 
@@ -58,3 +58,13 @@
 - 真红：发布 A 后同一无参 Mode22、双1000、正常随机和物理 A/D 到真30次 J，tick1356 气98.6→102、HP400；物理 S，579个实际暖守卫候选回调（F756/相向/主地面），CPU没有采样援助、FZ100，原签守势高气整体拒绝；自然未召唤不是独立确定性随机失败，确定性源级旧3个回归均失败。
 - 真绿：同一正式入口另场，实际30J于1364气102；F756守卫后@1448 Level6 .5阈、实际 roll .0199592114，原 bs=10/10实际选中，明确 `assist-followup:bisha`；紧接@1449真实 P2 我爱罗出生 FZ100→0，普通气102保持。@1476 F16电影冻结，@1520 F38恢复，显示战斗时间46及 FZ2.8 两端一致；F44 @1531 原子体分离，F7 @1541 Type5实际扣50（HP400→350、P2普通气102→109.5），F84 @1634根退场；@1702真实随机 .03337请求、FZ18.8，真实请求未再出生。原匹配规格 Canvas 62×1513/108×802 的35个不同切片，有 F16原画/实际子体，并实际播放 #10/#8/#27/#53/#6/#10 匹配声道样本规格；不宣称 PCM逐样本鉴定。报告 SHA256 `87a2399e2f2d8776da50501651f93377d9ade90eed2bbc0258a04258fa547a54`，截图 `ef1648a5515754aa9a4365bbdb1d46a24a4e00e2251069da35c4a2eeb5ef463e`；补强结果关联/显示时间断言由已实测报告独立复核通过。低气既有真实援助回归也独立 EXIT0：F7扣50，原子体/根退场，低FZ20拒绝，实际P1魂独立召唤。
 - 源级新增3/3、同 A/佐助/旧同向/低气/开局试验合计22/22；FZ0/99.99/100、伪私有守卫、Mode21、额外对手、并行援助及原选择优先边界，Node 源级选择气门不冒充实机。Python库存1/1、3153签名资源未改变，独立双轴审查。运行 `node --test tests/stock-cpu-naruto-high-qi-guard.test.mjs tests/stock-cpu-naruto-high-qi.test.mjs tests/stock-cpu-earned-qi-neutral.test.mjs tests/stock-level6-neutral.test.mjs tests/stock-sasuke-level6-high-qi.test.mjs tests/stock-cpu-same-facing-pursuit.test.mjs tests/stock-cpu-opening-trial.test.mjs`，以及无参根站 `node tests/stock-default-cpu-high-qi-garra.browser.mjs` 和原 `tests/stock-default-cpu-garra.browser.mjs`。在最新远端另有难度与早期第一砍压力招3改动，已保留其源代码/实证，三方合并仅相邻分支；高气B实际现场不经过低气J压力分支，合并后相关原低气压力/高气/墙位/暂停源回归42/42。；高气合法已选中的必杀实际执行及更广跨角色/换人仍未验。
+
+
+### C：木叶村 Mode20 首关已签小樱/佐助按实际难度入场及首决策
+
+- 源任务 `stock-arcade-mission.mjs` authentic run 私有签名：comicType0、index0、Ichigo/Kon、敌方 Sai 木叶村原敌池 [naruto,sakura,sasuke]、合法 1–6 档及 attack/hp倍率1。旧实际候选 host 硬拒aiLevel!==1，sampler同样仅放开反阵营高档。现仅对真实原抽签的 #629/#548 与 #642、真木叶村资源私有收据、真实六签加载/同一任务档位放开 2–6；复用已验 `arcadeSourceDifficultyThreshold`，保留旧 Level1 表、旧森林/后关/其他角色高档未验路径拒绝；实际获选未接招式仍边界，不能代替真实决策。源级新红2/3失败，绿3/3、相关14/14，含全部六档源阈值、签名/伪任务/地图/角色/席位/等级/非首关拒绝，真实签名资源 Node 解码API模拟不冒充正式音画。
+- 真红：无参正式首页实际 OPTION 保存 Level6 后物理选普通一护/魂，原任务自然抽小樱/Sai/木叶村，开场确实结束、`candidate-intro-boundary`/`playable=false`，未开始实战；原报告 SHA256 `b2c5e2a8a30c75830dd0e634ea0e2c8e44c84cc8cf01e34f5c1bc48f69da96db`。
+- 真绿：独立无参真实 Level6 同原小樱任务、实际开战 `candidate-active`，只读源断点观测 wall2、距离263、耐100、真实 RNG：attack threshold10/roll .5998（范围仍原始约束）、dash threshold9/roll .89234489 通过、jump threshold0 拒绝；host同wall2真实 action=dash 后原小樱 F28/pose dash、耐100→80，实际场景/角色画面；已授权原地图循环音规格 661248@22050/2ch 真实运行AudioBufferSource start（不声称PCM逐样本或声压），截图肉眼核实。日志 SHA256 `31a9dfd8a2079be50a33ec497b195d67ca82da810c54265bd4aed1db6118184e`，图 `f2287c6a0a7882a231beb474673f530865b4646c7ad83f2520bd3dc4b6d15c9f`。当前新 Level1 的三次独立自然原抽签均得鸣人，按原结果退出记录未验，不改RNG、不重抽替换敌方，旧实机 Level1 历史/源测试保留；不能称同一新候选 Lv1 实机绿。补强声音断言按实际签名music id 匹配原帧数，语法校验、之前真实地图循环规格从日志核实，先前回放未记录music id，补强断言还待下一次同场新回放。
+- 复验 `node --test tests/stock-arcade-village-difficulty.test.mjs tests/stock-arcade-candidate-ai.test.mjs tests/stock-arcade-difficulty-thresholds.test.mjs`，无参静态根站 `BVN_ARCADE_DIFFICULTY=1|6 node tests/stock-default-arcade-candidate-difficulty-natural.browser.mjs`；相关 Node14/14、库存3153不变、Python1/1、独立双轴审查。只验首条原高档决策实际消费，不声明整个关卡、所有等级/角色真机、后续招式、碰撞或终局已验。
+
+06b仍保持认领，下一分片按已真实就绪路径核跨模式CPU技能/援助、难度继承、回合/换人及完整代表场战斗。P0 旧票和父项不自动勾选。
