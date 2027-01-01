@@ -1,8 +1,8 @@
 import {enterIchigoAirU,advanceIchigoAirU} from "./stock-ichigo-air-u.mjs";
 import {enterIchigoAirJ,stepIchigoAirJ} from "./stock-ichigo-air-j.mjs";
-import {enterIchigoUpU,advanceIchigoUpU} from "./stock-ichigo-up-u.mjs";
+import {enterIchigoUpU,advanceIchigoUpU,hasIchigoUpUJumpGrant} from "./stock-ichigo-up-u.mjs";
 import {enterIchigoDownU,advanceIchigoDownU} from "./stock-ichigo-down-u.mjs";
-import {enterIchigoUpJ,advanceIchigoUpJ} from "./stock-ichigo-up-j.mjs";
+import {enterIchigoUpJ,advanceIchigoUpJ,hasIchigoUpJJumpGrant} from "./stock-ichigo-up-j.mjs";
 import {enterIchigoDownJ,advanceIchigoDownJ} from "./stock-ichigo-down-j.mjs";
 import {enterIchigoThirdJ,stepIchigoThirdJ,stepIchigoThirdJHurt} from "./stock-ichigo-third-j.mjs";
 import {enterIchigoThrow,stepIchigoThrow,stepIchigoThrowHeld} from "./stock-ichigo-throw.mjs";
@@ -111,6 +111,22 @@ export function makeLocalStockStep({ narutoJ = null, capabilities }) {
         const next={...e,...s,hitGap,canBeHit:hitGap===0,isAllowBeHit:hitGap===0,narutoThrow1:s,narutoThrow1Pack:pack,qi:Math.min(300,(actor.qi??0)+s.qiDelta),active:"naruto-throw1",pose:"attack",cachedBodyFrame:s.bodyWarm?s.frame:null,attackEvent:actor.active==="naruto-throw1"?null:520};
         return s.phase==="idle"?neutralActor({...next,narutoThrow1:null,narutoThrow1Pack:null},animation):next;
       }
+    }
+    // F259/F383 explicitly call setJump(), after the previous attack ends.
+    // FighterKeyCtrl.jump excludes J, not S, and neither recovery grants
+    // jumpDown. Consume the real grant through the common ground controller
+    // from the previous physical position; its world poll spends vectors once.
+    if(context.mode===40&&context.actionEnabled!==false&&actor.id==="ichigo"&&actor.slot==="p1"&&
+       actor.alive&&grounded&&accepted.includes("jump")&&sample.jump&&!sample.attack&&
+       (context.ichigoUpJ===true&&hasIchigoUpJJumpGrant(actor)||context.ichigoUpU===true&&hasIchigoUpUJumpGrant(actor))){
+      const seed=createJumpPreviewState({...createStockWalk(actor.id,actor),
+        vecX:actor.vecX,vecY:actor.vecY,gravity:actor.gravity,isTouchBottom:actor.isTouchBottom,
+        platformContact:actor.platformContact,actionState:actor.actionState});
+      const jump=stepJumpPreview(seed,{...sample,down:false},{world:tick,animation,targetX:opponent.x,
+        stage:context.stage,camera:stageCamera(camera),speedPlus,actorSpeedPlus:speedPlus,
+        fighterSpeed:context.fighterSpeed,enabled:true,jumpEnabled:true,airJumpEnabled:context.ichigoAirJump===true});
+      if(jump.jumpState)return bakeMove({...actor,active:"move",actionGrants:Object.freeze({}),
+        upJCue:null,upJShine:false,upUCue:null,upUFire:false,upUShine:false,justDefenseFrames:0},jump,animation);
     }
     if(actor.active==="ichigo-up-u"){
       const next=advanceIchigoUpU(now,{animation});return next.active==="move"?neutralActor(next,animation):next;

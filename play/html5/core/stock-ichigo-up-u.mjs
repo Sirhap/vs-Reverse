@@ -4,6 +4,7 @@ import {readNarutoSecondJTargetBody,stockSecondJWorldRect,stockSecondJIntersecti
 import {readStockGuardBody,stockGuardRearHit} from "./stock-guard.mjs";
 const upUTag=Symbol("Original #642 W+U");
 export const hasIchigoUpUDashGrant=a=>a?.[upUTag]===true&&a.active==="ichigo-up-u"&&a.actionLabel==="招3"&&a.actionState===40&&Number.isInteger(a.frame)&&a.frame>=383&&a.frame<=390&&a.actionGrants?.dash==="瞬步";
+export const hasIchigoUpUJumpGrant=a=>hasIchigoUpUDashGrant(a)&&a.actionGrants?.jump==="跳";
 const F=Object.freeze,none=F({}),body=readStockFirstJFrame("ichigo",1).body;
 const vo=F({id:"zh3",power:80,hitType:5,hitx:5,hity:-5,hurtTime:300,hurtType:1,isBreakDef:false,checkDirect:true});
 const m=[36420,-53915,-53915,-36420],sx=-946/20,sy=-729/20,w=1319*52412/65536/20,h=810*119652/65536/20;

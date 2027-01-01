@@ -158,7 +158,7 @@ C3a 提取三件已签原素材按 manifest / PNG / WAV 三重 SHA 验证、真�
 | G 地面对地面授技 | ✓ [040](../issues/040-r-ichigo-g.md) F135→J2/U、F152→J3/W+J/S+U、F173→S+J/S+U/W+U、F328→U/W+U，真实原动作先前授、镜像与拒绝窗；F328中立U见 `BVN_DEFAULT_ENTRY=1 BVN_ICHIGO_DOWN_U_GROUND_LINK=1`。不存在任意越窗取消。 |
 | A：自然 K/二跳、A/D 空移、S+K 屋顶下穿，空L | ✓ [041](../issues/041-r-ichigo-a.md) F54/59/64/74–79；自然二跳容量2、双向采样、主地不能下穿；空瞬步原30耐清跳预算、真实触控/反向键；空中普通/方向时序。 |
 | A：空J F87=30、空U F103=80、F94 J→U | ✓ [041](../issues/041-r-ichigo-a.md)「正常训练原空U」「原单world同按优先权」「原空J/U低血」：真对地/空空、背守/正守破防、飞倒台层、原左斜弹/落地回归；F94真实接U独立弹不暗补第二次伤害；原14张地图的主地/自然可达空招路径有实证，不声明全部台层。 |
-| A 落地及普通跳授 | ✓ [041](../issues/041-r-ichigo-a.md) F76→F127，K/空J/空U/空L/高台S+K五入及F75、W+J负例；F69自由落下、空攻预算/同按优先已验。**待：** 原F259（W+J）和F383（W+U）明确 `setJump()`，旧 [040](../issues/040-r-ichigo-g.md) 明列未验；现有普通地面源 actionGrants 声明，未在041找到这两条真实输入消费，不能借卍解或切入后普通K，应独立真复验/补实现。 |
+| A 落地及普通跳授 | ✓ [041](../issues/041-r-ichigo-a.md) F76→F127，K/空J/空U/空L/高台S+K五入及F75、W+J负例；F69自由落下、空攻预算/同按优先已验。✓ **F1补证：** 原F259（W+J）和F383（W+U）`setJump()`，旧 [040](../issues/040-r-ichigo-g.md) 的明列边界已由本票实际消耗源授（下一世界F54→F59），物理K/可信触、成功/早按/J+K拒绝、原资源及原声画真实通过，详见F1。 |
 | X：方向J/U 投 F405/447、地L F34/35 | ✓ [042](../issues/042-r-ichigo-x.md)：两投先0捕捉→50/150，近允许/远回普通、方向待定体与防御旁通；地瞬20耐/影/原F49退出，站走/砍3 F173/上U F383四源入口，F35三必杀取消均真。 |
 | X：I F486、W+I F617、S+I F671 | ✓ [042](../issues/042-r-ichigo-x.md)：原小小大弹80/80/240、上斩250、伸长450；原耗100/100/300、实切入/独占与真实近远、签原声/恢复；原F35→I/W+I/S+I、F135→I、F152→S+I、F259→W+I、F328→I/S+I及窗外拒绝。 |
 | X：防 S F753–756/759，S+J 白钢，O | ✓ [042](../issues/042-r-ichigo-x.md) 前防/背打/低耐破防、守势授权、钢体13HP/8耐；站立O魂和受击爆气区分、50伤/100气/100耐/42外回调。当前C4补真实魂与另席活跃动作共存。原comic_type=0，不把鸣人的受身替换成死神爆气。 |
@@ -207,3 +207,11 @@ C3a 提取三件已签原素材按 manifest / PNG / WAV 三重 SHA 验证、真�
 - `BVN_TEAM_BATTLE=open-cpu-rukia` 同一路径：P1一护F131/P2义骸F152、40/30、HP470/460、Qi9.2/8.3，真实演员画布1338次、原PCM7个buffer长度；退标题清场。
 - `BVN_REPRESENTATIVE_MOVE_LIST=1` 运行 `tests/stock-default-rukia-training.browser.mjs` 真直选义骸及原变身后始解，两形态招表可读、原#2219位图保留、退训练恢复；再加 `BVN_RUKIA_SHIKAI_DIRECT=1` 真实直选始解单独通过。招表更新为 D1/D2 已证主动援助、双方气槽及受击O，并诚实提示共通鬼步尚未接入，不能和普通瞬步混为一谈。
 - 环境：`BVN_PREVIEW_URL=http://127.0.0.1:<本地静态服务端口>/html5/`、`CHROMIUM_PATH=<实际 Chromium>`、`NODE_PATH=<Playwright依赖>`，无远程注入。四条选择单测/变更JS语法/差异检查/离线清单均通过（清单ID `4ad4faec99ce6065771142812f43f9a94d54db2ab91518d50a5057079f5c8786`）。下一片优先闭合两露琪亚实质鬼步共同入口及一护F259/F383合法跳授。整票三个验收框本轮均不勾，旧票状态不改。
+
+#### F1 普通一护 #642：F259/F383 地面方向招原生跳转授予
+
+源 `FighterMcCtrler.setJump` 登记「跳」，`render` 读 `FighterKeyCtrl.jump`（有K且无J）调用 `doJump` 清原行为、转「起跳」状态14、两动画回调后减一次跳预算、`renderJumpAnimate` 真F59原跳起。原F259–264和F383–390同样授予此独立K，不是迟至F265/F391站姿才允许。此前已知F259/F383只登记未消费。现使用已有签名源状态、公共 `stepJumpPreview`、已有原F54/F59/F64/F74/站立、共享FX及PCM，清已过动作授。保留 F383 普通L优先、F259 上必杀优先，不在这里复制另一套跳跃；原源无jumpDown授，不能把同时S误分成下穿。
+
+- 真红：无参首页 Mode40+现世/一护、鸣人默认训练，原F259按物理K，只在F265之后普通站姿起跳，检测下一墙内必须F54失败。最终真绿同一入口：W+J F238→F259 @150，K @151 即F54，@154 F59并剩1跳；W+U F368→F383 @342，可信触K @343 即F54，@346 F59并剩1跳。两组Qi300、耐100不变，真实y到462.75，均自然落地570和F1；原一护跳图21、原起跳效果19、原落地效果10次；真正原音 #7 8064@11025/1ch 与 #17 3990@22050/1ch各1，无第二空跳。两种动作各在授权前4帧快速K并在前2帧释放，均不误排队；源授权内真J+K均拒绝。未修改W+U已发独立弹管线，两授权只在各自实有连续帧，退站即撤；伪造字段不获签。
+- 复验 `BVN_DEFAULT_ENTRY=1 BVN_REPRESENTATIVE_JUMP_GRANTS=1 node tests/stock-training-fight.browser.mjs`（同上本地Chromium变量），exit0；`node --test tests/stock-ichigo-up-j.test.mjs tests/stock-ichigo-up-u.test.mjs tests/stock-jump.test.mjs` 19/19。额外 `stock-training-ichigo-double-jump.test.mjs` 在本改之前的 HEAD 和本改后同样1失败：持续K自然落地后再次起跳使实际序列多 `launch, air-launch`，并非 F1 回归；原经典按住输入与该旧测试断言不一致，诚实保留历史失败，本片并不擅改。
+- 离线清单重建校验 `8da86ce1924661ba25da7c9e2087c8a6e4ed0fbe630c4134479e8221235936dd`；本票继续认领中，剩露琪亚两个形态实质共通鬼步 F2，任何完整P1原声缺件和历史票状态仍保持，不冒充整票已完。

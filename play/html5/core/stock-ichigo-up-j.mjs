@@ -2,6 +2,8 @@
 import {readStockFirstJFrame,readStockFirstJHitVO} from "./stock-first-j.mjs";
 import {readNarutoSecondJTargetBody,stockSecondJIntersection,stockSecondJWorldRect} from "./stock-second-j.mjs";
 import {readStockGuardBody,stockGuardRearHit} from "./stock-guard.mjs";
+const upJTag=Symbol("Original #642 W+J");
+export const hasIchigoUpJJumpGrant=a=>a?.[upJTag]===true&&a.active==="ichigo-up-j"&&a.actionLabel==="砍技2"&&a.actionState===40&&Number.isInteger(a.frame)&&a.frame>=259&&a.frame<=264&&a.actionGrants?.jump==="跳";
 const F=Object.freeze,none=F({}),first=F({id:"kj21",power:20,hitType:1,hitx:1,hity:0,hurtTime:100,hurtType:0,isBreakDef:false,checkDirect:true}),last=F({id:"kj2",power:60,hitType:4,hitx:1,hity:-10,hurtTime:500,hurtType:0,isBreakDef:false,checkDirect:true});
 const r=(a,d,x,y)=>F({x:(20+x)/20,y:(-479+y)/20,width:1319*a/65536/20,height:810*d/65536/20});
 const low=r(124910,67343,-1342,-902),high=r(150791,243654,-1591,-2531),body=readStockFirstJFrame("ichigo",1).body;
@@ -10,7 +12,7 @@ export const readIchigoUpJBody=f=>Number.isInteger(f)&&f>=238&&f<=264?body:null;
 export function enterIchigoUpJ(a,input,{enabled}={}){
  if(enabled!==true||a?.id!=="ichigo"||a.slot!=="p1"||!a.alive||!a.grounded||a.inAir||![1,-1].includes(a.facing)||!input?.up||!input.attack||input.down||input.jump||input.super||input.assist||
   !((a.active==="move"&&a.actionState===0&&["idle","walk"].includes(a.pose))||a.active==="attack"&&a.actionLabel==="砍2"&&a.frame>=152&&a.frame<160&&a.actionGrants?.skill2==="砍技2"))return null;
- return {...a,active:"ichigo-up-j",pose:"attack",frame:238,actionLabel:"砍技2",actionState:11,actionGrants:none,vecX:0,vecY:0,dampingX:0,dampingY:0,upJCue:null,upJShine:false,j2Active:false,swingFrame:null,attackEvent:238};
+ return {...a,[upJTag]:true,active:"ichigo-up-j",pose:"attack",frame:238,actionLabel:"砍技2",actionState:11,actionGrants:none,vecX:0,vecY:0,dampingX:0,dampingY:0,upJCue:null,upJShine:false,j2Active:false,swingFrame:null,attackEvent:238};
 }
 export function advanceIchigoUpJ(a,{animation=false,entered=false}={}){
  const s={...a,upJCue:null,upJShine:false};if(!animation)return s;

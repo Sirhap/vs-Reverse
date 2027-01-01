@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {enterIchigoUpU,advanceIchigoUpU,createIchigoUpUProjectile,advanceIchigoUpUProjectile,resolveIchigoUpUProjectile,STOCK_ICHIGO_UP_U_PROJECTILE} from '../core/stock-ichigo-up-u.mjs';
+import {hasIchigoUpUJumpGrant,enterIchigoUpU,advanceIchigoUpU,createIchigoUpUProjectile,advanceIchigoUpUProjectile,resolveIchigoUpUProjectile,STOCK_ICHIGO_UP_U_PROJECTILE} from '../core/stock-ichigo-up-u.mjs';
 import {beginStockNarutoIchigoUpUFly} from '../core/stock-naruto-ground-u-fly.mjs';
 import {XIANSHI_STAGE} from '../core/xianshi-stage.mjs';
 const a={id:'ichigo',slot:'p1',active:'move',pose:'idle',frame:1,actionState:0,actionLabel:'站立',x:300,y:570,facing:1,grounded:true,alive:true,qi:40};
@@ -25,4 +25,12 @@ test('actual source projectile strict warm body, ground -11 / air -8, living zer
  const fly=beginStockNarutoIchigoUpUFly(v,c.hit);assert.deepEqual([fly.state.actionState,fly.state.hp,fly.state.alive,fly.state.vecY],[22,0,true,-11]);assert(!resolveIchigoUpUProjectile(c.shot,v,owner,{animation:true}));assert(!beginStockNarutoIchigoUpUFly(v,c.hit));
  const air={...b,frame:64,cachedBodyFrame:64,actionState:14,grounded:false,inAir:true,y:520,move:{jumpState:{}}};const h=resolveIchigoUpUProjectile(s,air,owner,{animation:true});assert(h);assert.equal(h.hit.hurtVelocity.y,-8);
  assert(!resolveIchigoUpUProjectile(s,{...air,cachedBodyFrame:null},owner,{animation:true}));assert(!resolveIchigoUpUProjectile(s,{...b,x:450},owner,{animation:true}));
+});
+
+test('F383 source jump only through F390; fabricated and expired grants rejected',()=>{
+ let s=enterIchigoUpU(a,{up:true,skill:true},{enabled:true});
+ while(s.frame!==383){assert(!hasIchigoUpUJumpGrant(s));s=advanceIchigoUpU(s,{animation:true});}
+ assert(!hasIchigoUpUJumpGrant({...a,frame:383,actionState:40,active:s.active,actionLabel:s.actionLabel,actionGrants:s.actionGrants}));
+ while(s.frame!==1){assert(hasIchigoUpUJumpGrant(s));s=advanceIchigoUpU(s,{animation:true});}
+ assert(!hasIchigoUpUJumpGrant(s));
 });

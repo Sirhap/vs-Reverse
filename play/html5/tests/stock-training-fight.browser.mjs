@@ -111,6 +111,7 @@ async function run(){
     return u.origin===url.origin?r.continue():r.abort();
   });
   const p=await c.newPage(), errors=[];
+  if(process.env.BVN_REPRESENTATIVE_JUMP_GRANTS==="1"){const {observeIchigoJumpGrants}=await import("./helpers/representative-ichigo-jump-grants.mjs");await p.addInitScript(observeIchigoJumpGrants);}
   if(process.env.BVN_REPRESENTATIVE_GHOST_STEP==="coexist"){const {observeGhostCoexist}=await import("./helpers/representative-ghost-coexist.mjs");await p.addInitScript(observeGhostCoexist);}
   if(process.env.BVN_REPRESENTATIVE_GHOST_EFFECT){const {observeRepresentativeGhostEffect}=await import("./helpers/representative-ghost-effect.mjs");await p.addInitScript(observeRepresentativeGhostEffect);}
   if(quality)await qualityProof.observeQuality(p);
@@ -392,6 +393,7 @@ async function run(){
   const init=await waitFight((r,f)=>f.mode===40&&r&&r.p1?.qi===300&&r.p2?.qi===300,
     "Source Training battle did not actually build from original loading");
   const born=init.last;
+  if(process.env.BVN_REPRESENTATIVE_JUMP_GRANTS==="1"){assert(defaultEntry);const {verifyIchigoJumpGrants}=await import("./helpers/representative-ichigo-jump-grants.mjs");await verifyIchigoJumpGrants({p,cdp,waitFight});assert.deepEqual(errors,[]);return;}
   if(process.env.BVN_REPRESENTATIVE_GHOST_STEP==="coexist"){
     assert(defaultEntry);const {verifyRepresentativeGhostCoexist}=await import("./helpers/representative-ghost-coexist.mjs");
     await verifyRepresentativeGhostCoexist({p,cdp,waitFight});assert.deepEqual(errors,[]);return;
