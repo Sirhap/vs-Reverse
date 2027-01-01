@@ -88,3 +88,9 @@
 - 复验 `node --test tests/stock-arcade-naruto-difficulty.test.mjs tests/stock-arcade-level1-neutral.test.mjs tests/stock-arcade-difficulty-thresholds.test.mjs tests/stock-ground-dash-fx.test.mjs tests/stock-ground-dash-shadow.test.mjs tests/stock-training-ground-dash.test.mjs`，无参静态根站 `BVN_ARCADE_DIFFICULTY=6 node tests/stock-default-arcade-naruto-difficulty-natural.browser.mjs`，真实旧 `tests/stock-default-cpu-ground-dash.browser.mjs`、`tests/stock-default-cpu-naruto-ground-u.browser.mjs`。高档2–5及Level1新场、特殊技能/援助/回合继续尚未全真验；仅真实Lv6首冲刺整段及回归，不能宣称高难度整场、前后所有连续技能已完整实机。
 
 06b继续：已实证A/B/C/D和协作者难度/真实压力招3/远程U分片；后续按真实源规则补CPU地空行为、跨角色正式完整场、任务难度继承及回合/换人接管，不重复已发表证据，不改变旧票。
+
+### 全对局回归：远程招1发布后的两个正式场景
+
+- 在实际 `bc1dc5ac` 运行时（远程招1正式发布后、新木叶难度提交前），本地无参首页真实选择普通一护/鸣人，`node play/html5/tests/stock-default-cpu-series.browser.mjs` EXIT0：P1实体D控制、试按P2实体方向键仍真CPU独占、真实P2命中、正常两个回合产生胜标0:2、第2回合终局后回到空双席原选人，不靠设置战果或时间。此测试只证明完整对局控制与胜负循环，不声称单场自然出齐新技能。
+- 同基线另一实际角色普通佐助/鸣人，无参首页真实 OPTION 设置30秒、触控选人，`node play/html5/tests/stock-default-cpu-sasuke-time-result.browser.mjs` EXIT0：两个回合各由CPU真实扣20取得980/1000领先，真实P1走跳到平台避战，原计时归零、实际胜标0:1→0:2、P2原胜利帧1202和实声、空双席选人重建。未伪造HP或随机；允许原已支持的有限佐助路径，平台上其他未接入AI并不借此称完整。
+- 两场使用同一个真实签名现世场景与普通 P2 鸣人；这些是跨P1角色的完整对局回归，并非说任意角色/地图/TEAM首发或换人均有完整AI。新木叶首关及其回合接管、空中与必杀实战仍按独立分片验证，P0-06b保持认领中。
