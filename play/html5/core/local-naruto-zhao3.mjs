@@ -39,9 +39,14 @@ export function wrapNarutoZhao3Actor(base,pack,playSound,breakfall=null,arcadeZh
     }
     if(s.soundId)playSound?.(s.soundId);
     if(s.phase==="idle"){
-      const walk=createStockWalk("naruto",{x:s.x,y:s.y,facing:actor.facing});
+      // The source floor sample precedes idle() in this same world callback.
+      // Preserve that sample in both the actor and the next walk controller,
+      // including the exact cached FloorVO when 招3 descends onto a platform.
+      const {inAir,gravity,platformContact,isTouchBottom,isTouchSide,dampingX,dampingY}=s;
+      const walk={...createStockWalk("naruto",{x:s.x,y:s.y,facing:actor.facing}),
+        inAir,gravity,platformContact,isTouchBottom,isTouchSide,dampingX,dampingY};
       return {...actor,...walk,move:createJumpPreviewState(walk),active:"move",actionLabel:"站立",actionState:0,
-        cachedBodyFrame:1,grounded:true,idleFrame:ctx.animation?3:2,attackEvent:null,qi:s.qi,
+        cachedBodyFrame:1,grounded:!inAir,idleFrame:ctx.animation?3:2,attackEvent:null,qi:s.qi,
         zhao3State:null,zhao3Cell:null,steel:false,swingFrame:null,justDefenseFrames:6};
     }
     const attack=s.phase==="zhao3";

@@ -209,3 +209,40 @@ test("signed Mode20 zhao3 original two HitVOs, receiver path, audio clock and fa
  assert.deepEqual(cues,[84,58,84,115]);
  pack.dispose();assert.equal(resolve(a,b,ctx),null);
 });
+
+// The normal Mode20 capture at T709 began the second 招3 at x186.025/y570,
+// facing left; T775 was F510 x49.775/y454.5 and T776 entered idle at roof
+// x47.575/y458.95 with stale inAir=true. Exercise the same source action
+// and verified stage through the real actor wrapper (no combat/body push or
+// replay of unpublished AI randomness). The exact route is a component fixture.
+test("source 招3 idle preserves the physics sample on both a real roof and the main floor",async()=>{
+ const pack=await signedZhao3(),run=mission(1),w=world(run);
+ const base=makeLocalStockStep({narutoJ,capabilities:{p1:["walk","jump","ground-j1"],p2:["walk","jump","ground-j1"]}});
+ const cues=[],step=wrapNarutoZhao3Actor(base,pack,id=>cues.push(id),null,map);
+ const roof=map.stage.floors[0];
+ try{
+  for(const [start,floor] of [[186.02500000000003,roof],[446.6,null]]){
+   let b={...createLocalStockActor("naruto",{slot:"p2",x:start,y:570,facing:-1}),qi:20.3,energy:100};
+   let state=null,tick=0,seenAir=false;
+   const stageCamera={zoom:1,targetRect:{x:0,y:0,width:800,height:600}};
+   const ctx={mode:20,arcadeMission:run,stage:map.stage,arcadeZhao3Map:map,camera:stageCamera,actionEnabled:true};
+   for(;tick<180;tick++){
+    const next=step(b,w.p1,tick===0?{zhao3:true}:{},{...ctx,tick:tick+3,animation:tick%2===1});
+    if(next.zhao3State){state=next.zhao3State;seenAir||=state.inAir;}
+    b=next;
+    if(b.active==="move")break;
+   }
+   assert(state&&seenAir&&tick<180);
+   assert.equal(b.frame,1);assert.equal(b.y,floor?.y??570);
+   assert.equal(b.grounded,true);assert.equal(b.inAir,false,"idle must reflect exact source floor sample, not stale airborne prior");
+   assert.equal(b.platformContact,floor);assert.equal(b.isTouchBottom,floor===null);
+   assert.equal(b.gravity,4);assert.deepEqual([b.vecX,b.vecY,b.dampingX,b.dampingY],[0,0,0,0]);
+   assert.equal(b.move.actor.inAir,false);assert.equal(b.move.actor.platformContact,floor);
+   assert.equal(b.move.actor.gravity,4);assert.equal(b.move.evidence.jumpTimes,2);
+   // Next normal physical walk callback still sees the same cached FloorVO.
+   const next=step(b,w.p1,{}, {...ctx,tick:tick+4,animation:false});
+   assert.equal(next.y,b.y);assert.equal(next.inAir,false);assert.equal(next.platformContact,floor);
+  }
+  assert.deepEqual(cues,[84,58,84,115,84,58,84,115]);
+ }finally{pack.dispose();}
+});
