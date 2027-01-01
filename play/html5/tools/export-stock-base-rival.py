@@ -42,7 +42,11 @@ def export(assets,jar,out,group,fighter):
     assert W['frame_states'](W['tags'](get(39,marker_id),4),1)[0][1]=={1:(marker_id-1,W['IDENTITY'],None)}
     assert W['rect'](get(32,marker_id-1),2)[0]==(0,1319,0,810)
     encounter=group=='encounter'
-    if encounter and fighter=='kakashi':
+    temari_chain=fighter=='temari' and group=='chain'
+    if temari_chain:
+        assert W['u16'](get(39,actor),2)==1215
+        wanted=set(range(205,229))|set(range(238,264))
+    elif encounter and fighter=='kakashi':
         # Timeline_1 F1215/1235 idle; F1351/1379 stop.
         wanted=set([*range(1140,1215),*range(1224,1235),*range(1329,1352),*range(1359,1380)])
     elif encounter and fighter=='temari':
@@ -81,7 +85,8 @@ def export(assets,jar,out,group,fighter):
         ts.append((k,b))
         if k==1:f+=1
     encounter_cues={'orochimaru':{1093:516,1102:117,1223:534},'juggo':{1148:35,1154:48,1261:494},'kakashi':{1224:40,1234:49},'lee':{1053:454,1063:455,1161:471},'temari':{1158:493,1172:498},'killerbee':{1086:712,1096:68,1184:724}}
-    assert cues==(encounter_cues[fighter] if encounter else motion_cues if group=='motion' else j1_cues)
+    assert cues==({208:59,240:113,243:59} if temari_chain else encounter_cues[fighter] if encounter else motion_cues if group=='motion' else j1_cues)
+    if temari_chain:assert labels=={205:'砍2',238:'砍3'}
     if encounter and fighter in ['kakashi','killerbee']:
         # MainTimeline.frame2 does not register any FighterVoiceCtrler slot, unlike Kakashi SW.
         for tag,data in root:
@@ -99,7 +104,9 @@ def export(assets,jar,out,group,fighter):
         sid,m,name,col=slots[23];assert name is None and m[1:3]==(0,0)
         white=col!=J['COLOR_IDENTITY']
         if white:assert fighter=='juggo' and f in (1258,1259) and col==((0,0,0,256),(255,255,255,0))
-        assert all(n in ['AImain','bdmn','k1atm'] for d,(_,_,n,_) in slots.items() if d!=23)
+        attack_name=('k2atm' if f<238 else 'k3atm') if temari_chain else 'k1atm'
+        assert all(n in ['AImain','bdmn',attack_name] for d,(_,_,n,_) in slots.items() if d!=23)
+        if temari_chain:assert len([v for v in slots.values() if v[2]==attack_name])==int(f in [209,210,245,246,247])
         child_len=idle_len if sid==idle else ({545:10,621:4}.get(sid) if encounter and fighter=='kakashi' else {43:4,442:10}.get(sid) if fighter=='temari' else {35:6,38:6,43:6,698:6,705:6}.get(sid) if fighter=='killerbee' else {40:6,45:6,488:4}.get(sid) if fighter=='juggo' else {41:4,46:4}.get(sid) if fighter=='orochimaru' else None)
         offsets=[]
         if child_len:
@@ -111,7 +118,7 @@ def export(assets,jar,out,group,fighter):
         if white:
             for i in ids:white_cells[10000+i]=i;leaves[i]=None
             ids=[10000+i for i in ids]
-        rows[f]=[m[0]/65536,m[3]/65536,m[4]/20,m[5]/20,ids,marker('bdmn'),marker('k1atm')]
+        rows[f]=[m[0]/65536,m[3]/65536,m[4]/20,m[5]/20,ids,marker('bdmn'),marker(attack_name)]
         if any(x or y for x,y in offsets):rows[f].append(offsets)
         for i in ids:
             if i not in white_cells:leaves[i]=None
@@ -139,9 +146,15 @@ def export(assets,jar,out,group,fighter):
         pcm=subprocess.run(['ffmpeg','-v','error','-xerror','-f','mp3','-i','pipe:0','-f','s16le','pipe:1'],input=mp3,capture_output=True,check=True).stdout
         assert 0<=seek and (count+seek)*2<=len(pcm)
         path=out/f'sound-{i}.wav'
-        with wave.open(str(path),'wb') as wav:
-            wav.setparams((1,2,hz,0,'NONE','not compressed'));wav.writeframes(pcm[seek*2:(seek+count)*2])
-        audio[f]=dict(id=i,path=path.name,hz=hz,count=count,seek=seek,source=W['sha'](d[9:]),sha256=W['sha'](path.read_bytes()))
+        shared=temari_chain and i==59
+        if shared:
+            path=out/'../stock-temari-j1/sound-59.wav'
+            with wave.open(str(path),'rb') as existing:
+                assert existing.getparams()[:4]==(1,2,hz,count) and existing.readframes(count)==pcm[seek*2:(seek+count)*2]
+        else:
+            with wave.open(str(path),'wb') as wav:
+                wav.setparams((1,2,hz,0,'NONE','not compressed'));wav.writeframes(pcm[seek*2:(seek+count)*2])
+        audio[f]=dict(id=i,path='../stock-temari-j1/sound-59.wav' if shared else path.name,hz=hz,count=count,seek=seek,source=W['sha'](d[9:]),sha256=W['sha'](path.read_bytes()))
         info=envelope_info.get((fighter,f))
         if info:
             tag=bytes.fromhex(info)
