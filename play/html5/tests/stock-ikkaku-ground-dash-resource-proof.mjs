@@ -24,13 +24,17 @@ export async function proveGroundDashResources(p,c,read,wait,{guardBreak=false}=
   w=await read();const toward=w.f.p1.x<w.f.p2.x?"ArrowLeft":"ArrowRight",face=toward==="ArrowLeft"?-1:1;
   await p.keyboard.down("ArrowDown");await p.keyboard.down(toward);
   w=await wait(z=>z.f.p2.active==="ikkaku-guard"&&z.f.p2.frame===838&&z.f.p2.ikkakuDefense.active&&z.f.p2.facing===face,"real deficient front guard",4);await p.keyboard.up(toward);
-  const e=w.f.p2.energy,t=w.f.tick;assert(e<8);
+  const e=w.f.p2.energy,t=w.f.tick,pcmMark=await p.evaluate(()=>chadObserved.formats.length);assert(e<8);
   await p.keyboard.down("KeyJ");await wait(z=>z.f.p1.active==="attack"&&[129,130].includes(z.f.p1.frame),"J1 true start",4);await p.keyboard.up("KeyJ");
   w=await wait(z=>z.f.contacts?.some(h=>h.kind==="break"&&h.target==="p2"),"original guard break");
   await p.keyboard.up("ArrowDown");const hit=w.f.contacts.find(h=>h.kind==="break"&&h.target==="p2");
   assert.equal(hit.hpBefore-hit.hpAfter,6);assert.equal(hit.energyAfter,0);assert.equal(w.f.p2.active,"ikkaku-guard-break");
   assert(w.f.ikkakuGround.effects.some(q=>q.source===603)&&w.f.ikkakuGround.effects.some(q=>q.source===679));
-  await wait(idle,"native break hurt recovery");console.log(JSON.stringify({guardBreak:[e,hit.energyBefore,hit.energyAfter,hit.hpBefore,hit.hpAfter],source:hit.sourceFrame}));return;
+  await wait(idle,"native break hurt recovery");
+  const trace=await rows(t),impact=trace.findIndex(r=>r.contacts?.some(h=>h.kind==="break"&&h.target==="p2"));assert(impact>=0);
+  const resumedAt=trace.slice(impact+1).findIndex(r=>r.worldRan);assert.equal(resumedAt,29,"native break_def skips 29 outer callbacks before world resumes");const stopped=trace.slice(impact+1,impact+1+resumedAt);assert(stopped.every(r=>!r.worldRan));
+  const pcm=await p.evaluate(i=>chadObserved.formats.slice(i),pcmMark);assert.equal(pcm.filter(x=>x.join()==="13750,22050,1").length,1);assert.equal(pcm.filter(x=>x.join()==="9216,11025,1").length,1);
+  console.log(JSON.stringify({guardBreak:[e,hit.energyBefore,hit.energyAfter,hit.hpBefore,hit.hpAfter],source:hit.sourceFrame,skipped:stopped.length,pcm}));return;
  }
  let w=await read();assert(w.f.p2.energyOverLoad&&w.f.p2.energy<20);
  const t=w.f.tick;await p.keyboard.down("Numpad3");await p.clock.runFor(45);await p.keyboard.up("Numpad3");
