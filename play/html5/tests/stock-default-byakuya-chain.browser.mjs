@@ -1,3 +1,4 @@
+import {verifyByakuyaAirBisha} from "./helpers/byakuya-air-bisha.mjs";
 import {verifyByakuyaAfterFire} from "./helpers/byakuya-after-fire.mjs";
 import {verifyByakuyaAirDash,verifyByakuyaAirDashBrake} from "./helpers/byakuya-air-dash.mjs";
 import {verifyByakuyaHorizontalJ} from "./helpers/byakuya-floor-input.mjs";
@@ -12,7 +13,7 @@ import assert from "node:assert/strict";import {createRequire} from "node:module
 const {chromium}=createRequire(import.meta.url)("playwright"),url=new URL(process.env.BVN_PREVIEW_URL);
 assert(["127.0.0.1","localhost"].includes(url.hostname)&&!url.search&&!url.hash);
 const air=process.env.BVN_BYAKUYA_AIR,dir=process.env.BVN_BYAKUYA_DIRECTION,spell=process.env.BVN_BYAKUYA_GROUND_U;
-const missing=process.env.BVN_BYAKUYA_CHAIN_MISSING,parts=air==="dash"?{manifest:"stock-air-dash-fx/manifest.json",atlas:"stock-air-dash-fx/air.png"}:air?{manifest:"stock-byakuya-air/manifest.json",voice:"stock-byakuya-air/sound-105.wav"}:spell?{manifest:"stock-byakuya-ground-u/manifest.json",atlas:"stock-byakuya-ground-u/actor.png",voice:"stock-byakuya-ground-u/sound-197.wav",magic:"stock-light-magic-hit-effects/light-magic-hit.png"}:dir?{manifest:"stock-byakuya-direction-j/manifest.json",atlas:"stock-byakuya-direction-j/actor.png",voice:"stock-byakuya-direction-j/sound-159.wav"}:{manifest:"stock-byakuya-chain/manifest.json",atlas:"stock-byakuya-chain/actor.png",voice:"stock-byakuya-chain/sound-146.wav"};
+const missing=process.env.BVN_BYAKUYA_CHAIN_MISSING,parts=air==="i"?{voice:"stock-byakuya-air-bisha/sound-417.wav"}:air==="dash"?{manifest:"stock-air-dash-fx/manifest.json",atlas:"stock-air-dash-fx/air.png"}:air?{manifest:"stock-byakuya-air/manifest.json",voice:"stock-byakuya-air/sound-105.wav"}:spell?{manifest:"stock-byakuya-ground-u/manifest.json",atlas:"stock-byakuya-ground-u/actor.png",voice:"stock-byakuya-ground-u/sound-197.wav",magic:"stock-light-magic-hit-effects/light-magic-hit.png"}:dir?{manifest:"stock-byakuya-direction-j/manifest.json",atlas:"stock-byakuya-direction-j/actor.png",voice:"stock-byakuya-direction-j/sound-159.wav"}:{manifest:"stock-byakuya-chain/manifest.json",atlas:"stock-byakuya-chain/actor.png",voice:"stock-byakuya-chain/sound-146.wav"};
 if(missing)assert(Object.hasOwn(parts,missing));
 const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
 try{
@@ -80,6 +81,7 @@ try{
  if(spell==="walk-j")await verifyByakuyaHorizontalJ({p,wait,read,ready,rows});
  const hurt=air?.startsWith("hurt-");
  if(air==="hurt-low"||air==="hurt-high")await verifyByakuyaAirHurt({p,wait,read,rows,cdp,ready,air});
+ if(air==="i")await verifyByakuyaAirBisha({p,wait,rows,cdp,ready,mirror});
  if(air==="hurt-after-fire")await verifyByakuyaAfterFire({p,wait,rows,cdp,ready});
  if(air==="dash-hurt")await verifyByakuyaAirDashBrake({p,wait,read,rows,ready});
  if(air==="dash")await verifyByakuyaAirDash({p,wait,read,rows,cdp,ready,mirror});
@@ -88,7 +90,7 @@ try{
  if(spell==="direction-grants")await verifyByakuyaDirectionUGrants({p,wait,read,ready,rows});
  if(spell==="grants")await verifyByakuyaNeutralGrants({p,wait,read,ready,rows});
  if(dir==="grants")await verifyByakuyaDirectionGrants({p,wait,read,ready,rows});
- for(const near of hurt||air==="dash-hurt"||air==="dash"||air==="jump"||air==="grants"||dir==="grants"||spell==="grants"||spell==="direction-grants"||spell==="walk-j"?[]:mirror?[true]:[false,true]){
+ for(const near of hurt||air==="i"||air==="dash-hurt"||air==="dash"||air==="jump"||air==="grants"||dir==="grants"||spell==="grants"||spell==="direction-grants"||spell==="walk-j"?[]:mirror?[true]:[false,true]){
   await wait(ready,"ready");let w=await read(),inward=w.f.p2.x>w.f.p1.x?"ArrowLeft":"ArrowRight",away=inward==="ArrowLeft"?"ArrowRight":"ArrowLeft",gap=Math.abs(w.f.p2.x-w.f.p1.x);
   if(near){await p.keyboard.down(inward);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)<=29&&z.f.p2.facing===(inward==="ArrowLeft"?-1:1),"near actual walk",4);await p.keyboard.up(inward);}
   else {await p.keyboard.down(away);await wait(z=>Math.abs(z.f.p2.x-z.f.p1.x)>240&&z.f.p2.facing===(away==="ArrowLeft"?-1:1),"remote reverse",4);await p.keyboard.up(away);}

@@ -1,3 +1,6 @@
+import {loadOriginalStockBishaCutIn,isOriginalStockBishaCutIn} from "./original-stock-bisha-cut-in.mjs";
+import {loadOriginalKonAudio,isVerifiedOriginalKonAudio} from "./original-kon-audio.mjs";
+import {loadOriginalKonEffects,isVerifiedOriginalKonEffects} from "./original-kon-effects.mjs";
 import {loadOriginalAirDashClip,isOriginalAirDashClip} from "./stock-ground-dash-fx.mjs";
 import {loadOriginalStockLightMagicHit} from "./original-stock-light-magic-hit.mjs";
 import {loadOriginalLaunchImpactMedia,isOriginalLaunchImpactMedia} from "./original-stock-renji-direction-media.mjs";
@@ -100,7 +103,7 @@ async function load(group,{signal}={}){
 }
 
 export async function loadByakuyaTrainingExtras(signal){
- const [byakuyaAir,byakuyaGroundU,byakuyaMagic,byakuyaDirectionJ,byakuyaLaunch,byakuyaChain,byakuyaImpact,byakuyaVoice,byakuyaAirDashClip]=await Promise.all([loadOriginalByakuyaAir({signal}),loadOriginalByakuyaGroundU({signal}),loadOriginalStockLightMagicHit(),loadOriginalByakuyaDirectionJ({signal}),loadOriginalLaunchImpactMedia({signal}),loadOriginalByakuyaChain({signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal}),loadOriginalAirDashClip({signal})]);
- const fields={byakuyaAir,byakuyaGroundU,byakuyaMagic,byakuyaDirectionJ,byakuyaLaunch,byakuyaChain,byakuyaImpact,byakuyaVoice,byakuyaAirDashClip},ready=isOriginalAirDashClip(byakuyaAirDashClip)&&isOriginalByakuyaAir(byakuyaAir)&&isOriginalByakuyaGroundU(byakuyaGroundU)&&!!byakuyaMagic&&isOriginalByakuyaDirectionJ(byakuyaDirectionJ)&&isOriginalLaunchImpactMedia(byakuyaLaunch)&&isOriginalByakuyaChain(byakuyaChain)&&isOriginalTentenType6(byakuyaImpact)&&isOriginalIchigoHurtVoice(byakuyaVoice);
+ const [byakuyaAir,byakuyaGroundU,byakuyaMagic,byakuyaDirectionJ,byakuyaLaunch,byakuyaChain,byakuyaImpact,byakuyaVoice,byakuyaAirDashClip,byakuyaAirBisha,byakuyaCutIn,byakuyaBishaAudio,byakuyaBishaFx]=await Promise.all([loadOriginalByakuyaAir({signal}),loadOriginalByakuyaGroundU({signal}),loadOriginalStockLightMagicHit(),loadOriginalByakuyaDirectionJ({signal}),loadOriginalLaunchImpactMedia({signal}),loadOriginalByakuyaChain({signal}),loadOriginalTentenType6({signal}),loadOriginalIchigoHurtVoice({signal}),loadOriginalAirDashClip({signal}),loadOriginalByakuyaAirBisha({signal}),loadOriginalStockBishaCutIn({signal}),loadOriginalKonAudio(),loadOriginalKonEffects()]);
+ const fields={byakuyaAir,byakuyaGroundU,byakuyaMagic,byakuyaDirectionJ,byakuyaLaunch,byakuyaChain,byakuyaImpact,byakuyaVoice,byakuyaAirDashClip,byakuyaAirBisha,byakuyaCutIn,byakuyaBishaAudio,byakuyaBishaFx},ready=isOriginalByakuyaAirBisha(byakuyaAirBisha)&&isOriginalStockBishaCutIn(byakuyaCutIn)&&isVerifiedOriginalKonAudio(byakuyaBishaAudio)&&isVerifiedOriginalKonEffects(byakuyaBishaFx)&&isOriginalAirDashClip(byakuyaAirDashClip)&&isOriginalByakuyaAir(byakuyaAir)&&isOriginalByakuyaGroundU(byakuyaGroundU)&&!!byakuyaMagic&&isOriginalByakuyaDirectionJ(byakuyaDirectionJ)&&isOriginalLaunchImpactMedia(byakuyaLaunch)&&isOriginalByakuyaChain(byakuyaChain)&&isOriginalTentenType6(byakuyaImpact)&&isOriginalIchigoHurtVoice(byakuyaVoice);
  return {ready,fields:ready?fields:{},dispose(){for(const p of Object.values(fields))p?.dispose();}};
 }
