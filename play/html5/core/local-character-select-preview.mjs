@@ -1,3 +1,4 @@
+import {isContinuedStockOppositeSecondStage} from "./stock-arcade-continue-host.mjs";
 import {createNativeLoop} from "./native-loop.mjs";
 import {bindLocalDuelInput} from "./local-duel-input.mjs";
 import {isVerifiedOriginalCharacterSelect} from "./original-character-select.mjs";
@@ -288,6 +289,7 @@ export function startStockCharacterSelect({canvas,ctx,chrome,contents,audio,assi
             loadGarraPacks:loading.resources.loadGarra,
             loadMapPack:loading.resources.loadMap,
             loadBgmTrack:loading.resources.loadBgm,mode,mission:choice.mission,
+            ...(mode===20&&isContinuedStockOppositeSecondStage(choice.mission)?{oppositeCatalog:loading.catalog}:{}),
             onCallback:callback=>advanceLoading(performance.now(),callback),
             onBoundary:boundary=>{resourceBoundary=boundary;if(mode===20)onArcadeLoading?.(null);},
           });

@@ -1,10 +1,14 @@
-import {isStockArcadeBleachFirstStage,noteStockArcadeResult,chooseStockArcadeContinue,resumeStockArcadeSelection} from "./stock-arcade-mission.mjs";
+import {readStockArcadeBleachStage,noteStockArcadeResult,chooseStockArcadeContinue,resumeStockArcadeSelection} from "./stock-arcade-mission.mjs";
+import {isStockArcadeNarutoResultStage} from "./stock-arcade-winner-flow.mjs";
 import {isStockArcadeSeriesExit} from "./stock-rematch-time-result-runtime.mjs";
 import {isOriginalArcadeContinue} from "./original-arcade-continue.mjs";
 import {isOriginalContinueNaruto} from "./original-continue-naruto.mjs";
 import {isOriginalContinueIchigo} from "./original-continue-ichigo.mjs";
 import {createArcadeContinuePresentation} from "./stock-arcade-continue-presentation.mjs";
-const spent=new WeakSet(),continueChoices=new WeakMap(),continuedOrigins=new WeakMap(),resumed=new WeakSet(),rooftopResumed=new WeakSet(),waterfallResumed=new WeakSet(),uchihaResumed=new WeakSet(),hotSpringsResumed=new WeakSet(),fiveKageResumed=new WeakSet(),madaraResumed=new WeakSet();
+const spent=new WeakSet(),continueChoices=new WeakMap(),continuedOrigins=new WeakMap(),oppositeResumed=new WeakSet(),resumed=new WeakSet(),rooftopResumed=new WeakSet(),waterfallResumed=new WeakSet(),uchihaResumed=new WeakSet(),hotSpringsResumed=new WeakSet(),fiveKageResumed=new WeakSet(),madaraResumed=new WeakSet();
+// Exact original opposite-faction R2 data may be chosen after a real F124
+// (the source permits changing factions), not after a generic resume.
+export const isContinuedStockOppositeSecondStage=m=>oppositeResumed.has(m);
 export const isContinuedStockForest=m=>resumed.has(m);
 export const isContinuedStockRooftop=m=>rooftopResumed.has(m);
 export const isContinuedStockWaterfall=m=>waterfallResumed.has(m);
@@ -23,6 +27,7 @@ export function resumeConfirmedForestChoice(state,pick,random=Math.random){
  const origin=continueChoices.get(state);if(!origin)return null;
  continueChoices.delete(state);
  const m=resumeStockArcadeSelection(state,pick,random);continuedOrigins.set(m,origin);
+ if(m.index===1&&readStockArcadeBleachStage(m))oppositeResumed.add(m);
  if(m.index===1&&m.comicType===0&&m.p1.fighter==="ichigo"&&m.p1.assister==="kon"&&m.map==="senlin"&&m.p2.assister==="tenten"&&
    ["kakashi","lee","neji"].includes(m.p2.fighter))resumed.add(m);
  if(m.index===6&&m.comicType===0&&m.p1.fighter==="ichigo"&&m.p1.assister==="kon"&&m.map==="wuyingcun"&&m.p2.assister==="obito"&&["pain","konan"].includes(m.p2.fighter))fiveKageResumed.add(m);
@@ -40,7 +45,7 @@ export function resumeConfirmedForestChoice(state,pick,random=Math.random){
 // Calling with a training result, structurally similar object or another mission cannot open this screen.
 export function mountStockArcadeContinue({canvas,pack,actor,receipt,mission,score=mission?.score,audioContext,getMusicGain,getSfxGain,onSelect,onGameOver,onLogo}={}){
   if(!isStockArcadeSeriesExit(receipt,mission)||spent.has(receipt)||receipt.winner!==2||receipt.p2Wins!==2||
-     mission?.phase!=="ready"||mission?.mode!==20||!(mission.p1?.fighter==="ichigo"&&isOriginalContinueIchigo(actor)||isStockArcadeBleachFirstStage(mission)&&isOriginalContinueNaruto(actor))||!isOriginalArcadeContinue(pack)||!Number.isSafeInteger(score)||score<0||
+     mission?.phase!=="ready"||mission?.mode!==20||!(mission.p1?.fighter==="ichigo"&&isOriginalContinueIchigo(actor)||isStockArcadeNarutoResultStage(mission)&&isOriginalContinueNaruto(actor))||!isOriginalArcadeContinue(pack)||!Number.isSafeInteger(score)||score<0||
      ![onSelect,onLogo].every(f=>typeof f==="function")||(onGameOver!=null&&typeof onGameOver!=="function"))return null;
   const lost=noteStockArcadeResult(mission,{winner:2,score}),win=canvas?.ownerDocument?.defaultView;
   if(!win?.requestAnimationFrame)return null;

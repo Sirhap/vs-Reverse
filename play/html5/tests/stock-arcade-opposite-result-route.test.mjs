@@ -66,6 +66,7 @@ test("raw YES data keeps source index and penalty, but does not authorize an opp
  assert.equal(continued.resumeConfirmedForestChoice(pending,selection,pick),null);assert.equal(draws,0);
  const retry=mission.resumeStockArcadeSelection(pending,selection,pick);
  assert.deepEqual([retry.index,retry.p2.fighter,retry.score,draws],[1,"renji",26800,1]);
+ assert.equal(continued.isContinuedStockOppositeSecondStage(retry),false);
  assert.equal(winner.isStockArcadeOppositeWinnerSecondStage(retry),false);
  assert.equal(continued.readStockArcadeContinuedOrigin(retry),null);
  assert.equal(readStockArcadeStageClockOrigin(retry),null);

@@ -1,4 +1,5 @@
 import {installArcadeBleachThirdProbe,assertArcadeBleachThirdOpening} from "./helpers/arcade-bleach-third-live.mjs";
+import {installRenjiSecondContinueObserver,runRenjiSecondContinueFixture} from "./helpers/arcade-renji-second-continue-live.mjs";
 import {installRenjiSecondResultControl,runRenjiSecondResultFixture} from "./helpers/arcade-renji-second-result-live.mjs";
 import {traceOneTailArt} from "./helpers/trace-one-tail-art.mjs";
 import {trialBleachNativeJump} from "./helpers/arcade-bleach-native-jump-live.mjs";
@@ -18,6 +19,8 @@ try{
  const r2Control=process.env.BVN_BLEACH_R2_CONTROL??"",winnerNext=!!process.env.BVN_BLEACH_WINNER_NEXT,r2Result=process.env.BVN_BLEACH_R2_RESULT??"";
  assert(!r2Result||["player-ko","cpu-ko","player-time"].includes(r2Result)&&!r2Control&&winnerNext&&Number(process.env.BVN_BLEACH_SECOND_DRAW)>=2/3);
  assert(["","jump-ordinary","guard","clock-only"].includes(r2Control));assert(!r2Control||winnerNext&&Number(process.env.BVN_BLEACH_SECOND_DRAW)>=2/3,"R2 controlled paths require original Renji draw");
+ const r2Continue=process.env.BVN_BLEACH_R2_CONTINUE??"";
+ assert(!r2Continue||r2Result==="cpu-ko"&&["yes","no"].includes(r2Continue));
  const thirdDraw=process.env.BVN_BLEACH_THIRD_DRAW===undefined?null:Number(process.env.BVN_BLEACH_THIRD_DRAW);
  assert(thirdDraw===null||r2Result==="player-ko"&&thirdDraw>=0&&thirdDraw<1);
  const thirdIntro=thirdDraw!==null&&Math.floor(thirdDraw*3)===0;
@@ -677,6 +680,7 @@ try{
   const voices=await p.evaluate(()=>window.bleachWinnerAudio.slice());
   assert.deepEqual(voices.map(v=>v.slice(0,2)),[[107712,false],[459072,true]]);
   assert.equal(voices[1][2]-voices[0][2],6500);
+  if(r2Continue)await installRenjiSecondContinueObserver(p);
   if(r2Result)await installRenjiSecondResultControl(p,r2Result);
   await tap(400,552);let r=await read();assert.equal(r.a.winner.phase,"transition");
   assert.equal(await p.evaluate(()=>window.missionDraws),1);
@@ -715,6 +719,7 @@ try{
     const soundStart=await p.evaluate(()=>window.bleachSound.length);
     if(r2Result){
       const proof=await runRenjiSecondResultFixture(p,{read,kind:r2Result,errors,shot:process.env.BVN_BLEACH_NEXT_SHOT});
+      if(r2Continue)await runRenjiSecondContinueFixture(p,{read,wait,tap,proof,choice:r2Continue,errors,shot:process.env.BVN_BLEACH_R2_CONTINUE_SHOT});
       if(thirdDraw!==null){
        const won=await wait(v=>v.a.phase==="winner","actual Renji R2 Winner");
        const source=won.a.seriesClock;assert(source&&source.sourceIndex===1);assert.deepEqual(source.receipt,proof.receipt);

@@ -4,12 +4,15 @@
 import {isStockArcadeSeriesExit} from "./stock-rematch-time-result-runtime.mjs";
 import {isStockArcadeVillageFirstStage,isStockArcadeBleachFirstStage,noteStockArcadeResult,advanceStockArcadeStage} from "./stock-arcade-mission.mjs";
 import {createStockResultTransition,applyStockResultTransitionCue,advanceStockResultTransition} from "./stock-settlement-stage.mjs";
-import {isContinuedStockForest,isContinuedStockRooftop,isContinuedStockWaterfall,isContinuedStockUchiha,isContinuedStockHotSprings,isContinuedStockFiveKage,isContinuedStockMadara} from "./stock-arcade-continue-host.mjs";
+import {isContinuedStockOppositeSecondStage,isContinuedStockForest,isContinuedStockRooftop,isContinuedStockWaterfall,isContinuedStockUchiha,isContinuedStockHotSprings,isContinuedStockFiveKage,isContinuedStockMadara} from "./stock-arcade-continue-host.mjs";
 const spent=new WeakSet(),advanced=new WeakMap(),oppositeAdvanced=new WeakMap(),freeze=Object.freeze;
 // Opposite-faction second-stage selection is not a signed forest loader admission.
 // Read-only origin for the clock lease; never publish this raw receipt to UI evidence.
 export const readStockArcadeWinnerOrigin=m=>advanced.get(m)??oppositeAdvanced.get(m)??null;
-export const isStockArcadeOppositeWinnerSecondStage=m=>oppositeAdvanced.has(m)&&m.index===1;
+// Historical second-stage predicate is used by the existing R2 battle and
+// loader. A real YES re-selection is also a legitimate source, but its clock
+// origin remains exclusively in continue-host, never in the Winner map.
+export const isStockArcadeOppositeWinnerSecondStage=m=>oppositeAdvanced.has(m)&&m.index===1||isContinuedStockOppositeSecondStage(m);
 export const isStockArcadeOppositeWinnerThirdStage=m=>oppositeAdvanced.has(m)&&m.index===2;
 // Only the existing signed Naruto first stage and playable Renji R2 may
 // consume a Naruto middle-result receipt. The other R2 rivals are data-only.
