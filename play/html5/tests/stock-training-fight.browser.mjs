@@ -632,6 +632,11 @@ async function run(){
     console.log(JSON.stringify({sourceAudio:proof,oneShotNoReplays:true,musicContinued:true}));
   }
   assert(trace.every(r=>!r.movie&&!r.cpu&&!r.roundOpening&&!r.result));
+  if(process.env.BVN_TRAINING_FULL_RECOVERY==="1"){
+    assert(defaultEntry);
+    const {verifyTrainingFullRecovery}=await import("./helpers/verify-training-full-recovery.mjs");
+    await verifyTrainingFullRecovery({p,cdp,waitFight,born});
+  }
   assert.equal(await p.evaluate(()=>window.__trainingCanvas===document.querySelector("#duel")),true);
   assert.deepEqual(errors,[]);
   if(shot)await writeFile(process.env.BVN_TRAINING_FIGHT_SHOT,shot,{flag:"wx"});
