@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {XIANSHI_STAGE} from "../core/xianshi-stage.mjs";
 import {readStockFirstJHitVO} from "../core/stock-first-j.mjs";
-import {isArcadeRenjiSecondRoundEnrollment,qualifyArcadeRenjiSecondGroundK1} from "../core/stock-arcade-bleach-second-round-enrollment.mjs";
+import {isArcadeRenjiSecondRoundEnrollment,qualifyArcadeRenjiSecondGroundK1,qualifyArcadeRenjiSecondPlayerTimeout} from "../core/stock-arcade-bleach-second-round-enrollment.mjs";
 import {beginArcadeRenjiSecondGroundKo,ownsStockNormalJKo} from "../core/stock-normal-j-ko.mjs";
 
 // A source-fact matrix, NOT a signed action or a production R2 series.
@@ -75,4 +75,17 @@ test("second-stage contact adapter refuses fabricated actor/source and cannot mi
  assert.equal(createArcadeRenjiSecondKoAdapter({resources:{...resources},receipts:[{}],lane}),null);
  assert.equal(createArcadeRenjiSecondKoAdapter({resources,receipts:[],lane,previousHitVO:x.hit.hitVO,score:1}),null);
  assert.equal(attempted,0,"cold authority cannot enter any contact consumer");
+});
+
+test("R2 P1 TIME zero only admits the resolved living original idle cohort, not CPU/draw/wall/pending action",()=>{
+ const x=facts(),p1={...x.attacker,frame:1,cachedBodyFrame:1,active:"move",pose:"idle",actionState:0,actionLabel:"站立",vecX:0,vecY:0,hp:500},
+   p2={...x.victim,vecX:0,vecY:0,hp:480};
+ const state={mode:20,stage:XIANSHI_STAGE,p1,p2};
+ assert.equal(qualifyArcadeRenjiSecondPlayerTimeout(state),true);
+ for(const b of [{...state,mode:22},{...state,stage:null},{...state,p1:{...p1,hp:480}},{...state,p1:{...p1,hp:460}},
+  {...state,p2:{...p2,hp:0,alive:false}},{...state,p2:{...p2,isTouchSide:true}},{...state,p2:{...p2,vecX:1}},
+  {...state,p2:{...p2,vec2X:2}},{...state,p1:{...p1,actionState:10,pose:"attack"}},{...state,p2:{...p2,candidateJ:{}}},
+  {...state,p2:{...p2,inAir:true}},{...state,p2:{...p2,frame:10}},{...state,p2:{...p2,actorSymbol:270}}]){
+  assert.equal(qualifyArcadeRenjiSecondPlayerTimeout(b),false);
+ }
 });

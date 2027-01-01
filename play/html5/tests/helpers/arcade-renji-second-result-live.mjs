@@ -158,12 +158,12 @@ export function assertRenjiSecondResultEvidence(proof,kind){
  for(const k of ["KeyA","KeyD","KeyJ"])assert.equal(proof.physical.filter(([t,c])=>t==="keydown"&&c===k).length,proof.physical.filter(([t,c])=>t==="keyup"&&c===k).length);
  if(seat===1)assert(proof.physical.some(([t,k])=>t==="keydown"&&k==="KeyJ"));
  else assert(!proof.physical.some(([,k])=>k==="KeyJ"));
- if(kind==="cpu-ko"){
+ if(kind==="cpu-ko"||timed(kind)){
   assert.equal(proof.seriesClock?.sourceIndex,1);
   assert.deepEqual(proof.seriesClock?.receipt,proof.receipt);
   assert.equal(proof.seriesClock.clock.round,3);
   assert.equal(proof.seriesClock.clock.gameTime,60);
-  assert(proof.seriesClock.clock.renderTimeFrame>0);
+  if(!timed(kind))assert(proof.seriesClock.clock.renderTimeFrame>0);
  }
 }
 
@@ -173,7 +173,7 @@ export function assertRenjiSecondResultEvidence(proof,kind){
 export async function runRenjiSecondResultFixture(p,{read,kind,errors=[],maxSteps=16000,shot}={}){
  assert(kinds.includes(kind));let state=await read(),g=state.r2.ground,direction=null,attack=false;
  assert.equal(state.a.phase,"bleach-second-active");assert.equal(state.a.loaded.jobs,6);
- let progress=0,capturedResult=false;
+ let progress=0,capturedResult=false;const timeoutLogged=new Set();
  const initialScore=state.a.mission.score,records={starts:new Map(),rounds:new Map(),contacts:new Map()};
  try{
   for(let i=0;i<maxSteps;i++){
@@ -181,6 +181,8 @@ export async function runRenjiSecondResultFixture(p,{read,kind,errors=[],maxStep
    if(errors.length||g.reason)throw Error(JSON.stringify({kind,reason:g.reason,errors,phase:state.a.phase,clock:g.clock,p1:{x:g.p1.x,hp:g.p1.hp,wall:g.p1.isTouchSide,pose:g.p1.pose},p2:{x:g.p2.x,hp:g.p2.hp,wall:g.p2.isTouchSide,pose:g.p2.pose},decisions:g.decisions.slice(-5)}));
    collect(g,records);
    if(records.contacts.size>=progress+5){progress=records.contacts.size;console.log(JSON.stringify({r2Progress:{kind,contacts:progress,phase:g.phase,round:getRound(g),tick:g.tick,hp:[g.p1.hp,g.p2.hp],x:[g.p1.x,g.p2.x]}}));}
+   if(timed(kind)&&g.phase==="time-over"&&!timeoutLogged.has(getRound(g))){timeoutLogged.add(getRound(g));console.log(JSON.stringify({r2Timeout:{round:getRound(g),tick:g.tick,clock:g.clock,hp:[g.p1.hp,g.p2.hp],phase:g.phase,card:g.settle?.card}}));}
+   if(shot&&!capturedResult&&g.phase==="time-over"&&g.settle?.card?.frame>=225&&g.settle.card.frame<=263){capturedResult=true;await p.screenshot({path:shot.replace(/\.png$/, "-time.png")});}
    if(shot&&!capturedResult&&g.phase==="ko-result"&&g.settle?.ko?.sourceFrame>=150&&g.settle.ko.sourceFrame<=190){capturedResult=true;await p.screenshot({path:shot.replace(/\.png$/, "-ko.png")});}
    if(state.a.series&&state.a.series.completedRound===2&&(!["bleach-second-active","bleach-second-intro"].includes(state.a.phase)))break;
    const next=chooseRenjiSecondResultKeys(kind,g,[...records.contacts.values()]);

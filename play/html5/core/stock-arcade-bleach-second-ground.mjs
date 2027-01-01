@@ -1,3 +1,4 @@
+import {qualifyArcadeRenjiSecondPlayerTimeout} from "./stock-arcade-bleach-second-round-enrollment.mjs";
 import {createStockGroundJumpFx} from "./stock-ground-jump-fx.mjs";
 import {createArcadeRenjiSecondKoAdapter} from "./stock-arcade-renji-second-ko.mjs";
 import {drawCandidateRoundActor} from "./stock-arcade-candidate-round-actors.mjs";
@@ -119,10 +120,10 @@ export function createArcadeBleachSecondGround({resources,receipts,cast,camera,c
  return f({step(input,world){if(closed||reason)return;
   const prior=battle,round=result.beforeWorld(world,battle);
   if(clock.snapshot().round!==lastRound){lastRound=clock.snapshot().round;command=idle;moveFrame=0;defense=false;spent=false;dash.clear();jumpFx.clear();fx.forEach(e=>e.clear());}
-  battle=stepLocalDuel(battle,[input],{stepActor:actorStep,pushBodies,resolveContacts,captureRenderedActor:(a,seat)=>seat===1?captureArcadeNarutoRender(a,mission):lane.capture(a),starting:round?.starting===true});
+  battle=stepLocalDuel(battle,[input],{stepActor:actorStep,pushBodies,resolveContacts,captureRenderedActor:(a,seat)=>seat===1?captureArcadeNarutoRender(a,mission):lane.capture(a),starting:round?.starting===true,continueOrdinaryTimeout:qualifyArcadeRenjiSecondPlayerTimeout});
   dash.advance(world.animation,prior.p2);jumpFx.advanceEffectClock(world.animation);jumpFx.observe(battle,prior);
   for(const [i,e] of fx.entries())e.advance({animation:world.animation,swing:i===1&&battle.tick>prior.tick&&battle.p1.swingFrame===132,contact:battle.contacts.find(c=>c.hitType===i+1)});
-  if(battle.phase==="time-over"){reason="r2-time-result";return;}
+  if(battle.phase==="time-over"&&battle.ordinaryTimeoutWorld!==true){reason="r2-time-result-motion-or-side";return;}
   battle=result.afterWorld(battle,world,battle.tick>prior.tick,prior);
  },state:()=>battle,claim:()=>result.claimArcadeSeries(),reason:()=>reason,camera:()=>result.camera()??battle.camera,opponentArea:()=>flat(lane.body(battle.p2)),
  draw(ctx){dash.drawShadows(ctx);for(const [i,a] of [battle.p1,battle.p2].entries())if(resultDraw(ctx,result.drawable(a,i,v=>v))===false)throw Error("Missing original second-stage actor");dash.drawDust(ctx);jumpFx.draw(ctx);for(const e of fx)e.draw(ctx);ko.drawWorld(ctx);},

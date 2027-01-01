@@ -37,3 +37,16 @@ export function qualifyArcadeRenjiSecondGroundK1({mode,stage,attacker:a,victim:b
      (a.active!=="candidate-j"||hit.attacker!=="p2"||hit.target!=="p1"||hit.hitType!==1||hit.hurtVelocity?.x!==pushX||hit.hurtVelocity?.y!==0)))return null;
  return Object.freeze({seat:p1?1:2,pushX});
 }
+
+// P1-only initial TIME slice: allow the original zero callback to finish
+// ordinary idle physics with HP/input locked. The actual clock, not this
+// source-shape predicate, owns the timeout and winner.
+export function qualifyArcadeRenjiSecondPlayerTimeout({mode,stage,p1:a,p2:b}={}){
+ if(mode!==20||stage?.id!=="xianshi"||a?.id!=="naruto"||a.slot!=="p1"||
+   b?.id!=="renji"||b.slot!=="p2"||!(a.hp>b.hp&&b.hp>0))return false;
+ return [a,b].every(v=>v.actorSymbol===(v.id==="naruto"?737:696)&&v.alive===true&&
+   v.grounded===true&&v.inAir===false&&v.isTouchBottom===true&&!v.isTouchSide&&
+   v.y===stage.playerBottom&&v.x>stage.left&&v.x<stage.right&&v.active==="move"&&
+   v.pose==="idle"&&v.actionState===0&&v.frame===1&&v.cachedBodyFrame===1&&
+   v.vecX===0&&v.vecY===0&&!v.vec2X&&!v.candidateJ);
+}
