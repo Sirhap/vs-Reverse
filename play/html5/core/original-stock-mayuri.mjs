@@ -74,7 +74,7 @@ async function load(group,{signal}={}){
 }
 
 export async function loadMayuriTrainingExtras(signal){
- const [mayuriJ2,mayuriJ3,mayuriHeavy,mayuriVoice]=await Promise.all([loadOriginalMayuriSecondJ({signal}),loadOriginalMayuriThirdJ({signal}),loadOriginalStockHeavyContact({signal}),loadOriginalIchigoHurtVoice({signal})]);
- const fields={mayuriJ2,mayuriJ3,mayuriHeavy,mayuriVoice},ready=isOriginalMayuriSecondJ(mayuriJ2)&&isOriginalMayuriThirdJ(mayuriJ3)&&isOriginalStockHeavyContact(mayuriHeavy)&&isOriginalIchigoHurtVoice(mayuriVoice);
+ const [mayuriJ2,mayuriJ3,mayuriDownJ,mayuriHeavy,mayuriVoice]=await Promise.all([loadOriginalMayuriSecondJ({signal}),loadOriginalMayuriThirdJ({signal}),loadOriginalMayuriDownJ({signal}),loadOriginalStockHeavyContact({signal}),loadOriginalIchigoHurtVoice({signal})]);
+ const fields={mayuriJ2,mayuriJ3,mayuriDownJ,mayuriHeavy,mayuriVoice},ready=isOriginalMayuriSecondJ(mayuriJ2)&&isOriginalMayuriThirdJ(mayuriJ3)&&isOriginalMayuriDownJ(mayuriDownJ)&&isOriginalStockHeavyContact(mayuriHeavy)&&isOriginalIchigoHurtVoice(mayuriVoice);
  return {ready,fields:ready?fields:{},dispose(){for(const p of Object.values(fields))p?.dispose();}};
 }

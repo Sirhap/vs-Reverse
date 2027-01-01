@@ -41,6 +41,9 @@ IKKAKU_ENTRY = "stock-default-ikkaku-chain.browser.mjs"
 SUITES = {
     "mayuri": Suite({"source-j2": Case("original-stock-mayuri-j2.browser.mjs"),
         "source-j3": Case("original-stock-mayuri-j3.browser.mjs"),
+        "source-down-j": Case("original-stock-mayuri-down-j.browser.mjs"),
+        "down-j": Case("stock-default-rooftop-rival-training.browser.mjs", {"BVN_ROOFTOP_FIGHTER":"mayuri","BVN_MAYURI_DOWN_J":"1"}),
+        "down-j-missing": Case("stock-default-rooftop-rival-training.browser.mjs", {"BVN_ROOFTOP_FIGHTER":"mayuri","BVN_ROOFTOP_RIVAL_MISSING":"down-j"}),
         "j3": Case("stock-default-rooftop-rival-training.browser.mjs", {"BVN_ROOFTOP_FIGHTER":"mayuri","BVN_MAYURI_J3":"1"}),
         "j3-missing": Case("stock-default-rooftop-rival-training.browser.mjs", {"BVN_ROOFTOP_FIGHTER":"mayuri","BVN_ROOFTOP_RIVAL_MISSING":"j3"}),
         "j2": Case("stock-default-rooftop-rival-training.browser.mjs", {"BVN_ROOFTOP_FIGHTER":"mayuri","BVN_MAYURI_J2":"1"}),
