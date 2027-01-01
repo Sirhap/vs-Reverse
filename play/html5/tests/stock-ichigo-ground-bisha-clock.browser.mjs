@@ -11,6 +11,11 @@ try{
   const pack=await load(),base={id:"ichigo",slot:"p1",alive:true,grounded:true,pose:"idle",inAir:false,active:"move",facing:1,x:370,y:570,frame:1,actionState:0,qi:100,vecX:0};
   const go=(a,input={super:true},pk=pack)=>m.enterIchigoGroundBisha(pk,a,input,{enabled:true});
   const invalid=[go({...base,qi:99.999}),go({...base,inAir:true}),go({...base,slot:"p2"}),go({...base,actorSymbol:1156}),go(base,{super:true,down:true}),go(base,undefined,{...pack})].every(x=>!x);
+  // A real signed pack and exactly one bar: later floor actions cannot veto I.
+  const mixed=["attack","skill","jump","dash"].map(key=>go(base,{super:true,[key]:true})?.qi);
+  // Horizontal J/U belongs to the earlier throw dispatcher, not this standing skill.
+  const deferThrow=["left","right"].every(dir=>["attack","skill"].every(key=>!go(base,{super:true,[dir]:true,[key]:true})));
+  const low=!go({...base,qi:99.999},{super:true,skill:true});
   let a=go(base),samples=[],markers=[],movement=[],states=[],frozen=true;const stage={left:-10000,right:10000,bottom:600,playerBottom:570};
   let shotChecks=[];for(let k=0;k<400&&a.frame!==1;k++){
    const prev=a;a=m.stepIchigoGroundBisha(pack,prev,{animation:k%2===0,worldRan:!prev.casterOnly});if(a.cue!==null)samples.push([a.cue,pack.cue(a.cue).length]);
@@ -36,9 +41,9 @@ try{
   }
   const west=go({...base,facing:-1,pose:"walk",vecX:-6});let w=west;while(w.frame!==530)w=m.stepIchigoGroundBisha(pack,w,{animation:true,worldRan:!w.casterOnly});const wq=m.fireIchigoGroundBishaShot(pack,w);
   const forged=!m.fireIchigoGroundBishaShot(pack,{...w})&&!m.advanceIchigoGroundBishaShot(pack,{...wq},{stage});pack.dispose();
-  return {invalid,samples,states,markers,movement,shotChecks,frozen,window,downWindow,west:[west.x,west.qi,wq.x-w.x,wq.y-w.y,wq.vx],forged,revoked:!m.stepIchigoGroundBisha(pack,w,{animation:true})};
+  return {invalid,mixed,deferThrow,low,samples,states,markers,movement,shotChecks,frozen,window,downWindow,west:[west.x,west.qi,wq.x-w.x,wq.y-w.y,wq.vx],forged,revoked:!m.stepIchigoGroundBisha(pack,w,{animation:true})};
  });
- assert(r.invalid&&r.frozen&&r.forged&&r.revoked);assert.deepEqual(r.window,[135,136,137,138]);assert.deepEqual(r.downWindow,Array.from({length:13},(_,i)=>328+i));
+ assert(r.invalid&&r.frozen&&r.forged&&r.revoked&&r.deferThrow&&r.low);assert.deepEqual(r.mixed,[0,0,0,0]);assert.deepEqual(r.window,[135,136,137,138]);assert.deepEqual(r.downWindow,Array.from({length:13},(_,i)=>328+i));
  assert.deepEqual(r.states,[[488,12,true],[516,12,false],[580,40,false],[1,0,false]]);
  assert.deepEqual(r.samples.map(x=>x[0]),[488,495,516,519,527,530,544,551]);assert.deepEqual(r.movement,[[3,.3],[3,.3],[3,.3]]);
  const rounded=x=>Number(x.toFixed(4));

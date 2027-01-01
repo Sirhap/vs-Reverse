@@ -17,7 +17,9 @@ export function enterIchigoGroundBisha(pack,a,input,{enabled=false,animation=fal
  const neutral=a.active==="move"&&["idle","walk"].includes(a.pose)&&a.actionState===0;
  const j1=a.active==="attack"&&a.actionState===10&&a.actionLabel==="砍1"&&a.frame>=135&&a.frame<=138&&a.actionGrants?.bisha==="必杀"&&a.actionGrants.bishaQi===100;
  const downU=hasIchigoDownUBishaGrant(a),dash=hasIchigoFloorDashBishaGrant(a);
- if(!neutral&&!j1&&!downU&&!dash||!j1&&!downU&&!dash&&(input.attack||input.skill||input.jump||input.dash))return null;
+ if(!neutral&&!j1&&!downU&&!dash)return null;
+ // renderFloorAction checks horizontal throws before 必杀, but ordinary J/U and jump/dash after it.
+ if(neutral&&(input.left||input.right)&&(input.attack||input.skill))return null;
  const v2=a.vec2X??0;
  return own(owners,pack,{frame:animation?487:486,x:constrainedX+((a.vecX??0)+v2)*.5,y:a.y,facing:a.facing,vecX:0,vec2X:damp(v2,.9),dampingX:0,qi:a.qi-100,
   actionState:12,casterOnly:false,cue:null,issuedAt:null,shine:null,from:j1?"j1":downU?"down-u":dash?"dash":a.pose});

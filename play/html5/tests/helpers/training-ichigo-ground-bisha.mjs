@@ -13,8 +13,13 @@ export async function verifyIchigoGroundBisha({p,cdp,waitFight,born,missing=fals
  if(missing){assert(!(await button.count()));await p.keyboard.down("i");await p.clock.runFor(380);await p.keyboard.up("i");assert(!(await rows()).some(r=>r.p1.admitted===486||r.groundBisha));await p.keyboard.down("u");await waitFight(r=>[274,275].includes(r.p1.frame),"original U survives");await p.keyboard.up("u");console.log("damaged ordinary I refused; original U remains");return;}
  assert(await button.isVisible(),"real ordinary super button");
  const idle=()=>waitFight(r=>r.p1.frame===1&&r.p2.frame===1&&r.p2.hp===1000&&!r.groundBisha?.shots.length,"both return to stand");
- await p.keyboard.down("a");await waitFight(r=>r.p1.facing===-1&&r.p1.x<born.p1.x-25,"reverse");await p.keyboard.up("a");await idle();
- await p.keyboard.down("i");const empty=await waitFight(r=>r.p1.admitted===486,"reverse I 486");await p.keyboard.up("i");assert.equal(empty.last.p1.qi,200);
+ await p.keyboard.down("a");await waitFight(r=>r.p1.facing===-1&&r.p1.x<born.p1.x-25,"reverse");await p.keyboard.up("a");const stand=(await idle()).last;
+ // With no direction held and no throw grant, renderFloorAction checks 必杀 before 招1.
+ await p.keyboard.down("u");await p.keyboard.down("i");
+ const empty=await waitFight(r=>r.worldRan&&r.tick>stand.tick,"same-callback U+I from idle");
+ await p.keyboard.up("i");await p.keyboard.up("u");
+ assert.equal(empty.last.p1.admitted,486,"neutral I must beat the lower-priority U");
+ assert.equal(empty.last.p1.qi,200);
  await waitFight(r=>r.p1.frame>=590&&r.p1.frame<600,"whiff terminal");await idle();
  const a=(await rows()).filter(r=>r.tick>=empty.last.tick),frozen=a.filter(r=>r.groundBisha?.casterOnly);assert(frozen.length>=50);assert.equal(new Set(frozen.map(r=>r.world)).size,1);assert(!a.some(r=>r.contacts.length));
  assert.deepEqual([...new Set(a.flatMap(r=>r.groundBisha.shots.map(s=>s[0])))],[519,530,551]);
