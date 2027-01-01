@@ -1882,8 +1882,9 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
               const fightRoundSound=primary?roundSound:other.roundSound;
               const fightKo=initialCpu&&!cpuGroundJKo?null:primary?stagedKo:other.ko,fightResult=initialCpu&&!cpuTimeResult?null:primary?stagedResult:other.result;
               let cpuSelectAudioTransferred=false;
-              const returnCpuSeries=onBuiltBeforeAudio=>{
+              const returnCpuSeries=(receipt,onBuiltBeforeAudio)=>{
                   const next=newCpuBout((cpuBout?.bout??1)+1);
+                  next.completedCpuSeriesExit=receipt;
                   nextCpuSelectAudio.setMusicGain(getMusicGain());
                   nextCpuSelectAudio.setSfxGain(getSfxGain());
                   next.loading.audio.setMusicGain(getMusicGain());
@@ -1960,7 +1961,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
                   livePlay.disposeResultAudio=({preserveCues=false}={})=>{fightResult.dispose({preserveCues});if(!cpuSelectAudioTransferred)nextCpuSelectAudio?.destroy();if(preserveCues)fightKo?.audio.retire();else fightKo?.audio.destroy();};
                 }
                 if(ordinaryPause)livePlay.pause={assets:ordinaryPause,title:ordinaryTitleReturn,getMusicGain,getSfxGain,touch:true};
-                return runtime.startStockRematchIntroPreview({...handoff,canvas,initialCpu:true,allowCpuTimeResult:!!livePlay.result,allowCpuGroundJKo:!!livePlay.ko,cpuBout:cpuBout?.bout??1,fightTime:loadStockFightTime(homeStorage),introActors:intro,music:fightMusic,narutoJ,play:livePlay,
+                return runtime.startStockRematchIntroPreview({...handoff,canvas,initialCpu:true,allowCpuTimeResult:!!livePlay.result,allowCpuGroundJKo:!!livePlay.ko,cpuBout:cpuBout?.bout??1,completedCpuSeriesExit:cpuBout?.completedCpuSeriesExit,fightTime:loadStockFightTime(homeStorage),introActors:intro,music:fightMusic,narutoJ,play:livePlay,
                   onBuilt(){handoff.onBuilt();showCpuNotice("佐助对鸣人：移动、跳跃、普攻三段、地面防御与瞬步。高级招式和同时倒地分支尚未接入。");},
                   roundUi:{paint:opening.paint,play:fightRoundSound.play,destroy:fightRoundSound.destroy,retire:fightRoundSound.retire},drawTransition:transition.paint,
                   drawHud:s=>freshHud(ctx,s),draw:(camera,fighters,drawEffects,mapVisible,shiftY)=>drawScene(camera,fighters,{imagesByActor:{naruto:p2.walk.images.naruto}},
@@ -2128,7 +2129,7 @@ async function preview({carriedTitleAudio=null, returningToTitle=false,returning
                     groundUPainter?"防御中和击倒命中未接入。":"",
                   "爆气暂未接入。",
                 ].join(""));
-              }}:{}),canvas,priorClock,completedSeriesExit,initialCpu,initialLocal,initialArcade,postLocalSeries,fightTime:homeGuard&&(initialArcade||initialCpu)?loadStockFightTime(homeStorage):60,allowLocalKoClockExit:localKoReopen,allowCpuTimeResult:initialCpu&&cpuTimeResult,allowCpuGroundJKo:initialCpu&&cpuGroundJKo,cpuBout:cpuBout?.bout??1,introActors:fightIntro,music:fightMusic,narutoJ,
+              }}:{}),canvas,priorClock,completedSeriesExit,initialCpu,initialLocal,initialArcade,postLocalSeries,fightTime:homeGuard&&(initialArcade||initialCpu)?loadStockFightTime(homeStorage):60,allowLocalKoClockExit:localKoReopen,allowCpuTimeResult:initialCpu&&cpuTimeResult,allowCpuGroundJKo:initialCpu&&cpuGroundJKo,cpuBout:cpuBout?.bout??1,completedCpuSeriesExit:cpuBout?.completedCpuSeriesExit,introActors:fightIntro,music:fightMusic,narutoJ,
                 roundUi:{paint:opening.paint,play:fightRoundSound.play,destroy:fightRoundSound.destroy,retire:fightRoundSound.retire},drawTransition:transition.paint,play,
                 drawHud:s=>freshHud(ctx,s),
                 draw:(camera,fighters,drawEffects,mapVisible,shiftY,drawBack)=>drawScene(camera,fighters,freshAtlas,

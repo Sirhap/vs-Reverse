@@ -21,7 +21,7 @@ import {pushLocalStockBodies,resolveLocalStockContacts} from "./local-duel-conta
 import {stepBattleCamera} from "./game-camera.mjs";
 import {applyStockSettlementCameraCue,createStockSettlementCamera,stepStockSettlementCamera} from "./stock-settlement-stage.mjs";
 import * as script from "./stock-first-round-intro.mjs";
-import {ownsCompletedStockSeriesClock,readCompletedStockSeriesClock,claimCompletedStockSeriesClock,readCompletedLocalKoSeriesClock,claimCompletedLocalKoSeriesClock} from "./stock-rematch-time-result-runtime.mjs";
+import {ownsCompletedStockSeriesClock,readCompletedStockSeriesClock,claimCompletedStockSeriesClock,readCompletedLocalKoSeriesClock,claimCompletedLocalKoSeriesClock,readCompletedCpuSeriesClock,claimCompletedCpuSeriesClock} from "./stock-rematch-time-result-runtime.mjs";
 import {isVerifiedStockBattleResources,ownsStockBattleLoadingReceipts} from "./stock-loading-fighter-executor.mjs";
 import {getOriginalFightBgmBuffer,isVerifiedOriginalFightBgmTrack} from "./original-stock-fight-bgm.mjs";
 import {publishStockEvidenceGeneration} from "./stock-evidence-generations.mjs";
@@ -65,7 +65,7 @@ export function resetStockRematchCpuPauseInput({initialCpu,cpuController,sasukeP
 
 // Native re-entry builds fresh source actors from an exact six-resource
 // handoff. Only explicitly admitted play/result/return slices run afterward.
-export function startStockRematchIntroPreview({resources,loadingReceipts,completedSeriesExit=null,transfer,buildRequest,canvas,priorClock,introActors,initialCpu=false,initialLocal=false,initialArcade=false,onArcadeResult,onArcadeStageBuilt,onArcadeRoundOpen,onArcadeCombatBoundary,postLocalSeries=false,allowLocalKoClockExit=false,allowCpuTimeResult=false,allowCpuGroundJKo=false,cpuBout=1,fightTime=60,roundUi,music,
+export function startStockRematchIntroPreview({resources,loadingReceipts,completedSeriesExit=null,completedCpuSeriesExit=null,transfer,buildRequest,canvas,priorClock,introActors,initialCpu=false,initialLocal=false,initialArcade=false,onArcadeResult,onArcadeStageBuilt,onArcadeRoundOpen,onArcadeCombatBoundary,postLocalSeries=false,allowLocalKoClockExit=false,allowCpuTimeResult=false,allowCpuGroundJKo=false,cpuBout=1,fightTime=60,roundUi,music,
   draw,drawHud,drawTransition,onBuilt,narutoJ,play=null}){
   if((allowCpuGroundJKo&&!allowCpuTimeResult)||(allowCpuTimeResult&&!initialCpu)||(initialCpu&&initialLocal)||(postLocalSeries&&(initialCpu||initialLocal)))return false;
   const cpuTrial=play?.cpuTrial,cpuController=play?.cpuController;
@@ -79,6 +79,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
      buildRequest?.type!=="build-game"||buildRequest.mode!==mode||
      !ownsStockBattleLoadingReceipts(resources,loadingReceipts))return false;
   let ownedClock,usedLocalKoReceipt=false;
+  if(!initialCpu&&completedCpuSeriesExit)return false;
   if(postLocalSeries){
     if(priorClock!=null||!play?.controls||play.cpuTrial)return false;
     ownedClock=readCompletedStockSeriesClock(completedSeriesExit);
@@ -88,7 +89,11 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
     }
     if(!ownedClock)return false;
   }else if(initialCpu){
-    if(priorClock!=null||completedSeriesExit||!cpu)return false;
+    if(priorClock!=null||completedSeriesExit||!cpu||!Number.isInteger(cpuBout)||cpuBout<1||Boolean(completedCpuSeriesExit)!==(cpuBout>1))return false;
+    if(completedCpuSeriesExit){
+      ownedClock=readCompletedCpuSeriesClock(completedCpuSeriesExit);
+      if(!ownedClock)return false;
+    }
     if(allowCpuTimeResult){
       if(!cpuController||play.result?.read?.()?.mode!==22||Boolean(play.ko)!==allowCpuGroundJKo||play.onSeriesReturn)return false;
     }else if(play.result||play.ko||play.onSeriesReturn||play.onCpuSeriesReturn)return false;
@@ -274,7 +279,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
       if(receipt)cpuHandoffFrame=requestAnimationFrame(()=>{
         cpuHandoffFrame=null;
         try{
-          play.onCpuSeriesReturn(()=>{
+          play.onCpuSeriesReturn(receipt,()=>{
             returnedToSelect=true;
             cpuSeriesHandoff=Object.freeze({...receipt,transition:painted});
             play.result.confirmSelectorBuilt();
@@ -455,7 +460,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
         qi:a.qi??0,energy:a.energy??100,down:!!k.down,guarding:a.defenseActive===true,j:!!k.attack,k:!!k.jump,o:!!k.assist,...(groundU?{u:!!k.skill}:{}),left:!!k.left,right:!!k.right,admitted:a.attackEvent});
       rows=Object.freeze([...rows,Object.freeze({tick:battle.outerTick,animation:battle.animation,stage:"active",
         clockTime:battle.clock.snapshot().displayTime,round:battle.clock.snapshot().round,
-        ...(usedLocalKoReceipt?{countdownDivider:battle.clock.snapshot().renderTimeFrame}:{}),
+        ...(usedLocalKoReceipt||initialCpu?{countdownDivider:battle.clock.snapshot().renderTimeFrame}:{}),
         p1:witness(battle.p1,keys[0]),p2:witness(battle.p2,keys[1]),contacts:battle.contacts,
         ...((initialCpu||initialArcade)?{cpu:cpu.read(),p2HumanInput:Object.values(human[1]).some(Boolean),
           ...(["naruto-zhao3-terminal","naruto-zhao3-mid"].includes(play.ko?.witness()?.source)?{zhao3Ko:play.ko.witness()}:{}),
@@ -524,7 +529,13 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
   const next=script.completeStockLoadingToBattleBuild(transfer,buildRequest,{gameBuilt:true});
   if(next.state===transfer)return false;
   let clockHandoff=null;
-  if(postLocalSeries){
+  if(completedCpuSeriesExit){
+    if(claimCompletedCpuSeriesClock(completedCpuSeriesExit)!==ownedClock)return false;
+    const before=Object.freeze(ownedClock.snapshot());
+    ownedClock.reset({fightTime});
+    battle={...battle,clock:ownedClock};
+    clockHandoff=Object.freeze({before,after:Object.freeze(ownedClock.snapshot()),sameClock:battle.clock===ownedClock});
+  }else if(postLocalSeries){
     const claim=usedLocalKoReceipt?claimCompletedLocalKoSeriesClock:claimCompletedStockSeriesClock;
     if(claim(completedSeriesExit)!==ownedClock)return false;
     const before=Object.freeze(ownedClock.snapshot());
@@ -549,7 +560,7 @@ export function startStockRematchIntroPreview({resources,loadingReceipts,complet
     ...(pauseController?{returnedToTitle,pause:Object.freeze({open:pauseOpen,focus:menu?.state.focus??null,
       menuTick:menu?.state.tick??0,paint:pausePaint,confirm:confirmPaint,titleConfirmOpen:menu?.state.titleConfirmVisible===true,
       moveListOpen:menu?.state.moveListVisible===true})}:{}),
-    ...(initialCpu?{clockOrigin:"fresh",priorResult:null,...(cpuSeriesHandoff?{cpuSeriesHandoff}:{}),...(cpuSeriesHandoffFailed?{cpuSeriesHandoffFailed}:{}),player:{seat:1,id:sasukePlayer?"sasuke":"ichigo"},
+    ...(initialCpu?{clockOrigin:completedCpuSeriesExit?"completed-series-reused":"fresh",priorResult:null,...(clockHandoff?{clockHandoff}:{}),...(cpuSeriesHandoff?{cpuSeriesHandoff}:{}),...(cpuSeriesHandoffFailed?{cpuSeriesHandoffFailed}:{}),player:{seat:1,id:sasukePlayer?"sasuke":"ichigo"},
       cpu:{seat:2,id:"naruto",level:cpu.read().sourceLevel,controlledTape:!cpuController},assists:Object.freeze(["kon","garra"])}:{}),
     ...(initialLocal||postLocalSeries?{clockOrigin:postLocalSeries?"completed-series-reused":"fresh",
       priorResult:postLocalSeries?Object.freeze({completedRound:completedSeriesExit.completedRound,

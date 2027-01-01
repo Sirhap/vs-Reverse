@@ -29,7 +29,7 @@ const completedSeries=new WeakMap(),arcadeResults=new WeakMap();
 // Only emitted after two actual wins and a completed original F26 transition.
 export const isStockArcadeSeriesExit=(receipt,mission)=>arcadeResults.has(receipt)&&
   (mission===undefined||arcadeResults.get(receipt)===mission);
-const completedLocalKoSeries=new WeakMap();
+const completedLocalKoSeries=new WeakMap(),completedCpuSeries=new WeakMap();
 const clockFields=["round","gameTime","gameTimeMax","displayTime","isTimerOver","renderTimeFrame","renderAnimateFrame","renderAnimateGap"];
 const sameClockSnapshot=(actual,expected)=>clockFields.every(key=>actual[key]===expected[key]);
 export function readCompletedLocalKoSeriesClock(receipt){
@@ -39,6 +39,18 @@ export function readCompletedLocalKoSeriesClock(receipt){
 export function claimCompletedLocalKoSeriesClock(receipt){
   const clock=readCompletedLocalKoSeriesClock(receipt);
   if(clock)completedLocalKoSeries.delete(receipt);
+  return clock;
+}
+
+// The original GameCtrl singleton keeps the private clock dividers when
+// GameState destroys its fighters and the next select/load builds a new bout.
+export function readCompletedCpuSeriesClock(receipt){
+  const record=completedCpuSeries.get(receipt);
+  return record&&sameClockSnapshot(record.clock.snapshot(),record.issued)?record.clock:null;
+}
+export function claimCompletedCpuSeriesClock(receipt){
+  const clock=readCompletedCpuSeriesClock(receipt);
+  if(clock)completedCpuSeries.delete(receipt);
   return clock;
 }
 
@@ -79,7 +91,7 @@ export function createStockRematchTimeResult({mode=21,mission=null,resources=nul
   let transfer=transition.core.createStockResultTransition(),complete=false;
   let marks=createStockWinMarks();
   let winner=null,camera=null,round=null,parked=false,finalClock=null,finalKo=null,exitIssued=false;
-  let cpuSeriesExit=null,arcadeExit=null;
+  let cpuSeriesExit=null,cpuClock=null,arcadeExit=null;
   const candidateSettlements=new WeakSet();let activeCandidateKo=null;
   const shown=a=>({x:a.renderX??a.x,y:a.renderY??a.y});
   function beforeWorld(world,battle){
@@ -198,17 +210,22 @@ export function createStockRematchTimeResult({mode=21,mission=null,resources=nul
               finalKo={clock:battle.clock,issued};
           }
         } else if(canReselectCpu) {
-          const {round,isTimerOver,displayTime}=battle.clock.snapshot();
-          const timedExit=battle.phase==="time-over"&&isTimerOver&&displayTime===0&&
+          const before=battle.clock.snapshot(),{round,isTimerOver,displayTime}=before;
+          const timedExit=battle.phase==="time-over"&&ownsBattleTimeout(battle.clock,battle.result)&&isTimerOver&&displayTime===0&&
             battle.result?.round===round&&battle.result.outcome?.winner===priorResult?.winner&&priorResult?.cause==="time-over";
           const koExit=ownsCpuKo(battle.ko)&&(matchesOwnedOrdinaryKo(battle,priorResult)||
             (ownsNarutoZhao3Death(battle.ko)&&battle.phase==="ko-result"&&priorResult?.cause==="ko"&&priorResult.winner===2&&priorResult.loser===1&&battle.p1.alive===false&&battle.p1.hp===0)||
             (ownsStockGetsugaChipKo(battle.ko,22)&&battle.phase==="ko-result"&&priorResult?.cause==="ko"&&
              priorResult.winner===1&&priorResult.loser===2&&battle.p2.alive===false&&battle.p2.hp===0));
-          if(round===card.core.round-1&&(timedExit||koExit)){
+          const twoWins=card.core.p1Wins===2&&card.core.p2Wins<2||card.core.p2Wins===2&&card.core.p1Wins<2;
+          if(twoWins&&round===card.core.round-1&&(timedExit||koExit)){
             battle.clock.nextRound();
-            // This exit records the result, never a lease on the old clock.
-            cpuSeriesExit=Object.freeze({completedRound:round,p1Wins:card.core.p1Wins,p2Wins:card.core.p2Wins});
+            const issued=Object.freeze(battle.clock.snapshot());
+            if(issued.round===round+1&&issued.gameTime===before.gameTimeMax&&!issued.isTimerOver&&
+               issued.renderTimeFrame===before.renderTimeFrame&&issued.renderAnimateFrame===before.renderAnimateFrame){
+              cpuSeriesExit=Object.freeze({completedRound:round,p1Wins:card.core.p1Wins,p2Wins:card.core.p2Wins});
+              cpuClock={clock:battle.clock,issued};
+            }
           }
         }
         parked=true;
@@ -247,8 +264,8 @@ export function createStockRematchTimeResult({mode=21,mission=null,resources=nul
     },
     claimArcadeSeries(){if(!arcadeExit||exitIssued)return null;exitIssued=true;return arcadeExit;},
     claimCpuSeriesReselect(){
-      if(!selectorReady()||!cpuSeriesExit||exitIssued)return null;
-      exitIssued=true;
+      if(!selectorReady()||!cpuSeriesExit||!cpuClock||exitIssued||!sameClockSnapshot(cpuClock.clock.snapshot(),cpuClock.issued))return null;
+      exitIssued=true;completedCpuSeries.set(cpuSeriesExit,cpuClock);
       return cpuSeriesExit;
     },
     confirmSelectorBuilt(){if(selectorReady())transfer=transition.core.applyStockResultTransitionCue(transfer,{type:"select-built"}).state;},

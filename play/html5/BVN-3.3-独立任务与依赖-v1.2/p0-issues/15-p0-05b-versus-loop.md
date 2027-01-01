@@ -14,7 +14,7 @@
 
 - [x] 至少两种支持配置，玩家与真实 CPU 各有胜/负路径；KO、超时、两边攻击、下一回合及终局。
 - [ ] 血量/时间/改键/音量/难度按原模式保存并生效；设置不改无关判定；无参数正常路径。
-- [ ] 退出后回到正式选人/标题并开新局，无旧输入、血量或结果；实机音画及失败边界。
+- [x] 退出后回到正式选人/标题并开新局，无旧输入、血量或结果；实机音画及失败边界。
 
 ## 执行规则
 
@@ -29,3 +29,12 @@
 - 复核既有 `1d499d46`：正式无参 Mode22 普通一护、普通佐助分别对普通鸣人，两场完整实际 CPU 0:2 获胜，真实原胜姿、比分与空两席回选；`CPU-2`（024票）真实 F505 KO 一护39→0→第二回合及真实两次F496/F497末轮KO 19/11→0，原受创/死亡画、PCM 与空席回选。06b `dd60ee05` 真第二轮满HP、原Qi/耐力保留、155封闭回调无残留输入、新CPU实际首击；04a/06b与CPU-2原签近远、地空、守势、援助及必杀实际行为保持其有限范围，非全阵容。
 - 新实测基线 `7207ea144798e2f03623527525024c8c1abe8546`：无参静态首页、真实 OPTION 30秒、正常 Mode22 选择佐助/鸣人、魂/我爱罗、现世；`BVN_SASUKE_MODE22_WIN=1 node play/html5/tests/stock-default-cpu-sasuke-time-result.browser.mjs`，真实物理D/J夺领先、K跳上原屋顶保持。两局分别 HP1000:980，实际 TIME OVER 原胜者P1，比分1:0→2:0、两枚原胜标F30，第二回合重新满HP，佐助原胜姿F970、87552采样胜利原声两次，真实回同一首页URL的空两席选人，EXIT0、无pageerror（日志 SHA256 `6ffeb6afd873d5788b5b6871384488eaf8251cb382a6f891c930ac5ce19ae09f`）。自然CPU，未注入RNG/HP/时钟；屋顶仅现有代表CPU不追逐的已知边界，不声称完整屋顶AI。本项玩家和CPU各有整场胜负、两配置、实际KO/TIME、互击、下一轮/终局。
 - 未把返回空两席等同再次开战；05b 仍保留认领，实际终局KO后重选/再开、旧输入/资源/结果隔离和原单例分频（另分片），90秒真实OPTION/APPLY刷新及正常战斗验证（另分片）。原279票不改，详细P0仍15/20。
+
+
+### B：末轮普通 KO 后真实回选、重开及原单例倒计时余数（已验）
+
+- 原 GameCtrl.as:67,71,91–118,147–190,253–262,388–421,593–596：同一 GameCtrl 单例在 GameState 销毁时清输入、演员/场景，未重置私有倒计时分频；新局 GameRunDataVO.reset 只清胜负/回合并读取当前配置。因此最终 KO 后真实回选仍应保留原余数，TIME OVER 的0余数本身无法区分。03c Mode21 已实证本规则（7d5f2954）；旧 Mode22 returnCpuSeries 只发比分凭条、直接 withClock(null)，第二场显式 fresh clock 丢失余数。只为 CPU 实际两胜、真 timeout/已签 KO、原F26可回选结果另发一次有所有权的时钟凭据，带原 round、当前全部 clock 字段，复制/陈旧/非本模式拒绝；真实签名六件新资源、真实 build 后一次消费 reset({fightTime})。沿用原现选角色/HP/新局CPU和资源构造，不把旧输入、比分、伤害、AI动作或演员资料搬入新场；退出标题/首场/训练和Mode21原有路径不改。
+- TDD 底层确证（真实公用角色、碰撞、50%生命和公开时钟；显示KO桥为单测夹具，不冒充原画声）：实际P1普通击倒末轮R2/54秒、divider24，旧CPU结果无可领取的clock owner；新R3/60仍24、一次签收R1/60仍24、首秒只有7个有效动画。P2第三轮2:1末KO、P2两次真实源TIME 30秒、复制终局TIME、复制/陈旧/跨Mode21 receipt拒绝均通过；关联含旧03c时钟、结果、输入、暂停、生命周期、生命倍率等52/52。
+- 真实无参首页浏览器（候选 `8a0f478`，真 UI OPTION LIFE50%/TIME60、原一护/鸣人、魂/我爱罗、现世；物理方向/J、未写HP/时钟/随机，无P2人控；既有Playwright虚拟scheduler逐真实原回调推进，非墙钟录像）：两局真实P1普通 KO 后比分1:0→2:0；第一局P1受真CPU攻击500→410、末KO time52/div15，第二局实际P1剩480，真实 tick2207/F132/k1 raw40、P2 20→0、time53/div10，原胜者动作61/F942 等胜姿真实表现。
+- 终局真物理持J回到两席空选人、旧world停tick；释放旧键后两席/援助/现世真实重选、原六签 job 依序全部完成，第二场同Document无导航、同URL；新F58锁、F88开，真实同clock R3/60/div10→R1/60/div10，首减秒**21个原动画而非31**。新局比分0:0、HP500各自、Qi0、耐100、两援槽100、首开放无旧攻击/伤害/结果且无人工P2。随后实际P1 F131真40伤500→460；自然CPU F132真普通20伤410→390（其前已出现另真实伤害），原#519/#662图集实际绘制38/7次，原7423/16128采样AudioBuffer实际running；不冒称人耳音压或第二场所有技能。全程 EXIT0、无pageerror，日志 SHA256 `4722407e804aece59955a42f699979001f37471e597881f3382d4572b84945e8`。最初一个设置字段观察误读未入战；后一低效重复全账本读取在未获得终局前取消，不记业务红或验收通过；最终仅以本次真实完整回放为准。
+- 正常入口复验 `node play/html5/tests/stock-default-cpu-series-reopen.browser.mjs`（静态 `BVN_PREVIEW_URL`、实际Chromium、Playwright）；Node `node --test play/html5/tests/{stock-cpu-series-clock,battle-clock,local-duel-input,local-duel-result-flow,stock-completed-series-exit,stock-cpu-opening-trial,stock-default-cpu-pause-input,stock-fighter-life,stock-local-series-lease,stock-rematch-timed-result}.test.mjs`。失败边界为复制TIME/receipt、修改后的旧时钟、跨模式、重复签收和物理旧输入拒绝；另引已有 OPT-4 的真实暂停→GAME TITLE先NO再YES回标题、05a/04b原媒体拒绝与恢复，不冒充本场重复缺件/断网。规范轴：只新增CPU真终局时钟owner和一次签收，保持旧真实结果及既有双方资源初始化；规格轴：本项真实KO非零余数、正式两席重选、新局恢复、双向真实动作/音画与失败保护均已达到代表边界。90秒设置独立分片仍待对应验收，不自动关闭整票。
