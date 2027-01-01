@@ -1,3 +1,4 @@
+import {enterJuggoAirU,stepJuggoAirU,isJuggoAirU,readJuggoAirUHitVO} from "./stock-juggo-air-u.mjs";
 import {enterJuggoAirJ,stepJuggoAirJ,isJuggoAirJ,readJuggoAirJHitVO} from "./stock-juggo-air-j.mjs";
 import {isOriginalJuggoAir} from "./original-stock-juggo.mjs";
 import {stockJAllowsCatch} from "./stock-j-action.mjs";
@@ -73,12 +74,13 @@ function projectileContact(entry,owner,victim,world,bodyOf){
 }
 function stepGround(entry,a,b,input,c,x,clear,base,bodyOf){
  if(!directionEnabled(entry,c.mode)||a.slot!=="p2")return;
- const air=a.active==="juggo-air-j"?stepJuggoAirJ(entry.juggoAir,a.juggoAirJ,input,{...c,x:a.x,y:a.y}):
-  enterJuggoAirJ(entry.juggoAir,{...a,actorSymbol:symbol},input,c);
+ const dive=a.active==="juggo-air-u"?stepJuggoAirU(entry.juggoAir,a.juggoAirU,{...c,x:a.x,y:a.y}):enterJuggoAirU(entry.juggoAir,{...a,actorSymbol:symbol},input,c);
+ const air=dive??(a.active==="juggo-air-j"?stepJuggoAirJ(entry.juggoAir,a.juggoAirJ,input,{...c,x:a.x,y:a.y}):
+  enterJuggoAirJ(entry.juggoAir,{...a,actorSymbol:symbol},input,c));
  if(air){
   const gap=Math.max(0,(a.hitGap??0)-Number(c.animation)),v={...a,candidateJ:null,hitGap:gap,canBeHit:!gap,isAllowBeHit:!gap};
-  if(air.phase==="return"){const m=air.move;return {...v,...m.jumpState,...m.actor,move:m,active:"move",actionLabel:"落",juggoAirJ:null,grounded:!m.jumpState.inAir,cachedBodyFrame:null};}
-  return {...v,...air,active:"juggo-air-j",juggoAirJ:air,grounded:!air.inAir,cachedBodyFrame:c.animation?air.frame:a.cachedBodyFrame};
+  if(air.phase==="return"){const m=air.move;return {...v,...m.jumpState,...m.actor,move:m,active:"move",actionLabel:"落",juggoAirJ:null,juggoAirU:null,grounded:!m.jumpState.inAir,cachedBodyFrame:null};}
+  return {...v,...air,active:dive?"juggo-air-u":"juggo-air-j",juggoAirJ:dive?null:air,juggoAirU:dive?air:null,grounded:!air.inAir,cachedBodyFrame:c.animation?air.frame:a.cachedBodyFrame};
  }
  const pack=entry.juggoDirectionJ,prior=a.active==="juggo-direction-j"&&isJuggoDirectionJ(pack,a.juggoDirectionJ)?a.juggoDirectionJ:null;
  const src=prior??enterJuggoDirectionJ(pack,{...a,actorSymbol:symbol},input,{enabled:c.actionEnabled!==false,x,speedPlus:c.speedPlus??.5});
@@ -88,26 +90,26 @@ function stepGround(entry,a,b,input,c,x,clear,base,bodyOf){
   qi:Math.min(300,a.qi+n.qiDelta),cachedBodyFrame:c.animation?n.frame:null,hitGap:gap,canBeHit:!gap,isAllowBeHit:!gap};
  return n.pose==="idle"?clear({...actor,juggoDirectionJ:null,steelBody:false}):actor;
 }
-function body(entry,a){if(a.active==="juggo-air-j"&&isJuggoAirJ(entry.juggoAir,a.juggoAirJ))return entry.juggoAir.bodyArea(a.frame,a.x,a.y,a.facing);if(a.active==="juggo-down-u"&&isJuggoDownU(entry.juggoDownU,a.juggoDownU))return entry.juggoDownU.bodyArea(a.frame,a.x,a.y,a.facing);if(a.active==="juggo-up-u"&&isJuggoUpU(entry.juggoUpU,a.juggoUpU))return entry.juggoUpU.bodyArea(a.frame,a.x,a.y,a.facing);if(a.active==="juggo-u"&&isJuggoNeutralU(entry.juggoU,a.juggoU))return entry.juggoU.bodyArea(a.frame,a.x,a.y,a.facing);if(a.active==="juggo-direction-j"&&isJuggoDirectionJ(entry.juggoDirectionJ,a.juggoDirectionJ))return entry.juggoDirectionJ.bodyArea(a.frame,a.x,a.y,a.facing);}
+function body(entry,a){if(a.active==="juggo-air-u"&&isJuggoAirU(entry.juggoAir,a.juggoAirU))return entry.juggoAir.bodyArea(a.frame,a.x,a.y,a.facing);if(a.active==="juggo-air-j"&&isJuggoAirJ(entry.juggoAir,a.juggoAirJ))return entry.juggoAir.bodyArea(a.frame,a.x,a.y,a.facing);if(a.active==="juggo-down-u"&&isJuggoDownU(entry.juggoDownU,a.juggoDownU))return entry.juggoDownU.bodyArea(a.frame,a.x,a.y,a.facing);if(a.active==="juggo-up-u"&&isJuggoUpU(entry.juggoUpU,a.juggoUpU))return entry.juggoUpU.bodyArea(a.frame,a.x,a.y,a.facing);if(a.active==="juggo-u"&&isJuggoNeutralU(entry.juggoU,a.juggoU))return entry.juggoU.bodyArea(a.frame,a.x,a.y,a.facing);if(a.active==="juggo-direction-j"&&isJuggoDirectionJ(entry.juggoDirectionJ,a.juggoDirectionJ))return entry.juggoDirectionJ.bodyArea(a.frame,a.x,a.y,a.facing);}
 const child=q=>q.frame>=195&&q.frame<209?q.frame-195:0;
-function draw(entry,ctx,a,x,y){if(a.active==="juggo-air-j"&&isJuggoAirJ(entry.juggoAir,a.juggoAirJ))return entry.juggoAir.draw(ctx,a.frame,x,y,a.facing);if(a.active==="juggo-down-u"&&isJuggoDownU(entry.juggoDownU,a.juggoDownU))return entry.juggoDownU.draw(ctx,a.frame,x,y,a.facing);if(a.active==="juggo-up-u"&&isJuggoUpU(entry.juggoUpU,a.juggoUpU))return entry.juggoUpU.draw(ctx,a.frame,x,y,a.facing);if(a.active==="juggo-u"&&isJuggoNeutralU(entry.juggoU,a.juggoU))return entry.juggoU.draw(ctx,a.frame,x,y,a.facing);if(a.active==="juggo-direction-j"&&isJuggoDirectionJ(entry.juggoDirectionJ,a.juggoDirectionJ))return entry.juggoDirectionJ.draw(ctx,a.frame,x,y,a.facing,child(a.juggoDirectionJ));}
+function draw(entry,ctx,a,x,y){if(a.active==="juggo-air-u"&&isJuggoAirU(entry.juggoAir,a.juggoAirU))return entry.juggoAir.draw(ctx,a.frame,x,y,a.facing);if(a.active==="juggo-air-j"&&isJuggoAirJ(entry.juggoAir,a.juggoAirJ))return entry.juggoAir.draw(ctx,a.frame,x,y,a.facing);if(a.active==="juggo-down-u"&&isJuggoDownU(entry.juggoDownU,a.juggoDownU))return entry.juggoDownU.draw(ctx,a.frame,x,y,a.facing);if(a.active==="juggo-up-u"&&isJuggoUpU(entry.juggoUpU,a.juggoUpU))return entry.juggoUpU.draw(ctx,a.frame,x,y,a.facing);if(a.active==="juggo-u"&&isJuggoNeutralU(entry.juggoU,a.juggoU))return entry.juggoU.draw(ctx,a.frame,x,y,a.facing);if(a.active==="juggo-direction-j"&&isJuggoDirectionJ(entry.juggoDirectionJ,a.juggoDirectionJ))return entry.juggoDirectionJ.draw(ctx,a.frame,x,y,a.facing,child(a.juggoDirectionJ));}
 function contact(entry,a,b,mode,bodyOf){
- if(directionEnabled(entry,mode)&&a.id==="ichigo"&&a.slot==="p1"&&a.active==="attack"&&a.actionLabel==="砍1"&&(b.active==="juggo-air-j"&&isJuggoAirJ(entry.juggoAir,b.juggoAirJ)||b.active==="juggo-direction-j"||b.active==="juggo-down-u"&&isJuggoDownU(entry.juggoDownU,b.juggoDownU)||b.active==="juggo-up-u"&&isJuggoUpU(entry.juggoUpU,b.juggoUpU)||b.active==="juggo-u"&&isJuggoNeutralU(entry.juggoU,b.juggoU))){
+ if(directionEnabled(entry,mode)&&a.id==="ichigo"&&a.slot==="p1"&&a.active==="attack"&&a.actionLabel==="砍1"&&(b.active==="juggo-air-u"&&isJuggoAirU(entry.juggoAir,b.juggoAirU)||b.active==="juggo-air-j"&&isJuggoAirJ(entry.juggoAir,b.juggoAirJ)||b.active==="juggo-direction-j"||b.active==="juggo-down-u"&&isJuggoDownU(entry.juggoDownU,b.juggoDownU)||b.active==="juggo-up-u"&&isJuggoUpU(entry.juggoUpU,b.juggoUpU)||b.active==="juggo-u"&&isJuggoNeutralU(entry.juggoU,b.juggoU))){
   const mark=readStockFirstJFrame("ichigo",a.frame)?.attack,t=bodyOf(b),r=mark&&t&&stockSecondJIntersection(stockSecondJWorldRect(mark,a),box(t));
   return a.cachedBodyFrame===a.frame&&b.cachedBodyFrame===b.frame&&!b.hitGap&&b.canBeHit!==false&&b.isAllowBeHit!==false&&r?{hitVO:readStockFirstJHitVO("ichigo"),rect:r,steel:b.steelBody===true&&!b.energyOverLoad}:null;
  }
  if(!enabled(entry,mode)||a.id!=="juggo"||a.slot!=="p2"||b.id!=="ichigo"||!b.alive)return;
  const direction=directionEnabled(entry,mode)&&a.active==="juggo-direction-j",chain=a.active==="candidate-j"&&a.actionLabel!=="砍1";
- const up=a.active==="juggo-up-u"&&isJuggoUpU(entry.juggoUpU,a.juggoUpU);const air=a.active==="juggo-air-j"&&isJuggoAirJ(entry.juggoAir,a.juggoAirJ);if(!up&&!direction&&!chain&&!air)return;
+ const up=a.active==="juggo-up-u"&&isJuggoUpU(entry.juggoUpU,a.juggoUpU);const dive=a.active==="juggo-air-u"&&isJuggoAirU(entry.juggoAir,a.juggoAirU),air=a.active==="juggo-air-j"&&isJuggoAirJ(entry.juggoAir,a.juggoAirJ);if(!up&&!direction&&!chain&&!air&&!dive)return;
  if(a.cachedBodyFrame!==a.frame||b.cachedBodyFrame!==b.frame||b.hitGap||b.canBeHit===false||b.isAllowBeHit===false)return null;
- const pack=air?entry.juggoAir:up?entry.juggoUpU:direction?entry.juggoDirectionJ:entry.juggoChain,hitVO=air?readJuggoAirJHitVO(pack,a.juggoAirJ):up?readJuggoUpUHitVO(pack,a.juggoUpU):direction?readJuggoDirectionJHitVO(pack,a.juggoDirectionJ):readJuggoChainHitVO(pack,a.candidateJ),m=pack.attackArea(a.frame,a.x,a.y,a.facing),t=bodyOf(b);
+ const pack=air||dive?entry.juggoAir:up?entry.juggoUpU:direction?entry.juggoDirectionJ:entry.juggoChain,hitVO=dive?readJuggoAirUHitVO(pack,a.juggoAirU):air?readJuggoAirJHitVO(pack,a.juggoAirJ):up?readJuggoUpUHitVO(pack,a.juggoUpU):direction?readJuggoDirectionJHitVO(pack,a.juggoDirectionJ):readJuggoChainHitVO(pack,a.candidateJ),m=pack.attackArea(a.frame,a.x,a.y,a.facing),t=bodyOf(b);
  const rect=m&&t&&stockSecondJIntersection(box(m),box(t));return hitVO&&rect?{hitVO,rect,ordinaryBodyHit:true}:null;
 }
 function victimHurt(entry,owner,victim,hit,world){
  if(!enabled(entry,world.mode)||owner.id!=="juggo"||owner.slot!=="p2"||victim.id!=="ichigo"||victim.slot!=="p1"||hit.kind!=="hit")return;
  const d=downVictim(entry,victim,hit,world);if(d)return d;
  const vo=hit.hitVO,qi=Math.min(300,victim.qi+Math.min(20,vo.power*.08));
- if(owner.active==="juggo-up-u"&&vo===readJuggoUpUHitVO(entry.juggoUpU,owner.juggoUpU)||skillEnabled(entry,world.mode)&&hit.detachedSymbol===171&&["zh1","zh11"].includes(vo.id)){
+ if(owner.active==="juggo-air-u"&&vo===readJuggoAirUHitVO(entry.juggoAir,owner.juggoAirU)||owner.active==="juggo-up-u"&&vo===readJuggoUpUHitVO(entry.juggoUpU,owner.juggoUpU)||skillEnabled(entry,world.mode)&&hit.detachedSymbol===171&&["zh1","zh11"].includes(vo.id)){
   const h=vo.hurtType===1?beginNarutoZhao3Victim({...victim,xzAirHurt:false},hit):beginSasukeXzJ4Hurt(victim,hit);
   return {...h,isAllowBeHit:false,qi};
  }
@@ -123,10 +125,10 @@ function victimHurt(entry,owner,victim,hit,world){
 // the received -3 vertical velocity, even while the ordinary hurt cel holds.
 const upHurts=new WeakSet();
 function airHurtState(e,a,hit){
- const air=a.active==="juggo-air-j"&&isJuggoAirJ(e.juggoAir,a.juggoAirJ),q=air?a.juggoAirJ:a.juggoUpU;if(a.slot!=="p2"||a.frame!==q?.frame||!air&&(a.active!=="juggo-up-u"||!isJuggoUpU(e.juggoUpU,q)))return;
- if(!a.inAir||hit.kind!=="hit"||hit.attacker!=="p1"||hit.target!=="p2"||hit.hitVO!==readStockFirstJHitVO("ichigo")||hit.hpAfter<=0)return {juggoUpU:null,juggoAirJ:null};
+ const dive=a.active==="juggo-air-u"&&isJuggoAirU(e.juggoAir,a.juggoAirU),air=a.active==="juggo-air-j"&&isJuggoAirJ(e.juggoAir,a.juggoAirJ),q=dive?a.juggoAirU:air?a.juggoAirJ:a.juggoUpU;if(a.slot!=="p2"||a.frame!==q?.frame||!air&&!dive&&(a.active!=="juggo-up-u"||!isJuggoUpU(e.juggoUpU,q)))return;
+ if(!a.inAir||hit.kind!=="hit"||hit.attacker!=="p1"||hit.target!=="p2"||hit.hitVO!==readStockFirstJHitVO("ichigo")||hit.hpAfter<=0)return {juggoUpU:null,juggoAirJ:null,juggoAirU:null};
  const keep=Object.freeze({jumpTimes:q.jumpTimes,airHitTimes:q.airHitTimes});upHurts.add(keep);
- return {juggoUpU:null,juggoAirJ:null,juggoUpHurt:keep,grounded:false,canBeHit:false,isAllowBeHit:false,isApplyG:true,gravityEnabled:true,
+ return {juggoUpU:null,juggoAirJ:null,juggoAirU:null,juggoUpHurt:keep,grounded:false,canBeHit:false,isAllowBeHit:false,isApplyG:true,gravityEnabled:true,
   dampingX:.1,dampingY:.5,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0};
 }
 function stepUpHurt(e,a,c){
@@ -152,16 +154,16 @@ function stepVictim(entry,a,c){
 }
 function audio(entry){
  const steps=getOriginalStockFootstepBuffers(entry.steps),buffers={121:entry.firstJ.sound(121),46:entry.movement.sound(46),201:steps[0],202:steps[1],203:steps[2]};
- if(entry.juggoAir)for(const f of [79,84])buffers[f]=entry.juggoAir.sound(f);
+ if(entry.juggoAir)for(const f of [79,84,98,99])buffers[f]=entry.juggoAir.sound(f);
  if(entry.juggoChain)for(const f of [140,164,167])buffers[f]=entry.juggoChain.sound(f);
  if(entry.juggoDirectionJ)for(const f of [197,223,264,284,285])buffers[f]=entry.juggoDirectionJ.sound(f);
- return {ids:Object.keys(buffers).map(Number),buffers,cues:f=>f===121||entry.juggoAir&&[79,84].includes(f)||entry.juggoChain&&[140,164,167].includes(f)||entry.juggoDirectionJ&&[197,223,264,284,285].includes(f)?[f]:[],
+ return {ids:Object.keys(buffers).map(Number),buffers,cues:f=>f===121||entry.juggoAir&&[79,84,98,99].includes(f)||entry.juggoChain&&[140,164,167].includes(f)||entry.juggoDirectionJ&&[197,223,264,284,285].includes(f)?[f]:[],
   move:a=>a.move?.evidence.event==="launch"?[46]:[15,20].includes(a.footstepFrame)?[201+Math.floor(Math.random()*3)]:[]};
 }
 const ichigoCatchStopped=(entry,a)=>directionEnabled(entry,40)&&a.juggoCatchHold!=null;
 const nativeFreeze=(c,e)=>{
  if(c.attacker!=="p2"||c.kind!=="hit"||!Number.isInteger(c.hitType))return null;
- const ok=isOriginalJuggoDownU(e.juggoDownU)&&((c.detachedSymbol===213&&c.id==="zh2"&&c.hitType===3)||(c.detachedSymbol===220&&c.id==="zh22"&&c.hitType===7))||isOriginalJuggoChain(e.juggoChain)&&c.id==="k3"&&c.hitType===3||isOriginalJuggoDirectionJ(e.juggoDirectionJ)&&({kj1:3,kj2:11,kj21:0})[c.id]===c.hitType||isOriginalJuggoUpU(e.juggoUpU)&&({zh3:3,zh32:0})[c.id]===c.hitType;
+ const ok=isOriginalJuggoAir(e.juggoAir)&&c.id==="tz"&&c.hitType===3||isOriginalJuggoDownU(e.juggoDownU)&&((c.detachedSymbol===213&&c.id==="zh2"&&c.hitType===3)||(c.detachedSymbol===220&&c.id==="zh22"&&c.hitType===7))||isOriginalJuggoChain(e.juggoChain)&&c.id==="k3"&&c.hitType===3||isOriginalJuggoDirectionJ(e.juggoDirectionJ)&&({kj1:3,kj2:11,kj21:0})[c.id]===c.hitType||isOriginalJuggoUpU(e.juggoUpU)&&({zh3:3,zh32:0})[c.id]===c.hitType;
  return ok?stockHitEffectFreezeFrames(c.hitType):null;
 };
 // No artificial throw/animation: preserve the source's higher priority

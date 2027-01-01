@@ -1,3 +1,4 @@
+import {verifyJuggoAirU} from "./juggo-air-u-evidence.mjs";
 import {verifyJuggoAirJ} from "./juggo-air-j-evidence.mjs";
 import {verifyJuggoLandingJ} from "./juggo-landing-j-evidence.mjs";
 import assert from "node:assert/strict";import {createRequire} from "node:module";import {setTimeout as sleep} from "node:timers/promises";
@@ -52,7 +53,7 @@ try{
  await wait(w=>w.f?.actionEnabled&&w.f.overlayFrame===null,"train");
  const ready=w=>w.f.p1.pose==="idle"&&w.f.p2.pose==="idle"&&w.f.p1.hp===1000&&w.f.p2.hp===1000&&!w.f.freeze;
  const cdp=await c.newCDPSession(p),rows=t=>p.evaluate(t=>bvnStockTrainingFightEvidence.rows.filter(r=>r.tick>=t),t);
- async function touch(down){if(!down)return cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});const q=await p.locator('#local-duel-controls [data-key="Numpad1"]').boundingBox();assert(q?.width);return cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:7,x:q.x+q.width/2,y:q.y+q.height/2}]});}
+ async function touch(down,key="Numpad1"){if(!down)return cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});const q=await p.locator(`#local-duel-controls [data-key="${key}"]`).boundingBox();assert(q?.width);return cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{id:7,x:q.x+q.width/2,y:q.y+q.height/2}]});}
  const mirror=process.env.BVN_JUGGO_MIRROR==="1";
  if(mirror){
   await wait(ready,"mirror birth");
@@ -62,7 +63,8 @@ try{
   await p.keyboard.down("KeyA");await wait(w=>w.f.p1.facing===-1&&w.f.p1.pose==="walk","P1 face back",4);await p.keyboard.up("KeyA");await wait(ready,"mirrored stand");
   const now=(await read()).f;assert(now.p1.x>now.p2.x&&now.p1.facing===-1&&now.p1.y===now.p2.y);
  }
- if(process.env.BVN_JUGGO_AIR_J)await verifyJuggoAirJ({p,read,wait,ready,rows,mirror,touch});
+ if(process.env.BVN_JUGGO_AIR_U)await verifyJuggoAirU({p,read,wait,ready,rows,mirror,touch});
+ else if(process.env.BVN_JUGGO_AIR_J)await verifyJuggoAirJ({p,read,wait,ready,rows,mirror,touch});
  else if(process.env.BVN_JUGGO_LANDING_J)await verifyJuggoLandingJ({p,read,wait,ready,rows,mirror});
  else for(const near of mirror?[true]:[false,true]){
   await wait(ready,"ready");let w=await read(),inward=w.f.p2.x>w.f.p1.x?"ArrowLeft":"ArrowRight",away=inward==="ArrowLeft"?"ArrowRight":"ArrowLeft",gap=Math.abs(w.f.p2.x-w.f.p1.x);

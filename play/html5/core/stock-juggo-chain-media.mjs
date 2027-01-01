@@ -69,7 +69,7 @@ export function createJuggoChainMedia(entry,{getSfxGain,rng=Math.random,slash,fi
    if(h.attacker==="p2"&&h.kind==="hit"&&(h.detachedSymbol===171||h.detachedSymbol===220&&h.id==="zh22")){
     const burn=h.hitType===7;track.mark({source:burn?825:690,...h.hitCenter,age:0,rotation:burn?0:rotate(),add:true});play(burn?15:4);
     if(burn){yellow=20;track.startShake(6,400);attached=startStockAttachedFire(battle.p1,h.hitCenter);}
-   }else if(h.attacker==="p2"&&h.kind==="hit"&&(["k3","kj1","zh3"].includes(h.id)||h.detachedSymbol===213&&h.id==="zh2")&&h.hitType===3){
+   }else if(h.attacker==="p2"&&h.kind==="hit"&&(["k3","kj1","zh3","tz"].includes(h.id)||h.detachedSymbol===213&&h.id==="zh2")&&h.hitType===3){
     track.mark({source:651,...h.hitCenter,age:0,rotation:rotate(),add:true});play(9);track.flash(.2);track.startShake(6,400);
     if(!audio.isPlaying(2)&&!audio.isPlaying(3)&&rng()<=.5)play(voice.order[Math.floor(rng()*voice.order.length)]);
    }else if(h.attacker==="p2"&&h.kind==="hit"&&h.id==="kj2"&&h.hitType===11){
