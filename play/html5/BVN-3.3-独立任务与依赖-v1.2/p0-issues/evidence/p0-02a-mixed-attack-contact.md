@@ -41,3 +41,12 @@ node play/html5/tests/p0-02a-probes/trade-probe.mjs . > /tmp/p0-02a-trade.jsonl
 python3 play/html5/tests/p0-02a-probes/check.py /tmp/p0-02a-trade.jsonl
 ```
 未修复基线预期比较命令退出 1，显示 4 red / 4 green；修复后应为 0 red / 8 green。原始记录为 `play/html5/tests/p0-02a-probes/trade-baseline.jsonl`。另附 ZIP 保存完整相关 Node 回归日志、源图签名及可独立核验摘要；不将 ZIP、游戏资产或原始 SWF 写入 Git。
+
+## 正式首页真实红例（后续追加）
+固定master 84c4912。用户授权assets-original.zip原件按库存匹配，默认无参数首页→练习→一护/鸣人、Kon/Garra、现世→Mode40。真实键序：从偶世界拍起，两侧向中间26回调，释放4回调（距81）；一护J1先空挥，F133后鸣人向左7回调，一护仍在授权窗；双方J同时按下1回调再释放。正式捕获F148/F132，X467.1/501.1，距离34，HP1000/1000，contacts=[]，预期980/950，断言退出1。
+
+复验（当前预期红，非已修复）：
+```sh
+BVN_PREVIEW_URL=http://127.0.0.1:18721/ CHROMIUM_PATH=/path/to/chromium node play/html5/tests/p0-02a-probes/mixed-j-trade.browser.mjs
+```
+不纳入默认Node回归、不改战斗源码，01b、01c整票尚有前置，待解锁后按相同键序红→绿。
