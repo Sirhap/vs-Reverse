@@ -1,3 +1,4 @@
+import {verifyJuggoAirHurt} from "./juggo-air-hurt-evidence.mjs";
 import {verifyJuggoAirU} from "./juggo-air-u-evidence.mjs";
 import {verifyJuggoAirJ} from "./juggo-air-j-evidence.mjs";
 import {verifyJuggoLandingJ} from "./juggo-landing-j-evidence.mjs";
@@ -63,7 +64,8 @@ try{
   await p.keyboard.down("KeyA");await wait(w=>w.f.p1.facing===-1&&w.f.p1.pose==="walk","P1 face back",4);await p.keyboard.up("KeyA");await wait(ready,"mirrored stand");
   const now=(await read()).f;assert(now.p1.x>now.p2.x&&now.p1.facing===-1&&now.p1.y===now.p2.y);
  }
- if(process.env.BVN_JUGGO_AIR_U)await verifyJuggoAirU({p,read,wait,ready,rows,mirror,touch});
+ if(process.env.BVN_JUGGO_AIR_HURT)await verifyJuggoAirHurt({p,read,wait,ready,rows,route:process.env.BVN_JUGGO_AIR_HURT,touch});
+ else if(process.env.BVN_JUGGO_AIR_U)await verifyJuggoAirU({p,read,wait,ready,rows,mirror,touch});
  else if(process.env.BVN_JUGGO_AIR_J)await verifyJuggoAirJ({p,read,wait,ready,rows,mirror,touch});
  else if(process.env.BVN_JUGGO_LANDING_J)await verifyJuggoLandingJ({p,read,wait,ready,rows,mirror});
  else for(const near of mirror?[true]:[false,true]){

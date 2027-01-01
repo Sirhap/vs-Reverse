@@ -1,6 +1,6 @@
 import {enterJuggoAirU,stepJuggoAirU,isJuggoAirU,readJuggoAirUHitVO} from "./stock-juggo-air-u.mjs";
 import {enterJuggoAirJ,stepJuggoAirJ,isJuggoAirJ,readJuggoAirJHitVO} from "./stock-juggo-air-j.mjs";
-import {isOriginalJuggoAir} from "./original-stock-juggo.mjs";
+import {isOriginalJuggoAir,isOriginalJuggoEncounter} from "./original-stock-juggo.mjs";
 import {stockJAllowsCatch} from "./stock-j-action.mjs";
 import {sampleStockThrowButton} from "./stock-throw-input.mjs";
 import {downCast,advanceAttackers,downProjectile,downVictim,clearDownHurt} from "./stock-training-juggo-down-u.mjs";
@@ -9,7 +9,7 @@ import {isOriginalJuggoMotion,isOriginalJuggoFirstJ,isOriginalJuggoDownU} from "
 // Ordinary #505 native chain. The shared lane keeps input, collision, freeze and KO ownership.
 import {enterJuggoFirstJ,stepJuggoFirstJ,readJuggoFirstJHitVO,readJuggoChainHitVO} from "./stock-juggo-first-j.mjs";
 import {tickJuggoUpU,isJuggoUpU,readJuggoUpUHitVO} from "./stock-juggo-up-u.mjs";
-import {createJumpPreviewState,resumeJumpFromAction} from "./jump-preview-state.mjs";
+import {createJumpPreviewState,resumeJumpFromAction,hasStockAirStrikeGrant} from "./jump-preview-state.mjs";
 import {createStockJump,stepStockJumpPhysics} from "./stock-jump.mjs";
 import {createStockWalk} from "./stock-walk.mjs";
 import {stockHitEffectFreezeFrames} from "./stock-hit-effect-freeze.mjs";
@@ -93,8 +93,15 @@ function stepGround(entry,a,b,input,c,x,clear,base,bodyOf){
 function body(entry,a){if(a.active==="juggo-air-u"&&isJuggoAirU(entry.juggoAir,a.juggoAirU))return entry.juggoAir.bodyArea(a.frame,a.x,a.y,a.facing);if(a.active==="juggo-air-j"&&isJuggoAirJ(entry.juggoAir,a.juggoAirJ))return entry.juggoAir.bodyArea(a.frame,a.x,a.y,a.facing);if(a.active==="juggo-down-u"&&isJuggoDownU(entry.juggoDownU,a.juggoDownU))return entry.juggoDownU.bodyArea(a.frame,a.x,a.y,a.facing);if(a.active==="juggo-up-u"&&isJuggoUpU(entry.juggoUpU,a.juggoUpU))return entry.juggoUpU.bodyArea(a.frame,a.x,a.y,a.facing);if(a.active==="juggo-u"&&isJuggoNeutralU(entry.juggoU,a.juggoU))return entry.juggoU.bodyArea(a.frame,a.x,a.y,a.facing);if(a.active==="juggo-direction-j"&&isJuggoDirectionJ(entry.juggoDirectionJ,a.juggoDirectionJ))return entry.juggoDirectionJ.bodyArea(a.frame,a.x,a.y,a.facing);}
 const child=q=>q.frame>=195&&q.frame<209?q.frame-195:0;
 function draw(entry,ctx,a,x,y){if(a.active==="juggo-air-u"&&isJuggoAirU(entry.juggoAir,a.juggoAirU))return entry.juggoAir.draw(ctx,a.frame,x,y,a.facing);if(a.active==="juggo-air-j"&&isJuggoAirJ(entry.juggoAir,a.juggoAirJ))return entry.juggoAir.draw(ctx,a.frame,x,y,a.facing);if(a.active==="juggo-down-u"&&isJuggoDownU(entry.juggoDownU,a.juggoDownU))return entry.juggoDownU.draw(ctx,a.frame,x,y,a.facing);if(a.active==="juggo-up-u"&&isJuggoUpU(entry.juggoUpU,a.juggoUpU))return entry.juggoUpU.draw(ctx,a.frame,x,y,a.facing);if(a.active==="juggo-u"&&isJuggoNeutralU(entry.juggoU,a.juggoU))return entry.juggoU.draw(ctx,a.frame,x,y,a.facing);if(a.active==="juggo-direction-j"&&isJuggoDirectionJ(entry.juggoDirectionJ,a.juggoDirectionJ))return entry.juggoDirectionJ.draw(ctx,a.frame,x,y,a.facing,child(a.juggoDirectionJ));}
+// The source-backed airborne jump may receive the same ordinary Ichigo hit
+// as the two air-action clocks. A cloned jump state is not an air token.
+function naturalAirSource(e,a){
+ const jump=a.move?.jumpState;
+ if(isOriginalJuggoMotion(e.movement)&&isOriginalJuggoAir(e.juggoAir)&&isOriginalJuggoEncounter(e.reactions)&&
+    a.id==="juggo"&&a.slot==="p2"&&a.active==="move"&&a.inAir&&jump?.inAir&&jump.frame===a.frame&&hasStockAirStrikeGrant(a.move,"juggo"))return jump;
+}
 function contact(entry,a,b,mode,bodyOf){
- if(directionEnabled(entry,mode)&&a.id==="ichigo"&&a.slot==="p1"&&a.active==="attack"&&a.actionLabel==="砍1"&&(b.active==="juggo-air-u"&&isJuggoAirU(entry.juggoAir,b.juggoAirU)||b.active==="juggo-air-j"&&isJuggoAirJ(entry.juggoAir,b.juggoAirJ)||b.active==="juggo-direction-j"||b.active==="juggo-down-u"&&isJuggoDownU(entry.juggoDownU,b.juggoDownU)||b.active==="juggo-up-u"&&isJuggoUpU(entry.juggoUpU,b.juggoUpU)||b.active==="juggo-u"&&isJuggoNeutralU(entry.juggoU,b.juggoU))){
+ if(directionEnabled(entry,mode)&&a.id==="ichigo"&&a.slot==="p1"&&a.active==="attack"&&a.actionLabel==="砍1"&&(naturalAirSource(entry,b)||b.active==="juggo-air-u"&&isJuggoAirU(entry.juggoAir,b.juggoAirU)||b.active==="juggo-air-j"&&isJuggoAirJ(entry.juggoAir,b.juggoAirJ)||b.active==="juggo-direction-j"||b.active==="juggo-down-u"&&isJuggoDownU(entry.juggoDownU,b.juggoDownU)||b.active==="juggo-up-u"&&isJuggoUpU(entry.juggoUpU,b.juggoUpU)||b.active==="juggo-u"&&isJuggoNeutralU(entry.juggoU,b.juggoU))){
   const mark=readStockFirstJFrame("ichigo",a.frame)?.attack,t=bodyOf(b),r=mark&&t&&stockSecondJIntersection(stockSecondJWorldRect(mark,a),box(t));
   return a.cachedBodyFrame===a.frame&&b.cachedBodyFrame===b.frame&&!b.hitGap&&b.canBeHit!==false&&b.isAllowBeHit!==false&&r?{hitVO:readStockFirstJHitVO("ichigo"),rect:r,steel:b.steelBody===true&&!b.energyOverLoad}:null;
  }
@@ -123,16 +130,16 @@ function victimHurt(entry,owner,victim,hit,world){
 }
 // W+U climbs before it is hittable. A real K1 in that interval must spend
 // the received -3 vertical velocity, even while the ordinary hurt cel holds.
-const upHurts=new WeakSet();
+const upHurts=new WeakMap();
 function airHurtState(e,a,hit){
- const dive=a.active==="juggo-air-u"&&isJuggoAirU(e.juggoAir,a.juggoAirU),air=a.active==="juggo-air-j"&&isJuggoAirJ(e.juggoAir,a.juggoAirJ),q=dive?a.juggoAirU:air?a.juggoAirJ:a.juggoUpU;if(a.slot!=="p2"||a.frame!==q?.frame||!air&&!dive&&(a.active!=="juggo-up-u"||!isJuggoUpU(e.juggoUpU,q)))return;
+ const dive=a.active==="juggo-air-u"&&isJuggoAirU(e.juggoAir,a.juggoAirU),air=a.active==="juggo-air-j"&&isJuggoAirJ(e.juggoAir,a.juggoAirJ),native=naturalAirSource(e,a),q=native??(dive?a.juggoAirU:air?a.juggoAirJ:a.juggoUpU);if(a.slot!=="p2"||a.frame!==q?.frame||!native&&!air&&!dive&&(a.active!=="juggo-up-u"||!isJuggoUpU(e.juggoUpU,q)))return;
  if(!a.inAir||hit.kind!=="hit"||hit.attacker!=="p1"||hit.target!=="p2"||hit.hitVO!==readStockFirstJHitVO("ichigo")||hit.hpAfter<=0)return {juggoUpU:null,juggoAirJ:null,juggoAirU:null};
- const keep=Object.freeze({jumpTimes:q.jumpTimes,airHitTimes:q.airHitTimes});upHurts.add(keep);
+ const keep=Object.freeze({from:native?"jump":a.active,jumpTimes:q.jumpTimes,airHitTimes:q.airHitTimes});upHurts.set(keep,e);
  return {juggoUpU:null,juggoAirJ:null,juggoAirU:null,juggoUpHurt:keep,grounded:false,canBeHit:false,isAllowBeHit:false,isApplyG:true,gravityEnabled:true,
   dampingX:.1,dampingY:.5,vec2X:0,vec2Y:0,damping2X:0,damping2Y:0};
 }
 function stepUpHurt(e,a,c){
- if(c.mode!==40||a.id!=="juggo"||a.slot!=="p2"||!isOriginalJuggoUpU(e.juggoUpU)||a.active!=="candidate-hurt"||!upHurts.has(a.juggoUpHurt))return;
+ if(c.mode!==40||a.id!=="juggo"||a.slot!=="p2"||a.active!=="candidate-hurt"||upHurts.get(a.juggoUpHurt)!==e)return;
  const phys=stepStockJumpPhysics(createStockJump("juggo",a),{stage:c.stage,camera:{zoom:c.camera.zoom,autoZoomMin:1,screenRect:c.camera.targetRect},speedPlus:c.speedPlus??.5});
  const age=a.hurtAge+Number(c.animation),gap=Math.max(0,4-age),frame=hurtFrame+Math.min(7,age);
  const actor={...a,...phys,hurtAge:age,frame,grounded:!phys.inAir,hitGap:gap,canBeHit:!gap,isAllowBeHit:!gap,cachedBodyFrame:c.animation?frame:a.cachedBodyFrame};
